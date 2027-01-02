@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint
 
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.PosDef
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Neat levels
@@ -24,6 +26,8 @@ frame with `(x⁻¹ y x)⁻¹` a frame for `1` and `x⁻¹ y x ≡ 1` modulo `I�
 `N(I) > (2n)^[E:ℚ]`, is `1` (`TauCeti.IsFrameFor.eq_one_of_conj_sub_one_mem_completedIdeal`). So
 every ideal of norm `> (2n)^[E:ℚ]` is neat, and for all but finitely many finite places `w` of `E`
 every nonzero `𝔑 ⊆ w` is neat. Neatness passes to smaller nonzero ideals.
+An integral automorphism of a signed frame has finite order by reduction at a neat prime level.
+Torsion-freeness of the rational level subgroups at signed frames therefore implies frame neatness.
 
 ## Main definitions
 
@@ -34,6 +38,10 @@ every nonzero `𝔑 ⊆ w` is neat. Neatness passes to smaller nonzero ideals.
 * `TauCeti.IsNeatLevel.mono`: a nonzero ideal contained in a neat level is a neat level.
 * `TauCeti.isNeatLevel_of_lt_absNorm`: ideals of norm `> (2n)^[E:ℚ]` are neat levels.
 * `TauCeti.eventually_isNeatLevel`: all but finitely many places contain only neat nonzero levels.
+* `TauCeti.IsSignedFrame.isOfFinOrder_of_mem_similitudePrincipalLevel_top`: integral automorphisms
+  of a signed frame have finite order.
+* `TauCeti.isNeatLevel_of_isMulTorsionFree`: frame neatness from torsion-free rational level
+  subgroups at signed frames.
 
 ## References
 
@@ -107,5 +115,47 @@ theorem eventually_isNeatLevel :
   refine isNeatLevel_of_lt_absNorm (lt_of_lt_of_le (not_le.1 hw) ?_)
   exact Nat.le_of_dvd (Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.2 h𝔑))
     (Ideal.absNorm_dvd_absNorm_of_le hle)
+
+/-- A signed-frame automorphism whose conjugate belongs to the top integral similitude level
+has finite order. -/
+theorem IsSignedFrame.isOfFinOrder_of_mem_similitudePrincipalLevel_top
+    {x : GL n 𝔸ᶠ[E]} {J : Matrix n n ℂ} (hx : IsSignedFrame Φ φ₀ x J)
+    {y : GL n E}
+    (hlevel : x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y * x ∈
+      similitudePrincipalLevel E n ⊤)
+    (hfix : ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) y) • J = J) :
+    IsOfFinOrder y := by
+  obtain ⟨v, hv⟩ := (eventually_isNeatLevel (Φ := Φ) (φ₀ := φ₀) (n := n)).exists
+  have hNeat := hv v.asIdeal v.ne_bot le_rfl
+  rw [← adelicFrameChange_apply] at hlevel
+  obtain ⟨hGU, hprincipal⟩ := mem_similitudePrincipalLevel_iff.mp hlevel
+  obtain ⟨m, hm, -, hmem⟩ := Subgroup.exists_pow_mem_of_relIndex_ne_zero
+    (Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isOpen_principalLevel E n v.ne_bot)
+      (isCompact_principalLevel E n ⊤)) hprincipal
+  have hlevelPow : adelicFrameChange x (y ^ m) ∈ similitudePrincipalLevel E n v.asIdeal := by
+    rw [map_pow]
+    exact mem_similitudePrincipalLevel_iff.mpr ⟨pow_mem hGU m, hmem.1⟩
+  have hfixPow :
+      (ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) y)) ^ m • J = J :=
+    MulAction.mem_stabilizer_iff.mp (pow_mem (MulAction.mem_stabilizer_iff.mpr hfix) m)
+  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨m, hm, (isNeatLevel_iff.mp hNeat).2 hx ?_ ?_⟩
+  · rwa [← adelicFrameChange_apply]
+  · simpa only [map_pow] using hfixPow
+
+/-- A nonzero ideal defines a neat level for signed frames if its rational level subgroups at
+signed frames are torsion-free. -/
+theorem isNeatLevel_of_isMulTorsionFree {𝔑 : Ideal (𝓞 E)} (h𝔑 : 𝔑 ≠ ⊥)
+    (htorsion : ∀ ⦃x : GL n 𝔸ᶠ[E]⦄ ⦃J : Matrix n n ℂ⦄, IsSignedFrame Φ φ₀ x J →
+      IsMulTorsionFree ((similitudePrincipalLevel E n 𝔑).comap (adelicFrameChange x))) :
+    IsNeatLevel Φ φ₀ n 𝔑 := by
+  refine isNeatLevel_iff.mpr ⟨h𝔑, fun x J y hx hlevel hfix ↦ ?_⟩
+  have hy := hx.isOfFinOrder_of_mem_similitudePrincipalLevel_top
+    (similitudePrincipalLevel_mono E n le_top hlevel) hfix
+  have := htorsion hx
+  let yInLevel : (similitudePrincipalLevel E n 𝔑).comap (adelicFrameChange x) :=
+    ⟨y, by rwa [Subgroup.mem_comap, adelicFrameChange_apply]⟩
+  have hyInLevel : IsOfFinOrder yInLevel :=
+    ((Subgroup.subtype_injective _).isOfFinOrder_iff (x := yInLevel)).mp hy
+  exact congrArg Subtype.val ((isOfFinOrder_iff_eq_one yInLevel).mp hyInLevel)
 
 end TauCeti

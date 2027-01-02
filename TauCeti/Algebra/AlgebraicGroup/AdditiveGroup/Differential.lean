@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Distribution.FirstOrder
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Comodule
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 
@@ -29,6 +30,13 @@ representation of `G`, over any commutative ring
 (`TauCeti.AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp`). If `φ` is a homomorphism
 from `𝔾ₐ`, then the image of the unit tangent vector acts by the first divided-power operator of `φ`
 (`TauCeti.AdditiveGroup.dividedPower_one_eq_differential`).
+
+The higher coefficients of a homomorphism from `𝔾ₐ` are not tangent vectors in general. But if two
+homomorphisms from `𝔾ₐ` have the same coefficients in all degrees less than `n`, then the difference
+of their coefficients in degree `n` is a tangent vector
+(`BialgHom.exists_comp_cotangentMap_eq_coeff_sub`).
+In particular, if all coefficients of a homomorphism in the positive degrees below `n` vanish, then
+those of degree `n ≥ 1` define a tangent vector (`BialgHom.exists_dual_cotangentSpace_eq_coeff`).
 
 The tangent normalization is `TauCeti.AdditiveGroup.gaTangentLinearEquiv`. The application to
 root subgroups follows `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Root.Adjoint`. The
@@ -76,9 +84,12 @@ theorem gaTangentLinearEquiv_symm_eq_smul_symm_one (c : B) :
   rw [gaTangentLinearEquiv_symm_eq_smul_mapValue,
     gaTangentLinearEquiv_symm_eq_smul_mapValue (1 : B), one_smul]
 
-/-- The tangent vector with parameter `c` takes a coordinate function of `𝔾ₐ` to `c` times its
-linear coefficient. -/
-theorem algEquivSelf_gaTangentLinearEquiv_symm_apply (c : B) (a : SymmetricAlgebra R R) :
+end Semiring
+
+/-- The tangent vector with parameter `c` takes a coordinate function of `𝔾ₐ` to its linear
+coefficient times `c`. -/
+theorem algEquivSelf_gaTangentLinearEquiv_symm_apply {R : Type u} [CommSemiring R]
+    {B : Type v} [Semiring B] [Algebra R B] (c : B) (a : SymmetricAlgebra R R) :
     Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) B
       ((gaTangentLinearEquiv (R := R) (B := B)).symm c a) = coeff R 1 a • c := by
   suffices h : (Bialgebra.CounitAlgebra.algEquivSelf R (SymmetricAlgebra R R) B).toLinearMap ∘ₗ
@@ -92,7 +103,16 @@ theorem algEquivSelf_gaTangentLinearEquiv_symm_apply (c : B) (a : SymmetricAlgeb
       LinearEquiv.apply_symm_apply]
   · rw [tangent_ι_pow_eq_zero _ _ hn, map_zero, ite_eq_right hn, zero_smul]
 
-end Semiring
+/-- Under cotangent duality the additive tangent vector with parameter `c` takes the class of
+`a` to its linear coefficient times `c`. -/
+@[simp]
+theorem cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap
+    {R : Type u} [CommRing R] {B : Type v} [Ring B] [Algebra R B]
+    (c : B) (a : SymmetricAlgebra R R) :
+    (Derivation.cotangentLinearEquiv (B := B)).symm (gaTangentLinearEquiv.symm c)
+        (Bialgebra.cotangentMap R _ a) = coeff R 1 a • c := by
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+    algEquivSelf_gaTangentLinearEquiv_symm_apply]
 
 variable {R : Type u} [CommRing R] {B : Type v} [CommRing B] [Algebra R B]
   {H : Type w} [CommRing H] [Bialgebra R H]
@@ -210,3 +230,71 @@ theorem tangentScalarExtensionEquiv_tmul_derivationComp (c : B)
 end
 
 end TauCeti.AdditiveGroup
+
+namespace BialgHom
+
+open TauCeti TauCeti.AdditiveGroup WithConv
+
+/-- **The first difference of two homomorphisms `𝔾ₐ → G` is a tangent vector.** Let `x` and `x'` be
+homomorphisms from `𝔾ₐ` to an affine monoid `G`. If their coefficients agree in all degrees less
+than `n`, then the difference of their coefficients in degree `n` comes from a linear functional on
+the cotangent space of `G`. -/
+theorem exists_comp_cotangentMap_eq_coeff_sub {R H : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] {x x' : H →ₐc[R] SymmetricAlgebra R R} {n : ℕ}
+    (h : ∀ m < n, ∀ a, coeff R m (x a) = coeff R m (x' a)) :
+    ∃ D : Module.Dual R (Bialgebra.CotangentSpace R H), D ∘ₗ Bialgebra.cotangentMap R H =
+      coeff R n ∘ₗ x.toCoalgHom.toLinearMap - coeff R n ∘ₗ x'.toCoalgHom.toLinearMap := by
+  set δ : H →ₗ[R] R :=
+    coeff R n ∘ₗ x.toCoalgHom.toLinearMap - coeff R n ∘ₗ x'.toCoalgHom.toLinearMap
+  have hδ (a : H) : δ a = coeff R n (x a) - coeff R n (x' a) := rfl
+  have h₀ (z : H →ₐc[R] SymmetricAlgebra R R) (a : H) :
+      coeff R 0 (z a) = Coalgebra.counit (R := R) a := by
+    rw [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
+  obtain rfl | hn := eq_or_ne n 0
+  · -- In degree zero both coefficients are the counit.
+    exact ⟨0, LinearMap.ext fun a ↦ by
+      rw [LinearMap.zero_comp, LinearMap.zero_apply, hδ, h₀, h₀, sub_self]⟩
+  -- Only the two extreme terms of the product rule for coefficients differ.
+  have hmul (a b : H) : δ (a * b) =
+      Coalgebra.counit (R := R) a * δ b + Coalgebra.counit (R := R) b * δ a := by
+    rw [hδ, hδ, hδ, map_mul x, map_mul x', coeff_mul, coeff_mul, ← Finset.sum_sub_distrib,
+      ← Finset.sum_subset (s₁ := {(0, n), (n, 0)}), Finset.sum_pair (by simp [hn.symm])]
+    · simp only [h₀]
+      ring
+    · simp [Finset.insert_subset_iff]
+    · rintro ⟨i, j⟩ hij hne
+      simp only [Finset.mem_antidiagonal, Finset.mem_insert, Finset.mem_singleton,
+        Prod.mk.injEq, not_or, not_and] at hij hne
+      rw [h i (by lia), h j (by lia), sub_self]
+  have h₁ : δ 1 = 0 := by rw [hδ, map_one x, map_one x', sub_self]
+  have hmem : toConv δ ∈ Bialgebra.distributions R H 1 :=
+    Bialgebra.mem_distributions_one_iff.mpr fun a b ↦ by
+      simp only [h₁, hmul]
+      ring
+  exact ⟨(Bialgebra.distributionsOneEquiv R H ⟨_, hmem⟩).snd, LinearMap.ext fun a ↦ by
+    rw [LinearMap.comp_apply, Bialgebra.snd_distributionsOneEquiv_cotangentMap, ofConv_toConv, h₁,
+      mul_zero, sub_zero]⟩
+
+/-- **The lowest positive coefficient of a homomorphism `x : 𝔾ₐ → G` is a tangent vector.** Let
+`n ≥ 1`. If the coefficients of `a ∘ x` in the positive degrees below `n` vanish for every function
+`a` on `G`, then the coefficient in degree `n` is a linear functional on the cotangent space of `G`
+at the identity. For `n = 1` there is no condition on the coefficients, and the functional is the
+differential of `x` at the unit tangent vector. -/
+theorem exists_dual_cotangentSpace_eq_coeff {R H : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] (x : H →ₐc[R] SymmetricAlgebra R R) {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ m ≠ 0, m < n → ∀ a, coeff R m (x a) = 0) :
+    ∃ D : Module.Dual R (Bialgebra.CotangentSpace R H),
+      ∀ a, D (Bialgebra.cotangentMap R H a) = coeff R n (x a) := by
+  -- Compare `x` with the trivial homomorphism.
+  have h₀ := eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero.mp
+    (rfl : (Bialgebra.unitBialgHom R (SymmetricAlgebra R R)).comp
+      (Bialgebra.counitBialgHom R H) = _)
+  obtain ⟨D, hD⟩ := exists_comp_cotangentMap_eq_coeff_sub (x := x)
+    (x' := (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) fun m hm a ↦ by
+      obtain rfl | hm₀ := eq_or_ne m 0
+      · simp only [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
+      · rw [h m hm₀ hm, h₀ m hm₀]
+  exact ⟨D, fun a ↦ (LinearMap.congr_fun hD a).trans <|
+    (congrArg (coeff R n (x a) - ·) (h₀ n hn a)).trans (sub_zero _)⟩
+
+end BialgHom

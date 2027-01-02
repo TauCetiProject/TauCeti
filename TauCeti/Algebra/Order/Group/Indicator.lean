@@ -20,6 +20,8 @@ a probability of membership. For `0 ≤ y ≤ 1`, the deviation `|𝟙_s x - y|`
 from `y` is `1 - y` on `s` and `y` off `s`.
 
 The indicator of an upper set `s` is monotone when the function is monotone and nonnegative on `s`.
+Dually, the indicator of a lower set `s` is antitone when the function is antitone and nonnegative
+on `s`.
 
 ## Main results
 
@@ -29,6 +31,8 @@ The indicator of an upper set `s` is monotone when the function is monotone and 
   for `y ∈ [0, 1]`.
 * `IsUpperSet.monotone_indicator`: the indicator of an upper set `s` of a function which is monotone
   and nonnegative on `s` is monotone.
+* `IsLowerSet.antitone_indicator`: the indicator of a lower set `s` of a function which is antitone
+  and nonnegative on `s` is antitone.
 -/
 
 public section
@@ -73,3 +77,9 @@ theorem IsUpperSet.monotone_indicator {α M : Type*} [Preorder α] [Preorder M] 
   by_cases ha : a ∈ s
   · simpa [ha, hs hab ha] using hf ha (hs hab ha) hab
   · simpa [ha] using Set.indicator_nonneg hf_nonneg b
+
+/-- If `f` is antitone and nonnegative on a lower set `s`, then `s.indicator f` is antitone. -/
+theorem IsLowerSet.antitone_indicator {α M : Type*} [Preorder α] [Preorder M] [Zero M] {s : Set α}
+    (hs : IsLowerSet s) {f : α → M} (hf : AntitoneOn f s) (hf_nonneg : ∀ a ∈ s, 0 ≤ f a) :
+    Antitone (s.indicator f) :=
+  (hs.toDual.monotone_indicator hf.dual_left hf_nonneg).dual_left

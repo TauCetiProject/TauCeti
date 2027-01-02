@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.LinearAlgebra.Matrix.Permutation
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Weight
@@ -40,6 +42,10 @@ multiplying the `T`-th coordinate by `∏ a, x a ^ BoundedSSYT.weight T a`
   occurs at most `μ'.rowLen 0` times in any semistandard tableau of shape `μ'`, every pair
   `(T, T')` in the support of `mulMatrix R N h *ᵥ ζ` satisfies
   `w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0`.
+* `TauCeti.DualWeylModule.schurMatrix_diagonal_mulVec_evalVector_permMatrix` and
+  `TauCeti.DualWeylModule.prodSchurMatrix_diagonal_mulVec_prodEvalVector_permMatrix`: over a
+  commutative ring, evaluation at permutation matrices has diagonal weight given by the permuted
+  row lengths, for one place and for a finite family of places. Each diagram fits its row set.
 * `TauCeti.DualWeylModule.exists_eq_smul_evalVector_permMatrix`: over an additively torsion-free
   commutative ring, a vector supported on tableaux in which every letter `a` occurs at least
   `μ.rowLen (σ a)` times is a multiple of the evaluation vector `evalVector μ hN (σ.permMatrix R)`.
@@ -166,6 +172,37 @@ theorem schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
     ← mulVec_mulVec, hζ, mulVec_smul]
   congr 1
   exact Fintype.prod_equiv σ.symm _ _ fun a ↦ by simp
+
+/-- Over a commutative ring, if the Young diagram `μ` has at most `N` rows, the evaluation vector
+at `p.permMatrix R` has diagonal Schur weight `a ↦ μ.rowLen (p a)`. -/
+theorem schurMatrix_diagonal_mulVec_evalVector_permMatrix (hμ : μ.colLen 0 ≤ N)
+    (p : Equiv.Perm (Fin N)) (x : Fin N → R) :
+    schurMatrix μ (diagonal x) *ᵥ evalVector μ hμ (p.permMatrix R) =
+      (∏ a, x a ^ μ.rowLen (p a)) • evalVector μ hμ (p.permMatrix R) := by
+  have hperm : schurMatrix μ (p.permMatrix R) *ᵥ
+      evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) = evalVector μ hμ (p.permMatrix R) := by
+    rw [schurMatrix_mulVec_evalVector, Matrix.mul_one]
+  rw [← hperm]
+  exact schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
+    (w := fun a ↦ μ.rowLen a) (fun d ↦ by
+      simpa only [diagonal_apply_eq] using schurMatrix_mulVec_evalVector_one_of_blockTriangular
+        μ hμ (blockTriangular_diagonal d)) p x
+
+/-- Over a commutative ring, if each diagram `μ τ` fits the rows at its place in a finite family,
+the evaluation vector at the permutation matrices of `p` has diagonal Schur weight
+`a ↦ (μ τ).rowLen (p τ a)` at each place `τ`. -/
+theorem prodSchurMatrix_diagonal_mulVec_prodEvalVector_permMatrix
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (p : ∀ τ, Equiv.Perm (Fin (N τ)))
+    (x : ∀ τ, Fin (N τ) → R) :
+    prodSchurMatrix μ (fun τ ↦ diagonal (x τ)) *ᵥ
+        prodEvalVector μ hμ (fun τ ↦ (p τ).permMatrix R) =
+      (∏ τ, ∏ a, x τ a ^ (μ τ).rowLen (p τ a)) •
+        prodEvalVector μ hμ (fun τ ↦ (p τ).permMatrix R) := by
+  simp only [prodSchurMatrix_def, prodEvalVector_def, kroneckerPi_mulVec_prod]
+  funext T
+  simp only [schurMatrix_diagonal_mulVec_evalVector_permMatrix, Pi.smul_apply, smul_eq_mul,
+    Finset.prod_mul_distrib]
 
 /-- The Schur matrix of the permutation matrix of `σ⁻¹` undoes that of `σ`. -/
 theorem schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec (σ : Equiv.Perm (Fin N))

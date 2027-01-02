@@ -11,31 +11,36 @@ public import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basic
 import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Relations
 import TauCeti.Analysis.SpecialFunctions.Erf.LaplaceTransform
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
 # Laplace transforms of the Fresnel integrals
 
 For `Re a > 0` this file evaluates the Laplace transforms of DLMF §7.14(ii), for the Fresnel
-integrals of argument `t` and of argument `√(2t/π)`:
+integrals of argument `t` and of argument `√(2t/π)`, and those of `cos t²` and `sin t²`:
 
 * the transforms of `C(t)` and `S(t)` at `a` are `f(a/π)/a` and `g(a/π)/a`, where `f` and `g` are
   the auxiliary functions `TauCeti.fresnelAuxF` and `TauCeti.fresnelAuxG`;
 * the transforms of `C(√(2t/π))` and `S(√(2t/π))` at `a` are
-  `√(√(a² + 1) ± a) / (2a √(a² + 1))`, with principal square roots.
+  `√(√(a² + 1) ± a) / (2a √(a² + 1))`, with principal square roots;
+* the transforms of `cos t²` and `sin t²` at `a` are `√(π/2) f(a/√(2π))` and `√(π/2) g(a/√(2π))`.
 
 Since `C ± iS` is `(1 ± i)/2` times `erf` on one of the rays `ph z = ∓π/4`, they follow from the
-transforms of `erf (bt)` and `erf √(bt)`, whose ranges include these boundary rays. As there, the
-statements use `TauCeti.HasLaplace` and so include absolute convergence.
+transforms of `erf (bt)` and `erf √(bt)`, whose ranges include these boundary rays. The transforms
+of `cos t²` and `sin t²` follow from those of `C` and `S`, whose derivatives are `cos (πt²/2)` and
+`sin (πt²/2)`. As for `erf`, the statements use `TauCeti.HasLaplace` and so include absolute
+convergence.
 
 ## Main results
 
 * `TauCeti.hasLaplace_fresnelC`, `TauCeti.hasLaplace_fresnelS`: DLMF 7.14.5 and 7.14.6.
 * `TauCeti.hasLaplace_fresnelC_sqrt`, `TauCeti.hasLaplace_fresnelS_sqrt`: DLMF 7.14.7 and 7.14.8.
+* `TauCeti.hasLaplace_cos_comp_sq`, `TauCeti.hasLaplace_sin_comp_sq`: DLMF 7.7.15 and 7.7.16.
 
 ## References
 
 * *NIST Digital Library of Mathematical Functions*, [§7.14(ii)](https://dlmf.nist.gov/7.14.ii),
-  7.14.5–7.14.8.
+  7.14.5–7.14.8, and [§7.7(ii)](https://dlmf.nist.gov/7.7.ii), 7.7.15–7.7.16.
 -/
 
 public section
@@ -231,5 +236,57 @@ theorem hasLaplace_fresnelS_sqrt (ha : 0 < a.re) :
   convert (hasLaplace_re_im_of_add_sub hp hq).2 using 1
   rw [← h2, ← h1]
   field_simp
+
+/-! ### Quadratic phases -/
+
+/-- If `G` is a primitive of `t ↦ g (πt²/2)` on the real line with `G 0 = 0`, `|g| ≤ 1` on the real
+line, and the transform of `G` at `s` is `F(s/π)/s`, then the transform of `g (t²)` at `a` is
+`√(π/2) F(a/√(2π))`. -/
+private theorem hasLaplace_comp_sq (ha : 0 < a.re) {G g F : ℂ → ℂ} (hg : Continuous g)
+    (hg1 : ∀ t : ℝ, ‖g t‖ ≤ 1) (hG0 : G 0 = 0)
+    (hG : ∀ z, HasDerivAt G (g (π * z ^ 2 / 2)) z)
+    (hL : ∀ s : ℂ, 0 < s.re → HasLaplace (fun t : ℝ ↦ G t) s (F (s / π) / s)) :
+    HasLaplace (fun t : ℝ ↦ g (t ^ 2)) a (√(π / 2) * F (a / √(2 * π))) := by
+  have hc : 0 < √(2 / π) := Real.sqrt_pos.2 (by positivity)
+  have hs : 0 < (a / √(2 / π)).re := by
+    rw [div_ofReal_re]
+    positivity
+  have hcont : Continuous fun t : ℝ ↦ g (π * t ^ 2 / 2) := hg.comp (by fun_prop)
+  have h := hasLaplace_deriv (hG 0).comp_ofReal.continuousAt.continuousWithinAt
+    (fun t _ ↦ (hG t).comp_ofReal) (hL _ hs)
+    (integrable_cexp_neg_mul_smul_of_norm_le_mul_exp (σ := 0) (M := 1) hcont.aestronglyMeasurable
+      (ae_of_all _ fun t ↦ by simpa using hg1 (π * t ^ (2 : ℕ) / 2)) hs)
+  have hs0 : a / √(2 / π) ≠ 0 := ne_zero_of_re_pos hs
+  have harg : a / √(2 / π) / π = a / √(2 * π) := by
+    rw [div_div, ← ofReal_mul]
+    congr 2
+    rw [Real.sqrt_div zero_le_two, Real.sqrt_mul zero_le_two, div_mul_eq_mul_div, mul_div_assoc,
+      Real.div_sqrt]
+  rw [ofReal_zero, hG0, sub_zero, smul_eq_mul, mul_div_cancel₀ _ hs0, harg] at h
+  convert h.comp_mul_left hc using 1
+  · ext t
+    congr 1
+    have h2 : (√(2 / π) : ℂ) ^ 2 = 2 / π := by
+      rw [Complex.sq_ofReal_sqrt (by positivity)]
+      push_cast
+      rfl
+    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+    rw [ofReal_mul, mul_pow, h2]
+    field_simp
+  · rw [Complex.real_smul, ← Real.sqrt_inv, inv_div]
+
+/-- **DLMF 7.7.15**: for `Re a > 0`, `∫₀^∞ e^{−at} cos (t²) dt = √(π/2) f(a/√(2π))`. -/
+theorem hasLaplace_cos_comp_sq (ha : 0 < a.re) :
+    HasLaplace (fun t : ℝ ↦ Complex.cos (t ^ 2)) a (√(π / 2) * fresnelAuxF (a / √(2 * π))) :=
+  hasLaplace_comp_sq ha Complex.continuous_cos
+    (fun t ↦ by simpa [← ofReal_cos] using Real.abs_cos_le_one t) fresnelC_zero hasDerivAt_fresnelC
+    fun _ ↦ hasLaplace_fresnelC
+
+/-- **DLMF 7.7.16**: for `Re a > 0`, `∫₀^∞ e^{−at} sin (t²) dt = √(π/2) g(a/√(2π))`. -/
+theorem hasLaplace_sin_comp_sq (ha : 0 < a.re) :
+    HasLaplace (fun t : ℝ ↦ Complex.sin (t ^ 2)) a (√(π / 2) * fresnelAuxG (a / √(2 * π))) :=
+  hasLaplace_comp_sq ha Complex.continuous_sin
+    (fun t ↦ by simpa [← ofReal_sin] using Real.abs_sin_le_one t) fresnelS_zero hasDerivAt_fresnelS
+    fun _ ↦ hasLaplace_fresnelS
 
 end TauCeti

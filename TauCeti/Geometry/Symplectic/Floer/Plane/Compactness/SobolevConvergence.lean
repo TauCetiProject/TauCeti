@@ -26,7 +26,8 @@ may lose energy at the end, where Floer cylinders break off. This file shows tha
 orthonormal jets of `w_k - v` tend to zero in `Lᵖ(ℂ, ρ ds dt)` for the cylindrical weight `ρ` of the
 plane and `1 ≤ p < ∞`. The solutions take values in a compact set in which the `1`-periodic orbits
 of the end Hamiltonian are nondegenerate, and the suspended Hamiltonian vector field of the end
-Hamiltonian is globally Lipschitz.
+Hamiltonian is globally Lipschitz. The perturbation `K` and the almost complex structures may depend
+on `k`, provided that their form on the end does not.
 
 The equality of the actions makes the ends of the `w_k` thin, with energy tending to zero beyond a
 large height, so by nondegeneracy they converge to the asymptotic orbit exponentially in `C¹`, with
@@ -44,7 +45,7 @@ cylindrical metric, and it makes the linearized Floer operator along `v` a bound
   converge in the `Lᵖ` norm of the orthonormal jet.
 * In the namespace `TauCeti.SymplecticForm`,
   `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes`: this convergence
-  for Floer planes with the same action at the end.
+  for Floer planes, of data with the same end, with the same action at the end.
 * In the same namespace,
   `exists_forall_norm_fderiv_comp_realChart_le_of_mem_floerPlanes` and
   `exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPlanes`: a Floer plane
@@ -136,33 +137,36 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {B : Set V}
   {E a : ℝ}
 
-/-- **Floer planes with the same action at the end converge in `W^{1,p}`.** Let `K` be equal to
-`H(t) dt` beyond the height `T₀` of the end, for a `1`-periodic Hamiltonian `H`, and let the
-perturbation and `J(z, x)` be smooth. Suppose that beyond `T₀` the structures `J(z, x)` read in the
-end lift are `J_e(t, x)`, tamed by `ω` for `x` in the compact set `B`, that the suspended
-Hamiltonian vector field of `H` is globally Lipschitz, so that its evolution is defined, and that
-every `1`-periodic orbit of `H` in `B` is nondegenerate.
+/-- **Floer planes with the same action at the end converge in `W^{1,p}`.** Let `(K_c, J_c)` be
+data indexed by a set of `c`, with the same end: every `K_c` is equal to `H(t) dt` beyond the height
+`T₀` of the end, for a `1`-periodic Hamiltonian `H`, and beyond `T₀` the structures `J_c(z, x)` read
+in the end lift are `J_e(t, x)`, tamed by `ω` for `x` in the compact set `B`. Let every perturbation
+`K_c` and every `J_c` be smooth. Suppose that the suspended Hamiltonian vector field of `H` is
+globally Lipschitz, so that its evolution is defined, and that every `1`-periodic orbit of `H` in
+`B` is nondegenerate.
 
-Let `w_k` and `v` be Floer planes in `B` with the same energy bound and the same action at the end.
-If `w_k → v` in `C¹`, locally uniformly on the plane, then for `1 ≤ p < ∞` the orthonormal jets of
-`w_k - v` eventually lie in `Lᵖ(ℂ, ρ ds dt)` for the cylindrical weight `ρ`, and their `Lᵖ` norms
-tend to zero. -/
-theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
-      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+Let `w_k` and `v` be Floer planes in `B` for the data at `c_k` and at `c₀`, with the same energy
+bound and the same action at the end. If `w_k → v` in `C¹`, locally uniformly on the plane, then for
+`1 ≤ p < ∞` the orthonormal jets of `w_k - v` eventually lie in `Lᵖ(ℂ, ρ ds dt)` for the cylindrical
+weight `ρ`, and their `Lᵖ` norms tend to zero. -/
+theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes {Q : Type*}
+    {K : Q → ℂ → V → ℂ →L[ℝ] ℝ} {J : Q → ℝ × ℝ → V → AlmostComplexStructure V}
+    (hKH : ∀ c w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K c w x = H (positive.endCoord w).im x • positive.endAngularForm w)
     (hH : Periodic H 1) (hB : IsCompact B) (hJet : ∀ t, ∀ x ∈ B, ω.Tames (Je t x))
-    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hJeq : ∀ c, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J c (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
     {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hnd : ∀ y : ℝ → V, Periodic y 1 →
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-    (hKt : ContDiff ℝ (⊤ : ℕ∞)
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPlanes K J H B E a) {ι : Type*} {l : Filter ι}
-    [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V} (hw : ∀ k, w k ∈ ω.floerPlanes K J H B E a)
+    (hKs : ∀ c, ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K c (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ∀ c, ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K c (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ∀ c, ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J c p.1 p.2).toLinearMap.toContinuousLinearMap))
+    {c₀ : Q} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPlanes (K c₀) (J c₀) H B E a) {ι : Type*}
+    {l : Filter ι} [l.IsCountablyGenerated] {c : ι → Q} {w : ι → ℝ × ℝ → V}
+    (hw : ∀ k, w k ∈ ω.floerPlanes (K (c k)) (J (c k)) H B E a)
     (hwv : TendstoLocallyUniformly w v l)
     (hdwv : TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) (fderiv ℝ v) l)
     (p : ℝ≥0∞) [Fact (1 ≤ p)] (hpt : p ≠ ∞) :
@@ -171,18 +175,18 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlan
       Tendsto (fun k ↦ eLpNorm (orthonormalJet cylindricalWeight (w k - v)) p
         (areaMeasure univ cylindricalWeight)) l (𝓝 0) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq (hKs.of_le (hle (n := 3)))
-    (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
+  obtain ⟨hHs, hJe, hJeper⟩ := contDiff_and_periodic_endData (hKH c₀) hH (hJeq c₀)
+    ((hKs c₀).of_le (hle (n := 3))) ((hKt c₀).of_le (hle (n := 3))) ((hJ c₀).of_le (hle (n := 2)))
   have hHd (t : ℝ) : Differentiable ℝ (H t) :=
     (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
   have hφper := realChart_cylindricalEndLift_add_one positive
   have hφ := contDiff_realChart (positive.contDiff_cylindricalEndLift (n := 3))
-  have hws (k : ι) : ContDiffOn ℝ 3 (w k) univ := ((contDiff_of_mem_floerPlanes
-    (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ (hw k)).of_le (hle (n := 3))).contDiffOn
+  have hws (k : ι) : ContDiffOn ℝ 3 (w k) univ := (contDiff_of_mem_floerPlanes (ℓ := 3)
+    ((hKs _).of_le (by simp)) ((hKt _).of_le (by simp)) ((hJ _).of_le (by simp)) (hw k)).contDiffOn
   have hv₁ := contDiff_one_of_mem_floerPlanes hv
   obtain ⟨y, hyper, hy, hyB, rfl, κ₀, hκ₀, C₀, hvy⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_floerPlanes hKH hH hB hJet hJeq
-      hL hnd hKs hKt hJ hv
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_floerPlanes (hKH c₀) hH hB
+      hJet (hJeq c₀) hL hnd (hKs c₀) (hKt c₀) (hJ c₀) hv
   have hvy0 :=
     (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le hHs.continuous
       (contDiff_realChart positive.contDiff_cylindricalEndLift) (mapsTo_univ _ _) hv₁.contDiffOn hy
@@ -190,9 +194,9 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlan
   have hwB (k : ι) (ζ : ℝ × ℝ) (_ : T₀ ≤ ζ.1) :
       (w k ∘ realChart positive.cylindricalEndLift) ζ ∈ B := apply_mem_of_mem_floerPlanes (hw k) _
   have hwF (k : ι) (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :=
-    isComplexLinearMap_perturbedFDeriv_comp_realChart_of_mem_floerPlanes hKH hH hHd hJeq (hw k) hζ
-  -- The end does not break, so it is thin, and the `w_k` converge exponentially to `y`, with
-  -- constants independent of `k`.
+    isComplexLinearMap_perturbedFDeriv_comp_realChart_of_mem_floerPlanes (hKH _) hH hHd (hJeq _)
+      (hw k) hζ
+  -- The end does not break, so it is thin: `w_k → y` exponentially, uniformly in `k`.
   obtain ⟨C, κ, hκ, ρ, -, hwy⟩ :=
     exists_pos_eventually_norm_comp_sub_add_norm_fderiv_sub_smulRight_le_of_end (l := l)
       (c := fun _ ↦ 0) (a₀ := T₀) hHs hH isOpen_univ hJe.contDiffOn hJeper hB (subset_univ _) hJet
@@ -216,8 +220,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlan
     exact (hs t).trans (hmax ((le_abs_self _).trans (le_max_left _ _)) (min_le_left _ _) hs0)
   · filter_upwards [hwy] with k hk s hs t ht
     have h := hk s (by simpa using (le_max_left _ _).trans hs) t ht
-    rw [sub_zero] at h
-    rw [(hy t).deriv]
+    rw [sub_zero, ← (hy t).deriv] at h
     exact h.trans (hmax ((le_abs_self _).trans (le_max_right _ _)) (min_le_right _ _)
       ((le_max_right _ _).trans hs))
 

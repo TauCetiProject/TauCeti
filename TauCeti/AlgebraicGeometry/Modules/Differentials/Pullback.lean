@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Pullback
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
+public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.RingTheory.Kaehler.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.Differentials.BaseTower
@@ -33,7 +35,10 @@ Two special cases play central roles:
    any morphism `f : X ⟶ Y` over `Spec R`. Over compatible affine opens `V ⊆ Y` and `U ⊆ f⁻¹ V`,
    its map on sections is `KaehlerDifferential.mapBaseChange` on
    `Γ(X, U) ⊗[Γ(Y, V)] Ω[Γ(Y, V)⁄R] → Ω[Γ(X, U)⁄R]`. Along an open immersion, `cotangentMap`
-   recovers the restriction isomorphism `relativeDifferentialsRestrictIso`.
+   recovers the restriction isomorphism `relativeDifferentialsRestrictIso`. If the
+   cotangent maps of `f` and `f ≫ g` are isomorphisms, for example if `f` and `f ≫ g` are open
+   immersions, the pullback along `f` of the cotangent map of `g` is an isomorphism
+   (`isIso_pullback_map_cotangentMap_of_isIso_cotangentMap_comp`).
 
 2. **Arbitrary base change of relative differentials** (`relativeDifferentialsBaseChangeIso`), when
    `X' = X ×_{Spec R} Spec S` is a cartesian base change along any ring map `R → S` (with no
@@ -53,6 +58,8 @@ Functoriality of `relativeDifferentialsPullbackHom` along composite squares impl
   `f^* Ω_{Y/R} ⟶ Ω_{X/S}` for a commutative square over `Spec S ⟶ Spec R`;
 * `TauCeti.AlgebraicGeometry.cotangentMap`: the cotangent map `f^* Ω_{Y/R} ⟶ Ω_{X/R}` for a
   morphism over `Spec R`;
+* `AlgebraicGeometry.Scheme.Hom.pullbackCotangentMap`: for `i' ≫ p = i`, the morphism
+  `i^* Ω_{Y/R} ⟶ i'^* Ω_{Y'/R}` induced by the cotangent map of `p : Y' ⟶ Y`, functorial in `p`;
 * `TauCeti.AlgebraicGeometry.pullbackRelativeDifferentialsSectionsEquiv`: affine identification
   `Γ(X, U) ⊗[Γ(Y, V)] Ω[Γ(Y, V)⁄R] ≃ₗ[Γ(X, U)] Γ(f^* Ω_{Y/R}, U)` for `U ≤ f⁻¹ V`;
 * `TauCeti.AlgebraicGeometry.isIso_relativeDifferentialsPullbackHom` and
@@ -357,6 +364,16 @@ instance isIso_cotangentMap_of_isOpenImmersion (f : X ⟶ Y) [f.IsOver (Spec (.o
     [IsOpenImmersion f] : IsIso (cotangentMap R f) := by
   rw [cotangentMap_of_isOpenImmersion]
   infer_instance
+
+/-- For morphisms `f : X ⟶ Y` and `g : Y ⟶ Z` over `Spec R` such that `cotangentMap R f` and
+`cotangentMap R (f ≫ g)` are isomorphisms, the pullback along `f` of `cotangentMap R g` is an
+isomorphism. -/
+theorem isIso_pullback_map_cotangentMap_of_isIso_cotangentMap_comp (f : X ⟶ Y) (g : Y ⟶ Z)
+    [f.IsOver (Spec (.of R))] [g.IsOver (Spec (.of R))] [IsIso (cotangentMap R f)]
+    [h : IsIso (cotangentMap R (f ≫ g))] :
+    IsIso ((Scheme.Modules.pullback f).map (cotangentMap R g)) := by
+  rw [cotangentMap_comp, isIso_comp_left_iff, isIso_comp_right_iff] at h
+  exact h
 
 end CotangentMap
 
@@ -687,6 +704,97 @@ end BaseChange
 end
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-! ### The pullback of the cotangent map to a scheme over the source -/
+
+open TauCeti.AlgebraicGeometry
+
+universe u
+
+noncomputable section
+
+variable (R : Type u) [CommRing R] {X Y : Scheme.{u}} {i : X ⟶ Y} [Y.Over (Spec (.of R))]
+
+/-- For morphisms `i : X ⟶ Y`, `i' : X ⟶ Y'` and `p : Y' ⟶ Y` over `Spec R` with `i' ≫ p = i`, the
+morphism `i^* Ω_{Y/R} ⟶ i'^* Ω_{Y'/R}`, the pullback along `i'` of the cotangent map of `p`. -/
+def pullbackCotangentMap {Y' : Scheme.{u}} [Y'.Over (Spec (.of R))] {i' : X ⟶ Y'} (p : Y' ⟶ Y)
+    [p.IsOver (Spec (.of R))] (h : i' ≫ p = i) :
+    (Scheme.Modules.pullback i).obj (Y.relativeDifferentials R) ⟶
+      (Scheme.Modules.pullback i').obj (Y'.relativeDifferentials R) :=
+  (Scheme.Modules.pullbackCompIsoOfEq h).inv.app _ ≫
+    (Scheme.Modules.pullback i').map (cotangentMap R p)
+
+variable {Y' : Scheme.{u}} [Y'.Over (Spec (.of R))] {i' : X ⟶ Y'} {p : Y' ⟶ Y}
+  [p.IsOver (Spec (.of R))] (h : i' ≫ p = i)
+
+/-- `pullbackCotangentMap` is the pullback along `i'` of the cotangent map of `p`, after the
+identification of `i^*` with `i'^* p^*`. -/
+theorem pullbackCotangentMap_def :
+    pullbackCotangentMap R p h =
+      (Scheme.Modules.pullbackCompIsoOfEq h).inv.app _ ≫
+        (Scheme.Modules.pullback i').map (cotangentMap R p) :=
+  (rfl)
+
+/-- The pulled-back cotangent map of `p` sends the pullback of `da` to the pullback of `d(p^♯ a)`.
+-/
+@[simp]
+theorem pullbackCotangentMap_app_pullbackSectionsLE_d (W : Y.Opens) (V : X.Opens)
+    (hV : V ≤ i ⁻¹ᵁ W) (a : Γ(Y, W)) :
+    (pullbackCotangentMap R p h).app V (i.pullbackSectionsLE (Y.relativeDifferentials R) W V hV
+        ((Y.universalDerivation R).d (X := op W) a)) =
+      i'.pullbackSectionsLE (Y'.relativeDifferentials R) (p ⁻¹ᵁ W) V
+        (le_preimage_preimage_of_comp_eq h hV)
+        ((Y'.universalDerivation R).d (X := op (p ⁻¹ᵁ W)) (p.app W a)) := by
+  subst h
+  rw [pullbackCotangentMap, Scheme.Modules.pullbackCompIsoOfEq_rfl]
+  refine (Scheme.Hom.pullbackComp_inv_app_comp_map_app_pullbackSectionsLE p _ W i' (p ⁻¹ᵁ W) le_rfl
+    (cotangentMap R p) hV _).trans (congrArg _ ?_)
+  refine (cotangentMap_app_pullbackSectionsLE_d R p W _ le_rfl a).trans ?_
+  rw [Scheme.Hom.app_eq_appLE]
+
+omit [Y'.Over (Spec (.of R))] [p.IsOver (Spec (.of R))] in
+private theorem pullback_hom_ext_LE {M : X.Modules}
+    {φ ψ : (Scheme.Modules.pullback i).obj (Y.relativeDifferentials R) ⟶ M}
+    (h : ∀ (W : Y.Opens) (a : Γ(Y, W)),
+      φ.app _ (i.pullbackSectionsLE (Y.relativeDifferentials R) W (i ⁻¹ᵁ W) le_rfl
+        ((Y.universalDerivation R).d (X := op W) a)) =
+      ψ.app _ (i.pullbackSectionsLE (Y.relativeDifferentials R) W (i ⁻¹ᵁ W) le_rfl
+        ((Y.universalDerivation R).d (X := op W) a))) : φ = ψ :=
+  TauCeti.AlgebraicGeometry.pullback_relativeDifferentials_hom_ext fun W a ↦ by
+    have e := i.pullbackSectionsLE_self (Y.relativeDifferentials R) W
+      ((Y.universalDerivation R).d (X := op W) a)
+    exact (congrArg (φ.app _) e).symm.trans ((h W a).trans (congrArg (ψ.app _) e))
+
+/-- `pullbackCotangentMap` along the identity is the identity. -/
+@[simp]
+theorem pullbackCotangentMap_id (h : i ≫ 𝟙 Y = i) : pullbackCotangentMap R (𝟙 Y) h = 𝟙 _ := by
+  refine pullback_hom_ext_LE R fun W a ↦ ?_
+  refine (pullbackCotangentMap_app_pullbackSectionsLE_d R h W _ le_rfl a).trans ?_
+  refine Eq.trans ?_ (ConcreteCategory.congr_hom (Scheme.Modules.Hom.id_app _) _).symm
+  exact congrArg (fun x ↦ i.pullbackSectionsLE _ W _ le_rfl
+    ((Y.universalDerivation R).d (X := op W) x))
+      (ConcreteCategory.congr_hom (Scheme.Hom.id_app W) a)
+
+/-- `pullbackCotangentMap` is compatible with composition. -/
+@[reassoc]
+theorem pullbackCotangentMap_comp {Y'' : Scheme.{u}} [Y''.Over (Spec (.of R))] {i'' : X ⟶ Y''}
+    {q : Y'' ⟶ Y'} [q.IsOver (Spec (.of R))] (h' : i'' ≫ q = i') (h'' : i'' ≫ q ≫ p = i) :
+    pullbackCotangentMap R p h ≫ pullbackCotangentMap R q h' =
+      pullbackCotangentMap R (q ≫ p) h'' := by
+  refine pullback_hom_ext_LE R fun W a ↦ ?_
+  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  refine (congrArg _ (pullbackCotangentMap_app_pullbackSectionsLE_d R h W _ le_rfl a)).trans ?_
+  refine (pullbackCotangentMap_app_pullbackSectionsLE_d R h' _ _ _ _).trans ?_
+  refine Eq.trans ?_ (pullbackCotangentMap_app_pullbackSectionsLE_d R h'' W _ le_rfl a).symm
+  exact congrArg (fun x ↦ i''.pullbackSectionsLE _ (q ⁻¹ᵁ (p ⁻¹ᵁ W)) _ _
+    ((Y''.universalDerivation R).d (X := op (q ⁻¹ᵁ (p ⁻¹ᵁ W))) x))
+      (ConcreteCategory.congr_hom (Scheme.Hom.comp_app q p W) a).symm
+
+end
+
+end AlgebraicGeometry.Scheme.Hom
 
 namespace CategoryTheory.CommSq
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Logic.Equiv.Bool
 public import TauCeti.Combinatorics.CombinatorialMap.Bipartite
-public import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge
+public import TauCeti.Combinatorics.CombinatorialMap.DeleteEdge.Basic
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 

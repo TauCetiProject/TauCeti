@@ -8,10 +8,16 @@ module
 public import TauCeti.InformationTheory.DifferentialEntropy.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Moments.Covariance.Basic
-import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Data.EReal.Operations
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.MeasureTheory.Constructions.PiLp
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
+import TauCeti.Probability.Distributions.Gaussian.LowDimension
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Moments.IsotropicPosition
 
 /-!
 # Differential entropy and Gaussian laws
@@ -38,12 +44,22 @@ Taking for `m` the mean of `μ` and for `S` its covariance matrix `Σ`, the quad
 `d / 2`, so the divergence from the Gaussian with the same first two moments is the gap
 `(1/2) log ((2πe)^d det Σ) - h(μ)` (`TauCeti.klDiv_multivariateGaussian_covMatrix`). Since
 the divergence is nonnegative and vanishes only between equal laws, this gives the **Gaussian
-maximum entropy** theorem: `h(μ) ≤ (1/2) log ((2πe)^d det Σ)`, with equality exactly when
-`μ = N(∫ x dμ, Σ)` (`TauCeti.differentialEntropy_le_of_covMatrix`,
-`TauCeti.differentialEntropy_eq_iff_eq_multivariateGaussian`). In particular
+maximum entropy** theorem: `h(μ) ≤ (1/2) log ((2πe)^d det Σ)`
+(`TauCeti.differentialEntropy_le_of_covMatrix`; for singular `Σ` the entropy is `⊥`), with equality
+for positive definite `Σ` exactly when `μ = N(∫ x dμ, Σ)`
+(`TauCeti.differentialEntropy_eq_iff_eq_multivariateGaussian`). In particular
 `h(N(m, S)) = (1/2) log ((2πe)^d det S)` (`TauCeti.differentialEntropy_multivariateGaussian`),
 and a bound `∫ ‖x‖² dμ ≤ a` gives `h(μ) ≤ (d/2) log (2πe a / d)`
 (`TauCeti.differentialEntropy_le_of_integral_norm_sq_le`).
+
+The one-dimensional case is also stated for laws on `ℝ`, so that it applies to the named
+distributions on the line. For a probability measure `ρ` on `ℝ` with a finite second moment and
+`v ≠ 0`, `klDiv ρ N(m, v) = (1/2) log (2πv) + (1/(2v)) ∫ (x - m)² dρ(x) - h(ρ)`
+(`TauCeti.klDiv_gaussianReal_eq_sub_differentialEntropy`); it is transported along the
+volume-preserving inclusion of the coordinate. Hence `h(ρ) ≤ (1/2) log (2πe Var ρ)`, with equality
+exactly for Gaussian laws when `Var ρ > 0` (`TauCeti.differentialEntropy_le_of_variance`,
+`TauCeti.differentialEntropy_eq_iff_eq_gaussianReal`), and `h(N(m, v)) = (1/2) log (2πe v)`
+(`TauCeti.differentialEntropy_gaussianReal`).
 
 ## References
 
@@ -56,7 +72,7 @@ and a bound `∫ ‖x‖² dμ ≤ a` gives `h(μ) ≤ (d/2) log (2πe a / d)`
 public section
 
 open MeasureTheory ProbabilityTheory InformationTheory Real
-open scoped RealInnerProductSpace
+open scoped NNReal RealInnerProductSpace
 
 namespace TauCeti
 
@@ -157,38 +173,42 @@ private theorem log_det_add_integral_inner_covMatrix [IsProbabilityMeasure μ]
   ring
 
 /-- **The entropy gap to the Gaussian with the same moments.** For a probability measure `μ`
-with a finite second moment and a positive definite covariance matrix `Σ`, the divergence of
-`μ` from `N(∫ x dμ, Σ)` is `(1/2) log ((2πe)^d det Σ) - h(μ)` (Polyanskiy–Wu, proof of
-Theorem 2.8). -/
-theorem klDiv_multivariateGaussian_covMatrix [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ)
+with a positive definite covariance matrix `Σ`, the divergence of `μ` from `N(∫ x dμ, Σ)` is
+`(1/2) log ((2πe)^d det Σ) - h(μ)` (Polyanskiy–Wu, proof of Theorem 2.8). The second moment is then
+finite (`TauCeti.memLp_two_id_of_covMatrix_diag_ne_zero`). -/
+theorem klDiv_multivariateGaussian_covMatrix [IsProbabilityMeasure μ]
     (hcov : (covMatrix μ).PosDef) :
     (klDiv μ (multivariateGaussian (∫ x, x ∂μ) (covMatrix μ)) : EReal) =
       ((Real.log ((2 * π * exp 1) ^ Fintype.card ι * (covMatrix μ).det) / 2 : ℝ) : EReal) -
         differentialEntropy μ := by
+  have hμ : MemLp id 2 μ := memLp_two_id_of_covMatrix_diag_ne_zero fun _ ↦ hcov.diag_pos.ne'
   rw [klDiv_multivariateGaussian_eq_sub_differentialEntropy hμ hcov,
     log_det_add_integral_inner_covMatrix hμ hcov]
 
-/-- **Gaussian maximum entropy.** A probability measure `μ` with a finite second moment and a
-positive definite covariance matrix `Σ` has differential entropy at most
-`(1/2) log ((2πe)^d det Σ)` (Polyanskiy–Wu, Theorem 2.8, (2.19); Rioul, (6)). -/
-theorem differentialEntropy_le_of_covMatrix [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ)
-    (hcov : (covMatrix μ).PosDef) :
+/-- **Gaussian maximum entropy.** A probability measure `μ` with a finite second moment and
+covariance matrix `Σ` has differential entropy at most `(1/2) log ((2πe)^d det Σ)`
+(Polyanskiy–Wu, Theorem 2.8, (2.19); Rioul, (6)). When `Σ` is singular, `μ` has no density and its
+entropy is `⊥`. -/
+theorem differentialEntropy_le_of_covMatrix [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ) :
     differentialEntropy μ ≤
       ((Real.log ((2 * π * exp 1) ^ Fintype.card ι * (covMatrix μ).det) / 2 : ℝ) : EReal) := by
-  have h := differentialEntropy_le_log_det_add_integral_inner hμ hcov (∫ x, x ∂μ)
-  rwa [log_det_add_integral_inner_covMatrix hμ hcov] at h
+  by_cases hac : μ ≪ volume
+  · have hcov := posDef_covMatrix_of_absolutelyContinuous (IsProbabilityMeasure.ne_zero μ) hμ hac
+    have h := differentialEntropy_le_log_det_add_integral_inner hμ hcov (∫ x, x ∂μ)
+    rwa [log_det_add_integral_inner_covMatrix hμ hcov] at h
+  · rw [differentialEntropy_of_not_absolutelyContinuous hac]
+    exact bot_le
 
-/-- **Equality in the Gaussian maximum entropy theorem.** A probability measure `μ` with a finite
-second moment and a positive definite covariance matrix `Σ` has differential entropy
-`(1/2) log ((2πe)^d det Σ)` if and only if it is the Gaussian law `N(∫ x dμ, Σ)`
-(Polyanskiy–Wu, Theorem 2.8; Rioul, (7)). -/
+/-- **Equality in the Gaussian maximum entropy theorem.** A probability measure `μ` with a positive
+definite covariance matrix `Σ` has differential entropy `(1/2) log ((2πe)^d det Σ)` if and only if
+it is the Gaussian law `N(∫ x dμ, Σ)` (Polyanskiy–Wu, Theorem 2.8; Rioul, (7)). -/
 theorem differentialEntropy_eq_iff_eq_multivariateGaussian [IsProbabilityMeasure μ]
-    (hμ : MemLp id 2 μ) (hcov : (covMatrix μ).PosDef) :
+    (hcov : (covMatrix μ).PosDef) :
     differentialEntropy μ =
         ((Real.log ((2 * π * exp 1) ^ Fintype.card ι * (covMatrix μ).det) / 2 : ℝ) : EReal) ↔
       μ = multivariateGaussian (∫ x, x ∂μ) (covMatrix μ) := by
   rw [← klDiv_eq_zero_iff, ← EReal.coe_ennreal_eq_zero,
-    klDiv_multivariateGaussian_covMatrix hμ hcov]
+    klDiv_multivariateGaussian_covMatrix hcov]
   generalize differentialEntropy μ = e
   induction e using EReal.rec with
   | bot => simp
@@ -203,9 +223,8 @@ theorem differentialEntropy_multivariateGaussian (hS : S.PosDef) (m : EuclideanS
     differentialEntropy (multivariateGaussian m S) =
       ((Real.log ((2 * π * exp 1) ^ Fintype.card ι * S.det) / 2 : ℝ) : EReal) := by
   have hS' := Probability.covMatrix_multivariateGaussian m hS.posSemidef
-  have hμ : MemLp id 2 (multivariateGaussian m S) := IsGaussian.memLp_two_id
   have hcov : (covMatrix (multivariateGaussian m S)).PosDef := by rwa [hS']
-  have h := (differentialEntropy_eq_iff_eq_multivariateGaussian hμ hcov).mpr
+  have h := (differentialEntropy_eq_iff_eq_multivariateGaussian hcov).mpr
     (by rw [integral_id_multivariateGaussian, hS'])
   rwa [hS'] at h
 
@@ -262,5 +281,98 @@ theorem differentialEntropy_le_of_integral_norm_sq_le [IsProbabilityMeasure μ]
         _ = d := by rw [hc_def]; field_simp
     rw [hlog]
     linarith
+
+/-! ### Laws on the real line -/
+
+section Real
+
+variable {ρ : Measure ℝ}
+
+/-- **Divergence from a Gaussian law on the line.** For a probability measure `ρ` on `ℝ` with a
+finite second moment and a variance `v ≠ 0`,
+`klDiv ρ N(m, v) = (1/2) log (2πv) + (1/(2v)) ∫ (x - m)² dρ - h(ρ)` in `EReal`; both sides are `⊤`
+exactly when `h(ρ) = ⊥` (Polyanskiy–Wu, proof of Theorem 2.8). -/
+theorem klDiv_gaussianReal_eq_sub_differentialEntropy [IsProbabilityMeasure ρ]
+    (hρ : MemLp id 2 ρ) (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    (klDiv ρ (gaussianReal m v) : EReal) =
+      ((Real.log (2 * π * v) / 2 + (∫ x, (x - m) ^ 2 ∂ρ) / (2 * v) : ℝ) : EReal) -
+        differentialEntropy ρ := by
+  set e := (OrthonormalBasis.singleton Unit ℝ).measurableEquiv
+  have he : ⇑e = EuclideanSpace.single default := OrthonormalBasis.coe_measurableEquiv_singleton
+  have hS : ((v : ℝ) • (1 : Matrix Unit Unit ℝ)).PosDef :=
+    Matrix.PosDef.one.smul (by positivity)
+  have hG : (gaussianReal m v).map e =
+      multivariateGaussian (e m) ((v : ℝ) • (1 : Matrix Unit Unit ℝ)) := by
+    rw [EuclideanSpace.multivariateGaussian_eq_map_single, he]
+    simp
+  have hq : ∫ x, ⟪x - e m, ((v : ℝ) • (1 : Matrix Unit Unit ℝ))⁻¹.toEuclideanLin (x - e m)⟫
+      ∂(ρ.map e) = (∫ x, (x - m) ^ 2 ∂ρ) / v := by
+    rw [integral_map_equiv, ← integral_div]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    have hnorm : ‖e x - e m‖ ^ 2 = (x - m) ^ 2 := by
+      simp [he, EuclideanSpace.norm_sq_eq]
+    beta_reduce
+    rw [Matrix.inner_toEuclideanLin_smul_one_inv, RCLike.ofReal_real_eq_id, id_eq, hnorm]
+  have hmem : MemLp id 2 (ρ.map e) := by
+    rw [he]
+    exact (PiLp.memLp_id_map_single_iff _).2 hρ
+  rw [← Measure.klDiv_map_measurableEquiv _ _ e, hG,
+    klDiv_multivariateGaussian_eq_sub_differentialEntropy hmem hS, hq, he,
+    differentialEntropy_map_single]
+  simp [div_div, mul_comm (v : ℝ) 2]
+
+/-- **The entropy gap to the Gaussian with the same mean and variance.** For a probability measure
+`ρ` on `ℝ` with positive variance, the divergence of `ρ` from `N(∫ x dρ, Var ρ)` is
+`(1/2) log (2πe Var ρ) - h(ρ)`. The second moment is then finite, since `Var[id; ρ]` is `0`
+otherwise. -/
+theorem klDiv_gaussianReal_variance [IsProbabilityMeasure ρ] (hv : 0 < Var[id; ρ]) :
+    (klDiv ρ (gaussianReal (∫ x, x ∂ρ) Var[id; ρ].toNNReal) : EReal) =
+      ((Real.log (2 * π * exp 1 * Var[id; ρ]) / 2 : ℝ) : EReal) - differentialEntropy ρ := by
+  have hρ : MemLp id 2 ρ := memLp_two_of_variance_ne_zero aestronglyMeasurable_id hv.ne'
+  have hlog : Real.log (2 * π * exp 1 * Var[id; ρ]) = Real.log (2 * π * Var[id; ρ]) + 1 := by
+    rw [mul_right_comm, Real.log_mul (by positivity) (Real.exp_pos 1).ne', Real.log_exp]
+  have hvar : ∫ x, (x - ∫ y, y ∂ρ) ^ 2 ∂ρ = Var[id; ρ] :=
+    (variance_eq_integral hρ.aestronglyMeasurable.aemeasurable).symm
+  rw [klDiv_gaussianReal_eq_sub_differentialEntropy hρ _ (Real.toNNReal_pos.2 hv).ne',
+    Real.coe_toNNReal _ hv.le, hvar, hlog]
+  congr 2
+  field_simp
+
+/-- **Gaussian maximum entropy on the line.** A probability measure `ρ` on `ℝ` with a finite second
+moment has differential entropy at most `(1/2) log (2πe Var ρ)`. For `Var ρ = 0` the measure is a
+point mass, whose entropy is `⊥` (Polyanskiy–Wu, Theorem 2.8; Rioul, (6)). -/
+theorem differentialEntropy_le_of_variance [IsProbabilityMeasure ρ] (hρ : MemLp id 2 ρ) :
+    differentialEntropy ρ ≤ ((Real.log (2 * π * exp 1 * Var[id; ρ]) / 2 : ℝ) : EReal) := by
+  have hcov : (covMatrix (ρ.map (EuclideanSpace.single (default : Unit)))).det = Var[id; ρ] := by
+    have he : (EuclideanSpace.single default : ℝ → EuclideanSpace ℝ Unit) =
+        fun u ↦ u • EuclideanSpace.single default (1 : ℝ) := by
+      ext x i
+      simp
+    rw [he, covMatrix_map_smul_const]
+    simp [Matrix.vecMulVec_apply]
+  have h := differentialEntropy_le_of_covMatrix
+    ((PiLp.memLp_id_map_single_iff (default : Unit)).2 hρ)
+  rwa [differentialEntropy_map_single, hcov, Fintype.card_unit, pow_one] at h
+
+/-- **Equality in the Gaussian maximum entropy theorem on the line.** A probability measure `ρ` on
+`ℝ` with positive variance has differential entropy `(1/2) log (2πe Var ρ)` if and only if it is the
+Gaussian law `N(∫ x dρ, Var ρ)` (Polyanskiy–Wu, Theorem 2.8; Rioul, (7)). -/
+theorem differentialEntropy_eq_iff_eq_gaussianReal [IsProbabilityMeasure ρ]
+    (hv : 0 < Var[id; ρ]) :
+    differentialEntropy ρ = ((Real.log (2 * π * exp 1 * Var[id; ρ]) / 2 : ℝ) : EReal) ↔
+      ρ = gaussianReal (∫ x, x ∂ρ) Var[id; ρ].toNNReal := by
+  rw [← klDiv_eq_zero_iff, ← EReal.coe_ennreal_eq_zero, klDiv_gaussianReal_variance hv,
+    ← EReal.neg_eq_zero_iff, EReal.neg_coe_sub, EReal.sub_coe_eq_iff_eq_add_coe, zero_add]
+
+/-- **Differential entropy of a Gaussian law on the line.** For `v ≠ 0`,
+`h(N(m, v)) = (1/2) log (2πe v)` (Polyanskiy–Wu, (2.18)). -/
+theorem differentialEntropy_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    differentialEntropy (gaussianReal m v) =
+      ((Real.log (2 * π * exp 1 * v) / 2 : ℝ) : EReal) := by
+  have h := (differentialEntropy_eq_iff_eq_gaussianReal (ρ := gaussianReal m v)
+    (by simpa [pos_iff_ne_zero] using hv)).2 (by simp)
+  simpa using h
+
+end Real
 
 end TauCeti

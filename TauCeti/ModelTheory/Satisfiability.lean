@@ -187,4 +187,23 @@ theorem isComplete_onTheory_iff : (e.toLHom.onTheory T).IsComplete ↔ T.IsCompl
 
 end LEquiv
 
+open Cardinal in
+/-- **Downward Löwenheim–Skolem** for countable languages. In any universe there is a
+countable structure embedding elementarily into `M`, even when `M` is finite. -/
+theorem exists_countable_elementaryEmbedding (L : Language.{u, v}) [Countable L.Symbols]
+    (M : Type w) [L.Structure M] :
+    ∃ (A : Type w') (_ : L.Structure A), Countable A ∧ Nonempty (A ↪ₑ[L] M) := by
+  cases finite_or_infinite M with
+  | inl hfin =>
+    let e := equivShrink.{w'} M
+    let : L.Structure (Shrink.{w'} M) := e.inducedStructure
+    exact ⟨_, inferInstance, e.symm.injective.countable,
+      ⟨(e.inducedStructureEquiv (L := L)).symm.toElementaryEmbedding⟩⟩
+  | inr hinf =>
+    obtain ⟨A, e, ha⟩ := exists_elementaryEmbedding_card_eq_of_le L M (ℵ₀ : Cardinal.{w'}) le_rfl
+      (by simpa [Language.card] using
+        lift_le.{w'}.mpr (mk_le_aleph0_iff.mpr (inferInstance : Countable L.Symbols)))
+      (by rw [lift_aleph0, aleph0_le_lift]; exact aleph0_le_mk _)
+    exact ⟨A, inferInstance, mk_le_aleph0_iff.mp ha.le, e⟩
+
 end FirstOrder.Language

@@ -18,10 +18,18 @@ densely defined trace (`TauCeti.IsTrace.isTrace_matrixTrace`,
 amplified trace `τ_n(e) < ∞` and lies in the domain `𝔪_{τ_n} = M_n(𝔪_τ)`, so all its entries lie
 in `𝔪_τ` (Thomsen [WTK], Lemma 4.11, with Lemma 3.1 (f)).
 
+For an ordinary matrix projection `p` over `B`, of any size, the same finiteness reads
+`Σᵢ τ(pᵢᵢ) < ∞`. Independently of density, the trace identity for rectangular matrices shows that
+`Σᵢ τ(pᵢᵢ)` takes the same value on Murray–von Neumann equivalent matrix projections of any sizes.
+
 ## Main results
 
 * `TauCeti.IsTrace.matrixTrace_lt_top_of_isStarProjection`: `τ_n(e) < ∞`.
 * `TauCeti.IsTrace.apply_mem_domain_of_isStarProjection`: `eᵢⱼ ∈ 𝔪_τ` for all `i, j`.
+* `TauCeti.IsTrace.sum_map_lt_top_of_isStarProjection`: `Σᵢ τ(pᵢᵢ) < ∞` for a matrix projection
+  `p` over `B`.
+* `TauCeti.IsTrace.sum_map_eq_of_isMurrayVonNeumannEquivalent`: `Σᵢ τ(pᵢᵢ) = Σₖ τ(qₖₖ)` for
+  Murray–von Neumann equivalent matrix projections `p` and `q`.
 
 ## References
 
@@ -31,12 +39,13 @@ in `𝔪_τ` (Thomsen [WTK], Lemma 4.11, with Lemma 3.1 (f)).
 
 public section
 
+open Matrix
 open scoped ENNReal
 
 namespace TauCeti
 
 variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-  {τ : B → ℝ≥0∞} {n : Type*} [Fintype n]
+  {τ : B → ℝ≥0∞} {m n : Type*} [Fintype m] [Fintype n]
 
 namespace IsTrace
 
@@ -53,6 +62,21 @@ theorem apply_mem_domain_of_isStarProjection (hτ : IsTrace τ) (hd : IsDenselyD
   hτ.mem_domain_matrixTrace_iff.1
     (hτ.isTrace_matrixTrace.mem_domain_of_isStarProjection (hτ.isDenselyDefined_matrixTrace hd) he)
     i j
+
+/-- For a densely defined trace, every matrix projection `p` over `B` has finite amplified trace
+`τ_n(p) = Σᵢ τ(pᵢᵢ)` (Thomsen [WTK], Lemma 4.11). -/
+theorem sum_map_lt_top_of_isStarProjection (hτ : IsTrace τ) (hd : IsDenselyDefined τ)
+    {p : Matrix m m B} (hp : IsStarProjection p) : ∑ i, τ (p i i) < ∞ := by
+  simpa [matrixTrace_apply, CStarMatrix.ofMatrix_apply] using
+    hτ.matrixTrace_lt_top_of_isStarProjection hd (CStarMatrix.isStarProjection_ofMatrix_iff.2 hp)
+
+/-- A trace has the same amplified trace `τ_n(p) = Σᵢ τ(pᵢᵢ)` on Murray–von Neumann equivalent
+matrix projections of any sizes. -/
+theorem sum_map_eq_of_isMurrayVonNeumannEquivalent (hτ : IsTrace τ) {p : Matrix m m B}
+    {q : Matrix n n B} (h : IsMurrayVonNeumannEquivalent p q) :
+    ∑ i, τ (p i i) = ∑ k, τ (q k k) := by
+  obtain ⟨-, -, v, rfl, rfl⟩ := h
+  exact hτ.sum_map_conjTranspose_mul_self v
 
 end IsTrace
 

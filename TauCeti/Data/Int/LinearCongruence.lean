@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
+public import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.RingTheory.Int.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.ZMod.Divisibility
 
@@ -19,10 +22,14 @@ solution in the canonical interval of representatives `[0, m)`. For odd `n`, the
 
 ## Main results
 
+* `Int.modEq_iff_exists_add_mul_modEq` characterizes `a ≡ x [ZMOD m]` for `j` coprime to `d`
+  by the existence of a shift `a + m * j * k` congruent to `x` modulo `m * d`.
 * `Int.exists_nonneg_lt_and_dvd_mul_sub`: for `0 < m`, an integer in `[0, m)` solving
   `a * r ≡ b (mod m)` whenever `Int.gcd a m ∣ b`.
 * `Int.exists_lt_add_mul_modEq`: with `a` coprime to `0 < n`, every residue class modulo `n`
   contains `c + i * a` for some natural number `i < n`.
+* `Int.exists_lt_mul_dvd_mul_add_mul`: with `c` coprime to `0 < n` and `N ∣ c * a`, some shift
+  `a + N * m` with `m < n` satisfies `n * N ∣ c * (a + N * m)`.
 * `Int.eq_of_add_mul_modEq`: with `a` coprime to `n`, the `c + i * a` with `i < n` lie in
   pairwise distinct residue classes modulo `n`.
 * `Int.two_mul_add_one_ediv_two_modEq`: for odd `n`, `2 * ((n + 1) / 2) ≡ 1 (mod n)`.
@@ -31,6 +38,15 @@ solution in the canonical interval of representatives `[0, m)`. For odd `n`, the
 public section
 
 namespace Int
+
+/-- When `j` is coprime to `d`, shifts by `m * j` reach every lift modulo `m * d`
+of the residue class of `a` modulo `m`. -/
+theorem modEq_iff_exists_add_mul_modEq {a x m j d : ℤ} (hj : IsCoprime j d) :
+    a ≡ x [ZMOD m] ↔ ∃ k : ℤ, a + m * j * k ≡ x [ZMOD m * d] := by
+  rw [Int.modEq_iff_dvd]
+  simp only [Int.modEq_iff_add_fac, add_assoc, ← sub_eq_iff_eq_add' (a := x) (b := a)]
+  rw [← gcd_dvd_iff_exists, ← Int.coe_gcd, Int.gcd_mul_left,
+    Int.isCoprime_iff_gcd_eq_one.mp hj, mul_one, Int.natCast_natAbs, abs_dvd]
 
 /-- **A reduced integer solution to a linear congruence.** For `0 < m`, whenever
 `Int.gcd a m ∣ b` there is an `r` in `[0, m)` solving `a * r ≡ b (mod m)`.
@@ -57,6 +73,16 @@ theorem exists_lt_add_mul_modEq (a : ℤ) {n : ℕ} (hn : 0 < n) (ha : Int.gcd a
   rw [Int.toNat_of_nonneg hr0]
   convert hdvd.neg_right using 1
   ring
+
+/-- **Lifting a divisibility to a multiple of the modulus.** If `N ∣ c * a` and `c` is coprime to
+`0 < n`, then `n * N ∣ c * (a + N * m)` for some natural number `m < n`: some representative of the
+class of `a` modulo `N` satisfies the divisibility modulo `n * N`. -/
+theorem exists_lt_mul_dvd_mul_add_mul {c N a : ℤ} {n : ℕ} (hn : 0 < n) (hc : Int.gcd c n = 1)
+    (ha : N ∣ c * a) : ∃ m : ℕ, m < n ∧ n * N ∣ c * (a + N * m) := by
+  obtain ⟨b, hb⟩ := ha
+  obtain ⟨m, hm, hmod⟩ := exists_lt_add_mul_modEq c hn hc b 0
+  obtain ⟨t, ht⟩ := Int.modEq_zero_iff_dvd.mp hmod
+  exact ⟨m, hm, t, by linear_combination N * ht + hb⟩
 
 /-- With `a` coprime to `n`, the steps `c, c + a, …, c + (n - 1) a` lie in pairwise distinct
 residue classes modulo `n`; with `Int.exists_lt_add_mul_modEq`, each class contains exactly one

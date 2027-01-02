@@ -110,7 +110,8 @@ acyclic.
 where the differential out of the source and the differential into the target vanish.
 
 `Homotopy.hom_comp_d` is the homotopy identity in a degree with a next and a previous degree, solved
-for the homotopy followed by the differential.
+for the homotopy followed by the differential. For a contraction,
+`Homotopy.d_comp_hom_comp_d` gives the cancellation `d h d = d` in any pair of degrees.
 
 `Homotopy.equivSubZero_apply_hom` computes the components of the homotopy from `f - g` to `0`
 that Mathlib's `Homotopy.equivSubZero` builds from a homotopy from `f` to `g`.
@@ -348,6 +349,19 @@ lemma hom_comp_d {C : Type u} [Category.{v} C] [Preadditive C]
     h.hom i k ≫ L.d k i = f.f i - g.f i - K.d i i' ≫ h.hom i' i := by
   rw [h.comm i, dNext_eq _ hi, prevD_eq _ hk]
   abel
+
+/-- A differential followed by a contracting homotopy and the same differential
+is the original differential. -/
+@[reassoc (attr := simp)]
+lemma d_comp_hom_comp_d {C : Type u} [Category.{v} C] [Preadditive C]
+    {ι : Type*} {c : ComplexShape ι} {K : HomologicalComplex C c}
+    (h : Homotopy (𝟙 K) 0) (i j : ι) :
+    K.d i j ≫ h.hom j i ≫ K.d i j = K.d i j := by
+  by_cases hij : c.Rel i j
+  · have e := congrArg (K.d i j ≫ ·) (h.comm j)
+    rw [prevD_eq _ hij] at e
+    simpa [dNext, Preadditive.comp_add, ← Category.assoc] using e.symm
+  · simp [K.shape i j hij]
 
 /-- The homotopy from `f - g` to `0` obtained from a homotopy from `f` to `g` has the same
 components. -/

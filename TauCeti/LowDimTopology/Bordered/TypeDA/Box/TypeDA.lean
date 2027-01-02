@@ -117,6 +117,9 @@ They make all four box tensor products defined. In particular no bound on the op
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt` and
   `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`: `P ⊠ Q` does not lower a
   level that `Q` does not lower, and its coefficients on an interval of levels of `Q`.
+* `TauCeti.TypeDAStructure.boxTypeDACoeff_restrict_left` and
+  `TauCeti.TypeDAStructure.boxTypeDACoeff_restrict_right`: restricting `P` or `Q` to generators
+  closed under the operations restricts `P ⊠ Q`.
 * `TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTypeDA`: `P ⊠ Q` is compatible with the right
   idempotents of `Q`.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_boxTypeDA` and
@@ -678,6 +681,49 @@ theorem boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict {D' : TypeDAStructure dC dA
   exact hconv v h₀ h₁
 
 end Level
+
+/-! ### Restricting the factors to generators closed under the operations -/
+
+section Restrict
+
+/-- **Restricting `P` restricts `P ⊠ Q`.** Let `Q` be left bounded or the operations of `P` vanish
+from some arity on. If the generators of `P` satisfying `r` are closed under its operations, the
+coefficients of the box tensor product of the restriction of `P` to them with `Q` are those of
+`P ⊠ Q`. -/
+theorem boxTypeDACoeff_restrict_left {r : Y → Prop} [DecidablePred r]
+    (hr : ∀ n a y y', r y → ¬r y' → P.coeff n a y y' = 0) (hdB : IsUngradedDGAlgebra dB)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C)
+    (y y' : {y // r y}) (z z' : Z) :
+    (P.restrict r hr).boxTypeDACoeff Q hdB n c (y, z) (y', z') =
+      P.boxTypeDACoeff Q hdB n c (y, z) (y', z') := by
+  have hP' : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → (P.restrict r hr).coeff k = 0 :=
+    hP.imp_right fun ⟨K, hK⟩ => ⟨K, fun k hk => MultilinearMap.ext fun a =>
+      Matrix.ext fun y y' => by
+        rw [restrict_coeff, hK k hk, zero_apply, Matrix.zero_apply, zero_apply, Matrix.zero_apply]⟩
+  obtain ⟨K₁, hK₁⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hP n
+  obtain ⟨K₂, hK₂⟩ := (P.restrict r hr).exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hP' n
+  rw [hK₁ (max K₁ K₂) (le_max_left _ _), hK₂ (max K₁ K₂) (le_max_right _ _)]
+  simp only [restrict_coeff]
+
+/-- **Restricting `Q` restricts `P ⊠ Q`.** Let `Q` be left bounded or the operations of `P` vanish
+from some arity on. If the generators of `Q` satisfying `r` are closed under its operations, the
+coefficients of the box tensor product of `P` with the restriction of `Q` to them are those of
+`P ⊠ Q`: the paths of generators of `Q` which leave them do not come back. -/
+theorem boxTypeDACoeff_restrict_right {r : Z → Prop} [DecidablePred r]
+    (hr : ∀ n c z z', r z → ¬r z' → Q.coeff n c z z' = 0) (hdB : IsUngradedDGAlgebra dB)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C)
+    (y y' : Y) (z z' : {z // r z}) :
+    P.boxTypeDACoeff (Q.restrict r hr) hdB n c (y, z) (y', z') =
+      P.boxTypeDACoeff Q hdB n c (y, z) (y', z') := by
+  -- The operations of `Q` do not lower the level which is `true` where `r` holds.
+  refine (P.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict hdB (fun z => decide (r z))
+    (fun n c v v' h => ?_) hP (hP.imp_left fun h => h.restrict hr) Subtype.val_injective
+    (fun n c u u' => (Q.restrict_coeff n c u u').symm) n c y y' z z' fun v hv _ => ?_).symm
+  · rw [Bool.lt_iff, decide_eq_false_iff_not, decide_eq_true_iff] at h
+    exact hr n c v v' h.2 h.1
+  · exact ⟨⟨v, by simpa [Bool.le_iff_imp, z.property] using hv⟩, rfl⟩
+
+end Restrict
 
 /-! ### Compatibility with the right idempotents of `Q` -/
 

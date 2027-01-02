@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Density
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Semiregular
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Finite
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Degree bounds on the largest Laplacian eigenvalue
@@ -62,11 +65,13 @@ Haemers through the line graph and the signless Laplacian by the same row estima
 directly to the edge differences of `ψ`.
 
 For the lower bound, the vector `x` equal to `d(v)` at `v`, to `-1` at the neighbours of `v` and to
-`0` elsewhere has `xᵀx = d(v) (d(v) + 1)` and, from the `d(v)` edges at `v` alone,
-`xᵀLx ≥ d(v) (d(v) + 1)²`; the Rayleigh bound `xᵀLx ≤ ν₁ xᵀx` concludes.
+`0` elsewhere has `xᵀx = d(v) (d(v) + 1)` and `xᵀLx = d(v) (d(v) + 1)² + b`, where `b`
+counts edges leaving the closed neighbourhood of `v`. Keeping this term in the Rayleigh bound
+gives a quantitative bound on the gap (`SimpleGraph.card_interedges_insert_neighborFinset_le`).
 
-Both bounds need an edge: the graph without edges has `ν₁ = 0` and no edge to choose, and on a
-single vertex `ν₁ = 0 < 1 = Δ + 1`. The star `K_{1,Δ}` attains both, with `ν₁ = Δ + 1`.
+The existential upper bound and the lower bound need an edge: an edgeless graph has
+`ν₁ = 0` and no edge to choose, and on a single vertex `ν₁ = 0 < 1 = Δ + 1`. The star `K_{1,Δ}`
+attains both, with `ν₁ = Δ + 1`.
 
 For the equality cases, an edge `wz` from a neighbour `w` of `v` to a vertex `z` outside the
 closed neighbourhood of `v` adds `1` to `xᵀLx`, which makes the Grone–Merris bound strict. If
@@ -79,10 +84,10 @@ attains `M`, in the direction away from `x` and towards `y`, and `d(x) + d(y)` i
 connected graph this spreads to every edge, so that the tails of the edges attaining `M` form one
 side of a bipartition and every edge has the maximal degree sum; such a graph is bipartite
 semiregular (`SimpleGraph.Preconnected.isBipartiteSemiregular_iff`). Conversely, for a bipartite
-semiregular graph with degree sum `s` on its edges, the vector equal to `d(x)` on one colour class
-and to `-d(x)` on the other is an eigenvector of the Laplacian for `s`. The case `2Δ` follows,
-since if `max_{xy ∈ E} (d(x) + d(y)) = 2Δ` is attained on every edge, every vertex that is not
-isolated has degree `Δ`.
+semiregular graph with at least one edge and degree sum `s` on its edges, the vector equal to
+`d(x)` on one colour class and to `-d(x)` on the other is an eigenvector of the Laplacian for `s`.
+The case `2Δ` follows, since if `max_{xy ∈ E} (d(x) + d(y)) = 2Δ` is attained on every edge, every
+vertex that is not isolated has degree `Δ`.
 
 ## References
 
@@ -150,94 +155,61 @@ theorem exists_adj_largestLapEigenvalue_le [Nonempty V] (hG : G ≠ ⊥) :
 
 /-! ### The Grone–Merris bound -/
 
-/-- The test vector of the Grone–Merris bound at `v`: `d(v)` at `v`, `-1` at the neighbours of
-`v` and `0` elsewhere. -/
-private noncomputable def starVector (v : V) : V → ℝ :=
-  fun w ↦ (if w = v then (G.degree v : ℝ) else 0) - if G.Adj v w then 1 else 0
-
-/-- The test vector of the Grone–Merris bound at `v` has squared norm `d(v) (d(v) + 1)`. -/
-private theorem starVector_dotProduct_self (v : V) :
-    G.starVector v ⬝ᵥ G.starVector v = G.degree v * (G.degree v + 1) := by
-  have (w : V) : G.starVector v w * G.starVector v w =
-      (if w = v then (G.degree v : ℝ) ^ 2 else 0) + if G.Adj v w then 1 else 0 := by
-    by_cases h : w = v
-    · subst h; simp [starVector, sq]
-    · by_cases hw : G.Adj v w <;> simp [starVector, h, hw]
-  simp only [dotProduct, this, sum_add_distrib, sum_ite_eq', mem_univ, ite_true, sum_boole,
-    ← neighborFinset_eq_filter, card_neighborFinset_eq_degree]
-  ring
-
-/-- **The Rayleigh quotient of the Grone–Merris test vector.** For the test vector `x` at `v`,
-with `xᵀx = d(v) (d(v) + 1)`, the `d(v)` edges at `v` contribute `(d(v) + 1)²` each to `xᵀLx`,
-and each edge of `T`, joining a neighbour of `v` to a vertex outside the closed neighbourhood of
-`v`, contributes `1`; the Rayleigh bound `xᵀLx ≤ ν₁ xᵀx` concludes. -/
-private theorem degree_mul_sq_add_card_le [Nonempty V] (v : V) {T : Finset (Sym2 V)}
-    (hT : ∀ e ∈ T, ∃ w z, e = s(w, z) ∧ G.Adj v w ∧ G.Adj w z ∧ z ≠ v ∧ ¬ G.Adj v z) :
-    (G.degree v : ℝ) * (G.degree v + 1) ^ 2 + #T ≤
-      G.largestLapEigenvalue * (G.degree v * (G.degree v + 1)) := by
-  set d : ℝ := (G.degree v : ℝ)
-  set x : V → ℝ := G.starVector v
-  have hxv : x v = d := by simp [x, starVector, d]
-  have hxw (w : V) (hw : G.Adj v w) : x w = -1 := by simp [x, starVector, hw, hw.ne']
-  have hxz (z : V) (hz : z ≠ v) (hvz : ¬ G.Adj v z) : x z = 0 := by
-    simp [x, starVector, hz, hvz]
-  -- The quadratic form is at least the sum over the edges at `v` and the edges of `T`.
-  let f : Sym2 V → ℝ := Sym2.lift ⟨fun a b ↦ (x a - x b) ^ 2, fun a b ↦ by
-    dsimp only; rw [← neg_sub, neg_sq]⟩
-  set S := (G.neighborFinset v).image (fun w ↦ s(v, w))
-  have hS : ∑ e ∈ S, f e = d * (d + 1) ^ 2 := by
-    have hinj : Set.InjOn (fun w ↦ s(v, w)) (G.neighborFinset v) := fun _ _ _ _ h ↦
-      Sym2.congr_right.mp h
-    have hstar : ∀ w ∈ G.neighborFinset v, f s(v, w) = (d + 1) ^ 2 := fun w hw ↦ by
-      simp only [f, Sym2.lift_mk]
-      rw [hxv, hxw w ((mem_neighborFinset G v w).mp hw), sub_neg_eq_add]
-    rw [sum_image hinj, sum_congr rfl hstar, sum_const, card_neighborFinset_eq_degree,
-      nsmul_eq_mul]
-  have hT1 : ∑ e ∈ T, f e = #T := by
-    rw [card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
-    refine sum_congr rfl fun e he ↦ ?_
-    obtain ⟨w, z, rfl, hvw, -, hzv, hvz⟩ := hT e he
-    simp [f, hxw w hvw, hxz z hzv hvz]
-  have hdisj : Disjoint S T := Finset.disjoint_left.2 fun e heS heT ↦ by
-    obtain ⟨w, -, rfl⟩ := mem_image.mp heS
-    obtain ⟨w', z, he, hvw', -, hzv, -⟩ := hT _ heT
-    have hv : v ∈ s(w', z) := he ▸ Sym2.mem_mk_left v w
-    rcases Sym2.mem_iff.mp hv with h | h
-    · exact hvw'.ne h
-    · exact hzv h.symm
-  have hsub : S ∪ T ⊆ G.edgeFinset := union_subset
-    (fun e he ↦ by
-      obtain ⟨w, hw, rfl⟩ := mem_image.mp he
-      simpa using hw)
-    (fun e he ↦ by
-      obtain ⟨w, z, rfl, -, hwz, -, -⟩ := hT e he
-      simpa using hwz)
-  have hxLx : d * (d + 1) ^ 2 + #T ≤ x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) := by
-    rw [dotProduct_mulVec_lapMatrix_self, ← hS, ← hT1, ← sum_union hdisj]
-    refine sum_le_sum_of_subset_of_nonneg hsub fun e _ _ ↦ ?_
-    induction e using Sym2.ind with | _ a b => exact sq_nonneg _
-  -- The Rayleigh bound `xᵀLx ≤ ν₁ xᵀx`.
-  exact hxLx.trans (G.starVector_dotProduct_self v ▸ G.dotProduct_mulVec_lapMatrix_le x)
+/-- The gap above the Grone–Merris lower bound at `v`, multiplied by `d(v) (d(v) + 1)`, is at
+least the number of edges leaving its closed neighbourhood. -/
+theorem card_interedges_insert_neighborFinset_le [Nonempty V] (v : V) :
+    (#(G.interedges (insert v (G.neighborFinset v)) (insert v (G.neighborFinset v))ᶜ) : ℝ) ≤
+      (G.largestLapEigenvalue - (G.degree v + 1)) * G.degree v * (G.degree v + 1) := by
+  let S := insert v (G.neighborFinset v)
+  let d : ℝ := G.degree v
+  let u : V → ℝ := (S : Set V).indicator 1
+  let e : V → ℝ := Pi.single v 1
+  have hv : v ∈ S := mem_insert_self _ _
+  have huu : u ⬝ᵥ u = d + 1 := by
+    rw [indicator_one_dotProduct_self S]
+    simp [S, d, G.notMem_neighborFinset_self]
+  -- All neighbours of v lie in S, so the cross terms vanish.
+  have heu : e ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) = 0 := by
+    have hempty : {w ∈ Sᶜ | G.Adj v w} = ∅ := by
+      ext w
+      simp [S]
+    simp [e, u, G.lapMatrix_mulVec_indicator_apply_of_mem hv, hempty]
+  have hee : e ⬝ᵥ (G.lapMatrix ℝ *ᵥ e) = d := by simp [e, d]
+  let x := (d + 1) • e - u
+  have hxx : x ⬝ᵥ x = d * (d + 1) := by
+    have huv : u v = 1 := by simp [u, hv]
+    simp only [x, sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, huu]
+    simp [e, huv]
+    ring
+  have hxLx : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) =
+      d * (d + 1) ^ 2 + #(G.interedges S Sᶜ) := by
+    simp only [x, (G.isSymm_lapMatrix ℝ).sub_dotProduct_mulVec_sub, mulVec_smul,
+      smul_dotProduct, dotProduct_smul, heu, hee, smul_eq_mul]
+    rw [G.dotProduct_mulVec_lapMatrix_indicator S]
+    ring
+  have h := G.dotProduct_mulVec_lapMatrix_le x
+  rw [hxLx, hxx] at h
+  linarith only [h]
 
 /-- **The Grone–Merris bound at a vertex**: a vertex `v` that is not isolated has
 `d(v) + 1 ≤ ν₁`. -/
 theorem degree_add_one_le_largestLapEigenvalue [Nonempty V] {v : V} (hv : 0 < G.degree v) :
     (G.degree v : ℝ) + 1 ≤ G.largestLapEigenvalue := by
-  have h := G.degree_mul_sq_add_card_le v (T := ∅) (by simp)
+  have h := (Nat.cast_nonneg _).trans (G.card_interedges_insert_neighborFinset_le v)
   have hd : (0 : ℝ) < G.degree v := Nat.cast_pos.mpr hv
-  rw [card_empty, Nat.cast_zero, add_zero] at h
-  nlinarith [mul_pos hd (by positivity : (0 : ℝ) < G.degree v + 1)]
+  exact sub_nonneg.mp (nonneg_of_mul_nonneg_left
+    (nonneg_of_mul_nonneg_left h (by positivity)) hd)
 
 /-- **The strict Grone–Merris bound at a vertex**: if a neighbour `w` of `v` is adjacent to a
 vertex `z` outside the closed neighbourhood of `v`, then `d(v) + 1 < ν₁`. -/
 theorem degree_add_one_lt_largestLapEigenvalue [Nonempty V] {v w z : V} (hvw : G.Adj v w)
     (hwz : G.Adj w z) (hzv : z ≠ v) (hvz : ¬ G.Adj v z) :
     (G.degree v : ℝ) + 1 < G.largestLapEigenvalue := by
-  have h := G.degree_mul_sq_add_card_le v (T := {s(w, z)})
-    fun e he ↦ ⟨w, z, mem_singleton.1 he, hvw, hwz, hzv, hvz⟩
-  have hd : (0 : ℝ) < G.degree v := Nat.cast_pos.mpr ((G.degree_pos_iff_exists_adj v).2 ⟨w, hvw⟩)
-  rw [card_singleton, Nat.cast_one] at h
-  nlinarith [mul_pos hd (by positivity : (0 : ℝ) < G.degree v + 1)]
+  have hcut := G.card_interedges_insert_neighborFinset_le v
+  have hp : 0 < (G.largestLapEigenvalue - (G.degree v + 1)) * G.degree v * (G.degree v + 1) := by
+    refine lt_of_lt_of_le (Nat.cast_pos.mpr (card_pos.mpr ⟨(w, z), ?_⟩)) hcut
+    exact G.mk_mem_interedges_iff.mpr ⟨by simp [hvw], by simp [hzv, hvz], hwz⟩
+  exact sub_pos.mp (pos_of_mul_pos_left (pos_of_mul_pos_left hp (by positivity)) (by positivity))
 
 /-- **The Grone–Merris bound** (Brouwer–Haemers, Proposition 3.9.3): a graph with an edge and
 maximum degree `Δ` has `Δ + 1 ≤ ν₁`. -/
@@ -290,9 +262,10 @@ theorem Connected.largestLapEigenvalue_eq_maxDegree_add_one_iff [Nonempty V] (hG
     have hn : (G.maxDegree : ℝ) + 1 = Fintype.card V := by exact_mod_cast (by omega)
     exact le_antisymm (hn ▸ G.largestLapEigenvalue_le_card) (G.maxDegree_add_one_le hbot)
 
-/-- A bipartite semiregular graph attains the Anderson–Morley bound: `ν₁` is the largest degree
-sum along an edge. The signed degree vector, `d(x)` on one colour class and `-d(x)` on the other,
-is an eigenvector of the Laplacian for that degree sum. -/
+/-- A bipartite semiregular graph attains the Anderson–Morley bound: `ν₁` is
+`G.maxEdgeDegreeSum`, the largest degree sum along an edge. If the graph has an edge, the signed
+degree vector, `d(x)` on one colour class and `-d(x)` on the other, is an eigenvector of the
+Laplacian for that degree sum. Without edges that vector is `0`, and so are both sides. -/
 theorem IsBipartiteSemiregular.largestLapEigenvalue_eq [Nonempty V]
     (h : G.IsBipartiteSemiregular) : G.largestLapEigenvalue = G.maxEdgeDegreeSum := by
   refine le_antisymm G.largestLapEigenvalue_le_maxEdgeDegreeSum ?_
@@ -419,10 +392,9 @@ theorem Connected.isBipartiteSemiregular_of_largestLapEigenvalue_eq [Nonempty V]
     (hG : G.Connected) (h : G.largestLapEigenvalue = G.maxEdgeDegreeSum) :
     G.IsBipartiteSemiregular := by
   by_cases hbot : G = ⊥
-  · have : Subsingleton V := hG.preconnected.subsingleton_of_edgeSet_eq_empty (by simp [hbot])
-    exact isBipartiteSemiregular_iff.2
-      ⟨Coloring.mk (fun _ ↦ true) fun hab ↦ (hab.ne (Subsingleton.elim _ _)).elim,
-        fun x y _ ↦ by rw [Subsingleton.elim x y]⟩
+  · subst G
+    cases Subsingleton.elim (Bot.adjDecidable V) ‹DecidableRel (⊥ : SimpleGraph V).Adj›
+    exact IsRegularOfDegree.bot.isBipartiteSemiregular (IsBipartite.bot V)
   obtain ⟨u, hu0, hu⟩ := G.exists_lapMatrix_mulVec_eq_lapEigenvalues_smul ⟨0, Fintype.card_pos⟩
   rw [← largestLapEigenvalue_def] at hu
   -- Choose an edge `x₀ y₀` maximizing the edge difference `M = u x₀ - u y₀`.
@@ -451,16 +423,8 @@ theorem Connected.largestLapEigenvalue_eq_maxEdgeDegreeSum_iff [Nonempty V] (hG 
 /-- A `k`-regular bipartite graph has `ν₁ = 2k`. -/
 theorem IsRegularOfDegree.largestLapEigenvalue_eq_two_mul [Nonempty V] {k : ℕ}
     (hr : G.IsRegularOfDegree k) (hb : G.IsBipartite) : G.largestLapEigenvalue = 2 * k := by
-  rw [(hr.isBipartiteSemiregular hb).largestLapEigenvalue_eq]
-  by_cases hbot : G = ⊥
-  · obtain ⟨v⟩ := ‹Nonempty V›
-    have hk : k ≤ G.maxDegree := hr.degree_eq v ▸ G.degree_le_maxDegree v
-    rw [maxDegree_eq_zero_iff.2 hbot, Nat.le_zero] at hk
-    simp [(maxEdgeDegreeSum_eq_zero_iff G).2 hbot, hk]
-  obtain ⟨x, y, -, hsum⟩ := G.exists_adj_degree_add_degree_eq_maxEdgeDegreeSum hbot
-  rw [← hsum, hr.degree_eq x, hr.degree_eq y]
-  push_cast
-  ring
+  rw [(hr.isBipartiteSemiregular hb).largestLapEigenvalue_eq, hr.maxEdgeDegreeSum_eq]
+  norm_cast
 
 /-- **`ν₁ = 2Δ` exactly for regular bipartite graphs.** A connected graph with maximum degree `Δ`
 has `ν₁ = 2Δ` exactly when it is bipartite and `Δ`-regular. -/

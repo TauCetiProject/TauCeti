@@ -46,11 +46,15 @@ can have a locus with two points on which the `σ`-centralizer acts trivially.
 
 * `TauCeti.ADLV.mk_mem_affineDeligneLusztigPoints_one_iff`,
   `TauCeti.ADLV.affineDeligneLusztigPoints_one_one`: the locus for `w = 1`, and for `b = w = 1`.
+* `TauCeti.ADLV.mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq`: the locus for `w = 1` is
+  the set of cosets fixed by `gI ↦ bσ(g)I`.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints`: every point has a
   representative `g` with `g⁻¹ * b * σ g = w`, if `I w I` is a single `σ`-conjugacy class under
   `I`.
-* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk`: under the same hypothesis the
-  locus is nonempty exactly when `b` is `σ`-conjugate to `w`.
+* `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_of_forall_mk_eq` and
+  `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk`: if all elements of `I w I` are
+  `σ`-conjugate to `w`, in particular under the same hypothesis, the locus is nonempty exactly when
+  `b` is `σ`-conjugate to `w`.
 * `TauCeti.ADLV.isPretransitive_affineDeligneLusztigSubMulAction`: under the same hypothesis the
   `σ`-centralizer of `b` acts transitively on the locus.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_mul_of_mem_doubleCoset`: every element of `I w I` is
@@ -85,15 +89,22 @@ theorem mk_mem_affineDeligneLusztigPoints_one_iff (hσ : Set.MapsTo σ I I) {g :
     (g : H ⧸ I) ∈ affineDeligneLusztigPoints σ I b 1 ↔ σ.twistedConjugate b g ∈ I := by
   rw [mk_mem_affineDeligneLusztigPoints_iff σ hσ, doubleCoset_one_self, SetLike.mem_coe]
 
+/-- For a `σ`-stable subgroup `I`, the point locus for `b` and `w = 1` consists of the cosets fixed
+by the map `gI ↦ bσ(g)I`. -/
+theorem mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq (hI : I ≤ I.comap σ) {q : H ⧸ I} :
+    q ∈ affineDeligneLusztigPoints σ I b 1 ↔ b • σ.cosetMap hI q = q := by
+  induction q using QuotientGroup.induction_on with
+  | H g =>
+    have hσ : Set.MapsTo σ I I := fun _ hx ↦ hI hx
+    rw [mk_mem_affineDeligneLusztigPoints_one_iff hσ, twistedConjugate_apply, cosetMap_mk,
+      MulAction.Quotient.smul_coe, smul_eq_mul, eq_comm, QuotientGroup.eq, mul_assoc]
+
 /-- The point locus for `b = w = 1` consists of the cosets fixed by `σ`. -/
 theorem affineDeligneLusztigPoints_one_one (hI : I ≤ I.comap σ) :
     affineDeligneLusztigPoints σ I 1 1 = Function.fixedPoints (σ.cosetMap hI) := by
   ext q
-  induction q using QuotientGroup.induction_on with
-  | H g =>
-    have hσ : Set.MapsTo σ I I := fun _ hx ↦ hI hx
-    rw [mk_mem_affineDeligneLusztigPoints_one_iff hσ, mk_mem_fixedPoints_cosetMap_iff,
-      twistedConjugate_apply, mul_one]
+  rw [mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq hI, one_smul,
+    Function.mem_fixedPoints_iff]
 
 /-! ### Cells which are a single twisted conjugacy class -/
 
@@ -112,16 +123,27 @@ theorem exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints
   exact ⟨g * x, by rw [← twistedConjugate_twistedConjugate, hxg],
     QuotientGroup.mk_mul_of_mem g hx⟩
 
-/-- **Nonemptiness.** If every element of `I w I` is `σ`-conjugate to `w` by an element of `I`, the
-point locus for `b` and `w` is nonempty exactly when `b` is `σ`-conjugate to `w`. -/
-theorem affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk
-    (hw : ∀ x ∈ DoubleCoset.doubleCoset w I I, ∃ g ∈ I, σ.twistedConjugate x g = w) :
+/-- **Nonemptiness.** If every element of `I w I` is `σ`-conjugate to `w`, by any element of `H`,
+the point locus for `b` and `w` is nonempty exactly when `b` is `σ`-conjugate to `w`. -/
+theorem affineDeligneLusztigPoints_nonempty_iff_of_forall_mk_eq
+    (hw : ∀ x ∈ DoubleCoset.doubleCoset w I I,
+      TwistedConjClasses.mk σ x = TwistedConjClasses.mk σ w) :
     (affineDeligneLusztigPoints σ I b w).Nonempty ↔
       TwistedConjClasses.mk σ b = TwistedConjClasses.mk σ w := by
   refine ⟨?_, affineDeligneLusztigPoints_nonempty_of_mk_eq_mk⟩
   rintro ⟨q, hq⟩
-  obtain ⟨g, hg, -⟩ := exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints hw hq
-  rw [← hg, twistedConjugate_apply, TwistedConjClasses.mk_inv_mul_mul]
+  obtain ⟨g, hg, -⟩ := mem_affineDeligneLusztigPoints_iff.mp hq
+  rw [← hw _ hg, twistedConjugate_apply, TwistedConjClasses.mk_inv_mul_mul]
+
+/-- If every element of `I w I` is `σ`-conjugate to `w` by an element of `I`, the point locus for
+`b` and `w` is nonempty exactly when `b` is `σ`-conjugate to `w`. -/
+theorem affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk
+    (hw : ∀ x ∈ DoubleCoset.doubleCoset w I I, ∃ g ∈ I, σ.twistedConjugate x g = w) :
+    (affineDeligneLusztigPoints σ I b w).Nonempty ↔
+      TwistedConjClasses.mk σ b = TwistedConjClasses.mk σ w :=
+  affineDeligneLusztigPoints_nonempty_iff_of_forall_mk_eq fun x hx ↦ by
+    obtain ⟨g, -, hg⟩ := hw x hx
+    rw [← hg, twistedConjugate_apply, TwistedConjClasses.mk_inv_mul_mul]
 
 /-- **A single orbit.** If every element of `I w I` is `σ`-conjugate to `w` by an element of `I`,
 the `σ`-centralizer of `b` acts transitively on the point locus for `b` and `w`. -/

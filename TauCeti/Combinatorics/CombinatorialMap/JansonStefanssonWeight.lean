@@ -14,11 +14,13 @@ import TauCeti.Analysis.Analytic.ENNRealSeries
 
 Let `q : ℕ → ℝ≥0∞` be face weights for bipartite planar maps, `q k` being the weight of a face of
 degree `2k`. The bijections of Bouttier–Di Francesco–Guitter and Janson–Stefánsson code a rooted
-pointed bipartite map by a plane tree with labels, a face of degree `2k` becoming a vertex with `k`
-children, whose children can be labelled in `C(2k - 1, k - 1)` ways. So the total weight of the maps
-is read from the plane trees with the weights `w_0 = 1` and `w_k = C(2k - 1, k - 1) q_k` for
-`k ≥ 1`. This file is about these weights and the total weight `Z` that they give to the plane
-trees. No map enters its statements.
+pointed bipartite map with `n ≥ 1` edges by a plane tree with `n` edges and labels, together with a
+sign for the direction of the root edge. A face of degree `2k` becomes a vertex with `k` children,
+whose children can be labelled in `C(2k - 1, k - 1)` ways. So the total weight of the maps with
+`n` edges is twice the total weight of the plane trees with `n` edges for the weights `w_0 = 1` and
+`w_k = C(2k - 1, k - 1) q_k` for `k ≥ 1`; the factor `2` disappears when only one direction of the
+root edge is allowed, as in Marckert–Miermont. This file is about these weights and the total weight
+`Z` that they give to the plane trees. No map enters its statements.
 
 The sequence `q` is *admissible* when `Z` is finite. Let `f(z) = ∑ C(2k + 1, k) q_{k+1} z^k`. Then
 `q` is admissible exactly when the equation `f(z) = 1 - 1 / z` has a finite solution, and `Z` is its
@@ -39,8 +41,10 @@ truncated and `1 - z⁻¹` is `0` for every `z ≤ 1`.
   `k ≥ 1`.
 * `TauCeti.CombinatorialMap.isAdmissible_iff_exists_tsum_add_inv_eq_one`: the criterion for
   admissibility.
-* `TauCeti.CombinatorialMap.IsAdmissible.isLeast_jsPartition`: `Z` is the least solution.
-* `TauCeti.CombinatorialMap.IsAdmissible.tsum_choose_mul_jsPartition_pow`: `f(Z) = 1 - Z⁻¹`.
+* `TauCeti.CombinatorialMap.IsAdmissible.isLeast_jsPartition`: for admissible `q`, `Z` is the least
+  solution.
+* `TauCeti.CombinatorialMap.IsAdmissible.tsum_choose_mul_jsPartition_pow`: for admissible `q`,
+  `f(Z) = 1 - Z⁻¹`.
 
 ## References
 
@@ -133,8 +137,8 @@ theorem IsAdmissible.apply_ne_top (hq : IsAdmissible q) {k : ℕ} (hk : k ≠ 0)
   rw [jsWeight_of_ne_zero q hk, h, ENNReal.mul_top, ENNReal.top_mul (pow_ne_zero k (by simp))]
   simp [Nat.choose_eq_zero_iff, show k - 1 ≤ 2 * k - 1 by lia]
 
-/-- When only the faces of degree `2k` have nonzero weight `a`, the generating function of the
-weights `jsWeight q` is `z ↦ 1 + C(2k - 1, k - 1) a z^k`. -/
+/-- When only the faces of degree `2k`, for one `k ≥ 1`, have nonzero weight `a`, the generating
+function of the weights `jsWeight q` is `z ↦ 1 + C(2k - 1, k - 1) a z^k`. -/
 theorem tsum_jsWeight_single_mul_pow {k : ℕ} (hk : k ≠ 0) (a z : ℝ≥0∞) :
     ∑' j, jsWeight (Pi.single k a) j * z ^ j = 1 + (2 * k - 1).choose (k - 1) * a * z ^ k := by
   rw [tsum_eq_sum (s := {0, k}), Finset.sum_pair hk.symm]

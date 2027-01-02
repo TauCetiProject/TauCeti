@@ -135,4 +135,10 @@ theorem IsLocalOfOrder.nonnegResidueProduct_eq_zero {A B : VertexOperator R V} {
   intro m
   simpa using isLocalOfOrder_iff.mp (h.mono hn) 0 m
 
+/-- Nonnegative residue products with the identity field on the left vanish. -/
+@[simp]
+theorem nonnegResidueProduct_idField_left (n : ℕ) (B : VertexOperator R V) :
+    nonnegResidueProduct n idField B = 0 :=
+  (isLocalOfOrder_idField B).nonnegResidueProduct_eq_zero (Nat.zero_le n)
+
 end VertexOperator

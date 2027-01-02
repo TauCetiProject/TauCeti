@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
+import TauCeti.Algebra.Ring.Commutator
 import TauCeti.LinearAlgebra.Matrix.EntryFiltration
 
 /-!
@@ -275,14 +276,7 @@ theorem commutatorElement_mem_iwahoriFiltration {r s : ℕ} {g x : GL (Fin n) R}
     (hg : g ∈ iwahoriFiltration n J s) (hx : x ∈ iwahoriFiltration n J r) :
     ⁅g, x⁆ ∈ iwahoriFiltration n J (s + r) := by
   rw [mem_iwahoriFiltration_iff_sub_one_mem] at hg hx ⊢
-  have h : ⁅g, x⁆.val - 1 =
-      ((g.val - 1) * (x.val - 1) - (x.val - 1) * (g.val - 1)) * (g⁻¹.val * x⁻¹.val) := by
-    have : (g.val - 1) * (x.val - 1) - (x.val - 1) * (g.val - 1) =
-        g.val * x.val - x.val * g.val := by
-      noncomm_ring
-    rw [this, sub_mul, commutatorElement_def]
-    simp [mul_assoc]
-  rw [h]
+  rw [Units.val_commutatorElement_sub_one_eq_mul_sub_mul, mul_assoc]
   refine mul_mem_iwahoriRadicalPow_left (sub_mem (mul_mem_iwahoriRadicalPow hg hx)
     (add_comm r s ▸ mul_mem_iwahoriRadicalPow hx hg)) (mul_mem_iwahoriRadicalPow_right ?_ ?_)
   · exact inv_mem_iwahoriRadicalPow (mem_iwahoriRadicalPow_zero_of_sub_one_mem hg)

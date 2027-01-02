@@ -399,7 +399,8 @@ multiplicity of `q` among the Newton slopes of `Φ`. -/
 theorem HasNewtonSlopes.den_dvd_card_filter [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
     (hπ : v.IsUniformizer π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (q : ℚ) :
     q.den ∣ #{i | s i = q} :=
-  TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1 (hs.exists_int_card_mul_eq hv hπ) q
+  Finset.univ.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1
+    (fun i _ ↦ hs.exists_int_card_mul_eq hv hπ i) q
 
 /-- **Newton slopes form a Newton vector.** Let `π` be a uniformizer of a rank-one discrete
 valuation which `σ` preserves. Then a decreasing tuple of Newton slopes of `Φ` is a Newton

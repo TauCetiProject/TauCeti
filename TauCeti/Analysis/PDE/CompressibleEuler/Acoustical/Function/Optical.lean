@@ -170,7 +170,7 @@ theorem isFutureCausal_nullGeneratorField (p : U) :
   rw [isFutureCausal_euclideanAcousticalTimeOrientation_iff,
     openTangentSpaceModelSpaceEquiv_nullGeneratorField]
   simp [nullGenerator_snd, norm_smul,
-    norm_normal (hu.fderivWithin_comp_inr_ne_zero p p.property)]
+    norm_waveNormal (hu.fderivWithin_comp_inr_ne_zero p p.property)]
 
 /-- **Acoustical functions are optical functions.** An acoustical function on an open set `U` of a
 sound-cone field `F = (c, v)` with `c ≠ 0`, of any class `C^k`, is an optical function of its

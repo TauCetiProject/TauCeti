@@ -11,9 +11,13 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Arsinh
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The K-Bessel kernel on the positive axis
@@ -97,6 +101,9 @@ axis it agrees with Macdonald's function `K_ν(z)`, which is holomorphic on the 
   `c (K_{ν+1}(c) − K_{ν−1}(c)) = 2νK_ν(c)` (DLMF 10.29.1).
 * `Complex.re_positiveAxisBesselK_add_one_sub_sub_one`: the real part of this recurrence
   at a real order.
+* `Complex.hasDerivAt_cpow_mul_positiveAxisBesselK`,
+  `Complex.hasDerivAt_rpow_mul_re_positiveAxisBesselK`: `x^ν K_ν(x)` has derivative
+  `−x^ν K_{ν−1}(x)` for `x ≠ 0` (DLMF 10.29.4), and the real part at a real order.
 * `Complex.positiveAxisBesselK_ode`: the modified Bessel equation in the real argument
   (DLMF 10.25.1) for arbitrary complex order at positive real arguments, and for the zero
   extension at nonpositive arguments.
@@ -104,14 +111,19 @@ axis it agrees with Macdonald's function `K_ν(z)`, which is holomorphic on the 
 * `Complex.hasMellin_positiveAxisBesselK`: the Mellin transform
   `2^{s − 2} Γ((s + ν) / 2) Γ((s − ν) / 2)` for `|Re ν| < Re s` (DLMF 10.43.19).
 * `Complex.tendsto_cpow_mul_positiveAxisBesselK_nhdsGT_zero`: `(c / 2)^ν K_ν(c) → Γ(ν) / 2` as
-  `c → 0⁺`, for `Re ν > 0` (DLMF 10.30.2).
+  `c → 0⁺`, for `Re ν > 0` (DLMF 10.30.2);
+  `Complex.tendsto_rpow_mul_re_positiveAxisBesselK_nhdsGT_zero` is the real part at a real order.
+* `Complex.isEquivalent_re_positiveAxisBesselK_zero_neg_log_nhdsGT_zero`:
+  `K_0(c) ~ −log c` as `c → 0⁺`
+  (DLMF 10.30.3).
 
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, equations 10.25.1, 10.27.3, 10.29.1,
-  10.29.2, 10.30.2, 10.32.9, 10.32.10, 10.39.2 and 10.43.19, <https://dlmf.nist.gov/10.25>,
-  <https://dlmf.nist.gov/10.27>, <https://dlmf.nist.gov/10.29>, <https://dlmf.nist.gov/10.30>,
-  <https://dlmf.nist.gov/10.32>, <https://dlmf.nist.gov/10.39>, <https://dlmf.nist.gov/10.43>.
+  10.29.2, 10.29.4, 10.30.2, 10.30.3, 10.32.9, 10.32.10, 10.39.2 and 10.43.19,
+  <https://dlmf.nist.gov/10.25>, <https://dlmf.nist.gov/10.27>, <https://dlmf.nist.gov/10.29>,
+  <https://dlmf.nist.gov/10.30>, <https://dlmf.nist.gov/10.32>, <https://dlmf.nist.gov/10.39>,
+  <https://dlmf.nist.gov/10.43>.
 * G. N. Watson, *A Treatise on the Theory of Bessel Functions*, 2nd ed., Cambridge University
   Press, 1944, §§3.7, 6.22.
 -/
@@ -684,6 +696,39 @@ theorem re_positiveAxisBesselK_add_one_sub_sub_one (σ c : ℝ) :
   rw [← ofReal_ofNat 2, ← ofReal_mul] at h
   simpa only [re_ofReal_mul, sub_re] using h
 
+/-- Away from zero, the derivative of `x^ν K_ν(x)` is `−x^ν K_{ν−1}(x)` (DLMF 10.29.4 on the
+positive axis). For `c < 0` both functions vanish near `c`. -/
+theorem hasDerivAt_cpow_mul_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : c ≠ 0) :
+    HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ ν * positiveAxisBesselK ν x)
+      (-((c : ℂ) ^ ν * positiveAxisBesselK (ν - 1) c)) c := by
+  rcases hc.lt_or_gt with hc | hc
+  · rw [positiveAxisBesselK_of_nonpos _ hc.le, mul_zero, neg_zero]
+    refine (hasDerivAt_const c (0 : ℂ)).congr_of_eventuallyEq ?_
+    filter_upwards [Iio_mem_nhds hc] with x (hx : x < 0)
+    rw [positiveAxisBesselK_of_nonpos ν hx.le, mul_zero]
+  have hpow : HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ ν) (ν * (c : ℂ) ^ (ν - 1)) c := by
+    simpa only [id_eq, mul_one] using!
+      ((hasDerivAt_id (c : ℂ)).cpow_const (c := ν) (ofReal_mem_slitPlane.2 hc)).comp_ofReal
+  refine (hpow.mul (hasDerivAt_positiveAxisBesselK_arg ν hc.ne')).congr_deriv ?_
+  -- `2 ν K_ν(c) = c (K_{ν+1}(c) − K_{ν−1}(c))` removes the term `ν c^{ν−1} K_ν(c)`
+  have h := positiveAxisBesselK_add_one_sub_sub_one ν c
+  linear_combination -(c : ℂ) ^ (ν - 1) / 2 * h + (positiveAxisBesselK (ν + 1) c -
+    positiveAxisBesselK (ν - 1) c) / 2 * mul_cpow_sub_one (ofReal_ne_zero.mpr hc.ne') ν
+
+/-- Away from zero, the derivative of `x^σ Re K_σ(x)` at a real order `σ` is `−x^σ Re K_{σ−1}(x)`
+(DLMF 10.29.4 on the positive axis). -/
+theorem hasDerivAt_rpow_mul_re_positiveAxisBesselK (σ : ℝ) {c : ℝ} (hc : c ≠ 0) :
+    HasDerivAt (fun x : ℝ ↦ x ^ σ * (positiveAxisBesselK σ x).re)
+      (-(c ^ σ * (positiveAxisBesselK ((σ : ℂ) - 1) c).re)) c := by
+  -- the complex power agrees with the real one where the kernel does not vanish
+  have hre (μ : ℂ) (x : ℝ) : ((x : ℂ) ^ (σ : ℂ) * positiveAxisBesselK μ x).re =
+      x ^ σ * (positiveAxisBesselK μ x).re := by
+    rcases le_or_gt x 0 with hx | hx
+    · simp only [positiveAxisBesselK_of_nonpos μ hx, mul_zero, zero_re]
+    · rw [← ofReal_cpow hx.le, re_ofReal_mul]
+  simpa only [Function.comp_def, reCLM_apply, neg_re, hre] using
+    reCLM.hasFDerivAt.comp_hasDerivAt c (hasDerivAt_cpow_mul_positiveAxisBesselK σ hc)
+
 /-- The order-three-halves identity `K_{3/2}(c) = (1 + 1/c) K_{1/2}(c)` (DLMF 10.29.1 at
 order `1/2`, with 10.27.3). The identity also holds for the zero extension to nonpositive
 arguments. -/
@@ -762,6 +807,68 @@ theorem tendsto_cpow_mul_positiveAxisBesselK_nhdsGT_zero {ν : ℂ} (hν : 0 < �
   rw [Function.comp_apply, positiveAxisBesselK_eq_cpow_mul_integral ν hc, cpow_neg]
   set I := ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (ν - 1) * Real.exp (-(s + c ^ 2 / 4 / s))
   field_simp
+
+/-- The behaviour at `0` (DLMF 10.30.2) for the real part at a real order `σ > 0`:
+`(c / 2)^σ Re K_σ(c) → Γ(σ) / 2` as `c → 0⁺`. -/
+theorem tendsto_rpow_mul_re_positiveAxisBesselK_nhdsGT_zero {σ : ℝ} (hσ : 0 < σ) :
+    Tendsto (fun c : ℝ ↦ (c / 2) ^ σ * (positiveAxisBesselK σ c).re) (𝓝[>] 0)
+      (𝓝 (Real.Gamma σ / 2)) := by
+  have h := (continuous_re.tendsto _).comp
+    (tendsto_cpow_mul_positiveAxisBesselK_nhdsGT_zero (ν := σ) (by simpa using hσ))
+  rw [Gamma_ofReal, ← ofReal_ofNat, ← ofReal_div, ofReal_re] at h
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with c (hc : 0 < c)
+  rw [Function.comp_apply, ← ofReal_div, ← ofReal_cpow (by positivity), re_ofReal_mul]
+
+/-- **The behaviour at `0` of order `0`** (DLMF 10.30.3): `K_0(c) ~ −log c` as `c → 0⁺`. -/
+theorem isEquivalent_re_positiveAxisBesselK_zero_neg_log_nhdsGT_zero :
+    (fun c : ℝ ↦ (positiveAxisBesselK 0 c).re) ~[𝓝[>] 0] fun c ↦ -Real.log c := by
+  -- In the variable `x = 1/c → ∞`, the derivative of `K_0(1/x) − log x` is `(K_1(1/x)/x − 1)/x`.
+  have hone : Tendsto (fun x : ℝ ↦ x⁻¹ * (positiveAxisBesselK 1 x⁻¹).re) atTop (𝓝 1) := by
+    have h := ((tendsto_rpow_mul_re_positiveAxisBesselK_nhdsGT_zero one_pos).const_mul 2).comp
+      tendsto_inv_atTop_nhdsGT_zero
+    simp only [Real.Gamma_one, mul_one_div_cancel (two_ne_zero' ℝ)] at h
+    refine h.congr fun x ↦ ?_
+    rw [Function.comp_apply, Real.rpow_one, ofReal_one, ← mul_assoc, mul_div_cancel₀ _ two_ne_zero]
+  have hderiv : ∀ᶠ x : ℝ in atTop, HasDerivAt (fun x ↦ (positiveAxisBesselK 0 x⁻¹).re - Real.log x)
+      ((x⁻¹ * (positiveAxisBesselK 1 x⁻¹).re - 1) * x⁻¹) x := by
+    filter_upwards [eventually_gt_atTop 0] with x hx
+    have hK : HasDerivAt (positiveAxisBesselK 0) (-positiveAxisBesselK 1 x⁻¹) x⁻¹ :=
+      (hasDerivAt_positiveAxisBesselK_arg 0 (inv_ne_zero hx.ne')).congr_deriv (by
+        rw [zero_add, zero_sub, positiveAxisBesselK_neg, neg_div, add_self_div_two])
+    have h := reCLM.hasFDerivAt.comp_hasDerivAt x (hK.scomp x (hasDerivAt_inv hx.ne'))
+    refine (h.sub (Real.hasDerivAt_log hx.ne')).congr_deriv ?_
+    rw [reCLM_apply, real_smul, re_ofReal_mul, neg_re]
+    ring
+  have hlog : (fun x : ℝ ↦ (positiveAxisBesselK 0 x⁻¹).re - Real.log x) =o[atTop] Real.log := by
+    refine TauCeti.isLittleO_atTop_of_hasDerivAt hderiv
+      ((eventually_ne_atTop 0).mono fun x hx ↦ Real.hasDerivAt_log hx)
+      ((eventually_ge_atTop 0).mono fun x hx ↦ inv_nonneg.2 hx) Real.tendsto_log_atTop ?_
+    have h0 := (hone.sub_const 1)
+    rw [sub_self] at h0
+    simpa only [one_mul] using ((isLittleO_one_iff ℝ).2 h0).mul_isBigO
+      (isBigO_refl (fun x : ℝ ↦ x⁻¹) atTop)
+  refine (hlog.comp_tendsto tendsto_inv_nhdsGT_zero).congr (fun c ↦ ?_) fun c ↦ ?_
+  · simp only [Function.comp_apply, inv_inv, Real.log_inv, Pi.sub_apply]
+  · rw [Function.comp_apply, Real.log_inv]
+
+/-- The logarithmic singularity of `K_0` at `0`, with a rescaled argument. -/
+theorem isLittleO_re_positiveAxisBesselK_zero_div_add_log_nhdsGT_zero {θ : ℝ} (hθ : 0 < θ) :
+    (fun t : ℝ ↦ (positiveAxisBesselK 0 (t / θ)).re + Real.log t) =o[𝓝[>] 0]
+      Real.log := by
+  have hlog := Real.isLittleO_const_log_nhdsGT_zero (c := Real.log θ)
+  have hdiv : (fun t : ℝ ↦ Real.log (t / θ)) =ᶠ[𝓝[>] 0] fun t ↦ Real.log t - Real.log θ := by
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    exact Real.log_div ht.ne' hθ.ne'
+  have hx : Tendsto (fun t : ℝ ↦ t / θ) (𝓝[>] 0) (𝓝[>] 0) :=
+    (TauCeti.tendsto_const_mul_nhdsGT_zero (inv_pos.2 hθ)).congr fun t ↦ inv_mul_eq_div θ t
+  have h := ((isLittleO_neg_right.1
+    isEquivalent_re_positiveAxisBesselK_zero_neg_log_nhdsGT_zero.isLittleO).comp_tendsto
+      hx).trans_isBigO (hdiv.trans_isBigO ((isBigO_refl _ _).sub hlog.isBigO))
+  refine (h.add hlog).congr' ?_ EventuallyEq.rfl
+  filter_upwards [hdiv] with t ht
+  simp only [Function.comp_apply, Pi.sub_apply, ht]
+  ring
 
 /-- **The Mellin transform of `K_ν`** (DLMF 10.43.19). For `|Re ν| < Re s`, the Mellin transform
 `∫₀^∞ K_ν(y) y^{s − 1} dy` converges absolutely and equals

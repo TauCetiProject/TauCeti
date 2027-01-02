@@ -24,6 +24,8 @@ multiset of letters.
 
 ## Main results
 
+* `Set.Finite.finite_setOf_length_le_and_forall_mem`: there are finitely many lists of bounded
+  length with entries in a finite set.
 * `TauCeti.finite_setOf_sum_map_le`: a finite cutoff alphabet gives finitely many words
   below the same positive integer-weight cutoff.
 * `TauCeti.finite_setOf_sum_map_le_nat`: the finite-cutoff theorem for positive natural weights.
@@ -55,6 +57,14 @@ theorem length_le_sum_map_of_pos {α : Type*} (l : List α) (w : α → ℤ)
 
 end List
 
+/-- There are finitely many lists of length at most `n` whose entries lie in a finite set `s`. -/
+theorem Set.Finite.finite_setOf_length_le_and_forall_mem {α : Type*} {s : Set α} (hs : s.Finite)
+    (n : ℕ) : {l : List α | l.length ≤ n ∧ ∀ x ∈ l, x ∈ s}.Finite := by
+  have : Finite s := hs.to_subtype
+  refine ((List.finite_length_le s n).image (List.map Subtype.val)).subset ?_
+  rintro l ⟨hl, hmem⟩
+  exact ⟨l.attachWith (· ∈ s) hmem, by simpa using hl, List.attachWith_map_subtype_val hmem⟩
+
 namespace TauCeti
 
 /-- Over an alphabet of positive integer weights, a fixed weight cutoff permits
@@ -62,16 +72,13 @@ only finitely many words whenever it permits only finitely many letters. -/
 theorem finite_setOf_sum_map_le {α : Type*} {s : Set α} (w : α → ℤ) (k : ℕ)
     (hpos : ∀ a ∈ s, 0 < w a) (hcut : {a ∈ s | w a ≤ k}.Finite) :
     {l : List α | (∀ a ∈ l, a ∈ s) ∧ (l.map w).sum ≤ k}.Finite := by
-  let : Finite {a ∈ s | w a ≤ k} := hcut.to_subtype
-  apply ((List.finite_length_le {a ∈ s | w a ≤ k} k).image (List.map Subtype.val)).subset
+  apply (hcut.finite_setOf_length_le_and_forall_mem k).subset
   rintro l ⟨hs, hsum⟩
   have hentry (a : α) (ha : a ∈ l) : a ∈ {a ∈ s | w a ≤ k} :=
     ⟨hs a ha, (List.single_le_sum (by simpa using fun b hb => (hpos b (hs b hb)).le)
       _ (List.mem_map_of_mem ha)).trans hsum⟩
   have hlen := l.length_le_sum_map_of_pos w (fun a ha => hpos a (hs a ha))
-  refine ⟨l.attachWith _ hentry, ?_, List.attachWith_map_subtype_val hentry⟩
-  rw [Set.mem_ofPred_eq, List.length_attachWith]
-  exact_mod_cast hlen.trans hsum
+  exact ⟨by exact_mod_cast hlen.trans hsum, hentry⟩
 
 /-- Positive natural weights with a finite letter cutoff give finitely many words
 below the same weight cutoff. -/

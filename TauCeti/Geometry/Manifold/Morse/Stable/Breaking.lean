@@ -79,7 +79,11 @@ ambient space.
   the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the Morse index strictly increases (respectively decreases) at the critical points other than `q`
   (respectively `p`) whose stable (respectively unstable) manifolds meet the closure of `W^s(q)`
-  (respectively `W^u(p)`).
+  (respectively `W^u(p)`). In particular a critical point `r` has a neighbourhood meeting no
+  unstable manifold of another critical point of index at most that of `r`
+  (`IsMorseSmale.exists_mem_nhds_forall_manifoldMorseIndex_lt`), and a critical point of index `k`
+  one meeting no other unstable manifold of a critical point of index `k`
+  (`IsMorseSmale.compl_biUnion_unstableSet_mem_nhds`).
 * `IsMorseSmale.nonempty_unstableSet_inter_stableSet_of_mem_closure_unstableSet_inter_unstableSet`
   and its time reversal
   `IsMorseSmale.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet`, in
@@ -389,6 +393,46 @@ theorem IsMorseSmale.manifoldMorseIndex_lt_of_mem_closure_unstableSet_inter_unst
   let ⟨_, hy, hya⟩ := hne
   h.manifoldMorseIndex_lt_of_reflTransGen hf (reflTransGen_of_mem_closure_unstableSet hf hy hya)
     hap
+
+omit hX in
+/-- **Unstable manifolds near a critical point.** Under the Morse–Smale condition, a critical point
+`r` has a neighbourhood which meets no unstable manifold of another critical point of index at most
+that of `r`. -/
+theorem IsMorseSmale.exists_mem_nhds_forall_manifoldMorseIndex_lt
+    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {r : M}
+    (hr : r ∈ criticalPoints 𝓘(ℝ, E) f) :
+    ∃ O ∈ 𝓝 r, ∀ r' ∈ criticalPoints 𝓘(ℝ, E) f, r' ≠ r → ∀ y ∈ O, y ∈ hX.flow.unstableSet r' →
+      manifoldMorseIndex 𝓘(ℝ, E) f r < manifoldMorseIndex 𝓘(ℝ, E) f r' := by
+  set S : Set M := {r' ∈ criticalPoints 𝓘(ℝ, E) f | r ∉ closure (hX.flow.unstableSet r')}
+  have hS : S.Finite := hf.finite_criticalPoints.subset (sep_subset _ _)
+  refine ⟨(⋃ r' ∈ S, closure (hX.flow.unstableSet r'))ᶜ,
+    (hS.isClosed_biUnion fun _ _ ↦ isClosed_closure).isOpen_compl.mem_nhds ?_,
+    fun r' hr' hne y hy hyr ↦ ?_⟩
+  · simp only [mem_compl_iff, mem_iUnion, not_exists]
+    exact fun r' hr' ↦ hr'.2
+  · have hrcl : r ∈ closure (hX.flow.unstableSet r') := by
+      by_contra hcl
+      exact hy (mem_biUnion (x := r') ⟨hr', hcl⟩ (subset_closure hyr))
+    exact h.manifoldMorseIndex_lt_of_mem_closure_unstableSet_inter_unstableSet hf hne.symm
+      ⟨r, hrcl, hX.mem_unstableSet_self hr⟩
+
+omit hX in
+/-- **Unstable manifolds of the same dimension are locally separated.** Under the Morse–Smale
+condition, a critical point `p` of index `k` has a neighbourhood which meets no unstable manifold of
+another critical point of index `k`. -/
+theorem IsMorseSmale.compl_biUnion_unstableSet_mem_nhds {k : ℕ} {hX : IsAdaptedPseudoGradient f X}
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k}) :
+    (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p},
+      hX.flow.unstableSet p'.val.val)ᶜ ∈ 𝓝 p.val.val := by
+  obtain ⟨O, hO, hOlt⟩ := h.exists_mem_nhds_forall_manifoldMorseIndex_lt hf p.val.property
+  refine Filter.mem_of_superset hO fun y hy ↦ ?_
+  simp only [mem_compl_iff, mem_iUnion, not_exists]
+  intro p' hp' hmem
+  -- a point of `W^u(p')` near `p` would give `ind p < ind p'`, although both are `k`
+  refine (hOlt p'.val.val p'.val.property (fun he ↦ hp' (Subtype.ext (Subtype.ext he))) y hy
+    hmem).ne ?_
+  rw [p.property, p'.property]
 
 namespace IsMorseSmale
 

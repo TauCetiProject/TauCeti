@@ -7,7 +7,9 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.ChangeOfMeasure
+public import TauCeti.MeasureTheory.Measure.Count.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -69,30 +71,23 @@ theorem kernel_cycle (x y : Fin 3) :
   revert x y
   decide
 
-/-- The point mass at `0` is absolutely continuous for counting measure on two points. -/
-theorem dirac_absolutelyContinuous_count :
-    Measure.dirac (0 : Fin 2) ≪ (Measure.count : Measure (Fin 2)) := fun s hs ↦ by
-  rw [Measure.count_eq_zero_iff.1 hs, measure_empty]
-
 /-- The density of the point mass at `0` for counting measure is the indicator of `0`. -/
 theorem rnDeriv_dirac_count (x : Fin 2) :
     (Measure.dirac (0 : Fin 2)).rnDeriv Measure.count x = if x = 0 then 1 else 0 := by
-  have h := congrArg (fun μ : Measure (Fin 2) ↦ μ {x})
-    (Measure.withDensity_rnDeriv_eq _ _ dirac_absolutelyContinuous_count)
-  simp only [withDensity_apply _ (measurableSet_singleton x), lintegral_singleton,
-    Measure.count_singleton, mul_one] at h
-  rw [h, Measure.dirac_apply' _ (measurableSet_singleton x)]
+  rw [Measure.rnDeriv_eq_measure_singleton_div (by simp) (by simp), Measure.count_singleton,
+    div_one, Measure.dirac_apply' _ (measurableSet_singleton x)]
   simp [Set.indicator_apply, eq_comm]
 
 /-- **An isometry that is not unitary.** For the point mass at `0` and counting measure on two
 points, the projection `U U†` restricts a function to `{0}`. -/
 theorem coeFn_rnDerivL2Isometry_dirac_apply_adjoint_apply
     (f : Lp ℂ 2 (Measure.count : Measure (Fin 2))) (x : Fin 2) :
-    rnDerivL2Isometry ℂ dirac_absolutelyContinuous_count
-      (((rnDerivL2Isometry ℂ dirac_absolutelyContinuous_count).toContinuousLinearMap†) f) x =
+    rnDerivL2Isometry ℂ (Measure.absolutelyContinuous_count (Measure.dirac (0 : Fin 2)))
+      (((rnDerivL2Isometry ℂ (Measure.absolutelyContinuous_count
+        (Measure.dirac (0 : Fin 2)))).toContinuousLinearMap†) f) x =
       if x = 0 then f 0 else 0 := by
   rw [Measure.ae_count_iff.1 (coeFn_rnDerivL2Isometry_apply_adjoint_apply ℂ
-    dirac_absolutelyContinuous_count f) x]
+    (Measure.absolutelyContinuous_count (Measure.dirac (0 : Fin 2))) f) x]
   by_cases hx : x = 0 <;> simp [rnDeriv_dirac_count, hx]
 
 /-- For the trivial σ-algebra on the product of two points with itself, the conditional expectation

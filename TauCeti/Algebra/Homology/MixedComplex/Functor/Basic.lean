@@ -100,25 +100,6 @@ variable [HasZeroObject C] [HasZeroObject D] {K : ChainComplex C ℕ}
     ∀ a, L.d (a + 1) a ≫ BL a (a + 1) + BL (a + 1) (a + 1 + 1) ≫ L.d (a + 1 + 1) (a + 1) = 0)
   (BL_d_zero : BL 0 1 ≫ L.d 1 0 = 0)
 
-omit [F.Additive] in
-/-- In natural degrees, the comparison `F (K.extend) ⟶ (F K).extend ⟶ L.extend` commutes with the
-extensions of the operators `B`. -/
-private lemma mapExtendIso_hom_comp_extendMap_f_comp [F.PreservesZeroMorphisms]
-    (φ : (F.mapHomologicalComplex _).obj K ⟶ L)
-    (comm : ∀ a b, φ.f a ≫ BL a b = F.map (BK a b) ≫ φ.f b) (a b : ℕ) :
-    ((HomologicalComplex.mapExtendIso F K embeddingDownNatDownInt).hom ≫
-        HomologicalComplex.extendMap φ embeddingDownNatDownInt).f a ≫
-        (L.extendXIso _ (embeddingDownNatDownInt_f a)).hom ≫ BL a b ≫
-          (L.extendXIso _ (embeddingDownNatDownInt_f b)).inv =
-      F.map ((K.extendXIso _ (embeddingDownNatDownInt_f a)).hom ≫ BK a b ≫
-        (K.extendXIso _ (embeddingDownNatDownInt_f b)).inv) ≫
-        ((HomologicalComplex.mapExtendIso F K embeddingDownNatDownInt).hom ≫
-          HomologicalComplex.extendMap φ embeddingDownNatDownInt).f b := by
-  simp only [HomologicalComplex.comp_f,
-    HomologicalComplex.mapExtendIso_hom_f F K _ (embeddingDownNatDownInt_f _),
-    HomologicalComplex.extendMap_f φ _ (embeddingDownNatDownInt_f _), Category.assoc,
-    Iso.inv_hom_id_assoc, F.map_comp, Iso.inv_hom_id_map_assoc, reassoc_of% comm]
-
 /-- **Additive functors commute with the extension by zero of a mixed complex graded by `ℕ`.** An
 isomorphism `φ : F K ≅ L` of chain complexes graded by `ℕ` which commutes with the operators `B`
 gives an isomorphism from the image under `F` of the extension of `K` to the extension of `L`. -/
@@ -138,7 +119,8 @@ noncomputable def mapExtendNatIso (φ : (F.mapHomologicalComplex _).obj K ≅ L)
     obtain ⟨b, rfl⟩ := Int.eq_ofNat_of_zero_le hj
     rw [mapMixedComplex_obj_B, MixedComplex.extendNat_B_natCast, MixedComplex.extendNat_B_natCast]
     -- the complex underlying `extendNat K` is `K.extend` by definition (`extendNat_complex`)
-    exact mapExtendIso_hom_comp_extendMap_f_comp F φ.hom comm a b
+    exact HomologicalComplex.mapExtendIso_hom_comp_extendMap_f_comp F _ φ.hom
+      (embeddingDownNatDownInt_f a) (embeddingDownNatDownInt_f b) (comm a b)
 
 /-- The isomorphism of `b`-complexes underlying `mapExtendNatIso`. -/
 @[simp]

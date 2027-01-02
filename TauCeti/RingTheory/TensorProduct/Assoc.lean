@@ -10,12 +10,17 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
-# Reassociating a pure tensor whose first factor is a tensor
+# The associator of a tensor product of algebras on tensors with a unit
 
 For `y ∈ A ⊗ B` and `c ∈ C`, the associator sends `y ⊗ c` to an element of `A ⊗ (B ⊗ C)` which is
 not a pure tensor. It is computed here in terms of the map `id ⊗ includeLeft`, which inserts a unit
 after the second factor of `y`. The case `c = 1` is the left-to-right form of
 `TensorProduct.assoc_symm_map_id_includeLeft`.
+
+For a module `M` instead of `C`, the associator `(A ⊗ B) ⊗ M ≃ A ⊗ (B ⊗ M)` is computed on the image
+of `B ⊗ M` along `b ↦ 1 ⊗ b`, and followed by the multiplication of the first two factors. These
+identities compare a coaction `S ⊗ M → S ⊗ (S ⊗ M)` with a descent datum given by an endomorphism of
+`(S ⊗ S) ⊗ M`.
 
 ## Main results
 
@@ -25,6 +30,12 @@ after the second factor of `y`. The case `c = 1` is the left-to-right form of
   `1 ⊗ (1 ⊗ c)`.
 * `Algebra.TensorProduct.map_map_includeLeft`: a map on the third factor does not see an inserted
   unit.
+* `TensorProduct.assoc_rTensor_includeRight`: the associator sends the image of `x ∈ B ⊗ M` along
+  `b ↦ 1 ⊗ b` to `1 ⊗ x`.
+* `TensorProduct.lTensor_assoc_assoc_rTensor_map_id_includeRight`: the associators send the image of
+  `x ∈ (A ⊗ C) ⊗ M` along `a ⊗ c ↦ a ⊗ (1 ⊗ c)` to `x` with a unit inserted after its first factor.
+* `TensorProduct.liftBaseChange_id_assoc`: the associator followed by the action map
+  `s ⊗ x ↦ s • x` is the multiplication of the first two factors.
 -/
 
 public section
@@ -68,3 +79,48 @@ theorem map_map_includeLeft {R A B C D E : Type*} [CommSemiring R] [Semiring A] 
   rw [← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, map_comp_includeLeft, AlgHom.comp_id]
 
 end Algebra.TensorProduct
+
+namespace TensorProduct
+
+variable {R : Type*} (A : Type*) {B S M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+  [Semiring B] [Algebra R B] [CommSemiring S] [Algebra R S] [AddCommMonoid M] [Module R M]
+
+open Algebra.TensorProduct (includeRight lmul')
+
+/-- The associator sends the image of `x ∈ B ⊗ M` along `b ↦ 1 ⊗ b` to `1 ⊗ x`. -/
+theorem assoc_rTensor_includeRight (x : B ⊗[R] M) :
+    TensorProduct.assoc R A B M
+      ((includeRight : B →ₐ[R] A ⊗[R] B).toLinearMap.rTensor M x) = 1 ⊗ₜ x := by
+  induction x with
+  | tmul b m => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy, tmul_add]
+
+/-- The associators `(A ⊗ (B ⊗ C)) ⊗ M ≃ A ⊗ ((B ⊗ C) ⊗ M) ≃ A ⊗ (B ⊗ (C ⊗ M))` send the image of
+`x ∈ (A ⊗ C) ⊗ M` along `a ⊗ c ↦ a ⊗ (1 ⊗ c)` to the image of `x` along
+`a ⊗ (c ⊗ m) ↦ a ⊗ (1 ⊗ (c ⊗ m))`. -/
+theorem lTensor_assoc_assoc_rTensor_map_id_includeRight {C : Type*} [Semiring C] [Algebra R C]
+    (x : (A ⊗[R] C) ⊗[R] M) :
+    (TensorProduct.assoc R B C M).toLinearMap.lTensor A (TensorProduct.assoc R A (B ⊗[R] C) M
+      ((Algebra.TensorProduct.map (.id R A) (includeRight : C →ₐ[R] B ⊗[R] C)).toLinearMap.rTensor
+        M x)) =
+      (TensorProduct.mk R B (C ⊗[R] M) 1).lTensor A (TensorProduct.assoc R A C M x) := by
+  induction x with
+  | tmul x m =>
+    induction x with
+    | tmul a c => simp
+    | add x y hx hy => rw [add_tmul]; simp only [map_add, hx, hy]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The associator followed by the action map `s ⊗ x ↦ s • x` is the multiplication of the first two
+factors. -/
+theorem liftBaseChange_id_assoc (x : (S ⊗[R] S) ⊗[R] M) :
+    LinearMap.id.liftBaseChange S (TensorProduct.assoc R S S M x) =
+      (lmul' (S := S) R).toLinearMap.rTensor M x := by
+  induction x with
+  | tmul x m =>
+    induction x with
+    | tmul s t => simp [smul_tmul']
+    | add x y hx hy => rw [add_tmul]; simp only [map_add, hx, hy]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end TensorProduct

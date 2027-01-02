@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.LocalEstimate
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.ConleyZehnder
@@ -13,11 +14,14 @@ public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basi
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Analysis.Sobolev.Conformal.CauchyRiemann.Fredholm
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.HolomorphicChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ConleyZehnder.AsymptoticLoop
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Height
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev.ZerothOrder
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.W1p
 
 /-!
 # The linearized Floer operator along a sphere with moving input ends is Fredholm
@@ -54,6 +58,11 @@ index of its orbit: see
 zeroth-order coefficient is continuous on `U`, so the coefficient field is bounded. The index
 theorem for Cauchy–Riemann operators on spheres with moving input ends then applies.
 
+**The exponent.** Transversality and gluing take place in `W^{1,p}` with `p > 2`. In the frame `D_u`
+is a Cauchy–Riemann operator for the constant complex structure `i`, so for every `2 ≤ p < ∞` it is
+Fredholm from `W^{1,p}_0` to `Lᵖ`, for the norms of the cylindrical metric, with the same index, and
+it is onto there if and only if it is onto on `W^{1,2}_0`.
+
 ## Main results
 
 In the namespace `TauCeti.Floer`:
@@ -64,6 +73,14 @@ In the namespace `TauCeti.Floer`:
   is Fredholm.
 * `isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_sum_of_movingEnds`: its index is
   `∑ e, CZ(P_e) - (|ι| - 1) n`.
+* `isCauchyRiemannField_floerFrameConformalJetCoeff_of_movingEnds`: its coefficient field is a
+  Cauchy–Riemann field.
+* `isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1_of_movingEnds`: the
+  operator on `W^{1,p}_0` is Fredholm of the index on `W^{1,2}_0`, for `2 ≤ p < ∞`.
+* `isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_sum_of_movingEnds`: the
+  operator on `W^{1,p}_0` is Fredholm of index `∑ e, CZ(P_e) - (|ι| - 1) n`, for `2 ≤ p < ∞`.
+* `surjective_jetOperator_W1p_floerFrameConformalJetCoeff_iff_of_movingEnds`: it is onto on
+  `W^{1,p}_0` if and only if it is on `W^{1,2}_0`.
 
 ## References
 
@@ -207,6 +224,26 @@ theorem memLp_top_floerFrameConformalJetCoeff_of_movingEnds :
     (memLp_top_inv_sqrt_movingEndsWeight_smul_floerFrameCoeff ha hsep hout hσ cov htor hGs hKG hJe
       hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe)
 
+/-- **The coefficient field of the linearized Floer operator along a sphere with moving input ends
+is a Cauchy–Riemann field.** In the situation of
+`memLp_top_floerFrameConformalJetCoeff_of_movingEnds`, the coefficient field on conformal jets of
+the linearized Floer operator along `u`, read in the complex frame `χ`, is a Cauchy–Riemann field of
+the constant complex structure `i` of `F`, for the cylindrical metric of the sphere. The orbits need
+not be nondegenerate. -/
+theorem isCauchyRiemannField_floerFrameConformalJetCoeff_of_movingEnds :
+    IsCauchyRiemannField (movingEndsDomain c) (movingEndsWeight c)
+      (fun _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (σ.floerFrameConformalJetCoeff cov (movingEndsWeight c)
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+        fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) :=
+  isCauchyRiemannField_const
+    (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self
+    (memLp_top_floerFrameConformalJetCoeff_of_movingEnds ha hsep hout hσ cov htor hGs hKG hJe hJₑ
+      hJ hK hfl hx hus hχs hχJ hΘ hχe)
+    (.of_forall fun z b d ↦ by simp [floerFrameConformalJetCoeff_apply])
+
 variable (hG : ∀ e, Periodic (G e) 1) (hnd : ∀ e, ¬ Module.End.HasEigenvalue
   ((dysonSeriesLeft (trivializedCoeff (Ψ e) fun _ ↦ 0) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1)
 include hG hnd
@@ -292,5 +329,90 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff_of_movingEnds :
     (fun e ↦ imInnerSymplecticForm_propagatorPath_apply (hSc e)
       ((hΘ e).im_inner_trivializedCoeff_add_eq_zero hσ))
     fun e ↦ propagatorPath_apply (hSc e)).1
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 ≤ p) (hpt : p ≠ ∞)
+include hp hpt
+
+/-- **The Fredholm index along a sphere with moving input ends does not depend on the exponent.** In
+the situation of `isFredholm_jetOperator_floerFrameConformalJetCoeff_of_movingEnds`, for every
+`2 ≤ p < ∞` the linearized operator `W^{1,p}_0(U, F) → Lᵖ(U, F)` along `u` in the frame `χ`, for the
+norms of the cylindrical metric of the sphere, is Fredholm, with the index of the operator
+`W^{1,2}_0(U, F) → L²(U, F)`. -/
+theorem isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1_of_movingEnds :
+    let D₂ := (jetOperator 2 (volume.restrict (movingEndsDomain c))
+        (σ.floerFrameConformalJetCoeff cov (movingEndsWeight c)
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (H1 F (movingEndsDomain c) (movingEndsWeight c)).subtypeL
+    let D := (jetOperator p (areaMeasure (movingEndsDomain c) (movingEndsWeight c))
+        (σ.floerFrameConformalJetCoeff cov (movingEndsWeight c)
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (W1p F (movingEndsDomain c) (movingEndsWeight c) p).subtypeL
+    D.IsFredholm ∧ D.index = D₂.index :=
+  (isCauchyRiemannField_floerFrameConformalJetCoeff_of_movingEnds ha hsep hout hσ cov htor hGs hKG
+    hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe).isFredholm_and_index_eq_of_H1
+      (hasBoundedGeometry_movingEndsWeight c) (isHeight_movingEndsHeight c) hp hpt
+      (isFredholm_jetOperator_floerFrameConformalJetCoeff_of_movingEnds ha hsep hout hσ cov htor hGs
+        hKG hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hG hnd)
+
+/-- **The index of the linearized Floer operator along a sphere with moving input ends on
+`W^{1,p}`, in a frame.** Let the ends, the data, the solution `u` of the Floer equation, its
+asymptotic orbits, the frame `χ` and the propagators `P_e` be as in
+`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_sum_of_movingEnds`. Then for every
+`2 ≤ p < ∞` the linearized operator `D_u : W^{1,p}_0(U, F) → Lᵖ(U, F)` in the frame `χ`, for the
+norms of the cylindrical metric of the sphere, is Fredholm of index `∑ e, CZ(P_e) - (|ι| - 1) n`,
+independently of `p`. -/
+theorem isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_sum_of_movingEnds
+    {B : Option ι → F →L[ℝ] F} (P : ∀ e, Path 1 (B e))
+    (hPω : ∀ e t v w, imInnerSymplecticForm F (P e t v) (P e t w) = imInnerSymplecticForm F v w)
+    (hP : ∀ e (t : unitInterval),
+      P e t = dysonSeriesLeft (trivializedCoeff (Ψ e) fun _ ↦ 0) t) :
+    let D := (jetOperator p (areaMeasure (movingEndsDomain c) (movingEndsWeight c))
+        (σ.floerFrameConformalJetCoeff cov (movingEndsWeight c)
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (W1p F (movingEndsDomain c) (movingEndsWeight c) p).subtypeL
+    D.IsFredholm ∧ (D.index : ℝ) =
+      ∑ e, (imInnerSymplecticForm F).conleyZehnderIndex (P e) (hPω e) -
+        ((Fintype.card ι : ℝ) - 1) * Module.finrank ℂ F := by
+  obtain ⟨hF, hind⟩ :=
+    isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_H1_of_movingEnds ha hsep
+      hout hσ cov htor hGs hKG hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hG hnd hp hpt
+  refine ⟨hF, ?_⟩
+  rw [hind]
+  exact (isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_sum_of_movingEnds ha hsep
+    hout hσ cov htor hGs hKG hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hG hnd P hPω hP).2
+
+/-- **Regularity along a sphere with moving input ends does not depend on the exponent.** In the
+situation of `isFredholm_jetOperator_floerFrameConformalJetCoeff_of_movingEnds`, for every
+`2 ≤ p < ∞` the linearized operator `W^{1,p}_0(U, F) → Lᵖ(U, F)` along `u` in the frame `χ` is onto
+if and only if the operator `W^{1,2}_0(U, F) → L²(U, F)` is. -/
+theorem surjective_jetOperator_W1p_floerFrameConformalJetCoeff_iff_of_movingEnds :
+    Surjective ((jetOperator p (areaMeasure (movingEndsDomain c) (movingEndsWeight c))
+        (σ.floerFrameConformalJetCoeff cov (movingEndsWeight c)
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (W1p F (movingEndsDomain c) (movingEndsWeight c) p).subtypeL) ↔
+    Surjective ((jetOperator 2 (volume.restrict (movingEndsDomain c))
+        (σ.floerFrameConformalJetCoeff cov (movingEndsWeight c)
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
+          fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
+      (H1 F (movingEndsDomain c) (movingEndsWeight c)).subtypeL) :=
+  (isCauchyRiemannField_floerFrameConformalJetCoeff_of_movingEnds ha hsep hout hσ cov htor hGs hKG
+    hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe).surjective_iff_of_H1
+      (hasBoundedGeometry_movingEndsWeight c) (isHeight_movingEndsHeight c) hp hpt
+      (isFredholm_jetOperator_floerFrameConformalJetCoeff_of_movingEnds ha hsep hout hσ cov htor hGs
+        hKG hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hG hnd)
 
 end TauCeti.Floer

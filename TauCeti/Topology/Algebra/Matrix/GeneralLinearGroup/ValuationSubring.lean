@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 import Mathlib.Topology.Algebra.Valued.ValuedField
+import Mathlib.Topology.Semicontinuity.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.Order.Filter.Pi
 import TauCeti.Topology.Algebra.ValuationSubring
@@ -20,11 +22,10 @@ import TauCeti.Topology.Algebra.Valued.Integer
 
 Let `K` be a field with a valuation `v` and valuation subring `𝒪`, carrying the valuation
 topology. The subgroup `GL_n(𝒪)` of `GL_n(K)`, the image of `Matrix.GeneralLinearGroup.map`
-along `𝒪 ⊆ K`, is open, and it is compact when `𝒪` is compact. For the ring of integers of a
-nonarchimedean local field it is the maximal compact subgroup that defines the spherical Hecke
-algebra. More generally, the principal congruence subgroup `ker (GL_n(𝒪) → GL_n(k))` and the
-preimage in `GL_n(𝒪)` of any subgroup `H ≤ GL_n(k)` are open in `GL_n(K)`, and compact when `𝒪`
-is compact.
+along `𝒪 ⊆ K`, is open. When `𝒪` is compact it is a maximal compact subgroup of `GL_n(K)`; for the
+ring of integers of a nonarchimedean local field it defines the spherical Hecke algebra. More
+generally, the principal congruence subgroup `ker (GL_n(𝒪) → GL_n(k))` and the preimage in
+`GL_n(𝒪)` of any subgroup `H ≤ GL_n(k)` are open in `GL_n(K)`, and compact when `𝒪` is compact.
 
 ## Main results
 
@@ -32,6 +33,8 @@ is compact.
   open embedding. So its range `GL_n(𝒪)` is open, and compact when `𝒪` is.
 * `Valued.isCompact_of_isOpen_of_le_range_generalLinearGroup_map_valuationSubring`: an open
   subgroup of `GL_n(K)` contained in `GL_n(𝒪)` is compact when `𝒪` is.
+* `Valued.maximal_isCompact_range_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪)` is a maximal
+  compact subgroup of `GL_n(K)` when `𝒪` is compact.
 * `TauCeti.mem_map_ker_residue_iff_valued`: membership in `ker (GL_m(𝒪) → GL_m(k))` inside
   `GL_m(K)` via `Valued.v`.
 * `IsOpen.generalLinearGroup_map_ker_quotientMk`: the principal congruence subgroup
@@ -76,6 +79,38 @@ theorem isCompact_of_isOpen_of_le_range_generalLinearGroup_map_valuationSubring
   (isCompact_range
     (isOpenEmbedding_generalLinearGroup_map_valuationSubring ι).continuous).of_isClosed_subset
     (Subgroup.isClosed_of_isOpen _ hU) hle
+
+/-- **`GL_n(𝒪)` is a maximal compact subgroup of `GL_n(K)`** when `𝒪` is compact, in particular
+when `K` is a nonarchimedean local field. -/
+theorem maximal_isCompact_range_generalLinearGroup_map_valuationSubring
+    [CompactSpace (Valued.v (R := K)).valuationSubring] :
+    Maximal (fun U : Subgroup (GL ι K) ↦ IsCompact (U : Set (GL ι K)))
+      (GeneralLinearGroup.map (Valued.v (R := K)).valuationSubring.subtype).range := by
+  refine ⟨isCompact_range (isOpenEmbedding_generalLinearGroup_map_valuationSubring ι).continuous,
+    fun L hL hle ↦ ?_⟩
+  suffices H : ∀ g ∈ L, ∀ p q, Valued.v ((g : Matrix ι ι K) p q) ≤ 1 from fun g hg ↦
+    (GeneralLinearGroup.mem_range_map_subtype_iff
+      (Valued.v (R := K)).valuationSubring.toSubring).2 ⟨H g hg, H _ (inv_mem hg)⟩
+  intro g hg p q
+  have hmax (x : ι × ι) : ∃ a ∈ L, ∀ b ∈ L,
+      Valued.v.restrict ((b : Matrix ι ι K) x.1 x.2) ≤
+        Valued.v.restrict ((a : Matrix ι ι K) x.1 x.2) :=
+    UpperSemicontinuousOn.exists_isMaxOn ⟨1, L.one_mem⟩ hL
+      ((upperSemicontinuous_iff_isOpen_preimage.2 fun r ↦ (isOpen_ball K r).preimage
+        (Units.continuous_val.matrix_elem x.1 x.2)).upperSemicontinuousOn _)
+  choose a haL ha using hmax
+  have : Nonempty ι := ⟨p⟩
+  obtain ⟨x, hx⟩ := Finite.exists_max fun x : ι × ι ↦
+    Valued.v.restrict ((a x : Matrix ι ι K) x.1 x.2)
+  have hbound (b) (hb : b ∈ L) (r s : ι) : Valued.v.restrict ((b : Matrix ι ι K) r s) ≤
+      Valued.v.restrict ((a x : Matrix ι ι K) x.1 x.2) := (ha (r, s) b hb).trans (hx (r, s))
+  obtain ⟨k, hk⟩ := Valued.v.restrict.exists_map_mul_map_mul_apply_eq_sq
+    (Valued.v (R := K)).valuationSubring.subtype (a x : Matrix ι ι K) (hbound _ (haL x))
+  have hsq := hbound _ (mul_mem (mul_mem (haL x) (hle ⟨k, rfl⟩)) (haL x)) x.1 x.2
+  rw [Units.val_mul, Units.val_mul, hk] at hsq
+  refine Valued.v.restrict_le_one_iff.1 ((hbound g hg p q).trans ?_)
+  by_contra! hlt
+  exact hsq.not_gt (lt_self_pow₀ hlt one_lt_two)
 
 end Valued
 

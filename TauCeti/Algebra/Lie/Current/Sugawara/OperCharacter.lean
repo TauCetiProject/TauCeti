@@ -211,18 +211,15 @@ a commutative `K`-algebra `R` with the discrete topology: the Laurent series `q`
 corresponds to `χ_q`. -/
 def operCentralCharacterEquiv [TopologicalSpace R] [DiscreteTopology R] :
     R⸨X⸩ ≃ {χ : Z →ₐ[K] R // Continuous χ} :=
-  ((Equiv.funUnique Unit _).symm.trans (continuousCharacterEquiv (k := K) R)).trans <|
-    ((sugawaraOperEquiv h hs).toAlgEquiv.arrowCongr AlgEquiv.refl).subtypeEquiv fun χ ↦ by
-      simpa [Function.comp_def, ← ContinuousAlgEquiv.symm_toAlgEquiv] using
-        (sugawaraOperEquiv h hs).symm.comp_continuous_iff' (g := χ) |>.symm
+  (Equiv.funUnique Unit _).symm.trans (continuousCharacterEquivOfEquiv (sugawaraOperEquiv h hs) R)
 
 @[simp]
 theorem coe_operCentralCharacterEquiv_apply [TopologicalSpace R] [DiscreteTopology R] (q : R⸨X⸩) :
     (operCentralCharacterEquiv h hs R q).val = operCentralCharacter h hs q := by
-  have hq : (uniqueElim q : Unit → R⸨X⸩) = fun _ ↦ q := funext (uniqueElim_const q)
-  ext z
-  simp [operCentralCharacterEquiv, operCentralCharacter_apply, hq,
-    ← ContinuousAlgEquiv.symm_toAlgEquiv]
+  have hq : (Equiv.funUnique Unit R⸨X⸩).symm q = fun _ ↦ q := by
+    rw [Equiv.symm_apply_eq, Equiv.funUnique_apply]
+  simp only [operCentralCharacterEquiv, Equiv.trans_apply, hq, operCentralCharacter,
+    coe_continuousCharacterEquivOfEquiv_apply]
 
 /-- The Laurent series attached to a central character `χ` has coefficients
 `(6 / dim L) χ(S_{-j-2})`. -/
