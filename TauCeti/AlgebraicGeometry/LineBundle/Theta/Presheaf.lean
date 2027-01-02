@@ -257,13 +257,6 @@ theorem thetaRestrict_unitsToThetaGroup (f : T' ⟶ T) (u : Γ(T.left, ⊤)ˣ) :
       unitsToThetaGroup (thetaModule M T') (Units.map f.left.appTop.hom.toMonoidHom u) :=
   thetaGroupPullback_unitsToThetaGroup _ _ _ u
 
-open _root_.TauCeti.AlgebraicGeometry.SheafOfModules in
-omit [GrpObj G] in
-/-- The pullbacks of a line bundle are line bundles. -/
-instance isInvertible_thetaModule [isInvertible G.left M] (T : Over S) :
-    isInvertible _ (thetaModule M T) :=
-  isInvertible_pullback _ M
-
 /-- **The theta group as a presheaf of groups** on `S`-schemes: its value at `T` is the theta group
 of the pullback `M_T` of `M` to `G ×_S T`, and its restriction maps are base change. -/
 -- Exposed so that its sections over `T` can be used as elements of the theta group of `M_T`.
