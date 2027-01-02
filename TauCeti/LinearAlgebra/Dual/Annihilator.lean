@@ -199,10 +199,11 @@ theorem exists_mem_comp_eq_of_dualCoannihilator_eq_bot [FiniteDimensional k V]
     {Φ : Submodule k (Module.Dual k W)} (hΦ : Φ.dualCoannihilator = ⊥) {T : V →ₗ[k] W}
     (hT : Function.Injective T) (φ : Module.Dual k V) : ∃ ψ ∈ Φ, ψ ∘ₗ T = φ := by
   obtain ⟨f, rfl⟩ := LinearMap.dualMap_surjective_of_injective hT φ
-  have hsep (w : W) (hw : w ≠ 0) : ∃ ψ ∈ (Φ : Set (Module.Dual k W)), ψ w ≠ 0 := by
+  have hsep : ∀ w ∈ T.range, w ≠ 0 → ∃ ψ ∈ (Φ : Set (Module.Dual k W)), ψ w ≠ 0 := by
+    intro w _ hw
     by_contra! h
     exact hw (eq_of_forall_apply_eq_of_dualCoannihilator_eq_bot hΦ (by simpa using h))
-  obtain ⟨ψ, hψ, he⟩ := f.exists_mem_span_eqOn hsep T.range
+  obtain ⟨ψ, hψ, he⟩ := f.exists_mem_span_eqOn T.range hsep
   rw [span_eq] at hψ
   exact ⟨ψ, hψ, LinearMap.ext fun v ↦ he (T.mem_range_self v)⟩
 

@@ -179,6 +179,7 @@ variable {K : Type*} [Field K]
 7.5.30). -/
 theorem linearIndependent_wedgeForms {l : κ → Dual K (ι → K)} (hl : LinearIndependent K l)
     (p : ℕ) : LinearIndependent K (wedgeForms l p) := by
+  have := hl.finite
   obtain ⟨y, hy⟩ := hl.exists_forall_apply_eq_ite_of_dual
   refine .of_pairwise_dual_eq_zero_one _
     (fun T ↦ Dual.eval K _ (plucker (y ∘ ofFinEmbEquiv.symm T))) (fun T T' hTT' ↦ ?_) fun T ↦ ?_

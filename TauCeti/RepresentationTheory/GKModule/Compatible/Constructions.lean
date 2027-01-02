@@ -166,7 +166,8 @@ theorem IsCompatible.of_separating {S : Set (Module.Dual k V)}
         mfderiv I 𝓘(ℝ, k) (fun g ↦ f (M.ρ g v)) 1 X = f ⁅ι X, v⁆ := by
     let P := Submodule.span k (Set.range fun g ↦ M.ρ g v)
     have : FiniteDimensional k P := (M.ρ.isGFinite_iff v).mp (M.isGFinite v)
-    obtain ⟨g, hg, agree⟩ := f.exists_mem_span_eqOn hS (P ⊔ k ∙ ⁅ι X, v⁆)
+    obtain ⟨g, hg, agree⟩ :=
+      f.exists_mem_span_eqOn (P ⊔ k ∙ ⁅ι X, v⁆) fun w _ hw ↦ hS w hw
     have he : (fun a ↦ f (M.ρ a v)) = fun a ↦ g (M.ρ a v) :=
       funext fun a ↦ (agree (Submodule.mem_sup_left
         (Submodule.subset_span (Set.mem_range_self a)))).symm
