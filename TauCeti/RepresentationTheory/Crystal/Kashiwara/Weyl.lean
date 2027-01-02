@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
+import TauCeti.RepresentationTheory.Crystal.Kashiwara.Dual
 
 /-!
 # The Weyl group and the weights of a seminormal crystal
@@ -32,6 +33,14 @@ element `b`, the element `f₂ f₂ f₁ b` is at an end of each of its strings,
   crystal are stable under the Weyl group.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.ε_eq_zero_or_φ_eq_zero`: elements of weight in the Weyl
   orbit of the highest weight are at an end of each of their strings.
+* `TauCeti.KashiwaraCrystal.wt_eq_reflection_of_iterate_f_eq_some`,
+  `TauCeti.KashiwaraCrystal.wt_eq_reflection_of_iterate_e_eq_some`: if `εᵢ x = 0` and `φᵢ x = p`,
+  then `fᵢᵖ x`, when defined, has weight `sᵢ (wt x)`, and similarly with `eᵢ`. So in a seminormal
+  crystal the ends of an `i`-string have weights exchanged by `sᵢ`.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.exists_wt_eq_weightAction_of_iterate_f_eq_some`,
+  `TauCeti.KashiwaraCrystal.IsSeminormal.exists_wt_eq_weightAction_of_iterate_e_eq_some`: in a
+  seminormal crystal with all weights in `λ - Q₊`, the lower and upper ends of the strings through
+  an element of weight in the Weyl orbit of `λ` have weight in this orbit.
 
 ## References
 
@@ -47,6 +56,42 @@ namespace KashiwaraCrystal
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y} {B : Type*}
   {c : KashiwaraCrystal D B}
+
+/-- If `εᵢ x = 0` and `φᵢ x = p`, and `fᵢᵖ x = y` is defined, then `wt y = sᵢ (wt x)`. -/
+theorem wt_eq_reflection_of_iterate_f_eq_some {i : ι} {x y : B} {p : ℕ} (hε : c.ε i x = 0)
+    (hφ : c.φ i x = p) (h : Option.iterate (c.f i) p x = some y) :
+    c.wt y = D.reflection i (c.wt x) := by
+  have hp : D.pairing (c.wt x) (D.coroot i) = p := by
+    have := c.φ_eq_ε_add i x
+    rw [hε, hφ, zero_add] at this
+    exact_mod_cast this.symm
+  rw [CartanDatum.reflection_apply, hp, natCast_zsmul, c.wt_of_iterate_f_eq_some h]
+
+/-- If `φᵢ x = 0` and `εᵢ x = p`, and `eᵢᵖ x = y` is defined, then `wt y = sᵢ (wt x)`. -/
+theorem wt_eq_reflection_of_iterate_e_eq_some {i : ι} {x y : B} {p : ℕ} (hφ : c.φ i x = 0)
+    (hε : c.ε i x = p) (h : Option.iterate (c.e i) p x = some y) :
+    c.wt y = D.reflection i (c.wt x) := by
+  simpa [map_neg] using wt_eq_reflection_of_iterate_f_eq_some (c := c.dual) (i := i) (x := x)
+    (y := y) (by simpa using hφ) (by simpa using hε) (by simpa using h)
+
+/-- If `εᵢ x = 0` or `φᵢ x = 0`, and `φᵢ x = p`, then `fᵢᵖ x`, when defined, has the weight of `x`
+or its reflection. -/
+private theorem wt_eq_or_eq_reflection_of_iterate_f_eq_some {i : ι} {x y : B} {p : ℕ}
+    (hx : c.ε i x = 0 ∨ c.φ i x = 0) (hφ : c.φ i x = p) (h : Option.iterate (c.f i) p x = some y) :
+    c.wt y = c.wt x ∨ c.wt y = D.reflection i (c.wt x) := by
+  rcases hx with hx | hx
+  · exact Or.inr (wt_eq_reflection_of_iterate_f_eq_some hx hφ h)
+  · obtain rfl : p = 0 := by exact_mod_cast hφ.symm.trans hx
+    obtain rfl : x = y := by simpa using h
+    exact Or.inl rfl
+
+/-- If `εᵢ x = 0` or `φᵢ x = 0`, and `εᵢ x = p`, then `eᵢᵖ x`, when defined, has the weight of `x`
+or its reflection. -/
+private theorem wt_eq_or_eq_reflection_of_iterate_e_eq_some {i : ι} {x y : B} {p : ℕ}
+    (hx : c.ε i x = 0 ∨ c.φ i x = 0) (hε : c.ε i x = p) (h : Option.iterate (c.e i) p x = some y) :
+    c.wt y = c.wt x ∨ c.wt y = D.reflection i (c.wt x) := by
+  simpa [map_neg] using wt_eq_or_eq_reflection_of_iterate_f_eq_some (c := c.dual) (i := i) (x := x)
+    (y := y) (by simpa using hx.symm) (by simpa using hε) (by simpa using h)
 
 namespace IsSeminormal
 
@@ -111,6 +156,34 @@ theorem ε_eq_zero_or_φ_eq_zero {lam : X}
     simpa [hz'] using hle z'
   exact D.linearIndependent_root.ne_zero i
     ((LinearEquiv.map_eq_zero_iff _).1 (D.eq_zero_of_mem_closure_of_neg_mem hpos hneg))
+
+/-- In a seminormal crystal all of whose weights lie in `λ - Q₊`, let the weight of `x` be in the
+Weyl orbit of `λ`. If `φᵢ x = p` and `fᵢᵖ x = y`, then the weight of `y` is in the Weyl orbit of
+`λ`. -/
+theorem exists_wt_eq_weightAction_of_iterate_f_eq_some {lam : X}
+    (hle : ∀ y, lam - c.wt y ∈ AddSubmonoid.closure (Set.range D.root)) {i : ι} {x y : B}
+    (hx : ∃ w : D.weylGroup, c.wt x = D.weightAction w lam) {p : ℕ} (hφ : c.φ i x = p)
+    (h : Option.iterate (c.f i) p x = some y) :
+    ∃ w : D.weylGroup, c.wt y = D.weightAction w lam := by
+  obtain ⟨_, hw⟩ := id hx
+  rcases wt_eq_or_eq_reflection_of_iterate_f_eq_some (hc.ε_eq_zero_or_φ_eq_zero hle hw i) hφ h
+    with h | h
+  · exact h ▸ hx
+  · exact h ▸ D.exists_reflection_eq_weightAction hx i
+
+/-- In a seminormal crystal all of whose weights lie in `λ - Q₊`, let the weight of `x` be in the
+Weyl orbit of `λ`. If `εᵢ x = p` and `eᵢᵖ x = y`, then the weight of `y` is in the Weyl orbit of
+`λ`. -/
+theorem exists_wt_eq_weightAction_of_iterate_e_eq_some {lam : X}
+    (hle : ∀ y, lam - c.wt y ∈ AddSubmonoid.closure (Set.range D.root)) {i : ι} {x y : B}
+    (hx : ∃ w : D.weylGroup, c.wt x = D.weightAction w lam) {p : ℕ} (hε : c.ε i x = p)
+    (h : Option.iterate (c.e i) p x = some y) :
+    ∃ w : D.weylGroup, c.wt y = D.weightAction w lam := by
+  obtain ⟨_, hw⟩ := id hx
+  rcases wt_eq_or_eq_reflection_of_iterate_e_eq_some (hc.ε_eq_zero_or_φ_eq_zero hle hw i) hε h
+    with h | h
+  · exact h ▸ hx
+  · exact h ▸ D.exists_reflection_eq_weightAction hx i
 
 end IsSeminormal
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.UpperSeminormal
+import TauCeti.Data.Int.WithBot
 
 /-!
 # Seminormal Kashiwara crystals
@@ -123,6 +124,10 @@ theorem isUpperSeminormal : c.IsUpperSeminormal := ⟨hc.isSome_iterate_e_iff⟩
 theorem zero_le_ε : 0 ≤ c.ε i x := hc.isUpperSeminormal.zero_le_ε i x
 
 theorem zero_le_φ : 0 ≤ c.φ i x := (isSeminormal_iff.1 hc i x).2.2.1
+
+/-- In a seminormal crystal the values of `φᵢ` are natural numbers. -/
+theorem exists_natCast_eq_φ : ∃ n : ℕ, (n : WithBot ℤ) = c.φ i x :=
+  ⟨_, mod_cast WithBot.coe_toNat_unbotD (hc.zero_le_φ i x)⟩
 
 /-- In a seminormal crystal `eᵢ b = 0` exactly when `εᵢ b = 0`. -/
 theorem e_eq_none_iff : c.e i x = none ↔ c.ε i x = 0 :=

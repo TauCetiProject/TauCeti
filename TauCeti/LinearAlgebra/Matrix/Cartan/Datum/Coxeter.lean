@@ -401,6 +401,15 @@ theorem weightAction_mk_coreflection (i : ι) (h : D.coreflection i ∈ D.weylGr
     D.weightAction ⟨D.coreflection i, h⟩ = D.reflection i := by
   rw [← D.weightAction_weylCoxeterSystem_simple i, weylCoxeterSystem_simple]
 
+/-- The orbit of a weight `λ` under the Weyl group contains the simple reflections of its
+elements. -/
+theorem exists_reflection_eq_weightAction {lam μ : X}
+    (hμ : ∃ w : D.weylGroup, μ = D.weightAction w lam) (i : ι) :
+    ∃ w : D.weylGroup, D.reflection i μ = D.weightAction w lam := by
+  obtain ⟨w, rfl⟩ := hμ
+  exact ⟨D.weylCoxeterSystem.simple i * w, by
+    rw [map_mul, mul_apply_eq_comp, D.weightAction_weylCoxeterSystem_simple]⟩
+
 /-- The Weyl group acts faithfully on the weight lattice. -/
 theorem weightAction_injective : Function.Injective D.weightAction :=
   D.weightCoxeterHom_injective.comp D.weylCoxeterEquiv.symm.injective

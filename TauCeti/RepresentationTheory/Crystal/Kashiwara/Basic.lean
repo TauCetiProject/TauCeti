@@ -219,6 +219,29 @@ theorem ε_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) 
     c.ε i y = c.ε i x + (n : WithBot ℤ) := by
   rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.ε_of_f_eq_some) h, nsmul_one]
 
+/-- If `fᵢᵃ u = v`, `0 ≤ εᵢ u`, and `εᵢ v = 0` or `φᵢ v = 0`, then `a = 0` or `φᵢ u = a`. -/
+theorem eq_zero_or_φ_eq_of_iterate_f_eq_some {u v : B} {a : ℕ} (hu : 0 ≤ c.ε i u)
+    (hv : c.ε i v = 0 ∨ c.φ i v = 0) (h : Option.iterate (c.f i) a u = some v) :
+    a = 0 ∨ c.φ i u = a := by
+  rcases hv with hv | hv
+  · have hle : (a : WithBot ℤ) ≤ 0 := by
+      rw [← hv, c.ε_of_iterate_f_eq_some h]
+      exact le_add_of_nonneg_left hu
+    exact Or.inl (Nat.le_zero.1 (by exact_mod_cast hle))
+  · exact Or.inr (by rw [← c.φ_of_iterate_f_eq_some h, hv, zero_add])
+
+/-- If `eᵢᵃ u = v`, `0 ≤ φᵢ u`, and `εᵢ v = 0` or `φᵢ v = 0`, then `a = 0` or `εᵢ u = a`. -/
+theorem eq_zero_or_ε_eq_of_iterate_e_eq_some {u v : B} {a : ℕ} (hu : 0 ≤ c.φ i u)
+    (hv : c.ε i v = 0 ∨ c.φ i v = 0) (h : Option.iterate (c.e i) a u = some v) :
+    a = 0 ∨ c.ε i u = a := by
+  rw [c.iterate_e_eq_some_iff] at h
+  rcases hv with hv | hv
+  · exact Or.inr (by rw [c.ε_of_iterate_f_eq_some h, hv, zero_add])
+  · have hle : (a : WithBot ℤ) ≤ 0 := by
+      rw [← hv, ← c.φ_of_iterate_f_eq_some h]
+      exact le_add_of_nonneg_left hu
+    exact Or.inl (Nat.le_zero.1 (by exact_mod_cast hle))
+
 /-- **Generation by lowering operators.** Suppose that the raising operators of a crystal lower a
 function `r` with values in the natural numbers, and that `u` is the only element that every raising
 operator sends to `0`. Then every element is obtained from `u` by lowering operators. -/
