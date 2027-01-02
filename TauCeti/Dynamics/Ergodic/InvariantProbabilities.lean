@@ -24,6 +24,7 @@ singleton.
 
 ## Main results
 
+* `TauCeti.invariantProbabilities_id` — every probability measure is invariant under the identity.
 * `MeasurableEquiv.invariantProbabilities_symm`, `Homeomorph.invariantProbabilities_symm` — an
   automorphism and its inverse have the same invariant probabilities.
 * `TauCeti.isClosed_invariantProbabilities` — for continuous `T` on a space with
@@ -72,6 +73,11 @@ pushforward. -/
 theorem invariantProbabilities_eq_setOf_map_eq (hT : Measurable T) :
     invariantProbabilities T = {ν | ν.map T = ν} :=
   ext fun _ ↦ mem_invariantProbabilities_iff_map_eq hT
+
+/-- Every probability measure is invariant under the identity map. -/
+@[simp]
+theorem invariantProbabilities_id : invariantProbabilities (id : X → X) = univ :=
+  eq_univ_of_forall fun _ ↦ mem_invariantProbabilities.2 (.id _)
 
 /-- A measurable automorphism and its inverse have the same invariant probabilities. -/
 @[simp]

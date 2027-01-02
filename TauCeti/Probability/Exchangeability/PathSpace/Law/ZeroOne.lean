@@ -8,7 +8,9 @@ module
 public import TauCeti.Probability.Exchangeability.PathSpace.HewittSavage
 public import TauCeti.Probability.DeFinetti.BlockFactorization
 public import TauCeti.Probability.Exchangeability.MixedIID.Mixture
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Ext
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Coding
+import TauCeti.MeasureTheory.Measure.ZeroOne
 import TauCeti.Probability.Exchangeability.PathSpace.Exchangeable.ToContractable
 
 /-!
@@ -30,13 +32,11 @@ directing map. The canonical witness `tailConditionalProbabilityMeasure` is
 `exchangeableSigma`, so every preimage
 `ν ⁻¹' A` is an exchangeable event. Triviality therefore makes `ρ.map ν` a zero-one measure on
 `ProbabilityMeasure α`, hence a Dirac measure by
-`IsZeroOneMeasure.exists_eq_dirac_probabilityMeasure`, and the de Finetti mixture representation
+`IsZeroOneMeasure.exists_eq_dirac_of_countablySeparated`, and the de Finetti mixture representation
 `pathLaw_eq_bind_infinitePi_of_mixedIIDWith` collapses to a single product.
 
-Working at the mixing-law level avoids needing a general "measurable into `ProbabilityMeasure α`
-implies almost everywhere constant" interface: the Giry-specific Dirac theorem is exactly the tool
-for this situation. Note that `mixedIID_mixingLaw_unique` alone does *not* give the converse —
-uniqueness of the mixing law is not the same as its being a point mass.
+Here `ProbabilityMeasure α` is countably separated because `α` is countably generated.
+The uniqueness of the mixing law alone does not imply that it is a point mass.
 -/
 
 public section
@@ -78,7 +78,7 @@ theorem infinitePi_of_exchangeableSigma_trivial [StandardBorelSpace α]
   have hzo : IsZeroOneMeasure (ρ.map ν) :=
     ⟨fun A hA => by rw [Measure.map_apply hν_meas hA]; exact htriv _ (hpre hA)⟩
   obtain ⟨P, hP⟩ :=
-    TauCeti.MeasureTheory.IsZeroOneMeasure.exists_eq_dirac_probabilityMeasure (π := ρ.map ν)
+    TauCeti.MeasureTheory.IsZeroOneMeasure.exists_eq_dirac_of_countablySeparated (π := ρ.map ν)
   refine ⟨P, ?_⟩
   calc ρ = pathLaw ρ (fun n (x : ℕ → α) => x n) := hpath.symm
     _ = (ρ.map ν).bind fun Q => Measure.infinitePi fun _ : ℕ => (Q : Measure α) :=

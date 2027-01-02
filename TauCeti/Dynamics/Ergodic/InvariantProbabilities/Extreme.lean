@@ -20,7 +20,8 @@ it is an extreme point of this set
 (`TauCeti.ergodic_iff_mem_extremePoints_invariantProbabilities`). In particular the unique
 invariant probability of a uniquely ergodic map is ergodic (`TauCeti.UniquelyErgodic.ergodic`),
 and the Dirac mass at a fixed point of a measurable map is an ergodic invariant probability
-(`TauCeti.ergodic_dirac_of_isFixedPt`).
+(`TauCeti.ergodic_dirac_of_isFixedPt`). For the identity map, the ergodic probability
+measures are the zero-one measures (`TauCeti.ergodic_id_iff_isZeroOneMeasure`).
 -/
 
 public section
@@ -64,5 +65,19 @@ theorem ergodic_dirac_of_isFixedPt (hT : Measurable T) {x : X} (hx : Function.Is
     Ergodic T (Measure.dirac x) where
   toMeasurePreserving := ⟨hT, by rw [Measure.map_dirac' hT, hx.eq]⟩
   aeconst_set _ hs _ := eventuallyEmptyOrUniv_ae_dirac hs
+
+/-- A probability measure, or the zero measure, is ergodic for the identity map if and only if it
+takes only the values `0` and `1` on measurable sets. -/
+theorem ergodic_id_iff_isZeroOneMeasure {μ : Measure X} [IsZeroOrProbabilityMeasure μ] :
+    Ergodic id μ ↔ IsZeroOneMeasure μ := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · exact iff_of_true (.zero_measure measurable_id) ⟨fun s _ ↦ .inl (by simp)⟩
+  have key {s : Set X} (hs : NullMeasurableSet s μ) :
+      Filter.EventuallyEmptyOrUniv s (ae μ) ↔ μ s = 0 ∨ μ s = 1 := by
+    rw [Filter.eventuallyEmptyOrUniv_iff, or_comm]
+    exact or_congr measure_eq_zero_iff_ae_notMem.symm (mem_ae_iff_prob_eq_one₀ hs)
+  exact ⟨fun h ↦ ⟨fun s hs ↦
+      (key hs.nullMeasurableSet).1 (h.aeconst_set hs.nullMeasurableSet (by rw [preimage_id]))⟩,
+    fun _ ↦ ⟨.id μ, ⟨fun s hs _ ↦ (key hs).2 (μ.zero_one s)⟩⟩⟩
 
 end TauCeti
