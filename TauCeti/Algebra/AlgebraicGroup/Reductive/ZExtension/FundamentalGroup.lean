@@ -9,27 +9,41 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.RationalCocharac
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.ZExtension.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.Algebra.AlgebraicGroup.Derived.Character
+import TauCeti.Algebra.AlgebraicGroup.Derived.FreeBaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Rational
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Exact
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Normal
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Image
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
-import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
+import TauCeti.Algebra.Coalgebra.GroupLike.Map
 
 /-!
 # The algebraic fundamental group of a reductive group from a z-extension
 
 Let `1 → Z → Gt → G → 1` be a z-extension of a reductive group `G` over a field `k`, and let
-`Gt^ab` be the quotient of `Gt` by its derived subgroup. For an extension `M` of `k` over which `Z`
-and `Gt^ab` split, the **algebraic fundamental group** of `G` is the representation
+`Gt^ab` be the quotient of `Gt` by its derived subgroup. For an extension `M` of `k` over which
+`Gt^ab` splits, and then also `Z`, the **algebraic fundamental group** of `G` is the representation
 `π₁(G) = X_*(Gt^ab) / X_*(Z)` of `Gal(M/k)`, the cokernel of the map on cocharacters over `M`
 induced by `Z → Gt → Gt^ab`. This is Borovoi's fundamental group, which is the quotient of the
 cocharacters of a maximal torus of `G` by the coroot lattice: since the derived subgroup of `Gt` is
 simply connected, its coroot lattice is the group of cocharacters of a maximal torus of it. This
 file works with the cokernel and does not prove the comparison with the coroot lattice.
 
+For a commutative group `S`, the notation `X_*(S)` in this file stands for the integral dual
+`Hom(X, ℤ)` of the group `X` of characters of `S` over `M`, which is
+`TauCeti.MultiplicativeType.CocharacterGroup`. If `S` splits over `M`, this is the group of
+cocharacters of `S` over `M`; without that assumption it need not be. So the definitions make sense
+for every `M`, but they have the meaning above only if `Gt^ab` splits over `M`.
+
 The construction depends on the z-extension. We show that it is functorial for commutative squares
-of z-extensions, that a homomorphism from `G` to a commutative group induces a map from `π₁(G)` to
-the cocharacters of that group, and that `π₁(G) → X_*(G)` is bijective if `G` and `Gt` are tori.
+of z-extensions, that a homomorphism from `G` to a commutative group `S` induces a map from `π₁(G)`
+to `X_*(S)`, and that `π₁(G) → X_*(G)` is bijective if `G` and `Gt` are tori and `Gt` splits over
+`M`.
 
 In Hopf coordinates arrows reverse: the quotient `Gt^ab` is the Hopf algebra of derived
 coinvariants of `O(Gt)`, and the projection `Gt → Gt^ab` is its inclusion into `O(Gt)`.
@@ -43,16 +57,18 @@ coinvariants of `O(Gt)`, and the projection `Gt → Gt^ab` is its inclusion into
   the quotient `X_*(Gt^ab) / X_*(Z)` and the action of `Gal(M/k)` on it.
 * `TauCeti.IsZExtension.fundamentalGroupMap`: the map induced by a morphism of z-extensions.
 * `TauCeti.IsZExtension.fundamentalGroupToCocharacter`: the map `π₁(G) → X_*(S)` induced by a
-  homomorphism from `G` to a commutative group `S`.
+  homomorphism from `G` to a commutative group `S`, where `X_*(S) = Hom(X, ℤ)` for the characters
+  `X` of `S` over `M`.
 
 ## Main results
 
-* `TauCeti.IsZExtension.exists_finiteGalois_splitsOver`: in characteristic zero, `Gt^ab` and `Z`
-  split over a common finite Galois extension of `k`.
+* `TauCeti.IsZExtension.splitsOver_kernelTorus`: if `Gt^ab` splits over `M`, then so does `Z`.
+* `TauCeti.IsZExtension.exists_finiteGalois_splitsOver`: in characteristic zero, `Gt^ab` splits over
+  a finite Galois extension of `k`.
 * `TauCeti.IsZExtension.fundamentalGroupMap_id`, `TauCeti.IsZExtension.fundamentalGroupMap_comp`:
   functoriality.
 * `TauCeti.IsZExtension.fundamentalGroupToCocharacter_id_bijective`: the fundamental group of a
-  torus is its group of cocharacters.
+  torus that is covered by a torus split over `M` is its group of cocharacters over `M`.
 
 ## References
 
@@ -141,29 +157,100 @@ theorem liftCoverAbelianization_coverAbelianizationι :
     h.liftCoverAbelianization h.coverAbelianizationι = 𝟙 _ :=
   h.coverAbelianization_hom_ext (by simp)
 
-/-- **A common splitting field.** In characteristic zero, the abelianization `Gt^ab` of the covering
-group and the kernel `Z` of a z-extension are tori which split over a common finite Galois extension
-of `k`. -/
+/-- If the range of a morphism `p` of coordinate rings contains every function on `Spec H` that is
+invariant under the derived subgroup, then so does the range of its scalar extension. -/
+private theorem mem_range_baseChangeMap {F K : Type u} [Field F] [Field K] [Algebra F K]
+    {A H : CommHopfAlgCat.{u} F} (p : A ⟶ H)
+    (hp : ∀ x ∈ (CommHopfAlgCat.derivedDefiningIdeal (R := F) H).coinvariants, x ∈ Set.range p.hom)
+    {z : CommHopfAlgCat.baseChange (K := K) H}
+    (hz : z ∈ (CommHopfAlgCat.derivedDefiningIdeal (R := K)
+      (CommHopfAlgCat.baseChange (K := K) H)).coinvariants) :
+    z ∈ Set.range (CommHopfAlgCat.baseChangeMap (K := K) p).hom := by
+  rw [← CommHopfAlgCat.baseChangeHopfIdeal_derivedDefiningIdeal,
+    CommHopfAlgCat.coinvariants_baseChangeHopfIdeal] at hz
+  obtain ⟨y, rfl⟩ := hz
+  induction y with
+  | tmul s x =>
+    obtain ⟨a, ha⟩ := hp x x.property
+    exact ⟨s ⊗ₜ a, by simp [ha]⟩
+  | add x y hx hy =>
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨b, hb⟩ := hy
+    exact ⟨a + b, by rw [map_add, ha, hb, map_add]⟩
+
+/-- If `Gt^ab` splits over `M`, the absolute Galois group of `M` acts trivially on the characters of
+`Gt`, because they are characters of `Gt^ab`. -/
+private theorem smul_geometricCharacterGroup_cover_eq {M : Type u} [Field M] [Algebra k M]
+    (hab : SplitsOver k M h.coverAbelianization) (σ : Field.absoluteGaloisGroup M)
+    (χ : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.baseChange (K := M) Gt.obj)) :
+    σ • χ = χ := by
+  let ι := CommHopfAlgCat.baseChangeMap (K := M) h.coverAbelianizationι
+  have hι : Function.Injective (CommHopfAlgCat.baseChangeMap (K := AlgebraicClosure M) ι).hom := by
+    simp only [ι, CommHopfAlgCat.hom_baseChangeMap]
+    exact Module.Flat.lTensor_preserves_injective_linearMap (M := AlgebraicClosure M) _
+      (Module.Flat.lTensor_preserves_injective_linearMap (M := M)
+        h.coverAbelianizationι.hom.toLinearMap h.coverAbelianizationι_injective)
+  have hmem (x : Gt.obj) (hx : x ∈ (CommHopfAlgCat.derivedDefiningIdeal Gt.obj).coinvariants) :
+      x ∈ Set.range h.coverAbelianizationι.hom :=
+    (SetLike.ext_iff.1 (CommHopfAlgCat.range_hopfSubalgebraι
+      (CommHopfAlgCat.isNormal_derivedDefiningIdeal Gt.obj).isHopfSubalgebra_coinvariants) x).2 hx
+  -- As a function on `Gt`, the character `χ` is invariant under the derived subgroup.
+  obtain ⟨y, hy⟩ := mem_range_baseChangeMap ι (fun _ ↦ mem_range_baseChangeMap _ hmem)
+    (χ.isGroupLikeElem_val.mem_coinvariants_iff.2 χ.sub_one_mem_derivedDefiningIdeal)
+  obtain ⟨g, hg⟩ := (groupLikeBaseChange_bijective (K := AlgebraicClosure M) hab).2
+    ⟨y, (isGroupLikeElem_map_iff_of_injective _ hι).1 (hy ▸ χ.isGroupLikeElem_val)⟩
+  have hχ : χ = groupLikeBaseChange (ι.hom.mapGroupLike g) := by
+    rw [← CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange, hg]
+    exact GroupLike.val_injective (by rw [CommHopfAlgCat.val_geometricCharacterMap, hy])
+  rw [hχ, CommHopfAlgCat.smul_groupLikeBaseChange]
+
+/-- **The kernel splits with the abelianization.** If `Gt^ab` splits over `M`, then so does the
+kernel `Z` of a z-extension. Every character of the central torus `Z` has a positive power that
+extends to `Gt`, so it is fixed by the absolute Galois group of `M`, as the characters of `Z` form a
+torsion-free group. -/
+theorem splitsOver_kernelTorus {M : Type u} [Field M] [Algebra k M]
+    (hab : SplitsOver k M h.coverAbelianization) : SplitsOver k M h.kernelTorus.obj.obj := by
+  let Ω := AlgebraicClosure M
+  let H := (Gt.baseChange (K := M)).baseChange (K := Ω)
+  have hex := (h.isShortExact.baseChange M).baseChange Ω
+  have hZ := h.kernelTorus.property.baseChange M
+  have hH : reductiveCommHopfAlgProperty Ω H :=
+    (h.reductive_cover.baseChange (K := M)).baseChange (K := Ω)
+  have hcent : (HopfIdeal.kerOfSurjective _ hex.surjective).IsCentral := by
+    have : Algebra.Smooth Ω H := hH.smooth
+    rw [hex.kerOfSurjective_eq_kernelHopfIdeal]
+    let e : h.kernelTorus.obj.baseChange.baseChange ≅ FiniteTypeCommHopfAlgCat.quotient H _ :=
+      ObjectProperty.isoMk _ hex.kernelIso.symm
+    exact (CommHopfAlgCat.isNormal_kernelHopfIdeal _).isCentral_of_multiplicativeType (H := H)
+      hH.geometricallyConnected
+        ((torusCommHopfAlgProperty Ω).prop_of_iso e (hZ.baseChange Ω)).multiplicativeType
+  have : IsMulTorsionFree (CommHopfAlgCat.geometricCharacterGroup
+      (h.kernelTorus.obj.baseChange (K := M)).obj) :=
+    CommHopfAlgCat.isMulTorsionFree_geometricCharacterGroup _ (hZ.geometricallyReduced M _)
+      (hZ.geometricallyConnected M _)
+  rw [splitsOver_iff_groupLikeSpannedProperty_baseChange,
+    (hZ.multiplicativeType M _).groupLikeSpannedProperty_iff_forall_smul_eq]
+  intro σ ψ
+  obtain ⟨n, hn, χ, hχ⟩ := BialgHom.exists_mapGroupLike_eq_pow hex.surjective hcent
+    (hZ.multiplicativeType M _).span_groupLike_algebraicClosure_eq_top ψ
+  rw [← CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike] at hχ
+  refine IsMulTorsionFree.eq_of_pow_eq_pow_of_commute hn.ne' (.all _ _) ?_
+  rw [← smul_pow', ← hχ, ← CommHopfAlgCat.geometricCharacterMap_smul,
+    h.smul_geometricCharacterGroup_cover_eq hab]
+
+/-- **A splitting field.** In characteristic zero, the abelianization `Gt^ab` of the covering group
+of a z-extension is a torus which splits over a finite Galois extension of `k`. By
+`splitsOver_kernelTorus` the kernel `Z` splits over the same extension. -/
 theorem exists_finiteGalois_splitsOver [CharZero k] :
     ∃ M : FiniteGaloisIntermediateField k (AlgebraicClosure k),
-      SplitsOver k M h.coverAbelianization ∧ SplitsOver k M h.kernelTorus.obj.obj := by
+      SplitsOver k M h.coverAbelianization := by
   let A : FiniteTypeCommHopfAlgCat.{u, u} k :=
     ⟨h.coverAbelianization, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
   have : Coalgebra.IsCocomm k A.obj := inferInstanceAs (Coalgebra.IsCocomm k h.coverAbelianization)
   have hA : torusCommHopfAlgProperty k A := h.reductive_cover.torus_of_injective_of_isCocomm
     h.coverAbelianizationι h.coverAbelianizationι_injective
-  obtain ⟨M₁, hM₁⟩ := hA.exists_finiteGalois_split
-  obtain ⟨M₂, hM₂⟩ := h.kernelTorus.property.exists_finiteGalois_split
-  have key {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-      {F F' : FiniteGaloisIntermediateField k (AlgebraicClosure k)} (hle : F ≤ F')
-      (hF : splitTorusCommHopfAlgProperty F (FiniteTypeCommHopfAlgCat.baseChange (K := F) H)) :
-      SplitsOver k F' H.obj := by
-    let i : F →ₐ[k] F' := IntermediateField.inclusion hle
-    let := i.toAlgebra
-    have := IsScalarTower.of_algHom i
-    exact span_groupLike_eq_top_of_scalarTower (L := F)
-      (splitsOver_iff_groupLikeSpannedProperty_baseChange.2 (hF.groupLikeSpanned F _))
-  exact ⟨M₁ ⊔ M₂, key le_sup_left hM₁, key le_sup_right hM₂⟩
+  obtain ⟨M, hM⟩ := hA.exists_finiteGalois_split
+  exact ⟨M, splitsOver_iff_groupLikeSpannedProperty_baseChange.2 (hM.groupLikeSpanned M _)⟩
 
 end Abelianization
 
@@ -171,8 +258,9 @@ section FundamentalGroup
 
 variable (h : IsZExtension f) (M : Type u) [Field M] [Algebra k M]
 
-/-- The map `X_*(Z) → X_*(Gt^ab)` on cocharacters over `M` induced by `Z → Gt → Gt^ab`, as an
-intertwining map for the action of `Gal(M/k)`. -/
+/-- The map `X_*(Z) → X_*(Gt^ab)` induced by `Z → Gt → Gt^ab`, as an intertwining map for the action
+of `Gal(M/k)`. Here `X_*` is the integral dual of the group of characters over `M`, which is the
+group of cocharacters over `M` if `Gt^ab`, and then also `Z`, splits over `M`. -/
 noncomputable def kernelCocharacterMap :
     (cocharacterRepresentation k M h.kernelTorus.obj.obj).IntertwiningMap
       (cocharacterRepresentation k M h.coverAbelianization) :=
@@ -183,15 +271,16 @@ theorem kernelCocharacterMap_def : h.kernelCocharacterMap M =
     cocharacterIntertwiningMap M (h.coverAbelianizationι ≫ h.kernelι).hom :=
   (rfl)
 
-/-- The value of `X_*(Z) → X_*(Gt^ab)` at a cocharacter of `Z`. -/
+/-- The value of `X_*(Z) → X_*(Gt^ab)` at an element of `X_*(Z)`. -/
 @[simp]
 theorem kernelCocharacterMap_apply (l : CocharacterGroup k M h.kernelTorus.obj.obj) :
     h.kernelCocharacterMap M l = cocharacterMap M (h.coverAbelianizationι ≫ h.kernelι).hom l := by
   rw [kernelCocharacterMap_def, BialgHom.cocharacterIntertwiningMap_apply]
 
 /-- **The algebraic fundamental group** of the base `G` of a z-extension `1 → Z → Gt → G → 1`: the
-quotient `X_*(Gt^ab) / X_*(Z)` of groups of cocharacters over `M`. It is meant for extensions `M` of
-`k` over which `Gt^ab` and `Z` split. -/
+quotient `X_*(Gt^ab) / X_*(Z)`, where `X_*` is the integral dual of the group of characters over
+`M`. It is meant for extensions `M` of `k` over which `Gt^ab` splits. Then `Z` splits as well, by
+`splitsOver_kernelTorus`, and `X_*` is the group of cocharacters over `M`. -/
 abbrev FundamentalGroup : Type u :=
   CocharacterGroup k M h.coverAbelianization ⧸ (h.kernelCocharacterMap M).range.toSubmodule
 
@@ -238,7 +327,7 @@ theorem coverAbelianizationMap_comp (q' : Gt'' ⟶ Gt') (q : Gt' ⟶ Gt) :
 
 /-- **Functoriality of the fundamental group.** A morphism of z-extensions, that is, homomorphisms
 `Gt → Gt'` and `G → G'` which commute with the projections, induces a map `π₁(G) → π₁(G')`. It sends
-the class of a cocharacter of `Gt^ab` to the class of its image in `Gt'^ab`. -/
+the class of an element of `X_*(Gt^ab)` to the class of its image in `X_*(Gt'^ab)`. -/
 noncomputable def fundamentalGroupMap (w : f' ≫ q = p ≫ f) :
     (h.fundamentalGroupRepresentation M).IntertwiningMap (h'.fundamentalGroupRepresentation M) :=
   (h.kernelCocharacterMap M).range.liftQ
@@ -258,7 +347,8 @@ noncomputable def fundamentalGroupMap (w : f' ≫ q = p ≫ f) :
     rintro _ ⟨l, rfl⟩
     exact (h'.exact_kernelCocharacterMap_mkQ M _).2 ⟨_, (DFunLike.congr_fun hr' l).symm⟩
 
-/-- The induced map sends the class of a cocharacter to the class of its image. -/
+/-- The induced map sends the class of `l` in `X_*(Gt^ab)` to the class of the image of `l` in
+`X_*(Gt'^ab)`. -/
 @[simp]
 theorem fundamentalGroupMap_mk (w : f' ≫ q = p ≫ f)
     (l : CocharacterGroup k M h.coverAbelianization) :
@@ -289,8 +379,10 @@ section Torus
 
 variable {S : CommHopfAlgCat.{u} k} [Coalgebra.IsCocomm k S]
 
-/-- The map `π₁(G) → X_*(S)` induced by a homomorphism from `G` to a commutative group `S`, for
-instance a torus. The composite `Gt → G → S` factors through `Gt^ab` and is trivial on `Z`. -/
+/-- The map `π₁(G) → Hom(X, ℤ)` induced by a homomorphism from `G` to a commutative group `S`, where
+`X` is the group of characters of `S` over `M`. If `S` splits over `M`, for instance if `S` is a
+torus split by `M`, the target is the group `X_*(S)` of cocharacters of `S` over `M`. The composite
+`Gt → G → S` factors through `Gt^ab` and is trivial on `Z`. -/
 noncomputable def fundamentalGroupToCocharacter (s : S ⟶ G.obj) :
     (h.fundamentalGroupRepresentation M).IntertwiningMap (cocharacterRepresentation k M S) :=
   (h.kernelCocharacterMap M).range.liftQ
@@ -305,8 +397,8 @@ noncomputable def fundamentalGroupToCocharacter (s : S ⟶ G.obj) :
     rintro _ ⟨l, rfl⟩
     exact DFunLike.congr_fun hs l
 
-/-- The map `π₁(G) → X_*(S)` sends the class of a cocharacter of `Gt^ab` to its image under the
-factorization `Gt^ab → S`. -/
+/-- The map `π₁(G) → Hom(X, ℤ)`, for the characters `X` of `S` over `M`, sends the class of an
+element of the integral dual of the characters of `Gt^ab` to its image under `Gt^ab → S`. -/
 @[simp]
 theorem fundamentalGroupToCocharacter_mk (s : S ⟶ G.obj)
     (l : CocharacterGroup k M h.coverAbelianization) :
@@ -314,7 +406,8 @@ theorem fundamentalGroupToCocharacter_mk (s : S ⟶ G.obj)
       cocharacterMap M (h.liftCoverAbelianization (s ≫ f.hom)).hom l :=
   (Subrepresentation.liftQ_mk _ _ _ l).trans (BialgHom.cocharacterIntertwiningMap_apply _ l)
 
-/-- The maps `π₁(G) → X_*(S)` are compatible with morphisms of z-extensions. -/
+/-- The maps `π₁(G) → Hom(X, ℤ)`, for the characters `X` of `S` over `M`, are compatible with
+morphisms of z-extensions. -/
 theorem fundamentalGroupToCocharacter_comp_fundamentalGroupMap {h' : IsZExtension f'}
     {p : G' ⟶ G} {q : Gt' ⟶ Gt} (w : f' ≫ q = p ≫ f) (s : S ⟶ G'.obj) :
     (h'.fundamentalGroupToCocharacter M s).comp (h.fundamentalGroupMap M h' w) =
@@ -330,7 +423,8 @@ theorem fundamentalGroupToCocharacter_comp_fundamentalGroupMap {h' : IsZExtensio
     _root_.CommHopfAlgCat.hom_comp, cocharacterMap_comp, LinearMap.comp_apply]
 
 /-- **The fundamental group of a torus is its group of cocharacters.** If `G` and `Gt` are
-commutative, for instance tori, the map `π₁(G) → X_*(G)` is bijective. This is the exactness of
+commutative, hence tori, and `Gt^ab = Gt` splits over `M`, the map `π₁(G) → X_*(G)` to the
+cocharacters over `M` is bijective. This is the exactness of
 `0 → X_*(Z) → X_*(Gt) → X_*(G) → 0`. -/
 theorem fundamentalGroupToCocharacter_id_bijective [Coalgebra.IsCocomm k G.obj]
     [Coalgebra.IsCocomm k Gt.obj] (hab : SplitsOver k M h.coverAbelianization) :

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Norm.Units
 public import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.RingTheory.Norm.Basic
+import Mathlib.RingTheory.Norm.Transitivity
 
 /-!
 # Norm groups under algebra isomorphisms
@@ -30,7 +31,8 @@ the base ring is invariant under an automorphism of the algebra that extends one
 preserving `o` (`RingEquiv.comp_normUnits_comp_unitsMap`), in particular under every automorphism
 over the base ring (`AlgEquiv.comp_normUnits_comp_unitsMap`). The norm to the trivial intermediate
 field `⊥` is surjective exactly when the norm to the base field is
-(`TauCeti.norm_bot_surjective_iff`).
+(`TauCeti.norm_bot_surjective_iff`). If the norm from `L` to a field `F` is surjective, so is the
+norm to `F` from every field between `F` and `L` (`IntermediateField.norm_surjective_of_lift`).
 -/
 
 public section
@@ -90,6 +92,31 @@ theorem norm_bot_surjective_iff {K L : Type*} [Field K] [Field L]
     funext fun x ↦ (Algebra.norm_eq_of_ringEquiv (IntermediateField.botEquiv K L).toRingEquiv
       (IsScalarTower.algebraMap_eq (⊥ : IntermediateField K L) K L).symm x).symm
   rw [h, EquivLike.comp_surjective]
+
+/-- **Surjectivity of the norm from a subfield.** Let `F ⊆ E ⊆ L` be extensions of `K`. If the norm
+from `L` to `F` is surjective, then so is the norm from `E` to `F`. Here `F` is given as an
+intermediate field of `E / K`, and `IntermediateField.lift F` is the same field inside `L`. -/
+theorem _root_.IntermediateField.norm_surjective_of_lift {K L : Type*} [Field K] [Field L]
+    [Algebra K L] {E : IntermediateField K L} {F : IntermediateField K E}
+    (hN : Function.Surjective
+      (Algebra.norm (IntermediateField.lift F) : L → IntermediateField.lift F)) :
+    Function.Surjective (Algebra.norm F : E → F) := by
+  let e := IntermediateField.liftAlgEquiv F
+  have h : Function.Surjective (Algebra.norm F : L → F) := fun x ↦ by
+    obtain ⟨y, hy⟩ := hN (e x)
+    refine ⟨y, ?_⟩
+    rw [Algebra.norm_eq_of_equiv_equiv e.toRingEquiv (.refl L)
+      (RingHom.ext (IntermediateField.liftAlgEquiv_apply F)) y]
+    exact e.symm_apply_eq.2 hy
+  -- The norm of an infinite extension is constant, so `L / F` is finite.
+  have : Module.Finite F L := by
+    by_contra hfin
+    obtain ⟨y, hy⟩ := h 0
+    exact one_ne_zero ((Algebra.norm_eq_one_of_not_module_finite hfin y).symm.trans hy)
+  have : Module.Finite F E := .of_injective (IsScalarTower.toAlgHom F E L).toLinearMap
+    (algebraMap E L).injective
+  have : Module.Finite E L := .of_restrictScalars_finite F E L
+  exact fun x ↦ (h x).imp' (Algebra.norm E) fun _ hy ↦ Algebra.norm_norm.trans hy
 
 /-- **Norm groups under compatible ring isomorphisms.** If ring isomorphisms `e₁ : K₁ ≃+* K₂` and
 `e₂ : L₁ ≃+* L₂` intertwine the algebra maps, then `a ∈ K₁ˣ` is a norm from `L₁` exactly when

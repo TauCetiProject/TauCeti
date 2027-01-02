@@ -30,7 +30,9 @@ maps, so they apply directly to Artin symbols over the original fields. In the s
 `IsGalois.tower_top_of_fieldRange_sup_fieldRange_eq_top` states that a compositum with a
 Galois extension is Galois over the other field. Every automorphism of `K / F` extends to a
 compositum of `K` with a normal extension `H / F`
-(`AlgEquiv.exists_algEquiv_apply_algebraMap_of_fieldRange_sup_fieldRange_eq_top`). If `H / F` is
+(`AlgEquiv.exists_algEquiv_apply_algebraMap_of_fieldRange_sup_fieldRange_eq_top`). So it extends
+to some Galois extension of `K` that contains `H` inside any given one
+(`AlgEquiv.exists_intermediateField_algEquiv_apply_algebraMap`). If `H / F` is
 abelian and `L / K` is Galois,
 `Function.Injective.isAbelianGalois_of_restrictRestrictAlgEquivMapHom` gives abelianity of
 `L / K` whenever restriction to `H` is injective.
@@ -135,6 +137,34 @@ theorem _root_.AlgEquiv.exists_algEquiv_apply_algebraMap_of_fieldRange_sup_field
   refine Subtype.ext ((coe_algHomFieldRangeEquiv_apply _ _ _).trans ?_)
   rw [AlgHom.equivFieldRange_apply_coe]
   simpa only [iK, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply] using hiK x
+
+/-- **Automorphisms extend to a smaller Galois extension.** Let `L / K` be Galois and let `L`
+contain the normal extension `H` of `F`. Then every automorphism of `K` over `F` extends to an
+automorphism of an intermediate field of `L / K` that is Galois over `K` and contains `H`, for
+instance to the compositum of `K` and `H`. It need not extend to `L`. -/
+theorem _root_.AlgEquiv.exists_intermediateField_algEquiv_apply_algebraMap [IsGalois K L]
+    (σ : K ≃ₐ[F] K) :
+    ∃ (E : IntermediateField K L) (_ : Algebra H E), IsScalarTower F H E ∧ IsScalarTower H E L ∧
+      IsGalois K E ∧ ∃ φ : E ≃ₐ[F] E, ∀ x, φ (algebraMap K E x) = algebraMap K E (σ x) := by
+  let E := adjoin K (Set.range (algebraMap H L))
+  let _ : Algebra H E :=
+    ((algebraMap H L).codRestrict E fun x ↦ subset_adjoin K _ ⟨x, rfl⟩).toAlgebra
+  have hHE : IsScalarTower H E L := .of_algebraMap_eq fun _ ↦ rfl
+  have hFE : IsScalarTower F H E := .of_algebraMap_eq fun x ↦
+    Subtype.ext (IsScalarTower.algebraMap_apply F H L x)
+  -- The image of `H` is stable under `Gal(L/K)`, because `H / F` is normal.
+  have hE : Normal K E := normal_iff_forall_map_le'.2 fun τ ↦ by
+    rw [adjoin_map, adjoin_le_iff]
+    rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact subset_adjoin K _ ⟨restrictRestrictAlgEquivMapHom F H K L τ x,
+      algebraMap_restrictRestrictAlgEquivMapHom_apply ..⟩
+  have htop : adjoin K (Set.range (algebraMap H E)) = ⊤ := lift_injective E <| by
+    rw [lift_adjoin, lift_top, ← Set.range_comp]
+    -- The composite `H → E → L` is the algebra map of `L`, by the definition of `H → E`.
+    rfl
+  exact ⟨E, _, hFE, hHE, ⟨⟩,
+    σ.exists_algEquiv_apply_algebraMap_of_fieldRange_sup_fieldRange_eq_top
+      ((AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top _).1 htop)⟩
 
 /-- Restriction is injective when the images of the two fields generate the top field. -/
 theorem restrictRestrictAlgEquivMapHom_injective_of_sup_eq_top
