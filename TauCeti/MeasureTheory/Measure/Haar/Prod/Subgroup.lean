@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.Complement
 import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Support
@@ -31,6 +32,7 @@ trivial on the compact subgroup `K`.
 
 * `Subgroup.exists_haar_eq_smul_map_prod`: `μG = c • (μP.prod μK).map (fun x ↦ (x.1 : G) * x.2)`
   for a positive `c : ℝ≥0`.
+* `Subgroup.isHaarMeasure_map_prod`: this pushforward is a left Haar measure on `G`.
 * `Subgroup.exists_integral_eq_smul_integral_integral_mul`: there is `c : ℝ` with `0 < c` such that
   `∫ x, f x ∂μG = c • ∫ k : ↥K, ∫ p : ↥P, f ((p : G) * k) ∂μP ∂μK` for every `μG`-integrable
   `f : G → E` into a real normed space `E`.
@@ -39,6 +41,9 @@ trivial on the compact subgroup `K`.
   `∫ k : ↥K, φ ((k : G) * g) ∂μK = (modularCharacter g : ℝ) • ∫ k : ↥K, φ k ∂μK` for every `g : G`.
 * `Subgroup.integral_mul_right_eq_of_modularCharacter_smul`: when `G` is unimodular,
   `∫ k : ↥K, φ ((k : G) * g) ∂μK = ∫ k : ↥K, φ k ∂μK`.
+* `Subgroup.integral_modularCharacter_smul_eq_modularCharacter_smul`: in terms of functions on
+  `(P ∩ K) \ K`, the measure of `K` is quasi-invariant under `G`:
+  `∫_K δ_P(p(k)) F(κ(k)) dk = δ_G(g) ∫_K F(k) dk` for `k * g = p(k) κ(k)`.
 * `Subgroup.exists_integral_eq_smul_integral_of_modularCharacter_smul`: for two compact subgroups
   `K` and `K'` with `G = P K = P K'`, the integrals `∫_K φ dμK` and `∫_{K'} φ dμK'` are
   proportional on all continuous `δ_P`-equivariant functions `φ : G → E`.
@@ -104,6 +109,20 @@ theorem exists_haar_eq_smul_map_prod (P K : Subgroup G) [LocallyCompactSpace ↥
   obtain ⟨c, hc⟩ := MulAction.smulInvariantMeasure_eq_smul_of_measure_compl_orbit_eq_zero
     (G := ↥P × ↥K) (μ := μG) (ν := μ) (y := 1) (by simp [horbit]) (by simp [horbit])
   exact ⟨c, pos_iff_ne_zero.mpr fun h0 ↦ NeZero.ne μG (by rw [hc, h0, zero_smul]), hc⟩
+
+/-- For a locally compact subgroup `P` and a compact subgroup `K` with `G = P K`, the pushforward of
+`μP × μK` under `(p, k) ↦ p * k` is a left Haar measure on `G`. -/
+theorem isHaarMeasure_map_prod (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+    (hPK : (P : Set G) * (K : Set G) = univ) (μP : Measure ↥P) [μP.IsHaarMeasure]
+    (μK : Measure ↥K) [μK.IsHaarMeasure] :
+    ((μP.prod μK).map fun x ↦ (x.1 : G) * x.2).IsHaarMeasure := by
+  have : LocallyCompactSpace G :=
+    P.isClosed_of_weaklyLocallyCompactSpace.locallyCompactSpace_of_mul_eq_univ
+      (isCompact_iff_compactSpace.mpr inferInstance) hPK
+  obtain ⟨c, hc, hmap⟩ := P.exists_haar_eq_smul_map_prod K hPK haar μP μK
+  rw [← inv_smul_eq_iff₀ hc.ne'] at hmap
+  rw [← hmap]
+  exact .nnreal_smul _ (inv_ne_zero hc.ne')
 
 /-- **The integration formula for `G = P K`**: for a locally compact subgroup `P` and a compact
 subgroup `K` with `G = P K`, there is `c > 0` such that
@@ -216,6 +235,31 @@ theorem integral_mul_right_eq_of_modularCharacter_smul {E : Type*} [NormedAddCom
     ∫ k : ↥K, φ ((k : G) * g) ∂μK = ∫ k : ↥K, φ k ∂μK := by
   rw [P.integral_mul_right_eq_modularCharacter_smul K hPK μK hφ hφP g, hG, one_apply,
     NNReal.coe_one, one_smul]
+
+/-- **The quasi-invariance of the Haar measure of `K` on functions on `P \ G`.** Let `G = P K` with
+`P` locally compact and `K` compact. Right translation by `g : G` acts on `P \ G = (P ∩ K) \ K`.
+Write `k * g = p(k) κ(k)` with `p(k) ∈ P` and `κ(k) ∈ K`. Then
+`∫_K δ_P(p(k)) F(κ(k)) dk = δ_G(g) ∫_K F(k) dk` for every continuous function `F` on `K` which is
+invariant under left translation by `P ∩ K`. -/
+theorem integral_modularCharacter_smul_eq_modularCharacter_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [LocallyCompactSpace G] (P K : Subgroup G) [LocallyCompactSpace ↥P]
+    [CompactSpace ↥K] (hPK : (P : Set G) * (K : Set G) = univ) (μK : Measure ↥K) [μK.IsHaarMeasure]
+    {F : ↥K → E} (hF : Continuous F) (hFP : ∀ q : ↥K, (q : G) ∈ P → ∀ k, F (q * k) = F k)
+    {g : G} {p : ↥K → ↥P} {κ : ↥K → ↥K} (hg : ∀ k : ↥K, (k : G) * g = p k * κ k) :
+    ∫ k, (modularCharacter (p k) : ℝ) • F (κ k) ∂μK = (modularCharacter g : ℝ) • ∫ k, F k ∂μK := by
+  have hP : IsClosed (P : Set G) := P.isClosed_of_weaklyLocallyCompactSpace
+  have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.mpr inferInstance
+  have hKP : IsCompact (K.subgroupOf P : Set ↥P) :=
+    hP.isClosedEmbedding_subtypeVal.isCompact_preimage hK
+  -- `F` extends to a `δ_P`-equivariant function on `G`, as `δ_P` is trivial on `P ∩ K`.
+  obtain ⟨φ, hφ, hφP, hφK⟩ := exists_continuous_mul_eq_smul hP hK hPK
+    (χ := (modularCharacter : ↥P →* ℝ≥0)) TauCeti.continuous_modularCharacter hF fun q hq k ↦ by
+      rw [hFP q hq, TauCeti.modularCharacter_eq_one_of_mem_of_isCompact (k := ⟨q, hq⟩) hKP
+        (mem_subgroupOf.mpr q.property), one_smul]
+  simp_rw [NNReal.smul_def] at hφP
+  have h := P.integral_mul_right_eq_modularCharacter_smul K hPK μK hφ hφP g
+  simp_rw [hg, hφP, hφK] at h
+  exact h
 
 /-- **Proportionality of `K`- and `K'`-integrals on `δ_P`-equivariant functions**: for two compact
 subgroups `K` and `K'` with `G = P K = P K'` and Haar measures `μK`, `μK'`, there is `c > 0` such

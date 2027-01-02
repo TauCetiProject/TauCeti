@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Complement
 public import Mathlib.MeasureTheory.Group.ModularCharacter
+public import TauCeti.GroupTheory.Complement.Local
 public import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
@@ -33,6 +34,11 @@ coordinates `(n, m) ↦ n * m` (`Subgroup.IsComplement'.isMulRightInvariant_map_
 normalisation of `MeasureTheory.Measure.modularCharacter`: the image of a left Haar measure `μ`
 under right translation by `g` is `Δ(g) • μ`.
 
+The left Haar measure `χ(m)⁻¹ dn dm` in the coordinates `(n, m) ↦ n * m` and the formula for the
+modular character are also proved when `P = N ⋊ M` is a closed subgroup of an ambient group `G`,
+with `N` and `M` given as subgroups of `G` (`Subgroup.IsLocalComplement`). The factor `χ` is then
+computed in `G`, and is the quotient of the modular characters of `P` and `M` on `M`.
+
 The left Haar measure in the coordinates `(n, m) ↦ m * n` is obtained from the one on the semidirect
 graph `{(m * n, m)} ⊆ G × M` (`TauCeti.isMulLeftInvariant_map_semidirectGraphHomeomorph`).
 
@@ -47,6 +53,14 @@ graph `{(m * n, m)} ⊆ G × M` (`TauCeti.isMulLeftInvariant_map_semidirectGraph
 * `Subgroup.IsComplement'.conjHaarChar_inclusion_eq_div`,
   `Subgroup.IsComplement'.continuous_conjHaarChar_inclusion`: the factor `χ` is the quotient of the
   modular characters of `G` and `M` on `M`, so it is continuous.
+* `Subgroup.IsLocalComplement.isHaarMeasure_map_mul_prod_withDensity`,
+  `Subgroup.IsLocalComplement.modularCharacter_mul`,
+  `Subgroup.IsLocalComplement.conjHaarChar_inclusion_eq_div`,
+  `Subgroup.IsLocalComplement.continuous_conjHaarChar_inclusion`: the corresponding results for a
+  semidirect product `P = N ⋊ M` inside an ambient group.
+* `Subgroup.IsLocalComplement.conjHaarChar_inclusion_eq_modularCharacter`: if `M` is unimodular,
+  then conjugation by `p ∈ P` scales the Haar measures of `N` by the modular character of `P` at
+  `p`.
 
 ## References
 
@@ -262,3 +276,102 @@ theorem isHaarMeasure_map_mul_prod_withDensity [MeasurableSpace G] [BorelSpace G
   exact h.isHaarMeasure_map_mul_swap hMN ν μ
 
 end Subgroup.IsComplement'
+
+namespace Subgroup.IsLocalComplement
+
+variable [T2Space G] {P : Subgroup G} [LocallyCompactSpace N] [LocallyCompactSpace M]
+  [LocallyCompactSpace P]
+
+/-- **The modular character of a semidirect product inside an ambient group.** Let `N`, `M` and `P`
+be closed subgroups of `G` such that `M` normalises `N` and `P = N ⋊ M`. Then
+`Δ_P(n * m) = Δ_N(n) Δ_M(m) χ(m)`, where `χ(m)` is the factor by which conjugation by `m` scales the
+Haar measures of `N`. -/
+theorem modularCharacter_mul (h : N.IsLocalComplement M P) (hMN : M ≤ normalizer (N : Set G))
+    (n : N) (m : M) :
+    modularCharacter (inclusion h.left_le n * inclusion h.right_le m) =
+      modularCharacter n * modularCharacter m * N.conjHaarChar (inclusion hMN m) := by
+  have := h.normal_subgroupOf_iff_right_le_normalizer.2 hMN
+  have := locallyCompactSpace_subgroupOf h.left_le
+  have := locallyCompactSpace_subgroupOf h.right_le
+  have hc := h.isComplement'_subgroupOf
+  let eN := (subgroupOfContinuousMulEquivOfLe h.left_le).symm
+  let eM := (subgroupOfContinuousMulEquivOfLe h.right_le).symm
+  have hm := hc.modularCharacter_mul le_normalizer_of_normal (eN n) (eM m)
+  have heN : (eN n : P) = inclusion h.left_le n := Subtype.ext <| by simp [eN]
+  have heM : (eM m : P) = inclusion h.right_le m := Subtype.ext <| by simp [eM]
+  have hχ : (N.subgroupOf P).conjHaarChar (inclusion le_normalizer_of_normal (eM m)) =
+      N.conjHaarChar (inclusion hMN m) := by
+    rw [conjHaarChar_subgroupOf h.left_le _ (by simpa [eM] using hMN m.property)]
+    exact congrArg N.conjHaarChar <| Subtype.ext <| by simp [eM]
+  rwa [hχ, heN, heM, eN.modularCharacter_apply, eM.modularCharacter_apply] at hm
+
+/-- Let `P = N ⋊ M` be a semidirect product inside a group `G`. The factor by which conjugation by
+`m ∈ M` scales the Haar measures of `N` is the quotient of the modular characters of `P` and of `M`
+at `m`. -/
+theorem conjHaarChar_inclusion_eq_div (h : N.IsLocalComplement M P)
+    (hMN : M ≤ normalizer (N : Set G)) (m : M) :
+    N.conjHaarChar (inclusion hMN m) =
+      modularCharacter (inclusion h.right_le m) / modularCharacter m := by
+  have hm := h.modularCharacter_mul hMN 1 m
+  simp only [map_one, one_mul] at hm
+  exact (eq_div_iff_mul_eq (modularCharacterFun_pos m).ne').2 ((mul_comm _ _).trans hm.symm)
+
+/-- Let `P = N ⋊ M` be a semidirect product inside a group `G`, with `M` unimodular. The factor by
+which conjugation by `p ∈ P` scales the Haar measures of `N` is the modular character of `P` at
+`p`. -/
+theorem conjHaarChar_inclusion_eq_modularCharacter (h : N.IsLocalComplement M P)
+    (hPN : P ≤ normalizer (N : Set G)) (hM : (modularCharacter : M →* ℝ≥0) = 1) (p : P) :
+    N.conjHaarChar (inclusion hPN p) = modularCharacter p := by
+  have := h.normal_subgroupOf_iff_right_le_normalizer.2 (h.right_le.trans hPN)
+  obtain ⟨⟨n, m⟩, hnm, -⟩ := h.existsUnique p
+  have hp : p = inclusion h.left_le n * inclusion h.right_le m :=
+    Subtype.ext <| by simpa using hnm.symm
+  have hp' : inclusion hPN p = inclusion le_normalizer n * inclusion (h.right_le.trans hPN) m :=
+    Subtype.ext <| by simp [hp]
+  rw [hp', hp, h.modularCharacter_mul (h.right_le.trans hPN), map_mul,
+    Subgroup.conjHaarChar_inclusion_eq_modularCharacter, hM, one_apply, mul_one]
+
+/-- Let `P = N ⋊ M` be a semidirect product inside a group `G`. The factor by which conjugation by
+`m ∈ M` scales the Haar measures of `N` is continuous in `m`. -/
+theorem continuous_conjHaarChar_inclusion (h : N.IsLocalComplement M P)
+    (hMN : M ≤ normalizer (N : Set G)) :
+    Continuous fun m : M ↦ N.conjHaarChar (inclusion hMN m) := by
+  simp_rw [h.conjHaarChar_inclusion_eq_div hMN]
+  exact (TauCeti.continuous_modularCharacter.comp (continuous_inclusion h.right_le)).div₀
+    TauCeti.continuous_modularCharacter fun m ↦ (modularCharacterFun_pos m).ne'
+
+/-- **The left Haar measure of a semidirect product inside an ambient group.** Let `N`, `M` and `P`
+be closed subgroups of `G` such that `M` normalises `N` and `P = N ⋊ M`. For left Haar measures `dn`
+and `dm` on `N` and `M`, the measure `χ(m)⁻¹ dn dm` is a left Haar measure of `P` in the coordinates
+`(n, m) ↦ n * m`, where `χ(m)` is the factor by which conjugation by `m` scales `dn`. -/
+theorem isHaarMeasure_map_mul_prod_withDensity [MeasurableSpace G] [BorelSpace G]
+    (h : N.IsLocalComplement M P) (hMN : M ≤ normalizer (N : Set G)) (ν : Measure N)
+    (μ : Measure M) [ν.IsHaarMeasure] [μ.IsHaarMeasure] :
+    ((ν.prod (μ.withDensity fun m ↦ (N.conjHaarChar (inclusion hMN m) : ℝ≥0∞)⁻¹)).map
+      fun x : N × M ↦ inclusion h.left_le x.1 * inclusion h.right_le x.2).IsHaarMeasure := by
+  have := h.normal_subgroupOf_iff_right_le_normalizer.2 hMN
+  have := locallyCompactSpace_subgroupOf h.left_le
+  have := locallyCompactSpace_subgroupOf h.right_le
+  have hc := h.isComplement'_subgroupOf
+  let eN := (subgroupOfContinuousMulEquivOfLe h.left_le).symm
+  let eM := (subgroupOfContinuousMulEquivOfLe h.right_le).symm
+  -- In the coordinates `m * n` no density is needed, so the statement is transported from `P`.
+  have hP := hc.isHaarMeasure_map_mul_swap le_normalizer_of_normal (ν.map eN) (μ.map eM)
+  rw [Measure.map_prod_map _ _ (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)] at hP
+  -- The order of the factors is changed in `G`.
+  have hi : MeasurableEmbedding ((↑) : P → G) :=
+    P.isClosed_of_weaklyLocallyCompactSpace.isClosedEmbedding_subtypeVal.measurableEmbedding
+  have := continuous_inclusion h.left_le
+  have := continuous_inclusion h.right_le
+  convert hP using 1
+  refine hi.map_injective ?_
+  rw [Measure.map_map hi.measurable (by fun_prop), Measure.map_map hi.measurable (by fun_prop)]
+  convert ν.map_mul_prod_withDensity μ hMN (h.continuous_conjHaarChar_inclusion hMN).measurable
+    using 2
+  · ext x
+    simp
+  · ext x
+    simp [eN, eM]
+
+end Subgroup.IsLocalComplement
