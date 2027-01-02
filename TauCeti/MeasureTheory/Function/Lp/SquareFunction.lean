@@ -121,17 +121,9 @@ theorem eLpNorm_tsum_enorm_sq_rpow_eq_iSup_finset [Countable ι] {ε : Type*} [T
       ⨆ s : Finset ι, eLpNorm (fun x ↦ (∑ i ∈ s, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p μ := by
   have hmeas (s : Finset ι) : AEMeasurable (fun x ↦ (∑ i ∈ s, ‖g i x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) μ :=
     (Finset.aemeasurable_fun_sum _ fun i _ ↦ (hg i).eNorm.pow_const 2).pow_const _
-  refine le_antisymm ?_ (iSup_le fun s ↦ eLpNorm_mono_eNorm (hmeas s).aestronglyMeasurable
-    fun x ↦ ?_)
-  · -- The square function is the increasing limit along a sequence of finite sets.
-    obtain ⟨t, ht, ht'⟩ := exists_seq_monotone_tendsto_atTop_atTop (Finset ι)
-    simp_rw [_root_.tsum_eq_iSup_sum' t fun s ↦ (ht'.eventually_ge_atTop s).exists,
-      ENNReal.iSup_rpow_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
-    rw [eLpNorm_iSup_eq_iSup_eLpNorm (fun n ↦ hmeas (t n)) (.of_forall fun x a b hab ↦
-      ENNReal.rpow_le_rpow (Finset.sum_le_sum_of_subset (ht hab)) (by norm_num))]
-    exact iSup_le fun n ↦ le_iSup_of_le (t n) le_rfl
-  · simp only [eNorm_eq_self]
-    exact ENNReal.rpow_le_rpow (_root_.sum_le_tsum s) (by norm_num)
+  simp_rw [_root_.tsum_eq_iSup_sum, ENNReal.iSup_rpow_of_pos (by norm_num : (0 : ℝ) < 2⁻¹)]
+  exact eLpNorm_iSup_eq_iSup_eLpNorm_of_monotone hmeas (.of_forall fun x a b hab ↦
+    ENNReal.rpow_le_rpow (Finset.sum_le_sum_of_subset hab) (by norm_num))
 
 /-- The square functions of two countable families of functions that agree almost everywhere have
 the same `Lᵖ` seminorm. -/

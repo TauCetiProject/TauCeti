@@ -28,8 +28,8 @@ with `C` independent of the scale `k`. This file sums such estimates over the bl
 
 `‖T(·) f‖_{L^q_b L^r_x} ≤ K C ∑ⱼ 2^{jσ} ‖Pⱼ f‖₂`
 
-for every `f ∈ L²` (`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`), where `K` depends only on
-the bump function and on `σ`, and `1 ≤ q, r`. The right-hand side is the norm of `f` in the
+for every `f ∈ L²` (`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`), where `K` does not depend
+on `T`, `C` or `f`, and `1 ≤ q, r`. The right-hand side is the norm of `f` in the
 homogeneous Besov space `\dot B^σ_{2,1}`, written through the blocks of `f`. Since it is an `ℓ¹`
 sum rather than a square function, no Littlewood–Paley inequality in `L^r` is needed, and the
 exponent `r = ∞` is allowed.
@@ -152,13 +152,8 @@ almost everywhere strongly measurable `u : β → L²(V, F)` satisfies
 
 `‖u‖_{L^q_b L^r_x} ≤ A (∑ⱼ ‖Pⱼ u‖²_{L^q_b L^r_x})^{1/2}`.
 
-At each `b`, the reverse Littlewood–Paley inequality
-(`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow` in the namespace
-`TauCeti.IsHomogeneousDyadicPartition`)
-and Minkowski's inequality in `L^{r/2}` bound `‖u(b)‖_r` by the square sum of the `‖Pⱼ u(b)‖_r`;
-Minkowski's inequality in `L^{q/2}` (`MeasureTheory.eLpNorm_tsum_sq_rpow_le`) then moves the
-square sum outside the norm in `b`. The constant `A` depends only on `ψ`, `r` and `F`. Each symbol
-enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
+The constant `A` does not depend on `u` or on the representatives `m`. Each symbol enters as any
+element of `L^∞` almost everywhere equal to `ψⱼ`. -/
 theorem exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow
     [Nontrivial V] {ψ : ℤ → V → ℝ} (hψ : IsHomogeneousDyadicPartition ψ) {q r : ℝ≥0∞}
     (hq : 2 ≤ q) (hr : 2 ≤ r) (hr_top : r ≠ ∞) :
@@ -241,8 +236,8 @@ then for every `f ∈ L²`,
 
 `‖T(·) f‖_{L^q_b L^r_x} ≤ K C ∑ⱼ 2^{jσ} ‖Pⱼ f‖₂`.
 
-The constant `K` depends only on `φ` and `σ`. Each symbol enters as any element of `L^∞` almost
-everywhere equal to `ψⱼ`. -/
+The constant `K` does not depend on `T`, `C`, `f` or the representatives `m`. Each symbol enters as
+any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
 theorem exists_eLpNorm_eLpNorm_le_mul_tsum (σ : ℝ) {q r : ℝ≥0∞} (hq : 1 ≤ q) (hr : 1 ≤ r) :
     ∃ K : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure V),
       (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
@@ -315,8 +310,9 @@ then for every `f ∈ L²`,
 
 The right-hand side is the Littlewood–Paley form of the norm of `f` in the homogeneous Sobolev space
 `\dot H^σ`; it is at most the `\dot B^σ_{2,1}` norm of
-`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`. The constant `K` depends only on `φ`, `σ`, `r`
-and `F`. Each symbol enters as any element of `L^∞` almost everywhere equal to `ψⱼ`. -/
+`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`. The constant `K` does not depend on `T`, `C`, `f`
+or the representatives `m`. Each symbol enters as any element of `L^∞` almost everywhere equal to
+`ψⱼ`. -/
 theorem exists_eLpNorm_eLpNorm_le_mul_tsum_sq_rpow (σ : ℝ) {q r : ℝ≥0∞} (hq : 2 ≤ q)
     (hr : 2 ≤ r) (hr_top : r ≠ ∞) :
     ∃ K : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure V),

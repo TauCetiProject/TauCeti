@@ -250,17 +250,28 @@ theorem IsHomogeneousDyadicPartition.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_bl
     (hK _ fun _ ↦ MemLp.coeFn_toLp _)⟩
 
 /-- **The homogeneous square functions of two partitions are comparable.** Let `ψⱼ` be a smooth
-homogeneous dyadic partition of a nontrivial `E` and `ψ'ⱼ` a smooth homogeneous dyadic family, such
-as another partition, and let `1 < p < ∞`. There is a constant `C` such that for every
+homogeneous dyadic partition of `E` and `ψ'ⱼ` a smooth homogeneous dyadic family, such as another
+partition, and let `1 < p < ∞`. There is a constant `C` such that for every
 `f ∈ Lᵖ(E, H)`,
 
 `‖(∑_{j ∈ ℤ} ‖ψ'ⱼ(D) f‖²)^{1/2}‖_p ≤ C ‖(∑_{j ∈ ℤ} ‖ψⱼ(D) f‖²)^{1/2}‖_p`. -/
 theorem IsHomogeneousDyadicPartition.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le_mul
-    [Nontrivial E] (hψ : IsHomogeneousDyadicPartition ψ) (hψ' : IsHomogeneousDyadicFamily ψ')
+    (hψ : IsHomogeneousDyadicPartition ψ) (hψ' : IsHomogeneousDyadicFamily ψ')
     (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ f : Lp H p (volume : Measure E),
       eLpNorm (fun x ↦ (∑' j, ‖hψ'.blockLp H p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
         C * eLpNorm (fun x ↦ (∑' j, ‖hψ.blockLp H p j f x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- On the zero space every piece vanishes, since it vanishes at the origin.
+    have h0 (j : ℤ) (f : Lp H p (volume : Measure E)) : hψ'.blockLp H p j f = 0 := by
+      have hsymb : (fun ξ ↦ (ψ' j ξ : ℂ)) = fun _ ↦ 0 :=
+        funext fun ξ ↦ by simp [Subsingleton.elim ξ 0, hψ'.apply_zero]
+      rw [hψ'.blockLp_eq_iff, hsymb, TemperedDistribution.fourierMultiplierCLM_const, zero_smul]
+      exact (map_zero (Lp.toTemperedDistributionCLM H volume p)).symm
+    refine ⟨0, fun f ↦ ?_⟩
+    rw [eLpNorm_tsum_enorm_sq_rpow_congr (h := fun _ ↦ 0) fun j ↦ by
+      rw [h0]; exact Lp.coeFn_zero _ _ _]
+    simp
   obtain ⟨C, hC⟩ := hψ'.exists_eLpNorm_tsum_enorm_blockLp_sq_rpow_le (H := H) hp hp_top
   obtain ⟨K, hK⟩ := hψ.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_blockLp_sq_rpow (H := H) hp hp_top
   refine ⟨C * K, fun f ↦ (hC f).trans ?_⟩
