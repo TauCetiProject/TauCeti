@@ -101,7 +101,7 @@ private theorem isStandardChain_of_isUnit_coeff_zero_det
       (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 κ))]
   congr 1
   ext j k
-  simp [WittVector.map_comp]
+  simp
 
 /-- Let `Λ` be a flag over `S` whose last member is the standard lattice, and let `φ` be a field
 point of `S`. Then there is a matrix `Y` over `W(S)` whose `j`-th column lies in `Λ j` and such that

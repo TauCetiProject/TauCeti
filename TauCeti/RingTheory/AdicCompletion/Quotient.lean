@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.AdicCompletion.Algebra
 
 /-!
 # Adic completion and quotients
@@ -19,6 +20,9 @@ Over a Noetherian ring, adic completion commutes with taking a quotient by an id
 `AdicCompletion.quotientEquiv` identifies the completion of the quotient with the quotient
 of the completed ring by the extended ideal. This uses Mathlib's exactness of Noetherian
 adic completion, `AdicCompletion.map_exact`.
+
+Over any ring `R` which is `J`-adically precomplete, `R` surjects onto the completion of every
+quotient `R ⧸ I` at the image of `J`, even when `R ⧸ I` is not separated.
 
 ## Completeness of quotients by a regular element and by an annihilator
 
@@ -47,6 +51,10 @@ no hypothesis on `I`: if `x` lies in `Iⁿ + R[I]` for every `n`, then `i x ∈ 
 * `AdicCompletion.ker_mapₐ_ofId_quotient`: its kernel over a Noetherian ring is the extended ideal.
 * `AdicCompletion.quotientEquiv`: comparison of the two ways to complete a quotient
   of a Noetherian ring.
+* `AdicCompletion.algebraMap_comp_mk_surjective`: a `J`-adically precomplete ring surjects onto
+  the completion of each of its quotients at the image of `J`;
+  `AdicCompletion.algebraMap_comp_mk_span_natCast_surjective` is the case `J = (p)` for a natural
+  number `p`.
 
 * `Submodule.isHausdorff_quotient_iff`: `M ⧸ N` is `I`-adically separated if and only if `N` is
   closed in the `I`-adic topology.
@@ -175,6 +183,26 @@ theorem IsAdicComplete.quotient_torsionBy {ϖ : R} [IsAdicComplete (span {ϖ}) R
 namespace AdicCompletion
 
 open Ideal
+
+/-- The composite from a `J`-adically precomplete ring `R` through any quotient `R ⧸ I` to the
+completion of `R ⧸ I` at the image of `J` is surjective. -/
+theorem algebraMap_comp_mk_surjective {R : Type*} [CommRing R] (J I : Ideal R)
+    [IsPrecomplete J R] :
+    Function.Surjective ((algebraMap (R ⧸ I)
+      (AdicCompletion (J.map (Ideal.Quotient.mk I)) (R ⧸ I))).comp (Ideal.Quotient.mk I)) := by
+  have : IsPrecomplete (J.map (Ideal.Quotient.mk I)) (R ⧸ I) := by
+    rw [← Ideal.Quotient.algebraMap_eq, IsPrecomplete.map_algebraMap_iff]
+    exact IsPrecomplete.of_finite J _
+  exact (algebraMap_surjective _).comp Ideal.Quotient.mk_surjective
+
+/-- If `R` is `p`-adically precomplete, the composite from `R` through any quotient `R ⧸ I` to
+the `p`-adic completion of `R ⧸ I` is surjective. The natural number `p` need not be prime. -/
+theorem algebraMap_comp_mk_span_natCast_surjective (p : ℕ) {R : Type*} [CommRing R]
+    (I : Ideal R) [IsPrecomplete (span {(p : R)}) R] :
+    Function.Surjective ((algebraMap (R ⧸ I)
+      (AdicCompletion (span {(p : R ⧸ I)}) (R ⧸ I))).comp (Ideal.Quotient.mk I)) := by
+  have h := algebraMap_comp_mk_surjective (span {(p : R)}) I
+  rwa [map_span, Set.image_singleton, map_natCast] at h
 
 variable {A : Type*} [CommRing A] (I J : Ideal A)
 

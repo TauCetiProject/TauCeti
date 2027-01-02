@@ -27,7 +27,7 @@ import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 import TauCeti.RingTheory.WittVector.Units
 
 /-!

@@ -156,7 +156,7 @@ theorem map_kisinMap {R' : Type*} [CommRing R'] (ρ : R →+* R') (hρ : ρ ϖ =
   have h := ringHom_ext_of_mem (I := (⊥ : Ideal (_root_.WittVector p R')))
     (ψ := (_root_.WittVector.map ρ).comp (kisinMap p σ ϖ))
     (χ := (_root_.WittVector.map (ρ.comp σ)).comp constantCoeff)
-    (RingHom.ext fun a ↦ by simp [_root_.WittVector.map_comp])
+    (RingHom.ext fun a ↦ by simp)
     (by simp [hX]) (by simp [hX])
   exact DFunLike.congr_fun h f
 
@@ -167,7 +167,7 @@ theorem kisinMap_comp {k' : Type*} [CommRing k'] (τ : k →+* k') (σ' : k' →
       (kisinMap p σ' ϖ).comp (PowerSeries.map (_root_.WittVector.map τ)) := by
   refine (eq_kisinMap (σ'.comp τ) ϖ ?_ ?_).symm
   · ext a
-    simp [kisinMap_C, _root_.WittVector.map_comp]
+    simp [kisinMap_C]
   · simp [kisinMap_X]
 
 /-- Precomposing with a surjective ring homomorphism `τ : k →+* k'` preserves the range of

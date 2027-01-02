@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.ValuationRing
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.RingTheory.Coherent.Bezout
 import TauCeti.RingTheory.Localization.Tower
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 import TauCeti.RingTheory.WittVector.Truncated.Coherent
 import TauCeti.RingTheory.WittVector.Truncated.Ghost
 

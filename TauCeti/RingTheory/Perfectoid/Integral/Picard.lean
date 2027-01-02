@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.PicardGroup.Frobenius
 import TauCeti.RingTheory.PicardGroup.WittVector
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Picard groups of integral perfectoid rings

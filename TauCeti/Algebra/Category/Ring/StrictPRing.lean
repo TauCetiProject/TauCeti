@@ -15,7 +15,7 @@ import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Defs
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!

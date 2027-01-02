@@ -22,7 +22,7 @@ import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.RootsOfUnity.Finite
 import TauCeti.RingTheory.WittVector.HomEquiv
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Units
 

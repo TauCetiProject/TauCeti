@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.RingTheory.WittVector.MapEquiv
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # The Witt vector affine flag variety of `GL_n`

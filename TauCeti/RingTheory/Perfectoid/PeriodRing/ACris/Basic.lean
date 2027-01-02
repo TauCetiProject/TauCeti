@@ -112,7 +112,7 @@ theorem map_id : map p (RingHom.id R) = AlgHom.id ℤ_[p] (ACris p R) :=
 /-- The map induced by a composite is the composite of the induced maps. -/
 theorem map_comp (g : S →+* T) (f : R →+* S) : map p (g.comp f) = (map p g).comp (map p f) :=
   AlgHom.toRingHom_injective
-    (Completion.eq_map p _ _ fun w ↦ by simp [PreTilt.map_comp, WittVector.map_comp]).symm
+    (Completion.eq_map p _ _ fun w ↦ by simp [PreTilt.map_comp]).symm
 
 end Map
 

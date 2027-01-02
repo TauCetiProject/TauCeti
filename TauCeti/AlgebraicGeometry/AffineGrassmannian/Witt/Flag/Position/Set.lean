@@ -23,7 +23,7 @@ import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.BasicOpenCover
 import TauCeti.RingTheory.Valuation.Center
 import TauCeti.RingTheory.WittVector.MapEquiv
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 import TauCeti.Topology.Spectral.ProConstructible
 
 /-!

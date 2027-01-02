@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.CommAlgCat.WittVector
 public import TauCeti.RingTheory.Grassmannian.SMulTop
 import TauCeti.RingTheory.Grassmannian.BaseChange
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Grassmannians of the reduction of a Witt vector module

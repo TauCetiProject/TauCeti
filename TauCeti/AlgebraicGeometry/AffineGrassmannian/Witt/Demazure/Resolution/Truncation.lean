@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Grassmannian.Perfect
 public import TauCeti.RingTheory.Grassmannian.RestrictScalars
 public import TauCeti.RingTheory.Grassmannian.WittVector
 import TauCeti.Algebra.Category.CommAlgCat.Perfect.Colimits
-import TauCeti.RingTheory.WittVector.Quotient
+import TauCeti.RingTheory.WittVector.Quotient.Basic
 
 /-!
 # Truncating the Demazure resolution
