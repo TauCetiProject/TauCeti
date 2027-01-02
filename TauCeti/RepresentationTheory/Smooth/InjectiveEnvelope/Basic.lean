@@ -35,7 +35,8 @@ envelope of the inflation of `M` to `G`, then `V^N` is an injective envelope of 
 * `TauCeti.SmoothRep.isEssentialMono_iff`: essential monomorphisms of smooth representations are
   the injective maps with essential range.
 * `TauCeti.IsEssentialMono.homEquiv_smoothPartAdjunction`: the corestriction to the smooth vectors
-  of an essential monomorphism out of a smooth representation is essential.
+  of an essential monomorphism out of a smooth representation is essential. Here `A` can be any
+  ring.
 * `TauCeti.SmoothRep.exists_injective_and_isEssentialMono`: every smooth representation has an
   injective envelope.
 * `TauCeti.SmoothRep.enoughInjectives`: there are enough injective smooth representations.
@@ -61,27 +62,27 @@ namespace TauCeti
 
 namespace SmoothRep
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
-
-variable [SeparatelyContinuousMul G]
-
-/-- **Essential monomorphisms of smooth representations** are the injective intertwining maps whose
-range meets every nonzero subrepresentation of the target. -/
-theorem isEssentialMono_iff {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
-    IsEssentialMono f ↔ Function.Injective f.hom.hom ∧ IsEssential f.hom.hom.range :=
-  (ObjectProperty.isEssentialMono_hom_iff f).symm.trans (Rep.isEssentialMono_iff f.hom)
+variable {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 /-- **The smooth part of an injective envelope.** If `j` is an essential monomorphism from a smooth
 representation `V` to a representation `E`, then its corestriction `V ⟶ E^∞` to the smooth vectors
 is an essential monomorphism of smooth representations. -/
-theorem _root_.TauCeti.IsEssentialMono.homEquiv_smoothPartAdjunction {V : SmoothRep.{w} A G}
-    {E : Rep.{w} A G} {j : (ι A G).obj V ⟶ E} (hj : IsEssentialMono j) :
+theorem _root_.TauCeti.IsEssentialMono.homEquiv_smoothPartAdjunction {A : Type u} [Ring A]
+    {V : SmoothRep.{w} A G} {E : Rep.{w} A G} {j : (ι A G).obj V ⟶ E} (hj : IsEssentialMono j) :
     IsEssentialMono ((smoothPartAdjunction A G).homEquiv V E j) :=
   -- The counit is the inclusion `E^∞ → E`.
   have : Mono ((smoothPartAdjunction A G).counit.app E) := by
     rw [smoothPartAdjunction_counit_app, Rep.mono_iff_injective]
     exact E.ρ.smoothVectors.subtype_injective
   hj.homEquiv _
+
+variable {A : Type u} [CommRing A]
+
+/-- **Essential monomorphisms of smooth representations** are the injective intertwining maps whose
+range meets every nonzero subrepresentation of the target. -/
+theorem isEssentialMono_iff {V W : SmoothRep.{w} A G} (f : V ⟶ W) :
+    IsEssentialMono f ↔ Function.Injective f.hom.hom ∧ IsEssential f.hom.hom.range :=
+  (ObjectProperty.isEssentialMono_hom_iff f).symm.trans (Rep.isEssentialMono_iff f.hom)
 
 /-- **Every smooth representation has an injective envelope**: an essential monomorphism into an
 injective object of `SmoothRep A G`. -/

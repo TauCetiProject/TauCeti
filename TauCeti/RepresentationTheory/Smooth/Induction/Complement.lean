@@ -160,6 +160,8 @@ sends `f` to `x ↦ f x⁻¹`, since `K` acts on the induced representation by r
 noncomputable def indFunctorBotIsoLocallyConstantRep :
     (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of (Representation.trivial A _ W)) ≅
       of (locallyConstantRep A K K W) :=
+  -- By the definition of `indFunctor`, the module underlying the induced representation is the
+  -- module of smooth vectors of the coinduced one, the source of `indBotEquivLocallyConstant`.
   mkIso (V := (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of (Representation.trivial A _ W)))
     (indBotEquivLocallyConstant W) fun g ↦
       LinearMap.ext fun f ↦ LocallyConstant.ext fun x ↦ by
@@ -178,6 +180,7 @@ theorem indFunctorBotIsoLocallyConstantRep_hom_apply
       (of (Representation.trivial A _ W))).obj) (x : K) :
     DFunLike.coe (F := LocallyConstant K W)
       ((indFunctorBotIsoLocallyConstantRep.{u, v, w} W).hom.hom.hom f) x = f.val.val x⁻¹ :=
+  -- By definition, the isomorphism is `mkIso` of `indBotEquivLocallyConstant`.
   (congrArg (fun φ : LocallyConstant K W ↦ φ x) (mkIso_hom_hom_hom_apply _ _ f)).trans
     (indBotEquivLocallyConstant_apply W f x)
 
@@ -189,7 +192,9 @@ theorem indFunctorBotIsoLocallyConstantRep_inv_apply_val_val (φ : LocallyConsta
   have h := indFunctorBotIsoLocallyConstantRep_hom_apply.{u, v, w} W
     ((indFunctorBotIsoLocallyConstantRep.{u, v, w} (A := A) W).inv.hom.hom φ) g⁻¹
   rw [inv_inv] at h
-  exact h.symm.trans (congrArg (fun φ : LocallyConstant K W ↦ φ g⁻¹)
-    ((indBotEquivLocallyConstant (A := A) W).apply_symm_apply φ))
+  have hφ := comp_hom_hom_apply (indFunctorBotIsoLocallyConstantRep.{u, v, w} (A := A) W).inv
+    (indFunctorBotIsoLocallyConstantRep.{u, v, w} (A := A) W).hom φ
+  rw [Iso.inv_hom_id, id_hom_hom_apply] at hφ
+  exact h.symm.trans (congrArg (fun φ : LocallyConstant K W ↦ φ g⁻¹) hφ.symm)
 
 end TauCeti.SmoothRep
