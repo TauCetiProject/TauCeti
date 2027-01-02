@@ -91,6 +91,8 @@ private theorem comp_preimageIso_hom (γ : ∀ a x, φ.obj (c a x) ≅ x) (a b :
 private def mapCompLiftCopiesIso (γ : ∀ a x, φ.obj (c a x) ≅ x) :
     (inducedFunctor _ : IndexedCopies A E ⥤ E) ⋙ 𝟭 E ≅ IndexedCopies.map A φ ⋙ liftCopies γ :=
   NatIso.ofComponents (fun m ↦ φ.preimageIso (γ m.1 (φ.obj m.2)).symm)
+    -- `(map A φ ⋙ liftCopies γ).map f` is `φ.preimage (_ ≫ φ.map f.hom ≫ _)` by definition of
+    -- `IndexedCopies.map` and `liftCopies` on arrows.
     fun f ↦ comp_preimageIso_hom γ _ _ f.hom
 
 end Lift

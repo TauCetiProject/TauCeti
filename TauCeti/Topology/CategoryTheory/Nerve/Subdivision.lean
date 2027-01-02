@@ -133,10 +133,14 @@ private theorem extendBot_obj_coe (β : inducedFunctor _ ⋙ P ≅ G) (a : A) (x
 
 private theorem extendBot_map_bot (β : inducedFunctor _ ⋙ P ≅ G) {x y : C} (h : x ⟶ y) :
     (extendBot β).map (homMk ⊥ ⊥ h) = P.map h :=
+  -- `copyObj` maps `h` to `e.inv ≫ P.map h ≫ e.hom` for `e = extendBotIso β _`, and `extendBotIso`
+  -- is `Iso.refl` at `⊥`; `(inducedFunctor _ ⋙ P).map (homMk ⊥ ⊥ h)` is `P.map h` by definition.
   (Category.id_comp _).trans (Category.comp_id _)
 
 private theorem extendBot_map_coe (β : inducedFunctor _ ⋙ P ≅ G) (a b : A) {x y : C} (h : x ⟶ y) :
     (extendBot β).map (homMk (a : WithBot A) b h) = G.map (homMk a b h) :=
+  -- `copyObj` conjugates the arrow map of `inducedFunctor _ ⋙ P` by `extendBotIso β`, which is
+  -- `β.app` at a copy `(↑a, x)`; so the left side is `β.inv.app _ ≫ P.map h ≫ β.hom.app _`.
   NatIso.naturality_1 β (homMk a b h)
 
 /-- On the copies with index `⊥`, the extension of `G` is the functor `P`. -/
