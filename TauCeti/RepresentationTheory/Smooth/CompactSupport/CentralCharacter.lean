@@ -47,6 +47,8 @@ induction of `χ⁻¹` from `Z`.
 * `TauCeti.isSmooth_compactlySupportedModRep`: left translation is a smooth representation.
 * `TauCeti.toQuotient_compactlySupportedModRep`, `TauCeti.compactlySupportedModRep_mulCharacter`:
   the compatibility of left translation with the two maps above.
+* `TauCeti.smulLocallyConstant_compactlySupportedRep`: the same for multiplication by a smooth
+  character on test functions with compact support.
 
 ## References
 
@@ -232,6 +234,17 @@ theorem compactlySupportedModRep_mulCharacter [SeparatelyContinuousMul G] {ψ : 
       (ψ g)⁻¹ • compactlySupportedMod.mulCharacter hψ h (compactlySupportedModRep χ g f) := by
   ext x
   simp [Units.smul_def, mul_left_comm]
+
+/-- Multiplying test functions with compact support by a smooth character `ψ` commutes with left
+translation by `g` up to the factor `ψ(g)`: `(λ_g f) ψ = ψ(g) λ_g(f ψ)`. -/
+theorem smulLocallyConstant_compactlySupportedRep [SeparatelyContinuousMul G] {ψ : G →* Aˣ}
+    (hψ : IsSmoothCharacter ψ) (g : G) (f : LocallyConstant.compactlySupported A G A) :
+    LocallyConstant.compactlySupported.smulLocallyConstant (compactlySupportedRep A G G A g f)
+        hψ.toLocallyConstant =
+      (ψ g : A) • compactlySupportedRep A G G A g
+        (LocallyConstant.compactlySupported.smulLocallyConstant f hψ.toLocallyConstant) := by
+  ext x
+  simp [mul_left_comm (ψ g : A)]
 
 /-- **A test function with a central character is uniformly locally constant**: it is invariant
 under left translation by an open subgroup. So left translation is a smooth representation. -/
