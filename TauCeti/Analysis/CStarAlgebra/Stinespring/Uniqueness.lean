@@ -114,37 +114,25 @@ theorem norm_stinespringLiftLinear_eq (hφ : ∀ a, φ a = V.adjoint.comp ((π a
 
 section Minimal
 
+open AdjointableMap (equivContinuousLinearMapComplex)
+
 variable (hφ : ∀ a, φ a = V.adjoint.comp ((π a).comp V))
   (hmin : (Submodule.span ℂ {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)}).topologicalClosure = ⊤)
 
-/-- The representation `π` by adjointable operators on the Hilbert C⋆-module `K` over `ℂ`. -/
-private noncomputable def adjointableRep : A →⋆ₙₐ[ℂ] AdjointableMap ℂ K K :=
-  (NonUnitalStarAlgHom.ofClass
-    (AdjointableMap.starAlgEquivContinuousLinearMapComplex (H := K)).symm).comp π
-
-omit [PartialOrder A] [StarOrderedRing A] in
-@[simp] private theorem adjointableRep_apply (a : A) (x : K) : adjointableRep π a x = π a x := by
-  simp [adjointableRep]
-
-/-- `V` as an adjointable map of Hilbert C⋆-modules over `ℂ`. -/
-private noncomputable def adjointableOp : AdjointableMap ℂ H K :=
-  AdjointableMap.equivContinuousLinearMapComplex.symm V
-
-@[simp] private theorem adjointableOp_apply (ξ : H) : adjointableOp V ξ = V ξ := by
-  simp [adjointableOp]
-
 include hφ in
 private theorem adjointable_dilation_eq (a : A) :
-    (adjointableOp V).adjoint.comp ((adjointableRep π a).comp (adjointableOp V)) =
-      φ.toAdjointableMap a :=
-  AdjointableMap.ext fun ξ => by simp [hφ a, adjointableOp]
+    (equivContinuousLinearMapComplex.symm V).adjoint.comp
+      ((π.compToAdjointableMap a).comp (equivContinuousLinearMapComplex.symm V)) =
+        φ.compToAdjointableMap a :=
+  AdjointableMap.ext fun ξ => by simp [hφ a]
 
 omit [PartialOrder A] [StarOrderedRing A] in
 include hmin in
-private theorem dense_span_adjointableRep : Dense (Submodule.span ℂ
-    (Set.range fun p : A × H => adjointableRep π p.1 (adjointableOp V p.2)) : Set K) := by
-  have h : (Set.range fun p : A × H => adjointableRep π p.1 (adjointableOp V p.2)) =
-      {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)} := by
+private theorem dense_span_compToAdjointableMap : Dense (Submodule.span ℂ (Set.range fun p : A × H =>
+    π.compToAdjointableMap p.1 (equivContinuousLinearMapComplex.symm V p.2)) : Set K) := by
+  have h : (Set.range fun p : A × H =>
+      π.compToAdjointableMap p.1 (equivContinuousLinearMapComplex.symm V p.2)) =
+        {x : K | ∃ (a : A) (ξ : H), x = π a (V ξ)} := by
     ext; simp [Prod.exists, eq_comm]
   rw [h]
   exact Submodule.dense_iff_topologicalClosure_eq_top.mpr hmin
@@ -154,7 +142,7 @@ private theorem dense_span_adjointableRep : Dense (Submodule.span ℂ
 (`CompletelyPositiveMap.ksgnsUnitary`) for the Hilbert C⋆-module `H` over `ℂ`. -/
 noncomputable def stinespringEquiv : φ.Stinespring ≃ₗᵢ[ℂ] K :=
   (φ.ksgnsStinespringUnitary.symm.trans (ksgnsUnitary (φ.adjointable_dilation_eq π V hφ)
-    (dense_span_adjointableRep π V hmin))).toLinearIsometryEquiv
+    (dense_span_compToAdjointableMap π V hmin))).toLinearIsometryEquiv
 
 theorem stinespringEquiv_toStinespringLinearMap (t : A ⊗[ℂ] H) :
     φ.stinespringEquiv π V hφ hmin (φ.toStinespringLinearMap t) = π.stinespringLiftLinear V t := by

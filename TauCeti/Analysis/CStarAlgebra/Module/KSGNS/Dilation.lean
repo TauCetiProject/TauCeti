@@ -381,10 +381,14 @@ variable (hψ : ψ.IsStrict)
 theorem IsStrict.ksgnsOp_apply (x : E) : hψ.ksgnsOp x = ψ.toKSGNS 1 x := by
   simpa using hψ.ksgnsHom_ksgnsOp 1 x
 
+/-- For a unital domain, `V⋆ (V x) = φ 1 x`. -/
+@[simp] theorem IsStrict.ksgnsEval_ksgnsOp (x : E) : ψ.ksgnsEval (hψ.ksgnsOp x) = ψ 1 x := by
+  rw [hψ.ksgnsOp_apply, ksgnsEval_toKSGNS]
+
 /-- For a unital domain, `V⋆ V = φ 1`. So `V` is an isometry exactly when `φ` is unital. -/
 @[simp] theorem IsStrict.adjoint_ksgnsOp_comp_ksgnsOp :
     hψ.ksgnsOp.adjoint.comp hψ.ksgnsOp = ψ 1 :=
-  AdjointableMap.ext fun x ↦ by simp [hψ.ksgnsOp_apply]
+  AdjointableMap.ext fun x ↦ by simp
 
 end Unital
 

@@ -26,15 +26,14 @@ related by exactly one such unitary. Minimality already forces `φ` to be strict
   `ksgnsUnitary_intertwines` and `ksgnsUnitary_ksgnsOp`.
 * `CompletelyPositiveMap.existsUnique_unitary_of_dense_span`: uniqueness of minimal dilations.
 
+For `C = ℂ` the unitary is `CompletelyPositiveMap.stinespringEquiv` in
+`TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness`.
+
 ## References
 
 * G. G. Kasparov, *Hilbert C⋆-modules: theorems of Stinespring and Voiculescu*, J. Operator
   Theory 4 (1980), 133–150.
 * E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Theorem 5.6.
-* The statements follow the Hilbert-space case in
-  `TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness`, in particular
-  `CompletelyPositiveMap.stinespringEquiv`, which is now the case `C = ℂ` of
-  `CompletelyPositiveMap.ksgnsUnitary`, and `CompletelyPositiveMap.existsUnique_unitary_of_minimal`.
 -/
 
 public section

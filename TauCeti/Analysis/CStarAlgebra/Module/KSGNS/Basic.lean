@@ -52,8 +52,7 @@ positivity and the bound for left multiplication are the general statements for 
 * G. G. Kasparov, *Hilbert C⋆-modules: theorems of Stinespring and Voiculescu*, J. Operator
   Theory 4 (1980), 133–150.
 * E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Chapter 5.
-* The separated completion follows the Hilbert-space case in
-  `TauCeti.Analysis.CStarAlgebra.Stinespring.Basic` and the interior tensor product in
+* The separated completion follows the interior tensor product in
   `TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic`.
 -/
 

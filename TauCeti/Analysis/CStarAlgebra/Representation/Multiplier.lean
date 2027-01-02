@@ -16,7 +16,7 @@ representation `π : A →⋆ₙₐ[ℂ] (H →L[ℂ] H)` to `𝓜(ℂ, A)` via
 produces a canonical nonunital star-algebra homomorphism
 `π.nonUnitalMultiplierExtension : 𝓜(ℂ, A) →⋆ₙₐ[ℂ] (H →L[ℂ] H)` on the *same* Hilbert space `H`.
 It sends `1 : 𝓜(ℂ, A)` to `π.essentialSubspace.starProjection`, converges strongly along any
-eventually norm-bounded left approximate unit of `A`, and agrees with `π.multiplierExtension hπ`
+left approximate unit of `A`, norm-bounded or not, and agrees with `π.multiplierExtension hπ`
 whenever `π` is nondegenerate.
 
 ## Main definitions and results
@@ -24,7 +24,7 @@ whenever `π` is nondegenerate.
 * `NonUnitalStarAlgHom.nonUnitalMultiplierExtension`: the canonical extension
   `𝓜(ℂ, A) →⋆ₙₐ[ℂ] (H →L[ℂ] H)` of a possibly degenerate representation, uniquely characterized
   by `eq_nonUnitalMultiplierExtension_iff`, sending `1` to `π.essentialSubspace.starProjection`,
-  converging strongly along left approximate units, norm-bounded or not,
+  converging strongly along left approximate units, norm-bounded or not
   (`tendsto_nonUnitalMultiplierExtension_apply`), and agreeing with `π.multiplierExtension` when
   `π.IsNondegenerate`.
 
