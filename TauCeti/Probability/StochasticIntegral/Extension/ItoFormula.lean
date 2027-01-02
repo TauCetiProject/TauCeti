@@ -30,16 +30,19 @@ where `X₋` is the left-limit process `MeasureTheory.leftLimProcess X`, the qua
 right-continuous, `d[X]` is its Stieltjes measure, and `R s` is the second-order Taylor remainder of
 `f` between `X₋ s` and `X s`. The series converges absolutely.
 
-For `X` with values in a real inner product space, there is no scalar quadratic variation against
-which to integrate the second derivative. The second-order term is instead the limit in probability
-of the sums `∑ d, D²f (X d⁻) (X d - X d⁻, X d - X d⁻)` along finer and finer partitions, where `d⁻`
-is the point before `d`, and this limit is determined by the same formula, with the integral of
-`Df (X₋)`.
+For `X` with values in a real inner product space, the scalar quadratic variation
+`‖X t‖² - ‖X ⊥‖² - 2 ∫_{(⊥, t]} ⟪X₋, dX⟫` records only the squared norms of the increments and not
+their directions, so in general it does not determine the contribution of the second derivative.
+The second-order term of the formula is instead half the limit in probability of the sums
+`∑ d, D²f (X d⁻) (X d - X d⁻, X d - X d⁻)` over finer and finer partitions of `[⊥, t]`, where `d⁻`
+is the point before `d`. With this term, the integral of `Df (X₋)` and the series of Taylor
+remainders, the formula holds almost surely at each time `t`.
 
 ## Main statements
 
 * `TauCeti.IsElementaryIntegralExtension.ae_forall_summable_norm_taylorRemainder_leftLimProcess`:
-  the Taylor remainders of `f` at the jumps of `X` are absolutely summable on every `(⊥, t]`.
+  almost surely, the Taylor remainders of `f` at the jumps of `X` are absolutely summable on every
+  `(⊥, t]`.
 * `TauCeti.IsElementaryIntegralExtension.tendstoInMeasure_sum_fderiv_fderiv_leftStep`: **Taylor
   expansion along partitions**, the limit in probability of the second-order sums.
 * `TauCeti.IsElementaryIntegralExtension.ae_itoFormula`: **Itô's formula** for real processes.

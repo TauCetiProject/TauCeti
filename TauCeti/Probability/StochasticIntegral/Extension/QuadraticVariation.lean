@@ -30,10 +30,10 @@ which the elementary integral extends to the predictable processes with locally 
 * `TauCeti.IsElementaryIntegralExtension.exists_subseq_ae_tendsto_sum_leftStep`: along a
   subsequence of partitions, the Riemann sums of the integral of `g (X₋)` and the sums of squared
   increments of `X` converge almost surely at all times.
-* `TauCeti.IsElementaryIntegralExtension.ae_forall_summable_norm_sub_leftLimProcess_sq`: the squared
-  jumps of `X` are summable on every `(⊥, t]`.
-* `TauCeti.IsElementaryIntegralExtension.ae_monotone_and_isRightContinuous_norm_sq_sub`: the
-  quadratic variation is nondecreasing, right-continuous and vanishes at `⊥`.
+* `TauCeti.IsElementaryIntegralExtension.ae_forall_summable_norm_sub_leftLimProcess_sq`: almost
+  surely, the squared jumps of `X` are summable on every `(⊥, t]`.
+* `TauCeti.IsElementaryIntegralExtension.ae_monotone_and_isRightContinuous_norm_sq_sub`: almost
+  surely, the quadratic variation is nondecreasing, right-continuous and vanishes at `⊥`.
 
 ## References
 
