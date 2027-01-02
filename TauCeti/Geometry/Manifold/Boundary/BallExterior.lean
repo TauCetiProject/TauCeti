@@ -11,8 +11,10 @@ public import TauCeti.Geometry.Manifold.Boundary.BicollarSide
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.Instances.Cylinder
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Topology.Connected.Complement
 
 /-!
 # The exterior of a coordinate ball is a manifold with boundary
@@ -71,6 +73,11 @@ This is the ball-exterior counterpart of the knot exterior of
   and `φ` a smooth local diffeomorphism, the exterior is a smooth manifold with boundary.
 * `Topology.IsOpenEmbedding.contMDiff_subtypeVal_ballExteriorChartedSpace`: when `φ` is smooth,
   the inclusion of the exterior into `X` is smooth.
+* `Topology.IsOpenEmbedding.contMDiff_iff_comp_subtypeVal_ballExteriorChartedSpace`: when `φ` is a
+  smooth local diffeomorphism, a map into the exterior is smooth exactly when it is smooth as a map
+  into `X`.
+* `Topology.IsOpenEmbedding.ballExteriorBoundaryDiffeomorph`: the intrinsic boundary is
+  diffeomorphic to the round unit sphere through the radial parametrization.
 
 ## References
 
@@ -86,7 +93,7 @@ public section
 noncomputable section
 
 open Set Metric Topology
-open scoped Manifold
+open scoped Manifold ContDiff
 
 namespace TauCeti
 
@@ -152,6 +159,11 @@ theorem isCompact_ballExterior [CompactSpace X] (hφ : IsOpenEmbedding φ) :
     IsCompact (ballExterior φ r) :=
   hφ.isClosed_ballExterior.isCompact
 
+/-- In a compact space, the exterior of a ball under an open embedding is a compact space. -/
+theorem compactSpace_ballExterior [CompactSpace X] (hφ : IsOpenEmbedding φ) :
+    CompactSpace (ballExterior φ r) :=
+  isCompact_iff_compactSpace.mp hφ.isCompact_ballExterior
+
 section NormedSpace
 
 variable [NormedSpace ℝ E]
@@ -167,6 +179,22 @@ theorem frontier_ballExterior [ProperSpace E] [T2Space X] (hφ : IsOpenEmbedding
     exact image_closure_subset_closure_image hφ.continuous
   rw [ballExterior, frontier_compl, frontier, hcl, (hφ.isOpenMap _ isOpen_ball).interior_eq,
     ← image_sdiff hφ.injective, closedBall_sdiff_ball]
+
+/-- In a preconnected Hausdorff space, the exterior of an embedded ball of positive radius is
+connected when the source has real dimension at least two. -/
+theorem connectedSpace_ballExterior [ProperSpace E] [T2Space X] [PreconnectedSpace X]
+    (hφ : IsOpenEmbedding φ) (hr : 0 < r) (hdim : 1 < Module.rank ℝ E) :
+    ConnectedSpace (ballExterior φ r) := by
+  obtain ⟨x, hx⟩ := (isConnected_sphere hdim (0 : E) hr.le).nonempty
+  have hx' : φ x ∈ ballExterior φ r := by
+    rw [mem_ballExterior, hφ.injective.mem_set_image]
+    exact fun hxb ↦ Set.disjoint_left.1 sphere_disjoint_ball hx hxb
+  refine { toNonempty := ⟨⟨φ x, hx'⟩⟩, toPreconnectedSpace := ?_ }
+  apply Subtype.preconnectedSpace
+  rw [ballExterior]
+  apply (hφ.isOpenMap _ isOpen_ball).isPreconnected_compl_of_isPreconnected_frontier
+  rw [← frontier_compl, ← ballExterior, hφ.frontier_ballExterior hr.ne']
+  exact (isPreconnected_sphere hdim (0 : E) r).image φ hφ.continuous.continuousOn
 
 /-- **The sphere bounding a ball is bicollared.** For an open embedding `φ : E → X` and `r > 0`,
 `TauCeti.sphereBicollar φ r` is a bicollar of the sphere `u ↦ φ (r • u)` of radius `r`. -/
@@ -294,5 +322,65 @@ theorem contMDiff_subtypeVal_ballExteriorChartedSpace {k : WithTop ℕ∞}
   exact (hφ.isBicollar_sphereBicollar hr).contMDiff_subtypeVal_sideChartedSpace (n := n)
     (contMDiff_sphereBicollar hφd)
     (preimage_sphereBicollar_ballExterior hφ.injective hr) (hφ.isOpen_ballExterior_sdiff_range hr)
+
+open scoped ContDiff in
+/-- **Smoothness into the exterior of a ball is smoothness into the ambient manifold.** If `X` is a
+`C^k` manifold, for some `k ≤ ∞`, and the open embedding `φ : E → X` is a `C^k` local
+diffeomorphism, then a map into the exterior of the ball of radius `r`, from any manifold, is `C^k`
+if and only if its composite with the inclusion into `X` is. -/
+theorem contMDiff_iff_comp_subtypeVal_ballExteriorChartedSpace {k : WithTop ℕ∞}
+    {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P]
+    [IsManifold (𝓡 (n + 1)) k X] (hφ : IsOpenEmbedding φ)
+    (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡 (n + 1)) k φ) (hk : k ≤ ∞) (hr : 0 < r)
+    {g : P → ballExterior φ r} :
+    letI := hφ.ballExteriorChartedSpace (n := n) hr
+    ContMDiff I' (𝓡∂ (n + 1)) k g ↔ ContMDiff I' (𝓡 (n + 1)) k (Subtype.val ∘ g) := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  have : IsManifold (𝓡 n) k (sphere (0 : E) 1) := IsManifold.of_le le_top
+  exact (hφ.isBicollar_sphereBicollar hr).contMDiff_iff_comp_subtypeVal_sideChartedSpace (n := n)
+    (isLocalDiffeomorph_sphereBicollar hφd hk hr.ne')
+    (preimage_sphereBicollar_ballExterior hφ.injective hr) (hφ.isOpen_ballExterior_sdiff_range hr)
+
+/-- **The boundary of a ball exterior is the round sphere.** The radial parametrization
+`u ↦ φ (r • u)` identifies the intrinsic boundary of `TauCeti.ballExterior φ r` with the unit
+sphere by a `C^k` diffeomorphism when `φ` is an open embedding and `r > 0`. Its forward map
+inverts the radial parametrization on its image, and the inverse is the radial parametrization. -/
+def ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞}
+    (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
+    letI := hφ.ballExteriorChartedSpace (n := n) hr
+    (𝓡∂ (n + 1)).boundary (ballExterior φ r) ≃ₘ^k⟮𝓡 n, 𝓡 n⟯
+      sphere (0 : E) 1 := by
+  letI := hφ.ballExteriorChartedSpace (n := n) hr
+  letI : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  exact (hφ.isBicollar_sphereBicollar hr).sideBoundaryDiffeomorph (n := n) (k := k)
+    (preimage_sphereBicollar_ballExterior hφ.injective hr)
+    (hφ.isOpen_ballExterior_sdiff_range hr)
+
+/-- The inverse of the ball-exterior boundary diffeomorphism is the radial embedding. -/
+@[simp]
+theorem coe_ballExteriorBoundaryDiffeomorph_symm_apply {k : WithTop ℕ∞}
+    (hφ : IsOpenEmbedding φ) (hr : 0 < r)
+    (u : sphere (0 : E) 1) :
+    letI := hφ.ballExteriorChartedSpace (n := n) hr
+    ((hφ.ballExteriorBoundaryDiffeomorph (n := n) (k := k) hr).symm u : X) = φ (r • (u : E)) := by
+  let := hφ.ballExteriorChartedSpace (n := n) hr
+  let : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  exact (hφ.isBicollar_sphereBicollar hr).coe_sideBoundaryDiffeomorph_symm_apply (n := n) (k := k)
+    (preimage_sphereBicollar_ballExterior hφ.injective hr)
+    (hφ.isOpen_ballExterior_sdiff_range hr) u
+
+/-- The radial embedding of the forward image of a boundary point is that point. -/
+theorem apply_ballExteriorBoundaryDiffeomorph {k : WithTop ℕ∞}
+    (hφ : IsOpenEmbedding φ) (hr : 0 < r) :
+    letI := hφ.ballExteriorChartedSpace (n := n) hr
+    ∀ x : (𝓡∂ (n + 1)).boundary (ballExterior φ r),
+      φ (r • ((hφ.ballExteriorBoundaryDiffeomorph (n := n) (k := k) hr x : sphere (0 : E) 1) : E)) =
+        (x : X) := by
+  let := hφ.ballExteriorChartedSpace (n := n) hr
+  intro x
+  rw [← hφ.coe_ballExteriorBoundaryDiffeomorph_symm_apply (n := n) (k := k) hr]
+  exact congrArg (fun y : (𝓡∂ (n + 1)).boundary (ballExterior φ r) => (y : X))
+    ((hφ.ballExteriorBoundaryDiffeomorph (n := n) (k := k) hr).symm_apply_apply x)
 
 end Topology.IsOpenEmbedding

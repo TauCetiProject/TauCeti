@@ -42,6 +42,7 @@ space.
 
 * `TauCeti.SmoothEmbedding.isLocalDiffeomorph`: a smooth embedding of a boundaryless manifold
   into a manifold modelled on a space of the same finite dimension is a local diffeomorphism.
+* `TauCeti.SmoothEmbedding.isOpenEmbedding`: under the same hypotheses, it is an open embedding.
 -/
 
 public section
@@ -211,6 +212,13 @@ theorem isLocalDiffeomorph (f : SmoothEmbedding K K' n X Y)
     (hd : Module.finrank 𝕂 F = Module.finrank 𝕂 F') (hn : 1 ≤ n) :
     IsLocalDiffeomorph K K' n f :=
   f.isImmersion.isLocalDiffeomorph hd hn
+
+/-- A smooth embedding of a boundaryless manifold into a manifold modelled on a space of the same
+finite dimension is an open embedding. -/
+theorem isOpenEmbedding (f : SmoothEmbedding K K' n X Y)
+    (hd : Module.finrank 𝕂 F = Module.finrank 𝕂 F') (hn : 1 ≤ n) : IsOpenEmbedding f := by
+  rw [isOpenEmbedding_iff_isEmbedding_isOpenMap]
+  exact ⟨f.isEmbedding, (f.isLocalDiffeomorph hd hn).isOpenMap⟩
 
 end InverseFunctionTheorem
 
