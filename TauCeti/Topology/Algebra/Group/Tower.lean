@@ -402,7 +402,8 @@ theorem exists_continuousMulEquiv_lim {Γ E : Type*} [Group Γ] [Group E] [Topol
   choose a ha hφ using hφ
   replace hφ (n : ℕ) (e : E) : r.proj n (φ e) = a n * f n e * (a n)⁻¹ := hφ n e
   have hφq (e : E) : p 0 (r.proj 0 (φ e)) = q e := by
-    rw [hφ, map_mul, map_mul, map_inv, (ha 0 : p 0 _ = 1), hpf, one_mul, inv_one, mul_one]
+    rw [hφ]
+    simp [MonoidHom.mem_ker.1 (ha 0), hpf]
   -- Over `1 ∈ Γ` the coordinates of `φ` are the `fₙ`, because the kernels are commutative.
   have hφ1 (e : E) (he : q e = 1) (n : ℕ) : r.proj n (φ e) = f n e := by
     have h : a n * f n e = f n e * a n :=
@@ -411,26 +412,20 @@ theorem exists_continuousMulEquiv_lim {Γ E : Type*} [Group Γ] [Group E] [Topol
   have hsurj : Function.Surjective φ := fun g ↦ by
     obtain ⟨e₀, he₀⟩ := hq (p 0 (r.proj 0 g))
     have h1 : p 0 (r.proj 0 (g * (φ e₀)⁻¹)) = 1 := by
-      rw [map_mul, map_inv, map_mul, map_inv, hφq, he₀, mul_inv_cancel]
+      simp only [map_mul, map_inv, hφq, he₀, mul_inv_cancel]
     obtain ⟨e, he⟩ := hlim _ h1
     have hqe : q e = 1 := by rw [← hpf 0, he, h1]
     refine ⟨e * e₀, ?_⟩
     rw [map_mul, ← eq_mul_inv_iff_mul_eq]
     exact r.lim_ext fun n ↦ by rw [hφ1 e hqe, he]
-  have hind : IsInducing φ := by
+  have hind : IsEmbedding φ := by
     refine .of_comp (g := fun g n ↦ (a n)⁻¹ * r.proj n g * a n) φ.continuous
       (continuous_pi fun n ↦ ((r.continuous_proj n).const_mul _).mul_const _) ?_
-    convert hemb.isInducing using 1
+    convert hemb using 1
     ext e n
     simp only [Function.comp_apply, hφ]
     group
-  have hinj : Function.Injective φ := (injective_iff_map_eq_one φ).2 fun e he ↦ by
-    have hqe : q e = 1 := by rw [← hφq, he, map_one, map_one]
-    refine hemb.injective (funext fun n ↦ ?_)
-    rw [← hφ1 e hqe, he, map_one, map_one]
-  let ψ := MulEquiv.ofBijective φ ⟨hinj, hsurj⟩
-  exact ⟨⟨ψ, φ.continuous, (ψ.toEquiv.toHomeomorphOfIsInducing hind).continuous_invFun⟩,
-    fun n ↦ ⟨a n, ha n, hφ n⟩⟩
+  exact ⟨.mk' (hind.toHomeomorphOfSurjective hsurj) (map_mul φ), fun n ↦ ⟨a n, ha n, hφ n⟩⟩
 
 variable [∀ n, T2Space (G n)]
 

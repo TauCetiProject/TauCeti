@@ -270,21 +270,32 @@ theorem limOne_mk_eq_mk_iff {x y : ∀ n, G n} :
   simp [Quotient.eq'', MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Twisted.ext_iff,
     funext_iff]
 
+/-- If every transition map carries `Aₙ₊₁` onto a group that contains `Aₙ`, then every family `x`
+with `xₙ ∈ Aₙ` is of the form `xₙ = yₙ rₙ(yₙ₊₁)⁻¹` with `yₙ ∈ Aₙ`. -/
+theorem exists_mem_mul_map_inv_eq {A : ∀ n, Subgroup (G n)}
+    (hA : ∀ n, A n ≤ (A (n + 1)).map (r n)) {x : ∀ n, G n} (hx : ∀ n, x n ∈ A n) :
+    ∃ y : ∀ n, G n, (∀ n, y n ∈ A n) ∧ ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n := by
+  have h (n : ℕ) (z : A n) : ∃ z' : A (n + 1), r n z' = (x n)⁻¹ * z := by
+    obtain ⟨z', hz', h⟩ := hA n (mul_mem (inv_mem (hx n)) z.property)
+    exact ⟨⟨z', hz'⟩, h⟩
+  choose next hnext using h
+  let y (n : ℕ) : A n := Nat.rec (motive := fun n ↦ A n) 1 next n
+  have hy (n : ℕ) : r n (y (n + 1) : G (n + 1)) = (x n)⁻¹ * (y n : G n) := hnext n (y n)
+  exact ⟨fun n ↦ y n, fun n ↦ (y n).property, fun n ↦ by
+    rw [hy, mul_inv_rev, inv_inv, mul_inv_cancel_left]⟩
+
 /-- If every transition map is surjective then the twisted action is transitive: every family
 lies in the orbit of the identity family. -/
 theorem isPretransitive_of_surjective (h : ∀ n, Function.Surjective (r n)) :
     MulAction.IsPretransitive (∀ n, G n) r.Twisted := by
-  -- `x` is carried to the identity family by the family `g` defined recursively by `g₀ = 1`
-  -- and a choice of preimage `gₙ₊₁` of `gₙ xₙ`.
-  have key (x : r.Twisted) : ∃ g : ∀ n, G n, g • x = ⟨1⟩ := by
-    let g : ∀ n, G n := fun n ↦
-      Nat.rec (motive := fun n ↦ G n) 1 (fun n gn ↦ Function.surjInv (h n) (gn * x.val n)) n
-    have hg (n : ℕ) : r n (g (n + 1)) = g n * x.val n := Function.surjInv_eq (h n) _
+  have key (x : r.Twisted) : ∃ g : ∀ n, G n, g • (⟨1⟩ : r.Twisted) = x := by
+    obtain ⟨g, -, hg⟩ := r.exists_mem_mul_map_inv_eq (A := fun _ ↦ ⊤)
+      (fun n ↦ (Subgroup.map_top_of_surjective _ (h n)).ge) (x := x.val) fun _ ↦ Subgroup.mem_top _
     exact ⟨g, by ext n; simp [hg]⟩
   refine ⟨fun x y ↦ ?_⟩
-  obtain ⟨g, hg⟩ := key x
-  obtain ⟨g', hg'⟩ := key y
-  exact ⟨g'⁻¹ * g, by rw [mul_smul, hg, ← hg', inv_smul_smul]⟩
+  obtain ⟨g, rfl⟩ := key x
+  obtain ⟨g', rfl⟩ := key y
+  exact ⟨g' * g⁻¹, by rw [mul_smul, inv_smul_smul]⟩
 
 /-- Towers with surjective transition maps have trivial `lim¹`. -/
 theorem subsingleton_limOne_of_surjective (h : ∀ n, Function.Surjective (r n)) :
@@ -377,20 +388,6 @@ theorem exists_mul_map_inv_eq (h : ∀ n, Function.Surjective (r n)) (x : ∀ n,
   have := r.isPretransitive_of_surjective h
   obtain ⟨y, hy⟩ := MulAction.exists_smul_eq (∀ n, G n) (⟨1⟩ : r.Twisted) ⟨x⟩
   exact ⟨y, fun n ↦ by simpa using congrFun (congrArg Twisted.val hy) n⟩
-
-/-- If every transition map carries `Aₙ₊₁` onto a group that contains `Aₙ`, then every family `x`
-with `xₙ ∈ Aₙ` is of the form `xₙ = yₙ rₙ(yₙ₊₁)⁻¹` with `yₙ ∈ Aₙ`. -/
-theorem exists_mem_mul_map_inv_eq {A : ∀ n, Subgroup (G n)}
-    (hA : ∀ n, A n ≤ (A (n + 1)).map (r n)) {x : ∀ n, G n} (hx : ∀ n, x n ∈ A n) :
-    ∃ y : ∀ n, G n, (∀ n, y n ∈ A n) ∧ ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n := by
-  have h (n : ℕ) (z : A n) : ∃ z' : A (n + 1), r n z' = (x n)⁻¹ * z := by
-    obtain ⟨z', hz', h⟩ := hA n (mul_mem (inv_mem (hx n)) z.property)
-    exact ⟨⟨z', hz'⟩, h⟩
-  choose next hnext using h
-  let y (n : ℕ) : A n := Nat.rec (motive := fun n ↦ A n) 1 next n
-  have hy (n : ℕ) : r n (y (n + 1) : G (n + 1)) = (x n)⁻¹ * (y n : G n) := hnext n (y n)
-  exact ⟨fun n ↦ y n, fun n ↦ (y n).property, fun n ↦ by
-    rw [hy, mul_inv_rev, inv_inv, mul_inv_cancel_left]⟩
 
 /-- Changing the reference family: right translation by `x⁻¹` identifies `lim¹` of `r` with
 `lim¹` of the conjugated tower `r.conj x`, carrying the class of `x` to the base point. -/
