@@ -289,15 +289,16 @@ theorem exists_linearCharacter_intertwiningMap_ne_zero {k T V : Type*} [Field k]
     QuotientGroup.lift _ ((Ideal.Quotient.mk I : k[T] →* k[T] ⧸ I).comp (MonoidAlgebra.of k T))
       fun t ht ↦ (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).2 (hI t ht)
   have : Algebra.FiniteType k (k[T] ⧸ I) := by
-    refine .of_surjective (MonoidAlgebra.lift k _ _ q) fun x ↦ ?_
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    refine ⟨MonoidAlgebra.mapDomainAlgHom k k (QuotientGroup.mk' (ρ.stabilizer s)) x, ?_⟩
-    rw [← AlgHom.comp_apply, ← Ideal.Quotient.mkₐ_eq_mk k]
-    congr 1
-    ext t
-    simpa [q, -QuotientGroup.lift_mk] using
-      QuotientGroup.lift_mk' (ρ.stabilizer s) (φ := (Ideal.Quotient.mk I : k[T] →* k[T] ⧸ I).comp
-        (MonoidAlgebra.of k T)) _ t
+    have hq (t : T) : q t = Ideal.Quotient.mk I (MonoidAlgebra.of k T t) :=
+      QuotientGroup.lift_mk _ _ t
+    have hcomp : (MonoidAlgebra.lift k _ _ q).comp (MonoidAlgebra.mapDomainAlgHom k k
+        (QuotientGroup.mk' (ρ.stabilizer s))) = Ideal.Quotient.mkₐ k I := by
+      ext t
+      simpa using hq t
+    refine .of_surjective (MonoidAlgebra.lift k _ _ q) (.of_comp (g := MonoidAlgebra.mapDomainAlgHom
+      k k (QuotientGroup.mk' (ρ.stabilizer s))) ?_)
+    rw [← AlgHom.coe_comp, hcomp]
+    exact Ideal.Quotient.mkₐ_surjective k I
   obtain ⟨χ, hχ, ℓ, hℓ, h⟩ := Module.exists_algHom_linearMap_ne_zero (k := k) (R := k[T])
     (M := ρ.asModule) (s := s') ((map_ne_zero_iff _ ρ.asModuleEquiv.symm.injective).2 hs)
   let ψ : T →* kˣ := ((χ : k[T] →* k).comp (MonoidAlgebra.of k T)).toHomUnits

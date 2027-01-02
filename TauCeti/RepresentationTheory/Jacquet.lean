@@ -40,8 +40,8 @@ unipotent radical `N`, `φ` is the inclusion of a Levi factor.
 * `Representation.jacquetRepMk`: the projection `V → V_𝒩` as an intertwining map for `𝒯`.
 * `Representation.jacquetRepMkUpperTriangular`: the same projection, as an intertwining map for the
   upper triangular matrices.
-* `Representation.jacquetRepHomEquiv`, `Representation.jacquetRepCoindEquiv`: the universal property
-  of `V_𝒩`, and Frobenius reciprocity for coinduction from the upper triangular matrices.
+* `Representation.jacquetRepHomEquiv`, `Representation.jacquetRepCoindHomEquiv`: the universal
+  property of `V_𝒩`, and Frobenius reciprocity for coinduction from the upper triangular matrices.
 * `Representation.jacquetMk`: the projection `V → V_N` for `N ⊴ P ≤ G` as an intertwining map for a
   homomorphism `M → P`.
 
@@ -297,7 +297,7 @@ theorem jacquetRepHomEquiv_symm_apply_mk (ρ : Representation R (GL m K) V)
 correspond to the `GL_m(K)`-maps from `V` to the representation coinduced from the upper triangular
 matrices, acting on `τ` through their diagonal. A torus map `f` corresponds to
 `v ↦ (g ↦ f (pr_𝒩 (ρ g v)))`. -/
-noncomputable def jacquetRepCoindEquiv (ρ : Representation R (GL m K) V)
+noncomputable def jacquetRepCoindHomEquiv (ρ : Representation R (GL m K) V)
     (τ : Representation R (m → Kˣ) W) :
     IntertwiningMap ρ.jacquetRep τ ≃ₗ[R]
       IntertwiningMap ρ
@@ -306,22 +306,22 @@ noncomputable def jacquetRepCoindEquiv (ρ : Representation R (GL m K) V)
 
 /-- The map corresponding to `f` sends `v` to the function `g ↦ f (pr_𝒩 (ρ g v))`. -/
 @[simp]
-theorem jacquetRepCoindEquiv_apply_apply (ρ : Representation R (GL m K) V)
+theorem jacquetRepCoindHomEquiv_apply_apply (ρ : Representation R (GL m K) V)
     (τ : Representation R (m → Kˣ) W)
     (f : IntertwiningMap ρ.jacquetRep τ) (v : V) (g : GL m K) :
-    (ρ.jacquetRepCoindEquiv τ f v).val g =
+    (ρ.jacquetRepCoindHomEquiv τ f v).val g =
       f (Coinvariants.mk (ρ.comp (upperUnitriangularGroup m K).subtype) (ρ g v)) := by
-  simp [jacquetRepCoindEquiv]
+  simp [jacquetRepCoindHomEquiv]
 
 /-- The torus map corresponding to `Φ` sends the class of `v` to the value of `Φ v` at `1`. -/
 @[simp]
-theorem jacquetRepCoindEquiv_symm_apply_mk (ρ : Representation R (GL m K) V)
+theorem jacquetRepCoindHomEquiv_symm_apply_mk (ρ : Representation R (GL m K) V)
     (τ : Representation R (m → Kˣ) W)
     (Φ : IntertwiningMap ρ (coind (upperTriangularGroup m K).subtype
       (τ.comp UpperTriangularGroup.diag))) (v : V) :
-    (ρ.jacquetRepCoindEquiv τ).symm Φ
+    (ρ.jacquetRepCoindHomEquiv τ).symm Φ
       (Coinvariants.mk (ρ.comp (upperUnitriangularGroup m K).subtype) v) = (Φ v).val 1 := by
-  simp [jacquetRepCoindEquiv]
+  simp [jacquetRepCoindHomEquiv]
 
 end UpperTriangular
 

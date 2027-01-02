@@ -7,16 +7,16 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
-public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
+public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.LocalField.Unramified.Character
-public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Coinduced
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
 import TauCeti.RepresentationTheory.FinitelyGenerated
+import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.UnramifiedPrincipalSeries
 import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 import TauCeti.RepresentationTheory.Smooth.Iwahori.Jacquet
@@ -33,7 +33,8 @@ file proves the theorem of Borel and Casselman that the irreducible smooth repre
 `GL_n(F)` over `k` with a nonzero `Iw`-fixed vector are those that embed into an unramified
 principal series. As a consequence every character of the spherical Hecke algebra of `GL_n(F)` that
 occurs in some representation, irreducible or not and smooth or not, is the spherical character of
-an unramified principal series.
+an unramified principal series. That every unramified principal series has a spherical character is
+`Representation.hasSphericalCharacter_coind_unramifiedTorusCharacter`.
 
 The unramified principal series attached to `a : Fin n → kˣ` is the coinduction to `GL_n(F)` of the
 character `∏ j, a j ^ v_F(b j j)` of an upper triangular matrix `b`
@@ -51,16 +52,16 @@ invertible.
 
 ## The argument
 
-Frobenius reciprocity (`Representation.jacquetRepCoindEquiv`) identifies the intertwining maps from
-`V` to the principal series of a character `χ` of the diagonal torus `T` with the equivariant linear
-forms on the Jacquet module `V_N` with values in the line of `χ`. If `V` is finitely generated, then
-a nonzero vector `s` of `V_N` gives a nonzero form of this kind, for some `χ` that is trivial on the
-stabilizer of `s` (`Representation.exists_intertwiningMap_coind_ne_zero_of_coinvariantsMk_ne_zero`).
-The projection `V → V_N` is injective on the `Iw`-fixed vectors, and for the image `s` of an
-`Iw`-fixed vector this stabilizer contains the group `T(𝒪)` of integral points, so that `χ` is
-unramified. Conversely, a nonzero equivariant linear form for an unramified character `χ` gives a
-nonzero vector of `V_N` fixed by the compact group `T(𝒪)`, which lifts to an `Iw`-fixed vector of
-`V`.
+Frobenius reciprocity (`Representation.jacquetRepCoindHomEquiv`) identifies the intertwining maps
+from `V` to the principal series of a character `χ` of the diagonal torus `T` with the equivariant
+linear forms on the Jacquet module `V_N` with values in the line of `χ`. If `V` is finitely
+generated, then a nonzero vector `s` of `V_N` gives a nonzero form of this kind, for some `χ` that
+is trivial on the stabilizer of `s`
+(`Representation.exists_intertwiningMap_coind_ne_zero_of_coinvariantsMk_ne_zero`). The projection
+`V → V_N` is injective on the `Iw`-fixed vectors, and for the image `s` of an `Iw`-fixed vector this
+stabilizer contains the group `T(𝒪)` of integral points, so that `χ` is unramified. Conversely, a
+nonzero equivariant linear form for an unramified character `χ` gives a nonzero vector of `V_N`
+fixed by the compact group `T(𝒪)`, which lifts to an `Iw`-fixed vector of `V`.
 
 ## Main results
 
@@ -69,8 +70,6 @@ nonzero vector of `V_N` fixed by the compact group `T(𝒪)`, which lifts to an 
   intertwining map to an unramified principal series.
 * `Representation.IsIrreducible.invariants_iwahori_ne_bot_iff_exists_injective_coind`:
   for an irreducible representation, this map is an embedding.
-* `Representation.hasSphericalCharacter_coind_unramifiedTorusCharacter`: the unramified principal
-  series of every `a` has a spherical character, namely `Representation.coindHeckeCharacter`.
 * `Representation.HasSphericalCharacter.exists_coind_unramifiedTorusCharacter`: a spherical
   character of a representation is that of an unramified principal series.
 * `Representation.exists_hasSphericalCharacter_coind_unramifiedTorusCharacter`: if the pro-order of
@@ -136,7 +135,7 @@ theorem invariants_iwahori_ne_bot_of_intertwiningMap_coind
     (hΦ : Φ ≠ 0) :
     invariants (ρ.comp ((iwahori (Fin n) 𝒪[F]).map
       (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype) ≠ ⊥ := by
-  obtain ⟨y, hy⟩ : ∃ y, (ρ.jacquetRepCoindEquiv _).symm Φ y ≠ 0 := by
+  obtain ⟨y, hy⟩ : ∃ y, (ρ.jacquetRepCoindHomEquiv _).symm Φ y ≠ 0 := by
     by_contra! h
     exact hΦ ((LinearEquiv.map_eq_zero_iff _).1 (IntertwiningMap.ext (LinearMap.ext h)))
   -- The group `C` of integral points of the torus is compact, so the orbit of `y` under it is
@@ -145,8 +144,9 @@ theorem invariants_iwahori_ne_bot_of_intertwiningMap_coind
     (GeneralLinearGroup.diagonal (R := F) (n := Fin n))
   let σ : Representation k C _ := ρ.jacquetRep.comp C.subtype
   let ℓ : IntertwiningMap σ (ofLinearCharacter ((unramifiedTorusCharacter F a).comp C.subtype)) :=
-    ((ρ.jacquetRepCoindEquiv _).symm Φ).toLinearMap.intertwiningMap_of_isIntertwiningMap _ _
-      fun t v ↦ by simpa [σ] using ((ρ.jacquetRepCoindEquiv _).symm Φ).isIntertwining _ _ (t : _) v
+    ((ρ.jacquetRepCoindHomEquiv _).symm Φ).toLinearMap.intertwiningMap_of_isIntertwiningMap _ _
+      fun t v ↦ by
+        simpa [σ] using ((ρ.jacquetRepCoindHomEquiv _).symm Φ).isIntertwining _ _ (t : _) v
   have hfin : σ.IsGFinite y := (σ.isGFinite_iff y).2 <|
     FiniteDimensional.span_of_finite k (σ.isLocallyConstant_orbit y).range_finite
   obtain ⟨w, hw0, hw⟩ := ℓ.exists_ne_zero_forall_apply_eq_smul hfin hy
@@ -198,35 +198,6 @@ theorem IsIrreducible.invariants_iwahori_ne_bot_iff_exists_injective_coind
   exact hv (h (by simp))
 
 end Iwahori
-
-section Coinduced
-
-variable {k m : Type*} [CommSemiring k] [Fintype m] [LinearOrder m]
-
-/-- The character of the upper triangular matrices attached to an unramified character of the
-diagonal torus is trivial on the integral matrices. -/
-theorem ofLinearCharacter_unramifiedTorusCharacter_comp_diag_of_mem_integralGL (a : m → kˣ)
-    (b : upperTriangularGroup m F) (hb : (b : GL m F) ∈ integralGL 𝒪[F] F m) :
-    (ofLinearCharacter (unramifiedTorusCharacter F a)).comp UpperTriangularGroup.diag b = 1 := by
-  have hb' (i : m) : valuation F (UpperTriangularGroup.diag b i : F) = 1 := by
-    obtain ⟨u, hu⟩ := diag_mem_range_unitsMap_of_mem_integralGL (R := 𝒪[F]) hb i
-    exact (normalizedValuation_eq_one_iff _).1 (hu ▸ normalizedValuation_integerUnits u)
-  rw [MonoidHom.comp_apply, ofLinearCharacter_eq_smul_one,
-    unramifiedTorusCharacter_apply_of_valuation_eq_one a hb', Units.val_one, one_smul]
-
-/-- **The spherical character of an unramified principal series.** For every `a : m → kˣ`, the
-spherical Hecke algebra of `GL_m(F)` acts on the `GL_m(𝒪[F])`-fixed vectors of the unramified
-principal series of `a` through the character `Representation.coindHeckeCharacter`. The coefficients
-`k` can be any nontrivial commutative semiring. -/
-theorem hasSphericalCharacter_coind_unramifiedTorusCharacter [Nontrivial k] (a : m → kˣ) :
-    (coind (upperTriangularGroup m F).subtype
-      ((ofLinearCharacter (unramifiedTorusCharacter F a)).comp
-        UpperTriangularGroup.diag)).HasSphericalCharacter (integralGL 𝒪[F] F m)
-      (coindHeckeCharacter _ (exists_eq_upperTriangular_mul 𝒪[F])
-        (ofLinearCharacter_unramifiedTorusCharacter_comp_diag_of_mem_integralGL a)) :=
-  hasSphericalCharacter_coind _ _ _
-
-end Coinduced
 
 section Spherical
 

@@ -298,14 +298,17 @@ theorem exists_eq_unramifiedTorusCharacter_iff {χ : (ι → Kˣ) →* G} :
   refine ⟨fun ⟨a, ha⟩ t ht ↦ ha ▸ unramifiedTorusCharacter_apply_of_valuation_eq_one a ht,
     fun h ↦ ?_⟩
   obtain ⟨π, hπ⟩ := exists_isUniformizer K
-  refine ⟨fun j ↦ χ (Pi.mulSingle j π), MonoidHom.ext fun t ↦ ?_⟩
-  let s : ι → Kˣ := fun j ↦ π ^ (normalizedValuation K (t j)).toAdd
-  have hs : χ s = ∏ j, χ (Pi.mulSingle j π) ^ (normalizedValuation K (t j)).toAdd := by
-    simp_rw [← map_zpow, ← map_prod, ← Pi.mulSingle_zpow]
-    rw [Finset.univ_prod_mulSingle]
-  have hts : χ (t * s⁻¹) = 1 := h _ fun j ↦ (mem_unitFiltration_zero _).1 <| by
-    simpa [s] using mul_zpow_neg_mem_unitFiltration_zero ((isUniformizer_def π).1 hπ) (t j)
-  rw [unramifiedTorusCharacter_apply, ← hs, ← mul_inv_eq_one, ← map_inv, ← map_mul, hts]
+  refine ⟨fun j ↦ χ (Pi.mulSingle j π), MonoidHom.functions_ext _ _ _ fun j x ↦ ?_⟩
+  -- On each coordinate this is the description of the unramified characters of `Kˣ`, which are
+  -- stated for a topological group `G`.
+  let : TopologicalSpace G := ⊥
+  have hj := apply_eq_unramifiedCharacter_of_isUniformizer
+    (δ := χ.comp (MonoidHom.mulSingle (fun _ : ι ↦ Kˣ) j)) (fun u hu ↦ h _ fun i ↦ ?_) hπ x
+  · rw [unramifiedTorusCharacter_apply, Finset.prod_eq_single j (by simp +contextual) (by simp)]
+    simpa using hj
+  · obtain rfl | hij := eq_or_ne i j
+    · simpa using hu
+    · simp [hij]
 
 end Torus
 

@@ -26,7 +26,7 @@ smooth representation of `GL_m(F)` over `k` with nonzero Jacquet module has a no
 map to the principal series of a character with open kernel. The coinduction is not normalised by a
 square root of the modulus character, and its functions are arbitrary.
 
-By Frobenius reciprocity (`Representation.jacquetRepCoindEquiv`) the intertwining maps to the
+By Frobenius reciprocity (`Representation.jacquetRepCoindHomEquiv`) the intertwining maps to the
 principal series of `χ` are the equivariant linear forms on the Jacquet module with values in the
 line of `χ`. The Jacquet module is a finitely generated representation of the torus, which is
 commutative and compactly generated, so it has a nonzero form of this kind for some `χ`.
@@ -76,6 +76,6 @@ theorem exists_intertwiningMap_coind_ne_zero_of_coinvariantsMk_ne_zero {k V m : 
   obtain ⟨χ, hχ, ℓ, hℓ⟩ := ρ.jacquetRep.exists_linearCharacter_intertwiningMap_ne_zero hv
   exact ⟨χ, Subgroup.isOpen_mono (fun t ht ↦ hχ t ht) hS,
     fun t ht ↦ hχ t (by rw [jacquetRep_apply_mk, ht]),
-    ρ.jacquetRepCoindEquiv _ ℓ, (LinearEquiv.map_ne_zero_iff _).2 hℓ⟩
+    ρ.jacquetRepCoindHomEquiv _ ℓ, (LinearEquiv.map_ne_zero_iff _).2 hℓ⟩
 
 end Representation
