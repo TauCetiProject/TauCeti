@@ -243,7 +243,8 @@ theorem weakIntervalIntegral_congr_ae (hγ : ∀ᵐ t, t ∈ Ι a b → γ₁ t 
   have h : HasWeakIntervalIntegral 𝕜 γ₁ a b = HasWeakIntervalIntegral 𝕜 γ₂ a b :=
     funext fun _ ↦ propext
       ⟨(·.congr_ae hγ), (·.congr_ae (hγ.mono fun _ ht ht' ↦ (ht ht').symm))⟩
-  simp only [weakIntervalIntegral, h]
+  classical
+  exact congrArg (fun P : E → Prop ↦ if h : ∃ z, P z then h.choose else 0) h
 
 /-- If a continuous seminorm `p` is at most `C` on the values of `γ` between `a` and `b`, then
 `p (weakIntervalIntegral 𝕜 γ a b) ≤ C * |b - a|`, whether or not the weak integral exists. -/
