@@ -33,7 +33,9 @@ For a normal subgroup `N`, conjugation preserves `N`, so every `g ∈ G` acts on
 `Hₙ(N, A)` a representation of `G` on which `N` acts trivially
 (`TauCeti.groupHomology.conjNormalMap_eq_id_of_mem`), hence a representation of `G ⧸ N`
 (`TauCeti.groupHomology.quotientConjNormalRepresentation`), naturally in `A`
-(`TauCeti.groupHomology.quotientConjNormalFunctor`). The action of `g` is the
+(`TauCeti.groupHomology.quotientConjNormalFunctor`). Forgetting this action gives back the
+functor `A ↦ Hₙ(N, A)` to modules
+(`TauCeti.groupHomology.quotientConjNormalFunctorCompForget₂Iso`). The action of `g` is the
 conjugation-corestriction map from `N` to itself for the element `g⁻¹`
 (`TauCeti.groupHomology.conjNormalMap_eq_conjCores`). Corestriction to `Hₙ(G, A)` is invariant
 under this action (`TauCeti.groupHomology.conjNormalMap_comp_map_subtype`), so it factors through
@@ -539,6 +541,35 @@ theorem quotientConjNormalFunctor_map_hom_toLinearMap {A B : Rep k G} (f : A ⟶
     ((quotientConjNormalFunctor k N n).map f).hom.toLinearMap =
       (map (MonoidHom.id N) ((resFunctor N.subtype).map f) n).hom :=
   LinearMap.ext (quotientConjNormalFunctor_map_hom_apply N f n)
+
+/-- The map of modules underlying `(quotientConjNormalFunctor k N n).map f` is the map induced by
+`f` on `Hₙ(N, -)`. -/
+theorem forget₂_map_quotientConjNormalFunctor_map {A B : Rep k G} (f : A ⟶ B) (n : ℕ) :
+    (forget₂ (Rep k (G ⧸ N)) (ModuleCat k)).map ((quotientConjNormalFunctor k N n).map f) =
+      map (MonoidHom.id N) ((resFunctor N.subtype).map f) n :=
+  ModuleCat.hom_ext (quotientConjNormalFunctor_map_hom_toLinearMap N f n)
+
+variable (k) in
+/-- Forgetting the conjugation action of `G ⧸ N` on `Hₙ(N, A)` gives the homology of the restriction
+of `A` to `N`, naturally in `A`. -/
+noncomputable def quotientConjNormalFunctorCompForget₂Iso (n : ℕ) :
+    quotientConjNormalFunctor k N n ⋙ forget₂ (Rep k (G ⧸ N)) (ModuleCat k) ≅
+      resFunctor N.subtype ⋙ functor k N n :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦
+    (Category.comp_id _).trans
+      ((forget₂_map_quotientConjNormalFunctor_map N f n).trans (Category.id_comp _).symm)
+
+/-- The identification of the module underlying `Hₙ(N, A)` is the identity. -/
+@[simp]
+theorem quotientConjNormalFunctorCompForget₂Iso_hom_app (n : ℕ) :
+    (quotientConjNormalFunctorCompForget₂Iso k N n).hom.app A = 𝟙 _ :=
+  (rfl)
+
+/-- The inverse of the identification of the module underlying `Hₙ(N, A)` is the identity. -/
+@[simp]
+theorem quotientConjNormalFunctorCompForget₂Iso_inv_app (n : ℕ) :
+    (quotientConjNormalFunctorCompForget₂Iso k N n).inv.app A = 𝟙 _ :=
+  (rfl)
 
 /-- Corestriction `Hₙ(N, A) ⟶ Hₙ(G, A)`, the map induced by the inclusion, on the coinvariants of
 the conjugation action of `G` on `Hₙ(N, A)`, through which it factors

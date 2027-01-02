@@ -355,13 +355,16 @@ the homology of `(A ⊗ P)_N` is that of the underlying complex of modules, whic
 computing the homology of `N` from the restriction of `P` to `N`. -/
 lemma forget₂_map_homologyHochschildSerreComplexIso_hom (q : ℕ) :
     (forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).map
-        (homologyHochschildSerreComplexIso N P A q).hom =
+        (homologyHochschildSerreComplexIso N P A q).hom ≫
+          (quotientConjNormalFunctorCompForget₂Iso k N q).hom.app A =
       ((forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).mapHomologicalComplexCompHomologyFunctorIso
           (ComplexShape.down ℕ) q).inv.app ((hochschildSerreComplex N P.complex).obj A) ≫
         homologyMap (forgetHochschildSerreComplexIso N P A).hom q ≫
           (groupHomologyIso (res N.subtype A) q
             ((resFunctor N.subtype).mapProjectiveResolution P)).inv :=
-  (rfl)
+  -- The second map on the left is the identity, and the first is the right-hand side by definition.
+  (congrArg (_ ≫ ·) (quotientConjNormalFunctorCompForget₂Iso_hom_app N A q)).trans
+    (Category.comp_id _)
 
 variable {A} in
 /-- The identification of the complex of modules underlying `(A ⊗ P)_N` with the complex computing
@@ -379,24 +382,6 @@ lemma forgetHochschildSerreComplexIso_hom_naturality {B : Rep.{u} k G} (f : A �
   hom_ext _ _ fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
 
 variable {A} in
-private lemma map_comp_forgetHomologyHochschildSerreComplexIso_hom {B : Rep.{u} k G} (f : A ⟶ B)
-    (q : ℕ) :
-    (forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).map
-        (homologyMap ((hochschildSerreComplex N P.complex).map f) q) ≫
-        (forgetHomologyHochschildSerreComplexIso N P B q).hom =
-      (forgetHomologyHochschildSerreComplexIso N P A q).hom ≫
-        groupHomology.map (MonoidHom.id N) ((resFunctor N.subtype).map f) q := by
-  have h := (forget₂ (Rep.{u} k (G ⧸ N))
-    (ModuleCat.{u} k)).map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv
-      _ _ (forgetHochschildSerreComplexIso N P A) (forgetHochschildSerreComplexIso N P B)
-      (forgetHochschildSerreComplexIso_hom_naturality N P f) q
-  have h' := groupHomologyIso_inv_naturality ((resFunctor N.subtype).map f) q
-    ((resFunctor N.subtype).mapProjectiveResolution P)
-  simp only [forgetHomologyHochschildSerreComplexIso, Iso.trans_hom, Iso.symm_hom,
-    homologyMapIso_hom, Category.assoc, Iso.app_inv]
-  rw [reassoc_of% h, h']
-
-variable {A} in
 /-- The identification of the homology of the Hochschild–Serre complex with the homology of `N` is
 natural in the representation. -/
 @[reassoc]
@@ -405,13 +390,19 @@ theorem homologyHochschildSerreComplexIso_hom_naturality {B : Rep.{u} k G} (f : 
         (homologyHochschildSerreComplexIso N P B q).hom =
       (homologyHochschildSerreComplexIso N P A q).hom ≫
         (quotientConjNormalFunctor k N q).map f := by
+  have h₁ := (forget₂ (Rep.{u} k (G ⧸ N))
+    (ModuleCat.{u} k)).map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv
+      _ _ (forgetHochschildSerreComplexIso N P A) (forgetHochschildSerreComplexIso N P B)
+      (forgetHochschildSerreComplexIso_hom_naturality N P f) q
+  have h₂ := groupHomologyIso_inv_naturality ((resFunctor N.subtype).map f) q
+    ((resFunctor N.subtype).mapProjectiveResolution P)
+  have h₃ := (quotientConjNormalFunctorCompForget₂Iso k N q).hom.naturality f
+  rw [Functor.comp_map, Functor.comp_map, functor_map] at h₃
   apply (forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).map_injective
-  rw [Functor.map_comp, Functor.map_comp]
-  -- By definition, the linear maps underlying `homologyHochschildSerreComplexIso` and
-  -- `(quotientConjNormalFunctor k N q).map f` are `forgetHomologyHochschildSerreComplexIso` and the
-  -- map that `f` induces on `H_q(N, -)`. A rewrite does not apply, because the underlying module of
-  -- `(quotientConjNormalFunctor k N q).obj A` is `H_q(N, A)` only after unfolding.
-  exact map_comp_forgetHomologyHochschildSerreComplexIso_hom N P f q
+  rw [← cancel_mono ((quotientConjNormalFunctorCompForget₂Iso k N q).hom.app B), Functor.map_comp,
+    Functor.map_comp, Category.assoc, Category.assoc, h₃,
+    forget₂_map_homologyHochschildSerreComplexIso_hom,
+    reassoc_of% forget₂_map_homologyHochschildSerreComplexIso_hom N P A q, reassoc_of% h₁, h₂]
 
 end Homology
 
