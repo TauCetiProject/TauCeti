@@ -123,7 +123,7 @@ theorem isFiniteType_iff_exists_locallyGenerates {M : SheafOfModules.{u} R} :
     have : q.IsFiniteType := ⟨fun i ↦ ⟨inferInstanceAs (Finite (ULift (Fin (n i))))⟩⟩
     exact q.isFiniteType
 
-variable [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+variable [HasWeakSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
 
 /-- A quotient of a sheaf of modules of finite type is of finite type: sections which locally
 generate `M` map to sections which locally generate `N`. -/

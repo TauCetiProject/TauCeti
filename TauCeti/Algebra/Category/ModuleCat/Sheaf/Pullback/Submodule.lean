@@ -35,29 +35,6 @@ variable {C : Type*} [Category* C] {D : Type*} [Category* D]
   (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{u} J K).obj R)
   [(pushforward.{v} φ).IsRightAdjoint]
 
-omit [(pushforward.{v} φ).IsRightAdjoint] in
-/-- A morphism to the direct image of `P` whose sections lie in the submodule `N` of `P` factors
-through the direct image of `N`. -/
-private lemma exists_comp_pushforward_map_ι_eq {M : SheafOfModules.{v} S} {P : SheafOfModules.{v} R}
-    (N : P.Submodule) (η : M ⟶ (pushforward φ).obj P)
-    (h : ∀ (U : Cᵒᵖ) (m : M.val.obj U), η.val.app U m ∈ N.toSubmodule.obj (op (F.obj U.unop))) :
-    ∃ g : M ⟶ (pushforward φ).obj N.toSheafOfModules, g ≫ (pushforward φ).map N.ι = η := by
-  -- the direct image of `N`, as a submodule `N'` of the direct image of `P`
-  let j := ((pushforward φ).map N.ι).val
-  have hj (U : Cᵒᵖ) (s) : j.app U s = s.val := pushforward_map_val_app_apply φ N.ι U s
-  let N' : ((pushforward φ).obj P).val.Submodule := PresheafOfModules.Submodule.range j
-  have hj' (U : Cᵒᵖ) (s) : j.app U s ∈ N'.obj U :=
-    PresheafOfModules.Submodule.mem_range_obj.mpr ⟨s, rfl⟩
-  have : IsIso (N'.lift j hj') :=
-    N'.isIso_lift j _ (fun U a b hab ↦ Subtype.ext (by rwa [hj, hj] at hab)) fun _ _ ↦
-      PresheafOfModules.Submodule.mem_range_obj.mp
-  have hη (U : Cᵒᵖ) (m) : η.val.app U m ∈ N'.obj U :=
-    PresheafOfModules.Submodule.mem_range_obj.mpr ⟨⟨_, h U m⟩, hj U _⟩
-  refine ⟨⟨N'.lift η.val hη ≫ inv (N'.lift j hj')⟩, hom_ext ?_⟩
-  have h₁ : inv (N'.lift j hj') ≫ j = N'.ι := by rw [IsIso.inv_comp_eq, N'.lift_ι]
-  rw [comp_val, Category.assoc, h₁]
-  exact N'.lift_ι η.val _
-
 variable {φ}
 
 /-- A morphism `ψ` out of the inverse image `φ^* M` has all its sections in a submodule `N` of its

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Derived
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Derived.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Double
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
 
@@ -177,15 +177,20 @@ theorem homologyZeroDerivedPullbackSingleIso_hom_app_eq :
         (doubleHomologyIso₁ (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero)
           (isColimitCoforkMapOfIsColimit' (pullback φ) S.zero hS.gIsCokernel)).hom := by
   have hne := ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero
+  -- the homology functors on complexes and on the derived category agree, compatibly with
+  -- `mapDoubleIso`
   have h := (homologyFunctorFactors (SheafOfModules.{u} (ringCatSheaf 𝒪Y)) 0).hom.naturality
     (mapDoubleIso (pullback φ) S.f ComplexShape.up_rel_neg_one_zero hne).hom
   rw [Functor.comp_map, HomologicalComplex.homologyFunctor_map] at h
+  -- replace `M₃` by its resolution `M₁ ⟶ M₂`, on which both sides are induced by the comparison of
+  -- the derived with the termwise pullback
   rw [← cancel_epi ((homologyFunctor _ 0).map ((derivedPullback φ).map
       (hS.singleIsoDouble ComplexShape.up_rel_neg_one_zero).inv)), ← Functor.map_comp_assoc,
     map_singleIsoDouble_inv_comp_derivedPullbackToDouble, hS.singleIsoDouble_inv,
-    map_comp_homologyZeroDerivedPullbackSingleIso_hom_app, Functor.map_comp_assoc,
-    reassoc_of% h, map_doubleToSingle_comp_singleMapHomologicalComplex_hom, homologyMap_comp,
-    Category.assoc, homologyFunctorSingleIso_hom_app,
+    map_comp_homologyZeroDerivedPullbackSingleIso_hom_app, Functor.map_comp_assoc, reassoc_of% h]
+  -- it remains to compare the map from `f^* M₁ ⟶ f^* M₂` to its cokernel `f^* M₃` on homology
+  rw [map_doubleToSingle_comp_singleMapHomologicalComplex_hom, homologyMap_comp, Category.assoc,
+    homologyFunctorSingleIso_hom_app,
     homologyMap_doubleToSingle_comp_singleObjHomologySelfIso_hom _ hne _ _ _
       (isColimitCoforkMapOfIsColimit' (pullback φ) S.zero hS.gIsCokernel)]
 

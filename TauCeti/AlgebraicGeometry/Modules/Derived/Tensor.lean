@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.DerivedTensor
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Derived.Tensor
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 

@@ -155,6 +155,7 @@ theorem extensionIsoImage_inv_ι : (extensionIsoImage 𝒥 f).inv ≫ (𝒥.exte
 /-- The ideal sheaf `𝒥 𝒪_Z` kills the kernel of `f^* 𝒥 ⟶ f^* 𝒪_X`. -/
 theorem extension_le_annihilator_kernel_pullback_map_ι : 𝒥.extension f ≤
     SheafOfModules.annihilator (R := Z.sheaf) (kernel ((Modules.pullback f).map 𝒥.ι)) :=
+  -- `Modules.pullback f` is by definition the inverse image along `toRingCatSheafHom f`
   extension_le_iff.mpr fun _ _ hs ↦ app_mem_annihilator_sections_kernel_pullback_map_ι
     (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) 𝒥 (toRingCatSheafHom f) hs
 

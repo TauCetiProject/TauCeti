@@ -244,10 +244,12 @@ lemma map_comp_homologyZeroDerivedPullbackSingleIso_hom_app
   have h₂ := (homologyFunctorFactors _ 0).hom.naturality
     (((pullback φ).mapHomologicalComplex (.up ℤ)).map q)
   dsimp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map] at h₁ h₂
+  -- `singleFunctorIsoCompQ` cancels, so that the left hand side is the comparison for `M` after `q`
   have h₃ : (Q.map q ≫ (singleFunctorIsoCompQ _ 0).inv.app M) ≫
       (singleFunctorIsoCompQ _ 0).hom.app M = Q.map q := by
     rw [Category.assoc, Iso.inv_hom_id_app]
     exact Category.comp_id _
+  -- by naturality (`h₁` and `h₂`) `q` moves past the comparison and past `homologyFunctorFactors`
   rw [homologyZeroDerivedPullbackSingleIso_hom_app, ← Functor.map_comp_assoc,
     ← Functor.map_comp_assoc, h₃, h₁, Functor.map_comp_assoc, reassoc_of% h₂,
     HomologicalComplex.homologyMap_comp, Category.assoc]

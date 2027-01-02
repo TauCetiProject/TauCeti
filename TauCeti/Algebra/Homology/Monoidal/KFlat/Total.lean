@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.Basic
 public import TauCeti.CategoryTheory.Limits.Constructions.Countable
 import TauCeti.Algebra.Homology.ComplexShape.Basic
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
+import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
 import TauCeti.Algebra.Homology.TotalComplex.ObjectProperty
 import TauCeti.Algebra.Homology.TotalComplex.SingleRow
 
@@ -125,22 +126,18 @@ theorem isKFlat_double_of_flat [∀ K L : CochainComplex C ℤ, HasTensor K L] {
     IsKFlat (double g hij) := by
   let P : ObjectProperty C := fun X ↦ PreservesFiniteLimits (tensorLeft X) ∧
     PreservesFiniteColimits (tensorLeft X)
-  have hP {X Y : C} (e : X ≅ Y) (h : P X) : P Y :=
+  have : P.IsClosedUnderIsomorphisms := ⟨fun e h ↦
     have := h.1
     have := h.2
     ⟨preservesFiniteLimits_of_natIso ((curriedTensor C).mapIso e),
-      preservesFiniteColimits_of_natIso ((curriedTensor C).mapIso e)⟩
-  have h (k : ℤ) : P ((double g hij).X k) := by
-    by_cases h₀ : k = i
-    · subst h₀
-      exact hP (doubleXIso₀ g hij).symm ⟨inferInstance, inferInstance⟩
-    by_cases h₁ : k = j
-    · subst h₁
-      exact hP (doubleXIso₁ g hij (ComplexShape.ne_of_up_rel hij)).symm
-        ⟨inferInstance, inferInstance⟩
-    · have hz := (curriedTensor C).map_isZero (isZero_double_X g hij k h₀ h₁)
-      exact ⟨⟨fun J _ _ ↦ Functor.preservesLimitsOfShape_of_isZero _ hz J⟩,
-        ⟨fun J _ _ ↦ Functor.preservesColimitsOfShape_of_isZero _ hz J⟩⟩
+      preservesFiniteColimits_of_natIso ((curriedTensor C).mapIso e)⟩⟩
+  have : P.ContainsZero := ⟨_, isZero_zero C,
+    have hz := (curriedTensor C).map_isZero (isZero_zero C)
+    ⟨⟨fun J _ _ ↦ Functor.preservesLimitsOfShape_of_isZero _ hz J⟩,
+      ⟨fun J _ _ ↦ Functor.preservesColimitsOfShape_of_isZero _ hz J⟩⟩⟩
+  have h := (termsIn_double_iff (P := P) g hij (ComplexShape.ne_of_up_rel hij)).mpr
+    ⟨⟨inferInstance, inferInstance⟩, ⟨inferInstance, inferInstance⟩⟩
+  rw [termsIn_iff] at h
   have := fun k ↦ (h k).1
   have := fun k ↦ (h k).2
   exact isKFlat_of_bounded_flat (double g hij) i j

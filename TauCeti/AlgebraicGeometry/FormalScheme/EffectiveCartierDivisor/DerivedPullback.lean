@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.EffectiveCartierDivisor
 public import TauCeti.AlgebraicGeometry.FormalScheme.IdealSheaf.DerivedPullback
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Dualizable
 
 /-!
 # Derived inverse images of structure sheaves of effective Cartier divisors
@@ -32,7 +31,7 @@ two-term complex `𝒥 ⟶ 𝒪_X` is K-flat. Therefore it computes the whole of
 
 public section
 
-open CategoryTheory Limits MonoidalCategory
+open CategoryTheory Limits
 
 universe w w' u
 
@@ -41,12 +40,6 @@ namespace TauCeti.FormalScheme.IdealSheafData
 open _root_.SheafOfModules.Submodule TauCeti.SheafOfModules
 
 variable {X Z : FormalScheme.{u}} {𝒥 : X.IdealSheafData}
-
-/-- The ideal sheaf of an effective Cartier divisor is flat. -/
-theorem IsEffectiveCartier.preservesFiniteLimits_tensorLeft (h : 𝒥.IsEffectiveCartier) :
-    PreservesFiniteLimits (tensorLeft 𝒥.toSheafOfModules) :=
-  SheafOfModules.preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) _
-    h.isFiniteLocallyFree
 
 variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Z.Modules]
 
