@@ -21,8 +21,10 @@ For a commutative `R`-algebra `B`, the extension of scalars `B ⊗[R] sl n R` of
 trace-zero matrices over `R` is the Lie algebra `sl n B`, by `b ⊗ x ↦ b x`
 (`LieAlgebra.SpecialLinear.baseChangeEquiv`). This needs no hypothesis on `R` or on the matrix size:
 a matrix unit `Eᵢᵢ` splits the trace, so `sl n R` is a direct summand of the matrices. The
-isomorphism is natural in `B` (`LieAlgebra.SpecialLinear.coe_baseChangeEquiv_map`), also for linear
-maps such as the derivations of `B` (`LieAlgebra.SpecialLinear.coe_baseChangeEquiv_rTensor`).
+isomorphism is the restriction of `B ⊗[R] Matrix n n R ≃ Matrix n n B`
+(`LieAlgebra.SpecialLinear.coe_baseChangeEquiv`). It is natural in `B`
+(`LieAlgebra.SpecialLinear.coe_baseChangeEquiv_map`), also for linear maps such as the derivations
+of `B` (`LieAlgebra.SpecialLinear.coe_baseChangeEquiv_rTensor`).
 -/
 
 public section
@@ -127,8 +129,10 @@ def baseChangeEquiv : B ⊗[R] sl n R ≃ₗ⁅B⁆ sl n B :=
 
 variable {R B n}
 
-/-- The matrix of an element of `B ⊗ sl n R` is that of its image in `B ⊗ Matrix n n R`. -/
-private theorem coe_baseChangeEquiv (u : B ⊗[R] sl n R) :
+/-- The extension of scalars of `sl n R` is compatible with that of all matrices: the matrix of an
+element of `B ⊗ sl n R` is that of its image in `B ⊗ Matrix n n R`. -/
+-- Not a `simp` lemma: it would preempt the more specific `simp` lemmas on this matrix below.
+theorem coe_baseChangeEquiv (u : B ⊗[R] sl n R) :
     (baseChangeEquiv R B n u : Matrix n n B) =
       TauCeti.Algebra.matrixBaseChangeAlgEquiv R B n
         (((sl n R).incl : sl n R →ₗ[R] Matrix n n R).baseChange B u) :=
