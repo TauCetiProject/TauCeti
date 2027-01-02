@@ -245,6 +245,7 @@ theorem one_mem_closure_deltaDomain (hφ : φ < π) (hR : 1 ≤ R) :
 
 /-- The vertex belongs to the closure exactly when the angle is less than `π` and the
 disc reaches the vertex. -/
+@[simp]
 theorem one_mem_closure_deltaDomain_iff :
     (1 : ℂ) ∈ closure (deltaDomain φ R) ↔ φ < π ∧ 1 ≤ R := by
   refine ⟨fun hcl ↦ ⟨?_, ?_⟩, fun h ↦ one_mem_closure_deltaDomain h.1 h.2⟩

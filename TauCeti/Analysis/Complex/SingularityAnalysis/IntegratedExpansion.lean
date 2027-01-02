@@ -40,8 +40,8 @@ corresponding termwise differentiation is
 ## Main results
 
 * `TauCeti.integral_add_sum_isBigO_of_lt_neg_one`: the integrated expansion for `A < -1`.
-* `TauCeti.intervalIntegrable_sub_sum_sub_inv`: for `-1 < A`, the integrand of `L₀` is integrable
-  on `[0, 1]`.
+* `TauCeti.intervalIntegrable_sub_sum_sub_inv`: for `-1 < A`, `φ < π` and `1 ≤ R`,
+  the integrand of `L₀` is integrable on `[0, 1]`.
 * `TauCeti.integral_add_sum_add_log_sub_isBigO_of_neg_one_lt`: the integrated expansion with its
   constant `L₀` for `-1 < A`.
 
@@ -244,7 +244,8 @@ theorem integral_add_sum_add_log_sub_isBigO_of_neg_one_lt [CompleteSpace E] (hφ
   obtain ⟨hφπ, hR⟩ := one_mem_closure_deltaDomain_iff.mp
     (mem_closure_iff_nhdsWithin_neBot.2 hne)
   have hrem := hf.sub (differentiableOn_sum_add_inv hφ s a c b)
-  -- The constant is `∫₀¹` of the remainder plus the integrals `cᵢ / (aᵢ + 1)` of all terms.
+  -- Subtracting the values of the power primitives at `0` contributes `cᵢ / (aᵢ + 1)`
+  -- for each index, even when the corresponding power is not integrable at `1`.
   have hL : ∑ i ∈ s with (a i).re ≤ -1, (a i + 1)⁻¹ • c i + ∫ t in (0 : ℝ)..1, (f t -
         (∑ i ∈ s with (a i).re ≤ -1, (1 - (t : ℂ)) ^ a i • c i + (1 - (t : ℂ))⁻¹ • b)) =
       (∫ t in (0 : ℝ)..1, (f t - (∑ i ∈ s, (1 - (t : ℂ)) ^ a i • c i + (1 - (t : ℂ))⁻¹ • b))) +
