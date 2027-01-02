@@ -68,6 +68,8 @@ expected products without any independence assumption.
   `∫⁻ k g ≤ (∫⁻ k ^ (1 - 1/p)⁻¹) ^ (1 - 1/p) * ‖g‖_p`.
 * `TauCeti.lintegral_rpow_sub_one_mul_le`: Hölder's inequality
   `∫⁻ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P` for `P ≥ 1`.
+* `TauCeti.lintegral_rpow_le_of_le_mul_lintegral_mul_rpow`: Hölder's inequality with cancellation,
+  `∫⁻ B ^ r ≤ c ∫⁻ G B ^ (r - 1)` with `∫⁻ B ^ r` finite gives `∫⁻ B ^ r ≤ c ^ r ∫⁻ G ^ r`.
 * `TauCeti.integral_rpow_mul_rpow_le`: Hölder's inequality `∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`
   for nonnegative integrable real functions and exponents with `p + q = 1`.
 * `TauCeti.lintegral_rpow_le_rpow_mul_rpow`: log-convexity of moments,
@@ -247,6 +249,28 @@ theorem lintegral_rpow_sub_one_mul_le {h φ : β → ℝ≥0∞} (hh : AEMeasura
   rw [mul_comm, ← ENNReal.rpow_mul]
   congr 2
   field_simp
+
+/-- **Hölder's inequality with cancellation of a finite factor.** If `∫⁻ B ^ r` is finite and
+`∫⁻ B ^ r ≤ c ∫⁻ G B ^ (r - 1)` for some `1 ≤ r`, then `∫⁻ B ^ r ≤ c ^ r ∫⁻ G ^ r`. This turns
+Garsia-type inequalities, proved for truncations, into `Lʳ` bounds. -/
+theorem lintegral_rpow_le_of_le_mul_lintegral_mul_rpow {B G : β → ℝ≥0∞} (hB : AEMeasurable B ν)
+    (hG : AEMeasurable G ν) {r : ℝ} (hr : 1 ≤ r) (hI : ∫⁻ y, B y ^ r ∂ν ≠ ∞) {c : ℝ≥0∞}
+    (h : ∫⁻ y, B y ^ r ∂ν ≤ c * ∫⁻ y, G y * B y ^ (r - 1) ∂ν) :
+    ∫⁻ y, B y ^ r ∂ν ≤ c ^ r * ∫⁻ y, G y ^ r ∂ν := by
+  have hr0 : 0 < r := by linarith
+  -- Hölder's inequality bounds the right side by
+  -- `c (∫⁻ G ^ r) ^ (1 / r) (∫⁻ B ^ r) ^ (1 - 1 / r)`, and the finite factor cancels.
+  have holder : ∫⁻ y, G y * B y ^ (r - 1) ∂ν ≤
+      (∫⁻ y, G y ^ r ∂ν) ^ (1 / r) * (∫⁻ y, B y ^ r ∂ν) ^ (1 - r⁻¹) := by
+    rcases hr.eq_or_lt with rfl | hr1
+    · simp
+    rw [show 1 - r⁻¹ = (r - 1) / r by field_simp, ← one_div_div r (r - 1)]
+    exact ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow
+      (Real.HolderConjugate.conjExponent hr1) hG hB
+  refine (ENNReal.le_rpow_of_le_mul_rpow_one_sub_inv hr0 hI
+    ((h.trans (mul_le_mul_right holder _)).trans_eq (mul_assoc _ _ _).symm)).trans_eq ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hr0.le, ← ENNReal.rpow_mul, one_div_mul_cancel hr0.ne',
+    ENNReal.rpow_one]
 
 /-- **Hölder's inequality with weights summing to one.** For nonnegative integrable real functions
 `f` and `g` and exponents `p, q ≥ 0` with `p + q = 1`,

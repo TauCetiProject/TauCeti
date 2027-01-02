@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.SquareFunction.Basic
+import TauCeti.Analysis.Normed.Group.ENorm
+import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.MaximalInequality.DualDoob
 import TauCeti.Probability.Martingale.OnCover.OperatorField
 import TauCeti.Probability.Martingale.Subordination.L2
 import TauCeti.Probability.Martingale.Transform.Maximal.Extrapolation
+import TauCeti.Probability.Process.Adapted
 
 /-!
 # The Davis inequality for Hilbert-valued martingales
@@ -26,9 +30,21 @@ endpoint `p = 1`, which the square-function estimates for `p > 1`
 summed over the sequence. Complex Hilbert spaces are covered through their underlying real inner
 product.
 
+For a countable family of martingales `f k` on a common filtration, the sum over `k` of the
+maximal functions is bounded in `Lᵖ`, `1 ≤ p < ∞`, by `339 p / 2` times the sum of the square
+functions; both sums are taken in `ℝ≥0∞`, so no summability over the family is assumed. When the
+`f k` are the coordinates of an `ℓ¹`-valued martingale, the left side is the `Lᵖ` norm of the sum of
+its coordinatewise running maxima, and the estimate gives the lower randomized martingale estimate
+for `ℓ¹`.
+
 ## Main results
 
 * `MeasureTheory.Martingale.eLpNorm_iSup_eNorm_le_jumpNorm_two`: the Davis inequality.
+* `MeasureTheory.Martingale.setLIntegral_iSup_eNorm_sub_le_jumpNorm_two`: the conditional Davis
+  inequality at `p = 1`, for the path restarted at a time `j` and observed on an event known at
+  time `j`.
+* `TauCeti.eLpNorm_tsum_iSup_eNorm_le_tsum_jumpNorm_two`: the Davis inequality for countable
+  families of martingales.
 
 ## Implementation notes
 
@@ -44,12 +60,20 @@ theorem for maximal martingale transforms
 Davis decomposition, turns this single bound into the strong bound from `Hᵖ` to `Lᵖ` at every
 finite `p ≥ 1`.
 
+For a family, the sum over `k` of the running maxima strictly before each time is an increasing
+predictable process. On an event known at time `j`, its increase after `j` is bounded by the
+maximal functions of the paths restarted at time `j` from their previous values, so the conditional
+Davis inequality at `p = 1`, summed over the family, dominates the conditional tails by `339 / 2`
+times the sum of the square functions. Garsia's lemma
+(`TauCeti.eLpNorm_le_mul_eLpNorm_of_forall_setLIntegral_tsub_le`) turns this into the `Lᵖ` bound.
+
 ## References
 
 * B. Davis, *On the integrability of the martingale square function*, Israel J. Math. 8 (1970),
   187–190.
 * D. L. Burkholder, *Distribution function inequalities for martingales*, Ann. Probab. 1 (1973),
   19–42.
+* A. M. Garsia, *Martingale Inequalities: Seminar Notes on Recent Progress*, W. A. Benjamin, 1973.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I: Martingales
   and Littlewood–Paley Theory*, Springer, 2016, §3.4 and Theorem 3.5.4, pp. 218–234.
 -/
@@ -191,3 +215,121 @@ theorem MeasureTheory.Martingale.eLpNorm_iSup_eNorm_le_jumpNorm_two (hf : Martin
           (measurable_iSup_enorm fun j _ ↦ hu.stronglyAdapted j).aestronglyMeasurable fun ω ↦ ?_
         simp only [eNorm_eq_self]
         exact iSup₂_le fun j _ ↦ TauCeti.eNorm_hilbertSquareFunctionLift_le f n _ ω
+
+/-! ### Sequences of martingales -/
+
+namespace TauCeti
+
+variable {F : Filtration ℕ m} [SigmaFiniteFiltration μ F] {f : ℕ → Ω → H}
+
+/-- **The conditional Davis inequality.** A martingale `f`, restarted at time `j` from an
+`F j`-measurable integrable value `c` and observed on an `F j`-measurable set `s`, has maximal
+function bounded in `L¹(s)` by `339 / 2` times the jump norm of the restarted path, which
+includes the initial jump `f j - c`. -/
+theorem _root_.MeasureTheory.Martingale.setLIntegral_iSup_eNorm_sub_le_jumpNorm_two
+    (hf : Martingale f F μ) (j N : ℕ) {c : Ω → H} (hc : StronglyMeasurable[F j] c)
+    (hci : Integrable c μ) {s : Set Ω} (hs : MeasurableSet[F j] s) :
+    ∫⁻ ω in s, ⨆ t ≤ N, ‖f (j + t) ω - c ω‖ₑ ∂μ ≤
+      .ofReal (339 / 2) * ∫⁻ ω in s, jumpNorm (fun t ω ↦ f (j + t) ω - c ω) N 2 ω ∂μ := by
+  have hτ : Monotone (j + ·) := fun _ _ h ↦ Nat.add_le_add_left h j
+  have hsF (t : ℕ) : MeasurableSet[F.comp hτ t] s := by
+    rw [Filtration.comp_apply]
+    exact F.mono (Nat.le_add_right j t) _ hs
+  -- The restarted path is a martingale for the shifted filtration, also under the restriction of
+  -- `μ` to `s`, which is known at every shifted time.
+  have hg : Martingale (fun t ω ↦ f (j + t) ω - c ω) (F.comp hτ) μ :=
+    (hf.comp hτ).sub (martingale_const_fun (F.comp hτ) μ
+      (by rw [Filtration.comp_apply, Nat.bot_eq_zero, add_zero]; exact hc) hci)
+  have : SigmaFiniteFiltration (μ.restrict s) (F.comp hτ) :=
+    ⟨fun t ↦ by rw [← restrict_trim _ _ (hsF t)]; infer_instance⟩
+  have hD := (hg.restrict hsF).eLpNorm_iSup_eNorm_le_jumpNorm_two le_rfl N
+  have hgm (t : ℕ) : AEStronglyMeasurable (fun ω ↦ f (j + t) ω - c ω) (μ.restrict s) :=
+    ((hg.stronglyMeasurable t).mono ((F.comp hτ).le t)).aestronglyMeasurable
+  rw [ENNReal.ofReal_one, eLpNorm_one_eq_lintegral_eNorm
+      (AEMeasurable.iSup fun t ↦ AEMeasurable.iSup fun _ ↦ (hgm t).eNorm).aestronglyMeasurable,
+    eLpNorm_one_eq_lintegral_eNorm
+      (aemeasurable_jumpNorm (fun t _ ↦ hgm t) 2).aestronglyMeasurable] at hD
+  simp only [eNorm_eq_self] at hD
+  rwa [show (113 : ℝ) * 1 * (1 + 1 / 2) = 339 / 2 by norm_num] at hD
+
+/-- The conditional tail inequality behind Garsia's lemma: on an `F j`-measurable set, the increase
+of the running maximum of `‖f‖` from the times before `j` to the times up to `n` is bounded in
+`L¹` by `339 / 2` times the jump norm of `f` up to `n`. -/
+private theorem setLIntegral_biSup_eNorm_tsub_le (hf : Martingale f F μ) {j n : ℕ}
+    (hjn : j ≤ n) {s : Set Ω} (hs : MeasurableSet[F j] s) :
+    ∫⁻ ω in s, ((⨆ i < n + 1, ‖f i ω‖ₑ) - ⨆ i < j, ‖f i ω‖ₑ) ∂μ ≤
+      .ofReal (339 / 2) * ∫⁻ ω in s, jumpNorm f n 2 ω ∂μ := by
+  -- Restart from `0` at time `0` and from the previous value otherwise.
+  cases j with
+  | zero =>
+    have h := hf.setLIntegral_iSup_eNorm_sub_le_jumpNorm_two 0 n stronglyMeasurable_zero
+      (integrable_zero _ _ _) hs
+    simp only [zero_add, Pi.zero_apply, sub_zero] at h
+    refine le_trans (lintegral_mono fun ω ↦ ?_) h
+    simp
+  | succ m =>
+    refine le_trans (lintegral_mono fun ω ↦ biSup_eNorm_tsub_biSup_eNorm_le (fun i ↦ f i ω)
+      (n := n) (le_iSup₂_of_le m m.lt_succ_self le_rfl)) ?_
+    refine (hf.setLIntegral_iSup_eNorm_sub_le_jumpNorm_two (m + 1) (n - (m + 1))
+      ((hf.stronglyMeasurable m).mono (F.mono m.le_succ)) (hf.integrable m) hs).trans ?_
+    gcongr with ω
+    exact jumpNorm_restart_le f zero_le_two hjn ω
+
+variable {κ : Type*} [Countable κ]
+
+/-- **The Davis inequality for sequences of martingales.** For a countable family of martingales
+`f k` with values in a real Hilbert space, on a common σ-finite filtration, and every `1 ≤ p < ∞`,
+the sum over `k` of the maximal functions `max_{j ≤ n} ‖f k j‖` is bounded in `Lᵖ` by
+`339 p / 2` times the sum over `k` of the square functions `jumpNorm (f k) n 2`, which include
+the initial values. Both sums are taken in `ℝ≥0∞`.
+
+For a single martingale this is the Davis inequality at `p = 1`. For martingales that are the
+coordinates of an `ℓ¹`-valued martingale, the left side is the `Lᵖ` norm of the sum of its
+coordinatewise running maxima; in general no summability over the family is assumed, and either
+sum may be infinite. -/
+theorem eLpNorm_tsum_iSup_eNorm_le_tsum_jumpNorm_two {f : κ → ℕ → Ω → H}
+    (hf : ∀ k, Martingale (f k) F μ) {p : ℝ} (hp : 1 ≤ p) (n : ℕ) :
+    eLpNorm (fun ω ↦ ∑' k, ⨆ j ≤ n, ‖f k j ω‖ₑ) (.ofReal p) μ ≤
+      .ofReal (339 / 2 * p) * eLpNorm (fun ω ↦ ∑' k, jumpNorm (f k) n 2 ω) (.ofReal p) μ := by
+  -- The predictable process of the sums of the running maxima strictly before each time.
+  set A : ℕ → Ω → ℝ≥0∞ := fun j ω ↦ ∑' k, ⨆ i < j, ‖f k i ω‖ₑ with hA
+  have hsucc (j : ℕ) : A (j + 1) = fun ω ↦ ∑' k, ⨆ i ≤ j, ‖f k i ω‖ₑ := by
+    simp only [hA, Nat.lt_succ_iff]
+  have hjm (k : κ) : AEMeasurable (jumpNorm (f k) n 2) μ :=
+    aemeasurable_jumpNorm (fun i _ ↦ ((hf k).stronglyMeasurable i).mono (F.le i)
+      |>.aestronglyMeasurable) 2
+  have hmax (k : κ) (j : ℕ) : AEMeasurable (fun ω ↦ (⨆ i < n + 1, ‖f k i ω‖ₑ) -
+      ⨆ i < j, ‖f k i ω‖ₑ) μ := by
+    refine (AEMeasurable.iSup fun i ↦ AEMeasurable.iSup fun _ ↦ ?_).sub
+      (AEMeasurable.iSup fun i ↦ AEMeasurable.iSup fun _ ↦ ?_) <;>
+    exact (((hf k).stronglyMeasurable i).mono (F.le i)).aestronglyMeasurable.eNorm
+  -- Sum the conditional tail inequalities over the family.
+  have htail (j : ℕ) (hj : j < n + 1) (s : Set Ω) (hs : MeasurableSet[F j] s) :
+      ∫⁻ ω in s, (A (n + 1) ω - A j ω) ∂μ ≤
+        ∫⁻ ω in s, .ofReal (339 / 2) * ∑' k, jumpNorm (f k) n 2 ω ∂μ :=
+    calc ∫⁻ ω in s, (A (n + 1) ω - A j ω) ∂μ
+        ≤ ∫⁻ ω in s, ∑' k, ((⨆ i < n + 1, ‖f k i ω‖ₑ) - ⨆ i < j, ‖f k i ω‖ₑ) ∂μ := by
+          refine lintegral_mono fun ω ↦ tsub_le_iff_right.2 ?_
+          rw [← tsum_add]
+          exact tsum_le_tsum fun k ↦ le_tsub_add
+      _ = ∑' k, ∫⁻ ω in s, ((⨆ i < n + 1, ‖f k i ω‖ₑ) - ⨆ i < j, ‖f k i ω‖ₑ) ∂μ :=
+          lintegral_tsum fun k ↦ (hmax k j).restrict
+      _ ≤ ∑' k, .ofReal (339 / 2) * ∫⁻ ω in s, jumpNorm (f k) n 2 ω ∂μ :=
+          tsum_le_tsum fun k ↦ setLIntegral_biSup_eNorm_tsub_le (hf k) (by omega) hs
+      _ = ∫⁻ ω in s, .ofReal (339 / 2) * ∑' k, jumpNorm (f k) n 2 ω ∂μ := by
+          rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+            lintegral_tsum fun k ↦ (hjm k).restrict, ENNReal.tsum_mul_left]
+  have key := eLpNorm_le_mul_eLpNorm_of_forall_setLIntegral_tsub_le (𝒢 := F) (A := A)
+    (n := n + 1) (ξ := fun ω ↦ .ofReal (339 / 2) * ∑' k, jumpNorm (f k) n 2 ω)
+    (by ext ω; simp [hA]) (fun ω i j hij ↦ tsum_le_tsum fun k ↦
+      biSup_mono fun _ h ↦ h.trans_le hij)
+    (fun j ↦ by
+      rw [hsucc j]
+      -- `Measurable.tsum` takes the σ-algebra as an instance.
+      let : MeasurableSpace Ω := F j
+      exact Measurable.tsum fun k ↦ StronglyAdapted.measurable_biSup_eNorm (hf k).stronglyAdapted j)
+    (aemeasurable_const.mul (AEMeasurable.tsum hjm)) htail (ENNReal.one_le_ofReal.2 hp)
+  rwa [hsucc n, eLpNorm_const_mul_ennreal (AEMeasurable.tsum hjm).aestronglyMeasurable,
+    ← mul_assoc, ← ENNReal.ofReal_mul (by linarith), mul_comm p] at key
+
+end TauCeti
