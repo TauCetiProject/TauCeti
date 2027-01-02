@@ -62,12 +62,7 @@ private theorem isInflation_biprod_lift_zero {X Y Z : C} {f : X ⟶ Y} {g : Y �
   have h₁ := E.isInflation_of_split_isInflation (split_isInflation_biprod_lift_id_right f)
   have h₂ := E.isInflation_comp _ _ h₁ (E.isInflation_id_biprod h Y)
   -- The shear `(y, z) ↦ (y, z - g y)` carries the inflation `(f, f ≫ g)` to `(f, 0)`.
-  let e : Y ⊞ Z ≅ Y ⊞ Z :=
-    { hom := biprod.lift biprod.fst (biprod.snd - biprod.fst ≫ g)
-      inv := biprod.lift biprod.fst (biprod.snd + biprod.fst ≫ g)
-      hom_inv_id := by ext <;> simp
-      inv_hom_id := by ext <;> simp }
-  have : IsIso e.hom := e.isIso_hom
+  let e : Y ⊞ Z ≅ Y ⊞ Z := Biprod.unipotentUpper (-g)
   have he : (biprod.lift f (𝟙 X) ≫ biprod.map (𝟙 Y) (f ≫ g)) ≫ e.hom = biprod.lift f 0 := by
     ext <;> simp [e]
   exact he ▸ E.isInflation_comp _ _ h₂ (E.isInflation_of_isIso e.hom)

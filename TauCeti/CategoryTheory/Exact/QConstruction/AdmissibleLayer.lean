@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.QConstruction.RankFiltration
 public import TauCeti.Order.Interval.Proper
 import TauCeti.CategoryTheory.Exact.Cancellation
-import TauCeti.CategoryTheory.Exact.QConstruction.Factorization
+import TauCeti.CategoryTheory.Exact.QConstruction.Opposite
 
 /-!
 # Comma categories of the Q-construction and admissible layers
@@ -147,6 +147,14 @@ theorem mapAdmissibleSubobject_ofInflation_mk {X Y L : C} {l : L ⟶ X} {hl : E.
   rw [← homMk_id_left (E.isDeflation_id X)]
   exact mapAdmissibleSubobject_homMk_mk (q := 𝟙 L) (.of_vert_isIso ⟨by simp⟩)
 
+/-- The reversed Q-morphism of a deflation `p : Y ↠ X` acts by pullback along `p`. -/
+theorem mapAdmissibleSubobject_ofDeflation_mk {X Y L N : C} {l : L ⟶ X} {hl : E.IsInflation l}
+    {p : Y ⟶ X} {hp : E.IsDeflation p} {j : N ⟶ Y} {q : N ⟶ L} (sq : IsPullback j q p l) :
+    mapAdmissibleSubobject (ofDeflation p hp) (.mk l hl) =
+      .mk j (E.isInflation_of_isPullback sq hl hp) := by
+  rw [← homMk_id_right p hp (E.isInflation_id Y), mapAdmissibleSubobject_homMk_mk sq]
+  simp only [Category.comp_id]
+
 /-- The Q-morphism of a span `X ↞ M ↣ Y` sends the whole subobject of `X` to `M`. -/
 @[simp]
 theorem mapAdmissibleSubobject_homMk_top {X Y M : C} {p : M ⟶ X} {hp : E.IsDeflation p}
@@ -164,6 +172,34 @@ theorem mapAdmissibleSubobject_homMk_bot {X Y K M : C} {k : K ⟶ M} {p : M ⟶ 
   rw [← homFromZeroEquiv_ofInflation (hi := E.isInflation_zero X), ← homFromZeroEquiv_comp,
     ← ofDeflation_comp_ofInflation, ← Category.assoc, ofInflation_zero_comp_ofDeflation h,
     homMk_comp_ofInflation, homFromZeroEquiv_homMk]
+
+/-- The Q-morphism of an inflation `i : X ↣ Y` sends the whole subobject of `X` to `X`. -/
+@[simp]
+theorem mapAdmissibleSubobject_ofInflation_top {X Y : C} {i : X ⟶ Y} {hi : E.IsInflation i} :
+    mapAdmissibleSubobject (ofInflation i hi) ⊤ = .mk i hi := by
+  rw [← homMk_id_left (E.isDeflation_id X), mapAdmissibleSubobject_homMk_top]
+
+/-- The Q-morphism of an inflation preserves the zero subobject. -/
+@[simp]
+theorem mapAdmissibleSubobject_ofInflation_bot {X Y : C} {i : X ⟶ Y} {hi : E.IsInflation i} :
+    mapAdmissibleSubobject (ofInflation i hi) ⊥ = ⊥ := by
+  rw [← homFromZeroEquiv_ofInflation (hi := E.isInflation_zero X), ← homFromZeroEquiv_comp,
+    ← ofInflation_comp, homFromZeroEquiv_ofInflation]
+
+/-- The reversed Q-morphism of a deflation preserves the whole subobject. -/
+@[simp]
+theorem mapAdmissibleSubobject_ofDeflation_top {X Y : C} {p : Y ⟶ X} {hp : E.IsDeflation p} :
+    mapAdmissibleSubobject (ofDeflation p hp) ⊤ = ⊤ := by
+  rw [← homFromZeroEquiv_ofDeflation (hp := E.isDeflation_zero X), ← homFromZeroEquiv_comp,
+    ← ofDeflation_comp, homFromZeroEquiv_ofDeflation]
+
+/-- The reversed Q-morphism of a deflation `p` sends the zero subobject to the kernel of `p`. -/
+theorem mapAdmissibleSubobject_ofDeflation_bot {X Y K : C} {k : K ⟶ Y} {p : Y ⟶ X}
+    {hkp : k ≫ p = 0} (h : E.Conflation (ShortComplex.mk k p hkp)) :
+    mapAdmissibleSubobject (ofDeflation p (E.isDeflation_g h)) ⊥ = .mk k (E.isInflation_f h) := by
+  rw [← homMk_id_right p (E.isDeflation_g h) (E.isInflation_id Y),
+    mapAdmissibleSubobject_homMk_bot h]
+  simp only [Category.comp_id]
 
 /-! ### The layer of a Q-morphism -/
 
@@ -212,11 +248,7 @@ theorem layer_eq_top_iff {X Y : C} (f : mk E X ⟶ mk E Y) : layer f = ⊤ ↔ I
     AdmissibleSubobject.mk_eq_bot_iff]
   refine and_congr_left fun _ ↦ ⟨fun hk ↦ ?_, fun _ ↦ ?_⟩
   · have hk : k = 0 := (cancel_mono i).1 (hk.trans zero_comp.symm)
-    have : Mono p := Preadditive.mono_of_cancel_zero p fun g hg ↦ by
-      rw [← hpair.lift_f g hg]
-      exact (congrArg _ hk).trans comp_zero
-    have := hp.isRegularEpi
-    exact isIso_of_mono_of_strongEpi p
+    exact CokernelCofork.IsColimit.isIso_π _ hpair.gIsCokernel hk
   · rw [(cancel_mono p).1 (hkp.trans zero_comp.symm), zero_comp]
 
 /-- Every interval of admissible subobjects of `Y` is a layer, if inflations can be cancelled. -/
@@ -326,6 +358,12 @@ theorem layer_ne_top_iff (ρ : E.RankFunction) {X Y : C} (f : mk E X ⟶ mk E Y)
   rw [Ne, layer_eq_top_iff, isIso_iff_rank_eq ρ, obj_mk, obj_mk]
   exact (rank_le_of_hom ρ f).lt_iff_ne.symm
 
+/-- Let `Y` have rank `m + 1`. The source of a Q-morphism to `Y` has rank at most `m` exactly when
+the layer of the Q-morphism is proper. -/
+theorem rankFiltration_iff_layer_ne_top (ρ : E.RankFunction) {m : ℕ} {X Y : C} (hY : ρ Y = m + 1)
+    (f : mk E X ⟶ mk E Y) : rankFiltration ρ m (mk E X) ↔ layer f ≠ ⊤ := by
+  rw [rankFiltration_iff, layer_ne_top_iff ρ, hY, Nat.lt_succ_iff, obj_mk]
+
 /-- Let `Y` have rank `m + 1`. The functor from the comma category over `Y` of the `m`-th stage of
 the rank filtration to the partial order of proper intervals of admissible subobjects of `Y`, which
 sends a Q-morphism to its layer. -/
@@ -333,9 +371,7 @@ noncomputable def properLayerFunctor (ρ : E.RankFunction) {m : ℕ} {Y : C} (hY
     CostructuredArrow (rankFiltration ρ m).ι (mk E Y) ⥤
       ProperInterval (E.AdmissibleSubobject Y) where
   obj A := ⟨(layerFunctor E Y).obj ((CostructuredArrow.toOver _ _).obj A),
-    (layer_ne_top_iff ρ (X := A.left.obj.obj) A.hom).2 (by
-      have := rankFiltration_iff.1 A.left.property
-      lia)⟩
+    (rankFiltration_iff_layer_ne_top ρ hY (X := A.left.obj.obj) A.hom).1 A.left.property⟩
   map g := homOfLE (leOfHom ((CostructuredArrow.toOver _ _ ⋙ layerFunctor E Y).map g))
 
 variable (ρ : E.RankFunction) {m : ℕ} {Y : C} (hY : ρ Y = m + 1)
@@ -361,8 +397,7 @@ instance essSurj_properLayerFunctor [E.inflations.HasOfPostcompProperty E.inflat
   mem_essImage := by
     rintro ⟨I, hI⟩
     obtain ⟨X, f, rfl⟩ := layer_surjective I
-    have hX : rankFiltration ρ m (mk E X) :=
-      rankFiltration_iff.2 (Nat.lt_succ_iff.1 (((layer_ne_top_iff ρ f).1 hI).trans_eq hY))
+    have hX : rankFiltration ρ m (mk E X) := (rankFiltration_iff_layer_ne_top ρ hY f).2 hI
     exact (properLayerFunctor ρ hY).obj_mem_essImage
       (CostructuredArrow.mk (Y := (⟨mk E X, hX⟩ : (rankFiltration ρ m).FullSubcategory)) f)
 

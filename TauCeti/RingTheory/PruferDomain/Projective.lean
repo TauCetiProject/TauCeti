@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Projective
-public import TauCeti.Algebra.Module.Submodule.Saturation
+public import TauCeti.Algebra.Module.LocalizedModule.Saturation
 public import TauCeti.RingTheory.PruferDomain.Basic
 import TauCeti.RingTheory.FractionalIdeal.FiniteProjective
 import TauCeti.RingTheory.PruferDomain.Flat
@@ -29,6 +29,8 @@ projective.
 * `Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivisors`: over a Prüfer domain,
   the quotient of a finitely generated module by a submodule is projective exactly when the
   submodule is saturated.
+* `Submodule.projective_quotient_comap_restrictScalars`: for a subspace `W` of the localization of a
+  finitely generated module `M`, the quotient of `M` by the preimage of `W` is projective.
 * `TauCeti.IsPruferDomain.of_forall_projective_span_pair`: if every ideal of `R` with two
   generators is projective, then `R` is a Prüfer domain.
 * `TauCeti.isPruferDomain_iff_projective_of_finite_isTorsionFree`: `R` is a Prüfer domain exactly
@@ -64,6 +66,17 @@ theorem _root_.Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivi
     Module.Projective R (M ⧸ N) ↔ (Submodule.saturation (nonZeroDivisors R)).IsClosed N := by
   rw [Submodule.isClosed_saturation_nonZeroDivisors_iff]
   exact ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
+
+/-- Let `M` be a finitely generated module over a Prüfer domain `R`, and let `f : M → N` be its
+localization at the nonzero elements. The quotient of `M` by the preimage of a subspace `W` of `N`
+is projective. -/
+theorem _root_.Submodule.projective_quotient_comap_restrictScalars [IsPruferDomain R]
+    {K M N : Type*} [CommSemiring K] [Algebra R K] [IsLocalization (nonZeroDivisors R) K]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [AddCommMonoid N] [Module R N] [Module K N]
+    [IsScalarTower R K N] (f : M →ₗ[R] N) [IsLocalizedModule (nonZeroDivisors R) f]
+    (W : Submodule K N) : Module.Projective R (M ⧸ (W.restrictScalars R).comap f) :=
+  Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivisors.2
+    (Submodule.isClosed_saturation_comap K _ f W)
 
 /-- If every ideal of `R` with two generators is projective, then `R` is a Prüfer domain. -/
 theorem IsPruferDomain.of_forall_projective_span_pair

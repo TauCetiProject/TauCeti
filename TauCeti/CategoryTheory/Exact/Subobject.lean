@@ -75,7 +75,8 @@ noncomputable def mk (i : X ⟶ Y) (hi : E.IsInflation i) : E.AdmissibleSubobjec
   ⟨Subobject.mk i, (E.isInflation_arrow_mk_iff i).2 hi⟩
 
 @[simp]
-theorem coe_mk (i : X ⟶ Y) (hi : E.IsInflation i) [Mono i] :
+theorem coe_mk (i : X ⟶ Y) (hi : E.IsInflation i) :
+    haveI := hi.mono
     (mk i hi : Subobject Y) = Subobject.mk i :=
   (rfl)
 

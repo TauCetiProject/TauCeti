@@ -36,7 +36,7 @@ generated.
 
 * `TauCeti.FiniteProjectiveModules.toLayerPoset K f hP`: the functor from the comma category to the
   poset of proper layers of `V`, for a localization `f : P → V` at the nonzero elements of `R`.
-* `TauCeti.FiniteProjectiveModules.spanOfLayer f hP I`: the object of the comma category given by a
+* `TauCeti.FiniteProjectiveModules.spanOfLayer f hP J`: the object of the comma category given by a
   layer.
 
 ## Main results
@@ -129,6 +129,7 @@ private theorem map_layer_homMk :
   ext1 <;> simp [mapAdmissibleSubobject_homMk_bot h, ← hk, LinearMap.range_comp]
 
 /-- The smaller subspace of the layer of a span `X ↞ M ↣ P` is spanned by the kernel of `M ↠ X`. -/
+@[simp]
 theorem fst_toLayerPoset_obj_spanOver :
     ((toLayerPoset K f hP).obj (spanOver hX hp hi)).val.fst =
       ((LinearMap.ker p.hom.hom).map i.hom.hom).localized' K R⁰ f := by
@@ -136,6 +137,7 @@ theorem fst_toLayerPoset_obj_spanOver :
   exact congrArg Prod.fst (map_layer_homMk K f hp hi)
 
 /-- The larger subspace of the layer of a span `X ↞ M ↣ P` is spanned by `M`. -/
+@[simp]
 theorem snd_toLayerPoset_obj_spanOver :
     ((toLayerPoset K f hP).obj (spanOver hX hp hi)).val.snd =
       (LinearMap.range i.hom.hom).localized' K R⁰ f := by
@@ -148,31 +150,28 @@ end Span
 
 section Inverse
 
-/-- The intersection `W ∩ P` of a subspace `W` of `V = K ⊗ P` with `P` has projective quotient. -/
-theorem projective_quotient_comap (W : Submodule K V) :
-    Module.Projective R (P.obj ⧸ (W.restrictScalars R).comap f) :=
-  Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivisors.2
-    (Submodule.isClosed_saturation_comap K R⁰ f W)
+variable {K} (I : NonemptyInterval (Submodule K V))
 
-variable {K} (I : LayerPoset K V)
-
-/-- The quotient `(W₁ ∩ P) / (W₀ ∩ P)` of a layer `(W₀, W₁)` of `V = K ⊗ P`, as a finitely generated
+/-- The quotient `(W₁ ∩ P) / (W₀ ∩ P)` of subspaces `W₀ ≤ W₁` of `V = K ⊗ P`, as a finitely generated
 projective module. -/
 abbrev layerQuotient : (finiteProjectiveModules R).FullSubcategory :=
-  ⟨.of R ((I.val.snd.restrictScalars R).comap f ⧸
-      ((I.val.fst.restrictScalars R).comap f).submoduleOf ((I.val.snd.restrictScalars R).comap f)),
+  ⟨.of R ((I.snd.restrictScalars R).comap f ⧸
+      ((I.fst.restrictScalars R).comap f).submoduleOf ((I.snd.restrictScalars R).comap f)),
     by
-      have : Module.Finite R ((I.val.snd.restrictScalars R).comap f) :=
+      have : Module.Finite R ((I.snd.restrictScalars R).comap f) :=
         (finiteProjectiveModules_iff.1
-          (ofSubmodule _ (projective_quotient_comap K f I.val.snd)).property).1
-      refine finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite R (_ ⧸ _)), ?_⟩
-      exact Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivisors.2
-        (Submodule.isClosed_saturation_iff.2 fun r hr x ↦ Submodule.isClosed_saturation_iff.1
-          (Submodule.isClosed_saturation_comap K R⁰ f I.val.fst) r hr x)⟩
+          (ofSubmodule _ (Submodule.projective_quotient_comap_restrictScalars f I.snd)).property).1
+      refine finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite R (_ ⧸ _)),
+        Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivisors.2
+          (Submodule.isClosed_saturation_iff.2 fun r hr x hx ↦ ?_)⟩
+      rw [Submodule.mem_submoduleOf, Submodule.coe_smul] at hx
+      exact Submodule.mem_submoduleOf.2 (Submodule.isClosed_saturation_iff.1
+        (Submodule.isClosed_saturation_comap K R⁰ f I.fst) r hr x hx)⟩
 
-/-- The projection of `W₁ ∩ P` onto the quotient `(W₁ ∩ P) / (W₀ ∩ P)` of a layer `(W₀, W₁)`. -/
+/-- The projection of `W₁ ∩ P` onto the quotient `(W₁ ∩ P) / (W₀ ∩ P)`. -/
 abbrev layerProjection :
-    ofSubmodule _ (projective_quotient_comap K f I.val.snd) ⟶ layerQuotient f I :=
+    ofSubmodule _ (Submodule.projective_quotient_comap_restrictScalars f I.snd) ⟶
+      layerQuotient f I :=
   ObjectProperty.homMk (ModuleCat.ofHom (Submodule.mkQ _))
 
 /-- The projection of `W₁ ∩ P` onto `(W₁ ∩ P) / (W₀ ∩ P)` is a deflation. -/
@@ -181,31 +180,36 @@ theorem isDeflation_layerProjection :
   (finiteProjectiveModulesExactStructure_isDeflation_iff R _).2 (Submodule.mkQ_surjective _)
 
 /-- The layer of the span `(W₁ ∩ P) / (W₀ ∩ P) ↞ W₁ ∩ P ↣ P`, seen in `V`, is `(W₀, W₁)`. -/
-private theorem map_layer_layerProjection :
+theorem map_layer_layerProjection :
     (layer (homMk (layerProjection f I) (isDeflation_layerProjection f I) _
-      (isInflation_ofSubmoduleι _ (projective_quotient_comap K f I.val.snd)))).map
-        (OrderHom.ofClass (admissibleSubobjectOrderIsoSubmodule K f)) = I.val := by
-  have h : (I.val.fst.restrictScalars R).comap f ≤ (I.val.snd.restrictScalars R).comap f :=
-    Submodule.comap_mono I.val.fst_le_snd
+      (isInflation_ofSubmoduleι _
+        (Submodule.projective_quotient_comap_restrictScalars f I.snd)))).map
+        (OrderHom.ofClass (admissibleSubobjectOrderIsoSubmodule K f)) = I := by
+  have h : (I.fst.restrictScalars R).comap f ≤ (I.snd.restrictScalars R).comap f :=
+    Submodule.comap_mono I.fst_le_snd
   have hker : LinearMap.ker (layerProjection f I).hom.hom =
-      ((I.val.fst.restrictScalars R).comap f).submoduleOf _ := Submodule.ker_mkQ _
+      ((I.fst.restrictScalars R).comap f).submoduleOf _ := Submodule.ker_mkQ _
   ext1
   rw [map_layer_homMk, hker]
   refine Prod.ext ?_ ?_
-  · exact (congrArg _ ((Submodule.map_comap_subtype _ _).trans (inf_eq_right.2 h))).trans
+  · exact (congrArg _ ((Submodule.map_subtype_submoduleOf _ _).trans (inf_eq_left.2 h))).trans
       ((Submodule.localized'gi K R⁰ f).l_u_eq _)
   · exact (congrArg _ (Submodule.range_subtype _)).trans
       ((Submodule.localized'gi K R⁰ f).l_u_eq _)
+
+variable (J : LayerPoset K V)
 
 include hP in
 /-- If `P` has rank `m + 1`, the quotient `(W₁ ∩ P) / (W₀ ∩ P)` of a layer `(W₀, W₁) ≠ (0, V)` has
 rank at most `m`. -/
 theorem rankFiltration_layerQuotient : rankFiltration (rankFunction R) m
-    (mk (finiteProjectiveModulesExactStructure R) (layerQuotient f I)) := by
-  refine rankFiltration_iff.2 (Nat.lt_succ_iff.1 (((layer_ne_top_iff (rankFunction R)
-    (homMk (layerProjection f I) (isDeflation_layerProjection f I) _ (isInflation_ofSubmoduleι _
-      (projective_quotient_comap K f I.val.snd)))).1 fun h ↦ I.property ?_).trans_eq hP))
-  rw [← map_layer_layerProjection f I, h]
+    (mk (finiteProjectiveModulesExactStructure R) (layerQuotient f J.val)) := by
+  refine (rankFiltration_iff_layer_ne_top (rankFunction R) hP
+    (homMk (layerProjection f J.val) (isDeflation_layerProjection f J.val) _
+      (isInflation_ofSubmoduleι _
+        (Submodule.projective_quotient_comap_restrictScalars f J.val.snd)))).2
+    fun h ↦ J.property ?_
+  rw [← map_layer_layerProjection f J.val, h]
   ext1
   simp [Prod.ext_iff]
 
@@ -213,15 +217,15 @@ theorem rankFiltration_layerQuotient : rankFiltration (rankFunction R) m
 `(W₀, W₁)` of `V = K ⊗ P`. -/
 abbrev spanOfLayer : CostructuredArrow (rankFiltration (rankFunction R) m).ι
     (mk (finiteProjectiveModulesExactStructure R) P) :=
-  spanOver (rankFiltration_layerQuotient f hP I) (isDeflation_layerProjection f I)
-    (isInflation_ofSubmoduleι _ (projective_quotient_comap K f I.val.snd))
+  spanOver (rankFiltration_layerQuotient f hP J) (isDeflation_layerProjection f J.val)
+    (isInflation_ofSubmoduleι _ (Submodule.projective_quotient_comap_restrictScalars f J.val.snd))
 
 /-- **The inverse of `toLayerPoset` is `W ↦ W ∩ P`**: the layer of the span
 `(W₁ ∩ P) / (W₀ ∩ P) ↞ W₁ ∩ P ↣ P` is `(W₀, W₁)`. -/
 @[simp]
 theorem toLayerPoset_obj_spanOfLayer :
-    (toLayerPoset K f hP).obj (spanOfLayer f hP I) = I :=
-  Subtype.ext ((coe_toLayerPoset_obj K f hP _).trans (map_layer_layerProjection f I))
+    (toLayerPoset K f hP).obj (spanOfLayer f hP J) = J :=
+  Subtype.ext ((coe_toLayerPoset_obj K f hP _).trans (map_layer_layerProjection f J.val))
 
 end Inverse
 
