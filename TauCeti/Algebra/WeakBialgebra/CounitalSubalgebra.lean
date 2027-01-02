@@ -158,6 +158,117 @@ theorem targetCounit_coe (x : targetSubalgebra R A) :
 theorem sourceCounit_coe (x : sourceSubalgebra R A) :
     sourceCounit R (x : A) = x := mem_sourceSubalgebra_iff.mp x.property
 
+/-- The target projection is linear for left multiplication by the target base. -/
+@[simp]
+theorem targetCounit_targetCounit_mul (a b : A) :
+    targetCounit R (targetCounit R a * b) = targetCounit R a * targetCounit R b := by
+  rw [← targetCounit_mul_targetCounit]
+  exact mem_targetSubalgebra_iff.mp ((targetSubalgebra R A).mul_mem (by simp) (by simp))
+
+/-- The source projection is linear for right multiplication by the source base. -/
+@[simp]
+theorem sourceCounit_mul_sourceCounit (a b : A) :
+    sourceCounit R (a * sourceCounit R b) = sourceCounit R a * sourceCounit R b := by
+  rw [← sourceCounit_sourceCounit_mul]
+  exact mem_sourceSubalgebra_iff.mp ((sourceSubalgebra R A).mul_mem (by simp) (by simp))
+
+@[simp]
+theorem targetCounit_coe_mul (t : targetSubalgebra R A) (b : A) :
+    targetCounit R ((t : A) * b) = (t : A) * targetCounit R b := by
+  simpa only [targetCounit_coe] using targetCounit_targetCounit_mul (R := R) (t : A) b
+
+@[simp]
+theorem sourceCounit_mul_coe (b : A) (s : sourceSubalgebra R A) :
+    sourceCounit R (b * (s : A)) = sourceCounit R b * (s : A) := by
+  simpa only [sourceCounit_coe] using sourceCounit_mul_sourceCounit (R := R) b (s : A)
+
+variable (R A) in
+/-- The target projection with codomain restricted to the target base. -/
+def targetProjection : A →ₗ[R] targetSubalgebra R A :=
+  (targetCounit R).codRestrict (targetSubalgebra R A).toSubmodule fun x ↦
+    mem_targetSubalgebra_iff.mpr (targetCounit_targetCounit x)
+
+variable (R A) in
+/-- The source projection with codomain restricted to the source base. -/
+def sourceProjection : A →ₗ[R] sourceSubalgebra R A :=
+  (sourceCounit R).codRestrict (sourceSubalgebra R A).toSubmodule fun x ↦
+    mem_sourceSubalgebra_iff.mpr (sourceCounit_sourceCounit x)
+
+@[simp]
+theorem coe_targetProjection (a : A) : (targetProjection R A a : A) = targetCounit R a := (rfl)
+
+@[simp]
+theorem coe_sourceProjection (a : A) : (sourceProjection R A a : A) = sourceCounit R a := (rfl)
+
+@[simp]
+theorem targetProjection_coe (a : targetSubalgebra R A) : targetProjection R A a = a :=
+  Subtype.ext (targetCounit_coe a)
+
+@[simp]
+theorem sourceProjection_coe (a : sourceSubalgebra R A) : sourceProjection R A a = a :=
+  Subtype.ext (sourceCounit_coe a)
+
+@[simp]
+theorem targetProjection_one : targetProjection R A 1 = 1 :=
+  Subtype.ext targetCounit_one
+
+@[simp]
+theorem sourceProjection_one : sourceProjection R A 1 = 1 :=
+  Subtype.ext sourceCounit_one
+
+@[simp]
+theorem targetProjection_targetCounit (a : A) :
+    targetProjection R A (targetCounit R a) = targetProjection R A a :=
+  Subtype.ext (targetCounit_targetCounit a)
+
+@[simp]
+theorem sourceProjection_sourceCounit (a : A) :
+    sourceProjection R A (sourceCounit R a) = sourceProjection R A a :=
+  Subtype.ext (sourceCounit_sourceCounit a)
+
+@[simp]
+theorem targetProjection_mul_targetCounit (a b : A) :
+    targetProjection R A (a * targetCounit R b) = targetProjection R A (a * b) :=
+  Subtype.ext (targetCounit_mul_targetCounit a b)
+
+@[simp]
+theorem sourceProjection_sourceCounit_mul (a b : A) :
+    sourceProjection R A (sourceCounit R a * b) = sourceProjection R A (a * b) :=
+  Subtype.ext (sourceCounit_sourceCounit_mul a b)
+
+@[simp]
+theorem targetProjection_targetCounit_mul (a b : A) :
+    targetProjection R A (targetCounit R a * b) = targetProjection R A a * targetProjection R A b :=
+  Subtype.ext (targetCounit_targetCounit_mul a b)
+
+@[simp]
+theorem sourceProjection_mul_sourceCounit (a b : A) :
+    sourceProjection R A (a * sourceCounit R b) = sourceProjection R A a * sourceProjection R A b :=
+  Subtype.ext (sourceCounit_mul_sourceCounit a b)
+
+@[simp]
+theorem targetProjection_coe_mul (t : targetSubalgebra R A) (b : A) :
+    targetProjection R A ((t : A) * b) = t * targetProjection R A b :=
+  Subtype.ext (targetCounit_coe_mul t b)
+
+@[simp]
+theorem sourceProjection_mul_coe (b : A) (s : sourceSubalgebra R A) :
+    sourceProjection R A (b * (s : A)) = sourceProjection R A b * s :=
+  Subtype.ext (sourceCounit_mul_coe b s)
+
+variable (R A) in
+/-- The coproduct of the unit admits an expansion with the two legs in their respective
+bases, even when the ambient algebra is not free. -/
+theorem exists_sum_tmul_eq_comul_one :
+    ∃ (I : Finset (A × A)) (s : A × A → sourceSubalgebra R A) (t : A × A → targetSubalgebra R A),
+      ∑ i ∈ I, (s i : A) ⊗ₜ[R] (t i : A) = comul 1 := by
+  let d := ℛ R (1 : A)
+  refine ⟨d.index, fun i ↦ sourceProjection R A (d.left i),
+    fun i ↦ targetProjection R A (d.right i), ?_⟩
+  have h : (targetCounit R).lTensor A ((sourceCounit R).rTensor A (comul (R := R) (1 : A))) =
+      comul 1 := by rw [rTensor_sourceCounit_comul_one, lTensor_targetCounit_comul_one]
+  simpa [← d.eq] using h
+
 /-- Source and target counital elements commute. -/
 theorem commute_sourceCounit_targetCounit (a b : A) :
     Commute (sourceCounit R a) (targetCounit R b) := by
@@ -173,5 +284,19 @@ theorem commute_of_mem_sourceSubalgebra_of_mem_targetSubalgebra {x y : A}
     (hx : x ∈ sourceSubalgebra R A) (hy : y ∈ targetSubalgebra R A) : Commute x y := by
   simpa only [mem_sourceSubalgebra_iff.mp hx, mem_targetSubalgebra_iff.mp hy] using
     commute_sourceCounit_targetCounit (R := R) x y
+
+/-- The target counital map reverses products with a source element on the left. -/
+theorem targetCounit_mul_of_mem_sourceSubalgebra {a b : A} (ha : a ∈ sourceSubalgebra R A) :
+    targetCounit R (a * b) = targetCounit R b * targetCounit R a := by
+  have hc := commute_of_mem_sourceSubalgebra_of_mem_targetSubalgebra ha
+    (show targetCounit R b ∈ targetSubalgebra R A by simp)
+  rw [← targetCounit_mul_targetCounit, hc.eq, targetCounit_targetCounit_mul]
+
+/-- The source counital map reverses products with a target element on the right. -/
+theorem sourceCounit_mul_of_mem_targetSubalgebra {a b : A} (hb : b ∈ targetSubalgebra R A) :
+    sourceCounit R (a * b) = sourceCounit R b * sourceCounit R a := by
+  have hc := commute_of_mem_sourceSubalgebra_of_mem_targetSubalgebra
+    (show sourceCounit R a ∈ sourceSubalgebra R A by simp) hb
+  rw [← sourceCounit_sourceCounit_mul, hc.eq, sourceCounit_mul_sourceCounit]
 
 end TauCeti.WeakBialgebra

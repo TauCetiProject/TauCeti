@@ -81,6 +81,16 @@ theorem antipode_sourceCounit (a : A) :
         LinearMap.map_rTensor, LinearMap.id_comp] using congrArg μ hh
     _ = _ := by rw [id_mul_antipode]
 
+@[simp]
+theorem antipode_coe_sourceSubalgebra (a : sourceSubalgebra R A) :
+    antipode R (a : A) = targetCounit R (a : A) := by
+  simpa only [sourceCounit_coe] using antipode_sourceCounit (R := R) (a : A)
+
+@[simp]
+theorem antipode_coe_targetSubalgebra (a : targetSubalgebra R A) :
+    antipode R (a : A) = sourceCounit R (a : A) := by
+  simpa only [targetCounit_coe] using antipode_targetCounit (R := R) (a : A)
+
 /-- The antipode sends the target base into the source base. -/
 theorem antipode_mem_sourceSubalgebra {a : A} (ha : a ∈ targetSubalgebra R A) :
     antipode R a ∈ sourceSubalgebra R A := by
