@@ -68,7 +68,8 @@ theorem IsPrestandardlyStratified.hasFiniteFlag_properCostandardObjects_iff_ext_
       obtain ⟨f, hf⟩ := h.isAdapted.exists_comp_of_supportedOn_cokernel (IsLowerSet.Iio j) hl
         (fun i _ ↦ he i) (properCostandardSocle ι j)
         ((D.supportedOn_iff _ _).mpr fun i hi ↦
-          hom_cokernel_properCostandardSocle_eq_zero (hι i) hi) a
+          have := (hι i).mono
+          hom_cokernel_properCostandardSocle_eq_zero_of_mono D (ι i) hi) a
       have : Mono f := hu.mono_of_mono_comp f (hf.symm ▸ mono_of_ne_zero_from_simple ha)
       have hne : f ≠ 0 := fun e ↦ ha (by rw [← hf, e, comp_zero])
       have hlt : Module.length R (cokernel f : ModuleCat.{v} R) < n := by

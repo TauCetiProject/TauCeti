@@ -19,8 +19,8 @@ as its leg to `x`: the projection from cones over the pair to cones over `x` is 
 fibration (`SSet.slice.rlp_map_ι_one_descOne`), so that cones over the pair with the same leg to
 `x` are isomorphic in the homotopy category of cones (`SSet.slice.nonempty_iso_of_leg_edge_eq`).
 If `x` is terminal as well, then also the projection from cones over the pair to their cone points
-is a trivial fibration (`SSet.slice.rlp_π_descOne`). The dual statements hold for cocones and
-initial vertices.
+is a trivial fibration (`SSet.slice.rlp_monomorphisms_π_of_forall_isTerminalVertex`). The dual
+statements hold for cocones and initial vertices.
 
 For an arbitrary pair `p : ∂Δ[1] ⟶ C`, the join `Y ⋆ ∂Δ[1]` is the union of two copies of
 `Y ⋆ Δ[0]` along `Y`. So any two edges with a common source to the points of `p` are the legs of a
@@ -67,15 +67,6 @@ lemma rlp_map_ι_one_descOne (x : C _⦋0⦌) (hy : C.IsTerminalVertex y) :
     Category.comp_id]
   exact (isTerminalVertex_iff_rlp_monomorphisms_π y).1 hy
 
-/-- If `x` and `y` are terminal, then the projection from cones over the pair `x`, `y` to their
-cone points is a trivial fibration. -/
-lemma rlp_π_descOne (hx : C.IsTerminalVertex x) (hy : C.IsTerminalVertex y) :
-    (monomorphisms SSet.{u}).rlp (slice.π (boundary.descOne x y)) := by
-  rw [← Category.comp_id (slice.π _), ← slice.map_π (q := yonedaEquiv.symm x) (boundary.ι 1) (𝟙 C)
-    (by rw [Category.comp_id, boundary.ι_one_comp_descOne])]
-  exact (monomorphisms SSet.{u}).rlp.comp_mem _ _ (rlp_map_ι_one_descOne x hy)
-    ((isTerminalVertex_iff_rlp_monomorphisms_π x).1 hx)
-
 /-- If `y` is terminal, then two cones over the pair `x`, `y` with the same leg at `x` are
 isomorphic in the homotopy category of cones. -/
 lemma nonempty_iso_of_leg_edge_eq (hy : C.IsTerminalVertex y)
@@ -115,16 +106,6 @@ lemma rlp_map_ι_one_descOne (x : C _⦋0⦌) (hy : C.IsInitialVertex y) :
   rw [← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ (coslice.π q), coslice.map_π,
     Category.comp_id]
   exact (isInitialVertex_iff_rlp_monomorphisms_π y).1 hy
-
-/-- If `x` and `y` are initial, then the projection from cocones under the pair `x`, `y` to their
-cone points is a trivial fibration. -/
-lemma rlp_π_descOne (hx : C.IsInitialVertex x) (hy : C.IsInitialVertex y) :
-    (monomorphisms SSet.{u}).rlp (coslice.π (boundary.descOne x y)) := by
-  rw [← Category.comp_id (coslice.π _),
-    ← coslice.map_π (q := yonedaEquiv.symm x) (boundary.ι 1) (𝟙 C)
-    (by rw [Category.comp_id, boundary.ι_one_comp_descOne])]
-  exact (monomorphisms SSet.{u}).rlp.comp_mem _ _ (rlp_map_ι_one_descOne x hy)
-    ((isInitialVertex_iff_rlp_monomorphisms_π x).1 hx)
 
 /-- If `y` is initial, then two cocones under the pair `x`, `y` with the same leg at `x` are
 isomorphic in the homotopy category of cocones. -/
@@ -269,7 +250,8 @@ lemma isEquivalence_mapHomotopyCategory_slice_π {x y : C _⦋0⦌} (hx : C.IsTe
   (QCat.IsCategoricalEquivalence.of_rlp_monomorphisms
     (X := ⟨slice (boundary.descOne x y), slice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
     (p := ObjectProperty.homMk (slice.π _))
-    (slice.rlp_π_descOne hx hy)).isEquivalence_mapHomotopyCategory
+    (slice.rlp_monomorphisms_π_of_forall_isTerminalVertex
+      (boundary.forall_descOne_app.2 ⟨hx, hy⟩))).isEquivalence_mapHomotopyCategory
 
 /-- The homotopy category of cocones under two initial vertices of a quasicategory is equivalent
 to the homotopy category of the quasicategory. -/
@@ -279,7 +261,8 @@ lemma isEquivalence_mapHomotopyCategory_coslice_π {x y : C _⦋0⦌} (hx : C.Is
   (QCat.IsCategoricalEquivalence.of_rlp_monomorphisms
     (X := ⟨coslice (boundary.descOne x y), coslice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
     (p := ObjectProperty.homMk (coslice.π _))
-    (coslice.rlp_π_descOne hx hy)).isEquivalence_mapHomotopyCategory
+    (coslice.rlp_monomorphisms_π_of_forall_isInitialVertex
+      (boundary.forall_descOne_app.2 ⟨hx, hy⟩))).isEquivalence_mapHomotopyCategory
 
 end HomotopyCategory
 

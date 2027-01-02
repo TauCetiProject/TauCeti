@@ -35,9 +35,11 @@ On a preconnected open subset `Ω` of `EuclideanSpace ℝ ι`, the kernel `N` is
 top seminorm `TauCeti.Wkp.quotientSeminorm m` are equivalent norms. On a nonempty bounded `Ω`, the
 projection form becomes a continuous linear map `π` from `W^{m+1,p}(Ω)` to the polynomial functions
 of degree at most `m` that recovers each polynomial from its Sobolev class and satisfies
-`‖u - π u‖_{m+1,p} ≤ C * |u|_{m+1,p}`. Preconnectedness cannot be dropped: on two disjoint balls,
-the function equal to `0` on one and `1` on the other has vanishing gradient but is not almost
-everywhere equal to a constant.
+`‖u - π u‖_{m+1,p} ≤ C * |u|_{m+1,p}`. Preconnectedness cannot be dropped: on an open set of
+finite measure that is not preconnected, a function equal to `0` on one piece and `1` on the other
+has vanishing top seminorm but is not almost everywhere a polynomial of degree at most `m`
+(`TauCeti.Wkp.exists_seminorm_top_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected`),
+so the quotient norm is not bounded by any multiple of the top seminorm.
 
 The argument is Peetre's compact-error estimate in its quotient form,
 `ContinuousLinearMap.exists_norm_quotientMk_ker_le_of_compact_estimate`, and in its projection form,
@@ -61,6 +63,9 @@ The corresponding statements on bounded Lipschitz domains are in
 * `TauCeti.Wkp.exists_polynomialProjection_norm_sub_le_of_isCompactOperator`: on a nonempty bounded
   preconnected domain, a continuous linear projection onto the polynomials of degree at most `m`
   whose error is bounded by the top seminorm.
+* `TauCeti.Wkp.not_exists_norm_le_quotientSeminorm_of_not_isPreconnected`: on an open set of
+  finite measure that is not preconnected, for every `m` and `1 ≤ p ≤ ∞`, no constant bounds the
+  quotient norm on `W^{m+1,p}(Ω) ⧸ polynomialClasses (m + 1) m` by the descended top seminorm.
 
 ## References
 
@@ -213,6 +218,29 @@ theorem exists_polynomialProjection_norm_sub_le_of_isCompactOperator
   · rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hψ,
       seminorm_succ_self_apply]
     exact hbound u
+
+/-! ### Preconnectedness is needed -/
+
+/-- **Preconnectedness is needed in the Deny–Lions lemma.** If the open set `Ω` has finite measure
+and is not preconnected, then for every `m` no constant `C` bounds the quotient norm on
+`W^{m+1,p}(Ω) ⧸ polynomialClasses (m + 1) m` by `C` times the descended top seminorm, for any
+`1 ≤ p ≤ ∞`. The class of the function of
+`TauCeti.Wkp.exists_seminorm_top_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected` has
+positive quotient norm and vanishing top seminorm. This happens even when forgetting the top
+derivative is compact, as it is on two disjoint intervals, so the hypothesis of preconnectedness in
+`TauCeti.Wkp.exists_norm_le_quotientSeminorm_of_isCompactOperator` cannot be dropped. -/
+theorem not_exists_norm_le_quotientSeminorm_of_not_isPreconnected
+    [IsFiniteMeasure (ν.restrict (Ω : Set (EuclideanSpace ℝ ι)))]
+    (hc : ¬IsPreconnected (Ω : Set (EuclideanSpace ℝ ι))) (m : ℕ) :
+    ¬∃ C : ℝ, ∀ x : Wkp ν Ω p (m + 1) ⧸ polynomialClasses (m + 1) m,
+      ‖x‖ ≤ C * quotientSeminorm m x := by
+  rintro ⟨C, hC⟩
+  obtain ⟨u, hu0, hu⟩ :=
+    exists_seminorm_top_eq_zero_and_notMem_polynomialClasses_of_not_isPreconnected (mu := ν)
+      (p := p) hc m
+  have h := hC (Submodule.Quotient.mk u)
+  rw [quotientSeminorm_mk, hu0, mul_zero] at h
+  exact hu ((Submodule.Quotient.mk_eq_zero _).1 (norm_le_zero_iff.1 h))
 
 end Polynomial
 
