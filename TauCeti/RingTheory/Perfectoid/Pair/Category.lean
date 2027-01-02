@@ -17,6 +17,9 @@ import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Basic
 This file defines the category of Huber pairs `(S, S⁺)` on complete Hausdorff perfectoid Tate rings
 and the tilting functor `(S, S⁺) ↦ (S♭, S♭⁺)` on it, and shows that the functor is faithful.
 The zero pair is allowed and no perfectoid base field is fixed.
+`TauCeti.Perfectoid.MarkedUntilt p P` extends `PairCat p` by a marking. Faithfulness rests on
+`TauCeti.Huber.Pair.Hom.tilt_injective`: a morphism of perfectoid Tate pairs is determined by its
+tilt.
 
 ## Main definitions
 
@@ -35,9 +38,6 @@ The zero pair is allowed and no perfectoid base field is fixed.
 
 * P. Scholze, *Étale cohomology of diamonds*, Theorem 3.13.
 * P. Scholze and J. Weinstein, *Berkeley lectures on `p`-adic geometry*, Theorem 6.2.7.
-* The bundle of objects and its instances follow `TauCeti.Perfectoid.MarkedUntilt`, and the proof of
-  faithfulness follows `TauCeti.Perfectoid.MarkedUntilt.subsingleton_hom`: a morphism is determined
-  by its tilt.
 -/
 
 public section
