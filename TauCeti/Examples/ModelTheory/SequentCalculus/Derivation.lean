@@ -14,21 +14,22 @@ These examples exercise the derivations of `LK` with equality, their height and 
 soundness, from a downstream module through public statements only.
 
 * For atomic `p` and `q`, the sequent `p → q ⇒ p → q` is not an initial sequent, since initial
-  sequents share an atomic formula; it has a derivation without cuts of height `2`, by right and
-  then left implication.
+  sequents share an atomic formula or have `⊥` in the antecedent; it has a derivation without cuts
+  of height `2`, by right and then left implication.
 * `⇒ t = t` has a derivation of height `1` (`ref`, then an initial sequent), and the symmetry of
   equality `s = t ⇒ t = s` one of height `2`: `ref` adds `s = s`, and `repl` with
   `φ = (#0 = s)` rewrites `s = s` to `t = s`.
-* A derivation whose only cut is on `p → q` has cut rank `2`, and one whose only cut is on an atom
-  has cut rank `1`.
+* A derivation whose only cut is on `p → q`, for atomic `p` and `q`, has cut rank `2`, and one whose
+  only cut is on an atom has cut rank `1`.
 * The eigenvariable condition matters: `P(x₀) ⇒ ∀y P(y), P(x₀)` is an initial sequent, but `x₀`
   occurs free in its antecedent, so the right universal rule at `y = x₀` does not apply to it;
   and indeed `P(x₀) ⇒ ∀y P(y)` is not valid (carrier `{0, 1}`, `P = {0}`, every variable sent to
   `0`), so by soundness it has no derivation.
 * `⇒ x₀ = x₁` is not valid, so it has no derivation.
 * `⇒ ∃x (x = x)`, that is `⇒ ¬∀x ¬(x = x)`, has a derivation of height `4`: right implication,
-  left universal at `x₀`, left implication, and `ref` before the initial sequent
-  `x₀ = x₀ ⇒ x₀ = x₀`.
+  left universal at `x₀`, and left implication on `¬(x₀ = x₀)`. Its first premise follows by `ref`
+  from an initial sequent with `x₀ = x₀` on both sides, next to the formulas kept from below. Its
+  second premise is an initial sequent with `⊥` in the antecedent.
 -/
 
 public section
