@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Lp.PiLp
-public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
+public import TauCeti.Analysis.Normed.Module.Seminorm.Absolute
 import TauCeti.Analysis.Normed.Module.Convex
 
 /-!
@@ -62,8 +61,7 @@ compared by their Ky Fan sums, every symmetric gauge of them is compared at once
 * `TauCeti.IsSymmetricConvex.mem_of_prefixSum_le`: transfer descent.
 * `Seminorm.IsSymmetricGauge.apply_le_of_prefixSum_le`, `TauCeti.IsWeaklyMajorizedBy.apply_le`:
   symmetric gauges are monotone for weak majorization.
-* `Seminorm.IsSymmetricGauge.apply_le_of_abs_le`: symmetric gauges are monotone in the absolute
-  values of the coordinates.
+* `Seminorm.IsSymmetricGauge.isAbsolute`: symmetric gauges on finite tuples are absolute.
 * `Seminorm.IsSymmetricGauge.ext_of_antitone`: symmetric gauges are determined by their values
   on nonincreasing nonnegative tuples.
 * `TauCeti.IsWeaklyMajorizedBy.weaklyMajorizes`: `IsWeaklyMajorizedBy` implies the weak
@@ -532,16 +530,12 @@ theorem isSymmetricGauge_piLp [Fintype ι] (p : ℝ≥0∞) [Fact (1 ≤ p)] :
     · simp
     · simp [Function.update_of_ne hj]
 
-/-- A symmetric gauge is monotone in the absolute values of the coordinates: if `|x i| ≤ |y i|`
-for every `i`, then `p x ≤ p y`. -/
-theorem IsSymmetricGauge.apply_le_of_abs_le [Finite ι] {p : Seminorm ℝ (ι → ℝ)}
-    (hp : p.IsSymmetricGauge) {x y : ι → ℝ} (h : |x| ≤ |y|) : p x ≤ p y := by
-  simpa using (hp.isSymmetricConvex_setOf_le (p y)).isSolid (x := y) (by simp) h
-
-/-- A symmetric gauge takes the same value at a tuple and at its coordinatewise absolute value. -/
-theorem IsSymmetricGauge.map_abs [Finite ι] {p : Seminorm ℝ (ι → ℝ)} (hp : p.IsSymmetricGauge)
-    (x : ι → ℝ) : p |x| = p x :=
-  le_antisymm (hp.apply_le_of_abs_le (abs_abs x).le) (hp.apply_le_of_abs_le (abs_abs x).ge)
+/-- A symmetric gauge on a finite product is an absolute seminorm. -/
+theorem IsSymmetricGauge.isAbsolute [Finite ι] {p : Seminorm ℝ (ι → ℝ)}
+    (hp : p.IsSymmetricGauge) : p.IsAbsolute :=
+  isAbsolute_iff_forall_le.2 fun v w h ↦ by
+    simpa using (hp.isSymmetricConvex_setOf_le (p w)).isSolid (x := w) (y := v)
+      (by simp) (fun i ↦ by simpa using h i)
 
 /-- Reindexing the coordinates along an equivalence preserves symmetric gauges. -/
 theorem IsSymmetricGauge.comp_funLeft {κ : Type*} [DecidableEq κ]
@@ -571,7 +565,7 @@ theorem IsSymmetricGauge.ext_of_antitone {n : ℕ} {p q : Seminorm ℝ (Fin n �
   set σ := Tuple.sort (OrderDual.toDual ∘ |x|)
   have hmono := Tuple.monotone_sort (OrderDual.toDual ∘ |x|)
   have hanti : Antitone (|x| ∘ σ) := fun _ _ hij ↦ OrderDual.toDual_le_toDual.mp (hmono hij)
-  rw [← hp.map_abs, ← hq.map_abs, ← hp.map_comp_perm σ, ← hq.map_comp_perm σ]
+  rw [← hp.isAbsolute.map_abs, ← hq.isAbsolute.map_abs, ← hp.map_comp_perm σ, ← hq.map_comp_perm σ]
   exact h _ hanti fun i ↦ by simp
 
 /-- **Symmetric gauges are monotone for prefix-sum domination.** If `z` is antitone and
