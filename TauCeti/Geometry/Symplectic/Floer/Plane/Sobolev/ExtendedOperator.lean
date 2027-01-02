@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.ExtendedOperator
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 
 /-!
 # The extended operator of a family of Floer data on the plane
@@ -32,6 +33,13 @@ data on `L²`, specialized to the plane; the corresponding operator for the pair
 * `TauCeti.SymplecticForm.floerPlaneExtendedOperator`: the extended operator of a family of data on
   the plane.
 
+## Main results
+
+* `TauCeti.SymplecticForm.floerParameterDeriv_eq_zero_of_exp_lt_norm`: for a family whose data on
+  the cylindrical end do not depend on the parameter, the parameter derivative vanishes off a disc,
+  where the data at any two parameters agree
+  (`TauCeti.Floer.PSSPlane.planeFamily_eq_of_exp_lt_norm`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS Colloquium
@@ -40,7 +48,9 @@ data on `L²`, specialized to the plane; the corresponding operator for the pair
 
 public section
 
-open MeasureTheory Set TauCeti.ConformalSobolev TauCeti.Floer.PSSPlane
+open MeasureTheory Set
+open TauCeti.Complex (realChart)
+open TauCeti.ConformalSobolev TauCeti.Floer TauCeti.Floer.PSSPlane
 
 namespace TauCeti.SymplecticForm
 
@@ -74,5 +84,28 @@ theorem floerPlaneExtendedOperator_def (ω : SymplecticForm V)
         (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
         (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p :=
   (rfl)
+
+section End
+
+variable {ω : SymplecticForm V} {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ}
+  {J : P → ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {O : Set P}
+
+/-- Off the disc of heights at most `max T₀ 2` the parameter derivative of the family vanishes,
+since there the data do not depend on the parameter. -/
+theorem floerParameterDeriv_eq_zero_of_exp_lt_norm (hO : IsOpen O)
+    (hKH : ∀ p ∈ O, ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K p w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hJeq : ∀ p ∈ O, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      J p (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    {p₀ : P} (hp₀ : p₀ ∈ O) (u : ℝ × ℝ → V) {z : ℝ × ℝ}
+    (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) :
+    ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
+      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
+      (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) u p₀ z = 0 :=
+  ω.floerParameterDeriv_eq_zero u (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ by
+    obtain ⟨hJq, hKq⟩ := planeFamily_eq_of_exp_lt_norm hKH hJeq hq hp₀ hz
+    exact ⟨by simp only [hJq], by simp only [hKq], by simp only [hKq]⟩)
+
+end End
 
 end TauCeti.SymplecticForm

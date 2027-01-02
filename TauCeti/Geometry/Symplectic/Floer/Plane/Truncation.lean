@@ -30,10 +30,13 @@ by a cutoff function of `y`.
   with the given ones for `y` near `B` and satisfy the uniform bounds. Over a disc in the domain the
   bounds hold by compactness. On the end, the form `dt` has components bounded by `1` in the
   orthonormal frame, so the data there run through a compact family as well.
+* `TauCeti.SymplecticForm.exists_forall_planeFamily_eq_mul_of_exp_lt_norm`: far out on the end, the
+  data of a family with a fixed end are `J_e(t, y)`, `a H(t, y)` and `b H(t, y)`, with `t ∈ [0, 1]`
+  and with `a`, `b` bounded by `1` in the orthonormal frame, independently of the parameter.
 * `TauCeti.SymplecticForm.exists_almostComplexStructure_eventually_nhdsSet_eq_and_bounds` does the
-  same for almost complex structures `J(z, y)`, which a cutoff function `χ` would not keep almost
-  complex. They are composed with `y ↦ χ(y) y` instead, and only the Hamiltonian is multiplied by
-  `χ`.
+  same as the first point for almost complex structures `J(z, y)`, which a cutoff function `χ` would
+  not keep almost complex. They are composed with `y ↦ χ(y) y` instead, and only the Hamiltonian is
+  multiplied by `χ`.
 * By `TauCeti.SymplecticForm.floerConformalW1pOperator_congr_data_of_eventuallyEq`, data which
   agree near the values of a map have the same linearized operator along it, so the linearized
   operator of the truncated data is the original one.
@@ -90,6 +93,45 @@ private theorem bounds_mono {E F : Type*} [NormedAddCommGroup E] [NormedSpace �
     (∀ y, ‖f y‖ ≤ C') ∧ (∀ y, ‖fderiv ℝ f y‖ ≤ C') ∧ LipschitzWith C' (fderiv ℝ f) :=
   ⟨fun y ↦ (hf.1 y).trans h, fun y ↦ (hf.2.1 y).trans h, hf.2.2.weaken h⟩
 
+omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
+/-- **The data on the end of the plane form a compact family.** For `p ∈ O` let `K_p` be `H(t) dt`
+beyond the height `T₀` of the end of the positive plane, for a one-periodic Hamiltonian `H`, and let
+`J_p(z, y)`, read in the end lift, be `J_e(t, y)` there. At the points `z` of the end of height
+above `max T₀ 2` the components of `K_p` are `a H(t, y)` and `b H(t, y)`, and `J_p(z, y)` is
+`J_e(t, y)`, for some `t ∈ [0, 1]` and for numbers `a` and `b`, the components of `dt`, which in the
+orthonormal frame of the cylindrical weight are at most one in absolute value. None of these depends
+on `p`. -/
+theorem exists_forall_planeFamily_eq_mul_of_exp_lt_norm {P X : Type*} {O : Set P}
+    {K : P → ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ} {J : P → ℝ × ℝ → X} {Je : ℝ → X}
+    (hKH : ∀ p ∈ O, ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K p w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hH : Periodic H 1)
+    (hJeq : ∀ p ∈ O, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      J p (realChart positive.cylindricalEndLift ζ) = Je ζ.2) {z : ℝ × ℝ}
+    (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) :
+    ∃ t ∈ Icc (0 : ℝ) 1, ∃ a b : ℝ,
+      |(√(cylindricalWeight z))⁻¹ * a| ≤ 1 ∧ |(√(cylindricalWeight z))⁻¹ * b| ≤ 1 ∧
+        ∀ p ∈ O, J p z = Je t ∧
+          (∀ y, K p (Complex.equivRealProdCLM.symm z) y 1 = a * H t y) ∧
+          ∀ y, K p (Complex.equivRealProdCLM.symm z) y Complex.I = b * H t y := by
+  obtain ⟨ζ, hζ, hζt, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
+  rw [endSign_positive, one_mul] at hζ
+  have hζ₀ := (le_max_left T₀ 2).trans hζ.le
+  have hn : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ :=
+    (Real.one_le_exp (by positivity)).trans hz.le
+  set w := Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)
+  have hK (p) (hp : p ∈ O) (v : ℂ) (y : V) : K p w y v = positive.endAngularForm w v * H ζ.2 y := by
+    have hHk : H (positive.endCoord w).im = H ζ.2 := by
+      rw [show w = _ from TauCeti.Complex.equivRealProdCLM_symm_realChart _ _,
+        apply_im_endCoord_cylindricalEndLift hH, Complex.equivRealProdCLM_symm_apply_im]
+    have hw0 : w ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le hn)
+    rw [hKH p hp _ y hw0 (by rwa [re_endCoord_realChart_cylindricalEndLift]), hHk,
+      _root_.smul_apply, smul_eq_mul, mul_comm]
+  exact ⟨ζ.2, Ico_subset_Icc_self hζt, _, _,
+    abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le hn (v := 1) (by simp),
+    abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le hn (v := Complex.I) (by simp),
+    fun p hp ↦ ⟨hJeq p hp ζ hζ₀, hK p hp 1, hK p hp Complex.I⟩⟩
+
 variable [FiniteDimensional ℝ V]
 
 variable {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
@@ -112,33 +154,14 @@ private theorem exists_floerConformalZerothOrder_eq_of_exp_lt_norm (ω : Symplec
           (fun z y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y Complex.I) z =
         fun y ↦ -(q.1.1 • ω.hamiltonianVectorField (fun y ↦ χ y * H q.2 y) y) -
           χ y • Je q.2 y (q.1.2 • ω.hamiltonianVectorField (fun y ↦ χ y * H q.2 y) y) := by
-  obtain ⟨ζ, hζ, hζt, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
-  rw [endSign_positive, one_mul] at hζ
-  have hζ₀ := (le_max_left T₀ 2).trans hζ.le
-  have hn : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ :=
-    (Real.one_le_exp (by positivity)).trans hz.le
-  set z := realChart positive.cylindricalEndLift ζ
-  set c := (√(cylindricalWeight z))⁻¹
-  set θ := positive.endAngularForm (Complex.equivRealProdCLM.symm z)
-  have hKζ (v : ℂ) : (fun y ↦ χ y * K (Complex.equivRealProdCLM.symm z) y v) =
-      fun y ↦ θ v * (χ y * H ζ.2 y) := by
-    obtain ⟨k, hk⟩ := positive.exists_endCoord_cylindricalEndLift
-      (Complex.equivRealProdCLM.symm ζ)
-    have him : (positive.endCoord (Complex.equivRealProdCLM.symm z)).im = ζ.2 + k := by
-      rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, hk]
-      simp [Complex.equivRealProdCLM_symm_apply]
-    have hHk : H (ζ.2 + k) = H ζ.2 := by simpa using hH.int_mul k ζ.2
-    have hw0 : Complex.equivRealProdCLM.symm z ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le hn)
-    funext y
-    rw [hKH _ y hw0 (by rwa [re_endCoord_realChart_cylindricalEndLift]), him, hHk,
-      _root_.smul_apply, smul_eq_mul]
-    ring
-  have hθ (v : ℂ) (hv : ‖v‖ ≤ 1) : c * θ v ∈ Icc (-1 : ℝ) 1 :=
-    abs_le.1 (abs_inv_sqrt_cylindricalWeight_mul_endAngularForm_le hn hv)
-  refine ⟨((c * θ 1, c * θ Complex.I), ζ.2), ⟨⟨hθ 1 (by simp), hθ _ (by simp)⟩,
-    Ico_subset_Icc_self hζt⟩, hJeq ζ hζ₀, funext fun y ↦ ?_⟩
-  rw [ω.floerConformalZerothOrder_eq_of_eq_const_mul cylindricalWeight _ (hKζ 1) (hKζ Complex.I)]
-  simp only [c, z, hJeq ζ hζ₀, _root_.smul_apply]
+  obtain ⟨t, ht, a, b, ha, hb, h⟩ := exists_forall_planeFamily_eq_mul_of_exp_lt_norm (O := univ)
+    (K := fun _ : Unit ↦ K) (J := fun _ ↦ J) (fun _ _ ↦ hKH) hH (fun _ _ ↦ hJeq) hz
+  obtain ⟨hJt, hs, hk⟩ := h () (mem_univ _)
+  refine ⟨(((√(cylindricalWeight z))⁻¹ * a, (√(cylindricalWeight z))⁻¹ * b), t),
+    ⟨⟨abs_le.1 ha, abs_le.1 hb⟩, ht⟩, hJt, funext fun y ↦ ?_⟩
+  rw [ω.floerConformalZerothOrder_eq_of_eq_const_mul cylindricalWeight _ (k := fun y ↦ χ y * H t y)
+    (a := a) (b := b) (funext fun y ↦ by rw [hs]; ring) (funext fun y ↦ by rw [hk]; ring)]
+  simp only [hJt, _root_.smul_apply]
 
 /-- The model terms of
 `TauCeti.SymplecticForm.exists_floerConformalZerothOrder_eq_of_exp_lt_norm` are a compact family of

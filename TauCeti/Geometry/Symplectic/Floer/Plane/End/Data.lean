@@ -38,6 +38,8 @@ a map of the plane which stays in a compact set on the end.
 * `TauCeti.Floer.PSSPlane.exists_forall_norm_almostComplexStructure_le_of_periodic_end`: structures
   `J(z, x)` which are periodic on the end are bounded along a map with values in a compact set
   there.
+* `TauCeti.Floer.PSSPlane.planeFamily_eq_of_exp_lt_norm`: far out on the end, the data of a family
+  whose data on the end do not depend on the parameter agree at any two parameters.
 
 ## References
 
@@ -136,6 +138,28 @@ theorem exists_forall_norm_almostComplexStructure_le_of_periodic_end {V : Type*}
     rw [hJr z hz, ← hJqper.apply_fract t]
     exact (hBK (Int.fract t, u z) ⟨⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩,
       huK z hz⟩).trans (le_max_right _ _)
+
+/-- **Off a disc the data of a family with a fixed end do not depend on the parameter.** For `p ∈ O`
+let `K_p` be `H(t) dt` beyond the height `T₀` of the end, and let `J_p`, read in the end lift, be
+`J_e(t, x)` there, for the same `H` and `J_e`. At the points of height above `max T₀ 2` the data at
+any two parameters in `O` are equal. -/
+theorem planeFamily_eq_of_exp_lt_norm {P V X : Type*} {K : P → ℂ → V → ℂ →L[ℝ] ℝ}
+    {H : ℝ → V → ℝ} {T₀ : ℝ} {J : P → ℝ × ℝ → X} {Je : ℝ → X} {O : Set P}
+    (hKH : ∀ p ∈ O, ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K p w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hJeq : ∀ p ∈ O, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      J p (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    {p p' : P} (hp : p ∈ O) (hp' : p' ∈ O) {z : ℝ × ℝ}
+    (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) :
+    J p z = J p' z ∧
+      K p (Complex.equivRealProdCLM.symm z) = K p' (Complex.equivRealProdCLM.symm z) := by
+  have hz₀ : Complex.equivRealProdCLM.symm z ≠ 0 := norm_pos_iff.1 ((Real.exp_pos _).trans hz)
+  obtain ⟨ζ, hζ, -, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq hz
+  rw [endSign_positive, one_mul] at hζ
+  have hT : T₀ ≤ ζ.1 := (le_max_left _ _).trans hζ.le
+  refine ⟨by rw [hJeq p hp ζ hT, hJeq p' hp' ζ hT], funext fun x ↦ ?_⟩
+  have hT' := hT.trans_eq (re_endCoord_realChart_cylindricalEndLift positive ζ).symm
+  rw [hKH p hp _ x hz₀ hT', hKH p' hp' _ x hz₀ hT']
 
 end Floer.PSSPlane
 
