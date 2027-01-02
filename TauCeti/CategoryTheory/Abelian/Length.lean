@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.Data.ENat.Monoid
 public import TauCeti.CategoryTheory.Subobject.Length
 import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
+import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 import TauCeti.Order.ModularLattice.Basic
@@ -181,6 +182,18 @@ theorem isIso_image_ι_comp_comp_factorThruImage {M Z : C} {g : M ⟶ X} {f : X 
   have := mono_of_length_image_eq θ hU (hU ▸ hV ▸ hfin)
   have := epi_of_length_image_eq θ hW (hW ▸ hV ▸ hfin)
   exact isIso_of_mono_of_epi θ
+
+/-- A nonzero finite-length object of an abelian category has a simple quotient. -/
+theorem exists_simple_quotient_of_length_ne_top (hX : ¬ IsZero X)
+    (hfin : length X ≠ ⊤) :
+    ∃ (S : C) (q : X ⟶ S), Simple S ∧ Epi q := by
+  let : Nontrivial (Subobject X) := Subobject.nontrivial_of_not_isZero hX
+  let : WellFoundedGT (Subobject X) :=
+    (isNoetherianObject.is_iff X).mp (isNoetherianObject_of_length_ne_top hfin)
+  obtain ⟨A, hA, _⟩ := (eq_top_or_exists_le_coatom (⊥ : Subobject X)).resolve_left bot_ne_top
+  exact ⟨cokernel A.arrow, cokernel.π A.arrow,
+    TauCeti.simple_cokernel_of_isCoatom A.arrow (by simpa only [Subobject.mk_arrow] using hA),
+    inferInstance⟩
 
 end Abelian
 

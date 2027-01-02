@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.LeftDualFunctor
+public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 
 /-!
@@ -109,6 +113,52 @@ theorem injective_tensorObj_right (X I : C) [Injective I] [HasRightDual X]
   (tensorLeftAdjunction X Xᘁ).map_injective I ‹_›
 
 end TensorIdeal
+
+end TauCeti
+
+namespace CategoryTheory.ObjectProperty.FullSubcategory
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+/-- Tensoring a projective object on the left with a left-dualizable object preserves
+projectivity if tensoring on the left with the dual preserves epimorphisms. -/
+abbrev tensorWithProjectiveLeft (P : (isProjective C).FullSubcategory) (X : C)
+    [HasLeftDual X] [(tensorLeft (ᘁX)).PreservesEpimorphisms] :
+    (isProjective C).FullSubcategory :=
+  ⟨X ⊗ P.obj, by
+    let : Projective P.obj := P.property
+    exact TauCeti.projective_tensorObj_right X P.obj⟩
+
+/-- Tensoring a projective object on the right with a right-dualizable object preserves
+projectivity if tensoring on the right with the dual preserves epimorphisms. -/
+abbrev tensorWithProjectiveRight (P : (isProjective C).FullSubcategory) (X : C)
+    [HasRightDual X] [(tensorRight Xᘁ).PreservesEpimorphisms] :
+    (isProjective C).FullSubcategory :=
+  ⟨P.obj ⊗ X, by
+    let : Projective P.obj := P.property
+    exact TauCeti.projective_tensorObj_left P.obj X⟩
+
+variable [Preadditive C] [Balanced C] [MonoidalPreadditive C] [RigidCategory C]
+
+/-- Tensoring a short exact sequence on the right by a projective gives a splitting. -/
+noncomputable def splitTensorRight
+    (P : (isProjective C).FullSubcategory) {S : ShortComplex C} (hS : S.ShortExact) :
+    (S.map (tensorRight P.obj)).Splitting := by
+  let : Projective (S.map (tensorRight P.obj)).X₃ := (P.tensorWithProjectiveLeft S.X₃).property
+  exact (hS.map_of_exact (tensorRight P.obj)).splittingOfProjective
+
+/-- Tensoring a short exact sequence on the left by a projective gives a splitting. -/
+noncomputable def splitTensorLeft
+    (P : (isProjective C).FullSubcategory) {S : ShortComplex C} (hS : S.ShortExact) :
+    (S.map (tensorLeft P.obj)).Splitting := by
+  let : Projective (S.map (tensorLeft P.obj)).X₃ := (P.tensorWithProjectiveRight S.X₃).property
+  exact (hS.map_of_exact (tensorLeft P.obj)).splittingOfProjective
+
+end CategoryTheory.ObjectProperty.FullSubcategory
+
+namespace TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 section Duality
 

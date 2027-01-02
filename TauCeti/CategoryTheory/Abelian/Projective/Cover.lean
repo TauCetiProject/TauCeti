@@ -97,6 +97,15 @@ theorem nonempty_iso_iff_exists_ne_zero (hπ : IsEssentialEpi π) (T : C) [Simpl
     have : IsIso g := isIso_of_hom_simple fun h ↦ hf (by rw [← hg, h, comp_zero])
     exact ⟨asIso g⟩
 
+/-- Isomorphic sources of essential epimorphisms onto simple objects have
+isomorphic simple heads. -/
+theorem nonempty_iso_of_iso_source {Q T : C} [Simple T]
+    (hπ : IsEssentialEpi π) {τ : Q ⟶ T} (hτ : IsEssentialEpi τ) (e : P ≅ Q) :
+    Nonempty (S ≅ T) := by
+  let : Epi τ := hτ.epi
+  exact (hπ.nonempty_iso_iff_exists_ne_zero T).2
+    ⟨e.hom ≫ τ, fun h ↦ Simple.not_isZero T (IsZero.of_epi_eq_zero _ h)⟩
+
 /-- Any nonzero quotient of an object with simple head has the same simple head,
 compatibly with the quotient map. -/
 theorem exists_comp_eq_of_epi (hπ : IsEssentialEpi π)
