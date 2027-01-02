@@ -41,8 +41,8 @@ namespace TauCeti.UpperHalfPlane
 theorem hasDerivAt_qParam_mul_comp_ofComplex (h : ℝ) (r : ℂ) {z : ℂ} (hz : 0 < z.im) :
     HasDerivAt ((fun τ : ℍ ↦ qParam h (r * τ)) ∘ ofComplex)
       (2 * π * I / h * r * qParam h (r * z)) z := by
-  have hd := (Periodic.hasDerivAt_qParam h (r * z)).comp z ((hasDerivAt_id z).const_mul r)
-  refine (hd.congr_of_eventuallyEq ?_).congr_deriv (by simp; ring)
+  have hd := Periodic.hasDerivAt_qParam_mul h r z
+  refine (hd.congr_of_eventuallyEq ?_).congr_deriv (by ring)
   filter_upwards [_root_.UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
   simp [ofComplex_apply_of_im_pos hw]
 
