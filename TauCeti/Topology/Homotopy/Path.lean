@@ -11,7 +11,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Connected.LocallyPathConnected
 public import TauCeti.Topology.UnitInterval
 -- Private import for `Path.Homotopic.map_trans_evalAt` in the proofs of
--- `Path.exists_homotopic_interpolation`, `Path.exists_trans_homotopic_trans_of_homotopicWith`,
+-- `Path.exists_homotopic_evalAt`, `Path.exists_trans_homotopic_trans_of_homotopicWith`,
 -- `Path.Homotopic.map_nullhomotopic_of_nullhomotopic`, and
 -- `Path.Homotopic.Quotient.map_trans_evalAt`.
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
@@ -53,7 +53,7 @@ classification of nondegenerate symplectic paths in
 `Analysis/Matrix/SymplecticGroup/ConleyZehnder/Classification.lean` uses it to move the endpoint of
 a path within the nondegenerate matrices.
 
-`Path.exists_homotopic_interpolation` compares a path in a subset to the trace of its endpoint
+`Path.exists_homotopic_evalAt` compares a path in a subset to the trace of its endpoint
 under a homotopy from a constant map to the inclusion, fixing the source of the path.
 It provides the local path replacement in `Geometry/Diffeomorphism/Diffeotopy/Path/Smoothing.lean`.
 
@@ -1250,7 +1250,7 @@ variable {X : Type*} [TopologicalSpace X]
 /-- A path `q` from `x` in a set `W` is homotopic with fixed endpoints to the trace of its
 endpoint under a homotopy `F` from the constant map at `x` to the inclusion of `W`, fixing `x`.
 The endpoint trace and the path homotopy take values in the ambient space. -/
-theorem exists_homotopic_interpolation {x y : X} {W : Set X} (q : Path x y)
+theorem exists_homotopic_evalAt {x y : X} {W : Set X} (q : Path x y)
     (hq : ∀ t, q t ∈ W)
     (F : (ContinuousMap.const W x).HomotopyRel (ContinuousMap.subtypeVal W) {w | w.val = x}) :
     ∃ p : Path x y, (∀ t, p t = F (t, ⟨q 1, hq 1⟩)) ∧ q.Homotopic p := by

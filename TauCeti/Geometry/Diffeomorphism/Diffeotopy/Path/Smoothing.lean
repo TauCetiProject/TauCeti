@@ -19,7 +19,8 @@ of `1` fixes `1` and, after applying `ι`, each point follows the time slices of
 If `n ≤ ∞`, then any continuous path in `G` is homotopic with fixed endpoints to a path whose image
 under `ι` is traced by a collared diffeotopy translated to the path's starting point.
 
-The local interpolation gives a homotopy from a short path to the chosen path for its endpoint.
+A short path is homotopic with fixed endpoints to the trace of its endpoint under the local
+homotopy.
 Path induction extends the replacement to all paths by collared concatenation. For a subgroup
 `S` of the smooth diffeomorphisms of a compact manifold with the weak Whitney topology, use
 `S.subtype` for the homomorphism and `le_rfl` for the regularity bound.
@@ -73,7 +74,7 @@ theorem exists_path_homotopic_one (h : ι.HasLocalIsotopy) (hn : n ≤ ∞) {g :
       Φ.IsCollared ∧ (∀ t, ι (p t) = Φ.timeSlice t) ∧ γ.Homotopic p := by
   obtain ⟨W, hW, F, htrace⟩ := (ι.hasLocalIsotopy_iff).1 h
   refine Diffeotopy.exists_path_homotopic_of_nhds hn ι hW (fun q hq ↦ ?_) γ
-  obtain ⟨p, hp, hqp⟩ := q.exists_homotopic_interpolation hq F
+  obtain ⟨p, hp, hqp⟩ := q.exists_homotopic_evalAt hq F
   obtain ⟨Φ, hΦ⟩ := htrace ⟨q 1, hq 1⟩
   exact ⟨Φ, p, fun t ↦ by rw [hp t, hΦ t], hqp⟩
 
