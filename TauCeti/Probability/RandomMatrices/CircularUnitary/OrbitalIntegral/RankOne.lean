@@ -120,7 +120,7 @@ theorem IsHermitian.integral_exp_mul_trace_eq_sum {A B : Matrix (Fin (n + 1)) (F
       (A * U.val * B * star U.val).trace := by
     have h := hA.im_trace_mul_eq_zero (isHermitian_mul_mul_conjTranspose U.val hB)
     rw [RCLike.im_to_complex, ← star_eq_conjTranspose, ← Matrix.mul_assoc, ← Matrix.mul_assoc] at h
-    exact Complex.ext rfl (by rw [ofReal_im, h])
+    exact Complex.ext (ofReal_re _) (by rw [ofReal_im, h])
   apply ofReal_injective
   rw [← integral_complex_ofReal]
   push_cast

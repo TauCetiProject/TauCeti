@@ -67,6 +67,6 @@ theorem det_updateCol_vandermonde_last {a : Fin (n + 1) → K} (ha : Function.In
   simp only [heval] at hcoeff
   rw [← cramer_apply, hf, cramer_eq_adjugate_mulVec, mulVec_mulVec, adjugate_mul, smul_mulVec,
     one_mulVec, Pi.smul_apply, smul_eq_mul, ← hf, ← hcoeff]
-  rfl
+  rw [Fin.val_last]
 
 end Matrix

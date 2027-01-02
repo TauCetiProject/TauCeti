@@ -45,6 +45,8 @@ field its values are the spectrum. See L. N. Trefethen and D. Bau,
   `Matrix.IsLowerTriangular.isEigenvalueEnumeration_diag`: diagonal entries enumerate the
   eigenvalues of diagonal and triangular matrices.
 * `Matrix.IsEigenvalueEnumeration.smul`: scaling a matrix scales its eigenvalue enumerations.
+* `Matrix.isEigenvalueEnumeration_cons_zero_iff`: the eigenvalues are `b, 0, …, 0` exactly when
+  the characteristic polynomial is `(X - b) X ^ k`.
 * `Matrix.isEigenvalueEnumeration_vecMulVec`: the rank-one matrix `u vᵀ` has the eigenvalues
   `u ⬝ᵥ v, 0, …, 0`.
 
@@ -142,12 +144,19 @@ theorem IsEigenvalueEnumeration.smul {A : Matrix n n R} {α : n → R}
   isEigenvalueEnumeration_iff_charpoly_eq_prod.2
     (charpoly_smul_eq_prod_X_sub_C (isEigenvalueEnumeration_iff_charpoly_eq_prod.1 h) c)
 
+/-- A matrix has the eigenvalues `b, 0, …, 0` exactly when its characteristic polynomial is
+`(X - b) X ^ k`. -/
+theorem isEigenvalueEnumeration_cons_zero_iff {k : ℕ} {A : Matrix (Fin (k + 1)) (Fin (k + 1)) R}
+    {b : R} : A.IsEigenvalueEnumeration (Fin.cons b 0) ↔ A.charpoly = (X - C b) * X ^ k := by
+  rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, Fin.prod_univ_succ]
+  simp only [Fin.cons_zero, Fin.cons_succ, Pi.zero_apply, map_zero, sub_zero, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin]
+
 /-- The rank-one matrix `u vᵀ` has the eigenvalues `u ⬝ᵥ v, 0, …, 0`. -/
 theorem isEigenvalueEnumeration_vecMulVec {k : ℕ} (u v : Fin (k + 1) → R) :
     (vecMulVec u v).IsEigenvalueEnumeration (Fin.cons (u ⬝ᵥ v) 0) := by
-  rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, charpoly_vecMulVec, Fin.prod_univ_succ]
-  simp only [Fintype.card_fin, add_tsub_cancel_right, Fin.cons_zero, Fin.cons_succ,
-    Pi.zero_apply, map_zero, sub_zero, Finset.prod_const, Finset.card_univ, smul_eq_C_mul]
+  rw [isEigenvalueEnumeration_cons_zero_iff, charpoly_vecMulVec]
+  simp only [Fintype.card_fin, add_tsub_cancel_right, smul_eq_C_mul]
   ring
 
 /-- The diagonal entries enumerate the eigenvalues of an upper triangular matrix. -/

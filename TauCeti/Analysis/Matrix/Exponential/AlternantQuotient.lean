@@ -135,11 +135,7 @@ private theorem charpolyCompanion_pow_apply_zero_of_lt {Z : Matrix (Fin (n + 1))
     {b : 𝕜} (hZ : Z.IsEigenvalueEnumeration (Fin.cons b 0)) (k : ℕ) {l : Fin (n + 1)}
     (hl : (l : ℕ) < n) : (Z.charpolyCompanion ^ k) l 0 = if k = l then 1 else 0 := by
   have hcoeff (l : ℕ) (hl : l < n) : Z.charpoly.coeff l = 0 := by
-    have hp : Z.charpoly = (X - C b) * X ^ n := by
-      rw [isEigenvalueEnumeration_iff_charpoly_eq_prod.1 hZ, Fin.prod_univ_succ]
-      simp only [Fin.cons_zero, Fin.cons_succ, Pi.zero_apply, map_zero, sub_zero,
-        Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    rw [hp, coeff_mul_X_pow', ite_eq_right hl.not_ge]
+    rw [isEigenvalueEnumeration_cons_zero_iff.1 hZ, coeff_mul_X_pow', ite_eq_right hl.not_ge]
   induction k generalizing l with
   | zero => simp only [pow_zero, Matrix.one_apply, Fin.ext_iff, Fin.val_zero, @eq_comm ℕ 0]
   | succ k ih =>
@@ -187,7 +183,7 @@ theorem pow_mul_prod_factorial_mul_expAlternantQuotient (a : Fin (n + 1) → �
     b ^ n * (∏ k ∈ Finset.range n, (k.factorial : 𝕜)) * expAlternantQuotient a Z =
       ((vandermonde a).updateCol (Fin.last n) fun i ↦ NormedSpace.exp (a i * b)).det := by
   set v : Fin (n + 1) → Fin (n + 1) → 𝕜 := fun i ↦
-    NormedSpace.exp (a i • Z.charpolyCompanion) *ᵥ fun l ↦ if (l : ℕ) = 0 then 1 else 0
+    NormedSpace.exp (a i • Z.charpolyCompanion) *ᵥ fun l ↦ if (l : ℕ) = 0 then 1 else 0 with hv
   -- `W` is upper triangular: it scales the first `n` coordinates by `k!` and pairs the
   -- coordinates with the powers of the root `b` in the last column.
   set W : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜 := of fun l k ↦
@@ -211,14 +207,17 @@ theorem pow_mul_prod_factorial_mul_expAlternantQuotient (a : Fin (n + 1) → �
     · obtain rfl : k = Fin.last n := Fin.ext hk
       have hroot : Z.charpoly.IsRoot b := by simpa using hZ.eval_charpoly 0
       simp only [W, of_apply, Fin.val_last, ↓reduceIte, updateCol_self]
-      simpa only [mul_comm (v i _)] using sum_pow_mul_exp_smul_charpolyCompanion hroot (a i)
+      simp only [hv]
+      simpa only [mul_comm (b ^ _)] using sum_pow_mul_exp_smul_charpolyCompanion hroot (a i)
     · have hk' : (k : ℕ) < n := by have := k.is_lt; omega
       rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [W, hk, hl]) (by simp),
         updateCol_ne (fun h ↦ hk (by simp [h]))]
-      simp only [W, of_apply, hk, ↓reduceIte, v,
+      simp only [W, of_apply, hk, ↓reduceIte, hv,
         exp_smul_charpolyCompanion_mulVec_apply_of_lt hZ (a i) hk', vandermonde_apply]
       field_simp
-  rw [← hMW, det_mul, det_transpose, hW, expAlternantQuotient_def, mul_comm]
+  rw [← hMW, det_mul, det_transpose, hW, expAlternantQuotient_def]
+  simp only [hv]
+  ring
 
 open scoped Matrix.Norms.Elementwise in
 /-- The exponential alternant quotient is differentiable along every family of matrices with
