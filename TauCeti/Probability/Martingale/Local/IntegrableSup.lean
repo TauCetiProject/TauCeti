@@ -55,6 +55,12 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `BrownianMotion/StochasticIntegral/ClassD.lean` by Rémy Degenne, with code by nick-kuhn, Yongxi Lin,
 Etienne Marion, WojciechCzernous, The-Anh Vu-Le and Kexing Ying. There the measure is finite and the
 filtration satisfies the usual conditions. No code was copied.
+
+The statement `IsLocalMartingale.hasLocallyIntegrableSup` is also formalized in brownian-motion, at
+the same commit: declaration of the same name in `BrownianMotion/Semimartingale/Special.lean`,
+Apache 2.0, Copyright (c) 2026 Rémy Degenne, by Rémy Degenne. There the measure is finite, the
+filtration satisfies the usual conditions and the result is deduced from the one for the local
+submartingale `‖M‖`. The proof here goes through class DL instead. No code was copied.
 -/
 
 public section

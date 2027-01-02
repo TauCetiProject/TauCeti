@@ -66,6 +66,13 @@ Etienne Marion, WojciechCzernous, The-Anh Vu-Le and Kexing Ying. There the measu
 filtration satisfies the usual conditions. As there, the process is stopped at level times, so that
 only its value at the stopping time needs an integrability assumption; the level times here are
 those of the running supremum rather than of the norm. No code was copied.
+
+The criterion with bounded jumps is also formalized in brownian-motion, at the same commit:
+declaration `ProbabilityTheory.hasLocallyIntegrableSup_of_jump_le` of
+`BrownianMotion/Semimartingale/Special.lean`, Apache 2.0, Copyright (c) 2026 Rémy Degenne, by
+Rémy Degenne. There the measure is finite, the filtration satisfies the usual conditions and the
+process is stopped at level times of its norm. The proof here stops at level times of the running
+supremum, which are stopping times for every filtration. No code was copied.
 -/
 
 public section
