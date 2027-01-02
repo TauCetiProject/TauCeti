@@ -300,16 +300,6 @@ theorem isSubquotientOf_iff :
 
 variable {A B} {C : CommutingAction P G}
 
-/-- A Lie module equivalence respecting both monoid actions gives a bijective
-joint intertwiner with the same values. -/
-theorem exists_bijective_hom_of_equiv (e : V ≃ₗ⁅k,𝔤⁆ W)
-    (hK : ∀ t v, e (M.ρ t v) = N.ρ t (e v))
-    (hG : ∀ g v, e (A.ρ g v) = B.ρ g (e v)) :
-    ∃ q : M.Hom N, A.ρ.IsIntertwiningMap B.ρ q.toLieModuleHom.toLinearMap ∧
-      Function.Bijective q ∧ ∀ v, q v = e v :=
-  ⟨{ toLieModuleHom := e.toLieModuleHom, map_ρ := hK }, ⟨hG⟩,
-    e.toLinearEquiv.bijective, fun _ ↦ rfl⟩
-
 theorem isIntertwiningMap_id (A : CommutingAction M G) :
     A.ρ.IsIntertwiningMap A.ρ (Hom.id M).toLieModuleHom.toLinearMap := by
   refine ⟨fun g v ↦ ?_⟩

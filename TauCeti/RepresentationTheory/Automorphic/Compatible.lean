@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Tangent.ComplexifiedSubtype
+public import TauCeti.Geometry.Lie.Subgroup.ComplexDifferential
 public import TauCeti.RepresentationTheory.Automorphic.Occurrence
 public import TauCeti.RepresentationTheory.GKModule.Compatible.Constructions
 
 /-!
-# Differentiating the compact action on automorphic representations
+# Differentiating the group action in a realization by functions
 
-When the subgroup inclusion is smooth for the chosen charts, differentiating the
-compact action on a stable family gives the restriction of the Lie algebra action.
-Evaluation at adelic points separates the functions, so it suffices to differentiate
-the smooth archimedean slices.
-The compatibility descends to every automorphic subquotient.
+A smooth homomorphism `κ : K →* G` acts by right translations on smooth functions
+of finite level on `G × D`. In any injective realization intertwining these translations
+and the Lie action, the differential of the `K`-action is the restriction of the Lie
+action along `dκ`. Indeed, evaluation at adelic points separates the vectors, so we can
+differentiate on each archimedean slice separately.
+
+For the inclusion of a subgroup this gives compatibility on automorphic subquotients,
+with the usual `TauCeti.complexLieSubtype` in the finite-dimensional Lie group case.
 -/
 
 public section
@@ -34,80 +37,114 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {D : Type*} [Group D] [TopologicalSpace D] [ContinuousConstSMul (ConjAct D) D]
 
-local notation "V" => (adelicSmoothFunctions I G D)
-
-variable {Γ : Subgroup (G × D)} {K : Subgroup G} {height : G × D → ℝ}
-
-open GKModule
-
-open _root_.Manifold
+open GKModule _root_.Manifold
 
 variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [ChartedSpace H' K]
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  {N : Type*} [AddCommGroup N] [Module ℂ N]
 
-variable [CompleteSpace E] [LieGroup I ∞ G]
+section Realization
 
-namespace StableForms
+variable [CompleteSpace E] [LieGroup I ∞ G] {K : Type*} [Group K]
+  [TopologicalSpace K] [ChartedSpace H' K] {κ : K →* G}
+  [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) N]
+  [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) N]
+  {M : GKModule (k := ℂ) (𝔤 := ℂ ⊗[ℝ] GroupLieAlgebra I G) (K := K)
+    ((Lie.complexAd I G).comp κ) N}
+  (r : N →ₗ⁅ℂ,ℂ ⊗[ℝ] GroupLieAlgebra I G⁆ adelicSmoothFunctions I G D)
 
-variable (A : StableForms I Γ K height)
+private def evaluation (p : G × D) : Module.Dual ℂ N :=
+  ((LinearMap.proj p).comp (adelicSmoothFunctions I G D).val.toLinearMap).comp r.toLinearMap
 
-private def evaluation (p : G × D) : Module.Dual ℂ A.W :=
-  ((LinearMap.proj p).comp (adelicSmoothFunctions I G D).val.toLinearMap).comp
-    A.W.toSubmodule.subtype
+omit [ContinuousConstSMul (ConjAct D) D] [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) N] in
+private theorem evaluation_apply (p : G × D) (v : N) : evaluation r p v = (r v).val p :=
+  rfl
 
-private theorem evaluation_orbit (p : G × D) (v : A.W) :
-    (fun k ↦ A.evaluation p (A.atInfinity.ρ k v)) =
-      slice I G p.2 v.val ∘ (p.1 * ·) ∘ (K.subtype : K → G) := by
+omit [TopologicalSpace K] in
+private theorem evaluation_orbit
+    (hρ : ∀ k v, r (M.ρ k v) = rightTranslate I G D (κ k, 1) (r v))
+    (p : G × D) (v : N) :
+    (fun k ↦ evaluation r p (M.ρ k v)) =
+      (slice I G p.2 (r v) ∘ (p.1 * ·)) ∘ (κ : K → G) := by
   funext k
-  -- Evaluate the restricted action and the composite at k.
-  change (A.atInfinity.ρ k v).val.val p = slice I G p.2 v.val (p.1 * k.val)
-  rw [atInfinity_apply_coe, rightTranslate_apply, slice_apply, mul_one]
+  rw [evaluation_apply, hρ, rightTranslate_apply, Function.comp_apply, Function.comp_apply,
+    slice_apply, mul_one]
 
-/-- If the inclusion is smooth for the chosen charts, the compact action on a stable
-family differentiates to the restriction of the Lie action. -/
-theorem isCompatible (hK : ContMDiff J I ∞ (K.subtype : K → G)) :
-    A.atInfinity.IsCompatible (K.complexifiedSubtypeDifferential J I) := by
-  apply IsCompatible.of_separating (S := Set.range A.evaluation)
+/-- A realization by functions identifies the differential of the group action with
+the Lie algebra action along the differential of the homomorphism defining translation. -/
+theorem isCompatible_of_realization (hr : Function.Injective r)
+    (hρ : ∀ k v, r (M.ρ k v) = rightTranslate I G D (κ k, 1) (r v))
+    (hκ : ContMDiff J I ∞ (κ : K → G)) :
+    M.IsCompatible ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
+      (κ.groupLieAlgebraMap J I).toLinearMap) := by
+  apply IsCompatible.of_separating (S := Set.range (evaluation r))
   · intro v hv
     by_contra! h
     apply hv
-    exact Subtype.ext (Subtype.ext (funext fun p ↦ h _ ⟨p, rfl⟩))
+    apply hr
+    rw [map_zero]
+    refine Subtype.ext (funext fun p ↦ ?_)
+    -- Zero in the function space is the constant zero function.
+    change (r v).val p = 0
+    rw [← evaluation_apply]
+    exact h _ ⟨p, rfl⟩
   · rintro _ ⟨p, rfl⟩ v
-    rw [evaluation_orbit]
-    exact (slice I G p.2 v.val).contMDiff.comp (contMDiff_const.mul hK)
+    rw [evaluation_orbit r hρ]
+    exact (slice I G p.2 (r v)).contMDiff.comp (contMDiff_const.mul hκ)
   · rintro _ ⟨p, rfl⟩ v X
-    rw [evaluation_orbit]
-    -- The tangent space of ℂ at a value is identified with ℂ itself, so the
-    -- manifold derivative on the left is the vector-valued derivative.
-    rw [Subgroup.complexifiedSubtypeDifferential_apply]
-    -- The functional is point evaluation on the underlying adelic function.
-    change mvfderiv J (slice I G p.2 v.val ∘ (p.1 * ·) ∘ (K.subtype : K → G)) 1 X =
-      (⁅(1 : ℂ) ⊗ₜ[ℝ] K.subtype.groupLieAlgebraMap J I X, v⁆ : A.W).val.val p
-    rw [LieSubmodule.coe_bracket, lie_eq_derivedAction, derivedAction_one_tmul_apply,
-      GroupLieAlgebra.mulInvariantVectorField_apply, mvfderiv_comp_apply_of_eq (1 : K)
-        ((slice I G p.2 v.val).contMDiff.mdifferentiableAt (by simp))
-        ((mdifferentiableAt_mul_left (a := p.1)).comp (1 : K) (hK.mdifferentiableAt (by simp)))
-        (show p.1 * ↑(1 : K) = p.1 by simp),
-      mfderiv_comp_apply (1 : K) (mdifferentiableAt_mul_left (a := p.1))
-        (hK.mdifferentiableAt (by simp)), MonoidHom.groupLieAlgebraMap_apply]
-    -- The base points agree definitionally since K.subtype sends one to one.
-    rfl
+    -- The tangent space of ℂ at a value is identified with ℂ itself.
+    change mvfderiv J (fun k ↦ evaluation r p (M.ρ k v)) 1 X = _
+    rw [evaluation_orbit r hρ, evaluation_apply, LieModuleHom.map_lie, LinearMap.comp_apply,
+      LieHom.coe_toLinearMap, ContinuousLinearMap.coe_coe, LieAlgebra.includeRight_apply,
+      lie_eq_derivedAction, derivedAction_one_tmul_apply,
+      GroupLieAlgebra.mulInvariantVectorField_apply]
+    have hs := (slice I G p.2 (r v)).contMDiff
+    have hmul : MDifferentiableAt I 𝓘(ℝ, ℂ) (slice I G p.2 (r v) ∘ (p.1 * ·)) 1 :=
+      (hs.mdifferentiableAt (by simp)).comp 1 (mdifferentiableAt_mul_left (a := p.1))
+    rw [MonoidHom.mvfderiv_comp_one_apply hmul (hκ.mdifferentiableAt (by simp)),
+      mvfderiv_comp_apply_of_eq (1 : G) (hs.mdifferentiableAt (by simp))
+        (mdifferentiableAt_mul_left (a := p.1)) (mul_one p.1)]
 
-end StableForms
+end Realization
 
-variable {N : Type*} [AddCommGroup N] [Module ℂ N]
+variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+
+/-- The joint module of compact-finite functions is compatible with the differential
+of the smooth homomorphism defining right translation. -/
+theorem isCompatible_kFiniteModule (D : Type*) [Group D] [TopologicalSpace D]
+    [ContinuousConstSMul (ConjAct D) D] {K : Type*} [Group K] [TopologicalSpace K]
+    [ChartedSpace H' K] {κ : K →* G} (hκ : ContMDiff J I ∞ (κ : K → G)) :
+    (kFiniteModule I D κ).IsCompatible
+      ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
+        (κ.groupLieAlgebraMap J I).toLinearMap) := by
+  refine isCompatible_of_realization (kFiniteFunctions I D κ).incl
+    (fun _ _ h ↦ Subtype.ext h) ?_ hκ
+  intro k f
+  rw [LieSubmodule.incl_apply, LieSubmodule.incl_apply, coe_kFiniteModule_ρ_apply]
+
+variable {Γ : Subgroup (G × D)}
+  {K : Subgroup G} [ChartedSpace H' K] {height : G × D → ℝ}
   [LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) N]
   [LieModule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) N]
-  {M : GKModule (k := ℂ) (𝔤 := (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (K := K)
+  {M : GKModule (k := ℂ) (𝔤 := ℂ ⊗[ℝ] GroupLieAlgebra I G) (K := K)
     ((Lie.complexAd I G).comp K.subtype) N}
   {B : M.CommutingAction D}
 
-/-- The two actions at infinity on an automorphic representation are compatible
-when the inclusion of the compact subgroup is smooth for the chosen charts. -/
+/-- For any smooth inclusion, the two actions at infinity on an automorphic
+representation have the same differential on the Lie algebra of the subgroup. -/
 theorem IsAutomorphicRepresentation.isCompatible (h : IsAutomorphicRepresentation I Γ K height B)
     (hK : ContMDiff J I ∞ (K.subtype : K → G)) :
-    M.IsCompatible (K.complexifiedSubtypeDifferential J I) := by
-  obtain ⟨_, _, A, q, _, hq⟩ := (isAutomorphicRepresentation_iff_quotient B).mp h
-  exact (A.isCompatible hK).of_surjective q hq
+    M.IsCompatible ((LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ).toLinearMap ∘ₗ
+      (K.subtype.groupLieAlgebraMap J I).toLinearMap) := by
+  obtain ⟨_, _, U, _, q, _, _, hq⟩ := (isAutomorphicRepresentation_iff_exists_surjective B).mp h
+  exact ((isCompatible_kFiniteModule D hK).submodule U).of_surjective q hq
+
+/-- For a finite-dimensional Lie subgroup, compatibility uses the canonical inclusion
+of its Lie algebra into the complexified Lie algebra of the ambient group. -/
+theorem IsAutomorphicRepresentation.isCompatible_complexLieSubtype
+    [FiniteDimensional ℝ E'] [LieGroup J ∞ K] (h : IsAutomorphicRepresentation I Γ K height B) :
+    M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _) := by
+  rw [coe_complexLieSubtype]
+  exact h.isCompatible (Lie.contMDiff_of_continuous_monoidHom K.subtype continuous_subtypeVal)
 
 end TauCeti.adelicSmoothFunctions
