@@ -52,6 +52,8 @@ This comparison allows arbitrary, independent choices of the two orientations.
   `J` is the square root of the Gram determinant of `g'`.
 * `Bundle.ContMDiffRiemannianMetric.relativeVolumeDensity_pos`: `J` is positive.
 * `Bundle.ContMDiffRiemannianMetric.contMDiff_relativeVolumeDensity`: `J` is `C^n`.
+* `Bundle.ContMDiffRiemannianMetric.contMDiff_infty_relativeVolumeDensity`: `J` is smooth for
+  smooth metrics on a smooth manifold.
 * `Bundle.ContMDiffRiemannianMetric.contMDiffAt_uncurry_relativeVolumeDensity`: the relative
   density of a family of metrics is jointly `C^k`.
 * `Bundle.ContMDiffRiemannianMetric.chartVolumeDensity_toWithMetric`:
@@ -449,6 +451,16 @@ theorem contMDiff_relativeVolumeDensity {k : ℕ∞ω} [IsManifold I (k + 1) M]
     (hk : k ≤ n) (hk' : k ≤ n') :
     ContMDiff I 𝓘(ℝ) k (relativeVolumeDensity g g') := by
   exact contMDiffAt_relativeVolumeDensity g g' hk hk'
+
+variable (g g') in
+/-- On a smooth manifold, the relative volume density is smooth whenever both metrics are. This is
+`contMDiff_relativeVolumeDensity` for `k = ∞`, with the manifold assumed `C^∞` instead of
+`C^(∞ + 1)`. -/
+theorem contMDiff_infty_relativeVolumeDensity [IsManifold I ∞ M]
+    (hn : (∞ : ℕ∞ω) ≤ n) (hn' : (∞ : ℕ∞ω) ≤ n') :
+    ContMDiff I 𝓘(ℝ) ∞ (relativeVolumeDensity g g') :=
+  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  contMDiff_relativeVolumeDensity g g' hn hn'
 
 section Measure
 
