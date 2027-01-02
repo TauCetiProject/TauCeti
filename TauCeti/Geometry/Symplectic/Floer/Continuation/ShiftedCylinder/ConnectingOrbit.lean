@@ -271,8 +271,7 @@ private theorem exists_neg_tanh_eq_zero (hp : p.val.1 = ⊥) (hq : q.val.1 = ⊤
     ∃ c, -EReal.tanh (shiftedCylinderFlow ω r G J Q c x).val.1 = 0 := by
   obtain ⟨s, hs⟩ := exists_fst_eq_coe_of_mem_unstableSet_inter_stableSet hp hq hx
   refine ⟨-s, ?_⟩
-  rw [fst_shiftedCylinderFlow, hs, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero, EReal.tanh_zero,
-    neg_zero]
+  rw [fst_shiftedCylinderFlow_neg hs, EReal.tanh_zero, neg_zero]
 
 variable (h : hω.IsFloerHomotopy r G J) (hp : p.val.1 = ⊥)
   (hx₀ : ∀ z, p.val.2 z = x₀ z.2) (hq : q.val.1 = ⊤) (hx₁ : ∀ z, q.val.2 z = x₁ z.2)
