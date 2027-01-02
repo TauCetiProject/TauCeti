@@ -42,6 +42,8 @@ The other results assume that `k` is an algebraically closed field and that `G` 
   have the values of `χ` at a tuple, and the words contain the letters of a part that has a closed
   orbit and determines the stabilizer, then the values of the words at the tuple are a closed
   representative.
+* `TauCeti.InvariantWordAlgebra.isClosedRepresentative_append_ofFreeGroup`: the case of the words
+  that are the letters of a tuple `δ` and one word `w` in the letters of an extension of `δ`.
 
 The results below also assume that `G` is geometrically reductive.
 
@@ -232,11 +234,12 @@ theorem IsClosedRepresentative.exists_eq_mul_mul_inv
   rw [pointAct_tupleEval (φ := φ) (hφ := hφ) (η := η) δ x g] at hg
   exact ⟨g⁻¹, fun i ↦ congrFun (tupleEval_injective hg).symm i⟩
 
-/-- **Substitution of words that contain a part with a closed orbit.** Let the invariant functions
-have the values of `χ` at a tuple `z`, for the elements `ε` of `Γ`. Let the part `z ∘ r` have a
-closed orbit, and let each rational point that fixes this part fix `z`. Then the values at `z` of
-words `T j` are a closed representative of `χ` at the values of these words at `ε`, if the letters
-of the part `r` are among the words. -/
+/-- **Substitution of words that contain a part with a closed orbit.** Let `Spec H` be of finite
+type over an algebraically closed field `k`. Let the invariant functions have the values of `χ` at a
+tuple `z`, for the elements `ε` of `Γ`. Let the part `z ∘ r` have a closed orbit, and let each
+rational point that fixes this part fix `z`. Then the values at `z` of words `T j` are a closed
+representative of `χ` at the values of these words at `ε`, if the letters of the part `r` are among
+the words. -/
 theorem isClosedRepresentative_ofFreeGroup_comp {n m l : ℕ} {ε : Fin m → Γ}
     {z : Fin m → 𝐏[k, H].obj (.of k k)}
     (hz : ∀ f : invariants 𝐏[k, H] φ hφ m,
@@ -265,11 +268,11 @@ theorem isClosedRepresentative_ofFreeGroup_comp {n m l : ℕ} {ε : Fin m → Γ
   rw [CrossedCocycle.comapOfEq_rfl] at h
   exact (isClosedRepresentative_ofFreeGroup_comp_iff hz).2 h
 
-/-- **Words in an extension of a tuple with a closed orbit.** Let the invariant functions have the
-values of `χ` at a tuple `(x, y)`, for the elements `(δ, ε)` of `Γ`. Let `x` have a closed orbit,
-and let each rational point that fixes `x` fix `y`. Then for each word `w` in the letters of
-`(δ, ε)`, the value of `w` at `(x, y)` extends `x` to a closed representative of `χ` at `δ` and the
-value of `w` at `(δ, ε)`. -/
+/-- **Words in an extension of a tuple with a closed orbit.** Let `Spec H` be of finite type over an
+algebraically closed field `k`. Let the invariant functions have the values of `χ` at a tuple
+`(x, y)`, for the elements `(δ, ε)` of `Γ`. Let `x` have a closed orbit, and let each rational point
+that fixes `x` fix `y`. Then for each word `w` in the letters of `(δ, ε)`, the value of `w` at
+`(x, y)` extends `x` to a closed representative of `χ` at `δ` and the value of `w` at `(δ, ε)`. -/
 theorem isClosedRepresentative_append_ofFreeGroup {n m : ℕ} {δ : Fin n → Γ} {ε : Fin m → Γ}
     {x : Fin n → 𝐏[k, H].obj (.of k k)} {y : Fin m → 𝐏[k, H].obj (.of k k)}
     (hy : ∀ f : invariants 𝐏[k, H] φ hφ (n + m),

@@ -42,9 +42,9 @@ closed representatives are conjugate. By the Noetherian property they are gauge 
 
 * `TauCeti.InvariantWordAlgebra.polystableClassEquiv`: the gauge classes of polystable crossed
   cocycles are the characters of the invariant word algebra.
-* `TauCeti.ConstantGroup.polystableClassEquivPseudocharacter`: for a finite group `Q`, they are the
-  relative pseudocharacters of `Γ` for conjugation by the normal factor `Spec H` of `Spec H ⋊ Q`
-  that have the projection `η`.
+* `TauCeti.ConstantGroup.polystableClassEquivRelativePseudocharacter`: for a finite group `Q`, they
+  are the relative pseudocharacters of `Γ` for conjugation by the normal factor `Spec H` of
+  `Spec H ⋊ Q` that have the projection `η`.
 
 ## Main results
 
@@ -89,9 +89,10 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
     𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x)}
   {Γ : Type w} [Group Γ] {η : Γ →* Q} {χ : InvariantWordAlgebra 𝐏[k, H] φ hφ η →ₐ[k] k}
 
-/-- Let `x` be a tuple that extends in exactly one way to a closed representative of `χ` at
-`(δ, ε)`, for each tuple `ε`. Then the extensions of `x` by one entry are a crossed cocycle, and its
-values at a tuple `ε` are the extension of `x` to `(δ, ε)`. -/
+/-- Let `Spec H` be of finite type over an algebraically closed field `k`. Let `x` be a tuple that
+extends in exactly one way to a closed representative of `χ` at `(δ, ε)`, for each tuple `ε`. Then
+the extensions of `x` by one entry are a crossed cocycle, and its values at a tuple `ε` are the
+extension of `x` to `(δ, ε)`. -/
 private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → Γ}
     {x : Fin n → 𝐏[k, H].obj (.of k k)}
     (hu : ∀ (m : ℕ) (ε : Fin m → Γ),
@@ -131,12 +132,13 @@ private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → 
       Fin.append_left] using key Fin.elim0 (.of (Fin.castAdd 0 i))
   · simpa only [CrossedCocycle.coe_mk, hcε] using hy m ε
 
-/-- **Reconstruction from an extremal tuple.** Let `δ` be a tuple in `Γ`, and let `x` be a tuple of
-rational points that extends in exactly one way to a closed representative of `χ` at `(δ, ε)`, for
-each tuple `ε`. For the empty tuple `ε` this says that `x` is a closed representative at `δ`. Then
-`χ` is the evaluation at a polystable crossed cocycle `c` that has the values `x` at `δ`, and the
-values of `c` at `ε` are the extension of `x`. Here `Spec H` does not have to be geometrically
-reductive. For a geometrically reductive group such a tuple exists, by
+/-- **Reconstruction from an extremal tuple.** Let `Spec H` be of finite type over an algebraically
+closed field `k`. Let `δ` be a tuple in `Γ`, and let `x` be a tuple of rational points that extends
+in exactly one way to a closed representative of `χ` at `(δ, ε)`, for each tuple `ε`. For the empty
+tuple `ε` this says that `x` is a closed representative at `δ`. Then `χ` is the evaluation at a
+polystable crossed cocycle `c` that has the values `x` at `δ`, and the values of `c` at `ε` are the
+extension of `x`. Here `Spec H` does not have to be geometrically reductive. For a geometrically
+reductive group such a tuple exists, by
 `AlgHom.exists_forall_existsUnique_isClosedRepresentative_append`. -/
 theorem exists_isPolystable_evalCocycle_eq_of_forall_existsUnique {n : ℕ} {δ : Fin n → Γ}
     {x : Fin n → 𝐏[k, H].obj (.of k k)}
@@ -241,13 +243,13 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {Q : Type u} [Finite Q] [Group Q
   {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {ρ : Q →* Aut H}
   {Γ : Type w} [Group Γ] {η : Γ →* Q}
 
-/-- **Reconstruction for pseudocharacters.** Let `Spec H` be a geometrically reductive group of
-finite type over an algebraically closed field `k`, let a finite group `Q` act on it by `ρ`, and let
-`J = Spec H ⋊ Q_k`. For a homomorphism `η : Γ →* Q`, the gauge classes of polystable crossed
-cocycles of `Γ` with values in the rational points of `Spec H` are in bijection with the
-pseudocharacters of `Γ` with values in `k`, for conjugation by the normal factor `Spec H` of `J`,
-that have the projection `η`. -/
-noncomputable def polystableClassEquivPseudocharacter
+/-- **Reconstruction for relative pseudocharacters.** Let `Spec H` be a geometrically reductive
+group of finite type over an algebraically closed field `k`, let a finite group `Q` act on it by
+`ρ`, and let `J = Spec H ⋊ Q_k`. For a homomorphism `η : Γ →* Q`, the gauge classes of polystable
+crossed cocycles of `Γ` with values in the rational points of `Spec H` are in bijection with the
+relative pseudocharacters of `Γ` with values in `k`, for conjugation by the normal factor `Spec H`
+of `J`, that have the projection `η`. -/
+noncomputable def polystableClassEquivRelativePseudocharacter
     (hH : Bialgebra.IsGeometricallyReductive k H) :
     Quotient ((MulAction.orbitRel (WithConv (H →ₐ[k] k))
       (CrossedCocycle ((pointsAction ρ k).comp η))).comap (Subtype.val :
@@ -257,13 +259,14 @@ noncomputable def polystableClassEquivPseudocharacter
   (polystableClassEquiv (φ := pointsFunctorAction ρ) (hφ := map_pointsFunctorAction ρ) hH).trans
     (ExcursionFamily.homEquiv.trans excursionFamilyEquiv)
 
-/-- The bijection sends the class of `c` to the pseudocharacter of the homomorphism
+/-- The bijection sends the class of `c` to the relative pseudocharacter of the homomorphism
 `γ ↦ (c γ, η γ)` to the points of `Spec H ⋊ Q_k`. -/
 @[simp]
-theorem coe_polystableClassEquivPseudocharacter_mk (hH : Bialgebra.IsGeometricallyReductive k H)
+theorem coe_polystableClassEquivRelativePseudocharacter_mk
+    (hH : Bialgebra.IsGeometricallyReductive k H)
     (c : {c : CrossedCocycle ((pointsAction ρ k).comp η) //
       IsPolystable (pointsFunctorAction ρ) (map_pointsFunctorAction ρ) (q := η) c}) :
-    (polystableClassEquivPseudocharacter hH (Quotient.mk _ c)).val =
+    (polystableClassEquivRelativePseudocharacter hH (Quotient.mk _ c)).val =
       RelativePseudocharacter.ofHom (action ρ).coordinateInl.hom
         ((semidirectPoint ρ k).comp c.val.toSemidirectHom) := by
   have h := ExcursionFamily.homEquiv_symm_ofCocycle (R := .of k k)
@@ -271,9 +274,9 @@ theorem coe_polystableClassEquivPseudocharacter_mk (hH : Bialgebra.IsGeometrical
   have h' := polystableClassEquiv_mk (φ := pointsFunctorAction ρ)
     (hφ := map_pointsFunctorAction ρ) hH c
   -- The statement uses `pointsAction ρ k`, which is `pointsFunctorAction ρ (.of k k)` by
-  -- definition. This blocks `rw`, so the next steps unfold `polystableClassEquivPseudocharacter`
-  -- as a composite (`Equiv.trans_apply`) of `polystableClassEquiv`, `ExcursionFamily.homEquiv` and
-  -- `excursionFamilyEquiv`.
+  -- definition. This blocks `rw`, so the next steps unfold
+  -- `polystableClassEquivRelativePseudocharacter` as a composite (`Equiv.trans_apply`) of
+  -- `polystableClassEquiv`, `ExcursionFamily.homEquiv` and `excursionFamilyEquiv`.
   refine Eq.trans ?_ (coe_excursionFamilyEquiv_ofCocycle (A := .of k k) c.val)
   refine congrArg (fun Θ ↦ (excursionFamilyEquiv Θ).val) ?_
   exact (congrArg ExcursionFamily.homEquiv (h'.trans h.symm)).trans (Equiv.apply_symm_apply _ _)
