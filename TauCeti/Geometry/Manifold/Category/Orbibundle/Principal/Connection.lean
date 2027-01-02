@@ -334,7 +334,8 @@ theorem curvaturePairing_mem_invariantForms (hA : IsConnectionForm A)
   exact SmoothForm.mapCoeff_mem_mpullbackEqLocus L (gaugeCurvature_mem_invariantForms hinv)
 
 omit [FiniteDimensional ℝ EG] in
-/-- **The difference of two invariant connections descends to an invariant form.** -/
+/-- For two invariant connections `A`, `A'` and an `Ad`-invariant `L`, the descended pairing
+`⟨L, A - A'⟩` is an invariant form on the objects. -/
 theorem descendedPairing_sub_mem_invariantForms (hA : IsConnectionForm A)
     (hA' : IsConnectionForm A') (hinv : A ∈ ρ.invariantForms hs ht EG 1)
     (hinv' : A' ∈ ρ.invariantForms hs ht EG 1) :

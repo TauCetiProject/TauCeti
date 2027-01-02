@@ -92,7 +92,8 @@ def sliceOrbibundle (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦
       fun x : X ↦ ActionCategory.objEquiv G M (σ x)) G) :=
   letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
     hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
-  .ofTrivial (fun a ↦ a.hom.hom) (fun _ ↦ rfl) (fun _ _ _ _ _ ↦ rfl)
+  .ofTrivial (fun a ↦ a.hom.hom) (fun _ ↦ by rw [InducedCategory.id_hom, ActionCategory.id_hom])
+    (fun _ _ _ _ _ ↦ by rw [InducedCategory.comp_hom, ActionCategory.comp_hom])
     (contMDiff_label_of_isLocalDiffeomorph_smul hΦ)
 
 /-- An arrow labelled by `h` acts on the fibres of the orbibundle by `t ↦ h t`. -/

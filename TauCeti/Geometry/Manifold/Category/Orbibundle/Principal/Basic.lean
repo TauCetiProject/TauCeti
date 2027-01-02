@@ -29,10 +29,11 @@ smooth is the separate class `TauCeti.ContMDiffFiberBundle`, used for the smooth
 the total space.
 
 Smoothness is read in the trivializations of `P`. Near a total arrow `a₀`, in the trivializations at
-the source and the target of `a₀`, a map commuting with the right action of `G` is left
-multiplication by an element of `G`, and this element is required to be a `C^n` function of the
-arrow at `a₀`. It follows that smooth families of arrows act smoothly on smooth families of points
-(`TauCeti.PrincipalOrbibundle.contMDiffAt_homeomorph_act`).
+the source and the target of `a₀`, the action of an arrow `a` is required to be left multiplication
+by an element of `G` which is a `C^n` function of `a` at `a₀`. (When `P` is principal, so that
+its trivializations are equivariant, every map commuting with the right action of `G` has this
+form, and only the smoothness is a condition.) It follows that smooth families of arrows act
+smoothly on smooth families of points (`TauCeti.PrincipalOrbibundle.contMDiffAt_homeomorph_act`).
 
 An arrow `f : x ⟶ x` moves a point `p` over `x` to `p • h f` for a unique `h f` in `G`. This defines
 the **isotropy homomorphism** `End x → G` at `p` (`TauCeti.PrincipalOrbibundle.isotropyHom`). It is
@@ -186,7 +187,8 @@ theorem division_act {x y : C} (a : x ⟶ y) (p q : P x) :
 
 /-- The **isotropy homomorphism** of a principal orbibundle at a point `p` over `x`: the
 homomorphism `h : End x → G` with `f • p = p • h f` for the arrows `f : x ⟶ x`. Every arrow is kept,
-including those that act trivially on the objects. -/
+including the ineffective ones, which act trivially near `x` but may act nontrivially on the fibre
+`P x`. -/
 noncomputable def isotropyHom {x : C} (p : P x) : End x →* G where
   toFun f := PrincipalBundle.division G p (ρ.act f.asHom p)
   map_one' := by simp [End.one_asHom]
@@ -248,7 +250,7 @@ def ofTrivial : PrincipalOrbibundle J IG n G (Trivial C G) where
   act a g := φ a * g
   act_id x g := by rw [hid, one_mul]
   act_comp a b g := by rw [hcomp, mul_assoc]
-  act_op_smul a g h := (mul_assoc _ _ _).symm
+  act_op_smul a g h := by rw [op_smul_eq_mul, op_smul_eq_mul, mul_assoc]
   exists_contMDiffAt_snd_act a₀ := ⟨fun a ↦ φ a.hom, hφ a₀, .of_forall fun a g ↦ by
     simp only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply]⟩
 
@@ -263,8 +265,7 @@ by `g`. -/
 theorem isotropyHom_ofTrivial {x : C} (g : G) (f : End x) :
     (ofTrivial (J := J) (IG := IG) (n := n) φ hid hcomp hφ).isotropyHom (x := x) g f =
       g⁻¹ * φ f.asHom * g := by
-  rw [isotropyHom_eq_iff, ofTrivial_act, mul_assoc]
-  exact mul_inv_cancel_left g _
+  rw [isotropyHom_eq_iff, ofTrivial_act, op_smul_eq_mul, mul_assoc, mul_inv_cancel_left]
 
 end Trivial
 
