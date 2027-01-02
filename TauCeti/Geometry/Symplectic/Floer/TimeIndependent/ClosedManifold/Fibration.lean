@@ -15,32 +15,42 @@ import TauCeti.Topology.Homotopy.Extension.Finite
 # DG Floer homology with coefficients in a fibration, for small autonomous Hamiltonians
 
 Let `q : W → 𝓛M` be a Hurewicz fibration over the free loop space of a closed weakly exact
-symplectic manifold `(M, ω)` of dimension `2m`, with fibre `F` over a base point. The chains of `F`
-are a DG local system on `𝓛M`, and the DG Floer homology of `M` with these coefficients is the
-homology of the total space of the restriction of `q` to the constant loops,
+symplectic manifold `(M, ω)` of dimension `2m`, and let `y₀` be the constant loop at a point of `M`.
+The coefficients are the normalized cubical chains `C_*(F')` of the fibre `F'` over `y₀` of the
+Moore-path replacement of `q`, on which the Moore loops at `y₀` act strictly
+(`TauCeti.fibrationLocalSystem`); they are a DG local system on `(𝓛M, y₀)`. Since `q` is a Hurewicz
+fibration, the ordinary fibre `q⁻¹(y₀)` is homotopy equivalent to `F'`, so its chains are
+quasi-isomorphic to `C_*(F')`. The DG Floer homology of `M` with these coefficients is the homology
+of the total space of the restriction of `q` to the constant loops,
 
-`FH_j(M; C_*(F)) ≅ H_{j + m}(W|_M)`
+`FH_j(M; C_*(F')) ≅ H_{j + m}(W|_M)` for `j + m ≥ 0`.
 
-(Barraud, Damian, Humilière and Oancea, Theorem J). This file proves it for an autonomous
-Hamiltonian `H` whose contractible one-periodic orbits are nondegenerate and whose Floer
-trajectories for `J₀` are time-independent, with `J₀ X_H = ε X`, `ε > 0`, for a pseudo-gradient `X`
-adapted to the Morse function `-H`. This is the case to which the general one is reduced by
-continuation.
+This is the homology isomorphism in Theorem J of Barraud, Damian, Humilière and Oancea, which also
+identifies the spectral sequences of the two sides. This file proves the homology isomorphism, and
+not the comparison of spectral sequences, for an autonomous Hamiltonian `H` whose contractible
+one-periodic orbits are nondegenerate and whose Floer trajectories for `J₀` are time-independent,
+with `J₀ X_H = ε X`, `ε > 0`, for a pseudo-gradient `X` adapted to the Morse function `-H`. The
+Floer complex is the one built from a chain system transported from the trajectory spaces of `X`.
 
-In the statements the orbits are graded by the Morse index plus a constant `d`, DG Floer homology is
-taken in cohomological degree `k` and the homology of the total space in homological degree `n`,
-with `d + k = -n`. For the grading `d = -m` of Floer theory and `k = -j`, this is `n = j + m`.
+In the statements the orbits are graded by the Morse index of `-H` plus a constant `d`, DG Floer
+homology is taken in cohomological degree `k` and the homology of the total space in homological
+degree `n`, with `d + k = -n`. For `d = -m`, the shifted Morse grading that matches the formula of
+the source, and `k = -j`, this is `n = j + m`. As `n` is a natural number, only the degrees with
+`j + m ≥ 0` are covered.
 
 The isomorphism is a composite of three. The DG Floer complex is the shifted DG Morse complex with
 coefficients in the restriction of the local system to the constant loops
-(`dgFloerHomologyOfMorseIso`). The chains of the fibre of the restricted fibration `W|_M` map to
-this restriction by a quasi-isomorphism (`isQuasiIso_fibrationLocalSystemPullbackSndMap`). And DG
-Morse homology with coefficients in the chains of the fibre of a fibration over `M` is the homology
-of its total space (`IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso`).
+(`dgFloerHomologyOfMorseIso`). The DG local system of the restricted fibration `W|_M`, again the
+chains of the fibre of its Moore-path replacement, maps to this restriction by a quasi-isomorphism
+(`isQuasiIso_fibrationLocalSystemPullbackSndMap`). And DG Morse homology with coefficients in the DG
+local system of a fibration is the homology of its total space
+(`IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso`).
 
 As in `TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.DGComplex`, the isomorphism
-is first built for collapse maps `θ` of the loop space and `θ₀` of `M`, and for a Brown model `N` of
-the Barraud–Cornea cocycle of `X`, which exists when the chain system comes from the Latour cells.
+is first built for collapse maps `θ : 𝓛M → Y` of the loop space and `θ₀ : M → Z` of `M`, with `Z`
+path connected, and for a Brown model `N` of the Barraud–Cornea cocycle of `X`. Such a model exists
+when `X` is Morse–Smale, the chain system extends to the Latour cells and `θ₀` is a weak homotopy
+equivalence (`IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`).
 `exists_dgFloerFibrationHomologyIso` then supplies all of these for a Morse–Smale `X` on a connected
 `M`, with one choice serving every fibration over `𝓛M`.
 
@@ -48,8 +58,9 @@ the Barraud–Cornea cocycle of `X`, which exists when the chain system comes fr
 
 In the namespace `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories`:
 
-* `dgFloerFibrationHomologyIso`: DG Floer homology with coefficients in the chains of the fibre of
-  a Hurewicz fibration is the homology of the total space over the constant loops.
+* `dgFloerFibrationHomologyIso`: DG Floer homology with coefficients in the DG local system of a
+  Hurewicz fibration over `Y` is the homology of the total space of its restriction to `Z`, which in
+  the main example is the total space over the constant loops.
 * `dgFloerTrivialFibrationHomologyIso`: for the trivial fibration with fibre `W` this is the
   homology of `Z × W`.
 
@@ -116,15 +127,20 @@ variable {ι : Type*} {c : ι → ℝ}
 
 include hti hJ hωe hε hXH hnd hind hcomp hN in
 /-- **DG Floer homology with coefficients in a Hurewicz fibration**
-(Barraud–Damian–Humilière–Oancea, Theorem J, for these Hamiltonians). Let the contractible
+(the homology isomorphism of Barraud–Damian–Humilière–Oancea, Theorem J, for these Hamiltonians and
+without its comparison of spectral sequences). Let the contractible
 one-periodic orbits of `H` be nondegenerate, let all Floer trajectories of `H` for `J₀` be
 time-independent, and let `X` be a pseudo-gradient adapted to the Morse function `-H` with
 `J₀ X_H = ε X`, `ε > 0`. Let the levels `c` avoid the critical values of `-H` and be dense between
-them, and let the chain system on the trajectory spaces of `X` have a Brown model `N`. For a
-Hurewicz fibration `q : W → Y`, the DG Floer homology of `H` with coefficients in the chains of the
-fibre of `q` is the homology of the total space `{(z, w) | ψ z = q w}` of the restriction of `q`
-along `ψ : Z → Y`. The orbits are graded by the Morse index plus `d`, and cohomological degree `k`
-corresponds to the homological degree `n = -(d + k)`. -/
+them, let `Z` be path connected, and let `N` be a Brown model of `Z` whose cocycle is the
+Barraud–Cornea cocycle of a chain system `S` on the trajectory spaces of `X`. The DG Floer complex
+is the one built from the chain system transported from `S`. Let `q : W → Y` be a Hurewicz
+fibration. The DG Floer homology of `H` with coefficients in `fibrationLocalSystem R q y₀`, the
+normalized cubical chains of the fibre over `y₀` of the Moore-path replacement of `q`, is the
+homology of the total space `{(z, w) | ψ z = q w}` of the restriction of `q` along `ψ : Z → Y`. That
+replacement fibre is homotopy equivalent to the ordinary fibre `q⁻¹(y₀)`. The orbits are graded by
+the Morse index of `-H` plus `d`, and cohomological degree `k` corresponds to the homological degree
+`n = -(d + k)`, which is assumed nonnegative. -/
 def dgFloerFibrationHomologyIso (q : C(W, Y)) (hq : IsHurewiczFibration.{0} q) (k : ℤ) (n : ℕ)
     (hk : d + k = -n) :
     ((hti.dgFloerComplexFunctorOfMorse hJ hωe hε hXH hX hf hnd hc hdense hind hθ₀ hψ hcomp S).obj
@@ -138,7 +154,8 @@ def dgFloerFibrationHomologyIso (q : C(W, Y)) (hq : IsHurewiczFibration.{0} q) (
     hX.dgMorseFibrationHomologyIso hf hdense hθ₀ hc hN _ n
 
 /-- **The defining property of `dgFloerFibrationHomologyIso`.** On the DG Morse homology of `-H`
-with coefficients in the chains of the fibre of the restricted fibration, the identification with DG
+with coefficients in the DG local system of the restricted fibration, the chains of the fibre over
+`z₀` of its Moore-path replacement, the identification with DG
 Floer homology followed by `dgFloerFibrationHomologyIso` is the isomorphism
 `IsAdaptedPseudoGradient.dgMorseFibrationHomologyIso` with the homology of the total space. -/
 @[reassoc]
@@ -207,9 +224,10 @@ theorem dgFloerFibrationHomologyIso_hom_naturality (q : C(W, Y)) (hq : IsHurewic
     (h := isoOfQuasiIsoAt ((hX.dgMorseComplexFunctor hf hdense hθ₀ hc S).map
       (fibrationLocalSystemPullbackSndMap R q ψ hψ)) (-(n : ℤ))) h₂.flip)).vert_comp h₃).w
 
-/-- **DG Floer homology with coefficients in the chains of a space.** For the trivial fibration
-`Y × W → Y`, the DG Floer homology of `H` is the homology of `Z × W`, with the hypotheses and
-degrees of `dgFloerFibrationHomologyIso`. -/
+/-- **DG Floer homology with coefficients in a trivial fibration.** With coefficients in the DG
+local system of the trivial fibration `Y × W → Y`, the chains of the fibre over `y₀` of its
+Moore-path replacement, the DG Floer homology of `H` is the homology of `Z × W`, with the
+hypotheses and degrees of `dgFloerFibrationHomologyIso`. -/
 def dgFloerTrivialFibrationHomologyIso (k : ℤ) (n : ℕ) (hk : d + k = -n) :
     ((hti.dgFloerComplexFunctorOfMorse hJ hωe hε hXH hX hf hnd hc hdense hind hθ₀ hψ hcomp S).obj
         (fibrationLocalSystem R (ContinuousMap.fst : C(Y × W, Y)) y₀)).homology k ≅
@@ -238,18 +256,25 @@ theorem dgFloerTrivialFibrationHomologyIso_hom (k : ℤ) (n : ℕ) (hk : d + k =
 end BrownModel
 
 /-- **DG Floer homology with coefficients in the fibrations over the free loop space**
-(Barraud–Damian–Humilière–Oancea, Theorem J, for these Hamiltonians). Let `M` be closed, connected
+(the homology isomorphism of Barraud–Damian–Humilière–Oancea, Theorem J, for these Hamiltonians and
+without its comparison of spectral sequences). Let `M` be closed, connected
 and weakly exact, let the contractible one-periodic orbits of `H` be nondegenerate, let all Floer
 trajectories of `H` for `J₀` be time-independent, and let `X` be a Morse–Smale pseudo-gradient
 adapted to the Morse function `-H` with `J₀ X_H = ε X`, `ε > 0`. There are levels `c` that avoid the
 critical values of `-H` and are dense between them, a map `θ₀` homotopic to the identity which
 collapses the critical points to `m₀`, and a chain system `S` representing the fundamental classes
-of the trajectory spaces, such that for every Hurewicz fibration `q : W → 𝓛M` the DG Floer homology
-of `H` with coefficients in the chains of the fibre of `q` over the constant loop at `m₀` is the
-homology of the restriction of `W` to the constant loops. The isomorphisms are natural in `q`. For
-the grading of the orbits by the Morse index minus `m`, where `2m` is the dimension of `M` (that is,
-`d = -m`), and for `k = -j`, the degree `n` of the statement is `j + m`, and this is
-`FH_j(M; C_*(F)) ≅ H_{j + m}(W|_M)`. -/
+of the trajectory spaces, such that the following holds for every Hurewicz fibration `q : W → 𝓛M`.
+Let `F'` be the fibre over the constant loop at `m₀` of the Moore-path replacement of `q`, which is
+homotopy equivalent to the ordinary fibre. The DG Floer homology of `H`, for the chain system
+transported from `S` and with coefficients in the normalized cubical chains `C_*(F')`, is the
+homology of the restriction of `W` to the constant loops, and the isomorphisms are natural in `q`.
+For the grading of the orbits by the Morse index of `-H` minus `m`, where `2m` is the dimension of
+`M` (that is, `d = -m`), and for `k = -j`, the degree `n` of the statement is `j + m`, and this is
+`FH_j(M; C_*(F')) ≅ H_{j + m}(W|_M)` for `j + m ≥ 0`.
+
+The enumerations of the critical points and of the orbits only enter the sums defining the
+complexes, and any may be used. They exist under the other hypotheses: `hf.finite_criticalPoints`
+gives the first, and `hti.orbitEquivCriticalPoints` carries it to the second. -/
 theorem exists_dgFloerFibrationHomologyIso [ConnectedSpace M]
     (hti : ω.HasTimeIndependentFloerTrajectories H J₀) (hJ : ω.Tames J₀)
     (hωe : IsWeaklyExact ω.val)
