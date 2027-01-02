@@ -223,4 +223,25 @@ theorem exists_perm_sortedLE_map {δ : Type*} [Preorder δ] [@Std.Total δ (· �
 
 end Chain
 
+/-- Split a sorted list bounded by b into the entries below b and copies of b. -/
+theorem eq_filter_lt_append_replicate_count {B : Type*} [LinearOrder B]
+    {b : B} {l : List B} (hs : l.Pairwise (· ≤ ·))
+    (hm : ∀ c ∈ l, c ≤ b) :
+    l = l.filter (fun c ↦ decide (c < b)) ++ List.replicate (l.count b) b := by
+  induction l with
+  | nil => simp
+  | cons c cs ih =>
+    rw [List.pairwise_cons] at hs
+    have hcb : c ≤ b := hm c List.mem_cons_self
+    have hcs : ∀ d ∈ cs, d ≤ b := fun d hd ↦ hm d (List.mem_cons_of_mem _ hd)
+    obtain hlt | rfl := hcb.lt_or_eq
+    · rw [List.filter_cons_of_pos (by simp [hlt]), List.count_cons_of_ne hlt.ne,
+        List.cons_append, ← ih hs.2 hcs]
+    · have hall : ∀ d ∈ cs, d = c := fun d hd ↦ le_antisymm (hcs d hd) (hs.1 d hd)
+      have hfilt : cs.filter (fun d ↦ decide (d < c)) = [] :=
+        List.filter_eq_nil_iff.mpr fun d hd ↦ by simp [hall d hd]
+      have hrep : cs = List.replicate cs.length c := List.eq_replicate_iff.mpr ⟨rfl, hall⟩
+      rw [List.filter_cons_of_neg (by simp), hfilt, List.count_cons_self,
+        List.nil_append, hrep, List.count_replicate_self, List.replicate_succ]
+
 end List
