@@ -201,7 +201,6 @@ theorem norm_integralL2ₗ_le (hM : IsSquareIntegrable M 𝓕 P)
     ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top eNorm_ne_top (V.memLp 2 ν).eLpNorm_ne_top) <|
     iSup_le fun t ↦ V.eLpNorm_integral_apply_le hM.martingale (fun u v huv _ ↦ hν u v huv)
-      ((hM.memLp_two t).sub (hM.memLp_two ⊥))
 
 /-- **The Itô isometry for simple processes, in `ℳ²(G)`.** If `‖B e x‖ = ‖e‖ ‖x‖`, if `ν` gives the
 mass `E[1_A ‖M v - M u‖²]` to the predictable rectangles `(u, v] × A`, and if `ν` does not charge
@@ -228,7 +227,6 @@ theorem norm_integralL2ₗ_eq (hM : IsSquareIntegrable M 𝓕 P)
       refine iSup_congr fun t ↦ ?_
       rw [eLpNorm_two_sq_eq_lintegral (hN t)]
       exact V.lintegral_eNorm_integral_sq_eq hM.martingale hB (fun u v huv _ ↦ hν u v huv)
-        ((hM.memLp_two t).sub (hM.memLp_two ⊥))
     _ = ∫⁻ q, ‖uncurry ⇑V q‖ₑ ^ 2 ∂ν := by
       have hms (t : ι) : MeasurableSet (Ioc ⊥ t ×ˢ (univ : Set Ω)) := measurableSet_Ioc.prod .univ
       simp_rw [← withDensity_apply _ (hms _), ← hmono.measure_iUnion, hunion,
@@ -423,7 +421,7 @@ theorem setLIntegral_eNorm_stochasticIntegralL2_sub_sq_le (hM : IsSquareIntegrab
       ‖B‖ₑ ^ 2 * ∫⁻ q in Ioc s t ×ˢ A, ‖V q‖ₑ ^ 2 ∂ν :=
   setLIntegral_eNorm_stochasticIntegralL2_sub_sq_rel hM hν hA OrderClosedTopology.isClosed_le'
     (by finiteness) (fun W ↦ W.setLIntegral_eNorm_integral_sub_sq_le hM.martingale
-      (fun u v _ huv _ ↦ hν u v huv) hst ((hM.memLp_two t).sub (hM.memLp_two s)) hA) V
+      (fun u v _ huv _ ↦ hν u v huv) hst hA) V
 
 /-- **The Itô isometry for the increments.** If `‖B e x‖ = ‖e‖ ‖x‖` and if `ν` gives the mass
 `E[1_A ‖M v - M u‖²]` to the predictable rectangles `(u, v] × A`, then for `N = ∫ B(V, dM)`,
@@ -443,7 +441,7 @@ theorem setLIntegral_eNorm_stochasticIntegralL2_sub_sq_eq (hM : IsSquareIntegrab
     (fun W ↦ ?_) V
   rw [one_mul]
   exact W.setLIntegral_eNorm_integral_sub_sq_eq hM.martingale hB
-    (fun u v _ huv _ ↦ hν u v huv) hst ((hM.memLp_two t).sub (hM.memLp_two s)) hA
+    (fun u v _ huv _ ↦ hν u v huv) hst hA
 
 end Dominating
 

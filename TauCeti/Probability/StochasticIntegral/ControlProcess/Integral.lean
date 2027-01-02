@@ -289,6 +289,16 @@ theorem stochIntegral_bot (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E) 
   · ext ω
     simpa [h] using (tendsto_const_nhds (x := (0 : G)) (f := atTop (α := ℕ))).limUnder_eq
 
+/-- The stochastic integral for the zero bilinear map is `0`. -/
+@[simp]
+theorem zero_stochIntegral (V : ι → Ω → E) (X : ι → Ω → F) (𝓕 : Filtration ι mΩ)
+    (P : Measure Ω) : (0 : E →L[ℝ] F →L[ℝ] G).stochIntegral V X 𝓕 P = 0 := by
+  rcases stochIntegral_eq_zero_or (0 : E →L[ℝ] F →L[ℝ] G) V X 𝓕 P with ⟨-, h⟩ | ⟨A, W, -, h⟩
+  · exact h
+  · ext t ω
+    simpa [h, SimpleProcess.integral_apply] using
+      (tendsto_const_nhds (x := (0 : G)) (f := atTop (α := ℕ))).limUnder_eq
+
 /-- The stochastic integral against a process constant in time is `0`. -/
 @[simp]
 theorem stochIntegral_const_right (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E) (c : Ω → F)

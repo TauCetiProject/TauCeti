@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Instances.ENNReal
 
@@ -27,6 +28,8 @@ import TauCeti.Topology.Instances.ENNReal
   and `a (n + 1) ≤ K * a n ^ 2 + b n`, then the convergence of `∑ Mⁿ bₙ` implies that of `∑ Mⁿ aₙ`.
 * `ENNReal.tsum_pow_mul_pow_pow_lt_top`: `∑ Mⁿ x ^ (kⁿ)` converges for finite `M`, `x < 1` and
   natural `k > 1`.
+* `ENNReal.tsum_ne_top_of_pow_le_mul_pow`: `∑ fₙ` is finite if `fₙ ^ m ≤ C * rⁿ` with `C` finite
+  and `r < 1`.
 
 ## References
 
@@ -208,5 +211,24 @@ theorem tsum_pow_mul_pow_pow_lt_top {x M : ℝ≥0∞} {k : ℕ} (hM : M ≠ ∞
       (tendsto_pow_atTop_atTop_of_one_lt hk)) (fun n ↦ ?_) (by simp)
   rw [one_mul, Pi.zero_apply, add_zero, ← pow_mul, pow_succ]
   exact pow_le_pow_right_of_le_one hx.le (Nat.mul_le_mul_left _ hk)
+
+/-- **Summability from geometric decay of powers.** If the `m`-th powers of the terms are at most
+`C * r ^ n` with `C` finite and `r < 1`, then the series of the terms is finite. For `m = 0` no
+sequence satisfies this bound. -/
+theorem tsum_ne_top_of_pow_le_mul_pow {f : ℕ → ℝ≥0∞} {C r : ℝ≥0∞} {m : ℕ} (hC : C ≠ ∞)
+    (hr : r < 1) (h : ∀ n, f n ^ m ≤ C * r ^ n) : ∑' n, f n ≠ ∞ := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · have h0 : Tendsto (fun n ↦ C * r ^ n) atTop (𝓝 0) := by
+      simpa using ENNReal.Tendsto.const_mul
+        (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hr) (.inr hC)
+    exact absurd (ge_of_tendsto' h0 fun n ↦ by simpa using h n) (by simp)
+  have h_le (n : ℕ) : f n ≤ C ^ (m⁻¹ : ℝ) * (r ^ (m⁻¹ : ℝ)) ^ n := by
+    rw [← ENNReal.pow_le_pow_left_iff hm, mul_pow, pow_right_comm _ n,
+      ENNReal.rpow_inv_natCast_pow hm, ENNReal.rpow_inv_natCast_pow hm]
+    exact h n
+  refine ne_top_of_le_ne_top ?_ (_root_.tsum_le_tsum h_le)
+  rw [ENNReal.tsum_mul_left]
+  exact mul_ne_top (rpow_ne_top_of_nonneg (by positivity) hC)
+    (tsum_geometric_lt_top.2 (rpow_lt_one hr (by positivity))).ne
 
 end ENNReal

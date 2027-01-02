@@ -46,6 +46,10 @@ moment of the transformed sum by the operator norms of the maps. For determinist
 
 * `MeasureTheory.Martingale.eLpNorm_sq_eq_add_sum`: orthogonality of the differences of a
   Hilbert-valued martingale indexed by `ℕ`, as an identity in `[0, ∞]`.
+* `MeasureTheory.Martingale.setLIntegral_eNorm_sub_sq_eq_add`: the squared norms of consecutive
+  increments add up, over an event known at the intermediate time, for Lebesgue integrals and
+  without an integrability assumption; `MeasureTheory.Martingale.setIntegral_norm_sub_sq_eq_add` is
+  the same identity for Bochner integrals, if the total increment is square integrable on the event.
 * `MeasureTheory.Martingale.lintegral_sum_eNorm_sub_sq`: along a finite grid in any preorder, the
   expected sum of the squared increments is the second moment of the total increment.
 * `MeasureTheory.lintegral_sum_eNorm_condExp_sub_sq_le`: the expected sum of the squared increments
@@ -135,6 +139,62 @@ theorem Martingale.eLpNorm_sq_eq_add_sum {ℱ : Filtration ℕ m₀} {f : ℕ �
       have h1 : f (n + 1) - f n =ᵐ[μ] f (n + 1) := h0.mono fun ω hω ↦ by simp [hω]
       rw [eLpNorm_congr_ae h0, eLpNorm_congr_ae h1]
       simp
+
+include 𝕜 in
+/-- **Pythagoras for consecutive martingale increments**, for the Lebesgue integral. For a
+martingale with values in a Hilbert space over `𝕜`, `i ≤ j ≤ k` and `A` known at time `j`,
+`∫_A ‖X k - X i‖² = ∫_A ‖X j - X i‖² + ∫_A ‖X k - X j‖²`. No integrability beyond that of the
+martingale is assumed: both sides may be infinite. -/
+theorem Martingale.setLIntegral_eNorm_sub_sq_eq_add {ι : Type*} [Preorder ι]
+    {ℱ : Filtration ι m₀} {X : ι → Ω → H} (hX : Martingale X ℱ μ) {i j k : ι} (hij : i ≤ j)
+    (hjk : j ≤ k) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
+    ∫⁻ ω in A, ‖X k ω - X i ω‖ₑ ^ 2 ∂μ =
+      ∫⁻ ω in A, ‖X j ω - X i ω‖ₑ ^ 2 ∂μ + ∫⁻ ω in A, ‖X k ω - X j ω‖ₑ ^ 2 ∂μ := by
+  have hsq (a b : ι) : ∫⁻ ω in A, ‖X b ω - X a ω‖ₑ ^ 2 ∂μ =
+      eLpNorm (A.indicator (X b - X a)) 2 μ ^ 2 := by
+    rw [eLpNorm_indicator_eq_eLpNorm_restrict (ℱ.le j A hA).nullMeasurableSet,
+      TauCeti.eLpNorm_two_sq_eq_lintegral
+        ((hX.integrable b).sub (hX.integrable a)).aestronglyMeasurable.restrict]
+    rfl
+  -- From time `j` on, the increment since time `i`, cut down to `A`, is a martingale.
+  have hY : Martingale (fun l : Set.Ici j ↦ X l - X i)
+      (ℱ.comp (Subtype.val_monotone (p := (j ≤ ·)))) μ := by
+    refine ⟨fun l ↦ ?_, fun {l m} hlm ↦ ?_⟩ <;> rw [Filtration.comp_apply]
+    · exact (hX.stronglyMeasurable l).sub
+        ((hX.stronglyMeasurable i).mono (ℱ.mono (hij.trans l.property)))
+    · exact hX.condExp_sub_ae_eq (hij.trans l.property) hlm
+  have hYA := hY.indicator (s := A) fun l ↦ by
+    rw [Filtration.comp_apply]
+    exact ℱ.mono l.property _ hA
+  -- Apply orthogonality to the martingale with the two times `j ≤ k`.
+  let σ : ℕ → Set.Ici j := fun n ↦ if n = 0 then ⟨j, le_rfl⟩ else ⟨k, hjk⟩
+  have hσ : Monotone σ := monotone_nat_of_le_succ fun n ↦ by
+    rcases n with _ | n <;> simp [σ, hjk]
+  have h := (hYA.comp hσ).eLpNorm_sq_eq_add_sum 𝕜 1
+  simp only [range_one, sum_singleton, zero_add, σ, one_ne_zero, ite_true, ite_false,
+    ← Set.indicator_sub', sub_sub_sub_cancel_right] at h
+  rwa [hsq, hsq, hsq]
+
+include 𝕜 in
+/-- **Pythagoras for consecutive martingale increments**, on an event known at the intermediate
+time. For a martingale with values in a Hilbert space over `𝕜`, `i ≤ j ≤ k` and `A` known at time
+`j` such that the increment `X k - X i` is square integrable on `A`,
+`∫_A ‖X k - X i‖² = ∫_A ‖X j - X i‖² + ∫_A ‖X k - X j‖²`.
+The initial value `X i` need not be square integrable. -/
+theorem Martingale.setIntegral_norm_sub_sq_eq_add {ι : Type*} [Preorder ι]
+    {ℱ : Filtration ι m₀} {X : ι → Ω → H} (hX : Martingale X ℱ μ) {i j k : ι} (hij : i ≤ j)
+    (hjk : j ≤ k) {A : Set Ω} (hk : MemLp (X k - X i) 2 (μ.restrict A))
+    (hA : MeasurableSet[ℱ j] A) :
+    ∫ ω in A, ‖X k ω - X i ω‖ ^ 2 ∂μ =
+      ∫ ω in A, ‖X j ω - X i ω‖ ^ 2 ∂μ + ∫ ω in A, ‖X k ω - X j ω‖ ^ 2 ∂μ := by
+  have hm (a b : ι) : AEStronglyMeasurable (fun ω ↦ X b ω - X a ω) (μ.restrict A) :=
+    ((hX.integrable b).sub (hX.integrable a)).aestronglyMeasurable.restrict
+  have h := hX.setLIntegral_eNorm_sub_sq_eq_add 𝕜 hij hjk hA
+  have hfin := ((hm i k).memLp_two_iff_lintegral_enorm_sq_lt_top.1 hk).ne
+  rw [h, ENNReal.add_ne_top] at hfin
+  rw [integral_norm_sq_eq_toReal_lintegral_enorm (hm i k),
+    integral_norm_sq_eq_toReal_lintegral_enorm (hm i j),
+    integral_norm_sq_eq_toReal_lintegral_enorm (hm j k), h, ENNReal.toReal_add hfin.1 hfin.2]
 
 include 𝕜 in
 /-- **Orthogonality of martingale increments along a grid.** For a martingale with values in a
