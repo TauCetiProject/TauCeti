@@ -7,17 +7,16 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Normalization
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.DrinfeldSokolov
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Coconnected
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # Drinfeld–Sokolov coordinates of opers on the trivial torsor
 
-Let `G = Spec H` be an affine group scheme of finite type over a field `k` of characteristic zero,
-with a homomorphism `T → G` from the split torus of a root datum `P` with a base `b`, and let
-`D + A` be a connection on the trivial `G`-torsor over a differential algebra `B`, as in
+Let `G = Spec H` be an affine group scheme over a field `k` of characteristic zero whose cotangent
+space at the identity is finite-dimensional, for instance one of finite type, with a homomorphism
+`T → G` from the split torus of a root datum `P` with a base `b`, and let `D + A` be a connection on
+the trivial `G`-torsor over a differential algebra `B`, as in
 `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`. Write `f = ∑ᵢ fᵢ` for the sum of the chosen negative
 simple root vectors and `T(B) N(B)` for the group `BialgHom.operGaugeGroup` of gauge transformations
 of opers.
@@ -189,7 +188,7 @@ end Fin
 
 section Algebraic
 
-variable [Algebra.FiniteType k H] [Finite ι]
+variable [Module.Finite k (Bialgebra.CotangentSpace k H)] [Finite ι]
   {e : ∀ i : b.support,
     k ≃ₗ[k] Derivation.adjointWeightSpace π (Multiplicative.ofAdd (-(P.root i)))}
   {e₀ : Module.Dual k (Bialgebra.CotangentSpace k H)}
@@ -209,16 +208,10 @@ theorem _root_.IsSl2Triple.existsUnique_mem_unipotent_pointGauge_sub_mem_ker_ad_
       u ∈ Cocharacter.unipotent B (π.cocharacter (P.twoWeylCocharacter b)) ∧
         tangentScalarExtensionEquiv.symm (D.pointGauge u A) - 1 ⊗ₜ (∑ i, (e i 1 : 𝔤)) ∈
           (ad k 𝔤 e₀).ker.baseChange B := by
-  have hsm : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.of k H) :=
-    (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k (.of k H))
-  have hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸
-      (π.cocharacter (P.twoWeylCocharacter b)).unipotentDefiningHopfIdeal.toIdeal)) :=
-    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
-      (BialgHom.smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
-        (H := .of k H) (π.cocharacter (P.twoWeylCocharacter b)))).2
   rw [← BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact t.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e
-    (π.comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter b hspan) hJ D
+    (π.comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter b hspan)
+    (BialgHom.unipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal _) D
     (hasOperSymbol_one_iff_sub_mem_layer_zero.mp hA)
 
 variable (D : Derivation k B B) {A A' : Derivation k H (Bialgebra.CounitAlgebra k H B)}

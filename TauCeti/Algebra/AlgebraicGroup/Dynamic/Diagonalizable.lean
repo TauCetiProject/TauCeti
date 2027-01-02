@@ -54,6 +54,8 @@ projective.
   `P_G(λ)`, `U_G(λ)` and `Z_G(λ)` in `D(X)`-weight spaces.
 * `BialgHom.mapDomain_mem_levi_cocharacter`: the points of `D(X)` map into `Z_G(λ)`, whether or
   not `π` is surjective.
+* `BialgHom.disjoint_range_mapDomain_unipotent_cocharacter`: the points of `D(X)` and of `U_G(λ)`
+  meet trivially.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff`: a point `x(a)` of a subgroup
   `𝔾ₐ` normalized through the character `α` lies in `Z_G(λ)` if and only if `⟨α, ψ⟩ = 0` or `a = 0`.
 * `BialgHom.HasConjugationWeight.mapDomain_mem_parabolic_cocharacter_iff`: such a point lies in
@@ -112,6 +114,15 @@ theorem mapDomain_mem_levi_cocharacter {A : Type*} [CommRing A] [Algebra R A]
     (ψ : X →* Multiplicative ℤ) (t : WithConv (MonoidAlgebra R X →ₐ[R] A)) :
     BialgHom.mapDomain π t ∈ Cocharacter.levi A (π.cocharacter ψ) :=
   (conjugatesBy_mapDomain t).mem_levi ψ.comp_id
+
+/-- A point of `G` which comes from `D(X)` and lies in `U_G(λ)`, for a cocharacter `λ` through
+`D(X)`, is trivial. -/
+theorem disjoint_range_mapDomain_unipotent_cocharacter {A : Type*} [CommRing A] [Algebra R A]
+    (ψ : X →* Multiplicative ℤ) :
+    Disjoint (BialgHom.mapDomain (A := A) π).range (Cocharacter.unipotent A (π.cocharacter ψ)) := by
+  rw [Subgroup.disjoint_def]
+  rintro _ ⟨t, rfl⟩ hu
+  exact Cocharacter.eq_one_of_mem_unipotent_of_mem_levi hu (π.mapDomain_mem_levi_cocharacter ψ t)
 
 /-- The homomorphism `D(X) → G` factors through the dynamic Levi subgroup of each cocharacter
 through `D(X)`: the functions vanishing there restrict to zero on `D(X)`. No surjectivity of `π` is
