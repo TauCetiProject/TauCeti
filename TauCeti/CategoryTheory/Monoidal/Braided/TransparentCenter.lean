@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 public import TauCeti.CategoryTheory.Monoidal.Braided.Centralizer
 public import TauCeti.CategoryTheory.Semisimple.ObjectProperty
 public import TauCeti.CategoryTheory.Simple.Classes
@@ -27,7 +28,8 @@ it centralizes the simple ones. In particular an object is transparent if and on
 centralizes the chosen representative of every simple class. Since the transparent center is
 closed under retracts and finite products, an object is also transparent if and only if all its
 simple subobjects are (`CategoryTheory.ObjectProperty.prop_iff_forall_simple_mono`). So the
-transparent center is determined by its transparent simple classes.
+transparent center is determined by its transparent simple classes. For a split simple family over a
+commutative semiring it is enough to test the members of the family.
 
 ## Main declarations
 
@@ -37,7 +39,9 @@ transparent center is determined by its transparent simple classes.
 * `CategoryTheory.ObjectProperty.braidedCentralizer_iff_forall_simple`: in a finite semisimple
   category, centralizers are detected on simple objects;
 * `TauCeti.transparentCenter_iff_forall_simpleClasses`: the characterization of the transparent
-  center by transparent simple classes.
+  center by transparent simple classes;
+* `TauCeti.IsSplitSimpleFamily.transparentCenter_iff`: the same for the members of a split simple
+  family.
 
 ## References
 
@@ -129,5 +133,19 @@ theorem transparentCenter_iff_forall_simpleClasses {X : C} :
     (braidedCentralizer_comm.1 (braidedCentralizer_iff.2 (h (SimpleClasses.classOf Y))))
 
 end Semisimple
+
+/-- **Transparency on a split simple family.** If every object is a finite biproduct of members of a
+split simple family, an object is transparent if and only if its double braiding with every member
+is the identity. The family may be infinite. -/
+theorem IsSplitSimpleFamily.transparentCenter_iff {R : Type*} [CommSemiring R] [Preadditive C]
+    [Linear R C] [HasFiniteBiproducts C] {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
+    {X : C} [(tensorRight X).Additive] :
+    transparentCenter C X ↔ ∀ i, (β_ X (S i)).hom ≫ (β_ (S i) X).hom = 𝟙 (X ⊗ S i) := by
+  refine ⟨fun h i ↦ TauCeti.transparentCenter_iff.1 h (S i),
+    fun h ↦ TauCeti.transparentCenter_iff.2 fun Y ↦ ?_⟩
+  obtain ⟨K, _, f, p, q, hpq⟩ := hS.exists_sum_comp_eq_id Y
+  rw [← braidedCentralizer_iff, braidedCentralizer_comm]
+  exact braidedCentralizer_of_sum_comp_eq_id p q hpq fun k ↦
+    braidedCentralizer_comm.1 (braidedCentralizer_iff.2 (h (f k)))
 
 end TauCeti
