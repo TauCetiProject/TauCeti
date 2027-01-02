@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Rat.GeneralLinear
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GLPos.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
 
 /-!

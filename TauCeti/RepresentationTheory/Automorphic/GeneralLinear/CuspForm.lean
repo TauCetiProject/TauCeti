@@ -85,9 +85,11 @@ theorem hasRapidDecay_iInf_smul_representation_of_mem_cuspForms
     (norm_apply_smul (representation_mem_leftEquivariant hχ u))
     (RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one le_rfl le_rfl hΔ hΔ')
 
+omit hΔ in
 /-- **Cusp forms on `GLₙ` are square integrable**, together with all their derivatives, modulo a
-subgroup `Δ` that contains `GLₙ(ℚ)` and the positive real scalars and under which they transform by
-a unitary character. The measure `ν` on the quotient by `Δ` is any finite one. -/
+subgroup `Δ` that contains the positive real scalars and under which they transform by a unitary
+character. The measure `ν` on the quotient by `Δ` is any finite one. The subgroup `Δ` need not
+contain `GLₙ(ℚ)`, because cusp forms are invariant under `GLₙ(ℚ)` anyway. -/
 theorem mem_smoothSquareIntegrable_of_mem_cuspForms
     [MeasurableSpace (orbitRel.Quotient Δ (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ]))]
     [BorelSpace (orbitRel.Quotient Δ (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ]))]
@@ -96,10 +98,25 @@ theorem mem_smoothSquareIntegrable_of_mem_cuspForms
     (hf : f ∈ cuspForms 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (rationalSubgroup (Fin n)) C.fixedSubgroup
       (fun j : {j : Fin n // ¬ IsMin j} ↦ unipotentRadical (· < j.val)) H.one_le)
     (hχ : f ∈ leftEquivariant 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) (Circle.toUnits.comp χ)) :
-    f ∈ smoothSquareIntegrable 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) χ ν :=
-  mem_smoothSquareIntegrable_of_forall_exists_norm_le hχ fun u ↦ by
-    simpa using hasRapidDecay_iff.1
-      (hasRapidDecay_iInf_smul_representation_of_mem_cuspForms C hΔ hΔ' hf hχ u) 0
+    f ∈ smoothSquareIntegrable 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ) χ ν := by
+  refine mem_smoothSquareIntegrable_of_forall_exists_norm_le hχ fun u ↦ ?_
+  have hχu := representation_mem_leftEquivariant hχ u
+  have hΓu := mem_leftInvariant_iff.1
+    (representation_mem_leftInvariant (mem_cuspForms.1 hf).1.left u)
+  obtain ⟨c, hc⟩ := hasRapidDecay_iff.1
+    (hasRapidDecay_representation_of_mem_cuspForms C hf (1 / 2) (t := (√2)⁻¹) (by positivity) u) 0
+  generalize UniversalEnvelopingAlgebra.representation ℂ _ _ u f = F at hχu hΓu hc ⊢
+  -- The elements that preserve `‖F‖` form a subgroup, so every orbit of it meets the Siegel domain.
+  let S : Subgroup (GL (Fin n) ℝ × GL (Fin n) 𝔸ᶠ[ℤ, ℚ]) :=
+    { carrier := {δ | ∀ x, ‖F.val (δ * x)‖ = ‖F.val x‖}
+      mul_mem' := fun ha hb x ↦ by rw [mul_assoc, ha, hb]
+      one_mem' := fun x ↦ by rw [one_mul]
+      inv_mem' := fun {a} ha x ↦ by rw [← ha, mul_inv_cancel_left] }
+  refine ⟨c, fun x ↦ ?_⟩
+  obtain ⟨δ, hδ⟩ := RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one (Δ := S) le_rfl
+    le_rfl (fun γ hγ y ↦ by rw [hΓu γ hγ]) (fun z hz ↦ norm_apply_smul hχu ⟨z, hΔ' hz⟩) x
+  rw [← δ.property x]
+  simpa [Subgroup.smul_def] using hc ⟨_, hδ⟩
 
 /-- **A cuspidal function on `GLₙ` with a unitary character is a cusp form if and only if it is
 bounded, if and only if it is rapidly decreasing on the quotient.** Let `f` be a left

@@ -13,7 +13,6 @@ public import TauCeti.Algebra.Algebra.Units.Real
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Algebra.Order.Ring.MulGrowth
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.LinearAlgebra.Matrix.Antitranspose
@@ -46,8 +45,6 @@ matrices. Applied to an integral change of variables that reduces the form of th
   matrices.
 * `TauCeti.RealSiegel.mul_mem_standardDomain_iff_of_mem_posRealSubgroup`: invariance under scaling
   by positive real numbers.
-* `Matrix.GeneralLinearGroup.exists_mem_posRealSubgroup_abs_det_mul_eq_one`: a real invertible
-  matrix can be scaled by a positive real number to determinant `±1`.
 * `TauCeti.RealSiegel.diagonal_mul_mem_standardDomain_iff`: invariance under left translation by
   diagonal matrices with entries `±1`.
 * `TauCeti.RealSiegel.isClosed_standardDomain`: Siegel domains are closed.
@@ -135,23 +132,6 @@ theorem mul_mem_standardDomain_iff_of_mem_posRealSubgroup {z : GL (Fin n) ℝ}
     (fun i ↦ mul_pos hr (ha i)) hk
     (by rw [Units.val_mul, hg, ← hrz, Algebra.algebraMap_eq_smul_one, diagonal_smul]; simp)]
   simp only [Pi.smul_apply, smul_eq_mul, mul_div_mul_left _ _ hr.ne']
-
-/-- A real invertible matrix can be scaled by a positive real number to determinant `±1`. -/
-theorem _root_.Matrix.GeneralLinearGroup.exists_mem_posRealSubgroup_abs_det_mul_eq_one
-    {m : Type*} [Fintype m] [DecidableEq m] (y : GL m ℝ) :
-    ∃ z ∈ Units.posRealSubgroup (Matrix m m ℝ),
-      |((z * y : GL m ℝ) : Matrix m m ℝ).det| = 1 := by
-  cases isEmpty_or_nonempty m
-  · exact ⟨1, one_mem _, by simp⟩
-  have hd : 0 < |(y : Matrix m m ℝ).det| := abs_pos.2 (GeneralLinearGroup.det y).ne_zero
-  set r : ℝ := |(y : Matrix m m ℝ).det|⁻¹ ^ (Fintype.card m : ℝ)⁻¹
-  have hr : 0 < r := Real.rpow_pos_of_pos (inv_pos.2 hd) _
-  have hpow : r ^ Fintype.card m = |(y : Matrix m m ℝ).det|⁻¹ :=
-    Real.rpow_inv_natCast_pow (inv_nonneg.2 hd.le) Fintype.card_ne_zero
-  refine ⟨Units.map (algebraMap ℝ (Matrix m m ℝ)).toMonoidHom (.mk0 r hr.ne'),
-    Units.mem_posRealSubgroup_iff_exists_algebraMap_eq.2 ⟨r, hr, rfl⟩, ?_⟩
-  rw [Units.val_mul, det_mul, abs_mul]
-  simp [Algebra.algebraMap_eq_smul_one, hpow, hd.ne']
 
 /-- A Siegel domain is invariant under left translation by diagonal matrices with entries `±1`. -/
 theorem diagonal_mul_mem_standardDomain_iff {s : Fin n → ℝˣ} (hs : ∀ i, |(s i : ℝ)| = 1) :
