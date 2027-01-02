@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-
+import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.Analysis.Real.Sqrt
 
 /-!
@@ -18,6 +18,8 @@ A coercive form is nonnegative on the diagonal (`IsCoercive.apply_self_nonneg`),
 It requires neither symmetry nor finite dimension. In particular a coercive form has trivial
 adjoint kernel (`IsCoercive.ker_flip_eq_bot`), so the compatibility condition of the Fredholm
 alternative for a coercive form is vacuous.
+Conversely, a symmetric form that is nonnegative on the diagonal and invertible as a map into the
+dual is coercive (`ContinuousLinearMap.IsInvertible.isCoercive`).
 Operator-norm convergence to a coercive form also gives eventual uniform multiplicative
 comparison of square roots of diagonal values along any filter. The varying forms need
 not be symmetric or coercive.
@@ -65,6 +67,32 @@ theorem ker_flip_eq_bot (hB : IsCoercive B) : B.flip.ker = ⊥ :=
     simpa using DFunLike.congr_fun hw w
 
 end IsCoercive
+
+/-- **An invertible positive form is coercive.** A bounded symmetric bilinear form that is
+nonnegative on the diagonal and is invertible as a map into the dual space is coercive. -/
+theorem ContinuousLinearMap.IsInvertible.isCoercive {X : Type*} [SeminormedAddCommGroup X]
+    [NormedSpace ℝ X] {B : X →L[ℝ] X →L[ℝ] ℝ} (hB : B.IsInvertible)
+    (hsymm : ∀ v w, B v w = B w v) (hnn : ∀ v, 0 ≤ B v v) : IsCoercive B := by
+  -- By the Cauchy-Schwarz inequality for `B`, `‖B v‖ ^ 2 ≤ ‖B‖ * B v v`.
+  have hle (v : X) : ‖B v‖ ≤ √(‖B‖ * B v v) := by
+    refine (B v).opNorm_le_bound (Real.sqrt_nonneg _) fun w ↦ ?_
+    rw [← Real.sqrt_sq (norm_nonneg w), ← Real.sqrt_mul (mul_nonneg (norm_nonneg B) (hnn v))]
+    refine Real.abs_le_sqrt ?_
+    have hCS := B.toBilinForm.apply_sq_le_of_symm (by simpa using hnn)
+      (LinearMap.isSymm_def.2 (by simpa using hsymm)) v w
+    simp only [toBilinForm_apply] at hCS
+    calc B v w ^ 2 ≤ B v v * B w w := hCS
+      _ ≤ B v v * (‖B‖ * ‖w‖ * ‖w‖) :=
+          mul_le_mul_of_nonneg_left ((le_abs_self _).trans (B.le_opNorm₂ w w)) (hnn v)
+      _ = ‖B‖ * B v v * ‖w‖ ^ 2 := by ring
+  refine ⟨(‖B.inverse‖ ^ 2 * ‖B‖ + 1)⁻¹, by positivity, fun v ↦ ?_⟩
+  have h : ‖v‖ ≤ ‖B.inverse‖ * √(‖B‖ * B v v) := by
+    calc ‖v‖ = ‖B.inverse (B v)‖ := by rw [hB.inverse_apply_self]
+      _ ≤ _ := B.inverse.le_opNorm_of_le (hle v)
+  have h2 := pow_le_pow_left₀ (norm_nonneg v) h 2
+  rw [mul_pow, Real.sq_sqrt (mul_nonneg (norm_nonneg B) (hnn v))] at h2
+  rw [mul_assoc, inv_mul_le_iff₀ (by positivity)]
+  linarith [hnn v]
 
 namespace IsCoercive
 

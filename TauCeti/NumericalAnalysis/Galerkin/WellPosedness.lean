@@ -12,6 +12,8 @@ import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.OfCoercive
+import TauCeti.Analysis.Normed.Operator.Coercive
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Well-posedness of linear problems: the Banach–Nečas–Babuška theorem
@@ -44,6 +46,9 @@ infimum or supremum of a ratio appears in the statements.
   space. Unlike Mathlib's `IsCoercive.continuousLinearEquivOfBilin` it needs no inner product.
   It uses `ContinuousLinearMap.surjective_inclusionInDoubleDual_of_coercive`, imported from
   `TauCeti.Analysis.Normed.Module.Dual.Reflexive.OfCoercive`.
+* `ContinuousLinearMap.IsInvertible.of_mul_apply_self_le`: if `a` is symmetric, nonnegative on the
+  diagonal and invertible, and `c a(v, v) ≤ b(v, v)` for some `c > 0` and all `v`, then the form `b`
+  is invertible.
 
 The surjectivity half of the theorem combines two facts: the inf-sup condition on the complete
 space `V` makes the range of `A` closed, and the second condition with reflexivity of `W` makes
@@ -139,6 +144,19 @@ theorem bijective_of_coercive [CompleteSpace V] (B : V →L[ℝ] StrongDual ℝ 
   have h := B.infSup_of_coercive hα hB
   exact (B.bijective_iff_infSup (B.surjective_inclusionInDoubleDual_of_coercive hα hB)).2
     ⟨⟨α, hα, h.1⟩, h.2⟩
+
+/-- **Invertibility passes to a larger form.** Let `A` be a symmetric bounded bilinear form that is
+nonnegative on the diagonal and invertible as a map `V → V⋆`. Every bounded form `B` with
+`c A v v ≤ B v v` for some `c > 0` and all `v` is invertible. Here `B` need not be symmetric, and
+the completeness of `V` follows from the invertibility of `A`. -/
+theorem IsInvertible.of_mul_apply_self_le {A B : V →L[ℝ] StrongDual ℝ V} (hA : A.IsInvertible)
+    (hsymm : ∀ v w, A v w = A w v) (hnn : ∀ v, 0 ≤ A v v) {c : ℝ} (hc : 0 < c)
+    (h : ∀ v, c * A v v ≤ B v v) : B.IsInvertible := by
+  have := completeSpace_of_isInvertible hA
+  obtain ⟨α, hα, hle⟩ := hA.isCoercive hsymm hnn
+  refine isInvertible_iff_bijective.2 (B.bijective_of_coercive (mul_pos hc hα) fun v ↦ ?_)
+  have := mul_le_mul_of_nonneg_left (hle v) hc.le
+  linarith [h v]
 
 end Real
 

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Newton
-public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.LocalNorm
-import TauCeti.Analysis.Calculus.SecondDerivative
+public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.DualLocalNorm
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -22,9 +21,12 @@ step at `x` for the equation `fderiv ℝ f = 0`. The Newton decrement is the loc
 direction, hence also the length of the Newton step (`TauCeti.localNorm_newtonDir_fderiv`,
 `TauCeti.localNorm_newtonMap_fderiv_sub`).
 
-On a real normed space, where `D²f(x)` is invertible and `D²f(x)[v, v] ≥ 0` for every `v`, the
-Newton decrement is the largest value of the quotient `Df(x)[v] / |v|ₓ`: it is the norm of `Df(x)`
-dual to the local norm.
+The Newton decrement is the dual local norm `|Df(x)|⋆ₓ`
+(`TauCeti.newtonDecrement_eq_dualLocalNorm`). On a real normed space, where `D²f(x)` is invertible
+and `D²f(x)[v, v] ≥ 0` for every `v`, it is the largest value of the quotient `Df(x)[v] / |v|ₓ`.
+Adding a continuous linear functional `ℓ` to `f` does not change `D²f(x)`, so that the Newton
+decrement of `ℓ + f` is the dual local norm of `ℓ + Df(x)` for `f`
+(`TauCeti.newtonDecrement_clm_add`).
 
 ## Main definitions
 
@@ -32,12 +34,15 @@ dual to the local norm.
 
 ## Main results
 
+* `TauCeti.newtonDecrement_eq_dualLocalNorm`: the Newton decrement is the dual local norm of the
+  derivative.
 * `TauCeti.localNorm_newtonDir_fderiv`: the Newton decrement is the local norm of the Newton
   direction.
 * `TauCeti.fderiv_apply_newtonDir_div_localNorm`: the Newton decrement is the value of
   `Df(x)[v] / |v|ₓ` at the Newton direction.
 
-The following results are for a real normed space. They assume that `D²f(x)` is invertible and that
+The following results are for a real normed space. The last one assumes that `f` is differentiable
+near `x`, the others assume that `D²f(x)` is invertible and that
 `D²f(x)[v, v] ≥ 0` for every `v`.
 
 * `TauCeti.abs_fderiv_apply_le_newtonDecrement_mul_localNorm`: `|Df(x)[v]| ≤ λ(f, x) |v|ₓ`.
@@ -45,6 +50,8 @@ The following results are for a real normed space. They assume that `D²f(x)` is
 * `TauCeti.isGreatest_newtonDecrement`: the Newton decrement is the greatest value of
   `Df(x)[v] / |v|ₓ` over all `v`.
 * `TauCeti.newtonDecrement_eq_iSup`: it is the supremum of `Df(x)[v] / |v|ₓ` over `v ≠ 0`.
+* `TauCeti.newtonDecrement_clm_add`: the Newton decrement of the sum of a continuous linear
+  functional and `f`.
 
 ## References
 
@@ -54,6 +61,8 @@ The following results are for a real normed space. They assume that `D²f(x)` is
 -/
 
 public section
+
+open scoped Topology
 
 namespace TauCeti
 
@@ -73,11 +82,16 @@ theorem newtonDecrement_def (f : E → ℝ) (x : E) :
       √(fderiv ℝ f x ((fderiv ℝ (fderiv ℝ f) x).inverse (fderiv ℝ f x))) :=
   (rfl)
 
+/-- The Newton decrement is the dual local norm of the derivative. This holds at every point. -/
+theorem newtonDecrement_eq_dualLocalNorm (f : E → ℝ) (x : E) :
+    newtonDecrement f x = dualLocalNorm f x (fderiv ℝ f x) := by
+  rw [newtonDecrement_def, dualLocalNorm_def]
+
 /-- The Newton decrement is nonnegative. -/
 @[simp]
 theorem newtonDecrement_nonneg (f : E → ℝ) (x : E) : 0 ≤ newtonDecrement f x := by
-  rw [newtonDecrement_def]
-  exact Real.sqrt_nonneg _
+  rw [newtonDecrement_eq_dualLocalNorm]
+  exact dualLocalNorm_nonneg _ _ _
 
 grind_pattern newtonDecrement_nonneg => newtonDecrement f x
 
@@ -86,8 +100,7 @@ every point: where the second derivative is not invertible, both sides are `0`. 
 @[simp]
 theorem localNorm_newtonDir_fderiv (f : E → ℝ) (x : E) :
     localNorm f x (newtonDir (fderiv ℝ f) x) = newtonDecrement f x := by
-  rw [localNorm_def, newtonDecrement_def, newtonDir_def,
-    ContinuousLinearMap.apply_inverse_apply_inverse]
+  rw [newtonDir_def, localNorm_inverse_fderiv_fderiv, newtonDecrement_eq_dualLocalNorm]
 
 /-- The Newton decrement is the length, in the local norm at `x`, of the Newton step from `x`
 for the equation `fderiv ℝ f = 0`. This holds at every point. -/
@@ -102,7 +115,7 @@ every point: where the local norm of the Newton direction is `0`, both sides are
 theorem fderiv_apply_newtonDir_div_localNorm (f : E → ℝ) (x : E) :
     fderiv ℝ f x (newtonDir (fderiv ℝ f) x) / localNorm f x (newtonDir (fderiv ℝ f) x) =
       newtonDecrement f x := by
-  rw [localNorm_newtonDir_fderiv, newtonDecrement_def, newtonDir_def, Real.div_sqrt]
+  rw [newtonDir_def, apply_inverse_div_localNorm, newtonDecrement_eq_dualLocalNorm]
 
 /-- The square of the Newton decrement is `Df(x)[d]`, where `d` is the Newton direction, provided
 that `D²f(x)[d, d] ≥ 0`. Without this the square root in the definition is `0` while `Df(x)[d]`
@@ -125,13 +138,13 @@ theorem fderiv_apply_newtonMap_fderiv_sub_of_nonneg {f : E → ℝ} {x : E}
 @[simp]
 theorem newtonDecrement_eq_zero_of_not_isInvertible {f : E → ℝ} {x : E}
     (h : ¬ (fderiv ℝ (fderiv ℝ f) x).IsInvertible) : newtonDecrement f x = 0 := by
-  simp [newtonDecrement_def, h]
+  rw [newtonDecrement_eq_dualLocalNorm, dualLocalNorm_eq_zero_of_not_isInvertible h]
 
 /-- The Newton decrement is `0` where the derivative vanishes. -/
 @[simp]
 theorem newtonDecrement_eq_zero_of_fderiv_eq_zero {f : E → ℝ} {x : E} (h : fderiv ℝ f x = 0) :
     newtonDecrement f x = 0 := by
-  simp [newtonDecrement_def, h]
+  rw [newtonDecrement_eq_dualLocalNorm, h, dualLocalNorm_zero]
 
 end TopologicalModule
 
@@ -142,30 +155,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} 
 /-- `|Df(x)[v]| ≤ λ(f, x) |v|ₓ`, where the second derivative is invertible and `D²f(x)[v, v] ≥ 0`
 for every `v`. Without invertibility the left side can be nonzero while `λ(f, x)` is `0`, and the
 sign condition is what the Cauchy-Schwarz inequality needs. No symmetry of the second derivative
-is assumed, because at every point the derivative vanishes or the second derivative is symmetric
-(`TauCeti.fderiv_eq_zero_or_isSymmSndFDerivAt`). -/
+is assumed, because it holds at every point (`TauCeti.isSymmSndFDerivAt`). -/
 theorem abs_fderiv_apply_le_newtonDecrement_mul_localNorm
     (hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible) (hnn : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) x v v)
     (v : E) : |fderiv ℝ f x v| ≤ newtonDecrement f x * localNorm f x v := by
-  obtain h | hsymm := fderiv_eq_zero_or_isSymmSndFDerivAt (𝕜 := ℝ) f x
-  · simp [h]
-  rw [← localNorm_newtonDir_fderiv, localNorm_def, localNorm_def, ← Real.sqrt_mul (hnn _)]
-  -- Cauchy-Schwarz for the second derivative, applied to the Newton direction and `v`.
-  apply Real.abs_le_sqrt
-  simpa only [ContinuousLinearMap.toBilinForm_apply, fderiv_apply_newtonDir hH] using
-    (fderiv ℝ (fderiv ℝ f) x).toBilinForm.apply_sq_le_of_symm
-      (by simpa only [ContinuousLinearMap.toBilinForm_apply] using hnn)
-      (LinearMap.BilinForm.isSymm_iff.1 (ContinuousLinearMap.isSymm_toBilinForm_iff.2 hsymm.eq))
-      (newtonDir (fderiv ℝ f) x) v
+  rw [newtonDecrement_eq_dualLocalNorm]
+  exact abs_apply_le_dualLocalNorm_mul_localNorm hH hnn _ v
 
 /-- Where the second derivative is invertible and `D²f(x)[v, v] ≥ 0` for every `v`, the Newton
 decrement is `0` if and only if `fderiv ℝ f x = 0`. -/
 theorem newtonDecrement_eq_zero_iff (hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible)
     (hnn : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) x v v) :
     newtonDecrement f x = 0 ↔ fderiv ℝ f x = 0 := by
-  refine ⟨fun h ↦ ?_, newtonDecrement_eq_zero_of_fderiv_eq_zero⟩
-  ext v
-  simpa [h] using abs_fderiv_apply_le_newtonDecrement_mul_localNorm hH hnn v
+  rw [newtonDecrement_eq_dualLocalNorm, dualLocalNorm_eq_zero_iff hH hnn]
 
 /-- The Newton decrement is the greatest value of `Df(x)[v] / |v|ₓ`, where the second derivative is
 invertible and `D²f(x)[v, v] ≥ 0` for every `v`. It is attained at the Newton direction
@@ -173,9 +175,8 @@ invertible and `D²f(x)[v, v] ≥ 0` for every `v`. It is attained at the Newton
 theorem isGreatest_newtonDecrement (hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible)
     (hnn : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) x v v) :
     IsGreatest (Set.range fun v ↦ fderiv ℝ f x v / localNorm f x v) (newtonDecrement f x) := by
-  refine ⟨⟨_, fderiv_apply_newtonDir_div_localNorm f x⟩, Set.forall_mem_range.2 fun v ↦ ?_⟩
-  exact div_le_of_le_mul₀ (localNorm_nonneg f x v) (newtonDecrement_nonneg f x)
-    ((le_abs_self _).trans (abs_fderiv_apply_le_newtonDecrement_mul_localNorm hH hnn v))
+  rw [newtonDecrement_eq_dualLocalNorm]
+  exact isGreatest_dualLocalNorm hH hnn _
 
 /-- The Newton decrement is the supremum of `Df(x)[v] / |v|ₓ` over the nonzero directions `v`,
 where the second derivative is invertible and `D²f(x)[v, v] ≥ 0` for every `v`. If `E` is trivial,
@@ -185,14 +186,16 @@ derivative satisfies both hypotheses, invertibility by
 theorem newtonDecrement_eq_iSup (hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible)
     (hnn : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) x v v) :
     newtonDecrement f x = ⨆ v : {v : E // v ≠ 0}, fderiv ℝ f x v / localNorm f x v := by
-  obtain ⟨⟨v, hv⟩, hle⟩ := isGreatest_newtonDecrement hH hnn
-  by_cases hv0 : v = 0
-  · -- The value is attained at `0` only if it is `0`, and then every quotient vanishes.
-    have h0 : newtonDecrement f x = 0 := by simpa [hv0] using hv.symm
-    simp [(newtonDecrement_eq_zero_iff hH hnn).1 h0]
-  · symm
-    apply IsGreatest.csSup_eq
-    exact ⟨⟨⟨v, hv0⟩, hv⟩, Set.forall_mem_range.2 fun w ↦ hle ⟨w, rfl⟩⟩
+  rw [newtonDecrement_eq_dualLocalNorm, dualLocalNorm_eq_iSup hH hnn]
+
+/-- The Newton decrement at `x` of the sum of a continuous linear functional `ℓ` and `f` is the dual
+local norm, for `f`, of `ℓ + Df(x)`, if `f` is differentiable at every point near `x`. -/
+theorem newtonDecrement_clm_add (hf : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ f y) (ℓ : E →L[ℝ] ℝ) :
+    newtonDecrement (fun y ↦ ℓ y + f y) x = dualLocalNorm f x (ℓ + fderiv ℝ f x) := by
+  have h : fderiv ℝ (fun y ↦ ℓ y + f y) =ᶠ[𝓝 x] fun y ↦ ℓ + fderiv ℝ f y := by
+    filter_upwards [hf] with y hy
+    rw [fderiv_fun_add ℓ.differentiableAt hy, ℓ.fderiv]
+  rw [newtonDecrement_def, dualLocalNorm_def, h.fderiv_eq, h.eq_of_nhds, fderiv_const_add]
 
 end NormedSpace
 
