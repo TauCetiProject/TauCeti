@@ -23,6 +23,10 @@ This is the comparison needed to show that Lie-central tangent vectors give cent
 dual-number points. If the field is algebraically closed, a tangent vector is fixed by all rational
 points exactly when it is central. The action on the center as a subrepresentation is trivial.
 
+More generally, a tangent vector of a group `G` that commutes with the image of the Lie algebra of a
+connected group `G'` under a homomorphism `G' → G` is fixed by the image of `G'`
+(`TauCeti.adjointRepresentation_mapDomain_eq_self_of_forall_lie_eq_zero`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Chapters 10 and 22.
@@ -91,3 +95,28 @@ theorem forall_adjointRepresentation_eq_iff_mem_center
     ← Derivation.cotangentLinearEquiv_basePointsRepresentation, EmbeddingLike.apply_eq_iff_eq]
 
 end TauCeti.FiniteTypeCommHopfAlgCat
+
+namespace TauCeti
+
+/-- **A tangent vector that commutes with the image of a connected group is fixed by it.** Let
+`G' → G` be a homomorphism of affine groups over a field of characteristic zero, with `G'`
+geometrically connected and of finite type, and with a finite-dimensional cotangent space of `G` at
+the identity. If a tangent vector `d` of `G` commutes with the image of `Lie G'`,
+then the adjoint action of the image of every rational point of `G'` fixes `d`. -/
+theorem adjointRepresentation_mapDomain_eq_self_of_forall_lie_eq_zero {k : Type*} [Field k]
+    [CharZero k] {H : Type*} [CommRing H] [HopfAlgebra k H]
+    [Module.Finite k (Bialgebra.CotangentSpace k H)] {K : CommHopfAlgCat k} [Algebra.FiniteType k K]
+    (hK : geometricallyConnectedCommHopfAlgProperty k K) (f : H →ₐc[k] K)
+    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    (hd : ∀ y, ⁅d, derivationComp (B := k) f y⁆ = 0) (g : WithConv (K →ₐ[k] k)) :
+    Derivation.adjointRepresentation k H k (BialgHom.mapDomain f g) d = d := by
+  let _ := Derivation.adjointComodule (R := k) (H := H)
+  obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).surjective d
+  rw [← Derivation.cotangentLinearEquiv_basePointsRepresentation,
+    Comodule.basePointsRepresentation_mapDomain_eq_self_of_forall_differential_eq_zero hK f
+      fun y ↦ ?_]
+  rw [Derivation.differential_adjointComodule,
+    ← (Derivation.cotangentDualLieEquiv (R := k) (H := H)).symm_apply_apply x, ← LieEquiv.map_lie,
+    Derivation.cotangentDualLieEquiv_apply, ← lie_skew, hd, neg_zero, map_zero]
+
+end TauCeti

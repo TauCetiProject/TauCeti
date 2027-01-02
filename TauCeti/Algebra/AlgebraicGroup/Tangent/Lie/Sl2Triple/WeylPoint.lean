@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Exponential
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Points
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -225,7 +226,7 @@ theorem adjointRepresentation_mapDomain_sl2CoordinateMap_eq_self (t : IsSl2Tripl
     Derivation.adjointRepresentation k H k (BialgHom.mapDomain t.sl2CoordinateMap.hom g) d = d := by
   refine adjointRepresentation_mapDomain_eq_self_of_forall_lie_eq_zero
     (SpecialLinear.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k 2)
-    t.sl2CoordinateMap (fun y ↦ ?_) g
+    t.sl2CoordinateMap.hom (fun y ↦ ?_) g
   have hh : ⁅d, h⁆ = 0 := by
     rw [← t.lie_e_f, leibniz_lie, he, hf, zero_lie, lie_zero, add_zero]
   rw [t.derivationComp_sl2CoordinateMap, t.isSl2TripleOrZero.toLieHom_apply k]
