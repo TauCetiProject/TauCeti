@@ -8,10 +8,14 @@ module
 public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.Metrizable.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.TietzeExtension
+public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Topology.Instances.Real.IndicatorRat
 import TauCeti.Topology.LocallyClosed
 import TauCeti.Topology.MetricSpace.ThickenedIndicator
@@ -28,6 +32,11 @@ pointwise limit of a sequence of continuous functions.
 
 ## Main results
 
+* `TauCeti.isBaireOne_of_continuousOn`: on a normal space, a function with values in a space with
+  the Tietze extension property is of the first Baire class if it is continuous on each member
+  of a sequence of closed sets that eventually contains every point.
+* `TendstoUniformly.isBaireOne`: a uniform limit of real functions of the first Baire class is
+  of the first Baire class.
 * `TauCeti.IsBaireOne.setOf_continuousAt_mem_residual` (**Baire's continuity theorem**): the
   points of continuity of a function of the first Baire class into a pseudometrizable space
   form a residual set. No hypothesis on the domain is needed.
@@ -58,7 +67,9 @@ open Filter Topology Set
 
 namespace TauCeti
 
-variable {X Y : Type*} [TopologicalSpace X]
+universe u v
+
+variable {X : Type u} {Y : Type*} [TopologicalSpace X]
 
 /-- A function of the first Baire class: a pointwise limit of a sequence of continuous
 functions. -/
@@ -89,6 +100,86 @@ theorem IsBaireOne.comp_continuous [TopologicalSpace Y] {W : Type*} [Topological
     {f : X → Y} {h : W → X} (hf : IsBaireOne f) (hh : Continuous h) : IsBaireOne (f ∘ h) := by
   obtain ⟨g, hg, hlim⟩ := hf
   exact ⟨fun n ↦ g n ∘ h, fun n ↦ (hg n).comp hh, fun x ↦ hlim (h x)⟩
+
+/-- On a normal space, a function with values in a space with the Tietze extension property (for
+instance `ℝ`) is of the first Baire class if it is continuous on each member of a sequence of
+closed sets, every point lying in all but finitely many of them. -/
+theorem isBaireOne_of_continuousOn [NormalSpace X] {Y : Type v} [TopologicalSpace Y]
+    [TietzeExtension.{u, v} Y] {f : X → Y} {C : ℕ → Set X} (hC : ∀ n, IsClosed (C n))
+    (hf : ∀ n, ContinuousOn f (C n)) (hmem : ∀ x, ∀ᶠ n in atTop, x ∈ C n) : IsBaireOne f := by
+  -- extend `f` from each `C n` to a continuous function on the whole space
+  have hext (n : ℕ) : ∃ g : C(X, Y), ∀ x ∈ C n, g x = f x := by
+    obtain ⟨g, hg⟩ :=
+      ContinuousMap.exists_restrict_eq (hC n) ⟨(C n).domRestrict f, (hf n).domRestrict⟩
+    exact ⟨g, fun x hx ↦ by
+      simpa only [ContinuousMap.restrict_apply, ContinuousMap.coe_mk, domRestrict_apply]
+        using DFunLike.congr_fun hg ⟨x, hx⟩⟩
+  choose g hg using hext
+  refine isBaireOne_iff.2 ⟨fun n ↦ g n, fun n ↦ (g n).continuous, fun x ↦ ?_⟩
+  exact tendsto_const_nhds.congr' ((hmem x).mono fun n hn ↦ (hg n x hn).symm)
+
+/-- The pointwise limit of a sequence `u` of real functions of the first Baire class is of the
+first Baire class when successive terms differ by at most the terms of a summable sequence. -/
+private theorem isBaireOne_of_tendsto_of_abs_sub_le {u : ℕ → X → ℝ} {f : X → ℝ} {b : ℕ → ℝ}
+    (hu : ∀ k, IsBaireOne (u k)) (hb : Summable b) (hub : ∀ k x, |u (k + 1) x - u k x| ≤ b k)
+    (hlim : ∀ x, Tendsto (fun k ↦ u k x) atTop (𝓝 (f x))) : IsBaireOne f := by
+  -- the telescoping series of the differences sums to `f - u 0`
+  have htel (x : X) : ∑' k, (u (k + 1) x - u k x) = f x - u 0 x := by
+    have hs : Summable fun k ↦ u (k + 1) x - u k x :=
+      Summable.of_norm_bounded hb fun k ↦ by simpa only [Real.norm_eq_abs] using hub k x
+    refine tendsto_nhds_unique hs.hasSum.tendsto_sum_nat ?_
+    simp_rw [Finset.sum_range_sub (fun k ↦ u k x)]
+    exact (hlim x).sub_const _
+  -- continuous approximants `φ k m` of each `u k`, whose differences are truncated at `b k`
+  choose φ hφ hφlim using fun k ↦ isBaireOne_iff.1 (hu k)
+  set clamp : ℕ → ℝ → ℝ := fun k t ↦ max (-b k) (min (b k) t)
+  have hc (k : ℕ) : Continuous (clamp k) :=
+    continuous_const.max (continuous_const.min continuous_id)
+  have hclamp (k : ℕ) (x : X) : clamp k (u (k + 1) x - u k x) = u (k + 1) x - u k x := by
+    obtain ⟨h1, h2⟩ := abs_le.1 (hub k x)
+    simp only [clamp, min_eq_right h2, max_eq_right h1]
+  refine isBaireOne_iff.2
+    ⟨fun m x ↦ φ 0 m x + ∑ k ∈ Finset.range m, clamp k (φ (k + 1) m x - φ k m x),
+      fun m ↦ ?_, fun x ↦ ?_⟩
+  · exact (hφ 0 m).add
+      (continuous_finsetSum _ fun k _ ↦ (hc k).comp ((hφ (k + 1) m).sub (hφ k m)))
+  -- Tannery's theorem, with the summable bound `|b k|`, gives the convergence of the sums
+  have hterm (k : ℕ) : Tendsto (fun m ↦ (↑(Finset.range m) : Set ℕ).indicator
+      (fun k ↦ clamp k (φ (k + 1) m x - φ k m x)) k) atTop (𝓝 (u (k + 1) x - u k x)) := by
+    rw [← hclamp k x]
+    refine (((hc k).tendsto _).comp ((hφlim (k + 1) x).sub (hφlim k x))).congr' ?_
+    filter_upwards [eventually_gt_atTop k] with m hm
+    rw [indicator_of_mem (Finset.mem_coe.2 (Finset.mem_range.2 hm)), Function.comp_apply]
+  have hT := tendsto_tsum_of_dominated_convergence hb.abs hterm (Eventually.of_forall fun m k ↦ by
+    by_cases hk : k ∈ (↑(Finset.range m) : Set ℕ)
+    · simpa only [indicator_of_mem hk, Real.norm_eq_abs] using abs_max_min_le (b k) _
+    · simpa only [indicator_of_notMem hk, norm_zero] using abs_nonneg (b k))
+  simp_rw [← sum_eq_tsum_indicator, htel x] at hT
+  simpa only [add_sub_cancel] using (hφlim 0 x).add hT
+
+/-- A uniform limit, along any filter, of real functions that are frequently of the first Baire
+class is of the first Baire class. -/
+theorem _root_.TendstoUniformly.isBaireOne {ι : Type*} {p : Filter ι} {F : ι → X → ℝ} {f : X → ℝ}
+    (h : TendstoUniformly F f p) (hF : ∃ᶠ i in p, IsBaireOne (F i)) : IsBaireOne f := by
+  -- functions `F (n k)` of the first Baire class within `2⁻ᵏ` of `f`
+  have hsub (k : ℕ) : ∃ i, (∀ x, dist (f x) (F i x) < (1 / 2 : ℝ) ^ k) ∧ IsBaireOne (F i) :=
+    ((Metric.tendstoUniformly_iff.1 h _ (by positivity)).and_frequently hF).exists
+  choose n hn hnF using hsub
+  refine isBaireOne_of_tendsto_of_abs_sub_le (u := fun k ↦ F (n k)) hnF
+    (summable_geometric_two.mul_left 2) (fun k x ↦ ?_) (fun x ↦ ?_)
+  · have h1 := hn (k + 1) x
+    have h2 := hn k x
+    rw [Real.dist_eq] at h1 h2
+    have : (1 / 2 : ℝ) ^ (k + 1) ≤ (1 / 2) ^ k :=
+      pow_le_pow_of_le_one (by norm_num) (by norm_num) k.le_succ
+    calc |F (n (k + 1)) x - F (n k) x| = |(f x - F (n k) x) - (f x - F (n (k + 1)) x)| := by
+          rw [sub_sub_sub_cancel_left]
+      _ ≤ |f x - F (n k) x| + |f x - F (n (k + 1)) x| := abs_sub _ _
+      _ ≤ 2 * (1 / 2) ^ k := by linarith
+  · refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun k ↦ ?_)
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num : (1 / 2 : ℝ) < 1)))
+    rw [dist_comm]
+    exact (hn k x).le
 
 /-- For a pointwise limit `f` of continuous functions into a pseudometric space and `ε > 0`, the
 points at which `f` stays within `3 ε` of its value on a neighbourhood form a residual set. -/

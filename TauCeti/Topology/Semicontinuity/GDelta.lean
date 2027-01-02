@@ -14,8 +14,14 @@ import Mathlib.Topology.Semicontinuity.Basic
 /-!
 # Upper semicontinuous approximation from Gδ sublevel sets
 
-`TauCeti.exists_monotone_upperSemicontinuous_tendsto` constructs increasing approximations
-by writing each strict rational superlevel set as a countable union of closed sets.
+On any topological space, a real function `f` whose sublevel sets `{x | f x ≤ c}` are all `Gδ`
+is the pointwise limit of an increasing sequence of upper semicontinuous functions
+(`TauCeti.exists_monotone_upperSemicontinuous_tendsto`). The proof writes each strict rational
+superlevel set as a countable union of closed sets.
+
+Applying this result to `f` and `-f` gives approximations from below and above. On a normal
+space, the Katětov–Tong theorem inserts a continuous function between each pair, proving the
+converse direction of the Lebesgue–Hausdorff theorem.
 -/
 
 public section
