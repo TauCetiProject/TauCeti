@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 import TauCeti.NumberTheory.ModularForms.Cusps.ModularGroup
 import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
@@ -119,5 +120,25 @@ theorem isRegular_cuspOrbitOfSL2Z_iff (hH : -1 ∉ H) (γ : SL(2, ℤ)) :
         SpecialLinearGroup.trace_mul_mul_inv]
       norm_num [coe_T_zpow, trace_fin_two]
     · exact absurd hhH (hH' b)
+
+open Matrix.SpecialLinearGroup in
+open scoped Pointwise in
+/-- Regularity of a geometric cusp agrees with regularity at infinity for
+the conjugate subgroup `γ⁻¹ H γ`, including when `-1 ∈ H`. -/
+theorem isRegular_cuspOrbitOfSL2Z_iff_isRegularAtInfty (γ : SL(2, ℤ)) :
+    (H.cuspOrbitOfSL2Z γ).IsRegular (H.map (SpecialLinearGroup.map (Int.castRingHom ℝ))) ↔
+      (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • H.map (mapGL ℝ)).IsRegularAtInfty := by
+  have hσ : sl2zToPSL2R γ⁻¹ • (sl2zToPSL2R γ • (OnePoint.infty : OnePoint ℝ)) =
+      OnePoint.infty := by
+    rw [map_inv, inv_smul_smul]
+  obtain ⟨D, hc, hs⟩ := (H.isCuspPoint_map_sl2zToPSL2R_smul_infty γ).exists_cuspDatum hσ
+  have hD : D.cuspOrbit = H.cuspOrbitOfSL2Z γ :=
+    Subtype.ext (by rw [D.cuspOrbit_val, cuspOrbitOfSL2Z_val, hc])
+  rw [sl2zToPSL2R_apply] at hs
+  have hmap : (mapGL ℝ).comp (SpecialLinearGroup.map (Int.castRingHom ℝ)) =
+      (mapGL ℝ : SL(2, ℤ) →* GL (Fin 2) ℝ) := by
+    exact MonoidHom.ext fun g ↦ mapGL_map_algebraMap (S := ℝ) g
+  rw [CuspOrbit.isRegular_iff_isRegularAtInfty H.map_mk'_map_specialLinearGroupMap hD hs.symm,
+    map_map, hmap, ← MonoidHom.comp_apply, hmap, map_inv]
 
 end Subgroup

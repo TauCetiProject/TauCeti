@@ -140,6 +140,68 @@ theorem CuspTranslationOrbit.induction_on {P : CuspTranslationOrbit 𝒢 → Pro
       rw [hx]
       exact h γ
 
+end ModularForm
+
+end TauCeti
+
+namespace Subgroup
+
+open Matrix.SpecialLinearGroup TauCeti.ModularForm
+
+variable (H : Subgroup SL(2, ℤ))
+
+/-- The translation orbit used by the projective norm formula at `γ ∞`. -/
+noncomputable def projectiveCuspTranslationOrbit (γ : SL(2, ℤ)) :
+    CuspTranslationOrbit (H.adjoinNegOne.map (mapGL ℝ)) :=
+  ⟦(QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹) :
+    𝒮ℒ ⧸ (H.adjoinNegOne.map (mapGL ℝ)).subgroupOf 𝒮ℒ)⟧
+
+theorem projectiveCuspTranslationOrbit_def (γ : SL(2, ℤ)) :
+    H.projectiveCuspTranslationOrbit γ =
+      ⟦(QuotientGroup.mk ((mapGL ℝ).rangeRestrict γ⁻¹) :
+        𝒮ℒ ⧸ (H.adjoinNegOne.map (mapGL ℝ)).subgroupOf 𝒮ℒ)⟧ := (rfl)
+
+/-- Every projective translation orbit has an integral scaling matrix. -/
+theorem projectiveCuspTranslationOrbit_surjective :
+    Function.Surjective H.projectiveCuspTranslationOrbit := by
+  intro c
+  induction c using CuspTranslationOrbit.induction_on with
+  | h γ => exact ⟨γ⁻¹, by rw [projectiveCuspTranslationOrbit_def, inv_inv]⟩
+
+theorem projectiveCuspTranslationOrbit_mul_left {g : SL(2, ℤ)} (hg : g ∈ H.adjoinNegOne)
+    (γ : SL(2, ℤ)) :
+    H.projectiveCuspTranslationOrbit (g * γ) = H.projectiveCuspTranslationOrbit γ := by
+  rw [projectiveCuspTranslationOrbit_def, projectiveCuspTranslationOrbit_def]
+  congr 1
+  rw [QuotientGroup.eq, ← map_inv, inv_inv, ← map_mul, mul_inv_cancel_right]
+  exact mem_map_of_mem (mapGL ℝ) hg
+
+@[simp]
+theorem projectiveCuspTranslationOrbit_neg (γ : SL(2, ℤ)) :
+    H.projectiveCuspTranslationOrbit (-γ) = H.projectiveCuspTranslationOrbit γ := by
+  simpa only [neg_one_mul] using
+    H.projectiveCuspTranslationOrbit_mul_left H.neg_one_mem_adjoinNegOne γ
+
+@[simp]
+theorem projectiveCuspTranslationOrbit_mul_T_zpow (γ : SL(2, ℤ)) (j : ℤ) :
+    H.projectiveCuspTranslationOrbit (γ * ModularGroup.T ^ j) =
+      H.projectiveCuspTranslationOrbit γ := by
+  rw [projectiveCuspTranslationOrbit_def, projectiveCuspTranslationOrbit_def]
+  apply Quotient.sound
+  refine orbitRel_apply.mpr ⟨⟨_, mem_zpowers_iff.mpr ⟨-j, rfl⟩⟩, ?_⟩
+  dsimp only
+  rw [Subgroup.mk_smul, MulAction.Quotient.smul_mk, smul_eq_mul, mul_inv_rev,
+    map_mul, ← zpow_neg, map_zpow]
+  rfl
+
+end Subgroup
+
+namespace TauCeti
+
+namespace ModularForm
+
+variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} {F : Type*} [FunLike F ℍ ℂ] {k : ℤ}
+
 section Translate
 
 variable [SlashInvariantFormClass F 𝒢 k]
