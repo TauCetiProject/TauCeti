@@ -9,13 +9,14 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Asymptotics.Fourier.Endpoint
 import TauCeti.Analysis.Asymptotics.Fourier.Watson
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 
@@ -63,28 +64,17 @@ private theorem exists_contDiffOn_Ioi_eqOn {q : ℝ → ℂ} {b : ℝ} (hb : 0 <
     (hq : ContDiffOn ℝ ∞ q (Ioo 0 b)) :
     ∃ g : ℝ → ℂ, ContDiffOn ℝ ∞ g (Ioi 0) ∧ EqOn g q (Ioo 0 (b / 3)) ∧
       ∀ t, 2 * b / 3 < t → g t = 0 := by
-  set χ : ℝ → ℝ := fun t => Real.smoothTransition (2 - 3 * t / b)
-  have hχ : ContDiff ℝ ∞ χ := Real.smoothTransition.contDiff.comp
-    (contDiff_const.sub ((contDiff_const.mul contDiff_id).div_const b))
-  have hχ0 : ∀ t, 2 * b / 3 < t → χ t = 0 := fun t ht => by
-    refine Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 ((le_div_iff₀ hb).2 ?_))
-    linarith
-  have hχ1 : ∀ t, t < b / 3 → χ t = 1 := fun t ht => by
-    have h : 3 * t / b ≤ 1 := (div_le_one hb).2 (by linarith)
-    exact Real.smoothTransition.one_of_one_le (by linarith)
-  refine ⟨fun t => (χ t : ℂ) * q t, fun t ht => ?_, fun t ht => ?_, fun t ht => ?_⟩
-  · replace ht : 0 < t := ht
-    rcases lt_or_ge t b with htb | htb
-    · have h1 : ContDiffAt ℝ ∞ (fun t => (χ t : ℂ)) t := (ofRealCLM.contDiff.comp hχ).contDiffAt
-      exact (h1.mul (hq.contDiffAt (Ioo_mem_nhds ht htb))).contDiffWithinAt
-    · have h0 : (fun t => (χ t : ℂ) * q t) =ᶠ[𝓝 t] fun _ => 0 := by
-        filter_upwards [Ioi_mem_nhds (show 2 * b / 3 < t by linarith)] with s hs
-        rw [hχ0 s hs, ofReal_zero, zero_mul]
-      exact (contDiffAt_const.congr_of_eventuallyEq h0).contDiffWithinAt
+  obtain ⟨χ, hχ, -, -, hχ0, hχ1, -⟩ := TauCeti.exists_contDiff_antitone_cutoff
+    (show b / 3 < 2 * b / 3 by linarith) zero_le_one
+  refine ⟨fun t => χ t • q t, TauCeti.contDiffOn_smul_of_eventuallyEq_zero isOpen_Ioo
+    (fun t _ => hχ.contDiffAt) hq fun t ht htb => ?_, fun t ht => ?_, fun t ht => ?_⟩
+  · have hbt : b ≤ t := not_lt.1 fun h => htb ⟨ht, h⟩
+    filter_upwards [Ioi_mem_nhds (show 2 * b / 3 < t by linarith)] with s hs
+    exact hχ0 s (le_of_lt hs)
   · beta_reduce
-    rw [hχ1 t ht.2, ofReal_one, one_mul]
+    rw [hχ1 t ht.2.le, one_smul]
   · beta_reduce
-    rw [hχ0 t ht, ofReal_zero, zero_mul]
+    rw [hχ0 t ht.le, zero_smul]
 
 /-- The Fourier analogue of Watson's lemma for an amplitude on `(0, ∞)` that vanishes beyond `b`,
 together with the integrability of the amplitude. -/

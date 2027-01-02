@@ -211,6 +211,7 @@ def HasShiftedPowerJetExpansion (a : ℝ) : ℕ → ℂ → (ℝ → ℂ) → Pr
       ∃ g' : ℝ → ℂ, (∀ᶠ t in 𝓝[>] a, HasDerivAt g (g' t) t) ∧
         HasShiftedPowerJetExpansion a n (κ - 1) g'
 
+@[simp]
 theorem hasShiftedPowerJetExpansion_zero :
     HasShiftedPowerJetExpansion a 0 κ g ↔ HasShiftedPowerExpansion a κ g :=
   (Iff.rfl)

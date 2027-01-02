@@ -64,6 +64,7 @@ noncomputable def phaseQuotient (p : ℝ → ℝ) (q : ℝ → ℂ) : ℕ → �
   | 0 => fun t => q t / ((deriv p t : ℝ) : ℂ)
   | s + 1 => fun t => deriv (phaseQuotient p q s) t / ((deriv p t : ℝ) : ℂ)
 
+@[simp]
 theorem phaseQuotient_zero (p : ℝ → ℝ) (q : ℝ → ℂ) (t : ℝ) :
     phaseQuotient p q 0 t = q t / ((deriv p t : ℝ) : ℂ) := by
   simp only [phaseQuotient]
