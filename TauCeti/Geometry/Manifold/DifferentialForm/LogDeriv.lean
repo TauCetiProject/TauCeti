@@ -553,7 +553,7 @@ theorem _root_.ContMDiffMap.mlogDeriv_coe_mul (u v : C^∞⟮I, M; 𝓡 1, Circl
   exact mlogDeriv_mul hu hv (Circle.coe_ne_zero _) (Circle.coe_ne_zero _)
 
 /-- `dlog u` is a smooth form for a smooth circle-valued map `u`. -/
-theorem _root_.ContMDiffMap.isSmoothForm_mlogDeriv_coe [IsManifold I 2 M]
+theorem _root_.ContMDiffMap.isSmoothForm_mlogDeriv_coe [IsManifold I 1 M]
     (u : C^∞⟮I, M; 𝓡 1, Circle⟯) : IsSmoothForm I ∞ (mlogDeriv I fun x ↦ (u x : ℂ)) :=
   isSmoothForm_mlogDeriv (u.contMDiff_coe_circle.of_le (by simp)) fun x ↦ Circle.coe_ne_zero (u x)
 
@@ -595,7 +595,9 @@ theorem _root_.ContMDiffMap.circleExp_zero :
   ext x
   simp
 
-variable [IsManifold I 2 M]
+section C1
+
+variable [IsManifold I 1 M]
 
 /-- The **real logarithmic derivative** `-i dlog u = -i u⁻¹ du` of a smooth circle-valued map `u`,
 a smooth real `1`-form: the imaginary part of the imaginary form `dlog u`, so that
@@ -646,12 +648,6 @@ theorem _root_.ContMDiffMap.circleLogDeriv_inv (u : C^∞⟮I, M; 𝓡 1, Circle
   rw [eq_neg_iff_add_eq_zero, ← ContMDiffMap.circleLogDeriv_mul, inv_mul_cancel,
     ContMDiffMap.circleLogDeriv_one]
 
-/-- The real logarithmic derivative of a smooth circle-valued map is closed. -/
-theorem _root_.ContMDiffMap.mextDeriv_circleLogDeriv (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
-    mextDeriv u.circleLogDeriv.val = 0 := by
-  rw [← mextDerivₗ_apply, ContMDiffMap.circleLogDeriv, SmoothForm.mextDerivₗ_mapCoeff,
-    SmoothForm.mextDerivₗ_mlogDeriv, map_zero, ZeroMemClass.coe_zero]
-
 /-- **The kernel of the real logarithmic derivative is the constants.** On a preconnected manifold
 a smooth circle-valued map has vanishing real logarithmic derivative exactly when it is
 constant. -/
@@ -667,6 +663,42 @@ theorem _root_.ContMDiffMap.circleLogDeriv_eq_zero_iff [PreconnectedSpace M]
   · rw [u.circleLogDeriv_apply, h]
     simp only [ZeroMemClass.coe_zero, Pi.zero_apply, FunLike.coe_zero,
       Complex.zero_im]
+
+/-- A constant circle-valued map has vanishing real logarithmic derivative. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDeriv_const (z : Circle) :
+    (ContMDiffMap.const z : C^∞⟮I, M; 𝓡 1, Circle⟯).circleLogDeriv = 0 := by
+  apply Subtype.ext
+  ext x v
+  simp [ContMDiffMap.circleLogDeriv_apply]
+
+/-- **The real logarithmic derivative is natural**: for a smooth map `f`, the real logarithmic
+derivative of `u ∘ f` is the pullback along `f` of that of `u`. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDeriv_comp {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 1 M'] (u : C^∞⟮I, M; 𝓡 1, Circle⟯)
+    (f : C^∞⟮I', M'; I, M⟯) :
+    (u.comp f).circleLogDeriv = SmoothForm.mpullback f f.contMDiff u.circleLogDeriv := by
+  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
+  have hu := (u.contMDiff_coe_circle (f x)).mdifferentiableAt (by simp)
+  have hf := (f.contMDiff x).mdifferentiableAt (by simp)
+  rw [SmoothForm.mpullback_apply, ContMDiffMap.circleLogDeriv_apply,
+    ContMDiffMap.circleLogDeriv_apply, mlogDeriv_apply, mlogDeriv_apply]
+  exact congrArg (fun z : ℂ ↦ ((u (f x) : ℂ)⁻¹ * z).im)
+    (mvfderiv_comp_apply (g := fun y ↦ (u y : ℂ)) x hu hf (w 0))
+
+end C1
+
+section C2
+
+variable [IsManifold I 2 M]
+
+/-- The real logarithmic derivative of a smooth circle-valued map is closed. -/
+theorem _root_.ContMDiffMap.mextDeriv_circleLogDeriv (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    mextDeriv u.circleLogDeriv.val = 0 := by
+  rw [← mextDerivₗ_apply, ContMDiffMap.circleLogDeriv, SmoothForm.mextDerivₗ_mapCoeff,
+    SmoothForm.mextDerivₗ_mlogDeriv, map_zero, ZeroMemClass.coe_zero]
 
 /-- **The real logarithmic derivative of `exp (i f)` is `df`.** -/
 @[simp]
@@ -687,29 +719,7 @@ theorem _root_.ContMDiffMap.circleLogDeriv_circleExp (f : C^∞⟮I, M; ℝ⟯) 
   simp only [mextDerivₗ_apply, SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
     ContinuousAlternatingMap.ofSubsingleton_apply_apply]
 
-/-- A constant circle-valued map has vanishing real logarithmic derivative. -/
-@[simp]
-theorem _root_.ContMDiffMap.circleLogDeriv_const (z : Circle) :
-    (ContMDiffMap.const z : C^∞⟮I, M; 𝓡 1, Circle⟯).circleLogDeriv = 0 := by
-  apply Subtype.ext
-  ext x v
-  simp [ContMDiffMap.circleLogDeriv_apply]
-
-/-- **The real logarithmic derivative is natural**: for a smooth map `f`, the real logarithmic
-derivative of `u ∘ f` is the pullback along `f` of that of `u`. -/
-@[simp]
-theorem _root_.ContMDiffMap.circleLogDeriv_comp {E' H' M' : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
-    [ChartedSpace H' M'] [IsManifold I' 2 M'] (u : C^∞⟮I, M; 𝓡 1, Circle⟯)
-    (f : C^∞⟮I', M'; I, M⟯) :
-    (u.comp f).circleLogDeriv = SmoothForm.mpullback f f.contMDiff u.circleLogDeriv := by
-  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
-  have hu := (u.contMDiff_coe_circle (f x)).mdifferentiableAt (by simp)
-  have hf := (f.contMDiff x).mdifferentiableAt (by simp)
-  rw [SmoothForm.mpullback_apply, ContMDiffMap.circleLogDeriv_apply,
-    ContMDiffMap.circleLogDeriv_apply, mlogDeriv_apply, mlogDeriv_apply]
-  exact congrArg (fun z : ℂ ↦ ((u (f x) : ℂ)⁻¹ * z).im)
-    (mvfderiv_comp_apply (g := fun y ↦ (u y : ℂ)) x hu hf (w 0))
+end C2
 
 end Circle
 

@@ -38,8 +38,8 @@ A form is a direct sum of forms of all degrees, and algebras are subalgebras of
 ## Main results
 
 * `TauCeti.restrictForms_mem_logAdjoin_of_le`: the neighbourhood in the definition can be shrunk.
-* `TauCeti.isLogarithmicAt_of_mem`, `TauCeti.mem_smoothLogForms_iff_forall_notMem`: being logarithmic
-  is a condition at the points of the boundary `M ∖ X` only.
+* `TauCeti.isLogarithmicAt_of_mem`, `TauCeti.mem_smoothLogForms_iff_forall_notMem`: being
+  logarithmic is a condition at the points of the boundary `M ∖ X` only.
 * `TauCeti.mem_smoothLogForms_iff_restrictForms`: being logarithmic can be checked on an open cover.
 * `TauCeti.pairPullback_mem_smoothLogForms`: pullback along maps of pairs preserves logarithmic
   forms.
