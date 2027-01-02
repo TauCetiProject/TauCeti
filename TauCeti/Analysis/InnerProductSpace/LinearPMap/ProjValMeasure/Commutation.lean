@@ -52,7 +52,7 @@ theorem commute_resolvent_iff_forall_commute_spectralPVM_proj
       have hBPA : B.Intertwines B ((A.spectralPVM hA).proj E hE) :=
         (hB.intertwines_iff_forall_commute_spectralPVM_proj _).mpr
           (fun F hF ↦ (h E hE F hF).symm)
-      exact (LinearPMap.intertwines_self_iff_commute_resolvent hw).mp hBPA
-    exact ((LinearPMap.intertwines_self_iff_commute_resolvent hz).mp hAR).symm
+      exact hBPA.commute_resolvent w
+    exact (hAR.commute_resolvent z).symm
 
 end IsSelfAdjoint

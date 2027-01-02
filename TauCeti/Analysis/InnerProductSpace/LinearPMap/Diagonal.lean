@@ -55,9 +55,9 @@ squared graph norm `‖x‖² + ‖A x‖²`. For any function `f : ℝ → 𝕜
 `f(A) = b.diagonalPMap (f ∘ λ)` does not depend on the chosen eigenbasis
 (`LinearPMap.IsFormalAdjoint.diagonalPMap_eq_diagonalPMap`): an eigenvector of one
 eigenbasis is orthogonal to the vectors of another eigenbasis with different eigenvalues. By
-`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`, a self-adjoint
-operator with compact resolvent, such as the Dirac operator of a spectral triple, has such an
-eigenbasis, so `f(A)` makes sense for `f = |·|`, `sign`, `exp (-t ·)` and powers.
+`LinearPMap.IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`, a
+self-adjoint operator with compact resolvent, such as the Dirac operator of a spectral triple, has
+such an eigenbasis, so `f(A)` makes sense for `f = |·|`, `sign`, `exp (-t ·)` and powers.
 
 No measurability of `f` is needed: `b.diagonalPMap (f ∘ λ)` acts coordinatewise in the eigenbasis,
 so `f` only enters through its values `f (λ i)` at the eigenvalues.

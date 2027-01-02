@@ -13,18 +13,20 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
 import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SmulSub
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
 
 /-!
 # Partial linear maps with compact resolvent
 
 A partial linear map `A : X →ₗ.[𝕜] X` has *compact resolvent* when its resolvent
-`R(lambda) = (lambda • I - A)⁻¹` is a compact operator at some point `lambda` of its resolvent
-set. By the resolvent identity `R(mu) = R(lambda) - (mu - lambda) R(lambda) R(mu)` and the ideal
-property of compact operators, the resolvent is then compact at every point of the resolvent
-set, when `X` is a topological module over a commutative ring. So the choice of the point is
-immaterial, and compactness can be tested at any convenient one, such as `lambda = i` for a
-self-adjoint operator.
+`R(lambda) = (lambda • I - A)⁻¹` is a compact operator at some point `lambda` of its resolvent set.
+By the resolvent identity `R(mu) = R(lambda) - (mu - lambda) R(lambda) R(mu)` and the ideal property
+of compact operators, the resolvent is then compact at every point of the resolvent set, when `X` is
+a topological module over a ring; off the resolvent set it is `0`, hence compact as
+well. So the choice of the point is immaterial, and compactness can be tested at any convenient
+point of the resolvent set, such as `lambda = i` for a self-adjoint operator. A point outside the
+resolvent set tests nothing: the resolvent is `0` there, whatever `A` is.
 
 The inverse `(A - lambda)⁻¹` of the opposite shift is the resolvent of `-A` at `-lambda`, and
 `R(-lambda, -A) = -R(lambda, A)` (`LinearPMap.resolvent_neg`). Hence, when addition and negation on
@@ -42,12 +44,14 @@ identity.
 
 ## Main definitions
 
-* `LinearPMap.HasCompactResolvent`: some resolvent of `A` is a compact operator.
+* `LinearPMap.HasCompactResolvent`: the resolvent of `A` is a compact operator at some point of its
+  resolvent set.
 
 ## Main results
 
 * `LinearPMap.isCompactOperator_resolvent_of_isCompactOperator_resolvent`: on a topological module
-  over a commutative ring, compactness of one resolvent gives compactness of every resolvent.
+  over a ring, compactness of the resolvent at one point of the resolvent set gives compactness of
+  the resolvent at every scalar.
 * `LinearPMap.hasCompactResolvent_iff_isCompactOperator_resolvent`: on such a module, compact
   resolvent can be tested at any single point of the resolvent set.
 * `LinearPMap.hasCompactResolvent_neg_iff`: when `X` is a topological additive group, `-A` has
@@ -65,8 +69,10 @@ identity.
 * `LinearPMap.HasCompactResolvent.countable_spectrum`: on a Banach space, an operator with compact
   resolvent has countable spectrum. A point `w` of the spectrum of `A` is `z - μ⁻¹` for the point
   `μ = (z - w)⁻¹` of the spectrum of the compact operator `R(z)`
-  (`TauCeti.LinearPMap.notMem_spectrum_resolvent_iff`), whose spectrum is countable
+  (`LinearPMap.notMem_spectrum_resolvent_iff`), whose spectrum is countable
   (`IsCompactOperator.countable_spectrum`).
+* `LinearPMap.HasCompactResolvent.exists_mem_Ioo_ofReal_mem_continuousResolventSet`: over `ℝ` or
+  `ℂ`, every nonempty open real interval then contains a resolvent point.
 * `LinearPMap.exists_real_norm_le_mul_norm_resolvent`: over `ℝ` or `ℂ`, a lower bound for `c - A`,
   for some real `c`, through a compact resolvent of `A`.
 
@@ -93,8 +99,7 @@ variable {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
 variable (A) in
 /-- A partial linear map `A` has **compact resolvent** if its resolvent
 `R(lambda) = (lambda • I - A)⁻¹` is a compact operator at some point `lambda` of its resolvent
-set. When `X` is a topological module over a commutative ring, it is then compact at every point of
-the resolvent set
+set. When `X` is a topological module over a ring, it is then compact at every scalar
 (`LinearPMap.HasCompactResolvent.isCompactOperator_resolvent`). -/
 def HasCompactResolvent : Prop :=
   ∃ lambda ∈ A.continuousResolventSet, IsCompactOperator (A.resolvent lambda)
@@ -120,43 +125,49 @@ end Definition
 
 section Compact
 
-variable {𝕜 X : Type*} [CommRing 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
+variable {𝕜 X : Type*} [Ring 𝕜] [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
   [IsTopologicalAddGroup X] [ContinuousConstSMul 𝕜 X]
-variable {A : X →ₗ.[𝕜] X} {lambda mu : 𝕜}
+variable {A : X →ₗ.[𝕜] X} {lambda : 𝕜}
 
 /-- If the resolvent of `A` is compact at one point of the resolvent set, then it is compact at
-every point of the resolvent set, by the resolvent identity
-`R(mu) = R(lambda) - (mu - lambda) R(lambda) R(mu)`. -/
+every scalar. -/
 theorem isCompactOperator_resolvent_of_isCompactOperator_resolvent
-    (hl : lambda ∈ A.continuousResolventSet) (hm : mu ∈ A.continuousResolventSet)
-    (hc : IsCompactOperator (A.resolvent lambda)) :
-    IsCompactOperator (A.resolvent mu) := by
-  have hR : A.resolvent mu =
-      A.resolvent lambda - (mu - lambda) • (A.resolvent lambda ∘L A.resolvent mu) := by
-    rw [← resolvent_sub_resolvent hl hm, sub_sub_cancel]
-  rw [hR, FunLike.coe_sub, FunLike.coe_smul, ContinuousLinearMap.coe_comp]
+    (hl : lambda ∈ A.continuousResolventSet) (hc : IsCompactOperator (A.resolvent lambda))
+    (mu : 𝕜) : IsCompactOperator (A.resolvent mu) := by
+  by_cases hm : mu ∈ A.continuousResolventSet
+  swap
+  · rw [resolvent_of_notMem_continuousResolventSet hm]
+    rw [FunLike.coe_zero]
+    exact isCompactOperator_zero
+  -- The resolvent identity gives `R(mu) = R(lambda) - (mu - lambda) R(lambda) R(mu)`.
+  have hR : ⇑(A.resolvent mu) =
+      ⇑(A.resolvent lambda) - (mu - lambda) • (A.resolvent lambda ∘ A.resolvent mu) := by
+    ext y
+    rw [Pi.sub_apply, Pi.smul_apply, Function.comp_apply, ← resolvent_sub_resolvent_apply hl hm,
+      sub_sub_cancel]
+  rw [hR]
   exact hc.sub ((hc.comp_clm (A.resolvent mu)).smul (mu - lambda))
 
-/-- An operator with compact resolvent has a compact resolvent at every resolvent point. -/
-theorem HasCompactResolvent.isCompactOperator_resolvent (h : A.HasCompactResolvent)
-    (hm : mu ∈ A.continuousResolventSet) : IsCompactOperator (A.resolvent mu) :=
+/-- The resolvent of an operator with compact resolvent is compact at every scalar. -/
+theorem HasCompactResolvent.isCompactOperator_resolvent (h : A.HasCompactResolvent) (mu : 𝕜) :
+    IsCompactOperator (A.resolvent mu) :=
   let ⟨_, hl, hc⟩ := h
-  isCompactOperator_resolvent_of_isCompactOperator_resolvent hl hm hc
+  isCompactOperator_resolvent_of_isCompactOperator_resolvent hl hc mu
 
 /-- Compact resolvent can be tested at any single point of the resolvent set. -/
 theorem hasCompactResolvent_iff_isCompactOperator_resolvent
     (hl : lambda ∈ A.continuousResolventSet) :
     A.HasCompactResolvent ↔ IsCompactOperator (A.resolvent lambda) :=
-  ⟨fun h => h.isCompactOperator_resolvent hl, HasCompactResolvent.of_isCompactOperator_resolvent hl⟩
+  ⟨fun h => h.isCompactOperator_resolvent lambda,
+    HasCompactResolvent.of_isCompactOperator_resolvent hl⟩
 
 /-- An operator has compact resolvent exactly when its resolvent set is nonempty and its
-resolvent is compact at each of its points. -/
+resolvent is compact at every scalar. -/
 theorem hasCompactResolvent_iff_forall_isCompactOperator_resolvent :
     A.HasCompactResolvent ↔
-      A.continuousResolventSet.Nonempty ∧
-        ∀ mu ∈ A.continuousResolventSet, IsCompactOperator (A.resolvent mu) :=
-  ⟨fun h => ⟨h.nonempty_continuousResolventSet, fun _ hm => h.isCompactOperator_resolvent hm⟩,
-    fun ⟨⟨lambda, hl⟩, h⟩ => ⟨lambda, hl, h lambda hl⟩⟩
+      A.continuousResolventSet.Nonempty ∧ ∀ mu, IsCompactOperator (A.resolvent mu) :=
+  ⟨fun h => ⟨h.nonempty_continuousResolventSet, h.isCompactOperator_resolvent⟩,
+    fun ⟨⟨lambda, hl⟩, h⟩ => ⟨lambda, hl, h lambda⟩⟩
 
 end Compact
 
@@ -169,26 +180,15 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] 
 theorem HasCompactResolvent.isClosed_range (h : A.HasCompactResolvent) :
     _root_.IsClosed (LinearMap.range A.toFun : Set X) := by
   -- At a point `lambda` of the resolvent set, the range of `A` is the range of the compact
-  -- perturbation `1 - lambda R(lambda)` of the identity, which is closed: for `x` in the domain,
-  -- `A x = (1 - lambda R(lambda)) (A x - lambda x)`, and
-  -- `(1 - lambda R(lambda)) z = A (-R(lambda) z)`.
+  -- perturbation `1 - lambda R(lambda)` of the identity, which is closed.
   obtain ⟨lambda, hl, hc⟩ := h
   have hK : IsCompactOperator (lambda • A.resolvent lambda) := by
     rw [FunLike.coe_smul]
     exact hc.smul lambda
-  convert hK.isClosed_range_one_sub using 1
-  ext y
-  simp only [SetLike.mem_coe, LinearMap.mem_range]
-  constructor
-  · rintro ⟨x, rfl⟩
-    refine ⟨A x - lambda • (x : X), ?_⟩
-    have hx : A.resolvent lambda (A x - lambda • (x : X)) = -(x : X) := by
-      rw [← neg_sub, _root_.map_neg, resolvent_smul_sub_apply hl]
-    simp [hx]
-  · rintro ⟨z, rfl⟩
-    refine ⟨-⟨_, resolvent_mem_domain hl z⟩, ?_⟩
-    rw [toFun_eq_coe, map_neg, apply_resolvent hl, neg_sub]
-    simp
+  have hrange := range_one_sub_smul_resolvent hl 0
+  rw [sub_zero, range_smulSub, subScalar_zero] at hrange
+  rw [← hrange]
+  exact hK.isClosed_range_one_sub
 
 end ClosedRange
 
@@ -206,7 +206,7 @@ theorem hasCompactResolvent_neg_iff : (-A).HasCompactResolvent ↔ A.HasCompactR
     ⟨fun h => by simpa only [neg_neg] using this _ h, this A⟩
   rintro B ⟨lambda, hl, hc⟩
   refine ⟨-lambda, mem_continuousResolventSet_neg_iff.mpr hl, ?_⟩
-  rw [resolvent_neg hl, FunLike.coe_neg]
+  rw [resolvent_neg, FunLike.coe_neg]
   exact hc.neg
 
 end Neg
@@ -220,7 +220,7 @@ private theorem hasCompactResolvent_conj (e : E ≃L[𝕜] F) (h : A.HasCompactR
     (A.conj (e : E ≃ₗ[𝕜] F)).HasCompactResolvent := by
   obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
   refine hasCompactResolvent_def.2 ⟨z, (continuousResolventSet_conj e A).symm ▸ hz, ?_⟩
-  rw [resolvent_conj e hz, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_comp]
+  rw [resolvent_conj e, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_comp]
   exact (hc.comp_clm _).clm_comp _
 
 /-- Conjugation by a continuous linear equivalence preserves compact resolvent. -/
@@ -294,13 +294,24 @@ theorem HasCompactResolvent.countable_spectrum (h : A.HasCompactResolvent) :
   by_contra hμ
   refine hw ?_
   rw [← sub_sub_cancel z w, ← inv_inv (z - w)]
-  exact (TauCeti.LinearPMap.notMem_spectrum_resolvent_iff hz (inv_ne_zero hwz)).1 hμ
+  exact (LinearPMap.notMem_spectrum_resolvent_iff hz (inv_ne_zero hwz)).1 hμ
 
 end Spectrum
 
 section RealShift
 
 variable {𝕜 K : Type*} [RCLike 𝕜] [NormedAddCommGroup K] [NormedSpace 𝕜 K] {A : K →ₗ.[𝕜] K} {z : 𝕜}
+
+/-- An operator with compact resolvent on a Banach space over `ℝ` or `ℂ` has a resolvent point in
+every nonempty open real interval. -/
+theorem HasCompactResolvent.exists_mem_Ioo_ofReal_mem_continuousResolventSet [CompleteSpace K]
+    (h : A.HasCompactResolvent) {a b : ℝ} (hab : a < b) :
+    ∃ s ∈ Set.Ioo a b, (s : 𝕜) ∈ A.continuousResolventSet := by
+  -- Otherwise the interval lies in the spectrum, which is countable.
+  by_contra! hs
+  have hc := (h.countable_spectrum.preimage RCLike.ofReal_injective).mono
+    (s₁ := Set.Ioo a b) fun s hsab ↦ (mem_spectrum_iff A _).2 (hs s hsab)
+  exact (Cardinal.Real.Ioo_countable_iff.1 hc).not_gt hab
 
 /-- **A real resolvent estimate.** Let `A` be an operator on a normed space over `𝕜 = ℝ` or `ℂ`
 whose resolvent `R` at `z` is compact. For some real `c`, the shift `c - A` is bounded below in the

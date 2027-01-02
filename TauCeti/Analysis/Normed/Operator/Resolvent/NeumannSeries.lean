@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
+public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import Mathlib.Analysis.SpecificLimits.Normed
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
 
 /-!
 # Neumann series for the resolvent of a partial operator
@@ -45,7 +48,7 @@ theorem hasSum_resolvent (h : lambda ∈ A.continuousResolventSet)
       (A.resolvent mu) := by
   have hnorm : ‖(lambda - mu) • A.resolvent lambda‖ < 1 := by
     simpa only [norm_smul, norm_sub_rev] using hmu
-  rw [TauCeti.LinearPMap.resolvent_eq_mul_inverse_one_sub h hmu]
+  rw [LinearPMap.resolvent_eq_mul_inverse_one_sub_smul_resolvent h mu]
   simpa only [smul_pow, mul_smul_comm, ← pow_succ'] using
     (hasSum_geom_series_inverse ((lambda - mu) • A.resolvent lambda) hnorm).mul_left
       (A.resolvent lambda)

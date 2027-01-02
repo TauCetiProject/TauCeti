@@ -10,6 +10,9 @@ public import Mathlib.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.OneAddSq
+import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 
 /-!
 # Self-adjoint operators with compact resolvent
@@ -23,14 +26,16 @@ On a complex Hilbert space the bounded inverse `K = (1 + D²)⁻¹` of `LinearPM
 `R(i)* R(i)`, a positive injective operator, and it is compact when `D` has compact resolvent.
 Mathlib's spectral theorem for compact self-adjoint operators then applies to `K`: its eigenspaces
 for nonzero eigenvalues are finite-dimensional
-(`LinearPMap.HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq`, from
-`ContinuousLinearMap.finite_dimensional_eigenspace`) and, since `ker K = 0`, they span a dense
-subspace of the Hilbert space. Each of them lies in every iterated domain `D(Dⁿ)` and is
-invariant under `D`
-(`LinearPMap.eigenspace_invOneAddSq_le_domainPow`, `LinearPMap.apply_mem_eigenspace_invOneAddSq`).
-These are the ingredients for an orthonormal eigenbasis of `D`, obtained by diagonalizing `D` on
-each of these finite-dimensional invariant subspaces in
+(`IsCompactOperator.finiteDimensional_eigenspace`) and, since `ker K = 0`,
+they span a dense subspace of the Hilbert space. Each of them lies in every iterated domain `D(Dⁿ)`
+and is invariant under `D` (`LinearPMap.eigenspace_invOneAddSq_le_domainPow`,
+`LinearPMap.apply_mem_eigenspace_invOneAddSq`), so they reduce `D` to finite-dimensional pieces. An
+orthonormal eigenbasis of `D` itself is constructed from the resolvent at one real point in
 `TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis`.
+
+Two consequences of compact resolvent need no self-adjointness: the kernel is finite-dimensional, so
+it admits an orthogonal projection, and the Hilbert space is separable, because the adjoint of an
+injective compact resolvent is compact with dense range.
 
 ## Main results
 
@@ -45,10 +50,11 @@ each of these finite-dimensional invariant subspaces in
 * `IsSelfAdjoint.isPositive_invOneAddSq`: `(1 + D²)⁻¹` is a positive operator.
 * `LinearPMap.HasCompactResolvent.hasOrthogonalProjection_ker`: the finite-dimensional kernel of
   an operator with compact resolvent admits an orthogonal projection.
-* `LinearPMap.HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq`: for compact
-  resolvent, the eigenspaces of `(1 + D²)⁻¹` for nonzero eigenvalues are finite-dimensional.
-* `IsSelfAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot`: for compact
-  resolvent, the eigenspaces of `(1 + D²)⁻¹` for nonzero eigenvalues span a dense subspace.
+* `LinearPMap.HasCompactResolvent.separableSpace`: a Hilbert space over `ℝ` or `ℂ` carrying an
+  operator with compact resolvent is separable.
+* `LinearPMap.IsFormalAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot`: for a
+  symmetric operator with compact resolvent, the eigenspaces of `(1 + D²)⁻¹` for nonzero eigenvalues
+  span a dense subspace.
 
 ## References
 
@@ -96,6 +102,20 @@ theorem _root_.LinearPMap.HasCompactResolvent.hasOrthogonalProjection_ker {F : T
   have := h.finiteDimensional_ker
   infer_instance
 
+/-- A Hilbert space over `ℝ` or `ℂ` carrying a partial linear map with compact resolvent is
+separable. Neither symmetry nor a dense domain is assumed. -/
+theorem _root_.LinearPMap.HasCompactResolvent.separableSpace (h : A.HasCompactResolvent) :
+    TopologicalSpace.SeparableSpace E := by
+  -- The adjoint of an injective compact resolvent is compact and has dense range.
+  obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
+  have hR : DenseRange (A.resolvent z).adjoint := by
+    rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange, ContinuousLinearMap.adjoint_adjoint]
+    exact resolvent_injective hz
+  exact IsCompactOperator.separableSpace_of_denseRange
+    (f := ((A.resolvent z).adjoint : E →ₗ[𝕜] E))
+    (by simpa only [ContinuousLinearMap.coe_coe] using hc.adjoint)
+    (by rwa [ContinuousLinearMap.coe_coe])
+
 end RCLike
 
 section Complex
@@ -116,17 +136,10 @@ theorem _root_.IsSelfAdjoint.hasCompactResolvent_toPMap_top_iff {T : H →L[ℂ]
     (z := Complex.I) (by simp)]
   exact isCompactOperator_of_locallyCompactSpace_dom _
 
-/-- For an operator with compact resolvent, the eigenspaces of the compact operator
-`(1 + A²)⁻¹` for nonzero eigenvalues are finite-dimensional. -/
-theorem _root_.LinearPMap.HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq
-    (hp : I ∈ A.continuousResolventSet) (h : A.HasCompactResolvent) {μ : ℂ} (hμ : μ ≠ 0) :
-    FiniteDimensional ℂ (eigenspace (A.invOneAddSq : End ℂ H) μ) :=
-  ContinuousLinearMap.finite_dimensional_eigenspace (h.isCompactOperator_invOneAddSq hp) μ hμ
-
 /-- For a self-adjoint operator, `(1 + A²)⁻¹ = R(i)* R(i)`. -/
 theorem _root_.IsSelfAdjoint.invOneAddSq_eq_adjoint_comp (hA : IsSelfAdjoint A) :
     A.invOneAddSq = (A.resolvent I).adjoint ∘L A.resolvent I := by
-  rw [hA.adjoint_resolvent hA.I_mem_continuousResolventSet, conj_I, invOneAddSq_def]
+  rw [hA.adjoint_resolvent, conj_I, invOneAddSq_def]
 
 /-- For a self-adjoint operator, `(1 + A²)⁻¹` is a positive operator. -/
 theorem _root_.IsSelfAdjoint.isPositive_invOneAddSq (hA : IsSelfAdjoint A) :
@@ -134,20 +147,24 @@ theorem _root_.IsSelfAdjoint.isPositive_invOneAddSq (hA : IsSelfAdjoint A) :
   rw [hA.invOneAddSq_eq_adjoint_comp]
   exact ContinuousLinearMap.isPositive_adjoint_comp_self _
 
-/-- For a self-adjoint operator `A` with compact resolvent, the eigenspaces of the compact positive
+/-- For a symmetric operator `A` with compact resolvent, the eigenspaces of the compact positive
 injective operator `(1 + A²)⁻¹` for nonzero eigenvalues span a dense subspace: their orthogonal
 complement is zero. -/
-theorem _root_.IsSelfAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot
-    (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
+theorem _root_.LinearPMap.IsFormalAdjoint.orthogonalComplement_iSup_eigenspaces_invOneAddSq_eq_bot
+    (hsymm : A.IsFormalAdjoint A) (h : A.HasCompactResolvent) :
     (⨆ (μ : ℂ) (_ : μ ≠ 0), eigenspace (A.invOneAddSq : End ℂ H) μ)ᗮ = ⊥ := by
+  -- There is a real resolvent point, so `A` is self-adjoint.
+  obtain ⟨t, -, ht⟩ := h.exists_mem_Ioo_ofReal_mem_continuousResolventSet one_pos
+  have hA : IsSelfAdjoint A :=
+    hsymm.isSelfAdjoint_of_surjective_smul_sub (RCLike.ofReal_im t)
+      (smul_sub_bijective ht).surjective
   have h0 := eigenspace_invOneAddSq_zero_eq_bot hA.I_mem_continuousResolventSet
     hA.neg_I_mem_continuousResolventSet
   have hsup := iSup_split_single (fun μ => eigenspace (A.invOneAddSq : End ℂ H) μ) 0
   rw [h0, bot_sup_eq] at hsup
   rw [← hsup]
   exact ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot
-    (h.isCompactOperator_invOneAddSq hA.I_mem_continuousResolventSet)
-    hA.isPositive_invOneAddSq.isSymmetric
+    h.isCompactOperator_invOneAddSq hA.isPositive_invOneAddSq.isSymmetric
 
 end Complex
 

@@ -1036,7 +1036,8 @@ modelled on `ℝⁿ`, with a finite measure `μ` that has a smooth positive dens
 with a smooth Hermitian metric. The realization in `L²(E, μ)` with domain `H^m(M; E)` of a formally
 self-adjoint elliptic classical pseudodifferential operator `P : Γ(E) → Γ(E)` of order `m > 0` has
 compact resolvent. So `L²(E, μ)` has a Hilbert basis of eigenvectors of the realization, with real
-eigenvalues (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`). -/
+eigenvalues
+(`LinearPMap.IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`). -/
 theorem IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)

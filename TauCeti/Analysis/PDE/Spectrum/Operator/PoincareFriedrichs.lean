@@ -27,7 +27,7 @@ Then the energy form `∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)` with no s
   (`TauCeti.PDE.mem_continuousResolventSet_mixedOperator_laplacian_of_poincare`), so `-Δ_Γ` is
   invertible; its inverse `-R(0)` is the solution operator of the mixed problem `-Δu = f`
   (`TauCeti.PDE.resolvent_mixedOperator_laplacian_zero_of_poincare`). This inverse is self-adjoint
-  by `IsSelfAdjoint.isSelfAdjoint_resolvent` applied to
+  by `LinearPMap.IsFormalAdjoint.isSelfAdjoint_resolvent` applied to
   `TauCeti.PDE.isSelfAdjoint_mixedOperator_laplacian`, and it is compact when `Ω` has the Rellich
   property that the value map `H¹(Ω) → L²(Ω)` is compact, by
   `LinearPMap.HasCompactResolvent.isCompactOperator_resolvent` applied to

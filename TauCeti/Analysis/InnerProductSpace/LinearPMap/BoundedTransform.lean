@@ -140,7 +140,7 @@ theorem boundedTransform_mul_self_sub_one :
 theorem isCompactOperator_boundedTransform_mul_self_sub_one (h : A.HasCompactResolvent) :
     IsCompactOperator ⇑(A.boundedTransform hA * A.boundedTransform hA - 1) := by
   rw [boundedTransform_mul_self_sub_one, FunLike.coe_neg]
-  exact (h.isCompactOperator_invOneAddSq hA.I_mem_continuousResolventSet).neg
+  exact h.isCompactOperator_invOneAddSq.neg
 
 /-- Unitary conjugation commutes with the bounded transform. -/
 theorem boundedTransform_conj {H' : Type*} [NormedAddCommGroup H']
@@ -191,15 +191,12 @@ private theorem mem_resolventSet_neg_I_bjShift (hA : IsSelfAdjoint A) (r : ℝ) 
 
 private theorem adjoint_resolvent_I_bjShift (hA : IsSelfAdjoint A) (r : ℝ) :
     (A.resolvent (Complex.I * bjShift r)).adjoint = A.resolvent (-Complex.I * bjShift r) := by
-  rw [hA.adjoint_resolvent (mem_resolventSet_I_bjShift hA r), map_mul, Complex.conj_I,
-    Complex.conj_ofReal]
+  rw [hA.adjoint_resolvent, map_mul, Complex.conj_I, Complex.conj_ofReal]
 
 private theorem isSelfAdjoint_bjMulRes (hA : IsSelfAdjoint A) (r : ℝ) :
     IsSelfAdjoint (bjMulRes A r) := by
   simp only [bjMulRes, ContinuousLinearMap.isSelfAdjoint_iff',
-    ContinuousLinearMap.adjoint.map_smulₛₗ, _root_.map_add,
-    hA.adjoint_resolvent (mem_resolventSet_I_bjShift hA r),
-    hA.adjoint_resolvent (mem_resolventSet_neg_I_bjShift hA r)]
+    ContinuousLinearMap.adjoint.map_smulₛₗ, _root_.map_add, hA.adjoint_resolvent]
   simp [map_ofNat]
   abel
 
@@ -232,13 +229,11 @@ private theorem bjMulRes_apply_basis (hA : IsSelfAdjoint A) {ι : Type*} {b : Hi
   have _ : (1 : ℝ) + r + lam k ^ 2 ≠ 0 := by positivity
   field_simp; ring
 
-private theorem isCompactOperator_bjMulRes (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent)
-    (r : ℝ) : IsCompactOperator ⇑(bjMulRes A r) := by
+omit [CompleteSpace H] in
+private theorem isCompactOperator_bjMulRes (h : A.HasCompactResolvent) (r : ℝ) :
+    IsCompactOperator ⇑(bjMulRes A r) := by
   rw [bjMulRes, FunLike.coe_smul, FunLike.coe_add]
-  exact (compactOperator (RingHom.id ℂ) H H).smul_mem _
-    ((compactOperator (RingHom.id ℂ) H H).add_mem
-      (h.isCompactOperator_resolvent (mem_resolventSet_I_bjShift hA r))
-      (h.isCompactOperator_resolvent (mem_resolventSet_neg_I_bjShift hA r)))
+  exact ((h.isCompactOperator_resolvent _).add (h.isCompactOperator_resolvent _)).smul _
 
 private theorem continuous_bjMulRes (hA : IsSelfAdjoint A) : Continuous (bjMulRes A) := by
   have hcont_pos : Continuous fun r ↦ A.resolvent (Complex.I * bjShift r) :=
@@ -258,14 +253,13 @@ private theorem norm_bjMulRes_commutator_le (hA : IsSelfAdjoint A) {T C : H →L
         A.resolvent (-Complex.I * bjShift r) * C * A.resolvent (-Complex.I * bjShift r)) := by
     have hlin (X : H →L[ℂ] H) : X * T - T * X = (-(T.sylvester T)) X := by
       rw [_root_.neg_apply, ← ContinuousLinearMap.mul_sub_mul_eq_sylvester, neg_sub]
-    rw [hlin, bjMulRes, ContinuousLinearMap.map_smul, ContinuousLinearMap.map_add,
-      ← hlin, ← hlin,
-      hTC.resolvent_mul_sub_mul_resolvent (mem_resolventSet_I_bjShift hA r),
-      hTC.resolvent_mul_sub_mul_resolvent (mem_resolventSet_neg_I_bjShift hA r)]
+    rw [hlin, bjMulRes, ContinuousLinearMap.map_smul, ContinuousLinearMap.map_add]
+    simp only [← hlin, hTC.resolvent_mul_sub_mul_resolvent]
   have hs0 : bjShift r ≠ 0 := (bjShift_pos r).ne'
   have hs2 : bjShift r ^ 2 = 1 + r := sq_bjShift_of_nonneg hr
   have hn_pos : ‖A.resolvent (Complex.I * bjShift r)‖ ≤ (bjShift r)⁻¹ := by
-    simpa only [abs_of_pos (bjShift_pos r)] using hA.norm_resolvent_I_mul_le hs0
+    simpa only [abs_of_pos (bjShift_pos r)] using
+      hA.isFormalAdjoint.norm_resolvent_I_mul_le hs0
   have hn_neg : ‖A.resolvent (-Complex.I * bjShift r)‖ ≤ (bjShift r)⁻¹ := by
     simpa only [← adjoint_resolvent_I_bjShift hA r, ContinuousLinearMap.adjoint.norm_map] using
       hn_pos
@@ -352,22 +346,29 @@ private theorem commutator_boundedTransform_eq_integral (h : A.HasCompactResolve
     {T C : H →L[ℂ] H} (hTC : SylvesterEquation A A T C) :
     A.boundedTransform hA * T - T * A.boundedTransform hA =
       ∫ r in Ioi (0 : ℝ), bjIntegrand A T r := by
-  obtain ⟨_, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨_, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hb
   have hint := integrableOn_bjIntegrand hA hTC
   refine b.ext_inner_apply b fun i j ↦ ?_
   have hF_eig (k) : A.boundedTransform hA (b k) =
-      ((lam k / Real.sqrt (1 + lam k ^ 2) : ℝ) : ℂ) • b k :=
-    A.boundedTransform_apply_of_apply_eq_smul hA ⟨_, (hb k).1⟩ (hb k).2
+      (RCLike.ofReal (lam k / Real.sqrt (1 + lam k ^ 2)) : ℂ) • b k := by
+    rw [RCLike.ofReal_eq_complex_ofReal]
+    exact A.boundedTransform_apply_of_apply_eq_smul hA ⟨_, (hb k).1⟩ (hb k).2
   have hL_comm : ⟪b i, (∫ r in Ioi (0 : ℝ), bjIntegrand A T r) (b j)⟫_ℂ =
-      ∫ r in Ioi (0 : ℝ), ⟪b i, bjIntegrand A T r (b j)⟫_ℂ :=
-    (((innerSL ℂ (b i)).comp (ContinuousLinearMap.apply ℂ H (b j))).integral_comp_comm hint).symm
+      ∫ r in Ioi (0 : ℝ), ⟪b i, bjIntegrand A T r (b j)⟫_ℂ := by
+    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
+      innerSL_apply_apply] using
+      (((innerSL ℂ (b i)).comp (ContinuousLinearMap.apply ℂ H (b j))).integral_comp_comm hint).symm
   have hinner (r : ℝ) (hr : 0 < r) : ⟪b i, bjIntegrand A T r (b j)⟫_ℂ =
       (bjKernel (lam i) r - bjKernel (lam j) r) * ⟪b i, T (b j)⟫_ℂ := by
+    have hR (k) := bjMulRes_apply_basis hA hb hr.le k
+    simp only [← RCLike.ofReal_eq_complex_ofReal] at hR
     rw [bjIntegrand, _root_.smul_apply, ← Complex.coe_smul, inner_smul_right,
       ContinuousLinearMap.mul_sub_mul_eq_sylvester,
       ContinuousLinearMap.inner_sylvester_apply_of_apply_eq_smul
         (α := lam i / (1 + r + lam i ^ 2)) (isSelfAdjoint_bjMulRes hA r).isSymmetric T
-        (bjMulRes_apply_basis hA hb hr.le i) (bjMulRes_apply_basis hA hb hr.le j)]
+        (hR i) (hR j)]
     simp only [bjKernel, bjKernelReal, Complex.ofRealCLM_apply,
       Complex.coe_algebraMap, add_right_comm 1 r]
     push_cast; ring
@@ -386,15 +387,13 @@ theorem isCompactOperator_commutator_boundedTransform (h : A.HasCompactResolvent
     {T C : H →L[ℂ] H} (hTC : SylvesterEquation A A T C) :
     IsCompactOperator ⇑(A.boundedTransform hA * T - T * A.boundedTransform hA) := by
   rw [commutator_boundedTransform_eq_integral hA h hTC]
-  refine MeasureTheory.integral_mem_of_isClosed (K := compactOperator (RingHom.id ℂ) H H)
-    isClosed_setOfPred_isCompactOperator
-    (Filter.Eventually.of_forall fun r ↦ ?_)
+  refine ContinuousLinearMap.isCompactOperator_integral (.of_forall fun r ↦ ?_)
   have hcomm : IsCompactOperator ⇑(bjMulRes A r * T - T * bjMulRes A r) := by
     rw [FunLike.coe_sub]
-    exact ((isCompactOperator_bjMulRes hA h r).mul_right T).sub
-      ((isCompactOperator_bjMulRes hA h r).mul_left T)
-  rw [bjIntegrand, ← Complex.coe_smul]
-  exact (compactOperator (RingHom.id ℂ) H H).smul_mem _ hcomm
+    exact ((isCompactOperator_bjMulRes h r).mul_right T).sub
+      ((isCompactOperator_bjMulRes h r).mul_left T)
+  rw [bjIntegrand, FunLike.coe_smul]
+  exact hcomm.smul _
 
 /-- **Baaj–Julg norm estimate.** If `A` has compact resolvent and `T`, `C` satisfy the
 domain-aware Sylvester equation `A T - T A = C`, then `‖[F_A, T]‖ ≤ ‖C‖`. -/

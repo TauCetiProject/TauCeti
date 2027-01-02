@@ -336,18 +336,18 @@ compact operator. -/
 theorem isRelativelyCompact_iff_isCompactOperator_compResolvent
     (hz : z ∈ A.continuousResolventSet) :
     V.IsRelativelyCompact A ↔
-      ∃ h : A.domain ≤ V.domain, IsCompactOperator (compResolvent h hz) := by
+      ∃ h : A.domain ≤ V.domain, IsCompactOperator (compResolvent h z) := by
   set R := A.resolvent z
   constructor
   · intro hV
     refine ⟨hV.domain_le, ?_⟩
     obtain ⟨K, hK, hKV⟩ := hV.exists_isCompact (‖R‖ + (‖z‖ * ‖R‖ + 1))
-    refine (isCompactOperator_iff_image_ball_subset_compact (compResolvent hV.domain_le hz)
+    refine (isCompactOperator_iff_image_ball_subset_compact (compResolvent hV.domain_le z)
       one_pos).2 ⟨K, hK, ?_⟩
     rintro _ ⟨y, hy, rfl⟩
     rw [mem_ball_zero_iff] at hy
     rw [compResolvent_apply]
-    refine hKV ⟨R y, resolvent_mem_domain hz y⟩ ?_
+    refine hKV ⟨R y, A.resolvent_mem_domain z y⟩ ?_
     have hRy : ‖R y‖ ≤ ‖R‖ := (R.le_opNorm y).trans (by nlinarith [norm_nonneg R])
     rw [apply_resolvent hz]
     calc ‖R y‖ + ‖z • R y - y‖ ≤ ‖R y‖ + (‖z‖ * ‖R y‖ + ‖y‖) := by
@@ -381,26 +381,31 @@ resolvent set of `A`, the map `V` is `A`-compact exactly when `dom A ⊆ dom V` 
 with the resolvent `(z I - A)⁻¹` is a compact operator `K : E →SL[σ] G`. -/
 theorem isRelativelyCompact_iff_exists_isCompactOperator (hz : z ∈ A.continuousResolventSet) :
     V.IsRelativelyCompact A ↔ ∃ h : A.domain ≤ V.domain, ∃ K : E →SL[σ] G, IsCompactOperator K ∧
-      ∀ y, V ⟨A.resolvent z y, h (resolvent_mem_domain hz y)⟩ = K y := by
+      ∀ y, V ⟨A.resolvent z y, h (A.resolvent_mem_domain z y)⟩ = K y := by
   rw [isRelativelyCompact_iff_isCompactOperator_compResolvent hz]
   refine exists_congr fun h ↦ ⟨fun hc ↦ ⟨.mkOfIsCompactOperator hc, ?_, fun y ↦ ?_⟩, ?_⟩
   · rw [ContinuousLinearMap.coe_mkOfIsCompactOperator]
     exact hc
   · rw [ContinuousLinearMap.coe_mkOfIsCompactOperator, compResolvent_apply]
   · rintro ⟨K, hK, hKV⟩
-    have hK' : ⇑(compResolvent h hz) = K :=
-      funext fun y ↦ (compResolvent_apply h hz y).trans (hKV y)
+    have hK' : ⇑(compResolvent h z) = K :=
+      funext fun y ↦ (compResolvent_apply h z y).trans (hKV y)
     rw [hK']
     exact hK
 
-/-- At a point `z` of the resolvent set of `A`, an `A`-compact map `V` composed with the
-resolvent `(z I - A)⁻¹` is a compact operator `K : E →SL[σ] G`. -/
+/-- For any scalar `z`, an `A`-compact map `V` composed with the resolvent `R(z, A)` is a compact
+operator `K : E →SL[σ] G` (equal to `0` when `z` lies outside the resolvent set). -/
 theorem IsRelativelyCompact.exists_isCompactOperator_compResolvent
-    (hV : V.IsRelativelyCompact A) (hz : z ∈ A.continuousResolventSet) :
+    (hV : V.IsRelativelyCompact A) (z : 𝕜) :
     ∃ K : E →SL[σ] G, IsCompactOperator K ∧
-      ∀ y, V ⟨A.resolvent z y, hV.domain_le (resolvent_mem_domain hz y)⟩ = K y := by
-  obtain ⟨_, hK⟩ := (isRelativelyCompact_iff_exists_isCompactOperator hz).1 hV
-  exact hK
+      ∀ y, V ⟨A.resolvent z y, hV.domain_le (A.resolvent_mem_domain z y)⟩ = K y := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · obtain ⟨_, hK⟩ := (isRelativelyCompact_iff_exists_isCompactOperator hz).1 hV
+    exact hK
+  · refine ⟨0, by rw [FunLike.coe_zero]; exact isCompactOperator_zero, fun y ↦ ?_⟩
+    rw [← compResolvent_apply hV.domain_le,
+      compResolvent_of_notMem_continuousResolventSet hV.domain_le hz, LinearMap.zero_apply,
+      _root_.zero_apply]
 
 end Bundled
 
@@ -413,8 +418,9 @@ theorem IsRelativelyCompact.isCompactOperator_resolvent_add_sub {V : E →ₗ.[�
     IsCompactOperator ((A + V).resolvent z - A.resolvent z) := by
   obtain ⟨h, hc⟩ := (isRelativelyCompact_iff_isCompactOperator_compResolvent hz).1 hV
   have heq : ⇑((A + V).resolvent z - A.resolvent z) =
-      (A + V).resolvent z ∘ compResolvent h hz :=
-    funext fun y ↦ resolvent_add_sub_apply h hz hz' y
+      (A + V).resolvent z ∘ compResolvent h z := by
+    ext y
+    rw [_root_.sub_apply, Function.comp_apply, resolvent_add_sub_apply h hz hz' y]
   rw [heq]
   exact hc.clm_comp ((A + V).resolvent z)
 

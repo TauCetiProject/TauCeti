@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.Resolvent.Basic
 public import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 public import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # The Laplace-transform resolvent is the resolvent of the generator
@@ -239,8 +240,7 @@ theorem resolvent_comm (S : StronglyContinuousSemigroup X) {omegaLambda MLambda 
     S.resolvent hbLambda lambda hlambda ∘L S.resolvent hbMu mu hmu =
       S.resolvent hbMu mu hmu ∘L S.resolvent hbLambda lambda hlambda := by
   rw [← S.generator_resolvent_eq hbLambda hlambda, ← S.generator_resolvent_eq hbMu hmu]
-  exact _root_.LinearPMap.resolvent_comm (S.mem_continuousResolventSet_generator hbLambda hlambda)
-    (S.mem_continuousResolventSet_generator hbMu hmu)
+  exact S.generator.resolvent_comm lambda mu
 
 end StronglyContinuousSemigroup
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
 public import TauCeti.Topology.Algebra.Module.LinearPMap.CommutatorDomain
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommutatorDomain
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 
 /-!
 # Spectral triples
@@ -99,7 +98,7 @@ theorem dense_domain : Dense (S.operator.domain : Set H) :=
 
 /-- The Hilbert space of a spectral triple is automatically separable. -/
 theorem separableSpace (S : SpectralTriple A H) : TopologicalSpace.SeparableSpace H :=
-  S.isSelfAdjoint_operator.separableSpace_of_hasCompactResolvent S.hasCompactResolvent_operator
+  S.hasCompactResolvent_operator.separableSpace
 
 /-- Two bounded operators from `H` to a normed space that agree on the domain of `S.operator`
 are equal. -/
