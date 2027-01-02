@@ -57,8 +57,11 @@ is stated for them.
   finiteness for a space of smooth functions of one open level that transform by a character under
   left multiplication by `Γ`, uniformly finite under `K` and `A`, and killed by an ideal of finite
   codimension.
-* `TauCeti.adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType_of_compactSpace`:
-  finiteness for automorphic forms of a fixed open level, ideal and finite-dimensional type.
+* `TauCeti.adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType_inf_of_compactSpace`:
+  finiteness for automorphic forms of a fixed open level, ideal and finite-dimensional type that
+  transform by a character under a subgroup with compact quotient.
+* `TauCeti.adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType_of_compactSpace`: the same
+  without a character, if the quotient by `Γ` and a connected central subgroup is compact.
 
 ## References
 
@@ -249,6 +252,33 @@ theorem finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace {Γ : Subgroup
     exact (dist_pi_lt_iff hε).2 fun i ↦ by simpa only [hF] using hx (f, i)
 
 include C in
+/-- **Finiteness of the space of automorphic forms of a fixed type with a character, for a compact
+quotient.** Let `K` be the maximal compact subgroup of the real reductive group `G`, let `A` be a
+connected central subgroup of `G`, and let `χ` be a character, not necessarily unitary, of a
+subgroup `Δ` of `G × D`. Suppose that the quotient of `G × D` by `Δ` and `A` is compact. Then the
+automorphic forms for `Γ` of an open level `J`, killed by an ideal of finite codimension in the
+centre of the enveloping algebra, and of a given finite-dimensional type under `K`, that transform
+by `χ` under `Δ` form a finite-dimensional space. -/
+theorem finiteDimensional_automorphicFormsOfType_inf_of_compactSpace {Γ Δ : Subgroup (G × D)}
+    {K : Subgroup G} (hK : C.fixedSubgroup = K) {A : Subgroup G} (hA : A ≤ Subgroup.center G)
+    (hAc : IsPreconnected (A : Set G))
+    [CompactSpace (MulAction.orbitRel.Quotient ↥(Δ ⊔ A.prod ⊥) (G × D))]
+    {height : G × D → ℝ} (h : ∀ x, 1 ≤ height x) (J : OpenSubgroup D)
+    {𝔞 : Ideal Z} (h𝔞 : Module.Finite ℂ (Z ⧸ 𝔞))
+    {W : Type*} [AddCommGroup W] [Module ℂ W] [FiniteDimensional ℂ W] (σ : Representation ℂ K W)
+    (χ : Δ →* ℂˣ) :
+    FiniteDimensional ℂ
+      ↥(automorphicFormsOfType I Γ K h J.toSubgroup 𝔞 σ ⊓ leftEquivariant I χ) := by
+  subst hK
+  have hP := fun f (hf : f ∈ automorphicFormsOfType I Γ C.fixedSubgroup h J.toSubgroup 𝔞 σ ⊓
+    leftEquivariant I χ) ↦ mem_automorphicFormsOfType.1 (Submodule.mem_inf.1 hf).1
+  exact finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace C hA inf_le_right
+    (fun f hf ↦ (hP f hf).2.1)
+    (Representation.isUniformlyGFiniteOn_isotypicComponent.mono fun f hf ↦ (hP f hf).2.2.2)
+    (isUniformlyGFiniteOn_of_le_center_of_isPreconnected h𝔞 hA hAc fun f hf ↦ (hP f hf).2.2.1) h𝔞
+    fun f hf ↦ (hP f hf).2.2.1
+
+include C in
 /-- **Finiteness of the space of automorphic forms of a fixed type, for a compact quotient.** Let
 `K` be the maximal compact subgroup of the real reductive group `G`, and let `A` be a connected
 central subgroup of `G`. Suppose that the quotient of `G × D` by `Γ` and `A` is compact. Then the
@@ -263,13 +293,10 @@ theorem finiteDimensional_automorphicFormsOfType_of_compactSpace {Γ : Subgroup 
     {𝔞 : Ideal Z} (h𝔞 : Module.Finite ℂ (Z ⧸ 𝔞))
     {W : Type*} [AddCommGroup W] [Module ℂ W] [FiniteDimensional ℂ W] (σ : Representation ℂ K W) :
     FiniteDimensional ℂ (automorphicFormsOfType I Γ K h J.toSubgroup 𝔞 σ) := by
-  subst hK
-  have hP := fun f (hf : f ∈ automorphicFormsOfType I Γ C.fixedSubgroup h J.toSubgroup 𝔞 σ) ↦
-    mem_automorphicFormsOfType.1 hf
-  exact finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace C hA
-    (fun f hf ↦ (leftEquivariant_one (I := I) Γ).ge (hP f hf).1.left) (fun f hf ↦ (hP f hf).2.1)
-    (Representation.isUniformlyGFiniteOn_isotypicComponent.mono fun f hf ↦ (hP f hf).2.2.2)
-    (isUniformlyGFiniteOn_of_le_center_of_isPreconnected h𝔞 hA hAc fun f hf ↦ (hP f hf).2.2.1) h𝔞
-    fun f hf ↦ (hP f hf).2.2.1
+  have hle : automorphicFormsOfType I Γ K h J.toSubgroup 𝔞 σ ≤ leftInvariant I Γ :=
+    fun f hf ↦ (mem_automorphicFormsOfType.1 hf).1.left
+  have hfin := finiteDimensional_automorphicFormsOfType_inf_of_compactSpace (Γ := Γ) C hK hA hAc h J
+    h𝔞 σ (1 : Γ →* ℂˣ)
+  rwa [leftEquivariant_one, inf_eq_left.2 hle] at hfin
 
 end TauCeti.adelicSmoothFunctions

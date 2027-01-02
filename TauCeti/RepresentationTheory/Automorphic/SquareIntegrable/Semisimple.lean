@@ -88,7 +88,30 @@ theorem toSmoothSquareIntegrable_injective :
     Function.Injective (toSmoothSquareIntegrable hL) := fun f g h ↦
   Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h))
 
+/-- The inclusion in `smoothSquareIntegrable I χ ν` commutes with the action of the Lie algebra. -/
+@[simp]
+theorem toSmoothSquareIntegrable_lie (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) (f : U.toLieSubmodule) :
+    toSmoothSquareIntegrable hL ⁅X, f⁆ = ⁅X, toSmoothSquareIntegrable hL f⁆ :=
+  Subtype.ext (by simp [← lie_eq_derivedAction])
+
 variable [SMulInvariantMeasure (G × D)ᵐᵒᵖ (orbitRel.Quotient Δ (G × D)) ν]
+
+/-- The inclusion in `smoothSquareIntegrable I χ ν` carries the action of `K` to right
+translation. -/
+@[simp]
+theorem toSmoothSquareIntegrable_submodule_ρ (k : K) (f : U.toLieSubmodule) :
+    toSmoothSquareIntegrable hL (((kFiniteModule I D K.subtype).submodule U).ρ k f) =
+      smoothSquareIntegrableRepresentation I χ ν (k, 1) (toSmoothSquareIntegrable hL f) :=
+  Subtype.ext (by simp)
+
+/-- The inclusion in `smoothSquareIntegrable I χ ν` carries the action of the finite adelic points
+to right translation. -/
+@[simp]
+theorem toSmoothSquareIntegrable_submodule_kFiniteAction_ρ
+    (hU : (kFiniteAction I D K.subtype).IsStable U) (t : D) (f : U.toLieSubmodule) :
+    toSmoothSquareIntegrable hL (((kFiniteAction I D K.subtype).submodule U hU).ρ t f) =
+      smoothSquareIntegrableRepresentation I χ ν (1, t) (toSmoothSquareIntegrable hL f) :=
+  Subtype.ext (by simp)
 
 /-- **The Petersson form is invariant under the joint action** of the Lie algebra, of `K` and of the
 finite adelic points on a stable space of square-integrable functions, if the measure on the
@@ -99,24 +122,14 @@ theorem isInvariantSesqForm_peterssonForm_toSmoothSquareIntegrable
       (((peterssonForm I χ ν).comp (toSmoothSquareIntegrable hL)).compl₂
         (toSmoothSquareIntegrable hL)) where
   isInvariantSesqForm_gkModule_ρ := Representation.isInvariantSesqForm_iff.2 fun k f f' ↦ by
-    have h (f : U.toLieSubmodule) : toSmoothSquareIntegrable hL
-        (((kFiniteModule I D K.subtype).submodule U).ρ k f) =
-          smoothSquareIntegrableRepresentation I χ ν (k, 1) (toSmoothSquareIntegrable hL f) :=
-      Subtype.ext (by simp)
-    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, h]
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, toSmoothSquareIntegrable_submodule_ρ]
     exact isInvariantSesqForm_peterssonForm.apply _ _ _
   isInvariantSesqForm_action_ρ := Representation.isInvariantSesqForm_iff.2 fun t f f' ↦ by
-    have h (f : U.toLieSubmodule) : toSmoothSquareIntegrable hL
-        (((kFiniteAction I D K.subtype).submodule U hU).ρ t f) =
-          smoothSquareIntegrableRepresentation I χ ν (1, t) (toSmoothSquareIntegrable hL f) :=
-      Subtype.ext (by simp)
-    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, h]
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply,
+      toSmoothSquareIntegrable_submodule_kFiniteAction_ρ]
     exact isInvariantSesqForm_peterssonForm.apply _ _ _
   apply_one_tmul_lie X f f' := by
-    have h (f : U.toLieSubmodule) : toSmoothSquareIntegrable hL ⁅(1 : ℂ) ⊗ₜ[ℝ] X, f⁆ =
-        ⁅(1 : ℂ) ⊗ₜ[ℝ] X, toSmoothSquareIntegrable hL f⁆ :=
-      Subtype.ext (by simp [← lie_eq_derivedAction])
-    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, h]
+    simp only [LinearMap.compl₂_apply, LinearMap.comp_apply, toSmoothSquareIntegrable_lie]
     exact peterssonForm_lie_one_tmul_left X _ _
 
 end Form

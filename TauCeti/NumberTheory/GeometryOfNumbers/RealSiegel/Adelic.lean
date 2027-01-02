@@ -47,6 +47,9 @@ The covering is also stated in `GLₙ(ℝ) × GLₙ(𝔸_f)`, with the subgroup
 * `TauCeti.RealSiegel.rationalSubgroup_mul_prod_range_integralGL`,
   `TauCeti.RealSiegel.rationalSubgroup_mul_standardDomain_prod_range_integralGL`: the same two
   statements in `GLₙ(ℝ) × GLₙ(𝔸_f)`.
+* `TauCeti.RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one`: every orbit of a group
+  that contains `GLₙ(ℚ)` and the positive real scalars meets the set of points of
+  `Σₙ(u, t) × GLₙ(ℤ̂)` with real component of determinant `±1`.
 * `TauCeti.RealSiegel.exists_map_eq_of_mul_mem_adelicDomain`: a rational matrix that carries a point
   of `𝔖 × GLₙ(ℤ̂)` to a point of `𝔖' × GLₙ(ℤ̂)` is an integral matrix `γ` with `γ𝔖 ∩ 𝔖' ≠ ∅`.
 
@@ -198,6 +201,26 @@ theorem rationalSubgroup_mul_standardDomain_prod_range_integralGL {n : ℕ} {u t
       standardDomain n u t ×ˢ ((integralGL (R := ℤ) ℚ (Fin n)).range :
         Set (GL (Fin n) (FiniteAdeleRing ℤ ℚ))) = Set.univ :=
   rationalSubgroup_mul_prod_range_integralGL (range_map_mul_standardDomain hu ht)
+
+/-- **Reduction theory for `GLₙ(ℝ) × GLₙ(𝔸_f)` modulo positive scalars.** Let `Δ` be a subgroup that
+contains `GLₙ(ℚ)` and the positive scalars of the real component. Then every orbit of `Δ` contains a
+point with real component in `Σₙ(u, t)` of determinant `±1` and finite component in `GLₙ(ℤ̂)`, for
+`1 / 2 ≤ u` and `t ≤ 1 / √2`. -/
+theorem exists_smul_mem_standardDomain_and_abs_det_eq_one {n : ℕ} {u t : ℝ} (hu : 1 / 2 ≤ u)
+    (ht : t ≤ (√2)⁻¹) {Δ : Subgroup (GL (Fin n) ℝ × GL (Fin n) (FiniteAdeleRing ℤ ℚ))}
+    (hΔ : AdelicGL.rationalSubgroup (Fin n) ≤ Δ)
+    (hΔ' : (Units.posRealSubgroup (Matrix (Fin n) (Fin n) ℝ)).prod ⊥ ≤ Δ)
+    (x : GL (Fin n) ℝ × GL (Fin n) (FiniteAdeleRing ℤ ℚ)) :
+    ∃ δ : Δ, δ • x ∈ {x : GL (Fin n) ℝ × GL (Fin n) (FiniteAdeleRing ℤ ℚ) |
+      x.1 ∈ standardDomain n u t ∧ |(x.1 : Matrix (Fin n) (Fin n) ℝ).det| = 1 ∧
+        x.2 ∈ (integralGL (R := ℤ) ℚ (Fin n)).range} := by
+  obtain ⟨γ, hγ, ⟨y, κ⟩, ⟨hy, hκ⟩, rfl⟩ := Set.mem_mul.1
+    ((rationalSubgroup_mul_standardDomain_prod_range_integralGL hu ht).ge (Set.mem_univ x))
+  obtain ⟨z, hz, hdet⟩ := y.exists_mem_posRealSubgroup_abs_det_mul_eq_one
+  refine ⟨⟨(z, 1) * γ⁻¹, mul_mem (hΔ' (Subgroup.mem_prod.2 ⟨hz, one_mem _⟩))
+    (inv_mem (hΔ hγ))⟩, ?_⟩
+  rw [Subgroup.smul_def, smul_eq_mul, mul_assoc, inv_mul_cancel_left]
+  exact ⟨(mul_mem_standardDomain_iff_of_mem_posRealSubgroup hz).2 hy, hdet, by simpa using hκ⟩
 
 /-- **Rational overlaps are integral.** If `γ` in `GLₙ(ℚ)` carries a point of `𝔖 × GLₙ(ℤ̂)` to a
 point of `𝔖' × GLₙ(ℤ̂)`, then `γ` is the image of a matrix in `GLₙ(ℤ)` that carries a point of `𝔖`

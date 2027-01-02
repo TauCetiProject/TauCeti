@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.SquareIntegrable.Basic
 
 /-!
-# Cusp forms with a unitary character: boundedness, rapid decay and square integrability
+# Cusp forms with a unitary character: boundedness and rapid decay
 
 Let `G` be the archimedean group and `D` the group of finite adelic points, and let `Γ ≤ G × D` be
 the group of rational points. Let `f` be a left `Γ`-invariant smooth function of finite level on
@@ -22,14 +22,14 @@ On this quotient the height `H` of `G × D` is replaced by its infimum `⨅ δ :
 orbits. If cusp forms have rapid decay on a set that meets every orbit of `Δ`, which reduction
 theory provides, then for `f` it is equivalent to be a cusp form, to be bounded, and to be rapidly
 decreasing for this height. A bounded function has moderate growth, so the growth condition in the
-definition of a cusp form may be replaced by boundedness. If moreover all derivatives of `f` are
-rapidly decreasing and `Δ \ (G × D)` has finite volume, then `f` is square integrable with all its
-derivatives.
+definition of a cusp form may be replaced by boundedness.
+
+If the derivatives of `f` are bounded as well and `Δ \ (G × D)` has finite volume, then `f` is square
+integrable with all its derivatives, by
+`TauCeti.adelicSmoothFunctions.mem_smoothSquareIntegrable_of_forall_exists_norm_le`.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.mem_smoothSquareIntegrable_of_forall_hasRapidDecay`: functions all
-  of whose derivatives are rapidly decreasing are square integrable with all their derivatives.
 * `TauCeti.adelicSmoothFunctions.mem_cuspForms_of_forall_norm_le`: bounded cuspidal functions are
   cusp forms.
 * `TauCeti.adelicSmoothFunctions.tfae_mem_cuspForms`: the equivalence of the three conditions.
@@ -46,7 +46,6 @@ public section
 
 noncomputable section
 
-open MeasureTheory MulAction
 open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti.adelicSmoothFunctions
@@ -60,21 +59,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {D : Type*} [Group D] [TopologicalSpace D]
-  {Δ : Subgroup (G × D)} {χ : Δ →* Circle} {f : adelicSmoothFunctions I G D}
-
-/-- For a finite measure, a function with a unitary character under `Δ` all of whose derivatives
-have rapid decay, with respect to any height, is square integrable with all its derivatives. -/
-theorem mem_smoothSquareIntegrable_of_forall_hasRapidDecay [ContinuousConstSMul D D]
-    [MeasurableSpace (orbitRel.Quotient Δ (G × D))] [BorelSpace (orbitRel.Quotient Δ (G × D))]
-    {ν : Measure (orbitRel.Quotient Δ (G × D))} [IsFiniteMeasure ν] {F : G × D → ℝ}
-    (hf : f ∈ leftEquivariant I (Circle.toUnits.comp χ))
-    (h : ∀ u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G),
-      HasRapidDecay F (representation ℂ _ (adelicSmoothFunctions I G D) u f).val) :
-    f ∈ smoothSquareIntegrable I χ ν :=
-  mem_smoothSquareIntegrable_of_forall_exists_norm_le hf fun u ↦ by
-    simpa using hasRapidDecay_iff.1 (h u) 0
-
-/-! ### Cusp forms -/
+  {Δ : Subgroup (G × D)} {χ : Δ →* Circle}
 
 variable [IsTopologicalGroup G] [IsTopologicalGroup D] {Γ : Subgroup (G × D)} {ι : Type*}
   {N : ι → Subgroup (G × D)}

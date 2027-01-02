@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import TauCeti.Algebra.Algebra.Units.Real
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -42,6 +43,8 @@ matrices. Applied to an integral change of variables that reduces the form of th
   decomposition.
 * `TauCeti.RealSiegel.mul_mem_standardDomain_iff`: invariance under right translation by orthogonal
   matrices.
+* `TauCeti.RealSiegel.mul_mem_standardDomain_iff_of_mem_posRealSubgroup`: invariance under scaling
+  by positive real numbers.
 * `TauCeti.RealSiegel.diagonal_mul_mem_standardDomain_iff`: invariance under left translation by
   diagonal matrices with entries `±1`.
 * `TauCeti.RealSiegel.isClosed_standardDomain`: Siegel domains are closed.
@@ -116,6 +119,19 @@ theorem mul_mem_standardDomain_iff {k : GL (Fin n) ℝ}
   simp only [RCLike.ofReal_real_eq_id, id] at hg
   rw [mem_standardDomain_iff_of_eq hv ha hl hg, mem_standardDomain_iff_of_eq hv ha (mul_mem hl hk)
     (by rw [Units.val_mul, hg, Matrix.mul_assoc])]
+
+/-- A Siegel domain is invariant under scaling by positive real numbers. -/
+theorem mul_mem_standardDomain_iff_of_mem_posRealSubgroup {z : GL (Fin n) ℝ}
+    (hz : z ∈ Units.posRealSubgroup (Matrix (Fin n) (Fin n) ℝ)) :
+    z * g ∈ standardDomain n u t ↔ g ∈ standardDomain n u t := by
+  obtain ⟨r, hr, hrz⟩ := Units.mem_posRealSubgroup_iff_exists_algebraMap_eq.1 hz
+  obtain ⟨v, a, k, hv, ha, hk, hg⟩ := g.exists_eq_mul_diagonal_mul
+  simp only [RCLike.ofReal_real_eq_id, id] at hg
+  -- Scaling multiplies the positive diagonal factor by `r`.
+  rw [mem_standardDomain_iff_of_eq hv ha hk hg, mem_standardDomain_iff_of_eq (a := r • a) hv
+    (fun i ↦ mul_pos hr (ha i)) hk
+    (by rw [Units.val_mul, hg, ← hrz, Algebra.algebraMap_eq_smul_one, diagonal_smul]; simp)]
+  simp only [Pi.smul_apply, smul_eq_mul, mul_div_mul_left _ _ hr.ne']
 
 /-- A Siegel domain is invariant under left translation by diagonal matrices with entries `±1`. -/
 theorem diagonal_mul_mem_standardDomain_iff {s : Fin n → ℝˣ} (hs : ∀ i, |(s i : ℝ)| = 1) :

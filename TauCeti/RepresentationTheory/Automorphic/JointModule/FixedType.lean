@@ -111,16 +111,10 @@ theorem hasFiniteFixedTypes_of_compactSpace [IsTopologicalGroup D] [LocallyCompa
   obtain ⟨C, rfl⟩ := hK
   refine hasFiniteFixedTypes_of_finiteDimensional_automorphicFormsOfType hU hUA hUχ
     fun J _ 𝔞 h𝔞 m σ ↦ ?_
-  have hP := fun f (hf : f ∈ automorphicFormsOfType I Γ C.fixedSubgroup H.one_le J.toSubgroup 𝔞 σ ⊓
-    leftEquivariant I χ) ↦ mem_automorphicFormsOfType.1 (Submodule.mem_inf.1 hf).1
   -- The central subgroup in the finiteness theorem is trivial here.
   have : CompactSpace (MulAction.orbitRel.Quotient ↥(Δ ⊔ (⊥ : Subgroup G).prod ⊥) (G × D)) := by
     rwa [Subgroup.bot_prod_bot, sup_bot_eq]
-  exact finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace C bot_le inf_le_right
-    (fun f hf ↦ (hP f hf).2.1)
-    (Representation.isUniformlyGFiniteOn_isotypicComponent.mono fun f hf ↦ (hP f hf).2.2.2)
-    (isUniformlyGFiniteOn_of_le_center_of_isPreconnected h𝔞 bot_le
-      (by simpa using isPreconnected_singleton) fun f hf ↦ (hP f hf).2.2.1) h𝔞
-    fun f hf ↦ (hP f hf).2.2.1
+  exact finiteDimensional_automorphicFormsOfType_inf_of_compactSpace C rfl bot_le
+    (by simpa using isPreconnected_singleton) H.one_le J h𝔞 σ χ
 
 end TauCeti.adelicSmoothFunctions
