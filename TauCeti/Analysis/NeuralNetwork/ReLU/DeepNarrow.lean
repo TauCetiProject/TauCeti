@@ -42,6 +42,9 @@ a finite set of at most `L` points is computed on a bounded set in `Υ^(3,L)`.
 * `TauCeti.reluClass_mul_add_mul_add_const`: `a f + b g + c ∈ Υ^(W₁ + W₂,L)` for `f ∈ Υ^(W₁,L)` and
   `g ∈ Υ^(W₂,L)`.
 * `TauCeti.reluClass_comp`: `g ∘ f ∈ Υ^(W,L₁ + L₂)` for `f ∈ Υ^(W,L₁)` and `g ∈ Υ^(W,L₂)`.
+* `TauCeti.exists_reluNetRealizes_three_eqOn_add_sum_mul_max_zero`: on a bounded set, a network
+  with `L` hidden layers of width three returns both the position `v ⬝ y` and an affine function
+  plus `L` rectified units in direction `v`.
 * `TauCeti.exists_mem_reluClass_three_eqOn_add_sum_mul_max_zero`: on a bounded set, an affine
   function plus `L` rectified units in one direction agrees with a member of `Υ^(3,L)`.
 * `TauCeti.AffineOffFinset.exists_mem_reluClass_three_eqOn`: on a bounded subset of `ℝ`, a
@@ -193,16 +196,34 @@ theorem reluClass_comp {W L₁ L₂ d : ℕ} {f : (Fin d → ℝ) → ℝ} {g : 
         Fin.ext (by simp; omega), Fin.cons_succ, Fin.snoc_castSucc]
       simp [Fin.tail]
 
-/-- The construction behind `exists_mem_reluClass_three_eqOn_add_sum_mul_max_zero`, on a compact
-set: by induction on `L`, the first hidden layer computes the shifted position, the first unit and
-the shifted affine part, and the remaining `L` layers treat the resulting points of `ℝ³`. -/
-private theorem exists_mem_reluClass_three_of_isCompact (L : ℕ) {n : ℕ} {K : Set (Fin n → ℝ)}
-    (hK : IsCompact K) (w v : Fin n → ℝ) (a : ℝ) (t c : Fin L → ℝ) :
-    ∃ f ∈ reluClass 3 L n,
-      EqOn f (fun y => w ⬝ᵥ y + a + ∑ i, c i * max 0 (v ⬝ᵥ y - t i)) K := by
-  induction L generalizing n a with
+/-- If all hidden widths are at most `W`, each coordinate of the output belongs to the
+scalar class of width `W` and the same depth. The projection merges into the last affine layer. -/
+theorem ReLUNetRealizes.apply_mem_reluClass {n m L W : ℕ} {d : Fin (L + 2) → ℕ}
+    {g : (Fin n → ℝ) → Fin m → ℝ} (hg : ReLUNetRealizes d g)
+    (hd : ∀ i ∈ hiddenLayers (L + 1), d i ≤ W) (j : Fin m) :
+    (fun x => g x j) ∈ reluClass W L n := by
+  have h := hg.affine_comp (Nat.succ_ne_zero L) (replicateRow (Fin 1) (Pi.single j 1)) 0
+  simp only [replicateRow_mulVec_eq_const, single_one_dotProduct, add_zero] at h
+  rw [mem_reluClass_iff]
+  refine (reluNetComputes_iff_reluNetRealizes.mpr h).mono ?_ ?_ fun i hi => ?_
+  · simp [hg.input_width]
+  · simp
+  · rw [Function.update_of_ne (mem_hiddenLayers.mp hi).2]
+    obtain ⟨k, rfl⟩ := mem_hiddenLayers_succ_iff.mp hi
+    simpa using hd _ hi
+
+-- The offset e in the first output compensates for shifts of the position in hidden layers.
+private theorem exists_reluNetRealizes_three_of_isCompact (L : ℕ) {n : ℕ} {K : Set (Fin n → ℝ)}
+    (hK : IsCompact K) (w v : Fin n → ℝ) (a e : ℝ) (t c : Fin L → ℝ) :
+    ∃ g : (Fin n → ℝ) → Fin 2 → ℝ,
+      ReLUNetRealizes (Fin.cons n (Fin.snoc (fun _ : Fin L => 3) 2) : Fin (L + 2) → ℕ) g ∧
+      EqOn g (fun y => ![v ⬝ᵥ y + e, w ⬝ᵥ y + a + ∑ i, c i * max 0 (v ⬝ᵥ y - t i)]) K := by
+  induction L generalizing n a e with
   | zero =>
-    exact ⟨fun y => w ⬝ᵥ y + a, affine_mem_reluClass (by norm_num) 0 w a, fun y _ => by simp⟩
+    refine ⟨fun y => ![v ⬝ᵥ y + e, w ⬝ᵥ y + a], reluNetRealizes_depth_one_iff.2
+      ⟨rfl, rfl, Matrix.of ![v, w], ![e, a], fun y => ?_⟩, fun y _ => by simp⟩
+    ext i
+    fin_cases i <;> simp
   | succ L ih =>
     -- Lower bounds `α` for the position `v ⬝ y` and `m` for the linear part `w ⬝ y` on `K`.
     obtain ⟨α, hα⟩ := hK.bddBelow_image (f := fun y => v ⬝ᵥ y) (by fun_prop)
@@ -211,11 +232,11 @@ private theorem exists_mem_reluClass_three_of_isCompact (L : ℕ) {n : ℕ} {K :
     let b : Fin 3 → ℝ := ![-α, -t 0, -m]
     let h : (Fin n → ℝ) → Fin 3 → ℝ := fun y i => max 0 ((A *ᵥ y) i + b i)
     have hhK : IsCompact (h '' K) := hK.image (by fun_prop)
-    obtain ⟨f, hf, hfK⟩ := ih hhK ![0, c 0, 1] ![1, 0, 0] (a + m)
+    obtain ⟨f, hf, hfK⟩ := ih hhK ![0, c 0, 1] ![1, 0, 0] (a + m) (e + α)
       (fun i => t i.succ - α) (fun i => c i.succ)
     refine ⟨f ∘ h, ?_, fun y hy => ?_⟩
-    · rw [mem_reluClass_iff, reluNetComputes_iff_reluNetRealizes, Fin.snoc_const_succ]
-      exact (reluNetComputes_iff_reluNetRealizes.1 hf).comp_relu_affine (Nat.succ_ne_zero L) A b
+    · rw [Fin.snoc_const_succ]
+      exact hf.comp_relu_affine (Nat.succ_ne_zero L) A b
     · have hvy : α ≤ v ⬝ᵥ y := hα (mem_image_of_mem _ hy)
       have hwy : m ≤ w ⬝ᵥ y := hm (mem_image_of_mem _ hy)
       have h0 : h y 0 = v ⬝ᵥ y - α := by
@@ -234,7 +255,22 @@ private theorem exists_mem_reluClass_three_of_isCompact (L : ℕ) {n : ℕ} {K :
       dsimp only
       rw [e₁, e₂, Fin.sum_univ_succ]
       simp only [sub_sub_sub_cancel_right]
-      ring
+      ring_nf
+
+/-- On a bounded set a network with `L` hidden layers of width three returns both the
+position `v ⬝ y` and an affine function plus `L` rectified units in direction `v`. -/
+theorem exists_reluNetRealizes_three_eqOn_add_sum_mul_max_zero {n L : ℕ} {K : Set (Fin n → ℝ)}
+    (hK : Bornology.IsBounded K) (w v : Fin n → ℝ) (a : ℝ) (t c : Fin L → ℝ) :
+    ∃ g : (Fin n → ℝ) → Fin 2 → ℝ,
+      ReLUNetRealizes (fun i : Fin (L + 2) =>
+        if i = 0 then n else if i = Fin.last (L + 1) then 2 else 3) g ∧
+      EqOn g (fun y => ![v ⬝ᵥ y, w ⬝ᵥ y + a + ∑ i, c i * max 0 (v ⬝ᵥ y - t i)]) K := by
+  obtain ⟨g, hg, he⟩ := exists_reluNetRealizes_three_of_isCompact L hK.isCompact_closure w v a 0 t c
+  refine ⟨g, hg.congr_widths rfl ?_, by simpa only [add_zero] using he.mono subset_closure⟩
+  intro i
+  cases i using Fin.cases with
+  | zero => simp
+  | succ j => cases j using Fin.lastCases <;> simp [← Fin.succ_last]
 
 /-- **Affine functions plus units in one direction in `Υ^(3,L)`.** On a bounded set `K ⊆ ℝⁿ`, an
 affine function `y ↦ w ⬝ y + a` plus `L` rectified units `cᵢ σ(v ⬝ y - tᵢ)` with a common direction
@@ -243,8 +279,11 @@ theorem exists_mem_reluClass_three_eqOn_add_sum_mul_max_zero {n L : ℕ} {K : Se
     (hK : Bornology.IsBounded K) (w v : Fin n → ℝ) (a : ℝ) (t c : Fin L → ℝ) :
     ∃ f ∈ reluClass 3 L n,
       EqOn f (fun y => w ⬝ᵥ y + a + ∑ i, c i * max 0 (v ⬝ᵥ y - t i)) K := by
-  obtain ⟨f, hf, hfK⟩ := exists_mem_reluClass_three_of_isCompact L hK.isCompact_closure w v a t c
-  exact ⟨f, hf, hfK.mono subset_closure⟩
+  obtain ⟨g, hg, he⟩ := exists_reluNetRealizes_three_eqOn_add_sum_mul_max_zero hK w v a t c
+  refine ⟨_, hg.apply_mem_reluClass ?_ 1, fun y hy => by simp [he hy]⟩
+  intro i hi
+  obtain ⟨hi₀, hi₁⟩ := mem_hiddenLayers.mp hi
+  simp [hi₀, hi₁]
 
 /-- **Continuous piecewise linear functions in `Υ^(3,L)`** (DeVore, Hanin and Petrova,
 Proposition 3.9). On a bounded set `K ⊆ ℝ`, a continuous function `g : ℝ → ℝ` that is affine off a

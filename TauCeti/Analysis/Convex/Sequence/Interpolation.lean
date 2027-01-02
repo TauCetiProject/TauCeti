@@ -92,6 +92,38 @@ theorem linearInterpolate_affine (c m x : ℝ) :
   simp only [linearInterpolate_def, Nat.cast_add, Nat.cast_one]
   ring
 
+/-- Up to the knot `n + 1`, the interpolant is the first affine segment extended to the
+line, plus a rectified linear term for each change of slope at the knots `1, …, n`. -/
+theorem linearInterpolate_eq_add_sum_mul_max_zero (a : ℕ → ℝ) {n : ℕ} {x : ℝ}
+    (hx : x ≤ n + 1) :
+    linearInterpolate a x = (a 1 - a 0) * x + a 0 +
+      ∑ i : Fin n, (a (i.val + 2) - 2 * a (i.val + 1) + a i) * max 0 (x - (i.val + 1 : ℝ)) := by
+  -- Evaluate successive affine segments at x, stopping at the segment containing x.
+  let f (k : ℕ) := a k + (x - k) * (a (k + 1) - a k)
+  let g (k : ℕ) := f (min k ⌊x⌋₊)
+  have hle {i : ℕ} (h : i < ⌊x⌋₊) : (i : ℝ) + 1 ≤ x := by
+    rw [← Nat.cast_succ]
+    exact (Nat.cast_le.mpr (Nat.succ_le_of_lt h)).trans
+      (Nat.floor_le (Nat.pos_of_floor_pos (Nat.zero_lt_of_lt h)).le)
+  have hg : g n = linearInterpolate a x := by
+    rcases le_or_gt ⌊x⌋₊ n with h | h
+    · simp only [g, min_eq_right h, f, linearInterpolate_def]
+    · simp only [g, min_eq_left h.le, f]
+      exact (linearInterpolate_of_mem_Icc a ⟨by linarith [hle h], hx⟩).symm
+  have hdiff (i : ℕ) : (a (i + 2) - 2 * a (i + 1) + a i) * max 0 (x - (i + 1 : ℝ)) =
+      g (i + 1) - g i := by
+    rcases lt_or_ge i ⌊x⌋₊ with h | h
+    · simp only [g, min_eq_left (Nat.succ_le_of_lt h), min_eq_left h.le,
+        max_eq_right (sub_nonneg.mpr (hle h)), f, Nat.cast_succ]
+      ring
+    · have hi := (Nat.lt_floor_add_one x).le.trans (add_le_add_left (Nat.cast_le.mpr h) 1)
+      simp [g, min_eq_right h, min_eq_right (h.trans (Nat.le_succ i)), max_eq_left
+        (sub_nonpos.mpr hi)]
+  simp_rw [hdiff]
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ g (i + 1) - g i), Finset.sum_range_sub, hg]
+  simp [g, f]
+  ring
+
 /-- At a nonnegative argument, the interpolation is monotone in the two values of the
 sequence at the floor and the ceiling of the argument; no other values are used. -/
 theorem linearInterpolate_le_linearInterpolate {f g : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)
