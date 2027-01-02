@@ -35,8 +35,9 @@ so it is stated for pre-R-symbols.
 * `TauCeti.RSymbols.reverse_reverse`: reversing twice gives the original R-symbols.
 * `TauCeti.RSymbols.reverse_eq_self_iff`: R-symbols are equal to their reverse exactly when
   `R^{ab}_c R^{ba}_c = 1`, that is, when they describe a symmetric braiding.
-* `TauCeti.RSymbols.reverse_reindex` and `TauCeti.RSymbols.reverse_map`: reversal commutes with
-  relabeling and with base change.
+* `TauCeti.RSymbols.reverse_reindex`: reversal commutes with relabeling.
+* `TauCeti.PreRSymbols.reverse_map` and `TauCeti.RSymbols.reverse_map`: reversal commutes with base
+  change.
 
 ## References
 
@@ -78,6 +79,12 @@ theorem reverse_Rinv (a b c : ι) : X.reverse.Rinv a b c = X.R b a c := (rfl)
 @[simp]
 theorem reverse_reverse : X.reverse.reverse = X :=
   PreRSymbols.ext <| funext₃ fun a b c ↦ by rw [reverse_R, reverse_Rinv]
+
+/-- Reversal of pre-R-symbols commutes with base change. -/
+@[simp]
+theorem reverse_map {L : Type v'} [CommSemiring L] (f : K →+* L) :
+    (X.map f).reverse = X.reverse.map f :=
+  PreRSymbols.ext <| funext₃ fun a b c ↦ by simp only [reverse_R, map_R, map_Rinv]
 
 /-- Pre-R-symbols are equal to their reverse exactly when `R^{ab}_c` and `R^{ba}_c` are inverse to
 each other. -/
@@ -193,8 +200,8 @@ theorem reverse_reindex {ι' : Type u'} [Fintype ι'] [DecidableEq ι'] {N' : Fu
 @[simp]
 theorem reverse_map {L : Type v'} [CommSemiring L] (f : K →+* L) :
     (Q.map f).reverse = Q.reverse.map f :=
-  RSymbols.ext <| funext₃ fun a b c ↦ by
-    simp only [reverse_toPreRSymbols, PreRSymbols.reverse_R, map_R, map_Rinv]
+  toPreRSymbols_injective <| by
+    simp only [reverse_toPreRSymbols, toPreRSymbols_map, PreRSymbols.reverse_map]
 
 end RSymbols
 
