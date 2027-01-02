@@ -186,6 +186,20 @@ theorem integral_mul_mul_mul_sub_multivariateGaussian
   simp only [hcov] at h
   simpa using h
 
+/-- The centered second moments of the multivariate Gaussian law are the entries of its
+covariance matrix. -/
+@[simp]
+theorem integral_mul_sub_multivariateGaussian (m : EuclideanSpace ℝ ι)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (i j : ι) :
+    (∫ x, (x i - m i) * (x j - m j) ∂multivariateGaussian m S) = S i j := by
+  simpa [covariance] using covariance_eval_multivariateGaussian (μ := m) hS i j
+
+/-- The second moments of centered multivariate Gaussian coordinates. -/
+@[simp]
+theorem integral_mul_multivariateGaussian {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (i j : ι) :
+    (∫ x, x i * x j ∂multivariateGaussian 0 S) = S i j := by
+  simpa using integral_mul_sub_multivariateGaussian 0 hS i j
+
 /-- Isserlis' fourth-moment identity for centered multivariate Gaussian coordinates. -/
 @[simp]
 theorem integral_mul_mul_mul_multivariateGaussian
