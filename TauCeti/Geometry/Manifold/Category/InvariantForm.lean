@@ -108,6 +108,12 @@ theorem invariantSubcomplex_forms :
     (invariantSubcomplex I J hs ht).forms k = invariantForms I J hs ht ℝ k :=
   SmoothForm.mpullbackEqLocusSubcomplex_forms
 
+/-- A continuous linear map of the coefficients preserves invariance. -/
+theorem mapCoeff_mem_invariantForms {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    (L : V →L[ℝ] W) {φ : SmoothForm I C V k} (hφ : φ ∈ invariantForms I J hs ht V k) :
+    SmoothForm.mapCoeff L φ ∈ invariantForms I J hs ht W k :=
+  SmoothForm.mapCoeff_mem_mpullbackEqLocus L hφ
+
 /-- Wedge products, with any continuous bilinear coefficient pairing, preserve invariance. -/
 theorem wedgeWith_mem_invariantForms {V₁ V₂ V₃ : Type*} [NormedAddCommGroup V₁]
     [NormedSpace ℝ V₁] [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
@@ -124,20 +130,6 @@ theorem wedge_mem_invariantForms {l : ℕ} {φ : SmoothForm I C ℝ k}
     (hη : η ∈ invariantForms I J hs ht ℝ l) :
     SmoothForm.wedge φ η ∈ invariantForms I J hs ht ℝ (k + l) :=
   SmoothForm.wedge_mem_mpullbackEqLocus hφ hη
-
-variable (hs) in
-omit [IsManifold I ∞ C] [IsManifold J ∞ (_root_.Quiver.Total C)] in
-/-- The source map of the total arrows, as a smooth map. -/
--- Exposed so that the fibre over an arrow `a` of a bundle pulled back along this map is the fibre
--- over `a.left`.
-@[expose] def sourceMap : C^∞⟮J, _root_.Quiver.Total C; I, C⟯ :=
-  ⟨_root_.Quiver.Total.left, hs⟩
-
-omit [IsManifold I ∞ C] [IsManifold J ∞ (_root_.Quiver.Total C)] in
-/-- The smooth source map sends an arrow to its source. -/
-@[simp]
-theorem sourceMap_apply (a : _root_.Quiver.Total C) : sourceMap hs a = a.left :=
-  (rfl)
 
 end TauCeti.Quiver
 

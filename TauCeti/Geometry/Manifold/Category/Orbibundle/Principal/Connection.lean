@@ -73,10 +73,33 @@ public section
 noncomputable section
 
 open Bundle CategoryTheory MulOpposite TauCeti.PrincipalBundle
-open TauCeti.Quiver (sourceMap)
 open scoped Manifold ContDiff
 
 namespace TauCeti
+
+namespace Quiver
+
+variable {E H A K C : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] [NormedAddCommGroup A] [NormedSpace ℝ A] [TopologicalSpace K]
+  [_root_.Quiver C] [TopologicalSpace C] [TopologicalSpace (_root_.Quiver.Total C)]
+  [ChartedSpace H C] [ChartedSpace K (_root_.Quiver.Total C)]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ A K}
+  (hs : ContMDiff J I ∞ (_root_.Quiver.Total.left : _root_.Quiver.Total C → C))
+
+/-- The source map of the total arrows, as a smooth map. -/
+-- Exposed so that the fibre over an arrow `a` of a bundle pulled back along this map is the fibre
+-- over `a.left`.
+@[expose] def sourceMap : C^∞⟮J, _root_.Quiver.Total C; I, C⟯ :=
+  ⟨_root_.Quiver.Total.left, hs⟩
+
+/-- The smooth source map sends an arrow to its source. -/
+@[simp]
+theorem sourceMap_apply (a : _root_.Quiver.Total C) : sourceMap hs a = a.left :=
+  (rfl)
+
+end Quiver
+
+open TauCeti.Quiver (sourceMap)
 
 variable {E H A K EG HG : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -214,6 +237,33 @@ theorem mem_invariantForms_iff {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace 
   haveI (x : C) := nonempty_fiber_of_nonempty G P x
   SmoothForm.mem_mpullbackEqLocus_iff
 
+/-- The exterior derivative of an invariant form is invariant. -/
+theorem mextDerivₗ_mem_invariantForms
+    {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V k}
+    (hφ : φ ∈ ρ.invariantForms hs ht V k) :
+    mextDerivₗ (I.prod IG) k φ ∈ ρ.invariantForms hs ht V (k + 1) :=
+  haveI (x : C) := nonempty_fiber_of_nonempty G P x
+  SmoothForm.mextDerivₗ_mem_mpullbackEqLocus hφ
+
+/-- A continuous linear map of the coefficients preserves invariance. -/
+theorem mapCoeff_mem_invariantForms {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    (L : V →L[ℝ] W) {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V k}
+    (hφ : φ ∈ ρ.invariantForms hs ht V k) :
+    SmoothForm.mapCoeff L φ ∈ ρ.invariantForms hs ht W k :=
+  haveI (x : C) := nonempty_fiber_of_nonempty G P x
+  SmoothForm.mapCoeff_mem_mpullbackEqLocus L hφ
+
+/-- Wedge products, with any continuous bilinear coefficient pairing, preserve invariance. -/
+theorem wedgeWith_mem_invariantForms {V₁ V₂ V₃ : Type*} [NormedAddCommGroup V₁]
+    [NormedSpace ℝ V₁] [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
+    [NormedAddCommGroup V₃] [NormedSpace ℝ V₃] (μ : V₁ →L[ℝ] V₂ →L[ℝ] V₃) {l : ℕ}
+    {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V₁ k}
+    {η : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V₂ l}
+    (hφ : φ ∈ ρ.invariantForms hs ht V₁ k) (hη : η ∈ ρ.invariantForms hs ht V₂ l) :
+    SmoothForm.wedgeWith μ φ η ∈ ρ.invariantForms hs ht V₃ (k + l) :=
+  haveI (x : C) := nonempty_fiber_of_nonempty G P x
+  SmoothForm.wedgeWith_mem_mpullbackEqLocus μ hφ hη
+
 /-- **Invariance along smooth families.** If the arrows `a y` and the points `p y` of the fibres
 over their sources depend smoothly on `y`, an invariant form has the same pullbacks along
 `y ↦ p y` and `y ↦ a y • p y`. -/
@@ -330,8 +380,7 @@ theorem curvaturePairing_mem_invariantForms (hA : IsConnectionForm A)
     (hinv : A ∈ ρ.invariantForms hs ht EG 1) :
     hA.curvaturePairing hβ hL ∈ Quiver.invariantForms I J hs ht W 2 := by
   rw [← mpullback_proj_mem_invariantForms_iff (ρ := ρ), hA.mpullback_proj_curvaturePairing]
-  have (x : C) := nonempty_fiber_of_nonempty G P x
-  exact SmoothForm.mapCoeff_mem_mpullbackEqLocus L (gaugeCurvature_mem_invariantForms hinv)
+  exact mapCoeff_mem_invariantForms L (gaugeCurvature_mem_invariantForms hinv)
 
 omit [FiniteDimensional ℝ EG] in
 /-- For two invariant connections `A`, `A'` and an `Ad`-invariant `L`, the descended pairing
@@ -342,8 +391,7 @@ theorem descendedPairing_sub_mem_invariantForms (hA : IsConnectionForm A)
     descendedPairing hL ⟨A - A', mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA')⟩ ∈
       Quiver.invariantForms I J hs ht W 1 := by
   rw [← mpullback_proj_mem_invariantForms_iff (ρ := ρ), mpullback_proj_descendedPairing]
-  have (x : C) := nonempty_fiber_of_nonempty G P x
-  exact SmoothForm.mapCoeff_mem_mpullbackEqLocus L (Submodule.sub_mem _ hinv hinv')
+  exact mapCoeff_mem_invariantForms L (Submodule.sub_mem _ hinv hinv')
 
 end Connection
 
