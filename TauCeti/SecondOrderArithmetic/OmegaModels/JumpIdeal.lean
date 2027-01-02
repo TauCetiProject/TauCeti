@@ -239,11 +239,10 @@ theorem isJumpIdeal_iff_modelsProblem_tj {S : Set (Set ℕ)} :
 
 /-- Every Turing ideal satisfying a problem that codes the jump is a jump ideal. -/
 theorem Problem.CodesJump.isJumpIdeal {P : Problem} (hP : P.CodesJump) {S : Set (Set ℕ)}
-    (hS : IsTuringIdeal S) (h : ModelsProblem S P) : IsJumpIdeal S := by
-  refine isJumpIdeal_iff.2 ⟨hS, fun {A} hA => ?_⟩
-  obtain ⟨X, hX, hXA, hsol⟩ := Problem.codesJump_iff.1 hP A
-  obtain ⟨Y, hY, hYS⟩ := modelsProblem_iff.1 h X hX (hS.mem_of_turingReducible hA hXA)
-  exact hS.mem_of_turingReducible (hS.join_mem hYS hA) (hsol Y hY)
+    (hS : IsTuringIdeal S) (h : ModelsProblem S P) : IsJumpIdeal S :=
+  isJumpIdeal_iff_modelsProblem_tj.2
+    ⟨hS, omegaModelReducible_iff.1
+      (codesJump_iff_tj_computableReducible.1 hP).omegaModelReducible S hS h⟩
 
 /-- A Turing ideal satisfies `Problem.kl` iff it is a jump ideal. -/
 theorem modelsProblem_kl_iff_isJumpIdeal {S : Set (Set ℕ)} (hS : IsTuringIdeal S) :

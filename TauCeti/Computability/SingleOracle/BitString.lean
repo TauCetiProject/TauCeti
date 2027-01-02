@@ -95,6 +95,7 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.Oracle.Single.Code.mem_eval_oracle_of_evaln_bitAnswers`,
   `TauCeti.Oracle.Single.Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle`,
   `Set.ExtendsBits.notMem_eval_indicator_of_agreesAt_compl`,
+  `TauCeti.Oracle.Single.Code.exists_forall_agreesAt_bitAnswers_of_mem_eval`,
   `TauCeti.Oracle.Single.Code.exists_le_forall_agreesAt_joinBits_of_mem_eval`,
   `TauCeti.Oracle.Single.Code.computableIn_evaln_bitAnswers_oracleJoinBits`: use bound,
   persistence of evaluation and agreement, soundness, completeness, join-prefix indicator
@@ -773,6 +774,23 @@ theorem _root_.Set.ExtendsBits.notMem_eval_indicator_of_agreesAt_compl {A C G : 
   have heq := Part.mem_unique hwrong hmem
   by_cases hk : k ∈ C <;> simp [hk] at heq
 
+/-- From a convergent run of `e` on `C` outputting `v` at `x`, extract a threshold `N` such
+that every finite bit prefix `w` of length at least `N` extended by `C` witnesses agreement at
+every fuel `fuel ≥ N`. -/
+theorem exists_forall_agreesAt_bitAnswers_of_mem_eval {C : Set ℕ} {e : Code} {x v : ℕ}
+    (hmem : v ∈ eval C.oracle e x) :
+    ∃ N : ℕ, ∀ {w : List Bool} {fuel : ℕ}, N ≤ w.length → N ≤ fuel → C.ExtendsBits w →
+      AgreesAt (bitAnswers w) fuel e (fun _ => v) x := by
+  obtain ⟨δ, k, dH, hδ, hdH, hout⟩ :=
+    exists_append_evaln_bitAnswers_of_mem_eval_oracle (Set.extendsBits_nil C) hmem
+  rw [List.nil_append] at hδ hdH
+  refine ⟨max k δ.length, fun {w _} hw hfuel hbits => ?_⟩
+  have hpre : δ <+: w :=
+    hδ.prefix_of_length_le hbits ((le_max_right k δ.length).trans hw)
+  exact agreesAt_bitAnswers_of_prefix_of_le hpre
+    ((le_max_left k δ.length).trans hfuel)
+    ((agreesAt_iff_of_evaln_eq_some (g := fun _ => v) hdH).2 hout)
+
 /-- From a convergent run of `e` on `G ⊕ A` outputting `v` at `k`, extract a length bound `M ≥ m`
 such that every length-`M` prefix `w` extended by `G` witnesses agreement against `A.joinBits w`
 with fuel `M`. -/
@@ -780,16 +798,9 @@ theorem exists_le_forall_agreesAt_joinBits_of_mem_eval {A G : Set ℕ} {e : Code
     (hmem : v ∈ eval (G.join A).oracle e k) (m : ℕ) :
     ∃ M ≥ m, ∀ w : List Bool, w.length = M → G.ExtendsBits w →
       AgreesAt (bitAnswers (A.joinBits w)) M e (fun _ => v) k := by
-  obtain ⟨δ, fuel, dH, hδ, hdH, hout⟩ :=
-    exists_append_evaln_bitAnswers_of_mem_eval_oracle (Set.extendsBits_nil _) hmem
-  rw [List.nil_append] at hδ hdH
-  refine ⟨max (max m fuel) δ.length, (le_max_left m fuel).trans (le_max_left _ _),
-    fun w hlen hbits => ?_⟩
-  have hpre : δ <+: A.joinBits w :=
-    hδ.prefix_of_length_le hbits.join_joinBits (by simp [hlen]; omega)
-  exact agreesAt_bitAnswers_of_prefix_of_le hpre
-    ((le_max_right m fuel).trans (le_max_left _ _))
-    ((agreesAt_iff_of_evaln_eq_some hdH).2 hout)
+  obtain ⟨N, hN⟩ := exists_forall_agreesAt_bitAnswers_of_mem_eval hmem
+  exact ⟨max m N, le_max_left m N, fun w hlen hbits =>
+    hN (by simp [hlen]; omega) (le_max_right m N) hbits.join_joinBits⟩
 
 /-- `HasConvergentExt c x β` holds when some finite binary extension `β ++ δ` makes bounded
 evaluation of `c` at `x` succeed at some fuel `k`. -/

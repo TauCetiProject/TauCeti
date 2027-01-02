@@ -121,8 +121,7 @@ initial segment. -/
 @[simp]
 theorem take_initialSegment (x : ℕ → A) (m n : ℕ) :
     (initialSegment x n).take m = initialSegment x (min m n) := by
-  refine List.ext_getElem (by simp) fun i _ _ => ?_
-  simp
+  simp only [initialSegment_eq_range_map, ← List.map_take, List.take_range]
 
 /-- Two sequences have the same initial segment of length `n` iff they agree below `n`. -/
 theorem initialSegment_eq_initialSegment_iff {x y : ℕ → A} {n : ℕ} :

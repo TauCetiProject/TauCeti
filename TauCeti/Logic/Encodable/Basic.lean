@@ -17,6 +17,8 @@ identities `(decode n).map f = (decode n).filter p`, for an embedding `f : α �
 cut out by a Boolean test `p` on `β`: for `Subtype.val` and `Fin.val`, and for the sum of two
 embeddings with this property. `Encodable.map_listMap_decode` extends them to lists. In
 particular, an element of `Fin k` has the same code as its value (`Encodable.encode_fin`).
+`Encodable.getD_map_decode₂_eq_iff` characterizes when extending a function along `decode₂` with a
+default value returns a given non-default output.
 -/
 
 public section
@@ -55,5 +57,14 @@ theorem map_sumMap_decode {α₁ α₂ β₁ β₂ : Type*} [Encodable α₁] [E
       (decode (α := β₁ ⊕ β₂) n).filter (Sum.elim p₁ p₂) := by
   simp only [decode_sum_val, decodeSum]
   cases Nat.bodd n <;> simp [Option.filter_map, Function.comp_def, ← h₁, ← h₂, Option.map_map]
+
+/-- Extending a function `f : α → β` along `decode₂ α` with default `d` takes a non-default
+value `x ≠ d` at `n` iff `n` is the code of some `a : α` with `f a = x`. -/
+theorem getD_map_decode₂_eq_iff {α β : Type*} [Encodable α] {f : α → β} {d x : β}
+    (h : x ≠ d) (n : ℕ) :
+    ((decode₂ α n).map f).getD d = x ↔ ∃ a, f a = x ∧ encode a = n := by
+  simp only [Option.getD_eq_iff, Option.map_eq_some_iff, decode₂_eq_some,
+    Option.map_eq_none_iff, h.symm, and_false, or_false]
+  exact exists_congr fun _ => and_comm
 
 end Encodable

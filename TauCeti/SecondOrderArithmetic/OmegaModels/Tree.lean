@@ -18,6 +18,7 @@ import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Data.List.Sections
 import TauCeti.Data.PFun.Basic
+import TauCeti.Logic.Encodable.Basic
 import TauCeti.Order.KonigLemma
 
 /-!
@@ -834,23 +835,20 @@ theorem exists_code_computesCharFun_encodeTree {α : Type*} [Primcodable α]
       Part.some (g n ((List.range (bn n)).map (A.indicator 1))) := by
     have := hΦ ((A.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) (A.indicator 1) n fun _ _ => by simp
     rwa [Encodable.encode_nat, Encodable.encode_nat] at this
+  have hval : ((Encodable.decode₂ (List α) n).elim false fun σ =>
+      t σ ((List.range (bn n)).map (A.indicator 1))) =
+      ((Encodable.decode₂ (List α) n).map fun σ =>
+        t σ ((List.range (b σ)).map (A.indicator 1))).getD false := by
+    cases hd : Encodable.decode₂ (List α) n <;> simp [bn, hd]
+  have hmem : ((Encodable.decode₂ (List α) n).map fun σ =>
+      t σ ((List.range (b σ)).map (A.indicator 1))).getD false = true ↔
+      n ∈ encodeTree (T A) := by
+    simp only [Encodable.getD_map_decode₂_eq_iff (by decide : true ≠ false), hiff A,
+      mem_encodeTree_iff]
   rw [Set.oracle_eq_indicator A, hΦn, Set.oracle_apply, Set.indicator_apply, Part.some_inj]
-  cases hd : Encodable.decode₂ (List α) n with
-  | none =>
-    have hnot : n ∉ encodeTree (T A) := by
-      rw [mem_encodeTree_iff]
-      rintro ⟨σ, -, rfl⟩
-      simp [Encodable.decode₂_encode] at hd
-    simp [bn, g, hd, hnot]
-  | some σ =>
-    have hσ : Encodable.encode σ = n := Encodable.decode₂_eq_some.1 hd
-    have hmem : n ∈ encodeTree (T A) ↔ σ ∈ T A := by
-      rw [← hσ, encode_mem_encodeTree_iff]
-    by_cases htest : σ ∈ T A
-    · simp [bn, g, hd, hmem, htest, (hiff A σ).2 htest]
-    · have hf : t σ ((List.range (b σ)).map (A.indicator 1)) = false :=
-        Bool.eq_false_iff.2 fun h => htest ((hiff A σ).1 h)
-      simp [bn, g, hd, hmem, htest, hf]
+  simp only [g, hval]
+  cases hc : ((Encodable.decode₂ (List α) n).map fun σ =>
+      t σ ((List.range (b σ)).map (A.indicator 1))).getD false <;> simp [← hmem, hc]
 
 /-- Uniform single-oracle program computing the encoded binary prefix tree
 `{w : List Bool | X.ExtendsBits w}` from `X.oracle`. -/
