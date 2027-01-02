@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.TameValue
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.Algebra.BigOperators.WithZero
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Length.Norm.Basic
@@ -61,6 +62,10 @@ is the local step of Weil reciprocity
   `𝒪_P`-module, in particular for a separable extension.
 * `TauCeti.Place.ord_norm_of_isFunctionField`: the order-of-a-norm formula for any finite extension
   of an algebraic function field, with no separability hypothesis.
+* `TauCeti.Place.ord_le_ord_norm_of_moduleFinite`: the order bound for a function regular over `P`
+  whenever the local model is a finite module.
+* `TauCeti.Place.ord_le_ord_norm_of_isFunctionField`: the order of a function regular over `P` is at
+  most the order of its norm at `P`.
 * `TauCeti.Place.normResidueOrOne_normUnits`: the residue-of-a-norm formula.
 * `TauCeti.Place.normResidueOrOne_map_algebraMap_restrict`: the residue of a function of `F` at a
   place above `P` is its residue at `P`, so its norm is raised to the relative degree.
@@ -205,6 +210,37 @@ theorem ord_norm_of_isFunctionField (hF : IsFunctionField k F) (P : Place k F)
     P.ord (Algebra.norm F x) = ∑ P' ∈ s, (relativeDegree k F P' : ℤ) * P'.ord x := by
   have := moduleFinite_integralClosure_of_isFunctionField F' P hF
   exact ord_norm_of_moduleFinite P hs x
+
+/-- **The order at a place is at most the order of the norm** below it: if `F' / F` is finite,
+the local model at `P = P'|_F` is a finite `𝒪_P`-module and `x ∈ F'` is regular at every place
+over `P`, then `ord_{P'} x ≤ ord_P (N_{F'/F} x)`. The finiteness hypothesis always holds when
+`F` is an algebraic function field
+(`TauCeti.Place.moduleFinite_integralClosure_of_isFunctionField`), which is
+`TauCeti.Place.ord_le_ord_norm_of_isFunctionField`. -/
+theorem ord_le_ord_norm_of_moduleFinite (P' : Place k' F')
+    [Module.Finite (P'.restrict k F).integers
+      (integralClosure (P'.restrict k F).integers F')] {x : F'}
+    (hx : ∀ Q : Place k' F', Q.restrict k F = P'.restrict k F → 0 ≤ Q.ord x) :
+    P'.ord x ≤ (P'.restrict k F).ord (Algebra.norm F x) := by
+  set s := (finite_setOf_restrict_eq k F (P'.restrict k F) :
+    {Q : Place k' F' | Q.restrict k F = P'.restrict k F}.Finite).toFinset
+  have hs : ∀ Q : Place k' F', Q ∈ s ↔ Q.restrict k F = P'.restrict k F := fun Q ↦ by simp [s]
+  -- Every term of the order-of-a-norm formula is nonnegative, and the term of `P'` is at least
+  -- `ord_{P'} x`.
+  rw [ord_norm_of_moduleFinite _ hs x]
+  have hf : (1 : ℤ) ≤ relativeDegree k F P' := by exact_mod_cast one_le_relativeDegree k F P'
+  refine le_trans ?_ (Finset.single_le_sum (fun Q hQ ↦
+    mul_nonneg (Nat.cast_nonneg _) (hx Q ((hs Q).mp hQ))) ((hs P').mpr rfl))
+  nlinarith [hx P' rfl]
+
+/-- **The order at a place is at most the order of the norm** below it: if `F / k` is an
+algebraic function field, `F' / F` is finite and `x ∈ F'` is regular at every place over
+`P = P'|_F`, then `ord_{P'} x ≤ ord_P (N_{F'/F} x)`. -/
+theorem ord_le_ord_norm_of_isFunctionField (hF : IsFunctionField k F) (P' : Place k' F') {x : F'}
+    (hx : ∀ Q : Place k' F', Q.restrict k F = P'.restrict k F → 0 ≤ Q.ord x) :
+    P'.ord x ≤ (P'.restrict k F).ord (Algebra.norm F x) := by
+  have := moduleFinite_integralClosure_of_isFunctionField F' (P'.restrict k F) hF
+  exact ord_le_ord_norm_of_moduleFinite P' hx
 
 section Residue
 
