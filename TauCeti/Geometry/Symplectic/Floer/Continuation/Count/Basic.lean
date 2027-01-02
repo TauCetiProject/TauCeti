@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Index
-import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Cylinder.Finite
-import TauCeti.Geometry.Symplectic.Floer.Continuation.FormIntegral
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Count.Classes
 
 /-!
 # Counting rigid continuation cylinders in a closed symplectic manifold
@@ -27,11 +25,9 @@ class. The counts are the coefficients of the continuation map of Floer homology
   the count in the class `A + B₁ - B₀` for the original caps.
 * If the one-periodic orbits of `H₀` and `H₁` are nondegenerate, only finitely many classes of area
   less than a given `L` have a nonzero count, also if the areas of the spherical classes are dense
-  in `ℝ`. Indeed, by the energy identity the area bounds the energy, and cylinders of bounded energy
-  have bounded integrals of every closed two-form, not only of `σ`
-  (`exists_forall_norm_rectangleIntegral_le_of_floer_of_ends` in the namespace
-  `TauCeti.SmoothTwoForm.IsNondegenerate`), so their classes lie in a bounded part of a finitely
-  generated group. No monotonicity is assumed, nor anything of the bubbling of spheres.
+  in `ℝ`. This is the case of one choice of data of the corresponding statement for compact
+  families, `TauCeti.SmoothTwoForm.finite_setOf_exists_continuationCylinderClass_eq_and_area_lt`. No
+  monotonicity is assumed, nor anything of the bubbling of spheres.
 
 The count is `Set.ncard`, which is `0` for an infinite set, so it is the number of cylinders only
 when there are finitely many. This finiteness, for regular data, is not proved here.
@@ -208,41 +204,6 @@ variable {E G : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 
 include hnd₀ hnd₁
 
-/-- **Bounded integrals of closed two-forms.** For continuation data with nondegenerate end orbits,
-the integrals of a closed two-form `φ` over the rectangles `[-T, T] × [0, 1]` of the continuation
-cylinders of energy at most `E₀` are bounded, uniformly in `T`. -/
-private theorem exists_forall_norm_rectangleIntegral_le {hω : σ.IsNondegenerate}
-    (hD : IsContinuationData hω H₀ H₁ J₀ J₁ H J) (E₀ : ℝ) (φ : closedForms I M 2) :
-    ∃ C, ∀ u : ℝ × ℝ → M, IsFiniteEnergyContinuationCylinder σ H J x₀.val x₁.val u →
-      ∫ z in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0) H u z ≤ E₀ →
-        ∀ T : ℝ, 0 ≤ T → ‖rectangleIntegral φ.val.val u (-T, 0) (T, 1)‖ ≤ C := by
-  obtain ⟨r, hr, hr₀, hr₁⟩ := hD.exists_forall_eq
-  have h₀ (t : ℝ) : H (-r, t) = H₀ t := (hr₀ (-r, t) le_rfl).1
-  have h₁ (t : ℝ) : H (r, t) = H₁ t := (hr₁ (r, t) le_rfl).1
-  obtain ⟨C, hC⟩ := hω.exists_forall_norm_rectangleIntegral_le_of_floer_of_ends
-    (φ.val.isSmoothForm.of_le (by simp)) ((mem_closedForms I _).mp φ.property)
-    (hD.contMDiff.of_le (by simp)) hD.apply_add_one
-    (fun α ↦ (hD.contDiffOn_almostComplex α).of_le (by simp)) hD.almostComplex_add_one hD.tames
-    (s₀ := -r) (s₁ := r) (by linarith) (fun s t hs ↦ (hr₀ (s, t) hs).1.trans (h₀ t).symm)
-    (fun s t hs ↦ (hr₀ (s, t) hs).2.trans (hr₀ (-r, t) le_rfl).2.symm)
-    (fun s t hs ↦ (hr₁ (s, t) hs).1.trans (h₁ t).symm)
-    (fun s t hs ↦ (hr₁ (s, t) hs).2.trans (hr₁ (r, t) le_rfl).2.symm)
-    (by
-      simp only [h₀]
-      exact fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-        (hD.contMDiff_left.of_le (by simp)) hx (hnd₀ x hx))
-    (by
-      simp only [h₁]
-      exact fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
-        (hD.contMDiff_right.of_le (by simp)) hx (hnd₁ x hx)) E₀
-  refine ⟨C, fun u hu hE T hT ↦ hC (a := -(T + 1)) (b := T + 1)
-    ((hu.contMDiff hD).contMDiffOn.of_le (by simp)) (fun s _ t ↦ hu.apply_add_one s t)
-    (fun z _ ↦ hu.isComplexLinearMap z) ?_ (-T) ⟨by linarith, by linarith⟩ T
-    ⟨by linarith, by linarith⟩ (by linarith)⟩
-  refine (lintegral_mono_set (prod_mono_left (subset_univ _))).trans ?_
-  rw [hu.setLIntegral_ofReal_floerEnergyDensity_eq hω hD.tames]
-  exact ENNReal.ofReal_le_ofReal hE
-
 /-- **Continuation cylinders of bounded energy represent finitely many classes.** Let `σ` be a
 nondegenerate two-form on a closed manifold, not necessarily closed, and let the one-periodic orbits
 of `H₀` and of `H₁` be nondegenerate. For contractible orbits `x₀`, `x₁` with cap classes `κ₀`, `κ₁`
@@ -255,29 +216,10 @@ theorem finite_setOf_continuationCylinderClass_eq_and_setIntegral_floerEnergyDen
     {A : SphericalPeriodGroup a c | ∃ (u : ℝ × ℝ → M)
       (hu : IsFiniteEnergyContinuationCylinder σ H J x₀.val x₁.val u), hu.cylinderClass κ₀ κ₁ = A ∧
         ∫ z in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0) H u z ≤ E₀}.Finite := by
-  choose C hC using exists_forall_norm_rectangleIntegral_le (x₀ := x₀) (x₁ := x₁) hnd₀ hnd₁ hD E₀
-  let ι := {u : ℝ × ℝ → M // ∃ _ : IsFiniteEnergyContinuationCylinder σ H J x₀.val x₁.val u,
-    ∫ z in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0) H u z ≤ E₀}
-  have hu (i : ι) := i.property.choose
-  -- The classes are determined by the lifted cap classes, of which there are finitely many.
-  have hfin := SphericalCapClass.finite_range_transportAlong_of_forall_norm_rectangleIntegral_le
-    (u := fun i : ι ↦ i.val) (fun i ↦ (hu i).contMDiff hD)
-    (fun i z ↦ (hu i).apply_add_one z.1 z.2) (fun i ↦ (hu i).tendsto_cylinderLoops_atBot)
-    (fun i ↦ (hu i).tendsto_cylinderLoops_atTop) (fun i ↦ ⟨_, (hu i).hasLoopLimit_atBot hD⟩)
-    (fun i ↦ ⟨_, (hu i).hasLoopLimit_atTop hD⟩)
-    (exists_isSmoothBasedCap_orbitLoop
-      (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hD.contMDiff_left) x₀)
-    (exists_isSmoothBasedCap_orbitLoop
-      (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hD.contMDiff_right) x₁) C
-    (fun φ i ↦ ((eventually_ge_atTop 0).mono
-      (hC φ i.val (hu i) i.property.choose_spec)).frequently)
-    (OrbitCapClass.toSphericalCapClass κ₁)
-  refine (hfin.image fun q ↦ κ₀ -ᵥ OrbitCapClass.toSphericalCapClass.symm q).subset ?_
-  rintro _ ⟨u, hu', rfl, hE'⟩
-  refine ⟨_, ⟨⟨u, hu', hE'⟩, rfl⟩, ?_⟩
-  dsimp only
-  rw [IsFiniteEnergyContinuationCylinder.cylinderClass_def,
-    ← OrbitCapClass.toSphericalCapClass_transportAlong, Equiv.symm_apply_apply]
+  -- One choice of data is a constant family over a point.
+  exact (finite_setOf_exists_continuationCylinderClass_eq_and_setIntegral_floerEnergyDensity_le
+    hnd₀ hnd₁ (hD.isContinuationDataFamily ({0} : Set ℝ)) isCompact_singleton κ₀ κ₁ E₀).subset
+      fun _ ⟨u, hu, h⟩ ↦ ⟨0, rfl, u, hu, h⟩
 
 /-- **Finitely many classes of continuation cylinders below every area level.** Let `a` be the
 integral of `σ` on spherical classes, and let the one-periodic orbits of `H₀` and of `H₁` be
@@ -291,15 +233,9 @@ theorem finite_setOf_continuationCylinderClass_eq_and_area_lt (hσ : σ.IsSymple
     {A : SphericalPeriodGroup a c | (∃ (u : ℝ × ℝ → M)
       (hu : IsFiniteEnergyContinuationCylinder σ H J x₀.val x₁.val u), hu.cylinderClass κ₀ κ₁ = A) ∧
         PeriodGroup.area _ _ A < L}.Finite := by
-  obtain ⟨C, hC⟩ := hD.exists_forall_abs_setIntegral_hamiltonianCurvature_le
-  -- By the energy identity a bound for the area is a bound for the energy.
-  refine (finite_setOf_continuationCylinderClass_eq_and_setIntegral_floerEnergyDensity_le hnd₀ hnd₁
-    hD κ₀ κ₁ (CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_right ⟨x₁, κ₁⟩ -
-      CappedOrbit.hamiltonianAction hσ ha hD.contMDiff_left ⟨x₀, κ₀⟩ + L + C)).subset ?_
-  rintro _ ⟨⟨u, hu, rfl⟩, hL⟩
-  refine ⟨u, hu, rfl, ?_⟩
-  rw [hu.setIntegral_floerEnergyDensity_eq_action_sub_action_add_area_sub hσ ha hD κ₀ κ₁]
-  linarith [(abs_le.1 (hC u hu.contMDiff_one.continuous).2).1]
+  exact (finite_setOf_exists_continuationCylinderClass_eq_and_area_lt hnd₀ hnd₁ hσ ha
+    (hD.isContinuationDataFamily ({0} : Set ℝ)) isCompact_singleton κ₀ κ₁ L).subset
+      fun _ ⟨⟨u, hu, h⟩, hL⟩ ↦ ⟨⟨0, rfl, u, hu, h⟩, hL⟩
 
 /-- **Finitely many classes below every area level have a nonzero count.** Let `σ` be a symplectic
 form on a closed manifold `M`, and `a` its integral on spherical classes. For continuation data
