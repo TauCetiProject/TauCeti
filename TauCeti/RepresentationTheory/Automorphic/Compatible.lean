@@ -71,8 +71,10 @@ private theorem evaluation_orbit
   funext k
   simp [evaluation_apply, hρ]
 
-/-- A realization by functions identifies the differential of the group action with
-the Lie algebra action along the differential of the homomorphism defining translation. -/
+/-- Suppose `κ : K →* G` is smooth and an injective Lie module map into smooth functions
+of finite level intertwines the `K`-action with right translation through `κ`.
+Then the differential of the `K`-action agrees with the Lie algebra action through
+the differential of `κ`. -/
 theorem _root_.LieModuleHom.isCompatible_of_realization (hr : Function.Injective r)
     (hρ : ∀ k v, r (M.ρ k v) = rightTranslate I G D (κ k, 1) (r v))
     (hκ : ContMDiff J I ∞ (κ : K → G)) :
@@ -85,16 +87,17 @@ theorem _root_.LieModuleHom.isCompatible_of_realization (hr : Function.Injective
     apply hr
     rw [map_zero]
     refine Subtype.ext (funext fun p ↦ ?_)
-    -- Zero in the function space is the constant zero function.
-    change (r v).val p = 0
-    rw [← evaluation_apply]
+    rw [ZeroMemClass.coe_zero, Pi.zero_apply, ← evaluation_apply]
     exact h _ ⟨p, rfl⟩
   · rintro _ ⟨p, rfl⟩ v
     rw [evaluation_orbit r hρ]
     exact (slice I G p.2 (r v)).contMDiff.comp (contMDiff_const.mul hκ)
   · rintro _ ⟨⟨x, d⟩, rfl⟩ v X
-    -- The tangent space of ℂ at a value is identified with ℂ itself.
-    change mvfderiv J (fun k ↦ evaluation r (x, d) (M.ρ k v)) 1 X = _
+    suffices h : mvfderiv J (fun k ↦ evaluation r (x, d) (M.ρ k v)) 1 X =
+        evaluation r (x, d)
+          ⁅LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ (κ.groupLieAlgebraMap J I X), v⁆ by
+      rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        NormedSpace.fromTangentSpace_apply] at h
     rw [evaluation_orbit r hρ]
     have hs := (slice I G d (r v)).contMDiff
     have hmul : MDifferentiableAt I 𝓘(ℝ, ℂ) (slice I G d (r v) ∘ (x * ·)) 1 :=
