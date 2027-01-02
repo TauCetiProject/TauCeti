@@ -139,14 +139,13 @@ theorem exists_eq_comp_X_pow_comp_of_sub_C_eq {p q : R[X]} {y a : R}
     ∃ u v : R[X], u.natDegree = 1 ∧ v.natDegree = 1 ∧ p = u.comp ((X ^ p.natDegree).comp v) := by
   rcases eq_or_ne p.natDegree 0 with hp | hp
   · refine ⟨X + C (p.coeff 0 - 1), X, natDegree_X_add_C _, natDegree_X, ?_⟩
-    rw [hp, pow_zero, one_comp, add_comp, X_comp, C_comp, C_sub, C_1, add_sub_cancel]
-    exact eq_C_of_natDegree_eq_zero hp
+    simpa [hp, C_sub, C_1] using eq_C_of_natDegree_eq_zero hp
   have hd := congrArg natDegree h
   rw [natDegree_sub_C] at hd
   have ha : a ≠ 0 := by rintro rfl; simp [hp] at hd
   rw [natDegree_C_mul ha, natDegree_pow] at hd
   refine ⟨C a * X + C y, q, natDegree_linear ha, (left_eq_mul₀ hp).mp hd, ?_⟩
-  rw [X_pow_comp, add_comp, mul_comp, C_comp, X_comp, C_comp, ← h, sub_add_cancel]
+  simpa using sub_eq_iff_eq_add.mp h
 
 end IsDomain
 
