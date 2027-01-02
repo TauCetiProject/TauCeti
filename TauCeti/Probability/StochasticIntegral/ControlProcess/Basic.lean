@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Add
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
+import TauCeti.MeasureTheory.Integral.Lebesgue.Subsequence
 import TauCeti.Probability.Kernel.Stieltjes
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.Stieltjes
@@ -52,6 +53,10 @@ tool with which the stochastic integral is extended from simple to predictable p
   for controls with nonnegative, nondecreasing and right-continuous paths.
 * `MeasureTheory.Measure.controlNormSq_le_of_forall_le`: its bound at a random time strictly before
   which the control and the process are bounded.
+* `MeasureTheory.Measure.ae_tendsto_of_tsum_controlNormSq_ne_top`: if the squared control seminorms
+  of processes `U n` with jointly measurable norms are summable, then almost surely
+  `A_{τ-} ∫_{(⊥, τ)} ‖U n‖² dA → 0`. Here `A` has measurable values and nondecreasing
+  right-continuous paths, `τ` is measurable, and the closed intervals of `ι` are compact.
 * `MeasureTheory.Measure.controlNormSq_add_le`, `controlNormSq_sub_le`: the squared control seminorm
   of a sum is at most twice the sum of the squared control seminorms, and the corresponding
   triangle inequality for differences. Only the norms of the processes have to be jointly
@@ -275,6 +280,26 @@ theorem controlNormSq_le_of_forall_le (hA_nonneg : ∀ᵐ ω ∂P, 0 ≤ A ⊥ �
   calc _ ≤ a * (c ^ 2 * a) := mul_le_mul' (leftValue_le_iff.2 hAω) h_int
     _ = c ^ 2 * a ^ 2 := by ring
 
+/-- **Almost sure convergence from summable control seminorms.** Let `A` have measurable values and
+nondecreasing right-continuous paths, and let `τ` be a measurable random time. If the squared
+control seminorms at `τ` of a sequence of processes `U n` with jointly measurable norms are
+summable, then almost surely `A_{τ-} ∫_{(⊥, τ)} ‖U n‖² dA → 0`. -/
+theorem ae_tendsto_of_tsum_controlNormSq_ne_top [CompactIccSpace ι]
+    (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hτ : Measurable τ) {U : ℕ → ι → Ω → E}
+    (hU : ∀ n, Measurable fun p : ι × Ω ↦ ‖U n p.1 p.2‖ₑ)
+    (h : ∑' n, P.controlNormSq A τ (U n) ≠ ∞) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ leftValue A τ ω *
+      ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, ‖U n s ω‖ₑ ^ 2
+        ∂stieltjesMeasureOfMono (A · ω)) atTop (𝓝 0) := by
+  have hD : MeasurableSet {p : ι × Ω | ⊥ < p.1 ∧ (p.1 : WithTop ι) < τ p.2} :=
+    (measurableSet_lt measurable_const measurable_fst).inter
+      (measurableSet_lt measurable_fst.withTop_coe (hτ.comp measurable_snd))
+  have hdA := measurable_stieltjesMeasureOfMono hA hA_mono hA_rc
+  simp only [controlNormSq_def] at h
+  exact ae_tendsto_zero_of_tsum_lintegral_ne_top (fun n ↦ ((measurable_leftValue hA hA_rc hτ).mul
+    (((hU n).pow_const 2).setLIntegral_stieltjesMeasureOfMono hdA hD)).aemeasurable) h
+
 section Triangle
 
 variable {H : Type*} [SeminormedAddCommGroup H] {U V W : ι → Ω → H}
@@ -478,8 +503,7 @@ theorem controlNormSq_add_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStopp
     {U V : ι → Ω → H} (hU : IsStronglyPredictable 𝓕 U) (hV : IsStronglyPredictable 𝓕 V) :
     P.controlNormSq A τ (U + V) ≤ 2 * P.controlNormSq A τ U + 2 * P.controlNormSq A τ V :=
   P.controlNormSq_add_le hA.measurable_stieltjesMeasureOfMono hτ.measurable'
-    (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm
-    (hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm
+    hU.measurable_eNorm hV.measurable_eNorm
 
 /-- The triangle inequality, with a factor `2`, for the squared control seminorms at a stopping
 time of differences of predictable processes. -/
@@ -489,8 +513,7 @@ theorem controlNormSq_sub_le (hA : B.IsControlProcess X A 𝓕 P) (hτ : IsStopp
     P.controlNormSq A τ (U - W) ≤
       2 * P.controlNormSq A τ (U - V) + 2 * P.controlNormSq A τ (W - V) :=
   P.controlNormSq_sub_le hA.measurable_stieltjesMeasureOfMono hτ.measurable'
-    ((hU.sub hV).stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm
-    ((hW.sub hV).stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm
+    (hU.sub hV).measurable_eNorm (hW.sub hV).measurable_eNorm
 
 end Triangle
 

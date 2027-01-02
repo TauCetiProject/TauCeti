@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.FiniteVariation
+public import TauCeti.Probability.Process.Stieltjes.FiniteVariation
 public import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
+public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
 
 /-!
 # Control processes of processes with finite variation
@@ -31,6 +32,12 @@ process `V`, and not only for the elementary integrals of simple processes.
 * `TauCeti.HasFiniteVariation.isControlProcess`: `‖B‖ |X|` is a control process of a strongly
   adapted process `X` with finite variation.
 * `TauCeti.HasFiniteVariation.isControlProcess_one_add`: so is `‖B‖ (1 + |X|)`.
+* `TauCeti.HasFiniteVariation.stieltjesIntegrable_of_isControlIntegrable`: a predictable process `V`
+  such that `∫_{(⊥, t]} ‖V‖² d|X| < ∞` for all `t`, on every path, is Stieltjes integrable against
+  `X`.
+* `LocallyBoundedVariationOn.eNorm_stieltjesIntegralProcess_sq_le`: on a right-continuous path of
+  locally bounded variation, the control inequality for the Stieltjes integral process and any `A`
+  which dominates `‖B‖ |X|` together with its Stieltjes measure.
 * `TauCeti.lintegral_iSup_eNorm_setIntegral_stieltjesMeasure_sq_le`: the control inequality of
   `‖B‖ |X|` for the pathwise Stieltjes integrals against `X`.
 
@@ -45,7 +52,10 @@ The control processes `‖B‖ |X|` and `‖B‖ (1 + |X|)` are adapted from bro
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne, by Rémy
 Degenne: file `BrownianMotion/Integral/ControlFiniteVariation.lean`
 (`HasFiniteVariation.isControlProcess` and `HasFiniteVariation.isControlProcess_one_add`). Here they
-are deduced from the criterion on increments, and no completeness is assumed.
+are deduced from the criterion on increments, and no completeness is assumed. The criterion
+`HasFiniteVariation.stieltjesIntegrable_of_isControlIntegrable` is adapted from
+`HasFiniteVariation.integrable_stieltjesMeasureIic` in
+`BrownianMotion/Integral/FiniteVariationIntegral.lean`, at the same commit and by the same author.
 -/
 
 public section
@@ -91,7 +101,47 @@ theorem isControlProcess_one_add (hX : HasFiniteVariation X) (hX_adapted : Stron
   simpa only [mul_add, mul_one, add_comm] using
     (hX.isControlProcess hX_adapted B P).add_const (norm_nonneg B)
 
+omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
+/-- If `X` has values in a complete space, `V` is predictable and `∫_{(⊥, t]} ‖V‖² d|X| < ∞` for all
+`t`, on every path, then `V` is Stieltjes integrable against `X`. -/
+theorem stieltjesIntegrable_of_isControlIntegrable [CompleteSpace F] {V : ι → Ω → E}
+    (hX : HasFiniteVariation X) (hV : IsControlIntegrable 𝓕 (TauCeti.variationProcess X ⊥) V) :
+    StieltjesIntegrable V X := by
+  refine stieltjesIntegrable_iff.2 fun ω t ↦ ?_
+  have h_mem := hV.memLp ω t
+  rw [← Measure.restrict_congr_set (Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono _ t),
+    ← hX.variation_stieltjesMeasureIic_eq ω ⊥ t] at h_mem
+  exact h_mem.integrable one_le_two
+
 end HasFiniteVariation
+
+/-- **The control inequality for Stieltjes integrals, on a path.** On a right-continuous path of `X`
+of locally bounded variation, let `|X|` be its variation process from `⊥`. If `t < τ`,
+`‖B‖ |X|_t ≤ A_t` and `d(‖B‖ |X|) ≤ dA`, then
+`‖∫_{(⊥, t]} B(V, dX)‖² ≤ A_{τ-} ∫_{(⊥, τ)} ‖V‖² dA`. -/
+theorem _root_.LocallyBoundedVariationOn.eNorm_stieltjesIntegralProcess_sq_le [CompleteSpace F]
+    {ω : Ω} (hX : LocallyBoundedVariationOn (X · ω) univ) (hX_rc : IsRightContinuous (X · ω))
+    (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω → E) {A : ι → Ω → ℝ} {τ : Ω → WithTop ι} {t : ι}
+    (hA : ‖B‖ * TauCeti.variationProcess X ⊥ t ω ≤ A t ω)
+    (hdA : stieltjesMeasureOfMono (fun s ↦ ‖B‖ * TauCeti.variationProcess X ⊥ s ω) ≤
+      stieltjesMeasureOfMono (A · ω)) (ht : (t : WithTop ι) < τ ω) :
+    ‖B.stieltjesIntegralProcess V X t ω‖ₑ ^ 2 ≤ leftValue A τ ω *
+      ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, ‖V s ω‖ₑ ^ 2
+        ∂stieltjesMeasureOfMono (A · ω) := by
+  have h_sub : Ioc ⊥ t ⊆ {s | ⊥ < s ∧ (s : WithTop ι) < τ ω} :=
+    fun s hs ↦ ⟨hs.1, (WithTop.coe_le_coe.2 hs.2).trans_lt ht⟩
+  rw [B.stieltjesIntegralProcess_apply, stieltjesIntegral_def, hX.stieltjesMeasureIic_eq]
+  calc _ ≤ ‖B‖ₑ ^ 2 * ENNReal.ofReal (TauCeti.variationProcess X ⊥ t ω) *
+        ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (TauCeti.variationProcess X ⊥ · ω) :=
+        hX.eNorm_setIntegral_stieltjesMeasure_sq_le hX_rc _ _ B
+    _ = ENNReal.ofReal (‖B‖ * TauCeti.variationProcess X ⊥ t ω) * ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2
+          ∂stieltjesMeasureOfMono (fun s ↦ ‖B‖ * TauCeti.variationProcess X ⊥ s ω) := by
+        rw [stieltjesMeasureOfMono_const_mul (norm_nonneg B), Measure.restrict_smul,
+          lintegral_smul_measure, ENNReal.ofReal_mul (norm_nonneg B), ofReal_norm, smul_eq_mul]
+        ring
+    _ ≤ _ := by
+        gcongr
+        exact (ENNReal.ofReal_le_ofReal hA).trans (le_leftValue ht)
 
 /-- **The control inequality for pathwise Stieltjes integrals.** Let `X` have paths of locally
 bounded variation, almost surely right-continuous, and `|X|` be its variation process from `⊥`. For

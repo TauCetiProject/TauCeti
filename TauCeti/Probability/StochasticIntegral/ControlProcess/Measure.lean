@@ -177,16 +177,7 @@ theorem lintegral_controlMeasure {f : ι × Ω → ℝ≥0∞} (hf : AEMeasurabl
   rw [← lintegral_indicator hJ, lintegral_doleansMeasureOfMono hdA hf',
     lintegral_withDensity_eq_lintegral_mul₀' (measurable_leftValue hA hA_rc hτ).aemeasurable
       (hf'.lintegral_stieltjesMeasureOfMono hdA)]
-  refine lintegral_congr fun ω ↦ ?_
-  have h_slice (s : ι) : (s, ω) ∈ stochIoo (fun _ ↦ ⊥) τ ↔ ⊥ < s ∧ (s : WithTop ι) < τ ω := by
-    rw [mem_stochIoo, ← WithTop.coe_bot, WithTop.coe_lt_coe]
-  have hJω : MeasurableSet {s : ι | ⊥ < s ∧ (s : WithTop ι) < τ ω} := by
-    have h_eq : {s : ι | ⊥ < s ∧ (s : WithTop ι) < τ ω}
-        = (fun s ↦ (s, ω)) ⁻¹' stochIoo (fun _ ↦ ⊥) τ := Set.ext fun s ↦ (h_slice s).symm
-    rw [h_eq]
-    exact measurable_prodMk_right hJ
-  rw [Pi.mul_apply, ← lintegral_indicator hJω]
-  simp only [indicator, h_slice, mem_ofPred_eq]
+  simp only [Pi.mul_apply, lintegral_indicator_stochIoo, ← WithTop.coe_bot, WithTop.coe_lt_coe]
 
 /-- The integral of `‖V‖²` for the control measure is the squared control seminorm of `V`. -/
 theorem lintegral_controlMeasure_eq_controlNormSq {E : Type*} [ENorm E] {V : ι → Ω → E}
@@ -262,7 +253,7 @@ theorem exists_controlNormSq_sub_lt (hA : ∀ t, Measurable (A t))
   have h_eq {U : ι → Ω → E} (hU : IsStronglyPredictable 𝓕 U) :
       ∫⁻ p, ‖U p.1 p.2‖ₑ ^ 2 ∂P.controlMeasure A τ = P.controlNormSq A τ U :=
     Measure.lintegral_controlMeasure_eq_controlNormSq hA hA_mono hA_rc hτ
-      (hU.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).aestronglyMeasurable.eNorm
+      hU.measurable_eNorm.aemeasurable
   obtain ⟨W, hW⟩ := exists_lintegral_sub_lt hV ((h_eq hV).trans_lt hV_lt) hε
   exact ⟨W, (h_eq (W.isStronglyPredictable.sub hV)).symm.trans_lt hW⟩
 
