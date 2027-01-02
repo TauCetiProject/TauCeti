@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import TauCeti.FieldTheory.AlgebraicClosure
 
 /-!
 # Sections of reduction in integrally closed local rings
@@ -87,8 +86,9 @@ theorem isIntegrallyClosedIn_fieldRange_algebraMap_comp {s : ResidueField R →+
 the constant field of `K`, the relative algebraic closure of its prime field. -/
 theorem algebraicClosure_bot_le_fieldRange_algebraMap_comp {s : ResidueField R →+* R}
     (hs : ∀ a, residue R (s a) = a) :
-    (algebraicClosure (⊥ : Subfield K) K).toSubfield ≤ ((algebraMap R K).comp s).fieldRange :=
-  Subfield.algebraicClosure_toSubfield_le bot_le
-    (isIntegrallyClosedIn_fieldRange_algebraMap_comp hs)
+    (algebraicClosure (⊥ : Subfield K) K).toSubfield ≤ ((algebraMap R K).comp s).fieldRange := by
+  set E := ((algebraMap R K).comp s).fieldRange
+  have : IsIntegrallyClosedIn E.toSubring K := isIntegrallyClosedIn_fieldRange_algebraMap_comp hs
+  exact Subring.integralClosure_le_iff.mpr fun r ↦ (bot_le : ⊥ ≤ E) r.property
 
 end TauCeti

@@ -106,16 +106,17 @@ private theorem exists_range_lt {L : Type*} [Field L] (φ : L →+* R)
     let f := minpoly L x
     have hirr : Irreducible f := minpoly.irreducible hint
     have : Fact (Irreducible f) := ⟨hirr⟩
-    have hroot : residue R ((f.map φ).eval a₀) = 0 := by
-      rw [eval_map, heval a₀ ha₀, minpoly.aeval]
-    have hder : IsUnit ((f.map φ).derivative.eval a₀) := by
-      rw [← residue_ne_zero_iff_isUnit, derivative_map, eval_map, heval a₀ ha₀]
-      exact hirr.separable.aeval_derivative_ne_zero (minpoly.aeval L x)
-    obtain ⟨a, hfa, haa₀⟩ := HenselianLocalRing.is_henselian (f.map φ) ((minpoly.monic hint).map φ)
-      a₀ ((residue_eq_zero_iff _).mp hroot) hder
-    have ha : residue R a = x := by
-      rw [← ha₀, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
-      exact haa₀
+    -- Over the residue field, reducing `f.map φ` gives back `f`, evaluated through the algebra map.
+    have hred (p : L[X]) : aeval x (p.map φ) = aeval x p := by
+      rw [aeval_def, eval₂_map, ResidueField.algebraMap_eq, aeval_def,
+        RingHom.algebraMap_toAlgebra]
+    -- Hensel's lemma in its residue-field form lifts the simple root `x` of `f` to `R`.
+    have hensel := ((HenselianLocalRing.TFAE R).out 1 2).mp ‹_›
+    obtain ⟨a, hfa, ha⟩ := hensel (f.map φ) ((minpoly.monic hint).map φ) x
+      (by rw [hred, minpoly.aeval])
+      (by
+        rw [derivative_map, hred]
+        exact hirr.separable.aeval_derivative_ne_zero (minpoly.aeval L x))
     have hfa' : f.eval₂ φ a = 0 := by rwa [IsRoot, eval_map] at hfa
     let ψ : AdjoinRoot f →+* R := AdjoinRoot.lift φ a hfa'
     refine ⟨ψ.range, fun y hy ↦ eq_zero_of_mem_range_of_residue_eq_zero ψ hy,

@@ -65,8 +65,6 @@ closure of `K`, and Mathlib's `IntermediateField.LinearDisjoint.isDomain`.
   finitely generated field extension is finite over `k`.
 * `TauCeti.algebraicClosure_eq_bot_iff_isIntegrallyClosedIn`: `k` is integrally closed in `K` if
   and only if `algebraicClosure k K = ⊥`.
-* `Subfield.algebraicClosure_toSubfield_le`: a relatively algebraically closed subfield contains the
-  relative algebraic closure of each smaller subfield, in particular the constant field.
 * `TauCeti.isIntegrallyClosedIn_of_isDomain_tensorProduct` and
   `TauCeti.algebraicClosure_eq_bot_of_isDomain_tensorProduct`: if `A ⊗[k] L` is a domain for an
   algebraically closed field `L` over `k`, then `k` is integrally closed in the commutative
@@ -267,22 +265,3 @@ theorem integralClosure_eq_map_integralClosure_algebraicClosure :
     exact hy.map _
 
 end TauCeti
-
-namespace Subfield
-
-variable {K : Type*} [Field K] {S T : Subfield K}
-
-/-- A subfield `T` of `K` that is relatively algebraically closed in `K` contains the relative
-algebraic closure in `K` of every smaller subfield `S`. For `S = ⊥` this says that `T` contains the
-constant field `algebraicClosure (⊥ : Subfield K) K` of `K`. -/
-theorem algebraicClosure_toSubfield_le (h : S ≤ T) (hT : IsIntegrallyClosedIn T K) :
-    (algebraicClosure S K).toSubfield ≤ T := by
-  intro x hx
-  have hx₀ : IsAlgebraic S x := mem_algebraicClosure_iff.mp hx
-  let : Algebra S T := (inclusion h).toAlgebra
-  have : IsScalarTower S T K := .of_algebraMap_eq fun _ ↦ rfl
-  have hx' : IsAlgebraic T x := hx₀.extendScalars (inclusion h).injective
-  obtain ⟨y, rfl⟩ := (isIntegrallyClosedIn_iff.mp hT).2 hx'.isIntegral
-  exact y.property
-
-end Subfield
