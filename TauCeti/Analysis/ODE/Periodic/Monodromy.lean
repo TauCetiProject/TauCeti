@@ -593,12 +593,14 @@ private theorem ker_sub_dysonSeriesLeft_le_range_pow (hM : Continuous M)
   exact ⟨dysonSeriesLeft M (-(n * d)) x, by
     rw [← hiter, neg_add_cancel, dysonSeriesLeft_zero, one_apply_eq_self]⟩
 
+omit [CompleteSpace X] in
 /-- On the generalised kernel of `Q`, the map `Q - Ψ(d)` is invertible, so that the kernel of
 `Q ^ n` lies in its range. -/
 private theorem ker_pow_le_range_sub_dysonSeriesLeft (hM : Continuous M)
     (hMQ : ∀ t x, M (t + d) (Q x) = Q (M t x)) (n : ℕ) :
     LinearMap.ker ((Q : Module.End ℝ X) ^ n) ≤
       LinearMap.range ((Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)) := by
+  have := FiniteDimensional.completeSpace ℝ X
   set P := (Q : X →ₗ[ℝ] X) - (↑(dysonSeriesLeft M d) : X →ₗ[ℝ] X)
   set K := LinearMap.ker ((Q : Module.End ℝ X) ^ n) with hK
   have hMK (t : ℝ) (x : X) (hx : x ∈ K) : M t x ∈ K := by
@@ -632,9 +634,10 @@ private theorem range_pow_le_range_monodromyEndpoint (hM : Continuous M)
     exact ⟨M (t - n * d) y, by rw [← apply_add_natCast_mul_pow hMQ, sub_add_cancel]⟩
   have := FiniteDimensional.completeSpace ℝ V
   have hN := hM.clm_restrict hMV
-  have hQV := LinearMap.mapsTo_range_pow (Q : Module.End ℝ X) n
-  have hR : Function.Bijective (Q.restrict hQV) :=
-    LinearMap.bijective_restrict_range_pow_of_stable (Q : Module.End ℝ X) n hk hn hQV
+  have hQV : ∀ x ∈ V, Q x ∈ V := fun _ hx => LinearMap.mapsTo_range_pow (Q : Module.End ℝ X) n hx
+  have hR : Function.Bijective (Q.restrict hQV) := by
+    rw [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.toLinearMap_restrict]
+    exact LinearMap.bijective_restrict_range_pow_of_stable (Q : Module.End ℝ X) n hk hn hQV
   intro y hy
   obtain ⟨⟨f, hf⟩, hfy⟩ := monodromyEndpoint_surjective hN hd hR ⟨y, hy⟩
   have hfX : (fun t => (f t : X)) ∈ monodromyContinuous X d Q :=

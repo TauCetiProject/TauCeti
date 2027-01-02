@@ -30,8 +30,8 @@ maps vanishing on the range of `i` are those factoring through `P`.
 
 * `ContinuousLinearMap.mem_ker_precomp_iff`: a map lies in the kernel of precomposition by `T`
   exactly when it vanishes on every `T x`.
-* `ContinuousLinearMap.continuous_precomp`: for `L : E →L[𝕜] F`, the map `f ↦ f ∘ L` on
-  `F →L[𝕜] G` is continuous.
+* `ContinuousLinearMap.continuous_precomp`: for a continuous (semi)linear map `L : E → F`, the map
+  `f ↦ f ∘ L` on continuous (semi)linear maps `F → G` is continuous.
 * `ContinuousLinearMap.precomp_id`, `ContinuousLinearMap.precomp_comp`: precomposition by the
   identity is the identity, and precomposition reverses composition.
 * `ContinuousLinearMap.applyₗ_comp_precomp`, `ContinuousLinearMap.precomp_precomp_comp_applyₗ`:
@@ -76,23 +76,28 @@ theorem mem_ker_precomp_iff {𝕜₁ 𝕜₂ 𝕜₃ : Type*} [NormedField 𝕜�
   simp only [LinearMap.mem_ker, coe_coe, ContinuousLinearMap.ext_iff, precomp_apply, comp_apply,
     zero_apply]
 
+/-- Precomposition by a fixed continuous (semi)linear map is continuous for the topology of bounded
+convergence. This is the argument of `ContinuousLinearMap.precomp`, without the bundling that
+needs `ContinuousConstSMul`. -/
+theorem continuous_precomp {𝕜₁ 𝕜₂ 𝕜₃ : Type*} [NormedField 𝕜₁] [NormedField 𝕜₂]
+    [NormedField 𝕜₃] {σ : 𝕜₁ →+* 𝕜₂} {τ : 𝕜₂ →+* 𝕜₃} {ρ : 𝕜₁ →+* 𝕜₃}
+    [RingHomCompTriple σ τ ρ] [RingHomSurjective σ] [RingHomIsometric σ] {E F G : Type*}
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜₁ E]
+    [AddCommGroup F] [TopologicalSpace F] [Module 𝕜₂ F]
+    [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [Module 𝕜₃ G]
+    (L : E →SL[σ] F) : Continuous fun f : F →SL[τ] G ↦ f.comp L := by
+  let : UniformSpace G := IsTopologicalAddGroup.rightUniformSpace G
+  have : IsUniformAddGroup G := isUniformAddGroup_of_addCommGroup
+  refine isUniformEmbedding_toUniformOnFun.isEmbedding.continuous_iff.2 ?_
+  have hmaps : Set.MapsTo (L '' ·) { S | Bornology.IsVonNBounded 𝕜₁ S }
+      { S | Bornology.IsVonNBounded 𝕜₂ S } := fun _ hS ↦ hS.image L
+  exact (UniformOnFun.precomp_uniformContinuous hmaps).continuous.comp
+    isUniformEmbedding_toUniformOnFun.isEmbedding.continuous
+
 variable {𝕜 E F G : Type*} [NormedField 𝕜]
   [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
   [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F]
   [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [Module 𝕜 G]
-
-/-- Precomposition by a fixed continuous linear map is continuous for the topology of bounded
-convergence. This is the argument of `ContinuousLinearMap.precomp`, without the bundling that
-needs `ContinuousConstSMul`. -/
-theorem continuous_precomp (L : E →L[𝕜] F) :
-    Continuous fun f : F →L[𝕜] G ↦ f.comp L := by
-  let : UniformSpace G := IsTopologicalAddGroup.rightUniformSpace G
-  have : IsUniformAddGroup G := isUniformAddGroup_of_addCommGroup
-  refine isUniformEmbedding_toUniformOnFun.isEmbedding.continuous_iff.2 ?_
-  have hmaps : Set.MapsTo (L '' ·) { S | Bornology.IsVonNBounded 𝕜 S }
-      { S | Bornology.IsVonNBounded 𝕜 S } := fun _ hS ↦ hS.image L
-  exact (UniformOnFun.precomp_uniformContinuous hmaps).continuous.comp
-    isUniformEmbedding_toUniformOnFun.isEmbedding.continuous
 
 section Functoriality
 

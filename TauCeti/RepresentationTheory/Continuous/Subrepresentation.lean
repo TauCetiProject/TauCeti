@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
+import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 /-!
 # Restricting a continuous representation to an invariant submodule
@@ -208,10 +208,8 @@ action `g ↦ subrepresentation π W hW g` is continuous into those of `W`. This
 continuity argument that `matrixCoeff` and the rest of the continuous-representation API take
 explicitly, so a subrepresentation can be used wherever a continuous representation is expected. -/
 theorem continuous_subrepresentation (hπ : Continuous π) :
-    Continuous (subrepresentation π W hW) := by
-  rw [(ContinuousLinearMap.isInducing_postcomp W.subtypeL
-    Topology.IsInducing.subtypeVal).continuous_iff]
-  exact (ContinuousLinearMap.continuous_precomp W.subtypeL).comp hπ
+    Continuous (subrepresentation π W hW) :=
+  hπ.clm_restrict hW
 
 end Continuity
 

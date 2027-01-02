@@ -841,7 +841,7 @@ theorem coe_dysonSeriesLeft_restrict_apply {M : ℝ → X →L[ℝ] X} (hM : Con
   simpa using eq_dysonSeriesLeft_apply hM
     (w := fun s => (dysonSeriesLeft (fun r => (M r).restrict (hp r)) s x : X))
     (fun s => p.subtypeL.hasFDerivAt.comp_hasDerivAt s
-      (hasDerivAt_dysonSeriesLeft_apply (hM.clm_restrict hp) x s)) t
+      (hasDerivAt_dysonSeriesLeft_apply (hM.clm_restrict hp) x s) |>.congr_deriv (by simp)) t
 
 /-- The inverse propagator `dysonSeries (-M)` of a path of bounded operators preserving a complete
 subspace `p` is computed on `p` by the restricted path. -/

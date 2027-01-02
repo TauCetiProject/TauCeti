@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
 # Continuous bilinear maps and their underlying bilinear maps, and maps on finite products
@@ -162,8 +163,9 @@ the submodule `q`, restricts to a continuous family of maps from `p` to `q`. -/
 theorem Continuous.clm_restrict {α 𝕜 𝕜₂ E F : Type*} [TopologicalSpace α] [NormedField 𝕜]
     [NormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
     [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-    [ContinuousConstSMul 𝕜₂ F] {f : α → E →SL[σ] F} (hf : Continuous f) {p : Submodule 𝕜 E}
-    {q : Submodule 𝕜₂ F} (h : ∀ a, ∀ x ∈ p, f a x ∈ q) :
-    Continuous fun a ↦ (f a).restrict (h a) :=
-  (ContinuousLinearMap.isEmbedding_postcomp q.subtypeL .subtypeVal).continuous_iff.2
-    ((ContinuousLinearMap.precomp F p.subtypeL).continuous.comp hf)
+    {f : α → E →SL[σ] F} (hf : Continuous f) {p : Submodule 𝕜 E} {q : Submodule 𝕜₂ F}
+    (h : ∀ a, ∀ x ∈ p, f a x ∈ q) : Continuous fun a ↦ (f a).restrict (h a) := by
+  refine (ContinuousLinearMap.isInducing_postcomp q.subtypeL .subtypeVal).continuous_iff.2 ?_
+  simp only [Function.comp_def, ContinuousLinearMap.subtypeL_comp_restrict,
+    ContinuousLinearMap.domRestrict]
+  exact (ContinuousLinearMap.continuous_precomp p.subtypeL).comp hf
