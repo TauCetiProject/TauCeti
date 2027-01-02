@@ -84,6 +84,12 @@ noncomputable def indexEquiv (w : Path a b) : Position w ≃ Fin (w.length + 1) 
 @[simp]
 theorem indexEquiv_val (x : Position w) : (indexEquiv w x).val = x.left.length := (rfl)
 
+/-- The prefix length of the position with a prescribed index. -/
+@[simp]
+theorem left_length_indexEquiv_symm (r : Fin (w.length + 1)) :
+    ((indexEquiv w).symm r).left.length = r.val := by
+  rw [← indexEquiv_val, Equiv.apply_symm_apply]
+
 instance : Finite (Position w) := Finite.of_equiv _ (indexEquiv w).symm
 
 /-- A path has one more position than the number of arrows. -/

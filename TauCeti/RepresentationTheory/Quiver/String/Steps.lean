@@ -69,6 +69,15 @@ theorem Step.length_pos (h : Step e x y) : 0 < w.length := by
   · exact (Path.length_toPath e.toPos).symm.le.trans h.isInfix.length_le
   · exact (Path.length_toPath e.toNeg).symm.le.trans h.isInfix.length_le
 
+/-- A single arrow step changes the prefix length by at most one in either direction. -/
+theorem Step.left_length_bounds (h : Step e x y) :
+    x.left.length ≤ y.left.length + 1 ∧ y.left.length ≤ x.left.length + 1 := by
+  rcases h with h | h
+  · have hl := h.left_length_eq.trans (congrArg (x.left.length + ·) (Path.length_toPath e.toPos))
+    omega
+  · have hl := h.left_length_eq.trans (congrArg (y.left.length + ·) (Path.length_toPath e.toNeg))
+    omega
+
 theorem Step.source (h : Step e x y) : x.vertex = i :=
   h.elim Segment.source Segment.target
 
@@ -286,3 +295,55 @@ theorem Walk.notMem {p : Path i j} (h : Walk p x y) (hw : IsString I w) (hn : p.
   · exact hw.reverse.direct p hn g.isInfix
 
 end TauCeti.PathAlgebra.Position
+
+namespace TauCeti.PathAlgebra.IsString
+
+open _root_.Quiver
+open _root_.Quiver.Path (Position)
+
+variable {k : Type*} [Semiring k] {Q : Type*} [Quiver Q] [Finite Q]
+variable {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] {a b : Symmetrify Q} {w : Path a b}
+
+/-- Both endpoints of a positive letter of a string survive the relations. -/
+theorem endpoints_notMem_of_arrow (hw : IsString I w) {i j : Q} (f : i ⟶ j)
+    (hf : f.toPos.toPath.IsInfix w) :
+    (vertexIdempotent k i : pathAlgebra k Q) ∉ I ∧
+    (vertexIdempotent k j : pathAlgebra k Q) ∉ I := by
+  have h : (ofPath ⟨i, j, f.toPath⟩ : pathAlgebra k Q) ∉ I := by
+    apply hw.direct f.toPath (by simp)
+    rw [Prefunctor.mapPath_toPath]
+    exact hf
+  refine ⟨fun hi => h ?_, fun hj => h ?_⟩
+  · rw [← ofPath_mul_vertexIdempotent]
+    exact I.mul_mem_left _ hi
+  · rw [← vertexIdempotent_mul_ofPath]
+    exact I.mul_mem_right _ hj
+
+/-- The vertices of either orientation of a letter survive in the quotient. -/
+theorem endpoints_notMem_of_letter (hw : IsString I w) {c d : Symmetrify Q} (e : c ⟶ d)
+    (he : e.toPath.IsInfix w) :
+    (vertexIdempotent k c : pathAlgebra k Q) ∉ I ∧
+    (vertexIdempotent k d : pathAlgebra k Q) ∉ I := by
+  rcases e with f | f
+  · exact hw.endpoints_notMem_of_arrow (show @Quiver.Hom Q _ c d from f) he
+  · have h : (@Quiver.Hom.toNeg Q _ d c f).toPath.IsInfix w := he
+    have h' := h.reverse
+    rw [@Hom.reverse_toNeg_toPath Q _ d c f] at h'
+    exact (hw.reverse.endpoints_notMem_of_arrow (i := d) (j := c) f h').symm
+
+/-- Every position of a nonempty string is incident to a surviving arrow. In particular
+the vertex idempotent at that position survives, even for nonadmissible ideals. -/
+theorem vertexIdempotent_notMem_of_position (hw : IsString I w) (hn : w.length ≠ 0)
+    (x : Position w) : (vertexIdempotent k x.vertex : pathAlgebra k Q) ∉ I := by
+  obtain ⟨c, l, r, h⟩ := x
+  cases l with
+  | nil =>
+    rw [Path.nil_comp] at h
+    obtain ⟨d, e, q, rfl, -⟩ := r.length_ne_zero_iff_eq_comp.mp (h.symm ▸ hn)
+    exact (hw.endpoints_notMem_of_letter e (h ▸ Path.isInfix_comp_right e.toPath q)).1
+  | cons p e =>
+    refine (hw.endpoints_notMem_of_letter e ?_).2
+    rw [Path.isInfix_def]
+    exact ⟨p, r, by rw [Path.comp_toPath_eq_cons, h]⟩
+
+end TauCeti.PathAlgebra.IsString

@@ -68,6 +68,23 @@ theorem IsMonomialIdeal.mem_iff {I : Ideal (pathAlgebra k Q)} (h : IsMonomialIde
   refine Submodule.sum_mem _ fun p hp => Submodule.smul_of_tower_mem _ _ ?_
   simpa only [coe_pathAlgebraBasis] using hx p (Finsupp.mem_support_iff.mp hp)
 
+/-- A linear map kills a monomial ideal as soon as it kills the paths in the ideal.
+This works over semirings without forming a quotient ring. -/
+theorem IsMonomialIdeal.map_eq_zero_of_mem {I : Ideal (pathAlgebra k Q)}
+    (h : IsMonomialIdeal I) {M : Type*} [AddCommMonoid M] [Module k M]
+    (f : pathAlgebra k Q →ₗ[k] M) (hf : ∀ p, ofPath p ∈ I → f (ofPath p) = 0)
+    {x : pathAlgebra k Q} (hx : x ∈ I) : f x = 0 := by
+  let S := {p : Quiver.TotalPath Q | (ofPath p : pathAlgebra k Q) ∈ I}
+  have hspan : x ∈ Submodule.span k (pathAlgebraBasis k Q '' S) :=
+    (pathAlgebraBasis k Q).mem_span_image.mpr fun p hp =>
+      h.mem_iff.mp hx p (Finsupp.mem_support_iff.mp hp)
+  have hker : Submodule.span k (pathAlgebraBasis k Q '' S) ≤ LinearMap.ker f := by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨p, hp, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, coe_pathAlgebraBasis]
+    exact hf p hp
+  exact LinearMap.mem_ker.mp (hker hspan)
+
 end Monomial
 
 /-- Every power of the arrow ideal is monomial, with all sufficiently long paths as relations. -/

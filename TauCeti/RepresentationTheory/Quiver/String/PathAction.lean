@@ -81,15 +81,12 @@ theorem action_eq_zero_of_mem (hw : IsString I w) (hm : IsMonomialIdeal I)
     (hle : I ≤ arrowIdeal k Q) (r : pathAlgebra k Q) (hr : r ∈ I) :
     action k w r = 0 := by
   nontriviality k
-  rw [← (pathAlgebraBasis k Q).linearCombination_repr r, Finsupp.linearCombination_apply,
-    Finsupp.sum, map_sum]
-  refine Finset.sum_eq_zero fun ⟨i, j, p⟩ hp => ?_
-  have h := hm.mem_iff.mp hr ⟨i, j, p⟩ (Finsupp.mem_support_iff.mp hp)
-  rw [map_smul, coe_pathAlgebraBasis]
+  refine hm.map_eq_zero_of_mem (action k w).toLinearMap ?_ hr
+  rintro ⟨i, j, p⟩ h
   cases p with
   | nil =>
     rw [← vertexIdempotent_eq_ofPath] at h
     exact (vertexIdempotent_notMem_arrowIdeal i (hle h)).elim
-  | cons => rw [action_ofPath_eq_zero hw (by simp) h, smul_zero]
+  | cons => exact action_ofPath_eq_zero hw (by simp) h
 
 end TauCeti.PathAlgebra.Position

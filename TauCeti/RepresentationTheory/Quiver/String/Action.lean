@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.String.Steps
 import TauCeti.RepresentationTheory.Quiver.PathAlgebra.OfArrows
+import TauCeti.LinearAlgebra.Finsupp.FiberProjection
 
 /-!
 # The path algebra action on a finite string
@@ -33,41 +34,10 @@ universe u v t
 variable (k : Type t) [CommSemiring k] {Q : Type u} [Quiver.{v} Q] {a b : Symmetrify Q}
 variable (w : Path a b)
 
-open Classical in
-private noncomputable def project (i : Q) : Module.End k (Position w →₀ k) :=
-  Finsupp.linearCombination k fun x =>
-    if x.vertex = i then Finsupp.single x 1 else 0
+open Finsupp (fiberProjection fiberProjection_single completeOrthogonalIdempotents_fiberProjection)
 
-open Classical in
-private theorem project_single (i : Q) (x : Position w) :
-    project k w i (Finsupp.single x 1) =
-      if x.vertex = i then Finsupp.single x 1 else 0 := by
-  simp only [project, Finsupp.linearCombination_single, one_smul]
-
-private theorem projections [Fintype Q] :
-    CompleteOrthogonalIdempotents (project k w) where
-  idem i := by
-    refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
-    simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp, project_single]
-    split
-    · next h => rw [project_single, ite_eq_left h]
-    · exact map_zero _
-  ortho i j hij := by
-    refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
-    simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp,
-      project_single, LinearMap.zero_apply]
-    split
-    · next h => rw [project_single, ite_eq_right (fun g => hij (g.symm.trans h))]
-    · exact map_zero _
-  complete := by
-    refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
-    simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearMap.sum_apply, one_apply_eq_self]
-    -- Symmetrify Q unfolds to Q. Retype the vertex to match the index of Finset.univ : Finset Q.
-    rw [Finset.sum_eq_single_of_mem (show Q from x.vertex) (Finset.mem_univ _)]
-    · rw [project_single, ite_eq_left rfl]
-    · intro j _ hj
-      rw [project_single]
-      exact ite_eq_right hj.symm
+-- Give the vertex its original type so that fiber lemmas match without unfolding Symmetrify.
+private def vertexOf (x : Position w) : Q := x.vertex
 
 variable {i j : Q}
 
@@ -90,15 +60,18 @@ private theorem move_single (e : i ⟶ j) (x : Position w) :
       ∑ y ∈ destinations e x, Finsupp.single y 1 := by
   simp only [move, Finsupp.linearCombination_single, one_smul]
 
-private theorem project_move (e : i ⟶ j) : project k w j * move k w e = move k w e := by
+private theorem project_move (e : i ⟶ j) :
+    fiberProjection k (vertexOf w) j * move k w e = move k w e := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
   simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp, move_single, map_sum]
   exact Finset.sum_congr rfl fun y hy => by
-    rw [project_single, ite_eq_left (mem_destinations.mp hy).target]
+    rw [fiberProjection_single]
+    exact ite_eq_left (mem_destinations.mp hy).target
 
-private theorem move_project (e : i ⟶ j) : move k w e * project k w i = move k w e := by
+private theorem move_project (e : i ⟶ j) :
+    move k w e * fiberProjection k (vertexOf w) i = move k w e := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring ?_
-  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp, project_single]
+  simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, mul_apply_eq_comp, fiberProjection_single]
   split
   · rfl
   · next h =>
@@ -111,7 +84,8 @@ variable [Finite Q]
 Each arrow acts by summing over all possible destinations of its step. -/
 noncomputable def action : pathAlgebra k Q →ₐ[k] Module.End k (Position w →₀ k) :=
   letI := Fintype.ofFinite Q
-  liftAlgHomOfArrows k (project k w) (projections k w) (move k w)
+  liftAlgHomOfArrows k (fiberProjection k (vertexOf w))
+    (completeOrthogonalIdempotents_fiberProjection k _) (move k w)
     (project_move k w) (move_project k w)
 
 variable {w} {e : i ⟶ j} {x y : Position w}
@@ -122,7 +96,8 @@ open Classical in
 theorem action_vertexIdempotent_single (i : Q) (x : Position w) :
     action k w (vertexIdempotent k i) (Finsupp.single x 1) =
       if x.vertex = i then Finsupp.single x 1 else 0 := by
-  simp only [action, liftAlgHomOfArrows_vertexIdempotent, project_single]
+  rw [action, liftAlgHomOfArrows_vertexIdempotent]
+  exact fiberProjection_single k (vertexOf w) i x 1
 
 /-- The arrow action sums over every possible destination, even on unreduced words. -/
 theorem action_ofArrow_single (e : i ⟶ j) (x : Position w) :
