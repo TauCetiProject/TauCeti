@@ -29,8 +29,9 @@ This applies to submanifolds `S` of `X` that are straightened by a local diffeom
 solutions of an elliptic equation. If `φ` is tangent to the identity at `0` and `Ω` is nondegenerate
 on `ℋ`, then `S` is symplectic near `0`, with a chart by an open subset of `ℋ`. Every small open
 neighbourhood of `0` in `ℋ` is the domain of a chart, for instance one that is invariant under a
-group of symmetries; a linear symmetry of the chart preserves its symplectic form. If the derivative
-of a function `m` on `X` is `Ω(T a, ·)` for a vector field `T` that is tangent to `S`, then `T`
+group of symmetries. A linear map of `ℋ` preserving the domain of a chart preserves its symplectic
+form if the chart intertwines it with a linear map of `X` that preserves `Ω`. If the derivative of
+a function `m` on `X` is `Ω(T a, ·)` for a vector field `T` that is tangent to `S`, then `T`
 restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not be nondegenerate on
 `X` in any sense.
 
@@ -46,8 +47,8 @@ restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not 
   is symplectic near a point where it is nondegenerate.
 * `TauCeti.SymplecticSubspaceChart.exists_forall_source_eq_of_openPartialHomeomorph`: existence of
   charts, with any small open neighbourhood of `0` in the subspace as the domain.
-* `TauCeti.SymplecticSubspaceChart.isSymplecticMap_of_apply_eq`: the linear symmetries of a chart
-  preserve its symplectic form.
+* `TauCeti.SymplecticSubspaceChart.isSymplecticMap_of_apply_eq`: a linear map of `ℋ` that the chart
+  intertwines with an `Ω`-preserving linear map of `X` preserves its symplectic form.
 * `TauCeti.SymplecticSubspaceChart.apply_hamiltonianVelocity`: Hamilton's equation in `X`.
 * `TauCeti.SymplecticSubspaceChart.hamiltonianVelocity_comp`: Hamiltonian vector fields on a chart.
 
