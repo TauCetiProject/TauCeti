@@ -709,7 +709,8 @@ private theorem sum_exposed_eq_one {K : Set E} (hK : IsConvexPolytope K) (hne : 
 
 /-- The **Euler relation** for a nonempty compact convex polytope `K` in a real normed
 space: the alternating sum of its `k`-dimensional face counts over `0 ≤ k ≤ dim K` is `1`.
-Each count is the cardinality of a finite set by `Set.IsConvexPolytope.finite_faces`. -/
+Each count is the cardinality of a finite set by `Set.IsConvexPolytope.finite_faces`.
+The top-dimensional faces include `K` itself by `TauCeti.self_mem_faces`. -/
 theorem _root_.Set.IsConvexPolytope.sum_neg_one_pow_mul_ncard_faces_eq_one
     {K : TopologicalSpace.NonemptyCompacts E}
     (hK : IsConvexPolytope (K : Set E)) :

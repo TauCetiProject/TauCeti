@@ -59,6 +59,8 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 * `TauCeti.IsTessellation.faces_nonempty` and `TauCeti.IsTessellation.tessFaces_nonempty_iff`:
   in a space of dimension `d`, every cell of a tessellation has a `k`-face for every `k ≤ d`, so a
   tessellation has `k`-faces exactly for `k ≤ d`.
+* `TauCeti.self_mem_faces`: a nonempty compact set is its own face at the finrank of its
+  vector span.
 * `Set.Finite.faces`: finitely many exposed subsets imply
   finitely many `k`-faces.
 * `TauCeti.IsConvexPolyhedron.finite_faces` and `Set.IsConvexPolytope.finite_faces`: nonempty
@@ -121,6 +123,12 @@ def faces (k : ℕ) (K : NonemptyCompacts E) : Set (NonemptyCompacts E) :=
 theorem mem_faces {k : ℕ} {K F : NonemptyCompacts E} :
     F ∈ faces k K ↔ IsExposed ℝ (K : Set E) F ∧ finrank ℝ (vectorSpan ℝ (F : Set E)) = k :=
   Iff.rfl
+
+/-- Every nonempty compact set `K` is a `k`-face of itself when `k` is the finrank
+of its vector span. -/
+theorem self_mem_faces (K : NonemptyCompacts E) :
+    K ∈ faces (finrank ℝ (vectorSpan ℝ (K : Set E))) K :=
+  mem_faces.2 ⟨IsExposed.refl _, rfl⟩
 
 /-- If the exposed subsets of a nonempty compact set `K` form a finite set, then `K` has
 finitely many `k`-faces. -/
