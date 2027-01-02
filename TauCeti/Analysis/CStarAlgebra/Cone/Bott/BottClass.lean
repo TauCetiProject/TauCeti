@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Group.CocompactMap
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Analysis.CStarAlgebra.Cone.RotationLift
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital
-import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
+import TauCeti.Analysis.Matrix.ProjectionKZero.Unitization
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Idempotent
 
@@ -346,9 +346,7 @@ theorem zeroAtInftyComplexKZeroEquiv_bottClass : zeroAtInftyComplexKZeroEquiv bo
     rw [AddEquiv.symm_apply_eq, AddEquiv.trans_apply,
       UnitizationKZero.mapEquiv_doubleSuspensionEquiv_projectionClass_one]
   rw [zeroAtInftyComplexKZeroEquiv, AddEquiv.trans_apply, h, AddEquiv.trans_apply,
-    UnitizationKZero.projectionClass_def, UnitizationKZero.unitalEquiv_ofProjectionKZero,
-    ProjectionKZero.rankAddEquiv_of_mk]
-  simp
+    UnitizationKZero.rankAddEquiv_unitalEquiv_projectionClass_one]
 
 /-- The inverse of `K₀(C₀(ℂ)) ≃ ℤ` sends `n` to `n β`: the Bott class generates `K₀(C₀(ℂ))`. -/
 @[simp]

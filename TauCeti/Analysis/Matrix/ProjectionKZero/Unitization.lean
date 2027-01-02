@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
-public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Basic
-import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
+public import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
+public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.ProjectionClass
 
 /-!
 # Scalar ranks and nonunital K₀
@@ -18,6 +18,9 @@ ranks agree, padding the projections into opposite corners and conjugating the f
 a scalar unitary makes their scalar parts equal. This follows from
 `TauCeti.hasProjectionCancellation_rclike` and
 `TauCeti.UnitizationKZero.of_mk_sub_of_mk_mem_iff_exists_unitary_conj_scalar_parts_eq`.
+
+For `𝕜 = ℝ` or `ℂ` itself, the isomorphism of `K₀(𝕜)` with `ℤ` by the rank sends the class of the
+unit to `1` (`TauCeti.UnitizationKZero.rankAddEquiv_unitalEquiv_projectionClass_one`).
 
 ## References
 
@@ -45,5 +48,15 @@ theorem of_mk_sub_of_mk_mem_iff_scalar_rank_eq (hp : IsStarProjection p)
   rw [mem_iff, map_sub, sub_eq_zero, ← (ProjectionKZero.rankAddEquiv 𝕜).injective.eq_iff]
   simp only [augmentation_def, ProjectionKZero.map_of_mk, ProjectionKZero.rankAddEquiv_of_mk,
     Nat.cast_inj, NonUnitalStarRingHom.coe_ofClass]
+
+-- Not `@[simp]`: `unitalEquiv_apply` is a simp lemma, so the left-hand side is not in simp normal
+-- form.
+/-- **Normalization of the rank on `K₀(𝕜)`.** For `𝕜 = ℝ` or `ℂ` and `K₀(𝕜)` defined through the
+unitization over a commutative star ring `R`, the class of the unit has rank one. -/
+theorem rankAddEquiv_unitalEquiv_projectionClass_one (R 𝕜 : Type*) [RCLike 𝕜] [CommRing R]
+    [StarRing R] [Algebra R 𝕜] [StarModule R 𝕜] :
+    ProjectionKZero.rankAddEquiv 𝕜 (unitalEquiv R 𝕜 (projectionClass R (.one 𝕜))) = 1 := by
+  rw [projectionClass_one, unitalEquiv_ofProjectionKZero, ProjectionKZero.orderUnit_def,
+    ProjectionKZero.rankAddEquiv_of_mk_one, Nat.cast_one]
 
 end TauCeti.UnitizationKZero

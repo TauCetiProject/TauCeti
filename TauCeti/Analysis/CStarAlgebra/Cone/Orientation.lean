@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Cone.Basic
 public import TauCeti.Analysis.CStarAlgebra.Homotopy.KTheory
+public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Sum
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
+import TauCeti.Analysis.CStarAlgebra.Cone.KOneSuspension
+import TauCeti.Analysis.Complex.ReflectionHomotopy
 
 /-!
-# Orientation reversal on `K₁` of suspensions
+# Orientation reversal on the K-theory of suspensions
 
 A continuous map `γ : I → I` of the unit interval sending each endpoint to an endpoint induces a
 `⋆`-endomorphism `f ↦ f ∘ γ` of the suspension `SA = CStarSuspension A`, viewed as the loops
@@ -19,19 +22,34 @@ homotopy of such maps are homotopic (`TauCeti.CStarSuspension.reparamHomotopy`),
 the same maps on `K₀(SA)` and `K₁(SA)`.
 
 The orientation reversal `TauCeti.CStarSuspension.symmEquiv`, `f ↦ (t ↦ f (1 - t))`, is the
-reparametrization along `t ↦ 1 - t`, and it acts on `K₁(SA)` by inversion
-(`TauCeti.CStarSuspension.unitizationKOne_map_symmEquiv`). The proof deforms the identity and the
+reparametrization along `t ↦ 1 - t`, and it acts on `K₀(SA)` by negation and on `K₁(SA)` by
+inversion (`TauCeti.CStarSuspension.unitizationKZero_map_symmEquiv`,
+`TauCeti.CStarSuspension.unitizationKOne_map_symmEquiv`). The proof deforms the identity and the
 reversal to the reparametrizations along `a(t) = min(1, 2t)` and `b(t) = min(1, 2 - 2t)`, which
 have orthogonal ranges in `SA` and add up to the reparametrization along `t ↦ 1 - |1 - 2t|`; the
-latter contracts to the zero map. On `K₁` the orthogonal sum is the product of the two maps
-(`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`), so `[u] · [u ∘ (1 - ·)] = 1`.
+latter contracts to the zero map. On K-theory an orthogonal sum induces the sum of the two maps
+(`TauCeti.UnitizationKZero.map_apply_eq_add_of_orthogonal`,
+`TauCeti.UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero`), so `[u] · [u ∘ (1 - ·)] = 1` in
+`K₁(SA)`, and similarly in `K₀(SA)`.
+
+On the double suspension `S²A`, exchanging the two suspension coordinates is homotopic to reversing
+one of them (`TauCeti.CStarSuspension.flipStarAlgEquiv_homotopic_symmEquiv`): in the coordinate
+`z ∈ ℂ` of `TauCeti.CStarSuspension.doubleEquivComplex` both are reflections of the plane, which are
+joined by the proper homotopy `TauCeti.Complex.reflectionHomotopy`. So the exchange also acts by
+`-1` on the K-theory of `S²A`.
 
 ## Main declarations
 
 * `TauCeti.CStarSuspension.reparamHomotopy`: the homotopy between the reparametrizations along the
   two ends of a homotopy of maps of the unit interval.
-* `TauCeti.CStarSuspension.unitizationKOne_map_symmEquiv`: orientation reversal acts by inversion
-  on `K₁(SA)`.
+* `TauCeti.CStarSuspension.unitizationKZero_map_symmEquiv`,
+  `TauCeti.CStarSuspension.unitizationKOne_map_symmEquiv`: orientation reversal acts by negation on
+  `K₀(SA)` and by inversion on `K₁(SA)`.
+* `TauCeti.CStarSuspension.unitizationKZero_map_flipStarAlgEquiv`,
+  `TauCeti.CStarSuspension.unitizationKOne_map_flipStarAlgEquiv`: exchanging the two suspension
+  coordinates acts by negation on `K₀(S²A)` and by inversion on `K₁(S²A)`.
+* `TauCeti.CStarSuspension.unitizationKZero_map_map_flipStarAlgEquiv`: exchanging the two inner
+  coordinates of a triple suspension acts by negation on `K₀(S³A)`.
 -/
 
 public section
@@ -39,6 +57,7 @@ public section
 noncomputable section
 
 open Set unitInterval
+open scoped CStarAlgebra
 
 namespace TauCeti
 
@@ -182,41 +201,112 @@ private theorem left_right_tent (t : I) :
     rw [abs_of_nonpos (by linarith)]
     ring_nf
 
-/-- **Orientation reversal acts by inversion on `K₁` of a suspension.** For a class `x` of
-`K₁(SA)`, the reversal `symmEquiv : f ↦ (t ↦ f (1 - t))` sends `x` to `x⁻¹`. -/
-theorem unitizationKOne_map_symmEquiv (x : UnitizationKOne ℂ (CStarSuspension A)) :
-    UnitizationKOne.map (symmEquiv ℂ A).toNonUnitalStarAlgHom x = x⁻¹ := by
-  set α := reparam A (homotopyLeft.curry 0) (homotopyLeft_zero 0) (homotopyLeft_one 0)
-  set β := reparam A (homotopyRight.curry 0) (homotopyRight_zero 0) (homotopyRight_one 0)
-  set τ := reparam A (homotopyTent.curry 0) (homotopyTent_zero 0) (homotopyTent_one 0)
-  have hτ : ∀ f, τ f = α f + β f := fun f ↦ toUnitIntervalMap_injective <| by
-    ext t : 1
-    simp only [α, β, τ, toUnitIntervalMap_reparam, map_add, add_apply,
+variable (A) in
+/-- The identity and the orientation reversal of `SA` are homotopic to `⋆`-endomorphisms `α` and
+`β` with orthogonal ranges whose sum is null-homotopic. -/
+private theorem exists_orthogonal_homotopic_id_symmEquiv :
+    ∃ α β τ : CStarSuspension A →⋆ₙₐ[ℂ] CStarSuspension A, (∀ f, τ f = α f + β f) ∧
+      (∀ f g, α f * β g = 0) ∧ NonUnitalStarAlgHom.Homotopic α (.id ℂ _) ∧
+      NonUnitalStarAlgHom.Homotopic β (symmEquiv ℂ A).toNonUnitalStarAlgHom ∧
+      NonUnitalStarAlgHom.Homotopic τ 0 := by
+  have hα := (reparamHomotopy A homotopyLeft homotopyLeft_zero homotopyLeft_one).homotopic
+  have hβ := (reparamHomotopy A homotopyRight homotopyRight_zero homotopyRight_one).homotopic
+  have hτ := (reparamHomotopy A homotopyTent homotopyTent_zero homotopyTent_one).homotopic
+  simp_rw [homotopyLeft_curry_one, reparam_id] at hα
+  simp_rw [homotopyRight_curry_one, reparam_symm] at hβ
+  simp_rw [homotopyTent_curry_one, reparam_zero] at hτ
+  refine ⟨_, _, _, fun f ↦ toUnitIntervalMap_injective ?_,
+    fun f g ↦ toUnitIntervalMap_injective ?_, hα, hβ, hτ⟩
+  · ext t : 1
+    simp only [toUnitIntervalMap_reparam, map_add, add_apply,
       ContinuousMap.comp_apply, ContinuousMap.curry_apply]
     rcases left_right_tent t with ⟨h, ht⟩ | ⟨h, ht⟩ <;> simp [h, ht]
-  have hαβ : ∀ f g, α f * β g = 0 := fun f g ↦ toUnitIntervalMap_injective <| by
-    ext t : 1
-    simp only [α, β, toUnitIntervalMap_reparam, map_mul, map_zero, mul_apply,
+  · ext t : 1
+    simp only [toUnitIntervalMap_reparam, map_mul, map_zero, mul_apply,
       ContinuousMap.comp_apply, ContinuousMap.curry_apply, zero_apply]
     rcases left_right_tent t with ⟨h, -⟩ | ⟨h, -⟩ <;> simp [h]
-  have hα : UnitizationKOne.map α = MonoidHom.id _ := by
-    rw [NonUnitalStarAlgHom.Homotopic.unitizationKOne_map_eq
-      ⟨reparamHomotopy A homotopyLeft homotopyLeft_zero homotopyLeft_one⟩]
-    simp_rw [homotopyLeft_curry_one, reparam_id, UnitizationKOne.map_id]
-  have hβ : UnitizationKOne.map β = UnitizationKOne.map (symmEquiv ℂ A).toNonUnitalStarAlgHom := by
-    rw [NonUnitalStarAlgHom.Homotopic.unitizationKOne_map_eq
-      ⟨reparamHomotopy A homotopyRight homotopyRight_zero homotopyRight_one⟩]
-    simp_rw [homotopyRight_curry_one, reparam_symm]
-  have hτ' : UnitizationKOne.map τ = 1 := by
-    have h : NonUnitalStarAlgHom.Homotopic τ _ :=
-      ⟨reparamHomotopy A homotopyTent homotopyTent_zero homotopyTent_one⟩
-    simp_rw [homotopyTent_curry_one, reparam_zero] at h
-    exact h.unitizationKOne_map_eq_one
+
+/-- **Orientation reversal acts by negation on `K₀` of a suspension.** For a class `x` of
+`K₀(SA)`, the reversal `symmEquiv : f ↦ (t ↦ f (1 - t))` sends `x` to `-x`. -/
+@[simp]
+theorem unitizationKZero_map_symmEquiv (x : UnitizationKZero ℂ (CStarSuspension A)) :
+    UnitizationKZero.map (symmEquiv ℂ A).toNonUnitalStarAlgHom x = -x := by
+  obtain ⟨α, β, τ, hτ, hαβ, hα, hβ, hτ'⟩ := exists_orthogonal_homotopic_id_symmEquiv A
+  have h := UnitizationKZero.map_apply_eq_add_of_orthogonal hτ hαβ x
+  rw [hτ'.unitizationKZero_map_eq_zero, hα.unitizationKZero_map_eq, hβ.unitizationKZero_map_eq,
+    UnitizationKZero.map_id, zero_apply, AddMonoidHom.id_apply] at h
+  exact eq_neg_of_add_eq_zero_right h.symm
+
+/-- **Orientation reversal acts by inversion on `K₁` of a suspension.** For a class `x` of
+`K₁(SA)`, the reversal `symmEquiv : f ↦ (t ↦ f (1 - t))` sends `x` to `x⁻¹`. -/
+@[simp]
+theorem unitizationKOne_map_symmEquiv (x : UnitizationKOne ℂ (CStarSuspension A)) :
+    UnitizationKOne.map (symmEquiv ℂ A).toNonUnitalStarAlgHom x = x⁻¹ := by
+  obtain ⟨α, β, τ, hτ, hαβ, hα, hβ, hτ'⟩ := exists_orthogonal_homotopic_id_symmEquiv A
   have h := UnitizationKOne.map_apply_eq_mul_of_mul_eq_zero hτ hαβ x
-  rw [hτ', hα, hβ, one_apply, MonoidHom.id_apply] at h
+  rw [hτ'.unitizationKOne_map_eq_one, hα.unitizationKOne_map_eq, hβ.unitizationKOne_map_eq,
+    UnitizationKOne.map_id, one_apply, MonoidHom.id_apply] at h
   exact eq_inv_of_mul_eq_one_right h.symm
 
 end Orientation
+
+section Flip
+
+/-- **Exchanging two suspension coordinates is homotopic to reversing one of them.** On the double
+suspension `S²A`, the exchange `f ↦ (s ↦ t ↦ f t s)` is homotopic to the orientation reversal of the
+outer coordinate: both are reflections of the plane, and a rotation joins them. -/
+theorem flipStarAlgEquiv_homotopic_symmEquiv (𝕜 A : Type*) [Monoid 𝕜] [NonUnitalNormedRing A]
+    [StarAddMonoid A] [NormedStarGroup A] [DistribMulAction 𝕜 A] [ContinuousConstSMul 𝕜 A] :
+    NonUnitalStarAlgHom.Homotopic
+      (ZeroAtInftyContinuousMap.flipStarAlgEquiv 𝕜 (Ioo (0 : ℝ) 1) (Ioo (0 : ℝ) 1)
+        A).toNonUnitalStarAlgHom
+      (symmEquiv 𝕜 (CStarSuspension A)).toNonUnitalStarAlgHom := by
+  let e := doubleEquivComplex 𝕜 A
+  -- the two ends of `reflectionHomotopy`, as cocompact maps
+  let g (r : I) : CocompactMap ℂ ℂ :=
+    (Complex.conjReflection (Circle.exp (Real.pi * (1 + r) / 2))).toHomeomorph.toCocompactMap
+  have hg (r : I) (z : ℂ) : Complex.reflectionHomotopy (r, z) = g r z :=
+    Complex.reflectionHomotopy_apply (r, z)
+  have he : Continuous e.symm.toNonUnitalStarAlgHom :=
+    (isometry_doubleEquivComplex.right_inv e.apply_symm_apply).continuous
+  have h := ((NonUnitalStarAlgHom.Homotopy.ofCocompactMap (𝕜 := 𝕜) (A := A)
+    Complex.reflectionHomotopy (hg 0) (hg 1)).homotopic.compRight
+      e.toNonUnitalStarAlgHom).compLeft e.symm.toNonUnitalStarAlgHom he
+  convert h using 1
+  · ext f s t
+    simp [e, ← hg, -iooZeroOneHomeomorphReal_apply]
+  · ext f s t
+    simp [e, ← hg, ← iooZeroOneHomeomorphReal_iooSymmHomeomorph, -iooZeroOneHomeomorphReal_apply]
+
+/-- **Exchanging two suspension coordinates acts by negation on `K₀`** of the double suspension. -/
+@[simp]
+theorem unitizationKZero_map_flipStarAlgEquiv
+    (x : UnitizationKZero ℂ (CStarSuspension (CStarSuspension A))) :
+    UnitizationKZero.map (ZeroAtInftyContinuousMap.flipStarAlgEquiv ℂ (Ioo (0 : ℝ) 1)
+      (Ioo (0 : ℝ) 1) A).toNonUnitalStarAlgHom x = -x := by
+  rw [(flipStarAlgEquiv_homotopic_symmEquiv ℂ A).unitizationKZero_map_eq,
+    unitizationKZero_map_symmEquiv]
+
+/-- **Exchanging two suspension coordinates acts by inversion on `K₁`** of the double suspension. -/
+@[simp]
+theorem unitizationKOne_map_flipStarAlgEquiv
+    (x : UnitizationKOne ℂ (CStarSuspension (CStarSuspension A))) :
+    UnitizationKOne.map (ZeroAtInftyContinuousMap.flipStarAlgEquiv ℂ (Ioo (0 : ℝ) 1)
+      (Ioo (0 : ℝ) 1) A).toNonUnitalStarAlgHom x = x⁻¹ := by
+  rw [(flipStarAlgEquiv_homotopic_symmEquiv ℂ A).unitizationKOne_map_eq,
+    unitizationKOne_map_symmEquiv]
+
+/-- **Exchanging the two inner coordinates of a triple suspension acts by negation on `K₀`.** -/
+@[simp]
+theorem unitizationKZero_map_map_flipStarAlgEquiv
+    (x : UnitizationKZero ℂ (CStarSuspension (CStarSuspension (CStarSuspension A)))) :
+    UnitizationKZero.map (CStarSuspension.map (ZeroAtInftyContinuousMap.flipStarAlgEquiv ℂ
+      (Ioo (0 : ℝ) 1) (Ioo (0 : ℝ) 1) A).toNonUnitalStarAlgHom) x = -x := by
+  obtain ⟨y, rfl⟩ := (UnitizationKOne.suspensionEquiv _).surjective x
+  rw [← UnitizationKOne.suspensionEquiv_map, ← map_neg, MonoidHom.toAdditive_apply_apply,
+    unitizationKOne_map_flipStarAlgEquiv, ofMul_inv, ofMul_toMul]
+
+end Flip
 
 end CStarSuspension
 

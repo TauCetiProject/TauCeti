@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.CStarAlgebra.Cone.Bott.DoubleSuspension
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ExternalProduct.KOne
-import TauCeti.Analysis.CStarAlgebra.Cone.Bott.DoubleSuspension
 import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Stability
 import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
 import TauCeti.GroupTheory.Automorphism.InfiniteCyclic
@@ -33,6 +33,12 @@ is needed.
 * `TauCeti.UnitizationKZero.bott_eq_externalProductKZero`: `b(x) = b[1] × x`.
 * `TauCeti.UnitizationKZero.map_externalProductKZero_bott`,
   `TauCeti.UnitizationKZero.map_externalProductKOne_bott`: `b(x) × y = b(x × y) = x × b(y)`.
+* `TauCeti.UnitizationKZero.doubleSuspensionEquiv_externalProduct_left`,
+  `TauCeti.UnitizationKZero.doubleSuspensionEquiv_externalProduct_right`:
+  `Φ(x × y) = Φ(x) × y = x × Φ(y)` on `K₀ × K₀`, for the periodicity isomorphism
+  `Φ : K₀(D) ≃ K₀(S²D)`.
+* `TauCeti.UnitizationKOne.doubleSuspensionEquiv_externalProduct`: `Φ(x × y) = θ(x) × θ(y)` on
+  `K₁ × K₁`.
 * `TauCeti.UnitizationKOne.map_externalProduct_bott_bott`: `b[1] × b[1] = θ(b[1])`.
 * `TauCeti.UnitizationKOne.map_assoc_externalProduct`,
   `TauCeti.UnitizationKOne.map_assoc_externalProduct_externalProductKZero`,
@@ -134,9 +140,49 @@ theorem map_externalProductKOne_bott (x : UnitizationKZero ℂ A) (y : Unitizati
   congr 3
   exact starAlgHom_ext fun a f ↦ by ext t; simp
 
+/-- **Periodicity is compatible with the external product on the left**: `Φ(x × y) = Φ(x) × y` for
+`x ∈ K₀(A)` and `y ∈ K₀(B)`, where `Φ : K₀(D) ≃ K₀(S²D)` and both suspension coordinates are moved
+out of the left factor. -/
+theorem doubleSuspensionEquiv_externalProduct_left (x : UnitizationKZero ℂ A)
+    (y : UnitizationKZero ℂ B) :
+    doubleSuspensionEquiv _ (externalProduct A B x y) =
+      map ((CStarSuspension.map (minTensorLeftEquiv A B).toNonUnitalStarAlgHom).comp
+          (minTensorLeftEquiv (CStarSuspension A) B).toNonUnitalStarAlgHom)
+        (externalProduct _ B (doubleSuspensionEquiv A x) y) := by
+  simp only [doubleSuspensionEquiv_apply]
+  rw [← map_externalProductKZero_bott, UnitizationKOne.suspensionEquiv_map,
+    UnitizationKOne.suspensionEquiv_externalProductKZero, map_map]
+
+/-- **Periodicity is compatible with the external product on the right**: `Φ(x × y) = x × Φ(y)` for
+`x ∈ K₀(A)` and `y ∈ K₀(B)`, where `Φ : K₀(D) ≃ K₀(S²D)` and both suspension coordinates are moved
+out of the right factor. -/
+theorem doubleSuspensionEquiv_externalProduct_right (x : UnitizationKZero ℂ A)
+    (y : UnitizationKZero ℂ B) :
+    doubleSuspensionEquiv _ (externalProduct A B x y) =
+      map ((CStarSuspension.map (minTensorRightEquiv A B).toNonUnitalStarAlgHom).comp
+          (minTensorRightEquiv A (CStarSuspension B)).toNonUnitalStarAlgHom)
+        (externalProduct A _ x (doubleSuspensionEquiv B y)) := by
+  simp only [doubleSuspensionEquiv_apply]
+  rw [← map_externalProductKOne_bott, UnitizationKOne.suspensionEquiv_map,
+    suspensionEquiv_externalProductKOne, map_map]
+
 end UnitizationKZero
 
 namespace UnitizationKOne
+
+/-- **The product `K₁ × K₁ → K₀` in terms of suspensions**: `Φ(x × y) = θ(x) × θ(y)` for
+`x ∈ K₁(A)` and `y ∈ K₁(B)`, where `θ : K₁(D) ≃ K₀(SD)` and `Φ : K₀(D) ≃ K₀(S²D)`. The suspension
+coordinate of `SA` becomes the inner coordinate of `S²(A ⊗min B)`, and that of `SB` the outer
+one. -/
+theorem doubleSuspensionEquiv_externalProduct (x : Additive (UnitizationKOne ℂ A))
+    (y : Additive (UnitizationKOne ℂ B)) :
+    UnitizationKZero.doubleSuspensionEquiv _ (externalProduct A B x y) =
+      UnitizationKZero.map
+        ((CStarSuspension.map (minTensorLeftEquiv A B).toNonUnitalStarAlgHom).comp
+          (minTensorRightEquiv (CStarSuspension A) B).toNonUnitalStarAlgHom)
+        (UnitizationKZero.externalProduct _ _ (suspensionEquiv A x) (suspensionEquiv B y)) := by
+  rw [UnitizationKZero.doubleSuspensionEquiv_apply, bott_externalProduct, suspensionEquiv_map,
+    UnitizationKZero.suspensionEquiv_externalProductKOne, UnitizationKZero.map_map]
 
 /-- `K₁(Sℂ ⊗min Sℂ ⊗min Sℂ)` is infinite cyclic, by Bott periodicity. -/
 private def suspensionThreefoldEquiv :
