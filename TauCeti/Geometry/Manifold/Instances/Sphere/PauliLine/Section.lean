@@ -45,8 +45,9 @@ transition `TauCeti.ComplexProjectiveSpace.hopfTransition 0 1`.
 
 * `TauCeti.coe_pauliSection_one_eq_smul`: `s₁ = g s₀`.
 * `TauCeti.pauliConnection_pauliSection`: `∇ s_k = θ_k ⊗ i s_k`.
-* `TauCeti.pauliPhaseForm_pauliSection_zero`, `TauCeti.pauliPhaseForm_pauliSection_one`: the
-  one-forms `θ₀` and `θ₁`.
+* `TauCeti.pauliPhaseForm_pauliSection`: the one-form `θ_k`, with
+  `TauCeti.pauliPhaseForm_pauliSection_zero` and `TauCeti.pauliPhaseForm_pauliSection_one` for the
+  two values of `k`.
 * `TauCeti.pauliPhaseForm_pauliSection_one_sub_zero`: `θ₁ - θ₀ = Im (g⁻¹ dg)`.
 * `TauCeti.coe_pauliSection_hopfMap_hopfSection`, `TauCeti.pauliTransition_hopfMap_hopfSection`: the
   comparison with the Hopf bundle.
@@ -98,54 +99,53 @@ private theorem pauliProjection_one_zero (ε : ℤˣ) (x : S²) :
   rw [pauliProjection_single_apply, pauli_apply]
   simp
 
-private theorem pauliProjection_one_one (ε : ℤˣ) (x : S²) :
-    pauliProjection ε x (EuclideanSpace.single 1 1) 1 =
-      2⁻¹ * (1 - ((ε : ℤ) : ℂ) * ((x : ℝ³) 2 : ℂ)) := by
+/-- The `k`th entry of `P_ε(x) e_k`, with the sign `+1` for `k = 0` and `-1` for `k = 1`. -/
+private theorem pauliProjection_single_self (ε : ℤˣ) (x : S²) (k : Fin 2) :
+    pauliProjection ε x (EuclideanSpace.single k 1) k =
+      (((1 + (![1, -1] : Fin 2 → ℝ) k * ((ε : ℤ) : ℝ) * (x : ℝ³) 2) / 2 : ℝ) : ℂ) := by
   rw [pauliProjection_single_apply, pauli_apply]
-  simp [sub_eq_add_neg]
+  fin_cases k <;> simp <;> ring
 
-/-- The squared norm of `P_ε(x) e_k` is its `k`th entry. -/
-private theorem norm_sq_pauliProjection_single {ε : ℤˣ} {x : S²} {k : Fin 2} {r : ℝ}
-    (h : pauliProjection ε x (EuclideanSpace.single k 1) k = (r : ℂ)) :
-    ‖pauliProjection ε x (EuclideanSpace.single k 1)‖ ^ 2 = r := by
-  have h' : ⟪pauliProjection ε x (EuclideanSpace.single k 1),
-      pauliProjection ε x (EuclideanSpace.single k 1)⟫_ℂ = (r : ℂ) := by
-    rw [inner_pauliProjection, pauliProjection_apply_apply, EuclideanSpace.inner_single_left,
-      map_one, one_mul, h]
-  rw [← real_inner_self_eq_norm_sq, inner_real_eq_re_inner ℂ, h']
-  exact Complex.ofReal_re r
+/-- `‖P_ε(x) e_k‖² = (1 + δ ε x₂) / 2`, where `δ = 1` for `k = 0` and `δ = -1` for `k = 1`. -/
+theorem norm_sq_pauliProjection_single (ε : ℤˣ) (x : S²) (k : Fin 2) :
+    ‖pauliProjection ε x (EuclideanSpace.single k 1)‖ ^ 2 =
+      (1 + (![1, -1] : Fin 2 → ℝ) k * ((ε : ℤ) : ℝ) * (x : ℝ³) 2) / 2 := by
+  rw [← real_inner_self_eq_norm_sq, inner_real_eq_re_inner ℂ, inner_pauliProjection,
+    pauliProjection_apply_apply, EuclideanSpace.inner_single_left, map_one, one_mul,
+    pauliProjection_single_self]
+  exact Complex.ofReal_re _
 
 /-- `‖P_ε(x) e₀‖² = (1 + ε x₂) / 2`. -/
 theorem norm_sq_pauliProjection_single_zero (ε : ℤˣ) (x : S²) :
     ‖pauliProjection ε x (EuclideanSpace.single 0 1)‖ ^ 2 =
-      (1 + ((ε : ℤ) : ℝ) * (x : ℝ³) 2) / 2 :=
-  norm_sq_pauliProjection_single <| by
-    rw [pauliProjection_zero_zero, div_eq_inv_mul]
-    push_cast
-    ring
+      (1 + ((ε : ℤ) : ℝ) * (x : ℝ³) 2) / 2 := by
+  simpa using norm_sq_pauliProjection_single ε x 0
 
 /-- `‖P_ε(x) e₁‖² = (1 - ε x₂) / 2`. -/
 theorem norm_sq_pauliProjection_single_one (ε : ℤˣ) (x : S²) :
     ‖pauliProjection ε x (EuclideanSpace.single 1 1)‖ ^ 2 =
-      (1 - ((ε : ℤ) : ℝ) * (x : ℝ³) 2) / 2 :=
-  norm_sq_pauliProjection_single <| by
-    rw [pauliProjection_one_one, div_eq_inv_mul]
-    push_cast
-    ring
+      (1 - ((ε : ℤ) : ℝ) * (x : ℝ³) 2) / 2 := by
+  simpa [← sub_eq_add_neg] using norm_sq_pauliProjection_single ε x 1
+
+/-- `P_ε(x) e_k` does not vanish away from the pole `x₂ = -δ ε`, where `δ = 1` for `k = 0` and
+`δ = -1` for `k = 1`. -/
+theorem pauliProjection_single_ne_zero_iff {ε : ℤˣ} {x : S²} {k : Fin 2} :
+    pauliProjection ε x (EuclideanSpace.single k 1) ≠ 0 ↔
+      1 + (![1, -1] : Fin 2 → ℝ) k * ((ε : ℤ) : ℝ) * (x : ℝ³) 2 ≠ 0 := by
+  rw [← norm_ne_zero_iff, ← pow_ne_zero_iff two_ne_zero, norm_sq_pauliProjection_single]
+  exact ⟨fun h h₀ ↦ h (by rw [h₀, zero_div]), fun h ↦ div_ne_zero h two_ne_zero⟩
 
 /-- `P_ε(x) e₀` does not vanish away from the pole `x₂ = -ε`. -/
 theorem pauliProjection_single_zero_ne_zero_iff {ε : ℤˣ} {x : S²} :
     pauliProjection ε x (EuclideanSpace.single 0 1) ≠ 0 ↔
       1 + ((ε : ℤ) : ℝ) * (x : ℝ³) 2 ≠ 0 := by
-  rw [← norm_ne_zero_iff, ← pow_ne_zero_iff two_ne_zero, norm_sq_pauliProjection_single_zero]
-  exact ⟨fun h h₀ ↦ h (by rw [h₀, zero_div]), fun h ↦ div_ne_zero h two_ne_zero⟩
+  simpa using pauliProjection_single_ne_zero_iff (ε := ε) (x := x) (k := 0)
 
 /-- `P_ε(x) e₁` does not vanish away from the pole `x₂ = ε`. -/
 theorem pauliProjection_single_one_ne_zero_iff {ε : ℤˣ} {x : S²} :
     pauliProjection ε x (EuclideanSpace.single 1 1) ≠ 0 ↔
       1 - ((ε : ℤ) : ℝ) * (x : ℝ³) 2 ≠ 0 := by
-  rw [← norm_ne_zero_iff, ← pow_ne_zero_iff two_ne_zero, norm_sq_pauliProjection_single_one]
-  exact ⟨fun h h₀ ↦ h (by rw [h₀, zero_div]), fun h ↦ div_ne_zero h two_ne_zero⟩
+  simpa [← sub_eq_add_neg] using pauliProjection_single_ne_zero_iff (ε := ε) (x := x) (k := 1)
 
 private theorem contMDiff_pauliProjection_const (ε : ℤˣ) (w : ℂ²) :
     ContMDiff (𝓡 2) 𝓘(ℝ, ℂ²) ∞ fun x ↦ pauliProjection ε x w :=
@@ -277,7 +277,7 @@ theorem pauliConnection_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
     ((eventually_pauliProjection_ne_zero h).mono fun y hy ↦ norm_pauliSection hy) v
 
 /-- The one-form of `s_k` in terms of `P_ε e_k`. -/
-private theorem pauliPhaseForm_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
+private theorem pauliPhaseForm_pauliSection_eq_inner {ε : ℤˣ} {k : Fin 2} {x : S²}
     (h : pauliProjection ε x (EuclideanSpace.single k 1) ≠ 0) (v : TangentSpace (𝓡 2) x) :
     pauliPhaseForm ε (pauliSection ε k) x v =
       (‖pauliProjection ε x (EuclideanSpace.single k 1)‖ ^ 2)⁻¹ *
@@ -307,8 +307,8 @@ private theorem pauliPhaseForm_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
   rw [hs, hphase, _root_.smul_apply, smul_eq_mul, pauliPhaseForm_apply]
   simp only [g, u, coe_rangeRetraction_apply, mvfderiv_pauliProjection_apply, inv_pow]
 
-/-- The pairing of `P_ε(x) e_k` with its derivative in the direction `y`, from the product formula for
-the Pauli operators. -/
+/-- The pairing of `P_ε(x) e_k` with its derivative in the direction `y`, from the product formula
+for the Pauli operators. -/
 private theorem im_inner_pauliProjection_single (ε : ℤˣ) (x : S²) (k : Fin 2) (y : ℝ³) :
     (⟪pauliProjection ε x (EuclideanSpace.single k 1),
       (((ε : ℤ) : ℝ) / 2) • pauliCLM y (EuclideanSpace.single k 1)⟫_ℂ).im =
@@ -318,19 +318,29 @@ private theorem im_inner_pauliProjection_single (ε : ℤˣ) (x : S²) (k : Fin 
   simp only [PiLp.smul_apply, PiLp.add_apply, pauliCLM_single_apply]
   rcases Int.units_eq_one_or ε with rfl | rfl <;> fin_cases k <;> simp [pauli_apply] <;> ring
 
+/-- **The connection form of `s_k`** is `δ (x₀ dx₁ - x₁ dx₀) / (2 (1 + δ ε x₂))`, where `δ = 1`
+for `k = 0` and `δ = -1` for `k = 1`. -/
+theorem pauliPhaseForm_pauliSection {ε : ℤˣ} {k : Fin 2} {x : S²}
+    (h : 1 + (![1, -1] : Fin 2 → ℝ) k * ((ε : ℤ) : ℝ) * (x : ℝ³) 2 ≠ 0)
+    (v : TangentSpace (𝓡 2) x) :
+    pauliPhaseForm ε (pauliSection ε k) x v =
+      (![1, -1] : Fin 2 → ℝ) k * ((x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0) /
+        (2 * (1 + (![1, -1] : Fin 2 → ℝ) k * ((ε : ℤ) : ℝ) * (x : ℝ³) 2)) := by
+  have h' : (pauli (ofLp (x : ℝ³) ⨯₃ ofLp (dι x v)) k k).re =
+      (![1, -1] : Fin 2 → ℝ) k * ((x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0) := by
+    fin_cases k <;> simp [pauli_apply, cross_apply]
+  rw [pauliPhaseForm_pauliSection_eq_inner (pauliProjection_single_ne_zero_iff.2 h),
+    norm_sq_pauliProjection_single, im_inner_pauliProjection_single, h', inv_div,
+    div_mul_div_comm, div_eq_div_iff (mul_ne_zero h four_ne_zero) (mul_ne_zero two_ne_zero h)]
+  ring
+
 /-- **The connection form of `s₀`** is `(x₀ dx₁ - x₁ dx₀) / (2 (1 + ε x₂))`. -/
 theorem pauliPhaseForm_pauliSection_zero {ε : ℤˣ} {x : S²}
     (h : 1 + ((ε : ℤ) : ℝ) * (x : ℝ³) 2 ≠ 0) (v : TangentSpace (𝓡 2) x) :
     pauliPhaseForm ε (pauliSection ε 0) x v =
       ((x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0) /
         (2 * (1 + ((ε : ℤ) : ℝ) * (x : ℝ³) 2)) := by
-  have h' : (pauli (ofLp (x : ℝ³) ⨯₃ ofLp (dι x v)) 0 0).re =
-      (x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0 := by
-    simp [pauli_apply, cross_apply]
-  rw [pauliPhaseForm_pauliSection (pauliProjection_single_zero_ne_zero_iff.2 h),
-    norm_sq_pauliProjection_single_zero, im_inner_pauliProjection_single, h', inv_div,
-    div_mul_div_comm, div_eq_div_iff (mul_ne_zero h four_ne_zero) (mul_ne_zero two_ne_zero h)]
-  ring
+  simpa using pauliPhaseForm_pauliSection (k := 0) (by simpa using h) v
 
 /-- **The connection form of `s₁`** is `-(x₀ dx₁ - x₁ dx₀) / (2 (1 - ε x₂))`. -/
 theorem pauliPhaseForm_pauliSection_one {ε : ℤˣ} {x : S²}
@@ -338,13 +348,8 @@ theorem pauliPhaseForm_pauliSection_one {ε : ℤˣ} {x : S²}
     pauliPhaseForm ε (pauliSection ε 1) x v =
       -((x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0) /
         (2 * (1 - ((ε : ℤ) : ℝ) * (x : ℝ³) 2)) := by
-  have h' : (pauli (ofLp (x : ℝ³) ⨯₃ ofLp (dι x v)) 1 1).re =
-      -((x : ℝ³) 0 * (dι x v) 1 - (x : ℝ³) 1 * (dι x v) 0) := by
-    simp [pauli_apply, cross_apply]
-  rw [pauliPhaseForm_pauliSection (pauliProjection_single_one_ne_zero_iff.2 h),
-    norm_sq_pauliProjection_single_one, im_inner_pauliProjection_single, h', inv_div,
-    div_mul_div_comm, div_eq_div_iff (mul_ne_zero h four_ne_zero) (mul_ne_zero two_ne_zero h)]
-  ring
+  simpa [← sub_eq_add_neg] using
+    pauliPhaseForm_pauliSection (k := 1) (by simpa [← sub_eq_add_neg] using h) v
 
 /-- The transition phase is smooth where both sections are unit vectors. -/
 theorem contMDiffAt_pauliTransition {ε : ℤˣ} {x : S²}

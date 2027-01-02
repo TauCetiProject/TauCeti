@@ -89,11 +89,11 @@ theorem _root_.NormedSpace.normalize_eq_div_norm {𝕜 : Type*} [NormedField �
     (x : 𝕜) : normalize x = x / algebraMap ℝ 𝕜 ‖x‖ := by
   rw [normalize, Algebra.smul_def, map_inv₀, div_eq_inv_mul]
 
-/-- Normalizing a scalar multiple over a normed field extension of ℝ separates its scalar phase
-from its vector direction, including at zero. -/
-theorem _root_.NormedSpace.normalize_smul_of_tower {𝕜 : Type*}
-    [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 E]
-    [IsScalarTower ℝ 𝕜 E] (w : 𝕜) (p : E) :
+/-- Normalizing a scalar multiple separates its scalar phase from its vector direction, including at
+zero, for scalars in a normed real algebra whose action multiplies norms, such as `ℂ` or `ℍ`. -/
+theorem _root_.NormedSpace.normalize_smul_of_tower {A : Type*}
+    [NormedRing A] [NormedAlgebra ℝ A] [Module A E] [NormSMulClass A E]
+    [IsScalarTower ℝ A E] (w : A) (p : E) :
     normalize (w • p) = normalize w • normalize p := by
   simp only [NormedSpace.normalize, norm_smul, mul_inv]
   rw [mul_smul, smul_comm ‖p‖⁻¹ w, smul_assoc]

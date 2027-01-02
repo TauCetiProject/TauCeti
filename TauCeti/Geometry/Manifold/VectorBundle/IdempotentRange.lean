@@ -33,7 +33,7 @@ See Kato, *Perturbation Theory for Linear Operators*, Chapter I, §4.6.
 public section
 
 open Bundle Set
-open scoped Manifold ContDiff Ring InnerProductSpace
+open scoped Manifold ContDiff Ring InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -407,6 +407,45 @@ theorem rangeInclusion_comp_rangeRetraction (x : B) :
     (rangeInclusion_apply 𝕜 (p := p) x (rangeRetraction 𝕜 p x w)).trans
       (coe_rangeRetraction_apply 𝕜 (p := p) x w)
 
+omit [ChartedSpace HB B] in
+/-- Near `x`, the coordinate expression of the inclusion of the range bundle is one of the charts
+`inclusionChart`. -/
+private theorem exists_inCoordinates_rangeInclusion_eventuallyEq
+    (hp : Continuous p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) (x : B) :
+    let _ := rangeFiberBundle hp hidem hF'
+    let _ := rangeVectorBundle hp hidem hF'
+    let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+    ∃ (z : B) (φ : F' ≃L[𝕜'] (p z).range),
+      (fun y ↦ ContinuousLinearMap.inCoordinates F' (fun x ↦ (p x).range) F (Bundle.Trivial B F)
+        x y x y (rangeInclusion 𝕜 p y)) =ᶠ[𝓝 x] inclusionChart (𝕜 := 𝕜) p z φ := by
+  let _ := rangeFiberBundle hp hidem hF'
+  let _ := rangeVectorBundle hp hidem hF'
+  let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+  dsimp only
+  let e := trivializationAt F' (fun y ↦ (p y).range) x
+  have heAtlas : MemTrivializationAtlas e := inferInstance
+  obtain ⟨z, φ, he⟩ :=
+    (mem_trivializationAtlas_rangeFiberBundle_iff hp hidem hF' e).mp heAtlas.out
+  change rangeTrivialization hp hidem z φ =
+    trivializationAt F' (fun y ↦ (p y).range) x at he
+  have hx : x ∈ (rangeTrivialization hp hidem z φ).baseSet := by
+    rw [he]
+    exact mem_baseSet_trivializationAt F' (fun y ↦ (p y).range) x
+  refine ⟨z, φ, ?_⟩
+  filter_upwards [(rangeTrivialization hp hidem z φ).open_baseSet.mem_nhds hx] with y hy
+  ext v
+  have hy' : y ∈ (trivializationAt F' (fun y ↦ (p y).range) x).baseSet := by
+    rw [← he]
+    exact hy
+  rw [inclusionChart_apply hp hidem]
+  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
+    Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
+    ContinuousLinearMap.comp_apply, rangeInclusion_apply]
+  rw [Trivialization.symmL_apply _ hy', ← he]
+  exact congrArg (fun w : TotalSpace F' (fun y ↦ (p y).range) ↦ (w.snd : F))
+    ((rangeTrivialization hp hidem z φ).mk_symm hy v)
+
 /-- The inclusion of the range bundle in the trivial bundle is `C^n`. -/
 theorem contMDiff_rangeInclusion
     (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
@@ -419,33 +458,35 @@ theorem contMDiff_rangeInclusion
   let _ := rangeFiberBundle hp.continuous hidem hF'
   let _ := rangeVectorBundle hp.continuous hidem hF'
   let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
-  let _ := rangeContMDiffVectorBundle hp hidem hF'
   dsimp only
   intro x
   rw [contMDiffAt_hom_bundle]
-  refine ⟨contMDiffAt_id, ?_⟩
-  let e := trivializationAt F' (fun y ↦ (p y).range) x
-  have heAtlas : MemTrivializationAtlas e := inferInstance
-  obtain ⟨z, φ, he⟩ :=
-    (mem_trivializationAtlas_rangeFiberBundle_iff hp.continuous hidem hF' e).mp heAtlas.out
-  change rangeTrivialization hp.continuous hidem z φ =
-    trivializationAt F' (fun y ↦ (p y).range) x at he
-  have hx : x ∈ (rangeTrivialization hp.continuous hidem z φ).baseSet := by
-    rw [he]
-    exact mem_baseSet_trivializationAt F' (fun y ↦ (p y).range) x
-  refine (contMDiff_inclusionChart hp z φ x).congr_of_eventuallyEq ?_
-  filter_upwards [(rangeTrivialization hp.continuous hidem z φ).open_baseSet.mem_nhds hx] with y hy
-  ext v
-  have hy' : y ∈ (trivializationAt F' (fun y ↦ (p y).range) x).baseSet := by
-    rw [← he]
-    exact hy
-  rw [inclusionChart_apply hp.continuous hidem]
-  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
-    ContinuousLinearMap.comp_apply, rangeInclusion_apply]
-  rw [Trivialization.symmL_apply _ hy', ← he]
-  exact congrArg (fun w : TotalSpace F' (fun y ↦ (p y).range) ↦ (w.snd : F))
-    ((rangeTrivialization hp.continuous hidem z φ).mk_symm hy v)
+  obtain ⟨z, φ, h⟩ :=
+    exists_inCoordinates_rangeInclusion_eventuallyEq (𝕜 := 𝕜) hp.continuous hidem hF' x
+  exact ⟨contMDiffAt_id, (contMDiff_inclusionChart hp z φ x).congr_of_eventuallyEq h⟩
+
+/-- The inclusion of the range bundle of a differentiable family of projections is
+differentiable. The derivative of the family need not be continuous. -/
+theorem mdifferentiable_rangeInclusion
+    (hp : MDifferentiable I 𝓘(𝕜, F →L[𝕜'] F) p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) :
+    let _ := rangeFiberBundle hp.continuous hidem hF'
+    let _ := rangeVectorBundle hp.continuous hidem hF'
+    let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+    MDifferentiable I (I.prod 𝓘(𝕜, F' →L[𝕜] F)) fun x ↦ TotalSpace.mk' (F' →L[𝕜] F)
+      (E := fun x ↦ (p x).range →L[𝕜] Bundle.Trivial B F x) x (rangeInclusion 𝕜 p x) := by
+  let _ := rangeFiberBundle hp.continuous hidem hF'
+  let _ := rangeVectorBundle hp.continuous hidem hF'
+  let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
+  dsimp only
+  intro x
+  rw [mdifferentiableAt_hom_bundle]
+  obtain ⟨z, φ, h⟩ :=
+    exists_inCoordinates_rangeInclusion_eventuallyEq (𝕜 := 𝕜) hp.continuous hidem hF' x
+  -- The chart is a smooth function of the projection.
+  have hc := (contMDiff_inclusionChart (𝕜 := 𝕜) (I := 𝓘(𝕜, F →L[𝕜'] F)) (n := 1)
+    (p := fun q : F →L[𝕜'] F ↦ q) contMDiff_id (p z) φ).mdifferentiable one_ne_zero
+  exact ⟨mdifferentiableAt_id, ((hc (p x)).comp x (hp x)).congr_of_eventuallyEq h⟩
 
 /-- A section of a `C^n` range bundle is differentiable exactly when its ambient representative
 is differentiable, provided `n ≠ 0`. -/

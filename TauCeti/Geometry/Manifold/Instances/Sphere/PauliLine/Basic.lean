@@ -15,6 +15,7 @@ import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex.SmulI
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.RingTheory.Idempotents.SquareRootOne
 
@@ -80,14 +81,9 @@ theorem pauli_hopfMap (z : S³) :
 /-- The Pauli operator at the Hopf image of `z` is `2 ⟪z, ·⟫ z - 1`. -/
 theorem pauliCLM_hopfMap (z : S³) (w : ℂ²) :
     pauliCLM (hopfMap z) w = (2 * ⟪(z : ℂ²), w⟫_ℂ) • (z : ℂ²) - w := by
-  have h : Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)
-      (vecMulVec (ofLp (z : ℂ²)) (star (ofLp (z : ℂ²)))) w = ⟪(z : ℂ²), w⟫_ℂ • (z : ℂ²) := by
-    refine PiLp.ext fun i ↦ ?_
-    rw [Matrix.ofLp_toEuclideanCLM, vecMulVec_mulVec, PiLp.smul_apply, smul_eq_mul,
-      EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-    exact mul_comm _ _
-  rw [pauliCLM_apply, pauli_hopfMap, map_sub, map_smul, map_one, _root_.sub_apply,
-    _root_.smul_apply, h, mul_smul]
+  rw [pauliCLM_apply, pauli_hopfMap, ← Matrix.toEuclideanCLM_symm_rankOne, map_sub, map_smul,
+    map_one, StarAlgEquiv.apply_symm_apply, _root_.sub_apply, _root_.smul_apply,
+    InnerProductSpace.rankOne_apply, mul_smul]
   rfl
 
 /-! ### The spectral projections -/
@@ -174,14 +170,19 @@ theorem mem_range_pauliProjection_iff {ε : ℤˣ} {x : S²} {w : ℂ²} :
     (isIdempotentElem_pauliProjection ε x))).trans pauliProjection_eq_iff
 
 /-- `P_ε(x)` depends smoothly on `x ∈ S²`. -/
-theorem contMDiff_pauliProjection (ε : ℤˣ) :
-    ContMDiff (𝓡 2) 𝓘(ℝ, ℂ² →L[ℂ] ℂ²) ∞ (pauliProjection ε) := by
-  have h : ContDiff ℝ ∞ fun y : ℝ³ ↦
+theorem contMDiff_pauliProjection (ε : ℤˣ) {n : ℕ∞ω} :
+    ContMDiff (𝓡 2) 𝓘(ℝ, ℂ² →L[ℂ] ℂ²) n (pauliProjection ε) := by
+  have h : ContDiff ℝ n fun y : ℝ³ ↦
       (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℂ ℂ² + ((ε : ℤ) : ℝ) • pauliCLM y) :=
     by fun_prop
   refine (h.contMDiff.comp contMDiff_coe_sphere).congr fun x ↦ ?_
   rw [pauliProjection, halfOneAdd_def, invOf_eq_inv, ContinuousLinearMap.one_def,
     Function.comp_apply]
+
+/-- `P_ε(x)` is differentiable in `x ∈ S²`. -/
+theorem mdifferentiable_pauliProjection (ε : ℤˣ) :
+    MDifferentiable (𝓡 2) 𝓘(ℝ, ℂ² →L[ℂ] ℂ²) (pauliProjection ε) :=
+  (contMDiff_pauliProjection ε (n := 1)).mdifferentiable one_ne_zero
 
 /-- **The derivative of `P_ε`** along `v` is `(ε / 2) v ⬝ σ`. -/
 theorem mvfderiv_pauliProjection (ε : ℤˣ) (x : S²) (v : TangentSpace (𝓡 2) x) :
@@ -204,7 +205,7 @@ theorem mvfderiv_pauliProjection_apply (ε : ℤˣ) (x : S²) (v : TangentSpace 
       (((ε : ℤ) : ℝ) / 2) • pauliCLM (mvfderiv (𝓡 2) ((↑) : S² → ℝ³) x v) w := by
   let L : (ℂ² →L[ℂ] ℂ²) →L[ℝ] ℂ² := (ContinuousLinearMap.apply ℂ ℂ² w).restrictScalars ℝ
   refine (L.mvfderiv_comp_apply
-    ((contMDiff_pauliProjection ε).mdifferentiable (by simp) x) v).trans ?_
+    (mdifferentiable_pauliProjection ε x) v).trans ?_
   rw [mvfderiv_pauliProjection]
   simp only [L, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.apply_apply,
     _root_.smul_apply]
@@ -271,13 +272,13 @@ theorem nonempty_pauliLineEquiv (ε : ℤˣ) (x : S²) :
 
 /-- The eigenline `L_ε` is a fibre bundle over `S²`. -/
 instance (ε : ℤˣ) : FiberBundle ℂ (PauliLine ε) :=
-  rangeFiberBundle (contMDiff_pauliProjection ε).continuous (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε)
+  rangeFiberBundle (mdifferentiable_pauliProjection ε).continuous
+    (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)
 
 /-- The eigenline `L_ε` is a complex vector bundle over `S²`. -/
 instance (ε : ℤˣ) : VectorBundle ℂ ℂ (PauliLine ε) :=
-  rangeVectorBundle (contMDiff_pauliProjection ε).continuous (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε)
+  rangeVectorBundle (mdifferentiable_pauliProjection ε).continuous
+    (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)
 
 /-- The eigenline `L_ε`, as a real vector bundle. -/
 instance (ε : ℤˣ) : VectorBundle ℝ ℂ (PauliLine ε) :=
@@ -297,39 +298,39 @@ instance (ε : ℤˣ) : IsContMDiffRiemannianBundle (𝓡 2) ∞ ℂ (PauliLine 
   isContMDiffRiemannianBundle_range (contMDiff_pauliProjection ε)
     (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)
 
-/-- A section of `L_ε` is smooth at a point exactly when it is smooth there as a function to
+/-- A section of `L_ε` is `C^n` at a point exactly when it is `C^n` there as a function to
 `ℂ²`. -/
-theorem contMDiffAt_pauliLine_section_iff {ε : ℤˣ} {s : Π x, PauliLine ε x} {x : S²} :
-    ContMDiffAt (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ)) ∞
+theorem contMDiffAt_pauliLine_section_iff {ε : ℤˣ} {n : ℕ∞ω} {s : Π x, PauliLine ε x} {x : S²} :
+    ContMDiffAt (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ)) n
       (fun x ↦ TotalSpace.mk' ℂ (E := PauliLine ε) x (s x)) x ↔
-      ContMDiffAt (𝓡 2) 𝓘(ℝ, ℂ²) ∞ (fun x ↦ (s x : ℂ²)) x :=
+      ContMDiffAt (𝓡 2) 𝓘(ℝ, ℂ²) n (fun x ↦ (s x : ℂ²)) x :=
   contMDiffAt_range_section_iff (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
     (nonempty_pauliLineEquiv ε)
 
-/-- A section of `L_ε` is smooth exactly when it is smooth as a function to `ℂ²`. -/
-theorem contMDiff_pauliLine_section_iff {ε : ℤˣ} {s : Π x, PauliLine ε x} :
-    ContMDiff (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ)) ∞
+/-- A section of `L_ε` is `C^n` exactly when it is `C^n` as a function to `ℂ²`. -/
+theorem contMDiff_pauliLine_section_iff {ε : ℤˣ} {n : ℕ∞ω} {s : Π x, PauliLine ε x} :
+    ContMDiff (𝓡 2) ((𝓡 2).prod 𝓘(ℝ, ℂ)) n
       (fun x ↦ TotalSpace.mk' ℂ (E := PauliLine ε) x (s x)) ↔
-      ContMDiff (𝓡 2) 𝓘(ℝ, ℂ²) ∞ fun x ↦ (s x : ℂ²) :=
+      ContMDiff (𝓡 2) 𝓘(ℝ, ℂ²) n fun x ↦ (s x : ℂ²) :=
   forall_congr' fun x ↦ contMDiffAt_pauliLine_section_iff (s := s) (x := x)
 
 /-- The **Pauli connection** `P_ε ∘ d` on the eigenline `L_ε`. -/
 def pauliConnection (ε : ℤˣ) : CovariantDerivative (𝓡 2) ℂ (PauliLine ε) :=
-  rangeConnection (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε) (by simp)
+  rangeConnection (mdifferentiable_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
+    (nonempty_pauliLineEquiv ε)
 
 /-- The Pauli connection is the connection of the range bundle of `P_ε`. -/
 theorem pauliConnection_eq_rangeConnection (ε : ℤˣ) :
-    pauliConnection ε = rangeConnection (contMDiff_pauliProjection ε)
-      (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) (by simp) := (rfl)
+    pauliConnection ε = rangeConnection (mdifferentiable_pauliProjection ε)
+      (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) := (rfl)
 
 /-- The Pauli connection differentiates a section as a function to `ℂ²` and projects. -/
 theorem coe_pauliConnection_apply (ε : ℤˣ) (s : Π x, PauliLine ε x) (x : S²)
     (v : TangentSpace (𝓡 2) x) :
     (pauliConnection ε s x v : ℂ²) =
       pauliProjection ε x (mvfderiv (𝓡 2) (fun y ↦ (s y : ℂ²)) x v) :=
-  coe_rangeConnection_apply (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-    (nonempty_pauliLineEquiv ε) (by simp) s x v
+  coe_rangeConnection_apply (mdifferentiable_pauliProjection ε)
+    (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) s x v
 
 /-- The Pauli connection is smooth. -/
 instance (ε : ℤˣ) : CovariantDerivative.ContMDiffCovariantDerivative (I := 𝓡 2) (F := ℂ)
@@ -341,7 +342,7 @@ instance (ε : ℤˣ) : CovariantDerivative.ContMDiffCovariantDerivative (I := �
 theorem isMetricCompatible_pauliConnection (ε : ℤˣ) :
     CovariantDerivative.IsMetricCompatible (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
       (pauliConnection ε) :=
-  isMetricCompatible_rangeConnection (contMDiff_pauliProjection ε)
+  isMetricCompatible_rangeConnection (n := ∞) (contMDiff_pauliProjection ε)
     (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) (by simp) fun x v w ↦ by
       rw [inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ, inner_pauliProjection]
 

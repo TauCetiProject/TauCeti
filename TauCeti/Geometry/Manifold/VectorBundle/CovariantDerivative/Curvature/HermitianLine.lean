@@ -234,7 +234,7 @@ theorem phaseForm_sub_eq_logDeriv [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
     apply ContinuousLinearMap.ext
     intro w
     rw [hL.apply_comm hs, hJ, _root_.smul_apply]
-  exact cov.phaseForm_sub_eq_logDeriv J hJ hI hs hg hev hg₁ hs₁ v
+  exact cov.phaseForm_sub_eq_logDeriv J (hJ x) hI hs hg hev hg₁ hs₁ v
 
 end IsHermitianLine
 

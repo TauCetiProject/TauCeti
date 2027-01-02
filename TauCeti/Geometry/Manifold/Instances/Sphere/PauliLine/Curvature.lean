@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.Sphere.PauliLine.Basic
 public import TauCeti.Geometry.Symplectic.Coadjoint.Sphere
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.IdempotentRange
 
 /-!
@@ -71,6 +72,30 @@ private theorem pauliProjection_commutator_apply (ε : ℤˣ) (x : S²)
   refine congrArg (fun r : ℝ ↦ r • I • (a : ℂ²)) ?_
   linear_combination (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) * hsq
 
+/-- The curvature of the Pauli connection is the curvature of the connection of the range bundle
+of `P_ε`. -/
+private theorem curvatureTensor_pauliConnection_eq_rangeConnection (ε : ℤˣ) (x : S²)
+    (u v : TangentSpace (𝓡 2) x) (a : PauliLine ε x) :
+    haveI : CovariantDerivative.ContMDiffCovariantDerivative (I := 𝓡 2) (F := ℂ)
+        (V := PauliLine ε) (rangeConnection (mdifferentiable_pauliProjection ε)
+          (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)) ∞ :=
+      contMDiffCovariantDerivative_rangeConnection (n := ∞) (contMDiff_pauliProjection ε)
+        (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)
+    CovariantDerivative.curvatureTensor (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
+        (pauliConnection ε) x u v a =
+      CovariantDerivative.curvatureTensor (I := 𝓡 2) (F := ℂ) (V := PauliLine ε)
+        (rangeConnection (mdifferentiable_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
+          (nonempty_pauliLineEquiv ε)) x u v a := by
+  have : CovariantDerivative.ContMDiffCovariantDerivative (I := 𝓡 2) (F := ℂ)
+      (V := PauliLine ε) (rangeConnection (mdifferentiable_pauliProjection ε)
+        (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)) ∞ :=
+    contMDiffCovariantDerivative_rangeConnection (n := ∞) (contMDiff_pauliProjection ε)
+      (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)
+  rw [CovariantDerivative.curvatureTensor_congr (pauliConnection ε)
+    (cov' := rangeConnection (mdifferentiable_pauliProjection ε)
+      (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε))
+    (fun σ _ y ↦ by rw [pauliConnection_eq_rangeConnection ε])]
+
 /-- **The curvature of the Pauli connection** is `(ε / 2) σ(u, v) i`. -/
 theorem curvatureTensor_pauliConnection (ε : ℤˣ) (x : S²) (u v : TangentSpace (𝓡 2) x)
     (a : PauliLine ε x) :
@@ -79,15 +104,7 @@ theorem curvatureTensor_pauliConnection (ε : ℤˣ) (x : S²) (u v : TangentSpa
       (((ε : ℤ) : ℝ) / 2 * SmoothBundleForm.eval₂ sphereAreaForm x u v) •
         (Complex.smulIEquiv (PauliLine ε x)).toContinuousLinearMap a := by
   -- The curvature of `P ∘ d` is `P [dP, dP]`.
-  let D : CovariantDerivative (𝓡 2) ℂ (PauliLine ε) :=
-    rangeConnection (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε)
-      (nonempty_pauliLineEquiv ε) (by simp)
-  have hD : pauliConnection ε = D := pauliConnection_eq_rangeConnection ε
-  have : CovariantDerivative.ContMDiffCovariantDerivative D ∞ := by
-    rw [← hD]
-    infer_instance
-  rw [CovariantDerivative.curvatureTensor_congr (pauliConnection ε) (cov' := D)
-    (fun σ _ y ↦ by rw [hD])]
+  rw [curvatureTensor_pauliConnection_eq_rangeConnection]
   refine Subtype.ext ((coe_curvatureTensor_rangeConnection (contMDiff_pauliProjection ε)
     (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε) x u v a).trans ?_)
   rw [Submodule.coe_smul_of_tower, ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply,
@@ -158,43 +175,21 @@ theorem I_mul_trace_pauli_commutator (ε : ℤˣ) (x : S²) (u v : TangentSpace 
     let dP := mvfderiv (𝓡 2) (pauliProjection ε) x
     I * trace (M (pauliProjection ε x) * (M (dP u) * M (dP v) - M (dP v) * M (dP u))) =
       -((pauliCurvatureForm ε x ![u, v] : ℝ) : ℂ) := by
-  have hσ (r : ℝ) (y : ℝ³) : (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).symm (r • pauliCLM y) =
-      (r : ℂ) • pauli (ofLp y) := by
-    rw [StarAlgEquiv.symm_apply_eq]
-    ext w i
-    rw [map_smul, _root_.smul_apply, _root_.smul_apply, pauliCLM_apply, Complex.coe_smul]
-  have hP : (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).symm (pauliProjection ε x) =
-      (2 : ℂ)⁻¹ • (1 + ((ε : ℤ) : ℂ) • pauli (ofLp (x : ℝ³))) := by
-    rw [StarAlgEquiv.symm_apply_eq]
-    ext w i
-    rw [pauliProjection_apply, map_smul, map_add, map_one, map_smul, _root_.smul_apply,
-      _root_.add_apply, _root_.smul_apply, ← pauliCLM_apply, ← Complex.coe_smul, ← Complex.coe_smul]
-    push_cast
-    rfl
-  have hdP (w : TangentSpace (𝓡 2) x) : (Matrix.toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).symm
-      (mvfderiv (𝓡 2) (pauliProjection ε) x w) =
-        (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x w)) := by
-    rw [mvfderiv_pauliProjection, hσ]
-    push_cast
-    rfl
   intro M dP
-  simp only [M, dP, hP, hdP]
-  have hsq := Int.cast_units_mul_self (R := ℂ) ε
-  have hc : (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x u)) *
-        (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x v)) -
-      (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x v)) *
-        (((ε : ℤ) : ℂ) / 2) • pauli (ofLp (dι x u)) =
-      (((ε : ℤ) : ℂ) / 2 * (((ε : ℤ) : ℂ) / 2)) • (2 * I) •
-        pauli (ofLp (dι x u) ⨯₃ ofLp (dι x v)) := by
-    rw [← pauli_mul_sub_mul_pauli, smul_mul_smul_comm, smul_mul_smul_comm, smul_sub]
-  rw [hc, (isHermitianLine_pauliConnection ε).lineCurvatureForm_apply_eq
-    (curvatureTensor_pauliConnection ε x u v), eval₂_sphereAreaForm]
-  simp only [smul_mul_assoc, mul_smul_comm, add_mul, one_mul, trace_smul, trace_add, trace_pauli,
-    trace_pauli_mul_pauli, smul_eq_mul]
-  push_cast
-  linear_combination (-(((ε : ℤ) : ℂ) / 2) *
-    ((ofLp (x : ℝ³) ⬝ᵥ ofLp (dι x u) ⨯₃ ofLp (dι x v) : ℝ) : ℂ)) * hsq +
-    (((ε : ℤ) : ℂ) ^ 3 / 2 *
-      ((ofLp (x : ℝ³) ⬝ᵥ ofLp (dι x u) ⨯₃ ofLp (dι x v) : ℝ) : ℂ)) * I_mul_I
+  have hrank : finrank ℂ (pauliProjection ε x).range = 1 := by
+    rw [← (nonempty_pauliLineEquiv ε x).some.toLinearEquiv.finrank_eq, finrank_self]
+  -- The trace of `P [dP, dP]` is the trace of the curvature on the eigenline.
+  have h := trace_mul_commutator_mvfderiv_eq_of_curvatureTensor_rangeConnection
+    (contMDiff_pauliProjection ε) (isIdempotentElem_pauliProjection ε) (nonempty_pauliLineEquiv ε)
+    x u v (c := ((pauliCurvatureForm ε x ![u, v] : ℝ) : ℂ) * I) fun a ↦ by
+      rw [← curvatureTensor_pauliConnection_eq_rangeConnection, curvatureTensor_pauliConnection,
+        (isHermitianLine_pauliConnection ε).lineCurvatureForm_apply_eq
+          (curvatureTensor_pauliConnection ε x u v), ContinuousLinearEquiv.coe_coe,
+        Complex.smulIEquiv_apply]
+      exact ((mul_smul _ _ _).trans (Complex.coe_smul _ _)).symm
+  rw [hrank, Nat.cast_one, mul_one] at h
+  rw [← map_mul M, ← map_mul M, ← map_sub M, ← map_mul M, ← Matrix.trace_toEuclideanCLM,
+    StarAlgEquiv.apply_symm_apply, h]
+  linear_combination ((pauliCurvatureForm ε x ![u, v] : ℝ) : ℂ) * I_mul_I
 
 end TauCeti

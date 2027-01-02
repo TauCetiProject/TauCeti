@@ -9,11 +9,12 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Summand
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.IdempotentRange
 public import TauCeti.LinearAlgebra.End.Idempotent
+import TauCeti.Geometry.Manifold.MFDeriv.Inner
 
 /-!
 # The connection on the range of a family of projections
 
-For a `C^1` family of idempotents, the range inherits the connection of the trivial bundle.
+For a differentiable family of idempotents, the range inherits the connection of the trivial bundle.
 The connection is `C^n` for `C^(n+1)` projections; it respects the metric for self-adjoint
 projections over a real base. The geometric range maps themselves are in
 `TauCeti.Geometry.Manifold.VectorBundle.IdempotentRange`.
@@ -41,10 +42,11 @@ variable {𝕜 𝕜' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormed
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [NormedSpace 𝕜' F']
   [IsScalarTower 𝕜 𝕜' F']
 
-/-- The **connection `p ∘ d` on the range bundle** of a smooth family `p` of projections. -/
+/-- The **connection `p ∘ d` on the range bundle** of a differentiable family `p` of
+projections. -/
 def rangeConnection
-    (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
-    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) (hn : n ≠ 0) :
+    (hp : MDifferentiable I 𝓘(𝕜, F →L[𝕜'] F) p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) :
     let _ := rangeFiberBundle hp.continuous hidem hF'
     let _ := rangeVectorBundle hp.continuous hidem hF'
     let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
@@ -54,42 +56,42 @@ def rangeConnection
   let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
   (CovariantDerivative.trivial (I := I) (M := B) F).summand
     (rangeInclusion 𝕜 p) (rangeRetraction 𝕜 p)
-    ((contMDiff_rangeInclusion hp hidem hF').mdifferentiable hn)
+    (mdifferentiable_rangeInclusion hp hidem hF')
     (fun x ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x)))
 
 /-- The connection of the range bundle is the one induced on a direct summand of the trivial
 bundle. -/
 theorem rangeConnection_eq_summand
-    (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
-    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) (hn : n ≠ 0) :
+    (hp : MDifferentiable I 𝓘(𝕜, F →L[𝕜'] F) p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) :
     let _ := rangeFiberBundle hp.continuous hidem hF'
     let _ := rangeVectorBundle hp.continuous hidem hF'
     let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
-    rangeConnection hp hidem hF' hn =
+    rangeConnection hp hidem hF' =
       (CovariantDerivative.trivial (I := I) (M := B) F).summand
         (rangeInclusion 𝕜 p) (rangeRetraction 𝕜 p)
-        ((contMDiff_rangeInclusion hp hidem hF').mdifferentiable hn)
+        (mdifferentiable_rangeInclusion hp hidem hF')
         (fun x ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x))) := (rfl)
 
 /-- The connection of the range bundle differentiates a section as a function to the ambient space
 and projects. -/
 theorem coe_rangeConnection_apply
-    (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) n p) (hidem : ∀ x, IsIdempotentElem (p x))
-    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) (hn : n ≠ 0) (s : Π x, (p x).range) (x : B)
+    (hp : MDifferentiable I 𝓘(𝕜, F →L[𝕜'] F) p) (hidem : ∀ x, IsIdempotentElem (p x))
+    (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) (s : Π x, (p x).range) (x : B)
     (v : TangentSpace I x) :
     let _ := rangeFiberBundle hp.continuous hidem hF'
     let _ := rangeVectorBundle hp.continuous hidem hF'
     let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
-    (rangeConnection hp hidem hF' hn s x v : F) = p x (mvfderiv I (fun y ↦ (s y : F)) x v) := by
+    (rangeConnection hp hidem hF' s x v : F) = p x (mvfderiv I (fun y ↦ (s y : F)) x v) := by
   let _ := rangeFiberBundle hp.continuous hidem hF'
   let _ := rangeVectorBundle hp.continuous hidem hF'
   let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
   dsimp only
   refine (congrArg Subtype.val (CovariantDerivative.summand_apply
     (CovariantDerivative.trivial (I := I) (M := B) F)
-    ((contMDiff_rangeInclusion hp hidem hF').mdifferentiable hn)
+    (mdifferentiable_rangeInclusion hp hidem hF')
     (fun x ↦ LinearMap.IsIdempotentElem.rangeRestrict_coe
       (ContinuousLinearMap.IsIdempotentElem.toLinearMap (hidem x))) s x v)).trans ?_
   simp only [coe_rangeRetraction_apply, rangeInclusion_apply]
@@ -104,7 +106,7 @@ theorem contMDiffCovariantDerivative_rangeConnection [IsManifold I 1 B]
     let _ := rangeVectorBundle hp.continuous hidem hF'
     let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
     CovariantDerivative.ContMDiffCovariantDerivative
-      (rangeConnection hp hidem hF' (by simp)) n := by
+      (rangeConnection (hp.mdifferentiable (by simp)) hidem hF') n := by
   let _ := rangeFiberBundle hp.continuous hidem hF'
   let _ := rangeVectorBundle hp.continuous hidem hF'
   let _ := VectorBundle.restrictScalars 𝕜 𝕜' F' (fun x ↦ (p x).range)
@@ -124,7 +126,7 @@ variable {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra ℝ 𝕜
   {HB : Type*} [TopologicalSpace HB] {I : ModelWithCorners ℝ EB HB}
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold I 1 B]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedSpace 𝕜' F]
-  [IsScalarTower ℝ 𝕜' F] [CompleteSpace F] [FiniteDimensional ℝ F] {p : B → F →L[𝕜'] F}
+  [IsScalarTower ℝ 𝕜' F] [CompleteSpace F] {p : B → F →L[𝕜'] F}
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedSpace 𝕜' F']
   [IsScalarTower ℝ 𝕜' F'] [FiniteDimensional ℝ F']
 
@@ -141,7 +143,8 @@ theorem isMetricCompatible_rangeConnection
     let hp1 := hp.of_le (ENat.one_le_iff_ne_zero_withTop.2 hn)
     let _ := rangeContMDiffVectorBundle hp1 hidem hF'
     let _ := isContMDiffRiemannianBundle_range hp1 hidem hF'
-    CovariantDerivative.IsMetricCompatible (rangeConnection hp hidem hF' hn) := by
+    CovariantDerivative.IsMetricCompatible
+      (rangeConnection (hp.mdifferentiable hn) hidem hF') := by
   let _ := rangeFiberBundle hp.continuous hidem hF'
   let _ := rangeVectorBundle hp.continuous hidem hF'
   let _ := VectorBundle.restrictScalars ℝ 𝕜' F' (fun x ↦ (p x).range)
@@ -150,11 +153,15 @@ theorem isMetricCompatible_rangeConnection
   let _ := rangeInnerProductSpace p
   let _ := isContMDiffRiemannianBundle_range hp1 hidem hF'
   dsimp only
-  rw [rangeConnection_eq_summand]
-  refine CovariantDerivative.isMetricCompatible_trivial.summand _ _ fun x a b ↦ ?_
-  have h : p x (a : F) = a := ContinuousLinearMap.IsIdempotentElem.apply_coe_range (hidem x) a
-  rw [rangeInclusion_apply, rangeInnerProductSpace_inner p x, coe_rangeRetraction_apply]
-  exact (congrArg (fun w : F ↦ ⟪w, b⟫_ℝ) h).symm.trans (hsymm x a b)
+  rw [CovariantDerivative.isMetricCompatible_iff]
+  rintro x X σ τ - hσ hτ
+  have hσ' := (mdifferentiableAt_range_section_iff hp hidem hF' hn).1 hσ
+  have hτ' := (mdifferentiableAt_range_section_iff hp hidem hF' hn).1 hτ
+  have h (a : (p x).range) : p x (a : F) = a :=
+    ContinuousLinearMap.IsIdempotentElem.apply_coe_range (hidem x) a
+  -- The product rule in the ambient space; `p x` is self-adjoint and fixes the range.
+  simp only [rangeInnerProductSpace_inner p, coe_rangeConnection_apply]
+  rw [mvfderiv_inner_apply hσ' hτ', hsymm, h, ← hsymm, h]
 
 end Metric
 

@@ -57,6 +57,8 @@ projection `diag(1, 0)` in a basis adapted to the two.
   `c * c = a • c` and `f` preserves the range of `c`, then `trace (c * f) = a * trace (f|range c)`.
   Taking `c` to be the action of a quasi-idempotent of a group algebra computes the character of
   its image.
+* `TauCeti.LinearMap.trace_mul_eq_mul_finrank_range_of_forall_apply_eq_smul`: if `e` is idempotent
+  and `x ↦ e (f x)` is multiplication by `k` on `range e`, then `trace (e * f) = k * rank e`.
 * `TauCeti.LinearMap.trace_sub_mul_eq_mul_trace_restrict_ker`: the kernel counterpart,
   `tr ((a - c) f) = a tr (f | ker c)`, valid also when `a = 0`.
 * `TauCeti.LinearMap.trace_eq_mul_finrank_range`: over a domain, if `f * f = a • f`, then
@@ -126,6 +128,25 @@ theorem LinearMap.trace_mul_eq_mul_trace_restrict_range {c f : Module.End R M} {
     simpa [mul_apply_eq_comp] using congrArg f (LinearMap.congr_fun hc y)
   rw [_root_.LinearMap.trace_mul_comm, ← _root_.LinearMap.trace_restrict_eq_of_forall_mem _ _ hmem,
     hres, map_smul, smul_eq_mul]
+
+/-- **The trace of a compression acting by a scalar.** If `e` is idempotent and `x ↦ e (f x)` is
+multiplication by `k` on the range of `e`, then the trace of `e * f` is `k` times the rank of the
+range. The map `f` need not preserve the range. -/
+theorem LinearMap.trace_mul_eq_mul_finrank_range_of_forall_apply_eq_smul {e f : Module.End R M}
+    (he : IsIdempotentElem e) {k : R}
+    (h : ∀ x ∈ _root_.LinearMap.range e, e (f x) = k • x) :
+    _root_.LinearMap.trace R M (e * f) = k * (finrank R (_root_.LinearMap.range e) : R) := by
+  have : Module.Free R (_root_.LinearMap.range e) :=
+    .of_basis (Submodule.basisOfPid (Module.Free.chooseBasis R M) _).2
+  have hf : ∀ x ∈ _root_.LinearMap.range e, (e * f) x ∈ _root_.LinearMap.range e :=
+    fun x _ ↦ ⟨f x, rfl⟩
+  have hres : (e * f).restrict hf = k • 1 :=
+    LinearMap.ext fun x ↦ Subtype.ext (h x x.property)
+  calc _root_.LinearMap.trace R M (e * f) = _root_.LinearMap.trace R M (e * (e * f)) := by
+        rw [← mul_assoc, he.eq]
+    _ = k * (finrank R (_root_.LinearMap.range e) : R) := by
+        rw [trace_mul_eq_mul_trace_restrict_range (a := 1) (by rw [one_smul, he.eq]) hf, hres,
+          one_mul, map_smul, _root_.LinearMap.trace_one, smul_eq_mul]
 
 /-- **The trace on the kernel of an essentially idempotent endomorphism.** If `c² = a c`
 and `f` preserves the kernel of `c` (for instance because `f` commutes with `c`), then
