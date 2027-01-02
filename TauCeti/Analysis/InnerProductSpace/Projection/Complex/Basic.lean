@@ -184,7 +184,7 @@ theorem complexLinearPart_starProjection_nonneg :
     0 ≤ K.toSubmodule.starProjection.complexLinearPart := by
   have hp := (ContinuousLinearMap.nonneg_iff_isPositive.mp K.projectionSum_nonneg).smul_of_nonneg
     (Complex.zero_le_real.mpr (by positivity : (0 : ℝ) ≤ 2⁻¹))
-  rw [Complex.coe_smul, projectionSum_def, inv_smul_smul₀ two_ne_zero] at hp
+  rw [Complex.coe_smul, ← complexLinearPart_starProjection_eq_inv_two_smul] at hp
   exact ContinuousLinearMap.nonneg_iff_isPositive.mpr hp
 
 /-- In a Hilbert space the average of the projections onto `K` and `iK` is self-adjoint. -/

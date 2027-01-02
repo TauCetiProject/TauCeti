@@ -6,6 +6,7 @@ Authors: Bora Basa
 module
 
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 public import TauCeti.Analysis.InnerProductSpace.Modular.BorelPhase
 
 /-!
@@ -134,24 +135,20 @@ public theorem apply_eq_of_regularized (V : H →L[ℂ] H) (t : ℝ)
     infer_instance
   let W : H →L[ℂ] H := U t
   -- The two operators agree on the range and on the kernel of `A`.
-  have hR : A.range ≤ (V - W).ker := by
-    rintro _ ⟨v, rfl⟩
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, sub_apply,
-      sub_eq_zero, hA, hr, ← h.regularized t v, LinearIsometryEquiv.coe_coe'']
-  have hK : A.rangeᗮ ≤ (V - W).ker := by
+  have hR : (V - W) ∘L A = 0 := by
+    ext v
+    rw [comp_apply, sub_apply, hA, hr, ← h.regularized t v, LinearIsometryEquiv.coe_coe'',
+      sub_self, zero_apply]
+  have hK : ∀ y ∈ A.rangeᗮ, (V - W) y = 0 := by
     rw [ContinuousLinearMap.IsStarNormal.orthogonal_range hn]
-    intro v hv
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hA] at hv
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_apply, sub_eq_zero, hk v hv,
-      LinearIsometryEquiv.coe_coe'', h.apply_eq_self_of_regularizer_eq_zero hv t]
-  have hT : (V - W).ker = ⊤ := by
-    have hc := A.range.topologicalClosure_minimal hR (V - W).isClosed_ker
-    rw [eq_top_iff, ← Submodule.sup_orthogonal_of_hasOrthogonalProjection
-      (K := A.range.topologicalClosure), Submodule.orthogonal_closure]
-    exact sup_le hc hK
-  have hx : x ∈ (V - W).ker := hT ▸ Submodule.mem_top
-  rwa [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_apply, sub_eq_zero,
-    LinearIsometryEquiv.coe_coe''] at hx
+    intro y hy
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hA] at hy
+    rw [sub_apply, hk y hy, LinearIsometryEquiv.coe_coe'',
+      h.apply_eq_self_of_regularizer_eq_zero hy t, sub_self]
+  -- So their difference is the factor of zero through `A`, which is zero.
+  have hVW : V - W = 0 :=
+    (eq_factorThru hR hK).trans (eq_factorThru (zero_comp A) fun _ _ => rfl).symm
+  exact DFunLike.congr_fun (sub_eq_zero.mp hVW) x
 
 end HasBorelPhase
 
