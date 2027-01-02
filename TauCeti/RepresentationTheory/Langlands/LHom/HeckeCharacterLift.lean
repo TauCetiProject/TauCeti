@@ -12,7 +12,7 @@ import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
-# The lift of a Hecke character from `GL₁` to `GL₂`
+# Weak lifts to normalized inductions of Hecke characters on `GL₂`
 
 Let `χ` be a Hecke character of a number field `K`. Along the L-homomorphism `(z, w) ↦ (diag(z, z),
 w)` from the L-group of `GL₁` to that of `GL₂`, the character `χ` has a weak lift: the
@@ -21,9 +21,14 @@ normalized induction. At almost all finite places `v` its Satake parameter is
 `diag(χ_v(ϖ_v), χ_v(ϖ_v))`. More generally, for integers `k₀` and `k₁` the normalized induction of
 `χ ^ k₀ ⊗ χ ^ k₁` is a weak lift along `z ↦ diag(z ^ k₀, z ^ k₁)`.
 
-The set of Frobenius elements at each place is arbitrary, since the L-homomorphism is trivial on the
-Weil or Galois group. The results concern the finite part of the representation. Its irreducibility,
-its archimedean component and its automorphy are not treated here.
+We also determine when the normalized induction of two Hecke characters `χ₀ ⊗ χ₁` is a weak lift
+along the L-homomorphism of a continuous homomorphism `r : W → GL₂(ℂ)`: at almost all `v` the values
+of `r` at the Frobenius elements must be conjugate to `diag(χ₀(ϖ_v), χ₁(ϖ_v))`.
+
+The set of Frobenius elements at each place is arbitrary. In the results on a single Hecke character
+it plays no role, since the L-homomorphism is trivial on the Weil or Galois group there. The results
+concern the finite part of the representation. Its irreducibility, its archimedean component and its
+automorphy are not treated here.
 
 ## Main results
 
@@ -31,6 +36,8 @@ its archimedean component and its automorphy are not treated here.
   `z ↦ diag(z ^ k₀, z ^ k₁)`.
 * `TauCeti.Langlands.LHom.isWeakLift_diagonalZPow_one_normalizedBorelInduction`: the lift along the
   scalar matrices.
+* `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_normalizedBorelInduction_iff`: when the
+  normalized induction of two Hecke characters is a weak lift along `r : W → GL₂(ℂ)`.
 
 ## References
 
@@ -41,7 +48,8 @@ its archimedean component and its automorphy are not treated here.
 
 public section
 
-open Filter IsDedekindDomain Matrix NumberField TauCeti.GlobalNumberFields
+open Filter IsDedekindDomain Matrix NumberField TauCeti.ClassFieldTheory
+  TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
 
@@ -78,5 +86,25 @@ theorem isWeakLift_diagonalZPow_one_normalizedBorelInduction (χ : HeckeCharacte
       (V' := normalizedBorelInductionSpace fun _ ↦ χ) (normalizedBorelInduction fun _ ↦ χ) := by
   have h : (fun i ↦ χ ^ (1 : Fin 2 → ℤ) i) = fun _ ↦ χ := funext fun _ ↦ zpow_one χ
   exact h ▸ isWeakLift_diagonalZPow_normalizedBorelInduction χ 1
+
+/-- **The normalized induction of two Hecke characters as a weak lift along `r : W → GL₂(ℂ)`**: the
+normalized induction of `χ₀ ⊗ χ₁` is a weak lift of `π` along a continuous homomorphism `r` exactly
+if `π` has Satake parameters at almost all places and, at almost all places `v`, the values of `r`
+at the Frobenius elements at `v` are conjugate to `diag(χ₀(c), χ₁(c))`, for the prime idele class
+`c` at `v`. -/
+theorem isWeakLift_ofContinuousMonoidHom_normalizedBorelInduction_iff {K : Type} [Field K]
+    [NumberField K] {Φ : HeightOneSpectrum (𝓞 K) → Set W} {V : Type*} [AddCommGroup V] [Module ℂ V]
+    {n : ℕ} {π : Representation ℂ (GL (Fin n) (FiniteAdeleRing (𝓞 K) K)) V}
+    {r : W →ₜ* GL (Fin 2) ℂ} {χ : Fin 2 → HeckeCharacter K} :
+    (ofContinuousMonoidHom n r).IsWeakLift Φ π (V' := normalizedBorelInductionSpace χ)
+        (normalizedBorelInduction χ) ↔
+      (∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t) ∧
+        ∀ᶠ v in cofinite, ∀ w ∈ Φ v,
+          IsConj (GeneralLinearGroup.diagonal fun i ↦ χ i (primeIdeleClass K v)) (r w) := by
+  rw [isWeakLift_ofContinuousMonoidHom_iff]
+  refine and_congr_right fun _ ↦ eventually_congr ?_
+  filter_upwards [eventually_all.2 fun i ↦ (χ i).eventually_conductorExponent_eq_zero] with v hv
+  have h := hasSatakeParameterAt_normalizedBorelInduction_primeIdeleClass hv
+  exact forall₂_congr fun _ _ ↦ ⟨h.isConj, h.congr_isConj⟩
 
 end TauCeti.Langlands.LHom

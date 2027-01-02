@@ -50,6 +50,8 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 
 ## Main results
 
+* `TauCeti.ContinuousRep.toMatrix'_ofFramed_apply`: the matrix of `ofFramed ρ g` in the standard
+  basis is `ρ g`.
 * `TauCeti.ContinuousRep.frame_pi_basisFun_ofFramed`: the frame of `ofFramed ρ` in the standard
   basis is `ρ`.
 * `TauCeti.ContinuousRep.continuous_matrixHom_of_isOpenUnits`: if the matrix ring has open units,
@@ -90,8 +92,7 @@ def ofFramed (ρ : Γ →ₜ* GL n A) : ContinuousRep Γ A (n → A) where
   continuous_action := by
     refine (TauCeti.ModuleTopology.continuous_linearMap_apply_iff_continuous_toMatrix
       (Pi.basisFun A n) (Pi.basisFun A n) _).2 ?_
-    simp only [LinearMap.toMatrix_eq_toMatrix', Representation.ofGL_apply, Matrix.toLin'_apply',
-      Matrix.toMatrix'_mulVecLin]
+    simp only [LinearMap.toMatrix_eq_toMatrix', Representation.toMatrix'_ofGL_apply]
     exact Units.continuous_val.comp ρ.continuous
 
 @[simp]
@@ -108,6 +109,13 @@ theorem ofFramed_apply_eq_toLin' (ρ : Γ →ₜ* GL n A) (g : Γ) :
 theorem toRepresentation_ofFramed (ρ : Γ →ₜ* GL n A) :
     (ofFramed ρ).toRepresentation = Representation.ofGL (ρ : Γ →* GL n A) :=
   (rfl)
+
+/-- The matrix of `ofFramed ρ g` in the standard basis is `ρ g`. -/
+@[simp]
+theorem toMatrix'_ofFramed_apply (ρ : Γ →ₜ* GL n A) (g : Γ) :
+    LinearMap.toMatrix' (ofFramed ρ g) = (ρ g : Matrix n n A) := by
+  rw [← coe_toRepresentation, toRepresentation_ofFramed, Representation.toMatrix'_ofGL_apply,
+    MonoidHom.coe_ofClass]
 
 end ofFramed
 
@@ -211,8 +219,7 @@ theorem coe_frame_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (g 
 @[simp]
 theorem frame_pi_basisFun_ofFramed (ρ : Γ →ₜ* GL n A) : frame (Pi.basisFun A n) (ofFramed ρ) = ρ :=
   ContinuousMonoidHom.ext fun g => Units.ext <| by
-    rw [coe_frame_apply, LinearMap.toMatrix_eq_toMatrix', ofFramed_apply_eq_toLin',
-      Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
+    rw [coe_frame_apply, LinearMap.toMatrix_eq_toMatrix', toMatrix'_ofFramed_apply]
 
 /-- **A continuous representation on `n → A` is the framed representation of its frame** in the
 standard basis. -/

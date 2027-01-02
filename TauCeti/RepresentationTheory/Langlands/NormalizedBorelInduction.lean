@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.ModulusChar
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.RepresentationTheory.Coinduced.Admissible
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
@@ -14,6 +15,7 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FinitePart
 import TauCeti.RepresentationTheory.Langlands.SatakeParameter.Coinduced
@@ -21,6 +23,7 @@ import TauCeti.RepresentationTheory.Smooth.Character
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Iwasawa
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 
 /-!
@@ -66,8 +69,9 @@ smooth category, because Satake parameters and weak lifts are defined for repres
   character.
 * `HeckeCharacter.normalizedBorelCharacter_ofAdicCompletionUpperTriangular`: the component of the
   inducing character at a finite place.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.hasSatakeParameterAt_normalizedBorelInduction`: its
-  Satake parameters for `n = 2`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.hasSatakeParameterAt_normalizedBorelInduction`,
+  `HeckeCharacter.hasSatakeParameterAt_normalizedBorelInduction_primeIdeleClass`: its Satake
+  parameters for `n = 2`, at a uniformizer and at the prime idele class.
 
 ## References
 
@@ -283,5 +287,21 @@ theorem hasSatakeParameterAt_normalizedBorelInduction {χ : Fin 2 → HeckeChara
     simp [hν, -finiteComponent_apply]
 
 end FinitePlace
+
+/-- **The Satake parameters of the normalized induction for `GL₂` in terms of idele classes.** At
+every finite place `v` where the Hecke characters `χ 0` and `χ 1` are unramified, the normalized
+induction has the Satake parameter `diag(χ₀(c), χ₁(c))`, for the prime idele class `c` at `v`. -/
+theorem hasSatakeParameterAt_normalizedBorelInduction_primeIdeleClass {K : Type} [Field K]
+    [NumberField K] {v : HeightOneSpectrum (𝓞 K)} {χ : Fin 2 → HeckeCharacter K}
+    (hχ : ∀ i, (χ i).conductorExponent v = 0) :
+    HasSatakeParameterAt (V := normalizedBorelInductionSpace χ) (normalizedBorelInduction χ) v
+      (GeneralLinearGroup.diagonal fun i ↦ χ i (ClassFieldTheory.primeIdeleClass K v)) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ :=
+    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers K)
+      (v.adicCompletion K)
+  have hval : Valued.v (π : v.adicCompletion K) = WithZero.exp (-1) :=
+    hπ ▸ v.valued_algebraMap_eq_exp_neg_one_of_irreducible hϖ
+  simpa only [finiteComponent_eq_apply_primeIdeleClass (hχ _) hval] using
+    hasSatakeParameterAt_normalizedBorelInduction hχ hϖ hπ
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

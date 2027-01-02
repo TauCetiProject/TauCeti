@@ -33,6 +33,7 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   `ρ : Γ →* GL_n(A)`.
 * `Matrix.GeneralLinearGroup.ofGLIntertwiner`: an invertible intertwining matrix gives an
   equivalence of the two linear representations.
+* `Representation.toMatrix'_ofGL_apply`: the matrix of `ofGL ρ g` in the standard basis is `ρ g`.
 * `Representation.ofGL_toHomUnits`: for a group, the representation of a homomorphism into
   matrices, made invertible by `MonoidHom.toHomUnits`, is the homomorphism read through
   `Matrix.toLinAlgEquiv'`.
@@ -92,6 +93,12 @@ def ofGL (ρ : Γ →* GL n A) : Representation A Γ (n → A) :=
 @[simp]
 theorem ofGL_apply (ρ : Γ →* GL n A) (g : Γ) : ofGL ρ g = Matrix.toLin' (ρ g : Matrix n n A) :=
   (rfl)
+
+-- Not a `simp` lemma: `simp` rewrites the left-hand side with `ofGL_apply` first, and proves it.
+/-- The matrix of `ofGL ρ g` in the standard basis is `ρ g`. -/
+theorem toMatrix'_ofGL_apply (ρ : Γ →* GL n A) (g : Γ) :
+    LinearMap.toMatrix' (ofGL ρ g) = (ρ g : Matrix n n A) := by
+  rw [ofGL_apply, Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
 
 /-- Precomposing with a homomorphism `f` commutes with `Representation.ofGL`. -/
 theorem ofGL_comp {Γ' : Type*} [Monoid Γ'] (ρ : Γ →* GL n A) (f : Γ' →* Γ) :
