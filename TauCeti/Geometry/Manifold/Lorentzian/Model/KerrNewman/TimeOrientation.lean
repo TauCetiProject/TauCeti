@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 /-!
 # The time orientation of the Kerr–Newman–(anti-)de Sitter blocks
 
-The Kerr-star metric `g_*` is time oriented by the field
+Assume `Ξ > 0`. The Kerr-star metric `g_*` is time oriented by the field
 `X = (r² + a²) ∂_v + a ∂_{φ_*} - Ξ⁻¹(1 + Δ_r²) ∂_r`, whatever the sign of `Δ_r`
 (`TauCeti.Manifold.kerrStarTimeOrientation`). In Boyer–Lindquist coordinates, where `Δ_r ≠ 0`, the
 same field is

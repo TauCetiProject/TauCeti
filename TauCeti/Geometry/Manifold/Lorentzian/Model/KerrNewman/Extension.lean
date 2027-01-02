@@ -11,7 +11,8 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.TimeOrientat
 public import TauCeti.Geometry.Manifold.Lorentzian.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Extension
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
@@ -24,11 +25,13 @@ Let `I` be an open set of radii on which `Δ_r` has no zero. Functions `T` and `
 `T' = Ξ(r² + a²)/Δ_r` and `P' = Ξa/Δ_r` on `I`
 
 define the change of coordinates `(t, r, θ, φ) ↦ (t + T(r), r, θ, φ + P(r))`. It is a diffeomorphism
-of the region `{r ∈ I, 0 < θ < π, ρ² ≠ 0}` onto itself, which carries the Boyer–Lindquist metric and
-its time orientation to the Kerr-star ones. The Kerr-star metric is defined on the region over any
-open set `J ⊇ I`, whether or not `Δ_r` vanishes in `J`. So when `J` is larger than `I` the region
-over `J` is an extension of the region over `I`, across the zeros of `Δ_r` in `J`. These regions
-avoid the axis `sin θ = 0`.
+of the region `{r ∈ I, 0 < θ < π, ρ² ≠ 0}` onto itself. The metrics are defined for `Ξ > 0`, which
+is assumed in every statement about them below, and then this diffeomorphism carries the
+Boyer–Lindquist metric and its time orientation to the Kerr-star ones. The Kerr-star metric is
+defined on the region over any open set `J ⊇ I`, whether or not `Δ_r` vanishes in `J`. So when `J`
+contains a radius that is not in `I`, and is nonzero if `a = 0`, the region over `J` is an extension
+of the region over `I`, across any zeros of `Δ_r` in `J`. For `a = 0` the radius `0` does not count,
+because no point of the region over `J` has it. These regions avoid the axis `sin θ = 0`.
 
 ## Main definitions
 
@@ -36,19 +39,22 @@ avoid the axis `sin θ = 0`.
   derivatives above.
 * `TauCeti.Manifold.kerrStarRegionMap`: the change of coordinates from the region over `I` to the
   region over `J`.
-* `TauCeti.Manifold.IsKerrStarPrimitive.diffeomorph`: the diffeomorphism of the region over `I`.
+* `TauCeti.Manifold.kerrStarRegionDiffeomorph`: the change of coordinates as a diffeomorphism of
+  the region over `I`, for any shifts `T` and `P` of class `C^k` on `I`.
 
 ## Main results
 
-* `TauCeti.Manifold.exists_isKerrStarPrimitive`: `T` and `P` exist on every open set without
-  zeros of `Δ_r`, and `TauCeti.Manifold.IsKerrStarPrimitive.exists_eqOn_add_const`: on an interval
+* `TauCeti.Manifold.exists_isKerrStarPrimitive`: `T` and `P` exist on every set without zeros
+  of `Δ_r`, and `TauCeti.Manifold.IsKerrStarPrimitive.exists_eqOn_add_const`: on an interval
   they are unique up to constants.
 * `TauCeti.Manifold.IsKerrStarPrimitive.isLocalIsometry`: the change of coordinates is a local
   isometry. Its image is the region over `I` (`TauCeti.Manifold.range_kerrStarRegionMap`), whose
   boundary is `{r ∈ ∂I}` (`TauCeti.Manifold.frontier_range_kerrStarRegionMap`).
 * `TauCeti.Manifold.IsKerrStarPrimitive.isExtension`: **the Kerr-star metric extends the
-  Boyer–Lindquist metric**, and `TauCeti.Manifold.IsKerrStarPrimitive.not_isInextendible`: the
-  latter is not inextendible.
+  Boyer–Lindquist metric** when `J` contains a radius that is not in `I`, and is nonzero if `a = 0`.
+* `TauCeti.Manifold.IsKerrStarPrimitive.not_isInextendible`: the Boyer–Lindquist metric on the
+  region over `I` is not inextendible when `I` lies in an open interval with a further radius, and
+  this interval does not contain `0` if `a = 0`.
 * `TauCeti.Manifold.IsKerrStarPrimitive.pullback_kerrStarTimeOrientation`: the time orientations
   agree.
 
@@ -86,32 +92,17 @@ structure IsKerrStarPrimitive (M a e Λ : ℝ) (s : Set ℝ) (T P : ℝ → ℝ)
   /-- The shift of the angle has derivative `Ξa/Δ_r`. -/
   hasDerivAt_angle : ∀ r ∈ s, HasDerivAt P (knadsXi a Λ * a / knadsDeltaR M a e Λ r) r
 
-/-- **Kerr-star primitives exist** on every open set of radii on which `Δ_r` has no zero. -/
-theorem exists_isKerrStarPrimitive {s : Set ℝ} (hs : IsOpen s)
-    (hΔ : ∀ r ∈ s, knadsDeltaR M a e Λ r ≠ 0) : ∃ T P, IsKerrStarPrimitive M a e Λ s T P := by
-  have hc : ContinuousOn (knadsDeltaR M a e Λ) s :=
-    (contDiff_knadsDeltaR (k := 0) M e Λ).continuous.continuousOn
-  have hn : ContinuousOn (fun r ↦ knadsXi a Λ * (r ^ 2 + a ^ 2)) s := by fun_prop
-  obtain ⟨T, hT⟩ := (hn.div hc hΔ).exists_hasDerivAt_of_isOpen hs
-  obtain ⟨P, hP⟩ := ((continuousOn_const (c := knadsXi a Λ * a)).div hc
-    hΔ).exists_hasDerivAt_of_isOpen hs
-  exact ⟨T, P, hΔ, hT, hP⟩
-
-/-- A function with a smooth derivative on an open set is smooth there. -/
-private theorem contDiffOn_infty_of_hasDerivAt {f g : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s)
-    (hf : ∀ r ∈ s, HasDerivAt f (g r) r) (hg : ContDiffOn ℝ ∞ g s) : ContDiffOn ℝ ∞ f s :=
-  (contDiffOn_infty_iff_deriv_of_isOpen hs).mpr
-    ⟨fun r hr ↦ (hf r hr).differentiableAt.differentiableWithinAt,
-      hg.congr fun r hr ↦ (hf r hr).deriv⟩
-
-/-- Two functions with the same derivative on an open interval differ by a constant there. -/
-private theorem exists_eqOn_add_const_of_hasDerivAt {f₁ f₂ g : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s)
-    (hs' : IsPreconnected s) (h₁ : ∀ r ∈ s, HasDerivAt f₁ (g r) r)
-    (h₂ : ∀ r ∈ s, HasDerivAt f₂ (g r) r) : ∃ c, EqOn f₂ (f₁ · + c) s :=
-  hs.exists_eq_add_of_deriv_eq hs'
-    (fun r hr ↦ (h₂ r hr).differentiableAt.differentiableWithinAt)
-    (fun r hr ↦ (h₁ r hr).differentiableAt.differentiableWithinAt)
-    fun r hr ↦ (h₂ r hr).deriv.trans (h₁ r hr).deriv.symm
+/-- **Kerr-star primitives exist** on every set of radii on which `Δ_r` has no zero. -/
+theorem exists_isKerrStarPrimitive {s : Set ℝ} (hΔ : ∀ r ∈ s, knadsDeltaR M a e Λ r ≠ 0) :
+    ∃ T P, IsKerrStarPrimitive M a e Λ s T P := by
+  have hcont : Continuous (knadsDeltaR M a e Λ) := (contDiff_knadsDeltaR (k := 0) M e Λ).continuous
+  have hopen : IsOpen {r | knadsDeltaR M a e Λ r ≠ 0} := isOpen_ne_fun hcont continuous_const
+  have hn : Continuous fun r ↦ knadsXi a Λ * (r ^ 2 + a ^ 2) := by fun_prop
+  obtain ⟨T, hT⟩ := (hn.continuousOn.div hcont.continuousOn
+    fun _ hr ↦ hr).exists_hasDerivAt_of_isOpen hopen
+  obtain ⟨P, hP⟩ := ((continuousOn_const (c := knadsXi a Λ * a)).div hcont.continuousOn
+    fun _ hr ↦ hr).exists_hasDerivAt_of_isOpen hopen
+  exact ⟨T, P, hΔ, fun r hr ↦ hT r (hΔ r hr), fun r hr ↦ hP r (hΔ r hr)⟩
 
 namespace IsKerrStarPrimitive
 
@@ -130,26 +121,29 @@ theorem add_const (h : IsKerrStarPrimitive M a e Λ s T P) (c d : ℝ) :
   ⟨h.knadsDeltaR_ne_zero, fun r hr ↦ (h.hasDerivAt_time r hr).add_const c,
     fun r hr ↦ (h.hasDerivAt_angle r hr).add_const d⟩
 
-/-- On an open interval, Kerr-star primitives are unique up to constants. -/
+/-- On an interval, which need not be open, Kerr-star primitives are unique up to constants. -/
 theorem exists_eqOn_add_const {T' P' : ℝ → ℝ} (h : IsKerrStarPrimitive M a e Λ s T P)
-    (h' : IsKerrStarPrimitive M a e Λ s T' P') (hs : IsOpen s) (hs' : IsPreconnected s) :
+    (h' : IsKerrStarPrimitive M a e Λ s T' P') (hs : IsPreconnected s) :
     ∃ c d, EqOn T' (T · + c) s ∧ EqOn P' (P · + d) s := by
-  obtain ⟨c, hc⟩ := exists_eqOn_add_const_of_hasDerivAt hs hs' h.hasDerivAt_time h'.hasDerivAt_time
-  obtain ⟨d, hd⟩ :=
-    exists_eqOn_add_const_of_hasDerivAt hs hs' h.hasDerivAt_angle h'.hasDerivAt_angle
+  obtain ⟨c, hc⟩ := hs.exists_eqOn_add_of_hasDerivWithinAt
+    (fun r hr ↦ (h'.hasDerivAt_time r hr).hasDerivWithinAt)
+    fun r hr ↦ (h.hasDerivAt_time r hr).hasDerivWithinAt
+  obtain ⟨d, hd⟩ := hs.exists_eqOn_add_of_hasDerivWithinAt
+    (fun r hr ↦ (h'.hasDerivAt_angle r hr).hasDerivWithinAt)
+    fun r hr ↦ (h.hasDerivAt_angle r hr).hasDerivWithinAt
   exact ⟨c, d, hc, hd⟩
 
-/-- The time shift of Kerr-star primitives on an open set is smooth. -/
-theorem contDiffOn_time (h : IsKerrStarPrimitive M a e Λ s T P) (hs : IsOpen s) :
-    ContDiffOn ℝ ∞ T s :=
-  contDiffOn_infty_of_hasDerivAt hs h.hasDerivAt_time <|
-    ContDiffOn.div (by fun_prop) (contDiff_knadsDeltaR M e Λ).contDiffOn h.knadsDeltaR_ne_zero
+/-- The time shift of Kerr-star primitives is smooth. -/
+theorem contDiffOn_time (h : IsKerrStarPrimitive M a e Λ s T P) : ContDiffOn ℝ ∞ T s :=
+  contDiffOn_succ_of_hasDerivWithinAt (n := ⊤)
+    (fun r hr ↦ (h.hasDerivAt_time r hr).hasDerivWithinAt) <|
+      ContDiffOn.div (by fun_prop) (contDiff_knadsDeltaR M e Λ).contDiffOn h.knadsDeltaR_ne_zero
 
-/-- The angle shift of Kerr-star primitives on an open set is smooth. -/
-theorem contDiffOn_angle (h : IsKerrStarPrimitive M a e Λ s T P) (hs : IsOpen s) :
-    ContDiffOn ℝ ∞ P s :=
-  contDiffOn_infty_of_hasDerivAt hs h.hasDerivAt_angle <|
-    contDiffOn_const.div (contDiff_knadsDeltaR M e Λ).contDiffOn h.knadsDeltaR_ne_zero
+/-- The angle shift of Kerr-star primitives is smooth. -/
+theorem contDiffOn_angle (h : IsKerrStarPrimitive M a e Λ s T P) : ContDiffOn ℝ ∞ P s :=
+  contDiffOn_succ_of_hasDerivWithinAt (n := ⊤)
+    (fun r hr ↦ (h.hasDerivAt_angle r hr).hasDerivWithinAt) <|
+      contDiffOn_const.div (contDiff_knadsDeltaR M e Λ).contDiffOn h.knadsDeltaR_ne_zero
 
 /-- Where Kerr-star primitives exist, the Boyer–Lindquist metric is defined on the region. -/
 theorem knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion {I : Opens ℝ}
@@ -180,6 +174,19 @@ theorem coe_kerrStarRegionMap (hIJ : I ≤ J) (x : knadsRegion a I) :
     (kerrStarRegionMap a T P hIJ x : EuclideanSpace ℝ (Fin 4)) = kerrStarChart T P x :=
   (rfl)
 
+/-- The change of coordinates of the region over `I` is undone by the one with shifts `-T` and
+`-P`. -/
+@[simp]
+theorem kerrStarRegionMap_neg_kerrStarRegionMap (x : knadsRegion a I) :
+    kerrStarRegionMap a (-T) (-P) le_rfl (kerrStarRegionMap a T P le_rfl x) = x :=
+  Subtype.ext (by simp)
+
+/-- The change of coordinates of the region over `I` undoes the one with shifts `-T` and `-P`. -/
+@[simp]
+theorem kerrStarRegionMap_kerrStarRegionMap_neg (x : knadsRegion a I) :
+    kerrStarRegionMap a T P le_rfl (kerrStarRegionMap a (-T) (-P) le_rfl x) = x :=
+  Subtype.ext (by simp)
+
 /-- The image of the change of coordinates is the part of the larger region with radius in `I`. -/
 theorem range_kerrStarRegionMap (hIJ : I ≤ J) :
     range (kerrStarRegionMap a T P hIJ) =
@@ -208,31 +215,57 @@ theorem contMDiff_kerrStarRegionMap {k : ℕ∞ω} (hT : ContDiffOn ℝ k T I) (
   (ContMDiff.subtypeVal_comp_iff _ _).mp <|
     (contDiffOn_kerrStarChart hT hP fun _ hx ↦ (mem_knadsRegion.mp hx).1).contMDiff_comp_subtypeVal
 
-namespace IsKerrStarPrimitive
-
-/-- **The change of coordinates to Kerr-star coordinates** as a diffeomorphism of the region over
-`I`. -/
-def diffeomorph (h : IsKerrStarPrimitive M a e Λ I T P) :
+/-- **The change of coordinates** `(t, r, θ, φ) ↦ (t + T(r), r, θ, φ + P(r))` as a diffeomorphism of
+class `C^k` of the region over `I`, for shifts `T` and `P` of class `C^k` on `I`. -/
+def kerrStarRegionDiffeomorph (a : ℝ) {k : ℕ∞ω} (hT : ContDiffOn ℝ k T I)
+    (hP : ContDiffOn ℝ k P I) :
     Diffeomorph 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))
-      (knadsRegion a I) (knadsRegion a I) ∞ where
+      (knadsRegion a I) (knadsRegion a I) k where
   toFun := kerrStarRegionMap a T P le_rfl
   invFun := kerrStarRegionMap a (-T) (-P) le_rfl
-  left_inv x := Subtype.ext (by simp)
-  right_inv x := Subtype.ext (by simp)
-  contMDiff_toFun := contMDiff_kerrStarRegionMap (h.contDiffOn_time I.isOpen)
-    (h.contDiffOn_angle I.isOpen) le_rfl
-  contMDiff_invFun := contMDiff_kerrStarRegionMap (h.contDiffOn_time I.isOpen).neg
-    (h.contDiffOn_angle I.isOpen).neg le_rfl
+  left_inv := kerrStarRegionMap_neg_kerrStarRegionMap
+  right_inv := kerrStarRegionMap_kerrStarRegionMap_neg
+  contMDiff_toFun := contMDiff_kerrStarRegionMap hT hP le_rfl
+  contMDiff_invFun := contMDiff_kerrStarRegionMap hT.neg hP.neg le_rfl
 
 @[simp]
-theorem coe_diffeomorph (h : IsKerrStarPrimitive M a e Λ I T P) :
-    ⇑h.diffeomorph = kerrStarRegionMap a T P le_rfl :=
+theorem coe_kerrStarRegionDiffeomorph {k : ℕ∞ω} (hT : ContDiffOn ℝ k T I)
+    (hP : ContDiffOn ℝ k P I) :
+    ⇑(kerrStarRegionDiffeomorph a hT hP) = kerrStarRegionMap a T P le_rfl :=
   (rfl)
 
 @[simp]
-theorem coe_diffeomorph_symm (h : IsKerrStarPrimitive M a e Λ I T P) :
-    ⇑h.diffeomorph.symm = kerrStarRegionMap a (-T) (-P) le_rfl :=
+theorem coe_kerrStarRegionDiffeomorph_symm {k : ℕ∞ω} (hT : ContDiffOn ℝ k T I)
+    (hP : ContDiffOn ℝ k P I) :
+    ⇑(kerrStarRegionDiffeomorph a hT hP).symm = kerrStarRegionMap a (-T) (-P) le_rfl :=
   (rfl)
+
+/-- The change of coordinates is a smooth embedding of class `C^k` of the region over `I` in the
+region over `J`, when `T` and `P` are of class `C^k` on `I`. -/
+theorem isSmoothEmbedding_kerrStarRegionMap {k : ℕ∞ω} (hT : ContDiffOn ℝ k T I)
+    (hP : ContDiffOn ℝ k P I) (hIJ : I ≤ J) :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) k
+      (kerrStarRegionMap a T P hIJ) := by
+  have hcomp : kerrStarRegionMap a T P hIJ =
+      codRestrict ((↑) : knadsRegion a I → EuclideanSpace ℝ (Fin 4)) (knadsRegion a J)
+        (fun x ↦ knadsRegion_mono hIJ x.property) ∘ kerrStarRegionDiffeomorph a hT hP :=
+    funext fun x ↦ Subtype.ext <| by
+      rw [Function.comp_apply, val_codRestrict_apply, coe_kerrStarRegionDiffeomorph,
+        coe_kerrStarRegionMap, coe_kerrStarRegionMap]
+  rw [hcomp]
+  exact isSmoothEmbedding_comp_diffeomorph (kerrStarRegionDiffeomorph a hT hP) <|
+    (Manifold.IsSmoothEmbedding.of_opens (knadsRegion a I)).codRestrict (knadsRegion a J) _
+
+/-- The differential of the change of coordinates is invertible, when `T` and `P` are of class `C^k`
+on `I` with `k ≠ 0`. -/
+theorem isInvertible_mfderiv_kerrStarRegionMap {k : ℕ∞ω} (hT : ContDiffOn ℝ k T I)
+    (hP : ContDiffOn ℝ k P I) (hk : k ≠ 0) (hIJ : I ≤ J) (x : knadsRegion a I) :
+    (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))
+      (kerrStarRegionMap a T P hIJ) x).IsInvertible :=
+  (isInvertible_mfderiv_iff_injective rfl).mpr <|
+    (isSmoothEmbedding_kerrStarRegionMap hT hP hIJ).isImmersion.mfderiv_injective hk x
+
+namespace IsKerrStarPrimitive
 
 variable (h : IsKerrStarPrimitive M a e Λ I T P) (hIJ : I ≤ J)
 include h
@@ -241,17 +274,14 @@ include h
 theorem contMDiff_kerrStarRegionMap :
     ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) ∞
       (kerrStarRegionMap a T P hIJ) :=
-  Manifold.contMDiff_kerrStarRegionMap (h.contDiffOn_time I.isOpen) (h.contDiffOn_angle I.isOpen)
-    hIJ
+  Manifold.contMDiff_kerrStarRegionMap h.contDiffOn_time h.contDiffOn_angle hIJ
 
 /-- The change of coordinates is a smooth embedding of the region over `I` in the region over
 `J`. -/
 theorem isSmoothEmbedding_kerrStarRegionMap :
     Manifold.IsSmoothEmbedding 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) ∞
       (kerrStarRegionMap a T P hIJ) :=
-  isSmoothEmbedding_comp_diffeomorph h.diffeomorph <|
-    (Manifold.IsSmoothEmbedding.of_opens (knadsRegion a I)).codRestrict (knadsRegion a J)
-      fun x ↦ knadsRegion_mono hIJ x.property
+  Manifold.isSmoothEmbedding_kerrStarRegionMap h.contDiffOn_time h.contDiffOn_angle hIJ
 
 /-- The differential of the change of coordinates is
 `v ↦ v + (Ξ/Δ_r) dr(v) ((r² + a²) ∂_v + a ∂_{φ_*})`. -/
@@ -287,14 +317,12 @@ theorem apply_mfderiv_kerrStarRegionMap (x : knadsRegion a I)
     coe_kerrStarRegionMap, kerrStarMetric_congr (kerrStarChart_one T P x) (kerrStarChart_two T P x)]
   exact kerrStarMetric_add_smul_knadsCarterVector hΞ.ne' hx.1 hx.2.1 v w
 
-omit h in
 /-- The differential of the change of coordinates is invertible. -/
-theorem isInvertible_mfderiv_kerrStarRegionMap (h : IsKerrStarPrimitive M a e Λ I T P)
-    (x : knadsRegion a I) :
+theorem isInvertible_mfderiv_kerrStarRegionMap (x : knadsRegion a I) :
     (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))
       (kerrStarRegionMap a T P hIJ) x).IsInvertible :=
-  (isInvertible_mfderiv_iff_injective rfl).mpr <|
-    (h.isSmoothEmbedding_kerrStarRegionMap hIJ).isImmersion.mfderiv_injective (by simp) x
+  Manifold.isInvertible_mfderiv_kerrStarRegionMap h.contDiffOn_time h.contDiffOn_angle (by simp)
+    hIJ x
 
 /-- **The change of coordinates is a local isometry** from the Boyer–Lindquist metric to the
 Kerr-star metric. -/

@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Coframe
 public import Mathlib.Topology.Sets.Opens
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Analysis.Normed.Module.Connected.Convex
 
 /-!
@@ -20,8 +18,9 @@ out there,
 
 `{(t, r, θ, φ) | r ∈ I, 0 < θ < π, ρ² ≠ 0}`,
 
-and shows that such a set is connected when `I` is an interval, which for `a = 0` must not contain
-`0`. For `a ≠ 0` the interval may contain `0`: the ring `ρ² = 0` has codimension two.
+and shows that such a set is preconnected when `I` is an interval, possibly empty, which for `a = 0`
+must not contain `0`. For `a ≠ 0` the interval may contain `0`: the ring `ρ² = 0` has codimension
+two.
 
 A *Boyer–Lindquist block* is a connected component of `{ρ² Δ_r ≠ 0}`. Away from the axis, the block
 of a point is the region over an interval of radii: the component of its radius in `{Δ_r ≠ 0}`,
@@ -34,7 +33,7 @@ from which `0` is removed when `a = 0`.
 
 ## Main results
 
-* `TauCeti.Manifold.isPreconnected_knadsRegion`: the region over an interval is connected.
+* `TauCeti.Manifold.isPreconnected_knadsRegion`: the region over an interval is preconnected.
 * `TauCeti.Manifold.connectedComponentIn_knadsRegion`: the components of a region are the regions
   over the components of the set of radii.
 * `TauCeti.Manifold.mem_knadsRegion_knadsBlockRadii_iff`: the region over `knadsBlockRadii` is
@@ -99,9 +98,9 @@ theorem exists_mem_knadsRegion {r : ℝ} (hr : r ∈ I) (h : a ≠ 0 ∨ r ≠ 0
   rw [Ne, knadsRhoSq_eq_zero_iff]
   simpa [hcos, or_comm, imp_iff_not_or] using h
 
-/-! ### Connectedness -/
+/-! ### Preconnectedness and components -/
 
-/-- The half-plane set `{(r, θ) | r ∈ I, 0 < θ < π, ρ² ≠ 0}` is connected when `I` is an
+/-- The half-plane set `{(r, θ) | r ∈ I, 0 < θ < π, ρ² ≠ 0}` is preconnected when `I` is an
 interval, without `0` if `a = 0`: it is convex, with at most the point `(0, π/2)` removed. -/
 private theorem isPreconnected_setOf_knadsRhoSq_ne_zero (hI : IsPreconnected (I : Set ℝ))
     (h : a ≠ 0 ∨ (0 : ℝ) ∉ I) :
@@ -129,7 +128,7 @@ private theorem isPreconnected_setOf_knadsRhoSq_ne_zero (hI : IsPreconnected (I 
     exact ⟨fun hp ↦ ⟨⟨hp.1, hp.2.1⟩, by rw [← hcos hp.2.1]; exact hp.2.2⟩,
       fun hp ↦ ⟨hp.1.1, hp.1.2, by rw [hcos hp.1.2]; exact hp.2⟩⟩
 
-/-- **The region over an interval is connected.** When `a = 0` the interval must not contain `0`;
+/-- **The region over an interval is preconnected.** When `a = 0` the interval must not contain `0`;
 when `a ≠ 0` it may, because the ring `ρ² = 0` has codimension two. -/
 theorem isPreconnected_knadsRegion (hI : IsPreconnected (I : Set ℝ)) (h : a ≠ 0 ∨ (0 : ℝ) ∉ I) :
     IsPreconnected (knadsRegion a I : Set (EuclideanSpace ℝ (Fin 4))) := by

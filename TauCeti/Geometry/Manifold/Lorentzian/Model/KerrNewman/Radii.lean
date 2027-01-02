@@ -23,7 +23,8 @@ the case `e = 0`, and Schwarzschild the case `a = e = 0`, with `r_- = 0` and `r_
 The square root is `0` where its argument is negative, so for `a² + e² > M²` both radii below are
 `M`, and have no geometric meaning.
 
-The exterior `r > r_+` and the interior `r_- < r < r_+` are Boyer–Lindquist blocks. The change to
+The exterior `r > r_+` is a Boyer–Lindquist block when `a² + e² ≤ M²` and either `M ≥ 0` or `a ≠ 0`.
+The interior `r_- < r < r_+` is a block when `a² + e² < M²`, and is empty otherwise. The change to
 Kerr-star coordinates is explicit: on each interval without `r_±`, in the subextremal case,
 
 `T(r) = r + (r_+² + a²)/(r_+ - r_-) log |r - r_+| - (r_-² + a²)/(r_+ - r_-) log |r - r_-|`,
@@ -44,8 +45,8 @@ and in the extremal case `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and `
   `TauCeti.Manifold.knadsDeltaR_zero_cosmological_neg_iff` and
   `TauCeti.Manifold.knadsDeltaR_zero_cosmological_pos_iff_of_le`: the zeros and the sign of `Δ_r`.
 * `TauCeti.Manifold.connectedComponentIn_knadsBlockRadii_of_kerrNewmanOuterRadius_lt` and
-  `TauCeti.Manifold.connectedComponentIn_knadsBlockRadii_of_mem_Ioo`: the exterior and the
-  interior are blocks.
+  `TauCeti.Manifold.connectedComponentIn_knadsBlockRadii_of_mem_Ioo`: under these conditions the
+  exterior and the interior are blocks.
 * `TauCeti.Manifold.isKerrStarPrimitive_of_lt` and `TauCeti.Manifold.isKerrStarPrimitive_of_eq`: the
   change of coordinates in the subextremal and in the extremal case.
 
@@ -53,6 +54,11 @@ and in the extremal case `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and `
 
 * R. H. Boyer, R. W. Lindquist, *Maximal analytic extension of the Kerr metric*,
   J. Math. Phys. **8** (1967), 265–281.
+* The formulas for `T` and their proofs follow the nonrotating cases in
+  `TauCeti.Geometry.Manifold.Lorentzian.Model.Tortoise`:
+  `TauCeti.Manifold.hasDerivAt_reissnerNordstromTortoise` for the subextremal and
+  `TauCeti.Manifold.hasDerivAt_extremalReissnerNordstromTortoise` for the extremal
+  Reissner–Nordström metric.
 -/
 
 public section
@@ -211,15 +217,15 @@ theorem knadsDeltaR_zero_cosmological_pos_of_lt (h : M ^ 2 < a ^ 2 + e ^ 2) (r :
 
 /-! ### The exterior and the interior as blocks -/
 
-/-- **The exterior is a block**: for `M ≥ 0` and `a² + e² ≤ M²`, the component of a radius `r > r_+`
-is `(r_+, ∞)`. -/
-theorem connectedComponentIn_knadsBlockRadii_of_kerrNewmanOuterRadius_lt (hM : 0 ≤ M)
+/-- **The exterior is a block**: for `a² + e² ≤ M²`, and `M ≥ 0` if `a = 0`, the component of a
+radius `r > r_+` is `(r_+, ∞)`. -/
+theorem connectedComponentIn_knadsBlockRadii_of_kerrNewmanOuterRadius_lt (hM : a ≠ 0 ∨ 0 ≤ M)
     (h : a ^ 2 + e ^ 2 ≤ M ^ 2) (hr : kerrNewmanOuterRadius M a e < r) :
     connectedComponentIn (knadsBlockRadii M a e 0) r = Ioi (kerrNewmanOuterRadius M a e) := by
   refine isPreconnected_Ioi.connectedComponentIn_eq_of_closure_inter_subset hr isOpen_Ioi
     (inter_eq_left.mpr fun s hs ↦ mem_knadsBlockRadii.mpr
       ⟨(knadsDeltaR_zero_cosmological_pos_of_kerrNewmanOuterRadius_lt hs).ne',
-        .inr ((hM.trans (le_kerrNewmanOuterRadius M a e)).trans_lt hs).ne'⟩) ?_
+        hM.imp_right fun hM ↦ ((hM.trans (le_kerrNewmanOuterRadius M a e)).trans_lt hs).ne'⟩) ?_
   rw [closure_Ioi]
   exact fun s hs ↦ hs.1.lt_of_ne fun h0 ↦ (mem_knadsBlockRadii.mp hs.2).1
     ((knadsDeltaR_zero_cosmological_eq_zero_iff_of_le h).mpr (.inr h0.symm))
@@ -284,7 +290,9 @@ theorem isKerrStarPrimitive_of_lt (h : a ^ 2 + e ^ 2 < M ^ 2) {s : Set ℝ}
     ring
 
 /-- **Kerr-star primitives of an extremal Kerr–Newman metric.** For `a² + e² = M²` the change to
-Kerr-star coordinates has a pole at the double root `r = M` of `Δ_r`. -/
+Kerr-star coordinates is given by `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and
+`P(r) = -a/(r - M)` on every set of radii without the double root `M` of `Δ_r`. The pole term of `T`
+is nonzero exactly when `M ≠ 0`; for `M = 0` also `a = e = 0`, and then `T(r) = r` and `P = 0`. -/
 theorem isKerrStarPrimitive_of_eq (h : a ^ 2 + e ^ 2 = M ^ 2) {s : Set ℝ} (hs : M ∉ s) :
     IsKerrStarPrimitive M a e 0 s
       (fun r ↦ r + 2 * M * log (r - M) - (M ^ 2 + a ^ 2) / (r - M)) (fun r ↦ -a / (r - M)) := by

@@ -17,9 +17,10 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 
 In Kerr-star coordinates the level set `{r = r₀}` is the image of the map
 `(v, θ, φ_*) ↦ (v, r₀, θ, φ_*)` from the open set `{0 < θ < π, ρ² ≠ 0}` of `ℝ³`. This map is a
-smooth embedding in the region over any open set of radii that contains `r₀`, and it is a null
-hypersurface of the Kerr-star metric exactly when `Δ_r(r₀) = 0`. So each zero of `Δ_r`, simple or
-not, gives a horizon. The zero `r₀ = 0` is excluded for `a = 0`, where `ρ² = 0` on all of the level.
+smooth embedding in the region over any open set of radii that contains `r₀`. For `Ξ > 0`, where the
+Kerr-star metric is defined, it is a null hypersurface of this metric exactly when `Δ_r(r₀) = 0`. So
+each zero of `Δ_r`, simple or not, gives a horizon. The zero `r₀ = 0` is excluded for `a = 0`, where
+`ρ² = 0` on all of the level.
 
 ## Main definitions
 
@@ -31,8 +32,8 @@ not, gives a horizon. The zero `r₀ = 0` is excluded for `a = 0`, where `ρ² =
 
 * `TauCeti.Manifold.isSmoothEmbedding_knadsLevelMap` and `TauCeti.Manifold.range_knadsLevelMap`: the
   parametrization is a smooth embedding with image `{r = r₀}`.
-* `TauCeti.Manifold.isNullHypersurface_knadsLevelMap_iff`: the level set is a null hypersurface
-  exactly when `Δ_r(r₀) = 0`.
+* `TauCeti.Manifold.isNullHypersurface_knadsLevelMap_iff`: for `Ξ > 0` the level set is a
+  null hypersurface exactly when `Δ_r(r₀) = 0`.
 
 ## References
 
