@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.CauchyPotential
 public import TauCeti.Analysis.PDE.Parabolic.Holder.DuhamelPotential.Basic
 public import TauCeti.Analysis.PDE.Parabolic.Holder.InitialData
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
 # The heat equation as an initial-data isomorphism
@@ -157,12 +158,8 @@ theorem heatInitialDataL_injective (hα : α ≤ 1) :
   apply eq_of_euclideanParabolicOperatorL_eq hα
     (a := fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)) (b := 0) (c := 0)
     (fun p ξ ↦ by
-      have hI : (Matrix.of fun i j ↦
-          HolderSpace.const (α := α) ((1 : Matrix ι ι ℝ) i j) p) = 1 := by
-        ext i j
-        simp
-      rw [hI, Matrix.toQuadraticForm'_apply, Matrix.one_mulVec]
-      exact Finset.sum_nonneg fun i _ ↦ mul_self_nonneg _)
+      rw [Matrix.of_holderSpaceConst_apply, PDE.toQuadraticForm'_one]
+      exact sq_nonneg _)
   · simpa only [heatInitialDataL_fst_eq_euclideanParabolicOperatorL] using congrArg Prod.fst huv
   · intro x
     have h := congrArg (fun d ↦ d.2 x) huv

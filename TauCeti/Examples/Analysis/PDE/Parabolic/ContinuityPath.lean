@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Parabolic.Holder.SeparatedSolution
+public import TauCeti.Analysis.PDE.Ellipticity.Holder
 import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 
 /-!
@@ -65,22 +66,23 @@ theorem exists_forall_euclideanInitialDataCLE_symm_apply_eq_and_norm_le (hα₀ 
     (hα₁ : α < 1) (ξ : EuclideanSpace ℝ ι) {g : CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ}
     (hg : ⇑g = fun x ↦ cos ⟪ξ, x⟫) :
     ∃ C : ℝ, ∀ (θ : ℝ) (hθ : θ ∈ Icc (1 : ℝ) 2),
+      let u := (euclideanInitialDataCLE hα₀ hα₁ hT
+        (fun i j ↦ HolderSpace.const ((θ • (1 : Matrix ι ι ℝ)) i j)) 0 0
+        ⟨θ, one_pos.trans_le hθ.1,
+          fun p ξ ↦ (HolderSpace.toQuadraticForm'_const_smul_one θ p ξ).ge⟩).symm (0, g)
       (∀ p : slab (E := EuclideanSpace ℝ ι) 0 T,
-        (euclideanInitialDataCLE hα₀ hα₁ hT
-            (fun i j ↦ HolderSpace.const ((θ • (1 : Matrix ι ι ℝ)) i j)) 0 0
-            (exists_pos_forall_mul_norm_sq_le_smul_one (one_pos.trans_le hθ.1))).symm (0, g) p =
-          exp (-(θ * ‖ξ‖ ^ 2) * (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).time) *
-            cos ⟪ξ, (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space⟫) ∧
-      ‖(euclideanInitialDataCLE hα₀ hα₁ hT
-          (fun i j ↦ HolderSpace.const ((θ • (1 : Matrix ι ι ℝ)) i j)) 0 0
-          (exists_pos_forall_mul_norm_sq_le_smul_one (one_pos.trans_le hθ.1))).symm (0, g)‖ ≤
-        C := by
+        u p = exp (-(θ * ‖ξ‖ ^ 2) * (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).time) *
+          cos ⟪ξ, (p : ParabolicSpaceTime (EuclideanSpace ℝ ι)).space⟫) ∧
+      ‖u‖ ≤ C := by
   refine ⟨122472 * max 1 (2 * ‖ξ‖ ^ 2) ^ 2 * ‖g‖, fun θ hθ ↦ ?_⟩
   -- The plane wave is an eigenfunction: `θ Δg = -(θ ‖ξ‖²) g`.
   have hΔ : ∀ x, θ * Δ (⇑g) x = -(θ * ‖ξ‖ ^ 2) * g x := fun x ↦ by
     rw [hg, laplacian_cos_inner]
     ring
-  rw [euclideanInitialDataCLE_symm_zero_eq_separatedMap hα₀ hα₁ (one_pos.trans_le hθ.1) hΔ]
+  intro u
+  have hu : u = separatedMap hα₁.le (θ * ‖ξ‖ ^ 2) g :=
+    euclideanInitialDataCLE_symm_zero_eq_separatedMap hα₀ hα₁ (one_pos.trans_le hθ.1) hΔ
+  rw [hu]
   refine ⟨fun p ↦ by rw [separatedMap_apply, hg], ?_⟩
   have hμ : 0 ≤ θ * ‖ξ‖ ^ 2 := mul_nonneg (zero_le_one.trans hθ.1) (sq_nonneg _)
   refine (norm_separatedMap_le hα₁.le hμ g).trans ?_
