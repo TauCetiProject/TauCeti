@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Species.Crystallographic.Basic
 public import TauCeti.RepresentationTheory.Species.Orientation
 import Mathlib.LinearAlgebra.Matrix.Cartan.Realisation
 public import TauCeti.GroupTheory.Coxeter.Graph
+import TauCeti.GroupTheory.Coxeter.Restriction
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Graph
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Number
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
@@ -95,14 +96,10 @@ private theorem orderOf_wordProd_map {B B' W W' : Type*} [Group W] [Group W']
     {M : CoxeterMatrix B} {M' : CoxeterMatrix B'} (cs : CoxeterSystem M W)
     (cs' : CoxeterSystem M' W') (e : B ≃ B') (he : M.reindex e = M') (l : List B) :
     orderOf (cs'.wordProd (l.map e)) = orderOf (cs.wordProd l) := by
-  subst he
-  let f : W ≃* W' :=
-    (cs.mulEquiv.trans (M.reindexGroupEquiv e).symm).trans cs'.mulEquiv.symm
-  have hf (i : B) : f (cs.simple i) = cs'.simple (e i) := by
-    simp [f, CoxeterMatrix.reindexGroupEquiv_symm_apply_simple]
-  have hw : f (cs.wordProd l) = cs'.wordProd (l.map e) := by
-    simp [CoxeterSystem.wordProd, map_list_prod, Function.comp_def, hf]
-  rw [← hw, MulEquiv.orderOf_eq]
+  have hf (i j : B) : M i j = M' (e i) (e j) := by
+    simp [← he, CoxeterMatrix.reindex_apply]
+  rw [← cs.parabolicHom_wordProd (cs' := cs') hf l]
+  exact orderOf_injective _ (cs.parabolicHom_injective (cs' := cs') hf) _
 
 /-- **The number of branches is `n h / 2`.** Let `G` be a connected loopless crystallographic graph
 with `n` vertices, and suppose that the Coxeter group of its Cartan matrix is finite. Then twice the

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 public import TauCeti.RepresentationTheory.Species.Crystallographic.Basic
+import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
@@ -61,12 +62,6 @@ section Coordinates
 
 variable [CharZero R]
 
-/-- A vector is determined by the corresponding combination of simple roots. -/
-private theorem injective_linearCombination_root :
-    Function.Injective (Fintype.linearCombination ℤ fun i ↦ P.root (e i)) := by
-  have hl : LinearIndependent R fun i : V ↦ P.root (e i) := b.linearIndepOn_root.comp e e.injective
-  exact (hl.restrict_scalars' ℤ).fintypeLinearCombination_injective
-
 /-- A positive root has nonnegative coordinates. -/
 private theorem exists_nonneg_linearCombination_root_eq {k : ι} (hk : k ∈ posRoots P b) :
     ∃ x : V → ℤ, 0 ≤ x ∧ Fintype.linearCombination ℤ (fun i ↦ P.root (e i)) x = P.root k := by
@@ -98,15 +93,10 @@ theorem reflection_linearCombination_root
     (hi : @Quiver.IsSink V G.toQuiver i) (x : V → ℤ) :
     P.reflection (e i) (Fintype.linearCombination ℤ (fun i ↦ P.root (e i)) x) =
       Fintype.linearCombination ℤ (fun i ↦ P.root (e i)) (G.reflection i x) := by
-  have hc : P.coroot' (e i) (Fintype.linearCombination ℤ (fun i ↦ P.root (e i)) x) =
-      (((G.cartanMatrix *ᵥ x) i : ℤ) : R) := by
-    rw [Fintype.linearCombination_apply, map_sum, mulVec_apply_eq_sum, Int.cast_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [map_zsmul, RootPairing.root_coroot'_eq_pairing, zsmul_eq_mul, Int.cast_mul, hA,
-      ← b.algebraMap_cartanMatrixIn_apply ℤ, mul_comm]
-    rfl
-  rw [RootPairing.reflection_apply, hc, G.reflection_eq_sub_single_mulVec hi, map_sub,
-    Fintype.linearCombination_apply_single, Int.cast_smul_eq_zsmul]
+  rw [G.reflection_eq_sub_single_mulVec hi, map_sub, Fintype.linearCombination_apply_single,
+    Fintype.linearCombination_apply, P.reflection_sum_zsmul_root (fun j ↦ e j) (e i) x,
+    mulVec_apply_eq_sum]
+  simp only [hA, RootPairing.Base.cartanMatrix, RootPairing.Base.cartanMatrixIn_def]
 
 /-- **A sink-admissible word acts as an element of the Weyl group.** Under `x ↦ ∑ xᵢ αᵢ` the
 reflections of `G` along `l`, starting at the head, become the product of the corresponding simple
@@ -147,8 +137,9 @@ theorem exists_mem_posRoots_of_mem_branchSystem (h : G.IsCrystallographic)
 finite root pairing. -/
 theorem finite_branchSystem_of_base [Finite ι] (h : G.IsCrystallographic)
     (hA : ∀ i j, G.cartanMatrix i j = b.cartanMatrix (e j) (e i)) : G.branchSystem.Finite := by
+  -- Integer linear combination on a Fintype is the sum of the scaled roots.
   refine Set.Finite.of_finite_image (((posRoots_finite P b).image P.root).subset ?_)
-    (injective_linearCombination_root (b := b) (e := e)).injOn
+    (b.sum_zsmul_root_comp_injective e).injOn
   rintro _ ⟨x, hx, rfl⟩
   exact h.exists_mem_posRoots_of_mem_branchSystem hA hx
 
@@ -196,7 +187,8 @@ private theorem exists_reflectionList_eq_single (h : G.IsCrystallographic)
       rw [List.replicate_succ, List.flatten_cons, List.map_append, List.reverse_append,
         wordProd_append, ih, pow_succ]
   refine ⟨_, hadm, e.symm ((l.map e).reverse[j]'(by simpa using hj)), ?_⟩
-  apply injective_linearCombination_root (b := b) (e := e)
+  apply (show Function.Injective (Fintype.linearCombination ℤ fun i ↦ P.root (e i)) from
+    b.sum_zsmul_root_comp_injective e)
   rw [← wordProd_smul_linearCombination_root h hA hadm, ← hk, List.map_append, List.reverse_append,
     wordProd_append, hpow, ← hdrop, mul_smul, P.weylGroup_apply_root, P.weylGroup_apply_root, hs]
   simp [Fintype.linearCombination_apply_single]
@@ -214,7 +206,7 @@ theorem mem_branchSystem_iff (h : G.IsCrystallographic)
   refine ⟨h.exists_mem_posRoots_of_mem_branchSystem hA, fun ⟨k, hk, hx⟩ ↦
     G.mem_branchSystem_iff.mpr ⟨?_, exists_reflectionList_eq_single h hA hloop hx⟩⟩
   obtain ⟨y, hy, hyk⟩ := exists_nonneg_linearCombination_root_eq (e := e) hk
-  rwa [← injective_linearCombination_root (hyk.trans hx)]
+  rwa [← b.sum_zsmul_root_comp_injective e (hyk.trans hx)]
 
 /-- The map `x ↦ ∑ xᵢ αᵢ` carries the branch system onto the set of positive roots. -/
 theorem image_branchSystem (h : G.IsCrystallographic)
@@ -235,7 +227,9 @@ theorem ncard_branchSystem (h : G.IsCrystallographic)
     (hA : ∀ i j, G.cartanMatrix i j = b.cartanMatrix (e j) (e i))
     (hloop : ∀ i, G.label i i = [0, 0]) :
     G.branchSystem.ncard = (posRoots P b).ncard := by
-  rw [← Set.ncard_image_of_injective _ (injective_linearCombination_root (b := b) (e := e)),
+  have hinj : Function.Injective (Fintype.linearCombination ℤ fun i ↦ P.root (e i)) :=
+    b.sum_zsmul_root_comp_injective e
+  rw [← Set.ncard_image_of_injective _ hinj,
     h.image_branchSystem hA hloop, Set.ncard_image_of_injective _ P.root.injective]
 
 end IsCrystallographic
