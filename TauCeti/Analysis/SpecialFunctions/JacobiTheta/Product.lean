@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
+import TauCeti.Algebra.Order.Field.HalfInteger
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
@@ -61,6 +62,8 @@ are pairwise disjoint, and the normalizing constants can be divided by.
   the cosine products of the four theta functions (DLMF 20.5.1–20.5.4), with
   `q^{1/4} = e^{iπτ/4}`.
 * `TauCeti.jacobiThetaOne_eq_zero_iff`, …, `TauCeti.jacobiThetaFour_eq_zero_iff`: the zeros.
+* `TauCeti.jacobiThetaFour_ne_zero_of_abs_im_lt`: `θ₄(z|τ) ≠ 0` in the strip
+  `|Im z| < π Im τ / 2`.
 * `TauCeti.jacobiThetaTwo_zero_ne_zero`, `TauCeti.jacobiThetaThree_zero_ne_zero`,
   `TauCeti.jacobiThetaFour_zero_ne_zero`: the theta constants do not vanish.
 * `TauCeti.jacobiThetaTwo_zero_eq_mul_tprod`, `TauCeti.jacobiThetaFour_zero_eq_tprod`: the
@@ -422,6 +425,22 @@ theorem jacobiThetaFour_eq_zero_iff {z τ : ℂ} (hτ : 0 < τ.im) :
     two_mul_I_mul_add_mem_iff]
   refine ⟨fun ⟨m, n, h⟩ ↦ ⟨m, n - 1, by rw [h]; push_cast; ring⟩,
     fun ⟨m, n, h⟩ ↦ ⟨m, n + 1, by rw [h]; push_cast; ring⟩⟩
+
+/-- `θ₄(·|τ)` has no zero in the strip `|Im z| < π Im τ / 2`. -/
+theorem jacobiThetaFour_ne_zero_of_abs_im_lt {z τ : ℂ} (hz : |z.im| < π * τ.im / 2) :
+    jacobiThetaFour z τ ≠ 0 := by
+  have hτ : 0 < τ.im := pos_of_mul_pos_right (by linarith [abs_nonneg z.im]) Real.pi_pos.le
+  rw [Ne, jacobiThetaFour_eq_zero_iff hτ]
+  rintro ⟨m, n, rfl⟩
+  have him : ((m + (n + 1 / 2) * τ) * π : ℂ).im = ((n : ℝ) + 1 / 2) * (π * τ.im) := by
+    have h : (n + 1 / 2 : ℂ) = ((n + 1 / 2 : ℝ) : ℂ) := by push_cast; rfl
+    rw [im_mul_ofReal, h, add_im, im_ofReal_mul, intCast_im]
+    ring
+  have hn : (1 / 2 : ℝ) ≤ |(n : ℝ) + 1 / 2| := by
+    rw [← abs_of_pos (one_half_pos (α := ℝ)), ← sq_le_sq]
+    linarith [Int.quarter_le_cast_add_half_sq (K := ℝ) n]
+  rw [him, abs_mul, abs_of_pos (mul_pos Real.pi_pos hτ)] at hz
+  nlinarith [mul_pos Real.pi_pos hτ]
 
 /-! ### The theta constants -/
 
