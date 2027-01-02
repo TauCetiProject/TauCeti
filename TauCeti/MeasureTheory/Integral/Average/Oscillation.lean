@@ -50,6 +50,9 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
   average is at most twice its mean oscillation about any constant.
 * `TauCeti.eLpNorm_sub_setAverage_le`: the same factor-`2` comparison for the `Lᵖ` deviation on a
   set of finite measure, `1 ≤ p ≤ ∞`.
+* `TauCeti.eLpNorm_sub_setAverage_le_two_mul_eLpNorm`,
+  `TauCeti.eLpNorm_add_sub_setAverage_le`: on any set, the `Lᵖ` deviation from the average is at
+  most twice the `Lᵖ` norm, and it is subadditive.
 * `TauCeti.eLpNorm_top_sub_setAverage_le_of_ae_dist_le`: if `f` varies by at most `K` almost
   everywhere on `Ω`, then `‖f - f_s‖_{L^∞(Ω)} ≤ K` for every `s ⊆ Ω` of positive finite measure.
 * `TauCeti.setLAverage_enorm_sub_const_eq_top`, `TauCeti.setLAverage_enorm_add_const_sub` and
@@ -182,6 +185,58 @@ theorem eLpNorm_sub_setAverage_le (hs : μ s ≠ ∞) {p : ℝ≥0∞} (hp : 1 �
         gcongr
         exact enorm_setAverage_le hp
     _ = 2 * N := by rw [mul_comm _ N, mul_assoc, hcancel, mul_one, two_mul]
+
+omit [CompleteSpace F] in
+/-- The `Lᵖ` deviation of `f` from its average over a set `s` is at most twice its `Lᵖ` norm on `s`:
+`‖f - f_s‖_{Lᵖ(s)} ≤ 2 ‖f‖_{Lᵖ(s)}` for `1 ≤ p ≤ ∞`. No integrability of `f`, finiteness of `μ s` or
+completeness of the codomain is needed. -/
+theorem eLpNorm_sub_setAverage_le_two_mul_eLpNorm (μ : Measure X) (f : X → F) (s : Set X)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ f x - ⨍ y in s, f y ∂μ) p (μ.restrict s) ≤
+      2 * eLpNorm f p (μ.restrict s) := by
+  by_cases h : CompleteSpace F ∧ μ s ≠ ∞
+  · obtain ⟨_, hs⟩ := h
+    simpa using eLpNorm_sub_setAverage_le (f := f) hs hp 0
+  · -- Otherwise the average is zero by convention.
+    have havg : ⨍ y in s, f y ∂μ = 0 := by
+      rcases not_and_or.1 h with h | h
+      · exact average_of_not_completeSpace h
+      · simp [setAverage_eq, measureReal_def, not_ne_iff.1 h]
+    simpa [havg] using le_mul_of_one_le_left' one_le_two
+
+omit [CompleteSpace F] in
+/-- The `Lᵖ` deviation from the average over a set `s` is subadditive: for `1 ≤ p ≤ ∞`, that of
+`f + g` is at most the sum of those of `f` and `g`. No measurability or integrability is needed. -/
+theorem eLpNorm_add_sub_setAverage_le (μ : Measure X) (f g : X → F) (s : Set X) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ (f + g) x - ⨍ y in s, (f + g) y ∂μ) p (μ.restrict s) ≤
+      eLpNorm (fun x ↦ f x - ⨍ y in s, f y ∂μ) p (μ.restrict s) +
+        eLpNorm (fun x ↦ g x - ⨍ y in s, g y ∂μ) p (μ.restrict s) := by
+  -- Off integrability on a set of finite measure, a deviation on the right is already infinite.
+  have hint (hs : μ s ≠ ∞) {h : X → F} (hh : ¬IntegrableOn h s μ) (c : F) :
+      eLpNorm (fun x ↦ h x - c) p (μ.restrict s) = ∞ := by
+    have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
+    by_contra hN
+    have hm : MemLp (fun x ↦ h x - c) p (μ.restrict s) :=
+      memLp_iff_eLpNorm_of_isFiniteMeasure.2 (lt_top_iff_ne_top.2 hN)
+    exact hh (((hm.integrable hp).add (integrable_const c)).congr (.of_forall fun x ↦ by simp))
+  have hadd (havg : ⨍ y in s, (f + g) y ∂μ = ⨍ y in s, f y ∂μ + ⨍ y in s, g y ∂μ) :
+      eLpNorm (fun x ↦ (f + g) x - ⨍ y in s, (f + g) y ∂μ) p (μ.restrict s) ≤
+        eLpNorm (fun x ↦ f x - ⨍ y in s, f y ∂μ) p (μ.restrict s) +
+          eLpNorm (fun x ↦ g x - ⨍ y in s, g y ∂μ) p (μ.restrict s) := by
+    refine le_of_eq_of_le ?_ (eLpNorm_add_le hp)
+    congr 1
+    ext x
+    rw [havg, Pi.add_apply, Pi.add_apply, add_sub_add_comm]
+  rcases eq_or_ne (μ s) ∞ with hs | hs
+  · exact hadd (by simp [setAverage_eq, measureReal_def, hs])
+  by_cases hfs : IntegrableOn f s μ
+  swap
+  · simp [hint hs hfs]
+  by_cases hgs : IntegrableOn g s μ
+  swap
+  · simp [hint hs hgs]
+  exact hadd (average_add hfs hgs)
 
 /-- **From oscillation to the `L^∞` deviation from a mean.** If `f` varies by at most `K` almost
 everywhere on `Ω`, then it deviates from its average over any set `s ⊆ Ω` of positive finite

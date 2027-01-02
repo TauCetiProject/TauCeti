@@ -31,7 +31,9 @@ with the measure density property, holds on every bounded Lipschitz domain: for 
 on `Ω` exactly when it lies in the Campanato space `𝓛^{p, n + p α}(Ω)`, where `n` is the dimension.
 By the norm bounds of `TauCeti.MeasureTheory.Function.Campanato.HolderSpace`, on `Lᵖ(Ω)` the
 Campanato norm `‖f‖_{Lᵖ(Ω)} + [f]_{p, n + p α}` is moreover equivalent to the norm of the
-continuous representative in the bounded Hölder space `C^{0,α}(closure Ω)`.
+continuous representative in the bounded Hölder space `C^{0,α}(closure Ω)`, and for bounded `Ω` the
+restriction map is an isomorphism from `C^{0,α}(closure Ω)` onto the Campanato space
+`TauCeti.CampanatoSpace μ Ω p (n + p α) G`.
 
 The exterior `(closure Ω)ᶜ` of a Lipschitz domain is again a Lipschitz domain with the same
 frontier, and its closure is `Ωᶜ` (see `TauCeti.Analysis.Sobolev.LipschitzDomain.Basic`). Applied
@@ -80,6 +82,8 @@ to `R` reduce to the radius `ρ` at the cost of the factor `ρ / R`.
   is bounded by the Campanato norm, on a Lipschitz domain with compact frontier; the reverse bound
   holds on every null-measurable set, with a finite constant when `μ(Ω) < ∞`
   (`TauCeti.MeasureTheory.eLpNorm_add_campanatoSeminormPow_rpow_le_mul_enorm`).
+* `Set.IsLipschitzDomain.holderSpaceEquivCampanatoSpace`: on a bounded Lipschitz domain,
+  `C^{0,α}(closure Ω) ≃L[ℝ] 𝓛^{p, n + p α}(Ω)`.
 
 ## References
 
@@ -353,6 +357,45 @@ theorem exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormP
   exact
     MeasureTheory.exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormPow_rpow
       hα hp hc one_pos hΩ.isOpen.nullMeasurableSet fun x hx ↦ hdens x (subset_closure hx)
+
+section CampanatoSpace
+
+variable {α : ℝ≥0} {p lam : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
+
+/-- **`C^{0,α}(closure Ω) = 𝓛^{p,λ}(Ω)` on a bounded Lipschitz domain.** Let `Ω` be a bounded
+Lipschitz domain in a space of dimension `n`, and let `α > 0`, `1 ≤ p < ∞` and `λ = n + p α`.
+Restricting to `Ω` is an isomorphism of Banach spaces from the bounded Hölder space
+`C^{0,α}(closure Ω)` onto the Campanato space `𝓛^{p,λ}(Ω)`. -/
+def holderSpaceEquivCampanatoSpace (hΩ : Ω.IsLipschitzDomain E) (hb : IsBounded Ω) (hα : 0 < α)
+    (hlam : lam = finrank ℝ F + p * α) :
+    HolderSpace α (closure Ω) G ≃L[ℝ] CampanatoSpace μ Ω p lam G :=
+  TauCeti.holderSpaceEquivCampanatoSpace hα hΩ.isOpen.nullMeasurableSet hb.measure_lt_top.ne
+    (by
+      obtain ⟨c, hc, hdens⟩ := hΩ.exists_pos_mul_measure_closedBall_le_measure_closedBall_inter
+        (μ := μ) (hb.isCompact_closure.of_isClosed_subset isClosed_frontier
+          frontier_subset_closure) one_pos
+      exact ⟨c, hc, 1, one_pos, fun x hx ↦ hdens x (subset_closure hx)⟩) hlam
+
+/-- On a bounded Lipschitz domain, the isomorphism `C^{0,α}(closure Ω) ≃ 𝓛^{p,λ}(Ω)` is the
+restriction map `TauCeti.HolderSpace.toCampanatoSpace`. -/
+@[simp]
+theorem holderSpaceEquivCampanatoSpace_apply (hΩ : Ω.IsLipschitzDomain E) (hb : IsBounded Ω)
+    (hα : 0 < α) (hlam : lam = finrank ℝ F + p * α) (g : HolderSpace α (closure Ω) G) :
+    hΩ.holderSpaceEquivCampanatoSpace (μ := μ) hb hα hlam g =
+      g.toCampanatoSpace hΩ.isOpen.nullMeasurableSet hb.measure_lt_top.ne subset_closure hlam :=
+  TauCeti.holderSpaceEquivCampanatoSpace_apply _ _ _ _ _ _
+
+/-- On a bounded Lipschitz domain, the inverse of `C^{0,α}(closure Ω) ≃ 𝓛^{p,λ}(Ω)` takes `f` to a
+Hölder continuous function on the closure of `Ω` agreeing with `f` almost everywhere on `Ω`. -/
+theorem holderSpaceEquivCampanatoSpace_symm_ae_eq (hΩ : Ω.IsLipschitzDomain E)
+    (hb : IsBounded Ω) (hα : 0 < α) (hlam : lam = finrank ℝ F + p * α)
+    (f : CampanatoSpace μ Ω p lam G) :
+    ∀ᵐ x ∂μ.restrict Ω, ∀ hx : x ∈ closure Ω,
+      (hΩ.holderSpaceEquivCampanatoSpace hb hα hlam).symm f ⟨x, hx⟩ =
+        CampanatoSpace.toLp f x :=
+  TauCeti.holderSpaceEquivCampanatoSpace_symm_ae_eq _ _ _ _ _ f
+
+end CampanatoSpace
 
 end IsLipschitzDomain
 
