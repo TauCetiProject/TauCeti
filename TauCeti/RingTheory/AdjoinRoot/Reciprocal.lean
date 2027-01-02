@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Polynomial.Reverse.Monic
 public import TauCeti.RingTheory.AdjoinRoot.Basic
-import Mathlib.Algebra.Field.Equiv
+import TauCeti.Algebra.Polynomial.Reverse.Involution
 
 /-!
 # Inverting cyclic polynomial parameters
@@ -153,5 +153,5 @@ normalized reciprocal is irreducible. -/
 theorem Polynomial.irreducible_monicReciprocal_iff {K : Type*} [Field K] {f : K[X]}
     (h : f.coeff 0 ≠ 0) :
     Irreducible f.monicReciprocal ↔ Irreducible f := by
-  simpa only [AdjoinRoot.isField_iff_irreducible] using
-    (AdjoinRoot.monicReciprocalEquiv h).toMulEquiv.isField_congr.symm
+  rw [monicReciprocal_def, irreducible_isUnit_mul (isUnit_C.2 (inv_ne_zero h).isUnit),
+    irreducible_reverse_iff_of_coeff_zero_ne_zero h]

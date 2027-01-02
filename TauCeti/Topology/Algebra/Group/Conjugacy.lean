@@ -30,7 +30,8 @@ For a subgroup `N`, the conjugates `x⁻¹ g x` may leave every compact set modu
 This holds if `G ⧸ N` is compact (`QuotientGroup.tendsto_mk_conj_cocompact_of_compactSpace`), and it
 follows from the locally uniform statement in which `g` varies as well
 (`QuotientGroup.tendsto_mk_conj_cocompact_of_tendsto_prod`). The locally uniform statement passes
-from `g` to `g⁻¹` if `N` is normal (`QuotientGroup.tendsto_prod_mk_conj_inv_cocompact`).
+from `g` to `g⁻¹` if `N` is normal
+(`QuotientGroup.tendsto_mk_conj_cocompact_nhds_inv_of_tendsto_prod`).
 
 Conjugation by an element of the normalizer of a subgroup `H` is a continuous automorphism of `H`
 (`Subgroup.normalizerConj`), for any group whose multiplication is separately continuous.
@@ -97,7 +98,7 @@ theorem tendsto_mk_conj_cocompact_of_tendsto_prod
 
 /-- If `x⁻¹ h x` tends to infinity in `G ⧸ N` when `h` tends to `g` and `x` tends to infinity in
 `G ⧸ N`, then the same holds for `g⁻¹` in place of `g`. -/
-theorem tendsto_prod_mk_conj_inv_cocompact [N.Normal] [ContinuousInv G]
+theorem tendsto_mk_conj_cocompact_nhds_inv_of_tendsto_prod [N.Normal] [ContinuousInv G]
     (hg : Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
       (𝓝 g ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N))) :
     Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))

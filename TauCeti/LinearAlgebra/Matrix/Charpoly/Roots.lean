@@ -16,6 +16,7 @@ import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Reverse.Involution
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
@@ -343,20 +344,8 @@ theorem irreducible_charpoly_inv [IsDomain R] {g : GL n R}
     have h := charpoly_inv (↑g⁻¹ : Matrix n n R) g⁻¹.isUnit
     rw [← coe_units_inv, inv_inv, ← reverse_charpoly] at h
     rwa [h, irreducible_isUnit_mul ((isUnit_one.neg.pow _).mul (hdet.ringInverse.map C))] at hg
-  have h0 : (↑g⁻¹ : Matrix n n R).charpoly.coeff 0 ≠ 0 := fun h ↦
-    hdet.ne_zero (by rw [det_eq_sign_charpoly_coeff, h, mul_zero])
-  have key {a : R[X]} (ha0 : a.coeff 0 ≠ 0) (ha : IsUnit a.reverse) : IsUnit a := by
-    have hd := a.natDegree_eq_reverse_natDegree_add_natTrailingDegree
-    rw [natDegree_eq_zero_of_isUnit ha, natTrailingDegree_eq_zero.2 (.inr ha0)] at hd
-    rw [eq_C_of_natDegree_eq_zero hd] at ha ⊢
-    rwa [reverse_C] at ha
-  refine ⟨fun h ↦ hrev.not_isUnit ?_, fun a b hab ↦ ?_⟩
-  · rw [(charpoly_monic _).eq_one_of_isUnit h, ← C_1, reverse_C, C_1]
-    exact isUnit_one
-  · rw [hab, mul_coeff_zero] at h0
-    rw [hab, reverse_mul_of_domain] at hrev
-    exact (hrev.isUnit_or_isUnit rfl).imp (key (left_ne_zero_of_mul h0))
-      (key (right_ne_zero_of_mul h0))
+  exact (irreducible_reverse_iff_of_coeff_zero_ne_zero fun h ↦
+    hdet.ne_zero (by rw [det_eq_sign_charpoly_coeff, h, mul_zero])).1 hrev
 
 end GeneralLinearGroup
 

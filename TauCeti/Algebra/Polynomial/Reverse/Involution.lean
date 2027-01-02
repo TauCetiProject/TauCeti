@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.Algebra.Group.Irreducible.Lemmas
 import Mathlib.Algebra.Polynomial.Mirror
 
 /-!
@@ -15,7 +16,8 @@ Reversal is an involution on polynomials with nonzero constant coefficient. In g
 nonzero polynomial twice removes the largest power of `X` that divides it, and reversing `0` twice
 gives `0`. Over a semiring without zero divisors, reversal preserves divisibility, and `p` divides
 the reversal of `q` if and only if the reversal of `p` divides `q`, for `p` with nonzero constant
-coefficient.
+coefficient. Such a `p` is irreducible if and only if its reversal is
+(`Polynomial.irreducible_reverse_iff_of_coeff_zero_ne_zero`).
 -/
 
 public section
@@ -50,5 +52,20 @@ theorem dvd_reverse_iff_of_coeff_zero_ne_zero {R : Type*} [Semiring R] [NoZeroDi
   · rw [← reverse_reverse_mul_X_pow_natTrailingDegree q]
     exact (reverse_dvd_reverse h).mul_right _
   · simpa [hp] using reverse_dvd_reverse h
+
+/-- Over a semiring without zero divisors, the reversal of a polynomial `p` with nonzero constant
+coefficient is irreducible if and only if `p` is. -/
+@[simp] theorem irreducible_reverse_iff_of_coeff_zero_ne_zero {R : Type*} [Semiring R]
+    [NoZeroDivisors R] {p : R[X]} (hp : p.coeff 0 ≠ 0) :
+    Irreducible p.reverse ↔ Irreducible p := by
+  let e : R[X] ≃* R[X] :=
+    { toFun := mirror
+      invFun := mirror
+      left_inv := mirror_mirror
+      right_inv := mirror_mirror
+      map_mul' := fun p q ↦ mirror_mul_of_domain p q }
+  have h : e p = p.reverse := by
+    simp [e, mirror, natTrailingDegree_eq_zero.2 (.inr hp)]
+  rw [← h, MulEquiv.irreducible_iff]
 
 end Polynomial

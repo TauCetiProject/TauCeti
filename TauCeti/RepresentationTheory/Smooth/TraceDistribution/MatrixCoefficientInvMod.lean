@@ -124,7 +124,7 @@ theorem integral_orbitalIntegrand_matrixCoefficientInvMod [T2Space G] (H : OpenS
     group
   rw [μ.integral_quotient_eq_smul_finsum H hZ hH _ fun h hh x ↦ ?_, smul_eq_mul, hc.unique
     (HasCompactMatrixCoefficientsModCenter.hasCharacterValueAt_finsum_matrixCoefficient hG H hZ
-      l.property hv (QuotientGroup.tendsto_prod_mk_conj_inv_cocompact hg))]
+      l.property hv (QuotientGroup.tendsto_mk_conj_cocompact_nhds_inv_of_tendsto_prod hg))]
   · simp only [hF]
   · obtain ⟨a, hla, hva⟩ := hlv h⁻¹ (inv_mem hh)
     rw [hF, hF, ← ρ.matrixCoefficient_conj_of_eq_smul (k := h⁻¹) (LinearMap.ext hla) hva
