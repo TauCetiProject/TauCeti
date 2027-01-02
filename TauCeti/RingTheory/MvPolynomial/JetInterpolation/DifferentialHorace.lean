@@ -11,6 +11,7 @@ import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.LinearAlgebra.Matrix.Rank.Polynomial
 import TauCeti.RingTheory.MvPolynomial.FirstJet
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.Ideal.HyperplaneResidual
 import TauCeti.RingTheory.MvPolynomial.LocalOrder
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree

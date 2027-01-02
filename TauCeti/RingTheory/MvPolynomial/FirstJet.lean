@@ -50,8 +50,6 @@ at `P`. Over a field, the ideals of distinct points, and their squares, are copr
   kernel `𝔪_P²`.
 * `TauCeti.mem_ker_eval_sq_iff`: a polynomial lies in `𝔪_P²` exactly when its value and its first
   partial derivatives vanish at `P`.
-* `TauCeti.map_mem_ker_eval_pow`: membership in `𝔪_P ^ n` is preserved by mapping the coefficients
-  along a ring homomorphism.
 * `TauCeti.sum_mul_X_sub_C_mem_ker_eval_sq_iff`: `∑ⱼ aⱼ (Xⱼ - Pⱼ) ∈ 𝔪_P²` exactly when every
   `aⱼ` vanishes at `P`; `TauCeti.det_mem_ker_eval_pow_card`: so a square matrix whose rows are
   such relations has its determinant in `𝔪_P ^ n`.
@@ -74,16 +72,6 @@ namespace TauCeti
 open MvPolynomial TrivSqZeroExt
 
 variable {σ : Type*}
-
-/-- Mapping the coefficients along a ring homomorphism `φ` carries the `n`-th power of the ideal
-of `P` into the `n`-th power of the ideal of the image point `φ ∘ P`. -/
-theorem map_mem_ker_eval_pow {R S : Type*} [CommSemiring R] [CommSemiring S] (φ : R →+* S)
-    {P : σ → R} (n : ℕ) {f : MvPolynomial σ R} (hf : f ∈ RingHom.ker (eval P) ^ n) :
-    map φ f ∈ RingHom.ker (eval (φ ∘ P)) ^ n := by
-  have h : (RingHom.ker (eval P)).map (map φ) ≤ RingHom.ker (eval (φ ∘ P)) :=
-    Ideal.map_le_iff_le_comap.2 fun p hp ↦ by
-      rw [Ideal.mem_comap, RingHom.mem_ker, ← map_eval, RingHom.mem_ker.1 hp, map_zero]
-  exact Ideal.pow_right_mono h n (Ideal.map_pow (map φ) _ n ▸ Ideal.mem_map_of_mem _ hf)
 
 section PointIdeal
 
