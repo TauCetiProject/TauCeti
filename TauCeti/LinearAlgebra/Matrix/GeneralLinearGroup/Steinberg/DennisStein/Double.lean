@@ -69,24 +69,21 @@ variable {R : Type u} [CommRing R] {I : Ideal R}
 
 /-- For `I` in the Jacobson radical of `R`, the **generator map of the split pair**
 `(R ⊕ I, 0 ⊕ I)`: the homomorphism `D(R ⊕ I, 0 ⊕ I) →+ K₂'(R, I)`, written additively, that sends
-`⟨a, b⟩` to the Dennis–Stein symbol `⟨a, b⟩ ∈ K₂(R ⊕ I)`. -/
+`⟨a, b⟩` to the Dennis–Stein symbol `⟨a, b⟩ ∈ K₂(R ⊕ I)`. It is the case of the projection
+`R ⊕ I → R` of `TauCeti.RelativeDennisSteinGroup.toKerMap`. -/
 def toKerFst (hI : I ≤ Ring.jacobson R) :
     RelativeDennisSteinGroup (RingHom.ker I.toTwoSided.doubleFst) →+
       Additive (idealAlgebraicK2.kerFst I.toTwoSided) :=
-  ((((DennisSteinGroup.toAlgebraicK2 _).comp (toDennisSteinGroup
-    (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)))).toMultiplicativeLeft).codRestrict
-      _ fun x ↦ by
-        rw [AddMonoidHom.toMultiplicativeLeft_apply_apply, AddMonoidHom.comp_apply,
-          idealAlgebraicK2.mem_kerFst_iff]
-        exact map_toAlgebraicK2_toDennisSteinGroup_eq_one_of_le_ker le_rfl _ _).toAdditiveRight
+  (Subgroup.inclusion fun _ hx ↦
+    idealAlgebraicK2.mem_kerFst_iff.2 (MonoidHom.mem_ker.1 hx)).toAdditive.comp
+      (toKerMap le_rfl (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)))
 
-/-- The generator map of the split pair `(R ⊕ I, 0 ⊕ I)` is the map `D(R ⊕ I, 0 ⊕ I) →+ D(R ⊕ I)`
-followed by the absolute generator map. -/
-theorem ofMul_coe_toKerFst (hI : I ≤ Ring.jacobson R)
+/-- The generator map of the split pair `(R ⊕ I, 0 ⊕ I)` and the generator map into the kernel of
+`K₂(R ⊕ I) → K₂(R)` have the same values in `K₂(R ⊕ I)`. -/
+theorem coe_toKerFst (hI : I ≤ Ring.jacobson R)
     (x : RelativeDennisSteinGroup (RingHom.ker I.toTwoSided.doubleFst)) :
-    Additive.ofMul ((toKerFst hI x).toMul : AlgebraicK2 I.toTwoSided.double) =
-      DennisSteinGroup.toAlgebraicK2 _ (toDennisSteinGroup
-        (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)) x) :=
+    ((toKerFst hI x).toMul : AlgebraicK2 I.toTwoSided.double) =
+      (toKerMap le_rfl (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)) x).toMul :=
   (rfl)
 
 /-- The generator map of the split pair `(R ⊕ I, 0 ⊕ I)` sends `⟨a, b⟩` to the Dennis–Stein symbol
@@ -100,13 +97,8 @@ theorem toKerFst_symbol (hI : I ≤ Ring.jacobson R) {a b : I.toTwoSided.double}
         (Ideal.isUnit_one_sub_mul_of_le_jacobson
           (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)) (by simpa using h))
         (by simpa using h)⟩ := by
-  have h' : a ∈ RingHom.ker I.toTwoSided.doubleFst ∨ b ∈ RingHom.ker I.toTwoSided.doubleFst := by
-    simpa using h
-  have hJ := I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)
-  refine Additive.toMul.injective (Subtype.ext (Additive.ofMul.injective ?_))
-  rw [ofMul_coe_toKerFst hI, toDennisSteinGroup_symbol hJ h',
-    DennisSteinGroup.toAlgebraicK2_symbol (Ideal.isUnit_one_sub_mul_of_le_jacobson hJ h'),
-    toMul_ofMul]
+  refine Additive.toMul.injective (Subtype.ext ?_)
+  rw [coe_toKerFst, coe_toKerMap_symbol _ _ (by simpa using h), toMul_ofMul]
 
 /-- **The generator maps of `(R ⊕ I, 0 ⊕ I)` and `(R, I)` are compatible**: the square formed by
 `D(R ⊕ I, 0 ⊕ I) →+ D(R, I)`, `K₂'(R, I) → K₂(R, I)` and the two generator maps commutes. -/

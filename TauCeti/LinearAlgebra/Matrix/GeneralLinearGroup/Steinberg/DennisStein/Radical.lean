@@ -74,6 +74,8 @@ show that `d` is a product of Dennis–Stein words.
   the symbols `⟨r, s⟩` with `f s = 0`.
 * `TauCeti.RelativeDennisSteinGroup.range_toAlgebraicK2_comp_toDennisSteinGroup`: in the same
   situation, the kernel is the image of `D(R, ker f)`.
+* `TauCeti.RelativeDennisSteinGroup.toKerMap_surjective`: in the same situation, the generator map
+  `D(R, ker f) →+ ker (K₂(R) → K₂(S))` is surjective.
 * `TauCeti.RelativeDennisSteinGroup.toKerFst_surjective`: the generator map
   `D(R ⊕ I, 0 ⊕ I) →+ K₂'(R, I)` of the double is surjective.
 * `TauCeti.RelativeDennisSteinGroup.toIdealAlgebraicK2_surjective`: the relative Dennis–Stein
@@ -540,6 +542,20 @@ theorem range_toAlgebraicK2_comp_toDennisSteinGroup {R S : Type*} [CommRing R] [
       rw [AddMonoidHom.comp_apply, toDennisSteinGroup_symbol hker (.inr (RingHom.mem_ker.2 hs)),
         DennisSteinGroup.toAlgebraicK2_symbol hu, hz, ofMul_toMul]⟩
 
+/-- For a surjective homomorphism `f : R → S` from a commutative ring whose kernel `I` lies in the
+Jacobson radical, the generator map `D(R, I) →+ ker (K₂(R) → K₂(S))` is surjective. -/
+theorem toKerMap_surjective {R S : Type*} [CommRing R] [Ring S] {f : R →+* S} {I : Ideal R}
+    (hf : Function.Surjective f) (hker : RingHom.ker f = I) (hI : I ≤ Ring.jacobson R) :
+    Function.Surjective (toKerMap hker.ge hI) := by
+  subst hker
+  intro y
+  have hy : Additive.ofMul (y.toMul : AlgebraicK2 R) ∈ (AlgebraicK2.map f).ker.toAddSubgroup :=
+    (Additive.mem_toAddSubgroup _ _).2 y.toMul.property
+  rw [← range_toAlgebraicK2_comp_toDennisSteinGroup hf hI] at hy
+  obtain ⟨x, hx⟩ := hy
+  refine ⟨x, Additive.toMul.injective (Subtype.ext ?_)⟩
+  rw [coe_toKerMap, ← AddMonoidHom.comp_apply, hx, toMul_ofMul]
+
 universe u
 
 variable {R : Type u} [CommRing R] {I : Ideal R}
@@ -547,16 +563,12 @@ variable {R : Type u} [CommRing R] {I : Ideal R}
 /-- For an ideal `I` in the Jacobson radical of a commutative ring `R`, the generator map
 `D(R ⊕ I, 0 ⊕ I) →+ K₂'(R, I)` of the split pair `(R ⊕ I, 0 ⊕ I)` is surjective. -/
 theorem toKerFst_surjective (hI : I ≤ Ring.jacobson R) : Function.Surjective (toKerFst hI) := by
-  have hJ := I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)
   intro y
-  have hy : Additive.ofMul (y.toMul : AlgebraicK2 I.toTwoSided.double) ∈
-      (AlgebraicK2.map I.toTwoSided.doubleFst).ker.toAddSubgroup := by
-    rw [Additive.mem_toAddSubgroup, toMul_ofMul, MonoidHom.mem_ker]
-    exact idealAlgebraicK2.mem_kerFst_iff.1 y.toMul.property
-  rw [← range_toAlgebraicK2_comp_toDennisSteinGroup I.toTwoSided.doubleFst_surjective hJ] at hy
-  obtain ⟨x, hx⟩ := hy
-  refine ⟨x, Additive.toMul.injective (Subtype.ext (Additive.ofMul.injective ?_))⟩
-  rw [ofMul_coe_toKerFst hI, ← hx, AddMonoidHom.comp_apply]
+  obtain ⟨x, hx⟩ := toKerMap_surjective I.toTwoSided.doubleFst_surjective rfl
+    (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI))
+    (.ofMul ⟨y.toMul, MonoidHom.mem_ker.2 (idealAlgebraicK2.mem_kerFst_iff.1 y.toMul.property)⟩)
+  refine ⟨x, Additive.toMul.injective (Subtype.ext ?_)⟩
+  rw [coe_toKerFst, hx, toMul_ofMul]
 
 /-- **Relative Dennis–Stein symbols generate `K₂(R, I)`** (Dennis–Stein, Keune). For an ideal `I` in
 the Jacobson radical of a commutative ring `R`, the generator map `D(R, I) →+ K₂(R, I)` is

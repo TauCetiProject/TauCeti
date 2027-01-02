@@ -45,6 +45,8 @@ asserts that it is an isomorphism; this file does not prove that.
   `⟨r, s⟩ ∈ K₂(R, I)`.
 * `TauCeti.RelativeDennisSteinGroup.toIdealAlgebraicK2`: the generator map `D(R, I) →+ K₂(R, I)`
   for an ideal `I` in the Jacobson radical of a commutative ring `R`.
+* `TauCeti.RelativeDennisSteinGroup.toKerMap`: for a ring homomorphism `f : R → S` that kills `I`,
+  the generator map `D(R, I) →+ ker (K₂(R) → K₂(S))`.
 
 ## Main results
 
@@ -579,6 +581,37 @@ theorem map_toAlgebraicK2_toDennisSteinGroup_eq_one_of_le_ker {S : Type*} [Ring 
   rw [← AddMonoidHom.comp_apply, ← toAlgebraicK2_comp_toIdealAlgebraicK2, AddMonoidHom.comp_apply,
     MonoidHom.toAdditive_apply_apply, toMul_ofMul,
     idealAlgebraicK2.map_toAlgebraicK2_eq_one_of_le_ker hf']
+
+/-- For an ideal `I` in the Jacobson radical of `R` and a ring homomorphism `f : R →+* S` killing
+`I`, the **generator map into the kernel** `D(R, I) →+ ker (K₂(R) → K₂(S))`, written additively: it
+sends `⟨r, s⟩` to the Dennis–Stein symbol `⟨r, s⟩ ∈ K₂(R)`. For `f` the quotient map by `I` this is
+the generator map of the pair `(R, I)` into `ker (K₂(R) → K₂(R/I))`. -/
+def toKerMap {S : Type*} [Ring S] {f : R →+* S} (hf : I ≤ RingHom.ker f)
+    (hI : I ≤ Ring.jacobson R) :
+    RelativeDennisSteinGroup I →+ Additive (AlgebraicK2.map f).ker :=
+  (((DennisSteinGroup.toAlgebraicK2 R).comp
+    (toDennisSteinGroup hI)).toMultiplicativeLeft.codRestrict _ fun x ↦ by
+      rw [AddMonoidHom.toMultiplicativeLeft_apply_apply, AddMonoidHom.comp_apply, MonoidHom.mem_ker]
+      exact map_toAlgebraicK2_toDennisSteinGroup_eq_one_of_le_ker hf hI _).toAdditiveRight
+
+/-- The generator map into the kernel of `K₂(R) → K₂(S)` is the map `D(R, I) →+ D(R)` followed by
+the absolute generator map. -/
+theorem coe_toKerMap {S : Type*} [Ring S] {f : R →+* S} (hf : I ≤ RingHom.ker f)
+    (hI : I ≤ Ring.jacobson R) (x : RelativeDennisSteinGroup I) :
+    ((toKerMap hf hI x).toMul : AlgebraicK2 R) =
+      (DennisSteinGroup.toAlgebraicK2 R (toDennisSteinGroup hI x)).toMul :=
+  (rfl)
+
+/-- The generator map into the kernel of `K₂(R) → K₂(S)` sends the relative symbol `⟨r, s⟩` to the
+Dennis–Stein symbol `⟨r, s⟩ ∈ K₂(R)`. -/
+@[simp]
+theorem coe_toKerMap_symbol {S : Type*} [Ring S] {f : R →+* S} (hf : I ≤ RingHom.ker f)
+    (hI : I ≤ Ring.jacobson R) {r s : R} (h : r ∈ I ∨ s ∈ I) :
+    ((toKerMap hf hI (symbol I r s)).toMul : AlgebraicK2 R) =
+      dennisSteinSymbol r s (.all r s) (Ideal.isUnit_one_sub_mul_of_le_jacobson hI h) := by
+  rw [coe_toKerMap, toDennisSteinGroup_symbol hI h,
+    DennisSteinGroup.toAlgebraicK2_symbol (Ideal.isUnit_one_sub_mul_of_le_jacobson hI h),
+    toMul_ofMul]
 
 /-- The relative generator maps are natural in morphisms of pairs. -/
 theorem map_toIdealAlgebraicK2 {S : Type*} [CommRing S] {J : Ideal S} (f : R →+* S)
