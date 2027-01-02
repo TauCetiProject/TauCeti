@@ -41,6 +41,9 @@ consumes.
 
 ## Main statements
 
+* `TauCeti.TateCohomology.map_res_lift_surjective_iff` and
+  `TauCeti.TateCohomology.map_res_lift_injective_iff`: on the Tate cohomology of every subgroup,
+  the monomorphism `A ⟶ B ⊞ Coind_⊥^G A` is surjective, respectively injective, exactly when `f` is.
 * `TauCeti.TateCohomology.map_res_bijective_of_forall_isPGroup`: the criterion, with the
   conclusion on every subgroup of `G`.
 * `TauCeti.TateCohomology.map_bijective_of_forall_isPGroup`: the criterion, with the conclusion
@@ -87,7 +90,7 @@ private theorem coe_map_res_eq (S : Subgroup G) [Fintype S] (n : ℤ) :
 
 /-- `f` and the monomorphism `A ⟶ B ⊞ Coind_⊥^G A` are surjective in the same degrees on the Tate
 cohomology of a finite subgroup. -/
-private theorem map_res_lift_surjective_iff (S : Subgroup G) [Fintype S] (n : ℤ) :
+theorem map_res_lift_surjective_iff (S : Subgroup G) [Fintype S] (n : ℤ) :
     Function.Surjective ((tateCohomologyFunctor n).map ((resFunctor S.subtype).map
         (biprod.lift f (coindBotUnit A)))) ↔
       Function.Surjective ((tateCohomologyFunctor n).map ((resFunctor S.subtype).map f)) := by
@@ -95,7 +98,7 @@ private theorem map_res_lift_surjective_iff (S : Subgroup G) [Fintype S] (n : �
 
 /-- `f` and the monomorphism `A ⟶ B ⊞ Coind_⊥^G A` are injective in the same degrees on the Tate
 cohomology of a finite subgroup. -/
-private theorem map_res_lift_injective_iff (S : Subgroup G) [Fintype S] (n : ℤ) :
+theorem map_res_lift_injective_iff (S : Subgroup G) [Fintype S] (n : ℤ) :
     Function.Injective ((tateCohomologyFunctor n).map ((resFunctor S.subtype).map
         (biprod.lift f (coindBotUnit A)))) ↔
       Function.Injective ((tateCohomologyFunctor n).map ((resFunctor S.subtype).map f)) := by
