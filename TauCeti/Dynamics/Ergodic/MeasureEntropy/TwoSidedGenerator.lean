@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Generator
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # The Kolmogorov–Sinai theorem for two-sided generators
@@ -29,6 +30,9 @@ most `h_μ(e, ξ)`, since `e.symm^[N]` is a factor map from `e` to itself
 
 ## Main definitions
 
+* `MeasurableEquiv.twoSidedLabel` records a label at all integer times.
+  `MeasurableEquiv.measurable_twoSidedLabel` proves that the resulting map is measurable
+  if the label is measurable.
 * `TauCeti.windowLabel e ξ N`: the labels `ξ (e^[j] (e.symm^[N] x))`, `j < 2 N + 1`, of a
   point `x`.
 
@@ -179,3 +183,29 @@ theorem measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator (e : X ≃�
     partitionEntropyRate_le_of_twoSidedGenerator e he hξ hgen hη
 
 end TauCeti
+
+namespace MeasurableEquiv
+
+variable {X Z : Type*} [MeasurableSpace X] (T : X ≃ᵐ X)
+
+/-- The observations at integer times, including the initial time. -/
+def twoSidedLabel (b : X → Z) (x : X) (k : ℤ) : Z := b ((T.toEquiv ^ k) x)
+
+theorem twoSidedLabel_def (b : X → Z) :
+    T.twoSidedLabel b = fun x k ↦ b ((T.toEquiv ^ k) x) := (rfl)
+
+@[simp] theorem twoSidedLabel_apply (b : X → Z) (x : X) (k : ℤ) :
+    T.twoSidedLabel b x k = b ((T.toEquiv ^ k) x) := (rfl)
+
+/-- A shift of the starting point advances each two-sided label by one step. -/
+theorem twoSidedLabel_shift (b : X → Z) (x : X) (k : ℤ) :
+    T.twoSidedLabel b (T x) k = T.twoSidedLabel b x (k + 1) := by
+  simp only [twoSidedLabel_apply, zpow_add, zpow_one, Equiv.Perm.mul_apply,
+    MeasurableEquiv.coe_toEquiv]
+
+/-- The two-sided itinerary of a measurable label is measurable. -/
+theorem measurable_twoSidedLabel [MeasurableSpace Z] {b : X → Z} (hb : Measurable b) :
+    Measurable (T.twoSidedLabel b) :=
+  measurable_pi_iff.mpr fun k ↦ hb.comp (T.measurable_toEquiv_zpow k)
+
+end MeasurableEquiv

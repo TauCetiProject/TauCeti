@@ -14,6 +14,7 @@ import TauCeti.Topology.Algebra.Group.Subgroup
 
 Discreteness of the stabilizer passes to each point of the same orbit.
 This applies in particular to the action on the quotient by a discrete subgroup.
+A continuous injection compatible with two group actions pulls back discreteness at each point.
 
 For a continuous action on a compact Hausdorff space, the union of all stabilizers is closed
 (`TauCeti.isClosed_setOf_exists_smul_eq_self`): the elements without fixed points form an open set.
@@ -62,3 +63,18 @@ theorem isClosed_setOf_exists_smul_eq_self {M X : Type*} [TopologicalSpace M] [T
   simp
 
 end TauCeti
+
+open MulAction in
+/-- A continuous injection compatible with two actions transfers discreteness
+of the stabilizer from the target group to the source group. -/
+theorem TauCeti.discreteTopology_stabilizer_of_continuous_injective
+    {X V W : Type*} [Group V] [Group W] [TopologicalSpace V] [TopologicalSpace W]
+    [MulAction V X] [MulAction W X] {ι : V → W} (hc : Continuous ι)
+    (hi : Function.Injective ι) (ha : ∀ (v : V) (x : X), ι v • x = v • x) (x : X)
+    [DiscreteTopology (stabilizer W x)] :
+    DiscreteTopology (stabilizer V x) := by
+  have h : (stabilizer V x : Set V) = ι ⁻¹' (stabilizer W x : Set W) := by
+    ext v
+    simp only [Set.mem_preimage, SetLike.mem_coe, mem_stabilizer_iff, ha]
+  rw [← SetLike.isDiscrete_iff_discreteTopology, h, isDiscrete_iff_discreteTopology]
+  exact DiscreteTopology.preimage_of_continuous_injective (stabilizer W x : Set W) hc hi

@@ -132,11 +132,8 @@ the reciprocal of the Haar character of conjugation. -/
 theorem measure_preimage_mul_normalizerConj (μ : Measure U) [μ.IsHaarMeasure] [μ.Regular]
     (a : U) (g : normalizer (U : Set G)) (S : Set U) :
     μ (((a * ·) ∘ U.normalizerConj g) ⁻¹' S) = (U.conjHaarChar g : ℝ≥0∞)⁻¹ * μ S := by
-  rw [Set.preimage_comp]
-  have he := mulEquivHaarChar_smul_preimage μ (X := (a * ·) ⁻¹' S) (U.normalizerConj g)
-  rw [← conjHaarChar_eq_mulEquivHaarChar, ENNReal.smul_def, smul_eq_mul, measure_preimage_mul] at he
-  rw [← he, ENNReal.inv_mul_cancel_left (by exact_mod_cast (conjHaarChar_pos g).ne')
-    ENNReal.coe_ne_top]
+  rw [Set.preimage_comp, measure_preimage_mulEquiv, measure_preimage_mul,
+    conjHaarChar_eq_mulEquivHaarChar, div_eq_mul_inv, mul_comm]
 
 /-- **Conjugation by `g` scales measures of images by the Haar character of conjugation**:
 `μ (g X g⁻¹) = χ(g) μ X` for a regular Haar measure `μ` of `U`. -/
