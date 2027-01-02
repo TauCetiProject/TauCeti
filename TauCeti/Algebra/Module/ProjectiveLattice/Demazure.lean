@@ -68,7 +68,9 @@ defines a base change along ring maps `f : B → B'` for which `n` is a nonzerod
 
 ## Main results
 
-* `TauCeti.ProjectiveLattice.DemazureSublattice.ext`: the chain determines the point.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.ext`: the chain determines the point;
+  `TauCeti.ProjectiveLattice.DemazureSublattice.ext_of_forall_le`: its members `L 1, …, L N` suffice
+  if no part of `μ` exceeds `N`.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.pow_smul_sup_le_step`,
   `TauCeti.ProjectiveLattice.DemazureSublattice.step_eq_pow_smul_sup_iff`: the submodule `L i`
   contains `I ^ i Λ₀ + Λ`, with equality exactly when the `i`-th step of the filtration is the
@@ -229,6 +231,20 @@ theorem ext {y : DemazureSublattice I μ Λ₀} (h : ∀ i, x.step i = y.step i)
   exact (filtration_N_eq_map ⟨Λ, hΛ, F⟩ i).trans
     ((congrArg _ (congrArg _ (h i))).trans (filtration_N_eq_map ⟨Λ, hΛ, G⟩ i).symm)
 
+variable {x} in
+/-- **The members `L 1, …, L N` of the chain determine the point** if no part of `μ` exceeds `N`. -/
+theorem ext_of_forall_le {N : ℕ} (hμ : ∀ j, μ j ≤ N) {y : DemazureSublattice I μ Λ₀}
+    (h : ∀ i < N, x.step (i + 1) = y.step (i + 1)) : x = y := by
+  have hle : ∀ i ≤ N, x.step i = y.step i
+    | 0, _ => x.step_zero.trans y.step_zero.symm
+    | i + 1, hi => h i hi
+  refine ext fun i ↦ ?_
+  obtain hi | hi := le_total i N
+  · exact hle i hi
+  · have hi (j : ι) : μ j ≤ i := (hμ j).trans hi
+    rw [x.step_eq_of_forall_le hi, y.step_eq_of_forall_le hi, ← x.step_eq_of_forall_le hμ,
+      ← y.step_eq_of_forall_le hμ, hle N le_rfl]
+
 /-- **The quotients of the chain are the graded pieces.** The quotient `L i ⧸ L (i + 1)` is the
 `i`-th graded piece of the filtration of `Λ₀ ⧸ Λ`. -/
 noncomputable def stepQuotientEquiv (i : ℕ) :
@@ -253,10 +269,7 @@ theorem nonempty_unique_of_forall_eq_zero (hμ : ∀ j, μ j = 0) :
     Nonempty (Unique (DemazureSublattice I μ Λ₀)) := by
   obtain ⟨F⟩ := (Ideal.DemazureFiltration.nonempty_iff_of_forall_eq_zero (I := I)
     (M := RelQuotient Λ₀ Λ₀) hμ).2 (subsingleton_relQuotient_iff.2 le_rfl)
-  have hstep (x : DemazureSublattice I μ Λ₀) (i : ℕ) : x.step i = Λ₀.toSubmodule := by
-    rw [x.step_eq_of_forall_le fun j ↦ (hμ j).trans_le i.zero_le,
-      ← x.step_eq_of_forall_le fun j ↦ (hμ j).le, x.step_zero]
-  exact ⟨⟨⟨⟨Λ₀, le_rfl, F⟩⟩, fun x ↦ ext fun i ↦ (hstep x i).trans (hstep _ i).symm⟩⟩
+  exact ⟨⟨⟨⟨Λ₀, le_rfl, F⟩⟩, fun _ ↦ ext_of_forall_le (fun j ↦ (hμ j).le) (by simp)⟩⟩
 
 /-- **The quotients of the chain are finite projective over `B ⧸ I`.** The base change to `B ⧸ I` of
 `L i ⧸ L (i + 1)`, which is this quotient itself, is finite projective of rank `#{j | i < μ j}`.

@@ -659,24 +659,14 @@ theorem demazureScheme_hom_ext (hN : ∀ j, μ j ≤ N) {T : Over (Spec (.of R))
   obtain ⟨y, hy⟩ := (demazureSchemeEquiv R A).surjective ⟨a ≫ g.left, by simp [ha]⟩
   replace hx : (demazureSchemeEquiv R A x).val = a ≫ f.left := congrArg Subtype.val hx
   replace hy : (demazureSchemeEquiv R A y).val = a ≫ g.left := congrArg Subtype.val hy
-  have hstep (i : Fin N) : x.step (i + 1) = y.step (i + 1) := by
-    have hi := congrArg (a ≫ ·.left) (h i)
-    simp only [Over.comp_left, ← reassoc_of% hx, ← reassoc_of% hy,
-      demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart] at hi
-    have hxy := congrArg (fun Λ ↦ Λ.val.toSubmodule)
-      ((latticeChartEquiv R n N A).injective (Subtype.ext hi))
-    simpa only [DemazureSublattice.toSubmodule_stepLattice] using hxy
   suffices x = y by rw [← hx, ← hy, this]
-  have hlattice (i : ℕ) (hi : i ≤ N) : x.step i = y.step i := by
-    obtain _ | i := i
-    · rw [x.step_zero, y.step_zero]
-    · exact hstep ⟨i, hi⟩
-  refine DemazureSublattice.ext fun i ↦ ?_
-  obtain hi | hi := le_total i N
-  · exact hlattice i hi
-  · rw [x.step_eq_of_forall_le fun j ↦ (hN j).trans hi, ← x.step_eq_of_forall_le hN,
-      y.step_eq_of_forall_le fun j ↦ (hN j).trans hi, ← y.step_eq_of_forall_le hN,
-      hlattice N le_rfl]
+  refine DemazureSublattice.ext_of_forall_le hN fun i hi ↦ ?_
+  have hxy := congrArg (a ≫ ·.left) (h ⟨i, hi⟩)
+  simp only [Over.comp_left, ← reassoc_of% hx, ← reassoc_of% hy,
+    demazureSchemeEquiv_comp_demazureSchemeStepToLatticeChart] at hxy
+  simpa only [DemazureSublattice.toSubmodule_stepLattice] using
+    congrArg (fun Λ ↦ Λ.val.toSubmodule)
+      ((latticeChartEquiv R n N A).injective (Subtype.ext hxy))
 
 variable (R) in
 /-- **The Demazure resolution as a scheme of chains.** If no part of `μ` exceeds `N`, the members

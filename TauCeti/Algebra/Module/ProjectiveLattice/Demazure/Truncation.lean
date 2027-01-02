@@ -179,12 +179,10 @@ theorem eq_of_truncate_eq (hμ : ∀ j, μ j ≤ m + 1)
     {x x' : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀} {hϖ : ϖ ∈ nonZeroDivisors B}
     (h : x.truncate m hϖ = x'.truncate m hϖ) (hstep : x.step (m + 1) = x'.step (m + 1)) :
     x = x' := by
-  ext1 i
-  rcases le_or_gt i m with hi | hi
-  · simpa [min_eq_left hi] using congr(($h).step i)
-  · have hi (j) : μ j ≤ i := (hμ j).trans hi
-    rw [x.step_eq_of_forall_le hi, x'.step_eq_of_forall_le hi, ← x.step_eq_of_forall_le hμ,
-      ← x'.step_eq_of_forall_le hμ, hstep]
+  refine ext_of_forall_le hμ fun i hi ↦ ?_
+  obtain hi | rfl := Nat.lt_succ_iff_lt_or_eq.1 hi
+  · simpa [min_eq_left (Nat.succ_le_of_lt hi)] using congr(($h).step (i + 1))
+  · exact hstep
 
 /-- **Points with parts at most one.** If all parts of `μ` are at most one, a point of type `μ` is
 the same as a minuscule modification of `Λ₀` of rank `#{j | 0 < μ j}`, the member `L 1` of its
