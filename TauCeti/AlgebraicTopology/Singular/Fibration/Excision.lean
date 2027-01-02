@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.TwistedExcisiveFamily
-public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Excisive.Basic
+public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Excisive
 import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 

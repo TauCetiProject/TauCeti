@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Excisive.Family
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Relative
 public import TauCeti.AlgebraicTopology.Singular.Fibration.TwistedExcisiveFamily
 import TauCeti.AlgebraicTopology.Singular.Twisted.Small.Constant

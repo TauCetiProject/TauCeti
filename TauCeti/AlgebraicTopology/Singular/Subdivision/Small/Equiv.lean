@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.DeformationRetract
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Chains
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excisive
 
 /-!
 # Chains subordinate to a cover are a deformation retract of all singular chains
@@ -220,6 +221,23 @@ theorem quasiIso_chainComplexMap_smallSingularSubcomplex_ι [CategoryWithHomolog
 end TauCeti
 
 namespace TopCat
+
+/-- For a family `U` of subsets of a subspace `S` of `X`, the chains of the singular simplices of
+`S` lying in a member of `U` include into the singular chains of `S` by a quasi-isomorphism exactly
+when, among the singular simplices of `X`, those lying in a member of `U` include into those lying
+in `S` by a quasi-isomorphism on chains. -/
+lemma quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE
+    {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] (R : C)
+    (X : TopCat.{w}) {ι : Type*} (U : ι → Set X) {S : Set X}
+    [Preadditive C] [CategoryWithHomology C]
+    (h : X.smallSingularSubcomplex U ≤
+      SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal S)))) :
+    QuasiIso (SSet.chainComplexMap
+        ((of S).smallSingularSubcomplex fun i ↦ Subtype.val ⁻¹' U i).ι R) ↔
+      QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE h) R) := by
+  rw [← TauCeti.SSet.quasiIso_chainComplexMap_preimage_ι_iff, preimage_smallSingularSubcomplex]
+  -- The preimage along the subtype inclusion is definitionally the family pulled back by ↑.
+  exact Iff.rfl
 
 /-- The map `TopCat.smallSingularSubcomplexToSubset` is a quasi-isomorphism on chains exactly when,
 among the singular simplices of `X`, those lying in a member of the family include into those lying

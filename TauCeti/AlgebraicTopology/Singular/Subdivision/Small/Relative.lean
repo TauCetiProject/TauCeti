@@ -256,10 +256,12 @@ lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap {A : Set
         toSmallSingularSubcomplexPair Y V h' := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left, MorphismProperty.Comma.comp_left,
-      TopPair.toSSetPair_map_ofSubsetMap_left, smallSingularSubcomplexPairMap_left]
+      TopPair.toSSetPair_map_ofSubsetMap_left, smallSingularSubcomplexPairMap_left,
+      toSmallSingularSubcomplexPair_left, toSmallSingularSubcomplexPair_left]
     exact toSmallSingularSubcomplex_comp_smallSingularSubcomplexMap _ _ f r hf h h' hA
   · rw [MorphismProperty.Comma.comp_right, MorphismProperty.Comma.comp_right,
-      TopPair.toSSetPair_map_right, TopPair.ofSubsetMap_fst, smallSingularSubcomplexPairMap_right]
+      TopPair.toSSetPair_map_right, TopPair.ofSubsetMap_fst, smallSingularSubcomplexPairMap_right,
+      toSmallSingularSubcomplexPair_right, toSmallSingularSubcomplexPair_right]
     exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 end FamilyMap

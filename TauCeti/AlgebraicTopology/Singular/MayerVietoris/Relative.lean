@@ -847,6 +847,13 @@ abbrev smallSingularPairToUnion :
       exact smallSingularSubcomplexToUnion_comp C D
     exact h)
 
+private lemma toSmallSingularSubcomplex_comp_smallSingularSubcomplexToUnion
+    (U V : Set X) {S : Set X} {i : Fin 2} (h : S ⊆ ![U, V] i) (hS : S ⊆ U ∪ V) :
+    toSmallSingularSubcomplex ![U, V] h ≫ smallSingularSubcomplexToUnion U V =
+      toSSet.map (ofHom (ContinuousMap.inclusion hS)) := by
+  rw [smallSingularSubcomplexToUnion_def]
+  exact X.toSmallSingularSubcomplex_comp_smallSingularSubcomplexToSubset ![U, V] _ h
+
 /-- Followed by `TopCat.smallSingularPairToUnion`, the map `TopCat.toSmallSingularPair` is the map
 of singular pairs induced by the inclusion `(A₁, C₁) ⟶ (A ∪ B, C ∪ D)`. -/
 lemma toSmallSingularPair_comp_smallSingularPairToUnion {A₁ C₁ : Set X} (h₁ : C₁ ⊆ A₁)
@@ -858,9 +865,9 @@ lemma toSmallSingularPair_comp_smallSingularPairToUnion {A₁ C₁ : Set X} (h�
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
   · rw [MorphismProperty.Comma.comp_left,
       TopPair.toSSetPair_map_ofInclusionMap_inclusion_left _ _ _ _ hC']
-    exact X.toSmallSingularSubcomplex_comp_smallSingularSubcomplexToSubset ![C, D] _ hC
+    exact toSmallSingularSubcomplex_comp_smallSingularSubcomplexToUnion C D hC hC'
   · rw [MorphismProperty.Comma.comp_right, TopPair.toSSetPair_map_ofInclusionMap_inclusion_right]
-    exact X.toSmallSingularSubcomplex_comp_smallSingularSubcomplexToSubset ![A, B] _ hA
+    exact toSmallSingularSubcomplex_comp_smallSingularSubcomplexToUnion A B hA hA'
 
 variable (hA : IsOpen ((↑) ⁻¹' A : Set ↥(A ∪ B)))
   (hB : IsOpen ((↑) ⁻¹' B : Set ↥(A ∪ B))) (hC : IsOpen ((↑) ⁻¹' C : Set ↥(C ∪ D)))
