@@ -26,7 +26,7 @@ interval `(0, π/2)` contains a zero of `Ci` because `Ci(e⁻¹) ≤ γ − 1 < 
 
 ## Main results
 
-* `Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg`,
+* `Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_pi_div_two_neg`,
   `Nat.neg_one_pow_mul_re_cosIntegral_nat_add_half_mul_pi_pos`:
   the signs of `si(nπ)` and of `Ci((n + 1/2)π)`.
 * `Nat.existsUnique_mem_Ioo_sinIntegralTail_eq_zero`,
@@ -62,7 +62,7 @@ namespace TauCeti
 
 /-- `(−1)ⁿ si(nπ) < 0` for every `n : ℕ`, where `si(x) = Si(x) − π/2`: the extrema of `si` have
 alternating signs. -/
-theorem _root_.Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg (n : ℕ) :
+theorem _root_.Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_pi_div_two_neg (n : ℕ) :
     (-1) ^ n * (Real.sineIntegral (n * π) - π / 2) < 0 := by
   have h := sinIntegralAuxF_ofReal_re_pos (x := n * π) (by positivity)
   rw [sinIntegralAuxF_def, ← ofReal_sin, ← ofReal_cos, sinIntegralTail_ofReal,
@@ -98,7 +98,7 @@ theorem pos_of_sinIntegralTail_eq_zero {x : ℝ} (h : sinIntegralTail x = 0) : 0
   linarith [Real.pi_pos]
 
 /-- `(−1)ⁿ si` is strictly increasing on `[nπ, (n + 1)π]`. -/
-private theorem strictMonoOn_neg_one_pow_mul_sineIntegral_sub (n : ℕ) :
+private theorem strictMonoOn_neg_one_pow_mul_sineIntegral_sub_pi_div_two (n : ℕ) :
     StrictMonoOn (fun x ↦ (-1) ^ n * (Real.sineIntegral x - π / 2))
       (Icc (n * π) ((n + 1) * π)) := by
   refine strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc _ _)
@@ -113,16 +113,16 @@ private theorem strictMonoOn_neg_one_pow_mul_sineIntegral_sub (n : ℕ) :
 /-- **DLMF §6.13.** `si` has exactly one zero in `(nπ, (n + 1)π)`, for every `n : ℕ`. -/
 theorem _root_.Nat.existsUnique_mem_Ioo_sinIntegralTail_eq_zero (n : ℕ) :
     ∃! x : ℝ, x ∈ Ioo (n * π) ((n + 1) * π) ∧ sinIntegralTail x = 0 := by
-  have hmono := strictMonoOn_neg_one_pow_mul_sineIntegral_sub n
+  have hmono := strictMonoOn_neg_one_pow_mul_sineIntegral_sub_pi_div_two n
   have hzero (x : ℝ) : sinIntegralTail x = 0 ↔
       (-1) ^ n * (Real.sineIntegral x - π / 2) = 0 := by
     rw [sinIntegralTail_ofReal_eq_zero_iff]
     simp [sub_eq_zero]
-  have hr := Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg (n + 1)
+  have hr := Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_pi_div_two_neg (n + 1)
   rw [pow_succ, mul_neg_one, neg_mul, neg_lt_zero, Nat.cast_add_one] at hr
   obtain ⟨x, hx, hx0⟩ := intermediate_value_Ioo (by nlinarith [Real.pi_pos])
     (continuous_const.mul (Real.continuous_sineIntegral.sub continuous_const)).continuousOn
-    ⟨Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg n, hr⟩
+    ⟨Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_pi_div_two_neg n, hr⟩
   exact ⟨x, ⟨hx, (hzero x).2 hx0⟩, fun y ⟨hy, hy0⟩ ↦ hmono.injOn (Ioo_subset_Icc_self hy)
     (Ioo_subset_Icc_self hx) (((hzero y).1 hy0).trans hx0.symm)⟩
 
@@ -130,7 +130,7 @@ theorem _root_.Nat.existsUnique_mem_Ioo_sinIntegralTail_eq_zero (n : ℕ) :
 theorem _root_.Nat.sinIntegralTail_nat_mul_pi_ne_zero (n : ℕ) :
     sinIntegralTail ((n * π : ℝ) : ℂ) ≠ 0 := by
   intro h
-  have := Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_neg n
+  have := Nat.neg_one_pow_mul_sineIntegral_nat_mul_pi_sub_pi_div_two_neg n
   simp [sinIntegralTail_ofReal_eq_zero_iff.1 h] at this
 
 /-- **DLMF §6.13.** Every real zero of `si` is simple. -/
