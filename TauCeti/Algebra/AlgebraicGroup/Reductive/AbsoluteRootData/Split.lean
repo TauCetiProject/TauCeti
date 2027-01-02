@@ -186,14 +186,8 @@ theorem exists_splitMaximalTorus_baseChange :
   · refine .trans (HopfIdeal.ext fun x ↦ ?_) hker
     rw [SplitMaximalTorus.mem_definingIdeal, HopfIdeal.mem_kerOfSurjective,
       _root_.CommHopfAlgCat.hom_ofHom]
-  · ext χ
-    obtain ⟨χ, rfl⟩ := u.surjective χ
-    have hχ := D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)
-    rw [toMul_ofMul, ← torusRestriction_def, D.mem_absoluteRoots_iff] at hχ
-    refine Iff.trans ?_ (hχ.trans (u.mem_nontrivialAdjointWeights_domCongr_iff _ χ).symm)
-    exact exists_congr fun i ↦ by
-      dsimp only
-      rw [← hu, u.injective.eq_iff, ← Additive.toMul.injective.eq_iff, toMul_ofMul]
+  · rw [_root_.CommHopfAlgCat.hom_ofHom, D.nontrivialAdjointWeights_domCongr_torusRestriction]
+    simp only [hu]
   · have hw := D.characterMulEquiv_reflection_mem_absoluteWeylGroup i
     rw [HopfIdeal.absoluteWeylGroup_def] at hw
     refine ⟨_, ((BialgHom.isConjugationEquiv_domCongr D.torusRestriction
@@ -203,6 +197,9 @@ theorem exists_splitMaximalTorus_baseChange :
     have hx : u (D.characterMulEquiv D (D.rootDatum.reflection i) (u.symm (.ofAdd (e x)))) =
         .ofAdd (e (D.rootDatum.reflection i x)) := by
       rw [← hu, MulEquiv.symm_apply_apply, D.characterMulEquiv_apply, hu]
+    -- The goal is about the composite `(u.symm.trans _).trans u`. Rewriting with
+    -- `MulEquiv.trans_apply` fails, because the characters of `T` are `Fin _ →₀ ℤ` only after
+    -- unfolding `SplitTorus.characterGroup`, so `exact` unfolds the composite.
     exact hx
 
 end TauCeti.AbsoluteRootData

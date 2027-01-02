@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Basic
-public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
 
 /-!
@@ -24,8 +23,6 @@ killed by every coroot.
   coweight killed by the roots.
 * `RootPairing.corootKer_eq_bot_of_corootSpan_eq_top`: if the coroots span `N`, then only `0` pairs
   to zero with every coroot.
-* `RootPairing.corootKer_eq_bot_of_isTorsion_quotient_corootSpan`: the same if the coroots span `N`
-  up to torsion.
 
 ## References
 
@@ -56,16 +53,5 @@ theorem corootKer_eq_bot_of_corootSpan_eq_top (P : RootPairing ι R M N)
     (hN : P.corootSpan R = ⊤) : P.corootKer = ⊥ := by
   rw [corootKer_def, ← P.corootSpan_dualAnnihilator_map_eq_iInf_ker_coroot', hN,
     Submodule.dualAnnihilator_top, Submodule.map_bot]
-
-/-- **If the coroots span `N` up to torsion, then only `0` pairs to zero with every coroot.** -/
-theorem corootKer_eq_bot_of_isTorsion_quotient_corootSpan (P : RootPairing ι R M N)
-    (hN : Module.IsTorsion R (N ⧸ P.corootSpan R)) : P.corootKer = ⊥ := by
-  refine (Submodule.eq_bot_iff _).mpr fun x hx ↦ P.toLinearMap.toPerfPair.injective ?_
-  refine LinearMap.ext fun y ↦ ?_
-  obtain ⟨a, ha⟩ := @hN (Submodule.Quotient.mk y)
-  have h : (a : R) • y ∈ P.corootSpan R := (Submodule.Quotient.mk_eq_zero _).mp ha
-  have h0 : a * P.toLinearMap x y = 0 := by
-    simpa using P.flip.toLinearMap_apply_eq_zero_of_mem_rootSpan (z := x) hx h
-  simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff a.property).mp ((mul_comm _ _).trans h0)
 
 end RootPairing

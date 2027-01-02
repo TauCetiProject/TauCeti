@@ -75,6 +75,8 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
   free of finite rank.
 * `TauCeti.AbsoluteRootData.isMaximalTorus_kerOfSurjective_torusRestriction`: the kernel of the
   restriction to the torus is a maximal torus over the algebraic closure.
+* `TauCeti.AbsoluteRootData.nontrivialAdjointWeights_domCongr_torusRestriction`: the roots are the
+  nontrivial adjoint weights of the torus, for every relabelling of its characters.
 * `TauCeti.AbsoluteRootData.cocharacterHom_bijective`: every homomorphism from the characters of the
   torus to `ℤ` comes from exactly one coweight.
 * `TauCeti.AbsoluteRootData.exists_groupLikeBaseChange_eq_characterEquiv_iff`: a character of the
@@ -221,6 +223,22 @@ theorem torusRestriction_eq_zero_iff {x : AlgebraicClosure k ⊗[k] H.obj} :
     D.torusRestriction x = 0 ↔
       x ∈ CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) D.torus := by
   rw [torusRestriction_def, BialgHom.characterRestriction_mkQuotient_eq_zero_iff]
+
+/-- **The roots are the nontrivial adjoint weights of the torus** over the algebraic closure. Here
+the characters of the torus are relabelled by an isomorphism `u`. -/
+theorem nontrivialAdjointWeights_domCongr_torusRestriction {N : Type*} [CommGroup N]
+    (u : CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj D.torus) ≃* N) :
+    Derivation.nontrivialAdjointWeights ((MonoidAlgebra.domCongrBialgEquiv (AlgebraicClosure k)
+        (AlgebraicClosure k) u).toBialgHom.comp D.torusRestriction) =
+      Set.range fun i ↦ u (D.characterEquiv (D.rootDatum.root i)).toMul := by
+  ext χ
+  obtain ⟨χ, rfl⟩ := u.surjective χ
+  have hχ := D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)
+  rw [toMul_ofMul, ← torusRestriction_def] at hχ
+  rw [MulEquiv.mem_nontrivialAdjointWeights_domCongr_iff, ← hχ, D.mem_absoluteRoots_iff,
+    Set.mem_range]
+  refine exists_congr fun i ↦ ?_
+  rw [u.injective.eq_iff, ← Additive.toMul.injective.eq_iff, toMul_ofMul]
 
 /-- The kernel of the restriction to the torus is a maximal torus over the algebraic closure. -/
 theorem isMaximalTorus_kerOfSurjective_torusRestriction :

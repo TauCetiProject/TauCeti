@@ -12,10 +12,10 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Connected.Generated
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
 
 /-!
 # Rational points of a group with a split maximal torus and root groups
@@ -92,7 +92,8 @@ theorem vanishingIdeal_range_sup_iSup_range_eq_bot :
       ⨆ i, (D.rootPoints (A := k) i).range) = ⊥ := by
   simp_rw [D.range_rootPoints, MonoidHom.range_eq_map]
   exact vanishingIdeal_sup_iSup_map_eq_bot D.range_sup_iSup_range_eq_top
-    SplitTorus.vanishingIdeal_top fun _ ↦ AdditiveGroup.vanishingIdeal_top
+    (DiagonalizableGroup.vanishingIdeal_top (M := ULift.{u} (Fin r) →₀ ℤ))
+    fun _ ↦ AdditiveGroup.vanishingIdeal_top
 
 /-- **The rational points of a connected group of finite type with a split maximal torus and root
 groups are Zariski dense over an infinite field.** -/

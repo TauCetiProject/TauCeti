@@ -9,11 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.CommonKernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 
 /-!
@@ -115,7 +115,7 @@ theorem vanishingIdeal_range_sup_iSup_range_eq_leviDefiningHopfIdeal [Infinite k
     refine sup_le (iSup_le fun _ ↦ ?_) (iSup₂_le fun i hi ↦ ?_)
     · rw [D.adjointWeightSpace_one]
       refine range_dualCotangentMap_le_comap_lieSubalgebra_vanishingIdeal
-        SplitTorus.vanishingIdeal_top ?_
+        (DiagonalizableGroup.vanishingIdeal_top (M := ULift.{u} (Fin r) →₀ ℤ)) ?_
       rw [← MonoidHom.range_eq_map]
       exact le_sup_left
     · rw [D.adjointWeightSpace_root]

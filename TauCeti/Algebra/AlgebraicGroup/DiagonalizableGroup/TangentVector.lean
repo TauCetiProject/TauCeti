@@ -310,7 +310,8 @@ theorem derivationComp_cocharacter_tangentLinearEquiv_symm_one {R H X : Type*}
   rw [LinearEquiv.eq_symm_apply]
   ext x
   rw [DiagonalizableGroup.tangentLinearEquiv_apply,
-    algEquivSelf_derivationComp_cocharacter (x := .ofAdd x) _ _ _ rfl, pairing_def]
+    algEquivSelf_derivationComp_cocharacter (x := .ofAdd x) _ _ _ (BialgHom.id_apply R _ _),
+    pairing_def]
   simp
 
 end Cocharacter

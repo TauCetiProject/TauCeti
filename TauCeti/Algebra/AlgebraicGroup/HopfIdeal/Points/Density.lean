@@ -18,11 +18,11 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull.Commutative
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange.Range
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
@@ -207,7 +207,7 @@ theorem vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot
   refine vanishingIdeal_map_baseChangePointsMulEquiv_sup_iSup_map_eq_bot E h ?_ fun i ↦ ?_
   · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
     exact (vanishingIdeal_top_eq_bot_congr (MonoidAlgebra.scalarTensorBialgEquiv
-      (G := Multiplicative (σ →₀ ℤ)) R E).toAlgEquiv).mpr SplitTorus.vanishingIdeal_top
+      (G := Multiplicative (σ →₀ ℤ)) R E).toAlgEquiv).mpr DiagonalizableGroup.vanishingIdeal_top
   · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
     exact (vanishingIdeal_top_eq_bot_congr
       AdditiveGroup.gaScalarTensorBialgEquiv.toAlgEquiv).mpr AdditiveGroup.vanishingIdeal_top

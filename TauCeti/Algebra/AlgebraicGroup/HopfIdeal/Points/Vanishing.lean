@@ -272,7 +272,8 @@ theorem exists_bialgHom_toAlgHom_eq {S : Subgroup (WithConv (H →ₐ[k] k))}
     vanishingIdeal_eq_bot_iff.mp hS x fun g hg ↦ hx ⟨g, hg⟩
   have h1 : (Bialgebra.counitAlgHom k H).comp φ = Bialgebra.counitAlgHom k A := by
     have h := hF 1
-    rw [map_one] at h
+    rw [map_one, OneMemClass.coe_one, Bialgebra.ofConv_one_eq_counitAlgHom,
+      Bialgebra.ofConv_one_eq_counitAlgHom] at h
     exact h.symm
   have h2 : (Algebra.TensorProduct.map φ φ).comp (Bialgebra.comulAlgHom k A) =
       (Bialgebra.comulAlgHom k H).comp φ := by
@@ -299,7 +300,7 @@ theorem exists_bialgHom_toAlgHom_eq {S : Subgroup (WithConv (H →ₐ[k] k))}
         toConv_ofConv]
     rw [map_sub, sub_eq_zero]
     exact DFunLike.congr_fun h a
-  exact ⟨.ofAlgHom φ h1 h2, AlgHom.ext fun _ ↦ rfl⟩
+  exact ⟨.ofAlgHom φ h1 h2, AlgHom.ext fun _ ↦ by simp⟩
 
 section Map
 

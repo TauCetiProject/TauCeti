@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import Mathlib.Algebra.MonoidAlgebra.Support
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Descent
 
@@ -40,6 +41,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   subgroup `D(X)` are those of the form `π.cocharacter ψ`, over a base with connected spectrum.
 * `BialgHom.eq_of_forall_cocharacter_id_apply_eq`: the cocharacters of `D(X)` together separate the
   functions on it, if they separate the elements of `X`.
+* `BialgHom.ext_cocharacter_coord`: a homomorphism from `D(M)` is determined by its cocharacters for
+  the dual of a basis of `M`.
 * `BialgHom.cocharacter_comp`: composition of a cocharacter through `D(X)` with a homomorphism of
   groups.
 * `BialgHom.cocharacter_comp_of_comp_eq`: the same for a homomorphism of groups that restricts to a
@@ -366,6 +369,37 @@ theorem eq_of_forall_cocharacter_id_apply_eq
     (Finset.coe_subset.mpr Finset.subset_union_right) <| by
       rw [← MonoidAlgebra.coeff_mapDomain, hψ', MonoidAlgebra.coeff_mapDomain]
 
+/-- **A homomorphism from `D(M)` is determined by its cocharacters for the dual of a basis of `M`**,
+over every commutative ring. The basis can be infinite. -/
+theorem ext_cocharacter_coord {M ι : Type*} [AddCommGroup M] (b : Module.Basis ι ℤ M)
+    {τ τ' : H →ₐc[R] MonoidAlgebra R (Multiplicative M)}
+    (h : ∀ i, τ.cocharacter (b.coord i).toAddMonoidHom.toMultiplicative =
+      τ'.cocharacter (b.coord i).toAddMonoidHom.toMultiplicative) : τ = τ' := by
+  classical
+  refine BialgHom.ext fun x ↦ ?_
+  -- Only finitely many coordinates `s` occur in `τ x` and `τ' x`. Let `p` be the universal point of
+  -- `D(M)`, with the other coordinates replaced by `1`. It is a product of values of the `bᵢ*`.
+  let s := ((τ x).coeff.support ∪ (τ' x).coeff.support).biUnion fun m ↦ (b.repr m.toAdd).support
+  let p := ∏ i ∈ s, DiagonalizableGroup.cocharPoints (b.coord i).toAddMonoidHom.toMultiplicative
+    ((DiagonalizableGroup.pointsMulEquiv (R := R)).symm (zpowersHom _
+      (DiagonalizableGroup.pointsMulEquiv (toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative M))))
+        (.ofAdd (b i)))))
+  have hp : τ.mapDomain p = τ'.mapDomain p := MonoidHom.mem_eqLocusM.mp <|
+    Submonoid.prod_mem _ fun i _ ↦ by
+      rw [MonoidHom.mem_eqLocusM, ← pointsHom_cocharacter, ← pointsHom_cocharacter, h]
+  have hs {y : MonoidAlgebra R (Multiplicative M)}
+      (hy : y.coeff.support ⊆ (τ x).coeff.support ∪ (τ' x).coeff.support) : p.ofConv y = y := by
+    refine LinearMap.eqOn_span (f := p.ofConv.toLinearMap) (g := .id) ?_
+      (MonoidAlgebra.mem_span_support_coeff y)
+    rintro _ ⟨m, hm, rfl⟩
+    have hm : DiagonalizableGroup.pointsMulEquiv p m = _ :=
+      DiagonalizableGroup.pointsMulEquiv_prod_cocharPoints_coord b _ (m := m.toAdd)
+        (Finset.subset_biUnion_of_mem (fun m ↦ (b.repr m.toAdd).support) (hy hm))
+    simpa only [ofAdd_toAdd, DiagonalizableGroup.pointsMulEquiv_toConv_id_apply_coe,
+      DiagonalizableGroup.pointsMulEquiv_apply p, DiagonalizableGroup.charOfPoint_apply_coe,
+      MonoidAlgebra.of_apply, AlgHom.toLinearMap_apply, LinearMap.id_apply] using congrArg Units.val hm
+  rw [← hs Finset.subset_union_left, ← hs (y := τ' x) Finset.subset_union_right]
+  simpa [mapDomain_apply] using congrArg (fun q ↦ q.ofConv x) hp
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
 theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]
     [Module R V] [Comodule R H V] (ψ : X →* Multiplicative ℤ) (χ : X) :

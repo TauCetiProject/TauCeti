@@ -145,14 +145,9 @@ private theorem toMulAut_autCongr_characterDatumEquiv (f : D.rootDatum.Aut) :
 private theorem nontrivialAdjointWeights_taggedTorusRestriction :
     Derivation.nontrivialAdjointWeights D.taggedTorusRestriction =
       Set.range fun i ↦ Multiplicative.ofAdd (D.characterDatum.root i) := by
-  ext χ
-  obtain ⟨χ, rfl⟩ := D.characterTag.surjective χ
-  have hχ := D.torus.mem_absoluteRoots_iff D.isTorus (χ := .ofMul χ)
-  rw [toMul_ofMul, ← torusRestriction_def] at hχ
-  rw [MulEquiv.mem_nontrivialAdjointWeights_domCongr_iff, ← hχ, D.mem_absoluteRoots_iff]
-  refine exists_congr fun i ↦ ?_
+  rw [nontrivialAdjointWeights_domCongr_torusRestriction]
   simp only [mapDual_root_apply, _root_.Equiv.refl_symm, _root_.Equiv.refl_apply,
-    MulEquiv.multiplicativeAdditive_symm_apply, Multiplicative.ofAdd.injective.eq_iff]
+    MulEquiv.multiplicativeAdditive_symm_apply, ofMul_toMul]
 
 /-- **An automorphism of the root datum acts on the characters of the torus through the absolute
 Weyl group exactly when it belongs to the Weyl group of the root datum.** -/

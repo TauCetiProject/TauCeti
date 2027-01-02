@@ -42,18 +42,8 @@ namespace CommHopfAlgCat.Hom
 
 universe u
 
-variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
+variable {k : Type u} [Field k] [Infinite k] {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
   [Module.Finite k (K ⧸ (kernelHopfIdeal f).toIdeal)]
-
-/-- A cocharacter has at most one lift through a homomorphism with finite kernel. This is
-`eq_of_comp_eq_of_finite_kernel` for the multiplicative group. -/
-private theorem cocharacter_eq_of_comp_eq {l l' : K →ₐc[k] LaurentPolynomial k}
-    (h : l.comp f.hom = l'.comp f.hom) : l = l' :=
-  congrArg Hom.hom <| f.eq_of_comp_eq_of_finite_kernel (G := .of k (LaurentPolynomial k))
-    (_root_.CommHopfAlgCat.ofHom l) (_root_.CommHopfAlgCat.ofHom l')
-    (_root_.CommHopfAlgCat.hom_ext h)
-
-variable [Infinite k]
 
 /-- **Lifts of commuting cocharacters commute.** Let `G' → G` be a homomorphism with finite kernel
 over an infinite field. If the values of two cocharacters of `G'` at rational points commute in `G`,
@@ -68,8 +58,11 @@ theorem commute_pointsHom_of_finite_kernel {l l' : K →ₐc[k] LaurentPolynomia
     Commute (Cocharacter.pointsHom k l u) (Cocharacter.pointsHom k l' v) := by
   have : Infinite kˣ := inferInstance
   refine l'.commute_pointsHom_of_mem_levi ((BialgHom.conjCocharacter_eq_self_iff _ _).1
-    (f.cocharacter_eq_of_comp_eq ?_)) v
-  rw [BialgHom.conjCocharacter_comp]
+    (congrArg Hom.hom <| f.eq_of_comp_eq_of_finite_kernel (G := .of k (LaurentPolynomial k))
+      (_root_.CommHopfAlgCat.ofHom _) (_root_.CommHopfAlgCat.ofHom _)
+      (_root_.CommHopfAlgCat.hom_ext ?_))) v
+  simp only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+    BialgHom.conjCocharacter_comp]
   refine Cocharacter.pointsHom_injective (A := k) (algebraMap k k).injective
     (MonoidHom.ext fun v ↦ ?_)
   rw [BialgHom.pointsHom_conjCocharacter, ← Cocharacter.pointsHom_comp, Algebra.ofId_self,
@@ -92,7 +85,11 @@ theorem existsUnique_comp_eq_of_forall_cocharacter {M ι : Type*} [AddCommGroup 
       exact (Commute.all _ _).map _
   refine ⟨τ, BialgHom.ext_cocharacter_coord b fun i ↦ by
     rw [← BialgHom.cocharacter_comp, hτ, hl], fun τ' hτ' ↦ ?_⟩
-  refine BialgHom.ext_cocharacter_coord b fun i ↦ f.cocharacter_eq_of_comp_eq ?_
-  rw [BialgHom.cocharacter_comp, hτ', hτ, hl]
+  refine BialgHom.ext_cocharacter_coord b fun i ↦
+    congrArg Hom.hom <| f.eq_of_comp_eq_of_finite_kernel (G := .of k (LaurentPolynomial k))
+      (_root_.CommHopfAlgCat.ofHom _) (_root_.CommHopfAlgCat.ofHom _)
+      (_root_.CommHopfAlgCat.hom_ext ?_)
+  simp only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+    BialgHom.cocharacter_comp, hτ', hτ, hl]
 
 end CommHopfAlgCat.Hom

@@ -58,11 +58,12 @@ theorem vanishingIdeal_top_eq_bot_iff :
     exact Units.ext (hxy ((Units.coeHom k).comp χ))
 
 /-- **The rational points of a split torus over an infinite field are Zariski dense.** The character
-group `M` is free, of any rank. For `M = ℤ^(σ)` this is `TauCeti.SplitTorus.vanishingIdeal_top`. -/
--- Not a `simp` lemma, because it would subsume the `simp` lemma for `ℤ^(σ)`.
+group `M` is free, of any rank. -/
+@[simp]
 theorem vanishingIdeal_top {M : Type*} [AddCommGroup M] [Module.Free ℤ M] [Infinite k] :
     vanishingIdeal (⊤ : Subgroup (WithConv (MonoidAlgebra k (Multiplicative M) →ₐ[k] k))) = ⊥ := by
-  have : Module.Free ℤ (Additive (Multiplicative M)) := ‹Module.Free ℤ M›
+  have : Module.Free ℤ (Additive (Multiplicative M)) :=
+    .of_equiv (AddEquiv.additiveMultiplicative M).symm.toIntLinearEquiv
   exact vanishingIdeal_top_eq_bot_iff.mpr fun x hx ↦
     eq_one_of_forall_monoidHom_units_apply_eq_one hx
 

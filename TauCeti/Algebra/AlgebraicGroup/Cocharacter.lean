@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.Module.Submodule.Union
 
@@ -51,6 +52,8 @@ Laurent-polynomial points-to-units equivalence is `TauCeti.laurentEvalEquiv` fro
   `W`-invariant character `x` is `|W| ⟨x, ψ⟩`.
 * `TauCeti.DiagonalizableGroup.charPoints_comp_cocharPoints`: the pairing is realized as the
   composite endomorphism `character m ∘ cocharacter ψ = powEnd ⟨m, ψ⟩`.
+* `TauCeti.DiagonalizableGroup.pointsMulEquiv_prod_cocharPoints_coord`: a point of `D(M)` is the
+  product of its coordinates for a basis of `M`.
 * `LinearMap.coweightCocharacter`: the cocharacter `m ↦ B m y` of `D(M)` given by an element `y : N`
   and a bilinear map `B : M × N → ℤ`, for instance by a coweight of a root datum.
 
@@ -318,6 +321,21 @@ theorem pointsMulEquiv_cocharPoints_symm_zpowersHom (ψ : M →* Multiplicative 
   rw [pointsMulEquiv_cocharPoints, MulEquiv.apply_symm_apply, zpowersHom_apply, toAdd_ofAdd,
     zpow_one, pairing_def]
 
+/-- **A point of `D(M)` is the product of its coordinates.** Let `b` be a basis of `M`, and let `s`
+be a finite set of indices. The product over `s` of the values of the dual cocharacters `bᵢ*` at the
+units `t(bᵢ)` agrees with the point `t` of `D(M)` at the characters in the span of the `bᵢ` with `i`
+in `s`. If `b` is finite, then `s` can be the set of all indices, and the product is `t`. -/
+theorem pointsMulEquiv_prod_cocharPoints_coord {M ι : Type*} [AddCommGroup M]
+    (b : Module.Basis ι ℤ M) (t : WithConv (MonoidAlgebra R (Multiplicative M) →ₐ[R] A))
+    {s : Finset ι} {m : M} (hm : (b.repr m).support ⊆ s) :
+    pointsMulEquiv (∏ i ∈ s, cocharPoints (b.coord i).toAddMonoidHom.toMultiplicative
+      ((pointsMulEquiv (R := R)).symm (zpowersHom Aˣ (pointsMulEquiv t (.ofAdd (b i))))))
+        (.ofAdd m) = pointsMulEquiv t (.ofAdd m) := by
+  rw [map_prod, _root_.prod_apply]
+  simp only [pointsMulEquiv_cocharPoints_symm_zpowersHom, pairing_def]
+  conv_rhs => rw [← b.linearCombination_repr m, Finsupp.linearCombination_apply,
+    Finsupp.sum_of_support_subset _ hm _ (by simp), ofAdd_sum, map_prod]
+  simp [ofAdd_zsmul]
 /-- **The rank-`1` pairing is multiplication.** For `𝔾ₘ = D(Multiplicative ℤ)`, with character
 lattice `X*(𝔾ₘ) = ℤ` (via `Multiplicative.ofAdd`) and cocharacter lattice `X_*(𝔾ₘ) = ℤ` (via
 `ψ ↦ (ψ (Multiplicative.ofAdd 1)).toAdd`), the pairing is the product of the two integers. -/
