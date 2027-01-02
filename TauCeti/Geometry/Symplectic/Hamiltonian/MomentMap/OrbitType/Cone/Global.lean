@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.NormalForm.SymplecticSlice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Cone.Chart
-import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.LocallyClosed
-import TauCeti.Geometry.Lie.Subgroup.Embedded
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart.Global
 
 /-!
 # Conical charts of a singular reduced space at every point
@@ -36,20 +33,17 @@ type of `x` depends only on the point of the link `L` under `χ (G · x)`: it is
 theorem only asserts that some compact space `L` exists. The proof takes for `L` the orbit space
 under `H` of the link of the zero level of the normal representation of `H`, cut out by the largest
 norm along orbits (`TauCeti.SymplecticForm.isConeGauge_orbitSupNorm_normalZeroLevel`); a reader who
-needs this identification should use the model-data version below, whose statement names
-`OpenCone (orbitRel.Quotient K hρ.link)` explicitly.
+needs this identification should use the model-data version
+`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone`, whose
+statement names `OpenCone (orbitRel.Quotient K hρ.link)` explicitly.
 
-The conical chart
-(`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone`)
-takes the data of the Marle–Guillemin–Sternberg local model at `p` as hypotheses. All of them
-exist, as for the frontier condition of
-`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Frontier.Global`: the closed-subgroup
-theorem gives a smooth structure on `H` (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`),
-compactness of `H` gives `Ad(H)`-invariant complements `𝔤_p ⊕ 𝔪 = 𝔤_{μ(p)}` and
-`𝔤_{μ(p)} ⊕ 𝔮 = 𝔤`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_subrepresentation_complements`), and the symplectic
-slice gives the linear normal form of `σ_p`
-(`TauCeti.CotangentBundle.exists_linearEquiv_symplecticSlice`).
+The proof composes the chart of `μ⁻¹(O) / G` at `G · p` with values in the reduced space
+`μ_V⁻¹(0) / H` of the symplectic slice
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.`
+`exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms`), for the smooth structure
+on `H` given by the closed-subgroup theorem (`TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`), with
+the homeomorphism `μ_V⁻¹(0) / H ≃ₜ V^H × C(L)`
+(`TauCeti.CotangentBundle.exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph`).
 
 ## Main results
 
@@ -137,47 +131,22 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone
   have := d.contMDiffSMul (I'' := I) (M := G)
   have : CompactSpace (stabilizer G p) :=
     isCompact_iff_compactSpace.mp (ProperSMul.isCompact_stabilizer p)
-  have hι := d.injective_groupLieAlgebraMap_subtype
-  have hrange := Lie.range_groupLieAlgebraMap_subtype_stabilizer (I' := IM) (M := M) d
-  -- `Ad(G_p)`-invariant complements `𝔤_p ⊕ 𝔪 = 𝔤_{μ(p)}` and `𝔤_{μ(p)} ⊕ 𝔮 = 𝔤`.
-  obtain ⟨𝔪, 𝔮, h𝔪, h𝔪', h𝔮⟩ := hσ.exists_subrepresentation_complements (fun g _ ↦ hσG g)
-    (h.momentCocycle_eq_zero p) (ProperSMul.isCompact_stabilizer p)
   have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
-  let := Lie.strongDualCoadjointAction 𝔪
-  have := Lie.contMDiffSMul_strongDualCoadjointAction
-    (J := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G p)).toSubmodule)) (𝔪 := 𝔪)
-  -- The linear normal form of `σ_p` in the coordinates of the local model.
-  obtain ⟨e, he, he𝔪, he𝔮, heK⟩ :=
-    CotangentBundle.exists_linearEquiv_symplecticSlice h𝔪 h𝔪' h𝔮 hσ hσG h
   -- The largest norm along orbits is a cone gauge on the zero level of the normal representation
   -- on the symplectic slice, and its link has compact orbit space.
   have hω := SymplecticSliceModule.symplecticForm_smul_smul (I := I) (G := G) hσ (x := p)
   have hρ := SymplecticForm.isConeGauge_orbitSupNorm_normalZeroLevel
     𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G p)).toSubmodule) hω
-  -- The orbit map of `μ(p)`, a point of the orbit of `c`, is an embedding in the coordinates of a
-  -- basis of `𝔤`.
-  have hOp := (Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_apply_basis_iff
-    (Module.finBasis ℝ (GroupLieAlgebra I G)) (μ p)).2 <|
-      Representation.isEmbedding_orbitMap_of_mem_range
-        ((Set.ext_iff.1 h.coe_orbitPreimageSubMulAction p).1 hp) hO
+  -- Compose the chart with values in the reduced space of the slice with
+  -- `μ_V⁻¹(0) / H ≃ₜ V^H × C(L)`.
+  obtain ⟨χ₀, hχ₀p, -, hχ₀⟩ :=
+    h.exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms ⟨hσc, hσ⟩ hσG hO hp d
   obtain ⟨χ, hχp, hχ⟩ :=
-    CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone
-      (𝔮 := 𝔮.toSubmodule) (𝔪 := Lie.modelSubmodule (I := I) 𝔪.toSubmodule)
-      (j := 𝔪.toSubmodule.subtype ∘ₗ (Lie.modelSubmoduleEquiv 𝔪.toSubmodule).toLinearMap)
-      (hfK := CotangentBundle.localModelMap_smul_symplecticSlice h𝔪 h𝔪' h𝔮 hι hrange hσ hσG h)
-      (hσK := fun k ↦ CotangentBundle.mpullback_smul_localModelForm
-        (F := (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G p)).toSubmodule) _ k
-        (hω k))
-      (hμ := CotangentBundle.isMomentMap_localModelForm _ _ _ _ hω
-        (CotangentBundle.sliceComplementProjection_groupLieAlgebraMap h𝔪 h𝔪' h𝔮 hrange)
-        (CotangentBundle.sliceIsotropyProjection_groupLieAlgebraMap h𝔪 h𝔪' h𝔮 hι hrange))
-      hρ hσc hσG h (hσ.nondegenerate_bilinFormAt p) rfl hp rfl
-      (CotangentBundle.sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮)
-      (fun _ ↦ CotangentBundle.sliceComplementProjection_apply_eq_zero_of_mem h𝔪 h𝔪' h𝔮)
-      (CotangentBundle.isCompl_range_groupLieAlgebraMap_range_coprod h𝔪 h𝔪' h𝔮 hrange)
-      (CotangentBundle.apply_lie_modelSubmoduleEquiv_eq_zero h𝔪') e he he𝔪 he𝔮 heK _ hOp
+    CotangentBundle.exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph (I := I)
+      hω (ProperSMul.isCompact_stabilizer p) hρ χ₀ (fun _ ↦ hχ₀p)
+      fun x hx v hv ↦ hχ₀ ⟨x, hx⟩ ⟨v, hv⟩
   exact ⟨_, _, hρ.compactSpace_orbitRelQuotient_link
-    (SymplecticForm.isClosed_normalZeroLevel _ hω), χ, hχp,
+    (SymplecticForm.isClosed_normalZeroLevel _ hω), χ, hχp hp,
     fun l ↦ (stabilizer (stabilizer G p) (l.out : SymplecticSliceModule I G hσ p)).map
       (stabilizer G p).subtype, fun x hx hxχ ↦ ⟨(hχ x hx hxχ).1, fun l t ht hl ↦
         (hχ x hx hxχ).2 l.out t ht (hl.trans (by rw [Quotient.out_eq]))⟩⟩

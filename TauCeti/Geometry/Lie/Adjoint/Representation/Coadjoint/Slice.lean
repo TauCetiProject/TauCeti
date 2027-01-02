@@ -5,31 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.LocallyClosed
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
 
 /-!
-# Affine slices through a coadjoint orbit
+# The coadjoint stabilizer and covectors agreeing on a transverse subspace
 
-Let `G` be a real Lie group with Lie algebra `𝔤 = GroupLieAlgebra I G`, let `ν ∈ 𝔤*` have
-coadjoint stabilizer `G_ν` and infinitesimal stabilizer `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}`, and let `𝔮 ⊆ 𝔤`
-be a subspace with `𝔤_ν + 𝔮 = 𝔤`, for instance a complement of `𝔤_ν`. The tangent space of the
-coadjoint orbit `O = G · ν` at `ν` is the annihilator `𝔤_ν⁰`, and `𝔤_ν⁰ ∩ 𝔮⁰ = (𝔤_ν + 𝔮)⁰ = 0`,
-so the tangent spaces at `ν` of `O` and of the affine subspace `ν + 𝔮⁰` of the covectors agreeing
-with `ν` on `𝔮` meet only in `0`. When `𝔮` is a complement of `𝔤_ν`, their dimensions add up to
-`dim 𝔤`, and the slice `ν + 𝔮⁰` is transverse to `O` at `ν`. This file proves the corresponding
-statements near `ν`.
+Let `G` be a real Lie group with Lie algebra `𝔤 = GroupLieAlgebra I G`, let `ν ∈ 𝔤*` have coadjoint
+stabilizer `G_ν` and infinitesimal stabilizer `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}`, and let `𝔮 ⊆ 𝔤` be a
+subspace with `𝔤_ν + 𝔮 = 𝔤`, for instance a complement of `𝔤_ν`. The tangent space of the coadjoint
+orbit `O = G · ν` at `ν` is the annihilator `𝔤_ν⁰`, and `𝔤_ν⁰ ∩ 𝔮⁰ = (𝔤_ν + 𝔮)⁰ = 0`, so the tangent
+spaces at `ν` of `O` and of the affine subspace `ν + 𝔮⁰` of the covectors agreeing with `ν` on `𝔮`
+meet only in `0`. Such affine subspaces arise from the Marle–Guillemin–Sternberg local model of a
+Hamiltonian action, whose moment map `[g, a, v] ↦ Ad*_g (ν + a ∘ P + μ_V(v) ∘ R)` takes its values
+at `g = 1` in `ν + 𝔮⁰` when `P` and `R` vanish on `𝔮`. This file proves the corresponding statement
+in the group near `1`: every `g ∈ G` near `1` with `Ad*_g ν = ν` on `𝔮` lies in `G_ν`
+(`TauCeti.Lie.eventually_coadjointRepresentation_eq_of_forall_apply_eq`).
 
-* **In the group.** Every `g ∈ G` near `1` with `Ad*_g ν = ν` on `𝔮` lies in `G_ν`
-  (`TauCeti.Lie.eventually_coadjointRepresentation_eq_of_forall_apply_eq`).
-* **On the orbit.** If `O` is locally closed in `𝔤*` and `G` is σ-compact, every covector of `O`
-  near `ν` which agrees with `ν` on `𝔮` is `ν`
-  (`Module.Dual.eventually_eq_of_mem_range_orbitMap_of_forall_apply_eq`).
-
-The proofs combine three facts.
+The proof combines two facts.
 
 * Near `1`, every element of `G` is a product `(exp Y)⁻¹ · h` with `h ∈ G_ν` and `Y` small in a
   complement `𝔠` of `𝔤_ν`, by the local cross-section of the closed subgroup `G_ν`
@@ -42,33 +37,23 @@ The proofs combine three facts.
   (`TauCeti.mem_lieAnnihilator_of_forall_apply_lie_eq_zero`). A map whose derivative at a point
   is injective takes its value at that point nowhere else nearby
   (`HasFDerivAt.eventually_ne`), so `Y = 0`.
-* If `O` is locally closed, its orbit map `G ⧸ G_ν → 𝔤*` is a topological embedding
-  (`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`), so the covectors of `O` near `ν`
-  are the `Ad*_g ν` with `g` near `1`.
 
-Local closedness is used only to know that the covectors of `O` near `ν` are the `Ad*_g ν` with
-`g` near `1`. A coadjoint orbit which is not locally closed also accumulates at `ν` through
-covectors `Ad*_g ν` with `g` far from `G_ν`, about which the statement in the group says
-nothing.
-
-This is the input for the local model of a Hamiltonian action near a point whose moment value is
-not fixed by the coadjoint action: there the moment map of the Marle–Guillemin–Sternberg model
-takes the values `Ad*_g (ν + λ)` with `λ` small in `𝔮⁰`, and such a value lies on `O` exactly when
-`λ = 0`. The local model proves this directly for every embedded orbit, with no condition on `𝔮`
-(`TauCeti.CotangentBundle.eventually_localModelMap_eq_of_mem_range_orbitMap`, in
-`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Level`).
+The statement needs no hypothesis on `O`, and concerns only the covectors `Ad*_g ν` with `g` near
+`1`. Those close to `ν` may also come from elements `g` far from `G_ν`, unless the orbit map
+`G ⧸ G_ν → 𝔤*` is a topological embedding. For embedded orbits,
+`Module.Dual.eventually_eq_of_mem_range_orbitMap_coadjointRepresentation_of_sub_mem`, in
+`TauCeti.Geometry.Symplectic.Coadjoint.Transversal`, shows that near `ν` the orbit meets any
+affine slice transverse to it only at `ν`.
 
 ## Main results
 
 * `TauCeti.Lie.eventually_coadjointRepresentation_eq_of_forall_apply_eq`: near `1`, an element
   fixing `ν` on `𝔮` fixes `ν`.
-* `Module.Dual.eventually_eq_of_mem_range_orbitMap_of_forall_apply_eq`: near `ν`, a locally closed
-  coadjoint orbit meets `ν + 𝔮⁰` only at `ν`.
 
 ## References
 
 * L. Bates and E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific J.
-  Math. 181 (1997), 201–229, p. 8 (reduction at a locally closed coadjoint orbit).
+  Math. 181 (1997), 201–229, p. 8 (reduction at a coadjoint orbit).
 * J.-P. Ortega and T. S. Ratiu, *Momentum Maps and Hamiltonian Reduction*, Progress in
   Mathematics 222, Birkhäuser, 2004, Section 7.2 (the moment map of the local model).
 -/
@@ -229,49 +214,3 @@ theorem eventually_coadjointRepresentation_eq_of_forall_apply_eq
   simp [hAd, h1]
 
 end TauCeti.Lie
-
-namespace Module.Dual
-
-open TauCeti TauCeti.Lie
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
-  [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))]
-  {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {𝔮 : Submodule ℝ (GroupLieAlgebra I G)}
-
-variable (ν) in
-/-- **A locally closed coadjoint orbit meets the affine slice `ν + 𝔮⁰` only at `ν`, near `ν`.**
-Let `G` be σ-compact, let the coadjoint orbit `O` of `ν` be locally closed in `𝔤*`, and let
-`𝔮 ⊆ 𝔤` be a subspace with `𝔤_ν + 𝔮 = 𝔤`. Then every covector `λ ∈ O` near `ν` with
-`λ(ξ) = ν(ξ)` for all `ξ ∈ 𝔮` is `ν`. -/
-theorem eventually_eq_of_mem_range_orbitMap_of_forall_apply_eq [SigmaCompactSpace G]
-    (hO : IsLocallyClosed (range ((coadjointRepresentation ℝ I G).orbitMap ν)))
-    (h𝔮 : Codisjoint (lieAnnihilator ℝ (GroupLieAlgebra I G) ν).toSubmodule 𝔮) :
-    ∀ᶠ μ in 𝓝 ν, μ ∈ range ((coadjointRepresentation ℝ I G).orbitMap ν) →
-      (∀ ξ ∈ 𝔮, μ ξ = ν ξ) → μ = ν := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  obtain ⟨t, ht, hto, h1t⟩ :=
-    eventually_nhds_iff.1 (eventually_coadjointRepresentation_eq_of_forall_apply_eq (I := I) h𝔮)
-  -- The orbits `Ad*_g ν` with `g ∈ t` form a neighbourhood of `ν` in `O`, since the orbit map is
-  -- an embedding.
-  have hopen : IsOpen ((↑) '' t : Set (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)) :=
-    QuotientGroup.isOpenMap_coe _ hto
-  obtain ⟨W, hW, hWt⟩ :=
-    ((isEmbedding_orbitMap_coadjointRepresentation_iff ν).2 hO).isInducing.isOpen_iff.1 hopen
-  have hνW : ν ∈ W := by
-    have : ((1 : G) : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) ∈
-        (↑) '' t := ⟨1, h1t, rfl⟩
-    rw [← hWt, mem_preimage, Representation.orbitMap_mk, map_one] at this
-    exact this
-  filter_upwards [hW.mem_nhds hνW] with μ hμW ⟨x, hx⟩ hμ
-  subst hx
-  obtain ⟨g, hg, rfl⟩ : x ∈ ((↑) '' t : Set (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)) :=
-    hWt ▸ hμW
-  rw [Representation.orbitMap_mk] at hμ ⊢
-  exact ht g hg hμ
-
-end Module.Dual

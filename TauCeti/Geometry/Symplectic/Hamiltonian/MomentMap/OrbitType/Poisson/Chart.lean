@@ -29,12 +29,13 @@ modulo those vanishing on `μ⁻¹(O)`, with the Poisson bracket of `σ`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothFunctions`). When `ν` is fixed by the
 coadjoint action, `μ⁻¹(O)` is the level `μ⁻¹(ν)`.
 
-This file transports the local-model statements of
-`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Poisson` to `M` along any such `Φ`, along the
-map `s v = Φ⁻¹ [1, 0, v]` from the part of the slice whose image `[1, 0, v]` lies in the target of
-`Φ`. Near the orbit of `p` they say that restriction along `s` identifies the Poisson algebra of the
-singular reduced space with that of the reduced space `μ_V⁻¹(0) / K` of the slice, as in Bates and
-Lerman's Theorem 15. The isomorphism of the Poisson algebras of germs is assembled from it in
+This file compares `M` with the slice along any such `Φ`, by the map `s v = Φ⁻¹ [1, 0, v]` from the
+part of the slice whose image `[1, 0, v]` lies in the target of `Φ`. Brackets are transported from
+the local model, where they are computed in
+`TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Poisson`. Near the orbit of `p` the three
+statements below say that restriction along `s` identifies the Poisson algebra of the singular
+reduced space with that of the reduced space `μ_V⁻¹(0) / K` of the slice, as in Bates and Lerman's
+Theorem 15. The isomorphism of the Poisson algebras of germs is assembled from them in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart.Germ`.
 
 * **Brackets.** For `G`-invariant `H₁`, `H₂` differentiable at `s v`, with `μ_V(v) = 0` and `σ`
@@ -166,36 +167,32 @@ end Differentiable
 
 /-- **Invariant functions near an orbit are determined by their restrictions to the slice.** Let
 `Φ` be a `G`-equivariant partial equivalence from a `G`-invariant subset of `M` into
-`G ×_K (𝔪* × V)`, and put `s v = Φ⁻¹ [1, 0, v]`. Let `Z ⊆ M` and `L ⊆ V` be such that a point `x`
-of the source of `Φ` lies in `Z` exactly when `Φ x = [g, 0, v]` with `v ∈ L`, for instance, for the
-normal form of a Hamiltonian action, the preimage `Z = μ⁻¹(O)` of a coadjoint orbit and the zero
-level `L = μ_V⁻¹(0)` of the slice. Then two `G`-invariant functions on `M` agree on the part of `Z`
+`G ×_K (A × V)`, and put `s v = Φ⁻¹ [1, 0, v]`. In the local model of a Hamiltonian action `A` is
+`𝔪*` and `V` is the symplectic slice. Let `Z ⊆ M` and `L ⊆ V` be such that a point `x` of the source
+of `Φ` lies in `Z` exactly when `Φ x = [g, 0, v]` with `v ∈ L`, for instance, for the normal form of
+a Hamiltonian action, the preimage `Z = μ⁻¹(O)` of a coadjoint orbit and the zero level
+`L = μ_V⁻¹(0)` of the slice. Then two `G`-invariant functions on `M` agree on the part of `Z`
 in the source of `Φ` exactly when `H₁ ∘ s` and `H₂ ∘ s` agree at the points `v` of `L` with
 `[1, 0, v]` in the target of `Φ`. -/
 theorem eqOn_source_inter_iff {G : Type*} [Group G] {K : Subgroup G}
-    {𝔪 : Type*} [NormedAddCommGroup 𝔪] [NormedSpace ℝ 𝔪] {V : Type*} [NormedAddCommGroup V]
-    [DistribMulAction K V] [DistribMulAction K (StrongDual ℝ 𝔪)] {M : Type*} [MulAction G M]
-    {Φ : PartialEquiv M (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V))}
+    {A V : Type*} [Zero A] [MulAction K A] [MulAction K V] {M : Type*} [MulAction G M]
+    {Φ : PartialEquiv M (BalancedProduct K K.RightTranslation (A × V))}
     (hΦG : ∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x)
     {Z : Set M} {L : Set V} (hZ : ∀ x ∈ Φ.source, x ∈ Z ↔ ∃ (g : G) (v : V), v ∈ L ∧
-      Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : StrongDual ℝ 𝔪), v))
+      Φ x = BalancedProduct.mk K (K.toRightTranslation g) ((0 : A), v))
     {β : Type*} {H₁ H₂ : M → β} (hH₁ : ∀ (g : G) x, H₁ (g • x) = H₁ x)
     (hH₂ : ∀ (g : G) x, H₂ (g • x) = H₂ x) :
     EqOn H₁ H₂ (Φ.source ∩ Z) ↔
       EqOn
-        (fun v ↦ H₁ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1)
-          ((0 : StrongDual ℝ 𝔪), v))))
-        (fun v ↦ H₂ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1)
-          ((0 : StrongDual ℝ 𝔪), v))))
-        ({v | BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) ∈ Φ.target} ∩
-          L) := by
+        (fun v ↦ H₁ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v))))
+        (fun v ↦ H₂ (Φ.symm (BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v))))
+        ({v | BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v) ∈ Φ.target} ∩ L) := by
   refine ⟨fun h v ⟨hvT, hv⟩ ↦ h ⟨Φ.map_target hvT, (hZ _ (Φ.map_target hvT)).2
     ⟨1, v, hv, Φ.right_inv hvT⟩⟩, fun h x ⟨hx, hxZ⟩ ↦ ?_⟩
   -- `Φ x = [g, 0, v]` with `v ∈ L`, so `[1, 0, v] = g⁻¹ • Φ x` lies in the invariant target of `Φ`
   -- and `s v = g⁻¹ • x`.
   obtain ⟨g, v, hv, hxv⟩ := (hZ x hx).1 hxZ
-  have hgx : g⁻¹ • Φ x =
-      BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) := by
+  have hgx : g⁻¹ • Φ x = BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v) := by
     rw [hxv, BalancedProduct.smul_mk_toRightTranslation, inv_mul_cancel]
   obtain ⟨hvT, hsymm⟩ := Φ.symm_map_of_intertwines (f := (g⁻¹ • ·)) (A := (g⁻¹ • ·)) (hΦG g⁻¹)
     (Φ.map_source hx)

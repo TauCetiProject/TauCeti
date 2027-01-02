@@ -33,9 +33,10 @@ with link `L = {w ∈ Z_W | ρ w = 1}`, the reduced space of the slice is
 over the apex exactly when `v` is fixed by `K`
 (`TauCeti.SymplecticForm.snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff`).
 
-**The conical chart.** Composing the slice chart with this homeomorphism gives a homeomorphism `χ`
-from an open neighbourhood of `G · p` in `μ⁻¹(O) / G` onto an open subset of `V^K × C(L / K)`, with
-`χ (G · p) = (0, apex)`
+**The conical chart.** Composing the slice chart with this homeomorphism
+(`TauCeti.CotangentBundle.exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph`)
+gives a homeomorphism `χ` from an open neighbourhood of `G · p` in `μ⁻¹(O) / G` onto an open subset
+of `V^K × C(L / K)`, with `χ (G · p) = (0, apex)`
 (`TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone`).
 It carries the orbit-type stratum of `p` onto the part of its image over the apex: for `G · x` in
 its source, `χ (G · x)` lies over the apex exactly when the stabilizer `G_x` is conjugate to `K`.
@@ -48,6 +49,9 @@ to `K_(u + t w) = K_w`: the orbit type depends only on the point `[w]` of the li
 
 ## Main results
 
+* `TauCeti.CotangentBundle.exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph`:
+  a chart with values in the reduced space of the slice which preserves orbit types gives a conical
+  chart.
 * `TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone`:
   the conical chart of the singular reduced space `μ⁻¹(O) / G` at `G · p`, carrying the orbit-type
   stratum of `p` to the apex.
@@ -100,11 +104,15 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 omit [I.Boundaryless] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [ProperSMul G M] in
 include I in
-/-- Composing a slice chart of a reduced space with the homeomorphism
-`μ_V⁻¹(0) / K ≃ₜ V^K × C(L / K)` gives a conical chart carrying the orbit-type stratum of `p` to
-the apex, with constant orbit types along the rays of the cone, when the slice chart sends `G · p`
-to `K · 0` and preserves orbit types. -/
-private theorem exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph
+/-- **A slice chart gives a conical chart.** Let `K` be a compact subgroup of `G` acting on `V` by
+linear symplectomorphisms, let `ρ` be a cone gauge on the zero level of its normal representation,
+with link `L`, and let `Z` be a `G`-invariant subset of `M`. Let `χ` be a homeomorphism from an open
+subset of `Z / G` onto an open subset of `μ_V⁻¹(0) / K` which sends `G · p` to `K · 0` and preserves
+orbit types: `G_x` is conjugate to `K_v` whenever `χ (G · x) = K · v`. Then composing `χ` with the
+homeomorphism `μ_V⁻¹(0) / K ≃ₜ V^K × C(L / K)` gives a homeomorphism `χ'` which sends `G · p` to
+`(0, apex)`, for which `χ' (G · x)` lies over the apex exactly when `G_x` is conjugate to `K`, and
+`G_x` is conjugate to `K_w` when `χ' (G · x) = (u, (t, [w]))` with `t > 0`. -/
+theorem exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph
     (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hKc : IsCompact (K : Set G))
     {ρ : V → ℝ} (hρ : (SymplecticForm.normalZeroLevel 𝓘(ℝ, F) hω).IsConeGauge ρ)
     {Z : SubMulAction G M}
