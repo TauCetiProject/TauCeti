@@ -38,7 +38,7 @@ functions, and it keeps forms of type `e` and level `J` for every `J` between `K
   convolution over the real points.
 * `TauCeti.finiteAdelicUnitaryGroup.hasSum_petersson_rallisSeries`: the Petersson product with a
   translate of the series, term by term, with the variant
-  `TauCeti.finiteAdelicUnitaryGroup.hasSum_petersson_rallisSeries_of_continuous` for continuous
+  `TauCeti.finiteAdelicUnitaryGroup.hasSum_petersson_rallisSeries_of_borel_measurable` for Borel
   functions.
 * `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_eq_rallisSeries`: the series of a
   form of type `e` and level `J` is a form of type `e` and level `J`.
@@ -134,11 +134,11 @@ theorem hasSum_petersson_rallisSeries [MeasurableMul (adelicUnitaryGroup E s)]
     (by simpa using Complex.conjCLE.toContinuousLinearMap.integrable_comp hy')
     (measurable_mul_const x).aemeasurable
 
-/-- **The Petersson product with the series of translates of a continuous function, term by term.**
-The conclusion of `hasSum_petersson_rallisSeries` for bounded continuous `y`, assuming only that
-open subsets of `G(s)` are measurable, not that translations are. -/
-theorem hasSum_petersson_rallisSeries_of_continuous
-    [OpensMeasurableSpace (adelicUnitaryGroup E s)] (hy_cont : Continuous y)
+/-- **The Petersson product with the series of translates of a Borel function, term by term.**
+The conclusion of `hasSum_petersson_rallisSeries` for bounded Borel measurable `y`, assuming only
+that open subsets of `G(s)` are measurable, not that translations are. -/
+theorem hasSum_petersson_rallisSeries_of_borel_measurable
+    [OpensMeasurableSpace (adelicUnitaryGroup E s)] (hy_meas : Measurable[borel _] y)
     {ν : Measure (adelicUnitaryGroup E s)} {y' : adelicUnitaryGroup E s → ℂ}
     (hy' : Integrable y' ν) (x : adelicUnitaryGroup E s) :
     HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
@@ -150,7 +150,7 @@ theorem hasSum_petersson_rallisSeries_of_continuous
       {j : Z → adelicUnitaryGroup E s} (hj : Measurable[_, borel _] j) :=
     letI : MeasurableSpace (adelicUnitaryGroup E s) := borel _
     haveI : BorelSpace (adelicUnitaryGroup E s) := ⟨rfl⟩
-    hasSum_integral_mul_rallisSeries hc hy hy_cont.measurable hk hj.aemeasurable
+    hasSum_integral_mul_rallisSeries hc hy hy_meas hk hj.aemeasurable
   simp only [adelicUnitaryGroup.petersson_def]
   exact h (by simpa using Complex.conjCLE.toContinuousLinearMap.integrable_comp hy')
     ((continuous_mul_const x).borel_measurable.mono OpensMeasurableSpace.borel_le le_rfl)

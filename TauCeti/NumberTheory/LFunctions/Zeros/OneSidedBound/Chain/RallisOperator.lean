@@ -172,10 +172,11 @@ private theorem charVAut_detNormOneIdele_eq_one_of_rallisPlaces {m : ℕ}
     (ha : a ∈ integralAdelicUnitaryGroup E ι ⊓ finiteAdelicUnitaryGroup.supportedOn E ι
       (D.rallisPlaces ξ ∪ conjPlace ⁻¹' D.rallisPlaces ξ)) :
     ((D.descentPair ξ W j).charVAut W).val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1 :=
-  (D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W
-    ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
+  (D.descentPair ξ W j).charVAut_detNormOneIdele_eq_one W <|
+    inf_supportedOn_compl_le_residueLevel ⟨ha.1, finiteAdelicUnitaryGroup.supportedOn_mono
       ((D.rallisPlaces_union_preimage ξ).trans_subset
-        (D.rallisPlaces_subset_compl_levelPlaces ξ W j)) ha.2⟩
+        ((D.rallisPlaces_subset_compl_levelPlaces ξ W j).trans
+          (Set.compl_subset_compl.2 (Set.range_subset_iff.2 fun w ↦ w.property)))) ha.2⟩
 
 section Operator
 
@@ -241,8 +242,9 @@ theorem hasSum_petersson_rallisOperator
   let F : V.BoundedAutomorphicFunction := (y : (V.formsOfType μ e).toSubmodule)
   rw [D.coe_rallisOperator_apply]
   simpa only [mul_one] using
-    finiteAdelicUnitaryGroup.hasSum_petersson_rallisSeries_of_continuous
-      (D.summable_norm_vacuumCoeff_charVAut ξ W j hι) F.val.norm_coe_le_norm F.continuous hf 1
+    finiteAdelicUnitaryGroup.hasSum_petersson_rallisSeries_of_borel_measurable
+      (D.summable_norm_vacuumCoeff_charVAut ξ W j hι) F.val.norm_coe_le_norm
+      F.continuous.borel_measurable hf 1
 
 /-- `D.rallisOperator` commutes with the action of `G₀ = ∏_w GL(𝔽_w)` on forms of principal level:
 right translation by integral lifts commutes with the Rallis series. -/

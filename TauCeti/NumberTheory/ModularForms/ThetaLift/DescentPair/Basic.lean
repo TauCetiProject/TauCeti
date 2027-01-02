@@ -93,7 +93,7 @@ that neither `w` nor its conjugate is a level place
   `TauCeti.ThetaLift.DescentPair.levelGroup_le_integralOn`: at a place `w` of `liftPlaces`, the
   level contains `K_w`, the level character is trivial on `K_w`, and the level is integral.
 * `TauCeti.ThetaLift.DescentPair.charVAut_detNormOneIdele_eq_one`: `charVAut` is trivial on
-  determinants of integral points supported off the level places.
+  determinants of integral points that reduce to the identity at the level places.
 * `TauCeti.ThetaLift.DescentPair.HasLiftHeckePolynomial.eq`: a nonzero form has the lift Hecke
   polynomial of at most one family `z(w)` indexed by `liftPlaces`, the split places `w` such that
   neither `w` nor its conjugate is a level place; there the Hecke polynomials are unique.
@@ -619,29 +619,29 @@ theorem charVAut_apply (D : WeilData Φ) (x : normOneIdeles E⁺ E) :
     (O.charVAut D).val x = Circle.toUnits (O.charV D x) := by
   rw [charVAut, HeckeCharacter.circleNormOneAutomorphicCharacter_apply]
 
-/-- On an integral finite unitary matrix supported off the level places of `O`,
+/-- On an integral finite unitary matrix that reduces to the identity at the level places of `O`,
 `O.charVAut D` evaluates to `1` on the determinant. -/
 theorem charVAut_detNormOneIdele_eq_one (D : WeilData Φ)
     {ι : Type*} [Fintype ι] [DecidableEq ι] {a : finiteAdelicUnitaryGroup E ι}
-    (ha : a ∈ integralAdelicUnitaryGroup E ι ⊓
-      finiteAdelicUnitaryGroup.supportedOn E ι (↑O.levelPlaces)ᶜ) :
+    (ha : a ∈ residueLevel E ι (fun w : O.levelPlaces ↦ w.val) ⊥) :
     (O.charVAut D).val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1 := by
+  obtain ⟨ha, hred⟩ := mem_residueLevel_iff.1 ha
   rw [O.charVAut_apply, Units.ext_iff, Circle.toUnits_apply, Units.val_mk0, Units.val_one,
     O.charV_apply]
   have hdet : normOneIdelesEquivKer E⁺ E (finiteAdelicUnitaryGroup.detNormOneIdele E a) =
-      finiteAdelicUnitaryGroup.detNormOne E ι (⟨a, ha.1⟩ : integralAdelicUnitaryGroup E ι) := by
+      finiteAdelicUnitaryGroup.detNormOne E ι (⟨a, ha⟩ : integralAdelicUnitaryGroup E ι) := by
     ext1
     rw [coe_normOneIdelesEquivKer_apply, finiteAdelicUnitaryGroup.coe_detNormOneIdele]
   have hchar : O.character
       (normOneIdelesEquivKer E⁺ E (finiteAdelicUnitaryGroup.detNormOneIdele E a)) = 1 := by
-    rw [hdet, O.hasWeightTamePart.apply_detNormOne ⟨a, ha.1⟩]
+    rw [hdet, O.hasWeightTamePart.apply_detNormOne ⟨a, ha⟩]
     refine Finset.prod_eq_one fun v _ ↦ ?_
-    have hv : v.val ∉ (↑O.levelPlaces : Set (HeightOneSpectrum (𝓞 E)))ᶜ :=
-      Set.notMem_compl_iff.2 (Finset.mem_coe.2 (by rw [O.levelPlaces_def]; exact v.property))
-    rw [integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_supportedOn (g := ⟨a, ha.1⟩) ha.2 hv,
-      map_one, map_one]
+    have hv : integralAdelicUnitaryGroup.residueProj E ι v.val ⟨a, ha⟩ = 1 :=
+      (integralAdelicUnitaryGroup.residuePi_apply ..).symm.trans <|
+        congrFun (Subgroup.mem_bot.1 hred) ⟨v.val, by rw [O.levelPlaces_def]; exact v.property⟩
+    rw [hv, map_one, map_one]
   have hυ : D.υ.normOneRestriction (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1 := by
-    have h1 := D.isSplitting.normOneAutomorphicRestriction_detNormOne ha.1
+    have h1 := D.isSplitting.normOneAutomorphicRestriction_detNormOne ha
     rw [HeckeCharacter.normOneAutomorphicRestriction_apply] at h1
     exact Circle.ext (by
       rw [HeckeCharacter.coe_normOneRestriction_apply, finiteAdelicUnitaryGroup.coe_detNormOneIdele,
