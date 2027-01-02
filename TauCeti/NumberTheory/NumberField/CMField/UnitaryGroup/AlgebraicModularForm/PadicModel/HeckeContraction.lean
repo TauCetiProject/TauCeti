@@ -66,12 +66,12 @@ section
 
 variable {F : Type*} [CommRing F] (j : ℂ →+* F)
 
-/-- If `f` is spherical at `w` and `T_{w,k} f = t • f`, then for any finite system `reps` of left
+/-- If `f` is spherical at `w` and `T_{w,k} f = t • f`, then for any system `reps` of left
 coset representatives of `GL_n(𝒪_w) η_k GL_n(𝒪_w)`, the sum of the `p`-adic values of `f` at
 `g ι_w(reps i)` is `j t` times the `p`-adic values of `f` at `g`. -/
 theorem finsum_padicValues_mul_ofSplitPlace {ϖ : w.adicCompletionIntegers E}
     {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
-    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {k : ℕ} {β : Type*} [Finite β]
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {k : ℕ} {β : Type*}
     {reps : β → GL (Fin n) (w.adicCompletion E)}
     (hreps : Subgroup.IsCosetSystem K₀ K₀ (minusculeDiag π n k) reps)
     {f : coindV (X).finiteRationalEmbedding ((X).coefficientRep (Φ.schurWeightRep n μ e))}
@@ -83,6 +83,7 @@ theorem finsum_padicValues_mul_ofSplitPlace {ϖ : w.adicCompletionIntegers E}
     ∑ᶠ i, Φ.padicValues μ e j f (g * ofSplitPlace E (Fin n) w hw (reps i)) =
       j t • Φ.padicValues μ e j f g := by
   classical
+  have : Finite β := hreps.finite_of_isFiniteRelIndex
   have : Fintype β := Fintype.ofFinite _
   have hkey := (splitHeckeOperator_apply_eq_finsum_of_isCosetSystem hw hϖ hπ hreps hf).symm.trans ht
   rw [finsum_eq_sum_of_fintype] at hkey ⊢
