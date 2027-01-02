@@ -127,10 +127,11 @@ noncomputable def Hom.fundamentalGroupIntertwiningMap {ι₂ M₂ N₂ : Type*} 
     [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂} {μ' : Γ →* Q.Aut}
     (f : P.Hom Q) (hf : ∀ γ, f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
       P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap) :
-    (Q.fundamentalGroupRepresentation μ').IntertwiningMap (P.fundamentalGroupRepresentation μ) where
-  toLinearMap := Submodule.mapQ _ _ f.coweightMap fun _ ↦ f.coweightMap_mem_corootSpan
-  isIntertwining' γ := Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
-    simpa using congrArg Submodule.Quotient.mk (LinearMap.congr_fun (hf γ) x)
+    (Q.fundamentalGroupRepresentation μ').IntertwiningMap (P.fundamentalGroupRepresentation μ) :=
+  Subrepresentation.liftQ _ ((P.fundamentalGroupMk μ).comp ⟨f.coweightMap, hf⟩) fun y hy ↦ by
+    rw [LinearMap.mem_ker, IntertwiningMap.comp_toLinearMap, LinearMap.comp_apply,
+      toLinearMap_fundamentalGroupMk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact f.coweightMap_mem_corootSpan hy
 
 /-- The map of algebraic fundamental groups sends the class of `y` to the class of its image under
 the coweight map. -/
@@ -141,7 +142,8 @@ theorem Hom.fundamentalGroupIntertwiningMap_mk {ι₂ M₂ N₂ : Type*} [AddCom
       P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap) (y : N₂) :
     f.fundamentalGroupIntertwiningMap hf (Submodule.Quotient.mk y) =
       Submodule.Quotient.mk (f.coweightMap y) :=
-  (rfl)
+  -- The action on `N₂ ⧸ RΦ₂^∨` is the quotient by the coroot subrepresentation by definition.
+  (Subrepresentation.liftQ_mk ..).trans (P.fundamentalGroupMk_apply μ _)
 
 /-- The identity morphism induces the identity of the algebraic fundamental group. -/
 @[simp]

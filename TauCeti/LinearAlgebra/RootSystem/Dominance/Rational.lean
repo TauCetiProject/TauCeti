@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.Geometry.Convex.Cone.Saturation
-import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -52,8 +51,7 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
   cone dominance after base change to `ℚ`.
 * `RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff`: a morphism of root data which carries
   simple roots to simple roots preserves and reflects cone dominance between rational coweights
-  which differ by a combination of coroots, and
-  `RootPairing.Hom.eq_of_baseChange_coweightMap_eq`: it separates such coweights.
+  which differ by a combination of coroots.
 
 ## References
 
@@ -259,18 +257,3 @@ theorem RootPairing.Hom.rootConeLE_baseChange_coweightMap_iff {ι ι₂ M N M₂
     (b.flip.baseChange ℚ) (fun i hi ↦ ?_) hxy
   obtain ⟨i, rfl⟩ := f.indexEquiv.surjective i
   simpa using (f.mem_support_indexEquiv_iff hbase i).mp (by simpa using hi)
-
-/-- **The base change of the coweight map to a field of characteristic zero is injective on the
-cosets of the span of the coroots.** The coweight map itself need not be injective. -/
-theorem RootPairing.Hom.eq_of_baseChange_coweightMap_eq {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
-    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [AddCommGroup M₂] [Module R M₂]
-    [AddCommGroup N₂] [Module R N₂] [Module.Free R M] [Module.Finite R M] [Module.Free R M₂]
-    [Module.Finite R M₂] [Finite ι₂] {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂}
-    (K : Type*) [Field K] [CharZero K] [Algebra R K] [FaithfulSMul R K] (f : P.Hom Q)
-    {x y : K ⊗[R] N₂} (hxy : x - y ∈ (Q.flip.baseChange K).rootSpan K)
-    (h : f.coweightMap.baseChange K x = f.coweightMap.baseChange K y) : x = y := by
-  refine sub_eq_zero.mp (Submodule.disjoint_def.mp
-    (Q.flip.baseChange K).isCompl_rootSpan_corootKer.disjoint _ hxy ?_)
-  rw [← (f.flip.baseChange K).weightMap_mem_corootKer_iff, Hom.weightMap_baseChange,
-    Hom.flip_weightMap, map_sub, h, sub_self]
-  exact zero_mem _

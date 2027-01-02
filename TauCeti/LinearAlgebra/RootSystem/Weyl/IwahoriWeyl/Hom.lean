@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Acceptable
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Hom
 
 /-!
 # Iwahori–Weyl groups and acceptable Newton points along a morphism of root data
@@ -265,8 +266,9 @@ theorem dominantNewtonPoint_extendedAffineWeylGroupMap_eq_hodgeDiamond_iff
   refine ⟨fun heq ↦ ?_, fun heq ↦ by rw [← hν, heq, hy]⟩
   have hle := (f.rootConeLE_dominantNewtonPoint_extendedAffineWeylGroupMap_iff hf hbase hφ' hτ hστ
     hw hκ).mp (heq ▸ rootConeLE_refl _ _ _)
-  exact (f.eq_of_baseChange_coweightMap_eq ℚ (sub_mem_rootSpan_of_rootConeLE _ _ hle)
-    (by rw [hy, hν, heq])).symm
+  have := HasUniqueDiv.of_isTorsionFree ℚ (ℚ ⊗[ℤ] N₂)
+  exact ((f.flip.baseChange ℚ).eq_of_weightMap_eq (sub_mem_rootSpan_of_rootConeLE _ _ hle)
+    (by rw [Hom.weightMap_baseChange, flip_weightMap, hy, hν, heq])).symm
 
 include hf hbase hφ' hτ hστ in
 /-- **Acceptable Newton points do not change along a morphism of root data.** The extension to `ℚ`
@@ -297,7 +299,9 @@ theorem bijOn_acceptableNewtonPoints (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (
   · intro ν hν ν' hν' heq
     replace hν := (Base.mem_acceptableNewtonPoints.mp hν).1
     replace hν' := (Base.mem_acceptableNewtonPoints.mp hν').1
-    refine f.eq_of_baseChange_coweightMap_eq ℚ ?_ heq
+    have := HasUniqueDiv.of_isTorsionFree ℚ (ℚ ⊗[ℤ] N₂)
+    refine (f.flip.baseChange ℚ).eq_of_weightMap_eq ?_
+      (by rwa [Hom.weightMap_baseChange, flip_weightMap])
     rw [← sub_sub_sub_cancel_left _ _ (c.hodgeDiamond μ' y)]
     exact sub_mem (sub_mem_rootSpan_of_rootConeLE _ _ hν') (sub_mem_rootSpan_of_rootConeLE _ _ hν)
   · intro ν hν

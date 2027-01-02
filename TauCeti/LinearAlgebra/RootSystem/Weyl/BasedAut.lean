@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import Mathlib.GroupTheory.Perm.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.LinearAlgebra.RootSystem.Base.Basic
+import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 
@@ -68,6 +69,8 @@ preserving the Cartan matrix extends uniquely to a based automorphism
 * `RootPairing.Base.mem_basedAut_iff`, `RootPairing.Base.mem_basedAut_iff_forall_mem_support`
   and `RootPairing.Base.mem_basedAut_iff_map_eq`: an automorphism is based exactly when it carries
   the simple roots onto, or into, themselves, and exactly when it fixes the base.
+* `RootPairing.Hom.mem_basedAut_iff`: for a morphism which carries simple roots to simple roots and
+  intertwines two automorphisms on coweights, one is based exactly when the other is.
 * `RootPairing.Base.exists_mem_root'_ne_zero_of_reachable`: if a based automorphism `σ` permutes the
   components of the Dynkin diagram transitively, a coweight that is not orthogonal to all roots is
   not orthogonal to any nonempty `σ`-stable union of components.
@@ -158,6 +161,18 @@ theorem mem_basedAut_iff_forall_mem_support :
   refine ⟨fun h i hi ↦ ?_, fun h ↦ mem_basedAut_iff_map_eq.mpr (map_eq_of_forall_mem_support h)⟩
   rw [← Finset.mem_coe, ← mem_basedAut_iff.mp h]
   exact Set.mem_image_of_mem _ hi
+
+/-- If the coweight map of a morphism `f : P → Q` intertwines the automorphisms `g'` of `Q` and `g`
+of `P`, and `f` carries simple roots to simple roots, then `g` preserves the base of `P` exactly
+when `g'` preserves that of `Q`. -/
+theorem _root_.RootPairing.Hom.mem_basedAut_iff [Nontrivial R] {ι₂ M₂ N₂ : Type*}
+    [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂] {Q : RootPairing ι₂ R M₂ N₂}
+    (f : P.Hom Q) {g : P.Aut} {g' : Q.Aut}
+    (hg : ∀ y, f.coweightMap (g'.coweightEquiv.symm y) = g.coweightEquiv.symm (f.coweightMap y))
+    {c : Q.Base} (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) :
+    g ∈ b.basedAut ↔ g' ∈ c.basedAut := by
+  simp_rw [mem_basedAut_iff_forall_mem_support, ← f.indexEquiv.forall_congr_right,
+    ← f.indexEquiv_indexEquiv hg, f.mem_support_indexEquiv_iff hbase]
 
 /-- **The action of the based automorphisms on the simple roots**: `δ` permutes `b.support` as it
 permutes the root indices. It is `RootPairing.Base.supportPerm`, as a homomorphism on

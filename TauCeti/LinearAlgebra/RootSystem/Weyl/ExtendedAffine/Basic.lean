@@ -407,15 +407,9 @@ def latticeAffineWeylGroupToQuotient :
   map_mul' f g := by
     rw [← ofAdd_add, ← Submodule.Quotient.mk_add, Multiplicative.ofAdd.injective.eq_iff,
       Submodule.Quotient.eq, Submodule.mem_comap]
-    -- `(f g) 0 = f.linear (g 0) + f 0`, and `f.linear (g 0) - g 0` lies in the coroot lattice.
-    have h := P.sub_mem_corootSpan_of_mem_closure_range_coreflection
-      ((P.mem_latticeAffineWeylGroup_iff hQ hP).1 f.property).1
-      (hP ((P.mem_latticeAffineWeylGroup_iff hQ hP).1 g.property).2)
-    simp only [Subgroup.coe_mul, AffineEquiv.coe_mul, comp_apply, Submodule.subtype_apply,
-      Submodule.coe_sub, Submodule.coe_add]
-    rw [AffineEquiv.apply_eq_linear_add f.val (g.val 0)]
-    convert h using 1
-    abel
+    have hle := P.latticeAffineWeylGroup_le_extendedAffineWeylGroup hQ hP
+    exact P.mul_apply_zero_sub_add_mem_corootSpan (Subgroup.inclusion hle f)
+      (Subgroup.inclusion hle g)
 
 @[simp]
 lemma latticeAffineWeylGroupToQuotient_apply (f : P.latticeAffineWeylGroup Y hQ hP) :

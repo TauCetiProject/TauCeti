@@ -23,13 +23,6 @@ twice recovers the original action, so the dual action is trivial exactly
 when the original one is. The two actions have the same kernel, and the dual
 action has finite range if the original one has.
 
-Automorphisms `g` of `P` and `g'` of `Q` are compatible with a morphism `f : P.Hom Q` when the
-coweight map of `f` intertwines their actions on the coweights, for instance when it is equivariant
-for actions of `Γ` (`RootPairing.Hom.coweightMap_comp_dualGaloisRepresentation_eq_iff`). Then `f`
-also intertwines the permutations of the roots (`RootPairing.Hom.indexEquiv_indexEquiv`). If `f`
-carries simple roots to simple roots, `g` preserves the base of `P` exactly when `g'` preserves that
-of `Q` (`RootPairing.Hom.mem_basedAut_iff`).
-
 See K. Buzzard and T. Gee, *The conjectural connections between automorphic
 representations and Galois representations*, §2.1 (arXiv:1009.0785).
 -/
@@ -125,51 +118,3 @@ instance finite_range_dualGaloisAction {Γ : Type*} [Group Γ] (a : Γ →* b.ba
   MonoidHom.finite_range_comp_of_right _ a
 
 end RootPairing.Base
-
-/-! ### Compatible automorphisms along a morphism -/
-
-namespace RootPairing.Hom
-
-variable {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
-  [Module R N] [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
-  {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} (f : P.Hom Q)
-
-/-- The coweight map intertwines the coweight representations at `γ` exactly when it intertwines the
-actions on coweights of the two automorphisms by which `γ` acts. -/
-theorem coweightMap_comp_dualGaloisRepresentation_eq_iff {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut}
-    {μ' : Γ →* Q.Aut} {γ : Γ} :
-    f.coweightMap ∘ₗ Q.dualGaloisRepresentation μ' γ =
-        P.dualGaloisRepresentation μ γ ∘ₗ f.coweightMap ↔
-      ∀ y, f.coweightMap ((μ' γ).coweightEquiv.symm y) =
-        (μ γ).coweightEquiv.symm (f.coweightMap y) := by
-  simp [LinearMap.ext_iff]
-
-variable {g : P.Aut} {g' : Q.Aut}
-  (hg : ∀ y, f.coweightMap (g'.coweightEquiv.symm y) = g.coweightEquiv.symm (f.coweightMap y))
-
-include hg in
-/-- If the coweight map intertwines automorphisms of the target and the source, the bijection of the
-root indices intertwines their permutations of the roots. -/
-theorem indexEquiv_indexEquiv (i : ι) :
-    f.indexEquiv (g.indexEquiv i) = g'.indexEquiv (f.indexEquiv i) := by
-  have hflip : f.flip.weightMap ∘ₗ (Equiv.autFlip Q g').weightMap =
-      (Equiv.autFlip P g).weightMap ∘ₗ f.flip.weightMap := LinearMap.ext fun y ↦ by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, ← Equiv.weightEquiv_apply,
-      ← Equiv.weightEquiv_apply, Equiv.weightEquiv_autFlip, Equiv.weightEquiv_autFlip,
-      flip_weightMap]
-    exact hg y
-  have h := f.flip.indexEquiv_apply_of_weightMap_comp hflip (f.indexEquiv i)
-  rw [Equiv.indexEquiv_autFlip, Equiv.indexEquiv_autFlip, flip_indexEquiv,
-    _root_.Equiv.symm_apply_apply, _root_.Equiv.symm_apply_eq] at h
-  exact h.symm
-
-include hg in
-/-- If the coweight map intertwines the automorphisms `g'` and `g`, and `f` carries simple roots to
-simple roots, then `g` preserves the base of the source exactly when `g'` preserves that of the
-target. -/
-theorem mem_basedAut_iff [Nontrivial R] {b : P.Base} {c : Q.Base}
-    (hbase : ∀ i ∈ b.support, f.indexEquiv i ∈ c.support) : g ∈ b.basedAut ↔ g' ∈ c.basedAut := by
-  simp_rw [Base.mem_basedAut_iff_forall_mem_support, ← f.indexEquiv.forall_congr_right,
-    ← f.indexEquiv_indexEquiv hg, f.mem_support_indexEquiv_iff hbase]
-
-end RootPairing.Hom

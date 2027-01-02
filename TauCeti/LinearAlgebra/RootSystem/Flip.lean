@@ -61,6 +61,8 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Equiv.indexEquiv_autFlip`, `RootPairing.Equiv.weightEquiv_autFlip` and
   `RootPairing.Equiv.coweightEquiv_autFlip`: `autFlip P f` has the index permutation of `f`, and
   its maps of weights and coweights are the inverses of the maps of coweights and weights of `f`.
+* `RootPairing.Hom.indexEquiv_indexEquiv`: if the coweight map of a morphism intertwines two
+  automorphisms, its index bijection intertwines their permutations of the roots.
 * `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`: `f` and `autFlip P f` preserve the
   pairing of weights with coweights, and `RootPairing.toLinearMap_smul_weylGroupFlipEquiv_smul` is
   the case of the Weyl group.
@@ -341,6 +343,22 @@ the weight-space map of `f`. -/
 theorem coweightEquiv_autFlip (f : P.Aut) : (autFlip P f).coweightEquiv = f.weightEquiv.symm :=
   -- As for `RootPairing.Equiv.weightEquiv_autFlip`, with the weight-space map of `f⁻¹`.
   LinearEquiv.ext fun _ ↦ rfl
+
+/-- If the coweight map of a morphism `f : P → Q` intertwines automorphisms `g'` of `Q` and `g` of
+`P`, then the index bijection of `f` intertwines their permutations of the roots. -/
+theorem _root_.RootPairing.Hom.indexEquiv_indexEquiv (f : P.Hom Q) {g : P.Aut} {g' : Q.Aut}
+    (hg : ∀ y, f.coweightMap (g'.coweightEquiv.symm y) = g.coweightEquiv.symm (f.coweightMap y))
+    (i : ι) : f.indexEquiv (g.indexEquiv i) = g'.indexEquiv (f.indexEquiv i) := by
+  have hflip : f.flip.weightMap ∘ₗ (Equiv.autFlip Q g').weightMap =
+      (Equiv.autFlip P g).weightMap ∘ₗ f.flip.weightMap := LinearMap.ext fun y ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, ← Equiv.weightEquiv_apply,
+      ← Equiv.weightEquiv_apply, Equiv.weightEquiv_autFlip, Equiv.weightEquiv_autFlip,
+      Hom.flip_weightMap]
+    exact hg y
+  have h := f.flip.indexEquiv_apply_of_weightMap_comp hflip (f.indexEquiv i)
+  rw [Equiv.indexEquiv_autFlip, Equiv.indexEquiv_autFlip, Hom.flip_indexEquiv,
+    _root_.Equiv.symm_apply_apply, _root_.Equiv.symm_apply_eq] at h
+  exact h.symm
 
 /-- `autFlip P f` acts on root indices as `f` does. -/
 @[simp]

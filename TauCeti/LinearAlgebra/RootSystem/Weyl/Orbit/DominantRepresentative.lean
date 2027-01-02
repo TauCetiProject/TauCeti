@@ -18,7 +18,6 @@ import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Comparison
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 
 /-!
 # The dominant representative of a Weyl orbit

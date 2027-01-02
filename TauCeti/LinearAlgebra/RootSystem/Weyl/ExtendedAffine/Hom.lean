@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
-import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Comparison
 
 /-!

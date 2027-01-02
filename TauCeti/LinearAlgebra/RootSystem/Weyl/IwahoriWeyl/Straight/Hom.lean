@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.DualAction.Based
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Acceptable
 
