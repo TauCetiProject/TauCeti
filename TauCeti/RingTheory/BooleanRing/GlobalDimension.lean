@@ -19,6 +19,9 @@ import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 import TauCeti.RingTheory.BooleanRing.PierceResolution
 import TauCeti.RingTheory.VonNeumannRegular.Basis
 import TauCeti.RingTheory.VonNeumannRegular.ProjectiveDimension
+import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.Algebra.Ring.BooleanRing.Basic
+import TauCeti.SetTheory.Cardinal.Shrink
 
 /-!
 # The global dimension of free Boolean rings
@@ -65,17 +68,6 @@ private theorem injective_of_independent {R : Type u} [BooleanRing R] {W : Type 
   exact h (IsIdempotentElem.mul_one_sub_self (show IsIdempotentElem (e j) from
     BooleanRing.mul_self (e j)))
 
-private theorem mul_prod_eq_self_of_mem {R : Type u} [BooleanRing R] {W : Type*} {e : W → R}
-    {s : Finset W} {i : W} (hi : i ∈ s) :
-    e i * ∏ j ∈ s, e j = ∏ j ∈ s, e j := by
-  classical
-  rw [← Finset.mul_prod_erase s e hi, ← mul_assoc, BooleanRing.mul_self]
-
-private theorem one_sub_mul_prod_eq_zero_of_mem {R : Type u} [BooleanRing R] {W : Type*}
-    {e : W → R} {s : Finset W} {i : W} (hi : i ∈ s) :
-    (1 - e i) * ∏ j ∈ s, e j = 0 := by
-  rw [sub_mul, one_mul, mul_prod_eq_self_of_mem hi, sub_self]
-
 private theorem independent_comp_equivShrink_symm {R : Type u} [BooleanRing R] {W : Type w}
     {e : W → R} [Small.{u} W]
     (he : ∀ {s t : Finset W}, Disjoint s t → (∏ i ∈ s, e i) * ∏ j ∈ t, (1 - e j) ≠ 0)
@@ -86,12 +78,6 @@ private theorem independent_comp_equivShrink_symm {R : Type u} [BooleanRing R] {
   have h := he (s := s.map σ.symm.toEmbedding) (t := t.map σ.symm.toEmbedding)
     ((Finset.disjoint_map σ.symm.toEmbedding).2 hst)
   simpa only [Finset.prod_map, Function.comp_apply, Equiv.coe_toEmbedding] using h
-
-private theorem aleph_le_mk_shrink {W : Type w} {n : ℕ} (hW : ℵ_ n ≤ #W) [Small.{u} W] :
-    ℵ_ n ≤ #(Shrink.{u} W) := by
-  rw [← Cardinal.lift_le.{w, u}, Cardinal.lift_aleph, Cardinal.lift_mk_shrink']
-  rw [← Cardinal.lift_le.{u, w}, Cardinal.lift_aleph] at hW
-  simpa only [Ordinal.lift_natCast, Cardinal.lift_id] using hW
 
 private theorem not_fg_span_of_independent {R : Type u} [BooleanRing R] {W : Type w}
     {e : W → R}
@@ -124,12 +110,14 @@ private noncomputable def pierceGen (e : W → R) (s : Set.powersetCard W (m + 1
   ⟨Finsupp.single s.val (∏ i ∈ s.val, e i), PierceResolution.single_prod_mem_term s.property⟩
 
 omit [DecidableEq W] in
+private theorem coe_pierceGen (s : Set.powersetCard W (m + 1)) :
+    (pierceGen e s).val = Finsupp.single s.val (∏ i ∈ s.val, e i) := rfl
+
+omit [DecidableEq W] in
 private theorem prod_smul_pierceGen (s : Set.powersetCard W (m + 1)) :
     (∏ i ∈ s.val, e i) • pierceGen e s = pierceGen e s := by
   apply Subtype.ext
-  change (∏ i ∈ s.val, e i) • Finsupp.single s.val (∏ i ∈ s.val, e i) =
-    Finsupp.single s.val (∏ i ∈ s.val, e i)
-  rw [Finsupp.smul_single, smul_eq_mul, BooleanRing.mul_self]
+  rw [Submodule.coe_smul, coe_pierceGen, Finsupp.smul_single, smul_eq_mul, BooleanRing.mul_self]
 
 omit [DecidableEq W] in
 /-- Property (1) in Pierce's proof of Theorem 5.1: every coefficient `f s` in the basis
@@ -158,7 +146,7 @@ private theorem coeff_ne_zero_of_independent
     have hdiv : u * ∏ i ∈ t.val, e i = 0 := by
       dsimp only [u]
       rw [← Finset.mul_prod_erase T.attach _ (Finset.mem_attach T ⟨t, ht⟩), mul_right_comm,
-        one_sub_mul_prod_eq_zero_of_mem (hη_mem t (Finset.mem_erase.1 ht).1), zero_mul]
+        BooleanRing.one_sub_mul_prod_eq_zero_of_mem (hη_mem t (Finset.mem_erase.1 ht).1), zero_mul]
     rw [← prod_smul_pierceGen t, map_smul, smul_smul, hdiv, zero_smul]
   have hux : u • q (pierceGen e s) = 0 := by
     rw [← ha, Finsupp.sum, Finset.smul_sum]
@@ -186,6 +174,13 @@ private theorem coeff_ne_zero_of_independent
 private def pierceRow (τ : Fin (m + 1) × Fin 2 → W) (hτ : Function.Injective τ)
     (μ : Fin (m + 1) → Fin 2) : Set.powersetCard W (m + 1) :=
   Set.powersetCard.ofFinEmb (m + 1) W ⟨fun i ↦ τ (i, μ i), fun _ _ h ↦ congrArg Prod.fst (hτ h)⟩
+
+omit [DecidableEq W] in
+private theorem prod_mul_pierceRow (f : Set.powersetCard W (m + 1) → R)
+    (τ : Fin (m + 1) × Fin 2 → W) (hτ : Function.Injective τ) (μ : Fin (m + 1) → Fin 2) :
+    (∏ ν, f (pierceRow τ hτ ν)) * f (pierceRow τ hτ μ) = ∏ ν, f (pierceRow τ hτ ν) :=
+  (mul_comm _ _).trans (BooleanRing.mul_prod_eq_self_of_mem
+    (e := fun ν ↦ f (pierceRow τ hτ ν)) (Finset.mem_univ μ))
 
 omit [DecidableEq W] in
 private theorem mem_pierceRow (τ : Fin (m + 1) × Fin 2 → W) (hτ : Function.Injective τ)
@@ -217,10 +212,23 @@ private theorem last_notMem_image_castSucc (τ : Fin (m + 1) × Fin 2 → W)
   obtain ⟨i, -, hi⟩ := Finset.mem_image.1 h
   exact Fin.castSucc_ne_last i (congrArg Prod.fst (hτ hi))
 
+omit [DecidableEq W] in
+private theorem last_pair_ne (τ : Fin (m + 1) × Fin 2 → W) (hτ : Function.Injective τ) :
+    τ (Fin.last m, 0) ≠ τ (Fin.last m, 1) := fun h ↦ by
+  have := congrArg Prod.snd (hτ h)
+  simp at this
+
+private theorem sum_pierceTopSet {N : Type*} [AddCommMonoid N]
+    (τ : Fin (m + 1) × Fin 2 → W) (hτ : Function.Injective τ) (ν : Fin m → Fin 2) (g : W → N) :
+    ∑ w ∈ pierceTopSet τ ν, g w = g (τ (Fin.last m, 0)) +
+      (g (τ (Fin.last m, 1)) + ∑ i : Fin m, g (τ (i.castSucc, ν i))) := by
+  rw [pierceTopSet, Finset.sum_insert (by simp [last_pair_ne τ hτ,
+    last_notMem_image_castSucc τ hτ ν 0]), Finset.sum_insert (last_notMem_image_castSucc τ hτ ν 1),
+    Finset.sum_image (fun i _ j _ h ↦ Fin.castSucc_injective _ (congrArg Prod.fst (hτ h)))]
+
 private theorem card_pierceTopSet (τ : Fin (m + 1) × Fin 2 → W) (hτ : Function.Injective τ)
     (ν : Fin m → Fin 2) : (pierceTopSet τ ν).card = m + 2 := by
-  have h01 : τ (Fin.last m, 0) ≠ τ (Fin.last m, 1) := fun h ↦ by
-    have := congrArg Prod.snd (hτ h); simp at this
+  have h01 := last_pair_ne τ hτ
   dsimp only [pierceTopSet]
   rw [Finset.card_insert_of_notMem (by simp [h01, last_notMem_image_castSucc τ hτ ν 0]),
     Finset.card_insert_of_notMem (last_notMem_image_castSucc τ hτ ν 1),
@@ -231,8 +239,7 @@ private theorem card_pierceTopSet (τ : Fin (m + 1) × Fin 2 → W) (hτ : Funct
 private theorem pierceTopSet_erase_last (τ : Fin (m + 1) × Fin 2 → W)
     (hτ : Function.Injective τ) (ν : Fin m → Fin 2) (a : Fin 2) :
     (pierceTopSet τ ν).erase (τ (Fin.last m, a)) = (pierceRow τ hτ (Fin.snoc ν (1 - a))).val := by
-  have h01 : τ (Fin.last m, 0) ≠ τ (Fin.last m, 1) := fun h ↦ by
-    have := congrArg Prod.snd (hτ h); simp at this
+  have h01 := last_pair_ne τ hτ
   have hrow : (pierceRow τ hτ (Fin.snoc ν (1 - a))).val = insert (τ (Fin.last m, 1 - a))
       (Finset.univ.image fun i : Fin m ↦ τ (i.castSucc, ν i)) := by
     rw [pierceRow, Set.powersetCard.val_ofFinEmb, Fin.univ_castSuccEmb, Finset.cons_eq_insert,
@@ -296,8 +303,6 @@ private theorem differential_pierceTopSet (τ : Fin (m + 1) × Fin 2 → W)
       (c • ∑ ν : Fin m → Fin 2,
         Finsupp.single (pierceTopSet τ ν) (∏ k ∈ pierceTopSet τ ν, e k)) =
       ∑ μ : Fin (m + 1) → Fin 2, c • (pierceGen e (pierceRow τ hτ μ)).val := by
-  have h01 : τ (Fin.last m, 0) ≠ τ (Fin.last m, 1) := fun h ↦ by
-    have := congrArg Prod.snd (hτ h); simp at this
   have hsm (S : Finset W) (w : W) (hw : ∃ i j, τ (i, j) = w) :
       c • (e w • Finsupp.single (S.erase w) (∏ k ∈ S.erase w, e k)) =
       c • Finsupp.single (S.erase w) (∏ k ∈ S.erase w, e k) := by
@@ -310,14 +315,8 @@ private theorem differential_pierceTopSet (τ : Fin (m + 1) × Fin 2 → W)
       ∑ i : Fin m, c • Finsupp.single ((pierceTopSet τ ν).erase (τ (i.castSucc, ν i)))
             (∏ k ∈ (pierceTopSet τ ν).erase (τ (i.castSucc, ν i)), e k) := by
     rw [PierceResolution.differential_single_prod, Finset.smul_sum,
-      show pierceTopSet τ ν = insert (τ (Fin.last m, 0)) (insert (τ (Fin.last m, 1))
-        (Finset.univ.image fun i : Fin m ↦ τ (i.castSucc, ν i))) from rfl,
-      Finset.sum_insert (by simp [h01, last_notMem_image_castSucc τ hτ ν 0]),
-      Finset.sum_insert (last_notMem_image_castSucc τ hτ ν 1),
-      Finset.sum_image (fun i _ j _ h ↦ Fin.castSucc_injective _ (congrArg Prod.fst (hτ h))),
+      sum_pierceTopSet τ hτ ν,
       hsm _ _ ⟨Fin.last m, 0, rfl⟩, hsm _ _ ⟨Fin.last m, 1, rfl⟩,
-      show insert (τ (Fin.last m, 0)) (insert (τ (Fin.last m, 1))
-        (Finset.univ.image fun i : Fin m ↦ τ (i.castSucc, ν i))) = pierceTopSet τ ν from rfl,
       pierceTopSet_erase_last τ hτ ν 0, pierceTopSet_erase_last τ hτ ν 1, ← add_assoc]
     congr 1
     exact Finset.sum_congr rfl fun i _ ↦ hsm _ _ ⟨i.castSucc, ν i, rfl⟩
@@ -346,10 +345,7 @@ private theorem sum_smul_pierceRow_eq_zero
     ∑ μ : Fin (m + 1) → Fin 2,
       c • (f (pierceRow τ hτ μ) • q (pierceGen e (pierceRow τ hτ μ))) = 0 := by
   intro c
-  have hcf (μ : Fin (m + 1) → Fin 2) : c * f (pierceRow τ hτ μ) = c := by
-    dsimp only [c]
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ μ), mul_right_comm,
-      BooleanRing.mul_self]
+  have hcf := prod_mul_pierceRow f τ hτ
   have hce (i : Fin (m + 1)) (j : Fin 2) : c * e (τ (i, j)) = c := by
     let s := pierceRow τ hτ fun _ ↦ j
     have hi : τ (i, j) ∈ s.val := mem_pierceRow τ hτ _ i
@@ -358,7 +354,7 @@ private theorem sum_smul_pierceRow_eq_zero
       _ = c * ((f s * ∏ k ∈ s.val, e k) * e (τ (i, j))) := by rw [hf_fix]
       _ = c * (f s * ((∏ k ∈ s.val, e k) * e (τ (i, j)))) := by rw [mul_assoc]
       _ = c * (f s * ∏ k ∈ s.val, e k) := by
-            rw [mul_comm _ (e (τ (i, j))), mul_prod_eq_self_of_mem hi]
+            rw [mul_comm _ (e (τ (i, j))), BooleanRing.mul_prod_eq_self_of_mem hi]
       _ = c * f s := by rw [hf_fix]
       _ = c := hcf _
   let v : PierceResolution.term e (m + 2) :=
@@ -389,10 +385,7 @@ private theorem prod_coeff_eq_zero
     (τ : Fin (m + 1) × Fin 2 → W) (hτ : Function.Injective τ) :
     ∏ μ : Fin (m + 1) → Fin 2, f (pierceRow τ hτ μ) = 0 := by
   let c : R := ∏ μ : Fin (m + 1) → Fin 2, f (pierceRow τ hτ μ)
-  have hcf (μ : Fin (m + 1) → Fin 2) : c * f (pierceRow τ hτ μ) = c := by
-    dsimp only [c]
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ μ), mul_right_comm,
-      BooleanRing.mul_self]
+  have hcf := prod_mul_pierceRow f τ hτ
   have hsum0 := sum_smul_pierceRow_eq_zero q hq_comp f hf_fix τ hτ
   let μ₀ : Fin (m + 1) → Fin 2 := fun _ ↦ 0
   let s₀ := pierceRow τ hτ μ₀
@@ -435,12 +428,10 @@ private theorem false_of_projective_syzygy
       Submodule.span R (Set.range fun s : Set.powersetCard W (m + 1) ↦ q (pierceGen e s)) = ⊤ := by
     change Submodule.span R (Set.range (q ∘ pierceGen e (m := m))) = ⊤
     rw [Set.range_comp]
-    have hmap := Submodule.map_span q (Set.range (pierceGen e (m := m)))
-    rw [span_range_pierceGen_eq_top, Submodule.map_top, LinearMap.range_eq_top.2 hq_surj] at hmap
-    exact hmap.symm
+    exact Submodule.span_image_eq_top_of_surjective span_range_pierceGen_eq_top (f := q) hq_surj
   let _ : AddCommGroup Q := Module.addCommMonoidToAddCommGroup R
   obtain ⟨f₀, -, hf₀_ind, hf₀_top⟩ :=
-    IsVonNeumannRegularRing.exists_isIdempotentElem_iSupIndep_span_smul
+    IsVonNeumannRegularRing.exists_isIdempotentElem_iSupIndep_iSup_span_smul_eq_top
       (fun s : Set.powersetCard W (m + 1) ↦ q (pierceGen e s)) hy_top
   let f (s : Set.powersetCard W (m + 1)) : R := f₀ s * ∏ i ∈ s.val, e i
   have hf_smul (s : Set.powersetCard W (m + 1)) :
@@ -483,18 +474,13 @@ private theorem pierce_eval_range {R : Type u} [BooleanRing R] {W : Type u} [Dec
       (PierceResolution.term e (k + 1)).subtype ∘ₗ
       (LinearMap.range (PierceResolution.termDifferential e (k + 1))).subtype
   refine ⟨φ, ?_⟩
-  change (((PierceResolution.termDifferential e (k + 1)).rangeRestrict (pierceGen e s) :
-    PierceResolution.term e (k + 1)) : Finset W →₀ R) (s.val.erase i) = ∏ j ∈ s.val, e j
-  rw [show ((PierceResolution.termDifferential e (k + 1)).rangeRestrict (pierceGen e s) :
-      PierceResolution.term e (k + 1)) =
-    PierceResolution.termDifferential e (k + 1) (pierceGen e s) from rfl,
-    PierceResolution.coe_termDifferential_apply]
-  change FunLike.evalLinearMap R (Finset W →₀ R) (s.val.erase i)
-    (PierceResolution.differential e (Finsupp.single s.val (∏ j ∈ s.val, e j))) =
-    ∏ j ∈ s.val, e j
-  rw [PierceResolution.differential_single, map_sum, Finset.sum_eq_single i]
+  dsimp only [φ]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply, Submodule.subtype_apply,
+    LinearMap.rangeRestrict, LinearMap.codRestrict_apply,
+    PierceResolution.coe_termDifferential_apply, coe_pierceGen,
+    PierceResolution.differential_single, map_sum, Finset.sum_eq_single i]
   · simp only [FunLike.evalLinearMap_apply, Finsupp.single_eq_same]
-    exact (mul_comm _ _).trans (mul_prod_eq_self_of_mem hi)
+    exact (mul_comm _ _).trans (BooleanRing.mul_prod_eq_self_of_mem hi)
   · intro j _ hji
     simp only [FunLike.evalLinearMap_apply]
     have hne : s.val.erase i ≠ s.val.erase j := fun h ↦ by
@@ -545,7 +531,7 @@ private theorem not_hasProjectiveDimensionLE_span_of_isCCC_aux
     refine ⟨(Ideal.span (Set.range e)).subtype, ?_⟩
     have hx : pierceGen e s =
         ⟨Finsupp.single {i} (e i), PierceResolution.single_singleton_mem_term_one i⟩ :=
-      Subtype.ext (by change Finsupp.single s.val _ = _; simp [hi])
+      Subtype.ext (by rw [coe_pierceGen]; simp [hi])
     rw [hx, Submodule.coe_subtype, PierceResolution.augmentation_single_singleton]
     simp [hi]
   | succ k =>
@@ -555,8 +541,7 @@ private theorem not_hasProjectiveDimensionLE_span_of_isCCC_aux
       (PierceResolution.termDifferential e (k + 1)).rangeRestrict
       (LinearMap.surjective_rangeRestrict _)
       (LinearMap.ext fun x ↦ Subtype.ext (by
-        change PierceResolution.termDifferential e (k + 1)
-          (PierceResolution.termDifferential e (k + 1 + 1) x) = 0
+        rw [LinearMap.comp_apply, LinearMap.rangeRestrict, LinearMap.codRestrict_apply]
         exact LinearMap.congr_fun
           (PierceResolution.termDifferential_comp_termDifferential e
             BooleanRing.two_eq_zero (k + 1)) x))
@@ -592,19 +577,6 @@ theorem le_projectiveDimension_span_of_isCCC {R : Type u} [BooleanRing R] {W : T
     exact (projectiveDimension_ge_iff _ _).2
       (not_hasProjectiveDimensionLE_span_of_isCCC_aux hR he' m hW')
 
-private theorem one_le_globalDimension_of_not_fg_ideal {R : Type u} [BooleanRing R]
-    {I : Ideal R} (hnot_fg : ¬ I.FG) :
-    ((1 : ℕ) : WithBot ℕ∞) ≤ globalDimension.{u} R := by
-  by_contra hlt
-  have hle0 : globalDimension.{u} R ≤ (0 : ℕ) :=
-    ENat.WithBot.lt_add_one_iff.1 (by simpa using hlt)
-  have hQ : Module.Projective R (R ⧸ I) := by
-    have h₀ := ((globalDimension_le_tfae.{u} R 0).out 1 3).mp hle0
-    have := (projective_iff_hasProjectiveDimensionLE_zero _).mpr (h₀ I)
-    have := ModuleCat.projective_of_module_projective (ModuleCat.of R (Shrink.{u} (R ⧸ I)))
-    exact .of_equiv (Shrink.linearEquiv.{u} R (R ⧸ I))
-  have := Module.finitePresentation_of_projective R (R ⧸ I)
-  exact hnot_fg (I.ker_mkQ ▸ Module.FinitePresentation.fg_ker I.mkQ I.mkQ_surjective)
 
 /-- Under the hypotheses of Pierce's Theorem 5.1, the Boolean ring `R` has global dimension at
 least `n + 1`. -/
@@ -617,7 +589,7 @@ theorem succ_le_globalDimension_of_isCCC {R : Type u} [BooleanRing R] [Small.{v}
   cases n with
   | zero =>
     have hinf : Infinite W := Cardinal.infinite_iff.2 ((Cardinal.aleph0_le_aleph 0).trans hW)
-    exact one_le_globalDimension_of_not_fg_ideal (not_fg_span_of_independent he hinf)
+    exact one_le_globalDimension_of_not_fg (not_fg_span_of_independent he hinf)
   | succ m =>
     have : Small.{u} W := small_of_injective (injective_of_independent he)
     have hnot_le : ¬ globalDimension.{u} R ≤ (m + 1 : ℕ) := fun h ↦

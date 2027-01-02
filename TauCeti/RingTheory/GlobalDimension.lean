@@ -240,6 +240,20 @@ theorem globalDimension_eq_zero_iff [Small.{v} R] :
     exact WithBot.bot_ne_zero (hR.symm.trans h)
 
 variable {R} in
+/-- A ring with a left ideal that is not finitely generated has global dimension at least one. -/
+theorem one_le_globalDimension_of_not_fg [Small.{v} R] {I : Ideal R} (hnot_fg : ¬ I.FG) :
+    ((1 : ℕ) : WithBot ℕ∞) ≤ globalDimension.{v} R := by
+  by_contra hlt
+  have hle0 : globalDimension.{v} R ≤ (0 : ℕ) :=
+    ENat.WithBot.lt_add_one_iff.1 (by simpa using hlt)
+  have : IsSemisimpleRing R := by
+    rcases hle0.eq_or_lt with he | hl
+    · exact ((globalDimension_eq_zero_iff.{v} R).mp he).1
+    · have := (globalDimension_eq_bot_iff.{v} R).mp (WithBot.lt_zero_iff_eq_bot.mp hl)
+      infer_instance
+  exact hnot_fg (IsNoetherian.noetherian I)
+
+variable {R} in
 /-- **Submodules of projective modules lose one dimension.** If the global dimension of `R` is at
 most `n + 1`, then every submodule `N` of a projective `R`-module `P` has projective dimension at
 most `n`: the quotient `P ⧸ N` has projective dimension at most `n + 1`. -/
