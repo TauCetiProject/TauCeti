@@ -199,30 +199,14 @@ theorem CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences
       C * eLpNorm (fun ω ↦ x ω + ∑ i, d i ω) p μ := by
   let := hd.sigmaFiniteFiltration
   obtain ⟨f, hf, hf0, hdf, hplain⟩ := hd.exists_martingaleOnCover_with_initial_value hp hx
-  let b : ℕ → 𝕜
-    | 0 => a
-    | j + 1 => if hj : j < n then c ⟨j, hj⟩ else 0
-  have hb (j : ℕ) : ‖b j‖ ≤ 1 := by
-    cases j with
-    | zero => exact ha
-    | succ j =>
-      dsimp only [b]
-      split
-      · exact hc _
-      · simp
-  have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover hf
-    hp hptop (fun j _ ↦ b j) (fun _ _ ↦ aestronglyMeasurable_const) (fun j _ ↦ by
-      rw [eLpNorm_exponent_top aestronglyMeasurable_const]
-      exact (eLpNormEssSup_le_of_ae_bound (.of_forall fun _ ↦ hb j)).trans_eq
-        ENNReal.ofReal_one) (n := n)
-  have heq : scalarTransform (fun j _ ↦ b j) f n =ᵐ[μ]
-      fun ω ↦ a • x ω + ∑ i, c i • d i ω := by
-    filter_upwards [ae_all_iff.2 hdf, hf0] with ω hω hxω
-    rw [scalarTransform_apply, ← Fin.sum_univ_eq_sum_range]
-    rw [hxω]
-    exact congrArg (a • x ω + ·) (sum_congr rfl fun i _ ↦ by
-      simpa only [b, dite_eq_left i.isLt, Pi.sub_apply] using congrArg (c i • ·) (hω i))
-  rwa [eLpNorm_congr_ae heq, eLpNorm_congr_ae hplain] at ht
+  have bound {b : 𝕜} (hb : ‖b‖ ≤ 1) : eLpNorm (fun _ : Ω ↦ b) ∞ μ ≤ 1 := by
+    rw [eLpNorm_exponent_top aestronglyMeasurable_const]
+    exact (eLpNormEssSup_le_of_ae_bound (.of_forall fun _ ↦ hb)).trans_eq ENNReal.ofReal_one
+  obtain ⟨v, hv, hvB, heq⟩ := F.exists_scalarTransform_ae_eq_add_sum_fin E
+    (fun _ ↦ a) (fun i _ ↦ c i) aestronglyMeasurable_const (bound ha)
+    (fun _ ↦ aestronglyMeasurable_const) (fun i ↦ bound (hc i))
+  have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover hf hp hptop v hv hvB
+  rwa [eLpNorm_congr_ae (heq hf0 hdf), eLpNorm_congr_ae hplain] at ht
 
 /-- Deterministic coefficients in the closed scalar unit disk have the same cube bound
 on every finite Lᵖ difference sequence, over either real or complex scalars. In particular

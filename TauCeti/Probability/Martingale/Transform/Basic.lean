@@ -237,6 +237,38 @@ theorem exists_scalarTransform_ae_eq_of_monotone {n : ℕ}
 
 end TimeRefinement
 
+/-- Bounded predictable coefficients indexed by the initial time and `Fin n` extend to
+natural time with the same bound through time `n`. The transform agrees almost everywhere
+with the weighted sum for any versions of the initial value and increments. -/
+theorem _root_.MeasureTheory.Filtration.exists_scalarTransform_ae_eq_add_sum_fin
+    [TopologicalSpace 𝕜] [ENorm 𝕜] {m : MeasurableSpace Ω} {μ : Measure Ω}
+    (F : Filtration ℕ m) (E : Type*) [AddCommGroup E] [SMul 𝕜 E] {n : ℕ} {B : ℝ≥0∞}
+    (a : Ω → 𝕜) (c : Fin n → Ω → 𝕜)
+    (ha : AEStronglyMeasurable[F 0] a μ) (haB : eLpNorm a ∞ μ ≤ B)
+    (hc : ∀ i, AEStronglyMeasurable[F i.val] (c i) μ) (hB : ∀ i, eLpNorm (c i) ∞ μ ≤ B) :
+    ∃ v : ℕ → Ω → 𝕜,
+      (∀ j ≤ n, AEStronglyMeasurable[F (j - 1)] (v j) μ) ∧
+      (∀ j ≤ n, eLpNorm (v j) ∞ μ ≤ B) ∧
+      ∀ {f : ℕ → Ω → E} {x : Ω → E} {d : Fin n → Ω → E}, f 0 =ᵐ[μ] x →
+        (∀ i : Fin n, f (i + 1) - f i =ᵐ[μ] d i) →
+        scalarTransform v f n =ᵐ[μ] fun ω ↦ a ω • x ω + ∑ i, c i ω • d i ω := by
+  let v : ℕ → Ω → 𝕜
+    | 0 => a
+    | j + 1 => if h : j < n then c ⟨j, h⟩ else a
+  have hv (j : ℕ) (hj : j ≤ n) : AEStronglyMeasurable[F (j - 1)] (v j) μ ∧
+      eLpNorm (v j) ∞ μ ≤ B := by
+    cases j with
+    | zero => exact ⟨ha, haB⟩
+    | succ j =>
+      have h : j < n := hj
+      simpa only [v, dite_eq_left h, Nat.add_sub_cancel] using And.intro (hc ⟨j, h⟩) (hB ⟨j, h⟩)
+  refine ⟨v, fun j hj ↦ (hv j hj).1, fun j hj ↦ (hv j hj).2, ?_⟩
+  intro f x d hf₀ hdf
+  filter_upwards [hf₀, ae_all_iff.2 hdf] with ω h₀ hω
+  rw [scalarTransform_apply, ← Fin.sum_univ_eq_sum_range, h₀]
+  simp only [Pi.sub_apply] at hω
+  simp [v, hω]
+
 /-- Reindex bounded predictable coefficients on an integer window starting at `a` as
 natural-time coefficients with the same bound. The transform has initial term `z ω • f a ω`,
 and the same coefficients work for every path. -/

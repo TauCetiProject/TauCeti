@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.UMD.Tangent
+public import TauCeti.Analysis.Normed.Module.UMD.Predictable.Differences
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
-import TauCeti.Probability.Martingale.PaleyWalsh.Symmetry
+public import TauCeti.Probability.Martingale.PaleyWalsh.Symmetry
 
 /-!
 # Exchangeable martingale tests characterize real-sign UMD bounds
@@ -17,6 +17,9 @@ Boolean cubes is equivalent to the real-sign UMD cube bound, with exactly the sa
 The comparison allows arbitrary filtrations and equal initial values. For the converse,
 it suffices to use the coordinate filtration and a Paley–Walsh path together with its
 deterministic sign transform. Their increment pairs are conditionally exchangeable.
+
+Alternatively, a single Paley–Walsh filtration suffices. Here the tests compare sums
+of finite difference sequences without any initial value or multiplier.
 
 The scalar field in the cube bound is real: complex phases need not give exchangeable
 pairs. Complex Banach spaces can be tested using their underlying real spaces.
@@ -83,5 +86,41 @@ theorem cubeBound_iff_exchangeable_martingale_comparison (hp : 1 ≤ p) (hptop :
     .of_forall fun ω ↦ by simp [f, g, paleyWalshProcess_of_nonpos]
   simpa only [f, g, Nat.min_self, r, paleyWalshProcess_finiteWordBits] using
     h N F f g hf hg N hswap hstart
+
+/-- A single Paley–Walsh filtration detects the optimal real-sign bound by unweighted
+terminal comparison of conditionally exchangeable differences. Only the first sequence
+has to be given as Lᵖ differences. The second need only be adapted. The filtration may
+agree with the bit-prefix filtration only modulo null sets. -/
+theorem _root_.TauCeti.IsPaleyWalshFiltration.cubeBound_iff_exchangeable_lpDifferences
+    {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    {F : Filtration ℤ m} {r : ℕ → Ω → Bool}
+    (hF : IsPaleyWalshFiltration μ F r) (hp : 1 ≤ p) (hptop : p ≠ ∞) :
+    CubeBound ℝ E p C ↔
+      ∀ (n : ℕ) (d e : Fin n → Ω → E), LpDifferences μ (F.comp Nat.mono_cast) p d →
+        (∀ i, AEStronglyMeasurable[F (i.val + 1 : ℕ)] (e i) μ) →
+        (∀ i, CondIdentDistrib (F i.val)
+          (fun ω ↦ (d i ω, e i ω)) (fun ω ↦ (e i ω, d i ω)) μ) →
+        eLpNorm (fun ω ↦ ∑ i, e i ω) p μ ≤ C * eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
+  have := hF.iIndepFun.isProbabilityMeasure
+  constructor
+  · intro h n d e hd he hswap
+    simpa only [zero_add] using
+      (h.eLpNorm_add_sum_comparison_of_exchangeable hd
+        (fun i ↦ by rw [Filtration.comp_apply]; exact he i)
+        (fun i ↦ by rw [Filtration.comp_apply]; exact hswap i) hp hptop
+        (x := fun _ ↦ 0) aestronglyMeasurable_const).1
+  · intro h
+    refine (cubeBound_iff_paleyWalshProcess_transform_bound_zero_start_of_independent
+      hF.measurable hF.iIndepFun hF.measure_preimage_singleton).mpr ?_
+    intro n v c hc
+    have hd := hF.lpDifferences_paleyWalshIncrement n v p
+    have he := hd.smul (fun i ↦ c i)
+    have ht := h n _ (fun i ω ↦ c i • paleyWalshIncrement r v i ω) hd
+      (fun i ↦ by
+        have hi := (lpDifferences_iff.mp he i).1
+        rw [Filtration.comp_apply] at hi
+        exact hi)
+      (fun i ↦ hF.condIdentDistrib_paleyWalshIncrement_smul_swap v i (hc i))
+    simpa only [paleyWalshProcess_zero_eq_sum, paleyWalshIncrement_smul] using ht
 
 end TauCeti.UMD
