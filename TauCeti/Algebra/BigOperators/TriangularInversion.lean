@@ -12,11 +12,12 @@ import Mathlib.Algebra.Module.BigOperators
 /-!
 # Inversion of lower-triangular transforms of sequences
 
-Let `v` be a lower-triangular array indexed by `ℕ × ℕ` and `u` an array with `u v = 1` on and
-below the diagonal, as infinite matrices, both with entries in a semiring `R`. If a sequence `b` in
-an `R`-module is the transform `bₙ = ∑_{k ≤ n} v(n, k) aₖ` of a sequence `a`, then `a` is recovered
-as `aₙ = ∑_{k ≤ n} u(n, k) bₖ`. Stirling inversion, `TauCeti.forall_eq_sum_stirlingSecond_iff`, and
-Lah inversion, `TauCeti.forall_eq_sum_neg_one_pow_mul_lah_iff`, are instances.
+Let `v` be a lower-triangular array indexed by `ℕ × ℕ`, and let `u` be an array with
+`∑_{k ≤ n} u(n, k) v(k, m) = δₙₘ` for `m ≤ n`, both with entries in a semiring `R`. If a sequence
+`b` in an `R`-module is the transform `bₙ = ∑_{k ≤ n} v(n, k) aₖ` of a sequence `a`, then `a` is
+recovered as `aₙ = ∑_{k ≤ n} u(n, k) bₖ`. Stirling inversion,
+`TauCeti.forall_eq_sum_stirlingSecond_iff`, and Lah inversion,
+`TauCeti.forall_eq_sum_neg_one_pow_mul_lah_iff`, are instances.
 
 ## Main results
 
