@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import Mathlib.Data.Sym.Sym2
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Prod
+import TauCeti.Data.Set.Card
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
@@ -325,17 +326,8 @@ theorem star_ne_self [Nonempty (E →+* ℂ)] (Φ : CMType E) : star Φ ≠ Φ :
 
 /-- A CM type contains half of the complex embeddings: `#Hom(E, ℂ) = 2 * #Φ`. Both sides vanish
 when there are infinitely many embeddings. -/
-theorem card_ringHom_eq_two_mul (Φ : CMType E) : Nat.card (E →+* ℂ) = 2 * Nat.card Φ := by
-  classical
-  -- The complement of `Φ` is in bijection with `Φ` through conjugation.
-  let e : ((Φ : Set (E →+* ℂ))ᶜ : Set (E →+* ℂ)) ≃ Φ :=
-    { toFun φ := ⟨star φ.val, (Φ.star_mem_iff _).mpr φ.property⟩
-      invFun φ := ⟨star φ.val, by simp⟩
-      left_inv φ := by simp
-      right_inv φ := by simp }
-  rw [Nat.card_congr ((Equiv.sumCompl (· ∈ Φ)).symm.trans (Equiv.sumCongr (.refl _) e)),
-    ← Nat.card_congr (Equiv.boolProdEquivSum Φ), Nat.card_prod,
-    Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool]
+theorem card_ringHom_eq_two_mul (Φ : CMType E) : Nat.card (E →+* ℂ) = 2 * Nat.card Φ :=
+  (star_involutive (R := E →+* ℂ)).natCard_eq_two_mul_natCard (s := Φ) Φ.star_mem_iff
 
 /-- All CM types on `E` have the same number `#Hom(E, ℂ) / 2` of embeddings. -/
 theorem card_eq_card (Φ Ψ : CMType E) : Nat.card Φ = Nat.card Ψ := by
@@ -394,13 +386,8 @@ exchanges those containing `φ` with those omitting it. If there are infinitely 
 sides are `0`. -/
 theorem two_mul_ncard_mem (φ : E →+* ℂ) :
     2 * {Ψ : CMType E | φ ∈ Ψ}.ncard = Nat.card (CMType E) := by
-  by_cases hfin : Finite (CMType E)
-  · rw [← Set.ncard_add_ncard_compl {Ψ : CMType E | φ ∈ Ψ}, two_mul]
-    congr 1
-    exact Set.ncard_congr (fun Ψ _ ↦ star Ψ) (fun Ψ hΨ ↦ by simpa using hΨ)
-      (fun _ _ _ _ h ↦ star_injective h) fun Ψ hΨ ↦ ⟨star Ψ, by simpa using hΨ, star_star Ψ⟩
-  · have := not_finite_iff_infinite.1 hfin
-    rw [Nat.card_eq_zero_of_infinite, (infinite_setOf_mem φ).ncard, mul_zero]
+  rw [← Nat.card_coe_set_eq]
+  exact ((star_involutive (R := CMType E)).natCard_eq_two_mul_natCard fun _ ↦ mem_star).symm
 
 /-- The CM type obtained from `Φ` by exchanging its choice in the conjugate pair `{φ, star φ}`. -/
 private def flipPair (Φ : CMType E) (φ : E →+* ℂ) : CMType E where

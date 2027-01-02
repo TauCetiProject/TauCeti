@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Hom.Rat
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # The subtorus `x ι_E(x) ∈ 𝔾_m` of `Res_{E/ℚ} 𝔾_m` for a CM field `E`
@@ -33,6 +34,8 @@ subgroup `TauCeti.cmSubtorusUnits E R` of the units `x` of `E ⊗_ℚ R` with
 * `TauCeti.complexConjBaseChangeLeft_apply_apply`: so is `id ⊗ ι_E`.
 * `TauCeti.liftEquiv_complexConjBaseChangeLeft`: evaluation at a complex embedding turns the
   conjugation of `ℝ ⊗_ℚ E` into complex conjugation.
+* `AlgHom.liftEquivRight_conjEmbedding`: evaluation at `φ ∘ ι_E` is evaluation at `φ` after the
+  conjugation of `R ⊗_ℚ E`.
 * `TauCeti.comm_complexConjBaseChange`: exchanging the factors turns `complexConjBaseChange` into
   `complexConjBaseChangeLeft`.
 * `TauCeti.mem_cmSubtorusUnits`: membership in `cmSubtorusUnits E R`.
@@ -112,6 +115,14 @@ theorem liftEquiv_complexConjBaseChangeLeft (φ : E →+* ℂ) (x : ℝ ⊗[ℚ]
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul r a => simp
+
+/-- Evaluation at the embedding `φ ∘ conj` is evaluation at `φ` after the conjugation of
+`R ⊗_ℚ E`. -/
+theorem _root_.AlgHom.liftEquivRight_conjEmbedding (φ : E →ₐ[ℚ] R) :
+    Algebra.TensorProduct.liftEquivRight ℚ R E R φ.conjEmbedding =
+      (Algebra.TensorProduct.liftEquivRight ℚ R E R φ).comp (complexConjBaseChangeLeft E R) := by
+  ext x
+  simp [Algebra.TensorProduct.liftEquivRight_apply]
 
 /-- Exchanging the factors of `E ⊗_ℚ R` turns `ι_E ⊗ id` into `id ⊗ ι_E`. -/
 theorem comm_complexConjBaseChange (x : E ⊗[ℚ] R) :

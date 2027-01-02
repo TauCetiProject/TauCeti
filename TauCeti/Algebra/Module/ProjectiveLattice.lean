@@ -97,6 +97,8 @@ develops the algebraic carrier over an arbitrary coefficient algebra:
 * `TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff`: two elements of `GL ι K` send
   the standard lattice to the same lattice exactly when they lie in the same left coset of the
   image of `GL ι B`.
+* `TauCeti.ProjectiveLattice.smul_smul_standard_eq_iff`: an element of `GL ι K` stabilizes a
+  translate `h • standard` exactly when its conjugate by `h⁻¹` lies in the image of `GL ι B`.
 * `TauCeti.ProjectiveLattice.smul_standard_eq_smul_standard_iff_exists_mul_eq`: two lattices given
   by matrices over `B` agree exactly when the matrices differ by an element of `GL ι B` on the
   right.
@@ -631,6 +633,15 @@ theorem mem_GL_smul {g : GL ι K} {Λ : ProjectiveLattice B K (ι → K)} {y : �
     y ∈ g • Λ ↔ (↑g⁻¹ : Matrix ι ι K) *ᵥ y ∈ Λ :=
   mem_map
 
+/-- An invertible matrix fixes a lattice exactly when it and its inverse map vectors of the lattice
+to vectors of the lattice. -/
+theorem GL_smul_eq_self_iff {g : GL ι K} {Λ : ProjectiveLattice B K (ι → K)} :
+    g • Λ = Λ ↔ ∀ y, (g : Matrix ι ι K) *ᵥ y ∈ Λ ↔ y ∈ Λ := by
+  rw [← eq_inv_smul_iff, SetLike.ext_iff]
+  refine forall_congr' fun y ↦ ?_
+  rw [mem_GL_smul, inv_inv]
+  exact Iff.comm
+
 @[simp]
 theorem toSubmodule_GL_smul (g : GL ι K) (Λ : ProjectiveLattice B K (ι → K)) :
     (g • Λ).toSubmodule = Λ.toSubmodule.map ((g : Matrix ι ι K).mulVecLin.restrictScalars B) :=
@@ -755,6 +766,14 @@ theorem smul_standard_eq_smul_standard_iff {g g' : GL ι K} :
     g • standard B K ι = g' • standard B K ι ↔
       g⁻¹ * g' ∈ (GeneralLinearGroup.map (algebraMap B K)).range := by
   rw [← stabilizer_standard, MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff, eq_comm]
+
+/-- **Stabilizers of free lattices.** If `B → K` is injective, `g ∈ GL ι K` stabilizes the lattice
+`h • B^ι` exactly when its matrix `h⁻¹ * g * h` in the basis given by the columns of `h` lies in the
+image of `GL ι B`. -/
+theorem smul_smul_standard_eq_iff {g h : GL ι K} :
+    g • h • standard B K ι = h • standard B K ι ↔
+      h⁻¹ * g * h ∈ (GeneralLinearGroup.map (algebraMap B K)).range := by
+  rw [← stabilizer_standard, MulAction.mem_stabilizer_iff, mul_smul, mul_smul, inv_smul_eq_iff]
 
 /-- If `g, g' ∈ GL ι K` are the images of matrices `A, A'` over `B`, the lattices `g • B^ι` and
 `g' • B^ι` agree exactly when `A * γ = A'` for some `γ ∈ GL ι B`. -/

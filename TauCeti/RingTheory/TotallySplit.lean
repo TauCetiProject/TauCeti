@@ -59,7 +59,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
 * `Algebra.IsFiniteSplit.surjective_algebraMap_of_isDomain`: the structure map onto a totally
   split algebra that is a domain is surjective.
 * `TauCeti.Algebra.IsFiniteSplit.finite_algHom`: the original algebra has finitely many
-  `Ω`-points.
+  `Ω`-points, and `TauCeti.Algebra.IsFiniteSplit.natCard_algHom_eq_finrank`: if it is free, their
+  number is its rank.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`: the splitting over a field `Ω` indexed
   by the `Ω`-points of the original algebra.
 * `TauCeti.Algebra.IsFiniteSplit.exists_linearEquiv_pi_algHom`: over `Ω`, a finite free module over
@@ -166,6 +167,15 @@ variable (K Ω A : Type*) [CommRing K] [Field Ω] [Algebra K Ω] [CommRing A] [A
 theorem finite_algHom [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] : Finite (A →ₐ[K] Ω) :=
   Finite.of_injective _ (liftEquivRight K Ω A Ω).injective
 
+/-- **An algebra split by `Ω` has as many `Ω`-points as its rank.** If `A` is a free `K`-module and
+`Ω ⊗[K] A` is totally split over the field `Ω`, there are `finrank K A` homomorphisms `A →ₐ[K] Ω`.
+For `Ω = K` this is `Algebra.IsFiniteSplit.card_algHom_eq_finrank`. -/
+theorem natCard_algHom_eq_finrank [Module.Free K A] [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] :
+    Nat.card (A →ₐ[K] Ω) = Module.finrank K A := by
+  have : Nontrivial K := (algebraMap K Ω).domain_nontrivial
+  rw [Nat.card_congr (liftEquivRight K Ω A Ω),
+    _root_.Algebra.IsFiniteSplit.card_algHom_eq_finrank, Module.finrank_baseChange]
+
 /-- If `Ω ⊗[K] A` is totally split, evaluation identifies it with the algebra of functions on
 the `Ω`-valued points of `A`. It sends `ω ⊗ a` to `φ ↦ ω * φ a`. In particular, this applies
 to an étale `K`-algebra over a separably closed extension `Ω`. -/
@@ -181,6 +191,12 @@ noncomputable def tensorProductEquivPi [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[
       simp
     rw [h]
     exact (Equiv.bijective _).comp _root_.Algebra.IsFiniteSplit.pi_id_bijective
+
+variable {K Ω A} in
+/-- The `φ`-coordinate of the splitting is the `Ω`-linear extension of `φ`. -/
+theorem tensorProductEquivPi_apply [_root_.Algebra.IsFiniteSplit Ω (Ω ⊗[K] A)] (t : Ω ⊗[K] A)
+    (φ : A →ₐ[K] Ω) : tensorProductEquivPi K Ω A t φ = liftEquivRight K Ω A Ω φ t :=
+  (rfl)
 
 variable {K Ω A} in
 /-- The splitting sends `ω ⊗ a` to the function `φ ↦ ω * φ a`. -/

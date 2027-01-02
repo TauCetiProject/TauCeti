@@ -103,7 +103,7 @@ Serre relation `(σ - 1)(τ + 1) μ = 0`, is the image of the universal cocharac
 morphism `S^L → T`. -/
 theorem existsUnique_universalCocharacter_comp_homEquiv (T : TorusCommHopfAlgCat ℚ)
     {ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ} {τ : Field.absoluteGaloisGroup ℚ}
-    (hτ : τ • ι₀ = conjEmbedding L ι₀)
+    (hτ : τ • ι₀ = ι₀.conjEmbedding)
     {μ : Module.Dual ℤ (TorusCommHopfAlgCat.characterLatticeFunctor.obj T).obj}
     (hstab : ∀ σ, σ • ι₀ = ι₀ →
       (TorusCommHopfAlgCat.characterLatticeFunctor.obj T).obj.ρ.dual σ μ = μ)
