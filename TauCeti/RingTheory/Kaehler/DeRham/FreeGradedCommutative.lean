@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Finsupp.Sum
+import TauCeti.Data.Finsupp.UnitStep
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 
 /-!
@@ -62,14 +63,12 @@ noncomputable def mvPolynomialFormExponentEquiv :
     simp only [Equiv.apply_symm_apply, mem_support_iff, finsetSum_single_one_apply]
     split_ifs <;> simp [*]
   right_inv f := by
-    classical
     obtain ⟨f, hf⟩ := f
     have h : ∑ j ∈ (sumLexFinsuppEquivProdFinsupp f).2.support, single j 1 =
-        (sumLexFinsuppEquivProdFinsupp f).2 := by
-      ext j
-      have := hf (toLex (Sum.inr j)) (by simp)
-      simp only [finsetSum_single_one_apply, mem_support_iff, snd_sumLexFinsuppEquivProdFinsupp]
-      split_ifs <;> omega
+        (sumLexFinsuppEquivProdFinsupp f).2 :=
+      sum_support_single_one_eq_iff.2 fun j ↦ by
+        rw [snd_sumLexFinsuppEquivProdFinsupp]
+        exact hf (toLex (Sum.inr j)) (by simp)
     exact Subtype.ext (by simp only [h, Prod.mk.eta, Equiv.symm_apply_apply])
 
 variable {R σ}
