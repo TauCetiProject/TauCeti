@@ -26,8 +26,8 @@ pairwise far apart cannot be strongly measurable.
 
 A finite family of points, given as a multiset, that is spread out splits into two parts far from
 each other (`Multiset.exists_eq_add_and_forall_lt_dist`): for `0 ≤ δ`, if two of its points are
-further apart than `(card s - 1) * δ`, then there is a partition separating them with the parts at
-distance greater than `δ`.
+further apart than `(n - 1) * δ`, where `n` is the number of distinct points, then there is a
+partition separating them with the parts at distance greater than `δ`.
 -/
 
 public section
@@ -67,31 +67,36 @@ end Metric
 namespace Multiset
 
 /-- **Splitting a finite family of points at a gap.** Let `0 ≤ δ`. If two points of a multiset `s`
-are further apart than `(card s - 1) * δ`, then `s` is the sum of two parts, one containing
-each of them, with every point of one part further than `δ` from every point of the other. Otherwise
-a chain of steps of length at most `δ` through the points of `s` would join the two points. -/
-theorem exists_eq_add_and_forall_lt_dist {X : Type*} [PseudoMetricSpace X] {s : Multiset X}
-    {a b : X} (ha : a ∈ s) (hb : b ∈ s) {δ : ℝ} (hδ : 0 ≤ δ)
-    (hab : ((card s : ℝ) - 1) * δ < dist a b) :
+are further apart than `(n - 1) * δ`, where `n` is the number of distinct points of `s`, then `s` is
+the sum of two parts, one containing each of them, with every point of one part further than `δ`
+from every point of the other. Otherwise a chain of steps of length at most `δ` through the points
+of `s` would join the two points. -/
+theorem exists_eq_add_and_forall_lt_dist {X : Type*} [PseudoMetricSpace X] [DecidableEq X]
+    {s : Multiset X} {a b : X} (ha : a ∈ s) (hb : b ∈ s) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hab : ((s.toFinset.card : ℝ) - 1) * δ < dist a b) :
     ∃ A B, s = A + B ∧ a ∈ A ∧ b ∈ B ∧ ∀ x ∈ A, ∀ y ∈ B, δ < dist x y := by
-  obtain ⟨s, rfl⟩ := exists_cons_of_mem ha
-  rw [card_cons, Nat.cast_add_one, add_sub_cancel_right] at hab
+  have ha' := mem_toFinset.2 ha
+  have hcard : 1 ≤ (s.toFinset.card : ℝ) := mod_cast Finset.card_pos.2 ⟨a, ha'⟩
   have hba : b ≠ a := by
     rintro rfl
-    exact hab.not_ge ((dist_self b).trans_le (by positivity))
-  obtain ⟨s, rfl⟩ := exists_cons_of_mem ((mem_cons.1 hb).resolve_left hba)
-  rw [card_cons, Nat.cast_add_one] at hab
+    exact hab.not_ge ((dist_self b).trans_le (mul_nonneg (sub_nonneg.2 hcard) hδ))
   -- cut where the distance to `a` skips an interval `(k * δ, (k + 1) * δ]`
   have hmono : Monotone fun k : ℕ ↦ (k : ℝ) * δ := fun _ _ h ↦ by dsimp only; gcongr
-  obtain ⟨k, hk, hgap⟩ := exists_mem_forall_notMem_of_card_lt (s := s)
-    (T := Finset.range (card s + 1)) (by simp)
+  obtain ⟨k, hk, hgap⟩ := Finset.exists_mem_forall_notMem_of_card_lt
+    (S := (s.toFinset.erase a).erase b) (T := Finset.range (s.toFinset.card - 1))
+    (by
+      rw [Finset.card_range, ← Finset.card_erase_of_mem ha']
+      exact Finset.card_erase_lt_of_mem (Finset.mem_erase.2 ⟨hba, mem_toFinset.2 hb⟩))
     (I := fun k ↦ dist a ⁻¹' Set.Ioc (k * δ) ((k + 1 : ℕ) * δ)) fun _ _ _ _ h ↦
       (Monotone.pairwise_disjoint_on_Ioc_succ hmono h).preimage (dist a)
-  rw [Finset.mem_range, Nat.lt_succ_iff] at hk
-  simp only [Nat.cast_add_one, Set.mem_preimage, Set.mem_Ioc, not_and, not_le] at hgap
+  rw [Finset.mem_range, Nat.lt_sub_iff_add_lt] at hk
+  have hk' : (k : ℝ) + 1 ≤ s.toFinset.card - 1 := by
+    rw [le_sub_iff_add_le]
+    exact_mod_cast hk
+  simp only [Nat.cast_add_one, Set.mem_preimage, Set.mem_Ioc, not_and, not_le, Finset.mem_erase,
+    mem_toFinset] at hgap
   have hkb : ((k : ℝ) + 1) * δ < dist a b := hab.trans_le' (by gcongr)
-  obtain ⟨B, A, hs, hB, hA⟩ :=
-    exists_eq_add_forall_lt_and_forall_le (a ::ₘ b ::ₘ s) (dist a) ((k + 1) * δ)
+  obtain ⟨B, A, hs, hB, hA⟩ := exists_eq_add_forall_lt_and_forall_le s (dist a) ((k + 1) * δ)
   have ha0 : dist a a ≤ k * δ := (dist_self a).trans_le (by positivity)
   refine ⟨A, B, hs.trans (add_comm _ _), ?_, ?_, fun x hx y hy ↦ ?_⟩
   · refine (mem_add.1 (hs ▸ ha)).resolve_left fun h ↦ (hB a h).not_ge (ha0.trans ?_)
@@ -100,11 +105,13 @@ theorem exists_eq_add_and_forall_lt_dist {X : Type*} [PseudoMetricSpace X] {s : 
   · exact (mem_add.1 (hs ▸ hb)).resolve_right fun h ↦ (hA b h).not_gt hkb
   · have hx' : dist a x ≤ k * δ := by
       by_contra! h
-      rcases mem_cons.1 (hs ▸ mem_add.2 (.inr hx)) with rfl | hx''
-      · exact h.not_ge ha0
-      rcases mem_cons.1 hx'' with rfl | hx''
-      · exact (hA _ hx).not_gt hkb
-      · exact (hA x hx).not_gt (hgap x hx'' h)
+      have hxa : x ≠ a := by
+        rintro rfl
+        exact h.not_ge ha0
+      have hxb : x ≠ b := by
+        rintro rfl
+        exact (hA _ hx).not_gt hkb
+      exact (hA x hx).not_gt (hgap x ⟨hxb, hxa, hs ▸ mem_add.2 (.inr hx)⟩ h)
     linarith [hB y hy, dist_triangle a x y]
 
 end Multiset

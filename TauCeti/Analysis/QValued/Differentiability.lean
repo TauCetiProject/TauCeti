@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-public import TauCeti.Topology.Sym.Basic
 public import TauCeti.Topology.Sym.MatchingDistance
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 
@@ -16,13 +15,14 @@ import Mathlib.Analysis.Calculus.FDeriv.Basic
 A `Q`-valued map `u : E → Sym H Q` between seminormed spaces over a nontrivially normed field `𝕜`
 is *differentiable* at `x` when its values near `x` are approximated to first order, for Almgren's
 matching distance `Sym.qDist`, by `Q` affine maps through the points of `u x`. The affine maps are
-recorded, without order, by the *first jet* of `u` at `x`: the unordered `Q`-tuple `J` of pairs
+recorded, without order, by a *first jet* of `u` at `x`: an unordered `Q`-tuple `J` of pairs
 `(v, L)` of a value `v` of `u x` and a continuous linear map `L : E →L[𝕜] H`. The map is *strongly
 differentiable* at `x` when it has a first jet with equal linear parts at equal values. This is the
-notion De Lellis and Spadaro call differentiability, and Almgren strong affine approximability; it
-is the one for which Rademacher's theorem holds.
+notion De Lellis and Spadaro call differentiability, and Almgren strong affine approximability;
+the `Q`-valued Rademacher theorem yields strong differentiability almost everywhere. In Lean, equal
+linear parts at equal values means that `Prod.fst` is injective on the set of pairs in the jet.
 
-The two notions differ where values coincide: `x ↦ {x, -x}` is differentiable at `0`, with first
+The two notions differ where values coincide: `x ↦ {x, -x}` is differentiable at `0`, with a first
 jet `{(0, id), (0, -id)}`, and is not strongly differentiable there. They agree at points with `Q`
 distinct values (`TauCeti.IsQDifferentiableWithinAt.isQStronglyDifferentiableWithinAt_of_nodup`).
 
@@ -40,9 +40,10 @@ As for Fréchet derivatives, each notion comes in a version within a set `s`.
 * `TauCeti.isQDifferentiableAt_iff`, `TauCeti.isQStronglyDifferentiableAt_iff`: differentiability
   and strong differentiability in terms of an ordering of the values and linear maps `L j`.
 * `TauCeti.HasQJetAt.append`: first jets of concatenations.
-* `TauCeti.hasQJetAt_ofFn`: a tuple of differentiable maps has the expected first jet.
-* `TauCeti.hasQJetAt_oneEquiv_iff`: for `Q = 1` and a map `f` into `H`, the one-point tuple of
-  `(f x, f')` is a first jet of `f` at `x` exactly when `f'` is a Fréchet derivative of `f` at `x`.
+* `TauCeti.hasQJetAt_ofFn`: a tuple of differentiable maps has the expected tuple as a first jet.
+* `TauCeti.hasQJetAt_oneEquiv_iff`: for a map `f` into `H`, the one-point tuple of `(f x, f')` is
+  a first jet at `x` of the one-valued map `fun y ↦ Sym.oneEquiv (f y)` exactly when `f'` is a
+  Fréchet derivative of `f` at `x`.
 * `TauCeti.HasQJetAt.continuousAt`: a map with a first jet at `x` is continuous at `x`.
 
 ## References
@@ -132,10 +133,27 @@ theorem HasQJetWithinAt.hasQJetAt (h : HasQJetWithinAt u J s x) (hs : s ∈ 𝓝
     HasQJetAt u J x :=
   hasQJetWithinAt_univ.1 (h.mono_of_mem_nhdsWithin (by rwa [nhdsWithin_univ]))
 
+/-- Maps that agree at `x`, and whose matching distance at `y` is `o(‖y - x‖)` as `y → x` within
+`s`, have the same first jets at `x` within `s`. -/
+theorem HasQJetWithinAt.congr_of_isLittleO (h : HasQJetWithinAt u J s x)
+    (hv : (fun y ↦ qDist (v y) (u y)) =o[𝓝[s] x] fun y ↦ y - x) (hx : v x = u x) :
+    HasQJetWithinAt v J s x := by
+  refine ⟨h.1.trans hx.symm, (IsBigO.of_norm_le fun y ↦ ?_).trans_isLittleO (hv.add h.2)⟩
+  rw [Real.norm_of_nonneg (qDist_nonneg _ _)]
+  exact qDist_triangle _ _ _
+
+/-- Maps that agree at `x`, and whose matching distance at `y` is `o(‖y - x‖)` as `y → x`, have the
+same first jets at `x`. -/
+theorem HasQJetAt.congr_of_isLittleO (h : HasQJetAt u J x)
+    (hv : (fun y ↦ qDist (v y) (u y)) =o[𝓝 x] fun y ↦ y - x) (hx : v x = u x) :
+    HasQJetAt v J x :=
+  hasQJetWithinAt_univ.1 (h.hasQJetWithinAt.congr_of_isLittleO (by rwa [nhdsWithin_univ]) hx)
+
 /-- Maps that agree at `x` and near `x` within `s` have the same first jets at `x` within `s`. -/
 theorem HasQJetWithinAt.congr_of_eventuallyEq (h : HasQJetWithinAt u J s x)
     (hv : v =ᶠ[𝓝[s] x] u) (hx : v x = u x) : HasQJetWithinAt v J s x :=
-  ⟨h.1.trans hx.symm, h.2.congr' (hv.mono fun y hy ↦ by simp only [hy]) .rfl⟩
+  h.congr_of_isLittleO
+    ((isLittleO_zero _ _).congr' (hv.mono fun y hy ↦ by simp only [hy, qDist_self]) .rfl) hx
 
 /-- Maps that agree on `s` and at `x` have the same first jets at `x` within `s`. -/
 theorem HasQJetWithinAt.congr (h : HasQJetWithinAt u J s x) (hs : ∀ y ∈ s, v y = u y)
@@ -163,11 +181,8 @@ theorem HasQJetWithinAt.continuousWithinAt (h : HasQJetWithinAt u J s x) :
     have hc : Continuous fun y ↦ ‖y - x‖ := by fun_prop
     simpa only [sub_self, norm_zero] using (hc.tendsto x).mono_left nhdsWithin_le_nhds
   have hu := h.isLittleO.norm_right.trans_tendsto hx
-  simp only [qDist_comm (u _)] at hu
-  have hsum := (tendsto_nhds_iff_tendsto_qDist.1 hA).add hu
-  rw [add_zero] at hsum
-  exact tendsto_nhds_iff_tendsto_qDist.2
-    (squeeze_zero (fun _ ↦ qDist_nonneg _ _) (fun _ ↦ qDist_triangle _ _ _) hsum)
+  simp only [← dist_eq_qDist, dist_comm (u _)] at hu
+  exact hA.congr_dist hu
 
 /-- A map with a first jet at `x` is continuous at `x`. -/
 theorem HasQJetAt.continuousAt (h : HasQJetAt u J x) : ContinuousAt u x :=
@@ -243,8 +258,8 @@ theorem hasQJetAt_ofFn {f : Fin Q → E → H} {f' : Fin Q → E →L[𝕜] H}
     HasQJetAt (fun y ↦ ofFn fun i ↦ f i y) (ofFn fun i ↦ (f i x, f' i)) x :=
   hasQJetWithinAt_univ.1 (hasQJetWithinAt_ofFn fun i ↦ (h i).hasFDerivWithinAt)
 
-/-- For `Q = 1`, the one-point tuple of `(f x, f')` is a first jet of `f` at `x` within `s` exactly
-when `f'` is a Fréchet derivative of `f` at `x` within `s`. -/
+/-- For `Q = 1`, the one-point tuple of `(f x, f')` is a first jet of `fun y ↦ Sym.oneEquiv (f y)`
+at `x` within `s` exactly when `f'` is a Fréchet derivative of the map `f` at `x` within `s`. -/
 @[simp↓]
 theorem hasQJetWithinAt_oneEquiv_iff {f : E → H} {f' : E →L[𝕜] H} :
     HasQJetWithinAt (fun y ↦ oneEquiv (f y)) (oneEquiv (f x, f')) s x ↔
@@ -252,8 +267,8 @@ theorem hasQJetWithinAt_oneEquiv_iff {f : E → H} {f' : E →L[𝕜] H} :
   simp only [hasQJetWithinAt_iff, map_oneEquiv, qDist_oneEquiv, true_and, dist_eq_norm,
     abs_norm, hasFDerivWithinAt_iff_isLittleO, isLittleO_norm_left, sub_add_eq_sub_sub]
 
-/-- For `Q = 1`, the one-point tuple of `(f x, f')` is a first jet of `f` at `x` exactly when `f'`
-is a Fréchet derivative of `f` at `x`. -/
+/-- For `Q = 1`, the one-point tuple of `(f x, f')` is a first jet of `fun y ↦ Sym.oneEquiv (f y)`
+at `x` exactly when `f'` is a Fréchet derivative of the map `f` at `x`. -/
 @[simp↓]
 theorem hasQJetAt_oneEquiv_iff {f : E → H} {f' : E →L[𝕜] H} :
     HasQJetAt (fun y ↦ oneEquiv (f y)) (oneEquiv (f x, f')) x ↔ HasFDerivAt f f' x := by
@@ -278,7 +293,7 @@ variable (𝕜) in
 with equal linear parts at equal values. -/
 def IsQStronglyDifferentiableWithinAt (u : E → Sym H Q) (s : Set E) (x : E) : Prop :=
   ∃ J : Sym (H × (E →L[𝕜] H)) Q, HasQJetWithinAt u J s x ∧
-    ∀ p ∈ J, ∀ q ∈ J, p.1 = q.1 → p.2 = q.2
+    {p | p ∈ J}.InjOn Prod.fst
 
 variable (𝕜) in
 /-- The `Q`-valued map `u` is strongly differentiable at `x`: it has a first jet there with equal
@@ -303,7 +318,7 @@ equal linear parts at equal values. For the form with an ordering of the values 
 theorem isQStronglyDifferentiableWithinAt_iff_exists_hasQJetWithinAt :
     IsQStronglyDifferentiableWithinAt 𝕜 u s x ↔
       ∃ J : Sym (H × (E →L[𝕜] H)) Q, HasQJetWithinAt u J s x ∧
-        ∀ p ∈ J, ∀ q ∈ J, p.1 = q.1 → p.2 = q.2 :=
+        {p | p ∈ J}.InjOn Prod.fst :=
   .rfl
 
 /-- A map is strongly differentiable at `x` exactly when it has a first jet there with equal linear
@@ -312,7 +327,7 @@ parts at equal values. For the form with an ordering of the values see
 theorem isQStronglyDifferentiableAt_iff_exists_hasQJetAt :
     IsQStronglyDifferentiableAt 𝕜 u x ↔
       ∃ J : Sym (H × (E →L[𝕜] H)) Q, HasQJetAt u J x ∧
-        ∀ p ∈ J, ∀ q ∈ J, p.1 = q.1 → p.2 = q.2 :=
+        {p | p ∈ J}.InjOn Prod.fst :=
   .rfl
 
 @[simp]
@@ -388,9 +403,11 @@ theorem IsQDifferentiableAt.append {u : E → Sym H K} {v : E → Sym H L}
 /-- A first jet at `x` within `s` with equal linear parts at equal values makes the map strongly
 differentiable at `x` within `s`. -/
 theorem HasQJetWithinAt.isQStronglyDifferentiableWithinAt (h : HasQJetWithinAt u J s x)
-    (hJ : ∀ p ∈ J, ∀ q ∈ J, p.1 = q.1 → p.2 = q.2) : IsQStronglyDifferentiableWithinAt 𝕜 u s x :=
+    (hJ : {p | p ∈ J}.InjOn Prod.fst) : IsQStronglyDifferentiableWithinAt 𝕜 u s x :=
   ⟨J, h, hJ⟩
 
+/-- A map with a first jet at `x` within `s` is differentiable at `x` within `s`. -/
+@[grind →]
 theorem HasQJetWithinAt.isQDifferentiableWithinAt (h : HasQJetWithinAt u J s x) :
     IsQDifferentiableWithinAt 𝕜 u s x :=
   ⟨J, h⟩
@@ -398,9 +415,11 @@ theorem HasQJetWithinAt.isQDifferentiableWithinAt (h : HasQJetWithinAt u J s x) 
 /-- A first jet at `x` with equal linear parts at equal values makes the map strongly differentiable
 at `x`. -/
 theorem HasQJetAt.isQStronglyDifferentiableAt (h : HasQJetAt u J x)
-    (hJ : ∀ p ∈ J, ∀ q ∈ J, p.1 = q.1 → p.2 = q.2) : IsQStronglyDifferentiableAt 𝕜 u x :=
+    (hJ : {p | p ∈ J}.InjOn Prod.fst) : IsQStronglyDifferentiableAt 𝕜 u x :=
   isQStronglyDifferentiableAt_iff_exists_hasQJetAt.2 ⟨J, h, hJ⟩
 
+/-- A map with a first jet at `x` is differentiable at `x`. -/
+@[grind →]
 theorem HasQJetAt.isQDifferentiableAt (h : HasQJetAt u J x) : IsQDifferentiableAt 𝕜 u x :=
   isQDifferentiableAt_iff_exists_hasQJetAt.2 ⟨J, h⟩
 
@@ -424,8 +443,7 @@ theorem IsQDifferentiableWithinAt.isQStronglyDifferentiableWithinAt_of_nodup
     IsQStronglyDifferentiableWithinAt 𝕜 u s x := by
   obtain ⟨J, hJ⟩ := h
   rw [← hJ.map_fst, Sym.coe_map] at hx
-  exact ⟨J, hJ, fun p hp q hq hpq ↦
-    congrArg Prod.snd (Multiset.inj_on_of_nodup_map hx p hp q hq hpq)⟩
+  exact ⟨J, hJ, fun p hp q hq hpq ↦ Multiset.inj_on_of_nodup_map hx p hp q hq hpq⟩
 
 /-- At a point where the `Q` values are distinct, differentiability and strong differentiability
 coincide. -/
@@ -534,12 +552,10 @@ theorem IsQStronglyDifferentiableWithinAt.append {u : E → Sym H K} {v : E → 
   obtain ⟨J', hJ', hJs'⟩ := hv
   have hne {p q : H × (E →L[𝕜] H)} (hp : p ∈ J) (hq : q ∈ J') : p.1 ≠ q.1 := fun h ↦
     huv p.1 (hJ.map_fst ▸ Sym.mem_map.2 ⟨p, hp, rfl⟩) (hJ'.map_fst ▸ Sym.mem_map.2 ⟨q, hq, h.symm⟩)
-  refine ⟨_, hJ.append hJ', fun p hp q hq hpq ↦ ?_⟩
-  rcases mem_append_iff.1 hp with hp | hp <;> rcases mem_append_iff.1 hq with hq | hq
-  · exact hJs p hp q hq hpq
-  · exact absurd hpq (hne hp hq)
-  · exact absurd hpq.symm (hne hq hp)
-  · exact hJs' p hp q hq hpq
+  refine ⟨_, hJ.append hJ', ?_⟩
+  simp only [mem_append_iff, ofPred_or]
+  exact (injOn_union (disjoint_left.2 fun _ hp hq ↦ hne hp hq rfl)).2
+    ⟨hJs, hJs', fun _ hp _ hq ↦ hne hp hq⟩
 
 /-- The concatenation of two maps that are strongly differentiable at `x` and have no common value
 at `x` is strongly differentiable at `x`. -/
@@ -557,8 +573,8 @@ theorem isQStronglyDifferentiableWithinAt_ofFn {f : Fin Q → E → H} {f' : Fin
     IsQStronglyDifferentiableWithinAt 𝕜 (fun y ↦ ofFn fun i ↦ f i y) s x := by
   refine (hasQJetWithinAt_ofFn h).isQStronglyDifferentiableWithinAt ?_
   simp only [mem_ofFn]
-  rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-  exact hf i j
+  rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
+  exact Prod.ext hij (hf i j hij)
 
 /-- A tuple of maps that are differentiable at `x`, with equal derivatives where their values at `x`
 are equal, is strongly differentiable at `x`. -/
@@ -600,12 +616,13 @@ theorem isQStronglyDifferentiableWithinAt_iff :
   · rintro ⟨J, hJ, hJs⟩
     obtain ⟨p, rfl⟩ := ofFn_surjective J
     obtain ⟨ha, ho⟩ := hasQJetWithinAt_ofFn_iff.1 hJ
-    exact ⟨_, _, ha, fun i j ↦ hJs _ (mem_ofFn.2 ⟨i, rfl⟩) _ (mem_ofFn.2 ⟨j, rfl⟩), ho⟩
+    exact ⟨_, _, ha, fun i j hij ↦
+      congrArg Prod.snd (hJs (mem_ofFn.2 ⟨i, rfl⟩) (mem_ofFn.2 ⟨j, rfl⟩) hij), ho⟩
   · rintro ⟨a, A, ha, hA, ho⟩
     refine (hasQJetWithinAt_ofFn_iff.2 ⟨ha, ho⟩).isQStronglyDifferentiableWithinAt ?_
     simp only [mem_ofFn]
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-    exact hA i j
+    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij
+    exact Prod.ext hij (hA i j hij)
 
 /-- **Strong differentiability in coordinates** (De Lellis–Spadaro, Definition 1.9). The map `u` is
 strongly differentiable at `x` exactly when, for some ordering `a` of its values at `x` and

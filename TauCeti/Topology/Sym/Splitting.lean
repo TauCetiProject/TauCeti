@@ -21,8 +21,8 @@ distance at most the distance `r` by which the groups stay apart, an optimal mat
 respects the groups, and the squared matching distances of the two parts add up to that of `f`.
 
 If any two values of `f` on `B` are at matching distance at most `r`, and one value has two points
-further apart than `3 (Q - 1) r`, this additivity holds for all pairs of points of `B`
-(`TauCeti.exists_pos_eq_append_of_forall_qDist_le`).
+further apart than `3 (N - 1) r`, where `N ≤ Q` is the number of distinct points of this value, this
+additivity holds for all pairs of points of `B` (`TauCeti.exists_pos_eq_append_of_forall_qDist_le`).
 `Bornology.IsBounded.exists_pos_eq_append_of_lipschitz` is the resulting splitting of a Lipschitz
 `Q`-valued map, into parts that are Lipschitz with the same constant, on a bounded set on
 which one value has two points further apart than `3 (Q - 1) C diam B`, where `C` is the Lipschitz
@@ -81,20 +81,21 @@ theorem exists_eq_append_of_forall_qDist_le {K L : ℕ} {f : X → Sym α (K + L
 
 /-- **Splitting of a `Q`-valued map with small oscillation.** If the values of `f` on `B` are at
 matching distance at most `r` from each other, and the value at some `x₀ ∈ B` has two points
-further apart than `3 * (Q - 1) * r`, then on `B` the map `f` is the concatenation of a `K`-valued
-and an `L`-valued map, `K + L = Q` with `K, L > 0`, whose values are further than `r` apart, and the
-squared matching distance of two values of `f` is the sum of those of the two parts. -/
-theorem exists_pos_eq_append_of_forall_qDist_le {Q : ℕ} {f : X → Sym α Q} {B : Set X} {r : ℝ}
-    (hf : ∀ x ∈ B, ∀ y ∈ B, qDist (f x) (f y) ≤ r) {x₀ : X} (hx₀ : x₀ ∈ B) {a b : α}
-    (ha : a ∈ f x₀) (hb : b ∈ f x₀) (hab : 3 * ((Q : ℝ) - 1) * r < dist a b) :
+further apart than `3 * (N - 1) * r`, where `N` is the number of distinct points of `f x₀`, then on
+`B` the map `f` is the concatenation of a `K`-valued and an `L`-valued map, `K + L = Q` with
+`K, L > 0`, whose values are further than `r` apart, and the squared matching distance of two values
+of `f` is the sum of those of the two parts. -/
+theorem exists_pos_eq_append_of_forall_qDist_le [DecidableEq α] {Q : ℕ} {f : X → Sym α Q}
+    {B : Set X} {r : ℝ} (hf : ∀ x ∈ B, ∀ y ∈ B, qDist (f x) (f y) ≤ r) {x₀ : X} (hx₀ : x₀ ∈ B)
+    {a b : α} (ha : a ∈ f x₀) (hb : b ∈ f x₀)
+    (hab : 3 * (((f x₀ : Multiset α).toFinset.card : ℝ) - 1) * r < dist a b) :
     ∃ (K L : ℕ) (hKL : K + L = Q) (g : X → Sym α K) (h : X → Sym α L), 0 < K ∧ 0 < L ∧
       (∀ x ∈ B, f x = Sym.cast hKL ((g x).append (h x))) ∧
       (∀ x ∈ B, ∀ y ∈ B, ∀ a ∈ g x, ∀ b ∈ h y, r < dist a b) ∧
       ∀ x ∈ B, ∀ y ∈ B, qDist (f x) (f y) ^ 2 = qDist (g x) (g y) ^ 2 + qDist (h x) (h y) ^ 2 := by
   have hr : 0 ≤ r := (qDist_nonneg _ _).trans (hf x₀ hx₀ x₀ hx₀)
   obtain ⟨S, T, hST, haS, hbT, hsep⟩ := Multiset.exists_eq_add_and_forall_lt_dist
-    (s := (f x₀ : Multiset α)) ha hb (δ := 3 * r) (by positivity)
-    (by rw [Sym.card_coe]; linarith)
+    (s := (f x₀ : Multiset α)) ha hb (δ := 3 * r) (by positivity) (by linarith)
   obtain rfl : S.card + T.card = Q := by rw [← Multiset.card_add, ← hST, Sym.card_coe]
   have hfx₀ : (Sym.mk S rfl).append (Sym.mk T rfl) = f x₀ :=
     Sym.coe_injective (by rw [Sym.coe_append, Sym.coe_mk, Sym.coe_mk, hST])
@@ -111,21 +112,29 @@ the concatenation of a `K`-valued and an `L`-valued map, `K + L = Q` with `K, L 
 `C`-Lipschitz on `B` and have no point in common at any `x ∈ B`. -/
 theorem _root_.Bornology.IsBounded.exists_pos_eq_append_of_lipschitz [PseudoMetricSpace X] {Q : ℕ}
     {f : X → Sym α Q} {B : Set X} (hB : Bornology.IsBounded B) {C : ℝ≥0}
-    (hf : QLipschitzOnWith C f B) {x₀ : X} (hx₀ : x₀ ∈ B) {a b : α}
+    (hf : LipschitzOnWith C f B) {x₀ : X} (hx₀ : x₀ ∈ B) {a b : α}
     (ha : a ∈ f x₀) (hb : b ∈ f x₀) (hab : 3 * ((Q : ℝ) - 1) * (C * diam B) < dist a b) :
     ∃ (K L : ℕ) (hKL : K + L = Q) (g : X → Sym α K) (h : X → Sym α L), 0 < K ∧ 0 < L ∧
       (∀ x ∈ B, f x = Sym.cast hKL ((g x).append (h x))) ∧
-      (∀ x ∈ B, ∀ a ∈ g x, a ∉ h x) ∧ QLipschitzOnWith C g B ∧ QLipschitzOnWith C h B := by
+      (∀ x ∈ B, ∀ a ∈ g x, a ∉ h x) ∧ LipschitzOnWith C g B ∧ LipschitzOnWith C h B := by
+  classical
+  have hf' : ∀ x ∈ B, ∀ y ∈ B, qDist (f x) (f y) ≤ C * dist x y := by
+    simpa only [dist_eq_qDist] using hf.dist_le_mul
+  have hcard : ((f x₀ : Multiset α).toFinset.card : ℝ) ≤ Q := mod_cast
+    (Multiset.toFinset_card_le _).trans_eq Sym.card_coe
   obtain ⟨K, L, hKL, g, h, hK, hL, hgh, hsep, hsq⟩ := exists_pos_eq_append_of_forall_qDist_le
-    (fun x hx y hy ↦ (hf.qDist_le hx hy).trans
-      (mul_le_mul_of_nonneg_left (dist_le_diam_of_mem hB hx hy) C.coe_nonneg)) hx₀ ha hb hab
+    (fun x hx y hy ↦ (hf' x hx y hy).trans
+      (mul_le_mul_of_nonneg_left (dist_le_diam_of_mem hB hx hy) C.coe_nonneg)) hx₀ ha hb
+    (hab.trans_le' (by gcongr))
   refine ⟨K, L, hKL, g, h, hK, hL, hgh, fun x hx a ha hah ↦ ?_,
-    qLipschitzOnWith_iff.2 fun x hx y hy ↦ ?_, qLipschitzOnWith_iff.2 fun x hx y hy ↦ ?_⟩
+    .of_dist_le_mul fun x hx y hy ↦ ?_, .of_dist_le_mul fun x hx y hy ↦ ?_⟩
   · exact (hsep x hx x hx a ha a hah).not_ge
       ((dist_self a).trans_le (mul_nonneg C.coe_nonneg diam_nonneg))
-  · exact (le_of_sq_le_sq (le_of_add_le_of_nonneg_left (hsq x hx y hy).ge (sq_nonneg _))
-      (qDist_nonneg _ _)).trans (hf.qDist_le hx hy)
-  · exact (le_of_sq_le_sq (le_of_add_le_of_nonneg_right (hsq x hx y hy).ge (sq_nonneg _))
-      (qDist_nonneg _ _)).trans (hf.qDist_le hx hy)
+  · rw [dist_eq_qDist]
+    exact (le_of_sq_le_sq (le_of_add_le_of_nonneg_left (hsq x hx y hy).ge (sq_nonneg _))
+      (qDist_nonneg _ _)).trans (hf' x hx y hy)
+  · rw [dist_eq_qDist]
+    exact (le_of_sq_le_sq (le_of_add_le_of_nonneg_right (hsq x hx y hy).ge (sq_nonneg _))
+      (qDist_nonneg _ _)).trans (hf' x hx y hy)
 
 end TauCeti

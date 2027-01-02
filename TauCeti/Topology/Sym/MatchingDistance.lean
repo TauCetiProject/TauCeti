@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Lp.PiLp.Dist
-public import TauCeti.Data.Sym.Basic
+public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.MetricSpace.Orbit.Quotient
 public import TauCeti.Topology.Sym.Basic
 import TauCeti.GroupTheory.Perm.DomMulAct
 import TauCeti.GroupTheory.Perm.FiberSubgroup
-import TauCeti.Topology.Sym.Metric
 
 /-!
 # Quadratic matching distance on unordered tuples
@@ -24,12 +23,13 @@ The definition uses only a distance on the entries. The orbit description requir
 pseudometric, and separation holds for metric spaces. Concatenating tuples adds at most the
 squared distances of the parts (`Sym.qDist_append_append_sq_le`), with equality when the parts
 are far enough apart for an optimal matching to respect them
-(`Sym.qDist_append_append_sq_of_forall_lt`). We name the distance explicitly
-to avoid installing a competing topology on symmetric powers; convergence in the quotient topology
-is convergence of the matching distance to zero (`Sym.tendsto_nhds_iff_tendsto_qDist`).
+(`Sym.qDist_append_append_sq_of_forall_lt`).
 
-`Sym.QLipschitzOnWith C f B` says that the map `f` into unordered tuples is Lipschitz on `B`, with
-constant `C`, for the matching distance.
+For a pseudometric space `α` the matching distance is the distance of a pseudometric on `Sym α n`
+(`Sym.instPseudoMetricSpace`, `Sym.dist_eq_qDist`), pulled back from the orbit space along a
+homeomorphism, so its topology is the quotient topology that `Sym α n` already carries. Lipschitz
+maps into unordered tuples are therefore those of Mathlib's `LipschitzOnWith`. The lemmas at the end
+of the file treat concatenations, `n` copies of one map, and one-point tuples.
 -/
 
 public section
@@ -138,9 +138,9 @@ theorem qDist_eq_zero_of_card_zero (s t : Sym α 0) : qDist s t = 0 := by
   obtain ⟨g, -, h⟩ := exists_qDist_eq_dist f t
   rw [h, ← sq_eq_zero_iff, PiLp.dist_sq_eq_sum_dist_sq, Fin.sum_univ_zero]
 
-/-- The matching distance of `n` copies of `a` and `n` copies of `b` is `√n` times the distance of
-`a` and `b`. The absolute value is for signed entry costs; in a pseudometric space `simp` removes it
-by `abs_dist`. -/
+/-- The matching distance of `n` copies of `a` and `n` copies of `b` is `√n * |dist a b|`. The
+absolute value is for signed entry costs; in a pseudometric space `simp` removes it by
+`abs_dist`. -/
 @[simp]
 theorem qDist_replicate (a b : α) : qDist (replicate n a) (replicate n b) = √n * |dist a b| := by
   have h := isLeast_qDist_sq (fun _ : Fin n ↦ a) fun _ ↦ b
@@ -148,8 +148,8 @@ theorem qDist_replicate (a b : α) : qDist (replicate n a) (replicate n b) = √
     simpa [ofFn_const] using h.1.choose_spec.symm
   rw [← Real.sqrt_sq (qDist_nonneg _ _), h2, Real.sqrt_mul n.cast_nonneg, Real.sqrt_sq_eq_abs]
 
-/-- On one-point tuples the matching distance is the distance of the points, up to the sign of a
-signed entry cost; in a pseudometric space `simp` removes the absolute value by `abs_dist`. -/
+/-- On one-point tuples the matching distance is `|dist a b|`. The absolute value is for signed
+entry costs; in a pseudometric space `simp` removes it by `abs_dist`. -/
 @[simp↓]
 theorem qDist_oneEquiv (a b : α) : qDist (oneEquiv a) (oneEquiv b) = |dist a b| := by
   have h (a : α) : oneEquiv a = replicate 1 a := by rw [← ofFn_const, ofFn_eq_oneEquiv]
@@ -175,8 +175,9 @@ theorem qDist_append_append_sq_le (s s' : Sym α m) (t t' : Sym α n) :
   obtain ⟨g, rfl⟩ := ofFn_surjective t
   obtain ⟨f', rfl, hf⟩ := exists_qDist_eq_dist f s'
   obtain ⟨g', rfl, hg⟩ := exists_qDist_eq_dist g t'
-  rw [hf, hg, ← PiLp.dist_sq_toLp_append, ← ofFn_fin_append, ← ofFn_fin_append]
-  exact pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le _ _) 2
+  rw [hf, hg, ← ofFn_fin_append, ← ofFn_fin_append]
+  refine (pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le _ _) 2).trans_eq ?_
+  simp only [PiLp.dist_sq_eq_castAdd_add_natAdd, Fin.append_left, Fin.append_right]
 
 /-- The matching distance of two concatenated tuples is at most the sum of the matching distances
 of their parts. -/
@@ -203,13 +204,14 @@ theorem exists_append_eq_and_qDist_sq_add_eq (s : Sym α m) (t : Sym α n) (w : 
   swap
   · simpa only [← ofFn_fin_append, happ] using qDist_append_append_sq_le (ofFn f)
       (ofFn fun i ↦ h (Fin.castAdd n i)) (ofFn g) (ofFn fun i ↦ h (Fin.natAdd m i))
-  rw [hh, ← happ, PiLp.dist_sq_toLp_append, happ]
+  rw [hh, PiLp.dist_sq_eq_castAdd_add_natAdd]
+  simp only [Fin.append_left, Fin.append_right]
   exact add_le_add (pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le _ _) 2)
     (pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le _ _) 2)
 
-/-- If every point of `s` is further from every point of `t'` than the matching distance of
-`s.append t` and `s'.append t'`, then an optimal matching pairs `s` with `s'` and `t` with `t'`,
-and the squared matching distance is the sum over the two parts. -/
+/-- If `|dist a b|` exceeds the matching distance of `s.append t` and `s'.append t'` for all `a ∈ s`
+and `b ∈ t'`, measured from `s` to `t'`, then an optimal matching pairs `s` with `s'` and `t`
+with `t'`, and the squared matching distance is the sum over the two parts. -/
 theorem qDist_append_append_sq_of_forall_lt {s s' : Sym α m} {t t' : Sym α n}
     (h : ∀ a ∈ s, ∀ b ∈ t', qDist (s.append t) (s'.append t') < |dist a b|) :
     qDist (s.append t) (s'.append t') ^ 2 = qDist s s' ^ 2 + qDist t t' ^ 2 := by
@@ -232,38 +234,6 @@ theorem qDist_append_append_sq_of_forall_lt {s s' : Sym α m} {t t' : Sym α n}
   obtain rfl : s₁ = s' := Sym.coe_injective (Multiset.eq_of_le_of_card_le hsub (by simp))
   obtain rfl : t₁ = t' := (append_inj_right s₁).1 hw
   exact heq.symm
-
-/-! ### Lipschitz maps -/
-
-section QLipschitzOnWith
-
-variable {X : Type*} [Dist X] {C : ℝ≥0} {f : X → Sym α n} {A B : Set X}
-
-/-- The map `f` into unordered tuples is Lipschitz on `B` with constant `C` for the matching
-distance. -/
-def QLipschitzOnWith (C : ℝ≥0) (f : X → Sym α n) (B : Set X) : Prop :=
-  ∀ x ∈ B, ∀ y ∈ B, qDist (f x) (f y) ≤ C * dist x y
-
-theorem qLipschitzOnWith_iff :
-    QLipschitzOnWith C f B ↔ ∀ x ∈ B, ∀ y ∈ B, qDist (f x) (f y) ≤ C * dist x y :=
-  .rfl
-
-theorem QLipschitzOnWith.qDist_le (h : QLipschitzOnWith C f B) {x y : X} (hx : x ∈ B)
-    (hy : y ∈ B) : qDist (f x) (f y) ≤ C * dist x y :=
-  h x hx y hy
-
-/-- A map that is Lipschitz on a set is so on every subset, with the same constant. -/
-theorem QLipschitzOnWith.mono (h : QLipschitzOnWith C f B) (hAB : A ⊆ B) :
-    QLipschitzOnWith C f A :=
-  fun x hx y hy ↦ h x (hAB hx) y (hAB hy)
-
-/-- Transport along an equality of lengths does not affect the Lipschitz property. -/
-@[simp]
-theorem qLipschitzOnWith_cast_iff (h : n = m) :
-    QLipschitzOnWith C (fun x ↦ Sym.cast h (f x)) B ↔ QLipschitzOnWith C f B := by
-  simp only [qLipschitzOnWith_iff, qDist_cast]
-
-end QLipschitzOnWith
 
 end
 
@@ -298,46 +268,34 @@ theorem qDist_self (s : Sym α n) : qDist s s = 0 := by
   obtain ⟨f, rfl⟩ := ofFn_surjective s
   rw [qDist_ofFn, dist_self]
 
-/-- **The matching distance describes the topology of the symmetric power**: a family of tuples
-converges to `s` exactly when its matching distance from `s` tends to zero. -/
-theorem tendsto_nhds_iff_tendsto_qDist {ι : Type*} {l : Filter ι} {t : ι → Sym α n} {s : Sym α n} :
-    Tendsto t l (𝓝 s) ↔ Tendsto (fun i ↦ qDist s (t i)) l (𝓝 0) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ tendsto_nhds_iff_rel_dist_lt.2 fun ε hε ↦ ?_⟩
-  · obtain ⟨f, rfl⟩ := ofFn_surjective s
-    refine Tendsto.comp (g := qDist (ofFn f)) ?_ h
-    rw [← isOpenQuotientMap_ofFn.map_nhds_eq f, tendsto_map'_iff]
-    have hc : Tendsto (fun g : Fin n → α ↦ dist (toLp 2 f) (toLp 2 g)) (𝓝 f) (𝓝 0) := by
-      have := (continuous_const.dist (PiLp.continuous_toLp 2 fun _ : Fin n ↦ α)).tendsto
-        (x := f) (f := fun g ↦ dist (toLp 2 f) (toLp 2 g))
-      rwa [dist_self] at this
-    exact squeeze_zero (fun _ ↦ qDist_nonneg _ _) (fun g ↦ qDist_ofFn_le f g) hc
-  · filter_upwards [h.eventually_lt_const hε] with i hi
-    exact (rel_abs_dist_le_qDist s (t i)).mono fun a _ b _ hab ↦
-      ((le_abs_self _).trans hab).trans_lt hi
+/-- The matching distance makes the unordered tuples of points of a pseudometric space a
+pseudometric space. Its topology is the quotient topology of `Sym.instTopologicalSpace`. -/
+noncomputable instance instPseudoMetricSpace : PseudoMetricSpace (Sym α n) :=
+  ((isQuotientMap_ofFn.comp
+    (PiLp.homeomorph 2 fun _ : Fin n ↦ α).isQuotientMap).orbitRelQuotientHomeomorph
+      (G := (Equiv.Perm (Fin n))ᵈᵐᵃ) fun _ _ ↦ by
+        exact (mk_toLp_eq_mk_toLp_iff.symm.trans Quotient.eq).trans
+          orbitRel_apply).symm.isInducing.comapPseudoMetricSpace
 
-/-- On one-point tuples the Lipschitz property for the matching distance is the usual one. -/
-@[simp↓]
-theorem qLipschitzOnWith_oneEquiv_iff {X : Type*} [PseudoMetricSpace X] {C : ℝ≥0} {f : X → α}
-    {B : Set X} : QLipschitzOnWith C (fun x ↦ oneEquiv (f x)) B ↔ LipschitzOnWith C f B := by
-  simp only [qLipschitzOnWith_iff, qDist_oneEquiv, abs_dist, lipschitzOnWith_iff_dist_le_mul]
+/-- The distance of the pseudometric space `Sym α n` is the matching distance. -/
+theorem dist_eq_qDist (s t : Sym α n) : dist s t = qDist s t := by
+  obtain ⟨f, rfl⟩ := ofFn_surjective s
+  obtain ⟨g, rfl⟩ := ofFn_surjective t
+  rw [qDist_ofFn]
+  -- the instance is pulled back, so its distance is by definition that of the images
+  exact congrArg₂ (dist (α := orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α)))
+    (Topology.IsQuotientMap.orbitRelQuotientHomeomorph_symm_apply _ _ (toLp 2 f))
+    (Topology.IsQuotientMap.orbitRelQuotientHomeomorph_symm_apply _ _ (toLp 2 g))
 
-/-- A map that is Lipschitz on a set for the matching distance is continuous on it. -/
-theorem QLipschitzOnWith.continuousOn {X : Type*} [PseudoMetricSpace X] {C : ℝ≥0}
-    {f : X → Sym α n} {B : Set X} (h : QLipschitzOnWith C f B) : ContinuousOn f B := by
-  refine fun x hx ↦ tendsto_nhds_iff_tendsto_qDist.2 (squeeze_zero' (.of_forall fun _ ↦
-    qDist_nonneg _ _) (eventually_mem_nhdsWithin.mono fun y hy ↦ h.qDist_le hx hy) ?_)
-  have hc : Continuous fun y ↦ C * dist x y := by fun_prop
-  simpa only [dist_self, mul_zero] using (hc.tendsto x).mono_left nhdsWithin_le_nhds
+/-- For a metric space `α` the matching distance makes `Sym α n` a metric space. -/
+noncomputable instance instMetricSpace {β : Type*} [MetricSpace β] : MetricSpace (Sym β n) :=
+  .ofT0PseudoMetricSpace _
 
 /-- In a metric space the matching distance separates unordered tuples. -/
 @[simp]
 theorem qDist_eq_zero_iff {β : Type*} [MetricSpace β] {s t : Sym β n} :
     qDist s t = 0 ↔ s = t := by
-  obtain ⟨f, rfl⟩ := ofFn_surjective s
-  obtain ⟨g, rfl⟩ := ofFn_surjective t
-  have : Finite (Equiv.Perm (Fin n))ᵈᵐᵃ := .of_equiv _ DomMulAct.mk
-  rw [qDist_ofFn, orbitRel.Quotient.dist_mk_mk_eq_zero_iff (Set.finite_range _).isClosed,
-    mk_toLp_eq_mk_toLp_iff]
+  rw [← dist_eq_qDist, dist_eq_zero]
 
 /-- In a seminormed additive commutative group the squared matching distance is the minimum
 sum of squared displacements over permutations of the second tuple. -/
@@ -345,5 +303,60 @@ theorem isLeast_qDist_sq_norm {E : Type*} [SeminormedAddCommGroup E] (f g : Fin 
     IsLeast (Set.range fun σ : Equiv.Perm (Fin n) ↦ ∑ i, ‖f i - g (σ i)‖ ^ 2)
       (qDist (ofFn f) (ofFn g) ^ 2) := by
   simpa only [dist_eq_norm] using isLeast_qDist_sq f g
+
+/-! ### Lipschitz maps -/
+
+section Lipschitz
+
+variable {X : Type*} [PseudoEMetricSpace X] {C : ℝ≥0} {B : Set X}
+
+/-- Transport along an equality of lengths does not affect the Lipschitz property. -/
+@[simp]
+theorem lipschitzOnWith_cast_iff {m : ℕ} {f : X → Sym α n} (h : n = m) :
+    LipschitzOnWith C (fun x ↦ Sym.cast h (f x)) B ↔ LipschitzOnWith C f B := by
+  simp only [LipschitzOnWith, edist_dist, dist_eq_qDist, qDist_cast]
+
+/-- Every map into tuples of no points is Lipschitz, with any constant. -/
+@[simp]
+theorem lipschitzOnWith_of_card_zero (f : X → Sym α 0) : LipschitzOnWith C f B :=
+  fun x _ y _ ↦ by simp [Subsingleton.elim (f x) (f y)]
+
+/-- For `0 < n`, the map `x ↦ {p x, …, p x}` with `n` copies of `p x` is Lipschitz with constant `C`
+exactly when `p` is Lipschitz with constant `C / √n`. -/
+theorem lipschitzOnWith_replicate_iff (hn : 0 < n) {p : X → α} :
+    LipschitzOnWith C (fun x ↦ replicate n (p x)) B ↔ LipschitzOnWith (C / NNReal.sqrt n) p B := by
+  have h : NNReal.sqrt n ≠ 0 := by simpa using hn.ne'
+  have hedist (a b : α) : edist (replicate n a) (replicate n b) = NNReal.sqrt n * edist a b := by
+    rw [edist_dist, edist_dist, dist_eq_qDist, qDist_replicate, abs_dist,
+      ENNReal.ofReal_mul (Real.sqrt_nonneg _), ← NNReal.coe_natCast, ← Real.coe_sqrt,
+      ENNReal.ofReal_coe_nnreal]
+  simp only [LipschitzOnWith, hedist, ENNReal.coe_div h, ENNReal.mul_div_right_comm.symm,
+    ENNReal.le_div_iff_mul_le (.inl (ENNReal.coe_ne_zero.2 h)) (.inl ENNReal.coe_ne_top),
+    mul_comm (edist (p _) (p _))]
+
+/-- On one-point tuples the Lipschitz property for the matching distance is the usual one. -/
+@[simp↓]
+theorem lipschitzOnWith_oneEquiv_iff {f : X → α} :
+    LipschitzOnWith C (fun x ↦ oneEquiv (f x)) B ↔ LipschitzOnWith C f B := by
+  simp only [LipschitzOnWith, edist_dist, dist_eq_qDist, qDist_oneEquiv, abs_dist]
+
+/-- The concatenation of two Lipschitz maps into unordered tuples is Lipschitz, with constant the
+square root of the sum of the squares of their constants, which is at most their sum. -/
+theorem _root_.LipschitzOnWith.sym_append {m : ℕ} {D : ℝ≥0} {f : X → Sym α m} {g : X → Sym α n}
+    (hf : LipschitzOnWith C f B) (hg : LipschitzOnWith D g B) :
+    LipschitzOnWith (NNReal.sqrt (C ^ 2 + D ^ 2)) (fun x ↦ (f x).append (g x)) B := by
+  intro x hx y hy
+  have hsq : edist ((f x).append (g x)) ((f y).append (g y)) ^ 2 ≤
+      edist (f x) (f y) ^ 2 + edist (g x) (g y) ^ 2 := by
+    simp only [edist_dist, dist_eq_qDist, ← ENNReal.ofReal_pow (qDist_nonneg _ _),
+      ← ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _)]
+    exact ENNReal.ofReal_le_ofReal (qDist_append_append_sq_le _ _ _ _)
+  refine (ENNReal.pow_le_pow_left_iff two_ne_zero).1 (hsq.trans ?_)
+  rw [mul_pow, ← ENNReal.coe_pow, NNReal.sq_sqrt, ENNReal.coe_add, ENNReal.coe_pow, ENNReal.coe_pow,
+    add_mul, ← mul_pow, ← mul_pow]
+  gcongr
+  exacts [hf hx hy, hg hx hy]
+
+end Lipschitz
 
 end Sym

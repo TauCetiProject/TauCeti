@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.Defs
-import Mathlib.Data.Finset.Card
 import Mathlib.Order.SuccPred.IntervalSucc
 import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Positivity
@@ -29,9 +28,9 @@ Taking `U = log X` and `T` a set of logarithms gives a window `[Y, Y ^ 2]` below
 that avoids finitely many exceptional values.
 
 For `b ≥ 1`, the `n + 1` intervals `[bᵏ, bᵏ⁺¹)`, `k ≤ n`, are pairwise disjoint, so the values
-`f a` of a multiset `s` of `n` points miss one of them. With `f a = ‖z - a‖` this selects an annulus
-`bᵏ ≤ ‖w - z‖ < bᵏ⁺¹` about `z` containing no point of `s`, which is how scales free of zeros are
-chosen around a point in estimates for vortices.
+`f a` of a multiset `s` of `n` points miss one of them. With `f a = ‖z - a‖` this selects an
+annulus `bᵏ ≤ ‖w - z‖ < bᵏ⁺¹` about `z` containing no point of `s`, which is how scales free of
+zeros are chosen around a point in estimates for vortices.
 
 ## Main results
 
@@ -104,8 +103,10 @@ namespace Multiset
 theorem exists_le_card_forall_notMem_Ico_pow {α R : Type*} [Semiring R] [LinearOrder R]
     [IsOrderedRing R] (s : Multiset α) (f : α → R) {b : R} (hb : 1 ≤ b) :
     ∃ k ≤ card s, ∀ a ∈ s, f a ∉ Set.Ico (b ^ k) (b ^ (k + 1)) := by
-  simpa [Nat.lt_succ_iff] using exists_mem_forall_notMem_of_card_lt (s := s)
-    (T := Finset.range (card s + 1)) (by simp) (I := fun k ↦ f ⁻¹' Set.Ico (b ^ k) (b ^ (k + 1)))
+  classical
+  simpa [Nat.lt_succ_iff] using Finset.exists_mem_forall_notMem_of_card_lt (S := s.toFinset)
+    (T := Finset.range (card s + 1)) (by simpa [Nat.lt_succ_iff] using toFinset_card_le s)
+    (I := fun k ↦ f ⁻¹' Set.Ico (b ^ k) (b ^ (k + 1)))
     fun _ _ _ _ h ↦ (Monotone.pairwise_disjoint_on_Ico_succ (pow_right_mono₀ hb) h).preimage f
 
 end Multiset

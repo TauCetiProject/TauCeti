@@ -12,9 +12,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Add
 # The crossing map is differentiable but not strongly differentiable
 
 The two-valued map `x ↦ {x, -x}` on `ℝ` consists of two smooth sheets crossing at `0`. It is
-differentiable at `0`, with first jet `{(0, id), (0, -id)}`, but not strongly differentiable there:
-a common linear part `L` at the double value `0` would put both `x` and `-x` within `o(|x|)` of
-`L x`. So the two notions of differentiability of a multiple-valued map differ, and the null set
+differentiable at `0`, with a first jet `{(0, id), (0, -id)}`, but not strongly differentiable
+there: a common linear part `L` at the double value `0` would put both `x` and `-x` within `o(|x|)`
+of `L x`. So the two notions of differentiability of a multiple-valued map differ, and the null set
 excepted by Rademacher's theorem, which gives strong differentiability, can contain points where
 smooth sheets cross.
 
