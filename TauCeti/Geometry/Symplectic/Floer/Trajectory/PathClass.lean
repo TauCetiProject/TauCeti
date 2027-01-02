@@ -95,6 +95,12 @@ noncomputable def FloerModuliSpace.pathClass (q : FloerModuliSpace ω H J x y) :
     Path.Homotopic.Quotient (orbitCircleLoop x) (orbitCircleLoop y) :=
   q.toFreeLoopFloerModuliSpace.pathClass
 
+/-- The path class of a point of the moduli space is the path class of its point of the free-loop
+moduli space. -/
+theorem FloerModuliSpace.pathClass_def (q : FloerModuliSpace ω H J x y) :
+    q.pathClass = q.toFreeLoopFloerModuliSpace.pathClass :=
+  (rfl)
+
 /-- The path class of the class of a Floer trajectory is the class of its path of loops. -/
 @[simp]
 theorem FloerModuliSpace.pathClass_mk (u : floerTrajectorySpace ω H J x y) :
