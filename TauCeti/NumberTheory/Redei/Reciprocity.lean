@@ -9,9 +9,8 @@ public import TauCeti.NumberTheory.Redei.MinimalRamification
 public import TauCeti.NumberTheory.Redei.Symbol
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.CharP.Quotient
+import TauCeti.Data.Int.Factorization.Basic
 import TauCeti.Data.ZMod.IntUnitsPower
-import TauCeti.FieldTheory.IntermediateField.Quadratic
-import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
 import TauCeti.NumberTheory.Redei.Existence
 import TauCeti.NumberTheory.Redei.LocalComparison.Real
@@ -62,28 +61,6 @@ namespace TauCeti
 namespace IsRedeiAdmissible
 
 variable {a b c : ℤ} {F F' : Type*} [Field F] [Algebra ℚ F] [Field F'] [Algebra ℚ F']
-
-/-- The contributions of the primes dividing `b c` to `f` at the primes dividing `c` and to `g` at
-the primes dividing `b` add up to the sums of `f` over the primes dividing `c` and of `g` over the
-primes dividing `b`. -/
-private theorem sum_primeFactors_mul_ite {M : Type*} [AddCommMonoid M] {b c : ℤ} (hb : b ≠ 0)
-    (hc : c ≠ 0) (f g : ℕ → M) :
-    ∑ p ∈ (b * c).natAbs.primeFactors,
-        ((if (p : ℤ) ∣ c then f p else 0) + if (p : ℤ) ∣ b then g p else 0) =
-      (∑ p ∈ c.natAbs.primeFactors, f p) + ∑ p ∈ b.natAbs.primeFactors, g p := by
-  classical
-  have hmem {p : ℕ} (hp : p.Prime) {n : ℤ} (hn : n ≠ 0) :
-      (p : ℤ) ∣ n ↔ p ∈ n.natAbs.primeFactors := by
-    simp [Nat.mem_primeFactors, hp, Int.natCast_dvd, hn]
-  have hfilter {n : ℤ} (hn : n ≠ 0) (hnS : n ∣ b * c) :
-      {p ∈ (b * c).natAbs.primeFactors | ((p : ℕ) : ℤ) ∣ n} = n.natAbs.primeFactors := by
-    ext p
-    rw [Finset.mem_filter]
-    refine ⟨fun ⟨hpS, hpn⟩ ↦ (hmem (Nat.prime_of_mem_primeFactors hpS) hn).mp hpn, fun hp ↦
-      ⟨Nat.primeFactors_mono (Int.natAbs_dvd_natAbs.mpr hnS) (by simp [hb, hc]) hp,
-        (hmem (Nat.prime_of_mem_primeFactors hp) hn).mpr hp⟩⟩
-  rw [Finset.sum_add_distrib, ← Finset.sum_filter, ← Finset.sum_filter,
-    hfilter hc (dvd_mul_left c b), hfilter hb (dvd_mul_right b c)]
 
 /-- **The product of the finite Hilbert symbols.** For `β = x + y √a` and `γ = x' + y' √a` in
 `L = ℚ(√a)`, where `F` and `F'` are minimally ramified for `(a, b)` and `(a, c)` at `(x, y, z)` and
@@ -136,7 +113,7 @@ private theorem finprod_hilbertSymbol_eq (h : IsRedeiAdmissible a b c) {L : Type
       (hasFiniteMulSupport_hilbertSymbol_unitAtFinitePlace β γ),
     finprod_eq_prod_of_mulSupport_subset _ hsupp,
     Finset.prod_congr rfl fun p hp ↦ hprime p (Nat.prime_of_mem_primeFactors hp),
-    Finset.prod_uzpow_eq_uzpow_sum, sum_primeFactors_mul_ite hb0 hc0]
+    Finset.prod_uzpow_eq_uzpow_sum, Int.sum_primeFactors_mul_ite hb0 hc0]
 
 /-- **Rédei reciprocity at given points**, with the quadratic field `L = ℚ(√a)` given. -/
 private theorem redeiValue_eq_redeiValue_of_isMinRamifiedOf (h : IsRedeiAdmissible a b c)
@@ -159,9 +136,8 @@ private theorem redeiValue_eq_redeiValue_of_isMinRamifiedOf (h : IsRedeiAdmissib
     (eq_neg_one_uzpow_iff _ (archDefect F c + archDefect F' b)).mpr
       (h.prod_hilbertSymbol_unitAtRealPlace_eq_one_iff hL hα rfl rfl hF.isConicFieldOf
         hF'.isConicFieldOf), ← uzpow_add, neg_one_uzpow_eq_one_iff] at key
-  have h2 : (2 : ZMod 2) = 0 := rfl
-  rw [redeiValue_def, redeiValue_def]
-  linear_combination key - (∑ p ∈ b.natAbs.primeFactors, splitDefect F' p + archDefect F' b) * h2
+  rw [redeiValue_def, redeiValue_def, ← CharTwo.add_eq_zero, add_add_add_comm]
+  exact key
 
 /-- **Rédei reciprocity.** Let `(a, b, c)` be an admissible triple, and let `F` and `F'` be
 minimally ramified for `(a, b)` and `(a, c)`. Then the Rédei value of `F` at `c` equals the Rédei
