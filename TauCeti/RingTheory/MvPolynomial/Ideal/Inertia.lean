@@ -66,6 +66,7 @@ attribute [local instance] gradedAlgebra
 /-- The inertia ideal of a family of homogeneous polynomials is homogeneous. -/
 theorem isHomogeneous_inertiaIdeal (hf : ∀ i, ∃ n, (f i).IsHomogeneous n) :
     (inertiaIdeal f).IsHomogeneous (homogeneousSubmodule σ A) := by
+  rw [inertiaIdeal_def]
   refine .iSup fun n ↦
     .colon (Ideal.homogeneous_span _ _ ?_) (.pow (Ideal.homogeneous_span _ _ ?_) n)
   · rintro _ ⟨i, rfl⟩
