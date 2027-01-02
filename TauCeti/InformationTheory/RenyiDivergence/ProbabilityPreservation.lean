@@ -10,10 +10,11 @@ public import TauCeti.InformationTheory.RenyiDivergence.Basic
 /-!
 # From a Rényi bound to probabilities of events
 
-A finite Rényi divergence of order `α ≥ 1` of `P` from `Q` controls the probability under `P` of
+A finite Rényi divergence of order `α > 1` of `P` from `Q` controls the probability under `P` of
 every event by its probability under `Q`:
-`P(A) ≤ (exp (D_α(P ‖ Q)) Q(A))^((α-1)/α)` (*probability preservation*). It follows that for
-`α > 1` a bound `D_α(P ‖ Q) ≤ ρ` gives, for every `δ > 0`, the inequality
+`P(A) ≤ (exp (D_α(P ‖ Q)) Q(A))^((α-1)/α)` (*probability preservation*; at `α = 1` the inequality
+holds but only says `P(A) ≤ 1`). It follows that for `α > 1` a bound `D_α(P ‖ Q) ≤ ρ` gives, for
+every `δ > 0`, the inequality
 `P(A) ≤ exp (ρ + log (1/δ) / (α - 1)) Q(A) + δ`, which has the form of the inequality of
 `(ε, δ)`-differential privacy.
 

@@ -63,7 +63,8 @@ variable {𝒟 Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z] {Adj : 𝒟 
 
 /-- `(α, ε)`-**Rényi differential privacy** of a mechanism `M` for an adjacency relation `Adj` on
 data sets: the Rényi divergence of order `α` between the laws of the releases at adjacent data sets
-is at most `ε`. -/
+is at most `ε`. At the orders `0` and `1`, `TauCeti.renyiDiv` vanishes on probability measures by
+convention, so the predicate is no privacy guarantee there. -/
 def IsRenyiDP (Adj : 𝒟 → 𝒟 → Prop) (M : 𝒟 → Measure Y) (α : ℝ) (ε : ℝ≥0) : Prop :=
   ∀ D D', Adj D D' → renyiDiv α (M D) (M D') ≤ ε
 
@@ -83,8 +84,8 @@ theorem IsRenyiDP.mono (h : IsRenyiDP Adj M α ε) (hε : ε ≤ ε') : IsRenyiD
   fun _ _ hD ↦ (h.renyiDiv_le hD).trans (ENNReal.coe_le_coe.2 hε)
 
 /-- A constant mechanism with a probability measure as its value is `(α, ε)`-private. -/
-theorem _root_.MeasureTheory.Measure.isRenyiDP_const (Adj : 𝒟 → 𝒟 → Prop) (ν : Measure Y)
-    [IsProbabilityMeasure ν] (α : ℝ) (ε : ℝ≥0) : IsRenyiDP Adj (fun _ ↦ ν) α ε :=
+theorem _root_.MeasureTheory.Measure.isRenyiDP_const (ν : Measure Y) [IsProbabilityMeasure ν]
+    (Adj : 𝒟 → 𝒟 → Prop) (α : ℝ) (ε : ℝ≥0) : IsRenyiDP Adj (fun _ ↦ ν) α ε :=
   fun _ _ _ ↦ by simp
 
 /-- **Post-processing**: applying a Markov kernel to the release of an `(α, ε)`-Rényi
@@ -152,7 +153,7 @@ theorem renyiDiv_gaussianMechanism {ι : Type*} [Fintype ι] (f : 𝒟 → ι �
 /-- **The Gaussian mechanism** (Mironov, Corollary 3). If the Euclidean sensitivity of the query
 `f` over adjacent data sets is at most `Δ`, then the Gaussian mechanism with standard deviation
 `s ≠ 0` is `(α, α Δ² / (2 s²))`-Rényi differentially private. The order `α` is arbitrary; as
-for `TauCeti.IsRenyiDP`, the guarantee is meant for `α > 0`. -/
+for `TauCeti.IsRenyiDP`, this is a privacy guarantee for `α > 0`, `α ≠ 1`. -/
 theorem isRenyiDP_gaussianMechanism {ι : Type*} [Fintype ι] (f : 𝒟 → ι → ℝ) {Δ : ℝ} {s : ℝ≥0}
     (hs : s ≠ 0) (hsens : ∀ D D', Adj D D' → √(∑ j, (f D j - f D' j) ^ 2) ≤ Δ) :
     IsRenyiDP Adj (gaussianMechanism f s) α (α * Δ ^ 2 / (2 * s ^ 2)).toNNReal := by
