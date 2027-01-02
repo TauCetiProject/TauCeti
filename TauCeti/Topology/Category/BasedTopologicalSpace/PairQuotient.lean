@@ -16,7 +16,8 @@ two based maps of the cofiber sequence `A → X → X/A`:
 
 * the subspace `A`, based at the basepoint of `X`
   (`TauCeti.BasedTopologicalSpace.ofSubset`), with its inclusion into `X`
-  (`TauCeti.BasedTopologicalSpace.ofSubsetι`);
+  (`TauCeti.BasedTopologicalSpace.ofSubsetι`) and into larger subspaces
+  (`TauCeti.BasedTopologicalSpace.ofSubsetHomOfLE`);
 * the pointed quotient `X/A` (`TauCeti.BasedTopologicalSpace.pairQuotient`), the quotient
   `TopPair.ordinaryPairQuotient` of the pair `(X, A)` based at the collapsed point, with the
   collapse map `X → X/A` (`TauCeti.BasedTopologicalSpace.pairQuotientπ`).
@@ -62,6 +63,39 @@ def ofSubsetι (hA : X.basepoint ∈ A) : ofSubset X A hA ⟶ X :=
 lemma ofSubsetι_apply (hA : X.basepoint ∈ A) (a : A) :
     DFunLike.coe (F := Hom (ofSubset X A hA) X) (ofSubsetι X hA) a = a :=
   (rfl)
+
+/-- The inclusion `A ⟶ B` of a subspace containing the basepoint into a larger one, a based map. -/
+def ofSubsetHomOfLE {B : Set X.carrier} (hA : X.basepoint ∈ A) (h : A ⊆ B) :
+    ofSubset X A hA ⟶ ofSubset X B (h hA) :=
+  ⟨ContinuousMap.inclusion h, rfl⟩
+
+@[simp]
+lemma ofSubsetHomOfLE_apply {B : Set X.carrier} (hA : X.basepoint ∈ A) (h : A ⊆ B) (a : A) :
+    DFunLike.coe (F := Hom (ofSubset X A hA) (ofSubset X B (h hA))) (ofSubsetHomOfLE X hA h) a =
+      Set.inclusion h a :=
+  (rfl)
+
+/-- The inclusion of a subspace into itself is the identity. -/
+@[simp]
+lemma ofSubsetHomOfLE_refl (hA : X.basepoint ∈ A) :
+    ofSubsetHomOfLE X hA subset_rfl = 𝟙 (ofSubset X A hA) :=
+  Hom.ext <| ContinuousMap.ext fun a ↦ (Set.inclusion_self a).trans (Hom.id_apply a).symm
+
+/-- Inclusions of subspaces compose. -/
+@[reassoc]
+lemma ofSubsetHomOfLE_comp {B C : Set X.carrier} (hA : X.basepoint ∈ A) (h : A ⊆ B) (h' : B ⊆ C) :
+    ofSubsetHomOfLE X hA h ≫ ofSubsetHomOfLE X (h hA) h' = ofSubsetHomOfLE X hA (h.trans h') :=
+  Hom.ext <| ContinuousMap.ext fun a ↦ (Hom.comp_apply _ _ a).trans <|
+    DFunLike.congr_fun (ContinuousMap.inclusion_comp_inclusion h' h) a
+
+/-- The inclusion of a subspace into a larger one, followed by the inclusion of the larger one into
+the whole space, is the inclusion of the smaller one. -/
+@[reassoc]
+lemma ofSubsetHomOfLE_comp_ofSubsetι {B : Set X.carrier} (hA : X.basepoint ∈ A) (h : A ⊆ B) :
+    ofSubsetHomOfLE X hA h ≫ ofSubsetι X (h hA) = ofSubsetι X hA :=
+  Hom.ext <| ContinuousMap.ext fun a ↦ (Hom.comp_apply _ _ a).trans <|
+    (ofSubsetι_apply X (h hA) _).trans <|
+      (Set.coe_inclusion h a).trans (ofSubsetι_apply X hA a).symm
 
 /-- The **pointed quotient** `X/A` of a based space by a subset, based at the collapsed point.
 For `A` empty it is `X` with a disjoint basepoint added. -/
