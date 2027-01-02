@@ -121,7 +121,9 @@ gluing lemma consumes.
   against a finite measure of finite first moment;
 * `TauCeti.HasFiniteMoment.memLp_id` — on a seminormed additive group, a finite measure of finite
   `p`-moment has the identity in `L^p`, and `TauCeti.memLp_of_hasFiniteMoment_map` reads this off
-  for a function from its law; `TauCeti.integrable_norm_sub_sq_of_hasFiniteMoment` deduces that the
+  for a function from its law; `TauCeti.wassersteinEDist_map_ne_top_iff_memLp` — the law of a
+  function is at finite `W_p`-distance from a law of finite `p`-moment exactly when the function is
+  in `L^p`; `TauCeti.integrable_norm_sub_sq_of_hasFiniteMoment` deduces that the
   quadratic cost is integrable against a coupling of laws of finite second moment, and
   `TauCeti.lintegral_edist_sq_eq_ofReal_integral` rewrites its transport integral as a real one;
 * `TauCeti.wassersteinEDist_rpow_eq_transportCost` and
@@ -1073,6 +1075,17 @@ theorem memLp_of_hasFiniteMoment_map {α : Type*} [MeasurableSpace α] {π : Mea
     [IsFiniteMeasure π] {f : α → E} (hf : AEMeasurable f π) (h : HasFiniteMoment q (π.map f)) :
     MemLp f q π :=
   h.memLp_id.comp_of_map hf
+
+/-- The law of a function `f` under a probability measure is at finite `p`-Wasserstein distance from
+a probability measure with finite `p`-moment exactly when `f` is in `L^p`. -/
+theorem wassersteinEDist_map_ne_top_iff_memLp {α : Type*} [MeasurableSpace α] {P : Measure α}
+    [IsProbabilityMeasure P] {f : α → E} {ν : Measure E} [IsProbabilityMeasure ν]
+    (hf : AEMeasurable f P) (hν : HasFiniteMoment p ν) :
+    wassersteinEDist p (P.map f) ν ≠ ∞ ↔ MemLp f p P := by
+  rw [wassersteinEDist_comm measurable_edist,
+    ← hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment measurable_edist hν,
+    hasFiniteMoment_iff_memLp_id, memLp_map_measure_iff aestronglyMeasurable_id hf,
+    Function.id_comp]
 
 end NormedMoment
 
