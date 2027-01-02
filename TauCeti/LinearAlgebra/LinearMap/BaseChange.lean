@@ -33,10 +33,15 @@ The algebra homomorphism `Module.End.baseChangeHom` is given by `LinearMap.baseC
 If the composites of linear maps in two sets `s` and `t` lie in `u`, the same holds for the spans
 over `A` of their extensions of scalars (`LinearMap.comp_mem_span_image_baseChangeHom`).
 
-When the coefficient algebra is faithfully flat, extension of scalars is injective on linear
-maps (`LinearMap.baseChange_injective`). Faithful flatness therefore permits checking equality of
-linear maps after extension of scalars; in particular only the identity extends to the identity
-(`LinearEquiv.baseChange_eq_one_iff`).
+If the canonical map `N → A ⊗[R] N` is injective, extension of scalars is injective on `R`-linear
+maps into `N` (`LinearMap.baseChange_injective_of_injective`); in particular such a map vanishes if
+and only if its extension of scalars to `A` vanishes
+(`LinearMap.baseChange_eq_zero_iff_of_injective`).
+
+When the coefficient algebra is faithfully flat, this applies to every `N`, so extension of scalars
+is injective on linear maps (`LinearMap.baseChange_injective`). Faithful flatness therefore permits
+checking equality of linear maps after extension of scalars; in particular only the identity extends
+to the identity (`LinearEquiv.baseChange_eq_one_iff`).
 
 For a finitely generated projective `R`-module `V` and a finitely generated projective `A`-module
 `E`, an `R`-linear map `c : V → End_A E` extends `A`-linearly to `A ⊗[R] V`, and the finite
@@ -154,6 +159,23 @@ namespace LinearMap
 universe u v w x
 
 variable {R : Type u} {A : Type v} {M : Type w} {N : Type x}
+
+/-- Extension of scalars is injective on linear maps into `N`, provided the canonical map
+`n ↦ 1 ⊗ₜ n` is injective on `N`. -/
+theorem baseChange_injective_of_injective [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (hinj : Function.Injective (TensorProduct.mk R A N 1)) :
+    Function.Injective (baseChange A : (M →ₗ[R] N) → A ⊗[R] M →ₗ[A] A ⊗[R] N) :=
+  fun _ _ h ↦ LinearMap.ext fun m ↦ hinj (by simpa using LinearMap.congr_fun h (1 ⊗ₜ[R] m))
+
+/-- A linear map vanishes after extension of scalars if and only if it vanishes, provided
+the canonical map `n ↦ 1 ⊗ₜ n` is injective on the target module. -/
+theorem baseChange_eq_zero_iff_of_injective [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {f : M →ₗ[R] N}
+    (hinj : Function.Injective (TensorProduct.mk R A N 1)) :
+    f.baseChange A = 0 ↔ f = 0 := by
+  rw [← baseChange_zero, (baseChange_injective_of_injective hinj).eq_iff]
+
 variable [CommRing R] [Ring A] [Algebra R A]
 variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
 variable [Module.FaithfullyFlat R A]
@@ -166,13 +188,10 @@ that `A` is merely faithful over `R` and that the *target* module `N` is flat ov
 flatness of the coefficient algebra asks nothing of `N`. -/
 theorem baseChange_injective :
     Function.Injective (baseChange A : (M →ₗ[R] N) → A ⊗[R] M →ₗ[A] A ⊗[R] N) := by
-  intro f g h
   -- A module over a ring is an additive group, so differences in `N` are available.
   let : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
-  refine LinearMap.ext fun m ↦ ?_
-  have hm := LinearMap.congr_fun h ((1 : A) ⊗ₜ[R] m)
-  rwa [baseChange_tmul, baseChange_tmul, ← sub_eq_zero, ← TensorProduct.tmul_sub,
-    Module.FaithfullyFlat.one_tmul_eq_zero_iff, sub_eq_zero] at hm
+  refine baseChange_injective_of_injective ((injective_iff_map_eq_zero _).2 fun n hn ↦ ?_)
+  exact (Module.FaithfullyFlat.one_tmul_eq_zero_iff R N n).1 hn
 
 end LinearMap
 
