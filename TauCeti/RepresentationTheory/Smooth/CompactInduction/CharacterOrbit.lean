@@ -362,7 +362,7 @@ theorem compactInductionInclusion_coinvariantsKerEquivCompactInduction
 
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]
-theorem coinvariantsMk_apply_compactInductionInclusion
+theorem whittakerCoinvariantsMk_apply_compactInductionInclusion
     (f : (ρ.toWhittakerCoinvariants h.apply_conjNormal_of_mem).compactInduction.toSubmodule)
     (g : G) :
     WhittakerCoinvariants.mk (ρ.comp N.subtype) θ
@@ -380,7 +380,7 @@ theorem compactInductionInclusion_eq_iff
       ∀ g, WhittakerCoinvariants.mk (ρ.comp N.subtype) θ (ρ g v) = f.val.val g := by
   refine ⟨?_, fun ⟨hv, hf⟩ ↦ ?_⟩
   · rintro rfl
-    refine ⟨?_, h.coinvariantsMk_apply_compactInductionInclusion ρ hL hq f⟩
+    refine ⟨?_, h.whittakerCoinvariantsMk_apply_compactInductionInclusion ρ hL hq f⟩
     obtain ⟨v, rfl⟩ := EquivLike.surjective (h.coinvariantsKerEquivCompactInduction ρ hL hq) f
     rw [compactInductionInclusion_coinvariantsKerEquivCompactInduction]
     exact v.property
@@ -393,8 +393,8 @@ theorem compactInductionInclusion_eq_iff
 theorem compactInductionInclusion_injective :
     Injective (h.compactInductionInclusion ρ hL hq) := fun f f' hf ↦
   Subtype.ext <| Subtype.ext <| funext fun g ↦ by
-    rw [← h.coinvariantsMk_apply_compactInductionInclusion ρ hL hq, hf,
-      coinvariantsMk_apply_compactInductionInclusion]
+    rw [← h.whittakerCoinvariantsMk_apply_compactInductionInclusion ρ hL hq, hf,
+      whittakerCoinvariantsMk_apply_compactInductionInclusion]
 
 /-- **The Bernstein–Zelevinsky exact sequence**: if the orbit of `θ` consists of the nonzero points
 of `Y`, then the image of `c-Ind_H^G V_{N,θ}` in `V` is the kernel of `V → V_N`. -/

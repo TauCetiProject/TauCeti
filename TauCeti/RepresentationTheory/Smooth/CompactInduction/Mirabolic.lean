@@ -122,13 +122,13 @@ noncomputable def compactInductionInclusion :
 
 /-- The function `f` in the compact induction is `g ↦ [ρ g v]` for its image `v` in `V`. -/
 @[simp]
-theorem coinvariantsMk_apply_compactInductionInclusion
+theorem whittakerCoinvariantsMk_apply_compactInductionInclusion
     (f : (ρ.toWhittakerCoinvariants
       (isOpenCharacterOrbit ψ hy₀).apply_conjNormal_of_mem).compactInduction.toSubmodule)
     (g : mirabolicGL F n) :
     Representation.WhittakerCoinvariants.mk (ρ.comp (block F n).ker.subtype) (unipotentChar ψ y₀)
       (ρ g (compactInductionInclusion h0 h1 hψ hy₀ ρ f)) = f.val.val g :=
-  (isOpenCharacterOrbit ψ hy₀).coinvariantsMk_apply_compactInductionInclusion ρ _ _ f g
+  (isOpenCharacterOrbit ψ hy₀).whittakerCoinvariantsMk_apply_compactInductionInclusion ρ _ _ f g
 
 /-- The image of `f` in `V` is the only vector `v` with zero class in `V_U` and `[ρ g v] = f g` for
 all `g`. -/
