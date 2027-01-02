@@ -20,9 +20,9 @@ is measured in the velocity gradient and the pressure, both in L². We apply
 `TauCeti.exists_stokes_rate` with the uniform stability theorems for the two pairs.
 
 The projection acts on all H¹₀ velocities and L² pressures. The error estimate
-requires a mean-zero pressure and the stated higher Sobolev regularity. For a
-solution of the unit-viscosity Stokes equations the projected pair is the discrete
-solution by `TauCeti.isRitzProjection_stokesForm_iff`.
+applies to any pair satisfying the Ritz equations for data with mean-zero pressure
+and the stated higher Sobolev regularity. For a solution of the unit-viscosity Stokes
+equations the projected pair is the discrete solution by `TauCeti.isRitzProjection_stokesForm_iff`.
 
 ## References
 
@@ -64,12 +64,14 @@ theorem existsUnique_stokesProjection_with_error_le [IsFiniteMeasure μ]
     (hS : ∀ n, (T n).lagrangeSubmoduleW1p0 k Ω 2 ≤ S n)
     (hQ : ∀ n, ∀ q ∈ (T n).lagrangeSubmoduleW1p m Ω 2,
       (∫ x in (Ω : Set E), W1p.value q x) = 0 → q ∈ Q n) :
-    ∃ C ≥ (0 : ℝ), ∀ n, ∃! R : Z →L[ℝ] Z,
-      (∀ x, IsRitzProjection Ω.stokesForm ((S n).stokesSpace (Q n)) x (R x)) ∧
-      ∀ (u : Fin d → V) (w : Fin d → Wkp volume Ω 2 (s + 2)) (p : Wkp volume Ω 2 (s + 1)),
+    ∃ C ≥ (0 : ℝ), ∀ n,
+      (∃! R : Z →L[ℝ] Z, ∀ x, IsRitzProjection Ω.stokesForm
+        ((S n).stokesSpace (Q n)) x (R x)) ∧
+      ∀ (u : Fin d → V) (w : Fin d → Wkp volume Ω 2 (s + 2)) (p : Wkp volume Ω 2 (s + 1))
+        (y : Z),
         (∀ i, Wkp.firstOrder (s + 1) (w i) = (u i : H)) →
         (∫ x in (Ω : Set E), Wkp.value (s + 1) p x) = 0 →
-        let y := R (u, Wkp.value (s + 1) p)
+        IsRitzProjection Ω.stokesForm ((S n).stokesSpace (Q n)) (u, Wkp.value (s + 1) p) y →
         ‖G(u) - G(y.1)‖ + ‖Wkp.value (s + 1) p - y.2‖ ≤ C * (T n).meshSize ^ (s + 1) *
           (Real.sqrt (∑ i, Wkp.seminorm (s + 2) (s + 2) le_rfl (w i) ^ 2) +
             Wkp.seminorm (s + 1) (s + 1) le_rfl p) := by
@@ -78,10 +80,9 @@ theorem existsUnique_stokesProjection_with_error_le [IsFiniteMeasure μ]
   refine ⟨C, hC, fun n ↦ ?_⟩
   have hnd := h.eq_zero_of_forall_stokesForm_eq_zero n
   obtain ⟨R, hR⟩ := exists_continuousLinearMap_isRitzProjection _ _ hnd
-  refine ⟨R, ⟨hR, ?_⟩, fun R' hR' ↦ ContinuousLinearMap.ext fun x ↦
-    (hR'.1 x).unique hnd (hR x)⟩
-  intro u w p hw hp
-  have hr := hR (u, Wkp.value (s + 1) p)
+  refine ⟨⟨R, hR, fun R' hR' ↦ ContinuousLinearMap.ext fun x ↦
+    (hR' x).unique hnd (hR x)⟩, ?_⟩
+  intro u w p y hw hp hr
   rw [Submodule.stokesSpace_def, isRitzProjection_stokesForm_iff, ← Submodule.stokesSpace_def] at hr
   obtain ⟨hy, hv, hq⟩ := hr
   obtain ⟨hu, ⟨ph, hph, he⟩, hz⟩ := Submodule.mem_stokesSpace_iff.mp hy
@@ -89,7 +90,6 @@ theorem existsUnique_stokesProjection_with_error_le [IsFiniteMeasure μ]
   have hcell (i) : ((T n).cell i).cellDiam ≤ σ * ((T n).cell i).cellInball := by
     simpa only [Affine.Simplex.cellDiam_def, Affine.Simplex.cellInball_def] using
       isShapeRegular_iff.mp hσ n i
-  dsimp only
   rw [← he]
   refine hrate (T n) (hT n) hcell (hstar n) (S n) (Q n) (hS n) (hQ n) ?_
     u _ w p ph hw hp hu hph (Measure.mem_meanZeroL2_iff.mp hz) hv ?_
@@ -112,13 +112,15 @@ theorem existsUnique_mini_stokesProjection_with_error_le
     (hΩ : (Ω : Set E).IsLipschitzDomain X) (hc : IsPreconnected (Ω : Set E))
     (hT : ∀ n, (T n).domainOpens = Ω) (hσ : IsShapeRegular T σ) :
     letI : IsFiniteMeasure μ := by rw [← hT 0]; infer_instance
-    ∃ C ≥ (0 : ℝ), ∀ n, ∃! R : Z →L[ℝ] Z,
-      (∀ x, IsRitzProjection Ω.stokesForm
+    ∃ C ≥ (0 : ℝ), ∀ n,
+      (∃! R : Z →L[ℝ] Z, ∀ x, IsRitzProjection Ω.stokesForm
         (((T n).miniSubmoduleW1p0 Ω 2).stokesSpace ((T n).lagrangeSubmoduleW1p 1 Ω 2)) x (R x)) ∧
-      ∀ (u : Fin d → V) (w : Fin d → Wkp volume Ω 2 2) (p : Wkp volume Ω 2 1),
+      ∀ (u : Fin d → V) (w : Fin d → Wkp volume Ω 2 2) (p : Wkp volume Ω 2 1) (y : Z),
         (∀ i, Wkp.firstOrder 1 (w i) = (u i : H)) →
         (∫ x in (Ω : Set E), Wkp.value 1 p x) = 0 →
-        let y := R (u, Wkp.value 1 p)
+        IsRitzProjection Ω.stokesForm
+          (((T n).miniSubmoduleW1p0 Ω 2).stokesSpace ((T n).lagrangeSubmoduleW1p 1 Ω 2))
+          (u, Wkp.value 1 p) y →
         ‖G(u) - G(y.1)‖ + ‖Wkp.value 1 p - y.2‖ ≤ C * (T n).meshSize *
           (Real.sqrt (∑ i, Wkp.seminorm 2 2 le_rfl (w i) ^ 2) + Wkp.seminorm 1 1 le_rfl p) := by
   let : IsFiniteMeasure μ := by rw [← hT 0]; infer_instance
@@ -139,14 +141,16 @@ theorem existsUnique_taylorHood_stokesProjection_with_error_le
     (hT : ∀ n, (T n).domainOpens = Ω) (hσ : IsShapeRegular T σ)
     (hedge : ∀ n i, Submodule.span ℝ ((T n).internalEdgeVectors i) = ⊤) :
     letI : IsFiniteMeasure μ := by rw [← hT 0]; infer_instance
-    ∃ C ≥ (0 : ℝ), ∀ n, ∃! R : Z →L[ℝ] Z,
-      (∀ x, IsRitzProjection Ω.stokesForm
+    ∃ C ≥ (0 : ℝ), ∀ n,
+      (∃! R : Z →L[ℝ] Z, ∀ x, IsRitzProjection Ω.stokesForm
         (((T n).lagrangeSubmoduleW1p0 2 Ω 2).stokesSpace
           ((T n).lagrangeSubmoduleW1p 1 Ω 2)) x (R x)) ∧
-      ∀ (u : Fin d → V) (w : Fin d → Wkp volume Ω 2 3) (p : Wkp volume Ω 2 2),
+      ∀ (u : Fin d → V) (w : Fin d → Wkp volume Ω 2 3) (p : Wkp volume Ω 2 2) (y : Z),
         (∀ i, Wkp.firstOrder 2 (w i) = (u i : H)) →
         (∫ x in (Ω : Set E), Wkp.value 2 p x) = 0 →
-        let y := R (u, Wkp.value 2 p)
+        IsRitzProjection Ω.stokesForm
+          (((T n).lagrangeSubmoduleW1p0 2 Ω 2).stokesSpace ((T n).lagrangeSubmoduleW1p 1 Ω 2))
+          (u, Wkp.value 2 p) y →
         ‖G(u) - G(y.1)‖ + ‖Wkp.value 2 p - y.2‖ ≤ C * (T n).meshSize ^ 2 *
           (Real.sqrt (∑ i, Wkp.seminorm 3 3 le_rfl (w i) ^ 2) + Wkp.seminorm 2 2 le_rfl p) := by
   let : IsFiniteMeasure μ := by rw [← hT 0]; infer_instance
