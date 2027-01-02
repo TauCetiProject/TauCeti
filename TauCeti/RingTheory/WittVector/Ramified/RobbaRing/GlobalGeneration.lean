@@ -12,8 +12,8 @@ import TauCeti.Algebra.Category.FrobeniusModuleCat.FreeCover
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Defs
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.RowCol
-import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.InvariantMatrix
 import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.FrobeniusEquation
