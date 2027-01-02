@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Arc.Basic
 import TauCeti.Topology.Arc.Separation
+import TauCeti.Topology.Connected.PathConnected
 import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.Frontier
 
@@ -18,6 +19,8 @@ and take a component of what remains. If any two distinct points of its frontier
 exactly one arc of the space, this frontier has at most `n` points: at most one in the closure of
 each of the sets. So a neighbourhood with compact frontier in which any two distinct points are the
 ends of exactly one arc of the space contains a connected open neighbourhood with finite frontier.
+If the complement of the given point has `n` components, for a natural number `n`, this
+neighbourhood can be chosen with at most `n` frontier points.
 
 Local path-connectedness cannot be weakened to local connectedness. Let `K` be `[0, 1]^ℕ` with the
 topology of the lexicographic order, a compact, connected, locally connected Hausdorff space that
@@ -37,11 +40,16 @@ infinitely many segments.
   Hausdorff space, a neighbourhood with compact frontier in which any two distinct points are the
   ends of exactly one arc of the space contains the closure of a connected open neighbourhood with
   finite frontier.
+* `TauCeti.exists_isOpen_isConnected_encard_frontier_le_of_existsUnique`: under the same hypotheses,
+  the neighbourhood contains the closure of a connected open neighbourhood of `x` for which the
+  number of frontier points is at most the number of connected components of `{x}ᶜ`, both counted in
+  `ℕ∞`. If `{x}ᶜ` has infinitely many components, this bound is vacuous, and the preceding theorem
+  gives a finite frontier.
 
 ## References
 
-* K. Kuratowski, *Topology*, Volume II, Academic Press and PWN, 1968, §51, VI, Theorem 4.
-* S. B. Nadler, *Continuum Theory: An Introduction*, Dekker, 1992, 10.20.
+* K. Kuratowski, *Topology*, Volume II, Academic Press and PWN, 1968, §51, VI, Theorems 4 and 6.
+* S. B. Nadler, *Continuum Theory: An Introduction*, Dekker, 1992, 10.13 and 10.20.
 -/
 
 public section
@@ -114,5 +122,45 @@ theorem exists_isOpen_isConnected_finite_frontier_of_existsUnique (hw : w ∈ �
   exact (encard_frontier_connectedComponentIn_compl_iUnion_le_of_existsUnique
     (fun _ : t ↦ isPreconnected_connectedComponentIn.closure)
     (h.mono (frontier_subset_closure.trans hvw))).trans_lt (by simp)
+
+/-- In a locally path-connected Hausdorff space, let `w` be a neighbourhood of `x` with compact
+frontier in which any two distinct points are the ends of exactly one arc of the space. Then `w`
+contains the closure of a connected open neighbourhood of `x` for which the number of frontier
+points is at most the number of connected components of `{x}ᶜ`, both counted in `ℕ∞`.
+
+The bound has content only if `{x}ᶜ` has finitely many components: otherwise the right-hand side is
+`⊤` and the inequality holds automatically. A neighbourhood with finite frontier exists in both
+cases, by `TauCeti.exists_isOpen_isConnected_finite_frontier_of_existsUnique`. -/
+theorem exists_isOpen_isConnected_encard_frontier_le_of_existsUnique (hw : w ∈ 𝓝 x)
+    (hwc : IsCompact (frontier w)) (h : w.Pairwise fun a b ↦ ∃! σ, IsArcBetween a b σ) :
+    ∃ v, IsOpen v ∧ IsConnected v ∧ x ∈ v ∧ closure v ⊆ w ∧
+      (frontier v).encard ≤ ENat.card (ConnectedComponents ({x}ᶜ : Set X)) := by
+  obtain ⟨u, huo, huc, hxu, huw, huf⟩ :=
+    exists_isOpen_isConnected_finite_frontier_of_existsUnique hw hwc h
+  cases finite_or_infinite (ConnectedComponents ({x}ᶜ : Set X))
+  swap
+  · exact ⟨u, huo, huc, hxu, huw, by simp⟩
+  -- In each component of `{x}ᶜ`, join the points of the frontier of `u` by a compact set `k c`.
+  have hc (c : ConnectedComponents ({x}ᶜ : Set X)) : IsPathConnected c.carrierIn :=
+    (isOpen_compl_singleton.isOpen_carrierIn c).isConnected_iff_isPathConnected.1
+      c.isConnected_carrierIn
+  choose k hkc hkp hfk hkx using fun c ↦ (hc c).exists_isCompact_isPathConnected_between
+    (huf.inter_of_left c.carrierIn) inter_subset_right
+  have hxk : x ∈ (⋃ c, k c)ᶜ := by
+    simpa using fun c hx ↦ c.carrierIn_subset (hkx c hx) rfl
+  have hfu : frontier u ⊆ ⋃ c, k c := by
+    have hux : frontier u ⊆ {x}ᶜ :=
+      subset_compl_singleton_iff.2 ((disjoint_frontier_iff_isOpen.2 huo).notMem_of_mem_right hxu)
+    intro y hy
+    obtain ⟨c, hyc⟩ := mem_iUnion.1 (ConnectedComponents.iUnion_carrierIn.ge (hux hy))
+    exact mem_iUnion.2 ⟨c, hfk c ⟨hy, hyc⟩⟩
+  -- The component of `x` in the complement of these sets does not leave `u`.
+  set v := connectedComponentIn (⋃ c, k c)ᶜ x
+  have hvw : closure v ⊆ w :=
+    (closure_mono (connectedComponentIn_subset_of_frontier_subset hxu hfu)).trans huw
+  exact ⟨v, (isClosed_iUnion_of_finite fun c ↦ (hkc c).isClosed).isOpen_compl.connectedComponentIn,
+    isConnected_connectedComponentIn_iff.2 hxk, mem_connectedComponentIn hxk, hvw,
+    encard_frontier_connectedComponentIn_compl_iUnion_le_of_existsUnique
+      (fun c ↦ (hkp c).isConnected.isPreconnected) (h.mono (frontier_subset_closure.trans hvw))⟩
 
 end TauCeti
