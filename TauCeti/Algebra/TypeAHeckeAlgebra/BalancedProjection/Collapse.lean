@@ -49,8 +49,9 @@ The endpoint `τ = 0` is treated in `TauCeti.Algebra.TypeAHeckeAlgebra.BalancedP
 * `TauCeti.BalancedProjectionAlgebra.map_eq_character_smul_add_character_smul`: in this regime,
   representations by projections factor through the two scalar characters.
 * `TauCeti.BalancedProjectionAlgebra.existsUnique_starAlgHom_characterPair`: the character pair
-  realizes the universal C⋆-algebra as `ℂ × ℂ` and attains the universal norm bound
-  (`TauCeti.BalancedProjectionAlgebra.norm_map_le_norm_characterPair`).
+  realizes the universal C⋆-algebra as `ℂ × ℂ` in the collapse regime.
+* `TauCeti.BalancedProjectionAlgebra.norm_map_le_norm_characterPair` bounds the norm of every
+  representation by projections in this regime by the norm of the character pair.
 * `TauCeti.BalancedProjectionAlgebra.apply_map_eq_character_of_markov`: in this regime, Markov
   functionals through representations by projections are scalar characters.
 
@@ -186,7 +187,8 @@ theorem existsUnique_starAlgHom_characterPair
   apply existsUnique_starAlgHom_characterPair_of_map_e_eq φ _ (hφ 0)
   exact map_e_eq_map_e_zero φ (fun i ↦ ⟨(isIdempotentElem_e i).map φ, hφ i⟩) hτ
 
-/-- The universal C⋆-seminorm in the collapse regime is attained by the character pair. -/
+/-- For `τ ∉ [0, 1)`, every representation `φ` by projections in a C⋆-algebra satisfies
+`‖φ x‖ ≤ ‖characterPair τ x‖`. -/
 theorem norm_map_le_norm_characterPair
     (hφ : ∀ i, IsSelfAdjoint (φ (e τ i)))
     (hτ : τ ∉ ((↑) : ℝ → ℂ) '' Set.Ico 0 1) (x : BalancedProjectionAlgebra ℂ τ) :

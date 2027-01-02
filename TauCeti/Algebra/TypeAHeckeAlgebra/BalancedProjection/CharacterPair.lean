@@ -39,7 +39,7 @@ theorem characterPair_apply (x : BalancedProjectionAlgebra R τ) :
 theorem characterPair_e (i : ℕ) : characterPair τ (e τ i) = (1, 0) := by
   simp [characterPair_apply]
 
-/-- Each pair of values is attained already on the span of a generator and its complement. -/
+/-- The character pair is surjective onto `R × R` for every parameter `τ`. -/
 theorem characterPair_surjective : Function.Surjective (characterPair τ) := by
   rintro ⟨a, b⟩
   refine ⟨a • e τ 0 + b • (1 - e τ 0), ?_⟩
