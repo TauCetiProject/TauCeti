@@ -163,31 +163,30 @@ variable {k : Type*} [Field k] [Module k V] {ψ : AddChar F kˣ}
 is the last row of `x` and `x₀` consists of the other rows, for a compact open neighbourhood `d` of
 `0`. -/
 private theorem exists_whittakerMap_blockEmbedding_succ_eq [IsSmooth ρ]
-    (h : m + 1 + (j + 1) < n + 1) (hψ : ψ ≠ 1) (u : V) :
-    ∃ (v' : V) (d : Set (Fin (m + 1) → F)), IsCompact d ∧ IsClopen d ∧ 0 ∈ d ∧
-      ∀ (ℓ : ρ.whittakerFunctionals ψ) (g : GL (Fin (m + 1)) F)
-        (x : Matrix (Fin (j + 1)) (Fin (m + 1)) F),
+    (h : m + (j + 1) < n + 1) (hψ : ψ ≠ 1) (u : V) :
+    ∃ (v' : V) (d : Set (Fin m → F)), IsCompact d ∧ IsClopen d ∧ 0 ∈ d ∧
+      ∀ (ℓ : ρ.whittakerFunctionals ψ) (g : GL (Fin m) F)
+        (x : Matrix (Fin (j + 1)) (Fin m) F),
         (whittakerMap ℓ v').val (blockEmbedding h.le g x) = d.indicator 1 (x.row (Fin.last j)) *
           (whittakerMap ℓ u).val (blockEmbedding (Nat.le_of_succ_le h.le) g
             (x.submatrix Fin.castSucc id)) := by
   -- a compact open set `d` of rows `y` whose unipotent matrices fix `u`
-  let E (y : Fin (m + 1) → F) : Matrix (Fin (j + 1)) (Fin (m + 1)) F := updateRow 0 (Fin.last j) y
+  let E (y : Fin m → F) : Matrix (Fin (j + 1)) (Fin m) F := updateRow 0 (Fin.last j) y
   have hE : Continuous E := continuous_const.matrix_updateRow _ continuous_id
-  have hU : {y | ρ (blockEmbedding h.le 1 (E y)) u = u} ∈ 𝓝 (0 : Fin (m + 1) → F) :=
+  have hU : {y | ρ (blockEmbedding h.le 1 (E y)) u = u} ∈ 𝓝 (0 : Fin m → F) :=
     ((IsSmooth.isOpen_stabilizer (ρ := ρ) u).preimage ((continuous_blockEmbedding h.le).comp
-      (continuous_const.prodMk hE))).mem_nhds (by
-        simp [E])
-  obtain ⟨K, hK, hK0⟩ := exists_compact_mem_nhds (0 : Fin (m + 1) → F)
+      (continuous_const.prodMk hE))).mem_nhds (by simp [E])
+  obtain ⟨K, hK, hK0⟩ := exists_compact_mem_nhds (0 : Fin m → F)
   obtain ⟨d, hd, hd0, hdU⟩ := isTopologicalBasis_isClopen.mem_nhds_iff.1 (Filter.inter_mem hU hK0)
-  have hr : Continuous fun (z : Fin (m + 1 + j + 1) → F) (b : Fin (m + 1)) ↦
+  have hr : Continuous fun (z : Fin (m + j + 1) → F) (b : Fin m) ↦
       z (Fin.castLE (by omega) b) := by fun_prop
-  obtain ⟨v', hv'⟩ := exists_whittakerMap_stabilizeGL_eq_indicator_mul (ρ := ρ) (m := m + 1 + j)
+  obtain ⟨v', hv'⟩ := exists_whittakerMap_stabilizeGL_eq_indicator_mul (ρ := ρ) (m := m + j)
     h hψ u (hd.preimage hr)
   refine ⟨v', d, hK.of_isClosed_subset hd.isClosed (hdU.trans inter_subset_right), hd, hd0,
     fun ℓ g x ↦ ?_⟩
-  have hp := hv' ℓ (blockEmbedding (m := m + 1) (j := j + 1) (n := m + 1 + j + 1) le_rfl g x)
-  have hmem : (blockEmbedding (m := m + 1) (j := j + 1) (n := m + 1 + j + 1) le_rfl g x).val.row
-      (Fin.last (m + 1 + j)) ∈ (fun (z : Fin (m + 1 + j + 1) → F) (b : Fin (m + 1)) ↦
+  have hp := hv' ℓ (blockEmbedding (m := m) (j := j + 1) (n := m + j + 1) le_rfl g x)
+  have hmem : (blockEmbedding (m := m) (j := j + 1) (n := m + j + 1) le_rfl g x).val.row
+      (Fin.last (m + j)) ∈ (fun (z : Fin (m + j + 1) → F) (b : Fin m) ↦
         z (Fin.castLE (by omega) b)) ⁻¹' d ↔ x.row (Fin.last j) ∈ d := by
     rw [mem_preimage]
     congr! 1
@@ -213,14 +212,14 @@ private theorem exists_whittakerMap_blockEmbedding_succ_eq [IsSmooth ρ]
     (hdU hx).1, Pi.one_apply, Pi.one_apply]
 
 /-- **Truncation in the lower unipotent variable.** For every vector `v` of a smooth representation
-there are a vector `v'` and a compact open neighbourhood `D` of `0` in the `j × (m + 1)` matrices
+there are a vector `v'` and a compact open neighbourhood `D` of `0` in the `j × m` matrices
 with `W_{v'}([[g, 0, 0], [x, I_j, 0], [0, 0, I]]) = 1_D(x) W_v(diag(g, I))` for all `g` and `x`.
 Neither depends on the Whittaker functional. -/
 theorem exists_whittakerMap_blockEmbedding_eq_indicator_mul [IsSmooth ρ]
-    (h : m + 1 + j < n + 1) (hψ : ψ ≠ 1) (v : V) :
-    ∃ (v' : V) (D : Set (Matrix (Fin j) (Fin (m + 1)) F)), IsCompact D ∧ IsOpen D ∧ 0 ∈ D ∧
-      ∀ (ℓ : ρ.whittakerFunctionals ψ) (g : GL (Fin (m + 1)) F)
-        (x : Matrix (Fin j) (Fin (m + 1)) F),
+    (h : m + j < n + 1) (hψ : ψ ≠ 1) (v : V) :
+    ∃ (v' : V) (D : Set (Matrix (Fin j) (Fin m) F)), IsCompact D ∧ IsOpen D ∧ 0 ∈ D ∧
+      ∀ (ℓ : ρ.whittakerFunctionals ψ) (g : GL (Fin m) F)
+        (x : Matrix (Fin j) (Fin m) F),
         (whittakerMap ℓ v').val (blockEmbedding h.le g x) = D.indicator 1 x *
           (whittakerMap ℓ v).val (stabilizeGL F ((Nat.le_add_right _ j).trans h.le) g) := by
   induction j with
@@ -231,18 +230,18 @@ theorem exists_whittakerMap_blockEmbedding_eq_indicator_mul [IsSmooth ρ]
   | succ j ih =>
     obtain ⟨u, D, hDc, hDo, hD0, hu⟩ := ih (Nat.lt_of_succ_lt h)
     obtain ⟨v', d, hdc, hd, hd0, hv'⟩ := exists_whittakerMap_blockEmbedding_succ_eq (ρ := ρ) h hψ u
-    have hinit : Continuous fun x : Matrix (Fin (j + 1)) (Fin (m + 1)) F ↦
+    have hinit : Continuous fun x : Matrix (Fin (j + 1)) (Fin m) F ↦
         x.submatrix Fin.castSucc id := continuous_id.matrix_submatrix _ _
-    have hlast : Continuous fun x : Matrix (Fin (j + 1)) (Fin (m + 1)) F ↦ x.row (Fin.last j) :=
+    have hlast : Continuous fun x : Matrix (Fin (j + 1)) (Fin m) F ↦ x.row (Fin.last j) :=
       continuous_apply (Fin.last j)
-    have hsnoc : Continuous fun p : (Fin (m + 1) → F) × Matrix (Fin j) (Fin (m + 1)) F ↦
-        (of (Fin.snoc (α := fun _ ↦ Fin (m + 1) → F) p.2.row p.1) :
-          Matrix (Fin (j + 1)) (Fin (m + 1)) F) :=
-      Continuous.finSnoc (A := fun _ ↦ Fin (m + 1) → F) continuous_snd continuous_fst
+    have hsnoc : Continuous fun p : (Fin m → F) × Matrix (Fin j) (Fin m) F ↦
+        (of (Fin.snoc (α := fun _ ↦ Fin m → F) p.2.row p.1) :
+          Matrix (Fin (j + 1)) (Fin m) F) :=
+      Continuous.finSnoc (A := fun _ ↦ Fin m → F) continuous_snd continuous_fst
     refine ⟨v', (fun x ↦ x.row (Fin.last j)) ⁻¹' d ∩ (fun x ↦ x.submatrix Fin.castSucc id) ⁻¹' D,
       ((hdc.prod hDc).image hsnoc).of_isClosed_subset
         ((hd.isClosed.preimage hlast).inter (hDc.isClosed.preimage hinit))
-          fun (x : Matrix (Fin (j + 1)) (Fin (m + 1)) F) hx ↦
+          fun (x : Matrix (Fin (j + 1)) (Fin m) F) hx ↦
             ⟨(x.row (Fin.last j), x.submatrix Fin.castSucc id), hx, ?_⟩,
       (hd.isOpen.preimage hlast).inter (hDo.preimage hinit),
       ⟨by rwa [mem_preimage, row_zero], by rwa [mem_preimage, submatrix_zero]⟩, fun ℓ g x ↦ ?_⟩

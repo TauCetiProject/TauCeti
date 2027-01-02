@@ -230,9 +230,10 @@ variable {ψ : AddChar F Circle} {ρ : Representation ℂ (GL (Fin (n + 1)) F) V
   {ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ)}
 
 /-- **The local Rankin–Selberg integrals for `m < n` represent `1`.** Let `ρ` and `ρ'` be smooth
-representations of `GLₙ(F)` and `GLₘ(F)` with nonzero Whittaker functionals for the unitary
-characters `ψ ≠ 1` and `ψ⁻¹`. For every `j` there are vectors whose Whittaker functions have an
-absolutely convergent integral `Ψ_j(s, W, W') = 1` for every complex `s`. -/
+representations of `GLₙ(F)` and `GLₘ(F)`, for `1 ≤ m < n`, with nonzero Whittaker functionals for
+the unitary characters `ψ ≠ 1` and `ψ⁻¹`. For every `0 ≤ j ≤ n - m - 1` there are vectors whose
+Whittaker functions have an absolutely convergent integral `Ψ_j(s, W, W') = 1` for every complex
+`s`. -/
 theorem exists_forall_unequalRankIntegral_eq_one [Module ℂ V']
     {ρ' : Representation ℂ (GL (Fin (m + 1)) F) V'} [IsSmooth ρ']
     {ℓ' : ρ'.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹)}

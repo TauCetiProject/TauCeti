@@ -38,8 +38,9 @@ compact support modulo `Nₘ`, is such a restriction
 Kirillov model of `ρ`, when `ρ` is irreducible. No admissibility or irreducibility is needed, and
 the coefficients may be any field.
 
-The theorem gives Whittaker functions with prescribed values near the identity. It is the source of
-the test vectors for which the local Rankin–Selberg integrals are `1`.
+So the restriction of a Whittaker function to the matrices `diag(g, I)` can be any given compactly
+induced function. This is the source of the test vectors for which the local Rankin–Selberg
+integrals are `1`.
 
 ## The argument
 
