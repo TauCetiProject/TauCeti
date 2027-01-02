@@ -100,8 +100,8 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pow_expChar_apply_smul_of_leibniz`: if an operator `X` on an `A`-module satisfies the
   Leibniz rule along `D`, then `X ^ p` satisfies it along `D.pPow p` (for a commutative ring `R`
   and a commutative semiring `A`), as for the `p`-th power of a covariant or Lie derivative.
-* `Derivation.sum_antidiagonal_smul_of_leibniz`: the off-diagonal block of the power of a
-  triangular Leibniz operator commutes with scalars in exponential characteristic.
+* `Derivation.sum_antidiagonal_smul_of_leibniz`: the off-diagonal block of the `p`-th power of
+  a triangular Leibniz operator commutes with scalars, for `p` the exponential characteristic.
 * `Derivation.pPow_add`: Jacobson's formula `(D + E)^[p] = D^[p] + E^[p] + Λ_p(D, E)` (for
   commutative rings `R` and `A`).
 * `Derivation.instRestrictedLieAlgebra`: `Derivation R A A` is a restricted Lie algebra under
@@ -359,9 +359,10 @@ theorem pow_expChar_apply_smul_of_leibniz (p : ℕ) [ExpChar A p] [SMulCommClass
     rw [pPow_apply, h, add_sub_cancel]
   · simpa using hX a m
 
-/-- Two additive operators satisfying Leibniz for the same derivation can be
-joined by any linear map. The antidiagonal sum with a single insertion of
-that map commutes with scalars in exponential characteristic n + 1. -/
+/-- Let `X` and `Y` be `R`-linear operators on `A`-modules `M` and `N` satisfying the Leibniz rule
+`X (a • x) = a • X x + D a • x` (likewise `Y`) along the same derivation `D`, and let
+`H : M →ₗ[A] N`. In exponential characteristic `n + 1`, the map `x ↦ ∑ Y ^ i (H (X ^ j x))` over
+`i + j = n` commutes with scalars of `A`. -/
 theorem sum_antidiagonal_smul_of_leibniz {N : Type*} [AddCommGroup N] [Module A N]
     [Module R N] [IsScalarTower R A M] [IsScalarTower R A N]
     (D : Derivation R A A) (X : Module.End R M) (Y : Module.End R N)

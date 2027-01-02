@@ -99,23 +99,23 @@ theorem blockTriangular_mul (a a' : Module.End R V) (b b' : Module.End R W)
       (a * a').blockTriangular (b * b') (a ∘ₗ x' + x ∘ₗ b') :=
   LinearMap.ext fun ⟨v, w⟩ ↦ by simp [add_assoc]
 
-/-- The upper right block of a positive power sums over all positions of the single
-off-diagonal factor. Swapping the coordinates puts the action in the order used by
-`Function.iterate_triangular`. -/
+/-- The power `blockTriangular a b x ^ (n + 1)` is block upper triangular with diagonal blocks
+`a ^ (n + 1)` and `b ^ (n + 1)` and upper right block `∑ a ^ i ∘ₗ x ∘ₗ b ^ j` over `i + j = n`. -/
 theorem blockTriangular_pow_succ (a : Module.End R V) (b : Module.End R W) (x : W →ₗ[R] V)
     (n : ℕ) :
     a.blockTriangular b x ^ (n + 1) =
       (a ^ (n + 1)).blockTriangular (b ^ (n + 1))
         (∑ i ∈ Finset.antidiagonal n, (a ^ i.1) ∘ₗ x ∘ₗ (b ^ i.2)) := by
+  -- `Function.iterate_triangular` has the two coordinates in the other order.
   let T := fun z : W × V ↦ (b z.1, a z.2 + x z.1)
   have hs : Function.Semiconj Prod.swap T (a.blockTriangular b x) := by
     intro z
-    rw [blockTriangular_apply]
-    rfl
+    simp only [T, blockTriangular_apply, Prod.fst_swap, Prod.snd_swap, Prod.swap_prod_mk]
   refine LinearMap.ext fun ⟨v, w⟩ ↦ ?_
   rw [blockTriangular_apply, LinearMap.sum_apply, pow_apply_eq_iterate]
   refine (hs.iterate_right (n + 1) (w, v)).symm.trans ?_
-  simpa only [LinearMap.comp_apply, pow_apply_eq_iterate] using!
+  simpa only [T, LinearMap.comp_apply, pow_apply_eq_iterate, LinearMap.toAddMonoidHom_coe,
+    Prod.swap_prod_mk] using
     congrArg Prod.swap (Function.iterate_triangular b a.toAddMonoidHom x n w v)
 
 /-- A block upper triangular endomorphism with unit diagonal blocks is a unit of
