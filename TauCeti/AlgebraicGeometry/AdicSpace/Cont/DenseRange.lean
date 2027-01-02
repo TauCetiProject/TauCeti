@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Cont.Basic
+import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Valued
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
+import TauCeti.RingTheory.Valuation.Continuous.Valued
 import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
+import TauCeti.Topology.Algebra.Ring.Basic
 
 /-!
 # Continuous points along a ring map with dense image
@@ -31,6 +34,10 @@ draws three consequences, comparing `w` with its pullback `comap φ w`.
 * **Injectivity.** A continuous point is determined by its pullback
   (`TauCeti.ValuationSpectrum.IsContinuous.eq_of_comap_eq_of_denseRange`).
 
+If `B` is a topological ring and the topology of `A` is induced from `B`, every continuous point of
+`Spv A` is the pullback of a continuous point of `Spv B`
+(`IsDenseInducing.exists_isContinuous_comap_eq`).
+
 The first two facts are what is needed to see that a vertical generization of rank at most one of
 a point of `Spa(A, A⁺)` lifts to `Spa(Â, Â⁺)` with the same properties, so that Gleason's olivine
 spectrum is unchanged by completion.
@@ -45,6 +52,9 @@ spectrum is unchanged by completion.
   from the pullbacks of a specialization of continuous points.
 * `TauCeti.ValuationSpectrum.IsContinuous.eq_of_comap_eq_of_denseRange`: continuous points with
   the same pullback are equal.
+* `IsDenseInducing.exists_isContinuous_comap_eq`: along a dense inducing ring homomorphism `A → B`
+  into a topological ring, every continuous point of `Spv A` is the pullback of a continuous point
+  of `Spv B`.
 
 ## References
 
@@ -182,5 +192,32 @@ theorem IsContinuous.eq_of_comap_eq_of_denseRange {w w' : Spv B} (hw : w.IsConti
   refine ext' fun f g ↦ ?_
   rw [← valuation_le_iff, ← valuation_le_iff]
   exact ⟨key hw hw' h, key hw' hw h.symm⟩
+
+omit [SeparatelyContinuousAdd B] in
+/-- **Continuous valuations extend along dense inducing ring homomorphisms.** If `B` is a
+topological ring, the topology of `A` is induced from `B` and the image of `A` is dense, every
+continuous point of `Spv A` is the pullback of a continuous point of `Spv B`. -/
+theorem _root_.IsDenseInducing.exists_isContinuous_comap_eq [TopologicalSpace A]
+    [IsTopologicalRing B] (hφ : IsDenseInducing φ) {v : Spv A} (hv : v.IsContinuous) :
+    ∃ w : Spv B, w.IsContinuous ∧ comap φ w = v := by
+  -- `A → κ(v)^` is continuous, so it extends to `B`; the valuation of `κ(v)^` pulls back along
+  -- the extension to a continuous point of `Spv B` lying over `v`
+  have : IsTopologicalRing A := hφ.isInducing.isTopologicalRing
+  let := IsTopologicalAddGroup.rightUniformSpace A
+  let := IsTopologicalAddGroup.rightUniformSpace B
+  have : IsUniformAddGroup A := isUniformAddGroup_of_addCommGroup
+  have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
+  have hu : IsUniformInducing φ := AddMonoidHom.isUniformInducing_of_isInducing hφ.isInducing
+  have hc : UniformContinuous (residueFieldCompletionMap v) :=
+    uniformContinuous_addMonoidHom_of_continuous (continuous_residueFieldCompletionMap hv)
+  let F : B →+* (residueFieldValuation v).Completion :=
+    IsDenseInducing.extendRingHom hu hφ.dense hc
+  have hF : F.comp φ = residueFieldCompletionMap v :=
+    RingHom.ext (IsDenseInducing.extendRingHom_eq hu hφ.dense hc)
+  refine ⟨ofValuation (Valued.v.comap F), ?_, ?_⟩
+  · rw [isContinuous_ofValuation_iff]
+    exact Valued.isContinuous_v.comap (IsDenseInducing.continuous_extendRingHom hu hφ.dense hc)
+  · rw [comap_ofValuation, ← Valuation.comap_comp, hF, valued_comap_residueFieldCompletionMap,
+      ofValuation_valuation]
 
 end TauCeti.ValuationSpectrum

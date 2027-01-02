@@ -23,14 +23,14 @@ where `Â⁺ = TauCeti.Huber.completionPlus A⁺` is the closure in `Â` of the 
 
 This is Wedhorn, *Adic Spaces* (arXiv:1910.05934v1), **Proposition 7.48**. The two halves are
 already available and this file only assembles them: pullback along a dense map is inducing
-(`isInducing_spaComap_of_denseRange`), and pullback along the completion map is surjective
-(`spaComap_coeRingHom_surjective`). Since `spa A⁺` is T0, inducing upgrades to an embedding, and
-an embedding onto everything is a homeomorphism.
+(`isInducing_spaComap_of_denseRange`), and pullback along a dense inducing map is surjective when
+the plus ring of the target lies between the image of `A⁺` and its closure
+(`IsDenseInducing.spaComap_surjective`). Since `spa Â⁺` is T0, inducing upgrades to an
+embedding, and an embedding onto everything is a homeomorphism.
 
-The statement here is more general than Wedhorn's, which is for an affinoid ring: no Huber,
-Hausdorff or completeness hypothesis is imposed on `A⁺`, and `A⁺` need not be a ring of integral
-elements. Lemma 7.47 enters only as the justification for taking `Â⁺` to be the closure of the
-image — when `A⁺` is a ring of integral elements, so is `Â⁺`, by
+The statement here is more general than Wedhorn's, which is for an affinoid ring: `A⁺` need not be
+a ring of integral elements. Lemma 7.47 enters only as the justification for taking `Â⁺` to be the
+closure of the image — when `A⁺` is a ring of integral elements, so is `Â⁺`, by
 `TauCeti.Huber.IsRingOfIntegralElements.completion`.
 
 Wedhorn's Proposition 7.48 also asserts that the homeomorphism matches rational subsets. That
@@ -70,16 +70,9 @@ noncomputable def spaCompletionHomeomorph (Aplus : Subring A) :
     spa (completionPlus Aplus) ≃ₜ spa Aplus :=
   (isInducing_spaComap_of_denseRange Completion.continuous_coeRingHom Completion.denseRange_coe
       Aplus (completionPlus Aplus) fun _ ha ↦ map_mem_completionPlus ha).isEmbedding
-    |>.toHomeomorphOfSurjective <| by
-      -- `spaComap_coeRingHom_surjective` spells `Â⁺` out as a closure. The domain `spa Â⁺` depends
-      -- on `Â⁺`, so `completionPlus_def` is applied by substitution rather than by rewriting.
-      suffices ∀ (B : Subring (Completion A)) (hB : ∀ a ∈ Aplus, Completion.coeRingHom a ∈ B),
-          B = (Aplus.map Completion.coeRingHom).topologicalClosure →
-            Function.Surjective
-              (spaComap Completion.coeRingHom Completion.continuous_coeRingHom Aplus B hB) from
-        this _ _ (completionPlus_def Aplus)
-      rintro _ _ rfl
-      exact spaComap_coeRingHom_surjective Aplus
+    |>.toHomeomorphOfSurjective <|
+      Completion.isDenseInducing_coe.spaComap_surjective Aplus (completionPlus Aplus)
+        (fun _ ha ↦ map_mem_completionPlus ha) (completionPlus_def Aplus).le
 
 /-- The completion homeomorphism is pullback along the completion map. -/
 @[simp]

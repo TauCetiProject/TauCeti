@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Valued
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
 public import Mathlib.Topology.Algebra.UniformRing
-import TauCeti.RingTheory.Valuation.Continuous.Valued
+import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DenseRange
 
 /-!
 # Continuous valuations extend to the completion
@@ -27,8 +26,16 @@ adic spectrum of a completed rational localisation with the rational subset it c
 identification is a homeomorphism only once the map is also shown to be inducing and injective,
 the latter through the T0 separation of the adic spectrum.
 
+Both statements are special cases of statements for a dense inducing homomorphism `φ : A → B` into a
+commutative topological ring `B`. The one on continuous points is
+`IsDenseInducing.exists_isContinuous_comap_eq`. The one on adic spectra is proved here, for every
+subring `B⁺` with `φ(A⁺) ⊆ B⁺ ⊆ closure (φ(A⁺))`.
+
 ## Main results
 
+* `IsDenseInducing.spaComap_surjective` : pullback along a dense inducing ring homomorphism
+  `A → B` into a topological ring maps `Spa (B, B⁺)` onto `Spa (A, A⁺)` if `B⁺` contains the image
+  of `A⁺` and lies in its closure.
 * `TauCeti.ValuationSpectrum.exists_isContinuous_comap_coeRingHom_eq` : a continuous point of
   `Spv A` is the pullback of a continuous point of `Spv Â`.
 * `TauCeti.ValuationSpectrum.spaComap_coeRingHom_surjective` : pullback along `A → Â` maps
@@ -60,6 +67,26 @@ namespace TauCeti.ValuationSpectrum
 
 open UniformSpace
 
+section DenseInducing
+
+variable {A B : Type*} [CommRing A] [TopologicalSpace A]
+  [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] {φ : A →+* B}
+
+/-- **Pullback of adic spectra along a dense inducing ring homomorphism is surjective**, if the
+subring `B⁺` of the target contains the image of the subring `A⁺` of the source and lies in the
+closure of that image. -/
+theorem _root_.IsDenseInducing.spaComap_surjective (hφ : IsDenseInducing φ)
+    (Aplus : Subring A) (Bplus : Subring B) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+    (hBplus : Bplus ≤ (Aplus.map φ).topologicalClosure) :
+    Function.Surjective (spaComap φ hφ.continuous Aplus Bplus hplus) := by
+  rintro ⟨v, hv⟩
+  obtain ⟨w, hw, rfl⟩ := hφ.exists_isContinuous_comap_eq ((mem_spa_iff Aplus v).mp hv).1
+  refine ⟨⟨w, spa_antitone hBplus ?_⟩, Subtype.ext (spaComap_val ..)⟩
+  -- `spa` ignores the closure, and `w` lies over the image of `A⁺` as its pullback lies over `A⁺`
+  rwa [spa_topologicalClosure, mem_spa_map_iff hφ.continuous Aplus hw]
+
+end DenseInducing
+
 variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
 
 /-- **Continuous valuations extend to the completion.** Every continuous point of `Spv A` is the
@@ -67,22 +94,8 @@ pullback along `A → Â` of a continuous point of `Spv Â`, where `Â` is the H
 `UniformSpace.Completion A`. -/
 theorem exists_isContinuous_comap_coeRingHom_eq {v : Spv A} (hv : v.IsContinuous) :
     ∃ w : Spv (Completion A), w.IsContinuous ∧
-      comap (Completion.coeRingHom : A →+* Completion A) w = v := by
-  -- `A → κ(v)` is continuous, so it completes to `Â → κ(v)^`; the valuation of `κ(v)^` pulls back
-  -- along it to a continuous point of `Spv Â` lying over `v`
-  let F : Completion A →+* (residueFieldValuation v).Completion :=
-    Completion.mapRingHom (algebraMap A _) (continuous_algebraMap_residueFieldValuation hv)
-  refine ⟨ofValuation (Valued.v.comap F), ?_, ?_⟩
-  · rw [isContinuous_ofValuation_iff]
-    exact Valued.isContinuous_v.comap Completion.continuous_map
-  · rw [comap_ofValuation]
-    convert ofValuation_valuation v using 2
-    ext a
-    -- `F` sends the image of `a` in `Â` to the image of `algebraMap A κ(v) a` in `κ(v)^`
-    have hF : F (a : Completion A) = residueFieldCompletionMap v a :=
-      (Completion.mapRingHom_coe _ a).trans (residueFieldCompletionMap_apply v a).symm
-    rw [Valuation.comap_apply, Valuation.comap_apply, Completion.coeRingHom_apply, hF,
-      valued_residueFieldCompletionMap]
+      comap (Completion.coeRingHom : A →+* Completion A) w = v :=
+  Completion.isDenseInducing_coe.exists_isContinuous_comap_eq hv
 
 /-- **The surjectivity half of Wedhorn Proposition 7.48, for any subring `A⁺`.** Pullback along
 `A → Â` maps `Spa (Â, Â⁺)` onto `Spa (A, A⁺)`, where `Â⁺` is the closure of the image of `A⁺`.
@@ -90,11 +103,7 @@ This is the adic-spectrum form of `exists_isContinuous_comap_coeRingHom_eq`. -/
 theorem spaComap_coeRingHom_surjective (Aplus : Subring A) : Function.Surjective
     (spaComap (Completion.coeRingHom : A →+* Completion A) Completion.continuous_coeRingHom Aplus
       (Aplus.map Completion.coeRingHom).topologicalClosure
-      fun a ha ↦ Subring.le_topologicalClosure _ ⟨a, ha, rfl⟩) := by
-  rintro ⟨v, hv⟩
-  obtain ⟨w, hw, rfl⟩ := exists_isContinuous_comap_coeRingHom_eq ((mem_spa_iff Aplus v).mp hv).1
-  refine ⟨⟨w, ?_⟩, Subtype.ext (spaComap_val ..)⟩
-  -- `spa` ignores the closure, and `w` lies over the image of `A⁺` as its pullback lies over `A⁺`
-  rwa [spa_topologicalClosure, mem_spa_map_iff Completion.continuous_coeRingHom Aplus hw]
+      fun a ha ↦ Subring.le_topologicalClosure _ ⟨a, ha, rfl⟩) :=
+  Completion.isDenseInducing_coe.spaComap_surjective Aplus _ _ le_rfl
 
 end TauCeti.ValuationSpectrum
