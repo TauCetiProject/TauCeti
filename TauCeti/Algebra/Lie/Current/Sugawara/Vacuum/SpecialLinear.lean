@@ -32,6 +32,11 @@ weights `dᵢ + 1`, where `dᵢ = 1, …, n - 1` are the exponents of `sl n`. Ov
 `Sₖ` is the trace of the `k`-th power of the generic trace-zero matrix
 (`TauCeti.CurrentAlgebra.hasVacuumSymbol_traceSugawaraVacuum_slProjection`).
 
+## Main definitions
+
+* `TauCeti.CurrentAlgebra.slCriticalState`: the state `Sₘ` of `sl n` at the critical level, as an
+  element of the center of the affine vertex algebra.
+
 ## Main results
 
 * `TauCeti.CurrentAlgebra.traceSugawaraVacuum_id_mem_center`: the states `Sₘ` of `gl n` are central
@@ -112,6 +117,22 @@ theorem traceSugawaraVacuum_slProjection_mem_center [HasUniqueDiv R]
     trace_smul, trace_one, smul_eq_mul]
   linear_combination (2 * X.trace * Y.trace * (Fintype.card n * ⅟(Fintype.card n : R) - 1)) *
     mul_invOf_self (Fintype.card n : R)
+
+variable (hΦ hΦs) in
+/-- **The higher Segal--Sugawara state `Sₘ = tr ((T + E₋₁) ^ m) |0⟩` of `sl n`**, as an element of
+the center of the affine vertex algebra at the critical level `2 a Φ = κ`. -/
+def slCriticalState [HasUniqueDiv R] [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)]
+    (h : (2 * a) • Φ = killingForm R (sl n R)) (m : ℕ) :
+    (vacuumFormalVertexAxioms Φ hΦ hΦs a).center :=
+  ⟨traceSugawaraVacuum Φ hΦ hΦs a (slProjection R n) m,
+    traceSugawaraVacuum_slProjection_mem_center h m⟩
+
+@[simp]
+theorem coe_slCriticalState [HasUniqueDiv R] [HasUniqueDiv (VacuumModule Φ hΦ hΦs a)]
+    (h : (2 * a) • Φ = killingForm R (sl n R)) (m : ℕ) :
+    (slCriticalState hΦ hΦs h m : VacuumModule Φ hΦ hΦs a) =
+      traceSugawaraVacuum Φ hΦ hΦs a (slProjection R n) m :=
+  (rfl)
 
 /-- For `sl n` the state `S₁` vanishes. -/
 @[simp]

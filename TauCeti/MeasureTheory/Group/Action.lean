@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Normalizer
 public import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 
@@ -66,6 +67,9 @@ A measurable function on `X` invariant under a group `G` factors through the orb
 action of `G` descends to an action on the orbit space by measurable maps
 (`MulAction.orbitRel.Quotient.instMeasurableConstSMul`). In particular the right translations of
 `Γ \ G` are measurable (`MulAction.measurableConstSMul_mulOpposite_orbitRel_quotient`).
+The permutation of the orbits of a subgroup by an element of its normalizer is measurable as well
+(`Subgroup.measurable_normalizerOrbitRelQuotientEquiv`), and it is a measurable equivalence
+(`Subgroup.normalizerOrbitRelQuotientMeasurableEquiv`).
 -/
 
 public section
@@ -221,6 +225,45 @@ instance _root_.MulAction.orbitRel.Quotient.instMeasurableConstSMul {H L X : Typ
     [MulAction H X] [MeasurableSpace X] [SMul L X] [SMulCommClass L H X]
     [MeasurableConstSMul L X] : MeasurableConstSMul L (MulAction.orbitRel.Quotient H X) :=
   ⟨fun l ↦ measurable_from_quotient.2 (measurable_quotient_mk''.comp (measurable_const_smul l))⟩
+
+/-- The permutation of the `H`-orbits by an element `t` of the normalizer of `H` is measurable. -/
+theorem _root_.Subgroup.measurable_normalizerOrbitRelQuotientEquiv {G X : Type*} [Group G]
+    [MulAction G X] [MeasurableSpace X] [MeasurableConstSMul G X] (H : Subgroup G)
+    (t : Subgroup.normalizer (H : Set G)) :
+    Measurable (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv (X := X) H t) :=
+  measurable_from_quotient.2 <| by
+    simpa [Function.comp_def] using measurable_quotient_mk''.comp (measurable_const_smul (t : G))
+
+/-- The permutation of the `H`-orbits by an element `t` of the normalizer of `H`, as a measurable
+equivalence. -/
+def _root_.Subgroup.normalizerOrbitRelQuotientMeasurableEquiv {G X : Type*} [Group G]
+    [MulAction G X] [MeasurableSpace X] [MeasurableConstSMul G X] (H : Subgroup G)
+    (t : Subgroup.normalizer (H : Set G)) :
+    MulAction.orbitRel.Quotient H X ≃ᵐ MulAction.orbitRel.Quotient H X where
+  toEquiv := TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t
+  measurable_toFun := H.measurable_normalizerOrbitRelQuotientEquiv t
+  measurable_invFun := by
+    simpa only [← TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_symm] using
+      H.measurable_normalizerOrbitRelQuotientEquiv (X := X) t⁻¹
+
+/-- The measurable equivalence is the permutation of the `H`-orbits by `t`. -/
+@[simp]
+theorem _root_.Subgroup.coe_normalizerOrbitRelQuotientMeasurableEquiv {G X : Type*} [Group G]
+    [MulAction G X] [MeasurableSpace X] [MeasurableConstSMul G X] (H : Subgroup G)
+    (t : Subgroup.normalizer (H : Set G)) :
+    ⇑(H.normalizerOrbitRelQuotientMeasurableEquiv (X := X) t) =
+      TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t :=
+  (rfl)
+
+/-- The inverse of the measurable equivalence by `t` is the one by `t⁻¹`. -/
+@[simp]
+theorem _root_.Subgroup.normalizerOrbitRelQuotientMeasurableEquiv_symm {G X : Type*} [Group G]
+    [MulAction G X] [MeasurableSpace X] [MeasurableConstSMul G X] (H : Subgroup G)
+    (t : Subgroup.normalizer (H : Set G)) :
+    (H.normalizerOrbitRelQuotientMeasurableEquiv (X := X) t).symm =
+      H.normalizerOrbitRelQuotientMeasurableEquiv t⁻¹ :=
+  MeasurableEquiv.toEquiv_injective <|
+    TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_symm H t
 
 /-- For a subgroup `Γ` of a topological group `G` with its Borel σ-algebra, the right translations
 of `Γ \ G` are measurable. The general instances imply this one. Recording it for this shape of

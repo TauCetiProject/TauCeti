@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import Mathlib.Algebra.DirectSum.Algebra
-public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
-public import TauCeti.Algebra.DirectSum.Ring
+public import TauCeti.Algebra.DirectSum.Algebra
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.RingCoefficients
 import TauCeti.Algebra.Ring.Action.Invariant
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Linear
@@ -69,33 +68,12 @@ variable {k G : Type u} [CommRing k] [Group G] [Fintype G] {R : Type u} [Ring R]
 
 /-! ### The graded ring -/
 
-/-- The unit `1 ∈ Ĥ⁰(G, R)`, as the morphism `k ⟶ Ĥ⁰(G, R)` sending `c` to `c • 1`. -/
-private abbrev trivialOneHom : 𝟙_ (ModuleCat.{u} k) ⟶ tateCohomology (Rep.trivial k G R) 0 :=
-  ModuleCat.ofHom (LinearMap.toSpanSingleton k _ (trivialOne R))
-
-/-- `cupMul`, as a morphism out of the tensor product. -/
-private abbrev cupMulHom (p q r : ℤ) (h : p + q = r) :
-    tateCohomology (Rep.trivial k G R) p ⊗ tateCohomology (Rep.trivial k G R) q ⟶
-      tateCohomology (Rep.trivial k G R) r :=
-  ModuleCat.ofHom (TensorProduct.lift (cupMul R p q r h))
-
-/-- The morphism `k ⟶ Ĥ⁰(G, R)` of the unit sends `c` to `c • 1`. -/
-private theorem trivialOneHom_apply (c : k) :
-    (trivialOneHom (G := G) (R := R)).hom c = c • trivialOne R :=
-  rfl
-
 variable (k G R) in
 /-- **The Tate groups `Ĥʳ(G, R)`, `r : ℤ`, of a `k`-algebra `R` with trivial action form a graded
 ring**, with product `TauCeti.TateCohomology.cupMul` and unit the class of `1` in degree zero. -/
 instance trivialGRing : DirectSum.GRing fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r :=
-  TauCeti.ModuleCat.gRingOfHomogeneous _
-    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ (trivialOne R)))
-    (fun p q ↦ ModuleCat.ofHom (TensorProduct.lift (cupMul R p q (p + q) rfl)))
-    (fun _ ↦ ModuleCat.one_mul_of_bilinear _ (cupMul R) fun x ↦ by
-      rw [trivialOneHom_apply, one_smul, trivialOne_cupMul])
-    (fun _ ↦ ModuleCat.mul_one_of_bilinear _ (cupMul R) fun x ↦ by
-      rw [trivialOneHom_apply, one_smul, cupMul_trivialOne])
-    (fun _ _ _ ↦ ModuleCat.mul_assoc_of_bilinear (cupMul R) (cupMul_assoc _ _ _))
+  TauCeti.DirectSum.gRingOfBilinear (A := fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r)
+    (cupMul R) (trivialOne R) (trivialOne_cupMul _) (cupMul_trivialOne _) (cupMul_assoc _ _ _)
 
 variable (k G R) in
 /-- **The Tate cohomology ring** `Ĥ*(G, R) = ⨁ r : ℤ, Ĥʳ(G, R)` of a finite group `G` with
@@ -111,9 +89,7 @@ abbrev TateRing.of (r : ℤ) : tateCohomology (Rep.trivial k G R) r →+ TateRin
 theorem trivialGRing_one :
     GradedMonoid.GOne.one (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u)) =
       trivialOne R :=
-  (TauCeti.ModuleCat.gRingOfHomogeneous_gOne _ trivialOneHom
-    (fun p q ↦ cupMulHom p q (p + q) rfl) _ _ _).trans
-    ((trivialOneHom_apply 1).trans (one_smul k _))
+  (rfl)
 
 /-- The class of `1` in degree zero is the unit of the Tate cohomology ring. -/
 @[simp]
@@ -126,9 +102,7 @@ theorem trivialGRing_mul {p q : ℤ} (x : tateCohomology (Rep.trivial k G R) p)
     (y : tateCohomology (Rep.trivial k G R) q) :
     GradedMonoid.GMul.mul (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u)) x y =
       cupMul R p q (p + q) rfl x y :=
-  (TauCeti.ModuleCat.gRingOfHomogeneous_gMul _ trivialOneHom
-    (fun p q ↦ cupMulHom p q (p + q) rfl) _ _ _ x y).trans
-    (ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul _ x y)
+  (rfl)
 
 /-- **The product of homogeneous classes in the Tate cohomology ring is `cupMul`.** -/
 @[simp]
@@ -161,18 +135,15 @@ variable (k G R) in
 degree zero. -/
 instance trivialGAlgebra :
     DirectSum.GAlgebra k fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r :=
-  TauCeti.ModuleCat.gAlgebraOfHomogeneous (fun r ↦ tateCohomology (Rep.trivial k G R) r)
-    (ModuleCat.ofHom (LinearMap.toSpanSingleton k _ (trivialOne R)))
-    (fun p q ↦ ModuleCat.ofHom (TensorProduct.lift (cupMul R p q (p + q) rfl)))
-    _ _ _
+  TauCeti.DirectSum.gAlgebraOfBilinear (A := fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r)
+    (cupMul R) (trivialOne R) (trivialOne_cupMul _) (cupMul_trivialOne _) (cupMul_assoc _ _ _)
 
 /-- The scalar `c` of the graded algebra `TauCeti.TateCohomology.trivialGAlgebra` is `c • 1`. -/
 @[simp]
 theorem trivialGAlgebra_toFun (c : k) :
     DirectSum.GAlgebra.toFun (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u)) c =
       c • trivialOne R :=
-  (TauCeti.ModuleCat.gAlgebraOfHomogeneous_toFun _ trivialOneHom
-    (fun p q ↦ cupMulHom p q (p + q) rfl) _ _ _ c).trans (trivialOneHom_apply c)
+  (rfl)
 
 /-- The scalar `c` in the Tate cohomology ring is the class `c • 1` of degree zero. -/
 @[simp]

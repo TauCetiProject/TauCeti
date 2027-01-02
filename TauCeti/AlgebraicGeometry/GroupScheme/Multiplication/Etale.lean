@@ -16,7 +16,9 @@ import TauCeti.CategoryTheory.Comma.Over
 
 When an integer is invertible on the base, multiplication by that integer on a smooth
 commutative group scheme is étale. Across a first-order thickening, the correction to any
-local lift is the unique integer root of the discrepancy in the reduction kernel.
+local lift is the unique integer root of the discrepancy in the reduction kernel. A flat
+group scheme, locally of finite presentation, that is killed by an integer invertible on the base
+is itself étale (`TauCeti.GroupScheme.etale_hom_of_id_zpow_eq_one`).
 
 ## References
 
@@ -81,6 +83,14 @@ theorem etale_zpow_id_left_of_isUnit {S : Scheme.{u}} (G : Over S) [CommGrpObj G
   have := formallyEtale_zpow_id_left_of_formallySmooth_appLE_of_isUnit G
     (fun _ _ hW hV e ↦ (G.hom.smooth_appLE hW hV e).formallySmooth) hn
   exact etale_left_of_formallyEtale _
+
+/-- **A flat group scheme, locally of finite presentation, that is killed by an integer invertible
+on the base is étale.** It need not be commutative. -/
+theorem etale_hom_of_id_zpow_eq_one {S : Scheme.{u}} (G : Over S) [GrpObj G] [Flat G.hom]
+    [LocallyOfFinitePresentation G.hom] {n : ℤ} (hn : IsUnit (n : Γ(S, ⊤))) (hG : 𝟙 G ^ n = 1) :
+    Etale G.hom :=
+  have := formallyUnramified_hom_of_id_zpow_eq_one G hn hG
+  .of_formallyUnramified_of_flat _
 
 /-- Multiplication by an integer nonzero in the ground field of a smooth commutative group
 scheme is étale. -/

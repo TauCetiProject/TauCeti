@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Vertex.Hom
+public import TauCeti.Algebra.Vertex.Smear
 public import Mathlib.RingTheory.Binomial
+public import Mathlib.RingTheory.PowerSeries.Binomial
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Binomial.PascalSum
@@ -34,6 +36,7 @@ and `k = 2` of `Y(a,z) b` are Zhu's products `a * b` and `a ∘ b`, which define
 
 ## Main results
 
+* `VertexOperator.zhuResidue_eq_smear`: Zhu's residue is the field smeared by `(1 + z)^w / z^k`.
 * `VertexOperator.zhuResidue_derivative`: integration by parts against `(1 + z)^{w+1} / z^k`,
   `Res((1+z)^{w+1} ∂Y(z) v / z^k) + (w + 1 - k) Res((1+z)^w Y(z) v / z^k) =
   k Res((1+z)^w Y(z) v / z^{k+1})`.
@@ -58,7 +61,7 @@ public section
 
 noncomputable section
 
-open scoped VertexOperator
+open scoped LaurentSeries VertexOperator
 
 namespace VertexOperator
 
@@ -101,6 +104,18 @@ theorem zhuResidue_eq_sum_range {w : ℤ} {k : ℕ} {Y : VertexOperator R V} {v 
     (hN : ∀ n : ℤ, (N : ℤ) ≤ n → (Y[[n]]) v = 0) (hM : N + k ≤ M) :
     zhuResidue w k Y v = ∑ i ∈ Finset.range M, Ring.choose w i • (Y[[(i : ℤ) - k]]) v :=
   TauCeti.finsum_eq_sum_range_of_forall_eq_zero fun i hi ↦ by simp [hN ((i : ℤ) - k) (by omega)]
+
+/-- **Zhu's residue as a smeared field:** it is `Y{f} v = Res_z f(z) Y(z) v` for the Laurent series
+`f = z^{-k} (1 + z)^w`. -/
+theorem zhuResidue_eq_smear (w : ℤ) (k : ℕ) (Y : VertexOperator R V) (v : V) :
+    zhuResidue w k Y v =
+      smear (HahnSeries.single (-(k : ℤ)) 1 * (PowerSeries.binomialSeries R w : R⸨X⸩)) Y v := by
+  obtain ⟨N, hN⟩ := Y.exists_forall_ncoeff_apply_eq_zero v
+  have hmode (n : ℤ) : ((HahnSeries.single (-(k : ℤ)) 1 : R⸨X⸩) • Y)[[n]] = Y[[n - k]] := by
+    rw [ncoeff_single_smul, one_smul, sub_eq_add_neg]
+  rw [mul_comm, ← smear_smul, smear_coe_apply_eq_sum_range _ (N := N + k) fun n hn ↦ (by
+    rw [hmode, hN _ (by push_cast at hn; omega)]), zhuResidue_eq_sum_range hN le_rfl]
+  simp [hmode, PowerSeries.binomialSeries_coeff, Int.cast_smul_eq_zsmul]
 
 /-- For a natural exponent `n`, Zhu's residue is the finite binomial sum over `i ≤ n`. -/
 theorem zhuResidue_natCast (n k : ℕ) (Y : VertexOperator R V) (v : V) :
