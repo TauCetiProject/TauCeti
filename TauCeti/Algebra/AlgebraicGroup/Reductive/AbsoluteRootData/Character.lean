@@ -141,9 +141,10 @@ theorem range_geometricCharacterWeight [CharZero k] :
     (x := (D.characterEquiv x).toMul)).mpr fun w hw ↦ by
       -- The element `w` comes from the Weyl group of the root datum, which fixes `x`.
       obtain ⟨f, hf, rfl⟩ := D.mem_weylGroup_torusRestriction_iff.mp hw
-      rw [characterMulEquiv_apply]
-      exact congrArg (fun y ↦ (D.characterEquiv y).toMul)
-        (RootPairing.weylGroup_smul_eq_self_of_mem_corootKer hx ⟨f, hf⟩)
+      have h := RootPairing.weylGroup_smul_eq_self_of_mem_corootKer hx ⟨f, hf⟩
+      rw [Subgroup.mk_smul, ← RootPairing.Equiv.weightHom_apply_eq_smul,
+        RootPairing.Equiv.weightHom_apply] at h
+      rw [characterMulEquiv_apply, h]
   refine ⟨.ofMul χ, D.characterEquiv.injective (Additive.toMul.injective ?_)⟩
   exact MonoidAlgebra.single_left_injective one_ne_zero
     ((D.torusRestriction_val (.ofMul χ)).symm.trans hχ)
@@ -188,9 +189,10 @@ theorem characterWeight_ofSplit_eq_iff {r : ℕ} {T : SplitMaximalTorus k H.obj 
   rfl
 
 /-- A character of the group over the ground field is determined by its weight. -/
-theorem characterWeight_injective : Function.Injective D.characterWeight :=
-  D.geometricCharacterWeight_injective.comp <|
-    Additive.ofMul.injective.comp <| groupLikeBaseChange_injective.comp Additive.toMul.injective
+theorem characterWeight_injective : Function.Injective D.characterWeight := fun χ ψ h ↦ by
+  rw [characterWeight_apply, characterWeight_apply] at h
+  exact Additive.toMul.injective <| groupLikeBaseChange_injective <| Additive.ofMul.injective <|
+    D.geometricCharacterWeight_injective h
 
 /-- The weight of a character over the ground field is fixed by the Galois action. -/
 @[simp]
@@ -203,8 +205,9 @@ theorem galoisAction_smul_characterWeight (σ : Field.absoluteGaloisGroup k)
 
 /-- The weight of a character over the ground field is killed by every coroot. -/
 theorem characterWeight_mem_corootKer (χ : Additive (GroupLike k H.obj)) :
-    D.characterWeight χ ∈ D.rootDatum.corootKer :=
-  D.geometricCharacterWeight_mem_corootKer _
+    D.characterWeight χ ∈ D.rootDatum.corootKer := by
+  rw [characterWeight_apply]
+  exact D.geometricCharacterWeight_mem_corootKer _
 
 /-- **The weight of a character over the ground field is fixed by the Galois action and killed by
 every coroot**, in every characteristic. -/
