@@ -45,10 +45,11 @@ theorem isStronglyPredictable_sqNormIntegral (V : SimpleProcess E 𝓕)
     (hA : IsStronglyPredictable 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω)) :
     IsStronglyPredictable 𝓕 (sqNormIntegral A V) := by
+  obtain ⟨C, hC⟩ := V.exists_norm_coe_le
   obtain ⟨W, hW⟩ := V.exists_coe_eq_comp (g := fun x ↦ ‖x‖ ^ 2) (by fun_prop) (by simp)
-    fun D ↦ ⟨D ^ 2, fun x hx ↦ by
+    ⟨C ^ 2, fun t ω ↦ by
       rw [Real.norm_of_nonneg (by positivity)]
-      exact pow_le_pow_left₀ (norm_nonneg x) hx 2⟩
+      exact pow_le_pow_left₀ (norm_nonneg _) (hC t ω) 2⟩
   suffices h : sqNormIntegral A V = (W ●[ContinuousLinearMap.mul ℝ ℝ] A) from
     h ▸ W.isStronglyPredictable_integral hA
   ext t ω

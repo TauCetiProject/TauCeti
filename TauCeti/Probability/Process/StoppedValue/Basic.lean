@@ -85,7 +85,12 @@ For a strongly progressive process on a second-countable linear order, the stopp
 stopping time is strongly measurable for the σ-algebra of that stopping time
 (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`). Two processes which are
 almost everywhere equal at each time have almost everywhere equal values at a random time with
-countable range (`MeasureTheory.stoppedValue_ae_eq_of_countable_range`).
+countable range (`MeasureTheory.stoppedValue_ae_eq_of_countable_range`). If the process has almost
+everywhere strongly measurable values and the level sets of such a time are null-measurable, then
+the stopped value is almost everywhere strongly measurable
+(`MeasureTheory.aestronglyMeasurable_stoppedValue_of_countable_range_of_nullMeasurableSet_eq`), in
+particular if the time is almost everywhere measurable
+(`AEMeasurable.aestronglyMeasurable_stoppedValue_of_countable_range`).
 
 For a random time with countable time set and measurable level sets, the integral of a stopped
 value over the part of a measurable set `A` where the time is finite is the sum of the integrals
@@ -432,6 +437,34 @@ theorem stoppedValue_ae_eq_of_countable_range {μ : Measure Ω} {v : ι → Ω �
     stoppedValue u τ =ᵐ[μ] stoppedValue v τ := by
   filter_upwards [(ae_ball_iff hc).2 fun i _ ↦ h i.untopA] with ω hω using
     hω (τ ω) (Set.mem_range_self ω)
+
+/-- At a random time with countable range whose level sets are null-measurable, the stopped value of
+a process with almost everywhere strongly measurable values is almost everywhere strongly
+measurable. Neither a topology on time nor adaptation of the process is required. -/
+theorem aestronglyMeasurable_stoppedValue_of_countable_range_of_nullMeasurableSet_eq
+    [TopologicalSpace β] [TopologicalSpace.PseudoMetrizableSpace β] {μ : Measure Ω}
+    (hu : ∀ i, AEStronglyMeasurable (u i) μ) (hc : (Set.range τ).Countable)
+    (hτ : ∀ v ∈ Set.range τ, NullMeasurableSet {ω | τ ω = v} μ) :
+    AEStronglyMeasurable (stoppedValue u τ) μ := by
+  have := hc.to_subtype
+  have h_univ : ⋃ v : Set.range τ, {ω | τ ω = v.val} = Set.univ :=
+    Set.iUnion_eq_univ_iff.2 fun ω ↦ ⟨⟨τ ω, Set.mem_range_self ω⟩, rfl⟩
+  rw [← Measure.restrict_univ (μ := μ), ← h_univ, aestronglyMeasurable_iUnion_iff]
+  -- on the level set of `v`, the stopped value is the value at the time `v`
+  refine fun v ↦ (hu v.val.untopA).restrict.congr ?_
+  filter_upwards [ae_restrict_mem₀ (hτ v.val v.property)] with ω (hω : τ ω = v.val)
+  rw [stoppedValue, hω]
+
+/-- At an almost everywhere measurable random time with countable range, the stopped value of a
+process with almost everywhere strongly measurable values is almost everywhere strongly measurable.
+Neither a topology on time nor adaptation of the process is required. -/
+theorem _root_.AEMeasurable.aestronglyMeasurable_stoppedValue_of_countable_range
+    [TopologicalSpace β] [TopologicalSpace.PseudoMetrizableSpace β] [MeasurableSpace (WithTop ι)]
+    [MeasurableSingletonClass (WithTop ι)] {μ : Measure Ω} (hτ : AEMeasurable τ μ)
+    (hu : ∀ i, AEStronglyMeasurable (u i) μ) (hc : (Set.range τ).Countable) :
+    AEStronglyMeasurable (stoppedValue u τ) μ :=
+  aestronglyMeasurable_stoppedValue_of_countable_range_of_nullMeasurableSet_eq hu hc
+    fun v _ ↦ hτ.nullMeasurableSet_preimage (measurableSet_singleton v)
 
 variable [MeasurableSpace β]
 
