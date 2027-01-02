@@ -8,53 +8,71 @@ module
 public import Mathlib.Topology.Instances.CantorSet
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
+import TauCeti.Data.Real.Supremum
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Disjoint
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.NaturalMeasure
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
 /-!
-# The dimensions of Cantor sets
+# The dimensions and Hausdorff measures of Cantor sets
 
 For `0 < c ≤ 1/2`, the symmetric Cantor set of ratio `c` is the nonempty compact set `K ⊆ ℝ` with
-`K = c • K ∪ (c • K + (1 - c))`: it is obtained from `[0, 1]` by keeping, at each step, the
-two outer intervals of proportion `c` of each interval. This file proves that its Hausdorff
-dimension and both of its box-counting dimensions equal `log 2 / log (1 / c)`, and deduces the
-values `log 2 / log 3` for Mathlib's middle-thirds `cantorSet`, which is the case `c = 1/3`.
+`K = c • K ∪ (c • K + (1 - c))`: it is obtained from `[0, 1]` by keeping, at each step, the two
+outer intervals of proportion `c` of each interval. This file proves that its Hausdorff measure in
+the dimension `s = log 2 / log (1 / c)` is exactly `1`, so that its Hausdorff dimension is `s`. Both
+of its box-counting dimensions equal `s` as well. For Mathlib's middle-thirds `cantorSet`, which is
+the case `c = 1/3`, the three dimensions are `log 2 / log 3`.
+
+## Main definitions
+
+* `TauCeti.symmetricCantorIFS`: the similarity system `x ↦ c x`, `x ↦ c x + (1 - c)` on `ℝ`.
 
 ## Main statements
 
+* `TauCeti.hausdorffMeasure_symmetricCantor`, `TauCeti.hausdorffMeasure_cantorSet`: the Hausdorff
+  measure of the symmetric Cantor set in its dimension is `1`.
+* `TauCeti.hausdorffMeasure_inter_symmetricCantor_le`: in this measure, the part of the symmetric
+  Cantor set in any set `t` has mass at most `(diam t) ^ s`.
+* `TauCeti.IFS.IsSelfSimilarMeasure.eq_hausdorffMeasure_restrict_symmetricCantor`: the self-similar
+  measure with equal weights is the restriction of the Hausdorff measure.
 * `TauCeti.dimH_symmetricCantor`, `TauCeti.lowerBoxDim_symmetricCantor`,
   `TauCeti.upperBoxDim_symmetricCantor`: the three dimensions of the symmetric Cantor set of ratio
   `c` are `log 2 / log c⁻¹`.
 * `TauCeti.dimH_cantorSet`, `TauCeti.lowerBoxDim_cantorSet`, `TauCeti.upperBoxDim_cantorSet`: the
   three dimensions of `cantorSet` are `log 2 / log 3`. In particular `dimH cantorSet < 1`
   (`TauCeti.dimH_cantorSet_lt_one`).
-* `TauCeti.hausdorffMeasure_cantorSet_pos`, `TauCeti.hausdorffMeasure_cantorSet_lt_top`: the
-  Hausdorff measure of `cantorSet` in the dimension `log 2 / log 3` is positive and finite. The same
-  holds for the symmetric Cantor sets (`TauCeti.hausdorffMeasure_symmetricCantor_pos`,
-  `TauCeti.hausdorffMeasure_symmetricCantor_lt_top`).
 * `TauCeti.eq_cantorSet_of_image_union_image_eq`: `cantorSet` is the only nonempty compact set `K`
   with `K = K / 3 ∪ (2 + K) / 3`.
 
 ## Implementation notes
 
-The set `K` is the attractor of the similarity system `x ↦ c x`, `x ↦ c x + (1 - c)` on `ℝ`, both
-of ratio `c`, and `s = log 2 / log c⁻¹` is the solution of `2 c ^ s = 1`. The set `K` lies in
-`[0, 1]`, by comparing its least and greatest elements with their images. For `c < 1/2` the two
-images of `K` lie in the disjoint intervals `[0, c]` and `[1 - c, 1]`, so the theorem on
-attractors with disjoint images (`TauCeti.IFS.IsAttractor.hausdorffMeasure_pos_of_disjoint`) gives
-`0 < μH[s] K`. For `c = 1/2` the images touch; then `K = [0, 1]` by uniqueness of the attractor,
-and `s = 1`. In both cases `μH[s] K` is also finite, so `dimH K = s`, and the upper box-counting
-dimension is at most `s` (`TauCeti.IFS.IsAttractor.upperBoxDim_le`) and at least `dimH K`, which
-pins both box-counting dimensions.
+The set `K` is the attractor of `symmetricCantorIFS c`, and `s` is the solution of `2 c ^ s = 1`.
+The attractor of every system satisfies `μH[s] K ≤ (diam K) ^ s` in its similarity dimension
+(`TauCeti.IFS.IsAttractor.hausdorffMeasure_le`), and here `diam K ≤ 1` because `K ⊆ [0, 1]`. This is
+the upper bound `μH[s] K ≤ 1`. For the lower bound let `μ` be the self-similar probability measure
+of the system with equal weights. It suffices that `μ [u, v] ≤ (v - u) ^ s` for all `u ≤ v`. If
+`[u, v]` meets at most one of `[0, c]` and `[1 - c, 1]`, the invariance of `μ` rescales it to an
+interval that is longer by the factor `1 / c`, and halves the excess of the mass over the `s`-th
+power of the length. If `[u, v]` meets both, it consists of end pieces of lengths `a, b ≤ c` and of
+a gap of length `1 - 2 c`. The mass is then at most `a ^ s + b ^ s`, by the bound for intervals with
+an end at `0` or `1`, and this is at most `(a + b + 1 - 2 c) ^ s` by concavity. For `c = 1/3` these
+are the classical statements that the Cantor function is Hölder continuous with exponent
+`log 2 / log 3` and constant `1`, and that the Cantor set has Hausdorff measure `1`.
+
+Since `μH[s] K` is positive and finite, `dimH K = s`. The upper box-counting dimension is at most
+`s`, again by a bound for the attractor of every system (`TauCeti.IFS.IsAttractor.upperBoxDim_le`),
+and both box-counting dimensions are at least `dimH K`, so they equal `s`.
 
 ## References
 
 * J. E. Hutchinson, *Fractals and self similarity*, Indiana Univ. Math. J. 30 (1981), 713–747.
 * C. J. Bishop and Y. Peres, *Fractals in Probability and Analysis*, Example 1.1.3.
+* K. J. Falconer, *The Geometry of Fractal Sets*, Cambridge University Press, 1985, Theorem 1.14
+  (the Hausdorff measure of the middle-thirds Cantor set).
 -/
 
 public section
@@ -66,106 +84,277 @@ namespace TauCeti
 
 variable {c : ℝ} {K : Set ℝ}
 
+/-! ### The system -/
+
 /-- The similarity system `x ↦ c x`, `x ↦ c x + (1 - c)` on `ℝ`, with both ratios equal to `c`.
 For `c ≤ 1/2` its attractor is the symmetric Cantor set of ratio `c`. -/
-private noncomputable def cantorIFS (c : ℝ) (hc₀ : 0 < c) (hc₁ : c < 1) : IFS Bool ℝ :=
+noncomputable def symmetricCantorIFS (c : ℝ) (hc₀ : 0 < c) (hc₁ : c < 1) : IFS Bool ℝ :=
   smulAddIFS (fun _ ↦ c) (fun b ↦ cond b (1 - c) 0) (fun _ ↦ hc₀.ne')
     (fun _ ↦ by rwa [Real.norm_of_nonneg hc₀.le])
 
 @[simp]
-private theorem cantorIFS_apply_false (hc₀ : 0 < c) (hc₁ : c < 1) :
-    cantorIFS c hc₀ hc₁ false = fun x ↦ c * x := by
+theorem symmetricCantorIFS_false (hc₀ : 0 < c) (hc₁ : c < 1) :
+    symmetricCantorIFS c hc₀ hc₁ false = fun x ↦ c * x := by
   ext x
-  simp [cantorIFS]
+  simp [symmetricCantorIFS]
 
 @[simp]
-private theorem cantorIFS_apply_true (hc₀ : 0 < c) (hc₁ : c < 1) :
-    cantorIFS c hc₀ hc₁ true = fun x ↦ c * x + (1 - c) := by
+theorem symmetricCantorIFS_true (hc₀ : 0 < c) (hc₁ : c < 1) :
+    symmetricCantorIFS c hc₀ hc₁ true = fun x ↦ c * x + (1 - c) := by
   ext x
-  simp [cantorIFS]
+  simp [symmetricCantorIFS]
 
-private theorem cantorIFS_ratio (hc₀ : 0 < c) (hc₁ : c < 1) (b : Bool) :
-    (cantorIFS c hc₀ hc₁).ratio b = c.toNNReal := by
-  rw [cantorIFS, smulAddIFS_ratio, Real.toNNReal_eq_nnNorm_of_nonneg hc₀.le]
+@[simp]
+theorem symmetricCantorIFS_ratio (hc₀ : 0 < c) (hc₁ : c < 1) (b : Bool) :
+    (symmetricCantorIFS c hc₀ hc₁).ratio b = c.toNNReal := by
+  rw [symmetricCantorIFS, smulAddIFS_ratio, Real.toNNReal_eq_nnNorm_of_nonneg hc₀.le]
 
-private theorem cantorIFS_isSimilarity (hc₀ : 0 < c) (hc₁ : c < 1) :
-    (cantorIFS c hc₀ hc₁).IsSimilarity :=
+/-- The maps `x ↦ c x` and `x ↦ c x + (1 - c)` form a similarity system. -/
+theorem isSimilarity_symmetricCantorIFS (hc₀ : 0 < c) (hc₁ : c < 1) :
+    (symmetricCantorIFS c hc₀ hc₁).IsSimilarity :=
   isSimilarity_smulAddIFS _ _ _ _
 
-private theorem iUnion_cantorIFS_image (hc₀ : 0 < c) (hc₁ : c < 1) (A : Set ℝ) :
-    ⋃ b, cantorIFS c hc₀ hc₁ b '' A =
-      (fun x ↦ c * x) '' A ∪ (fun x ↦ c * x + (1 - c)) '' A := by
-  rw [union_comm, union_eq_iUnion]
-  exact iUnion_congr fun b ↦ by
-    cases b <;> simp only [cantorIFS_apply_false, cantorIFS_apply_true, Bool.cond_false,
-      Bool.cond_true]
+/-- The attractors of `symmetricCantorIFS c` are the nonempty compact sets equal to the union of
+their images under `x ↦ c x` and `x ↦ c x + (1 - c)`. -/
+theorem isAttractor_symmetricCantorIFS_iff (hc₀ : 0 < c) (hc₁ : c < 1) :
+    (symmetricCantorIFS c hc₀ hc₁).IsAttractor K ↔ IsCompact K ∧ K.Nonempty ∧
+      (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K := by
+  rw [IFS.isAttractor_iff, union_comm, union_eq_iUnion]
+  have (b : Bool) : symmetricCantorIFS c hc₀ hc₁ b '' K =
+      cond b ((fun x ↦ c * x + (1 - c)) '' K) ((fun x ↦ c * x) '' K) := by
+    cases b <;> simp only [symmetricCantorIFS_false, symmetricCantorIFS_true,
+      Bool.cond_false, Bool.cond_true]
+  simp only [this]
 
-/-- A nonempty compact set equal to the union of its images under `x ↦ c x` and
-`x ↦ c x + (1 - c)` is an attractor of `cantorIFS c`. -/
-private theorem isAttractor_cantorIFS (hc₀ : 0 < c) (hc₁ : c < 1) (hK : IsCompact K)
-    (hne : K.Nonempty) (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) :
-    (cantorIFS c hc₀ hc₁).IsAttractor K :=
-  ⟨hK, hne, (iUnion_cantorIFS_image hc₀ hc₁ K).trans heq⟩
-
-/-- The exponent `log 2 / log c⁻¹` solves the Moran equation `c ^ s + c ^ s = 1` of
-`cantorIFS c`. -/
-private theorem sum_cantorIFS_ratio_rpow (hc₀ : 0 < c) (hc₁ : c < 1) :
-    ∑ b, (cantorIFS c hc₀ hc₁).ratio b ^ (Real.log 2 / Real.log c⁻¹) = 1 := by
+private theorem rpow_log_two_div_log_inv (hc₀ : 0 < c) (hc₁ : c < 1) :
+    c ^ (Real.log 2 / Real.log c⁻¹) = 1 / 2 := by
   have hlog : Real.log c ≠ 0 := Real.log_ne_zero_of_pos_of_ne_one hc₀ hc₁.ne
-  have hpow : c ^ (Real.log 2 / Real.log c⁻¹) = 2⁻¹ := by
-    have h : Real.log c * (Real.log 2 / -Real.log c) = -Real.log 2 := by field_simp
-    rw [Real.rpow_def_of_pos hc₀, Real.log_inv, h, Real.exp_neg, Real.exp_log two_pos]
+  have h : Real.log c * (Real.log 2 / -Real.log c) = -Real.log 2 := by field_simp
+  rw [Real.rpow_def_of_pos hc₀, Real.log_inv, h, Real.exp_neg, Real.exp_log two_pos, one_div]
+
+/-- The exponent `log 2 / log c⁻¹` is the similarity dimension of `symmetricCantorIFS c`: it solves
+the Moran equation `c ^ s + c ^ s = 1`. -/
+theorem sum_symmetricCantorIFS_ratio_rpow (hc₀ : 0 < c) (hc₁ : c < 1) :
+    ∑ b, (symmetricCantorIFS c hc₀ hc₁).ratio b ^ (Real.log 2 / Real.log c⁻¹) = 1 := by
   ext
-  simp only [Fintype.univ_bool, Finset.mem_singleton, Bool.true_eq_false, not_false_eq_true,
-    Finset.sum_insert, Finset.sum_singleton, NNReal.coe_add, NNReal.coe_rpow, NNReal.coe_one,
-    cantorIFS_ratio]
-  rw [Real.coe_toNNReal _ hc₀.le, hpow]
+  simp only [symmetricCantorIFS_ratio, Fintype.sum_bool, NNReal.coe_add, NNReal.coe_rpow,
+    Real.coe_toNNReal _ hc₀.le, rpow_log_two_div_log_inv hc₀ hc₁, NNReal.coe_one]
   norm_num
 
-/-- A nonempty compact set equal to the union of its images under `x ↦ c x` and
-`x ↦ c x + (1 - c)`, for `0 < c < 1`, lies in `[0, 1]`. -/
-private theorem subset_Icc_of_eq_union_image (hc₀ : 0 < c) (hc₁ : c < 1) (hK : IsCompact K)
-    (hne : K.Nonempty) (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) :
-    K ⊆ Icc 0 1 := by
-  -- The least element `m` is the image of some `y ≥ m`, so `m ≥ c * m`; dually for the greatest.
-  have hm : 0 ≤ sInf K := by
-    rcases heq.ge (hK.sInf_mem hne) with ⟨y, hy, hmy⟩ | ⟨y, hy, hmy⟩ <;>
-    · have := csInf_le hK.bddBelow hy
-      nlinarith
-  have hM : sSup K ≤ 1 := by
-    rcases heq.ge (hK.sSup_mem hne) with ⟨y, hy, hMy⟩ | ⟨y, hy, hMy⟩ <;>
-    · have := le_csSup hK.bddAbove hy
-      nlinarith
-  exact fun x hx ↦ ⟨hm.trans (csInf_le hK.bddBelow hx), (le_csSup hK.bddAbove hx).trans hM⟩
+/-- An attractor of `symmetricCantorIFS c` lies in `[0, 1]`, which the two maps preserve. -/
+private theorem subset_Icc_of_isAttractor {hc₀ : 0 < c} {hc₁ : c < 1}
+    (hK : (symmetricCantorIFS c hc₀ hc₁).IsAttractor K) : K ⊆ Icc 0 1 := by
+  refine hK.subset_of_isClosed isClosed_Icc (nonempty_Icc.2 zero_le_one) fun b x hx ↦ ?_
+  have h₀ := mul_nonneg hc₀.le hx.1
+  have h₁ := mul_le_mul_of_nonneg_left hx.2 hc₀.le
+  cases b
+  · simp only [symmetricCantorIFS_false, mem_Icc]
+    constructor <;> linarith
+  · simp only [symmetricCantorIFS_true, mem_Icc]
+    constructor <;> linarith
 
-/-- The symmetric Cantor set of ratio `c < 1/2`: its images under `x ↦ c x` and
-`x ↦ c x + (1 - c)` are disjoint. -/
-private theorem pairwise_disjoint_cantorIFS_image (hc₀ : 0 < c) (hc : c < 1 / 2)
-    (hK : IsCompact K) (hne : K.Nonempty)
-    (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) :
-    Pairwise fun i j ↦
-      Disjoint (cantorIFS c hc₀ (by linarith) i '' K) (cantorIFS c hc₀ (by linarith) j '' K) := by
-  have hsub := subset_Icc_of_eq_union_image hc₀ (by linarith) hK hne heq
-  have hd : Disjoint ((fun x ↦ c * x + (1 - c)) '' K) ((fun x ↦ c * x) '' K) := by
-    rw [Set.disjoint_left]
-    rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hxy⟩
-    have := hsub hx
-    have := hsub hy
-    simp only [mem_Icc] at *
-    nlinarith
-  intro i j hij
-  cases i <;> cases j <;> simp only [cantorIFS_apply_false, cantorIFS_apply_true]
-  exacts [absurd rfl hij, hd.symm, hd, absurd rfl hij]
+/-! ### The Hausdorff measure in the similarity dimension -/
 
-/-- The symmetric Cantor set of ratio `1/2` is the interval `[0, 1]`, since that is also an
-attractor. -/
-private theorem eq_Icc_of_eq_union_image (hK : IsCompact K) (hne : K.Nonempty)
-    (heq : (fun x ↦ 1 / 2 * x) '' K ∪ (fun x ↦ 1 / 2 * x + (1 - 1 / 2)) '' K = K) :
-    K = Icc 0 1 := by
-  refine (isAttractor_cantorIFS (by norm_num) (by norm_num) hK hne heq).unique
-    (isAttractor_cantorIFS _ _ isCompact_Icc (nonempty_Icc.2 zero_le_one) ?_)
-  rw [image_mul_left_Icc' (by norm_num), image_affine_Icc (by norm_num)]
-  norm_num
+private theorem div_rpow_eq_two_mul (hc₀ : 0 < c) {s y : ℝ} (hcs : c ^ s = 1 / 2) (hy : 0 ≤ y) :
+    (y / c) ^ s = 2 * y ^ s := by
+  rw [Real.div_rpow hy hc₀.le, hcs]
+  ring
+
+/-- The inequality behind the sharp mass bound: two end pieces of lengths `a, b ≤ c` of an interval
+of length `a + b + (1 - 2 c)`, separated by the gap of length `1 - 2 c`. -/
+private theorem rpow_add_rpow_le (hc₀ : 0 < c) (hc : c ≤ 1 / 2) {s a b : ℝ} (hs₀ : 0 ≤ s)
+    (hs₁ : s ≤ 1) (hcs : c ^ s = 1 / 2) (ha₀ : 0 ≤ a) (ha : a ≤ c) (hb₀ : 0 ≤ b) (hb : b ≤ c) :
+    a ^ s + b ^ s ≤ (a + b + (1 - 2 * c)) ^ s := by
+  have hmid := (Real.concaveOn_rpow hs₀ hs₁).2 (mem_Ici.2 ha₀) (mem_Ici.2 hb₀)
+    one_half_pos.le one_half_pos.le (add_halves 1)
+  simp only [smul_eq_mul, ← mul_add] at hmid
+  have hscale := div_rpow_eq_two_mul hc₀ hcs (show 0 ≤ 1 / 2 * (a + b) by positivity)
+  calc a ^ s + b ^ s ≤ (1 / 2 * (a + b) / c) ^ s := by linarith
+    _ ≤ (a + b + (1 - 2 * c)) ^ s := by
+      refine Real.rpow_le_rpow (by positivity) ?_ hs₀
+      rw [div_le_iff₀ hc₀]
+      nlinarith [mul_nonneg (show 0 ≤ 1 - 2 * c by linarith) (show 0 ≤ 2 * c - a - b by linarith)]
+
+section Mass
+
+variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {s : ℝ}
+
+/-- A self-similar probability measure of `symmetricCantorIFS c` is carried by `[0, 1]`, so masses
+may be compared there. -/
+private theorem measureReal_le_of_inter_Icc_subset {hc₀ : 0 < c} {hc₁ : c < 1}
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) {A B : Set ℝ}
+    (h : A ∩ Icc 0 1 ⊆ B) : μ.real A ≤ μ.real B := by
+  have hK := (symmetricCantorIFS c hc₀ hc₁).isAttractor_attractor
+  refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
+  filter_upwards [hK.ae_mem hμ] with x hx hxA
+  exact h ⟨hxA, subset_Icc_of_isAttractor hK hx⟩
+
+private theorem measureReal_Icc_eq {hc₀ : 0 < c} {hc₁ : c < 1}
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) (u v : ℝ) :
+    μ.real (Icc u v) = (μ.real (Icc (u / c) (v / c)) +
+      μ.real (Icc ((u - (1 - c)) / c) ((v - (1 - c)) / c))) / 2 := by
+  have h₀ : (fun x ↦ c * x) ⁻¹' Icc u v = Icc (u / c) (v / c) := preimage_const_mul_Icc₀ _ _ hc₀
+  have h₁ : (fun x ↦ c * x + (1 - c)) ⁻¹' Icc u v =
+      Icc ((u - (1 - c)) / c) ((v - (1 - c)) / c) := by
+    ext x
+    simp only [mem_preimage, mem_Icc, div_le_iff₀' hc₀, le_div_iff₀' hc₀, sub_le_iff_le_add,
+      le_sub_iff_add_le]
+  rw [measureReal_def, hμ.measure_eq measurableSet_Icc, Fintype.sum_bool, symmetricCantorIFS_true,
+    symmetricCantorIFS_false, h₀, h₁, ENNReal.toReal_add (by finiteness) (by finiteness)]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_ofNat, ← measureReal_def]
+  ring
+
+/-- An interval disjoint from `[0, 1]` has no mass. -/
+private theorem measureReal_Icc_nonpos {hc₀ : 0 < c} {hc₁ : c < 1}
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) {u v : ℝ}
+    (h : v < 0 ∨ 1 < u) : μ.real (Icc u v) ≤ 0 := by
+  rw [← measureReal_empty (μ := μ)]
+  refine measureReal_le_of_inter_Icc_subset hμ fun y hy ↦ ?_
+  rcases h with h | h
+  · exact (hy.2.1.trans hy.1.2).not_gt h
+  · exact (hy.1.1.trans hy.2.2).not_gt h
+
+/-- The mass of `[0, x]` is at most `x ^ s`. -/
+private theorem measureReal_Icc_zero_le {hc₀ : 0 < c} {hc₁ : c < 1} (hc : c ≤ 1 / 2) (hs₀ : 0 < s)
+    (hs₁ : s ≤ 1) (hcs : c ^ s = 1 / 2)
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) {x : ℝ}
+    (hx : 0 ≤ x) : μ.real (Icc 0 x) ≤ x ^ s := by
+  refine sub_nonpos.1 (Real.le_of_forall_le_half_or_le (B := 1)
+    (f := fun x : Ici (0 : ℝ) ↦ μ.real (Icc 0 x.val) - x.val ^ s) (fun ⟨x, hx⟩ ↦ ?_) le_rfl
+    (fun e he ih ⟨x, hx⟩ ↦ .inl ?_) ⟨x, hx⟩)
+  · linarith [Real.rpow_nonneg hx s, measureReal_le_one (μ := μ) (s := Icc 0 x)]
+  replace ih (y : ℝ) (hy : 0 ≤ y) : μ.real (Icc 0 y) - y ^ s ≤ e := ih ⟨y, hy⟩
+  replace hx : 0 ≤ x := hx
+  dsimp only
+  rcases le_total 1 x with hx₂ | hx₂
+  · linarith [Real.one_le_rpow hx₂ hs₀.le, measureReal_le_one (μ := μ) (s := Icc 0 x)]
+  rw [measureReal_Icc_eq hμ]
+  rcases lt_or_ge x (1 - c) with hx₁ | hx₁
+  · have h₁ := ih (x / c) (by positivity)
+    have h₂ := measureReal_Icc_nonpos hμ (u := (0 - (1 - c)) / c)
+      (.inl (div_neg_of_neg_of_pos (sub_neg.2 hx₁) hc₀))
+    rw [div_rpow_eq_two_mul hc₀ hcs hx] at h₁
+    rw [zero_div]
+    linarith
+  · have h₂ : μ.real (Icc ((0 - (1 - c)) / c) ((x - (1 - c)) / c)) ≤
+        μ.real (Icc 0 ((x - (1 - c)) / c)) :=
+      measureReal_le_of_inter_Icc_subset hμ fun y hy ↦ ⟨hy.2.1, hy.1.2⟩
+    have h₃ := ih ((x - (1 - c)) / c) (div_nonneg (sub_nonneg.2 hx₁) hc₀.le)
+    have h₄ := rpow_add_rpow_le hc₀ hc hs₀.le hs₁ hcs hc₀.le le_rfl (sub_nonneg.2 hx₁)
+      (by linarith)
+    rw [div_rpow_eq_two_mul hc₀ hcs (sub_nonneg.2 hx₁)] at h₃
+    rw [hcs, show c + (x - (1 - c)) + (1 - 2 * c) = x by ring] at h₄
+    linarith [measureReal_le_one (μ := μ) (s := Icc (0 / c) (x / c))]
+
+omit [IsProbabilityMeasure μ] in
+/-- The reflection `x ↦ 1 - x` exchanges the two maps, so it preserves self-similarity with equal
+weights. -/
+private theorem isSelfSimilarMeasure_map_one_sub {hc₀ : 0 < c} {hc₁ : c < 1}
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) :
+    (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) (μ.map (1 - ·)) := by
+  refine hμ.map (π := Bool.not) (by fun_prop) (fun b x ↦ ?_) fun b ↦ ?_
+  · cases b <;> simp only [Bool.not_false, Bool.not_true, symmetricCantorIFS_false,
+      symmetricCantorIFS_true] <;> ring
+  · rw [Finset.sum_filter, Fintype.sum_bool]
+    cases b <;> simp
+
+/-- The mass of `[1 - x, 1]` is at most `x ^ s`. -/
+private theorem measureReal_Icc_one_sub_le {hc₀ : 0 < c} {hc₁ : c < 1} (hc : c ≤ 1 / 2)
+    (hs₀ : 0 < s) (hs₁ : s ≤ 1) (hcs : c ^ s = 1 / 2)
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) {x : ℝ}
+    (hx : 0 ≤ x) : μ.real (Icc (1 - x) 1) ≤ x ^ s := by
+  have hm : Measurable fun x : ℝ ↦ 1 - x := by fun_prop
+  have h := measureReal_Icc_zero_le hc hs₀ hs₁ hcs (isSelfSimilarMeasure_map_one_sub hμ) hx
+  rwa [map_measureReal_apply hm measurableSet_Icc, preimage_const_sub_Icc, sub_zero] at h
+
+/-- The mass of an interval meeting both `(-∞, c]` and `[1 - c, ∞)` is at most the `s`-th power of
+its length. Each half of the measure sees one end piece of the interval. -/
+private theorem measureReal_Icc_le_of_le_of_le {hc₀ : 0 < c} {hc₁ : c < 1} (hc : c ≤ 1 / 2)
+    (hs₀ : 0 < s) (hs₁ : s ≤ 1) (hcs : c ^ s = 1 / 2)
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) {u v : ℝ}
+    (hu : u ≤ c) (hv : 1 - c ≤ v) : μ.real (Icc u v) ≤ (v - u) ^ s := by
+  have hu' : 0 ≤ c - u := sub_nonneg.2 hu
+  have hv' : 0 ≤ v - (1 - c) := sub_nonneg.2 hv
+  have hend {a : ℝ} (ha : 0 ≤ a) {t : Set ℝ} (ht : μ.real t ≤ (a / c) ^ s) :
+      μ.real t ≤ 2 * (min a c) ^ s := by
+    rcases le_total a c with h | h
+    · rwa [min_eq_left h, ← div_rpow_eq_two_mul hc₀ hcs ha]
+    · rw [min_eq_right h, hcs]
+      exact measureReal_le_one.trans_eq (by norm_num)
+  have h₁ : μ.real (Icc (u / c) (v / c)) ≤ 2 * (min (c - u) c) ^ s := by
+    refine hend hu' (le_trans ?_ (measureReal_Icc_one_sub_le hc hs₀ hs₁ hcs hμ (by positivity)))
+    refine measureReal_le_of_inter_Icc_subset hμ fun y hy ↦ mem_Icc.2 ⟨?_, hy.2.2⟩
+    rw [sub_div, div_self hc₀.ne', sub_sub_cancel]
+    exact hy.1.1
+  have h₂ : μ.real (Icc ((u - (1 - c)) / c) ((v - (1 - c)) / c)) ≤
+      2 * (min (v - (1 - c)) c) ^ s := by
+    refine hend hv' (le_trans ?_ (measureReal_Icc_zero_le hc hs₀ hs₁ hcs hμ (by positivity)))
+    exact measureReal_le_of_inter_Icc_subset hμ fun y hy ↦ ⟨hy.2.1, hy.1.2⟩
+  have hu₀ := le_min hu' hc₀.le
+  have hv₀ := le_min hv' hc₀.le
+  rw [measureReal_Icc_eq hμ]
+  calc _ ≤ (min (c - u) c) ^ s + (min (v - (1 - c)) c) ^ s := by linarith
+    _ ≤ (min (c - u) c + min (v - (1 - c)) c + (1 - 2 * c)) ^ s :=
+      rpow_add_rpow_le hc₀ hc hs₀.le hs₁ hcs hu₀ (min_le_right _ _) hv₀ (min_le_right _ _)
+    _ ≤ (v - u) ^ s := Real.rpow_le_rpow (by linarith)
+      (by linarith [min_le_left (c - u) c, min_le_left (v - (1 - c)) c]) hs₀.le
+
+/-- The mass of an interval is at most the `s`-th power of its length. -/
+private theorem measureReal_Icc_le {hc₀ : 0 < c} {hc₁ : c < 1} (hc : c ≤ 1 / 2) (hs₀ : 0 < s)
+    (hs₁ : s ≤ 1) (hcs : c ^ s = 1 / 2)
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) {u v : ℝ}
+    (huv : u ≤ v) : μ.real (Icc u v) ≤ (v - u) ^ s := by
+  refine sub_nonpos.1 (Real.le_of_forall_le_half_or_le (B := 1)
+    (f := fun p : {p : ℝ × ℝ // p.1 ≤ p.2} ↦ μ.real (Icc p.val.1 p.val.2) - (p.val.2 - p.val.1) ^ s)
+    (fun ⟨(u, v), hp⟩ ↦ ?_) le_rfl (fun e he ih ⟨(u, v), hp⟩ ↦ .inl ?_) ⟨(u, v), huv⟩)
+  · linarith [Real.rpow_nonneg (sub_nonneg.2 hp) s, measureReal_le_one (μ := μ) (s := Icc u v)]
+  replace ih (a b : ℝ) (hab : a ≤ b) : μ.real (Icc a b) - (b - a) ^ s ≤ e := ih ⟨(a, b), hab⟩
+  dsimp only at hp ⊢
+  rcases lt_or_ge v (1 - c) with hv | hv
+  · have h₁ := ih (u / c) (v / c) (by gcongr)
+    have h₂ := measureReal_Icc_nonpos hμ (u := (u - (1 - c)) / c)
+      (.inl (div_neg_of_neg_of_pos (sub_neg.2 hv) hc₀))
+    rw [← sub_div, div_rpow_eq_two_mul hc₀ hcs (sub_nonneg.2 hp)] at h₁
+    rw [measureReal_Icc_eq hμ]
+    linarith
+  rcases lt_or_ge c u with hu | hu
+  · have h₁ := ih ((u - (1 - c)) / c) ((v - (1 - c)) / c) (by gcongr)
+    have h₂ := measureReal_Icc_nonpos hμ (v := v / c) (.inr ((one_lt_div hc₀).2 hu))
+    rw [← sub_div, sub_sub_sub_cancel_right, div_rpow_eq_two_mul hc₀ hcs (sub_nonneg.2 hp)] at h₁
+    rw [measureReal_Icc_eq hμ]
+    linarith
+  linarith [measureReal_Icc_le_of_le_of_le hc hs₀ hs₁ hcs hμ hu hv]
+
+/-- A self-similar probability measure of `symmetricCantorIFS c` with equal weights gives every set
+mass at most the power `log 2 / log c⁻¹` of its diameter. -/
+private theorem measure_le_ediam_rpow {hc₀ : 0 < c} {hc₁ : c < 1} (hc : c ≤ 1 / 2)
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) (t : Set ℝ) :
+    μ t ≤ ediam t ^ (Real.log 2 / Real.log c⁻¹) := by
+  have hc₂ : 2 ≤ c⁻¹ := (le_inv_comm₀ two_pos hc₀).2 (by simpa using hc)
+  have hlog : 0 < Real.log c⁻¹ := Real.log_pos (by linarith)
+  have hs₀ : 0 < Real.log 2 / Real.log c⁻¹ := div_pos (Real.log_pos one_lt_two) hlog
+  have hs₁ : Real.log 2 / Real.log c⁻¹ ≤ 1 :=
+    (div_le_one hlog).2 (Real.log_le_log two_pos hc₂)
+  by_cases ht : Bornology.IsBounded t
+  · have hle : sInf t ≤ sSup t := Real.sInf_le_sSup t ht.bddBelow ht.bddAbove
+    refine (measure_mono (subset_Icc_csInf_csSup ht.bddBelow ht.bddAbove)).trans ?_
+    rw [Real.ediam_eq ht, ENNReal.ofReal_rpow_of_nonneg (sub_nonneg.2 hle) hs₀.le,
+      ← ofReal_measureReal]
+    exact ENNReal.ofReal_le_ofReal
+      (measureReal_Icc_le hc hs₀ hs₁ (rpow_log_two_div_log_inv hc₀ hc₁) hμ hle)
+  · rw [ediam_eq_top_iff_unbounded.2 ht, ENNReal.top_rpow_of_pos hs₀]
+    exact le_top
+
+end Mass
+
+/-- The weights `2⁻¹` are the powers of the ratios in the similarity dimension. -/
+private theorem coe_symmetricCantorIFS_ratio_rpow (hc₀ : 0 < c) (hc₁ : c < 1) :
+    (fun b ↦ ((symmetricCantorIFS c hc₀ hc₁).ratio b : ℝ≥0∞) ^ (Real.log 2 / Real.log c⁻¹)) =
+      fun _ ↦ 2⁻¹ := by
+  ext b
+  rw [symmetricCantorIFS_ratio, ← ENNReal.ofReal, ENNReal.ofReal_rpow_of_pos hc₀,
+    rpow_log_two_div_log_inv hc₀ hc₁, one_div, ENNReal.ofReal_inv_of_pos two_pos,
+    ENNReal.ofReal_ofNat]
 
 /-- A compact set `K ⊆ ℝ` equal to the union of its images under `x ↦ c x` and
 `x ↦ c x + (1 - c)`, for `0 < c < 1`, has finite Hausdorff measure in the dimension
@@ -175,21 +364,59 @@ theorem hausdorffMeasure_symmetricCantor_lt_top (hc₀ : 0 < c) (hc₁ : c < 1) 
     μH[Real.log 2 / Real.log c⁻¹] K < ∞ := by
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
-  · exact (isAttractor_cantorIFS hc₀ hc₁ hK hne heq).hausdorffMeasure_lt_top
-      (sum_cantorIFS_ratio_rpow hc₀ hc₁)
+  · exact ((isAttractor_symmetricCantorIFS_iff hc₀ hc₁).2 ⟨hK, hne, heq⟩).hausdorffMeasure_lt_top
+      (sum_symmetricCantorIFS_ratio_rpow hc₀ hc₁)
 
-/-- A nonempty compact set `K ⊆ ℝ` equal to the union of its images under `x ↦ c x` and
-`x ↦ c x + (1 - c)`, for `0 < c ≤ 1/2`, has positive Hausdorff measure in the dimension
-`log 2 / log c⁻¹`. -/
-theorem hausdorffMeasure_symmetricCantor_pos (hc₀ : 0 < c) (hc : c ≤ 1 / 2) (hK : IsCompact K)
+/-- **The Hausdorff measure of a symmetric Cantor set.** For `0 < c ≤ 1/2`, a nonempty compact set
+`K ⊆ ℝ` equal to the union of its images under `x ↦ c x` and `x ↦ c x + (1 - c)` has Hausdorff
+measure exactly `1` in its dimension `log 2 / log c⁻¹`. So `[0, 1]`, which contains `K` and has the
+same diameter, is an optimal cover of `K`. -/
+theorem hausdorffMeasure_symmetricCantor (hc₀ : 0 < c) (hc : c ≤ 1 / 2) (hK : IsCompact K)
     (hne : K.Nonempty) (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) :
-    0 < μH[Real.log 2 / Real.log c⁻¹] K := by
-  rcases hc.lt_or_eq with hc | rfl
-  · exact (isAttractor_cantorIFS hc₀ (by linarith) hK hne heq).hausdorffMeasure_pos_of_disjoint
-      (cantorIFS_isSimilarity hc₀ _) (pairwise_disjoint_cantorIFS_image hc₀ hc hK hne heq)
-      (sum_cantorIFS_ratio_rpow hc₀ _)
-  · rw [eq_Icc_of_eq_union_image hK hne heq]
-    norm_num [hausdorffMeasure_real]
+    μH[Real.log 2 / Real.log c⁻¹] K = 1 := by
+  have hc₁ : c < 1 := by linarith
+  have hA := (isAttractor_symmetricCantorIFS_iff hc₀ hc₁).2 ⟨hK, hne, heq⟩
+  have hs := sum_symmetricCantorIFS_ratio_rpow hc₀ hc₁
+  apply le_antisymm
+  · calc μH[Real.log 2 / Real.log c⁻¹] K ≤ ediam K ^ (Real.log 2 / Real.log c⁻¹) :=
+          hA.hausdorffMeasure_le hs
+      _ ≤ ediam (Icc (0 : ℝ) 1) ^ (Real.log 2 / Real.log c⁻¹) :=
+          ENNReal.rpow_le_rpow (ediam_mono (subset_Icc_of_isAttractor hA))
+            (div_nonneg (Real.log_nonneg one_le_two)
+              (Real.log_nonneg ((one_le_inv₀ hc₀).2 hc₁.le)))
+      _ = 1 := by simp
+  · obtain ⟨μ, ⟨_, hμ⟩, -⟩ := hA.existsUnique_isSelfSimilarMeasure (p := fun _ ↦ 2⁻¹)
+      (by rw [Fintype.sum_bool, ENNReal.inv_two_add_inv_two])
+    rw [← hA.measure_eq_one hμ]
+    exact Measure.le_hausdorffMeasure _ μ 1 one_pos (fun t _ ↦ measure_le_ediam_rpow hc hμ t) K
+
+/-- **The natural measure of a symmetric Cantor set.** For `0 < c ≤ 1/2`, the self-similar
+probability measure of `symmetricCantorIFS c` with equal weights is the restriction to the attractor
+of the Hausdorff measure of dimension `log 2 / log c⁻¹`, with no normalising factor. -/
+theorem IFS.IsSelfSimilarMeasure.eq_hausdorffMeasure_restrict_symmetricCantor {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] {hc₀ : 0 < c} {hc₁ : c < 1}
+    (hμ : (symmetricCantorIFS c hc₀ hc₁).IsSelfSimilarMeasure (fun _ ↦ 2⁻¹) μ) (hc : c ≤ 1 / 2)
+    (hK : (symmetricCantorIFS c hc₀ hc₁).IsAttractor K) :
+    μ = (μH[Real.log 2 / Real.log c⁻¹]).restrict K := by
+  obtain ⟨hK', hne, heq⟩ := (isAttractor_symmetricCantorIFS_iff hc₀ hc₁).1 hK
+  have h := hausdorffMeasure_symmetricCantor hc₀ hc hK' hne heq
+  rw [← coe_symmetricCantorIFS_ratio_rpow hc₀ hc₁] at hμ
+  rw [hμ.eq_inv_smul_hausdorffMeasure_restrict hK (by rw [h]; exact one_ne_zero), h, inv_one,
+    one_smul]
+
+/-- **Sharp mass bound for symmetric Cantor sets.** For `0 < c < 1` and `s = log 2 / log c⁻¹`, let
+`K ⊆ ℝ` be a compact set equal to the union of its images under `x ↦ c x` and `x ↦ c x + (1 - c)`.
+Then the part of `K` in any set `t` has `s`-dimensional Hausdorff measure at most `(diam t) ^ s`.
+For `c ≤ 1/2` and `t = K` this is an equality. For `c > 1/2` the measure is `0`, since `s > 1`. -/
+theorem hausdorffMeasure_inter_symmetricCantor_le (hc₀ : 0 < c) (hc₁ : c < 1) (hK : IsCompact K)
+    (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) (t : Set ℝ) :
+    μH[Real.log 2 / Real.log c⁻¹] (t ∩ K) ≤ ediam t ^ (Real.log 2 / Real.log c⁻¹) := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · simp
+  exact ((isAttractor_symmetricCantorIFS_iff hc₀ hc₁).2 ⟨hK, hne, heq⟩).hausdorffMeasure_inter_le
+    (sum_symmetricCantorIFS_ratio_rpow hc₀ hc₁) t
+
+/-! ### Dimensions -/
 
 /-- *The Hausdorff dimension of a symmetric Cantor set.* For `0 < c ≤ 1/2`, a nonempty compact set
 `K ⊆ ℝ` equal to the union of its images under `x ↦ c x` and `x ↦ c x + (1 - c)` has Hausdorff
@@ -198,11 +425,11 @@ theorem dimH_symmetricCantor (hc₀ : 0 < c) (hc : c ≤ 1 / 2) (hK : IsCompact 
     (hne : K.Nonempty) (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) :
     dimH K = ENNReal.ofReal (Real.log 2 / Real.log c⁻¹) := by
   have hc₁ : c < 1 := by linarith
-  have h₀ := (hausdorffMeasure_symmetricCantor_pos hc₀ hc hK hne heq).ne'
-  have h₁ := (hausdorffMeasure_symmetricCantor_lt_top hc₀ hc₁ hK heq).ne
+  have h := hausdorffMeasure_symmetricCantor hc₀ hc hK hne heq
   rw [← Real.coe_toNNReal (Real.log 2 / Real.log c⁻¹) (div_nonneg (Real.log_nonneg one_le_two)
-    (Real.log_nonneg ((one_le_inv₀ hc₀).2 hc₁.le)))] at h₀ h₁
-  exact dimH_of_hausdorffMeasure_ne_zero_ne_top h₀ h₁
+    (Real.log_nonneg ((one_le_inv₀ hc₀).2 hc₁.le)))] at h
+  exact dimH_of_hausdorffMeasure_ne_zero_ne_top (h.trans_ne one_ne_zero)
+    (h.trans_ne ENNReal.one_ne_top)
 
 /-- *The upper box-counting dimension of a symmetric Cantor set.* For `0 < c ≤ 1/2`, a nonempty
 compact set `K ⊆ ℝ` equal to the union of its images under `x ↦ c x` and `x ↦ c x + (1 - c)` has
@@ -211,8 +438,8 @@ theorem upperBoxDim_symmetricCantor (hc₀ : 0 < c) (hc : c ≤ 1 / 2) (hK : IsC
     (hne : K.Nonempty) (heq : (fun x ↦ c * x) '' K ∪ (fun x ↦ c * x + (1 - c)) '' K = K) :
     upperBoxDim K = ENNReal.ofReal (Real.log 2 / Real.log c⁻¹) :=
   le_antisymm
-    ((isAttractor_cantorIFS hc₀ (by linarith) hK hne heq).upperBoxDim_le
-      (sum_cantorIFS_ratio_rpow hc₀ _))
+    (((isAttractor_symmetricCantorIFS_iff hc₀ (by linarith)).2 ⟨hK, hne, heq⟩).upperBoxDim_le
+      (sum_symmetricCantorIFS_ratio_rpow hc₀ _))
     ((dimH_symmetricCantor hc₀ hc hK hne heq).symm.trans_le (dimH_le_upperBoxDim K))
 
 /-- *The lower box-counting dimension of a symmetric Cantor set.* For `0 < c ≤ 1/2`, a nonempty
@@ -262,20 +489,17 @@ theorem lowerBoxDim_cantorSet :
 `x ↦ (2 + x) / 3` is the middle-thirds Cantor set. -/
 theorem eq_cantorSet_of_image_union_image_eq (hK : IsCompact K) (hne : K.Nonempty)
     (heq : (· / 3) '' K ∪ (fun x ↦ (2 + x) / 3) '' K = K) : K = cantorSet := by
-  refine (isAttractor_cantorIFS (c := 1 / 3) (by norm_num) (by norm_num) hK hne ?_).unique
-    (isAttractor_cantorIFS _ _ isCompact_cantorSet ⟨0, zero_mem_cantorSet⟩ cantorSet_eq_union_image)
+  refine ((isAttractor_symmetricCantorIFS_iff (c := 1 / 3) (by norm_num) (by norm_num)).2
+    ⟨hK, hne, ?_⟩).unique ((isAttractor_symmetricCantorIFS_iff _ _).2
+      ⟨isCompact_cantorSet, ⟨0, zero_mem_cantorSet⟩, cantorSet_eq_union_image⟩)
   conv_rhs => rw [← heq]
   congr 1 <;> exact image_congr fun x _ ↦ by ring
 
-/-- The middle-thirds Cantor set has finite Hausdorff measure in its dimension `log 2 / log 3`. -/
-theorem hausdorffMeasure_cantorSet_lt_top : μH[Real.log 2 / Real.log 3] cantorSet < ∞ := by
-  simpa using hausdorffMeasure_symmetricCantor_lt_top (by norm_num) (by norm_num)
-    isCompact_cantorSet cantorSet_eq_union_image
-
-/-- The middle-thirds Cantor set has positive Hausdorff measure in its dimension
-`log 2 / log 3`. -/
-theorem hausdorffMeasure_cantorSet_pos : 0 < μH[Real.log 2 / Real.log 3] cantorSet := by
-  simpa using hausdorffMeasure_symmetricCantor_pos (by norm_num) (by norm_num)
-    isCompact_cantorSet ⟨0, zero_mem_cantorSet⟩ cantorSet_eq_union_image
+/-- **The Hausdorff measure of the Cantor set.** The middle-thirds Cantor set has Hausdorff measure
+exactly `1` in its dimension `log 2 / log 3`. -/
+@[simp]
+theorem hausdorffMeasure_cantorSet : μH[Real.log 2 / Real.log 3] cantorSet = 1 := by
+  simpa using hausdorffMeasure_symmetricCantor (by norm_num) (by norm_num) isCompact_cantorSet
+    ⟨0, zero_mem_cantorSet⟩ cantorSet_eq_union_image
 
 end TauCeti

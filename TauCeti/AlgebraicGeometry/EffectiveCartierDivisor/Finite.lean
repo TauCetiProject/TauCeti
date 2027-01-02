@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentati
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
@@ -99,13 +100,7 @@ theorem IsEffectiveCartier.isLocallyArtinian_subscheme [IsLocallyNoetherian X]
     exact ⟨⟨U, a, ha, hUa⟩, hxU⟩
   rintro ⟨U, a, ha, hUa⟩
   have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
-  have hdim : ringKrullDim Γ(X, U) ≤ 1 := by
-    refine le_trans ?_ hX
-    rw [← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim Γ(X, U)]
-    -- The underlying space of `Spec Γ(X, U)` is `PrimeSpectrum Γ(X, U)` by definition.
-    change topologicalKrullDim (Spec Γ(X, U)) ≤ _
-    rw [← IsHomeomorph.topologicalKrullDim_eq _ U.property.isoSpec.hom.homeomorph.isHomeomorph]
-    exact topologicalKrullDim_subspace_le X U
+  have hdim : ringKrullDim Γ(X, U) ≤ 1 := U.property.ringKrullDim_le_topologicalKrullDim.trans hX
   -- `Γ(X, U) ⧸ (a)` is Noetherian of dimension at most `dim Γ(X, U) - 1 ≤ 0`, hence Artinian.
   have hquot := ringKrullDim_quotient_succ_le_of_nonZeroDivisor
     (isLeftRegular_iff_isRegular.mp ha.isLeftRegular).mem_nonZeroDivisors
