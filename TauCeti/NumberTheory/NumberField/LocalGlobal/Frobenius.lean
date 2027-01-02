@@ -25,6 +25,9 @@ residue extension.
 
 * `IsDedekindDomain.HeightOneSpectrum.residueFieldEquivAdicCompletion_stabilizerHom`: reduction
   intertwines the global decomposition action with the action on the completed residue field.
+* `IsDedekindDomain.HeightOneSpectrum.isArithFrobAt_iff_decompositionHom_smul_residueField_eq_pow`:
+  the arithmetic Frobenius elements at `w`, which may be ramified, are the elements of the
+  decomposition group that act on the residue field of `L_w` as Frobenius.
 * `IsDedekindDomain.HeightOneSpectrum.decompositionHom_eq_frobeniusAlgEquiv`: a global
   arithmetic Frobenius maps to the local Frobenius.
 
@@ -77,6 +80,29 @@ theorem residueFieldEquivAdicCompletion_stabilizerHom
   exact congrArg (algebraMap L (w.adicCompletion L))
     (NumberField.algebraMap_smul_eq_apply (σ : L ≃ₐ[K] L) x)
 
+/-- **Frobenius elements in terms of the completion.** Let `w` be a place of `L` above `v`, possibly
+ramified. An element of the decomposition group of `w` is an arithmetic Frobenius at `w` exactly if
+its continuous extension to `L_w` acts on the residue field of `L_w` by `x ↦ x ^ q`, where `q` is
+the cardinality of the residue field of `K_v`. -/
+theorem isArithFrobAt_iff_decompositionHom_smul_residueField_eq_pow
+    (v : HeightOneSpectrum (𝒪 K)) (w : HeightOneSpectrum (𝒪 L))
+    [w.asIdeal.LiesOver v.asIdeal] (σ : MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal) :
+    IsArithFrobAt (𝒪 K) (σ : L ≃ₐ[K] L) w.asIdeal ↔
+      ∀ x : 𝓀[w.adicCompletion L],
+        decompositionHom v w σ • x = x ^ Nat.card 𝓀[v.adicCompletion K] := by
+  have hq : Nat.card 𝓀[v.adicCompletion K] = Nat.card (𝒪 K ⧸ w.asIdeal.under (𝒪 K)) :=
+    Nat.card_congr (((Ideal.quotEquivOfEq Ideal.LiesOver.over.symm).trans
+      (v.residueFieldEquivAdicCompletion (K := K))).toEquiv).symm
+  rw [hq, (w.residueFieldEquivAdicCompletion (K := L)).surjective.forall,
+    Ideal.Quotient.mk_surjective.forall]
+  refine forall_congr' fun x ↦ ?_
+  have h := residueFieldEquivAdicCompletion_stabilizerHom v w σ (Ideal.Quotient.mk _ x)
+  rw [MulSemiringAction.toAlgAut_apply, MulSemiringAction.toAlgEquiv_apply] at h
+  rw [← h, ← map_pow, EmbeddingLike.apply_eq_iff_eq, Ideal.Quotient.stabilizerHom_apply, ← map_pow,
+    Ideal.Quotient.eq]
+  -- `IsArithFrobAt` is this congruence by definition; Mathlib has no lemma that unfolds it.
+  rfl
+
 /-- **The decomposition-group map carries global arithmetic Frobenius to local Frobenius.**
 If the completed extension `L_w/K_v` is Galois and unramified, the continuous extension to `L_w`
 of an arithmetic Frobenius at `w` is its canonical Frobenius automorphism. -/
@@ -88,25 +114,11 @@ theorem decompositionHom_eq_frobeniusAlgEquiv
     (hσ : IsArithFrobAt (𝒪 K) σ w.asIdeal) :
     decompositionHom v w ⟨σ, hσ.mem_stabilizer⟩ =
       TauCeti.frobeniusAlgEquiv (K := v.adicCompletion K) (L := w.adicCompletion L) := by
-  let _ : Fintype ((𝒪 K) ⧸ w.asIdeal.under (𝒪 K)) := Fintype.ofFinite _
-  let _ : Fintype 𝓀[v.adicCompletion K] := Fintype.ofFinite _
-  apply (TauCeti.residueFieldAutEquiv
-    (K := v.adicCompletion K) (L := w.adicCompletion L)).injective
-  ext x
-  rw [TauCeti.residueFieldAutEquiv_apply,
-    TauCeti.residueFieldAutEquiv_apply]
-  obtain ⟨x, rfl⟩ := w.residueFieldEquivAdicCompletion (K := L).surjective x
-  rw [← residueFieldEquivAdicCompletion_stabilizerHom v w,
-    Ideal.stabilizerHom_eq_frobeniusAlgEquivOfAlgebraic w.asIdeal hσ,
-    FiniteField.coe_frobeniusAlgEquivOfAlgebraic,
-    MulSemiringAction.toAlgAut_apply,
-    TauCeti.residueField_toAlgEquiv_frobeniusAlgEquiv,
-    FiniteField.coe_frobeniusAlgEquivOfAlgebraic]
-  simp only
-  rw [map_pow]
-  congr 1
-  exact Fintype.card_congr
-    (((Ideal.quotEquivOfEq Ideal.LiesOver.over.symm).trans
-      (v.residueFieldEquivAdicCompletion (K := K))).toEquiv)
+  refine (TauCeti.residueFieldAutEquiv
+    (K := v.adicCompletion K) (L := w.adicCompletion L)).injective (AlgEquiv.ext fun x ↦ ?_)
+  simp only [TauCeti.residueFieldAutEquiv_apply, MulSemiringAction.toAlgAut_apply,
+    MulSemiringAction.toAlgEquiv_apply, TauCeti.frobeniusAlgEquiv_smul_residueField,
+    (isArithFrobAt_iff_decompositionHom_smul_residueField_eq_pow v w
+      ⟨σ, hσ.mem_stabilizer⟩).1 hσ]
 
 end IsDedekindDomain.HeightOneSpectrum

@@ -57,6 +57,8 @@ arithmetically: uniformizers correspond to arithmetic Frobenius lifts.
   element of `W_K`, their local Weil maps are conjugate.
 * `AlgHom.exists_forall_localWeilMap_eq_conj`: the local Weil maps of any two embeddings are
   conjugate.
+* `AlgHom.globalWeilToRelative_localWeilMap_mem_relativeGlobalWeilFrobeniusSet`: elements of degree
+  one map to Frobenius elements of `W_{L/K}`.
 
 ## References
 
@@ -250,5 +252,17 @@ theorem _root_.AlgHom.exists_forall_localWeilMap_eq_conj
     rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
   obtain ⟨z, hz, h⟩ := AlgHom.exists_localWeilMap_eq_conj y hy
   exact ⟨z, fun x ↦ by rw [hz, hy], h⟩
+
+/-- **Frobenius elements of the absolute Weil group map to Frobenius elements.** For an embedding
+`j` of `Kˢ` in `(K_v)ˢ`, the local Weil map `W_{K_v} → W_K` of `j` followed by the projection
+`W_K → W_{L/K}` sends the elements of degree one to Frobenius elements at `v`. -/
+theorem _root_.AlgHom.globalWeilToRelative_localWeilMap_mem_relativeGlobalWeilFrobeniusSet
+    [IsGalois K L] (ι : L →ₐ[K] SeparableClosure K)
+    (j : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
+    {g : WeilGroup (v.adicCompletion K)} (hg : weilDegree (v.adicCompletion K) g = .ofAdd 1) :
+    ι.globalWeilToRelative (j.localWeilMap g) ∈ relativeGlobalWeilFrobeniusSet K L v := by
+  obtain ⟨w, _, κ, hκ⟩ := exists_forall_apply_algebraMap_eq j ι
+  exact (AlgHom.isLocalWeilMap_globalWeilToRelative_comp_localWeilMap j ι
+    hκ).apply_mem_relativeGlobalWeilFrobeniusSet hg
 
 end TauCeti.ClassFieldTheory

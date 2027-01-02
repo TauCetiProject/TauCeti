@@ -85,21 +85,13 @@ theorem isSemisimple_of_iSup_eigenspace_eq_top (hf : ⨆ μ : R, f.eigenspace μ
     ← End.isSemisimple_sub_algebraMap_iff (μ := μ), sub_self]
   exact End.isSemisimple_zero
 
-open Polynomial in
 /-- Multiplication by a fixed vector `c : ι → K`, the diagonal operator with entries `c i`, is
-semisimple: it is killed by the squarefree polynomial `∏ (X - c i)` over the distinct values. -/
+semisimple: it acts on each coordinate by a scalar. -/
 theorem isSemisimple_lmul {K ι : Type*} [Field K] [Finite ι] (c : ι → K) :
     (Algebra.lmul K (ι → K) c).IsSemisimple := by
-  classical
-  cases nonempty_fintype ι
-  refine End.isSemisimple_of_squarefree_aeval_eq_zero
-    (p := ∏ x ∈ Finset.univ.image c, (X - C x)) ?_ ?_
-  · exact (separable_prod_X_sub_C_iff' (f := id).mpr fun _ _ _ _ h ↦ h).squarefree
-  · rw [aeval_algHom_apply, map_prod]
-    convert map_zero (Algebra.lmul K (ι → K))
-    funext j
-    rw [Finset.prod_apply, Pi.zero_apply]
-    exact Finset.prod_eq_zero (Finset.mem_image_of_mem c (Finset.mem_univ j)) (by simp)
+  convert End.IsSemisimple.piMap fun i ↦ End.IsSemisimple_smul (c i) (End.isSemisimple_id (M := K))
+  ext
+  simp
 
 open Polynomial in
 /-- An endomorphism `f` with `f³ = c f` for a nonzero scalar `c` is semisimple when `2 ≠ 0`: it is

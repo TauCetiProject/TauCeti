@@ -13,9 +13,10 @@ public import TauCeti.RepresentationTheory.Induction.Charpoly
 
 For an open subgroup of finite index, forgetting continuity intertwines induction
 with algebraic coinduction. This gives the product over coset orbits for a continuous
-action, both with specified cycles (for indexing by places above an unramified place)
-and with the canonical orbit quotient. The instances on the induced module can
-be supplied by `TauCeti.ContinuousRep.free_indV` and `TauCeti.ContinuousRep.finite_indV`.
+action, with specified cycles (for indexing by places above an unramified place), with the
+canonical orbit quotient, and with the orbits on the cosets in a quotient group. The
+instances on the induced module can be supplied by `TauCeti.ContinuousRep.free_indV` and
+`TauCeti.ContinuousRep.finite_indV`.
 -/
 
 public section
@@ -57,5 +58,23 @@ theorem charpoly_ind_apply (hH : IsOpen (H : Set Γ)) [H.FiniteIndex]
   have := Module.Finite.equiv (indVLinearEquivCoindV ρ hH)
   rw [← (indVLinearEquivCoindV ρ hH).charpoly_conj, indVLinearEquivCoindV_conj_ind]
   exact Representation.charpoly_coind_apply ρ.toRepresentation g
+
+/-- **Characteristic polynomial of continuous induction along a quotient map.** Let the open
+subgroup `H` be the preimage of a subgroup `H'` of finite index of `G` under `f : Γ → G`. Suppose
+that each orbit `q` of `f g` on `G ⧸ H'` has a representative that comes from an element `x q` of
+`Γ`, for instance that `f` is surjective. The product is over these orbits, and the element `r q` of
+`H` is the return element of the orbit at `x q`. -/
+theorem charpoly_ind_apply_of_eq_comap (hH : IsOpen (H : Set Γ)) {G : Type*} [Group G]
+    {f : Γ →* G} {H' : Subgroup G} [H'.FiniteIndex]
+    (hH' : H = H'.comap f) [Fintype (orbitRel.Quotient (zpowers (f g)) (G ⧸ H'))]
+    (x : orbitRel.Quotient (zpowers (f g)) (G ⧸ H') → Γ) (hx : ∀ q, (f (x q) : G ⧸ H') = q.out)
+    (r : orbitRel.Quotient (zpowers (f g)) (G ⧸ H') → H)
+    (hr : ∀ q, g ^ Function.minimalPeriod (f g • ·) q.out * x q = x q * r q) :
+    (ind H ρ g).charpoly =
+      ∏ q, expand R (Function.minimalPeriod (f g • ·) q.out) (ρ (r q)).charpoly := by
+  have := Module.Free.of_equiv (indVLinearEquivCoindV ρ hH)
+  have := Module.Finite.equiv (indVLinearEquivCoindV ρ hH)
+  rw [← (indVLinearEquivCoindV ρ hH).charpoly_conj, indVLinearEquivCoindV_conj_ind]
+  exact Representation.charpoly_coind_apply_of_eq_comap ρ.toRepresentation g hH' x hx r hr
 
 end TauCeti.ContinuousRep

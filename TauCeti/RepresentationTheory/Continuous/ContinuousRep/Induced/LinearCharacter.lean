@@ -10,7 +10,10 @@ import TauCeti.RepresentationTheory.Coinduced.LinearCharacter
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Induced.Coinduced
 
 /-!
-# Representations induced from continuous characters of open subgroups of index two and three
+# Representations induced from continuous characters
+
+The operators of a representation induced from a continuous character of a subgroup of finite index
+are semisimple, if the index of the normal core of the subgroup is invertible in the field.
 
 Let `H` be an open subgroup of index two or three of a topological group `Γ`, and `θ` a continuous
 character of `H` with values in a topological field. The representation of `Γ` induced from `θ` is
@@ -21,6 +24,8 @@ character of `Γ` that is continuous on the open subgroup `H` is continuous.
 ## Main results
 
 * `TauCeti.ContinuousRep.isIrreducible_ind_ofCharacter_iff`: the irreducibility criterion.
+* `TauCeti.ContinuousRep.isSemisimple_ind_ofCharacter_apply`: the operators of the induced
+  representation are semisimple.
 -/
 
 public section
@@ -45,5 +50,16 @@ theorem isIrreducible_ind_ofCharacter_iff (hH : IsOpen (H : Set Γ))
   have hc : Continuous ψ := (ψ.continuous_iff_continuous_domRestrict_of_isOpen hH).2 <|
     θ.continuous.congr fun x ↦ (DFunLike.congr_fun hψ x).symm
   exact h ⟨ψ, hc⟩ (ContinuousMonoidHom.ext fun x ↦ DFunLike.congr_fun hψ x)
+
+/-- **The operators of a representation induced from a continuous character are semisimple**, if the
+index of the normal core of `H` is invertible in `k`. In characteristic zero this says that `H` has
+finite index. The subgroup need not be open. -/
+theorem isSemisimple_ind_ofCharacter_apply (hn : (H.normalCore.index : k) ≠ 0)
+    (χ : H →ₜ* kˣ) (g : Γ) :
+    Module.End.IsSemisimple (ind H (ofCharacter χ) g : Module.End k _) :=
+  isSemisimple_ind_apply hn (fun h ↦ by
+    convert Module.End.IsSemisimple_smul (χ h : k) (Module.End.isSemisimple_id (M := k))
+    ext
+    simp) g
 
 end TauCeti.ContinuousRep

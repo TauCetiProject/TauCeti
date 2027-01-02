@@ -37,6 +37,8 @@ internal direct sum of its kernel and its range.
   each of a family of invariant submodules that span.
 * `Module.End.isSemisimple_of_forall_exists_isSemisimple_restrict`: an endomorphism is semisimple
   if every vector lies in an invariant submodule on which it is semisimple.
+* `Module.End.IsSemisimple.piMap`: the componentwise action of finitely many semisimple
+  endomorphisms on the product of their modules is semisimple.
 * `Module.End.IsSemisimple.of_injective`: semisimplicity passes to an endomorphism that
   admits an injective intertwiner into a semisimple one.
 * `Module.End.IsSemisimple.of_surjective`: semisimplicity passes to an endomorphism that
@@ -115,6 +117,24 @@ theorem isSemisimple_of_forall_exists_isSemisimple_restrict {f : End R M}
   choose p hp hv hs using h
   exact isSemisimple_of_iSup_eq_top p hp hs
     (eq_top_iff.2 fun v _ ↦ Submodule.mem_iSup_of_mem v (hv v))
+
+/-- **Finite products of semisimple endomorphisms are semisimple.** The componentwise action of
+finitely many semisimple endomorphisms on the product of their modules is semisimple. -/
+theorem IsSemisimple.piMap {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module R (M i)] {f : ∀ i, End R (M i)} (hf : ∀ i, (f i).IsSemisimple) :
+    IsSemisimple (LinearMap.piMap f) := by
+  classical
+  have h (i : ι) (x : M i) :
+      LinearMap.piMap f (LinearMap.single R M i x) = LinearMap.single R M i (f i x) :=
+    funext fun j ↦ Pi.apply_single (fun j ↦ f j) (fun j ↦ map_zero (f j)) i x j
+  -- The factors embed as invariant submodules that span the product.
+  refine isSemisimple_of_iSup_eq_top (fun i ↦ LinearMap.range (LinearMap.single R M i))
+    (fun i ↦ ?_) (fun i ↦ ?_) (LinearMap.iSup_range_single R M)
+  · rw [mem_invtSubmodule]
+    rintro _ ⟨x, rfl⟩
+    exact ⟨f i x, (h i x).symm⟩
+  · exact (hf i).of_surjective _ (LinearMap.single R M i).surjective_rangeRestrict
+      (LinearMap.ext fun x ↦ Subtype.ext (h i x).symm)
 
 /-- The kernel and the range of a semisimple endomorphism are complementary submodules. No
 finiteness assumption is needed. -/
