@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.Vacuum.VectorField
 public import TauCeti.Algebra.Vertex.Reconstruction
 public import TauCeti.Algebra.Vertex.Subalgebra
+public import TauCeti.Algebra.Vertex.VectorField
 
 /-!
 # The vertex algebra structure on the vacuum module
@@ -47,6 +48,14 @@ vacuum module identities of `TauCeti.Algebra.Lie.Current.Vacuum.Basic`:
 With `Φ = -κ` and `a = 1` these are the operator product expansion
 `J^x(z) J^y(w) ∼ κ(x, y) / (z - w)² + J^{[x, y]}(w) / (z - w)` of the affine vertex algebra.
 
+The vector fields `tᵖ d/dt` regular at the origin act on the vacuum module by operators `D_{tᵖ}`
+(`TauCeti.CurrentAlgebra.vacuumVectorField`), and these act compatibly with the vertex fields:
+`[D_{tᵖ}, Y(v, z)] = ∑_{i + j = p} (p choose i) zʲ Y(D_{tⁱ} v, z)` for every state `v`
+(`TauCeti.CurrentAlgebra.lie_vacuumVectorField_single_ncoeff_field`), at every central value,
+critical or not. It holds for the generating states because the current fields transform as
+one-forms, and the states satisfying it form a vertex subalgebra
+(`TauCeti.FormalVertexAxioms.vectorFieldCovariantSubalgebra`).
+
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.vacuumFormalVertexAxioms`: the affine vertex algebra structure on the
@@ -60,13 +69,17 @@ With `Φ = -κ` and `a = 1` these are the operator product expansion
   `Y(xₙ b, z) = J^x(z)₍ₙ₎ Y(b, z)`.
 * `TauCeti.CurrentAlgebra.eq_vacuumFormalVertexAxioms`: any formal vertex algebra on the vacuum
   module with vacuum `|0⟩`, translation `T` and `Y(x₋₁|0⟩, z) = J^x(z)` is the affine one.
+* `TauCeti.CurrentAlgebra.lie_vacuumVectorField_single_ncoeff_field`: vector fields act compatibly
+  with the vertex fields.
 
 ## References
 
 * E. Frenkel, D. Ben-Zvi, *Vertex Algebras and Algebraic Curves*, 2nd ed., §2.4, for the affine
-  vertex algebra structure on the vacuum module and its operator product expansion.
+  vertex algebra structure on the vacuum module and its operator product expansion, and §6.3 for
+  the compatibility of the action of vector fields with the vertex fields.
 * E. Frenkel, *Langlands Correspondence for Loop Groups*, §§2.2.4–2.2.5 and Theorem 2.2.2, for
-  the vertex algebra `V_κ(𝔤)` obtained from the reconstruction theorem.
+  the vertex algebra `V_κ(𝔤)` obtained from the reconstruction theorem, and §3.5 for the action of
+  `Der O` on it.
 * V. Kac, *Vertex Algebras for Beginners*, 2nd ed., §4.7, for the affine vertex algebras.
 -/
 
@@ -162,6 +175,39 @@ theorem adjoin_current_vacuum_eq_top :
         exact S.ncoeff_field_apply_mem n (subset_adjoin _ ⟨x, rfl⟩) hv)
   apply FormalVertexAxioms.VertexSubalgebra.toSubmodule_injective
   simpa [S] using hS
+
+/-! ### Vector fields and the vertex fields -/
+
+open Finset in
+/-- **Vector fields act compatibly with the vertex fields** of the affine vertex algebra, at every
+central value, critical or not. Let `D_{tⁱ}` be the action of the vector field `tⁱ d/dt`
+(`TauCeti.CurrentAlgebra.vacuumVectorField`). Then for every state `v`
+
+`[D_{tᵖ}, Y(v, z)] = ∑_{i + j = p} (p choose i) zʲ Y(D_{tⁱ} v, z)`,
+
+in modes `[D_{tᵖ}, v₍ₖ₎] = ∑_{i + j = p} (p choose i) (D_{tⁱ} v)₍ₖ₊ⱼ₎`. For the operators
+`Lₙ = -D_{tⁿ⁺¹}` of the vector fields `-tⁿ⁺¹ d/dt`, `n ≥ -1`, this is
+`[Lₙ, Y(v, z)] = ∑_{m ≥ -1} (n + 1 choose m + 1) z^{n - m} Y(Lₘ v, z)`. -/
+theorem lie_vacuumVectorField_single_ncoeff_field (p : ℕ) (v : VacuumModule Φ hΦ hΦs a) (k : ℤ) :
+    ⁅vacuumVectorField Φ hΦ hΦs a (HahnSeries.single (p : ℤ) 1)
+        (HahnSeries.zero_le_orderTop_single (Nat.cast_nonneg p) 1),
+      ((vacuumFormalVertexAxioms Φ hΦ hΦs a).field v)[[k]]⁆ =
+      ∑ ij ∈ antidiagonal p, p.choose ij.1 •
+        ((vacuumFormalVertexAxioms Φ hΦ hΦs a).field
+          (vacuumVectorField Φ hΦ hΦs a (HahnSeries.single (ij.1 : ℤ) 1)
+            (HahnSeries.zero_le_orderTop_single (Nat.cast_nonneg ij.1) 1) v))[[k + ij.2]] := by
+  -- The currents `x₋₁|0⟩` generate, and their fields transform as one-forms.
+  have hD (i : ℕ) : vacuumVectorField Φ hΦ hΦs a (HahnSeries.single (i : ℤ) 1)
+      (HahnSeries.zero_le_orderTop_single (Nat.cast_nonneg i) 1)
+      (vacuumFormalVertexAxioms Φ hΦ hΦs a).vacuum = 0 := by
+    rw [vacuumFormalVertexAxioms_vacuum, vacuumVectorField_vacuum]
+  refine FormalVertexAxioms.lie_ncoeff_field_of_adjoin_eq_top
+    (adjoin_current_vacuum_eq_top Φ hΦ hΦs a) hD ?_ v p k
+  rintro _ ⟨x, rfl⟩
+  refine FormalVertexAxioms.mem_vectorFieldCovariantSubalgebra_iff.1
+    (FormalVertexAxioms.mem_vectorFieldCovariantSubalgebra_of_lie_ncoeff hD fun q m ↦ ?_)
+  rw [vacuumFormalVertexAxioms_field_ncoeff_currentField_vacuum,
+    lie_vacuumVectorField_single_ncoeff_currentField]
 
 end Vacuum
 

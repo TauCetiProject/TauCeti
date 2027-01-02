@@ -54,6 +54,8 @@ reformulation of the translation property needs `R` to be a `ℚ`-algebra.
 * `TauCeti.CurrentAlgebra.vacuumVectorField_smul`: `D_h(u v) = δ_h(u) v + u D_h(v)`.
 * `TauCeti.CurrentAlgebra.eq_vacuumVectorField`: this and `D_h |0⟩ = 0` determine `D_h`.
 * `TauCeti.CurrentAlgebra.lie_vacuumVectorField`: `[D_{h₁}, D_{h₂}] = D_{h₁ h₂' - h₂ h₁'}`.
+* `TauCeti.CurrentAlgebra.lie_vacuumVectorField_single_ncoeff_currentField`:
+  `[D_{tᵖ}, J^x[[n]]] = n J^x[[n + p - 1]]`, the current fields transform as one-forms.
 * `TauCeti.CurrentAlgebra.lie_vacuumTranslation_ncoeff_currentField`: translation covariance of the
   current fields.
 * `TauCeti.CurrentAlgebra.pow_vacuumTranslation_ncoeff_currentField_vacuum`:
@@ -220,6 +222,16 @@ theorem vacuumTranslation_def (hh : 0 ≤ (-1 : R⸨X⸩).orderTop) :
 theorem vacuumDegreeOperator_def (hh : 0 ≤ (-HahnSeries.single 1 1 : R⸨X⸩).orderTop) :
     vacuumDegreeOperator Φ hΦ hΦs a = vacuumVectorField Φ hΦ hΦs a (-HahnSeries.single 1 1) hh := by
   rw [vacuumDegreeOperator]
+
+/-- **Monomial vector fields on the current fields**: `[D_{tᵖ}, J^x[[n]]] = n J^x[[n + p - 1]]` for
+the vector field `tᵖ d/dt`. The commutator of `D_{tᵖ}` with the current `tⁿ ⊗ x` is the action of
+the current `tᵖ (tⁿ)' ⊗ x`: the field `J^x(z) dz` transforms as a one-form. -/
+theorem lie_vacuumVectorField_single_ncoeff_currentField (p : ℤ)
+    (hh : 0 ≤ (HahnSeries.single p (1 : R)).orderTop) (x : L) (n : ℤ) :
+    ⁅vacuumVectorField Φ hΦ hΦs a (HahnSeries.single p 1) hh, (J x)[[n]]⁆ =
+      n • (J x)[[n + p - 1]] := by
+  rw [ncoeff_currentField, ncoeff_currentField, lie_vacuumVectorField_envelopingAction,
+    vectorFieldDerivation_single_single_tmul, map_zsmul, add_comm n p]
 
 /-- **Translation kills the vacuum.** -/
 @[simp]
