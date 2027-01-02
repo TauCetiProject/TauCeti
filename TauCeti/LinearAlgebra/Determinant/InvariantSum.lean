@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.Invariant
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.LinearAlgebra.Determinant.Quotient
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.LinearAlgebra.Submodule.Compl
 
@@ -59,6 +60,19 @@ theorem det_restrict_eq_mul [Module.Free K A] [Module.Finite K A]
   exact congrArg₂ (· * ·)
     (congrArg LinearMap.det (conj_restrict_restrict_comapSubtypeEquivOfLe hA ha hd))
     (congrArg LinearMap.det (conj_restrict_restrict_comapSubtypeEquivOfLe hB hb hd))
+
+/-- If the direct sum of two finite free invariant subspaces is a complement of an invariant
+subspace `D`, the determinant on the quotient by `D` is the product of the two restricted
+determinants. -/
+theorem det_mapQ_eq_det_restrict_mul [Module.Free K A] [Module.Finite K A]
+    [Module.Free K B] [Module.Finite K B]
+    (ha : ∀ x ∈ A, F x ∈ A) (hb : ∀ x ∈ B, F x ∈ B) (hd : D ≤ D.comap F)
+    (hi : Disjoint A B) (hs : IsCompl D (A ⊔ B)) :
+    LinearMap.det (D.mapQ D F hd) =
+      LinearMap.det (F.restrict ha) * LinearMap.det (F.restrict hb) := by
+  rw [det_mapQ_of_isCompl hs, ← det_restrict_eq_mul ha hb hi rfl]
+  exact congrArg _ (LinearMap.ext fun x ↦
+    Submodule.projectionOnto_apply_left hs.symm (F.restrict _ x))
 
 /-- Equal invariant subspaces give equal determinants. -/
 theorem det_restrict_congr (ha : ∀ x ∈ A, F x ∈ A) (hb : ∀ x ∈ B, F x ∈ B)
