@@ -71,6 +71,8 @@ with `L²` methods.
   complexification of `g`.
 * `Bundle.ContMDiffRiemannianMetric.re_inner_complexificationInnerProductSpace`: the real part of
   the Hermitian metric is the complexified metric.
+* `Bundle.ContMDiffRiemannianMetric.re_inner_complexificationInnerProductSpace_one_tmul_left`:
+  `Re ⟪1 ⊗ v, w⟫ = g(v, Re w)`.
 * `Bundle.ContMDiffRiemannianMetric.continuousFiberNorm_complexification`: the norm of the
   complexified metric is continuous on the total space.
 * `Bundle.ContMDiffRiemannianMetric.complexificationNormedAddCommGroup_norm_sq`:
@@ -353,6 +355,16 @@ theorem re_inner_complexificationInnerProductSpace (g : ContMDiffRiemannianMetri
     letI := g.complexificationInnerProductSpace x
     (Inner.inner ℂ v w).re = g.complexification.inner x v w := by
   rw [complexificationInnerProductSpace_inner_eq_complexification]
+  simp
+
+/-- The real part of the Hermitian pairing of a real vector with `w` is its `g`-pairing with the
+real part of `w`, `Re ⟪1 ⊗ v, w⟫ = g(v, Re w)`. -/
+theorem re_inner_complexificationInnerProductSpace_one_tmul_left
+    (g : ContMDiffRiemannianMetric IB n F E) (x : B) (v : E x) (w : ℂ ⊗[ℝ] E x) :
+    letI := g.complexificationNormedAddCommGroup x
+    letI := g.complexificationInnerProductSpace x
+    (Inner.inner ℂ ((1 : ℂ) ⊗ₜ[ℝ] v) w).re = g.inner x v (realPart (E x) w) := by
+  rw [re_inner_complexificationInnerProductSpace, complexification_inner]
   simp
 
 /-- The norm of the complexified metric is continuous on the total space of the

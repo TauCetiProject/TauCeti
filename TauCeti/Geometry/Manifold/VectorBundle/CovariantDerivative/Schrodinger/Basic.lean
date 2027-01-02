@@ -33,6 +33,9 @@ self-adjoint for the Riemannian volume.
 
 * `CovariantDerivative.smoothSchrodinger_mem_differentialOperators_two`: it has order at most two.
 * `CovariantDerivative.isSectionLaplaceType_smoothSchrodinger`: it is of Laplace type.
+* `CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothSchrodinger`: over a manifold
+  without boundary, for a metric connection, the formal adjoint of `∇*∇ + K` is `∇*∇ + K'`, with
+  `K'` the fibrewise adjoint of `K`.
 * `CovariantDerivative.isFormalAdjoint_smoothSchrodinger_iff`: over a manifold without boundary it
   is formally self-adjoint exactly when `∇` is metric and `K` is symmetric.
 
@@ -109,6 +112,32 @@ theorem isSectionLaplaceType_smoothSchrodinger [FiniteDimensional ℝ F] :
       K.clmApplyLinearMap.restrictScalars_mem_differentialOperators_zero⟩)
     (differentialOperators_mono (Nat.zero_le _)
       K.clmApplyLinearMap.restrictScalars_mem_differentialOperators_zero)
+
+/-- **The formal adjoint of a Schrödinger operator.** Over a manifold without boundary, for a metric
+connection `∇` and smooth endomorphism fields `K` and `K'` that are fibrewise adjoint to each other,
+`∇*∇ + K` and `∇*∇ + K'` are formally adjoint for the Riemannian volume. -/
+theorem IsMetricCompatible.isFormalAdjoint_smoothSchrodinger [I.Boundaryless]
+    [FiniteDimensional ℝ F] [IsContMDiffRiemannianBundle I ∞ F V] [MeasurableSpace M]
+    [BorelSpace M] [SigmaCompactSpace M] {cov : CovariantDerivative I F V}
+    [ContMDiffCovariantDerivative cov ∞] (hcov : cov.IsMetricCompatible)
+    {K K' : Cₛ^∞⟮I; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯}
+    (hK : ∀ x v w, ⟪K x v, w⟫_ℝ = ⟪v, K' x w⟫_ℝ) :
+    haveI : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+      IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+    (cov.smoothSchrodinger K).IsFormalAdjoint (cov.smoothSchrodinger K')
+      (riemannianVolume I M) := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have h₂ := tsupport_differentialOperators_section_apply_subset
+    (cov.smoothRoughLaplacian_mem_differentialOperators_two (leviCivitaConnection I M))
+  have h₀ (K : Cₛ^∞⟮I; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯) :=
+    tsupport_differentialOperators_section_apply_subset
+      K.clmApplyLinearMap.restrictScalars_mem_differentialOperators_zero
+  exact hcov.isFormalAdjoint_smoothRoughLaplacian.add
+    (LinearMap.isFormalAdjoint_of_forall_inner_eq fun σ τ x ↦ by simpa using hK x (σ x) (τ x))
+    h₂ (h₀ K) h₂ (h₀ K')
 
 /-- **Formal self-adjointness.** Over a manifold without boundary, `∇*∇ + K` is formally
 self-adjoint for the Riemannian volume if and only if `∇` is compatible with the fibre metric and
