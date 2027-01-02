@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.AddCircle.DoubleCover
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.ZSMulAdd
 public import TauCeti.Geometry.Manifold.Morse.Examples.Circle.PseudoGradient
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OfFinrankEqOne
 

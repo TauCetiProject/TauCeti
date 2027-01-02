@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Degree.Continuous.RegularValue
 public import TauCeti.Geometry.Manifold.Degree.Global
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
-public import TauCeti.Geometry.Manifold.Instances.AddCircle.DoubleCover
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.ZSMulAdd
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
 
 /-!
