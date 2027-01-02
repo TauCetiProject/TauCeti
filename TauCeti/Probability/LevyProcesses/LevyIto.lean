@@ -49,6 +49,9 @@ triplet; another convention would change the drift of `G`. For instance, a Poiss
 
 ## Main definitions and results
 
+* `TauCeti.IsLevyProcess.levyIto`: the Lévy–Itô decomposition in one statement: `G` is a Lévy
+  process with almost surely continuous paths and `G_t ∼ N(t b, t σ²)`, independent of `N`, and if
+  `σ² ≠ 0`, then `(G_t - b t) / σ` is a Brownian motion.
 * `TauCeti.levyGaussianPart`: the Gaussian part `G = X - M - L`.
 * `TauCeti.levyGaussianPart_add_compensatedSmallJumps_add_largeJumpSum`: `G + M + L = X`.
 * `TauCeti.levyGaussianPart_zero_measure_of_continuous`: on a continuous path, a process is its own
@@ -596,6 +599,28 @@ theorem ae_forall_levyGaussianPart_eq_drift_mul (hX : IsLevyProcess X P)
   rw [hσ, mul_zero, gaussianReal_zero_var] at h
   filter_upwards [h.ae_eq_of_dirac] with ω hω
   rw [hω, mul_comm]
+
+/-- **The Lévy–Itô decomposition.** Let `X` be a Lévy process every path of which is càdlàg, whose
+law at time `1` has the triplet `(b, σ², ν)`, and let `G = X - M - L` be its Gaussian part. Then `G`
+is a Lévy process with almost surely continuous paths and `G_t ∼ N(t b, t σ²)` for every `t`, the
+path of `G` is independent of the jump measure of `X`, and if `σ² ≠ 0`, then `(G_t - b t) / σ` is a
+standard Brownian motion.
+
+The conjuncts are also stated separately, as `isLevyProcess_levyGaussianPart`,
+`ae_continuous_levyGaussianPart`, `hasLaw_levyGaussianPart`,
+`indepFun_levyGaussianPart_levyJumpMeasure` and `isBrownianReal_levyGaussianPart_sub_div`. -/
+theorem levyIto (hX : IsLevyProcess X P) (hc : ∀ ω, IsCadlag fun t ↦ X t ω)
+    (hT : HasLevyTriplet (P.map (X 1)) T) :
+    IsLevyProcess (levyGaussianPart X T.levyMeasure) P ∧
+      (∀ᵐ ω ∂P, Continuous fun t ↦ levyGaussianPart X T.levyMeasure t ω) ∧
+      (∀ t : ℝ≥0, HasLaw (levyGaussianPart X T.levyMeasure t)
+        (gaussianReal (t * T.drift) (t * T.gaussVar)) P) ∧
+      IndepFun (fun ω t ↦ levyGaussianPart X T.levyMeasure t ω) (levyJumpMeasure X) P ∧
+      (T.gaussVar ≠ 0 → IsBrownianReal
+        (fun t ω ↦ (levyGaussianPart X T.levyMeasure t ω - T.drift * t) / √T.gaussVar) P) :=
+  ⟨hX.isLevyProcess_levyGaussianPart hc hT, hX.ae_continuous_levyGaussianPart hc hT,
+    hX.hasLaw_levyGaussianPart hc hT, hX.indepFun_levyGaussianPart_levyJumpMeasure hc hT,
+    hX.isBrownianReal_levyGaussianPart_sub_div hc hT⟩
 
 end IsLevyProcess
 
