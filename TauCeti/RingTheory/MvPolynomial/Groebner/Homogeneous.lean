@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Finite
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
-public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced.Basic
 
 /-!
 # Gröbner bases of homogeneous ideals
