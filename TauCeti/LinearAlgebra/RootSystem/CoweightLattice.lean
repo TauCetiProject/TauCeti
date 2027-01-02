@@ -188,7 +188,8 @@ theorem corootKer_eq_bot_of_isTorsion_quotient_corootSpan
   rw [← P.rootSpan_flip R] at hN
   refine (Submodule.eq_bot_iff _).mpr fun x hx ↦
     P.flip.toDualRootSpan_injective hN (LinearMap.ext fun y ↦ ?_)
-  simpa using P.flip.toLinearMap_apply_eq_zero_of_mem_rootSpan (z := x) hx y.property
+  simpa using P.flip.toLinearMap_apply_eq_zero_of_mem_rootSpan (z := x)
+    (by rwa [flip_flip]) y.property
 
 /-- **The coroot lattice has torsion cokernel in the dual of the root span**, when `M` is finitely
 generated and the roots and the coroots span `M` and `N` up to torsion. -/

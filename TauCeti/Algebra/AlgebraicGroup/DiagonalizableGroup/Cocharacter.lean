@@ -392,7 +392,7 @@ theorem ext_cocharacter_coord {M ι : Type*} [AddCommGroup M] (b : Module.Basis 
     refine LinearMap.eqOn_span (f := p.ofConv.toLinearMap) (g := .id) ?_
       (MonoidAlgebra.mem_span_support_coeff y)
     rintro _ ⟨m, hm, rfl⟩
-    have hm : DiagonalizableGroup.pointsMulEquiv p m = _ :=
+    have hm : DiagonalizableGroup.pointsMulEquiv p (.ofAdd m.toAdd) = _ :=
       DiagonalizableGroup.pointsMulEquiv_prod_cocharPoints_coord b _ (m := m.toAdd)
         (Finset.subset_biUnion_of_mem (fun m ↦ (b.repr m.toAdd).support) (hy hm))
     simpa only [ofAdd_toAdd, DiagonalizableGroup.pointsMulEquiv_toConv_id_apply_coe,
