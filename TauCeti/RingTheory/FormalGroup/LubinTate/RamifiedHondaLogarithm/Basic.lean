@@ -50,7 +50,7 @@ between the formal and the ordinary sum of two points are of second order. So th
 * `Units.map_ramifiedHondaLog`: continuous ring homomorphisms commute with the logarithm.
 * `Units.norm_ramifiedHondaLog_sub_ramifiedHondaLog_le`: if `‖q‖ ≤ c`, then
   `‖a - b‖ ≤ c` implies `‖ℓ(a) - ℓ(b)‖ ≤ c` for commuting `a` and `b` in the open unit ball.
-* `Units.associated_ramifiedHondaLog`: `ℓ(b)` is a unit times `b` for `‖b‖ < c`.
+* `Units.exists_units_mul_eq_ramifiedHondaLog`: `ℓ(b)` is a unit times `b` for `‖b‖ < c`.
 * `TauCeti.HasRamifiedHondaLog.ramifiedHondaLog_algHom_apply`: if `ℓ(g(X)) = π ℓ(X)`, then
   `ℓ(κ(g)) = ϖ ℓ(κ(X))` for every homomorphism `κ` from `O⟦X⟧` to the closed unit ball with
   `‖κ(X)‖ < 1`.
@@ -225,16 +225,15 @@ theorem norm_ramifiedHondaLog_sub_ramifiedHondaLog_le [IsUltrametricDist B] [Com
 
 end Seminormed
 
-/-- **The logarithm does not change the divisor of a small element**: in a commutative ring, `ℓ(b)`
-is a unit times `b` for `‖b‖ < c`, if multiplication by `ϖ` multiplies all norms by at least
-`c ≤ 1`. -/
-theorem associated_ramifiedHondaLog {B : Type*} [NormedCommRing B] [IsUltrametricDist B]
-    [CompleteSpace B] {ϖ : Bˣ} {c : ℝ} {b : B} (hc : c ≤ 1)
-    (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q) (hb : ‖b‖ < c) :
-    Associated (ϖ.ramifiedHondaLog q b) b := by
+/-- **The logarithm does not change the divisor of a small element**: `ℓ(b)` is a unit times `b` for
+`‖b‖ < c`, if left multiplication by `ϖ` multiplies all norms by at least `c ≤ 1`. In a commutative
+ring this means that `ℓ(b)` and `b` are associated. -/
+theorem exists_units_mul_eq_ramifiedHondaLog [IsUltrametricDist B] [CompleteSpace B] {c : ℝ}
+    (hc : c ≤ 1) (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q) (hb : ‖b‖ < c) :
+    ∃ v : Bˣ, v * b = ϖ.ramifiedHondaLog q b := by
   have hc₀ := (norm_nonneg b).trans_lt hb
   have hlt : c⁻¹ * ‖b‖ < 1 := (inv_mul_lt_one₀ hc₀).2 hb
-  -- `ℓ(b) = b (1 + w)` for `w = ∑ₙ ϖ⁻⁽ⁿ⁺¹⁾ b ^ (qⁿ⁺¹ - 1)`.
+  -- `ℓ(b) = (1 + w) b` for `w = ∑ₙ ϖ⁻⁽ⁿ⁺¹⁾ b ^ (qⁿ⁺¹ - 1)`.
   let w (n : ℕ) : B := ((ϖ⁻¹ ^ (n + 1) : Bˣ) : B) * b ^ (q ^ (n + 1) - 1)
   have hw (n : ℕ) : ‖w n‖ ≤ (c⁻¹ * ‖b‖) ^ (n + 1) := by
     have hn : n + 1 ≤ q ^ (n + 1) - 1 := Nat.le_sub_one_of_lt (Nat.lt_pow_self hq)
@@ -250,15 +249,13 @@ theorem associated_ramifiedHondaLog {B : Type*} [NormedCommRing B] [IsUltrametri
       (hw n).trans (pow_le_of_le_one (by positivity) hlt.le n.succ_ne_zero)).trans_lt hlt
   have hunit : IsUnit (1 + ∑' n, w n) := by
     simpa using isUnit_one_sub_of_norm_lt_one (x := -∑' n, w n) (by rwa [norm_neg])
-  have h : ϖ.ramifiedHondaLog q b = b * (1 + ∑' n, w n) := by
-    rw [ramifiedHondaLog_def, (summable_ramifiedHondaLog ϖ hq (hb.trans_le hc)).tsum_eq_zero_add,
-      mul_add, ← hsum.tsum_mul_left]
-    simp only [pow_zero, Units.val_one, one_mul, pow_one, mul_one, w]
-    congr 1
-    refine tsum_congr fun n ↦ ?_
-    rw [mul_left_comm, mul_pow_sub_one (pow_ne_zero _ (by omega))]
-  rw [h]
-  exact associated_mul_unit_left _ _ hunit
+  refine ⟨hunit.unit, ?_⟩
+  rw [hunit.unit_spec, ramifiedHondaLog_def,
+    (summable_ramifiedHondaLog ϖ hq (hb.trans_le hc)).tsum_eq_zero_add, add_mul,
+    ← hsum.tsum_mul_right]
+  simp only [pow_zero, Units.val_one, one_mul, pow_one, w]
+  congr 1
+  exact tsum_congr fun n ↦ by rw [mul_assoc, pow_sub_one_mul (pow_ne_zero _ (by omega))]
 
 end Units
 

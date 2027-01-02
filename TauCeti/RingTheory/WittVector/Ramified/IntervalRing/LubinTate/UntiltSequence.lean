@@ -53,8 +53,6 @@ is the uniqueness in the description of untilts as sections of `O(1)` up to unit
 
 * `TauCeti.RamifiedWittVector.span_singleton_teichmullerSeries_eq`: the zero locus of `Θ(y)` is
   that of `ξ`, if `s < ρ < q r`.
-* `TauCeti.RamifiedWittVector.toIntervalRing_distinguishedElement_dvd_teichmullerSeries`: the
-  section `Θ(y)` is a multiple of `ξ` on every annulus.
 * `TauCeti.RamifiedWittVector.associated_distinguishedElement_iff_exists_units`: the sections of
   `O(1)` with the zero locus of `ξ` are the multiples of `Θ(y)` by units of `H⁰(O)`, if
   `s < ρ < q r`.
@@ -123,7 +121,8 @@ private theorem associated_teichmullerSeries_toIntervalRing (h : IsDistinguished
   have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
   have hq₀ := one_pos.trans hq
   have hs := hr.trans_le hrs
-  exact associated_teichmullerSeries_distinguishedElement hA' hlog h hρr
+  have ⟨hy, hmul, hρ⟩ := (isDistinguishedAt_distinguishedElement_iff _ ε hpow hπ).1 h
+  exact associated_teichmullerSeries_distinguishedElement hA' hlog hy hmul hρ hρr
     ((hρr.trans_le (by gcongr)).trans (lt_mul_of_one_lt_left (mul_pos hq₀ hs) hq))
     ((hrs.trans_lt hsρ).trans (lt_mul_of_one_lt_left (hs.trans hsρ) hq)) (by gcongr)
 
@@ -147,23 +146,6 @@ private theorem exists_lt_lt_mul {x : RamifiedWittVector π A'} (h : IsDistingui
   obtain ⟨t, ht, htρ⟩ := exists_between (div_lt_self hρ hq)
   exact ⟨t, (div_pos hρ (one_pos.trans hq)).trans ht, htρ,
     (div_lt_iff₀' (one_pos.trans hq)).1 ht⟩
-
-/-- **The section `Θ(y)` vanishes on the zero locus of `ξ`**: on every annulus, `Θ(y)` is a multiple
-of `ξ`. -/
-theorem toIntervalRing_distinguishedElement_dvd_teichmullerSeries {hs : 0 < s}
-    (h : IsDistinguishedAt f c ρ ξ) (hrs : r ≤ s) : ι[hr, hs] ξ ∣ Θ[hr, hs] (ε .X : A) := by
-  obtain ⟨t, ht, htρ, hρt⟩ := exists_lt_lt_mul hA' h hc
-  have hR : 0 < min r t := lt_min hr ht
-  have hS : 0 < max s (q * t) := lt_max_of_lt_left hs
-  -- Compare with `[t, q t]` on an annulus which contains both.
-  have hdvd : ι[hR, hS] ξ ∣ Θ[hR, hS] (ε .X : A) := by
-    rw [← h.toIntervalRing_dvd_intervalRingRestrict_iff (min_le_right r t) (≤q*ht)
-      (le_max_right s (q * t)) (PerfectRing.bijective_frobenius (R := A) (p := q)).surjective
-      ⟨htρ.le, hρt.le⟩, intervalRingRestrict_teichmullerSeries]
-    exact (associated_teichmullerSeries_toIntervalRing hA' hlog h le_rfl htρ hρt).symm.dvd
-  simpa only [intervalRingRestrict_toIntervalRing, intervalRingRestrict_teichmullerSeries] using
-    map_dvd (intervalRingRestrict hpow hπ hc hR hS (min_le_left r t) hrs (le_max_left s (q * t)))
-      hdvd
 
 omit hA' in
 /-- The restriction of `Θ(y)` to `[r, s]` is a unit, if `s < ρ < q r`. -/
@@ -226,14 +208,16 @@ theorem exact_frobeniusEigenspaceMul_teichmullerSeries (h : IsDistinguishedAt f 
     rw [← hb', h.toIntervalRing_dvd_intervalRingRestrict_iff _ _ _ hsurj hρ,
       ← h.toIntervalRing_dvd_intervalRingRestrict_iff (min_le_right r t) (≤q*ht)
         (mono (le_max_right s t)) hsurj ⟨htρ.le, hρt.le⟩] at hb
-    obtain ⟨d, hd⟩ :=
-      (associated_teichmullerSeries_toIntervalRing hA' hlog h le_rfl htρ hρt).dvd.trans hb
-    have hdE : d ∈ frobeniusEigenspace hpow hπ hc ht le_rfl a := by
-      refine (mul_mem_frobeniusEigenspace_iff (teichmullerSeries_mem_frobeniusEigenspace (ε .X : A))
-        (isUnit_intervalRingRestrict_teichmullerSeries hlog h htρ hρt).mem_nonZeroDivisors).1 ?_
-      rw [← hd]
-      exact intervalRingRestrict_mem_frobeniusEigenspace hb'E (min_le_right r t) le_rfl
-        (le_max_right s t)
+    have hEb := intervalRingRestrict_mem_frobeniusEigenspace hb'E (min_le_right r t) le_rfl
+      (le_max_right s t)
+    obtain ⟨⟨d, hdE⟩, hd⟩ := (exact_frobeniusEigenspaceMul_frobeniusEigenspaceMk
+      (teichmullerSeries_mem_frobeniusEigenspace (ε .X : A))
+      (isUnit_intervalRingRestrict_teichmullerSeries hlog h htρ hρt).mem_nonZeroDivisors a
+      ⟨_, hEb⟩).1 (by
+        rwa [frobeniusEigenspaceMk_apply, Ideal.Quotient.eq_zero_iff_mem,
+          span_singleton_teichmullerSeries_eq hA' hlog h le_rfl htρ hρt, Ideal.mem_span_singleton])
+    replace hd := congrArg Subtype.val hd
+    rw [coe_frobeniusEigenspaceMul] at hd
     obtain ⟨d', hd'E, hd'⟩ := (bijOn_intervalRingRestrict_frobeniusEigenspace (hr := hR)
       (hrs := hRS) a (min_le_right r t) le_rfl (le_max_right s t)).surjOn hdE
     have hbd : b' = Θ[hR, q*(hR.trans_le hRS)] (ε .X : A) * d' := by
@@ -244,9 +228,11 @@ theorem exact_frobeniusEigenspaceMul_teichmullerSeries (h : IsDistinguishedAt f 
       (le_max_left s t)⟩, Subtype.ext ?_⟩
     rw [coe_frobeniusEigenspaceMul, ← hb', hbd, map_mul, intervalRingRestrict_teichmullerSeries]
   · rintro ⟨d, rfl⟩
+    have ⟨_, _, hyρ⟩ := (isDistinguishedAt_distinguishedElement_iff _ ε hpow hπ).1 h
+    have hy : f (algebraMap A' A (ε .X)) < 1 := (hA' _).lt_of_ne fun h₁ ↦ hc.2.ne (by
+      rw [← hyρ, ← Subalgebra.algebraMap_apply, h₁, Real.one_rpow])
     rw [coe_frobeniusEigenspaceMul]
-    exact (toIntervalRing_distinguishedElement_dvd_teichmullerSeries hA' hlog h
-      (hrs.trans (≤q*(hr.trans_le hrs)))).mul_right _
+    exact (toIntervalRing_distinguishedElement_dvd_teichmullerSeries hA' hlog ε hy).mul_right _
 
 /-- The surjectivity of the last map of the fundamental exact sequence on a fundamental annulus with
 exponents in `[r, q r]`, for `r < ρ < q r`. -/

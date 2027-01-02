@@ -48,8 +48,8 @@ identity is specialized from there along `X ↦ a`.
 * `TauCeti.RamifiedWittVector.ghostComponent_diagonal`: `w_n(Δ x) = F^n x`.
 * `TauCeti.RamifiedWittVector.coeff_zero_diagonal`: the zeroth coordinate of `Δ x` is `x`.
 * `TauCeti.RamifiedWittVector.map_diagonal`: the diagonal is natural in `A`.
-* `TauCeti.RamifiedWittVector.diagonal_eq_dworkLift`: over a `π`-torsion-free algebra the
-  diagonal is the canonical lift of the Witt Frobenius.
+* `TauCeti.RamifiedWittVector.diagonal_eq_dworkLift`: if `π` is a nonzerodivisor of
+  `W_π(A)`, then the diagonal is the canonical lift of the Witt Frobenius.
 * `TauCeti.RamifiedWittVector.frobenius_diagonal` and
   `TauCeti.RamifiedWittVector.map_frobenius_diagonal`: `F ∘ Δ = Δ ∘ F` and `W(F) ∘ Δ = Δ ∘ F`.
 * `TauCeti.RamifiedWittVector.diagonal_teichmuller`: `Δ([a]) = [[a]]`.
@@ -115,8 +115,9 @@ private theorem diagonalFun_aeval {ι : Type} (Φ : MvPolynomial ι O) (x : ι �
 /-- The **coefficient diagonal** `Δ : W_π(A) → W_π(W_π(A))`, an `O`-algebra map whose ghost
 components are the iterates of the Frobenius, `w_n(Δ x) = F^n x` (`ghostComponent_diagonal`). It
 is defined for every `O`-algebra `A`, including algebras with `π`-torsion, by specialization from
-the universal case, and is natural in `A` (`map_diagonal`). Over a `π`-torsion-free algebra it is
-the only `O`-algebra map with these ghost components (`eq_diagonal_of_ghostComponent`). -/
+the universal case, and is natural in `A` (`map_diagonal`). If `π` is a nonzerodivisor of `W_π(A)`,
+then it is the only `O`-algebra map with these ghost components (`eq_diagonal_of_ghostComponent`).
+-/
 noncomputable def diagonal : W A →ₐ[O] W (W A) :=
   algHomOfAeval diagonalFun diagonalFun_aeval
 
@@ -128,19 +129,19 @@ theorem map_diagonal (f : A →ₐ[O] B) (x : W A) :
     map (map f) (diagonal x) = diagonal (map f x) := by
   rw [diagonal_apply, diagonal_apply, map_diagonalFun]
 
-/-- Over a `π`-torsion-free algebra the diagonal is the canonical lift
-`TauCeti.RamifiedWittVector.dworkLift` of the Frobenius lift `F` of `W_π(A)`. -/
-theorem diagonal_eq_dworkLift (h : algebraMap O A π ∈ nonZeroDivisors A) :
-    diagonal = dworkLift (algebraMap_mem_nonZeroDivisors h) frobenius dvd_frobenius_sub_pow := by
-  ext1 x
-  exact (diagonal_apply x).trans (diagonalFun_eq h x)
-
 /-- The ghost components of the diagonal are the iterates of the Frobenius: `w_n(Δ x) = F^n x`. -/
 @[simp]
 theorem ghostComponent_diagonal (n : ℕ) (x : W A) :
     ghostComponent n (diagonal x) = (frobenius ^ n) x := by
   rw [diagonal_apply, diagonalFun, ghostComponent_map, ghostComponent_dworkLift,
     map_frobenius_pow, map_aeval_coeff_mk_X]
+
+/-- If `π` is a nonzerodivisor of `W_π(A)`, for instance if it is one of `A`
+(`algebraMap_mem_nonZeroDivisors`), then the diagonal is the canonical lift
+`TauCeti.RamifiedWittVector.dworkLift` of the Frobenius lift `F` of `W_π(A)`. -/
+theorem diagonal_eq_dworkLift (h : algebraMap O (W A) π ∈ nonZeroDivisors (W A)) :
+    diagonal = dworkLift h frobenius dvd_frobenius_sub_pow :=
+  dworkLift_unique _ _ _ _ fun x n ↦ ghostComponent_diagonal n x
 
 /-- The ghost map of the diagonal is the sequence of iterates of the Frobenius. -/
 @[simp]
@@ -164,9 +165,9 @@ theorem mul_coeff_one_diagonal (x : W A) :
 theorem diagonal_injective : Function.Injective (diagonal (π := π) (A := A)) := fun x y hxy ↦ by
   simpa using congrArg (fun z : W (W A) ↦ z.coeff 0) hxy
 
-/-- Over a `π`-torsion-free algebra the diagonal is the only algebra map whose ghost components
-are the iterates of the Frobenius. -/
-theorem eq_diagonal_of_ghostComponent (h : algebraMap O A π ∈ nonZeroDivisors A)
+/-- If `π` is a nonzerodivisor of `W_π(A)`, then the diagonal is the only algebra map whose ghost
+components are the iterates of the Frobenius. -/
+theorem eq_diagonal_of_ghostComponent (h : algebraMap O (W A) π ∈ nonZeroDivisors (W A))
     (f : W A →ₐ[O] W (W A)) (hf : ∀ x n, ghostComponent n (f x) = (frobenius ^ n) x) :
     f = diagonal := by
   rw [diagonal_eq_dworkLift h]
@@ -265,13 +266,10 @@ theorem map_ghostComponent_zero_comp_dworkLift
     (σ : B →ₐ[O] B) (hσ : ∀ b, algebraMap O B π ∣ σ b - b ^ q) {u : B →ₐ[O] W A}
     (hu : ∀ b, frobenius (u b) = u (σ b)) (b : B) :
     map ((ghostComponent 0).comp u) (dworkLift hB σ hσ b) = u b := by
-  -- The images of `b` in `W_π(W_π(A))` under `W_π(u)` and under the diagonal have the same ghosts.
-  have h : map u (dworkLift hB σ hσ b) = diagonal (u b) :=
-    ghostMap_injective hA <| funext fun n ↦ by
-      have hn : Function.Semiconj u σ frobenius := fun b ↦ (hu b).symm
-      simpa only [ghostMap_apply, ghostComponent_map, ghostComponent_dworkLift,
-        ghostComponent_diagonal, AlgHom.coe_pow] using hn.iterate_right n b
-  rw [map_comp, AlgHom.comp_apply, h, map_ghostComponent_zero_diagonal]
+  -- By naturality `W_π(u)` maps the lift of `b` to the diagonal of `u(b)`.
+  rw [map_comp, AlgHom.comp_apply,
+    map_dworkLift hB σ hσ hA frobenius dvd_frobenius_sub_pow u fun b ↦ (hu b).symm,
+    ← diagonal_eq_dworkLift, map_ghostComponent_zero_diagonal]
 
 private theorem map_diagonal_diagonal_of_mem (h : algebraMap O A π ∈ nonZeroDivisors A)
     (x : W A) : map diagonal (diagonal x) = diagonal (diagonal x) := by
