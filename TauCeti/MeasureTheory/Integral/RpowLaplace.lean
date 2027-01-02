@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.LaplaceTransform.Exponential
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.Integral.Exp.Sin
 import TauCeti.MeasureTheory.Integral.Lebesgue.InvIoi
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Prod.Marginal
@@ -317,6 +317,9 @@ theorem integral_Ioi_exp_neg_mul_smul_cexp_sub_one_sub_sin {s : ℝ} (hs : 0 < s
   have h1 : (-s + t * Complex.I : ℂ).re < 0 := by simpa using hs
   have h2 : (-s : ℂ).re < 0 := by simpa using hs
   have hsin : |(1 : ℂ).im| < (s : ℂ).re := by simpa using hs
+  have hi := (hasLaplace_sin hsin).integrableOn
+  have heq := (hasLaplace_sin hsin).integral_eq
+  simp only [smul_eq_mul, neg_mul] at hi heq
   calc
     _ = ∫ x in Ioi (0 : ℝ), (Complex.exp ((-s + t * Complex.I) * x) -
           Complex.exp ((-s : ℂ) * x)) - (t * Complex.I) *
@@ -328,9 +331,9 @@ theorem integral_Ioi_exp_neg_mul_smul_cexp_sub_one_sub_sin {s : ℝ} (hs : 0 < s
       ring
     _ = _ := by
       rw [integral_sub ((hint _ h1).sub' (hint _ h2))
-        ((Complex.integrableOn_cexp_neg_mul_mul_sin hsin).const_mul _),
+        (hi.const_mul _),
         integral_sub (hint _ h1) (hint _ h2), integral_const_mul,
-        Complex.integral_Ioi_cexp_neg_mul_mul_sin hsin, hI _ h1, hI _ h2]
+        heq, hI _ h1, hI _ h2]
       have hs' : (s : ℂ) ≠ 0 := by exact_mod_cast hs.ne'
       have hst : (s : ℂ) ^ 2 + (t : ℂ) ^ 2 ≠ 0 := by
         exact_mod_cast (by positivity : s ^ 2 + t ^ 2 ≠ 0)
@@ -351,11 +354,11 @@ theorem integral_Ioi_exp_neg_mul_mul_exp_sub_one_add_sin {s a : ℝ}
     ∫ x in Ioi (0 : ℝ), exp (-(x * s)) * (exp (-a * x) - 1 + a * sin x) =
       (s + a)⁻¹ - s⁻¹ + a / (1 + s ^ 2) := by
   have hsin : |(1 : ℂ).im| < (s : ℂ).re := by simpa using hs
-  have hcast (x : ℝ) : Complex.exp (-(s * (x : ℂ))) * Complex.sin (1 * x) =
+  have hcast (x : ℝ) : Complex.exp (-s * (x : ℂ)) * Complex.sin (1 * x) =
       ↑(exp (-s * x) * sin x) := by simp
-  have hi := Complex.integrableOn_cexp_neg_mul_mul_sin hsin
-  have heq := Complex.integral_Ioi_cexp_neg_mul_mul_sin hsin
-  simp only [hcast] at hi heq
+  have hi := (hasLaplace_sin hsin).integrableOn
+  have heq := (hasLaplace_sin hsin).integral_eq
+  simp only [smul_eq_mul, hcast] at hi heq
   have hint : IntegrableOn (fun x : ℝ ↦ exp (-s * x) * sin x) (Ioi 0) := hi.re
   rw [integral_complex_ofReal, one_pow, add_comm] at heq
   have hval : ∫ x in Ioi (0 : ℝ), exp (-s * x) * sin x = 1 / (1 + s ^ 2) := by

@@ -7,10 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.LaplaceTransform.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Integrals.BoseEinstein
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.PartialFraction
-import TauCeti.MeasureTheory.Integral.Exp.Sin
 
 /-!
 # Legendre's sine integral
@@ -68,9 +68,9 @@ theorem hasSum_integral_sin_mul_div_exp_mul_sub_one {c : ℝ} (hc₀ : 0 < c) (t
       Complex.exp (-((c * (n + 1) : ℝ) * s)) * Complex.sin ((t : ℂ) * s) := by
     simp [F]
   have hval (n : ℕ) : ∫ s in Ioi (0 : ℝ), F n s = t / (t ^ 2 + (c * (n + 1)) ^ 2) := by
-    have h := Complex.integral_Ioi_cexp_neg_mul_mul_sin (p := (c * (n + 1) : ℝ)) (a := t)
-      (by simpa only [Complex.ofReal_im, Complex.ofReal_re, abs_zero] using hc n)
-    simp only [← hFc, integral_complex_ofReal] at h
+    have h := (TauCeti.hasLaplace_sin (s := (c * (n + 1) : ℝ)) (a := t)
+      (by simpa only [Complex.ofReal_im, Complex.ofReal_re, abs_zero] using hc n)).integral_eq
+    simp only [smul_eq_mul, neg_mul, ← hFc, integral_complex_ofReal] at h
     rw [add_comm (t ^ 2)]
     exact_mod_cast h
   have hgeom (s : ℝ) (hs : 0 < s) (a : ℝ) :

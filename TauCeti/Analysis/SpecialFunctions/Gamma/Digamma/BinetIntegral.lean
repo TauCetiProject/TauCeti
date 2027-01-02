@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Integral
+import TauCeti.Analysis.LaplaceTransform.Exponential
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Integrals.BoseEinstein
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.SinDivExp
 import TauCeti.MeasureTheory.Integral.Exp.Decay
-import TauCeti.MeasureTheory.Integral.Exp.Sin
 
 /-!
 # Binet's second integral for the digamma function
@@ -80,7 +80,8 @@ private theorem integrableOn_and_integral_exp_neg_mul_mul_kernel {z : ℂ} (hz :
       _ = _ := by simp; ring
   have hinner (s : ℝ) : ∫ t in Ioi (0 : ℝ), K t s =
       s / ((s ^ 2 + z ^ 2) * (Real.exp (2 * π * s) - 1)) := by
-    have h := integral_Ioi_cexp_neg_mul_mul_sin (p := z) (a := s) (by simpa using hz)
+    have h := (TauCeti.hasLaplace_sin (s := z) (a := s) (by simpa using hz)).integral_eq
+    simp only [smul_eq_mul, neg_mul] at h
     have hKs (t : ℝ) : K t s = exp (-(z * t)) * sin (s * t) * (Real.exp (2 * π * s) - 1 : ℂ)⁻¹ := by
       simp only [K]
       push_cast
