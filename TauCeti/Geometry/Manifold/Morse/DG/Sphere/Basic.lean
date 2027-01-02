@@ -44,7 +44,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapter 6.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (the path-loop fibration of the
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (DG local systems and Morse homology
+  with DG coefficients) and proof of Proposition 6.18, equation (61) (the path-loop fibration of the
   sphere).
 -/
 
