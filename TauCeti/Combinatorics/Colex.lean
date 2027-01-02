@@ -39,11 +39,14 @@ index, used in such inductions, are recorded as well.
 * `Finset.Colex.toColex_insert_lt_toColex_insert`,
   `Finset.Colex.toColex_insert_lt_toColex_insert_of_lt`: strict comparisons after inserting the same
   index, or a smaller and a larger one.
+* `Finset.Colex.toColex_map_toDual_compl_lt_iff`: for the reversed order on a finite linear order,
+  the colexicographic order on complements compares two sets by the smallest element that lies in
+  only one of them.
 -/
 
 public section
 
-open Finset
+open Finset OrderDual
 open scoped symmDiff
 
 namespace Finset.Colex
@@ -125,5 +128,17 @@ theorem toColex_insert_lt_toColex_insert_of_lt {s t : Finset ι} {i j : ι} (hji
   · have his : i ∉ s := fun his ↦ (hmax i his hi).not_gt hai
     exact toColex_lt_toColex_iff_exists_forall_lt.2 ⟨i, by simp, by simp [his, hji.ne'], by grind⟩
   · exact toColex_lt_toColex_iff_exists_forall_lt.2 ⟨a, by simp [hat], by grind, by grind⟩
+
+/-- The complement of `t` is smaller than the complement of `s` in the colexicographic order for the
+reversed order on `ι` if and only if `t` has an element `a ∉ s` such that `s` and `t` have the same
+elements less than `a`, that is, if and only if the smallest element that lies in only one of the
+two sets lies in `t`. -/
+theorem toColex_map_toDual_compl_lt_iff [Fintype ι] {s t : Finset ι} :
+    toColex (tᶜ.map toDual.toEmbedding) < toColex (sᶜ.map toDual.toEmbedding) ↔
+      ∃ a ∈ t, a ∉ s ∧ ∀ b < a, b ∈ s ↔ b ∈ t := by
+  simp only [lt_iff_exists_filter_lt, Finset.ext_iff, mem_sdiff, mem_filter, mem_map_equiv,
+    toDual_symm_eq, mem_compl, OrderDual.exists, OrderDual.forall, ofDual_toDual, toDual_lt_toDual]
+  refine exists_congr fun a ↦ ?_
+  grind
 
 end Finset.Colex

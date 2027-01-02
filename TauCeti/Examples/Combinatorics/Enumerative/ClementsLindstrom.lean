@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Macaulay.ClementsLindstrom
 public import TauCeti.Combinatorics.Enumerative.Macaulay.KruskalKatona
 
 /-!
 # Examples for the Clements–Lindström theorem
 
-Among the sets of monomials of degree `d` whose exponents are below given bounds, the lex segments
-have the smallest upper shadow below the bounds, if the bounds increase along the variables
-(`TauCeti.IsLexSegment.card_filter_monomialUpShadow_le`).
+Among the sets of a given number of monomials of degree `d` whose exponents are below given bounds,
+the lex segment has the smallest upper shadow below the bounds, if the bounds increase along the
+variables (`TauCeti.IsLexSegment.card_filter_monomialUpShadow_le`).
 
 * If all bounds are `2`, this is the Kruskal–Katona theorem. In a set with four elements
   `0 < 1 < 2 < 3`, the pairs `{0, 1}` and `{0, 2}` form a lex segment and are contained in three
@@ -41,7 +40,8 @@ example {𝒜 : Finset (Finset (Fin 4))} (h𝒜 : (𝒜 : Set (Finset (Fin 4))).
   have h : IsLexSegment 2 2 (({{0, 1}, {0, 2}} : Finset (Finset (Fin 4))).image
       fun s ↦ ∑ i ∈ s, single i 1) := by
     refine isLexSegment_two_image_iff.2 ⟨fun s hs ↦ ?_, fun s t hs ht ↦ ?_⟩
-    · rcases (by simpa using hs : s = {0, 1} ∨ s = {0, 2}) with rfl | rfl <;> rfl
+    · rcases (by simpa using hs : s = {0, 1} ∨ s = {0, 2}) with rfl | rfl <;>
+        exact card_pair (by decide)
     · have hpairs : powersetCard 2 (univ : Finset (Fin 4)) =
           {{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}} := by decide
       have ht' := hpairs ▸ mem_powersetCard_univ.2 ht
@@ -49,7 +49,7 @@ example {𝒜 : Finset (Finset (Fin 4))} (h𝒜 : (𝒜 : Set (Finset (Fin 4))).
       rcases hs with rfl | rfl <;> rcases ht' with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
   calc
     3 = #(∂⁺ ({{0, 1}, {0, 2}} : Finset (Finset (Fin 4)))) := by decide
-    _ ≤ #(∂⁺ 𝒜) := h.card_upShadow_le h𝒜 h2
+    _ ≤ #(∂⁺ 𝒜) := h.card_upShadow_le h𝒜 (by rw [card_pair (by decide)]; exact h2)
 
 /-- The bounds `3` and `2` on the exponents of two variables do not increase, and the conclusion of
 the Clements–Lindström theorem fails for the lex segment `{X 0}` and the set `{X 1}`. -/

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Finsupp.LexSegment
+public import Mathlib.Combinatorics.Colex
 public import Mathlib.Combinatorics.SetFamily.Shadow
+import TauCeti.Combinatorics.Colex
 import TauCeti.Data.Finsupp.Multiset
 
 /-!
@@ -36,11 +38,14 @@ Clements–Lindström theorem becomes the Kruskal–Katona theorem for upper sha
   the `d`-element sets.
 * `Finset.filter_monomialUpShadow_image_sum_single_one`: comparison of the two upper shadows.
 * `TauCeti.isLexSegment_two_image_iff`: the lex segments of squarefree monomials in terms of sets.
+* `TauCeti.isLexSegment_two_image_iff_isInitSeg`: a family of sets is a lex segment if and only if
+  the complements of its members form an initial segment of the colexicographic order for the
+  reversed order.
 -/
 
 public section
 
-open Finset Finsupp
+open Finset Finsupp OrderDual
 open scoped FinsetFamily
 
 namespace Finsupp
@@ -150,5 +155,29 @@ theorem isLexSegment_two_image_iff [LinearOrder σ] {d : ℕ} {𝒜 : Finset (Fi
     · rwa [← hinj (toLex_inj.1 heq)]
     · obtain ⟨a, hat, has, hb⟩ := toLex_sum_single_one_lt_iff.1 hlt
       exact h hs ht a hat has hb
+
+/-- The squarefree monomials of a family `𝒜` of sets form a lex segment if and only if the
+complements of the members of `𝒜` form an initial segment of the colexicographic order for the
+reversed order on the variables. -/
+theorem isLexSegment_two_image_iff_isInitSeg [Fintype σ] [LinearOrder σ] {d : ℕ}
+    {𝒜 : Finset (Finset σ)} (hd : d ≤ Fintype.card σ) :
+    IsLexSegment 2 d (𝒜.image fun s ↦ ∑ i ∈ s, single i 1) ↔
+      Finset.Colex.IsInitSeg (𝒜.image fun s ↦ sᶜ.map toDual.toEmbedding) (Fintype.card σ - d) := by
+  have hcard (s : Finset σ) : #(sᶜ.map toDual.toEmbedding) = Fintype.card σ - d ↔ #s = d := by
+    rw [card_map, card_compl]
+    have := s.card_le_univ
+    omega
+  have hinj : Function.Injective fun s : Finset σ ↦ sᶜ.map toDual.toEmbedding :=
+    (map_injective _).comp compl_injective
+  rw [isLexSegment_two_image_iff, Finset.Colex.IsInitSeg]
+  refine and_congr ?_ ⟨fun h s' t' hs' ht' ↦ ?_, fun h s t hs ht a hat has hb ↦ ?_⟩
+  · simp only [Set.Sized, coe_image, Set.forall_mem_image, mem_coe, hcard]
+  · obtain ⟨s, hs, rfl⟩ := mem_image.1 hs'
+    obtain ⟨t, rfl⟩ : ∃ t : Finset σ, tᶜ.map toDual.toEmbedding = t' :=
+      ⟨(t'.map ofDual.toEmbedding)ᶜ, by ext; simp⟩
+    obtain ⟨a, hat, has, hb⟩ := Colex.toColex_map_toDual_compl_lt_iff.1 ht'.1
+    exact mem_image_of_mem _ (h hs ((hcard t).1 ht'.2) a hat has hb)
+  · exact hinj.mem_finset_image.1 (h (mem_image_of_mem _ hs)
+      ⟨Colex.toColex_map_toDual_compl_lt_iff.2 ⟨a, hat, has, hb⟩, (hcard t).2 ht⟩)
 
 end TauCeti
