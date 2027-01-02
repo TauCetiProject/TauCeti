@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Group.Submonoid.Units
+public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.Algebra.CharP.Lemmas
 
@@ -14,8 +15,9 @@ import Mathlib.Algebra.CharP.Lemmas
 
 A nonzero power of a field unit lies in the unit group of a valuation subring exactly when
 that unit does. Consequently a root in the field of a unit of the valuation subring is itself
-a unit of the valuation subring. This permits local power equations to be read in the unit
-group.
+a unit of the valuation subring, and roots of unity are units of every valuation subring
+(`ValuationSubring.rootsOfUnity_le_unitGroup`). This permits local power equations to be read in
+the unit group.
 
 For field elements, membership in the unit group `Aˣ` and in the principal unit group `1 + 𝔪` of a
 valuation subring `A` is written with `Subgroup.ofUnits`: it means valuation `1`, respectively
@@ -53,6 +55,11 @@ one of its nonzero powers does. -/
 theorem pow_mem_unitGroup_iff (A : ValuationSubring K) {n : ℕ} (hn : n ≠ 0) {x : Kˣ} :
     x ^ n ∈ A.unitGroup ↔ x ∈ A.unitGroup := by
   simp only [mem_unitGroup_iff, Units.val_pow_eq_pow_val, map_pow, pow_eq_one_iff_left hn]
+
+/-- Roots of unity are units of every valuation subring. -/
+theorem rootsOfUnity_le_unitGroup (A : ValuationSubring K) (n : ℕ) [NeZero n] :
+    rootsOfUnity n K ≤ A.unitGroup := fun x hx ↦
+  (A.pow_mem_unitGroup_iff (NeZero.ne n)).1 ((mem_rootsOfUnity n x).1 hx ▸ A.unitGroup.one_mem)
 
 /-- If the residue field has exponential characteristic `p` and `y ^ p` is a principal unit, then
 so is `y`: its residue is a `p`-th root of `1`. -/

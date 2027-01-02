@@ -47,6 +47,10 @@ symbol does not depend on the uniformizer `π`. The section gives a canonical de
   tame boundary and its kernel in terms of `Valuation.tameSymbolHom`.
 * `TauCeti.SymbolGroup.bijective_nsmul_tameKernel`: the tame kernel is uniquely `m`-divisible for
   `m` invertible in the residue field.
+* `TauCeti.SymbolGroup.tameBoundary_eq_zero_iff_of_nsmul_eq_zero`: `∂` detects torsion prime to the
+  residue characteristic `p`, and
+  `TauCeti.SymbolGroup.exists_ringChar_pow_nsmul_eq_zero_of_mem_tameKernel`: the torsion of the tame
+  kernel is `p`-primary.
 * `TauCeti.SymbolGroup.tameSection_ofMul`: `tameSection K` sends `a` to `{ω(a), π}` for every
   uniformizer `π`.
 * `TauCeti.SymbolGroup.eq_tameSection_iff`: it is the only section of `∂`.
@@ -190,6 +194,23 @@ theorem eq_zero_of_mem_tameKernel_of_nsmul_eq_zero {m : ℕ} (hm : (m : 𝓀[K])
     {x : SymbolGroup K} (hx : x ∈ tameKernel K) (hmx : m • x = 0) : x = 0 :=
   congrArg Subtype.val ((bijective_nsmul_tameKernel K hm).injective
     (a₁ := ⟨x, hx⟩) (a₂ := 0) (Subtype.ext (by simpa using hmx)))
+
+/-- **The tame boundary detects torsion prime to the residue characteristic**: if `m` is invertible
+in the residue field and kills `x ∈ K₂(K)`, then `x = 0` exactly when `∂ x = 0`. -/
+theorem tameBoundary_eq_zero_iff_of_nsmul_eq_zero {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
+    {x : SymbolGroup K} (hmx : m • x = 0) : tameBoundary K x = 0 ↔ x = 0 :=
+  ⟨fun hx ↦ eq_zero_of_mem_tameKernel_of_nsmul_eq_zero hm (mem_tameKernel_iff.2 hx) hmx,
+    fun hx ↦ by rw [hx, map_zero]⟩
+
+/-- **The torsion of the tame kernel is `p`-primary**, for `p` the residue characteristic. -/
+theorem exists_ringChar_pow_nsmul_eq_zero_of_mem_tameKernel {x : SymbolGroup K}
+    (hx : x ∈ tameKernel K) (hfin : IsOfFinAddOrder x) :
+    ∃ k : ℕ, ringChar 𝓀[K] ^ k • x = 0 := by
+  obtain ⟨k, m, hm, hkm⟩ := Nat.exists_eq_pow_mul_and_not_dvd hfin.addOrderOf_pos.ne'
+    (ringChar 𝓀[K]) (CharP.prime_ringChar 𝓀[K]).ne_one
+  refine ⟨k, eq_zero_of_mem_tameKernel_of_nsmul_eq_zero (fun h ↦ hm ((ringChar.spec _ m).1 h))
+    (nsmul_mem hx _) ?_⟩
+  rw [smul_smul, mul_comm, ← hkm, addOrderOf_nsmul_eq_zero]
 
 /-! ### The canonical section -/
 

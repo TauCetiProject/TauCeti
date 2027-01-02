@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 
 /-!
@@ -33,9 +35,13 @@ the residue map of `A` factors through `π`.
 
 * `IsDedekindDomain.HeightOneSpectrum.quotientEquivResidueField`: the isomorphism of `B ⧸ u` with
   the residue field at `u`.
+* `IsDedekindDomain.HeightOneSpectrum.residueFieldValuationEquivAdicCompletion`: the isomorphism of
+  the residue field at `u` with the residue field of the completion `L_u`.
 
 ## Main results
 
+* `IsDedekindDomain.HeightOneSpectrum.residueFieldValuationEquivAdicCompletion_residue`: this
+  isomorphism is induced by `L → L_u`.
 * `IsDedekindDomain.HeightOneSpectrum.residue_algebraMap_ne_zero`: an element of `B` outside `u`
   has nonzero residue.
 * `IsDedekindDomain.HeightOneSpectrum.exists_valuation_le_one_and_residue_eq`: compatibility of
@@ -51,7 +57,7 @@ the residue map of `A` factors through `π`.
 
 public section
 
-open IsLocalRing
+open IsLocalRing ValuativeRel
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
@@ -78,6 +84,45 @@ theorem quotientEquivResidueField_mk (b : B) :
     Ideal.algebraMap_quotient_residueField_mk,
     ValuationSubring.IsCenteredAt.residueFieldEquiv_apply,
     ValuationSubring.IsCenteredAt.residueFieldMap_algebraMap]
+
+variable (L) in
+/-- **Completion does not change the residue field at `u`**: the isomorphism of the residue field of
+the valuation ring of `L` at `u` with the residue field of the completion `L_u` that is induced by
+`L → L_u` (`IsDedekindDomain.HeightOneSpectrum.residueFieldValuationEquivAdicCompletion_residue`).
+Both are `B ⧸ u`. -/
+noncomputable def residueFieldValuationEquivAdicCompletion :
+    ResidueField (u.valuation L).valuationSubring ≃+* 𝓀[u.adicCompletion L] :=
+  (u.quotientEquivResidueField L).symm.trans u.residueFieldEquivAdicCompletion
+
+/-- The image in `L_u` of an element of the valuation ring of `L` at `u` is integral. -/
+theorem algebraMap_mem_integer_adicCompletion_of_mem {x : L}
+    (hx : x ∈ (u.valuation L).valuationSubring) :
+    algebraMap L (u.adicCompletion L) x ∈ 𝒪[u.adicCompletion L] := by
+  rw [integer_eq_adicCompletionIntegers, ValuationSubring.mem_toSubring,
+    algebraMap_mem_adicCompletionIntegers_iff]
+  exact hx
+
+/-- The isomorphism of residue fields along `L → L_u` sends the residue of `x` to the residue of the
+image of `x` in `L_u`. -/
+@[simp]
+theorem residueFieldValuationEquivAdicCompletion_residue (x : (u.valuation L).valuationSubring) :
+    u.residueFieldValuationEquivAdicCompletion L (residue _ x) =
+      residue 𝒪[u.adicCompletion L] ⟨algebraMap L (u.adicCompletion L) x,
+        u.algebraMap_mem_integer_adicCompletion_of_mem x.property⟩ := by
+  -- Every residue at `u` is the residue of an element `b` of `B`.
+  obtain ⟨q, hq⟩ := (u.quotientEquivResidueField L).surjective (residue _ x)
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective q
+  rw [residueFieldValuationEquivAdicCompletion, RingEquiv.trans_apply, ← hq,
+    RingEquiv.symm_apply_apply, residueFieldEquivAdicCompletion_apply_mk]
+  rw [quotientEquivResidueField_mk, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff,
+    Valuation.mem_maximalIdeal_iff] at hq
+  rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← pow_one (maximalIdeal _),
+    mem_maximalIdeal_integer_pow_iff]
+  have h : Valued.v (algebraMap L (u.adicCompletion L) (algebraMap B L b - x)) < 1 := by
+    rw [valuedAdicCompletion_algebraMap]
+    exact hq
+  rw [map_sub, ← IsScalarTower.algebraMap_apply B L (u.adicCompletion L)] at h
+  exact TauCeti.lt_one_iff_le_exp_neg_one.1 h
 
 variable [Algebra B (u.valuation L).valuationSubring]
   [IsScalarTower B (u.valuation L).valuationSubring L]

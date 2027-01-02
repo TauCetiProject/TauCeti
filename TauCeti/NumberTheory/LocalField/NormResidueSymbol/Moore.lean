@@ -49,6 +49,8 @@ group with uniquely divisible kernel splits off the torsion subgroup of its sour
 * `TauCeti.SymbolGroup.bijective_normResidueHom_comp_subtype_torsion_of_charP`: `h_K` identifies
   `K₂(K)_tors` with `μ(K)`; `TauCeti.SymbolGroup.natCard_torsion_of_charP` deduces that it has
   `#𝓀[K] - 1` elements.
+* `TauCeti.SymbolGroup.normResidueHom_eq_zero_iff_of_isOfFinAddOrder_of_charP`: a class of finite
+  order in `K₂(K)` is zero exactly when `h_K` is trivial on it.
 
 ## References
 
@@ -131,6 +133,15 @@ theorem bijective_normResidueHom_comp_subtype_torsion_of_charP :
   rw [normResidueKernel_def] at h this
   exact AddMonoidHom.bijective_comp_subtype_torsion _ normResidueHom_surjective
     isAddTorsion_of_finite h
+
+/-- **The full norm-residue map detects torsion in characteristic `p`**: a class of finite order in
+`K₂(K)` is zero exactly when its image in `μ(K)` is trivial. -/
+theorem normResidueHom_eq_zero_iff_of_isOfFinAddOrder_of_charP {x : SymbolGroup K}
+    (hx : IsOfFinAddOrder x) :
+    normResidueHom K (Nat.card (CommGroup.torsion Kˣ)) x = 0 ↔ x = 0 := by
+  have h := map_eq_zero_iff _ (bijective_normResidueHom_comp_subtype_torsion_of_charP K p).1
+    (x := ⟨x, (AddCommGroup.mem_torsion x).2 hx⟩)
+  simpa using h
 
 /-- For a nonarchimedean local field `K` of characteristic `p` with residue field of cardinality
 `q`, the torsion subgroup of `K₂(K)` has order `q - 1`. -/

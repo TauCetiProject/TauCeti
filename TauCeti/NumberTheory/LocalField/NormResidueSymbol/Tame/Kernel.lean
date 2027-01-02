@@ -37,6 +37,8 @@ onto `μ_{p^∞}(K)`. In particular `U(K)` is the tame kernel if `K` has charact
 
 * `TauCeti.SymbolGroup.coe_normResidueHom_eq_zpow_neg`: the tame formula
   `h_n(x) = ω(∂ x) ^ (-(q - 1) / n)`.
+* `TauCeti.SymbolGroup.normResidueHom_eq_zero_iff_nsmul_tameBoundary_eq_zero`: `h_n(x) = 1` exactly
+  when `(∂ x) ^ ((q - 1) / n) = 1`.
 * `TauCeti.SymbolGroup.coe_normResidueHom_natCard_residueField_sub_one`: `h_{q-1}(x) = ω(∂ x)⁻¹`.
 * `TauCeti.SymbolGroup.coe_normResidueHom_pow_natCard_pPowerRootsOfUnity`:
   `h_K(x) ^ (p ^ a) = ω(∂ x)⁻¹`.
@@ -91,6 +93,17 @@ theorem coe_normResidueHom_eq_zpow_neg (hn : ¬ ringChar 𝓀[K] ∣ n) (x : Sym
   · simp [φ, ψ, normResidueSymbol_eq_one_of_mem_unitFiltration_zero hn (hmem u) (hmem w)]
   · simp [φ, ψ, normResidueSymbol_swap π, tameBoundary_symbol_uniformizer hπ,
       coe_normResidueSymbol_uniformizer hn hπ (hmem u), -Int.natCast_ediv]
+
+/-- For `n` prime to the residue characteristic, the degree-`n` norm-residue map is trivial on
+`x ∈ K₂(K)` exactly when the `(q - 1) / n`-th power of the tame boundary of `x` is trivial. -/
+theorem normResidueHom_eq_zero_iff_nsmul_tameBoundary_eq_zero (hn : ¬ ringChar 𝓀[K] ∣ n)
+    {x : SymbolGroup K} :
+    normResidueHom K n x = 0 ↔ ((Nat.card 𝓀[K] - 1) / n) • tameBoundary K x = 0 := by
+  rw [← toMul_eq_one, ← OneMemClass.coe_eq_one, coe_normResidueHom_eq_zpow_neg hn, zpow_neg,
+    inv_eq_one, zpow_natCast, ← map_pow, ← map_pow,
+    map_eq_one_iff (Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K))
+      (Units.map_injective (IsFractionRing.injective 𝒪[K] K)),
+    map_eq_one_iff _ (teichmuller_injective _), ← toMul_nsmul, toMul_eq_one]
 
 end Tame
 
