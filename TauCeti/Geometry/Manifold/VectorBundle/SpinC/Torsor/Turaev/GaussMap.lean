@@ -17,8 +17,8 @@ Let `E` be an oriented rank-three vector bundle with fibre metrics over a closed
 such as its tangent bundle. The classes of two nowhere vanishing sections `V` and `W` of `E` differ
 by a class `[W] - [V] ∈ H²(M; ℤ)` (`TauCeti.VectorFieldClass.addTorsor`). This file computes the
 pullback of this class along a smooth map `f : N → M` over which `E` has a frame `b`, for instance
-the inclusion of a surface contained in a chart of `M`. In the frame, `V` and `W` have Gauss maps
-`g, h : N → S²`, and
+the inclusion of a closed oriented surface along which `E` is trivial. In the frame, `V` and `W`
+have Gauss maps `g, h : N → S²`, and
 
 `f^*([W] - [V]) = h^* κ - g^* κ`
 
@@ -30,10 +30,11 @@ oriented surface, evaluation on its fundamental class gives
 (`TauCeti.VectorFieldClass.evalFundamentalClass_singularCohomologyMap_vsub`), where
 `ε = TauCeti.circleBundleTransitionSign` is a universal sign.
 
-On a small sphere about a point of a chart, the degree of the Gauss map of a vector field with an
-isolated zero at the point is the index of the zero, and it is zero for a vector field without zeros
-in the ball. So the formula computes the difference class on small spheres about the zeros of a
-vector field which has been modified near them to remove the zeros.
+Here `V` and `W` have no zeros on all of `M`. So if `f` is the inclusion of a sphere which bounds a
+ball in `M`, both sides of the formula vanish, since `f` factors through the contractible ball. To
+compare fields on such a sphere when one of them has zeros inside the ball, use
+`TauCeti.SpinCStructure.singularCohomologyMap_gaussClass_sub_vadd`, which only needs the two
+sections to be nonvanishing on the sphere.
 
 ## Main results
 
