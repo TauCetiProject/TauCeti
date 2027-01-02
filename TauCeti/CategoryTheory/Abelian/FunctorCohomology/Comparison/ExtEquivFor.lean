@@ -16,6 +16,9 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 A comparison of cohomology along a functor may be checked after pulling back along maps that induce
 isomorphisms on `Ext` into the coefficients (`IsExtEquivFor`).
 
+* `CategoryTheory.Functor.isExtComparisonBijective_id_iff_isExtEquivFor`: for the identity
+  functor and the identity of the coefficients, the comparison along `α` is bijective exactly when
+  `α` is an equivalence for the coefficients.
 * `CategoryTheory.Functor.isExtComparisonBijective_iff_of_isExtEquivFor`: in a square
   `a' ≫ a = b ≫ φ.whiskerLeft γ` whose sides `γ` and `a'` are equivalences for the coefficients,
   the comparison is bijective along `a` exactly when it is bijective along `b`. With `γ` and `a'`
@@ -63,6 +66,16 @@ section Square
 variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
   [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
   {F M N : C ⥤ AddCommGrpCat.{w}} {F' M' N' : C' ⥤ AddCommGrpCat.{w}}
+
+/-- For the identity functor and the identity of `F`, the comparison along `α` is bijective
+exactly when `α` is an equivalence for `F`: its comparison maps are pull-back along `α`. -/
+theorem isExtComparisonBijective_id_iff_isExtEquivFor (α : M ⟶ N) :
+    IsExtComparisonBijective.{t, t} (𝟭 C) (𝟙 F) α ↔ IsExtEquivFor.{t} F α := by
+  rw [isExtComparisonBijective_iff, isExtEquivFor_iff]
+  refine forall_congr' fun n ↦ ?_
+  have key : ⇑(extComparison.{t, t} (𝟭 C) (𝟙 F) α n) = (Ext.mk₀ α).precomp F (zero_add n) :=
+    funext fun x ↦ by simp [extComparison_id_apply, Ext.precomp, Ext.bilinearComp_apply_apply]
+  rw [key]
 
 /-- **Comparisons along equivalences.** In a square `a' ≫ a = b ≫ φ.whiskerLeft γ` in which `γ` is
 an equivalence for `F` and `a'` an equivalence for `F'`, the comparison of `(φ, β)` is bijective
