@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.HomogeneousDyadicPartition
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
@@ -130,24 +131,13 @@ theorem exists_fourierMultiplierCLM_eq_and_norm_le [CompleteSpace F]
   obtain ⟨C, hC⟩ := hψ.exists_integral_norm_fourierInv_le
   refine ⟨C, fun {p} _ j f ↦ ?_⟩
   -- The multiplier `ψⱼ` is a Schwartz function.
-  set σ : 𝓢(E, ℂ) := ((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j))
-  have hσ : ⇑σ = fun ξ ↦ (ψ j ξ : ℂ) := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+  set σ : 𝓢(E, ℂ) := (hψ.hasCompactSupport j).ofRealSchwartzMap (hψ.contDiff j)
+  have hσ : ⇑σ = fun ξ ↦ (ψ j ξ : ℂ) := funext (HasCompactSupport.ofRealSchwartzMap_apply _ _)
   obtain ⟨g, hg, hgf⟩ := TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le σ f
   rw [hσ] at hg hgf
   exact ⟨g, hg, hgf.trans (mul_le_mul_of_nonneg_right (hC j) (norm_nonneg f))⟩
 
 /-! ### The blocks as operators on `Lᵖ` -/
-
-/-- The `j`-th piece of a homogeneous dyadic family as a Schwartz function. -/
-private noncomputable def toSchwartzMap (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : 𝓢(E, ℂ) :=
-  ((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j))
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem coe_toSchwartzMap (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
-    ⇑(hψ.toSchwartzMap j) = fun ξ ↦ (ψ j ξ : ℂ) :=
-  funext (HasCompactSupport.toSchwartzMap_toFun _ _)
 
 variable (F) in
 /-- The block `f ↦ ψⱼ(D) f` of a homogeneous dyadic family as a bounded operator on `Lᵖ`, for
@@ -155,7 +145,7 @@ variable (F) in
 noncomputable def blockLp [CompleteSpace F] (hψ : IsHomogeneousDyadicFamily ψ) (p : ℝ≥0∞)
     [Fact (1 ≤ p)] (j : ℤ) :
     Lp F p (volume : Measure E) →L[ℂ] Lp F p (volume : Measure E) :=
-  (hψ.toSchwartzMap j).fourierMultiplierLp F p
+  ((hψ.hasCompactSupport j).ofRealSchwartzMap (hψ.contDiff j)).fourierMultiplierLp F p
 
 /-- The tempered distribution of `hψ.blockLp F p j f` is `ψⱼ(D) f`. -/
 @[simp]
@@ -163,7 +153,8 @@ theorem toTemperedDistribution_blockLp [CompleteSpace F] (hψ : IsHomogeneousDya
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℤ) (f : Lp F p (volume : Measure E)) :
     (hψ.blockLp F p j f : 𝓢'(E, F)) =
       fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) := by
-  rw [blockLp, SchwartzMap.toTemperedDistribution_fourierMultiplierLp, coe_toSchwartzMap]
+  rw [blockLp, SchwartzMap.toTemperedDistribution_fourierMultiplierLp,
+    funext (HasCompactSupport.ofRealSchwartzMap_apply _ _)]
 
 /-- The block `hψ.blockLp F p j f` is the only `Lᵖ` function which represents the tempered
 distribution `ψⱼ(D) f`. -/
@@ -171,7 +162,8 @@ theorem blockLp_eq_iff [CompleteSpace F] (hψ : IsHomogeneousDyadicFamily ψ) {p
     [Fact (1 ≤ p)] {j : ℤ} {f g : Lp F p (volume : Measure E)} :
     hψ.blockLp F p j f = g ↔
       fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) (f : 𝓢'(E, F)) = g := by
-  rw [blockLp, SchwartzMap.fourierMultiplierLp_eq_iff, coe_toSchwartzMap]
+  rw [blockLp, SchwartzMap.fourierMultiplierLp_eq_iff,
+    funext (HasCompactSupport.ofRealSchwartzMap_apply _ _)]
 
 variable (F) in
 /-- The blocks of a homogeneous dyadic family are bounded operators on `Lᵖ`, uniformly in `j ∈ ℤ`
@@ -180,7 +172,9 @@ theorem exists_norm_blockLp_le [CompleteSpace F] (hψ : IsHomogeneousDyadicFamil
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℤ), ‖hψ.blockLp F p j‖ ≤ C := by
   obtain ⟨C, hC⟩ := hψ.exists_integral_norm_fourierInv_le
   have h (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℤ) : ‖hψ.blockLp F p j‖ ≤ C :=
-    (SchwartzMap.norm_fourierMultiplierLp_le F p _).trans (by rw [coe_toSchwartzMap]; exact hC j)
+    (SchwartzMap.norm_fourierMultiplierLp_le F p _).trans <| by
+      rw [funext (HasCompactSupport.ofRealSchwartzMap_apply _ _)]
+      exact hC j
   exact ⟨C, (norm_nonneg _).trans (h 1 0), h⟩
 
 /-- On Schwartz functions, the block `ψⱼ(D)` on `Lᵖ` is the Fourier multiplier with symbol `ψⱼ` on
@@ -189,7 +183,8 @@ Schwartz space. -/
 theorem blockLp_toLp [CompleteSpace F] (hψ : IsHomogeneousDyadicFamily ψ) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (j : ℤ) (g : 𝓢(E, F)) : hψ.blockLp F p j (g.toLp p) =
       (SchwartzMap.fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) g).toLp p := by
-  rw [blockLp, SchwartzMap.fourierMultiplierLp_toLp, coe_toSchwartzMap]
+  rw [blockLp, SchwartzMap.fourierMultiplierLp_toLp,
+    funext (HasCompactSupport.ofRealSchwartzMap_apply _ _)]
 
 /-- **The `Lᵖ` and the `L²` blocks agree.** If `f ∈ Lᵖ` and `f' ∈ L²` are almost everywhere equal,
 then the block `ψⱼ(D) f` in `Lᵖ` is almost everywhere equal to the `L²` Fourier multiplier with
@@ -201,7 +196,8 @@ theorem blockLp_ae_eq_fourierMultiplierCLM {H : Type*} [NormedAddCommGroup H]
     (hm : m =ᵐ[volume] fun ξ ↦ (ψ j ξ : ℂ)) {f : Lp H p (volume : Measure E)}
     {f' : Lp H 2 (volume : Measure E)} (hf : f =ᵐ[volume] f') :
     hψ.blockLp H p j f =ᵐ[volume] Lp.fourierMultiplierCLM H m f' :=
-  SchwartzMap.fourierMultiplierLp_ae_eq_fourierMultiplierCLM (by rwa [coe_toSchwartzMap]) hf
+  SchwartzMap.fourierMultiplierLp_ae_eq_fourierMultiplierCLM
+    (by rwa [funext (HasCompactSupport.ofRealSchwartzMap_apply _ _)]) hf
 
 end IsHomogeneousDyadicFamily
 
