@@ -29,6 +29,8 @@ on `P` there is a unique `y : P → ZMod N` making `z - y / N` integral on `P`
 * `TauCeti.residueOverN_apply_of_mem`: at a place `w` of `P`, `y / N` is `y_w / N`.
 * `TauCeti.residueOverN_add_sub_mem_integralAdeles`: `c / N + c' / N - (c + c') / N` is integral.
 * `TauCeti.residueOverN_apply_of_notMem`: `y / N` vanishes outside `P`.
+* `TauCeti.indicatorOne_mul_residueOverN`: multiplying `y / N` by the indicator of `P` leaves it
+  unchanged.
 * `TauCeti.mul_residueOverN_mem_integralAdeles`: multiplying `y / N` by any finite adele whose
   valuation on `P` is at most that of `N` produces an integral finite adele.
 * `TauCeti.exists_sub_residueOverN_mem_iff`: integrality of `z - y / N` on `P` is equivalent to
@@ -79,6 +81,12 @@ theorem residueOverN_apply_of_notMem (y : P → ZMod N) {v : HeightOneSpectrum (
   rw [residueOverN_def, ← proj_apply, map_sum]
   simp only [proj_apply]
   exact Finset.sum_eq_zero fun w _ ↦ single_apply_of_ne (fun h ↦ hv (by rw [h]; exact w.property)) _
+
+/-- Multiplying `y / N` by the indicator of `P` leaves it unchanged, as it is supported on `P`. -/
+theorem indicatorOne_mul_residueOverN (y : P → ZMod N) :
+    indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E))) * residueOverN P N y =
+      residueOverN P N y :=
+  indicatorOne_mul_eq_of_forall fun _ hw ↦ residueOverN_apply_of_notMem y hw
 
 /-- At a place `w` of `P`, `y / N` is `y_w / N`. -/
 @[simp]

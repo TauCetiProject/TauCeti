@@ -30,16 +30,16 @@ finite adeles indexing row scalings on `PairIndex X X'' = (X ⊕ Unit) ⊕ (X'' 
 
 Left multiplication by `(γ · diag κ) ⊗ 1` (`TauCeti.ThetaLift.neighborLatticeUnitary`), where `γ`
 is the neighbour matrix `TauCeti.ThetaLift.neighborMatrix` with idempotent `indicatorOne P`,
-carries the standard integral lattice `Ô^{I_• × X'}` to the **neighbour lattice**
+carries the standard integral lattice `Ô^{PairIndex X X'' × X'}` to the **neighbour lattice**
 `TauCeti.ThetaLift.neighborLattice` (when neighbour vectors lift to the ambient lattice, this is
 the image in `I^⊥ / I` of that lattice; this identification is not proved here). Away from
 `P ∪ conj P` this lattice simply scales each row `b` by `κ b`; its elements vanishing at
 `P ∪ conj P` (`TauCeti.ThetaLift.awayLattice`) form a finite quotient modulo integral matrices
 (`TauCeti.ThetaLift.AwayLatticeQuotient`), whose cardinality divides the `Nat.card` of the set of
-`I_• × X'` matrices over `Ô / (β)` whenever `conj β · κ_b` is integral off `P ∪ conj P`
-(`TauCeti.ThetaLift.card_awayLatticeQuotient_dvd`; the right-hand side is `0`, making the
-divisibility trivial, when the matrix set is infinite, for example when `β` vanishes at a place
-and the index type is nonempty). Above `N`, the residue translations
+`PairIndex X X'' × X'` matrices over `Ô / (β)` whenever `conj β · κ_b` is integral off
+`P ∪ conj P` (`TauCeti.ThetaLift.card_awayLatticeQuotient_dvd`; the right-hand side is `0`,
+making the divisibility trivial, when the matrix set is infinite, for example when `β` vanishes at
+a place and the index type is nonempty). Above `N`, the residue translations
 `TauCeti.ThetaLift.neighborTranslation` represent the lattice modulo integral matrices, so every
 element of `neighborLattice` differs by an integral matrix from a unique representative `T_y + t`
 (`TauCeti.ThetaLift.existsUnique_sub_neighborCosetRep_mem`), provided each `κ b` is integral at
@@ -56,7 +56,8 @@ its isotropic coefficient `neighborCoeff` satisfies it
 * `TauCeti.ThetaLift.IsNeighborVector`: the neighbour-vector congruences for `(c, x)`.
 * `TauCeti.ThetaLift.neighborLatticeUnitary`: the unitary `(γ · diag κ) ⊗ 1` in
   `finiteAdelicUnitaryGroup E (PairIndex X X'' × X')`.
-* `TauCeti.ThetaLift.neighborLattice`: the image of `Ô^{I_• × X'}` under `neighborLatticeUnitary`.
+* `TauCeti.ThetaLift.neighborLattice`: the image of `Ô^{PairIndex X X'' × X'}` under
+  `neighborLatticeUnitary`.
 * `TauCeti.ThetaLift.awayLattice`: elements of `neighborLattice` vanishing at `P ∪ conj P`.
 * `TauCeti.ThetaLift.AwayLatticeQuotient`: `awayLattice` modulo its integral matrices.
 * `TauCeti.ThetaLift.neighborCosetRep`: the coset representative `T_y + t`.
@@ -66,7 +67,7 @@ its isotropic coefficient `neighborCoeff` satisfies it
 * `TauCeti.ThetaLift.isNeighborVector_col_neighborMatrix`: each column of `neighborMatrix` with
   `neighborCoeff` is a neighbour vector.
 * `TauCeti.ThetaLift.card_awayLatticeQuotient_dvd`: the order of `AwayLatticeQuotient` divides
-  the `Nat.card` of `I_• × X' → Ô / (β)` (trivial when that set is infinite).
+  the `Nat.card` of `PairIndex X X'' × X' → Ô / (β)` (trivial when that set is infinite).
 * `TauCeti.ThetaLift.existsUnique_sub_neighborCosetRep_mem`: every element of `neighborLattice`
   differs by an integral matrix from a unique `neighborCosetRep (y, q)`, provided each `κ b` is
   integral at the places of `P` and their conjugates.
@@ -209,8 +210,8 @@ variable [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] [Fintype X'']
 variable {P : Finset (HeightOneSpectrum (𝓞 E))} {π : (𝔸ᶠ[E])ˣ}
 
 variable (X') in
-/-- The unitary `(γ · diag κ) ⊗ 1` carrying the standard lattice `Ô^{I_• × X'}` to the neighbour
-lattice. -/
+/-- The unitary `(γ · diag κ) ⊗ 1` carrying the standard lattice `Ô^{PairIndex X X'' × X'}` to the
+neighbour lattice. -/
 def neighborLatticeUnitary (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ[E])
     (κ : PairIndex X X'' → unitary 𝔸ᶠ[E]) :
     finiteAdelicUnitaryGroup E (PairIndex X X'' × X') :=
@@ -233,9 +234,9 @@ theorem coe_neighborLatticeUnitary (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ[
       (neighborMatrix PairIndex.lastSource PairIndex.lastTarget
           (indicatorOne (K := E) (P : Set _)) η π *
         diagonal fun b ↦ (κ b : 𝔸ᶠ[E])) ⊗ₖ 1 := by
-  rw [neighborLatticeUnitary, val_unitarySubgroupUnitsEquiv_symm_apply_coe, Unitary.coe_map]
-  change Matrix.kroneckerOneStarAlgHom 𝔸ᶠ[E] X' _ = _
-  rw [Matrix.kroneckerOneStarAlgHom_apply, Submonoid.coe_mul, coe_neighborUnitary]
+  simp only [neighborLatticeUnitary, val_unitarySubgroupUnitsEquiv_symm_apply_coe, Unitary.coe_map,
+    StarMonoidHom.ofClass_coe, Matrix.kroneckerOneStarAlgHom_apply, Submonoid.coe_mul,
+    coe_neighborUnitary]
 
 /-- Acting by `neighborLatticeUnitary` scales each row `b` by `κ b`, then applies `γ` to each
 column. -/
@@ -254,8 +255,8 @@ theorem neighborLatticeUnitary_smul (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ
   exact Matrix.mulVec_diagonal (fun b ↦ (κ b : 𝔸ᶠ[E])) (fun b ↦ x (b, i.2)) l
 
 variable (X') in
-/-- The **neighbour lattice**: the image of the standard integral lattice `Ô^{I_• × X'}` under
-left multiplication by `neighborLatticeUnitary`. -/
+/-- The **neighbour lattice**: the image of the standard integral lattice
+`Ô^{PairIndex X X'' × X'}` under left multiplication by `neighborLatticeUnitary`. -/
 def neighborLattice (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ[E])
     (κ : PairIndex X X'' → unitary 𝔸ᶠ[E]) :
     AddSubgroup (PairIndex X X'' × X' → 𝔸ᶠ[E]) :=
@@ -341,6 +342,41 @@ instance instFintypeAwayLatticeQuotient (hπ : IsSplitSquarefree P π) (η : �
   exact AddSubgroup.fintypeOfIndexNeZero fun h0 ↦
     hrel (AddSubgroup.relIndex_eq_zero_of_le_right (awayLattice_le_neighborLattice hπ η κ) h0)
 
+omit [Fintype X] [Fintype X'] [DecidableEq X'] [Fintype X''] in
+private theorem neighborMatrix_map_apply_eq_one_of_notMem (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ[E])
+    {v : HeightOneSpectrum (𝓞 E)}
+    (hv : v ∉ (P : Set (HeightOneSpectrum (𝓞 E))) ∪
+      conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E)))) :
+    (neighborMatrix (ι := PairIndex X X'') PairIndex.lastSource PairIndex.lastTarget
+      (indicatorOne (K := E) (P : Set _)) η π).map (fun a ↦ a v) = 1 := by
+  set j : 𝔸ᶠ[E] := indicatorOne (P : Set (HeightOneSpectrum (𝓞 E)))
+  have hjj : j * star j = 0 := indicatorOne_mul_star_eq_zero_iff.2 hπ.conjPlace_notMem
+  have h_off : (1 - j - star j) * neighborScale j π = 0 := by
+    linear_combination one_sub_sub_mul_one_add_neighborScale (isIdempotentElem_indicatorOne _) hjj π
+  have hv1 : (1 - j - star j) v = 1 := by
+    rw [FiniteAdeleRing.sub_apply, FiniteAdeleRing.sub_apply, FiniteAdeleRing.one_apply,
+      indicatorOne_apply_of_notMem (fun h ↦ hv (.inl h)), star_indicatorOne,
+      indicatorOne_apply_of_notMem (fun h ↦ hv (.inr h)), sub_zero, sub_zero]
+  have hsc : neighborScale j π v = 0 := by
+    have h0 := congrArg (fun a : 𝔸ᶠ[E] ↦ a v) h_off
+    rwa [FiniteAdeleRing.mul_apply, FiniteAdeleRing.zero_apply, hv1, one_mul] at h0
+  ext i m
+  simp only [Matrix.map_apply, neighborMatrix_apply, FiniteAdeleRing.add_apply,
+    FiniteAdeleRing.mul_apply, hsc, zero_mul, add_zero, Matrix.one_apply]
+  split_ifs <;> simp
+
+omit [IsCMField E] in
+private theorem projectPlaces_eq_zero_iff {ι : Type*} (S : Set (HeightOneSpectrum (𝓞 E)))
+    (x : ι → 𝔸ᶠ[E]) :
+    projectPlaces S x = 0 ↔ ∀ i, ∀ v ∈ S, x i v = 0 := by
+  classical
+  simp only [funext_iff, Pi.zero_apply, FiniteAdeleRing.ext_iff (K := E),
+    FiniteAdeleRing.zero_apply, projectPlaces_apply]
+  refine forall_congr' fun i ↦ ⟨fun h v hv ↦ by simpa [hv] using h v, fun h v ↦ ?_⟩
+  split_ifs with hv
+  · exact h v hv
+  · rfl
+
 /-- `awayLattice` agrees with `FiniteAdeleRing.awayRowLattice` for the row scalings `κ` away from
 `P ∪ conj P`. -/
 theorem awayLattice_eq_awayRowLattice (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ[E])
@@ -349,43 +385,20 @@ theorem awayLattice_eq_awayRowLattice (hπ : IsSplitSquarefree P π) (η : 𝔸�
       awayRowLattice ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
         conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E))))
         (fun b ↦ (κ b : 𝔸ᶠ[E])) X' := by
-  set S : Set (HeightOneSpectrum (𝓞 E)) := (P : Set _) ∪ conjPlace ⁻¹' (P : Set _)
-  set j : 𝔸ᶠ[E] := indicatorOne (P : Set (HeightOneSpectrum (𝓞 E)))
-  have hjj : j * star j = 0 := indicatorOne_mul_star_eq_zero_iff.2 hπ.conjPlace_notMem
-  have h_off : (1 - j - star j) * neighborScale j π = 0 := by
-    linear_combination one_sub_sub_mul_one_add_neighborScale (isIdempotentElem_indicatorOne _) hjj π
-  have hγ : ∀ v ∉ S, (neighborMatrix (ι := PairIndex X X'')
-      PairIndex.lastSource PairIndex.lastTarget j η π).map (fun a ↦ a v) = 1 := fun v hv ↦ by
-    have hv1 : (1 - j - star j) v = 1 := by
-      rw [FiniteAdeleRing.sub_apply, FiniteAdeleRing.sub_apply, FiniteAdeleRing.one_apply,
-        indicatorOne_apply_of_notMem (fun h ↦ hv (.inl h)), star_indicatorOne,
-        indicatorOne_apply_of_notMem (fun h ↦ hv (.inr h)), sub_zero, sub_zero]
-    have hsc : neighborScale j π v = 0 := by
-      have h0 := congrArg (fun a : 𝔸ᶠ[E] ↦ a v) h_off
-      rwa [FiniteAdeleRing.mul_apply, FiniteAdeleRing.zero_apply, hv1, one_mul] at h0
-    ext i m
-    simp only [Matrix.map_apply, neighborMatrix_apply, FiniteAdeleRing.add_apply,
-      FiniteAdeleRing.mul_apply, hsc, zero_mul, add_zero, Matrix.one_apply]
-    split_ifs <;> simp
   ext x
-  rw [mem_awayLattice_iff, mem_awayRowLattice_iff_exists_mulVec _ hγ, and_comm,
-    mem_neighborLattice_iff]
-  refine and_congr ?_ (exists_congr fun z ↦ and_congr_right fun _ ↦ ?_)
-  · simp only [projectPlaces_eq_smul, funext_iff, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-    refine forall_congr' fun ij ↦ ⟨fun h v hv ↦ ?_, fun h ↦ FiniteAdeleRing.ext E fun v ↦ ?_⟩
-    · have hv0 := congrArg (fun a : 𝔸ᶠ[E] ↦ a v) h
-      rwa [FiniteAdeleRing.mul_apply, indicatorOne_apply_of_mem hv, one_mul] at hv0
-    · rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.zero_apply]
-      by_cases hv : v ∈ S
-      · rw [h v hv, mul_zero]
-      · rw [indicatorOne_apply_of_notMem hv, zero_mul]
-  · refine eq_comm.trans (funext_iff.trans (Prod.forall.trans ?_))
-    simp only [neighborLatticeUnitary_smul, j]
+  rw [mem_awayLattice_iff,
+    mem_awayRowLattice_iff_exists_mulVec _
+      (fun v hv ↦ neighborMatrix_map_apply_eq_one_of_notMem hπ η hv),
+    and_comm, mem_neighborLattice_iff, projectPlaces_eq_zero_iff]
+  refine and_congr_right fun _ ↦ exists_congr fun z ↦ and_congr_right fun _ ↦ ?_
+  refine eq_comm.trans (funext_iff.trans (Prod.forall.trans ?_))
+  simp only [neighborLatticeUnitary_smul]
 
-/-- The order of `AwayLatticeQuotient` divides the `Nat.card` of the set of `I_• × X'` matrices
-over `Ô / (β)`, provided `conj β · κ b` is integral away from `P ∪ conj P` for every row `b`. The
-right-hand side is `Nat.card`, which is `0` (so the divisibility is trivial) when the matrix set is
-infinite, for example when `β` vanishes at a place and `PairIndex X X'' × X'` is nonempty. -/
+/-- The order of `AwayLatticeQuotient` divides the `Nat.card` of the set of
+`PairIndex X X'' × X'` matrices over `Ô / (β)`, provided `conj β · κ b` is integral away from
+`P ∪ conj P` for every row `b`. The right-hand side is `Nat.card`, which is `0` (so the
+divisibility is trivial) when the matrix set is infinite, for example when `β` vanishes at a place
+and `PairIndex X X'' × X'` is nonempty. -/
 theorem card_awayLatticeQuotient_dvd (hπ : IsSplitSquarefree P π) (η : 𝔸ᶠ[E])
     (κ : PairIndex X X'' → unitary 𝔸ᶠ[E]) (β : integralAdeles (𝓞 E) E)
     (hβ : ∀ b : PairIndex X X'',
@@ -756,7 +769,8 @@ theorem existsUnique_sub_neighborCosetRep_mem (hπ : IsSplitSquarefree P π)
       abel
     have h_split : z - neighborCosetRep (y, q) =
         -(e • (-z + neighborTranslation X X'' η y)) + (-q.out.val + (z - e • z)) := by
-      rw [neighborCosetRep, smul_add, smul_neg, indicatorOne_smul_neighborTranslation]
+      rw [neighborCosetRep, smul_add, smul_neg,
+        indicatorOne_smul_neighborTranslation Set.subset_union_right]
       abel
     have h_class : q = QuotientAddGroup.mk z' ↔
         -q.out.val + (z - e • z) ∈ piIntegralAdeles (𝓞 E) E _ := by

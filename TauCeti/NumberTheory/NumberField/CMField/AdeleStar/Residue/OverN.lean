@@ -61,7 +61,6 @@ theorem star_indicatorOne_mul_star_residueOverN (y : P → ZMod N) :
     star (indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E)))) *
         star (residueOverN P N y) =
       star (residueOverN P N y) := by
-  rw [star_indicatorOne]
-  exact indicatorOne_mul_eq_of_forall fun _ hw ↦ star_residueOverN_apply_of_notMem y hw
+  rw [← star_mul', indicatorOne_mul_residueOverN]
 
 end TauCeti

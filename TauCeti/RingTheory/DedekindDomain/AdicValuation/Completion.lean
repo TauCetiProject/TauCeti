@@ -108,10 +108,13 @@ Everything here concerns one completion. The comparison of two completions along
   `charP_residueField_adicCompletionIntegers_of_absNorm_eq` (in the same namespace): when `v` has
   absolute norm `N` and `N` is a uniformiser at `v`, `N` is prime and equals the residue
   characteristic of `𝒪_v`.
-* `IsDedekindDomain.HeightOneSpectrum.sub_div_natCast_mem_adicCompletionIntegers_iff_residue`,
-  `exists_sub_div_natCast_mem_adicCompletionIntegers_iff` (in the same namespace): when `N` is a
-  uniformiser at `v` (and `v` has absolute norm `N`), integrality of `x - y / N` in `K_v` is
-  equivalent to integrality of `N * x` together with `y` matching a fixed class in `ZMod N`.
+* `IsDedekindDomain.HeightOneSpectrum.sub_div_mem_adicCompletionIntegers_iff_residue`: for `ϖ` of
+  valuation `exp (-1)` and `u ∈ 𝒪_v`, `x - u / ϖ` is integral in `K_v` iff `ϖ * x` is integral and
+  its residue in `𝒪_v / 𝔪_v` equals the residue of `u`.
+* `IsDedekindDomain.HeightOneSpectrum.exists_sub_div_natCast_mem_adicCompletionIntegers_iff`: when
+  `v` has absolute norm `N` and `N` is a uniformiser at `v`, integrality of `x - y.val / N` in
+  `K_v` is equivalent to integrality of `N * x` together with `y` equalling a fixed class in
+  `ZMod N`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_isUnit_adicCompletionIntegers_of_valuation_eq_one`:
   an element of `K` of valuation one maps to a unit of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.exists_mem_adicCompletionIntegers_inv_notMem`: `K_v` has a
@@ -840,40 +843,38 @@ theorem residue_mul_eq_residue_mul_iff {ϖ t t' : v.adicCompletion K}
   rw [h, inv_mul_lt_iff₀ exp_pos, mul_one, mem_adicCompletionIntegers]
   simpa using lt_mul_exp_iff_le (x := Valued.v (t - t')) one_ne_zero
 
-/-- At a height-one prime `v` where `N` is a uniformiser, `x - y.val / N` is integral in `K_v`
-exactly when `N * x` is integral and its residue in `𝒪_v / 𝔪_v` equals `y.val`. -/
-theorem sub_div_natCast_mem_adicCompletionIntegers_iff_residue {N : ℕ}
-    (hval : Valued.v (N : v.adicCompletion K) = exp (-1 : ℤ))
-    (x : v.adicCompletion K) (y : ZMod N) :
-    x - (y.val : v.adicCompletion K) / N ∈ v.adicCompletionIntegers K ↔
-      (N : v.adicCompletion K) * x ∈ v.adicCompletionIntegers K ∧
-        ∀ (hx : (N : v.adicCompletion K) * x ∈ v.adicCompletionIntegers K),
-          IsLocalRing.residue (v.adicCompletionIntegers K) ⟨_, hx⟩ =
-            (y.val : IsLocalRing.ResidueField (v.adicCompletionIntegers K)) := by
-  have hNne : (N : v.adicCompletion K) ≠ 0 := fun h0 ↦ by
-    rw [h0, map_zero] at hval; exact WithZero.zero_ne_coe hval
-  have hNy_eq : (N : v.adicCompletion K) * ((y.val : v.adicCompletion K) / N) = y.val :=
-    mul_div_cancel₀ _ hNne
-  have hNy : (N : v.adicCompletion K) * ((y.val : v.adicCompletion K) / N) ∈
-      v.adicCompletionIntegers K := by
-    rw [hNy_eq]; exact natCast_mem (v.adicCompletionIntegers K) y.val
-  have hres_y : IsLocalRing.residue (v.adicCompletionIntegers K) ⟨_, hNy⟩ =
-      (y.val : IsLocalRing.ResidueField (v.adicCompletionIntegers K)) := by
-    rw [show (⟨_, hNy⟩ : v.adicCompletionIntegers K) = y.val from Subtype.ext hNy_eq, map_natCast]
+variable {v} in
+/-- For `ϖ ∈ K_v` of valuation `exp (-1)` and `u ∈ 𝒪_v`, `x - u / ϖ` is integral in `K_v`
+exactly when `ϖ * x` is integral and its residue in `𝒪_v / 𝔪_v` equals the residue of `u`. -/
+theorem sub_div_mem_adicCompletionIntegers_iff_residue {ϖ : v.adicCompletion K}
+    (hϖ : Valued.v ϖ = exp (-1 : ℤ)) (x : v.adicCompletion K)
+    (u : v.adicCompletionIntegers K) :
+    x - (u : v.adicCompletion K) / ϖ ∈ v.adicCompletionIntegers K ↔
+      ∃ hx : ϖ * x ∈ v.adicCompletionIntegers K,
+        IsLocalRing.residue (v.adicCompletionIntegers K) ⟨_, hx⟩ =
+          IsLocalRing.residue (v.adicCompletionIntegers K) u := by
+  have hϖne : ϖ ≠ 0 := fun h0 ↦ by
+    rw [h0, map_zero] at hϖ; exact WithZero.zero_ne_coe hϖ
+  have hϖu_eq : ϖ * ((u : v.adicCompletion K) / ϖ) = u := mul_div_cancel₀ _ hϖne
+  have hϖu : ϖ * ((u : v.adicCompletion K) / ϖ) ∈ v.adicCompletionIntegers K := by
+    rw [hϖu_eq]; exact u.property
+  have hres_u : IsLocalRing.residue (v.adicCompletionIntegers K) ⟨_, hϖu⟩ =
+      IsLocalRing.residue (v.adicCompletionIntegers K) u := by
+    rw [show (⟨_, hϖu⟩ : v.adicCompletionIntegers K) = u from Subtype.ext hϖu_eq]
   constructor
   · intro h
-    have hNx : (N : v.adicCompletion K) * x ∈ v.adicCompletionIntegers K := by
-      have h_eq : (N : v.adicCompletion K) * x =
-          (N : v.adicCompletion K) * (x - (y.val : v.adicCompletion K) / N) +
-            (N : v.adicCompletion K) * ((y.val : v.adicCompletion K) / N) := by
+    have hϖ_mem : ϖ ∈ v.adicCompletionIntegers K := by
+      rw [mem_adicCompletionIntegers, hϖ, ← WithZero.exp_zero]
+      exact WithZero.exp_le_exp.2 (by norm_num)
+    have hϖx : ϖ * x ∈ v.adicCompletionIntegers K := by
+      have h_eq : ϖ * x = ϖ * (x - (u : v.adicCompletion K) / ϖ) +
+          ϖ * ((u : v.adicCompletion K) / ϖ) := by
         ring
       rw [h_eq]
-      exact add_mem (mul_mem (natCast_mem _ N) h) hNy
-    exact ⟨hNx, fun hx ↦
-      hres_y ▸ (residue_mul_eq_residue_mul_iff hval hx hNy).2 h⟩
-  · rintro ⟨hNx, hres⟩
-    exact (residue_mul_eq_residue_mul_iff hval hNx hNy).1
-      ((hres hNx).trans hres_y.symm)
+      exact add_mem (mul_mem hϖ_mem h) hϖu
+    exact ⟨hϖx, hres_u ▸ (residue_mul_eq_residue_mul_iff hϖ hϖx hϖu).2 h⟩
+  · rintro ⟨hϖx, hres⟩
+    exact (residue_mul_eq_residue_mul_iff hϖ hϖx hϖu).1 (hres.trans hres_u.symm)
 
 /-- At a height-one prime `v` of absolute norm `N` where `N` is a uniformiser, for any
 `x : K_v` there is a class `b : ZMod N` such that `x - y.val / N` is integral if and only if
@@ -900,11 +901,14 @@ theorem exists_sub_div_natCast_mem_adicCompletionIntegers_iff {N : ℕ}
     ZMod.castHom_bijective _ (by rw [← Nat.card_eq_fintype_card, hcard])
   by_cases hNx : (N : v.adicCompletion K) * x ∈ v.adicCompletionIntegers K
   · obtain ⟨b, hb⟩ := hbij.2 (IsLocalRing.residue (v.adicCompletionIntegers K) ⟨_, hNx⟩)
-    refine ⟨b, fun y ↦ (v.sub_div_natCast_mem_adicCompletionIntegers_iff_residue hval x y).trans ?_⟩
-    have hfy : f y = (y.val : IsLocalRing.ResidueField (v.adicCompletionIntegers K)) := by simp [f]
-    simp only [hNx, true_and, forall_const, ← hb, ← hfy, hbij.1.eq_iff]
-  · exact ⟨0, fun y ↦
-      (v.sub_div_natCast_mem_adicCompletionIntegers_iff_residue hval x y).trans (by simp [hNx])⟩
+    refine ⟨b, fun y ↦ (sub_div_mem_adicCompletionIntegers_iff_residue hval x
+      (y.val : v.adicCompletionIntegers K)).trans ?_⟩
+    have hfy : f y = IsLocalRing.residue (v.adicCompletionIntegers K)
+        (y.val : v.adicCompletionIntegers K) := by
+      rw [map_natCast]; simp [f]
+    simp only [hNx, exists_prop, true_and, ← hb, ← hfy, hbij.1.eq_iff]
+  · exact ⟨0, fun y ↦ (sub_div_mem_adicCompletionIntegers_iff_residue hval x
+      (y.val : v.adicCompletionIntegers K)).trans (by simp [hNx])⟩
 
 end SingleCompletion
 

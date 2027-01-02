@@ -110,22 +110,16 @@ theorem relIndex_piIntegralAdeles_dvd_card (L : AddSubgroup (ι → 𝔸ᶠ[R, K
           congrArg QuotientAddGroup.mk (Subsingleton.elim a b)⟩
       rw [AddSubgroup.relIndex, AddSubgroup.index_eq_card, Nat.card_unique]
       exact one_dvd _
-    · -- A finite Dedekind domain is a field, so `𝔸ᶠ[R, K]` is trivial and `β` is regular.
-      rcases finite_or_infinite R with hR | hR
-      · have : IsEmpty (HeightOneSpectrum R) := ⟨fun v ↦ Ring.not_isField_iff_exists_prime.2
-          ⟨_, v.ne_bot, v.isPrime⟩ (Finite.isField_of_domain R)⟩
-        have : Subsingleton 𝔸ᶠ[R, K] := ⟨fun _ _ ↦ FiniteAdeleRing.ext K fun v ↦ isEmptyElim v⟩
-        exact (hreg (isUnit_of_subsingleton _).isRegular.left).elim
-      · -- For infinite `R`, a non-regular `β` cannot generate a finite-index ideal of `Ô`.
-        have hzero : (Ideal.span {β}).cardQuot = 0 := by
-          by_contra hne0
-          exact hreg (isUnit_coe_of_cardQuot_span_singleton_ne_zero hne0).isRegular.left
-        have hinf_q : Infinite (integralAdeles R K ⧸ Ideal.span {β}) := by
-          rw [Submodule.cardQuot_apply, Nat.card_eq_zero] at hzero
-          exact hzero.resolve_left (not_isEmpty_of_nonempty _)
-        have : Infinite (ι → integralAdeles R K ⧸ Ideal.span {β}) := Pi.infinite_of_right
-        rw [Nat.card_eq_zero_of_infinite]
-        exact dvd_zero _
+    · -- A non-regular `β` cannot generate a finite-index ideal of `Ô`.
+      have hzero : (Ideal.span {β}).cardQuot = 0 := by
+        by_contra hne0
+        exact hreg (isUnit_coe_of_cardQuot_span_singleton_ne_zero hne0).isRegular.left
+      have hinf_q : Infinite (integralAdeles R K ⧸ Ideal.span {β}) := by
+        rw [Submodule.cardQuot_apply, Nat.card_eq_zero] at hzero
+        exact hzero.resolve_left (not_isEmpty_of_nonempty _)
+      have : Infinite (ι → integralAdeles R K ⧸ Ideal.span {β}) := Pi.infinite_of_right
+      rw [Nat.card_eq_zero_of_infinite]
+      exact dvd_zero _
 
 /-- Choose one representative in `L` for every class modulo integral vectors. With a common
 integral denominator `β`, the number chosen divides the number of residue vectors modulo `β`. -/
