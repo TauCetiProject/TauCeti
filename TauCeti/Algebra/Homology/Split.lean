@@ -118,6 +118,9 @@ inverts the differential on the complement of the cycles.  Precomposing it with 
 * `HomologicalComplex.fromHomologyComplex` and `HomologicalComplex.exists_hom_homologyComplex`:
   when the homology splits off the cycles, the inclusion of the complex of homology objects, a
   quasi-isomorphism inducing the identity on homology.
+* `HomologicalComplex.exists_quasiIso_graded_of_homologyIso`: in the same situation, the
+  quasi-isomorphism from the complex with zero differential whose terms are given objects
+  isomorphic to the homology.
 
 ## References
 
@@ -179,14 +182,27 @@ homology of `K.homologyComplex` in degree `i` is identified with its term `Hᵢ`
 lemma XIsoHomologyOfDEqZero_hom_homologyMap_fromHomologyComplex (i : ι) :
     (K.homologyComplex.XIsoHomologyOfDEqZero i (by simp) (by simp)).hom ≫
       homologyMap K.fromHomologyComplex i = 𝟙 (K.homology i) := by
-  rw [XIsoHomologyOfDEqZero_hom, Category.assoc, homologyπ_naturality, fromHomologyComplex,
-    iCyclesIso_inv_cyclesMap_fromGraded_assoc, IsSplitEpi.id]
+  rw [fromHomologyComplex, XIsoHomologyOfDEqZero_hom_homologyMap_fromGraded, IsSplitEpi.id]
 
 /-- The inclusion of the complex of homology objects is a quasi-isomorphism. -/
 instance quasiIso_fromHomologyComplex : QuasiIso K.fromHomologyComplex :=
   K.quasiIso_fromGraded _ fun i ↦ by
     rw [IsSplitEpi.id]
     infer_instance
+
+/-- If the projections of the cycles onto the homology split and the homology objects are isomorphic
+to objects `X i`, the complex receives a quasi-isomorphism from the complex with terms `X i` and
+zero differential. With the homology of that complex identified with its terms, it induces the
+inverses `(e i).inv : X i ⟶ K.homology i` of the given isomorphisms. -/
+theorem exists_quasiIso_graded_of_homologyIso {X : ι → C} (e : ∀ i, K.homology i ≅ X i) :
+    ∃ s : graded c X ⟶ K, QuasiIso s ∧ ∀ i,
+      ((graded c X).XIsoHomologyOfDEqZero i (by simp) (by simp)).hom ≫ homologyMap s i =
+        (e i).inv := by
+  have he (i : ι) : ((e i).inv ≫ section_ (K.homologyπ i)) ≫ K.homologyπ i = (e i).inv := by
+    rw [Category.assoc, IsSplitEpi.id, Category.comp_id]
+  refine ⟨K.fromGraded fun i ↦ (e i).inv ≫ section_ (K.homologyπ i),
+    K.quasiIso_fromGraded _ fun i ↦ by rw [he]; infer_instance, fun i ↦ ?_⟩
+  rw [XIsoHomologyOfDEqZero_hom_homologyMap_fromGraded, he]
 
 /-- If the projections of the cycles onto the homology split, the complex receives a map from the
 complex of its homology objects that induces the identity on homology.  No boundedness is
@@ -195,8 +211,10 @@ projective (`HomologicalComplex.isSplitEpi_homologyπ_of_projective`). -/
 theorem exists_hom_homologyComplex :
     ∃ f : K.homologyComplex ⟶ K, ∀ i,
       (K.homologyComplex.XIsoHomologyOfDEqZero i (by simp) (by simp)).hom ≫
-        homologyMap f i = 𝟙 (K.homology i) :=
-  ⟨K.fromHomologyComplex, K.XIsoHomologyOfDEqZero_hom_homologyMap_fromHomologyComplex⟩
+        homologyMap f i = 𝟙 (K.homology i) := by
+  obtain ⟨f, -, hf⟩ := K.exists_quasiIso_graded_of_homologyIso fun i ↦ Iso.refl (K.homology i)
+  -- `K.homologyComplex` is `graded c` of the homology objects by definition.
+  exact ⟨f, fun i ↦ (hf i).trans (Iso.refl_inv _)⟩
 
 end FromHomologyComplex
 

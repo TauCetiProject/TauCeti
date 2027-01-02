@@ -301,6 +301,13 @@ instance : AddCommGroup (M ⟶ N) :=
   Function.Injective.addCommGroup _ hom_injective rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
+/-- The linear map underlying a sum of graded maps is the sum of the underlying linear maps. -/
+@[simp]
+theorem hom_sum {ι : Type*} (s : Finset ι) (f : ι → (M ⟶ N)) :
+    (∑ i ∈ s, f i).hom = ∑ i ∈ s, (f i).hom :=
+  -- `AddMonoidHom.mk' (fun f ↦ f.hom) _` sends `f` to `f.hom` by definition.
+  map_sum (AddMonoidHom.mk' (fun f : M ⟶ N ↦ f.hom) hom_add) f s
+
 instance : Module k (M ⟶ N) :=
   Function.Injective.module k ⟨⟨fun f : M ⟶ N ↦ f.hom, rfl⟩, fun _ _ ↦ rfl⟩ hom_injective
     (fun _ _ ↦ rfl)
