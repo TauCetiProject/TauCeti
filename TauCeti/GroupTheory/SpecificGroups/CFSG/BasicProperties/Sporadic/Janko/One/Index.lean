@@ -818,10 +818,14 @@ private def relWord5 : List (Fin 3) :=
     2, 0, 2, 0, 1, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 0, 2, 0, 1,
     0, 1, 0, 2, 0, 2]
 
-/-- The relators used by the table: the words `aa`, `bbb`, `b⁻¹b` and `(ab)⁷`, then the rotations
-by `0, 2, …, 12` of `relWord4` and by `0, 2, …, 32` of `relWord5`. -/
+/-- The short relators used by the table: the words `aa`, `bbb`, `b⁻¹b` and `(ab)⁷`. -/
+private def shortRelWords : List (List (Fin 3)) :=
+  [[0, 0], [1, 1, 1], [2, 1], [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1]]
+
+/-- The relators used by the table: the words of `shortRelWords`, then the rotations by
+`0, 2, …, 12` of `relWord4` and by `0, 2, …, 32` of `relWord5`. -/
 private def relWords : List (List (Fin 3)) :=
-  [[0, 0], [1, 1, 1], [2, 1], [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1]] ++
+  shortRelWords ++
     (List.range 7).map (fun r ↦ relWord4.rotate (2 * r)) ++
     (List.range 17).map (fun r ↦ relWord5.rotate (2 * r))
 
@@ -853,8 +857,10 @@ third. -/
 private theorem checkEdge_table_one (j : Fin 9240) :
     table.checkEdge relWords subgroupWords 1 j = true := by
   rw [RankedCosetTable.checkEdge_eq_true_iff]
+  have hrel : relWords[table.rel 1 j]? = some [1, 1, 1] := by
+    simp [table, relWords, shortRelWords]
   by_cases h : j.val % 3 = 2
-  · exact .inr (.inl ⟨[1, 1, 1], rfl, (closes_table_one_and_two j).1 h⟩)
+  · exact .inr (.inl ⟨[1, 1, 1], hrel, (closes_table_one_and_two j).1 h⟩)
   · left
     simp only [RankedCosetTable.isForestEdge_eq_true_iff, table, edge, Fin.lt_def, Fin.ext_iff,
       Fin.val_ofNat]
@@ -862,9 +868,11 @@ private theorem checkEdge_table_one (j : Fin 9240) :
 
 /-- The edges of `b⁻¹` pass the check: `b⁻¹b` deduces them from the edges of `b`. -/
 private theorem checkEdge_table_two (j : Fin 9240) :
-    table.checkEdge relWords subgroupWords 2 j = true :=
-  (RankedCosetTable.checkEdge_eq_true_iff _).2
-    (.inr (.inl ⟨[2, 1], rfl, (closes_table_one_and_two j).2⟩))
+    table.checkEdge relWords subgroupWords 2 j = true := by
+  have hrel : relWords[table.rel 2 j]? = some [2, 1] := by
+    simp [table, relWords, shortRelWords]
+  exact (RankedCosetTable.checkEdge_eq_true_iff _).2
+    (.inr (.inl ⟨[2, 1], hrel, (closes_table_one_and_two j).2⟩))
 
 /-! ### The kernel checks of the edges of `a`, one block of points at a time -/
 
@@ -957,12 +965,11 @@ private theorem prod_relWords : ∀ r ∈ relWords, (r.map gens).prod = 1 := by
     forall_eq_or_imp, forall_eq, Relator.eval_pow, Relator.eval_mul, Relator.eval_inv,
     Relator.eval_gen, pow_succ, pow_zero, one_mul, mul_assoc] at key
   obtain ⟨h1, h2, h3, h4, h5⟩ := key
-  have base : ∀ r ∈ [[0, 0], [1, 1, 1], [2, 1], [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1]] ++
-      [relWord4, relWord5], (r.map gens).prod = 1 := by
-    simp only [List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false,
-      forall_eq_or_imp, forall_eq, relWord4, relWord5, List.map_cons, List.map_nil, List.prod_cons,
-      List.prod_nil, mul_one, gens, a, b, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val]
+  have base : ∀ r ∈ shortRelWords ++ [relWord4, relWord5], (r.map gens).prod = 1 := by
+    simp only [shortRelWords, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+      or_false, forall_eq_or_imp, forall_eq, relWord4, relWord5, List.map_cons, List.map_nil,
+      List.prod_cons, List.prod_nil, mul_one, gens, a, b, Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val]
     exact ⟨h1, h2, inv_mul_cancel _, h3, h4, h5⟩
   simp only [relWords, List.forall_mem_append, List.forall_mem_map, List.map_rotate]
   exact ⟨⟨fun r hr ↦ base r (List.mem_append_left _ hr),

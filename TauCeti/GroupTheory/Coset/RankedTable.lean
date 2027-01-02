@@ -242,6 +242,31 @@ theorem closes_eq_true_iff {t : Fin m} {j : Fin k} {w : List (Fin m)} :
   | nil => simp
   | cons t' u => simp [scan_eq_some_iff]
 
+/-- The lookup shared by `checkEdge` and `checkEdgeNat`: the entry of `rels` at the position `n`
+satisfies `f`, or `n` lies beyond `rels`, `p` fails and the entry of `stab` at the position
+`n - rels.length` satisfies `g`. -/
+private theorem lookup_eq_true_iff {rels stab : List (List (Fin m))} {n : ℕ} {p : Prop}
+    [Decidable p] {f g : List (Fin m) → Bool} :
+    (match rels[n]? with
+      | some w => f w
+      | none => !decide p && (stab[n - rels.length]?).any g) = true ↔
+      (∃ w, rels[n]? = some w ∧ f w = true) ∨
+        (rels.length ≤ n ∧ ¬ p ∧ ∃ w, stab[n - rels.length]? = some w ∧ g w = true) := by
+  cases h : rels[n]? with
+  | none => simp [List.getElem?_eq_none_iff.1 h, Option.any_eq_true]
+  | some w => simp [(List.getElem?_eq_some_iff.1 h).1]
+
+/-- The check of an interval shared by `checkRange` and `checkRangeNat`: every point of `Fin k`
+in the interval satisfies `p`. -/
+private theorem all_range'_dite_eq_true_iff {p : Fin k → Bool} {lo len : ℕ} :
+    ((List.range' lo len).all fun n ↦ if h : n < k then p ⟨n, h⟩ else true) = true ↔
+      ∀ j : Fin k, lo ≤ j → j < lo + len → p j = true := by
+  simp only [List.all_eq_true, List.mem_range'_1, and_imp]
+  refine ⟨fun h j hlo hj ↦ by simpa using h j hlo hj, fun h n hlo hn ↦ ?_⟩
+  split
+  · next hk => exact h ⟨n, hk⟩ hlo hn
+  · rfl
+
 /-- An edge `(t, j)` passes `checkEdge` exactly when it is an edge of the forest, or the rotation
 by `T.rot t j` of the relator at the position `T.rel t j` deduces it, or the position `T.rel t j`
 lies beyond the relators, `T.act t j` is a root and the subgroup generator at the position
@@ -253,10 +278,7 @@ theorem checkEdge_eq_true_iff {rels stab : List (List (Fin m))} {t : Fin m} {j :
         (rels.length ≤ T.rel t j ∧ ¬ T.parent (T.act t j) < T.act t j ∧
           ∃ w, stab[T.rel t j - rels.length]? = some w ∧ T.closes t j w = true) := by
   rw [checkEdge, Bool.or_eq_true]
-  refine or_congr_right ?_
-  cases h : rels[T.rel t j]? with
-  | none => simp [List.getElem?_eq_none_iff.1 h, Option.any_eq_true]
-  | some w => simp [(List.getElem?_eq_some_iff.1 h).1]
+  exact or_congr_right lookup_eq_true_iff
 
 /-- An interval of points passes `checkRange` exactly when every edge at each of its points
 passes `checkEdge`. -/
@@ -264,15 +286,10 @@ passes `checkEdge`. -/
 theorem checkRange_eq_true_iff {rels stab : List (List (Fin m))} {lo len : ℕ} :
     T.checkRange rels stab lo len = true ↔
       ∀ (t : Fin m) (j : Fin k), lo ≤ j → j < lo + len → T.checkEdge rels stab t j = true := by
-  simp only [checkRange, List.all_eq_true, List.mem_range'_1, and_imp]
-  refine ⟨fun h t j hlo hj ↦ ?_, fun h n hlo hn ↦ ?_⟩
-  · have hj' := h j hlo hj
-    simp only [j.isLt, ↓reduceDIte, Fin.eta, List.all_eq_true, List.mem_finRange,
-      forall_const] at hj'
-    exact hj' t
-  · split
-    · next hk => exact List.all_eq_true.2 fun t _ ↦ h t ⟨n, hk⟩ hlo hn
-    · rfl
+  rw [checkRange, all_range'_dite_eq_true_iff
+    (p := fun j ↦ (List.finRange m).all fun t ↦ T.checkEdge rels stab t j)]
+  simp only [List.all_eq_true, List.mem_finRange, forall_const]
+  exact ⟨fun h t j hlo hj ↦ h j hlo hj t, fun h j hlo hj t ↦ h t j hlo hj⟩
 
 /-! ### The check on natural numbers
 
@@ -370,11 +387,8 @@ theorem checkEdgeNat_eq_true_iff {edge : Fin m → ℕ → ℕ} {rels stab : Lis
   have hrot (w : List (Fin m)) :
       (if T.rot t j = 0 then w else w.rotate (T.rot t j)) = w.rotate (T.rot t j) := by
     split_ifs with h <;> simp [h]
-  rw [checkEdgeNat, Bool.or_eq_true]
-  refine or_congr_right ?_
-  cases h : rels[T.rel t j]? with
-  | none => simp [List.getElem?_eq_none_iff.1 h, Option.any_eq_true]
-  | some w => simp [(List.getElem?_eq_some_iff.1 h).1, hrot]
+  simp only [checkEdgeNat, Bool.or_eq_true, hrot]
+  exact or_congr_right lookup_eq_true_iff
 
 /-- An interval of points passes `checkRangeNat` for the generator `t` exactly when the edge of
 `t` at each of its points passes `checkEdgeNat`. Nothing is assumed about the numbers
@@ -384,11 +398,8 @@ theorem checkRangeNat_eq_true_iff {edge : Fin m → ℕ → ℕ} {rels stab : Li
     {t : Fin m} {lo len : ℕ} :
     T.checkRangeNat edge rels stab t lo len = true ↔
       ∀ j : Fin k, lo ≤ j → j < lo + len → T.checkEdgeNat edge rels stab t j = true := by
-  simp only [checkRangeNat, Nat.force_eq, List.all_eq_true, List.mem_range'_1, and_imp]
-  refine ⟨fun h j hlo hj ↦ by simpa using h j hlo hj, fun h n hlo hn ↦ ?_⟩
-  split
-  · next hk => exact h ⟨n, hk⟩ hlo hn
-  · rfl
+  simp only [checkRangeNat, Nat.force_eq]
+  exact all_range'_dite_eq_true_iff
 
 section Nat
 
