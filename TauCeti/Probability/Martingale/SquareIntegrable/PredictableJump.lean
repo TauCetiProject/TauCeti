@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.Foretellable.Basic
+public import TauCeti.Probability.Process.Jump.At
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.Predictable.StrictPast
 public import TauCeti.Probability.Process.SingleJump.Basic
 import TauCeti.Probability.Martingale.PredictableTime
-import TauCeti.Probability.Process.Progressive
 
 /-!
 # Jumps of square-integrable martingales at foretellable times
@@ -20,13 +20,12 @@ Let `X` be a square-integrable martingale with values in a Banach space and `S` 
 Doob's maximal inequality bounds every value of `X` by one random variable in `L²`, so the value
 `X_S 1_{S < ∞}` (`TauCeti.IsSquareIntegrable.memLp_two_indicator_stoppedValue`), the left value
 `X_{S−} 1_{S < ∞}` (`TauCeti.IsSquareIntegrable.memLp_two_indicator_stoppedValue_leftLimProcess`)
-and the jump `(X_S - X_{S−}) 1_{S < ∞}`
-(`TauCeti.IsSquareIntegrable.memLp_two_indicator_sub_leftLimProcess`) are in `L²`, at every stopping
-time `S`, although `S` may be unbounded.
+and the jump `ΔX_S 1_{S < ∞}` (`TauCeti.IsSquareIntegrable.memLp_jumpAt`) are in `L²`, at every
+stopping time `S`, although `S` may be unbounded.
 
 If `S` is foretellable (`TauCeti.IsForetellable`), then the jump has zero conditional expectation
-given the strict past `𝓕_{S−}`
-(`TauCeti.IsSquareIntegrable.condExp_indicator_sub_leftLimProcess_ae_eq_zero`), and the process
+given the strict past `𝓕_{S−}`, as for every local martingale
+(`ProbabilityTheory.IsLocalMartingale.condExp_jumpAt_ae_eq_zero`), and the process
 `(X_S - X_{S−}) 1_{[[S, ∞[[}`, whose only jump is that of `X` at `S`, is again a square-integrable
 martingale (`TauCeti.IsSquareIntegrable.isSquareIntegrable_singleJump_sub_leftLimProcess`). These
 processes are the terms of the decomposition of `X` along its predictable jumps.
@@ -73,27 +72,13 @@ theorem memLp_two_indicator_stoppedValue_leftLimProcess (hX : IsSquareIntegrable
   exact hX.memLp_two_of_eNorm_le (hmeas.mono hS.leftMeasurableSpace_le_ambient).aestronglyMeasurable
     (.of_forall fun ω ↦ (eNorm_indicator_le_eNorm_self _ _).trans (hle ω _))
 
-/-- The jump of a square-integrable martingale at a stopping time `S`, on `{S < ∞}`, is in
-`L²`. The time `S` need not be foretellable, and may be unbounded. -/
-theorem memLp_two_indicator_sub_leftLimProcess (hX : IsSquareIntegrable X 𝓕 μ)
-    (hS : IsStoppingTime 𝓕 S) :
-    MemLp ({ω | S ω < ⊤}.indicator (stoppedValue X S - stoppedValue (leftLimProcess X) S)) 2 μ := by
-  rw [indicator_sub']
+/-- The jump `ΔX_S 1_{S < ∞}` of a square-integrable martingale at a stopping time `S` is in `L²`.
+The time `S` need not be foretellable, and may be unbounded. -/
+theorem memLp_jumpAt (hX : IsSquareIntegrable X 𝓕 μ) (hS : IsStoppingTime 𝓕 S) :
+    MemLp (jumpAt X S) 2 μ := by
+  simp only [jumpAt_eq_indicator_sub, ← lt_top_iff_ne_top, indicator_sub']
   exact (hX.memLp_two_indicator_stoppedValue hS).sub
     (hX.memLp_two_indicator_stoppedValue_leftLimProcess hS)
-
-/-- **A square-integrable martingale does not jump in conditional mean at a foretellable time.** The
-jump at `S`, on `{S < ∞}`, has zero conditional expectation given the strict past of `S`. -/
-theorem condExp_indicator_sub_leftLimProcess_ae_eq_zero (hX : IsSquareIntegrable X 𝓕 μ)
-    (hS : IsForetellable 𝓕 S μ) :
-    μ[{ω | S ω < ⊤}.indicator (stoppedValue X S - stoppedValue (leftLimProcess X) S) |
-      𝓕.leftMeasurableSpace S] =ᵐ[μ] 0 := by
-  borelize ι
-  exact hX.martingale.condExp_indicator_sub_leftLimProcess_ae_eq_zero
-    (hX.martingale.stronglyAdapted.isStronglyProgressive_of_isRightContinuous
-      fun ω ↦ (hX.isCadlag ω).isRightContinuous)
-    (.of_forall hX.isCadlag) hS
-    ((hX.memLp_two_indicator_sub_leftLimProcess hS.isStoppingTime).integrable one_le_two)
 
 /-- The process `(X_S - X_{S−}) 1_{[[S, ∞[[}`, whose only jump is that of the square-integrable
 martingale `X` at the foretellable time `S`, is a square-integrable martingale. -/
@@ -101,7 +86,8 @@ theorem isSquareIntegrable_singleJump_sub_leftLimProcess (hX : IsSquareIntegrabl
     (hS : IsForetellable 𝓕 S μ) :
     IsSquareIntegrable (singleJump S (stoppedValue X S - stoppedValue (leftLimProcess X) S)) 𝓕
       μ := by
-  have hJ := hX.memLp_two_indicator_sub_leftLimProcess hS.isStoppingTime
+  have hJ := hX.memLp_jumpAt hS.isStoppingTime
+  simp only [jumpAt_eq_indicator_sub, ← lt_top_iff_ne_top] at hJ
   refine (hX.martingale.martingale_singleJump_sub_leftLimProcess hX.isCadlag hS
     (hJ.integrable one_le_two)).isSquareIntegrable_of_eLpNorm_le
     (isCadlag_singleJump S _) hJ.eLpNorm_ne_top fun t ↦ ?_

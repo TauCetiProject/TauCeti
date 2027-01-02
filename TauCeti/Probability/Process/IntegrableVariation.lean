@@ -62,6 +62,8 @@ finite constants, up to random variables with finite integrals
   differences of processes of integrable variation.
 * `TauCeti.HasLocallyIntegrableVariation.add` and `TauCeti.HasLocallyIntegrableVariation.sub`: sums
   and differences of processes of locally integrable variation.
+* `TauCeti.HasLocallyIntegrableVariation.ae_isCadlag`: for values in a complete space, almost every
+  path of a process of locally integrable variation is càdlàg.
 * `TauCeti.HasLocallyIntegrableVariation.locally_integrable` and
   `TauCeti.HasLocallyIntegrableVariation.locally_integrable_of_isStronglyPredictable`: a process of
   locally integrable variation with an integrable initial value is locally integrable at every time,
@@ -337,6 +339,13 @@ theorem ae_isRightContinuous [Zero E] (hX : HasLocallyIntegrableVariation X 𝓕
     ∀ᵐ ω ∂P, IsRightContinuous (X · ω) :=
   ((hasLocallyIntegrableVariation_def.1 hX).mono
     fun _ hY ↦ hY.hasFiniteVariation.isRightContinuous).ae_isRightContinuous
+
+/-- Almost every path of a process of locally integrable variation with values in a complete space
+is càdlàg. -/
+theorem ae_isCadlag [Zero E] [CompleteSpace E] (hX : HasLocallyIntegrableVariation X 𝓕 P) :
+    ∀ᵐ ω ∂P, IsCadlag (X · ω) :=
+  ((hasLocallyIntegrableVariation_def.1 hX).mono
+    fun _ hY ↦ hY.hasFiniteVariation.isCadlag).ae_isCadlag
 
 /-- The sum of two processes of locally integrable variation has locally integrable variation,
 provided that the values of the first one are almost everywhere strongly measurable. -/
