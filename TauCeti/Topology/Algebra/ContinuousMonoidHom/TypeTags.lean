@@ -22,7 +22,7 @@ type, continuity is preserved in both directions. This file packages the resulti
 for `ContinuousAddMonoidHom` and `ContinuousMonoidHom`, records their compatibility with identity,
 composition, surjectivity, and dense range, and upgrades Mathlib's subgroup correspondence
 `AddSubgroup.toSubgroup` to a topological isomorphism on the carrier subtypes carrying the subspace
-topology.
+topology. This correspondence preserves open and compact subgroups.
 
 ## Main definitions
 
@@ -34,6 +34,11 @@ topology.
   `(M →ₜ* N) ≃ (Additive M →ₜ+ Additive N)` upgrading `MonoidHom.toAdditive`.
 * `AddSubgroup.toSubgroupContinuousMulEquiv`: the topological isomorphism
   `Multiplicative H ≃ₜ* H.toSubgroup` for `H : AddSubgroup A`.
+
+## Main results
+
+* `AddSubgroup.isOpen_toSubgroup_iff`, `AddSubgroup.isCompact_toSubgroup_iff`: the subgroup
+  `H.toSubgroup` of `Multiplicative A` is open, respectively compact, exactly when `H` is.
 -/
 
 public section
@@ -252,5 +257,21 @@ theorem toAdd_toSubgroupContinuousMulEquiv_symm_apply {A : Type*} [AddGroup A]
     [TopologicalSpace A] (H : AddSubgroup A) (y : H.toSubgroup) :
     ((H.toSubgroupContinuousMulEquiv.symm y).toAdd : A) = (y : Multiplicative A).toAdd :=
   (rfl)
+
+-- The next two lemmas are not `simp`: `coe_toSubgroup_apply` already rewrites their left sides.
+/-- The subgroup of `Multiplicative A` corresponding to an additive subgroup `H` of `A` is open
+exactly when `H` is. -/
+theorem isOpen_toSubgroup_iff {A : Type*} [AddGroup A] [TopologicalSpace A] {H : AddSubgroup A} :
+    IsOpen (H.toSubgroup : Set (Multiplicative A)) ↔ IsOpen (H : Set A) := by
+  have h : Homeomorph.ofAdd ⁻¹' (H.toSubgroup : Set (Multiplicative A)) = H := by ext; simp
+  rw [← Homeomorph.ofAdd.isOpen_preimage, h]
+
+/-- The subgroup of `Multiplicative A` corresponding to an additive subgroup `H` of `A` is compact
+exactly when `H` is. -/
+theorem isCompact_toSubgroup_iff {A : Type*} [AddGroup A] [TopologicalSpace A]
+    {H : AddSubgroup A} :
+    IsCompact (H.toSubgroup : Set (Multiplicative A)) ↔ IsCompact (H : Set A) := by
+  have h : Homeomorph.ofAdd ⁻¹' (H.toSubgroup : Set (Multiplicative A)) = H := by ext; simp
+  rw [← Homeomorph.ofAdd.isCompact_preimage, h]
 
 end AddSubgroup

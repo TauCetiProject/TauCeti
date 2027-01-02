@@ -34,6 +34,8 @@ representations.
 
 * `Representation.WhittakerCoinvariants.map_injective_of_isSmooth`: for a smooth character `ψ`, left
   exactness on smooth representations.
+* `Representation.instIsSmoothToWhittakerCoinvariants`: for a normal subgroup, the Whittaker
+  coinvariants are a smooth representation of every subgroup which fixes the character.
 
 ## References
 
@@ -72,6 +74,14 @@ theorem WhittakerCoinvariants.map_injective_of_isSmooth [IsSmooth σ] {ψ : G �
     IntertwiningMap.coe_charTwistLinearEquiv] at h
   rw [map_mk, Coinvariants.mk_eq_zero, h] at hx
   exact (Coinvariants.mk_eq_zero _).2 hx
+
+/-- The Whittaker coinvariants of a smooth representation, for a character of a normal subgroup, are
+a smooth representation of every subgroup which fixes the character. -/
+instance instIsSmoothToWhittakerCoinvariants [IsSmooth ρ] {N : Subgroup G} [N.Normal] {θ : N →* kˣ}
+    {H : Subgroup G} (hθ : ∀ h ∈ H, ∀ n, θ (MulAut.conjNormal h n) = θ n) :
+    IsSmooth (ρ.toWhittakerCoinvariants hθ) :=
+  have : IsSmooth (ρ.comp H.subtype) := IsSmooth.comp continuous_subtypeVal
+  IsSmooth.of_surjective _ (ρ.toWhittakerCoinvariantsMkQ_surjective hθ)
 
 /-- **Frobenius reciprocity for the Whittaker coinvariants.** Let `ρ` be a smooth representation of
 `G`, let `φ : H → G` be a homomorphism, such as the inclusion of a subgroup, and `ψ` a character of
