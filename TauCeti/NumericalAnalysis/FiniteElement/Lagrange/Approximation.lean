@@ -259,7 +259,7 @@ theorem exists_lagrangeSubmoduleW1p0_norm_value_sub_le_and_norm_gradient_sub_le 
     obtain ⟨C, hC, hI⟩ := SimplicialMesh.exists_scottZhang (n := n) hp hk σ
     refine ⟨C ^ p.toReal⁻¹, Real.rpow_nonneg hC _, fun {Ω} M hΩ hσ hM s hs w u hw ↦ ?_⟩
     subst Ω
-    obtain ⟨I, hmem, _, hzero, herr⟩ := hI M hσ hM
+    obtain ⟨I, hmem, -, hzero, herr, -⟩ := hI M hσ hM
     refine ⟨⟨I (u : W1p volume M.domainOpens p), hzero _ u.property⟩,
       M.mem_lagrangeSubmoduleW1p0_iff.mpr (hmem _), ?_⟩
     let e := Wkp.firstOrder s w - I (Wkp.firstOrder s w)
@@ -371,7 +371,7 @@ theorem exists_lagrangeSubmoduleW1p_integral_eq_zero_norm_value_sub_le
   | succ n =>
     obtain ⟨C, hC, hI⟩ := SimplicialMesh.exists_scottZhang (n := n) (p := 2) (by norm_num) hk σ
     refine ⟨C ^ (2 : ENNReal).toReal⁻¹, Real.rpow_nonneg hC _, fun M hσ hM s hs p hp ↦ ?_⟩
-    obtain ⟨I, hmem, _, _, herr⟩ := hI M hσ hM
+    obtain ⟨I, hmem, -, -, herr, -⟩ := hI M hσ hM
     let r := I (Wkp.firstOrder s p)
     let ν := volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin (n + 1))))
     let c := ⨍ x, W1p.value r x ∂ν

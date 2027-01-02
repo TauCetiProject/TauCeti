@@ -76,7 +76,7 @@ theorem exists_norm_sub_value_le_of_isPivotProjection (σ : ℝ) (s : ℕ) :
   obtain ⟨C, hC, hI⟩ := exists_scottZhang (n := n) hp hk₀ σ
   refine ⟨C ^ (2 : ℝ≥0∞).toReal⁻¹, Real.rpow_nonneg hC _,
     fun M hσ hM k hk hs u q hq ↦ ?_⟩
-  obtain ⟨I, hmem, -, -, herr⟩ := hI M hσ hM
+  obtain ⟨I, hmem, -, -, herr, -⟩ := hI M hσ hM
   let v := I (Wkp.firstOrder s u)
   have hv : v ∈ M.lagrangeSubmoduleW1p k M.domainOpens 2 := by
     obtain ⟨w, hw, he⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp (hmem (Wkp.firstOrder s u))

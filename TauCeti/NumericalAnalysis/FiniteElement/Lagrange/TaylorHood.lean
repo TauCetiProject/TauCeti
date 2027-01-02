@@ -6,21 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
+import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.InnerProductSpace.Lions
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
+import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.FamilyTrace
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
+import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Approximation
+import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
 /-!
-# Pressure gradients controlled by the Taylor–Hood element
+# Stability of the Taylor–Hood element
 
 The Taylor–Hood element for the Stokes problem approximates each velocity component by continuous
 piecewise quadratic functions vanishing on the boundary, and the pressure by continuous piecewise
-affine functions. This file proves its stability with respect to the mesh-weighted seminorm
+affine functions. This file proves its stability first with respect to the mesh-weighted seminorm
 `|q|_h² = ∑_K h_K² ‖∇q‖²_{L²(K)}` of the pressure: on meshes with `h_K ≤ σ ρ_K`, every pressure `q`
 has a velocity `v` with `‖∇v‖_{L²} ≤ |q|_h` and `β |q|_h² ≤ ∫ (div v) q`, where `β > 0` depends only
 on `σ` and on the dimension.
+
+If the mesh also has connected stars, this gives a Fortin operator: every velocity `u` in `H¹₀` has
+a quadratic velocity `v` with the same divergence tested against every pressure and with
+`∑ₗ ‖∇vₗ‖² ≤ C ∑ₗ ‖∇uₗ‖²`, where `C` depends only on `σ` and on the dimension.
 
 The mesh is assumed to have enough internal edges: on every cell the edges not contained in the
 boundary span the space (`TauCeti.SimplicialMesh.internalEdgeVectors`). This holds as soon as every
@@ -34,18 +44,29 @@ polynomials glue, and on a boundary facet every term vanishes. As `∇q` is cons
 integration by parts turns `∫ (div v) q` into a sum over cells of
 `∑ (∇q · (pₐ - p_b))² ∫_K λₐ λ_b`, which controls `h_K² ‖∇q‖²_{L²(K)}` because the edges span.
 
+For the Fortin operator, let `e = u - I u` be the error of quadratic Scott–Zhang interpolation.
+Integration by parts and `∑_K h_K⁻² ‖e‖²_{L²(K)} ≤ C ‖∇u‖²` give `|∫ (div e) q| ≤ C ‖∇u‖ |q|_h`.
+By the stability with respect to `|q|_h` and Lions' representation theorem
+(`LinearMap.exists_forall_apply_eq_and_norm_le_of_coercive`) in the finite-dimensional space of
+velocity gradients, some quadratic velocity `w` with `‖∇w‖ ≤ C ‖∇u‖` has the same divergence as `e`
+against every pressure, and `v = I u + w`.
+
 ## Main results
 
 * `TauCeti.SimplicialMesh.exists_taylorHood_lift_cellwise`: the velocity `v`, with
   `‖∇v‖_{L²(K)} ≤ h_K ‖∇q‖_{L²(K)}` on every cell.
 * `TauCeti.SimplicialMesh.exists_taylorHood_lift`: the same with the bound on the whole domain.
+* `TauCeti.SimplicialMesh.exists_taylorHood_fortin`: the Fortin operator, bounded uniformly in the
+  mesh.
 
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and Mixed PDEs*,
-  Springer, 2021, Lemma 54.8.
+  Springer, 2021, Lemmas 54.8 and 54.9.
 * M. Bercovier and O. Pironneau, *Error estimates for finite element method solution of the Stokes
   problem in the primitive variables*, Numer. Math. 33 (1979), 211–224.
+* R. Verfürth, *Error estimates for a mixed finite element approximation of the Stokes equations*,
+  RAIRO Anal. Numér. 18 (1984), 175–182.
 -/
 
 public section
@@ -338,6 +359,173 @@ theorem exists_taylorHood_lift [NeZero d] (σ : ℝ) :
   simp only [hl]
   rw [Finset.sum_comm]
   exact Finset.sum_le_sum fun i _ ↦ hcell i
+
+/-! ### The Fortin operator -/
+
+/-- The gradients of the components of a velocity, as an element of a Hilbert space. -/
+private def velocityGradient : (Fin d → W1p0 volume M.domainOpens 2) →ₗ[ℝ]
+    PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
+      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) :=
+  (WithLp.linearEquiv 2 ℝ _).symm.toLinearMap ∘ₗ LinearMap.pi fun l ↦
+    W1p.gradient.toLinearMap ∘ₗ (W1p0 volume M.domainOpens 2).subtype ∘ₗ LinearMap.proj l
+
+/-- The divergence functionals of the pressures, on families of vector fields: the pairing of the
+value of the pressure with the trace of the family. -/
+private def pressureFunctional : W1p volume M.domainOpens 2 →ₗ[ℝ]
+    StrongDual ℝ (PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
+      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))) :=
+  (Lp.familyTraceL.precomp ℝ ∘L (ContinuousLinearMap.mul ℝ ℝ).lpPairing _ 2 2 ∘L
+    W1p.value).toLinearMap
+
+private theorem pressureFunctional_velocityGradient (q : W1p volume M.domainOpens 2)
+    (v : Fin d → W1p0 volume M.domainOpens 2) :
+    M.pressureFunctional q (M.velocityGradient v) = ∫ x in M.domainOpens,
+      (∑ l, W1p.gradient (v l : W1p volume M.domainOpens 2) x l) * W1p.value q x := by
+  refine (ContinuousLinearMap.lpPairing_mul_eq_integral _ _).trans (integral_congr_ae ?_)
+  filter_upwards [Lp.coeFn_familyTraceL (M.velocityGradient v)] with x hx
+  exact (congrArg (W1p.value q x * ·) hx).trans (mul_comm _ _)
+
+/-- `TauCeti.SimplicialMesh.abs_setIntegral_div_mul_value_le` for `p = 2`, with the mesh-weighted
+seminorm written as in the stability estimate. -/
+private theorem abs_setIntegral_div_mul_value_le_sqrt (q : W1p volume M.domainOpens 2)
+    (e : Fin d → W1p0 volume M.domainOpens 2) {B : Fin d → ℝ} (hB : ∀ l, 0 ≤ B l)
+    (he : ∀ l, ∑ i, ((M.cell i).cellDiam⁻¹ * ‖W1p.value (W1p.restrictL
+      (M.cellOpen_le_domainOpens i) (e l : W1p volume M.domainOpens 2))‖) ^ 2 ≤ B l ^ 2) :
+    |∫ x in M.domainOpens,
+        (∑ l, W1p.gradient (e l : W1p volume M.domainOpens 2) x l) * W1p.value q x| ≤
+      (∑ l, B l) * √(∑ i, (M.cell i).cellDiam ^ 2 *
+        ∫ x in (M.cell i).closedInterior, ‖W1p.gradient q x‖ ^ 2) := by
+  have hq (i : Fin M.numCells) : ∫ x in (M.cell i).closedInterior, ‖W1p.gradient q x‖ ^ 2 =
+      ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) q)‖ ^ 2 := by
+    rw [Lp.norm_sq_eq_integral_of_ae_eq (W1p.gradient_restrictL_ae _ q),
+      (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+      ← (M.cell i).coe_cellOpen]
+  have h := M.abs_setIntegral_div_mul_value_le (by simp) (by simp) q e hB (by simpa using he)
+  simpa only [ENNReal.toReal_ofNat, Real.rpow_ofNat, ← Real.sqrt_eq_rpow, mul_pow, hq] using h
+
+/-- The quadratic velocity that corrects a velocity `e` with small values: it has the same
+divergence against every pressure. -/
+private theorem exists_taylorHood_correction [NeZero d] (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      (∀ i, Submodule.span ℝ (M.internalEdgeVectors i) = ⊤) →
+      ∀ (e : Fin d → W1p0 volume M.domainOpens 2) (B : Fin d → ℝ), (∀ l, 0 ≤ B l) →
+      (∀ l, ∑ i, ((M.cell i).cellDiam⁻¹ * ‖W1p.value (W1p.restrictL
+        (M.cellOpen_le_domainOpens i) (e l : W1p volume M.domainOpens 2))‖) ^ 2 ≤ B l ^ 2) →
+      ∃ v : Fin d → W1p0 volume M.domainOpens 2,
+        (∀ l, v l ∈ M.lagrangeSubmoduleW1p0 2 M.domainOpens 2) ∧
+        (∀ q ∈ M.lagrangeSubmoduleW1p 1 M.domainOpens 2,
+          ∫ x in M.domainOpens,
+              (∑ l, W1p.gradient (v l : W1p volume M.domainOpens 2) x l) * W1p.value q x =
+            ∫ x in M.domainOpens,
+              (∑ l, W1p.gradient (e l : W1p volume M.domainOpens 2) x l) * W1p.value q x) ∧
+        ∀ l, ‖W1p.gradient (v l : W1p volume M.domainOpens 2)‖ ≤ C * ∑ m, B m := by
+  obtain ⟨β, hβ, hlift⟩ := exists_taylorHood_lift (d := d) σ
+  refine ⟨β⁻¹, by positivity, fun M hσ hE e B hB he ↦ ?_⟩
+  let N (q : M.lagrangeSubmoduleW1p 1 M.domainOpens 2) : ℝ := √(∑ i, (M.cell i).cellDiam ^ 2 *
+    ∫ x in (M.cell i).closedInterior, ‖W1p.gradient (q : W1p volume M.domainOpens 2) x‖ ^ 2)
+  obtain ⟨A, hA⟩ : ∃ A : M.lagrangeSubmoduleW1p 1 M.domainOpens 2 →ₗ[ℝ]
+      StrongDual ℝ (PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
+        (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))),
+      ∀ q, A q = M.pressureFunctional q :=
+    ⟨M.pressureFunctional ∘ₗ Submodule.subtype _, fun _ ↦ rfl⟩
+  obtain ⟨G, hG⟩ : ∃ G : (Fin d → M.lagrangeSubmoduleW1p0 2 M.domainOpens 2) →ₗ[ℝ]
+      PiLp 2 fun _ : Fin d ↦ Lp (EuclideanSpace ℝ (Fin d)) 2
+        (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))),
+      ∀ v, G v = M.velocityGradient fun l ↦ v l :=
+    ⟨M.velocityGradient ∘ₗ (Submodule.subtype _).compLeft (Fin d), fun _ ↦ rfl⟩
+  have hlift' (q) : ∃ v, ‖G v‖ ≤ N q ∧ β * N q ^ 2 ≤ A q (G v) := by
+    obtain ⟨v, hv, hvn, hvq⟩ := hlift M hσ hE q q.property
+    refine ⟨fun l ↦ ⟨v l, hv l⟩, Real.le_sqrt_of_sq_le ?_, ?_⟩
+    · rw [hG]
+      exact (PiLp.norm_sq_eq_of_L2 _ _).trans_le hvn
+    · rw [Real.sq_sqrt (Finset.sum_nonneg fun i _ ↦ by positivity), hA, hG,
+        pressureFunctional_velocityGradient]
+      exact hvq
+  choose y hyn hyq using hlift'
+  have he' (q) : |A q (M.velocityGradient e)| ≤ (∑ l, B l) * N q := by
+    rw [hA, pressureFunctional_velocityGradient]
+    exact M.abs_setIntegral_div_mul_value_le_sqrt _ e hB he
+  have : CompleteSpace G.range := FiniteDimensional.completeSpace ℝ G.range
+  obtain ⟨⟨_, v, rfl⟩, hvq, hvn⟩ := LinearMap.exists_forall_apply_eq_and_norm_le_of_coercive
+    ((G.range.subtypeL.precomp ℝ).toLinearMap ∘ₗ A) (fun q ↦ ⟨G (y q), y q, rfl⟩) N
+    ((ContinuousLinearMap.apply ℝ ℝ (M.velocityGradient e)).toLinearMap ∘ₗ A) hβ
+    (Finset.sum_nonneg fun l _ ↦ hB l) hyq hyn he'
+  refine ⟨fun l ↦ v l, fun l ↦ (v l).property, fun q hq ↦ ?_, fun l ↦ ?_⟩
+  · have h : A ⟨q, hq⟩ (G v) = A ⟨q, hq⟩ (M.velocityGradient e) := hvq ⟨q, hq⟩
+    rwa [hA, hG, pressureFunctional_velocityGradient, pressureFunctional_velocityGradient] at h
+  · have h : ‖G v‖ ≤ (∑ m, B m) / β := hvn
+    rw [hG] at h
+    rw [inv_mul_eq_div]
+    exact (PiLp.norm_apply_le (M.velocityGradient fun l ↦ v l) l).trans h
+
+/-- **Fortin operator of the Taylor–Hood element.** For every real `σ` there is `C ≥ 0` such that on
+every mesh of `ℝᵈ`, `d ≥ 1`, with connected stars, whose cells satisfy `h_K ≤ σ ρ_K` and have
+internal edges spanning the space, every velocity `u` with components in `H¹₀` of the open mesh
+domain has a continuous piecewise quadratic velocity `v`, zero on the boundary, with
+
+* `∫ (div v) q = ∫ (div u) q` for every continuous piecewise affine pressure `q`;
+* `∑ₗ ‖∇vₗ‖² ≤ C ∑ₗ ‖∇uₗ‖²`.
+
+The constant does not depend on the mesh size, and the mesh need not be quasi-uniform. By Fortin's
+criterion, the inf-sup constant of the Taylor–Hood element is bounded below in terms of `C` and the
+inf-sup constant of the divergence on the mesh domain. Compare Ern–Guermond II, Lemma 54.9. -/
+theorem exists_taylorHood_fortin [NeZero d] (σ : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      (∀ i, Submodule.span ℝ (M.internalEdgeVectors i) = ⊤) →
+      ∀ u : Fin d → W1p0 volume M.domainOpens 2,
+        ∃ v : Fin d → W1p0 volume M.domainOpens 2,
+          (∀ l, v l ∈ M.lagrangeSubmoduleW1p0 2 M.domainOpens 2) ∧
+          (∀ q ∈ M.lagrangeSubmoduleW1p 1 M.domainOpens 2,
+            ∫ x in M.domainOpens,
+                (∑ l, W1p.gradient (v l : W1p volume M.domainOpens 2) x l) * W1p.value q x =
+              ∫ x in M.domainOpens,
+                (∑ l, W1p.gradient (u l : W1p volume M.domainOpens 2) x l) * W1p.value q x) ∧
+          ∑ l, ‖W1p.gradient (v l : W1p volume M.domainOpens 2)‖ ^ 2 ≤
+            C * ∑ l, ‖W1p.gradient (u l : W1p volume M.domainOpens 2)‖ ^ 2 := by
+  cases d with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ n =>
+    obtain ⟨C₀, hC₀, hI⟩ := exists_scottZhang (n := n) (p := 2) (by simp) two_pos σ
+    obtain ⟨C₁, hC₁, hcorr⟩ := exists_taylorHood_correction (d := n + 1) σ
+    refine ⟨((n + 1 : ℕ) * (C₁ * C₀ + C₀ + 1)) ^ 2, by positivity, fun M hσ hM hE u ↦ ?_⟩
+    obtain ⟨I, hmem, -, hzero, -, hstab⟩ := hI M hσ hM
+    let Iu (l : Fin (n + 1)) : W1p0 volume M.domainOpens 2 :=
+      ⟨I (u l : W1p volume M.domainOpens 2), hzero _ (u l).property⟩
+    set U : Fin (n + 1) → ℝ := fun l ↦ ‖W1p.gradient (u l : W1p volume M.domainOpens 2)‖
+    have hU (l : Fin (n + 1)) : 0 ≤ U l := norm_nonneg _
+    -- The Scott–Zhang error is corrected by a quadratic velocity.
+    obtain ⟨v, hv, hvq, hvn⟩ := hcorr M hσ hE (fun l ↦ u l - Iu l) (fun l ↦ C₀ * U l)
+      (fun l ↦ by positivity) fun l ↦ by
+        have h := hstab (u l : W1p volume M.domainOpens 2)
+        simp only [ENNReal.toReal_ofNat, Real.rpow_ofNat] at h
+        refine (Finset.sum_le_sum fun i _ ↦ ?_).trans h
+        have hi := inv_nonneg.2 (M.cell i).cellDiam_nonneg
+        exact pow_le_pow_left₀ (mul_nonneg hi (norm_nonneg _))
+          (le_add_of_nonneg_right (norm_nonneg _)) 2
+    refine ⟨Iu + v, fun l ↦ Submodule.add_mem _
+      (M.mem_lagrangeSubmoduleW1p0_iff.2 (hmem _)) (hv l), fun q hq ↦ ?_, ?_⟩
+    · have h := hvq q hq
+      rw [← pressureFunctional_velocityGradient, ← pressureFunctional_velocityGradient] at h ⊢
+      rw [map_add, map_add, h, ← map_add, ← map_add]
+      exact congrArg (fun w ↦ M.pressureFunctional q (M.velocityGradient w)) (add_sub_cancel Iu u)
+    have hle (l : Fin (n + 1)) : ‖W1p.gradient ((Iu + v) l : W1p volume M.domainOpens 2)‖ ≤
+        (C₁ * C₀ + C₀ + 1) * ∑ m, U m := by
+      have h₁ : U l ≤ ∑ m, U m := Finset.single_le_sum (fun m _ ↦ hU m) (Finset.mem_univ l)
+      have h₂ := M.norm_gradient_le_of_sum_rpow_le (by simp) hC₀ (hstab (u l))
+      have h₃ := hvn l
+      have h₄ := mul_le_mul_of_nonneg_left h₁ (add_nonneg hC₀ zero_le_one)
+      rw [← Finset.mul_sum] at h₃
+      refine (congrArg norm (map_add W1p.gradient _ _)).trans_le ((norm_add_le _ _).trans ?_)
+      exact (add_le_add (h₂.trans h₄) h₃).trans_eq (by ring)
+    calc _ ≤ ∑ _l : Fin (n + 1), ((C₁ * C₀ + C₀ + 1) * ∑ m, U m) ^ 2 :=
+          Finset.sum_le_sum fun l _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hle l) 2
+      _ = (n + 1 : ℕ) * (C₁ * C₀ + C₀ + 1) ^ 2 * (∑ m, U m) ^ 2 := by simp; ring
+      _ ≤ (n + 1 : ℕ) * (C₁ * C₀ + C₀ + 1) ^ 2 * ((n + 1 : ℕ) * ∑ m, U m ^ 2) := by
+          gcongr
+          simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ) (f := U)
+      _ = _ := by ring
 
 end SimplicialMesh
 

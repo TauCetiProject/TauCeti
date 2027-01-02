@@ -27,16 +27,16 @@ gives `∫ ∂ₗ(v - u) r = -∫ (v - u) ∂ₗ r = 0`
 (`TauCeti.SimplicialMesh.setIntegral_inner_gradient_mul_eq_of_setIntegral_eq`). The local stability
 of the bubble correction gives, on every cell with `h_K ≤ σ ρ_K`,
 
-`‖∇v‖_{Lᵖ(K)} ≤ ‖∇u₁‖_{Lᵖ(K)} + C h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)}`.
+`‖∇(v - u₁)‖_{Lᵖ(K)} ≤ C h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)}`.
 
-The approximation `u₁` is arbitrary here. A quasi-interpolant for which the right-hand side is
-bounded by the gradient of `u` near `K` makes `u ↦ v` bounded in `W^{1,p}` uniformly in the mesh.
-Scott–Zhang interpolation of degree one is such a quasi-interpolant on meshes with connected stars:
-it preserves `W^{1,p}_0`, and `h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)} + ‖∇(u - u₁)‖_{Lᵖ(K)}` is bounded by the
-gradient norms of `u` on the cells meeting `K`. Since a shape-regular cell meets a bounded number of
-cells, summing the `p`-th powers of the local bounds gives `‖∇vₗ‖_{Lᵖ} ≤ C ‖∇uₗ‖_{Lᵖ}`. This is the
-Fortin operator which, combined with the continuous inf-sup condition for the divergence, gives the
-uniform discrete inf-sup condition of the MINI pair.
+The approximation `u₁` is arbitrary here. A quasi-interpolant for which the right-hand side and
+`‖∇(u - u₁)‖_{Lᵖ(K)}` are bounded by the gradient of `u` near `K` makes `u ↦ v` bounded in `W^{1,p}`
+uniformly in the mesh. Scott–Zhang interpolation of degree one is such a quasi-interpolant on meshes
+with connected stars: it preserves `W^{1,p}_0`, and `h_K⁻¹ ‖u - u₁‖_{Lᵖ(K)} + ‖∇(u - u₁)‖_{Lᵖ(K)}`
+is bounded by the gradient norms of `u` on the cells meeting `K`. Since a shape-regular cell meets a
+bounded number of cells, summing the `p`-th powers of the local bounds gives
+`‖∇vₗ‖_{Lᵖ} ≤ C ‖∇uₗ‖_{Lᵖ}`. This is the Fortin operator which, combined with the continuous inf-sup
+condition for the divergence, gives the uniform discrete inf-sup condition of the MINI pair.
 
 ## Main results
 
@@ -134,8 +134,8 @@ there is a velocity `v` such that
 
 * every component of `v` is the sum of a continuous piecewise affine function and a cell bubble;
 * `∫ (div v) r = ∫ (div u) r` for every continuous piecewise affine pressure `r`;
-* `‖∇vₗ‖_{Lᵖ(K)} ≤ ‖∇(u₁)ₗ‖_{Lᵖ(K)} + C h_K⁻¹ ‖uₗ - (u₁)ₗ‖_{Lᵖ(K)}` for every component and every
-  cell `K` with `h_K ≤ σ ρ_K`.
+* `‖∇(vₗ - (u₁)ₗ)‖_{Lᵖ(K)} ≤ C h_K⁻¹ ‖uₗ - (u₁)ₗ‖_{Lᵖ(K)}` for every component and every cell `K`
+  with `h_K ≤ σ ρ_K`.
 
 Compare Ern–Guermond II, Lemma 54.5. -/
 theorem exists_mini_fortin (hp : p ≠ ∞) (σ : ℝ) :
@@ -151,9 +151,7 @@ theorem exists_mini_fortin (hp : p ≠ ∞) (σ : ℝ) :
               (∑ l, W1p.gradient (u l : W1p volume M.domainOpens p) x l) * r x) ∧
         ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball → ∀ l,
           ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i)
-              (v l : W1p volume M.domainOpens p))‖ ≤
-            ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i)
-              (u₁ l : W1p volume M.domainOpens p))‖ +
+              (v l - u₁ l : W1p volume M.domainOpens p))‖ ≤
             C * (M.cell i).cellDiam⁻¹ * ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
               (u l - u₁ l : W1p volume M.domainOpens p))‖ := by
   obtain ⟨C, hC₀, hC⟩ := exists_mem_sup_bubbleSpace_setIntegral_eq (d := d) hp σ
@@ -174,12 +172,7 @@ theorem exists_mini_fortin (hp : p ≠ ∞) (σ : ℝ) :
         (EuclideanSpace.single l (1 : ℝ))
   · have h := (le_add_of_nonneg_left (norm_nonneg _)).trans (hbound l i hi)
     rw [← le_div_iff₀' (M.cell i).cellDiam_pos] at h
-    calc _ = ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i)
-              (u₁ l : W1p volume M.domainOpens p)) +
-            W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i)
-              (v l - u₁ l : W1p volume M.domainOpens p))‖ := by
-          rw [← map_add, ← map_add, add_sub_cancel]
-      _ ≤ _ := (norm_add_le _ _).trans (by gcongr; exact h.trans_eq (by ring))
+    exact h.trans_eq (by ring)
 
 omit [NeZero d] in
 open scoped Classical in
@@ -190,9 +183,7 @@ the cell. -/
 private theorem norm_gradient_restrictL_le_of_scottZhang (M : SimplicialMesh d) {C₁ C₂ : ℝ}
     (hC₁ : 0 ≤ C₁) {u u₁ v : W1p0 volume M.domainOpens p} (i : Fin M.numCells)
     (hloc : ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i)
-        (v : W1p volume M.domainOpens p))‖ ≤
-      ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i)
-        (u₁ : W1p volume M.domainOpens p))‖ +
+        (v - u₁ : W1p volume M.domainOpens p))‖ ≤
       C₁ * (M.cell i).cellDiam⁻¹ * ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
         (u - u₁ : W1p volume M.domainOpens p))‖)
     (happrox : (M.cell i).cellDiam⁻¹ * ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i)
@@ -219,8 +210,10 @@ private theorem norm_gradient_restrictL_le_of_scottZhang (M : SimplicialMesh d) 
       (Finset.mem_filter.2 ⟨Finset.mem_univ _, M.nonempty_closedInterior_inter_self i⟩)
   have hu₁ : ‖W1p.gradient (R u₁)‖ ≤ ‖W1p.gradient (R u)‖ + ‖W1p.gradient (R (u - u₁))‖ := by
     rw [map_sub, map_sub]
-    simpa only [sub_sub_cancel] using
-      norm_sub_le (W1p.gradient (R u)) (W1p.gradient (R u) - W1p.gradient (R u₁))
+    exact norm_le_norm_add_norm_sub _ _
+  have hv : ‖W1p.gradient (R v)‖ ≤ ‖W1p.gradient (R u₁)‖ + ‖W1p.gradient (R (v - u₁))‖ := by
+    rw [map_sub, map_sub]
+    exact norm_le_norm_add_norm_sub' _ _
   have hh := inv_nonneg.2 (M.cell i).cellDiam_nonneg
   calc _ ≤ ‖W1p.gradient (R u)‖ + (‖W1p.gradient (R (u - u₁))‖ +
         C₁ * ((M.cell i).cellDiam⁻¹ * ‖W1p.value (R (u - u₁))‖)) := by
