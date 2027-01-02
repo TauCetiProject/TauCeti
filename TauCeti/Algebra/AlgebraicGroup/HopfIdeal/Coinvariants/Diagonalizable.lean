@@ -33,8 +33,8 @@ flat, then the kernel of this homomorphism is `D(X)`, and the sequence
 
 The passage from the Galois map to the torsor and to the exact sequence is the same as for a finite
 locally free subgroup in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteFlat`. Both
-files use `BialgHom.surjective_galoisMap_corestrict`, `BialgHom.bijective_galoisMap_corestrict_iff`
-and `TauCeti.CommHopfAlgCat.isShortExact_coinvariantsι_of_bijective_canonicalMap`.
+files use `BialgHom.bijective_galoisMap_corestrict_iff` and
+`TauCeti.CommHopfAlgCat.isShortExact_coinvariantsι_of_bijective_canonicalMap`.
 
 ## Main results
 
