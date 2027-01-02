@@ -43,8 +43,7 @@ theorem Subgroup.isFiniteRelIndex_range_unitsMap_algebraMap_of_finite_conj {K D 
     have hfin : (orbit T d).Finite := (h d).subset <| by
       rintro _ ⟨⟨_, γ, hγ, rfl⟩, rfl⟩
       exact ⟨γ, hγ, (ConjAct.units_smul_def _ _).symm⟩
-    rwa [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, Subgroup.relIndex_comap,
-      ← Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, Subgroup.isFiniteRelIndex_iff_finiteIndex,
+    rwa [Subgroup.isFiniteRelIndex_comap_iff, Subgroup.isFiniteRelIndex_iff_finiteIndex,
       stabilizer_subgroupOf, ← finite_orbit_iff_finiteIndex_stabilizer]
   have hinf : (⨅ d : s, S d).IsFiniteRelIndex Γ :=
     ⟨Subgroup.relIndex_iInf_ne_zero fun d ↦ (hS d).relIndex_ne_zero⟩

@@ -198,9 +198,8 @@ theorem levelScalars_conj_smul
     (y : ℍ[FiniteAdeleRing R K,algebraMap K _ a,algebraMap K _ b]ˣ) :
     levelScalars (MulAut.conj y • U) = levelScalars U := by
   ext z
-  rw [mem_levelScalars_iff, mem_levelScalars_iff, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
-    ← map_inv, MulAut.smul_def, MulAut.conj_apply, inv_inv, mul_assoc,
-    (Algebra.commute_unitsMap_algebraMap_left z y).eq, inv_mul_cancel_left]
+  simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv,
+    (Algebra.commute_unitsMap_algebraMap_left z y).symm.inv_mul_cancel]
 
 variable (x U) in
 /-- The diagonal image of `Γ_{x,U}` is the intersection of the diagonal image of `Dˣ` with
@@ -216,9 +215,8 @@ theorem comap_unitsMap_algebraMap_levelArithmetic :
     (levelArithmetic x U).comap (Units.map (algebraMap K ℍ[K,a,b] : K →* _)) =
       (levelScalars U).comap (FiniteAdeleRing.unitEmbedding R K) := by
   ext c
-  rw [Subgroup.mem_comap, Subgroup.mem_comap, mem_levelArithmetic_iff, mem_levelScalars_iff,
-    finiteAdelicUnitEmbedding_unitsMap_algebraMap, mul_assoc,
-    (Algebra.commute_unitsMap_algebraMap_left _ x).eq, inv_mul_cancel_left]
+  simp [(Algebra.commute_unitsMap_algebraMap_left (FiniteAdeleRing.unitEmbedding R K c)
+    x).symm.inv_mul_cancel]
 
 /-- If the scalars of `U` are integral units, for instance if `U` is compact, then
 `Kˣ ∩ Γ_{x,U}` consists of units of `R`, and the order of `Γ_{x,U}` is the product of
