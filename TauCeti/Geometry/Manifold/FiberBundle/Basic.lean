@@ -56,6 +56,8 @@ right action is constant on the fibres, because each fibre is a single orbit
 * `TauCeti.ManifoldTotalSpace F E`: a copy of the total space charted through the charts of the
   fibre, modelled on `ModelProd HB HF`.
 * `TauCeti.ManifoldTotalSpace.proj F E`: the base point of a point of the charted total space.
+* `TauCeti.ManifoldTotalSpace.equivSigma F E`: the charted total space as the sigma type of the
+  fibres.
 * `TauCeti.ManifoldTotalSpace.fiberwiseMap`: the map of charted total spaces induced by a family
   `∀ b, E b → E' b`, with no continuity assumed. It represents bundle maps over a fixed base.
 * `TauCeti.ManifoldTotalSpace.instSMul` and `TauCeti.ManifoldTotalSpace.instMulAction`: the
@@ -294,6 +296,31 @@ variable (F) in
 @[simp]
 theorem proj_homeomorph (b : B) (p : E b) : proj F E (homeomorph F E ⟨b, p⟩) = b := by
   rw [proj, Homeomorph.symm_apply_apply]
+
+variable (F E) in
+/-- The charted total space as the sigma type of the fibres: a point corresponds to its base point
+together with its point of the fibre. -/
+def equivSigma : ManifoldTotalSpace F E ≃ Σ b, E b where
+  toFun x := ⟨proj F E x, ((homeomorph F E).symm x).snd⟩
+  invFun v := homeomorph F E ⟨v.1, v.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+theorem equivSigma_apply (x : ManifoldTotalSpace F E) :
+    equivSigma F E x = ⟨proj F E x, ((homeomorph F E).symm x).snd⟩ :=
+  (rfl)
+
+/-- The point of the charted total space given by `v` in the fibre over `b` corresponds to the
+pair `⟨b, v⟩`. -/
+@[simp]
+theorem equivSigma_homeomorph (b : B) (v : E b) :
+    equivSigma F E (homeomorph F E ⟨b, v⟩) = ⟨b, v⟩ :=
+  (rfl)
+
+@[simp]
+theorem equivSigma_symm_apply (v : Σ b, E b) :
+    (equivSigma F E).symm v = homeomorph F E ⟨v.1, v.2⟩ :=
+  (rfl)
 
 /-- **A map lying over a map to the base is a family of points of the fibres.** If `q x` lies over
 `f x` for every `x ∈ s` and the fibres over `f` are nonempty, then on `s` the map `q` is
