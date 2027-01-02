@@ -12,7 +12,6 @@ import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
-import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
 /-!
 # Centered families of pseudoholomorphic discs in an almost complex manifold
@@ -47,13 +46,13 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace Y]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace Y]
   [ChartedSpace H Y] [IsManifold I ∞ Y] {J : SmoothAlmostComplexStructure I Y} {y : Y}
   {J' : E → E →L[ℝ] E} {V : E × E → ℂ → E} {O : Set (E × E)} {ε : ℝ}
 
 namespace IsCenteredDiscFamily
 
-omit [I.Boundaryless] [IsManifold I ∞ Y] in
+omit [IsManifold I ∞ Y] in
 /-- The discs of a centered disc family in a chart depend continuously on the parameter and the
 point, as discs in the manifold. -/
 theorem continuousOn_extChartAt_symm_comp (h : IsCenteredDiscFamily J' V O ε)
@@ -67,12 +66,13 @@ theorem isPseudoholomorphicOn_extChartAt_symm_comp (h : IsCenteredDiscFamily (J.
     {q : E × E} (hq : q ∈ O) (hV : ∀ z ∈ ball (0 : ℂ) ε, V q z ∈ (extChartAt I y).target) :
     IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
       (fun z ↦ (extChartAt I y).symm (V q z)) (ball 0 ε) :=
-  isPseudoholomorphicOn_iff.2 fun z hz ↦ (isPseudoholomorphicAt_extChartAt_symm_comp J y
-    (((h.contDiffOn_apply hq).differentiableOn one_ne_zero).differentiableAt
-      (isOpen_ball.mem_nhds hz)) (hV z hz)
-    (h.cauchyRiemann q hq z hz)).isPseudoholomorphicWithinAt
+  isPseudoholomorphicOn_iff.2 fun z hz ↦
+    (isPseudoholomorphicAt_extChartAt_symm_comp_of_eventually_mem J y
+      (((h.contDiffOn_apply hq).differentiableOn one_ne_zero).differentiableAt
+        (isOpen_ball.mem_nhds hz)) (eventually_of_mem (isOpen_ball.mem_nhds hz) hV)
+      (h.cauchyRiemann q hq z hz)).isPseudoholomorphicWithinAt
 
-omit [I.Boundaryless] [IsManifold I ∞ Y] in
+omit [IsManifold I ∞ Y] in
 /-- The discs of a centered disc family in a chart are of class `C¹` in the manifold. -/
 theorem contMDiffOn_extChartAt_symm_comp [IsManifold I 1 Y] (h : IsCenteredDiscFamily J' V O ε)
     {q : E × E} (hq : q ∈ O) (hV : ∀ z ∈ ball (0 : ℂ) ε, V q z ∈ (extChartAt I y).target) :
@@ -82,8 +82,9 @@ theorem contMDiffOn_extChartAt_symm_comp [IsManifold I 1 Y] (h : IsCenteredDiscF
 omit [IsManifold I ∞ Y] in
 /-- The discs of a centered disc family in a chart are immersed at their centres, as discs in the
 manifold. -/
-theorem mfderiv_extChartAt_symm_comp_ne_zero [IsManifold I 1 Y] (h : IsCenteredDiscFamily J' V O ε)
-    {q : E × E} (hq : q ∈ O) (hqt : q.1 ∈ (extChartAt I y).target) :
+theorem mfderiv_extChartAt_symm_comp_ne_zero [I.Boundaryless] [IsManifold I 1 Y]
+    (h : IsCenteredDiscFamily J' V O ε) {q : E × E} (hq : q ∈ O)
+    (hqt : q.1 ∈ (extChartAt I y).target) :
     mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ (extChartAt I y).symm (V q z)) 0 ≠ 0 := by
   rw [← h.apply_zero q hq] at hqt
   have hd : DifferentiableAt ℝ (V q) 0 :=
@@ -101,8 +102,8 @@ end IsCenteredDiscFamily
 of class `C¹` in an almost complex manifold without boundary, pseudoholomorphic near `0` and
 immersed at `0`. In the chart at `u 0` there is a centered disc family, one of whose discs agrees
 near `0` with `z ↦ u (r z)`, for some `r > 0`. -/
-theorem IsPseudoholomorphicOn.exists_isCenteredDiscFamily [FiniteDimensional ℝ E] {u : ℂ → Y}
-    {R : ℝ} (hR : 0 < R)
+theorem IsPseudoholomorphicOn.exists_isCenteredDiscFamily [I.Boundaryless] [FiniteDimensional ℝ E]
+    {u : ℂ → Y} {R : ℝ} (hR : 0 < R)
     (hu : IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J u
       (ball 0 R)) (huC : ContMDiffOn 𝓘(ℝ, ℂ) I 1 u (ball 0 R))
     (hu0 : mfderiv 𝓘(ℝ, ℂ) I u 0 ≠ 0) :
@@ -112,10 +113,10 @@ theorem IsPseudoholomorphicOn.exists_isCenteredDiscFamily [FiniteDimensional ℝ
         (extChartAt I (u 0)).symm (V (extChartAt I (u 0) (u 0), ξ) z) = u (r * z) := by
   set φ := extChartAt I (u 0)
   have hball := ball_mem_nhds (0 : ℂ) hR
-  have huS : ContMDiffAt 𝓘(ℝ, ℂ) I ∞ u 0 := (hu.contMDiffOn isOpen_ball huC).contMDiffAt hball
+  have huS : ContMDiffAt 𝓘(ℝ, ℂ) I 1 u 0 := huC.contMDiffAt hball
   have huc : ContinuousAt u 0 := huS.continuousAt
-  have hw : ContDiffAt ℝ ∞ (φ ∘ u) 0 :=
-    ((contMDiffAt_extChartAt (I := I) (n := ∞) (x := u 0)).comp (0 : ℂ) huS).contDiffAt
+  have hw : ContDiffAt ℝ 1 (φ ∘ u) 0 :=
+    ((contMDiffAt_extChartAt (I := I) (n := 1) (x := u 0)).comp (0 : ℂ) huS).contDiffAt
   have hsrc : ∀ᶠ z in 𝓝 (0 : ℂ), u z ∈ φ.source :=
     huc.eventually_mem (extChartAt_source_mem_nhds (u 0))
   have hCR : ∀ᶠ z in 𝓝 (0 : ℂ), fderiv ℝ (φ ∘ u) z 1 +
@@ -135,7 +136,7 @@ theorem IsPseudoholomorphicOn.exists_isCenteredDiscFamily [FiniteDimensional ℝ
     ((J.contDiffAt_inChart (u 0) (mem_extChartAt_target (u 0))).of_le (by simp))
     (by
       filter_upwards [extChartAt_target_mem_nhds (I := I) (u 0)] with x hx
-      exact J.inChart_inChart (u 0) hx) (hw.of_le (by simp)) hCR hd0
+      exact J.inChart_inChart (u 0) hx) hw hCR hd0
   simp only [Function.comp_apply] at hξ hVu
   refine ⟨V, O, ε, ξ, hV, hξ, r, hr, ?_⟩
   have hrz : Tendsto (fun z : ℂ ↦ (r : ℂ) * z) (𝓝 0) (𝓝 0) :=

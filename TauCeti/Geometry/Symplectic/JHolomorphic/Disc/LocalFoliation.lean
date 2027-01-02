@@ -187,25 +187,25 @@ derivative of `V x ξ` at `0` in the direction `1` is `A(x) ξ` for the frame
 `A(x) = (1 - J(x) J(0)) / 2` (`TauCeti.standardFrame`), with `A(0) = 1`. The discs through `0` are
 close to the complex lines `z ↦ z ξ` within `κ` (`TauCeti.IsNearLinearDiscFamily`), and for all
 centres `V x ξ z - V x ξ' z` is within `‖ξ - ξ'‖ ‖z‖ / 4` of `z (ξ - ξ')`. If the complex line
-`z ↦ z ξ` is `J`-holomorphic on the closed unit disc, then `V 0 ξ` is this line. -/
+`z ↦ z ξ` is `J`-holomorphic on the closed disc of radius `2 ε ≤ 1`, then `V 0 ξ` is this line. -/
 theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn
     {J : F → F →L[ℝ] F} (hJ : ContDiffAt ℝ 3 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) {κ : ℝ} (hκ : 0 < κ) :
-    ∃ δ > 0, ∃ ε > 0, ∃ V : F → F → ℂ → F,
+    ∃ δ > 0, ∃ ε > 0, 2 * ε ≤ 1 ∧ ∃ V : F → F → ℂ → F,
       IsNearLinearDiscFamily (V 0) ε κ ∧
       (∀ x ∈ ball (0 : F) δ, ∀ ξ : F, ‖ξ‖ ≤ 1 → ContDiffOn ℝ 1 (V x ξ) (ball 0 ε) ∧ V x ξ 0 = x ∧
         fderiv ℝ (V x ξ) 0 1 = standardFrame J 0 (.refl ℝ F) x ξ ∧
         ∀ z ∈ ball (0 : ℂ) ε, fderiv ℝ (V x ξ) z 1 + J (V x ξ z) (fderiv ℝ (V x ξ) z I) = 0) ∧
       (∀ x ∈ ball (0 : F) δ, ∀ ξ ξ' : F, ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 → ∀ z ∈ ball (0 : ℂ) ε,
         ‖V x ξ z - V x ξ' z - z • (ξ - ξ')‖ ≤ 4⁻¹ * ‖ξ - ξ'‖ * ‖z‖) ∧
-      (∀ ξ : F, ‖ξ‖ ≤ 1 → (∀ z ∈ closedBall (0 : ℂ) 1, J (z • ξ) ξ = I • ξ) →
+      (∀ ξ : F, ‖ξ‖ ≤ 1 → (∀ z ∈ closedBall (0 : ℂ) (2 * ε), J (z • ξ) ξ = I • ξ) →
         ∀ z, V 0 ξ z = z • ξ) ∧
       ContDiffOn ℝ 1 (fun q : (F × F) × ℂ ↦ V q.1.1 q.1.2 q.2)
         ((ball 0 δ ×ˢ ball 0 1) ×ˢ ball 0 ε) := by
   have := FiniteDimensional.completeSpace ℂ F
   have hF : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
   have hA0 : frame J 0 = 1 := frame_zero hJ0
-  obtain ⟨δ₀, hδ₀, ε, hε, -, -, u, hu, -, -, hjet, hline, hsmooth⟩ :=
+  obtain ⟨δ₀, hδ₀, ε, hε, hε1, -, -, u, hu, -, -, hjet, hline, hsmooth⟩ :=
     exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add (n := 1)
       ((contDiffAt_centredStructure hJ hJ0).of_le (by norm_num))
       (eventually_centredStructure_zero_apply hJ.continuousAt hJ0 hJJ)
@@ -225,7 +225,7 @@ theorem _root_.ContDiffAt.exists_pos_exists_isNearLinearDiscFamily_and_contDiffO
     have hx := ball_subset_closedBall (hsub₀ hx)
     exact ⟨fun ξ hξ ↦ (hu x hx ξ hξ).1.differentiableOn one_ne_zero,
       fun ξ hξ ↦ (hu x hx ξ hξ).2.1, fun ξ hξ ↦ (hu x hx ξ hξ).2.2.2.2, hjet x hx⟩
-  refine ⟨min δ₀ δ₁, lt_min hδ₀ hδ₁, ε, hε, fun x ξ z ↦ x + frame J x (u x ξ z), ?_,
+  refine ⟨min δ₀ δ₁, lt_min hδ₀ hδ₁, ε, hε, hε1, fun x ξ z ↦ x + frame J x (u x ξ z), ?_,
     fun x hx ξ hξ ↦ ⟨?_, ?_, ?_, fun z hz ↦ ?_⟩, fun x hx ξ ξ' hξ hξ' z hz ↦ ?_,
     fun ξ hξ hξJ z ↦ ?_, ?_⟩
   · simpa [hA0] using hfam 0 (mem_ball_self (lt_min hδ₀ hδ₁))
@@ -277,7 +277,7 @@ private theorem exists_openPartialHomeomorph_slice_and_countable (hF : 2 ≤ fin
   have : FiniteDimensional ℝ N := Module.finite_of_finrank_pos (by
     rw [finrank_real_of_complex] at hN
     omega)
-  obtain ⟨δ, hδ, ε₀, hε₀, V, hfam, hV, -, -, hVC⟩ :=
+  obtain ⟨δ, hδ, ε₀, hε₀, -, V, hfam, hV, -, -, hVC⟩ :=
     hJ.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn hJ0 hJJ (κ := 16⁻¹) (by norm_num)
   obtain ⟨ε, hεε₀, -, ξ, hξ, hξ0, hcount, ρ₁, ρ₂, hρ₁, hρ₁₂, hρ₂, -⟩ :=
     hfam.exists_ne_zero_forall_norm_le_of_mem hF hε₀ hr hZ

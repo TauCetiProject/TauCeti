@@ -18,16 +18,14 @@ A centered disc family (`TauCeti.IsCenteredDiscFamily`) for an almost complex st
 manifold `Y`, read in the extended chart `φ` at a point `y`, gives a family of discs
 `z ↦ φ⁻¹ (V q z)` in `Y`. In real dimension at least four, for a closed set `Z` of finite
 two-dimensional Hausdorff measure near `y` carrying a positive cohomology assignment, this file
-shrinks such families so that their members meet `Z` in finite sets.
+shrinks such families so that every smaller concentric disc of a member has finite preimage of `Z`
+whenever this preimage is compact.
 
-## Main results
+## Main result
 
 * `TauCeti.PositiveCohomologyAssignment.exists_subset_isCenteredDiscFamily_forall_finite`: in real
   dimension at least four, a centered disc family can be shrunk about one of its discs so that its
-  discs meet `Z` in finite sets, when they meet it in compact sets.
-* `TauCeti.PositiveCohomologyAssignment.exists_isCenteredDiscFamily_countable_and_forall_finite`:
-  in real dimension at least four, near every point there is such a family, one of whose discs
-  through the point meets `Z` in a countable set.
+  smaller concentric discs have finite preimage of `Z` whenever this preimage is compact.
 
 ## References
 
@@ -82,37 +80,6 @@ theorem exists_subset_isCenteredDiscFamily_forall_finite [MeasurableSpace E] [Bo
   exact H (V q) L hL hLJ ε' ((le_div_iff₀ (by positivity)).1 hε'r) (hV'.contDiffOn_apply hq)
     (hV'.cauchyRiemann q hq) (fun z hz ↦ ⟨(hsub q hq z hz).1.2, (hsub q hq z hz).2⟩) R hR hRε σ hσ
     hK
-
-/-- Let `Y` have real dimension at least four, and let `Z` be a closed set of finite
-two-dimensional Hausdorff measure near `y`, in the chart at `y`, which carries a positive
-cohomology assignment. In the chart at `y`, there is a family of small `J`-holomorphic discs with
-varying centres and directions, with values in a given neighbourhood `N`, which meet `Z` in finite
-sets when they meet it in compact sets, and one of which passes through `y` and meets `Z` in a
-countable set. -/
-theorem exists_isCenteredDiscFamily_countable_and_forall_finite [MeasurableSpace E] [BorelSpace E]
-    (A : PositiveCohomologyAssignment J Z) (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z) {U : Set Y}
-    (hU : U ∈ 𝓝 y) (hZ : μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) {N : Set E}
-    (hN : N ∈ 𝓝 (extChartAt I y y)) :
-    ∃ (V : E × E → ℂ → E) (O : Set (E × E)) (ε : ℝ) (ξ : E),
-      IsCenteredDiscFamily (J.inChart y) V O ε ∧ (extChartAt I y y, ξ) ∈ O ∧
-      (∀ q ∈ O, ∀ z ∈ ball (0 : ℂ) ε, V q z ∈ N) ∧
-      {z ∈ ball (0 : ℂ) ε | (extChartAt I y).symm (V (extChartAt I y y, ξ) z) ∈ Z}.Countable ∧
-      ∀ q ∈ O, ∀ R, 0 < R → R < ε → ∀ σ : C(𝔻, Y),
-        (∀ z : 𝔻, σ z = (extChartAt I y).symm (V q (R * z))) → IsCompact (σ ⁻¹' Z) →
-          (σ ⁻¹' Z).Finite := by
-  set φ := extChartAt I y
-  have hφt : φ.target ∈ 𝓝 (φ y) := extChartAt_target_mem_nhds y
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem hφt (extChartAt_preimage_mem_nhds hU))
-  have hZ' : μH[2] (φ.symm ⁻¹' Z ∩ ball (φ y) r) ≠ ⊤ :=
-    ne_top_of_le_ne_top hZ (measure_mono fun x hx ↦ ⟨φ.symm x, ⟨hx.1, (hball hx.2).2⟩,
-      φ.right_inv (hball hx.2).1⟩)
-  obtain ⟨V, O, ε, ξ, hV, hξ, hcount⟩ := exists_isCenteredDiscFamily_and_countable hE
-    ((J.contDiffAt_inChart y (mem_extChartAt_target y)).of_le (by simp))
-    (by filter_upwards [hφt] with x hx using J.inChart_inChart y hx) hr hZ'
-  obtain ⟨O', -, ε', hε', hV', hξ', hVN, hfin⟩ :=
-    A.exists_subset_isCenteredDiscFamily_forall_finite hE hZc hU hZ hN hV hξ
-  exact ⟨V, O', ε', ξ, hV', hξ', hVN, hcount.mono fun z hz ↦
-    And.intro (ball_subset_ball hε' hz.1) hz.2, hfin⟩
 
 end PositiveCohomologyAssignment
 

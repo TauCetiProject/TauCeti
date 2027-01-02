@@ -8,12 +8,13 @@ module
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Minimal
+import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.DiscFamily
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.CenteredDiscFamily
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Disc
 import TauCeti.Topology.Semicontinuity.Basic
-import TauCeti.Topology.MetricSpace.SphereAvoidance
 
 /-!
 # The multiplicity of the support of a positive cohomology assignment at a point
@@ -28,18 +29,18 @@ sets.
 
 The *multiplicity* of `A` at a point `y` is the smallest charge of a `J`-holomorphic disc of class
 `C¹` which is immersed at its centre `y` and meets `Z` at most there, or `0` if there is no such
-disc with a charge. It is the analogue of the multiplicity of a plane curve at a point, which is
-the smallest intersection number at this point with a smooth curve germ.
+disc. It is the analogue of the multiplicity of a plane curve at a point, which is the smallest
+intersection number at this point with a smooth curve germ.
 
 **Semicontinuity.** A disc `u` of minimal charge through `y` belongs to a family of `J`-holomorphic
 discs with arbitrary centres near `y` (`TauCeti.IsPseudoholomorphicOn.exists_isCenteredDiscFamily`).
 By homotopy invariance, the discs of the family near `u` have the same charge, so by positivity the
 multiplicity at their centres is at most that at `y`.
 
-**Regularity.** Suppose that `dim Y = 4` and that the multiplicity at the points of `Z` near `y` is
-at least that at `y`. Then a disc of the family near `u`, centred on `Z`, cannot meet `Z` anywhere
-else near its centre, as the other points would take away a positive part of the charge. The
-directions of the discs vary in an open set, so `Z` is a Lipschitz graph near `y`
+**Regularity.** Let `y ∈ Z`, and suppose that `dim Y = 4` and that the multiplicity at the points of
+`Z` near `y` is at least that at `y`. Then a disc of the family near `u`, centred on `Z`, cannot
+meet `Z` anywhere else near its centre, as the other points would take away a positive part of the
+charge. The directions of the discs vary in an open set, so `Z` is a Lipschitz graph near `y`
 (`TauCeti.PositiveCohomologyAssignment.exists_lipschitzOnWith_of_eventually_le_pointMultiplicity`),
 and thus an embedded `J`-holomorphic disc, by
 `TauCeti.PositiveCohomologyAssignment.exists_isEmbedding_isPseudoholomorphicOn_of_lipschitzOnWith`.
@@ -54,8 +55,9 @@ By semicontinuity, the points where the multiplicity is locally constant along `
 
 ## Main results
 
+* `TauCeti.IsIsolatingDisc.exists_hasCharge`: every isolating disc has a charge.
 * `TauCeti.IsIsolatingDisc.exists_isIsolatingDisc_hasCharge_pointMultiplicity`: the multiplicity
-  is the charge of a disc, if some disc has a charge.
+  at `y` is the charge of an isolating disc for `y`, if there is such a disc.
 * `TauCeti.PositiveCohomologyAssignment.exists_isIsolatingDisc_hasCharge_pointMultiplicity`: in
   real dimension at least four, the multiplicity is the charge of a disc.
 * `TauCeti.PositiveCohomologyAssignment.pointMultiplicity_pos_iff`: in real dimension at least
@@ -125,14 +127,14 @@ variable (A : PositiveCohomologyAssignment J Z)
 
 /-- **The multiplicity of a positive cohomology assignment at a point** `y`: the smallest charge of
 a `J`-holomorphic disc of class `C¹` which is immersed at its centre `y` and meets `Z` at most
-there. It is `0` by convention if there is no such disc with a charge; in real dimension at least
-four, for `Z` closed of locally finite two-dimensional Hausdorff measure, such a disc exists
+there. It is `0` by convention if there is no such disc; in real dimension at least four, for `Z`
+closed of locally finite two-dimensional Hausdorff measure, such a disc exists
 (`TauCeti.PositiveCohomologyAssignment.exists_isIsolatingDisc_hasCharge_pointMultiplicity`). -/
 noncomputable def pointMultiplicity (y : Y) : ℕ :=
   sInf {n : ℕ | ∃ (u : ℂ → Y) (R : ℝ), IsIsolatingDisc J Z y u R ∧ A.HasCharge u R n}
 
 /-- The multiplicity at `y` is the least charge of an isolating disc for `y`, or `0` if there is no
-such disc with a charge. -/
+such disc. -/
 theorem pointMultiplicity_def (y : Y) :
     A.pointMultiplicity y =
       sInf {n : ℕ | ∃ (u : ℂ → Y) (R : ℝ), IsIsolatingDisc J Z y u R ∧ A.HasCharge u R n} :=
@@ -150,33 +152,40 @@ theorem _root_.TauCeti.IsIsolatingDisc.hasCharge_pos (h : IsIsolatingDisc J Z y 
     (hk : A.HasCharge u R k) (hy : y ∈ Z) : 0 < k :=
   hk.pos h.isPseudoholomorphicOn (mem_ball_self h.pos) (by rwa [h.apply_zero])
 
-/-- The charge of an isolating disc is nonnegative. -/
-theorem _root_.TauCeti.IsIsolatingDisc.hasCharge_nonneg (h : IsIsolatingDisc J Z y u R) {k : ℤ}
-    (hk : A.HasCharge u R k) : 0 ≤ k := by
-  by_cases hy : y ∈ Z
-  · exact (h.hasCharge_pos hk hy).le
-  · exact (h.hasCharge_eq_zero hk hy).ge
+variable (A) in
+/-- **Isolating discs have a charge**: an isolating disc meets `Z` in a compact set, since it meets
+`Z` at most at its centre. -/
+theorem _root_.TauCeti.IsIsolatingDisc.exists_hasCharge (h : IsIsolatingDisc J Z y u R) :
+    ∃ k, A.HasCharge u R k := by
+  let σ : C(𝔻, Y) := ⟨fun z ↦ u (R * z), h.contMDiffOn.continuousOn.comp_continuous (by fun_prop)
+    (ofReal_mul_coe_mem_ball h.pos)⟩
+  have hσ : σ ⁻¹' Z ⊆ {0} := fun z hz ↦ by
+    simpa [h.pos.ne'] using h.eq_zero_of_mem _ (ofReal_mul_coe_mem_ball h.pos z) hz
+  exact ⟨_, hasCharge_iff.2 ⟨σ, ((finite_singleton 0).subset hσ).isCompact, fun _ ↦ rfl, rfl⟩⟩
 
 /-- The multiplicity at the centre of an isolating disc is at most its charge. -/
 theorem pointMultiplicity_le (h : IsIsolatingDisc J Z y u R) {k : ℤ} (hk : A.HasCharge u R k) :
     (A.pointMultiplicity y : ℤ) ≤ k := by
-  lift k to ℕ using h.hasCharge_nonneg hk
+  lift k to ℕ using hk.nonneg h.pos h.isPseudoholomorphicOn
   exact_mod_cast Nat.sInf_le (s := {n : ℕ | ∃ (u : ℂ → Y) (R : ℝ),
     IsIsolatingDisc J Z y u R ∧ A.HasCharge u R n}) (mem_ofPred.2 ⟨u, R, h, hk⟩)
 
-/-- **The multiplicity is attained**, as soon as some isolating disc has a charge: it is then the
-charge of an isolating disc. -/
+variable (A) in
+/-- **The multiplicity is attained**, as soon as there is an isolating disc for `y`: it is then the
+charge of an isolating disc for `y`. -/
 theorem _root_.TauCeti.IsIsolatingDisc.exists_isIsolatingDisc_hasCharge_pointMultiplicity
-    (h : IsIsolatingDisc J Z y u R) {k : ℤ} (hk : A.HasCharge u R k) :
+    (h : IsIsolatingDisc J Z y u R) :
     ∃ (u' : ℂ → Y) (R' : ℝ), IsIsolatingDisc J Z y u' R' ∧
       A.HasCharge u' R' (A.pointMultiplicity y) := by
-  lift k to ℕ using h.hasCharge_nonneg hk
+  obtain ⟨k, hk⟩ := h.exists_hasCharge A
+  lift k to ℕ using hk.nonneg h.pos h.isPseudoholomorphicOn
   exact mem_ofPred.1 (Nat.sInf_mem (s := {n : ℕ | ∃ (u : ℂ → Y) (R : ℝ),
     IsIsolatingDisc J Z y u R ∧ A.HasCharge u R n}) ⟨k, mem_ofPred.2 ⟨u, R, h, hk⟩⟩)
 
 variable (A)
 
 /-- The multiplicity vanishes off `Z`. -/
+@[simp]
 theorem pointMultiplicity_eq_zero_of_notMem (hy : y ∉ Z) : A.pointMultiplicity y = 0 := by
   refine Nat.sInf_eq_zero.2 (or_iff_not_imp_right.2 fun hne ↦ ?_)
   obtain ⟨n, hn⟩ := ne_empty_iff_nonempty.1 hne
@@ -214,26 +223,16 @@ its centre `y` which meets `Z` at most there. -/
 theorem exists_isIsolatingDisc_hasCharge_pointMultiplicity :
     ∃ (u : ℂ → Y) (R : ℝ), IsIsolatingDisc J Z y u R ∧
       A.HasCharge u R (A.pointMultiplicity y) := by
-  obtain ⟨V, O, ε, ξ, hV, hξ, hVt, hcount, hfin⟩ :=
-    A.exists_isCenteredDiscFamily_countable_and_forall_finite hE hZc hU hZ
-      (extChartAt_target_mem_nhds (I := I) y)
-  set q := (extChartAt I y y, ξ)
-  set f : ℂ → Y := fun z ↦ (extChartAt I y).symm (V q z)
-  obtain ⟨R, hR, hRε, hRZ⟩ := hcount.exists_pos_lt_forall_dist_eq_notMem 0 hV.pos
-  have hfc : ContinuousOn f (closedBall 0 R) :=
-    (hV.contMDiffOn_extChartAt_symm_comp hξ (hVt _ hξ)).continuousOn.mono
-      (closedBall_subset_ball hRε)
-  obtain ⟨ρ, hρ, hρZ⟩ := hfc.exists_lt_forall_dist_lt hZc fun z hz hzZ ↦
-    hRZ z hz ⟨closedBall_subset_ball hRε (mem_closedBall.2 hz.le), hzZ⟩
-  simp only [dist_zero_right] at hρZ
-  obtain ⟨k, hk⟩ := A.exists_hasCharge hZc hR hfc hρ hρZ
-  obtain ⟨r, hr, hrR, hiso, k', -, hk'⟩ := hk.exists_le hR
-    ((hV.isPseudoholomorphicOn_extChartAt_symm_comp hξ (hVt _ hξ)).mono (ball_subset_ball hRε.le))
-    (hfin q hξ R hR hRε)
-  have h := isIsolatingDisc_extChartAt_symm_comp hV hVt hξ hr (hrR.trans hRε).le
-    fun z hz ↦ hiso z (ball_subset_closedBall hz)
-  rw [extChartAt_to_inv] at h
-  exact h.exists_isIsolatingDisc_hasCharge_pointMultiplicity hk'
+  obtain ⟨σ, hσ, hσc, hσ0, -, -, u, hu, huC, hhol, hu1⟩ :=
+    exists_isCompact_preimage_and_isPseudoholomorphicOn hE J hZc hU hZ
+  have hk : A.HasCharge u 1 (A.charge σ hσ) := hasCharge_iff.2 ⟨σ, hσ, fun z ↦ by simp [hu], rfl⟩
+  obtain ⟨r, hr, hr1, hiso, -⟩ := hk.exists_le one_pos hhol fun τ hτ _ ↦ by
+    obtain rfl : τ = σ := ContinuousMap.ext fun z ↦ by simp [hτ, hu]
+    exact A.finite_preimage_of_countable hσ hσc u hu hhol
+  have hsub := ball_subset_ball (x := (0 : ℂ)) hr1.le
+  have h : IsIsolatingDisc J Z y u r := ⟨hr, by simpa [hσ0] using hu 0, huC.mono hsub,
+    hhol.mono hsub, hu1, fun z hz ↦ hiso z (ball_subset_closedBall hz)⟩
+  exact h.exists_isIsolatingDisc_hasCharge_pointMultiplicity A
 
 /-- Let `Y` have real dimension at least four, and near `y` let the closed set `Z` have finite
 two-dimensional Hausdorff measure, in the chart at `y`. Then the multiplicity of a positive
@@ -245,8 +244,10 @@ theorem pointMultiplicity_pos_iff : 0 < A.pointMultiplicity y ↔ y ∈ Z := by
   · obtain ⟨u, R, h, hk⟩ := A.exists_isIsolatingDisc_hasCharge_pointMultiplicity hE hZc hU hZ
     exact_mod_cast h.hasCharge_pos hk hy
 
-/-- An isolating disc for `y` belongs, on a smaller disc and up to rescaling, to a centered disc
-family in the chart at `y` whose discs meet `Z` in finite sets when they meet it in compact sets. -/
+/-- If an isolating disc for `y` has charge `k`, then there is a centered disc family in the chart
+at `y`, whose smaller concentric discs have finite preimage of `Z` whenever this preimage is
+compact, with a distinguished disc centred at `y` which has charge `k` on the disc of some radius
+`r` and misses `Z` for `r / 2 ≤ ‖z‖ ≤ r`. -/
 private theorem exists_isCenteredDiscFamily_hasCharge (h : IsIsolatingDisc J Z y u R) {k : ℤ}
     (hk : A.HasCharge u R k) :
     ∃ (V : E × E → ℂ → E) (O : Set (E × E)) (ε : ℝ) (ξ : E),
@@ -347,8 +348,9 @@ theorem exists_lipschitzOnWith_of_eventually_le_pointMultiplicity (hE : finrank 
   -- The nearby discs centred on `Z` have at least the charge of the minimal one.
   obtain ⟨hiso, hmeet⟩ := A.eventually_eq_zero_and_eventually_exists_mem hZc hV.isOpen
     (hV.continuousOn_extChartAt_symm_comp hVt)
-    (fun q hq ↦ hV.isPseudoholomorphicOn_extChartAt_symm_comp hq (hVt q hq)) hfin hξ
-    (by rwa [hV.apply_zero _ hξ, extChartAt_to_inv]) hr hrε (half_lt_self hr) hrZ hkr (by
+    (fun q hq ↦ hV.isPseudoholomorphicOn_extChartAt_symm_comp hq (hVt q hq)) hξ
+    (by rwa [hV.apply_zero _ hξ, extChartAt_to_inv]) hr hrε (half_lt_self hr)
+    ((hV.isOpen.eventually_mem hξ).mono fun q hq _ ↦ hfin q hq r hr hrε) hrZ hkr (by
       filter_upwards [hV.isOpen.mem_nhds hξ, hsymm.eventually (eventually_nhdsWithin_iff.1 hmin)]
         with q hq hqmin h0 R' hR' hR'r hzero k' hk'
       rw [hV.apply_zero q hq] at h0

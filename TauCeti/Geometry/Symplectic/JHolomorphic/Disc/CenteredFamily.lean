@@ -17,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
 import TauCeti.Geometry.Symplectic.JHolomorphic.AdaptedChart
 import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LocalFoliation
+import TauCeti.Geometry.Symplectic.JHolomorphic.Regularity
 
 /-!
 # Pseudoholomorphic discs with prescribed centre and varying direction
@@ -39,8 +40,8 @@ is a perturbation of the identity and covers a ball of fixed radius; this is the
 A disc through the given point can be chosen to meet a given set of finite two-dimensional Hausdorff
 measure countably often.
 
-If `J` and `u` are of class `C⁴`, the family can also be chosen to contain a given `J`-holomorphic
-disc `u`, immersed at its centre, up to rescaling.
+If `J` is of class `C⁴`, the family can also be chosen to contain a given `J`-holomorphic disc `u`
+of class `C¹`, immersed at its centre, up to rescaling. By elliptic regularity `u` is of class `C⁴`.
 In coordinates `(a, w) ∈ ℂ × N` adapted to `u` (`TauCeti.holomorphicNormalExtension`) this disc is
 the complex line `a ↦ (a, 0)`, along which the structure is multiplication by `i`. The family
 constructed for the structure in these coordinates contains this line, and the change of coordinates
@@ -57,7 +58,7 @@ carries centered disc families to centered disc families
 * `TauCeti.exists_isCenteredDiscFamily_and_countable`: existence of such a family near a point, with
   a disc through this point which meets a set of finite area countably often.
 * `TauCeti.exists_isCenteredDiscFamily_and_apply_eq`: for `J` of class `C⁴`, every `J`-holomorphic
-  disc of class `C⁴` which is immersed at its centre belongs, up to rescaling, to such a family.
+  disc of class `C¹` which is immersed at its centre belongs, up to rescaling, to such a family.
 * `TauCeti.IsCenteredDiscFamily.transport`: a `C¹` change of coordinates intertwining two almost
   complex structures carries centered disc families for one to centered disc families for the other.
 * `TauCeti.IsCenteredDiscFamily.exists_forall_mem_and_norm_fderiv_sub_lt`: near a disc of the
@@ -207,17 +208,17 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimension
 
 /-- At a point where the structure is multiplication by `i`, there is a centered disc family whose
 discs through this point form a nearly linear family, with all directions of norm less than `1`, and
-contain the complex lines which are `J`-holomorphic on the closed unit disc. -/
+contain the complex lines which are `J`-holomorphic on the closed disc of radius `2 ε ≤ 1`. -/
 private theorem exists_isCenteredDiscFamily_of_apply_zero {J : F → F →L[ℝ] F}
     (hJ : ContDiffAt ℝ 3 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) :
-    ∃ (V : F × F → ℂ → F) (O : Set (F × F)) (ε : ℝ), IsCenteredDiscFamily J V O ε ∧
+    ∃ (V : F × F → ℂ → F) (O : Set (F × F)) (ε : ℝ), IsCenteredDiscFamily J V O ε ∧ 2 * ε ≤ 1 ∧
       IsNearLinearDiscFamily (fun ξ ↦ V (0, ξ)) ε 16⁻¹ ∧
       (∀ ξ : F, ξ ≠ 0 → ‖ξ‖ < 1 → (0, ξ) ∈ O) ∧
-      ∀ ξ : F, ‖ξ‖ ≤ 1 → (∀ z ∈ closedBall (0 : ℂ) 1, J (z • ξ) ξ = I • ξ) →
+      ∀ ξ : F, ‖ξ‖ ≤ 1 → (∀ z ∈ closedBall (0 : ℂ) (2 * ε), J (z • ξ) ξ = I • ξ) →
         ∀ z, V (0, ξ) z = z • ξ := by
   have := FiniteDimensional.completeSpace ℂ F
-  obtain ⟨δ, hδ, ε, hε, V, hfam, hV, hjet, hline, hVC⟩ :=
+  obtain ⟨δ, hδ, ε, hε, hε1, V, hfam, hV, hjet, hline, hVC⟩ :=
     hJ.exists_pos_exists_isNearLinearDiscFamily_and_contDiffOn hJ0 hJJ (κ := 16⁻¹) (by norm_num)
   set B : Set (F × F) := ball 0 δ ×ˢ ball 0 1
   have hB : IsOpen B := isOpen_ball.prod isOpen_ball
@@ -233,7 +234,7 @@ private theorem exists_isCenteredDiscFamily_of_apply_zero {J : F → F →L[ℝ]
       fun q hq z hz ↦ (hV q.1 hq.1.1 q.2 (mem_ball_zero_iff.1 hq.1.2).le).2.2.2 z hz,
       fun q hq ↦ hq.2, fun q hq r hr ↦ exists_pos_eventually_exists_apply_eq
         (V := fun q ↦ V q.1 q.2) hε (fun x hx ξ hξ ↦ (hV x hx ξ hξ).2.1) hjet hq.1
-        (hVC.contDiffAt ((hB.prod isOpen_ball).mem_nhds ⟨hq.1, mem_ball_self hε⟩)) hr⟩, hfam,
+        (hVC.contDiffAt ((hB.prod isOpen_ball).mem_nhds ⟨hq.1, mem_ball_self hε⟩)) hr⟩, hε1, hfam,
     fun ξ hξ0 hξ ↦ ⟨⟨mem_ball_self hδ, mem_ball_zero_iff.2 hξ⟩, fun h ↦ hξ0 ?_⟩, hline⟩
   -- The derivative of the disc `V 0 ξ` in the direction `1` is `ξ`.
   have h1 := (hV 0 (mem_ball_self hδ) ξ hξ.le).2.2.1
@@ -248,7 +249,7 @@ private theorem exists_isCenteredDiscFamily_and_apply_eq_mk_zero {N : Type*} [No
     (hline : ∀ᶠ z : ℂ in 𝓝 0, J (z, 0) = I • ContinuousLinearMap.id ℝ (ℂ × N)) :
     ∃ (V : (ℂ × N) × (ℂ × N) → ℂ → ℂ × N) (O : Set ((ℂ × N) × (ℂ × N))) (ε : ℝ) (ξ : ℂ × N),
       IsCenteredDiscFamily J V O ε ∧ (0, ξ) ∈ O ∧ ∃ r > (0 : ℝ), ∀ z, V (0, ξ) z = (r * z, 0) := by
-  obtain ⟨V, O, ε, hV, -, hO, hVline⟩ := exists_isCenteredDiscFamily_of_apply_zero hJ
+  obtain ⟨V, O, ε, hV, hε1, -, hO, hVline⟩ := exists_isCenteredDiscFamily_of_apply_zero hJ
     (fun v ↦ by rw [← Prod.mk_zero_zero, hline.self_of_nhds]; simp) hJJ
   obtain ⟨r, hr, hrJ⟩ := Metric.eventually_nhds_iff_ball.1 hline
   obtain ⟨s, hs, hsr⟩ := exists_between (lt_min hr one_pos)
@@ -262,7 +263,7 @@ private theorem exists_isCenteredDiscFamily_and_apply_eq_mk_zero {N : Type*} [No
   · simp
   · rw [mem_closedBall_zero_iff] at hz
     rw [mem_ball_zero_iff, norm_mul, Complex.norm_of_nonneg hs.le]
-    exact (mul_le_of_le_one_right hs.le hz).trans_lt (hsr.trans_le (min_le_left _ _))
+    exact (mul_le_of_le_one_right hs.le (hz.trans hε1)).trans_lt (hsr.trans_le (min_le_left _ _))
 
 end FiniteDimensional
 
@@ -280,7 +281,7 @@ private theorem exists_isCenteredDiscFamily_and_countable_of_apply_zero (hF : 2 
     ∃ (V : F × F → ℂ → F) (O : Set (F × F)) (ε : ℝ) (ξ : F), IsCenteredDiscFamily J V O ε ∧
       (0, ξ) ∈ O ∧ {z ∈ ball (0 : ℂ) ε | V (0, ξ) z ∈ Z}.Countable := by
   have : FiniteDimensional ℂ F := Module.finite_of_finrank_pos (by omega)
-  obtain ⟨V, O, ε₀, hV, hfam, hO, -⟩ := exists_isCenteredDiscFamily_of_apply_zero hJ hJ0 hJJ
+  obtain ⟨V, O, ε₀, hV, -, hfam, hO, -⟩ := exists_isCenteredDiscFamily_of_apply_zero hJ hJ0 hJJ
   obtain ⟨ε, hεε₀, -, ξ, hξ, hξ0, hcount, ρ₁, ρ₂, hρ₁, hρ₁₂, hρ₂, -⟩ :=
     hfam.exists_ne_zero_forall_norm_le_of_mem hF hV.pos hr hZ
   exact ⟨V, O, ε, ξ, hV.mono hV.isOpen subset_rfl (by linarith) hεε₀, hO ξ hξ0 hξ, hcount⟩
@@ -413,19 +414,21 @@ theorem exists_isCenteredDiscFamily_and_countable {E : Type*} [NormedAddCommGrou
     exact hΦ x v
 
 /-- **Every immersed pseudoholomorphic disc belongs to a centered disc family.** Let `E` be a
-finite-dimensional real normed space, and let `u : ℂ → E` be a disc of class `C⁴` near `0`,
+finite-dimensional real normed space, and let `u : ℂ → E` be a disc of class `C¹` near `0`,
 immersed at `0`, which is `J`-holomorphic for a structure `J` of class `C⁴` near `u 0` with
 `J(x)² = -1` near `u 0`. Then there is a centered disc family for `J` which contains a disc
 `z ↦ u (r z)`, for some `r > 0`. -/
 theorem exists_isCenteredDiscFamily_and_apply_eq {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {J : E → E →L[ℝ] E} {u : ℂ → E}
     (hJ : ContDiffAt ℝ 4 J (u 0)) (hJJ : ∀ᶠ x in 𝓝 (u 0), ∀ v, J x (J x v) = -v)
-    (hu : ContDiffAt ℝ 4 u 0)
+    (hu : ContDiffAt ℝ 1 u 0)
     (hCR : ∀ᶠ z in 𝓝 (0 : ℂ), fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0)
     (hu0 : fderiv ℝ u 0 ≠ 0) :
     ∃ (V : E × E → ℂ → E) (O : Set (E × E)) (ε : ℝ) (ξ : E), IsCenteredDiscFamily J V O ε ∧
       (u 0, ξ) ∈ O ∧ ∃ r > (0 : ℝ), ∀ z ∈ ball (0 : ℂ) ε, V (u 0, ξ) z = u (r * z) := by
   have := FiniteDimensional.completeSpace ℝ E
+  replace hu : ContDiffAt ℝ 4 u 0 :=
+    contDiffAt_of_eventually_fderiv_one_add_apply_fderiv_I_eq_zero (ℓ := 4) hJ hJJ hu hCR
   obtain ⟨Ω, hΩ, hΩo, hu0Ω⟩ := _root_.eventually_nhds_iff.1 ((hJ.eventually (by simp)).and hJJ)
   obtain ⟨U, hU, hUo, h0U⟩ := _root_.eventually_nhds_iff.1 ((hu.eventually (by simp)).and
     (hCR.and (hu.continuousAt.eventually_mem (hΩo.mem_nhds hu0Ω))))
