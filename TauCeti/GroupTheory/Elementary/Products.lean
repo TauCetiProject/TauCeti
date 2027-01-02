@@ -67,6 +67,32 @@ theorem hyperelementaryPrimeProduct_def :
   · exact Finset.mem_filter
   · exact fun _ hp ↦ Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1
 
+/-- The elementary prime product is nonzero. -/
+@[simp] theorem elementaryPrimeProduct_ne_zero : elementaryPrimeProduct G ≠ 0 := by
+  classical
+  rw [elementaryPrimeProduct_def, Finset.prod_ne_zero_iff]
+  exact fun _ hp ↦ (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).ne_zero
+
+/-- The hyperelementary prime product is nonzero. -/
+@[simp] theorem hyperelementaryPrimeProduct_ne_zero : hyperelementaryPrimeProduct G ≠ 0 := by
+  classical
+  rw [hyperelementaryPrimeProduct_def, Finset.prod_ne_zero_iff]
+  exact fun _ hp ↦ (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).ne_zero
+
+/-- A prime divides the elementary product exactly when it occurs in the defining product. -/
+theorem _root_.Nat.Prime.dvd_elementaryPrimeProduct_iff {p : ℕ} (hp : p.Prime) :
+    p ∣ elementaryPrimeProduct G ↔
+      p ∈ (Nat.card G).primeFactors ∧ IsPElementary p G := by
+  rw [← mem_primeFactors_elementaryPrimeProduct,
+    Nat.mem_primeFactors_of_ne_zero elementaryPrimeProduct_ne_zero, and_iff_right hp]
+
+/-- A prime divides the hyperelementary product exactly when it occurs in the defining product. -/
+theorem _root_.Nat.Prime.dvd_hyperelementaryPrimeProduct_iff {p : ℕ} (hp : p.Prime) :
+    p ∣ hyperelementaryPrimeProduct G ↔
+      p ∈ (Nat.card G).primeFactors ∧ IsPHyperelementary p G := by
+  rw [← mem_primeFactors_hyperelementaryPrimeProduct,
+    Nat.mem_primeFactors_of_ne_zero hyperelementaryPrimeProduct_ne_zero, and_iff_right hp]
+
 /-- The elementary prime product divides the hyperelementary prime product. -/
 theorem elementaryPrimeProduct_dvd_hyperelementaryPrimeProduct :
     elementaryPrimeProduct G ∣ hyperelementaryPrimeProduct G := by
@@ -88,39 +114,68 @@ theorem elementaryPrimeProduct_eq_prod_primeFactors [IsCyclic G] :
   have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
   exact isPElementary_of_isCyclic p
 
+/-- The hyperelementary prime product of a cyclic group includes every distinct prime divisor of
+its order. -/
+theorem hyperelementaryPrimeProduct_eq_prod_primeFactors [IsCyclic G] :
+    hyperelementaryPrimeProduct G = ∏ p ∈ (Nat.card G).primeFactors, p := by
+  refine Nat.dvd_antisymm ?_ (elementaryPrimeProduct_eq_prod_primeFactors (G := G) ▸
+    elementaryPrimeProduct_dvd_hyperelementaryPrimeProduct)
+  classical
+  rw [hyperelementaryPrimeProduct_def]
+  exact Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ _)
+
+private theorem primeProduct_eq_one_iff [Finite G] {n : ℕ} (hn : n ≠ 0)
+    {P : ℕ → Prop} (hmem : ∀ {p}, p ∈ n.primeFactors ↔ p ∈ (Nat.card G).primeFactors ∧ P p)
+    (hcyclic : IsCyclic G → ∀ {p}, p ∈ (Nat.card G).primeFactors → P p)
+    (hnotdvd : ∀ {p}, p.Prime → ¬ p ∣ Nat.card G → P p → IsCyclic G) :
+    n = 1 ↔ Subsingleton G ∨ ¬ ∃ p, p.Prime ∧ P p := by
+  have hunit : n.primeFactors = ∅ ↔ n = 1 := by
+    simp [Nat.primeFactors_eq_empty, hn]
+  rw [← hunit, Finset.eq_empty_iff_forall_notMem]
+  constructor
+  · intro hempty
+    by_cases htrivial : Subsingleton G
+    · exact Or.inl htrivial
+    right
+    rintro ⟨p, hp, hP⟩
+    by_cases hd : p ∣ Nat.card G
+    · exact hempty p (hmem.mpr ⟨hp.mem_primeFactors hd Nat.card_pos.ne', hP⟩)
+    have hcard : Nat.card G ≠ 1 := fun h ↦ htrivial (Nat.card_eq_one_iff_unique.mp h).1
+    obtain ⟨q, hq, hqd⟩ := Nat.exists_prime_and_dvd hcard
+    have hqmem := hq.mem_primeFactors hqd Nat.card_pos.ne'
+    exact hempty q (hmem.mpr ⟨hqmem, hcyclic (hnotdvd hp hd hP) hqmem⟩)
+  · intro h p hp
+    obtain ⟨hcard, hP⟩ := hmem.mp hp
+    rcases h with htrivial | hnone
+    · simp [Nat.card_unique] at hcard
+    · exact hnone ⟨p, Nat.prime_of_mem_primeFactors hcard, hP⟩
+
 /-- The elementary prime product is one exactly when the finite group is trivial or fails to
 be elementary. -/
 @[simp] theorem elementaryPrimeProduct_eq_one_iff [Finite G] :
     elementaryPrimeProduct G = 1 ↔ Subsingleton G ∨ ¬ IsElementary G := by
-  classical
-  rw [elementaryPrimeProduct_def]
-  constructor
-  · intro h
-    by_cases htrivial : Subsingleton G
-    · exact Or.inl htrivial
-    right
-    intro he
-    obtain ⟨p, hp, hep⟩ := isElementary_def.mp he
-    have hcard : ∃ q, q ∈ (Nat.card G).primeFactors ∧ IsPElementary q G := by
-      by_cases hpd : p ∣ Nat.card G
-      · exact ⟨p, hp.mem_primeFactors hpd Nat.card_pos.ne', hep⟩
-      have : Fact p.Prime := ⟨hp⟩
-      have : IsCyclic G := hep.isPHyperelementary.isCyclic_of_not_dvd_card hpd
-      have hn : Nat.card G ≠ 1 :=
-        fun hn ↦ htrivial (Nat.card_eq_one_iff_unique.mp hn).1
-      obtain ⟨q, hq, hqd⟩ := Nat.exists_prime_and_dvd hn
-      have : Fact q.Prime := ⟨hq⟩
-      exact ⟨q, hq.mem_primeFactors hqd Nat.card_pos.ne', isPElementary_of_isCyclic q⟩
-    obtain ⟨q, hq, heq⟩ := hcard
-    exact (Nat.prime_of_mem_primeFactors hq).ne_one
-      (Nat.dvd_one.mp (h ▸ Finset.dvd_prod_of_mem _ (Finset.mem_filter.mpr ⟨hq, heq⟩)))
-  · rintro (htrivial | he)
-    · simp [Nat.card_unique]
-    · have hfilter : (Nat.card G).primeFactors.filter (fun p ↦ IsPElementary p G) = ∅ := by
-        apply Finset.eq_empty_iff_forall_notMem.mpr
-        intro p hp
-        obtain ⟨hq, hep⟩ := Finset.mem_filter.mp hp
-        exact he (isElementary_def.mpr ⟨p, Nat.prime_of_mem_primeFactors hq, hep⟩)
-      simp [hfilter]
+  rw [isElementary_def]
+  refine primeProduct_eq_one_iff elementaryPrimeProduct_ne_zero
+    mem_primeFactors_elementaryPrimeProduct ?_ ?_
+  · intro h p hp
+    have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
+    exact isPElementary_of_isCyclic p
+  · intro p hp hd he
+    have : Fact p.Prime := ⟨hp⟩
+    exact he.isPHyperelementary.isCyclic_of_not_dvd_card hd
+
+/-- The hyperelementary prime product is one exactly when the finite group is trivial or fails to
+be hyperelementary. -/
+@[simp] theorem hyperelementaryPrimeProduct_eq_one_iff [Finite G] :
+    hyperelementaryPrimeProduct G = 1 ↔ Subsingleton G ∨ ¬ IsHyperelementary G := by
+  rw [isHyperelementary_def]
+  refine primeProduct_eq_one_iff hyperelementaryPrimeProduct_ne_zero
+    mem_primeFactors_hyperelementaryPrimeProduct ?_ ?_
+  · intro h p hp
+    have : Fact p.Prime := ⟨Nat.prime_of_mem_primeFactors hp⟩
+    exact (isPElementary_of_isCyclic p).isPHyperelementary
+  · intro p hp hd he
+    have : Fact p.Prime := ⟨hp⟩
+    exact he.isCyclic_of_not_dvd_card hd
 
 end TauCeti
