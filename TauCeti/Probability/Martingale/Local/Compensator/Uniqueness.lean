@@ -24,6 +24,8 @@ Doléans measures are for real processes and a finite measure.
 
 ## Main statements
 
+The identities for the chosen `compensator` below hold up to indistinguishability.
+
 * `ProbabilityTheory.IsPredictableCompensator.indist`: two compensators of a process are
   indistinguishable.
 * `ProbabilityTheory.IsPredictableCompensator.compensator_indist`: every compensator of `A` is
@@ -149,31 +151,18 @@ theorem _root_.MeasureTheory.IsStronglyPredictable.compensator_indist_sub_bot
     compensator A 𝓕 P ≡ᵐ[P] (A - fun _ ↦ A ⊥) :=
   (hA.isPredictableCompensator_sub_bot hA_fv hA_int).compensator_indist
 
-/-- In discrete time, the compensator of an adapted process with integrable increments is the
-predictable part of its Doob decomposition. -/
+/-- In discrete time, the compensator of an adapted process with integrable increments is
+indistinguishable from the predictable part of its Doob decomposition. -/
 theorem _root_.MeasureTheory.StronglyAdapted.compensator_indist_predictablePart
     {𝓕 : Filtration ℕ mΩ} [SigmaFiniteFiltration P 𝓕] {A : ℕ → Ω → E}
     (hA : StronglyAdapted 𝓕 A) (hA_int : ∀ n, Integrable (A (n + 1) - A n) P) :
-    compensator A 𝓕 P ≡ᵐ[P] predictablePart A 𝓕 P := by
-  -- Apply the compensator theorem to `A - A 0`, which has the same predictable part as `A`.
-  have hB : StronglyAdapted 𝓕 (A - fun _ ↦ A 0) := fun n ↦
-    (hA n).sub ((hA 0).mono (𝓕.mono n.zero_le))
-  have hB_int (n : ℕ) : Integrable ((A - fun _ ↦ A 0 : ℕ → Ω → E) n) P := by
-    rw [show (A - fun _ ↦ A 0 : ℕ → Ω → E) n = ∑ k ∈ Finset.range n, (A (k + 1) - A k) from
-      (Finset.sum_range_sub A n).symm]
-    exact integrable_finsetSum' _ fun k _ ↦ hA_int k
-  have hBA : predictablePart (A - fun _ ↦ A 0) 𝓕 P = predictablePart A 𝓕 P := by
-    ext1 n
-    simp only [predictablePart, Pi.sub_apply, sub_sub_sub_cancel_right]
-  -- Then add back the constant local martingale `A 0`.
-  have h := (hB.isPredictableCompensator_predictablePart hB_int).add_isLocalMartingale
-    (isLocalMartingale_const_of_stronglyMeasurable (hA 0))
-  rw [sub_add_cancel, hBA] at h
-  exact h.compensator_indist
+    compensator A 𝓕 P ≡ᵐ[P] predictablePart A 𝓕 P :=
+  (hA.isPredictableCompensator_predictablePart hA_int).compensator_indist
 
 /-! ### Linear operations -/
 
-/-- The compensator of `c • A` is `c` times the compensator of `A`, whether or not `A` has one. -/
+/-- The compensator of `c • A` is indistinguishable from `c` times the compensator of `A`, whether
+or not `A` has one. -/
 theorem compensator_const_smul (c : ℝ) (A : ι → Ω → E) :
     compensator (c • A) 𝓕 P ≡ᵐ[P] c • compensator A 𝓕 P := by
   rcases eq_or_ne c 0 with rfl | hc
@@ -184,12 +173,14 @@ theorem compensator_const_smul (c : ℝ) (A : ι → Ω → E) :
     h ⟨c⁻¹ • C, by simpa only [inv_smul_smul₀ hc] using hC.const_smul c⁻¹⟩
   rw [compensator_of_not_exists h, compensator_of_not_exists h', smul_zero]
 
-/-- The compensator of `-A` is minus the compensator of `A`, whether or not `A` has one. -/
+/-- The compensator of `-A` is indistinguishable from minus the compensator of `A`, whether or not
+`A` has one. -/
 theorem compensator_neg (A : ι → Ω → E) :
     compensator (-A) 𝓕 P ≡ᵐ[P] -compensator A 𝓕 P := by
   simpa only [neg_smul, one_smul] using compensator_const_smul (P := P) (𝓕 := 𝓕) (-1) A
 
-/-- Adding a local martingale to a process does not change its compensator. -/
+/-- Adding a local martingale to a process does not change its compensator, up to
+indistinguishability. -/
 theorem compensator_add_isLocalMartingale (A : ι → Ω → E) (hM : IsLocalMartingale M 𝓕 P) :
     compensator (A + M) 𝓕 P ≡ᵐ[P] compensator A 𝓕 P := by
   by_cases h : ∃ C, IsPredictableCompensator A C 𝓕 P
@@ -201,16 +192,16 @@ theorem compensator_add_isLocalMartingale (A : ι → Ω → E) (hM : IsLocalMar
 
 namespace IsPredictableCompensator
 
-/-- If `A` and `B` have compensators, then the compensator of `A + B` is the sum of their
-compensators. -/
+/-- If `A` and `B` have compensators, then the compensator of `A + B` is indistinguishable from the
+sum of their compensators. -/
 theorem compensator_add (hC : IsPredictableCompensator A C 𝓕 P)
     (hD : IsPredictableCompensator B D 𝓕 P) :
     compensator (A + B) 𝓕 P ≡ᵐ[P] compensator A 𝓕 P + compensator B 𝓕 P :=
   (hC.isPredictableCompensator_compensator.add
     hD.isPredictableCompensator_compensator).compensator_indist
 
-/-- If `A` and `B` have compensators, then the compensator of `A - B` is the difference of their
-compensators. -/
+/-- If `A` and `B` have compensators, then the compensator of `A - B` is indistinguishable from the
+difference of their compensators. -/
 theorem compensator_sub (hC : IsPredictableCompensator A C 𝓕 P)
     (hD : IsPredictableCompensator B D 𝓕 P) :
     compensator (A - B) 𝓕 P ≡ᵐ[P] compensator A 𝓕 P - compensator B 𝓕 P :=
@@ -218,7 +209,7 @@ theorem compensator_sub (hC : IsPredictableCompensator A C 𝓕 P)
     hD.isPredictableCompensator_compensator).compensator_indist
 
 /-- If `A` has a compensator and `L` is a continuous linear map between Banach spaces, then the
-compensator of `L ∘ A` is `L` applied to the compensator of `A`. -/
+compensator of `L ∘ A` is indistinguishable from `L` applied to the compensator of `A`. -/
 theorem compensator_continuousLinearMap_comp (hC : IsPredictableCompensator A C 𝓕 P)
     (L : E →L[ℝ] F) :
     compensator (fun t ω ↦ L (A t ω)) 𝓕 P ≡ᵐ[P] fun t ω ↦ L (compensator A 𝓕 P t ω) :=

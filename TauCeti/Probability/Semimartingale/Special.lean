@@ -314,7 +314,8 @@ theorem _root_.MeasureTheory.StronglyAdapted.isSemimartingaleDecomposition_predi
     IsSemimartingaleDecomposition X (X - (fun _ ↦ X 0) - predictablePart X 𝓕 P)
       (predictablePart X 𝓕 P) 𝓕 P := by
   have hC : IsPredictableCompensator (X - fun _ ↦ X ⊥) (predictablePart X 𝓕 P) 𝓕 P := by
-    convert (hX.isPredictableCompensator_predictablePart hX_int).add_isLocalMartingale
+    convert (hX.isPredictableCompensator_predictablePart fun n ↦
+        (hX_int (n + 1)).sub (hX_int n)).add_isLocalMartingale
       (isLocalMartingale_const_of_stronglyMeasurable (hX ⊥).neg) using 1
     ext n ω
     simp [sub_eq_add_neg]
@@ -330,7 +331,8 @@ theorem IsSemimartingaleDecomposition.indist_predictablePart
     A ≡ᵐ[P] predictablePart X 𝓕 P :=
   h.indist_finiteVariation_of_isStronglyPredictable
     (hX.isSemimartingaleDecomposition_predictablePart hX_int) hA
-    (hX.isPredictableCompensator_predictablePart hX_int).isStronglyPredictable
+    (hX.isPredictableCompensator_predictablePart fun n ↦
+      (hX_int (n + 1)).sub (hX_int n)).isStronglyPredictable
 
 end Discrete
 
