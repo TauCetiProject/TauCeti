@@ -14,7 +14,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousDyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.LittlewoodPaley
@@ -61,16 +60,7 @@ the reconstruction fails for every nonzero such `u`, for instance a nonzero cons
 Modulo these, the reconstruction holds for **every** tempered distribution, even when the partial
 sums diverge. This is proved for the blocks of any smooth homogeneous dyadic partition in
 `TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.ModuloPolynomials`
-(`TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_add`). For the low-pass
-truncations it says that there are distributions `Qₐ` with spectrum `{0}` such that `Sₐ u - Qₐ → 0`
-(`TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`). Tested against
-`ψ`, the truncation is `Sₐ u ψ = 𝓕 u (φ (2^{-a} ·) • 𝓕⁻ ψ)`, and `𝓕 u` is bounded by Schwartz
-seminorms of some order `N`. Split `𝓕⁻ ψ = (𝓕⁻ ψ - P 𝓕⁻ ψ) + P 𝓕⁻ ψ`, where the continuous
-linear map `P` only sees the `N`-jet at the origin and `ψ - P ψ` is flat to order `N` there
-(`TemperedDistribution.exists_isVanishingOn_fourier_compl_singleton_and_sub_apply_eq`). The first
-part is flat to order `N` at the origin, so its products with the shrinking cutoffs `φ (2^{-a} ·)`
-tend to zero in the seminorms of order at most `N`. The second part defines `Qₐ`, which only sees
-the jet of `𝓕⁻ ψ` at the origin and so has spectrum `{0}`.
+(`TauCeti.IsHomogeneousDyadicPartition.exists_hasSum_fourierMultiplierCLM_add`).
 
 The main class of distributions that the decomposition does reconstruct is `Lᵖ`, `p < ∞`, on a
 nontrivial space. The truncation `Sₐ f` of `f ∈ Lᵖ` has spectrum in the ball of radius
@@ -166,9 +156,6 @@ carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
   reconstruction holds exactly when `Sₐ u → 0` as `a → -∞`, and
   `TemperedDistribution.isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock`:
   in general it holds modulo distributions with spectrum at the origin.
-* `TemperedDistribution.exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot`: for every tempered
-  distribution the low-pass truncations `Sₐ u` tend to `0` as `a → -∞` modulo distributions with
-  spectrum at the origin.
 * `TemperedDistribution.tendsto_sum_homogeneousLittlewoodPaleyBlock_of_ne_top`: every `Lᵖ`
   function, `p < ∞`, is the sum of its homogeneous blocks.
 * `TemperedDistribution.tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq`: for `1 < p < ∞`
@@ -671,31 +658,6 @@ theorem isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock
   rw [Metric.mem_closedBall, dist_zero_right] at hball
   rw [Metric.mem_ball, dist_zero_right]
   exact hball.trans_lt ha
-
-open Distribution in
-/-- **Low-pass truncations modulo spectrum at the origin.** For every tempered distribution `u`
-there are tempered distributions `Qₐ`, `a ∈ ℤ`, whose Fourier transforms vanish on `E \ {0}`, such
-that `Sₐ u - Qₐ → 0` as `a → -∞`, where `Sₐ u = 𝓕⁻ (φ (2^{-a} ·) • 𝓕 u)` is the low-pass
-truncation. -/
-theorem exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot (u : 𝓢'(E, F)) :
-    ∃ Q : ℤ → 𝓢'(E, F), (∀ a, IsVanishingOn (𝓕 (Q a) : 𝓢'(E, F)) {0}ᶜ) ∧
-      Tendsto (fun a : ℤ ↦
-        fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u - Q a) atBot (𝓝 0) := by
-  -- Tested against `ψ`, the truncation is `Sₐ u ψ = 𝓕 u (φ (2^{-a} ·) • 𝓕⁻ ψ)`, and `𝓕 u` has
-  -- some finite order `N`.
-  obtain ⟨N, hN⟩ := (𝓕 u : 𝓢'(E, F)).exists_tendsto_zero_of_tendsto_seminorm
-  -- `Qₐ` tests the truncation against the part of `𝓕⁻ ψ` carried by its jet of order `N` at `0`.
-  obtain ⟨P, R, hPflat, hR, hsub⟩ :=
-    exists_isVanishingOn_fourier_compl_singleton_and_sub_apply_eq (F := F) (0 : E) N
-  refine ⟨fun a ↦ R (fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u),
-    fun a ↦ hR _, PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 fun ψ ↦ ?_⟩
-  -- What remains is `𝓕 u` at the truncation of a function flat to order `N` at the origin.
-  have hscale : Tendsto (fun a : ℤ ↦ (2 : ℝ) ^ a) atBot (𝓝[>] 0) :=
-    TauCeti.tendsto_zpow_atBot_nhdsGT_zero_of_one_lt one_lt_two
-  refine (hN fun k n hn ↦
-    SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero hscale φ
-      (𝓕⁻ ψ - P (𝓕⁻ ψ)) (hPflat _) k hn).congr fun a ↦ ?_
-  rw [hsub, fourierMultiplierCLM_apply_apply, fourierInv_fourier_eq, fourier_apply]
 
 /-- **Blocks far below the spectrum vanish.** For every `a > 0` there is `L`, depending only on `φ`
 and `a`, such that if the Fourier transform of `u` vanishes on the open ball of radius `2^j a`,

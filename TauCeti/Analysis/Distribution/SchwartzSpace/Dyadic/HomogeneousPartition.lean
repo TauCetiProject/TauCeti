@@ -81,15 +81,17 @@ private theorem iteratedFDeriv_sum_smulLeftCLM_sub_zero (hψ : IsHomogeneousDyad
     iteratedFDeriv ℝ n (∑ j ∈ t, SchwartzMap.smulLeftCLM F (ψ j) f - f) 0 =
       -iteratedFDeriv ℝ n f 0 := by
   have h : ⇑(∑ j ∈ t, SchwartzMap.smulLeftCLM F (ψ j) f - f) =ᶠ[𝓝 0] -⇑f := by
-    filter_upwards [(eventually_all_finset t).2 fun j _ ↦ hψ.eventually_eq_zero j] with ξ hξ
+    filter_upwards [(eventually_all_finset t).2 fun j _ ↦ hψ.eventuallyEq_zero j] with ξ hξ
     rw [sub_apply, sum_apply, Finset.sum_eq_zero fun j hj ↦ ?_, zero_sub,
       Pi.neg_apply]
     rw [SchwartzMap.smulLeftCLM_apply_apply (hψ.hasTemperateGrowth j), hξ j hj, Pi.zero_apply,
       zero_smul]
   rw [(h.iteratedFDeriv ℝ n).eq_of_nhds, iteratedFDeriv_neg, Pi.neg_apply]
 
-/-- **High-frequency pieces of a Schwartz function.** For a homogeneous dyadic family `ψ`, every
-Schwartz seminorm of `ψⱼ f`, `j ≥ 0`, is at most `2^{-j}` times finitely many seminorms of `f`. -/
+/-- **High-frequency pieces of a Schwartz function.** For a homogeneous dyadic family `ψ`, the
+Schwartz seminorm `p_{k,n} = SchwartzMap.seminorm ℝ k n` of `ψⱼ f`, `j ≥ 0`, is at most
+`C 2^{-j}` times the sum of the seminorms `p_{k+1,i}(f)`, `i ≤ n`, with a constant `C` independent
+of `j` and `f`. -/
 theorem exists_seminorm_smulLeftCLM_le (hψ : IsHomogeneousDyadicFamily ψ) (k n : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ j : ℤ, 0 ≤ j → ∀ f : 𝓢(E, F),
       SchwartzMap.seminorm ℝ k n (SchwartzMap.smulLeftCLM F (ψ j) f) ≤
@@ -119,7 +121,8 @@ theorem exists_seminorm_smulLeftCLM_le (hψ : IsHomogeneousDyadicFamily ψ) (k n
 
 /-- **Low-frequency pieces of a flat Schwartz function.** Let `ψ` be a homogeneous dyadic family. If
 the derivatives of the Schwartz function `f` of order at most `n` vanish at the origin, then the
-Schwartz seminorms of `ψⱼ f`, `j ≤ 0`, of order `n` are at most `2^j` times a seminorm of `f`. -/
+Schwartz seminorm `p_{k,n} = SchwartzMap.seminorm ℝ k n` of `ψⱼ f`, `j ≤ 0`, is at most
+`C 2^j p_{0,n+1}(f)`, with a constant `C` independent of `j` and `f`. -/
 theorem exists_seminorm_smulLeftCLM_le_of_iteratedFDeriv_eq_zero
     (hψ : IsHomogeneousDyadicFamily ψ) (k n : ℕ) :
     ∃ C, 0 ≤ C ∧ ∀ j : ℤ, j ≤ 0 → ∀ f : 𝓢(E, F), (∀ i ≤ n, iteratedFDeriv ℝ i f 0 = 0) →

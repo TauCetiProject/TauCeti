@@ -11,10 +11,10 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Polynomial
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousPartition
-import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousDyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
+import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 
 /-!
@@ -96,7 +96,7 @@ theorem IsHomogeneousDyadicFamily.fourierMultiplierCLM_eq_zero_of_mem_polynomial
     (isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions.2 hu) fun ξ hξ h0 ↦ ?_
   rw [Set.mem_singleton_iff.1 h0] at hξ
   refine notMem_tsupport_iff_eventuallyEq.2 ?_ hξ
-  filter_upwards [hψ.eventually_eq_zero j] with η hη
+  filter_upwards [hψ.eventuallyEq_zero j] with η hη
   simp [hη]
 
 namespace IsHomogeneousDyadicPartition
@@ -165,7 +165,7 @@ private theorem exists_lowFrequencyPart (hψ : IsHomogeneousDyadicPartition ψ) 
   have hφ : (fun ξ ↦ (φ ξ : ℂ)).HasTemperateGrowth := Complex.hasTemperateGrowth_ofReal.comp
     (φ.hasCompactSupport.hasTemperateGrowth φ.contDiff)
   set v := fourierMultiplierCLM F (fun ξ ↦ (φ ξ : ℂ)) u
-  refine ⟨v, a, ha, fun j hj ↦ ?_, fun h hh ↦ ?_⟩
+  refine ⟨v, a, ha, fun j hj ↦ ?_, ?_⟩
   · have h0 : (fun ξ ↦ (φ ξ : ℂ)) * (fun ξ ↦ (ψ j ξ : ℂ)) = fun _ ↦ 0 := by
       funext ξ
       rcases eq_or_ne (ψ j ξ) 0 with h | h
@@ -179,15 +179,15 @@ private theorem exists_lowFrequencyPart (hψ : IsHomogeneousDyadicPartition ψ) 
     simp only [v]
     rw [fourierMultiplierCLM_fourierMultiplierCLM_apply hφ (hψ.hasTemperateGrowth_ofReal j), h0]
     simp
-  · have hφh : SchwartzMap.smulLeftCLM ℂ (fun ξ ↦ (φ ξ : ℂ)) h = h := by
-      ext ξ
-      rw [SchwartzMap.smulLeftCLM_apply_apply hφ]
-      by_cases hξ : ξ ∈ tsupport h
-      · simp [φ.one_of_mem_closedBall (ball_subset_closedBall (hh hξ))]
-      · simp [image_eq_zero_of_notMem_tsupport hξ]
-    simp only [v]
-    rw [fourier_sub, sub_apply, fourierMultiplierCLM_apply, fourier_fourierInv_eq,
-      TemperedDistribution.smulLeftCLM_apply_apply, hφh, sub_self]
+  · -- `φ = 1` on the ball of radius `a`, so `𝓕 (u - v) = 𝓕 u - φ 𝓕 u` has no support there.
+    have hsub := dsupport_sub_smulLeftCLM_subset (𝓕 u) hφ (isOpen_ball (x := 0) (ε := a))
+      fun ξ hξ ↦ by simp [φ.one_of_mem_closedBall (ball_subset_closedBall hξ)]
+    have heq : (𝓕 (u - v) : 𝓢'(E, F)) = 𝓕 u - smulLeftCLM F (fun ξ ↦ (φ ξ : ℂ)) (𝓕 u) := by
+      simp only [v]
+      rw [fourier_sub, fourierMultiplierCLM_apply, fourier_fourierInv_eq]
+    rw [heq]
+    exact (isVanishingOn_iff_disjoint_dsupport _ isOpen_ball).2
+      (Set.subset_compl_iff_disjoint_left.1 hsub)
 
 /-- **Homogeneous Littlewood–Paley reconstruction modulo polynomials.** Let `ψ` be a smooth
 homogeneous dyadic partition. For every tempered distribution `u` there are polynomials `Qⱼ`, zero
