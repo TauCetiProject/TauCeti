@@ -83,19 +83,25 @@ theorem reflect_sub_self_eq_sum {u v : W} (huv : cs.BruhatLE u v) :
 
 variable [DecidableEq W] in
 /-- Each coefficient below half the length difference is minus the sum of the product
-coefficients over entries with a strictly larger lower endpoint. -/
-theorem coeff_eq_neg_sum {u v : W} (huv : cs.BruhatLE u v)
-    {k : ℕ} (hk : 2 * k < cs.length v - cs.length u) :
+coefficients over entries with a strictly larger lower endpoint. For incomparable endpoints both
+sides vanish. -/
+theorem coeff_eq_neg_sum {u v : W} {k : ℕ} (hk : 2 * k < cs.length v - cs.length u) :
     (P u v).coeff k =
       -∑ a ∈ (cs.interval_finite u v).toFinset.erase u,
         (cs.rPolynomial u a * P a v).coeff k := by
   classical
+  by_cases huv : cs.BruhatLE u v
+  swap
+  · have hempty : (cs.interval_finite u v).toFinset = ∅ := by
+      ext a
+      simpa using fun hua hav ↦ huv (hua.trans hav)
+    simp [hP.zero_of_not_bruhatLE u v huv, hempty]
   have hne : u ≠ v := by
     rintro rfl
     simp at hk
   have hc := congrArg (fun f : ℤ[X] => f.coeff k) (hP.reflect_sub_self_eq_sum huv)
-  rw [coeff_reflect_sub_self_of_two_mul_lt (hP.degree_lt u v huv hne) hk,
-    finsetSum_coeff] at hc
+  have hdeg := hP.degree_lt u v huv hne
+  rw [coeff_reflect_sub_self_of_add_lt (by omega), finsetSum_coeff] at hc
   exact neg_eq_iff_eq_neg.mp hc
 
 /-- Every entry on a comparable pair has constant coefficient one. -/
@@ -111,7 +117,7 @@ theorem coeff_zero {u v : W} (huv : cs.BruhatLE u v) : (P u v).coeff 0 = 1 := by
     · subst v
       simp [hP.diagonal]
     have hlt := huv.length_lt_of_ne hne
-    rw [hP.coeff_eq_neg_sum huv (by omega)]
+    rw [hP.coeff_eq_neg_sum (by omega)]
     have hterm : ∀ a ∈ (cs.interval_finite u v).toFinset.erase u,
         (cs.rPolynomial u a * P a v).coeff 0 =
           (-1 : ℤ) ^ (cs.length a - cs.length u) := by

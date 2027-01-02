@@ -130,12 +130,9 @@ theorem convs_jFraction_eq_inv_mul_eval_reverse_div (hz : z ≠ 0) (n : ℕ) :
       z⁻¹ * ((corecursive α β n).reverse.eval z⁻¹ / (monicThreeTerm α β n).reverse.eval z⁻¹) := by
   rcases n with _ | n
   · simp
-  have hA := (corecursive α β (n + 1)).eval₂_inv_reverse_mul_pow (RingHom.id K) hz
-  have hB := (monicThreeTerm α β (n + 1)).eval₂_inv_reverse_mul_pow (RingHom.id K) hz
-  rw [natDegree_corecursive_succ] at hA
-  rw [natDegree_monicThreeTerm] at hB
-  simp only [eval₂_id] at hA hB
-  rw [convs_jFraction, ← hA, ← hB, pow_succ']
+  rw [convs_jFraction, eval_reverse_of_ne_zero _ (inv_ne_zero hz),
+    eval_reverse_of_ne_zero _ (inv_ne_zero hz), natDegree_corecursive_succ,
+    natDegree_monicThreeTerm, inv_inv, pow_succ]
   field_simp
 
 end Field

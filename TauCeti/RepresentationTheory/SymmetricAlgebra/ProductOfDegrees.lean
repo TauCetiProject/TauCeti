@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Pseudoreflection
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Molien
+import TauCeti.Algebra.Polynomial.XPow.Regular
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Charpoly.FixedSubmodule
 import TauCeti.LinearAlgebra.End.FiniteOrder
@@ -174,7 +175,8 @@ private theorem eq_one_of_mem_ker {g : G} (hg : g ∈ ρ.ker) {R : Polynomial K}
     R = 1 := by
   rw [(finrank_fixedSubmodule_eq_iff_mem_ker ρ).2 hg, MonoidHom.mem_ker.1 hg,
     LinearMap.charpoly_one, Polynomial.reverse_X_sub_one_pow] at hR
-  exact (mul_left_cancel₀ (pow_ne_zero _ Polynomial.one_sub_X_ne_zero) ((mul_one _).trans hR)).symm
+  exact (((Polynomial.isRegular_one_sub_X_pow (R := K) one_ne_zero).pow _).left
+    (by simpa only [pow_one, mul_one] using hR)).symm
 
 omit [Fintype G] in
 /-- For a pseudoreflection `s`, `det(1 - t s) = (1 - t) ^ (dim M - 1) * (1 - det(s) t)`. -/
@@ -186,7 +188,8 @@ private theorem eq_one_sub_det_mul_X {g : G} (hg : finrank K (M ⧸ (ρ g).fixed
     have := Submodule.finrank_quotient_add_finrank (ρ g).fixedSubmodule
     omega
   rw [hR] at h
-  exact mul_left_cancel₀ (pow_ne_zero _ Polynomial.one_sub_X_ne_zero) h
+  exact ((Polynomial.isRegular_one_sub_X_pow (R := K) one_ne_zero).pow _).left
+    (by simpa only [pow_one] using h)
 
 omit [Fintype G] in
 open scoped Classical in
