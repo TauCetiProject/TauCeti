@@ -148,11 +148,13 @@ theorem orbitLine_frobenius_apply (h : IsUnit (y.coeff 0 : A)) (x : R) :
 `ℛ^int`. -/
 theorem isGloballyEtale_orbitLine_zero (h : IsUnit (y.coeff 0 : A)) :
     isGloballyEtale hpow hπ hc (orbitLine hpow hπ hc hA' 0 y h) := by
-  rw [orbitLine, orbitMultiplier_zero]
-  -- The unit object of the full subcategory is the unit object of `FrobeniusModuleCat` by definition
-  -- of the monoidal structure of a full subcategory.
-  exact isGloballyEtale_twist (isGloballyEtale hpow hπ hc).prop_unit
-    (toIntegralRobbaUnit _ _ hπ hc.1 hc.2 hA' y h)
+  have h1 := isGloballyEtale_twist
+    ((isGloballyEtale hpow hπ hc).prop_unit) (toIntegralRobbaUnit _ _ hπ hc.1 hc.2 hA' y h)
+  rw [← orbitMultiplier_zero] at h1
+  rw [orbitLine]
+  -- The unit object of the full subcategory is the unit object of `FrobeniusModuleCat` by
+  -- definition of the monoidal structure of a full subcategory.
+  exact h1
 
 /-- The line for `m` is the twist by `π⁻ᵐ` of the globally étale line for `m = 0`. -/
 theorem orbitLine_obj_eq_twist (m : ℕ) (h : IsUnit (y.coeff 0 : A)) :

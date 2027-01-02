@@ -77,11 +77,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
 
-/-- The bounded ramified Witt vectors. -/
-local notation "Wᵇ" => boundedSubalgebra (π := π) (f := f)
-  (hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ)
-  (hpow.apply_algebraMap_le_one_of_algebraMap_eq_zero (le_of_eq Fact.out) hπ) hπ
-
 /-- The ring of functions on the punctured disc. -/
 local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
 

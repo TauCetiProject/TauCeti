@@ -54,7 +54,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hc : c ∈ Set.Ioo 0 1)
   {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1)
 
-local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
 
 /-- The relative Robba ring. -/
