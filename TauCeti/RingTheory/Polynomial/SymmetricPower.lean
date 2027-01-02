@@ -56,8 +56,8 @@ are separate later steps.
   `Sym.coeffEquiv_apply` naming its coordinates as the signed elementary symmetric
   functions, `Sym.coeffEquiv_symm_apply` describing the inverse as a root-taking map, and
   `Sym.coeffEquiv_symm_esymm` recovering a multiset from its elementary symmetric functions.
-* `Sym.exists_esymm_eq`: every tuple of values is the tuple of elementary symmetric functions of
-  some unordered `n`-tuple.
+* `Sym.exists_esymm_eq`: over an algebraically closed field, every tuple of values is the tuple of
+  elementary symmetric functions of some unordered `n`-tuple.
 * `Sym.ofEsymm`: the inverse chart in unsigned coordinates, the unordered tuple with prescribed
   elementary symmetric functions (`Sym.esymm_ofEsymm`, `Sym.esymm_ofEsymm_of_mem`), which they
   determine (`Sym.eq_ofEsymm_iff`, `Sym.ofEsymm_esymm`); `Sym.coeffEquiv_ofEsymm` gives its chart
@@ -82,16 +82,15 @@ are separate later steps.
 
 The geometry of `Sym^g(Σ)` that analytic Heegaard Floer theory starts from is its smooth complex
 structure, through elementary symmetric functions, together with the totally real tori `T_α`,
-`T_β`, after Ozsváth--Szabó ([arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.1).
-This file supplies the algebra the first of these rests on, the correspondence between an unordered
-tuple and its monic polynomial, and stops there; the linear algebra behind the second is
-`TauCeti.IsMaximalTotallyReal.finrank_eq_half` in
-`TauCeti/LinearAlgebra/TotallyReal/Finrank.lean`. Vieta's formulas,
-the root multiset of a split monic polynomial, the multiset-to-polynomial map itself, and the
-equivalence between monic polynomials of degree `n` and polynomials of degree `< n` are all
-Mathlib's (`Multiset.prod_X_sub_C_coeff`,
-`Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq`, `Polynomial.ofMultiset`,
-`Polynomial.monicEquivDegreeLT`); nothing is vendored here.
+`T_β`, after Ozsváth--Szabó ([arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.2 for the
+complex structure and §2.3 for the tori). This file supplies the algebra the first of these rests
+on, the correspondence between an unordered tuple and its monic polynomial, and stops there; the
+linear algebra behind the second is `TauCeti.IsMaximalTotallyReal.finrank_eq_half` in
+`TauCeti/LinearAlgebra/TotallyReal/Finrank.lean`. Vieta's formulas, the root multiset of a split
+monic polynomial, the multiset-to-polynomial map itself, and the equivalence between monic
+polynomials of degree `n` and polynomials of degree `< n` are all Mathlib's
+(`Multiset.prod_X_sub_C_coeff`, `Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq`,
+`Polynomial.ofMultiset`, `Polynomial.monicEquivDegreeLT`); nothing is vendored here.
 -/
 
 public section

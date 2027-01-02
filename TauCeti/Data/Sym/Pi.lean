@@ -22,7 +22,7 @@ its points came from which member, so `Sym.pi A` is parametrized by the product
 The case to keep in mind is the pair of tori `T_α = α₁ × ⋯ × α_g` and `T_β = β₁ × ⋯ × β_g` inside
 the symmetric power `Sym^g(Σ)` of a Heegaard surface, attached to the two systems of attaching
 curves of a Heegaard diagram (Ozsváth--Szabó, *Holomorphic disks and topological invariants for
-closed three-manifolds*, §2.1). The main result here describes their intersection: a point of
+closed three-manifolds*, §2.3). The main result here describes their intersection: a point of
 `T_α ∩ T_β` is exactly a **matching**, a bijection `σ` of the index set together with a point of
 `α_i ∩ β_{σ i}` for each `i`. Consequently `T_α ∩ T_β` is finite as soon as the curves meet
 finitely often, and its cardinality is the permanent of the matrix of intersection numbers
@@ -40,8 +40,8 @@ statements about `Sym.pi A` as a subspace of the topological symmetric power are
 
 * `Sym.pi`: the unordered tuples with one point in each member of the family, with
   `Sym.pi_nonempty_iff` recording when it is inhabited.
-* `Sym.mem_pi_iff` and `Sym.mem_pi_iff_card_filter`: membership, either through an
-  ordered presentation or as "exactly one point in each member".
+* `Sym.mem_pi_iff` and `Sym.mem_pi_iff_card_filter`: membership, either through an ordered
+  presentation or, for a pairwise disjoint family, as having exactly one point in each member.
 * `Sym.range_ofFn_map`: ordered tuples mapped pointwise by maps `f i` present exactly the tuples
   in `Sym.pi` of the ranges.
 * `Sym.disjoint_basepointDivisor_pi`: tuples through a point outside every member
@@ -50,19 +50,21 @@ statements about `Sym.pi A` as a subspace of the topological symmetric power are
   family, the unordered tuples in `Sym.pi A` are parametrized by `∀ i, ↥(A i)`.
 * `Sym.append_mem_pi_iff`: if every `A i` is disjoint from every `B j` and `s ∈ Sym.pi A`, then
   `s.append r ∈ Sym.pi (Fin.append A B)` exactly when `r ∈ Sym.pi B`.
-* `Sym.matchingTuple` and `Sym.piInterEquiv`: the unordered tuple of a matching,
-  and the resulting bijection between matchings and points of `pi A ∩ pi B`.
-* `Sym.matching_ext` and `Sym.matchingTuple_injective`: pointwise equality of
-  matchings and injectivity of the unordered-tuple representation.
-* `Sym.finite_pi_inter_pi` and `Sym.natCard_pi_inter_pi`: the intersection is
-  finite when the pairwise intersections are, with cardinality the permanent of the matrix of
-  their cardinalities.
+* `Sym.matchingTuple` and `Sym.piInterEquiv`: the unordered tuple of a matching, and, when `A` and
+  `B` are pairwise disjoint families, the resulting bijection between matchings and points of
+  `pi A ∩ pi B`.
+* `Sym.matching_ext` and `Sym.matchingTuple_injective`: matchings with the same chosen points are
+  equal when `B` is pairwise disjoint, and the unordered tuple determines the matching when both
+  families are.
+* `Sym.finite_pi_inter_pi` and `Sym.natCard_pi_inter_pi`: the intersection is finite when the
+  pairwise intersections are, and for pairwise disjoint families its cardinality is then the
+  permanent of the matrix of their cardinalities.
 
 ## References
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004), [arXiv:math/0101206](
-  https://arxiv.org/abs/math/0101206), §2.1.
+  https://arxiv.org/abs/math/0101206), §2.3 (the tori `T_α` and `T_β` in `Sym^g(Σ)`).
 -/
 
 public section
@@ -367,8 +369,9 @@ theorem finite_pi_inter_pi (hfin : ∀ i j, (A i ∩ B j).Finite) : (pi A ∩ pi
   exact Set.finite_coe_iff.1 (Finite.of_surjective _ matchingTuple_surjective)
 
 /-- **The number of common points of two tori is the permanent of the matrix of intersection
-numbers.** Summing over the matchings groups the common points by the permutation matching the
-members of the first family to those of the second.
+numbers**, for two pairwise disjoint families whose members meet pairwise in finite sets. Summing
+over the matchings groups the common points by the permutation matching the members of the first
+family to those of the second.
 
 For the attaching curves of a Heegaard diagram this counts the generators of the Heegaard Floer
 chain complex. -/
