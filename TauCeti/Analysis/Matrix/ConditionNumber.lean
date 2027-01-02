@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.SingularValues.ConditionNumber
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Normed.Ring.StableSequence
 public import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
@@ -37,6 +38,8 @@ each vector.
 * `Matrix.conditionNumber_eq_singularValues_div`: `κ(A) = σ₀ / σ_(N-1)`.
 * `Matrix.condTwo_eq_conditionNumber`: the rectangular and square definitions agree.
 * `Matrix.condTwo_smul` and `Matrix.condTwo_neg`: nonzero scaling and negation preserve the ratio.
+* `Matrix.condTwo_unitary_mul` and `Matrix.condTwo_mul_unitary`: multiplication by a unitary
+  matrix on either side preserves the ratio.
 * `Matrix.norm_toEuclideanLin_le_condTwo_mul`: relative error in the image of a vector.
 * `Matrix.le_norm_toEuclideanLin_add_of_norm_le`: lower bound on the perturbed norm.
 * `Matrix.rank_add_eq_card_of_condTwo_mul_lt_one`: preservation of full column rank.
@@ -156,6 +159,18 @@ theorem condTwo_smul {c : 𝕜} (hc : c ≠ 0) (A : Matrix m n 𝕜) :
 @[simp]
 theorem condTwo_neg (A : Matrix m n 𝕜) : (-A).condTwo = A.condTwo := by
   rw [← condTwo_toEuclideanLin, map_neg, LinearMap.condTwo_neg, condTwo_toEuclideanLin]
+
+/-- Left multiplication by a unitary matrix preserves the spectral condition number. -/
+@[simp]
+theorem condTwo_unitary_mul [DecidableEq m] (A : Matrix m n 𝕜) (U : unitaryGroup m 𝕜) :
+    ((U : Matrix m m 𝕜) * A).condTwo = A.condTwo := by
+  rw [condTwo_def, singularValues_toEuclideanLin_unitary_mul, condTwo_def]
+
+/-- Right multiplication by a unitary matrix preserves the spectral condition number. -/
+@[simp]
+theorem condTwo_mul_unitary (A : Matrix m n 𝕜) (V : unitaryGroup n 𝕜) :
+    (A * (V : Matrix n n 𝕜)).condTwo = A.condTwo := by
+  rw [condTwo_def, singularValues_toEuclideanLin_mul_unitary, condTwo_def]
 
 /-- The spectral condition number is nonnegative, including for deficient rank. -/
 theorem condTwo_nonneg (A : Matrix m n 𝕜) : 0 ≤ A.condTwo := by
