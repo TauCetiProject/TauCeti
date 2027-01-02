@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Closed
 public import TauCeti.CategoryTheory.Monoidal.Closed.Presentation
 
 /-!

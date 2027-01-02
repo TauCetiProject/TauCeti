@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Monoidal.Basic
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
-import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 
 /-!
 # Right duals of finite-dimensional Hopf algebra modules
@@ -225,18 +225,20 @@ instance exactPairingDual : ExactPairing M (of (k := k) (H := H) (Dual k H M)) :
 @[simp]
 theorem exactPairingDual_evaluation_hom :
     (ε_ M (of (k := k) (H := H) (Dual k H M))).hom = dualEval k H M :=
-  -- The comparisons of the inclusion of finite-dimensional modules are identities by definition.
-  (congrArg (fun φ => φ.hom) (Functor.mapExactPairing_evaluation
-    (F := FiniteHopfModuleCat.toHopfModuleCat k H) (FiniteHopfModuleCat.of M)
-      (FiniteHopfModuleCat.dual (FiniteHopfModuleCat.of M)))).trans rfl
+  -- By definition, this pairing is the image under the inclusion of the pairing of
+  -- finite-dimensional modules, whose evaluation is `dualEvaluation`.
+  (congrArg ModuleCat.Hom.hom (@ObjectProperty.ι_mapExactPairing_evaluation _ _ _ _ _ _ _
+    (FiniteHopfModuleCat.instExactPairingDual (FiniteHopfModuleCat.of M)))).trans
+    (FiniteHopfModuleCat.dualEvaluation_hom_hom (FiniteHopfModuleCat.of M))
 
 /-- The underlying map of the coevaluation of the contragredient is `dualCoeval`. -/
 @[simp]
 theorem exactPairingDual_coevaluation_hom :
     (η_ M (of (k := k) (H := H) (Dual k H M))).hom = dualCoeval k H M :=
-  -- As above, the comparisons are identities by definition.
-  (congrArg (fun φ => φ.hom) (Functor.mapExactPairing_coevaluation
-    (F := FiniteHopfModuleCat.toHopfModuleCat k H) (FiniteHopfModuleCat.of M)
-      (FiniteHopfModuleCat.dual (FiniteHopfModuleCat.of M)))).trans rfl
+  -- As above, where the pairing of finite-dimensional modules has coevaluation
+  -- `dualCoevaluation` by definition.
+  (congrArg ModuleCat.Hom.hom (@ObjectProperty.ι_mapExactPairing_coevaluation _ _ _ _ _ _ _
+    (FiniteHopfModuleCat.instExactPairingDual (FiniteHopfModuleCat.of M)))).trans
+    (FiniteHopfModuleCat.dualCoevaluation_hom_hom (FiniteHopfModuleCat.of M))
 
 end TauCeti.HopfModuleCat

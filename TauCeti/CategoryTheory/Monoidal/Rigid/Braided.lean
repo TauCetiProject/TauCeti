@@ -14,8 +14,14 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 The braiding turns an exact pairing `(X, X')` into an exact pairing `(X', X)`.
 Taking a right mate with respect to the original pairings and then with respect to these
-swapped pairings recovers the original morphism. This makes double duality natural even
-when the chosen dual of `X'` is not `X`.
+swapped pairings recovers the original morphism
+(`CategoryTheory.ExactPairing.rightMate_swap_rightMate`). This makes double duality natural even
+when the chosen dual of `X'` is not `X`. It also follows that the left mate with respect to the
+swapped pairings is the right mate with respect to the original ones
+(`CategoryTheory.ExactPairing.leftMate_swap`). The same cancellation holds for right mates in the
+other order (`CategoryTheory.ExactPairing.rightMate_rightMate_swap`) and for left mates in both
+(`CategoryTheory.ExactPairing.leftMate_swap_leftMate` and
+`CategoryTheory.ExactPairing.leftMate_leftMate_swap`).
 
 The swapped pairing is Mathlib's `CategoryTheory.BraidedCategory.exactPairing_swap`.
 The explicit-pairing statement `rightMate_swap_rightMate` follows the API proposed in
@@ -85,9 +91,11 @@ namespace CategoryTheory.ExactPairing
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
 
+-- Like `rightMate_leftMate`, this lemma and the three after `leftMate_swap` are also `simp↓`: they
+-- cancel before a lemma about the mates for particular pairings rewrites one of the two mates.
 /-- Taking a right mate and then a right mate with respect to the braided swapped pairings
 recovers the original morphism. No symmetry of the braiding is needed. -/
-@[simp]
+@[simp, simp↓]
 theorem rightMate_swap_rightMate {X X' Y Y' : C} (pX : ExactPairing X X')
     (pY : ExactPairing Y Y') (f : X ⟶ Y) :
     rightMate (exactPairing_swap Y Y') (exactPairing_swap X X') (rightMate pX pY f) = f := by
@@ -96,6 +104,44 @@ theorem rightMate_swap_rightMate {X X' Y Y' : C} (pX : ExactPairing X X')
   rw [rightMate_comp_evaluation, TauCeti.exactPairing_swap_evaluation,
     TauCeti.exactPairing_swap_evaluation, braiding_naturality_right_assoc,
     braiding_naturality_left_assoc, rightMate_comp_evaluation]
+
+-- Not `simp`: a lemma about the right mates for particular pairings could rewrite the right side,
+-- and then `rightMate_leftMate` no longer cancels it.
+/-- The left mate with respect to the braided swapped pairings is the right mate with respect to
+the original pairings. No symmetry of the braiding is needed. -/
+theorem leftMate_swap {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y')
+    (f : X ⟶ Y) :
+    leftMate (exactPairing_swap X X') (exactPairing_swap Y Y') f = rightMate pX pY f := by
+  have h := leftMate_rightMate (exactPairing_swap Y Y') (exactPairing_swap X X')
+    (rightMate pX pY f)
+  rwa [rightMate_swap_rightMate] at h
+
+/-- Taking a left mate with respect to the braided swapped pairings and then a left mate with
+respect to the original pairings recovers the original morphism. No symmetry of the braiding is
+needed. -/
+@[simp, simp↓]
+theorem leftMate_leftMate_swap {X X' Y Y' : C} (pX : ExactPairing X X')
+    (pY : ExactPairing Y Y') (f : X ⟶ Y) :
+    leftMate pY pX (leftMate (exactPairing_swap X X') (exactPairing_swap Y Y') f) = f := by
+  rw [leftMate_swap, leftMate_rightMate]
+
+/-- Taking a left mate with respect to the original pairings and then a left mate with respect to
+the braided swapped pairings recovers the original morphism. No symmetry of the braiding is
+needed. -/
+@[simp, simp↓]
+theorem leftMate_swap_leftMate {X X' Y Y' : C} (pX : ExactPairing X X')
+    (pY : ExactPairing Y Y') (g : Y' ⟶ X') :
+    leftMate (exactPairing_swap X X') (exactPairing_swap Y Y') (leftMate pY pX g) = g := by
+  rw [leftMate_swap, rightMate_leftMate]
+
+/-- Taking a right mate with respect to the braided swapped pairings and then a right mate with
+respect to the original pairings recovers the original morphism. No symmetry of the braiding is
+needed. -/
+@[simp, simp↓]
+theorem rightMate_rightMate_swap {X X' Y Y' : C} (pX : ExactPairing X X')
+    (pY : ExactPairing Y Y') (g : Y' ⟶ X') :
+    rightMate pX pY (rightMate (exactPairing_swap Y Y') (exactPairing_swap X X') g) = g := by
+  rw [← leftMate_swap pX pY, leftMate_rightMate]
 
 end CategoryTheory.ExactPairing
 
