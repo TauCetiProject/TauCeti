@@ -34,14 +34,15 @@ nonzero count comes from a point configuration whose components all have nonzero
 (`TauCeti.exists_mem_pointConfigurations_of_pointConfigurationCount_ne_zero`). If
 compatible candidates carry disjoint sets of points, the components of a point configuration
 partition the points (`TauCeti.sum_card_eq_card_of_mem_pointConfigurations`). With at least one
-point, the count in class zero vanishes (`TauCeti.pointConfigurationCount_zero`), and with
-infinitely many points the count vanishes in every class
-(`TauCeti.pointConfigurationCount_eq_zero_of_infinite`). With finitely many points and finitely many
-configurations, inclusion–exclusion over the sets of points writes the count through the points as
-an alternating sum of counts without points, over the candidates avoiding each set of points
-(`TauCeti.pointConfigurationCount_eq_sum_neg_one_pow`). As for the count without points, the count
-vanishes in a class `A` that is not good, `A · S < -1` for an exceptional sphere `S` counted only
-with multiplicity one (`TauCeti.pointConfigurationCount_eq_zero_of_apply_lt_neg_one`).
+point and candidates of positive area, the count in class zero vanishes
+(`TauCeti.pointConfigurationCount_zero`), and with infinitely many points the count vanishes in
+every class (`TauCeti.pointConfigurationCount_eq_zero_of_infinite`). With finitely many points and
+finitely many configurations, inclusion–exclusion over the sets of points writes the count through
+the points as an alternating sum of counts without points, over the candidates avoiding each set of
+points (`TauCeti.pointConfigurationCount_eq_sum_neg_one_pow`). As for the count without points, the
+count vanishes in a class `A` that is not good, `A · S < -1` for an exceptional sphere `S` which the
+other candidates meet nonnegatively and which is counted only with multiplicity one
+(`TauCeti.pointConfigurationCount_eq_zero_of_apply_lt_neg_one`).
 
 The geometry of curves through generic points supplies three numerical facts about the classes
 of the candidates in the intersection form `B` on integral homology, with canonical class `κ` and
@@ -228,14 +229,16 @@ section Nonneg
 variable (hnonneg : ∀ c ∈ s, 0 ≤ ω (cls c))
 include hnonneg
 
-/-- There is no point configuration in a class of negative area. -/
+/-- If all candidates have nonnegative area, there is no point configuration in a class of negative
+area. -/
 theorem pointConfigurations_eq_empty_of_area_neg (hA : ω A < 0) :
     pointConfigurations r cls pts s A = ∅ := by
   rw [pointConfigurations_eq_inter, compatibleConfigurations_eq_empty_of_area_neg hnonneg hA,
     Set.empty_inter]
 
-/-- **Finite cutoff**: candidates of area larger than that of `A` lie in no point configuration
-in class `A`. -/
+/-- **Finite cutoff**: if all candidates have nonnegative area, those of area larger than that of
+`A` lie in no point configuration in class `A`, so discarding them does not change the point
+configurations. -/
 theorem pointConfigurations_eq_of_area_lt (hts : t ⊆ s)
     (h : ∀ c ∈ s, c ∉ t → ω A < ω (cls c)) :
     pointConfigurations r cls pts t A = pointConfigurations r cls pts s A := by
@@ -254,8 +257,8 @@ theorem finite_pointConfigurations (hfin : {c ∈ s | ω (cls c) ≤ ω A}.Finit
     (pointConfigurations r cls pts s A).Finite :=
   (finite_compatibleConfigurations hpos hfin).subset pointConfigurations_subset
 
-/-- With at least one point there is no point configuration in class zero: the only
-configuration in class zero is empty, and it covers no point. -/
+/-- With at least one point and candidates of positive area, there is no point configuration in
+class zero: the only configuration in class zero is empty, and it covers no point. -/
 theorem pointConfigurations_zero [Nonempty P] : pointConfigurations r cls pts s 0 = ∅ := by
   rw [pointConfigurations_eq_inter, compatibleConfigurations_zero hpos]
   exact Set.eq_empty_of_forall_notMem fun l ⟨hl, hcov⟩ ↦ by
@@ -359,7 +362,7 @@ section Area
 
 variable {ω : H →+ ℝ}
 
-/-- With at least one point, the count in class zero vanishes. -/
+/-- With at least one point and candidates of positive area, the count in class zero vanishes. -/
 theorem pointConfigurationCount_zero [Nonempty P] (hpos : ∀ c ∈ s, 0 < ω (cls c)) :
     pointConfigurationCount r cls pts w s 0 = 0 := by
   rw [pointConfigurationCount_def, pointConfigurations_zero hpos, finsum_mem_empty]
@@ -367,14 +370,14 @@ theorem pointConfigurationCount_zero [Nonempty P] (hpos : ∀ c ∈ s, 0 < ω (c
 variable (hnonneg : ∀ c ∈ s, 0 ≤ ω (cls c))
 include hnonneg
 
-/-- The count vanishes in classes of negative area. -/
+/-- If all candidates have nonnegative area, the count vanishes in classes of negative area. -/
 theorem pointConfigurationCount_eq_zero_of_area_neg (hA : ω A < 0) :
     pointConfigurationCount r cls pts w s A = 0 := by
   rw [pointConfigurationCount_def, pointConfigurations_eq_empty_of_area_neg hnonneg hA,
     finsum_mem_empty]
 
-/-- **Finite cutoff**: discarding candidates of area larger than that of `A` does not change
-the count through the points in class `A`. -/
+/-- **Finite cutoff**: if all candidates have nonnegative area, discarding those of area larger than
+that of `A` does not change the count through the points in class `A`. -/
 theorem pointConfigurationCount_eq_of_area_lt (hts : t ⊆ s)
     (h : ∀ c ∈ s, c ∉ t → ω A < ω (cls c)) :
     pointConfigurationCount r cls pts w t A = pointConfigurationCount r cls pts w s A := by
@@ -498,13 +501,16 @@ theorem two_mul_card_le_of_mem_pointConfigurations
   rw [← Finset.mul_sum] at hcomp
   linarith
 
-/-- With more than `d(A) / 2` points, there is no point configuration in class `A`. -/
+/-- Under the hypotheses of `TauCeti.two_mul_card_le_of_mem_pointConfigurations`, with more than
+`d(A) / 2` points there is no point configuration in class `A`. -/
 theorem pointConfigurations_eq_empty_of_lt (hA : B A A - B κ A < 2 * Fintype.card P) :
     pointConfigurations r cls pts s A = ∅ :=
   Set.eq_empty_of_forall_notMem fun _ hl ↦
     hA.not_ge (two_mul_card_le_of_mem_pointConfigurations hint hind hgood hl)
 
-/-- **Vanishing for too many points**: the count through more than `d(A) / 2` points vanishes. -/
+/-- **Vanishing for too many points**: under the hypotheses of
+`TauCeti.two_mul_card_le_of_mem_pointConfigurations`, the count through more than `d(A) / 2` points
+vanishes. -/
 theorem pointConfigurationCount_eq_zero_of_lt [CommSemiring R] {w : ι → ℕ → R}
     (hA : B A A - B κ A < 2 * Fintype.card P) :
     pointConfigurationCount r cls pts w s A = 0 := by
