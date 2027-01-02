@@ -264,8 +264,8 @@ theorem isDefectlessIn_of_finite_integralClosure [Algebra.IsAlgebraic K L]
   obtain ⟨W, rfl⟩ := (extensionEquivMaximalSpectrum O).surjective m
   rw [Equiv.symm_apply_apply]
   have hW := W.val.valuationSubring_valuation
-  have : v.HasExtension W.val.valuation := ⟨(Valuation.isEquiv_iff_valuationSubring _ _).2 <| by
-    rw [Valuation.valuationSubring_comap, hW, W.property]⟩
+  have : v.HasExtension W.val.valuation :=
+    .of_comap_valuationSubring_eq (by rw [hW, W.property])
   have := (extensionEquivMaximalSpectrum O W).isMaximal
   have h : W.val.valuation.valuationSubring.IsCenteredAt
       (extensionEquivMaximalSpectrum O W).asIdeal := by

@@ -162,7 +162,7 @@ private theorem sum_normResidue_eq_sum_transfer (v : Valuation F ℤᵐ⁰) {ι 
   choose π hπ using fun i ↦ (hu ((w i).valuationSubring.comap (algebraMap K E)) (by
     rw [ValuationSubring.comap_comap_algebraMap, HasExtension.comap_valuationSubring_eq v])).exists
   have (j : κ) (i : {i // π i = j}) : (u j).HasExtension (w i) :=
-    ⟨(isEquiv_iff_valuationSubring _ _).2 <| by rw [valuationSubring_comap, ← hπ i, i.property]⟩
+    .of_comap_valuationSubring_eq (by rw [← hπ i, i.property])
   rw [← Fintype.sum_fiberwise π]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← hg j (fun i : {i // π i = j} ↦ w i) (fun A hA ↦ ?_) (fun i ↦ s i) (fun i ↦ hs i), map_sum]
@@ -479,12 +479,12 @@ theorem degreeMilnorResidue_transfer (w : Valuation E ℤᵐ⁰) [v.HasExtension
       (integralClosure v.valuationSubring E)).toLinearEquiv
   have hw (A : ValuationSubring E) (hA : A.comap (algebraMap F E) = v.valuationSubring) :
       w.valuationSubring = A := by
-    have : v.HasExtension A.valuation := ⟨(isEquiv_iff_valuationSubring _ _).2 <| by
-      rw [valuationSubring_comap, ValuationSubring.valuationSubring_valuation, hA]⟩
+    have : v.HasExtension A.valuation :=
+      .of_comap_valuationSubring_eq (by rw [ValuationSubring.valuationSubring_valuation, hA])
     have : w.HasExtension A.valuation := .of_isIntegral_valuationSubring v w A.valuation
     rw [← HasExtension.comap_valuationSubring_eq w A.valuation,
-      ValuationSubring.valuationSubring_valuation]
-    exact A.comap_id
+      ValuationSubring.valuationSubring_valuation, Algebra.algebraMap_self,
+      ValuationSubring.comap_id]
   simpa using degreeMilnorResidue_transfer_eq_sum v (fun _ : Unit ↦ w)
     (fun A hA ↦ ⟨(), hw A hA, fun _ _ ↦ rfl⟩) t ht (fun _ ↦ s) (fun _ ↦ hs) x
 

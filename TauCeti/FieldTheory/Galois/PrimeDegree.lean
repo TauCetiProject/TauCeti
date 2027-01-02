@@ -94,15 +94,14 @@ private theorem exists_isGalois_finrank_eq_of_isPGroup_of_finiteDimensional {F E
   have : H.Normal := Subgroup.NormalizerCondition.normal_of_coatom H
     Group.normalizerCondition_of_isNilpotent hH
   -- `M` is the subfield of `E` corresponding to `H`, and `φ` maps it onto the fixed field of `H`.
-  let H' : (Set.Ici φ.fieldRange.fixingSubgroup)ᵒᵈ := .toDual ⟨H, hle⟩
-  let M := φ.intermediateFieldEquivSubgroup.symm H'
-  have hM : φ.intermediateFieldEquivSubgroup M = H' := OrderIso.apply_symm_apply _ _
+  let M := φ.intermediateFieldEquivSubgroup.symm (.toDual ⟨H, hle⟩)
+  have hM : (OrderDual.ofDual (φ.intermediateFieldEquivSubgroup M)).val = H := by
+    rw [OrderIso.apply_symm_apply, OrderDual.ofDual_toDual]
   have : IsGalois F (M.map φ) := by
-    rw [← InfiniteGalois.normal_iff_isGalois, ← φ.coe_intermediateFieldEquivSubgroup_apply, hM]
-    exact this
+    rwa [← InfiniteGalois.normal_iff_isGalois, ← φ.coe_intermediateFieldEquivSubgroup_apply, hM]
   refine ⟨M, .of_algEquiv (M.equivMap φ).symm, ?_⟩
-  rw [← φ.index_intermediateFieldEquivSubgroup_apply, hM]
-  exact hG.isCoatom_iff_index_eq_prime.1 hH
+  rw [← φ.index_intermediateFieldEquivSubgroup_apply, hM,
+    hG.isCoatom_iff_index_eq_prime.1 hH]
 
 /-- Let `N / F` be a Galois extension whose Galois group is a `p`-group. Then every extension
 `E ≠ F` of `F` that embeds into `N` contains a Galois extension of `F` of degree `p`. -/

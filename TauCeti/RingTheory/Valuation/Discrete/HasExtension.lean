@@ -270,8 +270,8 @@ theorem exists_fin_hasExtension_surjective_and_existsUnique_valuationSubring_eq 
   have : Finite ι := (ValuationSubring.finite_setOf_comap_eq v.valuationSubring).to_subtype
   have key (A : ι) : ∃ w : Valuation E ℤᵐ⁰, v.HasExtension w ∧ Function.Surjective w ∧
       w.valuationSubring = A := by
-    have : v.HasExtension A.val.valuation := ⟨(isEquiv_iff_valuationSubring _ _).2 <| by
-      rw [valuationSubring_comap, ValuationSubring.valuationSubring_valuation, A.property]⟩
+    have : v.HasExtension A.val.valuation := .of_comap_valuationSubring_eq <| by
+      rw [ValuationSubring.valuationSubring_valuation, A.property]
     have := IsRankOneDiscrete.of_finite v A.val.valuation
     exact ⟨A.val.valuation.discreteNormalization, ⟨(isEquiv_comap_discreteNormalization v _).symm⟩,
       discreteNormalization_surjective _, by

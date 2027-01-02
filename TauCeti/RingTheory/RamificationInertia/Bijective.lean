@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.RingTheory.Localization.Ideal
 
 /-!
 # Residue degree and ramification index under a change of rings
@@ -104,12 +105,10 @@ include M
 has the same ramification index over `R` as its contraction to `S`. -/
 theorem ramificationIdx_under_of_isLocalization :
     (r.under S).ramificationIdx R = r.ramificationIdx R := by
-  by_cases hr : (r.under S).IsPrime
+  by_cases hr : r.IsPrime
   swap
   · rw [ramificationIdx_of_not_isPrime _ _ hr,
-      ramificationIdx_of_not_isPrime _ _ fun _ ↦ hr inferInstance]
-  have : r.IsPrime := (IsLocalization.isPrime_iff_isPrime_disjoint M T r).2
-    ⟨hr, (IsLocalization.disjoint_under_iff M T r).2 fun h ↦ hr.ne_top (by rw [h, under_top])⟩
+      ramificationIdx_of_not_isPrime _ _ (mt (IsLocalization.isPrime_under_iff M).1 hr)]
   have : Module.Flat S T := IsLocalization.flat T M
   have : Algebra.FormallyUnramified S T := .of_isLocalization M
   have : Algebra.EssFiniteType S T := .of_isLocalization _ M
@@ -118,11 +117,10 @@ theorem ramificationIdx_under_of_isLocalization :
 /-- **The residue degree is unchanged by localization**: an ideal of a localization `T` of `S`
 has the same residue degree over `R` as its contraction to `S`. -/
 theorem inertiaDeg_under_of_isLocalization : (r.under S).inertiaDeg R = r.inertiaDeg R := by
-  by_cases hr : (r.under S).IsPrime
+  by_cases hr : r.IsPrime
   swap
-  · rw [inertiaDeg_of_not_isPrime _ _ hr, inertiaDeg_of_not_isPrime _ _ fun _ ↦ hr inferInstance]
-  have : r.IsPrime := (IsLocalization.isPrime_iff_isPrime_disjoint M T r).2
-    ⟨hr, (IsLocalization.disjoint_under_iff M T r).2 fun h ↦ hr.ne_top (by rw [h, under_top])⟩
+  · rw [inertiaDeg_of_not_isPrime _ _ hr,
+      inertiaDeg_of_not_isPrime _ _ (mt (IsLocalization.isPrime_under_iff M).1 hr)]
   rw [inertiaDeg_tower (r.under S) r,
     inertiaDeg_eq_one_of_surjectiveOnStalks (RingHom.surjectiveOnStalks_of_isLocalization M T),
     mul_one]
