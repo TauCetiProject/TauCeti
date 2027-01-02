@@ -179,6 +179,23 @@ def map (f : A ⟶ D) : A.Section →ₗ[C(X, 𝕜)] D.Section where
 
 theorem map_comp (f : A ⟶ D) (g : D ⟶ C) : map (f ≫ g) = map g ∘ₗ map f := by ext; simp
 
+/-- The two ways round a commutative square of bundle morphisms act in the same way on sections. -/
+theorem map_map_of_comp_eq_comp {D' : FiniteRankAtlas 𝕜 X} {f : A ⟶ D} {g : D ⟶ C} {f' : A ⟶ D'}
+    {g' : D' ⟶ C} (h : f ≫ g = f' ≫ g') (s : A.Section) :
+    map g (map f s) = map g' (map f' s) := by
+  rw [← LinearMap.comp_apply, ← map_comp, h, map_comp, LinearMap.comp_apply]
+
+/-- The action of an isomorphism of bundles on sections is undone by that of its inverse. -/
+@[simp]
+theorem map_inv_map_hom (e : A ≅ D) (s : A.Section) : map e.inv (map e.hom s) = s := by
+  rw [← LinearMap.comp_apply, ← map_comp, e.hom_inv_id, map_id, LinearMap.id_apply]
+
+/-- The action of the inverse of an isomorphism of bundles on sections is undone by that of the
+isomorphism. -/
+@[simp]
+theorem map_hom_map_inv (e : A ≅ D) (s : D.Section) : map e.hom (map e.inv s) = s :=
+  map_inv_map_hom e.symm s
+
 @[simp] theorem map_add (f g : A ⟶ D) : map (f + g) = map f + map g := by ext; simp
 
 end Section

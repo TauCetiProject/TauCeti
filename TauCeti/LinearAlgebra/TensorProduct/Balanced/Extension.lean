@@ -524,6 +524,10 @@ theorem congr_tmul (θ : P ≃ₗ[R] P') (s : S) (p : P) :
     congr f θ (tmul f s p) = tmul f s (θ p) :=
   map_tmul _ s p
 
+/-- The isomorphism of extensions induced by `θ` is, as a linear map, the extension of `θ`. -/
+@[simp]
+theorem coe_congr (θ : P ≃ₗ[R] P') : (congr f θ).toLinearMap = map f θ.toLinearMap := (rfl)
+
 @[simp]
 theorem congr_symm (θ : P ≃ₗ[R] P') : (congr f θ).symm = congr f θ.symm := (rfl)
 
