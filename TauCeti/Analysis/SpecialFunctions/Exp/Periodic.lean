@@ -290,9 +290,8 @@ theorem one_sub_exp_two_pi_mul_I_mul_mem_slitPlane_iff {z : ℂ} :
       push_cast
       rw [show 2 * π * I * (z.im * I) = 2 * π * z.im * (I * I) by ring, I_mul_I]
       ring
-    rw [he, mem_slitPlane_iff] at h
-    simp only [sub_re, one_re, ofReal_re, sub_im, one_im, ofReal_im, sub_zero, ne_eq,
-      not_true_eq_false, or_false, sub_pos, Real.exp_lt_one_iff, neg_lt_zero] at h
+    rw [he] at h
+    simp [mem_slitPlane_iff, -ofReal_exp] at h
     nlinarith [Real.pi_pos]
   rcases h with h | hz
   · -- for `0 < Im z`, `exp (2 π i z)` lies in the open unit disc
@@ -301,8 +300,8 @@ theorem one_sub_exp_two_pi_mul_I_mul_mem_slitPlane_iff {z : ℂ} :
       positivity
     simpa [sub_eq_add_neg] using mem_slitPlane_of_norm_lt_one hn
   by_contra h
-  rw [mem_slitPlane_iff, not_or, not_lt, not_not, sub_re, one_re, sub_im, one_im, zero_sub,
-    neg_eq_zero] at h
+  simp only [mem_slitPlane_iff, sub_re, sub_im, one_re, one_im] at h
+  push Not at h
   set x := (cexp (2 * π * I * z)).re
   have hx : 0 < x := by linarith [h.1]
   -- `exp (2 π i z)` is the positive real number `x = exp (2 π i w)` with `w = -i t`,

@@ -65,7 +65,6 @@ poles.
 public section
 
 open Complex Complex.HadamardThreeLines Filter Real Set TauCeti.Complex.HadamardThreeLines
-open scoped Topology
 
 namespace TauCeti
 
@@ -79,17 +78,14 @@ private noncomputable def lerchSym (k : ℕ) (s a c : ℂ) : ℂ :=
   lerchZetaPrincipal s a c +
     (-1) ^ k * cexp (-2 * π * I * a) * lerchZetaPrincipal s (1 - a) (1 - c)
 
-private theorem mem_slitPlane_of_re_mem_Ioo {c : ℂ} (hc : c.re ∈ Ioo 0 1) : c ∈ slitPlane :=
-  mem_slitPlane_iff.mpr (Or.inl hc.1)
-
 private theorem analyticAt_lerchSym (k : ℕ) {s a c : ℂ} (ha : a.re ∈ Ioo 0 1)
     (hc : c.re ∈ Ioo 0 1) :
     AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => lerchSym k p.1 p.2.1 p.2.2) (s, a, c) := by
   have h₁ := analyticAt_lerchZetaPrincipal (s := s) (Or.inr (ne_intCast_of_mem_Ioo_zero_one ha))
-    (mem_slitPlane_of_re_mem_Ioo hc)
+    (mem_slitPlane_iff.mpr (Or.inl hc.1))
   have h₂ := analyticAt_lerchZetaPrincipal (s := s)
     (Or.inr (ne_intCast_of_mem_Ioo_zero_one (one_sub_mem_verticalStrip_iff.mpr ha)))
-    (mem_slitPlane_of_re_mem_Ioo (one_sub_mem_verticalStrip_iff.mpr hc))
+    (mem_slitPlane_iff.mpr (Or.inl (one_sub_mem_verticalStrip_iff.mpr hc).1))
   have hφ : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => (p.1, 1 - p.2.1, 1 - p.2.2)) (s, a, c) := by
     fun_prop
   exact h₁.add ((analyticAt_const.mul (by fun_prop)).mul (h₂.comp_of_eq hφ rfl))
@@ -120,13 +116,6 @@ private theorem realData_odd : RealData 1 completedLerchZetaOdd where
     ring
   functional_equation s a c := by simpa using completedLerchZetaOdd_functional_equation s a c
 
-private theorem Gammaℝ_add_natCast_ne_zero {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
-    Gammaℝ (s + k) ≠ 0 :=
-  Gammaℝ_ne_zero_of_re_pos (by simp only [add_re, natCast_re]; positivity)
-
-private theorem ofReal_ne_intCast {x : ℝ} (hx : x ∈ Ioo 0 1) (m : ℤ) : (x : ℂ) ≠ m := fun h =>
-  ne_intCast_of_mem_Ioo_zero_one hx m (by exact_mod_cast h)
-
 /-- For real `a, c ∈ (0, 1)` the symmetrized function is `Λr s a c / Γ_ℝ(s + k)` for every `s`. -/
 private theorem lerchSym_ofReal_eq_mul_inv {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (hΛ : RealData k Λr)
     {a c : ℝ} (ha : a ∈ Ioo 0 1) (hc : c ∈ Ioo 0 1) (s : ℂ) :
@@ -141,11 +130,13 @@ private theorem lerchSym_ofReal_eq_mul_inv {k : ℕ} {Λr : ℂ → ℝ → ℝ 
   -- both sides are entire in `s`, and they agree for real `s > 1`
   refine congrFun (hsym.eq_of_ofReal_gt_eq hΛ' (a := 1) fun t ht => ?_) s
   have hts : 1 < (t : ℂ).re := by simpa using ht
-  have hG : Gammaℝ (t + k) ≠ 0 := Gammaℝ_add_natCast_ne_zero (by linarith) k
+  have hG : Gammaℝ (t + k) ≠ 0 := Gammaℝ_add_natCast_ne_zero_of_re_pos (by linarith) k
   have h1a : (1 - a : ℝ) ∈ Ioo 0 1 := ⟨by linarith [ha.2], by linarith [ha.1]⟩
   rw [hΛ.eq_mul a c ha hc _ hts, lerchSym,
-    lerchZetaPrincipal_eq_lerchZeta hts (by simp) (ofReal_ne_intCast ha),
-    lerchZetaPrincipal_eq_lerchZeta hts (by simp) (by exact_mod_cast ofReal_ne_intCast h1a)]
+    lerchZetaPrincipal_eq_lerchZeta hts (by simp)
+      (fun m => mod_cast ne_intCast_of_mem_Ioo_zero_one ha m),
+    lerchZetaPrincipal_eq_lerchZeta hts (by simp)
+      (fun m => mod_cast ne_intCast_of_mem_Ioo_zero_one h1a m)]
   field_simp
 
 /-- The functional equation of the Gamma products for real `a, c ∈ (0, 1)`, off the poles. -/
@@ -159,22 +150,6 @@ private theorem fe_ofReal {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (hΛ : R
   push_cast at h
   rw [h, lerchSym_ofReal_eq_mul_inv hΛ ha hc, hΛ.functional_equation s a c]
   field_simp
-
-/-- Real points other than `1 / 2` accumulate at `1 / 2` inside `(0, 1)`. -/
-private theorem frequently_mem_Ioo : ∃ᶠ t : ℝ in 𝓝[≠] (1 / 2), t ∈ Ioo (0 : ℝ) 1 :=
-  (eventually_nhdsWithin_of_eventually_nhds (Ioo_mem_nhds (by norm_num) (by norm_num))).frequently
-
-/-- Two functions analytic at every point of the strip `0 < re a < 1` that agree at the real
-points of `(0, 1)` agree on the strip. -/
-private theorem eq_of_analyticAt_strip {f g : ℂ → ℂ}
-    (hf : ∀ a : ℂ, a.re ∈ Ioo 0 1 → AnalyticAt ℂ f a)
-    (hg : ∀ a : ℂ, a.re ∈ Ioo 0 1 → AnalyticAt ℂ g a) (h : ∀ t : ℝ, t ∈ Ioo 0 1 → f t = g t)
-    {a : ℂ} (ha : a.re ∈ Ioo 0 1) : f a = g a :=
-  DifferentiableOn.eqOn_of_frequently_ofReal_eq (Ω := verticalStrip 0 1)
-    (fun a ha => (hf a ha).differentiableAt.differentiableWithinAt)
-    (fun a ha => (hg a ha).differentiableAt.differentiableWithinAt)
-    (isOpen_verticalStrip 0 1) (convex_verticalStrip 0 1).isPreconnected (t₀ := 1 / 2)
-    (by norm_num) (frequently_mem_Ioo.mono h) ha
 
 /-- The functional equation of the Gamma products on the polycylinder, off the poles: the real
 equation continued by the identity theorem, first in `a` at real `c` and then in `c`. -/
@@ -200,12 +175,16 @@ private theorem fe_of_realData {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (h�
         (Gammaℝ (1 - s + k) * lerchSym k (1 - s) (1 - c) a) := by
     have hc' : (c : ℂ).re ∈ Ioo 0 1 := by simpa using hc
     have hφ (a : ℂ) : AnalyticAt ℂ (fun a : ℂ => (a, (c : ℂ))) a := by fun_prop
-    exact eq_of_analyticAt_strip (fun a ha => (hL ha hc').comp_of_eq (hφ a) rfl)
-      (fun a ha => (hR ha hc').comp_of_eq (hφ a) rfl) (fun t ht => fe_ofReal hΛ ht hc hs hs') ha
+    exact DifferentiableOn.eqOn_verticalStrip_of_ofReal_eq
+      (fun a ha => ((hL ha hc').comp_of_eq (hφ a) rfl).differentiableAt.differentiableWithinAt)
+      (fun a ha => ((hR ha hc').comp_of_eq (hφ a) rfl).differentiableAt.differentiableWithinAt)
+      (fun t ht => fe_ofReal hΛ ht hc hs hs') ha
   -- then complex `c`, by the identity theorem in `c`
   have hφ (c : ℂ) : AnalyticAt ℂ (fun c : ℂ => (a, c)) c := by fun_prop
-  exact eq_of_analyticAt_strip (fun c hc => (hL ha hc).comp_of_eq (hφ c) rfl)
-    (fun c hc => (hR ha hc).comp_of_eq (hφ c) rfl) (fun t ht => step₁ ht ha) hc
+  exact DifferentiableOn.eqOn_verticalStrip_of_ofReal_eq
+    (fun c hc => ((hL ha hc).comp_of_eq (hφ c) rfl).differentiableAt.differentiableWithinAt)
+    (fun c hc => ((hR ha hc).comp_of_eq (hφ c) rfl).differentiableAt.differentiableWithinAt)
+    (fun t ht => step₁ ht ha) hc
 
 /-- `e^{-2πia} L_k(s, 1 - a, 1 - c) = (-1)ᵏ L_k(s, a, c)` for the symmetrized function `L_k`. -/
 private theorem exp_mul_lerchSym_one_sub_one_sub (k : ℕ) (s a c : ℂ) :
@@ -243,7 +222,7 @@ private theorem completedAux_eq_mul {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ
   · exact completedAux_of_re_pos h a c
   · rw [completedAux_of_re_nonpos h]
     exact (fe_of_realData hΛ ha hc hs
-      (Gammaℝ_add_natCast_ne_zero (by simp only [sub_re, one_re]; linarith) k)).symm
+      (Gammaℝ_add_natCast_ne_zero_of_re_pos (by simp only [sub_re, one_re]; linarith) k)).symm
 
 private theorem completedAux_eq_reflected {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (hΛ : RealData k Λr)
     {s a c : ℂ} (ha : a.re ∈ Ioo 0 1) (hc : c.re ∈ Ioo 0 1) (hs : s.re < 1) :
@@ -251,8 +230,8 @@ private theorem completedAux_eq_reflected {k : ℕ} {Λr : ℂ → ℝ → ℝ �
       I ^ k * cexp (-2 * π * I * a * c) * (Gammaℝ (1 - s + k) * lerchSym k (1 - s) (1 - c) a) := by
   rcases lt_or_ge 0 s.re with h | h
   · rw [completedAux_of_re_pos h]
-    exact fe_of_realData hΛ ha hc (Gammaℝ_add_natCast_ne_zero h k)
-      (Gammaℝ_add_natCast_ne_zero (by simp only [sub_re, one_re]; linarith) k)
+    exact fe_of_realData hΛ ha hc (Gammaℝ_add_natCast_ne_zero_of_re_pos h k)
+      (Gammaℝ_add_natCast_ne_zero_of_re_pos (by simp only [sub_re, one_re]; linarith) k)
   · exact completedAux_of_re_nonpos h a c
 
 /-- The polycylinder `ℂ × {0 < re a < 1} × {0 < re c < 1}` in coordinates `(s, a, c)` is open. -/
@@ -268,7 +247,7 @@ private theorem analyticOnNhd_completedAux {k : ℕ} {Λr : ℂ → ℝ → ℝ 
   rcases lt_or_ge 0 s.re with hs | hs
   · -- on `0 < re s` the completed function is the Gamma product
     have hG : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => Gammaℝ (p.1 + k)) (s, a, c) :=
-      (analyticAt_Gammaℝ_of_ne_zero (Gammaℝ_add_natCast_ne_zero hs k)).comp_of_eq
+      (analyticAt_Gammaℝ_of_ne_zero (Gammaℝ_add_natCast_ne_zero_of_re_pos hs k)).comp_of_eq
         (by fun_prop : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => p.1 + k) (s, a, c)) rfl
     have hP : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => Gammaℝ (p.1 + k) * lerchSym k p.1 p.2.1 p.2.2)
         (s, a, c) := hG.mul (analyticAt_lerchSym k ha hc)
@@ -278,7 +257,7 @@ private theorem analyticOnNhd_completedAux {k : ℕ} {Λr : ℂ → ℝ → ℝ 
     exact (completedAux_of_re_pos hp _ _).symm
   · -- on `re s < 1` it is the reflected Gamma product
     have hG : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => Gammaℝ (1 - p.1 + k)) (s, a, c) :=
-      (analyticAt_Gammaℝ_of_ne_zero (Gammaℝ_add_natCast_ne_zero
+      (analyticAt_Gammaℝ_of_ne_zero (Gammaℝ_add_natCast_ne_zero_of_re_pos
         (s := 1 - s) (by simp only [sub_re, one_re]; linarith) k)).comp_of_eq
         (by fun_prop : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => 1 - p.1 + k) (s, a, c)) rfl
     have hφ : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => (1 - p.1, 1 - p.2.2, p.2.1)) (s, a, c) := by
@@ -322,11 +301,12 @@ private theorem completedAux_functional_equation {k : ℕ} {Λr : ℂ → ℝ �
 private theorem completedAux_ofReal {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (hΛ : RealData k Λr) (s : ℂ)
     {a c : ℝ} (ha : a ∈ Ioo 0 1) (hc : c ∈ Ioo 0 1) : completedAux k s a c = Λr s a c := by
   rcases lt_or_ge 0 s.re with h | h
-  · have hG := Gammaℝ_add_natCast_ne_zero h k
+  · have hG := Gammaℝ_add_natCast_ne_zero_of_re_pos h k
     rw [completedAux_of_re_pos h, lerchSym_ofReal_eq_mul_inv hΛ ha hc]
     field_simp
   · have h1c : (1 - c : ℝ) ∈ Ioo 0 1 := ⟨by linarith [hc.2], by linarith [hc.1]⟩
-    have hG := Gammaℝ_add_natCast_ne_zero (s := 1 - s) (by simp only [sub_re, one_re]; linarith) k
+    have hG := Gammaℝ_add_natCast_ne_zero_of_re_pos (s := 1 - s)
+      (by simp only [sub_re, one_re]; linarith) k
     have h' := lerchSym_ofReal_eq_mul_inv hΛ h1c ha (1 - s)
     push_cast at h'
     rw [completedAux_of_re_nonpos h, h', hΛ.functional_equation s a c]
@@ -451,13 +431,13 @@ theorem lerch_completed_functional_equations :
   have hdata (k : Fin 2) : RealData k.val (if k = 0 then completedLerchZetaEven
       else completedLerchZetaOdd) := by
     fin_cases k
-    · exact realData_even
-    · exact realData_odd
+    · simpa using realData_even
+    · simpa using realData_odd
   refine ⟨fun p => lerchZetaPrincipal p.1 p.2.1 p.2.2,
     fun k p => completedAux k.val p.1 p.2.1 p.2.2, ?_, ?_, fun k => ⟨?_, ?_, ?_⟩⟩
   · rw [hD]
     exact fun p hp => (analyticAt_lerchZetaPrincipal (Or.inr (ne_intCast_of_mem_Ioo_zero_one hp.1))
-      (mem_slitPlane_of_re_mem_Ioo hp.2)).differentiableAt.differentiableWithinAt
+      (mem_slitPlane_iff.mpr (Or.inl hp.2.1))).differentiableAt.differentiableWithinAt
   · exact fun p _ hp => (lerchZetaPrincipal_eq_lerchZeta_of_im_pos p.1 hp p.2.2).trans
       (lerchZeta_def _ _ _)
   · rw [hD]

@@ -291,9 +291,11 @@ theorem lerchPrincipal_eq_lerchSeries_of_norm_le_one {s z c : ℂ} (hs : 1 < s.r
   have hL : ContinuousAt (fun w => lerchLowered (s, w, c + reIndex c)) z :=
     ContinuousAt.comp (g := lerchLowered)
       (analyticAt_lerchLowered hz' (re_add_reIndex_pos c)).continuousAt (by fun_prop)
-  have hP : ContinuousAt (fun w => lerchPrincipal (s, w, c)) z :=
-    (continuous_finsetSum _ fun j _ => (continuous_pow j).mul continuous_const).continuousAt.add
-      ((continuous_pow _).continuousAt.mul hL)
+  have hP : ContinuousAt (fun w => lerchPrincipal (s, w, c)) z := by
+    simp only [lerchPrincipal]
+    exact (continuous_finsetSum _ fun j _ =>
+      (continuous_pow j).mul continuous_const).continuousAt.add
+        ((continuous_pow _).continuousAt.mul hL)
   -- both sides are continuous at `z` within the open disc, where they agree
   have hcl : z ∈ closure (ball (0 : ℂ) 1) := by
     rwa [closure_ball _ one_ne_zero, mem_closedBall_zero_iff]

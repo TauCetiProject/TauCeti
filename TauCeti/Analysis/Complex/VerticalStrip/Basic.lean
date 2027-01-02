@@ -20,6 +20,7 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Complex.HasPrimitives.Basic
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Basic.Complex.Basic
 
 /-!
@@ -29,7 +30,9 @@ Mathlib's three-lines theorem is stated on the open strip `verticalStrip a b` an
 strip `verticalClosedStrip a b`, the preimages of `Ioo a b` and `Icc a b` under `Complex.re`.
 This file records their membership criteria, behavior under reflection (including preservation of
 `DiffContOnCl` under the conjugated reflection `z ↦ a + b - conj z`,
-`DiffContOnCl.conj_comp_sub_conj_verticalStrip`), convexity, closure,
+`DiffContOnCl.conj_comp_sub_conj_verticalStrip`), convexity, closure, the identity theorem for
+holomorphic functions agreeing on the real segment
+(`DifferentiableOn.eqOn_verticalStrip_of_ofReal_eq`),
 their images in annuli under the translated exponential `w ↦ z₀ + exp w`, unique
 differentiability (`uniqueDiffOn_verticalClosedStrip`), vanishing of imaginary parts of iterated
 derivatives along the real segment for functions real-valued on `[a, b]`
@@ -157,6 +160,25 @@ theorem uniqueDiffOn_verticalClosedStrip (hab : a < b) :
   constructor <;> linarith
 
 end TauCeti.Complex.HadamardThreeLines
+
+section IdentityTheorem
+
+open Filter TauCeti.Complex.HadamardThreeLines
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- Two holomorphic functions on the open strip `verticalStrip a b` that agree at the real points
+of `(a, b)` agree on the strip. -/
+theorem DifferentiableOn.eqOn_verticalStrip_of_ofReal_eq {f g : ℂ → E} {a b : ℝ}
+    (hf : DifferentiableOn ℂ f (verticalStrip a b))
+    (hg : DifferentiableOn ℂ g (verticalStrip a b))
+    (h : ∀ t : ℝ, t ∈ Ioo a b → f t = g t) : EqOn f g (verticalStrip a b) := fun z hz =>
+  hf.eqOn_of_frequently_ofReal_eq hg (isOpen_verticalStrip a b)
+    (convex_verticalStrip a b).isPreconnected (t₀ := z.re) (by simpa using hz)
+    (eventually_nhdsWithin_of_eventually_nhds
+      (mem_of_superset (isOpen_Ioo.mem_nhds hz) h)).frequently hz
+
+end IdentityTheorem
 
 /-- If `f : ℂ → ℂ` is `C^n` on the closed vertical strip `verticalClosedStrip a b` (`a < b`)
 and real-valued on `[a, b]`, then every iterated derivative
