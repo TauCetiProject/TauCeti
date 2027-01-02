@@ -71,14 +71,14 @@ Reducedness after extending scalars to *any* algebraically closed field `L` suff
 * `TauCeti.isTranscendentalSeparable_of_isSeparablyGenerated`: a separably generated field
   extension is transcendentally separable.
 * `TauCeti.isGeometricallyReduced_of_map_pow_mul`: the criterion in characteristic `p` by an
-  additive map `φ` with `φ (a ^ p * x) = a * φ x`.
+  additive map `φ` with `φ (a ^ p * x) = a * φ x` and `φ 1 ≠ 0` that maps `k` into itself.
 * `Algebra.IsGeometricallyReduced.trans`: transitivity of geometric reducedness for field towers
   `k → E → F`.
 
 ## References
 
 * [The Stacks project, Tag 030W](https://stacks.math.columbia.edu/tag/030W)
-* [The Stacks project, Tag 037R](https://stacks.math.columbia.edu/tag/037R)
+* [The Stacks project, Tag 030U](https://stacks.math.columbia.edu/tag/030U)
 * S. Lang, *Introduction to Algebraic Geometry*, Chapter III, Section 1.
 -/
 
