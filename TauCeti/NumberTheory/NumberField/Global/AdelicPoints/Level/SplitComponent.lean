@@ -14,6 +14,7 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Algebra.Group.Strict
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -33,12 +34,12 @@ So `K_∞ / A_G(ℝ)^0` is isomorphic to `K_∞ ∩ G(𝔸_K)^1` as a topologica
 exactly when the other is.
 
 If `K_∞` contains `A_G(ℝ)^0` and is compact modulo it, then more is true, for every affine group `G`
-of finite type over `K`. The Harish-Chandra map is a proper map on `K_∞`, because it embeds
-`A_G(ℝ)^0` as a closed subgroup of `a_G`. So `K_∞ ∩ G(𝔸_K)^1` is compact, and `K_∞` is closed in
-`G(K_∞)`; this need not be assumed. The levels with this property are the products `C A_G(ℝ)^0` for
-the compact subgroups `C` of `G(K_∞)`. For `G` connected reductive they include the levels used for
-the arithmetic locally symmetric spaces of `G`, which are obtained by taking `C` maximal compact,
-and they satisfy the three conditions on `K_∞` in
+of finite type over `K`. The subgroup `K_∞` is closed in `G(K_∞)`, because `A_G(ℝ)^0` is; this need
+not be assumed. The Harish-Chandra map is a proper map on `K_∞`, because it embeds `A_G(ℝ)^0` as a
+closed subgroup of `a_G`. So `K_∞ ∩ G(𝔸_K)^1` is compact. The levels with this property are the
+products `C A_G(ℝ)^0` for the compact subgroups `C` of `G(K_∞)`. For `G` connected reductive they
+include the levels used for the arithmetic locally symmetric spaces of `G`, which are obtained by
+taking `C` maximal compact, and they satisfy the three conditions on `K_∞` in
 `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.ProperAction`: the subgroup `K_∞` is
 closed, `K_∞ ∩ G(𝔸_K)^1` is compact, and `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)`.
 
@@ -276,12 +277,8 @@ theorem isProperMap_harishChandra_of_infiniteSplitComponent_le_of_compactSpace_q
 /-- **A level which contains the split component and is compact modulo it is closed in `G(K_∞)`.**
 This holds for every affine group `G` of finite type over `K`; it need not be reductive. -/
 theorem isClosed_of_infiniteSplitComponent_le_of_compactSpace_quotient :
-    IsClosed (Kinf : Set (InfinitePoints K H)) := by
-  have h := isProperMap_of_comp_of_t2 (f := ((↑) : Kinf → InfinitePoints K H))
-    continuous_subtypeVal
-    ((continuous_harishChandra K H).comp (continuous_infiniteEmbed (R := 𝓞 K)))
-    (isProperMap_harishChandra_of_infiniteSplitComponent_le_of_compactSpace_quotient hA)
-  simpa using h.isClosedMap.isClosed_range
+    IsClosed (Kinf : Set (InfinitePoints K H)) :=
+  Subgroup.isClosed_of_le_of_compactSpace_quotient hA (isClosed_infiniteSplitComponent H)
 
 /-- **The kernel of the Harish-Chandra map on `K_∞` is compact.** Let `K_∞` contain `A_G(ℝ)^0` and
 be compact modulo it. Then the subgroup `K_∞ ∩ G(𝔸_K)^1` of `G(𝔸_K)` is compact. This holds for

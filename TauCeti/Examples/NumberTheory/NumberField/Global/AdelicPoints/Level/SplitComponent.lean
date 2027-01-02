@@ -12,7 +12,7 @@ import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
-# Archimedean levels of `𝔾ₘ` and of groups without rational characters
+# Examples of archimedean levels and the split component
 
 For `G = 𝔾ₘ` over `ℚ` the group of infinite points is `ℝ^×`, the split component `A_G(ℝ)^0` is the
 group of positive real numbers, and `G(ℝ) ∩ G(𝔸_ℚ)^1 = {±1}`.
@@ -24,6 +24,13 @@ group of positive real numbers, and `G(ℝ) ∩ G(𝔸_ℚ)^1 = {±1}`.
 
 If `G` is a group without nontrivial rational characters, for instance `SLₙ`, then `A_G(ℝ)^0` is
 trivial and the condition on `K_∞` is that it is compact.
+
+If `G` is any connected reductive group and `C` is a compact subgroup of `G(K_∞)`, then
+`K_∞ = C A_G(ℝ)^0` satisfies the three conditions of
+`TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.ProperAction`: it is closed, its
+norm-one part is compact, and it generates `G(𝔸_K)` together with `G(𝔸_K)^1`. So for a compact
+level `U` the rational points act properly discontinuously on `G(𝔸_K)/K_∞U`, and the level quotient
+is Hausdorff.
 -/
 
 public section

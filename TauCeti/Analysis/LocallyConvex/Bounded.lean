@@ -54,7 +54,7 @@ trivial (`AddMonoidHom.eq_zero_of_continuous_of_compactSpace`,
 `MonoidHom.eq_one_of_continuous_of_compactSpace`). For `E = ℝⁿ` this is the fact that a compact
 group has no nontrivial continuous homomorphism to a vector group. More generally, a continuous
 homomorphism which maps a cocompact subgroup into a closed subspace maps the whole group into it
-(`MonoidHom.toAdd_mem_of_compactSpace_quotient`).
+(`AddMonoidHom.mem_of_compactSpace_quotient`, `MonoidHom.toAdd_mem_of_compactSpace_quotient`).
 -/
 
 public section
@@ -195,7 +195,8 @@ end Bornology
 /-- **A homomorphism to a real topological vector space which maps a cocompact subgroup into a
 closed subspace maps the whole group into it.** Here the subgroup `A` of `G` is cocompact if `G ⧸ A`
 is compact; it need not be normal. For a compact group and the zero subspace this is
-`MonoidHom.eq_one_of_continuous_of_compactSpace`. -/
+`MonoidHom.eq_one_of_continuous_of_compactSpace`. The additive form is
+`AddMonoidHom.mem_of_compactSpace_quotient`. -/
 theorem MonoidHom.toAdd_mem_of_compactSpace_quotient {G E : Type*} [Group G] [TopologicalSpace G]
     [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousSMul ℝ E] {A : Subgroup G} [CompactSpace (G ⧸ A)] {f : G →* Multiplicative E}
@@ -210,6 +211,28 @@ theorem MonoidHom.toAdd_mem_of_compactSpace_quotient {G E : Type*} [Group G] [To
   have hb := (isCompact_range (hφ.quotient_lift hlift)).isVonNBounded (𝕜 := ℝ)
   rw [← Submodule.Quotient.mk_eq_zero]
   exact hb.eq_zero_of_forall_nsmul_mem fun n ↦ ⟨Quotient.mk _ (g ^ n), by simp [φ]⟩
+
+/-- **A homomorphism to a real topological vector space which maps a cocompact additive subgroup
+into a closed subspace maps the whole group into it.** This is the additive form of
+`MonoidHom.toAdd_mem_of_compactSpace_quotient`. For a compact group and the zero subspace it is
+`AddMonoidHom.eq_zero_of_continuous_of_compactSpace`. -/
+theorem AddMonoidHom.mem_of_compactSpace_quotient {G E : Type*} [AddGroup G] [TopologicalSpace G]
+    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] {A : AddSubgroup G} [CompactSpace (G ⧸ A)] {f : G →+ E}
+    (hf : Continuous f) {W : Submodule ℝ E} (hW : IsClosed (W : Set E))
+    (hA : ∀ a ∈ A, f a ∈ W) (g : G) : f g ∈ W := by
+  -- The coset space of `Multiplicative G` is the image of the compact space `G ⧸ A`.
+  have : CompactSpace (Multiplicative G ⧸ AddSubgroup.toSubgroup A) := by
+    have hlift (x y : G) (h : QuotientAddGroup.leftRel A x y) :
+        QuotientGroup.mk (s := AddSubgroup.toSubgroup A) (Multiplicative.ofAdd x) =
+          QuotientGroup.mk (Multiplicative.ofAdd y) :=
+      QuotientGroup.eq.2 <| show -x + y ∈ A from QuotientAddGroup.leftRel_apply.1 h
+    exact Function.Surjective.compactSpace
+      ((QuotientGroup.continuous_mk.comp continuous_ofAdd).quotient_lift hlift)
+      (QuotientGroup.mk_surjective.forall.2 fun x ↦ ⟨(x.toAdd : G ⧸ A), rfl⟩)
+  exact MonoidHom.toAdd_mem_of_compactSpace_quotient (A := AddSubgroup.toSubgroup A)
+    (f := AddMonoidHom.toMultiplicative f) (continuous_ofAdd.comp (hf.comp continuous_toAdd)) hW
+    (fun a ha ↦ hA a.toAdd ha) (Multiplicative.ofAdd g)
 
 /-- A lower semicontinuous seminorm on a real topological vector space is bounded on every compact
 convex set. The seminorm need not be continuous: the norm of a normed space is lower
