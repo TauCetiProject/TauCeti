@@ -22,6 +22,7 @@ public import TauCeti.RingTheory.Kaehler.DualDerivation
 -- unit conjugation; `Leibniz` supplies the Leibniz rule for the `p`-th iterate.
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.LinearAlgebra.Prod.Shear
 import TauCeti.RingTheory.Derivation.FirstOrder
 import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.Derivation.MapCoeffs
@@ -99,6 +100,8 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pow_expChar_apply_smul_of_leibniz`: if an operator `X` on an `A`-module satisfies the
   Leibniz rule along `D`, then `X ^ p` satisfies it along `D.pPow p` (for a commutative ring `R`
   and a commutative semiring `A`), as for the `p`-th power of a covariant or Lie derivative.
+* `Derivation.sum_antidiagonal_smul_of_leibniz`: the off-diagonal block of the `p`-th power of
+  a triangular Leibniz operator commutes with scalars, for `p` the exponential characteristic.
 * `Derivation.pPow_add`: Jacobson's formula `(D + E)^[p] = D^[p] + E^[p] + Λ_p(D, E)` (for
   commutative rings `R` and `A`).
 * `Derivation.instRestrictedLieAlgebra`: `Derivation R A A` is a restricted Lie algebra under
@@ -355,6 +358,31 @@ theorem pow_expChar_apply_smul_of_leibniz (p : ℕ) [ExpChar A p] [SMulCommClass
       mul_apply_eq_comp, LinearMap.smul_apply, one_apply_eq_self] at h
     rw [pPow_apply, h, add_sub_cancel]
   · simpa using hX a m
+
+/-- Let `X` and `Y` be `R`-linear operators on `A`-modules `M` and `N` satisfying the Leibniz rule
+`X (a • x) = a • X x + D a • x` (likewise `Y`) along the same derivation `D`, and let
+`H : M →ₗ[A] N`. In exponential characteristic `n + 1`, the map `x ↦ ∑ Y ^ i (H (X ^ j x))` over
+`i + j = n` commutes with scalars of `A`. -/
+theorem sum_antidiagonal_smul_of_leibniz {N : Type*} [AddCommGroup N] [Module A N]
+    [Module R N] [IsScalarTower R A M] [IsScalarTower R A N]
+    (D : Derivation R A A) (X : Module.End R M) (Y : Module.End R N)
+    (hX : ∀ a x, X (a • x) = a • X x + D a • x)
+    (hY : ∀ a y, Y (a • y) = a • Y y + D a • y)
+    (H : M →ₗ[A] N) (n : ℕ) [ExpChar A (n + 1)] (a : A) (x : M) :
+    (∑ i ∈ Finset.antidiagonal n, (Y ^ i.1) (H ((X ^ i.2) (a • x)))) =
+      a • ∑ i ∈ Finset.antidiagonal n, (Y ^ i.1) (H ((X ^ i.2) x)) := by
+  let T := Y.blockTriangular X (H.restrictScalars R)
+  have hl (b : A) (z : N × M) : T (b • z) = b • T z + D b • z := by
+    cases z
+    simp only [T, Module.End.blockTriangular_apply, LinearMap.coe_restrictScalars,
+      Prod.smul_mk, Prod.mk_add_mk, hX, hY, _root_.map_smul, smul_add, add_right_comm]
+  have hp (m : ℕ) (u : M) : (T ^ (m + 1)) (0, u) =
+      (∑ i ∈ Finset.antidiagonal m, (Y ^ i.1) (H ((X ^ i.2) u)), (X ^ (m + 1)) u) := by
+    simp only [T, Module.End.blockTriangular_pow_succ, Module.End.blockTriangular_apply,
+      LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.coe_restrictScalars, map_zero, zero_add]
+  have h := D.pow_expChar_apply_smul_of_leibniz (n + 1) hl a (0, x)
+  rw [Prod.smul_mk, smul_zero, hp, hp] at h
+  simpa only [Prod.fst_add, Prod.smul_fst, smul_zero, add_zero] using congrArg Prod.fst h
 
 end LeibnizCommutator
 

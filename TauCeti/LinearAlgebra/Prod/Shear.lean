@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.BigOperators.TriangularIterate
 
 /-!
 # Block upper triangular endomorphisms and shears of products
@@ -37,6 +39,7 @@ equivalence, for any module identified with `V × W` (`LinearEquiv.endExtensionE
   `b = 1`, and `x = 0`.
 * `Module.End.blockTriangular_mul`: composition of block upper triangular endomorphisms is block
   upper triangular.
+* `Module.End.blockTriangular_pow_succ` gives the upper right block of each positive power.
 * `Module.End.coe_inv_blockTriangularUnit`: the inverse of `blockTriangularUnit a b x` has blocks
   `a⁻¹`, `b⁻¹`, and `-(a⁻¹ ∘ₗ x ∘ₗ b⁻¹)`.
 * `LinearMap.shear_blockTriangular`: the shear by `s` conjugates the block map with upper right
@@ -95,6 +98,25 @@ theorem blockTriangular_mul (a a' : Module.End R V) (b b' : Module.End R W)
     a.blockTriangular b x * a'.blockTriangular b' x' =
       (a * a').blockTriangular (b * b') (a ∘ₗ x' + x ∘ₗ b') :=
   LinearMap.ext fun ⟨v, w⟩ ↦ by simp [add_assoc]
+
+/-- The power `blockTriangular a b x ^ (n + 1)` is block upper triangular with diagonal blocks
+`a ^ (n + 1)` and `b ^ (n + 1)` and upper right block `∑ a ^ i ∘ₗ x ∘ₗ b ^ j` over `i + j = n`. -/
+theorem blockTriangular_pow_succ (a : Module.End R V) (b : Module.End R W) (x : W →ₗ[R] V)
+    (n : ℕ) :
+    a.blockTriangular b x ^ (n + 1) =
+      (a ^ (n + 1)).blockTriangular (b ^ (n + 1))
+        (∑ i ∈ Finset.antidiagonal n, (a ^ i.1) ∘ₗ x ∘ₗ (b ^ i.2)) := by
+  -- `Function.iterate_triangular` has the two coordinates in the other order.
+  let T := fun z : W × V ↦ (b z.1, a z.2 + x z.1)
+  have hs : Function.Semiconj Prod.swap T (a.blockTriangular b x) := by
+    intro z
+    simp only [T, blockTriangular_apply, Prod.fst_swap, Prod.snd_swap, Prod.swap_prod_mk]
+  refine LinearMap.ext fun ⟨v, w⟩ ↦ ?_
+  rw [blockTriangular_apply, LinearMap.sum_apply, pow_apply_eq_iterate]
+  refine (hs.iterate_right (n + 1) (w, v)).symm.trans ?_
+  simpa only [T, LinearMap.comp_apply, pow_apply_eq_iterate, LinearMap.toAddMonoidHom_coe,
+    Prod.swap_prod_mk] using
+    congrArg Prod.swap (Function.iterate_triangular b a.toAddMonoidHom x n w v)
 
 /-- A block upper triangular endomorphism with unit diagonal blocks is a unit of
 `Module.End R (V × W)`. -/
