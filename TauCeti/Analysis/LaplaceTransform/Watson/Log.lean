@@ -41,6 +41,8 @@ with `Re α_s > 0` required only for `s < N`, and the remainder is bounded direc
 
 ## Main results
 
+* `TauCeti.norm_setIntegral_Ioc_le_of_norm_le_exp_neg_mul_rpow_mul_abs_log`: an integral over
+  `(0, δ]` whose integrand is dominated by a multiple of `e^{-xt} t^{a-1} |log t|`.
 * `TauCeti.norm_setIntegral_Ioc_exp_neg_mul_smul_log_smul_le`: the part near `0` of a
   logarithmically weighted Laplace integral.
 * `TauCeti.norm_integral_exp_neg_mul_smul_log_smul_le`: an explicit bound, split at `δ`.
@@ -66,6 +68,29 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- An integral over `(0, δ]` of a function that is at most `K e^{-xt} t^{a-1} |log t|` there, with
+`a > 0`, `x > 0` and `K ≥ 0`, has norm at most `K x^{-a} (M + Γ(a) |log x|)`, where
+`M = ∫₀^∞ e^{-u} u^{a-1} |log u| du`. -/
+theorem norm_setIntegral_Ioc_le_of_norm_le_exp_neg_mul_rpow_mul_abs_log {g : ℝ → E}
+    {a x δ K : ℝ} (ha : 0 < a) (hx : 0 < x) (hK : 0 ≤ K)
+    (hg : ∀ t ∈ Ioc 0 δ, ‖g t‖ ≤ K * (Real.exp (-x * t) * t ^ (a - 1) * |Real.log t|)) :
+    ‖∫ t in Ioc 0 δ, g t‖ ≤
+      K * (x ^ (-a) * ((∫ u in Ioi (0 : ℝ), Real.exp (-u) * u ^ (a - 1) * |Real.log u|) +
+        Real.Gamma a * |Real.log x|)) := by
+  have hA : IntegrableOn (fun t : ℝ => Real.exp (-x * t) * t ^ (a - 1) * |Real.log t|) (Ioi 0) :=
+    (Real.integrableOn_abs_log_pow_mul_rpow_mul_exp_neg_mul_Ioi (s := a - 1) (by linarith) hx
+      1).congr_fun (fun t _ => by ring) measurableSet_Ioi
+  calc _ ≤ ∫ t in Ioc 0 δ, K * (Real.exp (-x * t) * t ^ (a - 1) * |Real.log t|) :=
+        norm_integral_le_of_norm_le ((hA.mono_set Ioc_subset_Ioi_self).const_mul K)
+          (ae_restrict_of_forall_mem measurableSet_Ioc hg)
+    _ ≤ ∫ t in Ioi 0, K * (Real.exp (-x * t) * t ^ (a - 1) * |Real.log t|) := by
+        refine setIntegral_mono_set (hA.const_mul K) ?_ (Eventually.of_forall Ioc_subset_Ioi_self)
+        filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
+        positivity
+    _ ≤ _ := by
+        rw [integral_const_mul]
+        exact mul_le_mul_of_nonneg_left (integral_exp_neg_mul_rpow_mul_abs_log_le ha hx) hK
+
 /-- The part near `0` of a logarithmically weighted Laplace integral: if `‖G t‖ ≤ K t^{a-1}` on
 `(0, δ]` with `a > 0` and `K ≥ 0`, then for `x > 0`,
 `‖∫₀^δ e^{-xt} log t G(t) dt‖ ≤ K x^{-a} (M + Γ(a) |log x|)` with
@@ -75,25 +100,13 @@ theorem norm_setIntegral_Ioc_exp_neg_mul_smul_log_smul_le {G : ℝ → E} {a x �
     ‖∫ t in Ioc 0 δ, Real.exp (-x * t) • (Real.log t • G t)‖ ≤
       K * (x ^ (-a) * ((∫ u in Ioi (0 : ℝ), Real.exp (-u) * u ^ (a - 1) * |Real.log u|) +
         Real.Gamma a * |Real.log x|)) := by
-  have hA : IntegrableOn (fun t : ℝ => Real.exp (-x * t) * t ^ (a - 1) * |Real.log t|) (Ioi 0) :=
-    (Real.integrableOn_abs_log_pow_mul_rpow_mul_exp_neg_mul_Ioi (s := a - 1) (by linarith) hx
-      1).congr_fun (fun t _ => by ring) measurableSet_Ioi
-  calc _ ≤ ∫ t in Ioc 0 δ, K * (Real.exp (-x * t) * t ^ (a - 1) * |Real.log t|) := by
-        refine norm_integral_le_of_norm_le ((hA.mono_set Ioc_subset_Ioi_self).const_mul K) ?_
-        filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
-        rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
-        calc Real.exp (-x * t) * (|Real.log t| * ‖G t‖)
-            ≤ Real.exp (-x * t) * (|Real.log t| * (K * t ^ (a - 1))) := by
-              gcongr
-              exact hG t ht
-          _ = _ := by ring
-    _ ≤ ∫ t in Ioi 0, K * (Real.exp (-x * t) * t ^ (a - 1) * |Real.log t|) := by
-        refine setIntegral_mono_set (hA.const_mul K) ?_ (Eventually.of_forall Ioc_subset_Ioi_self)
-        filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-        positivity
-    _ ≤ _ := by
-        rw [integral_const_mul]
-        exact mul_le_mul_of_nonneg_left (integral_exp_neg_mul_rpow_mul_abs_log_le ha hx) hK
+  refine norm_setIntegral_Ioc_le_of_norm_le_exp_neg_mul_rpow_mul_abs_log ha hx hK fun t ht => ?_
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
+  calc Real.exp (-x * t) * (|Real.log t| * ‖G t‖)
+      ≤ Real.exp (-x * t) * (|Real.log t| * (K * t ^ (a - 1))) := by
+        gcongr
+        exact hG t ht
+    _ = _ := by ring
 
 /-- A bound for a logarithmically weighted Laplace integral, split at `δ ≥ 0`: if `a > 0`,
 `‖G t‖ ≤ K t^{a-1}` on `(0, δ]` with `K ≥ 0`, `t ↦ e^{-σt} log t G(t)` is integrable on `(0, ∞)`

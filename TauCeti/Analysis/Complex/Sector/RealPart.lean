@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
+import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
@@ -29,6 +30,9 @@ For `θ = π / 4` the closed and open sectors are `|Im z| ≤ Re z` and `|Im z| 
   `|arg z| ≤ θ`.
 * `TauCeti.tendsto_re_cobounded_inf_principal_abs_arg_le`: for `θ < π / 2`, `re z → +∞` as
   `z → ∞` in the sector `|arg z| ≤ θ`.
+* `Complex.tendsto_ofReal_atTop_cocompact_inf_sector`: for `δ ≤ 1`, the positive real axis tends
+  to infinity in the sector `δ |s| ≤ Re s`.
+* `Complex.tendsto_re_cocompact_inf_sector`: for `δ > 0`, `Re s → +∞` at infinity in that sector.
 * `Complex.sq_re_nonneg_iff`, `Complex.sq_re_pos_iff`: for `Re z ≥ 0`, the sign of `Re z²`
   decides membership in the closed and open sectors `|Im z| ≤ Re z` and `|Im z| < Re z`.
 * `Complex.re_pos_of_abs_im_le_re`: a nonzero point of the closed sector has positive real part.
@@ -61,6 +65,21 @@ theorem sq_re_pos_iff (hz : 0 ≤ z.re) : 0 < (z ^ 2).re ↔ |z.im| < z.re := by
 theorem re_pos_of_abs_im_le_re (hz : |z.im| ≤ z.re) (h0 : z ≠ 0) : 0 < z.re := by
   refine ((abs_nonneg _).trans hz).lt_of_ne' fun h ↦ h0 (Complex.ext h ?_)
   rwa [h, abs_nonpos_iff] at hz
+
+/-- For `δ ≤ 1`, the positive real axis tends to infinity within the closed sector
+`δ |s| ≤ Re s`. -/
+theorem tendsto_ofReal_atTop_cocompact_inf_sector {δ : ℝ} (hδ : δ ≤ 1) :
+    Tendsto (fun x : ℝ ↦ (x : ℂ)) atTop (cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}) := by
+  rw [← Metric.cobounded_eq_cocompact]
+  refine tendsto_inf.mpr ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.mpr ?_⟩
+  filter_upwards [eventually_ge_atTop 0] with x hx
+  simpa [abs_of_nonneg hx] using mul_le_of_le_one_left hx hδ
+
+/-- For `0 < δ`, the real part tends to `+∞` as `s → ∞` in the closed sector `δ |s| ≤ Re s`. -/
+theorem tendsto_re_cocompact_inf_sector {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto re (cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re}) atTop :=
+  tendsto_atTop_mono' _ (mem_inf_of_right (mem_principal_self _))
+    ((tendsto_norm_cocompact_atTop.mono_left inf_le_left).const_mul_atTop hδ)
 
 end Complex
 
