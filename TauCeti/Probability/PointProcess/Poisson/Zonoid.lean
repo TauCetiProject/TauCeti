@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Poisson.Hyperplane
+public import TauCeti.Probability.PointProcess.Poisson.Hyperplane.Basic
 import TauCeti.Analysis.Convex.SublinearSupport
 
 /-!

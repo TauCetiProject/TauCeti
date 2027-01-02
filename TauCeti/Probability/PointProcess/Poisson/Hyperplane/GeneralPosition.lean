@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Poisson.Hyperplane
+public import TauCeti.Probability.PointProcess.Poisson.Hyperplane.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Prod
 import TauCeti.Probability.PointProcess.Poisson.TupleNullSet
 
 /-!
@@ -17,7 +18,7 @@ surely the hyperplanes of the atoms of `N` are in general position: if finitely 
 give hyperplanes with a common point, then their normals `u` are linearly independent. In dimension
 `d`, more than `d` of the hyperplanes then have no common point.
 
-Nothing is assumed on `φ`: it may have atoms, so that many hyperplanes are parallel, and it may be
+Only σ-finiteness is assumed of `φ`. It may have atoms, giving parallel hyperplanes, or be
 concentrated on a subspace. Only the offsets `τ` matter, whose law has no atoms.
 
 The proof has two parts. If the normals of the parameters `p 0, …, p m` are dependent and the
@@ -66,25 +67,6 @@ private theorem linearIndependent_fst_of_mem {ι : Type*} {p : ι → E × ℝ} 
   · simp
   · simpa using hx i
 
-/-- When the normals of `q` are linearly independent, at most one offset `τ` makes `(u, τ)`
-together with `q` linearly dependent in `E × ℝ`. -/
-private theorem subsingleton_setOf_not_linearIndependent_cons {m : ℕ} {q : Fin m → E × ℝ}
-    (hq : LinearIndependent ℝ fun i ↦ (q i).1) (u : E) :
-    {τ : ℝ | ¬ LinearIndependent ℝ (Fin.cons (u, τ) q : Fin (m + 1) → E × ℝ)}.Subsingleton := by
-  have hq' : LinearIndependent ℝ q := LinearIndependent.of_comp (LinearMap.fst ℝ E ℝ) hq
-  intro s hs t ht
-  simp only [mem_ofPred_eq, linearIndependent_finCons, hq', true_and, not_not] at hs ht
-  -- The difference `(0, s - t)` is in the span of `q`, on which the first projection is injective.
-  have hd := Submodule.sub_mem _ hs ht
-  rw [Submodule.mem_span_range_iff_exists_fun] at hd
-  obtain ⟨c, hc⟩ := hd
-  have hc0 : ∀ i, c i = 0 := by
-    refine Fintype.linearIndependent_iff.1 hq c ?_
-    simpa [Prod.fst_sum] using congrArg Prod.fst hc
-  have := congrArg Prod.snd hc
-  simp only [hc0, zero_smul, Finset.sum_const_zero, Prod.snd_zero, Prod.snd_sub] at this
-  exact sub_eq_zero.1 this.symm
-
 variable (E) in
 /-- The exceptional tuples of parameters: they are linearly dependent in `E × ℝ`, while the normals
 of all parameters but the first are linearly independent. -/
@@ -127,7 +109,7 @@ private theorem pi_hyperplaneIntensity_exceptionalTuples (m : ℕ) :
       ((u, τ), q) = Fin.cons (u, τ) q := Fin.insertNth_zero' _ _
   refine Subsingleton.measure_zero (fun s hs t ht ↦ ?_) volume
   simp only [mem_preimage, hcons, cons_mem_exceptionalTuples] at hs ht
-  exact subsingleton_setOf_not_linearIndependent_cons hs.1 u hs.2 ht.2
+  exact LinearIndependent.subsingleton_setOf_not_linearIndependent_cons hs.1 u hs.2 ht.2
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure (E × ℝ)}
 

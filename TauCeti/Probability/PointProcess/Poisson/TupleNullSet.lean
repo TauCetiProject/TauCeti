@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
+import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.ProductKernel
 import TauCeti.Probability.PointProcess.Poisson.Law
@@ -30,9 +31,8 @@ law `Q = Λ / Λ(X)`, and any family of distinct indices picks a family of point
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_notMem_of_pi_eq_zero`: almost surely no family of
   distinct atoms lies in a given `Λ^ι`-null set.
-
-The case of pairs, for the measure `Λ ⊗ Λ` on `X × X`, is
-`TauCeti.Probability.IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero` specializes this to pairs
+  with the measure `Λ ⊗ Λ` on `X × X`.
 
 ## References
 
@@ -80,9 +80,8 @@ private theorem measurable_normalizeOr (Q : ProbabilityMeasure X) :
   have hu : Measurable fun μ : Measure X ↦ μ univ := Measure.measurable_coe .univ
   refine Measurable.subtype_mk (Measurable.ite ?_ ?_ measurable_const)
   · exact (hu (measurableSet_singleton 0).compl).inter (hu (measurableSet_singleton ∞).compl)
-  · refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
-    simpa only [smul_apply, smul_eq_mul, Pi.mul_def, Pi.inv_apply] using
-      hu.inv.mul (Measure.measurable_coe hs)
+  · simpa only [Measure.restrict_univ] using
+      Measure.measurable_inv_smul_restrict (X := X) MeasurableSet.univ
 
 /-- Let `Q` be a probability measure and `T` a `Q^ι`-null set of injective families. For the Poisson
 law with intensity `r Q`, almost every `μ` has the property that `T` is null for the power of the
@@ -139,14 +138,11 @@ private theorem ae_notMem_of_pi_eq_zero_of_isFiniteMeasure [IsFiniteMeasure Λ]
   · filter_upwards [h.ae_eq_zero_measure] with ω hω p hp hpT
     simp only [hω, Measure.mem_positiveSingletons_iff] at hp
     exact hatom hp hpT h0
-  have hu0 : Λ univ ≠ 0 := Measure.measure_univ_ne_zero.2 hΛ
-  have hu : Λ univ ≠ ∞ := measure_ne_top _ _
-  have hprob : IsProbabilityMeasure ((Λ univ)⁻¹ • Λ) :=
-    ⟨by simp [ENNReal.inv_mul_cancel hu0 hu]⟩
-  let Q : ProbabilityMeasure X := ⟨(Λ univ)⁻¹ • Λ, hprob⟩
-  have hΛQ : (((Λ univ).toNNReal : ℝ≥0) : ℝ≥0∞) • (Q : Measure X) = Λ := by
-    rw [ProbabilityMeasure.coe_mk, smul_smul, ENNReal.coe_toNNReal hu,
-      ENNReal.mul_inv_cancel hu0 hu, one_smul]
+  have : NeZero Λ := ⟨hΛ⟩
+  let Q : ProbabilityMeasure X := ⟨(Λ univ)⁻¹ • Λ, inferInstance⟩
+  have hΛQ : ((Λ univ).toNNReal : ℝ≥0∞) • (Q : Measure X) = Λ := by
+    rw [ProbabilityMeasure.coe_mk, ← join_finitePoissonLaw, ← Measure.finitePoissonLawOf_def,
+      Measure.join_finitePoissonLawOf]
   have hP := isPoissonRandomMeasure_finitePoissonLaw (Λ univ).toNNReal (Q : Measure X)
   rw [hΛQ] at hP
   have hlaw := ae_finitePoissonLaw_pi_normalizeOr (Λ univ).toNNReal Q hT hinj
@@ -191,5 +187,20 @@ theorem IsPoissonRandomMeasure.ae_notMem_of_pi_eq_zero [SigmaFinite Λ] [Measura
   rw [Measure.mem_positiveSingletons_iff,
     Measure.restrict_eq_self _ (singleton_subset_iff.2 hi)]
   exact (Measure.mem_positiveSingletons_iff _ _).1 (hatom i)
+
+/-- **Distinct atoms avoid null sets of pairs.** For a Poisson random measure `N` with σ-finite
+intensity `Λ` on a space with measurable diagonal, and a set `B` of pairs with
+`(Λ ⊗ Λ)(B) = 0`, almost surely no two distinct atoms `x ≠ y` of `N` form a pair `(x, y) ∈ B`. -/
+theorem IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero [SigmaFinite Λ] [MeasurableEq X]
+    (h : IsPoissonRandomMeasure P N Λ) {B : Set (X × X)} (hB : Λ.prod Λ B = 0) :
+    ∀ᵐ ω ∂P, ∀ x ∈ (N ω).positiveSingletons, ∀ y ∈ (N ω).positiveSingletons, x ≠ y →
+      (x, y) ∉ B := by
+  have h0 := (measurePreserving_finTwoArrow Λ).measure_preimage_equiv B
+  filter_upwards [h.ae_notMem_of_pi_eq_zero (h0.trans hB)] with ω hω x hx y hy hxy
+  refine hω ![x, y] (Matrix.injective_pair_iff_ne.mpr hxy) ?_
+  intro i
+  fin_cases i
+  · exact hx
+  · exact hy
 
 end TauCeti.Probability
