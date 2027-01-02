@@ -22,10 +22,13 @@ This file records that continuous linear maps commute with Mathlib's circle inte
 interval `[-π, π]` instead of `[0, 2π]`, and shows that for `f` continuous on a closed disc the
 circle integrals over the concentric circles depend continuously on the radius up to the
 boundary circle. By periodicity of `circleMap` a circle integral may also be computed over
-any parameter interval `[a, a + 2π]`.
+any parameter interval `[a, a + 2π]`. Multiplication by a continuous weight without zeros on the
+circle does not change circle integrability.
 
 ## Main results
 
+* `circleIntegrable_continuousOn_smul_iff`: `g • f` is circle integrable exactly when `f` is, for a
+  weight `g` that is continuous and has no zeros on the circle.
 * `ContinuousLinearMap.circleIntegral_comp_comm`: continuous linear maps commute with circle
   integrals.
 * `circleIntegral.integral_zero`: the circle integral of the zero function is `0`.
@@ -55,6 +58,15 @@ public section
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- Multiplying by a weight `g` that is continuous and has no zeros on the circle `sphere c |R|`
+does not change circle integrability. -/
+theorem circleIntegrable_continuousOn_smul_iff {𝕜 G : Type*} [NormedDivisionRing 𝕜]
+    [NormedAddCommGroup G] [Module 𝕜 G] [IsBoundedSMul 𝕜 G] {g : ℂ → 𝕜} {f : ℂ → G} {c : ℂ} {R : ℝ}
+    (hg : ContinuousOn g (Metric.sphere c |R|)) (hg₀ : ∀ z ∈ Metric.sphere c |R|, g z ≠ 0) :
+    CircleIntegrable (fun z ↦ g z • f z) c R ↔ CircleIntegrable f c R :=
+  ⟨fun h ↦ (circleIntegrable_congr fun z hz ↦ inv_smul_smul₀ (hg₀ z hz) (f z)).1
+    (h.fun_continuousOn_smul (hg.inv₀ hg₀)), fun h ↦ h.fun_continuousOn_smul hg⟩
 
 /-- Continuous linear maps commute with circle integrals. -/
 theorem ContinuousLinearMap.circleIntegral_comp_comm [CompleteSpace E] [CompleteSpace F]

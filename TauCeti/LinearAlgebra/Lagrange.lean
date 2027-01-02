@@ -158,6 +158,8 @@ squares.
 * `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
   coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
   the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
+* `Lagrange.sum_nodalWeight_mul_inv_sub`: the partial fraction expansion
+  `∑ i ∈ s, wᵢ (c - v i)⁻¹ = (∏ i ∈ s, (c - v i))⁻¹` at distinct nodes, with the nodal weights `wᵢ`.
 * `Lagrange.nodalWeight_univ_succ` and `Lagrange.nodalWeight_univ_castSucc`: the nodal weights of
   nodes `x : Fin (n + 2) → F` in terms of those of `Fin.tail x` and of `Fin.init x`.
 * `Lagrange.nodalWeight_mul_eval_nodal_pos`: for nodes `y` strictly interlacing `x`,
@@ -1001,6 +1003,20 @@ theorem coeff_interpolate_card_sub_one (r : ι → F) :
     (interpolate s v r).coeff (#s - 1) = ∑ i ∈ s, r i * nodalWeight s v i := by
   rw [interpolate_apply, finsetSum_coeff]
   exact sum_congr rfl fun i hi ↦ by rw [coeff_C_mul, coeff_basis_card_sub_one hi]
+
+/-- **Partial fractions for a product of distinct linear factors.** For a nonempty family of
+distinct nodes `v i` and a point `c` that is not a node,
+`∑ i ∈ s, wᵢ (c - v i)⁻¹ = (∏ i ∈ s, (c - v i))⁻¹`, where `wᵢ = ∏_{j ≠ i} (v i - v j)⁻¹` is the
+nodal weight. -/
+theorem sum_nodalWeight_mul_inv_sub (hv : Set.InjOn v s) (hs : s.Nonempty) {c : F}
+    (hc : ∀ i ∈ s, c ≠ v i) :
+    ∑ i ∈ s, nodalWeight s v i * (c - v i)⁻¹ = (∏ i ∈ s, (c - v i))⁻¹ := by
+  have h := sum_eval_div_sub_mul_eval_derivative_nodal (F := 1) hv hc (by simpa using hs)
+  simp only [eval_one, one_div, eval_nodal] at h
+  rw [← neg_inj, ← h, ← sum_neg_distrib]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [nodalWeight_eq_eval_derivative_nodal hi, mul_inv, ← neg_sub c (v i), inv_neg, neg_mul,
+    mul_comm]
 
 /-- The nodal weight of a node other than the first, in terms of the nodal weights of the nodes
 without the first. -/

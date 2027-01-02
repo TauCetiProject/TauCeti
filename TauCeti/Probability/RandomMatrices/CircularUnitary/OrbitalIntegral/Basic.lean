@@ -15,7 +15,9 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Instances.Matrix
@@ -50,10 +52,16 @@ value at `w = 1`.
 * `Matrix.unitaryOrbitalIntegral_unitary_conj_left`,
   `Matrix.unitaryOrbitalIntegral_unitary_conj_right`: invariance under unitary conjugation of either
   matrix.
+* `Matrix.unitaryOrbitalIntegral_add_smul_one_left`,
+  `Matrix.unitaryOrbitalIntegral_add_smul_one_right`: adding `c • 1` to one matrix multiplies
+  `I(A, B)` by `exp (c t)`, where `t` is the trace of the other.
+* `Matrix.unitaryOrbitalIntegral_vecMulVec_eq_integral`: for an outer product `A = x yᵀ`, the
+  integral is that of `exp (y ⬝ U B U⋆ x)`.
 * `Matrix.continuous_unitaryOrbitalIntegral`, `Matrix.differentiable_unitaryOrbitalIntegral`: joint
   continuity, and holomorphy in parameters of the second matrix.
-* `Matrix.unitaryOrbitalIntegral_eq_diagonal_right`: `B` may be replaced by the diagonal matrix of
-  any enumeration of its eigenvalues.
+* `Matrix.unitaryOrbitalIntegral_eq_diagonal_right`,
+  `Matrix.unitaryOrbitalIntegral_eq_diagonal_left`: either matrix may be replaced by the diagonal
+  matrix of any enumeration of its eigenvalues.
 * `Matrix.unitaryOrbitalIntegral_congr_charpoly`: `I(A, B)` depends only on the characteristic
   polynomials of `A` and `B`.
 
@@ -122,6 +130,59 @@ theorem unitaryOrbitalIntegral_smul_left_eq_integral (t : ℂ) (A B : Matrix ι 
       ∫ U : unitaryGroup ι ℂ, exp (t * (A * U.val * B * star U.val).trace)
         ∂haarProb (unitaryGroup ι ℂ) := by
   simp only [unitaryOrbitalIntegral_def, Matrix.smul_mul, trace_smul, smul_eq_mul]
+
+/-- Adding a scalar matrix `c • 1` to the first matrix multiplies the unitary orbital integral by
+`exp (c tr B)`. -/
+theorem unitaryOrbitalIntegral_add_smul_one_left (c : ℂ) (A B : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral (A + c • 1) B = exp (c * B.trace) * unitaryOrbitalIntegral A B := by
+  have h (U : unitaryGroup ι ℂ) : (U.val * B * star U.val).trace = B.trace := by
+    simpa only [Unitary.conjStarAlgAut_apply] using trace_conjStarAlgAut (S := ℂ) U B
+  simp only [unitaryOrbitalIntegral_def, ← integral_const_mul, ← exp_add]
+  refine integral_congr_ae (.of_forall fun U ↦ congrArg exp ?_)
+  simp only [Matrix.add_mul, trace_add, Matrix.smul_mul, Matrix.one_mul, trace_smul, smul_eq_mul, h,
+    add_comm]
+
+/-- Adding a scalar matrix `c • 1` to the second matrix multiplies the unitary orbital integral by
+`exp (c tr A)`. -/
+theorem unitaryOrbitalIntegral_add_smul_one_right (c : ℂ) (A B : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral A (B + c • 1) = exp (c * A.trace) * unitaryOrbitalIntegral A B := by
+  rw [unitaryOrbitalIntegral_comm A, unitaryOrbitalIntegral_add_smul_one_left,
+    unitaryOrbitalIntegral_comm B]
+
+/-- The unitary orbital integral of a scalar matrix `c • 1` and `B` is `exp (c tr B)`. -/
+@[simp]
+theorem unitaryOrbitalIntegral_smul_one_left (c : ℂ) (B : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral (c • 1) B = exp (c * B.trace) := by
+  simpa using unitaryOrbitalIntegral_add_smul_one_left c 0 B
+
+/-- The unitary orbital integral of `A` and a scalar matrix `c • 1` is `exp (c tr A)`. -/
+@[simp]
+theorem unitaryOrbitalIntegral_smul_one_right (c : ℂ) (A : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral A (c • 1) = exp (c * A.trace) := by
+  rw [unitaryOrbitalIntegral_comm, unitaryOrbitalIntegral_smul_one_left]
+
+/-- The unitary orbital integral of the identity matrix and `B` is `exp (tr B)`. -/
+@[simp]
+theorem unitaryOrbitalIntegral_one_left (B : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral 1 B = exp B.trace := by
+  simpa only [one_smul, one_mul] using unitaryOrbitalIntegral_smul_one_left 1 B
+
+/-- The unitary orbital integral of `A` and the identity matrix is `exp (tr A)`. -/
+@[simp]
+theorem unitaryOrbitalIntegral_one_right (A : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral A 1 = exp A.trace := by
+  rw [unitaryOrbitalIntegral_comm, unitaryOrbitalIntegral_one_left]
+
+/-- The orbital integral of the outer product `x yᵀ` and `B` is the integral of the exponential of
+the bilinear form `y ⬝ᵥ (U B U⋆) *ᵥ x`. For `y = star x` it is the quadratic form of `B` at the
+vector `U⋆ x`. -/
+theorem unitaryOrbitalIntegral_vecMulVec_eq_integral (x y : ι → ℂ) (B : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral (vecMulVec x y) B =
+      ∫ U : unitaryGroup ι ℂ, exp (y ⬝ᵥ (U.val * B * star U.val) *ᵥ x)
+        ∂haarProb (unitaryGroup ι ℂ) := by
+  rw [unitaryOrbitalIntegral_def]
+  refine integral_congr_ae (.of_forall fun U ↦ congrArg exp ?_)
+  simp only [Matrix.mul_assoc, dotProduct_mulVec_eq_trace_vecMulVec_mul]
 
 /-- A scalar factor may be moved from one matrix to the other. -/
 theorem unitaryOrbitalIntegral_smul_left (c : ℂ) (A B : Matrix ι ι ℂ) :
@@ -262,6 +323,14 @@ theorem unitaryOrbitalIntegral_eq_diagonal_right (A : Matrix ι ι ℂ) {B : Mat
   rw [← unitaryOrbitalIntegral_reindex e, ← unitaryOrbitalIntegral_unitary_conj_right _ _ (star U),
     ← h, unitaryOrbitalIntegral_eq_diagonal_diag _ hU, hdiag, ← unitaryOrbitalIntegral_reindex e A]
   simp only [reindex_apply, submatrix_diagonal_equiv]
+
+/-- The first matrix of a unitary orbital integral may be replaced by the diagonal matrix of any
+enumeration of its eigenvalues. -/
+theorem unitaryOrbitalIntegral_eq_diagonal_left {A : Matrix ι ι ℂ} {a : ι → ℂ}
+    (ha : A.IsEigenvalueEnumeration a) (B : Matrix ι ι ℂ) :
+    unitaryOrbitalIntegral A B = unitaryOrbitalIntegral (diagonal a) B := by
+  rw [unitaryOrbitalIntegral_comm A B, unitaryOrbitalIntegral_eq_diagonal_right B ha,
+    unitaryOrbitalIntegral_comm B (diagonal a)]
 
 /-- **The unitary orbital integral depends on its arguments only through their characteristic
 polynomials.** -/

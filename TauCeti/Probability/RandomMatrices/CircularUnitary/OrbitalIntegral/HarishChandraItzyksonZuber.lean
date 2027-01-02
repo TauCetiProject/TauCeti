@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Matrix.Exponential.AlternantQuotient
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.OrbitalIntegral.Basic
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Calculus.FDeriv.Det.Vandermonde
 import TauCeti.Analysis.Complex.ExpPolynomial.Growth
 import TauCeti.Analysis.Matrix.DeterminantBound.Alternant
@@ -22,6 +23,7 @@ import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Reproducing
 import TauCeti.Probability.RandomMatrices.CircularUnitary.OrbitalIntegral.Reproducing
 import TauCeti.Probability.RandomMatrices.Ginibre.Eigenvalues
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Perfect
 
 /-!
 # The Harish-Chandra–Itzykson–Zuber integral
@@ -58,6 +60,21 @@ Expand the determinant. The reproducing formula on `ℂⁿ` evaluates the term o
 `sign σ · F(a ∘ σ) = F(a)`, since `F` is alternating. So `(∏_{k<n} k!) S(B) = Δ(a) I(A, B)`, and
 multiplying by `Δ(b)` gives the formula.
 
+## Recursion in the matrix size
+
+The formula says nothing about `I(A, B)` when an eigenvalue of `A` or of `B` is repeated. Expanding
+its determinant along one row gives a recursion that allows repeated eigenvalues of `A`. In size
+`n + 1`, for distinct `b₀, …, bₙ` and any index `p`,
+
+`∏_{i ≠ p} (a_p - aᵢ) I(diag a, diag b) = n! ∑ⱼ wⱼ exp(a_p bⱼ) I(diag a^(p), diag b^(j))`,
+
+where `a^(p)` is `a` without `a_p`, `b^(j)` is `b` without `bⱼ`, and `wⱼ = ∏_{i ≠ j} (bⱼ - bᵢ)⁻¹`.
+Indeed each minor is the determinant in the formula of size `n`, and the Vandermonde determinant of
+`a^(p)` is a common factor. It cancels for distinct `aᵢ`, and the result extends to all `aᵢ` by
+continuity. For distinct `bⱼ`, the quotients of Vandermonde determinants that remain are the weights
+`wⱼ`. The recursion determines `I(diag a, diag b)` from the integrals of size `n` if `a_p` differs
+from all the other `aᵢ`, which may coincide with each other.
+
 ## Main results
 
 * `Matrix.det_vandermonde_mul_unitaryOrbitalIntegral`: `Δ(a) I(A, B)` as a multiple of the
@@ -73,6 +90,10 @@ multiplying by `Δ(b)` gives the formula.
 * `Matrix.tendsto_det_exp_div_det_vandermonde_zero`: the quotient tends to `1` as `t → 0`, which
   checks the constant `∏_{k<n} k!`.
 * `Matrix.integral_exp_mul_trace_fin_two`: the formula for `2 × 2` matrices.
+* `Matrix.prod_sub_mul_det_vandermonde_mul_unitaryOrbitalIntegral_diagonal`: the cofactor form of
+  the recursion, with the factors `∏_{i ≠ p} (aᵢ - a_p) Δ(b)` on the left, for all `a` and `b`. For
+  distinct `bⱼ` it is the recursion above multiplied by `(-1)ⁿ Δ(b)`.
+* `Matrix.prod_sub_mul_unitaryOrbitalIntegral_diagonal`: the recursion for distinct `bⱼ`.
 
 ## References
 
@@ -315,11 +336,8 @@ theorem det_vandermonde_mul_unitaryOrbitalIntegral {A : Matrix (Fin n) (Fin n) �
   have h0 : (∏ k ∈ Finset.range n, (k ! : ℂ)) ≠ 0 :=
     Finset.prod_ne_zero_iff.2 fun k _ ↦ Nat.cast_ne_zero.2 k.factorial_ne_zero
   have h1 : (n ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
-  have hAB : unitaryOrbitalIntegral (diagonal a) B = unitaryOrbitalIntegral A B := by
-    rw [unitaryOrbitalIntegral_comm A B, unitaryOrbitalIntegral_eq_diagonal_right B ha,
-      unitaryOrbitalIntegral_comm B]
-  rw [TauCeti.Probability.expAlternantQuotient_eq_inv_mul, TauCeti.Probability.altOrbital, hAB,
-    Finset.prod_range_succ]
+  rw [TauCeti.Probability.expAlternantQuotient_eq_inv_mul, TauCeti.Probability.altOrbital,
+    ← unitaryOrbitalIntegral_eq_diagonal_left ha B, Finset.prod_range_succ]
   push_cast
   field_simp
 
@@ -465,5 +483,102 @@ theorem integral_exp_mul_trace_fin_two {A B : Matrix (Fin 2) (Fin 2) ℂ}
     simp [Function.Injective, Fin.forall_fin_two, hc, hc.symm]
   rw [integral_exp_mul_trace_eq_div ha hb (hinj ha') (hinj hb') ht]
   simp [det_fin_two, vandermonde_apply, Finset.prod_range_succ, ← exp_add, ← mul_add]
+
+/-! ### Recursion in the matrix size -/
+
+private theorem prod_sub_mul_det_vandermonde_mul_unitaryOrbitalIntegral_diagonal_of_injective
+    (p : Fin (n + 1)) {a : Fin (n + 1) → ℂ} (b : Fin (n + 1) → ℂ) (ha : Function.Injective a) :
+    (∏ i, (a (p.succAbove i) - a p)) * (vandermonde b).det *
+        unitaryOrbitalIntegral (diagonal a) (diagonal b) =
+      n ! * ∑ j : Fin (n + 1), (-1) ^ (j : ℕ) * exp (a p * b j) *
+        ((vandermonde (b ∘ j.succAbove)).det *
+          unitaryOrbitalIntegral (diagonal (a ∘ p.succAbove)) (diagonal (b ∘ j.succAbove))) := by
+  have hV : (vandermonde (a ∘ p.succAbove)).det ≠ 0 :=
+    det_vandermonde_ne_zero_iff.2 (ha.comp p.succAbove_right_injective)
+  have hΔ := neg_one_pow_mul_det_vandermonde a p
+  have h := det_vandermonde_mul_det_vandermonde_mul_unitaryOrbitalIntegral
+    (isEigenvalueEnumeration_diagonal a) (isEigenvalueEnumeration_diagonal b)
+  have hj (j : Fin (n + 1)) := det_vandermonde_mul_det_vandermonde_mul_unitaryOrbitalIntegral
+    (isEigenvalueEnumeration_diagonal (a ∘ p.succAbove))
+    (isEigenvalueEnumeration_diagonal (b ∘ j.succAbove))
+  have hs (j : Fin (n + 1)) :
+      (of fun i k : Fin (n + 1) ↦ exp (a i * b k)).submatrix p.succAbove j.succAbove =
+        of fun i k : Fin n ↦ exp ((a ∘ p.succAbove) i * (b ∘ j.succAbove) k) := by
+    ext i k
+    simp only [submatrix_apply, of_apply, Function.comp_apply]
+  -- The cofactor expansion along row `p`, with the sign of `p` moved to the left.
+  have hdet : (-1) ^ (p : ℕ) * (of fun i k : Fin (n + 1) ↦ exp (a i * b k)).det =
+      ∑ j : Fin (n + 1), (-1) ^ (j : ℕ) * exp (a p * b j) *
+        (of fun i k : Fin n ↦ exp ((a ∘ p.succAbove) i * (b ∘ j.succAbove) k)).det := by
+    rw [det_succ_row _ p, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [hs, of_apply, pow_add, mul_assoc, mul_assoc, neg_one_pow_mul_neg_one_pow_mul, mul_assoc]
+  -- Cancel the Vandermonde determinant of `a` without `a p` between the sizes `n + 1` and `n`.
+  rw [Finset.prod_range_succ] at h
+  refine mul_left_cancel₀ hV ?_
+  calc _ = (-1) ^ (p : ℕ) * ((vandermonde a).det * (vandermonde b).det *
+        unitaryOrbitalIntegral (diagonal a) (diagonal b)) := by
+        linear_combination (-(vandermonde b).det *
+          unitaryOrbitalIntegral (diagonal a) (diagonal b)) * hΔ
+    _ = (∏ k ∈ Finset.range n, (k ! : ℂ)) * n ! *
+        ((-1) ^ (p : ℕ) * (of fun i k : Fin (n + 1) ↦ exp (a i * b k)).det) := by
+      rw [h]
+      ring
+    _ = _ := by
+      rw [hdet]
+      simp only [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      linear_combination (-(n ! : ℂ) * (-1) ^ (j : ℕ) * exp (a p * b j)) * hj j
+
+/-- **Expansion of the unitary orbital integral along an eigenvalue.** In size `n + 1`, for all
+complex `a₀, …, aₙ` and `b₀, …, bₙ` and any index `p`, the product
+`∏_{i ≠ p} (aᵢ - a_p) Δ(b) I(diag a, diag b)` equals
+`n! ∑ⱼ (-1)ʲ exp(a_p bⱼ) Δ(b^(j)) I(diag a^(p), diag b^(j))`. Here `a^(p)` is `a` without `a_p`,
+`b^(j)` is `b` without `bⱼ`, and `Δ` is the Vandermonde determinant. The identity determines
+`I(diag a, diag b)` if the `bⱼ` are distinct and `a_p` differs from every other `aᵢ`; the entries of
+`a^(p)` may be repeated. For distinct `bⱼ` see
+`Matrix.prod_sub_mul_unitaryOrbitalIntegral_diagonal`. -/
+theorem prod_sub_mul_det_vandermonde_mul_unitaryOrbitalIntegral_diagonal (p : Fin (n + 1))
+    (a b : Fin (n + 1) → ℂ) :
+    (∏ i, (a (p.succAbove i) - a p)) * (vandermonde b).det *
+        unitaryOrbitalIntegral (diagonal a) (diagonal b) =
+      n ! * ∑ j : Fin (n + 1), (-1) ^ (j : ℕ) * exp (a p * b j) *
+        ((vandermonde (b ∘ j.succAbove)).det *
+          unitaryOrbitalIntegral (diagonal (a ∘ p.succAbove)) (diagonal (b ∘ j.succAbove))) := by
+  have key : (fun a : Fin (n + 1) → ℂ ↦ (∏ i, (a (p.succAbove i) - a p)) * (vandermonde b).det *
+        unitaryOrbitalIntegral (diagonal a) (diagonal b)) =
+      fun a ↦ n ! * ∑ j : Fin (n + 1), (-1) ^ (j : ℕ) * exp (a p * b j) *
+        ((vandermonde (b ∘ j.succAbove)).det * unitaryOrbitalIntegral
+          (diagonal (a ∘ p.succAbove)) (diagonal (b ∘ j.succAbove))) :=
+    Continuous.ext_on dense_setOf_injective (by fun_prop) (by fun_prop) fun _ ha ↦
+      prod_sub_mul_det_vandermonde_mul_unitaryOrbitalIntegral_diagonal_of_injective p b ha
+  exact congrFun key a
+
+/-- **Recursion for the unitary orbital integral in the matrix size.** In size `n + 1`, for all
+complex `a₀, …, aₙ`, for distinct `b₀, …, bₙ` and for any index `p`,
+`∏_{i ≠ p} (a_p - aᵢ) I(diag a, diag b) = n! ∑ⱼ wⱼ exp(a_p bⱼ) I(diag a^(p), diag b^(j))`, where
+`a^(p)` is `a` without `a_p`, `b^(j)` is `b` without `bⱼ`, and `wⱼ = ∏_{i ≠ j} (bⱼ - bᵢ)⁻¹`. It
+determines `I(diag a, diag b)` if `a_p` differs from every other `aᵢ`; otherwise its left side is
+`0`. -/
+theorem prod_sub_mul_unitaryOrbitalIntegral_diagonal (p : Fin (n + 1)) (a : Fin (n + 1) → ℂ)
+    {b : Fin (n + 1) → ℂ} (hb : Function.Injective b) :
+    (∏ i, (a p - a (p.succAbove i))) * unitaryOrbitalIntegral (diagonal a) (diagonal b) =
+      n ! * ∑ j, Lagrange.nodalWeight Finset.univ b j * (exp (a p * b j) *
+        unitaryOrbitalIntegral (diagonal (a ∘ p.succAbove)) (diagonal (b ∘ j.succAbove))) := by
+  have h := prod_sub_mul_det_vandermonde_mul_unitaryOrbitalIntegral_diagonal p a b
+  have hj (j : Fin (n + 1)) := nodalWeight_mul_det_vandermonde (v := b) (j := j)
+    fun i hi ↦ hb.ne hi
+  have ha : ∏ i, (a p - a (p.succAbove i)) = (-1) ^ n * ∏ i, (a (p.succAbove i) - a p) := by
+    simpa only [neg_sub, Finset.card_univ, Fintype.card_fin] using
+      Finset.prod_neg (s := Finset.univ) fun i ↦ a (p.succAbove i) - a p
+  refine mul_left_cancel₀ (det_vandermonde_ne_zero_iff.2 hb) ?_
+  calc _ = (-1) ^ n * ((∏ i, (a (p.succAbove i) - a p)) * (vandermonde b).det *
+        unitaryOrbitalIntegral (diagonal a) (diagonal b)) := by rw [ha]; ring
+    _ = _ := by
+      rw [h]
+      simp only [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      linear_combination (-(n ! : ℂ) * exp (a p * b j) *
+        unitaryOrbitalIntegral (diagonal (a ∘ p.succAbove)) (diagonal (b ∘ j.succAbove))) * hj j
 
 end Matrix

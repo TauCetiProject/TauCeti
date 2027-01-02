@@ -44,6 +44,8 @@ field its values are the spectrum. See L. N. Trefethen and D. Bau,
   `Matrix.IsUpperTriangular.isEigenvalueEnumeration_diag`,
   `Matrix.IsLowerTriangular.isEigenvalueEnumeration_diag`: diagonal entries enumerate the
   eigenvalues of diagonal and triangular matrices.
+* `Matrix.isEigenvalueEnumeration_vecMulVec`: the eigenvalues of an outer product `x yᵀ` are
+  enumerated by `x ⬝ᵥ y` at one chosen index and zero at every other index.
 * `Matrix.IsEigenvalueEnumeration.smul`: scaling a matrix scales its eigenvalue enumerations.
 
 Analytic properties of these enumerations are developed in
@@ -133,6 +135,24 @@ theorem IsEigenvalueEnumeration.eval_charpoly {A : Matrix n n R} {α : n → R}
 theorem isEigenvalueEnumeration_diagonal (d : n → R) :
     (diagonal d).IsEigenvalueEnumeration d := by
   rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, charpoly_diagonal]
+
+/-- The eigenvalues of the outer product `x yᵀ` are enumerated by `x ⬝ᵥ y` at the index `i`, which
+may be chosen freely, and zero at every other index. The value `x ⬝ᵥ y` may itself be zero, and in
+size one it is the only eigenvalue. -/
+@[simp]
+theorem isEigenvalueEnumeration_vecMulVec (x y : n → R) (i : n) :
+    (vecMulVec x y).IsEigenvalueEnumeration (Pi.single i (x ⬝ᵥ y)) := by
+  have h : ∏ j ∈ Finset.univ.erase i, (X - C ((Pi.single i (x ⬝ᵥ y) : n → R) j)) =
+      X ^ (Fintype.card n - 1) := by
+    rw [Finset.prod_eq_pow_card (b := X) fun j hj ↦ by simp [Finset.ne_of_mem_erase hj],
+      Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ]
+  have hprod : ∏ j, (X - C ((Pi.single i (x ⬝ᵥ y) : n → R) j)) =
+      (X - C (x ⬝ᵥ y)) * X ^ (Fintype.card n - 1) := by
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), h, Pi.single_eq_same]
+  have hpow : (X : R[X]) ^ Fintype.card n = X * X ^ (Fintype.card n - 1) :=
+    (mul_pow_sub_one (Fintype.card_pos_iff.2 ⟨i⟩).ne' X).symm
+  rw [isEigenvalueEnumeration_iff_charpoly_eq_prod, charpoly_vecMulVec, hprod, hpow, smul_eq_C_mul]
+  ring
 
 /-- Scaling a matrix scales its eigenvalue enumerations. -/
 theorem IsEigenvalueEnumeration.smul {A : Matrix n n R} {α : n → R}
