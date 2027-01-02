@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Extension
-import TauCeti.Analysis.SpecialFunctions.Log.Deriv
+public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Region
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -24,13 +22,7 @@ The square root is `0` where its argument is negative, so for `a² + e² > M²` 
 `M`, and have no geometric meaning.
 
 The exterior `r > r_+` is a Boyer–Lindquist block when `a² + e² ≤ M²` and either `M ≥ 0` or `a ≠ 0`.
-The interior `r_- < r < r_+` is a block when `a² + e² < M²`, and is empty otherwise. The change to
-Kerr-star coordinates is explicit: on each interval without `r_±`, in the subextremal case,
-
-`T(r) = r + (r_+² + a²)/(r_+ - r_-) log |r - r_+| - (r_-² + a²)/(r_+ - r_-) log |r - r_-|`,
-`P(r) = a/(r_+ - r_-) (log |r - r_+| - log |r - r_-|)`,
-
-and in the extremal case `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and `P(r) = -a/(r - M)`.
+The interior `r_- < r < r_+` is a block when `a² + e² < M²`, and is empty otherwise.
 
 ## Main definitions
 
@@ -47,18 +39,11 @@ and in the extremal case `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and `
 * `TauCeti.Manifold.connectedComponentIn_knadsBlockRadii_of_kerrNewmanOuterRadius_lt` and
   `TauCeti.Manifold.connectedComponentIn_knadsBlockRadii_of_mem_Ioo`: under these conditions the
   exterior and the interior are blocks.
-* `TauCeti.Manifold.isKerrStarPrimitive_of_lt` and `TauCeti.Manifold.isKerrStarPrimitive_of_eq`: the
-  change of coordinates in the subextremal and in the extremal case.
 
 ## References
 
 * R. H. Boyer, R. W. Lindquist, *Maximal analytic extension of the Kerr metric*,
   J. Math. Phys. **8** (1967), 265–281.
-* The formulas for `T` and their proofs follow the nonrotating cases in
-  `TauCeti.Geometry.Manifold.Lorentzian.Model.Tortoise`:
-  `TauCeti.Manifold.hasDerivAt_reissnerNordstromTortoise` for the subextremal and
-  `TauCeti.Manifold.hasDerivAt_extremalReissnerNordstromTortoise` for the extremal
-  Reissner–Nordström metric.
 -/
 
 public section
@@ -124,9 +109,14 @@ theorem kerrNewmanInnerRadius_nonneg (hM : 0 ≤ M) (a e : ℝ) : 0 ≤ kerrNewm
 /-- For `M > 0` the inner radius is positive exactly when there is rotation or charge. -/
 theorem kerrNewmanInnerRadius_pos_iff (hM : 0 < M) :
     0 < kerrNewmanInnerRadius M a e ↔ a ≠ 0 ∨ e ≠ 0 := by
-  rw [kerrNewmanInnerRadius, sub_pos, sqrt_lt' hM, ← not_iff_not, not_lt, not_or, not_not, not_not]
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ha, he⟩ ↦ by simp [ha, he]⟩ <;>
-    exact pow_eq_zero_iff two_ne_zero |>.mp (by nlinarith [sq_nonneg a, sq_nonneg e])
+  rw [kerrNewmanInnerRadius, sub_pos, sqrt_lt' hM]
+  constructor
+  · intro h
+    by_contra! h0
+    simp [h0.1, h0.2] at h
+  · rintro (h | h)
+    · linarith [sq_pos_of_ne_zero h, sq_nonneg e]
+    · linarith [sq_pos_of_ne_zero h, sq_nonneg a]
 
 /-- For `M > 0` the outer radius is positive. -/
 theorem kerrNewmanOuterRadius_pos (hM : 0 < M) (a e : ℝ) : 0 < kerrNewmanOuterRadius M a e :=
@@ -210,7 +200,7 @@ theorem knadsDeltaR_zero_cosmological_pos_of_kerrNewmanOuterRadius_lt
   linarith
 
 /-- For `Λ = 0` and `a² + e² > M²`, `Δ_r` is everywhere positive: there are no horizons. -/
-theorem knadsDeltaR_zero_cosmological_pos_of_lt (h : M ^ 2 < a ^ 2 + e ^ 2) (r : ℝ) :
+theorem knadsDeltaR_zero_cosmological_pos_of_gt (h : M ^ 2 < a ^ 2 + e ^ 2) (r : ℝ) :
     0 < knadsDeltaR M a e 0 r := by
   rw [knadsDeltaR_zero_cosmological]
   nlinarith [sq_nonneg (r - M)]
@@ -248,72 +238,5 @@ theorem connectedComponentIn_knadsBlockRadii_of_mem_Ioo
       ((knadsDeltaR_zero_cosmological_eq_zero_iff_of_le h).mpr (.inl h0.symm)),
     hs.1.2.lt_of_ne fun h0 ↦ (mem_knadsBlockRadii.mp hs.2).1
       ((knadsDeltaR_zero_cosmological_eq_zero_iff_of_le h).mpr (.inr h0))⟩
-
-/-! ### The change of coordinates -/
-
-/-- **Kerr-star primitives of a subextremal Kerr–Newman metric.** For `a² + e² < M²` the change to
-Kerr-star coordinates is given by logarithms on every set of radii without `r_±`. Mathlib's
-`Real.log x` is `log |x|`, so one formula covers the exterior and the interior. -/
-theorem isKerrStarPrimitive_of_lt (h : a ^ 2 + e ^ 2 < M ^ 2) {s : Set ℝ}
-    (h₁ : kerrNewmanInnerRadius M a e ∉ s) (h₂ : kerrNewmanOuterRadius M a e ∉ s) :
-    IsKerrStarPrimitive M a e 0 s
-      (fun r ↦ r + (kerrNewmanOuterRadius M a e ^ 2 + a ^ 2) /
-          (kerrNewmanOuterRadius M a e - kerrNewmanInnerRadius M a e) *
-            log (r - kerrNewmanOuterRadius M a e) -
-        (kerrNewmanInnerRadius M a e ^ 2 + a ^ 2) /
-          (kerrNewmanOuterRadius M a e - kerrNewmanInnerRadius M a e) *
-            log (r - kerrNewmanInnerRadius M a e))
-      (fun r ↦ a / (kerrNewmanOuterRadius M a e - kerrNewmanInnerRadius M a e) *
-        (log (r - kerrNewmanOuterRadius M a e) - log (r - kerrNewmanInnerRadius M a e))) := by
-  have hpq := (sub_pos.mpr (kerrNewmanInnerRadius_lt_kerrNewmanOuterRadius_iff.mpr h)).ne'
-  have hΔ (r : ℝ) := knadsDeltaR_zero_cosmological_eq_mul_of_le h.le r
-  generalize kerrNewmanOuterRadius M a e = p at *
-  generalize kerrNewmanInnerRadius M a e = q at *
-  have hp (r) (hr : r ∈ s) : r ≠ p := fun h0 ↦ h₂ (h0 ▸ hr)
-  have hq (r) (hr : r ∈ s) : r ≠ q := fun h0 ↦ h₁ (h0 ▸ hr)
-  refine ⟨fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_⟩
-  · rw [hΔ]
-    exact mul_ne_zero (sub_ne_zero.mpr (hq r hr)) (sub_ne_zero.mpr (hp r hr))
-  · have hp' := sub_ne_zero.mpr (hp r hr)
-    have hq' := sub_ne_zero.mpr (hq r hr)
-    refine (((hasDerivAt_id' r).add ((hasDerivAt_log_shift (hp r hr)).const_mul _)).sub
-      ((hasDerivAt_log_shift (hq r hr)).const_mul _)).congr_deriv ?_
-    rw [hΔ, knadsXi_zero_right]
-    field_simp
-    ring
-  · have hp' := sub_ne_zero.mpr (hp r hr)
-    have hq' := sub_ne_zero.mpr (hq r hr)
-    refine (((hasDerivAt_log_shift (hp r hr)).sub
-      (hasDerivAt_log_shift (hq r hr))).const_mul _).congr_deriv ?_
-    rw [hΔ, knadsXi_zero_right]
-    field_simp
-    ring
-
-/-- **Kerr-star primitives of an extremal Kerr–Newman metric.** For `a² + e² = M²` the change to
-Kerr-star coordinates is given by `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and
-`P(r) = -a/(r - M)` on every set of radii without the double root `M` of `Δ_r`. The pole term of `T`
-is nonzero exactly when `M ≠ 0`; for `M = 0` also `a = e = 0`, and then `T(r) = r` and `P = 0`. -/
-theorem isKerrStarPrimitive_of_eq (h : a ^ 2 + e ^ 2 = M ^ 2) {s : Set ℝ} (hs : M ∉ s) :
-    IsKerrStarPrimitive M a e 0 s
-      (fun r ↦ r + 2 * M * log (r - M) - (M ^ 2 + a ^ 2) / (r - M)) (fun r ↦ -a / (r - M)) := by
-  have hΔ (r : ℝ) : knadsDeltaR M a e 0 r = (r - M) ^ 2 := by
-    rw [knadsDeltaR_zero_cosmological]
-    linear_combination h
-  have hM (r) (hr : r ∈ s) : r ≠ M := fun h0 ↦ hs (h0 ▸ hr)
-  refine ⟨fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_⟩
-  · rw [hΔ]
-    exact pow_ne_zero 2 (sub_ne_zero.mpr (hM r hr))
-  · have hr' := sub_ne_zero.mpr (hM r hr)
-    refine (((hasDerivAt_id' r).add ((hasDerivAt_log_shift (hM r hr)).const_mul (2 * M))).sub
-      ((hasDerivAt_const r (M ^ 2 + a ^ 2)).div ((hasDerivAt_id' r).sub_const M)
-        hr')).congr_deriv ?_
-    rw [hΔ, knadsXi_zero_right]
-    field_simp
-    ring
-  · have hr' := sub_ne_zero.mpr (hM r hr)
-    refine ((hasDerivAt_const r (-a)).div ((hasDerivAt_id' r).sub_const M) hr').congr_deriv ?_
-    rw [hΔ, knadsXi_zero_right]
-    field_simp
-    ring
 
 end TauCeti.Manifold

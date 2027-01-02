@@ -96,7 +96,8 @@ theorem exists_mem_knadsRegion {r : ℝ} (hr : r ∈ I) (h : a ≠ 0 ∨ r ≠ 0
   · exact ⟨div_pos pi_pos four_pos, div_lt_self pi_pos (by norm_num)⟩
   have hcos : cos (π / 4) ≠ 0 := by rw [cos_pi_div_four]; positivity
   rw [Ne, knadsRhoSq_eq_zero_iff]
-  simpa [hcos, or_comm, imp_iff_not_or] using h
+  rintro ⟨h0, hcos0⟩
+  exact h.elim (fun ha ↦ mul_ne_zero ha hcos hcos0) fun hr0 ↦ hr0 h0
 
 /-! ### Preconnectedness and components -/
 

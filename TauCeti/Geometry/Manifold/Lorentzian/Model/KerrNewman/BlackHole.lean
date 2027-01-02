@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Extension
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Horizon
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Radii
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # The exterior, the interior and the horizons of a Kerr–Newman black hole
@@ -26,6 +29,14 @@ Both horizons are null hypersurfaces of the Kerr-star metric on `r > 0`. For `a 
 `r_- = 0` is the curvature singularity of the Schwarzschild metric, and there is no extension across
 it here.
 
+The change to Kerr-star coordinates is explicit for `Λ = 0`, with no condition on the sign of `M`:
+on each interval without `r_±`, in the subextremal case,
+
+`T(r) = r + (r_+² + a²)/(r_+ - r_-) log |r - r_+| - (r_-² + a²)/(r_+ - r_-) log |r - r_-|`,
+`P(r) = a/(r_+ - r_-) (log |r - r_+| - log |r - r_-|)`,
+
+and in the extremal case `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and `P(r) = -a/(r - M)`.
+
 ## Main definitions
 
 * `TauCeti.Manifold.kerrNewmanExteriorRadii`, `TauCeti.Manifold.kerrNewmanInteriorRadii`: the open
@@ -33,6 +44,9 @@ it here.
 
 ## Main results
 
+* `TauCeti.Manifold.isKerrStarPrimitive_zero_cosmological_of_lt` and
+  `TauCeti.Manifold.isKerrStarPrimitive_zero_cosmological_of_eq`: the change of coordinates in the
+  subextremal and in the extremal case.
 * `TauCeti.Manifold.isExtension_kerrNewmanExteriorRadii` and
   `TauCeti.Manifold.isExtension_kerrNewmanInteriorRadii`: the extensions above. The second one is
   stated without `a² + e² < M²`; outside the subextremal case its source is empty.
@@ -51,6 +65,11 @@ it here.
 * R. H. Boyer, R. W. Lindquist, *Maximal analytic extension of the Kerr metric*,
   J. Math. Phys. **8** (1967), 265–281.
 * B. O'Neill, *The Geometry of Kerr Black Holes*, A K Peters (1995), Ch. 2.
+* The formulas for `T` and their proofs follow the nonrotating cases in
+  `TauCeti.Geometry.Manifold.Lorentzian.Model.Tortoise`:
+  `TauCeti.Manifold.hasDerivAt_reissnerNordstromTortoise` for the subextremal and
+  `TauCeti.Manifold.hasDerivAt_extremalReissnerNordstromTortoise` for the extremal
+  Reissner–Nordström metric.
 -/
 
 public section
@@ -61,6 +80,76 @@ open Real Set TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
+
+/-! ### The change of coordinates -/
+
+/-- **Kerr-star primitives of a subextremal Kerr–Newman metric.** For `a² + e² < M²` the change to
+Kerr-star coordinates is given by logarithms on every set of radii without `r_±`. Mathlib's
+`Real.log x` is `log |x|`, so one formula covers the exterior and the interior. -/
+theorem isKerrStarPrimitive_zero_cosmological_of_lt (h : a ^ 2 + e ^ 2 < M ^ 2) {s : Set ℝ}
+    (h₁ : kerrNewmanInnerRadius M a e ∉ s) (h₂ : kerrNewmanOuterRadius M a e ∉ s) :
+    IsKerrStarPrimitive M a e 0 s
+      (fun r ↦ r + (kerrNewmanOuterRadius M a e ^ 2 + a ^ 2) /
+          (kerrNewmanOuterRadius M a e - kerrNewmanInnerRadius M a e) *
+            log (r - kerrNewmanOuterRadius M a e) -
+        (kerrNewmanInnerRadius M a e ^ 2 + a ^ 2) /
+          (kerrNewmanOuterRadius M a e - kerrNewmanInnerRadius M a e) *
+            log (r - kerrNewmanInnerRadius M a e))
+      (fun r ↦ a / (kerrNewmanOuterRadius M a e - kerrNewmanInnerRadius M a e) *
+        (log (r - kerrNewmanOuterRadius M a e) - log (r - kerrNewmanInnerRadius M a e))) := by
+  have hpq := (sub_pos.mpr (kerrNewmanInnerRadius_lt_kerrNewmanOuterRadius_iff.mpr h)).ne'
+  have hΔ (r : ℝ) := knadsDeltaR_zero_cosmological_eq_mul_of_le h.le r
+  generalize kerrNewmanOuterRadius M a e = p at *
+  generalize kerrNewmanInnerRadius M a e = q at *
+  have hp (r) (hr : r ∈ s) : r ≠ p := fun h0 ↦ h₂ (h0 ▸ hr)
+  have hq (r) (hr : r ∈ s) : r ≠ q := fun h0 ↦ h₁ (h0 ▸ hr)
+  refine ⟨fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_⟩
+  · rw [hΔ]
+    exact mul_ne_zero (sub_ne_zero.mpr (hq r hr)) (sub_ne_zero.mpr (hp r hr))
+  · have hp' := sub_ne_zero.mpr (hp r hr)
+    have hq' := sub_ne_zero.mpr (hq r hr)
+    refine (((hasDerivAt_id' r).add ((hasDerivAt_log_shift (hp r hr)).const_mul _)).sub
+      ((hasDerivAt_log_shift (hq r hr)).const_mul _)).congr_deriv ?_
+    rw [hΔ, knadsXi_zero_right]
+    field_simp
+    ring
+  · have hp' := sub_ne_zero.mpr (hp r hr)
+    have hq' := sub_ne_zero.mpr (hq r hr)
+    refine (((hasDerivAt_log_shift (hp r hr)).sub
+      (hasDerivAt_log_shift (hq r hr))).const_mul _).congr_deriv ?_
+    rw [hΔ, knadsXi_zero_right]
+    field_simp
+    ring
+
+/-- **Kerr-star primitives of an extremal Kerr–Newman metric.** For `a² + e² = M²` the change to
+Kerr-star coordinates is given by `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and
+`P(r) = -a/(r - M)` on every set of radii without the double root `M` of `Δ_r`. The pole term of `T`
+is nonzero exactly when `M ≠ 0`; for `M = 0` also `a = e = 0`, and then `T(r) = r` and `P = 0`. -/
+theorem isKerrStarPrimitive_zero_cosmological_of_eq (h : a ^ 2 + e ^ 2 = M ^ 2) {s : Set ℝ}
+    (hs : M ∉ s) :
+    IsKerrStarPrimitive M a e 0 s
+      (fun r ↦ r + 2 * M * log (r - M) - (M ^ 2 + a ^ 2) / (r - M)) (fun r ↦ -a / (r - M)) := by
+  have hΔ (r : ℝ) : knadsDeltaR M a e 0 r = (r - M) ^ 2 := by
+    rw [knadsDeltaR_zero_cosmological]
+    linear_combination h
+  have hM (r) (hr : r ∈ s) : r ≠ M := fun h0 ↦ hs (h0 ▸ hr)
+  refine ⟨fun r hr ↦ ?_, fun r hr ↦ ?_, fun r hr ↦ ?_⟩
+  · rw [hΔ]
+    exact pow_ne_zero 2 (sub_ne_zero.mpr (hM r hr))
+  · have hr' := sub_ne_zero.mpr (hM r hr)
+    refine (((hasDerivAt_id' r).add ((hasDerivAt_log_shift (hM r hr)).const_mul (2 * M))).sub
+      ((hasDerivAt_const r (M ^ 2 + a ^ 2)).div ((hasDerivAt_id' r).sub_const M)
+        hr')).congr_deriv ?_
+    rw [hΔ, knadsXi_zero_right]
+    field_simp
+    ring
+  · have hr' := sub_ne_zero.mpr (hM r hr)
+    refine ((hasDerivAt_const r (-a)).div ((hasDerivAt_id' r).sub_const M) hr').congr_deriv ?_
+    rw [hΔ, knadsXi_zero_right]
+    field_simp
+    ring
+
+/-! ### The exterior and the interior -/
 
 /-- The radii `r > r_+` of the exterior of a Kerr–Newman black hole. -/
 def kerrNewmanExteriorRadii (M a e : ℝ) : Opens ℝ := ⟨Ioi (kerrNewmanOuterRadius M a e), isOpen_Ioi⟩
