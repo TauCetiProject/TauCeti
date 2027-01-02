@@ -70,10 +70,10 @@ the relative cohomology of the stages of the filtration
 
 ## Main results
 
-* `TauCeti.TopCat.serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom`
+* `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_naturality`
   identifies the first-page map over a cellular base map with pullback on the relative
   cohomology of consecutive stages.
-* `TauCeti.TopCat.serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom`
+* `serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_coefficient_naturality`
   identifies the first-page coefficient map with change of coefficients on the same pairs.
 * `TauCeti.TopCat.serreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturality`: on the first
   page, the morphism induced by a map over `B` is the product of the maps of the fibres over the
@@ -204,7 +204,8 @@ fibrations.** Read in the relative cohomology of the pairs of preimages of conse
 morphism induced on the first page by a map `f` over a cellular map `g` is the map
 `Hᵐ(p'⁻¹(X'ⁿ), p'⁻¹(X'ⁿ⁻¹); M) ⟶ Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M)` induced by `f`. -/
 @[reassoc]
-theorem serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom (hfg : f ≫ p' = p ≫ g)
+theorem serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_naturality
+    (hfg : f ≫ p' = p ≫ g)
     (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n))
     (n m : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (hm : st.1 + st.2 = m) :
     ((serreCohomologySpectralSequenceMap C C' R k M hfg hg).hom 1 le_rfl).f st ≫
@@ -261,7 +262,8 @@ of coefficients.** Read in the relative cohomology of the pairs of preimages of 
 skeleta, the morphism induced on the first page by `ψ : M ⟶ M'` is the change of values
 `Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M) ⟶ Hᵐ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); M')`. -/
 @[reassoc]
-theorem serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom (ψ : M ⟶ M')
+theorem serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_coefficient_naturality
+    (ψ : M ⟶ M')
     (n m : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (hm : st.1 + st.2 = m) :
     ((serreCohomologySpectralSequenceCoefficientMap C p R k ψ).hom 1 le_rfl).f st ≫
         (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair (p := p)
@@ -356,7 +358,7 @@ theorem serreCohomologySpectralSequenceFirstPageXIsoPi_hom_naturality (hf : f �
   have hg (i : ℕ) : MapsTo (𝟙 B) (skeletonLT C i) (skeletonLT C i) := by
     rw [TopCat.coe_id]
     exact mapsTo_id _
-  have e₁ := serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom R k M
+  have e₁ := serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_naturality R k M
     hfg hg n (q + n) (s, t) hs hst
   rw [preimageSkeletonPairMap_eq_preimagePairMap hf hfg hg n] at e₁
   have e₃ := preimageSkeletonPairSingularCohomologyIsoPi_hom_naturality (C := C) hp R k M hp' hf n q
@@ -459,8 +461,9 @@ theorem serreCohomologySpectralSequenceFirstPageXIsoPi_hom_coefficient_naturalit
       (serreCohomologySpectralSequenceFirstPageXIsoPi C hp R k M n q s t hs hst).hom ≫
         Limits.Pi.map fun j ↦
           (_root_.TopCat.of (p ⁻¹' {map n j 0} : Set E)).singularCohomologyValueMap k g q := by
-  have e₁ := serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom
-    (C := C) (p := p) R k g n (q + n) (s, t) hs hst
+  have e₁ :=
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_coefficient_naturality
+      (C := C) (p := p) R k g n (q + n) (s, t) hs hst
   have e₃ := preimageSkeletonPairSingularCohomologyIsoPi_hom_coefficient_naturality (C := C) hp R k
     M g n q
   rw [serreCohomologySpectralSequenceFirstPageXIsoPi_hom,

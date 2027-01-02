@@ -82,7 +82,7 @@ variable {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] {C D : Set B}
 `b` is restricting it to the fibre of `p'` over `g b` and pulling back along `p⁻¹(b) ⟶ p'⁻¹(g b)`.
 -/
 @[reassoc]
-lemma serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom_comp_toFiber
+lemma firstPageXIso_hom_comp_preimageSkeletonZeroCohomologyToFiber_naturality
     (sq : CommSq f p p' g) (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (q : ℕ)
     (st : ℤ × ℤ) (hs : st.1 = 0) (ht : st.2 = q) {b : B}
     (hb : b ∈ (skeletonLT C ((0 + 1 : ℕ) : ℕ∞) : Set B)) :
@@ -102,7 +102,7 @@ lemma serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom_comp_toFib
     exact (congrArg f (coe_fiberToPreimageSkeletonZero_apply hb e)).trans
       ((coe_fiberToPreimageSkeletonZero_apply (hg (0 + 1) hb) _).trans
         (sq.fiberMap_apply_coe b e)).symm
-  have h := serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom_assoc
+  have h := serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_naturality_assoc
     R k M sq.w hg 0 q st (by lia) (by lia)
     (preimageSkeletonZeroCohomologyToFiber p C R k M q hb)
   refine h.trans ?_
@@ -121,7 +121,7 @@ variable {E B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D] 
 values of a class of `E₁^{0,q} = Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)` along `ψ : M ⟶ M'` and restricting it to
 the fibre over a point `b` of the `0`-skeleton is restricting it and changing its values. -/
 @[reassoc]
-lemma serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom_comp_toFiber
+lemma firstPageXIso_hom_comp_preimageSkeletonZeroCohomologyToFiber_coefficient_naturality
     {M M' : ModuleCat.{u} R} (ψ : M ⟶ M') (q : ℕ) (st : ℤ × ℤ) (hs : st.1 = 0) (ht : st.2 = q)
     {b : B} (hb : b ∈ (skeletonLT C ((0 + 1 : ℕ) : ℕ∞) : Set B)) :
     ((serreCohomologySpectralSequenceCoefficientMap C p R k ψ).hom 1 le_rfl).f st ≫
@@ -132,9 +132,10 @@ lemma serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom
         hs (by lia)).hom ≫
         preimageSkeletonZeroCohomologyToFiber p C R k M q hb ≫
         (p.fiber b).singularCohomologyValueMap k ψ q := by
-  have h := serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom_assoc
-    (C := C) (p := p) R k ψ 0 q st (by lia) (by lia)
-    (preimageSkeletonZeroCohomologyToFiber p C R k M' q hb)
+  have h :=
+   serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_coefficient_naturality_assoc
+      (C := C) (p := p) R k ψ 0 q st (by lia) (by lia)
+      (preimageSkeletonZeroCohomologyToFiber p C R k M' q hb)
   refine h.trans ?_
   rw [preimageSkeletonZeroCohomologyToFiber_def, preimageSkeletonZeroCohomologyToFiber_def,
     Category.assoc, _root_.TopCat.singularCohomologyValueMap_naturality,
@@ -230,7 +231,7 @@ theorem serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_naturali
   refine secondPageZero_of_fiber_evaluation hp hp' R k M M q st hs ht
     (serreCohomologySpectralSequenceMap univ univ R k M sq.w hg) _ fun b hb ↦ ?_
   simp only [Category.assoc]
-  rw [serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom_comp_toFiber R k M sq hg q
+  rw [firstPageXIso_hom_comp_preimageSkeletonZeroCohomologyToFiber_naturality R k M sq hg q
       st hs ht hb,
     ← homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_assoc R k M hp'
       q st hs ht (hg (0 + 1) hb),
@@ -291,7 +292,7 @@ theorem serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_coeffici
   refine secondPageZero_of_fiber_evaluation hp hp R k M' M q st hs ht
     (serreCohomologySpectralSequenceCoefficientMap univ p R k ψ) _ fun b hb ↦ ?_
   simp only
-  rw [serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom_comp_toFiber R
+  rw [firstPageXIso_hom_comp_preimageSkeletonZeroCohomologyToFiber_coefficient_naturality R
       k ψ q st hs ht hb,
     ← homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_assoc R k M hp
       q st hs ht hb,

@@ -769,7 +769,8 @@ def serreFiberCohomologyLocalSystemMapOver (hf : f ≫ p' = p) (n : ℕ) :
 
 /-- Over the identity of the base, the map on a subspace is the restriction of the
 map of local systems induced by the map of fibrations over that base. -/
-lemma serreFiberCohomologyLocalSystemOnMap_over (C : Set B) {R : Type u} [CommRing R]
+lemma pullbackIdIso_inv_app_comp_serreFiberCohomologyLocalSystemOnMap
+    (C : Set B) {R : Type u} [CommRing R]
     (M : ModuleCat.{u} R) (hf : f ≫ p' = p) (q : ℕ) :
     (LocalCoefficientSystem.pullbackIdIso (TopCat.of C)).inv.app
         (serreFiberCohomologyLocalSystemOn C R hp' M q) ≫

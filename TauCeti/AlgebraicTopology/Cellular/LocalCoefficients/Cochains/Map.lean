@@ -110,7 +110,7 @@ lemma directCellularCoboundary_comp_directCellularCochainGroupMap (n : ℕ) :
   have e : TopPair.Hom.snd (skeletonPairMap C C' hf (n + 1)) =
       TopPair.Hom.fst (skeletonPairMap C C' hf n) :=
     (skeletonPairMap_snd C C' hf (n + 1)).trans (skeletonPairMap_fst C C' hf n).symm
-  have key := TopPair.directCohomologyπ_comp_cohomologyPullback_comp_coefficientMap
+  have key := TopPair.directCohomologyπ_comp_coefficientMap_comp_cohomologyPullback
     (skeletonPairMap C C' hf n) e (skeletonPairSubspaceSystemIso C' L (n + 1)).inv
     (TopPair.subspaceSystemPullbackIso (skeletonPairMap C C' hf (n + 1))
       (skeletonSystem C' L (n + 1 + 1))).inv

@@ -182,7 +182,7 @@ variable (g : P ⟶ Q) {s : P.fst ⟶ Q.fst} (hs : s = TopPair.Hom.fst g)
 /-- Naturality of the map from relative to absolute cohomology under a map of pairs and
 compatible changes of coefficients. The equality `hs` allows the ambient map to be given
 separately, for example when comparing two successive skeletal pairs. -/
-lemma directCohomologyπ_comp_cohomologyPullback_comp_coefficientMap
+lemma directCohomologyπ_comp_coefficientMap_comp_cohomologyPullback
     (c : M ⟶ S) (a₁ : (LocalCoefficientSystem.pullback s.hom).obj S ⟶ N₀) (a₂ : N₀ ⟶ N)
     (γ₁ : (LocalCoefficientSystem.pullback (TopPair.Hom.fst g).hom).obj M ⟶ N₁) (γ₂ : N₁ ⟶ N)
     (hγ : γ₁ ≫ γ₂ = eqToHom (congrArg (fun t : P.fst ⟶ Q.fst ↦

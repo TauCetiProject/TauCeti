@@ -220,7 +220,7 @@ theorem serreFiberEvaluationFirstPageXIso_inv_naturality (sq : CommSq f p p' g)
     ← serreFiberEvaluationMap_naturality_assoc C C' hp hp' M sq hgC hcell n]
   simp only [Category.assoc]
   have naturality :=
-    (serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom R R M sq.w
+    (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_naturality R R M sq.w
       (hcell.mapsTo_skeletonLT hgC) n n st hs (by rw [hs, ht, add_zero]))
   rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
     serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
@@ -291,7 +291,7 @@ theorem serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology_ho
     ← directCellularCochainComplexCoefficientMap_comp] at h
   refine h.trans (_ ≫= congrArg (fun η ↦ HomologicalComplex.homologyMap
     (directCellularCochainComplexCoefficientMap C η) n) ?_)
-  exact serreFiberCohomologyLocalSystemOnMap_over hp hp' C M hf 0
+  exact pullbackIdIso_inv_app_comp_serreFiberCohomologyLocalSystemOnMap hp hp' C M hf 0
 
 end OverBase
 
@@ -363,7 +363,7 @@ theorem serreFiberEvaluationFirstPageXIso_inv_coefficient_naturality (ψ : M ⟶
     ← serreFiberEvaluationMap_coefficient_naturality_assoc C hp ψ n]
   simp only [Category.assoc]
   have naturality :=
-    (serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom
+    (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom_coefficient_naturality
       (C := C) (p := p) R R ψ n n st hs
       (by rw [hs, ht, add_zero]))
   rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
