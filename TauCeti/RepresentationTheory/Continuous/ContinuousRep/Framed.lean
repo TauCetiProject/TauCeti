@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.Topology.Algebra.IsOpenUnits
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Framed continuous representations
@@ -52,6 +53,8 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 
 * `TauCeti.ContinuousRep.frame_pi_basisFun_ofFramed`: the frame of `ofFramed ρ` in the standard
   basis is `ρ`.
+* `TauCeti.ContinuousRep.exists_ofFramed_eq_of_det_mul_eq`: a criterion for a continuous
+  representation of a monoid on `n → A` to be framed, in terms of its determinants.
 * `TauCeti.ContinuousRep.continuous_matrixHom_of_isOpenUnits`: if the matrix ring has open units,
   the matrices of the `ρ g` in `b` depend continuously on `g` even when inversion on `Γ` is not
   continuous.
@@ -110,6 +113,39 @@ theorem toRepresentation_ofFramed (ρ : Γ →ₜ* GL n A) :
   (rfl)
 
 end ofFramed
+
+/-- **Framing from determinants.** A continuous representation `ρ` of a monoid on `n → A` is framed
+if its determinants divide a continuous function `u` to `Aˣ`, with continuous quotient `x`. This
+condition makes the inverse matrices continuous; inversion on the units of `A` need not be
+continuous for the subspace topology. For a group with continuous inversion no condition is needed
+(`TauCeti.ContinuousRep.ofFramed_frame_pi_basisFun`). -/
+theorem exists_ofFramed_eq_of_det_mul_eq (ρ : ContinuousRep Γ A (n → A)) {u : Γ → Aˣ}
+    (hu : Continuous u) {x : Γ → A} (hx : Continuous x)
+    (h : ∀ g, LinearMap.det (ρ g) * x g = u g) : ∃ r : Γ →ₜ* GL n A, ofFramed r = ρ := by
+  have hρ : Continuous fun g ↦ LinearMap.toMatrix' (ρ g) := by
+    simpa only [LinearMap.toMatrix_eq_toMatrix'] using ρ.continuous_toMatrix (Pi.basisFun A n)
+  have hdet (g : Γ) : (((u g)⁻¹ : Aˣ) * x g : A) * LinearMap.det (ρ g) = 1 := by
+    rw [mul_assoc, mul_comm (x g), h, Units.inv_mul]
+  have hinv (g : Γ) : LinearMap.toMatrix' (ρ g) *
+      ((((u g)⁻¹ : Aˣ) * x g : A) • (LinearMap.toMatrix' (ρ g)).adjugate) = 1 := by
+    rw [Matrix.mul_smul, mul_adjugate, LinearMap.det_toMatrix', smul_smul, hdet, one_smul]
+  let F : Γ →* Matrix n n A :=
+    (LinearMap.toMatrixAlgEquiv' : ((n → A) →ₗ[A] n → A) ≃ₐ[A] Matrix n n A).toMonoidHom.comp
+      ρ.toRepresentation
+  have hF (g : Γ) : F g = LinearMap.toMatrix' (ρ g) := by
+    ext i j
+    simp [F, LinearMap.toMatrixAlgEquiv'_apply, LinearMap.toMatrix'_apply]
+  let r : Γ →* GL n A := Units.liftRight F (fun g ↦ .mkOfMulEqOne _ _ (hinv g)) fun g ↦ by
+    rw [Units.val_mkOfMulEqOne, hF]
+  have hr (g : Γ) : (r g : Matrix n n A) = LinearMap.toMatrix' (ρ g) :=
+    (Units.coe_liftRight _ g).trans (hF g)
+  have hr' (g : Γ) : ((r g)⁻¹ : GL n A).val =
+      (((u g)⁻¹ : Aˣ) * x g : A) • (LinearMap.toMatrix' (ρ g)).adjugate :=
+    Units.inv_eq_of_mul_eq_one_right (by rw [hr, hinv])
+  refine ⟨⟨r, Units.continuous_iff.mpr ⟨hρ.congr fun g ↦ (hr g).symm,
+    (((Units.continuous_val.comp hu.inv).mul hx).smul hρ.matrix_adjugate).congr
+      fun g ↦ (hr' g).symm⟩⟩, ContinuousRep.ext fun g v ↦ ?_⟩
+  rw [ofFramed_apply, ContinuousMonoidHom.coe_mk, hr, LinearMap.toMatrix'_mulVec]
 
 /-- **Isomorphism classes of framed representations are conjugacy classes**: `ofFramed ρ` and
 `ofFramed σ` are isomorphic exactly when `σ = P ρ P⁻¹` for some `P ∈ GL_n(A)`. -/
