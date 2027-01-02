@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Topology.Algebra.MulAction
+public import TauCeti.Analysis.Normed.Module.Normalize
 public import TauCeti.LinearAlgebra.Ray
+import TauCeti.Analysis.Normed.Module.Ray
+import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # The sphere of rays
@@ -43,6 +46,18 @@ a finite-dimensional real normed space is compact.
   actions on rays.
 * `Module.Ray.instCompactSpace`: the space of rays of a finite-dimensional real normed space is
   compact.
+
+## References
+
+The topology on rays is modelled on the existing formalizations of the topology on projective space,
+with positive scalars in place of all units:
+
+* Mathlib's `Mathlib.Topology.Algebra.Projectivization`, by Zayn Blore, for the quotient topology,
+  the quotient map and the continuity criteria.
+* Tau Ceti's `Projectivization.instContinuousSMul`, in
+  `TauCeti.Topology.Algebra.Projectivization.Action`, and
+  `Projectivization.instSecondCountableTopology`, in `TauCeti.Topology.Algebra.Projectivization`,
+  for the instances of the same names here.
 -/
 
 public section
@@ -112,23 +127,15 @@ variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCom
 /-- Over an ordered field, sending a nonzero vector to its ray is an open quotient map. -/
 theorem isOpenQuotientMap_rayOfNeZero :
     IsOpenQuotientMap fun v : {v : V // v ≠ 0} ↦ rayOfNeZero K (v : V) v.property := by
-  refine ⟨isQuotientMap_rayOfNeZero.surjective, isQuotientMap_rayOfNeZero.continuous,
-    fun U hU ↦ isQuotientMap_rayOfNeZero.isOpen_preimage.1 ?_⟩
-  -- The vectors on the rays of `U` are the positive multiples of the vectors in `U`.
-  have h : (fun v : {v : V // v ≠ 0} ↦ rayOfNeZero K (v : V) v.property) ⁻¹'
-      ((fun v : {v : V // v ≠ 0} ↦ rayOfNeZero K (v : V) v.property) '' U) =
-        ⋃ a : Units.posSubgroup K, (fun v ↦ (a : Kˣ) • v) '' U := by
-    ext w
-    simp only [mem_preimage, mem_image, mem_iUnion]
-    constructor
-    · rintro ⟨v, hv, h⟩
-      obtain ⟨r, hr, h⟩ := ((ray_eq_iff v.property w.property).1 h).exists_pos_left
-        v.property w.property
-      exact ⟨⟨Units.mk0 r hr.ne', hr⟩, v, hv, Subtype.ext h⟩
-    · rintro ⟨a, v, hv, rfl⟩
-      exact ⟨v, hv, (ray_eq_iff _ _).2 (.sameRay_pos_smul_right _ a.property)⟩
-  rw [h]
-  exact isOpen_iUnion fun a ↦ isOpenMap_smul (a : Kˣ) U hU
+  -- The nonzero vectors on a ray form an orbit of the positive scalars.
+  refine isQuotientMap_rayOfNeZero.isOpenQuotientMap_of_fibers_eq_orbits
+    (G := Units.posSubgroup K) fun v w ↦ ?_
+  rw [ray_eq_iff, MulAction.mem_orbit_iff]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨r, hr, h⟩ := h.exists_pos_right v.property w.property
+    exact ⟨⟨Units.mk0 r hr.ne', hr⟩, Subtype.ext h.symm⟩
+  · rintro ⟨a, rfl⟩
+    exact .sameRay_pos_smul_left _ a.property
 
 /-- A group acting linearly and jointly continuously on a vector space over an ordered field acts
 jointly continuously on its rays. -/
@@ -158,18 +165,22 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 the space of rays, by sending a unit vector to its ray. -/
 noncomputable def sphereHomeomorph : Metric.sphere (0 : V) 1 ≃ₜ Module.Ray ℝ V where
   toFun v := rayOfNeZero ℝ (v : V) (ne_zero_of_mem_unit_sphere v)
-  invFun := Quotient.lift (fun v ↦ ⟨NormedSpace.normalize (v : V),
-    mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize v.property)⟩)
-    fun v w h ↦ Subtype.ext <|
-      (NormedSpace.sameRay_iff_normalize_eq_of_ne v.property w.property).1 h
-  left_inv v := Subtype.ext (NormedSpace.normalize_eq_self_of_norm_eq_one (by simp))
+  invFun := Quotient.lift
+    (TauCeti.normalizeToSphere (Subtype.val : {v : V // v ≠ 0} → V) continuous_subtypeVal
+      Subtype.property ∘ RayVector.equiv ℝ V)
+    fun v w h ↦ Subtype.ext <| by
+      simpa only [Function.comp_apply, TauCeti.coe_normalizeToSphere_apply] using
+        (NormedSpace.sameRay_iff_normalize_eq_of_ne (RayVector.equiv ℝ V v).property
+          (RayVector.equiv ℝ V w).property).1 (equiv_iff_sameRay.1 h)
+  left_inv v := Subtype.ext <| (TauCeti.coe_normalizeToSphere_apply _ _ _ _).trans
+    (NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere v))
   right_inv x := by
     induction x using Module.Ray.ind with | h v hv =>
-    exact (ray_eq_iff _ _).2 (.sameRay_pos_smul_left _ (inv_pos.2 (norm_pos_iff.2 hv)))
+    have h : SameRay ℝ (TauCeti.normalizeToSphere (Subtype.val : {v : V // v ≠ 0} → V)
+        continuous_subtypeVal Subtype.property ⟨v, hv⟩ : V) v := by simp [SameRay.refl]
+    exact (ray_eq_iff _ _).2 h
   continuous_toFun := continuous_rayOfNeZero continuous_subtypeVal _
-  continuous_invFun := continuous_iff.2 <| Continuous.subtype_mk
-    ((continuous_subtypeVal.norm.inv₀ fun v ↦ norm_ne_zero_iff.2 v.property).smul
-      continuous_subtypeVal) _
+  continuous_invFun := continuous_iff.2 (TauCeti.normalizeToSphere _ _ _).continuous
 
 /-- The homeomorphism from the unit sphere sends a unit vector to its ray. -/
 @[simp]
@@ -181,7 +192,7 @@ theorem sphereHomeomorph_apply (v : Metric.sphere (0 : V) 1) :
 @[simp]
 theorem coe_sphereHomeomorph_symm_rayOfNeZero {v : V} (hv : v ≠ 0) :
     (sphereHomeomorph.symm (rayOfNeZero ℝ v hv) : V) = NormedSpace.normalize v :=
-  (rfl)
+  TauCeti.coe_normalizeToSphere_apply _ _ _ (⟨v, hv⟩ : {v : V // v ≠ 0})
 
 /-- The space of rays of a finite-dimensional real normed space is compact. -/
 instance instCompactSpace [FiniteDimensional ℝ V] : CompactSpace (Module.Ray ℝ V) :=

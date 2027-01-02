@@ -9,6 +9,7 @@ public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.LinearAlgebra.Projectivization.Ray
 public import TauCeti.Topology.Algebra.Module.Ray
 public import TauCeti.Topology.Algebra.Projectivization
+import TauCeti.Topology.SeparatedMap
 
 /-!
 # The sphere of rays double covers projective space
@@ -16,13 +17,13 @@ public import TauCeti.Topology.Algebra.Projectivization
 Let `V` be a topological vector space over an ordered topological field `K`. The map
 `Module.Ray.toProjectivization : Module.Ray K V → ℙ K V` sending a ray to its line is continuous and
 open. When continuous linear forms separate the points of `V`, for instance for a real normed space,
-it is the quotient covering of the antipodal action of `ℤˣ = {1, -1}`, and the space of rays is
-Hausdorff.
+it is the quotient covering of the antipodal action of `ℤˣ = {1, -1}`: a continuous linear form `f`
+that is positive on a ray `x` gives the open hemisphere `Module.Ray.openHemisphere f` containing
+`x`, which is disjoint from its antipodal image. So the space of rays is Hausdorff, as a covering
+space of the Hausdorff space `ℙ K V`.
 
-The reason is the same in both cases: a continuous linear form `f` that is positive on a ray `x`
-gives the open hemisphere `Module.Ray.openHemisphere f` containing `x`, which is disjoint from its
-antipodal image. The projection restricts to a homeomorphism from this hemisphere onto the affine
-chart `Projectivization.linearProjectionDomain f`, whose inverse sends a line to the ray of its
+The projection restricts to a homeomorphism from this hemisphere onto the affine chart
+`Projectivization.linearProjectionDomain f`, whose inverse sends a line to the ray of its
 representative on which `f` is one.
 
 ## Main definitions
@@ -33,10 +34,10 @@ representative on which `f` is one.
 
 * `Module.Ray.isOpenQuotientMap_toProjectivization`: the projection is an open quotient map.
 * `Module.Ray.isOpen_openHemisphere`: open hemispheres of continuous linear forms are open.
-* `Module.Ray.instT2Space`: the space of rays is Hausdorff.
 * `Module.Ray.isQuotientCoveringMap_toProjectivization`: the projection is the quotient covering of
   the antipodal action, and in particular a covering map
   (`Module.Ray.isCoveringMap_toProjectivization`).
+* `Module.Ray.instT2Space`: the space of rays is Hausdorff.
 
 ## References
 
@@ -96,21 +97,6 @@ theorem exists_mem_openHemisphere [ContinuousNeg V] [SeparatingDual K V] (x : Mo
   rcases lt_or_gt_of_ne hf with h | h
   · exact ⟨-f, (f.continuous.comp continuous_neg).congr (map_neg f), by simpa using h⟩
   · exact ⟨f, f.continuous, by simpa using h⟩
-
-/-- **The space of rays is Hausdorff** when continuous linear forms separate the points of `V`:
-rays on different lines are separated in projective space, and opposite rays by opposite
-hemispheres. -/
-instance instT2Space [OrderClosedTopology K] [ContinuousMul K] [ContinuousConstSMul K V]
-    [SeparatingDual K V] : T2Space (Module.Ray K V) where
-  t2 x y hxy := by
-    have : ContinuousNeg V := .of_continuousConstSMul K V
-    by_cases h : toProjectivization x = toProjectivization y
-    · obtain rfl := (toProjectivization_eq_iff.1 h).resolve_left hxy
-      obtain ⟨f, hf, hy⟩ := exists_mem_openHemisphere y
-      have hf' : Continuous (-f) := (hf.comp continuous_neg).congr (map_neg f)
-      exact ⟨_, _, isOpen_openHemisphere hf', isOpen_openHemisphere hf, by simpa using hy, hy,
-        (disjoint_openHemisphere_neg f).symm⟩
-    · exact separated_by_continuous continuous_toProjectivization h
 
 /-- **An open hemisphere is an affine chart**: the projection to projective space restricts to a
 homeomorphism from the hemisphere of a continuous linear form `f` onto the affine chart where `f`
@@ -180,6 +166,12 @@ theorem isCoveringMap_toProjectivization [ClosedIicTopology K]
     [ContinuousConstSMul K V] [SeparatingDual K V] :
     IsCoveringMap (toProjectivization : Module.Ray K V → ℙ K V) :=
   isQuotientCoveringMap_toProjectivization.isCoveringMap
+
+/-- **The space of rays is Hausdorff** when continuous linear forms separate the points of `V`,
+being a covering space of projective space. -/
+instance instT2Space [OrderClosedTopology K] [ContinuousMul K] [ContinuousConstSMul K V]
+    [SeparatingDual K V] : T2Space (Module.Ray K V) :=
+  isCoveringMap_toProjectivization.t2Space
 
 end Topology
 
