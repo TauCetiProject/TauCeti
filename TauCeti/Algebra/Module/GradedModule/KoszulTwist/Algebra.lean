@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.AddChar.Int
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Opposite
+public import TauCeti.RingTheory.GradedAlgebra.Rescale
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 
 /-!
@@ -16,6 +18,8 @@ On an internally integer-graded algebra, multiplication of degree-`p` elements b
 `(-1)^(n * p)` is an involutive algebra automorphism. Restricting a module action along this
 map supplies the signed left action on cohomological shifts of DG bimodules. The construction
 bundles `TauCeti.InternalGrading.koszulTwist` using its existing multiplication and unit laws.
+It is the degreewise rescaling by the Koszul bicharacter
+(`TauCeti.InternalGrading.rescale_koszulBichar`).
 
 On a graded right module, the Koszul twist of parameter `n` intertwines the action through this
 automorphism with the original action
@@ -49,6 +53,17 @@ theorem koszulTwistAlgEquiv_apply_of_mem (n : ℤ) {p : ℤ} {a : A} (ha : a ∈
     koszulTwistAlgEquiv 𝒜 n a = (n * p).negOnePow • a := by
   rw [koszulTwistAlgEquiv_apply, koszulTwist_ofDecomposition_apply_of_mem 𝒜 ha]
   simp only [Units.smul_def, Int.cast_smul_eq_zsmul]
+
+/-- Rescaling a graded algebra by the Koszul bicharacter in degree `n` is the Koszul twist of
+parameter `n`. -/
+theorem rescale_koszulBichar (n : ℤ) (a : A) :
+    GradedAlgebra.rescale 𝒜 (koszulBichar R n) a = koszulTwistAlgEquiv 𝒜 n a := by
+  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp only [map_zero]
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | homogeneous a =>
+    rw [koszulTwistAlgEquiv_apply_of_mem 𝒜 n a.property]
+    simp [Int.cast_smul_eq_zsmul, Units.smul_def, Int.negOnePow_def]
 
 /-- The inverse Koszul automorphism is the same automorphism. -/
 @[simp]

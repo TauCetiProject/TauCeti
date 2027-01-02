@@ -165,8 +165,7 @@ theorem primitive_one (k : ℕ) : (primitive R p k).ofConv 1 = 0 := by
 @[simp]
 theorem primitive_tau_mul (k n : ℕ) (x : OddPrimeMilnorHopfAlgebra R p) :
     (primitive R p k).ofConv (tau n * x) = if n = k then Coalgebra.counit (R := R) x else 0 := by
-  rw [primitive_apply, contraction_tau_mul, map_sub, counit_mul, counit_tau, zero_mul, sub_zero,
-    apply_ite (Coalgebra.counit (R := R)), map_zero]
+  simp [primitive_apply, contraction_tau_mul, apply_ite (Coalgebra.counit (R := R))]
 
 @[simp]
 theorem primitive_tau (k n : ℕ) :
@@ -180,10 +179,7 @@ private theorem primitive_koszulTwistAlgEquiv (k : ℕ) (x : OddPrimeMilnorHopfA
   induction x using induction with
   | ofMilnor t => simp
   | tau_mul n x _ =>
-    rw [map_mul, InternalGrading.koszulTwistAlgEquiv_apply, koszulTwist_tau, Int.negOnePow_one,
-      Units.neg_smul, one_smul, neg_mul, map_neg, primitive_tau_mul, primitive_tau_mul,
-      counit_eq_counit_toMilnor, InternalGrading.koszulTwistAlgEquiv_apply, toMilnor_koszulTwist,
-      ← counit_eq_counit_toMilnor]
+    simp [InternalGrading.koszulTwist_ofDecomposition_mul, counit_eq_counit_toMilnor]
   | add x y hx hy => simp only [map_add, hx, hy, neg_add]
 
 /-- The functional `x ↦ Qₖ(τₙ x)` is the unit of the convolution product for `n = k`, and zero
@@ -200,8 +196,8 @@ theorem primitive_mul_apply (k : ℕ) (φ : ConvolutionDual R (OddPrimeMilnorHop
   induction x using induction generalizing φ with
   | ofMilnor s =>
     have h : (primitive R p k).ofConv ∘ₗ (ofMilnor R p).toLinearMap = 0 := by ext; simp
-    rw [convMul_ofMilnor, h, WithConv.toConv_zero, zero_mul, contraction_ofMilnor, map_zero,
-      WithConv.ofConv_zero, LinearMap.zero_apply]
+    rw [convMul_ofMilnor, h]
+    simp
   | add x y hx hy => simp only [map_add, hx, hy]
   | tau_mul n x hx =>
     have h (q : ℕ × ℕ) : WithConv.toConv ((primitive R p k).ofConv ∘ₗ
@@ -209,33 +205,36 @@ theorem primitive_mul_apply (k : ℕ) (φ : ConvolutionDual R (OddPrimeMilnorHop
           (InternalGrading.koszulTwistAlgEquiv (grading R p) 1).toLinearMap) =
         if q.1 = 0 then (-1 : R) • primitive R p k else 0 := by
       refine WithConv.ext (LinearMap.ext fun y ↦ ?_)
-      rw [WithConv.ofConv_toConv, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearMap.mulLeft_apply, AlgEquiv.toLinearMap_apply, primitive_apply,
-        contraction_ofMilnor_mul, counit_mul, counit_ofMilnor, ← primitive_apply,
-        primitive_koszulTwistAlgEquiv, MilnorHopfAlgebra.counit_xi_pow]
-      split_ifs <;> simp
-    rw [convMul_tau_mul, toConv_primitive_comp_mulLeft_tau, sum_congr rfl fun q _ ↦ by rw [h q],
-      sum_eq_single_of_mem (0, n) (by simp) fun q hq hne ↦ ?_, ite_eq_left rfl, smul_mul_assoc,
-      WithConv.ofConv_smul, LinearMap.smul_apply, hx, contraction_tau_mul, map_sub,
-      sub_eq_add_neg, neg_one_smul]
-    · split_ifs <;> simp
-    · rw [ite_eq_right fun h ↦ hne (Prod.ext h (by simpa [h] using mem_antidiagonal.mp hq)),
-        zero_mul, WithConv.ofConv_zero, LinearMap.zero_apply]
+      have hy := primitive_koszulTwistAlgEquiv k y
+      rw [primitive_apply] at hy
+      simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, AlgEquiv.toLinearMap_apply,
+        primitive_apply, contraction_ofMilnor_mul, counit_mul, counit_ofMilnor,
+        MilnorHopfAlgebra.counit_xi_pow, hy]
+      split_ifs <;> simp [primitive_apply]
+    rw [convMul_tau_mul, toConv_primitive_comp_mulLeft_tau]
+    simp only [h]
+    rw [sum_eq_single_of_mem (0, n) (by simp)]
+    · simp only [ite_true, smul_mul_assoc, WithConv.ofConv_smul, LinearMap.smul_apply, hx,
+        contraction_tau_mul, map_sub]
+      split_ifs <;> simp [sub_eq_add_neg]
+    · intro q hq hne
+      have hq1 : q.1 ≠ 0 := fun h ↦ hne ((HasAntidiagonal.antidiagonal_congr hq (by simp)).2 h)
+      simp [hq1]
 
 /-- The elements `Qₖ` square to zero. -/
 @[simp]
 theorem primitive_mul_self (k : ℕ) : primitive R p k * primitive R p k = 0 := by
   refine WithConv.ext (LinearMap.ext fun x ↦ ?_)
-  rw [primitive_mul_apply, primitive_apply, contraction_contraction, map_zero,
-    WithConv.ofConv_zero, LinearMap.zero_apply]
+  rw [primitive_mul_apply]
+  simp [primitive_apply, contraction_contraction]
 
 /-- The elements `Qₖ` anticommute. -/
 theorem primitive_add_mul_swap (k l : ℕ) :
     primitive R p k * primitive R p l + primitive R p l * primitive R p k = 0 := by
   refine WithConv.ext (LinearMap.ext fun x ↦ ?_)
-  simp only [WithConv.ofConv_add, LinearMap.add_apply]
-  rw [primitive_mul_apply, primitive_mul_apply, primitive_apply, primitive_apply, ← map_add,
-    contraction_add_swap, map_zero, WithConv.ofConv_zero, LinearMap.zero_apply]
+  rw [WithConv.ofConv_add, LinearMap.add_apply, primitive_mul_apply, primitive_mul_apply]
+  simp only [primitive_apply, ← map_add, contraction_add_swap]
+  simp
 
 variable (R p) in
 /-- The homomorphism from the dual of `R[ξ₁, ξ₂, …]` to the dual of the odd-primary Milnor Hopf
@@ -255,8 +254,8 @@ theorem ofMilnorDual_mul_primitive_ofMilnor (φ : ConvolutionDual R (MilnorHopfA
     (s : MilnorHopfAlgebra R p) :
     (ofMilnorDual R p φ * primitive R p k).ofConv (ofMilnor R p s) = 0 := by
   have h : (primitive R p k).ofConv ∘ₗ (ofMilnor R p).toLinearMap = 0 := by ext; simp
-  rw [convMul_ofMilnor, h, WithConv.toConv_zero, mul_zero, WithConv.ofConv_zero,
-    LinearMap.zero_apply]
+  rw [convMul_ofMilnor, h]
+  simp
 
 /-- The products `φ Qₖ`, for `φ` in the dual of `R[ξ₁, ξ₂, …]`, take the value `φ(ξₙ₋ₖ ^ p ^ k x)`
 at `τₙ x`, or zero if `n < k`. -/
@@ -265,17 +264,20 @@ theorem ofMilnorDual_mul_primitive_tau_mul (φ : ConvolutionDual R (MilnorHopfAl
     (ofMilnorDual R p φ * primitive R p k).ofConv (tau n * x) =
       if k ≤ n then φ.ofConv (xi (n - k) ^ p ^ k * toMilnor R p x) else 0 := by
   have h : (ofMilnorDual R p φ).ofConv ∘ₗ LinearMap.mulLeft R (tau n) = 0 := by ext; simp
-  rw [convMul_tau_mul, h, WithConv.toConv_zero, zero_mul, WithConv.ofConv_zero,
-    LinearMap.zero_apply, zero_add,
-    sum_congr rfl fun q _ ↦ by rw [toConv_primitive_comp_mulLeft_tau]]
+  rw [convMul_tau_mul, h]
+  simp only [toConv_primitive_comp_mulLeft_tau]
   split_ifs with hk
-  · rw [sum_eq_single_of_mem (n - k, k) (by simp [hk]) fun q hq hne ↦ ?_]
+  · rw [sum_eq_single_of_mem (n - k, k) (by simp [hk])]
     · simp
-    · rw [ite_eq_right fun h ↦ hne (Prod.ext (by have := mem_antidiagonal.1 hq; simp; lia) h),
-        mul_zero, WithConv.ofConv_zero, LinearMap.zero_apply]
-  · refine sum_eq_zero fun q hq ↦ ?_
-    rw [ite_eq_right (by have := mem_antidiagonal.1 hq; lia), mul_zero, WithConv.ofConv_zero,
-      LinearMap.zero_apply]
+    · intro q hq hne
+      have hq2 : q.2 ≠ k := fun h ↦
+        hne ((HasAntidiagonal.antidiagonal_congr' hq (by simp [hk])).2 h)
+      simp [hq2]
+  · rw [sum_eq_zero]
+    · simp
+    · intro q hq
+      have hq2 : q.2 ≠ k := by have := mem_antidiagonal.1 hq; lia
+      simp [hq2]
 
 /-- **Milnor's relation** `P^i Qₖ = Qₖ P^i + Qₖ₊₁ P^(i - p^k)`, where the last term is absent for
 `i < p ^ k`. -/
@@ -291,7 +293,7 @@ theorem ofMilnorDual_reducedPower_mul_primitive (i k : ℕ) :
         (toMilnor R p (contraction R p (k + 1) x)) else 0 := by
     split_ifs
     · rw [primitive_mul_apply, ofMilnorDual_apply]
-    · rw [WithConv.ofConv_zero, LinearMap.zero_apply]
+    · simp
   refine WithConv.ext (LinearMap.ext fun x ↦ ?_)
   rw [WithConv.ofConv_add, LinearMap.add_apply, hadd, primitive_mul_apply, ofMilnorDual_apply]
   induction x using induction with
@@ -305,9 +307,12 @@ theorem ofMilnorDual_reducedPower_mul_primitive (i k : ℕ) :
     · simp [hn.not_ge, hn.ne, (hn.trans k.lt_succ_self).ne]
     · simp
     · simp [MilnorHopfAlgebra.ofConv_reducedPower_xi_one_pow_mul]
-    · have hp : p ^ k ≠ 0 := (pow_pos (expChar_pos R p) k).ne'
-      rw [← Nat.succ_pred_eq_of_ne_zero hp, pow_succ', mul_assoc,
-        MilnorHopfAlgebra.ofConv_reducedPower_xi_mul (by lia)]
+    · -- `P^i` vanishes on multiples of `ξₙ₋ₖ`, of which the power `ξₙ₋ₖ ^ p ^ k` is one.
+      have hp : p ^ k ≠ 0 := (pow_pos (expChar_pos R p) k).ne'
+      have hxi : (xi (n - k) ^ p ^ k : MilnorHopfAlgebra R p) * toMilnor R p x =
+          xi (n - k) * (xi (n - k) ^ (p ^ k - 1) * toMilnor R p x) := by
+        rw [← mul_assoc, mul_pow_sub_one hp]
+      rw [hxi, MilnorHopfAlgebra.ofConv_reducedPower_xi_mul (by lia)]
       simp [hn.ne', show n ≠ k by lia]
 
 /-- **Milnor's recursion** `Qₖ₊₁ = P^(p^k) Qₖ - Qₖ P^(p^k)`. -/
@@ -335,10 +340,11 @@ theorem primitive_basis (k : ℕ) (a : Finset ℕ × (ℕ →₀ ℕ)) :
       have h := counit_basis (R := R) (p := p) (∅, c)
       simp only [basis_apply, sort_empty, List.map_nil, List.prod_nil] at h
       simp only [List.map_nil, List.prod_nil, h]
-      split_ifs <;> simp_all
+      simp [ite_and]
     | cons m' l =>
-      rw [List.map_cons, List.prod_cons, mul_assoc, counit_mul, counit_tau, zero_mul, ite_self,
-        ite_eq_right]
+      simp only [List.map_cons, List.prod_cons, mul_assoc, counit_mul, counit_tau, zero_mul,
+        ite_self]
+      rw [ite_eq_right]
       rintro ⟨rfl, -⟩
       simp at hl
 

@@ -103,6 +103,10 @@ theorem totalPower_xi_succ (n : ℕ) :
     totalPower R p (xi (n + 1)) = C (xi (n + 1)) + C (xi n) * X ^ p ^ n :=
   lift_xi_succ _ n
 
+private theorem toPolynomial_xi_succ (n : ℕ) :
+    toPolynomial R p (xi (n + 1)) = if n = 0 then X else 0 := by
+  rw [toPolynomial, lift_xi_succ]
+
 private theorem ofConv_reducedPower (i : ℕ) (x : MilnorHopfAlgebra R p) :
     (reducedPower R p i).ofConv x = (toPolynomial R p x).coeff i := rfl
 
@@ -140,15 +144,14 @@ theorem reducedPower_eq_toConv_coord (i : ℕ) :
 theorem ofConv_reducedPower_xi_one_pow_mul (i k : ℕ) (x : MilnorHopfAlgebra R p) :
     (reducedPower R p i).ofConv (xi 1 ^ k * x) =
       if k ≤ i then (reducedPower R p (i - k)).ofConv x else 0 := by
-  rw [ofConv_reducedPower, map_mul, map_pow, ← zero_add 1, toPolynomial, lift_xi_succ,
-    ite_eq_left rfl, coeff_X_pow_mul', ofConv_reducedPower, toPolynomial]
+  have h : toPolynomial R p (xi 1) = X := by simpa using toPolynomial_xi_succ 0
+  simp [ofConv_reducedPower, h, coeff_X_pow_mul']
 
 /-- `P^i` vanishes on the multiples of `ξₙ` for `n > 1`. -/
 theorem ofConv_reducedPower_xi_mul {n : ℕ} (hn : 1 < n) (i : ℕ) (x : MilnorHopfAlgebra R p) :
     (reducedPower R p i).ofConv (xi n * x) = 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt hn
-  rw [ofConv_reducedPower, map_mul, toPolynomial, lift_xi_succ, ite_eq_right (by lia), zero_mul,
-    coeff_zero]
+  simp [ofConv_reducedPower, toPolynomial_xi_succ]
 
 /-! ### Monomials and degrees -/
 

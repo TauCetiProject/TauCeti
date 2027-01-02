@@ -94,6 +94,7 @@ noncomputable def tau (n : ℕ) : OddPrimeMilnorHopfAlgebra R p :=
   ofExterior R p (ExteriorAlgebra.ι R (Finsupp.single n 1))
 
 /-- The generator `τₙ` comes from the basis vector `single n 1`. -/
+@[simp]
 theorem ofExterior_ι_single (n : ℕ) :
     ofExterior R p (ExteriorAlgebra.ι R (Finsupp.single n 1)) = tau n := (rfl)
 
@@ -160,9 +161,9 @@ theorem induction {P : OddPrimeMilnorHopfAlgebra R p → Prop}
         | zero => simpa using ofMilnor 0
         | add m m' hm hm' => simpa only [map_add, add_mul] using add _ _ hm hm'
         | single n r =>
-          rw [← Finsupp.smul_single_one, map_smul, map_smul, smul_mul_assoc, ofExterior_ι_single,
-            ← mul_smul_comm, ← mul_smul_comm, ← map_smul]
-          exact tau_mul n _ (hy _)
+          have hr : ofExterior R p (ExteriorAlgebra.ι R (Finsupp.single n r)) = r • tau n := by
+            rw [← Finsupp.smul_single_one, map_smul, map_smul, ofExterior_ι_single]
+          simpa [hr] using tau_mul n _ (hy (r • s))
       simpa only [map_mul, mul_assoc] using h m
 
 /-- Two algebra homomorphisms agree once they agree on the generators `τₙ` and on
@@ -239,7 +240,7 @@ noncomputable def basis :
 theorem basis_apply (x : Finset ℕ × (ℕ →₀ ℕ)) : basis R p x = (x.1.sort.map tau).prod *
     ofMilnor R p (x.2.prod fun s k ↦ MilnorHopfAlgebra.xi (s + 1) ^ k) := by
   simp [basis, Module.Basis.tensorProduct_apply', Module.Basis.exteriorAlgebra_eq_prod_map_sort,
-    map_list_prod, Function.comp_def, ofExterior_ι_single]
+    map_list_prod, Function.comp_def]
 
 /-- A product `τ_{l₁} ⋯ τ_{lₘ} ∏ ξₛ₊₁ ^ c s` is a vector of the basis up to sign if the indices `l`
 are distinct, and zero otherwise. -/
@@ -251,7 +252,7 @@ theorem exists_prod_tau_mul_eq_smul_basis (l : List ℕ) (c : ℕ →₀ ℕ) : 
   refine ⟨u, ?_⟩
   have h : (l.map tau).prod = ofExterior R p
       (l.map fun i ↦ ExteriorAlgebra.ι R (Finsupp.basisSingleOne (R := R) i)).prod := by
-    simp [map_list_prod, Function.comp_def, ofExterior_ι_single]
+    simp [map_list_prod, Function.comp_def]
   rw [h, hu]
   split_ifs
   · simp [basis, Units.smul_def, mul_assoc]
@@ -313,8 +314,9 @@ private theorem basis_mul_basis_mem (a b : Finset ℕ × (ℕ →₀ ℕ)) :
   have h : basis R p a * basis R p b =
       ((a.1.sort ++ b.1.sort).map tau).prod *
         ofMilnor R p ((a.2 + b.2).prod fun s k ↦ MilnorHopfAlgebra.xi (s + 1) ^ k) := by
-    rw [basis_apply, basis_apply, (commute_ofMilnor _ _).mul_mul_mul_comm, List.map_append,
-      List.prod_append, Finsupp.prod_add_index' (by simp) (by simp [pow_add]), map_mul]
+    simp only [basis_apply, List.map_append, List.prod_append]
+    rw [(commute_ofMilnor _ _).mul_mul_mul_comm, Finsupp.prod_add_index' (by simp)
+      (by simp [pow_add]), map_mul]
   rw [h, hu]
   split_ifs with hnd
   · rw [Units.smul_def]
@@ -322,8 +324,8 @@ private theorem basis_mul_basis_mem (a b : Finset ℕ × (ℕ →₀ ℕ)) :
     convert basis_mem_grading (R := R) _ using 2
     have hd : Disjoint a.1 b.1 := by
       simpa [List.disjoint_left, Finset.disjoint_left] using (List.nodup_append'.1 hnd).2.2
-    rw [degree_def, degree_def, degree_def, List.toFinset_append, sort_toFinset, sort_toFinset,
-      sum_union hd, Finsupp.sum_add_index' (by simp) (by intros; push_cast; ring)]
+    simp only [degree_def, List.toFinset_append, sort_toFinset]
+    rw [sum_union hd, Finsupp.sum_add_index' (by simp) (by intros; push_cast; ring)]
     ring
   · exact zero_mem _
 
@@ -364,8 +366,8 @@ theorem koszulTwist_ofMilnor (n : ℤ) (s : MilnorHopfAlgebra R p) :
   have h : (InternalGrading.koszulTwistAlgEquiv (grading R p) n).toAlgHom.comp (ofMilnor R p) =
       ofMilnor R p := MilnorHopfAlgebra.algHom_ext fun k ↦ by
     rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
-      InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ n (ofMilnor_xi_mem_grading _),
-      mul_left_comm, Int.negOnePow_two_mul, one_smul]
+      InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ n (ofMilnor_xi_mem_grading _)]
+    simp [mul_left_comm n 2]
   simpa using AlgHom.congr_fun h s
 
 /-- The sign automorphisms of the grading act on `τₖ`, which has odd degree, by `(-1) ^ n`. -/
@@ -374,8 +376,8 @@ theorem koszulTwist_tau (n : ℤ) (k : ℕ) :
     (InternalGrading.ofDecomposition (grading R p)).koszulTwist n (tau k) =
       n.negOnePow • (tau k : OddPrimeMilnorHopfAlgebra R p) := by
   rw [← InternalGrading.koszulTwistAlgEquiv_apply,
-    InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ n (tau_mem_grading k), mul_sub, mul_one,
-    mul_left_comm, Int.negOnePow_sub, Int.negOnePow_two_mul, one_mul]
+    InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ n (tau_mem_grading k)]
+  simp [mul_sub, mul_left_comm n 2, Int.negOnePow_sub]
 
 /-- The projection to `R[ξ₁, ξ₂, …]` is invariant under the sign automorphisms. -/
 @[simp]
@@ -385,10 +387,8 @@ theorem toMilnor_koszulTwist (n : ℤ) (x : OddPrimeMilnorHopfAlgebra R p) :
   induction x using induction with
   | ofMilnor s => rw [koszulTwist_ofMilnor]
   | tau_mul k x _ =>
-    rw [← InternalGrading.koszulTwistAlgEquiv_apply, map_mul, map_mul, map_mul,
-      InternalGrading.koszulTwistAlgEquiv_apply, koszulTwist_tau, Units.smul_def, map_zsmul,
-      toMilnor_tau, smul_zero, zero_mul, zero_mul]
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+    simp [InternalGrading.koszulTwist_ofDecomposition_mul, Units.smul_def]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 end OddPrimeMilnorHopfAlgebra
 
