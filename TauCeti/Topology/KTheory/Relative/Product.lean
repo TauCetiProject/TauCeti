@@ -88,23 +88,6 @@ universe u u' u'' w w' v
 
 variable {𝕜 : Type v} [RCLike 𝕜]
 
-/-! ### Classes determined by their difference class -/
-
-section Injective
-
-variable {X : Type u} [TopologicalSpace X] {Y Z : Set X}
-
-/-- If classes relative to `Y` are determined by their difference class, and `Z` is a retract of `X`
-by a retraction that preserves `Y`, then classes relative to `Y ∪ Z` are so as well. -/
-private theorem toTopologicalKZero_union_injective_of_retraction [CompactSpace X] [T2Space X]
-    (hY : IsClosed Y) (r : C(X, Z)) (hr : r.comp (.subtypeVal Z) = .id Z)
-    (hrY : ∀ y ∈ Y, (r y : X) ∈ Y) (h : Function.Injective (toTopologicalKZero 𝕜 X Y)) :
-    Function.Injective (toTopologicalKZero 𝕜 X (Y ∪ Z)) := by
-  refine fun z w hzw ↦ mapOfSubset_union_injective_of_retraction hY r hr hrY (h ?_)
-  rwa [toTopologicalKZero_mapOfSubset, toTopologicalKZero_mapOfSubset]
-
-end Injective
-
 /-! ### The product of classes of based spaces -/
 
 section Axes
@@ -129,13 +112,6 @@ private theorem absoluteProduct_apply {Y : Set A} {Z : Set B}
       TopologicalKZero.pullback 𝕜 .snd (toTopologicalKZero 𝕜 _ _ β) :=
   (rfl)
 
-/-- The pullback of a difference class of `(A, Y)` along `f` vanishes on `f⁻¹(Y)`. -/
-private theorem pullback_subtypeVal_preimage_eq_zero {Y : Set A} (f : C(B, A))
-    (α : RelativeTopologicalKZero 𝕜 A Y) : TopologicalKZero.pullback 𝕜 (.subtypeVal (f ⁻¹' Y))
-      (TopologicalKZero.pullback 𝕜 f (toTopologicalKZero 𝕜 A Y α)) = 0 := by
-  rw [← toTopologicalKZero_pullback f (Set.mapsTo_preimage f Y)]
-  exact topologicalKZeroPullback_subtypeVal_toTopologicalKZero_eq_zero _
-
 variable [CompactSpace A] [T2Space A] [CompactSpace B] [T2Space B]
 
 /-- A class of `A × B` relative to both axes is determined by its difference class. -/
@@ -153,8 +129,12 @@ private theorem absoluteProduct_mem_range (a₀ : A) (b₀ : B)
   refine exists_toTopologicalKZero_union_eq_of_retraction
     (isClosed_singleton.preimage continuous_snd) ⟨fun p ↦ ⟨(a₀, p.2), rfl⟩, by fun_prop⟩
     (by ext ⟨p, rfl⟩ <;> simp) (fun _ h ↦ h) ?_ ?_ <;> rw [TopologicalKZero.pullback_mul]
-  · exact mul_eq_zero_of_left (pullback_subtypeVal_preimage_eq_zero .fst α) _
-  · exact mul_eq_zero_of_right _ (pullback_subtypeVal_preimage_eq_zero .snd β)
+  · rw [← toTopologicalKZero_pullback .fst
+        (Set.mapsTo_iff_subset_preimage.2 (subset_refl (Prod.fst ⁻¹' {a₀}))),
+      topologicalKZeroPullback_subtypeVal_toTopologicalKZero_eq_zero, zero_mul]
+  · rw [← toTopologicalKZero_pullback .snd
+        (Set.mapsTo_iff_subset_preimage.2 (subset_refl (Prod.snd ⁻¹' {b₀}))),
+      topologicalKZeroPullback_subtypeVal_toTopologicalKZero_eq_zero, mul_zero]
 
 variable (𝕜) in
 /-- The product `K(A, {a₀}) × K(B, {b₀}) → K(A × B, {a₀} × B ∪ A × {b₀})` of classes of based
@@ -222,16 +202,6 @@ private theorem exists_comp_collapse_eq {Y : Set X} {A : Type w} [TopologicalSpa
     fun b ↦ hf b.property
   ⟨g, hg, Set.mapsTo_singleton.2 hg₀⟩
 
-/-- Every class of `K(X, Y)` is pulled back from a based compact Hausdorff space. -/
-private theorem exists_eq_pullback [CompactSpace X] [T2Space X] {Y : Set X} (hY : IsClosed Y)
-    (a : RelativeTopologicalKZero 𝕜 X Y) :
-    ∃ (A : Type u) (_ : TopologicalSpace A) (_ : CompactSpace A) (_ : T2Space A) (a₀ : A)
-      (f : C(X, A)) (hf : Set.MapsTo f Y {a₀}) (α : RelativeTopologicalKZero 𝕜 A {a₀}),
-        pullback 𝕜 f hf α = a :=
-  have := hY.t2Space_ordinaryPairQuotient
-  ⟨Collapse Y, inferInstance, inferInstance, this, basepoint Y, collapse Y, mapsTo_collapse Y,
-    (pullback_bijective_of_bijOn _ (mapsTo_collapse Y) isClosed_singleton (bijOn_collapse Y)).2 a⟩
-
 end Collapse
 
 /-! ### The relative product -/
@@ -290,8 +260,8 @@ theorem toTopologicalKZero_product (hY : IsClosed Y) (hZ : IsClosed Z)
     (a : RelativeTopologicalKZero 𝕜 X Y) (b : RelativeTopologicalKZero 𝕜 X Z) :
     toTopologicalKZero 𝕜 X (Y ∪ Z) (product 𝕜 hY hZ a b) =
       toTopologicalKZero 𝕜 X Y a * toTopologicalKZero 𝕜 X Z b := by
-  obtain ⟨A, _, _, _, a₀, f, hf, α, rfl⟩ := exists_eq_pullback hY a
-  obtain ⟨B, _, _, _, b₀, g, hg, β, rfl⟩ := exists_eq_pullback hZ b
+  obtain ⟨A, _, _, _, a₀, f, hf, α, rfl⟩ := exists_pullback_singleton_eq hY a
+  obtain ⟨B, _, _, _, b₀, g, hg, β, rfl⟩ := exists_pullback_singleton_eq hZ b
   rw [product_pullback_pullback, toTopologicalKZero_pullback, toTopologicalKZero_smashProduct,
     TopologicalKZero.pullback_mul, TopologicalKZero.pullback_pullback,
     TopologicalKZero.pullback_pullback, toTopologicalKZero_pullback, toTopologicalKZero_pullback]
@@ -306,8 +276,8 @@ theorem pullback_product {X' : Type u'} [TopologicalSpace X'] [CompactSpace X'] 
     (a : RelativeTopologicalKZero 𝕜 X' Y') (b : RelativeTopologicalKZero 𝕜 X' Z') :
     pullback 𝕜 f (hfY.union_union hfZ) (product 𝕜 hY' hZ' a b) =
       product 𝕜 hY hZ (pullback 𝕜 f hfY a) (pullback 𝕜 f hfZ b) := by
-  obtain ⟨A, _, _, _, a₀, g, hg, α, rfl⟩ := exists_eq_pullback hY' a
-  obtain ⟨B, _, _, _, b₀, h, hh, β, rfl⟩ := exists_eq_pullback hZ' b
+  obtain ⟨A, _, _, _, a₀, g, hg, α, rfl⟩ := exists_pullback_singleton_eq hY' a
+  obtain ⟨B, _, _, _, b₀, h, hh, β, rfl⟩ := exists_pullback_singleton_eq hZ' b
   rw [product_pullback_pullback, pullback_pullback, pullback_pullback, pullback_pullback,
     product_pullback_pullback]
   -- The pair `(g, h)` after `f` is literally the pair of the composites.
@@ -343,8 +313,8 @@ theorem eq_product
         toTopologicalKZero 𝕜 X Y a * toTopologicalKZero 𝕜 X Z b)
     (hY : IsClosed Y) (hZ : IsClosed Z) (a : RelativeTopologicalKZero 𝕜 X Y)
     (b : RelativeTopologicalKZero 𝕜 X Z) : μ hY hZ a b = product 𝕜 hY hZ a b := by
-  obtain ⟨A, _, _, _, a₀, f, hf, α, rfl⟩ := exists_eq_pullback hY a
-  obtain ⟨B, _, _, _, b₀, g, hg, β, rfl⟩ := exists_eq_pullback hZ b
+  obtain ⟨A, _, _, _, a₀, f, hf, α, rfl⟩ := exists_pullback_singleton_eq hY a
+  obtain ⟨B, _, _, _, b₀, g, hg, β, rfl⟩ := exists_pullback_singleton_eq hZ b
   let α' : RelativeTopologicalKZero 𝕜 (A × B) (Prod.fst ⁻¹' {a₀}) :=
     pullback 𝕜 .fst (Set.mapsTo_preimage _ _) α
   let β' : RelativeTopologicalKZero 𝕜 (A × B) (Prod.snd ⁻¹' {b₀}) :=
@@ -399,9 +369,9 @@ theorem product_assoc (hY : IsClosed Y) (hZ : IsClosed Z) (hW : IsClosed W)
     mapOfSubset 𝕜 (Set.union_assoc Y Z W).superset
         (product 𝕜 (hY.union hZ) hW (product 𝕜 hY hZ a b) c) =
       product 𝕜 hY (hZ.union hW) a (product 𝕜 hZ hW b c) := by
-  obtain ⟨A, _, _, _, a₀, f, hf, α, rfl⟩ := exists_eq_pullback hY a
-  obtain ⟨B, _, _, _, b₀, g, hg, β, rfl⟩ := exists_eq_pullback hZ b
-  obtain ⟨C, _, _, _, c₀, h, hh, γ, rfl⟩ := exists_eq_pullback hW c
+  obtain ⟨A, _, _, _, a₀, f, hf, α, rfl⟩ := exists_pullback_singleton_eq hY a
+  obtain ⟨B, _, _, _, b₀, g, hg, β, rfl⟩ := exists_pullback_singleton_eq hZ b
+  obtain ⟨C, _, _, _, c₀, h, hh, γ, rfl⟩ := exists_pullback_singleton_eq hW c
   let P : C(X, A × B × C) := f.prodMk (g.prodMk h)
   let α' : RelativeTopologicalKZero 𝕜 (A × B × C) ((fun p ↦ p.1) ⁻¹' {a₀}) :=
     pullback 𝕜 .fst (Set.mapsTo_preimage _ _) α
@@ -438,7 +408,7 @@ theorem product_assoc (hY : IsClosed Y) (hZ : IsClosed Z) (hW : IsClosed W)
 theorem one_product (hY : IsClosed Y) (a : RelativeTopologicalKZero 𝕜 X Y) :
     mapOfSubset 𝕜 (Set.empty_union Y).superset (product 𝕜 isClosed_empty hY
       ((toTopologicalKZeroEquivOfIsEmpty 𝕜 X ∅).symm 1) a) = a := by
-  obtain ⟨A, _, _, _, a₀, f, hf, α, rfl⟩ := exists_eq_pullback hY a
+  obtain ⟨A, _, _, _, a₀, f, hf, α, rfl⟩ := exists_pullback_singleton_eq hY a
   have h₁ : (toTopologicalKZeroEquivOfIsEmpty 𝕜 X ∅).symm 1 = pullback 𝕜 f (Set.mapsTo_empty f ∅)
       ((toTopologicalKZeroEquivOfIsEmpty 𝕜 A ∅).symm 1) := by
     rw [AddEquiv.symm_apply_eq, toTopologicalKZeroEquivOfIsEmpty_apply, toTopologicalKZero_pullback,

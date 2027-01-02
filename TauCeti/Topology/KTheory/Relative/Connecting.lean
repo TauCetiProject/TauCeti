@@ -66,6 +66,8 @@ on `X` and an isomorphism `σ` over `Z × [0, 1] ∪ Y × {0, 1}` between their 
 * `TauCeti.RelativeTopologicalKZero.mapOfSubset_union_injective_of_retraction`:
   `K(X, Y ∪ Z) → K(X, Y)` is injective if `Z` is a retract of `X` by a retraction that
   preserves `Y`.
+* `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_union_injective_of_retraction`: for such a
+  `Z`, if `K(X, Y) → K⁰(X)` is injective, then so is `K(X, Y ∪ Z) → K⁰(X)`.
 
 ## References
 
@@ -501,6 +503,16 @@ theorem mapOfSubset_union_injective_of_retraction (hY : IsClosed Y) (r : C(X, Z)
   · rw [pullback_pullback, pullback_pullback]
     refine DFunLike.congr_fun (pullback_congr (ContinuousMap.ext fun p ↦ ?_) _ _) w
     exact Prod.ext (congrArg i (DFunLike.congr_fun hr p.1)) rfl
+
+/-- Let `X` be a compact Hausdorff space, `Y` a closed subspace of `X`, and `r : X → Z` a retraction
+onto a subspace with `r(Y) ⊆ Y`. If classes relative to `Y` are determined by their difference class
+in `K⁰(X)`, then so are classes relative to `Y ∪ Z`. -/
+theorem toTopologicalKZero_union_injective_of_retraction (hY : IsClosed Y) (r : C(X, Z))
+    (hr : r.comp (.subtypeVal Z) = .id Z) (hrY : ∀ y ∈ Y, (r y : X) ∈ Y)
+    (h : Function.Injective (toTopologicalKZero 𝕜 X Y)) :
+    Function.Injective (toTopologicalKZero 𝕜 X (Y ∪ Z)) := by
+  refine fun z w hzw ↦ mapOfSubset_union_injective_of_retraction hY r hr hrY (h ?_)
+  rwa [toTopologicalKZero_mapOfSubset, toTopologicalKZero_mapOfSubset]
 
 end Connecting
 

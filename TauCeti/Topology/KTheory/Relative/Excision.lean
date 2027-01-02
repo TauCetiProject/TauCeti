@@ -62,6 +62,8 @@ relative group of the restriction functor
 * `TauCeti.RelativeTopologicalKZero.exact_reduced_topologicalKZeroPullback`,
   `TauCeti.RelativeTopologicalKZero.exact_reduced_topologicalKZeroPullback_ordinaryPairQuotient`:
   exactness of `Kred(X/Y) → K⁰(X) → K⁰(Y)`.
+* `TauCeti.RelativeTopologicalKZero.exists_pullback_singleton_eq`: every class of `K(X, Y)` is
+  pulled back from a compact Hausdorff space relative to a point.
 
 ## References
 
@@ -317,6 +319,16 @@ theorem topologicalKZeroPullback_addEquivReducedQuotient (hY : IsClosed Y)
   topologicalKZeroPullback_addEquivReducedOfBijOn (X := X)
     (ofSubset (X := TopCat.of X) Y).ordinaryPairQuotientπ.hom _
     (bijOn_ordinaryPairQuotientπ_ofSubset (X := .of X) Y) z
+
+/-- For a closed subspace `Y` of a compact Hausdorff space `X`, every class of `K(X, Y)` is pulled
+back from a compact Hausdorff space `A` relative to a point `a₀`. -/
+theorem exists_pullback_singleton_eq (hY : IsClosed Y) (a : RelativeTopologicalKZero 𝕜 X Y) :
+    ∃ (A : Type u) (_ : TopologicalSpace A) (_ : CompactSpace A) (_ : T2Space A) (a₀ : A)
+      (f : C(X, A)) (hf : Set.MapsTo f Y {a₀}) (α : RelativeTopologicalKZero 𝕜 A {a₀}),
+        pullback 𝕜 f hf α = a :=
+  ⟨_, _, inferInstance, hY.t2Space_ordinaryPairQuotient, _, _, _, _,
+    (addEquivReducedQuotient_symm_apply hY _).symm.trans
+      ((addEquivReducedQuotient 𝕜 hY).symm_apply_apply a)⟩
 
 /-- **Naturality of the comparison.** For a map `f : (X, Y) → (X', Y')` of compact Hausdorff pairs
 with closed subspaces, the comparisons turn pullback along `f` into pullback along the induced map
