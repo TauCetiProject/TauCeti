@@ -46,6 +46,8 @@ preconnected set off `J` lies in one side.
   meets each side.
 * `TauCeti.IsSidePair.subset_or_subset`, `TauCeti.IsSidePair.subset_left`: a preconnected set
   disjoint from `J` lies in one side, namely in any side that it meets.
+* `TauCeti.IsSidePair.not_diff_subset_of_isPreconnected`: near a point of `J`, the complement of
+  `J` does not lie in a preconnected set disjoint from `J`.
 * `TauCeti.IsSidePair.preimage`: sides pull back along open embeddings, and
   `TauCeti.IsSidePair.preimage_of_isEmbedding` along embeddings that are open near the curve.
 * `TauCeti.IsSidePair.natCard_connectedComponents_compl_eq_two`: if both sides are connected, the
@@ -177,6 +179,17 @@ theorem subset_left (h : IsSidePair J A B) (hs : IsPreconnected s) (hsJ : Disjoi
 theorem subset_right (h : IsSidePair J A B) (hs : IsPreconnected s) (hsJ : Disjoint s J)
     (hsB : (s ∩ B).Nonempty) : s ⊆ B :=
   h.symm.subset_left hs hsJ hsB
+
+/-- If `J` has a pair of sides, no neighbourhood `s` of a point of `J` has its part off `J` inside a
+preconnected set `M` disjoint from `J`. -/
+theorem not_diff_subset_of_isPreconnected (h : IsSidePair J A B) (hp : p ∈ J) (hs : s ∈ 𝓝 p)
+    {M : Set X} (hM : IsPreconnected M) (hMJ : Disjoint M J) : ¬s \ J ⊆ M := by
+  intro hsM
+  have key : ∀ {A' B' : Set X}, IsSidePair J A' B' → M ⊆ A' → False := fun h' hA ↦ by
+    obtain ⟨y, hys, hyB⟩ := h'.inter_right_nonempty_of_mem_nhds hp hs
+    exact h'.disjoint.notMem_of_mem_right hyB
+      (hA (hsM ⟨hys, h'.disjoint_right.notMem_of_mem_left hyB⟩))
+  exact (h.subset_or_subset hM hMJ).elim (key h) (key h.symm)
 
 /-- **Sides pull back along embeddings that are open near the curve.** If `e : W → X` is an
 embedding whose range is a neighbourhood of every point of the image `e '' J` of a set `J ⊆ W`, and
