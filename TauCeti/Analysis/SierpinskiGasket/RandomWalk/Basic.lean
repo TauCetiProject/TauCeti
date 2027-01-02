@@ -58,6 +58,8 @@ generation `n` of the Galton–Watson process whose offspring law is
   the walk of the level network.
 * `TauCeti.SierpinskiGasket.integral_levelNetwork_walk`: one step of the walk averages a function
   over the neighbours.
+* `TauCeti.SierpinskiGasket.walkLaw_real_apply_one_eq`: after one step the walk is at each neighbour
+  of its starting point with the same probability.
 * `TauCeti.SierpinskiGasket.ae_walkLaw_forall_mem_edges`: almost surely the walk moves along an
   edge at every step.
 * `TauCeti.SierpinskiGasket.ae_walkLaw_disjointHits_levelSet_self`: watched on all the vertices of
@@ -143,6 +145,19 @@ instance (n : ℕ) (x : ↥(vertices n)) : IsProbabilityMeasure (walkLaw n x) :=
 theorem ae_walkLaw_apply_zero (x : ↥(vertices n)) : ∀ᵐ ω ∂walkLaw n x, ω 0 = x := by
   rw [walkLaw_def]
   exact markovChainLaw_dirac_ae_apply_zero _ x
+
+/-- After one step, the walk started at `x` is at each neighbour `z` of `x` with the same
+probability, one over the number of neighbours. -/
+theorem walkLaw_real_apply_one_eq {x : ↥(vertices n)} {z : Plane} (hz : z ∈ neighbors n x) :
+    (walkLaw n x).real {ω | (ω 1 : Plane) = z} = ((neighbors n x).card : ℝ)⁻¹ := by
+  have hzn : z ∈ vertices n := mem_vertices_of_mem_neighbors (mem_neighbors_comm.1 hz)
+  have hpre : {ω : ℕ → ↥(vertices n) | (ω 1 : Plane) = z} = (fun ω ↦ ω 1) ⁻¹' {⟨z, hzn⟩} := by
+    ext ω
+    simp [Subtype.ext_iff]
+  rw [hpre, ← map_measureReal_apply (measurable_pi_apply 1) (measurableSet_singleton _),
+    walkLaw_def, markovChainLaw_dirac_map_eval_one, measureReal_def,
+    levelNetwork_walk_apply_singleton]
+  simp [mem_neighbors.1 hz]
 
 /-- Almost surely the walk moves along an edge of the level-`n` graph at every step. -/
 theorem ae_walkLaw_forall_mem_edges (x : ↥(vertices n)) :
