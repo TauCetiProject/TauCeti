@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Basic
-public import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
+public import TauCeti.AlgebraicGeometry.Curves.Genus.RegularBaseChange
 public import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -31,14 +31,14 @@ model is therefore not smooth), and in general it never increases
 (`TauCeti.genus_le_genus_of_constantCompositum_eq_top`). Smoothness of the curve is what rules out
 the drop, over any constant field.
 
-The proof compares both genera with cohomology. The base change `X_{k'} = X ×_k Spec k'` is again
-smooth, proper and geometrically integral, its genus `dim H¹(X_{k'}, 𝒪)` is that of `X` by flat
-base change (`TauCeti.AlgebraicGeometry.genus_eq_of_isPullback_of_smooth`), and on each of these
-curves the cohomological genus is the genus of the function field
-(`TauCeti.AlgebraicGeometry.SchemeWeilDivisor.genus_eq_genus_functionField`). It remains to
-identify the function field of `X_{k'}` with `F · k'`, which holds for every geometrically integral
-`X` (`TauCeti.AlgebraicGeometry.nonempty_functionField_algEquiv_of_isPullback`): both are the
-fraction field of `A ⊗[k] k'` for a nonempty affine open `U = Spec A` of `X`.
+The proof specializes the regular case. The base change `X_{k'} = X ×_k Spec k'` is again smooth,
+hence a regular scheme, and a regular base change of a proper geometrically integral curve keeps
+the genus of its function field
+(`TauCeti.AlgebraicGeometry.genus_functionField_eq_of_isPullback_of_isRegular` and
+`TauCeti.AlgebraicGeometry.genus_eq_genus_of_isPullback_of_isRegular`). That argument compares both
+genera with cohomology through flat base change, and identifies the function field of `X_{k'}` with
+`F · k'`, which holds for every geometrically integral `X`
+(`TauCeti.AlgebraicGeometry.nonempty_functionField_algEquiv_of_isPullback`).
 
 For a finite extension `k' / k` the divisor theory of `F` carries over as well. Since `F ⊗[k] k'`
 is a field, `[F · k' : F] = [k' : k]`, and `k'` is the exact constant field of `F · k'`. With the
@@ -119,16 +119,34 @@ theorem genus_functionField_eq_of_isPullback [IsIntegral X] [IsProper (X ↘ Spe
     [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))] [GeometricallyIntegral (X ↘ Spec (.of k))] :
     haveI := GeometricallyIntegral.geometrically_isIntegral _ _ _ H
     genus K Y.functionField = genus k X.functionField := by
-  have := GeometricallyIntegral.geometrically_isIntegral _ _ _ H
-  have : IsProper (Y ↘ Spec (.of K)) :=
-    MorphismProperty.of_isPullback (P := @IsProper) H inferInstance
-  have : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of K)) :=
-    MorphismProperty.of_isPullback (P := @SmoothOfRelativeDimension 1) H inferInstance
-  have : GeometricallyIntegral (Y ↘ Spec (.of K)) :=
-    MorphismProperty.of_isPullback (P := @GeometricallyIntegral) H inferInstance
-  rw [← Scheme.genus_eq_genus_functionField_of_smooth,
-    ← Scheme.genus_eq_genus_functionField_of_smooth]
-  exact genus_eq_of_isPullback_of_smooth H
+  have : X.IsCurveOver k := Scheme.IsCurveOver.of_smooth k X
+  have : Smooth (Y ↘ Spec (.of K)) :=
+    MorphismProperty.of_isPullback (P := @Smooth) H (SmoothOfRelativeDimension.smooth 1 _)
+  have : IsRegular Y := .of_smooth (Y ↘ Spec (.of K))
+  exact genus_functionField_eq_of_isPullback_of_isRegular H
+
+omit [Algebra k K] [Y.Over (Spec (.of K))] in
+/-- **The genus of a field with a smooth model is invariant under every constant field
+extension.** Let `F / k` be a field which is `k`-isomorphic to the function field of a smooth
+proper geometrically integral curve `X` over `k`, and let `F' = F · k'` for an algebraic extension
+`k' / k`, separable or not. Then `g(F' / k') = g(F / k)`. -/
+theorem genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv [IsIntegral X]
+    [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+    [GeometricallyIntegral (X ↘ Spec (.of k))] {F : Type*} [Field F] [Algebra k F]
+    (e : F ≃ₐ[k] X.functionField) {k' : Type u} [Field k'] [Algebra k k']
+    [Algebra.IsAlgebraic k k'] {F' : Type*} [Field F'] [Algebra k' F'] [Algebra F F']
+    [Algebra k F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
+    (h : constantCompositum F k' F' = ⊤) : genus k' F' = genus k F := by
+  let s := Spec.map (CommRingCat.ofHom (algebraMap k k'))
+  let _ : (pullback (X ↘ Spec (.of k)) s).Over (Spec (.of k')) := ⟨pullback.snd _ _⟩
+  have H : IsPullback (pullback.fst _ _) (pullback (X ↘ Spec (.of k)) s ↘ Spec (.of k'))
+      (X ↘ Spec (.of k)) s := IsPullback.of_hasPullback _ _
+  have : X.IsCurveOver k := Scheme.IsCurveOver.of_smooth k X
+  have : Smooth (pullback (X ↘ Spec (.of k)) s ↘ Spec (.of k')) :=
+    MorphismProperty.of_isPullback (P := @Smooth) H (SmoothOfRelativeDimension.smooth 1 _)
+  have : IsRegular (pullback (X ↘ Spec (.of k)) s) :=
+    .of_smooth (pullback (X ↘ Spec (.of k)) s ↘ Spec (.of k'))
+  exact genus_eq_genus_of_isPullback_of_isRegular H e h
 
 omit [Algebra k K] [Y.Over (Spec (.of K))] in
 /-- **The genus of a smooth curve is invariant under every constant field extension.** Let `X` be
@@ -143,41 +161,8 @@ theorem genus_eq_genus_functionField_of_constantCompositum_eq_top [IsIntegral X]
     [Algebra.IsAlgebraic k k'] {F' : Type*} [Field F'] [Algebra k' F'] [Algebra X.functionField F']
     [Algebra k F'] [IsScalarTower k k' F'] [IsScalarTower k X.functionField F']
     (h : constantCompositum X.functionField k' F' = ⊤) :
-    genus k' F' = genus k X.functionField := by
-  let s := Spec.map (CommRingCat.ofHom (algebraMap k k'))
-  let _ : (pullback (X ↘ Spec (.of k)) s).Over (Spec (.of k')) := ⟨pullback.snd _ _⟩
-  have H : IsPullback (pullback.fst _ _) (pullback (X ↘ Spec (.of k)) s ↘ Spec (.of k'))
-      (X ↘ Spec (.of k)) s :=
-    IsPullback.of_hasPullback _ _
-  obtain ⟨e⟩ := nonempty_functionField_algEquiv_of_isPullback H h
-  rw [← genus_functionField_eq_of_isPullback H]
-  exact genus_eq_of_ringEquiv (RingEquiv.refl k') e.toRingEquiv e.commutes
-
-omit [Algebra k K] [Y.Over (Spec (.of K))] in
-/-- **The genus of a field with a smooth model is invariant under every constant field
-extension.** Let `F / k` be a field which is `k`-isomorphic to the function field of a smooth
-proper geometrically integral curve `X` over `k`, and let `F' = F · k'` for an algebraic extension
-`k' / k`, separable or not. Then `g(F' / k') = g(F / k)`. -/
-theorem genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv [IsIntegral X]
-    [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-    [GeometricallyIntegral (X ↘ Spec (.of k))] {F : Type*} [Field F] [Algebra k F]
-    (e : F ≃ₐ[k] X.functionField) {k' : Type u} [Field k'] [Algebra k k']
-    [Algebra.IsAlgebraic k k'] {F' : Type*} [Field F'] [Algebra k' F'] [Algebra F F']
-    [Algebra k F'] [IsScalarTower k k' F'] [IsScalarTower k F F']
-    (h : constantCompositum F k' F' = ⊤) : genus k' F' = genus k F := by
-  -- Make `F'` an extension of `k(X)` through `e⁻¹`; then `k(X) · k'` and `F · k'` are the same
-  -- subfield of `F'`, generated by the common image of `k(X)` and `F` together with `k'`.
-  let : Algebra X.functionField F' :=
-    ((algebraMap F F').comp (e.symm : X.functionField →+* F)).toAlgebra
-  have : IsScalarTower k X.functionField F' := .of_algebraMap_eq fun c ↦ by
-    simp [RingHom.algebraMap_toAlgebra, IsScalarTower.algebraMap_apply k F F']
-  have hrange : (algebraMap X.functionField F').range = (algebraMap F F').range := by
-    ext z
-    simp [RingHom.algebraMap_toAlgebra, e.symm.surjective.exists]
-  have hX : constantCompositum X.functionField k' F' = ⊤ :=
-    (constantCompositum_eq_top_iff_of_range_eq _ k' F' hrange).2 h
-  rw [genus_eq_genus_functionField_of_constantCompositum_eq_top (k := k) hX]
-  exact genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv fun c ↦ e.commutes c
+    genus k' F' = genus k X.functionField :=
+  genus_eq_genus_of_constantCompositum_eq_top_of_algEquiv AlgEquiv.refl h
 
 omit [Algebra k K] [Y.Over (Spec (.of K))] in
 /-- **A field whose genus drops under a constant field extension has no smooth model.** If

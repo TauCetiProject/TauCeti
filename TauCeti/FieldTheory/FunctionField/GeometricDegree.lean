@@ -59,6 +59,8 @@ closure of `k`, this is Stichtenoth's splitting `[F' : F] = [F' · K : F · K] �
   over `F` by the image of `k'` exactly when it is the compositum `F · k'`.
 * `TauCeti.constantCompositum_eq_top_iff_of_range_eq`: the compositum `F · k'` depends only on
   the image of `F` in `F'`.
+* `TauCeti.constantCompositum_eq_top_of_surjective`: `F' = F · k'` passes to a field `E` whose map
+  to `F'` factors through a surjection onto `F`.
 * `TauCeti.constantCompositum_eq_top_of_eq_top`: if `F' = F · k'`, then `F' = E · k'` for every
   intermediate field `E` of `F' / F`.
 * `TauCeti.constantCompositum_tower_eq_top`: if `F' = F · k'` and `F'' = F' · k''` in a compatible
@@ -173,6 +175,15 @@ theorem constantCompositum_eq_top_iff_of_range_eq {E : Type*} [Field E] [Algebra
     constantCompositum E k' F' = ⊤ ↔ constantCompositum F k' F' = ⊤ := by
   rw [← toSubfield_inj, ← toSubfield_inj, top_toSubfield, top_toSubfield,
     constantCompositum_toSubfield_eq_of_range_eq F k' F' h]
+
+/-- **The compositum is transported along a surjection of lower fields**: if `F' = F · k'` and
+`E → F'` factors through a surjective ring homomorphism `f : E → F`, for instance an isomorphism,
+then `F' = E · k'`. -/
+theorem constantCompositum_eq_top_of_surjective {E : Type*} [Field E] [Algebra E F']
+    (f : E →+* F) (hf : Function.Surjective f) (hfac : (algebraMap F F').comp f = algebraMap E F')
+    (h : constantCompositum F k' F' = ⊤) : constantCompositum E k' F' = ⊤ :=
+  (constantCompositum_eq_top_iff_of_range_eq F k' F' <| by
+    rw [← hfac]; exact SetLike.coe_injective (hf.range_comp (algebraMap F F'))).2 h
 
 /-- **The compositum commutes with passing to an intermediate field**: if `k'` maps into an
 intermediate field `E` of `F' / F` compatibly with `F'`, the compositum `F · k'` formed inside `E`
