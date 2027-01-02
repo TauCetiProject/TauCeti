@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Gauge
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 
 /-!
 # Opers along a homomorphism with bijective differential
