@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 import TauCeti.Analysis.BoundedVariation.Dilation
 import TauCeti.Analysis.BoundedVariation.Hyperplane
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
+import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
@@ -33,7 +34,10 @@ measurable or not (`TauCeti.variationMeasure_eq_euclideanHausdorffMeasure_image`
 * `TauCeti.perimeter_eq_euclideanHausdorffMeasure_reducedBoundary`: `P(s; Ω) = Hⁿ⁻¹(∂*s)`;
 * `TauCeti.integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal`: the
   Gauss–Green formula with surface measure, `∫_s div φ = ∫_{∂*s} ⟪φ, ν_s⟫ dHⁿ⁻¹`, that is,
-  `Dχ_s = -ν_s Hⁿ⁻¹ ⌊ ∂*s`.
+  `Dχ_s = -ν_s Hⁿ⁻¹ ⌊ ∂*s`;
+* `TauCeti.integral_fderiv_apply_mul_indicator_eq_setIntegral_mul_inner_outerNormal`: its case
+  `φ = ψ e` for a scalar function `ψ` and a fixed vector `e`, in which the divergence is the
+  directional derivative: `∫_s ∂_e ψ = ∫_{∂*s} ψ ⟪ν_s, e⟫ dHⁿ⁻¹`.
 
 The statements about the perimeter require `s` to have locally finite perimeter in `Ω`. The bound
 `P(s; Ω) ≤ Hⁿ⁻¹(∂s ∩ Ω)` for every set, with the criterion deducing locally finite perimeter from a
@@ -522,5 +526,25 @@ theorem integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal
     ← hemb.integral_map (g := fun x => ⟪φ x, outerNormal volume Ω s x⟫), hemb.map_comap,
     Subtype.range_coe, Measure.restrict_restrict Ω.isOpen.measurableSet,
     inter_eq_right.2 reducedBoundary_subset]
+
+/-- **The Gauss–Green formula in one direction.** For a set `s` of locally finite perimeter in `Ω`
+and a fixed vector `e`,
+
+`∫_s ∂_e ψ = ∫_{∂*s} ψ ⟪ν_s, e⟫ dHⁿ⁻¹`
+
+for every `C¹` function `ψ` with compact support in `Ω`. -/
+theorem integral_fderiv_apply_mul_indicator_eq_setIntegral_mul_inner_outerNormal
+    (hu : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω volume)
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn volume U (s.indicator 1) ≠ ∞)
+    {ψ : E → ℝ} (hψ : ContDiff ℝ 1 ψ) (hc : HasCompactSupport ψ) (hs : tsupport ψ ⊆ Ω) (e : E) :
+    ∫ x, fderiv ℝ ψ x e * s.indicator 1 x =
+      ∫ x in reducedBoundary volume Ω s, ψ x * ⟪outerNormal volume Ω s x, e⟫
+        ∂μHE[finrank ℝ E - 1] := by
+  have hGG := integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hu hfin
+    (φ := fun x ↦ ψ x • e) (hψ.smul contDiff_const) hc.smul_right
+    ((tsupport_smul_subset_left ψ fun _ ↦ e).trans hs)
+  simpa only [trace_fderiv_smul_const (hψ.differentiable one_ne_zero _), real_inner_smul_left,
+    real_inner_comm] using hGG
 
 end TauCeti

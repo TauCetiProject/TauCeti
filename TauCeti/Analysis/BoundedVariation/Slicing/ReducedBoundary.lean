@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Hyperplane
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Geometry.MeasureTheory.Rectifiable.AreaFormula
 import TauCeti.MeasureTheory.Function.Coarea.LineSection
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal.OfReal
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
@@ -32,8 +33,13 @@ This file proves the area formula for the projection of `∂*s` onto the hyperpl
 `∫_{∂*s} |⟪ν_s, e⟫| w dHⁿ⁻¹ = ∫_{(ℝ ∙ e)ᗮ} ∑_{t : y + t • e ∈ ∂*s} w (y + t • e) dy`
 
 for every a.e. measurable weight `w ≥ 0`
-(`TauCeti.setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum`), and draws its consequences
-for almost every line:
+(`TauCeti.setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum`). The same formula holds for a
+real weight `g` with `|⟪ν_s, e⟫| g` integrable, the inner sums being finite for almost every `y`
+(`TauCeti.setIntegral_abs_inner_outerNormal_mul_eq_integral_finsum`) and integrable in `y`
+(`TauCeti.integrable_finsum_lineSection_reducedBoundary`); every bounded measurable `g` is such a
+weight (`TauCeti.integrable_abs_inner_outerNormal_mul`).
+
+The area formula has the following consequences for almost every line:
 
 * the number of points in which the line through `y` meets `∂*s` integrates to
   `∫_{∂*s} |⟪ν_s, e⟫| dHⁿ⁻¹ ≤ P(s; Ω)`
@@ -164,6 +170,86 @@ theorem setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum (hn : 2 ≤ fin
   filter_upwards [ae_tangentialJacobian_orthogonalProjectionOnto_reducedBoundary hn hP he]
     with x hx hxs
   rw [hx hxs]
+
+/-- The real-valued area formula for the projection of the reduced boundary, together with the
+integrability of its right side. -/
+private theorem integrable_finsum_and_setIntegral_eq (hn : 2 ≤ finrank ℝ E)
+    (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) {g : E → ℝ}
+    (hg : AEStronglyMeasurable g (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)))
+    (hgi : Integrable (fun x ↦ |⟪outerNormal volume Ω s x, e⟫| * g x)
+      (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s))) :
+    Integrable (fun y : (ℝ ∙ e)ᗮ ↦
+        ∑ᶠ t ∈ {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s}, g ((y : E) + t • e)) ∧
+      ∫ x in reducedBoundary volume Ω s, |⟪outerNormal volume Ω s x, e⟫| * g x
+          ∂μHE[finrank ℝ E - 1] =
+        ∫ y : (ℝ ∙ e)ᗮ,
+          ∑ᶠ t ∈ {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s}, g ((y : E) + t • e) := by
+  have he0 : e ≠ 0 := ne_zero_of_norm_ne_zero (he ▸ one_ne_zero)
+  have hgp := hg.aemeasurable.ennreal_ofReal
+  have hgm : AEMeasurable (fun x ↦ ENNReal.ofReal (-g x))
+      (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)) :=
+    hg.aemeasurable.neg.ennreal_ofReal
+  have hA := setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hn hP he hgp
+  have hB := setLIntegral_abs_inner_outerNormal_mul_eq_lintegral_tsum hn hP he hgm
+  simp_rw [← ENNReal.ofReal_mul (abs_nonneg _)] at hA
+  simp_rw [← ENNReal.ofReal_mul (abs_nonneg _), mul_neg] at hB
+  have hAm := aemeasurable_tsum_lineSection_reducedBoundary hP he0 hgp
+  have hBm := aemeasurable_tsum_lineSection_reducedBoundary hP he0 hgm
+  have hAf := hA ▸ hgi.lintegral_lt_top.ne
+  have hBf := hB ▸ hgi.neg.lintegral_lt_top.ne
+  have hAi := integrable_toReal_of_lintegral_ne_top hAm hAf
+  have hBi := integrable_toReal_of_lintegral_ne_top hBm hBf
+  have hL : ∀ᵐ y : (ℝ ∙ e)ᗮ, {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s}.Finite :=
+    ae_finite_lineSection_of_euclideanHausdorffMeasure he0 volume
+      (ne_top_of_le_ne_top hP euclideanHausdorffMeasure_reducedBoundary_le_perimeter)
+  have hae := hL.mono fun y hy ↦ hy.finsum_mem_eq_toReal_tsum_ofReal_sub fun t ↦ g ((y : E) + t • e)
+  refine ⟨(hAi.sub hBi).congr (hae.mono fun y hy ↦ hy.symm), ?_⟩
+  rw [integral_congr_ae hae, integral_sub hAi hBi, integral_toReal hAm (ae_lt_top' hAm hAf),
+    integral_toReal hBm (ae_lt_top' hBm hBf), ← hA, ← hB]
+  exact integral_eq_lintegral_pos_part_sub_lintegral_neg_part hgi
+
+/-- In dimension `n ≥ 2`, for a set `s` of finite perimeter in `Ω`, a unit vector `e` and a real
+weight `g` on `∂*s` with `|⟪ν_s, e⟫| g` integrable, the finite sums of `g` over the points in which
+the lines parallel to `e` meet `∂*s` form an integrable function on `(ℝ ∙ e)ᗮ`. -/
+theorem integrable_finsum_lineSection_reducedBoundary (hn : 2 ≤ finrank ℝ E)
+    (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) {g : E → ℝ}
+    (hg : AEStronglyMeasurable g (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)))
+    (hgi : Integrable (fun x ↦ |⟪outerNormal volume Ω s x, e⟫| * g x)
+      (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s))) :
+    Integrable fun y : (ℝ ∙ e)ᗮ ↦
+      ∑ᶠ t ∈ {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s}, g ((y : E) + t • e) :=
+  (integrable_finsum_and_setIntegral_eq hn hP he hg hgi).1
+
+/-- **The real-valued area formula for the projection of the reduced boundary onto a
+hyperplane.** In dimension `n ≥ 2`, for a set `s` of finite perimeter in `Ω`, a unit vector `e`
+and a real weight `g` on `∂*s` with `|⟪ν_s, e⟫| g` integrable,
+
+`∫_{∂*s} |⟪ν_s, e⟫| g dHⁿ⁻¹ = ∫_{(ℝ ∙ e)ᗮ} ∑_{t : y + t • e ∈ ∂*s} g (y + t • e) dy`,
+
+the sums being finite for almost every `y`. -/
+theorem setIntegral_abs_inner_outerNormal_mul_eq_integral_finsum (hn : 2 ≤ finrank ℝ E)
+    (hP : perimeter volume Ω s ≠ ∞) {e : E} (he : ‖e‖ = 1) {g : E → ℝ}
+    (hg : AEStronglyMeasurable g (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)))
+    (hgi : Integrable (fun x ↦ |⟪outerNormal volume Ω s x, e⟫| * g x)
+      (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s))) :
+    ∫ x in reducedBoundary volume Ω s, |⟪outerNormal volume Ω s x, e⟫| * g x
+        ∂μHE[finrank ℝ E - 1] =
+      ∫ y : (ℝ ∙ e)ᗮ,
+        ∑ᶠ t ∈ {t : ℝ | (y : E) + t • e ∈ reducedBoundary volume Ω s}, g ((y : E) + t • e) :=
+  (integrable_finsum_and_setIntegral_eq hn hP he hg hgi).2
+
+/-- For a set `s` of finite perimeter in `Ω`, a vector `e` and an a.e. strongly measurable, a.e.
+bounded weight `g` on `∂*s`, the function `|⟪ν_s, e⟫| g` is `Hⁿ⁻¹`-integrable on `∂*s`. -/
+theorem integrable_abs_inner_outerNormal_mul (hP : perimeter volume Ω s ≠ ∞) (e : E) {g : E → ℝ}
+    (hg : AEStronglyMeasurable g (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)))
+    {C : ℝ} (hC : ∀ᵐ x ∂μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s), ‖g x‖ ≤ C) :
+    Integrable (fun x ↦ |⟪outerNormal volume Ω s x, e⟫| * g x)
+      (μHE[finrank ℝ E - 1].restrict (reducedBoundary volume Ω s)) := by
+  have := isFiniteMeasure_restrict_reducedBoundary hP
+  refine (Integrable.of_bound hg C hC).bdd_mul (c := ‖e‖)
+    (continuous_abs.measurable.comp measurable_outerNormal.inner_const).aestronglyMeasurable
+    ((ae_restrict_mem measurableSet_reducedBoundary).mono fun x hx ↦ ?_)
+  simpa [norm_outerNormal hx] using abs_real_inner_le_norm (outerNormal volume Ω s x) e
 
 /-- **Counting the intersections of lines with the reduced boundary.** In dimension `n ≥ 2`, for a
 set `s` of finite perimeter in `Ω` and a unit vector `e`, the number of points in which the line
