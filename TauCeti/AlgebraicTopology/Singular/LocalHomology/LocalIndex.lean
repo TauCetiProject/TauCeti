@@ -88,6 +88,8 @@ subsingleton or the local homology of `M` vanishes). If instead `‖g z - f z‖
 * `TauCeti.HomologicalOrientation.comap_eq_iff_localIndex_eq_one`: an open embedding pulls the
   target orientation back to the source orientation if and only if it has local index `1`
   everywhere in the model dimension.
+* `TauCeti.HomologicalOrientation.exists_localIndex_eq_unit`: an open embedding of a connected
+  manifold has a constant local index, which is a sign.
 * `TauCeti.HomologicalOrientation.localDegree_eq_sum_localIndex`: the local degree at a point with
   finite fibre is the sum of the local indices over the fibre.
 * `TauCeti.HomologicalOrientation.localIndex_eq_localDegree_comp`: the local index is the local
@@ -96,6 +98,8 @@ subsingleton or the local homology of `M` vanishes). If instead `‖g z - f z‖
   preconnected manifold is the sum of the local indices over any finite fibre.
 * `TauCeti.HomologicalOrientation.localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn`: a
   local homeomorphism has local index `±1`.
+* `TauCeti.HomologicalOrientation.exists_localIndex_eq_one_of_isLocalHomeomorphOn`: a local
+  homeomorphism into a normed space has local index `1` for a suitable orientation of the space.
 * `TauCeti.HomologicalOrientation.degree_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn`: a proper
   map with a one-point fibre, at whose point it is a local homeomorphism, has degree `±1`.
 * `TauCeti.HomologicalOrientation.degree_addRight`: translations of a finite-dimensional real
@@ -708,6 +712,18 @@ theorem localIndex_eq_one_of_comap_eq (hE : finrank ℝ E = n) {j : C(M, M)}
     (hj : IsOpenEmbedding j) (hoj : o.comap hj = o) (x : M) : o.localIndex o j x = 1 :=
   (o.comap_eq_iff_localIndex_eq_one o hE hj).1 hoj x
 
+/-- An open embedding of a connected oriented manifold into an oriented manifold of the same
+dimension has the same local index at every point, a sign. -/
+theorem exists_localIndex_eq_unit [ConnectedSpace M] {P : Type} [TopologicalSpace P] [T2Space P]
+    [ChartedSpace E P] (hE : finrank ℝ E = n) (q : HomologicalOrientation P E n) {j : C(M, P)}
+    (hj : IsOpenEmbedding j) : ∃ u : ℤˣ, ∀ x, o.localIndex q j x = u := by
+  rcases o.eq_or_eq_neg hE (q.comap hj) with h | h
+  · exact ⟨1, (o.comap_eq_iff_localIndex_eq_one q hE hj).1 h⟩
+  · refine ⟨-1, fun x ↦ ?_⟩
+    have hx := ((-o).comap_eq_iff_localIndex_eq_one q hE hj).1 h x
+    rw [localIndex_neg_left _ _ hE] at hx
+    rw [Units.val_neg, Units.val_one, ← hx, neg_neg]
+
 /-- **The degree is the sum of the local indices over any finite fibre**: for a proper map `f`
 onto a preconnected manifold and a point `y` whose fibre is finite, the degree of `f` is the sum
 of the local indices of `f` at the points of the fibre over `y`. -/
@@ -745,6 +761,17 @@ theorem localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn (hF : finrank ℝ
       (o' (f x)).property w.property with h | h
   · exact Or.inl (key 1 (by rw [h, one_zsmul]))
   · exact Or.inr (key (-1) (by rw [h, neg_one_zsmul]))
+
+/-- A local homeomorphism into a finite-dimensional real normed space has local index `1` at a
+given point, for a suitable orientation of that space. -/
+theorem exists_localIndex_eq_one_of_isLocalHomeomorphOn {G : Type} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] [FiniteDimensional ℝ G] (hG : finrank ℝ G = n) {f : C(M, G)} {s : Set M}
+    (hf : IsLocalHomeomorphOn f s) {x : M} (hx : x ∈ s) :
+    ∃ oG : HomologicalOrientation G G n, o.localIndex oG f x = 1 := by
+  obtain ⟨oG⟩ := nonempty_of_simplyConnectedSpace (M := G) hG
+  rcases o.localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn oG hG hf hx with h | h
+  · exact ⟨oG, h⟩
+  · exact ⟨-oG, by rw [localIndex_neg_right _ _ hG, h, neg_neg]⟩
 
 /-- **A map with a one-point fibre at which it is a local homeomorphism has degree `±1`.** For a
 proper map `f` onto a preconnected manifold, if `x` is the only point sent to `f x` and `f` is a

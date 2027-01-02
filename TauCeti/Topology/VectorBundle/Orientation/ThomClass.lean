@@ -852,9 +852,7 @@ theorem eq_thomClass_iff
           (n + 1) ((e.mapOrientation (Fin (n + 1)) hb (o b)).localCohomologyClass hF) := by
   have := FiniteDimensional.of_finrank_eq_succ hF
   refine ⟨fun h e _ b hb ↦ h ▸ o.singularCohomologyMap_fiberThomPairMap_thomClass hF e hb,
-    fun h ↦ (hF ▸ fun u v ↦ singularCohomology_thomPair_ext (F := F) (E := E)
-      (R := ModuleCat.of ℤ (ULift.{w} ℤ)) (k := ℤ) (M := ModuleCat.of ℤ (ULift.{w} ℤ)) (x := u)
-      (y := v)) u _ fun b ↦ ?_⟩
+    fun h ↦ singularCohomology_thomPair_ext_of_finrank_eq hF fun b ↦ ?_⟩
   have hb := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := E) b
   rw [h _ b hb, o.singularCohomologyMap_fiberThomPairMap_thomClass hF _ hb]
 

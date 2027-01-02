@@ -299,6 +299,30 @@ theorem homologyMap_comp_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y
       (uliftIntHomologyIso X k).hom ≫ SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k :=
   ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).map uliftIntIso.hom).naturality f
 
+/-- Changing coefficients from `ℤ` back to `ULift ℤ` commutes with the maps induced by continuous
+maps. -/
+@[reassoc]
+theorem uliftIntHomologyIso_inv_comp_homologyMap {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ) :
+    (uliftIntHomologyIso X k).inv ≫
+        SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ (ULift.{0} ℤ)) k =
+      SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k ≫
+        (uliftIntHomologyIso Y k).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, homologyMap_comp_uliftIntHomologyIso_hom]
+
+/-- The applied form of `TauCeti.uliftIntHomologyIso_inv_comp_homologyMap`:
+`f_* (inv x) = inv (f_* x)`. -/
+theorem uliftIntHomologyIso_inv_map_apply {X Y : TopCat.{0}} (f : X ⟶ Y) (k : ℕ)
+    (x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj
+      (ModuleCat.of ℤ ℤ)).obj X) :
+    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj
+        (ModuleCat.of ℤ (ULift.{0} ℤ))).map f).hom ((uliftIntHomologyIso X k).inv.hom x) =
+      (uliftIntHomologyIso Y k).inv.hom
+        ((((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj
+          (ModuleCat.of ℤ ℤ)).map f).hom x) := by
+  rw [singularHomologyFunctor_obj_map, singularHomologyFunctor_obj_map]
+  exact (ModuleCat.comp_apply _ _ _).symm.trans ((ConcreteCategory.congr_hom
+    (uliftIntHomologyIso_inv_comp_homologyMap f k) x).trans (ModuleCat.comp_apply _ _ _))
+
 /-- A continuous map kills a class with coefficients `ULift ℤ` if and only if it kills the
 corresponding class with coefficients `ℤ`. -/
 theorem homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y)

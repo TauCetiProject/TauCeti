@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.Topology.OpenPartialHomeomorph.ChartDifference
+public import Mathlib.Algebra.BigOperators.Finprod
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
 /-!
@@ -183,6 +184,14 @@ def intersectionIndex (p : P) : ℤ :=
 @[simp]
 theorem intersectionIndex_of_ne {p : P} (h : f p ≠ g p) : o.intersectionIndex oX f g p = 0 :=
   dite_eq_right h
+
+/-- When the coincidences of `f` and `g` are finitely many, the sum of the intersection indices
+over all points is the sum over the coincidences. -/
+theorem finsum_intersectionIndex_eq_sum (hfin : {x | f x = g x}.Finite) :
+    ∑ᶠ x, o.intersectionIndex oX f g x = ∑ x ∈ hfin.toFinset, o.intersectionIndex oX f g x :=
+  finsum_eq_sum_of_support_subset _ fun x hx ↦ by
+    rw [Set.Finite.coe_toFinset]
+    exact by_contra fun hne ↦ hx (o.intersectionIndex_of_ne oX f g hne)
 
 /-- **The intersection index is computed in any chart** `φ` around the common value `f p = g p`. -/
 theorem intersectionIndex_eq_localIndex_chartDifference (hF : finrank ℝ F = n)

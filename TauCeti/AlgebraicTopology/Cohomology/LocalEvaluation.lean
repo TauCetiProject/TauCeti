@@ -68,7 +68,8 @@ are the terms one takes as the local intersection numbers of `g` with `f`.
   `TauCeti.HomologicalOrientation.localEval_neg_class`: reversing the orientation of `N` or
   negating `c` negates the local evaluation.
 * `TauCeti.HomologicalOrientation.localEval_zero_class` and
-  `TauCeti.HomologicalOrientation.localEval_add_class`: the local evaluation is additive in `c`.
+  `TauCeti.HomologicalOrientation.localEval_add_class`: the local evaluation is additive in `c`,
+  and commutes with integer multiples (`TauCeti.HomologicalOrientation.localEval_zsmul_class`).
 * `TauCeti.HomologicalOrientation.singularKronecker_fundamentalClassOn_eq_sum_localEval`: on a
   manifold that need not be compact, the pairing of `g^* c` with the fundamental class along a
   finite set containing `g⁻¹(X ∖ A)` is the sum of the local evaluations over that set.
@@ -274,6 +275,13 @@ theorem localEval_add_class
       localEval_eq o V c' g hU hz hUz, map_add, map_add, ModuleCat.hom_add, LinearMap.add_apply]
   · rw [localEval_of_not_isolated _ _ _ _ h, localEval_of_not_isolated _ _ _ _ h,
       localEval_of_not_isolated _ _ _ _ h, add_zero]
+
+/-- **The local evaluation commutes with integer multiples of the class.** -/
+@[simp]
+theorem localEval_zsmul_class (k : ℤ) (z : N) :
+    o.localEval V (k • c) g z = k • o.localEval V c g z :=
+  map_zsmul (AddMonoidHom.mk' (fun c ↦ o.localEval (A := A) V c g z)
+    fun c c' ↦ o.localEval_add_class V c g c' z) k c
 
 /-- **The pairing with a fundamental class along a finite set is the sum of the local evaluations.**
 Let `N` be a manifold of dimension `n` with orientation `o`, not necessarily compact, let

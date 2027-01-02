@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Excision
 public import TauCeti.Topology.VectorBundle.Orientation.EulerClass
 public import TauCeti.Topology.VectorBundle.Thom.Homology
 public import TauCeti.Topology.VectorBundle.Thom.Isomorphism
+public import TauCeti.Topology.Category.TopPair.ContinuousLinearEquiv
 
 /-!
 # The Gysin map of a tube, the self-intersection formula and the cap formula
@@ -26,6 +27,10 @@ proves the cap formula relating the two.
   of pairs `(E, E₀) ⟶ (X, X ∖ f(B))` (`TauCeti.tubePairMap`). By excision of the closed set `f(B)`
   to the open set `Φ(E)` it induces isomorphisms `Hⁿ(X, X ∖ f(B)) ≅ Hⁿ(E, E₀)` on relative
   cohomology with arbitrary coefficients (`TauCeti.tubeCohomologyIso`).
+* **The fibres.** Read in a linear frame of the fibre over `b`, the tube is a map of the model
+  space carrying `{0}ᶜ` off the core (`TauCeti.tubeFrameMap`), and as a map of pairs it factors
+  through the Thom pair
+  (`TauCeti.complZeroPairIso_hom_comp_fiberThomPairMap_comp_tubePairMap`).
 * **The tubular extension.** Composing the inverse with the map to absolute cohomology gives
   `Hⁿ(E, E₀) ⟶ Hⁿ(X)` (`TauCeti.tubeExtension`). Its classes vanish on `X ∖ f(B)`
   (`TauCeti.tubeExtension_comp_singularCohomologyMap_map`) and pull back along `Φ` to their images
@@ -327,6 +332,46 @@ theorem singularCohomologyMap_tubeExtension (hΦ : Topology.IsOpenEmbedding Φ)
 end EulerClass
 
 end Coefficients
+
+section FrameMap
+
+variable {B : Type w} [TopologicalSpace B] {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] {X : Type w}
+  [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
+
+/-- The restriction of a map `Φ` of the total space to the fibre over `b`, read in the model fibre
+through a linear frame `φ` of the fibre. -/
+def tubeFrameMap (Φ : C(TotalSpace F E, X)) (b : B) (φ : F ≃L[ℝ] E b) : C(F, X) :=
+  Φ.comp ⟨fun v ↦ TotalSpace.mk b (φ v),
+    (FiberBundle.continuous_totalSpaceMk F E b).comp φ.continuous⟩
+
+@[simp]
+theorem tubeFrameMap_apply (Φ : C(TotalSpace F E, X)) (b : B) (φ : F ≃L[ℝ] E b) (v : F) :
+    tubeFrameMap Φ b φ v = Φ (TotalSpace.mk b (φ v)) :=
+  (rfl)
+
+/-- The fibre of a tube, read in a frame, carries the nonzero vectors off the core. -/
+theorem mapsTo_tubeFrameMap_compl_range (hΦ : Function.Injective Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (b : B) (φ : F ≃L[ℝ] E b) :
+    MapsTo (tubeFrameMap Φ b φ) ({0}ᶜ : Set F) (range f)ᶜ := fun _ hv ↦
+  mapsTo_zeroSectionCompl_compl_range hΦ hΦf (mem_zeroSectionCompl.2 (φ.map_ne_zero_iff.2 hv))
+
+/-- **The fibre of a tube factors through the Thom pair**: reading the fibre over `b` in a frame
+`φ` is the frame, followed by the inclusion of the fibre pair and the map of pairs of the tube. -/
+theorem complZeroPairIso_hom_comp_fiberThomPairMap_comp_tubePairMap (hΦ : Function.Injective Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (b : B) (φ : F ≃L[ℝ] E b) :
+    φ.complZeroPairIso.hom ≫ fiberThomPairMap F E b ≫ tubePairMap F E Φ hΦ hΦf =
+      TopPair.ofSubsetMap (X := TopCat.of F) (Y := TopCat.of X)
+        (TopCat.ofHom (tubeFrameMap Φ b φ))
+        (mapsTo_tubeFrameMap_compl_range hΦ hΦf b φ) :=
+  TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun v ↦ by
+    simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+      ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply, fiberThomPairMap_fst_apply,
+      tubePairMap_fst, TopPair.ofSubsetMap_fst_apply]
+    exact (tubeHom_apply F E _).trans (tubeFrameMap_apply Φ b φ v).symm)
+
+end FrameMap
 
 section Gysin
 

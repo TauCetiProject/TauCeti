@@ -648,6 +648,17 @@ theorem singularCohomology_thomPair_ext
     (fun b ↦ (trivializationAt F E b).open_baseSet)
     (fun b ↦ ⟨trivializationAt F E b, inferInstance, subset_rfl⟩) h
 
+/-- `TauCeti.singularCohomology_thomPair_ext` for classes of degree `d`, where `d` is the dimension
+of the model fibre. -/
+theorem singularCohomology_thomPair_ext_of_finrank_eq
+    {k : Type*} [CommRing k] [Linear k (ModuleCat.{w} k)] {R M : ModuleCat.{w} k}
+    [Module.Projective k R] {d : ℕ} (hd : finrank ℝ F = d)
+    {x y : (thomPair F E).singularCohomology R k M d}
+    (h : ∀ b, TopPair.singularCohomologyMap (fiberThomPairMap F E b) d x =
+      TopPair.singularCohomologyMap (fiberThomPairMap F E b) d y) : x = y := by
+  subst hd
+  exact singularCohomology_thomPair_ext (F := F) (E := E) h
+
 /-- **In characteristic two, every class of the model fibre pair spreads to the Thom pair.** If
 `2 = 0` in the commutative ring `K`, then for every class `g ∈ Hʳ(F, F ∖ {0}; R, M)`, `r = dim F`
 and `R` projective, there is a unique class of `Hʳ(E, E₀; R, M)` whose restriction to the fibre

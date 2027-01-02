@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Local.OrientedProduct
 public import TauCeti.Topology.VectorBundle.Orientation.ZeroMultiplicity
-public import TauCeti.Topology.VectorBundle.Thom.Tube.LocalSign
+public import TauCeti.Topology.VectorBundle.Thom.Tube.Local.Sign
 import TauCeti.Topology.VectorBundle.Orientation.Comap
 
 /-!

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Local
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Model
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
+import TauCeti.AlgebraicTopology.Singular.ModuleChains.HomologyCross.ULift
 
 /-!
 # Products of homological orientations
@@ -303,6 +304,23 @@ theorem map_prodMap_intFundamentalClass_prod (hm : finrank ℝ E = m) (hn : finr
     ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
     ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h
   exact h
+
+open AlgebraicTopology in
+/-- The cross product `f_*[M]_ℤ × g_*[N]_ℤ`, read with coefficients `ULift ℤ`, is the image of the
+fundamental class of the product under `f × g`. -/
+theorem uliftIntHomologyIso_inv_singularHomologyCrossBilinear_map_intFundamentalClass
+    (hm : finrank ℝ E = m) (hn : finrank ℝ F = n) (o₁ : HomologicalOrientation M E m)
+    (o₂ : HomologicalOrientation N F n) {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
+    (f : C(M, X)) (g : C(N, Y)) :
+    (uliftIntHomologyIso (TopCat.of (X × Y)) (m + n)).inv.hom
+        (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of X) (TopCat.of Y) m n (m + n) rfl
+          ((((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+            (TopCat.ofHom f)).hom (o₁.intFundamentalClass hm))
+          ((((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+            (TopCat.ofHom g)).hom (o₂.intFundamentalClass hn))) =
+      (prod hm o₁ o₂).mapFundamentalClass (by rw [finrank_prod, hm, hn]) (f.prodMap g) := by
+  rw [mapFundamentalClass_def, fundamentalClass_prod hm hn]
+  rw [← map_prodMap_uliftIntHomologyIso_inv_singularHomologyCrossBilinear rfl f g]
 
 end CompactSpace
 

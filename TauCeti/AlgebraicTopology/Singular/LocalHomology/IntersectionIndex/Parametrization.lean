@@ -63,14 +63,8 @@ private theorem exists_localIndex_chart_eq_one (hG : finrank ℝ G = n) (hX : fi
   let T : Opens G := ⟨e.source, e.open_source⟩
   let τS : C(T, S) := ⟨fun z ↦ ⟨τ z, by rw [hτe]; exact e.map_source z.property⟩, by fun_prop⟩
   -- Orient the model space so that `L` preserves orientations.
-  obtain ⟨oF, hoF⟩ : ∃ oF : HomologicalOrientation EX EX n,
-      oG.localIndex oF ⟨L, L.continuous⟩ y = 1 := by
-    obtain ⟨oF⟩ := nonempty_of_simplyConnectedSpace (M := EX) hX
-    rcases oG.localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn oF hX
-      (f := ⟨L, L.continuous⟩) L.toHomeomorph.isLocalHomeomorph.isLocalHomeomorphOn
-      (mem_univ y) with h | h
-    · exact ⟨oF, h⟩
-    · exact ⟨-oF, by rw [localIndex_neg_right _ _ hX, h, neg_neg]⟩
+  obtain ⟨oF, hoF⟩ := oG.exists_localIndex_eq_one_of_isLocalHomeomorphOn hX
+    (f := ⟨L, L.continuous⟩) L.toHomeomorph.isLocalHomeomorph.isLocalHomeomorphOn (mem_univ y)
   refine ⟨oF, (oG.localIndex_continuousLinearEquiv_eq oF hG hX L 0 y).trans hoF, fun _ ↦ ?_⟩
   -- Near `y`, `L` is the chart after `τ`.
   have h₁ := oG.localIndex_comap oX hX T.isOpenEmbedding' S.isOpenEmbedding' (f := τS) (g := τ)

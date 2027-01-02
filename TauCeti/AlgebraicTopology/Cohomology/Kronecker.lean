@@ -346,6 +346,19 @@ lemma singularKronecker_singularCohomologyπ_apply {FC : C → C → Type*} {CC 
   (ConcreteCategory.congr_hom (singularKronecker_singularCohomologyπ P k n α) x).trans
     (ConcreteCategory.comp_apply _ _ _)
 
+/-- **Naturality of the Kronecker pairing of a relative class for a map of pairs**: for `f : X ⟶ Y`
+carrying `B` into `A` and a class `α ∈ Hⁿ(Y, A; R, M)`, evaluating the image in `Hⁿ(X; R, M)` of
+`f^* α ∈ Hⁿ(X, B; R, M)` is evaluating the image of `α` in `Hⁿ(Y; R, M)` after the map
+`Hₙ(X; R) ⟶ Hₙ(Y; R)` induced by `f`. -/
+lemma singularKronecker_singularCohomologyπ_singularCohomologyMap_ofSubsetMap {X Y : TopCat.{w}}
+    {A : Set Y} {B : Set X} (f : X ⟶ Y) (hf : Set.MapsTo f B A) (k : Type*) [Ring k] [Linear k C]
+    (n : ℕ) (α : (ofSubset A).singularCohomology R k M n) :
+    X.singularKronecker k n ((ofSubset B).singularCohomologyπ R k M n
+        (TopPair.singularCohomologyMap (ofSubsetMap f hf) n α)) =
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map f ≫
+        Y.singularKronecker k n ((ofSubset A).singularCohomologyπ R k M n α) := by
+  rw [singularCohomologyπ_singularCohomologyMap_ofSubsetMap, TopCat.singularKronecker_naturality]
+
 /-- **Naturality of the relative Kronecker map in the chain coefficients**, `⟨f^*α, x⟩ = ⟨α, f_*x⟩`:
 for a morphism `f : R' ⟶ R` of chain coefficients, evaluating the class pulled back along `f` on
 `Hₙ(X, A; R')` is evaluating `α` after the map `Hₙ(X, A; R') ⟶ Hₙ(X, A; R)` induced by `f`. -/

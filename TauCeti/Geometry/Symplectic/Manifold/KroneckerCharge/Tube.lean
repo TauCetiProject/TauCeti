@@ -143,6 +143,14 @@ theorem _root_.ContinuousMap.tubeNormalDisc_apply (x : S) (φ : ℂ ≃L[ℝ] N 
     Φ.tubeNormalDisc x φ z = Φ (TotalSpace.mk' ℂ x (φ z)) :=
   (rfl)
 
+/-- The normal disc of `Φ` at `x` in the frame `φ` is the fibre map of `Φ` in that frame
+(`TauCeti.tubeFrameMap`), restricted to the unit disc. -/
+theorem _root_.ContinuousMap.tubeNormalDisc_eq_tubeFrameMap_comp (x : S) (φ : ℂ ≃L[ℝ] N x) :
+    Φ.tubeNormalDisc x φ =
+      (tubeFrameMap Φ x φ).comp ⟨(↑), Complex.UnitDisc.continuous_coe⟩ :=
+  ContinuousMap.ext fun z ↦
+    (ContinuousMap.tubeNormalDisc_apply x φ z).trans (tubeFrameMap_apply Φ x φ z).symm
+
 /-- The normal discs of a map `Φ : N → Y` lie in its image. -/
 theorem range_tubeNormalDisc_subset (x : S) (φ : ℂ ≃L[ℝ] N x) :
     range (Φ.tubeNormalDisc x φ) ⊆ range Φ :=
@@ -193,18 +201,10 @@ theorem relativeCharge_tubeNormalDisc_eq_singularKronecker (hΦ : Injective Φ)
         (Complex.orientation.localOrientation Complex.finrank_real_complex).val).down := by
   -- The normal disc is the restriction to the unit disc of `g : v ↦ Φ (φ v)`, which meets the core
   -- only at the origin, and the composite map of pairs is `g`.
-  let g : C(ℂ, Y) := Φ.comp ⟨fun v ↦ TotalSpace.mk' ℂ x (φ v),
-    (FiberBundle.continuous_totalSpaceMk ℂ N x).comp φ.continuous⟩
-  have hg : MapsTo g {0}ᶜ (range f)ᶜ := fun v hv ↦
-    mapsTo_zeroSectionCompl_compl_range hΦ hΦf (mem_zeroSectionCompl.2 (φ.map_ne_zero_iff.2 hv))
-  have hpair : φ.complZeroPairIso.hom ≫ fiberThomPairMap ℂ N x ≫ tubePairMap ℂ N Φ hΦ hΦf =
-      TopPair.ofSubsetMap (TopCat.ofHom g) hg :=
-    TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun v ↦ by
-      simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
-        ContinuousLinearEquiv.complZeroPairIso_hom_fst_apply, fiberThomPairMap_fst_apply,
-        tubePairMap_fst, TopPair.ofSubsetMap_fst_apply]
-      simp [g, tubeHom_apply (B := S) ℂ N (X := Y) (Φ := Φ)])
-  rw [hpair]
+  let g : C(ℂ, Y) := tubeFrameMap Φ x φ
+  have hg : MapsTo g {0}ᶜ (range f)ᶜ := mapsTo_tubeFrameMap_compl_range hΦ hΦf x φ
+  rw [complZeroPairIso_hom_comp_fiberThomPairMap_comp_tubePairMap hΦ hΦf x φ]
+  simp only [ContinuousMap.tubeNormalDisc_eq_tubeFrameMap_comp]
   exact relativeCharge_comp_coe_eq_singularKronecker a g hg
     ⟨x, by simp [g, ← hΦf, zeroSection]⟩ _
 
@@ -295,14 +295,7 @@ theorem singularCohomology_ext_relativeCharge_tubeNormalDisc (hΦ : IsOpenEmbedd
     (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ N hΦ hΦf hf 2).hom).1 ?_
   rw [tubeCohomologyIso_hom]
   -- Classes of the Thom pair in the top degree are determined on the fibres.
-  have hext {n : ℕ} (hn : finrank ℝ ℂ = n)
-      {u v : (thomPair ℂ N).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) n}
-      (h : ∀ b, TopPair.singularCohomologyMap (fiberThomPairMap ℂ N b) n u =
-        TopPair.singularCohomologyMap (fiberThomPairMap ℂ N b) n v) : u = v := by
-    subst hn
-    exact singularCohomology_thomPair_ext h
-  refine hext Complex.finrank_real_complex fun x ↦ ?_
+  refine singularCohomology_thomPair_ext_of_finrank_eq Complex.finrank_real_complex fun x ↦ ?_
   -- On the fibre over `x`, read the classes in `(ℂ, ℂ ∖ {0})` through the frame `φ x`, where they
   -- are determined by their pairing with the local orientation, that is by their charges.
   refine (ConcreteCategory.bijective_of_isIso (TopPair.singularCohomologyMapIso
