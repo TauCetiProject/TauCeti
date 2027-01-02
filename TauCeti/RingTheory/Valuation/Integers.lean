@@ -72,8 +72,6 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
   upper-triangular entries `(s i)^k * a i j * (s j)⁻ᵏ` (`i < j`) eventually have valuation `≤ 1`.
 * `Valuation.map_le_one_of_map_pow_sub_le_one`: if `v (c ^ n - a) ≤ 1` and `v a ≤ 1` with
   `n ≠ 0`, then `v c ≤ 1`.
-* `Valuation.map_pow_eq_and_mem_Ioo_of_pow_eq_mul`: if `x ^ e = y * a` with `v a = 1` and
-  `0 < v y < 1`, then `v x ^ e = v y` and `0 < v x < 1`.
 * `Valuation.integer.residue_eq_zero_iff_valuation_lt_one`: for a valuation on a field, an element
   of `v.integer` reduces to `0` in the residue field iff its valuation is `< 1`.
 * `Valuation.integer.prodMap_residue_eq_zero_iff`,
@@ -291,19 +289,6 @@ theorem map_le_one_of_map_pow_sub_le_one {R : Type*} [Ring R] {v : Valuation R �
     (h : v (c ^ n - a) ≤ 1) (ha : v a ≤ 1) : v c ≤ 1 := by
   rw [← pow_le_one_iff hn, ← map_pow, ← sub_add_cancel (c ^ n) a]
   exact (v.map_add _ _).trans (max_le h ha)
-
-/-- If `x ^ e = y * a` with `v a = 1` and `0 < v y < 1`, then `v x` is an `e`-th root of `v y`, and
-`0 < v x < 1`. For instance, if `x ^ e` and `y` are associated in the ring of integers, then `v x`
-is determined by `v y` and `e`. -/
-theorem map_pow_eq_and_mem_Ioo_of_pow_eq_mul {R : Type*} [Ring R] {v : Valuation R Γ₀}
-    {x y a : R} {e : ℕ} (h : x ^ e = y * a) (ha : v a = 1) (hy : v y ∈ Set.Ioo 0 1) :
-    v x ^ e = v y ∧ v x ∈ Set.Ioo 0 1 := by
-  have hvx : v x ^ e = v y := by rw [← map_pow, h, map_mul, ha, mul_one]
-  have he : e ≠ 0 := by
-    rintro rfl
-    exact hy.2.ne (by rw [← hvx, pow_zero])
-  rw [← hvx] at hy
-  exact ⟨hvx, (pow_pos_iff he).1 hy.1, (pow_lt_one_iff_of_nonneg zero_le he).1 hy.2⟩
 
 /-- An element of `v.integer` vanishes in the residue field iff its valuation is strictly less
 than `1`. -/

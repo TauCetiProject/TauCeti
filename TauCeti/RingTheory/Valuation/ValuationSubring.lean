@@ -55,8 +55,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `ValuationSubring.comap_comap_algebraMap`: pullback along a tower of fields is transitive.
 * `Valuation.HasExtension.comap_valuationSubring_eq`: the valuation subring of an extension of `v`
   restricts to that of `v`.
-* `Valuation.algHom_algebraMap_integer`: a `K`-embedding commutes with the action of a ring acting
-  on integers through the integers of a valuation of `K`.
+* `Valuation.algHom_algebraMap_integer`: a `K`-algebra homomorphism commutes with the action of a
+  ring acting on integers through the integers of a valuation of `K`.
 * `ValuationSubring.hasExtension_valuation_of_comap_eq`: conversely, if `W` restricts to `V`, the
   valuation of `W` extends that of `V`.
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
@@ -835,13 +835,14 @@ theorem HasExtension.comap_valuationSubring_eq {L Δ : Type*} [Field L]
     w.valuationSubring.comap (algebraMap K L) = v.valuationSubring := by
   rw [← valuationSubring_comap, ← (isEquiv_iff_valuationSubring v _).1 val_isEquiv_comap]
 
-/-- Let `w` on `L` and `u` on `M` extend the valuation `v` on `K`, and let `Λ` act on the integers
-of `w` and of `u` through those of `v`. Then every `K`-embedding `f : L → M` carries the image of
-`c : Λ` in the integers of `w` to its image in the integers of `u`. In particular a
-`K`-automorphism of `L` fixes the image of `Λ`. -/
-theorem algHom_algebraMap_integer {L M Δ Δ' Λ : Type*} [Field L] [Field M]
-    [LinearOrderedCommGroupWithZero Δ] [LinearOrderedCommGroupWithZero Δ'] [Algebra K L]
-    [Algebra K M] (v : Valuation K Γ₀) (w : Valuation L Δ) (u : Valuation M Δ')
+/-- Let `w` on `L` and `u` on `M` extend the valuation `v` on `K`, for algebras `L` and `M` over a
+commutative ring `K`, and let `Λ` act on the integers of `w` and of `u` through those of `v`. Then
+every `K`-algebra homomorphism `f : L → M` carries the image of `c : Λ` in the integers of `w` to
+its image in the integers of `u`. In particular a `K`-automorphism of `L` fixes the image of `Λ`. -/
+theorem algHom_algebraMap_integer {K L M Γ₀ Δ Δ' Λ : Type*} [CommRing K] [Ring L] [Ring M]
+    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Δ]
+    [LinearOrderedCommGroupWithZero Δ'] [Algebra K L] [Algebra K M]
+    (v : Valuation K Γ₀) (w : Valuation L Δ) (u : Valuation M Δ')
     [v.HasExtension w] [v.HasExtension u] [CommSemiring Λ] [Algebra Λ v.integer]
     [Algebra Λ w.integer] [Algebra Λ u.integer] [IsScalarTower Λ v.integer w.integer]
     [IsScalarTower Λ v.integer u.integer] (f : L →ₐ[K] M) (c : Λ) :

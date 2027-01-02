@@ -52,6 +52,8 @@ additive subgroup have the same class modulo it exactly when their difference li
   modulo `v.leAddSubgroup γ` in an additive subgroup `S` agree exactly when `v (a - b) ≤ γ`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
+* `Valuation.map_pow_eq_and_mem_Ioo_of_pow_eq_mul`: if `x ^ e = y * a` with `v a = 1` and
+  `0 < v y < 1`, then `v x ^ e = v y` and `0 < v x < 1`.
 * `Valuation.map_sub_one_pow_le_of_pow_eq_one`: a `p ^ n`-th root of unity `ζ`, `p` prime, has
   `v (ζ - 1) ^ p ^ n ≤ v p`.
 
@@ -227,6 +229,19 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
 /-- A root of unity of nonzero order has valuation `1`. -/
 theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=
   (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
+
+/-- If `x ^ e = y * a` with `v a = 1` and `0 < v y < 1`, then `v x` is an `e`-th root of `v y`, and
+`0 < v x < 1`. For instance, if `x ^ e` and `y` are associated in the ring of integers, then `v x`
+is determined by `v y` and `e`. -/
+theorem map_pow_eq_and_mem_Ioo_of_pow_eq_mul {x y a : R} {e : ℕ} (h : x ^ e = y * a)
+    (ha : v a = 1) (hy : v y ∈ Set.Ioo 0 1) : v x ^ e = v y ∧ v x ∈ Set.Ioo 0 1 := by
+  have hvx : v x ^ e = v y := by rw [← map_pow, h, map_mul, ha, mul_one]
+  have he : e ≠ 0 := by
+    rintro rfl
+    exact hy.2.ne (by rw [← hvx, pow_zero])
+  rw [← hvx] at hy
+  refine ⟨hvx, pos_iff_ne_zero.2 fun h0 => ?_, (pow_lt_one_iff_of_nonneg zero_le he).1 hy.2⟩
+  simp [h0, he] at hy
 
 /-- A `p ^ n`-th root of unity `ζ`, for a prime `p`, satisfies `v (ζ - 1) ^ p ^ n ≤ v p`. In
 particular, if `v p < 1` then `v (ζ - 1) < 1`, so `ζ` is congruent to `1` modulo the maximal

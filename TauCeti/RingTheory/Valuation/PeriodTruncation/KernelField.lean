@@ -112,8 +112,9 @@ theorem exists_embedding_exactPeriodSolutions [DecidableEq ι] [IsDiscreteValuat
   choose y hy using key
   refine ⟨⟨y, fun a b hab => Subtype.ext <|
     eq_of_mem_exactPeriodSolutions (natCast_ne_zero_of_approximate hp0' hI η)
-      (map_natCast_lt_one_of_approximate hp0' hp1' hI η) hr hw hL a.property b.property
-      fun t => ?_⟩, hy⟩
+      (map_natCast_lt_one_of_approximate hp1' η
+        (ne_top_of_le_ne_top (periodIdeal_ne_top hp0') (hI.trans Ideal.mul_le_right)))
+      hr hw hL a.property b.property fun t => ?_⟩, hy⟩
   rw [← Ideal.Quotient.eq]
   apply approximateMap_injective hp0' hp1' hI η
   exact (hy a t).symm.trans ((congrArg (fun z => Ideal.Quotient.mk _ (z.val t)) hab).trans (hy b t))

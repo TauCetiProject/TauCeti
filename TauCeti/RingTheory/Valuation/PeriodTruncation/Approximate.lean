@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Valuation.PeriodTruncation.FilteredFrobeniusModule
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Approximate integral maps and Fontaine's truncation
@@ -49,7 +48,8 @@ needed.
   `{x | v₀ x ≥ m}` for every real `m > 1 + r / (p - 1)`.
 * `Valuation.PeriodTruncation.natCast_ne_zero_of_approximate`,
   `Valuation.PeriodTruncation.map_natCast_lt_one_of_approximate`: the conditions `p ≠ 0` and
-  `v p < 1` on the source follow from those on the target and the existence of `η`.
+  `v p < 1` on the source follow from those on the target and the existence of `η`. The second
+  holds for every proper ideal `I`.
 * `Valuation.PeriodTruncation.exists_mk_eq_approximateMap`: the image of a class has a
   representative compatible with division of `p`-th powers by powers of `-p`.
 * `Valuation.PeriodTruncation.approximateMap_injective`,
@@ -129,15 +129,20 @@ theorem natCast_ne_zero_of_approximate : (p : E) ≠ 0 := by
   have hlt := (mem_span_natCast_mul_periodIdeal hp0').1 (hI hpI)
   exact hlt.not_ge (pow_le_pow_right_of_le_one (v'.map_natCast_le_one p) (Nat.le_add_right _ _))
 
-include hp0' hp1' hI η in
-/-- **The source of an approximate map has residue characteristic `p`.** If `0 < v' p < 1` and every
-`x ∈ I` satisfies `v₀ x > 1 + r / (p - 1)`, a ring homomorphism `𝒪_E → 𝒪_{E'} ⧸ I` exists only when
-`v p < 1`, since it would send a unit `p` to a unit. -/
-theorem map_natCast_lt_one_of_approximate : v (p : E) < 1 := by
+omit hp in
+include hp1' η in
+/-- **The source of an approximate map has residue characteristic `p`.** If `v' p < 1` for a natural
+number `p` and `I` is a proper ideal of `𝒪_{E'}`, a ring homomorphism `𝒪_E → 𝒪_{E'} ⧸ I` exists only
+when `v p < 1`, since it would send a unit `p` to a unit. -/
+theorem map_natCast_lt_one_of_approximate (hI : I ≠ ⊤) : v (p : E) < 1 := by
   refine (v.map_natCast_le_one p).lt_of_ne fun h => hp1'.ne ?_
   have hu : IsUnit (p : v.integer) :=
     (integer.integers v).isUnit_iff_valuation_eq_one.2 (by simpa using h)
-  simpa using valuation_eq_one_of_mk_eq_reduce hp0' hI η hu (b := (p : v'.integer)) (by simp)
+  have := Ideal.Quotient.nontrivial_iff.2 hI
+  have : IsLocalHom (Ideal.Quotient.mk I) := .of_surjective _ Ideal.Quotient.mk_surjective
+  have hu' : IsUnit (p : v'.integer) :=
+    isUnit_of_map_unit (Ideal.Quotient.mk I) _ (by simpa using hu.map η)
+  simpa using (integer.integers v').isUnit_iff_valuation_eq_one.1 hu'
 
 omit hp in
 /-- Each element has a lift along `η` modulo `𝔟` satisfying `y ^ e = -p * b` exactly, whenever the
@@ -171,7 +176,8 @@ private lemma exists_lift [IsDiscreteValuationRing v.integer] (x : v.integer) :
         ∃ z' : v'.integer, x' ^ p = (-(p : v'.integer)) ^ i * z' ∧
           Ideal.Quotient.mk (v'.periodIdeal p r) z' = reduce hI η z := by
   have hp0 := natCast_ne_zero_of_approximate hp0' hI η
-  have hp1 := map_natCast_lt_one_of_approximate hp0' hp1' hI η
+  have hp1 := map_natCast_lt_one_of_approximate hp1' η
+    (ne_top_of_le_ne_top (periodIdeal_ne_top hp0') (hI.trans Ideal.mul_le_right))
   have hpO : (-(p : v.integer)) ≠ 0 := by simpa [← ZeroMemClass.coe_eq_zero] using hp0
   rcases eq_or_ne x 0 with rfl | hx0
   · refine ⟨0, by simp, by simp, fun i z hz => ⟨0, by simp [hp.out.ne_zero], ?_⟩⟩
@@ -187,10 +193,10 @@ private lemma exists_lift [IsDiscreteValuationRing v.integer] (x : v.integer) :
   have hvd := valuation_eq_one_of_mk_eq_reduce hp0' hI η c.isUnit hd
   have hva : v (a : v.integer) = 1 := (integer.integers v).isUnit_iff_valuation_eq_one.1 a.isUnit
   have hvc : v (c : v.integer) = 1 := (integer.integers v).isUnit_iff_valuation_eq_one.1 c.isUnit
-  obtain ⟨hvp, hvϖ0, hvϖ1⟩ := map_pow_eq_and_mem_Ioo_of_pow_eq_mul (v := v) (y := (p : E))
+  obtain ⟨hvp, hvϖ0, hvϖ1⟩ := v.map_pow_eq_and_mem_Ioo_of_pow_eq_mul (y := (p : E))
     (x := ϖ) (a := -a) (e := e) (by simpa using congrArg Subtype.val ha.symm) (by simpa using hva)
     ⟨pos_iff_ne_zero.2 (v.ne_zero_iff.2 hp0), hp1⟩
-  obtain ⟨hvp', hvy0, hvy1⟩ := map_pow_eq_and_mem_Ioo_of_pow_eq_mul (v := v') (y := (p : E'))
+  obtain ⟨hvp', hvy0, hvy1⟩ := v'.map_pow_eq_and_mem_Ioo_of_pow_eq_mul (y := (p : E'))
     (x := y) (a := -b) (e := e) (by simpa using congrArg Subtype.val hyb) (by simpa using hvb)
     ⟨pos_iff_ne_zero.2 (v'.ne_zero_iff.2 hp0'), hp1'⟩
   refine ⟨d * y ^ k, by simp [hd, hy], ?_, fun i z hz => ?_⟩
@@ -283,7 +289,9 @@ theorem approximateMap_periodFrobenius (hr : r + 1 < p) {i : ℕ} (a : v.periodF
     obtain ⟨x', hx', hlift⟩ := exists_mk_eq_approximateMap hp0' hp1' hI η x
     obtain ⟨z', hz', hzz'⟩ := hlift i _ hz.symm
     rw [periodFrobenius_eq_mk (natCast_ne_zero_of_approximate hp0' hI η)
-      (map_natCast_lt_one_of_approximate hp0' hp1' hI η) hr hi hxi rfl hz, ← hzz']
+      (map_natCast_lt_one_of_approximate hp1' η
+        (ne_top_of_le_ne_top (periodIdeal_ne_top hp0') (hI.trans Ideal.mul_le_right)))
+      hr hi hxi rfl hz, ← hzz']
     exact (periodFrobenius_eq_mk hp0' hp1' hr hi
       (mem_periodFiltrationIdeal_iff_dvd.2 ⟨z', hz'⟩) hx' hz'.symm).symm
   · rw [periodFrobenius_eq_zero_of_lt hi, periodFrobenius_eq_zero_of_lt hi, map_zero]
@@ -296,12 +304,13 @@ end Valuation
 
 namespace Valuation.PeriodTruncation
 
-variable {E E' : Type u} {Γ₀ Γ₀' : Type*} [Field E] [Field E']
+section AlgHom
+
+variable {E E' : Type*} {Γ₀ Γ₀' : Type*} [Field E] [Field E']
   [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₀']
   {v : Valuation E Γ₀} {v' : Valuation E' Γ₀'} {p r : ℕ} [Fact p.Prime]
-  {Λ : Type*} [CommRing Λ] [Algebra Λ v.integer] [Algebra Λ v'.integer] {σ : Λ →+* Λ}
-  (hσ : DeltaRing.IsFrobeniusLift p σ) (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
-  (hr : r + 1 < p) (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
+  {Λ : Type*} [CommSemiring Λ] [Algebra Λ v.integer] [Algebra Λ v'.integer]
+  (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
   {I : Ideal v'.integer} (hI : I ≤ Ideal.span {(p : v'.integer)} * v'.periodIdeal p r)
   [IsDiscreteValuationRing v.integer] (η : v.integer →ₐ[Λ] v'.integer ⧸ I)
 
@@ -322,6 +331,19 @@ theorem coe_approximateAlgHom :
   rw [approximateMap_mk, approximateAlgHom, ← Ideal.Quotient.mkₐ_eq_mk Λ, ← AlgHom.comp_apply,
     Ideal.Quotient.liftₐ_comp]
   simp
+
+end AlgHom
+
+section FilteredFrobeniusModule
+
+variable {E E' : Type u} {Γ₀ Γ₀' : Type*} [Field E] [Field E']
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₀']
+  {v : Valuation E Γ₀} {v' : Valuation E' Γ₀'} {p r : ℕ} [Fact p.Prime]
+  {Λ : Type*} [CommRing Λ] [Algebra Λ v.integer] [Algebra Λ v'.integer] {σ : Λ →+* Λ}
+  (hσ : DeltaRing.IsFrobeniusLift p σ) (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
+  (hr : r + 1 < p) (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
+  {I : Ideal v'.integer} (hI : I ≤ Ideal.span {(p : v'.integer)} * v'.periodIdeal p r)
+  [IsDiscreteValuationRing v.integer] (η : v.integer →ₐ[Λ] v'.integer ⧸ I)
 
 /-- The map of truncations induced by an approximate map of `Λ`-algebras `𝒪_E → 𝒪_{E'} ⧸ I`, as a
 morphism of filtered Frobenius modules over `(Λ, σ, p)`. -/
@@ -353,5 +375,7 @@ instance mono_approximateFilteredFrobeniusModuleMap :
     approximateMap_injective hp0' hp1' hI η.toRingHom <|
       (approximateFilteredFrobeniusModuleMap_hom_apply hσ hp0 hp1 hr hp0' hp1' hI η a).symm.trans
         (h.trans (approximateFilteredFrobeniusModuleMap_hom_apply hσ hp0 hp1 hr hp0' hp1' hI η b))
+
+end FilteredFrobeniusModule
 
 end Valuation.PeriodTruncation

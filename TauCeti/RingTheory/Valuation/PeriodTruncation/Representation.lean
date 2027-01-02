@@ -11,15 +11,16 @@ public import TauCeti.RingTheory.Valuation.PeriodTruncation.Descent
 /-!
 # The Galois representation on Fontaine's period solutions
 
-Let `F / K` be a field extension with a valuation `w` on `F` preserved by the `K`-automorphisms,
-and let `M` be a filtered Frobenius module over `(Λ, σ, p)`, where `Λ` acts on the integers of `w`
-through elements fixed by these automorphisms. The period solutions `J(M, F)`, that is the
-filtered Frobenius morphisms from `M` into Fontaine's truncation `A(F)`, form an `𝔽ₚ`-vector space
-on which the automorphisms act `𝔽ₚ`-linearly.
+Let `p` be a prime and let `F / K` be a field extension with a valuation `w` on `F` preserved by the
+`K`-automorphisms, with `0 < w p < 1`. Let `r < p - 1`, let `σ` be a lift of the `p`-power Frobenius
+to a commutative ring `Λ` that acts on the integers of `w` through elements fixed by these
+automorphisms, and let `M` be a filtered Frobenius module over `(Λ, σ, p)`. The period solutions
+`J(M, F)`, that is the filtered Frobenius morphisms from `M` into Fontaine's truncation `A(F)`, form
+an `𝔽ₚ`-vector space on which the automorphisms act `𝔽ₚ`-linearly.
 
 Suppose that `p` generates a maximal ideal of `Λ`, as in `W(k)`, that `w` is henselian, and that
-`M` is finite, generating, killed by `p` and supported in `[0, r]` with `r < p - 1`. Then the period
-solutions are the reductions of exact solutions of Fontaine's integral equations
+`M` is finite, generating, killed by `p` and supported in `[0, r]`. Then the period solutions are
+the reductions of exact solutions of Fontaine's integral equations
 (`Valuation.PeriodTruncation.exists_exactPeriodSolutions_bijective`), and reduction is equivariant.
 This identifies the kernel of the representation with the kernel of the permutation action on exact
 solutions. When `F / K` is moreover Galois, the field cut out by the representation is therefore the
