@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
+import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.BoundaryMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.GaussIntegral
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
 import TauCeti.Topology.MetricSpace.Bounded
@@ -76,16 +76,13 @@ private theorem continuousAt_doubleLayerPotential_restrict_compl_ball (hΩ : Ω.
     ContinuousAt (doubleLayerPotential ((boundaryMeasure Ω).restrict (ball x r)ᶜ)
       Ω.outerUnitNormal φ) x := by
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
-  -- The normal is integrable, since it is continuous on the compact boundary.
-  have hφν : Integrable (fun y ↦ φ y • Ω.outerUnitNormal y) (boundaryMeasure Ω) :=
-    (integrable_of_continuousOn_of_measure_compl_eq_zero hc (boundaryMeasure_compl_frontier Ω)
-      hΩ.continuousOn_outerUnitNormal).smul_of_top_right hφ
   have hσ : (boundaryMeasure Ω).restrict (ball x r)ᶜ (frontier Ω ∩ (ball x r)ᶜ)ᶜ = 0 := by
     rw [Measure.restrict_apply' isOpen_ball.measurableSet.compl, compl_inter,
       union_inter_distrib_right, compl_inter_self, union_empty]
     exact measure_mono_null inter_subset_left (boundaryMeasure_compl_frontier Ω)
   exact (harmonicOnNhd_doubleLayerPotential (hc.inter_right isOpen_ball.isClosed_compl) hσ
-    hφν.restrict x fun h ↦ h.2 (mem_ball_self hr)).1.continuousAt
+    (hΩ.integrable_smul_outerUnitNormal (hφ.integrable le_top)).restrict x
+    fun h ↦ h.2 (mem_ball_self hr)).1.continuousAt
 
 /-- The part of the double-layer potential carried by a measurable set `A`, on which the density is
 at most `a` on the boundary, is at most `C a`, where `C` bounds the integral of the kernel. -/
