@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Attached.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.GaloisCharacter
 public import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
+import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Density
 
 /-!
@@ -15,17 +16,21 @@ import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Density
 
 An algebraic Hecke character `χ` gives a `p`-adic Galois character. When a system of
 polynomials agrees with `X - χ_w(ϖ)` at most Frobenius data, the character line is attached
-to the system after embedding the coefficients. An attached representation on a
-finite-dimensional module with its module topology has the same determinant as the Galois
-character at the corresponding Galois element.
+to the system after embedding the coefficients. An attached representation of a topological
+monoid on a finite-dimensional module with its module topology then has characteristic polynomial
+`X - χ(j x)`, and hence the same determinant and trace as the Galois character at `j x`.
 
 ## Main results
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.isAttached_ofCharacter_galoisCharacter`:
   the character line is attached to the linear Hecke system.
-* `TauCeti.ContinuousRep.IsAttached.det_eq_galoisCharacter`: the determinant of an attached
-  finite-dimensional representation with the module topology agrees with the avatar, including
-  for attachment through an open map.
+* `TauCeti.ContinuousRep.IsAttached.charpoly_eq_X_sub_C_galoisCharacter`,
+  `TauCeti.ContinuousRep.IsAttached.linearMap_det_eq_galoisCharacter`,
+  `TauCeti.ContinuousRep.IsAttached.trace_eq_galoisCharacter`: for a topological monoid `H`, the
+  characteristic polynomial, determinant, and trace of an attached finite-dimensional representation
+  with the module topology agree with the avatar, including for attachment through an open map.
+* `TauCeti.ContinuousRep.IsAttached.det_eq_galoisCharacter`: the unit-valued determinant
+  character specialization for a topological group `H`.
 
 ## References
 
@@ -77,6 +82,59 @@ end TauCeti.GlobalNumberFields.HeckeCharacter
 
 namespace TauCeti.ContinuousRep.IsAttached
 
+section Monoid
+
+variable {H M : Type*} [Monoid H] [TopologicalSpace H] [AddCommGroup M]
+  [Module (PadicAlgCl p) M] [FiniteDimensional (PadicAlgCl p) M] [TopologicalSpace M]
+  [IsModuleTopology (PadicAlgCl p) M]
+
+/-- Suppose a system of Hecke polynomials is `X - χ_w(ϖ)` at most Frobenius data, for some
+uniformizer `ϖ` at each such place. If `ρ` is a continuous representation of a topological monoid
+on a finite-dimensional module with its module topology and is attached to the image of this
+system through `j`, its characteristic polynomial at `x` is `X - C (r_χ (j x))`. -/
+theorem charpoly_eq_X_sub_C_galoisCharacter {ρ : ContinuousRep H (PadicAlgCl p) M}
+    {ι : ℂ →+* PadicAlgCl p} {j : H → Field.absoluteGaloisGroup F}
+    (hρ : ρ.IsAttached (fun w ↦ (P w).map ι) j) (hn : χ.infinityType = n.toContinuous)
+    (hP : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∃ ϖ : (y.place.adicCompletion F)ˣ,
+      Valued.v (ϖ : y.place.adicCompletion F) = WithZero.exp (-1) ∧
+        P y.place = X - C (χ.finiteComponent y.place ϖ : ℂ)) (x : H) :
+    (ρ x).charpoly = X - C (χ.galoisCharacter hn ι (j x) : PadicAlgCl p) :=
+  (hρ.charpoly_eq (χ.isAttached_ofCharacter_galoisCharacter hn ι hP) (x := x) (x' := j x) rfl).trans
+    (ContinuousRep.charpoly_ofCharacter_apply _ _)
+
+/-- Suppose a system of Hecke polynomials is `X - χ_w(ϖ)` at most Frobenius data, for some
+uniformizer `ϖ` at each such place. If `ρ` is a continuous representation of a topological monoid
+on a finite-dimensional module with its module topology and is attached to the image of this
+system through `j`, then `LinearMap.det (ρ x)` is the avatar of `χ` evaluated at `j x`. -/
+theorem linearMap_det_eq_galoisCharacter {ρ : ContinuousRep H (PadicAlgCl p) M}
+    {ι : ℂ →+* PadicAlgCl p} {j : H → Field.absoluteGaloisGroup F}
+    (hρ : ρ.IsAttached (fun w ↦ (P w).map ι) j) (hn : χ.infinityType = n.toContinuous)
+    (hP : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∃ ϖ : (y.place.adicCompletion F)ˣ,
+      Valued.v (ϖ : y.place.adicCompletion F) = WithZero.exp (-1) ∧
+        P y.place = X - C (χ.finiteComponent y.place ϖ : ℂ)) (x : H) :
+    LinearMap.det (ρ x) = (χ.galoisCharacter hn ι (j x) : PadicAlgCl p) := by
+  have hχ := χ.isAttached_ofCharacter_galoisCharacter hn ι hP
+  simpa only [LinearMap.det_ring, ContinuousRep.ofCharacter_apply, mul_one] using
+    hρ.det_eq hχ (x := x) (x' := j x) rfl
+
+/-- Suppose a system of Hecke polynomials is `X - χ_w(ϖ)` at most Frobenius data, for some
+uniformizer `ϖ` at each such place. If `ρ` is a continuous representation of a topological monoid
+on a finite-dimensional module with its module topology and is attached to the image of this
+system through `j`, its trace at `x` is the avatar of `χ` evaluated at `j x`. -/
+theorem trace_eq_galoisCharacter {ρ : ContinuousRep H (PadicAlgCl p) M}
+    {ι : ℂ →+* PadicAlgCl p} {j : H → Field.absoluteGaloisGroup F}
+    (hρ : ρ.IsAttached (fun w ↦ (P w).map ι) j) (hn : χ.infinityType = n.toContinuous)
+    (hP : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, ∃ ϖ : (y.place.adicCompletion F)ˣ,
+      Valued.v (ϖ : y.place.adicCompletion F) = WithZero.exp (-1) ∧
+        P y.place = X - C (χ.finiteComponent y.place ϖ : ℂ)) (x : H) :
+    LinearMap.trace (PadicAlgCl p) M (ρ x) = (χ.galoisCharacter hn ι (j x) : PadicAlgCl p) := by
+  rw [LinearMap.trace_eq_neg_charpoly_nextCoeff, hρ.charpoly_eq_X_sub_C_galoisCharacter hn hP x]
+  simp [Polynomial.nextCoeff_X_sub_C]
+
+end Monoid
+
+section Group
+
 variable {H M : Type*} [Group H] [TopologicalSpace H] [AddCommGroup M]
   [Module (PadicAlgCl p) M] [FiniteDimensional (PadicAlgCl p) M] [TopologicalSpace M]
   [IsModuleTopology (PadicAlgCl p) M]
@@ -92,9 +150,10 @@ theorem det_eq_galoisCharacter {ρ : ContinuousRep H (PadicAlgCl p) M}
       Valued.v (ϖ : y.place.adicCompletion F) = WithZero.exp (-1) ∧
         P y.place = X - C (χ.finiteComponent y.place ϖ : ℂ)) (x : H) :
     ρ.det x = χ.galoisCharacter hn ι (j x) := by
-  have hχ := χ.isAttached_ofCharacter_galoisCharacter hn ι hP
   apply Units.ext
-  simpa only [← coe_det_apply_eq_linearMap_det, det_ofCharacter, MonoidHom.coe_ofClass] using
-    hρ.det_eq hχ (x := x) (x' := j x) rfl
+  simpa only [← coe_det_apply_eq_linearMap_det] using
+    hρ.linearMap_det_eq_galoisCharacter hn hP x
+
+end Group
 
 end TauCeti.ContinuousRep.IsAttached
