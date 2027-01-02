@@ -247,7 +247,7 @@ theorem isGaloisEquivariant_of_additiveCharacterMap
   have h := D'.characterEquiv_torusGaloisAction_smul σ (f.weightMap x)
   rw [hu, ← CommHopfAlgCat.additiveCharacterMap_smul, ← characterEquiv_torusGaloisAction_smul,
     ← hu] at h
-  simpa only [Hom.comp_weightMap, LinearMap.comp_apply, Equiv.weightMap_apply_eq_smul] using h
+  simpa only [Hom.comp_weightMap_apply, Equiv.weightMap_apply_eq_smul] using h
 
 variable (D) in
 /-- The identity is Galois equivariant. -/
