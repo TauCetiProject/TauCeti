@@ -72,19 +72,14 @@ private def diagAction (p : ℕ) : B _⦋p⦌ ⊗ Δ[p] ⟶ (SimplicialObject.di
   app n := ↾fun z ↦ (B.map (stdSimplex.objEquiv z.2).op).app n z.1
   naturality n m f := by
     ext z
-    have h : stdSimplex.objEquiv ((Δ[p] : SSet.{u}).map f z.2) =
-        f.unop ≫ stdSimplex.objEquiv z.2 := rfl
-    have h₁ : B.map (f.unop ≫ stdSimplex.objEquiv z.2).op =
+    have h : B.map (stdSimplex.objEquiv ((Δ[p] : SSet.{u}).map f z.2)).op =
         B.map (stdSimplex.objEquiv z.2).op ≫ B.map f := by
-      rw [← B.map_comp]; rfl
-    have h₂ := ConcreteCategory.congr_hom
-      ((B.map (stdSimplex.objEquiv z.2).op).naturality f) z.1
-    refine (congrArg (fun θ ↦ (ConcreteCategory.hom ((B.map (Quiver.Hom.op θ)).app m))
-      ((B _⦋p⦌).map f z.1)) h).trans ?_
-    refine (congrArg (fun g : B _⦋p⦌ ⟶ B.obj m ↦ (ConcreteCategory.hom (g.app m))
-      ((B _⦋p⦌).map f z.1)) h₁).trans ?_
-    exact (congrArg (ConcreteCategory.hom ((B.map f).app m)) h₂).trans
-      (ConcreteCategory.congr_hom ((B.map f).naturality f) _)
+      rw [stdSimplex.map_apply, Equiv.apply_symm_apply, op_comp, B.map_comp, Quiver.Hom.op_unop]
+    calc (B.map (stdSimplex.objEquiv ((Δ[p] : SSet.{u}).map f z.2)).op).app m
+          ((B _⦋p⦌).map f z.1)
+      _ = (B.obj m).map f ((B.map f).app n ((B.map (stdSimplex.objEquiv z.2).op).app n z.1)) := by
+        rw [h, NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.naturality_apply,
+          NatTrans.naturality_apply]
 
 /-- The map `|B_p| × Δᵖ ⟶ |diag B|` given by `diagAction`. -/
 private def diagInvApp (p : ℕ) :
@@ -142,44 +137,57 @@ private def diagInv : SimplicialObject.geometricRealization (B ⋙ toTop) ⟶
     have h₃ : (B.map θ.op).app (op ⦋q⦌) ((B.map f.op).app (op ⦋q⦌) y) =
         (B.map (θ ≫ f).op).app (op ⦋q⦌) y := by
       rw [op_comp, B.map_comp, NatTrans.comp_app, ConcreteCategory.comp_apply]
-    exact (congrArg (fun z ↦ diagInvApp B m (z, ULift.up (w.map θ))) h₁).trans
-      ((diagInvApp_toTopObjMk B _ θ w).trans ((congrArg (fun y ↦ toTopObjMk
-        (X := (SimplicialObject.diag (Type u)).obj B) y w) h₃).trans
-          ((diagInvApp_toTopObjMk B y (θ ≫ f) w).symm.trans
-            (congrArg (fun t ↦ diagInvApp B p (toTopObjMk y w, t)) h₂.symm))))
+    rw [h₁, h₂, diagInvApp_toTopObjMk, diagInvApp_toTopObjMk, h₃]
 
 private theorem diagInv_ι (p : ℕ) (z : |B _⦋p⦌|) (t : SimplexCategory.toTop.{u}.obj ⦋p⦌) :
     diagInv B (SimplicialObject.geometricRealization.ι (B ⋙ toTop) p (z, t)) =
       diagInvApp B p (z, t) :=
   SimplicialObject.geometricRealization.desc_ι ..
 
+private theorem diagInv_toTopObjMk {p q : ℕ} (y : (B _⦋p⦌) _⦋q⦌) (θ : ⦋q⦌ ⟶ ⦋p⦌)
+    (w : StdSimplex ℝ (Fin (q + 1))) :
+    diagInv B (SimplicialObject.geometricRealization.ι (B ⋙ toTop) p
+        (toTopObjMk y w, ULift.up (w.map θ))) =
+      toTopObjMk (X := (SimplicialObject.diag (Type u)).obj B) ((B.map θ.op).app _ y) w :=
+  (diagInv_ι B p _ _).trans (diagInvApp_toTopObjMk B y θ w)
+
 /-- **The realization of the diagonal is the iterated realization.** -/
 def toTopDiagIso : |(SimplicialObject.diag (Type u)).obj B| ≅
     SimplicialObject.geometricRealization (B ⋙ toTop) where
   hom := diagHom B
   inv := diagInv B
-  hom_inv_id := toTop_hom_ext fun n y w ↦ by
-    have h : (ULift.up w : SimplexCategory.toTop.{u}.obj ⦋n⦌) = ULift.up (w.map (𝟙 ⦋n⦌)) :=
+  hom_inv_id := toTop_hom_ext fun n (y : (B _⦋n⦌) _⦋n⦌) w ↦ by
+    have h₀ : (ULift.up w : SimplexCategory.toTop.{u}.obj ⦋n⦌) = ULift.up (w.map (𝟙 ⦋n⦌)) :=
       congrArg ULift.up (StdSimplex.map_id w).symm
-    have h' : (B.map (𝟙 ⦋n⦌).op).app (op ⦋n⦌) y = y := by
-      rw [op_id, B.map_id]
-      rfl
-    rw [ConcreteCategory.comp_apply, TopCat.id_app, diagHom_toTopObjMk]
-    refine (diagInv_ι B n _ _).trans ?_
-    refine (congrArg (fun t ↦ diagInvApp B n (toTopObjMk (X := B _⦋n⦌) y w, t)) h).trans ?_
-    exact (diagInvApp_toTopObjMk B (p := n) y (𝟙 _) w).trans
-      (congrArg (fun y ↦ toTopObjMk (X := (SimplicialObject.diag (Type u)).obj B) y w) h')
+    have h : (B.map (𝟙 ⦋n⦌).op).app (op ⦋n⦌) y = y := by
+      rw [op_id, B.map_id, NatTrans.id_app, ConcreteCategory.id_apply]
+    rw [ConcreteCategory.comp_apply, TopCat.id_app]
+    calc diagInv B (diagHom B (toTopObjMk (X := (SimplicialObject.diag (Type u)).obj B) y w))
+      _ = diagInv B (SimplicialObject.geometricRealization.ι (B ⋙ toTop) n
+          (toTopObjMk y w, ULift.up w)) := congrArg _ (diagHom_toTopObjMk B (n := n) y w)
+      _ = diagInv B (SimplicialObject.geometricRealization.ι (B ⋙ toTop) n
+          (toTopObjMk y w, ULift.up (w.map (𝟙 ⦋n⦌)))) := by
+        rw [← h₀]
+      _ = toTopObjMk (X := (SimplicialObject.diag (Type u)).obj B)
+          ((B.map (𝟙 ⦋n⦌).op).app _ y) w := diagInv_toTopObjMk B (p := n) y (𝟙 _) w
+      _ = toTopObjMk (X := (SimplicialObject.diag (Type u)).obj B) y w := by rw [h]
   inv_hom_id := SimplicialObject.geometricRealization.hom_ext _ fun p z t ↦ by
     obtain ⟨q, y, θ, w, rfl, rfl⟩ := exists_toTopObjMk_map _ z t
-    rw [ConcreteCategory.comp_apply, TopCat.id_app]
-    refine (congrArg (diagHom B) ((diagInv_ι B p _ _).trans
-      (diagInvApp_toTopObjMk B y θ w))).trans ((diagHom_toTopObjMk B _ w).trans ?_)
-    refine Eq.trans ?_ ((SimplicialObject.geometricRealization.ι_map (B ⋙ toTop) θ
-      (toTopObjMk y w) (ULift.up w)).trans ?_)
-    · exact congrArg (fun z ↦ SimplicialObject.geometricRealization.ι (B ⋙ toTop) q
-        (z, ULift.up w)) (toTop_map_toTopObjMk (B.map θ.op) y w).symm
-    · exact congrArg (fun t ↦ SimplicialObject.geometricRealization.ι (B ⋙ toTop) p
-        (toTopObjMk y w, t)) (ULift.ext (SimplexCategory.toTop_map_down θ _))
+    have h : SimplexCategory.toTop.{u}.map θ (ULift.up w) = ULift.up (w.map θ) :=
+      ULift.ext (SimplexCategory.toTop_map_down θ _)
+    rw [ConcreteCategory.comp_apply, TopCat.id_app, diagInv_toTopObjMk]
+    calc diagHom B (toTopObjMk (X := (SimplicialObject.diag (Type u)).obj B)
+          ((B.map θ.op).app _ y) w)
+      _ = SimplicialObject.geometricRealization.ι (B ⋙ toTop) q
+          (toTopObjMk ((B.map θ.op).app _ y) w, ULift.up w) := diagHom_toTopObjMk B (n := q) _ w
+      _ = SimplicialObject.geometricRealization.ι (B ⋙ toTop) q
+          ((B ⋙ toTop).map θ.op (toTopObjMk y w), ULift.up w) := by
+        rw [Functor.comp_map, toTop_map_toTopObjMk]
+      _ = SimplicialObject.geometricRealization.ι (B ⋙ toTop) p
+          (toTopObjMk y w, SimplexCategory.toTop.map θ (ULift.up w)) :=
+        SimplicialObject.geometricRealization.ι_map ..
+      _ = SimplicialObject.geometricRealization.ι (B ⋙ toTop) p
+          (toTopObjMk y w, ULift.up (w.map θ)) := by rw [h]
 
 /-- The isomorphism `toTopDiagIso` sends the point of an `n`-simplex `y` of the diagonal with
 coordinates `w` to `[(y, w), w]`. -/
@@ -196,14 +204,24 @@ theorem toTopDiagIso_hom_naturality {B B' : SimplicialObject SSet.{u}} (φ : B �
     toTop.map ((SimplicialObject.diag (Type u)).map φ) ≫ (toTopDiagIso B').hom =
       (toTopDiagIso B).hom ≫
         SimplicialObject.geometricRealization.map (Functor.whiskerRight φ toTop) := by
-  refine toTop_hom_ext fun n y w ↦ ?_
-  refine (congrArg (toTopDiagIso B').hom (toTop_map_toTopObjMk _ y w)).trans
-    ((toTopDiagIso_hom_toTopObjMk B' _ w).trans ?_)
-  refine Eq.trans ?_ (congrArg (SimplicialObject.geometricRealization.map
-    (Functor.whiskerRight φ toTop)) (toTopDiagIso_hom_toTopObjMk B y w)).symm
-  refine Eq.trans ?_ (SimplicialObject.geometricRealization.map_ι
-    (Functor.whiskerRight φ toTop) n _ _).symm
-  exact congrArg (fun z ↦ SimplicialObject.geometricRealization.ι (B' ⋙ toTop) n (z, ULift.up w))
-    (toTop_map_toTopObjMk (φ.app (op ⦋n⦌)) y w).symm
+  refine toTop_hom_ext fun n (y : (B _⦋n⦌) _⦋n⦌) w ↦ ?_
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+  calc (toTopDiagIso B').hom (toTop.map ((SimplicialObject.diag (Type u)).map φ)
+        (toTopObjMk (X := (SimplicialObject.diag (Type u)).obj B) y w))
+    _ = (toTopDiagIso B').hom (toTopObjMk (X := (SimplicialObject.diag (Type u)).obj B')
+        ((φ.app (op ⦋n⦌)).app _ y) w) :=
+      congrArg _ (toTop_map_toTopObjMk ((SimplicialObject.diag (Type u)).map φ) (n := n) y w)
+    _ = SimplicialObject.geometricRealization.ι (B' ⋙ toTop) n
+        (toTopObjMk ((φ.app (op ⦋n⦌)).app _ y) w, ULift.up w) :=
+      toTopDiagIso_hom_toTopObjMk B' (n := n) _ w
+    _ = SimplicialObject.geometricRealization.ι (B' ⋙ toTop) n
+        ((Functor.whiskerRight φ toTop).app (op ⦋n⦌) (toTopObjMk y w), ULift.up w) := by
+      rw [Functor.whiskerRight_app, toTop_map_toTopObjMk]
+    _ = SimplicialObject.geometricRealization.map (Functor.whiskerRight φ toTop)
+        (SimplicialObject.geometricRealization.ι (B ⋙ toTop) n (toTopObjMk y w, ULift.up w)) :=
+      (SimplicialObject.geometricRealization.map_ι (Functor.whiskerRight φ toTop) n _ _).symm
+    _ = SimplicialObject.geometricRealization.map (Functor.whiskerRight φ toTop)
+        ((toTopDiagIso B).hom (toTopObjMk (X := (SimplicialObject.diag (Type u)).obj B) y w)) :=
+      congrArg _ (toTopDiagIso_hom_toTopObjMk B (n := n) y w).symm
 
 end SSet

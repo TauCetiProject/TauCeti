@@ -13,6 +13,7 @@ import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.HomotopyCartesian
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 import TauCeti.AlgebraicTopology.SimplicialSet.SerreFibration
+import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj.Counit
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
 import TauCeti.Topology.Homotopy.Contractible
 import TauCeti.Topology.Homotopy.HomotopyGroup.Simplex
@@ -43,7 +44,6 @@ has trivial kernel on `π_{n+1}`.
 
 ## Main results
 
-* `TopCat.sSetTopAdj_counit_app_toTopObjMk`: the counit evaluates singular simplices.
 * `TopCat.isWeaklyContractible_toSSet_obj`: the singular simplicial set of a contractible space is
   weakly contractible.
 * `TopCat.isWeakHomotopyEquivalence_sSetTopAdj_counit_app`: the counit `|Sing T| ⟶ T` is a weak
@@ -67,14 +67,6 @@ open scoped Topology.Homotopy
 universe u
 
 namespace TopCat
-
-/-- The counit `|Sing T| ⟶ T` evaluates singular simplices: it sends the point of `σ` with
-barycentric coordinates `w` to `σ w`. -/
-theorem sSetTopAdj_counit_app_toTopObjMk (T : TopCat.{u}) {n : ℕ} (σ : (toSSet.obj T) _⦋n⦌)
-    (w : StdSimplex ℝ (Fin (n + 1))) :
-    sSetTopAdj.counit.app T (toTopObjMk σ w) = T.toSSetObjEquiv _ σ w := by
-  rw [apply_toTopObjMk, Adjunction.homEquiv_unit, Adjunction.right_triangle_components]
-  rfl
 
 /-- The counit `|Sing T| ⟶ T` as a continuous map. -/
 private noncomputable abbrev counitMap (T : TopCat.{u}) : C(|toSSet.obj T|, T) :=
@@ -196,7 +188,8 @@ private theorem injective_map_counit_succ {k : ℕ}
     (counitMap_naturality g) (vertex PUnit.unit) (toTop_map_vertex g _) (counitMap_vertex t) (Fin k)
     (ih _) ((MappingPathFiber.map_ofFiber _ _ _ (counitMap_vertex t) e').trans
       (congrArg _ (Subtype.ext (counitMap_vertex e.val) : _ = e)))
-  have ha' : HomotopyGroup.map (counitMap T) (counitMap_vertex t) a = ⟦GenLoop.const⟧ := ha
+  have ha' : HomotopyGroup.map (counitMap T) (counitMap_vertex t) a = ⟦GenLoop.const⟧ := by
+    rw [← HomotopyGroup.mapHom_apply, ha, HomotopyGroup.one_def]
   have h₀ := hV (((hsq.symm.trans (congrArg _ ha')).trans
     (TopCat.Hom.homotopyFiberBoundary_const p e _)).trans
       ((HomotopyGroup.map_mk _ _ _).trans (congrArg _ (GenLoop.map_const _ _))).symm)

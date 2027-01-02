@@ -57,18 +57,20 @@ def diagonalClassifyingSpace : TopCat.{max u v} := |singularDiagonal.obj (topolo
 
 /-- The comparison `[σ, w] ↦ [σ w, w]` from the diagonal to the thin classifying space. -/
 def diagonalToThinClassifyingSpace : diagonalClassifyingSpace C ⟶ thinClassifyingSpace C :=
-  singularDiagonalRealization (topologicalNerve C)
+  singularDiagonalToGeometricRealization (topologicalNerve C)
 
 theorem diagonalToThinClassifyingSpace_eq :
-    diagonalToThinClassifyingSpace C = singularDiagonalRealization (topologicalNerve C) := (rfl)
+    diagonalToThinClassifyingSpace C =
+      singularDiagonalToGeometricRealization (topologicalNerve C) :=
+  (rfl)
 
 @[simp↓]
 theorem diagonalToThinClassifyingSpace_toTopObjMk {n : ℕ}
     (σ : (singularDiagonal.obj (topologicalNerve C)) _⦋n⦌) (w : StdSimplex ℝ (Fin (n + 1))) :
     diagonalToThinClassifyingSpace C (SSet.toTopObjMk σ w) =
       geometricRealization.ι (topologicalNerve C) n
-        (TopCat.toSSetObjEquiv ((topologicalNerve C) _⦋n⦌) (op ⦋n⦌) σ w, ULift.up w) :=
-  singularDiagonalRealization_toTopObjMk (topologicalNerve C) σ w
+        (singularDiagonal.objEquiv (topologicalNerve C) (op ⦋n⦌) σ w, ULift.up w) :=
+  singularDiagonalToGeometricRealization_toTopObjMk (topologicalNerve C) σ w
 
 variable {C} {D : Type u} [Category.{v} D] [TopologicalSpace (Quiver.Total D)]
 
@@ -105,7 +107,7 @@ theorem diagonalClassifyingSpaceMap_comp_diagonalToThinClassifyingSpace (Φ : C 
     diagonalClassifyingSpaceMap Φ hΦ ≫ diagonalToThinClassifyingSpace D =
       diagonalToThinClassifyingSpace C ≫ thinClassifyingSpaceMap Φ hΦ := by
   rw [thinClassifyingSpaceMap_eq]
-  exact singularDiagonalRealization_naturality (topologicalNerveMap Φ hΦ)
+  exact singularDiagonalToGeometricRealization_naturality (topologicalNerveMap Φ hΦ)
 
 section Etale
 
@@ -120,13 +122,13 @@ with continuous units, locally homeomorphic source and Hausdorff arrow space, th
 diagonal with the thin classifying space is a weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_diagonalToThinClassifyingSpace :
     (diagonalToThinClassifyingSpace C).hom.IsWeakHomotopyEquivalence :=
-  isWeakHomotopyEquivalence_singularDiagonalRealization (topologicalNerve C)
+  isWeakHomotopyEquivalence_singularDiagonalToGeometricRealization (topologicalNerve C)
     (isClosedEmbedding_σ _) (hasHomotopyExtensionProperty_nerve_degenerate hu hs)
 
 /-- In a topological category with continuous units, locally homeomorphic source and Hausdorff arrow
 space, the map from the diagonal classifying space to the realization of the singular simplicial
 set of the thin classifying space is a homotopy equivalence. -/
-theorem exists_homotopyEquiv_toTop_toSSet_thinClassifyingSpace :
+theorem exists_homotopyEquiv_toTop_map_singularDiagonalToSing_topologicalNerve :
     ∃ e : ContinuousMap.HomotopyEquiv (diagonalClassifyingSpace C)
         |TopCat.toSSet.obj (thinClassifyingSpace C)|,
       e.toFun = (SSet.toTop.map (singularDiagonalToSing (topologicalNerve C))).hom :=
@@ -154,7 +156,7 @@ the coarse projection of the thin classifying space. -/
 theorem diagonalToThinClassifyingSpace_comp_coarseMap :
     diagonalToThinClassifyingSpace C ≫ thinClassifyingSpace.coarseMap hs = coarseMap hs := by
   rw [diagonalToThinClassifyingSpace_eq, thinClassifyingSpace.coarseMap_eq_augment]
-  exact singularDiagonalRealization_comp_augment (topologicalNerve.coarseAugmentation hs)
+  exact singularDiagonalToGeometricRealization_comp_augment (topologicalNerve.coarseAugmentation hs)
 
 /-- The coarse projection sends the point of `σ : Δⁿ → N_n C` with coordinates `w` to the class of
 the first object of the string `σ w` of composable arrows. -/
@@ -162,7 +164,7 @@ the first object of the string `σ w` of composable arrows. -/
 theorem coarseMap_toTopObjMk {n : ℕ} (σ : (singularDiagonal.obj (topologicalNerve C)) _⦋n⦌)
     (w : StdSimplex ℝ (Fin (n + 1))) :
     coarseMap hs (SSet.toTopObjMk σ w) = Quotient.mk (isIsomorphicSetoid C)
-      ((TopCat.toSSetObjEquiv ((topologicalNerve C) _⦋n⦌) (op ⦋n⦌) σ w).obj 0) := by
+      ((singularDiagonal.objEquiv (topologicalNerve C) (op ⦋n⦌) σ w).obj 0) := by
   rw [← diagonalToThinClassifyingSpace_comp_coarseMap]
   exact (congrArg (thinClassifyingSpace.coarseMap hs)
     (diagonalToThinClassifyingSpace_toTopObjMk C σ w)).trans

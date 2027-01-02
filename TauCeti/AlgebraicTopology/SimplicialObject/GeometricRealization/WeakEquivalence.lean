@@ -10,8 +10,10 @@ public import TauCeti.Topology.Homotopy.Extension.Basic
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.GraphOfSpaces.Segment.Pushout
 import TauCeti.AlgebraicTopology.GraphOfSpaces.Segment.Union
+import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
 import TauCeti.Topology.Homotopy.Extension.Prod
+import TauCeti.Topology.Homotopy.Extension.Union
 import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
 import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence.Prod
 
@@ -37,12 +39,13 @@ union of its skeleta, and every compact subset lies in one of them.
 
 ## Main definitions and results
 
-* `CategoryTheory.SimplicialObject.geometricRealization.skeletonMap`: the map of skeletal
-  filtrations induced by a morphism of simplicial spaces.
 * `CategoryTheory.SimplicialObject.geometricRealization.isWeakHomotopyEquivalence_skeletonMap_app`:
   a levelwise weak equivalence of proper simplicial spaces is a weak equivalence on each skeleton.
 * `CategoryTheory.SimplicialObject.geometricRealization.isWeakHomotopyEquivalence_map`: it is a
   weak equivalence on the thin realizations.
+* `CategoryTheory.SimplicialObject.hasHomotopyExtensionProperty_degenerate_toTop`: the levelwise
+  realization of a bisimplicial set satisfies the cofibration condition in the definition of a
+  proper simplicial space.
 
 ## References
 
@@ -173,63 +176,6 @@ private theorem restrictsWeakly_empty {S T : Type u} [TopologicalSpace S] [Topol
     (f : C(S, T)) : RestrictsWeakly f ∅ ∅ :=
   ⟨fun _ h ↦ h, fun y ↦ y.property.elim, fun _ x ↦ x.property.elim⟩
 
-/-- The product with a fixed space preserves `RestrictsWeakly`. -/
-private theorem RestrictsWeakly.prod_univ {S T : Type u} [TopologicalSpace S] [TopologicalSpace T]
-    {f : C(S, T)} {A : Set S} {B : Set T} (h : RestrictsWeakly f A B) (Z : Type u)
-    [TopologicalSpace Z] :
-    RestrictsWeakly (f.prodMap (.id Z)) (A ×ˢ (univ : Set Z)) (B ×ˢ (univ : Set Z)) := by
-  obtain ⟨hf, wf⟩ := h
-  have hfZ : MapsTo (f.prodMap (.id Z)) (A ×ˢ (univ : Set Z)) (B ×ˢ (univ : Set Z)) :=
-    fun p hp ↦ ⟨hf hp.1, trivial⟩
-  refine ⟨hfZ, ?_⟩
-  let e {R : Type u} [TopologicalSpace R] (C : Set R) : ↥(C ×ˢ (univ : Set Z)) ≃ₜ C × Z :=
-    (Homeomorph.Set.prod C univ).trans ((Homeomorph.refl _).prodCongr (Homeomorph.Set.univ Z))
-  refine (Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff (e A).symm (e B) _).1 ?_
-  convert wf.prodMap (.id (X := Z)) using 1
-  ext1 p
-  have hp := (f.prodMap (.id Z)).coe_mapsToRestrict_apply hfZ ((e A).symm p)
-  exact _root_.Prod.ext (Subtype.ext ((congrArg _root_.Prod.fst hp).trans
-    (f.coe_mapsToRestrict_apply hf p.1).symm)) (congrArg _root_.Prod.snd hp :)
-
-/-- The inclusion `S × K → S × Z` of a subspace of the second factor. -/
-private def prodVal (S : Type u) [TopologicalSpace S] {Z : Type u} [TopologicalSpace Z]
-    (K : Set Z) : C(S × K, S × Z) :=
-  (ContinuousMap.id S).prodMap ⟨Subtype.val, continuous_subtypeVal⟩
-
-private theorem isClosedEmbedding_prodVal (S : Type u) [TopologicalSpace S] {Z : Type u}
-    [TopologicalSpace Z] {K : Set Z} (hK : IsClosed K) : IsClosedEmbedding (prodVal S K) :=
-  IsClosedEmbedding.id.prodMap hK.isClosedEmbedding_subtypeVal
-
-private theorem range_prodVal (S : Type u) [TopologicalSpace S] {Z : Type u} [TopologicalSpace Z]
-    (K : Set Z) : range (prodVal S K) = univ ×ˢ K := by
-  ext ⟨s, z⟩
-  exact ⟨by rintro ⟨⟨s, k⟩, h⟩; exact ⟨trivial, congrArg _root_.Prod.snd h ▸ k.property⟩,
-    fun h ↦ ⟨(s, ⟨z, h.2⟩), rfl⟩⟩
-
-/-- If `f : S → T` and its restriction `A → B` to closed cofibrations are weak equivalences, then
-so is the restriction of `f × id` to `A × Z ∪ S × K` for every closed `K ⊆ Z`. -/
-private theorem RestrictsWeakly.prod_univ_union_univ_prod {S T Z : Type u} [TopologicalSpace S]
-    [TopologicalSpace T] [TopologicalSpace Z] {f : C(S, T)} {A : Set S} {B : Set T} {K : Set Z}
-    (h : RestrictsWeakly f A B) (hf : f.IsWeakHomotopyEquivalence) (hA : IsClosed A)
-    (hB : IsClosed B) (hA' : HasHomotopyExtensionProperty A) (hB' : HasHomotopyExtensionProperty B)
-    (hK : IsClosed K) :
-    RestrictsWeakly (f.prodMap (.id Z)) (A ×ˢ univ ∪ univ ×ˢ K) (B ×ˢ univ ∪ univ ×ˢ K) := by
-  obtain ⟨h₁, w₁⟩ := h.prod_univ Z
-  obtain ⟨h₂, w₂⟩ := h.prod_univ K
-  have hpA := hA'.prod_univ_union_univ_prod hA
-    (hasHomotopyExtensionProperty_empty (X := K)) isClosed_empty
-  have hpB := hB'.prod_univ_union_univ_prod hB
-    (hasHomotopyExtensionProperty_empty (X := K)) isClosed_empty
-  rw [prod_empty, union_empty] at hpA hpB
-  have hu : MapsTo (f.prodMap (.id Z)) (A ×ˢ univ ∪ range (prodVal S K))
-      (B ×ˢ univ ∪ range (prodVal T K)) := by
-    rintro _ (hp | ⟨p, rfl⟩)
-    exacts [.inl (h₁ hp), .inr ⟨(f p.1, p.2), rfl⟩]
-  rw [← range_prodVal S K, ← range_prodVal T K]
-  exact ⟨hu, ContinuousMap.isWeakHomotopyEquivalence_mapsToRestrict_union_range (hf := h₁)
-    (hg := h₂) (hA.prod isClosed_univ) (hB.prod isClosed_univ) (isClosedEmbedding_prodVal S hK)
-    (isClosedEmbedding_prodVal T hK) hpA hpB rfl (hf.prodMap .id) w₁ w₂ hu⟩
-
 variable {φ} (hφ : ∀ n : ℕ, (φ.app (op ⦋n⦌)).hom.IsWeakHomotopyEquivalence)
 
 include hσ hσ' hX hY hφ in
@@ -272,44 +218,15 @@ private theorem restrictsWeakly_attachingSet (n : ℕ) :
   have hL := restrictsWeakly_partialLatch hσ hσ' hX hY hφ n n le_rfl
   rw [partialLatch_self, partialLatch_self] at hL
   rw [geometricRealization.attachingSet_def, geometricRealization.attachingSet_def]
-  exact hL.prod_univ_union_univ_prod (hφ n) (X.isClosed_degenerate n fun _ ↦ hσ)
-    (Y.isClosed_degenerate n fun _ ↦ hσ') (hX n) (hY n) (SimplexCategory.isClosed_toTopBoundary _)
+  obtain ⟨h, w⟩ := hL
+  exact ⟨fun p hp ↦ hp.imp (fun hp ↦ ⟨h hp.1, trivial⟩) fun hp ↦ ⟨trivial, hp.2⟩,
+    ContinuousMap.isWeakHomotopyEquivalence_mapsToRestrict_prod_univ_union_univ_prod
+      (X.isClosed_degenerate n fun _ ↦ hσ) (Y.isClosed_degenerate n fun _ ↦ hσ') (hX n) (hY n)
+      (SimplexCategory.isClosed_toTopBoundary _) (hφ n) w _⟩
 
 end Latching
 
 namespace geometricRealization
-
-/-- The map of `n`-skeleta induced by a morphism of simplicial spaces. -/
-private def skeletonMapApp (φ : X ⟶ Y) (n : ℕ) : (skeleton X).obj n ⟶ (skeleton Y).obj n :=
-  TopCat.ofHom <| skeleton.desc X n
-    (fun k hk ↦ (skeleton.ι Y n hk).comp ((φ.app (op ⦋k⦌)).hom.prodMap (.id _)))
-    fun _ _ hl hk f x t ↦ by
-      refine Eq.trans ?_ (skeleton.ι_map Y n hl hk f _ t)
-      exact congrArg (fun y ↦ skeleton.ι Y n hl (y, t)) (NatTrans.naturality_apply φ f.op x)
-
-private theorem skeletonMapApp_ι (φ : X ⟶ Y) (n : ℕ) {k : ℕ} (hk : k ≤ n) (x : X _⦋k⦌)
-    (t : toTop.{u}.obj ⦋k⦌) :
-    skeletonMapApp φ n (skeleton.ι X n hk (x, t)) = skeleton.ι Y n hk (φ.app (op ⦋k⦌) x, t) :=
-  skeleton.desc_ι ..
-
-/-- The natural transformation of skeletal filtrations induced by a morphism of simplicial
-spaces. -/
-def skeletonMap (φ : X ⟶ Y) : skeleton X ⟶ skeleton Y where
-  app := skeletonMapApp φ
-  naturality m n f := by
-    ext k hk x t
-    simp only [TopCat.comp_app, skeleton.map_ι, skeletonMapApp_ι]
-
-@[simp] theorem skeletonMap_app_ι (φ : X ⟶ Y) (n : ℕ) {k : ℕ} (hk : k ≤ n) (x : X _⦋k⦌)
-    (t : toTop.{u}.obj ⦋k⦌) :
-    (skeletonMap φ).app n (skeleton.ι X n hk (x, t)) =
-      skeleton.ι Y n hk (φ.app (op ⦋k⦌) x, t) := skeletonMapApp_ι φ n hk x t
-
-/-- The map of skeleta is the restriction of the map of geometric realizations. -/
-@[reassoc] theorem skeletonMap_app_comp_toRealization (φ : X ⟶ Y) (n : ℕ) :
-    (skeletonMap φ).app n ≫ skeleton.toRealization Y n = skeleton.toRealization X n ≫ map φ := by
-  ext k hk x t
-  simp
 
 variable {φ}
   (hσ : ∀ {n : ℕ} (j : Fin (n + 1)), IsClosedEmbedding (X.σ j))
@@ -387,5 +304,36 @@ theorem isWeakHomotopyEquivalence_map [∀ n : ℕ, T1Space (X _⦋n⦌)] [∀ n
     fun n ↦ (skeletonMap_app_comp_toRealization φ n).symm
 
 end geometricRealization
+
+/-- In the levelwise realization of a bisimplicial set, the degenerate simplices of each degree are
+the realization of a subcomplex, so they have the homotopy extension property. -/
+theorem hasHomotopyExtensionProperty_degenerate_toTop (B : SimplicialObject SSet.{u})
+    (n : ℕ) : HasHomotopyExtensionProperty (X := (B ⋙ SSet.toTop) _⦋n⦌)
+      (SSet.degenerate ((B ⋙ SSet.toTop) ⋙ forget TopCat) n) := by
+  cases n with
+  | zero =>
+    rw [SSet.degenerate_zero]
+    exact hasHomotopyExtensionProperty_empty
+  | succ n =>
+    let S : (B _⦋n + 1⦌).Subcomplex := ⨆ i : Fin (n + 1), SSet.Subcomplex.range (B.σ i)
+    have h : SSet.degenerate ((B ⋙ SSet.toTop) ⋙ forget TopCat) (n + 1) =
+        Set.range (SSet.toTop.map S.ι) := by
+      rw [SSet.degenerate_eq_iUnion_range_σ]
+      ext z
+      rw [Set.mem_iUnion]
+      constructor
+      · rintro ⟨i, z, rfl⟩
+        obtain ⟨m, x, w, rfl⟩ := SSet.exists_toTopObjMk z
+        have hx : (B.σ i).app _ x ∈ S.obj (op ⦋m⦌) :=
+          (le_iSup (fun i : Fin (n + 1) ↦ SSet.Subcomplex.range (B.σ i)) i) _ ⟨x, rfl⟩
+        exact ⟨SSet.toTopObjMk (X := S) ⟨_, hx⟩ w, (SSet.toTop_map_toTopObjMk S.ι _ w).trans
+          (SSet.toTop_map_toTopObjMk (B.σ i) x w).symm⟩
+      · rintro ⟨z, rfl⟩
+        obtain ⟨m, ⟨x, hx⟩, w, rfl⟩ := SSet.exists_toTopObjMk z
+        obtain ⟨i, y, rfl⟩ := Set.mem_iUnion.1 ((Subfunctor.iSup_obj _ _).subset hx)
+        exact ⟨i, SSet.toTopObjMk y w, (SSet.toTop_map_toTopObjMk (B.σ i) y w).trans
+          (SSet.toTop_map_toTopObjMk S.ι ⟨_, hx⟩ w).symm⟩
+    rw [h]
+    exact SSet.hasHomotopyExtensionProperty_range_toTop_map _
 
 end CategoryTheory.SimplicialObject
