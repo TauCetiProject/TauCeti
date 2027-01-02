@@ -50,8 +50,10 @@ descended form is the wedge-and-integration pairing `([a], [b]) ↦ ∫_Σ κ(a 
 When the curvature of `A` takes values in the centre of `𝔤`, for instance for a flat
 connection, and `κ` is nondegenerate, the descended form is nondegenerate, which is twisted Poincaré
 duality for the flat local system `ad P`
-(`TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology.Duality`). Its identification with
-the cup product of that local system is not proved here.
+(`TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology.Duality`). For a flat connection it
+is the cup product pairing of that local system evaluated on the fundamental chain of the surface
+group, up to a sign
+(`TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology.CupProduct`).
 
 ## Main definitions
 
