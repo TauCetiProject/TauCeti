@@ -70,28 +70,35 @@ variable {K : Type*} [Field K]
 namespace SimilarityClass
 
 /-- **The orbit type of a similarity class**: the common orbit type of the endomorphisms in the
-class (`TauCeti.SimilarityClass.orbitType_ofEnd`). -/
+class (`Module.End.orbitType_similarityClass_ofEnd`). -/
 noncomputable def orbitType (c : SimilarityClass K) (f : MonicIrreducible K) :
     Σ m : ℕ, m.Partition :=
   c.rep.orbitType f
 
+/-- The orbit type of the chosen representative of a similarity class is the orbit type of the
+class. -/
+@[simp]
+theorem orbitType_rep (c : SimilarityClass K) : c.rep.orbitType = c.orbitType :=
+  (rfl)
+
 /-- The orbit type of the class of `g` is the orbit type of `g`. -/
 @[simp]
-theorem orbitType_ofEnd {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-    (g : End K V) : (ofEnd g).orbitType = g.orbitType :=
+theorem _root_.Module.End.orbitType_similarityClass_ofEnd {V : Type*} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (g : End K V) : (ofEnd g).orbitType = g.orbitType :=
   End.orbitType_eq_orbitType_iff.2 (ofEnd_eq_iff.1 (ofEnd_rep (ofEnd g)))
 
 /-- The orbit type of the class of a matrix `A` is the orbit type of the endomorphism `v ↦ A v`. -/
 @[simp]
-theorem orbitType_mk {n : ℕ} (A : Matrix (Fin n) (Fin n) K) :
+theorem _root_.Matrix.orbitType_similarityClass_mk {n : ℕ} (A : Matrix (Fin n) (Fin n) K) :
     orbitType ⟨n, .mk A⟩ = End.orbitType (Matrix.toLin' A) := by
-  rw [← ofEnd_toLin', orbitType_ofEnd]
+  rw [← ofEnd_toLin', End.orbitType_similarityClass_ofEnd]
 
 /-- **The orbit type is a complete invariant**: similarity classes with the same orbit type are
 equal. -/
 theorem orbitType_injective : Function.Injective (orbitType (K := K)) := fun c d h ↦ by
   rw [← ofEnd_rep c, ← ofEnd_rep d] at h ⊢
-  rwa [orbitType_ofEnd, orbitType_ofEnd, End.orbitType_eq_orbitType_iff, ← ofEnd_eq_iff] at h
+  rwa [End.orbitType_similarityClass_ofEnd, End.orbitType_similarityClass_ofEnd,
+    End.orbitType_eq_orbitType_iff, ← ofEnd_eq_iff] at h
 
 /-- Two similarity classes have the same orbit type exactly when they are equal. -/
 @[simp]
@@ -108,14 +115,16 @@ theorem finite_setOf_orbitType_fst_ne_zero (c : SimilarityClass K) :
 monic irreducible polynomials, add up to the size of the matrices in the class. -/
 theorem finsum_orbitType_fst_mul_natDegree (c : SimilarityClass K) :
     ∑ᶠ f : MonicIrreducible K, (c.orbitType f).1 * f.val.natDegree = c.dim := by
-  rw [← ofEnd_rep c, orbitType_ofEnd, dim_ofEnd, ← c.rep.finsum_natDegree_mul_orbitType_fst]
+  rw [← ofEnd_rep c, End.orbitType_similarityClass_ofEnd, dim_ofEnd,
+    ← c.rep.finsum_natDegree_mul_orbitType_fst]
   simp_rw [mul_comm]
 
 /-- The characteristic polynomial of a similarity class is the product of `f ^ |Φ f|` over the monic
 irreducible polynomials `f`, where `|Φ f|` is the number partitioned by the orbit type at `f`. -/
 theorem charpoly_eq_finprod_orbitType (c : SimilarityClass K) :
     c.charpoly = ∏ᶠ f : MonicIrreducible K, f.val ^ (c.orbitType f).1 := by
-  rw [← ofEnd_rep c, charpoly_ofEnd, orbitType_ofEnd, End.charpoly_eq_finprod_orbitType]
+  rw [← ofEnd_rep c, charpoly_ofEnd, End.orbitType_similarityClass_ofEnd,
+    End.charpoly_eq_finprod_orbitType]
 
 variable (K) in
 /-- **The classification of similarity classes by orbit types.** The similarity classes of square
@@ -129,7 +138,7 @@ noncomputable def orbitTypeEquiv : SimilarityClass K ≃
       have ⟨g, hg⟩ := (End.exists_orbitType_eq_iff
         (V := Fin (∑ᶠ f : MonicIrreducible K, f.val.natDegree * (Φ f).1) → K)).2
           ⟨hΦ, (finrank_fin_fun K).symm⟩
-      ⟨ofEnd g, Subtype.ext ((orbitType_ofEnd g).trans hg)⟩⟩
+      ⟨ofEnd g, Subtype.ext (g.orbitType_similarityClass_ofEnd.trans hg)⟩⟩
 
 /-- The family of partitions corresponding to a similarity class is its orbit type. -/
 @[simp]
@@ -188,7 +197,7 @@ variable (K) in
 endomorphisms of a finite-dimensional vector space `V` over a field `K` correspond to the families
 `Φ` of partitions, indexed by the monic irreducible polynomials over `K`, with all but finitely many
 `Φ f` empty and `∑ f, |Φ f| * deg f = dim V`. The class of `g` goes to the orbit type of `g`
-(`TauCeti.coe_conjClassesEndEquivPartitionFamily_mk`). -/
+(`Module.End.coe_conjClassesEndEquivPartitionFamily_mk`). -/
 noncomputable def conjClassesEndEquivPartitionFamily (V : Type*) [AddCommGroup V] [Module K V]
     [FiniteDimensional K V] : ConjClasses (End K V) ≃
       {Φ : MonicIrreducible K → Σ m : ℕ, m.Partition //
@@ -200,19 +209,29 @@ noncomputable def conjClassesEndEquivPartitionFamily (V : Type*) [AddCommGroup V
 /-- The family of partitions corresponding to the conjugacy class of `g` is the orbit type
 of `g`. -/
 @[simp]
-theorem coe_conjClassesEndEquivPartitionFamily_mk {V : Type*} [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] (g : End K V) :
+theorem _root_.Module.End.coe_conjClassesEndEquivPartitionFamily_mk {V : Type*} [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] (g : End K V) :
     (conjClassesEndEquivPartitionFamily K V (.mk g)).val = g.orbitType := by
-  rw [← SimilarityClass.orbitType_ofEnd, SimilarityClass.ofEnd_eq_mk_toMatrix (finBasis K V),
-    ← LinearMap.toMatrixAlgEquiv_eq_toMatrix]
+  rw [← g.orbitType_similarityClass_ofEnd,
+    SimilarityClass.ofEnd_eq_mk_toMatrix (finBasis K V), ← LinearMap.toMatrixAlgEquiv_eq_toMatrix]
   simp [conjClassesEndEquivPartitionFamily]
+
+/-- The conjugacy class corresponding to a family `Φ` of partitions is the class of `g` exactly when
+`g` has the orbit type `Φ`. -/
+@[simp]
+theorem conjClassesEndEquivPartitionFamily_symm_eq_mk_iff {V : Type*} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] {g : End K V}
+    {Φ : {Φ : MonicIrreducible K → Σ m : ℕ, m.Partition //
+      {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = finrank K V}} :
+    (conjClassesEndEquivPartitionFamily K V).symm Φ = .mk g ↔ g.orbitType = Φ.val := by
+  rw [Equiv.symm_apply_eq, Subtype.ext_iff, g.coe_conjClassesEndEquivPartitionFamily_mk, eq_comm]
 
 variable (K) in
 /-- **The classification of square matrices up to conjugation.** The conjugacy classes of square
 matrices over a field `K` with rows and columns indexed by `n` correspond to the families `Φ` of
 partitions, indexed by the monic irreducible polynomials over `K`, with all but finitely many `Φ f`
 empty and `∑ f, |Φ f| * deg f` the size of `n`. The class of `A` goes to the orbit type of the
-endomorphism `v ↦ A v` (`TauCeti.coe_conjClassesMatrixEquivPartitionFamily_mk`). -/
+endomorphism `v ↦ A v` (`Matrix.coe_conjClassesMatrixEquivPartitionFamily_mk`). -/
 noncomputable def conjClassesMatrixEquivPartitionFamily (n : Type*) [Fintype n] [DecidableEq n] :
     ConjClasses (Matrix n n K) ≃
       {Φ : MonicIrreducible K → Σ m : ℕ, m.Partition //
@@ -224,11 +243,23 @@ noncomputable def conjClassesMatrixEquivPartitionFamily (n : Type*) [Fintype n] 
 /-- The family of partitions corresponding to the conjugacy class of a matrix `A` is the orbit type
 of the endomorphism `v ↦ A v`. -/
 @[simp]
-theorem coe_conjClassesMatrixEquivPartitionFamily_mk {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix n n K) :
+theorem _root_.Matrix.coe_conjClassesMatrixEquivPartitionFamily_mk {n : Type*} [Fintype n]
+    [DecidableEq n] (A : Matrix n n K) :
     (conjClassesMatrixEquivPartitionFamily K n (.mk A)).val = End.orbitType (Matrix.toLin' A) := by
   rw [← End.orbitType_eq_of_apply_eq (g := Matrix.toLinAlgEquiv' A) (h := Matrix.toLin' A)
     (.refl K _) fun v ↦ by simp]
   simp [conjClassesMatrixEquivPartitionFamily]
+
+/-- The conjugacy class corresponding to a family `Φ` of partitions is the class of the matrix `A`
+exactly when the endomorphism `v ↦ A v` has the orbit type `Φ`. -/
+@[simp]
+theorem conjClassesMatrixEquivPartitionFamily_symm_eq_mk_iff {n : Type*} [Fintype n]
+    [DecidableEq n] {A : Matrix n n K}
+    {Φ : {Φ : MonicIrreducible K → Σ m : ℕ, m.Partition //
+      {f | (Φ f).1 ≠ 0}.Finite ∧ ∑ᶠ f, (Φ f).1 * f.val.natDegree = Fintype.card n}} :
+    (conjClassesMatrixEquivPartitionFamily K n).symm Φ = .mk A ↔
+      End.orbitType (Matrix.toLin' A) = Φ.val := by
+  rw [Equiv.symm_apply_eq, Subtype.ext_iff, A.coe_conjClassesMatrixEquivPartitionFamily_mk,
+    eq_comm]
 
 end TauCeti
