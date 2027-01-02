@@ -66,17 +66,17 @@ holomorphic function `u`. -/
 def smoothLogFormsOf (u : N → ℂ) (hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u) (hu₀ : ∀ x, u x ≠ 0) :
     Set (⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k) :=
   {DirectSum.of _ 0 (logNormSq u hu.contMDiff_real hu₀),
-    DirectSum.of _ 1 (SmoothForm.logDeriv u hu.contMDiff_real hu₀),
+    DirectSum.of _ 1 (SmoothForm.mlogDeriv u hu.contMDiff_real hu₀),
     DirectSum.of _ 1 (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ)
-      (SmoothForm.logDeriv u hu.contMDiff_real hu₀))}
+      (SmoothForm.mlogDeriv u hu.contMDiff_real hu₀))}
 
 /-- The elements of `smoothLogFormsOf` are `log |u|²`, `dlog u` and `conj (dlog u)`. -/
 theorem mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u} {hu₀ : ∀ x, u x ≠ 0}
     {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} : x ∈ smoothLogFormsOf u hu hu₀ ↔
       x = DirectSum.of _ 0 (logNormSq u hu.contMDiff_real hu₀) ∨
-      x = DirectSum.of _ 1 (SmoothForm.logDeriv u hu.contMDiff_real hu₀) ∨
+      x = DirectSum.of _ 1 (SmoothForm.mlogDeriv u hu.contMDiff_real hu₀) ∨
       x = DirectSum.of _ 1 (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ)
-        (SmoothForm.logDeriv u hu.contMDiff_real hu₀)) :=
+        (SmoothForm.mlogDeriv u hu.contMDiff_real hu₀)) :=
   Iff.rfl
 
 section Target
@@ -156,8 +156,8 @@ private theorem isHomogeneousElem_of_mem_smoothLogFormsOf {hu : MDifferentiable 
   have hJ := isPseudoholomorphic_ofComplexManifold_iff.2 hu
   rcases mem_smoothLogFormsOf.1 hx with rfl | rfl | rfl
   · exact ⟨_, (isOfType_zero_zero _ _).mem_typePiece⟩
-  · exact ⟨_, (isOfType_logDeriv hJ _ hu₀).mem_typePiece⟩
-  · exact ⟨_, (isOfType_mapCoeff_conj_logDeriv hJ _ hu₀).mem_typePiece⟩
+  · exact ⟨_, (isOfType_mlogDeriv hJ _ hu₀).mem_typePiece⟩
+  · exact ⟨_, (isOfType_mapCoeff_conj_mlogDeriv hJ _ hu₀).mem_typePiece⟩
 
 private theorem conj_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, ℂ) u}
     {hu₀ : ∀ x, u x ≠ 0} {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k} (hx : x ∈ smoothLogFormsOf u hu hu₀) :
@@ -179,9 +179,9 @@ private theorem del_mem_smoothLogFormsOf {hu : MDifferentiable 𝓘(ℂ, E') �
     rw [dolbeaultAlgebra_del_of]
   · rw [del_logNormSq hJ]
     exact .inr (.inr (.inl rfl))
-  · rw [del_logDeriv hJ, map_zero]
+  · rw [del_mlogDeriv hJ, map_zero]
     exact .inl rfl
-  · rw [del_mapCoeff_conj_logDeriv hJ, map_zero]
+  · rw [del_mapCoeff_conj_mlogDeriv hJ, map_zero]
     exact .inl rfl
 
 private theorem isHomogeneousElem_of_mem {x : ⨁ k, SmoothForm 𝓘(ℝ, E') N ℂ k}
@@ -251,9 +251,9 @@ theorem mpullbackAlgHom_mem_smoothLogFormsOf (hg : MDifferentiable 𝓘(ℂ, E')
   rcases mem_smoothLogFormsOf.1 hx with rfl | rfl | rfl <;> rw [mpullbackAlgHom_of]
   · rw [mpullback_logNormSq]
     exact .inl rfl
-  · rw [mpullback_logDeriv]
+  · rw [mpullback_mlogDeriv]
     exact .inr (.inl rfl)
-  · rw [SmoothForm.mpullback_mapCoeff, mpullback_logDeriv]
+  · rw [SmoothForm.mpullback_mapCoeff, mpullback_mlogDeriv]
     exact .inr (.inr rfl)
 
 /-- **Pullback of logarithmic forms.** For a commutative square `j' ∘ g = h ∘ j` of holomorphic

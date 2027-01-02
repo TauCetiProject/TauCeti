@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Subsemiring
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 
 /-!
 # The grading of a homogeneous subalgebra
@@ -227,21 +228,14 @@ theorem Subalgebra.apply_mem_of_mem_adjoin_of_isHomogeneousElem {ι R A : Type*}
     {ε : ι → ℤˣ} (hd : ∀ ⦃i a⦄, a ∈ 𝒜 i → ∀ b, d (a * b) = d a * b + ε i • (a * d b))
     (h1 : d 1 ∈ T) {s : Set A} (hs : ∀ a ∈ s, SetLike.IsHomogeneousElem 𝒜 a) (hsT : s ⊆ T)
     (hdT : ∀ a ∈ s, d a ∈ T) {a : A} (ha : a ∈ Algebra.adjoin R s) : d a ∈ T := by
-  rw [← mem_toSubmodule, Algebra.adjoin_eq_span] at ha
-  induction ha using Submodule.span_induction with
-  | mem a ha =>
-    -- A product of generators: peel off the leftmost factor, which is homogeneous, and apply
-    -- the Leibniz rule.
-    induction ha using Submonoid.closure_induction_left with
-    | one => exact h1
-    | mul_left b hb c hc ih =>
-      obtain ⟨i, hi⟩ := hs b hb
-      have hcT : c ∈ T := Submonoid.closure_le (S := T.toSubmonoid).2 hsT hc
-      rw [hd hi, Units.smul_def]
-      exact add_mem (mul_mem (hdT b hb) hcT) (zsmul_mem (mul_mem (hsT hb) ih) _)
-  | zero => simpa only [map_zero] using zero_mem T
-  | add a b _ _ ha hb => simpa only [map_add] using add_mem ha hb
-  | smul r a _ ha => simpa only [map_smul] using T.smul_mem ha r
+  -- On a generator of degree `i`, the sign is the twist `a ↦ ε i • a`.
+  have hσ : ∀ a ∈ s, ∃ c ∈ T, ∀ b, d (a * b) = d a * b + c * d b := fun a ha ↦ by
+    obtain ⟨i, hi⟩ := hs a ha
+    refine ⟨ε i • a, ?_, fun b ↦ by rw [hd hi, smul_mul_assoc]⟩
+    rw [Units.smul_def]
+    exact zsmul_mem (hsT ha) _
+  choose! σ hσT hσ using hσ
+  exact T.apply_mem_of_mem_adjoin d σ (fun a ha b _ ↦ hσ a ha b) h1 hσT hsT hdT ha
 
 /-- The equalizer of two homomorphisms of graded algebras is homogeneous. -/
 theorem GradedAlgHom.isHomogeneous_equalizer {ι R A B : Type*} [DecidableEq ι] [AddMonoid ι]

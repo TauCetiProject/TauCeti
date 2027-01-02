@@ -40,7 +40,7 @@ nowhere-vanishing functions with vanishing logarithmic derivative are the consta
 (`TauCeti.mlogDeriv_coe_eq_zero_iff`).
 
 For a nowhere vanishing smooth function `u`, `dlog u` and the function `log |u|²` are smooth forms
-(`TauCeti.SmoothForm.logDeriv`, `TauCeti.SmoothForm.logNormSq`), related by
+(`TauCeti.SmoothForm.mlogDeriv`, `TauCeti.SmoothForm.logNormSq`), related by
 `d log |u|² = dlog u + conj (dlog u)`.
 
 The periods of `dlog u` and the construction of `u` from a closed form with periods in `2πiℤ` are
@@ -69,10 +69,10 @@ in `TauCeti.Geometry.Manifold.DeRham.LogDeriv`.
 * `TauCeti.isLocallyConstant_norm_of_re_mlogDeriv_apply_eq_zero`,
   `TauCeti.norm_eq_of_re_mlogDeriv_apply_eq_zero`: an imaginary logarithmic derivative forces
   locally constant modulus.
-* `TauCeti.SmoothForm.logDeriv`, `TauCeti.SmoothForm.logNormSq`: the smooth `1`-form `dlog u` and
+* `TauCeti.SmoothForm.mlogDeriv`, `TauCeti.SmoothForm.logNormSq`: the smooth `1`-form `dlog u` and
   the smooth `0`-form `log |u|²` of a nowhere vanishing smooth function `u`. Both turn products into
-  sums (`TauCeti.SmoothForm.logDeriv_mul`, `TauCeti.SmoothForm.logNormSq_mul`) and are natural
-  (`TauCeti.SmoothForm.mpullback_logDeriv`, `TauCeti.SmoothForm.mpullback_logNormSq`).
+  sums (`TauCeti.SmoothForm.mlogDeriv_mul`, `TauCeti.SmoothForm.logNormSq_mul`) and are natural
+  (`TauCeti.SmoothForm.mpullback_mlogDeriv`, `TauCeti.SmoothForm.mpullback_logNormSq`).
 * `TauCeti.SmoothForm.mextDerivₗ_logNormSq`: `d log |u|² = dlog u + conj (dlog u)`.
 * `ContMDiffMap.isSmoothForm_mlogDeriv_coe`, `ContMDiffMap.mextDeriv_mlogDeriv_coe`: `dlog` of a
   smooth circle-valued map is a smooth closed form.
@@ -387,14 +387,15 @@ variable [IsManifold I ∞ M] {u v : M → ℂ}
 
 /-- The logarithmic derivative `dlog u = u⁻¹ du` of a nowhere vanishing smooth complex function, as
 a smooth `1`-form. -/
-def logDeriv (u : M → ℂ) (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+def mlogDeriv (u : M → ℂ) (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     SmoothForm I M ℂ 1 :=
-  ⟨mlogDeriv I u, (isSmoothForm_mlogDeriv (n := ∞) (by simpa using hu) hu₀).mem_smoothBundleForms⟩
+  ⟨TauCeti.mlogDeriv I u,
+    (isSmoothForm_mlogDeriv (n := ∞) (by simpa using hu) hu₀).mem_smoothBundleForms⟩
 
 /-- The rough form underlying `dlog u` is the logarithmic derivative of `u`. -/
 @[simp]
-theorem coe_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
-    (logDeriv u hu hu₀).val = mlogDeriv I u :=
+theorem coe_mlogDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    (mlogDeriv u hu hu₀).val = TauCeti.mlogDeriv I u :=
   (rfl)
 
 /-- The function `log |u|²` of a nowhere vanishing smooth complex function `u`, as a smooth
@@ -413,11 +414,11 @@ theorem coe_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u 
   exact coe_ofFunction _
 
 /-- The logarithmic derivative turns products into sums. -/
-theorem logDeriv_mul (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0)
+theorem mlogDeriv_mul (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0)
     (hv : ContMDiff I 𝓘(ℝ, ℂ) ∞ v) (hv₀ : ∀ x, v x ≠ 0) :
-    logDeriv (u * v) (hu.mul hv) (fun x ↦ mul_ne_zero (hu₀ x) (hv₀ x)) =
-      logDeriv u hu hu₀ + logDeriv v hv hv₀ :=
-  Subtype.ext <| funext fun x ↦ mlogDeriv_mul (hu.mdifferentiable (by simp) x)
+    mlogDeriv (u * v) (hu.mul hv) (fun x ↦ mul_ne_zero (hu₀ x) (hv₀ x)) =
+      mlogDeriv u hu hu₀ + mlogDeriv v hv hv₀ :=
+  Subtype.ext <| funext fun x ↦ TauCeti.mlogDeriv_mul (hu.mdifferentiable (by simp) x)
     (hv.mdifferentiable (by simp) x) (hu₀ x) (hv₀ x)
 
 /-- The function `log |u|²` turns products into sums. -/
@@ -438,18 +439,18 @@ theorem mapCoeff_conj_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ :
 
 /-- The logarithmic derivative is closed. -/
 @[simp]
-theorem mextDerivₗ_logDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
-    mextDerivₗ I 1 (logDeriv u hu hu₀) = 0 :=
+theorem mextDerivₗ_mlogDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
+    mextDerivₗ I 1 (mlogDeriv u hu hu₀) = 0 :=
   Subtype.ext <| by
     have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
-    rw [mextDerivₗ_apply, coe_logDeriv, mextDeriv_mlogDeriv (hu.of_le (by simp)) hu₀,
+    rw [mextDerivₗ_apply, coe_mlogDeriv, mextDeriv_mlogDeriv (hu.of_le (by simp)) hu₀,
       ZeroMemClass.coe_zero]
 
 /-- The differential of `log |u|²` is the sum of `dlog u` and its conjugate. -/
 @[simp]
 theorem mextDerivₗ_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     mextDerivₗ I 0 (logNormSq u hu hu₀) =
-      logDeriv u hu hu₀ + mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (logDeriv u hu hu₀) :=
+      mlogDeriv u hu hu₀ + mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (mlogDeriv u hu hu₀) :=
   SmoothBundleForm.ext fun x w ↦ by
     have hL := Complex.hasFDerivAt_ofReal_log_norm_sq (hu₀ x)
     rw [mextDerivₗ_apply, coe_logNormSq, mextDeriv_ofFunction,
@@ -459,7 +460,7 @@ theorem mextDerivₗ_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : 
     rw [hL.fderiv, _root_.add_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.mul_apply'] at h
     rw [Submodule.coe_add, Pi.add_apply, _root_.add_apply, coe_mapCoeff,
-      RoughForm.mapCoeff_apply, coe_logDeriv, mlogDeriv_apply]
+      RoughForm.mapCoeff_apply, coe_mlogDeriv, mlogDeriv_apply]
     exact h
 
 variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
@@ -477,11 +478,11 @@ theorem mpullback_logNormSq (hf : ContMDiff I' I ∞ f) (hu : ContMDiff I 𝓘(�
 
 /-- The pullback of `dlog u` along `f` is `dlog (u ∘ f)`. -/
 @[simp]
-theorem mpullback_logDeriv (hf : ContMDiff I' I ∞ f) (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u)
-    (hu₀ : ∀ x, u x ≠ 0) : mpullback f hf (logDeriv u hu hu₀) =
-      logDeriv (u ∘ f) (hu.comp hf) fun x ↦ hu₀ (f x) :=
+theorem mpullback_mlogDeriv (hf : ContMDiff I' I ∞ f) (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u)
+    (hu₀ : ∀ x, u x ≠ 0) : mpullback f hf (mlogDeriv u hu hu₀) =
+      mlogDeriv (u ∘ f) (hu.comp hf) fun x ↦ hu₀ (f x) :=
   SmoothBundleForm.ext fun x w ↦ by
-    rw [mpullback_apply, coe_logDeriv, coe_logDeriv, mlogDeriv_apply, mlogDeriv_apply,
+    rw [mpullback_apply, coe_mlogDeriv, coe_mlogDeriv, mlogDeriv_apply, mlogDeriv_apply,
       mvfderiv_comp_apply x (hu.mdifferentiable (by simp) (f x)) (hf.mdifferentiable (by simp) x),
       Function.comp_apply]
 
