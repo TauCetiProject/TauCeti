@@ -10,9 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Bas
 public import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteExtension
 public import TauCeti.Algebra.Bialgebra.GroupLike.PurelyInseparable
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Reconstruction
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 
 /-!
@@ -26,6 +26,9 @@ is required. The original coordinate Hopf algebra is recovered as the invariant 
 of its characters over this splitting field. In particular the group is split by every separably
 closed extension of the base field
 (`TauCeti.multiplicativeTypeCommHopfAlgProperty.span_groupLike_eq_top_of_isSepClosed`).
+
+Conversely, a group of finite type which becomes diagonalizable over an algebraic extension is of
+multiplicative type (`TauCeti.MultiplicativeType.SplitsOver.multiplicativeType`).
 
 All geometric characters are defined over any splitting field, so the absolute Galois automorphisms
 fixing it act trivially on them (`TauCeti.CommHopfAlgCat.smul_eq_self_of_split`).
@@ -61,6 +64,18 @@ theorem CommHopfAlgCat.smul_eq_self_of_split {k : Type u} [Field k]
   exact GroupLike.smul_eq_self_of_span_eq_top
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp <|
       (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp hT) hσ _
+
+/-- A group of finite type which becomes diagonalizable over an algebraic extension of the base
+field is of multiplicative type. -/
+theorem MultiplicativeType.SplitsOver.multiplicativeType {k : Type u} [Field k] {L : Type*}
+    [Field L] [Algebra k L] [Algebra.IsAlgebraic k L] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hsplit : MultiplicativeType.SplitsOver k L H) : multiplicativeTypeCommHopfAlgProperty k H := by
+  let φ : L →ₐ[k] AlgebraicClosure k := IsAlgClosed.lift
+  let _ : Algebra L (AlgebraicClosure k) := φ.toAlgebra
+  have : IsScalarTower k L (AlgebraicClosure k) := .of_algHom φ
+  rw [multiplicativeTypeCommHopfAlgProperty_iff, DiagonalizableGroup.groupLikeSpannedProperty_iff]
+  exact Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr
+    (span_groupLike_eq_top_of_scalarTower hsplit)
 
 namespace multiplicativeTypeCommHopfAlgProperty
 

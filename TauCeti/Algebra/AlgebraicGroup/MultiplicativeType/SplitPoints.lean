@@ -59,6 +59,9 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
   sends a character to its value at the point.
 * `TauCeti.MultiplicativeType.exists_forall_valuation_apply_le`: every function on `Spec H` has
   bounded valuation on the points at which all characters have valuation at most `1`.
+* `TauCeti.MultiplicativeType.exists_finset_forall_apply_mem`: if the values of all characters at a
+  point lie in a subsemiring, then so does the value of a given function, as soon as finitely many
+  elements of `L` lie in the subsemiring.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_apply`: a map of coefficient
   algebras over an automorphism of `L` acts through its inverse on characters.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue`,
@@ -187,6 +190,26 @@ theorem exists_forall_valuation_apply_le {A Γ₀ : Type*} [CommRing A] [Algebra
       rw [map_smul, Algebra.smul_def, map_mul]
       gcongr
       exact hγ b hb⟩
+
+/-- Let `f` be a function on `Spec H`. There are finitely many elements of `L` such that, for every
+`L`-algebra `A` and every subsemiring `C` of `A` which contains their images, `f` takes values in
+`C` at all the points at which every character over `L` does. -/
+theorem exists_finset_forall_apply_mem.{w} (f : H) :
+    ∃ s : Finset L, ∀ {A : Type w} [CommSemiring A] [Algebra L A] [Algebra k A]
+      [IsScalarTower k L A] (C : Subsemiring A), (∀ l ∈ s, algebraMap L A l ∈ C) →
+      ∀ b : WithConv (H →ₐ[k] A),
+        (∀ χ : CharacterGroup k L H, (splitPointsMulEquiv A hsplit b χ : A) ∈ C) →
+          b.ofConv f ∈ C := by
+  classical
+  -- The coefficients of the expansion of `f` in characters suffice.
+  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp
+    (hsplit ▸ Submodule.mem_top : (1 : L) ⊗ₜ[k] f ∈ Submodule.span L _)
+  refine ⟨c.support.image c, fun {A} _ _ _ _ C hC b hb ↦ ?_⟩
+  have hf : b.ofConv f = AlgHom.liftEquiv k L H A b.ofConv (1 ⊗ₜ f) := by simp
+  rw [hf, ← hc, Finsupp.sum, map_sum]
+  refine C.sum_mem fun χ hχ ↦ ?_
+  rw [map_smul, Algebra.smul_def, ← val_splitPointsMulEquiv_apply A hsplit]
+  exact C.mul_mem (hC _ (Finset.mem_image_of_mem c hχ)) (hb χ)
 
 variable {A} in
 /-- **Semilinear naturality.** Suppose that the coefficient map `q` agrees on `L` with
