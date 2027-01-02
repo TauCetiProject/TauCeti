@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Analysis.Normed.Group.InvOneAdd
@@ -25,11 +24,15 @@ lemma.
 * `AEMeasurable.ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top`,
   `AEMeasurable.ae_eq_top_imp_eq_top_of_lintegral_div_ne_top`: if the integral is finite, then
   almost everywhere `Y` vanishes where `X` does, and `X` is infinite where `Y` is.
+* `AEMeasurable.ae_eq_zero_imp_eq_zero_and_eq_top_imp_eq_top_of_lintegral_div_mul_ne_top`: if the
+  integral of the ratio with an almost everywhere measurable weight is finite, then the same holds
+  almost everywhere where the weight is not `0`.
 * `TauCeti.MeasureTheory.lintegral_div_le_liminf_lintegral_div`: Fatou's lemma for the ratios
   `Y i / X i`, along a countably generated filter.
 * `TauCeti.MeasureTheory.lintegral_sq_eNorm_toReal_inv_one_add_sub_le`: for a finite measure, if
-  the integrals of the two ratios of `X` and `Y`, with weights, are at most the total mass, then
-  `(1 + X)⁻¹` and `(1 + Y)⁻¹` are close in mean square when the weights are close to `1`.
+  `X` is positive and finite almost everywhere and the integrals of the two ratios of `X` and `Y`,
+  with almost everywhere measurable weights, are at most the total mass, then `(1 + X)⁻¹` and
+  `(1 + Y)⁻¹` are close in mean square when the weights are close to `1`.
 -/
 
 public section
@@ -58,6 +61,21 @@ theorem ae_eq_top_imp_eq_top_of_lintegral_div_ne_top (hX : AEMeasurable X μ)
   filter_upwards [ae_lt_top' (hY.div hX) h] with ω hω hY_top
   by_contra hX_top
   simp [hY_top, ENNReal.top_div_of_ne_top hX_top] at hω
+
+/-- Let `X`, `Y` and `a` be almost everywhere measurable functions with values in `[0, ∞]`. If the
+integral `∫⁻ Y / X * a ∂μ` of the weighted ratio is finite, then at almost every point where the
+weight `a` is not `0`, `Y` vanishes if `X` does, and `X` is infinite if `Y` is. -/
+theorem ae_eq_zero_imp_eq_zero_and_eq_top_imp_eq_top_of_lintegral_div_mul_ne_top {a : Ω → ℝ≥0∞}
+    (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ) (ha : AEMeasurable a μ)
+    (h : ∫⁻ ω, Y ω / X ω * a ω ∂μ ≠ ∞) :
+    ∀ᵐ ω ∂μ, a ω ≠ 0 → (X ω = 0 → Y ω = 0) ∧ (Y ω = ∞ → X ω = ∞) := by
+  -- the weight is moved to the numerator of the ratio
+  have hYa : AEMeasurable (fun ω ↦ Y ω * a ω) μ := by fun_prop
+  simp_rw [← ENNReal.mul_div_right_comm] at h
+  filter_upwards [hX.ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top hYa h,
+    hX.ae_eq_top_imp_eq_top_of_lintegral_div_ne_top hYa h] with ω h_zero h_top ha0
+  exact ⟨fun h0 ↦ (mul_eq_zero.1 (h_zero h0)).resolve_right ha0,
+    fun hY_top ↦ h_top (by rw [hY_top, ENNReal.top_mul ha0])⟩
 
 end AEMeasurable
 

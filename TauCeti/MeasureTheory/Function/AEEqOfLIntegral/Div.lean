@@ -15,14 +15,15 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Div
 # Almost everywhere equality from the integrals of two ratios
 
 For positive real numbers `x` and `y`, `y / x + x / y` is at least `2`, with equality only for
-`x = y`. So if, for a finite measure, the integral of `Y / X` is at most the measure of the set
-where `X` is positive and finite, and the integral of `X / Y` is at most the measure of the set
-where `Y` is positive and finite, then `X` and `Y` are equal almost everywhere.
+`x = y`. So let `X` and `Y` be almost everywhere measurable functions with values in `[0, ∞]`, for a
+finite measure. If the integral of `Y / X` is at most the measure of the set where `X` is positive
+and finite, and the integral of `X / Y` is at most the measure of the set where `Y` is positive and
+finite, then `X` and `Y` are equal almost everywhere.
 
 ## Main results
 
-* `AEMeasurable.ae_eq_of_lintegral_div_le`: the almost everywhere equality, for functions with
-  values in `[0, ∞]`.
+* `AEMeasurable.ae_eq_of_lintegral_div_le`: the almost everywhere equality, for almost everywhere
+  measurable functions with values in `[0, ∞]` and a finite measure.
 -/
 
 public section

@@ -32,7 +32,8 @@ This file proves that `𝓔` has a numeraire if it is convex, contains `1` and i
 lower limit of sequences. There is no assumption on the greatest expected logarithm, which may be
 infinite, and for a null hypothesis no dominating measure is assumed. Two numeraires of `𝓔` are
 equal up to a `P`-null set, by `AEMeasurable.ae_eq_of_lintegral_div_le`, which is proved in
-`TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Div` for any two functions.
+`TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Div` for any two almost everywhere measurable
+functions which satisfy this inequality against each other.
 
 ## Main results
 
@@ -42,7 +43,7 @@ equal up to a `P`-null set, by `AEMeasurable.ae_eq_of_lintegral_div_le`, which i
 * `TauCeti.exists_forall_lintegral_div_le_of_measure_univ_le_one`: the case of the e-variables of a
   set of measures of mass at most `1`.
 * `Convex.exists_forall_lintegral_div_mul_one_add_le`: existence of a numeraire for the bounded
-  utility `x ↦ log ((x⁻¹ + c)⁻¹)`.
+  utility `x ↦ log ((x⁻¹ + c)⁻¹)` with `0 < c < ∞`.
 
 ## Implementation notes
 
@@ -96,21 +97,7 @@ theorem _root_.Convex.exists_forall_lintegral_div_mul_one_add_le [IsFiniteMeasur
   -- the derivative of the utility
   have hD (x : ℝ≥0∞) : (U.deriv x).toENNReal = (x * (1 + c * x))⁻¹ := by
     rw [hU_def, EVarUtility.deriv_boundedLog, EReal.toENNReal_coe,
-      ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hc0)]
-    obtain rfl | hx0 := eq_or_ne x 0
-    · simp [hc]
-    obtain rfl | hx := eq_or_ne x ∞
-    · simp [hc0]
-    have h1 : 1 + c * x ≠ ∞ := by finiteness
-    have h_add : (x + c⁻¹)⁻¹ = c * (1 + c * x)⁻¹ := by
-      have : x + c⁻¹ = c⁻¹ * (1 + c * x) := by
-        rw [mul_add, mul_one, ENNReal.inv_mul_cancel_left hc0 hc, add_comm]
-      rw [this, ENNReal.mul_inv (.inr h1) (.inl (ENNReal.inv_ne_top.2 hc0)), inv_inv]
-    refine ENNReal.sub_eq_of_eq_add (by simp [hx0]) ?_
-    rw [h_add, ENNReal.mul_inv (.inl hx0) (.inl hx), ← add_mul,
-      show x⁻¹ + c = x⁻¹ * (1 + c * x) by
-        rw [mul_add, mul_one, mul_comm c, ENNReal.inv_mul_cancel_left hx0 hx],
-      mul_assoc, ENNReal.mul_inv_cancel (by simp) h1, mul_one]
+      ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hc0), ENNReal.inv_sub_inv_add_inv hc]
   obtain ⟨X, hX, hmax⟩ :=
     U.exists_isMaxOn_erealIntegral (P := P) hU h𝓔 ⟨1, h_one⟩ h_meas h_liminf
   refine ⟨X, hX, fun Y hY ↦ ?_⟩
@@ -127,29 +114,6 @@ theorem _root_.Convex.exists_forall_lintegral_div_mul_one_add_le [IsFiniteMeasur
         exact mul_le_of_le_one_left' (ENNReal.inv_mul_le_one _)
 
 /-! ### Numeraires for the logarithm -/
-
-/-- The first-order condition for a bounded logarithm, tested against `Y`, controls the zeros and
-infinities of the functions: `Y` vanishes where `X` does, and `X` is infinite where `Y` is. -/
-private theorem ae_zero_top_of_lintegral_div_mul_le [IsFiniteMeasure P] {X Y : Ω → ℝ≥0∞}
-    {c : ℝ≥0∞} (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (hc : c ≠ ∞)
-    (h : ∫⁻ ω, Y ω / X ω * (1 + c * X ω)⁻¹ ∂P ≤ ∫⁻ ω, (1 + c * X ω)⁻¹ ∂P) :
-    ∀ᵐ ω ∂P, (X ω = 0 → Y ω = 0) ∧ (Y ω = ∞ → X ω = ∞) := by
-  let a (ω : Ω) : ℝ≥0∞ := (1 + c * X ω)⁻¹
-  have h_fin : ∫⁻ ω, a ω ∂P ≠ ∞ :=
-    ne_top_of_le_ne_top (measure_ne_top P univ)
-      ((lintegral_mono fun ω ↦ ENNReal.inv_le_one.2 le_self_add).trans_eq lintegral_one)
-  -- the weight is moved to the numerator of the ratio
-  have hYa : AEMeasurable (fun ω ↦ Y ω * a ω) P := by fun_prop
-  have h_ne : ∫⁻ ω, Y ω * a ω / X ω ∂P ≠ ∞ := by
-    simp_rw [ENNReal.mul_div_right_comm]
-    exact ne_top_of_le_ne_top h_fin h
-  filter_upwards [hX.ae_eq_zero_imp_eq_zero_of_lintegral_div_ne_top hYa h_ne,
-    hX.ae_eq_top_imp_eq_top_of_lintegral_div_ne_top hYa h_ne] with ω h_zero h_top
-  by_cases hX_top : X ω = ∞
-  · simp [hX_top]
-  have ha0 : a ω ≠ 0 := by simp [a, ENNReal.mul_eq_top, hX_top, hc]
-  exact ⟨fun h0 ↦ (mul_eq_zero.1 (h_zero h0)).resolve_right ha0,
-    fun hY_top ↦ h_top (by rw [hY_top, ENNReal.top_mul ha0])⟩
 
 /-- A sequence of approximate numeraires for the logarithm, which are infinite almost everywhere on
 the same set, the complement of `T`. -/
@@ -172,9 +136,18 @@ private theorem exists_seq_lintegral_div_le [IsFiniteMeasure P] (h𝓔 : Convex 
     have h0 : X k ω ≠ 0 ∨ 1 + (4⁻¹) ^ k * X k ω ≠ ∞ := by
       by_cases hX0 : X k ω = 0 <;> simp [hX0]
     rw [div_eq_mul_inv, div_eq_mul_inv, ENNReal.mul_inv h0 (Or.inr (by simp)), mul_assoc]
+  -- so `Y` vanishes where `X k` does, and `X k` is infinite where `Y` is
   have h_ae (k : ℕ) {Y : Ω → ℝ≥0∞} (hY : Y ∈ 𝓔) :
-      ∀ᵐ ω ∂P, (X k ω = 0 → Y ω = 0) ∧ (Y ω = ∞ → X k ω = ∞) :=
-    ae_zero_top_of_lintegral_div_mul_le (h_meas _ (hX k)) (h_meas _ hY) (h4' k) (h_le k hY)
+      ∀ᵐ ω ∂P, (X k ω = 0 → Y ω = 0) ∧ (Y ω = ∞ → X k ω = ∞) := by
+    have hXk := h_meas _ (hX k)
+    have h_fin : ∫⁻ ω, Y ω / X k ω * a k ω ∂P ≠ ∞ :=
+      ne_top_of_le_ne_top (measure_ne_top P univ)
+        ((h_le k hY).trans ((lintegral_mono (ha_one k)).trans_eq lintegral_one))
+    filter_upwards [hXk.ae_eq_zero_imp_eq_zero_and_eq_top_imp_eq_top_of_lintegral_div_mul_ne_top
+      (h_meas _ hY) (by fun_prop : AEMeasurable (a k) P) h_fin] with ω h
+    by_cases hX_top : X k ω = ∞
+    · simp [hX_top]
+    exact h (by simp [a, ENNReal.mul_eq_top, hX_top, h4' k])
   -- all the functions `X k` are infinite almost everywhere where `X 0` is
   have hX0 := h_meas _ (hX 0)
   let T : Set Ω := {ω | hX0.mk _ ω ≠ ∞}

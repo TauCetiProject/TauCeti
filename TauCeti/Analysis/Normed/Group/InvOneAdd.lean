@@ -41,6 +41,7 @@ theorem ENNReal.sq_eNorm_toReal_inv_one_add_sub {x y : ℝ≥0∞} (hx : x ≠ �
 
 /-- The square of the distance between `1 / (1 + x)` and `1 / (1 + y)` vanishes only for `x = y`,
 for all `x` and `y` in `ℝ≥0∞`. -/
+@[simp↓]
 theorem ENNReal.sq_eNorm_toReal_inv_one_add_sub_eq_zero {x y : ℝ≥0∞} :
     ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2 = 0 ↔ x = y := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
