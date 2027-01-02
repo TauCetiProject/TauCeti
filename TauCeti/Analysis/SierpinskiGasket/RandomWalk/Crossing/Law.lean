@@ -235,14 +235,7 @@ theorem gwKernel_pow_succ_crossingLaw_real_singleton (n j t : ℕ) :
     ((crossingLaw.gwKernel ^ (n + 1)) j).real {t} =
       ∑ c ∈ Finset.range (t / 2 + 1),
         ((crossingLaw.gwKernel ^ n) j).real {c} * (crossingLaw.gwKernel c).real {t} := by
-  have hzero (c : ℕ) (hc : c ∉ Finset.range (t / 2 + 1)) :
-      (crossingLaw.gwKernel c) {t} = 0 := by
-    refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 (ae_two_mul_le_gwKernel_crossingLaw c))
-    simp only [Finset.mem_range, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hc hx ⊢
-    omega
-  rw [measureReal_def, Kernel.pow_add_apply_eq_tsum, pow_one,
-    tsum_eq_sum (s := Finset.range (t / 2 + 1)) fun c hc ↦ by rw [hzero c hc, mul_zero],
-    ENNReal.toReal_sum fun c _ ↦ by finiteness]
-  simp only [ENNReal.toReal_mul, measureReal_def]
+  rw [← Measure.gwKernel_pow_apply_bind_convolutionPower,
+    Measure.bind_convolutionPower_real_singleton two_pos ae_two_le_crossingLaw]
 
 end TauCeti.SierpinskiGasket

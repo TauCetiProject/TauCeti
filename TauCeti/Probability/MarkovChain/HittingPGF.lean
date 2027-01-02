@@ -42,6 +42,7 @@ functions agree at every real `s` (`ProbabilityTheory.Kernel.hittingPGF_eq_pgf`)
 * `ProbabilityTheory.Kernel.hittingPGF_eq_integral_map`: the generating function as an integral over
   the law of the hitting time.
 * `ProbabilityTheory.Kernel.hittingPGF_one`: its value at `1`, the probability of entering `A`.
+* `ProbabilityTheory.Kernel.continuousOn_hittingPGF`: its continuity on `[-1, 1]`.
 * `ProbabilityTheory.Kernel.hittingPGF_eq_integral`: for `|s| ≤ 1`, its value for an initial law is
   the mean of its values for the starting states.
 * `ProbabilityTheory.Kernel.hittingPGF_dirac_of_mem`,
@@ -108,6 +109,20 @@ theorem abs_hittingPGF_le_one (ν : Measure S) [IsProbabilityMeasure ν] (A : Se
   simpa [hittingPGF_def] using
     norm_integral_le_of_norm_le_const (μ := markovChainLaw ν κ)
       (.of_forall fun ω ↦ WithTop.norm_untopD_map_pow_le_one hs (Function.hittingAfter ω A 0))
+
+/-- The generating function of a hitting time is continuous on `[-1, 1]`. -/
+theorem continuousOn_hittingPGF (hA : MeasurableSet A) (ν : Measure S) [IsFiniteMeasure ν] :
+    ContinuousOn (κ.hittingPGF ν A) (Set.Icc (-1) 1) := by
+  have h : κ.hittingPGF ν A = fun s ↦ ∫ ω, ((Function.hittingAfter ω A 0).map (s ^ ·)).untopD 0
+      ∂markovChainLaw ν κ := funext (hittingPGF_def κ ν A)
+  rw [h]
+  refine continuousOn_of_dominated (bound := fun _ ↦ 1)
+    (fun s _ ↦ (measurable_untopD_map_hittingAfter_coord hA 0 (s ^ ·) 0).aestronglyMeasurable)
+    (fun s hs ↦ .of_forall fun ω ↦ WithTop.norm_untopD_map_pow_le_one (abs_le.2 hs) _)
+    (integrable_const 1) (.of_forall fun ω ↦ ?_)
+  cases Function.hittingAfter ω A 0 with
+  | top => simpa using continuousOn_const
+  | coe k => simpa only [WithTop.map_coe, WithTop.untopD_coe] using (continuous_pow k).continuousOn
 
 /-- The generating function of a hitting time depends measurably on the starting state. -/
 theorem measurable_hittingPGF_dirac (hA : MeasurableSet A) (s : ℝ) :

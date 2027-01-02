@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.WittVector.Teichmuller
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.RingTheory.Ideal.Radical
 
 /-!
 # The `(p, [ϖ])`-adic topology depends only on the radical of `(ϖ)`
@@ -41,18 +42,8 @@ variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] {ϖ ϖ' : R}
 /-- If `ϖ` lies in the radical of `(ϖ')`, then `[ϖ]` lies in the radical of `([ϖ'])`:
 `ϖ' ∣ ϖ ^ n` gives `[ϖ'] ∣ [ϖ] ^ n`. -/
 theorem teichmuller_mem_radical_span_singleton (h : ϖ ∈ (Ideal.span {ϖ'}).radical) :
-    teichmuller p ϖ ∈ (Ideal.span {teichmuller p ϖ'}).radical := by
-  obtain ⟨n, hn⟩ := h
-  rw [Ideal.mem_span_singleton] at hn
-  exact ⟨n, Ideal.mem_span_singleton.mpr (map_pow (teichmuller p) ϖ n ▸ map_dvd _ hn)⟩
-
-/-- If `ϖ` lies in the radical of `(ϖ')`, then `(p, [ϖ])` lies in the radical of `(p, [ϖ'])`. -/
-private theorem span_p_teichmuller_le_radical (h : ϖ ∈ (Ideal.span {ϖ'}).radical) :
-    Ideal.span {(p : WittVector p R), teichmuller p ϖ} ≤
-      (Ideal.span {(p : WittVector p R), teichmuller p ϖ'}).radical := by
-  rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-  exact ⟨Ideal.le_radical (Ideal.subset_span (by simp)),
-    Ideal.radical_mono (Ideal.span_mono (by simp)) (teichmuller_mem_radical_span_singleton h)⟩
+    teichmuller p ϖ ∈ (Ideal.span {teichmuller p ϖ'}).radical :=
+  Ideal.map_mem_radical_span_singleton (teichmuller p) h
 
 /-- **The radical of `(p, [ϖ])` depends only on the radical of `(ϖ)`.** If `ϖ` and `ϖ'` generate
 ideals of `R` with the same radical, then `(p, [ϖ])` and `(p, [ϖ'])` have the same radical
@@ -60,11 +51,7 @@ in `𝕎 R`. -/
 theorem radical_span_p_teichmuller_eq (h : (Ideal.span {ϖ}).radical = (Ideal.span {ϖ'}).radical) :
     (Ideal.span {(p : WittVector p R), teichmuller p ϖ}).radical =
       (Ideal.span {(p : WittVector p R), teichmuller p ϖ'}).radical :=
-  le_antisymm
-    (Ideal.radical_le_radical_iff.mpr <| span_p_teichmuller_le_radical <|
-      h.le <| Ideal.le_radical <| Ideal.mem_span_singleton_self ϖ)
-    (Ideal.radical_le_radical_iff.mpr <| span_p_teichmuller_le_radical <|
-      h.ge <| Ideal.le_radical <| Ideal.mem_span_singleton_self ϖ')
+  Ideal.radical_span_pair_map_eq_of_radical_eq (teichmuller p) _ h
 
 end WittVector
 
@@ -82,9 +69,6 @@ theorem isAdic_span_p_teichmuller_iff
     (h : (Ideal.span {ϖ}).radical = (Ideal.span {ϖ'}).radical) :
     IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}) ↔
       IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ'}) :=
-  ⟨fun hI ↦ IsAdic.of_radical_eq hI (Submodule.fg_span (by simp)) (Submodule.fg_span (by simp))
-      (radical_span_p_teichmuller_eq h),
-    fun hI ↦ IsAdic.of_radical_eq hI (Submodule.fg_span (by simp)) (Submodule.fg_span (by simp))
-      (radical_span_p_teichmuller_eq h.symm)⟩
+  Ideal.isAdic_span_pair_map_iff_of_radical_eq (teichmuller p) _ h
 
 end TauCeti.WittVector
