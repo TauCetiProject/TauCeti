@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.OfReflections
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Extension
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint
 import TauCeti.FieldTheory.IsAlgClosed.Units
 
 /-!
