@@ -361,11 +361,16 @@ def tensorRankOneIso (σ : S →+* S) (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : 
       exact ⟨h + k, by simpa only [pow_add] using mul_dvd_mul hc hd⟩) := by
   refine isoMk (TensorProduct.lid S S) fun x ↦ ?_
   -- The carriers of rank-one modules are definitionally `S`.
-  change TensorProduct.lid S S
-    (TensorProduct.map (c • σ.toSemilinearMap) (d • σ.toSemilinearMap) x) =
-      (c * d) * σ (TensorProduct.lid S S x)
-  simpa [smul_eq_mul, mul_assoc] using
-    TensorProduct.lid_map (c • σ.toSemilinearMap) (d • σ.toSemilinearMap) x
+  have h (x : S ⊗[S] S) :
+      TensorProduct.lid S S
+        (TensorProduct.map (c • σ.toSemilinearMap) (d • σ.toSemilinearMap) x) =
+          (c * d) * σ (TensorProduct.lid S S x) := by
+    simpa [smul_eq_mul, mul_assoc] using
+      TensorProduct.lid_map (c • σ.toSemilinearMap) (d • σ.toSemilinearMap) x
+  exact (congrArg₂ (fun F G : S →ₛₗ[σ] S ↦
+    TensorProduct.lid S S (TensorProduct.map F G x))
+      (rankOne_frobenius c hc) (rankOne_frobenius d hd)).trans
+        ((h x).trans (rankOne_frobenius_apply (c * d) _ _).symm)
 
 @[simp]
 theorem tensorRankOneIso_hom_hom (c d : S) (hc : ∃ h, c ∣ E ^ h) (hd : ∃ k, d ∣ E ^ k) :
