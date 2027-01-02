@@ -12,7 +12,8 @@ public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 # Wasserstein estimates for Bernoulli measures
 
 A two-point law on a pseudometric space has finite moments at every exponent, including infinity.
-Changing its parameter from `s` to `t` costs at most `edist s t * edist x y` in `W₁`.
+Changing its parameter from `s` to `t` costs at most `edist s t * edist x y` in `W₁`. The `W₁`
+distance to the point mass at `y` is `p * edist x y`, if `p` is the mass at `x`.
 -/
 
 public section
@@ -78,5 +79,18 @@ theorem wassersteinEDist_one_bernoulliMeasure_le {X : Type*} [MeasurableSpace X]
   have hmeas : Measurable fun z ↦ edist z x := hd.comp (measurable_id.prodMk measurable_const)
   rw [eLpNorm_one_eq_lintegral_eNorm hmeas.aestronglyMeasurable]
   simp [movedMass, lintegral_smul_measure, lintegral_dirac' y hmeas, edist_comm y x]
+
+/-- The `1`-Wasserstein distance of the two-point law with mass `p` at `x` and `1 - p` at `y` from
+the point mass at `y` is `p * edist x y`, if the distance is measurable. -/
+theorem wassersteinEDist_one_bernoulliMeasure_dirac_right {X : Type*} [MeasurableSpace X]
+    [TopologicalSpace X] [WeakPseudoEMetricSpace X]
+    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (x y : X) (p : I) :
+    wassersteinEDist 1 Ber(x, y, p) (Measure.dirac y) = unitInterval.toNNReal p * edist x y := by
+  have hy : Measurable fun z : X ↦ edist z y := hd.comp (measurable_id.prodMk measurable_const)
+  rw [wassersteinEDist_dirac_right hd,
+    eLpNorm_one_eq_lintegral_eNorm hy.aestronglyMeasurable]
+  simp only [bernoulliMeasure_def, eNorm_eq_self, lintegral_add_measure, lintegral_smul_measure,
+    lintegral_dirac' _ hy, WeakPseudoEMetricSpace.edist_self, smul_zero, add_zero]
+  rw [ENNReal.smul_def, smul_eq_mul]
 
 end TauCeti

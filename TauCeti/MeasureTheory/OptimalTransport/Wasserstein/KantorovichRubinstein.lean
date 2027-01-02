@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Duality.Compact
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.FiniteSupport
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 import TauCeti.Algebra.Order.Group.Bounds
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Kantorovich–Rubinstein duality
@@ -89,11 +90,13 @@ section WeakDuality
 
 variable [PseudoEMetricSpace X]
 
-/-- For two measures of equal mass, the integrals of an integrable vector-valued
-`L`-Lipschitz function differ in norm by at most `L` times the `1`-Wasserstein distance. -/
+/-- For two measures of equal mass, the integrals of a vector-valued `L`-Lipschitz function differ
+in norm by at most `L` times the `1`-Wasserstein distance. The function need only be a.e. strongly
+measurable for both measures, not integrable. -/
 theorem _root_.LipschitzWith.ofReal_norm_integral_sub_integral_le_mul_wassersteinEDist_one
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E} {L : ℝ≥0}
-    (hL : LipschitzWith L f) (hμν : μ univ = ν univ) (hμ : Integrable f μ) (hν : Integrable f ν) :
+    (hL : LipschitzWith L f) (hμν : μ univ = ν univ) (hμ : AEStronglyMeasurable f μ)
+    (hν : AEStronglyMeasurable f ν) :
     ENNReal.ofReal ‖∫ x, f x ∂μ - ∫ x, f x ∂ν‖ ≤ L * wassersteinEDist 1 μ ν := by
   rcases eq_or_ne L 0 with rfl | hL₀
   · obtain ⟨c, hc⟩ := Function.isConst_iff_exists_eq_const.mp ((LipschitzWith.zero_iff _).mp hL)
@@ -109,9 +112,11 @@ theorem _root_.LipschitzWith.ofReal_norm_integral_sub_integral_le_mul_wasserstei
     intro π hπ
     refine le_trans ?_ (mul_le_mul_right (lintegral_eNorm_le_eLpNorm_one
       (μ := π) (f := fun z : X × X ↦ edist z.1 z.2)) (L : ℝ≥0∞))
-    rw [hπ.integral_sub_integral_eq hμ hν, ofReal_norm,
+    rw [← hπ.integral_comp_fst hμ, ← hπ.integral_comp_snd hν, ofReal_norm,
       ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun z ↦ ?_)
+    refine (MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
+      (hμ.comp_measurePreserving hπ.measurePreserving_fst)
+      (hν.comp_measurePreserving hπ.measurePreserving_snd)).trans (lintegral_mono fun z ↦ ?_)
     rw [← eDist_eq_eNorm_sub, eNorm_eq_self]
     exact hL.edist_le_mul z.1 z.2
   rw [← ENNReal.mul_div_cancel hL₀' ENNReal.coe_ne_top

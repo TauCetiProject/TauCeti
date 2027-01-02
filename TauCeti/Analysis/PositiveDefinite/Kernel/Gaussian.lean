@@ -57,6 +57,11 @@ not positive semidefinite: the Laplace kernel `exp (‖x - y‖ / |σ|)` for `σ
 kernel `(c² + ‖x - y‖²) ^ |β|`, which is `imqKernel c β` for `β < 0`; and `imqKernel 0 β` for
 `β > 0`, which vanishes on the diagonal.
 
+The feature maps of the Gaussian kernels are Lipschitz, since
+`‖Φ x - Φ y‖² = 2 - 2 exp (-c ‖x - y‖²) ≤ 2 c ‖x - y‖²`
+(`TauCeti.lipschitzWith_kolmogorovFeature_exp_neg_mul_sq_norm`,
+`TauCeti.lipschitzWith_kolmogorovFeature_gaussianKernel`).
+
 ## Main definitions
 
 * `TauCeti.gaussianKernel`, `TauCeti.laplaceKernel`, `TauCeti.imqKernel`: the three kernels.
@@ -390,5 +395,40 @@ theorem posDef_imqKernel {c β : ℝ} (hc : c ≠ 0) (hβ : 0 < β) :
     (Real.rpow_lt_rpow_of_neg (by positivity) (by linarith) (neg_neg_of_pos hβ)).ne
   simpa only [← imqKernel_def, add_comm] using
     hcm.posDef_sq_norm (V := EuclideanSpace ℝ (Fin d)) ⟨1, zero_le_one, hne⟩
+
+section Lipschitz
+
+/-- The feature map of the Gaussian kernel `exp (-c ‖x - y‖²)`, `0 ≤ c`, is `√(2c)`-Lipschitz. -/
+theorem lipschitzWith_kolmogorovFeature_exp_neg_mul_sq_norm {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {c : ℝ} (hc : 0 ≤ c) :
+    LipschitzWith (√(2 * c)).toNNReal
+      (posSemidef_exp_neg_mul_sq_norm (V := E) hc).kolmogorovFeature := by
+  refine Matrix.PosSemidef.lipschitzWith_kolmogorovFeature _ fun x y ↦ ?_
+  rw [Real.coe_toNNReal _ (Real.sqrt_nonneg _), dist_eq_norm, mul_pow,
+    Real.sq_sqrt (by positivity)]
+  have h := Real.add_one_le_exp (-(c * ‖x - y‖ ^ 2))
+  simp only [RCLike.re_to_real, sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, zero_pow, mul_zero, neg_zero, Real.exp_zero]
+  linarith
+
+/-- The feature map of the Gaussian kernel `exp (-‖x - y‖² / (2σ²))` is `|σ|⁻¹`-Lipschitz. At
+`σ = 0` the kernel is the constant `1` and the constant is `0`. -/
+theorem lipschitzWith_kolmogorovFeature_gaussianKernel (σ : ℝ) :
+    LipschitzWith ‖σ‖₊⁻¹ (posSemidef_gaussianKernel (d := d) σ).kolmogorovFeature := by
+  -- The kernel is `exp (-c ‖x - y‖²)` for `c = (2σ²)⁻¹`, and `√(2c) = |σ|⁻¹`.
+  have key {k l : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d) → ℝ} (h : k = l)
+      (hk : Matrix.PosSemidef k) (hl : Matrix.PosSemidef l) {L : NNReal}
+      (hL : LipschitzWith L hl.kolmogorovFeature) : LipschitzWith L hk.kolmogorovFeature := by
+    subst h
+    exact hL
+  have hc : (√(2 * (2 * σ ^ 2)⁻¹)).toNNReal = ‖σ‖₊⁻¹ := by
+    rw [mul_inv, mul_inv_cancel_left₀ two_ne_zero, Real.sqrt_inv, Real.sqrt_sq_eq_abs]
+    ext
+    simp
+  rw [← hc]
+  exact key (funext₂ (gaussianKernel_eq_exp_neg_mul σ)) _ _
+    (lipschitzWith_kolmogorovFeature_exp_neg_mul_sq_norm (by positivity))
+
+end Lipschitz
 
 end TauCeti

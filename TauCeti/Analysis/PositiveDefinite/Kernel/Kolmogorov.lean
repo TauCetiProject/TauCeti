@@ -43,7 +43,11 @@ supplies the scalar-kernel bridge and its characteristic API.
 * `Matrix.PosSemidef.inner_kolmogorovFeature_left`: the reproducing property.
 * `Matrix.PosSemidef.continuous_kolmogorovFeature`: the feature map of a jointly continuous
   kernel is continuous.
+* `Matrix.PosSemidef.lipschitzWith_kolmogorovFeature`: a criterion on the kernel for a Lipschitz
+  feature map.
 * `Matrix.PosSemidef.kolmogorovFeature_dense`: minimality of the decomposition.
+* `Matrix.PosSemidef.secondCountableTopology_kolmogorovSpace`: the Kolmogorov space of a jointly
+  continuous kernel on a compact space is second-countable.
 * `Matrix.PosSemidef.kolmogorovIsometry`: the universal comparison isometry.
 * `Matrix.PosSemidef.kolmogorovEquiv`: equivalence with any other minimal
   realization.
@@ -217,6 +221,17 @@ theorem continuous_kolmogorovFeature [TopologicalSpace α] (hK : Matrix.PosSemid
     ring
   simpa only [Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] using hsq.sqrt
 
+/-- The feature map of a kernel is `L`-Lipschitz if
+`re (k x x) - 2 re (k x y) + re (k y y) ≤ (L d(x, y))²` for all `x` and `y`. -/
+theorem lipschitzWith_kolmogorovFeature {𝕜 α : Type*} [RCLike 𝕜] [PseudoMetricSpace α]
+    {k : α → α → 𝕜} (hk : Matrix.PosSemidef k) {L : NNReal}
+    (h : ∀ x y, RCLike.re (k x x) - 2 * RCLike.re (k x y) + RCLike.re (k y y) ≤
+      (L * dist x y) ^ 2) :
+    LipschitzWith L hk.kolmogorovFeature := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ le_of_sq_le_sq ?_ (by positivity)
+  rw [dist_eq_norm, hk.norm_kolmogorovFeature_sub_sq]
+  exact h x y
+
 /-- The canonical feature vectors have dense linear span in the Kolmogorov space.  Thus the
 construction is minimal: it contains no orthogonal summand invisible to the kernel. -/
 theorem kolmogorovFeature_dense (hK : Matrix.PosSemidef K) :
@@ -228,6 +243,17 @@ theorem kolmogorovFeature_dense (hK : Matrix.PosSemidef K) :
   simp only [Set.range, Prod.exists, id_eq] at hspan
   simpa only [hspan, Set.range, kolmogorovFeature] using
     RKHS.kerFun_dense (H := KolmogorovSpace hK)
+
+/-- The Kolmogorov space of a jointly continuous kernel on a compact space is second-countable: the
+feature vectors form a compact set with dense linear span. -/
+theorem secondCountableTopology_kolmogorovSpace [TopologicalSpace α] [CompactSpace α]
+    (hK : Matrix.PosSemidef K) (hKc : Continuous (Function.uncurry K)) :
+    SecondCountableTopology hK.KolmogorovSpace := by
+  have h := ((isCompact_range (hK.continuous_kolmogorovFeature hKc)).isSeparable.span
+    (R := 𝕜)).closure
+  rw [← Submodule.topologicalClosure_coe, kolmogorovFeature_dense, Submodule.top_coe,
+    TopologicalSpace.isSeparable_univ_iff] at h
+  exact UniformSpace.secondCountable_of_separable _
 
 private theorem denseRange_featureCombination (hK : Matrix.PosSemidef K) :
     DenseRange (Finsupp.linearCombination 𝕜 (kolmogorovFeature hK)) := by

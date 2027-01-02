@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Universal
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
@@ -71,6 +72,10 @@ Gibbs kernels `exp (-c / ε)` are required to be positive definite and universal
   Borel measures with the same integrals of the sections of a universal kernel are equal.
 * `Matrix.PosSemidef.kernelMeanEmbedding_inj`: for a continuous universal positive-definite kernel
   on a compact metrizable space, the mean embedding separates finite Borel measures.
+* `Matrix.PosSemidef.continuous_kernelMeanEmbedding_finiteMeasure` and
+  `Matrix.PosSemidef.continuous_kernelMeanEmbedding`: the mean embedding of a continuous kernel with
+  bounded diagonal, on a second-countable space or with a second-countable Kolmogorov space, is
+  continuous for the weak topology on finite measures and on probability measures.
 
 ## References
 
@@ -291,5 +296,33 @@ theorem kernelMeanEmbedding_inj (hk : Matrix.PosSemidef k) (hkc : Continuous (un
     ← inner_kolmogorovFeature_kernelMeanEmbedding hk (hk.integrable_kolmogorovFeature hkc ν), h]
 
 end Universal
+
+section WeakTopology
+
+variable [TopologicalSpace X] [OpensMeasurableSpace X] {C : ℝ}
+
+/-- **The mean embedding is continuous for the weak topology** on finite measures, if the kernel is
+continuous with bounded diagonal and the space or the Kolmogorov space is second-countable. -/
+theorem continuous_kernelMeanEmbedding_finiteMeasure (hk : Matrix.PosSemidef k)
+    [SecondCountableTopologyEither X hk.KolmogorovSpace] (hkc : Continuous (uncurry k))
+    (hC : ∀ x, k x x ≤ C) :
+    Continuous fun μ : FiniteMeasure X ↦ hk.kernelMeanEmbedding (μ : Measure X) := by
+  -- The feature map is a bounded continuous function with values in the Kolmogorov space.
+  simp only [kernelMeanEmbedding_def]
+  exact FiniteMeasure.continuous_integral (BoundedContinuousFunction.ofNormedAddCommGroup _
+    (hk.continuous_kolmogorovFeature hkc) √C
+    fun x ↦ (hk.norm_kolmogorovFeature x).trans_le (Real.sqrt_le_sqrt (hC x)))
+
+/-- **The mean embedding is continuous for the weak topology** on probability measures, if the
+kernel is continuous with bounded diagonal and the space or the Kolmogorov space is
+second-countable. -/
+theorem continuous_kernelMeanEmbedding (hk : Matrix.PosSemidef k)
+    [SecondCountableTopologyEither X hk.KolmogorovSpace] (hkc : Continuous (uncurry k))
+    (hC : ∀ x, k x x ≤ C) :
+    Continuous fun μ : ProbabilityMeasure X ↦ hk.kernelMeanEmbedding (μ : Measure X) :=
+  (hk.continuous_kernelMeanEmbedding_finiteMeasure hkc hC).comp
+    ProbabilityMeasure.toFiniteMeasure_continuous
+
+end WeakTopology
 
 end Matrix.PosSemidef

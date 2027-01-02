@@ -47,6 +47,8 @@ need no hypothesis.
   `mmd_self`, `mmd_comm`, `mmd_triangle` and `mmd_eq_zero_iff`.
 * `Matrix.PosSemidef.mmd_dirac_dirac`: `MMD(δ x, δ y) = ‖Φ x - Φ y‖`; with the simp set of the
   Kolmogorov space, `simp` evaluates `MMD(δ x, δ y) ^ 2` to `k x x - 2 * k x y + k y y`.
+* `Matrix.PosSemidef.mmd_one`: for the constant kernel `1` it is the absolute difference of the
+  masses.
 * `Matrix.PosSemidef.abs_integral_inner_sub_integral_inner_le`: the unit-ball bound
   `|∫ ⟪f, Φ⟫ dμ - ∫ ⟪f, Φ⟫ dν| ≤ ‖f‖ * MMD(μ, ν)`.
 * `Matrix.PosSemidef.mmd_eq_iSup_integral_inner_sub`: the MMD is the supremum over the unit ball.
@@ -144,6 +146,28 @@ theorem mmd_dirac_dirac [MeasurableSingletonClass X] (hk : Matrix.PosSemidef k) 
     hk.mmd (Measure.dirac x) (Measure.dirac y) =
       ‖hk.kolmogorovFeature x - hk.kolmogorovFeature y‖ := by
   simp [mmd]
+
+/-- The MMD of two measures for the constant kernel `1` is the absolute difference of their masses.
+The masses are those of `Measure.real`, so an infinite mass counts as `0`. -/
+@[simp]
+theorem mmd_one (hk : Matrix.PosSemidef fun _ _ : X ↦ (1 : ℝ)) (μ ν : Measure X) :
+    hk.mmd μ ν = |μ.real Set.univ - ν.real Set.univ| := by
+  -- The feature map is constant: `‖Φ x - Φ y‖² = 1 - 2 + 1`.
+  have hc (x y : X) : hk.kolmogorovFeature x = hk.kolmogorovFeature y := by
+    rw [← sub_eq_zero, ← norm_eq_zero, ← sq_eq_zero_iff, hk.norm_kolmogorovFeature_sub_sq]
+    norm_num
+  rcases isEmpty_or_nonempty X with hX | ⟨⟨a⟩⟩
+  · simp [Measure.eq_zero_of_isEmpty]
+  have hm (ρ : Measure X) :
+      hk.kernelMeanEmbedding ρ = ρ.real Set.univ • hk.kolmogorovFeature a := by
+    simp only [kernelMeanEmbedding_def, hc _ a, integral_const]
+  rw [mmd_def, hm, hm, ← sub_smul, norm_smul, hk.norm_kolmogorovFeature]
+  simp
+
+/-- The constant kernel does not separate probability measures. -/
+theorem mmd_one_eq_zero (hk : Matrix.PosSemidef fun _ _ : X ↦ (1 : ℝ)) (μ ν : Measure X)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] : hk.mmd μ ν = 0 := by
+  simp
 
 /-! ### The unit-ball supremum and the witness function -/
 
