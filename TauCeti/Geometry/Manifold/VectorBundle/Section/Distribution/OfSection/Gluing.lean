@@ -20,9 +20,7 @@ the distributional section of a smooth section `u`, that is, when `x` lies outsi
 soon as it is smooth near every point
 (`TauCeti.BundleDistribution.exists_eq_ofSection_iff_forall_exists_notMem_dsupport_sub`): the sum
 `∑ᵢ ρᵢ uᵢ` of the local representatives, for a smooth partition of unity `ρ` subordinate to the open
-sets on which they represent `T`, represents `T`. Real multiples preserve the points near which a
-distributional section is smooth
-(`TauCeti.BundleDistribution.exists_notMem_dsupport_smul_sub_ofSection`).
+sets on which they represent `T`, represents `T`.
 
 The model space of `M` is any finite-dimensional normed space, so this statement applies to the
 distributional sections over a product manifold, in particular to Schwartz kernels.
@@ -118,14 +116,5 @@ theorem exists_eq_ofSection_iff_forall_exists_notMem_dsupport_sub
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ U hU
     fun x _ ↦ mem_iUnion.2 ⟨x, hxU x⟩
   exact exists_ofSection_eq_of_isVanishingOn_partition ρ hρ u hvan
-
-/-- Real multiples preserve smoothness near a point: if `T` agrees near `x` with the distributional
-section of a smooth section, then so does `a T`. -/
-theorem exists_notMem_dsupport_smul_sub_ofSection (a : ℝ) {T : BundleDistribution I M G W} {x : M}
-    (hT : ∃ u : Cₛ^∞⟮I; G, W⟯, x ∉ dsupport ⇑(T - ofSection I G u)) :
-    ∃ u : Cₛ^∞⟮I; G, W⟯, x ∉ dsupport ⇑(a • T - ofSection I G u) := by
-  obtain ⟨u, hu⟩ := hT
-  refine ⟨a • u, fun h ↦ hu (dsupport_smul_subset a _ ?_)⟩
-  rwa [ContMDiffSection.coe_smul, ofSection_smul, ← smul_sub, FunLike.coe_smul] at h
 
 end TauCeti.BundleDistribution

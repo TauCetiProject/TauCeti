@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.LocallyFiniteSum
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.TestLinearMap
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 import TauCeti.Topology.Algebra.Support
 
@@ -133,23 +134,6 @@ end Pieces
 section Extension
 
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-
-/-- A properly supported operator between bundles is determined by its values on compactly supported
-sections. -/
-theorem IsSectionProperlySupported.eq_of_comp_toSection_eq (hP : IsSectionProperlySupported P)
-    (hQ : IsSectionProperlySupported Q)
-    (h : P ∘ₗ BundleTest.toSection ℂ _ V E = Q ∘ₗ BundleTest.toSection ℂ _ V E) : P = Q := by
-  refine LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_
-  obtain ⟨K₁, hK₁, hP₁⟩ := hP.exists_isCompact_forall_eqOn (isCompact_singleton (x := x))
-  obtain ⟨K₂, hK₂, hQ₂⟩ := hQ.exists_isCompact_forall_eqOn (isCompact_singleton (x := x))
-  obtain ⟨χ, hχ, hχ1⟩ :=
-    (hK₁.union hK₂).exists_contMDiffMap_complex_one_nhds_hasCompactSupport
-      𝓘(ℝ, CoordinateSpace n)
-  have hs (y : M) (hy : y ∈ K₁ ∪ K₂) : s y = (χ • s) y := by simp [hχ1.self_of_nhdsSet y hy]
-  rw [hP₁ s (χ • s) (fun y hy ↦ hs y (.inl hy)) x rfl,
-    hQ₂ s (χ • s) (fun y hy ↦ hs y (.inr hy)) x rfl]
-  simpa using congrArg (fun u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ ↦ u x)
-    (LinearMap.congr_fun h (BundleTest.cutoff V E χ hχ s))
 
 /-- **Properly supported operators act on all smooth sections.** On a σ-compact manifold, a
 properly supported operator on compactly supported sections extends to a properly supported operator

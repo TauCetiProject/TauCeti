@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution.Complex.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Gluing
-import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution.Complex.Support
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.Support
 
 /-!
 # Smoothness of Schwartz kernels of complex bundles

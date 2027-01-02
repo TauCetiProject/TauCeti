@@ -29,9 +29,8 @@ from those for real bundles.
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.sectionKernelOperator_realKernelCLM`,
-  `TauCeti.BundleDistribution.dsupport_realKernelCLM`: a complex kernel and its real kernel have the
-  same operator and the same support.
+* `TauCeti.BundleDistribution.dsupport_realKernelCLM`: a complex kernel and its real kernel have the
+  same support.
 * `TauCeti.BundleDistribution.sectionKernelOperatorComplex_smulLeftDualCLM_mulProd_apply`: cut-offs
   of a kernel in the two variables cut off its operator.
 * `TauCeti.BundleDistribution.isVanishingOn_prod_iff_isVanishingOn_sectionKernelOperatorComplex`,
@@ -91,16 +90,7 @@ local notation "PKC" => ProjectiveTensor ℂ F (ComplexDualModel G)
 
 namespace TauCeti.BundleDistribution
 
-/-! ### The real kernel of a complex kernel -/
-
-/-- **A complex kernel and its real kernel have the same operator.** -/
-theorem sectionKernelOperator_realKernelCLM [T2Space N] [LindelofSpace N]
-    (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
-    sectionKernelOperator (realKernelCLM I J F V G W K) =
-      (sectionKernelOperatorComplex I J F V G W K).toLinearMap :=
-  sectionKernelOperator_eq_iff.2 fun φ t ↦ by
-    rw [realKernelCLM_dualDensityProd, ContinuousLinearMap.coe_coe,
-      sectionKernelOperatorComplex_apply]
+/-! ### The support of the real kernel -/
 
 omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
 /-- **A complex kernel and its real kernel have the same support.** -/
@@ -249,17 +239,6 @@ section Kernel
 variable [I.Boundaryless] [SigmaCompactSpace M] [T2Space M] [J.Boundaryless]
   [SigmaCompactSpace N] [T2Space N] [MeasurableSpace E] [BorelSpace E]
   (B : BundleTest J G W →L[ℂ] BundleTest I F V)
-
-/-- The real kernel of the complex Schwartz kernel of a complex-linear map `B` between bundle tests
-is the Schwartz kernel of `B` as a real-linear map. -/
-@[simp]
-theorem realKernelCLM_sectionSchwartzKernelDistributionComplex :
-    realKernelCLM I J F V G W B.sectionSchwartzKernelDistributionComplex =
-      (B.restrictScalars ℝ).sectionSchwartzKernelDistribution := by
-  refine sectionKernelOperator_injective (LinearMap.ext fun t ↦ ?_)
-  rw [sectionKernelOperator_realKernelCLM, ContinuousLinearMap.coe_coe,
-    sectionKernelOperatorComplex_sectionSchwartzKernelDistributionComplex_apply,
-    sectionKernelOperator_sectionSchwartzKernelDistribution_apply, coe_restrictScalars']
 
 /-- **The complex and the real Schwartz kernel have the same support.** For a complex-linear map
 `B` between bundle tests, the support of its complex kernel is that of the kernel of `B` as a

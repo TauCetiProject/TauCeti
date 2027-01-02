@@ -41,8 +41,9 @@ the same value when `A` is complex-linear.
 ## Main declarations
 
 * `TauCeti.BundleDistribution.realKernelCLM`: the real kernel of a complex kernel, a distributional
-  section of `V ⊠ Hom_ℝ(W, |Λ|_N)` with the same operator. The two kernels are obtained from each
-  other by comparison maps of tests
+  section of `V ⊠ Hom_ℝ(W, |Λ|_N)` with the same operator
+  (`TauCeti.BundleDistribution.sectionKernelOperator_realKernelCLM`). The two kernels are obtained
+  from each other by comparison maps of tests
   (`TauCeti.BundleDistribution.realKernelCLM_eq_smul_precompCompactConvergenceCLM`,
   `TauCeti.BundleDistribution.eq_smul_precompCompactConvergenceCLM_realKernelCLM`), which are
   actions of smooth bundle maps (`TauCeti.BundleDistribution.realKernelCLM_eq_smul_mapCLM`,
@@ -62,7 +63,9 @@ the same value when `A` is complex-linear.
   (`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_add`,
   `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_sub`,
   `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_smul`) and determines it
-  (`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_injective`).
+  (`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_injective`). Its real kernel is the
+  kernel of the underlying real-linear map
+  (`ContinuousLinearMap.realKernelCLM_sectionSchwartzKernelDistributionComplex`).
 
 ## References
 
@@ -214,6 +217,14 @@ theorem sectionKernelOperatorComplex_apply (K : BundleDistribution (I.prod J) (M
     sectionKernelOperatorComplex I J F V G W K t φ = K (φ.dualDensityProdComplex t) := by
   rw [sectionKernelOperatorComplex, LinearMap.comp_apply, sectionKernelOperatorCLM_apply,
     ContinuousLinearMap.coe_coe, realKernelCLM_dualDensityProd]
+
+/-- **A complex kernel and its real kernel have the same operator.** -/
+theorem sectionKernelOperator_realKernelCLM (K : BundleDistribution (I.prod J) (M × N) PKC KerC) :
+    sectionKernelOperator (realKernelCLM I J F V G W K) =
+      (sectionKernelOperatorComplex I J F V G W K).toLinearMap :=
+  sectionKernelOperator_eq_iff.2 fun φ t ↦ by
+    rw [realKernelCLM_dualDensityProd, ContinuousLinearMap.coe_coe,
+      sectionKernelOperatorComplex_apply]
 
 /-- The operator with kernel `K` is the continuous linear map `A` exactly when
 `K (φ ⊗ t) = ⟨A t, φ⟩` for all tests `t` of `W` and dual-density tests `φ` of `V`. -/
@@ -461,17 +472,17 @@ theorem sectionKernelOperatorComplex_sectionSchwartzKernelDistributionComplex_ap
   rw [sectionKernelOperatorComplex_apply,
     sectionSchwartzKernelDistributionComplex_dualDensityProdComplex]
 
-section Injective
-
-variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [I.Boundaryless] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [SigmaCompactSpace M]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
-  [ContMDiffVectorBundle ∞ F V I]
+/-- The real kernel of the complex Schwartz kernel of a complex-linear map `B` between bundle tests
+is the Schwartz kernel of `B` as a real-linear map. -/
+@[simp]
+theorem realKernelCLM_sectionSchwartzKernelDistributionComplex
+    (B : BundleTest J G W →L[ℂ] BundleTest I F V) :
+    realKernelCLM I J F V G W B.sectionSchwartzKernelDistributionComplex =
+      (B.restrictScalars ℝ).sectionSchwartzKernelDistribution := by
+  refine sectionKernelOperator_injective (LinearMap.ext fun t ↦ ?_)
+  rw [sectionKernelOperator_realKernelCLM, ContinuousLinearMap.coe_coe,
+    sectionKernelOperatorComplex_sectionSchwartzKernelDistributionComplex_apply,
+    sectionKernelOperator_sectionSchwartzKernelDistribution_apply, coe_restrictScalars']
 
 /-- **The complex kernel determines the operator.** Two continuous complex-linear maps between
 bundle tests with the same complex Schwartz kernel are equal. -/
@@ -487,7 +498,5 @@ theorem sectionSchwartzKernelDistributionComplex_injective :
   refine (sectionSchwartzKernelDistributionComplex_dualDensityProdComplex B φ t).symm.trans ?_
   rw [h]
   exact sectionSchwartzKernelDistributionComplex_dualDensityProdComplex B' φ t
-
-end Injective
 
 end ContinuousLinearMap
