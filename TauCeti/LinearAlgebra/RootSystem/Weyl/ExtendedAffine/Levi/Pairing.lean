@@ -197,18 +197,16 @@ theorem mem_extendedAffineWeylGroup_leviPairing_setOf_root'_eq_zero_iff {y : N}
   · obtain ⟨w, hw, hwf⟩ := P.mem_closure_range_coreflection_iff.mp
       (P.mem_extendedAffineWeylGroup_iff.mp hf).1
     have hpair (x : M) (z : N) :
-        P.toLinearMap ((⟨w, hw⟩ : P.weylGroup) • x) (f.linear z) = P.toLinearMap x z := by
-      rw [← hwf, ← P.toLinearMap_smul_weylGroupFlipEquiv_smul ⟨w, hw⟩ x z, weylGroupFlipEquiv_smul]
+        P.toLinearMap ((⟨w, hw⟩ : P.weylGroup) • x) (f.linear z) = P.toLinearMap x z :=
+      weylGroupFlipEquiv_smul_eq_iff.mp (by rw [weylGroupFlipEquiv_smul, hwf]) x
     obtain ⟨v, hv⟩ := (hJ.exists_weylGroup_leviPairing_smul_eq_iff ⟨w, hw⟩).mpr fun x ↦ by
       rw [map_neg, map_neg, ← hpair x y, hfy]
     refine (b.leviPairing J).mem_extendedAffineWeylGroup_iff.mpr
       ⟨(b.leviPairing J).mem_closure_range_coreflection_iff.mpr ⟨v, v.property, ?_⟩,
         (b.leviPairing J).coweightLattice_eq_top ▸ Submodule.mem_top⟩
     -- The elements `v` and `w` agree on the weights, so they agree on the coweights.
-    refine LinearEquiv.ext fun z ↦ P.flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
-    obtain ⟨x, rfl⟩ := MulAction.surjective v x
-    simp only [LinearMap.toPerfPair_apply, flip_toLinearMap, LinearMap.flip_apply]
-    rw [← weylGroupFlipEquiv_smul, ← b.leviPairing_toLinearMap J,
-      toLinearMap_smul_weylGroupFlipEquiv_smul, b.leviPairing_toLinearMap J, hv, hpair]
+    refine LinearEquiv.ext fun z ↦ ?_
+    rw [← weylGroupFlipEquiv_smul, weylGroupFlipEquiv_smul_eq_iff, leviPairing_toLinearMap]
+    exact fun x ↦ by rw [hv, hpair]
 
 end RootPairing.Base

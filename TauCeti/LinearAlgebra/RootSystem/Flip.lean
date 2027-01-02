@@ -63,7 +63,8 @@ construction of the Langlands dual group with its Galois action.
   its maps of weights and coweights are the inverses of the maps of coweights and weights of `f`.
 * `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`: `f` and `autFlip P f` preserve the
   pairing of weights with coweights, and `RootPairing.toLinearMap_smul_weylGroupFlipEquiv_smul` is
-  the case of the Weyl group.
+  the case of the Weyl group. By `RootPairing.weylGroupFlipEquiv_smul_eq_iff` this determines the
+  action of the Weyl group on coweights.
 * `RootPairing.Equiv.fixedSubmodule_weightMap_autFlip`: `autFlip P f` fixes exactly the coweights
   fixed by the coweight-space map of `f`.
 * `RootPairing.Equiv.coweightEquiv_symm_mem_fixedSubmodule_of_commute`: an automorphism commuting
@@ -508,5 +509,15 @@ theorem toLinearMap_smul_weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w :
   have hx : w • x = (w : P.Aut).weightEquiv x := rfl
   rw [hx, weylGroupFlipEquiv_smul, ← Equiv.weightEquiv_autFlip,
     Equiv.toLinearMap_weightEquiv_autFlip]
+
+/-- The action of `w` on coweights is determined by the pairing with weights: `w` carries `y` to `z`
+exactly when `⟨w x, z⟩ = ⟨x, y⟩` for all weights `x`. -/
+theorem weylGroupFlipEquiv_smul_eq_iff {P : RootPairing ι R M N} {w : P.weylGroup} {y z : N} :
+    weylGroupFlipEquiv P w • y = z ↔ ∀ x, P.toLinearMap (w • x) z = P.toLinearMap x y := by
+  refine ⟨fun h x ↦ h ▸ P.toLinearMap_smul_weylGroupFlipEquiv_smul w x y, fun h ↦ ?_⟩
+  refine P.flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
+  obtain ⟨x, rfl⟩ := MulAction.surjective w x
+  simp only [LinearMap.toPerfPair_apply, flip_toLinearMap, LinearMap.flip_apply]
+  rw [toLinearMap_smul_weylGroupFlipEquiv_smul, h]
 
 end RootPairing

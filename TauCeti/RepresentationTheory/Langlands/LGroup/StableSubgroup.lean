@@ -131,6 +131,15 @@ section Map
 variable {τ : W →* Aut (H.quotient I)}
   (h : ∀ w, (σ w).asIso.hom ≫ H.mkQuotient I = H.mkQuotient I ≫ (τ w).asIso.hom)
 
+/-- **The L-group of a stable closed subgroup.** The homomorphism of L-groups induced by the
+inclusion of `N` in `G` has the image `N(K) ⋊ W`. -/
+theorem range_lGroupMap_mkQuotient :
+    (LGroup.map (H.mkQuotient I) (.id W) h K).range = hI.semidirectSubgroup K := by
+  ext x
+  rw [LGroup.mem_range_map_iff, mem_semidirectSubgroup, ← SetLike.mem_coe, MonoidHom.coe_range,
+    range_mapDomain_mkQuotient, SetLike.mem_coe]
+  exact and_iff_left ⟨_, rfl⟩
+
 /-- **The L-group of a stable closed subgroup `N` of `G`** is the subgroup `N(K) ⋊ W` of the L-group
 of `G`. Here `W` acts on `N` through an action `τ` for which the inclusion of `N` in `G` is
 equivariant. This is the restricted action `TauCeti.HopfIdeal.IsStable.quotientAction`, by
@@ -140,8 +149,8 @@ def semidirectSubgroupEquiv : LGroup τ K ≃* hI.semidirectSubgroup K :=
     (BialgHom.mapDomain_injective_of_surjective _ (H.mkQuotient_surjective I))
     fun w ↦ mapDomain_pointsAction _ (h w)).symm.trans <|
       MulEquiv.subgroupCongr <| Subgroup.ext fun x ↦ by
-        rw [mem_leftSubgroup, mem_semidirectSubgroup, ← SetLike.mem_coe, MonoidHom.coe_range,
-          range_mapDomain_mkQuotient, SetLike.mem_coe]
+        rw [← hI.range_lGroupMap_mkQuotient K h, LGroup.mem_range_map_iff, mem_leftSubgroup]
+        exact (and_iff_left ⟨_, rfl⟩).symm
 
 /-- The identification of the L-group of `N` with `N(K) ⋊ W` is the homomorphism of L-groups
 induced by the inclusion of `N` in `G`. -/
@@ -152,17 +161,6 @@ theorem coe_semidirectSubgroupEquiv_apply (x : LGroup τ K) :
   rw [semidirectSubgroupEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     leftSubgroupEquiv_symm_apply_val]
   exact SemidirectProduct.ext (by simp) (by simp)
-
-/-- **The L-group of a stable closed subgroup.** The homomorphism of L-groups induced by the
-inclusion of `N` in `G` has the image `N(K) ⋊ W`. -/
-theorem range_lGroupMap_mkQuotient :
-    (LGroup.map (H.mkQuotient I) (.id W) h K).range = hI.semidirectSubgroup K := by
-  have hmap : LGroup.map (H.mkQuotient I) (.id W) h K =
-      (hI.semidirectSubgroup K).subtype.comp (hI.semidirectSubgroupEquiv K h).toMonoidHom :=
-    MonoidHom.ext fun x ↦ (hI.coe_semidirectSubgroupEquiv_apply K h x).symm
-  rw [hmap, MonoidHom.range_comp,
-    MonoidHom.range_eq_top.mpr (hI.semidirectSubgroupEquiv K h).surjective,
-    ← MonoidHom.range_eq_map, Subgroup.range_subtype]
 
 /-- The element of the L-group of `N` that corresponds to an element `y` of `N(K) ⋊ W` is mapped to
 `y` by the homomorphism of L-groups induced by the inclusion of `N` in `G`. -/

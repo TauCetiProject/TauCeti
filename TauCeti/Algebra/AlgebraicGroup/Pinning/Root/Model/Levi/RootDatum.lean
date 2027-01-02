@@ -144,32 +144,18 @@ private theorem mem_weylGroup_standardLeviTorusCoordinateMap_iff_of_eq {y : Y}
         (M.standardLeviTorusCoordinateMap_surjective J) ↔
       ∃ u : P.weylGroup, (∀ x, P.toLinearMap (u • x) y = P.toLinearMap x y) ∧
         ∀ x, w (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (u • x)) := by
-  set ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ :=
-    (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative with hψ
-  have hψ' (x : X) : ψ (.ofAdd (M.characterEquiv x)) = .ofAdd (P.toLinearMap x y) := by
-    simp [hψ]
-  have hχ (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :
-      ∃ x, Multiplicative.ofAdd (M.characterEquiv x) = χ :=
-    (M.characterEquiv.surjective χ.toAdd).imp fun _ h ↦ congrArg Multiplicative.ofAdd h
   simp only [hom_standardLeviTorusCoordinateMap]
   rw [mem_weylGroup_liftBialgHom_iff_of_eq_leviDefiningHopfIdeal T.surjective
-    (hy.trans (by rw [cocharacter_def]))]
-  constructor
-  · rintro ⟨hw, hfix⟩
-    have hu (x : X) : w (.ofAdd (M.characterEquiv x)) =
-        .ofAdd (M.characterEquiv (M.weylGroupEquiv ⟨w, hw⟩ • x)) :=
-      congrArg Multiplicative.ofAdd (M.weylGroupEquiv_apply ⟨w, hw⟩ x).symm
-    refine ⟨M.weylGroupEquiv ⟨w, hw⟩, fun x ↦ Multiplicative.ofAdd.injective ?_, hu⟩
-    rw [← hψ', ← hψ', ← hu]
-    exact DFunLike.congr_fun hfix _
-  · rintro ⟨u, hu, hwu⟩
-    have hw : w = (M.weylGroupEquiv.symm u).val := by
-      refine MulEquiv.ext fun χ ↦ ?_
-      obtain ⟨x, rfl⟩ := hχ χ
-      exact (hwu x).trans (M.weylGroupEquiv_symm_apply u x).symm
-    refine ⟨hw ▸ (M.weylGroupEquiv.symm u).property, MonoidHom.ext fun χ ↦ ?_⟩
-    obtain ⟨x, rfl⟩ := hχ χ
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hwu, hψ', hψ', hu]
+    (hy.trans (by rw [cocharacter_def])), M.mem_weylGroup_iff, ← exists_and_right]
+  refine exists_congr fun u ↦ and_comm.trans (and_congr_left fun hu ↦ ?_)
+  -- Every character is that of a weight `x`, so it is enough to compare the two sides at `x`.
+  rw [MonoidHom.ext_iff, ← (M.characterEquiv.toEquiv.trans Multiplicative.ofAdd).forall_congr_right]
+  refine forall_congr' fun x ↦ ?_
+  have hψ (x : X) : (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative
+      (.ofAdd (M.characterEquiv x)) = .ofAdd (P.toLinearMap x y) := by simp
+  simp only [Equiv.trans_apply, LinearEquiv.coe_toEquiv, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, hu]
+  rw [hψ, hψ, Multiplicative.ofAdd.injective.eq_iff]
 
 /-- **The Weyl group of a standard Levi subgroup** is that of the root pairing `b.leviPairing J` of
 the roots in the span of `J`: an automorphism of the characters is induced by the normalizer of the
