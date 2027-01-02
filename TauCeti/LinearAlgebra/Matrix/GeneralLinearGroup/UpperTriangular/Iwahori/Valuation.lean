@@ -90,8 +90,6 @@ transvection membership properties:
   to `1` modulo the maximal ideal by `GeneralLinearGroup.diagonal (s ^ k)` eventually lands in `I₁`.
 * `TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne`: unit two-entry
   diagonal matrices `diag(-u⁻¹, u)` normalise `I₁`.
-* `TauCeti.exists_iwahoriOne_factor_upper_diag_lower`: Iwahori factorisation of `g ∈ I₁` into an
-  upper unitriangular matrix, a diagonal matrix in `I₁`, and a lower unitriangular matrix in `I₁`.
 
 ## References
 
@@ -709,45 +707,5 @@ theorem _root_.ValuationSubring.unitDiag_mem_normalizer_map_iwahoriOne (d : m �
   rw [ValuationSubring.unitDiag_coe, diagGL_mem_normalizer_map_iwahoriOne_iff]
   intro i j
   simp
-
-/-- Iwahori factorization of an element `c ∈ I₁` into upper-unitriangular, diagonal, and
-lower-unitriangular factors all lying in `I₁`. -/
-theorem exists_iwahoriOne_factor_upper_diag_lower {A : ValuationSubring K} {c : GL m K}
-    (hc : c ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))) :
-    ∃ (u : GL m K) (δ : m → Kˣ) (l₀ : GL m K),
-      u ∈ upperUnitriangularGroup m K ∧
-      u ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ∧
-      GeneralLinearGroup.diagonal δ ∈ (iwahoriOne m A).map
-          (GeneralLinearGroup.map (algebraMap A K)) ∧
-      l₀ ∈ (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K)) ∧
-      (l₀ : Matrix m m K).IsLowerTriangular ∧ (∀ i, l₀ i i = 1) ∧
-      c = u * GeneralLinearGroup.diagonal δ * l₀ := by
-  let I₁ := (iwahoriOne m A).map (GeneralLinearGroup.map (algebraMap A K))
-  obtain ⟨u, hu_ut, hu_mem, hlow⟩ :=
-    A.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul hc
-  let l : GL m K := u⁻¹ * c
-  have hl_mem : l ∈ I₁ := mul_mem (inv_mem hu_mem) hc
-  have hdiag_ne (i : m) : (l : Matrix m m K) i i ≠ 0 := fun h0 ↦ by
-    have := valuation_diag_eq_one_of_mem_map_iwahoriOne hl_mem i
-    simp [h0] at this
-  let δ : m → Kˣ := fun i ↦ Units.mk0 ((l : Matrix m m K) i i) (hdiag_ne i)
-  have hδ_mem : GeneralLinearGroup.diagonal δ ∈ I₁ := by
-    rw [diagGL_mem_map_iwahoriOne_iff]
-    exact fun i ↦ ((mem_map_iwahoriOne_iff A).mp hl_mem).2.2 i
-  let l₀ : GL m K := (GeneralLinearGroup.diagonal δ)⁻¹ * l
-  refine ⟨u, δ, l₀, hu_ut, hu_mem, hδ_mem, mul_mem (inv_mem hδ_mem) hl_mem, ?_, ?_, ?_⟩
-  · intro i j hij
-    simp only [l₀, Units.val_mul, Matrix.mul_apply, ← map_inv,
-        GeneralLinearGroup.coe_diagonal_apply_apply,
-      ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-    have hl0 : (l : Matrix m m K) i j = 0 := hlow hij
-    rw [hl0, mul_zero]
-  · intro i
-    simp only [l₀, δ, Units.val_mul, Matrix.mul_apply, ← map_inv,
-        GeneralLinearGroup.coe_diagonal_apply_apply,
-      ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte,
-      Pi.inv_apply, Units.val_inv_eq_inv_val]
-    exact inv_mul_cancel₀ (hdiag_ne i)
-  · simp [l₀, l, mul_assoc]
 
 end TauCeti

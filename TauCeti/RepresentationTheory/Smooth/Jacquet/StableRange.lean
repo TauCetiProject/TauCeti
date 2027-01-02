@@ -377,7 +377,7 @@ pro-order invertible in `A` that `φ(φ⁻¹(K))` normalizes. Let every element 
 such that conjugation by `a⁻¹` maps `φ⁻¹(K₁)` and `φ⁻¹(K)` into themselves. Then for every `w ∈ W`
 fixed by `φ⁻¹(K)` some `aᵏ w` is the image under `pr` of a vector of `V^K`. The pro-order of `K`
 need not be invertible. -/
-theorem exists_mem_invariants_apply_eq_pow_apply_of_le (hsurj : Function.Surjective pr)
+theorem exists_apply_eq_apply_pow_apply_of_le (hsurj : Function.Surjective pr)
     (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
     (hK₁ : TauCeti.HasUnitProOrder A K₁) (hK₁K : K₁ ≤ K)
     (hKM : ∀ k ∈ K, ∃ c ∈ K₁, ∃ m ∈ K.comap φ, k = c * φ m)
@@ -476,7 +476,7 @@ theorem invariantsComap_bijective_of_isUnit_of_le (hsurj : Function.Surjective p
       (ρ.invariants_comp_subtype_antitone hK₁K) ?_)
     exact (hpow k v).symm.trans (by rw [hk, smul_zero, map_zero, map_zero])
   · intro w
-    obtain ⟨k, v, hv, hvw⟩ := pr.exists_mem_invariants_apply_eq_pow_apply_of_le hsurj hker
+    obtain ⟨k, v, hv, hvw⟩ := pr.exists_apply_eq_apply_pow_apply_of_le hsurj hker
       hK₁ hK₁K hKM hnorm (Subgroup.exists_mem_eq_mul hdec) ha haK₁ haK w.property
     obtain ⟨u, hu⟩ := (hbij k).surjective ⟨v, hv⟩
     refine ⟨q ^ k • u, Subtype.ext ((J.apply_bijective (a ^ k)).injective ?_)⟩

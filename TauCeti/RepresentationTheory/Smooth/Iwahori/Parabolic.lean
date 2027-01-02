@@ -23,8 +23,9 @@ Let `F` be a nonarchimedean local field, `ι` a finite linear order, and `I` the
 `b` of the indices describes a parabolic subgroup `P = M N`: the block upper triangular matrices,
 with the block diagonal Levi subgroup `M` and the block upper unitriangular matrices `N`. If `b` is
 monotone, then `P` is a standard parabolic subgroup, which contains the upper triangular matrices.
-In general it only contains the diagonal matrices. Let `V` be a smooth representation of `GL_ι(F)`
-over a commutative ring in which the order `q` of the residue field is a unit.
+In general it contains the diagonal matrices, but not necessarily all upper triangular matrices. Let
+`V` be a smooth representation of `GL_ι(F)` over a commutative ring in which the order `q` of the
+residue field is a unit.
 
 The projection `V → V_N` maps `V^I` isomorphically onto the vectors of the Jacquet module fixed by
 `I ∩ M`. This is the theorem of Borel and Casselman, for all these parabolic subgroups and without
@@ -135,7 +136,6 @@ theorem jacquetMk_invariantsComap_bijective_map_iwahori [IsSmooth ρ]
   refine IntertwiningMap.invariantsComap_bijective_map_iwahori
     (ρ.jacquetMk _ (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup))
     (ρ.jacquetMk_surjective _ _) ?_ hq
-  rw [ker_jacquetMk, Subgroup.subgroupOf_map_subtype,
-    inf_of_le_left (unitriangularSubgroup_le_blockTriangularGroup b)]
+  exact ρ.ker_jacquetMk_subgroupOf _ (unitriangularSubgroup_le_blockTriangularGroup b)
 
 end Representation

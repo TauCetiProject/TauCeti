@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorBijective
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -89,9 +90,17 @@ private theorem exists_iwahoriOne_factor (c : GL m K)
           (GeneralLinearGroup.map (algebraMap _ K)) ∧
         (l : Matrix m m K).IsLowerTriangular ∧ ∀ i, l i i = 1},
       c = u * GeneralLinearGroup.diagonal δ * l := by
-  obtain ⟨u, δ, l, hu, _, hδ, hl, hlow, hdiag, h⟩ :=
-    TauCeti.exists_iwahoriOne_factor_upper_diag_lower hc
-  exact ⟨u, hu, δ, hδ, l, ⟨hl, hlow, hdiag⟩, h⟩
+  -- This is the Iwahori factorization for the ranking `id`, whose Levi subgroup is the torus.
+  obtain ⟨u, hu, ⟨d, hd⟩, hdI, l, hl, h⟩ :=
+    (TauCeti.hasIwahoriFactorization_map_upperUnitriangularCongruenceSubgroup (b := id)
+      (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge).exists_eq_mul c hc
+  rw [TauCeti.leviSubgroup_eq_range_diagonal_of_injective Function.injective_id] at hd
+  obtain ⟨δ, rfl⟩ := hd
+  rw [TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id] at hu
+  have hl' := (TauCeti.mem_unitriangularSubgroup _).1 hl.2
+  rw [Function.comp_id] at hl'
+  exact ⟨u, hu.2, δ, hdI, l, ⟨hl.1, hl'.blockTriangular, fun i ↦
+    (hl'.apply_of_eq rfl).trans (one_apply_eq i)⟩, h⟩
 
 /-- On pro-`p` Iwahori invariants `V^{I₁}`, the projection `pr_𝒩` to the unnormalised Jacquet module
 intertwines every dominant `U_t` operator with the torus action `ρ_𝒩(t)`. -/
