@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Projective
+import TauCeti.Data.Setoid.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
 import TauCeti.Topology.Algebra.Algebra.Basic
@@ -52,11 +53,10 @@ abbrev RestrictedIntegralRightCosets (ι : Type*) [Fintype ι] [DecidableEq ι] 
 
 variable {R K} [Subsingleton (ClassGroup R)]
 
-/-- The diagonal map from integral-projective right cosets to restricted local
-right cosets. -/
-private noncomputable def integralRightCosetsToLocal :
-    Quotient (rightRel Γ[ι]) → RestrictedIntegralRightCosets R K ι :=
-  Quotient.lift (fun (g : PGL(ι, K)) ↦ RestrictedProduct.mk
+/-- The diagonal map from global projective matrices to restricted local right cosets. -/
+private noncomputable def integralRightCosetsToLocal (g : PGL(ι, K)) :
+    RestrictedIntegralRightCosets R K ι :=
+  RestrictedProduct.mk
     (fun v : Place ↦ Quotient.mk'' (map (algebraMap K (v.adicCompletion K)) g)) (by
     obtain ⟨G, rfl⟩ := mk_surjective g
     filter_upwards [eventually_map_proj_mem_range (R := R)
@@ -64,30 +64,14 @@ private noncomputable def integralRightCosetsToLocal :
     rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom, map_proj_map_algebraMap] at hv
     obtain ⟨B, hB⟩ := hv
     rw [Set.mem_singleton_iff, Quotient.eq'', rightRel_apply, one_mul, inv_mem_iff, map_mk, ← hB]
-    exact (GeneralLinearGroup.map _).mk_mem_projectiveImage _)) (by
-      intro g h hgh
-      apply RestrictedProduct.ext
-      intro v
-      simp only [RestrictedProduct.mk_apply]
-      rw [Quotient.eq'', rightRel_apply, ← map_inv, ← map_mul]
-      exact mem_projectiveImage_algebraMap_iff.mp (rightRel_apply.mp hgh) v)
+    exact (GeneralLinearGroup.map _).mk_mem_projectiveImage _)
 
-/-- The diagonal map acts on representatives by applying the field inclusion at each place. -/
-private theorem integralRightCosetsToLocal_mk (g : PGL(ι, K)) (v : Place) :
-    (integralRightCosetsToLocal (Quotient.mk'' g)) v =
-      Quotient.mk'' (map (algebraMap K (v.adicCompletion K)) g) :=
-  (rfl)
-
-private theorem integralRightCosetsToLocal_injective :
-    Function.Injective (integralRightCosetsToLocal (R := R) (K := K) (ι := ι)) := by
-  intro c d h
-  obtain ⟨g, rfl⟩ := Quotient.mk''_surjective c
-  obtain ⟨j, rfl⟩ := Quotient.mk''_surjective d
-  rw [Quotient.eq'', rightRel_apply, mem_projectiveImage_algebraMap_iff]
-  intro v
-  have hv := congrArg (fun c : RestrictedIntegralRightCosets R K ι ↦ c v) h
-  simpa only [integralRightCosetsToLocal_mk, Quotient.eq'', rightRel_apply, map_mul, map_inv]
-    using hv
+private theorem integralRightCosetsToLocal_ker :
+    Setoid.ker (integralRightCosetsToLocal (R := R) (K := K) (ι := ι)) = rightRel Γ[ι] := by
+  ext g h
+  simp only [Setoid.ker_def, RestrictedProduct.ext_iff, integralRightCosetsToLocal,
+    RestrictedProduct.mk_apply, Quotient.eq'', rightRel_apply, ← map_inv, ← map_mul]
+  exact mem_projectiveImage_algebraMap_iff.symm
 
 private theorem integralRightCosetsToLocal_surjective :
     Function.Surjective (integralRightCosetsToLocal (R := R) (K := K) (ι := ι)) := by
@@ -105,7 +89,7 @@ private theorem integralRightCosetsToLocal_surjective :
   obtain ⟨G, U, h⟩ := exists_map_mul_integralGL_eq x⁻¹
   have hx : x = integralGL K ι U⁻¹ * GeneralLinearGroup.map (algebraMap K A) G⁻¹ := by
     simpa [mul_inv_rev] using (congrArg Inv.inv h).symm
-  refine ⟨Quotient.mk'' (mk G⁻¹), ?_⟩
+  refine ⟨mk G⁻¹, ?_⟩
   apply RestrictedProduct.ext
   intro v
   have hproj := congrArg (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K)) hx
@@ -119,8 +103,8 @@ private theorem integralRightCosetsToLocal_surjective :
       rw [← GeneralLinearGroup.piEquiv_apply_eq_map_eval, MulEquiv.apply_symm_apply]
       exact hB ⟨v, hv⟩
     · simpa [x, map_proj_extendByOneGL_of_notMem hS _ hv] using (not_not.mp hv).symm
-  rw [integralRightCosetsToLocal_mk, map_mk, ← hc, hproj, Quotient.eq'', rightRel_apply, map_mul,
-    mul_inv_cancel_right]
+  rw [integralRightCosetsToLocal, RestrictedProduct.mk_apply, map_mk, ← hc, hproj, Quotient.eq'',
+    rightRel_apply, map_mul, mul_inv_cancel_right]
   exact (GeneralLinearGroup.map _).mk_mem_projectiveImage _
 
 /-- For a Dedekind domain with trivial class group, the diagonal map on integral projective
@@ -128,13 +112,15 @@ right cosets over its fraction field is an equivalence with the restricted famil
 right cosets. -/
 noncomputable def integralRightCosetsEquiv :
     Quotient (rightRel Γ[ι]) ≃ RestrictedIntegralRightCosets R K ι :=
-  Equiv.ofBijective integralRightCosetsToLocal
-    ⟨integralRightCosetsToLocal_injective, integralRightCosetsToLocal_surjective⟩
+  Setoid.surjectiveKerEqEquiv (rightRel Γ[ι])
+    ⟨integralRightCosetsToLocal, integralRightCosetsToLocal_surjective,
+      integralRightCosetsToLocal_ker⟩
 
 /-- The projective coset equivalence sends a global coset to its local coset at each place. -/
 @[simp] theorem integralRightCosetsEquiv_mk (g : PGL(ι, K)) (v : Place) :
     (integralRightCosetsEquiv (Quotient.mk'' g)) v =
       Quotient.mk'' (map (algebraMap K (v.adicCompletion K)) g) :=
-  integralRightCosetsToLocal_mk g v
+  congrArg (fun c : RestrictedIntegralRightCosets R K ι ↦ c v)
+    (Setoid.surjectiveKerEqEquiv_apply_mk _ _ g)
 
 end Matrix.ProjGenLinGroup

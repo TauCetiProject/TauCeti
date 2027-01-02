@@ -96,6 +96,7 @@ theorem mem_projectiveImage_algebraMap_iff {g : PGL(ι, K)} :
     exact ⟨C, congrArg mk hC⟩
   · rintro ⟨B, hB⟩
     obtain ⟨a, ha⟩ := mk_eq_mk_iff.mp hB
+    -- This idele decomposition follows exists_pos_eq_algebraMap_mul_integralAdeles.
     have ha' : a ∈ integralUnits R K ⊔ (unitEmbedding R K).range := by
       rw [← ker_toClassGroup, MonoidHom.mem_ker]
       exact Subsingleton.elim _ _
