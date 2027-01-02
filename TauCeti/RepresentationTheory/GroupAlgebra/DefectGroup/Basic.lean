@@ -257,8 +257,8 @@ theorem IsBlockIdempotent.isPrimitiveIdempotent_conjInvariants
     {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b) :
     IsPrimitiveIdempotent
       (⟨b, center_le_conjInvariants ⊤ b.property⟩ : conjInvariants R (⊤ : Subgroup G)) := by
-  simpa using IsPrimitiveIdempotent.map hb
-    (Subalgebra.equivOfEq _ _ conjInvariants_top.symm).toRingEquiv
+  simpa using IsPrimitiveIdempotent.map
+    (Subalgebra.equivOfEq _ _ conjInvariants_top.symm).toRingEquiv hb
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 

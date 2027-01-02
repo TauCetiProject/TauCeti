@@ -81,7 +81,7 @@ idempotents. -/
 theorem IsBlockIdempotent.domCongr [CommSemiring R] [Monoid G] {G' : Type*} [Monoid G']
     (σ : G ≃* G') {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b) :
     IsBlockIdempotent (Subalgebra.centerCongr (MonoidAlgebra.domCongr R R σ) b) :=
-  IsPrimitiveIdempotent.map hb (Subalgebra.centerCongr (MonoidAlgebra.domCongr R R σ)).toRingEquiv
+  IsPrimitiveIdempotent.map (Subalgebra.centerCongr (MonoidAlgebra.domCongr R R σ)).toRingEquiv hb
 
 /-- **Existence of the block decomposition**, over a commutative ring `R` that embeds in a
 Noetherian commutative ring `K`, for instance a domain in its fraction field. For a finite group (or
