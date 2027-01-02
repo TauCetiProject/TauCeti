@@ -164,6 +164,15 @@ def externalTensorToComplexCLM :
     (((contMDiff_externalTensorToComplexCLM (I := I.prod J) (V := V) (W := W) (F := F)
       (F' := F')).comp (contMDiff_proj _)).clm_bundle_apply contMDiff_id)
 
+/-- The defining formula of `TauCeti.BundleTest.externalTensorToComplexCLM`. -/
+theorem externalTensorToComplexCLM_eq_mapCLM :
+    (externalTensorToComplexCLM :
+      BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] _) =
+      mapCLM (fun p ↦ (TauCeti.externalTensorToComplexCLM V W p).toLinearMap)
+        (((contMDiff_externalTensorToComplexCLM (I := I.prod J) (V := V) (W := W) (F := F)
+          (F' := F')).comp (contMDiff_proj _)).clm_bundle_apply contMDiff_id) :=
+  (rfl)
+
 /-- The quotient map acts on bundle tests fibrewise. -/
 @[simp]
 theorem externalTensorToComplexCLM_apply

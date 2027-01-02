@@ -174,9 +174,14 @@ theorem pushforward_externalTensorProductComplex
   have h := mapPushforward_externalTensorProductComplex (V₀ := ContinuousMap.ofClass f *ᵖ V)
     (W₀ := ContinuousMap.ofClass g *ᵖ W) (ϕ := fun _ ↦ LinearMap.id) (ψ := fun _ ↦ LinearMap.id)
     contMDiff_id contMDiff_id hS hT
+  -- In `h` the real pushforwards are through `LinearMap.id.restrictScalars ℝ`, which is the real
+  -- identity by `rfl` (`LinearMap.restrictScalars_id`).
   refine Eq.trans ?_ (h.trans (congrArg₂ _ (mapPushforward_linearMapId_eq_pushforward hS)
     (mapPushforward_linearMapId_eq_pushforward hT)))
   congr 1
+  -- What remains is that the families of fibre maps `id` and `id ⊗ id` agree. The fibres of
+  -- `(f × g)*(V ⊠ W)` and `f*V ⊠ g*W` are both `V (f x) ⊗[ℂ] W (g y)` only by definition, so
+  -- `TensorProduct.map_id` is applied as a term.
   exact funext fun _ ↦ LinearMap.ext fun z ↦ (DFunLike.congr_fun TensorProduct.map_id z).symm
 
 end Pullback

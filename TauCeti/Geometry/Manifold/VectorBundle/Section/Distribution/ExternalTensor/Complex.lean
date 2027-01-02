@@ -291,11 +291,7 @@ theorem dsupport_externalTensorProductComplex (S : BundleTest I F V →L_c[ℝ] 
     rw [← dsupport_extendComplexCLM S, ← dsupport_extendComplexCLM T,
       ← dsupport_extendComplexCLM (externalTensorProductComplex S T),
       ← dsupport_externalTensorProduct, ← precomp_extendComplexCLM_externalTensorProductComplex,
-      show ⇑(externalTensorToComplexCLM.precompCompactConvergenceCLM ℂ
-        (extendComplexCLM (externalTensorProductComplex S T))) =
-          ⇑(extendComplexCLM (externalTensorProductComplex S T)) ∘ ⇑externalTensorToComplexCLM from
-        funext (ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply _ _)]
-    refine dsupport_comp_subset_dsupport _ fun Φ ↦ closure_mono fun p hp hΦ ↦ hp ?_
-    rw [externalTensorToComplexCLM_apply, hΦ, map_zero]
+      externalTensorToComplexCLM_eq_mapCLM]
+    exact dsupport_precompCompactConvergenceCLM_mapCLM_subset _ _ _
 
 end TauCeti.BundleTest

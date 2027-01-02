@@ -95,6 +95,8 @@ theorem contMDiff_totalSpace_map_pullbackProdMap_complex
     (φ := fun x ↦ (φ x).restrictScalars ℝ) (ψ := fun y ↦ (ψ y).restrictScalars ℝ) hφ hψ
   have hq := (contMDiff_hom_bundle_iff _).1 (contMDiff_externalTensorToComplexCLM
     (I := IM.prod IN) (n := n) (V := V') (W := W') (F := F') (F' := G'))
+  -- The fibre of `(f × g)*(V ⊠ W)` over `p` is `V (f p.1) ⊗[ℂ] W (g p.2)` only by definition, so
+  -- the naturality of the right inverse is applied to its elements as a term.
   have hσ := Bundle.Pullback.contMDiff_fiberwise_comp (U := ExternalTensor ℝ V' W')
     (φ := fun p ↦ externalTensorOfComplex V W p)
     (contMDiff_externalTensorOfComplex (I := IB.prod IB') (n := n))
@@ -105,9 +107,6 @@ theorem contMDiff_totalSpace_map_pullbackProdMap_complex
     fun p z ↦ externalTensorOfComplex_map (p := (f p.1, g p.2)) (q := p) (φ p.1) (ψ p.2) z
   exact (hq.comp hσ).congr fun p ↦ congrArg (TotalSpace.mk p.proj)
     (externalTensorToComplexCLM_externalTensorOfComplex p.proj _).symm
-
-variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
 
 /-- **The pullback of a complex external tensor product along a product map** is the complex
 external tensor product of the pullbacks: the identity of the fibres `V (f x) ⊗[ℂ] W (g y)` is a
@@ -120,8 +119,14 @@ theorem contMDiff_totalSpace_pullbackProdMap_complex :
           ((ContinuousMap.ofClass f).prodMap (ContinuousMap.ofClass g) *ᵖ
             (ExternalTensor ℂ V W)) ↦
         (⟨p.proj, p.snd⟩ : TotalSpace (ProjectiveTensor ℂ F G)
-          (ExternalTensor ℂ (ContinuousMap.ofClass f *ᵖ V) (ContinuousMap.ofClass g *ᵖ W)))) :=
-  (contMDiff_totalSpace_map_pullbackProdMap_complex f g
+          (ExternalTensor ℂ (ContinuousMap.ofClass f *ᵖ V) (ContinuousMap.ofClass g *ᵖ W)))) := by
+  have (x : B) := VectorBundle.isTopologicalAddGroup ℝ F V x
+  have (x : B) := VectorBundle.continuousSMul ℝ F V x
+  have (y : B') := VectorBundle.isTopologicalAddGroup ℝ G W y
+  have (y : B') := VectorBundle.continuousSMul ℝ G W y
+  -- The fibres of `(f × g)*(V ⊠ W)` and `f*V ⊠ g*W` are both `V (f x) ⊗[ℂ] W (g y)` only by
+  -- definition, so `id ⊗ id = id` is applied to `p.snd` as a term.
+  exact (contMDiff_totalSpace_map_pullbackProdMap_complex f g
     (V' := ContinuousMap.ofClass f *ᵖ V) (W' := ContinuousMap.ofClass g *ᵖ W)
     (φ := fun _ ↦ LinearMap.id) (ψ := fun _ ↦ LinearMap.id) contMDiff_id contMDiff_id).congr
     fun p ↦ congrArg (TotalSpace.mk p.proj) (DFunLike.congr_fun TensorProduct.map_id p.snd).symm
