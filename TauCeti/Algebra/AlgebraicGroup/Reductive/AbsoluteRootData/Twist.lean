@@ -86,8 +86,8 @@ variable (hH : reductiveCommHopfAlgProperty k H) (T : SplitMaximalTorus k H.obj 
 
 /-- **The absolute root datum of a form of a split group**, for a torus over `k` which corresponds
 to the split torus `T` over the algebraic closure and which splits over `E`, with the root datum and
-the base of the split group. For a twist by an action which preserves `T`, this torus is
-`TauCeti.HopfIdeal.twist`. A field `E` exists by
+the base of the split group. For a twist by an action which preserves `T`, such a torus exists if `k`
+is perfect: it is `TauCeti.HopfIdeal.twist`. A field `E` exists by
 `TauCeti.SplitMaximalTorus.isMaximalTorus_baseChangeHopfIdeal_of_eq_comapOfSurjective` and
 `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`. -/
 -- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
@@ -226,27 +226,39 @@ theorem isConjugation_ofSplit_mapIso (a : H.obj ≅ H.obj) (θ : Ψ.Aut)
   exact T.baseChangeMap_mkQuotient_one_tmul_eq_val_characterEquiv
     (T.coordinateMap_apply_eq_single_of_comp_eq ha hh)
 
+omit he in
 /-- **The Galois action on the based root datum of a twist**: for every absolute root datum `D` of
-the form, for an arbitrary maximal torus, the canonical comparison with the absolute root datum of
-the split group carries `φ σ` to the Galois action of `σ`, if `φ σ` preserves the base. -/
+a form, for an arbitrary maximal torus, the canonical comparison with the absolute root datum of the
+split group carries `φ σ` to the Galois action of `σ`, if `φ σ` preserves the base. It is enough
+that the cocycle of the form at `σ` is `ρ σ` up to an inner automorphism, so this applies to the
+inner twists of the form with cocycle `ρ` too. -/
 theorem autCongr_comparison_ofSplit {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
     (D : AbsoluteRootData H₁ ι' X' Y') {σ : Field.absoluteGaloisGroup k}
+    (he : e.formCocycle (Field.absoluteGaloisGroup.toAlgEquiv σ) *
+      (CommHopfAlgCat.baseChangeAction (AlgebraicClosure k) ρ σ)⁻¹ ∈
+        (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj).innerAut.range)
     (hφ : φ σ ∈ b.basedAut) :
     ((ofSplit hH T Ψ b hroot hrefl).comparison D e).autCongr (φ σ) = D.galoisAction σ := by
-  have hσ : CommHopfAlgCat.scalarConjIso (Field.absoluteGaloisGroup.toAlgEquiv σ) e ≪≫
-      (CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure k)).mapIso (ρ σ).asIso = e := by
+  let a := (e.formCocycle (Field.absoluteGaloisGroup.toAlgEquiv σ)).asIso
+  have hσ : CommHopfAlgCat.scalarConjIso (Field.absoluteGaloisGroup.toAlgEquiv σ) e ≪≫ a = e := by
     ext1
-    have h := congrArg (fun a ↦ a.asIso.hom) (he σ)
-    rw [Iso.formCocycle_asIso_hom, CommHopfAlgCat.baseChangeAction_asIso_hom] at h
-    rw [Iso.trans_hom, Functor.mapIso_hom, CommHopfAlgCat.baseChangeFunctor_map, ← h,
-      ← CommHopfAlgCat.scalarConjIso_inv, Iso.hom_inv_id_assoc]
+    rw [Iso.trans_hom, Iso.formCocycle_asIso_hom, ← CommHopfAlgCat.scalarConjIso_inv,
+      Iso.hom_inv_id_assoc]
+  obtain ⟨g, hg⟩ := GaloisPoints.mem_range_innerAut_iff.mp he
+  have ha : a = (CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure k)).mapIso (ρ σ).asIso ≪≫
+      GaloisPoints.conjIso g := by
+    have hρσ : (CommHopfAlgCat.baseChangeAction (AlgebraicClosure k) ρ σ).asIso =
+        (CommHopfAlgCat.baseChangeFunctor (K := AlgebraicClosure k)).mapIso (ρ σ).asIso :=
+      Iso.ext (CommHopfAlgCat.baseChangeAction_asIso_hom ..)
+    rw [← hg, Aut.mul_asIso, Aut.inv_asIso, hρσ, Iso.self_symm_id_assoc]
   -- The root datum of the split group is `Ψ` and its base is `b` by definition
   -- (`rootDatum_ofSplit`, `base_ofSplit`), so `φ σ` is an automorphism of it which preserves the
   -- base.
   let D₀ := ofSplit hH T Ψ b hroot hrefl
   let θ : D₀.rootDatum.Aut := φ σ
   have h := (D₀.isConjugation_comparison D e).torusGaloisAction_mul_inv_autCongr_mul_mem_weylGroup
-    (isConjugation_ofSplit_mapIso hH T Ψ b hroot hrefl (ρ σ).asIso θ (hρ σ)) hσ
+    (ha ▸ (isConjugation_trans_conjIso_iff g).mpr
+      (isConjugation_ofSplit_mapIso hH T Ψ b hroot hrefl (ρ σ).asIso θ (hρ σ))) hσ
   rw [torusGaloisAction_ofSplit, one_apply, mul_one] at h
   exact D₀.autCongr_comparison_eq_galoisAction D e h hφ (mul_inv_cancel θ ▸ one_mem _)
 
@@ -255,7 +267,8 @@ theorem autCongr_comparison_ofSplit {ι' X' Y' : Type*} [AddCommGroup X'] [AddCo
 theorem galoisAction_ofTwist (hφ : ∀ σ, φ σ ∈ b.basedAut) :
     (ofTwist hH T Ψ b hroot hrefl e hT₁ E hE).galoisAction = φ := by
   refine MonoidHom.ext fun σ ↦
-    (autCongr_comparison_ofSplit hH T Ψ b hroot hrefl e he hρ _ (hφ σ)).symm.trans ?_
+    (autCongr_comparison_ofSplit hH T Ψ b hroot hrefl e hρ _
+      (by rw [he σ, mul_inv_cancel]; exact one_mem _) (hφ σ)).symm.trans ?_
   rw [comparison_ofTwist]
   -- The root datum of the twist is `Ψ` by definition (`rootDatum_ofTwist`), so the identity of `Ψ`
   -- induces the identity between the automorphism groups.

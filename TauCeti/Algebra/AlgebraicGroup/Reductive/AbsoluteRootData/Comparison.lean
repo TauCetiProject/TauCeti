@@ -354,8 +354,10 @@ theorem IsConjugation.torusGaloisAction_mul_inv_mem_weylGroup
     (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
     D'.torusGaloisAction σ * (f.autCongr (D.torusGaloisAction σ))⁻¹ ∈ D'.rootDatum.weylGroup := by
   -- Conjugation through `Ad(g)⁻¹` induces the identity.
-  have hg : D.IsConjugation D (GaloisPoints.conjIso g).symm (RootPairing.Equiv.symm _ _ 1) :=
-    ((isConjugation_trans_conjIso_iff g).mpr D.isConjugation_id).symm
+  have hg : D.IsConjugation D (GaloisPoints.conjIso g).symm (RootPairing.Equiv.symm _ _ 1) := by
+    rw [Equiv.one_eq_id, ← Iso.refl_trans (GaloisPoints.conjIso g)]
+    exact ((isConjugation_trans_conjIso_iff g).mpr D.isConjugation_id).symm
+  -- By definition `toAlgEquiv σ` is `σ`.
   have he := GaloisPoints.scalarConjIso_eq_trans_conjIso_iff
     (σ := Field.absoluteGaloisGroup.toAlgEquiv σ) |>.mpr hσ
   simpa only [one_mul] using hf.torusGaloisAction_mul_inv_autCongr_mul_mem_weylGroup hg

@@ -197,6 +197,7 @@ theorem IsCharacterConjugation.conj_galois (h : IsCharacterConjugation e hT hT' 
     (hσ : e.hom.hom.scalarConj σ = (e.hom ≫ (GaloisPoints.conjIso g).hom).hom) :
     IsCharacterConjugation e hT hT' (((MulDistribMulAction.toMulAut _ _ σ).symm.trans u).trans
       (MulDistribMulAction.toMulAut _ _ σ)) := by
+  -- By definition `toAlgEquiv σ` is `σ`.
   have he := GaloisPoints.scalarConjIso_eq_trans_conjIso_iff
     (σ := Field.absoluteGaloisGroup.toAlgEquiv σ) |>.mpr hσ
   rw [← isCharacterConjugation_trans_conjIso_iff g, ← he]
