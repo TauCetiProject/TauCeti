@@ -25,16 +25,17 @@ or no inputs.
 
 ## Main results
 
-Assume there is at most one input or at most one output. The other channel set may
-be infinite, and the state dimension may be zero.
-
-* `TauCeti.exists_mul_pow_mul_of_recurrence`: over a commutative semiring, a common scalar
-  recurrence of order `d` for a matrix sequence gives a realization with `d` states.
-* `TauCeti.isLeast_recurrence_order_of_isLeast_realization`: over a field, suppose the
-  sequence has a realization of least state dimension `r`. Then `r` is the least recurrence
-  order, the coefficients at order `r` are unique, and they are the negatives of the
-  coefficients of degrees below `r` in the characteristic polynomial of every minimal
-  state matrix.
+* `TauCeti.IsRealization.isRecursion_charpoly`: over a commutative ring, the characteristic
+  polynomial gives a recursion for every realization, with arbitrary input and output sets.
+* `TauCeti.exists_mul_pow_mul_of_recurrence_of_subsingleton_output`: over any semiring,
+  a recursion of order `d` gives a realization with `d` states if there is at most one output.
+* `TauCeti.exists_mul_pow_mul_of_recurrence`: over a commutative semiring, it suffices to
+  have at most one input or at most one output. The other channel set may be infinite.
+* `TauCeti.isLeast_recurrence_order_and_charpoly`: under the same channel restriction over
+  a commutative ring, the least state dimension is the least recurrence order. Each minimal
+  state matrix supplies coefficients at that order via its characteristic polynomial.
+* `TauCeti.isLeast_recurrence_order_of_isLeast_realization`: over a field, these coefficients
+  are unique.
 
 ## References
 
@@ -50,7 +51,19 @@ namespace TauCeti
 
 variable {R m p : Type*} {M : ℕ → Matrix p m R} {d : ℕ} {a : Fin d → R}
 
-private theorem exists_mul_pow_mul_of_recurrence_of_subsingleton_output [Semiring R]
+/-- Every realization gives a recursion of order the number of states. The coefficients
+are the negatives of the nonleading coefficients of the state matrix's characteristic
+polynomial. Neither channel set needs to be finite. -/
+theorem IsRealization.isRecursion_charpoly [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
+    {A : Matrix n n R} {B : Matrix n m R} {C : Matrix p n R} (h : IsRealization M A B C) :
+    IsRecursion M (Fintype.card n) fun j ↦ -(A.charpoly.coeff j) := by
+  rw [isRecursion_iff]
+  intro k
+  simpa only [isRealization_iff.mp h] using A.mul_pow_mul_recurrence_charpoly B C k
+
+/-- With at most one output, an order-`d` recursion gives a realization on `Fin d`
+over any semiring, even for infinitely many inputs. -/
+theorem exists_mul_pow_mul_of_recurrence_of_subsingleton_output [Semiring R]
     [Subsingleton p] (h : IsRecursion M d a) :
     ∃ (A : Matrix (Fin d) (Fin d) R) (B : Matrix (Fin d) m R) (C : Matrix p (Fin d) R),
       IsRealization M A B C := by
@@ -72,42 +85,51 @@ private theorem exists_mul_pow_mul_of_recurrence_of_subsingleton_output [Semirin
 /-- **Realization in the recurrence order.** It suffices for one of the two
 channel sets to be subsingleton. The other one is arbitrary. -/
 theorem exists_mul_pow_mul_of_recurrence [CommSemiring R]
-    (hmp : Subsingleton m ∨ Subsingleton p) (h : ∀ k, M (k + d) = ∑ j, a j • M (k + j)) :
+    (hmp : Subsingleton m ∨ Subsingleton p) (h : IsRecursion M d a) :
     ∃ (A : Matrix (Fin d) (Fin d) R) (B : Matrix (Fin d) m R) (C : Matrix p (Fin d) R),
-      ∀ k : ℕ, C * A ^ k * B = M k := by
-  have hr : IsRecursion M d a := isRecursion_iff.mpr h
+      IsRealization M A B C := by
   rcases hmp with hm | hp
-  · obtain ⟨A, B, C, hA⟩ := exists_mul_pow_mul_of_recurrence_of_subsingleton_output hr.transpose
+  · obtain ⟨A, B, C, hA⟩ := exists_mul_pow_mul_of_recurrence_of_subsingleton_output h.transpose
     refine ⟨Aᵀ, Cᵀ, Bᵀ, ?_⟩
-    simpa only [transpose_transpose] using isRealization_iff.mp hA.transpose
-  · obtain ⟨A, B, C, hA⟩ := exists_mul_pow_mul_of_recurrence_of_subsingleton_output hr
-    exact ⟨A, B, C, isRealization_iff.mp hA⟩
+    simpa only [transpose_transpose] using hA.transpose
+  · exact exists_mul_pow_mul_of_recurrence_of_subsingleton_output h
+
+/-- Over a commutative ring, if there is at most one input or at most one output, the
+least state dimension `r` is the least recurrence order. The characteristic polynomial of
+every `r`-state realization supplies coefficients at that order. -/
+theorem isLeast_recurrence_order_and_charpoly [CommRing R] {r : ℕ}
+    (hmp : Subsingleton m ∨ Subsingleton p)
+    (h : IsLeast {n : ℕ | ∃ (A : Matrix (Fin n) (Fin n) R) (B : Matrix (Fin n) m R)
+      (C : Matrix p (Fin n) R), IsRealization M A B C} r) :
+    IsLeast {d : ℕ | ∃ a : Fin d → R, IsRecursion M d a} r ∧
+    ∀ (A : Matrix (Fin r) (Fin r) R) (B : Matrix (Fin r) m R) (C : Matrix p (Fin r) R),
+      IsRealization M A B C → IsRecursion M r fun j ↦ -(A.charpoly.coeff j) := by
+  have recA (A : Matrix (Fin r) (Fin r) R) (B : Matrix (Fin r) m R) (C : Matrix p (Fin r) R)
+      (hA : IsRealization M A B C) : IsRecursion M r fun j ↦ -(A.charpoly.coeff j) := by
+    have hrec := hA.isRecursion_charpoly
+    rw [Fintype.card_fin] at hrec
+    exact hrec
+  obtain ⟨A, B, C, hA⟩ := h.1
+  refine ⟨⟨⟨_, recA A B C hA⟩, ?_⟩, recA⟩
+  exact fun _ ⟨_, ha⟩ ↦ h.2 (exists_mul_pow_mul_of_recurrence hmp ha)
 
 variable {K : Type*} [Field K] {S : ℕ → Matrix p m K} {r : ℕ}
 
 /-- **Least recurrence order equals McMillan degree with at most one input or
-at most one output.** The coefficients are unique, and are the negatives of
+at most one output.** Over a field the coefficients are unique, and are the negatives of
 the lower coefficients of every minimal state matrix's characteristic polynomial. -/
 theorem isLeast_recurrence_order_of_isLeast_realization
     (hmp : Subsingleton m ∨ Subsingleton p)
     (h : IsLeast {n : ℕ | ∃ (A : Matrix (Fin n) (Fin n) K) (B : Matrix (Fin n) m K)
-      (C : Matrix p (Fin n) K), ∀ k : ℕ, C * A ^ k * B = S k} r) :
-    IsLeast {d : ℕ | ∃ a : Fin d → K, ∀ k, S (k + d) = ∑ j, a j • S (k + j)} r ∧
-    (∀ a b : Fin r → K, (∀ k, S (k + r) = ∑ j, a j • S (k + j)) →
-      (∀ k, S (k + r) = ∑ j, b j • S (k + j)) → a = b) ∧
+      (C : Matrix p (Fin n) K), IsRealization S A B C} r) :
+    IsLeast {d : ℕ | ∃ a : Fin d → K, IsRecursion S d a} r ∧
+    (∀ a b : Fin r → K, IsRecursion S r a → IsRecursion S r b → a = b) ∧
     ∀ (A : Matrix (Fin r) (Fin r) K) (B : Matrix (Fin r) m K) (C : Matrix p (Fin r) K),
-      (∀ k : ℕ, C * A ^ k * B = S k) →
-        ∀ k, S (k + r) = ∑ j : Fin r, -(A.charpoly.coeff j) • S (k + j) := by
-  have lower (d : ℕ) (a : Fin d → K) (ha : ∀ k, S (k + d) = ∑ j, a j • S (k + j)) : r ≤ d :=
-    h.2 (exists_mul_pow_mul_of_recurrence hmp ha)
-  have recA (A : Matrix (Fin r) (Fin r) K) (B : Matrix (Fin r) m K) (C : Matrix p (Fin r) K)
-      (hA : ∀ k : ℕ, C * A ^ k * B = S k) (k : ℕ) :
-      S (k + r) = ∑ j : Fin r, -(A.charpoly.coeff j) • S (k + j) := by
-    have hm := A.mul_pow_mul_recurrence_charpoly B C k
-    rw [Fintype.card_fin] at hm
-    simpa only [hA] using hm
-  obtain ⟨A, B, C, hA⟩ := h.1
-  exact ⟨⟨⟨_, recA A B C hA⟩, fun _ ⟨a, ha⟩ ↦ lower _ a ha⟩,
-    fun _ _ ↦ TauCeti.eq_of_le_recurrence_order (u := S) lower, recA⟩
+      IsRealization S A B C → IsRecursion S r fun j ↦ -(A.charpoly.coeff j) := by
+  obtain ⟨hmin, hchar⟩ := isLeast_recurrence_order_and_charpoly hmp h
+  refine ⟨hmin, ?_, hchar⟩
+  intro a b ha hb
+  exact eq_of_le_recurrence_order (u := S) (fun _ c hc ↦ hmin.2 ⟨c, isRecursion_iff.mpr hc⟩)
+    (isRecursion_iff.mp ha) (isRecursion_iff.mp hb)
 
 end TauCeti
