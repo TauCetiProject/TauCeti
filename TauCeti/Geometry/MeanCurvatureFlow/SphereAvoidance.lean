@@ -10,6 +10,7 @@ import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.UniformSpace.Compact
+import TauCeti.Topology.DiscreteSubset
 
 /-!
 # Shrinking sphere tests for spacetime sets
@@ -63,6 +64,31 @@ theorem AvoidsShrinkingSpheres.mono {W' : Set (E × ℝ)} {K' : Set E}
 
 end
 
+/-- A positive-time point of the closed track, paired with a centre in the closure of the
+points distinct from it, is a limit of positive-time points of the track paired with
+centres distinct from them. Thus closed conditions on such pairs pass to the closed track,
+including at `d = x` when `x` is non-isolated. -/
+theorem mem_closure_pos_ne_of_mem_closure [TopologicalSpace E] [R0Space E] {x d : E} {t : ℝ}
+    (hx : (x, t) ∈ closure W) (ht : 0 < t) (hd : d ∈ closure {x}ᶜ) :
+    ((x, t), d) ∈ closure {q : (E × ℝ) × E | q.1 ∈ W ∧ 0 < q.1.2 ∧ q.1.1 ≠ q.2} := by
+  refine closure_minimal (t := {c | ((x, t), c) ∈ closure _}) (fun c hc => ?_)
+    (isClosed_closure.preimage (by fun_prop)) hd
+  rw [mem_ofPred_eq, mem_closure_iff_nhds]
+  intro u hu
+  obtain ⟨v, hv, w, hw, hvw⟩ := mem_nhds_prod_iff.mp hu
+  have hpos : ∀ᶠ p : E × ℝ in 𝓝 (x, t), 0 < p.2 :=
+    continuous_snd.continuousAt.eventually_const_lt ht
+  have hsep : ∀ᶠ p : E × ℝ in 𝓝 (x, t), p.1 ∈ ({c} : Set E) → p.1 ⤳ x :=
+    ((finite_singleton c).eventually_mem_imp_specializes x).prod_inl_nhds t
+  obtain ⟨⟨z, s⟩, ⟨hz, hs, hzs⟩, hW⟩ :=
+    mem_closure_iff_nhds.mp hx _ (Filter.inter_mem hv (hpos.and hsep))
+  by_cases hzc : z = c
+  · -- A track point at the centre `c` forces `x` to be inseparable from `c`; use centre `x`.
+    subst hzc
+    have hxw : x ∈ w := mem_of_mem_nhds ((hzs rfl).symm.nhds_le_nhds hw)
+    exact ⟨((z, s), x), hvw ⟨hz, hxw⟩, hW, hs, hc⟩
+  exact ⟨((z, s), c), hvw ⟨hz, mem_of_mem_nhds hw⟩, hW, hs, hzc⟩
+
 variable [PseudoMetricSpace E]
 
 private theorem isClosed_sphereTest
@@ -99,24 +125,9 @@ theorem AvoidsShrinkingSpheres.closure (h : W.AvoidsShrinkingSpheres K n)
     (hK : ∀ c r, IsCompact (K ∩ Metric.closedBall c r)) :
     (closure W).AvoidsShrinkingSpheres K n := by
   intro x t hx ht d hd
-  -- If x and d are inseparable, allow nearby points to equal d and test at x instead.
-  have ho : IsOpen {p : E × ℝ | 0 < p.2 ∧ (dist p.1 d = 0 → dist x d = 0)} := by
-    have ht' : IsOpen {p : E × ℝ | 0 < p.2} := isOpen_lt continuous_const continuous_snd
-    refine ht'.inter (t := {p : E × ℝ | dist p.1 d = 0 → dist x d = 0}) ?_
-    by_cases hxd : dist x d = 0
-    · simp [hxd]
-    · simp only [hxd, imp_false]
-      exact isOpen_ne_fun (continuous_fst.dist continuous_const) continuous_const
-  refine closure_minimal ?_
-    ((isClosed_sphereTest hK n).preimage (f := fun p => (p, d)) (by fun_prop))
-    (ho.inter_closure (t := W) ⟨⟨ht, id⟩, hx⟩)
-  rintro ⟨z, s⟩ ⟨⟨hs, hz⟩, hw⟩
-  by_cases hzd : z = d
-  · subst z
-    have he (y : E) : dist y x = dist y d :=
-      dist_congr_left (hz (dist_self d))
-    simpa only [mem_preimage, mem_ofPred_eq, he] using h hw hs x hd.symm
-  exact h hw hs d hzd
+  refine closure_minimal ?_ (isClosed_sphereTest hK n)
+    (mem_closure_pos_ne_of_mem_closure hx ht (subset_closure hd.symm))
+  exact fun _ ⟨hq, hs, hne⟩ => h hq hs _ hne
 
 /-- When closed balls cut out compact pieces of `K`, even a sphere going extinct at a
 positive-time point of the closed track with non-isolated spatial coordinate has an
@@ -126,10 +137,9 @@ theorem AvoidsShrinkingSpheres.exists_dist_sq (h : AvoidsShrinkingSpheres W K n)
     {x : E} [Filter.NeBot (𝓝[≠] x)] {t : ℝ}
     (hx : (x, t) ∈ _root_.closure W) (ht : 0 < t) (c : E) :
     ∃ y ∈ K, dist y c ^ 2 = dist x c ^ 2 + 2 * n * t := by
-  refine closure_minimal (s := {x}ᶜ) ?_
-    ((isClosed_sphereTest hK n).preimage (f := fun d => ((x, t), d)) (by fun_prop))
-    (dense_compl_singleton x c)
-  exact fun d hd => h.closure hK hx ht d (Ne.symm hd)
+  refine closure_minimal ?_ (isClosed_sphereTest hK n)
+    (mem_closure_pos_ne_of_mem_closure hx ht (dense_compl_singleton x c))
+  exact fun _ ⟨hq, hs, hne⟩ => h hq hs _ hne
 
 /-- In a nontrivial space, a singleton initial set leaves no positive-time points
 in the closed track when the sphere dimension satisfies `0 < n`. -/
