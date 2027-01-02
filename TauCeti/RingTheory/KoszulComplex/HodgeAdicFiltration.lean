@@ -14,7 +14,9 @@ public import TauCeti.RingTheory.KoszulComplex.CochainComplex
 Let `M` be a module over a commutative ring `R`, `h ∈ R`, and `D : ι → Module.End R M` a commuting
 family. Step `i` of the Hodge-adic filtration (`CochainComplex.hodgeAdicFiltration`) of the Koszul
 complex `K_M(D)` consists of the cochains whose coefficient on every index set `J` lies in
-`h ^ max (i - #J) 0 • M`. For one endomorphism `D`, step one is the complex `D : h M → M`.
+`h ^ max (i - #J) 0 • M`. The steps `i ≤ 0` are the whole complex, by
+`CochainComplex.isIso_hodgeAdicFiltrationι` with `m = 0`. For one endomorphism `D`, step one is the
+complex `D : h M → M`.
 
 If `h` is a nonzerodivisor on `M`, the colimit of the steps `F⁰ → F¹ → ⋯` along multiplication by
 `h` is the Koszul complex of the family `h D`.
@@ -28,8 +30,6 @@ If `h` is a nonzerodivisor on `M`, the colimit of the steps `F⁰ → F¹ → �
 
 * `TauCeti.mem_hodgeAdicSubmodule_koszulCochainComplex_iff`: the terms of the filtration in
   coefficients.
-* `TauCeti.isIso_hodgeAdicFiltrationι_koszulCochainComplex`: the steps `i ≤ 0` are the whole
-  complex.
 * `TauCeti.koszulHodgeAdicCocone_ι_app_f_val`: the maps to the colimit in coefficients.
 * `TauCeti.isColimitKoszulHodgeAdicCocone`: the cocone is a colimit cocone.
 
@@ -61,12 +61,6 @@ theorem mem_hodgeAdicSubmodule_koszulCochainComplex_iff {i n : ℤ}
   · rw [hJ]
   · rw [mem_koszulCochainsInt.1 ω.property J hJ]
     exact iff_of_true ⟨0, smul_zero _⟩ ⟨0, smul_zero _⟩
-
-variable (D hD h) in
-/-- The steps `i ≤ 0` of the Hodge-adic filtration of a Koszul complex are the whole complex. -/
-theorem isIso_hodgeAdicFiltrationι_koszulCochainComplex {i : ℤ} (hi : i ≤ 0) :
-    IsIso ((koszulCochainComplex D hD).hodgeAdicFiltrationι h i) :=
-  isIso_hodgeAdicFiltrationι _ _ 0 hi
 
 variable (hD) {D' : ι → Module.End R M}
   (hD' : Pairwise fun i j ↦ Commute (D' i) (D' j))

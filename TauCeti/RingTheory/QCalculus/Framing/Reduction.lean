@@ -119,9 +119,9 @@ theorem lie_reducedDeriv_eq_zero (s t : ι) :
 Koszul complex. -/
 theorem pairwise_commute_reducedDeriv : Pairwise fun s t ↦ Commute
     (F.reducedDeriv J hq s : Module.End D (E ⧸ J.map (algebraMap D E))) (F.reducedDeriv J hq t) :=
-  fun s t _ ↦ LinearMap.ext fun a ↦ by
-    obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
-    simp [qDeriv_comm F s t]
+  fun s t _ ↦ commute_iff_lie_eq.2 <| by
+    rw [← Derivation.commutator_coe_linear_map, lie_reducedDeriv_eq_zero,
+      Derivation.coe_zero_linearMap]
 
 end QFraming
 

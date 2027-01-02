@@ -63,7 +63,7 @@ variable {ι : Type w} [LinearOrder ι] {D : Type u} [CommRing D] {E : Type v} [
 /-- Step `i` of the **coordinate `q`-Hodge filtration**: the subcomplex of the framed `q`-de Rham
 complex of the cochains whose coefficient on every index set `J` is a multiple of
 `(q - 1) ^ max (i - #J) 0` (`TauCeti.mem_hodgeAdicSubmodule_koszulCochainComplex_iff`). The steps
-`i ≤ 0` are the whole complex (`TauCeti.isIso_hodgeAdicFiltrationι_koszulCochainComplex`). It is an
+`i ≤ 0` are the whole complex, by `CochainComplex.isIso_hodgeAdicFiltrationι` with `m = 0`. It is an
 abbreviation, so that the API of `CochainComplex.hodgeAdicFiltration` applies to it. -/
 abbrev qHodgeFiltration (i : ℤ) : CochainComplex (ModuleCat.{max w v} D) ℤ :=
   F.koszulComplex.hodgeAdicFiltration (q - 1) i
@@ -136,8 +136,9 @@ def ofDerivationsQHodgeFiltrationIso (i : ℤ) :
     (koszulCochainComplex (fun i ↦ endEquiv A S (C (d i : Module.End A S)))
       (Derivation.pairwise_commute_endEquiv_C hd)).hodgeAdicFiltration X i ≅
       (ofDerivations t d hd hself hne ht).qHodgeFiltration i :=
-  hodgeAdicFiltrationMapIso X (ofDerivationsKoszulIso t d hd hself hne ht) i ≪≫
-    eqToIso (by rw [qHodgeFiltration, add_sub_cancel_left])
+  ((hodgeAdicFiltrationFunctor X).mapIso (ofDerivationsKoszulIso t d hd hself hne ht)).app
+      (Opposite.op i) ≪≫
+    eqToIso (congrArg (hodgeAdicFiltration _ · i) (add_sub_cancel_left 1 X).symm)
 
 /-- The comparison of the filtrations is the restriction of the comparison of the complexes. -/
 @[reassoc (attr := simp)]
@@ -145,8 +146,12 @@ theorem ofDerivationsQHodgeFiltrationIso_hom_ι (i : ℤ) :
     (ofDerivationsQHodgeFiltrationIso t d hd hself hne ht i).hom ≫
         (ofDerivations t d hd hself hne ht).koszulComplex.hodgeAdicFiltrationι (1 + X - 1) i =
       hodgeAdicFiltrationι _ X i ≫ (ofDerivationsKoszulIso t d hd hself hne ht).hom := by
-  rw [ofDerivationsQHodgeFiltrationIso, Iso.trans_hom, eqToIso.hom, Category.assoc,
-    eqToHom_hodgeAdicFiltrationι _ (add_sub_cancel_left 1 X).symm, hodgeAdicFiltrationMapIso_hom,
+  -- The values of `hodgeAdicFiltrationFunctor` are the steps of the filtration only after unfolding
+  -- it, so `rw` cannot evaluate the composite.
+  have h : (ofDerivationsQHodgeFiltrationIso t d hd hself hne ht i).hom =
+      hodgeAdicFiltrationMap X (ofDerivationsKoszulIso t d hd hself hne ht).hom i ≫
+        eqToHom (congrArg (hodgeAdicFiltration _ · i) (add_sub_cancel_left 1 X).symm) := rfl
+  rw [h, Category.assoc, eqToHom_hodgeAdicFiltrationι _ (add_sub_cancel_left 1 X).symm,
     hodgeAdicFiltrationMap_ι]
 
 /-- The inverse comparison of the filtrations is the restriction of the inverse comparison of the

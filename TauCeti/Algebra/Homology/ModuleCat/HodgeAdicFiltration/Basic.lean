@@ -342,22 +342,6 @@ noncomputable def hodgeAdicFiltrationFunctor :
       map h := C.hodgeAdicFiltrationLE f (leOfHom h.unop) }
   map φ := { app i := hodgeAdicFiltrationMap f φ i.unop }
 
-/-- An isomorphism of cochain complexes induces an isomorphism of the steps of the filtration. -/
-noncomputable def hodgeAdicFiltrationMapIso (e : C ≅ D) (i : ℤ) :
-    C.hodgeAdicFiltration f i ≅ D.hodgeAdicFiltration f i where
-  hom := hodgeAdicFiltrationMap f e.hom i
-  inv := hodgeAdicFiltrationMap f e.inv i
-
-@[simp]
-lemma hodgeAdicFiltrationMapIso_hom (e : C ≅ D) (i : ℤ) :
-    (hodgeAdicFiltrationMapIso f e i).hom = hodgeAdicFiltrationMap f e.hom i :=
-  (rfl)
-
-@[simp]
-lemma hodgeAdicFiltrationMapIso_inv (e : C ≅ D) (i : ℤ) :
-    (hodgeAdicFiltrationMapIso f e i).inv = hodgeAdicFiltrationMap f e.inv i :=
-  (rfl)
-
 end Map
 
 section ShortExact
