@@ -68,13 +68,11 @@ theorem contMDiff_totalSpace_map_pullbackProdMap_complex
     {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
     {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, Module ℂ (V' x)]
     [∀ x, IsScalarTower ℝ ℂ (V' x)] [∀ x, TopologicalSpace (V' x)]
-    [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
     [TopologicalSpace (TotalSpace F' V')] [FiberBundle F' V'] [VectorBundle ℝ F' V']
     [VectorBundle ℂ F' V']
     {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
     {W' : N → Type*} [∀ y, AddCommGroup (W' y)] [∀ y, Module ℝ (W' y)] [∀ y, Module ℂ (W' y)]
     [∀ y, IsScalarTower ℝ ℂ (W' y)] [∀ y, TopologicalSpace (W' y)]
-    [∀ y, IsTopologicalAddGroup (W' y)] [∀ y, ContinuousSMul ℝ (W' y)]
     [TopologicalSpace (TotalSpace G' W')] [FiberBundle G' W'] [VectorBundle ℝ G' W']
     [VectorBundle ℂ G' W']
     {φ : ∀ x, V (f x) →ₗ[ℂ] V' x} {ψ : ∀ y, W (g y) →ₗ[ℂ] W' y}
@@ -91,6 +89,10 @@ theorem contMDiff_totalSpace_map_pullbackProdMap_complex
             (ExternalTensor ℂ V W)) ↦
         (⟨p.proj, TensorProduct.map (φ p.proj.1) (ψ p.proj.2) p.snd⟩ :
           TotalSpace (ProjectiveTensor ℂ F' G') (ExternalTensor ℂ V' W'))) := by
+  have (x : M) := VectorBundle.isTopologicalAddGroup ℝ F' V' x
+  have (x : M) := VectorBundle.continuousSMul ℝ F' V' x
+  have (y : N) := VectorBundle.isTopologicalAddGroup ℝ G' W' y
+  have (y : N) := VectorBundle.continuousSMul ℝ G' W' y
   have hℝ := contMDiff_totalSpace_map_pullbackProdMap f g
     (φ := fun x ↦ (φ x).restrictScalars ℝ) (ψ := fun y ↦ (ψ y).restrictScalars ℝ) hφ hψ
   have hq := (contMDiff_hom_bundle_iff _).1 (contMDiff_externalTensorToComplexCLM
@@ -120,10 +122,6 @@ theorem contMDiff_totalSpace_pullbackProdMap_complex :
             (ExternalTensor ℂ V W)) ↦
         (⟨p.proj, p.snd⟩ : TotalSpace (ProjectiveTensor ℂ F G)
           (ExternalTensor ℂ (ContinuousMap.ofClass f *ᵖ V) (ContinuousMap.ofClass g *ᵖ W)))) := by
-  have (x : B) := VectorBundle.isTopologicalAddGroup ℝ F V x
-  have (x : B) := VectorBundle.continuousSMul ℝ F V x
-  have (y : B') := VectorBundle.isTopologicalAddGroup ℝ G W y
-  have (y : B') := VectorBundle.continuousSMul ℝ G W y
   -- The fibres of `(f × g)*(V ⊠ W)` and `f*V ⊠ g*W` are both `V (f x) ⊗[ℂ] W (g y)` only by
   -- definition, so `id ⊗ id = id` is applied to `p.snd` as a term.
   exact (contMDiff_totalSpace_map_pullbackProdMap_complex f g
