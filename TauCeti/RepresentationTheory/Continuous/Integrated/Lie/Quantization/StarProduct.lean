@@ -375,20 +375,17 @@ theorem starProduct_smul_right (χ : E → ℝ) (c : ℂ) (a b : E → ℂ) :
   ext p
   ring
 
-/-- **Continuity of the star product.** There is a neighbourhood `𝒢` of `0` in the Lie algebra,
-depending only on `G`, such that for every smooth cutoff `χ` supported in `𝒢`, the star product
-`(a, b) ↦ a ⋆ b` is a jointly continuous bilinear map on Schwartz symbols: it is a complex bilinear
-map `B` on `𝓢(E, ℂ)` with `B a b = a ⋆ b`, continuous on `𝓢(E, ℂ) × 𝓢(E, ℂ)`. In particular the
-star product of two Schwartz symbols is a Schwartz symbol. -/
-theorem exists_mem_nhds_continuous_starProduct :
-    ∃ 𝒢 ∈ 𝓝 (0 : E), ∀ {χ : E → ℝ}, ContDiff ℝ ∞ χ → tsupport χ ⊆ 𝒢 →
-      ∃ B : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ),
-        (∀ a b, ⇑(B a b) = starProduct G χ a b) ∧
-          Continuous fun p : 𝓢(E, ℂ) × 𝓢(E, ℂ) ↦ B p.1 p.2 := by
-  obtain ⟨Ω, hΩ, hsmooth, hsurj, -, 𝒢, h𝒢, H𝒢⟩ :=
-    exists_isOpen_mem_nhds_tsupport_prod_subset (E := E) G
-  refine ⟨𝒢, h𝒢, fun {χ} hχ hχ𝒢 ↦ ?_⟩
-  obtain ⟨hχc, hχΩ⟩ := H𝒢 hχ𝒢
+/-- If the cutoff is smooth and compactly supported and the local group law is a smooth
+submersion on an open set containing the product of the cutoff support with itself, the
+cutoff star product is a jointly continuous complex bilinear map on Schwartz symbols. -/
+theorem exists_continuous_bilinear_starProduct {Ω : Set (E × E)} (hΩ : IsOpen Ω)
+    (hsmooth : ContDiffOn ℝ ∞ (mulInvariantLocalMul 𝓘(ℝ, E) G) Ω)
+    (hsurj : ∀ p ∈ Ω, Function.Surjective (fderiv ℝ (mulInvariantLocalMul 𝓘(ℝ, E) G) p))
+    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
+    (hχΩ : tsupport χ ×ˢ tsupport χ ⊆ Ω) :
+    ∃ B : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ),
+      (Continuous fun p : 𝓢(E, ℂ) × 𝓢(E, ℂ) ↦ B p.1 p.2) ∧
+      ∀ a b : 𝓢(E, ℂ), (B a b : E → ℂ) = starProduct G χ a b := by
   have : (volume : Measure (E × E)).IsAddHaarMeasure := by
     rw [Measure.volume_eq_prod]
     infer_instance
@@ -425,10 +422,41 @@ theorem exists_mem_nhds_continuous_starProduct :
       simp only [hS, FunLike.coe_smul, starProduct_smul_left])
     (fun a b b' ↦ by simp [FourierTransform.fourier_add])
     (fun c a b ↦ DFunLike.coe_injective <| by
-      simp only [hS, FunLike.coe_smul, starProduct_smul_right]), hS, ?_⟩
+      simp only [hS, FunLike.coe_smul, starProduct_smul_right]), ?_, hS⟩
   have hF := (FourierTransform.fourierCLM ℂ 𝓢(E, ℂ)).continuous
   exact S.continuous.comp (SchwartzMap.continuous_prodSMul.comp
     ((hF.comp continuous_fst).prodMk (hF.comp continuous_snd)))
+
+/-- The cutoff star product of Schwartz symbols is a Schwartz function if the cutoff has compact
+support and the local group law is a smooth submersion on an open set containing the product of
+the cutoff support with itself. -/
+theorem exists_schwartzMap_starProduct {Ω : Set (E × E)} (hΩ : IsOpen Ω)
+    (hsmooth : ContDiffOn ℝ ∞ (mulInvariantLocalMul 𝓘(ℝ, E) G) Ω)
+    (hsurj : ∀ p ∈ Ω, Function.Surjective (fderiv ℝ (mulInvariantLocalMul 𝓘(ℝ, E) G) p))
+    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
+    (hχΩ : tsupport χ ×ˢ tsupport χ ⊆ Ω) (a b : 𝓢(E, ℂ)) :
+    ∃ c : 𝓢(E, ℂ), (c : E → ℂ) = starProduct G χ a b := by
+  obtain ⟨B, -, hB⟩ :=
+    exists_continuous_bilinear_starProduct G hΩ hsmooth hsurj hχ hχc hχΩ
+  exact ⟨B a b, hB a b⟩
+
+/-- **Continuity of the star product.** There is a neighbourhood `𝒢` of `0` in the Lie algebra,
+depending only on `G`, such that for every smooth cutoff `χ` supported in `𝒢`, the star product
+`(a, b) ↦ a ⋆ b` is a jointly continuous bilinear map on Schwartz symbols: it is a complex bilinear
+map `B` on `𝓢(E, ℂ)` with `B a b = a ⋆ b`, continuous on `𝓢(E, ℂ) × 𝓢(E, ℂ)`. In particular the
+star product of two Schwartz symbols is a Schwartz symbol. -/
+theorem exists_mem_nhds_continuous_starProduct :
+    ∃ 𝒢 ∈ 𝓝 (0 : E), ∀ {χ : E → ℝ}, ContDiff ℝ ∞ χ → tsupport χ ⊆ 𝒢 →
+      ∃ B : 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ) →ₗ[ℂ] 𝓢(E, ℂ),
+        (∀ a b, ⇑(B a b) = starProduct G χ a b) ∧
+          Continuous fun p : 𝓢(E, ℂ) × 𝓢(E, ℂ) ↦ B p.1 p.2 := by
+  obtain ⟨Ω, hΩ, hsmooth, hsurj, -, 𝒢, h𝒢, H𝒢⟩ :=
+    exists_isOpen_mem_nhds_tsupport_prod_subset (E := E) G
+  refine ⟨𝒢, h𝒢, fun {χ} hχ hχ𝒢 ↦ ?_⟩
+  obtain ⟨hχc, hχΩ⟩ := H𝒢 hχ𝒢
+  obtain ⟨B, hcont, hB⟩ :=
+    exists_continuous_bilinear_starProduct G hΩ hsmooth hsurj hχ hχc hχΩ
+  exact ⟨B, hB, hcont⟩
 
 /-! ### The rescaled star product -/
 
