@@ -114,7 +114,7 @@ theorem IsTotallyDefinite.isFiniteRelIndex_levelArithmetic (h : IsTotallyDefinit
   obtain ⟨c, hc⟩ := (Set.finite_range fun σ : F →+* ℝ ↦ σ (normForm a 0 b d)).bddAbove
   refine (h.finite_setOf_normForm_le_and_map_mem (hU.image hg) c).subset ?_
   rintro _ ⟨γ, hγ, rfl⟩
-  refine ⟨fun σ ↦ ?_, _, mem_levelArithmetic_iff.1 hγ, ?_⟩
+  refine ⟨fun σ ↦ ?_, _, MonoidHom.mem_mackeyComap_iff.1 hγ, ?_⟩
   · refine le_of_eq_of_le (congrArg σ ?_) (hc ⟨σ, rfl⟩)
     have hd : IsConj d (γ * d * (γ⁻¹ : _ˣ)) := ⟨γ, γ.mk_semiconjBy d⟩
     simpa only [normFormMonoidHom_apply] using

@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.FiniteType
 import Mathlib.Algebra.Central.Basic
 import Mathlib.GroupTheory.GroupAction.ConjAct
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
@@ -48,16 +49,12 @@ theorem Subgroup.isFiniteRelIndex_range_unitsMap_algebraMap_of_finite_conj {K D 
   have hinf : (⨅ d : s, S d).IsFiniteRelIndex Γ :=
     ⟨Subgroup.relIndex_iInf_ne_zero fun d ↦ (hS d).relIndex_ne_zero⟩
   refine Subgroup.isFiniteRelIndex_of_le_left (H := ⨅ d : s, S d) Γ fun u hu ↦ ?_
-  have hcomm : (s : Set D) ⊆ Subalgebra.centralizer K {(u : D)} := fun d hd ↦ by
-    have := Subgroup.mem_iInf.1 hu ⟨d, hd⟩
-    rw [SetLike.mem_coe, Subalgebra.mem_centralizer_iff]
-    rintro _ rfl
-    simpa [S, ConjAct.units_smul_def, Units.mul_inv_eq_iff_eq_mul] using this
-  have hcenter {v : D} (hv : ∀ d, v * d = d * v) : ∃ c, v = algebraMap K D c :=
-    (Algebra.IsCentral.mem_center_iff K).1 (Subalgebra.mem_center_iff.2 fun d ↦ (hv d).symm)
-  have hu (d : D) : Commute (u : D) d :=
-    Subalgebra.mem_centralizer_iff K |>.1 (Algebra.adjoin_le hcomm (hs ▸ Algebra.mem_top)) _ rfl
-  obtain ⟨c, hc⟩ := hcenter hu
-  obtain ⟨c', hc'⟩ := hcenter fun d ↦ (hu d).units_inv_left
-  have hinj := FaithfulSMul.algebraMap_injective K D
-  exact ⟨⟨c, c', hinj (by simp [← hc, ← hc']), hinj (by simp [← hc, ← hc'])⟩, Units.ext hc.symm⟩
+  have hcomm (d : D) : Commute (u : D) d :=
+    Algebra.commute_of_mem_adjoin_of_forall_mem_commute (hs ▸ Algebra.mem_top) fun d hd ↦ by
+      have := Subgroup.mem_iInf.1 hu ⟨d, hd⟩
+      simpa [S, commute_iff_eq, ConjAct.units_smul_def, Units.mul_inv_eq_iff_eq_mul] using this
+  have hrange {v : D} (hv : ∀ d, Commute v d) : v ∈ Set.range (algebraMap K D) :=
+    ((Algebra.IsCentral.mem_center_iff K).1
+      (Subalgebra.mem_center_iff.2 fun d ↦ (hv d).symm.eq)).imp fun _ ↦ Eq.symm
+  exact TauCeti.exists_units_map_eq_of_mem_range (FaithfulSMul.algebraMap_injective K D)
+    (hrange hcomm) (hrange fun d ↦ (hcomm d).units_inv_left)

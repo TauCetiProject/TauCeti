@@ -339,8 +339,9 @@ infinite. Passing to `G ⧸ N` replaces their orders by the indices of `N`. -/
 variable {G G' : Type*} [Group G] [Group G'] {Γ J : Subgroup G}
 
 /-- **The mass of the class set of a quotient group.** Let `φ : G → G'` be surjective with kernel
-in `Γ`. The class set of the images of `Γ` and `J` in `G'` is that of `Γ` and `J`, and the order of
-the stabiliser of a class is the index of `ker φ` in `Γ ∩ t J t⁻¹`, for a representative `t`. -/
+in `Γ`, and choose representatives `t` of the double cosets `Γ \ G / J`. The mass of the class set
+of `φ(Γ)` and `φ(J)` in `G'` is the sum of the inverses of the indices
+`[Γ ∩ t J t⁻¹ : ker φ ∩ t J t⁻¹]`. An infinite index contributes `0`. -/
 theorem orbitMass_map_eq_finsum_doubleCoset {φ : G →* G'} (hφ : Function.Surjective φ)
     (hker : φ.ker ≤ Γ) (c : DoubleCoset.Quotient (Γ : Set G) J → G)
     (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q) :

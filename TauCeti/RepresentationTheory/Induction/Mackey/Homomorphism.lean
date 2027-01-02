@@ -32,8 +32,8 @@ The decomposition follows from these two maps.
 
 ## Main definitions
 
-* `f.mackeyComap s H`: the subgroup `f⁻¹(sHs⁻¹)` of `L`, with the homomorphism
-  `f.mackeyComapToH s H`, `l ↦ s⁻¹ f(l) s`, to `H`.
+* `f.mackeyComapToH s H`: the homomorphism `l ↦ s⁻¹ f(l) s` to `H` from the subgroup
+  `f.mackeyComap s H = f⁻¹(sHs⁻¹)` of `L`.
 * `Rep.mackeyComapSummand`: the summand attached to `s`.
 * `Rep.mackeyComapInclusion`, `Rep.mackeyComapRetraction`: its inclusion into `Res_f (Ind_H^G A)`
   and the retraction onto it. `Rep.mackeyComapInclusionNatTrans` and
@@ -65,23 +65,7 @@ namespace MonoidHom
 
 variable {G L : Type*} [Group G] [Group L]
 
-/-- The preimage `f⁻¹(sHs⁻¹)` of a conjugate of `H` under a homomorphism `f : L →* G`. It is the
-subgroup of `L` that carries the summand of `s` in the Mackey decomposition along `f`. -/
-def mackeyComap (f : L →* G) (s : G) (H : Subgroup G) : Subgroup L :=
-  (MulAut.conj s • H).comap f
-
 variable {f : L →* G} {s : G} {H : Subgroup G}
-
-@[simp]
-theorem mem_mackeyComap_iff {l : L} : l ∈ mackeyComap f s H ↔ s⁻¹ * f l * s ∈ H := by
-  simp [mackeyComap, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]
-
-/-- For the inclusion of a subgroup `K`, the preimage of `sHs⁻¹` is the Mackey subgroup
-`K ⊓ sHs⁻¹`, read inside `K`. -/
-theorem mackeyComap_subtype (s : G) (H K : Subgroup G) :
-    mackeyComap K.subtype s H = (TauCeti.mackeySubgroup s H K).subgroupOf K := by
-  ext x
-  simp [Subgroup.mem_subgroupOf]
 
 variable (f s H) in
 /-- The homomorphism `f⁻¹(sHs⁻¹) →* H`, `l ↦ s⁻¹ f(l) s`. -/

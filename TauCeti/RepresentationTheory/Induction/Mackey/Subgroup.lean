@@ -69,6 +69,7 @@ along which the restriction and induction in each summand of the Mackey decompos
   lying in `H` with `H` itself.
 * `TauCeti.mackeySubgroupNormalEquiv`: for normal `H`, the same identification at every
   representative.
+* `MonoidHom.mackeyComap`: the preimage `f⁻¹(sHs⁻¹)` under a homomorphism `f`.
 
 ## Main statements
 
@@ -100,6 +101,10 @@ along which the restriction and induction in each summand of the Mackey decompos
   when the homomorphism is injective.
 * `TauCeti.map_mackeySubgroup`: the image of `K ⊓ sHs⁻¹` under a homomorphism whose kernel lies in
   `K`.
+* `MonoidHom.mackeyComap_mul_of_mem`, `MonoidHom.mackeyComap_apply_mul`: dependence of
+  `f⁻¹(sHs⁻¹)` on the representative `s` of a double coset.
+* `MonoidHom.mackeyComap_subtype`, `MonoidHom.map_mackeyComap`: comparison of `f⁻¹(sHs⁻¹)` with
+  the Mackey subgroup.
 * `TauCeti.mackeySubgroup_pi`: the Mackey subgroup of a tuple at product subgroups is the product
   of the Mackey subgroups of its coordinates.
 * `MonoidHom.natCard_comap_map_stabilizer_dvd`: the preimage under an injective `ψ : Δ →* Q` of the
@@ -614,6 +619,81 @@ end Comap
 end TauCeti
 
 namespace MonoidHom
+
+section MackeyComap
+
+/-! ### The preimage of a conjugate under a homomorphism -/
+
+variable {G L : Type*} [Group G] [Group L]
+
+/-- The preimage `f⁻¹(sHs⁻¹)` of a conjugate of `H` under a homomorphism `f : L →* G`. It is the
+subgroup of `L` that carries the summand of `s` in the Mackey decomposition along `f`. -/
+@[expose]
+def mackeyComap (f : L →* G) (s : G) (H : Subgroup G) : Subgroup L :=
+  (MulAut.conj s • H).comap f
+
+variable {f : L →* G} {s : G} {H H' : Subgroup G}
+
+@[simp]
+theorem mem_mackeyComap_iff {l : L} : l ∈ mackeyComap f s H ↔ s⁻¹ * f l * s ∈ H := by
+  simp [mackeyComap, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]
+
+/-- For the inclusion of a subgroup `K`, the preimage of `sHs⁻¹` is the Mackey subgroup
+`K ⊓ sHs⁻¹`, read inside `K`. -/
+theorem mackeyComap_subtype (s : G) (H K : Subgroup G) :
+    mackeyComap K.subtype s H = (TauCeti.mackeySubgroup s H K).subgroupOf K := by
+  ext x
+  simp [Subgroup.mem_subgroupOf]
+
+variable (f s H) in
+/-- The image of `f⁻¹(sHs⁻¹)` under `f` is the Mackey subgroup `f(L) ⊓ sHs⁻¹`. -/
+theorem map_mackeyComap : (mackeyComap f s H).map f = TauCeti.mackeySubgroup s H f.range := by
+  rw [mackeyComap, Subgroup.map_comap_eq, TauCeti.mackeySubgroup_def]
+
+variable (f H) in
+/-- At `s = 1` the preimage of `sHs⁻¹` is that of `H`. -/
+theorem mackeyComap_one : mackeyComap f 1 H = H.comap f := by
+  ext; simp
+
+variable (f s) in
+/-- The preimage of a conjugate of the whole group is the whole group. -/
+@[simp]
+theorem mackeyComap_top : mackeyComap f s ⊤ = ⊤ := by
+  ext; simp
+
+variable (s) in
+/-- The preimage of a conjugate of the trivial group under an injective homomorphism is trivial. -/
+theorem mackeyComap_bot (hf : Function.Injective f) : mackeyComap f s ⊥ = ⊥ := by
+  ext
+  simp [mul_assoc, inv_mul_eq_one, map_eq_one_iff _ hf]
+
+variable (f s) in
+/-- The preimage `f⁻¹(sHs⁻¹)` is monotone in `H`. -/
+@[gcongr]
+theorem mackeyComap_mono (h : H' ≤ H) : mackeyComap f s H' ≤ mackeyComap f s H :=
+  Subgroup.comap_mono (Subgroup.pointwise_smul_le_pointwise_smul_iff.2 h)
+
+variable (f s H) in
+/-- Conjugating `H` by `t` translates `s` by `t`: `f⁻¹(s(tHt⁻¹)s⁻¹) = f⁻¹((st)H(st)⁻¹)`. -/
+@[simp]
+theorem mackeyComap_conj_smul (t : G) :
+    mackeyComap f s (MulAut.conj t • H) = mackeyComap f (s * t) H := by
+  rw [mackeyComap, mackeyComap, TauCeti.conj_mul_smul]
+
+variable (f s) in
+/-- The preimage `f⁻¹(sHs⁻¹)` depends only on the coset `sH`. -/
+theorem mackeyComap_mul_of_mem {h : G} (hh : h ∈ H) :
+    mackeyComap f (s * h) H = mackeyComap f s H := by
+  rw [← mackeyComap_conj_smul, Subgroup.conj_smul_eq_self_of_mem hh]
+
+variable (f s H) in
+/-- Translating `s` on the left by `f l` conjugates the preimage `f⁻¹(sHs⁻¹)` by `l`. -/
+theorem mackeyComap_apply_mul (l : L) :
+    mackeyComap f (f l * s) H = (mackeyComap f s H).map (MulAut.conj l).toMonoidHom := by
+  ext
+  simp [Subgroup.map_equiv_eq_comap_symm, mul_assoc]
+
+end MackeyComap
 
 /-- For a coset `g Γ` in `G ⧸ Γ`, the preimage under an injective homomorphism `ψ : Δ →* Q` of the
 `π`-image of the `K`-stabilizer of `g Γ` has cardinality dividing
