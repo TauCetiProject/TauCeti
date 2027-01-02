@@ -116,8 +116,8 @@ theorem finrank_spechtModuleℂ (μ : n.Partition) :
 so it remains irreducible over `ℂ`. -/
 instance instSimpleSpechtModuleℂ (μ : n.Partition) : Simple (spechtModuleℂ μ) := by
   have hirr := isIrreducible_spechtModule (k := ℚ) μ
-  have hrad : spechtFormRadical (R := ℚ) μ ≠ ⊤ :=
-    (spechtFormRadical_eq_bot μ).trans_ne bot_ne_top
+  have hrad : μ.spechtFormRadical (R := ℚ) ≠ ⊤ :=
+    μ.spechtFormRadical_eq_bot.trans_ne bot_ne_top
   have habs := hirr.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
     (algebraMap_intertwiningMap_spechtModule_bijective hrad).surjective
   rw [FDRep.simple_iff_isIrreducible, spechtModuleℂ_def, FDRep.of_ρ']
