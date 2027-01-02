@@ -34,6 +34,8 @@ fixed dimension is `TauCeti.AlgebraicGeometry.Chow.cyclesPullback`.
 * `AlgebraicGeometry.AlgebraicCycle.pullbackMultiplicity f x`: the multiplicity `m_f(x)`.
 * `AlgebraicGeometry.AlgebraicCycle.pullback f`: the pullback
   `AlgebraicCycle Y R →+ AlgebraicCycle X R`, for `X` locally Noetherian.
+* `AlgebraicGeometry.AlgebraicCycle.pullback_eq_iff`: with additively torsion-free coefficients,
+  two pullbacks agree exactly when the cycles agree on the image of the morphism.
 * `AlgebraicGeometry.AlgebraicCycle.pullback_single_genericPoint_apply_of_notMem_genericPoints`:
   the pullback of the fundamental cycle of an irreducible scheme is supported at generic points.
 * `AlgebraicGeometry.AlgebraicCycle.pullback_eq_comap_of_isOpenImmersion`: along an open
@@ -235,6 +237,32 @@ noncomputable def pullback [IsLocallyNoetherian X] (f : X ⟶ Y) :
 lemma pullback_apply [IsLocallyNoetherian X] (f : X ⟶ Y) (α : AlgebraicCycle Y R) (x : X) :
     pullback f α x = α (f x) * pullbackMultiplicity f x :=
   (rfl)
+
+/-- With additively torsion-free coefficients, equality of pullbacks detects exactly the
+coefficients on the image of the morphism. Over each point in the image, a generic point of
+its fibre has positive multiplicity. -/
+lemma pullback_eq_iff [IsLocallyNoetherian X] [HasUniqueDiv R] (f : X ⟶ Y)
+    {α β : AlgebraicCycle Y R} :
+    pullback f α = pullback f β ↔ Set.EqOn α β (Set.range f) := by
+  constructor
+  · rintro h _ ⟨x, rfl⟩
+    obtain ⟨z, hz, _, hzx⟩ := f.exists_isFiberGenericPoint_specializes x
+    have hm := ((pullbackMultiplicity_pos_iff f z).mpr hz).ne'
+    have he := congrArg (fun c : AlgebraicCycle X R ↦ c z) h
+    rw [pullback_apply, pullback_apply, hzx] at he
+    exact nsmul_right_injective hm (by simpa only [nsmul_eq_mul'] using he)
+  · intro h
+    ext x
+    rw [pullback_apply, pullback_apply, h (Set.mem_range_self x)]
+
+/-- Pullback along a surjective morphism is injective on cycles with additively torsion-free
+coefficients. This applies in particular to surjective étale morphisms and vector bundle
+projections. -/
+lemma pullback_injective [IsLocallyNoetherian X] [HasUniqueDiv R] (f : X ⟶ Y)
+    [Surjective f] : Function.Injective (pullback (R := R) f) := by
+  intro α β h
+  ext y
+  exact (pullback_eq_iff f).mp h (f.surjective y)
 
 /-- The pullback of a multiple of the fundamental cycle of an irreducible scheme vanishes away from
 the generic points of the source. -/
