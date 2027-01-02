@@ -34,10 +34,10 @@ subgroup `G` of index two in a group `L`, an element `s` of `L` outside `G`, `τ
 parameter of a unitary group.
 
 This file computes the group of the isometries of `Φ` that commute with `ρ`. Assume that the
-irreducible constituents of `ρ` are absolutely irreducible, as is automatic over an algebraically
-closed field, and list them as a paired family (`Representation.IsPairedFamily`): constituents `Mᵢ`
-paired with themselves, and pairs `(Pₗ, Qₗ)` of inequivalent constituents paired with each other.
-Then the group is
+irreducible constituents of `ρ` are absolutely irreducible, as is automatic for finite-dimensional
+`ρ` over an algebraically closed field, and list them as a paired family
+(`Representation.IsPairedFamily`): constituents `Mᵢ` paired with themselves, and pairs `(Pₗ, Qₗ)` of
+inequivalent constituents paired with each other. Then the group is
 
 `∏ i, Aut (Hom_G(Mᵢ, ρ), hᵢ) × ∏ l, GL (Hom_G(Pₗ, ρ))`,
 
