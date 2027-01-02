@@ -36,6 +36,8 @@ chromatic number: the bound holds for every `k` for which `Gᶜ` is `k`-colourab
   `card α` times its trace.
 * `SimpleGraph.lovaszTheta_le_card_of_coloring_compl`,
   `SimpleGraph.lovaszTheta_le_of_colorable_compl`: if `Gᶜ` is `k`-colourable, then `ϑ(G) ≤ k`.
+* `SimpleGraph.lovaszTheta_eq_indepNum_of_colorable_compl`: if `α(G)` cliques cover the vertices
+  of `G`, then `ϑ(G) = α(G)`.
 * `SimpleGraph.sum_inner_sq_le_lovaszTheta`: an orthonormal representation `u` of `Gᶜ` with a
   handle `c` gives the lower bound `∑ i, ⟪c, u i⟫ ^ 2 ≤ ϑ(G)`.
 * `SimpleGraph.card_le_lovaszTheta_mul_compl`: `n ≤ ϑ(G) * ϑ(Gᶜ)`.
@@ -163,6 +165,12 @@ is, if the vertices of `G` are covered by `k` cliques, then `ϑ(G) ≤ k`. Toget
 theorem lovaszTheta_le_of_colorable_compl {k : ℕ} (h : Gᶜ.Colorable k) : G.lovaszTheta ≤ k := by
   obtain ⟨C⟩ := h
   simpa using lovaszTheta_le_card_of_coloring_compl C
+
+/-- **The collapsed sandwich.** If the vertices of `G` are covered by `α(G)` cliques, then
+`ϑ(G) = α(G)`. -/
+theorem lovaszTheta_eq_indepNum_of_colorable_compl (h : Gᶜ.Colorable G.indepNum) :
+    G.lovaszTheta = G.indepNum :=
+  (lovaszTheta_le_of_colorable_compl h).antisymm G.indepNum_le_lovaszTheta
 
 /-- **An orthonormal representation of the complement bounds `ϑ` from below.** Let `u i` be
 vectors of norm at most `1` with `⟪u i, u j⟫ = 0` whenever `i` and `j` are adjacent in `G` (for

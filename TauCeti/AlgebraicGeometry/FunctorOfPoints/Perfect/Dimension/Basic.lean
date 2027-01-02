@@ -225,6 +225,12 @@ theorem dimension_nonneg_iff : 0 ≤ dimension F ↔
   push Not
   rfl
 
+/-- If the dimension of `F` is not `⊥`, then `k` has characteristic `p`. Otherwise there are no
+nonzero perfect `k`-algebras of characteristic `p`. -/
+theorem charP_of_dimension_ne_bot (h : dimension F ≠ ⊥) : CharP k p := by
+  rw [ne_eq, dimension_eq_bot_iff, ← pointSet.isEmpty_iff, not_isEmpty_iff] at h
+  exact h.some.charP
+
 /-- If `f : G ⟶ F` is surjective on points, then `F` has at most the dimension of `G`. -/
 theorem dimension_le_of_map_surjective (f : G ⟶ F) (hf : Function.Surjective (pointSet.map f)) :
     dimension F ≤ dimension G :=

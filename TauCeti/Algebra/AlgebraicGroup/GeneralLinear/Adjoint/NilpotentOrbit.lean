@@ -73,12 +73,8 @@ theorem finrank_range_ad_add_sum_sq_conjugate_parts
           (· ^ 2)).sum =
       n * n := by
   let := LieRing.ofAssociativeRing (A := Matrix (Fin n) (Fin n) k)
-  let e := (Derivation.cotangentDualLieEquiv (R := k) (H := coordinateHopfAlgebra k n)).trans
-    (tangentLieEquivMatrix (R := k) (B := k) n)
-  have he : e x = cotangentDualMatrixEquiv x := by
-    rw [LieEquiv.trans_apply, tangentLieEquivMatrix_apply, Derivation.cotangentDualLieEquiv_apply,
-      ← cotangentDualMatrixEquiv_apply]
-  rw [← e.finrank_range_ad_apply x, he]
+  rw [← (cotangentDualMatrixLieEquiv k n).finrank_range_ad_apply x,
+    cotangentDualMatrixLieEquiv_apply]
   simpa only [Fintype.card_fin, sq] using
     (cotangentDualMatrixEquiv x).finrank_range_ad_add_sum_sq_conjugate_parts hx
 

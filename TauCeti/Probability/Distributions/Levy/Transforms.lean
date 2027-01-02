@@ -19,7 +19,9 @@ The Lévy law with location `m` and positive scale `c` has exponential moments e
 
 `M(t) = exp (m t - √(-2 c t))`,
 
-and its cumulant-generating function is `m t - √(-2 c t)`.
+and its cumulant-generating function is `m t - √(-2 c t)`. In terms of the density this is the
+Laplace transform `∫ levyPDFReal m c x * exp (t x) dx = exp (m t - √(-2 c t))`
+(`integrable_levyPDFReal_mul_exp`, `integral_levyPDFReal_mul_exp`).
 
 For `t < 0`, the standard Lévy density reweighted by `exp (t x)` is `exp (-√(-2 t))` times the
 inverse Gaussian density with mean `1 / √(-2 t)` and shape `1`
@@ -77,6 +79,25 @@ is `m t - √(-2 c t)` on its exponential-integrability domain `t ≤ 0`. -/
 theorem cgf_id_levyMeasure (hc : 0 < c) (m : ℝ) (ht : t ≤ 0) :
     cgf id (levyMeasure m c) t = m * t - √(-2 * c * t) := by
   rw [cgf, mgf_id_levyMeasure hc m ht, log_exp]
+
+/-- **The Laplace transform of the Lévy density.** For a positive scale `c` and `t ≤ 0`,
+`∫ levyPDFReal m c x * exp (t x) dx = exp (m t - √(-2 c t))`. -/
+theorem integral_levyPDFReal_mul_exp (hc : 0 < c) (m : ℝ) (ht : t ≤ 0) :
+    ∫ x, levyPDFReal m c x * exp (t * x) = exp (m * t - √(-2 * c * t)) := by
+  rw [← mgf_id_levyMeasure hc m ht, mgf, levyMeasure_eq_withDensity,
+    funext (levyPDF_eq_ofReal m c), TauCeti.MeasureTheory.integral_withDensity_ofReal
+      (measurable_levyPDFReal m c).aemeasurable (ae_of_all _ (levyPDFReal_nonneg m c))]
+  simp only [id_eq, smul_eq_mul]
+
+/-- For `t ≤ 0`, the Lévy density times `exp (t x)` is integrable. At a nonpositive scale the
+density vanishes identically. -/
+theorem integrable_levyPDFReal_mul_exp (m : ℝ) (ht : t ≤ 0) :
+    Integrable (fun x ↦ levyPDFReal m c x * exp (t * x)) := by
+  rcases le_or_gt c 0 with hc | hc
+  · simp [levyPDFReal_of_nonpos hc]
+  exact Integrable.of_integral_ne_zero (by
+    rw [integral_levyPDFReal_mul_exp hc m ht]
+    exact Real.exp_ne_zero _)
 
 section RandomVariables
 

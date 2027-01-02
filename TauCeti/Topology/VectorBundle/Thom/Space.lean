@@ -319,13 +319,15 @@ def _root_.Homeomorph.thomSpaceCongr (e : TotalSpace F' E' ≃ₜ TotalSpace F E
   TopCat.homeoOfIso
     { hom := e.toContinuousMap.thomSpaceMap he
       inv := e.symm.toContinuousMap.thomSpaceMap he'
-      hom_inv_id := by
-        rw [← ContinuousMap.thomSpaceMap_comp, ← ContinuousMap.thomSpaceMap_id]
+      -- The norm conditions are stated for the values of `e`, which are those of the bundled map by
+      -- definition, so the composition law is applied as a term.
+      hom_inv_id := (ContinuousMap.thomSpaceMap_comp _ he' _ he).symm.trans <| by
+        rw [← ContinuousMap.thomSpaceMap_id]
         congr 1
         ext1 v
         exact e.symm_apply_apply v
-      inv_hom_id := by
-        rw [← ContinuousMap.thomSpaceMap_comp, ← ContinuousMap.thomSpaceMap_id]
+      inv_hom_id := (ContinuousMap.thomSpaceMap_comp _ he _ he').symm.trans <| by
+        rw [← ContinuousMap.thomSpaceMap_id]
         congr 1
         ext1 v
         exact e.apply_symm_apply v }
@@ -339,7 +341,7 @@ variable (e : TotalSpace F' E' ≃ₜ TotalSpace F E) (he : ∀ v, ‖(e v).snd�
 `(TopCat.isoOfHomeo (e.thomSpaceCongr he)).hom`. -/
 @[simp]
 theorem _root_.Homeomorph.ofHom_thomSpaceCongr :
-    TopCat.ofHom (e.thomSpaceCongr he : C(thomSpace F' E', thomSpace F E)) =
+    TopCat.ofHom (e.thomSpaceCongr he).toContinuousMap =
       e.toContinuousMap.thomSpaceMap he :=
   (rfl)
 
