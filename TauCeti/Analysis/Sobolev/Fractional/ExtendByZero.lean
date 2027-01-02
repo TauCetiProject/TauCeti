@@ -36,9 +36,14 @@ are extended by zero, and only the pieces meeting `∂Ω` need reflection.
 
 ## Main statements
 
+* `TauCeti.slobodeckijEnergy_le_restrict_add_of_forall_lintegral_le`: the energy bound for any
+  measure `ν` with uniformly bounded kernel tails, `∫_{‖y - x‖ ≥ δ} ‖y - x‖ ^ -(d + s p) dν(y) ≤ C`
+  for every `x`, with the constant `2 C`.
 * `TauCeti.slobodeckijEnergy_le_restrict_add_of_cthickening_subset`: the energy bound above, for
   functions on a normed space with a translation-invariant measure `μ`, and more generally for
   the energy for any measure `ν ≤ μ`, such as `μ` restricted to an open set.
+* `TauCeti.slobodeckijEnergy_le_restrict_add_measure_univ`: the same bound for the energy for
+  any measure `ν`, with the constant `2 δ ^ -(d + s p) ν(E)`.
 * `TauCeti.slobodeckijEnergy_extendByZeroLpₗᵢ_le`: the same bound for the extension by zero
   `TauCeti.extendByZeroLpₗᵢ` of an `Lᵖ(Ω)` class to a larger set.
 * `TauCeti.extendByZeroLpₗᵢ_mem_fractionalSobolevSet`: for `s > 0`, an element of `W^{s,p}(Ω)`
@@ -101,29 +106,30 @@ end Pointwise
 section Energy
 
 variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [SecondCountableTopology E] [NormedAddCommGroup X] {μ : Measure E} [SFinite μ]
-  [μ.IsAddRightInvariant] {s : ℝ} {p : ℝ≥0∞}
+  [OpensMeasurableSpace E] [MeasurableSub₂ E] [NormedAddCommGroup X] {s : ℝ} {p : ℝ≥0∞}
 
-omit [SFinite μ] in
-/-- **The energy of a function vanishing near the complement of `Ω`.** Let `f` vanish almost
-everywhere outside a set `K` whose closed `δ`-thickening lies in a set `Ω`. Then for every
-measure `ν ≤ μ`, the energy of `f` for `ν` exceeds its energy for `ν` restricted to `Ω` by at most
-`2 C_δ ∫ ‖f‖ᵖ dν`, where `C_δ = ∫_{‖h‖ ≥ δ} ‖h‖ ^ -(d + s p) dμ(h)`; this constant is finite when
-`s > 0`, `δ > 0` and `μ` is an additive Haar measure
-(`TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`). Taking `ν = μ` compares the energy on
-the whole space with the energy on `Ω`; taking `ν` the restriction of `μ` to a set `G` compares
-the energies on `G` and on `G ∩ Ω`. -/
-theorem slobodeckijEnergy_le_restrict_add_of_cthickening_subset (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {ν : Measure E} [SFinite ν] (hνμ : ν ≤ μ) {Ω K : Set E} {δ : ℝ} (hKΩ : cthickening δ K ⊆ Ω)
-    {f : E → X} (hf : AEStronglyMeasurable f ν) (hfK : ∀ᵐ x ∂ν, x ∉ K → f x = 0) :
+/-- **The energy of a function vanishing near the complement of `Ω`, for a measure with uniformly
+bounded kernel tails.** Let `f` vanish almost everywhere outside a set `K` whose closed
+`δ`-thickening lies in a set `Ω`, and let `C` bound the integrals
+`∫_{‖y - x‖ ≥ δ} ‖y - x‖ ^ -(d + s p) dν(y)` of the far-field kernel for every centre `x`. Then the
+energy of `f` for `ν` exceeds its energy for `ν` restricted to `Ω` by at most `2 C ∫ ‖f‖ᵖ dν`.
+`TauCeti.slobodeckijEnergy_le_restrict_add_of_cthickening_subset` and
+`TauCeti.slobodeckijEnergy_le_restrict_add_measure_univ` give such a `C` for measures below a
+translation-invariant one and for finite measures. Only the norm of `f` has to be measurable. -/
+theorem slobodeckijEnergy_le_restrict_add_of_forall_lintegral_le (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {ν : Measure E} {Ω K : Set E} {δ : ℝ} (hKΩ : cthickening δ K ⊆ Ω)
+    {f : E → X} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) ν) (hfK : ∀ᵐ x ∂ν, x ∉ K → f x = 0) {C : ℝ≥0∞}
+    (hC : ∀ x, ∫⁻ y, (ball (0 : E) δ)ᶜ.indicator
+      (fun h ↦ (‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹) (y - x) ∂ν ≤ C) :
     slobodeckijEnergy ν s p f ≤ slobodeckijEnergy (ν.restrict Ω) s p f +
-      2 * (∫⁻ h in (ball 0 δ)ᶜ, (‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹ ∂μ) *
-        ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂ν := by
+      2 * C * ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂ν := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [slobodeckijEnergy_def, Measure.prod_eq_zero_of_not_sfinite hν]
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   set q := p.toReal
   set r := (finrank ℝ E : ℝ) + s * q
-  set C := ∫⁻ h in (ball 0 δ)ᶜ, (‖h‖ₑ ^ r)⁻¹ ∂μ
-  set k : E → ℝ≥0∞ := (ball 0 δ)ᶜ.indicator fun h ↦ (‖h‖ₑ ^ r)⁻¹ with hk
+  set k : E → ℝ≥0∞ := (ball 0 δ)ᶜ.indicator fun h ↦ (‖h‖ₑ ^ r)⁻¹
   set G : E × E → ℝ≥0∞ := fun z ↦ ‖f z.1 - f z.2‖ₑ ^ q / ‖z.1 - z.2‖ₑ ^ r
   set A : E × E → ℝ≥0∞ := fun z ↦ k (z.2 - z.1) * ‖f z.1‖ₑ ^ q
   have hkm : Measurable k := (by fun_prop : Measurable fun h : E ↦ (‖h‖ₑ ^ r)⁻¹).indicator
@@ -134,25 +140,21 @@ theorem slobodeckijEnergy_le_restrict_add_of_cthickening_subset (hp0 : p ≠ 0) 
   have hAint : ∫⁻ z, A z ∂ν.prod ν ≤ C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν :=
     calc ∫⁻ z, A z ∂ν.prod ν ≤ ∫⁻ x, ∫⁻ y, k (y - x) * ‖f x‖ₑ ^ q ∂ν ∂ν := lintegral_prod_le _
       _ ≤ ∫⁻ x, C * ‖f x‖ₑ ^ q ∂ν := lintegral_mono fun x ↦ by
-          -- The far-field kernel integrates to at most `C` for `ν ≤ μ`.
           have hkx : Measurable fun y ↦ k (y - x) := hkm.comp (measurable_sub_const x)
           rw [lintegral_mul_const _ hkx]
           gcongr
-          calc ∫⁻ y, k (y - x) ∂ν ≤ ∫⁻ y, k (y - x) ∂μ := lintegral_mono' hνμ le_rfl
-            _ = C := by
-              rw [lintegral_sub_right_eq_self k x, hk,
-                lintegral_indicator measurableSet_ball.compl]
-      _ = C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν := lintegral_const_mul'' _ (hf.eNorm.pow_const q)
+          exact hC x
+      _ = C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν := lintegral_const_mul'' _ (hf.pow_const q)
   calc slobodeckijEnergy ν s p f = ∫⁻ z, G z ∂ν.prod ν := slobodeckijEnergy_def _ _ _ _
     _ ≤ ∫⁻ z, (Ω ×ˢ Ω).indicator G z + A z + A z.swap ∂ν.prod ν := lintegral_mono_ae hbound
     _ = ∫⁻ z, (Ω ×ˢ Ω).indicator G z ∂ν.prod ν + ∫⁻ z, A z ∂ν.prod ν +
           ∫⁻ z, A z.swap ∂ν.prod ν := by
         have hAm : AEMeasurable A (ν.prod ν) :=
           (hkm.comp (measurable_snd.sub measurable_fst)).aemeasurable.mul
-            (hf.comp_fst.eNorm.pow_const q)
+            (hf.comp_fst.pow_const q)
         have hAm' : AEMeasurable (fun z ↦ A z.swap) (ν.prod ν) :=
           (hkm.comp (measurable_fst.sub measurable_snd)).aemeasurable.mul
-            (hf.comp_snd.eNorm.pow_const q)
+            (hf.comp_snd.pow_const q)
         rw [lintegral_add_right' _ hAm', lintegral_add_right' _ hAm]
     _ ≤ slobodeckijEnergy (ν.restrict Ω) s p f + ∫⁻ z, A z ∂ν.prod ν + ∫⁻ z, A z ∂ν.prod ν := by
         rw [lintegral_prod_swap A, slobodeckijEnergy_def, Measure.prod_restrict]
@@ -161,6 +163,56 @@ theorem slobodeckijEnergy_le_restrict_add_of_cthickening_subset (hp0 : p ≠ 0) 
     _ ≤ slobodeckijEnergy (ν.restrict Ω) s p f + C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν +
           C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν := by gcongr
     _ = _ := by ring
+
+/-- **The energy of a function vanishing near the complement of `Ω`.** Let `f` vanish almost
+everywhere outside a set `K` whose closed `δ`-thickening lies in a set `Ω`. Then for every
+measure `ν ≤ μ`, the energy of `f` for `ν` exceeds its energy for `ν` restricted to `Ω` by at most
+`2 C_δ ∫ ‖f‖ᵖ dν`, where `C_δ = ∫_{‖h‖ ≥ δ} ‖h‖ ^ -(d + s p) dμ(h)`; this constant is finite when
+`s > 0`, `δ > 0` and `μ` is an additive Haar measure
+(`TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`). Taking `ν = μ` compares the energy on
+the whole space with the energy on `Ω`; taking `ν` the restriction of `μ` to a set `G` compares
+the energies on `G` and on `G ∩ Ω`. Only the norm of `f` has to be measurable. -/
+theorem slobodeckijEnergy_le_restrict_add_of_cthickening_subset [MeasurableAdd E] {μ : Measure E}
+    [μ.IsAddRightInvariant] (hp0 : p ≠ 0) (hp : p ≠ ∞) {ν : Measure E} (hνμ : ν ≤ μ)
+    {Ω K : Set E} {δ : ℝ} (hKΩ : cthickening δ K ⊆ Ω)
+    {f : E → X} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) ν) (hfK : ∀ᵐ x ∂ν, x ∉ K → f x = 0) :
+    slobodeckijEnergy ν s p f ≤ slobodeckijEnergy (ν.restrict Ω) s p f +
+      2 * (∫⁻ h in (ball 0 δ)ᶜ, (‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹ ∂μ) *
+        ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂ν := by
+  refine slobodeckijEnergy_le_restrict_add_of_forall_lintegral_le hp0 hp hKΩ hf hfK fun x ↦ ?_
+  -- The far-field kernel integrates to at most the constant for `ν ≤ μ`.
+  refine (lintegral_mono' hνμ le_rfl).trans_eq ?_
+  rw [lintegral_sub_right_eq_self (fun y ↦ (ball (0 : E) δ)ᶜ.indicator
+    (fun h ↦ (‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹) y) x,
+    lintegral_indicator measurableSet_ball.compl]
+
+/-- **The energy of a function vanishing near the complement of `Ω`, by total mass.** Let `f`
+vanish almost everywhere outside a set `K` whose closed `δ`-thickening lies in a set `Ω`. If the
+kernel exponent `d + s p` is nonnegative, the energy of `f` for a measure `ν` exceeds its energy for
+`ν` restricted to `Ω` by at most `2 δ ^ -(d + s p) ν(E) ∫ ‖f‖ᵖ dν`; the constant is finite when
+`δ > 0` and `ν` is finite. Unlike
+`TauCeti.slobodeckijEnergy_le_restrict_add_of_cthickening_subset` this needs no
+translation-invariant measure above `ν`, so it applies to surface measures. Only the norm of `f`
+has to be measurable. -/
+theorem slobodeckijEnergy_le_restrict_add_measure_univ (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    {ν : Measure E} {Ω K : Set E} {δ : ℝ}
+    (hr : 0 ≤ (finrank ℝ E : ℝ) + s * p.toReal) (hKΩ : cthickening δ K ⊆ Ω)
+    {f : E → X} (hf : AEMeasurable (fun x ↦ ‖f x‖ₑ) ν) (hfK : ∀ᵐ x ∂ν, x ∉ K → f x = 0) :
+    slobodeckijEnergy ν s p f ≤ slobodeckijEnergy (ν.restrict Ω) s p f +
+      2 * ((ENNReal.ofReal δ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹ * ν Set.univ) *
+        ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂ν := by
+  refine slobodeckijEnergy_le_restrict_add_of_forall_lintegral_le hp0 hp hKΩ hf hfK fun x ↦ ?_
+  rw [← lintegral_const]
+  refine lintegral_mono fun y ↦ ?_
+  by_cases hy : y - x ∈ (ball (0 : E) δ)ᶜ
+  · -- Outside the ball of radius `δ` the kernel is at most `δ ^ -(d + s p)`.
+    rw [Set.indicator_of_mem hy]
+    rw [Set.mem_compl_iff, mem_ball_zero_iff, not_lt] at hy
+    gcongr
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hy
+  · rw [Set.indicator_of_notMem hy]
+    exact zero_le
 
 end Energy
 
@@ -199,7 +251,7 @@ theorem slobodeckijEnergy_extendByZeroLpₗᵢ_le (hp : p ≠ ∞) {Ω U K : Set
     _ ≤ slobodeckijEnergy μ s p (Ω.indicator u) :=
         slobodeckijEnergy_mono_measure Measure.restrict_le_self _ _ _
     _ ≤ _ := slobodeckijEnergy_le_restrict_add_of_cthickening_subset hp0 hp le_rfl hKΩ
-        ((aestronglyMeasurable_indicator_iff₀ hΩ).2 (Lp.aestronglyMeasurable u)) hfK
+        ((aestronglyMeasurable_indicator_iff₀ hΩ).2 (Lp.aestronglyMeasurable u)).eNorm hfK
     _ = _ := by rw [slobodeckijEnergy_congr_ae (indicator_ae_eq_restrict hΩ), hnorm]
 
 end Lp

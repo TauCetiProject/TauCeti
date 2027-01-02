@@ -66,6 +66,8 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
 * `TauCeti.slobodeckijEnergy_add_rpow_le`: Minkowski's inequality for the seminorm `[f]_{s,p}`,
   and `TauCeti.slobodeckijEnergy_sum_rpow_le` for finite sums.
+* `TauCeti.lowerSemicontinuous_slobodeckijEnergy`: the energy of any exponent `p` is lower
+  semicontinuous on `L^q(μ; X)`, `1 ≤ q ≤ ∞`.
 * `TauCeti.enorm_add_slobodeckijEnergy_rpow_le_of_le`: bounds for the `Lᵖ` norm and the energy
   give a bound for `‖f‖ₚ + [f]_{s,p}`.
 * `TauCeti.FractionalSobolev.mem_range_toLp_iff`: the image of the fractional Sobolev space in
@@ -298,6 +300,32 @@ theorem slobodeckijEnergy_sum_rpow_le (hp : 1 ≤ p) (hp' : p ≠ ∞) {ι : Typ
     (fun g ↦ slobodeckijEnergy μ s p g ^ (1 / p.toReal)) (AEStronglyMeasurable · μ) ?_
     (fun _ _ hf hg ↦ slobodeckijEnergy_add_rpow_le hp hf hg) (fun _ _ hf hg ↦ hf.add hg) f hf
   simp [slobodeckijEnergy_def, ENNReal.zero_rpow_of_pos hq, hq]
+
+/-- **Fatou's lemma for the energy**: for every exponent `p`, the Gagliardo–Slobodeckij energy of
+exponent `p` is lower semicontinuous on `L^q(μ; X)`, `1 ≤ q ≤ ∞`. So a bound for the energy passes
+to `L^q` limits. -/
+theorem lowerSemicontinuous_slobodeckijEnergy {q : ℝ≥0∞} [Fact (1 ≤ q)] (s : ℝ) (p : ℝ≥0∞) :
+    LowerSemicontinuous fun f : Lp X q μ ↦ slobodeckijEnergy μ s p f := by
+  rcases eq_or_ne p.toReal 0 with hp | hp
+  · -- The energy does not depend on the function.
+    simpa only [slobodeckijEnergy_eq_of_toReal_eq_zero (g := 0) hp] using
+      lowerSemicontinuous_const
+  obtain ⟨hp0, hp'⟩ := (ENNReal.toReal_ne_zero (a := p)).1 hp
+  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp'
+  rw [lowerSemicontinuous_iff_isClosed_preimage]
+  refine fun c ↦ isSeqClosed_iff_isClosed.mp fun u v hu huv ↦ ?_
+  obtain ⟨n, -, hn⟩ := (tendstoInMeasure_of_tendsto_Lp huv).exists_seq_tendsto_ae
+  have henergy (f : Lp X q μ) : slobodeckijEnergy μ s p f ≤ c ↔
+      eLpNorm (fun z : E × E ↦ f z.1 - f z.2) p (slobodeckijMeasure μ s p) ≤ c ^ p.toReal⁻¹ := by
+    rw [slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp' (Lp.aestronglyMeasurable f),
+      ENNReal.le_rpow_inv_iff hq]
+  -- The difference fields converge almost everywhere, so their `Lᵖ` bound passes to the limit.
+  refine (henergy v).2 <| Lp.eLpNorm_le_of_ae_tendsto (u := atTop)
+    (.of_forall fun k ↦ (henergy _).1 (hu (n k)))
+    (fun k ↦ (Lp.aestronglyMeasurable _).slobodeckijMeasure_sub)
+    (Lp.aestronglyMeasurable v).slobodeckijMeasure_sub ?_
+  filter_upwards [ae_slobodeckijMeasure_fst_and_snd hn] with z hz
+  exact hz.1.sub hz.2
 
 end Energy
 

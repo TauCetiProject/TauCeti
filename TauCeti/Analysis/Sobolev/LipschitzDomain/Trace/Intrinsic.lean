@@ -340,6 +340,7 @@ theorem W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae (hp : p ≠ ⊤)
       fun x => ψ x * W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u x :=
   W1p.apply_contDiffSMul_ae_of_denseRange (ContinuousLinearMap.continuous _)
     (W1p.denseRange_restrictL_ofTestFunctionₗ_top_of_isLipschitzDomain hp hΩ hb)
+    aemeasurable_id
     (fun _ _ hf hu => W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb hf hu)
     hψ hψM hgM u
 

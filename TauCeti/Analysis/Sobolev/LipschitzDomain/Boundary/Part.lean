@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.DiamFrontier
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Boundary.Chart
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Trace.Epigraph.AdmissibleBoundaryPart
 import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.AddHaar
@@ -193,7 +194,7 @@ theorem W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart (hp : p ≠ (�
       (hc.isLipschitzChart.isLipschitzChartWith hφ) ψ hψ hψM hgM hs u y = 0 := by
   have h := hc.isLipschitzChart.isLipschitzChartWith hφ
   filter_upwards [W1p.lipschitzChartTrace_ae_eq_zero_of_frontierTrace_ae_eq_zero hp hΩ hb h hψ
-      hψM hgM hs hu, W1p.lipschitzChartTrace_ae_eq_zero_of_notMem hp hΩ hb h hψ hψM hgM hs u]
+      hψM hgM hs hu, W1p.lipschitzChartTrace_ae_eq_zero_of_notMem hp h hψ hψM hgM hs u]
     with y hyΓ hyC hyB
   -- Inside the cylinder the graph point over `y ∈ B` is the image of a point of `Γ`; outside it the
   -- local trace vanishes anyway.
@@ -503,35 +504,11 @@ private theorem frontierTrace_compAffineIsometryEquivL_ae_eq_zero [Nontrivial F]
   rw [Pi.zero_apply] at h2 ⊢
   rw [← h1, h2]
 
-omit [MeasurableSpace F] [BorelSpace F] in
-/-- **A boundary chart of a Lipschitz domain of a Euclidean space.** A bounded Lipschitz domain
-`U` with nonempty frontier is carried by an affine isometry `g` onto a bounded Lipschitz domain `W`
-of the model space `ℝ × E'`, once `E'` has the inner product, finite dimension and Borel structure
-of its image in `F`. These structures are built in the proof, so this is stated as an eliminator,
-which carries a property `Q E'` of the fibre over to them. -/
-private theorem boundaryChart_elim (hU : (U : Set F).IsLipschitzDomain E')
-    (hb : Bornology.IsBounded (U : Set F)) (hne : (frontier (U : Set F)).Nonempty)
-    {Q : ∀ (E₀ : Type u) [NormedAddCommGroup E₀] [NormedSpace ℝ E₀], Prop} (hQ : Q E') {P : Prop}
-    (k : ∀ (E₀ : Type u) [NormedAddCommGroup E₀] [InnerProductSpace ℝ E₀] [FiniteDimensional ℝ E₀]
-      [MeasurableSpace E₀] [BorelSpace E₀], Q E₀ → ∀ (g : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E₀))
-      (W : Opens (WithLp 2 (ℝ × E₀))) (L : ℝ≥0),
-      (W : Set (WithLp 2 (ℝ × E₀))).IsLipschitzDomainWith L →
-      Bornology.IsBounded (W : Set (WithLp 2 (ℝ × E₀))) →
-      (W : Set (WithLp 2 (ℝ × E₀))) = g.symm ⁻¹' U → P) : P := by
-  obtain ⟨g, L, hL⟩ := hU.exists_isLipschitzDomainWith_image hb hne
-  -- Give `E'` the inner product, finite dimension and Borel structure of its image in `F`.
-  let e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × E') := g.linearIsometryEquiv
-  let _ : InnerProductSpace ℝ E' := .ofLinearIsometry e.symmInr
-  have _ : FiniteDimensional ℝ E' := e.finiteDimensional_snd
-  let _ : MeasurableSpace E' := borel E'
-  have _ : BorelSpace E' := ⟨rfl⟩
-  exact k E' hQ g ⟨g '' (U : Set F), ((isLipschitzDomainWith_iff _ _).1 hL).1⟩ L hL
-    (g.lipschitzWith.isBounded_image hb) (g.toHomeomorph.image_eq_preimage_symm _)
-
 /-- **Transport of a trace characterization from the model space.** On a bounded Lipschitz domain
 `U` of a Euclidean space and for `p < ∞`, `u ∈ W^{1,p}_{Γ'}(U)` whenever its trace vanishes almost
 everywhere on `Γ'`, provided that in the coordinates of every boundary chart `g` of `U` (as in
-`boundaryChart_elim`), zero model-space trace on `g Γ'` gives vanishing on `g Γ'`. -/
+`Set.IsLipschitzDomain.boundaryChart_elim`), zero model-space trace on `g Γ'` gives vanishing on
+`g Γ'`. -/
 private theorem mem_w1pVanishingOnSubmodule_of_frontierTraceOfIsLipschitzDomain_ae_eq_zero
     [Nontrivial F] (hp : p ≠ (∞ : ℝ≥0∞)) (hU : (U : Set F).IsLipschitzDomain E')
     (hb : Bornology.IsBounded (U : Set F))
@@ -558,7 +535,7 @@ private theorem mem_w1pVanishingOnSubmodule_of_frontierTraceOfIsLipschitzDomain_
     have hUe := hb.eq_empty_of_frontier_eq_empty hfr
     rw [show u = 0 from W1p.ext_value (Lp.ext (by simp [hUe, Filter.EventuallyEq]))]
     exact zero_mem _
-  refine boundaryChart_elim hU hb hne hQ fun E₀ _ _ _ _ _ hQ₀ g W L hL hbW hWU => ?_
+  refine hU.boundaryChart_elim hb hne hQ fun E₀ _ _ _ _ _ hQ₀ g W L hL hbW hWU => ?_
   -- In the coordinates of `g`, the model-space hypothesis applies to `u ∘ g⁻¹` and `g Γ'`.
   rw [← W1p.compAffineIsometryEquivL_mem_w1pVanishingOnSubmodule_iff g.symm hWU]
   exact H E₀ hQ₀ g W L hL hbW hWU _

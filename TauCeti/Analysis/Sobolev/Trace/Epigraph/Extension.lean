@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Trace.Epigraph.Basic
+import TauCeti.Analysis.Sobolev.W1p.Density
 
 /-!
 # Sobolev extension above a graph
@@ -15,7 +16,9 @@ coordinates gives a bounded extension from `W^{1,p}(normalEpigraph φ)` to the w
 Euclidean product, for every `1 ≤ p ≤ ∞`. The extension agrees with the original
 function above the graph and with its reflection `(t, y) ↦ (2φ(y) - t, y)` below it.
 Restriction back to the epigraph is a left inverse, and the extension has norm at most
-`2 * (1 + K)²`.
+`2 * (1 + K)²`. Since restriction is onto, restrictions of test functions on the whole space are
+dense in `W^{1,p}(normalEpigraph φ)` for `p < ∞`
+(`TauCeti.W1p.denseRange_restrictL_ofTestFunctionₗ_normalEpigraph`).
 
 This is the graph-domain model used in constructing extension operators by boundary
 charts and partitions of unity. It uses the graph-flattening Sobolev equivalence and
@@ -34,7 +37,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Set TopologicalSpace
-open scoped ENNReal NNReal
+open scoped Distributions ENNReal NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {φ : C(E, ℝ)} {K : ℝ≥0} {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -154,6 +157,16 @@ theorem W1p.restrictL_normalEpigraphExtensionL (hφ : LipschitzWith K φ)
     ae_restrict_of_ae (W1p.value_normalEpigraphExtensionL_ae hφ u),
     ae_restrict_mem (normalEpigraph φ).isOpen.measurableSet] with x h1 h2 hx
   rw [h1, h2, ite_eq_left ((mem_normalEpigraph φ x).mp hx)]
+
+/-- **Density of functions smooth up to a Lipschitz graph.** For `p < ∞`, the restrictions to the
+region above the graph of a Lipschitz function of test functions on the whole space are dense in
+`W^{1,p}` of that region. -/
+theorem W1p.denseRange_restrictL_ofTestFunctionₗ_normalEpigraph (hp : p ≠ ∞)
+    (hφ : LipschitzWith K φ) :
+    DenseRange fun χ : 𝓓((⊤ : Opens (WithLp 2 (ℝ × E))), ℝ) =>
+      W1p.restrictL (le_top : normalEpigraph φ ≤ ⊤) (W1p.ofTestFunctionₗ volume ⊤ p χ) :=
+  (Function.RightInverse.surjective (W1p.restrictL_normalEpigraphExtensionL hφ)).denseRange.comp
+    (W1p.denseRange_ofTestFunctionₗ_top hp) (W1p.restrictL le_top).continuous
 
 /-- The extension has the original weak gradient above the graph. Below the graph,
 the gradient at the reflected point is transformed by the adjoint derivatives of

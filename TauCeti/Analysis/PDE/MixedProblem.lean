@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.BoundaryPart
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.Boundary.Part
 import TauCeti.Analysis.InnerProductSpace.Variational.Lifting
 import TauCeti.Analysis.PDE.EnergyForm.Symmetry
 import TauCeti.Analysis.Variational.QuadraticEnergy

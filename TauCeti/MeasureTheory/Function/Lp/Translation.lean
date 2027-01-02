@@ -11,11 +11,12 @@ public import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 public import TauCeti.Topology.Instances.ENNReal
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.ContinuousPreimage
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.MeasureTheory.Function.LpSeminorm.FDeriv
@@ -109,6 +110,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   segments `[x, x + h]`, `x ∈ K`.
 * `ContDiff.lintegral_enorm_comp_add_sub_rpow_le`,
   `ContDiff.eLpNorm_comp_add_sub_le_mul_eLpNorm_fderiv`: the global translation estimate.
+* `ContDiff.lintegral_enorm_toLp_add_sub_rpow_le`: the translation estimate on a slice `{t} × E` of
+  a product `WithLp p (G × E)`, in terms of the full derivative on that slice.
 * `ContDiff.tendsto_eLpNorm_comp_add_sub`: continuity of translation in `Lᵖ` for a `C¹` function
   with `Lᵖ` derivative.
 * `ContDiff.eLpNorm_comp_add_add_sub_sub_le_mul_eLpNorm_fderiv_fderiv`: the second-order
@@ -893,6 +896,23 @@ theorem ContDiff.lintegral_enorm_comp_add_sub_rpow_le (hu : ContDiff ℝ 1 u) {r
     _ = ‖h‖ₑ ^ r * ∫⁻ x, ‖fderiv ℝ u x‖ₑ ^ r ∂mu := by
         simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hr0]
         rw [lintegral_mul_const' _ _ (by finiteness), mul_comm]
+
+/-- **The translation estimate on a slice**: the increment of a `C¹` function on `WithLp p (G × E)`
+under a translation by `h` of the second coordinate is, on the slice `{t} × E`, at most `‖h‖` times
+its derivative there, in `Lʳ`. -/
+theorem ContDiff.lintegral_enorm_toLp_add_sub_rpow_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : WithLp p (G × E) → F} (hu : ContDiff ℝ 1 u)
+    (t : G) {r : ℝ} (hr : 1 ≤ r) (h : E) :
+    ∫⁻ y, ‖u (WithLp.toLp p (t, y + h)) - u (WithLp.toLp p (t, y))‖ₑ ^ r ∂mu ≤
+      ‖h‖ₑ ^ r * ∫⁻ y, ‖fderiv ℝ u (WithLp.toLp p (t, y))‖ₑ ^ r ∂mu := by
+  have hg : ContDiff ℝ 1 (fun y : E ↦ u (WithLp.toLp p (t, y))) :=
+    hu.comp (WithLp.contDiff_toLp.comp (contDiff_const.prodMk contDiff_id))
+  refine (hg.lintegral_enorm_comp_add_sub_rpow_le (mu := mu) hr h).trans ?_
+  gcongr with y
+  rw [eNorm_le_iff_norm_le]
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun w ↦ ?_
+  rw [TauCeti.fderiv_comp_toLp_snd (hu.differentiable one_ne_zero _)]
+  simpa using (fderiv ℝ u (WithLp.toLp p (t, y))).le_opNorm (WithLp.toLp p (0, w))
 
 /-- **The local `Lᵖ` translation estimate**: for a `C¹` function and `1 ≤ p ≤ ∞`, if every
 segment `[x, x + h]` starting in `K` lies in the measurable set `T`, then

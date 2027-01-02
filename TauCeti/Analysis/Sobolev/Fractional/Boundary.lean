@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.Sobolev.Fractional.Basic
+import TauCeti.Analysis.Normed.Lp.ProdLp
 
 /-!
 # The boundary energy and fractional Sobolev classes on a boundary
@@ -39,6 +40,10 @@ gives Minkowski's inequality for the boundary energy.
 ## Main statements
 
 * `TauCeti.boundaryEnergy_congr_ae`: the boundary energy depends only on the `σ`-class of `g`.
+* `TauCeti.boundaryMeasure_withLp_real_prod`: on a product `ℝ × E` the surface measure is the
+  `dim E`-dimensional Euclidean Hausdorff measure restricted to the frontier.
+* `MeasureTheory.MemLp.toLp_mem_boundarySobolevSet_iff`: the class of a function lies in
+  `W^{s,p}(∂Ω)` exactly when its boundary energy is finite.
 * `TauCeti.boundaryEnergy_eq_slobodeckijEnergy`: for `0 < p < ∞`, an s-finite `σ` and an
   a.e. strongly measurable `g`, the boundary energy is a Gagliardo–Slobodeckij energy.
 * `TauCeti.boundaryEnergy_add_rpow_le`: Minkowski's inequality
@@ -85,6 +90,15 @@ def boundarySobolevSet {X : Type*} [NormedAddCommGroup X] (Ω : Set F) (s : ℝ)
 theorem boundaryMeasure_def (Ω : Set F) :
     boundaryMeasure Ω = (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω) :=
   (rfl)
+
+/-- On a product `WithLp q (ℝ × E)` the surface measure is `dim E`-dimensional Euclidean Hausdorff
+measure restricted to the frontier. -/
+theorem boundaryMeasure_withLp_real_prod {q : ℝ≥0∞} [Fact (1 ≤ q)] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (Ω : Set (WithLp q (ℝ × E))) :
+    boundaryMeasure Ω =
+      (μHE[finrank ℝ E] : Measure (WithLp q (ℝ × E))).restrict (frontier Ω) := by
+  rw [boundaryMeasure_def, WithLp.finrank_prod, finrank_self, Nat.add_sub_cancel_left]
 
 /-- For nonzero radius the surface measure of a ball is Euclidean Hausdorff measure
 restricted to its sphere. -/
@@ -174,6 +188,14 @@ theorem boundaryEnergy_congr_ae (h : f =ᵐ[boundaryMeasure Ω] g) :
   refine lintegral_congr_ae ?_
   filter_upwards [h] with y hy
   rw [hx, hy]
+
+/-- The class of an `Lᵖ(σ)` function lies in `W^{s,p}(∂Ω)` exactly when the function has finite
+boundary energy. -/
+@[simp]
+theorem _root_.MeasureTheory.MemLp.toLp_mem_boundarySobolevSet_iff
+    (hf : MemLp f p (boundaryMeasure Ω)) :
+    hf.toLp f ∈ boundarySobolevSet Ω s p ↔ boundaryEnergy Ω s p f ≠ ∞ := by
+  rw [mem_boundarySobolevSet_iff, boundaryEnergy_congr_ae hf.coeFn_toLp]
 
 variable [SecondCountableTopology F]
 

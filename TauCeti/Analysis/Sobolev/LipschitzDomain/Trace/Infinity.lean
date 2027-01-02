@@ -199,7 +199,7 @@ theorem W1p.norm_apply_le_of_restrictL_comp_eq_id
       (t := {x | ‖f x‖ ≤ ‖W1p.value u‖}) hbound).trans hc.closure_subset) hc
   apply Lp.norm_le_of_ae_bound_top (norm_nonneg _)
   filter_upwards [hT u f hf.continuous.continuousOn hu,
-    W1p.ae_mem_closure_of_forall_value_ae_eq hT] with x hx hxc
+    W1p.ae_mem_closure_of_forall_value_ae_eq (b := id) hT] with x hx hxc
   rw [hx]
   exact hclosure hxc
 

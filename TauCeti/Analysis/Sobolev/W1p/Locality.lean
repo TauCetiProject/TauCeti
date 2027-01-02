@@ -18,7 +18,8 @@ continuous; the second needs neither continuity nor linearity.
 
 * If `T` sends every function continuous on `closure Ω` to itself, and restrictions of test
   functions are dense in `W^{1,p}(Ω)`, then `T (ψ u) = ψ T u` for every smooth `ψ` bounded together
-  with its gradient on `Ω` (`TauCeti.W1p.apply_contDiffSMul_ae_of_denseRange`).
+  with its gradient on `Ω` (`TauCeti.W1p.apply_contDiffSMul_ae_of_denseRange`). The boundary values
+  may be read through a parametrization of the boundary, such as that of a graph.
 * If `T (ψ u) = ψ T u` for all such `ψ`, then `T` is **local**: `T u` on
   an open set `U` depends only on `u` on `Ω ∩ U` (`TauCeti.W1p.apply_ae_eq_of_value_ae_eq_inter`),
   and if `T` moreover sends functions continuous on `closure Ω` to themselves, then `T u = f` on `U`
@@ -62,13 +63,15 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] {σ : Measure F} {ψ : F → ℝ} {M : ℝ} {U : Set F}
 
 omit [FiniteDimensional ℝ F] in
-/-- **A boundary-value operator sees only `closure Ω`.** If `T` sends every `u` represented by a
-function `f` continuous on `closure Ω` to `f` almost everywhere for `σ`, then `σ` is carried by
-`closure Ω`. No continuity or linearity of `T` is used. -/
-theorem W1p.ae_mem_closure_of_forall_value_ae_eq {T : W1p mu Ω p → Lp ℝ q σ}
+/-- **A boundary-value operator sees only `closure Ω`.** Let `b : Y → F` be any map, for instance a
+parametrization of the boundary or the identity. If `T` sends every `u` represented by a function
+`f` continuous on `closure Ω` to `f ∘ b` almost everywhere for `ν`, then `b` takes values in
+`closure Ω` almost everywhere. No continuity or linearity of `T` is used. -/
+theorem W1p.ae_mem_closure_of_forall_value_ae_eq {Y : Type*} [MeasurableSpace Y] {ν : Measure Y}
+    {b : Y → F} {T : W1p mu Ω p → Lp ℝ q ν}
     (hT : ∀ (u : W1p mu Ω p) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
-      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f) :
-    ∀ᵐ x ∂σ, x ∈ closure (Ω : Set F) := by
+      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[ν] f ∘ b) :
+    ∀ᵐ y ∂ν, b y ∈ closure (Ω : Set F) := by
   classical
   -- The indicator of the complement of `closure Ω` and `0` both represent `0`.
   let f : F → ℝ := (closure (Ω : Set F))ᶜ.indicator 1
@@ -81,40 +84,43 @@ theorem W1p.ae_mem_closure_of_forall_value_ae_eq {T : W1p mu Ω p → Lp ℝ q �
     simp [f, subset_closure hx]
   have h := (hT 0 f hf h0).symm.trans
     (hT 0 0 continuousOn_const (W1p.value_zero_ae (mu := mu) (Omega := Ω) (p := p)))
-  filter_upwards [h] with x hx
+  filter_upwards [h] with y hy
   by_contra hc
-  simp [f, hc] at hx
+  simp [f, hc] at hy
 
 /-- **A boundary-value operator commutes with smooth bounded multiplication.** Let `T` be a
-continuous, not necessarily linear, map from `W^{1,p}(Ω)` to `L^q(σ)` that sends every `u`
-represented by a function `f` continuous on `closure Ω` to `f`; this forces `σ` to be carried by
-`closure Ω`. If the restrictions to `Ω` of test functions on the whole space are dense in
-`W^{1,p}(Ω)`, then
-`T (ψ u) = ψ T u` almost everywhere for `σ`, for every smooth `ψ` bounded together with its gradient
-on `Ω`. The trace operators of bounded Lipschitz domains are such operators. The density argument
-is adapted from the flat version `TauCeti.W1p.hyperplaneTrace_contDiffSMul_ae` in
+continuous, not necessarily linear, map from `W^{1,p}(Ω)` to `L^q(ν)`, for a measure `ν` on a space
+`Y` with a map `b : Y → F`, that sends every `u` represented by a function `f` continuous on
+`closure Ω` to `f ∘ b`; this forces `b` to take values in `closure Ω` almost everywhere. If the
+restrictions to `Ω` of test functions on the whole space are dense in `W^{1,p}(Ω)`, then
+`T (ψ u) = (ψ ∘ b) T u` almost everywhere for `ν`, for every smooth `ψ` bounded together with its
+gradient on `Ω`. The trace operators of bounded Lipschitz domains are such operators, with `b = id`,
+and so is the trace on a Lipschitz graph, with `b` the parametrization of the graph. The density
+argument is adapted from the flat version `TauCeti.W1p.hyperplaneTrace_contDiffSMul_ae` in
 `TauCeti.Analysis.Sobolev.Trace.Multiplication`. -/
-theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω p → Lp ℝ q σ}
-    (hTc : Continuous T)
+theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {Y : Type*} [MeasurableSpace Y]
+    {ν : Measure Y} {b : Y → F} {T : W1p mu Ω p → Lp ℝ q ν} (hTc : Continuous T)
     (hd : DenseRange fun φ : 𝓓((⊤ : Opens F), ℝ) =>
       W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p φ))
+    (hb : AEMeasurable b ν)
     (hT : ∀ (u : W1p mu Ω p) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
-      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f)
+      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[ν] f ∘ b)
     (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω p) :
-    T (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x := by
-  have hσ : ∀ᵐ x ∂σ, x ∈ closure (Ω : Set F) := W1p.ae_mem_closure_of_forall_value_ae_eq hT
+    T (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[ν] fun y => ψ (b y) * T u y := by
+  have hν : ∀ᵐ y ∂ν, b y ∈ closure (Ω : Set F) := W1p.ae_mem_closure_of_forall_value_ae_eq hT
   -- On `closure Ω`, `ψ` is still bounded by `M`.
-  have hB : MemLp ψ ∞ σ := memLp_top_of_bound hψ.continuous.aestronglyMeasurable M <|
-    hσ.mono fun x hx => closure_minimal (fun y hy => (Real.norm_eq_abs _).trans_le (hψM y hy))
+  have hB : MemLp (ψ ∘ b) ∞ ν := memLp_top_of_bound
+    (hψ.continuous.measurable.comp_aemeasurable hb).aestronglyMeasurable M <|
+    hν.mono fun x hx => closure_minimal (fun y hy => (Real.norm_eq_abs _).trans_le (hψM y hy))
       (isClosed_le hψ.continuous.norm continuous_const) hx
-  let S : Lp ℝ q σ →L[ℝ] Lp ℝ q σ :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).holderL σ ∞ q q (hB.toLp ψ)
-  have hS (f : Lp ℝ q σ) : S f =ᵐ[σ] fun x => ψ x * f x := by
-    filter_upwards [(ContinuousLinearMap.lsmul ℝ ℝ).coeFn_holder (r := q) (hB.toLp ψ) f,
-      hB.coeFn_toLp] with x hx hψx
-    simpa only [S, ContinuousLinearMap.holderL_apply_apply, hψx,
-      ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hx
+  let S : Lp ℝ q ν →L[ℝ] Lp ℝ q ν :=
+    (ContinuousLinearMap.lsmul ℝ ℝ).holderL ν ∞ q q (hB.toLp (ψ ∘ b))
+  have hS (f : Lp ℝ q ν) : S f =ᵐ[ν] fun y => ψ (b y) * f y := by
+    filter_upwards [(ContinuousLinearMap.lsmul ℝ ℝ).coeFn_holder (r := q) (hB.toLp (ψ ∘ b)) f,
+      hB.coeFn_toLp] with y hy hψy
+    simpa only [S, ContinuousLinearMap.holderL_apply_apply, hψy, Function.comp_apply,
+      ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hy
   -- Both sides are continuous in `u`, so it suffices to check restrictions of test functions.
   have heq : T (W1p.contDiffSMul ψ hψ hψM hgM u) = S (T u) := by
     refine hd.induction_on u (isClosed_eq ?_ ?_) fun φ => ?_
@@ -126,7 +132,7 @@ theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω 
       (Filter.EventuallyEq.trans (W1p.value_contDiffSMul_ae hψ hψM hgM _)
         (Filter.EventuallyEq.rfl.smul hφ))).trans ?_
     exact ((hS _).trans (Filter.EventuallyEq.rfl.mul (hT _ _ φ.continuous.continuousOn hφ))).symm
-  exact (Filter.EventuallyEq.of_eq (congrArg (fun f : Lp ℝ q σ => (f : F → ℝ)) heq)).trans
+  exact (Filter.EventuallyEq.of_eq (congrArg (fun f : Lp ℝ q ν => (f : Y → ℝ)) heq)).trans
     (hS _)
 
 /-- **Multiplication by a cutoff only sees the function on its support.** If `ψ` is supported in

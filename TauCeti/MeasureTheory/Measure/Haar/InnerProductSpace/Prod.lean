@@ -23,7 +23,10 @@ product measure on `U × V` (`MeasureTheory.integrable_comp_toLp_prod_iff`). It 
 theorem on `WithLp 2 (U × V)`: the integral of an integrable function is the iterated integral
 over the two factors, in either order
 (`MeasureTheory.Integrable.integral_eq_integral_integral_toLp` and
-`MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`). Through a linear isometry
+`MeasureTheory.Integrable.integral_eq_integral_integral_toLp_symm`). The lower integral over the
+half-space `{x | a < x.fst}` of `WithLp 2 (ℝ × V)` is the iterated integral over the distance
+`r > 0` from its boundary and the tangential variable
+(`AEMeasurable.setLIntegral_lt_fst_eq_lintegral_lintegral_toLp`). Through a linear isometry
 `e : Z ≃ WithLp 2 (U × V)`, an integral over `Z` is an integral over `U × V` for the product of
 the volumes (`LinearIsometryEquiv.integral_eq_integral_prod`). A tensor product
 `(x, y) ↦ g x • f y` of almost everywhere strongly measurable functions is almost everywhere
@@ -56,6 +59,7 @@ end MeasureTheory.MeasurePreserving
 namespace MeasureTheory
 
 open WithLp
+open scoped ENNReal
 
 variable {U V W : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
   [MeasurableSpace U] [BorelSpace U] [NormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -103,6 +107,31 @@ theorem integral_eq_integral_integral_toLp_symm (hf : Integrable f) :
     integral_prod_symm _ hf.comp_toLp_prod]
 
 end Integrable
+
+/-- **Tonelli's theorem on a half-space.** The integral over the half-space `(a, ∞) × V` of
+`WithLp 2 (ℝ × V)` in normal and tangential coordinates:
+`∫_{x₁ > a} F x = ∫_{r > 0} ∫ y, F (a + r, y)`. -/
+theorem _root_.AEMeasurable.setLIntegral_lt_fst_eq_lintegral_lintegral_toLp {a : ℝ}
+    {F : WithLp 2 (ℝ × V) → ℝ≥0∞} (hF : AEMeasurable F (volume.restrict {x | a < x.fst})) :
+    ∫⁻ x in {x | a < x.fst}, F x = ∫⁻ r in Set.Ioi 0, ∫⁻ y, F (toLp 2 (a + r, y)) := by
+  have hS : toLp 2 ⁻¹' {x : WithLp 2 (ℝ × V) | a < x.fst} = Set.Ioi a ×ˢ (Set.univ : Set V) := by
+    ext z; simp
+  have hemb := (MeasurableEquiv.toLp 2 (ℝ × V)).measurableEmbedding
+  have hvol := volume_preserving_toLp ℝ V
+  have hF' : AEMeasurable (fun z : ℝ × V ↦ F (toLp 2 z))
+      ((volume.prod volume).restrict (Set.Ioi a ×ˢ Set.univ)) := by
+    simpa only [hS, ← Measure.volume_eq_prod, Function.comp_def] using
+      hF.comp_quasiMeasurePreserving (hvol.restrict_preimage_emb hemb _).quasiMeasurePreserving
+  have ha : (fun r : ℝ ↦ a + r) ⁻¹' Set.Ioi a = Set.Ioi 0 := by ext r; simp
+  calc ∫⁻ x in {x | a < x.fst}, F x
+      = ∫⁻ z in Set.Ioi a ×ˢ Set.univ, F (toLp 2 z) ∂volume.prod volume := by
+        simp only [← hvol.setLIntegral_comp_preimage_emb hemb, hS, Measure.volume_eq_prod]
+    _ = ∫⁻ t in Set.Ioi a, ∫⁻ y, F (toLp 2 (t, y)) := by
+        simp only [setLIntegral_prod _ hF', Measure.restrict_univ]
+    _ = ∫⁻ r in Set.Ioi 0, ∫⁻ y, F (toLp 2 (a + r, y)) := by
+        rw [← ha]
+        exact ((measurePreserving_add_left volume a).setLIntegral_comp_preimage_emb
+          (measurableEmbedding_addLeft a) (fun t ↦ ∫⁻ y, F (toLp 2 (t, y))) _).symm
 
 end MeasureTheory
 

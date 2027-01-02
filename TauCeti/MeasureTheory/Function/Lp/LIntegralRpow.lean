@@ -62,6 +62,8 @@ covers comparing a function with its derivative.
 * `TauCeti.lintegral_rpow_rpow_min_le_add`: if `f ≤ h + g` pointwise with `h` a.e. measurable and
   `0 < r`, then with `s = min 1 r⁻¹` one has `(∫⁻ f ^ r) ^ s ≤ (∫⁻ h ^ r) ^ s + (∫⁻ g ^ r) ^ s`.
   Neither `f` nor `g` needs to be measurable.
+* `ContinuousLinearMap.lintegral_rpow_eNorm_apply_le`: for a bounded operator `T` into `Lᵖ`,
+  `1 ≤ p < ∞`, the operator-norm bound in integral form, `∫⁻ ‖T v x‖ₑ ^ p ≤ ‖T‖ₑ ^ p * ‖v‖ₑ ^ p`.
 -/
 
 public section
@@ -384,5 +386,19 @@ theorem lintegral_rpow_rpow_min_le_add {α : Type*} [MeasurableSpace α] {μ : M
     _ ≤ (∫⁻ x, h x ^ r ∂μ) ^ (1 / r) + (∫⁻ x, g x ^ r ∂μ) ^ (1 / r) := by
         gcongr with x
         exact tsub_le_iff_left.2 ((hule x).trans (hle x))
+
+/-- The operator-norm bound for a bounded semilinear operator `T` into `Lᵖ`, `1 ≤ p < ∞`, written as
+an integral: `∫⁻ ‖T v x‖ₑ ^ p ≤ ‖T‖ₑ ^ p * ‖v‖ₑ ^ p`. -/
+theorem _root_.ContinuousLinearMap.lintegral_rpow_eNorm_apply_le {𝕜 𝕜₂ α V F : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂] {τ : 𝕜 →+* 𝕜₂} [RingHomIsometric τ]
+    [MeasurableSpace α] {ν : Measure α} [SeminormedAddCommGroup V] [NormedSpace 𝕜 V]
+    [NormedAddCommGroup F] [NormedSpace 𝕜₂ F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (T : V →SL[τ] Lp F p ν) (hp : p ≠ ∞) (v : V) :
+    ∫⁻ x, ‖T v x‖ₑ ^ p.toReal ∂ν ≤ ‖T‖ₑ ^ p.toReal * ‖v‖ₑ ^ p.toReal := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rw [lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (Lp.aestronglyMeasurable _), ← Lp.eNorm_def,
+    ← ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg]
+  gcongr
+  exact T.le_opENorm v
 
 end TauCeti
