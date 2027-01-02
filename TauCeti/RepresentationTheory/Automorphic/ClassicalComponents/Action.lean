@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.RepresentationTheory.Isotypic
 import TauCeti.RepresentationTheory.Pi.GFinite
+import TauCeti.RepresentationTheory.Pi.Isotypic
 
 /-!
 # Classical components and the archimedean action

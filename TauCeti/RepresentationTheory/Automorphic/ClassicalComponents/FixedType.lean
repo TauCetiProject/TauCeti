@@ -14,15 +14,21 @@ public import TauCeti.RepresentationTheory.Automorphic.FixedType
 Let `G` be a Lie group and `D` a topological group. Passing from an automorphic form `f` on `G × D`
 to its classical components `x ↦ f (x, t i)` preserves the ideal of the centre of the enveloping
 algebra that kills `f` and the type of `f` under `K`. Conversely `f` has a given ideal and a given
-type if all its components do. So the equivalence
+type if its components at finitely many `t i` that meet every double coset do. So the equivalence
 `TauCeti.adelicSmoothFunctions.classicalAutomorphicEquiv` restricts to one between the automorphic
 forms of level `J`, ideal `𝔞` and type `σ` (`TauCeti.adelicSmoothFunctions.automorphicFormsOfType`)
 and the families of classical automorphic forms of ideal `𝔞` and type `σ`
 (`TauCeti.classicalAutomorphicFormsOfType`) for the arithmetic groups of the representatives.
 
-In particular the space on `G × D` is finite-dimensional exactly when all the classical spaces are.
-For one direction, from the classical spaces to the space on `G × D`, it is enough that `t` is
-finite and meets every double coset. This is the step by which Borel and Jacquet deduce the
+As in `TauCeti.adelicSmoothFunctions.classicalAutomorphicEquiv`, the comparison needs two conditions
+on the level `J`: polynomial reduction (`TauCeti.HasPolynomialReduction`) with a finite family `t`,
+and a constant `C` with `h (x, 1) ≤ C * h (x, u)` for all `x` and all `u ∈ J`. The second one,
+called the height condition below, holds if `J` is compact, by
+`TauCeti.GroupHeight.exists_forall_mem_mk_one_le`.
+
+If `J` is also open, the space on `G × D` is finite-dimensional exactly when all the classical
+spaces are. For one direction, from the classical spaces to the space on `G × D`, it is enough that
+`t` is finite and meets every double coset. This is the step by which Borel and Jacquet deduce the
 finiteness theorem for automorphic forms on an adelic group from the one for arithmetic groups.
 Neither finiteness theorem is proved here.
 
@@ -34,15 +40,17 @@ Neither finiteness theorem is proved here.
 
 * `TauCeti.adelicSmoothFunctions.mem_automorphicFormsOfType_iff_forall_slice`: a function of level
   `J` is an automorphic form with ideal `𝔞` and type `σ` exactly when its components are classical
-  automorphic forms with ideal `𝔞` and type `σ`.
+  automorphic forms with ideal `𝔞` and type `σ`, if polynomial reduction and the height condition
+  hold.
 * `TauCeti.adelicSmoothFunctions.mem_automorphicFormsOfType_iff_forall_slice_of_isCompact`: the same
   for a function of any level, if polynomial reduction holds for one compact level.
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType`: finiteness for the
   arithmetic groups implies finiteness on `G × D`.
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType_iff`: the two are
-  equivalent, if polynomial reduction holds.
-* `TauCeti.adelicSmoothFunctions.finrank_automorphicFormsOfType`: the dimension is the sum of the
-  dimensions of the classical spaces.
+  equivalent, if `J` is open and polynomial reduction and the height condition hold.
+* `TauCeti.adelicSmoothFunctions.finrank_automorphicFormsOfType`: under the hypotheses of the
+  equivalence, the dimension is the sum of the dimensions of the classical spaces, if these are
+  finite-dimensional.
 
 ## References
 
@@ -135,32 +143,51 @@ theorem mem_automorphicFormsOfType_iff_forall_slice_of_isCompact [ContinuousCons
     rw [← hd, slice_mul_mul hf hγ (s k) hu]
     exact smoothLeftTranslate_mem_isotypicComponent γ.1 (H k).2.2
 
+variable (I Γ K h J t σ) in
+/-- The components at the `t i` of the automorphic forms of a fixed type. -/
+private def classicalComponentsOfType (𝔞 : Ideal Z) :
+    automorphicFormsOfType I Γ K h.one_le J 𝔞 σ →ₗ[ℂ]
+      ((i : ι) → classicalAutomorphicFormsOfType I (componentSubgroup Γ J (t i)) K
+        h.restrictFst.one_le 𝔞 σ) :=
+  LinearMap.pi fun i ↦ (slice I G (t i)).toLinearMap.restrict fun _ hf ↦
+    slice_mem_classicalAutomorphicFormsOfType hf (t i)
+
+private theorem classicalComponentsOfType_injective {𝔞 : Ideal Z}
+    (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d) :
+    Function.Injective (classicalComponentsOfType I Γ K h J t σ 𝔞) := fun f g hfg ↦
+  Subtype.ext <| eq_of_forall_slice_eq ht (automorphicFormsOfType_le_leftInvariantLevel f.property)
+    (automorphicFormsOfType_le_leftInvariantLevel g.property) fun i ↦
+      congrArg Subtype.val (congrFun hfg i)
+
 variable [Finite ι] (hJ : IsOpen (J : Set D))
   (hJ' : ∃ C, ∀ x, ∀ u ∈ J, h (x, 1) ≤ C * h (x, u)) (ht : IsComponentSystem Γ J t)
   (hΓ : HasPolynomialReduction h Γ J t)
+
+include hJ hJ' ht hΓ in
+private theorem classicalComponentsOfType_surjective {𝔞 : Ideal Z} :
+    Function.Surjective (classicalComponentsOfType I Γ K h J t σ 𝔞) := by
+  intro m
+  let F := (classicalAutomorphicEquiv (I := I) K hJ hJ' ht hΓ).symm fun i ↦
+    ⟨m i, classicalAutomorphicFormsOfType_le_classicalAutomorphicForms (m i).property⟩
+  have hF (i : ι) : slice I G (t i) F = m i := slice_classicalAutomorphicEquiv_symm ..
+  refine ⟨⟨F, (mem_automorphicFormsOfType_iff_forall_slice hΓ hJ' F.property.2).mpr fun i ↦ ?_⟩,
+    funext fun i ↦ Subtype.ext (hF i)⟩
+  rw [hF]
+  exact (m i).property
 
 variable (K σ) in
 /-- **Classical and adelic automorphic forms of a fixed type.** Under the hypotheses of
 `TauCeti.adelicSmoothFunctions.classicalAutomorphicEquiv`, the map `f ↦ (x ↦ f (x, t i))_i`
 identifies the automorphic forms of level `J`, ideal `𝔞` and type `σ` with the families of classical
-automorphic forms of ideal `𝔞` and type `σ` for the arithmetic groups of the `t i`. -/
+automorphic forms of ideal `𝔞` and type `σ` for the arithmetic groups of the `t i`. It is the
+restriction of `TauCeti.adelicSmoothFunctions.classicalAutomorphicEquiv`. -/
 def classicalAutomorphicFormsOfTypeEquiv (𝔞 : Ideal Z) :
     automorphicFormsOfType I Γ K h.one_le J 𝔞 σ ≃ₗ[ℂ]
       ((i : ι) → classicalAutomorphicFormsOfType I (componentSubgroup Γ J (t i)) K
-        h.restrictFst.one_le 𝔞 σ) where
-  toFun f i := ⟨slice I G (t i) f, slice_mem_classicalAutomorphicFormsOfType f.property (t i)⟩
-  map_add' f g := funext fun i ↦ Subtype.ext (map_add (slice I G (t i)) f.val g.val)
-  map_smul' c f := funext fun i ↦ Subtype.ext (map_smul (slice I G (t i)) c f.val)
-  invFun m :=
-    let F := (classicalEquiv I Γ J t hJ ht).symm fun i ↦
-      ⟨m i, (mem_classicalAutomorphicFormsOfType.mp (m i).property).1.left⟩
-    ⟨F, (mem_automorphicFormsOfType_iff_forall_slice hΓ hJ' F.property).mpr fun i ↦ by
-      rw [slice_classicalEquiv_symm]; exact (m i).property⟩
-  left_inv f := Subtype.ext <| eq_of_forall_slice_eq ht.exists_mul_mul_eq
-    ((classicalEquiv I Γ J t hJ ht).symm _).property
-      (automorphicFormsOfType_le_leftInvariantLevel f.property)
-      fun i ↦ slice_classicalEquiv_symm hJ ht _ i
-  right_inv m := funext fun i ↦ Subtype.ext (slice_classicalEquiv_symm hJ ht _ i)
+        h.restrictFst.one_le 𝔞 σ) :=
+  .ofBijective (classicalComponentsOfType I Γ K h J t σ 𝔞)
+    ⟨classicalComponentsOfType_injective ht.exists_mul_mul_eq,
+      classicalComponentsOfType_surjective hJ hJ' ht hΓ⟩
 
 @[simp]
 theorem coe_classicalAutomorphicFormsOfTypeEquiv_apply {𝔞 : Ideal Z}
@@ -168,6 +195,14 @@ theorem coe_classicalAutomorphicFormsOfTypeEquiv_apply {𝔞 : Ideal Z}
     (classicalAutomorphicFormsOfTypeEquiv K σ hJ hJ' ht hΓ 𝔞 f i : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) =
       slice I G (t i) f :=
   (rfl)
+
+/-- The components of the form glued from `m` are the `m i`. -/
+@[simp]
+theorem slice_classicalAutomorphicFormsOfTypeEquiv_symm {𝔞 : Ideal Z}
+    (m : (i : ι) → classicalAutomorphicFormsOfType I (componentSubgroup Γ J (t i)) K
+      h.restrictFst.one_le 𝔞 σ) (i : ι) :
+    slice I G (t i) ((classicalAutomorphicFormsOfTypeEquiv K σ hJ hJ' ht hΓ 𝔞).symm m) = m i := by
+  rw [← coe_classicalAutomorphicFormsOfTypeEquiv_apply hJ hJ' ht hΓ, LinearEquiv.apply_symm_apply]
 
 /-- The form with components `m` is the function that `TauCeti.adelicSmoothFunctions.classicalEquiv`
 glues from `m`. Its values are given by
@@ -179,20 +214,16 @@ theorem coe_classicalAutomorphicFormsOfTypeEquiv_symm_apply {𝔞 : Ideal Z}
         adelicSmoothFunctions I G D) =
       (classicalEquiv I Γ J t hJ ht).symm fun i ↦
         ⟨m i, (mem_classicalAutomorphicFormsOfType.mp (m i).property).1.left⟩ :=
-  (rfl)
-
-/-- The components of the form glued from `m` are the `m i`. -/
-@[simp]
-theorem slice_classicalAutomorphicFormsOfTypeEquiv_symm {𝔞 : Ideal Z}
-    (m : (i : ι) → classicalAutomorphicFormsOfType I (componentSubgroup Γ J (t i)) K
-      h.restrictFst.one_le 𝔞 σ) (i : ι) :
-    slice I G (t i) ((classicalAutomorphicFormsOfTypeEquiv K σ hJ hJ' ht hΓ 𝔞).symm m) = m i := by
-  rw [← coe_classicalAutomorphicFormsOfTypeEquiv_apply hJ hJ' ht hΓ, LinearEquiv.apply_symm_apply]
+  eq_of_forall_slice_eq ht.exists_mul_mul_eq
+    (automorphicFormsOfType_le_leftInvariantLevel (Subtype.property _)) (Subtype.property _)
+    fun i ↦ by rw [slice_classicalAutomorphicFormsOfTypeEquiv_symm, slice_classicalEquiv_symm]
 
 omit [Finite ι] in
 include hJ hJ' ht hΓ in
-/-- The dimension of the space of automorphic forms of level `J`, ideal `𝔞` and type `σ` is the sum
-of the dimensions of the classical spaces. -/
+/-- Under the hypotheses of
+`TauCeti.adelicSmoothFunctions.classicalAutomorphicFormsOfTypeEquiv`, the dimension of the space of
+automorphic forms of level `J`, ideal `𝔞` and type `σ` is the sum of the dimensions of the classical
+spaces, if these are finite-dimensional. -/
 theorem finrank_automorphicFormsOfType [Fintype ι] {𝔞 : Ideal Z}
     [∀ i, FiniteDimensional ℂ (classicalAutomorphicFormsOfType I (componentSubgroup Γ J (t i)) K
       h.restrictFst.one_le 𝔞 σ)] :
@@ -213,21 +244,16 @@ theorem finiteDimensional_automorphicFormsOfType {𝔞 : Ideal Z}
     (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d)
     [∀ i, FiniteDimensional ℂ (classicalAutomorphicFormsOfType I (componentSubgroup Γ J (t i)) K
       h.restrictFst.one_le 𝔞 σ)] :
-    FiniteDimensional ℂ (automorphicFormsOfType I Γ K h.one_le J 𝔞 σ) := by
-  let s (i : ι) : automorphicFormsOfType I Γ K h.one_le J 𝔞 σ →ₗ[ℂ]
-      classicalAutomorphicFormsOfType I (componentSubgroup Γ J (t i)) K
-        h.restrictFst.one_le 𝔞 σ :=
-    (slice I G (t i)).toLinearMap.restrict fun _ hf ↦
-      slice_mem_classicalAutomorphicFormsOfType hf (t i)
-  refine FiniteDimensional.of_injective (LinearMap.pi s) fun f g hfg ↦ Subtype.ext ?_
-  exact eq_of_forall_slice_eq ht (automorphicFormsOfType_le_leftInvariantLevel f.property)
-    (automorphicFormsOfType_le_leftInvariantLevel g.property)
-    fun i ↦ congrArg Subtype.val (congrFun hfg i)
+    FiniteDimensional ℂ (automorphicFormsOfType I Γ K h.one_le J 𝔞 σ) :=
+  .of_injective _ (classicalComponentsOfType_injective ht)
 
 include hJ hJ' hΓ in
-/-- **Finiteness for the adelic group implies finiteness for arithmetic groups**, if polynomial
-reduction holds at the open level `J` with finitely many representatives. The element `d` need not
-be one of them. -/
+/-- **Finiteness for the adelic group implies finiteness for arithmetic groups.** Assume
+polynomial reduction at the open level `J` with finitely many representatives, and that the height
+of `(x, u)` bounds that of `(x, 1)` for `u ∈ J`, as it does for a compact level. If the automorphic
+forms of level `J`, ideal `𝔞` and type `σ` make up a finite-dimensional space, then so do the
+classical automorphic forms of ideal `𝔞` and type `σ` for the arithmetic group of any `d`. The
+element `d` need not be one of the representatives. -/
 theorem finiteDimensional_classicalAutomorphicFormsOfType {𝔞 : Ideal Z}
     [FiniteDimensional ℂ (automorphicFormsOfType I Γ K h.one_le J 𝔞 σ)] (d : D) :
     FiniteDimensional ℂ (classicalAutomorphicFormsOfType I (componentSubgroup Γ J d) K
@@ -250,9 +276,10 @@ theorem finiteDimensional_classicalAutomorphicFormsOfType {𝔞 : Ideal Z}
 
 include hJ hJ' hΓ in
 /-- **Finiteness for the adelic space is finiteness for all the classical spaces.** Assume
-polynomial reduction at the open level `J` with the finite family `t`. The automorphic forms of
-level `J`, ideal `𝔞` and type `σ` make up a finite-dimensional space exactly when, for each `t i`,
-the classical automorphic forms of ideal `𝔞` and type `σ` for its arithmetic group do. -/
+polynomial reduction at the open level `J` with the finite family `t`, and that the height of
+`(x, u)` bounds that of `(x, 1)` for `u ∈ J`, as it does for a compact level. The automorphic forms
+of level `J`, ideal `𝔞` and type `σ` make up a finite-dimensional space exactly when, for each
+`t i`, the classical automorphic forms of ideal `𝔞` and type `σ` for its arithmetic group do. -/
 theorem finiteDimensional_automorphicFormsOfType_iff {𝔞 : Ideal Z} :
     FiniteDimensional ℂ (automorphicFormsOfType I Γ K h.one_le J 𝔞 σ) ↔
       ∀ i, FiniteDimensional ℂ (classicalAutomorphicFormsOfType I (componentSubgroup Γ J (t i)) K
