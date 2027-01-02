@@ -27,7 +27,7 @@ automorphic forms are the `K`-finite vectors of this representation. So for an o
 boundaryless model the stage is a smooth representation of `G` on a Fréchet space, whose `K`-finite
 vectors are the automorphic forms of level `J` and exponent `N` annihilated by `𝔞`. It has moderate
 growth if the adjoint representation has moderate growth for the height
-(`TauCeti.UniformGrowthStage.exists_seminorm_smoothAutomorphicStageContRepresentation_le_pow`). No
+(`TauCeti.UniformGrowthStage.isOfModerateGrowth_smoothAutomorphicStageContRepresentation`). No
 finiteness of multiplicities is proved here.
 
 Density does not need the stability of `𝔞`, as the elements of `K` in the identity component of `G`

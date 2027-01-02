@@ -89,8 +89,8 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
   and an integrand `(x, y) ↦ f y * g (y⁻¹ * x) * h x` integrable on `G × G`. Without this
   integrability the two iterated integrals can differ.
 * `MeasureTheory.integral_mconvolution_smul`: integrating a vector-valued `F` against a convolution,
-  `∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν`, for s-finite `μ` and `ν`
-  and an integrable integrand on `G × G`.
+  `∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν`, for an s-finite `ν`, a
+  left-invariant s-finite `μ` and an integrable integrand on `G × G`.
 * `MeasureTheory.integral_mconvolution_smul_of_hasCompactSupport`: the same for a continuous
   vector-valued `F` and continuous compactly supported `f` and `g` on a topological group.
 
@@ -343,6 +343,23 @@ theorem mconvolution_map_op_apply [MeasurableMul G] [MeasurableInv G] [μ.IsMulL
     ← MulOpposite.op_mul, MulOpposite.unop_op]
   rw [inv_mul_cancel_right u y, mul_comm (f (y * u⁻¹)) (g u)]
 
+/-- Integrating a vector-valued function against a convolution, if the order of integration may be
+exchanged: the common part of `MeasureTheory.integral_mconvolution_smul` and
+`MeasureTheory.integral_mconvolution_smul_of_hasCompactSupport`. -/
+private theorem integral_mconvolution_smul_of_integral_swap [MeasurableMul G]
+    [μ.IsMulLeftInvariant] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
+    {F : G → E} (hswap : ∫ x, ∫ z, (f z * g (z⁻¹ * x)) • F x ∂ν ∂μ =
+      ∫ z, ∫ x, (f z * g (z⁻¹ * x)) • F x ∂μ ∂ν) :
+    ∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  simp_rw [mconvolution_def, ← integral_smul_const]
+  refine hswap.trans (integral_congr_ae (.of_forall fun z ↦ ?_))
+  -- Substitute `x = z * y` in the inner integral.
+  simpa only [inv_mul_cancel_left, mul_smul, integral_smul] using
+    (integral_mul_left_eq_self (μ := μ) (fun x ↦ (f z * g (z⁻¹ * x)) • F x) z).symm
+
 variable [SFinite μ] [SFinite ν]
 
 /-- **The transfer identity.** For the pairing `(u, v) ↦ ∫ u * v`, the operator
@@ -452,27 +469,19 @@ theorem integral_mconvolution (hf : Integrable f ν) (hg : Integrable g μ) :
     integral_map hshear.aemeasurable hfg]
 
 /-- **Integrating against a convolution**, for a function `F` with values in a normed space:
-`∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν`, if the integrand on
-`G × G` is integrable. For continuous compactly supported `f` and `g` and continuous `F` see
+`∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν`, for an s-finite measure `ν`
+and a left-invariant s-finite measure `μ`, if the integrand on `G × G` is integrable. The proof
+adapts Mathlib's `MeasureTheory.convolution_assoc'` to left-translate convolution on a possibly
+noncommutative group. For continuous compactly supported `f` and `g` and continuous `F` see
 `MeasureTheory.integral_mconvolution_smul_of_hasCompactSupport`. -/
 theorem integral_mconvolution_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedSpace ℝ E] {F : G → E}
     (hint : Integrable (fun p : G × G ↦ (f p.1 * g p.2) • F (p.1 * p.2)) (ν.prod μ)) :
     ∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
   have hs : Integrable (Function.uncurry fun x z ↦ (f z * g (z⁻¹ * x)) • F x) (μ.prod ν) := by
     simpa only [Function.comp_def, mul_inv_cancel_left, Function.uncurry_def] using
       (measurePreserving_prod_inv_mul_swap μ ν).integrable_comp_of_integrable hint
-  calc ∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ x, ∫ z, (f z * g (z⁻¹ * x)) • F x ∂ν ∂μ := by
-        simp_rw [mconvolution_def, ← integral_smul_const]
-    _ = ∫ z, ∫ x, (f z * g (z⁻¹ * x)) • F x ∂μ ∂ν := integral_integral_swap hs
-    _ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν := by
-      refine integral_congr_ae (.of_forall fun z ↦ ?_)
-      -- Substitute `x = z * y` in the inner integral.
-      simpa only [inv_mul_cancel_left, mul_smul, integral_smul] using
-        (integral_mul_left_eq_self (μ := μ) (fun x ↦ (f z * g (z⁻¹ * x)) • F x) z).symm
+  exact integral_mconvolution_smul_of_integral_swap (integral_integral_swap hs)
 
 /-- Pointwise associativity of convolution: for an s-finite measure `ν` on the first factor and
 a left-invariant s-finite measure `μ` on the second, under integrability of the triple product
@@ -516,24 +525,14 @@ theorem integral_mconvolution_smul_of_hasCompactSupport {E : Type*} [NormedAddCo
     (h'f : HasCompactSupport f) (hg : Continuous g) (h'g : HasCompactSupport g) {F : G → E}
     (hF : Continuous F) :
     ∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν := by
-  by_cases hE : CompleteSpace E
-  swap
-  · simp [integral_of_not_completeSpace hE]
   have hc : Continuous (Function.uncurry fun x z : G ↦ (f z * g (z⁻¹ * x)) • F x) := by
     fun_prop
   have hs : HasCompactSupport (Function.uncurry fun x z : G ↦ (f z * g (z⁻¹ * x)) • F x) :=
     TauCeti.hasCompactSupport_uncurry_of_inv_mul_mem h'f h'g fun _ _ hne ↦
       TauCeti.mem_tsupport_and_inv_mul_mem_tsupport hne (by intro h0; simp [h0])
         (by intro h0; simp [h0])
-  calc ∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ x, ∫ z, (f z * g (z⁻¹ * x)) • F x ∂ν ∂μ := by
-        simp_rw [mconvolution_def, ← integral_smul_const]
-    _ = ∫ z, ∫ x, (f z * g (z⁻¹ * x)) • F x ∂μ ∂ν :=
-      integral_integral_swap_of_hasCompactSupport hc hs
-    _ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν := by
-      refine integral_congr_ae (.of_forall fun z ↦ ?_)
-      -- Substitute `x = z * y` in the inner integral.
-      simpa only [inv_mul_cancel_left, mul_smul, integral_smul] using
-        (integral_mul_left_eq_self (μ := μ) (fun x ↦ (f z * g (z⁻¹ * x)) • F x) z).symm
+  exact integral_mconvolution_smul_of_integral_swap
+    (integral_integral_swap_of_hasCompactSupport hc hs)
 
 /-- Pointwise associativity of convolution for continuous compactly supported `f` and `g` and
 continuous `h` on a topological group, for a measure `ν` finite on compact sets and a

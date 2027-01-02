@@ -45,8 +45,8 @@ On a Banach space and for compactly supported smooth functions these are the ope
 * `ContRepresentation.map_schwartzIntegratedOperator`,
   `ContRepresentation.schwartzIntegratedOperator_mem`: compatibility with intertwining maps, and
   stability of closed invariant subspaces.
-* `ContRepresentation.apply_schwartzIntegratedOperator`,
-  `ContRepresentation.schwartzIntegratedOperator_apply_apply`: compatibility with translation.
+* `ContRepresentation.comp_schwartzIntegratedOperator`,
+  `ContRepresentation.schwartzIntegratedOperator_comp`: compatibility with translation.
 * `ContRepresentation.schwartzIntegratedOperator_convolution`: convolution acts by composition.
 * `ContRepresentation.tendsto_schwartzIntegratedOperator_smoothApproximateIdentity`,
   `ContRepresentation.dense_span_range_schwartzIntegratedOperator`,
@@ -180,8 +180,9 @@ theorem hasWeakIntegral_schwartzIntegratedOperator (Φ : LieSchwartzFunction I H
   hasWeakIntegral_schwartzAction hm hπ hH Φ v
 
 /-- A continuous functional takes `π(Φ) v` to the integral of a matrix coefficient. -/
-theorem strongDual_schwartzIntegratedOperator (ℓ : StrongDual ℂ V) (Φ : LieSchwartzFunction I H)
-    (v : V) : ℓ (schwartzIntegratedOperator hm hπ hH Φ v) = ∫ g, Φ g * ℓ (π g v) ∂μ := by
+theorem strongDual_apply_schwartzIntegratedOperator (ℓ : StrongDual ℂ V)
+    (Φ : LieSchwartzFunction I H) (v : V) :
+    ℓ (schwartzIntegratedOperator hm hπ hH Φ v) = ∫ g, Φ g * ℓ (π g v) ∂μ := by
   simpa using ((hasWeakIntegral_schwartzIntegratedOperator hm hπ hH Φ v).integral_apply ℓ).symm
 
 /-- **Continuity estimate**: for every continuous seminorm `p` there are a continuous seminorm `q`
@@ -230,29 +231,27 @@ theorem schwartzIntegratedOperator_apply_of_forall_eq (Φ : LieSchwartzFunction 
 
 /-! ### Translation -/
 
-/-- **Right translation**: `π(Φ) (π y v) = π(R_{y⁻¹} Φ) v` for a right-invariant measure, where
-`R_y Φ = Φ (· * y)`. -/
-theorem schwartzIntegratedOperator_apply_apply [MeasurableMul G] [μ.IsMulRightInvariant] (y : G)
-    (Φ : LieSchwartzFunction I H) (v : V) :
-    schwartzIntegratedOperator hm hπ hH Φ (π y v) =
-      schwartzIntegratedOperator hm hπ hH (rightTranslate y⁻¹ Φ) v :=
-  (hasWeakIntegral_schwartzIntegratedOperator hm hπ hH Φ (π y v)).unique ℂ <| by
-    simpa [mul_apply_eq_comp] using
-      (hasWeakIntegral_schwartzIntegratedOperator hm hπ hH (rightTranslate y⁻¹ Φ) v
-        ).comp_measurePreserving (φ := .mulRight y) (measurePreserving_mul_right μ y)
+/-- **Right translation.** If right translation by `y` preserves `μ`, for instance if `μ` is right
+invariant, then `π(Φ) ∘ π y = π(R_{y⁻¹} Φ)`, where `R_y Φ = Φ (· * y)`. -/
+theorem schwartzIntegratedOperator_comp {y : G} (hμ : MeasurePreserving (· * y) μ μ)
+    (Φ : LieSchwartzFunction I H) :
+    schwartzIntegratedOperator hm hπ hH Φ ∘L π y =
+      schwartzIntegratedOperator hm hπ hH (rightTranslate y⁻¹ Φ) :=
+  ContinuousLinearMap.ext fun v ↦
+    (hasWeakIntegral_schwartzIntegratedOperator hm hπ hH Φ (π y v)).unique ℂ <| by
+      simpa [mul_apply_eq_comp] using (hasWeakIntegral_schwartzIntegratedOperator hm hπ hH
+        (rightTranslate y⁻¹ Φ) v).comp_measurePreserving hμ
 
-variable [μ.IsMulLeftInvariant]
-
-/-- **Left translation**: `π y (π(Φ) v) = π(L_y Φ) v` for a left-invariant measure, where
-`L_y Φ = Φ (y⁻¹ * ·)`. -/
-theorem apply_schwartzIntegratedOperator [MeasurableMul G] (y : G) (Φ : LieSchwartzFunction I H)
-    (v : V) :
-    π y (schwartzIntegratedOperator hm hπ hH Φ v) =
-      schwartzIntegratedOperator hm hπ hH (leftTranslate y Φ) v :=
-  ((hasWeakIntegral_schwartzIntegratedOperator hm hπ hH Φ v).map (π y : V →L[ℂ] V)).unique ℂ <| by
-    simpa [mul_apply_eq_comp] using
-      (hasWeakIntegral_schwartzIntegratedOperator hm hπ hH (leftTranslate y Φ) v
-        ).comp_measurePreserving (φ := .mulLeft y) (measurePreserving_mul_left μ y)
+/-- **Left translation.** If left translation by `y` preserves `μ`, for instance if `μ` is left
+invariant, then `π y ∘ π(Φ) = π(L_y Φ)`, where `L_y Φ = Φ (y⁻¹ * ·)`. -/
+theorem comp_schwartzIntegratedOperator {y : G} (hμ : MeasurePreserving (y * ·) μ μ)
+    (Φ : LieSchwartzFunction I H) :
+    π y ∘L schwartzIntegratedOperator hm hπ hH Φ =
+      schwartzIntegratedOperator hm hπ hH (leftTranslate y Φ) :=
+  ContinuousLinearMap.ext fun v ↦ ((hasWeakIntegral_schwartzIntegratedOperator hm hπ hH Φ v).map
+    (π y : V →L[ℂ] V)).unique ℂ <| by
+      simpa [mul_apply_eq_comp] using (hasWeakIntegral_schwartzIntegratedOperator hm hπ hH
+        (leftTranslate y Φ) v).comp_measurePreserving hμ
 
 end Operator
 
@@ -306,10 +305,10 @@ theorem schwartzIntegratedOperator_convolution [FiniteDimensional ℝ E] [I.Boun
     ⟨h.integrable_apply ℓ, ?_⟩)
   simp only [map_smul, coe_convolution]
   rw [integral_mconvolution_smul (integrable_mul_smul_strongDual hm hπ hH ℓ Φ Ψ v)]
-  rw [ContinuousLinearMap.comp_apply, strongDual_schwartzIntegratedOperator]
+  rw [ContinuousLinearMap.comp_apply, strongDual_apply_schwartzIntegratedOperator]
   refine integral_congr_ae (.of_forall fun g ↦ ?_)
   simpa [mul_apply_eq_comp] using congrArg (Φ g * ·)
-    (strongDual_schwartzIntegratedOperator hm hπ hH (ℓ ∘L (π g : V →L[ℂ] V)) Ψ v).symm
+    (strongDual_apply_schwartzIntegratedOperator hm hπ hH (ℓ ∘L (π g : V →L[ℂ] V)) Ψ v).symm
 
 end Convolution
 

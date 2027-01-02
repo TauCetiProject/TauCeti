@@ -31,9 +31,6 @@ the adjoint action, and the smooth automorphic forms are the union of these subs
 
 ## Main results
 
-* `TauCeti.UniformGrowthStage.isOfModerateGrowth_contRepresentation`,
-  `TauCeti.UniformGrowthStage.isOfModerateGrowth_smoothAutomorphicStageContRepresentation`: the
-  stages are representations of moderate growth.
 * `TauCeti.UniformGrowthStage.toSmooth_schwartzIntegratedOperator_apply`: the integrated operator of
   a Schwartz function on a stage is an integral of right translates.
 * `TauCeti.adelicSmoothFunctions.schwartzAction_apply`: the integral formula for the action.
@@ -67,37 +64,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace UniformGrowthStage
 
-/-- The functions of uniform moderate growth with fixed level and exponent form a representation of
-moderate growth, if the matrix coefficients of the adjoint representation have moderate growth for
-the height. -/
-theorem isOfModerateGrowth_contRepresentation
-    (hAd : ∀ (X : GroupLieAlgebra I G) (l : GroupLieAlgebra I G →ₗ[ℝ] ℝ),
-      HasModerateGrowth H.restrictFst fun g ↦ l (Lie.tangentAd (I := I) g X)) :
-    (contRepresentation I H Γ J N).IsOfModerateGrowth H.restrictFst :=
-  isOfModerateGrowth_iff.2 fun _ hp ↦ by
-    simpa using exists_seminorm_contRepresentation_le_pow hAd hp
-
-/-- The functions of uniform moderate growth with fixed level and exponent form a representation of
-moderate growth, if the height dominates a homomorphism `ρ` to a normed algebra, for instance a
-matrix representation, whose differential at `1` is injective. -/
-theorem isOfModerateGrowth_contRepresentation_of_injective {R : Type*} [NormedRing R]
-    [NormedAlgebra ℝ R] (ρ : G →* R) (hρ : Injective (mvfderiv I ρ 1))
-    (hH : HasModerateGrowth H.restrictFst ρ) :
-    (contRepresentation I H Γ J N).IsOfModerateGrowth H.restrictFst :=
-  isOfModerateGrowth_iff.2 fun _ hp ↦ by
-    simpa using exists_seminorm_contRepresentation_le_pow_of_injective ρ hρ hH hp
-
-/-- The smooth automorphic forms of fixed level and exponent annihilated by a stable ideal `𝔞` of
-the centre form a representation of moderate growth, if the functions of uniform moderate growth
-do. -/
-theorem isOfModerateGrowth_smoothAutomorphicStageContRepresentation
-    {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
-    (h𝔞 : ∀ g, 𝔞.map (Lie.centerAd I G g) ≤ 𝔞)
-    (hm : (contRepresentation I H Γ J N).IsOfModerateGrowth H.restrictFst) :
-    (smoothAutomorphicStageContRepresentation H Γ J N h𝔞).IsOfModerateGrowth H.restrictFst :=
-  hm.of_isInducing (T := (smoothAutomorphicStage I H Γ J N 𝔞).subtype) .subtypeVal
-    fun g f ↦ by simp
-
 variable [SecondCountableTopology G] [MeasurableSpace G] [OpensMeasurableSpace G] {μ : Measure G}
   [CompleteSpace (UniformGrowthStage I H Γ J N)]
   (hm : (contRepresentation I H Γ J N).IsOfModerateGrowth H.restrictFst)
@@ -110,7 +76,7 @@ theorem toSmooth_schwartzIntegratedOperator_apply (Φ : LieSchwartzFunction I H.
     (toSmooth I H Γ J N (schwartzIntegratedOperator hm
       (continuous_apply_of_continuous_apply_prod continuous_contRepresentation) hμ Φ f)).val x =
       ∫ g, Φ g * (toSmooth I H Γ J N f).val (x * (g, 1)) ∂μ := by
-  rw [← evalCLM_apply, strongDual_schwartzIntegratedOperator]
+  rw [← evalCLM_apply, strongDual_apply_schwartzIntegratedOperator]
   simp only [evalCLM_apply, toSmooth_contRepresentation, rightTranslate_apply, Prod.mul_def]
 
 end UniformGrowthStage
@@ -141,8 +107,8 @@ theorem integrable_schwartz_mul_smoothAutomorphicForm [CompleteSpace E]
       H.restrictFst.nonneg
   refine Φ.integrable_mul_of_hasModerateGrowth hμ ?_
     ((hasModerateGrowth_of_mem_smoothAutomorphicForms H.one_le hf).comp h₂ H.restrictFst.nonneg)
-  exact ((contMDiff_slice f (x.2 * 1)).continuous.comp
-    (continuous_const.mul continuous_id)).aestronglyMeasurable
+  simp only [Prod.mul_def, mul_one]
+  exact ((contMDiff_slice f x.2).continuous.comp (continuous_const_mul x.1)).aestronglyMeasurable
 
 variable [I.Boundaryless] [IsTopologicalGroup G] [Finite (G ⧸ Subgroup.connectedComponentOfOne G)]
   [SecondCountableTopology G]
@@ -226,10 +192,13 @@ theorem schwartzAction_convolution [I.Boundaryless] [IsTopologicalGroup G]
   obtain ⟨J, N, 𝔞, -, g, -, rfl⟩ := mem_smoothAutomorphicForms_iff_exists_stage.1 hf
   have := completeSpace (H := H) (Γ := Γ) (N := N) (I := I) J.isOpen
   have h := coe_schwartzAction_toSmooth hAd hμ Ψ hf
+  -- `Ψ • f` is again the image of a vector of the stage.
+  have hmem := (schwartzAction Γ hAd hμ Ψ ⟨_, hf⟩).property
+  rw [h] at hmem
+  have hΨ : schwartzAction Γ hAd hμ Ψ ⟨_, hf⟩ = ⟨_, hmem⟩ := Subtype.ext h
   refine Subtype.ext ?_
-  rw [coe_schwartzAction_toSmooth, schwartzIntegratedOperator_convolution, LinearMap.comp_apply,
-    Subtype.ext (a2 := ⟨_, h ▸ (schwartzAction Γ hAd hμ Ψ ⟨_, hf⟩).property⟩) h,
-    coe_schwartzAction_toSmooth, ContinuousLinearMap.comp_apply]
+  rw [LinearMap.comp_apply, hΨ, coe_schwartzAction_toSmooth, coe_schwartzAction_toSmooth,
+    schwartzIntegratedOperator_convolution, ContinuousLinearMap.comp_apply]
 
 end adelicSmoothFunctions
 

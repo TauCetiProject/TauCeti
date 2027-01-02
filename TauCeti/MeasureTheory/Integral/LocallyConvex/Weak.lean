@@ -100,8 +100,8 @@ protected theorem add (h : HasWeakIntegral f μ v) (h' : HasWeakIntegral f' μ v
 ring `𝕜` whose action is compatible with the real one, such as `ℂ`. -/
 protected theorem map {𝕜 : Type*} [Semiring 𝕜] [Module 𝕜 E] [Module 𝕜 F]
     [LinearMap.CompatibleSMul E F ℝ 𝕜] (h : HasWeakIntegral f μ v) (T : E →L[𝕜] F) :
-    HasWeakIntegral (fun x ↦ T (f x)) μ (T v) :=
-  fun ℓ ↦ h (ℓ ∘L T.restrictScalars ℝ)
+    HasWeakIntegral (fun x ↦ T (f x)) μ (T v) := fun ℓ ↦ by
+  simpa using h (ℓ ∘L T.restrictScalars ℝ)
 
 protected theorem const_smul {R : Type*} [Monoid R] [DistribMulAction R E] [SMulCommClass R ℝ E]
     [ContinuousConstSMul R E] (h : HasWeakIntegral f μ v) (c : R) :
@@ -109,19 +109,20 @@ protected theorem const_smul {R : Type*} [Monoid R] [DistribMulAction R E] [SMul
   h.map (𝕜 := ℝ) ⟨DistribSMul.toLinearMap ℝ E c, continuous_const_smul c⟩
 
 protected theorem neg [IsTopologicalAddGroup E] (h : HasWeakIntegral f μ v) :
-    HasWeakIntegral (-f) μ (-v) :=
-  h.map (-ContinuousLinearMap.id ℝ E)
+    HasWeakIntegral (-f) μ (-v) := by
+  simpa [Pi.neg_def] using h.map (-ContinuousLinearMap.id ℝ E)
 
 protected theorem sub [IsTopologicalAddGroup E] (h : HasWeakIntegral f μ v)
     (h' : HasWeakIntegral f' μ v') : HasWeakIntegral (f - f') μ (v - v') := by
   simpa only [sub_eq_add_neg] using h.add h'.neg
 
-/-- **Change of variables** along a measurable equivalence which preserves the measure. -/
+/-- **Change of variables** along a measure preserving map. -/
 theorem comp_measurePreserving {Y : Type*} [MeasurableSpace Y] {ν : Measure Y}
-    (h : HasWeakIntegral f μ v) {φ : Y ≃ᵐ X} (hφ : MeasurePreserving φ ν μ) :
+    (h : HasWeakIntegral f μ v) {φ : Y → X} (hφ : MeasurePreserving φ ν μ) :
     HasWeakIntegral (fun y ↦ f (φ y)) ν v := fun ℓ ↦
-  ⟨(hφ.integrable_comp_emb φ.measurableEmbedding).2 (h ℓ).1,
-    (hφ.integral_comp' fun x ↦ ℓ (f x)).trans (h ℓ).2⟩
+  ⟨hφ.integrable_comp_of_integrable (h ℓ).1, by
+    rw [← (h ℓ).2, ← hφ.map_eq, integral_map hφ.aemeasurable
+      (hφ.map_eq.symm ▸ (h ℓ).1.aestronglyMeasurable)]⟩
 
 /-- A continuous linear map `T` into a Banach space takes the weak integral of `f` to the Bochner
 integral of `T ∘ f`, if the latter function is integrable. -/
