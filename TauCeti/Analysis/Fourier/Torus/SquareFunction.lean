@@ -70,10 +70,11 @@ on the torus.
   `‖(∑ⱼ |Δⱼ f|²)^{1/2}‖_p ‖g‖_q`.
 * **All of `Lᵖ(𝕋ᵈ)`.** The functions of `Lᵖ(𝕋ᵈ)` that also lie in `L²(𝕋ᵈ)` are dense in `Lᵖ(𝕋ᵈ)`
   (`MeasureTheory.Lp.dense_setOf_memLp`), and each block is bounded on `Lᵖ(𝕋ᵈ)`
-  (`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le`). Both inequalities
-  extend from a dense subset to every bounded family of operators with values in `Lᵖ`
-  (`TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense` and
-  `TauCeti.enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense`).
+  (`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le`). For any countable
+  family of bounded operators into `Lᵖ`, the direct inequality extends from a dense subset to the
+  whole space (`TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense`). Once the direct inequality holds
+  on the whole space, the reverse inequality extends from a dense subset as well
+  (`TauCeti.enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense`).
 
 As in `TauCeti.Analysis.Fourier.Torus.LittlewoodPaley`, `Lᵖ(𝕋ᵈ)` is taken for the product of the
 Haar probability measures on the circle factors.

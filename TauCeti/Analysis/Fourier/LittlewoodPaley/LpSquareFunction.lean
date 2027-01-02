@@ -49,9 +49,9 @@ The inequalities are known for `f ∈ L²` with the blocks taken as `L²` Fourie
 agree almost everywhere (`TauCeti.IsDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM` and
 `TauCeti.IsHomogeneousDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM`): both are the Fourier
 multiplier with symbol `ψⱼ` applied to the same tempered distribution. The theorems for `Lᵖ` follow
-by density of the Schwartz functions in `Lᵖ`, `p < ∞`, since both inequalities extend from a dense
-subset (`TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense` and
-`TauCeti.enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense`).
+by density of the Schwartz functions in `Lᵖ`, `p < ∞`: the direct inequality extends from a dense
+subset (`TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense`), and once it holds on all of `Lᵖ`, the
+reverse inequality extends as well (`TauCeti.enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense`).
 
 ## References
 
