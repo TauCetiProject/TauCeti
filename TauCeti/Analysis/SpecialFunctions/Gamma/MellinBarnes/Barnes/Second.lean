@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.FoxH.Contour
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
-import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Barnes's second lemma
@@ -27,13 +26,14 @@ The proof applies Barnes's first lemma three times: once to write
 `Γ(a + s) Γ(c + s) / Γ(a + b + c + d + e + s)` as a vertical integral, then to each of the two
 integrals of the resulting double integral, after exchanging their order.
 
-The integrand is integrable on every vertical line that meets no pole, whatever the parameter of
-the Gamma function in the denominator.
+The integrand is integrable on every vertical line that meets no pole of any numerator
+Gamma factor, whatever the parameter of the Gamma function in the denominator.
 
 ## Main results
 
 * `Complex.integrable_Gamma_mul_Gamma_mul_Gamma_mul_Gamma_mul_Gamma_div_Gamma`: integrability of
-  `Γ(a + s) Γ(b + s) Γ(c + s) Γ(d - s) Γ(e - s) / Γ(f + s)` on vertical lines that meet no pole.
+  `Γ(a + s) Γ(b + s) Γ(c + s) Γ(d - s) Γ(e - s) / Γ(f + s)` on vertical lines that meet
+  no pole of any numerator Gamma factor.
 * `Complex.integral_Gamma_mul_Gamma_mul_Gamma_mul_Gamma_mul_Gamma_div_Gamma`: **Barnes's second
   lemma** on a separating vertical line.
 
@@ -65,42 +65,30 @@ theorem integrable_Gamma_mul_Gamma_mul_Gamma_mul_Gamma_mul_Gamma_div_Gamma {a b 
     Integrable fun y : ℝ ↦
       Gamma (a + (σ + y * I)) * Gamma (b + (σ + y * I)) * Gamma (c + (σ + y * I)) *
         Gamma (d - (σ + y * I)) * Gamma (e - (σ + y * I)) / Gamma (f + (σ + y * I)) := by
-  simp only [← add_assoc, sub_add_eq_sub_sub, div_eq_mul_inv]
-  replace ha : ∀ n : ℕ, (a + σ).re ≠ -n := by simpa using ha
-  replace hb : ∀ n : ℕ, (b + σ).re ≠ -n := by simpa using hb
-  replace hc : ∀ n : ℕ, (c + σ).re ≠ -n := by simpa using hc
-  replace hd : ∀ n : ℕ, (d - σ).re ≠ -n := by simpa using hd
-  replace he : ∀ n : ℕ, (e - σ).re ≠ -n := by simpa using he
-  obtain ⟨A, hA, hAy⟩ := TauCeti.exists_norm_Gamma_add_I_le ha
-  obtain ⟨B, hB, hBy⟩ := TauCeti.exists_norm_Gamma_add_I_le hb
-  obtain ⟨C, hC, hCy⟩ := TauCeti.exists_norm_Gamma_add_I_le hc
-  obtain ⟨D, hD, hDy⟩ := TauCeti.exists_norm_Gamma_sub_I_le hd
-  obtain ⟨E, hE, hEy⟩ := TauCeti.exists_norm_Gamma_sub_I_le he
-  obtain ⟨F, -, hFy⟩ := exists_norm_inv_Gamma_add_vertical_strip_rpow_le (f + σ) 0 0
-  have hcont : Continuous fun y : ℝ ↦ (Gamma (f + σ + y * I))⁻¹ :=
-    differentiable_one_div_Gamma.continuous.comp (by fun_prop)
-  -- The five exponential decays `e^{-π|y|/2}` outweigh the growth `e^{π|y|/2}` of `1 / Γ`.
-  refine ((TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_mul_abs
-    (((a + σ).re - 1 / 2) + ((b + σ).re - 1 / 2) + ((c + σ).re - 1 / 2) + ((d - σ).re - 1 / 2) +
-      ((e - σ).re - 1 / 2) + (1 / 2 - (f + σ).re)) two_pi_pos).const_mul
-        (A * B * C * D * E * F)).mono' ?_ (Eventually.of_forall fun y ↦ ?_)
-  · exact ((((((continuous_Gamma_add_mul_I ha).mul (continuous_Gamma_add_mul_I hb)).mul
-      (continuous_Gamma_add_mul_I hc)).mul (continuous_Gamma_sub_mul_I hd)).mul
-        (continuous_Gamma_sub_mul_I he)).mul hcont).aestronglyMeasurable
-  · have hFy' : ‖(Gamma (f + σ + y * I))⁻¹‖ ≤
-        F * (1 + |y|) ^ (1 / 2 - (f + σ).re) * Real.exp ((π / 2) * |y|) := by
-      simpa using hFy (y * I) (by simp)
-    have hy : 0 < 1 + |y| := by positivity
-    have hexp : Real.exp (-(2 * π * |y|)) = Real.exp (-(π / 2) * |y|) *
-        Real.exp (-(π / 2) * |y|) * Real.exp (-(π / 2) * |y|) * Real.exp (-(π / 2) * |y|) *
-          Real.exp (-(π / 2) * |y|) * Real.exp ((π / 2) * |y|) := by
-      simp only [← Real.exp_add]
-      congr 1
-      ring
-    simp only [norm_mul]
-    grw [hAy y, hBy y, hCy y, hDy y, hEy y, hFy']
-    simp only [Real.rpow_add hy, hexp]
-    exact le_of_eq (by ring)
+  let P : TauCeti.FoxHParams :=
+    { aTop := [(1 - d, 1), (1 - e, 1)]
+      aBot := [(f, 1)]
+      bTop := [(a, 1), (b, 1), (c, 1)]
+      bBot := []
+      pos := by simp }
+  have hw : |(0 : ℂ).im| < π / 2 * P.delta := by
+    norm_num [P, TauCeti.FoxHParams.delta_def]
+    positivity
+  have hσ : P.LineAvoidsPoles σ := by
+    simp only [TauCeti.FoxHParams.lineAvoidsPoles_iff, Set.mem_union,
+      TauCeti.FoxHParams.mem_leftPoles_iff, TauCeti.FoxHParams.mem_rightPoles_iff]
+    rintro s (⟨x, hx, n, rfl⟩ | ⟨x, hx, n, rfl⟩) hs
+    · simp only [P, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl <;> simp at hs
+      · exact ha n (by linarith)
+      · exact hb n (by linarith)
+      · exact hc n (by linarith)
+    · simp only [P, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl <;> simp at hs
+      · exact hd n (by linarith)
+      · exact he n (by linarith)
+  simpa [P, TauCeti.FoxHParams.foxHIntegrand_def, TauCeti.FoxHParams.foxHKernel_def,
+    div_eq_mul_inv, mul_assoc] using TauCeti.FoxHParams.integrable_foxHIntegrand_line hw hσ
 
 /-- Joint integrability on `ℝ × ℝ` of the kernel whose two iterated integrals are compared in the
 proof of Barnes's second lemma. -/
