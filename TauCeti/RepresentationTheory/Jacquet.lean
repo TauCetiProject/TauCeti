@@ -160,6 +160,13 @@ theorem jacquetMk_apply (v : W) :
     ρ.jacquetMk N φ v = Coinvariants.mk ((ρ.comp P.subtype).comp N.subtype) v :=
   congrFun (IntertwiningMap.coe_res (toCoinvariantsMkQ (ρ.comp P.subtype) N) φ) v
 
+/-- An element `φ m` of `P` sends the class of `v` under `Representation.jacquetMk` to the class of
+`ρ (φ m) v`. -/
+theorem toCoinvariants_jacquetMk (m : M) (v : W) :
+    toCoinvariants (ρ.comp P.subtype) N (φ m) (ρ.jacquetMk N φ v) =
+      Coinvariants.mk ((ρ.comp P.subtype).comp N.subtype) (ρ (φ m) v) := by
+  simp
+
 /-- The projection `Representation.jacquetMk` is surjective. -/
 theorem jacquetMk_surjective : Function.Surjective (ρ.jacquetMk N φ) := fun x ↦
   (Coinvariants.mk_surjective _ x).imp fun v hv ↦ (ρ.jacquetMk_apply N φ v).trans hv

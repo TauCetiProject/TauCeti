@@ -8,36 +8,41 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Basic
 public import TauCeti.Topology.Algebra.Group.ContractingLevel
+public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.LocalField
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
+import TauCeti.Topology.Algebra.PointTopology.Dynamic.Contraction
 
 /-!
-# Congruence subgroups are contracting levels
+# Contracting levels for cocharacters over a local field
 
-Let `G` be a smooth affine group over the valuation ring `𝒪` of a nonarchimedean local field `E`,
-and `λ` a cocharacter of `G`. It defines the dynamic subgroups `U(λ)` and `U(-λ)`, which for a
-reductive group are the unipotent radicals of two opposite parabolic subgroups, and their common
-Levi factor `Z(λ)`. For an element `ϖ ≠ 0` of the maximal ideal, `λ(ϖ)` is central in `Z(λ)(E)`,
-contracts `U(λ)(E)` and expands `U(-λ)(E)`.
+Let `E` be a nonarchimedean local field, `G` an affine group of finite type over a commutative ring
+`R` of which `E` is an algebra, for instance `R = E`, and `λ` a cocharacter of `G`. It defines the
+dynamic subgroups `U(λ)` and `U(-λ)`, which for a reductive group are the unipotent radicals of two
+opposite parabolic subgroups, and their common Levi factor `Z(λ)`. For `t ∈ E` with `0 < |t| < 1`,
+the element `λ(t)` is central in `Z(λ)(E)`, contracts `U(λ)(E)` and expands `U(-λ)(E)`. Over every
+ring in which the pro-orders of small compact open subgroups of `G(E)` are invertible, `U(λ)(E)` and
+`U(-λ)(E)` have cofinally many contracting levels in the sense of `Subgroup.IsContractingLevel`, and
+the same levels can be used for all these `t`. Neither smoothness nor an integral model is needed.
 
-The images in `G(E)` of the congruence subgroups `G(𝒪)ₘ`, `m ≠ 0`, have Iwahori factorizations for
-`λ`, and they are contracting levels in the sense of `Subgroup.IsContractingLevel`. They are pro-`p`
-for the residue characteristic `p` of `E`. So `U(λ)(E)` and `U(-λ)(E)` have cofinally many
-contracting levels over every ring in which `p` is invertible.
+If `G` is smooth over the valuation ring `𝒪` of `E`, the images in `G(E)` of the congruence
+subgroups `G(𝒪)ₘ`, `m ≠ 0`, are contracting levels.
 
 ## Main results
 
 * `TauCeti.Cocharacter.isContractingLevel_map_congruenceSubgroup`: the image of `G(𝒪)ₘ` is a
   contracting level.
+* `TauCeti.Cocharacter.exists_openSubgroup_forall_isContractingLevel`: there are arbitrarily small
+  compact open subgroups that are contracting levels for all `λ(t)` with `0 < |t| < 1`.
 * `TauCeti.Cocharacter.hasCofinalContractingLevels_unipotent`: there are cofinally many contracting
-  levels.
+  levels for each of these elements.
 
 ## References
 
 * W. Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive
-  groups* (unpublished notes, 1995), Proposition 1.4.4.
+  groups* (unpublished notes, 1995), Propositions 1.4.3 and 1.4.4.
 -/
 
 public section
@@ -45,9 +50,13 @@ public section
 open Filter Topology WithConv
 open scoped ValuativeRel TauCeti.PointTopology
 
+universe u v
+
 namespace TauCeti.Cocharacter
 
 open TauCeti.HopfAlgebra
+
+section Integral
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   {H : Type*} [CommRing H] [HopfAlgebra 𝒪[E] H] [Algebra.Smooth 𝒪[E] H]
@@ -82,20 +91,49 @@ theorem isContractingLevel_map_congruenceSubgroup [IsValuativeTopology E]
     (eventually_forall_inv_pow_conj_mem hϖ ht hU).exists.imp fun _ h n hn ↦
       h n ⟨(Subgroup.map_le_range _ _) hn.1, hn.2⟩
 
-/-- **The parabolic pair of a cocharacter has contracting levels.** Let `λ` be a cocharacter of a
-smooth affine group `G` over the valuation ring of a nonarchimedean local field `E`, and `ϖ ≠ 0` an
-element of the maximal ideal. If the residue characteristic is a unit in `A`, then `U(λ)(E)` and
-`U(-λ)(E)` have cofinally many contracting levels for `λ(ϖ) ∈ Z(λ)(E)`. -/
-theorem hasCofinalContractingLevels_unipotent [IsNonarchimedeanLocalField E] {A : Type*}
-    [Semiring A] (p : ℕ) [CharP 𝓀[E] p] (hp : IsUnit (p : A)) (hϖ : ϖ ∈ 𝓂[E])
-    (ht : algebraMap 𝒪[E] E ϖ = t) :
+end Integral
+
+section LocalField
+
+variable {E : Type u} {H : Type v} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] {R : Type*} [CommRing R] [Algebra R E] [CommRing H]
+  [HopfAlgebra R H] [Algebra.FiniteType R H] {A : Type*} [Semiring A]
+
+/-- **Small contracting levels for a cocharacter.** Let `λ` be a cocharacter of an affine group `G`
+of finite type over a commutative ring `R`, and let `E` be a nonarchimedean local field that is an
+`R`-algebra. If the compact open subgroups of `G(E)` of pro-order invertible in `A` are arbitrarily
+small, which holds if the order of the residue field is a unit in `A`
+(`TauCeti.HopfAlgebra.hasCofinalUnitProOrder`), then every neighbourhood of `1` in `G(E)` contains
+such a subgroup that is a contracting level of `λ(t)` for the pair `U(λ)(E)`, `U(-λ)(E)`, for every
+`t ≠ 0` in the maximal ideal of the valuation ring. -/
+theorem exists_openSubgroup_forall_isContractingLevel
+    (hA : HasCofinalUnitProOrder A (WithConv (H →ₐ[R] E))) (l : H →ₐc[R] LaurentPolynomial R)
+    {U : Set (WithConv (H →ₐ[R] E))} (hU : U ∈ 𝓝 1) :
+    ∃ K : OpenSubgroup (WithConv (H →ₐ[R] E)), IsCompact (K : Set (WithConv (H →ₐ[R] E))) ∧
+      HasUnitProOrder A K ∧ (K : Set (WithConv (H →ₐ[R] E))) ⊆ U ∧
+      ∀ (ϖ : 𝒪[E]) (t : Eˣ), ϖ ∈ 𝓂[E] → (ϖ : E) = t →
+        K.toSubgroup.IsContractingLevel (unipotent E l) (unipotent E l.oppositeCocharacter)
+          (levi E l).subtype ⟨pointsHom E l t, pointsHom_mem_levi t⟩ := by
+  obtain ⟨K₀, hK₀c, hK₀, hK₀U⟩ := hA.exists_openSubgroup_subset hU
+  obtain ⟨K, hKK₀, hKc, hKo, hf, ha⟩ :=
+    l.exists_hasIwahoriFactorization_forall_isStrictlyPositive (K₀.isOpen.mem_nhds K₀.one_mem)
+  exact ⟨⟨K, hKo⟩, hKc, hK₀.mono_openSubgroup hK₀c hKK₀, hKK₀.trans hK₀U, fun ϖ t hϖ ht ↦
+    { ha ϖ t hϖ ht with exists_eq_mul := hf.exists_eq_mul }⟩
+
+/-- **The parabolic pair of a cocharacter has contracting levels.** Let `λ` be a cocharacter of an
+affine group `G` of finite type over a commutative ring `R`, let `E` be a nonarchimedean local field
+that is an `R`-algebra, and let `ϖ ≠ 0` be an element of the maximal ideal of its valuation ring. If
+the compact open subgroups of `G(E)` of pro-order invertible in `A` are arbitrarily small, then
+`U(λ)(E)` and `U(-λ)(E)` have cofinally many contracting levels for `λ(ϖ) ∈ Z(λ)(E)`. -/
+theorem hasCofinalContractingLevels_unipotent
+    (hA : HasCofinalUnitProOrder A (WithConv (H →ₐ[R] E))) {l : H →ₐc[R] LaurentPolynomial R}
+    {ϖ : 𝒪[E]} {t : Eˣ} (hϖ : ϖ ∈ 𝓂[E]) (ht : (ϖ : E) = t) :
     HasCofinalContractingLevels A (unipotent E l) (unipotent E l.oppositeCocharacter)
       (levi E l).subtype ⟨pointsHom E l t, pointsHom_mem_levi t⟩ :=
-  hasCofinalContractingLevels_iff.2 fun _ hU ↦ by
-    obtain ⟨K, _, hm, hKm, hKc, hK, hKU⟩ := exists_openSubgroup_eq_map_congruenceSubgroup p hU
-    have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-    have : SeparatelyContinuousMul K := K.toSubgroup.toSubmonoid.separatelyContinuousMul
-    exact ⟨K, hKc, hK.hasUnitProOrder hp, hKU,
-      hKm ▸ isContractingLevel_map_congruenceSubgroup hϖ ht hm⟩
+  hasCofinalContractingLevels_iff.2 fun _ hU ↦
+    let ⟨K, hKc, hK, hKU, hKl⟩ := exists_openSubgroup_forall_isContractingLevel hA l hU
+    ⟨K, hKc, hK, hKU, hKl ϖ t hϖ ht⟩
+
+end LocalField
 
 end TauCeti.Cocharacter
