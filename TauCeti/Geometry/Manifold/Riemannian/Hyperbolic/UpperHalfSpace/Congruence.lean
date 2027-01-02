@@ -284,14 +284,12 @@ def congrModelHyperbolic :
   congr Complex.orthonormalBasisOneI.repr
 
 /-- The congruence to the hyperbolic model geometry preserves heights. -/
-@[simp]
 theorem height_congrModelHyperbolic_apply (x : UpperHalfSpace ℂ) :
     height (congrModelHyperbolic x) = height x :=
   height_congr_apply _ x
 
 /-- The congruence to the hyperbolic model geometry sends `(w, t)` to `(e w, t)` for the linear
 isometry `Complex.orthonormalBasisOneI.repr`. -/
-@[simp]
 theorem coe_congrModelHyperbolic_apply (x : UpperHalfSpace ℂ) :
     (congrModelHyperbolic x : WithLp 2 (EuclideanSpace ℝ (Fin 2) × ℝ)) =
       LinearIsometryEquiv.withLpProdCongr 2 Complex.orthonormalBasisOneI.repr (.refl ℝ ℝ)
@@ -300,7 +298,6 @@ theorem coe_congrModelHyperbolic_apply (x : UpperHalfSpace ℂ) :
 
 /-- On the horizontal coordinate, the congruence to the hyperbolic model geometry is the real
 orthonormal-basis identification `Complex.orthonormalBasisOneI.repr`. -/
-@[simp]
 theorem fst_congrModelHyperbolic_apply (x : UpperHalfSpace ℂ) :
     ((congrModelHyperbolic x : WithLp 2 (EuclideanSpace ℝ (Fin 2) × ℝ)).fst) =
       Complex.orthonormalBasisOneI.repr (x : WithLp 2 (ℂ × ℝ)).fst := by
@@ -343,7 +340,6 @@ def pslToIsomModelHyperbolic :
 
 /-- The transported Möbius action agrees with the Möbius action after the half-space
 congruence: `congrModelHyperbolic (g • p) = pslToIsomModelHyperbolic g (congrModelHyperbolic p)`. -/
-@[simp]
 theorem pslToIsomModelHyperbolic_apply (g : PSL(2, ℂ)) (p : UpperHalfSpace ℂ) :
     pslToIsomModelHyperbolic g (congrModelHyperbolic p) = congrModelHyperbolic (g • p) := by
   simp only [pslToIsomModelHyperbolic, MonoidHom.mk'_apply,
@@ -381,7 +377,6 @@ theorem congrModelHyperbolic_symm_pslToIsomModelHyperbolic (g : PSL(2, ℂ))
 /-- The transported Möbius action on the hyperbolic model geometry is the conjugate of the Möbius
 action on `ℍ³` by the half-space congruence: for every `q`,
 `pslToIsomModelHyperbolic g q = congrModelHyperbolic (g • congrModelHyperbolic.symm q)`. -/
-@[simp]
 theorem pslToIsomModelHyperbolic_apply_model (g : PSL(2, ℂ))
     (q : TauCeti.ModelGeometry.hyperbolic.Space) :
     pslToIsomModelHyperbolic g q =
