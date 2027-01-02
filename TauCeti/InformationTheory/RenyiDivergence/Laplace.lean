@@ -50,8 +50,6 @@ theorem hellingerIntegral_laplaceMeasure_gaussianReal_eq_top {α b : ℝ} (hα :
     (μ m : ℝ) (v : ℝ≥0) :
     hellingerIntegral α (laplaceMeasure μ b) (gaussianReal m v) = ∞ := by
   have := isProbabilityMeasure_laplaceMeasure hb μ
-  have hP : laplaceMeasure μ b ≪ volume :=
-    laplaceMeasure_eq_withDensity μ b ▸ withDensity_absolutelyContinuous _ _
   rcases eq_or_ne v 0 with rfl | hv
   · refine hellingerIntegral_eq_top_of_not_absolutelyContinuous hα fun h ↦ ?_
     rw [gaussianReal_zero_var] at h
@@ -61,11 +59,12 @@ theorem hellingerIntegral_laplaceMeasure_gaussianReal_eq_top {α b : ℝ} (hα :
       (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular h hs)
   · -- The logarithm of the integrand is a quadratic in `x` with positive leading coefficient.
     have hlarge : ∀ᶠ x in atTop, μ ≤ x ∧
-        0 ≤ (-Real.log (2 * b) - (x - μ) / b) * α +
-          (-Real.log (2 * π * v) / 2 - (x - m) ^ 2 / (2 * v)) * (1 - α) := by
+        0 ≤ α * (-Real.log (2 * b) - (x - μ) / b) +
+          (1 - α) * (-Real.log (2 * π * v) / 2 - (x - m) ^ 2 / (2 * v)) := by
       have hc : 0 < (α - 1) / (2 * v) := div_pos (sub_pos.2 hα) (by positivity)
-      have hlin : Tendsto (fun x : ℝ ↦ x - m) atTop atTop :=
-        tendsto_atTop_add_const_right _ (-m) tendsto_id
+      have hlin : Tendsto (fun x : ℝ ↦ x - m) atTop atTop := by
+        simpa only [sub_eq_add_neg, id_eq] using
+          tendsto_atTop_add_const_right atTop (-m) tendsto_id
       have hquad := tendsto_atTop_add_const_right atTop
         (-Real.log (2 * b) * α - α * (m - μ) / b - Real.log (2 * π * v) / 2 * (1 - α))
         (hlin.atTop_mul_atTop₀
@@ -74,8 +73,9 @@ theorem hellingerIntegral_laplaceMeasure_gaussianReal_eq_top {α b : ℝ} (hα :
         ((hquad.congr fun x ↦ ?_).eventually_ge_atTop 0)
       ring
     obtain ⟨R, hR⟩ := eventually_atTop.1 hlarge
-    rw [hellingerIntegral_eq_lintegral hP (gaussianReal_absolutelyContinuous m hv),
-      ← top_le_iff]
+    rw [hellingerIntegral_eq_lintegral_of_eq_withDensity (laplaceMeasure_eq_withDensity μ b)
+      (gaussianReal_of_var_ne_zero m hv) (measurable_laplacePDF μ b).aemeasurable
+      (measurable_gaussianPDF m v).aemeasurable, ← top_le_iff]
     calc ∞ = ∫⁻ _ in Set.Ioi R, 1 := by simp
       _ ≤ ∫⁻ x in Set.Ioi R, laplacePDF μ b x ^ α * gaussianPDF m v x ^ (1 - α) := by
         refine setLIntegral_mono' measurableSet_Ioi fun x hx ↦ ?_
@@ -86,16 +86,15 @@ theorem hellingerIntegral_laplaceMeasure_gaussianReal_eq_top {α b : ℝ} (hα :
           rw [laplacePDFReal_of_pos hb, Real.log_mul (by positivity) (Real.exp_ne_zero _),
             Real.log_inv, Real.log_exp, abs_of_nonneg (sub_nonneg.2 hμx), neg_div,
             ← sub_eq_add_neg]
+        have hpα := Real.rpow_pos_of_pos hp α
+        have hqα := Real.rpow_pos_of_pos hq (1 - α)
+        have hpq : 1 ≤ laplacePDFReal μ b x ^ α * gaussianPDFReal m v x ^ (1 - α) := by
+          rwa [← Real.log_nonneg_iff (mul_pos hpα hqα), Real.log_mul hpα.ne' hqα.ne',
+            Real.log_rpow hp, Real.log_rpow hq, hlogp, log_gaussianPDFReal]
         rw [laplacePDF_eq_ofReal, gaussianPDF, ENNReal.ofReal_rpow_of_pos hp,
-          ENNReal.ofReal_rpow_of_pos hq, ← ENNReal.ofReal_mul (Real.rpow_pos_of_pos hp α).le,
-          ENNReal.one_le_ofReal, Real.rpow_def_of_pos hp, Real.rpow_def_of_pos hq,
-          ← Real.exp_add, Real.one_le_exp_iff, hlogp, log_gaussianPDFReal]
-        exact hx
-      _ ≤ ∫⁻ x, laplacePDF μ b x ^ α * gaussianPDF m v x ^ (1 - α) := setLIntegral_le_lintegral _ _
-      _ = _ := by
-        refine lintegral_congr_ae ?_
-        filter_upwards [rnDeriv_laplaceMeasure μ b, rnDeriv_gaussianReal m v] with x h₀ h₁
-        rw [h₀, h₁]
+          ENNReal.ofReal_rpow_of_pos hq, ← ENNReal.ofReal_mul hpα.le]
+        exact ENNReal.one_le_ofReal.2 hpq
+      _ ≤ _ := setLIntegral_le_lintegral _ _
 
 /-- The Rényi divergence of order `α > 1` of a Laplace law from a Gaussian law is `∞`, although for
 a positive scale and a nonzero variance their relative entropy is finite. At a scale `b ≤ 0`, where
