@@ -38,7 +38,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Reductive.WeylInvariant
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
-import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 
 /-!
 # Parabolic subgroups over a field and rational cocharacters
@@ -119,11 +118,9 @@ private theorem unipotentDefiningHopfIdeal_cocharacter_le_unipotentRadical [Char
   have := hG.smooth
   have hψ' : (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).unipotentRadical =
       (T.coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal := by
-    rw [BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff,
-      T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hG hψ,
-      unipotentRadical_eq_augmentation_iff]
-    exact
-      T.isMaximalTorus_definingIdeal.torus.reductive.unipotentRadicalDefiningIdeal_eq_augmentation
+    apply BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_of_reductive
+    rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hG hψ]
+    exact T.isMaximalTorus_definingIdeal.torus.reductive
   have hP : IsParabolicOverAlgClosed k G _ := hB.isParabolicOverAlgClosed
   rw [← hψ', unipotentRadical_le_unipotentRadical_iff hPψ]
   exact hP.le_unipotentRadical_of_le hPψ
@@ -244,10 +241,9 @@ theorem IsLeviDecomposition.exists_parabolicDefiningHopfIdeal_eq [CharZero k]
   have hlM := hlM M (hg.symm ▸ hμM.symm)
   refine ⟨_, hlP, hlM, ?_⟩
   -- The group `M` is reductive, so `U(l)` is the unipotent radical of `P(l) = P`, which is `N`.
-  rw [h.eq_unipotentRadical (hP.geometricallyConnected hG.geometricallyConnected), ← hlP, eq_comm,
-    BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff, hlM,
-    unipotentRadical_eq_augmentation_iff]
-  exact h.reductive.unipotentRadicalDefiningIdeal_eq_augmentation
+  rw [h.eq_unipotentRadical (hP.geometricallyConnected hG.geometricallyConnected), ← hlP]
+  exact (BialgHom.unipotentRadical_parabolicDefiningHopfIdeal_eq_of_reductive _
+    (hlM.symm ▸ h.reductive)).symm
 
 /-- **Every parabolic subgroup over `k` is the dynamic subgroup of a cocharacter over `k`.** Let `P`
 cut out a parabolic subgroup of a reductive group `G` over a field `k` of characteristic zero. Then

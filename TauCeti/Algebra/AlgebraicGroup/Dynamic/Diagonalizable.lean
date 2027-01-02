@@ -18,7 +18,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Limit
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
-import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 
 /-!
 # Dynamic subgroups of cocharacters through a diagonalizable subgroup
@@ -43,8 +42,9 @@ The cocharacter `ψ` is regular if `⟨χ, ψ⟩ ≠ 0` for every nontrivial adj
 `Lie Z_G(λ) = 𝔤_1`. A split torus has regular cocharacters when the cotangent module is finite
 projective.
 
-The functions on `G` are sums of weight vectors for the action of `D(X)` by conjugation. If `h` has
-weight `χ`, then it has weight `⟨χ, ψ⟩` for the action of `𝔾ₘ` by conjugation through `λ`.
+The functions on `G` are sums of weight vectors for the action of `D(X)` by conjugation
+(`BialgHom.conjugation_weight_induction_on`). If `h` has weight `χ`, then it has weight `⟨χ, ψ⟩` for
+the action of `𝔾ₘ` by conjugation through `λ`.
 
 ## Main declarations
 
@@ -52,7 +52,6 @@ weight `χ`, then it has weight `⟨χ, ψ⟩` for the action of `𝔾ₘ` by co
   coaction of `D(X)`, evaluated at the generic point of `ψ`.
 * `BialgHom.conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq`: conjugation by `λ` on a
   function of weight `χ` for `D(X)`.
-* `BialgHom.conjugation_weight_induction_on`: induction on functions as sums of weight vectors.
 * `BialgHom.adjointWeightSpace_cocharacter` and `BialgHom.iSup_adjointWeightSpace_cocharacter`:
   the `λ`-weight spaces and their sums in terms of the `D(X)`-weight spaces.
 * `BialgHom.adjointWeightSpace_cocharacter_eq_bot_iff`: a nonzero integer `n` is not a `λ`-weight
@@ -139,20 +138,6 @@ theorem conjugationAlgHom_cocharacter_of_conjugationCoactAlgHom_eq {h : H} {χ :
       AddMonoidAlgebra.single (DiagonalizableGroup.pairing χ ψ) h := by
   rw [conjugationAlgHom_cocharacter, AlgHom.comp_apply, hh]
   simp [genericPoint_ofConv, DiagonalizableGroup.pairing_def, cocharacter_id_single]
-
-/-- **The functions on `G` are sums of weight vectors for the action of `D(X)` by conjugation**, as
-an induction principle: a property of functions holds for all of them if it is additive and holds
-for the weight vectors. -/
-@[elab_as_elim]
-theorem conjugation_weight_induction_on {p : H → Prop} (h : H) (zero : p 0)
-    (add : ∀ x y, p x → p y → p (x + y))
-    (weight : ∀ x χ, conjugationCoactAlgHom π x = x ⊗ₜ MonoidAlgebra.single χ 1 → p x) : p h := by
-  let := conjugationComoduleAlgebra π
-  have hh : h ∈ ⨆ χ : X, Comodule.weightSpace R X H χ := by
-    rw [Comodule.iSup_weightSpace_eq_top]
-    exact Submodule.mem_top
-  refine Submodule.iSup_induction _ (motive := p) hh (fun χ x hx ↦ weight x χ ?_) zero add
-  rwa [Comodule.mem_weightSpace, conjugationComoduleAlgebra_coact_apply] at hx
 
 end ConjugationWeight
 

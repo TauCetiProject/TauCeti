@@ -183,14 +183,15 @@ variable {G} in
 unipotent subgroup**, over any field. Let `π : O(Q) ⟶ O(G)` represent a
 homomorphism `G → Q` whose kernel is smooth and unipotent, and let `J` cut out a closed subgroup
 `D` of `G` whose coordinate algebra is spanned by its group-like elements.
-Then the coordinate map of the composite `D → G → Q` is surjective. -/
+Then the coordinate map of the composite `D → G → Q` is surjective. This is the case of a
+diagonalizable subgroup and a smooth unipotent kernel in
+`comp_mkQuotient_surjective_of_multiplicativeType_of_unipotent`. -/
 theorem comp_mkQuotient_surjective_of_groupLikeSpanned
     {Q : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶ G.obj)
     (hπ : smoothUnipotentCommHopfAlgProperty k (quotient G (CommHopfAlgCat.kernelHopfIdeal π)))
     {J : HopfIdeal k G} (hJ : DiagonalizableGroup.groupLikeSpannedProperty k (quotient G J)) :
     Function.Surjective (π ≫ CommHopfAlgCat.mkQuotient G.obj J).hom :=
-  (π ≫ CommHopfAlgCat.mkQuotient G.obj J).surjective_of_kernelHopfIdeal_eq_augmentation
-    ((CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff π J).mpr
-      (sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent G hJ hπ))
+  comp_mkQuotient_surjective_of_multiplicativeType_of_unipotent π
+    ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp hπ).2 hJ.multiplicativeType
 
 end TauCeti.FiniteTypeCommHopfAlgCat

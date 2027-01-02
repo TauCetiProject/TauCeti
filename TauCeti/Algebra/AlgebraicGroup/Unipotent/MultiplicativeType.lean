@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.FieldExtension
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Morphism
@@ -51,6 +52,9 @@ they apply to `αₚ`, and to `μₚ` as a group of multiplicative type.
   group of multiplicative type is trivial.
 * `TauCeti.FiniteTypeCommHopfAlgCat.sup_eq_augmentation_of_multiplicativeType_of_unipotent`: a
   closed subgroup of multiplicative type meets a unipotent closed subgroup trivially.
+* `TauCeti.FiniteTypeCommHopfAlgCat.comp_mkQuotient_surjective_of_multiplicativeType_of_unipotent`:
+  a closed subgroup of multiplicative type maps by a closed immersion along a homomorphism with
+  unipotent kernel.
 
 ## References
 
@@ -59,6 +63,7 @@ they apply to `αₚ`, and to `μₚ` as a group of multiplicative type.
 
 public section
 
+open CategoryTheory
 open scoped TensorProduct
 
 namespace TauCeti
@@ -165,5 +170,20 @@ theorem FiniteTypeCommHopfAlgCat.sup_eq_augmentation_of_multiplicativeType_of_un
   refine (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mp (hx'.trans ?_)
   rw [BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, CoalgHomClass.counit_comp_apply,
     (HopfIdeal.mem_augmentation k G).mp hx, map_zero]
+
+/-- **A closed subgroup of multiplicative type maps by a closed immersion along a homomorphism with
+unipotent kernel**, over any field. Let `π : O(Q) ⟶ O(G)` represent a homomorphism `G → Q` with
+unipotent kernel, and let `J` cut out a closed subgroup `D` of `G` of multiplicative type. Then the
+coordinate map of the composite `D → G → Q` is surjective. -/
+theorem FiniteTypeCommHopfAlgCat.comp_mkQuotient_surjective_of_multiplicativeType_of_unipotent
+    {G Q : FiniteTypeCommHopfAlgCat.{u, u} k} (π : Q.obj ⟶ G.obj)
+    (hπ : unipotentCommHopfAlgProperty k
+      (CommHopfAlgCat.quotient G.obj (CommHopfAlgCat.kernelHopfIdeal π)))
+    {J : HopfIdeal k G}
+    (hJ : multiplicativeTypeCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G J)) :
+    Function.Surjective (π ≫ CommHopfAlgCat.mkQuotient G.obj J).hom :=
+  (π ≫ CommHopfAlgCat.mkQuotient G.obj J).surjective_of_kernelHopfIdeal_eq_augmentation
+    ((CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff π J).mpr
+      (sup_eq_augmentation_of_multiplicativeType_of_unipotent hJ hπ))
 
 end TauCeti
