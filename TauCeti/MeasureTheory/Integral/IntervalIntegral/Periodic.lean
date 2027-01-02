@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
@@ -81,6 +82,8 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
 * `TauCeti.isAddFundamentalDomain_Ico_op_zmultiples`: `[t, t + θ)` is a fundamental domain for
   the right translation action of `θℤ` on `ℝ`, the `Ico` companion of Mathlib's
   `isAddFundamentalDomain_Ioc'`.
+* `TauCeti.isAddFundamentalDomain_Icc`: for a measure that vanishes on points, `[t, t + T]` is a
+  fundamental domain for the action of `Tℤ` on `ℝ` by translation.
 * `TauCeti.addCovolume_op_zmultiples`: the covolume of `θℤ` in `ℝ` is `θ`.
 * `TauCeti.lintegral_eq_setLIntegral_Ico_tsum_add_zsmul`: Weil's formula
   `∫_ℝ f = ∫_t^(t + θ) ∑_n f(x + n θ) dx` for `θℤ ⊂ ℝ` and measurable `f : ℝ → [0, ∞]`.
@@ -102,6 +105,8 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
   of `x ↦ f (n x)` over a period of a `T`-periodic function `f` is the lower integral of `f`.
 * `Function.Periodic.intervalIntegral_comp_neg`: a `T`-periodic function and its reflection
   `x ↦ f (-x)` have the same integral over `[0, T]`.
+* `Function.Periodic.intervalIntegral_smul_comp_two_mul`: if `f` has period `T` and
+  `w x + w (x + T / 2) = 1`, then `∫₀ᵀ w(x) f(2x) dx = ½ ∫₀ᵀ f`.
 * `Function.Periodic.intervalIntegrable_of_even`: an almost-everywhere even `T`-periodic function
   (`T ≠ 0`) which is interval integrable on `[0, T/2]` is interval integrable on every interval.
 * `Function.Periodic.intervalIntegrable_comp_sub_left`: if a `T`-periodic function `f` (`T ≠ 0`) is
@@ -388,6 +393,22 @@ theorem isAddFundamentalDomain_Ico_op_zmultiples {θ : ℝ} (hθ : 0 < θ) (t : 
     |>.existsUnique_iff.2 ?_
   simpa using existsUnique_add_zsmul_mem_Ico hθ x t
 
+/-- For a measure that vanishes on points, the closed interval `[t, t + T]` is a fundamental
+domain for `Tℤ` acting on `ℝ` by translation: its translates overlap only in endpoints. This is the
+compact companion of Mathlib's `isAddFundamentalDomain_Ioc`. -/
+theorem isAddFundamentalDomain_Icc {T : ℝ} (hT : 0 < T) (t : ℝ)
+    (μ : Measure ℝ := by volume_tac) [NullSingletonClass μ] :
+    IsAddFundamentalDomain (AddSubgroup.zmultiples T) (Icc t (t + T)) μ := by
+  refine .of_disjoint_vadd_sdiff (t := {t}) nullMeasurableSet_Icc
+    ((isAddFundamentalDomain_Ioc hT t μ).ae_covers.mono fun x ⟨g, hg⟩ ↦
+      ⟨g, Ioc_subset_Icc_self hg⟩) (fun g ↦ by simp) ?_
+  rintro ⟨-, n, rfl⟩ hn
+  rw [Icc_sdiff_left, disjoint_left]
+  rintro - ⟨x, hx, rfl⟩ hx'
+  have h := (existsUnique_add_zsmul_mem_Ioc hT x t).unique (y₁ := n) (y₂ := 0)
+    (by simpa [AddSubgroup.vadd_def, add_comm] using hx') (by simpa using hx)
+  exact hn (by simp [h])
+
 /-- **The covolume of `θℤ` in `ℝ` is `θ`** for Lebesgue measure. -/
 @[simp]
 theorem addCovolume_op_zmultiples {θ : ℝ} (hθ : 0 < θ) :
@@ -495,6 +516,33 @@ theorem intervalIntegral_comp_neg (hper : Periodic f T) :
     ∫ x in (0 : ℝ)..T, f (-x) = ∫ x in (0 : ℝ)..T, f x := by
   rw [intervalIntegral.integral_comp_neg, neg_zero]
   simpa using hper.intervalIntegral_add_eq (-T) 0
+
+/-- If `f` has period `T`, the weight `w` satisfies `w x + w (x + T / 2) = 1`, and
+`w x • f (2 * x)` is interval integrable on `[0, T]`, then the integral of `w x • f (2 * x)` over
+`[0, T]` is half the integral of `f` over `[0, T]`. -/
+theorem intervalIntegral_smul_comp_two_mul {R : Type*} [Semiring R] [Module R E] {w : ℝ → R}
+    (hper : Periodic f T) (hw : ∀ x, w x + w (x + T / 2) = 1)
+    (hint : IntervalIntegrable (fun x ↦ w x • f (2 * x)) volume 0 T) :
+    ∫ x in (0 : ℝ)..T, w x • f (2 * x) = (2 : ℝ)⁻¹ • ∫ x in (0 : ℝ)..T, f x := by
+  -- The two halves of the interval carry the same values of `f (2 * x)`, with weights that add up
+  -- to `1`.
+  have hmem : T / 2 ∈ uIcc 0 T := by
+    rcases le_total 0 T with h | h
+    · exact mem_uIcc.2 (.inl ⟨by linarith, by linarith⟩)
+    · exact mem_uIcc.2 (.inr ⟨by linarith, by linarith⟩)
+  have h₁ := hint.mono_set (uIcc_subset_uIcc_left hmem)
+  have h₂ := hint.mono_set (uIcc_subset_uIcc_right hmem)
+  have hshift (x : ℝ) : w (x + T / 2) • f (2 * (x + T / 2)) = w (x + T / 2) • f (2 * x) := by
+    rw [mul_add, mul_div_cancel₀ T two_ne_zero, hper (2 * x)]
+  have h₂' := h₂.comp_add_right (T / 2)
+  have h₃ := intervalIntegral.integral_comp_add_right (a := 0) (b := T / 2)
+    (fun x ↦ w x • f (2 * x)) (T / 2)
+  simp only [hshift, sub_self, sub_half, zero_add, add_halves] at h₂' h₃
+  rw [← intervalIntegral.integral_add_adjacent_intervals h₁ h₂, ← h₃,
+    ← intervalIntegral.integral_add h₁ h₂']
+  simp only [← add_smul, hw, one_smul]
+  rw [intervalIntegral.integral_comp_mul_left f two_ne_zero, mul_zero,
+    mul_div_cancel₀ T two_ne_zero]
 
 /-- Version of `Function.Periodic.intervalIntegral_add_zsmul_eq` without the integrability
 hypothesis: if `f` is not interval integrable over one period, it is not interval integrable over
