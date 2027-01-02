@@ -24,9 +24,14 @@ We also produce a pseudouniformiser whose `p`-th power divides `p` with a
 topologically nilpotent quotient in `R⁺`. The surjectivity statement on Mathlib's
 `ModP` carrier is the Frobenius hypothesis needed by `surjective_fontaineTheta`.
 
+Conversely, a complete Hausdorff Tate ring is perfectoid once it has a bounded ring of integral
+elements `R⁺` and a pseudouniformiser `ϖ ∈ R⁺` with `ϖᵖ ∣ p` in `R⁺` such that every element of
+`R⁺` is a `p`-th power modulo `ϖᵖ`. This is `isPerfectoidTateRing_of_exists_pow_dvd_sub_pow`.
+
 ## References
 
-* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, proof of Lemma 3.20.
+* B. Bhatt, M. Morrow, P. Scholze, *Integral p-adic Hodge theory*, §3.2, Lemma 3.20,
+  its proof and the preceding discussion.
 * P. Scholze, *Étale cohomology of diamonds*, Definition 3.1 and Remark 3.2.
 -/
 
@@ -127,5 +132,19 @@ theorem surjective_frobenius_modP (hplus : IsRingOfIntegralElements Rplus)
     [Fact (¬ IsUnit (p : Rplus))] :
     Function.Surjective (frobenius (ModP Rplus p) p) :=
   (surjective_frobenius_modP_iff Rplus).mpr (hplus.exists_natCast_dvd_sub_pow)
+
+omit [IsPerfectoidTateRing p R] in
+/-- Let `R` be a complete Hausdorff Tate ring with a bounded ring of integral elements `R⁺`, and
+let `ϖ ∈ R⁺` be a pseudouniformiser of `R` with `ϖ ^ p ∣ p` in `R⁺`. If every element of `R⁺` is
+a `p`-th power modulo `ϖ ^ p`, then `R` is a perfectoid Tate ring. Surjectivity of Frobenius
+modulo `p` implies this hypothesis, since `ϖ ^ p ∣ p`. -/
+theorem isPerfectoidTateRing_of_exists_pow_dvd_sub_pow (hplus : IsRingOfIntegralElements Rplus)
+    (hb : IsBounded (Rplus : Set R)) {ϖ : Rplus} (hϖ : IsPseudoUniformizer (ϖ : R))
+    (hdvd : ϖ ^ p ∣ (p : Rplus)) (hF : ∀ x : Rplus, ∃ y, ϖ ^ p ∣ x - y ^ p) :
+    IsPerfectoidTateRing p R := by
+  have := hplus.isIntegrallyClosedIn
+  exact .of_bijective_frobeniusModPow hplus.isOpen hb hϖ hdvd
+    ⟨frobeniusModPow_injective (B := R) hdvd hϖ.isUnit,
+      (frobeniusModPow_surjective_iff hdvd).mpr hF⟩
 
 end TauCeti.Huber.IsRingOfIntegralElements
