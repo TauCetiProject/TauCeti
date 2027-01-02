@@ -18,9 +18,9 @@ import TauCeti.RepresentationTheory.Continuous.Integrated.DixmierMalliavin
 /-!
 # Smooth automorphic forms are sums of smoothed smooth automorphic forms
 
-Let `G` be a real Lie group, `D` a locally profinite group, `H` a height on `G × D` and `Γ` a
-subgroup of `G × D`. For an open level `J`, an exponent `N` and an ideal `𝔞` of the centre of the
-enveloping algebra stable under the adjoint action of `G`, the space
+Let `G` be a σ-compact real Lie group, `D` a locally profinite group, `H` a height on `G × D` and
+`Γ` a subgroup of `G × D`. For an open level `J`, an exponent `N` and an ideal `𝔞` of the centre of
+the enveloping algebra stable under the adjoint action of `G`, the space
 `UniformGrowthStage.smoothAutomorphicStage I H Γ J N 𝔞` is a smooth Fréchet representation of `G`.
 The Dixmier–Malliavin theorem (`ContRepresentation.exists_forall_apply_eq_sum_integral_smul`)
 therefore writes each of its elements as a finite sum
@@ -40,8 +40,9 @@ automorphic forms.
 
 * `TauCeti.UniformGrowthStage.exists_toSmooth_eq_sum_integral_of_mem_smoothAutomorphicStage`: the
   factorization for fixed level, exponent and ideal.
-* `TauCeti.adelicSmoothFunctions.exists_eq_sum_integral_toFunction_mul`: every smooth automorphic
-  form is a finite sum of smooth automorphic forms smoothed by adelic test functions.
+* `TauCeti.adelicSmoothFunctions.exists_eq_sum_integral_toFunction_mul`: if `G` has finitely
+  many components, every smooth automorphic form is a finite sum of smooth automorphic forms
+  smoothed by adelic test functions.
 
 ## References
 
@@ -71,10 +72,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-- **Dixmier–Malliavin for automorphic forms of fixed level, exponent and ideal.** Let `J` be open
-and `𝔞` stable under the adjoint action. Every `f` in `smoothAutomorphicStage I H Γ J N 𝔞` is a
-finite sum `f(x) = ∑ i, ∫ aᵢ(y) Fᵢ(x (y, 1)) dμ(y)` with test functions `aᵢ` on `G` supported in a
-given neighbourhood `U` of `1` and `Fᵢ` in the same space. -/
+/-- **Dixmier–Malliavin for automorphic forms of fixed level, exponent and ideal.** Let `G` be a
+σ-compact real Lie group, `J` open and `𝔞` stable under the adjoint action. Every `f` in
+`smoothAutomorphicStage I H Γ J N 𝔞` is a finite sum `f(x) = ∑ i, ∫ aᵢ(y) Fᵢ(x (y, 1)) dμ(y)` with
+test functions `aᵢ` on `G` supported in a given neighbourhood `U` of `1` and `Fᵢ` in the same space.
+-/
 theorem UniformGrowthStage.exists_toSmooth_eq_sum_integral_of_mem_smoothAutomorphicStage
     {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
     (h𝔞 : ∀ g, 𝔞.map (Lie.centerAd I G g) ≤ 𝔞) (hJ : IsOpen (J : Set D)) (hU : U ∈ 𝓝 1)
@@ -107,9 +109,11 @@ theorem UniformGrowthStage.exists_toSmooth_eq_sum_integral_of_mem_smoothAutomorp
   simpa [T, π, Prod.mul_def] using h T
 
 omit [ContinuousConstSMul (ConjAct D) D] in
-/-- **Every smooth automorphic form is a finite sum of smoothed smooth automorphic forms**: it is
-`∑ i, R(Φᵢ) Fᵢ` with adelic test functions `Φᵢ` and smooth automorphic forms `Fᵢ` for the same
-height and the same group `Γ`, where `(R(Φ) F)(x) = ∫ Φ(p) F(x p) d(μ × m)(p)`. -/
+/-- **Every smooth automorphic form is a finite sum of smoothed smooth automorphic forms.** Let `G`
+be a σ-compact real Lie group with finitely many components and `D` a locally profinite group. Every
+smooth automorphic form is `∑ i, R(Φᵢ) Fᵢ` with adelic test functions `Φᵢ` and smooth automorphic
+forms `Fᵢ` for the same height and the same group `Γ`, where `(R(Φ) F)(x) = ∫ Φ(p) F(x p) d(μ ×
+m)(p)`. -/
 theorem adelicSmoothFunctions.exists_eq_sum_integral_toFunction_mul
     [IsTopologicalGroup G] [Finite (G ⧸ Subgroup.connectedComponentOfOne G)] [NonarchimedeanGroup D]
     [WeaklyLocallyCompactSpace D] [T2Space D] [MeasurableSpace D] [BorelSpace D] (m : Measure D)

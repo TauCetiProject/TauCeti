@@ -45,18 +45,19 @@ small cube of `ℝⁿ`. The product of the exponentials is a local diffeomorphis
 `φ(t) dt` is carried to `a μ` for a test function `a` on `G`
 (`TauCeti.LieTestFunction.exists_forall_integral_mul_eq_of_isLocalDiffeomorphAt`).
 
-For a representation on a Banach space it follows that the Gårding space, spanned by the vectors
-`π(a) w`, is the space of smooth vectors.
+For a strongly continuous representation on a Banach space it follows that the Gårding space,
+spanned by the vectors `π(a) w`, is the space of smooth vectors.
 
 ## Main results
 
 * `ContRepresentation.exists_eq_sum_compactSupportIntegral_smul`: the Dixmier–Malliavin theorem.
 * `ContRepresentation.exists_forall_apply_eq_sum_integral_smul`: the same after applying continuous
   linear maps to Banach spaces.
-* `ContRepresentation.exists_eq_sum_lieIntegratedOperator`: a smooth vector `v` of a representation
-  on a Banach space is a finite sum of vectors `π(a) w` with smooth vectors `w`.
-* `ContRepresentation.span_lieIntegratedOperator_eq_lieSmoothVectors`: the Gårding space is the
-  space of smooth vectors.
+* `ContRepresentation.exists_eq_sum_lieIntegratedOperator`: a smooth vector `v` of a strongly
+  continuous representation on a Banach space is a finite sum of vectors `π(a) w` with smooth
+  vectors `w`.
+* `ContRepresentation.span_lieIntegratedOperator_eq_lieSmoothVectors`: the Gårding space of a
+  strongly continuous representation on a Banach space is the space of smooth vectors.
 
 ## References
 
@@ -111,7 +112,8 @@ private theorem exists_mem_curveVectors_forall_apply_eq (hπ : ∀ v, Continuous
     have h₀ := hgs (subset_tsupport _ (left_ne_zero_of_mul ht))
     have h₁ := hφs (subset_tsupport _ (right_ne_zero_of_mul ht))
     exact ⟨fun i ↦ i.cases h₀.1 h₁.1, fun i ↦ i.cases h₀.2 h₁.2⟩
-  have hcw : Continuous fun t ↦ π (curveProd c t) w := (hπ w).comp (contMDiff_curveProd hc).continuous
+  have hcw : Continuous fun t ↦ π (curveProd c t) w :=
+    (hπ w).comp (contMDiff_curveProd hc).continuous
   let F : C(Fin (n + 1) → ℝ, V) := ⟨fun t ↦ Φ t • π (curveProd c t) w, hΦ.continuous.smul hcw⟩
   have hΦc : HasCompactSupport Φ := isCompact_Icc.of_isClosed_subset (isClosed_tsupport _) hΦs
   have hF : HasCompactSupport F := hΦc.smul_right
@@ -170,7 +172,7 @@ private theorem span_curveVectors_eq_top [T2Space G] [FirstCountableTopology V]
   | zero =>
     exact Submodule.subset_span ⟨fun _ ↦ 1, v, contDiff_const, fun t _ ↦
       ⟨fun i ↦ i.elim0, fun i ↦ i.elim0⟩, fun T ↦ by
-        simp [curveProd_def, integral_unique, measureReal_def, volume_pi]⟩
+        simp [integral_unique, measureReal_def, volume_pi]⟩
   | succ n ih =>
     have hc (i : Fin (n + 1)) :
         ContMDiff 𝓘(ℝ, ℝ) I ∞ fun t : ℝ ↦ mulInvariantExp (I := I) (t • X i) :=
@@ -292,8 +294,9 @@ theorem exists_eq_sum_lieIntegratedOperator (μ : Measure G) [μ.IsHaarMeasure] 
   simpa [lieIntegratedOperator_apply] using h (LieSmoothSpace.inclusion I π b)
 
 omit [T2Space G] in
-/-- **The Gårding space is the space of smooth vectors**: the vectors `π(a) w`, for test
-functions `a` and arbitrary vectors `w`, span the space of smooth vectors. -/
+/-- **The Gårding space is the space of smooth vectors.** Let `π` be a strongly continuous
+representation of a σ-compact real Lie group on a complex Banach space. The vectors `π(a) w`, for
+test functions `a` and arbitrary vectors `w`, span the space of smooth vectors. -/
 theorem span_lieIntegratedOperator_eq_lieSmoothVectors (μ : Measure G) [μ.IsHaarMeasure] :
     Submodule.span ℂ (range fun p : LieTestFunction I G × V ↦
       lieIntegratedOperator π hπ μ p.1 p.2) = lieSmoothVectors I π := by
@@ -302,8 +305,9 @@ theorem span_lieIntegratedOperator_eq_lieSmoothVectors (μ : Measure G) [μ.IsHa
   refine le_antisymm (Submodule.span_le.2 ?_) fun v hv ↦ ?_
   · rintro _ ⟨p, rfl⟩
     exact (mem_lieSmoothVectors I π).2 (isLieSmoothVector_lieIntegratedOperator π hπ μ p.1 p.2)
-  · obtain ⟨n, a, w, -, h⟩ := exists_eq_sum_lieIntegratedOperator hπ μ Filter.univ_mem ⟨v, hv⟩
-    rw [show v = _ from h]
+  · lift v to lieSmoothVectors I π using hv
+    obtain ⟨n, a, w, -, h⟩ := exists_eq_sum_lieIntegratedOperator hπ μ Filter.univ_mem v
+    rw [h]
     exact sum_mem fun i _ ↦ Submodule.subset_span ⟨(a i, w i), rfl⟩
 
 end Banach

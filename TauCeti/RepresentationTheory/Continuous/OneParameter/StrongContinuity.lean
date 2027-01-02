@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.Interior
 import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Geometry.Lie.Exponential.Product.Coordinates
@@ -58,12 +59,9 @@ theorem continuous_apply_mulInvariantExp_smul [CompleteSpace E] {X : GroupLieAlg
     (h : Tendsto (fun t : ℝ ↦ t⁻¹ • (π (mulInvariantExp (I := I) (t • X)) v - v)) (𝓝[≠] 0) (𝓝 w)) :
     Continuous fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v := by
   have h₀ : Tendsto (fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v) (𝓝 0) (𝓝 v) := by
-    rw [← nhdsNE_sup_pure, tendsto_sup, tendsto_pure_left]
-    refine ⟨?_, fun s hs ↦ by simpa [mulInvariantExp_zero] using mem_of_mem_nhds hs⟩
-    have := ((tendsto_id.mono_left nhdsWithin_le_nhds).smul h).add_const v
-    rw [zero_smul, zero_add] at this
-    refine this.congr' (eventually_mem_nhdsWithin.mono fun t ht ↦ ?_)
-    simp [smul_inv_smul₀ (show t ≠ 0 from ht)]
+    have := continuousAt_of_tendsto_slope (c := fun t : ℝ ↦ π (mulInvariantExp (I := I) (t • X)) v)
+      (t := 0) (c' := w) (by simpa [slope_fun_def, mulInvariantExp_zero] using h)
+    simpa [mulInvariantExp_zero] using this.tendsto
   refine continuous_iff_continuousAt.2 fun s ↦ ?_
   have hs : Tendsto (fun t : ℝ ↦ t - s) (𝓝 s) (𝓝 0) := by
     simpa using (continuous_sub_right s).tendsto s
@@ -97,7 +95,7 @@ theorem continuous_apply_of_forall_exists_tendsto_slope [FiniteDimensional ℝ E
   have hprod {n : ℕ} (X : Fin n → GroupLieAlgebra I G) : Continuous fun t : Fin n → ℝ ↦
       π (curveProd (fun i (t : ℝ) ↦ mulInvariantExp (I := I) (t • X i)) t) v := by
     induction n with
-    | zero => exact continuous_of_const fun s t ↦ by rw [Subsingleton.elim s t]
+    | zero => simpa only [curveProd_of_isEmpty] using continuous_const
     | succ n ih =>
       simp only [curveProd_succ, map_mul, mul_apply_eq_comp]
       have hs : Continuous fun (t : Fin (n + 1) → ℝ) (i : Fin n) ↦ t i.succ := by fun_prop

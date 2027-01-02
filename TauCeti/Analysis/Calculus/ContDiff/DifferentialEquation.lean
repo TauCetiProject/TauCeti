@@ -6,6 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 
 /-!
 # Regularity of total differential equations
@@ -15,6 +16,9 @@ of the joint right-hand side. For an equation affine in the first derivative, a 
 with differentiable `f` and `Df` is `C^(n+2)` when the coefficients are `C^n` on an open set.
 Both finite order and smooth coefficients are covered, over arbitrary nontrivially normed
 fields and normed spaces.
+
+If each curve of a family has another curve of the family as its derivative, all of them are smooth
+(`TauCeti.contDiff_infty_of_forall_hasDerivAt`).
 
 ## References
 
@@ -54,6 +58,19 @@ theorem contDiffOn_succ_of_hasFDerivWithinAt_comp {n : ℕ∞} {U : Set E}
         ((hV.of_le (mod_cast hmn)).comp
           (contDiffOn_id.prodMk (ih (hmn.trans le_self_add))) hgraph) x hx⟩
   exact_mod_cast contDiffOn_iff_forall_nat_le.mpr key
+
+/-- If the derivative of every curve of the family `u` is again a curve of the family, then all the
+curves are `C^∞`. -/
+theorem contDiff_infty_of_forall_hasDerivAt {ι : Type*} {u : ι → 𝕜 → F} {σ : ι → ι}
+    (hu : ∀ i t, HasDerivAt (u i) (u (σ i) t) t) (i : ι) : ContDiff 𝕜 ∞ (u i) := by
+  rw [contDiff_infty]
+  intro n
+  induction n generalizing i with
+  | zero => exact contDiff_zero.2 (continuous_iff_continuousAt.2 fun t ↦ (hu i t).continuousAt)
+  | succ n ih =>
+    push_cast
+    refine contDiff_succ_iff_deriv.2 ⟨fun t ↦ (hu i t).differentiableAt, by simp, ?_⟩
+    simpa only [funext fun t ↦ (hu i t).deriv] using ih (σ i)
 
 /-- Prescribed second derivatives with a `C^n` affine dependence on `Df` give
 `C^(n+2)` regularity. -/

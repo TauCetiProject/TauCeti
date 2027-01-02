@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Lie.TestFunction.Basic
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.Haar.SmoothDensity
 import TauCeti.Geometry.Lie.TestFunction.Chart
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.Measure.SmoothDensity.LocalDiffeomorph
 
 /-!

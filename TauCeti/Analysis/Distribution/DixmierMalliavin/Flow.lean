@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 import TauCeti.Analysis.Distribution.DixmierMalliavin.Parametrix
 import TauCeti.Analysis.LocallyConvex.SmallProduct
 
@@ -56,17 +56,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {A : W →ₗ[�
   (hd : ∀ w t, HasDerivAt (fun s ↦ L s w) (L t (A w)) t)
 include hd
 
-/-- The curves `t ↦ L t w` are smooth. -/
-private theorem contDiff_flow (w : W) : ContDiff ℝ ∞ fun t ↦ L t w := by
-  rw [contDiff_infty]
-  intro n
-  induction n generalizing w with
-  | zero => exact contDiff_zero.2 (continuous_iff_continuousAt.2 fun t ↦ (hd w t).continuousAt)
-  | succ n ih =>
-    push_cast
-    refine contDiff_succ_iff_deriv.2 ⟨fun t ↦ (hd w t).differentiableAt, by simp, ?_⟩
-    simpa only [funext fun t ↦ (hd w t).deriv] using ih (A w)
-
 /-- Applying the products `∏_{j < n} (1 - b j D)` to the second derivative of `t ↦ L t v` gives the
 curve of `∏_{j < n} (1 - b j A) A² v`. -/
 private theorem prodOneSubSmulDeriv_flow (b : ℕ → ℝ) (v : W) {w : ℕ → W} (h0 : w 0 = A (A v))
@@ -105,7 +94,7 @@ theorem exists_forall_eq_integral_sub_integral [UniformSpace W] [IsUniformAddGro
   have hprod := prodOneSubSmulDeriv_flow hd β v (w := w) rfl fun _ ↦ rfl
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := ε)).prod hη.isCompact_insert_range
     |>.exists_bound_of_continuousOn hc.continuousOn
-  have key := hmain (fun t ↦ L t v) (fun t ↦ L t η) M (contDiff_flow hd v)
+  have key := hmain (fun t ↦ L t v) (fun t ↦ L t η) M (contDiff_infty_of_forall_hasDerivAt hd v)
     (fun n t ht ↦ by
       rw [hprod n]
       exact hM (t, w n) ⟨ht, mem_insert_of_mem _ (mem_range_self n)⟩)

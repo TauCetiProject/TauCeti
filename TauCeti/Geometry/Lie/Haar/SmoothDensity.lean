@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.ModelTransport.Interior
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.Haar
 import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity

@@ -73,8 +73,8 @@ public theorem tendsto_slope_contRepresentation (hπ : ∀ v, Continuous fun g �
       tendsto_nhds_of_forall_tendsto_wordAction fun w ↦ ?_⟩
     obtain ⟨z, hz⟩ := hs w
     simpa using (hz.comp tendsto_fst).sub (hz.comp tendsto_snd)
-  obtain ⟨z, hz⟩ := CompleteSpace.complete hc
-  convert show Tendsto s (𝓝[≠] 0) (𝓝 z) from hz
+  obtain ⟨z, hz⟩ := cauchy_map_iff_exists_tendsto.1 hc
+  convert hz
   refine inclusion_injective (tendsto_nhds_unique ?_
     (((inclusion I π X).continuous.tendsto z).comp hz))
   have h := ((mem_lieSmoothVectors I π).1 v.toSmooth.property).hasDerivAt_lieExp_smul_orbit Y 0
