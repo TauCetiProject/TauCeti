@@ -110,13 +110,16 @@ theorem map_bijective_of_surjOn (hJ : RingHom.ker f ≤ Ring.jacobson R)
     (hlift : ∀ n : ℕ, Set.SurjOn (f.mapMatrix : Matrix (Fin n) (Fin n) R →+* _)
       {e | IsIdempotentElem e} {e | IsIdempotentElem e}) :
     Function.Bijective (map f.toNonUnitalRingHom) := by
-  refine ⟨map_injective_of_ker_le_jacobson (fun s ↦ ?_) hJ, map_surjective_of_surjOn hlift⟩
-  -- The element `s` is an entry of an idempotent matrix, which lifts.
-  have hs : IsIdempotentElem !![1, s; 0, 0] := by
-    rw [IsIdempotentElem, Matrix.mul_fin_two]
-    simp
-  obtain ⟨M, -, hM⟩ := hlift 2 hs
-  exact ⟨M 0 1, by simpa using Matrix.ext_iff.2 hM 0 1⟩
+  refine ⟨map_injective_of_ker_le_jacobson (fun s ↦ ?_) hJ,
+    map_surjective_of_surjOn fun n ↦ ?_⟩
+  · -- The element `s` is an entry of an idempotent matrix, which lifts.
+    have hs : IsIdempotentElem !![1, s; 0, 0] := by
+      rw [IsIdempotentElem, Matrix.mul_fin_two]
+      simp
+    obtain ⟨M, -, hM⟩ := hlift 2 hs
+    exact ⟨M 0 1, by simpa using Matrix.ext_iff.2 hM 0 1⟩
+  · -- `RingHom.toNonUnitalRingHom` does not change the underlying function.
+    exact hlift n
 
 /-- **`V(R)` is insensitive to complete ideals.** If `R` is complete and separated for a filtration
 by two-sided ideals, and `f : R →+* S` is surjective with kernel a step `Fᵐ`, `m ≠ 0`, of the

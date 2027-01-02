@@ -82,8 +82,9 @@ theorem surjOn_isIdempotentElem_mapMatrix (hF : IsCompleteFiltration F.ideal) {m
       {e | IsIdempotentElem e} := by
   intro e he
   refine exists_isIdempotentElem_eq (isCompleteFiltration_matrix n hF) (m := m) f.mapMatrix
-    (fun M ↦ ?_) (Matrix.map_surjective hf e) he
-  rw [matrix_ideal, Ideal.mem_matrix, ← hker, RingHom.mapMatrix_apply]
-  exact (Matrix.forall_mem_ker_iff_map_eq_zero (f := f) (D := M)).symm
+    (fun M ↦ ?_) ?_ he
+  · rw [matrix_ideal, Ideal.mem_matrix, ← hker, RingHom.mapMatrix_apply]
+    exact (Matrix.forall_mem_ker_iff_map_eq_zero (f := f) (D := M)).symm
+  · simpa using Matrix.map_surjective hf e
 
 end TauCeti.AlgFiltration

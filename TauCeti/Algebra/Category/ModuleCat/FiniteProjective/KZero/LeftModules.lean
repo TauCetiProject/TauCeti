@@ -31,7 +31,9 @@ surjective or bijective together, and a result proved for one of them holds for 
 
 ## Main results
 
-* `TauCeti.IdempotentMonoid.map_comp_exactK0Equiv`: this isomorphism is natural in `R`.
+* `TauCeti.IdempotentMonoid.exactK0Equiv_of_mk`: this isomorphism sends the class of an idempotent
+  matrix `e` to the class of `Rⁿe`.
+* `TauCeti.IdempotentMonoid.map_comp_exactK0Equiv`: the isomorphism is natural in `R`.
 * `RingHom.finiteProjectiveModulesK0Extend_injective_iff`,
   `RingHom.finiteProjectiveModulesK0Extend_surjective_iff`,
   `RingHom.finiteProjectiveModulesK0Extend_bijective_iff`: the comparison of left and right modules.
@@ -57,7 +59,8 @@ namespace TauCeti.IdempotentMonoid
 
 /-- **The Grothendieck group of finitely generated projective left modules is the group completion
 of the idempotent monoid.** This is `TauCeti.IdempotentMonoid.splitK0Equiv` for the exact structure
-in place of direct sums. -/
+in place of direct sums. The class of an idempotent matrix `e` goes to the class of the image `Rⁿe`
+of its action on row vectors (`TauCeti.IdempotentMonoid.exactK0Equiv_of_mk`). -/
 noncomputable def exactK0Equiv (R : Type u) [Ring R] :
     GrothendieckAddGroup (IdempotentMonoid R) ≃+
       ExactK0.{u} (finiteProjectiveModulesExactStructure R) :=
@@ -69,6 +72,14 @@ noncomputable def exactK0Equiv (R : Type u) [Ring R] :
 theorem exactK0Equiv_apply (x : GrothendieckAddGroup (IdempotentMonoid R)) :
     exactK0Equiv R x = ExactK0.fromSplit.{u} _ (splitK0Equiv R x) := by
   rw [exactK0Equiv, AddEquiv.trans_apply, ExactK0.fromSplitEquiv_apply]
+
+/-- The isomorphism `TauCeti.IdempotentMonoid.exactK0Equiv` sends the class of an idempotent
+matrix `e` to the class of any module isomorphic to the image `Rⁿe` of its action on row vectors. -/
+theorem exactK0Equiv_of_mk {ι : Type*} [Fintype ι] {e : Matrix ι ι R} (he : IsIdempotentElem e)
+    (X : (finiteProjectiveModules R).FullSubcategory)
+    (θ : X.obj ≃ₗ[R] LinearMap.range e.vecMulLinear) :
+    exactK0Equiv R (GrothendieckAddGroup.of (mk e he)) = ExactK0.of.{u} X := by
+  rw [exactK0Equiv_apply, splitK0Equiv_of_mk he X θ, ExactK0.fromSplit_of]
 
 /-- **Naturality of `exactK0Equiv` under scalar extension.** -/
 theorem map_comp_exactK0Equiv :

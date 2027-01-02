@@ -337,15 +337,17 @@ theorem map_toNonUnitalRingHom_mk {R S : Type*} [Semiring R] [Semiring S] {ι : 
   -- `RingHom.toNonUnitalRingHom` does not change the underlying function.
   map_mk f.toNonUnitalRingHom e he
 
-/-- **`V(R) → V(S)` is surjective when idempotent matrices lift** along `f : R →+* S`. -/
-theorem map_surjective_of_surjOn {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
-    (hlift : ∀ n : ℕ, Set.SurjOn (f.mapMatrix : Matrix (Fin n) (Fin n) R →+* _)
+/-- **`V(R) → V(S)` is surjective when idempotent matrices lift** along `φ : R →ₙ+* S`. -/
+theorem map_surjective_of_surjOn {φ : R →ₙ+* S}
+    (hlift : ∀ n : ℕ, Set.SurjOn (φ.mapMatrix : Matrix (Fin n) (Fin n) R →ₙ+* _)
       {e | IsIdempotentElem e} {e | IsIdempotentElem e}) :
-    Function.Surjective (map f.toNonUnitalRingHom) := by
+    Function.Surjective (map φ) := by
   intro y
   induction y using ind with | mk n g hg =>
-  obtain ⟨e, he, rfl⟩ := hlift n hg
-  exact ⟨mk e he, map_toNonUnitalRingHom_mk f e he⟩
+  obtain ⟨e, he, heg⟩ := hlift n hg
+  rw [NonUnitalRingHom.mapMatrix_apply] at heg
+  subst heg
+  exact ⟨mk e he, map_mk φ e he⟩
 
 @[simp]
 theorem map_id : map (NonUnitalRingHom.id R) = AddMonoidHom.id (IdempotentMonoid R) := by

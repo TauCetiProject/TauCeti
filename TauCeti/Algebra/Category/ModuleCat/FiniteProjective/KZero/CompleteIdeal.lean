@@ -64,7 +64,7 @@ The results are stated for right modules. They hold for left modules, and for Qu
 
 public section
 
-universe u
+universe u v w
 
 namespace TauCeti
 
@@ -124,10 +124,11 @@ theorem map_bijective_of_isAdicComplete {A : Type*} [CommRing A] [Algebra A R] (
 /-- **`K₀` of the monoid ring of a finite monoid.** Let `f : A →+* B` be a surjective ring
 homomorphism and `G` a finite monoid, for instance a finite group. If `A` is commutative and
 adically complete for the kernel of `f`, then `K₀(A[G]) → K₀(B[G])` is bijective. -/
-theorem map_mapRingHom_bijective_of_isAdicComplete {A B : Type u} [CommRing A] [Ring B]
-    {f : A →+* B} [IsAdicComplete (RingHom.ker f) A] (hf : Function.Surjective f) (G : Type u)
+theorem map_mapRingHom_bijective_of_isAdicComplete {A B : Type v} [CommRing A] [Ring B]
+    {f : A →+* B} [IsAdicComplete (RingHom.ker f) A] (hf : Function.Surjective f) (G : Type w)
     [Monoid G] [Finite G] : Function.Bijective (map (MonoidAlgebra.mapRingHom G f)) :=
-  map_bijective_of_isAdicComplete (RingHom.ker f) (MonoidAlgebra.map_surjective f.toAddMonoidHom hf)
+  map_bijective_of_isAdicComplete (RingHom.ker f)
+    (by rw [MonoidAlgebra.coe_mapRingHom]; exact MonoidAlgebra.map_surjective _ hf)
     (MonoidAlgebra.ker_mapRingHom f)
 
 section Quotient
@@ -152,14 +153,14 @@ theorem quotientEquiv_apply (x : KZero R) :
 /-- The inverse of `K₀(R) ≃+ K₀(R ⧸ I)` undoes reduction modulo `I`. -/
 @[simp]
 theorem quotientEquiv_symm_map (x : KZero R) :
-    (quotientEquiv hI).symm (map (Ideal.Quotient.mk I) x) = x :=
-  (quotientEquiv hI).symm_apply_apply x
+    (quotientEquiv hI).symm (map (Ideal.Quotient.mk I) x) = x := by
+  rw [← quotientEquiv_apply hI, AddEquiv.symm_apply_apply]
 
 /-- Reduction modulo `I` undoes the inverse of `K₀(R) ≃+ K₀(R ⧸ I)`. -/
 @[simp]
 theorem map_quotientEquiv_symm (y : KZero (R ⧸ I)) :
-    map (Ideal.Quotient.mk I) ((quotientEquiv hI).symm y) = y :=
-  (quotientEquiv hI).apply_symm_apply y
+    map (Ideal.Quotient.mk I) ((quotientEquiv hI).symm y) = y := by
+  rw [← quotientEquiv_apply hI, AddEquiv.apply_symm_apply]
 
 /-- **Naturality.** Let `R` and `S` be complete for two-sided ideals `I` and `J`, and let
 `g : R →+* S` carry `I` into `J`. The isomorphisms `K₀(R) ≃+ K₀(R ⧸ I)` and `K₀(S) ≃+ K₀(S ⧸ J)`

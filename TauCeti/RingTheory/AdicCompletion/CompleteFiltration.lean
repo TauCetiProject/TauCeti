@@ -23,6 +23,8 @@ invertibility of `1 + T` for `T` raising the filtration
 
 * `TauCeti.isCompleteFiltration_pow_smul_top`: the `I`-adic filtration `I ^ n • ⊤` of an
   `I`-adically complete module is complete and separated.
+* `Ideal.mem_algFiltration_map_ideal_iff`: the steps of the filtration by the powers of an extended
+  ideal `I A` are the `I ^ n • A`.
 * `Ideal.isCompleteFiltration_algFiltration_map`: for an `I`-adically complete algebra `A`, not
   necessarily commutative, the filtration by the powers of the extended ideal `I A` is complete and
   separated.
@@ -85,6 +87,12 @@ theorem RingHom.bijective_id_sub_mul_of_mem {R : Type*} [CommRing R] {I : Ideal 
 
 namespace Ideal
 
+/-- The `n`-th step of the filtration by the powers of an extended ideal `I A` is `I ^ n • A`. -/
+theorem mem_algFiltration_map_ideal_iff {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {I : Ideal R} {n : ℕ} {x : A} :
+    x ∈ (I.map (algebraMap R A)).algFiltration.ideal n ↔ x ∈ I ^ n • (⊤ : Submodule R A) := by
+  rw [algFiltration_ideal, ← map_algebraMap_pow, mem_map_algebraMap_iff]
+
 /-- If an algebra `A` over a commutative ring, not necessarily commutative itself, is `I`-adically
 complete, then its filtration by the powers of the two-sided ideal extended from `I` is complete
 and separated. -/
@@ -92,12 +100,12 @@ theorem isCompleteFiltration_algFiltration_map {R A : Type*} [CommRing R] [Ring 
     (I : Ideal R) [IsAdicComplete I A] :
     TauCeti.IsCompleteFiltration (I.map (algebraMap R A)).algFiltration.ideal := by
   have h := TauCeti.isCompleteFiltration_pow_smul_top (M := A) I
-  have hmem : ∀ {n x}, x ∈ (I.map (algebraMap R A)).algFiltration.ideal n ↔
-      x ∈ I ^ n • (⊤ : Submodule R A) := by
-    simp [Ideal.map_algebraMap_pow]
   exact {
     antitone := (I.map (algebraMap R A)).algFiltration.antitone
-    eq_zero_of_forall_mem x hx := h.eq_zero_of_forall_mem x fun n ↦ hmem.1 (hx n)
-    exists_limit x hx := by simpa only [hmem] using h.exists_limit x fun n ↦ hmem.1 (hx n) }
+    eq_zero_of_forall_mem x hx := h.eq_zero_of_forall_mem x fun n ↦
+      mem_algFiltration_map_ideal_iff.1 (hx n)
+    exists_limit x hx := by
+      simpa only [mem_algFiltration_map_ideal_iff] using
+        h.exists_limit x fun n ↦ mem_algFiltration_map_ideal_iff.1 (hx n) }
 
 end Ideal

@@ -85,7 +85,8 @@ open LaurentPolynomial in
 /-- Nilpotent invariance of `K₀` passes to Laurent polynomial rings. -/
 example (hf : Function.Surjective f) (hker : IsNilpotent (RingHom.ker f)) :
     Function.Bijective (KZero.map (AddMonoidAlgebra.mapRingHom ℤ f : R[T;T⁻¹] →+* S[T;T⁻¹])) :=
-  KZero.map_bijective_of_isNilpotent_ker (AddMonoidAlgebra.map_surjective f.toAddMonoidHom hf)
+  KZero.map_bijective_of_isNilpotent_ker
+    (by rw [AddMonoidAlgebra.coe_mapRingHom]; exact AddMonoidAlgebra.map_surjective _ hf)
     (AddMonoidAlgebra.isNilpotent_ker_mapRingHom hker)
 
 end Nilpotent

@@ -31,5 +31,6 @@ matrices. For commutative rings `Matrix.isLocalHom_mapMatrix` does not need surj
 theorem RingHom.isLocalHom_mapMatrix_of_surjective {n R S : Type*} [Fintype n] [DecidableEq n]
     [Ring R] [Ring S] (f : R →+* S) [IsLocalHom f] (hf : Function.Surjective f) :
     IsLocalHom (f.mapMatrix : Matrix n n R →+* Matrix n n S) :=
-  TauCeti.Ring.isLocalHom_of_ker_le_jacobson (Matrix.map_surjective hf)
+  TauCeti.Ring.isLocalHom_of_ker_le_jacobson
+    (fun M ↦ by simpa using Matrix.map_surjective hf M)
     (RingHom.ker_mapMatrix_le_jacobson (TauCeti.Ring.ker_le_jacobson_of_isLocalHom f))
