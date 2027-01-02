@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.FiniteVariation
 public import TauCeti.Probability.Process.IntegrableSup
+public import TauCeti.Probability.Process.IntegrableVariation
 import TauCeti.Probability.Process.FiniteVariation.Localization
 import TauCeti.Probability.Process.SupremumProcess
 import TauCeti.Topology.EMetricSpace.BoundedVariation.LeftApproximation
@@ -48,6 +49,8 @@ are right-continuous.
 
 * `TauCeti.HasLocallyIntegrableSup.locally_lintegral_eVariationOn_lt_top`: a locally integrable
   supremum gives a locally integrable variation.
+* `TauCeti.HasLocallyIntegrableSup.hasLocallyIntegrableVariation`: the same conclusion, as
+  `TauCeti.HasLocallyIntegrableVariation`.
 * `TauCeti.HasStronglyMeasurableSupProcess.hasIntegrableSup_of_lintegral_eVariationOn_lt_top`: an
   initial value and a variation with finite integrals give an integrable supremum.
 * `MeasureTheory.StronglyAdapted.hasLocallyIntegrableSup_iff_locally_lintegral_eVariationOn_lt_top`:
@@ -188,6 +191,16 @@ theorem TauCeti.HasLocallyIntegrableSup.locally_lintegral_eVariationOn_lt_top [M
       ((WithTop.coe_lt_coe.2 hs).trans_le (ht.trans inf_le_left)))
   · gcongr with s
     exact iSup_mono' fun hs ↦ ⟨hs.trans htw, le_rfl⟩
+
+/-- If a strongly adapted process of finite variation has locally integrable supremum, then it has
+locally integrable variation, in the sense of `TauCeti.HasLocallyIntegrableVariation`. The measure
+need only be σ-finite on the initial σ-algebra. -/
+theorem TauCeti.HasLocallyIntegrableSup.hasLocallyIntegrableVariation [MeasurableSpace ι]
+    [SigmaFinite (P.trim (𝓕.le ⊥))] (hXs : HasLocallyIntegrableSup X 𝓕 P) (hX : StronglyAdapted 𝓕 X)
+    (hv : HasFiniteVariation X) : HasLocallyIntegrableVariation X 𝓕 P := by
+  obtain ⟨τ, hτ, h⟩ :=
+    locally_iff_stopIndicator.1 <| hXs.locally_lintegral_eVariationOn_lt_top hX hv
+  exact hasLocallyIntegrableVariation_iff.2 ⟨τ, hτ, fun n ↦ ⟨hv.stopIndicator (τ n), h n⟩⟩
 
 namespace MeasureTheory.StronglyAdapted
 

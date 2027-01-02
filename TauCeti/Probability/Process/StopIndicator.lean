@@ -36,7 +36,8 @@ preserved in this way on each path (`Monotone.stopIndicator`, `IsRightContinuous
 
 If a pointwise map vanishing at `0` sends the processes with a property `p` to processes with a
 property `q`, it sends the processes which have `p` locally to processes which have `q` locally
-(`ProbabilityTheory.Locally.map`).
+(`ProbabilityTheory.Locally.map`). The same holds for the restriction of the processes to an event
+(`ProbabilityTheory.Locally.indicator`).
 Likewise, if a pointwise operation vanishing at `(0, 0)`, such as the sum or the difference, sends
 the pairs of processes with properties `p` and `q` to processes with a property `r`, and `p` and `q`
 are stable, it sends the pairs of processes which have `p` and `q` locally to processes which have
@@ -571,6 +572,17 @@ theorem Locally.map {p : (ι → Ω → E) → Prop} {q : (ι → Ω → F) → 
   obtain ⟨τ, hτ, hpτ⟩ := locally_iff_stopIndicator.1 hX
   refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
   rw [stopIndicator_comp _ _ f hf]
+  exact hpq _ (hpτ n)
+
+/-- If `X` has a property `p` locally and the restriction to an event `s` sends the processes with
+`p` to processes with `q`, then the restriction of `X` to `s` has `q` locally. The event `s` need
+not be measurable. -/
+theorem Locally.indicator {p q : (ι → Ω → E) → Prop} (hX : Locally p 𝓕 X P) (s : Set Ω)
+    (hpq : ∀ X', p X' → q fun t ↦ s.indicator (X' t)) :
+    Locally q 𝓕 (fun t ↦ s.indicator (X t)) P := by
+  obtain ⟨τ, hτ, hpτ⟩ := locally_iff_stopIndicator.1 hX
+  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
+  rw [stopIndicator_indicator]
   exact hpq _ (hpτ n)
 
 /-- If `X` has a stable property `p` locally, `Y` has a stable property `q` locally, and a pointwise
