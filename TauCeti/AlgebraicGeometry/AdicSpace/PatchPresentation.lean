@@ -35,6 +35,10 @@ under intersections, that the sub-unit locus `{v | ∀ a ∈ S, v(a) ≤ 1}` is 
 non-transfer caveat: the `Spv (A, IA)` analogue that Theorem 7.35 consumes is proved on that
 side (`isProConstructible_val_preimage_setOfPred_forall_vle_one`), not by restriction.
 
+For a field `F`, this file also describes the basic patch clopen loci of `Spv F`: the valuations at
+which a given element is integral, lies in the maximal ideal, or takes the value one (that is, is a
+unit of the valuation ring). These are the clopen conditions used to define henselization loci.
+
 ## Main definitions
 
 * `TauCeti.ValuationSpectrum.toPatch` : The relation table `Spv A → (A × A) → Bool`.
@@ -60,11 +64,18 @@ side (`isProConstructible_val_preimage_setOfPred_forall_vle_one`), not by restri
   Theorem 7.35 consumes is `isProConstructible_val_preimage_setOfPred_forall_vle_one`
   (`SpvOfIdeal/Spectral.lean`), proved there since the inclusion is not spectral.
 
+* `TauCeti.ValuationSpectrum.isClopen_patchTopology_setOf_mem_nonunits`,
+  `TauCeti.ValuationSpectrum.isClopen_patchTopology_setOf_valuation_eq_one` : for a field, the loci
+  where an element lies in the maximal ideal or has valuation one are patch clopen.
+
 ## References
 
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Proposition 4.7.
 * P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §4, proof of Proposition 4.4, for
   the bound on the number of points.
+
+* P. Dittmann and F. Pop, *Characterizing finitely generated fields by a single field axiom*,
+  §3.C, for the patch clopen conditions used for henselization loci.
 
 ## Provenance
 
@@ -308,5 +319,37 @@ theorem isProConstructible_setOfPred_forall_vle_one (S : Set A) :
   rw [h]
   exact IsProConstructible.biInter fun a _ ↦
     (isCompact_basicOpen a 1).isProConstructible (isOpen_basicOpen a 1)
+
+section Field
+
+variable {F : Type*} [Field F]
+
+/-- The set of valuations of a field at which a given element lies in the maximal ideal is patch
+clopen. -/
+theorem isClopen_patchTopology_setOf_mem_nonunits (a : F) :
+    @IsClopen (Spv F) (patchTopology F) {w | a ∈ w.valuation.valuationSubring.nonunits} := by
+  convert @IsClopen.compl _ (patchTopology F) _
+    (isClopen_patchTopology_basicOpen (A := F) 1 a) using 1
+  ext w
+  simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, ValuationSubring.mem_nonunits_iff,
+    mem_basicOpen_iff_valuation, map_one]
+  rw [← w.valuation.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one]
+  refine ⟨fun h h' ↦ (not_le_of_gt h) h'.1, fun h ↦ lt_of_not_ge fun h' ↦ ?_⟩
+  exact h ⟨h', ne_of_gt (zero_lt_one.trans_le h')⟩
+
+/-- The set of valuations of a field at which a given element has value one, that is, is a unit
+of the valuation ring, is patch clopen. -/
+theorem isClopen_patchTopology_setOf_valuation_eq_one (a : F) :
+    @IsClopen (Spv F) (patchTopology F)
+      {w | w.valuation.valuationSubring.valuation a = 1} := by
+  convert @IsClopen.inter _ (patchTopology F) _ _
+    (isClopen_patchTopology_basicOpen (A := F) a 1)
+    (isClopen_patchTopology_basicOpen (A := F) 1 a) using 1
+  ext w
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, mem_basicOpen_iff_valuation, map_one]
+  rw [← w.valuation.isEquiv_valuation_valuationSubring.eq_one_iff_eq_one]
+  exact ⟨fun h ↦ by simp [h], fun ⟨⟨h, _⟩, h', _⟩ ↦ le_antisymm h h'⟩
+
+end Field
 
 end TauCeti.ValuationSpectrum

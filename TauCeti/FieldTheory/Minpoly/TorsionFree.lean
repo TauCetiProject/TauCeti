@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import TauCeti.Algebra.Polynomial.Degree.Operations
 
@@ -20,6 +21,9 @@ quotients.
 The argument extends the fraction-field comparison in
 `minpoly.isIntegrallyClosed_eq_field_fractions`: Gauss's lemma descends the monic minimal
 polynomial from a fraction-field algebra, and torsion-freeness makes the localization injective.
+In this setting, if an integral element is a root of a polynomial with unit derivative at that
+element, the derivative of its minimal polynomial there is also a unit
+(`TauCeti.minpoly.isUnit_aeval_derivative_minpoly_of_aeval_eq_zero`).
 In particular, scaling an integral element by a nonzero scalar in `R` scales the roots of its
 minimal polynomial (`TauCeti.minpoly.isIntegrallyClosed_smul_of_isTorsionFree`). No irreducibility
 of the minimal polynomial is asserted.
@@ -73,6 +77,21 @@ theorem isIntegrallyClosed_dvd_iff_of_isTorsionFree [IsDomain R] [Module.IsTorsi
   rw [← map_dvd_map (algebraMap R K) (IsFractionRing.injective R K) (monic hs),
     ← isIntegrallyClosed_eq_field_fractions_of_injective K φ hφ hs,
     minpoly.dvd_iff, aeval_map_algebraMap, aeval_algHom_apply, map_eq_zero_iff φ hφ]
+
+/-- Over an integrally closed domain, let `η` be an integral element of a torsion-free ring
+algebra. If `η` is a root of a polynomial `f` and `f′(η)` is a unit, then the derivative of
+the minimal polynomial of `η` is a unit at `η`. The target ring may be noncommutative. -/
+theorem isUnit_aeval_derivative_minpoly_of_aeval_eq_zero {R S : Type*} [CommRing R] [IsDomain R]
+    [IsIntegrallyClosed R] [Ring S] [Algebra R S] [Module.IsTorsionFree R S]
+    {η : S} (hη : IsIntegral R η) {f : R[X]} (h0 : Polynomial.aeval η f = 0)
+    (hd : IsUnit (Polynomial.aeval η (derivative f))) :
+    IsUnit (Polynomial.aeval η (derivative (minpoly R η))) := by
+  obtain ⟨q, hq⟩ := (isIntegrallyClosed_dvd_iff_of_isTorsionFree hη).mpr h0
+  rw [hq, derivative_mul] at hd
+  simp only [map_add, map_mul, minpoly.aeval, zero_mul, add_zero] at hd
+  have hcomm : Commute (aeval η (derivative (minpoly R η))) (aeval η q) :=
+    (Commute.all _ _).map (aeval η)
+  exact (hcomm.isUnit_mul_iff.mp hd).1
 
 /-- In a torsion-free algebra over an integrally closed domain, if the powers `s ^ j` for `j < m`
 of an element `s` are linearly dependent, then the minimal polynomial of `s` has degree less than
