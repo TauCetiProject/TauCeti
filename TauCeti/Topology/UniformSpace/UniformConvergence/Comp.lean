@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.UniformMulAction
 public import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.Compact
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 import TauCeti.Topology.Compactness.Compact
@@ -69,6 +70,9 @@ filter converge jointly (`TendstoUniformlyOn.prodMk_same`), which is the form ne
 with maps of several variables, that a family with values in a product of any number of spaces
 converges uniformly iff its coordinates do (`TauCeti.tendstoUniformlyOnFilter_pi_iff`), and that
 multiplying by a constant scalar preserves uniform convergence (`TendstoUniformlyOn.const_smul`).
+Adding to a fixed map `F` a family tending uniformly to zero, precomposed with any map `e`, gives a
+family tending uniformly to `F` (`TendstoUniformly.tendstoUniformlyOn_add_comp`); this is how
+perturbations of a map by small corrections read through `e` converge.
 -/
 
 public section
@@ -270,3 +274,11 @@ convergence on `s`. -/
 theorem TendstoUniformlyOn.const_smul {M : Type*} [SMul M β] [UniformContinuousConstSMul M β]
     (h : TendstoUniformlyOn F f p s) (c : M) : TendstoUniformlyOn (c • F) (c • f) p s :=
   (uniformContinuous_const_smul c).comp_tendstoUniformlyOn h
+
+/-- Adding to a fixed map `F` a family `k i` tending uniformly to zero, precomposed with any map
+`e`, gives a family tending uniformly to `F`, on any set. -/
+theorem TendstoUniformly.tendstoUniformlyOn_add_comp [AddGroup β] [IsUniformAddGroup β]
+    {k : ι → α → β} (hk : TendstoUniformly k 0 p) {X : Type*} (F : X → β) (e : X → α)
+    (t : Set X) : TendstoUniformlyOn (fun i x ↦ F x + k i (e x)) F p t := by
+  simpa [Pi.add_def, Function.comp_def] using
+    (TauCeti.tendstoUniformlyOn_const F p t).add (hk.comp e).tendstoUniformlyOn

@@ -9,6 +9,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.Analysis.Calculus.ContDiff.Displacement
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Normed.Group.Prod
 
@@ -46,6 +47,10 @@ of the closed ball (`TauCeti.exists_contDiffAt_closedBall_eventuallyEq`).
 A family `f p` of functions which is `C^n`, `n ≠ 0`, in `(p, x)` near `{p₀} × closedBall x₀ R`
 agrees near `{p₀} × closedBall x₀ R'`, for `R' < R`, with a compactly supported, globally `C^n` and
 Lipschitz function with bounded derivatives (`TauCeti.exists_lipschitzWith_contDiff_eq_prod`).
+
+If `w` is close to `u` in `C¹` on a ball, a bump function cuts off `w - u` to a `C^n` map supported
+in the ball, equal to `w - u` on a smaller ball, and small in `C¹` by a factor independent of `w`
+(`TauCeti.exists_cutoff_sub`).
 
 These general calculus lemmas are used by the parameter-dependent ODE construction for the
 Lie-group exponential, and by the construction of a local flow out of the global solution of a
@@ -289,5 +294,41 @@ theorem exists_lipschitzWith_contDiff_eq_prod {P : Type*} [NormedAddCommGroup P]
   exact ⟨r / 2, by linarith, g, L, hg', hgc, hgL, fun i hi ↦
     (hg'.continuous_iteratedFDeriv (by exact_mod_cast hi)).bounded_above_of_compact_support
       (hgc.iteratedFDeriv i), fun p hp x hx ↦ (hgf (p, x) ⟨hp, hx⟩).eq_of_nhds⟩
+
+/-- **Cutting off the difference of two maps.** If `w` is close to `u` in `C¹` on a ball, where both
+are `C^n`, `n ≠ 0`, then there is a small `C^n` map supported in the ball which is equal to `w - u`
+on a smaller ball. The factor `C` by which it is small does not depend on `w` or on the closeness
+`ε`. -/
+theorem exists_cutoff_sub [FiniteDimensional ℝ E] {n : ℕ∞} (hn : n ≠ 0) {u : E → F} {a : E}
+    {r s t : ℝ} (hu : ContDiffOn ℝ n u (ball a r)) (hs : 0 < s) (hst : s < t) (htr : t < r) :
+    ∃ C > 0, ∀ w : E → F, ContDiffOn ℝ n w (ball a r) → ∀ ε > 0,
+      (∀ z ∈ closedBall a t, ‖w z - u z‖ < ε ∧ ‖fderiv ℝ w z - fderiv ℝ u z‖ < ε) →
+      ∃ h : E → F, ContDiff ℝ n h ∧ tsupport h ⊆ closedBall a t ∧
+        (∀ z ∈ closedBall a s, h z = w z - u z) ∧ ∀ z, ‖h z‖ < C * ε ∧ ‖fderiv ℝ h z‖ < C * ε := by
+  let χ : ContDiffBump a := ⟨s, t, hs, hst⟩
+  have h1n : ((1 : ℕ) : WithTop ℕ∞) ≤ n := by
+    exact_mod_cast Order.one_le_iff_pos.2 (pos_iff_ne_zero.2 hn)
+  have hχ : tsupport χ ⊆ ball a r := χ.tsupport_eq ▸ closedBall_subset_ball htr
+  obtain ⟨C, hC0, hC⟩ := exists_norm_iteratedFDeriv_smul_comp_le (G := F) (n := 1) χ.contDiff
+    χ.hasCompactSupport isOpen_ball contDiffOn_id isOpen_ball (Set.mapsTo_id _) hχ
+  refine ⟨C + 1, by positivity, fun w hw ε hε hclose ↦ ⟨fun z ↦ χ z • (w z - u z),
+    (hw.sub hu).contDiff_smul_of_tsupport_subset isOpen_ball χ.contDiff.contDiffOn hχ,
+    (tsupport_smul_subset_left χ _).trans χ.tsupport_eq.subset, fun z hz ↦ ?_, fun z ↦ ?_⟩⟩
+  · simp only [χ.one_of_mem_closedBall hz, one_smul]
+  have hlt : C * max ε 0 < (C + 1) * ε := by
+    rw [max_eq_left hε.le]
+    linarith
+  have key := hC (fun z ↦ w z - u z) ((hw.sub hu).of_le h1n) ε fun k hk x hx ↦ ?_
+  · exact ⟨by simpa using (key 0 zero_le_one z).trans_lt hlt,
+      by simpa only [norm_iteratedFDeriv_one, id] using (key 1 le_rfl z).trans_lt hlt⟩
+  · rw [Set.image_id] at hx
+    have hx' := isOpen_ball.mem_nhds (hχ hx)
+    have hxt := hclose x (χ.tsupport_eq ▸ hx)
+    interval_cases k
+    · simpa using hxt.1.le
+    · rw [norm_iteratedFDeriv_one, fderiv_fun_sub
+        ((hw.contDiffAt hx').differentiableAt (by exact_mod_cast hn))
+        ((hu.contDiffAt hx').differentiableAt (by exact_mod_cast hn))]
+      exact hxt.2.le
 
 end TauCeti
