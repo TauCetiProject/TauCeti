@@ -169,12 +169,7 @@ theorem exists_detectingPoints [IsTotallyComplex K] (S : Set (HeightOneSpectrum 
   refine ⟨fun i ↦ by rw [hθ, ← map_pow]; exact hθH (han i), fun h1 x ↦ ?_⟩
   -- `Art_K` is surjective, so `χ` is determined by `θ`, which is trivial
   have hθ1 : θ = 1 := hgen θ hθH fun i ↦ (hθ i).symm.trans (h1 i)
-  let x' : Field.absoluteGaloisGroup K := ψ.symm.autCongrContinuousMulEquiv.symm x
-  obtain ⟨b, hb⟩ :=
-    surjective_finiteIdeleArtinMap K (x' : Field.absoluteGaloisGroupAbelianization K)
-  have h := DFunLike.congr_fun hθ1 b
-  rw [hθa, hb, TopologicalAbelianization.lift_mk, _root_.one_apply] at h
-  rw [← ψ.symm.autCongrContinuousMulEquiv.apply_symm_apply x, ← h]
-  exact ContinuousMonoidHom.comp_toFun χ ψ.symm.autCongrContinuousMulEquiv.toContinuousMonoidHom x'
+  obtain ⟨b, hb⟩ := exists_eq_lift_finiteIdeleArtinMap K χ ψ x
+  exact hb.trans ((hθa b).symm.trans (DFunLike.congr_fun hθ1 b))
 
 end TauCeti.ClassFieldTheory

@@ -20,6 +20,7 @@ homogeneous polynomial, of homogeneous polynomials of a common degree without a 
 ## Main results
 
 * `TauCeti.MvPolynomial.isJointlyRelPrime_X`: two or more variables have no common factor.
+* `TauCeti.MvPolynomial.exists_not_dvd_X`: a nonunit does not divide all of two or more variables.
 * `TauCeti.MvPolynomial.exists_isJointlyRelPrime_forms_eq_mul`: a common factor can be split off
   from a nonempty family of forms of a common degree.
 -/
@@ -40,6 +41,13 @@ theorem isJointlyRelPrime_X [Nontrivial σ] :
     (prime_X (i := i)).irreducible.isRelPrime_iff_not_dvd.mpr fun h ↦ hij (X_dvd_X.mp h)
 
 variable {R σ}
+
+/-- A polynomial over a domain that is not a unit fails to divide one of the variables, if there are
+at least two of them. -/
+theorem exists_not_dvd_X [Nontrivial σ] {G : MvPolynomial σ R} (hG : ¬ IsUnit G) :
+    ∃ i : σ, ¬ G ∣ X i := by
+  by_contra! h
+  exact hG ((isJointlyRelPrime_X R σ).isUnit_of_forall_dvd h)
 
 /-- **Reduction of forms.** Forms of a common degree are the multiples, by one form, of forms of a
 common degree without a common factor. -/

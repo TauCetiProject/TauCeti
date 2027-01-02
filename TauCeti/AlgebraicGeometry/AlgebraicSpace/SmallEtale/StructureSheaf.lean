@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Ring.Limits
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SmallEtale.SchemeSite
 import TauCeti.AlgebraicGeometry.Sites.Big.StructureSheaf
 import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
+import TauCeti.CategoryTheory.Sites.DenseSubsite.Basic
 import TauCeti.CategoryTheory.Sites.KernelPair
 
 /-!
@@ -34,6 +35,9 @@ invariant under the relation (`Spaces.AlgSpace.structureSheafAtlasEquiv`).
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafSectionsEquiv` and
   `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafAtlasEquiv`: sections as
   functions on an étale cover or an étale atlas.
+* `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.structureSheafLift`: the homomorphism from
+  a ring to the sections over `V` given by compatible homomorphisms to the functions on the schemes
+  étale over `V`.
 * `TauCeti.AlgebraicGeometry.Spaces.AlgSpace.etaleStructureSheafIso`: for the algebraic space of a
   scheme `X`, the structure sheaf restricts to `U ↦ Γ(U, ⊤)` on the small étale site of `X`.
 
@@ -153,6 +157,93 @@ theorem structureSheafPullback_id (U : SmallEtaleScheme F) :
     structureSheafPullback (𝟙 ((toSmallEtale F).obj U)) = (structureSheafObjIso U).hom := by
   rw [← structureSheaf_map_comp_structureSheafObjIso_hom, op_id, CategoryTheory.Functor.map_id,
     Category.id_comp]
+
+/-! ### Homomorphisms to rings of sections -/
+
+section Lift
+
+variable {R : CommRingCat.{u}} {V : SmallEtale F}
+
+/-- Two homomorphisms from a ring to the sections over `V` are equal if they agree after pulling
+back sections to one étale cover of `V` by a scheme. -/
+theorem structureSheaf_hom_ext {U : SmallEtaleScheme F} {a : (toSmallEtale F).obj U ⟶ V}
+    (ha : SurjectiveOnPoints a.left.hom) {φ ψ : R ⟶ (structureSheaf F).obj.obj (op V)}
+    (h : φ ≫ structureSheafPullback a = ψ ≫ structureSheafPullback a) : φ = ψ := by
+  refine (structureSheaf F).property.hom_ext_ofArrows (fun _ : Unit ↦ a) ?_ fun _ ↦ ?_
+  · rw [Sieve.ofArrows, Presieve.ofArrows_pUnit]
+    exact (generate_singleton_mem_smallEtaleTopology_iff a).2 ha
+  · simpa [← cancel_mono (structureSheafObjIso U).hom] using h
+
+/-- Compatible homomorphisms from `R` to the functions on the schemes étale over `V`, as a cone over
+the sections of the structure sheaf on these schemes. -/
+private noncomputable def structureSheafCone
+    (φ : ∀ ⦃U : SmallEtaleScheme F⦄, ((toSmallEtale F).obj U ⟶ V) → (R ⟶ Γ(U.left, ⊤)))
+    (hφ : ∀ ⦃U W : SmallEtaleScheme F⦄ (f : W ⟶ U) (a : (toSmallEtale F).obj U ⟶ V),
+      φ a ≫ f.left.appTop = φ ((toSmallEtale F).map f ≫ a)) :
+    Cone (StructuredArrow.proj (op V) (toSmallEtale F).op ⋙
+      (toSmallEtale F).op ⋙ (structureSheaf F).obj) where
+  pt := R
+  π :=
+    { app j := φ j.hom.unop ≫ (structureSheafObjIso j.right.unop).inv
+      naturality j k h := by
+        have hk : k.hom.unop = (toSmallEtale F).map h.right.unop ≫ j.hom.unop :=
+          congrArg Quiver.Hom.unop (StructuredArrow.w h).symm
+        have hn : (structureSheafObjIso j.right.unop).inv ≫
+            (structureSheaf F).obj.map ((toSmallEtale F).map h.right.unop).op =
+              h.right.unop.left.appTop ≫ (structureSheafObjIso k.right.unop).inv := by
+          rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
+            structureSheaf_map_toSmallEtale_map_op]
+        simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp]
+        rw [hk, ← hφ, Category.assoc, ← hn, ← Category.assoc]
+        -- The transition maps of the diagram are the restriction maps, by definition.
+        rfl }
+
+/-- The ring homomorphism to the sections of the structure sheaf over `V` given by compatible
+homomorphisms to the functions on all schemes étale over `V`. It exists because a sheaf on the small
+étale site of `F` is the right Kan extension of its restriction to schemes. -/
+noncomputable def structureSheafLift
+    (φ : ∀ ⦃U : SmallEtaleScheme F⦄, ((toSmallEtale F).obj U ⟶ V) → (R ⟶ Γ(U.left, ⊤)))
+    (hφ : ∀ ⦃U W : SmallEtaleScheme F⦄ (f : W ⟶ U) (a : (toSmallEtale F).obj U ⟶ V),
+      φ a ≫ f.left.appTop = φ ((toSmallEtale F).map f ≫ a)) :
+    R ⟶ (structureSheaf F).obj.obj (op V) :=
+  (Functor.IsCoverDense.isPointwiseRightKanExtension (toSmallEtale F) (smallEtaleTopology F)
+    (structureSheaf F) (op V)).lift (structureSheafCone φ hφ)
+
+@[reassoc (attr := simp)]
+theorem structureSheafLift_comp_structureSheafPullback
+    (φ : ∀ ⦃U : SmallEtaleScheme F⦄, ((toSmallEtale F).obj U ⟶ V) → (R ⟶ Γ(U.left, ⊤)))
+    (hφ : ∀ ⦃U W : SmallEtaleScheme F⦄ (f : W ⟶ U) (a : (toSmallEtale F).obj U ⟶ V),
+      φ a ≫ f.left.appTop = φ ((toSmallEtale F).map f ≫ a))
+    {U : SmallEtaleScheme F} (a : (toSmallEtale F).obj U ⟶ V) :
+    structureSheafLift φ hφ ≫ structureSheafPullback a = φ a := by
+  have h := (Functor.IsCoverDense.isPointwiseRightKanExtension (toSmallEtale F)
+    (smallEtaleTopology F) (structureSheaf F) (op V)).fac (structureSheafCone φ hφ)
+      (StructuredArrow.mk a.op)
+  have h' : structureSheafLift φ hφ ≫ (structureSheaf F).obj.map a.op =
+      φ a ≫ (structureSheafObjIso U).inv := by
+    -- The legs of the limit cone are the restriction maps, composed with the identity counit.
+    rw [← Category.comp_id ((structureSheaf F).obj.map a.op)]
+    exact h
+  rw [← structureSheaf_map_comp_structureSheafObjIso_hom, reassoc_of% h', Iso.inv_hom_id,
+    Category.comp_id]
+
+/-- **The sections over `V` are the limit of the functions on the schemes étale over `V`.** Ring
+homomorphisms `φ a : R ⟶ Γ(U, ⊤)`, one for each morphism `a : U ⟶ V` over `F` from a scheme étale
+over `F`, which are compatible with pulling back functions, come from a unique homomorphism to the
+sections of the structure sheaf over `V`, which is `structureSheafLift φ hφ`. -/
+theorem existsUnique_comp_structureSheafPullback_eq
+    (φ : ∀ ⦃U : SmallEtaleScheme F⦄, ((toSmallEtale F).obj U ⟶ V) → (R ⟶ Γ(U.left, ⊤)))
+    (hφ : ∀ ⦃U W : SmallEtaleScheme F⦄ (f : W ⟶ U) (a : (toSmallEtale F).obj U ⟶ V),
+      φ a ≫ f.left.appTop = φ ((toSmallEtale F).map f ≫ a)) :
+    ∃! ψ : R ⟶ (structureSheaf F).obj.obj (op V),
+      ∀ ⦃U : SmallEtaleScheme F⦄ (a : (toSmallEtale F).obj U ⟶ V),
+        ψ ≫ structureSheafPullback a = φ a :=
+  have ⟨_, a, ha⟩ := exists_surjectiveOnPoints V
+  ⟨structureSheafLift φ hφ, fun _ a ↦ structureSheafLift_comp_structureSheafPullback φ hφ a,
+    fun _ h ↦ structureSheaf_hom_ext ha <|
+      (h a).trans (structureSheafLift_comp_structureSheafPullback φ hφ a).symm⟩
+
+end Lift
 
 section Cover
 

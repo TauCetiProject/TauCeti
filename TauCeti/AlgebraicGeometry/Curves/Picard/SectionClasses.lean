@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.SectionClasses
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.ClosedImmersion
 

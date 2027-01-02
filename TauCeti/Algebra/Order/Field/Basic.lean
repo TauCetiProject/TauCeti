@@ -125,6 +125,7 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
   `0 < t` and `0 < r ≤ ρ`.
 * `TauCeti.min_one_mul_max_one_inv`: `min 1 y * max 1 y⁻¹ = 1` for `0 < y`.
 * `TauCeti.mul_le_one_of_le_inv_one_add`: `a * b ≤ 1` for `0 ≤ b` and `a ≤ (1 + b)⁻¹`.
+* `TauCeti.abs_mul_le_of_abs_le_mul_inv`: `|s * a| ≤ C` for `|a| ≤ C * (1 + |s|)⁻¹`.
 * `TauCeti.pow_five_lt_of_mul_div_le`: `ε ^ 5 < g` from `0 < ε`, `ε * n ^ 2 < M`,
   `0 < D ≤ n ^ 2` and `ε ^ 2 * ε ^ 2 * (M / D) ≤ g`.
 * `TauCeti.sub_mul_mul_one_add_sq_neg_of_lt`: the strict inequality
@@ -166,6 +167,9 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
   admits `δ ∈ (0, 1)` such that `r - δ` is not an integer.
 * `TauCeti.ne_intCast_of_mem_Ioo_zero_one`, `TauCeti.neg_ne_intCast_of_mem_Ioo_zero_one`: neither
   an element of `(0, 1)` nor its negation is an integer.
+* `TauCeti.ne_intCast_of_mem_Ioo_sub_one_intCast`: no integer lies in `(m - 1, m)` for integer `m`.
+* `TauCeti.lt_of_eq_imp_intCast_of_mem_Ioo`: a nondecreasing step that fixes only integers
+  strictly increases every value in this interval.
 * `TauCeti.ne_intCast_of_mem_Ioo_neg_one_zero`: an element of `(-1, 0)` is never an integer.
 * `TauCeti.ne_mul_intCast_of_mem_Ioo`: for `0 < p`, an element of `(p m, p (m + 1))` is not an
   integer multiple of `p`.
@@ -448,6 +452,16 @@ theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α
   refine (mul_le_mul_of_nonneg_right ha hb).trans ?_
   rw [inv_mul_eq_div, div_le_one (add_pos_of_pos_of_nonneg zero_lt_one hb)]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- If `|a| ≤ C * (1 + |s|)⁻¹`, then `|s * a| ≤ C`. -/
+theorem abs_mul_le_of_abs_le_mul_inv {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a s C : α} (h : |a| ≤ C * (1 + |s|)⁻¹) : |s * a| ≤ C := by
+  have hp : 0 < 1 + |s| := add_pos_of_pos_of_nonneg zero_lt_one (abs_nonneg s)
+  calc |s * a| = |s| * |a| := abs_mul _ _
+    _ ≤ (1 + |s|) * |a| :=
+      mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) (abs_nonneg _)
+    _ ≤ (1 + |s|) * (C * (1 + |s|)⁻¹) := mul_le_mul_of_nonneg_left h hp.le
+    _ = C := by rw [mul_left_comm, mul_inv_cancel₀ hp.ne', mul_one]
 
 /-- The barrier `ε * (c * (1 + n ^ 2))` dominates an upper bound `r ≤ M` once the radius `n`
 exceeds `M / ε`, for `c ≥ 1` and `ε > 0`. -/
@@ -760,6 +774,28 @@ theorem ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [Part
   have h1 : 0 < m := Int.cast_pos.mp (hm ▸ hδ.1)
   have h2 : m < (1 : ℤ) := Int.cast_lt (R := R).mp (by rw [Int.cast_one, ← hm]; exact hδ.2)
   omega
+
+/-- An element strictly between consecutive integers `m - 1` and `m` is never an integer. -/
+theorem ne_intCast_of_mem_Ioo_sub_one_intCast {A : Type*} [AddCommGroupWithOne A]
+    [PartialOrder A] [AddLeftMono A] {x : A} {m : ℤ} (hx : x ∈ Set.Ioo ((m : A) - 1) m)
+    (k : ℤ) : x ≠ k := by
+  intro hk
+  have hgap : (m : A) - x ∈ Set.Ioo 0 1 :=
+    ⟨sub_pos.mpr hx.2, sub_lt_comm.mp hx.1⟩
+  have h01 := hgap.1.trans hgap.2
+  let : ZeroLEOneClass A := ⟨h01.le⟩
+  let : NeZero (1 : A) := ⟨h01.ne'⟩
+  exact ne_intCast_of_mem_Ioo_zero_one hgap (m - k) (by rw [hk, Int.cast_sub])
+
+/-- A nondecreasing step that can fix only integral values strictly increases a
+coordinate lying between consecutive integers. -/
+theorem lt_of_eq_imp_intCast_of_mem_Ioo {A : Type*} [AddCommGroupWithOne A]
+    [PartialOrder A] [AddLeftMono A] {x y : A} {m : ℤ} (h : x ≤ y)
+    (hrigid : x = y → ∃ k : ℤ, x = k)
+    (hx : x ∈ Set.Ioo ((m : A) - 1) m) : x < y := by
+  refine h.lt_of_ne fun heq ↦ ?_
+  obtain ⟨k, hk⟩ := hrigid heq
+  exact ne_intCast_of_mem_Ioo_sub_one_intCast hx k hk
 
 /-- The negation of an element of `(0, 1)` is never an integer. -/
 theorem neg_ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
