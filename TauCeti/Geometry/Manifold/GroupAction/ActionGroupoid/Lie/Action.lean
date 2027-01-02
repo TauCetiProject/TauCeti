@@ -18,14 +18,30 @@ labelled `g` sending `x` to `g • x` (`TauCeti.GroupoidAction.instActionCategor
 groupoid structure of `G ⋉ Y` (`TauCeti.ActionGroupoid.isLieGroupoid`, whose arrows carry the
 product atlas of labels and sources), this action is smooth
 (`TauCeti.ActionGroupoid.isLieGroupoidAction`): on the action domain it is the restriction of the
-smooth map `(a, x) ↦ label(a) • x` on arrows times points. The identification of the action domain
-with `G × X`, `(g, x) ↦ ((g, f x), x)` (`TauCeti.GroupoidAction.actionDomainEquiv`), is smooth in
-both directions (`TauCeti.ActionGroupoid.contMDiff_actionDomainEquiv`,
+smooth map `(a, x) ↦ label(a) • x` on arrows times points. For any smooth map `p : X → G ⋉ Y`, the
+identification of the action domain with `G × X`, `(g, x) ↦ ((g, p x), x)`
+(`TauCeti.GroupoidAction.actionDomainEquiv`), is smooth in both directions
+(`TauCeti.ActionGroupoid.contMDiff_actionDomainEquiv`,
 `TauCeti.ActionGroupoid.contMDiff_actionDomainEquiv_symm`), so forms on the action domain can be
 computed on `G × X`.
 
-For a Hamiltonian action with equivariant moment map `μ : P → 𝔤*` this is the smooth action of the
+Conversely, a smooth action of the Lie groupoid `G ⋉ Y` on a map `p : X → G ⋉ Y` is a smooth action
+of the Lie group `G` on `X` for which `p` is equivariant. When the arrows of `G ⋉ Y` act through
+their labels, the groupoid action is smooth exactly when `p` and the action of `G` are
+(`TauCeti.ActionGroupoid.isLieGroupoidAction_iff`), and every action of `G ⋉ Y` is of this form,
+for the action `TauCeti.GroupoidAction.toMulAction` of `G`
+(`TauCeti.ActionGroupoid.contMDiffSMul_toMulAction`).
+
+For a Hamiltonian action with equivariant momentum map `μ : P → 𝔤*` this is the smooth action of the
 cotangent groupoid `T*G ⇉ 𝔤*`, the action groupoid of the coadjoint action, along `μ`.
+
+## Main results
+
+* `TauCeti.ActionGroupoid.isLieGroupoidAction_iff`: smoothness of an action of `G ⋉ Y` in terms of
+  the action of `G`.
+* `TauCeti.ActionGroupoid.isLieGroupoidAction`: `G ⋉ Y` acts smoothly on a smooth equivariant map.
+* `TauCeti.ActionGroupoid.contMDiffSMul_toMulAction`: the action of `G` underlying a smooth action
+  of `G ⋉ Y` is smooth.
 -/
 
 public section
@@ -41,52 +57,73 @@ variable {E H F K EX HX : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup EX] [NormedSpace ℝ EX] [FiniteDimensional ℝ EX] [TopologicalSpace HX]
   (J : ModelWithCorners ℝ F K) (I : ModelWithCorners ℝ E H) {IX : ModelWithCorners ℝ EX HX}
   [J.Boundaryless] [I.Boundaryless] [IX.Boundaryless]
-  {G Y X : Type*} [Group G] [MulAction G Y] [MulAction G X]
+  {G Y X : Type*} [Group G] [MulAction G Y]
   [TopologicalSpace G] [ChartedSpace K G] [TopologicalSpace Y] [ChartedSpace H Y]
   [TopologicalSpace X] [ChartedSpace HX X]
   [LieGroup J ∞ G] [IsManifold I ∞ Y] [IsManifold IX ∞ X] [ContMDiffSMul J I ∞ G Y]
-  [ContMDiffSMul J IX ∞ G X] [T2Space Y] [SecondCountableTopology G] [SecondCountableTopology Y]
+  [T2Space Y] [SecondCountableTopology G] [SecondCountableTopology Y]
+
+variable {J I} in
+/-- The identification `G × X ≃ Γ ×_{s, p} X` of the action domain of a smooth map `p : X → G ⋉ Y`,
+`(g, x) ↦ ((g, p x), x)`, is smooth for the fibre-product manifold structure of the action
+domain. -/
+theorem contMDiff_actionDomainEquiv {p : X → ActionCategory G Y} (hp : ContMDiff IX I ∞ p) :
+    letI := IsLieGroupoid.actionDomainChartedSpace I (J.prod I) hp
+    ContMDiff (J.prod IX) 𝓘(ℝ, Fin (Module.finrank ℝ (F × E) + Module.finrank ℝ EX -
+      Module.finrank ℝ E) → ℝ) ∞ (GroupoidAction.actionDomainEquiv p) := by
+  refine (IsLieGroupoid.contMDiff_actionDomain_iff I (J.prod I) hp le_rfl).2 ⟨?_, ?_⟩
+  · -- The arrow of `(g, x)` is the arrow with product coordinates `(g, p x)`.
+    refine (contMDiff_arrowDiffeomorph_symm_prodMk_back J I ∞ hp).congr fun q ↦ ?_
+    simp [arrowDiffeomorph_symm_apply]
+  · simpa using contMDiff_snd
+
+variable {J I} in
+/-- The inverse identification `Γ ×_{s, p} X ≃ G × X` of the action domain, `(a, x) ↦ (label a, x)`,
+is smooth for the fibre-product manifold structure of the action domain. -/
+theorem contMDiff_actionDomainEquiv_symm {p : X → ActionCategory G Y} (hp : ContMDiff IX I ∞ p) :
+    letI := IsLieGroupoid.actionDomainChartedSpace I (J.prod I) hp
+    ContMDiff 𝓘(ℝ, Fin (Module.finrank ℝ (F × E) + Module.finrank ℝ EX -
+      Module.finrank ℝ E) → ℝ) (J.prod IX) ∞ (GroupoidAction.actionDomainEquiv p).symm := by
+  let := IsLieGroupoid.actionDomainChartedSpace I (J.prod I) hp
+  have hemb := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I (J.prod I) hp).contMDiff
+  exact (((contMDiff_productLabel J I ∞ G Y).comp hemb.fst).prodMk hemb.snd).congr fun q ↦ by
+    simp
+
+/-- **Smooth actions of an action groupoid are smooth group actions.** Let `G ⋉ Y` act on a map
+`p : X → G ⋉ Y`, every arrow acting through its label for an action of the Lie group `G` on `X`.
+The groupoid action is smooth exactly when `p` and the action of `G` are smooth. -/
+theorem isLieGroupoidAction_iff [MulAction G X] {p : X → ActionCategory G Y}
+    [GroupoidAction (ActionCategory G Y) p]
+    (hact : ∀ (a : Quiver.Total (ActionCategory G Y)) (x : X) (h : a.left = p x),
+      GroupoidAction.act a x h = a.hom.hom • x) :
+    IsLieGroupoidAction I (J.prod I) IX p ↔ ContMDiff IX I ∞ p ∧ ContMDiffSMul J IX ∞ G X := by
+  refine ⟨fun h ↦ ⟨h.contMDiff_anchor, ⟨?_⟩⟩, fun ⟨hp, _⟩ ↦ ?_⟩
+  · -- Read on `G × X`, the action map is `(g, x) ↦ g • x`.
+    let := IsLieGroupoid.actionDomainChartedSpace I (J.prod I) h.contMDiff_anchor
+    exact (h.contMDiff_act.comp (contMDiff_actionDomainEquiv h.contMDiff_anchor)).congr fun q ↦
+      (GroupoidAction.act_actionDomainEquiv hact q).symm
+  · exact isLieGroupoidAction_of_eq I (J.prod I) hp
+      (Φ := fun q : Quiver.Total (ActionCategory G Y) × X ↦ q.1.hom.hom • q.2)
+      (((contMDiff_productLabel J I ∞ G Y).comp contMDiff_fst).smul contMDiff_snd)
+      fun q ↦ hact q.val.1 q.val.2 q.property
 
 /-- **The action groupoid acts smoothly on smooth equivariant maps.** For a smooth equivariant map
 `f : X →[G] Y` between manifolds with smooth actions of a Lie group `G`, the action of the Lie
 action groupoid `G ⋉ Y` on `x ↦ f x`, the arrow labelled `g` acting by `g • ·`, is smooth. -/
-theorem isLieGroupoidAction (f : X →[G] Y) (hf : ContMDiff IX I ∞ f) :
+theorem isLieGroupoidAction [MulAction G X] [ContMDiffSMul J IX ∞ G X] (f : X →[G] Y)
+    (hf : ContMDiff IX I ∞ f) :
     IsLieGroupoidAction I (J.prod I) IX (fun x ↦ ActionCategory.objEquiv G Y (f x)) :=
-  isLieGroupoidAction_of_eq I (J.prod I) (contMDiff_objEquiv (G := G) hf)
-    (Φ := fun q : Quiver.Total (ActionCategory G Y) × X ↦ q.1.hom.hom • q.2)
-    (((contMDiff_productLabel J I ∞ G Y).comp contMDiff_fst).smul contMDiff_snd)
-    fun _ ↦ rfl
+  (isLieGroupoidAction_iff J I (GroupoidAction.act_actionCategory f)).2
+    ⟨contMDiff_objEquiv (G := G) hf, inferInstance⟩
 
-omit [ContMDiffSMul J IX ∞ G X] in
-variable {J I} in
-/-- The identification `G × X ≃ Γ ×_{s, f} X` of the action domain, `(g, x) ↦ ((g, f x), x)`, is
-smooth for the fibre-product manifold structure of the action domain. -/
-theorem contMDiff_actionDomainEquiv {f : X →[G] Y} (hf : ContMDiff IX I ∞ f) :
-    letI := IsLieGroupoid.actionDomainChartedSpace I (J.prod I)
-      (contMDiff_objEquiv (G := G) hf)
-    ContMDiff (J.prod IX) 𝓘(ℝ, Fin (Module.finrank ℝ (F × E) + Module.finrank ℝ EX -
-      Module.finrank ℝ E) → ℝ) ∞ (GroupoidAction.actionDomainEquiv f) := by
-  refine (IsLieGroupoid.contMDiff_actionDomain_iff I (J.prod I)
-    (contMDiff_objEquiv (G := G) hf) le_rfl).2 ⟨?_, ?_⟩
-  · -- The arrow of `(g, x)` is the arrow with product coordinates `(g, f x)`.
-    refine ((arrowDiffeomorph J I ∞ G Y).symm.contMDiff.comp
-      (contMDiff_fst.prodMk (hf.comp contMDiff_snd))).congr fun q ↦ ?_
-    simp [arrowDiffeomorph_symm_apply]
-  · simpa using contMDiff_snd
-
-omit [ContMDiffSMul J IX ∞ G X] in
-variable {J I} in
-/-- The inverse identification `Γ ×_{s, f} X ≃ G × X` of the action domain, `(a, x) ↦ (label a, x)`,
-is smooth for the fibre-product manifold structure of the action domain. -/
-theorem contMDiff_actionDomainEquiv_symm {f : X →[G] Y} (hf : ContMDiff IX I ∞ f) :
-    letI := IsLieGroupoid.actionDomainChartedSpace I (J.prod I)
-      (contMDiff_objEquiv (G := G) hf)
-    ContMDiff 𝓘(ℝ, Fin (Module.finrank ℝ (F × E) + Module.finrank ℝ EX -
-      Module.finrank ℝ E) → ℝ) (J.prod IX) ∞ (GroupoidAction.actionDomainEquiv f).symm := by
-  let := IsLieGroupoid.actionDomainChartedSpace I (J.prod I) (contMDiff_objEquiv (G := G) hf)
-  have hemb := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I (J.prod I)
-    (contMDiff_objEquiv (G := G) hf)).contMDiff
-  exact (((contMDiff_productLabel J I ∞ G Y).comp hemb.fst).prodMk hemb.snd).congr fun q ↦ by
-    simp
+/-- **The underlying action of a smooth action is smooth.** For a smooth action of the Lie groupoid
+`G ⋉ Y` on a map `p : X → G ⋉ Y`, the action of `G` on `X` in which `g • x` is the result of acting
+on `x` by the arrow labelled `g` with source `p x` is smooth. -/
+theorem contMDiffSMul_toMulAction (p : X → ActionCategory G Y)
+    [GroupoidAction (ActionCategory G Y) p] [IsLieGroupoidAction I (J.prod I) IX p] :
+    letI := GroupoidAction.toMulAction p
+    ContMDiffSMul J IX ∞ G X :=
+  letI := GroupoidAction.toMulAction p
+  ((isLieGroupoidAction_iff J I GroupoidAction.act_eq_toMulAction_smul).1 inferInstance).2
 
 end TauCeti.ActionGroupoid

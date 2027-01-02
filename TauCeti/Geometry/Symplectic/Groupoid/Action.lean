@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.GroupAction.ActionGroupoid.Lie.Action
 public import TauCeti.Geometry.Manifold.Groupoid.Action
 public import TauCeti.Geometry.Symplectic.Groupoid
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
@@ -61,6 +62,11 @@ moment map is equivariant, `μ(g · x) = t(g)`, as for every groupoid action
   the pair groupoid of a symplectic manifold `(M, σ)`, whose form is this coboundary, this is a
   symplectic action on `(M, σ)` with the identity as moment map
   (`TauCeti.PairGroupoid.isSymplecticGroupoidAction_id`).
+* **Action groupoids.** Let a Lie action groupoid `G ⋉ Y` act on `p : X → G ⋉ Y`, every arrow
+  acting through its label for an action of `G` on `X`. The action domain is then `G × X`, and `σ`
+  is multiplicative exactly when `(g, x) ↦ g • x` pulls it back to the sum of the pullback of `Ω`
+  along `(g, x) ↦ (g, p x)` and of `pr_X^* σ`
+  (`TauCeti.SmoothTwoForm.isMultiplicativeAction_iff_mpullback_smul`).
 
 ## Main definitions
 
@@ -430,6 +436,68 @@ theorem _root_.TauCeti.PairGroupoid.isSymplecticGroupoidAction_id {M : Type*}
         contMDiff_snd (IsLieGroupoid.contMDiff_source I (I.prod I) (Codiscrete M)) ho
         (funext fun a ↦ by simp)]
     exact isMultiplicativeAction_id_mpullback_target_sub_mpullback_source _
+
+/-! ### Actions of action groupoids -/
+
+section ActionGroupoid
+
+open scoped TauCeti.ActionGroupoid
+
+variable {F HG G Y : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [TopologicalSpace HG] {IG : ModelWithCorners ℝ F HG} [IG.Boundaryless]
+  [TopologicalSpace G] [ChartedSpace HG G] [Group G] [LieGroup IG ∞ G] [SecondCountableTopology G]
+  [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I ∞ Y] [T2Space Y]
+  [SecondCountableTopology Y] [MulAction G Y] [ContMDiffSMul IG I ∞ G Y]
+  [MulAction G X] [ContMDiffSMul IG K ∞ G X]
+
+/-- **Multiplicativity for an action groupoid, read on `G × X`.** Let the Lie action groupoid
+`G ⋉ Y` act smoothly on `p : X → G ⋉ Y`, every arrow acting through its label for a smooth action
+of `G` on `X`. A two-form `σ` on `X` is multiplicative for this action and a two-form `Ω` on the
+arrows exactly when the action map `(g, x) ↦ g • x` pulls `σ` back to the sum of the pullback of
+`Ω` along `(g, x) ↦ (g, p x)`, the arrow labelled `g` with source `p x`, and of `pr_X^* σ`. -/
+theorem isMultiplicativeAction_iff_mpullback_smul {p : X → ActionCategory G Y}
+    [GroupoidAction (ActionCategory G Y) p] [IsLieGroupoidAction I (IG.prod I) K p]
+    {Ω : SmoothTwoForm (IG.prod I) (Quiver.Total (ActionCategory G Y))}
+    (hact : ∀ (a : Quiver.Total (ActionCategory G Y)) (x : X) (h : a.left = p x),
+      GroupoidAction.act a x h = a.hom.hom • x) :
+    σ.IsMultiplicativeAction Ω I p ↔
+      SmoothForm.mpullback (fun q : G × X ↦ q.1 • q.2)
+          (ContMDiffSMul.contMDiff_smul (I := IG) (I' := K) (n := ∞)) σ =
+        SmoothForm.mpullback
+            (fun q : G × X ↦
+              (ActionGroupoid.arrowDiffeomorph IG I ∞ G Y).symm (q.1, (p q.2).back))
+            (ActionGroupoid.contMDiff_arrowDiffeomorph_symm_prodMk_back IG I ∞
+              (IsLieGroupoidAction.contMDiff_anchor (I := I) (J := IG.prod I) (K := K)
+                (p := p))) Ω +
+          SmoothForm.mpullback Prod.snd contMDiff_snd σ := by
+  have hp := IsLieGroupoidAction.contMDiff_anchor (I := I) (J := IG.prod I) (K := K) (p := p)
+  let := IsLieGroupoid.actionDomainChartedSpace I (IG.prod I) hp
+  have := IsLieGroupoid.isManifold_actionDomain I (IG.prod I) hp
+  -- The action domain is `G × X` by `(g, x) ↦ ((g, p x), x)`, so two forms on it with the same
+  -- pullback along this identification are equal.
+  let j := GroupoidAction.actionDomainEquiv p
+  have hact' : (fun q : {q : Quiver.Total (ActionCategory G Y) × X // q.1.left = p q.2} ↦
+      GroupoidAction.act q.val.1 q.val.2 q.property) ∘ j = fun q ↦ q.1 • q.2 :=
+    funext (GroupoidAction.act_actionDomainEquiv hact)
+  have harrow : (fun q : {q : Quiver.Total (ActionCategory G Y) × X // q.1.left = p q.2} ↦
+      q.val.1) ∘ j =
+      fun q ↦ (ActionGroupoid.arrowDiffeomorph IG I ∞ G Y).symm (q.1, (p q.2).back) :=
+    funext fun q ↦ by simp [j, ActionGroupoid.arrowDiffeomorph_symm_apply]
+  have hpoint : (fun q : {q : Quiver.Total (ActionCategory G Y) × X // q.1.left = p q.2} ↦
+      q.val.2) ∘ j = Prod.snd :=
+    funext fun q ↦ by simp [j]
+  rw [isMultiplicativeAction_iff_mpullback]
+  refine (SmoothForm.mpullback_injective_of_rightInverse
+    (ActionGroupoid.contMDiff_actionDomainEquiv hp)
+    (ActionGroupoid.contMDiff_actionDomainEquiv_symm hp) j.apply_symm_apply).eq_iff.symm.trans ?_
+  rw [map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_congr _ (ContMDiffSMul.contMDiff_smul (I := IG) (I' := K)) hact',
+    SmoothForm.mpullback_congr _
+      (ActionGroupoid.contMDiff_arrowDiffeomorph_symm_prodMk_back IG I ∞ hp) harrow,
+    SmoothForm.mpullback_congr _ contMDiff_snd hpoint]
+
+end ActionGroupoid
 
 end SmoothTwoForm
 
