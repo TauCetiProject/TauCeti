@@ -137,6 +137,7 @@ Interval integrals of elementary functions in closed form or as series, continui
   `0 ∉ [[a + c * r, a + d * r]]`.
 * `TauCeti.integral_sub_inv`: `∫ t in a..b, (t - c)⁻¹ = log |b - c| - log |a - c|` for
   `c ∉ uIcc a b`.
+* `intervalIntegral.integral_pow_succ_div_const_sub`: successive moments with denominator `c - x`.
 * `Complex.hasSum_integral_exp_mul_cos_mul_cexp`: `∫ θ in -π..π, e^{z cos θ} exp (n θ i)` as the
   sum of the termwise integrals of the exponential series of `e^{z cos θ}`, for complex `z`.
 * `Complex.hasSum_pow_div_factorial_integral_exp_mul_cos_mul_cexp`: for integer `n`, the same
@@ -1241,6 +1242,42 @@ theorem integral_one_div_add_mul_sq {a c d r : ℝ} (h : (0 : ℝ) ∉ uIcc (a +
     ring
 
 end TauCeti
+
+namespace intervalIntegral
+
+open MeasureTheory Set in
+/-- The moments with denominator `c - x` are integrable on any interval avoiding `c`. -/
+theorem intervalIntegrable_pow_div_const_sub {a b c : ℝ} {μ : Measure ℝ}
+    [IsLocallyFiniteMeasure μ] (n : ℕ) (hc : c ∉ uIcc a b) :
+    IntervalIntegrable (fun x : ℝ ↦ x ^ n / (c - x)) μ a b := by
+  apply ContinuousOn.intervalIntegrable
+  refine (continuous_pow n).continuousOn.div (continuous_const.sub continuous_id).continuousOn ?_
+  exact fun x hx ↦ sub_ne_zero.mpr (ne_of_mem_of_not_mem hx hc).symm
+
+open Real Set in
+/-- The zeroth moment with denominator `c - x`, on either side of the pole. -/
+theorem integral_pow_zero_div_const_sub {a b c : ℝ} (hc : c ∉ uIcc a b) :
+    (∫ x in a..b, x ^ 0 / (c - x)) = log |a - c| - log |b - c| := by
+  simp only [pow_zero, one_div, ← neg_sub _ c, inv_neg]
+  rw [integral_neg, TauCeti.integral_sub_inv hc, neg_sub]
+
+open Set in
+/-- The next moment with denominator `c - x` is `c` times the current one less the
+corresponding monomial integral. The endpoints need not be ordered. -/
+theorem integral_pow_succ_div_const_sub {a b c : ℝ} (n : ℕ) (hc : c ∉ uIcc a b) :
+    (∫ x in a..b, x ^ (n + 1) / (c - x)) =
+      c * (∫ x in a..b, x ^ n / (c - x)) - (b ^ (n + 1) - a ^ (n + 1)) / (n + 1) := by
+  rw [← integral_pow, ← integral_const_mul,
+    ← integral_sub ((intervalIntegrable_pow_div_const_sub n hc).const_mul c)
+      (intervalIntegrable_pow n)]
+  apply integral_congr
+  intro x hx
+  have h : c - x ≠ 0 := sub_ne_zero.mpr (ne_of_mem_of_not_mem hx hc).symm
+  simp only [pow_succ]
+  field_simp
+  ring
+
+end intervalIntegral
 
 namespace Real
 
