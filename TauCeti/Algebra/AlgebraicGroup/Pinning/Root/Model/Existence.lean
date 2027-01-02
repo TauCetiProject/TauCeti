@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Borel
+import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Chevalley
 import TauCeti.Algebra.Lie.Chevalley.Existence
 import TauCeti.LinearAlgebra.Dual.Basis

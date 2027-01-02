@@ -80,7 +80,7 @@ theorem moduleFinite_centerCoordinate_iff_of_reductive :
     fun h ↦ h.moduleFinite_centerCoordinate⟩ (M.semisimple_iff_finite_quotient_rootSpan hH)
 
 /-- **A split reductive group is semisimple exactly when its rank is the number of simple roots**,
-in every characteristic. -/
+in every characteristic, if its split maximal torus has a root model. -/
 theorem semisimple_iff_card_support_eq :
     semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H) ↔ b.support.card = r := by
   have : Module.IsReflexive ℤ X := .of_isPerfPair P.toLinearMap

@@ -25,7 +25,9 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.CartanMatrix
 
 Let `k` be a field of characteristic zero, and let `G` and `G'` be reductive groups over `k` with
 split maximal tori. Let `(P, b)` and `(Q, c)` be their based root data, realized on the tori by root
-models (`TauCeti.SplitMaximalTorus.RootModel`). This file proves that the following are equivalent:
+models (`TauCeti.SplitMaximalTorus.RootModel`). The root models are a hypothesis: that every split
+maximal torus of a reductive group has one is not proved here. This file proves that the following
+are equivalent:
 
 1. some affine group over `k` has central isogenies to `G` and to `G'`;
 2. the Lie algebras of `G` and `G'` are isomorphic;
@@ -33,9 +35,9 @@ models (`TauCeti.SplitMaximalTorus.RootModel`). This file proves that the follow
    matrices.
 
 By the third condition these are equivalence relations. In the first condition the group can be
-chosen to be reductive. Semisimple groups have as many simple roots as their rank, so they are
-classified up to central isogeny by their Cartan matrices alone, that is, by their Dynkin diagrams.
-Every Cartan matrix of finite type with `n` nodes and every rank `n + s` occur
+chosen to be reductive. Semisimple groups have as many simple roots as their rank, so those with
+root models are classified up to central isogeny by their Cartan matrices alone, that is, by their
+Dynkin diagrams. Every Cartan matrix of finite type with `n` nodes and every rank `n + s` occur
 (`Matrix.IsFiniteCartan.exists_pinning_rootModel`), and the group is semisimple exactly when
 `s = 0`.
 
@@ -60,9 +62,10 @@ two morphisms to central isogenies.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.tfae_exists_isCentralIsogeny`: the classification.
+* `TauCeti.SplitMaximalTorus.RootModel.tfae_exists_isCentralIsogeny`: the classification of
+  reductive groups with root models.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isCentralIsogeny_iff_of_semisimple`: the
-  classification of semisimple groups by their Cartan matrices.
+  classification of semisimple groups with root models by their Cartan matrices.
 
 ## References
 
@@ -91,7 +94,8 @@ variable [CharZero k] (M : T.RootModel B b) (N : T'.RootModel B' c)
 include M N hH hL
 
 /-- **Split reductive groups with the same rank and the same Cartan matrix have a common central
-cover**, over a field of characteristic zero. The cover `Spec K` can be chosen to be reductive. -/
+cover**, over a field of characteristic zero, if their split maximal tori have root models. The
+cover `Spec K` can be chosen to be reductive. -/
 theorem exists_isCentralIsogeny_of_cartanMatrix_eq (hr : r = r') (σ : b.support ≃ c.support)
     (hσ : ∀ i j, c.cartanMatrix (σ i) (σ j) = b.cartanMatrix i j) :
     ∃ (K : _root_.CommHopfAlgCat.{u} k) (_ : Algebra.FiniteType k K) (φ : H ⟶ K) (ψ : L ⟶ K),
@@ -126,7 +130,8 @@ theorem exists_isCentralIsogeny_of_cartanMatrix_eq (hr : r = r') (σ : b.support
   exact ⟨K, inferInstance, φ, ψ, s.reductive.reductiveCommHopfAlgProperty, hφ, hψ⟩
 
 /-- **The Lie algebra determines the rank and the Cartan matrix** of a split reductive group over a
-field of characteristic zero. The isomorphism of Lie algebras need not match the tori. -/
+field of characteristic zero whose split maximal torus has a root model. The isomorphism of Lie
+algebras need not match the tori. -/
 theorem rank_eq_and_exists_equiv_of_lieEquiv
     (θ : Module.Dual k (Bialgebra.CotangentSpace k H) ≃ₗ⁅k⁆
       Module.Dual k (Bialgebra.CotangentSpace k L)) :
@@ -147,9 +152,9 @@ theorem rank_eq_and_exists_equiv_of_lieEquiv
   exact ⟨h, σ, fun i j ↦ by simpa using hσ j i⟩
 
 /-- **The classification of split reductive groups up to central isogeny**, over a field of
-characteristic zero. For two reductive groups with split maximal tori, it is equivalent that they
-have a common central cover, that their Lie algebras are isomorphic, and that they have the same
-rank and, up to a bijection of the simple roots, the same Cartan matrix. -/
+characteristic zero. For two reductive groups with split maximal tori which have root models, it is
+equivalent that the groups have a common central cover, that their Lie algebras are isomorphic, and
+that they have the same rank and, up to a bijection of the simple roots, the same Cartan matrix. -/
 theorem tfae_exists_isCentralIsogeny : List.TFAE [
     ∃ (K : _root_.CommHopfAlgCat.{u} k) (φ : H ⟶ K) (ψ : L ⟶ K),
       CommHopfAlgCat.IsCentralIsogeny φ ∧ CommHopfAlgCat.IsCentralIsogeny ψ,
@@ -169,8 +174,9 @@ theorem tfae_exists_isCentralIsogeny : List.TFAE [
 
 omit hH hL in
 /-- **Split semisimple groups are classified up to central isogeny by their Dynkin diagrams**, over
-a field of characteristic zero: two semisimple groups with split maximal tori have a common central
-cover exactly when a bijection of the simple roots matches their Cartan matrices. -/
+a field of characteristic zero: two semisimple groups with split maximal tori which have root models
+have a common central cover exactly when a bijection of the simple roots matches their Cartan
+matrices. -/
 theorem exists_isCentralIsogeny_iff_of_semisimple
     (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (hL : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k L)) :

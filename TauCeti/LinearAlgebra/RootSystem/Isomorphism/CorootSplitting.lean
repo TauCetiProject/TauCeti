@@ -8,7 +8,10 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.CorootKer
 public import TauCeti.LinearAlgebra.RootSystem.RootSpan
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.LinearAlgebra.BilinearMap.Saturation
 import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
 import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
@@ -30,7 +33,8 @@ rank.
 
 * `RootPairing.isCompl_corootSpan_corootKer_flip`: the coweights are the direct sum of the two
   lattices.
-* `RootPairing.Base.card_support_add_finrank_corootKer_flip`: the ranks of the two lattices.
+* `RootPairing.Base.card_support_add_finrank_corootKer_flip`: the ranks of the two
+  lattices, without the condition on the coweights.
 * `RootPairing.Base.exists_equiv_of_cartanMatrix_eq`: two such root data with the same Cartan matrix
   and the same rank are isomorphic.
 
@@ -54,20 +58,46 @@ theorem RootPairing.isCompl_corootSpan_corootKer_flip {ι R M N : Type*} [Finite
 
 namespace RootPairing.Base
 
+/-- **The number of simple roots and the rank of the lattice of the coweights killed by every root
+add up to the rank of the coweights.** The coroots and these coweights need not generate all
+coweights. -/
+theorem card_support_add_finrank_corootKer_flip {ι R M N : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module.Finite R N]
+    {P : RootPairing ι R M N} (b : P.Base) :
+    b.support.card + finrank R P.flip.corootKer = finrank R N := by
+  classical
+  -- `L` records the values of the simple roots; its kernel is `P.flip.corootKer`.
+  let L : N →ₗ[R] b.support → R := LinearMap.pi fun i ↦ P.root' i
+  have hL : LinearMap.ker L = P.flip.corootKer := by
+    simpa only [L, LinearMap.ker_pi, iInf_subtype, flip_coroot', flip_support] using
+      b.flip.iInf_ker_coroot'_support_eq_corootKer
+  -- The simple roots are linearly independent, so the cokernel of `L` is torsion.
+  have hq : finrank R ((b.support → R) ⧸ LinearMap.range L) = 0 := by
+    obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin (R := R) (M := N)
+    rw [finrank_eq_zero_iff_isTorsion]
+    intro x
+    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
+    obtain ⟨m, hm, hx⟩ := (dotProductBilin R R).exists_smul_mem_span_range_of_forall_eq_zero
+      (v := L ∘ g) (x := x) (fun _ _ h ↦ dotProduct_eq _ _ (LinearMap.congr_fun h)) fun y hy ↦ by
+        have h : (dotProductBilin R R).flip y ∘ₗ L = 0 :=
+          LinearMap.ext_on_range hg fun i ↦ by simpa using hy i
+        have h0 : ∑ i : b.support, y i • P.root i = 0 := by
+          refine P.toPerfPair.injective (LinearMap.ext fun z ↦ ?_)
+          simpa [L, dotProduct, mul_comm] using LinearMap.congr_fun h z
+        have : y = 0 := funext <|
+          Fintype.linearIndependent_iff.1 b.linearIndepOn_root.linearIndependent y h0
+        simp [this]
+    refine ⟨⟨m, mem_nonZeroDivisors_of_ne_zero hm⟩, (Submodule.Quotient.mk_eq_zero _).2 ?_⟩
+    exact Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ L.mem_range_self (g i)) hx
+  have h1 := (LinearMap.range L).finrank_quotient_add_finrank
+  have h2 := L.finrank_range_add_finrank_ker
+  rw [hq, finrank_fintype_fun_eq_card, Fintype.card_coe] at h1
+  rw [hL] at h2
+  lia
+
 variable {ι X Y ι' X' Y' : Type*} [Finite ι] [Finite ι'] [AddCommGroup X] [AddCommGroup Y]
   [AddCommGroup X'] [AddCommGroup Y'] {P : RootDatum ι X Y} {Q : RootDatum ι' X' Y'}
   [Module.Finite ℤ Y] [Module.Finite ℤ Y'] (b : P.Base) (c : Q.Base)
-
-/-- If the coroots and the coweights killed by every root generate the coweights, then the number of
-simple roots and the rank of the lattice of the coweights killed by every root add up to the rank of
-the root datum. -/
-theorem card_support_add_finrank_corootKer_flip
-    (hP : P.corootSpan ℤ ⊔ P.flip.corootKer = ⊤) :
-    b.support.card + finrank ℤ P.flip.corootKer = finrank ℤ Y := by
-  have : IsReflexive ℤ Y := .of_isPerfPair P.flip.toLinearMap
-  have : HasUniqueDiv Y := .of_isTorsionFree ℤ Y
-  rw [← (Submodule.prodEquivOfIsCompl _ _ (P.isCompl_corootSpan_corootKer_flip hP)).finrank_eq,
-    finrank_prod, finrank_eq_card_basis b.corootSpanBasis, Fintype.card_coe]
 
 /-- The isomorphism of `RootPairing.Base.exists_equiv_of_cartanMatrix_eq` in the other direction. It
 is constructed on coweights, as the sum of the isomorphism of coroot lattices which matches the
@@ -83,8 +113,8 @@ private theorem exists_equiv_of_cartanMatrix_eq_aux (hP : P.corootSpan ℤ ⊔ P
   have hP' := P.isCompl_corootSpan_corootKer_flip hP
   have hQ' := Q.isCompl_corootSpan_corootKer_flip hQ
   have hcard : b.support.card = c.support.card := by simpa using Fintype.card_congr σ
-  have h1 := b.card_support_add_finrank_corootKer_flip hP
-  have h2 := c.card_support_add_finrank_corootKer_flip hQ
+  have h1 := b.card_support_add_finrank_corootKer_flip
+  have h2 := c.card_support_add_finrank_corootKer_flip
   let g : P.flip.corootKer ≃ₗ[ℤ] Q.flip.corootKer := .ofFinrankEq _ _ (by lia)
   let u := b.corootSpanBasis.equiv c.corootSpanBasis σ
   let f : Y ≃ₗ[ℤ] Y' := (Submodule.prodEquivOfIsCompl _ _ hP').symm ≪≫ₗ u.prodCongr g ≪≫ₗ
