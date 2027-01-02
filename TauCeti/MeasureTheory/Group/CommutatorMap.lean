@@ -16,7 +16,7 @@ import TauCeti.GroupTheory.FixedSubgroup.Lang
 Let `φ` be an endomorphism of a unimodular locally compact group `G`. The commutator map
 `c : g ↦ g / φ g` satisfies `c (x * y) = x * c y * (φ x)⁻¹`, so if it is a homeomorphism, then the
 pullback of a Haar measure along it is left invariant. By uniqueness of Haar measure the map scales
-Haar measure by a constant, which can be read off from any single set
+regular Haar measures by a constant, which can be read off from any single set
 (`MeasureTheory.Measure.map_commutatorMap_eq_inv_smul`). If `G` is a Lie group, the constant is
 computed from the differential at `1`; see `TauCeti.Geometry.Lie.Haar.CommutatorMap`.
 -/
@@ -33,8 +33,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Meas
 
 /-- **The commutator map scales Haar measure by a constant.** Let `φ` be an endomorphism of a
 unimodular group whose commutator map `g ↦ g / φ g` is a homeomorphism. If the map multiplies the
-measure of one set `V` with `0 < μ V < ∞` by `c`, then the image of Haar measure under the map is
-`c⁻¹` times Haar measure. -/
+measure of one set `V` with `0 < μ V < ∞` by `c`, then the image of `μ` under the map is `c⁻¹ • μ`.
+Here `μ` is a regular Haar measure. -/
 theorem map_commutatorMap_eq_inv_smul (μ : Measure G) [μ.IsHaarMeasure] [μ.Regular]
     [μ.IsMulRightInvariant] {φ : G →* G} (h : IsHomeomorph (commutatorMap φ)) {V : Set G}
     (hV₀ : μ V ≠ 0) (hV : μ V ≠ ∞) {c : ℝ≥0∞} (hc : μ (commutatorMap φ '' V) = c * μ V) :

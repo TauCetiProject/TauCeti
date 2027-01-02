@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.MeasureTheory.Group.Contracting
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.PointTopology.Dynamic
@@ -56,6 +57,7 @@ know it near `1`, where its differential is `1 - Ad(m⁻¹)`; see
   with `n⁻¹ m n = m e(n)`.
 * `BialgHom.map_eq_inv_smul_of_unipotent_inv_mul_mul_eq`: it multiplies Haar measure by
   `|det (1 - Ad(m⁻¹) | Lie U(λ))|`.
+* `BialgHom.isMulRightInvariant_unipotent`: Haar measures on `U(λ)(K)` are right invariant.
 * `BialgHom.lintegral_unipotent_inv_mul_mul`, `BialgHom.integral_unipotent_inv_mul_mul`: the
   integral formula.
 * `BialgHom.integral_orbitalMeasure_eq_smul_averagedConstantTerm_unipotent`: given the integration
@@ -93,21 +95,24 @@ private theorem exists_contracting_automorphism :
           D := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   let ϖ : Kˣ := Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h)
-  have hϖ : Tendsto (fun k : ℕ ↦ ((ϖ ^ k : Kˣ) : K)) atTop (𝓝 0) := by
-    simpa only [Units.val_pow_eq_pow_val, ϖ, Units.val_mk0, IsTopologicallyNilpotent] using
-      hπ.isTopologicallyNilpotent_coe
+  have hϖ : IsTopologicallyNilpotent (ϖ : K) := by
+    simpa only [ϖ, Units.val_mk0] using hπ.isTopologicallyNilpotent_coe
   let z : parabolic K l := ⟨pointsHom K l ϖ, levi_le_parabolic (pointsHom_mem_levi ϖ)⟩
-  refine ⟨(unipotent K l).normalizerConj
-    (Subgroup.inclusion parabolic_le_normalizer_unipotent z), fun n ↦ ?_, fun p hp n ↦ ?_⟩
-  · refine tendsto_subtype_rng.2
-      ((tendsto_pointsHom_conj_nhds_one hϖ n.property).congr fun k ↦ ?_)
-    rw [map_pow, Subgroup.coe_iterate_normalizerConj_apply, ContinuousAut.iterate_conj,
-      Subgroup.coe_inclusion]
-  · have h := (l.commute_pointsHom_of_mem_levi hp ϖ).eq
-    refine Subtype.ext ?_
-    simp only [Subgroup.coe_normalizerConj_apply, Subgroup.coe_inclusion, Subgroup.coe_inv, z]
-    calc _ = (p.val * pointsHom K l ϖ) * n * (p.val * pointsHom K l ϖ)⁻¹ := by group
-      _ = _ := by rw [h]; group
+  refine ⟨_, tendsto_iterate_normalizerConj_pointsHom hϖ, fun p hp n ↦ ?_⟩
+  have h : p * z = z * p := Subtype.ext <| by
+    simpa only [Subgroup.coe_mul, z] using (l.commute_pointsHom_of_mem_levi hp ϖ).eq
+  rw [← ContinuousMulEquiv.trans_apply, ← Subgroup.normalizerConj_mul, ← map_mul, h, map_mul,
+    Subgroup.normalizerConj_mul, ContinuousMulEquiv.trans_apply]
+
+omit [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] in
+/-- **`U(λ)(K)` is unimodular**: every Haar measure on it is right invariant, if it is locally
+compact. This holds because `U(λ)(K)` is contracted by conjugation by `λ(ϖ)`, for a
+uniformizer `ϖ`. -/
+theorem isMulRightInvariant_unipotent [LocallyCompactSpace (unipotent K l)]
+    [MeasurableSpace (unipotent K l)] [BorelSpace (unipotent K l)]
+    (μ : Measure (unipotent K l)) [μ.IsHaarMeasure] : μ.IsMulRightInvariant := by
+  obtain ⟨D, hD, -⟩ := exists_contracting_automorphism l
+  exact isMulRightInvariant_of_tendsto_iterate_symm μ (D := D.symm) hD
 
 variable {m : parabolic K l}
 
@@ -182,12 +187,18 @@ theorem map_eq_inv_smul_of_unipotent_inv_mul_mul_eq {e : unipotent K l → unipo
   have hmD' := hmD m⁻¹ (inv_mem hm)
   have hc := (l.unipotentDefiningHopfIdeal.isHomeomorph_commutatorMap_normalizerConj hN _ _ hdet
     (D := D.toMulEquiv) hD hmD').continuous.measurable
-  have : μ.IsMulRightInvariant := isMulRightInvariant_of_tendsto_iterate_symm μ (D := D.symm) hD
+  have : μ.IsMulRightInvariant := isMulRightInvariant_unipotent μ
   have : μ.IsInvInvariant := isInvInvariant_of_isMulRightInvariant μ
-  rw [eq_inv_commutatorMap_inv he, ← Measure.map_map measurable_inv (hc.comp measurable_inv),
-    ← Measure.map_map hc measurable_inv, map_inv_eq_self μ,
-    l.unipotentDefiningHopfIdeal.map_commutatorMap_normalizerConj_eq_inv_smul hN _ _ hdet hD hmD' μ,
-    Measure.map_smul _ measurable_inv.aemeasurable, map_inv_eq_self]
+  let i := (Homeomorph.inv (unipotent K l)).toMeasurableEquiv
+  have hi : ⇑i = Inv.inv := by rw [Homeomorph.toMeasurableEquiv_coe, Homeomorph.coe_inv]
+  have hi' : ⇑i.symm = Inv.inv := by
+    rw [Homeomorph.toMeasurableEquiv_symm_coe]
+    exact funext fun n ↦ (Homeomorph.symm_apply_eq _).2 (by simp)
+  have hμ : μ.map i.symm = μ := by rw [hi', map_inv_eq_self]
+  have h := map_conj_eq_smul_of_map_eq_smul i hc.aemeasurable
+    (by rw [hμ, l.unipotentDefiningHopfIdeal.map_commutatorMap_normalizerConj_eq_inv_smul hN _ _
+      hdet hD hmD' μ])
+  rwa [hi, hi', ← eq_inv_commutatorMap_inv he] at h
 
 /-- **The elements of `m U(λ)(K)` are the `U(λ)(K)`-conjugates of `m`.** Let `m ∈ Z(λ)(K)` with
 `det (1 - Ad(m⁻¹) | Lie U(λ)) ≠ 0`. For every `u ∈ U(λ)(K)` there is exactly one `n ∈ U(λ)(K)` with

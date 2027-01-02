@@ -26,8 +26,9 @@ Let `K` be a nonarchimedean local field of any characteristic, with normalized a
 `|·|_K` (`TauCeti.normalizedAbsoluteValue K`), and let `G` be a locally compact analytic Lie group
 over `K`. Its model space is then finite-dimensional.
 
-* A map `f : G → G` with `f 1 = 1` that is analytic at `1`, with invertible differential `D` there,
-  multiplies the left Haar measure of small neighbourhoods of `1` by `|det D|_K`
+* Let `f : G → G` with `f 1 = 1` be analytic at `1`, with invertible differential `D` there. Then
+  `1` has arbitrarily small compact neighbourhoods whose left Haar measure `f` multiplies by
+  `|det D|_K`
   (`TauCeti.Lie.exists_isCompact_measure_image_eq_normalizedAbsoluteValue_det_mul`).
 * A continuous automorphism `φ` of `G` that is analytic at `1` scales regular left Haar measures by
   `|det dφ|_K`, where `dφ` is the differential of `φ` at `1`

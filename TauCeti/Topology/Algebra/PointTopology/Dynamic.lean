@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Topology.Algebra.Polynomial.Basic
 
@@ -49,6 +52,8 @@ integral model of `G` is needed.
   to all `s` in `A`, is continuous in `s` and `g`.
 * `TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one`: `λ(t) u λ(t)⁻¹ → 1` for `u` in
   `U(λ)(A)`, as `t → 0`.
+* `TauCeti.Cocharacter.tendsto_iterate_normalizerConj_pointsHom`: for a topologically nilpotent
+  unit `t`, the iterates of the automorphism `u ↦ λ(t) u λ(t)⁻¹` of `U(λ)(A)` contract it to `1`.
 * `BialgHom.eventually_forall_pointsHom_conj_mem`: the conjugates by `λ(t)`, for `t` in a
   compact set, of a point of `P(λ)(A)` close to `1` are uniformly close to `1`.
 
@@ -185,6 +190,22 @@ theorem _root_.TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one {ι : Type*} 
     (0 : A) |>.comp ht
   simpa only [Function.comp_def, toConv_aeval_zero_comp_extend, hlim,
     toConv_aeval_unit_comp_extend] using h
+
+/-- **The iterates of conjugation by `λ(t)` contract `U(λ)(A)` to the identity**, for a
+topologically nilpotent unit `t` of a topological semiring `A`. This is
+`TauCeti.Cocharacter.tendsto_pointsHom_conj_nhds_one` for the powers of `t`, in terms of the
+automorphism of `U(λ)(A)` given by `λ(t)`. -/
+theorem _root_.TauCeti.Cocharacter.tendsto_iterate_normalizerConj_pointsHom {t : Aˣ}
+    (ht : IsTopologicallyNilpotent (t : A)) (u : unipotent A l) :
+    Tendsto (fun k : ℕ ↦ ((unipotent A l).normalizerConj
+      (Subgroup.inclusion parabolic_le_normalizer_unipotent
+        ⟨pointsHom A l t, levi_le_parabolic (pointsHom_mem_levi t)⟩))^[k] u) atTop (𝓝 1) := by
+  have ht' : Tendsto (fun k : ℕ ↦ ((t ^ k : Aˣ) : A)) atTop (𝓝 0) := by
+    simpa only [Units.val_pow_eq_pow_val, IsTopologicallyNilpotent] using ht
+  refine tendsto_subtype_rng.2
+    ((tendsto_pointsHom_conj_nhds_one ht' u.property).congr fun k ↦ ?_)
+  rw [map_pow, Subgroup.coe_iterate_normalizerConj_apply, ContinuousAut.iterate_conj,
+    Subgroup.coe_inclusion]
 
 variable (l) in
 /-- **Conjugation by `λ(t)` is equicontinuous at the identity of `P(λ)(A)` for `t` in a compact

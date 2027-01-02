@@ -36,9 +36,9 @@ measure of `G`, read in the chart, therefore gives the same measure to all close
 radius in `closedBall x₀ r`, and is there a constant multiple of an additive Haar measure of `E`
 (`TauCeti.Lie.exists_measure_image_extChartAt_symm_eq_mul`).
 
-It follows that a map `f : G → G` with `f 1 = 1` that is analytic at `1`, with invertible
-differential there, multiplies the left Haar measure of small neighbourhoods of `1` by the factor by
-which its differential multiplies additive Haar measures
+Let `f : G → G` with `f 1 = 1` be analytic at `1`, with invertible differential there. It follows
+that `1` has arbitrarily small compact neighbourhoods whose left Haar measure `f` multiplies by the
+factor by which its differential multiplies additive Haar measures
 (`TauCeti.Lie.exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul`).
 In particular a continuous automorphism `φ` of `G` that is analytic at `1` multiplies regular left
 Haar measures of `G` by the factor by which its differential at `1` multiplies additive Haar

@@ -20,10 +20,11 @@ Let `φ` be an endomorphism of a Lie group `G`, differentiable at `1` with diffe
 commutator map `g ↦ g / φ g` has differential `1 - dφ` at `1`
 (`MonoidHom.hasMFDerivAt_commutatorMap`).
 
-Let `G` be a Lie group over a nonarchimedean local field `K` and suppose that the iterates of a
-continuous automorphism commuting with `φ` contract every element of `G` to `1`. If `φ` is
+Let `G` be a locally compact Lie group over a nonarchimedean local field `K` and suppose that the
+iterates of an automorphism commuting with `φ` contract every element of `G` to `1`. If `φ` is
 analytic at `1` and `det (1 - dφ) ≠ 0`, then the commutator map is a homeomorphism of `G`
-(`TauCeti.Lie.isHomeomorph_commutatorMap_of_tendsto_iterate`), and it multiplies Haar measure by
+(`TauCeti.Lie.isHomeomorph_commutatorMap_of_tendsto_iterate`). If moreover the contracting
+automorphism and its inverse are continuous, then the map multiplies Haar measure by
 `|det (1 - dφ)|_K` (`TauCeti.Lie.map_commutatorMap_eq_inv_smul_of_tendsto_iterate`).
 
 For the unipotent radical `G` of a parabolic subgroup, contracted by a cocharacter, and conjugation
@@ -78,8 +79,8 @@ variable (hφ : ContMDiffAt I I ω φ 1)
 include hφ hdet
 
 /-- **The commutator map of an endomorphism of a contracted Lie group is a homeomorphism** if
-`det (1 - dφ) ≠ 0`. Here `G` is a Lie group over a local field, `φ` is analytic at `1`, and the
-iterates of an automorphism commuting with `φ` contract every element to `1`. -/
+`det (1 - dφ) ≠ 0`. Here `G` is a locally compact Lie group over a local field, `φ` is analytic at
+`1`, and the iterates of an automorphism commuting with `φ` contract every element to `1`. -/
 theorem isHomeomorph_commutatorMap_of_tendsto_iterate {D : G ≃* G}
     (hD : ∀ g, Tendsto (fun n : ℕ ↦ D^[n] g) atTop (𝓝 1)) (hφD : Function.Commute φ D) :
     IsHomeomorph (commutatorMap φ) := by

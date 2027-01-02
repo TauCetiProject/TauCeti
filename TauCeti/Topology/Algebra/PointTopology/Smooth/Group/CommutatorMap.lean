@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Geometry.Lie.Haar.CommutatorMap
 import TauCeti.GroupTheory.FixedSubgroup.Lang
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 import TauCeti.Topology.Algebra.PointTopology.Separation
@@ -208,11 +209,9 @@ private theorem isHomeomorph_and_map_commutatorMap_normalizerConj {D : N ≃* N}
       continuous_toFun := (map_continuous e.symm).comp (hDc.comp (map_continuous e))
       continuous_invFun := (map_continuous e.symm).comp (hDc'.comp (map_continuous e)) }
   have h := BialgHom.map_commutatorMap_mapDomain_eq_inv_smul hdet (D := D'') hD' hφD' (μ.map e.symm)
-  have he₁ : Measurable e := (map_continuous e).measurable
-  have he₂ : Measurable e.symm := (map_continuous e.symm).measurable
-  rw [hc, ← Measure.map_map he₁ (hhomeo.continuous.measurable.comp he₂),
-    ← Measure.map_map hhomeo.continuous.measurable he₂, h, Measure.map_smul _ he₁.aemeasurable,
-    Measure.map_map he₁ he₂, e.self_comp_symm, Measure.map_id]
+  rw [hc]
+  exact map_conj_eq_smul_of_map_eq_smul e.toHomeomorph.toMeasurableEquiv
+    hhomeo.continuous.measurable.aemeasurable h
 
 /-- **The commutator map of conjugation on a contracted closed subgroup is a homeomorphism.** Let
 `N` be the group of rational points of a smooth closed subgroup of `Spec H` over a nonarchimedean
