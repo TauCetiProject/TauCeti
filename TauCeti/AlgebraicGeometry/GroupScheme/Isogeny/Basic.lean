@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
 
 /-!
 # Isogenies of group schemes
@@ -20,6 +20,9 @@ and shows that isogenies contain the isomorphisms and are closed under compositi
 
 * `TauCeti.GroupScheme.isogenies`: the finite, flat, surjective morphism property on group schemes.
 * `TauCeti.GroupScheme.IsIsogeny`: the corresponding predicate on a group-scheme morphism.
+* `TauCeti.GroupScheme.epi_of_flat_of_surjective` and
+  `TauCeti.GroupScheme.commGrp_epi_of_flat_of_surjective`: flat and surjective homomorphisms of
+  (commutative) group schemes, for instance isogenies, are epimorphisms.
 
 ## References
 
@@ -105,5 +108,17 @@ theorem comp {f : G ⟶ H} {g : H ⟶ K} (hf : IsIsogeny f) (hg : IsIsogeny g) :
   (isogenies X).comp_mem f g hf hg
 
 end IsIsogeny
+
+/-- A flat and surjective homomorphism of group schemes, for instance an isogeny, is an epimorphism
+of group schemes. -/
+theorem epi_of_flat_of_surjective (f : G ⟶ H) [Flat f.hom.hom.left] [Surjective f.hom.hom.left] :
+    Epi f :=
+  (Grp.forget _ ⋙ Over.forget _).epi_of_epi_map (Flat.epi_of_flat_of_surjective f.hom.hom.left)
+
+/-- A flat and surjective homomorphism of commutative group schemes, for instance an isogeny, is an
+epimorphism of commutative group schemes. -/
+theorem commGrp_epi_of_flat_of_surjective {A B : CommGrp (Over X)} (f : A ⟶ B)
+    [Flat f.hom.hom.hom.left] [Surjective f.hom.hom.hom.left] : Epi f :=
+  (CommGrp.forget₂Grp _).epi_of_epi_map (epi_of_flat_of_surjective f.hom)
 
 end TauCeti.GroupScheme

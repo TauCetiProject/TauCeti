@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Sites.Continuous
 public import TauCeti.CategoryTheory.Sites.Over.Extension
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 import TauCeti.Algebra.Category.Grp.AB
+import TauCeti.Algebra.Homology.Ext.Map.Precomp
 
 /-!
 # Cohomology with universe-lifted coefficients along a functor of sites
@@ -139,8 +140,11 @@ def extUliftFreeYonedaSheafPushforward (F : Sheaf K AddCommGrpCat.{max w v}) (V 
     Ext.{w₂} ((uliftFreeYonedaSheafFunctor.{w} K).obj (u.obj V)) F n →+
       Ext.{w₁} ((uliftFreeYonedaSheafFunctor.{w} J).obj V)
         ((u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).obj F) n :=
-  ((Ext.mk₀ (uliftFreeYonedaSheafToPushforward u J K V)).precomp _ (zero_add n)).comp
-    ((u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).mapExtAddHom _ F n)
+  (u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).mapExtPrecomp
+    (uliftFreeYonedaSheafToPushforward u J K V) F n
+
+/-! The map `extUliftFreeYonedaSheafPushforward` is `mapExtPrecomp` by definition, so the lemmas on
+`mapExtPrecomp` are applied to it as terms. -/
 
 lemma extUliftFreeYonedaSheafPushforward_apply {F : Sheaf K AddCommGrpCat.{max w v}} {V : C}
     {n : ℕ} (x : Ext.{w₂} ((uliftFreeYonedaSheafFunctor.{w} K).obj (u.obj V)) F n) :
@@ -148,7 +152,7 @@ lemma extUliftFreeYonedaSheafPushforward_apply {F : Sheaf K AddCommGrpCat.{max w
       (Ext.mk₀ (uliftFreeYonedaSheafToPushforward u J K V)).comp
         (x.mapExactFunctor (u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K))
         (zero_add n) :=
-  (rfl)
+  Functor.mapExtPrecomp_apply _ _ x
 
 /-- The map `Hⁿ(u(V), F) ⟶ Hⁿ(V, u_* F)` commutes with restriction along morphisms `V ⟶ W`. -/
 lemma extUliftFreeYonedaSheafPushforward_mk₀_map_comp {F : Sheaf K AddCommGrpCat.{max w v}}
@@ -158,9 +162,9 @@ lemma extUliftFreeYonedaSheafPushforward_mk₀_map_comp {F : Sheaf K AddCommGrpC
         ((Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} K).map (u.map i))).comp x (zero_add n)) =
       (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map i)).comp
         (extUliftFreeYonedaSheafPushforward.{w₁} u J K F W n x) (zero_add n) := by
-  rw [extUliftFreeYonedaSheafPushforward_apply, extUliftFreeYonedaSheafPushforward_apply,
-    Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀_assoc,
-    Ext.mk₀_comp_mk₀_assoc, uliftFreeYonedaSheafToPushforward_naturality]
+  refine (Functor.mapExtPrecomp_mk₀_comp _ _ _ x).trans
+    (Eq.trans ?_ (Functor.mk₀_comp_mapExtPrecomp _ _ _ x).symm)
+  rw [uliftFreeYonedaSheafToPushforward_naturality]
 
 /-- The map `Hⁿ(u(V), F) ⟶ Hⁿ(V, u_* F)` commutes with composition with `Ext` classes of coefficient
 sheaves, which are restricted along `u`. -/
@@ -169,9 +173,8 @@ lemma extUliftFreeYonedaSheafPushforward_comp {F G : Sheaf K AddCommGrpCat.{max 
     (β : Ext.{w₂} F G p) (h : n + p = m) :
     extUliftFreeYonedaSheafPushforward.{w₁} u J K G V m (x.comp β h) =
       (extUliftFreeYonedaSheafPushforward.{w₁} u J K F V n x).comp
-        (β.mapExactFunctor (u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K)) h := by
-  rw [extUliftFreeYonedaSheafPushforward_apply, extUliftFreeYonedaSheafPushforward_apply,
-    Ext.mapExactFunctor_comp, Ext.comp_assoc _ _ _ (zero_add n) h (by lia)]
+        (β.mapExactFunctor (u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K)) h :=
+  Functor.mapExtPrecomp_comp _ _ x β h
 
 /-- In degree zero, the map `H⁰(u(V), F) ⟶ H⁰(V, u_* F)` is the identity of the sections of `F` over
 `u(V)`. -/

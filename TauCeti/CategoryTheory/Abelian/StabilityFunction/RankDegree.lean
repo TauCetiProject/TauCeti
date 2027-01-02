@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNProperty
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Noetherian
+import TauCeti.Order.WellFounded.Set
 
 /-!
 # The stability function of a rank and a degree
@@ -21,10 +23,10 @@ For the rank and the degree of coherent sheaves on a curve this is slope stabili
 
 When the objects of `C` are Noetherian, `Z` has the Harder–Narasimhan property
 (`CategoryTheory.StabilityFunction.hasHNProperty_ofRankDegree`), even though the objects of `C`
-need not be Artinian. Of the two chain conditions of Bridgeland's Proposition 2.4, the one on
-quotients holds because objects are Noetherian. The one on subobjects holds because a proper
-subobject of the same rank has a quotient of rank zero and so has smaller degree: a subobject of
-larger phase has strictly smaller rank, and ranks are natural numbers.
+need not be Artinian. This is a case of the criterion for weak stability functions
+(`CategoryTheory.WeakStabilityFunction.hasHNProperty_of_isNoetherianObject_of_isWF`): the imaginary
+parts of the central charges of objects are their ranks, which are natural numbers, so they form a
+well-founded set.
 
 ## Main definitions
 
@@ -40,8 +42,9 @@ larger phase has strictly smaller rank, and ranks are natural numbers.
 
 ## References
 
-* Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
-  §2, Proposition 2.4.
+* Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007), §2.
+* Emanuele Macrì and Benjamin Schmidt, *Lectures on Bridgeland stability*, in *Moduli of curves*,
+  Lect. Notes Unione Mat. Ital. 21 (2017), Proposition 4.10.
 -/
 
 public section
@@ -102,30 +105,17 @@ theorem phase_ofRankDegree_lt_iff (hX : ¬ IsZero X) (hY : ¬ IsZero Y) :
   rw [← not_le, phase_ofRankDegree_le_iff r d hr hd hY hX, not_le, mul_comm (d _),
     mul_comm (d _)]
 
-/-- A subobject of larger phase has strictly smaller rank. -/
-private lemma rank_lt_of_le_of_phase_lt {E : C} {A B : Subobject E} (hAB : A ≤ B)
-    (h : (ofRankDegree r d hr hd).phase (B : C) < (ofRankDegree r d hr hd).phase (A : C)) :
-    r (AbelianK0.of (A : C)) < r (AbelianK0.of (B : C)) := by
-  let i := Subobject.ofLE A B hAB
-  have hcoker := not_isZero_cokernel_of_phase_lt _ i h
-  have hB : ¬ IsZero (B : C) := fun h0 ↦ hcoker (h0.of_epi (cokernel.π i))
-  rw [AbelianK0.of_eq_add_of_cokernel i, map_add]
-  -- a quotient of rank zero has maximal phase, but `B / A` has smaller phase than `B`
-  refine lt_add_of_pos_right _ ((hr _).lt_of_ne fun h0 ↦ (phase_cokernel_lt _ i h).not_ge ?_)
-  rw [phase_ofRankDegree_le_iff r d hr hd hB hcoker, ← h0, Int.cast_zero, mul_zero]
-  exact mul_nonneg (Int.cast_nonneg (hr _)) (hd _ hcoker h0.symm).le
-
 /-- **Harder–Narasimhan filtrations for a rank and a degree.** If every object of `C` is
 Noetherian, then every object has a Harder–Narasimhan filtration for the stability function
 `-d + i r`. -/
 theorem hasHNProperty_ofRankDegree [∀ X : C, IsNoetherianObject X] :
     (ofRankDegree r d hr hd).HasHNProperty := by
-  refine hasHNProperty_of_wellFounded (fun E ↦ ?_) fun E ↦ ?_
-  · refine Subrelation.wf (fun {A B} h ↦ ?_)
-      (InvImage.wf (fun A : Subobject E ↦ (r (AbelianK0.of (A : C))).toNat) wellFounded_lt)
-    have hlt := rank_lt_of_le_of_phase_lt r d hr hd h.1.le h.2
-    exact (Int.toNat_lt_toNat ((hr _).trans_lt hlt)).2 hlt
-  · exact Subrelation.wf (fun h ↦ h.1) (wellFounded_gt (α := Subobject E))
+  rw [← hasHNProperty_toWeakStabilityFunction_iff]
+  -- The imaginary parts are ranks, so they are natural numbers.
+  refine WeakStabilityFunction.hasHNProperty_of_isNoetherianObject_of_isWF _ fun E ↦
+    (Set.isPWO_range_natCast ℝ).isWF.mono (Set.range_subset_iff.2 fun A ↦ ?_)
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (hr (A : C))
+  exact ⟨n, by simp [hn]⟩
 
 end StabilityFunction
 

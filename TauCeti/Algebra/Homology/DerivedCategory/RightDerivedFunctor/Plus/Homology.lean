@@ -170,6 +170,33 @@ lemma rightDerivedFunctorPlusHomologyIso_hom_app (n : ℕ) (X : C) :
   -- The components of the whiskered isomorphisms in the definition evaluate by definition.
   exact (Category.assoc _ _ _).symm
 
+/-- The identification `Hⁿ(RF⁺(X[0])) ≅ RⁿF(X)` is natural in the functor `F`. -/
+lemma rightDerivedFunctorPlusHomologyIso_hom_app_naturality_functor {F G : C ⥤ D} [F.Additive]
+    [G.Additive] (τ : F ⟶ G) (n : ℕ) (X : C) :
+    (Plus.homologyFunctor D n).map
+        (τ.rightDerivedFunctorPlus.app ((Plus.singleFunctor C 0).obj X)) ≫
+        (G.rightDerivedFunctorPlusHomologyIso n).hom.app X =
+      (F.rightDerivedFunctorPlusHomologyIso n).hom.app X ≫ (NatTrans.rightDerived τ n).app X := by
+  let I := (TauCeti.injectiveResolutionsPlus C).obj X
+  let s := (TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh C).hom.app X
+  have h : τ.rightDerivedFunctorPlus.app ((Plus.singleFunctor C 0).obj X) ≫
+        G.rightDerivedFunctorPlus.map s ≫
+          CategoryTheory.inv (G.rightDerivedFunctorPlusUnith.app I) =
+      (F.rightDerivedFunctorPlus.map s ≫
+          CategoryTheory.inv (F.rightDerivedFunctorPlusUnith.app I)) ≫
+        Plus.Qh.map (τ.mapHomotopyCategoryPlus.app I) := by
+    rw [← NatTrans.naturality_assoc, Category.assoc]
+    refine congrArg _ ?_
+    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp]
+    exact NatTrans.rightDerivedFunctorPlus_fach_app τ I
+  have h' := ((Functor.map_comp _ _ _).symm.trans ((Plus.homologyFunctor D n).congr_map h)).trans
+    (Functor.map_comp _ _ _)
+  rw [rightDerivedFunctorPlusHomologyIso_hom_app, rightDerivedFunctorPlusHomologyIso_hom_app]
+  -- paste this square with the one for `Hⁿ(F(I)) ≅ RⁿF(X)`; their common side is the map induced by
+  -- `τ` on the cohomology of `I`, by definition of `Plus.homologyFunctor` and `Plus.Qh`
+  exact ((CommSq.mk h'.symm).horiz_comp (CommSq.mk
+    (extendInjectiveResolutionsHomologyIso_hom_app_naturality_functor τ n X).symm)).w.symm
+
 /-- If the classical right derived functors `RᵠF(X)` vanish for `q > N`, then `RF⁺(X[0])` has no
 cohomology in degrees greater than `N`. -/
 lemma isLE_rightDerivedFunctorPlus_obj_singleFunctor_obj {X : C} {N : ℕ}

@@ -80,16 +80,16 @@ theorem exists_ofCompactlySupported_eq_of_forall_inner_eq
   have hG (x : M) (v w : V x) : G.inner x v w = ⟪v, w⟫_ℝ := by
     rw [ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner,
       ContMDiffRiemannianMetric.ofInnerProductSpace_inner]
+  have hm₀ := (WithFiberMetric.isContinuousBundleMap_toWithFiberMetricₗᵢ G
+    hG).aestronglyMeasurableBundleMap (aemeasurable_id (μ := μ))
   -- The identity `L²(V) → L²(V, g)`, which sends the class of a smooth section to its class.
   let T : LpSection ℝ F V 2 μ →ₗᵢ[ℝ] LpSection ℝ F (WithFiberMetric G) 2 μ :=
     LpSection.compBundleMapₗᵢ 2 (.id μ)
-      (fun x ↦ (WithFiberMetric.toWithFiberMetricₗᵢ G hG x).toLinearIsometry)
-      (WithFiberMetric.isContinuousBundleMap_toWithFiberMetricₗᵢ G hG)
+      (fun x ↦ (WithFiberMetric.toWithFiberMetricₗᵢ G hG x).toLinearIsometry) hm₀
   have hT (σ : Cₛ^∞⟮I₀; F, V⟯) : T (LpSection.ofCompactlySupported ℝ I₀ 2 μ ⟨σ, by simp⟩) =
       WithFiberMetric.toLp μ 2 G σ := by
     refine LpSection.ext _ _ ?_
-    filter_upwards [LpSection.coeFn_compBundleMapₗᵢ (.id μ)
-        (WithFiberMetric.isContinuousBundleMap_toWithFiberMetricₗᵢ G hG)
+    filter_upwards [LpSection.coeFn_compBundleMapₗᵢ (.id μ) hm₀
         (LpSection.ofCompactlySupported ℝ I₀ 2 μ ⟨σ, by simp⟩),
       LpSection.coeFn_ofCompactlySupported (𝕜 := ℝ) (p := 2) (μ := μ)
         (⟨σ, by simp⟩ : compactlySupported I₀ F ∞ V),

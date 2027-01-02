@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
+public import TauCeti.GroupTheory.GroupExtension.IsKerConj
+import TauCeti.GroupTheory.GroupExtension.LiftObstruction
+import TauCeti.GroupTheory.GroupExtension.Over
+import Mathlib.Tactic.Group
+
+/-!
+# Homomorphisms of extensions over a homomorphism of quotients
+
+Let `S` be an extension of `H` by an abelian group `M`, let `T` be an extension of `G` by an abelian
+group `N`, and let `q : H →* G`. Let `f : M →* N` be equivariant for the action of `H` on `N`
+through `q`. This file answers when there is a homomorphism of extensions
+
+```text
+1 → M → E  → H → 1
+    ↓f  ↓φ   ↓q
+1 → N → E' → G → 1
+```
+
+and how many there are. It exists exactly when the image of the class of `S` in `H²(H, N)` under `f`
+is the pullback along `q` of the class of `T`. If every `1`-cocycle of `H` with values in `N` is a
+coboundary, that is, if `H¹(H, N) = 0`, then any two such homomorphisms are conjugate by an element
+of `N`.
+
+## Main results
+
+* `TauCeti.GroupExtension.exists_hom_over_iff_map_cohomologyClass_eq`: the criterion for existence.
+* `GroupExtension.InducesAction.isKerConj_of_comp_inl_eq`: uniqueness up to conjugation by the
+  kernel.
+
+## References
+
+* E. Artin, J. Tate, *Class Field Theory*, Chapter XIII, §§1–2.
+-/
+
+public section
+
+open groupCohomology
+
+namespace TauCeti.GroupExtension
+
+open _root_.GroupExtension
+
+variable {G H M N : Type} [Group G] [Group H] [CommGroup M] [CommGroup N]
+  [MulDistribMulAction H M] [MulDistribMulAction G N] [MulDistribMulAction H N]
+  {E E' : Type*} [Group E] [Group E'] {S : GroupExtension M E H} {T : GroupExtension N E' G}
+
+/-- **Existence of a homomorphism of extensions over `q : H →* G`.** Let `H` act on the kernel `N`
+of `T` through `q`. A homomorphism `E →* E'` over `q` that restricts to `f` on the kernels exists
+exactly when the image of the class of `S` under `f` is the pullback of the class of `T` along
+`q`. -/
+theorem exists_hom_over_iff_map_cohomologyClass_eq (q : H →* G)
+    (hq : ∀ (h : H) (n : N), h • n = q h • n) (f : M →*[H] N)
+    (σ : S.Section) (τ : T.Section) (hσ : σ 1 = 1) (hτ : τ 1 = 1)
+    (hS : S.InducesAction) (hT : T.InducesAction) :
+    (∃ φ : E →* E', φ.comp S.inl = T.inl.comp f.toMonoidHom ∧
+        T.rightHom.comp φ = q.comp S.rightHom) ↔
+      groupCohomology.map (MonoidHom.id H) f.toRepHom 2 (factorSet σ hσ hS).cohomologyClass =
+        groupCohomology.map q (Rep.resOfMulDistribMulActionHom q hq) 2
+          (factorSet τ hτ hT).cohomologyClass := by
+  -- The right-hand side is the class of the pullback of `T` along `q`, and homomorphisms over `q`
+  -- are homomorphisms to this pullback over the identity.
+  have hP := hT.pullback_of_smul_eq q hq
+  let ρ := normalizeSection (T.pullback q).surjInvRightHom
+  rw [← T.liftObstruction_eq_map_cohomologyClass_factorSet q hT hP τ hτ,
+    T.liftObstruction_eq_cohomologyClass_factorSet q hP ρ (normalizeSection_one _),
+    ← exists_hom_iff_map_cohomologyClass_eq f σ ρ hσ (normalizeSection_one _) hS hP]
+  constructor
+  · rintro ⟨φ, hi, hr⟩
+    exact ⟨T.pullbackLift q _ φ hr, T.pullbackLift_comp_inl q φ hr hi,
+      T.pullback_rightHom_comp_pullbackLift q _ φ hr⟩
+  · rintro ⟨φ, hi, hr⟩
+    refine ⟨(T.pullbackSnd q).comp φ, ?_, ?_⟩
+    · rw [MonoidHom.comp_assoc, hi, ← MonoidHom.comp_assoc, T.pullbackSnd_comp_inl]
+    · rw [← MonoidHom.comp_assoc, T.rightHom_comp_pullbackSnd, MonoidHom.comp_assoc, hr]
+
+/-- **Uniqueness of a homomorphism of extensions over `q : H →* G`, up to conjugation.** Let `H` act
+on the kernel `N` of `T` through `q`, and assume that every `1`-cocycle of `H` with values in `N` is
+a coboundary. Then two homomorphisms over `q` with the same restriction to the kernel are conjugate
+by an element of `N`. -/
+theorem _root_.GroupExtension.InducesAction.isKerConj_of_comp_inl_eq
+    {G H M N : Type*} [Group G] [Group H] [Group M] [CommGroup N] [MulDistribMulAction G N]
+    [MulDistribMulAction H N] {S : GroupExtension M E H} {T : GroupExtension N E' G}
+    (hT : T.InducesAction) (q : H →* G) (hq : ∀ (h : H) (n : N), h • n = q h • n)
+    (hN : ∀ u : H → N, IsMulCocycle₁ u → IsMulCoboundary₁ u) (φ φ' : E →* E')
+    (hφ : φ.comp S.inl = φ'.comp S.inl) (hr : T.rightHom.comp φ = q.comp S.rightHom)
+    (hr' : T.rightHom.comp φ' = q.comp S.rightHom) :
+    T.IsKerConj φ' φ := by
+  -- The two lifts to the pullback of `T` along `q` differ by a cocycle `u`, which is a coboundary.
+  obtain ⟨⟨u, hu⟩, h, -⟩ := (hT.pullback_of_smul_eq q hq).exists_unique_cocycle_of_comp_inl_eq
+    (S := S) (T.pullbackLift q _ φ hr) (T.pullbackLift q _ φ' hr')
+    (T.pullback_hom_ext q
+      (by simp only [← MonoidHom.comp_assoc, pullback_rightHom_comp_pullbackLift])
+      (by simp only [← MonoidHom.comp_assoc, pullbackSnd_comp_pullbackLift, hφ]))
+    (T.pullback_rightHom_comp_pullbackLift q _ φ hr)
+    (T.pullback_rightHom_comp_pullbackLift q _ φ' hr')
+  obtain ⟨n, hn⟩ := hN u hu
+  refine GroupExtension.isKerConj_iff.2 ⟨n⁻¹, fun x ↦ ?_⟩
+  have hx : φ' x = T.inl (u (S.rightHom x)) * φ x := by
+    simpa using congrArg (fun y : T.pullbackSubgroup q ↦ (y : H × E').2) (h x)
+  have hT' : T.inl (S.rightHom x • n) = φ x * T.inl n * (φ x)⁻¹ := by
+    rw [hq, ← MonoidHom.comp_apply, ← hr, MonoidHom.comp_apply, ← inducesAction_iff.1 hT,
+      inl_conjAct_comm]
+  rw [hx, ← hn, div_eq_mul_inv, mul_comm, map_mul, hT', map_inv]
+  group
+
+end TauCeti.GroupExtension

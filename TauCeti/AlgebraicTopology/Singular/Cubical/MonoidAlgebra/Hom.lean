@@ -37,6 +37,8 @@ the push-forward `TauCeti.cubicalChainSumMap` of the direct sums of chains.
 * `TauCeti.cubicalChainDGAlgHom_apply`: the induced morphism is the push-forward of chains.
 * `TauCeti.cubicalChainDGAlgHom_id`, `TauCeti.cubicalChainDGAlgHom_comp`: functoriality.
 * `TauCeti.cubicalChainAugmentation_comp_dgAlgHom`: compatibility with the augmentations.
+* `TauCeti.cubicalChainAugmentation_cubicalChainSumMap`: pushing chains of a space forward into `G`
+  preserves the augmentation.
 * `TauCeti.cubicalChainDGAlgHom_one`: the trivial homomorphism induces the augmentation followed by
   the unit.
 * `TauCeti.cubicalChainDGAlgHom_cubicalChainPoint`,
@@ -276,6 +278,16 @@ theorem cubicalChainAugmentation_eq_augment (z : normalizedCubicalChainAlgebra G
     · rw [cubicalChainAugmentLof_of_ne_zero (Nat.succ_ne_zero i),
         DirectSum.of_eq_of_ne _ _ _ (Nat.succ_ne_zero i).symm, map_zero]
   | add z z' hz hz' => simp [hz, hz']
+
+/-- **Pushing chains forward into `G` preserves the augmentation**: the augmentation of the
+push-forward `f_* a` of chains of a space `X` is the augmentation of the `0`-dimensional part of
+`a`. -/
+@[simp]
+theorem cubicalChainAugmentation_cubicalChainSumMap {X : Type*} [TopologicalSpace X] (f : C(X, G))
+    (a : normalizedCubicalChainAlgebra X R) :
+    cubicalChainAugmentation G R (cubicalChainSumMap R f a) = augment X R (a 0) := by
+  rw [cubicalChainAugmentation_eq_augment, cubicalChainSumMap_apply, ← LinearMap.comp_apply,
+    augment_map]
 
 /-- The point chain `[g]` has augmentation one. -/
 @[simp]
