@@ -16,8 +16,10 @@ import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 
 /-!
@@ -37,6 +39,11 @@ radical (`RingHom.isLocalHom_of_isMulTorsion_units_of_ker_le_jacobson`).
 Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
 to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
 nilpotence suffices, without a uniform exponent.
+
+A homomorphism from a local ring to a nontrivial ring need not reflect units, but an element with
+the same image as a unit is a unit (`RingHom.isUnit_of_map_eq_map`). Hence, if a nonunit of the
+source becomes a unit `π` in the target, then `π⁻¹` is not in the image
+(`RingHom.val_inv_notMem_range`).
 
 A surjective map out of a semilocal ring (one with finitely many maximal ideals) is surjective
 on units. This is the semilocal counterpart of Mathlib's
@@ -124,6 +131,21 @@ theorem isLocalRing_of_surjective_of_isNilpotent_ker' {R S : Type*} [Ring R] [Ri
     IsLocalRing R :=
   have := f.isLocalHom_of_surjective_of_isNilpotent_ker' hf hnil
   f.domain_isLocalRing
+
+/-- An element of a local ring with the same image as a unit in a nontrivial ring is a unit. -/
+theorem isUnit_of_map_eq_map {R S : Type*} [Ring R] [IsLocalRing R] [Ring S] [Nontrivial S]
+    (f : R →+* S) {a b : R} (ha : IsUnit a) (h : f a = f b) : IsUnit b := by
+  rw [← add_sub_cancel a b]
+  refine TauCeti.isUnit_add_of_isUnit_of_not_isUnit ha fun hd ↦ ?_
+  simpa [h] using hd.map f
+
+/-- If a homomorphism from a local ring to a nontrivial ring sends a nonunit to a unit `π`, then
+`π⁻¹` is not in its range. -/
+theorem val_inv_notMem_range {R S : Type*} [Ring R] [IsLocalRing R] [Ring S] [Nontrivial S]
+    (f : R →+* S) {p : R} (hp : ¬IsUnit p) {π : Sˣ} (hπ : f p = π) :
+    (↑π⁻¹ : S) ∉ Set.range f :=
+  TauCeti.val_inv_notMem_range_of_forall_isUnit
+    (fun _ hx ↦ f.isUnit_of_map_eq_map isUnit_one ((map_one f).trans hx.symm)) hp hπ
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
