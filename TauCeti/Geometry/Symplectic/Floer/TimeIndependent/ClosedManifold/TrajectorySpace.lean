@@ -9,7 +9,6 @@ public import TauCeti.Dynamics.Flow.ConnectingOrbit
 public import TauCeti.Dynamics.Flow.Stable
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.Basic
-import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Trajectory
 import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
 
 /-!
@@ -26,7 +25,9 @@ For small `ε > 0` the Floer trajectories of the autonomous Hamiltonian `ε H` a
 the flow `φ` of `J₀ X_H`, evaluation at the origin is a homeomorphism from the space of Floer
 trajectories from `p` to `q` to `Wᵘ(p) ∩ Wˢ(q)`, and it descends to a homeomorphism from the moduli
 space of Floer trajectories to the space of unparametrized orbits of `φ` from `p` to `q`
-(`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_exists_homeomorph_floerTrajectorySpace`).
+(`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_exists_homeomorph_floerTrajectorySpace`). For a
+given Hamiltonian whose Floer trajectories are known to be time-independent, the first homeomorphism
+is `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories.floerTrajectorySpaceHomeomorph`.
 
 For `H = -f` the function `f` is nonincreasing along `J₀ X_H`, and `J₀ X_H` is the negative gradient
 of `f` when `ω(·, J₀ ·)` is a Riemannian metric. When `J₀ X_H` is an adapted pseudo-gradient of a
@@ -65,90 +66,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M} {H : M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
 
-/-- The field `J₀ X_H` is linear in `H`. -/
-private theorem apply_hamiltonianVectorField_const_smul (ε : ℝ) :
-    (fun x ↦ J₀ x (ω.hamiltonianVectorField (ε • H) x)) =
-      ε • fun x ↦ J₀ x (ω.hamiltonianVectorField H x) := by
-  funext x
-  rw [hamiltonianVectorField_const_smul]
-  exact map_smul (J₀.toEndomorphism x) ε _
-
-variable [FiniteDimensional ℝ E]
-
-variable [I.Boundaryless]
-
-section Flow
-
-variable [T2Space M] {φ : _root_.Flow ℝ M} {ε : ℝ} {p q : M}
-
-/-- A time-independent Floer trajectory of `ε H` is an orbit of the flow of `J₀ X_H`, run at speed
-`ε`. -/
-private theorem IsFloerTrajectory.eq_flow_apply (hω : ω.IsNondegenerate)
-    (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H)
-    (hφ : ∀ y, IsMIntegralCurve (φ · y) fun x ↦ J₀ x (ω.hamiltonianVectorField H x))
-    {x₀ x₁ : ℝ → M} {u : ℝ × ℝ → M}
-    (hu : IsFloerTrajectory ω (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁ u)
-    (h : ∀ s t, u (s, t) = u (s, 0)) (z : ℝ × ℝ) : u z = φ (ε * z.1) (u (0, 0)) := by
-  have hφε := (hφ (u (0, 0))).comp_mul ε
-  rw [← apply_hamiltonianVectorField_const_smul] at hφε
-  have heq := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
-    (hω.contMDiff_apply_hamiltonianVectorField J₀ (by simp)
-      (((contDiff_const_smul ε).contMDiff.comp hH).of_le (by simp)))
-    (hu.isMIntegralCurve_of_forall_apply_eq h) hφε (by simp)
-  rw [← Prod.mk.eta (p := z), h, mul_comm]
-  exact congrFun heq z.1
-
-/-- If the Floer trajectories of `ε H` from `p` to `q` are time-independent, then evaluation at the
-origin is a homeomorphism from their space to the set of points whose orbit under the flow of
-`J₀ X_H` runs from `p` to `q`. -/
-private theorem exists_homeomorph_floerTrajectorySpace (hJ : ω.Tames J₀)
-    (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H)
-    (hφ : ∀ y, IsMIntegralCurve (φ · y) fun x ↦ J₀ x (ω.hamiltonianVectorField H x)) (hε : 0 < ε)
-    (h : ∀ {u : ℝ × ℝ → M}, IsFloerTrajectory ω (fun _ ↦ ε • H)
-      (fun _ ↦ J₀.almostComplexStructureAt) (fun _ ↦ p) (fun _ ↦ q) u →
-        ∀ s t, u (s, t) = u (s, 0)) :
-    ∃ e : floerTrajectorySpace ω (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt)
-        (fun _ ↦ p) (fun _ ↦ q) ≃ₜ ↥(φ.unstableSet p ∩ φ.stableSet q),
-      ∀ u z, u.val z = φ (ε * z.1) (e u) := by
-  have hω := hJ.isNondegenerate
-  have hkey (u : floerTrajectorySpace ω (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt)
-      (fun _ ↦ p) (fun _ ↦ q)) :=
-    (mem_floerTrajectorySpace.1 u.property).eq_flow_apply hω hH hφ
-      (h (mem_floerTrajectorySpace.1 u.property))
-  have hmem (u : floerTrajectorySpace ω (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt)
-      (fun _ ↦ p) (fun _ ↦ q)) : u.val (0, 0) ∈ φ.unstableSet p ∩ φ.stableSet q := by
-    have hu := mem_floerTrajectorySpace.1 u.property
-    have hs (t : ℝ) : u.val (ε⁻¹ * t, 0) = φ t (u.val (0, 0)) := by
-      rw [hkey, mul_inv_cancel_left₀ hε.ne']
-    exact ⟨Flow.mem_unstableSet.2 (((hu.tendsto_apply_atBot 0).comp
-        (tendsto_id.const_mul_atBot (inv_pos.2 hε))).congr hs),
-      Flow.mem_stableSet.2 (((hu.tendsto_apply_atTop 0).comp
-        (tendsto_id.const_mul_atTop (inv_pos.2 hε))).congr hs)⟩
-  have hcont : Continuous fun x : M × (ℝ × ℝ) ↦ φ (ε * x.2.1) x.1 :=
-    φ.continuous (by fun_prop) continuous_fst
-  have hcont' : Continuous fun x : ↥(φ.unstableSet p ∩ φ.stableSet q) × (ℝ × ℝ) ↦
-      φ (ε * x.2.1) x.1 := hcont.comp (continuous_subtypeVal.prodMap continuous_id)
-  have hinv (y : ↥(φ.unstableSet p ∩ φ.stableSet q)) : IsFloerTrajectory ω (fun _ ↦ ε • H)
-      (fun _ ↦ J₀.almostComplexStructureAt) (fun _ ↦ p) (fun _ ↦ q)
-        fun z ↦ φ (ε * z.1) y := by
-    have hy := (hφ y).comp_mul ε
-    rw [← apply_hamiltonianVectorField_const_smul] at hy
-    simp only [Function.comp_def, mul_comm _ ε] at hy
-    exact hJ.isFloerTrajectory_comp_fst (((contDiff_const_smul ε).contMDiff.comp hH).of_le
-      (by simp)) hy
-      ((Flow.mem_unstableSet.1 y.property.1).comp (tendsto_id.const_mul_atBot hε))
-      ((Flow.mem_stableSet.1 y.property.2).comp (tendsto_id.const_mul_atTop hε))
-  exact ⟨{
-    toFun u := ⟨u.val (0, 0), hmem u⟩
-    invFun y := ⟨⟨fun z ↦ φ (ε * z.1) y, hcont.comp (.prodMk_right y.val)⟩,
-      mem_floerTrajectorySpace.2 (hinv y)⟩
-    left_inv u := Subtype.ext (ContinuousMap.ext fun z ↦ (hkey u z).symm)
-    right_inv y := Subtype.ext (by simp)
-    continuous_toFun := ((continuous_eval_const (0, 0)).comp continuous_subtypeVal).subtype_mk _
-    continuous_invFun :=
-      (ContinuousMap.continuous_of_continuous_uncurry _ hcont').subtype_mk _ }, hkey⟩
-
-end Flow
+variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
 variable [CompactSpace M] [T2Space M]
 
@@ -168,7 +86,7 @@ theorem Tames.exists_pos_forall_isFloerTrajectory_smul_iff (hJ : ω.Tames J₀)
   refine ⟨ε₀, hε₀, fun ε hε hεle {x₀ x₁ u} ↦ ⟨fun hu ↦ ?_, ?_⟩⟩
   · obtain ⟨⟨p, -, rfl⟩, ⟨q, -, rfl⟩, hut⟩ := h ε hε hεle hu
     exact ⟨p, q, fun s ↦ u (s, 0), rfl, rfl, funext fun z ↦ hut _ _,
-      apply_hamiltonianVectorField_const_smul (ω := ω) (H := H) (J₀ := J₀) ε ▸
+      apply_hamiltonianVectorField_const_smul (σ := ω) (f := H) (J := J₀) ε ▸
         hu.isMIntegralCurve_of_forall_apply_eq hut,
       hu.tendsto_apply_atBot 0, hu.tendsto_apply_atTop 0⟩
   · rintro ⟨p, q, γ, rfl, rfl, rfl, hγ, hp, hq⟩
@@ -195,10 +113,18 @@ theorem Tames.exists_pos_forall_exists_homeomorph_floerTrajectorySpace
             (fun _ ↦ p) (fun _ ↦ q) ≃ₜ
               Quotient (Flow.orbitRelOn φ (φ.unstableSet p ∩ φ.stableSet q)),
           ∀ u, e' (Quotient.mk _ u) = Quotient.mk _ (e u) := by
-  obtain ⟨ε₀, hε₀, h⟩ := hJ.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul hωe hH
+  obtain ⟨ε₀, hε₀, h⟩ :=
+    hJ.exists_pos_forall_hasTimeIndependentFloerTrajectories_smul hωe hH
   refine ⟨ε₀, hε₀, fun ε hε hεle p q ↦ ?_⟩
-  obtain ⟨e, he⟩ := exists_homeomorph_floerTrajectorySpace (p := p) (q := q) hJ hH hφ hε
-    fun hu ↦ (h ε hε hεle hu).2.2
+  obtain ⟨e', he'⟩ : ∃ e' : ↥(φ.unstableSet p ∩ φ.stableSet q) ≃ₜ floerTrajectorySpace ω
+      (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt) (fun _ ↦ p) (fun _ ↦ q),
+      ∀ y, (e' y).val = (φ.timeChange ε).orbitCylinder y :=
+    ⟨_, (h ε hε hεle).coe_floerTrajectorySpaceHomeomorph_apply hJ
+      (((contDiff_const_smul ε).contMDiff.comp hH).of_le (by simp)) hε
+      (congrFun (apply_hamiltonianVectorField_const_smul ε)) hφ p q⟩
+  let e := e'.symm
+  have he (u) (z : ℝ × ℝ) : u.val z = φ (ε * z.1) (e u) := by
+    rw [← Flow.timeChange_apply, ← Flow.orbitCylinder_apply, ← he', e'.apply_symm_apply]
   refine ⟨e, he, Homeomorph.Quotient.congr e fun u v ↦ ?_, fun _ ↦ rfl⟩
   -- Translating a trajectory by `c` flows its value at the origin for the time `ε c`.
   have h₀ (w) : (e w : M) = w.val (0, 0) := by simpa using (he w (0, 0)).symm

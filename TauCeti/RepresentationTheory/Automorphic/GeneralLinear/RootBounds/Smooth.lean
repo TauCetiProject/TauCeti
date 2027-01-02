@@ -40,6 +40,8 @@ exponent.
 
 * `TauCeti.GlobalNumberFields.adelicGLToUnitsProd`: the homomorphism `GLₙ(𝔸) → Rˣ × GLₙ(𝔸_f)`
   defined by `e`.
+* `TauCeti.GlobalNumberFields.adelicGLEquivUnitsProd`: it is an isomorphism of topological groups if
+  `e` is an isomorphism of topological rings.
 
 ## Main results
 
@@ -104,6 +106,56 @@ theorem continuous_adelicGLToUnitsProd [TopologicalSpace R]
     Continuous (adelicGLToUnitsProd e : GL ι 𝔸[K] → Rˣ × GL ι 𝔸ᶠ[K]) :=
   ((Continuous.units_map _ he).prodMap continuous_id).comp
     (GeneralLinearGroup.continuous_prodEquiv (R := InfiniteAdeleRing K) (S := 𝔸ᶠ[K]))
+
+/-- For an isomorphism `e` of topological rings from the matrices over `K_∞` to `R`, the isomorphism
+`g ↦ (e(g_∞), g_f)` of topological groups from `GLₙ(𝔸)` to `Rˣ × GLₙ(𝔸_f)`. -/
+def adelicGLEquivUnitsProd [TopologicalSpace R] (e : Matrix ι ι (InfiniteAdeleRing K) ≃+* R)
+    (he : Continuous e) (he' : Continuous e.symm) : GL ι 𝔸[K] ≃ₜ* Rˣ × GL ι 𝔸ᶠ[K] where
+  toMulEquiv := (GeneralLinearGroup.prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K]).trans
+    ((Units.mapEquiv e.toMulEquiv).prodCongr (MulEquiv.refl _))
+  continuous_toFun := continuous_adelicGLToUnitsProd (e := e.toRingHom) he
+  continuous_invFun := (GeneralLinearGroup.continuous_prodEquiv_symm
+    (R := InfiniteAdeleRing K) (S := 𝔸ᶠ[K])).comp
+      ((Continuous.units_map (e.symm : R →* Matrix ι ι (InfiniteAdeleRing K)) he').prodMap
+        continuous_id)
+
+@[simp]
+theorem adelicGLEquivUnitsProd_apply [TopologicalSpace R]
+    (e : Matrix ι ι (InfiniteAdeleRing K) ≃+* R) (he : Continuous e) (he' : Continuous e.symm)
+    (g : GL ι 𝔸[K]) :
+    adelicGLEquivUnitsProd e he he' g =
+      adelicGLToUnitsProd (e : Matrix ι ι (InfiniteAdeleRing K) →+* R) g :=
+  (rfl)
+
+@[simp]
+theorem coe_adelicGLEquivUnitsProd [TopologicalSpace R]
+    (e : Matrix ι ι (InfiniteAdeleRing K) ≃+* R) (he : Continuous e) (he' : Continuous e.symm) :
+    (adelicGLEquivUnitsProd e he he' : GL ι 𝔸[K] →* Rˣ × GL ι 𝔸ᶠ[K]) =
+      adelicGLToUnitsProd (e : Matrix ι ι (InfiniteAdeleRing K) →+* R) :=
+  MonoidHom.ext (adelicGLEquivUnitsProd_apply e he he')
+
+/-- The component at infinity of the inverse of `adelicGLEquivUnitsProd`. -/
+@[simp]
+theorem map_fst_adelicGLEquivUnitsProd_symm [TopologicalSpace R]
+    (e : Matrix ι ι (InfiniteAdeleRing K) ≃+* R) (he : Continuous e) (he' : Continuous e.symm)
+    (x : Rˣ × GL ι 𝔸ᶠ[K]) :
+    GeneralLinearGroup.map (RingHom.fst (InfiniteAdeleRing K) 𝔸ᶠ[K])
+        ((adelicGLEquivUnitsProd e he he').symm x) =
+      Units.map (e.symm : R →* Matrix ι ι (InfiniteAdeleRing K)) x.1 := by
+  have h := congrArg Prod.fst ((adelicGLEquivUnitsProd e he he').apply_symm_apply x)
+  rw [adelicGLEquivUnitsProd_apply, adelicGLToUnitsProd_apply] at h
+  refine Units.ext (e.injective ?_)
+  simpa using congrArg Units.val h
+
+/-- The finite component of the inverse of `adelicGLEquivUnitsProd`. -/
+@[simp]
+theorem map_snd_adelicGLEquivUnitsProd_symm [TopologicalSpace R]
+    (e : Matrix ι ι (InfiniteAdeleRing K) ≃+* R) (he : Continuous e) (he' : Continuous e.symm)
+    (x : Rˣ × GL ι 𝔸ᶠ[K]) :
+    GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K])
+        ((adelicGLEquivUnitsProd e he he').symm x) = x.2 := by
+  have h := congrArg Prod.snd ((adelicGLEquivUnitsProd e he he').apply_symm_apply x)
+  rwa [adelicGLEquivUnitsProd_apply, adelicGLToUnitsProd_apply] at h
 
 /-- The two components of a conjugate of an elementary matrix. -/
 private theorem adelicGLToUnitsProd_conj_transvectionUnit

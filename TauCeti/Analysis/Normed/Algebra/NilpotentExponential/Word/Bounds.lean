@@ -26,17 +26,19 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [Algebra ℚ R]
 
 /-- The coefficients of the exponential are bounded by the powers of
 the norm of the generator. -/
-theorem IsNilpotent.geometricCoeffBound_expPath (h1 : ‖(1 : R)‖ ≤ 1) {x : R} (hx : IsNilpotent x) :
+theorem Polynomial.geometricCoeffBound_expPath (h1 : ‖(1 : R)‖ ≤ 1) (x : R) :
     GeometricCoeffBound (expPath x) ‖x‖ := by
   apply geometricCoeffBound_iff.mpr
   intro i
-  have hp : ‖x ^ i‖ ≤ ‖x‖ ^ i := by
-    cases i with
-    | zero => simpa only [pow_zero] using h1
-    | succ i => exact norm_pow_le' x i.succ_pos
-  have hf : (1 : ℝ) ≤ i.factorial := by exact_mod_cast Nat.factorial_pos i
-  rw [coeff_expPath_eq_smul ℝ hx, norm_smul, Real.norm_of_nonneg (by positivity)]
-  exact (mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ hf)).trans hp
+  by_cases hx : IsNilpotent x
+  · have hp : ‖x ^ i‖ ≤ ‖x‖ ^ i := by
+      cases i with
+      | zero => simpa only [pow_zero] using h1
+      | succ i => exact norm_pow_le' x i.succ_pos
+    have hf : (1 : ℝ) ≤ i.factorial := by exact_mod_cast Nat.factorial_pos i
+    rw [coeff_expPath_eq_smul ℝ hx, norm_smul, Real.norm_of_nonneg (by positivity)]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ hf)).trans hp
+  · simp [expPath_eq_zero_of_not_isNilpotent hx]
 
 namespace TauCeti.ExpWord
 
@@ -44,7 +46,7 @@ variable {A : Submodule ℝ R}
 
 /-- For a bounded set of generators the norm bound at order `i` grows
 at most as the `i`-th power of the length. -/
-theorem WordBound.geometricCoeffBound (h1 : ‖(1 : R)‖ ≤ 1) (hn : ∀ x ∈ A, IsNilpotent x)
+theorem WordBound.geometricCoeffBound (h1 : ‖(1 : R)‖ ≤ 1)
     {l : List A} {M : ℝ} (hl : WordBound l M) : GeometricCoeffBound (word l) (l.length * M) := by
   induction l with
   | nil => simpa using geometricCoeffBound_one_zero h1
@@ -53,6 +55,6 @@ theorem WordBound.geometricCoeffBound (h1 : ‖(1 : R)‖ ≤ 1) (hn : ∀ x ∈
       rw [List.length_cons, Nat.cast_add, Nat.cast_one, add_mul, one_mul, add_comm]
     rw [he, word_cons]
     obtain ⟨hx, hl⟩ := wordBound_cons_iff.mp hl
-    exact ((IsNilpotent.geometricCoeffBound_expPath h1 (hn _ x.property)).mono hx).mul (ih hl)
+    exact ((geometricCoeffBound_expPath h1 x.val).mono hx).mul (ih hl)
 
 end TauCeti.ExpWord

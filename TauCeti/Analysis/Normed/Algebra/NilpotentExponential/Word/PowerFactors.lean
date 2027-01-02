@@ -73,7 +73,7 @@ theorem exists_geometricCoeffBound_of_isCompact {B : Set U} (hB : IsCompact B) :
   refine ⟨l, he, ?_⟩
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   simpa only [hl, mul_inv_cancel_left₀ hn'] using
-    hb.geometricCoeffBound c.norm_one_le c.isNilpotent
+    hb.geometricCoeffBound c.norm_one_le
 
 include c in
 /-- There is a fixed `k > 0` such that for each compact set `B` there is a compact set `C`

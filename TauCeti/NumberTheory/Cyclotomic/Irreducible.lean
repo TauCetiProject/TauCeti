@@ -15,8 +15,10 @@ import TauCeti.FieldTheory.Kummer.Capelli
 import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
+import TauCeti.RingTheory.RootsOfUnity.Eighth
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
@@ -40,6 +42,11 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
 * `IsCyclotomicExtension.le_of_forall_not_isPrimitiveRoot`: if a `p ^ k`-th cyclotomic extension
   has no primitive `p ^ (a + 1)`-th root of unity, then `k ≤ a`.
 * `IsCyclotomicExtension.isSquare_neg_one`: `-1` is a square in a fourth cyclotomic extension.
+* `IsCyclotomicExtension.exists_isPrimitiveRoot_eight`: if `2` or `-2` is a square in `A`, a fourth
+  cyclotomic extension of `A` that is a field contains a primitive eighth root of unity.
+* `IsPrimitiveRoot.totient_le_finrank_mul_totient`: if `Φ_n` is irreducible over `K` and `F(μ_m)`
+  contains a primitive `n`-th root of unity, then `φ(n) ≤ [F : K] * φ(m)`;
+  `IsCyclotomicExtension.not_isPrimitiveRoot_of_finrank_mul_totient_lt` is the contrapositive.
 * `IsCyclotomicExtension.finrank_eq_one_iff_exists_isPrimitiveRoot`: an `n`-th cyclotomic
   extension of `F` has degree `1` if and only if `F` contains a primitive `n`-th root of unity.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
@@ -51,6 +58,9 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   is read as `0` for `ν ≤ a`.
 * `IsCyclotomicExtension.finrank_four_eq_one_iff`, `IsCyclotomicExtension.finrank_four_eq_two`: a
   fourth cyclotomic extension of `F` has degree `1` if `-1` is a square in `F`, and `2` otherwise.
+* `TauCeti.not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_neg_two`: if
+  `Φ₈` is irreducible over `K` and `2` or `-2` is a square in an extension of `K` of degree less
+  than `4`, then `-1` is not a square there.
 * `irreducible_cyclotomic_of_coprime_finrank`: irreducibility is preserved by a base change
   whose `finrank` is coprime to `φ n`.
 * `irreducible_cyclotomic_of_fieldRange_inf_adjoin_eq_bot`: irreducibility over `F` is preserved
@@ -247,6 +257,43 @@ theorem isSquare_neg_one (A B : Type*) [CommRing A] [CommRing B] [NoZeroDivisors
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton 4) four_ne_zero
   exact ⟨ζ, by rw [← sq, hζ.sq_eq_neg_one]⟩
 
+/-- If `2` or `-2` is a square in `A`, a fourth cyclotomic extension `B` of `A` that is a field
+contains a primitive eighth root of unity. -/
+theorem exists_isPrimitiveRoot_eight {A : Type*} (B : Type*) [CommRing A] [Field B] [Algebra A B]
+    [IsCyclotomicExtension {4} A B] (h : IsSquare (2 : A) ∨ IsSquare (-2 : A)) :
+    ∃ ζ : B, IsPrimitiveRoot ζ 8 := by
+  have h4 := (zeta_spec 4 A B).neZero'
+  have : NeZero (2 : B) := ⟨fun h0 ↦ h4.out (by push_cast; linear_combination 2 * h0)⟩
+  exact TauCeti.exists_isPrimitiveRoot_eight (isSquare_neg_one A B) <|
+    h.imp (fun h ↦ by simpa only [map_ofNat] using h.map (algebraMap A B))
+      (fun h ↦ by simpa only [map_neg, map_ofNat] using h.map (algebraMap A B))
+
+/-- Let `F / K` be a finite extension and `Φ_n` irreducible over `K`. If an `m`-th cyclotomic
+extension of `F` contains a primitive `n`-th root of unity, then `φ(n) ≤ [F : K] * φ(m)`: such a
+root has degree `φ(n)` over `K`. -/
+theorem _root_.IsPrimitiveRoot.totient_le_finrank_mul_totient {K F E : Type*} [Field K] [Field F]
+    [Field E] [Algebra K F] [FiniteDimensional K F] [Algebra F E] {m n : ℕ} [NeZero m]
+    [IsCyclotomicExtension {m} F E] {ξ : E} (hξ : IsPrimitiveRoot ξ n)
+    (hirr : Irreducible (cyclotomic n K)) : n.totient ≤ Module.finrank K F * m.totient := by
+  let _ : Algebra K E := ((algebraMap F E).comp (algebraMap K F)).toAlgebra
+  have : IsScalarTower K F E := .of_algebraMap_eq' rfl
+  have : FiniteDimensional F E := finiteDimensional {m} F E
+  have : FiniteDimensional K E := .trans K F E
+  have hle : n.totient ≤ Module.finrank K E := by
+    simpa only [Nat.lcm_self] using
+      hξ.lcm_totient_le_finrank hξ (by simpa only [Nat.lcm_self] using hirr)
+  rw [← Module.finrank_mul_finrank K F E] at hle
+  exact hle.trans (Nat.mul_le_mul_left _ (finrank_le_totient F E))
+
+/-- Let `F / K` be a finite extension and `Φ_n` irreducible over `K`. If `[F : K] * φ(m) < φ(n)`, an
+`m`-th cyclotomic extension of `F` contains no primitive `n`-th root of unity. -/
+theorem not_isPrimitiveRoot_of_finrank_mul_totient_lt {K F : Type*} [Field K] [Field F]
+    [Algebra K F] [FiniteDimensional K F] {m n : ℕ} [NeZero m]
+    (hirr : Irreducible (cyclotomic n K)) (h : Module.finrank K F * m.totient < n.totient)
+    (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {m} F E] (ξ : E) :
+    ¬ IsPrimitiveRoot ξ n :=
+  fun hξ ↦ (hξ.totient_le_finrank_mul_totient hirr).not_gt h
+
 /-- The fourth roots of unity lie in `F` exactly when `-1` is a square there: a fourth cyclotomic
 extension of `F` has degree `1` exactly when `-1` is a square in `F`. -/
 theorem finrank_four_eq_one_iff (F E : Type*) [Field F] [Field E] [Algebra F E]
@@ -297,6 +344,22 @@ cyclotomic extension generated by a primitive `p^n`-th root has degree `φ(p^n)`
 theorem irreducible_cyclotomic_prime_pow_ratPadic (p : ℕ) [Fact p.Prime] (n : ℕ) :
     Irreducible (cyclotomic (p ^ n) ℚ_[p]) :=
   irreducible_cyclotomic_prime_pow_of_prime ℚ_[p] PadicInt.prime_p n
+
+/-- Let `Φ₈` be irreducible over `K`, for instance `K = ℚ` or `K = ℚ_2`, and let `F / K` be an
+extension of degree less than `4`. If `2` or `-2` is a square in `F`, then `-1` is not: `F` would
+contain a primitive eighth root of unity, of degree `4` over `K`. -/
+theorem not_isSquare_neg_one_of_irreducible_cyclotomic_eight_of_isSquare_two_or_neg_two
+    {K F : Type*} [Field K] [Field F] [Algebra K F] [FiniteDimensional K F]
+    (hirr : Irreducible (cyclotomic (2 ^ 3) K)) (hF : Module.finrank K F < 4)
+    (h : IsSquare (2 : F) ∨ IsSquare (-2 : F)) : ¬ IsSquare (-1 : F) := fun h1 ↦ by
+  have h2 : IsUnit ((2 : ℕ) : K) := (separable_cyclotomic_iff (by norm_num)).1
+    (separable_cyclotomic_of_irreducible hirr) 2 Nat.prime_two (by norm_num) (.inr (by norm_num))
+  have : NeZero (2 : F) := ⟨by
+    simpa only [Nat.cast_ofNat, map_ofNat] using (h2.map (algebraMap K F)).ne_zero⟩
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : F, IsPrimitiveRoot ζ (2 ^ 3) := exists_isPrimitiveRoot_eight h1 h
+  have hle := hζ.lcm_totient_le_finrank hζ (by simpa only [Nat.lcm_self] using hirr)
+  rw [show (Nat.lcm (2 ^ 3) (2 ^ 3)).totient = 4 by decide] at hle
+  exact hle.not_gt hF
 
 section BaseChange
 

@@ -5,32 +5,46 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Nilpotent
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Algebra.Lie.Subalgebra
 public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Algebra.Lie.Engel
+import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 
 /-!
-# Engel's filtration
+# Engel's theorem
+
+## The filtration
 
 A Lie algebra `𝔫` of nilpotent endomorphisms of a Noetherian module `V` acts nilpotently on `V`, by
 Engel's theorem. So the upper central series of the `𝔫`-module `V` reaches `V`: the submodules
 `F 0 = 0` and `F (k + 1) = {v | ∀ x ∈ 𝔫, x v ∈ F k}` increase to `V`.
 
+## A nilpotency criterion
+
+Let `c` be a Lie subalgebra of `L` that is a Noetherian module, and let `V` be a representation of
+`L` on which `c` acts faithfully. If every element of `c` is the sum of an element that acts
+nilpotently on `V` and one that commutes with `c`, then `c` is nilpotent. Indeed, the adjoint action
+of the sum on `c` is that of the first summand, so it is nilpotent, and Engel's theorem applies.
+
 ## Main results
 
-* `LieSubalgebra.exists_filtration_of_forall_isNilpotent`: this filtration.
+* `LieSubalgebra.exists_filtration_of_forall_isNilpotent`: the filtration.
 * `LieSubalgebra.exists_lowering_filtration`: left multiplication by elements of a Lie
   subalgebra of nilpotent elements lowers a finite filtration of the ambient algebra.
+* `LieSubalgebra.isNilpotent_of_forall_exists_isNilpotent_toEnd_sub`: the nilpotency criterion.
 -/
 
 public section
 
-open Module
+open Module LieModule
 
 namespace LieSubalgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+section Filtration
 
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [IsNoetherian R V]
 
@@ -87,5 +101,31 @@ theorem exists_lowering_filtration [IsNoetherian K S] (L : LieSubalgebra K S)
   · rw [Nat.sub_eq_zero_of_le (le_of_not_gt h), h0, Submodule.mem_bot] at hy
     rw [hy, mul_zero]
     exact Submodule.zero_mem _
+
+end Filtration
+
+variable {R L : Type*} (V : Type*) [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup V]
+  [Module R V] [LieRingModule L V] [LieModule R L V]
+
+/-- **A nilpotency criterion for a Lie subalgebra.** Let `c` be a Lie subalgebra that is a
+Noetherian module over the base ring, for example a finite-dimensional one over a field. Then `c` is
+nilpotent if each of its elements is the sum of an element that commutes with `c` and an element
+that acts nilpotently in a representation `V` on which `c` acts faithfully. The two summands need
+not lie in `c`. -/
+theorem isNilpotent_of_forall_exists_isNilpotent_toEnd_sub {c : LieSubalgebra R L}
+    [IsNoetherian R c] [IsFaithful R c V]
+    (h : ∀ a ∈ c, ∃ s, (∀ b ∈ c, ⁅s, b⁆ = 0) ∧ IsNilpotent (toEnd R L V (a - s))) :
+    LieRing.IsNilpotent c := by
+  refine (LieAlgebra.isNilpotent_iff_forall (R := R)).mpr fun a ↦ ?_
+  obtain ⟨s, hs, hn⟩ := h a a.property
+  -- On `c`, the adjoint action of `a` is that of the nilpotent `a - s`.
+  have hcomp : (toEnd R c V : c →ₗ[R] End R V) ∘ₗ LieAlgebra.ad R c a =
+      LieAlgebra.ad R (End R V) (toEnd R L V (a - s)) ∘ₗ (toEnd R c V : c →ₗ[R] End R V) := by
+    ext1 b
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LieAlgebra.ad_apply, LieAlgebra.ad_apply,
+      LieHom.coe_toLinearMap, LieHom.map_lie, toEnd_eq, toEnd_eq, ← LieHom.map_lie,
+      ← LieHom.map_lie, sub_lie, hs b b.property, sub_zero]
+  exact End.isNilpotent_of_comp_eq_comp IsFaithful.injective_toEnd hcomp
+    (LieAlgebra.ad_nilpotent_of_nilpotent (R := R) hn)
 
 end LieSubalgebra

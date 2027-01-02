@@ -38,6 +38,15 @@ noncomputable def expPath (x : R) : R[X] := IsNilpotent.exp (C x * X)
 
 theorem expPath_def (x : R) : expPath x = IsNilpotent.exp (C x * X) := (rfl)
 
+/-- A non-nilpotent generator has zero polynomial exponential. -/
+theorem expPath_eq_zero_of_not_isNilpotent {x : R} (hx : ¬ IsNilpotent x) : expPath x = 0 := by
+  rw [expPath_def]
+  apply IsNilpotent.exp_eq_zero_of_not_isNilpotent
+  intro h
+  apply hx
+  simpa only [map_mul, evalAlgebraMapRingHom_apply, eval_C, eval_X, map_one, mul_one] using
+    h.map (evalAlgebraMapRingHom R (1 : ℕ))
+
 @[simp] theorem expPath_zero : expPath (0 : R) = 1 := by
   simp [expPath_def]
 

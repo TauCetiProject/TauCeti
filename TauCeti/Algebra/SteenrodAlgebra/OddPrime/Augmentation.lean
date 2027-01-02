@@ -28,6 +28,7 @@ finiteness condition nor that `P` is homogeneous.
 ## Main definitions
 
 * `TauCeti.OddPrimeSteenrodAlgebra.augmentationIdeal`: the augmentation ideal.
+* `TauCeti.OddPrimeSteenrodAlgebra.instModuleZMod`: the field `𝔽_p` as an `A`-module.
 
 ## Main results
 
@@ -49,6 +50,26 @@ public section
 namespace TauCeti.OddPrimeSteenrodAlgebra
 
 variable (p : ℕ) [Fact p.Prime] {N : Type*} [AddCommGroup N] [Module (OddPrimeSteenrodAlgebra p) N]
+
+/-- The field `𝔽_p` is a module over the mod `p` Steenrod algebra through the augmentation. -/
+noncomputable instance instModuleZMod : Module (OddPrimeSteenrodAlgebra p) (ZMod p) :=
+  Module.compHom _ (counit (p := p)).toRingHom
+
+variable {p} in
+/-- The mod `p` Steenrod algebra acts on `𝔽_p` through its augmentation. -/
+theorem smul_zmod_def (a : OddPrimeSteenrodAlgebra p) (x : ZMod p) : a • x = counit a * x :=
+  (rfl)
+
+/-- The Bockstein acts on `𝔽_p` by zero. -/
+@[simp]
+theorem bockstein_smul_zmod (x : ZMod p) : (bockstein : OddPrimeSteenrodAlgebra p) • x = 0 := by
+  simp [smul_zmod_def]
+
+/-- The reduced powers of positive degree act on `𝔽_p` by zero. -/
+@[simp]
+theorem reducedPower_smul_zmod {i : ℕ} (hi : i ≠ 0) (x : ZMod p) :
+    (reducedPower i : OddPrimeSteenrodAlgebra p) • x = 0 := by
+  simp [smul_zmod_def, hi]
 
 /-- The augmentation ideal of the mod `p` Steenrod algebra, the kernel of `counit`. -/
 noncomputable def augmentationIdeal : Ideal (OddPrimeSteenrodAlgebra p) :=

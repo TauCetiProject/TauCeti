@@ -71,7 +71,7 @@ private theorem boundedLengthAt_step {j : ℕ} (hj : 0 < j)
     exact posCoeffVanishesBelow_iff.mp (hl.mul hq) _ hi hij'
   have hbound : GeometricCoeffBound (word (l ++ m)) (M + r * B) := by
     rw [word_append, ← hm]
-    exact hL.mul (hm'.geometricCoeffBound h1 hn)
+    exact hL.mul (hm'.geometricCoeffBound h1)
   obtain ⟨b, hb, hb', he'⟩ := hc _ hlow hbound
   refine ⟨b ++ reverseNeg m, ?_, hb'.append hm'.reverseNeg, ?_⟩
   · rw [List.length_append, hb, length_reverseNeg, hm]

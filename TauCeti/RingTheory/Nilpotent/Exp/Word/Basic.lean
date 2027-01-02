@@ -107,9 +107,7 @@ theorem word_reverseNeg_mul (l : List A) : word (reverseNeg l) * word l = 1 := b
 end Words
 
 variable {K R : Type*} [Field K] [CharZero K] [Ring R] [Algebra K R] [Algebra ℚ R]
-  {A : Submodule K R} (hn : ∀ x ∈ A, IsNilpotent x)
-
-include hn
+  {A : Submodule K R}
 
 /-- If every generator decreases a filtration, the coefficient of order
 `i` of the product lies in the corresponding subspace. -/
@@ -119,31 +117,27 @@ theorem coeff_word_mem_filtration {F : ℕ → Submodule K R} (h0 : F 0 = ⊤)
   induction l generalizing i with
   | nil => cases i <;> simp [coeff_one, h0]
   | cons x l ih =>
-    rw [word_cons, coeff_mul]
-    apply Submodule.sum_mem
-    rintro ⟨j, k⟩ hjk
-    have he : j + k = i := Finset.mem_antidiagonal.mp hjk
-    rw [coeff_expPath_eq_smul K (hn x.val x.property), smul_mul_assoc, ← he, add_comm j k]
-    exact Submodule.smul_mem _ _ (pow_mul_mem_filtration (F := fun k ↦ (F k : Set R))
-      (hm _ x.property) j (ih k))
-
-/-- A finite filtration gives a uniform degree bound on all words. -/
-theorem coeff_word_eq_zero {F : ℕ → Submodule K R} {d : ℕ}
-    (h0 : F 0 = ⊤) (hd : F d = ⊥) (hf : Antitone F)
-    (hm : ∀ x ∈ A, ∀ k, ∀ y ∈ F k, x * y ∈ F (k + 1))
-    (l : List A) (i : ℕ) (hi : d ≤ i) : (word l).coeff i = 0 := by
-  have h := hf hi (coeff_word_mem_filtration hn h0 hm l i)
-  rwa [hd, Submodule.mem_bot] at h
+    rw [word_cons]
+    by_cases hx : IsNilpotent x.val
+    · rw [coeff_mul]
+      apply Submodule.sum_mem
+      rintro ⟨j, k⟩ hjk
+      have he : j + k = i := Finset.mem_antidiagonal.mp hjk
+      rw [coeff_expPath_eq_smul K hx, smul_mul_assoc, ← he, add_comm j k]
+      exact Submodule.smul_mem _ _ (pow_mul_mem_filtration (F := fun k ↦ (F k : Set R))
+        (hm _ x.property) j (ih k))
+    · simp [expPath_eq_zero_of_not_isNilpotent hx]
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-omit hn in
 /-- One degree bound works for all products of exponential paths from a
 Lie subalgebra of nilpotent elements, regardless of the list length. -/
 theorem exists_degree_bound [IsNoetherian K R] (L : LieSubalgebra K R)
     (hL : ∀ x ∈ L, IsNilpotent x) :
     ∃ d : ℕ, ∀ (l : List L.toSubmodule) (i : ℕ), d ≤ i → (word l).coeff i = 0 := by
   obtain ⟨F, d, h0, hd, hf, hm⟩ := L.exists_lowering_filtration hL
-  exact ⟨d, coeff_word_eq_zero (A := L.toSubmodule) hL h0 hd hf hm⟩
+  refine ⟨d, fun l i hi ↦ ?_⟩
+  have h := hf hi (coeff_word_mem_filtration h0 hm l i)
+  rwa [hd, Submodule.mem_bot] at h
 
 end TauCeti.ExpWord
