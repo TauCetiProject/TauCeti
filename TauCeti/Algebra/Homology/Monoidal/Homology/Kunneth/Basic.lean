@@ -83,7 +83,12 @@ of `K ⊗ L` follow from the ranks of the degree `n` part of a tensor product of
 
 * `HomologicalComplex.homologyKunneth`: the Künneth map, characterized on summands by
   `HomologicalComplex.ι_homologyKunneth`.
+* `HomologicalComplex.mono_homologyCross`: if the Künneth map is a monomorphism, then so are the
+  cross products.
 * `HomologicalComplex.homologyKunneth_naturality`: naturality in both complexes.
+* `HomologicalComplex.range_homologyKunneth_le_of_forall_homologyCross_mem` and
+  `HomologicalComplex.eq_top_of_forall_homologyCross_mem`: for complexes of modules, the image of
+  the Künneth map is spanned by the cross products.
 * `HomologicalComplex.isIso_homologyKunneth_of_d_eq_zero`: the Künneth map is an isomorphism
   for complexes with zero differentials.
 * `HomologicalComplex.isIso_homologyKunneth_iff_of_homotopyEquiv`: invariance of this property
@@ -143,6 +148,14 @@ lemma ι_homologyKunneth (p q : I) (h : p + q = n) :
       homologyKunneth K L n = homologyCross K L p q n h :=
   GradedObject.Monoidal.ι_tensorObjDesc _ _ _ _
 
+/-- If the Künneth map is a monomorphism, then so is the cross product on each summand. The
+hypothesis holds, for instance, for chain complexes of modules indexed by `ℕ` whose first factor has
+flat terms and flat homology, by `ChainComplex.isIso_homologyKunneth_of_flat_homology_left`. -/
+theorem mono_homologyCross [Mono (homologyKunneth K L n)] (p q : I)
+    (h : p + q = n) : Mono (homologyCross K L p q n h) := by
+  rw [← ι_homologyKunneth]
+  infer_instance
+
 end Kunneth
 
 section Naturality
@@ -186,6 +199,46 @@ theorem isIso_homologyKunneth_iff_of_homotopyEquiv (eK : HomotopyEquiv K K')
     ← e, isIso_comp_left_iff]
 
 end Naturality
+
+section CrossProducts
+
+open TensorProduct
+
+universe u
+
+variable {R : Type u} [CommRing R] {I : Type*} [Small.{u} I] [AddMonoid I] {c : ComplexShape I}
+  [c.TensorSigns] [DecidableEq I] {K L : HomologicalComplex (ModuleCat.{u} R) c} {n : I}
+
+/-- **The image of the Künneth map is spanned by the cross products**: a submodule of `Hₙ(K ⊗ L)`
+which contains every cross product `x × y` contains the image of the Künneth map. -/
+theorem range_homologyKunneth_le_of_forall_homologyCross_mem
+    {S : Submodule R ((tensorObj K L).homology n)}
+    (hS : ∀ (p q : I) (h : p + q = n) (x : K.homology p) (y : L.homology q),
+      homologyCross K L p q n h (x ⊗ₜ y) ∈ S) :
+    LinearMap.range (homologyKunneth K L n).hom ≤ S := by
+  -- The quotient by `S` kills every cross product, hence the image of the Künneth map.
+  let Q : (tensorObj K L).homology n ⟶ ModuleCat.of R (_ ⧸ S) := ModuleCat.ofHom S.mkQ
+  have hQ : homologyKunneth K L n ≫ Q = 0 := by
+    refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q h ↦ ?_
+    rw [ι_homologyKunneth_assoc, comp_zero]
+    refine ModuleCat.MonoidalCategory.tensor_ext fun x y ↦ ?_
+    rw [ModuleCat.comp_apply]
+    -- The value of `Q` at `z` is by definition the class of `z` in the quotient by `S`.
+    exact (Submodule.Quotient.mk_eq_zero S).2 (hS p q h x y)
+  have hker : LinearMap.ker Q.hom = S := S.ker_mkQ
+  rw [← hker, LinearMap.range_le_ker_iff, ← ModuleCat.hom_comp, hQ, ModuleCat.hom_zero]
+
+/-- If the Künneth map is an epimorphism, for instance by
+`ChainComplex.isIso_homologyKunneth_of_flat_homology_left`, then `Hₙ(K ⊗ L)` is spanned by the cross
+products. -/
+theorem eq_top_of_forall_homologyCross_mem [Epi (homologyKunneth K L n)]
+    {S : Submodule R ((tensorObj K L).homology n)}
+    (hS : ∀ (p q : I) (h : p + q = n) (x : K.homology p) (y : L.homology q),
+      homologyCross K L p q n h (x ⊗ₜ y) ∈ S) : S = ⊤ :=
+  top_le_iff.1 (((ModuleCat.epi_iff_range_eq_top _).1 ‹_›).ge.trans
+    (range_homologyKunneth_le_of_forall_homologyCross_mem hS))
+
+end CrossProducts
 
 section ZeroDifferential
 

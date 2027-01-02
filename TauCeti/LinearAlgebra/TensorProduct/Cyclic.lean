@@ -33,6 +33,10 @@ generates `N` after multiplication by an element of `R` that is invertible in `S
   `m₀ ⊗ n` when `m₀` spans `M`.
 * `TensorProduct.bijective_smul_tmul`: if `M` and `N` are free of rank one on `m₀` and `n₀`, then
   `M ⊗[R] N` is free of rank one on `m₀ ⊗ n₀`.
+* `TensorProduct.bijective_tmul_of_bijective_toSpanSingleton`: if `n₀` is a basis of `N`, then
+  `m ↦ m ⊗ n₀` is a bijection.
+* `TensorProduct.bijective_tmul_of_bijective_toSpanSingleton_left`: if `m₀` is a basis of `M`, then
+  `n ↦ m₀ ⊗ n` is a bijection.
 * `TensorProduct.exists_linearEquiv_tmul_eq_one_of_smul_mem_span_singleton`: `S ⊗[R] M` is free on
   `1 ⊗ v` if `v` generates `M` up to a denominator invertible in `S` and the annihilator of `M`
   vanishes in `S`.
@@ -77,6 +81,23 @@ theorem bijective_smul_tmul {m₀ : M} {n₀ : N} (hm : Function.Bijective fun r
   have hN : eN.symm n₀ = 1 := eN.symm_apply_eq.2 (one_smul R n₀).symm
   exact ((TensorProduct.congr eM.symm eN.symm).trans
     (TensorProduct.lid R R)).bijective_smul_of_isUnit_apply (by simp [hM, hN])
+
+/-- If `n₀` is a basis of `N`, then `m ↦ m ⊗ n₀` is a bijection `M → M ⊗[R] N`. -/
+theorem bijective_tmul_of_bijective_toSpanSingleton {n₀ : N}
+    (h : Function.Bijective (LinearMap.toSpanSingleton R N n₀)) :
+    Function.Bijective fun m : M ↦ m ⊗ₜ[R] n₀ := by
+  -- `m ↦ m ⊗ n₀` is the composite of the linear equivalences `m ↦ m ⊗ 1` and `m ⊗ r ↦ m ⊗ r • n₀`.
+  convert ((TensorProduct.rid R M).symm.trans
+    (TensorProduct.congr (LinearEquiv.refl R _) (LinearEquiv.ofBijective _ h))).bijective using 1
+  ext m
+  simp
+
+/-- If `m₀` is a basis of `M`, then `n ↦ m₀ ⊗ n` is a bijection `N → M ⊗[R] N`. -/
+theorem bijective_tmul_of_bijective_toSpanSingleton_left {m₀ : M}
+    (h : Function.Bijective (LinearMap.toSpanSingleton R M m₀)) :
+    Function.Bijective fun n : N ↦ m₀ ⊗ₜ[R] n := by
+  simpa only [Function.comp_def, comm_tmul] using
+    (TensorProduct.comm R N M).bijective.comp (bijective_tmul_of_bijective_toSpanSingleton h)
 
 /-- **Freeness of a base change of a cyclic module.** Let `v : M` generate `M` after multiplication
 by an element `r : R` that is invertible in an `R`-algebra `S`. If the annihilator of `M` vanishes

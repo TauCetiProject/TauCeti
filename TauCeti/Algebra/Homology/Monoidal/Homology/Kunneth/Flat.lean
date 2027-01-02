@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Braiding
 import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Sequence.Left
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
 # The Künneth theorem for a second factor with flat homology
@@ -82,7 +83,6 @@ theorem bijective_homologyCross_tmul [∀ p, Module.Flat R (K.X p)] {r : ℕ}
     {o : K.homology r} (ho : Function.Bijective (LinearMap.toSpanSingleton R _ o)) (q n : ℕ)
     (h : r + q = n) :
     Function.Bijective fun x : L.homology q ↦ homologyCross K L r q n h (o ⊗ₜ x) := by
-  let e : R ≃ₗ[R] K.homology r := LinearEquiv.ofBijective (LinearMap.toSpanSingleton R _ o) ho
   have := projective_homology_of_bijective_toSpanSingleton K hK ho
   -- Only the summand `H_r(K) ⊗ H_q(L)` of the Künneth sum in degree `n` is nonzero.
   have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_left (fun p ↦ K.homology p)
@@ -91,13 +91,8 @@ theorem bijective_homologyCross_tmul [∀ p, Module.Flat R (K.X p)] {r : ℕ}
   have hc : IsIso (homologyCross K L r q n h) := by
     rw [← ι_homologyKunneth]
     infer_instance
-  refine ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp ?_
-  -- `x ↦ o ⊗ x` is `x ↦ 1 ⊗ x ↦ e 1 ⊗ x`, a composite of linear equivalences.
-  convert ((TensorProduct.lid R (L.homology q)).symm.trans
-    (TensorProduct.congr e (LinearEquiv.refl R _))).bijective using 1
-  ext x
-  -- `e 1 = 1 • o` by definition of `e`.
-  exact congrArg (· ⊗ₜ[R] x) (one_smul R o).symm
+  exact ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp
+    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton_left ho)
 
 open Limits in
 /-- **The cross product with a basis of homology concentrated in one degree is bijective**, with
@@ -109,7 +104,6 @@ theorem bijective_homologyCross_tmul_right [∀ p, Module.Flat R (K.X p)] {r : �
     {o : K.homology r} (ho : Function.Bijective (LinearMap.toSpanSingleton R _ o)) (q n : ℕ)
     (h : q + r = n) :
     Function.Bijective fun x : L.homology q ↦ homologyCross L K q r n h (x ⊗ₜ o) := by
-  let e : R ≃ₗ[R] K.homology r := LinearEquiv.ofBijective (LinearMap.toSpanSingleton R _ o) ho
   have := projective_homology_of_bijective_toSpanSingleton K hK ho
   have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_right (fun p ↦ L.homology p)
     (fun p ↦ K.homology p) hK q n h
@@ -117,12 +111,7 @@ theorem bijective_homologyCross_tmul_right [∀ p, Module.Flat R (K.X p)] {r : �
   have hc : IsIso (homologyCross L K q r n h) := by
     rw [← ι_homologyKunneth]
     infer_instance
-  refine ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp ?_
-  -- `x ↦ x ⊗ o` is `x ↦ x ⊗ 1 ↦ x ⊗ e 1`, a composite of linear equivalences.
-  convert ((TensorProduct.rid R (L.homology q)).symm.trans
-    (TensorProduct.congr (LinearEquiv.refl R _) e)).bijective using 1
-  ext x
-  -- `e 1 = 1 • o` by definition of `e`.
-  exact congrArg (x ⊗ₜ[R] ·) (one_smul R o).symm
+  exact ((ConcreteCategory.isIso_iff_bijective _).1 hc).comp
+    (TensorProduct.bijective_tmul_of_bijective_toSpanSingleton ho)
 
 end HomologicalComplex
