@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Borel
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Existence
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.IsogenyTheorem
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.LieAlgebra
@@ -60,11 +60,9 @@ two morphisms to central isogenies.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.tfae_centralIsogeny`: the classification.
+* `TauCeti.SplitMaximalTorus.RootModel.tfae_exists_isCentralIsogeny`: the classification.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isCentralIsogeny_iff_of_semisimple`: the
   classification of semisimple groups by their Cartan matrices.
-* `Matrix.IsFiniteCartan.exists_pinning_rootModel`: every Cartan matrix of finite type and every
-  rank which is at least the number of nodes occur.
 
 ## References
 
@@ -93,8 +91,7 @@ variable [CharZero k] (M : T.RootModel B b) (N : T'.RootModel B' c)
 include M N hH hL
 
 /-- **Split reductive groups with the same rank and the same Cartan matrix have a common central
-cover**, over a field of characteristic zero. The cover `Spec K` is reductive: it is the product of
-a simply connected semisimple group with a torus. -/
+cover**, over a field of characteristic zero. The cover `Spec K` can be chosen to be reductive. -/
 theorem exists_isCentralIsogeny_of_cartanMatrix_eq (hr : r = r') (σ : b.support ≃ c.support)
     (hσ : ∀ i j, c.cartanMatrix (σ i) (σ j) = b.cartanMatrix i j) :
     ∃ (K : _root_.CommHopfAlgCat.{u} k) (_ : Algebra.FiniteType k K) (φ : H ⟶ K) (ψ : L ⟶ K),
@@ -116,16 +113,14 @@ theorem exists_isCentralIsogeny_of_cartanMatrix_eq (hr : r = r') (σ : b.support
     rw [← finrank_of_isPerfPair P.toLinearMap, ← finrank_of_isPerfPair Q.toLinearMap,
       M.finrank_eq, N.finrank_eq, hr]
   let := Fintype.ofFinite Q.Component
-  obtain ⟨B, hB, hBT, ⟨M⟩⟩ := M.exists_isBorelOver_rootModel hH
-  obtain ⟨B', hB', hBT', ⟨N⟩⟩ := N.exists_isBorelOver_rootModel hL
-  obtain ⟨p, rfl, rfl⟩ := T.exists_pinning hH hB hBT
-  obtain ⟨q, rfl, rfl⟩ := T'.exists_pinning hL hB' hBT'
+  obtain ⟨p, M₁, rfl, -⟩ := M.exists_pinning_torus_eq hH b
+  obtain ⟨q, N₁, rfl, -⟩ := N.exists_pinning_torus_eq hL c
   obtain ⟨K, _, _, s, ⟨S⟩⟩ := c.simplyConnectedProdTorusBase.exists_pinning_rootModel k
   obtain ⟨f, hf, hw, hc⟩ :=
     b.exists_hom_simplyConnectedProdTorus_of_cartanMatrix_eq c hY σ hσ
-  obtain ⟨φ, hφ, -⟩ := M.exists_isCentralIsogeny_of_rootPairingHom S f
+  obtain ⟨φ, hφ, -⟩ := M₁.exists_isCentralIsogeny_of_rootPairingHom S f
     (fun i hi ↦ by simp [hf ⟨i, hi⟩]) hw hc
-  obtain ⟨ψ, hψ, -⟩ := N.exists_isCentralIsogeny_of_rootPairingHom S c.simplyConnectedProdTorusHom
+  obtain ⟨ψ, hψ, -⟩ := N₁.exists_isCentralIsogeny_of_rootPairingHom S c.simplyConnectedProdTorusHom
     (by simp) c.simplyConnectedProdTorusHom_weightMap_injective
     c.simplyConnectedProdTorusHom_coweightMap_injective
   exact ⟨K, inferInstance, φ, ψ, s.reductive.reductiveCommHopfAlgProperty, hφ, hψ⟩
@@ -143,12 +138,10 @@ theorem rank_eq_and_exists_equiv_of_lieEquiv
   have : IsReflexive ℤ X' := .of_isPerfPair Q.toLinearMap
   have : Module.Finite ℤ X := .equiv M.characterEquiv.symm
   have : Module.Finite ℤ X' := .equiv N.characterEquiv.symm
-  obtain ⟨B, hB, hBT, ⟨M⟩⟩ := M.exists_isBorelOver_rootModel hH
-  obtain ⟨B', hB', hBT', ⟨N⟩⟩ := N.exists_isBorelOver_rootModel hL
-  obtain ⟨p, rfl, rfl⟩ := T.exists_pinning hH hB hBT
-  obtain ⟨q, rfl, rfl⟩ := T'.exists_pinning hL hB' hBT'
-  obtain ⟨F, hF⟩ := M.exists_isPinning
-  obtain ⟨F', hF'⟩ := N.exists_isPinning
+  obtain ⟨p, M₁, rfl, -⟩ := M.exists_pinning_torus_eq hH b
+  obtain ⟨q, N₁, rfl, -⟩ := N.exists_pinning_torus_eq hL c
+  obtain ⟨F, hF⟩ := M₁.exists_isPinning
+  obtain ⟨F', hF'⟩ := N₁.exists_isPinning
   obtain ⟨h, σ, hσ⟩ := hF.finrank_eq_and_exists_equiv_of_lieEquiv hF' (by simp) (by simp) θ
   rw [finrank_linearMap_self, finrank_linearMap_self, M.finrank_eq, N.finrank_eq] at h
   exact ⟨h, σ, fun i j ↦ by simpa using hσ j i⟩
@@ -157,7 +150,7 @@ theorem rank_eq_and_exists_equiv_of_lieEquiv
 characteristic zero. For two reductive groups with split maximal tori, it is equivalent that they
 have a common central cover, that their Lie algebras are isomorphic, and that they have the same
 rank and, up to a bijection of the simple roots, the same Cartan matrix. -/
-theorem tfae_centralIsogeny : List.TFAE [
+theorem tfae_exists_isCentralIsogeny : List.TFAE [
     ∃ (K : _root_.CommHopfAlgCat.{u} k) (φ : H ⟶ K) (ψ : L ⟶ K),
       CommHopfAlgCat.IsCentralIsogeny φ ∧ CommHopfAlgCat.IsCentralIsogeny ψ,
     Nonempty (Module.Dual k (Bialgebra.CotangentSpace k H) ≃ₗ⁅k⁆
@@ -185,27 +178,10 @@ theorem exists_isCentralIsogeny_iff_of_semisimple
       CommHopfAlgCat.IsCentralIsogeny φ ∧ CommHopfAlgCat.IsCentralIsogeny ψ) ↔
         ∃ σ : b.support ≃ c.support,
           ∀ i j, c.cartanMatrix (σ i) (σ j) = b.cartanMatrix i j := by
-  refine ((M.tfae_centralIsogeny N hH.reductive hL.reductive).out 1 3).trans
+  refine ((M.tfae_exists_isCentralIsogeny N hH.reductive hL.reductive).out 1 3).trans
     (and_iff_right_of_imp fun ⟨σ, _⟩ ↦ ?_)
   rw [← (M.semisimple_iff_card_support_eq hH.reductive).1 hH,
     ← (N.semisimple_iff_card_support_eq hL.reductive).1 hL]
   simpa using Fintype.card_congr σ
 
 end TauCeti.SplitMaximalTorus.RootModel
-
-/-- **Every Cartan matrix of finite type is that of a split reductive group**, over any field `k` of
-characteristic zero, and the rank can be any number which is at least the number of nodes. The group
-is given with a pinning and with a root model of its based root datum. By
-`TauCeti.SplitMaximalTorus.RootModel.semisimple_iff_card_support_eq` it is semisimple exactly when
-`s = 0`. -/
-theorem Matrix.IsFiniteCartan.exists_pinning_rootModel.{u, v} (k : Type u) [Field k] [CharZero k]
-    {n : Type v} [Fintype n] [DecidableEq n] {A : Matrix n n ℤ} (hA : A.IsFiniteCartan) (s : ℕ) :
-    ∃ (ι : Type v) (P : RootDatum ι (Dual ℤ (n → ℤ) × Dual ℤ (Fin s → ℤ))
-        ((n → ℤ) × (Fin s → ℤ))) (b : P.Base)
-      (H : _root_.CommHopfAlgCat.{u} k) (_ : Algebra.FiniteType k H) (_ : Algebra.Smooth k H)
-      (p : TauCeti.Pinning k H (Fintype.card n + s)), Nonempty (p.torus.RootModel p.borel b) ∧
-        ∃ σ : n ≃ b.support, ∀ i j, b.cartanMatrix (σ i) (σ j) = A i j := by
-  obtain ⟨ι, _, P, b, σ, hσ⟩ := hA.exists_base_cartanMatrix_eq s
-  have hr : finrank ℤ (Dual ℤ (n → ℤ) × Dual ℤ (Fin s → ℤ)) = Fintype.card n + s := by simp
-  obtain ⟨H, h₁, h₂, p, hp⟩ := hr ▸ b.exists_pinning_rootModel k
-  exact ⟨ι, P, b, H, h₁, h₂, p, hp, σ, hσ⟩

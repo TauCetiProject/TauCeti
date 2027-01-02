@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 import TauCeti.Algebra.Lie.KacMoody.CartanInjective
 import TauCeti.Algebra.Lie.Presentation.Serre.FiniteType
 import TauCeti.Algebra.Lie.Solvable.Basic
+import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
 
 /-!
@@ -246,8 +247,7 @@ theorem finrank_center_add_card [Fintype I] [FiniteDimensional K H] (h : IsPinni
     Module.finrank K (center K L) + Fintype.card I = Module.finrank K H := by
   rw [← R.finrank_cartanCenter_add_card,
     (Submodule.equivMapOfInjective φ h.injective R.cartanCenter).finrank_eq,
-    ← h.center_toSubmodule_eq_map_cartanCenter]
-  rfl
+    ← h.center_toSubmodule_eq_map_cartanCenter, LieSubmodule.finrank_toSubmodule]
 
 /-- In a pinned Lie algebra, the vectors of weight `αᵢ` are the multiples of `E i`. -/
 theorem mem_span_positive_iff (h : IsPinning R φ E F) (i : I) {y : L} :

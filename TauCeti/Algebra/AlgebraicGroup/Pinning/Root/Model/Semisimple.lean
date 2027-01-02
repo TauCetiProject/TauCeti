@@ -88,7 +88,7 @@ theorem semisimple_iff_card_support_eq :
   have h := P.flip.rootSpan_flip ℤ
   rw [RootPairing.flip_flip] at h
   rw [M.semisimple_iff_finite_quotient_rootSpan hH, Submodule.finiteQuotient_iff, M.finrank_eq, h,
-    Module.finrank_eq_card_basis b.flip.corootSpanBasis, Fintype.card_coe,
-    RootPairing.Base.flip_support]
+    Module.finrank_eq_card_basis b.flip.corootSpanBasis]
+  simp
 
 end TauCeti.SplitMaximalTorus.RootModel

@@ -529,6 +529,20 @@ theorem finiteIndex_range_simplyConnectedProdTorusHom_weightMap :
   b.simplyConnectedProdTorusIsogeny_weightMap ▸
     b.simplyConnectedProdTorusIsogeny.weightMap_finiteIndex
 
+omit [Fintype P.Component] [DecidableEq P.Component] in
+/-- The simply connected cover times a torus has the same rank as the root datum. -/
+theorem finrank_simplyConnectedProdTorus :
+    finrank ℤ ((∀ C : P.Component, Fin (b.componentDynkinType C).rank → ℤ) × P.flip.corootKer) =
+      finrank ℤ Y := by
+  classical
+  let := Fintype.ofFinite P.Component
+  have : IsReflexive ℤ Y := .of_isPerfPair P.flip.toLinearMap
+  have := b.simplyConnectedProdTorusIsogeny.coweightMap_finiteIndex
+  rw [simplyConnectedProdTorusIsogeny_coweightMap] at this
+  rw [← LinearMap.finrank_range_of_inj b.simplyConnectedProdTorusHom_coweightMap_injective]
+  exact AddSubgroup.finrank_eq_of_finiteIndex
+    (LinearMap.range b.simplyConnectedProdTorusHom.coweightMap).toAddSubgroup
+
 section ComapWeight
 
 variable [IsReflexive ℤ X] [HasUniqueDiv X]

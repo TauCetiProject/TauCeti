@@ -160,13 +160,13 @@ theorem _root_.RootPairing.Base.existsUnique_map_eq (b b' : P.Base) :
   exact ⟨w, hw, fun v hv ↦ eq_of_mapsTo_posRoots hv hw⟩
 
 omit [P.IsReduced] in
-/-- **The Cartan matrix does not depend on the base**, up to a renumbering of the simple roots: an
-element of the Weyl group carrying one base to the other matches the entries. -/
+/-- **The Cartan matrix does not depend on the base**, up to a renumbering of the simple roots. -/
 theorem _root_.RootPairing.Base.exists_supportEquiv_cartanMatrix_eq (b b' : P.Base) :
     ∃ σ : b.support ≃ b'.support, ∀ i j, b'.cartanMatrix (σ i) (σ j) = b.cartanMatrix i j := by
   classical
   have := b.isReduced
   obtain ⟨w, rfl, -⟩ := b.existsUnique_map_eq b'
+  -- An element of the Weyl group which carries one base to the other matches the entries.
   refine ⟨b.supportMapEquiv (w : P.Aut), fun i j ↦ ?_⟩
   rw [b.map_equiv_cartanMatrix (w : P.Aut), Matrix.reindex_apply, Matrix.submatrix_apply,
     Equiv.symm_apply_apply, Equiv.symm_apply_apply]
