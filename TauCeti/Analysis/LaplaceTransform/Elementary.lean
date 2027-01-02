@@ -225,6 +225,16 @@ theorem hasLaplace_cpow_sub_one {w s : ℂ} (hw : 0 < w.re) (hs : 0 < s.re) :
   · exact Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi hw hs
   · exact Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hw hs
 
+/-- The Laplace transform of a complex power times a constant vector, for
+`Re ν > -1` and `Re s > 0`. -/
+theorem hasLaplace_cpow_smul_const {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {ν s : ℂ} (hν : -1 < ν.re) (hs : 0 < s.re) (A : E) :
+    HasLaplace (fun t : ℝ ↦ (t : ℂ) ^ ν • A) s
+      ((Complex.Gamma (ν + 1) * s ^ (-(ν + 1))) • A) := by
+  have hν' : 0 < (ν + 1).re := by simpa using neg_lt_iff_pos_add.mp hν
+  simpa using ((ContinuousLinearMap.id ℂ ℂ).smulRight A).hasLaplace
+    (hasLaplace_cpow_sub_one hν' hs)
+
 /-- For `0 < s.re` and `k : ℕ`, `t ↦ (t : ℂ) ^ k` has Laplace transform `k! / s ^ (k + 1)`. -/
 theorem hasLaplace_pow (k : ℕ) {s : ℂ} (hs : 0 < s.re) :
     HasLaplace (fun t : ℝ ↦ (t : ℂ) ^ k) s ((k.factorial : ℂ) / s ^ (k + 1)) := by

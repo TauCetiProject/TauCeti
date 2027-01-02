@@ -229,12 +229,7 @@ private theorem cpow_smul_setIntegral_cexp_neg_mul_smul_eq_add [CompleteSpace E]
       Complex.Gamma (ν + 1) • A +
         s ^ (ν + 1) • ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • (f t - (t : ℂ) ^ ν • A) := by
   have hν' : 0 < (ν + 1).re := by simp; linarith
-  -- The transform of `t^ν A` is `Γ(ν + 1) s^{-(ν + 1)} A`.
-  have hg : HasLaplace (fun t : ℝ ↦ (t : ℂ) ^ ν • A) s
-      ((Complex.Gamma (ν + 1) * s ^ (-(ν + 1))) • A) := by
-    simpa using ((ContinuousLinearMap.id ℂ ℂ).smulRight A).hasLaplace
-      (hasLaplace_cpow_sub_one hν' hs)
-  have hr := (HasLaplace.intro hf rfl).fun_sub hg
+  have hr := (HasLaplace.intro hf rfl).fun_sub (hasLaplace_cpow_smul_const hν hs A)
   have hcancel : s ^ (ν + 1) * s ^ (-(ν + 1)) = 1 := by
     rw [Complex.cpow_neg, mul_inv_cancel₀]
     exact (Complex.cpow_ne_zero_iff_of_exponent_ne_zero

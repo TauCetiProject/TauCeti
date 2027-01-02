@@ -9,11 +9,8 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.VectorPolynomial
-import TauCeti.Analysis.Complex.Sector.Bounds
-import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.LaplaceTransform.Decay
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -24,7 +21,7 @@ integral converges at some point `s₀`. This file describes the size of `improp
 `|s| → ∞`.
 
 * In every sector `δ |s - z₀| ≤ Re (s - z₀)` with `δ > 0`, the transform tends to `0`. The vertex
-  `z₀` is arbitrary: far out, the sector lies in a slightly wider sector with vertex `s₀`.
+  `z₀` is arbitrary: far out, `Re (s - s₀) ≥ δ |s| / 2` by the triangle inequality.
 * On vertical lines, and uniformly in a closed half-plane `Re s ≥ Re s₀ + ε` with `ε > 0`, the
   transform is `o(|Im s|)`.
 * If the integral converges absolutely at `s₀`, the transform tends to `0` in the whole closed
@@ -45,6 +42,8 @@ small as desired once `T` is large.
 
 ## Main results
 
+* `TauCeti.ImproperLaplaceConvergent.isLittleO_improperLaplace_sub_intervalIntegral_sector`:
+  the truncation error decays faster than every power in sectors.
 * `TauCeti.ImproperLaplaceConvergent.tendsto_improperLaplace_sector`: decay in sectors.
 * `TauCeti.ImproperLaplaceConvergent.tendsto_improperLaplace_ofReal_atTop`: decay along the positive
   real axis.
@@ -82,6 +81,36 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 
 /-! ### Decay in sectors -/
 
+/-- In a sector `δ |s - z₀| ≤ Re (s - z₀)`, the improper transform differs from its
+truncation at `T > 0` by less than every power of `|s|`. -/
+theorem ImproperLaplaceConvergent.isLittleO_improperLaplace_sub_intervalIntegral_sector
+    (hf : ImproperLaplaceConvergent f s₀) (z₀ : ℂ) {δ : ℝ} (hδ : 0 < δ)
+    {T : ℝ} (hT : 0 < T) (p : ℝ) :
+    (fun s : ℂ ↦ improperLaplace f s - ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t)
+      =o[cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s - z₀‖ ≤ (s - z₀).re}] fun s ↦ ‖s‖ ^ p := by
+  have h := hf.hasImproperLaplace
+  obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
+  have hnorm : Tendsto (fun s : ℂ ↦ ‖s‖)
+      (cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s - z₀‖ ≤ (s - z₀).re}) atTop :=
+    (tendsto_norm_cocompact_atTop (E := ℂ)).mono_left inf_le_left
+  refine IsBigO.trans_isLittleO (IsBigO.of_bound (C * (1 + 4 / δ)) ?_)
+    ((isLittleO_exp_neg_mul_rpow_atTop (mul_pos (half_pos hδ) hT) p).comp_tendsto hnorm)
+  filter_upwards [hnorm.eventually_gt_atTop 0, hnorm.eventually_ge_atTop ‖s₀‖,
+    hnorm.eventually_ge_atTop (2 * (s₀.re - z₀.re + δ * ‖z₀‖) / δ),
+    mem_inf_of_right (mem_principal_self _)] with s hs hs1 hs2 hsδ
+  -- far out in the sector, `Re (s - s₀) ≥ δ |s| / 2` and `|s - s₀| ≤ 2 |s|`
+  rw [div_le_iff₀ hδ] at hs2
+  have hre : s₀.re + δ / 2 * ‖s‖ ≤ s.re := by
+    rw [sub_re] at hsδ
+    linarith [mul_le_mul_of_nonneg_left (norm_sub_norm_le s z₀) hδ.le]
+  refine (h.norm_improperLaplace_sub_intervalIntegral_le hC (mul_pos (half_pos hδ) hs) hre
+    (R := 2 * ‖s‖) ((norm_sub_le s s₀).trans (by linarith)) hT.le).trans_eq ?_
+  rw [Function.comp_apply, Real.norm_of_nonneg (Real.exp_pos _).le]
+  congr 2
+  · field_simp
+    norm_num
+  · ring
+
 /-- **Decay in sectors** (Doetsch, Theorem 23.2 and its Supplement). If the improper Laplace
 integral of `f` converges at some point, then `improperLaplace f s → 0` as `|s| → ∞` in every
 sector `δ |s - z₀| ≤ Re (s - z₀)` with `δ > 0` and arbitrary vertex `z₀`. -/
@@ -89,49 +118,18 @@ theorem ImproperLaplaceConvergent.tendsto_improperLaplace_sector
     (hf : ImproperLaplaceConvergent f s₀) (z₀ : ℂ) {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (improperLaplace f) (cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s - z₀‖ ≤ (s - z₀).re})
       (𝓝 0) := by
-  have h := hf.hasImproperLaplace
-  obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
   set l := cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s - z₀‖ ≤ (s - z₀).re}
-  -- the sector lies in `|arg (s - z₀)| ≤ arccos (min δ 1)`, and `arccos (min δ 1) < π / 2`
-  have hd : 0 < min δ 1 := lt_min hδ one_pos
-  obtain ⟨θ, hθ', hθ⟩ := exists_between (Real.arccos_lt_pi_div_two.mpr hd)
-  have hz₀ : Tendsto (fun s : ℂ ↦ s - z₀) l
-      (Bornology.cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ Real.arccos (min δ 1)}) := by
-    simp only [l, ← Metric.cobounded_eq_cocompact]
-    refine (tendsto_sub_const_cobounded z₀).inf (tendsto_principal_principal.mpr fun s hs ↦
-      abs_le.mpr ((arg_mem_Icc_iff_norm_mul_cos_le_re
-        ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩).mpr (le_trans ?_ hs)))
-    rw [Real.cos_arccos (by linarith) (min_le_right _ _), mul_comm]
-    gcongr
-    exact min_le_left _ _
-  -- far out, it lies in the wider sector `|arg (s - s₀)| ≤ θ` with vertex `s₀`
-  have hs₀ : Tendsto (fun s : ℂ ↦ s - s₀) l (Bornology.cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ}) := by
-    simpa [Function.comp_def] using
-      (tendsto_add_const_cobounded_sector (z₀ - s₀) hθ').comp hz₀
-  have hre : Tendsto (fun s : ℂ ↦ (s - s₀).re) l atTop :=
-    (tendsto_re_cobounded_inf_principal_abs_arg_le hθ).comp hs₀
-  -- there `‖s - s₀‖` is at most a constant multiple of `Re (s - s₀)`
-  obtain ⟨K, hK⟩ := (((isTheta_re_norm_principal_abs_arg_le hθ).isBigO_symm.mono
-    inf_le_right).comp_tendsto hs₀).bound
-  have hpos := hre.eventually_gt_atTop 0
-  -- the truncated transform at `T = 1` tends to `0`
   have htrunc : Tendsto (fun s : ℂ ↦ ∫ t in (0 : ℝ)..1, cexp (-s * t) • f t) l (𝓝 0) := by
     refine (tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact zero_le_one
-      (h.locallyIntegrableOn.integrableOn_Ioc_of_Ici 1) s₀.re).mono_left
+      (hf.hasImproperLaplace.locallyIntegrableOn.integrableOn_Ioc_of_Ici 1) z₀.re).mono_left
         (le_inf inf_le_left (le_principal_iff.mpr ?_))
-    filter_upwards [hpos] with s hs
-    exact (sub_pos.mp (by simpa using hs)).le
-  -- so does the error of the truncation
-  have herr : Tendsto (fun s : ℂ ↦ C * (1 + K) * Real.exp (-(s - s₀).re)) l (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp hre).const_mul (C * (1 + K))
+    filter_upwards [mem_inf_of_right (mem_principal_self _)] with s hs
+    exact sub_nonneg.mp (by rw [← sub_re]; exact (mul_nonneg hδ.le (norm_nonneg _)).trans hs)
   have hdiff : Tendsto (fun s : ℂ ↦ improperLaplace f s -
       ∫ t in (0 : ℝ)..1, cexp (-s * t) • f t) l (𝓝 0) := by
-    refine squeeze_zero_norm' ?_ herr
-    filter_upwards [hK, hpos] with s hs hs0
-    refine (h.norm_improperLaplace_sub_intervalIntegral_le hC hs0 (by simp)
-      (R := K * (s - s₀).re) ?_ zero_le_one).trans_eq ?_
-    · simpa [-sub_re, abs_of_pos hs0] using hs
-    · rw [mul_div_cancel_right₀ _ hs0.ne', mul_one]
+    apply (isLittleO_one_iff ℝ).mp
+    simpa only [Real.rpow_zero] using
+      hf.isLittleO_improperLaplace_sub_intervalIntegral_sector z₀ hδ one_pos 0
   simpa using hdiff.add htrunc
 
 /-- **Decay along the positive real axis.** If the improper Laplace integral of `f` converges at
