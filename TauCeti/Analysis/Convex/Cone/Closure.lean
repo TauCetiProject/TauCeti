@@ -32,7 +32,6 @@ variable {V : Type*} [AddCommMonoid V] [Module ℝ V] [Module ℚ V]
 theorem pointedConeHull_real_subset_closure_pointedConeHull_rat [TopologicalSpace V]
     [ContinuousAdd V] [ContinuousSMul ℝ V] (s : Set V) :
     (hull ℝ s : Set V) ⊆ closure (hull ℚ s : Set V) := by
-  let : Module NNRat V := inferInstanceAs (Module (Nonneg ℚ) V)
   let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℝ
   let : ContinuousConstSMul ℚ V := ⟨fun q => by
     simpa only [← Rat.cast_smul_eq_qsmul ℝ] using
@@ -51,7 +50,7 @@ theorem pointedConeHull_real_subset_closure_pointedConeHull_rat [TopologicalSpac
             (range ((↑) : ℚ≥0 → ℝ≥0)) (K : Set V) := by
           rintro _ ⟨q, rfl⟩
           change ((q : ℝ≥0) : ℝ) • x ∈ (K : Set V)
-          rw [NNReal.coe_nnratCast, NNRat.cast_smul_eq_nnqsmul ℝ]
+          rw [NNReal.coe_nnratCast, ← Rat.cast_nnratCast, Rat.cast_smul_eq_qsmul ℝ]
           exact K.smul_mem q.coe_nonneg hx
         rw [← Nonneg.coe_smul]
         exact hm.closure_left hc hK (NNRat.denseRange_cast_nnreal r) }

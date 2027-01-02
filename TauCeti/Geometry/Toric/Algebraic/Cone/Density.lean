@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Convex.Cone.Closure
+public import TauCeti.Analysis.Convex.Cone.Closure
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Basic
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Algebra.Algebra.RestrictScalars
@@ -32,6 +32,8 @@ a positive natural multiple in the lattice. -/
 theorem IsLatticeRational.subset_closure_inter_nsmulSaturation (hC : IsLatticeRational i C) :
     (C : Set V) ⊆ closure ((C : Set V) ∩ (AddMonoidHom.mrange i).nsmulSaturation) := by
   let : Module ℚ V := Module.restrictScalars ℚ ℝ V
+  -- NNRat unfolds to Nonneg ℚ. Using the same module structure makes the NNRat span
+  -- in Submodule.span_subset_span definitionally equal to the rational cone hull.
   let : Module NNRat V := inferInstanceAs (Module (Nonneg ℚ) V)
   let : IsScalarTower NNRat (Nonneg ℝ) V := IsScalarTower.nnrat (R := Nonneg ℝ) (M := V)
   obtain ⟨s, rfl⟩ := isLatticeRational_iff.1 hC
