@@ -186,6 +186,59 @@ theorem reesTopTensorEquiv_reesModuleSheafSectionsEquiv_symm_lof (n : ℕ)
   erw [← reesModuleSheafSectionsEquiv_apply, ← rangeReesTensorComparisonEquiv_apply]
   simp only [LinearEquiv.apply_symm_apply]
 
+variable {V : X.Opens} (hV : IsAffineOpen V)
+
+local notation "P" => Functor.obj (Modules.pushforward (reesSpecToBase I)) (reesModuleSheaf I M)
+local notation "L" => Functor.obj (Modules.pushforward (reesSpecToBase T))
+  (Functor.obj (Modules.pullback (reesSpecToBase T)) M)
+
+/-- Restriction of a pure tensor on the Rees scheme restricts both factors. -/
+theorem reesPullbackSectionsEquiv_naturality_tmul (j : V ⟶ U)
+    (x : Γ(((total).obj I.reesAlgebra).obj.X, U)) (s : Γ(M, U)) :
+    ((Modules.pushforward I.reesSpecToBase).obj
+      ((Modules.pullback I.reesSpecToBase).obj M)).presheaf.map j.op
+        (I.reesPullbackSectionsEquiv M hU (x ⊗ₜ s)) =
+      I.reesPullbackSectionsEquiv M hV
+        ((((total).obj I.reesAlgebra).obj.restrictSections j x) ⊗ₜ M.presheaf.map j.op s) := by
+  rw [reesPullbackSectionsEquiv_tmul, reesPullbackSectionsEquiv_tmul,
+    CommMon.sectionsAlgHom_restrictSections]
+  rw [← I.reesSpecToBase.pullbackSections_restrict M U j s]
+  rw [Hom.pushforwardStructureAlgebraSectionsRingEquiv_apply,
+    Hom.pushforwardStructureAlgebraSectionsRingEquiv_apply, CommMon.restrictSections_apply]
+  let p := I.reesSpecToBase
+  -- Pushforward restriction is definitionally pullback module restriction on the preimages.
+  exact ((Modules.pullback p).obj M).map_smul ((TopologicalSpace.Opens.map p.base).map j)
+    (CommMon.sectionsAlgHom I.reesSpecPushforwardIso.hom U x) (p.pullbackSections M U s)
+
+private theorem lineCoeff_naturality (j : V ⟶ U) (s : Γ(L, U)) (n : ℕ) :
+    (hV.reesTopTensorEquiv Γ(M, V) (((T).reesPullbackSectionsEquiv M hV).symm
+      ((L).presheaf.map j.op s))).coeff n =
+    M.presheaf.map j.op ((hU.reesTopTensorEquiv Γ(M, U)
+      (((T).reesPullbackSectionsEquiv M hU).symm s)).coeff n) := by
+  obtain ⟨z, rfl⟩ := ((T).reesPullbackSectionsEquiv M hU).surjective s
+  rw [LinearEquiv.symm_apply_apply]
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy =>
+    simp only [map_add, PolynomialModule.coeff_add, _root_.add_apply, hx, hy]
+  | tmul x m =>
+    rw [reesPullbackSectionsEquiv_naturality_tmul T M hU hV, LinearEquiv.symm_apply_apply]
+    simp only [IsAffineOpen.reesTopTensorEquiv_tmul, PolynomialModule.smul_single_apply,
+      zero_le, ↓reduceIte, Nat.sub_zero]
+    -- The restriction lemma uses homOfLE j.le where the tensor formula uses j.
+    erw [reesAlgebraTotalSectionsEquiv_restrictSections T hV hU j.le]
+    -- Coercion to polynomials unfolds the top ideal on the affine open.
+    erw [_root_.reesAlgebra.coe_map]
+    rw [Polynomial.coeff_map]
+    exact (M.map_smul j _ m).symm
+
+/-- Restricting a Rees section restricts each homogeneous coefficient. -/
+theorem reesModuleSheafSectionsEquiv_naturality (j : V ⟶ U) (s : Γ(P, U)) (n : ℕ) :
+    (I.reesModuleSheafSectionsEquiv M hV ((P).presheaf.map j.op s) n : Γ(M, V)) =
+      M.presheaf.map j.op (I.reesModuleSheafSectionsEquiv M hU s n : Γ(M, U)) := by
+  rw [reesModuleSheafSectionsEquiv_apply, reesModuleSheafSectionsEquiv_apply,
+    (I.reesModuleSheafToLine M).naturality_apply]
+  exact lineCoeff_naturality M hU hV j _ n
+
 end
 
 end AlgebraicGeometry.Scheme.IdealSheafData
