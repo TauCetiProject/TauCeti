@@ -112,6 +112,19 @@ theorem rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app {L : Invertib
       (mumfordPicardMap L).app (op T) ⟨a⟩ :=
   types_congr_hom (NatTrans.congr_app (mumfordPicardZeroMap_comp_ι hc) (op T)) ⟨a⟩
 
+/-- The Mumford map to `Pic⁰` sends the unit point to the trivial class. -/
+-- Rewrite before simp unfolds the values of the functors in the type of the evaluation.
+@[simp↓]
+theorem mumfordPicardZeroMap_app_one {L : InvertibleSheaf G.left}
+    (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} :
+    (mumfordPicardZeroMap hc).app (op T) ⟨(1 : T ⟶ G)⟩ =
+      (1 : (rigidifiedPicardZeroFunctor G).obj (op T)) :=
+  rigidifiedPicardZeroFunctorι_app_injective G (op T) <| by
+    rw [rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app, map_one]
+    -- The value of the rigidified Picard functor unfolds to the group of rigidified classes, whose
+    -- unit is the one of the lemma.
+    exact mumfordPicardMap_app_one L T
+
 /-- The Mumford map to `Pic⁰` is multiplicative on points. -/
 -- Rewrite before simp unfolds the values of the functors in the type of the evaluation.
 @[simp↓]
@@ -132,9 +145,7 @@ def mumfordPicardZeroHom {L : InvertibleSheaf G.left}
     (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) (T : Over S) :
     (T ⟶ G) →* (rigidifiedPicardZeroFunctor G).obj (op T) where
   toFun a := (mumfordPicardZeroMap hc).app (op T) ⟨a⟩
-  map_one' := rigidifiedPicardZeroFunctorι_app_injective G (op T) <| by
-    rw [rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app, map_one]
-    exact mumfordPicardMap_app_one L T
+  map_one' := mumfordPicardZeroMap_app_one hc
   map_mul' := mumfordPicardZeroMap_app_mul hc
 
 /-- The Mumford homomorphism to `Pic⁰` evaluates the Mumford map to `Pic⁰`. -/
@@ -152,7 +163,7 @@ theorem rigidifiedPicardZeroFunctor_map_mumfordPicardZeroHom {L : InvertibleShea
     (rigidifiedPicardZeroFunctor G).map g.op (mumfordPicardZeroHom hc T a) =
       mumfordPicardZeroHom hc T' (g ≫ a) := by
   simp only [mumfordPicardZeroHom_apply]
-  exact (types_congr_hom ((mumfordPicardZeroMap hc).naturality g.op) ⟨a⟩).symm
+  exact rigidifiedPicardZeroFunctor_map_app G (mumfordPicardZeroMap hc) g a
 
 /-- **The kernel of `φ_L : G ⟶ Pic⁰` is `K(L)`.** On a group scheme, for a line bundle `L` with
 trivial cube class, the kernel of the Mumford homomorphism to `Pic⁰(T)` is the kernel of the

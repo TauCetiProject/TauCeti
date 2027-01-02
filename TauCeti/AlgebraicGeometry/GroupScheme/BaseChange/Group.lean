@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Monoid
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Base change of a group scheme with the base as the first factor
@@ -46,6 +47,20 @@ abbrev baseChangeGrpObj : GrpObj (Over.mk (pullback.fst g G.hom)) :=
     right_inv := m.right_inv.trans (congrArg (toUnit _ ≫ ·) h) }
 
 attribute [local instance] baseChangeGrpObj
+
+/-- The inverse on `S' ×_S G` lies over `S'`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeGrpObj_inv_left_fst :
+    ι[Over.mk (pullback.fst g G.hom)].left ≫ pullback.fst g G.hom = pullback.fst g G.hom :=
+  Over.w ι[Over.mk (pullback.fst g G.hom)]
+
+/-- The inverse on `S' ×_S G` projects to the inverse on `G` applied to the projection. -/
+@[reassoc (attr := simp)]
+theorem baseChangeGrpObj_inv_left_snd :
+    ι[Over.mk (pullback.fst g G.hom)].left ≫ pullback.snd g G.hom =
+      pullback.snd g G.hom ≫ ι[G].left :=
+  Over.inv_left_comp_of_mul_left_comp (G' := Over.mk (pullback.fst g G.hom))
+    pullback.condition.symm (baseChangeMonObj_mul_left_snd g)
 
 /-- The point of `G` underlying the inverse of a point of `S' ×_S G` is the inverse of the
 underlying point. -/

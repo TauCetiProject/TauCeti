@@ -79,9 +79,8 @@ theorem isMonHom_mumfordPicardZeroMorphism :
     IsMonHom (hP.mumfordPicardZeroMorphism hc) := by
   let := CommGrpObj.ofRepresentableBy P _ hP
   rw [← homOfNatTrans_mumfordPicardZeroMap]
-  exact isMonHom_homOfNatTrans_of_app_mul
-    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) _ hP fun _ a b ↦ by
-      simpa only [uliftYoneda_homEquiv_apply] using mumfordPicardZeroMap_app_mul hc a b
+  exact isMonHom_homOfNatTrans_of_app_mul_commGrp _ hP fun _ a b ↦ by
+    simpa only [uliftYoneda_homEquiv_apply] using mumfordPicardZeroMap_app_mul hc a b
 
 /-- The represented Mumford morphism as a morphism of group schemes. -/
 def mumfordPicardZeroGroupHom {G : Over S} [GrpObj G]

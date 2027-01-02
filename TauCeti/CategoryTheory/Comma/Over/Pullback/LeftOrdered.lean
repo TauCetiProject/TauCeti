@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Iso
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Base change along identities and composites, with the new base as the first factor
@@ -15,13 +15,19 @@ For `X : Over S` and `g : S' ⟶ S`, the base change of `X` along `g` with the n
 factor is the object `Over.mk (pullback.fst g X.hom)` of `Over S'`. Its functoriality in `X` is
 `CategoryTheory.Over.pullbackLeftHom`. This file identifies it when `g` is an identity or a
 composite. These are the analogues of Mathlib's `Over.pullbackId` and `Over.pullbackComp`, which
-concern the functor `Over.pullback g`, where the new base is the second factor.
+concern the functor `Over.pullback g`, where the new base is the second factor. Both identifications
+are natural in `X`.
 
 ## Main definitions
 
 * `CategoryTheory.Over.pullbackLeftIdIso`: the isomorphism `S ×_S X ≅ X` over `S`.
 * `CategoryTheory.Over.pullbackLeftCompIso`: the isomorphism `S'' ×_{S'} (S' ×_S X) ≅ S'' ×_S X`
   over `S''`.
+
+## Main results
+
+* `CategoryTheory.Over.pullbackLeftHom_comp_pullbackLeftIdIso_hom`,
+  `CategoryTheory.Over.pullbackLeftHom_comp_pullbackLeftCompIso_hom`: their naturality in `X`.
 -/
 
 public section
@@ -57,6 +63,14 @@ theorem pullbackLeftIdIso_inv_left :
     (pullbackLeftIdIso X).inv.left = inv (pullback.snd (𝟙 S) X.hom) :=
   (rfl)
 
+/-- The identification `S ×_S X ≅ X` is natural in `X`. -/
+@[reassoc]
+theorem pullbackLeftHom_comp_pullbackLeftIdIso_hom {X Y : Over S} [HasPullback (𝟙 S) X.hom]
+    [HasPullback (𝟙 S) Y.hom] (f : X ⟶ Y) :
+    pullbackLeftHom (𝟙 S) f ≫ (pullbackLeftIdIso Y).hom = (pullbackLeftIdIso X).hom ≫ f := by
+  ext1
+  simp
+
 end Id
 
 section Comp
@@ -88,6 +102,21 @@ theorem pullbackLeftCompIso_inv_left :
     haveI : HasPullback t (pullback.fst g X.hom) := ‹HasPullback t (Over.mk _).hom›
     (pullbackLeftCompIso X g t).inv.left = (pullbackRightPullbackFstIso g X.hom t).inv :=
   (rfl)
+
+/-- The identification `S'' ×_{S'} (S' ×_S X) ≅ S'' ×_S X` is natural in `X`. -/
+@[reassoc]
+theorem pullbackLeftHom_comp_pullbackLeftCompIso_hom {X Y : Over S} (f : X ⟶ Y)
+    [HasPullback g X.hom] [HasPullback g Y.hom]
+    [HasPullback t (Over.mk (pullback.fst g X.hom)).hom]
+    [HasPullback t (Over.mk (pullback.fst g Y.hom)).hom]
+    [HasPullback (t ≫ g) X.hom] [HasPullback (t ≫ g) Y.hom] :
+    pullbackLeftHom t (pullbackLeftHom g f) ≫ (pullbackLeftCompIso Y g t).hom =
+      (pullbackLeftCompIso X g t).hom ≫ pullbackLeftHom (t ≫ g) f := by
+  have : HasPullback t (pullback.fst g X.hom) := ‹HasPullback t (Over.mk _).hom›
+  have : HasPullback t (pullback.fst g Y.hom) := ‹HasPullback t (Over.mk _).hom›
+  ext1
+  simpa [pullbackLeftMap_def] using
+    pullbackRightPullbackFstIso_hom_naturality X.hom Y.hom g t f.left f.w
 
 end Comp
 

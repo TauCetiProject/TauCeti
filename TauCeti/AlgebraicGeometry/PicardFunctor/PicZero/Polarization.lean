@@ -116,6 +116,19 @@ theorem IsPolarization.pointHom_apply (hφ : IsPolarization φ) {T : Over S} (a 
     hφ.pointHom T a = φ.app (op T) ⟨a⟩ :=
   (rfl)
 
+/-- A polarization sends the unit point to the trivial class. -/
+protected theorem IsPolarization.map_one (hφ : IsPolarization φ) {T : Over S} :
+    φ.app (op T) ⟨(1 : T ⟶ G)⟩ = (1 : (rigidifiedPicardZeroFunctor G).obj (op T)) := by
+  rw [← hφ.pointHom_apply, _root_.map_one]
+
+/-- A polarization of a group scheme sends the inverse of a point to the inverse class. -/
+protected theorem IsPolarization.map_inv {G : Over S} [GrpObj G]
+    {φ : uliftYoneda.{u + 1}.obj G ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat}
+    (hφ : IsPolarization φ) {T : Over S} (a : T ⟶ G) :
+    φ.app (op T) ⟨(a⁻¹ : T ⟶ G)⟩ =
+      (φ.app (op T) ⟨a⟩ : (rigidifiedPicardZeroFunctor G).obj (op T))⁻¹ := by
+  rw [← hφ.pointHom_apply, ← hφ.pointHom_apply, _root_.map_inv]
+
 /-- A homomorphism `φ` from the points of `G` to `Pic⁰` is a polarization exactly when, for every
 geometric point `s` of the base, the restriction of its class on `G ×_S G` to `G_s × G_s` is the
 normalized Mumford class of an ample class on `G_s`. -/
@@ -305,18 +318,19 @@ theorem isPolarization_iff_exists_baseChangePointMap_eq_mumfordPicardZeroMap {K 
   exact (isPolarization_iff_forall_baseChange (I := Unit)
     (fun _ ↦ Spec.map (CommRingCat.ofHom (algebraMap K E)))
     (fun Ω _ _ s ↦ ⟨(), Scheme.Hom.exists_comp_eq_of_isIntegralHom _ s⟩) hφ).trans
+    -- The lemma speaks of line bundles on `(Over.mk _).left`, which unfolds to the pullback here.
     ((forall_const _).trans isPolarization_iff_exists_eq_mumfordPicardZeroMap)
 
 section Group
 
 attribute [local instance] baseChangeGrpObj
 
-variable {G : Over S} [GrpObj G] [IsProper G.hom]
+variable {G : Over S} [GrpObj G]
   {φ : uliftYoneda.{u + 1}.obj G ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat}
 
 /-- The geometric fibres of `G` are finite if a polarization of `G` is trivial. -/
-private theorem IsPolarization.isFinite_pullback_fst_of_forall_app_eq_one (hφ : IsPolarization φ)
-    (h : ∀ (T : Over S) (a : T ⟶ G),
+private theorem IsPolarization.isFinite_pullback_fst_of_forall_app_eq_one [IsProper G.hom]
+    (hφ : IsPolarization φ) (h : ∀ (T : Over S) (a : T ⟶ G),
       φ.app (op T) ⟨a⟩ = (1 : (rigidifiedPicardZeroFunctor G).obj (op T)))
     (Ω : Type u) [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S) :
     IsFinite (pullback.fst s G.hom) := by
@@ -332,19 +346,20 @@ private theorem IsPolarization.isFinite_pullback_fst_of_forall_app_eq_one (hφ :
 scheme `G` sends every point to the trivial class, then `G` is finite over `S`. So on an abelian
 scheme of positive relative dimension over a nonempty base the trivial homomorphism is not a
 polarization. -/
-theorem IsPolarization.isFinite_hom_of_forall_app_eq_one (hφ : IsPolarization φ)
+theorem IsPolarization.isFinite_hom_of_forall_app_eq_one [IsProper G.hom] (hφ : IsPolarization φ)
     (h : ∀ (T : Over S) (a : T ⟶ G),
       φ.app (op T) ⟨a⟩ = (1 : (rigidifiedPicardZeroFunctor G).obj (op T))) :
     IsFinite G.hom :=
   G.hom.isFinite_iff_forall_pullback_fromSpecAlgebraicClosure.mpr fun _ ↦
     hφ.isFinite_pullback_fst_of_forall_app_eq_one h _ _
 
-/-- **Polarizations are surjective on geometric points.** Let `G` be a proper group scheme over `S`
-with geometrically integral fibres, for instance an abelian scheme. For a polarization `φ` and a
-geometric point `s` of `S`, every translation-invariant class on the fibre `G_s` is the value of `φ`
-at a point of `G` over `s`. -/
-theorem IsPolarization.app_mk_surjective [GeometricallyIntegral G.hom] (hφ : IsPolarization φ)
-    {Ω : Type u} [Field Ω] [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S) :
+/-- **Polarizations are surjective on geometric points.** Let `φ` be a polarization of a group
+scheme `G` over `S`, and let `s` be a geometric point of `S` such that the fibre `G_s` is proper and
+geometrically integral, which holds for every `s` when `G` is an abelian scheme. Then every
+translation-invariant class on `G_s` is the value of `φ` at a point of `G` over `s`. -/
+theorem IsPolarization.app_mk_surjective (hφ : IsPolarization φ) {Ω : Type u} [Field Ω]
+    [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ S) [IsProper (pullback.fst s G.hom)]
+    [GeometricallyIntegral (pullback.fst s G.hom)] :
     Function.Surjective (φ.app (op (Over.mk s))) := by
   intro y
   let G' := Over.mk (pullback.fst s G.hom)
@@ -365,11 +380,10 @@ theorem IsPolarization.app_mk_surjective [GeometricallyIntegral G.hom] (hφ : Is
   rw [mumfordPicardZeroHom_apply, ← hL, baseChangePointMap_app] at h
   have h' := congrArg (F.hom.app _) h
   simp only [F, Iso.inv_hom_id_app_apply] at h'
-  refine ⟨⟨e.inv ≫ baseChangePointToBase G.hom s a⟩,
-    (types_congr_hom (φ.naturality e.inv.op) ⟨baseChangePointToBase G.hom s a⟩).trans <|
-      (congrArg ((rigidifiedPicardZeroFunctor G).map e.inv.op) h').trans ?_⟩
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, e.inv_hom_id, op_id,
-    CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+  refine ⟨⟨e.inv ≫ baseChangePointToBase G.hom s a⟩, ?_⟩
+  rw [← rigidifiedPicardZeroFunctor_map_app, h', ← ConcreteCategory.comp_apply,
+    ← Functor.map_comp, ← op_comp, e.inv_hom_id, op_id, CategoryTheory.Functor.map_id,
+    ConcreteCategory.id_apply]
 
 end Group
 

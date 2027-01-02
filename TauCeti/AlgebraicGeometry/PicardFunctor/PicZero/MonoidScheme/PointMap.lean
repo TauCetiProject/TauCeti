@@ -90,8 +90,7 @@ theorem toLineBundleClass_app_eq_pullback_pointMapClass
   have h : (rigidifiedPicardZeroFunctorι G).app (op T) (φ.app (op T) ⟨a⟩) =
       (rigidifiedPicardFunctor G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom)).map a.op
         ((rigidifiedPicardZeroFunctorι G).app (op H) (φ.app (op H) ⟨𝟙 H⟩)) := by
-    simpa using types_congr_hom ((φ ≫ Functor.whiskerRight (rigidifiedPicardZeroFunctorι G)
-      (forget CommGrpCat)).naturality a.op) ⟨𝟙 H⟩
+    rw [← NatTrans.naturality_apply, rigidifiedPicardZeroFunctor_map_app, Category.comp_id]
   -- The functor object unfolds to rigidified classes only at default transparency, so the class
   -- equations are composed as terms.
   refine (congrArg RigidifiedLineBundleClass.toLineBundleClass
@@ -104,6 +103,7 @@ theorem pointMapClass_injective : Function.Injective (pointMapClass (G := G) (H 
   intro φ ψ h
   apply uliftYonedaEquiv.injective
   simp only [uliftYonedaEquiv_apply]
+  rw [pointMapClass_def, pointMapClass_def] at h
   exact toLineBundleClass_rigidifiedPicardZeroFunctorι_app_injective G (op H) h
 
 /-- The class of `φ` is trivial exactly when `φ` sends every point to the trivial class. -/
@@ -129,7 +129,7 @@ theorem pointMapClass_uliftYoneda_map_comp {K : Over S} (f : K ⟶ H)
     (φ : uliftYoneda.{u + 1}.obj H ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat) :
     pointMapClass (uliftYoneda.{u + 1}.map f ≫ φ) =
       LineBundleClass.pullback (f ▷ G).left (pointMapClass φ) := by
-  rw [← toLineBundleClass_app_eq_pullback_pointMapClass, pointMapClass]
+  rw [← toLineBundleClass_app_eq_pullback_pointMapClass, pointMapClass_def]
   simp
 
 /-- Composing `φ` with the pullback `f^∨` of `Pic⁰` along a homomorphism `f : K ⟶ G` pulls its
@@ -207,8 +207,9 @@ theorem pointMapClass_baseChangePointMap
     G g ((baseChangePointMap φ g).app (op H') ⟨𝟙 H'⟩)
   have hinv : (rigidifiedPicardZeroFunctorBaseChangeIso G g).hom.app (op H')
       ((baseChangePointMap φ g).app (op H') ⟨𝟙 H'⟩) =
-      φ.app (op ((Over.map g).obj H')) ⟨baseChangePointToBase H.hom g (𝟙 H')⟩ :=
-    (rigidifiedPicardZeroFunctorBaseChangeIso G g).inv_hom_id_app_apply (op H') _
+      φ.app (op ((Over.map g).obj H')) ⟨baseChangePointToBase H.hom g (𝟙 H')⟩ := by
+    rw [baseChangePointMap_app]
+    exact (rigidifiedPicardZeroFunctorBaseChangeIso G g).inv_hom_id_app_apply (op H') _
   have hc : LineBundleClass.pullback e.inv (pointMapClass (baseChangePointMap φ g)) =
       LineBundleClass.pullback (baseChangePointToBase H.hom g (𝟙 H') ▷ G).left
         (pointMapClass φ) := by

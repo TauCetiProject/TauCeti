@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Polarization
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford.Represented
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.GeometricPoints
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Group
 import TauCeti.AlgebraicGeometry.GroupScheme.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
@@ -81,9 +82,8 @@ theorem isMonHom_homOfNatTrans {S : Scheme.{u}} {G P : Over S} [MonObj G]
     (hP : (rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat).RepresentableBy P) :
     letI := CommGrpObj.ofRepresentableBy P _ hP
     IsMonHom ((Functor.RepresentableBy.uliftYoneda.{u + 1} G).homOfNatTrans hP φ) :=
-  isMonHom_homOfNatTrans_of_app_mul
-    (F := rigidifiedPicardZeroFunctor G ⋙ forget₂ CommGrpCat GrpCat) _ hP fun _ a b ↦ by
-      simpa only [uliftYoneda_homEquiv_apply] using hφ.map_mul a b
+  isMonHom_homOfNatTrans_of_app_mul_commGrp _ hP fun _ a b ↦ by
+    simpa only [uliftYoneda_homEquiv_apply] using hφ.map_mul a b
 
 /-- The homomorphism of group schemes `G ⟶ P` given by a polarization of `G`, for a scheme `P` that
 represents `Pic⁰` of `G`. For an abelian scheme this is the polarization as a homomorphism
@@ -154,12 +154,9 @@ theorem isFinite_homOfNatTrans_left [IsProper G.hom] [IsSeparated P.hom] :
 /-- **A polarization is surjective.** If `P` represents `Pic⁰` of a proper group scheme `G` with
 geometrically integral fibres, then the morphism `G ⟶ P` given by a polarization is surjective. -/
 theorem surjective_homOfNatTrans_left [IsProper G.hom] [GeometricallyIntegral G.hom] :
-    Surjective ((Functor.RepresentableBy.uliftYoneda.{u + 1} G).homOfNatTrans hP φ).left := by
-  refine Scheme.Hom.surjective_of_geometricPoint_lifts _ fun K _ _ p ↦ ?_
-  let p' : Over.mk (p ≫ P.hom) ⟶ P := Over.homMk p
-  obtain ⟨a, h⟩ := exists_comp_eq_of_homEquiv_comp _ hP φ _
-    (homEquiv_comp_homOfNatTrans _ hP φ) p' (hφ.app_mk_surjective (p ≫ P.hom))
-  exact ⟨a.left, by simpa only [Over.comp_left, p', Over.homMk_left] using congrArg Over.Hom.left h⟩
+    Surjective ((Functor.RepresentableBy.uliftYoneda.{u + 1} G).homOfNatTrans hP φ).left :=
+  (Functor.RepresentableBy.uliftYoneda.{u + 1} G).surjective_of_homEquiv_comp hP φ _
+    (homEquiv_comp_homOfNatTrans _ hP φ) fun _ _ _ s ↦ hφ.app_mk_surjective s
 
 /-- **A polarization is an isogeny.** Let `G` be a proper flat group scheme of finite presentation
 with geometrically integral fibres, for instance an abelian scheme, and let `P` represent `Pic⁰` of
