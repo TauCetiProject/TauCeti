@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Fin.StickBreaking
 public import TauCeti.Probability.Distributions.Dirichlet.StickBreaking.Basic
 public import TauCeti.Probability.Distributions.Dirichlet.Aggregation
 
@@ -15,7 +16,8 @@ Successively allocate a fraction of the remaining stick to each coordinate, leav
 last coordinate as the remainder. Independent Beta fractions with shapes given by a
 concentration and its remaining tail construct a Dirichlet vector. Conversely, the ratios
 of each coordinate to the remaining mass recover these independent fractions. The empty
-family of fractions constructs the one-coordinate Dirichlet law.
+family of fractions constructs the one-coordinate Dirichlet law. The algebra of the construction is
+that of `TauCeti.stickBreaking`, which is defined over every commutative ring.
 
 ## Main results
 
@@ -42,39 +44,44 @@ namespace TauCeti.Probability
 
 /-- Allocate successive fractions of a unit stick, retaining the final remainder.
 An empty list of fractions gives the single coordinate one. -/
-def dirichletStickBreaking : {n : ℕ} → (Fin n → ℝ) → EuclideanSpace ℝ (Fin (n + 1))
-  | 0, _ => (EuclideanSpace.equiv _ ℝ).symm fun _ ↦ 1
-  | _n + 1, v => (EuclideanSpace.equiv _ ℝ).symm
-      (Fin.cons (v 0) (fun i ↦ (1 - v 0) * dirichletStickBreaking (fun j ↦ v j.succ) i))
+def dirichletStickBreaking {n : ℕ} (v : Fin n → ℝ) : EuclideanSpace ℝ (Fin (n + 1)) :=
+  (EuclideanSpace.equiv _ ℝ).symm (stickBreaking v)
+
+/-- The coordinates are those of the stick breaking over a commutative ring. -/
+theorem dirichletStickBreaking_apply {n : ℕ} (v : Fin n → ℝ) (i : Fin (n + 1)) :
+    dirichletStickBreaking v i = stickBreaking v i := (rfl)
 
 /-- With no fractions the entire stick is assigned to the sole coordinate. -/
 @[simp]
 theorem dirichletStickBreaking_nil (v : Fin 0 → ℝ) (i : Fin 1) :
-    dirichletStickBreaking v i = 1 := (rfl)
+    dirichletStickBreaking v i = 1 := by
+  simp [dirichletStickBreaking_apply]
 
 /-- The first coordinate receives the first fraction. -/
 @[simp]
 theorem dirichletStickBreaking_zero {n : ℕ} (v : Fin (n + 1) → ℝ) :
-    dirichletStickBreaking v 0 = v 0 := (rfl)
+    dirichletStickBreaking v 0 = v 0 :=
+  stickBreaking_zero v
 
 /-- Subsequent allocations use the remaining stick. -/
 @[simp]
 theorem dirichletStickBreaking_succ {n : ℕ} (v : Fin (n + 1) → ℝ) (i : Fin (n + 1)) :
     dirichletStickBreaking v i.succ =
-      (1 - v 0) * dirichletStickBreaking (fun j ↦ v j.succ) i := (rfl)
+      (1 - v 0) * dirichletStickBreaking (fun j ↦ v j.succ) i :=
+  stickBreaking_succ v i
 
 /-- Stick breaking first allocates the head fraction and then rescales the tail construction. -/
 theorem dirichletStickBreaking_cons {n : ℕ} (v : Fin (n + 1) → ℝ) :
     dirichletStickBreaking v = (EuclideanSpace.equiv _ ℝ).symm
       (Fin.cons (v 0) (fun i ↦ (1 - v 0) * dirichletStickBreaking (fun j ↦ v j.succ) i)) :=
-  (rfl)
+  congrArg (EuclideanSpace.equiv _ ℝ).symm (stickBreaking_eq_cons v)
 
 /-- The finite stick-breaking map is measurable on all real fractions. -/
 @[fun_prop]
 theorem measurable_dirichletStickBreaking (n : ℕ) :
     Measurable (@dirichletStickBreaking n) := by
   induction n with
-  | zero => exact measurable_const
+  | zero => exact Subsingleton.measurable
   | succ n ih =>
     simp_rw [funext dirichletStickBreaking_cons]
     apply (EuclideanSpace.equiv _ ℝ).symm.continuous.measurable.comp
@@ -88,49 +95,24 @@ theorem measurable_dirichletStickBreaking (n : ℕ) :
 
 /-- Each nonfinal coordinate is its fraction times all preceding residual fractions. -/
 theorem dirichletStickBreaking_castSucc {n : ℕ} (v : Fin n → ℝ) (i : Fin n) :
-    dirichletStickBreaking v i.castSucc = v i * ∏ j with j < i, (1 - v j) := by
-  induction n with
-  | zero => exact Fin.elim0 i
-  | succ n ih =>
-    refine Fin.cases ?_ (fun k ↦ ?_) i
-    · simp
-    · rw [Fin.castSucc_succ, dirichletStickBreaking_succ, ih]
-      simp [Finset.prod_filter, Fin.prod_univ_succ, mul_left_comm]
+    dirichletStickBreaking v i.castSucc = v i * ∏ j with j < i, (1 - v j) :=
+  stickBreaking_castSucc v i
 
 /-- The final coordinate is the stick left after all allocations. -/
 theorem dirichletStickBreaking_last {n : ℕ} (v : Fin n → ℝ) :
-    dirichletStickBreaking v (Fin.last n) = ∏ j, (1 - v j) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [← Fin.succ_last, dirichletStickBreaking_succ, ih, Fin.prod_univ_succ]
+    dirichletStickBreaking v (Fin.last n) = ∏ j, (1 - v j) :=
+  stickBreaking_last v
 
 /-- The allocations and the final remainder always sum to one. -/
 @[simp]
 theorem sum_dirichletStickBreaking {n : ℕ} (v : Fin n → ℝ) :
-    ∑ i, dirichletStickBreaking v i = 1 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    simp only [Fin.sum_univ_succ, dirichletStickBreaking_zero, dirichletStickBreaking_succ,
-      ← Finset.mul_sum, ih]
-    ring
+    ∑ i, dirichletStickBreaking v i = 1 :=
+  sum_stickBreaking v
 
 /-- The mass remaining before an allocation is the product of preceding residual fractions. -/
 theorem sum_tail_dirichletStickBreaking {n : ℕ} (v : Fin n → ℝ) (i : Fin n) :
     ∑ j with i.castSucc ≤ j, dirichletStickBreaking v j = ∏ j with j < i, (1 - v j) := by
-  induction n with
-  | zero => exact Fin.elim0 i
-  | succ n ih =>
-    refine Fin.cases ?_ (fun k ↦ ?_) i
-    · simp
-    · calc
-        _ = (1 - v 0) * ∑ j with k.castSucc ≤ j,
-            dirichletStickBreaking (fun j ↦ v j.succ) j := by
-          simp [Finset.sum_filter, Fin.sum_univ_succ, mul_add, Finset.mul_sum, mul_ite]
-        _ = _ := by
-          rw [ih]
-          simp [Finset.prod_filter, Fin.prod_univ_succ]
+  simp [dirichletStickBreaking_apply, Finset.filter_le_eq_Ici, sum_Ici_stickBreaking]
 
 /-- Recover the successive fractions by dividing each nonfinal coordinate by the mass
 remaining at that step. Division is totalized when the remaining mass vanishes. -/
@@ -156,42 +138,22 @@ theorem measurable_dirichletStickRatios (n : ℕ) :
 theorem dirichletStickRatios_stickBreaking {n : ℕ} {v : Fin n → ℝ}
     (hv : ∀ i, v i ≠ 1) : dirichletStickRatios (dirichletStickBreaking v) = v := by
   funext i
-  rw [dirichletStickRatios_apply, dirichletStickBreaking_castSucc,
-    sum_tail_dirichletStickBreaking, mul_div_cancel_right₀]
-  exact Finset.prod_ne_zero_iff.mpr fun j _ ↦ sub_ne_zero.mpr (hv j).symm
+  simp only [dirichletStickRatios_apply, dirichletStickBreaking_apply, Finset.filter_le_eq_Ici]
+  exact stickBreaking_div_sum_Ici fun j _ ↦ hv j
 
 /-- Reconstructing the ratios of a positive vector normalizes that vector to total one. -/
 theorem dirichletStickBreaking_stickRatios {n : ℕ}
     {x : EuclideanSpace ℝ (Fin (n + 1))} (hx : ∀ i, 0 < x i) :
     dirichletStickBreaking (dirichletStickRatios x) = dirichletNormalize x := by
-  induction n with
-  | zero =>
-    ext i
-    have hi : i = 0 := Fin.eq_zero i
-    subst i
-    simp [dirichletNormalize_apply, (hx 0).ne']
-  | succ n ih =>
-    let y : EuclideanSpace ℝ (Fin (n + 1)) :=
-      (EuclideanSpace.equiv _ ℝ).symm fun j ↦ x j.succ
-    have ht : (fun i : Fin n ↦ dirichletStickRatios x i.succ) = dirichletStickRatios y := by
-      funext i
-      simp [dirichletStickRatios_apply, y, Finset.sum_filter, Fin.sum_univ_succ]
-    have hs : ∑ j, x j = x 0 + ∑ j, y j := Fin.sum_univ_succ _
-    have hS : (∑ j, x j) ≠ 0 := (Finset.sum_pos (fun i _ ↦ hx i)
-      Finset.univ_nonempty).ne'
-    have hT : (∑ j, y j) ≠ 0 := (Finset.sum_pos (fun i _ ↦ hx i.succ)
-      Finset.univ_nonempty).ne'
-    ext i
-    refine Fin.cases ?_ (fun j ↦ ?_) i
-    · simp [dirichletNormalize_apply]
-    · rw [dirichletStickBreaking_succ, ht, ih (fun j ↦ hx j.succ)]
-      have hy (k : Fin (n + 1)) : y k = x k.succ := by simp [y]
-      simp only [hy] at hT hs
-      simp only [dirichletNormalize_apply, dirichletStickRatios_apply, hy,
-        Fin.castSucc_zero, Fin.zero_le, Finset.filter_true]
-      field_simp [hS, hT]
-      rw [hs]
-      ring
+  have h (i : Fin (n + 1)) : ∑ j ∈ Finset.Ici i, x j ≠ 0 :=
+    (Finset.sum_pos (fun j _ ↦ hx j) Finset.nonempty_Ici).ne'
+  ext i
+  have hr : dirichletStickRatios x =
+      fun i : Fin n ↦ x i.castSucc / ∑ j ∈ Finset.Ici i.castSucc, x j := by
+    funext i
+    rw [dirichletStickRatios_apply, Finset.filter_le_eq_Ici]
+  rw [dirichletStickBreaking_apply, hr, dirichletNormalize_apply,
+    stickBreaking_div_sum_Ici_eq (by simpa using h 0) fun i ↦ h _]
 
 private theorem map_fin_insert {n : ℕ} {a : Fin (n + 2) → ℝ} (ha : ∀ i, 0 < a i) :
     ((betaMeasure (a 0) (∑ i : Fin (n + 1), a i.succ)).prod

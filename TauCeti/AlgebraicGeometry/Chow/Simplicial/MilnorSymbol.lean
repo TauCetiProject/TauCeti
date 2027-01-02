@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Diagonal
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.RationalPoint
 public import TauCeti.RingTheory.MilnorK.Homogeneous
 import TauCeti.Algebra.BigOperators.Fin.SplitAt
+import TauCeti.Algebra.BigOperators.Fin.StickBreaking
 import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 import TauCeti.Algebra.Polynomial.Laurent.Augmentation
 import TauCeti.Algebra.Polynomial.Laurent.Height
@@ -511,28 +512,27 @@ end Reciprocity
 
 /-- The barycentric coordinates `t_0, …, t_n` of the point of the `n`-simplex attached to the symbol
 `{g_0, …, g_{n-1}}`, with sum `1` and `g_i = -t_i / (t_{i+1} + ⋯ + t_n)`. Explicitly
-`t_i = -g_i / ((1 - g_0) ⋯ (1 - g_i))` for `i < n` and `t_n = 1 / ((1 - g_0) ⋯ (1 - g_{n-1}))`. If
-some `g_i` is `1`, there is no such point; the value of the definition then has a zero coordinate
+`t_i = -g_i / ((1 - g_0) ⋯ (1 - g_i))` for `i < n` and `t_n = 1 / ((1 - g_0) ⋯ (1 - g_{n-1}))`: this
+is the stick breaking for the fractions `1 - 1 / (1 - g_i)`. If some `g_i` is `1`, there is no such
+point; the value of the definition then has a zero coordinate
 (`Chow.forall_symbolPoint_ne_zero_iff`). -/
-def symbolPoint : {n : ℕ} → (Fin n → kˣ) → Fin (n + 1) → k
-  | 0, _ => 1
-  | _ + 1, g => Fin.cons (1 - (1 - (g 0 : k))⁻¹) ((1 - (g 0 : k))⁻¹ • symbolPoint (Fin.tail g))
+def symbolPoint (g : Fin n → kˣ) : Fin (n + 1) → k :=
+  stickBreaking fun i ↦ 1 - (1 - (g i : k))⁻¹
 
 @[simp]
-lemma symbolPoint_zero (g : Fin 0 → kˣ) : symbolPoint g = 1 := by
-  rw [symbolPoint]
+lemma symbolPoint_zero (g : Fin 0 → kˣ) : symbolPoint g = 1 :=
+  stickBreaking_nil _
 
 lemma symbolPoint_succ (g : Fin (n + 1) → kˣ) :
     symbolPoint g =
       Fin.cons (1 - (1 - (g 0 : k))⁻¹) ((1 - (g 0 : k))⁻¹ • symbolPoint (Fin.tail g)) := by
-  rw [symbolPoint]
+  rw [symbolPoint, stickBreaking_eq_cons, sub_sub_cancel]
+  rfl
 
 /-- The barycentric coordinates have sum `1`. -/
 @[simp]
-lemma sum_symbolPoint (g : Fin n → kˣ) : ∑ i, symbolPoint g i = 1 := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [symbolPoint_succ, Fin.sum_univ_succ (n := n + 1), ← Finset.mul_sum, ih]
+lemma sum_symbolPoint (g : Fin n → kˣ) : ∑ i, symbolPoint g i = 1 :=
+  sum_stickBreaking _
 
 /-- The point of a symbol lies off the faces of the simplex exactly when no entry is `1`. -/
 lemma forall_symbolPoint_ne_zero_iff {g : Fin n → kˣ} :
@@ -555,16 +555,7 @@ lemma forall_symbolPoint_ne_zero_iff {g : Fin n → kˣ} :
 the inverses of `1 - g_j` for `j < i`. -/
 lemma sum_Ici_symbolPoint (g : Fin n → kˣ) (i : Fin (n + 1)) :
     ∑ l ∈ Finset.Ici i, symbolPoint g l = ∏ j with j.castSucc < i, (1 - (g j : k))⁻¹ := by
-  induction n with
-  | zero => simp [Fin.fin_one_eq_zero i]
-  | succ n ih =>
-    cases i using Fin.cases with
-    | zero => simp [Finset.Ici_zero_eq_univ]
-    | succ i =>
-      rw [Fin.sum_Ici_succ, Finset.prod_filter, Fin.prod_univ_succ, symbolPoint_succ]
-      simp only [Fin.cons_succ, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, ih,
-        Finset.prod_filter, Fin.castSucc_zero, Fin.succ_pos, ite_true, Fin.castSucc_succ,
-        Fin.succ_lt_succ_iff, Fin.tail]
+  simp only [symbolPoint, sum_Ici_stickBreaking, sub_sub_cancel]
 
 /-- The point of a symbol lies off the hyperplane `t_i + ⋯ + t_n = 0` exactly when none of the
 entries before the index `i` is `1`. -/
@@ -581,11 +572,7 @@ lemma coe_eq_neg_symbolPoint_div {g : Fin n → kˣ} {i : Fin n} (hg : ∀ j ≤
   have hi : 1 - (g i : k) ≠ 0 := sub_ne_zero.mpr fun h ↦ hg i le_rfl (Units.ext h.symm)
   have hprod : ∑ l ∈ Finset.Ici i.succ, symbolPoint g l =
       (1 - (g i : k))⁻¹ * ∑ l ∈ Finset.Ici i.castSucc, symbolPoint g l := by
-    have : Finset.univ.filter (fun j : Fin n ↦ j.castSucc < i.succ) =
-        insert i (Finset.univ.filter fun j ↦ j.castSucc < i.castSucc) := by
-      ext j
-      simp [Fin.castSucc_lt_succ_iff, le_iff_eq_or_lt]
-    rw [sum_Ici_symbolPoint, this, Finset.prod_insert (by simp), sum_Ici_symbolPoint]
+    simp only [symbolPoint, sum_Ici_succ_stickBreaking, sub_sub_cancel]
   rw [eq_div_iff hS]
   rw [eq_inv_mul_iff_mul_eq₀ hi] at hprod
   linear_combination -Fin.sum_Ici_castSucc (symbolPoint g) i - hprod
@@ -599,31 +586,15 @@ lemma injOn_symbolPoint : Set.InjOn (symbolPoint (k := k) (n := n)) {g | ∀ i, 
 point of a symbol. -/
 lemma exists_symbolPoint_eq {t : Fin (n + 1) → k} (ht : ∑ i, t i = 1) (h0 : ∀ i, t i ≠ 0)
     (h : ∀ i, ∑ l ∈ Finset.Ici i, t l ≠ 0) : ∃ g : Fin n → kˣ, symbolPoint g = t := by
-  induction n with
-  | zero =>
-    refine ⟨Fin.elim0, funext fun i ↦ ?_⟩
-    rw [symbolPoint_zero, Pi.one_apply, ← ht, Fin.sum_univ_one, Fin.fin_one_eq_zero i]
-  | succ n ih =>
-    have hIci (i : Fin (n + 1)) : ∑ l ∈ Finset.Ici i, t l.succ ≠ 0 := by
-      simpa only [Fin.sum_Ici_succ] using h i.succ
-    obtain ⟨s, hs⟩ : ∃ s, s = ∑ l : Fin (n + 1), t l.succ := ⟨_, rfl⟩
-    have hs0 : s ≠ 0 := by simpa only [hs, Finset.Ici_zero_eq_univ] using hIci 0
-    have hs1 : t 0 + s = 1 := by rw [hs, ← Fin.sum_univ_succ, ht]
-    obtain ⟨g, hg⟩ := ih (t := fun l ↦ s⁻¹ * t l.succ)
-      (by rw [← Finset.mul_sum, ← hs, inv_mul_cancel₀ hs0])
-      (fun i ↦ mul_ne_zero (inv_ne_zero hs0) (h0 _))
-      (fun i ↦ by rw [← Finset.mul_sum]; exact mul_ne_zero (inv_ne_zero hs0) (hIci i))
-    refine ⟨Fin.cons (Units.mk0 (-t 0 / s) (div_ne_zero (neg_ne_zero.mpr (h0 0)) hs0)) g, ?_⟩
-    have hr : (1 - -t 0 / s)⁻¹ = s := by
-      rw [inv_eq_iff_eq_inv]
-      field_simp
-      linear_combination hs1
-    rw [symbolPoint_succ, Fin.cons_zero, Fin.tail_cons, hg, Units.val_mk0, hr]
-    funext j
-    refine Fin.cases ?_ (fun j ↦ ?_) j
-    · rw [Fin.cons_zero]
-      linear_combination -hs1
-    · simp [hs0]
+  refine ⟨fun i ↦ Units.mk0 (-t i.castSucc / ∑ l ∈ Finset.Ici i.succ, t l)
+    (div_ne_zero (neg_ne_zero.mpr (h0 _)) (h _)), ?_⟩
+  have hr (i : Fin n) : 1 - (1 - -t i.castSucc / ∑ l ∈ Finset.Ici i.succ, t l)⁻¹ =
+      t i.castSucc / ∑ l ∈ Finset.Ici i.castSucc, t l := by
+    have hi := h i.castSucc
+    rw [one_sub_div (h _), sub_neg_eq_add, add_comm, ← Fin.sum_Ici_castSucc, inv_div,
+      one_sub_div hi, sub_eq_of_eq_add (Fin.sum_Ici_castSucc t i)]
+  simp only [symbolPoint, Units.val_mk0, hr]
+  simpa only [ht, div_one] using stickBreaking_div_sum_Ici_eq (ht ▸ one_ne_zero) fun i ↦ h _
 
 private lemma smul_symbolPoint_succ (e : k) (g : Fin (n + 1) → kˣ) :
     e • symbolPoint g = Fin.cons (e - e * (1 - (g 0 : k))⁻¹)
