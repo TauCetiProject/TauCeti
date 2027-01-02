@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Exchangeability.Arrays.GramLaw
+public import TauCeti.Probability.Exchangeability.Arrays.Gram.Law
 public import TauCeti.Probability.SherringtonKirkpatrick.Basic
 
 /-!
