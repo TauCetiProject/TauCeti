@@ -16,6 +16,8 @@ Consequently, any measure-valued map generates the same σ-algebra as its joint 
 without a measurability assumption. These identities let laws and independence of random
 measures be checked through their evaluation processes. In the same way, the restriction of a
 measure-valued map to a set `B` generates the σ-algebra of the masses of the sets `A ∩ B`.
+Measurability of a measure-valued map can also be checked after pushing forward along a map that
+induces the measurable space of the location space.
 
 A random measure with sigma-finite average is almost surely sigma-finite. More precisely,
 one fixed measurable exhaustion of the average has finite mass for almost every realization,
@@ -43,6 +45,17 @@ open MeasureTheory Set Filter
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- If `f` induces the measurable space of its domain, a family of measures on the domain is
+measurable in its parameter exactly when the family of pushforwards along `f` is. -/
+theorem measurable_iff_measurable_map_of_comap {T α β : Type*} [MeasurableSpace T]
+    [mα : MeasurableSpace α] [mβ : MeasurableSpace β] {f : α → β} (hf : mα = mβ.comap f)
+    {Q : T → Measure α} : Measurable Q ↔ Measurable fun t ↦ (Q t).map f := by
+  have hmeas : Measurable f := Measurable.of_comap_le hf.ge
+  refine ⟨(measurable_map f hmeas).comp, fun h ↦ measurable_of_measurable_coe Q fun s hs ↦ ?_⟩
+  have hs' : MeasurableSet[mβ.comap f] s := hf ▸ hs
+  obtain ⟨t, ht, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hs'
+  simpa only [Function.comp_def, map_apply hmeas ht] using (measurable_coe ht).comp h
 
 section RandomMeasures
 

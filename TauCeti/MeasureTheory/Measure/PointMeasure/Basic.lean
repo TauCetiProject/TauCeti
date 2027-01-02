@@ -397,6 +397,13 @@ theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
   simp only [mem_preimage, mem_singleton_iff, Function.comp_apply, count_eq_iff,
     ENat.toENNReal_coe]
 
+/-- Prescribing the counts of countably many measurable windows is a measurable event. -/
+theorem measurableSet_setOf_forall_count_eq {ι : Type*} [Countable ι] {A : ι → Set S}
+    (hA : ∀ i, MeasurableSet (A i)) (k : ι → ℕ∞) :
+    MeasurableSet {ξ : PointMeasure S | ∀ i, ξ.count (A i) = k i} := by
+  rw [ofPred_forall]
+  exact .iInter fun i ↦ measurable_count (hA i) (measurableSet_singleton _)
+
 /-- Any function of the natural-number value of the count of a measurable set is a measurable
 function of the point measure. -/
 theorem measurable_comp_toNat_count {β : Type*} [MeasurableSpace β] {A : Set S}

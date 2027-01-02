@@ -11,7 +11,9 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Distributions.Poisson.Mixed.Basic
+import TauCeti.Probability.PointProcess.Poisson.Law
 import TauCeti.Probability.PointProcess.Poisson.Simplicity
+import TauCeti.Probability.RandomMeasure.CountLaw
 
 /-!
 # Poisson point processes
@@ -35,6 +37,11 @@ A Poisson point process is a Poisson random measure whose realizations are point
 * `TauCeti.Probability.IsPoissonPointProcess.ae_isSimple_iff`: for σ-finite intensity on a
   countably separated space, a Poisson point process is almost surely simple exactly when its
   intensity has no atoms.
+* `TauCeti.Probability.IsPoissonPointProcess.identDistrib`,
+  `TauCeti.Probability.IsPoissonPointProcess.measurable_map`: the law of a Poisson point process
+  on the point measures is determined by the intensity, and depends measurably on it.
+* `TauCeti.Probability.IsPoissonPointProcess.measure_setOf_forall_count_eq`: the counts on pairwise
+  disjoint windows of finite intensity are given by the product of the Poisson probabilities.
 * `TauCeti.Probability.IsPoissonPointProcess.lintegral_factorialCountMoment`: the factorial count
   moment `𝔼 ∏ⱼ N(Bⱼ)^{(nⱼ)}` on pairwise disjoint windows is `∏ᵢ Λ(B_{c i})`, the product of the
   intensities of the windows, each counted once for every index assigned to it.
@@ -100,6 +107,37 @@ theorem IsPoissonPointProcess.isFiniteMeasureOnCompacts [R1Space S] [OpensMeasur
   ⟨fun K hK ↦ (measure_mono subset_closure).trans_lt <|
     h.measure_lt_top_of_isCompact_closure isClosed_closure.measurableSet
       (by rw [closure_closure]; exact hK.closure)⟩
+
+/-- Poisson point processes with the same intensity have the same law on the point measures. The
+sample spaces may differ. -/
+theorem IsPoissonPointProcess.identDistrib {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
+    {N' : Ω' → PointMeasure S} (h : IsPoissonPointProcess P N Λ)
+    (h' : IsPoissonPointProcess P' N' Λ) : IdentDistrib N N' P P' := by
+  refine ⟨h.measurable.aemeasurable, h'.measurable.aemeasurable, ?_⟩
+  exact PointMeasure.map_eq_of_map_toMeasure_eq h.measurable.aemeasurable
+    h'.measurable.aemeasurable (IsPoissonRandomMeasure.identDistrib h h').map_eq
+
+/-- If the intensity `Λ t` depends measurably on a parameter `t`, then so does the law, on the
+point measures, of a Poisson point process with intensity `Λ t`. -/
+theorem IsPoissonPointProcess.measurable_map {T : Type*} [MeasurableSpace T] {P : T → Measure Ω}
+    {N : T → Ω → PointMeasure S} {Λ : T → Measure S} (hΛ : Measurable Λ)
+    (h : ∀ t, IsPoissonPointProcess (P t) (N t) (Λ t)) : Measurable fun t ↦ (P t).map (N t) := by
+  refine (Measure.measurable_iff_measurable_map_of_comap
+    PointMeasure.measurableSpace_eq_comap).2 ?_
+  refine (congrArg Measurable (funext fun t ↦ ?_)).mpr
+    (IsPoissonRandomMeasure.measurable_map hΛ h)
+  rw [Measure.map_map PointMeasure.measurable_toMeasure (h t).measurable, Function.comp_def]
+
+/-- **The joint count probabilities of a Poisson point process**: on pairwise disjoint measurable
+windows `A i` of finite intensity, the probability of the counts `k i` is the product of the
+Poisson probabilities of the `k i` with the means `Λ (A i)`. -/
+theorem IsPoissonPointProcess.measure_setOf_forall_count_eq (h : IsPoissonPointProcess P N Λ)
+    {ι : Type*} [Fintype ι] {A : ι → Set S} (hA : ∀ i, MeasurableSet (A i))
+    (hfin : ∀ i, Λ (A i) < ∞) (hd : Pairwise (Disjoint on A)) (k : ι → ℕ) :
+    P {ω | ∀ i, (N ω).count (A i) = (k i : ℕ∞)} =
+      ∏ i, poissonMeasure (Λ (A i)).toNNReal {k i} := by
+  simpa only [PointMeasure.count_eq_iff, ENat.toENNReal_coe] using
+    IsPoissonRandomMeasure.measure_setOf_forall_eval_eq h hA hfin hd k
 
 /-- **The factorial count moments of a Poisson point process**: for pairwise disjoint measurable
 windows `B j` and an assignment `c` of `n` indices to them, `𝔼 ∏ⱼ N(Bⱼ)^{(nⱼ)} = ∏ᵢ Λ(B_{c i})`,

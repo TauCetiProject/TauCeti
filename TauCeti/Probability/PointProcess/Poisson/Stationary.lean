@@ -8,8 +8,6 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 public import TauCeti.Probability.PointProcess.Stationary.Intensity
 import TauCeti.Probability.PointProcess.Poisson.Intensity
-import TauCeti.Probability.PointProcess.Poisson.Law
-import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # Stationary Poisson processes
@@ -66,11 +64,7 @@ theorem IsPoissonPointProcess.isStationary_iff_isAddRightInvariant [AddGroup G]
     rw [show Λ.map (· - x) = Λ by simpa only [sub_eq_add_neg] using map_add_right_eq_self Λ (-x)]
       at h'
     simpa only [isPoissonPointProcess_iff, PointMeasure.toMeasure_vadd] using h'
-  -- Both laws are determined by the laws of the underlying random measures.
-  have hT := PointMeasure.measurable_toMeasure (S := G)
-  refine Measure.map_injective_of_comap PointMeasure.measurableSpace_eq_comap ?_
-  rw [Measure.map_map hT hx.measurable, Measure.map_map hT h.measurable]
-  exact (IsPoissonRandomMeasure.identDistrib hx h).map_eq
+  exact (hx.identDistrib h).map_eq
 
 /-- **Stationary Poisson processes on a locally compact abelian group**: on a locally compact,
 second countable abelian group with a Haar measure `ν`, a Poisson process with intensity `Λ` is
