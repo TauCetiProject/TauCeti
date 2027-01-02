@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Topology.Order.Monotone
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Convergence.Submartingale
 import TauCeti.Probability.Martingale.MaximalInequality.Lower
+import TauCeti.Probability.Martingale.Quasimartingale
 import TauCeti.Probability.Process.Filtration.RightCont
+import TauCeti.Probability.Process.RightLimit
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -24,8 +28,7 @@ The measure need not be finite, only σ-finite on every σ-algebra of `ℱ`. No 
 `s ↦ X s ω`, of the expectations `s ↦ E[X s]`, or of the filtration is assumed. This file shows that
 at every time `t` the values `X s` have a limit `Y t` as `s` decreases to `t`, in `L¹` and almost
 surely along every countable set of times, and that these right limits form a submartingale for the
-right-continuous filtration `ℱ₊ = ℱ.rightCont`. This is the first step in the construction of a
-càdlàg version of `X`.
+right-continuous filtration `ℱ₊ = ℱ.rightCont`.
 
 In general `Y t` differs from `X t`, and only `X t ≤ E[Y t | ℱ t]` holds. If `ℱ` is
 right-continuous, then `Y t = X t` almost surely exactly when the expectation `s ↦ E[X s]` is
@@ -33,6 +36,10 @@ right-continuous at `t`.
 
 The time set may have times `t` which are isolated on the right, that is, with `𝓝[>] t = ⊥`. At
 those times `ℱ₊` agrees with `ℱ`, and `Y t` is `X t`.
+
+Under the usual conditions, and for a second countable time set, the process `Y` can moreover be
+taken with càdlàg paths. It is a submartingale for `ℱ`, and it is a modification of `X` if and only
+if `s ↦ E[X s]` is right-continuous at every time.
 
 The limit along a sequence decreasing to `t` comes from the backward convergence theorem for
 submartingales. If `Z` is the limit, then `X s - Z`, for `s > t`, is a submartingale with
@@ -52,6 +59,13 @@ values, give the almost sure convergence.
 * `MeasureTheory.Submartingale.ae_eq_iff_tendsto_integral_nhdsGT`: for a right-continuous
   filtration, the right limit at `t` is `X t` if and only if the expectation is right-continuous
   at `t`.
+* `MeasureTheory.Submartingale.tendsto_integral_nhdsGT_of_ae_tendsto`: the expectation is
+  right-continuous at a time at which the paths are.
+* `MeasureTheory.Submartingale.exists_isCadlag_submartingale`: under the usual conditions, the
+  submartingale of right limits with càdlàg paths.
+* `MeasureTheory.Submartingale.exists_isCadlag_submartingale_ae_eq_iff`: under the usual
+  conditions, there is a modification which is a submartingale with càdlàg paths if and only if the
+  expectation is right-continuous at every time.
 
 ## References
 
@@ -279,5 +293,81 @@ theorem ae_eq_iff_tendsto_integral_nhdsGT [ℱ.IsRightContinuous] (hX : Submarti
   have hint := tendsto_integral_of_L1' Z (.of_forall hX.integrable) hZ
   rw [Filter.eventuallyEq_comm, ← integral_eq_iff_of_ae_le (hX.integrable t) (hZ'i.congr hZ'Z) hle]
   exact ⟨fun h ↦ h ▸ hint, fun h ↦ tendsto_nhds_unique h hint⟩
+
+/-- The expectation of a submartingale `X` is right-continuous at `t` if almost every path is. -/
+theorem tendsto_integral_nhdsGT_of_ae_tendsto (hX : Submartingale X ℱ μ)
+    [(𝓝[>] t).IsCountablyGenerated] (h : ∀ᵐ ω ∂μ, Tendsto (X · ω) (𝓝[>] t) (𝓝 (X t ω))) :
+    Tendsto (fun s ↦ ∫ ω, X s ω ∂μ) (𝓝[>] t) (𝓝 (∫ ω, X t ω ∂μ)) := by
+  rcases eq_or_neBot (𝓝[>] t) with ht | ht
+  · simp [ht]
+  have : (𝓝[univ ∩ Ioi t] t).NeBot := by rwa [univ_inter]
+  exact tendsto_integral_of_L1' _ (.of_forall hX.integrable)
+    (hX.integrable_and_tendsto_nhdsGT_of_ae_tendsto (T := univ) (by rwa [univ_inter])).2
+
+section Cadlag
+
+variable [SecondCountableTopology ι] [ℱ.IsRightContinuous] [ℱ.IsComplete μ]
+
+/-- **The càdlàg submartingale of right limits.** Assume the usual conditions, and let `X` be a real
+submartingale. No regularity of its paths or of its expectation is assumed. There is a submartingale
+`Y` all of whose paths are càdlàg such that, at every time `t`, the values `X s` converge to `Y t`
+in `L¹` as `s` decreases to `t`. Moreover `X t ≤ Y t` almost surely, with equality if and only if
+`s ↦ E[X s]` is right-continuous at `t`, which holds for all `t` outside a countable set and for all
+`t` isolated on the right. -/
+theorem exists_isCadlag_submartingale (hX : Submartingale X ℱ μ) :
+    ∃ Y : ι → Ω → ℝ, Submartingale Y ℱ μ ∧ (∀ ω, IsCadlag (Y · ω)) ∧
+      (∀ t, X t ≤ᵐ[μ] Y t) ∧
+      (∀ t, Tendsto (fun s ↦ eLpNorm (X s - Y t) 1 μ) (𝓝[>] t) (𝓝 0)) ∧
+      (∀ t, Y t =ᵐ[μ] X t ↔
+        Tendsto (fun s ↦ ∫ ω, X s ω ∂μ) (𝓝[>] t) (𝓝 (∫ ω, X t ω ∂μ))) ∧
+      {t | ¬Y t =ᵐ[μ] X t}.Countable := by
+  -- take the right limits along a countable dense set containing the times isolated on the right
+  obtain ⟨T, hT, hTd, hiso⟩ :=
+    TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  obtain ⟨Y, hY, hcad, hYT⟩ := hX.stronglyAdapted.exists_isCadlag_ae_eq_rightLimWithin hT hTd hiso
+    (hX.ae_forall_exists_tendsto_nhdsGT hT) (hX.ae_forall_exists_tendsto_nhdsLT hT)
+  -- at each time, these are the right limits among all times
+  obtain ⟨Z, hZ, hXZ, hZbot, hZL, hZT⟩ := hX.exists_submartingale_rightCont
+  rw [Filtration.IsRightContinuous.eq] at hZ
+  have hYZ (t : ι) : Y t =ᵐ[μ] Z t := by
+    filter_upwards [hYT, hZT T hT t] with ω h h'
+    rw [h t]
+    rcases eq_or_neBot (𝓝[>] t) with ht | ht
+    · rw [TauCeti.rightLimWithin_eq_of_nhdsGT_eq_bot _ T ht, hZbot t ht]
+    · have : (𝓝[T ∩ Ioi t] t).NeBot := hTd.nhdsWithin_inter_Ioi_neBot
+      exact h'.rightLimWithin_eq
+  have hXY (t : ι) : X t ≤ᵐ[μ] Y t := by
+    have h := hXZ t
+    rw [condExp_of_stronglyMeasurable (ℱ.le t) (hZ.stronglyMeasurable t) (hZ.integrable t)] at h
+    exact h.trans (hYZ t).symm.le
+  have hL (t : ι) : Tendsto (fun s ↦ eLpNorm (X s - Y t) 1 μ) (𝓝[>] t) (𝓝 0) :=
+    (hZL t).congr fun s ↦ eLpNorm_congr_ae (.sub .rfl (hYZ t).symm)
+  have hiff (t : ι) : Y t =ᵐ[μ] X t ↔
+      Tendsto (fun s ↦ ∫ ω, X s ω ∂μ) (𝓝[>] t) (𝓝 (∫ ω, X t ω ∂μ)) := by
+    rcases eq_or_neBot (𝓝[>] t) with ht | ht
+    · exact iff_of_true ((hYZ t).trans (.of_eq (hZbot t ht))) (by simp [ht])
+    · exact hX.ae_eq_iff_tendsto_integral_nhdsGT (hL t)
+  have hmono : Monotone fun t ↦ ∫ ω, X t ω ∂μ := fun s t hst ↦ by
+    simpa using hX.setIntegral_le hst MeasurableSet.univ
+  exact ⟨Y, hZ.congr hY fun t ↦ (hYZ t).symm, hcad, hXY, hL, hiff,
+    hmono.countable_not_continuousAt.mono fun t ↦ mt fun hc : ContinuousAt _ t ↦
+      (hiff t).2 (hc.mono_left nhdsWithin_le_nhds)⟩
+
+/-- **Existence of a càdlàg modification of a submartingale.** Assume the usual conditions. A real
+submartingale `X` has a modification which is a submartingale and all of whose paths are càdlàg if
+and only if the expectation `s ↦ E[X s]` is right-continuous at every time. -/
+theorem exists_isCadlag_submartingale_ae_eq_iff (hX : Submartingale X ℱ μ) :
+    (∃ Y : ι → Ω → ℝ, Submartingale Y ℱ μ ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[μ] X t) ↔
+      ∀ t, Tendsto (fun s ↦ ∫ ω, X s ω ∂μ) (𝓝[>] t) (𝓝 (∫ ω, X t ω ∂μ)) := by
+  constructor
+  · rintro ⟨Y, hY, hcad, hYX⟩ t
+    simp_rw [← fun s ↦ integral_congr_ae (hYX s)]
+    exact hY.tendsto_integral_nhdsGT_of_ae_tendsto
+      (.of_forall fun ω ↦ (hcad ω).isRightContinuous t)
+  · intro h
+    obtain ⟨Y, hY, hcad, -, -, hiff, -⟩ := hX.exists_isCadlag_submartingale
+    exact ⟨Y, hY, hcad, fun t ↦ (hiff t).2 (h t)⟩
+
+end Cadlag
 
 end MeasureTheory.Submartingale
