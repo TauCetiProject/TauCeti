@@ -49,10 +49,22 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
   entropy `klDiv μ (c • ν)` is infinite if and only if `klDiv μ ν` is.
 * `TauCeti.klDiv_inv_smul_ne_top`: for finite measures `μ ≪ ν` with `llr ν μ` integrable under
   `μ`, the relative entropy of `μ` from the scaled measure `(ν univ)⁻¹ • ν` is finite.
+* `TauCeti.klDiv_le_klDiv_add_ofReal_log_mul_of_le_smul`: for a finite measure `ν` and a measure `ρ`
+  of at most the same mass with `ν ≤ c • ρ`, `klDiv μ ρ ≤ klDiv μ ν + log c * μ univ`.
 * `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
   relative entropy `klDiv μ ν` is at most `log c`.
 * `TauCeti.integral_klFun_comp`: under a finite measure, `∫ klFun ∘ h` is
   `∫ h log h + μ(univ) - ∫ h` when `h` is a.e. strongly measurable and `h log h` is integrable.
+
+## Provenance
+
+`TauCeti.klDiv_le_klDiv_add_ofReal_log_mul_of_le_smul` is adapted from LMLExplore
+(https://github.com/LeanMachineLearning/LMLExplore), commit
+`cfea14054091173f5a8178327b47a4b3918f5b0e`, Apache 2.0, Copyright (c) 2026 LMLExplore contributors:
+file `LMLExplore/InformationTheory/KullbackLeibler/Mixture.lean`, declaration
+`InformationTheory.klDiv_le_klDiv_add_log_inv_mul_of_smul_le`. The constant `c` is the inverse
+of the one in LMLExplore, the measure `μ` need not be finite, and the proof compares the densities
+with respect to `μ` instead of using an extended-real version of the relative entropy.
 -/
 
 public section
@@ -242,17 +254,54 @@ theorem klDiv_inv_smul_ne_top [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν :
   klDiv_ne_top (hμν.smul_right (ENNReal.inv_ne_zero.2 (measure_ne_top ν _)))
     ((integrable_congr (llr_inv_smul_ae_eq hμν)).2 ((integrable_const _).sub h))
 
+/-- **Relative entropy from a dominating measure.** Let `ν` be a finite measure and let `ρ` be a
+measure with `ν ≤ c • ρ` whose mass is at most that of `ν`. Then, for every measure `μ`, the
+relative entropy of `μ` from `ρ` is at most that from `ν` plus `log c` times the mass of `μ`. An
+example of such a `ρ` is a mixture of probability measures in which `ν` has weight `c⁻¹`. The
+hypotheses force `1 ≤ c`, unless `ν` and `ρ` are zero. -/
+theorem klDiv_le_klDiv_add_ofReal_log_mul_of_le_smul {ρ : Measure α} [IsFiniteMeasure ν] {c : ℝ≥0}
+    (h : ν ≤ c • ρ) (hmass : ρ Set.univ ≤ ν Set.univ) :
+    klDiv μ ρ ≤ klDiv μ ν + ENNReal.ofReal (log c) * μ Set.univ := by
+  have : IsFiniteMeasure ρ := ⟨hmass.trans_lt (measure_lt_top ν _)⟩
+  rcases le_or_gt c 1 with hc | hc
+  · -- If `c ≤ 1`, then `ν ≤ ρ`, and the two measures are equal since their masses are.
+    have hle : ν ≤ ρ := h.trans fun s ↦ by
+      rw [smul_apply, Measure.nnreal_smul_coe_apply]
+      exact mul_le_of_le_one_left' (ENNReal.coe_le_one_iff.2 hc)
+    rw [Measure.eq_of_le_of_measure_univ_eq hle ((hle _).antisymm hmass)]
+    exact le_self_add
+  by_cases hμ : μ Set.univ = ∞
+  · simp [hμ, ENNReal.mul_top, log_pos (NNReal.coe_lt_coe.2 hc)]
+  by_cases htop : klDiv μ ν = ∞
+  · simp [htop]
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.2 hμ⟩
+  obtain ⟨hμν, hint⟩ := klDiv_ne_top_iff.1 htop
+  have hμρ := hμν.trans (Measure.absolutelyContinuous_of_le_smul (c := c) h)
+  -- The densities with respect to `μ` satisfy `dν/dμ ≤ c dρ/dμ`.
+  have hllr : ∀ᵐ x ∂μ, llr μ ρ x ≤ llr μ ν x + log c := by
+    filter_upwards [llr_ae_eq_neg_log_rnDeriv hμρ, llr_ae_eq_neg_log_rnDeriv hμν,
+      Measure.rnDeriv_le_rnDeriv_of_le (ν := μ) h, Measure.rnDeriv_smul_left ρ μ c,
+      Measure.toReal_rnDeriv_pos' hμν, Measure.toReal_rnDeriv_pos' hμρ,
+      ρ.rnDeriv_lt_top μ] with x hρ hν hle hsmul hν0 hρ0 hρtop
+    rw [hsmul, Pi.smul_apply, ENNReal.smul_def, smul_eq_mul] at hle
+    have hlog := log_le_log hν0 (ENNReal.toReal_mono (by finiteness) hle)
+    rw [ENNReal.toReal_mul, ENNReal.coe_toReal, log_mul (by positivity) hρ0.ne'] at hlog
+    linarith
+  have hint' := hint.add (integrable_const (log c))
+  have hintρ := integrable_llr_of_ae_le hμρ hint' hllr
+  have hle := integral_mono_ae hintρ hint' hllr
+  have hmass' : ρ.real Set.univ ≤ ν.real Set.univ := ENNReal.toReal_mono (measure_ne_top ν _) hmass
+  simp only [Pi.add_def, integral_add hint (integrable_const _), integral_const, smul_eq_mul] at hle
+  rw [klDiv_of_ac_of_integrable hμρ hintρ, klDiv_of_ac_of_integrable hμν hint, ← ofReal_measureReal,
+    ← ENNReal.ofReal_mul' measureReal_nonneg]
+  exact (ENNReal.ofReal_le_ofReal (by linarith)).trans ENNReal.ofReal_add_le
+
 /-- **Relative entropy of a dominated law.** If the probability measure `μ` is at most `c • ν`
 for a probability measure `ν`, then `dμ/dν ≤ c`, so `klDiv μ ν ≤ log c`. For instance each
 component of a uniform mixture of `M` laws has divergence at most `log M` from the mixture. -/
 theorem klDiv_le_ofReal_log_of_le_smul [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     {c : ℝ≥0} (h : μ ≤ c • ν) : klDiv μ ν ≤ ENNReal.ofReal (log c) := by
-  have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
-  have hllr := ae_llr_le_log_of_le_smul h
-  have hint := integrable_llr_of_ae_le hac (integrable_const (log c)) hllr
-  rw [klDiv_of_ac_of_integrable hac hint]
-  refine ENNReal.ofReal_le_ofReal ?_
-  simpa using integral_mono_ae hint (integrable_const (log c)) hllr
+  simpa using klDiv_le_klDiv_add_ofReal_log_mul_of_le_smul (μ := μ) h (by simp)
 
 /-- **The integral of `klFun ∘ h`.** Under a finite measure `μ`, if `h` is a.e. strongly measurable
 and `h log h` is integrable, then `∫ klFun (h x) dμ = ∫ h log h dμ + μ(univ) - ∫ h dμ`; `h` is
