@@ -27,12 +27,19 @@ In complementary degrees, `Module.Basis.mem_wpForm0Submodule_iff_integral_wedge`
 expresses this condition by integration against all forms smooth near the closure of
 a bounded domain. These tests need not vanish at the boundary.
 
-The key is to approximate a whole-space form supported in the closure by forms
+The proof of the zero-extension criterion adapts the scalar argument of Adams and
+Fournier to the graph norm of the exterior derivative. The key is to approximate
+a whole-space form supported in the closure by forms
 supported in the open domain. After truncation and a smooth partition of unity, each
 piece can be translated inwards. Translation is a pullback with identity derivative,
 so it acts on both components of the jet by ordinary translation. Continuity in
 the graph norm is given by `TauCeti.WpForm.exists_continuous_translate`.
 The final interior approximation is `TauCeti.WpForm.mem_wpForm0Submodule_of_tsupport_subset`.
+
+## References
+
+* R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Theorem 5.29,
+  for the characterization of `W₀^{m,p}(Ω)` by zero extension under the segment condition.
 -/
 
 public section
