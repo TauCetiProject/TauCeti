@@ -39,7 +39,8 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq`: they match the cocharacters
   of the two subgroups up to conjugation in `G`.
 * `BialgHom.exists_isConjugationEquiv`: they exist for conjugate closed diagonalizable
-  subgroups over a base with connected spectrum.
+  subgroups over a base with connected spectrum, and
+  `BialgHom.exists_isConjugationEquiv_iff` states that they exist only for conjugate ones.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
 * `BialgHom.IsConjugationEquiv.symm_trans_trans_mem_weylGroup_iff`: they match the Weyl groups.
 * `BialgHom.symm_trans_trans_mem_weylGroup_iff_of_comp_eq`: an isomorphism of groups matches the
@@ -125,6 +126,18 @@ theorem IsConjugationEquiv.comp_right {H' : Type*} [CommSemiring H'] [HopfAlgebr
   rw [comp_toAlgHom, comp_toAlgHom, AlgHom.comp_assoc, comp_pointConjugationAlgHom_mapDomain,
     ← AlgHom.comp_assoc, hg, AlgHom.comp_assoc]
 
+/-- If an isomorphism of character groups is induced by conjugation for `D(X) → G` and `D(Y) → G`,
+and `D(Y) → G` is a closed immersion, then so is `D(X) → G`. -/
+theorem IsConjugationEquiv.surjective {u : X ≃* Y} (h : π.IsConjugationEquiv ρ u)
+    (hρ : Function.Surjective ρ) : Function.Surjective π := by
+  obtain ⟨g, hg⟩ := h
+  have hg' : ⇑(MonoidAlgebra.domCongr R R u) ∘ π =
+      ρ ∘ HopfAlgebra.pointConjugationBialgEquiv g := by
+    rw [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] at hg
+    exact funext fun x ↦ (AlgHom.congr_fun hg x).symm
+  exact .of_comp_left (hg' ▸ hρ.comp (HopfAlgebra.pointConjugationBialgEquiv_surjective g))
+    (MonoidAlgebra.domCongr R R u).injective
+
 variable (π) in
 /-- **Conjugating a diagonalizable subgroup does not change its characters**: if `c` is the
 coordinate map of the conjugation by a rational point, then the identity of `X` is induced by
@@ -182,6 +195,18 @@ theorem exists_isConjugationEquiv (hπ : Function.Surjective π) (hρ : Function
   refine ⟨u, g, AlgHom.ext fun x ↦ ?_⟩
   rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, hu]
   exact (he x).symm
+
+/-- **Two closed diagonalizable subgroups are conjugate exactly when some isomorphism of their
+character groups is induced by conjugation.** -/
+theorem exists_isConjugationEquiv_iff (hπ : Function.Surjective π) (hρ : Function.Surjective ρ) :
+    (∃ u, π.IsConjugationEquiv ρ u) ↔ ∃ g : WithConv (H →ₐ[R] R),
+      HopfIdeal.kerOfSurjective π hπ = (HopfIdeal.kerOfSurjective ρ hρ).conjugate g := by
+  refine ⟨fun ⟨u, g, hg⟩ ↦ ⟨g, HopfIdeal.ext fun x ↦ ?_⟩, fun ⟨g, hg⟩ ↦
+    exists_isConjugationEquiv hπ hρ hg⟩
+  have hx : ρ (HopfAlgebra.pointConjugationAlgHom g x) = MonoidAlgebra.domCongr R R u (π x) :=
+    AlgHom.congr_fun hg x
+  rw [HopfIdeal.mem_conjugate, HopfIdeal.mem_kerOfSurjective, HopfIdeal.mem_kerOfSurjective, hx,
+    map_eq_zero_iff _ (MonoidAlgebra.domCongr R R u).injective]
 
 end Existence
 
