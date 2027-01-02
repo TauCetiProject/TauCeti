@@ -12,6 +12,14 @@ import TauCeti.MeasureTheory.Function.PolynomialMemLp
 /-!
 # Polynomial images of measures and affine changes of variable
 
+To test two polynomials for orthogonality under the image of `μ` by a polynomial `P`,
+compose both with `P` and compute their pairing under `μ`. The module `Parity` uses this
+identity for reflection `x ↦ -x`. The module `QuadraticSubstitution` uses it for squaring
+and then applies the affine change of variable `t ↦ 2t - 1` to obtain the substitution
+`x ↦ 2x² - 1`.
+
+## Main results
+
 * `TauCeti.OrthogonalPolynomials.pairing_map_eval`: transport of the pairing by a polynomial.
 * `TauCeti.OrthogonalPolynomials.monic_map_affine_comp`: the monic orthogonal polynomials of the
   image of a measure under `x ↦ a x + b`.
