@@ -31,7 +31,7 @@ tangent to a closed subgroup `D(X)` takes values in `D(X)`.
 
 ## Main results
 
-* `BialgHom.tangentVector_inj`: a homomorphism from a torus is determined by its tangent vectors.
+* `BialgHom.tangentVector_left_inj`: a homomorphism from a torus is determined by its tangent vectors.
 * `BialgHom.conjugatesBy_iff_forall_basePointsRepresentation_tangentVector`: a point acts on a torus
   through `w` exactly when it acts on the tangent vectors by `c ↦ c ∘ w`.
 * `BialgHom.exists_cocharacter_eq_of_cotangentLinearEquiv_tangentVector_eq`: a cocharacter of `G`
@@ -62,7 +62,7 @@ variable {k H X : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H] 
 homomorphisms `D(X) → G` with the same differentials agree, if `X` is finitely generated and torsion
 free. -/
 @[simp]
-theorem tangentVector_inj {π' : H →ₐc[k] MonoidAlgebra k (Multiplicative X)} :
+theorem tangentVector_left_inj {π' : H →ₐc[k] MonoidAlgebra k (Multiplicative X)} :
     tangentVector π = tangentVector π' ↔ π = π' := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
   have : Group.FG (Multiplicative X) :=
@@ -87,7 +87,7 @@ theorem conjugatesBy_iff_forall_basePointsRepresentation_tangentVector
       Comodule.basePointsRepresentation (H := H) (Dual k (Bialgebra.CotangentSpace k H)) g
         (tangentVector π c) = tangentVector π (c ∘ₗ w.toIntLinearMap) := by
   refine ⟨fun h c ↦ h.basePointsRepresentation_tangentVector c, fun h ↦ ?_⟩
-  rw [conjugatesBy_iff_comp_pointConjugationBialgEquiv, ← tangentVector_inj]
+  rw [conjugatesBy_iff_comp_pointConjugationBialgEquiv, ← tangentVector_left_inj]
   refine LinearMap.ext fun c ↦ ?_
   rw [← basePointsRepresentation_tangentVector, h, tangentVector_mapDomainBialgHom_comp]
 

@@ -105,9 +105,11 @@ theorem conjugatesBy_weylPoint [Module.Finite ℤ X] [Module.IsTorsionFree ℤ X
   have hs : c ∘ₗ (reflection hβ).toAddEquiv.toAddMonoidHom.toIntLinearMap =
       c₀ - (c α / 2) • b := by
     ext χ
-    have hr : c (reflection hβ χ) = c χ - β χ * c α := by simp [reflection_apply]
+    have hr : (c ∘ₗ (reflection hβ).toAddEquiv.toAddMonoidHom.toIntLinearMap) χ =
+        c χ - β χ * c α := by simp [reflection_apply]
     have hv : (c₀ - (c α / 2) • b) χ = c χ - c α / 2 * β χ - c α / 2 * β χ := by simp [hc₀, hb]
-    exact hr.trans (by rw [hv]; ring)
+    rw [hr, hv]
+    ring
   rw [hs]
   clear_value c₀
   conv_lhs => rw [hc]

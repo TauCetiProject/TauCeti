@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Points
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -34,6 +37,9 @@ If `h` is tangent to a torus of `G` and `e` is a root vector of it, these formul
   `IsSl2Triple.adjointRepresentation_weylPoint_f`: the adjoint action of the Weyl element on the
   triple.
 * `IsSl2Triple.conjCocharacter_weylPoint`: the Weyl element inverts the cocharacter of the triple.
+* `IsSl2Triple.weylPoint_symm`, `IsSl2Triple.weylPoint_map` and
+  `IsSl2Triple.weylPoint_adDerivationLieEquiv`: the Weyl elements of the opposite triple, of the
+  image of the triple under a homomorphism of groups, and of a conjugate triple.
 * `IsSl2Triple.adjointRepresentation_mapDomain_sl2CoordinateMap_eq_self`: the image of `SL₂` fixes
   the tangent vectors that commute with the triple.
 
@@ -144,6 +150,78 @@ theorem weylPoint_map {H' : Type u} [CommRing H'] [HopfAlgebra k H'] [Algebra.Fi
       BialgHom.mapDomain ψ.hom t.weylPoint := by
   rw [weylPoint_def, weylPoint_def, t.sl2CoordinateMap_map ψ hψ, CommHopfAlgCat.hom_comp,
     BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- The Weyl element of the `sl₂`-triple transported by the adjoint action of a rational point `g`
+is the conjugate by `g` of the Weyl element of the triple. -/
+theorem weylPoint_adDerivationLieEquiv (t : IsSl2Triple h e f) (g : WithConv (H →ₐ[k] k)) :
+    (t.mapLieEquiv (Derivation.adDerivationLieEquiv k
+      (Derivation.pointInCounitAlgebra k g))).weylPoint = g * t.weylPoint * g⁻¹ := by
+  rw [weylPoint_def, weylPoint_def, ← t.smul_sl2CoordinateMap (H := CommHopfAlgCat.of k H) g]
+  exact CommHopfAlgCat.Hom.mapDomain_smul_apply_self (H := CommHopfAlgCat.of k H) _ g _
+
+omit [Algebra.FiniteType k H] in
+/-- Two homomorphisms from `SL₂` agree on root subgroups `x_ij` and `x_i'j'` if they send the unit
+tangent vectors of these to the same vector, because a homomorphism from `𝔾ₐ` is determined by its
+differential. -/
+private theorem mapDomain_rootSubgroupPoints_eq
+    {φ ψ : CommHopfAlgCat.of k H ⟶ SpecialLinear.coordinateHopfAlgebra k 2}
+    {i j i' j' : Fin 2} {hij : i ≠ j} {hij' : i' ≠ j'}
+    (hφψ : derivationComp (B := k) (φ ≫ SpecialLinear.rootSubgroupCoordinateMap hij).hom
+        ((AdditiveGroup.gaTangentLinearEquiv (R := k)).symm 1) =
+      derivationComp (B := k) (ψ ≫ SpecialLinear.rootSubgroupCoordinateMap hij').hom
+        ((AdditiveGroup.gaTangentLinearEquiv (R := k)).symm 1))
+    (p : WithConv (AdditiveGroup.coordinateHopfAlgebra k →ₐ[k] k)) :
+    BialgHom.mapDomain φ.hom (SpecialLinear.rootSubgroupPoints hij p) =
+      BialgHom.mapDomain ψ.hom (SpecialLinear.rootSubgroupPoints hij' p) := by
+  have h : φ ≫ SpecialLinear.rootSubgroupCoordinateMap hij =
+      ψ ≫ SpecialLinear.rootSubgroupCoordinateMap hij' := by
+    refine CommHopfAlgCat.Hom.eq_of_derivationCompLieHom_eq_of_geometricallyConnected
+      (AdditiveGroup.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k) _ _
+      (LieHom.ext fun d ↦ ?_)
+    rw [derivationCompLieHom_apply, derivationCompLieHom_apply,
+      AdditiveGroup.derivationComp_eq_smul, hφψ, ← AdditiveGroup.derivationComp_eq_smul]
+  rw [← SpecialLinear.mapDomain_rootSubgroupCoordinateMap,
+    ← SpecialLinear.mapDomain_rootSubgroupCoordinateMap, ← MonoidHom.comp_apply,
+    ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← BialgHom.mapDomain_comp,
+    ← CommHopfAlgCat.hom_comp, ← CommHopfAlgCat.hom_comp, h]
+
+/-- **The Weyl element of the opposite triple** `(-h, f, e)` is the inverse of the Weyl element of
+`(h, e, f)`. -/
+theorem weylPoint_symm (t : IsSl2Triple h e f) : t.symm.weylPoint = t.weylPoint⁻¹ := by
+  -- The homomorphisms of the two triples agree on the root subgroups of `SL₂`, after exchanging
+  -- these.
+  have h₁ := mapDomain_rootSubgroupPoints_eq
+    (t.symm.derivationComp_sl2CoordinateMap_rootSubgroup_zero_one.trans
+      t.derivationComp_sl2CoordinateMap_rootSubgroup_one_zero.symm)
+  have h₂ := mapDomain_rootSubgroupPoints_eq
+    (t.symm.derivationComp_sl2CoordinateMap_rootSubgroup_one_zero.trans
+      t.derivationComp_sl2CoordinateMap_rootSubgroup_zero_one.symm)
+  -- Write the matrix and its inverse as products of elements of the root subgroups.
+  let x (c : k) : WithConv (AdditiveGroup.coordinateHopfAlgebra k →ₐ[k] k) :=
+    AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd c)
+  have hx {i j : Fin 2} (hij : i ≠ j) (c : k) :
+      SpecialLinear.pointsMulEquiv (R := k) (A := k) 2
+        (SpecialLinear.rootSubgroupPoints hij (x c)) =
+        Matrix.SpecialLinearGroup.transvection hij c := by
+    rw [SpecialLinear.pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply, toAdd_ofAdd]
+  have hw : SpecialLinear.weylPoint k = SpecialLinear.rootSubgroupPoints zero_ne_one (x (-1)) *
+      SpecialLinear.rootSubgroupPoints one_ne_zero (x 1) *
+      SpecialLinear.rootSubgroupPoints zero_ne_one (x (-1)) := by
+    apply (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).injective
+    rw [map_mul, map_mul, hx, hx, SpecialLinear.pointsMulEquiv_weylPoint,
+      Matrix.SpecialLinearGroup.modularGroup_S_decompose]
+  have hw' : (SpecialLinear.weylPoint k)⁻¹ =
+      SpecialLinear.rootSubgroupPoints one_ne_zero (x (-1)) *
+      SpecialLinear.rootSubgroupPoints zero_ne_one (x 1) *
+      SpecialLinear.rootSubgroupPoints one_ne_zero (x (-1)) := by
+    apply (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).injective
+    rw [map_mul, map_mul, map_inv, hx, hx, SpecialLinear.pointsMulEquiv_weylPoint]
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.adjugate_fin_two, Matrix.SpecialLinearGroup.transvection_coe,
+        Matrix.mul_apply, Matrix.single_apply]
+  rw [weylPoint_def, weylPoint_def, ← map_inv, hw', hw]
+  simp only [map_mul, h₁, h₂]
 
 /-- A tangent vector that commutes with `e` and `f` is fixed by the image of every rational point of
 `SL₂` under the homomorphism of the `sl₂`-triple `(h, e, f)`. -/
