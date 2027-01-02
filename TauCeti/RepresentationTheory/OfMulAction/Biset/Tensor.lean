@@ -28,7 +28,9 @@ When a monoid `G` acts on `X` on the left, commuting with `L`, so that `X` is a 
 `k[X]` a `(k[G], k[L])`-bimodule, `G` acts on `k[X] ⊗_{k[L]} V` through the first factor
 (`Representation.bisetTensor`), and the construction is a functor from representations of `L` to
 representations of `G` (`TauCeti.bisetTensorFunctor`). Induction, inflation and their composites,
-such as Harish-Chandra induction, are functors of this form.
+such as Harish-Chandra induction, are functors of this form. The construction is also functorial in
+the biset: a map of right `L`-sets `X → X'` induces a map `k[X] ⊗_{k[L]} V → k[X'] ⊗_{k[L]} V`, and
+isomorphic `(G, L)`-bisets give isomorphic functors.
 
 ## Main definitions
 
@@ -37,7 +39,11 @@ such as Harish-Chandra induction, are functors of this form.
 * `Representation.bisetTensor G X ρ`: the representation of `G` on `k[X] ⊗_{k[L]} V`.
 * `Representation.IntertwiningMap.bisetTensor G X f`: the map `k[X] ⊗_{k[L]} V → k[X] ⊗_{k[L]} W`
   induced by an intertwining map `f : V → W`.
+* `Representation.bisetTensorMapDomain ρ f hf`: the map `k[X] ⊗_{k[L]} V → k[X'] ⊗_{k[L]} V`
+  induced by a map `f : X → X'` of right `L`-sets.
 * `TauCeti.bisetTensorFunctor k G X`: the functor `k[X] ⊗_{k[L]} -` from `Rep k L` to `Rep k G`.
+* `Representation.bisetTensorCongr`, `TauCeti.bisetTensorFunctorCongr`: the isomorphism
+  `k[X] ⊗_{k[L]} V ≃ k[X'] ⊗_{k[L]} V` induced by an isomorphism `X ≃ X'` of `(G, L)`-bisets.
 
 ## References
 
@@ -181,12 +187,83 @@ theorem IntertwiningMap.bisetTensor_comp {U : Type*} [AddCommGroup U] [Module k 
 
 end Left
 
+/-! ### Maps of bisets -/
+
+section Congr
+
+variable {X X' : Type*} [MulAction Lᵐᵒᵖ X] [MulAction Lᵐᵒᵖ X'] (ρ : Representation k L V)
+
+/-- A map `f : X → X'` of right `L`-sets induces the linear map
+`k[X] ⊗_{k[L]} V → k[X'] ⊗_{k[L]} V`, `[x] ⊗ v ↦ [f x] ⊗ v`. -/
+def bisetTensorMapDomain (f : X → X') (hf : ∀ (l : Lᵐᵒᵖ) x, f (l • x) = l • f x) :
+    (ρ.bisetTprod X).Coinvariants →ₗ[k] (ρ.bisetTprod X').Coinvariants :=
+  Coinvariants.map _ _ ⟨(mapDomainLinearMap k k f).rTensor V, fun l ↦ by ext; simp [hf]⟩
+
+/-- The map induced by `f : X → X'` sends the generator `[x] ⊗ v` to `[f x] ⊗ v`. -/
+@[simp]
+theorem bisetTensorMapDomain_mk_single_tmul (f : X → X')
+    (hf : ∀ (l : Lᵐᵒᵖ) x, f (l • x) = l • f x) (x : X) (r : k) (v : V) :
+    bisetTensorMapDomain ρ f hf (Coinvariants.mk _ (single x r ⊗ₜ v)) =
+      Coinvariants.mk _ (single (f x) r ⊗ₜ v) := by
+  simp [bisetTensorMapDomain]
+
+variable {G : Type*} [Monoid G] [MulAction G X] [SMulCommClass G Lᵐᵒᵖ X] [MulAction G X']
+  [SMulCommClass G Lᵐᵒᵖ X']
+
+/-- An isomorphism `e : X ≃ X'` of `(G, L)`-bisets induces an equivalence
+`k[X] ⊗_{k[L]} V ≃ k[X'] ⊗_{k[L]} V`, `[x] ⊗ v ↦ [e x] ⊗ v`, of representations of `G`. -/
+def bisetTensorCongr (e : X ≃ X') (hG : ∀ (g : G) x, e (g • x) = g • e x)
+    (hL : ∀ (l : Lᵐᵒᵖ) x, e (l • x) = l • e x) :
+    (ρ.bisetTensor G X).Equiv (ρ.bisetTensor G X') :=
+  .mk (.ofLinearMap (bisetTensorMapDomain ρ e hL)
+      (bisetTensorMapDomain ρ e.symm fun l ↦
+        (Function.Semiconj.inverse_left (hL l) e.left_inv e.right_inv).eq)
+      (by ext; simp)
+      (by ext; simp)) fun g ↦ by
+    ext
+    simp [hG]
+
+variable {ρ} {e : X ≃ X'} {hG : ∀ (g : G) x, e (g • x) = g • e x}
+  {hL : ∀ (l : Lᵐᵒᵖ) x, e (l • x) = l • e x}
+
+/-- `Representation.bisetTensorCongr` sends the generator `[x] ⊗ v` to `[e x] ⊗ v`. -/
+@[simp]
+theorem bisetTensorCongr_mk_single_tmul (x : X) (r : k) (v : V) :
+    ρ.bisetTensorCongr e hG hL (Coinvariants.mk _ (single x r ⊗ₜ v)) =
+      Coinvariants.mk _ (single (e x) r ⊗ₜ v) :=
+  bisetTensorMapDomain_mk_single_tmul ρ e hL x r v
+
+/-- The inverse of `Representation.bisetTensorCongr` sends the generator `[x'] ⊗ v` to
+`[e⁻¹ x'] ⊗ v`. -/
+@[simp]
+theorem bisetTensorCongr_symm_mk_single_tmul (x : X') (r : k) (v : V) :
+    (ρ.bisetTensorCongr e hG hL).symm (Coinvariants.mk _ (single x r ⊗ₜ v)) =
+      Coinvariants.mk _ (single (e.symm x) r ⊗ₜ v) :=
+  bisetTensorMapDomain_mk_single_tmul ρ e.symm
+    (fun l ↦ (Function.Semiconj.inverse_left (hL l) e.left_inv e.right_inv).eq) x r v
+
+/-- The equivalence `Representation.bisetTensorCongr` is natural in the representation of `L`. -/
+theorem bisetTensorCongr_bisetTensor_apply {W : Type*} [AddCommGroup W] [Module k W]
+    {σ : Representation k L W} (f : IntertwiningMap ρ σ) (z : (ρ.bisetTprod X).Coinvariants) :
+    σ.bisetTensorCongr e hG hL (f.bisetTensor G X z) =
+      f.bisetTensor G X' (ρ.bisetTensorCongr e hG hL z) := by
+  suffices H : (σ.bisetTensorCongr e hG hL).toLinearMap ∘ₗ (f.bisetTensor G X).toLinearMap =
+      (f.bisetTensor G X').toLinearMap ∘ₗ (ρ.bisetTensorCongr e hG hL).toLinearMap from
+    LinearMap.congr_fun H z
+  ext x v
+  simp
+
+end Congr
+
 end Representation
 
 namespace TauCeti
 
-variable (k : Type u) [CommRing k] (G : Type v) [Monoid G] {L : Type v'} [Group L] (X : Type x)
-  [MulAction Lᵐᵒᵖ X] [MulAction G X] [SMulCommClass G Lᵐᵒᵖ X]
+variable (k : Type u) [CommRing k] (G : Type v) [Monoid G] {L : Type v'} [Group L]
+
+section Functor
+
+variable (X : Type x) [MulAction Lᵐᵒᵖ X] [MulAction G X] [SMulCommClass G Lᵐᵒᵖ X]
 
 /-- For a `(G, L)`-biset `X`, the functor `k[X] ⊗_{k[L]} -` from representations of `L` to
 representations of `G`: tensoring with the permutation bimodule of `X`.
@@ -215,5 +292,45 @@ theorem _root_.Rep.bisetTensorFunctor_obj (M : Rep.{w} k L) :
 theorem _root_.Rep.Hom.bisetTensorFunctor_map {M M' : Rep.{w} k L} (f : M ⟶ M') :
     (bisetTensorFunctor k G X).map f = Rep.ofHom (f.hom.bisetTensor G X) :=
   (rfl)
+
+end Functor
+
+section Congr
+
+variable {X X' : Type x} [MulAction Lᵐᵒᵖ X] [MulAction G X] [SMulCommClass G Lᵐᵒᵖ X]
+  [MulAction Lᵐᵒᵖ X'] [MulAction G X'] [SMulCommClass G Lᵐᵒᵖ X']
+
+/-- An isomorphism of `(G, L)`-bisets `X ≃ X'` induces a natural isomorphism between the functors
+`k[X] ⊗_{k[L]} -` and `k[X'] ⊗_{k[L]} -`. -/
+def bisetTensorFunctorCongr (e : X ≃ X') (hG : ∀ (g : G) x, e (g • x) = g • e x)
+    (hL : ∀ (l : Lᵐᵒᵖ) x, e (l • x) = l • e x) :
+    bisetTensorFunctor.{w} k G (L := L) X ≅ bisetTensorFunctor k G X' :=
+  NatIso.ofComponents (fun M ↦ Rep.mkIso (M.ρ.bisetTensorCongr e hG hL)) fun f ↦ by
+    ext z
+    -- Evaluated at `z`, the naturality square unfolds to the elementwise statement: composition in
+    -- `Rep` is composition of intertwining maps (`Rep.hom_comp`), the components are `Rep.mkIso`
+    -- of the equivalences, and the functors act on `f` by `Rep.Hom.bisetTensorFunctor_map`.
+    exact Representation.bisetTensorCongr_bisetTensor_apply (hG := hG) (hL := hL) f.hom z
+
+variable {k G} {e : X ≃ X'} {hG : ∀ (g : G) x, e (g • x) = g • e x}
+  {hL : ∀ (l : Lᵐᵒᵖ) x, e (l • x) = l • e x}
+
+/-- The components of `TauCeti.bisetTensorFunctorCongr` are the equivalences
+`Representation.bisetTensorCongr`. -/
+@[simp]
+theorem _root_.Rep.bisetTensorFunctorCongr_hom_app (M : Rep.{w} k L) :
+    (bisetTensorFunctorCongr k G e hG hL).hom.app M =
+      (Rep.mkIso (M.ρ.bisetTensorCongr e hG hL)).hom :=
+  (rfl)
+
+/-- The components of the inverse of `TauCeti.bisetTensorFunctorCongr` are the inverses of the
+equivalences `Representation.bisetTensorCongr`. -/
+@[simp]
+theorem _root_.Rep.bisetTensorFunctorCongr_inv_app (M : Rep.{w} k L) :
+    (bisetTensorFunctorCongr k G e hG hL).inv.app M =
+      (Rep.mkIso (M.ρ.bisetTensorCongr e hG hL)).inv :=
+  (rfl)
+
+end Congr
 
 end TauCeti

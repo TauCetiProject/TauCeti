@@ -27,9 +27,13 @@ over `G` of the `(P ⧸ N, G)`-biset `N \ G` (`Subgroup.mk_smul_quotientRightRel
 
 and the bijection is equivariant for the actions above.
 
+The actions on double cosets are defined on representatives, and their laws are those of the actions
+on the balanced product, transferred along this bijection.
+
 For parabolic subgroups `P` and `Q` of a finite reductive group with unipotent radicals `N` and
-`M`, the permutation bimodule of `N \ G / M` gives the composite of Harish-Chandra induction from
-the Levi quotient of `Q` and Harish-Chandra restriction to the Levi quotient of `P`.
+`M`, when the order of `N` is invertible in the coefficient ring, tensoring with the permutation
+bimodule of `N \ G / M` is the composite of Harish-Chandra induction from the Levi quotient of `Q`
+and Harish-Chandra restriction to the Levi quotient of `P`.
 
 ## Main definitions
 
@@ -54,23 +58,21 @@ namespace DoubleCoset
 
 variable {G : Type*} [Group G]
 
-/-! ### The residual actions on double cosets -/
+/-! ### The residual operations on double cosets -/
 
 section Left
 
 variable {P : Subgroup G} (N : Subgroup P) [N.Normal] (K : Subgroup G)
 
-/-- The left action of `P ⧸ N` on the double cosets `N \ G / K`, by `[p] • N g K = N p g K`. -/
-instance instMulActionQuotientQuotientMapSubtype :
-    MulAction (P ⧸ N) (DoubleCoset.Quotient (N.map P.subtype : Set G) K) where
+/-- The left multiplication of the double cosets `N \ G / K` by `P ⧸ N`, by
+`[p] • N g K = N p g K`. -/
+instance instSMulQuotientQuotientMapSubtype :
+    SMul (P ⧸ N) (DoubleCoset.Quotient (N.map P.subtype : Set G) K) where
   smul := Quotient.map₂ (fun p g ↦ (p : G) * g) fun p p' hp g g' hg ↦ by
     obtain ⟨_, ⟨n, hn, rfl⟩, c, hc, rfl⟩ := rel_iff.mp hg
     refine rel_iff.mpr ⟨_, Subgroup.mem_map_of_mem P.subtype (‹N.Normal›.conj_mem _
       (mul_mem (leftRel_apply.mp hp) hn) p), c, hc, ?_⟩
     simp [mul_assoc]
-  one_smul x := Quotient.inductionOn x fun g ↦ congrArg (mk _ K) (one_mul g)
-  mul_smul a b x := QuotientGroup.induction_on a fun p ↦ QuotientGroup.induction_on b fun q ↦
-    Quotient.inductionOn x fun g ↦ congrArg (mk _ K) (mul_assoc (p : G) q g)
 
 variable {N K} in
 /-- The left action of `P ⧸ N` on `N \ G / K` is left multiplication by a representative. -/
@@ -85,22 +87,15 @@ section Right
 
 variable (H : Subgroup G) {Q : Subgroup G} (M : Subgroup Q) [M.Normal]
 
-/-- The right action of `Q ⧸ M` on the double cosets `H \ G / M`, by `H g M · [q] = H g q M`,
-as an action of the opposite group. -/
-instance instMulActionOpQuotientQuotientMapSubtype :
-    MulAction (Q ⧸ M)ᵐᵒᵖ (DoubleCoset.Quotient (H : Set G) (M.map Q.subtype)) where
+/-- The right multiplication of the double cosets `H \ G / M` by `Q ⧸ M`, by
+`H g M · [q] = H g q M`, as a left multiplication by the opposite group. -/
+instance instSMulOpQuotientQuotientMapSubtype :
+    SMul (Q ⧸ M)ᵐᵒᵖ (DoubleCoset.Quotient (H : Set G) (M.map Q.subtype)) where
   smul a := Quotient.map₂ (fun (q : Q) (g : G) ↦ g * (q : G)) (fun q q' hq g g' hg ↦ by
     obtain ⟨c, hc, _, ⟨m, hm, rfl⟩, rfl⟩ := rel_iff.mp hg
     refine rel_iff.mpr ⟨c, hc, _, Subgroup.mem_map_of_mem Q.subtype
       (mul_mem (‹M.Normal›.conj_mem m hm q⁻¹) (leftRel_apply.mp hq)), ?_⟩
     simp [mul_assoc]) a.unop
-  one_smul x := Quotient.inductionOn x fun g ↦ congrArg (mk H _) (mul_one g)
-  mul_smul a b x := by
-    obtain ⟨p, hp⟩ := QuotientGroup.mk_surjective a.unop
-    obtain ⟨q, hq⟩ := QuotientGroup.mk_surjective b.unop
-    obtain rfl : a = op (p : Q ⧸ M) := by rw [hp, op_unop]
-    obtain rfl : b = op (q : Q ⧸ M) := by rw [hq, op_unop]
-    exact Quotient.inductionOn x fun g ↦ congrArg (mk H _) (mul_assoc g (q : G) p).symm
 
 variable {H M} in
 /-- The right action of `Q ⧸ M` on `H \ G / M` is right multiplication by a representative. -/
@@ -108,16 +103,6 @@ variable {H M} in
 theorem op_mk_smul_mk (q : Q) (g : G) :
     op (q : Q ⧸ M) • mk H (M.map Q.subtype) g = mk H (M.map Q.subtype) (g * q) :=
   (rfl)
-
-/-- The left action of `P ⧸ N` and the right action of `Q ⧸ M` on `N \ G / M` commute. -/
-instance {P : Subgroup G} (N : Subgroup P) [N.Normal] :
-    SMulCommClass (P ⧸ N) (Q ⧸ M)ᵐᵒᵖ
-      (DoubleCoset.Quotient (N.map P.subtype : Set G) (M.map Q.subtype)) where
-  smul_comm a b x := by
-    induction b using MulOpposite.rec' with
-    | h b =>
-      exact QuotientGroup.induction_on a fun p ↦ QuotientGroup.induction_on b fun q ↦
-        Quotient.inductionOn x fun g ↦ congrArg (mk _ _) (mul_assoc (p : G) g q).symm
 
 end Right
 
@@ -175,12 +160,16 @@ def bisetProductEquiv :
 
 variable {H K}
 
+/-- `DoubleCoset.bisetProductEquiv` sends the class of the pair `(H g, g' K)` to the double coset
+`H g g' K` of the product of the representatives. -/
 @[simp]
 theorem bisetProductEquiv_mk (g g' : G) :
     bisetProductEquiv H K (TauCeti.BisetProduct.mk G (Quotient.mk'' g) (g' : G ⧸ K)) =
       mk H K (g * g') :=
   TauCeti.BisetProduct.lift_mk _ _ _ _
 
+/-- The inverse of `DoubleCoset.bisetProductEquiv` sends the double coset `H g K` to the class of
+the pair `(H, g K)`. -/
 @[simp]
 theorem bisetProductEquiv_symm_mk (g : G) :
     (bisetProductEquiv H K).symm (mk H K g) =
@@ -225,5 +214,31 @@ theorem bisetProductEquiv_op_smul {Q : Subgroup G} {M : Subgroup Q} [M.Normal] (
               bisetProductEquiv_mk, bisetProductEquiv_mk, op_mk_smul_mk, mul_assoc]
 
 end BisetProduct
+
+/-! ### The residual actions on double cosets -/
+
+section MulAction
+
+variable {P Q : Subgroup G} (N : Subgroup P) [N.Normal] (M : Subgroup Q) [M.Normal]
+  (H K : Subgroup G)
+
+/-- The left action of `P ⧸ N` on the double cosets `N \ G / K`, by `[p] • N g K = N p g K`. -/
+noncomputable instance instMulActionQuotientQuotientMapSubtype :
+    MulAction (P ⧸ N) (DoubleCoset.Quotient (N.map P.subtype : Set G) K) :=
+  (bisetProductEquiv (N.map P.subtype) K).surjective.mulAction _ bisetProductEquiv_smul
+
+/-- The right action of `Q ⧸ M` on the double cosets `H \ G / M`, by `H g M · [q] = H g q M`,
+as an action of the opposite group. -/
+noncomputable instance instMulActionOpQuotientQuotientMapSubtype :
+    MulAction (Q ⧸ M)ᵐᵒᵖ (DoubleCoset.Quotient (H : Set G) (M.map Q.subtype)) :=
+  (bisetProductEquiv H (M.map Q.subtype)).surjective.mulAction _ bisetProductEquiv_op_smul
+
+/-- The left action of `P ⧸ N` and the right action of `Q ⧸ M` on `N \ G / M` commute. -/
+instance : SMulCommClass (P ⧸ N) (Q ⧸ M)ᵐᵒᵖ
+    (DoubleCoset.Quotient (N.map P.subtype : Set G) (M.map Q.subtype)) :=
+  (bisetProductEquiv (N.map P.subtype) (M.map Q.subtype)).surjective.smulCommClass
+    bisetProductEquiv_smul bisetProductEquiv_op_smul
+
+end MulAction
 
 end DoubleCoset

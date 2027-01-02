@@ -22,14 +22,13 @@ naturally in `V`, where `X ×_H Y` is the balanced product `TauCeti.BisetProduct
 the associativity of the tensor product of bimodules, combined with the identification of
 `k[X] ⊗_{k[H]} k[Y]` with `k[X ×_H Y]`. No finiteness is assumed.
 
-It also records that isomorphic bisets give isomorphic functors. The two statements together turn
-an identity between composites of bisets into a natural isomorphism between composites of
-functors such as induction, inflation, restriction and coinvariants.
+Together with the fact that isomorphic bisets give isomorphic functors
+(`TauCeti.bisetTensorFunctorCongr`), this turns an identity between composites of bisets into a
+natural isomorphism between composites of functors such as induction, inflation, restriction and
+coinvariants.
 
 ## Main definitions
 
-* `Representation.bisetTensorCongr`, `TauCeti.bisetTensorFunctorCongr`: the isomorphism
-  `k[X] ⊗_{k[L]} V ≃ k[X'] ⊗_{k[L]} V` induced by an isomorphism `X ≃ X'` of `(G, L)`-bisets.
 * `Representation.bisetTensorCompEquiv`, `TauCeti.bisetTensorFunctorCompIso`: the
   isomorphism `k[X] ⊗_{k[H]} (k[Y] ⊗_{k[L]} V) ≃ k[X ×_H Y] ⊗_{k[L]} V`.
 
@@ -52,70 +51,6 @@ namespace Representation
 variable {k G H L V : Type*} [CommRing k] [Monoid G] [Group H] [Group L] [AddCommGroup V]
   [Module k V]
 
-/-! ### Isomorphic bisets -/
-
-section Congr
-
-variable {X X' : Type*} [MulAction Lᵐᵒᵖ X] [MulAction Lᵐᵒᵖ X'] (ρ : Representation k L V)
-
-/-- A map `f : X → X'` of right `L`-sets induces the linear map
-`k[X] ⊗_{k[L]} V → k[X'] ⊗_{k[L]} V`, `[x] ⊗ v ↦ [f x] ⊗ v`. -/
-private def bisetTensorMapDomain (f : X → X') (hf : ∀ (l : Lᵐᵒᵖ) x, f (l • x) = l • f x) :
-    (ρ.bisetTprod X).Coinvariants →ₗ[k] (ρ.bisetTprod X').Coinvariants :=
-  Coinvariants.map _ _ ⟨(mapDomainLinearMap k k f).rTensor V, fun l ↦ by ext; simp [hf]⟩
-
-private theorem bisetTensorMapDomain_mk_single_tmul (f : X → X')
-    (hf : ∀ (l : Lᵐᵒᵖ) x, f (l • x) = l • f x) (x : X) (r : k) (v : V) :
-    bisetTensorMapDomain ρ f hf (Coinvariants.mk _ (single x r ⊗ₜ v)) =
-      Coinvariants.mk _ (single (f x) r ⊗ₜ v) := by
-  simp [bisetTensorMapDomain]
-
-private theorem symm_smul_of_forall (e : X ≃ X') (hL : ∀ (l : Lᵐᵒᵖ) x, e (l • x) = l • e x)
-    (l : Lᵐᵒᵖ) (x : X') : e.symm (l • x) = l • e.symm x := by
-  rw [e.symm_apply_eq, hL, e.apply_symm_apply]
-
-variable [MulAction G X] [SMulCommClass G Lᵐᵒᵖ X] [MulAction G X'] [SMulCommClass G Lᵐᵒᵖ X']
-
-/-- An isomorphism `e : X ≃ X'` of `(G, L)`-bisets induces an equivalence
-`k[X] ⊗_{k[L]} V ≃ k[X'] ⊗_{k[L]} V`, `[x] ⊗ v ↦ [e x] ⊗ v`, of representations of `G`. -/
-def bisetTensorCongr (e : X ≃ X') (hG : ∀ (g : G) x, e (g • x) = g • e x)
-    (hL : ∀ (l : Lᵐᵒᵖ) x, e (l • x) = l • e x) :
-    (ρ.bisetTensor G X).Equiv (ρ.bisetTensor G X') :=
-  .mk (.ofLinearMap (bisetTensorMapDomain ρ e hL)
-      (bisetTensorMapDomain ρ e.symm (symm_smul_of_forall e hL))
-      (by ext; simp [bisetTensorMapDomain_mk_single_tmul])
-      (by ext; simp [bisetTensorMapDomain_mk_single_tmul])) fun g ↦ by
-    ext
-    simp [bisetTensorMapDomain_mk_single_tmul, hG]
-
-variable {ρ} (e : X ≃ X') (hG : ∀ (g : G) x, e (g • x) = g • e x)
-  (hL : ∀ (l : Lᵐᵒᵖ) x, e (l • x) = l • e x)
-
-@[simp]
-theorem bisetTensorCongr_mk_single_tmul (x : X) (r : k) (v : V) :
-    ρ.bisetTensorCongr e hG hL (Coinvariants.mk _ (single x r ⊗ₜ v)) =
-      Coinvariants.mk _ (single (e x) r ⊗ₜ v) :=
-  bisetTensorMapDomain_mk_single_tmul ρ e hL x r v
-
-@[simp]
-theorem bisetTensorCongr_symm_mk_single_tmul (x : X') (r : k) (v : V) :
-    (ρ.bisetTensorCongr e hG hL).symm (Coinvariants.mk _ (single x r ⊗ₜ v)) =
-      Coinvariants.mk _ (single (e.symm x) r ⊗ₜ v) :=
-  bisetTensorMapDomain_mk_single_tmul ρ e.symm (symm_smul_of_forall e hL) x r v
-
-/-- The equivalence `Representation.bisetTensorCongr` is natural in the representation of `L`. -/
-theorem bisetTensorCongr_bisetTensor_apply {W : Type*} [AddCommGroup W] [Module k W]
-    {σ : Representation k L W} (f : IntertwiningMap ρ σ) (z : (ρ.bisetTprod X).Coinvariants) :
-    σ.bisetTensorCongr e hG hL (f.bisetTensor G X z) =
-      f.bisetTensor G X' (ρ.bisetTensorCongr e hG hL z) := by
-  suffices H : (σ.bisetTensorCongr e hG hL).toLinearMap ∘ₗ (f.bisetTensor G X).toLinearMap =
-      (f.bisetTensor G X').toLinearMap ∘ₗ (ρ.bisetTensorCongr e hG hL).toLinearMap from
-    LinearMap.congr_fun H z
-  ext x v
-  simp
-
-end Congr
-
 /-! ### Composition of bisets -/
 
 section Comp
@@ -133,14 +68,13 @@ private def bisetTensorCompHom :
         bisetTensorMapDomain ρ (TauCeti.BisetProduct.mk H x) fun _ _ ↦ by simp) ∘ₗ
       (coeffLinearEquiv k).toLinearMap)) fun h ↦ by
     ext x y v
-    simp [bisetTensorMapDomain_mk_single_tmul, ← TauCeti.BisetProduct.mk_op_smul]
+    simp [← TauCeti.BisetProduct.mk_op_smul]
 
 private theorem bisetTensorCompHom_mk (x : X) (y : Y) (r s : k) (v : V) :
     bisetTensorCompHom X Y ρ
         (Coinvariants.mk _ (single x r ⊗ₜ Coinvariants.mk (ρ.bisetTprod Y) (single y s ⊗ₜ v))) =
       Coinvariants.mk _ (single (TauCeti.BisetProduct.mk H x y) (r * s) ⊗ₜ v) := by
-  simp [bisetTensorCompHom, bisetTensorMapDomain_mk_single_tmul, ← map_smul,
-    TensorProduct.smul_tmul']
+  simp [bisetTensorCompHom, ← map_smul, TensorProduct.smul_tmul']
 
 /-- The map `k[X ×_H Y] ⊗_{k[L]} V → k[X] ⊗_{k[H]} (k[Y] ⊗_{k[L]} V)`,
 `[⟦x, y⟧] ⊗ v ↦ [x] ⊗ ([y] ⊗ v)`. -/
@@ -188,6 +122,8 @@ def bisetTensorCompEquiv :
 
 variable {G X Y ρ}
 
+/-- `Representation.bisetTensorCompEquiv` sends the generator `[x] ⊗ ([y] ⊗ v)` to
+`[⟦x, y⟧] ⊗ v`. -/
 @[simp]
 theorem bisetTensorCompEquiv_mk (x : X) (y : Y) (r s : k) (v : V) :
     ρ.bisetTensorCompEquiv G X Y
@@ -195,6 +131,8 @@ theorem bisetTensorCompEquiv_mk (x : X) (y : Y) (r s : k) (v : V) :
       Coinvariants.mk _ (single (TauCeti.BisetProduct.mk H x y) (r * s) ⊗ₜ v) :=
   bisetTensorCompHom_mk X Y ρ x y r s v
 
+/-- The inverse of `Representation.bisetTensorCompEquiv` sends the generator `[⟦x, y⟧] ⊗ v` to
+`[x] ⊗ ([y] ⊗ v)`. -/
 @[simp]
 theorem bisetTensorCompEquiv_symm_mk (x : X) (y : Y) (r : k) (v : V) :
     (ρ.bisetTensorCompEquiv G X Y).symm
@@ -225,40 +163,6 @@ namespace TauCeti
 variable (k : Type u) [CommRing k] (G : Type v) [Monoid G] {H : Type v'} [Group H] {L : Type v''}
   [Group L]
 
-section Congr
-
-variable {X X' : Type x} [MulAction Lᵐᵒᵖ X] [MulAction G X] [SMulCommClass G Lᵐᵒᵖ X]
-  [MulAction Lᵐᵒᵖ X'] [MulAction G X'] [SMulCommClass G Lᵐᵒᵖ X']
-
-/-- An isomorphism of `(G, L)`-bisets `X ≃ X'` induces a natural isomorphism between the functors
-`k[X] ⊗_{k[L]} -` and `k[X'] ⊗_{k[L]} -`. -/
-def bisetTensorFunctorCongr (e : X ≃ X') (hG : ∀ (g : G) x, e (g • x) = g • e x)
-    (hL : ∀ (l : Lᵐᵒᵖ) x, e (l • x) = l • e x) :
-    bisetTensorFunctor.{w} k G (L := L) X ≅ bisetTensorFunctor k G X' :=
-  NatIso.ofComponents (fun M ↦ Rep.mkIso (M.ρ.bisetTensorCongr e hG hL)) fun f ↦ by
-    ext z
-    -- Evaluated at `z`, the naturality square unfolds to the elementwise statement: composition in
-    -- `Rep` is composition of intertwining maps (`Rep.hom_comp`), the components are `Rep.mkIso`
-    -- of the equivalences, and the functors act on `f` by `Rep.Hom.bisetTensorFunctor_map`.
-    exact Representation.bisetTensorCongr_bisetTensor_apply e hG hL f.hom z
-
-variable {k G} (e : X ≃ X') (hG : ∀ (g : G) x, e (g • x) = g • e x)
-  (hL : ∀ (l : Lᵐᵒᵖ) x, e (l • x) = l • e x)
-
-@[simp]
-theorem bisetTensorFunctorCongr_hom_app (M : Rep.{w} k L) :
-    (bisetTensorFunctorCongr k G e hG hL).hom.app M =
-      (Rep.mkIso (M.ρ.bisetTensorCongr e hG hL)).hom :=
-  (rfl)
-
-@[simp]
-theorem bisetTensorFunctorCongr_inv_app (M : Rep.{w} k L) :
-    (bisetTensorFunctorCongr k G e hG hL).inv.app M =
-      (Rep.mkIso (M.ρ.bisetTensorCongr e hG hL)).inv :=
-  (rfl)
-
-end Congr
-
 section Comp
 
 variable (X : Type x) [MulAction Hᵐᵒᵖ X] [MulAction G X] [SMulCommClass G Hᵐᵒᵖ X]
@@ -278,14 +182,18 @@ def bisetTensorFunctorCompIso :
 
 variable {k G X Y}
 
+/-- The components of `TauCeti.bisetTensorFunctorCompIso` are the equivalences
+`Representation.bisetTensorCompEquiv`. -/
 @[simp]
-theorem bisetTensorFunctorCompIso_hom_app (M : Rep.{w} k L) :
+theorem _root_.Rep.bisetTensorFunctorCompIso_hom_app (M : Rep.{w} k L) :
     (bisetTensorFunctorCompIso (H := H) k G X Y).hom.app M =
       (Rep.mkIso (M.ρ.bisetTensorCompEquiv G X Y)).hom :=
   (rfl)
 
+/-- The components of the inverse of `TauCeti.bisetTensorFunctorCompIso` are the inverses of the
+equivalences `Representation.bisetTensorCompEquiv`. -/
 @[simp]
-theorem bisetTensorFunctorCompIso_inv_app (M : Rep.{w} k L) :
+theorem _root_.Rep.bisetTensorFunctorCompIso_inv_app (M : Rep.{w} k L) :
     (bisetTensorFunctorCompIso (H := H) k G X Y).inv.app M =
       (Rep.mkIso (M.ρ.bisetTensorCompEquiv G X Y)).inv :=
   (rfl)
