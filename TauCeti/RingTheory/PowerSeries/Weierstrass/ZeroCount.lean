@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.PowerSeries.Weierstrass.DiscPreparation
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Preparation
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.RingTheory.PowerSeries.Active
+import TauCeti.RingTheory.PowerSeries.Convergence
 import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Map
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Strassmann
@@ -100,8 +101,8 @@ boundary zeros.
   degree.
 * `TauCeti.PowerSeries.IsDistinguished.card_zeroMultiset_le`,
   `TauCeti.PowerSeries.IsLowestDominant.card_filter_zeroMultiset_norm_lt_le`: the zero multiset
-  has at most `d` elements, and at most `l` of its elements lie in the open disc. The second bound
-  does not ask `f` to be restricted at `r`.
+  has at most `d` elements, and at most `l` of its elements lie in the open disc. Neither bound
+  asks `f` to be restricted at `r`.
 * `TauCeti.PowerSeries.IsDistinguished.card_zeroMultiset_eq_of_splits`,
   `TauCeti.PowerSeries.IsLowestDominant.card_filter_zeroMultiset_norm_lt_eq_of_splits` and
   `TauCeti.PowerSeries.card_filter_zeroMultiset_norm_eq_eq_of_splits`: at a radius `r ≥ 0`, if a
@@ -551,11 +552,9 @@ theorem _root_.PowerSeries.IsRestricted.filter_zeroMultiset_eq {s : ℝ} (hfs : 
   rw [Multiset.count_filter_of_pos (p := (‖·‖ ≤ r)) hx,
     hfs.order_taylor_eq_count_zeroMultiset hf0 (hx.trans hrs)]
 
-/-- **At most `d` zeros in the closed disc.** Let `f` be a power series over an ultrametric
-normed field, restricted at `r` and distinguished of degree `d` there. In any complete normed
-field extension, the zeros of `f` in the closed disc of radius `r`, counted with multiplicity,
-number at most `d`. -/
-theorem IsDistinguished.card_zeroMultiset_le (hd : IsDistinguished r d f)
+/-- The case of `TauCeti.PowerSeries.IsDistinguished.card_zeroMultiset_le` in which `f` is
+restricted at `r`. -/
+private theorem IsDistinguished.card_zeroMultiset_le_of_isRestricted (hd : IsDistinguished r d f)
     (hfr : f.IsRestricted r) : (f.zeroMultiset r L).card ≤ d := by
   rcases lt_or_ge r 0 with hr | hr
   · simp [_root_.PowerSeries.zeroMultiset_eq_zero_of_neg hr]
@@ -638,10 +637,77 @@ theorem IsLowestDominant.card_filter_zeroMultiset_norm_lt_le (hl : IsLowestDomin
       (fun z hz ↦ (Multiset.mem_filter.mp hz).2) fun y hy ↦ ?_
     rw [Multiset.count_filter_of_pos (p := (‖·‖ ≤ s)) hy,
       _root_.PowerSeries.order_taylor_eq_count_zeroMultiset_of_ne_zero hZne (hy.trans hsr.le)]
-  refine le_trans (Multiset.card_le_card ?_) (hd.card_zeroMultiset_le (L := L) hfs)
+  refine le_trans (Multiset.card_le_card ?_) (hd.card_zeroMultiset_le_of_isRestricted (L := L) hfs)
   rw [hmul]
   exact Multiset.le_filter.mpr ⟨Multiset.filter_le _ _,
     fun y hy ↦ (hZs y (Multiset.mem_toFinset.mpr hy)).le⟩
+
+/-- If `f` is distinguished but not restricted at `r`, its zero multiset on the closed disc of
+radius `r` has no point on the sphere. At every point of the sphere the series `f` diverges, so
+that its totalized value is `0`; if one of these points were recorded, all of them would be, and
+there are infinitely many. -/
+private theorem IsDistinguished.norm_lt_of_mem_zeroMultiset (hd : IsDistinguished r d f)
+    (hfr : ¬f.IsRestricted r) {z : L} (hz : z ∈ f.zeroMultiset r L) : ‖z‖ < r := by
+  classical
+  have : IsUltrametricDist L := .of_normedAlgebra K
+  refine (_root_.PowerSeries.norm_le_of_mem_zeroMultiset hz).lt_of_ne fun hzr ↦ ?_
+  -- Every point of the sphere is recorded.
+  have hmem (x : L) (hx : ‖x‖ = r) : x ∈ f.zeroMultiset r L := by
+    have h0 : (_root_.PowerSeries.map (algebraMap K L) f).evalAt x = 0 := by
+      rw [_root_.PowerSeries.evalAt_map_algebraMap, _root_.PowerSeries.evalAt_def]
+      exact tsum_eq_zero_of_not_summable fun h ↦
+        hfr (hx ▸ _root_.PowerSeries.summable_smul_pow_iff_isRestricted.mp h)
+    rw [← Multiset.count_ne_zero, ← Nat.cast_ne_zero (R := ℕ∞),
+      ← _root_.PowerSeries.order_taylor_eq_count_zeroMultiset_of_ne_zero
+        (fun h ↦ by simp [h] at hz) hx.le,
+      _root_.PowerSeries.order_ne_zero_iff_constCoeff_eq_zero,
+      _root_.PowerSeries.constantCoeff_taylor, h0]
+  -- A nonzero term past the degree `d` is strictly smaller than the term of degree `d`, so some
+  -- `u : L` has `0 < ‖u‖ < 1`.
+  obtain ⟨m, hdm, hm⟩ : ∃ m, d < m ∧ f.coeff m ≠ 0 := by
+    by_contra! h
+    refine hfr ((_root_.PowerSeries.isRestricted_iff' _ _).mpr ?_)
+    exact tendsto_const_nhds.congr' ((eventually_gt_atTop d).mono fun m hm ↦ by simp [h m hm])
+  have hr0 : 0 < r := hzr ▸ norm_pos_iff.mpr fun h ↦
+    hfr (by rw [← hzr, h, norm_zero]; exact _root_.PowerSeries.isRestricted_zero_radius f)
+  have hlt : ‖f.coeff m‖ * r ^ m < ‖f.coeff d‖ * r ^ d :=
+    (hd.norm_coeff_mul_pow_lt m hdm).trans_eq hd.norm_coeff_mul_pow_eq.symm
+  have hpos : 0 < ‖f.coeff m‖ * r ^ m := mul_pos (norm_pos_iff.mpr hm) (pow_pos hr0 m)
+  set u : L := f.coeff m • z ^ m / f.coeff d • z ^ d with hu
+  have hun : ‖u‖ = ‖f.coeff m‖ * r ^ m / (‖f.coeff d‖ * r ^ d) := by
+    simp [hu, norm_smul, hzr]
+  have hu0 : 0 < ‖u‖ := hun ▸ div_pos hpos (hpos.trans hlt)
+  have hu1 : ‖u‖ < 1 := hun ▸ (div_lt_one (hpos.trans hlt)).mpr hlt
+  -- The points `z * (1 + u ^ (n + 1))` of the sphere are pairwise distinct.
+  have hinj : Function.Injective fun n : ℕ ↦ z * (1 + u ^ (n + 1)) := fun i j hij ↦ by
+    have hz0 : z ≠ 0 := norm_pos_iff.mp (hzr ▸ hr0)
+    have h := congrArg norm (add_left_cancel (mul_left_cancel₀ hz0 hij))
+    rw [norm_pow, norm_pow] at h
+    exact Nat.succ_injective (pow_right_injective₀ hu0 hu1.ne h)
+  refine Set.infinite_of_injective_forall_mem hinj (fun n ↦ ?_)
+    (f.zeroMultiset r L).toFinset.finite_toSet
+  have hn : ‖u ^ (n + 1)‖ < 1 := by
+    rw [norm_pow]; exact pow_lt_one₀ hu0.le hu1 n.succ_ne_zero
+  refine Multiset.mem_toFinset.mpr (hmem _ ?_)
+  rw [norm_mul, hzr, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm (by simpa using hn.ne'),
+    norm_one, max_eq_left hn.le, mul_one]
+
+/-- **At most `d` zeros in the closed disc.** Let `f` be a power series over an ultrametric
+normed field, distinguished of degree `d` at `r`. In any complete normed field extension, the zero
+multiset of `f` on the closed disc of radius `r` has at most `d` elements. The series need not be
+restricted at `r` itself. -/
+theorem IsDistinguished.card_zeroMultiset_le (hd : IsDistinguished r d f) :
+    (f.zeroMultiset r L).card ≤ d := by
+  classical
+  by_cases hfr : f.IsRestricted r
+  · exact hd.card_zeroMultiset_le_of_isRestricted hfr
+  -- All recorded points lie in the open disc, and the first dominant degree is at most `d`.
+  have hex : ∃ i, ‖f.coeff i‖ * r ^ i = f.gaussNorm norm r := ⟨d, hd.norm_coeff_mul_pow_eq⟩
+  have hl : IsLowestDominant r (Nat.find hex) f :=
+    ⟨hd.gaussNorm_pos, Nat.find_spec hex, fun m hm ↦
+      (_root_.PowerSeries.le_gaussNorm norm r f hd.hasGaussNorm m).lt_of_ne (Nat.find_min hex hm)⟩
+  rw [← Multiset.filter_eq_self.mpr fun z hz ↦ hd.norm_lt_of_mem_zeroMultiset hfr hz]
+  exact hl.card_filter_zeroMultiset_norm_lt_le.trans (Nat.find_le hd.norm_coeff_mul_pow_eq)
 
 variable [IsAlgClosed L]
 

@@ -204,7 +204,7 @@ variable {L : Type*} [NormedField L] [NormedAlgebra ℚ_[p] L] [CompleteSpace L]
 `1`: its last active index at the unit radius is `0`. -/
 theorem zeroMultiset_ceilSqrtSeries : (ceilSqrtSeries p).zeroMultiset 1 L = 0 :=
   Multiset.card_eq_zero.mp <| Nat.le_zero.mp <|
-    isDistinguished_ceilSqrtSeries.card_zeroMultiset_le isRestricted_one_ceilSqrtSeries
+    isDistinguished_ceilSqrtSeries.card_zeroMultiset_le
 
 /-! ### The series with one boundary zero -/
 
