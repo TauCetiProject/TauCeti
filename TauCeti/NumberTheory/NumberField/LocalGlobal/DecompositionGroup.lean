@@ -21,6 +21,7 @@ import TauCeti.NumberTheory.NumberField.Frobenius.FixedField.Inertia
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 
 /-!
 # The decomposition group acts on the completion
@@ -181,6 +182,28 @@ theorem mem_stabilizer_asIdeal_iff_forall_valuation_eq {σ : L ≃ₐ[K] L}
       ∀ x, w.valuation L (σ x) = w.valuation L x := by
   rw [← stabilizer_eq_stabilizer_asIdeal, MulAction.mem_stabilizer_iff, eq_comm,
     eq_smul_iff_forall_valuation_eq]
+
+open Classical in
+/-- If `a` generates the `n`th power of the prime ideal `w.asIdeal`, the valuation of
+its conjugate by `σ` at `w` is `WithZero.exp (-(n : ℤ))` when `σ` stabilizes that ideal
+and is one otherwise. -/
+theorem valuation_algEquiv_algebraMap_eq_ite_of_span_singleton_eq_pow
+    {k L : Type*} [Field k] [Field L] [NumberField L] [Algebra k L]
+    (w : HeightOneSpectrum (𝓞 L)) {a : 𝓞 L} {n : ℕ}
+    (ha : Ideal.span {a} = w.asIdeal ^ n) (σ : L ≃ₐ[k] L) :
+    w.valuation L (σ (algebraMap (𝓞 L) L a)) =
+      if σ ∈ MulAction.stabilizer (L ≃ₐ[k] L) w.asIdeal
+      then WithZero.exp (-(n : ℤ)) else 1 := by
+  classical
+  have he : σ⁻¹ • w = w ↔ σ ∈ MulAction.stabilizer (L ≃ₐ[k] L) w.asIdeal := by
+    rw [← stabilizer_eq_stabilizer_asIdeal, MulAction.mem_stabilizer_iff, inv_smul_eq_iff,
+      eq_comm]
+  rw [valuation_apply_eq_of_asIdeal_eq_smul σ (w := σ⁻¹ • w)
+    (w' := w) (by rw [asIdeal_smul, smul_inv_smul]), valuation_of_algebraMap]
+  split_ifs with h
+  · rw [he.mpr h]
+    exact w.intValuation_eq_exp_neg_of_span_singleton_eq_pow ha
+  · exact (σ⁻¹ • w).intValuation_eq_one_of_span_singleton_eq_pow (fun h' ↦ h (he.mp h')) ha
 
 variable (K) in
 /-- The isomorphism `L_{σ⁻¹ • w} ≃+* L_w` of completions extending an automorphism `σ` of `L/K`. -/

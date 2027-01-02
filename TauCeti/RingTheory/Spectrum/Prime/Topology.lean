@@ -144,8 +144,8 @@ end RingHom
 
 namespace PrimeSpectrum
 
-/-- A family of homomorphisms to a domain gives a dense family of prime kernels if the
-only element vanishing at every homomorphism is zero. -/
+/-- A family of homomorphisms from a commutative semiring to a common domain gives a
+dense family of prime kernels if the only element killed by every homomorphism is zero. -/
 theorem denseRange_comap_bot_of_forall_map_eq_zero
     {ι R K : Type*} [CommSemiring R] [CommSemiring K] [IsDomain K] (f : ι → R →+* K)
     (h : ∀ a : R, (∀ i, f i a = 0) → a = 0) :

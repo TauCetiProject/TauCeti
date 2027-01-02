@@ -45,10 +45,7 @@ theorem characterValue_pointsBaseChange_galoisNorm_pointOfCocharacter
       rw [GroupLike.val_characterValue, val_splitPointsMulEquiv_apply]
       simp [AlgHom.pointsBaseChange_def]
     _ = _ := by
-      -- Both maps use the underlying algebra map from k to L.
-      have hmap : Algebra.ofId k L = IsScalarTower.toAlgHom k k L :=
-        AlgHom.ext fun _ ↦ rfl
-      rw [hmap, mapValue_galoisNorm, map_prod, _root_.prod_apply]
+      rw [← IsScalarTower.toAlgHom_eq_ofId k L, mapValue_galoisNorm, map_prod, _root_.prod_apply]
       apply Finset.prod_congr rfl
       intro σ _
       rw [AlgHom.restrictScalars_self]
@@ -57,10 +54,10 @@ theorem characterValue_pointsBaseChange_galoisNorm_pointOfCocharacter
       -- The restricted automorphism has the same underlying map on units.
       rfl
 
-/-- For a cocommutative Hopf algebra split by the finite Galois number field `L`,
-the Galois norm of a cocharacter point is a `p`-unit if its parameter is the image of
-an integer of `L` dividing a power of the prime `p`. -/
-theorem isPrimeUnit_galoisNorm_pointOfCocharacter_of_dvd_natCast_pow
+/-- Let a cocommutative Hopf algebra over `ℚ` split over the Galois number field `L`.
+If `p` is prime and `u` is the image of an integer `a` of `L` dividing `p ^ n`, the Galois
+norm of the cocharacter point with parameter `u` is a `p`-unit. -/
+theorem isPrimeUnit_galoisNorm_pointOfCocharacter_of_dvd_natCast_pow_of_eq_algebraMap
     {L H : Type*} [Field L] [NumberField L] [IsGalois ℚ L]
     [CommRing H] [HopfAlgebra ℚ H] [Coalgebra.IsCocomm ℚ H]
     (hsplit : SplitsOver ℚ L H) (p : ℕ) [Fact p.Prime] {a : 𝓞 L} {n : ℕ}

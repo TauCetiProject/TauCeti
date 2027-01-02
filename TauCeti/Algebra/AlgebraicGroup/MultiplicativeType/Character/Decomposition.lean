@@ -27,8 +27,9 @@ namespace TauCeti.MultiplicativeType
 variable {k L H : Type*} [Field k] [NumberField k] [Field L] [NumberField L] [Algebra k L]
   [CommRing H] [HopfAlgebra k H]
 
-/-- If the group splits over the completion at `v` and `w` lies above `v`, every
-character defined over `L` is fixed by automorphisms stabilizing `w`. -/
+/-- Let `L/k` be a number field extension and let `w` lie above `v`. If the group over
+`k` splits over the completion at `v`, every character defined over `L` is fixed by
+`k`-automorphisms of `L` stabilizing `w`. -/
 theorem smul_characterGroup_eq_self_of_splitsOver_adicCompletion
     {v : HeightOneSpectrum (𝓞 k)} {w : HeightOneSpectrum (𝓞 L)}
     [w.asIdeal.LiesOver v.asIdeal] (hv : SplitsOver k (v.adicCompletion k) H)
@@ -51,8 +52,9 @@ theorem smul_characterGroup_eq_self_of_splitsOver_adicCompletion
     Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq] using
     congrArg (GroupLike.val (R := E) (A := E ⊗[k] H)) he
 
-/-- If the group splits over `ℚ_[p]` for a prime `p` and `w` lies over `p`, every
-character defined over `L` is fixed by automorphisms stabilizing `w`. -/
+/-- Let `L` be a number field and let `w` lie above the prime `p`. If the group over
+`ℚ` splits over `ℚ_[p]`, every character defined over `L` is fixed by
+`ℚ`-automorphisms of `L` stabilizing `w`. -/
 theorem smul_characterGroup_eq_self_of_splitsOver_padic
     {L H : Type*} [Field L] [NumberField L] [CommRing H] [HopfAlgebra ℚ H]
     (p : ℕ) [Fact p.Prime] (w : HeightOneSpectrum (𝓞 L))

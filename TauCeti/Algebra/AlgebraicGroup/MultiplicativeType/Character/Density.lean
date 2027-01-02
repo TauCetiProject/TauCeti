@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
+import Mathlib.Algebra.Module.NatInt
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # Character separation and vanishing
 
-A subgroup of rational points of a group of multiplicative type is dense when each
-nonidentity character over a splitting extension takes a value different from one
-on the subgroup.
+Regular functions on a group of multiplicative type are detected by a subgroup of
+rational points when each nonidentity character over a splitting extension takes a value
+different from one on the subgroup.
 -/
 
 public section
@@ -23,10 +24,12 @@ open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
 
-/-- If the group splits over `L` and every nonidentity character over `L` takes a value
-other than one on the subgroup `S`, a regular function vanishing on `S` is zero. -/
+/-- Let the group over the field `k` split over the domain extension `L`. If every
+nonidentity character over `L` takes a value other than one on the subgroup `S` of `k`-points,
+a regular function vanishing on `S` is zero. -/
 theorem eq_zero_of_forall_apply_eq_zero_of_character_separation
-    {k L H : Type*} [Field k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
+    {k L H : Type*} [Field k] [CommRing L] [IsDomain L] [Algebra k L]
+    [CommSemiring H] [HopfAlgebra k H]
     (hsplit : SplitsOver k L H) (S : Subgroup (WithConv (H →ₐ[k] k)))
     (hsep : ∀ χ : CharacterGroup k L H, χ ≠ 1 → ∃ b : S,
       χ.characterValue L (AlgHom.pointsBaseChange L b.val) ≠ 1)
@@ -64,6 +67,8 @@ theorem eq_zero_of_forall_apply_eq_zero_of_character_separation
     simpa [Finsupp.linearCombination_linear_comp, F] using hz
   have ht : (1 ⊗ₜ[k] f : L ⊗[k] H) = 0 := by
     simpa [haz] using ha.symm
+  -- Over the field k, the semimodule H has an additive group structure and is flat.
+  let _ : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
   exact Algebra.TensorProduct.includeRight_injective
     (R := k) (A := L) (B := H) (algebraMap k L).injective <| by
     simpa only [map_zero, Algebra.TensorProduct.includeRight_apply] using ht

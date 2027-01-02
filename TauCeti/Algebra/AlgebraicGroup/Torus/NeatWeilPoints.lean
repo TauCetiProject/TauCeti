@@ -17,7 +17,6 @@ import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Density
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.GaloisNorm
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
-import TauCeti.NumberTheory.NumberField.LocalGlobal.PrimePowerGenerator
 import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.NumberTheory.NumberField.ClassNumber
 
@@ -148,7 +147,8 @@ private theorem exists_primeWeilPoint_characterValue_pow_ne_one
   refine ⟨galoisNorm ℚ (pointOfCocharacter hsplit u (.ofAdd ν)), ?_, ?_⟩
   · exact (isPrimeWeilPoint_iff_isPrimeUnit_of_multiplicativeType
       (hT.multiplicativeType ℚ H) hc hS).2
-      (isPrimeUnit_galoisNorm_pointOfCocharacter_of_dvd_natCast_pow hsplit p hadiv u hu ν)
+      (isPrimeUnit_galoisNorm_pointOfCocharacter_of_dvd_natCast_pow_of_eq_algebraMap
+        hsplit p hadiv u hu ν)
   · exact characterValue_pow_galoisNorm_pointOfCocharacter_ne_one p hsplit hlocal w
       (classNumber_pos L) ha u hu ν χ hν m hm
 
