@@ -10,17 +10,17 @@ public import TauCeti.Probability.StochasticOrder.Convex
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
-import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.TruncatedMoment
-import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.OptimalTransport.Compactness
 import TauCeti.MeasureTheory.OptimalTransport.Disintegration
 import TauCeti.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Probability.StochasticOrder.MeanPooling
-import TauCeti.Probability.StochasticOrder.Strassen
+import TauCeti.Probability.StochasticOrder.Strassen.Basic
 
 /-!
 # Strassen's theorem for the convex order on the line
@@ -60,12 +60,34 @@ limit coupling is the kernel sought.
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter Set
+open MeasureTheory MeasureTheory.Measure ProbabilityTheory Filter Set
 open scoped Topology BoundedContinuousFunction
 
 namespace TauCeti
 
 variable {μ ν : Measure ℝ}
+
+/-- The increment of a coupling with integrable marginals is integrable, and its integral
+against a test function of the first coordinate can be computed fibrewise. -/
+private theorem integral_mul_sub_compProd {κ : Kernel ℝ ℝ}
+    (hπ : IsCoupling (μ ⊗ₘ κ) μ ν) (hμ : Integrable id μ) (hν : Integrable id ν) :
+    Integrable (fun z : ℝ × ℝ ↦ z.2 - z.1) (μ ⊗ₘ κ) ∧
+      ∀ g : ℝ →ᵇ ℝ, ∫ z, g z.1 * (z.2 - z.1) ∂(μ ⊗ₘ κ) =
+        ∫ x, g x * ∫ y, (y - x) ∂κ x ∂μ := by
+  have hi : Integrable (fun z : ℝ × ℝ ↦ z.2 - z.1) (μ ⊗ₘ κ) :=
+    (hπ.measurePreserving_snd.integrable_comp_of_integrable hν).sub
+      (hπ.measurePreserving_fst.integrable_comp_of_integrable hμ)
+  refine ⟨hi, fun g ↦ ?_⟩
+  have hg : Integrable (fun z : ℝ × ℝ ↦ g z.1 * (z.2 - z.1)) (μ ⊗ₘ κ) :=
+    hi.bdd_mul (c := ‖g‖) (by fun_prop) (ae_of_all _ fun z ↦ g.norm_coe_le_norm z.1)
+  by_cases h : μ = 0
+  · simp [h]
+  have hne : μ ⊗ₘ κ ≠ 0 := fun he ↦ h (by rw [← hπ.fst_eq, he]; simp)
+  have : SFinite μ := Classical.byContradiction fun hn ↦ hne (compProd_of_not_sfinite μ κ hn)
+  have : IsSFiniteKernel κ :=
+    Classical.byContradiction fun hn ↦ hne (compProd_of_not_isSFiniteKernel μ κ hn)
+  rw [Measure.integral_compProd hg]
+  simp only [integral_const_mul]
 
 /-- If the convex order holds between laws carried by a compact set, there is a coupling `π` of
 them with `∫ (y - x) g(x) dπ = 0` for every bounded continuous `g`. -/
@@ -74,25 +96,18 @@ private theorem ConvexOrderLE.exists_isCoupling_of_isCompact [IsProbabilityMeasu
     (hμK : μ Kᶜ = 0) (hνK : ν Kᶜ = 0) :
     ∃ π : ProbabilityMeasure (ℝ × ℝ), IsCoupling π.toMeasure μ ν ∧
       ∀ g : ℝ →ᵇ ℝ, ∫ z, g z.1 * (z.2 - z.1) ∂π.toMeasure = 0 := by
-  have hint {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ : ρ Kᶜ = 0) {ψ : ℝ → ℝ}
-      (hψ : Continuous ψ) : Integrable ψ ρ := by
-    have := hψ.continuousOn.integrableOn_compact (μ := ρ) hK
-    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hρ)] at this
   obtain ⟨κ, hκ, hν, -, hmean⟩ := exists_dilation_of_convexOrder hK μ ν hμK hνK
-    fun ψ hψ hc ↦ h.integral_le hψ (hint hμK hc) (hint hνK hc)
+    fun ψ hψ hc ↦ h.integral_le hψ
+      (integrable_of_continuousOn_of_measure_compl_eq_zero hK hμK hc.continuousOn)
+      (integrable_of_continuousOn_of_measure_compl_eq_zero hK hνK hc.continuousOn)
   have hπ : IsCoupling (μ ⊗ₘ κ) μ ν := (isCoupling_compProd_iff μ κ).2 hν.symm
   refine ⟨⟨μ ⊗ₘ κ, inferInstance⟩, hπ, fun g ↦ ?_⟩
-  have h1 : Integrable (fun z : ℝ × ℝ ↦ z.1) (μ ⊗ₘ κ) :=
-    hπ.measurePreserving_fst.integrable_comp_of_integrable h.integrable_left
-  have h2 : Integrable (fun z : ℝ × ℝ ↦ z.2) (μ ⊗ₘ κ) :=
-    hπ.measurePreserving_snd.integrable_comp_of_integrable h.integrable_right
-  have hg : Integrable (fun z : ℝ × ℝ ↦ g z.1 * (z.2 - z.1)) (μ ⊗ₘ κ) :=
-    (h2.sub h1).bdd_mul (c := ‖g‖) (by fun_prop) (ae_of_all _ fun z ↦ g.norm_coe_le_norm z.1)
-  rw [ProbabilityMeasure.coe_mk, Measure.integral_compProd hg]
+  rw [ProbabilityMeasure.coe_mk, (integral_mul_sub_compProd hπ h.integrable_left
+    h.integrable_right).2 g]
   refine integral_eq_zero_of_ae ?_
   have hκi := Measure.ae_integrable_of_integrable_comp (hν ▸ h.integrable_right)
   filter_upwards [hmean, hκi] with x hx hix
-  rw [integral_const_mul, integral_sub (f := fun y ↦ y) hix (integrable_const x), hx]
+  rw [integral_sub (f := fun y ↦ y) hix (integrable_const x), hx]
   simp
 
 /-- The convex order orders the integrals of the convex functions `(|x| - K)⁺`, `K ≥ 0`. -/
@@ -106,54 +121,6 @@ private theorem ConvexOrderLE.lintegral_abs_sub_le (h : ConvexOrderLE μ ν) {K 
   rw [← ofReal_integral_eq_lintegral_ofReal hμ h0, ← ofReal_integral_eq_lintegral_ofReal hν h0]
   exact ENNReal.ofReal_le_ofReal (h.integral_le hconv hμ hν)
 
-/-- If the integrals of `(|z.1| - K)⁺` and `(|z.2| - K)⁺` under `π` are at most the one of
-`(|y| - K)⁺` under `ν`, truncating both coordinates to `[-K, K]` changes `∫ (y - x) g(x) dπ` by at
-most `2 ‖g‖ ∫ (|y| - K)⁺ dν`. -/
-private theorem abs_integral_mul_sub_le {π : Measure (ℝ × ℝ)} (hν : Integrable id ν) {K : ℝ}
-    (hK : 0 ≤ K) (h₁ : ∫⁻ z, ENNReal.ofReal (max (|z.1| - K) 0) ∂π ≤
-      ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν)
-    (h₂ : ∫⁻ z, ENNReal.ofReal (max (|z.2| - K) 0) ∂π ≤
-      ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν) (g : ℝ →ᵇ ℝ) :
-    |∫ z, g z.1 * (z.2 - z.1) ∂π -
-        ∫ z, g z.1 * (max (-K) (min K z.2) - max (-K) (min K z.1)) ∂π| ≤
-      2 * ‖g‖ * ∫ y, max (|y| - K) 0 ∂ν := by
-  have hKν := Integrable.max_abs_sub (g := fun x ↦ x) hν hK
-  have h0 : 0 ≤ ∫ y, max (|y| - K) 0 ∂ν := integral_nonneg fun _ ↦ le_max_right _ _
-  have key {f : ℝ × ℝ → ℝ} (hf : Continuous f) (h : ∫⁻ z, ENNReal.ofReal (max (|f z| - K) 0) ∂π ≤
-      ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν) : Integrable (fun z ↦ max (|f z| - K) 0) π ∧
-        ∫ z, max (|f z| - K) 0 ∂π ≤ ∫ y, max (|y| - K) 0 ∂ν := by
-    have hi : Integrable (fun z ↦ max (|f z| - K) 0) π :=
-      (lintegral_ofReal_ne_top_iff_integrable (by fun_prop) (ae_of_all _ fun _ ↦
-        le_max_right _ _)).1 (ne_top_of_le_ne_top hKν.lintegral_lt_top.ne h)
-    rw [← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ fun _ ↦ le_max_right _ _),
-      ← ofReal_integral_eq_lintegral_ofReal hKν (ae_of_all _ fun _ ↦ le_max_right _ _),
-      ENNReal.ofReal_le_ofReal_iff h0] at h
-    exact ⟨hi, h⟩
-  obtain ⟨e1, l1⟩ := key continuous_fst h₁
-  obtain ⟨e2, l2⟩ := key continuous_snd h₂
-  have hle (z : ℝ × ℝ) : ‖g z.1 * (z.2 - z.1) -
-      g z.1 * (max (-K) (min K z.2) - max (-K) (min K z.1))‖ ≤
-        ‖g‖ * (max (|z.2| - K) 0 + max (|z.1| - K) 0) := by
-    rw [← mul_sub, norm_mul, sub_sub_sub_comm]
-    exact mul_le_mul (g.norm_coe_le_norm _)
-      ((abs_sub _ _).trans (add_le_add (abs_sub_max_min_le K _) (abs_sub_max_min_le K _)))
-      (norm_nonneg _) (norm_nonneg _)
-  have hbd : Integrable (fun z : ℝ × ℝ ↦
-      ‖g‖ * (max (|z.2| - K) 0 + max (|z.1| - K) 0)) π := (e2.add e1).const_mul ‖g‖
-  have hd : Integrable (fun z : ℝ × ℝ ↦ g z.1 * (z.2 - z.1) -
-      g z.1 * (max (-K) (min K z.2) - max (-K) (min K z.1))) π :=
-    hbd.mono' (by fun_prop) (ae_of_all _ hle)
-  by_cases hi : Integrable (fun z : ℝ × ℝ ↦ g z.1 * (z.2 - z.1)) π
-  · rw [← integral_sub hi ((hi.sub hd).congr (.of_forall fun z ↦ sub_sub_cancel _ _)),
-      ← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le hbd (ae_of_all _ hle)).trans ?_
-    rw [integral_const_mul, integral_add e2 e1, two_mul, add_mul, ← mul_add]
-    gcongr
-  · -- The two integrals exist together.
-    rw [integral_undef hi, integral_undef fun h ↦ hi ((hd.add h).congr
-      (.of_forall fun z ↦ sub_add_cancel _ _)), sub_zero, abs_zero]
-    positivity
-
 /-- **Weak convergence of couplings with uniformly small tails.** Let `πᵢ → π` weakly, and let the
 integrals of `(|z.1| - K)⁺` and `(|z.2| - K)⁺` under every `πᵢ` be at most the one of `(|y| - K)⁺`
 under a measure `ν` with finite first moment. Then `∫ (y - x) g(x) dπᵢ → ∫ (y - x) g(x) dπ`. -/
@@ -166,48 +133,43 @@ private theorem tendsto_integral_mul_sub {ι : Type*} {l : Filter ι} (hν : Int
       ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν) (g : ℝ →ᵇ ℝ) :
     Tendsto (fun i ↦ ∫ z, g z.1 * (z.2 - z.1) ∂(πs i).toMeasure) l
       (𝓝 (∫ z, g z.1 * (z.2 - z.1) ∂π.toMeasure)) := by
-  rcases l.eq_or_neBot with rfl | _
-  · exact tendsto_bot
-  -- The bounds on the tails pass to the limit.
-  have hfatou {f : ℝ × ℝ → ℝ} (hf : Continuous f) {K : ℝ}
-      (h : ∀ i, ∫⁻ z, ENNReal.ofReal (max (|f z| - K) 0) ∂(πs i).toMeasure ≤
-        ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν) :
-      ∫⁻ z, ENNReal.ofReal (max (|f z| - K) 0) ∂π.toMeasure ≤
-        ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν :=
-    (Measure.lintegral_le_liminf_lintegral_of_forall_isOpen_le_liminf (fun _ hU ↦
-      ProbabilityMeasure.le_liminf_measure_open_of_tendsto hlim hU) (by fun_prop)).trans
-        (liminf_le_of_frequently_le' (.of_forall h))
+  refine tendsto_integral_of_forall_exists_lintegral_max_abs_sub_le
+    (f := fun z : ℝ × ℝ ↦ g z.1 * (z.2 - z.1)) (by fun_prop)
+    ((ProbabilityMeasure.tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 hlim) fun ε hε ↦ ?_
   have h0 := (Integrable.tendsto_integral_max_abs_sub (g := fun x ↦ x) hν).const_mul (2 * ‖g‖)
   rw [mul_zero] at h0
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨K, hKε, hK⟩ := ((h0.eventually_lt_const (show 0 < ε / 3 by positivity)).and
-    (eventually_ge_atTop 0)).exists
-  let F : ℝ × ℝ →ᵇ ℝ := .ofNormedAddCommGroup
-    (fun z ↦ g z.1 * (max (-K) (min K z.2) - max (-K) (min K z.1))) (by fun_prop)
-    (‖g‖ * (|K| + |K|)) fun z ↦ by
-      rw [norm_mul]
-      gcongr
-      · exact g.norm_coe_le_norm _
-      · exact (abs_sub _ _).trans (add_le_add (abs_max_min_le K _) (abs_max_min_le K _))
-  have hF := Metric.tendsto_nhds.1
-    (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hlim F) (ε / 3) (by positivity)
-  have hπ := abs_integral_mul_sub_le hν hK (hfatou continuous_fst fun i ↦ h₁ i K hK)
-    (hfatou continuous_snd fun i ↦ h₂ i K hK) g
-  filter_upwards [hF] with i hi
-  have hπs := abs_integral_mul_sub_le hν hK (h₁ i K hK) (h₂ i K hK) g
-  rw [Real.dist_eq, abs_lt] at hi ⊢
-  simp only [F, BoundedContinuousFunction.coe_ofNormedAddCommGroup] at hi
-  rw [abs_le] at hπ hπs
-  constructor <;> linarith
+  have ht := ENNReal.continuous_ofReal.continuousAt.tendsto.comp h0
+  rw [ENNReal.ofReal_zero] at ht
+  obtain ⟨K, hKε, hK⟩ := ((ht.eventually (gt_mem_nhds hε)).and (eventually_ge_atTop 0)).exists
+  refine ⟨‖g‖ * (K + K), .of_forall fun i ↦ ?_⟩
+  let F (x : ℝ) := max (|x| - K) 0
+  have hF (x : ℝ) : 0 ≤ F x := le_max_right _ _
+  have hm : Measurable F := by unfold F; fun_prop
+  have hle (z : ℝ × ℝ) : max (|g z.1 * (z.2 - z.1)| - ‖g‖ * (K + K)) 0 ≤
+      ‖g‖ * (F z.1 + F z.2) := by
+    refine max_le (sub_le_iff_le_add.2 ?_) (mul_nonneg (norm_nonneg _) (add_nonneg (hF _) (hF _)))
+    rw [abs_mul, ← mul_add]
+    refine mul_le_mul (g.norm_coe_le_norm _) ((abs_sub _ _).trans ?_) (abs_nonneg _) (norm_nonneg _)
+    unfold F
+    linarith [le_max_left (|z.1| - K) 0, le_max_left (|z.2| - K) 0]
+  have hi := Integrable.max_abs_sub (g := fun x ↦ x) hν hK
+  refine (lintegral_mono fun z ↦ ENNReal.ofReal_le_ofReal (hle z)).trans (le_trans ?_ hKε.le)
+  simp only [Function.comp_apply, ENNReal.ofReal_mul (norm_nonneg g),
+    ENNReal.ofReal_add (hF _) (hF _)]
+  rw [lintegral_const_mul _ (by fun_prop), lintegral_add_left (by fun_prop)]
+  rw [ENNReal.ofReal_mul (by positivity : 0 ≤ 2 * ‖g‖), ENNReal.ofReal_mul zero_le_two,
+    ENNReal.ofReal_ofNat, ofReal_integral_eq_lintegral_ofReal hi (.of_forall hF),
+    mul_assoc, two_mul, ← mul_add]
+  exact mul_le_mul_right (add_le_add (h₁ i K hK) (h₂ i K hK)) _
 
 /-- If a law `μ` carried by `[-R, R]` is below `ν` in the convex order, its stop-loss transform
 stays below the one of `ν` when the mass of `ν` on `(R, ∞)` and then the mass on `(-∞, -R)` are
 pooled at their means. -/
 private theorem ConvexOrderLE.integral_max_sub_zero_le_map_meanPooling_tails [IsFiniteMeasure ν]
     (h : ConvexOrderLE μ ν) {R : ℝ} (hμR : ∀ᵐ x ∂μ, |x| ≤ R) (t : ℝ) :
-    ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂((ν.map (meanPooling ν (Ioi R))).map
-      (meanPooling (ν.map (meanPooling ν (Ioi R))) (Iio (-R)))) := by
-  set ν₁ := ν.map (meanPooling ν (Ioi R))
+    ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂((ν.map (ν.meanPooling (Ioi R))).map
+      ((ν.map (ν.meanPooling (Ioi R))).meanPooling (Iio (-R)))) := by
+  set ν₁ := ν.map (ν.meanPooling (Ioi R))
   have : IsFiniteMeasure ν₁ := Measure.isFiniteMeasure_map ν _
   have hle₁ : ConvexOrderLE ν₁ ν :=
     convexOrderLE_map_meanPooling h.integrable_right measurableSet_Ioi
@@ -228,7 +190,7 @@ private theorem ConvexOrderLE.integral_max_sub_zero_le_map_meanPooling_tails [Is
       calc _ = ∫ x, (x - t) ∂μ :=
             integral_congr_ae (hμR.mono fun x hx ↦
               max_eq_left (by linarith [(abs_le.1 hx).1]))
-        _ = ∫ x, (x - t) ∂ν₁.map (meanPooling ν₁ (Iio (-R))) := by
+        _ = ∫ x, (x - t) ∂ν₁.map (ν₁.meanPooling (Iio (-R))) := by
             rw [integral_sub (f := fun x ↦ x) h.integrable_left (integrable_const t),
               integral_sub (f := fun x ↦ x) hle₂.integrable_left (integrable_const t),
               h.integral_id_eq, hle₂.integral_id_eq, hle₁.integral_id_eq, integral_const,
@@ -261,25 +223,25 @@ private theorem ConvexOrderLE.exists_bounded_approx [IsProbabilityMeasure μ]
   have hsm : MeasurableSet s := measurableSet_Icc.compl
   set R : ℝ := max n |⨍ y in s, y ∂μ|
   have hnR : (n : ℝ) ≤ R := le_max_left _ _
-  have hSR (x : ℝ) : |meanPooling μ s x| ≤ R :=
+  have hSR (x : ℝ) : |μ.meanPooling s x| ≤ R :=
     abs_meanPooling_le (le_max_right _ _) fun hx ↦ (abs_le.2 (notMem_compl_iff.1 hx)).trans hnR
   have hT₁ := measurable_meanPooling (μ := ν) (measurableSet_Ioi (a := R))
-  set ν₁ := ν.map (meanPooling ν (Ioi R))
+  set ν₁ := ν.map (ν.meanPooling (Ioi R))
   have hT₂ := measurable_meanPooling (μ := ν₁) (measurableSet_Iio (a := -R))
   have : IsProbabilityMeasure ν₁ :=
     (Measure.isProbabilityMeasure_map_iff hT₁.aemeasurable).2 inferInstance
-  have hT : ν.map (meanPooling ν₁ (Iio (-R)) ∘ meanPooling ν (Ioi R)) =
-      ν₁.map (meanPooling ν₁ (Iio (-R))) := (Measure.map_map hT₂ hT₁).symm
-  have : IsProbabilityMeasure (μ.map (meanPooling μ s)) :=
+  have hT : ν.map (ν₁.meanPooling (Iio (-R)) ∘ ν.meanPooling (Ioi R)) =
+      ν₁.map (ν₁.meanPooling (Iio (-R))) := (Measure.map_map hT₂ hT₁).symm
+  have : IsProbabilityMeasure (μ.map (μ.meanPooling s)) :=
     (Measure.isProbabilityMeasure_map_iff (measurable_meanPooling hsm).aemeasurable).2 inferInstance
-  have : IsProbabilityMeasure (ν₁.map (meanPooling ν₁ (Iio (-R)))) :=
+  have : IsProbabilityMeasure (ν₁.map (ν₁.meanPooling (Iio (-R)))) :=
     (Measure.isProbabilityMeasure_map_iff hT₂.aemeasurable).2 inferInstance
   have hle₁ : ConvexOrderLE ν₁ ν := convexOrderLE_map_meanPooling h.integrable_right
     measurableSet_Ioi
   have hle₂ := convexOrderLE_map_meanPooling hle₁.integrable_left (measurableSet_Iio (a := -R))
   have hSμ := convexOrderLE_map_meanPooling h.integrable_left hsm
   have hSν := hSμ.trans h
-  refine ⟨meanPooling μ s, meanPooling ν₁ (Iio (-R)) ∘ meanPooling ν (Ioi R),
+  refine ⟨μ.meanPooling s, ν₁.meanPooling (Iio (-R)) ∘ ν.meanPooling (Ioi R),
     measurable_meanPooling hsm, hT₂.comp hT₁, fun x hx ↦ ?_, fun x hx ↦ ?_,
     ⟨max R (max |⨍ y in Ioi R, y ∂ν| |⨍ y in Iio (-R), y ∂ν₁|), fun x ↦
       ⟨(hSR x).trans (le_max_left _ _), ?_⟩⟩, inferInstance, hT ▸ inferInstance, ?_,
@@ -324,11 +286,10 @@ private theorem ConvexOrderLE.exists_isCoupling [IsProbabilityMeasure μ]
   have hw {ρ : Measure ℝ} [IsProbabilityMeasure ρ] {V : ℕ → ℝ → ℝ} (hV : ∀ n, Measurable (V n))
       (hVx : ∀ (n : ℕ) (x : ℝ), |x| ≤ n → V n x = x) :
       TendstoInDistribution V atTop id (fun _ ↦ ρ) ρ :=
-    (tendstoInMeasure_of_tendsto_ae (fun n ↦ (hV n).aestronglyMeasurable) (ae_of_all _ fun x ↦
-      tendsto_const_nhds.congr' <| by
+    tendstoInDistribution_of_ae_tendsto (fun n ↦ (hV n).aemeasurable) aemeasurable_id
+      (ae_of_all _ fun x ↦ tendsto_const_nhds.congr' <| by
         filter_upwards [eventually_ge_atTop ⌈|x|⌉₊] with n hn
-        exact (hVx n x (Nat.ceil_le.1 hn)).symm)).tendstoInDistribution
-      fun n ↦ (hV n).aemeasurable
+        exact (hVx n x (Nat.ceil_le.1 hn)).symm)
   have hμlim := (hw (ρ := μ) hS hSx).tendsto
   have hνlim := (hw (ρ := ν) hT hTx).tendsto
   simp only [Measure.map_id] at hμlim hνlim
@@ -361,20 +322,12 @@ theorem convexOrderLE_iff_exists_martingale_kernel [IsProbabilityMeasure μ]
     have hκi := Measure.ae_integrable_of_integrable_comp (hκν ▸ hν)
     refine ⟨π.toMeasure.condKernel, inferInstance, hκν.symm, ?_⟩
     -- The barycentre of the conditional law less `x` integrates to `0` against test functions.
-    have h1 : Integrable (fun z : ℝ × ℝ ↦ z.1) π.toMeasure :=
-      hπ.measurePreserving_fst.integrable_comp_of_integrable h.integrable_left
-    have h2 : Integrable (fun z : ℝ × ℝ ↦ z.2) π.toMeasure :=
-      hπ.measurePreserving_snd.integrable_comp_of_integrable hν
-    rw [← hπ.compProd_condKernel] at h1 h2
+    obtain ⟨hi, heq⟩ := integral_mul_sub_compProd
+      ((isCoupling_compProd_iff μ _).2 hκν) h.integrable_left hν
     have hint : Integrable (fun x ↦ ∫ y, (y - x) ∂π.toMeasure.condKernel x) μ :=
-      (h2.sub h1).integral_measure_compProd
+      hi.integral_measure_compProd
     have h0 := hint.ae_eq_zero_of_forall_integral_smul_eq_zero fun g ↦ by
-      have hgi : Integrable (fun z : ℝ × ℝ ↦ g z.1 * (z.2 - z.1))
-          (μ ⊗ₘ π.toMeasure.condKernel) :=
-        (h2.sub h1).bdd_mul (c := ‖g‖) (by fun_prop) (ae_of_all _ fun z ↦ g.norm_coe_le_norm z.1)
-      have := hg g
-      rw [← hπ.compProd_condKernel, Measure.integral_compProd hgi] at this
-      simpa only [integral_const_mul, smul_eq_mul] using this
+      simp only [smul_eq_mul, ← heq g, hπ.compProd_condKernel, hg]
     filter_upwards [h0, hκi] with x hx hix
     refine ⟨hix, ?_⟩
     rw [integral_sub (f := fun y ↦ y) hix (integrable_const x)] at hx
@@ -384,11 +337,8 @@ theorem convexOrderLE_iff_exists_martingale_kernel [IsProbabilityMeasure μ]
     refine convexOrderLE_def.2 ⟨(Measure.integrable_integral_bind κ.aemeasurable hν).congr
       (h.mono fun _ hx ↦ hx.2), hν, fun φ hφ hφμ hφν ↦ ?_⟩
     have hφκ := Measure.ae_integrable_of_integrable_comp hφν
-    rw [Measure.comp_eq_comp_const_apply] at hφν ⊢
-    rw [Kernel.integral_comp hφν, Kernel.const_apply]
-    have hi := hφν.integral_comp
-    rw [Kernel.const_apply] at hi
-    refine integral_mono_ae hφμ hi ?_
+    rw [Measure.integral_bind κ.aemeasurable hφν]
+    refine integral_mono_ae hφμ (Measure.integrable_integral_bind κ.aemeasurable hφν) ?_
     filter_upwards [h, hφκ] with x ⟨hix, hx⟩ hφx
     simpa [hx] using hφ.map_integral_le (hφ.continuousOn isOpen_univ) isClosed_univ
       (by simp) hix hφx

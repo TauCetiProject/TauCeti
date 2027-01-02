@@ -43,6 +43,8 @@ sufficiency of the tail condition; the necessity needs `∫⁻ g ∂μ ≠ ∞`.
   of a continuous function gives convergence of its `Lᵖ` seminorms;
 * `TauCeti.tendsto_lintegral_ofReal_exp_mul_of_bound` — on `ℝ`, an eventual uniform bound on the
   exponential moments `∫⁻ e^{2 t x}` gives convergence of the exponential moments `∫⁻ e^{t x}`;
+* `TauCeti.tendsto_integral_of_forall_exists_lintegral_max_abs_sub_le` — convergence for real
+  functions with uniformly small integrals of the excess above a threshold.
 * `TauCeti.tendsto_integral_of_rpow_bound` — the same for the integrals of a continuous real
   function `f` under an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p`;
 * `Continuous.memLp_of_tendsto_of_rpow_bound` — an eventual uniform bound on `∫⁻ ‖f‖ₑ ^ p` for a
@@ -331,6 +333,57 @@ theorem tendsto_integral_of_rpow_bound {f : Ω → ℝ} (hf : Continuous f) (h :
     (hpart hf fun x ↦ le_abs_self _)).sub ((ENNReal.tendsto_toReal hμi.neg.lintegral_lt_top.ne).comp
     (hpart hf.neg fun x ↦ neg_le_abs _))).congr' ?_
   filter_upwards [hC] with i hi
+  exact (integral_eq_lintegral_pos_part_sub_lintegral_neg_part (hint hi)).symm
+
+/-- For weakly convergent finite measures, the integrals of a continuous real function converge
+if the integrals of the excess of its absolute value above a suitable threshold are eventually
+arbitrarily small. -/
+theorem tendsto_integral_of_forall_exists_lintegral_max_abs_sub_le {f : Ω → ℝ}
+    (hf : Continuous f) (h : Tendsto μs L (𝓝 μ))
+    (htail : ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ,
+      ∀ᶠ i in L, ∫⁻ x, ENNReal.ofReal (max (|f x| - R) 0) ∂(μs i : Measure Ω) ≤ ε) :
+    Tendsto (fun i ↦ ∫ x, f x ∂(μs i : Measure Ω)) L (𝓝 (∫ x, f x ∂(μ : Measure Ω))) := by
+  rcases L.eq_or_neBot with rfl | _
+  · exact tendsto_bot
+  obtain ⟨R, hR⟩ := htail 1 one_pos
+  have hint {ρ : Measure Ω} [IsFiniteMeasure ρ]
+      (hρ : ∫⁻ x, ENNReal.ofReal (max (|f x| - R) 0) ∂ρ ≤ 1) : Integrable f ρ := by
+    have hi : Integrable (fun x ↦ max (|f x| - R) 0) ρ :=
+      (lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+        (.of_forall fun _ ↦ le_max_right _ _)).1 (ne_top_of_le_ne_top ENNReal.one_ne_top hρ)
+    refine (hi.add (integrable_const R)).mono' hf.aestronglyMeasurable (.of_forall fun x ↦ ?_)
+    exact (sub_le_iff_le_add.mp (le_max_left (|f x| - R) 0))
+  have hμi : Integrable f (μ : Measure Ω) := by
+    apply hint
+    by_contra! hlt
+    obtain ⟨i, hi, hi'⟩ := (hR.and (eventually_lt_lintegral
+      (g := fun x ↦ (max (|f x| - R) 0).toNNReal) (by fun_prop) h hlt)).exists
+    exact hi.not_gt hi'
+  have hpart {g : Ω → ℝ} (hg : Continuous g) (hgf : ∀ x, g x ≤ |f x|) :
+      Tendsto (fun i ↦ ∫⁻ x, ENNReal.ofReal (g x) ∂(μs i : Measure Ω)) L
+        (𝓝 (∫⁻ x, ENNReal.ofReal (g x) ∂(μ : Measure Ω))) := by
+    refine tendsto_lintegral_of_forall_exists_setLIntegral_le (g := fun x ↦ (g x).toNNReal)
+      (continuous_real_toNNReal.comp hg) h fun ε hε ↦ ?_
+    obtain ⟨K, hK⟩ := htail (ε / 2) (ENNReal.half_pos hε.ne')
+    refine ⟨(2 * K).toNNReal, ?_⟩
+    filter_upwards [hK] with i hi
+    calc
+      _ ≤ ∫⁻ x, 2 * ENNReal.ofReal (max (|f x| - K) 0) ∂(μs i : Measure Ω) := by
+        refine le_trans (setLIntegral_mono (by fun_prop) ?_) (setLIntegral_le_lintegral _ _)
+        intro x hx
+        have hx' := Real.toNNReal_le_toNNReal_iff' |>.mp hx
+        rw [← ENNReal.ofReal_ofNat (n := 2), ← ENNReal.ofReal_mul (by norm_num)]
+        apply ENNReal.ofReal_le_ofReal
+        rcases hx' with h | h <;> linarith [hgf x, abs_nonneg (f x), le_max_left (|f x| - K) 0]
+      _ ≤ ε := by
+        rw [lintegral_const_mul _ (by fun_prop)]
+        exact (mul_le_mul_right hi 2).trans_eq
+          (ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top)
+  rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hμi]
+  refine (((ENNReal.tendsto_toReal hμi.lintegral_lt_top.ne).comp
+    (hpart hf fun x ↦ le_abs_self _)).sub ((ENNReal.tendsto_toReal hμi.neg.lintegral_lt_top.ne).comp
+    (hpart hf.neg fun x ↦ neg_le_abs _))).congr' ?_
+  filter_upwards [hR] with i hi
   exact (integral_eq_lintegral_pos_part_sub_lintegral_neg_part (hint hi)).symm
 
 end TauCeti
