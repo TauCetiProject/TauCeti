@@ -75,6 +75,9 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `y ↦ f (x, y)` and `x ↦ f (x, y)` of a compactly supported function on a product are compactly
   supported, with multiplicative versions `HasCompactMulSupport.comp_prodMk_right` and
   `HasCompactMulSupport.comp_prodMk_left`.
+* `HasCompactSupport.of_graph` and `HasCompactSupport.of_shear`: a function vanishing where the
+  graph point `(t, s t)`, or the sheared point `(t, y + s t)`, leaves the topological support of a
+  compactly supported function is compactly supported.
 * `HasCompactSupport.of_tsupport_subset_ball`: in a proper space, a function whose topological
   support lies in a ball is compactly supported, with multiplicative version
   `HasCompactMulSupport.of_mulTSupport_subset_ball`.
@@ -436,6 +439,24 @@ theorem HasCompactSupport.fintype_prod {ι : Type*} [Fintype ι] {X : ι → Typ
     fun x hx ↦ ?_
   obtain ⟨i, hi⟩ := not_forall.1 fun h ↦ hx (Set.mem_univ_pi.2 h)
   exact Finset.prod_eq_zero (Finset.mem_univ i) (image_eq_zero_of_notMem_tsupport hi)
+
+/-- A function of `t` that vanishes whenever the point `(t, s t)` of the graph of `s` lies outside
+the topological support of a compactly supported `φ` on `X × Y` is compactly supported: it vanishes
+off the compact projection of `tsupport φ`. -/
+theorem HasCompactSupport.of_graph {X Y M N : Type*} [TopologicalSpace X] [R1Space X]
+    [TopologicalSpace Y] [Zero M] [Zero N] {φ : X × Y → M} (hφc : HasCompactSupport φ)
+    {s : X → Y} {F : X → N} (hF : ∀ t, (t, s t) ∉ tsupport φ → F t = 0) : HasCompactSupport F :=
+  .intro (hφc.isCompact.image continuous_fst) fun t ht ↦ hF t fun h ↦ ht ⟨_, h, rfl⟩
+
+/-- A function on `X × G` that vanishes wherever the shear `(t, y) ↦ (t, y + s t)`, for a
+continuous `s`, leaves the topological support of a compactly supported `g` is compactly
+supported: it vanishes off the compact image of `tsupport g` under the inverse shear. -/
+theorem HasCompactSupport.of_shear {X G M N : Type*} [TopologicalSpace X] [R1Space X] [AddGroup G]
+    [TopologicalSpace G] [IsTopologicalAddGroup G] [Zero M] [Zero N] {g : X × G → M}
+    (hgc : HasCompactSupport g) {s : X → G} (hs : Continuous s) {F : X × G → N}
+    (hF : ∀ p : X × G, (p.1, p.2 + s p.1) ∉ tsupport g → F p = 0) : HasCompactSupport F :=
+  .intro (hgc.isCompact.image (f := fun q : X × G ↦ (q.1, q.2 - s q.1)) (by fun_prop))
+    fun p hp ↦ hF p fun h ↦ hp ⟨_, h, by simp⟩
 
 namespace TauCeti
 
