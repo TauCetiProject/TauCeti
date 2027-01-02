@@ -142,6 +142,19 @@ theorem spechtChar_cast (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
   rw [spechtChar_def, FDRep.intCharacter_cast, ← FDRep.character_ρ,
     character_spechtModule_apply, intCast_character_spechtSubrepresentation]
 
+-- Match the class function before `FDRep.of_ρ'` unfolds the action.
+/-- Changing the coefficients of the Specht character gives the character of the Specht
+module constructed over the target ring. -/
+@[simp↓]
+theorem _root_.RingHom.map_ofCharacter_spechtModule {S : Type*} [CommRing S] (φ : R →+* S)
+    (μ : n.Partition) :
+    ClassFunction.map φ (ClassFunction.ofCharacter (spechtModule (R := R) μ).ρ) =
+      ClassFunction.ofCharacter (spechtModule (R := S) μ).ρ := by
+  ext σ
+  simp only [ClassFunction.map_apply, ClassFunction.ofCharacter_apply]
+  exact (congrArg φ (spechtChar_cast (R := R) μ σ).symm).trans
+    ((map_intCast φ (spechtChar μ σ)).trans (spechtChar_cast (R := S) μ σ))
+
 -- Match the applied character before `FDRep.character_of` rewrites the underlying function.
 /-- Over a field, the bundled character of the Specht module is the cast of its ordinary
 integer character. This gives `FDRep.character` the same normal form as `Representation.character`

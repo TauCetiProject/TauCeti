@@ -103,9 +103,11 @@ theorem character_groupRepresentationEquiv_shuffleRep_seminormalBlockRep_one (ν
             Λ)).character := by
   have h := ofCharacter_shuffleRep_one k
     (seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ) inv_one.symm) ν)
-  rw [ofCharacter_groupRepresentationEquiv_seminormalBlockRep_one,
-    Nat.Partition.inductionProduct_trivial_spechtCharacter] at h
-  simp_rw [← ofCharacter_groupRepresentationEquiv_seminormalBlockRep_one] at h
+  have hχ {m : ℕ} (μ : m.Partition) :=
+    (ofCharacter_groupRepresentationEquiv_seminormalBlockRep_one μ).trans
+      μ.ofCharacter_spechtModuleℂ
+  rw [hχ ν, Nat.Partition.inductionProduct_trivial_spechtCharacter] at h
+  rw [← Finset.sum_congr rfl fun (Λ : (k + l).Partition) _ => hχ Λ] at h
   funext σ
   simpa [Finset.sum_apply] using congrArg (fun f => f.val σ) h
 
