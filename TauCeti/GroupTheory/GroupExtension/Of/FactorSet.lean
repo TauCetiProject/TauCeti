@@ -62,6 +62,8 @@ group cohomology: `groupCohomology.cocyclesOfIsMulCocycle₂ α.isMulCocycle₂`
   compatible with the actions on `M`.
 * `TauCeti.FactorSet.comapExtension`: the homomorphism `⟨a, g'⟩ ↦ ⟨a, f g'⟩` from the twisted
   product of the pullback to the twisted product of the factor set, over `f`.
+* `TauCeti.FactorSet.mapAlong`: the transport `(g, h) ↦ f (α (q g, q h))` of a factor set along a
+  homomorphism `q : G' →* G` and a homomorphism `f` of coefficients that is equivariant along `q`.
 * `TauCeti.FactorSet.instMul`: the pointwise product of two factor sets with values in the same
   module.
 * `TauCeti.FactorSet.ofBimultiplicative`: the factor set of a map `G →* G →* M`, for a trivial
@@ -276,6 +278,38 @@ theorem coe_mul (α β : FactorSet G M) : ⇑(α * β) = ⇑α * ⇑β :=
   (rfl)
 
 end Mul
+
+/-! ### Transport along a homomorphism of groups and an equivariant map of coefficients -/
+
+section MapAlong
+
+variable {G' N : Type*} [Group G'] [CommGroup N] [MulDistribMulAction G' N]
+
+/-- The factor set `(g, h) ↦ f (α (q g, q h))`, for a homomorphism `q` to the group of `α` and a
+homomorphism `f` on its values that is equivariant along `q`. -/
+def mapAlong (α : FactorSet G M) (q : G' →* G) (f : M →* N)
+    (hf : ∀ g m, f (q g • m) = g • f m) : FactorSet G' N where
+  toFun p := f (α (q p.1, q p.2))
+  isMulCocycle₂' g h j := by
+    have e := congrArg f (α.isMulCocycle₂ (q g) (q h) (q j))
+    simpa only [map_mul, hf] using e
+  map_one_one' := by simp
+
+/-- The values of the transported factor set. -/
+@[simp]
+theorem mapAlong_apply (α : FactorSet G M) (q : G' →* G) (f : M →* N)
+    (hf : ∀ g m, f (q g • m) = g • f m) (p : G' × G') :
+    α.mapAlong q f hf p = f (α (q p.1, q p.2)) :=
+  (rfl)
+
+/-- Transport takes a product of factor sets to the product of the transports. -/
+@[simp]
+theorem mapAlong_mul (α β : FactorSet G M) (q : G' →* G) (f : M →* N)
+    (hf : ∀ g m, f (q g • m) = g • f m) :
+    (α * β).mapAlong q f hf = α.mapAlong q f hf * β.mapAlong q f hf :=
+  FactorSet.ext fun p ↦ by simp
+
+end MapAlong
 
 /-- The **twisted product** `M × G` attached to a factor set `α`: the underlying set of the group
 extension of `G` by `M` that `α` determines, with multiplication
@@ -749,6 +783,14 @@ def trivial : FactorSet G M where
   map_one_one' := rfl
 
 @[simp] theorem trivial_apply (p : G × G) : trivial G M p = 1 := (rfl)
+
+variable {G M} in
+/-- Transport takes the trivial factor set to the trivial factor set. -/
+@[simp]
+theorem mapAlong_trivial {G' N : Type*} [Group G'] [CommGroup N] [MulDistribMulAction G' N]
+    (q : G' →* G) (f : M →* N) (hf : ∀ g m, f (q g • m) = g • f m) :
+    (trivial G M).mapAlong q f hf = trivial G' N :=
+  FactorSet.ext fun p ↦ by simp
 
 /-- The extension attached to the trivial factor set is the semidirect product of `M` by `G`. -/
 def trivialMulEquiv : (trivial G M).Extension ≃* M ⋊[MulDistribMulAction.toMulAut G M] G where
