@@ -15,6 +15,9 @@ The Laplace exponent of `N(m, v)` is `ψ(s) = v s² / 2 - m s` for every real `s
 (`TauCeti.logLaplace_gaussianReal`). In the centered case its right inverse is
 `Φ(q) = √(2 q / v)` for every real `q` (`TauCeti.logLaplaceRightInv_gaussianReal_zero_mean`). This
 includes the convention `Φ(q) = 0` when `q < 0` or `v = 0`.
+
+The Dirac mass at `-c` is the case `v = 0`. For `c, q ≥ 0`, it has `Φ(q) = q / c`
+(`TauCeti.logLaplaceRightInv_dirac_neg`).
 -/
 
 public section
@@ -69,5 +72,21 @@ theorem logLaplaceRightInv_gaussianReal_zero_mean (v : ℝ≥0) (q : ℝ) :
       exact hq (hs ▸ by positivity)
     rw [hroots, Real.sSup_empty, Real.sqrt_eq_zero_of_nonpos (by
       exact div_nonpos_of_nonpos_of_nonneg (by linarith) hv'.le)]
+
+/-- For `c, q ≥ 0`, the right inverse of the Laplace exponent `s ↦ c s` of the Dirac mass at `-c` is
+`q / c`. For `c = 0` both sides are `0` by convention. -/
+theorem logLaplaceRightInv_dirac_neg {c q : ℝ} (hc : 0 ≤ c) (hq : 0 ≤ q) :
+    logLaplaceRightInv (Measure.dirac (-c)) q = q / c := by
+  rcases hc.eq_or_lt with rfl | hc
+  · rw [neg_zero, ← gaussianReal_zero_var, logLaplaceRightInv_gaussianReal_zero_mean]
+    simp
+  have hroots : {s : ℝ | 0 ≤ s ∧ logLaplace (Measure.dirac (-c)) s = q} = {q / c} := by
+    ext s
+    have hψ : logLaplace (Measure.dirac (-c)) s = s * c := by
+      rw [← gaussianReal_zero_var, logLaplace_gaussianReal, NNReal.coe_zero]
+      ring
+    rw [Set.mem_ofPred_eq, Set.mem_singleton_iff, hψ, ← eq_div_iff hc.ne']
+    exact and_iff_right_of_imp fun h ↦ h ▸ div_nonneg hq hc.le
+  rw [logLaplaceRightInv_def, hroots, csSup_singleton]
 
 end TauCeti

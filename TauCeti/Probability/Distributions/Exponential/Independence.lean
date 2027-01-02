@@ -32,6 +32,9 @@ argument that is at least the rate, since the exponential factor is not integrab
 * `ProbabilityTheory.HasLaw.setLIntegral_comp_sub_expMeasure_of_indepFun`: the overshoot of an
   exponential variable over an independent nonnegative threshold is exponential, in integral
   form.
+* `ProbabilityTheory.HasLaw.measure_setOf_lt_expMeasure_of_indepFun`: the probability that an
+  exponential variable exceeds an independent nonnegative variable is the Laplace transform of the
+  latter.
 * `ProbabilityTheory.HasLaw.lt_of_mgf_sub_ne_zero_of_expMeasure`: if the moment-generating
   function of the difference of an exponential variable and an independent variable is nonzero
   at `t`, then `t` is less than the rate.
@@ -49,6 +52,27 @@ namespace ProbabilityTheory.HasLaw
 variable {Ω β : Type*} {mΩ : MeasurableSpace Ω} {mβ : MeasurableSpace β} {P : Measure Ω}
   {X : Ω → ℝ} {δ : ℝ}
 
+/-- **An exponential variable outlasts an independent one.** Let `X` have the exponential law of
+rate `δ` and be independent of an almost surely nonnegative `V`. The probability that `X` exceeds
+`V` is the Laplace transform of `V` at `δ`. For a nonpositive rate the law of `X` is zero, so `P` is
+zero and so are both sides. -/
+theorem measure_setOf_lt_expMeasure_of_indepFun {V : Ω → ℝ} (hX : HasLaw X (expMeasure δ) P)
+    (hV : AEMeasurable V P) (hVX : IndepFun V X P) (hpos : ∀ᵐ ω ∂P, 0 ≤ V ω) :
+    P {ω | V ω < X ω} = ∫⁻ ω, ENNReal.ofReal (exp (-(δ * V ω))) ∂P := by
+  rcases le_or_gt δ 0 with hδ | hδ
+  · simp [hX.eq_zero_of_expMeasure_of_nonpos hδ]
+  have := isProbabilityMeasure_expMeasure hδ
+  have := hX.isProbabilityMeasure
+  have hlt : MeasurableSet {p : ℝ × ℝ | p.1 < p.2} := measurableSet_lt measurable_fst measurable_snd
+  calc P {ω | V ω < X ω} = P.map (fun ω ↦ (V ω, X ω)) {p | p.1 < p.2} :=
+        (Measure.map_apply_of_aemeasurable (hV.prodMk hX.aemeasurable) hlt).symm
+    _ = ∫⁻ v, expMeasure δ (Ioi v) ∂P.map V := by
+        rw [hVX.map_prod_eq_prod_map_map hV hX.aemeasurable, hX.map_eq, Measure.prod_apply hlt]
+        simp only [preimage_ofPred_eq, Ioi_def]
+    _ = ∫⁻ ω, expMeasure δ (Ioi (V ω)) ∂P :=
+        lintegral_map' (measurable_measure_prodMk_left hlt).aemeasurable hV
+    _ = _ := lintegral_congr_ae <| hpos.mono fun ω hω ↦ by simp [measure_Ioi_expMeasure hδ, hω]
+
 /-- **The memoryless overshoot.** Let `X` have the exponential law of rate `δ` and be independent
 of `V`, and let `θ (V ω)` be a threshold that is almost surely nonnegative on the event
 `V ω ∈ B`. On the event that `V ω ∈ B` and `X` exceeds the threshold, the integral of a measurable
@@ -62,9 +86,7 @@ theorem setLIntegral_comp_sub_expMeasure_of_indepFun {V : Ω → β} {θ : β �
       P (V ⁻¹' B ∩ {ω | θ (V ω) < X ω}) * ∫⁻ x, g x ∂expMeasure δ := by
   -- For a nonpositive rate the law is zero, so `P` is zero.
   rcases le_or_gt δ 0 with hδ | hδ
-  · have hP : P = 0 := (Measure.map_eq_zero_iff hX.aemeasurable).1 (by
-      rw [hX.map_eq, expMeasure_of_nonpos hδ])
-    simp [hP]
+  · simp [hX.eq_zero_of_expMeasure_of_nonpos hδ]
   have := isProbabilityMeasure_expMeasure hδ
   have := hX.isProbabilityMeasure
   set E : Set (β × ℝ) := B ×ˢ univ ∩ {p | θ p.1 < p.2}
@@ -116,9 +138,7 @@ theorem lt_of_mgf_sub_ne_zero_of_expMeasure {Y : Ω → ℝ} {t : ℝ} (hX : Has
     t < δ := by
   -- For a nonpositive rate the law is zero, so `P` is zero.
   rcases le_or_gt δ 0 with hδ | hδ
-  · have hP : P = 0 := (Measure.map_eq_zero_iff hX.aemeasurable).1 (by
-      rw [hX.map_eq, expMeasure_of_nonpos hδ])
-    simp [hP] at hmgf
+  · simp [hX.eq_zero_of_expMeasure_of_nonpos hδ] at hmgf
   by_contra hle
   rw [hXY.mgf_sub hX.aemeasurable.aestronglyMeasurable hY.aestronglyMeasurable,
     mgf_undef (mt (hX.integrable_exp_mul_expMeasure_iff hδ t).1 hle), zero_mul] at hmgf

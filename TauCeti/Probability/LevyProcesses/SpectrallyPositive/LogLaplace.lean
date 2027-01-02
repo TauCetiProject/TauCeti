@@ -34,6 +34,7 @@ right inverse `Φ(q) = sup {s ≥ 0 | ψ(s) = q}`, `q ≥ 0` (`TauCeti.logLaplac
 * `TauCeti.IsSpectrallyPositive.logLaplaceRightInv_spec`: for `q ≥ 0`, `ψ(Φ(q)) = q`; `Φ` is
   strictly increasing and continuous on `[0, ∞)`; `Φ(ψ(s)) = s` for `s ≥ Φ(0)`; and `Φ(0) > 0` if
   and only if `ψ` takes a negative value on `(0, ∞)`.
+* `TauCeti.IsSpectrallyPositive.logLaplaceRightInv_pos`: `Φ` is positive on `(0, ∞)`.
 * `TauCeti.IsSpectrallyPositive.martingale_exp_neg_logLaplaceRightInv_mul_sub_mul`: for `q ≥ 0`,
   `exp (-Φ(q) X_t - t q)` is a martingale for any filtration to which `X` is adapted and whose
   past at `s` is independent of every increment `X t - X s`, `s ≤ t`.
@@ -107,6 +108,12 @@ theorem logLaplaceRightInv_spec (hX : IsSpectrallyPositive X P) :
   exact ⟨fun _ ↦ logLaplace_logLaplaceRightInv hint hneg,
     strictMonoOn_logLaplaceRightInv hint hneg, continuousOn_logLaplaceRightInv hint hneg,
     fun _ ↦ logLaplaceRightInv_logLaplace hint hneg, logLaplaceRightInv_zero_pos_iff hint hneg⟩
+
+/-- The right inverse `Φ` of the Laplace exponent of a spectrally positive Lévy process is positive
+on `(0, ∞)`. -/
+theorem logLaplaceRightInv_pos (hX : IsSpectrallyPositive X P) {q : ℝ} (hq : 0 < q) :
+    0 < logLaplaceRightInv (P.map (X 1)) q :=
+  (logLaplaceRightInv_nonneg _ 0).trans_lt (hX.logLaplaceRightInv_spec.2.1 self_mem_Ici hq.le hq)
 
 /-- For a spectrally positive Lévy process `X` and `q ≥ 0`, `exp (-Φ(q) X_t - t q)` is a
 martingale in any filtration `ℱ` such that `X` is adapted and `X t - X s` is independent of `ℱ s`

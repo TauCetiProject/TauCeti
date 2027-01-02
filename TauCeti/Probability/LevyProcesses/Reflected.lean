@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.ReflectFrom
 import TauCeti.Data.ENNReal.Operations
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.Stopping
@@ -40,6 +41,9 @@ local time at `0` of `Y - I`, with the first-passage times as its inverse
   of `I` after `τ` are jointly a copy of `(Y - I, I)` independent of the past.
 * `TauCeti.IsLevyProcessInLaw.reflected_runningInf_strongMarkov_firstPassageBelow`: the case of the
   first-passage time below a level.
+* `TauCeti.IsLevyProcessInLaw.setLIntegral_firstPassageBelow_mul_restart`: the path `Y` restarted
+  at its first-passage time below a level, on the event that this time is finite, is a copy of `Y`
+  independent of this time.
 
 ## References
 
@@ -127,6 +131,13 @@ theorem reflected_runningInf_strongMarkov_of_eq_zero
     _ = P A * ∫⁻ ω, G (Cadlag.reflected (Y ω), Cadlag.runningInf (Y ω)) ∂P := by
         rw [setLIntegral_const, mul_comm]
 
+/-- That the first-passage time below `-a` is finite is an event of its stopped σ-algebra. -/
+private theorem measurableSet_firstPassageBelow_ne_top {a : ℝ}
+    (hT : IsStoppingTime ℱ fun ω ↦ Cadlag.firstPassageBelow a (Y ω)) :
+    MeasurableSet[hT.measurableSpace] {ω | Cadlag.firstPassageBelow a (Y ω) ≠ ⊤} :=
+  -- Stopping times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
+  hT.measurableSet_lt_top.congr (Set.ext fun _ ↦ WithTop.lt_top_iff_ne_top)
+
 /-- **The reflected process and the running infimum start afresh at first passage below a level.**
 Let the random càdlàg path `Y`, adapted to `ℱ`, be a Lévy process in law with every increment
 `Y t - Y s`, `s ≤ t`, independent of `ℱ s`, and let `T` be its first-passage time below `-a`. On the
@@ -147,13 +158,42 @@ theorem reflected_runningInf_strongMarkov_firstPassageBelow
         ∫⁻ ω, G (Cadlag.reflected (Y ω), Cadlag.runningInf (Y ω)) ∂P := by
   have hT := hℱ.adapted.isStoppingTime_firstPassageBelow a
   have hlt : MeasurableSet[hT.measurableSpace] {ω | Cadlag.firstPassageBelow a (Y ω) ≠ ⊤} :=
-    -- Stopping times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
-    hT.measurableSet_lt_top.congr (Set.ext fun _ ↦ WithTop.lt_top_iff_ne_top)
+    measurableSet_firstPassageBelow_ne_top hT
   have hE := @MeasurableSet.inter _ hT.measurableSpace _ _ hA hlt
   have hmem := ae_restrict_of_forall_mem (μ := P) (hT.measurableSpace_le _ hE) fun _ hω ↦ hω.2
   have huntop := hmem.mono fun _ h ↦ ENNReal.untopA_eq_toNNReal h
   rw [← hY.reflected_runningInf_strongMarkov_of_eq_zero hℱ hindep hT hE hmem
     (huntop.mono fun ω h ↦ h ▸ Cadlag.reflected_firstPassageBelow a (Y ω)) hG]
   exact lintegral_congr_ae <| huntop.mono fun _ h ↦ by simp only [h]
+
+/-- **A Lévy process starts afresh at first passage below a level.** Let the random càdlàg path `Y`
+be a Lévy process in law, and let `T` be its first-passage time below `-a`. On the event that `T` is
+finite, the path `t ↦ Y (T + t) - Y T` restarted at `T` has the law of `Y` and is independent of
+`T`: the integral of a product of nonnegative functions of `T` and of the restarted path is a
+product. The time `T` may be infinite with positive probability. -/
+theorem setLIntegral_firstPassageBelow_mul_restart (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P)
+    (a : ℝ) {f : ℝ≥0∞ → ℝ≥0∞} (hf : Measurable f) {G : Cadlag ℝ → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ ω in {ω | Cadlag.firstPassageBelow a (Y ω) ≠ ⊤}, f (Cadlag.firstPassageBelow a (Y ω)) *
+        G (Cadlag.restart (Cadlag.firstPassageBelow a (Y ω)).toNNReal (Y ω)) ∂P =
+      (∫⁻ ω in {ω | Cadlag.firstPassageBelow a (Y ω) ≠ ⊤},
+        f (Cadlag.firstPassageBelow a (Y ω)) ∂P) * ∫⁻ ω, G (Y ω) ∂P := by
+  have hYm : Measurable Y := Cadlag.measurable_iff_eval.2 hY.measurable
+  have hℱ := Filtration.stronglyAdapted_natural fun t ↦ (hY.measurable t).stronglyMeasurable
+  have hT := hℱ.adapted.isStoppingTime_firstPassageBelow a
+  have hA : MeasurableSet[hT.measurableSpace] {ω | Cadlag.firstPassageBelow a (Y ω) ≠ ⊤} :=
+    measurableSet_firstPassageBelow_ne_top hT
+  have hA' := hT.measurableSpace_le _ hA
+  have h := hY.setLIntegral_prodMk_restart hℱ
+    (fun _ _ ↦ hY.hasIndepIncrements.indep_comap_sub_natural _ hY.ae_eval_zero) hT
+    hT.measurable.untopA hA (ae_restrict_of_forall_mem hA' fun _ h ↦ h)
+    (f := fun p : ℝ≥0 × Cadlag ℝ ↦ f p.1 * G p.2) (by fun_prop)
+  have hGY : Measurable fun ω ↦ G (Y ω) := hG.comp hYm
+  have hfT : Measurable fun ω ↦ f (Cadlag.firstPassageBelow a (Y ω)) :=
+    hf.comp ((Cadlag.measurable_firstPassageBelow a).comp hYm)
+  simp only [lintegral_const_mul _ hGY] at h
+  rw [← lintegral_mul_const _ hfT]
+  refine (setLIntegral_congr_fun hA' fun ω hω ↦ ?_).trans
+    (h.trans (setLIntegral_congr_fun hA' fun ω hω ↦ ?_)) <;>
+  simp only [ENNReal.untopA_eq_toNNReal hω, ENNReal.coe_toNNReal hω]
 
 end TauCeti.IsLevyProcessInLaw

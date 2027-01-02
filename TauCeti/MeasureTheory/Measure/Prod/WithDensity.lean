@@ -17,8 +17,9 @@ sections of `f` into conditional densities. Only the second reference measure mu
 
 ## Main results
 
-* `MeasureTheory.lintegral_indicator_prodMk`: integrating `W.indicator f` along a vertical line
-  integrates `f` over the vertical section of `W`.
+* `MeasureTheory.lintegral_indicator_prodMk`, `MeasureTheory.lintegral_indicator_prodMk_right`:
+  integrating `W.indicator f` along a vertical or horizontal line integrates `f` over the
+  corresponding section of `W`.
 * `MeasureTheory.lintegral_prod_withDensity_left`: an integral for a product whose first factor has
   a density is a weighted iterated integral.
 * `MeasureTheory.Measure.withDensity_prod_apply`, `MeasureTheory.Measure.fst_withDensity_prod`,
@@ -43,6 +44,14 @@ theorem lintegral_indicator_prodMk {W : Set (α × β)} (hW : MeasurableSet W) (
     ∫⁻ y, W.indicator f (x, y) ∂ν = ∫⁻ y in Prod.mk x ⁻¹' W, f (x, y) ∂ν := by
   rw [← lintegral_indicator (measurable_prodMk_left hW)]
   exact lintegral_congr fun y ↦ (Set.indicator_comp_right (Prod.mk x) (g := f) (x := y)).symm
+
+omit [SFinite ν] in
+/-- Integrating the restriction of `f` to `W` along the horizontal line through `y` integrates
+`f` over the horizontal section of `W`. -/
+theorem lintegral_indicator_prodMk_right {W : Set (α × β)} (hW : MeasurableSet W) (y : β) :
+    ∫⁻ x, W.indicator f (x, y) ∂μ = ∫⁻ x in (fun x ↦ (x, y)) ⁻¹' W, f (x, y) ∂μ := by
+  rw [← lintegral_indicator (measurable_prodMk_right hW)]
+  exact lintegral_congr fun x ↦ (Set.indicator_comp_right (fun x ↦ (x, y)) (g := f) (x := x)).symm
 
 /-- If the first factor of a product measure has a density `w`, then an integral for the product is
 an iterated integral, weighted by `w` in the first variable. -/

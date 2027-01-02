@@ -54,7 +54,12 @@ is below `1` strictly between `0` and an adjustment coefficient
 * `TauCeti.strictMonoOn_logLaplace`: `ψ` is strictly increasing on `[Φ(0), ∞)`.
 * `TauCeti.strictMonoOn_logLaplaceRightInv`, `TauCeti.continuousOn_logLaplaceRightInv`: `Φ` is
   strictly increasing and continuous on `[0, ∞)`.
+* `TauCeti.monotone_logLaplaceRightInv`, `TauCeti.logLaplaceRightInv_pos`: `Φ` is nondecreasing on
+  `ℝ` and positive on `(0, ∞)`.
+* `TauCeti.logLaplace_lt_of_lt_logLaplaceRightInv`: `ψ(s) < q` for `0 ≤ s < Φ(q)` and `q > 0`.
 * `TauCeti.logLaplaceRightInv_logLaplace`: `Φ(ψ(s)) = s` for `s ≥ Φ(0)`.
+* `TauCeti.deriv_logLaplace_logLaplaceRightInv_pos`, `TauCeti.hasDerivAt_logLaplaceRightInv`:
+  `ψ'(Φ(q)) > 0` and `Φ'(q) = 1 / ψ'(Φ(q))` for `q > 0`.
 * `TauCeti.logLaplaceRightInv_zero_pos_iff`: `Φ(0) > 0` iff `ψ(s) < 0` for some `s > 0`.
 
 ## References
@@ -210,6 +215,12 @@ theorem le_logLaplaceRightInv_of_logLaplace_le (h : logLaplace μ s ≤ q) :
   obtain ⟨t, hst, ht⟩ := exists_le_logLaplace_eq hint hneg hs h
   exact hst.trans (le_csSup (bddAbove_setOf_logLaplace_eq hint hneg) ⟨hs.trans hst, ht⟩)
 
+/-- The right inverse `Φ` is nondecreasing on all of `ℝ`. Below the range of `ψ` on `[0, ∞)` it is
+`0`. -/
+theorem monotone_logLaplaceRightInv : Monotone (logLaplaceRightInv μ) := by
+  refine fun q r hqr ↦ Real.sSup_le (fun s hs ↦ ?_) (logLaplaceRightInv_nonneg μ r)
+  exact le_logLaplaceRightInv_of_logLaplace_le hint hneg (hs.2.trans_le hqr)
+
 variable [IsProbabilityMeasure μ]
 
 /-- **`ψ ∘ Φ = id` on `[0, ∞)`**: the supremum defining `Φ(q)` is attained. -/
@@ -242,8 +253,7 @@ theorem logLaplaceRightInv_le_iff (hq : 0 ≤ q) :
     logLaplaceRightInv μ q ≤ s ↔ logLaplaceRightInv μ 0 ≤ s ∧ q ≤ logLaplace μ s := by
   have hq' := logLaplace_logLaplaceRightInv hint hneg hq
   have h0q : logLaplaceRightInv μ 0 ≤ logLaplaceRightInv μ q :=
-    le_logLaplaceRightInv_of_logLaplace_le hint hneg
-      (by rw [logLaplace_logLaplaceRightInv hint hneg le_rfl]; exact hq)
+    monotone_logLaplaceRightInv hint hneg hq
   refine ⟨fun h ↦ ⟨h0q.trans h, ?_⟩, fun ⟨h0, hqs⟩ ↦ le_of_not_gt fun hlt ↦ ?_⟩
   · rw [← hq']
     exact (strictMonoOn_logLaplace hint hneg).monotoneOn h0q (h0q.trans h) h
@@ -259,13 +269,25 @@ theorem logLaplaceRightInv_logLaplace (hs : logLaplaceRightInv μ 0 ≤ s) :
 /-- The right inverse `Φ` is strictly increasing on `[0, ∞)`. -/
 theorem strictMonoOn_logLaplaceRightInv : StrictMonoOn (logLaplaceRightInv μ) (Ici 0) := by
   intro q hq r hr hqr
-  refine lt_of_le_of_ne (le_logLaplaceRightInv_of_logLaplace_le hint hneg ?_) fun h ↦ ?_
-  · rw [logLaplace_logLaplaceRightInv hint hneg hq]
-    exact hqr.le
-  · have := congrArg (logLaplace μ) h
-    rw [logLaplace_logLaplaceRightInv hint hneg hq, logLaplace_logLaplaceRightInv hint hneg hr]
-      at this
-    exact hqr.ne this
+  refine (monotone_logLaplaceRightInv hint hneg hqr.le).lt_of_ne fun h ↦ hqr.ne ?_
+  rw [← logLaplace_logLaplaceRightInv hint hneg hq, h, logLaplace_logLaplaceRightInv hint hneg hr]
+
+/-- The right inverse `Φ` is positive on `(0, ∞)`. -/
+theorem logLaplaceRightInv_pos (hq : 0 < q) : 0 < logLaplaceRightInv μ q :=
+  (logLaplaceRightInv_nonneg μ 0).trans_lt
+    (strictMonoOn_logLaplaceRightInv hint hneg self_mem_Ici hq.le hq)
+
+/-- For `q > 0`, the Laplace exponent is below `q` on `[0, Φ(q))`: by convexity, its graph is below
+the chord from `(0, 0)` to `(Φ(q), q)`. -/
+theorem logLaplace_lt_of_lt_logLaplaceRightInv (hq : 0 < q) (hs : 0 ≤ s)
+    (h : s < logLaplaceRightInv μ q) : logLaplace μ s < q := by
+  have hΦ := logLaplaceRightInv_pos hint hneg hq
+  have hlt : s / logLaplaceRightInv μ q < 1 := (div_lt_one hΦ).2 h
+  have hc := (convexOn_logLaplace hint).2 (mem_Ici.2 le_rfl) (mem_Ici.2 hΦ.le)
+    (sub_nonneg.2 hlt.le) (div_nonneg hs hΦ.le) (sub_add_cancel _ _)
+  simp only [smul_eq_mul, mul_zero, zero_add, logLaplace_zero, div_mul_cancel₀ _ hΦ.ne',
+    logLaplace_logLaplaceRightInv hint hneg hq.le] at hc
+  exact hc.trans_lt (mul_lt_of_lt_one_left hq hlt)
 
 /-- The right inverse `Φ` is continuous on `[0, ∞)`. -/
 theorem continuousOn_logLaplaceRightInv : ContinuousOn (logLaplaceRightInv μ) (Ici 0) := by
@@ -293,6 +315,29 @@ theorem continuousOn_logLaplaceRightInv : ContinuousOn (logLaplaceRightInv μ) (
     rw [logLaplaceRightInv_logLaplace hint hneg hy0.1]
     exact ⟨le_max_left _ _, hy⟩
   exact (continuousAt_iff_continuous_left_right.2 ⟨hleft, hright⟩).continuousWithinAt
+
+/-- For `q > 0`, the derivative of the Laplace exponent at `Φ(q)` is positive: by convexity, it is
+at least the slope `q / Φ(q)` of the chord from `(0, 0)` to `(Φ(q), q)`. -/
+theorem deriv_logLaplace_logLaplaceRightInv_pos (hq : 0 < q) :
+    0 < deriv (logLaplace μ) (logLaplaceRightInv μ q) := by
+  have hΦ := logLaplaceRightInv_pos hint hneg hq
+  have hslope := (convexOn_logLaplace hint).slope_le_deriv (mem_Ici.2 le_rfl) (mem_Ici.2 hΦ.le) hΦ
+    (analyticOnNhd_logLaplace (fun s hs ↦ hint s hs.le) _ hΦ).differentiableAt
+  rw [slope_def_field, logLaplace_zero, logLaplace_logLaplaceRightInv hint hneg hq.le, sub_zero,
+    sub_zero] at hslope
+  exact (div_pos hq hΦ).trans_le hslope
+
+/-- **The derivative of the right inverse.** For `q > 0`, `Φ'(q) = 1 / ψ'(Φ(q))`, where the
+denominator is positive by `TauCeti.deriv_logLaplace_logLaplaceRightInv_pos`. At `q = 0` the
+derivative may be infinite: `Φ(q) = √q` for `ψ(s) = s²`. -/
+theorem hasDerivAt_logLaplaceRightInv (hq : 0 < q) :
+    HasDerivAt (logLaplaceRightInv μ) (deriv (logLaplace μ) (logLaplaceRightInv μ q))⁻¹ q := by
+  have hΦ := logLaplaceRightInv_pos hint hneg hq
+  have hψ := (analyticOnNhd_logLaplace (fun s hs ↦ hint s hs.le) _ hΦ).differentiableAt
+  exact .of_local_left_inverse
+    ((continuousOn_logLaplaceRightInv hint hneg).continuousAt (Ici_mem_nhds hq)) hψ.hasDerivAt
+    (deriv_logLaplace_logLaplaceRightInv_pos hint hneg hq).ne'
+    ((eventually_gt_nhds hq).mono fun r hr ↦ logLaplace_logLaplaceRightInv hint hneg hr.le)
 
 /-- **Positivity of `Φ(0)`.** The largest root `Φ(0)` of `ψ` is positive iff `ψ` takes a negative
 value on `(0, ∞)`: `ψ` cannot vanish on a nontrivial interval `[0, Φ(0)]`. -/
