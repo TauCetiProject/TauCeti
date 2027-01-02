@@ -9,11 +9,15 @@ public import Mathlib.Analysis.Normed.Operator.LinearIsometry
 public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+public import TauCeti.Probability.Process.AEStronglyAdapted
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.MeasureTheory.Measure.Stieltjes.Atomic
 import TauCeti.Probability.Process.Filtration.Version
 import TauCeti.Probability.Process.Jump.Adapted
+import TauCeti.Probability.Process.Stieltjes.Basic
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.Cumulative
 import TauCeti.Topology.Order.Cadlag
@@ -31,6 +35,10 @@ For a locally square-integrable martingale with values in a Hilbert space, this 
 predictable quadratic variation together control the stochastic integral. It is also the jump part
 of the quadratic variation of a semimartingale. For these uses it has to be an adapted,
 nondecreasing and right-continuous process which increases exactly by the squared jumps.
+
+The real-valued version `MeasureTheory.jumpSqSumReal X` is the sum on the paths where all the sums
+are finite and `0` on the other paths, so that every path is nondecreasing and right-continuous, and
+defines a Stieltjes measure.
 
 ## Main results
 
@@ -51,6 +59,12 @@ nondecreasing and right-continuous process which increases exactly by the square
   with stopping.
 * `Isometry.jumpSqSum_comp`, `LinearIsometry.jumpSqSum_comp`: at time `t` it is invariant under
   isometries of the values, for a path with left limits at all times up to `t`.
+* `MeasureTheory.monotone_jumpSqSumReal`, `MeasureTheory.isCadlag_jumpSqSumReal`: every path of the
+  real-valued sum is nondecreasing and càdlàg.
+* `TauCeti.AEStronglyAdapted.adapted_jumpSqSumReal`: it is adapted when `X` is a.e. strongly
+  adapted, almost surely has càdlàg paths with finite sums, and the filtration is complete.
+* `MeasureTheory.stieltjesMeasureOfMono_jumpSqSumReal`: when the sums are finite, its Stieltjes
+  measure is atomic, with mass `‖X s - X₋ s‖²` at each time `s`.
 
 Bounds on its expectation when `X` is a martingale are in
 `TauCeti.Probability.Martingale.JumpSum`.
@@ -62,6 +76,22 @@ The definition and the list of its properties follow brownian-motion
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/MartingaleStructure/QuadraticVariation.lean`, declaration `jumpSqSum`. The proofs
 are different: they rest on the general theory of cumulative sums and of sums over jumps.
+
+The definition of the real-valued sum `jumpSqSumReal` and a number of its properties follow the file
+`BrownianMotion/SemimartingaleIntegral/MartingaleControl.lean` by Rémy Degenne at the same commit,
+declarations `jumpSqSumReal`, `jumpSqSumReal_of_ne_top`, `jumpSqSumReal_nonneg`,
+`jumpSqSumReal_const`, `monotone_jumpSqSumReal`, `isRightContinuous_jumpSqSumReal`,
+`StronglyAdapted.jumpSqSumReal` and `jumpSqSumReal_linearIsometry_comp`. The proofs here were
+written independently of that file.
+
+`setLIntegral_stieltjesMeasureOfMono_jumpSqSumReal` follows the declaration of the same name in
+`BrownianMotion/SemimartingaleIntegral/IntegralQuadVariation.lean` by Rémy Degenne at the same
+commit. That one integrates over `(⊥, t]`, while the one here integrates over an arbitrary set of
+times. The proofs differ: that file compares the two measures on lower intervals, while here the
+formula follows from the integral against the Stieltjes measure of a cumulative sum. Inequalities
+for the atoms of this measure and for integrals against it are also in `MartingaleControl.lean`:
+`enorm_jump_sq_le_stieltjesMeasureOfMono_jumpSqSumReal`, `sum_mul_enorm_jump_sq_le` and
+`tsum_mul_enorm_jump_sq_le`.
 -/
 
 public section
@@ -97,8 +127,9 @@ theorem eNorm_sub_leftLimProcess_sq_le_jumpSqSum (X : ι → Ω → E) (t : ι) 
     ‖X t ω - leftLimProcess X t ω‖ₑ ^ 2 ≤ jumpSqSum X t ω :=
   le_tsum (fun s : Iic t ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2) ⟨t, le_rfl⟩
 
-/-- The sum of the squared jumps up to time `t` depends only on the path up to time `t`. -/
-theorem jumpSqSum_congr {Y : ι → Ω → E} {ω' : Ω} (h : ∀ s ≤ t, X s ω = Y s ω') :
+/-- The sum of the squared jumps up to time `t` depends only on the path up to time `t`, even for
+processes on different sample spaces. -/
+theorem jumpSqSum_congr {Ω' : Type*} {Y : ι → Ω' → E} {ω' : Ω'} (h : ∀ s ≤ t, X s ω = Y s ω') :
     jumpSqSum X t ω = jumpSqSum Y t ω' :=
   tsum_congr fun s ↦ by
     rw [h s s.property, leftLimProcess_congr fun u hu ↦ h u (hu.trans s.property)]
@@ -342,5 +373,204 @@ theorem aemeasurable_jumpSqSum {P : Measure Ω} (hX : ∀ t, StronglyMeasurable 
   exact ⟨_, (hY.adapted_jumpSqSum hYc).measurable, hXY.jumpSqSum.ae_eq_eval t⟩
 
 end Measurability
+
+section Real
+
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace E] [Sub E] [ENorm E] {X : ι → Ω → E}
+  {t u : ι} {ω : Ω}
+
+open Classical in
+/-- The **sum of the squared jumps** `∑_{s ≤ t} ‖X s - X₋ s‖²` of a process `X` up to time `t`, with
+real values. On a path whose sums `MeasureTheory.jumpSqSum` are finite at all times it is their real
+value, and on the other paths it is `0` at all times, so that every path is nondecreasing. -/
+noncomputable def jumpSqSumReal (X : ι → Ω → E) (t : ι) (ω : Ω) : ℝ :=
+  if ∀ u, jumpSqSum X u ω ≠ ∞ then (jumpSqSum X t ω).toReal else 0
+
+open Classical in
+/-- The definition of `jumpSqSumReal` as the real value of `jumpSqSum`, on the paths where all the
+sums are finite. -/
+theorem jumpSqSumReal_def (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    jumpSqSumReal X t ω = if ∀ u, jumpSqSum X u ω ≠ ∞ then (jumpSqSum X t ω).toReal else 0 := (rfl)
+
+/-- On a path whose sums of squared jumps are finite at all times, `jumpSqSumReal` is the real value
+of `jumpSqSum`. -/
+theorem jumpSqSumReal_of_forall_ne_top (h : ∀ u, jumpSqSum X u ω ≠ ∞) :
+    jumpSqSumReal X t ω = (jumpSqSum X t ω).toReal :=
+  ite_eq_left h
+
+/-- On a path with an infinite sum of squared jumps, `jumpSqSumReal` vanishes at all times. -/
+theorem jumpSqSumReal_of_eq_top (h : jumpSqSum X u ω = ∞) : jumpSqSumReal X t ω = 0 :=
+  ite_eq_right fun h' ↦ h' u h
+
+/-- The real-valued sum of the squared jumps is nonnegative. -/
+@[simp]
+theorem jumpSqSumReal_nonneg (X : ι → Ω → E) (t : ι) (ω : Ω) : 0 ≤ jumpSqSumReal X t ω := by
+  unfold jumpSqSumReal
+  split_ifs
+  exacts [ENNReal.toReal_nonneg, le_rfl]
+
+/-- The real-valued sum of the squared jumps is nondecreasing in time. -/
+theorem monotone_jumpSqSumReal (X : ι → Ω → E) (ω : Ω) : Monotone (jumpSqSumReal X · ω) := by
+  intro s t hst
+  simp only [jumpSqSumReal]
+  split_ifs with h
+  exacts [ENNReal.toReal_mono (h t) (monotone_jumpSqSum X ω hst), le_rfl]
+
+/-- `jumpSqSumReal` at a sample point depends only on the path of `jumpSqSum` there. -/
+private theorem jumpSqSumReal_congr {Ω' F : Type*} [TopologicalSpace F] [Sub F] [ENorm F]
+    {Y : ι → Ω' → F} {ω' : Ω'}
+    (h : ∀ u, jumpSqSum X u ω = jumpSqSum Y u ω') :
+    jumpSqSumReal X t ω = jumpSqSumReal Y t ω' := by
+  classical
+  simp only [jumpSqSumReal_def]
+  exact ite_congr (propext (forall_congr' fun u ↦ by rw [h u])) (fun _ ↦ by rw [h t]) fun _ ↦ rfl
+
+/-- Indistinguishable processes have indistinguishable real-valued sums of squared jumps. -/
+protected theorem _root_.ProbabilityTheory.Indistinguishable.jumpSqSumReal {_ : MeasurableSpace Ω}
+    {P : Measure Ω} {Y : ι → Ω → E} (h : X ≡ᵐ[P] Y) : jumpSqSumReal X ≡ᵐ[P] jumpSqSumReal Y := by
+  filter_upwards [h.jumpSqSum] with ω hω t
+  exact jumpSqSumReal_congr hω
+
+/-- The paths of the real-valued sum of the squared jumps are càdlàg. -/
+theorem isCadlag_jumpSqSumReal [TopologicalSpace ι] [OrderTopology ι] (X : ι → Ω → E) (ω : Ω) :
+    IsCadlag (jumpSqSumReal X · ω) := by
+  by_cases h : ∀ u, jumpSqSum X u ω ≠ ∞
+  · simp only [jumpSqSumReal_of_forall_ne_top h]
+    exact isCadlag_toReal_jumpSqSum h
+  · simp only [jumpSqSumReal, ite_eq_right h]
+    exact .const
+
+/-- The paths of the real-valued sum of the squared jumps are right-continuous. -/
+theorem isRightContinuous_jumpSqSumReal [TopologicalSpace ι] [OrderTopology ι] (X : ι → Ω → E)
+    (ω : Ω) : IsRightContinuous (jumpSqSumReal X · ω) :=
+  (isCadlag_jumpSqSumReal X ω).isRightContinuous
+
+end Real
+
+section RealValues
+
+variable {ι Ω E : Type*} [LinearOrder ι] [SeminormedAddCommGroup E] {X : ι → Ω → E} {t : ι} {ω : Ω}
+
+/-- The real-valued sum of the squared jumps vanishes at the initial time. -/
+@[simp]
+theorem jumpSqSumReal_bot [OrderBot ι] (X : ι → Ω → E) : jumpSqSumReal X ⊥ = 0 := by
+  ext ω
+  simp [jumpSqSumReal]
+
+/-- A process constant in time has a vanishing real-valued sum of squared jumps. -/
+@[simp]
+theorem jumpSqSumReal_const (Y : Ω → E) : jumpSqSumReal (fun _ : ι ↦ Y) = 0 := by
+  ext t ω
+  simp [jumpSqSumReal]
+
+/-- The zero process has a vanishing real-valued sum of squared jumps. -/
+@[simp]
+theorem jumpSqSumReal_zero : jumpSqSumReal (0 : ι → Ω → E) = 0 :=
+  jumpSqSumReal_const 0
+
+/-- The real-valued sum of the squared jumps is invariant under an isometry of the values, for a
+path with left limits. -/
+theorem _root_.Isometry.jumpSqSumReal_comp [TopologicalSpace ι] [OrderTopology ι] {F : Type*}
+    [SeminormedAddCommGroup F] {g : E → F} (hg : Isometry g)
+    (hX : ∀ s, ∃ l, Tendsto (X · ω) (𝓝[<] s) (𝓝 l)) :
+    jumpSqSumReal (fun t ω ↦ g (X t ω)) t ω = jumpSqSumReal X t ω := by
+  exact jumpSqSumReal_congr fun _ ↦ hg.jumpSqSum_comp fun s _ ↦ hX s
+
+/-- The real-valued sum of the squared jumps is invariant under a linear isometry of the values,
+possibly semilinear, for a path with left limits. -/
+theorem _root_.LinearIsometry.jumpSqSumReal_comp [TopologicalSpace ι] [OrderTopology ι]
+    {R S F : Type*} [Semiring R] [Semiring S] {σ : R →+* S} [SeminormedAddCommGroup F]
+    [Module R E] [Module S F] (L : E →ₛₗᵢ[σ] F) (hX : ∀ s, ∃ l, Tendsto (X · ω) (𝓝[<] s) (𝓝 l)) :
+    jumpSqSumReal (fun t ω ↦ L (X t ω)) t ω = jumpSqSumReal X t ω :=
+  L.isometry.jumpSqSumReal_comp hX
+
+/-- **The jumps of the real-valued sum of the squared jumps** are the squared jumps, on a path whose
+sums are finite. -/
+theorem jumpSqSumReal_sub_leftLimProcess (h : ∀ u, jumpSqSum X u ω ≠ ∞) :
+    jumpSqSumReal X t ω - leftLimProcess (jumpSqSumReal X) t ω =
+      ‖X t ω - leftLimProcess X t ω‖ ^ 2 := by
+  rw [jumpSqSumReal_of_forall_ne_top h,
+    leftLimProcess_congr (Y := fun t ω ↦ (jumpSqSum X t ω).toReal)
+      fun _ _ ↦ jumpSqSumReal_of_forall_ne_top h]
+  exact toReal_jumpSqSum_sub_leftLimProcess (h t)
+
+end RealValues
+
+section Atom
+
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SeminormedAddCommGroup E]
+  {X : ι → Ω → E} {ω : Ω}
+
+/-- On a path whose sums of squared jumps are finite, the Stieltjes measure of `jumpSqSumReal` has
+mass `‖X s - X₋ s‖²` at the time `s`. -/
+theorem stieltjesMeasureOfMono_jumpSqSumReal_singleton (h : ∀ u, jumpSqSum X u ω ≠ ∞) (s : ι) :
+    TauCeti.stieltjesMeasureOfMono (jumpSqSumReal X · ω) {s} =
+      ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2 := by
+  rw [(monotone_jumpSqSumReal X ω).stieltjesMeasureOfMono_singleton_eq_ofReal_sub_leftLimProcess
+    (A := jumpSqSumReal X) (isRightContinuous_jumpSqSumReal X ω),
+    jumpSqSumReal_sub_leftLimProcess h, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+end Atom
+
+section Stieltjes
+
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [CompactIccSpace ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
+  [SeminormedAddCommGroup E] {X : ι → Ω → E} {ω : Ω}
+
+/-- On a path whose sums of squared jumps are finite, the Stieltjes measure of `jumpSqSumReal` is
+the atomic measure with mass `‖X s - X₋ s‖²` at each time `s`. -/
+theorem stieltjesMeasureOfMono_jumpSqSumReal (h : ∀ u, jumpSqSum X u ω ≠ ∞) :
+    TauCeti.stieltjesMeasureOfMono (jumpSqSumReal X · ω) =
+      Measure.sum fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2 • Measure.dirac s := by
+  simp only [jumpSqSumReal_of_forall_ne_top h, jumpSqSum_def]
+  refine TauCeti.stieltjesMeasureOfMono_toReal_tsum_Iic_of_eq_zero_on_botSet
+    (φ := fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2) h fun b hb ↦ ?_
+  simp [leftLimProcess_of_isMin hb.isMin]
+
+/-- **Integrals against the sum of the squared jumps are sums over the jumps**: on a path whose sums
+of squared jumps are finite, the integral of `g` over a set `S` of times against the Stieltjes
+measure of `jumpSqSumReal` is `∑_{s ∈ S} ‖X s - X₋ s‖² g s`. -/
+theorem setLIntegral_stieltjesMeasureOfMono_jumpSqSumReal (h : ∀ u, jumpSqSum X u ω ≠ ∞)
+    (g : ι → ℝ≥0∞) (S : Set ι) :
+    ∫⁻ s in S, g s ∂TauCeti.stieltjesMeasureOfMono (jumpSqSumReal X · ω) =
+      ∑' s : S, ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2 * g s := by
+  set φ : ι → ℝ≥0∞ := fun s ↦ ‖X s ω - leftLimProcess X s ω‖ₑ ^ 2 with hφ
+  have hJ : (jumpSqSumReal X · ω) = fun t ↦ (∑' s : Iic t, φ s).toReal :=
+    funext fun _ ↦ jumpSqSumReal_of_forall_ne_top h
+  rw [hJ, TauCeti.setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic (φ := φ) h]
+  -- There is no jump at a bottom element.
+  exact (tsum_setElem_eq_tsum_setElem_sdiff (f := fun s ↦ φ s * g s) S botSet fun b hb ↦ by
+    simp [hφ, leftLimProcess_of_isMin (IsBot.isMin hb)]).symm
+
+end Stieltjes
+
+section RealMeasurability
+
+variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
+  [OrderTopology ι] [SecondCountableTopology ι] [SeminormedAddCommGroup E] {mΩ : MeasurableSpace Ω}
+  {X : ι → Ω → E}
+
+/-- **The real-valued sum of the squared jumps is adapted** if `X` is a.e. strongly adapted, almost
+surely has càdlàg paths with finite sums of squared jumps, and the filtration is complete. -/
+theorem _root_.TauCeti.AEStronglyAdapted.adapted_jumpSqSumReal {ℱ : Filtration ι mΩ}
+    {P : Measure Ω} [ℱ.IsComplete P] (hX : TauCeti.AEStronglyAdapted X ℱ P)
+    (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (h : ∀ᵐ ω ∂P, ∀ u, jumpSqSum X u ω ≠ ∞) :
+    Adapted ℱ (jumpSqSumReal X) := by
+  -- Replace `X` by an indistinguishable adapted process all of whose paths are càdlàg.
+  have hcZ : ∀ᵐ ω ∂P, IsCadlag (hX.mk X · ω) := by
+    filter_upwards [hc, hX.indist_mk] with ω hω hω'
+    simpa only [hω'] using hω
+  obtain ⟨Y, hY, hYc, hZY⟩ :=
+    hX.stronglyAdapted_mk.exists_indist_forall_of_ae ⟨fun _ ↦ 0, .const⟩ hcZ
+  intro t s hs
+  have heq : jumpSqSumReal X t =ᵐ[P] fun ω ↦ (jumpSqSum Y t ω).toReal := by
+    filter_upwards [h, (hX.indist_mk.trans hZY).jumpSqSum] with ω hω hω'
+    rw [jumpSqSumReal_of_forall_ne_top hω, hω' t]
+  exact Filtration.IsComplete.measurableSet_of_ae_eq
+    ((hY.adapted_jumpSqSum hYc t).ennreal_toReal hs) (heq.preimage s)
+
+end RealMeasurability
 
 end MeasureTheory

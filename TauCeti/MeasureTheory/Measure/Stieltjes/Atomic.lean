@@ -31,8 +31,9 @@ vanishes at a bottom element.
   `∑ s, φ s • δ_s` if `φ` vanishes at a bottom element.
 * `TauCeti.stieltjesMeasureOfMono_toReal_tsum_Iic_singleton`: it gives mass `φ s` to `{s}` if
   `s` is not a bottom element.
-* `TauCeti.setLIntegral_Ioc_stieltjesMeasureOfMono_toReal_tsum_Iic`: the integral of any function
-  `f` over `(a, b]` against it is `∑' s : Ioc a b, φ s * f s`.
+* `TauCeti.setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic`: the integral of any function `f`
+  over a set `S` against it is the sum of `φ s * f s` over the points of `S` which are not bottom
+  elements.
 
 ## Provenance
 
@@ -97,14 +98,24 @@ theorem stieltjesMeasureOfMono_toReal_tsum_Iic_singleton (hφ : ∀ T : ι, ∑'
   rw [stieltjesMeasureOfMono_toReal_tsum_Iic hφ, Measure.restrict_apply (measurableSet_singleton s),
     inter_eq_left.2 (singleton_subset_iff.2 hs'), Measure.sum_smul_dirac_singleton]
 
-/-- The integral over `(a, b]` of any function `f` against the Stieltjes measure of the cumulative
-sum of `φ` is the sum of `φ s * f s` over `(a, b]`. -/
-theorem setLIntegral_Ioc_stieltjesMeasureOfMono_toReal_tsum_Iic
-    (hφ : ∀ T : ι, ∑' s : Iic T, φ s ≠ ∞) (f : ι → ℝ≥0∞) (a b : ι) :
-    ∫⁻ s in Ioc a b, f s ∂stieltjesMeasureOfMono (fun t : ι ↦ (∑' s : Iic t, φ s).toReal) =
-      ∑' s : Ioc a b, φ s * f s := by
-  rw [stieltjesMeasureOfMono_toReal_tsum_Iic hφ, Measure.restrict_restrict measurableSet_Ioc,
-    ← sdiff_eq, Ioc_sdiff_botSet, setLIntegral_sum_smul_dirac _ _ _ measurableSet_Ioc]
-  simp
+/-- The integral of `f` over a set `S` against the Stieltjes measure of the cumulative sum of `φ`
+is the sum of `φ s * f s` over the points `s` of `S` which are not bottom elements. Neither `S` nor
+`f` needs to be measurable, since the measure is atomic. -/
+theorem setLIntegral_stieltjesMeasureOfMono_toReal_tsum_Iic
+    (hφ : ∀ T : ι, ∑' s : Iic T, φ s ≠ ∞) (f : ι → ℝ≥0∞) (S : Set ι) :
+    ∫⁻ s in S, f s ∂stieltjesMeasureOfMono (fun t : ι ↦ (∑' s : Iic t, φ s).toReal) =
+      ∑' s : (S \ botSet : Set ι), φ s * f s := by
+  -- The weights are countably supported: the measure has countably many atoms.
+  have hc : (Function.support φ).Countable := by
+    refine Countable.of_sdiff ?_ (subsingleton_botSet (R := ι)).countable
+    refine (Measure.countable_meas_pos_of_disjoint_iUnion
+      (μ := stieltjesMeasureOfMono fun t : ι ↦ (∑' s : Iic t, φ s).toReal)
+      (fun s : ι ↦ measurableSet_singleton s) fun _ _ h ↦ disjoint_singleton.2 h).mono
+      fun s hs ↦ ?_
+    rw [mem_ofPred_eq, stieltjesMeasureOfMono_toReal_tsum_Iic_singleton hφ hs.2]
+    exact pos_iff_ne_zero.2 hs.1
+  rw [stieltjesMeasureOfMono_toReal_tsum_Iic hφ,
+    Measure.restrict_restrict' measurableSet_botSet.compl, ← sdiff_eq,
+    setLIntegral_sum_smul_dirac_of_countable_support hc, preimage_id']
 
 end TauCeti
