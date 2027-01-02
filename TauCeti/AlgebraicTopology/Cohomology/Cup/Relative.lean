@@ -110,16 +110,15 @@ universe w v u
 attribute [local instance] hasFiniteCoproducts_of_hasCoproducts
 attribute [local instance] HasFiniteBiproducts.of_hasFiniteCoproducts
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproducts.{w} C] [MonoidalCategory C]
-  [MonoidalPreadditive C] {R S T M N L : C}
-
 namespace TopPair
 
 /-! ### The action of absolute cohomology on relative cohomology -/
 
 section Cochain
 
-variable {k : Type*} [CommSemiring k] [Linear k C] [MonoidalLinear k C]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasCoproducts.{w} C] [MonoidalCategory C]
+  [MonoidalPreadditive C] {R S T M N L : C} {k : Type*} [CommSemiring k] [Linear k C]
+  [MonoidalLinear k C]
 
 /-- Precomposed with the quotient map to relative chains, the cup product of an absolute cochain
 `φ` with a relative cochain `ψ` along the right relative Alexander–Whitney diagonal is the absolute
@@ -136,6 +135,22 @@ lemma singularChainComplexπ_f_cupCochain_rightAlexanderWhitneyDiagonal (P : Top
     (P.rightAlexanderWhitneyDiagonal u) μ (P.fst.alexanderWhitneyDiagonal u)
     (P.singularChainComplexπ T) (𝟙 _) (P.singularChainComplexπ S)
     (P.singularChainComplexπ_rightAlexanderWhitneyDiagonal u) p q n h φ ψ).symm
+
+/-- Precomposed with the quotient map to relative chains, the cup product of a relative cochain
+`φ` with an absolute cochain `ψ` along the relative Alexander–Whitney diagonal is the absolute
+cup product of `φ` pulled back to absolute chains with `ψ`. -/
+lemma singularChainComplexπ_f_cupCochain_alexanderWhitneyDiagonal (P : TopPair.{w})
+    (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L) (p q n : ℕ) (h : p + q = n)
+    (φ : (P.singularChainComplex R).X p ⟶ M)
+    (ψ : ((TopCat.toSSet.obj P.fst).chainComplex S).X q ⟶ N) :
+    (P.singularChainComplexπ T).f n ≫
+        TauCeti.ChainComplex.cupCochain k (P.alexanderWhitneyDiagonal u) μ p q n h φ ψ =
+      TauCeti.ChainComplex.cupCochain k (P.fst.alexanderWhitneyDiagonal u) μ p q n h
+        ((P.singularChainComplexπ R).f p ≫ φ) ψ := by
+  simpa using (TauCeti.ChainComplex.cupCochain_naturality (k := k)
+    (P.alexanderWhitneyDiagonal u) μ (P.fst.alexanderWhitneyDiagonal u)
+    (P.singularChainComplexπ T) (P.singularChainComplexπ R) (𝟙 _)
+    (P.singularChainComplexπ_alexanderWhitneyDiagonal u) p q n h φ ψ).symm
 
 /-- **Naturality of the cup product of absolute and relative cochains** in maps of pairs: pulling
 back `φ ⌣ ψ` along `f : P ⟶ P'` is the cup product of the pull-backs of `φ` and `ψ`. -/
@@ -163,7 +178,19 @@ lemma d_comp_cupCochain_rightAlexanderWhitneyDiagonal (P : TopPair.{w}) (u : T �
         (((TopCat.toSSet.obj P.fst).chainComplex R).d (p + 1) p ≫ φ) ψ := by
   rw [TauCeti.ChainComplex.d_comp_cupCochain, hψ, map_zero, smul_zero, add_zero]
 
-variable {R₁ R₂ T₁₂ T₂₃ M₁ M₂ M₃ M₁₂ M₂₃ : C}
+end Cochain
+
+end TopPair
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasCoproducts.{w} C] [MonoidalCategory C]
+  [MonoidalPreadditive C] {R S T M N L : C}
+
+namespace TopPair
+
+section Cochain
+
+variable {k : Type*} [CommSemiring k] [Linear k C] [MonoidalLinear k C]
+  {R₁ R₂ T₁₂ T₂₃ M₁ M₂ M₃ M₁₂ M₂₃ : C}
 
 /-- **Associativity of the action of absolute cochains on relative cochains**:
 `(φ₁ ⌣ φ₂) ⌣ ψ = φ₁ ⌣ (φ₂ ⌣ ψ)` for absolute cochains `φ₁`, `φ₂` and a relative cochain `ψ`, under

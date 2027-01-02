@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.Relative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.System
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
-import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
 
 /-!
@@ -398,11 +397,7 @@ theorem singularCap_singularCohomologyδ (P : TopPair.{w}) (k : Type*) [Ring k] 
         ((AlgebraicTopology.singularHomologyFunctor C q).obj N).map P.map := by
   -- Represent `δβ` by a relative cocycle `ζ`, and `β` by a cocycle `z₃` of `A` which lifts to a
   -- cochain `x₂` of `X` with coboundary exactly the pull-back of `ζ`.
-  obtain ⟨ζ, hζ⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ (p + 1)
-    (P.singularCohomologyδ R k M p (p + 1) rfl β)
-  obtain ⟨x₂, z₃, hd, hg, rfl⟩ :=
-    (P.shortExact_singularCochainComplexShortComplex R k M).moduleCat_exists_d_eq_of_δ_eq p
-      (p + 1) rfl β ζ hζ.symm
+  obtain ⟨x₂, z₃, ζ, rfl, hζ, hg, hd⟩ := P.exists_cochain_of_singularCohomologyδ p β
   rw [← hζ, ← cancel_epi ((P.singularChainComplex T).homologyπ (m + 1)), singularCap_homologyπ,
     SSetPair.homologyπ_homologyδ_assoc (toSSetPair.obj P) T m]
   -- The subspace of `toSSetPair.obj P` is `TopCat.toSSet.obj P.snd` only up to definitional
@@ -422,7 +417,7 @@ theorem singularCap_singularCohomologyδ (P : TopPair.{w}) (k : Type*) [Ring k] 
   rw [TauCeti.singularHomologyFunctor_obj_map, SSet.homologyMap]
   -- `erw`: for the same reason the two homology objects of `A` differ syntactically here.
   erw [HomologicalComplex.homologyπ_naturality]
-  rw [capCycles_eq_add P k u μ p q m h ζ x₂ z₃ hd hg
+  rw [capCycles_eq_add P k u μ p q m h ζ x₂ z₃ hd.symm hg
     (SSetPair.chainComplexXSplitting T (toSSetPair.obj P) (m + 1)).s
     (SSetPair.chainComplexXSplitting T (toSSetPair.obj P) m).r
     (SSetPair.chainComplexXSplitting T (toSSetPair.obj P) (m + 1)).s_g

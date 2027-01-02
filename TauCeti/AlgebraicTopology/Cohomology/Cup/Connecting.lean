@@ -21,12 +21,19 @@ sign: for `a ∈ Hᵖ(X)` and `b ∈ H^q(A)`,
 `δ (a|_A ⌣ b) = (-1)ᵖ a ⌣ δ b`
 
 (`TopPair.singularCohomologyδ_singularCup`). So the whole long exact sequence of the pair is a long
-exact sequence of `H*(X)`-modules, the connecting morphism being of degree one.
+exact sequence of `H*(X)`-modules, the connecting morphism being of degree one. With the absolute
+class on the right there is no sign: for `b ∈ Hᵖ(A)` and `a ∈ H^q(X)`,
 
-The proof is the usual computation at the level of cochains. Represent `a` by a cocycle `α` on
+`δ (b ⌣ a|_A) = δ b ⌣ a`
+
+(`TopPair.singularCohomologyδ_singularCup_right`). This holds for all chain and value coefficients,
+and needs no braiding of the coefficient category.
+
+The proofs are the usual computation at the level of cochains. Represent `a` by a cocycle `α` on
 `X` and `b` by a cocycle `β` on `A`, and lift `β` to a cochain `x` on `X`, so that `δ b` is the
 class of the relative cocycle `dx`. Then `α ⌣ x` lifts `α|_A ⌣ β`, and by the Leibniz rule its
-coboundary is `(-1)ᵖ α ⌣ dx`, since `α` is a cocycle.
+coboundary is `(-1)ᵖ α ⌣ dx`, since `α` is a cocycle. In the same way `x ⌣ α` lifts `β ⌣ α|_A`, and
+its coboundary is `dx ⌣ α`.
 
 For the Thom pair `(E, E₀)` of a vector bundle `π : E → B`, a relative class of the form `u = δ σ`
 with `σ ∈ H^{r-1}(E₀)` has Thom map `a ↦ π^*a ⌣ u = (-1)ᵖ δ (π^*a|_{E₀} ⌣ σ)`; for a product bundle
@@ -35,6 +42,7 @@ with `σ ∈ H^{r-1}(E₀)` has Thom map `a ↦ π^*a ⌣ u = (-1)ᵖ δ (π^*a|
 ## Main results
 
 * `TopPair.singularCohomologyδ_singularCup`: `δ (a|_A ⌣ b) = (-1)ᵖ a ⌣ δ b`.
+* `TopPair.singularCohomologyδ_singularCup_right`: `δ (b ⌣ a|_A) = δ b ⌣ a`.
 
 ## References
 
@@ -69,14 +77,9 @@ theorem singularCohomologyδ_singularCup (P : TopPair.{w}) (u : T ⟶ R ⊗ S) (
       ((-1 : ℤ) ^ p) •
         P.singularCup k u μ p q' m h' a (P.singularCohomologyδ S k N q q' hq b) := by
   subst hq hm h
-  -- Represent `a` by a cocycle `α` and `δ b` by a relative cocycle `ζ`.
+  -- Represent `a` by a cocycle `α` and `δ b` by the coboundary `ζ` of a cochain `x` on `X`.
   obtain ⟨α, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ p a
-  obtain ⟨ζ, hζ⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ (q + 1)
-    (P.singularCohomologyδ S k N q (q + 1) rfl b)
-  -- Lift `b` to a cochain `x` on `X` whose coboundary is the image of `ζ` on the nose.
-  obtain ⟨x, β, hdx, hgx, rfl⟩ :=
-    (P.shortExact_singularCochainComplexShortComplex S k N).moduleCat_exists_d_eq_of_δ_eq
-      q (q + 1) rfl b ζ hζ.symm
+  obtain ⟨x, β, ζ, rfl, hζ, hgx, hdx⟩ := P.exists_cochain_of_singularCohomologyδ q b
   rw [← hζ, TopCat.singularCohomologyMap,
     TauCeti.ChainComplex.homologyMap_linearYonedaFunctor_map_homologyπ_apply,
     TopCat.singularCup_homologyπ, singularCup_homologyπ, ← map_zsmul]
@@ -91,12 +94,6 @@ theorem singularCohomologyδ_singularCup (P : TopPair.{w}) (u : T ⟶ R ⊗ S) (
       μ (P.snd.alexanderWhitneyDiagonal u) _ _ _
       (TopCat.alexanderWhitneyDiagonal_naturality P.map u) p q (p + q) rfl _ x).symm
   · -- The coboundary of `α ⌣ x` is `(-1)ᵖ α ⌣ dx`, and `dx` is the image of `ζ`.
-    -- `hdx` read on cochains: both maps of cochain modules act by precomposition, by definition
-    -- (`TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply` and
-    -- `TauCeti.ChainComplex.linearYonedaObj_d_apply`, both proved by `rfl`).
-    have hdx' : (P.singularChainComplexπ S).f (q + 1) ≫
-        (P.singularCochainComplex S k N).iCycles (q + 1) ζ =
-          ((TopCat.toSSet.obj P.fst).chainComplex S).d (q + 1) q ≫ x := hdx.symm
     have e₁ := singularChainComplexπ_f_cupCochain_rightAlexanderWhitneyDiagonal (k := k) P u μ p
       (q + 1) (p + q + 1) h' ((P.fst.singularCochainComplex R k M).iCycles p α)
       ((P.singularCochainComplex S k N).iCycles (q + 1) ζ)
@@ -110,7 +107,52 @@ theorem singularCohomologyδ_singularCup (P : TopPair.{w}) (u : T ⟶ R ⊗ S) (
       exact LinearMap.map_zero₂ _ x
     rw [h₀, zero_add] at e₂
     rw [map_zsmul, map_zsmul, TauCeti.ChainComplex.iCycles_cupCycles]
-    -- As for `hdx'`, the two sides of the goal are precompositions by definition.
-    exact (congrArg _ (e₁.trans (congrArg _ hdx'))).trans e₂.symm
+    -- Both maps of cochain modules in the goal act by precomposition, by definition.
+    exact (congrArg _ (e₁.trans (congrArg _ hdx))).trans e₂.symm
+
+/-- **The connecting morphism of a pair and the cup product with an absolute class on the right.**
+For a pair `(X, A)`, `b ∈ Hᵖ(A)` and `a ∈ H^q(X)`, the connecting morphism
+`δ : Hⁿ(A) ⟶ Hⁿ⁺¹(X, A)` sends the cup product `b ⌣ a|_A` to `δ b ⌣ a`, without a sign. The product
+`δ b ⌣ a` of a relative and an absolute class is the cup product along the relative
+Alexander–Whitney diagonal `P.alexanderWhitneyDiagonal u`, as in
+`TopPair.singularCup_gradedComm`. -/
+theorem singularCohomologyδ_singularCup_right (P : TopPair.{w}) (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶ L)
+    {p q n p' m : ℕ} (h : p + q = n) (hp : p + 1 = p') (hm : n + 1 = m) (h' : p' + q = m)
+    (b : P.snd.singularCohomology R k M p) (a : P.fst.singularCohomology S k N q) :
+    P.singularCohomologyδ T k L n m hm
+        (P.snd.singularCup k u μ p q n h b (TopCat.singularCohomologyMap P.map q a)) =
+      TauCeti.ChainComplex.cup k (P.alexanderWhitneyDiagonal u) μ p' q m h'
+        (P.singularCohomologyδ R k M p p' hp b) a := by
+  subst hp hm h
+  -- Represent `a` by a cocycle `α` and `δ b` by the coboundary `ζ` of a cochain `x` on `X`.
+  obtain ⟨α, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ q a
+  obtain ⟨x, β, ζ, rfl, hζ, hgx, hdx⟩ := P.exists_cochain_of_singularCohomologyδ p b
+  rw [← hζ, TopCat.singularCohomologyMap,
+    TauCeti.ChainComplex.homologyMap_linearYonedaFunctor_map_homologyπ_apply,
+    TopCat.singularCup_homologyπ]
+  refine ((P.shortExact_singularCochainComplexShortComplex T k L).moduleCat_δ_homologyπ
+    (p + q) (p + q + 1) rfl _
+    (TauCeti.ChainComplex.cupCochain k (P.fst.alexanderWhitneyDiagonal u) μ p q (p + q) rfl
+      x ((P.fst.singularCochainComplex S k N).iCycles q α)) ?_
+    (TauCeti.ChainComplex.cupCycles k (P.alexanderWhitneyDiagonal u) μ (p + 1) q (p + q + 1) h'
+      ζ α) ?_).trans (TauCeti.ChainComplex.cup_homologyπ _ _ _ _ _ _ _ _).symm
+  · -- `x ⌣ α` restricts to `β ⌣ α|_A` on `A`.
+    rw [TauCeti.ChainComplex.iCycles_cupCycles,
+      TauCeti.ChainComplex.iCycles_cyclesMap_linearYonedaFunctor_map_apply, ← hgx]
+    exact (TauCeti.ChainComplex.cupCochain_naturality (k := k) (P.fst.alexanderWhitneyDiagonal u)
+      μ (P.snd.alexanderWhitneyDiagonal u) _ _ _
+      (TopCat.alexanderWhitneyDiagonal_naturality P.map u) p q (p + q) rfl x _).symm
+  · -- The coboundary of `x ⌣ α` is `dx ⌣ α`, since `α` is a cocycle, and `dx` is the image of `ζ`.
+    have e₁ := singularChainComplexπ_f_cupCochain_alexanderWhitneyDiagonal (k := k) P u μ
+      (p + 1) q (p + q + 1) h' ((P.singularCochainComplex R k M).iCycles (p + 1) ζ)
+      ((P.fst.singularCochainComplex S k N).iCycles q α)
+    have e₂ := TauCeti.ChainComplex.d_comp_cupCochain (k := k) (P.fst.alexanderWhitneyDiagonal u)
+      μ p q (p + q) rfl x ((P.fst.singularCochainComplex S k N).iCycles q α)
+    rw [TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles, map_zero, smul_zero, add_zero] at e₂
+    rw [TauCeti.ChainComplex.iCycles_cupCycles]
+    -- Both maps of cochain modules in the goal act by precomposition, by definition.
+    exact (e₁.trans (congrArg (fun y ↦ TauCeti.ChainComplex.cupCochain k
+      (P.fst.alexanderWhitneyDiagonal u) μ (p + 1) q (p + q + 1) h' y
+        ((P.fst.singularCochainComplex S k N).iCycles q α)) hdx)).trans e₂.symm
 
 end TopPair
