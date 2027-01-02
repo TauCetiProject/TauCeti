@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Eulerian
-public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import Mathlib.RingTheory.Binomial
 import Mathlib.Data.Nat.Choose.Vandermonde
-import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # Worpitzky's identity in symmetric form
@@ -21,6 +21,10 @@ expansions of `xⁿ` in the binomial basis and of `Xⁿ` in the falling-factoria
 
 * `TauCeti.pow_eq_sum_eulerianNumber_mul_add_choose` — Worpitzky's identity
   `xⁿ = ∑ₖ A(n, k) C(x + k, n)` for `x : ℕ`.
+* `Nat.factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp` — the same identity
+  multiplied by `n!`, for the polynomial `X` over every ring.
+* `Nat.pow_eq_sum_eulerianNumber_mul_ringChoose` — Worpitzky's identity for `x` in a binomial
+  ring, with `C(x + k, n)` the generalized binomial coefficient `Ring.choose (x + k) n`.
 * `TauCeti.pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose` — the expansion of `xⁿ` in the
   binomial basis `C(x, j)` with coefficients `∑ₖ A(n, k) C(k, n - j)`.
 * `TauCeti.X_pow_eq_sum_sum_eulerianNumber_mul_choose_div_factorial_mul_descPochhammer` — the
@@ -74,6 +78,41 @@ theorem pow_eq_sum_eulerianNumber_mul_add_choose (n x : ℕ) :
   congr 2
   omega
 
+/-- **Worpitzky's identity** as a polynomial identity over every ring, with denominators cleared:
+`n! Xⁿ = ∑ₖ A(n, k) (X + k)(X + k - 1)⋯(X + k - n + 1)`. -/
+theorem _root_.Nat.factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp {R : Type*}
+    [Ring R] (n : ℕ) :
+    (n.factorial : R[X]) * X ^ n =
+      ∑ k ∈ range (n + 1),
+        (eulerianNumber n k : R[X]) * (descPochhammer R n).comp (X + (k : R[X])) := by
+  have hℤ : (n.factorial : ℤ[X]) * X ^ n =
+      ∑ k ∈ range (n + 1),
+        (eulerianNumber n k : ℤ[X]) * (descPochhammer ℤ n).comp (X + (k : ℤ[X])) := by
+    refine eq_of_eventually_eval_natCast_eq (.of_forall fun x => ?_)
+    simp only [eval_mul, eval_natCast, eval_pow, eval_X, eval_finsetSum, eval_comp, eval_add,
+      ← Nat.cast_add, descPochhammer_eval_eq_descFactorial]
+    norm_cast
+    simp only [pow_eq_sum_eulerianNumber_mul_add_choose n x, mul_sum,
+      Nat.descFactorial_eq_factorial_mul_choose, mul_left_comm]
+  simpa [Polynomial.map_sum, Polynomial.map_comp] using
+    congrArg (Polynomial.map (Int.castRingHom R)) hℤ
+
+/-- **Worpitzky's identity** in a binomial ring `R`, which need only be power-associative:
+`xⁿ = ∑ₖ A(n, k) C(x + k, n)` for `x : R`, where `C(y, n)` is `Ring.choose y n`. For `R = ℚ[X]` and
+`x = X` this is the identity of polynomials over `ℚ`. The form for `x : ℕ` and `Nat.choose` is
+`TauCeti.pow_eq_sum_eulerianNumber_mul_add_choose`. -/
+theorem _root_.Nat.pow_eq_sum_eulerianNumber_mul_ringChoose {R : Type*} [NonAssocRing R] [Pow R ℕ]
+    [NatPowAssoc R] [BinomialRing R] (n : ℕ) (x : R) :
+    x ^ n = ∑ k ∈ range (n + 1), (eulerianNumber n k : R) * Ring.choose (x + k) n := by
+  have h := congrArg (smeval.linearMap ℤ x)
+    (Nat.factorial_mul_X_pow_eq_sum_eulerianNumber_mul_descPochhammer_comp (R := ℤ) n)
+  simp only [map_sum, smeval.linearMap_apply, smeval_mul, smeval_X_pow, smeval_comp, smeval_add,
+    smeval_X, smeval_natCast, npow_zero, npow_one, nsmul_one] at h
+  simp only [Ring.descPochhammer_eq_factorial_smul_choose, mul_smul_comm, ← smul_sum,
+    ← nsmul_eq_mul n.factorial] at h
+  have := BinomialRing.toHasUniqueDiv (R := R)
+  exact (nsmul_right_inj n.factorial_ne_zero).1 h
+
 /-- The expansion of `xⁿ` in the binomial basis: `xⁿ = ∑ⱼ (∑ₖ A(n, k) C(k, n - j)) C(x, j)` for
 `x : ℕ`. -/
 theorem pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose (n x : ℕ) :
@@ -95,9 +134,8 @@ theorem X_pow_eq_sum_sum_eulerianNumber_mul_choose_div_factorial_mul_descPochham
   have hℚ : (X ^ n : ℚ[X]) = ∑ j ∈ range (n + 1),
       C (((∑ k ∈ range (n + 1), eulerianNumber n k * k.choose (n - j) : ℕ) : ℚ) /
         (j.factorial : ℚ)) * descPochhammer ℚ j := by
-    refine eq_of_infinite_eval_eq _ _ (Set.infinite_of_injective_forall_mem
-      (f := (Nat.cast : ℕ → ℚ)) Nat.cast_injective fun x => ?_)
-    simp only [Set.mem_ofPred_eq, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C,
+    refine eq_of_eventually_eval_natCast_eq (.of_forall fun x => ?_)
+    simp only [eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C,
       descPochhammer_eval_eq_descFactorial, Nat.descFactorial_eq_factorial_mul_choose]
     have h := congrArg (Nat.cast : ℕ → ℚ) (pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose n x)
     push_cast at h ⊢
