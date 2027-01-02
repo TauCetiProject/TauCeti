@@ -51,6 +51,7 @@ onto the submodule that commutes with the endomorphism.
   endomorphism and a commuting diagonalizable one is semisimple.
 * `TauCeti.isSemisimple_lmul`: multiplication by a fixed vector on `ι → K`, a diagonal operator,
   is semisimple.
+* `Module.End.IsSemisimple.pi`: a finite product of semisimple endomorphisms is semisimple.
 * `TauCeti.isSemisimple_of_pow_three_eq_smul`: an endomorphism with `f³ = c f`, `c ≠ 0`, is
   semisimple away from characteristic two.
 * `Module.End.IsFinitelySemisimple.rootMultiplicity_charpoly`: for a semisimple endomorphism, the
@@ -119,6 +120,23 @@ theorem isSemisimple_of_pow_three_eq_smul {K M : Type*} [Field K] [NeZero (2 : K
 end TauCeti
 
 namespace Module.End
+
+open Polynomial
+
+/-- A finite product of semisimple endomorphisms acts semisimply on the product module. -/
+theorem IsSemisimple.pi {R ι : Type*} [CommRing R] [Finite ι]
+    {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+    (f : ∀ i, Module.End R (M i)) (hf : ∀ i, (f i).IsSemisimple) :
+    Module.End.IsSemisimple (LinearMap.pi fun i ↦ f i ∘ₗ LinearMap.proj i) := by
+  let e : (∀ i, M i) ≃ₗ[R] (∀ i, Module.AEval' (f i)) :=
+    LinearEquiv.piCongrRight fun i ↦ Module.AEval'.of (f i)
+  let ep : Module.AEval' (LinearMap.pi fun i ↦ f i ∘ₗ LinearMap.proj i) ≃ₗ[R[X]]
+      (∀ i, Module.AEval' (f i)) :=
+    LinearEquiv.ofAEval _ e fun x ↦ by
+      ext i
+      simp [e, Module.AEval'.X_smul_of]
+  have (i : ι) : IsSemisimpleModule R[X] (Module.AEval' (f i)) := hf i
+  exact (ep.isSemisimpleModule_iff).mpr inferInstance
 
 /-- The product of a semisimple endomorphism and a commuting endomorphism whose eigenspaces span is
 semisimple, over any field and in any dimension. -/

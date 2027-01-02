@@ -15,7 +15,7 @@ import Mathlib.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import Mathlib.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 
 /-!
@@ -44,7 +44,10 @@ bound at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`)
 is the translate of a point of the strip by an integer multiple of `h`. Conversely, a continuous
 function that is `O(exp (B · Im τ))` at `i∞` has an exponential bound on every half-strip
 `a ≤ Re τ ≤ b`, `Im τ ≥ C > 0` (`TauCeti.UpperHalfPlane.exists_strip_bound_of_isBigO_exp`): above
-some height the bound at `i∞` applies, and below it the strip is a compact rectangle.
+some height the bound at `i∞` applies, and below it the strip is a compact rectangle. Only the
+restriction of the bound to the strip is used, so that statement is the special case of
+`TauCeti.UpperHalfPlane.exists_norm_le_mul_exp_of_isBigO_of_continuous` below in which the
+hypothesis is given on all of `atImInfty`.
 
 For `σ = [a, b; c, d]` in `SL(2, ℤ)` with `c ≠ 0`, a bound `C exp (M / Im z)` for `f` near the real
 line bounds `f ∘ σ` exponentially on such a half-strip
@@ -55,11 +58,16 @@ Conversely, continuity and an exponential bound at `i∞` give a bound with the 
 every positive-height half-strip (`TauCeti.UpperHalfPlane.exists_bound_of_isBigO_exp`), by
 bounding the normalized function on the remaining compact rectangle.
 
+The filter `atImInftyOnStrip a b` approaches infinity within the closed strip
+`a ≤ Re τ ≤ b`. The predicate `HasStripExponentialGrowth` allows a separate exponential rate on
+each bounded strip, as in Calegari--Dimitrov--Tang, Definition 7.3.1. It is stable under linear
+operations and upper-triangular pullback, and its big-O bounds yield explicit eventual norm bounds.
+
 -/
 
 public section
 
-open Asymptotics Filter Set UpperHalfPlane
+open Asymptotics Filter Matrix Set UpperHalfPlane
 open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
@@ -232,6 +240,176 @@ theorem tendsto_coe_T_zpow_smul (m : ℤ) :
   simp only [Function.comp_def, h]
   exact tendsto_comap
 
+/-- Approach to `i∞` within the closed vertical strip `a ≤ re τ ≤ b`. -/
+def atImInftyOnStrip (a b : ℝ) : Filter ℍ :=
+  atImInfty ⊓ Filter.principal {τ : ℍ | τ.re ∈ Set.Icc a b}
+
+/-- The strip filter restricts the approach to infinity to `a ≤ re τ ≤ b`. -/
+theorem atImInftyOnStrip_def (a b : ℝ) :
+    atImInftyOnStrip a b = atImInfty ⊓ Filter.principal {τ : ℍ | τ.re ∈ Set.Icc a b} := by
+  rfl
+
+/-- A statement is eventual on a closed strip exactly when it holds above some height there. -/
+theorem eventually_atImInftyOnStrip_iff {a b : ℝ} {P : ℍ → Prop} :
+    (∀ᶠ τ in atImInftyOnStrip a b, P τ) ↔
+      ∃ Y : ℝ, ∀ τ : ℍ, Y ≤ τ.im → τ.re ∈ Set.Icc a b → P τ := by
+  rw [atImInftyOnStrip, eventually_inf_principal]
+  exact UpperHalfPlane.atImInfty_mem _
+
+/-- Exponential growth on each bounded vertical strip, with a strip-dependent rate. -/
+def HasStripExponentialGrowth {V : Type*} [Norm V] (f : ℍ → V) : Prop :=
+  ∀ a b : ℝ, ∃ C : ℝ, f =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im)
+
+/-- Strip growth gives a separate exponential bound on each closed vertical strip. -/
+theorem hasStripExponentialGrowth_iff {V : Type*} [Norm V] {f : ℍ → V} :
+    HasStripExponentialGrowth f ↔
+      ∀ a b : ℝ, ∃ C : ℝ, f =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im) := by
+  rfl
+
+/-- The zero function has exponential growth on every bounded vertical strip. -/
+theorem HasStripExponentialGrowth.zero {V : Type*} [NormedAddCommGroup V] :
+    HasStripExponentialGrowth (0 : ℍ → V) := by
+  intro a b
+  exact ⟨0, isBigO_zero _ _⟩
+
+/-- Strip exponential growth is preserved by addition. -/
+theorem HasStripExponentialGrowth.add {V : Type*} [NormedAddCommGroup V] {f g : ℍ → V}
+    (hf : HasStripExponentialGrowth f) (hg : HasStripExponentialGrowth g) :
+    HasStripExponentialGrowth (f + g) := by
+  intro a b
+  obtain ⟨C, hC⟩ := hf a b
+  obtain ⟨D, hD⟩ := hg a b
+  exact ⟨max C D, (isBigO_exp_mul_im_of_le (le_max_left C D) hC).add
+    (isBigO_exp_mul_im_of_le (le_max_right C D) hD)⟩
+
+/-- Strip exponential growth is preserved by constant scalar multiplication. -/
+theorem HasStripExponentialGrowth.const_smul {𝕜 V : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] {f : ℍ → V}
+    (hf : HasStripExponentialGrowth f) (c : 𝕜) : HasStripExponentialGrowth (c • f) := by
+  intro a b
+  obtain ⟨C, hC⟩ := hf a b
+  exact ⟨C, hC.const_smul_left c⟩
+
+/-- The affine real-part action of an upper-triangular matrix sends a bounded strip into
+an explicitly bounded strip. -/
+theorem mapsTo_strip_of_upperTriangular (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0)
+    (a b : ℝ) :
+    let B := |g 0 0 / g 1 1| * max |a| |b| + |g 0 1 / g 1 1|
+    Set.MapsTo (g • ·) {τ : ℍ | τ.re ∈ Set.Icc a b}
+      {τ : ℍ | τ.re ∈ Set.Icc (-B) B} := by
+  let B := |g 0 0 / g 1 1| * max |a| |b| + |g 0 1 / g 1 1|
+  have hre (τ : ℍ) : (g • τ).re = (g 0 0 / g 1 1) * τ.re + g 0 1 / g 1 1 := by
+    have hd : g 1 1 ≠ 0 := by
+      intro h
+      have hden := UpperHalfPlane.denom_ne_zero g τ
+      apply hden
+      simp [UpperHalfPlane.denom, hg, h]
+    rw [UpperHalfPlane.re_smul]
+    simp only [UpperHalfPlane.num, UpperHalfPlane.denom, hg, Complex.ofReal_zero,
+      zero_mul, zero_add, Complex.div_re, Complex.add_re, Complex.mul_re,
+      Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero,
+      Complex.normSq_ofReal]
+    field_simp
+    simp only [UpperHalfPlane.coe_re]
+    ring
+  have hmap (τ : ℍ) (hτ : τ.re ∈ Set.Icc a b) :
+      (g • τ).re ∈ Set.Icc (-B) B := by
+    have hx : |τ.re| ≤ max |a| |b| := abs_le_max_abs_abs hτ.1 hτ.2
+    have hbound : |(g • τ).re| ≤ B := by
+      rw [hre]
+      calc
+        _ ≤ |(g 0 0 / g 1 1) * τ.re| + |g 0 1 / g 1 1| := abs_add_le _ _
+        _ ≤ B := by
+          rw [abs_mul]
+          dsimp [B]
+          exact add_le_add (mul_le_mul_of_nonneg_left hx (abs_nonneg _)) le_rfl
+    exact abs_le.mp hbound
+  exact hmap
+
+/-- Precomposing with an upper-triangular matrix preserves exponential growth on bounded
+strips. -/
+theorem hasStripExponentialGrowth_comp_smul_upperTriangular {V : Type*} [Norm V]
+    {f : ℍ → V} (hC : HasStripExponentialGrowth f) (g : GL (Fin 2) ℝ)
+    (hg : g 1 0 = 0) : HasStripExponentialGrowth (fun τ ↦ f (g • τ)) := by
+  rw [hasStripExponentialGrowth_iff] at hC ⊢
+  intro a b
+  let B := |g 0 0 / g 1 1| * max |a| |b| + |g 0 1 / g 1 1|
+  have hmap := mapsTo_strip_of_upperTriangular g hg a b
+  obtain ⟨C, hc⟩ := hC (-B) B
+  have ht : Tendsto (g • ·) (atImInftyOnStrip a b) (atImInftyOnStrip (-B) B) := by
+    simp only [atImInftyOnStrip_def]
+    apply tendsto_inf.mpr
+    constructor
+    · exact (UpperHalfPlane.tendsto_smul_atImInfty hg).mono_left inf_le_left
+    · apply tendsto_principal.mpr
+      rw [eventually_inf_principal]
+      exact Filter.Eventually.of_forall hmap
+  have hcomp := hc.comp_tendsto ht
+  have him (τ : ℍ) : (g • τ).im = |g 0 0 / g 1 1| * τ.im := by
+    simp [UpperHalfPlane.im_smul, UpperHalfPlane.num, UpperHalfPlane.denom, hg, abs_div,
+      abs_mul, abs_of_pos (UpperHalfPlane.im_pos τ), mul_div_right_comm]
+  exact ⟨C * |g 0 0 / g 1 1|, by
+    simpa only [Function.comp_def, him, mul_assoc] using hcomp⟩
+
+/-- A strip big-O estimate gives an explicit eventual norm inequality on that strip. -/
+theorem exists_norm_le_mul_exp_of_isBigO {W : Type*} [Norm W] {F : ℍ → W} {C a b : ℝ}
+    (hF : F =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im)) :
+    ∃ A Y : ℝ, 0 ≤ A ∧ ∀ τ : ℍ, Y ≤ τ.im → τ.re ∈ Set.Icc a b →
+      ‖F τ‖ ≤ A * Real.exp (C * τ.im) := by
+  rw [isBigO_iff] at hF
+  rcases hF with ⟨c, hc⟩
+  obtain ⟨Y, hY⟩ := eventually_atImInftyOnStrip_iff.mp hc
+  refine ⟨max c 0, Y, le_max_right _ _, fun τ hτ hstrip ↦ ?_⟩
+  calc
+    ‖F τ‖ ≤ c * ‖Real.exp (C * τ.im)‖ := hY τ hτ hstrip
+    _ ≤ max c 0 * ‖Real.exp (C * τ.im)‖ :=
+      mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)
+    _ = max c 0 * Real.exp (C * τ.im) := by
+      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+
+/-- A continuous function with an eventual exponential strip bound obeys a literal exponential
+bound above every prescribed positive height. -/
+theorem exists_norm_le_mul_exp_of_isBigO_of_continuous {W : Type*}
+    [SeminormedAddGroup W] {F : ℍ → W} {B a b : ℝ}
+    (hF : F =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (B * τ.im))
+    (hcont : Continuous F) (C : ℝ) (hC : 0 < C) :
+    ∃ A B' : ℝ, ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → C ≤ τ.im →
+      ‖F τ‖ ≤ A * Real.exp (B' * τ.im) := by
+  obtain ⟨A, Y, hA, hbound⟩ := exists_norm_le_mul_exp_of_isBigO hF
+  let K : Set ℍ := {τ | τ.re ∈ Set.Icc a b ∧ τ.im ∈ Set.Icc C (max C Y)}
+  have hK : IsCompact K := isCompact_setOf_re_mem_Icc_im_mem_Icc hC
+  obtain ⟨D, hD⟩ := hK.bddAbove_image hcont.norm.continuousOn
+  refine ⟨max A |D|, max B 0, fun τ ha hb hCτ ↦ ?_⟩
+  by_cases hYτ : Y ≤ τ.im
+  · calc
+      ‖F τ‖ ≤ A * Real.exp (B * τ.im) := hbound τ hYτ ⟨ha, hb⟩
+      _ ≤ max A |D| * Real.exp (max B 0 * τ.im) := by
+        have hrate : Real.exp (B * τ.im) ≤ Real.exp (max B 0 * τ.im) :=
+          Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_left _ _) τ.im_pos.le)
+        exact mul_le_mul (le_max_left _ _) hrate (Real.exp_pos _).le
+          (hA.trans (le_max_left _ _))
+  · have hτK : τ ∈ K := ⟨⟨ha, hb⟩, hCτ, le_max_of_le_right (le_of_not_ge hYτ)⟩
+    have hnorm : ‖F τ‖ ≤ D := hD (Set.mem_image_of_mem _ hτK)
+    calc
+      ‖F τ‖ ≤ D := hnorm
+      _ ≤ |D| := le_abs_self D
+      _ ≤ max A |D| := le_max_right _ _
+      _ = max A |D| * 1 := (mul_one _).symm
+      _ ≤ max A |D| * Real.exp (max B 0 * τ.im) := by
+        exact mul_le_mul_of_nonneg_left
+          (Real.one_le_exp (mul_nonneg (le_max_right _ _) τ.im_pos.le))
+          (hA.trans (le_max_left _ _))
+
+/-- A vector-valued exponential bound in the finite product norm supplies one uniform literal
+bound for every component. -/
+theorem exists_forall_norm_apply_le_mul_exp_of_isBigO {ι : Type*} [Fintype ι]
+    {W : Type*} [SeminormedAddCommGroup W] {F : ℍ → ι → W} {C a b : ℝ}
+    (hF : F =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (C * τ.im)) :
+    ∃ A Y : ℝ, 0 ≤ A ∧ ∀ (j : ι) (τ : ℍ), Y ≤ τ.im → τ.re ∈ Set.Icc a b →
+      ‖F τ j‖ ≤ A * Real.exp (C * τ.im) := by
+  obtain ⟨A, Y, hA, hbound⟩ := exists_norm_le_mul_exp_of_isBigO hF
+  exact ⟨A, Y, hA, fun j τ hτ hstrip ↦ (norm_le_pi_norm (F τ) j).trans (hbound τ hτ hstrip)⟩
+
 /-- **From a strip bound to a bound at `i∞`.** Let `f` be `h`-periodic with `h > 0`. If
 `‖f τ‖ ≤ A exp (B · Im τ)` on the half-strip `0 ≤ Re τ ≤ h`, `Im τ ≥ C`, then
 `f = O(exp (B · Im τ))` at `i∞`. -/
@@ -309,33 +487,17 @@ theorem norm_smul_le_exp_of_norm_le_exp_div_im {E : Type*} [Norm E] {f : ℍ →
 
 /-- **From a bound at `i∞` to a strip bound.** If `f` is continuous and
 `f = O(exp (B · Im τ))` at `i∞`, then `f` has an exponential bound
-`‖f τ‖ ≤ A exp (B' · Im τ)` on every half-strip `a ≤ Re τ ≤ b`, `Im τ ≥ C`, with `C > 0`. -/
+`‖f τ‖ ≤ A exp (B' · Im τ)` on every half-strip `a ≤ Re τ ≤ b`, `Im τ ≥ C`, with `C > 0`.
+
+This is the special case of `exists_norm_le_mul_exp_of_isBigO_of_continuous` in which the
+hypothesis holds on all of `atImInfty` rather than only on the strip filter, which is smaller. -/
 theorem exists_strip_bound_of_isBigO_exp {E : Type*} [SeminormedAddGroup E] {f : ℍ → E}
     (hf : Continuous f) {B : ℝ} (hB : f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im))
     (a b : ℝ) {C : ℝ} (hC : 0 < C) :
     ∃ A B' : ℝ, ∀ τ : ℍ, a ≤ τ.re → τ.re ≤ b → C ≤ τ.im →
-      ‖f τ‖ ≤ A * Real.exp (B' * τ.im) := by
-  obtain ⟨A, hA⟩ := (isBigO_exp_mul_im_of_le (le_max_left B 0) hB).bound
-  obtain ⟨D, hD⟩ := (atImInfty_mem _).mp hA
-  -- Below height `D` the half-strip is a compact rectangle, where `f` is bounded.
-  obtain ⟨M, hM⟩ := (isCompact_setOf_re_mem_Icc_im_mem_Icc (a := a) (b := b) (d := D)
-    hC).exists_bound_of_continuousOn hf.continuousOn
-  let N := max (max A M) 0
-  have hN : 0 ≤ N := le_max_right _ _
-  refine ⟨N, max B 0, fun τ ha hb hτ ↦ ?_⟩
-  by_cases hDτ : D ≤ τ.im
-  · have hTail : ‖f τ‖ ≤ A * Real.exp (max B 0 * τ.im) := by
-      simpa only [Set.mem_ofPred_eq, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-        using hD τ hDτ
-    exact hTail.trans (mul_le_mul_of_nonneg_right
-      ((le_max_left A M).trans (le_max_left _ 0)) (Real.exp_pos _).le)
-  · have hExp : 1 ≤ Real.exp (max B 0 * τ.im) := by
-      rw [← Real.exp_zero, Real.exp_le_exp]
-      exact mul_nonneg (le_max_right _ _) τ.im_pos.le
-    calc
-      ‖f τ‖ ≤ M := hM τ ⟨⟨ha, hb⟩, hτ, le_of_not_ge hDτ⟩
-      _ ≤ N := (le_max_right A M).trans (le_max_left _ 0)
-      _ ≤ N * Real.exp (max B 0 * τ.im) := le_mul_of_one_le_right hN hExp
+      ‖f τ‖ ≤ A * Real.exp (B' * τ.im) :=
+  exists_norm_le_mul_exp_of_isBigO_of_continuous
+    (hB.mono ((atImInftyOnStrip_def a b).le.trans inf_le_left)) hf C hC
 
 /-- Real translation preserves the filter at infinity on the upper half-plane. -/
 theorem tendsto_vadd_atImInfty (r : ℝ) :
