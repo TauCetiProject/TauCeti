@@ -64,7 +64,7 @@ noncomputable instance instDistribMulActionSemilinear : DistribMulAction G (Divi
 /-- The action on divisors is transport along the semilinear automorphism given by `g`. -/
 theorem semilinear_smul_eq_domCongr (g : G) (D : Divisor k F) :
     g • D = Finsupp.domCongr (Place.equivOfRingEquiv (MulSemiringAction.toRingEquiv G k g)
-      (MulSemiringAction.toRingEquiv G F g) (Place.toRingEquiv_algebraMap k F g)) D :=
+      (MulSemiringAction.toRingEquiv G F g) (fun c ↦ by simp [algebraMap.smul'])) D :=
   (Finsupp.comapSMul_def g D).trans (Finsupp.equivMapDomain_eq_mapDomain _ D).symm
 
 /-- **A semilinear action preserves the degree of a divisor.** -/
@@ -88,7 +88,7 @@ noncomputable instance instDistribMulActionSemilinearClassGroup (hF : IsFunction
     DistribMulAction G (Place.orderSystem hF).ClassGroup :=
   letI : SMul G (Place.orderSystem hF).ClassGroup := ⟨fun g ↦
     classGroupEquivOfRingEquiv (MulSemiringAction.toRingEquiv G k g)
-      (MulSemiringAction.toRingEquiv G F g) (Place.toRingEquiv_algebraMap k F g) hF hF⟩
+      (MulSemiringAction.toRingEquiv G F g) (fun c ↦ by simp [algebraMap.smul']) hF hF⟩
   (Place.orderSystem hF).divisorClass_surjective.distribMulAction
     (Place.orderSystem hF).divisorClass fun g D ↦ by
       rw [semilinear_smul_eq_domCongr]

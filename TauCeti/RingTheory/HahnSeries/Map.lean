@@ -363,13 +363,13 @@ instance instMulSemiringAction : MulSemiringAction G R⟦Γ⟧ where
   smul_one g := by rw [← mapRingHom_toRingHom_apply, map_one]
   smul_mul g x y := by simp only [← mapRingHom_toRingHom_apply, map_mul]
 
-/-- The coefficientwise action on Hahn series is semilinear over the action on the coefficients. -/
-instance instSMulDistribClass : SMulDistribClass G R R⟦Γ⟧ where
-  smul_distrib_smul g r x := by
-    ext a
-    simp [smul_mul']
-
 end MulSemiringAction
+
+/-- The coefficientwise action on Hahn series is semilinear when the action on the coefficients
+is. -/
+instance instSMulDistribClass {G V : Type*} [PartialOrder Γ] [Zero V] [SMul G R] [SMulZeroClass G V]
+    [SMulZeroClass R V] [SMulDistribClass G R V] : SMulDistribClass G R V⟦Γ⟧ where
+  smul_distrib_smul g r x := HahnSeries.ext (funext fun a ↦ smul_distrib_smul g r (x.coeff a))
 
 section PrimeIdeal
 

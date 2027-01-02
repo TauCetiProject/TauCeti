@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.SemilinearAction
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Formal.Cusp
 public import Mathlib.FieldTheory.KrullTopology
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.GaloisDescent
 import TauCeti.FieldTheory.Galois.SemilinearDescent
 
@@ -35,13 +36,12 @@ places and divisor classes have open stabilizers in `Gal(L/K)`, so the actions o
 ## Main definitions
 
 * `TauCeti.instMulSemiringActionQExpansionField`: the coefficientwise action on
-  `qExpansionField L N` of a group acting on `L`.
+  `qExpansionField L N` of a monoid acting on `L`.
 * `TauCeti.qExpansionGaloisAction K L N`: the action of `Gal(L/K)`, as a homomorphism to the
   `K`-automorphisms of `qExpansionField L N`.
 
 ## Main results
 
-* `TauCeti.qExpansionDegeneracy_smul`: the action commutes with the degeneracy embeddings.
 * `TauCeti.smul_qExpansionCuspInfty`: the cusp at infinity is fixed.
 * `TauCeti.isOpen_stabilizer_qExpansionField`: the action of `Gal(L/K)` is discrete.
 * `TauCeti.forall_smul_eq_iff_mem_fieldRange_qExpansionFieldMap`: Galois descent of the field.
@@ -67,7 +67,7 @@ namespace TauCeti
 
 section Action
 
-variable {L G : Type*} [Field L] [Group G] [MulSemiringAction G L] {M N : ℕ}
+variable {L G : Type*} [Field L] [Monoid G] [MulSemiringAction G L] {N : ℕ}
 
 /-- The coefficientwise action preserves the field of level `N`. -/
 theorem smul_mem_qExpansionField (g : G) {f : L⸨X⸩} (hf : f ∈ qExpansionField L N) :
@@ -75,16 +75,11 @@ theorem smul_mem_qExpansionField (g : G) {f : L⸨X⸩} (hf : f ∈ qExpansionFi
   rw [← mapRingHom_toRingHom_apply]
   exact mapRingHom_mem_qExpansionField _ hf
 
-/-- **The coefficientwise action on the formal `q`-expansion field** of a group acting on the
-coefficients by field automorphisms. -/
-instance instMulSemiringActionQExpansionField : MulSemiringAction G (qExpansionField L N) where
-  smul g f := ⟨g • (f : L⸨X⸩), smul_mem_qExpansionField g f.property⟩
-  one_smul f := Subtype.ext (one_smul G (f : L⸨X⸩))
-  mul_smul g h f := Subtype.ext (mul_smul g h (f : L⸨X⸩))
-  smul_zero g := Subtype.ext (smul_zero g)
-  smul_add g f₁ f₂ := Subtype.ext (smul_add g (f₁ : L⸨X⸩) f₂)
-  smul_one g := Subtype.ext (smul_one g)
-  smul_mul g f₁ f₂ := Subtype.ext (MulSemiringAction.smul_mul g (f₁ : L⸨X⸩) f₂)
+/-- **The coefficientwise action on the formal `q`-expansion field** of a monoid acting on the
+coefficients by field homomorphisms. -/
+instance instMulSemiringActionQExpansionField : MulSemiringAction G (qExpansionField L N) :=
+  have : IsInvariantSubfield G (qExpansionField L N).toSubfield := ⟨smul_mem_qExpansionField⟩
+  IsInvariantSubfield.toMulSemiringAction G (qExpansionField L N).toSubfield
 
 /-- The action on the field of level `N` is the restriction of the coefficientwise action on
 Laurent series. -/
@@ -93,8 +88,9 @@ theorem coe_smul_qExpansionField (g : G) (f : qExpansionField L N) :
     ((g • f : qExpansionField L N) : L⸨X⸩) = g • (f : L⸨X⸩) :=
   (rfl)
 
-/-- The action on the field of level `N` is the change of coefficients along the automorphism of
-the coefficients. -/
+/-- The action on the field of level `N` is the change of coefficients along the homomorphism given
+by the action on the coefficients. So it commutes with the degeneracy embeddings `q ↦ q ^ d`, by
+`TauCeti.qExpansionFieldMap_qExpansionDegeneracy`. -/
 @[simp]
 theorem qExpansionFieldMap_toRingHom_apply (g : G) (f : qExpansionField L N) :
     qExpansionFieldMap N (MulSemiringAction.toRingHom G L g) f = g • f :=
@@ -102,28 +98,15 @@ theorem qExpansionFieldMap_toRingHom_apply (g : G) (f : qExpansionField L N) :
 
 /-- The coefficientwise action is semilinear. -/
 instance instSMulDistribClassQExpansionField : SMulDistribClass G L (qExpansionField L N) where
-  smul_distrib_smul g c f := by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
-    congr 1
-    ext n
-    simp [LaurentSeries.algebraMap_apply, C_apply, ← mapRingHom_toRingHom_apply]
+  smul_distrib_smul g c f := Subtype.ext (by
+    -- The scalar action of `L` on `L⸨X⸩` is given by its algebra structure, through `C`.
+    simp only [coe_smul_qExpansionField, IntermediateField.coe_smul]
+    simp only [Algebra.smul_def, LaurentSeries.algebraMap_apply, C_mul_eq_smul, smul_distrib_smul])
 
 /-- The coefficientwise action is linear over a field of coefficients that it fixes. -/
 instance instSMulCommClassQExpansionField {K : Type*} [Field K] [Algebra K L]
-    [SMulCommClass G K L] : SMulCommClass G K (qExpansionField L N) where
-  smul_comm g c f := by
-    rw [← algebraMap_smul L c f, ← algebraMap_smul L c (g • f), smul_distrib_smul, smul_algebraMap]
-
-/-- **The coefficientwise action commutes with the degeneracy embeddings** `q ↦ q ^ d`. -/
-theorem qExpansionDegeneracy_smul (d : ℕ+) (h : M * d ∣ N) (g : G) (f : qExpansionField L M) :
-    qExpansionDegeneracy L d h (g • f) = g • qExpansionDegeneracy L d h f :=
-  Subtype.ext (by simp)
-
-/-- The change of coefficients along an equivariant homomorphism is equivariant. -/
-theorem qExpansionFieldMap_smul {K : Type*} [Field K] [MulSemiringAction G K] (σ : K →+* L)
-    (g : G) (hσ : ∀ c, σ (g • c) = g • σ c) (f : qExpansionField K N) :
-    qExpansionFieldMap N σ (g • f) = g • qExpansionFieldMap N σ f :=
-  Subtype.ext (HahnSeries.ext (funext fun n ↦ by simp [hσ]))
+    [SMulCommClass G K L] : SMulCommClass G K (qExpansionField L N) :=
+  MulSemiringAction.smulCommClass_of_smulDistribClass K L G (qExpansionField L N)
 
 /-- The action fixes the series with coefficients in a fixed field. -/
 @[simp]
@@ -134,7 +117,7 @@ theorem smul_qExpansionFieldMap_algebraMap {K : Type*} [Field K] [Algebra K L]
 
 /-- **The coefficientwise action fixes the cusp at infinity.** -/
 @[simp]
-theorem smul_qExpansionCuspInfty (g : G) :
+theorem smul_qExpansionCuspInfty {G : Type*} [Group G] [MulSemiringAction G L] (g : G) :
     g • qExpansionCuspInfty L N = qExpansionCuspInfty L N := by
   refine Place.eq_of_integers_le fun f hf ↦ ?_
   rw [Place.mem_integers_iff_ord_nonneg, Place.ord_semilinear_smul, ord_qExpansionCuspInfty,
@@ -161,11 +144,6 @@ variable {K L N}
 theorem qExpansionGaloisAction_apply (σ : Gal(L/K)) (f : qExpansionField L N) :
     qExpansionGaloisAction K L N σ f = σ • f :=
   (rfl)
-
-/-- The coefficients of `σ f` are the images under `σ` of the coefficients of `f`. -/
-theorem coeff_qExpansionGaloisAction (σ : Gal(L/K)) (f : qExpansionField L N) (n : ℤ) :
-    (qExpansionGaloisAction K L N σ f : L⸨X⸩).coeff n = σ ((f : L⸨X⸩).coeff n) := by
-  simp
 
 /-- **The Galois action is semilinear** over the coefficients. -/
 theorem qExpansionGaloisAction_algebraMap (σ : Gal(L/K)) (c : L) :
@@ -196,9 +174,9 @@ theorem forall_smul_eq_iff_mem_fieldRange_qExpansionFieldMap [IsGalois K L]
     {f : qExpansionField L N} :
     (∀ σ : Gal(L/K), σ • f = f) ↔ f ∈ (qExpansionFieldMap N (algebraMap K L)).fieldRange := by
   let E : IntermediateField K (qExpansionField L N) :=
-    { (qExpansionFieldMap N (algebraMap K L)).fieldRange with
-      algebraMap_mem' := fun c ↦ ⟨algebraMap K _ c, by
-        rw [IsScalarTower.algebraMap_apply K L (qExpansionField L N)]; ext; simp⟩ }
+    (qExpansionFieldMap N (algebraMap K L)).fieldRange.toIntermediateField fun c ↦
+      ⟨algebraMap K _ c, by
+        rw [IsScalarTower.algebraMap_apply K L (qExpansionField L N), qExpansionFieldMap_algebraMap]⟩
   have hE : constantCompositum E L (qExpansionField L N) = ⊤ := by
     rw [constantCompositum_eq_top_iff_adjoin_range_eq_top]
     refine eq_top_iff.mpr ((adjoin_range_expand_tateCurveLaurent_j_eq_top (N := N) L).ge.trans
@@ -209,8 +187,10 @@ theorem forall_smul_eq_iff_mem_fieldRange_qExpansionFieldMap [IsGalois K L]
   have h := GaloisDescent.fixedField_range_eq_of_constantCompositum_eq_top
     (ρ := qExpansionGaloisAction K L N) qExpansionGaloisAction_algebraMap (E := E)
     (by rintro σ _ ⟨f, rfl⟩; simp) hE
-  change _ ↔ f ∈ E
-  rw [← h]
+  have hmem : f ∈ E ↔ f ∈ (qExpansionFieldMap N (algebraMap K L)).fieldRange := by
+    rw [← SetLike.mem_coe, ← SetLike.mem_coe]
+    exact Set.ext_iff.mp (Subfield.coe_toIntermediateField _ _) f
+  rw [← hmem, ← h]
   simp [mem_fixedField_iff]
 
 /-! ### Continuity of the actions on places and divisor classes -/

@@ -55,18 +55,11 @@ namespace TauCeti.Place
 variable {k F G : Type*} [Field k] [Field F] [Algebra k F] [Group G] [MulSemiringAction G k]
   [MulSemiringAction G F] [SMulDistribClass G k F]
 
-variable (k F) in
-/-- The automorphisms of `F` and `k` given by an element of `G` are compatible. -/
-theorem toRingEquiv_algebraMap (g : G) (c : k) :
-    MulSemiringAction.toRingEquiv G F g (algebraMap k F c) =
-      algebraMap k F (MulSemiringAction.toRingEquiv G k g c) :=
-  (algebraMap.smul' g c F).symm
-
 /-- **A semilinear group action on a function field permutes its places**: the valuation of `g • P`
 is `v_P ∘ g⁻¹`. -/
 noncomputable instance instMulActionSemilinear : MulAction G (Place k F) where
   smul g := equivOfRingEquiv (MulSemiringAction.toRingEquiv G k g)
-    (MulSemiringAction.toRingEquiv G F g) (toRingEquiv_algebraMap k F g)
+    (MulSemiringAction.toRingEquiv G F g) (fun c ↦ by simp [algebraMap.smul'])
   one_smul P := Place.ext (Valuation.ext fun x ↦
     (valuation_equivOfRingEquiv _ _ _ P x).trans (congrArg P.valuation (by simp [-map_one])))
   mul_smul g h P := Place.ext (Valuation.ext fun x ↦ by
@@ -78,7 +71,7 @@ noncomputable instance instMulActionSemilinear : MulAction G (Place k F) where
 /-- The action on places is transport along the semilinear automorphism given by `g`. -/
 theorem semilinear_smul_def (g : G) (P : Place k F) :
     g • P = equivOfRingEquiv (MulSemiringAction.toRingEquiv G k g)
-      (MulSemiringAction.toRingEquiv G F g) (toRingEquiv_algebraMap k F g) P :=
+      (MulSemiringAction.toRingEquiv G F g) (fun c ↦ by simp [algebraMap.smul']) P :=
   (rfl)
 
 variable (g : G) (P : Place k F)
@@ -88,23 +81,10 @@ variable (g : G) (P : Place k F)
 theorem valuation_semilinear_smul (x : F) : (g • P).valuation x = P.valuation (g⁻¹ • x) := by
   simp [semilinear_smul_def]
 
-/-- The action moves the valuation along `g`. -/
-theorem valuation_semilinear_smul_smul (x : F) : (g • P).valuation (g • x) = P.valuation x := by
-  simp
-
 /-- The order at `g • P` is the order at `P` composed with `g⁻¹`. -/
 @[simp]
 theorem ord_semilinear_smul (x : F) : (g • P).ord x = P.ord (g⁻¹ • x) := by
   simp [semilinear_smul_def]
-
-/-- The action moves the order function along `g`. -/
-theorem ord_semilinear_smul_smul (x : F) : (g • P).ord (g • x) = P.ord x := by
-  simp
-
-/-- A function is regular at `g • P` exactly when its translate by `g⁻¹` is regular at `P`. -/
-theorem mem_integers_semilinear_smul_iff {x : F} :
-    x ∈ (g • P).integers ↔ g⁻¹ • x ∈ P.integers := by
-  simp
 
 /-- **A semilinear action preserves the degree of a place**, although it need not fix the
 constants. -/
@@ -134,8 +114,8 @@ theorem exists_semilinear_smul_ne (hF : IsFunctionField k F) {c : k} (hc : g •
   have halg (z : F) (hz : z ≠ 0) : IsAlgebraic k (g • z / z) := by
     by_contra ht
     obtain ⟨P, hP⟩ := exists_ord_pos hF ht
-    have hP' := ord_semilinear_smul_smul g P z
-    rw [h P] at hP'
+    have hP' := ord_semilinear_smul g P (g • z)
+    rw [h P, inv_smul_smul] at hP'
     rw [P.ord_div ((smul_ne_zero_iff_ne g).mpr hz) hz, hP', sub_self] at hP
     exact hP.false
   -- The ratio of `g x` and `x` is `g d / d` for every constant `d`.
@@ -173,7 +153,7 @@ theorem isOpen_stabilizer_of_forall_isOpen_stabilizer [TopologicalSpace G]
   rw [MulAction.mem_stabilizer_iff] at hg ⊢
   by_contra hne
   have h := hz' _ hne
-  rw [← hg, ord_semilinear_smul_smul] at h
+  rw [← hg, ord_semilinear_smul, inv_smul_smul] at h
   exact hz.not_ge h
 
 end TauCeti.Place
