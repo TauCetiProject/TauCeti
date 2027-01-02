@@ -28,6 +28,8 @@ A Poisson point process is a Poisson random measure whose realizations are point
 
 * `TauCeti.Probability.IsPoissonPointProcess.measurable`: a Poisson point process is measurable
   into the point measures.
+* `TauCeti.Probability.IsPoissonPointProcess.map_id`: under the law of a Poisson point process the
+  identity of the point measures is a Poisson point process with the same intensity.
 * `TauCeti.Probability.IsPoissonPointProcess.measure_lt_top_of_isCompact_closure`: the intensity
   of a Poisson point process is finite on measurable sets with compact closure.
 * `TauCeti.Probability.IsPoissonPointProcess.isFiniteMeasureOnCompacts`: on an R₁ space whose
@@ -72,6 +74,14 @@ theorem isPoissonPointProcess_iff :
 /-- A Poisson point process is measurable as a map into the point measures. -/
 theorem IsPoissonPointProcess.measurable (h : IsPoissonPointProcess P N Λ) : Measurable N :=
   PointMeasure.measurable_iff.2 (IsPoissonRandomMeasure.measurable h)
+
+/-- The law of a Poisson point process, as a measure on the point measures, makes the identity a
+Poisson point process with the same intensity. -/
+theorem IsPoissonPointProcess.map_id (h : IsPoissonPointProcess P N Λ) :
+    IsPoissonPointProcess (P.map N) id Λ :=
+  IsPoissonRandomMeasure.of_identDistrib h PointMeasure.measurable_toMeasure
+    (IdentDistrib.comp ⟨h.measurable.aemeasurable, aemeasurable_id, Measure.map_id.symm⟩
+      PointMeasure.measurable_toMeasure)
 
 /-- A Poisson point process with σ-finite intensity on a countably separated measurable space is
 almost surely simple exactly when its intensity gives mass zero to every singleton. -/

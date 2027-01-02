@@ -9,7 +9,9 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Poisson.Independence
 public import TauCeti.Probability.PointProcess.Poisson.Marking
+public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Distributions.Bernoulli.Measurability
@@ -17,6 +19,7 @@ import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Map
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.PointProcess.Poisson.IntegerValued
+import TauCeti.Probability.PointProcess.Poisson.Law
 
 /-!
 # Independent thinning of Poisson random measures and temporal processes
@@ -46,6 +49,11 @@ kernels:
   `η : Kernel (Measure ℝ≥0) (Measure ℝ≥0 × Measure ℝ≥0)` producing independent Poisson random
   measures of rates `p * r` and `(1 - p) * r` that sum to `N` almost surely
   (`IsPoissonRandomMeasure.exists_bernoulli_thinning_smul_nnvolume`).
+
+Thinning with the density of a smaller intensity compares Poisson point processes: an event of
+point measures that persists when points are added is at least as likely for the larger intensity
+(`IsPoissonPointProcess.measure_mem_le_of_le`). For upper sets in the space of all measures this is
+`TauCeti.stochasticLE_poissonLaw_of_le`.
 
 ## References
 
@@ -284,6 +292,38 @@ theorem IsPoissonRandomMeasure.exists_bernoulli_thinning
     hN.exists_bernoulli_thinning_of_measurable (measurable_const : Measurable fun _ : X ↦ p)
   simp only [withDensity_const] at h₁ h₂
   exact ⟨η, hη, h₁, h₂, hind, hadd⟩
+
+/-- **Comparison of Poisson point processes.** If `N` and `N'` are Poisson point processes with
+intensities `Λ' ≤ Λ`, then a measurable event `A` of point measures that persists when points are
+added is at most as likely for `N'` as for `N`. -/
+theorem IsPoissonPointProcess.measure_mem_le_of_le [TopologicalSpace X] {Ω' : Type*}
+    [MeasurableSpace Ω'] {P' : Measure Ω'} {N : Ω → PointMeasure X} {N' : Ω' → PointMeasure X}
+    {Λ' : Measure X} (h : IsPoissonPointProcess P N Λ) (h' : IsPoissonPointProcess P' N' Λ')
+    (hΛ : Λ' ≤ Λ) {A : Set (PointMeasure X)} (hA : MeasurableSet A)
+    (hup : ∀ ⦃γ η : PointMeasure X⦄, (γ : Measure X) ≤ η → γ ∈ A → η ∈ A) :
+    P' {ω | N' ω ∈ A} ≤ P {ω | N ω ∈ A} := by
+  have := IsPoissonRandomMeasure.isProbabilityMeasure h
+  have : SigmaFinite Λ' := Measure.sigmaFinite_of_le Λ hΛ
+  -- Thin `N` with the density of `Λ'` with respect to `Λ`, which is at most one.
+  obtain ⟨f, hf, hf0, hf1, hfΛ⟩ :=
+    Measure.exists_eq_withDensity_of_le_smul (μ := Λ') (ν := Λ) zero_le_one (by simpa using hΛ)
+  obtain ⟨η, hη, h₁, -, -, hadd⟩ := IsPoissonRandomMeasure.exists_bernoulli_thinning_of_measurable h
+    (p := fun x ↦ ⟨f x, hf0 x, hf1 x⟩) hf.subtype_mk
+  simp only [← ENNReal.ofReal_coe_nnreal, unitInterval.coe_toNNReal, ← hfΛ] at h₁
+  -- The σ-algebra of the point measures is induced from that of the measures.
+  obtain ⟨T, hT, rfl⟩ :=
+    (MeasurableSpace.measurableSet_comap (f := PointMeasure.toMeasure (S := X))).1 hA
+  have hfst := Measure.fst_apply (ρ := P ⊗ₘ η.comap _ (IsPoissonRandomMeasure.measurable h))
+    (IsPoissonPointProcess.measurable h hA)
+  rw [Measure.fst_compProd] at hfst
+  refine ((IsPoissonRandomMeasure.identDistrib h' h₁).measure_mem_eq hT).trans_le
+    (le_trans (measure_mono_ae ?_) hfst.ge)
+  filter_upwards [hadd, IsPoissonRandomMeasure.ae_isIntegerValued h₁] with z hz hint hzT
+  -- The retained part `z.2.1` is a point measure below `N z.1`.
+  have hle : z.2.1 ≤ N z.1 := hz ▸ Measure.le_add_right le_rfl
+  have := isFiniteMeasureOnCompacts_of_le _ hle
+  exact hup (γ := PointMeasure.mk z.2.1 hint) (by rwa [PointMeasure.toMeasure_mk])
+    (by rwa [mem_preimage, PointMeasure.toMeasure_mk])
 
 end CategoricalAndBernoulliThinning
 
