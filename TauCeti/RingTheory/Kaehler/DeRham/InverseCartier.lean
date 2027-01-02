@@ -224,7 +224,8 @@ private noncomputable def inverseCartierAlgHom :
     letI := frobeniusAlgebra p R S
     ExteriorAlgebra S Ω[S⁄R] →ₐ[S] (isDGAlgebra R S).Cohomology :=
   letI := frobeniusAlgebra p R S
-  ExteriorAlgebra.lift S ⟨(oneFormClass p R S).toLinearMapOfCompHom fun _ _ ↦ rfl,
+  ExteriorAlgebra.lift S ⟨(oneFormClass p R S).toLinearMapOfCompHom fun a m ↦
+      (RingHom.smul_toAlgebra' _ _ a m).trans (smul_eq_mul _ _).symm,
     fun ω ↦ by rw [LinearMap.coe_toLinearMapOfCompHom, oneFormClass_mul_self]⟩
 
 /-- The **inverse Cartier operator** `C⁻¹ : ⋀_S Ω[S⁄R] → H(⋀_S Ω[S⁄R])` of an `R`-algebra `S` of

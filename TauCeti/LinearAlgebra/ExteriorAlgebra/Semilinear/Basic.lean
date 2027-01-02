@@ -144,9 +144,9 @@ private theorem exists_liftSemilinear (f : S →ₐ[k] B) (φ : M →ₛₗ[(f :
 a `k`-algebra, not necessarily commutative, and let `φ : M → B` be `f`-semilinear, so that
 `φ (s • m) = f s * φ m`. If the values of `φ` commute with those of `f` and square to zero, then `f`
 and `φ` extend to a homomorphism of `k`-algebras `⋀[S] M → B`. For an `S`-algebra `B` and the
-structure map `f` this is `ExteriorAlgebra.lift`. Both conditions may be checked on a family
-spanning `M`: see `LinearMap.commute_of_span_range_eq_top` and
-`LinearMap.mul_self_eq_zero_of_span_range_eq_top`. -/
+structure map `f` this is `ExteriorAlgebra.lift`. It is enough to check commutation on a family
+spanning `M` (`LinearMap.commute_of_span_range_eq_top`); the values then square to zero if those on
+the family do and pairwise anticommute (`LinearMap.mul_self_eq_zero_of_span_range_eq_top`). -/
 noncomputable def liftSemilinear (f : S →ₐ[k] B) (φ : M →ₛₗ[(f : S →+* B)] B)
     (hcomm : ∀ s m, Commute (f s) (φ m)) (hsq : ∀ m, φ m * φ m = 0) :
     ExteriorAlgebra S M →ₐ[k] B :=

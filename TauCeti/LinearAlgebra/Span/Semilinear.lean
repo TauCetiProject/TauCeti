@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Module.Prod
 public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.BilinearMap.Diagonal
 
 /-!
 # Semilinear maps and spans over smaller rings
@@ -94,30 +95,20 @@ theorem LinearMap.mul_self_eq_zero_of_span_range_eq_top [Semiring B] {f : S →+
     (hcomm : ∀ s i, Commute (f s) (φ (v i))) (hsq : ∀ i, φ (v i) * φ (v i) = 0)
     (hanti : ∀ i j, i ≠ j → φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) (m : M) :
     φ m * φ m = 0 := by
-  have hmem (m : M) : m ∈ Submodule.span S (Set.range v) := hv ▸ Submodule.mem_top
   have hmul (s : S) (x y : M) : φ x * φ (s • y) = f s * (φ x * φ y) := by
     rw [map_smulₛₗ, smul_eq_mul, ← mul_assoc, ← (φ.commute_of_span_range_eq_top hv hcomm s x).eq,
       mul_assoc]
   have hmul' (s : S) (x y : M) : φ (s • x) * φ y = f s * (φ x * φ y) := by
     rw [map_smulₛₗ, smul_eq_mul, mul_assoc]
-  have hanti' (m n : M) : φ m * φ n + φ n * φ m = 0 := by
-    induction hmem m, hmem n using Submodule.span_induction₂ with
-    | mem_mem x y hx hy =>
-      obtain ⟨i, rfl⟩ := hx
-      obtain ⟨j, rfl⟩ := hy
-      obtain rfl | hij := eq_or_ne i j
-      · rw [hsq, add_zero]
-      · exact hanti i j hij
-    | zero_left | zero_right => simp
-    | add_left x y z _ _ _ hx hy | add_right z x y _ _ _ hx hy =>
-      rw [map_add, mul_add, add_mul, add_add_add_comm, hx, hy, add_zero]
-    | smul_left s x y _ _ h | smul_right s x y _ _ h => rw [hmul, hmul', ← mul_add, h, mul_zero]
-  induction hmem m using Submodule.span_induction with
-  | mem m hm =>
-    obtain ⟨i, rfl⟩ := hm
-    exact hsq i
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add, add_mul, mul_add, mul_add, hx, hy, zero_add, add_zero, hanti']
-  | smul s x _ hx => rw [hmul, hmul', hx, mul_zero, mul_zero]
+  -- Under `Module.compHom B f`, `s • b = f s * b` definitionally, so `(x, y) ↦ φ x * φ y` is
+  -- `S`-bilinear, and its diagonal is compared with that of the zero map.
+  let : Module S B := Module.compHom B f
+  let P : M →ₗ[S] M →ₗ[S] B := LinearMap.mk₂ S (fun x y ↦ φ x * φ y)
+    (fun x y z ↦ by rw [map_add, add_mul]) hmul' (fun x y z ↦ by rw [map_add, mul_add]) hmul
+  refine LinearMap.apply_self_eq_of_span_range_eq_top P 0 hv (by simpa [P] using hsq)
+    (fun i j ↦ ?_) m
+  obtain rfl | hij := eq_or_ne i j
+  · simp [P, hsq]
+  · simpa [P] using hanti i j hij
 
 end Ring
