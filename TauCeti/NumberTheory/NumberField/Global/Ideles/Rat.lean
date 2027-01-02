@@ -110,8 +110,7 @@ theorem _root_.TauCeti.GlobalNumberFields.unitsMap_ratRealComponent_twoInf :
     Units.map (AdeleRing.ratRealComponent (R := 𝓞 ℚ) : AdeleRing (𝓞 ℚ) ℚ →* ℝ)
       (TauCeti.GlobalNumberFields.twoInf ℚ) = Units.mk0 2 two_ne_zero := by
   ext1
-  rw [Units.coe_map, MonoidHom.coe_ofClass, TauCeti.GlobalNumberFields.coe_twoInf,
-    ← AdeleRing.ratEquiv_fst, AdeleRing.coe_ratEquiv, Prod.map_fst, map_ofNat, Units.val_mk0]
+  simpa [AdeleRing.ratRealComponent_apply] using map_ofNat _ 2
 
 /-- **`𝔸^× = ℚ^× · ℝ_{>0} · Ô^×`** for `ℚ`. -/
 theorem exists_rat_mul_real_mul_integralUnits_eq (z : (AdeleRing ℤ ℚ)ˣ) :

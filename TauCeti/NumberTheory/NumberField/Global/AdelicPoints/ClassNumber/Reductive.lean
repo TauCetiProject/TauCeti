@@ -121,9 +121,8 @@ private theorem map_ratRealComponent_onPoints_congr {R R' : Type*} [CommRing R] 
     GeneralLinearGroup.map AdeleRing.ratRealComponent (e.onPoints (AdeleRing R ℚ) x) =
       GeneralLinearGroup.map AdeleRing.ratRealComponent (e.onPoints (AdeleRing R' ℚ) y) := by
   ext i j
-  rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply, e.onPoints_apply,
-    e.onPoints_apply, AdeleRing.ratRealComponent_apply, AdeleRing.ratRealComponent_apply,
-    ← infiniteProjection_apply_apply, ← infiniteProjection_apply_apply, h]
+  simp only [GeneralLinearGroup.map_apply, e.onPoints_apply, AdeleRing.ratRealComponent_apply,
+    ← infiniteProjection_apply_apply, h]
 
 /-- **Reduction theory for reductive groups over `ℚ`, with a bound for the height.** Let `G` be a
 linearly reductive group over `ℚ`, for instance a connected reductive group, with a closed immersion

@@ -29,8 +29,7 @@ import TauCeti.Analysis.InnerProductSpace.KempfNess.Stabilizer
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.RealMidpoint
 import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.Data.Matrix.Mul
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.OfReal
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Adjoint
 
@@ -158,19 +157,20 @@ theorem exists_forall_matrixHom_star_mulVec_eq [Algebra k ℝ] [Algebra k ℂ] [
   let v : EuclideanSpace ℂ (Fin m) := WithLp.toLp 2 (Q.val *ᵥ (Complex.ofReal ∘ w'))
   have hTv (g) : T g v =
       WithLp.toLp 2 (Q.val *ᵥ (matrixHom φ ℂ g).val *ᵥ (Complex.ofReal ∘ w')) := hTQ g _
+  have hmap (X : GL (Fin m) ℝ) (x : Fin m → ℝ) :
+      (map (algebraMap ℝ ℂ) X).val *ᵥ (Complex.ofReal ∘ x) = Complex.ofReal ∘ (X.val *ᵥ x) := by
+    rw [val_map_apply, Complex.coe_algebraMap]
+    exact map_ofReal_mulVec _ _
   have hnorm (x : Fin m → ℝ) :
       ‖(WithLp.toLp 2 (Complex.ofReal ∘ x) : EuclideanSpace ℂ (Fin m))‖ =
         ‖(WithLp.toLp 2 x : EuclideanSpace ℝ (Fin m))‖ := by
     simp [EuclideanSpace.norm_eq]
   have hreal (b : GL (Fin n) ℝ) : ‖v‖ ≤ ‖T (map (algebraMap ℝ ℂ) b) v‖ := by
-    have hv : v = WithLp.toLp 2 (Complex.ofReal ∘ (q.val *ᵥ w')) := by
-      rw [← Complex.coe_algebraMap, ← NonUnitalRingHomClass.map_mulVec_comp, ← val_map_apply,
-        Complex.coe_algebraMap]
+    have hv : v = WithLp.toLp 2 (Complex.ofReal ∘ (q.val *ᵥ w')) :=
+      congrArg (WithLp.toLp 2) (hmap q w')
     have hvb : T (map (algebraMap ℝ ℂ) b) v =
         WithLp.toLp 2 (Complex.ofReal ∘ (q.val *ᵥ (matrixHom φ ℝ b).val *ᵥ w')) := by
-      rw [hTv, ← map_algebraMap_matrixHom, hQ, val_map_apply, val_map_apply,
-        ← Complex.coe_algebraMap, NonUnitalRingHomClass.map_mulVec_comp,
-        NonUnitalRingHomClass.map_mulVec_comp]
+      rw [hTv, ← map_algebraMap_matrixHom, hmap, hQ, hmap]
     have h1 := ha (b * a)
     rwa [map_mul, Units.val_mul, ← mulVec_mulVec, ← hnorm, ← hnorm, ← hv, ← hvb] at h1
   have hconj (g) : ‖T (map (starRingEnd ℂ) g) v‖ = ‖T g v‖ := by
@@ -293,12 +293,11 @@ theorem ClosedImmersion.exists_forall_star_mem_map_conj_range_onPoints {k : Type
         (matrixHom φ ℂ (map (algebraMap ℝ ℂ) g)).val *ᵥ
             (Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w))) =
           Complex.ofReal ∘ ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w)) := by
-    rw [← map_algebraMap_matrixHom, val_map_apply, ← Complex.coe_algebraMap,
-      NonUnitalRingHomClass.map_mulVec_comp, (algebraMap ℝ ℂ).injective.comp_left.eq_iff,
-      Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← SetLike.mem_coe, MonoidHom.coe_range, hG]
-    simp only [map_mul, map_inv, Units.val_mul, ← mulVec_mulVec]
-    exact ⟨fun h ↦ by rw [← GeneralLinearGroup.mulVec_inv_mulVec (matrixHom φ ℝ a) (_ *ᵥ _), h],
-      fun h ↦ by rw [h, GeneralLinearGroup.inv_mulVec_mulVec]⟩
+    have h := comp_matrixHom_mulVec φ (IsScalarTower.toAlgHom k ℝ ℂ) g
+      ((matrixHom φ ℝ a).val *ᵥ (algebraMap k ℝ ∘ w))
+    rw [IsScalarTower.coe_toAlgHom, IsScalarTower.coe_toAlgHom', Complex.coe_algebraMap] at h
+    rw [← h, Complex.ofReal_injective.comp_left.eq_iff]
+    exact mem_map_conj_iff_matrixHom_mulVec_eq φ (hG ℝ) a g
   refine ⟨a, fun g hg ↦ (hmem _).2 ?_⟩
   have hstar : map (algebraMap ℝ ℂ) (star g) = star (map (algebraMap ℝ ℂ) g) := by
     ext; simp

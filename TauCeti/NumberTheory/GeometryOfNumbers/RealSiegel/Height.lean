@@ -15,7 +15,7 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
 
 /-!
-# Points of a Siegel domain have least height in their rational orbits
+# Points of a Siegel domain have least height in their rational orbits, up to a factor
 
 Let `𝔸` be the ring of adeles of `ℚ` and `‖·‖` the dual-augmented height on `GLₙ(𝔸)`. Let `Ω` be a
 set in `GLₙ(𝔸)` such that the real components of its elements lie in finitely many translates
@@ -117,16 +117,19 @@ private theorem exists_forall_eq_map_mul_diagonal_twoInf_zpow_mul (u : ℝ) (ht 
     have hD : GeneralLinearGroup.map AdeleRing.ratRealComponent (D k) =
         GeneralLinearGroup.diagonal fun i ↦ Units.mk0 (2 : ℝ) two_ne_zero ^ k i := by
       simp [D]
-    rw [hm, map_mul, map_mul, map_inv, hD, ← hyx, map_inv, map_inv,
-      ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
-      Subsingleton.elim (RingHom.comp _ _) (Rat.castHom ℝ)]
-    simp only [smul_eq_mul, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
+    have hq : GeneralLinearGroup.map AdeleRing.ratRealComponent (q c) =
+        GeneralLinearGroup.map (Rat.castHom ℝ) c := by
+      ext; simp [q]
+    simp only [hm, map_mul, map_inv, hD, hq, ← hyx, smul_eq_mul, MulOpposite.smul_eq_mul_unop,
+      MulOpposite.unop_op]
     group
   · refine mem_iUnion₂.2 ⟨c, hc, _, hxT, ?_⟩
-    rw [hm, map_mul, map_mul, map_inv _ (D k), map_snd_diagonal_twoInf_zpow, inv_one, one_mul,
-      ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
-      Subsingleton.elim (RingHom.comp _ _) (algebraMap ℚ 𝔸ᶠ[ℚ])]
-    exact smul_eq_mul _ _
+    have hq : GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing ℚ) 𝔸ᶠ[ℚ]) (q c) =
+        GeneralLinearGroup.map (algebraMap ℚ 𝔸ᶠ[ℚ]) c := by
+      ext; simp [q]
+    have hD : GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing ℚ) 𝔸ᶠ[ℚ]) (D k) = 1 :=
+      map_snd_diagonal_twoInf_zpow k
+    simp only [hm, map_mul, map_inv, hD, hq, inv_one, one_mul, smul_eq_mul]
 
 /-- **Points of a Siegel domain have least height in their rational orbits, up to a factor.** Let
 `F` be a finite subset of `GLₙ(ℚ)`, let `a ∈ GLₙ(ℝ)` and `t > 0`, and let `T` be a compact set of
