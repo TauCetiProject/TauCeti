@@ -137,7 +137,8 @@ theorem unitarilyEquivalent_charTwist_det_cuspidalCentralCharacterL2
       (cuspidalCentralCharacterL2RightTranslation hωχ ρ) :=
   EquivariantL2.unitarilyEquivalent_charTwist_cuspidalRightTranslation
     (Continuous.measurable (by simp only [MonoidHom.comp_apply]; fun_prop))
-    (centerMulRangeCharacter_mul_pow hχK) fun _ _ hg ↦ by simp [MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det _ hg)]
+    (centerMulRangeCharacter_mul_pow hχK) fun _ _ hg ↦
+      by simp [MonoidHom.mem_ker.1 (unitriangularSubgroup_le_ker_det _ hg)]
 
 include hχ hχK in
 /-- **Twisting preserves multiplicities of cuspidal representations**: the twist `σ ⊗ χ` occurs in

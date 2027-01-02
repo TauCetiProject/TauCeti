@@ -360,9 +360,9 @@ end Twist
 
 /-! ### Characters that are trivial on some `N i` -/
 
-/-- **Characters that are trivial on some `N i` are orthogonal to the cuspidal subspace.** Let `χ` be a unitary character of `𝒢` that
-lies in `L²(H \ 𝒢, ω; ρ)` and is trivial on some member of the family `N`. Then `χ` is orthogonal to
-the cuspidal subspace. -/
+/-- **Characters that are trivial on some `N i` are orthogonal to the cuspidal subspace.** Let
+`χ` be a unitary character of `𝒢` that lies in `L²(H \ 𝒢, ω; ρ)` and is trivial on some member of
+the family `N`. Then `χ` is orthogonal to the cuspidal subspace. -/
 theorem toEquivariantL2_character_mem_orthogonal_cuspidalSubspace {χ : 𝒢 →* unitary 𝕜}
     (hχ : IsEquivariantL2 ω ρ fun g ↦ (χ g : 𝕜)) {i : ι} (hi : ∀ n ∈ N i, χ n = 1) :
     hχ.toEquivariantL2 ∈ (cuspidalSubspace 𝕜 ρ hN)ᗮ := by
