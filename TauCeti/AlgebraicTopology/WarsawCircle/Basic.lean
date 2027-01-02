@@ -64,6 +64,9 @@ Loeffler).
 
 * `TauCeti.closure_warsawCircleSineGraph`: the closure of the sine graph on `(0, 1]` is its union
   with the vertical limit segment `{0} × [-1, 1]`.
+* `TauCeti.isConnected_warsawCircleSineCurve` and `TauCeti.isCompact_warsawCircleSineCurve`: the
+  closed sine curve is connected and compact. That it is not path-connected is proved in
+  `TauCeti.AlgebraicTopology.WarsawCircle.Arcwise`.
 * `TauCeti.isCompact_warsawCircleSet` and `CompactSpace TauCeti.WarsawCircle`: compactness of the
   Warsaw circle.
 * `TauCeti.WarsawCircle.ofHalfLine_bijective` and `PathConnectedSpace TauCeti.WarsawCircle`:
@@ -158,6 +161,24 @@ theorem warsawCircleSet_eq_union :
     warsawCircleSet = warsawCircleSineCurve ∪ warsawCircleClosingArc :=
   (rfl)
 
+/-- The vertical limit segment is part of the closed sine curve. -/
+theorem warsawCircleLimitSegment_subset_warsawCircleSineCurve :
+    warsawCircleLimitSegment ⊆ warsawCircleSineCurve :=
+  subset_union_left
+
+/-- The oscillatory sine graph is part of the closed sine curve. -/
+theorem warsawCircleSineGraph_subset_warsawCircleSineCurve :
+    warsawCircleSineGraph ⊆ warsawCircleSineCurve :=
+  subset_union_right
+
+/-- The closed sine curve is part of the Warsaw circle. -/
+theorem warsawCircleSineCurve_subset_warsawCircleSet : warsawCircleSineCurve ⊆ warsawCircleSet :=
+  subset_union_left
+
+/-- The closing arc is part of the Warsaw circle. -/
+theorem warsawCircleClosingArc_subset_warsawCircleSet : warsawCircleClosingArc ⊆ warsawCircleSet :=
+  subset_union_right
+
 /-- For every `y ∈ [-1, 1]` and `a > 0`, `warsawCircleSineGraph` attains height `y` at some
 `x ∈ (0, a]`. -/
 theorem exists_mem_Ioc_warsawCircleSineGraph {y : ℝ} (hy : y ∈ Icc (-1) 1) {a : ℝ} (ha : 0 < a) :
@@ -214,6 +235,12 @@ theorem isClosed_warsawCircleLimitSegment : IsClosed warsawCircleLimitSegment :=
 /-- The closed topologist's sine curve on `[0, 1]` is closed in `ℝ × ℝ`. -/
 theorem isClosed_warsawCircleSineCurve : IsClosed warsawCircleSineCurve :=
   closure_warsawCircleSineGraph ▸ isClosed_closure
+
+/-- The closed topologist's sine curve on `[0, 1]` is connected. -/
+theorem isConnected_warsawCircleSineCurve : IsConnected warsawCircleSineCurve := by
+  rw [← closure_warsawCircleSineGraph]
+  refine ((isConnected_Ioc zero_lt_one).image _ (continuousOn_id.prodMk ?_)).closure
+  exact Real.continuous_sin.comp_continuousOn (continuousOn_id.inv₀ fun x hx ↦ hx.1.ne')
 
 /-- The polygonal closing arc is closed in `ℝ × ℝ`. -/
 theorem isClosed_warsawCircleClosingArc : IsClosed warsawCircleClosingArc :=
@@ -282,6 +309,11 @@ theorem isCompact_warsawCircleSet : IsCompact warsawCircleSet :=
   (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset isClosed_warsawCircleSet
     warsawCircleSet_subset_box
 
+/-- The closed topologist's sine curve on `[0, 1]` is compact. -/
+theorem isCompact_warsawCircleSineCurve : IsCompact warsawCircleSineCurve :=
+  isCompact_warsawCircleSet.of_isClosed_subset isClosed_warsawCircleSineCurve
+    warsawCircleSineCurve_subset_warsawCircleSet
+
 /-! ### The space `WarsawCircle` and its half-line parameterization -/
 
 /-- **The Warsaw circle**: the compact planar continuum obtained by joining `(1, sin 1)` on the
@@ -296,6 +328,17 @@ namespace WarsawCircle
 /-- **The Warsaw circle is compact.** -/
 instance instCompactSpace : CompactSpace WarsawCircle :=
   isCompact_iff_compactSpace.mp isCompact_warsawCircleSet
+
+/-- Every neighbourhood of a point of the limit segment contains points of the oscillating graph. -/
+theorem exists_mem_warsawCircleSineGraph_of_mem_nhds {p : WarsawCircle}
+    (hp : (p : ℝ × ℝ) ∈ warsawCircleLimitSegment) {V : Set WarsawCircle} (hV : V ∈ 𝓝 p) :
+    ∃ q ∈ V, (q : ℝ × ℝ) ∈ warsawCircleSineGraph := by
+  obtain ⟨W, hW, hWV⟩ := mem_nhds_subtype _ _ _ |>.1 hV
+  have hcl : (p : ℝ × ℝ) ∈ closure warsawCircleSineGraph :=
+    closure_warsawCircleSineGraph ▸ warsawCircleLimitSegment_subset_warsawCircleSineCurve hp
+  obtain ⟨x, hxW, hx⟩ := mem_closure_iff_nhds.1 hcl W hW
+  exact ⟨⟨x, warsawCircleSineCurve_subset_warsawCircleSet
+    (warsawCircleSineGraph_subset_warsawCircleSineCurve hx)⟩, hWV hxW, hx⟩
 
 /-- The base point `(0, -1)` of the Warsaw circle, where the closing arc meets the vertical limit
 segment. -/
@@ -473,6 +516,7 @@ private theorem ofHalfLine_region (t : Ici (0 : ℝ)) :
   · exact Or.inr (Or.inr (Or.inr ⟨h5, coe_ofHalfLine_of_five_le h5⟩))
 
 /-- `ofHalfLine t` lands in the vertical limit segment `{0} × [-1, 1]` if and only if `t ≤ 2`. -/
+@[simp high]
 theorem coe_ofHalfLine_mem_warsawCircleLimitSegment_iff {t : Ici (0 : ℝ)} :
     (ofHalfLine t : ℝ × ℝ) ∈ warsawCircleLimitSegment ↔ (t : ℝ) ≤ 2 := by
   refine ⟨fun h ↦ ?_, coe_ofHalfLine_mem_warsawCircleLimitSegment_of_le_two⟩
@@ -527,6 +571,39 @@ theorem ofHalfLine_injective : Injective ofHalfLine := by
   · have hfst := congrArg Prod.fst (eq_s.symm.trans (hval.trans eq_t))
     have := inv_injective hfst
     linarith
+
+/-- `ofHalfLine t` lands in the oscillatory sine graph if and only if `5 ≤ t`. -/
+@[simp high]
+theorem coe_ofHalfLine_mem_warsawCircleSineGraph_iff {t : Ici (0 : ℝ)} :
+    (ofHalfLine t : ℝ × ℝ) ∈ warsawCircleSineGraph ↔ 5 ≤ (t : ℝ) := by
+  refine ⟨fun h ↦ ?_, coe_ofHalfLine_mem_warsawCircleSineGraph_of_five_le⟩
+  obtain ⟨⟨hx, -⟩, hy⟩ := mem_warsawCircleSineGraph_iff.mp h
+  rcases ofHalfLine_region t with ⟨_, eq_t⟩ | ⟨_, eq_t⟩ | ⟨_, eq_t, hyt⟩ | ⟨ht, -⟩
+  · simp [eq_t] at hx
+  · rw [eq_t] at hy
+    linarith [Real.neg_one_le_sin (t.val - 3)⁻¹]
+  · rw [hy, eq_t, inv_one] at hyt
+    exact absurd hyt.2 (lt_irrefl _)
+  · exact ht
+
+/-- `ofHalfLine t` lands in the closing arc if and only if `t ∈ [2, 5]`. -/
+@[simp high]
+theorem coe_ofHalfLine_mem_warsawCircleClosingArc_iff {t : Ici (0 : ℝ)} :
+    (ofHalfLine t : ℝ × ℝ) ∈ warsawCircleClosingArc ↔ (t : ℝ) ∈ Icc 2 5 := by
+  refine ⟨fun h ↦ ?_, coe_ofHalfLine_mem_warsawCircleClosingArc_of_mem_Icc⟩
+  by_contra ht
+  -- Outside `[2, 5]` the point is on the sine curve, which meets the closing arc only at the
+  -- points of parameters `2` and `5`.
+  have hs : (ofHalfLine t : ℝ × ℝ) ∈ warsawCircleSineCurve := by
+    rcases le_or_gt (t : ℝ) 2 with h2 | h2
+    · exact Or.inl (coe_ofHalfLine_mem_warsawCircleLimitSegment_of_le_two h2)
+    · exact Or.inr (coe_ofHalfLine_mem_warsawCircleSineGraph_of_five_le
+        (le_of_not_ge fun h5 ↦ ht ⟨h2.le, h5⟩))
+  rcases warsawCircleSineCurve_inter_warsawCircleClosingArc.subset ⟨hs, h⟩ with h | h
+  · rw [← coe_basepoint, ← ofHalfLine_two] at h
+    exact ht (by norm_num [ofHalfLine_injective (Subtype.ext h)])
+  · rw [mem_singleton_iff, ← coe_rightEndpoint, ← ofHalfLine_five] at h
+    exact ht (by norm_num [ofHalfLine_injective (Subtype.ext h)])
 
 /-- **`WarsawCircle.ofHalfLine` is surjective.** -/
 theorem ofHalfLine_surjective : Surjective ofHalfLine := by
