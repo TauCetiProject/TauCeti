@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.NumberTheory.HigherLocalField.Basic
-import Mathlib.RingTheory.Valuation.DiscreteValuativeRel
 import Mathlib.RingTheory.Valuation.ValuativeRel.Trivial
 public import TauCeti.RingTheory.LaurentSeries.LocalField
 public import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
@@ -106,6 +104,11 @@ variable {K}
 theorem algebraMap_apply (a : K) :
     algebraMap K (LaurentField K) a = ofLaurentSeries K (HahnSeries.C a) := (rfl)
 
+/-- The variable of `LaurentField K` is the degree-one monomial. -/
+@[simp]
+theorem ofLaurentSeries_symm_X : (ofLaurentSeries K).symm (X K) = HahnSeries.single 1 1 :=
+  (ofLaurentSeries K).symm_apply_apply _
+
 /-- The identification of `K⸨X⸩` with `LaurentField K` respects the valuative relations. -/
 @[simp]
 theorem ofLaurentSeries_vle_ofLaurentSeries {f g : K⸨X⸩} :
@@ -114,7 +117,7 @@ theorem ofLaurentSeries_vle_ofLaurentSeries {f g : K⸨X⸩} :
 /-! ### The `X`-adic valuation -/
 
 @[simp]
-theorem xAdicValuation_ofLaurentSeries (f : K⸨X⸩) :
+theorem _root_.LaurentSeries.xAdicValuation_ofLaurentSeries (f : K⸨X⸩) :
     xAdicValuation K (ofLaurentSeries K f) = Valued.v f := by
   simp [xAdicValuation]
 
@@ -172,21 +175,21 @@ theorem mem_integer_iff {x : LaurentField K} :
     x ∈ 𝒪[LaurentField K] ↔ ∃ f : K⟦X⟧, ofLaurentSeries K f = x := by
   obtain ⟨g, rfl⟩ := (ofLaurentSeries K).surjective x
   rw [Valuation.mem_integer_iff, ← Valuation.vle_one_iff, (xAdicValuation K).vle_one_iff,
-    xAdicValuation_ofLaurentSeries, LaurentSeries.val_le_one_iff_eq_coe]
+    LaurentSeries.xAdicValuation_ofLaurentSeries, LaurentSeries.val_le_one_iff_eq_coe]
   simp
 
 variable (K) in
 /-- The valuation ring of `LaurentField K` is the ring of power series over `K`. -/
 noncomputable def integerEquiv : K⟦X⟧ ≃+* 𝒪[LaurentField K] :=
-  .ofBijective
-    (((ofLaurentSeries K : K⸨X⸩ →+* LaurentField K).comp (HahnSeries.ofPowerSeries ℤ K)).codRestrict
-      𝒪[LaurentField K] fun f ↦ mem_integer_iff.2 ⟨f, rfl⟩)
-    ⟨fun _ _ h ↦ HahnSeries.ofPowerSeries_injective <|
-        (ofLaurentSeries K).injective (congrArg Subtype.val h),
-      fun ⟨_, hx⟩ ↦ (mem_integer_iff.1 hx).imp fun _ h ↦ Subtype.ext h⟩
+  (LaurentSeries.powerSeriesEquivSubring K).trans <|
+    (ofLaurentSeries K).toRingEquiv.restrict (LaurentSeries.powerSeries_as_subring K)
+      𝒪[LaurentField K] fun f ↦ by
+        rw [← LaurentSeries.integer_eq_powerSeries_as_subring]
+        exact (RingEquiv.map_mem_integer_iff_of_vle_iff _
+          fun _ _ ↦ ofLaurentSeries_vle_ofLaurentSeries).symm
 
 @[simp]
-theorem coe_integerEquiv (f : K⟦X⟧) :
+theorem _root_.PowerSeries.coe_integerEquiv (f : K⟦X⟧) :
     (integerEquiv K f : LaurentField K) = ofLaurentSeries K f := (rfl)
 
 /-- The variable is a uniformizer of `LaurentField K`. -/
@@ -199,8 +202,8 @@ theorem isUniformizer_X : (valuation (LaurentField K)).IsUniformizer (X K) := by
 variable (K) in
 /-- The residue field of `LaurentField K` is `K`, by taking constant coefficients. -/
 noncomputable def residueFieldEquiv : 𝓀[LaurentField K] ≃+* K :=
-  ((ofLaurentSeries K).toRingEquiv.residueFieldEquivOfVleIff
-    fun _ _ ↦ ofLaurentSeries_vle_ofLaurentSeries).symm.trans
+  ((ofLaurentSeries K).symm.toRingEquiv.residueFieldEquivOfVleIff
+    fun x y ↦ by simp [← ofLaurentSeries_vle_ofLaurentSeries]).trans
       (LaurentSeries.valuativeResidueFieldEquiv K)
 
 /-- The isomorphism `residueFieldEquiv` sends the residue of an integral Laurent series to its
@@ -208,17 +211,9 @@ constant coefficient. -/
 @[simp]
 theorem residueFieldEquiv_residue (x : 𝒪[LaurentField K]) :
     residueFieldEquiv K (residue _ x) = ((ofLaurentSeries K).symm x).coeff 0 := by
-  have he (f g : K⸨X⸩) : (ofLaurentSeries K).toRingEquiv f ≤ᵥ (ofLaurentSeries K).toRingEquiv g ↔
-      f ≤ᵥ g := ofLaurentSeries_vle_ofLaurentSeries
-  obtain ⟨f, hf⟩ := (ofLaurentSeries K).toRingEquiv.surjective x
-  have hf' : f ∈ 𝒪[K⸨X⸩] := (RingEquiv.map_mem_integer_iff_of_vle_iff _ he).1 (hf ▸ x.property)
-  have hx : residue _ x =
-      (ofLaurentSeries K).toRingEquiv.residueFieldEquivOfVleIff he (residue _ ⟨f, hf'⟩) := by
-    rw [RingEquiv.residueFieldEquivOfVleIff_residue]
-    exact congrArg _ (Subtype.ext hf.symm)
-  rw [hx, residueFieldEquiv, RingEquiv.trans_apply, RingEquiv.symm_apply_apply,
-    LaurentSeries.valuativeResidueFieldEquiv_residue, ← hf]
-  simp
+  rw [residueFieldEquiv, RingEquiv.trans_apply, RingEquiv.residueFieldEquivOfVleIff_residue,
+    LaurentSeries.valuativeResidueFieldEquiv_residue]
+  rfl
 
 /-- The inverse of `residueFieldEquiv` sends `a` to the residue of the constant series `a`. -/
 theorem residueFieldEquiv_symm_apply (a : K) :
@@ -235,7 +230,7 @@ is an `n`-dimensional local field for some valuative relation. -/
 theorem isHigherLocalField_succ_laurentField_iff :
     IsHigherLocalField (n + 1) (LaurentField K) ↔
       ∃ _ : ValuativeRel K, IsHigherLocalField n K := by
-  rw [isHigherLocalField_succ_iff_of_residueFieldEquiv (LaurentField.residueFieldEquiv K)]
+  rw [(LaurentField.residueFieldEquiv K).isHigherLocalField_succ_iff_of_residueFieldEquiv]
   exact ⟨fun h ↦ h.2.2.2.2, fun h ↦
     ⟨inferInstance, inferInstance, inferInstance, LaurentField.completeSpace, h⟩⟩
 

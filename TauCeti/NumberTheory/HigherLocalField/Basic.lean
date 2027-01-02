@@ -47,8 +47,8 @@ valuation and the dimension of a higher local field are determined by the underl
   `n`-dimensional local field.
 * `TauCeti.IsHigherLocalField.of_ringEquiv`: the property passes along ring isomorphisms that
   respect the valuative relations.
-* `TauCeti.isHigherLocalField_succ_iff_of_residueFieldEquiv`: the recursive step of the definition,
-  read on any field isomorphic to the residue field.
+* `RingEquiv.isHigherLocalField_succ_iff_of_residueFieldEquiv`: the recursive step of the
+  definition, read on any field isomorphic to the residue field.
 * `TauCeti.IsHigherLocalField.eq_of_ringEquiv`: isomorphic higher local fields have the same
   dimension.
 
@@ -209,7 +209,7 @@ end IsHigherLocalField
 /-- Let `K` be a field isomorphic to the residue field of `F`. Then `F` is an `(n + 1)`-dimensional
 local field if and only if it is complete for a nontrivial discrete valuation of rank one and `K` is
 an `n`-dimensional local field for some valuative relation. -/
-theorem isHigherLocalField_succ_iff_of_residueFieldEquiv {K : Type v} [Field K]
+theorem _root_.RingEquiv.isHigherLocalField_succ_iff_of_residueFieldEquiv {K : Type v} [Field K]
     (e : 𝓀[F] ≃+* K) :
     IsHigherLocalField (n + 1) F ↔
       IsDiscrete F ∧ IsNontrivial F ∧ IsRankLeOne F ∧

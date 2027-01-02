@@ -128,6 +128,28 @@ theorem isEmbedding_algebraMap_of_coinitial
 
 end TopologicalSpace
 
+section RingEquiv
+
+variable {R S : Type*} [Ring R] [ValuativeRel R] [UniformSpace R] [IsUniformAddGroup R]
+  [IsValuativeTopology R] [Ring S] [ValuativeRel S] [UniformSpace S] [IsUniformAddGroup S]
+  [IsValuativeTopology S]
+
+/-- Completeness of a ring for the uniform structure of its valuation passes along ring
+isomorphisms that preserve and reflect the valuative relations. -/
+theorem _root_.RingEquiv.completeSpace_congr_of_vle_iff (e : R ≃+* S)
+    (he : ∀ x y, e x ≤ᵥ e y ↔ x ≤ᵥ y) : CompleteSpace R ↔ CompleteSpace S := by
+  have hind : IsInducing e := by
+    -- The topology induced by `e` is valuative, so it is the topology of `R`.
+    refine ⟨TopologicalSpace.ext_nhds fun x ↦ ?_⟩
+    have := @IsValuativeTopology.of_isInducing R _ _ (.induced e inferInstance) S _ _ _ _ _ _ _ e
+      e.surjective (@IsInducing.mk _ _ (_) _ _ rfl) he
+    exact (IsValuativeTopology.hasBasis_nhds x).eq_of_same_basis
+      (@IsValuativeTopology.hasBasis_nhds R _ _ (.induced e inferInstance) this x)
+  exact (AddMonoidHom.isUniformInducing_of_isInducing (f := (e : R →+ S)) hind).completeSpace_congr
+    e.surjective
+
+end RingEquiv
+
 section UniformSpace
 
 variable (K L : Type*) [Field K] [ValuativeRel K] [UniformSpace K] [IsUniformAddGroup K]
@@ -141,22 +163,6 @@ theorem isUniformEmbedding_algebraMap_of_coinitial
     IsUniformEmbedding (algebraMap K L) :=
   AddMonoidHom.isUniformEmbedding_of_isEmbedding (f := (algebraMap K L).toAddMonoidHom)
     (isEmbedding_algebraMap_of_coinitial K L h)
-
-omit [Algebra K L] [ValuativeExtension K L] in
-variable {K L} in
-/-- Completeness of a field for the uniform structure of its valuation passes along ring
-isomorphisms that preserve and reflect the valuative relations. -/
-theorem _root_.RingEquiv.completeSpace_congr_of_vle_iff (e : K ≃+* L)
-    (he : ∀ x y, e x ≤ᵥ e y ↔ x ≤ᵥ y) : CompleteSpace K ↔ CompleteSpace L := by
-  let _ : Algebra K L := (e : K →+* L).toAlgebra' fun x y ↦ by
-    obtain ⟨y, rfl⟩ := e.surjective y
-    simp only [RingHom.coe_coe, ← map_mul, mul_comm]
-  have halg (x : K) : algebraMap K L x = e x := rfl
-  have : ValuativeExtension K L := ⟨fun {x y} ↦ by simp only [halg, he x y]⟩
-  refine (isUniformEmbedding_algebraMap_of_coinitial K L fun y hy ↦ ⟨e.symm y, ?_, ?_⟩)
-    |>.completeSpace_congr fun y ↦ ⟨e.symm y, by simp [halg]⟩
-  · simpa using hy
-  · simp [halg]
 
 /-- When the base field `K` is complete, the algebra map of a compatible extension with coinitial
 nonzero base-field values is a closed embedding. -/
