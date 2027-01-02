@@ -25,8 +25,8 @@ namespace TauCeti
 
 variable {k : Type*} [Field k] [NeZero (3 : k)]
 
-/-- Over a field in which `3 ≠ 0`, the difference of the two rotations identifies the
-sign twist of the standard plane of `S₃` with the plane itself. -/
+/-- Over a field in which `3 ≠ 0`, the sign twist of the standard representation of `S₃`
+is equivalent to the standard representation. -/
 theorem nonempty_equiv_charTwist_sign_standardRepresentation_fin_three :
     Nonempty (Representation.Equiv
       (Representation.charTwist (signLinearCharacter k (Fin 3))
