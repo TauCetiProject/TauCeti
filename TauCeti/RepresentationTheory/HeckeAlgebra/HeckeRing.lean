@@ -70,7 +70,7 @@ public section
 noncomputable section
 
 open DoubleCoset TauCeti
-open scoped HeckeCosetModule
+open scoped HeckeCosetModule Pointwise
 
 namespace HeckeCosetModule
 
@@ -123,6 +123,28 @@ theorem ofHeckeFunction_toHeckeFunction [IsHeckeTriple Δ K K] (f : 𝕋 Δ K A)
     ofHeckeFunction (toHeckeFunction f) = f := by
   ext D
   rw [ofHeckeFunction_apply, toHeckeFunction_apply, toFunction_coe, HeckeCoset.mk_rep]
+
+/-- The Hecke function of `c [K g K]` is `c` times the indicator of `K g K`. -/
+@[simp]
+theorem toHeckeFunction_single_mk [IsHeckeTriple Δ K K] (g : Δ) (c : A) :
+    toHeckeFunction (single A (HeckeCoset.mk K K g) c) =
+      c • HeckeFunctionAlgebra.indicatorDoubleCoset K A (g : G) := by
+  classical
+  ext x
+  simp [Set.indicator_apply]
+
+/-- The restriction to `Δ` of the indicator of `K g K` with `g ∈ Δ` is `[K g K]`. -/
+@[simp]
+theorem ofHeckeFunction_indicatorDoubleCoset (g : Δ)
+    [(ConjAct.toConjAct (g : G) • K).IsFiniteRelIndex K] :
+    (ofHeckeFunction (HeckeFunctionAlgebra.indicatorDoubleCoset K A (g : G)) : 𝕋 Δ K A) =
+      single A (HeckeCoset.mk K K g) 1 := by
+  classical
+  ext D
+  induction D using HeckeCoset.induction with | h x =>
+  rw [ofHeckeFunction_apply_mk, HeckeFunctionAlgebra.coe_indicatorDoubleCoset, single_apply,
+    ← HeckeCoset.toSet_mk, Set.indicator_apply, Pi.one_apply]
+  exact if_congr (HeckeCoset.mem_toSet_iff.trans eq_comm) rfl rfl
 
 /-- The Hecke function of the unit of the Hecke ring is the unit, the indicator of `K`. -/
 @[simp]

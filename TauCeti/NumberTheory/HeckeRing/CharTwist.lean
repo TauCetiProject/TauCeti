@@ -138,6 +138,7 @@ theorem charTwist_one : charTwist (1 : Δ →* R) (fun _ _ ↦ rfl) = AlgHom.id 
   AlgHom.ext fun f ↦ DFunLike.ext _ _ fun D ↦ by simp [charTwist_apply]
 
 /-- The twist by `ψ`, followed by the twist by `χ`, is the twist by `χ ψ`. -/
+@[simp]
 theorem charTwist_charTwist (f : 𝕋 Δ H R) :
     charTwist χ hχ (charTwist ψ hψ f) =
       charTwist (χ * ψ) (fun g hg ↦ by simp [hχ g hg, hψ g hg]) f :=

@@ -35,12 +35,12 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
   subgroup `K` are the left cosets of `L ∩ K`, then `[K : L ∩ K]` is the number of elements of `T`.
 * `Subgroup.ncard_setOf_exists_inv_mul_out_mem`: for subgroups `J ≤ K`, `[J : L ∩ J]` of the left
   cosets of `L ∩ K` in `K` meet `J`.
-* `Subgroup.ncard_setOf_conj_out_mem`: if `g` normalizes `N` and conjugates `K ∩ N` into itself,
-  then `[K ∩ N : g (K ∩ N) g⁻¹]` of the left cosets `u (K ∩ N)` in `N` satisfy `g u g⁻¹ ∈ K`.
 * `Subgroup.relIndex_eq_relIndex_of_subset_mul`: for subgroups `J ≤ K` with `K ⊆ J L`, all of them
   do, so `[K : L ∩ K] = [J : L ∩ J]`.
 * `Subgroup.subset_mul_of_relIndex_eq`: conversely, for subgroups `J ≤ K`, if
   `[K : L ∩ K] = [J : L ∩ J]` is finite, then `K ⊆ J L`.
+* `Subgroup.ncard_setOf_conj_out_mem`: if `g` normalizes `N` and conjugates `K ∩ N` into itself,
+  then `[K ∩ N : g (K ∩ N) g⁻¹]` of the left cosets `u (K ∩ N)` in `N` satisfy `g u g⁻¹ ∈ K`.
 * `Subgroup.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul`: every element of `K` is a product
   `a * b` with `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L` if the number of left cosets of `L` in `HuvL` is
   finite and is the product of the numbers of left cosets of `K` in `HuK` and of `L` in `KvL`.

@@ -1032,6 +1032,11 @@ instance {Δ : Submonoid G} {H₁ H₂ : Subgroup G} [IsHeckeTriple Δ H₁ H₂
     (Subgroup.fintypeOfIndexNeZero
       (IsHeckeTriple.commensurable_conjAct_inv_left g).1.relIndex_ne_zero)
 
+/-- For a Hecke triple and `g : Δ`, the subgroup `H₁ ∩ g H₂ g⁻¹` has finite index in `H₁`. -/
+instance isFiniteRelIndex_conjAct_smul {Δ : Submonoid G} {H₁ H₂ : Subgroup G}
+    [IsHeckeTriple Δ H₁ H₂] (g : Δ) : (ConjAct.toConjAct (g : G) • H₂).IsFiniteRelIndex H₁ :=
+  (commensurable_conjAct_right g).1
+
 open Commensurable in
 /-- **The image of a Hecke triple under a group homomorphism is a Hecke triple**: images of
 commensurable subgroups are commensurable (`Subgroup.Commensurable.map`), so `φ` carries the
