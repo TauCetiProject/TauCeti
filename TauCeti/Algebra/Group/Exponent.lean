@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.LinearAlgebra.FreeModule.ModN
 public import TauCeti.Algebra.Group.Coprime
+import TauCeti.Data.Nat.GCD
 import TauCeti.Data.ZMod.CoprimeInverse
 
 /-!
@@ -30,6 +31,10 @@ reduction `M / nM` — Mathlib's `ModN M n` — is trivial. At the exponent the 
 opposite ones: `M[p] = ⊤` (`TauCeti.torsionBy_eq_top_of_forall_nsmul_eq_zero`) and `pM = ⊥`, the
 latter making the reduction `M` itself (`TauCeti.modNEquiv`).
 
+A monoid of finite exponent is, for any natural number `n`, killed by `n ^ N * m` for some `N` and
+some `m` prime to `n`. For a prime `n = p` one can take for `m` the part of the exponent prime to
+`p`.
+
 ## Main definitions
 
 * `TauCeti.modNEquiv`: at the exponent, the reduction `M / pM` is `M` again.
@@ -46,6 +51,9 @@ latter making the reduction `M` itself (`TauCeti.modNEquiv`).
   and multiplication is zero.
 * `Nat.Coprime.exists_coprime_forall_pow_mul_eq_self`: a natural number coprime to the exponent of a
   monoid is invertible modulo that exponent, by a number that is again coprime to it.
+* `Monoid.ExponentExists.exists_coprime_forall_pow_pow_mul_eq_one`, with additive form
+  `AddMonoid.ExponentExists.exists_coprime_forall_pow_mul_nsmul_eq_zero`: a monoid of finite
+  exponent is killed by `n ^ N * m` for some `N` and some `m` prime to `n`.
 -/
 
 public section
@@ -169,3 +177,16 @@ theorem Nat.Coprime.exists_coprime_forall_pow_mul_eq_self {M : Type*} [Monoid M]
   obtain ⟨m, hm, hnm⟩ := hn.symm.exists_coprime_mul_modEq_one
   exact ⟨m, hm.symm, fun g ↦ by
     rw [pow_eq_pow_of_modEq hnm (Monoid.pow_exponent_eq_one g), pow_one]⟩
+
+/-- A monoid of finite exponent is killed by `n ^ N * m` for some `N` and some `m` prime to `n`.
+Here `n` need not be prime. -/
+@[to_additive exists_coprime_forall_pow_mul_nsmul_eq_zero /-- An additive monoid of finite exponent
+is killed by `n ^ N * m` for some `N` and some `m` prime to `n`. Here `n` need not be prime. -/]
+theorem Monoid.ExponentExists.exists_coprime_forall_pow_pow_mul_eq_one {M : Type*} [Monoid M]
+    (hM : Monoid.ExponentExists M) (n : ℕ) :
+    ∃ N m, n.Coprime m ∧ ∀ x : M, x ^ (n ^ N * m) = 1 := by
+  -- the exponent is `a * m` with `a ∣ n ^ N` and `m` prime to `n`
+  obtain ⟨a, m, hm, ha, hc⟩ :=
+    Nat.exists_eq_mul_dvd_pow_coprime (Monoid.exponent_ne_zero.mpr hM) n
+  exact ⟨Monoid.exponent M, m, hc.symm, fun x ↦ Monoid.exponent_dvd_iff_forall_pow_eq_one.mp
+    (hm.symm ▸ Nat.mul_dvd_mul_right ha m) x⟩

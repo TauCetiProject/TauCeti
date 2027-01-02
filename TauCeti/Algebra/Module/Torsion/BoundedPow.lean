@@ -10,9 +10,9 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Exponent
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
+import TauCeti.Algebra.Group.Exponent
 import TauCeti.Algebra.Group.Primary.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.GroupTheory.Exponent.Coprime
 
 /-!
 # Modules with bounded power torsion

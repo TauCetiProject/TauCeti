@@ -15,8 +15,8 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.GroupTheory.OrderOfElement.PPart
 public import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.Algebra.Group.Exponent
 import TauCeti.Algebra.Module.Torsion.BoundedPow
-import TauCeti.GroupTheory.Exponent.Coprime
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic

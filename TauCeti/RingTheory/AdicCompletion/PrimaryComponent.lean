@@ -12,8 +12,8 @@ public import TauCeti.RingTheory.AdicCompletion.Exactness
 public import TauCeti.RingTheory.AdicCompletion.Nilpotent
 public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
+import TauCeti.Algebra.Group.Exponent
 import TauCeti.Algebra.Group.Primary.Card
-import TauCeti.GroupTheory.Exponent.Coprime
 
 /-!
 # Parameter-power torsion and principal-adic completion
