@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Species.ArrowOpposite
 public import TauCeti.RepresentationTheory.Species.BranchReflection
 import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 
 /-!
 # Rank-two dimension sequences of bimodules
@@ -316,8 +317,7 @@ theorem isRankTwoCertificate_regular (D : Type*) [DivisionRing D] :
     simpa only [one_mul] using leftDualIterateMulIso (m := 1) (regularLeftDualIso D) i
   refine ⟨typeA₂.1, hasFiniteDualization_regular D, ⟨e _⟩, fun i hi ↦ ?_⟩
   rw [(e i).toRight.finrank_eqₛₗ]
-  have hr : Module.finrank Dᵐᵒᵖ D = 1 :=
-    (MulOpposite.opLinearEquiv Dᵐᵒᵖ (M := D)).finrank_eq.trans (Module.finrank_self Dᵐᵒᵖ)
-  exact (List.getElem_replicate (a := (1 : ℕ)) (n := 3) (i := i) hi).trans hr.symm
+  exact (List.getElem_replicate (a := (1 : ℕ)) (n := 3) (i := i) hi).trans
+    (finrank_mulOpposite_self D).symm
 
 end TauCeti.Species.Arrow
