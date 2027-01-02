@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.NumberTheory.LSeries.Convergence
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.PowerSum
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
-import TauCeti.Analysis.SpecificLimits.WeightedGeometric
 
 /-!
 # Logarithms of Euler products of finite degree
@@ -100,9 +100,8 @@ theorem logCoeff_conj (α : I → ι → ℂ) (p : I × ℕ) :
 theorem logCoeff_mul_conj (α : I → ι → ℂ) (p : I × ℕ) :
     logCoeff (fun i (j : ι × ι) ↦ α i j.1 * conj (α i j.2)) p =
       (((p.2 + 1 : ℕ) * ‖logCoeff α p‖ ^ 2 : ℝ) : ℂ) := by
-  rw [logCoeff_mul α fun i j ↦ conj (α i j), logCoeff_conj, mul_conj, normSq_eq_norm_sq]
-  push_cast
-  rfl
+  rw [logCoeff_mul α fun i j ↦ conj (α i j), logCoeff_conj, mul_conj, normSq_eq_norm_sq, ofReal_mul,
+    ofReal_natCast]
 
 /-- The terms for a family of roots paired with its conjugate are nonnegative. -/
 theorem logCoeff_mul_conj_nonneg (α : I → ι → ℂ) :
@@ -140,16 +139,10 @@ theorem one_le_tprod_of_logCoeff_nonneg (hz : 0 ≤ logCoeff z) (h : Summable (l
 of the roots at `i` are less than `1` and summable. -/
 theorem summable_logCoeff (hz : Summable fun i ↦ ‖z i‖) (h1 : ∀ i, ‖z i‖ < 1) :
     Summable (logCoeff z) := by
-  have hfar : ∀ᶠ i in Filter.cofinite, (Fintype.card ι : ℝ) ≠ 0 → ‖z i‖ ≤ 1 - 1 / 2 :=
-    (hz.tendsto_cofinite_zero.eventually_le_const (by norm_num)).mono fun i hi _ ↦ hi
-  refine (summable_mul_norm_pow_succ ⟨1 / 2, one_half_pos, hfar⟩ (hz.mul_left _)
-    fun i _ ↦ h1 i).of_norm_bounded fun p ↦ ?_
-  have hsum : ‖∑ j, z p.1 j ^ (p.2 + 1)‖ ≤ Fintype.card ι * ‖z p.1‖ ^ (p.2 + 1) := by
-    refine (norm_sum_le_of_le _ fun j _ ↦ (?_ : _ ≤ ‖z p.1‖ ^ (p.2 + 1))).trans_eq (by simp)
-    rw [norm_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm _ j) _
-  rw [logCoeff_def, norm_div, Complex.norm_natCast]
-  exact (div_le_self (norm_nonneg _) (by exact_mod_cast p.2.succ_pos)).trans hsum
+  refine (summable_sum (s := Finset.univ) fun j _ ↦ summable_taylorSeries_neg_log (r := (z · j))
+    (hz.of_norm_bounded fun i ↦ norm_le_pi_norm (z i) j)
+    fun i ↦ (norm_le_pi_norm (z i) j).trans_lt (h1 i)).congr fun p ↦ ?_
+  rw [logCoeff_def, Finset.sum_div, Nat.cast_add_one]
 
 /-! ### The logarithm as a Dirichlet series -/
 

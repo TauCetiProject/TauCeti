@@ -42,9 +42,7 @@ of the logarithms `-log (1 - z j)`. -/
 theorem hasSum_sum_pow_div_neg_log (hz : ∀ j, ‖z j‖ < 1) :
     HasSum (fun k : ℕ ↦ (∑ j, z j ^ (k + 1)) / ((k + 1 : ℕ) : ℂ)) (∑ j, -log (1 - z j)) := by
   refine (hasSum_sum fun j _ ↦ hasSum_taylorSeries_neg_log' (hz j)).congr_fun fun k ↦ ?_
-  rw [Finset.sum_div]
-  push_cast
-  rfl
+  rw [Finset.sum_div, Nat.cast_add_one]
 
 /-- The exponential of the sum of the logarithms `-log (1 - z j)` is the product of the inverses
 of the factors `1 - z j`. -/
