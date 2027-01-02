@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Nat
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # Complex quantum dimensions
@@ -18,6 +19,9 @@ At coupling `g` the quantum dimension of the `n`-dimensional color is
 we take g = -2πi/ℓ, so the parameter is exp(πi/ℓ). Brini, Eynard and Mariño,
 *Torus knots and mirror symmetry*, §4, use the opposite sign for g.
 The last results identify exactly which colors have zero dimension at this level.
+
+In exponential form the symmetric quantum integer is a ratio of sines: at `q = exp (z i)`, for
+every complex `z`, `[n]_q = sin (n z) / sin z` (`TauCeti.quantumInteger_exp_mul_I`).
 -/
 
 public section
@@ -68,5 +72,17 @@ theorem quantumNat_exp_pi_mul_I_div_add_two_ne_zero {n k : ℕ} (hn : 1 ≤ n) (
   have h := quantumNat_exp_pi_mul_I_div_eq_zero_iff n (ℓ := k + 2) (by omega)
   push_cast at h
   exact mt h.mp (Nat.not_dvd_of_pos_of_lt hn (by omega))
+
+/-- **Quantum integers as ratios of sines**: at `q = exp (z i)`, for every complex `z`, the
+symmetric quantum integer is `[n]_q = sin (n z) / sin z`. This also holds when `sin z = 0`, where
+both sides are `0`. -/
+theorem quantumInteger_exp_mul_I (z : ℂ) (n : ℤ) :
+    quantumInteger (exp (z * I)) n = sin (n * z) / sin z := by
+  have hdiff (x : ℂ) : exp (x * I) - exp (-(x * I)) = 2 * I * sin x := by
+    linear_combination neg_two_mul_I_mul_sin x
+  have hpow (m : ℤ) : exp (z * I) ^ m = exp (m * z * I) := by
+    rw [← exp_intCast_mul, mul_assoc]
+  rw [quantumInteger_def, hpow, hpow, ← exp_neg, Int.cast_neg, neg_mul, neg_mul, hdiff, hdiff,
+    mul_div_mul_left _ _ (mul_ne_zero two_ne_zero I_ne_zero)]
 
 end TauCeti

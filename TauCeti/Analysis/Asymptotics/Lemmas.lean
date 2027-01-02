@@ -108,6 +108,10 @@ For `f y = y` on the real line, a bound on `y ‖g y‖` for large `y` also boun
 `g` is complex-valued. These are the decay estimates read off along the imaginary axis from
 resolvent-type functions, which are `O(1 / y)` there.
 
+If `f = O(g)` and `g → ∞`, then `(1 + ‖f‖) / g ^ 2 → 0`, so the scales `(1 + ‖f‖) ^ n g ^ (1 - 2n)`
+decrease in order as `n` grows. These are the remainders of an expansion in powers of `g⁻²` whose
+coefficients are polynomials in a slowly growing function `f`, such as a logarithm of `g`.
+
 ## Main results
 
 * `Asymptotics.isLittleO_sub_mul_iff_tendsto_div`: `f - a g = o(g)` if and only if
@@ -117,8 +121,17 @@ resolvent-type functions, which are `O(1 / y)` there.
   `f(σ) = O((σ - a)⁻¹)` along it.
 * `Asymptotics.isBigO_norm_pow_norm_pow_nhds_zero_of_le`: `‖x‖ ^ m = O(‖x‖ ^ n)` at the origin
   whenever `n ≤ m`.
+* `Asymptotics.isBigO_norm_sub_pow_norm_sub_pow_nhds_of_le`: `‖x - p‖ ^ m = O(‖x - p‖ ^ n)` at a
+  point `p` whenever `n ≤ m`.
+* `Asymptotics.eq_of_isLittleO_sub`: if `f - g = o(k)` at a point within a set containing it, then
+  `f` and `g` have the same value there.
 * `Asymptotics.isBigO_pow_pow_nhds_zero_of_le`: `x ^ m = O(x ^ n)` at the origin of a
   seminormed ring whenever `n ≤ m`.
+* `Asymptotics.isBigO_inv_one_add_norm_div`: `g⁻¹ = O((1 + ‖f‖) / g)` for all `f` and `g`.
+* `Asymptotics.IsBigO.tendsto_one_add_norm_div_sq`: if `f = O(g)` and `g → ∞`, then
+  `(1 + ‖f‖) / g ^ 2 → 0`.
+* `Asymptotics.IsBigO.one_add_norm_pow_mul_zpow`: if `f = O(g)` and `g → ∞`, then
+  `(1 + ‖f‖) ^ m g ^ (1 - 2m) = O((1 + ‖f‖) ^ n g ^ (1 - 2n))` for `n ≤ m`.
 * `Asymptotics.isBigO_mul_pow`: if `f = O(ε ^ m)`, `g = O(ε ^ n)` and `ε → 0`, then
   `f g = O(ε ^ k)` for `k ≤ m + n`.
 * `Asymptotics.isBigO_smul_sum`: if each `w i` is `O(h ^ n)` along a filter on a normed division
@@ -127,6 +140,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   `‖f‖ ^ m = O(g ^ n)` for `n ≤ m`.
 * `Asymptotics.isBigO_norm_of_isBigO_sub_norm_pow`: `w x - x = O(‖x‖ ^ k)` at the origin with
   `k ≥ 1` implies `w x = O(‖x‖)` there.
+* `Asymptotics.isBigO_sum_div_pow_cobounded`: a finite sum `∑ c_k z^{-e_k}` with every `e_k ≥ N`
+  is `O(‖z‖ ^ (-N))` at infinity.
 * `Asymptotics.isBigO_inv_pow_cobounded_of_norm_le`: a bound `‖g x‖ ≤ A / ‖x - c‖ ^ n` for
   `‖x - c‖ > R` gives `g = O(x⁻¹ ^ n)` at infinity.
 * `Asymptotics.isBigO_inv_infDist_pow`: `(infDist y A)⁻¹ ^ M = O((infDist y A)⁻¹ ^ N)` as `y → x`
@@ -256,6 +271,22 @@ theorem isBigO_norm_pow_norm_pow_nhds_zero_of_le {E : Type*} [SeminormedAddGroup
   simp only [one_mul, norm_pow, Real.norm_of_nonneg (norm_nonneg x)]
   exact pow_le_pow_of_le_one (norm_nonneg x) (by simpa [Metric.mem_closedBall] using hx) h
 
+/-- At a point `p` a higher power of the distance is dominated by a lower one:
+`‖x - p‖ ^ m = O(‖x - p‖ ^ n)` whenever `n ≤ m`. For `n < m` Mathlib's
+`Asymptotics.isLittleO_pow_sub_pow_sub` gives little-o. -/
+theorem isBigO_norm_sub_pow_norm_sub_pow_nhds_of_le {E : Type*} [SeminormedAddCommGroup E] (p : E)
+    {m n : ℕ} (h : n ≤ m) : (fun x ↦ ‖x - p‖ ^ m) =O[𝓝 p] fun x ↦ ‖x - p‖ ^ n :=
+  (isBigO_norm_pow_norm_pow_nhds_zero_of_le h).comp_tendsto
+    (tendsto_sub_nhds_zero_iff.2 tendsto_id)
+
+/-- Two functions whose difference is `o(k)` at a point within a set containing it have the same
+value there. The comparison function `k` is arbitrary; it need not vanish at the point. -/
+theorem eq_of_isLittleO_sub {α E F : Type*} [TopologicalSpace α] [NormedAddCommGroup E]
+    [SeminormedAddCommGroup F] {s : Set α} {p : α} {f g : α → E} {k : α → F}
+    (h : (fun x ↦ f x - g x) =o[𝓝[s] p] k) (hp : p ∈ s) : f p = g p := by
+  have h₀ := isLittleO_pure.1 (h.norm_right.mono (pure_le_nhdsWithin hp))
+  exact sub_eq_zero.1 h₀
+
 /-- In a seminormed ring, `x ^ m = O(x ^ n)` at the origin whenever `n ≤ m`. For `n < m` in a
 normed division ring Mathlib's `Asymptotics.isLittleO_pow_pow` gives little-o. -/
 theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [SeminormedRing 𝕜] {m n : ℕ} (h : n ≤ m) :
@@ -265,6 +296,42 @@ theorem isBigO_pow_pow_nhds_zero_of_le {𝕜 : Type*} [SeminormedRing 𝕜] {m n
   refine ((hb.mul (isBigO_refl (fun x : 𝕜 ↦ x ^ n) _).norm_right).congr
     (fun x ↦ ?_) fun x ↦ one_mul _).of_norm_right
   rw [← pow_add, Nat.sub_add_cancel h]
+
+/-- A weight `1 + ‖f‖` in the numerator does not decrease the order of an inverse:
+`g⁻¹ = O((1 + ‖f‖) / g)`. -/
+theorem isBigO_inv_one_add_norm_div {α E : Type*} [SeminormedAddGroup E] (l : Filter α)
+    (f : α → E) (g : α → ℝ) : (fun x ↦ (g x)⁻¹) =O[l] fun x ↦ (1 + ‖f x‖) / g x :=
+  .of_bound' (.of_forall fun x ↦ by
+    have hf : 1 ≤ 1 + ‖f x‖ := le_add_of_nonneg_right (norm_nonneg _)
+    rw [div_eq_mul_inv, norm_mul, Real.norm_of_nonneg (zero_le_one.trans hf)]
+    exact le_mul_of_one_le_left (norm_nonneg _) hf)
+
+/-- If `f = O(g)` and `g → ∞`, then `(1 + ‖f‖) / g ^ 2 → 0`. -/
+theorem IsBigO.tendsto_one_add_norm_div_sq {α E : Type*} [SeminormedAddCommGroup E] {l : Filter α}
+    {f : α → E} {g : α → ℝ} (hf : f =O[l] g) (hg : Tendsto g l atTop) :
+    Tendsto (fun x ↦ (1 + ‖f x‖) / g x ^ 2) l (𝓝 0) := by
+  have h : (fun x ↦ 1 + ‖f x‖) =O[l] g :=
+    (isLittleO_const_left.2 (.inr (tendsto_norm_atTop_atTop.comp hg))).isBigO.add hf.norm_left
+  refine (h.mul (isBigO_refl (fun x ↦ (g x ^ 2)⁻¹) l)).trans_tendsto
+    ((tendsto_inv_atTop_zero.comp hg).congr' ?_)
+  filter_upwards [hg.eventually_gt_atTop 0] with x hx
+  rw [Function.comp_apply]
+  field_simp
+
+/-- If `f = O(g)` and `g → ∞`, then the scale `(1 + ‖f‖) ^ n g ^ (1 - 2n)` decreases in order as `n`
+grows. -/
+theorem IsBigO.one_add_norm_pow_mul_zpow {α E : Type*} [SeminormedAddCommGroup E] {l : Filter α}
+    {f : α → E} {g : α → ℝ} (hf : f =O[l] g) (hg : Tendsto g l atTop) {m n : ℕ} (h : n ≤ m) :
+    (fun x ↦ (1 + ‖f x‖) ^ m * g x ^ (1 - 2 * (m : ℤ)))
+      =O[l] fun x ↦ (1 + ‖f x‖) ^ n * g x ^ (1 - 2 * (n : ℤ)) := by
+  have hpow (k : ℕ) : (fun x ↦ g x * ((1 + ‖f x‖) / g x ^ 2) ^ k) =ᶠ[l]
+      fun x ↦ (1 + ‖f x‖) ^ k * g x ^ (1 - 2 * (k : ℤ)) := by
+    filter_upwards [hg.eventually_gt_atTop 0] with x hx
+    rw [zpow_sub₀ hx.ne', zpow_one, zpow_mul, div_pow]
+    norm_cast
+    ring
+  exact ((isBigO_refl g l).mul ((isBigO_pow_pow_nhds_zero_of_le h).comp_tendsto
+    (hf.tendsto_one_add_norm_div_sq hg))).congr' (hpow m) (hpow n)
 
 /-- The product of an `O(ε ^ m)` and an `O(ε ^ n)` is `O(ε ^ k)` for `k ≤ m + n`, along a filter on
 which `ε → 0`. -/
@@ -319,6 +386,19 @@ theorem isBigO_inv_pow_cobounded_of_norm_le {𝕜 E : Type*} [NormedDivisionRing
     IsEquivalent.isBigO_symm <| (isLittleO_const_id_cobounded (-c)).congr_left fun x ↦ by simp
   exact hgc.trans ((hx.inv_rev ((Bornology.eventually_ne_cobounded 0).mono
     fun _ h h0 ↦ absurd h0 h)).pow n)
+
+/-- **A finite sum of inverse powers decays like the lowest one.** If every exponent `e k`, for
+`k ∈ t`, is at least `N`, then `∑ k ∈ t, c k / z ^ e k = O(‖z‖ ^ (-N))` along `cobounded 𝕜`. -/
+theorem isBigO_sum_div_pow_cobounded {ι 𝕜 : Type*} [NormedDivisionRing 𝕜] {c : ι → 𝕜}
+    {e : ι → ℕ} {t : Finset ι} {N : ℕ} (he : ∀ k ∈ t, N ≤ e k) :
+    (fun z : 𝕜 ↦ ∑ k ∈ t, c k / z ^ e k)
+      =O[Bornology.cobounded 𝕜] fun z ↦ ‖z‖ ^ (-(N : ℝ)) := by
+  refine IsBigO.fun_sum fun k hk ↦ IsBigO.of_bound ‖c k‖ ?_
+  filter_upwards [tendsto_norm_cobounded_atTop.eventually_ge_atTop 1] with z hz
+  rw [norm_div, norm_pow, Real.norm_of_nonneg (by positivity), Real.rpow_neg (norm_nonneg z),
+    Real.rpow_natCast, div_eq_mul_inv]
+  gcongr
+  exact he k hk
 
 /-- **A power bound survives a dilation of the variable.** If `g = O(u ^ p)` along `l`, `x > 0`,
 and `t ↦ x t` tends to `l` along a filter `l'` eventually in `(0, ∞)`, then `t ↦ g (x t)` is

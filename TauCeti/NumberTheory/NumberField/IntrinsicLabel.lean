@@ -115,9 +115,7 @@ theorem discr_eq (h : HasLMFDBIntrinsicLabel K d r D) :
 /-- The intrinsic label prefix is preserved by rational algebra isomorphisms. -/
 theorem of_algEquiv {L : Type*} [Field L] [_root_.NumberField L] (e : K ≃ₐ[ℚ] L)
     (h : HasLMFDBIntrinsicLabel K d r D) : HasLMFDBIntrinsicLabel L d r D := by
-  classical
-  exact ⟨e.toLinearEquiv.finrank_eq.symm.trans h.1,
-    (Fintype.card_congr (InfinitePlace.realEquivOfRingEquiv e.toRingEquiv)).symm.trans h.2.1,
+  exact ⟨e.toLinearEquiv.finrank_eq.symm.trans h.1, e.toRingEquiv.nrRealPlaces_eq.symm.trans h.2.1,
     (congrArg Int.natAbs (discr_eq_discr_of_algEquiv K e)).symm.trans h.2.2⟩
 
 /-- Isomorphic number fields have the same intrinsic label prefix. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.Analysis.Convex.NormalCone.Basic
@@ -32,6 +33,8 @@ limits of ε-normals as ε decreases to zero.
 
 * `TauCeti.add_mem_regularNormalCone`, `TauCeti.convex_regularNormalCone` and
   `TauCeti.isClosed_regularNormalCone` give addition, convexity and closedness in every dimension.
+* `IsLocalMinOn.neg_mem_regularNormalCone`: at a local minimum on `C`, the negative of the
+  derivative is a regular normal to `C`.
 * `Filter.EventuallyEqSet.regularNormalCone_eq` and `Filter.EventuallyEqSet.limitingNormalCone_eq`
   show that both cones depend only on the set near the base point.
 * `TauCeti.limitingNormalCone_eq_outerLimit` identifies the limiting cone at a point of the set
@@ -159,6 +162,17 @@ theorem isClosed_regularNormalCone : IsClosed (regularNormalCone C x) := by
     (mul_le_mul_of_nonneg_right hdist.le (norm_nonneg _)))
   simpa [← add_mul] using
     add_le_add h hy
+
+/-- **Fermat's rule on a set.** If `f` has a local minimum on `C` at `x ∈ C` and is differentiable
+there within `C`, the negative of its derivative is a regular normal to `C` at `x`. -/
+theorem _root_.IsLocalMinOn.neg_mem_regularNormalCone {f : E → ℝ} {f' : StrongDual ℝ E}
+    (h : IsLocalMinOn f C x)
+    (hf : HasFDerivWithinAt f f' C x) (hx : x ∈ C) : -f' ∈ regularNormalCone C x := by
+  refine mem_regularNormalCone_iff.2 ⟨hx, fun ε hε ↦ ?_⟩
+  filter_upwards [h, hf.isLittleO.bound hε] with y hy hbound
+  rw [Real.norm_eq_abs, abs_le] at hbound
+  rw [neg_apply]
+  linarith [hbound.2]
 
 /-- Nonnegative multiples of limiting normals are limiting normals. -/
 theorem smul_mem_limitingNormalCone {t : ℝ} (ht : 0 ≤ t) (hv : v ∈ limitingNormalCone C x) :

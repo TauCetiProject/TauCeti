@@ -75,6 +75,44 @@ variable {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [T2Space M]
   [ChartedSpace H M] [IsManifold I ∞ M]
 
+omit [T2Space M] [IsManifold I ∞ M] in
+/-- The endpoints are injective on a common parameter neighborhood for small nonzero square
+times. Only the position equation of the Euler family is needed. -/
+theorem exists_injOn_reducedEulerEndpoint [CompleteSpace E] {n : ℕ∞} (hn : 1 ≤ n) {x : M}
+    {q : E}
+    {Γ : E → ℝ → M} {β : E → ℝ → E × E} {W : Set E} {a c : ℝ} {Z₀ : E}
+    (hW : IsOpen W) (hZ₀ : Z₀ ∈ W) (hac : 0 ∈ Ioo a c)
+    (hβ : ContDiffOn ℝ n (fun z : E × ℝ ↦ (β z.1 z.2).2) (W ×ˢ Ioo a c))
+    (hstart : ∀ Z ∈ W, β Z 0 = (q, (2 : ℝ) • Z))
+    (hphase : ∀ Z ∈ W, ∀ s ∈ Ioo a c, extChartAt I x (Γ Z s) = (β Z s).1 ∧
+      HasDerivAt (fun r ↦ (β Z r).1) (β Z s).2 s) :
+    ∃ V : Set E, IsOpen V ∧ Z₀ ∈ V ∧ V ⊆ W ∧
+      ∀ᶠ s in 𝓝[≠] (0 : ℝ), s ∈ Ioo a c ∧ InjOn (fun Z ↦ Γ Z s) V := by
+  obtain ⟨e, he, he₀, _, hsub, _, _⟩ :=
+    exists_openPartialHomeomorph_reducedEndpointDisplacement hn
+      hW hZ₀ hac hβ (fun Z hZ ↦ congrArg Prod.snd (hstart Z hZ))
+  obtain ⟨J, V, hJ, h0, hV, hZ, hJV⟩ := mem_nhds_prod_iff'.mp (e.open_source.mem_nhds he₀)
+  have hmem (s : ℝ) (hs : s ∈ J) (Y : E) (hY : Y ∈ V) : (s, Y) ∈ e.source :=
+    hJV ⟨hs, hY⟩
+  refine ⟨V, hV, hZ, fun Y hY ↦ (hsub (hmem 0 h0 Y hY)).2, ?_⟩
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (hJ.mem_nhds h0)] with s hs hJs
+  have htime := (hsub (hmem s hJs Z₀ hZ)).1
+  have hcoord Z (hZ' : Z ∈ V) : extChartAt I x (Γ Z s) =
+      q + s • reducedEndpointDisplacement β Z s := by
+    have hz := (hsub (hmem s hJs Z hZ')).2
+    have hseg := ordConnected_Ioo.uIcc_subset hac htime
+    have hvel : ContinuousOn (fun r ↦ (β Z r).2) (uIcc 0 s) :=
+      hβ.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn
+        (fun _ hr ↦ ⟨hz, hseg hr⟩)
+    rw [(hphase Z hz s htime).1, smul_reducedEndpointDisplacement hvel.intervalIntegrable
+      (fun r hr ↦ (hphase Z hz r (hseg hr)).2), hstart Z hz, add_comm, sub_add_cancel]
+  refine ⟨htime, fun Y hY Z hZ' hyz ↦ ?_⟩
+  have hc := congrArg (extChartAt I x) hyz
+  rw [hcoord Y hY, hcoord Z hZ'] at hc
+  have hd := smul_right_injective E (show s ≠ 0 from hs) (add_left_cancel hc)
+  exact congrArg Prod.snd (e.injOn (hmem s hJs Y hY) (hmem s hJs Z hZ')
+    (by rw [he]; exact Prod.ext rfl hd))
+
 /-- Smooth local reduced Euler branches can be parametrized by signed square-root time `s`
 and normalized coordinate endpoint displacement `w`. They start at `x`, finish at the inverse
 chart of `extChartAt I x x + s • w`, and solve the native reduced phase equation. The endpoint
