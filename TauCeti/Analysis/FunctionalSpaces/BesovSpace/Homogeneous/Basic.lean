@@ -996,8 +996,9 @@ theorem hasSum_fourierMultiplierCLM_block {ψ : ℤ → Lp ℂ ∞ (volume : Mea
     (hψ : ∀ j, ψ j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))
     (u : HomogeneousBesovSpace G φ s 2 q) (k : ℤ) :
     HasSum (fun j ↦ Lp.fourierMultiplierCLM G (ψ j) (u.block k)) (u.block k) := by
-  obtain ⟨L, hL⟩ := exists_fourierMultiplierCLM_eq_zero_of_eq_homogeneousLittlewoodPaleyBlock
-    (G := G) φ
+  obtain ⟨L, hL⟩ := exists_fourierMultiplierCLM_eq_zero_of_eq_fourierMultiplierCLM (G := G) φ
+    φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily
+  simp only [← homogeneousLittlewoodPaleyBlock_apply] at hL
   have hsum := hasSum_sum_of_ne_finset_zero (L := .unconditional ℤ)
     (s := Finset.Ioo (k - L) (k + L))
     fun j hj ↦ hL k j hj (hψ j) (u.block k) u.toDistr (coe_block u k)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousDyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Operator.CodRestrict
 
@@ -40,6 +41,10 @@ over `ℤ` such window sums are bounded on `ℓ^q`.
   homogeneous dyadic partition; applied both ways, two partitions give comparable norms.
 * `TemperedDistribution.memHomogeneousBesov_iff_of_isHomogeneousDyadicPartition`: membership in
   `\dot B^s_{p,q}` is read off from the blocks of any homogeneous dyadic partition.
+* `TauCeti.HomogeneousBesovSpace.dyadicBlock`: the blocks `ψⱼ(D) u` of a homogeneous dyadic family
+  as `Lᵖ` functions, without weights; for `1 ≤ q` they are continuous
+  (`TauCeti.HomogeneousBesovSpace.continuous_dyadicBlock`) and bounded by the weighted blocks
+  (`TauCeti.HomogeneousBesovSpace.rpow_mul_norm_dyadicBlock_le`).
 * `TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks`: the weighted blocks `(2^{js} ψⱼ(D) u)ⱼ` of a
   homogeneous dyadic family as a continuous linear map `\dot B^s_{p,q} → ℓ^q(ℤ, Lᵖ)`.
 * `TauCeti.HomogeneousBesovSpace.exists_norm_weightedDyadicBlocks_le_and_norm_le`: the equivalence
@@ -97,6 +102,46 @@ private theorem coe_weightedBlocks_apply' (u : HomogeneousBesovSpace F φ s p q)
     (u.weightedBlocks j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
       fourierMultiplierCLM F (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) u.toDistr := by
   rw [coe_weightedBlocks_apply, homogeneousLittlewoodPaleyBlock_apply]
+
+/-- **The block `ψⱼ(D) u` of a homogeneous dyadic family**, as a linear map from `\dot B^s_{p,q}` to
+`Lᵖ`. For the Littlewood–Paley partition of `φ` it is `TauCeti.HomogeneousBesovSpace.block`. -/
+def dyadicBlock (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
+    HomogeneousBesovSpace F φ s p q →ₗ[ℂ] Lp F p (volume : Measure E) :=
+  LinearMap.codRestrictOfInjective
+    ((fourierMultiplierCLM F fun ξ ↦ (ψ j ξ : ℂ)).toLinearMap ∘ₗ toDistrₗ F φ s p q)
+    (Lp.toTemperedDistributionCLM F volume p).toLinearMap
+    (LinearMap.ker_eq_bot.1 Lp.ker_toTemperedDistributionCLM_eq_bot) fun u ↦ by
+      obtain ⟨K, L, -, h⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+        |>.exists_fourierMultiplierCLM_eq_and_two_rpow_mul_norm_le (F := F) hψ s
+      obtain ⟨f, hf, -⟩ := h (fun k ↦ u.block k) (u := u.toDistr) fun k ↦ by
+        rw [coe_block, homogeneousLittlewoodPaleyBlock_apply]
+      exact ⟨f j, by
+        simp only [ContinuousLinearMap.coe_coe, Lp.toTemperedDistributionCLM_apply,
+          LinearMap.comp_apply, toDistrₗ_apply, hf]⟩
+
+/-- The `Lᵖ` function `dyadicBlock hψ j u` is the Fourier multiplier `ψⱼ(D) u`. -/
+@[simp]
+theorem coe_dyadicBlock (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ)
+    (u : HomogeneousBesovSpace F φ s p q) :
+    (dyadicBlock hψ j u : 𝓢'(E, F)) = fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr := by
+  rw [← Lp.toTemperedDistributionCLM_apply, ← ContinuousLinearMap.coe_coe, dyadicBlock,
+    LinearMap.codRestrictOfInjective_comp_apply, LinearMap.comp_apply, toDistrₗ_apply,
+    ContinuousLinearMap.coe_coe]
+
+/-- The block `dyadicBlock hψ j u` is the only `Lᵖ` function which represents the tempered
+distribution `ψⱼ(D) u`. -/
+theorem dyadicBlock_eq_iff (hψ : IsHomogeneousDyadicFamily ψ) {j : ℤ}
+    {u : HomogeneousBesovSpace F φ s p q} {f : Lp F p (volume : Measure E)} :
+    dyadicBlock hψ j u = f ↔ fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr = f := by
+  rw [← coe_dyadicBlock hψ, Lp.toTemperedDistribution_injective.eq_iff]
+
+/-- For the Littlewood–Paley partition of the bump function that defines the homogeneous Besov
+space, the blocks are `TauCeti.HomogeneousBesovSpace.block`. -/
+@[simp]
+theorem dyadicBlock_littlewoodPaley (j : ℤ) (u : HomogeneousBesovSpace F φ s p q) :
+    dyadicBlock φ.isHomogeneousDyadicPartition_littlewoodPaley.toIsHomogeneousDyadicFamily j u =
+      u.block j :=
+  (dyadicBlock_eq_iff _).2 <| by rw [coe_block, homogeneousLittlewoodPaleyBlock_apply]
 
 variable [Fact (1 ≤ q)]
 
@@ -161,6 +206,60 @@ theorem norm_weightedDyadicBlocks_apply_of_eq (hψ : IsHomogeneousDyadicFamily �
     Lp.toTemperedDistribution_injective <| (coe_weightedDyadicBlocks_apply hψ u j).trans <|
       (congrArg _ hf).trans (Lp.toTemperedDistribution_smul _ f).symm
   rw [h, norm_smul, Complex.norm_of_nonneg (by positivity)]
+
+/-- The weighted block of index `j` is `2^{js} ψⱼ(D) u`, as an `Lᵖ` function. -/
+theorem weightedDyadicBlocks_apply (hψ : IsHomogeneousDyadicFamily ψ)
+    (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
+    weightedDyadicBlocks hψ u j = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) • dyadicBlock hψ j u :=
+  Lp.toTemperedDistribution_injective <| by
+    simp only [Lp.toTemperedDistribution_smul, coe_weightedDyadicBlocks_apply, coe_dyadicBlock]
+
+/-- The weighted block of index `j` has norm `2^{js} ‖ψⱼ(D) u‖_p`. -/
+theorem norm_weightedDyadicBlocks_apply (hψ : IsHomogeneousDyadicFamily ψ)
+    (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
+    ‖weightedDyadicBlocks hψ u j‖ = 2 ^ (s * j) * ‖dyadicBlock hψ j u‖ := by
+  rw [weightedDyadicBlocks_apply, norm_smul, Complex.norm_of_nonneg (by positivity)]
+
+/-- The weighted norm `2^{js} ‖ψⱼ(D) u‖_p` of a block is at most the norm of the sequence of
+weighted blocks. -/
+theorem rpow_mul_norm_dyadicBlock_le (hψ : IsHomogeneousDyadicFamily ψ)
+    (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
+    2 ^ (s * j) * ‖dyadicBlock hψ j u‖ ≤ ‖weightedDyadicBlocks hψ u‖ :=
+  (norm_weightedDyadicBlocks_apply hψ u j).symm.trans_le
+    (lp.norm_apply_le_norm (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' _ j)
+
+/-- For `1 ≤ q`, the block `u ↦ ψⱼ(D) u` is continuous from `\dot B^s_{p,q}` to `Lᵖ`. -/
+theorem continuous_dyadicBlock (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
+    Continuous
+      (dyadicBlock hψ j : HomogeneousBesovSpace F φ s p q → Lp F p (volume : Measure E)) := by
+  have h : ⇑(dyadicBlock hψ j : HomogeneousBesovSpace F φ s p q →ₗ[ℂ] _) =
+      fun u ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • weightedDyadicBlocks hψ u j :=
+    funext fun u ↦ by
+      rw [weightedDyadicBlocks_apply, inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
+  rw [h]
+  exact (continuous_const (y := (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹)).smul
+    ((lp.evalCLM ℂ (fun _ : ℤ ↦ Lp F p (volume : Measure E)) q j).continuous.comp
+      (weightedDyadicBlocks hψ).continuous)
+
+/-- The weighted block norm `2^{js} ‖ψⱼ(D) u‖_p` is the extended norm of the `j`-th weighted
+block. -/
+theorem ofReal_mul_eNorm_dyadicBlock (hψ : IsHomogeneousDyadicFamily ψ)
+    (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
+    ENNReal.ofReal (((2 : ℝ) ^ j) ^ s) * ‖dyadicBlock hψ j u‖ₑ =
+      ‖weightedDyadicBlocks hψ u j‖ₑ := by
+  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (by positivity),
+    norm_weightedDyadicBlocks_apply, ← Real.rpow_intCast, ← Real.rpow_mul zero_le_two, mul_comm s]
+
+/-- For `q = 1`, the sum of the weighted block norms `2^{js} ‖ψⱼ(D) u‖_p` of a homogeneous dyadic
+family is at most a constant times the homogeneous Besov seminorm, the constant being the norm of
+`TauCeti.HomogeneousBesovSpace.weightedDyadicBlocks`. -/
+theorem tsum_ofReal_mul_eNorm_dyadicBlock_le (hψ : IsHomogeneousDyadicFamily ψ)
+    (u : HomogeneousBesovSpace F φ s p 1) :
+    ∑' j : ℤ, ENNReal.ofReal (((2 : ℝ) ^ j) ^ s) * ‖dyadicBlock hψ j u‖ₑ ≤
+      ‖(weightedDyadicBlocks hψ : HomogeneousBesovSpace F φ s p 1 →L[ℂ] _)‖ₑ * ‖u‖ₑ := by
+  simp_rw [ofReal_mul_eNorm_dyadicBlock]
+  rw [(lp.hasSum_enorm_one _).tsum_eq]
+  exact ContinuousLinearMap.le_opENorm _ u
 
 /-- For the Littlewood–Paley partition of the bump function that defines the homogeneous Besov
 space, the blocks are `TauCeti.HomogeneousBesovSpace.weightedBlocks`. -/
