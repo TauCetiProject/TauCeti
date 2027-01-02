@@ -179,11 +179,11 @@ the time `t`, and as momentum conjugate to the time minus the energy
 `E_L(t, q, v) = ∂_v L(t, q, v)(v) - L(t, q, v)`. -/
 noncomputable def extendedLegendreMap (L : ℝ → E × E → ℝ) (t : ℝ) (x : E × E) :
     (E × StrongDual ℝ E) × (ℝ × ℝ) :=
-  (linearLegendreMap (L t) x, (t, L t x - fderiv ℝ (fun v ↦ L t (x.1, v)) x.2 x.2))
+  (linearLegendreMap (L t) x, (t, -linearLagrangianEnergy (L t) x))
 
 theorem extendedLegendreMap_def (L : ℝ → E × E → ℝ) (t : ℝ) (x : E × E) :
     extendedLegendreMap L t x =
-      (linearLegendreMap (L t) x, (t, L t x - fderiv ℝ (fun v ↦ L t (x.1, v)) x.2 x.2)) :=
+      (linearLegendreMap (L t) x, (t, -linearLagrangianEnergy (L t) x)) :=
   (rfl)
 
 @[simp]
@@ -193,7 +193,7 @@ theorem extendedLegendreMap_fst (L : ℝ → E × E → ℝ) (t : ℝ) (x : E ×
 
 @[simp]
 theorem extendedLegendreMap_snd (L : ℝ → E × E → ℝ) (t : ℝ) (x : E × E) :
-    (extendedLegendreMap L t x).2 = (t, L t x - fderiv ℝ (fun v ↦ L t (x.1, v)) x.2 x.2) :=
+    (extendedLegendreMap L t x).2 = (t, -linearLagrangianEnergy (L t) x) :=
   (rfl)
 
 /-- **The extended Legendre transform lands in the zero level of the extended Hamiltonian**
@@ -205,7 +205,7 @@ theorem extendedHamiltonian_extendedLegendreMap {t : ℝ} {x : E × E}
       0 := by
   rw [extendedHamiltonian_apply, extendedLegendreMap_snd, extendedLegendreMap_fst,
     legendreHamiltonian_linearLegendreMap hw]
-  ring
+  exact neg_add_cancel _
 
 variable [FiniteDimensional ℝ E]
 
@@ -247,7 +247,7 @@ theorem hasDerivAt_extendedLegendreMap_iff {q v : ℝ → E} {t : ℝ}
           (fderiv ℝ (fun y ↦ L t (y, v t)) (q t)) t := by
   have hfun : (fun s ↦ extendedLegendreMap L s (q s, v s)) = fun s ↦
       ((q s, fderiv ℝ (fun u ↦ L s (q s, u)) (v s)),
-        (s, L s (q s, v s) - fderiv ℝ (fun u ↦ L s (q s, u)) (v s) (v s))) :=
+        (s, -linearLagrangianEnergy (L s) (q s, v s))) :=
     funext fun s ↦ by simp [extendedLegendreMap_def, Prod.ext_iff]
   rw [hfun, extendedLegendreMap_def,
     hamiltonianVectorField_extendedHamiltonian_legendreHamiltonian hw (by simpa [hwv] using hL)
@@ -255,10 +255,6 @@ theorem hasDerivAt_extendedLegendreMap_iff {q v : ℝ → E} {t : ℝ}
   simp only [linearLegendreMap_fst, hwv]
   refine ⟨fun h ↦ ⟨h.fst.fst, h.fst.snd⟩, fun h ↦ ?_⟩
   refine (h.1.prodMk h.2).prodMk ((hasDerivAt_id t).prodMk ?_)
-  have hE := (hasDerivAt_energy_of_eulerLagrange h.1 h.2 hL hv).neg
-  rw [neg_neg] at hE
-  convert hE using 1
-  ext s
-  simp
+  simpa only [neg_neg] using (hasDerivAt_energy_of_eulerLagrange h.1 h.2 hL hv).fun_neg
 
 end TauCeti

@@ -102,6 +102,7 @@ potential `U` on an inner product space, the momentum is `m ⟪v, ·⟫`, the ve
 ## Main definitions
 
 * `TauCeti.linearLegendreMap L`: the Legendre map `(q, v) ↦ (q, ∂_v L(q, v))`.
+* `TauCeti.linearLagrangianEnergy L`: the energy `(q, v) ↦ ∂_v L(q, v)(v) - L(q, v)`.
 * `TauCeti.legendreHamiltonian L w`: the Hamiltonian `(q, p) ↦ p(w(q, p)) - L(q, w(q, p))`.
 
 ## References
@@ -145,13 +146,23 @@ theorem _root_.Filter.EventuallyEq.linearLegendreMap {L₁ L₂ : E × E → ℝ
   exact Filter.EventuallyEq.fderiv_eq
     (((continuous_const.prodMk continuous_id).tendsto y.2).eventually hy)
 
-/-- Lagrangians that agree near `x` have energies `E_L(q, v) = ∂_v L(q, v)(v) - L(q, v)` that
-agree near `x`. -/
-theorem _root_.Filter.EventuallyEq.linearLegendreMap_snd_apply_sub {L₁ L₂ : E × E → ℝ}
+/-- The energy of a first-order Lagrangian on a linear configuration space, before passing
+to the Legendre image. The body is exposed so that the geodesic and tangent-bundle formulas
+for the derivative of the expanded energy agree definitionally under `fderiv`. -/
+@[expose]
+noncomputable def linearLagrangianEnergy (L : E × E → ℝ) (x : E × E) : ℝ :=
+  (linearLegendreMap L x).2 x.2 - L x
+
+theorem linearLagrangianEnergy_apply (L : E × E → ℝ) (x : E × E) :
+    linearLagrangianEnergy L x = (linearLegendreMap L x).2 x.2 - L x :=
+  (rfl)
+
+/-- Lagrangians agreeing near a point also have equal energies near that point. -/
+theorem _root_.Filter.EventuallyEq.linearLagrangianEnergy {L₁ L₂ : E × E → ℝ}
     {x : E × E} (h : L₁ =ᶠ[𝓝 x] L₂) :
-    (fun y ↦ (linearLegendreMap L₁ y).2 y.2 - L₁ y) =ᶠ[𝓝 x]
-      fun y ↦ (linearLegendreMap L₂ y).2 y.2 - L₂ y :=
-  (h.linearLegendreMap.and h).mono fun y hy ↦ by dsimp only; rw [hy.1, hy.2]
+    linearLagrangianEnergy L₁ =ᶠ[𝓝 x] linearLagrangianEnergy L₂ := by
+  filter_upwards [h.linearLegendreMap, h] with y hy hL
+  rw [linearLagrangianEnergy_apply, linearLagrangianEnergy_apply, hy, hL]
 
 /-- The **Hamiltonian** of a Lagrangian `L`, given a map `w` solving the momentum for the velocity:
 `H(q, p) = p(w(q, p)) - L(q, w(q, p))`. When `∂_v L(q, w(q, p)) = p`, this is the energy of `L`
@@ -168,9 +179,8 @@ theorem legendreHamiltonian_apply (L : E × E → ℝ) (w : E × StrongDual ℝ 
 `E_L(q, v) = ∂_v L(q, v)(v) - L(q, v)`, provided `w` recovers the velocity. -/
 theorem legendreHamiltonian_linearLegendreMap {L : E × E → ℝ} {w : E × StrongDual ℝ E → E}
     {x : E × E} (hw : w (linearLegendreMap L x) = x.2) :
-    legendreHamiltonian L w (linearLegendreMap L x) =
-      fderiv ℝ (fun v ↦ L (x.1, v)) x.2 x.2 - L x := by
-  simp [legendreHamiltonian_apply, hw]
+    legendreHamiltonian L w (linearLegendreMap L x) = linearLagrangianEnergy L x := by
+  rw [legendreHamiltonian_apply, hw, linearLegendreMap_fst, linearLagrangianEnergy_apply]
 
 /-- **The derivative of the Hamiltonian.** If `w` solves the momentum `p` for the velocity at
 `z = (q, p)`, that is `∂_v L(q, w z) = p`, then the derivative of the Hamiltonian at `z` is
@@ -224,9 +234,10 @@ theorem hasDerivAt_energy_of_eulerLagrange {L : ℝ → E × E → ℝ} {q v : �
     (hEL : HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L s (q s, u)) (v s))
       (fderiv ℝ (fun y ↦ L t (y, v t)) (q t)) t)
     (hL : DifferentiableAt ℝ (Function.uncurry L) (t, (q t, v t))) (hv : DifferentiableAt ℝ v t) :
-    HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L s (q s, u)) (v s) (v s) - L s (q s, v s))
-      (-timeFDeriv (Function.uncurry L) t (q t, v t)) t :=
-  ((hEL.clm_apply hv.hasDerivAt).sub
+    HasDerivAt (fun s ↦ linearLagrangianEnergy (L s) (q s, v s))
+      (-timeFDeriv (Function.uncurry L) t (q t, v t)) t := by
+  simp only [linearLagrangianEnergy_apply, linearLegendreMap_snd]
+  exact ((hEL.clm_apply hv.hasDerivAt).sub
     (hasDerivAt_timeDependent_comp_prodMk hL hq hv.hasDerivAt)).congr_deriv (by abel)
 
 /-- **Conservation of energy.** Let `q` solve the Euler–Lagrange equations with a differentiable
@@ -237,11 +248,9 @@ theorem energy_eq_of_eulerLagrange {L : E × E → ℝ} {q v : ℝ → E}
     (hEL : ∀ t, HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L (q s, u)) (v s))
       (fderiv ℝ (fun y ↦ L (y, v t)) (q t)) t)
     (hL : ∀ t, DifferentiableAt ℝ L (q t, v t)) (hv : ∀ t, DifferentiableAt ℝ v t) (s t : ℝ) :
-    fderiv ℝ (fun u ↦ L (q s, u)) (v s) (v s) - L (q s, v s) =
-      fderiv ℝ (fun u ↦ L (q t, u)) (v t) (v t) - L (q t, v t) := by
+    linearLagrangianEnergy L (q s, v s) = linearLagrangianEnergy L (q t, v t) := by
   -- The energy balance for the constant family `fun _ ↦ L`, whose time derivative vanishes.
-  have hderiv (r : ℝ) : HasDerivAt
-      (fun s ↦ fderiv ℝ (fun u ↦ L (q s, u)) (v s) (v s) - L (q s, v s)) 0 r := by
+  have hderiv (r : ℝ) : HasDerivAt (fun s ↦ linearLagrangianEnergy L (q s, v s)) 0 r := by
     have hL' : DifferentiableAt ℝ (Function.uncurry fun _ : ℝ ↦ L) (r, (q r, v r)) := by
       simpa only [Function.uncurry_def, Function.comp_def] using
         (hL r).comp (r, (q r, v r)) differentiableAt_snd
@@ -279,7 +288,7 @@ theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_iff {L : E × E → ℝ
     (hL : ContDiffAt ℝ 2 L x) (hX₁ : X.1 = x.2) :
     (∀ W, strongDualCotangentSymplecticForm (fderiv ℝ (linearLegendreMap L) x X)
       (fderiv ℝ (linearLegendreMap L) x W) =
-        fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) x W) ↔
+        fderiv ℝ (linearLagrangianEnergy L) x W) ↔
       (fderiv ℝ (linearLegendreMap L) x X).2 = fderiv ℝ (fun q ↦ L (q, x.2)) x.1 := by
   have hF : DifferentiableAt ℝ (fun y ↦ (linearLegendreMap L y).2) x :=
     (differentiableAt_linearLegendreMap hL).snd
@@ -287,7 +296,7 @@ theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_iff {L : E × E → ℝ
   have hFL : HasFDerivAt (linearLegendreMap L)
       ((ContinuousLinearMap.fst ℝ E E).prod (fderiv ℝ (fun y ↦ (linearLegendreMap L y).2) x)) x :=
     hasFDerivAt_fst.prodMk hF.hasFDerivAt
-  have hE : HasFDerivAt (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) _ x :=
+  have hE : HasFDerivAt (linearLagrangianEnergy L) _ x :=
     (hF.hasFDerivAt.clm_apply hasFDerivAt_snd).sub hLd.hasFDerivAt
   constructor
   · -- Pair `X` with the horizontal vector `(b, 0)`: the mixed second derivatives of `L` along `b`
@@ -326,7 +335,7 @@ theorem eulerLagrange_of_hasDerivAt_of_symplecticForm {L : E × E → ℝ} {q v 
     (hX₁ : X.1 = v t)
     (hX : ∀ W, strongDualCotangentSymplecticForm (fderiv ℝ (linearLegendreMap L) (q t, v t) X)
       (fderiv ℝ (linearLegendreMap L) (q t, v t) W) =
-        fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) (q t, v t) W) :
+        fderiv ℝ (linearLagrangianEnergy L) (q t, v t) W) :
     HasDerivAt q (v t) t ∧
       HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L (q s, u)) (v s))
         (fderiv ℝ (fun y ↦ L (y, v t)) (q t)) t := by
@@ -350,7 +359,7 @@ theorem symplecticForm_fderiv_linearLegendreMap_apply_eq_of_eulerLagrange {L : E
     X.1 = v t ∧ ∀ W, strongDualCotangentSymplecticForm
         (fderiv ℝ (linearLegendreMap L) (q t, v t) X)
         (fderiv ℝ (linearLegendreMap L) (q t, v t) W) =
-      fderiv ℝ (fun y ↦ (linearLegendreMap L y).2 y.2 - L y) (q t, v t) W := by
+      fderiv ℝ (linearLagrangianEnergy L) (q t, v t) W := by
   have hX₁ : X.1 = v t := HasDerivAt.unique hγ.fst hq
   -- The momentum along the curve is the second component of its Legendre lift.
   have h : HasDerivAt (fun s ↦ linearLegendreMap L (q s, v s))
@@ -482,6 +491,51 @@ theorem linearLegendreMap_kinetic_sub_potential (m : ℝ) (U : F → ℝ) (x : F
     (((hasStrictFDerivAt_norm_sq x.2).hasFDerivAt.const_mul (m / 2)).sub_const (U x.1)).fderiv]
   ext u
   simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
+  ring
+
+/-- The Lagrangian energy of a quadratic kinetic term includes the potential with
+positive sign, even if the mass is zero or negative. -/
+theorem linearLagrangianEnergy_kinetic_sub_potential (m : ℝ) (U : F → ℝ) (x : F × F) :
+    linearLagrangianEnergy (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x =
+      m / 2 * ‖x.2‖ ^ 2 + U x.1 := by
+  rw [linearLagrangianEnergy_apply, linearLegendreMap_kinetic_sub_potential]
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, real_inner_self_eq_norm_sq]
+  ring
+
+/-- The energy of `L(q, v) = (m / 2) ‖v‖² - U(q)` is constant on the fibres of the
+Legendre map for every real mass `m` and potential `U`, including when `m = 0`. -/
+theorem factorsThrough_linearLagrangianEnergy_kinetic_sub_potential (m : ℝ) (U : F → ℝ) :
+    Function.FactorsThrough (linearLagrangianEnergy (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1))
+      (linearLegendreMap (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1)) := by
+  intro x y h
+  rw [linearLegendreMap_kinetic_sub_potential, linearLegendreMap_kinetic_sub_potential,
+    Prod.mk.injEq] at h
+  rw [linearLagrangianEnergy_kinetic_sub_potential, linearLagrangianEnergy_kinetic_sub_potential,
+    h.1]
+  by_cases hm : m = 0
+  · simp [hm]
+  have he := congrArg norm ((smul_right_inj hm).mp h.2)
+  rw [innerSL_apply_norm, innerSL_apply_norm] at he
+  rw [he]
+
+/-- For a quadratic kinetic term the energy above the potential equals half the
+momentum-velocity pairing, including at zero mass. -/
+theorem linearLagrangianEnergy_sub_eq_half_pairing_kinetic_sub_potential
+    (m : ℝ) (U : F → ℝ) (x : F × F) :
+    linearLagrangianEnergy (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x - U x.1 =
+      (linearLegendreMap (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x).2 x.2 / 2 := by
+  rw [linearLagrangianEnergy_kinetic_sub_potential, add_sub_cancel_right,
+    linearLegendreMap_kinetic_sub_potential]
+  simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, real_inner_self_eq_norm_sq]
+  ring
+
+/-- The quadratic momentum norm identity before passing to the Legendre image. -/
+theorem norm_sq_linearLegendreMap_snd_kinetic_sub_potential (m : ℝ) (U : F → ℝ) (x : F × F) :
+    ‖(linearLegendreMap (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x).2‖ ^ 2 =
+      2 * m * (linearLagrangianEnergy (fun y ↦ m / 2 * ‖y.2‖ ^ 2 - U y.1) x - U x.1) := by
+  rw [linearLegendreMap_kinetic_sub_potential, linearLagrangianEnergy_kinetic_sub_potential]
+  simp only [add_sub_cancel_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs,
+    innerSL_apply_norm]
   ring
 
 variable [CompleteSpace F]
