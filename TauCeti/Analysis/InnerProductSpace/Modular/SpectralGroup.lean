@@ -132,24 +132,26 @@ public theorem apply_eq_of_regularized (V : H →L[ℂ] H) (t : ℝ)
         cfc_const_one ℂ P, cfc_id' ℂ P]
     rw [e]
     infer_instance
-  let W := (U t).toContinuousLinearEquiv.toContinuousLinearMap
+  let W : H →L[ℂ] H := U t
   -- The two operators agree on the range and on the kernel of `A`.
   have hR : A.range ≤ (V - W).ker := by
     rintro _ ⟨v, rfl⟩
-    rw [LinearMap.mem_ker]
-    exact sub_eq_zero.mpr ((congrArg V (hA v)).trans ((hr v).trans
-      ((h.regularized t v).symm.trans (congrArg W (hA v)).symm)))
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, sub_apply,
+      sub_eq_zero, hA, hr, ← h.regularized t v, LinearIsometryEquiv.coe_coe'']
   have hK : A.rangeᗮ ≤ (V - W).ker := by
     rw [ContinuousLinearMap.IsStarNormal.orthogonal_range hn]
     intro v hv
-    have hv' : P (v - P v) = 0 := (hA v).symm.trans hv
-    exact sub_eq_zero.mpr ((hk v hv').trans (h.apply_eq_self_of_regularizer_eq_zero hv' t).symm)
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hA] at hv
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_apply, sub_eq_zero, hk v hv,
+      LinearIsometryEquiv.coe_coe'', h.apply_eq_self_of_regularizer_eq_zero hv t]
   have hT : (V - W).ker = ⊤ := by
     have hc := A.range.topologicalClosure_minimal hR (V - W).isClosed_ker
     rw [eq_top_iff, ← Submodule.sup_orthogonal_of_hasOrthogonalProjection
       (K := A.range.topologicalClosure), Submodule.orthogonal_closure]
     exact sup_le hc hK
-  exact sub_eq_zero.mp (LinearMap.mem_ker.mp (hT ▸ Submodule.mem_top : x ∈ (V - W).ker))
+  have hx : x ∈ (V - W).ker := hT ▸ Submodule.mem_top
+  rwa [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_apply, sub_eq_zero,
+    LinearIsometryEquiv.coe_coe''] at hx
 
 end HasBorelPhase
 

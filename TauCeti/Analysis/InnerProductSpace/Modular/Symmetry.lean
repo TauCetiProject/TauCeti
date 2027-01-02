@@ -56,12 +56,14 @@ private theorem cfc_regularizedMultiplier_one_sub (P : H →L[ℂ] H) [IsStarNor
 /-- Reflecting the operator about `1 / 2` reverses time in its Borel phase group. -/
 public theorem one_sub (h : P.HasBorelPhase U) : (1 - P).HasBorelPhase fun t => U (-t) := by
   obtain ⟨W, hW, -⟩ := (1 - P).existsUnique_hasBorelPhase
-  refine ⟨fun t x => Eq.trans ?_ (hW.apply_eq_borelCalculus t x)⟩
-  refine hW.apply_eq_of_regularized (U (-t)).toContinuousLinearEquiv.toContinuousLinearMap t
-    (fun v => ?_) (fun v hv => ?_) x
-  · rw [cfc_regularizedMultiplier_one_sub, one_sub_apply_sub_one_sub_apply]
+  refine ⟨fun t x => ?_⟩
+  rw [← hW.apply_eq_borelCalculus, ← LinearIsometryEquiv.coe_coe'' (U (-t))]
+  refine hW.apply_eq_of_regularized (U (-t) : H →L[ℂ] H) t (fun v => ?_) (fun v hv => ?_) x
+  · rw [LinearIsometryEquiv.coe_coe'', cfc_regularizedMultiplier_one_sub,
+      one_sub_apply_sub_one_sub_apply]
     exact h.regularized (-t) v
   · rw [one_sub_apply_sub_one_sub_apply] at hv
+    rw [LinearIsometryEquiv.coe_coe'']
     exact h.apply_eq_self_of_regularizer_eq_zero hv (-t)
 
 /-- The Borel phase group commutes with an antiunitary conjugating the operator to `1 - P`. -/
@@ -83,17 +85,16 @@ public theorem apply_comm_of_conjOperator_eq_one_sub (h : P.HasBorelPhase U)
     simp [hy]
   have hreg (v : H) : J.symm (P (v - P v)) = P (J.symm v - P (J.symm v)) := by
     rw [hJP, map_sub, hJP, one_sub_apply_sub_one_sub_apply]
-  have e := h.apply_eq_of_regularized
-    (J.conjOperator (U t).toContinuousLinearEquiv.toContinuousLinearMap) t
+  have e := h.apply_eq_of_regularized (J.conjOperator (U t : H →L[ℂ] H)) t
     (fun v => ?_) (fun v hv => ?_) (J x)
-  · rw [LinearIsometryEquiv.conjOperator_apply, LinearIsometryEquiv.symm_apply_apply] at e
+  · rw [LinearIsometryEquiv.conjOperator_apply, LinearIsometryEquiv.symm_apply_apply,
+      LinearIsometryEquiv.coe_coe''] at e
     exact e.symm
   · rw [LinearIsometryEquiv.conjOperator_apply, hreg, ← hc,
-      LinearIsometryEquiv.conjOperator_apply]
-    exact congrArg J (h.regularized t (J.symm v))
-  · rw [LinearIsometryEquiv.conjOperator_apply]
-    have hv' : P (J.symm v - P (J.symm v)) = 0 := by rw [← hreg, hv, map_zero]
-    exact (congrArg J (h.apply_eq_self_of_regularizer_eq_zero hv' t)).trans
-      (J.apply_symm_apply v)
+      LinearIsometryEquiv.conjOperator_apply, LinearIsometryEquiv.coe_coe'',
+      h.regularized t (J.symm v)]
+  · have hv' : P (J.symm v - P (J.symm v)) = 0 := by rw [← hreg, hv, map_zero]
+    rw [LinearIsometryEquiv.conjOperator_apply, LinearIsometryEquiv.coe_coe'',
+      h.apply_eq_self_of_regularizer_eq_zero hv' t, LinearIsometryEquiv.apply_symm_apply]
 
 end ContinuousLinearMap.HasBorelPhase
