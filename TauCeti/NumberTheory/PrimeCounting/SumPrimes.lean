@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LSeries.WeakPNT
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 
 /-!
 # Sums of primes

@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import TauCeti.NumberTheory.Chebyshev.LogPsiAP
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Tail
 import TauCeti.Data.ZMod.Count
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 import TauCeti.NumberTheory.Chebyshev.Mertens.Basic
 import TauCeti.NumberTheory.Chebyshev.Mertens.WeightedTail
 import TauCeti.NumberTheory.Chebyshev.PrimeNumberTheorem

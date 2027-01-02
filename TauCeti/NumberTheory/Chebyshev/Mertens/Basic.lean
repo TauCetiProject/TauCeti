@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.NumberTheory.Chebyshev
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 import TauCeti.NumberTheory.Chebyshev.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
 import TauCeti.NumberTheory.Chebyshev.LogFactorial

@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.Basi
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import TauCeti.NumberTheory.EulerProduct.Zeta

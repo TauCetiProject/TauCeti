@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 
 /-!
 # Sum of integers up to a real bound

@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.Selb
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 import TauCeti.NumberTheory.Chebyshev.Basic
 import TauCeti.NumberTheory.Chebyshev.Integrability
 

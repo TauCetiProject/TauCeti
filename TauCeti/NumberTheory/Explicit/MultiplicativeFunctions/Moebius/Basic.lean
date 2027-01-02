@@ -16,9 +16,10 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.BigOperators.Sum.ApplyDiv
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
-import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.AbelSummation.Basic
 import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
@@ -61,6 +62,8 @@ Exchanging a Möbius sum with an integral,
   and their analogues for `m`: agreement with the sums over `Finset.Icc 1 N`, constancy on
   `[N, N + 1)` and the jump `μ(N + 1)`.
 * `TauCeti.abs_moebiusSum_le`: the trivial bound `|M(x)| ≤ x` for `x ≥ 0`.
+* `TauCeti.abs_sum_mul_moebiusSum_div_le`: the bound for `∑_{k ≤ K} a(k) M(D / k)` from a linear
+  bound for `M`.
 * `TauCeti.moebiusLogSum_eq_moebiusDivSum_mul_log_sub`:
   `ℓ(x) = m(x) log x - ∑_{n ≤ x} μ(n) log n / n`.
 * `TauCeti.moebiusDivSum_eq_div_add_integral`: `m(x) = M(x) / x + ∫_1^x M(t) / t² dt`.
@@ -178,6 +181,20 @@ theorem moebiusSum_one : moebiusSum 1 = 1 := by
 theorem abs_moebiusSum_le (hx : 0 ≤ x) : |moebiusSum x| ≤ x := by
   rw [moebiusSum_def]
   exact abs_sum_Icc_one_natFloor_le (fun _ ↦ mod_cast ArithmeticFunction.abs_moebius_le_one) hx
+
+/-- A linear bound for `M`, summed against arbitrary coefficients: if `|M(x)| ≤ x / A` for every
+`x ≥ X`, then `|∑_{k ≤ K} a(k) M(D / k)| ≤ (∑_{k ≤ K} |a(k)| / k) D / A` for every `D ≥ 0` with
+`D ≥ K X`, since every argument `D / k` with `k ≤ K` is then at least `X`. -/
+theorem abs_sum_mul_moebiusSum_div_le {A X D : ℝ} {K : ℕ} (a : ℕ → ℝ)
+    (hM : ∀ x, X ≤ x → |moebiusSum x| ≤ x / A) (hD0 : 0 ≤ D) (hD : K * X ≤ D) :
+    |∑ k ∈ Icc 1 K, a k * moebiusSum (D / k)| ≤ (∑ k ∈ Icc 1 K, |a k| / k) / A * D := by
+  calc |∑ k ∈ Icc 1 K, a k * moebiusSum (D / k)|
+      ≤ ∑ k ∈ Icc 1 K, |a k| * |moebiusSum (D / k)| :=
+        (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun _ _ ↦ abs_mul _ _)
+    _ ≤ A⁻¹ * D * ∑ k ∈ Icc 1 K, |a k| / k :=
+        sum_Icc_mul_apply_div_le (g := fun y ↦ |moebiusSum y|) (fun _ _ ↦ abs_nonneg _)
+          (fun y hy ↦ (hM y hy).trans_eq (div_eq_inv_mul y A)) hD0 hD
+    _ = (∑ k ∈ Icc 1 K, |a k| / k) / A * D := by ring
 
 /-- `m(1) = μ(1) = 1`. -/
 @[simp]

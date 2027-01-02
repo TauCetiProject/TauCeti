@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -26,7 +27,8 @@ and bounded by `x ^ 2` for nonnegative `x`.
 This file records a weighted form `|√t - √s| max (√t) (√s) ^ γ ≤ |t - s| ^ ((1 + γ) / 2)` for
 `0 ≤ γ ≤ 1` of the `1/2`-Hölder bound for the square root, the derivatives of `x ↦ √(x² + p)`,
 `t ↦ √(f(t)² + g(t)²)` for `f`, `g` differentiable at the point, `t ↦ √(a + 2 t b + t² c)` at
-`0`, `x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))` and `y ↦ √(a / y)`,
+`0`, `x ↦ β x + √(x² + p)`, `t ↦ t + √(t² + p)`, `y ↦ α / (β y + √(y² + c))`, `y ↦ √(a / y)`,
+`y ↦ log (a / y) / √(a / y)` and `y ↦ 2 (log (a / y) + 2) / √(a / y)`,
 that `1 / √(1 + f²)` is as smooth as `f`, that `t ↦ √(1 + t²)` is smooth and strictly convex
 with explicit first two derivatives and graph curvature, that `t ↦ δ √(1 + t²)` has slope at most
 `|δ|`, that the radial profile `t ↦ ψ (√t) / (√t) ^ n` of a `C^k` function supported in `(0, ∞)`
@@ -64,6 +66,10 @@ square-root bounds, identities and limits that need no `rpow`, `π`, or calculus
 * `Real.hasDerivAt_inv_sqrt_one_add`: the derivative of `r ↦ (√(1 + r))⁻¹` is
   `-((√(1 + r))⁻¹ / (2 (1 + r)))` where `1 + r ≠ 0`.
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
+* `Real.hasDerivAt_log_div_div_sqrt_div`: the derivative `(log (a / x) - 2) / (2 x √(a / x))` of
+  `y ↦ log (a / y) / √(a / y)` wherever `x ≠ 0`.
+* `Real.hasDerivAt_two_mul_log_div_add_two_div_sqrt_div`: `y ↦ 2 (log (a / y) + 2) / √(a / y)` is
+  a primitive of `y ↦ log (a / y) / √(a / y) / y` on each half-line `y > 0` and `y < 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
 * `Real.isBigO_sqrt_one_add_sub`: `√(1 + δ) = 1 + δ / 2 - δ² / 8 + O(δ³)` along a function `δ` that
   tends to `0`.
@@ -308,6 +314,48 @@ theorem hasDerivAt_sqrt_div (a : ℝ) {x : ℝ} (hx : x ≠ 0) :
   rw [Pi.div_apply]
   -- Both sides are `-(a / x) / √(a / x) / (2x)`, and `(a / x) / √(a / x) = √(a / x)`.
   conv_rhs => rw [← div_sqrt (x := a / x)]
+  field_simp
+  ring
+
+/-- Where `a / x ≤ 0`, the function `y ↦ √(a / y)` vanishes near `x ≠ 0`. -/
+private theorem eventually_sqrt_div_eq_zero {a x : ℝ} (hx : x ≠ 0) (h : a / x ≤ 0) :
+    ∀ᶠ y in 𝓝 x, √(a / y) = 0 := by
+  rcases h.lt_or_eq with h | h
+  · have hc : ContinuousAt (fun y ↦ a / y) x := continuousAt_const.div continuousAt_id hx
+    filter_upwards [hc.eventually_lt continuousAt_const h] with y hy
+    exact sqrt_eq_zero_of_nonpos hy.le
+  · obtain rfl : a = 0 := by simpa [hx] using h
+    simp
+
+/-- The derivative of `y ↦ log (a / y) / √(a / y)` at a point `x ≠ 0` is
+`(log (a / x) - 2) / (2 x √(a / x))`. For `0 < x` the function is therefore nondecreasing where
+`a / x ≥ e²`. Where `a / x ≤ 0` the function vanishes near `x`, matching the junk value
+`√(a / x) = 0`. -/
+theorem hasDerivAt_log_div_div_sqrt_div (a : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y ↦ log (a / y) / √(a / y)) ((log (a / x) - 2) / (2 * x * √(a / x))) x := by
+  rcases le_or_gt (a / x) 0 with h | h
+  · rw [sqrt_eq_zero_of_nonpos h, mul_zero, div_zero]
+    exact (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq
+      ((eventually_sqrt_div_eq_zero hx h).mono fun y hy ↦ by simp [hy])
+  have hs : √(a / x) ≠ 0 := (sqrt_pos.2 h).ne'
+  refine ((hasDerivAt_log_const_div (div_ne_zero_iff.1 h.ne').1 hx).div
+    (hasDerivAt_sqrt_div a hx) hs).congr_deriv ?_
+  field_simp
+  ring
+
+/-- At a point `x ≠ 0`, the function `y ↦ 2 (log (a / y) + 2) / √(a / y)` has derivative
+`log (a / x) / √(a / x) / x`. In the variable `u = a / y` this is the primitive
+`∫ log u · u ^ (-3 / 2) du = -2 (log u + 2) / √u`. Where `a / x ≤ 0` the function vanishes near
+`x`, matching the junk value `√(a / x) = 0`. -/
+theorem hasDerivAt_two_mul_log_div_add_two_div_sqrt_div (a : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y ↦ 2 * (log (a / y) + 2) / √(a / y)) (log (a / x) / √(a / x) / x) x := by
+  rcases le_or_gt (a / x) 0 with h | h
+  · rw [sqrt_eq_zero_of_nonpos h, div_zero, zero_div]
+    exact (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq
+      ((eventually_sqrt_div_eq_zero hx h).mono fun y hy ↦ by simp [hy])
+  have hs : √(a / x) ≠ 0 := (sqrt_pos.2 h).ne'
+  refine ((((hasDerivAt_log_const_div (div_ne_zero_iff.1 h.ne').1 hx).add_const 2).const_mul 2).div
+    (hasDerivAt_sqrt_div a hx) hs).congr_deriv ?_
   field_simp
   ring
 
