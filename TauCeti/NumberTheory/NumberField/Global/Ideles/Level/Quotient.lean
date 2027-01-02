@@ -67,6 +67,9 @@ places of `Q` (`TauCeti.AdelicExamples.GL1.finiteLevelQ`). Its quotient is `X_Q`
   component of `X_U` is homeomorphic to `W / Λ_U`, with values
   `NormalizedLevelQuotient.coe_identityComponentHomeomorph_mk` and
   `NormalizedLevelQuotient.identityComponentHomeomorph_symm_mk`.
+* `TauCeti.AdelicExamples.GL1.NormalizedLevelQuotient.mk_mem_connectedComponent_one_iff`: the
+  classes in the identity component of `X_U` are those of the ideles with, up to `Kˣ`, finite
+  component in `U` and positive components at the real places.
 * `TauCeti.AdelicExamples.GL1.NormalizedLevelQuotient.nonempty_connectedComponent_homeomorph`:
   every connected component of `X_U` is homeomorphic to `(ℝ / ℤ) ^ (r₁ + r₂ - 1)`.
 * `TauCeti.AdelicExamples.GL1.nonempty_connectedComponent_homeomorph`: the same for `X_Q`.
@@ -427,6 +430,39 @@ theorem NormalizedLevelQuotient.mk_mem_connectedComponent_one {x : IdeleGroup (�
     (x : NormalizedLevelQuotient K U) ∈ connectedComponent 1 := by
   rw [mk_eq_mk_ideleHyperplaneExp hxf hpos, ← torusMap_apply]
   exact torusMap_mem_connectedComponent_one _
+
+/-- **The identity component of `X_U`.** For an open subgroup `U`, the class of an idele `x` lies
+in the identity component of `X_U` exactly when `x` has, up to a principal idele, finite component
+in `U` and positive components at the real places. -/
+theorem NormalizedLevelQuotient.mk_mem_connectedComponent_one_iff
+    (hU : IsOpen (U : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) {x : IdeleGroup (𝓞 K) K} :
+    (x : NormalizedLevelQuotient K U) ∈ connectedComponent 1 ↔
+      ∃ γ : Kˣ, IdeleGroup.toFiniteIdele (𝓞 K) K (IdeleGroup.unitEmbedding (𝓞 K) K γ * x) ∈ U ∧
+        ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < Completion.extensionEmbeddingOfIsReal hw
+          (w.ideleInfiniteCoord (IdeleGroup.unitEmbedding (𝓞 K) K γ * x)) := by
+  refine ⟨fun h ↦ ?_, fun ⟨γ, hγf, hγpos⟩ ↦ ?_⟩
+  · rw [← Subgroup.coe_connectedComponentOfOne, SetLike.mem_coe, ← range_torusMap hU] at h
+    obtain ⟨y, hy⟩ := h
+    rw [torusMap_apply, QuotientGroup.eq] at hy
+    obtain ⟨pl, hpl, a, ha, hσ⟩ := Subgroup.mem_sup.mp hy
+    obtain ⟨p, ⟨γ, rfl⟩, l, hl, rfl⟩ := Subgroup.mem_sup.mp hpl
+    obtain ⟨-, hzf, hzpos⟩ := mem_levelSubgroup_sup_range_positiveRealIdele_iff.mp
+      (mul_mem (Subgroup.mem_sup_left hl) (Subgroup.mem_sup_right ha))
+    -- Up to the principal idele `γ`, `x` is the section of `y` times an element of `K_∞ U A_∞⁰`.
+    have hx : IdeleGroup.unitEmbedding (𝓞 K) K γ⁻¹ * x = ideleHyperplaneExp y * (l * a) := by
+      rw [eq_mul_of_inv_mul_eq hσ.symm, map_inv, mul_assoc (IdeleGroup.unitEmbedding _ _ γ),
+        mul_left_comm (ideleHyperplaneExp y), inv_mul_cancel_left]
+    refine ⟨γ⁻¹, ?_, fun w hw ↦ ?_⟩
+    · rw [hx, map_mul, toFiniteIdele_ideleHyperplaneExp, one_mul]
+      exact hzf
+    · rw [hx, map_mul, Units.val_mul, map_mul]
+      exact mul_pos (extensionEmbeddingOfIsReal_ideleInfiniteCoord_ideleHyperplaneExp_pos _ hw)
+        (hzpos w hw)
+  · have hγ : ((IdeleGroup.unitEmbedding (𝓞 K) K γ * x : IdeleGroup (𝓞 K) K) :
+        NormalizedLevelQuotient K U) = x := by
+      rw [QuotientGroup.eq, mul_inv_rev, mul_comm x⁻¹, inv_mul_cancel_right]
+      exact inv_mem (Subgroup.mem_sup_left (Subgroup.mem_sup_left ⟨γ, rfl⟩))
+    exact hγ ▸ mk_mem_connectedComponent_one hγf hγpos
 
 /-! ### The connected components are tori -/
 
