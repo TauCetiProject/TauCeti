@@ -123,7 +123,8 @@ theorem vacuumVectorField_congr {f g : R⸨X⸩} (hf : 0 ≤ f.orderTop) (hg : 0
 theorem vacuumVectorField_smul_vacuum {h : R⸨X⸩} (hh : 0 ≤ h.orderTop) (u : UK) :
     vacuumVectorField Φ hΦ hΦs a h hh (u • vacuum Φ hΦ hΦs a) =
       (vectorFieldEnvelopingDerivation Φ hΦ hΦs a h : Module.End R UK) u • vacuum Φ hΦ hΦs a := by
-  rw [← mk_eq_smul_vacuum, ← mk_eq_smul_vacuum, vacuumVectorField, derivationQuotientEndHom_apply_mk]
+  rw [← mk_eq_smul_vacuum, ← mk_eq_smul_vacuum, vacuumVectorField,
+    derivationQuotientEndHom_apply_mk]
 
 /-- **Vector fields kill the vacuum.** -/
 @[simp]

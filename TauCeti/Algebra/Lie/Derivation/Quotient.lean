@@ -18,9 +18,9 @@ it preserves that ideal. This file constructs that descent, out of the Lie subal
 
 `Der(A, I) → Der(A ⧸ I)`.
 
-For a left ideal `J` the quotient `A ⧸ J` is only an `A`-module. The derivations preserving `J` still
-act on it, by endomorphisms `D` with `D (x • v) = D x • v + x • D v`, and the descent to the quotient
-algebra is the two-sided case of this action.
+For a left ideal `J` the quotient `A ⧸ J` is only an `A`-module. The derivations preserving `J`
+still act on it, by endomorphisms `D` with `D (x • v) = D x • v + x • D v`, and the descent to the
+quotient algebra is the two-sided case of this action.
 
 The Lie-algebra packaging records that sums, scalar multiples, and commutators of derivations
 preserving `I` still preserve `I`. It lets a Lie algebra acting on `A` by derivations descend its
