@@ -29,7 +29,7 @@ public section
 
 open Set Filter Cardinal
 
-universe u
+universe u v
 
 /-- A κ-complete proper filter containing every final segment `Set.Ioi a` of a preorder
 forces the cofinality of the order to be at least κ. -/
@@ -57,12 +57,19 @@ instance cardinalInterFilter_pure (a : I) :
   rw [coe_pure, ← principal_singleton]
   infer_instance
 
+/-- Small unions belong to a complete ultrafilter exactly when one summand does. The index type may
+lie in another universe than the carrier of the ultrafilter. -/
+theorem cardinal_iUnion_mem_iff_lift [CardinalInterFilter (U : Filter I) κ] {J : Type v}
+    (hJ : lift.{u} #J < lift.{v} κ) {s : J → Set I} : (⋃ j, s j) ∈ U ↔ ∃ j, s j ∈ U := by
+  rw [← not_iff_not]
+  simp only [← compl_mem_iff_notMem, compl_iUnion, not_exists, ← sInter_range]
+  have hr : #(range fun j ↦ (s j)ᶜ) < κ := lift_lt.1 (mk_range_le_lift.trans_lt hJ)
+  exact (cardinal_sInter_mem hr).trans forall_mem_range
+
 /-- Small unions belong to a complete ultrafilter exactly when one summand does. -/
 theorem cardinal_iUnion_mem_iff [CardinalInterFilter (U : Filter I) κ]
-    (hJ : #J < κ) {s : J → Set I} : (⋃ j, s j) ∈ U ↔ ∃ j, s j ∈ U := by
-  rw [← not_iff_not]
-  simp only [← compl_mem_iff_notMem, compl_iUnion, not_exists]
-  exact Filter.cardinal_iInter_mem hJ
+    (hJ : #J < κ) {s : J → Set I} : (⋃ j, s j) ∈ U ↔ ∃ j, s j ∈ U :=
+  cardinal_iUnion_mem_iff_lift (lift_lt.2 hJ)
 
 /-- The small-union criterion for completeness. -/
 theorem cardinalInterFilter_iff_iUnion_mem :

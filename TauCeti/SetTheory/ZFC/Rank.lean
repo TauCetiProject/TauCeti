@@ -8,6 +8,7 @@ module
 public import Mathlib.SetTheory.ZFC.Ordinal
 public import Mathlib.SetTheory.ZFC.Rank
 public import Mathlib.SetTheory.ZFC.VonNeumann
+public import TauCeti.SetTheory.ZFC.Class.Transitive
 
 /-!
 # Ranks of ordered pairs, the rank as a von Neumann ordinal, and rank slices
@@ -42,6 +43,8 @@ that of `y` exactly when it is included in the slice of some element of `y`.
   Neumann ordinal.
 * `ZFSet.IsTransitive.inter_vonNeumann_rank_eq_sep`: the `∈`-recursion computing the rank slices
   of a transitive set.
+* `ZFClass.IsTransitive.rank_le_rank_apply`, `ZFSet.rank_le_rank_apply`: a map from a transitive
+  class, or from the universe, to sets that preserves membership does not lower ranks.
 -/
 
 public section
@@ -132,5 +135,21 @@ theorem IsTransitive.inter_vonNeumann_rank_eq_sep {M : ZFSet.{u}} (hM : M.IsTran
     exact ⟨fun h t ht ↦ (mem_inter.1 (h ht)).2,
       fun h t ht ↦ mem_inter.2 ⟨hM.mem_trans ht hxM, h ht⟩⟩
   simp only [hsub, lt_rank_iff]
+
+/-- A map from a transitive class to sets that preserves membership does not lower ranks. -/
+theorem _root_.ZFClass.IsTransitive.rank_le_rank_apply {C : ZFClass.{u}} (hC : C.IsTransitive)
+    {j : C → ZFSet.{u}} (hj : ∀ x y : C, (x : ZFSet.{u}) ∈ (y : ZFSet.{u}) → j x ∈ j y) (x : C) :
+    rank x ≤ rank (j x) := by
+  obtain ⟨x, hx⟩ := x
+  induction x using inductionOn with
+  | _ x ih =>
+    exact rank_le_iff.2 fun y hy ↦
+      (ih y hy (hC.mem_trans hy hx)).trans_lt (rank_lt_of_mem (hj ⟨y, _⟩ ⟨x, hx⟩ hy))
+
+/-- A map of sets that preserves membership does not lower ranks. -/
+theorem rank_le_rank_apply {j : ZFSet.{u} → ZFSet.{u}} (hj : ∀ x y, x ∈ y → j x ∈ j y)
+    (x : ZFSet.{u}) : rank x ≤ rank (j x) :=
+  ZFClass.isTransitive_univ.rank_le_rank_apply (j := fun y ↦ j y) (fun y z ↦ hj y z)
+    ⟨x, Set.mem_univ x⟩
 
 end ZFSet
