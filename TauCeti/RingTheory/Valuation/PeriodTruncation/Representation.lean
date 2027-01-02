@@ -92,8 +92,12 @@ theorem homRepresentation_apply (g : F ≃ₐ[K] F)
 @[simp]
 theorem homRepresentation_apply_hom_apply (g : F ≃ₐ[K] F)
     (f : M ⟶ filteredFrobeniusModule w p r hσ hp0 hp1 hr) (m : M) :
-    (homRepresentation hσ hp0 hp1 hr hw hΛ M g f).hom m = map p r (g : F →+* F) (hw g) (f.hom m) :=
-  filteredFrobeniusModuleMap_hom_apply ..
+    (homRepresentation hσ hp0 hp1 hr hw hΛ M g f).hom m =
+      map p r (g : F →+* F) (hw g) (f.hom m) := by
+  rw [homRepresentation_apply, FilteredFrobeniusModule.hom_comp, LinearMap.comp_apply]
+  -- `hΛ g` is stated for `g` itself, and the lemma for its coercion to a ring homomorphism. The two
+  -- have the same underlying function by definition, but `rw` does not see through the coercion.
+  exact filteredFrobeniusModuleMap_hom_apply hσ hp0 hp1 hr hp0 hp1 (g : F →+* F) (hw g) (hΛ g) _
 
 section Kernel
 

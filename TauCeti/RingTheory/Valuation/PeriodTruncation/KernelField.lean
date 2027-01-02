@@ -77,16 +77,16 @@ solutions over `E` embed into those over `E'`, compatibly with the induced map o
 coordinates. Here `L` is invertible over `𝒪_E`, the weights are at most `r < p`, the source is a
 discrete valuation ring and the target is henselian. -/
 theorem exists_embedding_exactPeriodSolutions [DecidableEq ι] [IsDiscreteValuationRing v.integer]
-    [HenselianLocalRing v'.integer] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
-    (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1) (hr : r < p) (hw : ∀ t, w t ≤ r)
+    [HenselianLocalRing v'.integer] (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
+    (hr : r < p) (hw : ∀ t, w t ≤ r)
     {I : Ideal v'.integer} (hI : I ≤ Ideal.span {(p : v'.integer)} * v'.periodIdeal p r)
     (η : v.integer →+* v'.integer ⧸ I) {L : Matrix ι ι v.integer} {L' : Matrix ι ι v'.integer}
     (hL : IsUnit L) (hLL' : ∀ s t, Ideal.Quotient.mk (v'.periodIdeal p r) (L' s t) =
-      approximateMap hp0 hp1 hp0' hp1' hI η (Ideal.Quotient.mk _ (L s t))) :
+      approximateMap hp0' hp1' hI η (Ideal.Quotient.mk _ (L s t))) :
     ∃ e : v.exactPeriodSolutions p w L ↪ v'.exactPeriodSolutions p w L',
       ∀ x t, Ideal.Quotient.mk (v'.periodIdeal p r) ((e x).val t) =
-        approximateMap hp0 hp1 hp0' hp1' hI η (Ideal.Quotient.mk _ (x.val t)) := by
-  let g := approximateMap hp0 hp1 hp0' hp1' hI η
+        approximateMap hp0' hp1' hI η (Ideal.Quotient.mk _ (x.val t)) := by
+  let g := approximateMap hp0' hp1' hI η
   have hL' : IsUnit L' := by
     have := isLocalHom_mk_periodIdeal (v := v') (r := r) hp0'
     rw [← Matrix.isUnit_map_iff (Ideal.Quotient.mk (v'.periodIdeal p r))]
@@ -97,7 +97,7 @@ theorem exists_embedding_exactPeriodSolutions [DecidableEq ι] [IsDiscreteValuat
       ∀ t, Ideal.Quotient.mk (v'.periodIdeal p r) (y.val t) =
         g (Ideal.Quotient.mk _ (x.val t)) := by
     choose x' hx' hlift using fun t =>
-      exists_mk_eq_approximateMap hp0 hp1 hp0' hp1' hI η (x.val t)
+      exists_mk_eq_approximateMap hp0' hp1' hI η (x.val t)
     obtain ⟨y, hy, -⟩ := existsUnique_exactPeriodSolutions_mk_eq hp0' hp1' hr hw hL' x' fun t => by
       obtain ⟨z, hz, hzx⟩ := hlift t _ _ (mem_exactPeriodSolutions_iff_mulVec.1 x.property t)
       refine ⟨z, hz, Ideal.Quotient.eq.1 (hzx.trans ?_)⟩
@@ -111,9 +111,11 @@ theorem exists_embedding_exactPeriodSolutions [DecidableEq ι] [IsDiscreteValuat
     exact ⟨y, fun t => (hy t).trans (hx' t)⟩
   choose y hy using key
   refine ⟨⟨y, fun a b hab => Subtype.ext <|
-    eq_of_mem_exactPeriodSolutions hp0 hp1 hr hw hL a.property b.property fun t => ?_⟩, hy⟩
+    eq_of_mem_exactPeriodSolutions (natCast_ne_zero_of_approximate hp0' hI η)
+      (map_natCast_lt_one_of_approximate hp0' hp1' hI η) hr hw hL a.property b.property
+      fun t => ?_⟩, hy⟩
   rw [← Ideal.Quotient.eq]
-  apply approximateMap_injective hp0 hp1 hp0' hp1' hI η
+  apply approximateMap_injective hp0' hp1' hI η
   exact (hy a t).symm.trans ((congrArg (fun z => Ideal.Quotient.mk _ (z.val t)) hab).trans (hy b t))
 
 end Approximate
@@ -148,10 +150,8 @@ theorem exactPeriodSolutions_mem_fieldRange_of_approximate [FiniteDimensional K 
     (η : t.integer →ₐ[v.integer] u.integer ⧸ I)
     (x : w.exactPeriodSolutions p wt (L.map (algebraMap v.integer w.integer))) (s : ι) :
     (x.val s : F) ∈ f.fieldRange := by
-  have hpP : (p : P) ≠ 0 := by simpa using (algebraMap K P).injective.ne hp0
   have hpE : (p : E) ≠ 0 := by simpa using (algebraMap K E).injective.ne hp0
   have hpF : (p : F) ≠ 0 := by simpa using (algebraMap K F).injective.ne hp0
-  have htp : t (p : P) < 1 := by simpa using (HasExtension.val_map_lt_one_iff v t (p : K)).2 hp1
   have hup : u (p : E) < 1 := by simpa using (HasExtension.val_map_lt_one_iff v u (p : K)).2 hp1
   have := HasExtension.isDiscreteValuationRing_integer v t
   have := HasExtension.henselianLocalRing_integer v u
@@ -165,8 +165,8 @@ theorem exactPeriodSolutions_mem_fieldRange_of_approximate [FiniteDimensional K 
   have hLf (s t') : f ((L.map (algebraMap v.integer u.integer) s t' : u.integer) : E) =
       ((L.map (algebraMap v.integer w.integer) s t' : w.integer) : F) := by
     simp only [Matrix.map_apply, algHom_algebraMap_integer v u w f]
-  obtain ⟨e, -⟩ := exists_embedding_exactPeriodSolutions (w := wt) hpP htp hpE hup hr
-    hw hI η.toRingHom (L := L.map (algebraMap v.integer t.integer))
+  obtain ⟨e, -⟩ := exists_embedding_exactPeriodSolutions (w := wt) hpE hup hr hw
+    hI η.toRingHom (L := L.map (algebraMap v.integer t.integer))
     (L' := L.map (algebraMap v.integer u.integer))
     (hL.map (algebraMap v.integer t.integer).mapMatrix) fun s t' => by
       have hη : Ideal.Quotient.mk I (algebraMap v.integer u.integer (L s t')) =

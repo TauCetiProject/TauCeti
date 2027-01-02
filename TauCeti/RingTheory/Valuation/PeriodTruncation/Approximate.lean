@@ -13,10 +13,11 @@ import TauCeti.RingTheory.Valuation.Integers
 /-!
 # Approximate integral maps and Fontaine's truncation
 
-Let `v` and `v'` be valuations on fields `E` and `E'` with `0 < v p < 1` and `0 < v' p < 1`, and
-suppose that the integers `𝒪_E` of `v` form a discrete valuation ring. Write `v₀` for the additive
-valuation normalised by `v₀ p = 1`. Let `η : 𝒪_E → 𝒪_{E'} ⧸ I` be a ring homomorphism, where every
-element of `I` has `v₀ x > 1 + r / (p - 1)`; no lift of `η` to `𝒪_{E'}` is assumed.
+Let `v` and `v'` be valuations on fields `E` and `E'` with `0 < v' p < 1`, and suppose that the
+integers `𝒪_E` of `v` form a discrete valuation ring. Write `v₀` for the additive valuation
+normalised by `v₀ p = 1`. Let `η : 𝒪_E → 𝒪_{E'} ⧸ I` be a ring homomorphism, where every element of
+`I` has `v₀ x > 1 + r / (p - 1)`; no lift of `η` to `𝒪_{E'}` is assumed. The existence of `η` forces
+`0 < v p < 1`.
 
 Then `η` preserves enough of the valuation to induce an **injective** ring homomorphism
 `A(E) → A(E')` between Fontaine's truncations `A = 𝒪 ⧸ {x | v₀ x > r / (p - 1)}`, and this map
@@ -46,6 +47,9 @@ needed.
 * `Valuation.leIdeal_rpow_le_span_natCast_mul_periodIdeal`: the ideal `p𝔟`, which consists of the
   `x` with `v₀ x > 1 + r / (p - 1)` (`Valuation.mem_span_natCast_mul_periodIdeal`), contains
   `{x | v₀ x ≥ m}` for every real `m > 1 + r / (p - 1)`.
+* `Valuation.PeriodTruncation.natCast_ne_zero_of_approximate`,
+  `Valuation.PeriodTruncation.map_natCast_lt_one_of_approximate`: the conditions `p ≠ 0` and
+  `v p < 1` on the source follow from those on the target and the existence of `η`.
 * `Valuation.PeriodTruncation.exists_mk_eq_approximateMap`: the image of a class has a
   representative compatible with division of `p`-th powers by powers of `-p`.
 * `Valuation.PeriodTruncation.approximateMap_injective`,
@@ -101,8 +105,7 @@ private abbrev reduce (hI : I ≤ Ideal.span {(p : v'.integer)} * v'.periodIdeal
     (η : v.integer →+* v'.integer ⧸ I) : v.integer →+* v'.PeriodTruncation p r :=
   (Ideal.Quotient.factor (hI.trans Ideal.mul_le_right)).comp η
 
-variable [hp : Fact p.Prime] (hp0 : (p : E) ≠ 0) (hp1 : v (p : E) < 1)
-  (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
+variable [hp : Fact p.Prime] (hp0' : (p : E') ≠ 0) (hp1' : v' (p : E') < 1)
   (hI : I ≤ Ideal.span {(p : v'.integer)} * v'.periodIdeal p r)
   (η : v.integer →+* v'.integer ⧸ I)
 
@@ -113,6 +116,28 @@ private lemma valuation_eq_one_of_mk_eq_reduce {a : v.integer} (ha : IsUnit a) {
   have := isLocalHom_mk_periodIdeal (v := v') (r := r) hp0'
   exact (integer.integers v').isUnit_iff_valuation_eq_one.1
     (isUnit_of_map_unit (Ideal.Quotient.mk (v'.periodIdeal p r)) b (hb ▸ ha.map _))
+
+include hp0' hI η in
+/-- **The source of an approximate map has characteristic different from `p`.** If `p ≠ 0` in `E'`
+and every `x ∈ I` satisfies `v₀ x > 1 + r / (p - 1)`, a ring homomorphism `𝒪_E → 𝒪_{E'} ⧸ I` exists
+only when `p ≠ 0` in `E`, since `p ∉ I`. -/
+theorem natCast_ne_zero_of_approximate : (p : E) ≠ 0 := by
+  intro h
+  have hpO : (p : v.integer) = 0 := Subtype.ext (by simpa using h)
+  have hpI : (p : v'.integer) ∈ I := by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_natCast, ← map_natCast η, hpO, map_zero]
+  have hlt := (mem_span_natCast_mul_periodIdeal hp0').1 (hI hpI)
+  exact hlt.not_ge (pow_le_pow_right_of_le_one (v'.map_natCast_le_one p) (Nat.le_add_right _ _))
+
+include hp0' hp1' hI η in
+/-- **The source of an approximate map has residue characteristic `p`.** If `0 < v' p < 1` and every
+`x ∈ I` satisfies `v₀ x > 1 + r / (p - 1)`, a ring homomorphism `𝒪_E → 𝒪_{E'} ⧸ I` exists only when
+`v p < 1`, since it would send a unit `p` to a unit. -/
+theorem map_natCast_lt_one_of_approximate : v (p : E) < 1 := by
+  refine (v.map_natCast_le_one p).lt_of_ne fun h => hp1'.ne ?_
+  have hu : IsUnit (p : v.integer) :=
+    (integer.integers v).isUnit_iff_valuation_eq_one.2 (by simpa using h)
+  simpa using valuation_eq_one_of_mk_eq_reduce hp0' hI η hu (b := (p : v'.integer)) (by simp)
 
 omit hp in
 /-- Each element has a lift along `η` modulo `𝔟` satisfying `y ^ e = -p * b` exactly, whenever the
@@ -135,7 +160,7 @@ private lemma exists_lift_pow_eq (e : ℕ) {x a : v.integer}
     simp [reduce, ← hc]
   · linear_combination -hzeq
 
-include hp0 hp1 hp0' hp1' in
+include hp0' hp1' in
 /-- **Valuations survive an approximate map.** Every `x` in a discrete valuation ring has a
 representative `x'` of its image in `A(E')` which lies in the period ideal exactly when `x` does,
 and whose divided Frobenius is the image of that of `x`. -/
@@ -145,6 +170,8 @@ private lemma exists_lift [IsDiscreteValuationRing v.integer] (x : v.integer) :
       ∀ (i : ℕ) (z : v.integer), x ^ p = (-(p : v.integer)) ^ i * z →
         ∃ z' : v'.integer, x' ^ p = (-(p : v'.integer)) ^ i * z' ∧
           Ideal.Quotient.mk (v'.periodIdeal p r) z' = reduce hI η z := by
+  have hp0 := natCast_ne_zero_of_approximate hp0' hI η
+  have hp1 := map_natCast_lt_one_of_approximate hp0' hp1' hI η
   have hpO : (-(p : v.integer)) ≠ 0 := by simpa [← ZeroMemClass.coe_eq_zero] using hp0
   rcases eq_or_ne x 0 with rfl | hx0
   · refine ⟨0, by simp, by simp, fun i z hz => ⟨0, by simp [hp.out.ne_zero], ?_⟩⟩
@@ -184,11 +211,11 @@ private lemma exists_lift [IsDiscreteValuationRing v.integer] (x : v.integer) :
     rw [mul_pow, ← pow_mul, hl, pow_add, pow_mul, hyb]
     ring
 
-include hp0 hp1 hp0' hp1' in
+include hp0' hp1' in
 /-- The elements whose image in `A(E')` vanishes are those of the period ideal. -/
 private lemma reduce_eq_zero_iff [IsDiscreteValuationRing v.integer] {x : v.integer} :
     reduce hI η x = 0 ↔ x ∈ v.periodIdeal p r := by
-  obtain ⟨x', hx', hmem, -⟩ := exists_lift hp0 hp1 hp0' hp1' hI η x
+  obtain ⟨x', hx', hmem, -⟩ := exists_lift hp0' hp1' hI η x
   rw [← hx', Ideal.Quotient.eq_zero_iff_mem, hmem]
 
 /-- **The map of truncations induced by an approximate integral map.** Let the integers of `v`
@@ -198,14 +225,14 @@ form a discrete valuation ring and let `η : 𝒪_E → 𝒪_{E'} ⧸ I` be a ri
 noncomputable def approximateMap [IsDiscreteValuationRing v.integer] :
     v.PeriodTruncation p r →+* v'.PeriodTruncation p r :=
   Ideal.Quotient.lift (v.periodIdeal p r) (reduce hI η) fun _ =>
-    (reduce_eq_zero_iff hp0 hp1 hp0' hp1' hI η).2
+    (reduce_eq_zero_iff hp0' hp1' hI η).2
 
 variable [IsDiscreteValuationRing v.integer]
 
 /-- The induced map sends the class of `x` to the projection of `η x` to the truncation. -/
 @[simp]
 theorem approximateMap_mk (x : v.integer) :
-    approximateMap hp0 hp1 hp0' hp1' hI η (Ideal.Quotient.mk _ x) =
+    approximateMap hp0' hp1' hI η (Ideal.Quotient.mk _ x) =
       Ideal.Quotient.factor (hI.trans Ideal.mul_le_right) (η x) :=
   Ideal.Quotient.lift_mk _ _ _
 
@@ -215,29 +242,29 @@ representative `x'` for which every integral quotient `x ^ p / (-p) ^ i` has a c
 on `r` or `i`. -/
 theorem exists_mk_eq_approximateMap (x : v.integer) :
     ∃ x' : v'.integer, Ideal.Quotient.mk (v'.periodIdeal p r) x' =
-        approximateMap hp0 hp1 hp0' hp1' hI η (Ideal.Quotient.mk _ x) ∧
+        approximateMap hp0' hp1' hI η (Ideal.Quotient.mk _ x) ∧
       ∀ (i : ℕ) (z : v.integer), x ^ p = (-(p : v.integer)) ^ i * z →
         ∃ z' : v'.integer, x' ^ p = (-(p : v'.integer)) ^ i * z' ∧
           Ideal.Quotient.mk (v'.periodIdeal p r) z' =
-            approximateMap hp0 hp1 hp0' hp1' hI η (Ideal.Quotient.mk _ z) := by
-  obtain ⟨x', hx', -, hlift⟩ := exists_lift hp0 hp1 hp0' hp1' hI η x
+            approximateMap hp0' hp1' hI η (Ideal.Quotient.mk _ z) := by
+  obtain ⟨x', hx', -, hlift⟩ := exists_lift hp0' hp1' hI η x
   simp only [approximateMap_mk]
   exact ⟨x', hx', hlift⟩
 
 /-- The map of truncations induced by an approximate integral map is injective. -/
 theorem approximateMap_injective :
-    Function.Injective (approximateMap hp0 hp1 hp0' hp1' hI η) :=
+    Function.Injective (approximateMap hp0' hp1' hI η) :=
   RingHom.lift_injective_of_ker_le_ideal _ _ fun _ =>
-    (reduce_eq_zero_iff hp0 hp1 hp0' hp1' hI η).1
+    (reduce_eq_zero_iff hp0' hp1' hI η).1
 
 /-- The map of truncations induced by an approximate integral map respects the filtrations. -/
 theorem periodFiltration_le_comap_approximateMap (i : ℕ) :
     v.periodFiltration p r i ≤
-      (v'.periodFiltration p r i).comap (approximateMap hp0 hp1 hp0' hp1' hI η) := by
+      (v'.periodFiltration p r i).comap (approximateMap hp0' hp1' hI η) := by
   intro a ha
   obtain ⟨x, hx, rfl⟩ := mem_periodFiltration.1 ha
   obtain ⟨z, hz⟩ := mem_periodFiltrationIdeal_iff_dvd.1 (mem_periodFiltrationIdeal.2 hx)
-  obtain ⟨x', hx', hlift⟩ := exists_mk_eq_approximateMap hp0 hp1 hp0' hp1' hI η x
+  obtain ⟨x', hx', hlift⟩ := exists_mk_eq_approximateMap hp0' hp1' hI η x
   obtain ⟨z', hz', -⟩ := hlift i z hz
   exact mem_periodFiltration.2 ⟨x', mem_periodFiltrationIdeal.1
     (mem_periodFiltrationIdeal_iff_dvd.2 ⟨z', hz'⟩), hx'⟩
@@ -245,17 +272,18 @@ theorem periodFiltration_le_comap_approximateMap (i : ℕ) :
 /-- The map of truncations induced by an approximate integral map commutes with the divided
 Frobenius maps. -/
 theorem approximateMap_periodFrobenius (hr : r + 1 < p) {i : ℕ} (a : v.periodFiltration p r i) :
-    approximateMap hp0 hp1 hp0' hp1' hI η (v.periodFrobenius p r i a) =
-      v'.periodFrobenius p r i ⟨approximateMap hp0 hp1 hp0' hp1' hI η a,
-        periodFiltration_le_comap_approximateMap hp0 hp1 hp0' hp1' hI η i a.property⟩ := by
+    approximateMap hp0' hp1' hI η (v.periodFrobenius p r i a) =
+      v'.periodFrobenius p r i ⟨approximateMap hp0' hp1' hI η a,
+        periodFiltration_le_comap_approximateMap hp0' hp1' hI η i a.property⟩ := by
   rcases le_or_gt i r with hi | hi
   · obtain ⟨a, ha⟩ := a
     obtain ⟨x, hx, rfl⟩ := mem_periodFiltration.1 ha
     have hxi := mem_periodFiltrationIdeal.2 hx
     have hz := periodFrobeniusLift_spec hxi
-    obtain ⟨x', hx', hlift⟩ := exists_mk_eq_approximateMap hp0 hp1 hp0' hp1' hI η x
+    obtain ⟨x', hx', hlift⟩ := exists_mk_eq_approximateMap hp0' hp1' hI η x
     obtain ⟨z', hz', hzz'⟩ := hlift i _ hz.symm
-    rw [periodFrobenius_eq_mk hp0 hp1 hr hi hxi rfl hz, ← hzz']
+    rw [periodFrobenius_eq_mk (natCast_ne_zero_of_approximate hp0' hI η)
+      (map_natCast_lt_one_of_approximate hp0' hp1' hI η) hr hi hxi rfl hz, ← hzz']
     exact (periodFrobenius_eq_mk hp0' hp1' hr hi
       (mem_periodFiltrationIdeal_iff_dvd.2 ⟨z', hz'⟩) hx' hz'.symm).symm
   · rw [periodFrobenius_eq_zero_of_lt hi, periodFrobenius_eq_zero_of_lt hi, map_zero]
@@ -282,13 +310,13 @@ homomorphism of `Λ`-algebras. -/
 noncomputable def approximateAlgHom : v.PeriodTruncation p r →ₐ[Λ] v'.PeriodTruncation p r :=
   Ideal.Quotient.liftₐ (v.periodIdeal p r)
     ((Ideal.Quotient.factorₐ Λ (hI.trans Ideal.mul_le_right)).comp η) fun x hx => by
-      simpa [reduce] using (reduce_eq_zero_iff hp0 hp1 hp0' hp1' hI η.toRingHom).2 hx
+      simpa [reduce] using (reduce_eq_zero_iff hp0' hp1' hI η.toRingHom).2 hx
 
 /-- The underlying map of the induced algebra homomorphism is the induced ring homomorphism. -/
 @[simp]
 theorem coe_approximateAlgHom :
-    ⇑(approximateAlgHom hp0 hp1 hp0' hp1' hI η) =
-      approximateMap hp0 hp1 hp0' hp1' hI η.toRingHom := by
+    ⇑(approximateAlgHom hp0' hp1' hI η) =
+      approximateMap hp0' hp1' hI η.toRingHom := by
   ext x
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [approximateMap_mk, approximateAlgHom, ← Ideal.Quotient.mkₐ_eq_mk Λ, ← AlgHom.comp_apply,
@@ -301,20 +329,20 @@ noncomputable def approximateFilteredFrobeniusModuleMap :
     filteredFrobeniusModule v p r hσ hp0 hp1 hr ⟶
       filteredFrobeniusModule v' p r hσ hp0' hp1' hr :=
   filteredFrobeniusModuleMapOfAlgHom hσ hp0 hp1 hr hp0' hp1'
-    (approximateAlgHom hp0 hp1 hp0' hp1' hI η)
+    (approximateAlgHom hp0' hp1' hI η)
     (fun i _ ha => by
       simpa only [coe_approximateAlgHom, Ideal.mem_comap] using
-        periodFiltration_le_comap_approximateMap hp0 hp1 hp0' hp1' hI η.toRingHom i ha)
+        periodFiltration_le_comap_approximateMap hp0' hp1' hI η.toRingHom i ha)
     fun _ a => by
       simpa only [coe_approximateAlgHom] using
-        approximateMap_periodFrobenius hp0 hp1 hp0' hp1' hI η.toRingHom hr a
+        approximateMap_periodFrobenius hp0' hp1' hI η.toRingHom hr a
 
 /-- The underlying map of the induced morphism is the induced ring homomorphism. -/
 @[simp]
 theorem approximateFilteredFrobeniusModuleMap_hom_apply
     (x : filteredFrobeniusModule v p r hσ hp0 hp1 hr) :
     (approximateFilteredFrobeniusModuleMap hσ hp0 hp1 hr hp0' hp1' hI η).hom x =
-      approximateMap hp0 hp1 hp0' hp1' hI η.toRingHom x := by
+      approximateMap hp0' hp1' hI η.toRingHom x := by
   rw [approximateFilteredFrobeniusModuleMap, filteredFrobeniusModuleMapOfAlgHom_hom_apply,
     coe_approximateAlgHom]
 
@@ -322,7 +350,7 @@ theorem approximateFilteredFrobeniusModuleMap_hom_apply
 instance mono_approximateFilteredFrobeniusModuleMap :
     Mono (approximateFilteredFrobeniusModuleMap hσ hp0 hp1 hr hp0' hp1' hI η) :=
   ConcreteCategory.mono_of_injective _ fun a b h =>
-    approximateMap_injective hp0 hp1 hp0' hp1' hI η.toRingHom <|
+    approximateMap_injective hp0' hp1' hI η.toRingHom <|
       (approximateFilteredFrobeniusModuleMap_hom_apply hσ hp0 hp1 hr hp0' hp1' hI η a).symm.trans
         (h.trans (approximateFilteredFrobeniusModuleMap_hom_apply hσ hp0 hp1 hr hp0' hp1' hI η b))
 
