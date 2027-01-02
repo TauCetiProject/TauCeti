@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.Data.Fin.Sum
 
 /-!
 # The signature of a square matrix over a linearly ordered field
@@ -40,6 +41,7 @@ as the S-equivalence class of a Seifert matrix — offers.
   signature of its quadratic form.
 * `Matrix.signature_fromBlocks_zero`: additivity along a block diagonal.
 * `Matrix.signature_diagonal`: the signature of a diagonal matrix as a sum of signs.
+* `Matrix.signature_fromBlocks_zero₁₁_zero₂₂`: a block matrix `(0 B; C 0)` has signature zero.
 * `Matrix.signature_hyperbolicGram`: the hyperbolic plane has signature zero.
 * `Matrix.signature_eq_of_congr_diagonal`: the signature read off an explicit diagonalising
   congruence.
@@ -146,6 +148,32 @@ theorem abs_signature_le_card (A : Matrix ι ι 𝕜) : |signature A| ≤ Fintyp
 theorem signature_of_isEmpty [IsEmpty ι] (A : Matrix ι ι 𝕜) : signature A = 0 := by
   simpa using abs_signature_le_card A
 
+/-- A block matrix `(0 B; C 0)` with zero diagonal blocks has signature zero: the congruence by
+`(1 0; 0 -1)` negates it. -/
+@[simp]
+theorem signature_fromBlocks_zero₁₁_zero₂₂ (B : Matrix ι κ 𝕜) (C : Matrix κ ι 𝕜) :
+    signature (fromBlocks 0 B C 0) = 0 := by
+  classical
+  let P : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝕜 := fromBlocks 1 0 0 (-1)
+  have hP : IsUnit P.det := isUnit_det_of_right_inverse (B := P) (by simp [P, fromBlocks_multiply])
+  have h := signature_congr hP (fromBlocks 0 B C 0)
+  rw [show P * fromBlocks 0 B C 0 * Pᵀ = -fromBlocks 0 B C 0 by
+    simp [P, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_neg], signature_neg] at h
+  omega
+
+/-- The Gram matrix of a hyperbolic plane has signature zero: relabelled along
+`Unit ⊕ Unit ≃ Fin 2`, it is the block matrix `(0 1; 1 0)` of
+`signature_fromBlocks_zero₁₁_zero₂₂`. -/
+@[simp]
+theorem signature_hyperbolicGram :
+    signature (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜) = 0 := by
+  have h : (fromBlocks 0 1 1 0 : Matrix (Unit ⊕ Unit) (Unit ⊕ Unit) 𝕜).submatrix
+      TauCeti.unitSumUnitEquivFinTwo.symm TauCeti.unitSumUnitEquivFinTwo.symm =
+        !![0, 1; 1, 0] := by
+    rw [eta_fin_two (Matrix.submatrix _ _ _)]
+    simp
+  rw [← h, signature_submatrix_equiv_self, signature_fromBlocks_zero₁₁_zero₂₂]
+
 section StrictOrdered
 
 variable [IsStrictOrderedRing 𝕜]
@@ -210,23 +238,6 @@ theorem signature_eq_of_congr_diagonal [DecidableEq ι] {P A : Matrix ι ι 𝕜
     {d : ι → 𝕜} (h : P * A * Pᵀ = diagonal d) :
     signature A = ∑ i, if 0 < d i then (1 : ℤ) else if d i < 0 then -1 else 0 := by
   rw [← signature_congr hP A, h, signature_diagonal]
-
-/-- The Gram matrix of a hyperbolic plane has signature zero: it is congruent to
-`diagonal ![2, -2]`. -/
-@[simp]
-theorem signature_hyperbolicGram :
-    signature (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) 𝕜) = 0 := by
-  have hP : IsUnit (!![(1 : 𝕜), 1; 1, -1]).det := by
-    rw [det_fin_two_of, isUnit_iff_ne_zero]
-    norm_num
-  have hd : !![(1 : 𝕜), 1; 1, -1] * !![0, 1; 1, 0] * (!![(1 : 𝕜), 1; 1, -1])ᵀ
-      = diagonal ![2, -2] := by
-    rw [diagonal_fin_two]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-  rw [signature_eq_of_congr_diagonal hP hd, Fin.sum_univ_two]
-  norm_num
 
 end StrictOrdered
 

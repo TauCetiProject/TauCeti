@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
@@ -170,6 +171,16 @@ theorem star_reindexGL_mul_reindex_mul_reindexGL [Star R] (M : GL n R) (A : Matr
       Matrix.reindex e e (star (M : Matrix n n R) * A * (M : Matrix n n R)) := by
   simp only [coe_reindexGL, Matrix.reindex_apply, Matrix.star_eq_conjTranspose,
     Matrix.conjTranspose_submatrix, Matrix.submatrix_mul_equiv]
+
+omit [StarRing R] in
+/-- **Restricting a congruence along a bijection**: restricting `M * A * Mᴴ` along `f` conjugates
+the restriction of `A` by the relabelled matrix `f.symm.reindexGL R M`. -/
+theorem submatrix_mul_mul_conjTranspose [Star R] (f : p ≃ n) (M : GL n R) (A : Matrix n n R) :
+    ((M : Matrix n n R) * A * (M : Matrix n n R)ᴴ).submatrix f f =
+      (f.symm.reindexGL R M : Matrix p p R) * A.submatrix f f *
+        (f.symm.reindexGL R M : Matrix p p R)ᴴ := by
+  rw [coe_reindexGL, Equiv.symm_symm]
+  exact (Matrix.submatrix_mul_submatrix_mul_conjTranspose _ A f f).symm
 
 variable {e R} in
 /-- **Reindexing preserves the unitary group of a form**: reindexing an invertible matrix `M` along

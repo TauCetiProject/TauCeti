@@ -29,6 +29,7 @@ Whitehead group `Wh(π)`, and the involution of `K₁(ℤ[π]) / s` corresponds 
 
 ## Main results
 
+* `TauCeti.Decoration.ofUnits_intUnit_mem`: the class of a sign `±1` lies in every decoration.
 * `TauCeti.WhiteheadGroup.involution_quotientSEquivWhiteheadGroup`: the isomorphism
   `K₁(ℤ[π]) / s ≃* Wh(π)` intertwines the involutions.
 * `TauCeti.Decoration.map_mem_carrier_s`: orientation-preserving homomorphisms preserve the
@@ -73,6 +74,17 @@ variable {R : Type*} [Ring R] [StarRing R] (X : Decoration R)
 theorem star_mem_carrier_iff {x : AlgebraicK1 R} :
     star x ∈ X.carrier ↔ x ∈ X.carrier :=
   ⟨fun h ↦ star_star x ▸ X.star_mem h, X.star_mem⟩
+
+/-- The class of a sign `ε = ±1`, as a unit of `R`, lies in every decoration. -/
+@[simp]
+theorem ofUnits_intUnit_mem (ε : ℤˣ) :
+    AlgebraicK1.ofUnits R (Units.map (Int.castRingHom R : ℤ →* R) ε) ∈ X.carrier := by
+  rcases Int.units_eq_one_or ε with rfl | rfl
+  · rw [map_one, map_one]
+    exact one_mem _
+  · have h : Units.map (Int.castRingHom R : ℤ →* R) (-1) = -1 := Units.ext (by simp)
+    rw [h]
+    exact X.ofUnits_neg_one_mem
 
 private theorem map_carrier_starMulAut :
     X.carrier.map ((starMulAut : MulAut (AlgebraicK1 R)) : AlgebraicK1 R →* AlgebraicK1 R) =

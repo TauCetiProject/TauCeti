@@ -99,6 +99,9 @@ inequality on the cross term.
   skew-hermitian `S`.
 * `Matrix.star_dotProduct_add_conjTranspose_mulVec`: the form of `A + Aᴴ` at `v` is
   `v* A v + star (v* A v)`.
+* `Matrix.star_dotProduct_mulVec_star`: `star (y ψ x*) = x ψᴴ y*`, for a rectangular `ψ`.
+* `Matrix.dotProduct_add_zsmul_conjTranspose_mulVec_star`: the pairing of `ψ + z • ψᴴ` is
+  `x ψ y* + z • star (y ψ x*)`.
 * `Matrix.star_dotProduct_mulVec_sub_eq`: with `D₁ = (u - u') / ρ` and `D₂ = (v - v') / ρ` for a
   self-adjoint unit `ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`.
 * `Matrix.bijective_of_isometry`: a self-map of `n → R` preserving the sesquilinear form of an
@@ -358,6 +361,22 @@ theorem Matrix.star_dotProduct_add_conjTranspose_mulVec {n α : Type*} [Fintype 
     star v ⬝ᵥ (A + Aᴴ) *ᵥ v = star v ⬝ᵥ A *ᵥ v + star (star v ⬝ᵥ A *ᵥ v) := by
   rw [add_mulVec, dotProduct_add, mulVec_conjTranspose, dotProduct_star, ← dotProduct_mulVec,
     star_star]
+
+/-- The star of a value of the pairing `(y, x) ↦ y ⬝ᵥ ψ *ᵥ star x` of a matrix `ψ` is the value
+of the pairing of `ψᴴ` at the swapped pair: `star (y ⬝ᵥ ψ *ᵥ star x) = x ⬝ᵥ ψᴴ *ᵥ star y`. -/
+theorem Matrix.star_dotProduct_mulVec_star {m n α : Type*} [Fintype m] [Fintype n]
+    [NonUnitalSemiring α] [StarRing α] (ψ : Matrix m n α) (x : n → α) (y : m → α) :
+    star (y ⬝ᵥ ψ *ᵥ star x) = x ⬝ᵥ ψᴴ *ᵥ star y := by
+  rw [← star_dotProduct_star, star_mulVec, star_star, ← dotProduct_mulVec]
+
+/-- The pairing of `ψ + z • ψᴴ`:
+`x ⬝ᵥ (ψ + z • ψᴴ) *ᵥ star y = x ⬝ᵥ ψ *ᵥ star y + z • star (y ⬝ᵥ ψ *ᵥ star x)`. For `z = ε = ±1`
+this is the symmetrization `λ(x, y)` of a split `ε`-quadratic form. -/
+theorem Matrix.dotProduct_add_zsmul_conjTranspose_mulVec_star {n α : Type*} [Fintype n]
+    [NonUnitalRing α] [StarRing α] (ψ : Matrix n n α) (z : ℤ) (x y : n → α) :
+    x ⬝ᵥ (ψ + z • ψᴴ) *ᵥ star y = x ⬝ᵥ ψ *ᵥ star y + z • star (y ⬝ᵥ ψ *ᵥ star x) := by
+  rw [Matrix.star_dotProduct_mulVec_star, add_mulVec, smul_mulVec, dotProduct_add,
+    dotProduct_smul]
 
 /-- **The difference of two values of the form at nearby vectors**: for a self-adjoint unit `ρ`,
 with `D₁ = (u - u') / ρ` and `D₂ = (v - v') / ρ`, `⟨u, v⟩ - ⟨u', v'⟩ = ρ (⟨D₁, v⟩ + ⟨u', D₂⟩)`,

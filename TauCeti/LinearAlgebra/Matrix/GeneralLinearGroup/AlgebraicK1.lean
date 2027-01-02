@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.BlockSum
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
 
 /-!
 # Calculations in algebraic `K₁`
@@ -68,6 +69,8 @@ product of the classes of the matrices `(u, 1)` and `(1, v)`.
   elementary for an identity block of some size.
 * `TauCeti.AlgebraicK1.mkOfFintype_diagGL`, `TauCeti.AlgebraicK1.mkOfFintype_scalar`: the class of
   an invertible diagonal matrix is the sum of the classes of its diagonal entries.
+* `TauCeti.AlgebraicK1.mkOfFintype_permutationGL`: the class of a permutation matrix is the class
+  of the sign of the permutation.
 * `TauCeti.AlgebraicK1.mkOfFintype_eq_mkOfFintype_of_coe_eq_one_add_mul`: `[1 + ab] = [1 + ba]` for
   rectangular matrices `a` and `b`; `TauCeti.AlgebraicK1.ofUnits_eq_ofUnits_of_coe_eq_one_add_mul`
   is the case of ring elements.
@@ -330,6 +333,25 @@ one element it is the class `TauCeti.AlgebraicK1.ofUnits A a` of the unit `a`. -
 theorem mkOfFintype_scalar (a : Aˣ) :
     mkOfFintype A ι (GeneralLinearGroup.scalar ι a) = ofUnits A a ^ Fintype.card ι := by
   rw [← diagGL_const, mkOfFintype_diagGL, Finset.prod_const, Finset.card_univ]
+
+/-- **The class of a permutation matrix** is the class of the sign of the permutation, over every
+ring. -/
+@[simp]
+theorem mkOfFintype_permutationGL (σ : Equiv.Perm ι) :
+    mkOfFintype A ι (permutationGL σ) =
+      ofUnits A (Units.map (Int.castRingHom A : ℤ →* A) (Equiv.Perm.sign σ)) := by
+  induction σ using Equiv.Perm.swap_induction_on with
+  | one => simp only [map_one]
+  | swap_mul σ a b hab ih =>
+    -- The signed Weyl word of a transposition is elementary, and it is the permutation matrix of
+    -- the transposition times the diagonal matrix with the single entry `-1` at `b`.
+    have hW := elementarySubgroup_le_ker_mkOfFintype
+      (transvectionWeylElement_mem_elementarySubgroup (A := A) hab)
+    rw [MonoidHom.mem_ker, transvectionWeylElement_eq_diagGL_mul_permutationGL hab, map_mul,
+      mkOfFintype_diagGL_mulSingle] at hW
+    have hneg : Units.map (Int.castRingHom A : ℤ →* A) (-1) = -1 := Units.ext (by simp)
+    simp only [map_mul]
+    rw [ih, Equiv.Perm.sign_swap hab, hneg, eq_inv_of_mul_eq_one_right hW, ← map_inv, inv_neg_one]
 
 /-! ## The classes of `1 + ab` and `1 + ba` -/
 

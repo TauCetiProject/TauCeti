@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
-import TauCeti.Data.Fin.Sum
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.Signature
 
@@ -52,13 +51,7 @@ theorem sigPos_fromBlocks_ne_add_sigPos_sub (K : Type*) [Field K] [LinearOrder K
     (by simp [IsSymm, M, fromBlocks_transpose])
   have hr : M.rank = 2 := by simp [rank_of_det_ne_zero (A := M) (by simp [M])]
   rw [hr] at hs
-  -- The two coordinates give the Gram matrix of the hyperbolic plane.
-  have hsig : M.signature = 0 := by
-    have h : M.submatrix unitSumUnitEquivFinTwo.symm unitSumUnitEquivFinTwo.symm =
-        !![0, 1; 1, 0] := by
-      rw [eta_fin_two (M.submatrix _ _)]
-      simp [M]
-    rw [← signature_submatrix_equiv_self unitSumUnitEquivFinTwo M, h, signature_hyperbolicGram]
+  have hsig : M.signature = 0 := signature_fromBlocks_zero₁₁_zero₂₂ _ _
   rw [signature_def] at hsig
   have hz := sigPos_add_sigNeg_toQuadraticForm' (A := (0 : Matrix Unit Unit K)) (by simp)
   rw [rank_zero] at hz

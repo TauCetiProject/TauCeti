@@ -40,6 +40,8 @@ a commutative star semiring keeps `F * F.map star` scalar.
 * `Matrix.sum_star_mul_apply_eq_of_eq_mul`: the entrywise version of this identity.
 * `Matrix.star_map`: `(star M).map f = star (M.map f)` for an entrywise star homomorphism `f`.
 * `Matrix.star_fromBlocks`: `star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D)`.
+* `Matrix.fromBlocks_mul_fromBlocks_mul_conjTranspose_fromBlocks`: congruence by a block-diagonal
+  matrix is blockwise congruence, `diag(A, B) diag(M, N) diag(A, B)ᴴ = diag(A M Aᴴ, B N Bᴴ)`.
 * `Matrix.star_submatrix`: `star (M.submatrix e e) = (star M).submatrix e e`.
 * `Matrix.map_star_eq_map_starRingEnd`: `M.map star = M.map (starRingEnd α)`.
 * `Matrix.conjTranspose_map_mul_mul`: a star-preserving ring map preserves matrix pairings.
@@ -82,6 +84,10 @@ a commutative star semiring keeps `F * F.map star` scalar.
   product `(R * L * T₂)ᴴ * (R * L * T₁)`, where `Rᴴ * R = Q`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
+* `Matrix.mul_add_zsmul_conjTranspose_mul_conjTranspose`: the pullback `ψ ↦ A ψ Aᴴ` commutes with
+  `ψ ↦ ψ + z ψᴴ`.
+* `Matrix.mul_mul_mul_conjTranspose_mul_conjTranspose_of_mul_eq_one`: if `B A = 1`, the congruence
+  by `B` undoes the congruence by `A`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
   `(x⁻¹ F)ᴴ B (x⁻¹ G) = Fᴴ A G`.
 * `Matrix.conjTranspose_inv_mul_mul`: for invertible `x` with `star x * A * x = B`,
@@ -166,6 +172,16 @@ theorem star_fromBlocks {n m α : Type*} [Star α] (A : Matrix n n α) (B : Matr
     (C : Matrix m n α) (D : Matrix m m α) :
     star (fromBlocks A B C D) = fromBlocks (star A) Cᴴ Bᴴ (star D) :=
   fromBlocks_conjTranspose A B C D
+
+/-- **Congruence by a block-diagonal matrix is blockwise congruence**:
+`diag(A, B) * diag(M, N) * diag(A, B)ᴴ = diag(A * M * Aᴴ, B * N * Bᴴ)`, for rectangular blocks `A`
+and `B`. -/
+theorem fromBlocks_mul_fromBlocks_mul_conjTranspose_fromBlocks {m n m' n' R : Type*} [Fintype n]
+    [Fintype n'] [NonUnitalNonAssocSemiring R] [StarAddMonoid R] (A : Matrix m n R)
+    (B : Matrix m' n' R) (M : Matrix n n R) (N : Matrix n' n' R) :
+    fromBlocks A 0 0 B * fromBlocks M 0 0 N * (fromBlocks A 0 0 B)ᴴ =
+      fromBlocks (A * M * Aᴴ) 0 0 (B * N * Bᴴ) := by
+  simp [fromBlocks_conjTranspose, fromBlocks_multiply]
 
 /-- **A square submatrix of the star is the star of the submatrix**: the `star` form of
 `Matrix.conjTranspose_submatrix` for square submatrices of a square matrix. -/
@@ -414,6 +430,35 @@ theorem conjTranspose_mul_mul_mul_of_star_mul_mul_eq {m' : Type*} {B x : Matrix 
   simp only [conjTranspose_mul, star_eq_conjTranspose, Matrix.mul_assoc]
 
 end NonUnitalSemiring
+
+section NonUnitalRing
+
+variable {m n R : Type*} [Fintype n] [NonUnitalRing R] [StarRing R]
+
+/-- The pullback `ψ ↦ A ψ Aᴴ` along a matrix `A` commutes with `ψ ↦ ψ + z ψᴴ`:
+`A (ψ + z ψᴴ) Aᴴ = A ψ Aᴴ + z (A ψ Aᴴ)ᴴ`. -/
+theorem mul_add_zsmul_conjTranspose_mul_conjTranspose (ψ : Matrix n n R) (z : ℤ)
+    (A : Matrix m n R) : A * (ψ + z • ψᴴ) * Aᴴ = A * ψ * Aᴴ + z • (A * ψ * Aᴴ)ᴴ := by
+  simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+
+end NonUnitalRing
+
+section Semiring
+
+variable {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [StarRing R]
+
+/-- **Cancelling a congruence**: if `B A = 1`, then `B (A χ Aᴴ) Bᴴ = χ`. The matrices may be
+rectangular, as for a split injection `A` with a left inverse `B`; for an invertible `A` and
+`B = A⁻¹`, the congruence by `A⁻¹` undoes the congruence by `A`. -/
+theorem mul_mul_mul_conjTranspose_mul_conjTranspose_of_mul_eq_one {m : Type*} [Fintype m]
+    {A : Matrix m n R} {B : Matrix n m R} (h : B * A = 1) (χ : Matrix n n R) :
+    B * (A * χ * Aᴴ) * Bᴴ = χ := by
+  simp only [Matrix.mul_assoc]
+  rw [← conjTranspose_mul, h, conjTranspose_one, Matrix.mul_one, ← Matrix.mul_assoc, h,
+    Matrix.one_mul]
+
+end Semiring
 
 section CommRing
 
