@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ConstantExtension
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ArithmeticGenus
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PicZero
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.GenusOne
 

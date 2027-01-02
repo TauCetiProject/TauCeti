@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
+import TauCeti.AlgebraicGeometry.LineBundle.Image
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
 
 /-!
@@ -343,14 +344,19 @@ private theorem ideal_exceptional_chartOpen (a : I) :
 private theorem imageIdeal_twistingSheafToStructureSheaf (a : I) :
     (twistingSheafToStructureSheaf I).imageIdeal (chartOpen a) =
       Ideal.span {coefficientSection (chartOpen a) (a : R)} := by
-  ext r
-  rw [Scheme.Modules.Hom.mem_imageIdeal, Ideal.mem_span_singleton']
-  let e := twistingSheaf.chartSectionsLinearEquiv 1 (monomialDegreeOne a.property)
-    (monomialDegreeOne_mem_grade a.property) (chartOpen a) le_rfl
-  refine e.surjective.exists.trans ?_
-  exact exists_congr fun c ↦
-    Iff.of_eq (congrArg (· = r)
-      (twistingSheafToStructureSheaf_app_chartSectionsLinearEquiv a _ le_rfl c))
+  have h := (twistingSheafToStructureSheaf I).imageIdeal_eq_span_trivializationGenerator
+    (TauCeti.SheafOfModules.freePUnitIsoUnit
+      ((Proj (grade I)).ringCatSheaf.over (chartOpen a)) ≪≫
+      twistingSheaf.chartIso 1 _ (monomialDegreeOne_mem_grade a.property) (chartOpen a) le_rfl)
+    (homOfLE (le_refl (chartOpen a)))
+  simp only [Scheme.Modules.trivializationGenerator_freePUnitIsoUnit_trans,
+    twistingSheaf.chartIso_hom_app_apply, twistingSheaf.chartSectionsLinearEquiv_one] at h
+  dsimp only [Over.mk_left] at h
+  simp only [twistingSheaf.res_chartGenerator,
+    twistingSheafToStructureSheaf_app_chartGenerator] at h
+  -- The trivialization uses the unit sheaf's section ring; the goal uses the structure sheaf's
+  -- section ring. Reducing `chartOpen` identifies the ring structures beyond rewrite transparency.
+  convert h using 1
 
 variable (I) in
 private theorem imageIdealSheaf_twistingSheafToStructureSheaf :

@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
+import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
 
@@ -246,7 +247,7 @@ theorem evaluationDualIso_naturality {L K : InvertibleSheaf X} (e : L ≅ K) :
 
 section Evaluation
 
-open AlgebraicGeometry.Scheme.Modules
+open _root_.AlgebraicGeometry.Scheme.Modules
 
 variable (L : InvertibleSheaf X)
 
@@ -261,6 +262,31 @@ structure sheaf and then dualizing that morphism. -/
 theorem evaluationEquiv_apply (s : Γ(L.obj, ⊤)) :
     L.evaluationEquiv s = (dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s) :=
   (rfl)
+
+open Opposite in
+/-- Evaluation at a global section applies a local functional to its restriction. -/
+theorem evaluationEquiv_app (s : Γ(L.obj, ⊤)) (U : X.Opens)
+    (φ : Γ((ihom L.obj).obj (𝟙_ X.Modules), U)) :
+    (L.evaluationEquiv s).app U φ =
+      (L.obj.ihomObjEquiv (𝟙_ X.Modules) U φ).val.app (op (Over.mk (𝟙 U)))
+        (L.obj.presheaf.map U.leTop.op s) := by
+  let D := (ihom L.obj).obj (𝟙_ X.Modules)
+  have hunit : (λ_ D).inv.app U φ = tmulRight (𝟙_ X.Modules) φ (1 : Γ(X, U)) := by
+    apply (ConcreteCategory.bijective_of_isIso ((λ_ D).hom.app U)).injective
+    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, Iso.inv_hom_id, Hom.id_app,
+      ConcreteCategory.id_apply]
+    simp only [leftUnitor_hom_app_tmulRight, one_smul]
+  let t : 𝟙_ X.Modules ⟶ L.obj := L.obj.unitHomEquivTop.symm s
+  have he : L.evaluationEquiv s = (λ_ D).inv ≫ t ▷ D ≫ (ihom.ev L.obj).app (𝟙_ X.Modules) :=
+    (L.evaluationEquiv_apply s).trans (dualHomUnitEquiv_symm_apply L.obj t)
+  rw [he, Hom.comp_app, Hom.comp_app, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply, hunit]
+  refine (congrArg (((ihom.ev L.obj).app (𝟙_ X.Modules)).app U)
+    (whiskerRight_app_tmulRight (𝟙_ X.Modules) t φ (1 : Γ(X, U)))).trans ?_
+  have ht : t.app U (1 : Γ(X, U)) = L.obj.presheaf.map U.leTop.op s :=
+    (L.obj.unitHomEquivTop_symm_val_app s U 1).trans (one_smul _ _)
+  rw [ht, tmulRight_apply]
+  exact SheafOfModules.ihom_ev_app_tmul (R := X.sheaf) L.obj (𝟙_ X.Modules) U _ φ
 
 /-- The global section corresponding to a functional on the internal-Hom dual is obtained by
 dualizing the functional to a morphism out of the structure sheaf and taking its corresponding

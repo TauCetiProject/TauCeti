@@ -13,20 +13,22 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 /-!
 # The Klein quartic as a smooth projective curve
 
-Let `k` be a field in which `7 ≠ 0`. The **Klein quartic** `C` is the projective plane curve
+Let `k` be a field. The **Klein quartic** `C` is the projective plane curve
 
 `X₀³ X₁ + X₁³ X₂ + X₂³ X₀ = 0`
 
 over `k`, the scheme `TauCeti.AlgebraicGeometry.projectivePlaneCurve` of the homogeneous quartic
 `TauCeti.kleinQuartic`, the projective closure of the affine curve `x³ y + y³ + x = 0`. This file
-shows that `C` is a smooth projective curve over `k` of genus `3 = (4 - 1)(4 - 2) / 2`:
+shows that `C` has genus `3 = (4 - 1)(4 - 2) / 2` over every field, and that it is a smooth
+projective curve over `k` when `7 ≠ 0` in `k`:
 
 * `C` is smooth of relative dimension one over `k`, because its equation is nonsingular away from
   characteristic `7` (`TauCeti.forall_exists_aeval_pderiv_kleinQuartic_ne_zero`);
 * `C` is an integral proper curve over `k`, because a nonsingular plane equation is irreducible
   (`TauCeti.irreducible_kleinQuartic`);
-* `k` is the exact constant field of the function field of `C`, which has genus `3`, and the genus
-  `dim_k H¹(C, 𝒪_C)` of the scheme is `3`.
+* `k` is the exact constant field of the function field of `C`, which has genus `3`;
+* the genus `dim_k H¹(C, 𝒪_C)` of the scheme is `3`, in every characteristic, because `C` is a
+  plane quartic.
 
 These are the general statements for smooth projective plane curves in
 `TauCeti.AlgebraicGeometry.Curves.PlaneCurve.Smooth` and
@@ -43,7 +45,8 @@ All in the namespace `TauCeti.AlgebraicGeometry.projectivePlaneCurve`:
 * `isIntegrallyClosedIn_functionField_kleinQuartic`: `k` is the exact constant field of its function
   field.
 * `genus_functionField_kleinQuartic`: its function field has genus `3`.
-* `genus_kleinQuartic`: **the Klein quartic has genus `3`**, `dim_k H¹(C, 𝒪_C) = 3`.
+* `genus_kleinQuartic`: **the Klein quartic has genus `3`**, `dim_k H¹(C, 𝒪_C) = 3`, over every
+  field.
 
 ## References
 
@@ -92,17 +95,13 @@ theorem genus_functionField_kleinQuartic (h7 : (7 : k) ≠ 0) :
   have : Fact (Irreducible (kleinQuartic k)) := ⟨irreducible_kleinQuartic h7⟩
   genus_functionField _ (forall_exists_aeval_pderiv_kleinQuartic_ne_zero (AlgebraicClosure k) h7)
 
-/-- **The Klein quartic has genus three**: if `7 ≠ 0` in `k`, the genus `dim_k H¹(C, 𝒪_C)` of the
-Klein quartic `C : X₀³ X₁ + X₁³ X₂ + X₂³ X₀ = 0` is `3 = (4 - 1)(4 - 2) / 2`. -/
-theorem genus_kleinQuartic (h7 : (7 : k) ≠ 0) :
-    haveI := isCurveOver_kleinQuartic h7
-    haveI := isDiscreteValuationRing_stalk (isHomogeneous_kleinQuartic k)
-      (forall_exists_aeval_pderiv_kleinQuartic_ne_zero (AlgebraicClosure k) h7)
-    haveI := finiteDimensional_cohomology_one_trivial_of_isProper k
-      (X := projectivePlaneCurve (isHomogeneous_kleinQuartic k))
-      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k)
-    (projectivePlaneCurve (isHomogeneous_kleinQuartic k)).genus k = 3 :=
-  have : Fact (Irreducible (kleinQuartic k)) := ⟨irreducible_kleinQuartic h7⟩
-  genus_eq _ (forall_exists_aeval_pderiv_kleinQuartic_ne_zero (AlgebraicClosure k) h7)
+/-- **The Klein quartic has genus three**: over every field `k`, the genus `dim_k H¹(C, 𝒪_C)` of
+the Klein quartic `C : X₀³ X₁ + X₁³ X₂ + X₂³ X₀ = 0` is `3 = (4 - 1)(4 - 2) / 2`. This includes
+characteristic `7`, where `C` is singular. -/
+theorem genus_kleinQuartic : (projectivePlaneCurve (isHomogeneous_kleinQuartic k)).genus k = 3 :=
+  -- The quartic is nonzero since its value at `(1 : 1 : 0)` is `1`.
+  genus_eq _
+    (fun h ↦ by simpa [aeval_kleinQuartic] using congrArg (MvPolynomial.aeval ![(1 : k), 1, 0]) h)
+    (by norm_num)
 
 end TauCeti.AlgebraicGeometry.projectivePlaneCurve

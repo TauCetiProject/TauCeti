@@ -12,7 +12,8 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 # The projective Weierstrass polynomial
 
 Over any commutative ring, `WeierstrassCurve.Projective.isHomogeneous_polynomial` shows
-that the projective Weierstrass polynomial is homogeneous of degree three.
+that the projective Weierstrass polynomial is homogeneous of degree three, and
+`WeierstrassCurve.Projective.polynomial_ne_zero` that it is nonzero over a nontrivial ring.
 `WeierstrassCurve.toTernaryCubic` bundles it as a cubic form in the order `X, Y, Z`.
 This construction commutes with changes of coefficients (`WeierstrassCurve.toTernaryCubic_map`).
 -/
@@ -35,6 +36,11 @@ theorem isHomogeneous_polynomial : W'.polynomial.IsHomogeneous 3 := by
     (((hC _).mul (hX 1)).mul ((hX 2).pow 2)) |>.sub ?_
   exact ((((hX 0).pow 3).add (((hC _).mul ((hX 0).pow 2)).mul (hX 2))).add
     (((hC _).mul (hX 0)).mul ((hX 2).pow 2))).add ((hC _).mul ((hX 2).pow 3))
+
+/-- The projective Weierstrass polynomial is nonzero over a nontrivial ring: its value at
+`[1 : 0 : 0]` is `-1`. -/
+theorem polynomial_ne_zero [Nontrivial R] : W'.polynomial ≠ 0 := fun h ↦ by
+  simpa [eval_polynomial] using congrArg (MvPolynomial.eval ![1, 0, 0]) h
 
 end WeierstrassCurve.Projective
 

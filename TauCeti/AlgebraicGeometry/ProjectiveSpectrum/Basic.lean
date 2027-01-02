@@ -133,6 +133,13 @@ universe u
 variable {A B σ τ : Type u} [CommRing A] [CommRing B] [SetLike σ A] [AddSubgroupClass σ A]
   [SetLike τ B] [AddSubgroupClass τ B] {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
 
+/-- The standard chart map `A_{(f)} ⟶ Γ(Proj A, D₊(f))` is bijective. -/
+theorem bijective_awayToSection {A σ : Type*} [CommRing A] [SetLike σ A]
+    [AddSubgroupClass σ A] (𝒜 : ℕ → σ) [GradedRing 𝒜] {f : A} {m : ℕ} (hf : f ∈ 𝒜 m)
+    (hm : 0 < m) : Function.Bijective (awayToSection 𝒜 f) := by
+  rw [← basicOpenIsoAway_hom 𝒜 f hf hm]
+  exact ConcreteCategory.bijective_of_isIso _
+
 /-- The whole affine chart maps into its standard open in projective spectrum. -/
 theorem top_le_awayι_preimage_basicOpen {t : A} {d : ℕ}
     (ht : t ∈ 𝒜 d) (hd : 0 < d) : ⊤ ≤ awayι 𝒜 t ht hd ⁻¹ᵁ basicOpen 𝒜 t := by
@@ -589,7 +596,7 @@ theorem exists_awayToSection_mk_eq {ι : Type*} [Finite ι] {f : A} {d : ℕ} (h
       awayToSection 𝒜 f (Away.mk 𝒜 hf N (c j) (c j).property) := by
   cases nonempty_fintype ι
   have hs (j : ι) : ∃ n c, ∃ hc : c ∈ 𝒜 (n • d), s j = awayToSection 𝒜 f (Away.mk 𝒜 hf n c hc) := by
-    obtain ⟨y, hy⟩ := (ConcreteCategory.bijective_of_isIso (basicOpenIsoAway 𝒜 f hf hd).hom).2 (s j)
+    obtain ⟨y, hy⟩ := (bijective_awayToSection 𝒜 hf hd).surjective (s j)
     obtain ⟨n, c, hc, rfl⟩ := Away.mk_surjective 𝒜 hf y
     exact ⟨n, c, hc, hy.symm⟩
   choose n c hc hs using hs
