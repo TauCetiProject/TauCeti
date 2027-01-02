@@ -521,6 +521,23 @@ theorem exteriorPowerDesc_mk {M N : SheafOfModules.{u} (ringCatSheaf R)} {n : �
   rw [TauCeti.SheafOfModules.unit_comp_val_sheafification_map_comp_sheafificationIso_hom]
   exact ModuleCat.exteriorPower.desc_mk (a U) m
 
+/-- Every positive exterior power of a zero sheaf of modules is zero. -/
+theorem _root_.CategoryTheory.Limits.IsZero.exteriorPower_succ
+    {M : _root_.SheafOfModules.{u} (ringCatSheaf R)}
+    (hM : Limits.IsZero M) (n : ℕ) :
+    Limits.IsZero ((exteriorPower R (n + 1)).obj M) := by
+  rw [Limits.IsZero.iff_id_eq_zero]
+  refine exteriorPower_hom_ext (R := R) (n + 1) M fun U m ↦ ?_
+  have hm0 : m 0 = 0 := by
+    have hU : Limits.IsZero (M.val.obj U) :=
+      ((_root_.SheafOfModules.forget (ringCatSheaf R)) ⋙
+        (PresheafOfModules.evaluation (ringCatSheaf R).obj U)).map_isZero hM
+    simpa using congrArg (fun φ : M.val.obj U ⟶ M.val.obj U ↦ φ (m 0)) (hU.eq_of_src (𝟙 _) 0)
+  have hmk : M.exteriorPowerMk (R := R) U m = 0 := by
+    rw [← exteriorPowerAlternatingMap_apply]
+    exact (M.exteriorPowerAlternatingMap (R := R) (n + 1) U).map_coord_zero 0 hm0
+  simp [hmk]
+
 end TauCeti.SheafOfModules
 
 end

@@ -343,3 +343,15 @@ end BaseChange
 end
 
 end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- For a formally unramified (in particular étale) morphism `f : X ⟶ S` over an arbitrary base
+`S`, every positive exterior power `⋀^{q + 1} Ω_{X/S}` is zero. -/
+theorem isZero_exteriorPower_succ_relativeDifferentials_of_formallyUnramified
+    {X S : Scheme.{u}} (f : X ⟶ S) [FormallyUnramified f] (q : ℕ) :
+    CategoryTheory.Limits.IsZero
+      ((_root_.SheafOfModules.exteriorPower X.sheaf (q + 1)).obj f.relativeDifferentials) :=
+  f.isZero_relativeDifferentials.exteriorPower_succ q
+
+end AlgebraicGeometry.Scheme.Hom
