@@ -30,7 +30,8 @@ homomorphisms*. Every consumer that has to feed a hypothesis of the form `∀ z,
 f z` therefore applies it pointwise by hand, through `congrArg DFunLike.coe` and `congrFun`.
 
 This file states the pointwise form once, for an `AlgHom`, which is the shape those consumers want:
-the right-hand side is `f z` rather than `f.toRingHom z`.
+the right-hand side is `f z` rather than `f.toRingHom z`. It also identifies the algebra
+homomorphism `IsScalarTower.toAlgHom R A B` of the resulting tower `R → A → B` with `f`.
 
 ## Functoriality of `RingHom.toIntAlgHom`
 
@@ -50,6 +51,7 @@ scalar `a ≠ 1` only when `n ≠ 0`. In particular `α ^ (e * n) = u * ϖ ^ e` 
 
 * `AlgHom.algebraMap_toAlgebra_apply`: `algebraMap A B z = f z` for the algebra structure
   `f.toRingHom.toAlgebra` induced by `f : A →ₐ[R] B`.
+* `AlgHom.toAlgHom_toAlgebra`: `IsScalarTower.toAlgHom R A B = f` for the same algebra structure.
 * `Algebra.coe_ofId`: `Algebra.ofId R A` is `algebraMap R A` as a function.
 * `RingHom.toIntAlgHom_id`, `RingHom.toIntAlgHom_comp`: `RingHom.toIntAlgHom` is functorial.
 * `RingHom.toIntAlgHom_toRingHom`, `AlgHom.toRingHom_toIntAlgHom`: it is inverse to
@@ -127,6 +129,16 @@ theorem AlgHom.algebraMap_toAlgebra_apply {R A B : Type*} [CommSemiring R] [Comm
     [CommSemiring B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) (z : A) :
     @algebraMap A B _ _ f.toRingHom.toAlgebra z = f z := by
   rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
+/-- **The structure map of `f.toRingHom.toAlgebra` is `f`**, as an `R`-algebra homomorphism: for
+the `A`-algebra structure on `B` induced by `f : A →ₐ[R] B`, the map `IsScalarTower.toAlgHom R A B`
+of the tower `R → A → B` (`IsScalarTower.of_algHom`) is `f`. -/
+theorem AlgHom.toAlgHom_toAlgebra {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [CommSemiring B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) :
+    letI := f.toRingHom.toAlgebra
+    haveI := IsScalarTower.of_algHom f
+    IsScalarTower.toAlgHom R A B = f :=
+  AlgHom.ext fun a ↦ by rw [IsScalarTower.toAlgHom_apply, AlgHom.algebraMap_toAlgebra_apply]
 
 /-- **`Algebra.ofId R A` is `algebraMap R A`** as a function. Mathlib's `Algebra.ofId_apply` is
 the pointwise form; this unapplied form rewrites the function itself, for instance inside

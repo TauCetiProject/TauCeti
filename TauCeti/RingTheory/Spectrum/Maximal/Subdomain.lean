@@ -27,7 +27,10 @@ algebras it is `TauCeti.Dagger.IsDaggerSubdomainMap`. This file proves the conse
 universal property common to both. Those describing the points and infinitesimal neighbourhoods of
 `U` assume that `A` satisfies `P` and that `P` passes to quotients, since they apply the universal
 property to the test algebras `A ⧸ I` and `B ⧸ I B`. Transitivity makes the same assumptions, since
-it uses the injectivity of `Sp B → Sp A`.
+it uses the injectivity of `Sp B → Sp A`. Inverse images need none of them: along a commutative
+square `χ ∘ φ = θ ∘ ψ` which is a pushout for maps into test algebras, the map `θ` represents the
+inverse image of `U`, since a map `γ` out of `C` whose points lie over `U` gives a map out of `B` by
+the universal property of `U`, and the pushout combines the two.
 
 ## Main definitions
 
@@ -49,6 +52,10 @@ it uses the injectivity of `Sp B → Sp A`.
 * `TauCeti.IsSubdomainMap.of_algEquiv`, `TauCeti.IsSubdomainMap.comp` and
   `TauCeti.IsSubdomainMap.of_comp`: stability under isomorphisms, transitivity, and its converse for
   the second map.
+* `TauCeti.IsSubdomainMap.comp_preimage`: a subdomain of a subdomain `U` cut out by the inverse
+  image of `V` represents `U ∩ V`.
+* `TauCeti.IsSubdomainMap.preimage`: the corner of a pushout square represents the inverse image of
+  a subdomain.
 
 ## References
 
@@ -341,6 +348,62 @@ theorem of_comp {χ : B →ₐ[K] C} {V : Set (MaximalSpectrum A)}
     · simpa only [AlgHom.comp_assoc] using hδ
     · simpa only [AlgHom.comp_assoc] using
         congrArg (fun f : B →ₐ[K] D ↦ f.comp φ) hδ'
+
+include h in
+/-- **Subdomains of subdomains.** If `φ : A → B` represents `U ⊆ Sp A` and `φ' : B → C` represents
+the inverse image of `V ⊆ Sp A` in `Sp B`, then `φ' ∘ φ` represents `U ∩ V`. Unlike
+`TauCeti.IsSubdomainMap.comp`, this needs no assumption on `A` or on quotients of test algebras. -/
+theorem comp_preimage {φ' : B →ₐ[K] C} {V : Set (MaximalSpectrum A)}
+    (h' : IsSubdomainMap P φ' (φ.maximalSpectrumComap ⁻¹' V)) :
+    IsSubdomainMap P (φ'.comp φ) (U ∩ V) where
+  prop_target := h'.prop_target
+  range_maximalSpectrumComap_subset := by
+    rintro _ ⟨z, rfl⟩
+    refine ⟨h.range_maximalSpectrumComap_comp_subset φ' ⟨z, rfl⟩, ?_⟩
+    rw [AlgHom.maximalSpectrumComap_comp]
+    exact h'.range_maximalSpectrumComap_subset ⟨z, rfl⟩
+  existsUnique_algHom {D} _ _ _ hD ψ hψ := by
+    have hψU : Set.range ψ.maximalSpectrumComap ⊆ U := hψ.trans Set.inter_subset_left
+    -- The factorisation of `ψ` through `B` has its points over the inverse image of `V`.
+    have hβ : Set.range (h.lift hD ψ hψU).maximalSpectrumComap ⊆ φ.maximalSpectrumComap ⁻¹' V := by
+      rintro _ ⟨z, rfl⟩
+      have hz : (ψ.maximalSpectrumComap z) ∈ V := (hψ ⟨z, rfl⟩).2
+      rwa [← h.lift_comp hD ψ hψU, AlgHom.maximalSpectrumComap_comp] at hz
+    refine ⟨h'.lift hD _ hβ, by simp only [← AlgHom.comp_assoc, lift_comp],
+      fun γ (hγ : γ.comp (φ'.comp φ) = ψ) ↦ ?_⟩
+    -- A factorisation `γ` of `ψ` through `φ' ∘ φ` restricts to the factorisation through `φ`.
+    exact h'.eq_lift hD _ hβ (h.eq_lift hD ψ hψU ((AlgHom.comp_assoc γ φ' φ).trans hγ))
+
+include h in
+/-- **Inverse images of subdomains along a pushout square.** Let `φ : A → B` represent `U ⊆ Sp A`
+among the algebras satisfying `P`, and let `χ ∘ φ = θ ∘ ψ` be a commutative square of `K`-algebra
+maps, with `D` satisfying `P`, which is a pushout for maps into test algebras: two maps
+`β : B → E` and `γ : C → E` into a test algebra with `β ∘ φ = γ ∘ ψ` factor through exactly one map
+`D → E`. Then `θ : C → D` represents the inverse image of `U` under `Sp C → Sp A`. The algebra `C`
+need not satisfy `P`. -/
+theorem preimage {D : Type u} [CommRing D] [Algebra K D]
+    [∀ z : MaximalSpectrum D, Algebra.IsAlgebraic K (D ⧸ z.asIdeal)] (hD : P D)
+    {ψ : A →ₐ[K] C} {χ : B →ₐ[K] D} {θ : C →ₐ[K] D} (hsq : χ.comp φ = θ.comp ψ)
+    (hpush : ∀ {E : Type u} [CommRing E] [Algebra K E]
+      [∀ z : MaximalSpectrum E, Algebra.IsAlgebraic K (E ⧸ z.asIdeal)], P E →
+      ∀ (β : B →ₐ[K] E) (γ : C →ₐ[K] E), β.comp φ = γ.comp ψ →
+        ∃! δ : D →ₐ[K] E, δ.comp χ = β ∧ δ.comp θ = γ) :
+    IsSubdomainMap P θ (ψ.maximalSpectrumComap ⁻¹' U) where
+  prop_target := hD
+  range_maximalSpectrumComap_subset := by
+    rintro _ ⟨z, rfl⟩
+    have hz := h.range_maximalSpectrumComap_comp_subset χ ⟨z, rfl⟩
+    rwa [hsq, AlgHom.maximalSpectrumComap_comp] at hz
+  existsUnique_algHom {E} _ _ _ hE γ hγ := by
+    -- The points of `E` lie over `U`, so `γ ∘ ψ` factors through `φ`.
+    have hγU : Set.range (γ.comp ψ).maximalSpectrumComap ⊆ U := by
+      rw [AlgHom.maximalSpectrumComap_comp, Set.range_comp]
+      exact Set.image_subset_iff.mpr hγ
+    obtain ⟨δ, ⟨-, hδθ⟩, huniq⟩ :=
+      hpush hE (h.lift hE (γ.comp ψ) hγU) γ (h.lift_comp hE (γ.comp ψ) hγU)
+    -- A map `δ' : D → E` with `δ' ∘ θ = γ` restricts along `χ` to the factorisation of `γ ∘ ψ`.
+    refine ⟨δ, hδθ, fun δ' hδ' ↦ huniq δ' ⟨h.eq_lift hE (γ.comp ψ) hγU ?_, hδ'⟩⟩
+    rw [AlgHom.comp_assoc, hsq, ← AlgHom.comp_assoc, hδ']
 
 end IsSubdomainMap
 
