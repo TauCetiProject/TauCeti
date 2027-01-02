@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import TauCeti.Algebra.Module.Basic
+import TauCeti.Analysis.Convex.Midpoint.Strong
 public import TauCeti.Analysis.Convex.Uniform.Modulus
 public import TauCeti.Analysis.Convex.Uniform.Smoothness
 public import TauCeti.Analysis.Normed.Module.Dual.Basic
@@ -30,6 +32,8 @@ smoothness, and proves that the two notions are dual to each other.
 * Two-uniform convexity with constant `c` bounds the modulus of convexity below by
   `1 - √(1 - c ε ^ 2 / 4)` for `0 ≤ ε`, hence by `c ε ^ 2 / 8` when moreover `c ≤ 1` and
   `ε ≤ 2`; for `0 < c` the real normed space is then uniformly convex.
+* In a real normed space, two-uniform convexity with constant `c` is the `c`-strong convexity of
+  `‖·‖ ^ 2 / 2`.
 * Two-uniform smoothness with constant `0 ≤ c` bounds the modulus of smoothness above by
   `√(1 + c t ^ 2) - 1`, hence by `c t ^ 2 / 2`; so `ρ(t) / t → 0` as `t → 0⁺` for every
   two-uniformly smooth space: it is uniformly smooth.
@@ -44,6 +48,8 @@ smoothness, and proves that the two notions are dual to each other.
 * `TauCeti.IsTwoUniformlyConvex`, `TauCeti.IsTwoUniformlySmooth`: the two inequalities.
 * `TauCeti.isTwoUniformlyConvex_one_of_innerProductSpace`,
   `TauCeti.isTwoUniformlySmooth_one_of_innerProductSpace`: inner product spaces.
+* `TauCeti.IsTwoUniformlyConvex.strongConvexOn_norm_sq_div_two`,
+  `TauCeti.isTwoUniformlyConvex_iff_strongConvexOn`: strong convexity of `‖·‖ ^ 2 / 2`.
 * `TauCeti.IsTwoUniformlyConvex.mul_sq_div_eight_le_modulusOfConvexity`,
   `TauCeti.IsTwoUniformlyConvex.uniformConvexSpace`: the quadratic modulus of convexity and
   uniform convexity.
@@ -58,6 +64,14 @@ smoothness, and proves that the two notions are dual to each other.
 * K. Ball, E. A. Carlen and E. H. Lieb, *Sharp uniform convexity and smoothness inequalities for
   trace norms*, Invent. Math. 115 (1994), 463–482.
 * J. Lindenstrauss and L. Tzafriri, *Classical Banach Spaces II*, Springer, 1979, §1.e.
+
+## Provenance
+
+Adapted from LMLExplore (https://github.com/LeanMachineLearning/LMLExplore), commit
+`cfea14054091173f5a8178327b47a4b3918f5b0e`, Apache 2.0, Copyright (c) 2026 LMLExplore contributors:
+file `LMLExplore/Analysis/Convex/PNorm.lean`, declaration `PiLp.strongConvexOn_norm_sq_div_two`,
+for the proof of `TauCeti.IsTwoUniformlyConvex.strongConvexOn_norm_sq_div_two`, stated there for
+finite `ℓᵖ` spaces.
 -/
 
 public section
@@ -133,6 +147,44 @@ theorem isTwoUniformlySmooth_one_of_innerProductSpace : IsTwoUniformlySmooth E 1
   linarith
 
 end InnerProductSpace
+
+/-- Every real seminormed space is two-uniformly convex with constant `0`. -/
+theorem isTwoUniformlyConvex_zero (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E] :
+    IsTwoUniformlyConvex E 0 := fun x y ↦ by
+  have h := norm_add_le (x + y) (x - y)
+  rw [show x + y + (x - y) = (2 : ℝ) • x by module, norm_smul, Real.norm_ofNat] at h
+  nlinarith [sq_nonneg (‖x + y‖ - ‖x - y‖), norm_nonneg x]
+
+section StrongConvexity
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {c : ℝ}
+
+/-- In a real normed space that is two-uniformly convex with constant `c`, the function
+`‖·‖ ^ 2 / 2` is `c`-strongly convex on every convex set. -/
+theorem IsTwoUniformlyConvex.strongConvexOn_norm_sq_div_two (h : IsTwoUniformlyConvex E c)
+    {s : Set E} (hs : Convex ℝ s) : StrongConvexOn s c fun x ↦ ‖x‖ ^ 2 / 2 := by
+  refine hs.strongConvexOn_of_midpoint
+    (Continuous.continuousOn (by fun_prop)).upperSemicontinuousOn fun x _ y _ ↦ ?_
+  -- Apply the inequality to the midpoint and the half difference of `x` and `y`.
+  have hm := h ((2⁻¹ : ℝ) • (x + y)) ((2⁻¹ : ℝ) • (x - y))
+  rw [inv_two_smul_add_add_inv_two_smul_sub, inv_two_smul_add_sub_inv_two_smul_sub,
+    norm_smul (2⁻¹ : ℝ) (x - y), Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2⁻¹)] at hm
+  rw [midpoint_eq_smul_add, invOf_eq_inv]
+  linarith
+
+/-- A real normed space is two-uniformly convex with constant `c` exactly when `‖·‖ ^ 2 / 2` is
+`c`-strongly convex on it. -/
+theorem isTwoUniformlyConvex_iff_strongConvexOn :
+    IsTwoUniformlyConvex E c ↔ StrongConvexOn univ c fun x : E ↦ ‖x‖ ^ 2 / 2 := by
+  refine ⟨fun h ↦ h.strongConvexOn_norm_sq_div_two convex_univ, fun h x y ↦ ?_⟩
+  have hm := h.2 (mem_univ (x + y)) (mem_univ (x - y)) one_half_pos.le one_half_pos.le
+    (add_halves 1)
+  simp only [smul_eq_mul] at hm
+  rw [show (1 / 2 : ℝ) • (x + y) + (1 / 2 : ℝ) • (x - y) = x by module,
+    show x + y - (x - y) = (2 : ℝ) • y by module, norm_smul, Real.norm_ofNat] at hm
+  linarith
+
+end StrongConvexity
 
 section Moduli
 
