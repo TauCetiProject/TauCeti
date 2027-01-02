@@ -104,13 +104,11 @@ theorem bijOn_pPowerTorsion_map_g (hp : Function.Bijective fun a : S.X₁.V ↦ 
       (pPowerTorsion p k (tateCohomology S.X₃ n)) := by
   refine ⟨mapsTo_pPowerTorsion _, ?_, ?_⟩
   · exact injOn_pPowerTorsion_of_exact
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-        (_root_.TateCohomology.exact₂ hS n))
+      (exact_map_map hS n)
       (isAddTorsion_tateCohomology _ _)
       (pPowerTorsion_tateCohomology_eq_bot hp n)
   · exact surjOn_pPowerTorsion_of_exact
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-        (_root_.TateCohomology.exact₃ hS n))
+      (exact_map_δ hS n)
       (isAddTorsion_tateCohomology _ _)
       (pPowerTorsion_tateCohomology_eq_bot hp (n + 1))
 
@@ -123,13 +121,11 @@ theorem bijOn_pPowerTorsion_map_f (hp : Function.Bijective fun a : S.X₃.V ↦ 
   refine ⟨mapsTo_pPowerTorsion _, ?_, ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     exact injOn_pPowerTorsion_of_exact
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-        (_root_.TateCohomology.exact₁ hS m))
+      (exact_δ_map hS m)
       (isAddTorsion_tateCohomology _ _)
       (pPowerTorsion_tateCohomology_eq_bot hp m)
   · exact surjOn_pPowerTorsion_of_exact
-      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp
-        (_root_.TateCohomology.exact₂ hS n))
+      (exact_map_map hS n)
       (isAddTorsion_tateCohomology _ _)
       (pPowerTorsion_tateCohomology_eq_bot hp n)
 

@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Produc
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HomologySequence
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Projective.Lifting
 
 /-!
 # The cup product and the connecting maps of a short exact sequence
@@ -35,6 +36,10 @@ second factor. It is proved by the same dimension shifting in the second variabl
 connecting maps of the `3 × 3` diagram of tensor products of two `k`-split short exact sequences
 anticommute (`TauCeti.TateCohomology.δ_comp_δ_eq_neg`).
 
+For a morphism of sequences `ψᵢ : Tᵢ ⊗ H ⟶ Uᵢ` between short exact sequences `T` and `U`, the rule
+becomes `δ (ψ₃ (x ∪ β)) = ψ₁ (δ x ∪ β)` (`TauCeti.TateCohomology.δ_map_cup`). Here `T`
+need not split over `k`, and `T ⊗ H` need not be exact.
+
 ## Main statements
 
 * `TauCeti.TateCohomology.cup_δ_of_leftInverse`: for a short exact sequence whose first map has a
@@ -49,6 +54,8 @@ anticommute (`TauCeti.TateCohomology.δ_comp_δ_eq_neg`).
 * `TauCeti.TateCohomology.δ_cup_of_leftInverse`: the rule in the first variable: for a short exact
   sequence whose first map has a `k`-linear retraction, `δ (x ∪ y) = δ x ∪ y` for `x` and `y` of
   any degrees.
+* `TauCeti.TateCohomology.δ_map_cup`: for short exact sequences `T` and `U` and a morphism of
+  sequences `ψᵢ : Tᵢ ⊗ H ⟶ Uᵢ`, `δ (ψ₃ (x ∪ β)) = ψ₁ (δ x ∪ β)` for `x` and `β` of any degrees.
 
 ## References
 
@@ -94,24 +101,6 @@ private def toDimensionShiftUpSES {S : ShortComplex (Rep k G)} (hS : S.ShortExac
       rw [Category.id_comp]
       exact (comp_toCoindBot_of_leftInverse S.f hr).symm
     comm₂₃ := (hS.exact.g_desc _ _).symm }
-
-/-- The morphism to a short exact sequence whose last map has a `k`-linear section `s` from the
-downward dimension-shifting sequence of its last term: the identity on the last term, and
-`⟦g ⊗ₜ a⟧ ↦ g⁻¹ • s a` on the middle term. -/
-private def fromDimensionShiftDownSES {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
-    {s : S.X₃.V →ₗ[k] S.X₂.V} (hs : Function.RightInverse s S.g.hom) :
-    ShortComplex.mk (dimensionShiftDownι S.X₃) (indBotCounit S.X₃)
-      (dimensionShiftDownι_comp_indBotCounit S.X₃) ⟶ S :=
-  have := hS.mono_f
-  { τ₁ := hS.exact.lift (dimensionShiftDownι S.X₃ ≫ fromIndBot S.X₂ s)
-      (by rw [Category.assoc, fromIndBot_comp_of_rightInverse S.g hs,
-        dimensionShiftDownι_comp_indBotCounit])
-    τ₂ := fromIndBot S.X₂ s
-    τ₃ := 𝟙 S.X₃
-    comm₁₂ := hS.exact.lift_f _ _
-    comm₂₃ := by
-      rw [Category.comp_id]
-      exact fromIndBot_comp_of_rightInverse S.g hs }
 
 variable [Fintype G]
 
@@ -160,17 +149,22 @@ private theorem cup_δ_of_rightInverse_of_neg (M : Rep k G) {S : ShortComplex (R
   have hD : (ShortComplex.mk (dimensionShiftDownι S.X₃) (indBotCounit S.X₃)
       (dimensionShiftDownι_comp_indBotCounit S.X₃)).ShortExact :=
     dimensionShiftDownSES_shortExact S.X₃
-  let Φ := fromDimensionShiftDownSES hS hs
+  have := hS.mono_f
+  -- `(𝟙 S.X₃).hom a` is `a` by definition, so `hs` is the lifting condition for `𝟙 S.X₃`.
+  let Φ : ShortComplex.mk (dimensionShiftDownι S.X₃) (indBotCounit S.X₃)
+      (dimensionShiftDownι_comp_indBotCounit S.X₃) ⟶ S :=
+    hS.exact.fromDimensionShiftDownSES (𝟙 S.X₃) hs
   -- The connecting maps of the dimension-shifting sequence and of `S`, and of their tensor
   -- products with `M`, are related through `Φ`, which is the identity on the last terms.
   let Ψ : (dimensionShiftDownSES S.X₃).map (tensorLeft M) ⟶ S.map (tensorLeft M) :=
     (tensorLeft M).mapShortComplex.map Φ
-  -- `Φ.τ₃` is the identity by construction.
+  have e : Φ.τ₃ = 𝟙 S.X₃ := hS.exact.fromDimensionShiftDownSES_τ₃ (𝟙 S.X₃) hs
   have e₁ : (tateCohomologyFunctor q).map Φ.τ₃ = 𝟙 _ :=
-    (tateCohomologyFunctor q).map_id _
+    (congrArg (tateCohomologyFunctor q).map e).trans ((tateCohomologyFunctor q).map_id _)
+  -- `Ψ.τ₃` is `M ◁ Φ.τ₃` by definition of `tensorLeft`.
   have e₂ : (tateCohomologyFunctor n).map Ψ.τ₃ = 𝟙 _ :=
-    (congrArg (tateCohomologyFunctor n).map ((tensorLeft M).map_id S.X₃)).trans
-      ((tateCohomologyFunctor n).map_id _)
+    (congrArg (tateCohomologyFunctor n).map ((congrArg (tensorLeft M).map e).trans
+      ((tensorLeft M).map_id S.X₃))).trans ((tateCohomologyFunctor n).map_id _)
   have h₁ := _root_.TateCohomology.δ_naturality hD hS Φ q
   have h₂ := _root_.TateCohomology.δ_naturality
     (dimensionShiftDownSES_tensorLeft_shortExact S.X₃ M) hMS Ψ n
@@ -373,6 +367,8 @@ private theorem δ_comp_δ_tensor {S T : ShortComplex (Rep k G)} (hS : S.ShortEx
     (Rep.shortExact_map_tensorRight_of_leftInverse hS.exact T.X₃ hr) n
   exact ConcreteCategory.congr_hom key c
 
+section FirstVariable
+
 variable {S : ShortComplex (Rep k G)} (hS : S.ShortExact) {r : S.X₂.V →ₗ[k] S.X₁.V}
   (hr : Function.LeftInverse r S.f.hom)
 include hS hr
@@ -475,5 +471,69 @@ theorem δ_cup_of_leftInverse (N : Rep k G) {p q n : ℤ} (h : p + q = n)
     | succ m ih =>
       exact δ_cup_of_leftInverse_of_add_one hS hr N (Int.negSucc_lt_zero _) h x
         (ih (dimensionShiftDown N) (by omega)) y
+
+end FirstVariable
+
+/-! ### Pairings of short exact sequences -/
+
+/- Proof of `δ_map_cup`, for a class `x` in the cohomology of the last term of `T`. By
+`exists_projective_map_eq`, `x` is the image of a class `y` under a morphism `m : M ⟶ T.X₃` from a
+representation `M` which is projective over `k`. Hence `m` lifts `k`-linearly to `T.X₂`, and the
+downward dimension-shifting sequence of `M`, which splits `k`-linearly, maps to `T` with last map
+`m`. The rule for `y` is `δ_cup_of_leftInverse`, and the rule for `x` follows by naturality. -/
+
+/-- **The cup product and connecting maps for a pairing of short exact sequences.** Let `T` and `U`
+be short exact sequences and `ψᵢ : Tᵢ ⊗ H ⟶ Uᵢ` a morphism of sequences. Then
+`δ (ψ₃ (x ∪ β)) = ψ₁ (δ x ∪ β)` for `x` and `β` of any degrees. The sequence `T` need not split
+over `k`, and `T ⊗ H` need not be exact. -/
+theorem δ_map_cup {T U : ShortComplex (Rep k G)} (hT : T.ShortExact) (hU : U.ShortExact)
+    {H : Rep k G} {ψ₁ : T.X₁ ⊗ H ⟶ U.X₁} {ψ₂ : T.X₂ ⊗ H ⟶ U.X₂} {ψ₃ : T.X₃ ⊗ H ⟶ U.X₃}
+    (c₁ : T.f ▷ H ≫ ψ₂ = ψ₁ ≫ U.f) (c₂ : T.g ▷ H ≫ ψ₃ = ψ₂ ≫ U.g) {p q n : ℤ} (h : p + q = n)
+    (x : tateCohomology T.X₃ p) (β : tateCohomology H q) :
+    _root_.TateCohomology.δ hU n ((tateCohomologyFunctor n).map ψ₃ (cup T.X₃ H p q n h x β)) =
+      (tateCohomologyFunctor (n + 1)).map ψ₁
+        (cup T.X₁ H (p + 1) q (n + 1) (by omega) (_root_.TateCohomology.δ hT p x) β) := by
+  obtain ⟨M, hM, m, y, rfl⟩ := exists_projective_map_eq p T.X₃ x
+  have hD := dimensionShiftDownSES_shortExact M
+  have := hD.mono_f
+  have := hD.epi_g
+  obtain ⟨r, hr, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse
+    (rightInverse_indBotCounit M)
+  obtain ⟨Θ, rfl⟩ := hT.exists_dimensionShiftDownSES_hom_τ₃_eq m
+  have hDH := shortExact_map_tensorRight_of_leftInverse hD.exact H hr
+  -- `tensorRight H` acts on a morphism `f` by `f ▷ H`, by definition.
+  let ψ : T.map (tensorRight H) ⟶ U := ShortComplex.homMk ψ₁ ψ₂ ψ₃ c₁.symm c₂.symm
+  let Φ : (dimensionShiftDownSES M).map (tensorRight H) ⟶ U :=
+    (tensorRight H).mapShortComplex.map Θ ≫ ψ
+  have e₁ := ConcreteCategory.congr_hom (_root_.TateCohomology.δ_naturality hD hT Θ p) y
+  have e₂ := ConcreteCategory.congr_hom (_root_.TateCohomology.δ_naturality hDH hU Φ n)
+    (cup M H p q n h y β)
+  rw [ModuleCat.comp_apply, ModuleCat.comp_apply] at e₁ e₂
+  have e₃ : (tateCohomologyFunctor n).map Φ.τ₃ (cup M H p q n h y β) =
+      (tateCohomologyFunctor n).map ψ₃
+        (cup T.X₃ H p q n h ((tateCohomologyFunctor p).map Θ.τ₃ y) β) := by
+    rw [cup_map_left, ← ModuleCat.comp_apply, ← Functor.map_comp]
+    -- `Φ.τ₃` is `Θ.τ₃ ▷ H ≫ ψ₃` by definition of `Φ`.
+    rfl
+  have e₄ (z : tateCohomology (dimensionShiftDown M) (p + 1)) :
+      (tateCohomologyFunctor (n + 1)).map Φ.τ₁ (cup _ H (p + 1) q (n + 1) (by omega) z β) =
+      (tateCohomologyFunctor (n + 1)).map ψ₁ (cup T.X₁ H (p + 1) q (n + 1) (by omega)
+        ((tateCohomologyFunctor (p + 1)).map Θ.τ₁ z) β) := by
+    rw [cup_map_left, ← ModuleCat.comp_apply, ← Functor.map_comp]
+    -- `Φ.τ₁` is `Θ.τ₁ ▷ H ≫ ψ₁` by definition of `Φ`.
+    rfl
+  calc
+    _ = _root_.TateCohomology.δ hU n
+        ((tateCohomologyFunctor n).map Φ.τ₃ (cup M H p q n h y β)) := congrArg _ e₃.symm
+    _ = (tateCohomologyFunctor (n + 1)).map Φ.τ₁
+        (_root_.TateCohomology.δ hDH n (cup M H p q n h y β)) := e₂.symm
+    _ = (tateCohomologyFunctor (n + 1)).map Φ.τ₁
+        (cup (dimensionShiftDown M) H (p + 1) q (n + 1) (by omega)
+          (_root_.TateCohomology.δ hD p y) β) :=
+      congrArg _ (δ_cup_of_leftInverse hD hr H h y β)
+    _ = (tateCohomologyFunctor (n + 1)).map ψ₁ (cup T.X₁ H (p + 1) q (n + 1) (by omega)
+        ((tateCohomologyFunctor (p + 1)).map Θ.τ₁ (_root_.TateCohomology.δ hD p y)) β) := e₄ _
+    _ = _ := congrArg (fun z ↦ (tateCohomologyFunctor (n + 1)).map ψ₁
+      (cup T.X₁ H (p + 1) q (n + 1) (by omega) z β)) e₁
 
 end TauCeti.TateCohomology
