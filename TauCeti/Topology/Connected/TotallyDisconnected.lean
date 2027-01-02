@@ -6,24 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.Faithful
+public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.Separation.Basic
+import Mathlib.Topology.Separation.Connected
+import Mathlib.Topology.Separation.Regular
 
 /-!
 # Total disconnectedness of discrete sets and of a universe lift
 
 A discrete set is totally disconnected, since a preconnected discrete set has at most one point.
 So is the image of a compact totally disconnected set under a map to a Hausdorff space that is
-continuous and injective on it (`IsTotallyDisconnected.image_of_injOn`).
+continuous and injective on it (`IsTotallyDisconnected.image_of_injOn`). A compact totally
+disconnected set can be split into a part close to a given point and the rest
+(`IsTotallyDisconnected.exists_isCompact_isClosed_disjoint`).
 In a `T₁` space every finite set is discrete (`Set.Finite.isDiscrete`), which is how a finite
 ω-limit set is shown to be a single point. Likewise a continuous map from a preconnected space to a
 discrete space is constant, so it is the constant map at its limit along any nontrivial filter
 (`Continuous.eq_const_of_tendsto`). On a locally connected space, a function that is continuous near
 a point with values in a totally disconnected space is constant near that point
-(`ContinuousOn.eventually_eq_of_locallyConnectedSpace`). Two functions to a totally disconnected
-space, each continuous on one of two open sets covering a preconnected set, take one and the same
-value there if they agree on the overlap (`IsPreconnected.eq_of_eqOn_inter`). In a totally
+(`ContinuousOn.eventually_eq_of_locallyConnectedSpace`). So a function on a product `X × Y`, with
+`Y` locally connected, that is continuous in the second variable near a point does not depend on
+that variable near the point (`Filter.Eventually.eventually_eq_of_continuousAt_prodMk`), and its
+continuity is continuity in the first variable
+(`Filter.Eventually.eventually_continuousAt_prodMk_iff`). Two functions to a totally disconnected
+space, each continuous on one of two open sets covering a preconnected set, are constant there, with
+the same value, if they agree on the overlap (`IsPreconnected.exists_eqOn_const_of_eqOn_inter`,
+`IsPreconnected.eq_of_eqOn_inter`). So, if the space is a group with continuous subtraction, two
+solutions `(a, b)` of the equation `b = a + g` on the overlap, with `a` continuous on the first open
+set and `b` continuous on the second, differ by a constant
+(`IsPreconnected.exists_eq_add_of_eq_add`). In a totally
 disconnected space every connected component is a single point, so the projection to the connected
 components is injective (`ConnectedComponents.mk_injective`). A space that acts faithfully on a
 totally disconnected space with continuous orbit maps is totally disconnected
@@ -60,6 +73,36 @@ theorem IsTotallyDisconnected.image_of_injOn {X Y : Type*} [TopologicalSpace X]
     hinj.injective).isEmbedding).isTotallyDisconnected_range]
   infer_instance
 
+open Topology in
+/-- **Splitting a compact totally disconnected set.** In an `R₁` space, for example in a topological
+group, a compact totally disconnected set `K` is covered by two disjoint closed compact sets, one of
+which is contained in a given neighbourhood of a given point of `K`. -/
+theorem IsTotallyDisconnected.exists_isCompact_isClosed_disjoint {X : Type*} [TopologicalSpace X]
+    [R1Space X] {K : Set X} (hKd : IsTotallyDisconnected K) (hK : IsCompact K) {x : X} (hx : x ∈ K)
+    {A : Set X} (hA : A ∈ 𝓝 x) :
+    ∃ B B' : Set X, (IsCompact B ∧ IsClosed B) ∧ (IsCompact B' ∧ IsClosed B') ∧ Disjoint B B' ∧
+      K ⊆ B ∪ B' ∧ x ∈ B ∧ B ⊆ A := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : TotallyDisconnectedSpace K := totallyDisconnectedSpace_subtype_iff.2 hKd
+  obtain ⟨S, hS, hxS, hSA⟩ := exists_isClopen_mem_of_isOpen
+    (isOpen_interior.preimage continuous_subtypeVal) (x := (⟨x, hx⟩ : K))
+    (mem_interior_iff_mem_nhds.2 hA)
+  have hS₁ := hS.isClosed.isCompact.image continuous_subtypeVal
+  have hS₂ := hS.compl.isClosed.isCompact.image continuous_subtypeVal
+  refine ⟨_, _, ⟨hS₁.closure, isClosed_closure⟩, ⟨hS₂.closure, isClosed_closure⟩,
+    Set.disjoint_left.2 fun y hy hy' ↦ ?_, fun y hy ↦ ?_, subset_closure ⟨_, hxS, rfl⟩,
+    fun y hy ↦ ?_⟩
+  · simp only [hS₁.closure_eq_biUnion_inseparable, hS₂.closure_eq_biUnion_inseparable,
+      Set.mem_iUnion₂] at hy hy'
+    obtain ⟨_, ⟨a, ha, rfl⟩, h⟩ := hy
+    obtain ⟨_, ⟨b, hb, rfl⟩, h'⟩ := hy'
+    exact hb (Topology.IsInducing.subtypeVal.inseparable_iff.1 (h.trans h'.symm) |>.eq ▸ ha)
+  · by_cases h : ⟨y, hy⟩ ∈ S
+    exacts [.inl (subset_closure ⟨_, h, rfl⟩), .inr (subset_closure ⟨_, h, rfl⟩)]
+  · simp only [hS₁.closure_eq_biUnion_inseparable, Set.mem_iUnion₂] at hy
+    obtain ⟨_, ⟨a, ha, rfl⟩, h⟩ := hy
+    exact interior_subset ((h.mem_open_iff isOpen_interior).1 (hSA ha))
+
 open Filter Topology in
 /-- **A continuous map from a preconnected space to a discrete space is constant at its limit.** If
 it tends to `x` along a nontrivial filter, then it is the constant map at `x`. -/
@@ -80,6 +123,59 @@ theorem ContinuousOn.eventually_eq_of_locallyConnectedSpace {X Y : Type*} [Topol
     (hf.mono (connectedComponentIn_subset s x))).subsingleton (Set.mem_image_of_mem f hy)
       (Set.mem_image_of_mem f (mem_connectedComponentIn (mem_of_mem_nhds hs)))
 
+section Prod
+
+open Set Topology
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+  [LocallyConnectedSpace Y] [TotallyDisconnectedSpace Z] {f : X × Y → Z} {x : X} {y : Y}
+
+/-- Let `Y` be locally connected and `Z` totally disconnected. If a function `f : X × Y → Z` is
+continuous in the second variable at every point near `(x, y)`, then near `(x, y)` it does not
+depend on the second variable. -/
+theorem Filter.Eventually.eventually_eq_of_continuousAt_prodMk
+    (hf : ∀ᶠ p : X × Y in 𝓝 (x, y), ContinuousAt (fun y' ↦ f (p.fst, y')) p.snd) :
+    ∀ᶠ p : X × Y in 𝓝 (x, y), f p = f (p.fst, y) := by
+  rw [nhds_prod_eq, Filter.eventually_prod_iff] at hf
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ := hf
+  filter_upwards [hP.prodMk_nhds (connectedComponentIn_mem_nhds hQ)] with ⟨x', y'⟩ ⟨hx', hy'⟩
+  exact (isPreconnected_connectedComponentIn.image (fun w ↦ f (x', w)) fun w hw ↦
+    (hPQ hx' (connectedComponentIn_subset _ _ hw)).continuousWithinAt).subsingleton
+      (mem_image_of_mem _ hy') (mem_image_of_mem _ (mem_connectedComponentIn hQ.self_of_nhds))
+
+/-- Let `Y` be locally connected and `Z` totally disconnected. If a function `f : X × Y → Z` is
+continuous in the second variable at every point near `(x, y)`, then for `y'` near `y` it is
+continuous at `(x, y')` if and only if it is continuous in the first variable at `(x, y)`. -/
+theorem Filter.Eventually.eventually_continuousAt_prodMk_iff
+    (hf : ∀ᶠ p : X × Y in 𝓝 (x, y), ContinuousAt (fun y' ↦ f (p.fst, y')) p.snd) :
+    ∀ᶠ y' in 𝓝 y, ContinuousAt f (x, y') ↔ ContinuousAt (fun x' ↦ f (x', y)) x := by
+  filter_upwards [(Continuous.prodMk_right x).continuousAt.eventually
+    hf.eventually_eq_of_continuousAt_prodMk.eventually_nhds] with y' hy'
+  exact (continuousAt_congr hy').trans
+    ⟨fun h ↦ h.comp (f := fun x' ↦ (x', y')) (by fun_prop), fun h ↦ h.fst'⟩
+
+end Prod
+
+open Set in
+/-- Let two open sets `U` and `V` cover a preconnected set `s`, and let `f` and `g` be functions to
+a nonempty totally disconnected space, continuous on `s ∩ U` and on `s ∩ V` respectively, that agree
+on `s ∩ (U ∩ V)`. Then `f` on `s ∩ U` and `g` on `s ∩ V` are constant, with the same value. -/
+theorem IsPreconnected.exists_eqOn_const_of_eqOn_inter {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [TotallyDisconnectedSpace Y] [Nonempty Y] {s U V : Set X}
+    (hs : IsPreconnected s) (hU : IsOpen U) (hV : IsOpen V) (hsUV : s ⊆ U ∪ V) {f g : X → Y}
+    (hf : ContinuousOn f (s ∩ U)) (hg : ContinuousOn g (s ∩ V)) (hfg : EqOn f g (s ∩ (U ∩ V))) :
+    ∃ c, EqOn f (Function.const X c) (s ∩ U) ∧ EqOn g (Function.const X c) (s ∩ V) := by
+  classical
+  -- The function equal to `f` on `U` and to `g` off `U` is continuous on `s`.
+  have hfU : EqOn (U.piecewise f g) f (s ∩ U) := (piecewise_eqOn U f g).mono inter_subset_right
+  have hgV : EqOn (U.piecewise f g) g (s ∩ V) :=
+    (eqOn_piecewise U).2 ⟨fun z hz ↦ hfg ⟨hz.1.1, hz.2, hz.1.2⟩, eqOn_refl _ _⟩
+  have hcont : ContinuousOn (U.piecewise f g) s := continuousOn_of_locally_continuousOn fun z hz ↦
+    (hsUV hz).elim (fun hzU ↦ ⟨U, hU, hzU, hf.congr hfU⟩) fun hzV ↦ ⟨V, hV, hzV, hg.congr hgV⟩
+  obtain ⟨c, hc⟩ := Function.isConstOn_iff_exists_eqOn_const.1 <|
+    subsingleton_image_iff.1 (hs.image _ hcont).subsingleton
+  exact ⟨c, hfU.symm.trans (hc.mono inter_subset_left), hgV.symm.trans (hc.mono inter_subset_left)⟩
+
 open Set in
 /-- Let two open sets `U` and `V` cover a preconnected set `s`, and let `f` and `g` be functions to
 a totally disconnected space, continuous on `s ∩ U` and on `s ∩ V` respectively, that agree on
@@ -88,18 +184,34 @@ theorem IsPreconnected.eq_of_eqOn_inter {X Y : Type*} [TopologicalSpace X] [Topo
     [TotallyDisconnectedSpace Y] {s U V : Set X} (hs : IsPreconnected s) (hU : IsOpen U)
     (hV : IsOpen V) (hsUV : s ⊆ U ∪ V) {f g : X → Y} (hf : ContinuousOn f (s ∩ U))
     (hg : ContinuousOn g (s ∩ V)) (hfg : EqOn f g (s ∩ (U ∩ V))) {x y : X} (hx : x ∈ s ∩ U)
-    (hy : y ∈ s ∩ V) : f x = g y := by
-  classical
-  -- The function equal to `f` on `U` and to `g` off `U` is continuous on `s`.
-  have hfU : EqOn (U.piecewise f g) f (s ∩ U) := fun z hz ↦ piecewise_eq_of_mem _ _ _ hz.2
-  have hgV : EqOn (U.piecewise f g) g (s ∩ V) := fun z hz ↦ by
-    by_cases hzU : z ∈ U
-    · rw [piecewise_eq_of_mem _ _ _ hzU, hfg ⟨hz.1, hzU, hz.2⟩]
-    · exact piecewise_eq_of_notMem _ _ _ hzU
-  have hcont : ContinuousOn (U.piecewise f g) s := continuousOn_of_locally_continuousOn fun z hz ↦
-    (hsUV hz).elim (fun hzU ↦ ⟨U, hU, hzU, hf.congr hfU⟩) fun hzV ↦ ⟨V, hV, hzV, hg.congr hgV⟩
-  rw [← hfU hx, ← hgV hy]
-  exact (hs.image _ hcont).subsingleton (mem_image_of_mem _ hx.1) (mem_image_of_mem _ hy.1)
+    (hy : y ∈ s ∩ V) : f x = g y :=
+  have : Nonempty Y := ⟨f x⟩
+  have ⟨_, hfc, hgc⟩ := hs.exists_eqOn_const_of_eqOn_inter hU hV hsUV hf hg hfg
+  (hfc hx).trans (hgc hy).symm
+
+open Set in
+/-- Let two open sets `U` and `V` cover a preconnected set `s`, and let `g` be a function to a
+totally disconnected group with continuous division. If `b = a * g` and `b' = a' * g` on
+`s ∩ (U ∩ V)`, where `a` and `a'` are continuous on `s ∩ U` and `b` and `b'` are continuous on
+`s ∩ V`, then there is a constant `c` with `a = c * a'` on `s ∩ U` and `b = c * b'` on `s ∩ V`. The
+group need not be commutative, and `g` need not be continuous. -/
+@[to_additive
+/-- **Two solutions of a cocycle on a preconnected set differ by a constant.** Let two open sets `U`
+and `V` cover a preconnected set `s`, and let `g` be a function to a totally disconnected group with
+continuous subtraction. If `b = a + g` and `b' = a' + g` on `s ∩ (U ∩ V)`, where `a` and `a'` are
+continuous on `s ∩ U` and `b` and `b'` are continuous on `s ∩ V`, then there is a constant `c` with
+`a = c + a'` on `s ∩ U` and `b = c + b'` on `s ∩ V`. The group need not be commutative, and `g` need
+not be continuous. -/]
+theorem IsPreconnected.exists_eq_mul_of_eq_mul {X G : Type*} [TopologicalSpace X] [Group G]
+    [TopologicalSpace G] [ContinuousDiv G] [TotallyDisconnectedSpace G] {s U V : Set X}
+    (hs : IsPreconnected s) (hU : IsOpen U) (hV : IsOpen V) (hsUV : s ⊆ U ∪ V)
+    {g a b a' b' : X → G} (ha : ContinuousOn a (s ∩ U)) (hb : ContinuousOn b (s ∩ V))
+    (ha' : ContinuousOn a' (s ∩ U)) (hb' : ContinuousOn b' (s ∩ V))
+    (hab : ∀ x ∈ s ∩ (U ∩ V), b x = a x * g x) (hab' : ∀ x ∈ s ∩ (U ∩ V), b' x = a' x * g x) :
+    ∃ c, (∀ x ∈ s ∩ U, a x = c * a' x) ∧ ∀ x ∈ s ∩ V, b x = c * b' x := by
+  obtain ⟨c, hcU, hcV⟩ := hs.exists_eqOn_const_of_eqOn_inter hU hV hsUV (ha.fun_div' ha')
+    (hb.fun_div' hb') fun x hx ↦ by rw [hab x hx, hab' x hx, mul_div_mul_right_eq_div]
+  exact ⟨c, fun x hx ↦ div_eq_iff_eq_mul.1 (hcU hx), fun x hx ↦ div_eq_iff_eq_mul.1 (hcV hx)⟩
 
 /-- On a totally disconnected space every connected component is a single point, so the projection
 to the connected components is injective. -/

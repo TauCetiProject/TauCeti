@@ -23,6 +23,8 @@ action of `O(2)` is smooth, with differential the action of `Lie O(2) ⊆ 𝔤�
   which `H_c` acts by the weight.
 * `TauCeti.GKModule.weightVector_mem_compactWeightSpace_discreteSeriesGKModule`: `v_ℓ` has compact
   weight `ℓ`.
+* `TauCeti.GKModule.finrank_compactWeightSpace_discreteSeriesGKModule`: the compact weights have
+  multiplicity one.
 
 ## References
 
@@ -59,5 +61,15 @@ theorem GKModule.weightVector_mem_compactWeightSpace_discreteSeriesGKModule {k :
     (⟨CompactWeightModule.weightVector (k : ℂ) μ ℓ, weightVector_mem_discreteSeries hℓ⟩ :
       discreteSeries k μ) ∈ (discreteSeriesGKModule k μ).compactWeightSpace ℓ :=
   CompactWeightModule.weightVector_mem_compactWeightSpace (δ := 0) (by simp) _
+
+/-- **The compact weights of `D_k(μ)` have multiplicity one**, and they are the integers `ℓ` with
+`|ℓ| ≥ k` and `ℓ ≡ k mod 2`. -/
+theorem GKModule.finrank_compactWeightSpace_discreteSeriesGKModule (k : ℕ) (μ : ℂ) (ℓ : ℤ)
+    [Decidable (ℓ ∈ discreteSeriesWeights k)] :
+    Module.finrank ℂ ((discreteSeriesGKModule k μ).compactWeightSpace ℓ) =
+      if ℓ ∈ discreteSeriesWeights k then 1 else 0 := by
+  classical
+  rw [CompactWeightModule.finrank_compactWeightSpace (δ := 0) (by simp)]
+  simp only [weightVector_mem_discreteSeries_iff]
 
 end TauCeti

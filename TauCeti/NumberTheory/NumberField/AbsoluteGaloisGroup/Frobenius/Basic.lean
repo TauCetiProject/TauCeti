@@ -31,8 +31,8 @@ vocabulary, with no topology on `O` in the statements.
   then an arithmetic Frobenius at `Q` exists, the closure of the subgroup it generates together with
   `I_Q` generates `D_Q`, and its image topologically generates `D_Q ⧸ I_Q`
   (`dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime`).
-* Arithmetic Frobenius elements transport along any ring automorphism `c` of `F^alg` restricting to
-  an automorphism `τ` of `F` (`IsArithFrobAtIntegralPrime.algAutCongr`).
+* Arithmetic Frobenius elements transport along any ring isomorphism `c : F^alg ≃+* F'^alg`
+  restricting to an isomorphism `τ : F ≃+* F'` (`IsArithFrobAtIntegralPrime.algAutCongr`).
 * `D_Q / I_Q ≃* Aut((O ⧸ Q)/(𝓞 F ⧸ P))`. For `Q` maximal, `O ⧸ Q` is an algebraic closure of
   `𝓞 F ⧸ P`, and a Galois extension of it when `𝓞 F ⧸ P` is perfect; so `D_Q / I_Q` is the
   absolute Galois group `Gal(k_v^alg / k_v)` of the residue field of the place `v` below `Q`.
@@ -68,6 +68,8 @@ of `O`.
   a prime above a given prime of `𝓞 F` with finite residue ring and a Frobenius at that prime.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
+* `TauCeti.GaloisRep.apply_mem_zpowers_of_mem_decompositionGroup`: a homomorphism out of `G_F`
+  with open kernel and trivial on `I_Q` sends `D_Q` into the powers of the image of a Frobenius.
 * `TauCeti.GaloisRep.exists_apply_eq_conj_of_inertiaGroup_le_ker`: a homomorphism out of `G_F` that
   is trivial on inertia above `v` takes conjugate values at the arithmetic Frobenius lifts above
   `v`.
@@ -168,6 +170,19 @@ theorem topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup
     {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) :
     (Subgroup.zpowers σ).topologicalClosure ⊔ inertiaGroup F Q = decompositionGroup F Q :=
   Ideal.topologicalClosure_zpowers_sup_inertia_eq_stabilizer_of_isArithFrobAt Q hσ
+
+/-- **An unramified homomorphism with open kernel sends `D_Q` into the powers of a Frobenius.** Let
+`φ` be a homomorphism out of `G_F` with open kernel, trivial on the inertia group `I_Q` at a prime
+`Q` of `O`, and let `σ` be an arithmetic Frobenius at `Q`. Then `φ` sends every element of the
+decomposition group `D_Q` to an integer power of `φ σ`. -/
+theorem apply_mem_zpowers_of_mem_decompositionGroup {H : Type*} [Group H]
+    {φ : Field.absoluteGaloisGroup F →* H}
+    (hφ : IsOpen (φ.ker : Set (Field.absoluteGaloisGroup F)))
+    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime]
+    (hI : inertiaGroup F Q ≤ φ.ker) {σ : Field.absoluteGaloisGroup F}
+    (hσ : IsArithFrobAtIntegralPrime σ Q) {τ : Field.absoluteGaloisGroup F}
+    (hτ : τ ∈ decompositionGroup F Q) : φ τ ∈ Subgroup.zpowers (φ σ) :=
+  Ideal.apply_mem_zpowers_of_mem_stabilizer_of_isArithFrobAt hφ Q hI hσ hτ
 
 /-- **Frobenius lifts at an unramified place have conjugate images.** Let `Q` and `Q'` be primes of
 `O` above the finite place `v` and let `φ` be a homomorphism out of `G_F` that is trivial on the
@@ -298,40 +313,32 @@ theorem IsArithFrobAtIntegralPrime.not_inv [Q.IsMaximal] (hσ : IsArithFrobAtInt
   haveI := (isAlgClosure_quotient (Q.under (𝓞 F)) Q).isAlgClosed
   IsArithFrobAt.not_inv hσ
 
-/-- **Arithmetic Frobenius transports along a ring automorphism.** Let `c` be a ring automorphism of
-`E^alg` restricting to `τ : E ≃+* E`, `Q` an ideal of `integralClosure (𝓞 E) E^alg`, and `Q'` the
-image of `Q` under `c`. Then `τ.algAutCongr c hc φ` is an arithmetic Frobenius at `Q'` whenever
-`φ` is an arithmetic Frobenius at `Q`. -/
-theorem IsArithFrobAtIntegralPrime.algAutCongr {E : Type*} [Field E]
-    {c : AlgebraicClosure E ≃+* AlgebraicClosure E} {τ : E ≃+* E}
+/-- **Arithmetic Frobenius transports along a ring isomorphism.** Let `c : E^alg ≃+* E'^alg`
+restrict to `τ : E ≃+* E'`, let `Q` be an ideal of `integralClosure (𝓞 E) E^alg`, and let `Q'` be
+its image under `c` in `integralClosure (𝓞 E') E'^alg`. Then the conjugate `τ.algAutCongr c hc φ` is
+an arithmetic Frobenius at `Q'` whenever `φ` is an arithmetic Frobenius at `Q`. -/
+theorem IsArithFrobAtIntegralPrime.algAutCongr {E E' : Type*} [Field E] [Field E']
+    {c : AlgebraicClosure E ≃+* AlgebraicClosure E'} {τ : E ≃+* E'}
     (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
-      algebraMap E (AlgebraicClosure E) (τ x))
+      algebraMap E' (AlgebraicClosure E') (τ x))
     {Q : Ideal (integralClosure (𝓞 E) (AlgebraicClosure E))}
     {φ : Field.absoluteGaloisGroup E} (hφ : IsArithFrobAtIntegralPrime φ Q) :
-    IsArithFrobAtIntegralPrime (τ.algAutCongr c hc φ)
-      (Q.map (c.integralClosureRingEquiv E).toRingHom) := by
-  set cO := c.integralClosureRingEquiv E
-  set Q' := Q.map cO.toRingHom
-  have hcard : Nat.card (𝓞 E ⧸ Q'.under (𝓞 E)) = Nat.card (𝓞 E ⧸ Q.under (𝓞 E)) := by
-    rw [RingEquiv.under_map_integralClosureRingEquiv hc Q]
-    exact Nat.card_congr
-      (Ideal.quotientEquiv (Q.under (𝓞 E)) _ (RingOfIntegers.mapRingEquiv τ) rfl).symm.toEquiv
+    IsArithFrobAtIntegralPrime (F := E') (τ.algAutCongr c hc φ)
+      (Q.map (c.integralClosureRingEquiv (𝓞 E) (𝓞 E') :
+        integralClosure (𝓞 E) (AlgebraicClosure E) →+*
+          integralClosure (𝓞 E') (AlgebraicClosure E'))) := by
+  have hc' := RingEquiv.apply_algebraMap_ringOfIntegers_of_compat hc
+  rw [← RingEquiv.mapIntegralClosure_eq_integralClosureRingEquiv _ c hc']
+  -- `G_E` is a plain definition, so the lemmas about the action of `Gal(E^alg/E)` need `φ` retyped.
   let φe : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E := φ
-  intro y
-  obtain ⟨x, rfl⟩ := cO.surjective y
-  have hsmul : MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
-      (τ.algAutCongr c hc φe) (cO x) = cO (MulSemiringAction.toAlgHom (𝓞 E)
-        (integralClosure (𝓞 E) (AlgebraicClosure E)) φe x) := by
-    apply Subtype.ext
-    simp only [cO, MulSemiringAction.toAlgHom_apply, integralClosure.coe_smul, AlgEquiv.smul_def,
-      RingEquiv.coe_integralClosureRingEquiv]
-    exact (τ.semiconj_algAutCongr c hc φe x.val).symm
-  rw [hcard]
-  have hmem : cO (MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E))
-      φe x - x ^ Nat.card (𝓞 E ⧸ Q.under (𝓞 E))) ∈ Q' :=
-    Ideal.mem_map_of_mem cO.toRingHom (hφ x)
-  rw [map_sub, map_pow, ← hsmul] at hmem
-  exact hmem
+  have hsemi : Function.Semiconj (RingEquiv.mapIntegralClosure _ c hc')
+      (MulSemiringAction.toAlgHom (𝓞 E) (integralClosure (𝓞 E) (AlgebraicClosure E)) φe)
+      (MulSemiringAction.toAlgHom (𝓞 E') (integralClosure (𝓞 E') (AlgebraicClosure E'))
+        (τ.algAutCongr c hc φe)) := fun x ↦ Subtype.ext <| by
+    simp only [MulSemiringAction.toAlgHom_apply, integralClosure.coe_smul, AlgEquiv.smul_def,
+      RingEquiv.coe_mapIntegralClosure]
+    exact τ.semiconj_algAutCongr c hc φe x
+  exact hφ.map_ringEquiv _ _ (RingEquiv.algebraMap_comp_mapIntegralClosure _ c hc') hsemi
 
 /-- **The image of an arithmetic Frobenius topologically generates `D_Q ⧸ I_Q`.** -/
 theorem dense_zpowers_quotientMk_of_isArithFrobAtIntegralPrime {E : Type*} [Field E]

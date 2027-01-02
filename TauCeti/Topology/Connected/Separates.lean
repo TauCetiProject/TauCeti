@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Connected.LocallyConnected
-public import Mathlib.Topology.Connected.TotallyDisconnected
+public import Mathlib.Topology.Connected.LocallyPathConnected
 import TauCeti.Topology.Connected.Complement
 
 /-!
@@ -36,8 +35,12 @@ component is contained in the intersection of the clopen sets containing it, and
 * `Set.Separates.separates_or_separates`: if a set separates `p` from `q`, it separates every point
   outside it from `p` or from `q`.
 * `Set.Separates.preimage`: separation pulls back along continuous maps.
+* `IsClosedMap.separates_of_preimage`: separation descends along surjective closed maps with
+  preconnected fibres; only the fibres over the points outside the separating set matter.
 * `Set.Separates.inter_nonempty`: a preconnected set containing two points meets every set that
   separates them.
+* `IsPreconnected.setOf_separates_subset`: a preconnected set containing two points contains every
+  point that separates them.
 * `IsPreconnected.subset_left_of_subset_union_of_disjoint_closure`: a preconnected subset of the
   union of two separated sets lies in the one that it meets.
 * `IsPreconnected.union_subset_of_compl_eq_union`: comparison of the sides of two sets that cut a
@@ -49,6 +52,12 @@ component is contained in the intersection of the clopen sets containing it, and
   different components of its complement;
   `IsClosed.separates_iff_notMem_connectedComponentIn` is the case of a closed set in a locally
   connected space.
+* `Set.Separates.not_joinedIn`: no path in the complement of a set joins two points that the set
+  separates.
+* `Set.separates_iff_not_joinedIn`: if the complement of a set is locally path-connected, the set
+  separates two points outside it if and only if no path in its complement joins them;
+  `IsClosed.separates_iff_not_joinedIn` is the case of a closed set in a locally path-connected
+  space.
 -/
 
 public section
@@ -162,7 +171,22 @@ theorem inter_nonempty (h : s.Separates p q) (hc : IsPreconnected c) (hp : p ∈
   have hcs' : c ⊆ sᶜ := fun x hx hxs ↦ hcs ⟨x, hx, hxs⟩
   exact h.notMem_connectedComponentIn (hc.subset_connectedComponentIn hp hcs' hq)
 
+/-- No path in the complement of `s` joins two points that `s` separates. -/
+theorem not_joinedIn (h : s.Separates p q) : ¬ JoinedIn sᶜ p q := by
+  rintro ⟨γ, hγ⟩
+  obtain ⟨_, ⟨t, rfl⟩, ht⟩ := h.inter_nonempty (isPreconnected_range γ.continuous)
+    γ.source_mem_range γ.target_mem_range
+  exact hγ t ht
+
 end Separates
+
+/-- A preconnected set containing two points contains every point that separates them. -/
+theorem _root_.IsPreconnected.setOf_separates_subset (hc : IsPreconnected c) (hp : p ∈ c)
+    (hq : q ∈ c) : {z | z = p ∨ z = q ∨ ({z} : Set X).Separates p q} ⊆ c := by
+  rintro z (rfl | rfl | hz)
+  · exact hp
+  · exact hq
+  · exact inter_singleton_nonempty.1 (hz.inter_nonempty hc hp hq)
 
 /-- Separation is symmetric in the two points. -/
 theorem separates_comm : s.Separates p q ↔ s.Separates q p :=
@@ -189,6 +213,14 @@ theorem separates_iff_notMem_connectedComponentIn
   exact separates_iff_exists_isClopen.2
     ⟨hp, hq, _, ha.preimage ConnectedComponents.continuous_coe, hpa, hqa⟩
 
+/-- If the subspace `sᶜ` is locally path-connected, then `s` separates two points outside it if and
+only if no path in `sᶜ` joins them. -/
+theorem separates_iff_not_joinedIn [LocallyPathConnectedSpace ↥sᶜ] (hp : p ∉ s) (hq : q ∉ s) :
+    s.Separates p q ↔ ¬ JoinedIn sᶜ p q :=
+  ⟨Separates.not_joinedIn, fun h ↦ separates_iff_exists_isClopen.2
+    ⟨hp, hq, _, .pathComponent ⟨p, hp⟩, mem_pathComponent_self _,
+      fun h' ↦ h ((joinedIn_iff_joined hp hq).2 (mem_pathComponent_iff.1 h'))⟩⟩
+
 end Set
 
 /-- If a preconnected set lies in the union of two sets `u` and `v`, neither of which meets the
@@ -201,6 +233,32 @@ theorem IsPreconnected.subset_left_of_subset_union_of_disjoint_closure {u v : Se
   have h : (u ∪ v)ᶜ.Separates p q := ⟨u, v, hpu, hqv, (compl_compl _).symm, huv, hvu⟩
   obtain ⟨x, hxs, hx⟩ := h.inter_nonempty hs hps hq
   exact hx (hsuv hxs)
+
+/-- Separation descends along a surjective closed map `f` with preconnected fibres: if `f ⁻¹' t`
+separates `p` and `q`, then `t` separates `f p` and `f q`. Instead of surjectivity and preconnected
+fibres everywhere, it is enough that the fibres over the points outside `t` are nonempty and
+preconnected. No continuity is needed; for continuous maps `Set.Separates.preimage` is the
+converse. -/
+theorem IsClosedMap.separates_of_preimage {f : X → Y} {t : Set Y} (hf : IsClosedMap f)
+    (hfib : ∀ y ∉ t, IsPreconnected (f ⁻¹' {y})) (ht : tᶜ ⊆ range f)
+    (h : (f ⁻¹' t).Separates p q) : t.Separates (f p) (f q) := by
+  -- if the closure of one side meets the other side after applying `f`, then so it does before
+  have key {u v : Set X} (huv : u ∪ v = (f ⁻¹' t)ᶜ) (hu : Disjoint (closure u) v)
+      (hv : Disjoint u (closure v)) : Disjoint (closure (f '' u)) (f '' v) := by
+    rw [disjoint_right]
+    rintro _ ⟨b, hb, rfl⟩ hbu
+    obtain ⟨a, ha, hab⟩ := hf.closure_image_subset u hbu
+    have hbt : f b ∉ t := huv.le (.inr hb)
+    have hsub : f ⁻¹' {f b} ⊆ v ∪ u := by
+      rw [union_comm, huv, ← preimage_compl]
+      exact preimage_mono (singleton_subset_iff.2 hbt)
+    exact hu.notMem_of_mem_left ha <|
+      (hfib _ hbt).subset_left_of_subset_union_of_disjoint_closure hv.symm hu.symm hsub
+        ⟨b, rfl, hb⟩ hab
+  obtain ⟨u, v, hp, hq, huv, hu, hv⟩ := h
+  refine ⟨f '' u, f '' v, mem_image_of_mem f hp, mem_image_of_mem f hq, ?_, key huv hu hv,
+    (key (union_comm u v ▸ huv) hv.symm hu.symm).symm⟩
+  rw [← image_union, huv, ← preimage_compl, image_preimage_eq_of_subset ht]
 
 /-- **Comparison of sides.** In a preconnected space let the complement of a preconnected set `c` be
 the union of two sets `a` and `b`, neither of which meets the closure of the other, and let the
@@ -254,6 +312,13 @@ theorem IsClosed.separates_iff_notMem_connectedComponentIn [LocallyConnectedSpac
     s.Separates p q ↔ q ∉ connectedComponentIn sᶜ p :=
   have := hs.isOpen_compl.locallyConnectedSpace
   Set.separates_iff_notMem_connectedComponentIn hp hq
+
+/-- In a locally path-connected space, a closed set separates two points outside it if and only if
+no path in its complement joins them. -/
+theorem IsClosed.separates_iff_not_joinedIn [LocallyPathConnectedSpace X] (hs : IsClosed s)
+    (hp : p ∉ s) (hq : q ∉ s) : s.Separates p q ↔ ¬ JoinedIn sᶜ p q :=
+  have := hs.isOpen_compl.locallyPathConnectedSpace
+  Set.separates_iff_not_joinedIn hp hq
 
 namespace TauCeti
 

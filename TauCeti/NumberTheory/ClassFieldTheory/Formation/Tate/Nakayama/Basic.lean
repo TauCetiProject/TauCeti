@@ -72,19 +72,9 @@ theorem cup_fundamentalClass_bijective_of_lTensor_injective (cf : ClassFormation
   rw [L.tateHIsoH_def]
   apply TateCohomology.cup_bijective_of_forall_isPGroup_of_lTensor_injective
     M (L.rep F) (cf.fundamentalClass L) _ _ _ hM
-  · intro p _ H _
-    rw [← L.range_galHom_subgroupRestriction H]
-    have := cf.h1_subgroupLayer L H
-    exact (ModuleCat.isZero_of_subsingleton _).of_iso
-      ((L.subgroupRestriction H).cohomologyRangeIso F 1).symm
-  · intro p _ H _ x
-    exact cf.fundamentalClass_res_generates L H x
-  · intro p _ H _
-    rw [← L.range_galHom_subgroupRestriction H]
-    refine (Nat.card_congr
-      ((L.subgroupRestriction H).cohomologyRangeIso F 2).toLinearEquiv.toEquiv.symm).trans ?_
-    rw [L.range_galHom_subgroupRestriction H]
-    exact cf.card_H2_subgroupLayer L H
+  · exact fun _ _ H _ ↦ cf.isZero_H1_res L H
+  · exact fun _ _ H _ x ↦ cf.fundamentalClass_res_generates L H x
+  · exact fun _ _ H _ ↦ cf.card_H2_res L H
 
 /-- **Tate–Nakayama isomorphism:** for a flat integral representation of the Galois group of a
 finite normal layer, cup product with the fundamental class identifies Tate cohomology in degree

@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
-public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
+public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # L-homomorphisms between general linear groups
@@ -22,35 +25,51 @@ part of `φ`. It is the identity on `GL_n(E)` for the identity L-homomorphism, i
 of L-homomorphisms into composition over `W`, and conjugating `φ` by a point of `GL_m` conjugates
 it.
 
-Two families of examples are given. A continuous homomorphism `r : W → GL_m(E)` defines an
+Three families of examples are given. A continuous homomorphism `r : W → GL_m(E)` defines an
 L-homomorphism with trivial homomorphism of affine groups and matrix part `(t, w) ↦ r(w)`; for
 `n = 0`, where the source is the L-group of the trivial group, this is the L-homomorphism of
 the L-parameter `r`, for example of an Artin representation if `W` is a Galois group and `E = ℂ`.
 The integral powers `det ^ k` of the determinant define L-homomorphisms to `GL₁`. For `n = 1` these
-are the power maps `x ↦ x ^ k`.
+are the power maps `x ↦ x ^ k`. In the other direction, integers `k₀, …, kₙ₋₁` define the
+L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from `GL₁` to `GL_n`.
 
 ## Main definitions
 
 * `TauCeti.Langlands.LHom.generalLinearHom`: the matrix part `GL_n(E) × W → GL_m(E)`.
 * `TauCeti.Langlands.LHom.ofContinuousMonoidHom`: the L-homomorphism of `r : W → GL_m(E)`.
 * `TauCeti.Langlands.LHom.determinantZPow`: the L-homomorphism `det ^ k` from `GL_n` to `GL₁`.
+* `TauCeti.Langlands.LHom.diagonalZPow`: the L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` from
+  `GL₁` to `GL_n`.
 
 ## Main results
 
 * `TauCeti.Langlands.LHom.generalLinearContinuousMulEquiv_pointHom_apply`: the point homomorphism is
   `(t, w) ↦ (φ(t, w), w)`.
+* `TauCeti.Langlands.LHom.generalLinearHom_apply_of_cocycle_eq_one`: the matrix part if the cocycle
+  is trivial.
 * `TauCeti.Langlands.LHom.generalLinearHom_comp_apply`: the matrix part of a composite.
 * `TauCeti.Langlands.LHom.generalLinearHom_smul_apply`: the matrix part of a conjugate.
+* `TauCeti.Langlands.LHom.IsAdmissible.isSemisimple_generalLinearHom`: the matrix part of an
+  admissible L-homomorphism preserves semisimple matrices.
+* `TauCeti.Langlands.LHom.generalLinearHom_congr_of_mul_inv_mem_ker`: the matrix part depends on
+  the element of `W` only modulo the kernel of the cocycle.
 * `TauCeti.Langlands.LHom.det_generalLinearHom_determinantZPow_apply`: `det ^ k` on points.
 * `TauCeti.Langlands.LHom.ofContinuousMonoidHom_comp`,
   `TauCeti.Langlands.LHom.comp_ofContinuousMonoidHom`,
   `TauCeti.Langlands.LHom.ofContinuousMonoidHom_comap`,
   `TauCeti.Langlands.LHom.smul_ofContinuousMonoidHom`: composition, pull-back and conjugation of the
   L-homomorphism of `r`.
+* `TauCeti.Langlands.LHom.isAdmissible_ofContinuousMonoidHom_iff`: the L-homomorphism of `r` is
+  admissible exactly when all matrices `r(w)` are semisimple.
 * `TauCeti.Langlands.LHom.determinantZPow_one_one`,
   `TauCeti.Langlands.LHom.determinantZPow_comp_determinantZPow`,
   `TauCeti.Langlands.LHom.determinantZPow_comap`, `TauCeti.Langlands.LHom.smul_determinantZPow`:
   the identity, composition, pull-back and conjugation for `det ^ k`.
+* `TauCeti.Langlands.LHom.generalLinearHom_diagonalZPow_apply`: the map
+  `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` on points.
+* `TauCeti.Langlands.LHom.determinantZPow_comp_diagonalZPow`,
+  `TauCeti.Langlands.LHom.diagonalZPow_comp_determinantZPow`: its composites with powers of the
+  determinant.
 
 ## References
 
@@ -91,6 +110,24 @@ theorem generalLinearHom_apply (x : GL (Fin n) E × W) :
       pointsMulEquiv m (BialgHom.mapDomain φ.hom.hom ((pointsMulEquiv (R := E) n).symm x.1)) *
         pointsMulEquiv m (φ.cocycle x.2) := by
   simp [generalLinearHom]
+
+/-- **An L-homomorphism with trivial cocycle** has the matrix part `(t, w) ↦ f(t)`, where `f` is its
+homomorphism of affine groups on invertible matrices. -/
+theorem generalLinearHom_apply_of_cocycle_eq_one (h : φ.cocycle = 1) (x : GL (Fin n) E × W) :
+    φ.generalLinearHom x = GeneralLinear.matrixHom φ.hom.hom E x.1 := by
+  rw [generalLinearHom_apply, h, CrossedCocycle.one_apply, map_one, mul_one,
+    GeneralLinear.matrixHom_apply]
+
+variable {φ} in
+/-- L-homomorphisms between general linear groups are equal if their homomorphisms of affine groups
+and the values `φ(1, w)` of their matrix parts are equal. -/
+theorem ext_generalLinearHom
+    {ψ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))}
+    (hom : φ.hom = ψ.hom) (h : ∀ w, φ.generalLinearHom (1, w) = ψ.generalLinearHom (1, w)) :
+    φ = ψ :=
+  LHom.ext hom <| CrossedCocycle.ext fun w ↦ (pointsMulEquiv m).injective <| by
+    simpa [generalLinearHom_apply, -BialgHom.mapDomain_apply] using h w
 
 /-- **The point homomorphism of an L-homomorphism between general linear groups** is
 `(t, w) ↦ (φ(t, w), w)`. -/
@@ -134,6 +171,34 @@ theorem generalLinearHom_comap_apply {W' : Type*} [Group W'] [TopologicalSpace W
   rw [generalLinearHom_apply, generalLinearHom_apply]
   exact congrArg₂ (· * ·) (by rw [comap_hom]) (congrArg _ (φ.comap_cocycle_apply ι x.2))
 
+/-- **Admissible L-homomorphisms between general linear groups preserve semisimple matrices**: if
+`t` is semisimple, then so is `φ(t, w)` for every `w`. -/
+theorem IsAdmissible.isSemisimple_generalLinearHom {E : Type u} [Field E] [CharZero E]
+    [TopologicalSpace E] [IsTopologicalRing E]
+    {φ : LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E m))} (hφ : φ.IsAdmissible)
+    {x : GL (Fin n) E × W} (hx : Module.End.IsSemisimple x.1.val.mulVecLin) :
+    Module.End.IsSemisimple (φ.generalLinearHom x).val.mulVecLin := by
+  have key {k : ℕ} (y : LGroup (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E k)) E) :
+      LGroup.IsSemisimple y ↔ Module.End.IsSemisimple
+        (LGroup.generalLinearContinuousMulEquiv rfl E y).1.val.mulVecLin := by
+    rw [LGroup.isSemisimple_iff_of_map_right_eq_one (one_apply _),
+      GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin']
+    simp [GeneralLinear.pointsMulEquiv_apply, toLin'_apply']
+  have h := (key _).1 <| hφ.isSemisimple_pointHom
+    (x := (LGroup.generalLinearContinuousMulEquiv rfl E).symm x) ((key _).2 (by simpa using hx))
+  rwa [generalLinearContinuousMulEquiv_pointHom_apply, ContinuousMulEquiv.apply_symm_apply] at h
+
+/-- **The matrix part and the kernel of the cocycle**: `φ(t, w)` depends on `w` only modulo the
+kernel of the cocycle of `φ`. For an L-homomorphism that is unramified at a place, this applies to
+two Frobenius elements that differ by inertia. -/
+theorem generalLinearHom_congr_of_mul_inv_mem_ker {w w' : W} (h : w * w'⁻¹ ∈ φ.cocycle.ker)
+    (t : GL (Fin n) E) : φ.generalLinearHom (t, w) = φ.generalLinearHom (t, w') := by
+  -- The quotient of the two sides is `φ(1, w * w'⁻¹) = 1`.
+  rw [← mul_inv_eq_one, ← map_inv, ← map_mul]
+  simp only [Prod.inv_mk, Prod.mk_mul_mk, mul_inv_cancel, generalLinearHom_apply,
+    CrossedCocycle.mem_ker.1 h, map_one, one_mul]
+
 /-! ### Homomorphisms from `W` -/
 
 /-- **The L-homomorphism of a continuous homomorphism `r : W → GL_m(E)`**, with trivial
@@ -158,6 +223,14 @@ theorem ofContinuousMonoidHom_hom (r : W →ₜ* GL (Fin m) E) :
 theorem ofContinuousMonoidHom_cocycle_apply (r : W →ₜ* GL (Fin m) E) (w : W) :
     (ofContinuousMonoidHom n r).cocycle w = (pointsMulEquiv m).symm (r w) := by
   simp [ofContinuousMonoidHom]
+
+/-- The kernel of the cocycle of the L-homomorphism of `r` is the kernel of `r`. -/
+@[simp]
+theorem ofContinuousMonoidHom_cocycle_ker (r : W →ₜ* GL (Fin m) E) :
+    (ofContinuousMonoidHom n r).cocycle.ker = r.ker := by
+  ext w
+  rw [CrossedCocycle.mem_ker, ofContinuousMonoidHom_cocycle_apply, EmbeddingLike.map_eq_one_iff]
+  exact MonoidHom.mem_ker.symm
 
 @[simp]
 theorem generalLinearHom_ofContinuousMonoidHom_apply (r : W →ₜ* GL (Fin m) E)
@@ -203,6 +276,17 @@ theorem smul_ofContinuousMonoidHom
       ((ContinuousMonoidHom.ofClass (ContinuousAut.conj (pointsMulEquiv m g))).comp r) :=
   (smul_ofCocycle ..).trans <| LHom.ext (by rw [ofCocycle_hom, ofContinuousMonoidHom_hom]) <|
     CrossedCocycle.ext fun w ↦ (pointsMulEquiv m).injective <| by simp
+
+/-- **The L-homomorphism of `r` is admissible** exactly when every matrix `r(w)` is semisimple. -/
+@[simp]
+theorem isAdmissible_ofContinuousMonoidHom_iff {E : Type u} [Field E] [CharZero E]
+    [TopologicalSpace E] [IsTopologicalRing E] {r : W →ₜ* GL (Fin m) E} :
+    (ofContinuousMonoidHom n r).IsAdmissible ↔
+      ∀ w, Module.End.IsSemisimple (r w).val.mulVecLin := by
+  refine isAdmissible_iff.trans <| forall_congr' fun w ↦ ?_
+  rw [LGroup.isSemisimple_iff_of_map_right_eq_one (one_apply _), pointHom_inr,
+    GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin', ofContinuousMonoidHom_cocycle_apply]
+  simp [GeneralLinear.pointsMulEquiv_symm_apply]
 
 /-! ### Powers of the determinant -/
 
@@ -280,5 +364,88 @@ theorem smul_determinantZPow
     g • determinantZPow E W n k = determinantZPow E W n k :=
   LHom.ext (by rw [smul_hom, CommHopfAlgCat.smul_hom_of_isCocomm]) <|
     CrossedCocycle.ext fun w ↦ by simp [smul_cocycle]
+
+/-! ### Powers of the determinant on the diagonal -/
+
+variable (E W) in
+/-- **The L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)`** from the L-group of `GL₁` to the L-group
+of `GL_n`. If all `k i` are `1`, it is the inclusion of the scalar matrices. -/
+def diagonalZPow (k : Fin n → ℤ) :
+    LHom (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E 1))
+      (1 : W →* Aut (GeneralLinear.coordinateHopfAlgebra E n)) :=
+  ofEquivariant (CommHopfAlgCat.ofHom
+    (GeneralLinear.coordinateBialgHomOfDiagonal E fun i ↦
+      GeneralLinear.determinantGroupLike E 1 ^ k i))
+    (by simp)
+
+omit [IsTopologicalRing E] in
+@[simp]
+theorem diagonalZPow_hom (k : Fin n → ℤ) :
+    (diagonalZPow E W k).hom = CommHopfAlgCat.ofHom
+      (GeneralLinear.coordinateBialgHomOfDiagonal E fun i ↦
+        GeneralLinear.determinantGroupLike E 1 ^ k i) :=
+  ofEquivariant_hom ..
+
+omit [IsTopologicalRing E] in
+@[simp]
+theorem diagonalZPow_cocycle (k : Fin n → ℤ) : (diagonalZPow E W k).cocycle = 1 :=
+  ofEquivariant_cocycle ..
+
+/-- **The L-homomorphism `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` on points**, where the point `x` of `GL₁`
+is written as a determinant. -/
+@[simp]
+theorem generalLinearHom_diagonalZPow_apply (k : Fin n → ℤ) (x : GL (Fin 1) E × W) :
+    (diagonalZPow E W k).generalLinearHom x =
+      GeneralLinearGroup.diagonal fun i ↦ GeneralLinearGroup.det x.1 ^ k i := by
+  rw [generalLinearHom_apply, diagonalZPow_hom, diagonalZPow_cocycle, CommHopfAlgCat.hom_ofHom,
+    GeneralLinear.pointsMulEquiv_mapDomain_coordinateBialgHomOfDiagonal]
+  simp
+
+/-- For `k = 1` the L-homomorphism `diagonalZPow` is the inclusion of the scalar matrices on
+points. -/
+theorem generalLinearHom_diagonalZPow_one_apply (x : GL (Fin 1) E × W) :
+    (diagonalZPow E W (1 : Fin n → ℤ)).generalLinearHom x =
+      GeneralLinearGroup.scalar (Fin n) (GeneralLinearGroup.det x.1) := by
+  ext i j
+  simp [diagonal_apply]
+
+omit [IsTopologicalRing E] in
+/-- For `n = 1` the L-homomorphism `diagonalZPow` is a power map of `GL₁`. -/
+-- Not a simp lemma: it would keep `generalLinearHom_diagonalZPow_apply` from applying for `n = 1`.
+theorem diagonalZPow_fin_one (k : Fin 1 → ℤ) :
+    diagonalZPow E W k = determinantZPow E W 1 (k 0) :=
+  LHom.ext (by
+    rw [diagonalZPow_hom, determinantZPow_hom,
+      GeneralLinear.coordinateBialgHomOfDiagonal_fin_one]) (by simp)
+
+omit [IsTopologicalRing E] in
+/-- The pull-back of `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)` along `ι : W' → W` is the same map. -/
+@[simp]
+theorem diagonalZPow_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (k : Fin n → ℤ)
+    (ι : W' →ₜ* W) :
+    -- The trivial action of `W` pulls back to the trivial action of `W'` by definition.
+    (diagonalZPow E W k).comap ι = diagonalZPow E W' k :=
+  ofEquivariant_comap ..
+
+/-- The map `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)`, followed by `det ^ j`, is the power map with exponent
+`(∑ i, k i) * j`. -/
+@[simp]
+theorem determinantZPow_comp_diagonalZPow (j : ℤ) (k : Fin n → ℤ) :
+    (determinantZPow E W n j).comp (diagonalZPow E W k) =
+      determinantZPow E W 1 ((∑ i, k i) * j) := by
+  simp only [determinantZPow, diagonalZPow, ofEquivariant_comp_ofEquivariant,
+    ← CommHopfAlgCat.ofHom_comp, GeneralLinear.comp_coordinateBialgHomOfGroupLike, map_zpow,
+    GeneralLinear.mapGroupLike_coordinateBialgHomOfDiagonal, _root_.zpow_mul,
+    Finset.prod_zpow_eq_zpow_sum]
+
+/-- The power map with exponent `j`, followed by `x ↦ diag(x ^ k₀, …, x ^ kₙ₋₁)`, has the
+exponents `j * k i`. -/
+@[simp]
+theorem diagonalZPow_comp_determinantZPow (j : ℤ) (k : Fin n → ℤ) :
+    (diagonalZPow E W k).comp (determinantZPow E W 1 j) =
+      diagonalZPow E W fun i ↦ j * k i := by
+  simp only [determinantZPow, diagonalZPow, ofEquivariant_comp_ofEquivariant,
+    ← CommHopfAlgCat.ofHom_comp, GeneralLinear.comp_coordinateBialgHomOfDiagonal, map_zpow,
+    GeneralLinear.mapGroupLike_coordinateBialgHomOfGroupLike, _root_.zpow_mul]
 
 end TauCeti.Langlands.LHom

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
+import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
 # The group of pinned automorphisms
@@ -32,6 +33,7 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
 ## Main declarations
 
 * `TauCeti.Pinning.pinnedAut`: the subgroup of pinned automorphisms.
+* `TauCeti.Pinning.pinnedAut_le_stabilizerAut`: a pinned automorphism preserves the torus.
 * `TauCeti.Pinning.characterAction`: the action of pinned automorphisms on the character lattice,
   determined by `TauCeti.Pinning.comapOfIso_eq_reindex_characterAction`.
 * `TauCeti.Pinning.hom_comp_torus_coordinateMap`: the restriction of a pinned automorphism to the
@@ -42,8 +44,16 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
   roots.
 * `TauCeti.Pinning.dualCotangentMap_rootVector`: the differential of a pinned automorphism
   permutes the simple root vectors.
+* `TauCeti.Pinning.conjAut_mem_pinnedAut`: conjugation by an isomorphism which matches two pinnings
+  carries pinned automorphisms to pinned automorphisms.
+* `TauCeti.Pinning.characterAction_injective_of_comapOfIso_injective`: the action on characters is
+  faithful if automorphisms are determined by the pinning to which they transport `P`.
 * `TauCeti.Pinning.characterAction_injective`: over a domain of characteristic zero, a pinned
   automorphism is determined by its action on characters.
+* `TauCeti.Pinning.pinnedAutBaseChange`: base change of pinned automorphisms. It does not change the
+  action on characters (`TauCeti.Pinning.characterAction_pinnedAutBaseChange`), is trivial along the
+  identity (`TauCeti.Pinning.conjAut_pinnedAutBaseChange_self`) and composes in stages
+  (`TauCeti.Pinning.conjAut_pinnedAutBaseChange_pinnedAutBaseChange`).
 
 ## References
 
@@ -59,8 +69,8 @@ namespace TauCeti.Pinning
 
 universe u
 
-variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
-  [Algebra.Smooth R H] [ConnectedSpace (PrimeSpectrum R)] {r : ℕ} (P : Pinning R H r)
+variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.Smooth R H]
+  [ConnectedSpace (PrimeSpectrum R)] {r : ℕ} (P : Pinning R H r)
 
 /-- **The group of pinned automorphisms** of a pinned group, as a subgroup of the automorphism group
 of the coordinate Hopf algebra: the automorphisms which transport the pinning to one of its
@@ -77,26 +87,56 @@ def pinnedAut : Subgroup (Aut H) where
 theorem mem_pinnedAut_iff {σ : Aut H} :
     σ ∈ P.pinnedAut ↔ ∃ φ, P.comapOfIso σ.asIso = P.reindex φ := Iff.rfl
 
-private theorem exists_reindex_eq (σ : P.pinnedAut) :
-    ∃ φ, P.comapOfIso (σ : Aut H).asIso = P.reindex φ :=
-  P.mem_pinnedAut_iff.mp σ.property
+variable {P} in
+/-- Conjugation by an isomorphism which matches two pinnings, up to reindexing, carries pinned
+automorphisms to pinned automorphisms. -/
+theorem conjAut_mem_pinnedAut {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
+    [Algebra.Smooth R L] {Q : Pinning R L r} {f : H ≅ L}
+    (hf : ∃ φ, Q.comapOfIso f = P.reindex φ) {σ : Aut H} (hσ : σ ∈ P.pinnedAut) :
+    f.conjAut σ ∈ Q.pinnedAut := by
+  obtain ⟨φ, hφ⟩ := hf
+  obtain ⟨ψ, hψ⟩ := P.mem_pinnedAut_iff.mp hσ
+  rw [mem_pinnedAut_iff, Iso.conjAut_apply]
+  exact ⟨_, comapOfIso_trans_eq_reindex (comapOfIso_trans_eq_reindex hφ hψ)
+    (comapOfIso_symm_eq_reindex hφ)⟩
 
-/-- **The action of the pinned automorphisms on the character lattice** of the split maximal torus.
-The lattice automorphism of `σ` is the unique `φ` with `P.comapOfIso σ = P.reindex φ`
-(`TauCeti.Pinning.toAdd_characterAction_eq_iff`). -/
+/-- A pinned automorphism preserves the split maximal torus of the pinning. -/
+theorem pinnedAut_le_stabilizerAut : P.pinnedAut ≤ P.torus.stabilizerAut := fun _ hσ ↦ by
+  obtain ⟨φ, hφ⟩ := P.mem_pinnedAut_iff.mp hσ
+  rw [SplitMaximalTorus.mem_stabilizerAut_iff, ← comapOfIso_torus, hφ, reindex_torus,
+    SplitMaximalTorus.definingIdeal_reindex]
+
+/-- **The action of the pinned automorphisms on the character lattice** of the split maximal torus:
+the restriction of `TauCeti.SplitMaximalTorus.characterAction`. The lattice automorphism of `σ` is
+the unique `φ` with `P.comapOfIso σ = P.reindex φ` (`TauCeti.Pinning.toAdd_characterAction_eq_iff`).
+-/
 noncomputable def characterAction :
     P.pinnedAut →* Multiplicative (AddAut (ULift.{u} (Fin r) →₀ ℤ)) :=
-  MonoidHom.mk' (fun σ ↦ .ofAdd (P.exists_reindex_eq σ).choose) fun σ τ ↦ by
-    rw [← ofAdd_add, AddAut.add_def]
-    refine congrArg Multiplicative.ofAdd (P.reindex_injective ?_)
-    rw [← (P.exists_reindex_eq (σ * τ)).choose_spec, Subgroup.coe_mul, Aut.mul_asIso]
-    exact comapOfIso_trans_eq_reindex (P.exists_reindex_eq σ).choose_spec
-      (P.exists_reindex_eq τ).choose_spec
+  P.torus.characterAction.comp (Subgroup.inclusion P.pinnedAut_le_stabilizerAut)
+
+/-- The action of a pinned automorphism on the characters is its action as an automorphism which
+preserves the torus. -/
+@[simp]
+theorem torus_characterAction_inclusion (σ : P.pinnedAut) :
+    P.torus.characterAction (Subgroup.inclusion P.pinnedAut_le_stabilizerAut σ) =
+      P.characterAction σ := by
+  rw [characterAction, MonoidHom.comp_apply]
+
+/-- A pinned automorphism transports the split maximal torus of the pinning to its reparametrization
+by the action on characters. -/
+theorem comapOfIso_torus_eq_reindex_characterAction (σ : P.pinnedAut) :
+    P.torus.comapOfIso (σ : Aut H).asIso = P.torus.reindex (P.characterAction σ).toAdd := by
+  rw [← torus_characterAction_inclusion, ← SplitMaximalTorus.comapOfIso_eq_reindex_characterAction,
+    Subgroup.coe_inclusion]
 
 /-- A pinned automorphism transports the pinning to its reindexing by the action on characters. -/
 theorem comapOfIso_eq_reindex_characterAction (σ : P.pinnedAut) :
-    P.comapOfIso (σ : Aut H).asIso = P.reindex (P.characterAction σ).toAdd :=
-  (P.exists_reindex_eq σ).choose_spec
+    P.comapOfIso (σ : Aut H).asIso = P.reindex (P.characterAction σ).toAdd := by
+  have : Nontrivial R := nontrivial_of_connectedSpace_primeSpectrum
+  obtain ⟨φ, hφ⟩ := P.mem_pinnedAut_iff.mp σ.property
+  have h := P.comapOfIso_torus_eq_reindex_characterAction σ
+  rw [← comapOfIso_torus, hφ, reindex_torus, SplitMaximalTorus.reindex_inj] at h
+  rw [hφ, h]
 
 /-- The lattice automorphism of a pinned automorphism `σ` is characterized by the reindexing of the
 pinning to which `σ` transports it. -/
@@ -110,8 +150,9 @@ given by its action on the characters. -/
 theorem hom_comp_torus_coordinateMap (σ : P.pinnedAut) :
     (σ : Aut H).asIso.hom ≫ P.torus.coordinateMap =
       P.torus.coordinateMap ≫
-        (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom :=
-  hom_comp_coordinateMap_of_comapOfIso_eq_reindex (P.comapOfIso_eq_reindex_characterAction σ)
+        (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom := by
+  rw [← torus_characterAction_inclusion, ← SplitMaximalTorus.hom_comp_coordinateMap,
+    Subgroup.coe_inclusion]
 
 /-- **A pinned automorphism preserves the Borel subgroup of the pinning.** -/
 @[simp]
@@ -153,13 +194,91 @@ theorem dualCotangentMap_rootVector (σ : P.pinnedAut)
   dualCotangentMap_rootVector_of_comapOfIso_eq_reindex
     (P.comapOfIso_eq_reindex_characterAction σ) β
 
+/-- If an automorphism is determined by the pinning to which it transports `P`, then a pinned
+automorphism is determined by its action on the characters of the split maximal torus. -/
+theorem characterAction_injective_of_comapOfIso_injective {H : CommHopfAlgCat.{u} R}
+    [Algebra.Smooth R H] (P : Pinning R H r)
+    (hP : Function.Injective fun e : H ≅ H ↦ P.comapOfIso e) :
+    Function.Injective P.characterAction := by
+  intro σ τ h
+  refine Subtype.ext (Aut.isoEquiv.injective (hP ?_))
+  exact (P.comapOfIso_eq_reindex_characterAction σ).trans
+    (h ▸ (P.comapOfIso_eq_reindex_characterAction τ).symm)
+
 /-- **A pinned automorphism is determined by its action on the characters of the split maximal
 torus**, over a domain of characteristic zero. -/
 theorem characterAction_injective [IsDomain R] [CharZero R] :
-    Function.Injective P.characterAction := by
-  intro σ τ h
-  refine Subtype.ext (Aut.isoEquiv.injective (P.comapOfIso_injective ?_))
-  exact (P.comapOfIso_eq_reindex_characterAction σ).trans
-    (h ▸ (P.comapOfIso_eq_reindex_characterAction τ).symm)
+    Function.Injective P.characterAction :=
+  P.characterAction_injective_of_comapOfIso_injective P.comapOfIso_injective
+
+section BaseChange
+
+variable (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
+
+/-- The base change of a pinned automorphism transports the base change of the pinning to its
+reindexing by the action on characters. -/
+private theorem baseChange_comapOfIso_eq_reindex_characterAction (σ : P.pinnedAut) :
+    (P.baseChange S).comapOfIso
+        (CommHopfAlgCat.baseChangeAction S P.pinnedAut.subtype σ).asIso =
+      (P.baseChange S).reindex (P.characterAction σ).toAdd := by
+  rw [← baseChange_reindex, ← comapOfIso_eq_reindex_characterAction, baseChange_comapOfIso]
+  exact congrArg (P.baseChange S).comapOfIso (Iso.ext (by simp))
+
+/-- **Base change of pinned automorphisms** along any map `R → S` to a ring with connected
+spectrum: scalar extension of the coordinate maps. -/
+noncomputable def pinnedAutBaseChange : P.pinnedAut →* (P.baseChange S).pinnedAut :=
+  (CommHopfAlgCat.baseChangeAction S P.pinnedAut.subtype).codRestrict _ fun σ ↦
+    (P.baseChange S).mem_pinnedAut_iff.mpr
+      ⟨_, P.baseChange_comapOfIso_eq_reindex_characterAction S σ⟩
+
+/-- As an automorphism of the coordinate ring, the base change of a pinned automorphism is given by
+the base change of the action of the group of pinned automorphisms. -/
+@[simp]
+theorem coe_pinnedAutBaseChange (σ : P.pinnedAut) :
+    (P.pinnedAutBaseChange S σ : Aut (CommHopfAlgCat.baseChange (K := S) H)) =
+      CommHopfAlgCat.baseChangeAction S P.pinnedAut.subtype σ :=
+  (rfl)
+
+/-- **Base change does not change the action of a pinned automorphism on the characters.** -/
+@[simp]
+theorem characterAction_pinnedAutBaseChange (σ : P.pinnedAut) :
+    (P.baseChange S).characterAction (P.pinnedAutBaseChange S σ) = P.characterAction σ :=
+  Multiplicative.toAdd.injective <| (P.baseChange S).toAdd_characterAction_eq_iff.mpr <|
+    P.baseChange_comapOfIso_eq_reindex_characterAction S σ
+
+/-- If pinned automorphisms are determined by their action on the characters, then they are
+determined by their base change to any ring with connected spectrum. The map `R → S` need not be
+injective. -/
+theorem pinnedAutBaseChange_injective (h : Function.Injective P.characterAction) :
+    Function.Injective (P.pinnedAutBaseChange S) := fun σ τ hστ ↦ h <| by
+  rw [← characterAction_pinnedAutBaseChange P S, hστ, characterAction_pinnedAutBaseChange]
+
+/-- **Base change of pinned automorphisms along the identity is trivial**: the base change of `σ`
+along `R → R` corresponds to `σ` under the identification `R ⊗[R] H ≅ H`. -/
+theorem conjAut_pinnedAutBaseChange_self (σ : P.pinnedAut) :
+    (CommHopfAlgCat.baseChangeSelfIso H).conjAut
+        (P.pinnedAutBaseChange R σ : Aut (CommHopfAlgCat.baseChange (K := R) H)) =
+      (σ : Aut H) := by
+  rw [coe_pinnedAutBaseChange, CommHopfAlgCat.conjAut_baseChangeAction_self, Subgroup.coe_subtype]
+
+/-- **Base change of pinned automorphisms composes in stages.** For a tower `R → S → S'` the base
+change of `σ` to `S` and then to `S'` corresponds to its base change to `S'` under the tower
+identification `S' ⊗[S] (S ⊗[R] H) ≅ S' ⊗[R] H`. -/
+-- Apply before `coe_pinnedAutBaseChange` rewrites the base changes of `σ`.
+@[simp↓]
+theorem conjAut_pinnedAutBaseChange_pinnedAutBaseChange (S' : Type u) [CommRing S'] [Algebra R S']
+    [Algebra S S'] [IsScalarTower R S S'] [ConnectedSpace (PrimeSpectrum S')] (σ : P.pinnedAut) :
+    (CommHopfAlgCat.baseChangeTowerIso R S' H).conjAut
+        ((P.baseChange S).pinnedAutBaseChange S' (P.pinnedAutBaseChange S σ) :
+          Aut (CommHopfAlgCat.baseChange (K := S') (CommHopfAlgCat.baseChange (K := S) H))) =
+      (P.pinnedAutBaseChange S' σ : Aut (CommHopfAlgCat.baseChange (K := S') H)) := by
+  have h : (P.baseChange S).pinnedAut.subtype.comp (P.pinnedAutBaseChange S) =
+      CommHopfAlgCat.baseChangeAction S P.pinnedAut.subtype :=
+    MonoidHom.ext (P.coe_pinnedAutBaseChange S)
+  rw [coe_pinnedAutBaseChange, coe_pinnedAutBaseChange, ← MonoidHom.comp_apply,
+    ← CommHopfAlgCat.baseChangeAction_comp, h,
+    CommHopfAlgCat.conjAut_baseChangeAction_baseChangeAction]
+
+end BaseChange
 
 end TauCeti.Pinning

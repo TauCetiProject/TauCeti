@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -17,6 +18,9 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 The weight `(1 - t) ^ s` is integrable up to one when `-1 < s.re`. On a positive interval
 `[ρ, 1]`, multiplying by an arbitrary complex power of `t` and a continuous kernel preserves
 integrability.
+
+The product `u^s h(u)` is not integrable at zero when `Re s ≤ -1` and `h` has a nonzero right
+limit at zero.
 
 A continuous multiplier times a principal power of a continuous nonvanishing base is
 integrable on a compact interval, including when the base crosses the branch cut.
@@ -38,6 +42,13 @@ open Complex MeasureTheory Set
 open scoped Interval Real
 
 namespace TauCeti
+
+/-- A complex power truncated to `(0, r)` is integrable when the real part of `s` exceeds `-1`. -/
+theorem integrable_indicator_Ioo_ofReal_cpow {s : ℂ} (hs : -1 < s.re) (r : ℝ) :
+    Integrable ((Ioo 0 r).indicator fun t : ℝ ↦ (t : ℂ) ^ s) := by
+  apply IntegrableOn.integrable_indicator _ measurableSet_Ioo
+  exact (intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := r) hs).1.mono_set
+    Ioo_subset_Ioc_self
 
 /-- The right endpoint weight `(1 - t) ^ s` is integrable when `-1 < s.re`. -/
 theorem intervalIntegrable_one_sub_ofReal_cpow {s : ℂ} (hs : -1 < s.re) (ρ : ℝ) :
@@ -133,5 +144,23 @@ theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_o
     (by simp only [sub_re, one_re]; linarith : -1 < (ε - 1).re) hpg).congr fun t _ ↦ ?_
   simp only [ofReal_one]
   ring
+
+open Filter Topology
+
+/-- For `Re s ≤ -1`, the product `u^s h(u)` diverges in absolute integral at zero
+if `h` has a nonzero right limit there. -/
+theorem not_integrableOn_Ioo_cpow_mul {s : ℂ} {δ : ℝ} (hδ : 0 < δ) (hs : s.re ≤ -1)
+    {h : ℝ → ℂ} {c : ℂ} (hc : Tendsto h (𝓝[>] 0) (𝓝 c)) (h₀ : c ≠ 0) :
+    ¬ IntegrableOn (fun u : ℝ ↦ (u : ℂ) ^ s * h u) (Ioo 0 δ) := by
+  intro hint
+  have hp := norm_pos_iff.mpr h₀
+  obtain ⟨b, hb, hbound⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.mp
+    (hc.norm.eventually (lt_mem_nhds (half_lt_self hp)))
+  have hi := hint.mono_set (Ioo_subset_Ioo_right (min_le_right b δ))
+  refine not_integrableOn_Ioo_of_rpow_le_mul (C := (‖c‖ / 2)⁻¹) hs (lt_min hb hδ) ?_ hi.norm
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos hu.1, ← div_eq_inv_mul, le_div_iff₀ (half_pos hp)]
+  exact mul_le_mul_of_nonneg_left (@hbound u ⟨hu.1, (lt_min_iff.mp hu.2).1⟩).le
+    (Real.rpow_nonneg hu.1.le _)
 
 end TauCeti

@@ -26,14 +26,16 @@ This file checks that this recovers two classical Morita equivalences of rings, 
 
 * **Matrix rings** (Mathlib's `IsMoritaEquivalent.matrix`). For a nonempty finite type `ι`, the
   matrices `Matrix ι ι A` are the endomorphisms of the family `(∗)_{i : ι}` in the matrix category
-  `Mat_ (SingleObj Aᵐᵒᵖ)`, and every object of the matrix category is a retract of a finite sum
-  of copies of this family. As modules over the matrix category are modules over
-  `SingleObj Aᵐᵒᵖ`, the rings `A` and `Matrix ι ι A` are Morita equivalent.
+  `Mat_ (SingleObj Aᵐᵒᵖ)`, with the composite `f ≫ g` given by the matrix product `f g`, so that the
+  endomorphism ring is the opposite ring `(Matrix ι ι A)ᵐᵒᵖ`; and every object of the matrix
+  category is a retract of a finite sum of copies of this family. As modules over the matrix
+  category are modules over `SingleObj Aᵐᵒᵖ`, the rings `A` and `Matrix ι ι A` are Morita
+  equivalent.
 * **Corners of full idempotents** (proved directly for rings as
   `IsIdempotentElem.isMoritaEquivalent_corner`, from the equivalence
   `IsIdempotentElem.cornerEquivalence`). For an idempotent `e` of `A` generating `A` as a
-  two-sided ideal, the corner ring `eAe` is the ring of endomorphisms of the summand `(∗, e)` of
-  the Karoubi envelope `Karoubi (SingleObj Aᵐᵒᵖ)`.
+  two-sided ideal, the opposite `(eAe)ᵐᵒᵖ` of the corner ring is the ring of endomorphisms of the
+  summand `(∗, e)` of the Karoubi envelope `Karoubi (SingleObj Aᵐᵒᵖ)`.
   Writing `1 = ∑ aᵢ e bᵢ`, every object of the Karoubi envelope is a retract of a finite sum of
   copies of `(∗, e)`. As modules over the Karoubi envelope are modules over `SingleObj Aᵐᵒᵖ`,
   the rings `A` and `eAe` are Morita equivalent.
@@ -65,8 +67,10 @@ section Matrix
 
 variable (A : Type u) [Ring A] [Algebra R A] (ι : Type) [Fintype ι] [DecidableEq ι]
 
-/-- The ring `Matrix ι ι A` acting on the family `(∗)_{i : ι}` of the matrix category of `A`:
-a matrix `M` goes to the morphism with entries `op (M i j)`. -/
+/-- The matrices `Matrix ι ι A` as endomorphisms of the family `(∗)_{i : ι}` of the matrix category
+of `A`: a matrix `M` goes to the morphism with entries `op (M i j)`. The composite `f ≫ g` is the
+matrix product `f g`, so the endomorphism ring of the family, whose product `f * g` is `g ≫ f`, is
+the opposite ring `(Matrix ι ι A)ᵐᵒᵖ`. -/
 -- Reducible, so that the morphisms of `Mat_` it produces unfold to entry functions below.
 abbrev matrixFunctor : SingleObj (Matrix ι ι A)ᵐᵒᵖ ⥤ Mat_ (SingleObj Aᵐᵒᵖ) where
   obj _ := ⟨ι, fun _ ↦ SingleObj.star _⟩
@@ -117,7 +121,8 @@ theorem matrixFunctor_retract_sum (Y : Mat_ (SingleObj Aᵐᵒᵖ)) :
     Mat_.single_zero]) (fun h ↦ absurd (Finset.mem_univ a) h), Mat_.id_apply_self]
 
 /-- **Matrix rings are Morita equivalent to the base ring** (Mathlib's
-`IsMoritaEquivalent.matrix`), deduced from modules over the matrix category of `A`. -/
+`IsMoritaEquivalent.matrix`), for a nonempty finite index type `ι`, deduced from modules over the
+matrix category of `A`. -/
 example : IsMoritaEquivalent R A (Matrix ι ι A) :=
   isMoritaEquivalent_of_retract_sum (Mat_.embedding (SingleObj Aᵐᵒᵖ)) (matrixFunctor A ι)
     (matrixFunctorFullyFaithful A ι) (matrixFunctor_retract_sum A ι)
@@ -130,8 +135,10 @@ section Corner
 
 variable {A : Type u} [Ring A] [Algebra R A] {e : A} (he : IsIdempotentElem e)
 
-/-- The corner ring `eAe` acting on the summand `(∗, e)` of the Karoubi envelope of `A`: an
-element `x` of `eAe` goes to the endomorphism `op x` of `(∗, e)`. -/
+/-- The elements of the corner ring `eAe` as endomorphisms of the summand `(∗, e)` of the Karoubi
+envelope of `A`: an element `x` of `eAe` goes to `op x`. The composite `op x ≫ op y` is
+`op (x * y)`, so the endomorphism ring of `(∗, e)`, whose product `f * g` is `g ≫ f`, is the
+opposite ring `(eAe)ᵐᵒᵖ`. -/
 -- Reducible, so that its morphisms unfold to elements of `Aᵐᵒᵖ`. In `SingleObj Aᵐᵒᵖ` the
 -- composite `op a ≫ op b` is `op (a * b)` by definition, so the axioms reduce to computations
 -- in `A`.

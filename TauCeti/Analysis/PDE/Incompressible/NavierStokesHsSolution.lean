@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.EulerHsSolution
 public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.BesselPotential
+public import TauCeti.Analysis.PDE.Incompressible.Vorticity.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
 import TauCeti.Analysis.Calculus.Deriv.Norm.Sq
 import TauCeti.Analysis.Fourier.Laplacian.Symbol
@@ -15,6 +16,7 @@ import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Continuity
 
 /-!
 # `Hˢ` solutions of the Navier–Stokes equations: uniqueness, stability and the inviscid rate
@@ -70,6 +72,9 @@ The hypothesis `s ≥ 2` holds in every dimension `d ≥ 2`.
 * `TauCeti.IsNavierStokesHsSolution.comp_add_const`: time translation of solutions.
 * `TauCeti.IsNavierStokesHsSolution.lerayProjectionCLM_eq_self_of_hasDerivWithinAt`: the time
   derivative of a solution is solenoidal.
+* `TauCeti.IsNavierStokesHsSolution.memLp_top_vorticity`,
+  `TauCeti.IsNavierStokesHsSolution.continuousOn_lpNorm_vorticity`: the vorticity is bounded at
+  every time, and its sup norm is continuous in time.
 * `TauCeti.IsNavierStokesHsSolution.eLpNorm_sub_le`: **`L²` stability**.
 * `TauCeti.IsNavierStokesHsSolution.eqOn`: **uniqueness**.
 * `TauCeti.IsNavierStokesHsSolution.eLpNorm_le`: the energy inequality.
@@ -99,6 +104,7 @@ open BesselPotentialSpace (coeFn_inclusionLp_ae_eq_complexificationOfReal
   contDiff_of_toZeroAtInfty_eq_complexificationOfReal
   continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
   eLpNorm_eq_enorm_inclusionLp_of_toZeroAtInfty_eq_complexificationOfReal
+  exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
   hasDerivWithinAt_inclusionLp inner_inclusionLp_eq_integral_inner
   memLp_top_fderiv_of_toZeroAtInfty_eq_complexificationOfReal
   memLp_two_of_toZeroAtInfty_eq_complexificationOfReal toZeroAtInfty_sub_eq_complexificationOfReal)
@@ -264,6 +270,35 @@ theorem continuousOn_lpNorm_fderiv (h : IsNavierStokesHsSolution hs ν a b u p) 
     ContinuousOn (fun t ↦ lpNorm (fderiv ℝ (u t)) ∞ volume) (Icc a b) := by
   obtain ⟨w, -, -, hw, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
   exact continuousOn_lpNorm_fderiv_of_toZeroAtInfty_eq_complexificationOfReal (by linarith) hw hu
+
+/-- The vorticity of an `Hˢ` solution is bounded at every time. -/
+theorem memLp_top_vorticity (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ}
+    (ht : t ∈ Icc a b) : MemLp (vorticity (u t)) ∞ volume :=
+  (h.memLp_top_fderiv ht).of_le_mul (continuous_vorticity <|
+    (h.contDiff (k := 1) (by push_cast; linarith) ht).continuous_fderiv
+      one_ne_zero).aestronglyMeasurable (.of_forall (norm_vorticity_le (u t)))
+
+/-- **The sup norm of the vorticity is continuous in time.** For an `Hˢ` solution of the
+Navier–Stokes equations, `t ↦ ‖Ω(t)‖_∞` is continuous on `[a, b]`. -/
+theorem continuousOn_lpNorm_vorticity (h : IsNavierStokesHsSolution hs ν a b u p) :
+    ContinuousOn (fun t ↦ lpNorm (vorticity (u t)) ∞ volume) (Icc a b) := by
+  have hs₁ : (finrank ℝ E : ℝ) + 2 < 2 * s := by linarith
+  obtain ⟨w, -, -, hw, -, -, hu, -⟩ := h.exists_hasDerivWithinAt
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := E) hs₁
+  have hd (t : ℝ) (ht : t ∈ Icc a b) (x : E) : DifferentiableAt ℝ (u t) x :=
+    h.differentiable_velocity t ht x
+  -- The vorticities at two times differ by at most `2 C` times the distance of the `Hˢ` paths.
+  refine continuousOn_lpNorm_of_lpNorm_sub_le (L := 2 * C) le_top hw
+    (fun _ ↦ h.memLp_top_vorticity) fun t ht t' ht' ↦ ?_
+  rw [dist_eq_norm]
+  refine (lpNorm_mono_real (memLp_top_const (2 * C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
+  · rw [Pi.sub_apply, ← vorticity_sub (hd t ht x) (hd t' ht' x)]
+    refine (norm_vorticity_le _ x).trans ?_
+    rw [mul_assoc]
+    gcongr
+    exact hC (toZeroAtInfty_sub_eq_complexificationOfReal _ (hu t ht) (hu t' ht')) x
+  · simp [lpNorm_const ENNReal.top_ne_zero (NeZero.ne _), abs_of_nonneg hC₀]
 
 /-! ### The energy method for a difference -/
 

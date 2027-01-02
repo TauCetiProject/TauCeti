@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FunctionField
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.GenericFiber
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 
 /-!
 # Two functions with the same divisor at infinity
@@ -214,7 +215,6 @@ theorem map_principalIntersection_single_sub [DecidableEq A]
     (i ≫ j).functionFieldMap_imageι_comp_toImage π (Category.assoc _ _ _)
   have hC : (G.closure j hd (add_zero n)).cycle = AlgebraicCycle.map ι height height
       (AlgebraicCycle.div (Units.map (ι ≫ π).functionFieldMap.hom.toMonoidHom r)) := by
-    have : IsLocallyNoetherian (i ≫ j).image := LocallyOfFiniteType.isLocallyNoetherian ι
     -- the closure of the family with the member `(W, r')` has by definition the single member
     -- `ι : V ⟶ P`, with the rational function that corresponds to `r'`
     refine (RatEquivFamily.cycle_single ι

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.MeasureTheory.Group.Lattice
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SArithmetic.RealPoints
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.MeasureTheory.Group.Conjugation
@@ -54,6 +55,8 @@ classically follows from the other condition by the theorem of Borel and Harish-
 
 * `TauCeti.RationalSemisimplePresentation G`: a connected semisimple group `𝐇` over `ℚ` with a
   continuous surjection `𝐇(ℝ)⁰ → G⁰` with compact kernel.
+* `TauCeti.RationalSemisimplePresentation.ofConnectedComponentOfOne`: the presentation given by a
+  continuous surjection `𝐇(ℝ)⁰ → G` with compact kernel.
 * `TauCeti.RationalSemisimplePresentation.image`: the subgroup `p(Λ ∩ 𝐇(ℝ)⁰)` of `G⁰`.
 * `Subgroup.IsArithmeticLattice Γ μ`: `Γ` is an arithmetic lattice for the Haar measure `μ`.
 
@@ -178,6 +181,56 @@ theorem discreteTopology_image [T2Space G] [BaireSpace (connectedComponentOfOne 
   have := h.discreteTopology_map_rationalToReal
   exact C.isProperMap_hom.isClosedMap.discreteTopology_subgroup_map
 
+section OfConnectedComponentOfOne
+
+variable (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ) (hH : semisimpleCommHopfAlgProperty ℚ H)
+  (p : connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ)) →ₜ* G) (hp : Function.Surjective p)
+  (hk : IsCompact (p.toMonoidHom.ker : Set (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ)))))
+
+/-- A continuous surjective homomorphism `p : 𝐇(ℝ)⁰ → G` with compact kernel, for a connected
+semisimple group `𝐇` over `ℚ`, gives a rational semisimple presentation of `G`. Such a `G` is
+connected. -/
+@[expose] noncomputable def ofConnectedComponentOfOne : RationalSemisimplePresentation G where
+  coord := H
+  semisimple := hH
+  hom :=
+    { toMonoidHom := p.toMonoidHom.codRestrict _ fun x ↦ p.mem_connectedComponentOfOne x
+      continuous_toFun := p.continuous.subtype_mk _ }
+  surjective_hom g := by
+    obtain ⟨x, hx⟩ := hp g
+    exact ⟨x, Subtype.ext hx⟩
+  isCompact_ker_hom := by
+    convert hk using 1
+    exact congrArg SetLike.coe (MonoidHom.ker_codRestrict _ _ _)
+
+/-- The coordinate Hopf algebra of the presentation given by a surjection from the identity
+component of the real points. -/
+@[simp]
+theorem ofConnectedComponentOfOne_coord : (ofConnectedComponentOfOne H hH p hp hk).coord = H :=
+  (rfl)
+
+/-- The homomorphism of the presentation given by a surjection `p` from the identity component of
+the real points acts as `p`. -/
+@[simp]
+theorem coe_ofConnectedComponentOfOne_hom_apply
+    (x : connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))) :
+    ((ofConnectedComponentOfOne H hH p hp hk).hom x : G) = p x :=
+  (rfl)
+
+/-- In the presentation given by `p : 𝐇(ℝ)⁰ → G`, the image of `Λ` is `p(Λ ∩ 𝐇(ℝ)⁰)`. -/
+theorem map_subtype_image_ofConnectedComponentOfOne (Λ : Subgroup (WithConv (H →ₐ[ℚ] ℚ))) :
+    ((ofConnectedComponentOfOne H hH p hp hk).image Λ).map (connectedComponentOfOne G).subtype =
+      ((Λ.map (rationalToReal ℚ H)).subgroupOf (connectedComponentOfOne _)).map p.toMonoidHom := by
+  have hcomp : (connectedComponentOfOne G).subtype.comp
+      (ofConnectedComponentOfOne H hH p hp hk).hom.toMonoidHom = p.toMonoidHom :=
+    MonoidHom.ext (coe_ofConnectedComponentOfOne_hom_apply H hH p hp hk)
+  -- `Λ` is a subgroup of the rational points of the presentation only because its field `coord`
+  -- unfolds to `H`, so `image_def` cannot be a rewrite.
+  exact (congrArg _ (image_def (ofConnectedComponentOfOne H hH p hp hk) Λ)).trans <|
+    (Subgroup.map_map _ _ _).trans (congrArg (Subgroup.map · _) hcomp)
+
+end OfConnectedComponentOfOne
+
 /-- A continuous surjective homomorphism `f : 𝐇(ℝ) → G` with compact kernel, for a connected
 semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, gives a rational semisimple presentation of
 `G`. -/
@@ -185,21 +238,18 @@ semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, gives a rational 
     (hH : semisimpleCommHopfAlgProperty ℚ H) [ConnectedSpace (WithConv (H →ₐ[ℚ] ℝ))]
     (f : WithConv (H →ₐ[ℚ] ℝ) →ₜ* G) (hf : Function.Surjective f)
     (hk : IsCompact (f.toMonoidHom.ker : Set (WithConv (H →ₐ[ℚ] ℝ)))) :
-    RationalSemisimplePresentation G where
-  coord := H
-  semisimple := hH
-  hom :=
-    { toMonoidHom := (f.toMonoidHom.comp (Subgroup.subtype _)).codRestrict _
-        fun x ↦ f.mem_connectedComponentOfOne x
-      continuous_toFun := (f.continuous.comp continuous_subtypeVal).subtype_mk _ }
-  surjective_hom g := by
-    obtain ⟨x, hx⟩ := hf g
-    exact ⟨⟨x, by simp⟩, Subtype.ext hx⟩
-  isCompact_ker_hom := by
-    convert Subgroup.isClosed_connectedComponentOfOne.isClosedEmbedding_subtypeVal
-      |>.isCompact_preimage hk using 1
-    exact congrArg SetLike.coe ((MonoidHom.ker_codRestrict _ _ _).trans
-      (MonoidHom.comap_ker _ _).symm)
+    RationalSemisimplePresentation G :=
+  ofConnectedComponentOfOne H hH
+    (f.comp (ContinuousMonoidHom.subgroupSubtype _))
+    (by
+      rw [ContinuousMonoidHom.coe_comp]
+      exact hf.comp fun x ↦ ⟨⟨x, by simp⟩, ContinuousMonoidHom.subgroupSubtype_apply _ _⟩)
+    (by
+      rw [ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.toMonoidHom_comp,
+        ContinuousMonoidHom.coe_subgroupSubtype, ← MonoidHom.comap_ker, Subgroup.coe_comap]
+      have hι := (Subgroup.isClosed_connectedComponentOfOne
+        (G := WithConv (H →ₐ[ℚ] ℝ))).isClosedEmbedding_subtypeVal
+      exact hι.isCompact_preimage hk)
 
 /-- The coordinate Hopf algebra of the presentation given by a surjection from the real points. -/
 @[simp]
@@ -229,18 +279,11 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     (Λ : Subgroup (WithConv (H →ₐ[ℚ] ℚ))) :
     ((ofSurjective H hH f hf hk).image Λ).map (connectedComponentOfOne G).subtype =
       (Λ.map (rationalToReal ℚ H)).map f.toMonoidHom := by
-  have hcomp : (connectedComponentOfOne G).subtype.comp
-      (ofSurjective H hH f hf hk).hom.toMonoidHom =
-        f.toMonoidHom.comp (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype :=
-    MonoidHom.ext (coe_ofSurjective_hom_apply H hH f hf hk)
-  have hmap : ((Λ.map (rationalToReal ℚ H)).subgroupOf (connectedComponentOfOne _)).map
-      (f.toMonoidHom.comp (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype) =
-        (Λ.map (rationalToReal ℚ H)).map f.toMonoidHom := by
-    rw [← Subgroup.map_map, Subgroup.map_subgroupOf_eq_of_le (by simp)]
-  -- `Λ` is a subgroup of the rational points of the presentation only because
-  -- `(ofSurjective H hH f hf hk).coord` unfolds to `H`, so `image_def` cannot be a rewrite.
-  exact (congrArg _ (image_def (ofSurjective H hH f hf hk) Λ)).trans <|
-    (Subgroup.map_map _ _ _).trans <| (congrArg (Subgroup.map · _) hcomp).trans hmap
+  -- `ofSurjective` is by definition the presentation given by the restriction of `f` to `𝐇(ℝ)⁰`.
+  refine (map_subtype_image_ofConnectedComponentOfOne H hH _ _ _ Λ).trans ?_
+  rw [ContinuousMonoidHom.coe_toMonoidHom, ContinuousMonoidHom.toMonoidHom_comp,
+    ContinuousMonoidHom.coe_subgroupSubtype, ← Subgroup.map_map]
+  exact congrArg (Subgroup.map f.toMonoidHom) (Subgroup.map_subgroupOf_eq_of_le (by simp))
 
 /-- Transport of a rational semisimple presentation along an isomorphism of topological groups. -/
 @[expose] noncomputable def map (e : G ≃ₜ* G') : RationalSemisimplePresentation G' where
