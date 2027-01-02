@@ -16,7 +16,7 @@ import TauCeti.Analysis.SpecificLimits.NormalizedSum
 Following K. S. Kedlaya, *Notes on analytic number theory*, §§24.1–24.3, write each product
 on `Re s > 1` as `(s - 1) ^ (-c) * M s`, with `M` analytic and nonzero on `Re s ≥ 1`.
 The scalar product has a simple pole at one. For the determinant product,
-`ContRepresentation.exists_character_eq_sum_and_det_eq_prod` gives the local roots for
+`ContRepresentation.exists_trace_eq_sum_and_det_eq_prod` gives the local roots for
 `TauCeti.tendsto_finsum_mul_log_div_of_hasProd_inv_prod_one_sub`. This yields a character
 asymptotic for arbitrary index sets. For sequences in norm order with bounded multiplicities,
 dividing by the scalar counting asymptotic gives prefix averages tending to `c`.
@@ -53,8 +53,8 @@ theorem tendsto_finsum_character_mul_log_div_of_hasProd_det (π : ContRepresenta
         ((s - 1) ^ (-c) * M s)) :
     Tendsto (fun r : ℝ ↦ (∑ᶠ (i) (_ : (N i : ℝ) ≤ r), π.character hπ (x i)) *
       (Real.log r : ℂ) / r) atTop (𝓝 c) := by
-  choose α hα hχ hdet using fun i ↦ π.exists_character_eq_sum_and_det_eq_prod hπ hu (x i)
-  simp_rw [hχ]
+  choose α hα htr hdet using fun i ↦ π.exists_trace_eq_sum_and_det_eq_prod hu (x i)
+  simp_rw [character_apply, htr]
   refine TauCeti.tendsto_finsum_mul_log_div_of_hasProd_inv_prod_one_sub hN
     (fun i j ↦ (hα i j).le) hM₀ hM₀0 hprod₀ hM hM0 ?_
   intro s hs

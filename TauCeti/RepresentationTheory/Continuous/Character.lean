@@ -44,8 +44,7 @@ it to the matrix coefficients of
   dimension.
 * `ContRepresentation.exists_trace_eq_sum_and_det_eq_prod`: the unitary spectral theorem gives a
   common list of eigenvalues for the trace of `π g` and the determinant Euler factor, with no
-  continuity assumption on `π`; `ContRepresentation.exists_character_eq_sum_and_det_eq_prod`
-  restates it through the character.
+  continuity assumption on `π`.
 * `ContRepresentation.continuous_character_mul_self`: the character read along the squaring map
   `g ↦ g * g` is continuous.
 
@@ -204,10 +203,9 @@ end MonoidInner
 
 section Complex
 
-variable {G V : Type*} [Monoid G] [TopologicalSpace G]
+variable {G V : Type*} [Monoid G]
   [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
 
-omit [TopologicalSpace G] in
 /-- For a unitary representation, the trace of `π g` is the sum of the same unit-modulus
 eigenvalues that factor the polynomial `det(1 - z • π g)`, with multiplicities. -/
 theorem exists_trace_eq_sum_and_det_eq_prod (π : ContRepresentation ℂ G V) (hu : π.IsUnitary)
@@ -234,16 +232,6 @@ theorem exists_trace_eq_sum_and_det_eq_prod (π : ContRepresentation ℂ G V) (h
   · rw [← LinearMap.det_toMatrix b.toBasis, map_sub, map_smul, LinearMap.toMatrix_one, hmat]
     rw [← Matrix.diagonal_one, ← Matrix.diagonal_smul, Matrix.diagonal_sub, Matrix.det_diagonal]
     simp only [Pi.smul_apply, smul_eq_mul, mul_comm z]
-
-/-- The character is the sum of the same unit-modulus eigenvalues that factor the
-polynomial `det(1 - z • π g)`, with multiplicities. -/
-theorem exists_character_eq_sum_and_det_eq_prod (π : ContRepresentation ℂ G V)
-    (hπ : Continuous π) (hu : π.IsUnitary)
-    (g : G) :
-    ∃ α : Fin (Module.finrank ℂ V) → ℂ, (∀ j, ‖α j‖ = 1) ∧
-      π.character hπ g = ∑ j, α j ∧
-      ∀ z : ℂ, LinearMap.det (1 - z • (π g : V →ₗ[ℂ] V)) = ∏ j, (1 - α j * z) :=
-  π.exists_trace_eq_sum_and_det_eq_prod hu g
 
 end Complex
 
