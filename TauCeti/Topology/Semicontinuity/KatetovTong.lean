@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TanHomeomorph
+import TauCeti.Topology.UniformSpace.UniformConvergence.Summable
 
 /-!
 # The Katětov–Tong insertion theorem
@@ -127,20 +128,15 @@ private theorem exists_continuous_between_of_mem_Icc (hφ : UpperSemicontinuous 
     obtain ⟨g₀, hg₀, hb₀⟩ := exists_continuous_sub_le_le_add hφ hψ h h0 h1 one_pos
     let G : ∀ n, {g // P n g} := Nat.rec ⟨g₀, hg₀, by simpa using hb₀⟩ next
     exact ⟨fun n ↦ (G n).val, fun n ↦ (G n).property, fun x n ↦ hnext n (G n) x⟩
-  choose g hg using fun x ↦ cauchySeq_tendsto_of_complete (cauchySeq_of_le_geometric_two (hdist x))
+  have hg := tendstoUniformlyOn_univ.1
+    ((summable_geometric_two' 4).tendstoUniformlyOn_limUnder (f := G)
+      (.of_forall fun n x _ ↦ hdist x n))
   have hinv : Tendsto (fun n : ℕ ↦ (1 : ℝ) / 2 ^ n) atTop (𝓝 0) := by
     simpa using tendsto_pow_atTop_nhds_zero_of_lt_one (r := (2⁻¹ : ℝ)) (by norm_num) (by norm_num)
-  have hpow : Tendsto (fun n : ℕ ↦ (4 : ℝ) / 2 ^ n) atTop (𝓝 0) := by
-    simpa [div_eq_mul_inv] using hinv.const_mul 4
-  refine ⟨g, ?_, fun x ↦ ?_, fun x ↦ ?_⟩
-  · refine TendstoUniformly.continuous (F := G) (p := atTop)
-      (Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_) (Frequently.of_forall fun n ↦ (hG n).1)
-    filter_upwards [hpow.eventually_lt_const hε] with n hn x
-    rw [dist_comm]
-    exact (dist_le_of_le_geometric_two_of_tendsto (hdist x) (hg x) n).trans_lt hn
-  · exact le_of_tendsto_of_tendsto' (by simpa using hinv.const_sub (φ x)) (hg x)
+  refine ⟨_, hg.continuous (.of_forall fun n ↦ (hG n).1), fun x ↦ ?_, fun x ↦ ?_⟩
+  · exact le_of_tendsto_of_tendsto' (by simpa using hinv.const_sub (φ x)) (hg.tendsto_at x)
       fun n ↦ ((hG n).2 x).1
-  · exact le_of_tendsto_of_tendsto' (hg x) (by simpa using hinv.const_add (ψ x))
+  · exact le_of_tendsto_of_tendsto' (hg.tendsto_at x) (by simpa using hinv.const_add (ψ x))
       fun n ↦ ((hG n).2 x).2
 
 /-- **The Katětov–Tong insertion theorem.** On a normal space, let `φ ≤ ψ` be real functions, `φ`
@@ -148,36 +144,16 @@ upper semicontinuous and `ψ` lower semicontinuous. Then there is a continuous f
 `φ ≤ g ≤ ψ`. -/
 theorem UpperSemicontinuous.exists_continuousMap_between (hφ : UpperSemicontinuous φ)
     (hψ : LowerSemicontinuous ψ) (h : φ ≤ ψ) : ∃ g : C(X, ℝ), φ ≤ g ∧ ⇑g ≤ ψ := by
-  -- transport to `[0, 1]` by `T y = arctan y / π + 1 / 2`
-  let T (y : ℝ) : ℝ := Real.arctan y / Real.pi + 1 / 2
-  have hT : Continuous T := by fun_prop
-  have hTmono : Monotone T := fun a b hab ↦ by
-    have := Real.arctan_strictMono.monotone hab
-    dsimp only [T]
-    gcongr
-  have hT01 (y : ℝ) : 0 ≤ T y ∧ T y ≤ 1 := by
-    have h1 := Real.neg_pi_div_two_lt_arctan y
-    have h2 := Real.arctan_lt_pi_div_two y
-    have h3 : -(1 / 2) ≤ Real.arctan y / Real.pi := (le_div_iff₀ Real.pi_pos).2 (by linarith)
-    have h4 : Real.arctan y / Real.pi ≤ 1 / 2 := (div_le_iff₀ Real.pi_pos).2 (by linarith)
-    exact ⟨by dsimp only [T]; linarith, by dsimp only [T]; linarith⟩
+  let e := (TauCeti.iooZeroOneOrderIsoPiHalf.trans Real.tanOrderIso).symm
+  have he : Continuous (fun y ↦ (e y : ℝ)) := continuous_subtypeVal.comp e.continuous
+  have hm : Monotone (fun y ↦ (e y : ℝ)) := fun _ _ h ↦ e.monotone h
   obtain ⟨g, hg, hφg, hgψ⟩ := exists_continuous_between_of_mem_Icc
-    (hT.comp_upperSemicontinuous hφ hTmono) (hT.comp_lowerSemicontinuous hψ hTmono)
-    (fun x ↦ hTmono (h x)) (fun x ↦ (hT01 _).1) (fun x ↦ (hT01 _).2)
-  have hlow (x : X) : Real.arctan (φ x) ≤ Real.pi * (g x - 1 / 2) := by
-    have := sub_le_sub_right (hφg x) (1 / 2)
-    simp only [Function.comp_apply, T, add_sub_cancel_right] at this
-    rwa [div_le_iff₀' Real.pi_pos] at this
-  have hupp (x : X) : Real.pi * (g x - 1 / 2) ≤ Real.arctan (ψ x) := by
-    have := sub_le_sub_right (hgψ x) (1 / 2)
-    simp only [Function.comp_apply, T, add_sub_cancel_right] at this
-    rwa [le_div_iff₀' Real.pi_pos] at this
-  have hmem (x : X) : Real.pi * (g x - 1 / 2) ∈ Ioo (-(Real.pi / 2)) (Real.pi / 2) :=
-    ⟨(Real.neg_pi_div_two_lt_arctan _).trans_le (hlow x),
-      (hupp x).trans_lt (Real.arctan_lt_pi_div_two _)⟩
-  refine ⟨⟨fun x ↦ Real.tan (Real.pi * (g x - 1 / 2)),
-    Real.continuousOn_tan_Ioo.comp_continuous (by fun_prop) hmem⟩, fun x ↦ ?_, fun x ↦ ?_⟩
-  · exact (Real.tan_arctan (φ x)).symm.trans_le (Real.strictMonoOn_tan.monotoneOn
-      (Real.arctan_mem_Ioo (φ x)) (hmem x) (hlow x))
-  · exact (Real.strictMonoOn_tan.monotoneOn (hmem x) (Real.arctan_mem_Ioo (ψ x))
-      (hupp x)).trans_eq (Real.tan_arctan (ψ x))
+    (he.comp_upperSemicontinuous hφ hm) (he.comp_lowerSemicontinuous hψ hm)
+    (fun x ↦ hm (h x)) (fun x ↦ (e (φ x)).property.1.le) (fun x ↦ (e (ψ x)).property.2.le)
+  have hmem (x : X) : g x ∈ Ioo (0 : ℝ) 1 :=
+    ⟨(e (φ x)).property.1.trans_le (hφg x),
+      (hgψ x).trans_lt (e (ψ x)).property.2⟩
+  refine ⟨⟨fun x ↦ e.symm ⟨g x, hmem x⟩, e.symm.continuous.comp (hg.subtype_mk hmem)⟩,
+    fun x ↦ ?_, fun x ↦ ?_⟩
+  · exact e.le_symm_apply.mpr (hφg x)
+  · exact e.symm_apply_le.mpr (hgψ x)
