@@ -61,6 +61,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 
 * `algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one`: `[n choose r]` in `vᵢ` maps to
   `n choose r` in a ring in which `v^dᵢ = 1`.
+* `laurentQuantumBinomialAt_mul_laurentQuantumBinomialAt_sub`:
+  `[n choose s] [n - s choose r] = [r + s choose r] [n choose r + s]` in `vᵢ`.
 * `isUnit_laurentQuantumBinomialAt_iff`: `[n choose r]` in `vᵢ` is a unit of `A` exactly when
   `r = 0` or `r = n`.
 * `quantumDividedPower_e_mem_integralForm`, `quantumDividedPower_f_mem_integralForm`,
@@ -132,6 +134,14 @@ theorem laurentQuantumBinomialAt_self (i : ι) (n : ℕ) :
 theorem laurentQuantumBinomialAt_eq_zero_of_lt (i : ι) {n r : ℕ} (h : n < r) :
     laurentQuantumBinomialAt D i n r = 0 := by
   simp [laurentQuantumBinomialAt_def, h]
+
+/-- The product formula `[n choose s] [n - s choose r] = [r + s choose r] [n choose r + s]` for
+Gaussian binomials in `vᵢ`. -/
+theorem laurentQuantumBinomialAt_mul_laurentQuantumBinomialAt_sub (i : ι) (n r s : ℕ) :
+    laurentQuantumBinomialAt D i n s * laurentQuantumBinomialAt D i (n - s) r =
+      laurentQuantumBinomialAt D i (r + s) r * laurentQuantumBinomialAt D i n (r + s) := by
+  simp only [laurentQuantumBinomialAt_def, ← map_mul,
+    laurentQuantumBinomial_mul_laurentQuantumBinomial_sub]
 
 /-- `[2 choose 1] = vᵢ + vᵢ⁻¹`. -/
 theorem laurentQuantumBinomialAt_two_one (i : ι) :

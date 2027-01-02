@@ -7,10 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.BaseChange
-public import TauCeti.QuantumGroups.QuantumPlane.MonomialLattice
+public import TauCeti.QuantumGroups.QuantumPlane.WeylComparison
 import Mathlib.LinearAlgebra.Basis.Bilinear
 import Mathlib.LinearAlgebra.Dual.Basis
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 import TauCeti.QuantumGroups.QuantumPlane.InvariantForm
 import Mathlib.Tactic.Ring
 
@@ -50,6 +50,8 @@ The equivariance is proved over `K`. There `[n]_(vᵢ)! T_n` is the invariant fo
   `αᵢ = 2ω`.
 * `TauCeti.QuantumPlane.baseChangeMonomialLatticeEquivDual_homogeneousBasis`: the values of the
   scalar extension of `T_n` on the bases `1 ⊗ w_j` and `1 ⊗ b_m`.
+* `TauCeti.QuantumPlane.baseChangeMonomialLatticeEquivDual_apply_basis`: the value of the scalar
+  extension of `T_n` at `1 ⊗ b_m`, for an arbitrary argument.
 * `TauCeti.QuantumPlane.baseChangeMonomialLatticeEquivDual_tmul_smul`: the scalar extension of `T_n`
   is a map of `R ⊗_A U_A`-modules, when `αᵢ = 2ω`.
 
@@ -95,6 +97,18 @@ theorem map_weylDualityScalar (φ : R →+* S) (u : Rˣ) (n j : ℕ) :
 example (u : Rˣ) : weylDualityScalar u 3 0 = 1 ∧ weylDualityScalar u 3 1 = -u⁻¹ ∧
     weylDualityScalar u 3 2 = 1 ∧ weylDualityScalar u 3 3 = -u ^ 3 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> norm_num [weylDualityScalar_def, pow_succ, zpow_ofNat]
+
+/-- The matrix entries of `T_n`, with the nonzero one of column `m` in row `n - m`. -/
+private theorem ite_weylDualityScalar (w : Rˣ) {n : ℕ} (j m : Fin (n + 1)) :
+    (if (j : ℕ) + m = n then (weylDualityScalar w n j : R) else 0) =
+      if j = m.rev then (weylDualityScalar w n m.rev : R) else 0 := by
+  have h : (j : ℕ) + m = n ↔ j = m.rev := by
+    rw [Fin.ext_iff, Fin.val_rev]
+    omega
+  simp only [h]
+  split_ifs with hj
+  · rw [hj]
+  · rfl
 
 end Scalar
 
@@ -247,16 +261,9 @@ theorem monomialLatticeEquivDual_quantumDividedPower_f :
   intro _ _ w m
   rw [mk_quantumDividedPower_f_smul_highestVector hω, monomialLatticeEquivDual_eq_dualityAux]
   have h : (dualityAux K hω n).toLinearMap.flip (weylBasis K hω n m) =
-      (weylDualityScalar u n m.rev : ℤ[T;T⁻¹]) • (monomialLatticeBasis K hω n).coord m.rev := by
-    refine (monomialLatticeBasis K hω n).ext fun j => ?_
-    have hj : j = m.rev ↔ (j : ℕ) + m = n := by
-      rw [Fin.ext_iff, Fin.val_rev]
-      omega
-    rw [LinearMap.flip_apply, LinearEquiv.coe_toLinearMap, dualityAux_basis, LinearMap.smul_apply,
-      Basis.coord_apply, Basis.repr_self]
-    by_cases hjm : j = m.rev
-    · simp [← hjm, hj.mp hjm]
-    · simp [hjm, mt hj.mpr hjm]
+      (weylDualityScalar u n m.rev : ℤ[T;T⁻¹]) • (monomialLatticeBasis K hω n).coord m.rev :=
+    (monomialLatticeBasis K hω n).flip_eq_smul_coord (dualityAux K hω n).toLinearMap fun j => by
+      rw [LinearEquiv.coe_toLinearMap, dualityAux_basis, ite_weylDualityScalar]
   exact LinearMap.congr_fun h ⟨w, w.property⟩
 
 /-- `T_n w_j` takes the value `(-1)^j vᵢ^(j (j + 1 - n))` at `b_(n - j)` and `0` at the other
@@ -374,6 +381,22 @@ theorem baseChangeMonomialLatticeEquivDual_homogeneousBasis (hn : D.coweight (n 
   rw [baseChangeWeylLatticeBasisOfSubsingleton_apply, baseChangeMonomialLatticeEquivDual_tmul_tmul,
     hb, monomialLatticeEquivDual_homogeneousBasis, ← map_weylDualityScalar]
   split_ifs <;> simp
+
+/-- The value of the scalar extension of `T_n` at `1 ⊗ b_m`, for an arbitrary argument. -/
+theorem baseChangeMonomialLatticeEquivDual_apply_basis (m : Fin (n + 1)) :
+    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
+    have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
+    ∀ y : R ⊗[ℤ[T;T⁻¹]] monomialLattice K hω n,
+      baseChangeMonomialLatticeEquivDual K hω n R y
+          (baseChangeWeylLatticeBasisOfSubsingleton R i
+            (D.coweight_nsmul_of_coweight_eq_one hω n) m) =
+        (weylDualityScalar (Units.map (algebraMap ℤ[T;T⁻¹] R : ℤ[T;T⁻¹] →* R) u) n m.rev : R) *
+          (baseChangeMonomialLatticeBasis K hω n R).repr y m.rev := by
+  intro _ _ y
+  refine LinearMap.congr_fun ((baseChangeMonomialLatticeBasis K hω n R).flip_eq_smul_coord
+    (baseChangeMonomialLatticeEquivDual K hω n R).toLinearMap fun j => ?_) y
+  rw [LinearEquiv.coe_toLinearMap, baseChangeMonomialLatticeBasis_apply,
+    baseChangeMonomialLatticeEquivDual_homogeneousBasis, ite_weylDualityScalar]
 
 attribute [local instance low] CentralBaseChange.module
 
