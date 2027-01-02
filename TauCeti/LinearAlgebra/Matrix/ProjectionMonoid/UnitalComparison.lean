@@ -34,13 +34,15 @@ whose first factor is the kernel `K₀(A)` itself rather than `K₀ᵖ(A)`.
   `A⁺ → A`, `(r, a) ↦ r • 1 + a` (`TauCeti.UnitizationKZero.unitalEquiv_apply_eq_map`).
 * `TauCeti.UnitizationKZero.ofProjectionKZero`: the homomorphism `K₀ᵖ(A) →+ K₀(A)` induced by
   `A → A⁺`, defined for every `A` and natural in `A`
-  (`TauCeti.UnitizationKZero.map_ofProjectionKZero`). For unital `A` it is inverse to
+  (`TauCeti.UnitizationKZero.map_ofProjectionKZero`). For a unital star ring `A` it is inverse to
   `TauCeti.UnitizationKZero.unitalEquiv` (`TauCeti.UnitizationKZero.unitalEquiv_ofProjectionKZero`,
   `TauCeti.UnitizationKZero.ofProjectionKZero_unitalEquiv`,
   `TauCeti.UnitizationKZero.ofProjectionKZero_bijective`).
 
 ## Main statements
 
+* `TauCeti.UnitizationKZero.map_eq_map_iff`: for unital `A`, star homomorphisms `A → B` agree on
+  `K₀` exactly when their composites with `B → B⁺` agree on `K₀ᵖ`.
 * `TauCeti.UnitizationKZero.map_inr`: the homomorphism `K₀(A) → K₀(A⁺)` induced by the inclusion is
   the inclusion of `K₀(A)` in `K₀ᵖ(A⁺)`, up to the identification `K₀ᵖ(A⁺) ≃ K₀(A⁺)`.
 
@@ -145,15 +147,15 @@ end Unital
 
 section OfProjectionKZero
 
-variable {R A B : Type*} [CommRing R] [StarRing R]
-  [NonUnitalRing A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
-  [StarModule R A] [NonUnitalRing B] [StarRing B] [Module R B] [IsScalarTower R B B]
+variable {R A B : Type*} [CommSemiring R] [StarRing R]
+  [NonUnitalSemiring A] [StarRing A] [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
+  [StarModule R A] [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B]
   [SMulCommClass R B B] [StarModule R B]
 
 variable (R A) in
 /-- The homomorphism from the projection `K₀`-group of `A`, the Grothendieck group of the classes
-of matrix projections over `A` itself, to `K₀(A)`, induced by the inclusion `A → A⁺`. For unital
-`A` it is an isomorphism (`TauCeti.UnitizationKZero.ofProjectionKZero_bijective`). -/
+of matrix projections over `A` itself, to `K₀(A)`, induced by the inclusion `A → A⁺`. For a unital
+star ring `A` it is an isomorphism (`TauCeti.UnitizationKZero.ofProjectionKZero_bijective`). -/
 noncomputable def ofProjectionKZero : ProjectionKZero A →+ UnitizationKZero R A :=
   (ProjectionKZero.map
     (NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R A))).codRestrict _
@@ -206,7 +208,8 @@ theorem ofProjectionKZero_unitalEquiv {A : Type*} [Ring A] [StarRing A] [Algebra
 /-- The inclusion `A → A⁺` induces on `K₀` the inclusion of `K₀(A)` in the group `K₀ᵖ(A⁺)` of matrix
 projections over `A⁺`, followed by the identification of `K₀ᵖ(A⁺)` with `K₀(A⁺)`. -/
 @[simp]
-theorem map_inr (x : UnitizationKZero R A) :
+theorem map_inr {R A : Type*} [CommRing R] [StarRing R] [NonUnitalRing A] [StarRing A] [Module R A]
+    [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A] (x : UnitizationKZero R A) :
     map (Unitization.inrNonUnitalStarAlgHom R A) x =
       ofProjectionKZero R (Unitization R A) (x : ProjectionKZero (Unitization R A)) := by
   have h : (NonUnitalStarRingHom.ofClass
@@ -225,6 +228,28 @@ theorem ofProjectionKZero_bijective {A : Type*} [Ring A] [StarRing A] [Algebra R
   convert (unitalEquiv R A).symm.bijective
   ext1 x
   rw [AddEquiv.eq_symm_apply, unitalEquiv_ofProjectionKZero]
+
+/-- Star homomorphisms from a unital star algebra to `B` induce the same map on `K₀` exactly when
+their composites with the inclusion of `B` in its unitization induce the same map on `K₀ᵖ`. -/
+theorem map_eq_map_iff {U : Type*} [Ring U] [StarRing U] [Algebra R U] [StarModule R U]
+    {φ ψ : U →⋆ₙₐ[R] B} :
+    map φ = map ψ ↔
+      ProjectionKZero.map (NonUnitalStarRingHom.ofClass
+          ((Unitization.inrNonUnitalStarAlgHom R B).comp φ)) =
+        ProjectionKZero.map (NonUnitalStarRingHom.ofClass
+          ((Unitization.inrNonUnitalStarAlgHom R B).comp ψ)) := by
+  have h (φ : U →⋆ₙₐ[R] B) (x : ProjectionKZero U) :
+      ProjectionKZero.map (NonUnitalStarRingHom.ofClass
+        ((Unitization.inrNonUnitalStarAlgHom R B).comp φ)) x =
+        map φ (ofProjectionKZero R U x) := by
+    have hφ : (NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R B)).comp
+        (NonUnitalStarRingHom.ofClass φ) =
+          NonUnitalStarRingHom.ofClass ((Unitization.inrNonUnitalStarAlgHom R B).comp φ) :=
+      NonUnitalStarRingHom.ext fun _ ↦ by simp
+    rw [map_ofProjectionKZero, coe_ofProjectionKZero, ProjectionKZero.map_map, hφ]
+  refine ⟨fun hφψ ↦ DFunLike.ext _ _ fun x ↦ by rw [h, h, hφψ],
+    fun hφψ ↦ DFunLike.ext _ _ fun x ↦ Subtype.ext ?_⟩
+  rw [← ofProjectionKZero_unitalEquiv x, ← h, ← h, hφψ]
 
 end OfProjectionKZero
 

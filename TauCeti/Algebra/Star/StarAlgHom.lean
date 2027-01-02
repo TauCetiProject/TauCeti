@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.Order.DirectedInverseSystem
+import TauCeti.Algebra.Ring.Hom
+import TauCeti.Algebra.Star.PartialIsometry
 
 /-!
 # Composites and functoriality of `⋆`-algebra homomorphisms
@@ -21,7 +23,8 @@ whose construction through `Nat.leRecOn` it follows.
 
 This file also records basic functoriality and injectivity lemmas for forgetting unitality on
 `StarAlgHom`, together with injectivity and unitary-conjugacy transport along
-`StarAlgEquiv.arrowCongr` and `StarAlgEquiv.arrowCongr'`.
+`StarAlgEquiv.arrowCongr` and `StarAlgEquiv.arrowCongr'`, and a criterion for two `⋆`-homomorphisms
+out of a unital `⋆`-algebra to be conjugate by a unitary.
 
 ## Main definitions
 
@@ -45,6 +48,8 @@ This file also records basic functoriality and injectivity lemmas for forgetting
 * `StarAlgEquiv.exists_unitary_conj_arrowCongr'_iff`,
   `StarAlgEquiv.exists_unitary_conj_arrowCongr_iff`: conjugating by `⋆`-algebra equivalences
   preserves unitary conjugacy in the target.
+* `NonUnitalStarAlgHom.exists_mem_unitary_mul_map_mul_star_eq_of_intertwining`: unitary conjugacy
+  of two `⋆`-homomorphisms, not necessarily unital, from an element intertwining them.
 -/
 
 public section
@@ -215,3 +220,41 @@ theorem exists_unitary_conj_arrowCongr_iff
 end UnitalArrowCongr
 
 end StarAlgEquiv
+
+namespace NonUnitalStarAlgHom
+
+/-- **Unitary conjugacy from an intertwining element.** Let `φ ψ : A → B` be `⋆`-homomorphisms of
+unital `⋆`-rings, not necessarily preserving the unit. If `V` intertwines `φ` and `ψ` and implements
+an equivalence of the projections `φ 1` and `ψ 1`, and some `w` implements an equivalence of
+`1 - φ 1` and `1 - ψ 1`, then `ψ` is the conjugate of `φ` by a unitary of `B`. -/
+theorem exists_mem_unitary_mul_map_mul_star_eq_of_intertwining {R A B : Type*} [Monoid R]
+    [Ring B] [StarRing B] [DistribMulAction R B] [NonAssocSemiring A] [Star A]
+    [DistribMulAction R A]
+    (φ ψ : A →⋆ₙₐ[R] B)
+    {V w : B} (hVV : star V * V = φ 1) (hVV' : V * star V = ψ 1) (hVx : ∀ x, V * φ x = ψ x * V)
+    (hwφ : star w * w = 1 - φ 1) (hwψ : w * star w = 1 - ψ 1) :
+    ∃ u ∈ unitary B, ∀ x, u * φ x * star u = ψ x := by
+  have hφ : IsIdempotentElem (φ 1) := IsIdempotentElem.one.map φ
+  have hψ : IsIdempotentElem (ψ 1) := IsIdempotentElem.one.map ψ
+  -- Replace `V` and `w` by the partial isometries `ψ 1 * V` and `(1 - ψ 1) * w`.
+  obtain ⟨hVi, hVφ, hVψ⟩ := IsStarPartialIsometry.mul_star_self_mul_self_of_eq hφ hψ hVV hVV'
+  obtain ⟨hwi, hwφ, hwψ⟩ :=
+    IsStarPartialIsometry.mul_star_self_mul_self_of_eq hφ.one_sub hψ.one_sub hwφ hwψ
+  replace hVx (x : A) : V * star V * V * φ x = ψ x * (V * star V * V) :=
+    calc V * star V * V * φ x = ψ 1 * ψ x * V := by rw [hVV', mul_assoc, hVx, mul_assoc]
+      _ = ψ x * (V * star V * V) := by simp only [hVV', ← mul_assoc, ← map_mul, one_mul, mul_one]
+  generalize V * star V * V = V at hVi hVφ hVψ hVx
+  generalize w * star w * w = w at hwi hwφ hwψ
+  -- `V` and `w` are star-orthogonal, so `V + w` is unitary, and `w` vanishes on the range of `φ`.
+  have hort := (hVi.isStarOrtho_iff hwi).2
+    ⟨by rw [hVφ, hwφ, hφ.mul_one_sub_self], by rw [hVψ, hwψ, hψ.mul_one_sub_self]⟩
+  have hwx (x : A) : w * φ x = 0 := by
+    rw [← hwi.mul_star_mul_self_assoc, hwφ, mul_assoc, TauCeti.one_sub_map_one_mul_apply, mul_zero]
+  refine ⟨V + w, Unitary.mem_iff.2 ⟨?_, ?_⟩, fun x ↦ ?_⟩
+  · rw [hort.star_add_mul_add, hVφ, hwφ, add_sub_cancel]
+  · rw [hort.add_mul_star_add, hVψ, hwψ, add_sub_cancel]
+  · calc (V + w) * φ x * star (V + w) = ψ x * (V * star V) := by
+          simp [add_mul, mul_add, hwx, hVx, mul_assoc, hort.mul_star_eq_zero]
+      _ = ψ x := by rw [hVψ, ← map_mul, mul_one]
+
+end NonUnitalStarAlgHom

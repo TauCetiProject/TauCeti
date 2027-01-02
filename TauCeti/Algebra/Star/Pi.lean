@@ -136,6 +136,16 @@ theorem piCongrRight_trans {C : ι → Type*} [∀ i, Add (C i)] [∀ i, Mul (C 
     (piCongrRight e₁).trans (piCongrRight e₂) = piCongrRight fun i ↦ (e₁ i).trans (e₂ i) :=
   (rfl)
 
+/-- `StarAlgEquiv.piCongrRight e` maps the elements supported at `i` to the elements supported at
+`i`. -/
+@[simp]
+theorem piCongrRight_single {R ι : Type*} [DecidableEq ι] {A B : ι → Type*}
+    [∀ i, AddZeroClass (A i)] [∀ i, Mul (A i)] [∀ i, SMul R (A i)] [∀ i, Star (A i)]
+    [∀ i, AddZeroClass (B i)] [∀ i, Mul (B i)] [∀ i, SMul R (B i)] [∀ i, Star (B i)]
+    (e : ∀ i, A i ≃⋆ₐ[R] B i) (i : ι) (x : A i) :
+    piCongrRight e (Pi.single i x) = Pi.single i (e i x) :=
+  funext fun j ↦ (Pi.apply_single (fun j ↦ e j) (fun j ↦ map_zero (e j)) i x j)
+
 end PiCongrRight
 
 section Unique
