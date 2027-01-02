@@ -10,9 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.Order.LeftStep
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
-import TauCeti.Probability.Process.MonotoneAE
-import TauCeti.Probability.StochasticIntegral.Extension.Path
-import TauCeti.Probability.StochasticIntegral.Extension.RiemannSum
+public import TauCeti.Probability.StochasticIntegral.Extension.QuadraticVariation
 import TauCeti.Topology.Order.Cadlag.PartitionSum
 import TauCeti.Topology.Order.FineGrid
 import TauCeti.Topology.Order.LeftStep.Basic
@@ -40,8 +38,6 @@ is the point before `d`, and this limit is determined by the same formula, with 
 
 ## Main statements
 
-* `TauCeti.IsElementaryIntegralExtension.ae_forall_summable_norm_sub_leftLimProcess_sq`: the squared
-  jumps of `X` are summable on every `(⊥, t]`.
 * `TauCeti.IsElementaryIntegralExtension.ae_forall_summable_norm_taylorRemainder_leftLimProcess`:
   the Taylor remainders of `f` at the jumps of `X` are absolutely summable on every `(⊥, t]`.
 * `TauCeti.IsElementaryIntegralExtension.tendstoInMeasure_sum_fderiv_fderiv_leftStep`: **Taylor
@@ -56,7 +52,12 @@ against `X`, and one integrates real processes against `X`, which gives the quad
 When `G = ℝ` they can be taken to be the same.
 
 The formula is obtained from the pathwise formula `IsCadlag.tendsto_sum_smul_deriv` along a
-subsequence of partitions on which the Riemann sums of the integrals converge almost surely.
+subsequence of partitions on which the Riemann sums of the integrals converge almost surely. The
+paths of the quadratic variation and the summability of the squared jumps are in
+`TauCeti.Probability.StochasticIntegral.Extension.QuadraticVariation`.
+
+The private lemma `sum_leftStep_min` is the case `s ≤ t` of `Finset.sum_insert_leftStep_min`, stated
+by pull request TauCetiProject/TauCeti#76951, which is to replace it once it is merged.
 
 ## References
 
@@ -75,88 +76,6 @@ namespace TauCeti.IsElementaryIntegralExtension
 
 variable {ι Ω F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup F]
   [InnerProductSpace ℝ F]
-
-section Jumps
-
-variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  [SecondCountableTopology ι] [CompactIccSpace ι] {𝓕 : Filtration ι mΩ} {X : ι → Ω → F}
-  {J : (ι → Ω → F) → ι → Ω → ℝ} {S' : Set (ι → Ω → F)}
-
-omit [InnerProductSpace ℝ F] in
-/-- A continuous function of the left limits of an adapted càdlàg process is predictable, with paths
-bounded on every `[⊥, t]`. -/
-private theorem isStronglyPredictable_and_bddAbove_comp_leftLimProcess {E : Type*}
-    [NormedAddCommGroup E] (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) {g : F → E}
-    (hg : Continuous g) :
-    IsStronglyPredictable 𝓕 (fun s ω ↦ g (leftLimProcess X s ω)) ∧
-      ∀ ω t, BddAbove ((fun s ↦ ‖g (leftLimProcess X s ω)‖) '' Iic t) := by
-  refine ⟨hg.comp_stronglyMeasurable (hX.isStronglyPredictable_leftLimProcess_of_isCadlag hXc),
-    fun ω t ↦ ?_⟩
-  have h := ((hXc ω).continuous_comp hg).bddAbove_norm_image_Iic_leftLimProcess
-    (X := fun s ω ↦ g (X s ω)) (ω := ω) t
-  simpa only [leftLimProcess_comp hg ((hXc ω).tendsto_nhdsLT _)] using h
-
-/-- Along a subsequence of partitions which become fine, almost surely at all times the Riemann sums
-of the integral of `g (X₋)` and the sums of the squared increments of `X` converge. -/
-private theorem exists_subseq_ae_tendsto_sum_leftStep {E H : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup H] [NormedSpace ℝ H] {B : E →L[ℝ] F →L[ℝ] H}
-    {I : (ι → Ω → E) → ι → Ω → H} {S : Set (ι → Ω → E)}
-    (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
-    (hS : ∀ V, IsStronglyPredictable 𝓕 V → (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S)
-    (hJ : IsElementaryIntegralExtension (innerSL ℝ) X 𝓕 P J S')
-    (hS' : ∀ V, IsStronglyPredictable 𝓕 V →
-      (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S')
-    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) {g : F → E} (hg : Continuous g)
-    {D : ℕ → Finset ι} (hD : ∀ t, ∀ a < t, ∀ᶠ n in atTop, a ≤ (D n).leftStep t) :
-    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂P, ∀ t,
-      Tendsto (fun k ↦ ∑ d ∈ insert t ((D (φ k)).filter (· < t)),
-          B (g (X ((D (φ k)).leftStep d) ω)) (X d ω - X ((D (φ k)).leftStep d) ω)) atTop
-        (𝓝 (I (fun s ω ↦ g (leftLimProcess X s ω)) t ω)) ∧
-      Tendsto (fun k ↦ ∑ d ∈ insert t ((D (φ k)).filter (· < t)),
-          ‖X d ω - X ((D (φ k)).leftStep d) ω‖ ^ 2) atTop
-        (𝓝 (‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * J (leftLimProcess X) t ω)) := by
-  have hleft (t : ι) (ω : Ω) :
-      Tendsto (fun x : Iio t ↦ X x ω) atTop (𝓝 (leftLimProcess X t ω)) :=
-    tendsto_coe_Iio_leftLimProcess ((hXc ω).tendsto_nhdsLT t)
-  have h₁ := hI.tendstoUcp_sum_leftStep_of_isCadlag hS (Y := fun s ω ↦ g (X s ω))
-    (fun s ↦ hg.comp_stronglyMeasurable (hX s)) (fun ω ↦ (hXc ω).continuous_comp hg)
-    (Y' := fun s ω ↦ g (leftLimProcess X s ω)) (by simp only [leftLimProcess_bot])
-    (fun t ω ↦ (hg.tendsto _).comp (hleft t ω)) hD
-  obtain ⟨φ, hφ, h₁'⟩ := h₁.exists_subseq_ae_tendstoUniformlyOn
-  have h₂ := hJ.tendstoUcp_sum_norm_sub_leftStep_sq_of_isCadlag hS' hX hXc (leftLimProcess_bot X)
-    hleft (D := fun k ↦ D (φ k)) fun t a ha ↦ hφ.tendsto_atTop.eventually (hD t a ha)
-  obtain ⟨ψ, hψ, h₂'⟩ := h₂.exists_subseq_ae_tendstoUniformlyOn
-  refine ⟨φ ∘ ψ, hφ.comp hψ, ?_⟩
-  filter_upwards [h₁', h₂'] with ω hω₁ hω₂ t
-  exact ⟨((hω₁ t).tendsto_at self_mem_Iic).comp hψ.tendsto_atTop,
-    (hω₂ t).tendsto_at self_mem_Iic⟩
-
-/-! ### The jumps -/
-
-/-- Almost surely, at all times `t`, the squared jumps of the integrator over `(⊥, t]` are
-summable. -/
-theorem ae_forall_summable_norm_sub_leftLimProcess_sq
-    (hJ : IsElementaryIntegralExtension (innerSL ℝ) X 𝓕 P J S')
-    (hS' : ∀ V, IsStronglyPredictable 𝓕 V →
-      (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S')
-    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) :
-    ∀ᵐ ω ∂P, ∀ t : ι, Summable fun s : Ioc ⊥ t ↦ ‖X s ω - leftLimProcess X s ω‖ ^ 2 := by
-  obtain ⟨D, -, hD⟩ := exists_seq_finset_eventually_le_leftStep ι
-  obtain ⟨φ, hφ, h⟩ := exists_subseq_ae_tendsto_sum_leftStep hJ hS' hJ hS' hX hXc
-    continuous_id hD
-  filter_upwards [h] with ω hω t
-  obtain ⟨N, u, hu, huJ, -, -, hfine, hsum⟩ :=
-    exists_monotone_grid_sum_insert_filter_leftStep_eq (M := ℝ) (D := fun k ↦ D (φ k))
-      (fun b a ha ↦ hφ.tendsto_atTop.eventually (hD b a ha)) t
-  refine IsRightContinuous.summable_norm_sub_sq_of_frequently_sum_le (f := fun s ↦ X s ω)
-    (g := fun s ↦ leftLimProcess X s ω) (hXc ω).isRightContinuous
-    (fun s _ ↦ tendsto_coe_Iio_leftLimProcess ((hXc ω).tendsto_nhdsLT s))
-    (fun k ↦ (hu k).monotoneOn _) (fun k i _ ↦ huJ k i) hfine
-    (C := ‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * J (leftLimProcess X) t ω + 1) ?_
-  refine (((hω t).2.congr fun k ↦ ?_).eventually_le_const (lt_add_one _)).frequently
-  exact hsum k (fun p q ↦ ‖X q ω - X p ω‖ ^ 2) (by simp)
-
-end Jumps
 
 /-! ### Taylor expansion along partitions -/
 
@@ -207,29 +126,6 @@ private theorem sum_leftStep_min {M : Type*} [AddCommMonoid M] (D : Finset ι) {
   have hds := (Finset.mem_filter.1 hd).2.le
   rw [min_eq_left ((D.leftStep_le d).trans hds), min_eq_left hds]
 
-omit [SecondCountableTopology ι] [NormedSpace ℝ G] in
-/-- The partitions of `[⊥, t]` cut out by finite sets which become fine, as monotone grids along
-which both the sums with values in `ℝ` and those with values in `G` can be computed. -/
-private theorem exists_monotone_grid_sum_real_and_vector {D : ℕ → Finset ι}
-    (hD : ∀ t, ∀ a < t, ∀ᶠ n in atTop, a ≤ (D n).leftStep t) (t : ι) :
-    ∃ (N : ℕ → ℕ) (u : ℕ → ℕ → ι), (∀ k, Monotone (u k)) ∧ (∀ k i, u k i ∈ Icc ⊥ t) ∧
-      (∀ k, u k 0 = ⊥) ∧ (∀ k, u k (N k) = t) ∧
-      (∀ s ∈ Icc ⊥ t, ∀ U ∈ 𝓝[Icc ⊥ t ∩ Ici s] s,
-        ∀ᶠ k in atTop, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U) ∧
-      (∀ (k : ℕ) (ψ : ι → ι → ℝ), ψ ⊥ ⊥ = 0 →
-        ∑ d ∈ insert t ((D k).filter (· < t)), ψ ((D k).leftStep d) d =
-          ∑ i ∈ Finset.range (N k), ψ (u k i) (u k (i + 1))) ∧
-      ∀ (k : ℕ) (ψ : ι → ι → G), ψ ⊥ ⊥ = 0 →
-        ∑ d ∈ insert t ((D k).filter (· < t)), ψ ((D k).leftStep d) d =
-          ∑ i ∈ Finset.range (N k), ψ (u k i) (u k (i + 1)) := by
-  obtain ⟨N, u, hu, huJ, hu0, huN, hfine, hsum⟩ :=
-    exists_monotone_grid_sum_insert_filter_leftStep_eq (M := ℝ × G) hD t
-  refine ⟨N, u, hu, huJ, hu0, huN, hfine, fun k ψ h0 ↦ ?_, fun k ψ h0 ↦ ?_⟩
-  · simpa only [Prod.fst_sum] using
-      congrArg Prod.fst (hsum k (fun a b ↦ (ψ a b, 0)) (by simp [h0]))
-  · simpa only [Prod.snd_sum] using
-      congrArg Prod.snd (hsum k (fun a b ↦ (0, ψ a b)) (by simp [h0]))
-
 /-- **Absolute convergence of the jump terms of Itô's formula.** For `f` of class `C²`, almost
 surely, at all times `t`, the second-order Taylor remainders of `f` at the jumps of the integrator
 over `(⊥, t]` are absolutely summable. -/
@@ -247,6 +143,7 @@ theorem ae_forall_summable_norm_taylorRemainder_leftLimProcess
   exact (hXc ω).summable_norm_taylorRemainder_fderiv (f' := fun s ↦ leftLimProcess X s ω)
     (fun s _ ↦ tendsto_coe_Iio_leftLimProcess ((hXc ω).tendsto_nhdsLT s)) hf (hω t)
 
+omit [SecondCountableTopology ι] in
 /-- **Taylor expansion along partitions.** Let `X` be an adapted càdlàg process with values in a
 real inner product space, let `f` be of class `C²`, and let `D n` be finite sets of times whose left
 steps at every time `b` are eventually above each `a < b`. Then the sums
@@ -290,8 +187,8 @@ theorem tendstoInMeasure_sum_fderiv_fderiv_leftStep [CompleteSpace G] [IsFiniteM
   refine ⟨φ, hφ, ?_⟩
   filter_upwards [h] with ω hω
   obtain ⟨N, u, hu, -, hu0, huN, hfine, hsumℝ, hsumG⟩ :=
-    exists_monotone_grid_sum_real_and_vector (G := G) (D := fun k ↦ D (ns (φ k)))
-      (fun b a ha ↦ hφ.tendsto_atTop.eventually (hD' b a ha)) t
+    exists_monotone_grid_sum_insert_filter_leftStep_eq (M := ℝ) (M' := G)
+      (D := fun k ↦ D (ns (φ k))) t (fun b _ a ha ↦ hφ.tendsto_atTop.eventually (hD' b a ha))
   -- The squared increments are bounded along the grids, since they converge.
   have hC : ∀ᶠ k in atTop, ∑ i ∈ Finset.range (N k), ‖X (u k (i + 1)) ω - X (u k i) ω‖ ^ 2 ≤
       ‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * J (leftLimProcess X) t ω + 1 :=
@@ -311,38 +208,6 @@ theorem tendstoInMeasure_sum_fderiv_fderiv_leftStep [CompleteSpace G] [IsFiniteM
 
 /-! ### Itô's formula for real processes -/
 
-/-- Almost surely, the quadratic variation `X² - (X ⊥)² - 2 ∫ X₋ dX` of a real process is
-nondecreasing, right-continuous and vanishes at `⊥`. -/
-private theorem ae_monotone_and_isRightContinuous_sq_sub {X : ι → Ω → ℝ}
-    {J : (ι → Ω → ℝ) → ι → Ω → ℝ} {S' : Set (ι → Ω → ℝ)}
-    (hJ : IsElementaryIntegralExtension (innerSL ℝ) X 𝓕 P J S')
-    (hS' : ∀ V, IsStronglyPredictable 𝓕 V →
-      (∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) → V ∈ S')
-    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ ω, IsCadlag (X · ω)) :
-    ∀ᵐ ω ∂P,
-      Monotone (fun s ↦ X s ω ^ 2 - X ⊥ ω ^ 2 - 2 * J (leftLimProcess X) s ω) ∧
-      IsRightContinuous (fun s ↦ X s ω ^ 2 - X ⊥ ω ^ 2 - 2 * J (leftLimProcess X) s ω) ∧
-      X ⊥ ω ^ 2 - X ⊥ ω ^ 2 - 2 * J (leftLimProcess X) ⊥ ω = 0 := by
-  obtain ⟨hpred, hbdd⟩ :=
-    isStronglyPredictable_and_bddAbove_comp_leftLimProcess hX hXc continuous_id
-  have hmem : leftLimProcess X ∈ S' := hS' _ hpred hbdd
-  have hrc := hJ.ae_isRightContinuous (.of_forall fun ω ↦ (hXc ω).isRightContinuous) hpred hmem
-  have hmono : ∀ᵐ ω ∂P, Monotone fun s ↦ X s ω ^ 2 - 2 * J (leftLimProcess X) s ω := by
-    refine Probability.ae_monotone_of_ae_le_of_isRightContinuous (fun s t hst ↦ ?_) ?_
-    · simpa only [Real.norm_eq_abs, sq_abs] using hJ.ae_norm_sq_sub_two_mul_le hS' hX
-        (fun ω ↦ (hXc ω).bddAbove_norm_image_Iic) (leftLimProcess_bot X)
-        (fun t ω ↦ tendsto_coe_Iio_leftLimProcess ((hXc ω).tendsto_nhdsLT t)) hst
-    · filter_upwards [hrc] with ω hω s
-      exact (((hXc ω).isRightContinuous s).pow 2).sub ((hω s).const_mul 2)
-  filter_upwards [hmono, hrc, hJ.apply_bot_ae_eq_zero hpred hmem] with ω hmonoω hrcω hbot
-  refine ⟨fun a b hab ↦ ?_, fun s ↦ ?_, ?_⟩
-  · have := hmonoω hab
-    dsimp only at this ⊢
-    linarith
-  · exact ((((hXc ω).isRightContinuous s).pow 2).sub continuousWithinAt_const).sub
-      ((hrcω s).const_mul 2)
-  · simp [show J (leftLimProcess X) ⊥ ω = 0 from hbot]
-
 /-- **Itô's formula.** Let `X` be a real adapted càdlàg process, and let `I` and `J` be extensions
 of the elementary integral against `X` to the predictable processes with locally bounded paths, for
 integrands with values in a Banach space `G` and in `ℝ`. Then for `f : ℝ → G` of class `C²`, almost
@@ -351,8 +216,9 @@ surely, at all times `t`,
 where `[X] s = (X s)² - (X ⊥)² - 2 ∫_{(⊥, s]} X₋ dX` and `R s` is the second-order Taylor remainder
 of `f` between `X₋ s` and `X s`.
 
-Almost surely `[X]` is nondecreasing and right-continuous, so `stieltjesMeasureOfMono` gives its
-Stieltjes measure. The series converges absolutely, by
+Almost surely `[X]` is nondecreasing and right-continuous, by
+`ae_monotone_and_isRightContinuous_norm_sq_sub`, so `stieltjesMeasureOfMono` gives its Stieltjes
+measure. The series converges absolutely, by
 `ae_forall_summable_norm_taylorRemainder_leftLimProcess`. -/
 theorem ae_itoFormula [MeasurableSpace ι] [BorelSpace ι] [CompleteSpace G] {X : ι → Ω → ℝ}
     {I : (ι → Ω → G) → ι → Ω → G} {S : Set (ι → Ω → G)}
@@ -378,16 +244,17 @@ theorem ae_itoFormula [MeasurableSpace ι] [BorelSpace ι] [CompleteSpace G] {X 
   obtain ⟨D, -, hD⟩ := exists_seq_finset_eventually_le_leftStep ι
   obtain ⟨φ, hφ, h⟩ := exists_subseq_ae_tendsto_sum_leftStep hI hS hJ hS' hX hXc
     (hf.continuous_deriv one_le_two) hD
-  filter_upwards [h, ae_monotone_and_isRightContinuous_sq_sub hJ hS' hX hXc]
+  filter_upwards [h, hJ.ae_monotone_and_isRightContinuous_norm_sq_sub hS' hX hXc]
     with ω hω ⟨hqmono, hqrc, hqbot⟩ t
+  simp only [Real.norm_eq_abs, sq_abs] at hqmono hqrc hqbot
   set q : ι → ℝ := fun s ↦ X s ω ^ 2 - X ⊥ ω ^ 2 - 2 * J (leftLimProcess X) s ω
   replace hqbot : q ⊥ = 0 := hqbot
   have hν (s : ι) : (stieltjesMeasureOfMono q).real (Ioc ⊥ s) = q s := by
     rw [Measure.real, hqmono.stieltjesMeasureOfMono_Ioc hqrc, hqbot, sub_zero,
       ENNReal.toReal_ofReal (hqbot ▸ hqmono bot_le)]
   obtain ⟨N, u, hu, -, hu0, huN, hfine, hsumℝ, hsumG⟩ :=
-    exists_monotone_grid_sum_real_and_vector (G := G) (D := fun k ↦ D (φ k))
-      (fun b a ha ↦ hφ.tendsto_atTop.eventually (hD b a ha)) t
+    exists_monotone_grid_sum_insert_filter_leftStep_eq (M := ℝ) (M' := G) (D := fun k ↦ D (φ k))
+      t (fun b _ a ha ↦ hφ.tendsto_atTop.eventually (hD b a ha))
   -- The sums of squared increments stopped at `s` are the sums over the partitions of `[⊥, s]`.
   have hquad : ∀ s ∈ Ioc ⊥ t, Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k),
       (X (min (u k (i + 1)) s) ω - X (min (u k i) s) ω) ^ 2) atTop
