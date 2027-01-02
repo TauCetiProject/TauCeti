@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Preadditive.Schur
+public import TauCeti.CategoryTheory.ObjectProperty.Retract
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
@@ -25,6 +26,11 @@ for the converse: an arbitrary object with a division endomorphism ring need not
 isomorphism from a group with zero, such as a division ring. In a `k`-linear category, a
 one-dimensional endomorphism space suffices for simplicity of such an object over any division
 ring `k` (`CategoryTheory.simple_of_finrank_end_eq_one`); algebraic closure is not needed.
+
+An object with only trivial idempotent endomorphisms is simple if it is nonzero and its
+monomorphisms split. Separately, a fully faithful functor whose essential image is closed under
+subobjects preserves simple objects; this covers functors from idempotent-complete sources into
+categories with split monomorphisms (`CategoryTheory.Functor.essImage_isClosedUnderSubobjects`).
 
 ## Finite-dimensional representations
 
@@ -47,7 +53,57 @@ characteristic zero nor algebraic closure is needed.
 
 public section
 
+open CategoryTheory CategoryTheory.Limits
+
+namespace TauCeti
+
+variable {C : Type*} [Category* C]
+
+/-- **A nonzero object whose only idempotent endomorphisms are `0` and `𝟙` is simple**, when every
+monomorphism `f` into it has some `g` with `f ≫ g ≫ f = f`. -/
+theorem simple_of_idempotent_eq_zero_or_id [HasZeroMorphisms C] {X : C} (hX : ¬ IsZero X)
+    (h : ∀ e : X ⟶ X, e ≫ e = e → e = 0 ∨ e = 𝟙 X)
+    (hreg : ∀ ⦃Y : C⦄ (f : Y ⟶ X), Mono f → ∃ g : X ⟶ Y, f ≫ g ≫ f = f) : Simple X where
+  mono_isIso_iff_nonzero {Y} f _ := by
+    refine ⟨fun _ h0 ↦ hX ?_, fun hf ↦ ?_⟩
+    · obtain rfl := h0
+      rw [IsZero.iff_id_eq_zero, ← IsIso.inv_hom_id (0 : Y ⟶ X), comp_zero]
+    obtain ⟨g, hg⟩ := hreg f inferInstance
+    have hfg : f ≫ g = 𝟙 Y := by rw [← cancel_mono f, Category.assoc, hg, Category.id_comp]
+    rcases h (g ≫ f) (by rw [Category.assoc, reassoc_of% hfg]) with h0 | h1
+    · exact absurd (by rw [← hg, h0, comp_zero]) hf
+    · exact ⟨⟨g, hfg, h1⟩⟩
+
+end TauCeti
+
 namespace CategoryTheory
+
+section ZeroMorphisms
+
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
+  [HasZeroMorphisms D]
+
+/-- A fully faithful functor between categories with zero morphisms whose essential image is
+closed under subobjects sends simple objects to simple objects. -/
+theorem Functor.simple_obj_of_isClosedUnderSubobjects (F : C ⥤ D) [F.Full] [F.Faithful]
+    [F.essImage.IsClosedUnderSubobjects] (X : C) [Simple X] : Simple (F.obj X) := by
+  refine ⟨fun {Y} f _ ↦ ?_⟩
+  obtain ⟨Z, ⟨e⟩⟩ := F.essImage.prop_of_mono f (F.obj_mem_essImage X)
+  obtain ⟨g, hg⟩ := F.map_surjective (e.hom ≫ f)
+  have _ : Mono g := F.mono_of_mono_map (by rw [hg]; infer_instance)
+  rw [← isIso_comp_left_iff e.hom f, ← hg, isIso_iff_of_reflects_iso g F,
+    Simple.mono_isIso_iff_nonzero]
+  constructor
+  · intro hne hzero
+    apply hne
+    apply F.map_eq_zero_iff.mp
+    rw [hg, hzero, comp_zero]
+  · intro hne hzero
+    apply hne
+    apply (cancel_epi e.hom).1
+    rw [← hg, hzero, F.map_zero, comp_zero]
+
+end ZeroMorphisms
 
 open Limits
 

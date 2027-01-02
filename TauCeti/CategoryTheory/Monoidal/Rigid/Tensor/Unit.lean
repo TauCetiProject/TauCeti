@@ -15,7 +15,6 @@ import Mathlib.CategoryTheory.Adjunction.Limits
 import TauCeti.CategoryTheory.Monoidal.Epi
 import TauCeti.CategoryTheory.Monoidal.Mono
 import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
-import TauCeti.CategoryTheory.Semisimple.EndRing
 import TauCeti.CategoryTheory.Simple.Endomorphism
 
 /-!

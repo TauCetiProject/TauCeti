@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.VonNeumannRegular
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
+import TauCeti.CategoryTheory.Simple.Endomorphism
 import TauCeti.RingTheory.Semisimple.Regular
 
 /-!
@@ -76,21 +77,6 @@ open CategoryTheory CategoryTheory.Limits
 universe v u
 
 variable {C : Type u} [Category.{v} C]
-
-/-- **A nonzero object whose only idempotent endomorphisms are `0` and `𝟙` is simple**, when every
-monomorphism `f` into it has some `g` with `f ≫ g ≫ f = f`. -/
-theorem simple_of_idempotent_eq_zero_or_id [HasZeroMorphisms C] {X : C} (hX : ¬ IsZero X)
-    (h : ∀ e : X ⟶ X, e ≫ e = e → e = 0 ∨ e = 𝟙 X)
-    (hreg : ∀ ⦃Y : C⦄ (f : Y ⟶ X), Mono f → ∃ g : X ⟶ Y, f ≫ g ≫ f = f) : Simple X where
-  mono_isIso_iff_nonzero {Y} f _ := by
-    refine ⟨fun _ h0 ↦ hX ?_, fun hf ↦ ?_⟩
-    · obtain rfl := h0
-      rw [IsZero.iff_id_eq_zero, ← IsIso.inv_hom_id (0 : Y ⟶ X), comp_zero]
-    obtain ⟨g, hg⟩ := hreg f inferInstance
-    have hfg : f ≫ g = 𝟙 Y := by rw [← cancel_mono f, Category.assoc, hg, Category.id_comp]
-    rcases h (g ≫ f) (by rw [Category.assoc, reassoc_of% hfg]) with h0 | h1
-    · exact absurd (by rw [← hg, h0, comp_zero]) hf
-    · exact ⟨⟨g, hfg, h1⟩⟩
 
 section Preadditive
 
