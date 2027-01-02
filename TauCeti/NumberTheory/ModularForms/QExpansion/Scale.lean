@@ -50,10 +50,9 @@ theorem meromorphicAt_cuspFunction_scaleGL_of_mul_eq
     MeromorphicAt (cuspFunction h' fun τ ↦ f (scaleGL (d : ℕ) • τ)) 0 := by
   obtain rfl : h' = (e : ℕ) * h / (d : ℕ) := by rw [← hd]; field_simp
   rcases le_or_gt h 0 with hh | hh
-  · -- At a nonpositive period every cusp function is constant near `0`.
-    exact (MeromorphicAt.const _ 0).congr ((cuspFunction_eventuallyEq_const_of_nonpos
+  · exact meromorphicAt_cuspFunction_of_nonpos
       (div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by positivity) hh)
-        (by positivity)) _).filter_mono nhdsWithin_le_nhds).symm
+        (by positivity))
   simpa only [pos_real_smul_eq_scaleGL_smul] using
     meromorphicAt_cuspFunction_pos_real_smul (by positivity) ⟨(d : ℕ), by positivity⟩
       (meromorphicAt_cuspFunction_pnat_mul hh hfper hf e)

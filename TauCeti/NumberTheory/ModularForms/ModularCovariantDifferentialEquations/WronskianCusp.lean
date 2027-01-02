@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ModularCovariantDifferentialEquations.CuspIndicial
-public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
+public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian.Basic
 public import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.LinearAlgebra.Matrix.Determinant.LinearFactors

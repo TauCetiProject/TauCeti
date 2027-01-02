@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
+public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian.Basic
 public import TauCeti.NumberTheory.ModularForms.VectorValued.WeakFrame
 import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet

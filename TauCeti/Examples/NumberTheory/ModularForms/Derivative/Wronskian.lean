@@ -1,0 +1,67 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian.Cusp
+public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
+public import Mathlib.NumberTheory.ModularForms.Discriminant
+public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
+import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
+
+/-!
+# A classical rank-two Serre Wronskian
+
+The actual weight-12 family `(E₄³, Δ)` has changing-weight Serre Wronskian
+`E₄² E₆ Δ`, a weight-26 form with a simple zero at the cusp.
+
+## References
+
+* T. Gannon, The theory of vector-valued modular forms for the modular group,
+  arXiv:1310.4458v1, p. 7, equation (15) and Lemma 2.2(a).
+-/
+
+public noncomputable section
+
+open UpperHalfPlane Derivative EisensteinSeries
+open scoped ModularForm Manifold
+
+namespace TauCeti
+
+-- Check both the actual determinant and its cusp order for the rank-two family.
+example :
+    modularWronskian 12 ![(ModularForm.E₄ : ℍ → ℂ) ^ 3, ModularForm.discriminant] =
+        (ModularForm.E₄ : ℍ → ℂ) ^ 2 * ModularForm.E₆ * ModularForm.discriminant ∧
+      qExpansionOrderAtCusp 1 (modularWronskian 12
+        ![(ModularForm.E₄ : ℍ → ℂ) ^ 3, ModularForm.discriminant]) = 1 := by
+  have hW :
+      modularWronskian 12 ![(ModularForm.E₄ : ℍ → ℂ) ^ 3, ModularForm.discriminant] =
+        (ModularForm.E₄ : ℍ → ℂ) ^ 2 * ModularForm.E₆ * ModularForm.discriminant := by
+    ext z
+    have hp := congrFun
+      (normalizedDerivOfComplex_pow (ModularForm.E₄ : ℍ → ℂ) 3 ModularForm.E₄.holo') z
+    simp only [Pi.mul_apply, Pi.pow_apply] at hp
+    simp [modularWronskian_apply, Matrix.det_fin_two, serreDerivative_apply, hp,
+      normalizedDerivOfComplex_E₄, ModularForm.normalizedDerivOfComplex_discriminant]
+    ring
+  refine ⟨hW, ?_⟩
+  have ho4 : (qExpansion 1 (ModularForm.E₄ : ℍ → ℂ)).order = 0 := by
+    apply PowerSeries.order_eq_nat.mpr
+    exact ⟨by simp [E_qExpansion_coeff_zero (by norm_num : 3 ≤ 4) (by norm_num)],
+      by simp⟩
+  have ho6 : (qExpansion 1 (ModularForm.E₆ : ℍ → ℂ)).order = 0 := by
+    apply PowerSeries.order_eq_nat.mpr
+    exact ⟨by simp [E_qExpansion_coeff_zero (by norm_num : 3 ≤ 6) (by norm_num)],
+      by simp⟩
+  rw [qExpansionOrderAtCusp_def, hW, ← ModularForm.coe_pow, ← ModularForm.coe_mul,
+    ← CuspForm.coe_discriminant,
+    ModularForm.qExpansion_mul_coe one_pos one_mem_strictPeriods_SL,
+    ModularForm.qExpansion_mul one_pos one_mem_strictPeriods_SL,
+    ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL, PowerSeries.order_mul,
+    PowerSeries.order_mul, PowerSeries.order_pow, ho4, ho6, CuspForm.coe_discriminant,
+    ModularForm.discriminant_qExpansion_order]
+  simp
+
+end TauCeti
