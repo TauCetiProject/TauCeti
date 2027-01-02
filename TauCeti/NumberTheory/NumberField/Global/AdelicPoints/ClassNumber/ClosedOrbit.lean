@@ -23,8 +23,8 @@ with a closed immersion into `GLₙ`. Suppose that `G` is the scheme-theoretic s
 `TauCeti.GeneralLinear.exists_forall_star_mem_map_conj`.
 
 For every such `a` this file proves that `G(𝔸) = G(ℚ) Ω`, where `Ω` is the intersection of `G(𝔸)`
-with finitely many translates `c (Σₙ(u, t) a × GLₙ(ℤ̂))`, `c ∈ GLₙ(ℚ)`, of an adelic Siegel domain of
-`GLₙ`, for `u ≥ 1 / 2` and `t ≤ 1 / √2`. For every closed subgroup `G` of `GLₙ` the finite
+with finitely many translates `c (Σₙ(u, t) a × GLₙ(ℤ̂))`, `c ∈ GLₙ(ℚ)`, of an adelic Siegel domain
+of `GLₙ`, for `u ≥ 1 / 2` and `t ≤ 1 / √2`. For every closed subgroup `G` of `GLₙ` the finite
 components of the elements of `Ω` lie in a compact set
 (`TauCeti.AdelicPoints.isCompact_closure_finiteProjection_image_preimage_adelicDomain`), and if
 `t > 0` then `γ Ω` meets `Ω` for only finitely many `γ` in `G(ℚ)`
