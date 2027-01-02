@@ -18,6 +18,7 @@ on each vector unchanged.
 ## Main results
 
 * `ContRepresentation.toRepresentation_apply`: evaluation agrees with the continuous action.
+* `ContRepresentation.ker_toRepresentation`: the kernel does not change either.
 * `ContRepresentation.comp_inv_self`: the action operator of `g` composed with that of `g⁻¹` is
   the identity.
 * `ContRepresentation.map_mul_inv_comp`: `ρ (h * g)⁻¹ ∘ ρ h = ρ g⁻¹`.
@@ -48,6 +49,14 @@ theorem toRepresentation_apply {R G V : Type*} [Ring R] [Monoid G]
     [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
     (π : ContRepresentation R G V) (g : G) (v : V) :
     (π.toRepresentation : Representation R G V) g v = π g v := (rfl)
+
+/-- Forgetting continuity of an action does not change its kernel. -/
+@[simp]
+theorem ker_toRepresentation {R G V : Type*} [Ring R] [Group G] [AddCommGroup V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V] (π : ContRepresentation R G V) :
+    π.toRepresentation.ker = π.toMonoidHom.ker := by
+  ext g
+  simp [MonoidHom.mem_ker, LinearMap.ext_iff, ContinuousLinearMap.ext_iff]
 
 /-- An action operator composed with the action of the inverse group element is the identity. -/
 @[simp]

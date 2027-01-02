@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
 public import TauCeti.RepresentationTheory.Continuous.Char.Twist
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -31,6 +33,8 @@ of `Z`.
 * `ContRepresentation.IsTopologicallyIrreducible.hasUnitaryCentralCharacter`: central subgroups act
   through unitary characters in topologically irreducible unitary representations on complex Hilbert
   spaces.
+* `ContRepresentation.hasUnitaryCentralCharacter_iff_toRepresentation`: comparison with
+  `Representation.HasIotaUnitaryCentralCharacter` for the underlying algebraic representation.
 * `ContRepresentation.HasUnitaryCentralCharacter.inner_mul_inner_mul_right`,
   `ContRepresentation.HasUnitaryCentralCharacter.norm_inner_mul_right`: invariance under `Z`.
 
@@ -139,5 +143,25 @@ theorem IsTopologicallyIrreducible.hasUnitaryCentralCharacter {G V : Type*} [Gro
   obtain ⟨c, hc⟩ := hirr.exists_eq_smul_one hu (T := π z) fun g ↦ by
     rw [← map_mul, ← map_mul, Subgroup.mem_center_iff.1 (hZ hz) g]
   exact ⟨c, fun v ↦ by simp [hc]⟩
+
+/-- A subgroup acts through a unitary character in a complex representation exactly when it does so
+in the underlying algebraic representation. -/
+theorem hasUnitaryCentralCharacter_iff_toRepresentation {G V : Type*} [Group G]
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {π : ContRepresentation ℂ G V} {Z : Subgroup G} :
+    π.HasUnitaryCentralCharacter Z ↔
+      π.toRepresentation.HasIotaUnitaryCentralCharacter (RingHom.id ℂ) Z.subtype := by
+  rw [Representation.hasIotaUnitaryCentralCharacter_iff]
+  constructor
+  · rintro ⟨ψ, hψ⟩
+    refine ⟨Unitary.toUnits.comp ψ, fun z v ↦ ?_, fun z ↦ ?_⟩
+    · rw [toRepresentation_apply, Subgroup.subtype_apply, MonoidHom.comp_apply,
+        Unitary.val_toUnits_apply, hψ]
+    · rw [MonoidHom.comp_apply, Unitary.val_toUnits_apply, RingHom.id_apply,
+        CStarRing.norm_coe_unitary]
+  · rintro ⟨ω, hω, hω1⟩
+    let ψ : Z →* unitary ℂ := ((Units.coeHom ℂ).comp ω).codRestrict (unitary ℂ) fun z ↦
+      TauCeti.RCLike.mem_unitary_iff_norm_eq_one.2 (by simpa using hω1 z)
+    have hψ (z : Z) : (ψ z : ℂ) = ω z := by simp [ψ, MonoidHom.codRestrict_apply]
+    exact ⟨ψ, fun z v ↦ by rw [hψ, ← hω, toRepresentation_apply, Subgroup.subtype_apply]⟩
 
 end ContRepresentation

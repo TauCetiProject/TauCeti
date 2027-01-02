@@ -7,7 +7,13 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import TauCeti.RepresentationTheory.CentralCharacter.Unitary
+public import TauCeti.RepresentationTheory.Continuous.Irreducible
+public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RepresentationTheory.Continuous.Unitary.CompactModCenter
+import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable.ModCenter.FiniteDimensional
 import TauCeti.RepresentationTheory.Smooth.FiniteDimensional
 import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Algebra.Algebra.Units
@@ -19,8 +25,14 @@ import TauCeti.Topology.Algebra.Group.Quotient.Basic
 Let `D` be a finite-dimensional division algebra over a nonarchimedean local field `K`, with its
 `K`-module topology. The algebra need not be central. The group `Dˣ` is compact modulo the powers of
 some central element, hence modulo its centre, and so its irreducible smooth representations are
-finite-dimensional, over any field. For the powers of a given topologically nilpotent scalar, such
-as a uniformizer of `K`, compactness is `IsModuleTopology.compactSpace_units_quotient_zpowers`.
+finite-dimensional, over any field. Since `Dˣ` is also a nonarchimedean group, its strongly
+continuous irreducible unitary representations are the irreducible smooth complex representations
+with unitary central character. For `D` the quaternion division algebra, these are the
+representations of `Dˣ` that the local Jacquet–Langlands correspondence relates to the discrete
+series of `GL₂(K)`.
+
+For the powers of a given topologically nilpotent scalar, such as a uniformizer of `K`, compactness
+is `IsModuleTopology.compactSpace_units_quotient_zpowers`.
 
 ## Main results
 
@@ -29,6 +41,15 @@ as a uniformizer of `K`, compactness is `IsModuleTopology.compactSpace_units_quo
 * `TauCeti.compactSpace_units_quotient_center`: `Dˣ` is compact modulo its centre.
 * `Representation.finiteDimensional_of_isIrreducible_of_isSmooth_units`: irreducible smooth
   representations of `Dˣ` are finite-dimensional.
+* `ContRepresentation.IsTopologicallyIrreducible.finiteDimensional_units`,
+  `ContRepresentation.IsTopologicallyIrreducible.isIrreducible_toRepresentation_units`,
+  `ContRepresentation.IsTopologicallyIrreducible.isSmooth_toRepresentation_units`: irreducible
+  unitary representations of `Dˣ` are finite-dimensional, algebraically irreducible and smooth.
+* `ContRepresentation.IsTopologicallyIrreducible.unitarilyEquivalent_iff_nonempty_equiv_units`: two
+  of them are unitarily equivalent if and only if they are algebraically equivalent.
+* `Representation.IsIrreducible.exists_isUnitary_nonempty_equiv_units_iff`: an irreducible smooth
+  complex representation of `Dˣ` has a unitary model if and only if its central character is
+  unitary.
 
 ## References
 
@@ -79,5 +100,78 @@ theorem Representation.finiteDimensional_of_isIrreducible_of_isSmooth_units {k V
   obtain ⟨z, hz, _⟩ := TauCeti.exists_mem_center_compactSpace_units_quotient_zpowers K D
   exact IsIrreducible.finiteDimensional_of_compactSpace_quotient ρ (.zpowers z)
     (Subgroup.zpowers_le.2 hz)
+
+section Unitary
+
+variable {V : Type*}
+
+namespace ContRepresentation.IsTopologicallyIrreducible
+
+variable [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  {π : ContRepresentation ℂ Dˣ V}
+
+include K in
+/-- **The irreducible unitary representations of the units of a division algebra are
+finite-dimensional.** Here the division algebra `D` is finite-dimensional over a nonarchimedean
+local field `K`, and the representation is on a complex Hilbert space, strongly continuous and
+topologically irreducible. -/
+theorem finiteDimensional_units (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) : FiniteDimensional ℂ V := by
+  have := IsModuleTopology.isTopologicalRing K D
+  have := TauCeti.compactSpace_units_quotient_center K D
+  exact hirr.finiteDimensional_of_compactSpace_quotient le_rfl hu hπ
+
+include K in
+/-- The irreducible unitary representations of the units of a division algebra over a nonarchimedean
+local field are irreducible as algebraic representations. The representations are strongly
+continuous and topologically irreducible, on a complex Hilbert space. -/
+theorem isIrreducible_toRepresentation_units (hirr : π.IsTopologicallyIrreducible)
+    (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) :
+    π.toRepresentation.IsIrreducible := by
+  have := IsModuleTopology.isTopologicalRing K D
+  have := TauCeti.compactSpace_units_quotient_center K D
+  exact hirr.isIrreducible_toRepresentation hu hπ
+
+include K in
+/-- **The irreducible unitary representations of the units of a division algebra** over a
+nonarchimedean local field **are smooth**. The representations are strongly continuous and
+topologically irreducible, on a complex Hilbert space. -/
+theorem isSmooth_toRepresentation_units (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) : π.toRepresentation.IsSmooth := by
+  have := IsModuleTopology.nonarchimedeanGroup_units K D
+  have := TauCeti.compactSpace_units_quotient_center K D
+  exact hirr.isSmooth_toRepresentation hu hπ
+
+include K in
+/-- **Unitary and algebraic equivalence agree for the irreducible unitary representations of the
+units of a division algebra** over a nonarchimedean local field. Only one of the two unitary
+representations has to be topologically irreducible and strongly continuous. -/
+theorem unitarilyEquivalent_iff_nonempty_equiv_units {W : Type*} [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] {ρ : ContRepresentation ℂ Dˣ W} (hirr : π.IsTopologicallyIrreducible)
+    (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ρ.IsUnitary) :
+    π.UnitarilyEquivalent ρ ↔ Nonempty (π.toRepresentation.Equiv ρ.toRepresentation) := by
+  have := IsModuleTopology.isTopologicalRing K D
+  have := TauCeti.compactSpace_units_quotient_center K D
+  exact hirr.unitarilyEquivalent_iff_nonempty_equiv hu hπ hρ
+
+end ContRepresentation.IsTopologicallyIrreducible
+
+include K in
+/-- **The unitary representations among the irreducible smooth representations of the units of a
+division algebra.** An irreducible smooth complex representation `ρ` of `Dˣ`, of dimension `n`, is
+equivalent to a continuous unitary representation on `EuclideanSpace ℂ (Fin n)` if and only if its
+central character is unitary. The dimension is finite by
+`Representation.finiteDimensional_of_isIrreducible_of_isSmooth_units`. -/
+theorem Representation.IsIrreducible.exists_isUnitary_nonempty_equiv_units_iff [AddCommGroup V]
+    [Module ℂ V] {ρ : Representation ℂ Dˣ V} [ρ.IsSmooth] (hirr : ρ.IsIrreducible) {n : ℕ}
+    (hn : Module.finrank ℂ V = n) :
+    (∃ π : ContRepresentation ℂ Dˣ (EuclideanSpace ℂ (Fin n)),
+        Continuous π ∧ π.IsUnitary ∧ Nonempty (ρ.Equiv π.toRepresentation)) ↔
+      HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (Subgroup.center Dˣ).subtype := by
+  have := IsModuleTopology.isTopologicalRing K D
+  have := TauCeti.compactSpace_units_quotient_center K D
+  exact exists_isUnitary_nonempty_equiv_iff_of_isSmooth le_rfl hirr hn
+
+end Unitary
 
 end DivisionAlgebra
