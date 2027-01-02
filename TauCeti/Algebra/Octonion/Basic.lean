@@ -12,6 +12,8 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Ring.Alternative.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
 # The split octonions
@@ -807,6 +809,12 @@ theorem conj_mul_mul (x y : Octonion R) : conj x * (x * y) = norm x • y := by
         left_alternative]
     _ = norm x • y := by rw [conj_mul_self, smul_mul_assoc, one_mul]
 
+/-- Left multiplication by the conjugate followed by left multiplication by the
+original octonion scales by its norm. -/
+@[simp, grind =]
+theorem mul_conj_mul (x y : Octonion R) : x * (conj x * y) = norm x • y := by
+  simpa only [conj_conj, norm_conj] using conj_mul_mul (conj x) y
+
 /-- Right multiplication by an octonion followed by its conjugate is scalar multiplication
 by its norm. -/
 @[simp, grind =]
@@ -845,6 +853,22 @@ theorem mul_mul_conj_add_mul_mul_conj (x y z : Octonion R) :
   have h := congrArg conj (conj_mul_mul_add_conj_mul_mul (conj x) (conj y) (conj z))
   simpa only [map_add, _root_.map_smul, conj_mul, conj_conj, polar_normQuadraticForm_conj,
     add_comm] using h
+
+/-- Left multiplication by an octonion of invertible norm is a linear equivalence.
+Its inverse is left multiplication by the conjugate scaled by the inverse norm. -/
+def mulLeftEquiv (x : Octonion R) [Invertible (norm x)] : Octonion R ≃ₗ[R] Octonion R :=
+  LinearEquiv.ofLinearMap (LinearMap.mulLeft R x) (⅟(norm x) • LinearMap.mulLeft R (conj x))
+    (LinearMap.ext fun y ↦ by simp) (LinearMap.ext fun y ↦ by simp)
+
+/-- The forward map of `mulLeftEquiv` multiplies on the left. -/
+@[simp]
+theorem mulLeftEquiv_apply (x : Octonion R) [Invertible (norm x)] (y : Octonion R) :
+    mulLeftEquiv x y = x * y := (rfl)
+
+/-- The inverse of `mulLeftEquiv` multiplies by the conjugate and divides by the norm. -/
+@[simp]
+theorem mulLeftEquiv_symm_apply (x : Octonion R) [Invertible (norm x)] (y : Octonion R) :
+    (mulLeftEquiv x).symm y = ⅟(norm x) • (conj x * y) := (rfl)
 
 /-! ### The Moufang identities
 
@@ -975,6 +999,16 @@ private theorem invOf_two_mul_trace_smul_one_add (c : R) {y : Octonion R}
   rw [_root_.map_add, _root_.map_smul, trace_one, mem_imaginary.1 hy, add_zero, smul_eq_mul,
     mul_comm c, invOf_mul_cancel_left]
 
+/-- If `S` fixes the unit, the identity `T (x * y) = S x * T y` for imaginary `x` extends
+to all octonions `x`. -/
+theorem map_mul_of_forall_imaginary
+    {T S : Octonion R →ₗ[R] Octonion R} (hS : S 1 = 1)
+    (h : ∀ (x : imaginary R) (y : Octonion R), T (x * y) = S x * T y)
+    (x y : Octonion R) : T (x * y) = S x * T y := by
+  have he := h ⟨_, sub_smul_one_mem_imaginary x⟩ y
+  simpa only [sub_mul, smul_mul_assoc, one_mul, map_sub, _root_.map_smul, hS,
+    sub_left_inj] using he
+
 /-- **The splitting `𝕆 = R · 1 ⊕ imaginary R`** when `2` is invertible: an octonion `x` goes to
 its scalar part `½ trace x` and its imaginary part `x - ½ trace x • 1`. The inverse sends `(c, y)`
 to `c • 1 + y`. -/
@@ -1090,6 +1124,13 @@ theorem separatingLeft_polarBilin_restrict_imaginary [Invertible (2 : R)] :
     QuadraticMap.polarBilin_apply_apply, polar_sub_smul_one_of_mem_imaginary x.property] at h
   rw [associated_normQuadraticForm_apply, trace_mul_conj, h, mul_zero]
 
+/-- The polar form of the restricted norm is nondegenerate when two is invertible. -/
+theorem nondegenerate_polarBilin_restrict_imaginary [Invertible (2 : R)] :
+    ((normQuadraticForm R).restrict (imaginary R)).polarBilin.Nondegenerate := by
+  refine (QuadraticMap.isRefl_polarBilin _).nondegenerate_iff_separatingLeft.mpr ?_
+  rw [QuadraticMap.polarBilin_restrict]
+  exact separatingLeft_polarBilin_restrict_imaginary
+
 /-- **The nucleus of the split octonions is the scalars**: an octonion `c` associates with every
 pair of octonions in the middle position, `(x c) y = x (c y)`, if and only if it is a scalar
 multiple of `1`. -/
@@ -1115,6 +1156,42 @@ theorem forall_mul_mul_eq_iff_exists_eq_smul_one {c : Octonion R} :
     (funext fun j => ?_)⟩
   · fin_cases j <;> simp [v₀, v₁, v₂]
   · fin_cases j <;> simp [w₀, w₁, w₂]
+
+/-- The commutant of left multiplication by imaginary octonions consists of the scalars. -/
+theorem forall_map_mul_imaginary_eq_iff
+    {T : Octonion R →ₗ[R] Octonion R} :
+    (∀ (x : imaginary R) (y : Octonion R), T (x * y) = x * T y) ↔
+      ∃ a : R, T = a • LinearMap.id := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · let e : Octonion R := ⟨1, 0, 0, 0⟩
+    let u (i : Fin 3) : Octonion R := ⟨0, 0, Pi.single i 1, 0⟩
+    let l (i : Fin 3) : Octonion R := ⟨0, 0, 0, Pi.single i 1⟩
+    have hu (i) (y : Octonion R) : T (u i * y) = u i * T y := h ⟨u i, by simp [u]⟩ y
+    have hl (i) (y : Octonion R) : T (l i * y) = l i * T y := h ⟨l i, by simp [l]⟩ y
+    -- Three upper multiplications read off the second diagonal entry on the line R e.
+    have upper (y : Octonion R) : u 0 * (u 1 * (u 2 * y)) = y.b • e := by
+      refine ext_coords ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> simp [u, e, cross_apply]
+    have he : T e = (T 1).b • e := by
+      simpa only [upper, one_b, one_smul, hu] using hu 0 (u 1 * (u 2 * 1))
+    -- The lower multiplications carry e to the complementary idempotent.
+    have lower : l 0 * (l 2 * (l 1 * e)) = 1 - e := by
+      refine ext_coords ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ <;> simp [l, e, cross_apply]
+    have h₁ : T 1 = (T 1).b • 1 := by
+      have hf : T (1 - e) = (T 1).b • (1 - e) := by
+        rw [← lower]
+        simp only [hl, he, mul_smul_comm]
+      rwa [map_sub, he, smul_sub, sub_left_inj] at hf
+    -- Since e has trace one, it complements the imaginary submodule in every characteristic.
+    refine ⟨(T 1).b, LinearMap.ext fun y ↦ ?_⟩
+    have hy : y - trace y • e ∈ imaginary R := by
+      rw [mem_imaginary, map_sub, _root_.map_smul]
+      simp [e]
+    have ht : T ((y - trace y • e) * 1) = (y - trace y • e) * T 1 := h ⟨_, hy⟩ 1
+    rw [h₁, mul_smul_comm] at ht
+    simpa only [mul_one, map_sub, _root_.map_smul, he, smul_sub, smul_comm (trace y),
+      sub_left_inj, LinearMap.smul_apply, LinearMap.id_apply] using ht
+  · rintro ⟨a, rfl⟩ x y
+    simp [mul_smul_comm]
 
 /-- **A linear functional `f` on `𝕆` with `f y • y` a multiple of `1` for every `y` vanishes**,
 over every commutative ring: the multiples `c y` are arbitrary. Applied to
