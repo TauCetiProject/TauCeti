@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.GroupTheory.Complement.Local
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Basic
-import TauCeti.GroupTheory.Complement.Local
 
 /-!
 # Levi decompositions of closed subgroups
@@ -33,6 +33,8 @@ a complement of it.
 
 * `TauCeti.HopfIdeal.IsLeviDecomposition`: `N` and `M` form a Levi decomposition of `P`.
 * `TauCeti.HopfIdeal.isLeviDecomposition_iff_isComplement`: the description by complements in `P`.
+* `TauCeti.HopfIdeal.IsLeviDecomposition.isLocalComplement_quotientPointsSubgroup`: on points, `M`
+  is a complement of `N` in `P`.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.sup_eq_augmentation`: `N` and `M` meet trivially.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.left_eq_augmentation_iff` and
   `TauCeti.HopfIdeal.IsLeviDecomposition.right_eq_augmentation_iff`: one part is trivial if and only
@@ -135,6 +137,32 @@ theorem isLeviDecomposition_iff_isComplement :
     rwa [← hcomap, ← hcomap]
 
 namespace IsLeviDecomposition
+
+/-- For a Levi decomposition `P = N ⋊ M`, the group `M(A)` is a complement of `N(A)` in `P(A)`, as
+subgroups of `G(A)`. -/
+theorem isLocalComplement_quotientPointsSubgroup (h : P.IsLeviDecomposition N M)
+    (A : CommAlgCat.{u} k) :
+    (CommHopfAlgCat.quotientPointsSubgroup G.obj N A).IsLocalComplement
+      (CommHopfAlgCat.quotientPointsSubgroup G.obj M A)
+      (CommHopfAlgCat.quotientPointsSubgroup G.obj P A) := by
+  have hN := CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj h.le_left A
+  refine ⟨(Subgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_,
+    (sup_le hN (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj h.le_right A)).antisymm
+      fun p hp ↦ ?_⟩
+  · -- `x * 1 = 1 * x` are two factorizations of `x`.
+    exact congrArg Prod.fst ((h.existsUnique_mul_eq A x (hN hx.1)).unique (y₁ := (x, 1))
+      (y₂ := (1, x)) ⟨hx.1, one_mem _, mul_one x⟩ ⟨one_mem _, hx.2, one_mul x⟩)
+  · obtain ⟨⟨n, m⟩, ⟨hn, hm, rfl⟩, -⟩ := h.existsUnique_mul_eq A p hp
+    exact Subgroup.mul_mem_sup hn hm
+
+/-- For a Levi decomposition `P = N ⋊ M`, the group `P(A)` normalises `N(A)` in `G(A)`. -/
+theorem quotientPointsSubgroup_le_normalizer (h : P.IsLeviDecomposition N M)
+    (A : CommAlgCat.{u} k) :
+    CommHopfAlgCat.quotientPointsSubgroup G.obj P A ≤ Subgroup.normalizer
+      (CommHopfAlgCat.quotientPointsSubgroup G.obj N A : Set (HopfAlgebra.points (R := k) A)) :=
+  have := h.normal A
+  Subgroup.le_normalizer_of_normal_subgroupOf
+    (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj h.le_left A)
 
 /-- The unipotent part of a Levi decomposition of `P` is normal in `P`, as a closed subgroup. -/
 theorem isNormal_map_mkQuotient (h : P.IsLeviDecomposition N M) :
