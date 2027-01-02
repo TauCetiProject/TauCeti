@@ -23,6 +23,13 @@ extensions of `K(T)` to Galois extensions of `K` with the same group. Hilbert's 
 theorem says that number fields are Hilbertian, and rational function fields `K(T)` are Hilbertian
 over every field `K`; neither theorem is proved here.
 
+In positive characteristic authors differ on whether the polynomials must be separable in `Y`. Here
+they must be, which is what Dèbes calls *séparablement hilbertien*. His *hilbertien* fields are
+tested on all irreducible polynomials, in any number of parameters and variables. In characteristic
+zero the two conditions agree. In characteristic `p` the condition for all irreducible polynomials
+also forces `K` to be imperfect: over a perfect field `Y ^ p - T` is irreducible in `K(T)[Y]`, but
+`Y ^ p - t` is a `p`-th power for every `t ∈ K`.
+
 This file defines the Hilbert set of a family of polynomials and the predicate `IsHilbertian`, and
 proves the elementary consequences of the definition. A nonzero polynomial `g ∈ K[T]` can be
 adjoined to any family through the linear polynomial `Y - 1/g`, whose Hilbert set is exactly the
@@ -74,7 +81,9 @@ is not Hilbertian.
 
 ## References
 
-* P. Dèbes, *Arithmétique des revêtements de la droite*, §5.2.1, Définition 5.2.2.
+* P. Dèbes, *Arithmétique des revêtements de la droite*, §9.1.8, for the separable condition used
+  here and its comparison with the condition for all irreducible polynomials, which is Définition
+  5.2.2.
 * J.-P. Serre, *Topics in Galois Theory*, §3.1.
 * M. Fried, M. Jarden, *Field Arithmetic*, 3rd ed., §§12.1 and 13.4.
 -/
@@ -241,8 +250,10 @@ open RationalSpecialization
 `K(T)[Y]` has a common parameter `t ∈ K` at which every coefficient of every member is regular,
 the degree in `Y` is preserved, and every specialization is irreducible in `K[Y]`. This is the
 polynomial form, on the affine line, of the Hilbert property; positivity of the degrees is
-automatic for irreducible polynomials. A finite set of excluded parameters and a nonzero guard
-`g(t) ≠ 0` can be imposed as well (`IsHilbertian.exists_notMem_eval_ne_zero_mem_hilbertSet`). -/
+automatic for irreducible polynomials. In positive characteristic, asking this of all irreducible
+polynomials, separable or not, would exclude every perfect field. A finite set of excluded
+parameters and a nonzero guard `g(t) ≠ 0` can be imposed as well
+(`IsHilbertian.exists_notMem_eval_ne_zero_mem_hilbertSet`). -/
 def IsHilbertian (K : Type*) [Field K] : Prop :=
   ∀ s : Finset (RatFunc K)[X], (∀ p ∈ s, Irreducible p ∧ p.Separable) →
     (hilbertSet (s : Set (RatFunc K)[X])).Nonempty
