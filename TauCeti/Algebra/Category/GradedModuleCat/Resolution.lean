@@ -20,6 +20,10 @@ differentials form an exact `ChainComplex` (`TauCeti.GradedProjectiveResolution.
 `TauCeti.GradedModuleCat`; when `𝒜` decomposes `A`, this data bundles into a
 `CategoryTheory.ProjectiveResolution` whose differentials and augmentation are the original maps.
 
+`TauCeti.GradedProjectiveResolution.ofSyzygies` splices short exact sequences of graded
+modules with projective middle terms. Its differentials compose each surjection with the
+preceding inclusion. This gives a resolution of the initial module with the specified terms.
+
 The resulting resolution can be used directly with Mathlib's comparison maps, uniqueness up to
 chain homotopy, and computation of Ext from projective resolutions. No enough-projectives
 hypothesis is needed to bundle a given resolution. The construction imposes neither linearity,
@@ -65,6 +69,61 @@ abbrev differential (n : ℕ) : r.termObj (n + 1) ⟶ r.termObj n :=
 /-- The augmentation of a concrete graded resolution as a morphism of graded modules. -/
 abbrev augmentation : r.termObj 0 ⟶ M :=
   GradedModuleCat.ofHom r.π r.isHomogeneous_π
+
+section
+
+variable (K P : ℕ → GradedModuleCat.{v} 𝒜) (ι : ∀ n, K (n + 1) ⟶ P n) (π : ∀ n, P n ⟶ K n)
+  (hP : ∀ n, Module.Projective A (P n)) (hι : ∀ n, Function.Injective (ι n).hom)
+  (hπ : ∀ n, Function.Surjective (π n).hom) (he : ∀ n, Function.Exact (ι n).hom (π n).hom)
+
+/-- Splice the short exact sequences `0 ⟶ K (n + 1) ⟶ P n ⟶ K n ⟶ 0` into a projective
+resolution of `K 0`. The terms retain their given gradings, so that a concrete sequence of
+covers can be used directly in computations with the resolution. -/
+@[expose] def ofSyzygies : GradedProjectiveResolution.{uk, uA, v, v} 𝒜 (K 0).grading where
+  X n := P n
+  grading n := (P n).grading
+  projective := hP
+  d n := (π (n + 1) ≫ ι n).hom
+  π := (π 0).hom
+  isHomogeneous_d n := (π (n + 1) ≫ ι n).isHomogeneous
+  isHomogeneous_π := (π 0).isHomogeneous
+  surjective_π := hπ 0
+  exact_d_π := by
+    rw [GradedModuleCat.hom_comp]
+    exact (hπ 1).comp_exact_iff_exact.mpr (he 0)
+  exact_d_d n := by
+    rw [GradedModuleCat.hom_comp, GradedModuleCat.hom_comp, (hι n).comp_exact_iff_exact]
+    exact (hπ (n + 2)).comp_exact_iff_exact.mpr (he (n + 1))
+
+/-- The underlying module in degree `n` is the middle term of the `n`th sequence. -/
+@[simp] theorem ofSyzygies_X (n : ℕ) :
+    (ofSyzygies K P ι π hP hι hπ he).X n = P n := (rfl)
+
+/-- The grading in degree `n` is the given grading on the projective. -/
+@[simp] theorem ofSyzygies_grading (n : ℕ) :
+    (ofSyzygies K P ι π hP hι hπ he).grading n = (P n).grading := (rfl)
+
+/-- The linear differential is the next surjection followed by the inclusion. -/
+@[simp] theorem ofSyzygies_d (n : ℕ) :
+    (ofSyzygies K P ι π hP hι hπ he).d n = (π (n + 1) ≫ ι n).hom := (rfl)
+
+/-- The underlying augmentation is the initial surjection. -/
+@[simp] theorem ofSyzygies_π :
+    (ofSyzygies K P ι π hP hι hπ he).π = (π 0).hom := (rfl)
+
+/-- The graded object in degree `n` is the given projective. -/
+@[simp] theorem ofSyzygies_termObj (n : ℕ) :
+    (ofSyzygies K P ι π hP hι hπ he).termObj n = P n := (rfl)
+
+/-- As a graded map the differential factors through the next syzygy. -/
+@[simp] theorem ofSyzygies_differential (n : ℕ) :
+    (ofSyzygies K P ι π hP hι hπ he).differential n = π (n + 1) ≫ ι n := (rfl)
+
+/-- The graded augmentation is the map onto the initial module. -/
+@[simp] theorem ofSyzygies_augmentation :
+    (ofSyzygies K P ι π hP hι hπ he).augmentation = π 0 := (rfl)
+
+end
 
 @[reassoc (attr := simp)]
 theorem differential_comp_differential (n : ℕ) :
