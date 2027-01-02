@@ -54,7 +54,7 @@ model vector space to the model space of the manifold
 ## References
 
 * P. Schneider, *p-Adic Lie Groups*, Grundlehren der mathematischen Wissenschaften 344, Springer,
-  2011, §9, Proposition 9.3 (the rank theorem for analytic manifolds) and its corollaries.
+  2011, §9, Proposition 9.3 (local invertibility of an analytic map whose tangent map is bijective).
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Springer GTM 218 (2013),
   Theorem 4.12 (the rank theorem).
 -/
