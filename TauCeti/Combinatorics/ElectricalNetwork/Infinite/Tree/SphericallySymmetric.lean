@@ -14,8 +14,9 @@ public import TauCeti.Combinatorics.Tree.Growth
 Let `T` be a spherically symmetric tree: the number of children of a vertex depends only on its
 depth. The electrical current of the `λ`-biased network divides equally among the vertices of each
 generation, and the generations act as resistors in series. The edges into the generation `T_n` have
-conductance `λ ^ (-n)` each, so the resistance from the root to infinity is `∑ λ ^ n / |T_n|` over
-`n ≥ 1`, and for `0 < λ` the `λ`-biased random walk is transient exactly when this sum is finite.
+conductance `λ ^ (-n)` each, so if `T` is infinite the resistance from the root to infinity is
+`∑ λ ^ n / |T_n|` over `n ≥ 1`. For `0 < λ`, whether `T` is finite or infinite, the `λ`-biased
+random walk is transient exactly when this sum is finite.
 
 This decides the critical case `λ = br T`, which Lyons's theorem leaves open. On the complete
 `b`-ary tree, whose branching number is `b`, the walk is recurrent at `λ = b`. On a spherically
@@ -30,7 +31,7 @@ transient at `λ = br T`.
   `0 < λ`, the `λ`-biased walk on a spherically symmetric tree is transient exactly when the sum is
   finite.
 * `TauCeti.LocallyFiniteTree.resistanceToInfty_biasedNetwork_prune_const`: the resistance of the
-  complete `b`-ary tree is `λ / (b - λ)`.
+  complete `b`-ary tree, for `b ≥ 1`, is `λ / (b - λ)`.
 * `TauCeti.LocallyFiniteTree.isTransient_walk_biasedNetwork_prune_const_iff`: for `0 < λ`, the
   `λ`-biased walk on the complete `b`-ary tree is transient exactly when `λ < b`.
 

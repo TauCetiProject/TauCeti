@@ -98,7 +98,7 @@ theorem isRecurrent_walk_biasedNetwork_of_branchingNumber_lt (hbr : T.branchingN
 
 /-- **A criterion for recurrence by generation sizes**: if `∑ λ ^ n / |T_n|` over `n ≥ 1` is
 infinite, where `T_n` is the generation `n` of the locally finite tree `T`, then the `λ`-biased
-random walk on `T` is recurrent at every vertex. It applies for example at `λ = br T` when
+random walk on `T` is recurrent at every vertex. It applies for example at `λ = br T > 0` when
 `|T_n|` is at most a constant times `λ ^ n`. -/
 theorem isRecurrent_walk_biasedNetwork_of_tsum_eq_top
     (h : ∑' n : ℕ, (lam : ℝ≥0∞) ^ (n + 1) / T.generationSize (n + 1) = ⊤)

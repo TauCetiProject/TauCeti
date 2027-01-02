@@ -292,7 +292,7 @@ theorem tsum_pow_div_generationSize_le_resistanceToInfty_biasedNetwork (hT : ¬T
       hij (Nat.succ_injective (hi.2.symm.trans hj.2))) hT lam
   have hn : T.generationSize (n + 1) ≠ 0 := fun h ↦
     hT (isFinite_iff_exists_generationSize_eq_zero.2 ⟨_, h⟩)
-  rw [tsum_setOf_isVertex_length_comp_length ((lam : ℝ≥0∞)⁻¹ ^ ·),
+  rw [tsum_setOf_isVertex_length_comp_length ((lam : ℝ≥0∞)⁻¹ ^ ·), nsmul_eq_mul,
     ENNReal.mul_inv (.inl (Nat.cast_ne_zero.2 hn)) (.inl (ENNReal.natCast_ne_top _)),
     ← ENNReal.inv_pow, inv_inv, mul_comm, div_eq_mul_inv]
 
