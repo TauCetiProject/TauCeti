@@ -27,7 +27,7 @@ The variation-of-parameters formulas for `Gi`, `Hi`, `Gi′` and `Hi′`
 integrals. Each formula follows by solving them: their determinant is the Wronskian of `Ai` and
 `Bi`, and `π 𝒲{Ai, Bi} = 1` (`TauCeti.pi_mul_wronskian_airyAi_airyBi`).
 
-On the real line the segment integral is the interval integral `∫₀^x`, and the forms through `Hi`
+On the real line the segment integral is the interval integral `∫₀^x`, and all four forms
 become identities between the real restrictions of the functions.
 
 ## Main results
@@ -37,8 +37,9 @@ become identities between the real restrictions of the functions.
   and through `Hi` (DLMF 9.10.1–9.10.2).
 * `TauCeti.integral_airyBi_eq_scorerGi`, `TauCeti.integral_airyBi_eq_scorerHi`: the primitive of
   `Bi` through `Gi` and through `Hi` (DLMF 9.10.3).
-* `Real.two_div_three_add_integral_airyAi_eq_scorerHi`, `Real.integral_airyBi_eq_scorerHi`: the
-  forms through `Hi` on the real line, with `∫₀^x Ai` and `∫₀^x Bi` as interval integrals.
+* `Real.one_div_three_sub_integral_airyAi_eq_scorerGi`, `Real.integral_airyBi_eq_scorerGi`,
+  `Real.two_div_three_add_integral_airyAi_eq_scorerHi`, `Real.integral_airyBi_eq_scorerHi`: the
+  forms on the real line, with `∫₀^x Ai` and `∫₀^x Bi` as interval integrals.
 
 ## References
 
@@ -106,16 +107,35 @@ private theorem segment_integral_airy_ofReal (x : ℝ) :
   simp only [h, ← Real.ofReal_real_airyAi, ← Real.ofReal_real_airyBi,
     intervalIntegral.integral_ofReal, and_self]
 
+/-- The primitive of `Ai` through `Gi` on the real line (DLMF 9.10.1). -/
+theorem _root_.Real.one_div_three_sub_integral_airyAi_eq_scorerGi (x : ℝ) :
+    1 / 3 - ∫ t in 0..x, Real.airyAi t =
+      π * (Real.airyAi x * deriv Real.scorerGi x - deriv Real.airyAi x * Real.scorerGi x) := by
+  apply ofReal_injective
+  simpa only [ofReal_sub, ofReal_div, ofReal_one, ofReal_ofNat, ofReal_mul,
+    Real.ofReal_real_airyAi, Real.ofReal_deriv_real_airyAi, Real.ofReal_real_scorerGi,
+    Real.ofReal_deriv_real_scorerGi, (segment_integral_airy_ofReal x).1] using
+    TauCeti.one_div_three_sub_integral_airyAi_eq_scorerGi (x : ℂ)
+
 /-- The primitive of `Ai` through `Hi` on the real line (DLMF 9.10.2):
 `2/3 + ∫₀^x Ai = π (Ai(x) Hi′(x) − Ai′(x) Hi(x))`. -/
 theorem _root_.Real.two_div_three_add_integral_airyAi_eq_scorerHi (x : ℝ) :
     2 / 3 + ∫ t in 0..x, Real.airyAi t =
       π * (Real.airyAi x * deriv Real.scorerHi x - deriv Real.airyAi x * Real.scorerHi x) := by
-  have h := TauCeti.two_div_three_add_integral_airyAi_eq_scorerHi (x : ℂ)
-  rw [(segment_integral_airy_ofReal x).1, ← Real.ofReal_real_airyAi,
-    ← Real.ofReal_deriv_real_airyAi, Real.scorerHi_ofReal, Real.deriv_scorerHi_ofReal] at h
-  rw [← ofReal_inj, ofReal_add, ofReal_div, ofReal_ofNat, ofReal_ofNat, h]
-  simp only [ofReal_mul, ofReal_sub]
+  apply ofReal_injective
+  simpa only [ofReal_add, ofReal_div, ofReal_ofNat, ofReal_mul, ofReal_sub,
+    Real.ofReal_real_airyAi, Real.ofReal_deriv_real_airyAi, Real.scorerHi_ofReal,
+    Real.deriv_scorerHi_ofReal, (segment_integral_airy_ofReal x).1] using
+    TauCeti.two_div_three_add_integral_airyAi_eq_scorerHi (x : ℂ)
+
+/-- The primitive of `Bi` through `Gi` on the real line (DLMF 9.10.3, first form). -/
+theorem _root_.Real.integral_airyBi_eq_scorerGi (x : ℝ) :
+    ∫ t in 0..x, Real.airyBi t =
+      π * (deriv Real.airyBi x * Real.scorerGi x - Real.airyBi x * deriv Real.scorerGi x) := by
+  apply ofReal_injective
+  simpa only [ofReal_sub, ofReal_mul, Real.ofReal_real_airyBi, Real.ofReal_deriv_real_airyBi,
+    Real.ofReal_real_scorerGi, Real.ofReal_deriv_real_scorerGi, (segment_integral_airy_ofReal x).2]
+    using TauCeti.integral_airyBi_eq_scorerGi (x : ℂ)
 
 /-- The primitive of `Bi` through `Hi` on the real line (DLMF 9.10.3):
 `∫₀^x Bi = π (Bi(x) Hi′(x) − Bi′(x) Hi(x))`. -/

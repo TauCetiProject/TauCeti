@@ -211,13 +211,13 @@ theorem _root_.Nat.norm_iterate_deriv_scorerHi_le (n : ℕ) {z : ℂ} (hz : z.re
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     have ht : 0 < t := ht
     have hre : (-(t : ℂ) ^ 3 / 3 + z * t).re = -t ^ 3 / 3 + z.re * t := by
-      rw [add_re, re_mul_ofReal, ← ofReal_pow, ← ofReal_neg, div_ofNat_re, ofReal_re]
-    rw [norm_mul, norm_pow, norm_real, Real.norm_of_nonneg ht.le, norm_exp, hre]
+      simp only [add_re, re_mul_ofReal, ← ofReal_pow, div_ofNat_re, neg_re, ofReal_re]
+    simp only [norm_mul, norm_pow, norm_real, Real.norm_of_nonneg ht.le, norm_exp, hre]
     gcongr
     linarith [pow_pos ht 3]
-  rw [Nat.iterate_deriv_scorerHi, norm_mul, norm_inv, norm_real, Real.norm_of_nonneg Real.pi_pos.le,
-    mul_comm π, ← div_div, div_eq_inv_mul _ π]
-  gcongr
+  rw [Nat.iterate_deriv_scorerHi]
+  simp only [norm_mul, norm_inv, norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+  exact (mul_le_mul_of_nonneg_left h (inv_nonneg.mpr Real.pi_pos.le)).trans_eq (by ring)
 
 /-- The Scorer function `Hi` is entire. -/
 @[fun_prop]

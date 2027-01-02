@@ -145,6 +145,17 @@ theorem isEquivalent_atTop_of_hasDerivAt {f f' g g' : ℝ → ℝ}
     f ~[atTop] g :=
   isLittleO_atTop_of_hasDerivAt (hf.mp (hg.mono fun _ h h' ↦ h'.sub h)) hg hg₀ hgt hfg.isLittleO
 
+/-- If eventually `v′(x) = x w(x)` and `v(x)/x² = o(w(x))` at infinity, the derivative
+of `v(x)/x` is asymptotic to `w(x)`. -/
+theorem eventually_hasDerivAt_div_self_and_isEquivalent_atTop {v w : ℝ → ℝ}
+    (hv : ∀ᶠ x in atTop, HasDerivAt v (x * w x) x)
+    (h : (fun x ↦ v x / x ^ 2) =o[atTop] w) :
+    (∀ᶠ x in atTop, HasDerivAt (fun y ↦ v y / y) (w x - v x / x ^ 2) x) ∧
+      (fun x ↦ w x - v x / x ^ 2) ~[atTop] w := by
+  refine ⟨?_, IsEquivalent.refl.sub_isLittleO h⟩
+  filter_upwards [hv, eventually_ne_atTop 0] with x hx hx₀
+  exact (hx.div (hasDerivAt_id' x) hx₀).congr_deriv (by field_simp)
+
 /-- **Comparison of derivatives at `+∞`.** If `g → +∞` and eventually `g' ≤ f'`, then
 `f → +∞`. -/
 theorem tendsto_atTop_atTop_of_hasDerivAt_le {f f' g g' : ℝ → ℝ}
