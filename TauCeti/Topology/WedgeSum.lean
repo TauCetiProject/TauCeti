@@ -9,6 +9,7 @@ public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.Connected.LocallyPathConnected
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Homotopy.Contractible
+public import TauCeti.Topology.Homotopy.Extension.NeighborhoodDeformation
 public import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
@@ -37,6 +38,10 @@ the universal property `TauCeti.WedgeSum.lift`.
 * `TauCeti.WedgeSum.isOpen_iff`, `TauCeti.WedgeSum.isClosed_iff`,
   `TauCeti.WedgeSum.continuous_iff`: a set is open (closed) and a map is continuous exactly when
   its preimage (composition) on every summand is.
+* `TauCeti.WedgeSum.mem_nhds_base_iff`, `TauCeti.WedgeSum.isClosed_singleton_base_iff`: the
+  neighbourhoods of the wedge point, and when it is closed.
+* `TauCeti.WedgeSum.neighborhoodDeformation`: if neighbourhoods of the base points of the summands
+  deform into them, so does a neighbourhood of the wedge point.
 * `TauCeti.WedgeSum.isOpen_image_incl`: an open subset of a summand avoiding its base point is
   open in the wedge sum.
 * `TauCeti.WedgeSum.lift`: the universal property, with `TauCeti.WedgeSum.hom_ext`, and
@@ -229,6 +234,34 @@ theorem isOpen_iff {S : Set (WedgeSum x)} : IsOpen S ↔ ∀ i, IsOpen (incl x i
 theorem isClosed_iff {S : Set (WedgeSum x)} : IsClosed S ↔ ∀ i, IsClosed (incl x i ⁻¹' S) := by
   simp only [← isOpen_compl_iff, isOpen_iff, preimage_compl]
 
+/-- A set containing the wedge point is a neighbourhood of it exactly when its preimage in every
+summand is a neighbourhood of the base point. The first condition is needed when there are no
+summands. -/
+theorem mem_nhds_base_iff {S : Set (WedgeSum x)} :
+    S ∈ 𝓝 (base x) ↔ base x ∈ S ∧ ∀ i, incl x i ⁻¹' S ∈ 𝓝 (x i) := by
+  refine ⟨fun h ↦ ⟨mem_of_mem_nhds h, fun i ↦
+    (incl x i).continuous.continuousAt.preimage_mem_nhds (by simpa using h)⟩, fun ⟨hS, h⟩ ↦ ?_⟩
+  -- The images of the interiors of the preimages glue to an open set.
+  refine mem_nhds_iff.2 ⟨{w | w ∈ S ∧ ∀ i y, incl x i y = w → y ∈ interior (incl x i ⁻¹' S)},
+    fun _ hw ↦ hw.1, isOpen_iff.2 fun i ↦ ?_, ?_⟩
+  · convert isOpen_interior (s := incl x i ⁻¹' S) using 1
+    ext y
+    refine ⟨fun hy ↦ hy.2 i y rfl,
+      fun hy ↦ ⟨(interior_subset hy : y ∈ incl x i ⁻¹' S), fun j z hz ↦ ?_⟩⟩
+    obtain ⟨rfl, -⟩ | hz := incl_eq_incl_iff.1 hz
+    · exact mem_interior_iff_mem_nhds.2 (h j)
+    · cases hz
+      exact hy
+  · refine ⟨hS, fun i y hy ↦ ?_⟩
+    rw [incl_eq_base_iff.1 hy]
+    exact mem_interior_iff_mem_nhds.2 (h i)
+
+/-- The wedge point is closed exactly when all the base points are. -/
+@[simp]
+theorem isClosed_singleton_base_iff : IsClosed ({base x} : Set (WedgeSum x)) ↔
+    ∀ i, IsClosed {x i} := by
+  simp [isClosed_iff]
+
 /-- A map out of the wedge sum is continuous exactly when its composition with every summand
 inclusion is continuous. -/
 theorem continuous_iff {Y : Type w} [TopologicalSpace Y] {f : WedgeSum x → Y} :
@@ -313,6 +346,36 @@ lemma liftProd_incl {Z : Type*} [TopologicalSpace Z] [LocallyCompactPair Z Y]
 lemma liftProd_base {Z : Type*} [TopologicalSpace Z] [LocallyCompactPair Z Y]
     (f : ∀ i, C(Z × X i, Y)) (g : C(Z, Y)) (hf : ∀ i z, f i (z, x i) = g z) (z : Z) :
     liftProd f g hf (z, base x) = g z := (rfl)
+
+open unitInterval in
+/-- Deformations of neighbourhoods of the base points of the summands glue to a deformation of a
+neighbourhood of the wedge point of the wedge sum. -/
+def neighborhoodDeformation (N : ∀ i, NeighborhoodDeformation ({x i} : Set (X i))) :
+    NeighborhoodDeformation ({base x} : Set (WedgeSum x)) :=
+  have hN (i : ι) (t : I) : incl x i ((N i).deformation (t, x i)) = base x :=
+    incl_eq_base_iff.2 ((N i).mapsTo_deformation t (mem_singleton _))
+  let D : C(I × WedgeSum x, WedgeSum x) :=
+    liftProd (fun i ↦ (incl x i).comp (N i).deformation) (.const I (base x)) hN
+  have hD (t : I) (i : ι) (y : X i) : D (t, incl x i y) = incl x i ((N i).deformation (t, y)) :=
+    liftProd_incl _ _ hN t i y
+  have hD₀ (t : I) : D (t, base x) = base x := liftProd_base _ _ hN t
+  { deformation := D
+    deformation_zero := ind (hD₀ 0) fun i y ↦ by rw [hD, (N i).deformation_zero]
+    mapsTo_deformation := fun t w hw ↦ by rw [mem_singleton_iff.1 hw]; exact hD₀ t
+    preimage_deformation_one_mem_nhdsSet := by
+      rw [nhdsSet_singleton, mem_nhds_base_iff]
+      refine ⟨hD₀ 1, fun i ↦ ?_⟩
+      have h := (N i).preimage_deformation_one_mem_nhdsSet
+      rw [nhdsSet_singleton] at h
+      refine Filter.mem_of_superset h fun y hy ↦ ?_
+      rw [mem_preimage, mem_preimage, mem_singleton_iff, hD, incl_eq_base_iff]
+      exact hy }
+
+@[simp]
+lemma neighborhoodDeformation_deformation_incl
+    (N : ∀ i, NeighborhoodDeformation ({x i} : Set (X i))) (t : unitInterval) (i : ι) (y : X i) :
+    (neighborhoodDeformation N).deformation (t, incl x i y) =
+      incl x i ((N i).deformation (t, y)) := (rfl)
 
 /-- **Gluing relative homotopies over a wedge sum.**  For a subset `S` containing the wedge point,
 homotopies of the restrictions of two maps `f g : ⋁ᵢ Xᵢ → Y` to the summands, relative to the

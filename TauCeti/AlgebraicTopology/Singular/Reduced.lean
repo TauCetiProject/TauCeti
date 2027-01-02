@@ -26,7 +26,9 @@ public import Mathlib.RingTheory.Flat.Basic
 
 Reduced singular homology is the kernel of the augmentation in degree zero and ordinary singular
 homology in positive degrees. The inclusion into ordinary homology is natural and reduced homology
-is homotopy invariant. A chosen point splits zeroth homology as reduced homology plus the
+is homotopy invariant. For every map `X ⟶ Y` the reduced homology of `X` is the pullback of that of
+`Y` along the map on ordinary homology (`TauCeti.isPullback_reducedSingularHomologyι`).
+A chosen point splits zeroth homology as reduced homology plus the
 coefficient object; the splitting commutes with maps preserving that point.
 
 Coefficients lie in a preadditive category with coproducts, homology and kernels. The splitting
@@ -408,6 +410,41 @@ def reducedSingularHomologySuccIso (n : ℕ) :
 @[simp]
 lemma reducedSingularHomologySuccIso_hom (n : ℕ) :
     (reducedSingularHomologySuccIso R n).hom = reducedSingularHomologyι R (n + 1) := (rfl)
+
+/-- A morphism into the homology of `X` whose image in the homology of `Y` is reduced factors
+through the reduced homology of `X`. -/
+private theorem exists_comp_reducedSingularHomologyι_eq {X Y : TopCat.{w}} (f : X ⟶ Y) {k : ℕ}
+    {T : C} (x : T ⟶ ((singularHomologyFunctor C k).obj R).obj X)
+    (y : T ⟶ (reducedSingularHomologyFunctor R k).obj Y)
+    (h : y ≫ (reducedSingularHomologyι R k).app Y =
+      x ≫ ((singularHomologyFunctor C k).obj R).map f) :
+    ∃ x', x' ≫ (reducedSingularHomologyι R k).app X = x := by
+  cases k with
+  | zero =>
+    have hx : x ≫ X.singularHomology₀ε R = 0 := by
+      rw [← singularHomologyMap_singularHomology₀ε R f, ← reassoc_of% h]
+      simp
+    exact ⟨kernel.lift _ x hx ≫ eqToHom (reducedSingularHomologyFunctor_zero_obj R X).symm,
+      by simp⟩
+  | succ k => exact ⟨x ≫ (reducedSingularHomologySuccIso R k).inv.app X,
+      by simp [← reducedSingularHomologySuccIso_hom]⟩
+
+/-- **Reduced homology is the pullback of homology**: for a map `f : X ⟶ Y`, the reduced homology
+of `X` consists of the classes in the homology of `X` whose image in the homology of `Y` is
+reduced. -/
+theorem isPullback_reducedSingularHomologyι {X Y : TopCat.{w}} (f : X ⟶ Y) (k : ℕ) :
+    IsPullback ((reducedSingularHomologyFunctor R k).map f) ((reducedSingularHomologyι R k).app X)
+      ((reducedSingularHomologyι R k).app Y)
+      (((singularHomologyFunctor C k).obj R).map f) :=
+  have w := (reducedSingularHomologyι R k).naturality f
+  ⟨⟨w⟩, ⟨PullbackCone.isLimitAux' _ fun s ↦
+    let ⟨z, hz⟩ := Classical.indefiniteDescription _
+      (exists_comp_reducedSingularHomologyι_eq R f s.snd s.fst s.condition)
+    have hzf : z ≫ (reducedSingularHomologyFunctor R k).map f = s.fst :=
+      (cancel_mono ((reducedSingularHomologyι R k).app Y)).1 (by
+        rw [Category.assoc, w, reassoc_of% hz, s.condition])
+    ⟨z, hzf, hz, fun _ hm ↦
+      (cancel_mono ((reducedSingularHomologyι R k).app X)).1 (hm.trans hz.symm)⟩⟩⟩
 
 /-- The comparison `TauCeti.reducedSingularHomologyFunctorIso` at a space, by cases on the
 degree. -/
