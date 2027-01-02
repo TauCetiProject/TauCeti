@@ -75,8 +75,15 @@ their generators, in increasing order, generate a monochromatic `(m, p, c)`-set.
 * `TauCeti.mpcNumber_le_mpcRowMonoNumber`: for finitely many colours,
   `mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m + 1) p c κ`.
 * `TauCeti.mpcNumber_one`: `mpcNumber 1 p c κ = c` for nonempty `κ`.
+* `TauCeti.mpcNumber_zero_left`: `mpcNumber (m + 1) 0 c κ = c` for nonempty `κ`.
+* `TauCeti.mpcRowMonoNumber_eq_zero_of_infinite`, `TauCeti.mpcNumber_eq_zero_of_infinite`: for
+  infinitely many colours and `p ≥ 1`, both `(m + 2, p, c)` numbers are `0`.
 * `TauCeti.isMPCBound_two_one_one_iff`: the `(2, 1, 1)` bounds are the lengths `n` such that every
   colouring has `0 < y < x` with `x + y ≤ n` and `x - y`, `x`, `x + y`, `y` of one colour.
+* `TauCeti.mpcRowMonoNumber_le_mpcNumber`: `mpcRowMonoNumber m p c κ ≤ mpcNumber m p c κ`.
+* `TauCeti.vdWNumber_le_mpcRowMonoNumber`, `TauCeti.vdWNumber_le_mpcNumber`: for `c ≥ 1`,
+  `vdWNumber (2 * p + 1) κ` is at most `mpcRowMonoNumber (m + 2) p c κ` and
+  `mpcNumber (m + 2) p c κ`.
 * `TauCeti.exists_mono_mpcSet`: **Deuber's theorem**, every finite colouring of the positive
   integers has a monochromatic `(m, p, c)`-set of positive integers.
 * `TauCeti.exists_mono_ap_and_diff`: **Brauer's theorem**, every finite colouring has `a, d ≥ 1`
@@ -126,6 +133,13 @@ variable {m p c n M W : ℕ} {κ : Type*}
 theorem IsMPCRowMonoBound.mpcRowMonoNumber_le (h : IsMPCRowMonoBound m p c κ n) :
     mpcRowMonoNumber m p c κ ≤ n :=
   (mpcRowMonoNumber_eq_sInf m p c κ).trans_le (Nat.sInf_le h)
+
+/-- If there is a row-monochromatic `(m, p, c)` bound, the row-monochromatic `(m, p, c)` number is
+one. -/
+theorem IsMPCRowMonoBound.isMPCRowMonoBound_mpcRowMonoNumber (h : IsMPCRowMonoBound m p c κ n) :
+    IsMPCRowMonoBound m p c κ (mpcRowMonoNumber m p c κ) := by
+  rw [mpcRowMonoNumber_eq_sInf]
+  exact Nat.sInf_mem (s := {n | IsMPCRowMonoBound m p c κ n}) ⟨n, h⟩
 
 /-- Lengthening the interval preserves a row-monochromatic `(m, p, c)` bound. -/
 theorem IsMPCRowMonoBound.mono (h : IsMPCRowMonoBound m p c κ n) (hnM : n ≤ M) :
@@ -204,17 +218,42 @@ private lemma exists_eq_of_mem_mpcRow_cons_succ {y : Fin m → ℤ}
   exact ⟨w, hw, (hy w (mpcRow_subset_mpcSet y j hw)).1, (hy w (mpcRow_subset_mpcSet y j hw)).2,
     smul_eq_mul d w⟩
 
-/-- For `p = 0` and `c ≥ 1`, each row of the constant generators `1` is `{c}`, so `c` is a
-row-monochromatic `(m, 0, c)` bound. -/
-theorem isMPCRowMonoBound_zero_left (hc : 1 ≤ c) (m : ℕ) (κ : Type*) :
-    IsMPCRowMonoBound m 0 c κ c := by
-  refine isMPCRowMonoBound_iff.2 fun _ ↦ ⟨fun _ ↦ 1, fun z hz ↦ ?_, fun j z hz z' hz' ↦ ?_⟩
-  · obtain ⟨j, hj⟩ := mem_mpcSet.1 hz
-    rw [mpcRow_zero_left, Set.mem_singleton_iff, mul_one] at hj
-    rw [hj]
+/-- A length `n` is an `(m, p, c)` bound for colours `κ` if every colouring of the positive
+integers has generators `x` whose `(m, p, c)`-set lies in `[1, n]` and is monochromatic. -/
+def IsMPCBound (m p c : ℕ) (κ : Type*) (n : ℕ) : Prop :=
+  ∀ χ : ℕ → κ, ∃ x : Fin m → ℤ, (∀ z ∈ mpcSet p c x, 1 ≤ z ∧ z ≤ n) ∧
+    ∀ z ∈ mpcSet p c x, ∀ z' ∈ mpcSet p c x, χ z.toNat = χ z'.toNat
+
+/-- The defining condition for an `(m, p, c)` bound. -/
+theorem isMPCBound_iff : IsMPCBound m p c κ n ↔ ∀ χ : ℕ → κ, ∃ x : Fin m → ℤ,
+    (∀ z ∈ mpcSet p c x, 1 ≤ z ∧ z ≤ n) ∧
+      ∀ z ∈ mpcSet p c x, ∀ z' ∈ mpcSet p c x, χ z.toNat = χ z'.toNat :=
+  Iff.rfl
+
+/-- A monochromatic `(m, p, c)`-set is row-monochromatic, so an `(m, p, c)` bound is a
+row-monochromatic one. -/
+theorem IsMPCBound.isMPCRowMonoBound (h : IsMPCBound m p c κ n) :
+    IsMPCRowMonoBound m p c κ n := by
+  refine isMPCRowMonoBound_iff.2 fun χ ↦ ?_
+  obtain ⟨x, hx, hχ⟩ := isMPCBound_iff.1 h χ
+  exact ⟨x, hx, fun j z hz z' hz' ↦
+    hχ z (mpcRow_subset_mpcSet x j hz) z' (mpcRow_subset_mpcSet x j hz')⟩
+
+/-- For `p = 0` and `c ≥ 1`, the set of the constant generators `1` is `{c}`, so `c` is an
+`(m, 0, c)` bound. -/
+theorem isMPCBound_zero_left (hc : 1 ≤ c) (m : ℕ) (κ : Type*) : IsMPCBound m 0 c κ c := by
+  have key (z : ℤ) (hz : z ∈ mpcSet 0 c fun _ : Fin m ↦ (1 : ℤ)) : z = c := by
+    obtain ⟨j, hj⟩ := mem_mpcSet.1 hz
+    rwa [mpcRow_zero_left, Set.mem_singleton_iff, mul_one] at hj
+  refine isMPCBound_iff.2 fun _ ↦ ⟨fun _ ↦ 1, fun z hz ↦ ?_, fun z hz z' hz' ↦ ?_⟩
+  · rw [key z hz]
     exact ⟨by exact_mod_cast hc, le_rfl⟩
-  · rw [mpcRow_zero_left, Set.mem_singleton_iff] at hz hz'
-    rw [hz, hz']
+  · rw [key z hz, key z' hz']
+
+/-- For `p = 0` and `c ≥ 1`, `c` is a row-monochromatic `(m, 0, c)` bound. -/
+theorem isMPCRowMonoBound_zero_left (hc : 1 ≤ c) (m : ℕ) (κ : Type*) :
+    IsMPCRowMonoBound m 0 c κ c :=
+  (isMPCBound_zero_left hc m κ).isMPCRowMonoBound
 
 /-- For nonempty `κ` and `m ≥ 1`, the row-monochromatic `(m, 0, c)` number is `c`. -/
 @[simp]
@@ -351,6 +390,27 @@ theorem IsMPCRowMonoBound.isVdWBound (h : IsMPCRowMonoBound (m + 2) p c κ n) :
   · have := hχ 0 _ (hrow _ (hl j hj)) _ (hrow _ (hl j' hj'))
     rwa [← hap, ← hap, Int.toNat_natCast, Int.toNat_natCast] at this
 
+/-- For infinitely many colours, at least two generators and `p ≥ 1`, a row-monochromatic bound
+would be a van der Waerden bound for progressions of length `2 * p + 1 ≥ 2`. So there is none, and
+the number is `0`. -/
+theorem mpcRowMonoNumber_eq_zero_of_infinite [Infinite κ] (hp : 1 ≤ p) (m c : ℕ) :
+    mpcRowMonoNumber (m + 2) p c κ = 0 := by
+  have hS : {n | IsMPCRowMonoBound (m + 2) p c κ n} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun _ hn ↦ not_isVdWBound_of_infinite (by omega) hn.isVdWBound
+  rw [mpcRowMonoNumber_eq_sInf, hS, Nat.sInf_empty]
+
+/-- For `c ≥ 1`, the van der Waerden number for progressions of length `2 * p + 1` is at most the
+row-monochromatic `(m + 2, p, c)` number, for every `κ`. For infinitely many colours and `p ≥ 1`
+both numbers are `0`. The corresponding statement for bounds is
+`TauCeti.IsMPCRowMonoBound.isVdWBound`. -/
+theorem vdWNumber_le_mpcRowMonoNumber (hc : 1 ≤ c) (m p : ℕ) (κ : Type*) :
+    vdWNumber (2 * p + 1) κ ≤ mpcRowMonoNumber (m + 2) p c κ := by
+  rcases finite_or_infinite κ with hκ | hκ
+  · exact ((isMPCRowMonoBound_iff_mpcRowMonoNumber_le hc).2 le_rfl).isVdWBound.vdWNumber_le
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simpa using hc
+  · exact (vdWNumber_eq_zero_of_infinite (by omega)).trans_le (Nat.zero_le _)
+
 /-- **The recursive bound** for row-monochromatic `(m, p, c)` numbers by van der Waerden
 numbers. For finitely many colours it follows from `IsMPCRowMonoBound.succ`; for infinitely many
 colours the left side is `c` (when `m = 0` or `p = 0`) or `0`. -/
@@ -367,12 +427,7 @@ theorem mpcRowMonoNumber_succ_le (m p c : ℕ) :
   · simp
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · simp
-  -- For `m + 2` generators and `p ≥ 1`, a bound would be a van der Waerden bound for progressions
-  -- of length `2 * p + 1 ≥ 2`.
-  have hS : {n | IsMPCRowMonoBound (m + 2) p c κ n} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun _ hn ↦ not_isVdWBound_of_infinite (by omega) hn.isVdWBound
-  rw [mpcRowMonoNumber_eq_sInf, hS, Nat.sInf_empty]
-  exact Nat.zero_le _
+  · exact (mpcRowMonoNumber_eq_zero_of_infinite hp m c).trans_le (Nat.zero_le _)
 
 /-- With two generators and `c = 1`, the row-monochromatic `(2, p, 1)` bounds are exactly the van
 der Waerden bounds for progressions of length `2 * p + 1`: the first row is the progression
@@ -391,18 +446,6 @@ theorem mpcRowMonoNumber_two_one (p : ℕ) (κ : Type*) :
 
 /-! ### Monochromatic `(m, p, c)`-sets: Deuber's theorem -/
 
-/-- A length `n` is an `(m, p, c)` bound for colours `κ` if every colouring of the positive
-integers has generators `x` whose `(m, p, c)`-set lies in `[1, n]` and is monochromatic. -/
-def IsMPCBound (m p c : ℕ) (κ : Type*) (n : ℕ) : Prop :=
-  ∀ χ : ℕ → κ, ∃ x : Fin m → ℤ, (∀ z ∈ mpcSet p c x, 1 ≤ z ∧ z ≤ n) ∧
-    ∀ z ∈ mpcSet p c x, ∀ z' ∈ mpcSet p c x, χ z.toNat = χ z'.toNat
-
-/-- The defining condition for an `(m, p, c)` bound. -/
-theorem isMPCBound_iff : IsMPCBound m p c κ n ↔ ∀ χ : ℕ → κ, ∃ x : Fin m → ℤ,
-    (∀ z ∈ mpcSet p c x, 1 ≤ z ∧ z ≤ n) ∧
-      ∀ z ∈ mpcSet p c x, ∀ z' ∈ mpcSet p c x, χ z.toNat = χ z'.toNat :=
-  Iff.rfl
-
 /-- The `(m, p, c)` number: the infimum of the `(m, p, c)` bounds. It is the least bound when a
 bound exists, and `0` otherwise. -/
 noncomputable def mpcNumber (m p c : ℕ) (κ : Type*) : ℕ :=
@@ -417,20 +460,26 @@ theorem mpcNumber_eq_sInf (m p c : ℕ) (κ : Type*) :
 theorem IsMPCBound.mpcNumber_le (h : IsMPCBound m p c κ n) : mpcNumber m p c κ ≤ n :=
   (mpcNumber_eq_sInf m p c κ).trans_le (Nat.sInf_le h)
 
+/-- If there is an `(m, p, c)` bound, the `(m, p, c)` number is one. -/
+theorem IsMPCBound.isMPCBound_mpcNumber (h : IsMPCBound m p c κ n) :
+    IsMPCBound m p c κ (mpcNumber m p c κ) := by
+  rw [mpcNumber_eq_sInf]
+  exact Nat.sInf_mem (s := {n | IsMPCBound m p c κ n}) ⟨n, h⟩
+
+/-- For infinitely many colours, at least two generators and `p ≥ 1`, there is no `(m + 2, p, c)`
+bound, since it would be a row-monochromatic one. So the number is `0`. -/
+theorem mpcNumber_eq_zero_of_infinite [Infinite κ] (hp : 1 ≤ p) (m c : ℕ) :
+    mpcNumber (m + 2) p c κ = 0 := by
+  have hS : {n | IsMPCBound (m + 2) p c κ n} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun _ hn ↦
+      not_isVdWBound_of_infinite (by omega) hn.isMPCRowMonoBound.isVdWBound
+  rw [mpcNumber_eq_sInf, hS, Nat.sInf_empty]
+
 /-- Lengthening the interval preserves an `(m, p, c)` bound. -/
 theorem IsMPCBound.mono (h : IsMPCBound m p c κ n) (hnM : n ≤ M) : IsMPCBound m p c κ M := by
   refine isMPCBound_iff.2 fun χ ↦ ?_
   obtain ⟨x, hx, hχ⟩ := isMPCBound_iff.1 h χ
   exact ⟨x, fun z hz ↦ ⟨(hx z hz).1, (hx z hz).2.trans (by exact_mod_cast hnM)⟩, hχ⟩
-
-/-- A monochromatic `(m, p, c)`-set is row-monochromatic, so an `(m, p, c)` bound is a
-row-monochromatic one. -/
-theorem IsMPCBound.isMPCRowMonoBound (h : IsMPCBound m p c κ n) :
-    IsMPCRowMonoBound m p c κ n := by
-  refine isMPCRowMonoBound_iff.2 fun χ ↦ ?_
-  obtain ⟨x, hx, hχ⟩ := isMPCBound_iff.1 h χ
-  exact ⟨x, hx, fun j z hz z' hz' ↦
-    hχ z (mpcRow_subset_mpcSet x j hz) z' (mpcRow_subset_mpcSet x j hz')⟩
 
 /-- With one generator the `(1, p, c)`-set is a single row, so the `(1, p, c)` bounds are the
 row-monochromatic ones. -/
@@ -470,6 +519,15 @@ theorem mpcNumber_succ_zero (m p : ℕ) (κ : Type*) : mpcNumber (m + 1) p 0 κ 
       Set.eq_empty_of_forall_notMem fun n hn ↦ by
         simpa using (IsMPCRowMonoBound.mem_Icc hn.isMPCRowMonoBound).1
     rw [mpcNumber_eq_sInf, hS, Nat.sInf_empty]
+
+/-- For nonempty `κ` and `m ≥ 1`, the `(m, 0, c)` number is `c`. -/
+@[simp]
+theorem mpcNumber_zero_left [Nonempty κ] (m c : ℕ) : mpcNumber (m + 1) 0 c κ = c := by
+  rcases Nat.eq_zero_or_pos c with rfl | hc
+  · exact mpcNumber_succ_zero m 0 κ
+  have hb := isMPCBound_zero_left hc (m + 1) κ
+  exact le_antisymm hb.mpcNumber_le
+    (IsMPCRowMonoBound.mem_Icc hb.isMPCBound_mpcNumber.isMPCRowMonoBound).2
 
 /-- The `(2, 1, 1)` bounds: a length `n` is a `(2, 1, 1)` bound exactly when every colouring has
 positive integers `y < x` with `x + y ≤ n` such that `x - y`, `x`, `x + y` and `y` have one colour.
@@ -563,6 +621,29 @@ theorem mpcNumber_le_mpcRowMonoNumber [Finite κ] (m p : ℕ) :
   | succ m =>
     exact mpcNumber_succ_le_mpcRowMonoNumber_of_lt p
       (Nat.lt_succ_of_le (Nat.mul_le_mul_left _ (Nat.le_succ m)))
+
+/-- The row-monochromatic `(m, p, c)` number is at most the `(m, p, c)` number, for every `κ`. -/
+theorem mpcRowMonoNumber_le_mpcNumber (m p c : ℕ) (κ : Type*) :
+    mpcRowMonoNumber m p c κ ≤ mpcNumber m p c κ := by
+  rcases m with _ | _ | m
+  · simp
+  · simp only [mpcRowMonoNumber_eq_sInf, mpcNumber_eq_sInf, zero_add, isMPCBound_one_iff, le_refl]
+  rcases Nat.eq_zero_or_pos c with rfl | hc
+  · exact (mpcRowMonoNumber_succ_zero (m + 1) p κ).trans_le (Nat.zero_le _)
+  rcases finite_or_infinite κ with hκ | hκ
+  · obtain ⟨n, hn⟩ := exists_isMPCBound (κ := κ) hc (m + 2) p
+    exact hn.isMPCBound_mpcNumber.isMPCRowMonoBound.mpcRowMonoNumber_le
+  -- For infinitely many colours both numbers are `c` if `p = 0`; the left one is `0` if `p ≥ 1`.
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simp
+  · exact (mpcRowMonoNumber_eq_zero_of_infinite hp m c).trans_le (Nat.zero_le _)
+
+/-- For `c ≥ 1`, the van der Waerden number for progressions of length `2 * p + 1` is at most the
+`(m + 2, p, c)` number, for every `κ`. For infinitely many colours and `p ≥ 1` both numbers are
+`0`. -/
+theorem vdWNumber_le_mpcNumber (hc : 1 ≤ c) (m p : ℕ) (κ : Type*) :
+    vdWNumber (2 * p + 1) κ ≤ mpcNumber (m + 2) p c κ :=
+  (vdWNumber_le_mpcRowMonoNumber hc m p κ).trans (mpcRowMonoNumber_le_mpcNumber (m + 2) p c κ)
 
 /-- **Deuber's theorem**: for `c ≥ 1`, every colouring of the positive integers with finitely
 many colours has a monochromatic `(m, p, c)`-set of positive integers. -/

@@ -34,7 +34,8 @@ are exactly the lengths at least `vdWNumber k κ`.
 * `Combinatorics.isVdWBound_iff_vdWNumber_le`: for finitely many colours, `IsVdWBound k κ n` holds
   exactly when `vdWNumber k κ ≤ n`.
 * `Combinatorics.not_isVdWBound_of_infinite`: for infinitely many colours there is no bound for
-  progressions of length at least `2`.
+  progressions of length at least `2`, so `Combinatorics.vdWNumber_eq_zero_of_infinite`: the number
+  is `0`.
 * `Combinatorics.vdWNumber_succ_le`: `vdWNumber (k + 1) κ ≤ k · hjNumber (k + 1) κ + 1`.
 * `Combinatorics.vdWNumber_mono_left`, `Combinatorics.vdWNumber_le_of_injective`: monotonicity in
   the length of the progression, for finitely many colours, and under injections into a finite type
@@ -206,6 +207,13 @@ theorem not_isVdWBound_of_infinite [Infinite κ] (hk : 2 ≤ k) : ¬IsVdWBound k
   have := (Infinite.natEmbedding κ).injective (hχ 0 (by omega) 1 (by omega))
   omega
 
+/-- For infinitely many colours and progressions of length `k ≥ 2` there is no bound, so the van der
+Waerden number is `0`. -/
+theorem vdWNumber_eq_zero_of_infinite [Infinite κ] (hk : 2 ≤ k) : vdWNumber k κ = 0 := by
+  have hnone : {m | IsVdWBound k κ m} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun _ ↦ not_isVdWBound_of_infinite hk
+  rw [vdWNumber_eq_sInf, hnone, Nat.sInf_empty]
+
 /-- The van der Waerden number for progressions of length `k + 1` is at most
 `k · hjNumber (k + 1) κ + 1`. -/
 theorem vdWNumber_succ_le : vdWNumber (k + 1) κ ≤ k * hjNumber (k + 1) κ + 1 := by
@@ -213,11 +221,7 @@ theorem vdWNumber_succ_le : vdWNumber (k + 1) κ ≤ k * hjNumber (k + 1) κ + 1
   · exact (isVdWBound_of_isHJBound (isHJBound_hjNumber (k + 1) κ)).vdWNumber_le
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · simp
-  · -- For infinitely many colours and `k ≥ 1` there is no bound, so the number is `sInf ∅ = 0`.
-    have hnone : {m | IsVdWBound (k + 1) κ m} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun _ ↦ not_isVdWBound_of_infinite (by omega)
-    rw [vdWNumber_eq_sInf, hnone, Nat.sInf_empty]
-    exact Nat.zero_le _
+  · exact (vdWNumber_eq_zero_of_infinite (by omega)).trans_le (Nat.zero_le _)
 
 /-- For finite nonempty `κ`, two-term progressions are the pigeonhole principle:
 `vdWNumber 2 κ = Nat.card κ + 1`. -/
