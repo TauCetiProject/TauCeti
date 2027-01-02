@@ -13,9 +13,9 @@ import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.Topology.Algebra.InfiniteSum.Ring
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
