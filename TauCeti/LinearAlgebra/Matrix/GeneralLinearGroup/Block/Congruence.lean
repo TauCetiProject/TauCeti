@@ -62,6 +62,11 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
   decomposition in `GL_m(R)`, with factors in the block unitriangular and Levi subgroups.
 * `TauCeti.mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup`: the block unitriangular
   elements of the image of a principal congruence subgroup, in terms of their entries.
+* `TauCeti.mem_range_generalLinearGroupMap_iff_of_mem_unitriangularSubgroup`: a block unitriangular
+  matrix lifts along a ring homomorphism exactly when its entries above the diagonal blocks do.
+* `TauCeti.mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup`: for a ring homomorphism
+  `R → S`, if the product of a block diagonal and a block upper unitriangular matrix over `S` is in
+  the image of `GL m R`, then so is the block diagonal factor.
 * `TauCeti.BlockCongruenceSubgroup.diagBlocks`: the diagonal blocks modulo `J`, with kernel
   `P_lev(J, K)` (`TauCeti.BlockCongruenceSubgroup.ker_diagBlocks`), surjective for `J` in the
   Jacobson radical (`TauCeti.BlockCongruenceSubgroup.diagBlocks_surjective`).
@@ -419,6 +424,51 @@ theorem mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup {S : Type*}
         obtain rfl | hij := eq_or_ne i j
         · simp [g]
         · simp [g, hij, h]
+
+/-- Let `f : R → S` be a ring homomorphism. A block unitriangular matrix over `S` is the image of an
+invertible matrix over `R` if and only if its entries above the diagonal blocks lie in the image of
+`f`. -/
+theorem mem_range_generalLinearGroupMap_iff_of_mem_unitriangularSubgroup {S : Type*}
+    [CommRing S] {f : R →+* S} {u : GL m S} (hu : u ∈ unitriangularSubgroup lev S) :
+    u ∈ (GeneralLinearGroup.map (n := m) f).range ↔ ∀ ⦃i j⦄, lev i < lev j → u i j ∈ f.range := by
+  let := f.toAlgebra
+  have hker : (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (⊤ : Ideal R))).ker = ⊤ :=
+    eq_top_iff.2 fun g _ ↦ (GeneralLinearGroup.mem_ker_map_quotientMk_iff _).2 fun _ _ ↦ trivial
+  have key := mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup (J := (⊤ : Ideal R)) hu
+  rw [hker, ← MonoidHom.range_eq_map] at key
+  simpa [RingHom.algebraMap_toAlgebra] using key
+
+/-- Let `f : R → S` be a ring homomorphism, `g` a block diagonal and `u` a block upper unitriangular
+matrix over `S`. If `g * u` is the image of an invertible matrix over `R`, then so is `g`. -/
+theorem mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup {S : Type*} [CommRing S]
+    {f : R →+* S} {g u : GL m S} (hg : g ∈ leviSubgroup lev S)
+    (hu : u ∈ unitriangularSubgroup lev S)
+    (h : g * u ∈ (GeneralLinearGroup.map (n := m) f).range) :
+    g ∈ (GeneralLinearGroup.map (n := m) f).range := by
+  obtain ⟨p, hp⟩ := h
+  let q : blockTriangularGroup S lev :=
+    Subgroup.inclusion leviSubgroup_le_blockTriangularGroup ⟨g, hg⟩ *
+      ⟨u, unitriangularSubgroup_le_blockTriangularGroup lev hu⟩
+  have hq : leviProjection lev S q = ⟨g, hg⟩ := by
+    rw [map_mul, leviProjection_inclusion, (leviProjection_eq_one_iff _).2 hu, mul_one]
+  have hqp : ((q⁻¹ : blockTriangularGroup S lev) : GL m S) = GeneralLinearGroup.map f p⁻¹ := by
+    rw [map_inv, hp, Subgroup.coe_inv, Subgroup.coe_mul, Subgroup.coe_inclusion]
+  -- `g⁻¹` is the block diagonal part of the image of `p⁻¹`, so the entries of `u = g⁻¹ (g u)` are
+  -- in the image of `f`, and `u` lifts to an invertible matrix over `R`.
+  have hgi (i j : m) : (g⁻¹ : GL m S).val i j ∈ f.range := by
+    have hgq : (g⁻¹ : GL m S) = leviProjection lev S q⁻¹ := by
+      rw [map_inv, hq, Subgroup.coe_inv]
+    rw [hgq, coe_leviProjection, blockDiagonalPart_apply, hqp]
+    split_ifs
+    · exact ⟨_, (GeneralLinearGroup.map_apply f i j p⁻¹).symm⟩
+    · exact zero_mem _
+  have hui (i j : m) : u.val i j ∈ f.range := by
+    rw [← inv_mul_cancel_left g u, ← hp, Units.val_mul, Matrix.mul_apply]
+    exact sum_mem fun k _ ↦ mul_mem (hgi i k)
+      ⟨_, (GeneralLinearGroup.map_apply f k j p).symm⟩
+  obtain ⟨v, hv⟩ := (mem_range_generalLinearGroupMap_iff_of_mem_unitriangularSubgroup hu).2
+    fun i j _ ↦ hui i j
+  exact ⟨p * v⁻¹, by rw [map_mul, map_inv, hp, hv, mul_inv_cancel_right]⟩
 
 end Ranking
 

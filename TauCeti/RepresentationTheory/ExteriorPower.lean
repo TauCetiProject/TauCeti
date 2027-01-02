@@ -57,6 +57,12 @@ theorem exteriorPower_apply (ρ : Representation R G M) (d : ℕ) (g : G) :
     ρ.exteriorPower d g = _root_.exteriorPower.map d (ρ g) :=
   (rfl)
 
+/-- Exterior powers commute with restriction along a monoid homomorphism. -/
+@[simp]
+theorem exteriorPower_comp {H : Type*} [Monoid H] (ρ : Representation R G M) (f : H →* G)
+    (d : ℕ) : exteriorPower (ρ.comp f) d = (ρ.exteriorPower d).comp f :=
+  MonoidHom.ext fun _ ↦ by simp
+
 /-- The exterior-power action applies the original action to every factor of a pure wedge.
 
 This is intentionally not a simp lemma: `exteriorPower_apply` followed by Mathlib's

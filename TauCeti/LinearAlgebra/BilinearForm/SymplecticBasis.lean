@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.SymplecticGroup
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearForm.Modular
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
@@ -63,9 +64,11 @@ any commutative ring and are stated at that level.
   alternating form on a compatibly graded space has a homogeneous symplectic basis.**
 * `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J`: **a nondegenerate alternating form has
   a symplectic basis.**
+* `LinearMap.BilinForm.IsAlt.even_finrank_range_of_ker_eq`: a linear map whose kernel is the
+  radical of an alternating form has even rank, by applying the symplectic-basis theorem on a
+  complement of the radical.
 * `LinearMap.BilinForm.IsAlt.finrank_ker_mod_two`: for an alternating form on a finite-dimensional
-  vector space, the kernel and ambient space have the same dimension parity, by applying the
-  symplectic-basis theorem on a complement of the kernel.
+  vector space, the kernel and ambient space have the same dimension parity.
 * `LinearMap.BilinForm.isAlt_of_toMatrix_eq_J`: a form with matrix `Matrix.J` in some basis is
   alternating, over any commutative ring.
 * `LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J`: a finite basis in which `B` has matrix
@@ -82,6 +85,8 @@ any commutative ring and are stated at that level.
   vector at `inl 0` of some symplectic basis.
 * `LinearMap.IsAlt.even_finrank_of_injective`: a space carrying an injective alternating map into
   a line has even dimension.
+* `LinearMap.even_finrank_range_of_skew`: in characteristic different from two, a linear map `f`
+  has even rank if some pairing separating its range makes `(x, y) ↦ P (f x) y` skew-symmetric.
 
 ## References
 
@@ -461,14 +466,28 @@ theorem IsAlt.even_finrank : Even (finrank K V) := by
   rw [Module.finrank_eq_two_mul_card_of_basis_sum b]
   exact even_two_mul _
 
+omit [FiniteDimensional K V] hnd in
+/-- **A linear map whose kernel is the radical of an alternating form has even rank.** On a
+complement of the radical the form is nondegenerate and the map restricts to an isomorphism onto
+its range. No finiteness is needed: a map of infinite rank has `finrank` zero. -/
+theorem IsAlt.even_finrank_range_of_ker_eq {W : Type*} [AddCommGroup W] [Module K W]
+    {f : V →ₗ[K] W} (h : LinearMap.ker B = LinearMap.ker f) :
+    Even (finrank K (LinearMap.range f)) := by
+  by_cases hfin : Module.Finite K (LinearMap.range f)
+  · obtain ⟨U, hU⟩ := (LinearMap.ker B).exists_isCompl
+    let e := f.kerComplementEquivRange (h ▸ hU.symm)
+    have := Module.Finite.equiv e.symm
+    rw [← e.finrank_eq]
+    exact (hB.restrict U).even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hU.symm)
+  · rw [finrank_of_not_finite hfin]
+    exact Even.zero
+
 omit hnd in
 /-- Over a field, the kernel of an alternating form has the same dimension modulo two as
 the finite-dimensional ambient space. -/
 theorem IsAlt.finrank_ker_mod_two : finrank K (LinearMap.ker B) % 2 = finrank K V % 2 := by
-  obtain ⟨W, hW⟩ := (LinearMap.ker B).exists_isCompl
-  have hAlt := hB.restrict W
-  obtain ⟨n, hn⟩ := hAlt.even_finrank (hB.isRefl.nondegenerate_restrict_of_isCompl_ker hW.symm)
-  have hsum := Submodule.finrank_add_eq_of_isCompl hW
+  obtain ⟨n, hn⟩ := hB.even_finrank_range_of_ker_eq (f := B) rfl
+  have hsum := B.finrank_range_add_finrank_ker
   lia
 
 /-- **Every nonzero vector heads a symplectic basis.** For a nondegenerate alternating form on a
@@ -508,5 +527,19 @@ theorem IsAlt.even_finrank_of_injective {K V Q : Type*} [Field K] [AddCommGroup 
     Even (Module.finrank K V) := by
   obtain ⟨e, hB⟩ := exists_nondegenerate_compr₂_of_injective hinj hQ
   exact BilinForm.IsAlt.even_finrank (fun v ↦ by simp [hL.self_eq_zero v]) hB
+
+/-- **A skew pairing that separates the range forces even rank.** Over a field of characteristic
+different from two, if `P` pairs `W` with `V`, is injective on the range of `f : V → W`, and makes
+`(x, y) ↦ P (f x) y` skew-symmetric, then `f` has even rank: that form is alternating with radical
+`ker f`. No finiteness is needed. -/
+theorem even_finrank_range_of_skew {K V W : Type*} [Field K] [NeZero (2 : K)] [AddCommGroup V]
+    [Module K V] [AddCommGroup W] [Module K W] (f : V →ₗ[K] W) (P : W →ₗ[K] V →ₗ[K] K)
+    (hP : Set.InjOn P (range f)) (hskew : ∀ x y, P (f x) y = -P (f y) x) :
+    Even (Module.finrank K (range f)) := by
+  refine BilinForm.IsAlt.even_finrank_range_of_ker_eq (B := P.comp f) (fun x ↦ ?_) ?_
+  · exact ((isUnit_iff_ne_zero.mpr (NeZero.ne (2 : K))).isSMulRegular K).eq_zero_of_eq_neg
+      (hskew x x)
+  · refine le_antisymm (fun x hx ↦ ?_) (ker_le_ker_comp _ _)
+    exact hP (mem_range_self f x) (zero_mem _) ((mem_ker.mp hx).trans (map_zero P).symm)
 
 end LinearMap

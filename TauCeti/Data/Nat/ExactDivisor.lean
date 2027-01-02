@@ -308,6 +308,21 @@ theorem factorization_prodPrimePow (q : ℕ) :
   · simp [hp.factorization, Finsupp.single_apply]
   · simp [Nat.factorization_eq_zero_of_not_prime N hp]
 
+/-- **Factorization of selected prime powers.** Selecting the maximal prime powers of `N` by a
+predicate `P`, the exponent of `q` is its exponent in `N` if `P q`, and `0` otherwise. -/
+theorem factorization_prodPrimePow_filter (N : ℕ) (P : ℕ → Prop)
+    [DecidablePred P] (q : ℕ) :
+    (prodPrimePow N (N.primeFactors.filter P)).factorization q =
+      if P q then N.factorization q else 0 := by
+  rw [factorization_prodPrimePow]
+  by_cases hq : P q
+  · by_cases hm : q ∈ N.primeFactors
+    · simp [hq, hm]
+    · have h0 : N.factorization q = 0 := by
+        rwa [← Nat.support_factorization, Finsupp.mem_support_iff, not_not] at hm
+      simp [hq, hm, h0]
+  · simp [hq]
+
 /-- **A finite set cuts out an exact divisor.** At each prime the exponent of
 `∏ p ∈ s, p ^ v_p(N)` is either `0` or the full exponent of `N`. -/
 theorem isExactDivisor_prodPrimePow : IsExactDivisor (prodPrimePow N s) N := by

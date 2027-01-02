@@ -12,6 +12,7 @@ import Mathlib.Algebra.CharP.Invertible
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.MvPolynomial.Expand
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.Kaehler.MvPolynomial
 
 /-!
 # Closed functions on affine space in characteristic `p`
@@ -76,8 +77,6 @@ theorem mem_frobeniusImage_iff_forall_pderiv_eq_zero {f : MvPolynomial σ R} :
 theorem kaehlerD_mvPolynomial_eq_zero_iff {f : MvPolynomial σ R} :
     KaehlerDifferential.D R (MvPolynomial σ R) f = 0 ↔
       f ∈ frobeniusImage R (MvPolynomial σ R) p := by
-  rw [mem_frobeniusImage_iff_forall_pderiv_eq_zero,
-    ← (KaehlerDifferential.mvPolynomialBasis R σ).repr.map_eq_zero_iff, Finsupp.ext_iff]
-  simp [KaehlerDifferential.mvPolynomialBasis_repr_apply]
+  rw [mem_frobeniusImage_iff_forall_pderiv_eq_zero, KaehlerDifferential.mvPolynomial_D_eq_zero_iff]
 
 end TauCeti

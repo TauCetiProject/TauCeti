@@ -211,6 +211,13 @@ lemma pointsBaseChange_def :
         (AlgHom.mapValue (Algebra.ofId k K)) :=
   (rfl)
 
+/-- The base change of a base-valued point `f` corresponds to the `K`-valued point `f` under the
+base-change point equivalence. -/
+lemma pointsBaseChange_apply (f : WithConv (A →ₐ[k] k)) :
+    pointsBaseChange K f =
+      baseChangePointsMulEquiv (R := K) (AlgHom.mapValue (Algebra.ofId k K) f) :=
+  DFunLike.congr_fun (pointsBaseChange_def K) f
+
 /-- The base change of a point `f` sends `s ⊗ a` to `s * f a`. -/
 @[simp]
 lemma pointsBaseChange_apply_tmul (f : WithConv (A →ₐ[k] k)) (s : K) (a : A) :

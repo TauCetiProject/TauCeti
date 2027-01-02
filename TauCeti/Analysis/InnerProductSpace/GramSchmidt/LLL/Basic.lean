@@ -39,6 +39,8 @@ vector of an LLL-reduced basis of a lattice is a shortest nonzero lattice vector
   independent family are strictly positive.
 * `InnerProductSpace.IsLLLReduced.norm_gramSchmidt_sq_le_two_pow_mul`: the residuals of an
   LLL-reduced family satisfy `‖b*ⱼ‖² ≤ 2 ^ (i - j) ‖b*ᵢ‖²` for `j ≤ i`.
+* `InnerProductSpace.IsLLLReduced.norm_sq_le_two_pow_mul_norm_gramSchmidt_sq`: the first vector
+  of an LLL-reduced family satisfies `‖b₀‖² ≤ 2 ^ (n - 1) ‖b*ₖ‖²` for every `k`.
 * `InnerProductSpace.IsLLLReduced.norm_sq_le_two_pow_mul_norm_sq`: the LLL approximation factor
   `‖b₀‖² ≤ 2 ^ (n - 1) ‖x‖²` for every nonzero `x` in the integer span of an LLL-reduced family.
 * `Orthonormal.isLLLReduced`: an orthonormal family is LLL-reduced.
@@ -159,6 +161,21 @@ theorem norm_gramSchmidt_sq_le_two_pow_mul (hb : IsLLLReduced b) {i j : Fin n} (
   TauCeti.le_pow_sub_mul_of_forall_covBy zero_le_two
     (fun _ _ h ↦ hb.norm_gramSchmidt_sq_le_two_mul (Fin.val_add_one_eq_of_covBy h)) hji
 
+/-- The first vector `b₀` of an LLL-reduced family is at most `2 ^ ((n - 1) / 2)` times as long as
+any of its Gram–Schmidt residuals: `‖b₀‖² ≤ 2 ^ (n - 1) ‖b*ₖ‖²` for every `k`. -/
+theorem norm_sq_le_two_pow_mul_norm_gramSchmidt_sq (hb : IsLLLReduced b) (hn : 0 < n)
+    (k : Fin n) : ‖b ⟨0, hn⟩‖ ^ 2 ≤ 2 ^ (n - 1) * ‖gramSchmidt ℝ b k‖ ^ 2 := by
+  have h0 : gramSchmidt ℝ b ⟨0, hn⟩ = b ⟨0, hn⟩ := by
+    rw [gramSchmidt_def, Finset.sum_eq_zero fun j hj ↦ ?_, sub_zero]
+    simp [Fin.lt_def] at hj
+  calc ‖b ⟨0, hn⟩‖ ^ 2 ≤ 2 ^ (k.val - 0) * ‖gramSchmidt ℝ b k‖ ^ 2 := by
+        rw [← h0]
+        exact hb.norm_gramSchmidt_sq_le_two_pow_mul (Fin.le_def.mpr (Nat.zero_le _))
+    _ ≤ 2 ^ (n - 1) * ‖gramSchmidt ℝ b k‖ ^ 2 := by
+        gcongr 2 ^ ?_ * _
+        · exact one_le_two
+        · omega
+
 /-- **The LLL approximation factor**: the first vector `b₀` of an LLL-reduced family is a shortest
 nonzero vector of its integer span up to the factor `2 ^ ((n - 1) / 2)`, that is,
 `‖b₀‖² ≤ 2 ^ (n - 1) ‖x‖²` for every nonzero `x` in the integer span of `b`. -/
@@ -166,16 +183,7 @@ theorem norm_sq_le_two_pow_mul_norm_sq (hb : IsLLLReduced b) (hn : 0 < n) {x : E
     (hx : x ∈ Submodule.span ℤ (Set.range b)) (hx0 : x ≠ 0) :
     ‖b ⟨0, hn⟩‖ ^ 2 ≤ 2 ^ (n - 1) * ‖x‖ ^ 2 := by
   obtain ⟨k, hk⟩ := exists_norm_gramSchmidt_le_norm_of_mem_span_int (𝕜 := ℝ) hx hx0
-  have h0 : gramSchmidt ℝ b ⟨0, hn⟩ = b ⟨0, hn⟩ := by
-    rw [gramSchmidt_def, Finset.sum_eq_zero fun j hj ↦ ?_, sub_zero]
-    simp [Fin.lt_def] at hj
-  calc ‖b ⟨0, hn⟩‖ ^ 2 ≤ 2 ^ (k.val - 0) * ‖gramSchmidt ℝ b k‖ ^ 2 := by
-        rw [← h0]
-        exact hb.norm_gramSchmidt_sq_le_two_pow_mul (Fin.le_def.mpr (Nat.zero_le _))
-    _ ≤ 2 ^ (n - 1) * ‖x‖ ^ 2 := by
-        gcongr 2 ^ ?_ * ?_ ^ 2
-        · exact one_le_two
-        · omega
+  exact (hb.norm_sq_le_two_pow_mul_norm_gramSchmidt_sq hn k).trans (by gcongr)
 
 end IsLLLReduced
 
