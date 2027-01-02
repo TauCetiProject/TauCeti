@@ -8,8 +8,6 @@ module
 public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RepresentationTheory.Smooth.Induction
-import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
-import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 
 /-!
 # Strongly cuspidal test functions act by zero on induced representations
@@ -74,24 +72,10 @@ theorem integratedAction_indFunctor_eq_zero
       e (((SmoothRep.indFunctor 𝕜 P).obj X).obj.ρ g φ) = ℓ (φ.val.val (x * g)) := by
     rw [he_apply, SmoothRep.indFunctor_obj_ρ_apply_val_val]
   rw [← he_apply, map_integratedAction_ofMeasureRCLike]
-  -- Substitute `g ↦ x⁻¹ g`, so that the second factor is left `N`-invariant.
   simp only [he]
-  rw [← integral_mul_left_eq_self _ x⁻¹]
-  simp only [mul_inv_cancel_left]
-  -- The inverse of the left Haar measure of `N` is a right Haar measure, which has a cutoff.
-  have : LocallyCompactSpace N := IsClosed.locallyCompactSpace (s := (N : Set G)) inferInstance
-  have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed (G := G) lam.inv
-  refine integral_smul_eq_zero_of_forall_integral_smul_eq_zero (ν := lam) (fun g ↦ ?_)
-    (fun n g ↦ ?_) ?_
-  · simpa only [Subgroup.smul_def, smul_eq_mul, mul_assoc] using hf.integral_eq_zero x⁻¹ g
-  · simpa only [hX, Subgroup.subtype_apply, Subgroup.coe_inclusion, one_apply_eq_self,
-      Subgroup.smul_def, smul_eq_mul] using
-        congrArg ℓ (mem_coindV.1 φ.val.property (Subgroup.inclusion hNP n) g)
-  · refine ((compactlySupported.integrable μ (compactlySupported.map e
-      (((SmoothRep.indFunctor 𝕜 P).obj X).obj.ρ.orbitIntegrand f φ))).comp_mul_left x⁻¹).congr
-        (.of_forall fun g ↦ ?_)
-    beta_reduce
-    rw [compactlySupported.map_apply, orbitIntegrand_apply, map_smul, he, mul_inv_cancel_left]
+  refine hf.integral_smul_comp_mul_eq_zero (φ := fun g ↦ ℓ (φ.val.val g)) (fun n hn g ↦ ?_) x
+  simpa only [hX ⟨n, hn⟩, Subgroup.subtype_apply, Subgroup.coe_inclusion, one_apply_eq_self] using
+    congrArg ℓ (mem_coindV.1 φ.val.property (Subgroup.inclusion hNP ⟨n, hn⟩) g)
 
 /-- A strongly cuspidal test function acts by zero on every subquotient of an induced
 representation, that is, on every quotient `W` of a representation `Y` that embeds into

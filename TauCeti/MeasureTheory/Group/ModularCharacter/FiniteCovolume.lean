@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
 # Finite covolume forces unimodularity
@@ -45,6 +47,8 @@ gives unimodularity of `T`, even when `Λ \ T` is not compact.
   hypotheses the Haar measure is right invariant.
 * `Subgroup.modularCharacter_eq_one_of_compactSpace`: a second countable locally compact
   Hausdorff group with a discrete subgroup of compact quotient is unimodular.
+* `Subgroup.isInvInvariant_of_compactSpace`: every Haar measure on such a group is invariant under
+  inversion.
 * `MonoidHom.eq_one_of_le_ker_of_isFiniteMeasure`: if `Λ \ T` has a nonzero finite right invariant
   measure, then a measurable character `T →* ℝ≥0` that is trivial on `Λ` is trivial.
 
@@ -163,15 +167,21 @@ namespace Subgroup
 
 variable [SecondCountableTopology T] [T2Space T] (Λ : Subgroup T) [DiscreteTopology Λ]
 
-variable [CompactSpace (MulAction.orbitRel.Quotient Λ T)]
-
-include Λ in
 /-- **A cocompact discrete subgroup forces unimodularity.** A second countable locally compact
 Hausdorff group with a discrete subgroup of compact quotient has trivial modular character. -/
-theorem modularCharacter_eq_one_of_compactSpace : (modularCharacter : T →* ℝ≥0) = 1 := by
+theorem modularCharacter_eq_one_of_compactSpace [CompactSpace (MulAction.orbitRel.Quotient Λ T)] :
+    (modularCharacter : T →* ℝ≥0) = 1 := by
   borelize T
   have : Countable Λ := countable_of_Lindelof_of_discrete
   obtain ⟨D, -, hD, hDμ⟩ := Λ.exists_isFundamentalDomain_measure_lt_top (haar : Measure T)
   exact hD.modularCharacter_eq_one_of_measure_ne_top hDμ.ne
+
+/-- **Haar measures on a group with a cocompact discrete subgroup are inversion invariant.** Let `Λ`
+be a discrete subgroup of a second countable locally compact Hausdorff group `T`. If the space
+`T ⧸ Λ` of left cosets is compact, then every Haar measure on `T` is invariant under inversion. -/
+theorem isInvInvariant_of_compactSpace [CompactSpace (T ⧸ Λ)] [MeasurableSpace T] [BorelSpace T]
+    (μ : Measure T) [μ.IsHaarMeasure] : μ.IsInvInvariant := by
+  have := Λ.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure (μ := μ)
+  exact isInvInvariant_of_isMulRightInvariant μ
 
 end Subgroup

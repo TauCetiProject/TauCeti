@@ -27,10 +27,11 @@ trace-class operators are stable under composition with bounded operators on bot
 If `E` is the Hilbert sum of an arbitrary family of Hilbert spaces, the trace of `T` is likewise the
 sum of the traces of the diagonal blocks, which are the compressions of `T` to the summands
 (`IsHilbertSum.hasSum_trace`). For closed subspaces that `T` preserves, these are the traces of the
-restrictions of `T` (`IsHilbertSum.hasSum_trace_restrict`). An operator that takes its values in a
-closed subspace `W` and vanishes on `Wᗮ` is trace class exactly when its restriction to `W` is
-(`ContinuousLinearMap.restrict_mem_traceClass_iff`), and then has the same trace
-(`ContinuousLinearMap.trace_restrict_eq_of_forall_mem`).
+restrictions of `T` (`IsHilbertSum.hasSum_trace_restrict`). If `T` takes its values in one closed
+subspace `W`, its trace is that of its restriction to `W`
+(`ContinuousLinearMap.trace_restrict_eq_of_forall_mem`). An operator with values in `W` that
+vanishes on `Wᗮ` is trace class exactly when its restriction to `W` is
+(`ContinuousLinearMap.restrict_mem_traceClass_iff`).
 
 ## References
 
@@ -120,30 +121,36 @@ namespace ContinuousLinearMap
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [CompleteSpace E] {W : Submodule 𝕜 E} [CompleteSpace W] {T : E →L[𝕜] E}
 
+/-- The restriction of a trace-class operator to a closed subspace that it preserves is trace
+class. -/
+theorem restrict_mem_traceClass (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule)
+    (hTW : ∀ x ∈ W, T x ∈ W) :
+    T.restrict hTW ∈ ((traceClass 𝕜).operatorGauge W W).finiteSubmodule := by
+  convert comp_comp_mem_traceClass W.orthogonalProjectionOnto hT W.subtypeL using 1
+  ext x
+  simp [Submodule.starProjection_eq_self_iff.2 (hTW x x.property)]
+
 /-- If an operator takes its values in a closed subspace `W` and vanishes on `Wᗮ`, then it is trace
 class exactly when its restriction to `W` is. -/
 theorem restrict_mem_traceClass_iff (hTW : ∀ x, T x ∈ W) (h0 : ∀ x ∈ Wᗮ, T x = 0) :
     T.restrict (fun x _ ↦ hTW x) ∈ ((traceClass 𝕜).operatorGauge W W).finiteSubmodule ↔
       T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule := by
-  refine ⟨fun hT ↦ ?_, fun hT ↦ ?_⟩
-  · convert comp_comp_mem_traceClass W.subtypeL hT W.orthogonalProjectionOnto using 1
-    ext x
-    have h := h0 _ (W.sub_starProjection_mem_orthogonal x)
-    simpa [sub_eq_zero] using h
-  · convert comp_comp_mem_traceClass W.orthogonalProjectionOnto hT W.subtypeL using 1
+  refine ⟨fun hT ↦ ?_, fun hT ↦ restrict_mem_traceClass hT _⟩
+  convert comp_comp_mem_traceClass W.subtypeL hT W.orthogonalProjectionOnto using 1
+  ext x
+  have h := h0 _ (W.sub_starProjection_mem_orthogonal x)
+  simpa [sub_eq_zero] using h
+
+/-- The trace of a trace-class operator with values in a closed subspace `W` is the trace of its
+restriction to `W`. -/
+theorem trace_restrict_eq_of_forall_mem
+    (hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule) (hTW : ∀ x, T x ∈ W) :
+    (T.restrict fun x _ ↦ hTW x).trace = T.trace := by
+  have hT' : T.codRestrict W hTW ∈ ((traceClass 𝕜).operatorGauge E W).finiteSubmodule := by
+    convert comp_comp_mem_traceClass W.orthogonalProjectionOnto hT (.id 𝕜 E) using 1
     ext x
     simp [Submodule.starProjection_eq_self_iff.2 (hTW x)]
-
-/-- If an operator takes its values in a closed subspace `W` and vanishes on `Wᗮ`, then its trace is
-the trace of its restriction to `W`. -/
-theorem trace_restrict_eq_of_forall_mem (hTW : ∀ x, T x ∈ W) (h0 : ∀ x ∈ Wᗮ, T x = 0) :
-    (T.restrict fun x _ ↦ hTW x).trace = T.trace := by
-  by_cases hT : T ∈ ((traceClass 𝕜).operatorGauge E E).finiteSubmodule
-  · have hT' : T.codRestrict W hTW ∈ ((traceClass 𝕜).operatorGauge E W).finiteSubmodule := by
-      convert comp_comp_mem_traceClass W.orthogonalProjectionOnto hT (.id 𝕜 E) using 1
-      ext x
-      simp [Submodule.starProjection_eq_self_iff.2 (hTW x)]
-    exact (trace_comp_comm W.subtypeL hT').symm
-  · rw [trace_of_notMem hT, trace_of_notMem (mt (restrict_mem_traceClass_iff hTW h0).1 hT)]
+  rw [restrict_eq_domRestrict_codRestrict, domRestrict, ← trace_comp_comm W.subtypeL hT',
+    subtypeL_comp_codRestrict]
 
 end ContinuousLinearMap

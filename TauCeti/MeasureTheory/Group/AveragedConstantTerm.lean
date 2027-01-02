@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitalIntegral
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 
 /-!
 # Averaged constant terms and orbital integrals
@@ -42,6 +43,8 @@ implies `F = 0`.
 * `MeasureTheory.Measure.IsStronglyCuspidal.comp_inv`,
   `MeasureTheory.Measure.IsStronglyCuspidal.conj`: strong cuspidality is stable under `g ↦ f g⁻¹`,
   for `lam` invariant under inversion, and under complex conjugation.
+* `MeasureTheory.Measure.IsStronglyCuspidal.integral_smul_comp_mul_eq_zero`: the right convolution
+  of a left `N`-invariant function with a strongly cuspidal function is zero.
 
 ## References
 
@@ -252,6 +255,30 @@ theorem averagedConstantTerm_eq_zero (hf : lam.IsStronglyCuspidal f) (κ : Measu
     lam.averagedConstantTerm κ f = 0 := by
   ext a
   simp [averagedConstantTerm_def, ← mul_assoc, hf.integral_eq_zero]
+
+/-- **Convolutions with strongly cuspidal functions kill invariant functions.** Let `N` be a closed
+subgroup of `G` with Haar measure `lam`, `f` strongly cuspidal along `N`, and `φ` left
+`N`-invariant. Then `∫ y, f y • φ (x * y) ∂μ = 0` for every `x`; where the integrand is not
+integrable, this is the convention for the integral. Neither `N` nor `G` need be unimodular. -/
+theorem integral_smul_comp_mul_eq_zero {G 𝕜 E : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+    [MeasurableSpace G] [BorelSpace G] {N : Subgroup G} [IsClosed (N : Set G)] {lam : Measure N}
+    [lam.IsHaarMeasure] [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+    {f : G → 𝕜} (hf : lam.IsStronglyCuspidal f) {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
+    {φ : G → E} (hφ : ∀ n ∈ N, ∀ y, φ (n * y) = φ y) (x : G) :
+    ∫ y, f y • φ (x * y) ∂μ = 0 := by
+  -- After the substitution `y ↦ x⁻¹ * y` the second factor is left `N`-invariant.
+  rw [← integral_mul_left_eq_self _ x⁻¹]
+  simp only [mul_inv_cancel_left]
+  by_cases hi : Integrable (fun y ↦ f (x⁻¹ * y) • φ y) μ
+  swap
+  · exact integral_undef hi
+  -- The inverse of the left Haar measure of `N` is a right Haar measure, which has a cutoff.
+  have : LocallyCompactSpace N := IsClosed.locallyCompactSpace (s := (N : Set G)) inferInstance
+  have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed (G := G) lam.inv
+  refine integral_smul_eq_zero_of_forall_integral_smul_eq_zero (ν := lam) (fun y ↦ ?_)
+    (fun n y ↦ hφ n n.property y) hi
+  simpa only [Subgroup.smul_def, smul_eq_mul, mul_assoc] using hf.integral_eq_zero x⁻¹ y
 
 end IsStronglyCuspidal
 
