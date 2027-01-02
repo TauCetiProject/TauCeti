@@ -63,45 +63,14 @@ theorem higherDirectImageBaseChangeTranspose_zero_app_comp_map_higherDirectImage
         (pushforward g).map (f'.higherDirectImageZeroIso.hom.app ((pullback g').obj M)) =
       f.higherDirectImageZeroIso.hom.app M ≫
         (pullbackPushforwardAdjunction g).homEquiv _ _ ((pushforwardBaseChange w).app M) := by
-  let N := (pullback g').obj M
-  apply f.higherDirectImagePresheafToSheaf_hom_ext
-  ext W x
-  let V : Y.Opens := W.unop
-  let z := (f.higherDirectImagePresheafToPresheafIso M 0).hom.app (Opposite.op V) x
-  have h1 := higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf w.w 0 M V z
-  have hz : (f.higherDirectImagePresheafToPresheafIso M 0).inv.app (Opposite.op V) z = x :=
-    Iso.hom_inv_id_app_apply _ _ _
-  rw [hz] at h1
-  let a : Γ((f.higherDirectImage 0).obj M, V) :=
-    ((f.higherDirectImagePresheafToSheaf 0).app M).app (Opposite.op V) x
-  let hle₀ := (preimage_preimage_eq_of_comp_eq w.w V).le
-  let t := cohomologyOnRes N 0 hle₀ (g'.cohomologyOnPullback M 0 (f ⁻¹ᵁ V) z)
-  let e' := f'.higherDirectImagePresheafToPresheafIso N 0
-  let y := e'.inv.app (Opposite.op (g ⁻¹ᵁ V)) t
-  have ht : e'.hom.app (Opposite.op (g ⁻¹ᵁ V)) y = t := Iso.inv_hom_id_app_apply _ _ _
-  have hleft : ((higherDirectImageBaseChangeTranspose w.w 0).app M).app V a =
-      ((f'.higherDirectImagePresheafToSheaf 0).app N).app (Opposite.op (g ⁻¹ᵁ V)) y := h1
-  have hl : (f'.higherDirectImageZeroIso.hom.app N).app (g ⁻¹ᵁ V)
-      (((higherDirectImageBaseChangeTranspose w.w 0).app M).app V a) =
-        N.cohomologyOnZeroEquiv (f' ⁻¹ᵁ g ⁻¹ᵁ V) t := by
-    rw [hleft]
-    calc
-      _ = N.cohomologyOnZeroEquiv (f' ⁻¹ᵁ g ⁻¹ᵁ V) (e'.hom.app (Opposite.op (g ⁻¹ᵁ V)) y) :=
-        f'.higherDirectImageZeroIso_hom_app_presheafToSheaf N (g ⁻¹ᵁ V) y
-      _ = _ := congrArg (N.cohomologyOnZeroEquiv _) ht
-  have hr : (f.higherDirectImageZeroIso.hom.app M).app V a =
-      M.cohomologyOnZeroEquiv (f ⁻¹ᵁ V) z :=
-    f.higherDirectImageZeroIso_hom_app_presheafToSheaf M V x
-  -- The goal evaluates presheaf maps after restriction of scalars along the identity.
-  -- Expose the two module composites on the section `a` so the evaluation lemmas match.
-  change ((higherDirectImageBaseChangeTranspose w.w 0).app M ≫
-      (pushforward g).map (f'.higherDirectImageZeroIso.hom.app N)).app V a =
-    (f.higherDirectImageZeroIso.hom.app M ≫
-      (pullbackPushforwardAdjunction g).homEquiv _ _ ((pushforwardBaseChange w).app M)).app V a
-  rw [Scheme.Modules.Hom.comp_app_apply, Scheme.Modules.Hom.comp_app_apply, pushforward_map_app]
-  exact hl.trans ((cohomologyOnZeroEquiv_baseChangeTranspose w M V z).trans
-    (congrArg (fun s ↦ (((pullbackPushforwardAdjunction g).homEquiv _ _
-      ((pushforwardBaseChange w).app M)).app V) s) hr).symm)
+  apply f.cohomologyOnToHigherDirectImage_hom_ext
+  intro V z
+  rw [Scheme.Modules.Hom.comp_app_apply, Scheme.Modules.Hom.comp_app_apply, pushforward_map_app,
+    higherDirectImageBaseChangeTranspose_app_app_cohomologyOnToHigherDirectImage,
+    f.higherDirectImageZeroIso_hom_app_cohomologyOnToHigherDirectImage M V z]
+  -- Sections of `(pushforward g).obj _` over `V` are sections over `g ⁻¹ᵁ V` by definition.
+  exact (f'.higherDirectImageZeroIso_hom_app_cohomologyOnToHigherDirectImage _ _ _).trans
+    (cohomologyOnZeroEquiv_baseChangeTranspose w M V z)
 
 /-- Under the canonical degree-zero isomorphisms, the base change map for higher direct
 images is the ordinary pushforward base change map. -/

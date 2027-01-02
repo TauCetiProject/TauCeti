@@ -69,8 +69,7 @@ theorem _root_.CategoryTheory.IsPullback.exists_cohomologyOnRes_eq_cohomologyOnP
   have : QuasiSeparated π := MorphismProperty.of_isPullback H inferInstance
   have := H.isIso_higherDirectImageBaseChange_app n M
   let β := (higherDirectImageBaseChange H.w n).app M
-  let S := ((π.higherDirectImagePresheafToSheaf n).app _).app (op ⊤)
-    ((π.higherDirectImagePresheafToPresheafIso ((pullback pX).obj M) n).inv.app (op ⊤) c)
+  let S := π.cohomologyOnToHigherDirectImage ((pullback pX).obj M) n ⊤ c
   have hβ : Function.Bijective (β.app ⊤) := (ConcreteCategory.isIso_iff_bijective _).1
     (Scheme.Modules.Hom.isIso_iff_isIso_app.1 inferInstance ⊤)
   obtain ⟨s, hs⟩ := hβ.2 S

@@ -73,6 +73,26 @@ private lemma cohomologyOnPullback_horiz_comp
     (preimage_preimage_eq_of_comp_eq w₂.w (g ⁻¹ᵁ U)).le
     (k'.preimage_mono (preimage_preimage_eq_of_comp_eq w₁.w U).le) _).symm
 
+-- This lemma and `higherDirectImageBaseChangeTranspose_horiz_comp_app_app_apply` below are adapted
+-- from Richard Eager's unpublished Lean formalization of Grassmannians.
+/-- The composite of the transposed comparisons for two squares, followed by the map induced by
+`(pullbackComp k' g').hom.app M`, applies these maps in turn to a section over `V`. -/
+private lemma higherDirectImageBaseChangeTranspose_comp_app_apply
+    (w₁ : CommSq g' f' f g) (w₂ : CommSq k' f'' f' k) (q : ℕ) (M : X.Modules) (V : Y.Opens)
+    (x : Γ((f.higherDirectImage q).obj M, V)) :
+    ((higherDirectImageBaseChangeTranspose w₁.w q).app M ≫
+        (pushforward g).map ((higherDirectImageBaseChangeTranspose w₂.w q).app
+          ((pullback g').obj M) ≫ (pushforward k).map
+            ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M))) ≫
+        (pushforwardComp k g).hom.app _).app V x =
+      ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M)).app (k ⁻¹ᵁ g ⁻¹ᵁ V)
+        (((higherDirectImageBaseChangeTranspose w₂.w q).app ((pullback g').obj M)).app (g ⁻¹ᵁ V)
+          (((higherDirectImageBaseChangeTranspose w₁.w q).app M).app V x)) := by
+  rw [Functor.map_comp]
+  simp only [Scheme.Modules.Hom.comp_app_apply, pushforwardComp_hom_app_app, pushforward_map_app]
+  -- The component of `pushforwardComp` is the identity of the sections over `k ⁻¹ᵁ g ⁻¹ᵁ V`.
+  exact ConcreteCategory.id_apply _
+
 /-- The transpose of the higher direct image comparison for a composite square
 is the succession of the transposed comparisons for its two squares. -/
 lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChangeTranspose_horiz_comp
@@ -83,46 +103,21 @@ lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChangeTranspose_horiz_co
           ((pullback g').obj M) ≫ (pushforward k).map
             ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M))) ≫
         (pushforwardComp k g).hom.app _ := by
-  apply f.higherDirectImagePresheafToSheaf_hom_ext
-  ext V x
-  obtain ⟨c, rfl⟩ := (ConcreteCategory.bijective_of_isIso
-    ((f.higherDirectImagePresheafToPresheafIso M q).inv.app V)).surjective x
-  let U : Y.Opens := V.unop
-  let s : Γ((f.higherDirectImage q).obj M, U) :=
-    ((f.higherDirectImagePresheafToSheaf q).app M).app (op U)
-      ((f.higherDirectImagePresheafToPresheafIso M q).inv.app (op U) c)
-  -- Extensionality evaluates the presheaf composite. Its first component is the
-  -- sheafification unit applied to the class, and the second is the module morphism on sections.
-  change ((higherDirectImageBaseChangeTranspose (w₂.horiz_comp w₁).w q).app M).app U s =
-    (((higherDirectImageBaseChangeTranspose w₁.w q).app M ≫
-      (pushforward g).map ((higherDirectImageBaseChangeTranspose w₂.w q).app
-        ((pullback g').obj M) ≫ (pushforward k).map
-          ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M))) ≫
-      (pushforwardComp k g).hom.app _).app U s)
-  simp only [Scheme.Modules.Hom.comp_app, pushforward_map_app, pushforwardComp_hom_app_app]
-  -- The identity has source sections on `(k ≫ g) ⁻¹ᵁ U`, while the preceding
-  -- map targets sections on `k ⁻¹ᵁ g ⁻¹ᵁ U`. Expose that identification first.
-  change _ = ((_ ≫ _) ≫ 𝟙 Γ((f''.higherDirectImage q).obj
-    ((pullback (k' ≫ g')).obj M), k ⁻¹ᵁ g ⁻¹ᵁ U)) s
-  rw [Category.comp_id]
-  -- Read the remaining composite pointwise, keeping the section groups of the
-  -- twice-pushed-forward modules in their iterated-preimage presentation.
-  change ((higherDirectImageBaseChangeTranspose (w₂.horiz_comp w₁).w q).app M).app U s =
-    ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M)).app (k ⁻¹ᵁ g ⁻¹ᵁ U)
-      (((higherDirectImageBaseChangeTranspose w₂.w q).app ((pullback g').obj M)).app (g ⁻¹ᵁ U)
-        (((higherDirectImageBaseChangeTranspose w₁.w q).app M).app U s))
-  dsimp only [s]
-  rw [higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf,
-    higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf,
-    higherDirectImageBaseChangeTranspose_app_app_presheafToSheaf]
-  refine (congrArg (fun x ↦ ((f''.higherDirectImagePresheafToSheaf q).app _).app
-    (op (k ⁻¹ᵁ g ⁻¹ᵁ U)) ((f''.higherDirectImagePresheafToPresheafIso _ q).inv.app
-      (op (k ⁻¹ᵁ g ⁻¹ᵁ U)) x)) (cohomologyOnPullback_horiz_comp w₁ w₂ q M U c)).trans ?_
-  rw [higherDirectImagePresheafToPresheafIso_inv_app_cohomologyOnMap]
-  exact (f''.higherDirectImage_map_app_presheafToSheaf
-    ((pullbackComp k' g').hom.app M) q (k ⁻¹ᵁ g ⁻¹ᵁ U) _).symm
+  apply f.cohomologyOnToHigherDirectImage_hom_ext
+  intro U c
+  refine Eq.trans ?_ (higherDirectImageBaseChangeTranspose_comp_app_apply w₁ w₂ q M U _).symm
+  rw [higherDirectImageBaseChangeTranspose_app_app_cohomologyOnToHigherDirectImage,
+    higherDirectImageBaseChangeTranspose_app_app_cohomologyOnToHigherDirectImage]
+  -- The opens `(k ≫ g) ⁻¹ᵁ U` and `k ⁻¹ᵁ g ⁻¹ᵁ U` agree by definition, but not for `rw`.
+  refine Eq.trans ?_ (congrArg
+    (((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M)).app (k ⁻¹ᵁ g ⁻¹ᵁ U))
+    (higherDirectImageBaseChangeTranspose_app_app_cohomologyOnToHigherDirectImage
+      w₂.w q _ (g ⁻¹ᵁ U) _).symm)
+  refine (congrArg (f''.cohomologyOnToHigherDirectImage _ q (k ⁻¹ᵁ g ⁻¹ᵁ U))
+    (cohomologyOnPullback_horiz_comp w₁ w₂ q M U c)).trans ?_
+  exact f''.cohomologyOnToHigherDirectImage_cohomologyOnMap
+    ((pullbackComp k' g').hom.app M) q (k ⁻¹ᵁ g ⁻¹ᵁ U) _
 
--- Adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
 /-- On sections, the transposed comparison for a composite square is the succession of the
 transposed comparisons for its two squares followed by the map on higher direct images induced
 by the coefficient isomorphism `(pullbackComp k' g').hom.app M`. -/
@@ -133,10 +128,8 @@ lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChangeTranspose_horiz_co
       ((f''.higherDirectImage q).map ((pullbackComp k' g').hom.app M)).app (k ⁻¹ᵁ g ⁻¹ᵁ V)
         (((higherDirectImageBaseChangeTranspose w₂.w q).app ((pullback g').obj M)).app (g ⁻¹ᵁ V)
           (((higherDirectImageBaseChangeTranspose w₁.w q).app M).app V x)) := by
-  rw [w₁.higherDirectImageBaseChangeTranspose_horiz_comp w₂ q M, Functor.map_comp]
-  simp only [Scheme.Modules.Hom.comp_app_apply, pushforwardComp_hom_app_app,
-    pushforward_map_app]
-  exact ConcreteCategory.id_apply _
+  rw [w₁.higherDirectImageBaseChangeTranspose_horiz_comp w₂ q M]
+  exact higherDirectImageBaseChangeTranspose_comp_app_apply w₁ w₂ q M V x
 
 /-- The higher direct image base change map for the composite of two squares
 is the composite of their base change maps, through the composition
