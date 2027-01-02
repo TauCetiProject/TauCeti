@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BigCell
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Dimension
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.HasRootDatum
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.LinearAlgebra.Dual.FiniteIndex
@@ -190,7 +190,7 @@ private theorem exists_rootHom_reflectionPerm_comp_eq [P.IsReduced] {p : ℕ} [E
   -- By `hi`, the coroot of `-j` does not vanish on the image of the root `i`.
   obtain ⟨i', n', c', hc', hi', h'⟩ :=
     D.exists_rootHom_comp_eq hφ D' p hu (j := P'.reflectionPerm j j) ⟨P.root i, by
-      simp [hi, RootPairing.coroot'_reflectionPerm, (expChar_pos R p).ne']⟩
+      simp [hi, (expChar_pos R p).ne']⟩
   obtain ⟨rfl, hn⟩ : P.reflectionPerm i i = i' ∧ 2 * (p : ℤ) ^ n' = 2 * (p : ℤ) ^ n :=
     P.eq_and_two_mul_eq_of_smul_root_eq_smul_root
       (mul_pos two_pos (add_pos (hp n') (hp n))).ne' <| hu <| by
@@ -309,8 +309,8 @@ theorem exists_rootPairingIsogeny [P.IsReduced] [P'.IsReduced] [Algebra.Smooth k
     rwa [MonoidHom.coe_toMultiplicative_range, AddSubgroup.finiteIndex_toSubgroup_iff,
       ← LinearMap.range_toAddSubgroup] at h1
   have hp (n : ℕ) : 0 < (p : ℤ) ^ n := pow_pos (by exact_mod_cast expChar_pos k p) n
-  have := D.finite_index
-  have := D'.finite_index
+  have := D.hasRootDatum.finite_index
+  have := D'.hasRootDatum.finite_index
   -- As the image of `u` has finite index, no coroot vanishes on it.
   have hj (j : ι') : ∃ x, P'.coroot' j (u x) ≠ 0 := by
     by_contra! h0
@@ -331,7 +331,8 @@ theorem exists_rootPairingIsogeny [P.IsReduced] [P'.IsReduced] [Algebra.Smooth k
     have h1 := hiso.finrank_lie_eq
     rw [← (Derivation.cotangentLinearEquiv (R := k) (B := k)).finrank_eq,
       ← (Derivation.cotangentLinearEquiv (R := k) (B := k)).finrank_eq,
-      D.finrank_dual_cotangentSpace, D'.finrank_dual_cotangentSpace, hr] at h1
+      D.hasRootDatum.finrank_dual_cotangentSpace, D'.hasRootDatum.finrank_dual_cotangentSpace,
+      hr] at h1
     lia
   have hbij : Function.Bijective σ := (Nat.bijective_iff_injective_and_card σ).mpr ⟨hinj, hcard⟩
   let e : ι ≃ ι' := (Equiv.ofBijective σ hbij).symm

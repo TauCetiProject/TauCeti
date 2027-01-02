@@ -66,15 +66,16 @@ theorem isCentralIsogeny_mapDomainBialgHom_iff [Nontrivial R] :
   · rintro ⟨hp, hfinite⟩
     exact isCentralIsogeny_mapDomainBialgHom_of_injective_of_finite_quotient R p hp
 
-variable {R p} in
+variable {R} in
 /-- **Finite homomorphisms on closed diagonalizable subgroups.** Let a finite homomorphism `G' → G`
-restrict to the homomorphism `D(N) → D(M)` with the map `p` of characters, where `D(N)` is a closed
-subgroup of `G'`. Then the image of `p` has finite index. -/
-theorem finiteIndex_range_of_finite [Nontrivial R] {H H' : Type*} [CommRing H] [Bialgebra R H]
-    [CommRing H'] [Bialgebra R H'] {φ : H →ₐc[R] H'} {π : H →ₐc[R] MonoidAlgebra R M}
-    {π' : H' →ₐc[R] MonoidAlgebra R N} (hπ' : Function.Surjective π')
-    (h : π'.comp φ = (MonoidAlgebra.mapDomainBialgHom R p).comp π) (hfin : φ.toAlgHom.Finite) :
-    p.range.FiniteIndex := by
+restrict to the homomorphism `D(N) → D(M)` with the map `q` of characters, where `D(N)` is a closed
+subgroup of `G'`. Then the image of `q` has finite index. -/
+theorem finiteIndex_range_of_finite [Nontrivial R] {H H' M N : Type*} [CommRing H] [Bialgebra R H]
+    [CommRing H'] [Bialgebra R H'] [CommGroup M] [CommGroup N] {q : M →* N} {φ : H →ₐc[R] H'}
+    {π : H →ₐc[R] MonoidAlgebra R M} {π' : H' →ₐc[R] MonoidAlgebra R N}
+    (hπ' : Function.Surjective π')
+    (h : π'.comp φ = (MonoidAlgebra.mapDomainBialgHom R q).comp π) (hfin : φ.toAlgHom.Finite) :
+    q.range.FiniteIndex := by
   have h1 := (AlgHom.Finite.of_surjective π'.toAlgHom hπ').comp hfin
   rw [← BialgHom.comp_toAlgHom, h, BialgHom.comp_toAlgHom] at h1
   have h2 := AlgHom.Finite.of_comp_finite h1
