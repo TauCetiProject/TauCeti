@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Basic
-public import Mathlib.Topology.Algebra.Support
-public import TauCeti.Topology.Algebra.Module.Spaces.CharacterSpace
 import Mathlib.Analysis.CStarAlgebra.GelfandDuality
-import Mathlib.Analysis.Normed.Module.Completion
-import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.Algebra.Module.Submodule.Unitization
 import TauCeti.Analysis.Normed.Algebra.Unitization.Basic
+import TauCeti.Analysis.Normed.Ring.Completion
+import TauCeti.Topology.Algebra.Module.Spaces.CharacterSpace
 import TauCeti.Topology.Algebra.Ring.Completion
 import TauCeti.Topology.Algebra.Ring.MaximalIdeals
 
@@ -20,14 +18,16 @@ import TauCeti.Topology.Algebra.Ring.MaximalIdeals
 # Wiener's criterion for closed ideals with local units
 
 A proper closed ideal in a commutative complex seminormed algebra misses some element
-of any dense set. If that element admits a local unit, a maximal ideal of the
-completed unitization of the separation quotient gives a character vanishing on the
-original ideal.
+of any dense set. If that element has a local unit modulo the ideal, the closure of the
+ideal in the completion misses it too, and a maximal ideal of the completed unitization
+gives a character vanishing on the original ideal. In a normed algebra with summable
+geometric series, such as a Banach algebra, the ideal need not be closed.
 
 For the group algebra the intended parameter space is the Pontryagin dual, acting
 by Fourier evaluation. The compact-support density and Fourier local unit hypotheses
 are explicit. Compare Fulsche–Galke, *Quantum harmonic analysis on locally compact
-abelian groups*, Theorem 6.10, p. 32, for the conclusion about translates.
+abelian groups*, [arXiv:2308.02078](https://arxiv.org/abs/2308.02078), Theorem 6.10,
+p. 32, for the conclusion about translates.
 -/
 
 public section
@@ -53,14 +53,14 @@ theorem Ideal.exists_character_of_one_notMem_closure {B : Type*} [SeminormedComm
 
 namespace Submodule
 
-variable {A : Type*} [NonUnitalNormedCommRing A] [NormedSpace ℂ A]
-  [IsScalarTower ℂ A A]
-
-private theorem exists_character_eq_one_aux (J : Submodule ℂ A)
-    (hJ : CompleteSpace A ∨ IsClosed (J : Set A))
-    (hmul : ∀ a b : A, b ∈ J → a * b ∈ J) {f e : A} (hf : f ∉ J) (he : e * f = f) :
+/-- In a commutative complex normed algebra with summable geometric series, such as a
+Banach algebra, let an ideal miss an element `f` and contain `f - e * f`. Then a character
+annihilates the ideal and takes the value one at `e`. The ideal need not be closed. -/
+theorem exists_character_eq_one_of_sub_mul_mem {A : Type*} [NonUnitalNormedCommRing A]
+    [NormedSpace ℂ A] [IsScalarTower ℂ A A] [HasSummableGeomSeries A] (J : Submodule ℂ A)
+    (hmul : ∀ a b : A, b ∈ J → a * b ∈ J) {f e : A} (hf : f ∉ J) (he : f - e * f ∈ J) :
     ∃ χ : characterSpace ℂ A, χ e = 1 ∧ ∀ a ∈ J, χ a = 0 := by
-  let : SMulCommClass ℂ A A := ⟨fun c a b ↦ by
+  have : SMulCommClass ℂ A A := ⟨fun c a b ↦ by
     rw [smul_eq_mul, smul_eq_mul, mul_comm a b, mul_comm a (c • b), smul_mul_assoc]⟩
   -- The colon ideal consists of the multipliers taking f into J.
   let I := (J.unitizationIdeal hmul).colon {(f : Unitization ℂ A)}
@@ -68,26 +68,15 @@ private theorem exists_character_eq_one_aux (J : Submodule ℂ A)
   have mem_K (x : WithLp 1 (Unitization ℂ A)) :
       x ∈ K ↔ ofLp x * (f : Unitization ℂ A) ∈ J.unitizationIdeal hmul := by
     simp [K, I, Ideal.mem_comap, mem_colon_singleton]
-  -- Open units suffice in the complete case. Otherwise use continuity of x ↦ xf.
   have hK : 1 ∉ closure (K : Set (WithLp 1 (Unitization ℂ A))) := by
-    rcases hJ with hA | hclosed
-    · apply K.closure.ne_top_iff_one.mp
-      apply K.closure_ne_top_of_isOpen_isUnit Units.isOpen
-      rw [Ideal.ne_top_iff_one, mem_K, unitization_ofLp_one, one_mul]
-      simpa using hf
-    · intro h1
-      have hmap : Set.MapsTo (fun x ↦ unitizationSndL ℂ A (x * unitizationInrL ℂ A f))
-          (K : Set (WithLp 1 (Unitization ℂ A))) (J : Set A) := by
-        intro x hx
-        simpa [unitizationSndL_apply, unitizationInrL_apply] using
-          (mem_unitizationIdeal.mp ((mem_K x).mp hx)).2
-      have hmem := map_mem_closure (by fun_prop) h1 hmap
-      apply hf
-      simpa [hclosed.closure_eq, unitizationSndL_apply, unitizationInrL_apply] using hmem
+    apply K.closure.ne_top_iff_one.mp
+    apply K.closure_ne_top_of_isOpen_isUnit Units.isOpen
+    rw [Ideal.ne_top_iff_one, mem_K, unitization_ofLp_one, one_mul]
+    simpa using hf
   obtain ⟨φ, hφ⟩ := K.exists_character_of_one_notMem_closure hK
   have heK : 1 - unitizationInrL ℂ A e ∈ K := by
     rw [mem_K, unitizationInrL_apply]
-    simp [sub_mul, ← Unitization.inr_mul, he]
+    simpa [sub_mul, ← Unitization.inr_mul, ← Unitization.inr_sub] using he
   have hχ : φ (unitizationInrL ℂ A e) = 1 := by
     symm
     simpa [sub_eq_zero] using hφ _ heK
@@ -98,51 +87,48 @@ private theorem exists_character_eq_one_aux (J : Submodule ℂ A)
   rw [mem_K, unitizationInrL_apply, ofLp_toLp, ← Unitization.inr_mul]
   simpa [mul_comm a f] using hmul f a ha
 
-/-- If a closed ideal misses an element with a local unit, a character annihilates
-the ideal and takes the value one at that local unit. The algebra need not be Hausdorff or
-complete. -/
-theorem exists_character_eq_one_of_isClosed_of_mul_eq_self {A : Type*}
+/-- In a commutative complex seminormed algebra, let a closed ideal miss an element `f`
+and contain `f - e * f`. Then a character annihilates the ideal and takes the value one
+at `e`. The algebra need not be Hausdorff or complete. -/
+theorem exists_character_eq_one_of_isClosed_of_sub_mul_mem {A : Type*}
     [NonUnitalSeminormedCommRing A] [NormedSpace ℂ A] [IsScalarTower ℂ A A]
     (J : Submodule ℂ A) (hJ : IsClosed (J : Set A)) (hmul : ∀ a b : A, b ∈ J → a * b ∈ J)
-    {f e : A} (hf : f ∉ J) (he : e * f = f) :
+    {f e : A} (hf : f ∉ J) (he : f - e * f ∈ J) :
     ∃ χ : characterSpace ℂ A, χ e = 1 ∧ ∀ a ∈ J, χ a = 0 := by
-  let π := SeparationQuotient.mkCLM ℂ A
-  have hπ : Function.Surjective π := SeparationQuotient.surjective_mk
-  have hπmul (a b : A) : π (a * b) = π a * π b := SeparationQuotient.mk_mul a b
-  have : IsScalarTower ℂ (SeparationQuotient A) (SeparationQuotient A) :=
-    ⟨fun c ↦ hπ.forall₂.mpr fun a b ↦ by
-      simp only [smul_eq_mul, ← hπmul, ← map_smul, smul_mul_assoc]⟩
-  -- A closed ideal is a union of inseparability classes.
-  have hmem (a : A) : π a ∈ J.map π.toLinearMap ↔ a ∈ J := by
-    refine ⟨?_, mem_map_of_mem⟩
-    rintro ⟨b, hb, hab⟩
-    exact ((SeparationQuotient.mk_eq_mk.mp hab).mem_closed_iff hJ).mp hb
-  have hpre : SeparationQuotient.mk ⁻¹' (J.map π.toLinearMap : Set (SeparationQuotient A)) = J :=
-    Set.ext hmem
-  have hclosed : IsClosed (J.map π.toLinearMap : Set (SeparationQuotient A)) := by
-    rwa [← SeparationQuotient.isQuotientMap_mk.isClosed_preimage, hpre]
-  obtain ⟨χ, hχe, hχ⟩ := exists_character_eq_one_aux _ (.inr hclosed)
-    (hπ.forall₂.mpr fun a b hb ↦ hπmul a b ▸ (hmem _).mpr (hmul a b ((hmem b).mp hb)))
-    ((hmem f).not.mpr hf) ((hπmul e f).symm.trans (congrArg π he))
-  obtain ⟨ψ, hψ⟩ := CharacterSpace.exists_comp_of_apply_ne_zero χ π hπmul
+  let : NonUnitalNormedCommRing (Completion A) :=
+    { (inferInstance : NonUnitalNormedRing (Completion A)) with
+      mul_comm := fun a b ↦ Completion.induction_on₂ a b
+        (isClosed_eq (by fun_prop) (by fun_prop)) fun a b ↦ by
+          simp only [← Completion.coe_mul', mul_comm] }
+  let i : A →L[ℂ] Completion A := Completion.toComplL
+  have himul (a b : A) : i (a * b) = i a * i b := Completion.coe_mul' a b
+  let I := (J.map i.toLinearMap).topologicalClosure
+  have hJI {a : A} (ha : a ∈ J) : i a ∈ I := subset_closure (mem_map_of_mem ha)
+  have hmulI (a b : Completion A) (hb : b ∈ I) : a * b ∈ I := by
+    induction a using Completion.induction_on with
+    | hp => exact (isClosed_topologicalClosure _).preimage (by fun_prop)
+    | ih a =>
+      refine map_mem_closure (f := fun y ↦ (a : Completion A) * y) (by fun_prop) hb ?_
+      rintro _ ⟨b, hb, rfl⟩
+      exact ⟨a * b, hmul a b hb, himul a b⟩
+  -- A closed set is the preimage of the closure of its image in the completion.
+  have hfI : i f ∉ I := by
+    rwa [← SetLike.mem_coe, ← hJ.closure_eq,
+      (Completion.isUniformInducing_coe A).isInducing.closure_eq_preimage_closure_image] at hf
+  obtain ⟨χ, hχe, hχ⟩ := I.exists_character_eq_one_of_sub_mul_mem hmulI hfI
+    (by simpa only [map_sub, himul] using hJI he)
+  obtain ⟨ψ, hψ⟩ := CharacterSpace.exists_comp_of_apply_ne_zero χ i himul
     (hχe.trans_ne one_ne_zero)
-  exact ⟨ψ, (hψ e).trans hχe, fun a ha ↦ (hψ a).trans (hχ _ ((hmem a).mpr ha))⟩
-
-/-- If an ideal in a complete normed algebra misses an element with a local unit, a character
-annihilates the ideal and takes the value one at that local unit. The ideal need not be
-closed. -/
-theorem exists_character_eq_one_of_mul_eq_self [CompleteSpace A] (J : Submodule ℂ A)
-    (hmul : ∀ a b : A, b ∈ J → a * b ∈ J) {f e : A} (hf : f ∉ J) (he : e * f = f) :
-    ∃ χ : characterSpace ℂ A, χ e = 1 ∧ ∀ a ∈ J, χ a = 0 :=
-  J.exists_character_eq_one_aux (.inl inferInstance) hmul hf he
+  exact ⟨ψ, (hψ e).trans hχe, fun a ha ↦ (hψ a).trans (hχ _ (hJI ha))⟩
 
 end Submodule
 
 namespace IsLeast
 
-/-- If elements admitting a local unit are dense, the closed ideal generated by a
-family is the whole algebra exactly when its members have no common character zero.
-Here an ideal is a complex subspace stable under multiplication by arbitrary elements. -/
+/-- In a commutative complex seminormed algebra in which the elements admitting a local
+unit are dense, the closed ideal generated by a family is the whole algebra exactly when
+its members have no common character zero. Here an ideal is a complex subspace stable under
+multiplication by arbitrary elements. -/
 theorem eq_top_iff_forall_character_exists_apply_ne_zero
     {A : Type*} [NonUnitalSeminormedCommRing A] [NormedSpace ℂ A] [IsScalarTower ℂ A A]
     {F : Set A} {J : Submodule ℂ A}
@@ -169,15 +155,18 @@ theorem eq_top_iff_forall_character_exists_apply_ne_zero
     have hsub : {f : A | ∃ e : A, e * f = f} ⊆ J := by
       rintro f ⟨e, he⟩
       by_contra hf
-      obtain ⟨χ, -, hχ⟩ := J.exists_character_eq_one_of_isClosed_of_mul_eq_self hclosed hmul hf he
+      obtain ⟨χ, -, hχ⟩ := J.exists_character_eq_one_of_isClosed_of_sub_mul_mem hclosed hmul
+        (e := e) hf (by simp [he])
       obtain ⟨a, ha, hne⟩ := h χ
       exact hne (hχ a (hF ha))
     exact SetLike.coe_set_eq.mp (hclosed.closure_eq.symm.trans (hd.mono hsub).closure_eq)
 
-/-- Wiener's criterion with explicit transform hypotheses. The characters indexed by
-`X` exhaust the character space and their joint transform is injective. Compactly
-supported transforms are dense and every compact set admits a transform equal to one
-there. No support bound on the latter transform is needed. -/
+/-- Wiener's criterion with explicit transform hypotheses. Let the characters indexed by
+`X` exhaust the character space of `A`, and let their joint transform be injective. Suppose
+that the elements whose transform has compact support are dense in `A`, and that for every
+compact subset of `X` some element has transform equal to one there. Then the closed ideal
+generated by a family is all of `A` exactly when the transforms of its members have no
+common zero in `X`. -/
 theorem eq_top_iff_forall_exists_apply_ne_zero_of_dense_hasCompactSupport
     {A : Type*} [NonUnitalSeminormedRing A] [NormedSpace ℂ A]
     {F : Set A} {J : Submodule ℂ A}
@@ -194,7 +183,7 @@ theorem eq_top_iff_forall_exists_apply_ne_zero_of_dense_hasCompactSupport
     mul_comm := fun a b ↦ hinj (by
       funext x
       simp only [map_mul, mul_comm]) }
-  let : IsScalarTower ℂ A A := ⟨fun c a b ↦ hinj (by
+  have : IsScalarTower ℂ A A := ⟨fun c a b ↦ hinj (by
     funext x
     simp only [smul_eq_mul, map_mul, map_smul, mul_assoc])⟩
   refine (hJ.eq_top_iff_forall_character_exists_apply_ne_zero ?_).trans hsurj.forall
