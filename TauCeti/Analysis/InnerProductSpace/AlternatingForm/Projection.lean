@@ -24,6 +24,33 @@ public section
 open ContinuousAlternatingMap
 open scoped RealInnerProductSpace
 
+namespace ContinuousAlternatingMap
+
+variable {𝕜 V F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+  [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F] {K : Submodule 𝕜 V}
+  [K.HasOrthogonalProjection]
+
+/-- Pullback by orthogonal projection preserves values on tuples in the subspace. -/
+theorem compContinuousLinearMap_starProjection_apply_of_mem (α : V [⋀^ι]→L[𝕜] F)
+    {v : ι → V} (hv : ∀ i, v i ∈ K) : α.compContinuousLinearMap K.starProjection v = α v := by
+  rw [compContinuousLinearMap_apply]
+  exact congrArg α (funext fun i ↦ Submodule.starProjection_eq_self_iff.mpr (hv i))
+
+/-- Pullbacks by orthogonal projection agree exactly when the maps agree on the subspace. -/
+theorem compContinuousLinearMap_starProjection_eq_iff {α β : V [⋀^ι]→L[𝕜] F} :
+    α.compContinuousLinearMap K.starProjection = β.compContinuousLinearMap K.starProjection ↔
+      ∀ v : ι → V, (∀ i, v i ∈ K) → α v = β v := by
+  constructor
+  · intro h v hv
+    rw [← α.compContinuousLinearMap_starProjection_apply_of_mem hv,
+      ← β.compContinuousLinearMap_starProjection_apply_of_mem hv, h]
+  · intro h
+    ext v
+    rw [compContinuousLinearMap_apply, compContinuousLinearMap_apply]
+    exact h _ fun i ↦ Submodule.starProjection_apply_mem _ _
+
+end ContinuousAlternatingMap
+
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -43,8 +70,8 @@ theorem wedgeCovector_compContinuousLinearMap_starProjection (ν : V)
     · intro u
       simp [Submodule.mem_orthogonal_singleton_iff_inner_right]
     · ext v
-      simp only [compContinuousLinearMap_apply]
-      exact congrArg α (funext fun i ↦ Submodule.starProjection_eq_self_iff.mpr (v i).property)
+      rw [compContinuousLinearMap_apply, compContinuousLinearMap_apply]
+      exact α.compContinuousLinearMap_starProjection_apply_of_mem fun i ↦ (v i).property
   ext v
   simpa only [ofSubsingleton_innerSL_wedge_apply, Function.comp_def, Fin.cast_cast,
     Fin.cast_refl, id_eq] using DFunLike.congr_fun h (v ∘ Fin.cast (Nat.add_comm 1 k))
@@ -64,6 +91,21 @@ theorem curryLeft_wedgeCovector_self (ν : V) (α : V [⋀^Fin k]→L[ℝ] ℝ) 
       Submodule.starProjection_orthogonalComplement_singleton_eq_zero, _root_.map_zero] at h
     simpa only [← compContinuousLinearMapCLM_apply, _root_.map_zero, add_zero,
       real_inner_self_eq_norm_sq] using h
+
+/-- For a nonzero normal, wedging with its dual detects equality of the projected forms. -/
+theorem compContinuousLinearMap_starProjection_eq_iff_wedgeCovector_eq {ν : V} (hν : ν ≠ 0)
+    {α β : V [⋀^Fin k]→L[ℝ] ℝ} :
+    α.compContinuousLinearMap (ℝ ∙ ν)ᗮ.starProjection =
+      β.compContinuousLinearMap (ℝ ∙ ν)ᗮ.starProjection ↔
+      wedgeCovector ν k α = wedgeCovector ν k β := by
+  constructor
+  · intro h
+    rw [← wedgeCovector_compContinuousLinearMap_starProjection ν α,
+      ← wedgeCovector_compContinuousLinearMap_starProjection ν β, h]
+  · intro h
+    have he := congrArg (fun a ↦ ContinuousAlternatingMap.curryLeft a ν) h
+    simp only [curryLeft_wedgeCovector_self] at he
+    exact (smul_right_inj (pow_ne_zero 2 (norm_ne_zero_iff.mpr hν))).mp he
 
 namespace Covector
 

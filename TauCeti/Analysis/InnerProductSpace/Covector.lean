@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Comass
+import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import Mathlib.Algebra.Module.TransferInstance
 
 /-!
@@ -284,6 +285,15 @@ section Pullback
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℝ W]
   [FiniteDimensional ℝ W] (k : ℕ)
+
+variable {k} in
+/-- Pullback of a covector is jointly continuous in the covector and the linear map. -/
+theorem continuous_toCovector_compContinuousLinearMap :
+    Continuous (fun p : Covector W k × (V →L[ℝ] W) ↦
+      toCovector (p.1.ofCovector.compContinuousLinearMap p.2)) := by
+  simpa only [Function.comp_def, ofCovectorL_apply, ofCovectorL_symm_apply]
+    using (ofCovectorL V k).symm.continuous.comp
+      (((ofCovectorL W k).continuous.comp continuous_fst).compContinuousLinearMap continuous_snd)
 
 /-- Pullback by a linear isometric equivalence acts isometrically on the Gram norm. -/
 def pullback (e : V ≃ₗᵢ[ℝ] W) : Covector W k ≃ₗᵢ[ℝ] Covector V k :=

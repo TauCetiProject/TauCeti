@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Tangent
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Projection
-import TauCeti.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.SpecialFunctions.Projection
@@ -103,21 +102,16 @@ theorem tangentialTrace_ofVector (g : V → V) (x : V) :
 theorem tangentialTrace_apply_of_mem (u : V → Covector V k) {x : V} {v : Fin k → V}
     (hv : ∀ i, v i ∈ (ℝ ∙ outerNormal volume ⊤ Ω x)ᗮ) :
     (Ω.tangentialTrace u x).ofCovector v = (u x).ofCovector v := by
-  rw [ofCovector_tangentialTrace, ContinuousAlternatingMap.compContinuousLinearMap_apply]
-  exact congrArg (u x).ofCovector (funext fun i ↦ Submodule.starProjection_eq_self_iff.mpr (hv i))
+  rw [ofCovector_tangentialTrace]
+  exact (u x).ofCovector.compContinuousLinearMap_starProjection_apply_of_mem hv
 
 /-- Two traces agree exactly when the forms agree on all tangent tuples. -/
 theorem tangentialTrace_eq_iff {u v : V → Covector V k} {x : V} :
     Ω.tangentialTrace u x = Ω.tangentialTrace v x ↔
       ∀ w : Fin k → V, (∀ i, w i ∈ (ℝ ∙ outerNormal volume ⊤ Ω x)ᗮ) →
         (u x).ofCovector w = (v x).ofCovector w := by
-  constructor
-  · intro h w hw
-    rw [← Ω.tangentialTrace_apply_of_mem u hw, ← Ω.tangentialTrace_apply_of_mem v hw, h]
-  · intro h
-    ext w
-    simp only [ofCovector_tangentialTrace, ContinuousAlternatingMap.compContinuousLinearMap_apply]
-    exact h _ fun i ↦ Submodule.starProjection_apply_mem _ _
+  rw [Covector.ext_iff, ofCovector_tangentialTrace, ofCovector_tangentialTrace]
+  exact ContinuousAlternatingMap.compContinuousLinearMap_starProjection_eq_iff
 
 @[simp]
 theorem tangentialTrace_tangentialTrace (u : V → Covector V k) :
@@ -147,15 +141,8 @@ theorem tangentialTrace_eq_iff_wedgeCovector_eq {u v : V → Covector V k} {x : 
     Ω.tangentialTrace u x = Ω.tangentialTrace v x ↔
       wedgeCovector (outerNormal volume ⊤ Ω x) k (u x).ofCovector =
         wedgeCovector (outerNormal volume ⊤ Ω x) k (v x).ofCovector := by
-  constructor
-  · intro h
-    rw [← Ω.wedgeCovector_tangentialTrace u x, ← Ω.wedgeCovector_tangentialTrace v x, h]
-  · intro h
-    have he := congrArg (fun a ↦ ContinuousAlternatingMap.curryLeft a (outerNormal volume ⊤ Ω x)) h
-    apply Covector.ext
-    simp only [curryLeft_wedgeCovector_self] at he
-    rw [ofCovector_tangentialTrace, ofCovector_tangentialTrace]
-    exact (smul_right_inj (pow_ne_zero 2 (norm_ne_zero_iff.mpr hν))).mp he
+  rw [Covector.ext_iff, ofCovector_tangentialTrace, ofCovector_tangentialTrace]
+  exact compContinuousLinearMap_starProjection_eq_iff_wedgeCovector_eq hν
 
 /-- The discarded normal component is Gram-orthogonal to the trace. -/
 @[simp]
@@ -181,15 +168,9 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.tangentialTrace {μ : Measure 
       (v := fun _ : Unit ↦ outerNormal volume ⊤ Ω) (fun _ ↦ measurable_outerNormal) ?_)
     intro x
     simp
-  have hc : Continuous fun p : (V [⋀^Fin k]→L[ℝ] ℝ) × (V →L[ℝ] V) ↦
-      p.1.compContinuousLinearMap p.2 :=
-    continuous_fst.compContinuousLinearMap continuous_snd
-  refine ((Covector.ofCovectorL V k).symm.continuous.comp_aestronglyMeasurable
-    (hc.comp_aestronglyMeasurable
-      (((Covector.ofCovectorL V k).continuous.comp_aestronglyMeasurable hu).prodMk
-        hP.aestronglyMeasurable))).congr (ae_of_all _ fun x ↦ ?_)
-  simp only [Covector.ofCovectorL_apply, Covector.ofCovectorL_symm_apply,
-    tangentialTrace_apply]
+  refine (Covector.continuous_toCovector_compContinuousLinearMap.comp_aestronglyMeasurable
+    (hu.prodMk hP.aestronglyMeasurable)).congr ?_
+  exact .of_forall fun x ↦ (Ω.tangentialTrace_apply u x).symm
 
 /-- Taking the tangential part preserves `Lᵖ` for any measure, in particular surface measure. -/
 theorem _root_.MeasureTheory.MemLp.tangentialTrace {μ : Measure V}
