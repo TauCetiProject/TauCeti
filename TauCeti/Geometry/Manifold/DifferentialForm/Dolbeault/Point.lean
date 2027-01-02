@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.Point
+public import TauCeti.Geometry.Hodge.DolbeaultComplex.Point
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Algebra
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ModelWithCorners.Perfect

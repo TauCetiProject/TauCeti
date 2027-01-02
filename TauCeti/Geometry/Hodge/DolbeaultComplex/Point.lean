@@ -12,14 +12,15 @@ public import TauCeti.Geometry.Hodge.DolbeaultComplex.TypeZero
 # The real Dolbeault algebra of a point
 
 The differential forms on a point are the complex numbers, in type `(0, 0)`, with complex
-conjugation. Every real Dolbeault algebra with an identity receives a multiplicative morphism from
-this one, the inclusion of the constants.
+conjugation. A real Dolbeault algebra which is a `ℂ`-algebra with an identity, and whose product
+respects the bigrading, receives a multiplicative morphism from this one, the inclusion of the
+constants.
 
 ## Main definitions
 
 * `TauCeti.Hodge.pointDolbeaultAlgebra`: the real Dolbeault algebra of a point.
 * `TauCeti.Hodge.DolbeaultAlgebra.algebraMapHom`: the morphism `ℂ → A` of Dolbeault complexes to a
-  real Dolbeault algebra `A` with an identity.
+  real Dolbeault algebra `A` which is a `ℂ`-algebra with an identity.
 -/
 
 public section
@@ -50,8 +51,9 @@ namespace DolbeaultAlgebra
 variable {A : Type*} [Ring A] [Algebra ℂ A] {𝒜 : ℤ × ℤ → Submodule ℂ A}
   [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] (X : DolbeaultAlgebra 𝒜)
 
-/-- The inclusion `z ↦ z • 1` of the constants in a real Dolbeault algebra with an identity, as a
-morphism of Dolbeault complexes from the Dolbeault algebra of a point. -/
+/-- The inclusion `z ↦ z • 1` of the constants in a real Dolbeault algebra which is a `ℂ`-algebra
+with an identity and whose product respects the bigrading, as a morphism of Dolbeault complexes from
+the Dolbeault algebra of a point. -/
 noncomputable def algebraMapHom :
     DolbeaultComplex.Hom pointDolbeaultAlgebra.toDolbeaultComplex X.toDolbeaultComplex where
   toLinearMap := Algebra.linearMap ℂ A

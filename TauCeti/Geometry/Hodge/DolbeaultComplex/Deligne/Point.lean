@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Deligne.TypeZero
 public import TauCeti.Geometry.Hodge.DolbeaultComplex.Point
 
