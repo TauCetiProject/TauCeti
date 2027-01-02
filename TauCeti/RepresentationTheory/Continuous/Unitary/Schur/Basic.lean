@@ -18,6 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.Projection.Scalar
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Invariants
+import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.LinHom
 
 /-!
@@ -63,12 +64,23 @@ invariant subspace lies in the commutant.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_sq_eq_of_ne_zero`: a nonzero
   bounded intertwining map from an irreducible unitary representation on a Hilbert space to a
   unitary representation satisfies `‖T v‖² = c ‖v‖²` for a constant `c > 0`.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_eq_of_ne_zero`: such a map
+  satisfies `‖T v‖ = r ‖v‖` for a constant `r > 0`.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_antilipschitzWith_of_ne_zero`: such a map is
+  bounded below.
+* `ContRepresentation.IsTopologicallyIrreducible.continuous_apply_of_ne_zero`: an irreducible
+  unitary representation with a nonzero bounded intertwining map to a strongly continuous unitary
+  representation is strongly continuous.
 * `ContRepresentation.IsTopologicallyIrreducible.isClosed_range_and_unitarilyEquivalent`: a nonzero
   bounded intertwining map `T` from an irreducible unitary representation to a unitary
   representation has closed range, and its source is unitarily equivalent to that range.
 * `ContRepresentation.IsTopologicallyIrreducible.unitarilyEquivalent_of_ne_zero`: irreducible
   unitary representations with a nonzero bounded intertwining map between them are unitarily
   equivalent.
+* `ContRepresentation.IsTopologicallyIrreducible.unitarilyEquivalent_of_ne_zero_restrict`: if every
+  element of `G` is the product of an element commuting with `j(K)` and an element of `j(K)`, then
+  the irreducible unitary representations of `K` that occur in the restriction of an irreducible
+  unitary representation of `G` along `j : K → G` are unitarily equivalent.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_subrepresentation`: an
   irreducible unitary representation with a nonzero bounded intertwining map to a unitary
   representation `σ` is unitarily equivalent to a closed subrepresentation of `σ`.
@@ -255,6 +267,38 @@ theorem exists_norm_apply_sq_eq_of_ne_zero (hirr : π.IsTopologicallyIrreducible
     simpa [hS] using ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul h v⟩
 
 omit [CompleteSpace W] in
+/-- A nonzero bounded intertwining map from a topologically irreducible unitary representation on a
+Hilbert space to a unitary representation multiplies norms by a positive constant. This is
+`exists_norm_apply_sq_eq_of_ne_zero` without the squares. -/
+theorem exists_norm_apply_eq_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
+    ∃ r : ℝ, 0 < r ∧ ∀ v, ‖T v‖ = r * ‖v‖ := by
+  obtain ⟨c, hc, h⟩ := hirr.exists_norm_apply_sq_eq_of_ne_zero hπ hσ hT
+  refine ⟨√c, Real.sqrt_pos.2 hc, fun v ↦ ?_⟩
+  rw [← Real.sqrt_sq (norm_nonneg (T v)), h, Real.sqrt_mul hc.le, Real.sqrt_sq (norm_nonneg v)]
+
+omit [CompleteSpace W] in
+/-- A nonzero bounded intertwining map from a topologically irreducible unitary representation on a
+Hilbert space to a unitary representation is bounded below. -/
+theorem exists_antilipschitzWith_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
+    ∃ K, AntilipschitzWith K T := by
+  obtain ⟨r, hr, h⟩ := hirr.exists_norm_apply_eq_of_ne_zero hπ hσ hT
+  refine ⟨Real.toNNReal r⁻¹, T.toContinuousLinearMap.antilipschitz_of_bound fun v ↦ ?_⟩
+  rw [Real.coe_toNNReal _ (by positivity), ContIntertwiningMap.toContinuousLinearMap_apply, h,
+    inv_mul_cancel_left₀ hr.ne']
+
+omit [CompleteSpace W] in
+/-- A topologically irreducible unitary representation on a Hilbert space with a nonzero bounded
+intertwining map to a strongly continuous unitary representation is strongly continuous. -/
+theorem continuous_apply_of_ne_zero [TopologicalSpace G] (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) (hc : ∀ w, Continuous fun g ↦ σ g w)
+    {T : ContIntertwiningMap π σ} (hT : T ≠ 0) (v : H) : Continuous fun g ↦ π g v := by
+  obtain ⟨K, hK⟩ := hirr.exists_antilipschitzWith_of_ne_zero hπ hσ hT
+  refine (hK.isInducing T.toContinuousLinearMap.continuous).continuous_iff.2 ?_
+  simpa [Function.comp_def, T.isIntertwining] using hc (T v)
+
+omit [CompleteSpace W] in
 /-- A nonzero bounded intertwining map `T` from a topologically irreducible unitary representation
 `π` on a Hilbert space to a unitary representation `σ` has closed range, and `π` is unitarily
 equivalent to the restriction of `σ` to the range of `T`. -/
@@ -263,23 +307,18 @@ theorem isClosed_range_and_unitarilyEquivalent (hirr : π.IsTopologicallyIrreduc
     IsClosed (T.toIntertwiningMap.range : Set W) ∧
       π.UnitarilyEquivalent (subrepresentation σ T.toIntertwiningMap.range.toSubmodule
         T.toIntertwiningMap.range.contRepresentation_apply_mem_toSubmodule) := by
-  obtain ⟨c, hc, hnorm⟩ := hirr.exists_norm_apply_sq_eq_of_ne_zero hπ hσ hT
-  have hc' : √c ≠ 0 := (Real.sqrt_pos.2 hc).ne'
-  -- `c ^ (-1 / 2) • T` is an isometric intertwining map with the same range as `T`
+  obtain ⟨r, hr, hnorm⟩ := hirr.exists_norm_apply_eq_of_ne_zero hπ hσ hT
+  -- `r⁻¹ • T` is an isometric intertwining map with the same range as `T`
   let J : H →ₗᵢ[ℂ] W :=
-    { toLinearMap := (((√c)⁻¹ : ℝ) : ℂ) • T.toContinuousLinearMap.toLinearMap
-      norm_map' v := by
-        have : ‖T v‖ = √c * ‖v‖ := by
-          rw [← Real.sqrt_sq (norm_nonneg (T v)), hnorm, Real.sqrt_mul hc.le,
-            Real.sqrt_sq (norm_nonneg v)]
-        simp [norm_smul, this, abs_of_nonneg, hc'] }
+    { toLinearMap := ((r⁻¹ : ℝ) : ℂ) • T.toContinuousLinearMap.toLinearMap
+      norm_map' v := by simp [norm_smul, hnorm, abs_of_pos hr, hr.ne'] }
   have hJ (g : G) (v : H) : J (π g v) = σ g (J v) := by
     simp [J, T.isIntertwining g v]
-  have hJT : J.toLinearMap = (((√c)⁻¹ : ℝ) : ℂ) • T.toIntertwiningMap.toLinearMap := by
+  have hJT : J.toLinearMap = ((r⁻¹ : ℝ) : ℂ) • T.toIntertwiningMap.toLinearMap := by
     ext v
     simp [J]
   have hrange : J.toLinearMap.range = T.toIntertwiningMap.range.toSubmodule := by
-    rw [hJT, LinearMap.range_smul _ _ (by simpa using hc'),
+    rw [hJT, LinearMap.range_smul _ _ (by simpa using hr.ne'),
       Representation.IntertwiningMap.range_toSubmodule]
   have hclosed : IsClosed (J.toLinearMap.range : Set W) :=
     J.isometry.isClosedEmbedding.isClosed_range
@@ -330,6 +369,42 @@ theorem exists_unitarilyEquivalent_le_of_ne_zero (hirr : π.IsTopologicallyIrred
   exact (hT' v).symm ▸ (T v).property
 
 end Intertwining
+
+/-- **Uniqueness of the component at a factor.** Let `π` be an irreducible unitary representation of
+`G`, and let `j : K → G` be a homomorphism such that every element of `G` is the product of an
+element that commutes with the image of `j` and an element of this image; for instance the inclusion
+of a factor of a product. Then any two irreducible unitary representations of `K` that occur in the
+restriction of `π` along `j` are unitarily equivalent. -/
+theorem unitarilyEquivalent_of_ne_zero_restrict {G K V X Y : Type*} [Group G] [Group K]
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+    [NormedAddCommGroup X] [InnerProductSpace ℂ X] [CompleteSpace X]
+    [NormedAddCommGroup Y] [InnerProductSpace ℂ Y] [CompleteSpace Y]
+    {π : ContRepresentation ℂ G V} (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    {j : K →* G} (hj : ∀ g, ∃ k, ∀ l, Commute (g * j k) (j l))
+    {σ : ContRepresentation ℂ K X} {τ : ContRepresentation ℂ K Y}
+    (hirrσ : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary)
+    (hirrτ : τ.IsTopologicallyIrreducible) (hτ : τ.IsUnitary)
+    {A : σ →ⁱL π.restrict j} (hA : A ≠ 0) {B : τ →ⁱL π.restrict j} (hB : B ≠ 0) :
+    σ.UnitarilyEquivalent τ := by
+  let B' := B.adjoint hτ (hπ.restrict j)
+  obtain ⟨y, hy⟩ := ContIntertwiningMap.exists_adjoint_apply_ne_zero hτ (hπ.restrict j) hB
+  obtain ⟨x, hx⟩ : ∃ x, A x ≠ 0 := by simpa using DFunLike.ne_iff.1 hA
+  -- As `π` is irreducible, the adjoint of `B` does not kill all the translates of `A x`.
+  obtain ⟨g, hg⟩ : ∃ g, B' (π g (A x)) ≠ 0 := by
+    by_contra! h
+    refine hy (DFunLike.congr_fun (ContinuousLinearMap.ext_on (f := B'.toContinuousLinearMap)
+      (g := 0) (hirr.dense_span hx) ?_) y)
+    rintro _ ⟨g, rfl⟩
+    exact h g
+  obtain ⟨k, hk⟩ := hj g
+  -- The operator `C` of `g * j k` commutes with the image of `j`, and `B† C A` is not zero.
+  let C : π.restrict j →ⁱL π.restrict j := ⟨π (g * j k), fun l ↦ by
+    simp only [restrict_apply, ← ContinuousLinearMap.mul_def, ← map_mul, (hk l).eq]⟩
+  have hC (v : V) : C v = π (g * j k) v := ContIntertwiningMap.toContinuousLinearMap_apply C v
+  refine hirrσ.unitarilyEquivalent_of_ne_zero hσ hirrτ hτ (T := B'.comp (C.comp A)) fun h ↦ hg ?_
+  have hz : B' (C (A (σ k⁻¹ x))) = 0 := by simpa using DFunLike.congr_fun h (σ k⁻¹ x)
+  rwa [hC, A.isIntertwining, restrict_apply, ← mul_apply_eq_comp, ← map_mul, map_inv,
+    mul_inv_cancel_right] at hz
 
 end IsTopologicallyIrreducible
 

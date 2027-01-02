@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Quaternion.Adelic.Place
+public import TauCeti.NumberTheory.Quaternion.Adelic.Place.Basic
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import TauCeti.Algebra.CentralSimple.Wedderburn
 import TauCeti.Algebra.Quaternion.CentralSimple

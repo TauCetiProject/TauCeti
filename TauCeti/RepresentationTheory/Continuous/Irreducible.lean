@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.RepresentationTheory.Irreducible
+public import TauCeti.RepresentationTheory.Continuous.Invariants
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Irreducible
@@ -30,8 +31,11 @@ vector (`ContRepresentation.IsTopologicallyIrreducible.eq_of_apply_eq`). Restric
 surjective homomorphism preserves and reflects topological irreducibility
 (`ContRepresentation.isTopologicallyIrreducible_restrict_iff`). On a `T₁` space, an idempotent
 operator commuting with a topologically irreducible representation is `0` or `1`, since its range is
-a closed invariant subspace. Algebraic irreducibility implies topological irreducibility. The
-converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed field.
+a closed invariant subspace. A normal subgroup that fixes a nonzero vector acts trivially
+(`ContRepresentation.IsTopologicallyIrreducible.invariants_restrict_eq_top`), since the vectors it
+fixes form a closed invariant subspace. Algebraic irreducibility implies topological
+irreducibility. The converse holds for Hausdorff finite-dimensional spaces over a complete
+nontrivially normed field.
 
 ## References
 
@@ -129,6 +133,21 @@ theorem isTopologicallyIrreducible_restrict_iff {H : Type*} [Monoid H]
     hφ.forall]
 
 end Basic
+
+section Invariants
+
+/-- A normal subgroup that fixes a nonzero vector of a topologically irreducible representation acts
+trivially. -/
+theorem IsTopologicallyIrreducible.invariants_restrict_eq_top {R G V : Type*} [Ring R] [Group G]
+    [AddCommGroup V] [Module R V] [TopologicalSpace V] [IsTopologicalAddGroup V] [T2Space V]
+    {π : ContRepresentation R G V} (hirr : π.IsTopologicallyIrreducible) {N : Subgroup G}
+    [N.Normal] {v : V} (hv : v ≠ 0)
+    (hvN : v ∈ (π.restrict N.subtype).invariants) : (π.restrict N.subtype).invariants = ⊤ :=
+  ((π.isTopologicallyIrreducible_iff_forall_closed_invariant.1 hirr).2 _
+    (isClosed_invariants _) (π.apply_mem_invariants_restrict N)).resolve_left
+      fun h ↦ hv ((Submodule.mem_bot R).1 (h ▸ hvN))
+
+end Invariants
 
 section Idempotent
 
