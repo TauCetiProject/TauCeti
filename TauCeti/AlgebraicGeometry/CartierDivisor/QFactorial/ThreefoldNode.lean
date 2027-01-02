@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.CartierDivisor.QFactorial.Basic
-public import TauCeti.RingTheory.Node.Threefold
+public import TauCeti.RingTheory.Node.Threefold.Basic
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 import TauCeti.RingTheory.MvPolynomial.Ideal
 

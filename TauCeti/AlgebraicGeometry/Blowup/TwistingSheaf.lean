@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Blowup.CenterFiber
+public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.Blowup.Exceptional
+public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.NormalCone.Basic
@@ -14,7 +16,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTr
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.ReesAlgebra
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.AlgebraicGeometry.Blowup.AwayFromCenter
-import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
@@ -62,6 +64,8 @@ is finitely generated, then `𝒪(-E)` is relatively ample for the blowup `Proj 
   on a quasi-compact `Proj R[It]`.
 * `TauCeti.AlgebraicGeometry.isRelativelyAmple_affineBlowupExceptionalIdeal`: for finitely
   generated `I`, the exceptional ideal is relatively ample for `Proj R[It] ⟶ Spec R`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.pullback_blowupChartSpec_mk_toInvertibleSheaf`: the
+  class of the exceptional ideal of a scheme blowup restricts to that of `𝒪(1)` on affine charts.
 
 ## References
 
@@ -493,5 +497,24 @@ def blowupChartPullbackExceptionalIdealIsoTwistingSheaf (J : X.IdealSheafData)
       (affineBlowupExceptionalIdealIsoTwistingSheaf Γ(X, U) K) ≪≫
     (Scheme.Modules.pullbackCongr hi).app _ ≪≫
     affineBlowupExceptionalProjSymmetricAlgebraPullbackTwistingSheafIso hab hJ 1
+
+/-- **The exceptional ideal on an affine chart is `𝒪(1)`.** Let `f : Spec R ⟶ X` be an open
+immersion along which the centre of the blowup of `X` is defined by the ideal `K` of `R`. On the
+chart `Proj R[Kt]` of the blowup over `f`, the line-bundle class of the exceptional ideal is the
+class of `𝒪(1)`. -/
+theorem pullback_blowupChartSpec_mk_toInvertibleSheaf (J : X.IdealSheafData) {R : CommRingCat.{u}}
+    (f : Spec R ⟶ X) [IsOpenImmersion f] {K : Ideal R} (hJ : J.comap f = ofIdealSpec K) :
+    LineBundleClass.pullback (J.blowupChartSpec f hJ)
+        (LineBundleClass.mk J.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf) =
+      LineBundleClass.mk
+        ⟨Proj.twistingSheaf (reesAlgebra.grade K) 1,
+          isInvertible_twistingSheaf_reesAlgebra K 1⟩ := by
+  have hE : (J.comap J.blowupToBase).comap (J.blowupChartSpec f hJ) =
+      affineBlowupExceptionalIdeal K := by
+    rw [← comap_comp, blowupChartSpec_blowupToBase, comap_comp, hJ]
+    exact (affineBlowupExceptionalIdeal_def K).symm
+  have hK := isEffectiveCartier_affineBlowupExceptionalIdeal K
+  rw [J.isEffectiveCartier_comap_blowupToBase.pullback_mk_toInvertibleSheaf (hE ▸ hK),
+    LineBundleClass.mk_toInvertibleSheaf_congr _ hK hE, mk_affineBlowupExceptionalIdeal]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
