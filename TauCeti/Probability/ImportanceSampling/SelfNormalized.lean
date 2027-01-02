@@ -276,7 +276,7 @@ theorem tendstoInDistribution_snisEstimator {Ω' : Type*} {mΩ' : MeasurableSpac
       fun x ↦ (f x - ∫ y, f y ∂p) * isWeight p q x :=
     funext fun x ↦ (sub_mul _ _ _).symm
   have h := tendstoInDistribution_sqrt_mul_sum_div_sum_sub (a := fun x ↦ f x * isWeight p q x)
-    (integrable_isWeight p q) (by rw [hw]; exact one_ne_zero) (hg ▸ hf)
+    (by rw [hw]; exact one_ne_zero) (hg ▸ hf)
     (hg ▸ integral_sub_integral_mul_isWeight hpq f) hX hindep (Y := Y)
     (by
       rw [hg, variance, ← snisAsymptoticVariance_eq_evariance hpq, ENNReal.toNNReal_toReal_eq]
