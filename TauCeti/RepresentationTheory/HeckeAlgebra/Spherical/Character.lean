@@ -25,6 +25,8 @@ a family of intertwining maps `π → σ` that separates the vectors of `π`, if
 vectors (`Representation.HasSphericalCharacter.of_forall_intertwiningMap`). In particular it passes
 to every subrepresentation with nonzero fixed vectors
 (`Representation.HasSphericalCharacter.of_injective`).
+The character determines the matrix coefficients of the fixed vectors up to the index of a double
+coset (`Representation.HasSphericalCharacter.relIndex_smul_map_apply`).
 
 On a torsion-free module over a commutative ring without zero divisors, for instance a vector space,
 the algebra acts through a unique character exactly when the fixed space is nonzero and every
@@ -70,6 +72,19 @@ theorem hasSphericalCharacter_iff :
     exact h.2 f v v.property
 
 variable {π K χ} {σ : Representation A G W}
+
+open scoped Pointwise in
+/-- **Matrix coefficients of spherical vectors.** Let the Hecke algebra act on the `K`-fixed vectors
+of `π` through `χ`, let `v` be `K`-fixed and let `l` be a `K`-invariant linear map. Then
+`[K : K ∩ g K g⁻¹] • l (π g v) = χ (1_{K g K}) • l v`, over any coefficients. -/
+theorem HasSphericalCharacter.relIndex_smul_map_apply (h : π.HasSphericalCharacter K χ) {v : V}
+    (hv : v ∈ weightSpace (π.comp K.subtype) 1) (l : V →ₗ[A] W)
+    (hl : ∀ k ∈ K, ∀ w, l (π k w) = l w) (g : G) [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] :
+    (ConjAct.toConjAct g • K).relIndex K • l (π g v) = χ (indicatorDoubleCoset K A g) • l v := by
+  rw [← map_smul l, ← ((π.hasSphericalCharacter_iff K χ).1 h).2 _ v hv,
+    heckeOp_indicatorDoubleCoset]
+  simpa using (π.map_doubleCosetOperator_apply l.toAddMonoidHom (fun k hk ↦ by simp [hl k hk])
+    hv).symm
 
 /-- Uniqueness holds whenever the action of the coefficients on the fixed space is faithful. -/
 theorem HasSphericalCharacter.unique
@@ -162,11 +177,9 @@ theorem hasSphericalCharacter_iff_of_isCosetSystem
   · simpa only [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem (hr j) hv,
       finsum_eq_sum_of_fintype] using h (γ j) v hv
   · obtain ⟨j, hj⟩ := hγ g
-    have hi : indicatorDoubleCoset K A g = indicatorDoubleCoset K A (γ j) := by
-      apply DFunLike.coe_injective
-      rw [coe_indicatorDoubleCoset, coe_indicatorDoubleCoset, DoubleCoset.doubleCoset_eq_of_mem hj]
     have hg := (Subgroup.isCosetSystem_congr_of_mem hj).mpr (hr j)
-    rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem hg hv, finsum_eq_sum_of_fintype, hi]
+    rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem hg hv, finsum_eq_sum_of_fintype,
+      indicatorDoubleCoset_eq_of_mem hj]
     exact h j v hv
 
 end Representation

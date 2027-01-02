@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.Algebra.Order.Field.GeomSum
 public import Mathlib.NumberTheory.PrimeCounting
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
-import Mathlib.NumberTheory.Primorial
+public import Mathlib.NumberTheory.Primorial
 
 /-!
 # Finite Euler products over squarefree integers
@@ -20,6 +20,10 @@ The geometric estimates bound them by the corresponding Euler factors. The parti
 multiplicative function supported on the squarefree integers and nonnegative at the primes are
 bounded by the finite Euler product `∏_{p ≤ N} (1 + f(p))`
 (`ArithmeticFunction.IsMultiplicative.sum_Ioc_le_prod_primesLE_one_add`).
+
+For every multiplicative `f`,
+`∑_{n ∣ primorial z} f n = ∏_{p ≤ z} (1 + f p)`
+(`ArithmeticFunction.IsMultiplicative.sum_divisors_primorial`).
 
 Adapted from Arend Mellendijk's PNT+ SelbergBounds.lean at revision
  e1ed50ef52b80922d0cf26293cdc74b84039b5d6, in
@@ -59,6 +63,15 @@ theorem IsMultiplicative.sum_divisors_pow_eq_prod_primeFactors
       intro p hp
       rw [coe_mul_zeta_apply, Nat.sum_divisors_prime_pow (prime_of_mem_primeFactors hp)]
 
+/-- For a multiplicative function `f`, the sum over the squarefree `(z + 1)`-smooth numbers is
+`∑_{n ∣ primorial z} f n = ∏_{p ≤ z} (1 + f p)`. -/
+theorem IsMultiplicative.sum_divisors_primorial {R : Type*} [CommSemiring R]
+    {f : ArithmeticFunction R}
+    (hf : f.IsMultiplicative) (z : ℕ) :
+    ∑ n ∈ (primorial z).divisors, f n = ∏ p ∈ Nat.primesLE z, (1 + f p) := by
+  rw [← hf.prodPrimeFactors_one_add_of_squarefree (squarefree_primorial z),
+    primeFactors_primorial]
+
 /-- A multiplicative function supported on the squarefree integers and nonnegative at the primes
 has partial sums bounded by its finite Euler product: `∑_{0 < n ≤ N} f(n) ≤ ∏_{p ≤ N} (1 + f(p))`,
 since every squarefree `n ≤ N` divides the primorial of `N`. -/
@@ -66,7 +79,7 @@ theorem IsMultiplicative.sum_Ioc_le_prod_primesLE_one_add {R : Type*} [CommSemir
     [PartialOrder R] [IsOrderedRing R] {f : ArithmeticFunction R} (hf : f.IsMultiplicative)
     (hf₀ : ∀ p : ℕ, p.Prime → 0 ≤ f p) (hsq : ∀ n, ¬Squarefree n → f n = 0) (N : ℕ) :
     ∑ n ∈ Ioc 0 N, f n ≤ ∏ p ∈ N.primesLE, (1 + f p) := by
-  rw [← primeFactors_primorial, hf.prodPrimeFactors_one_add_of_squarefree (squarefree_primorial N),
+  rw [← hf.sum_divisors_primorial N,
     ← sum_filter_of_ne (p := Squarefree) fun n _ hn ↦ by_contra fun h ↦ hn (hsq n h)]
   -- at a squarefree `n`, `f n = ∏_{p ∣ n} f p ≥ 0`
   have hnonneg (n : ℕ) (hn : Squarefree n) : 0 ≤ f n := by

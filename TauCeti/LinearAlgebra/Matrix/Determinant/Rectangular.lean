@@ -44,8 +44,12 @@ maps into the column index type.
 * `Matrix.injective_row_indices_of_det_submatrix_ne_zero` and
   `Matrix.injective_col_indices_of_det_submatrix_ne_zero` give injectivity of both index maps
   of a nonzero minor.
+* `Matrix.sum_det_submatrix_eq_sum_embedding`: the sum of `det (A.submatrix f f)` over all maps `f`
+  is the sum over the injective ones.
 * `Matrix.det_mul_eq_zero_of_card_lt`: a square matrix factoring through a strictly smaller
   index type has determinant zero.
+* `Matrix.factorial_mul_det_mul_eq_sum_det_submatrix_mul_det_submatrix`: the factorial multiple
+  `(card ι)! * det (A * B)` is the sum over all maps `f` of products of corresponding minors.
 * `Matrix.factorial_mul_det_mul_diagonal_mul_conjTranspose`: `(card ι)! * det (A * diagonal d * Aᴴ)`
   is the sum over all maps `f` of `∏ i, d (f i)` times the squared column minor of `A` at `f`.
 
@@ -171,6 +175,16 @@ theorem injective_col_indices_of_det_submatrix_ne_zero {n : Type*} [Fintype ι] 
   rw [← det_transpose, transpose_submatrix] at h
   exact injective_row_indices_of_det_submatrix_ne_zero h
 
+/-- In the sum of the determinants of `A.submatrix f f` over all maps `f : ι → n`, only the
+injective maps contribute: the others give a determinant with two equal rows. -/
+theorem sum_det_submatrix_eq_sum_embedding {n : Type*} [Fintype ι] [DecidableEq ι] [Fintype n]
+    (A : Matrix n n R) :
+    ∑ f : ι → n, (A.submatrix f f).det = ∑ e : ι ↪ n, (A.submatrix e e).det := by
+  refine (Fintype.sum_of_injective (fun e : ι ↪ n ↦ ⇑e) DFunLike.coe_injective _ _
+    (fun f hf ↦ ?_) fun e ↦ rfl).symm
+  by_contra h
+  exact hf ⟨⟨f, injective_row_indices_of_det_submatrix_ne_zero h⟩, rfl⟩
+
 /-- A square matrix factoring through a strictly smaller finite index type has determinant
 zero, over any commutative ring. -/
 theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
@@ -178,6 +192,36 @@ theorem det_mul_eq_zero_of_card_lt [Fintype ι] [Fintype m] [DecidableEq ι]
     (h : Fintype.card m < Fintype.card ι) : (M * N).det = 0 := by
   rw [det_eq_detp_sub_detp, sub_eq_zero]
   exact detp_mul_eq_of_card_lt M N h
+
+/-- **The determinant of a rectangular product, summed over all maps.** For `A : ι × κ` and
+`B : κ × ι`, `(card ι)! * det (A * B)` is the sum, over all maps `f : ι → κ`, of the product of
+the determinant of the columns `f` of `A` and the determinant of the rows `f` of `B`. -/
+theorem factorial_mul_det_mul_eq_sum_det_submatrix_mul_det_submatrix {κ : Type*} [Fintype ι]
+    [DecidableEq ι] [Fintype κ] (A : Matrix ι κ R) (B : Matrix κ ι R) :
+    ((Fintype.card ι).factorial : R) * (A * B).det =
+      ∑ f : ι → κ, (A.submatrix id f).det * (B.submatrix f id).det := by
+  set T : (ι → κ) → R := fun f ↦ (∏ i, A i (f i)) * (B.submatrix f id).det with hT
+  have hperm (f : ι → κ) (σ : Equiv.Perm ι) :
+      T (f ∘ σ) = ((Equiv.Perm.sign σ : ℤ) * ∏ i, (A.submatrix id f)ᵀ (σ i) i) *
+        (B.submatrix f id).det := by
+    have hB : B.submatrix (f ∘ σ) id = (B.submatrix f id).submatrix σ id := by
+      ext i j
+      simp only [submatrix_apply, Function.comp_apply, id_eq]
+    simp only [hT, Function.comp_apply, hB, det_permute, transpose_apply, submatrix_apply, id_eq]
+    ring
+  have hsum (f : ι → κ) : ∑ σ : Equiv.Perm ι, T (f ∘ σ) =
+      (A.submatrix id f).det * (B.submatrix f id).det := by
+    simp_rw [hperm, ← Finset.sum_mul, ← det_apply', det_transpose]
+  calc ((Fintype.card ι).factorial : R) * (A * B).det
+      = ∑ _σ : Equiv.Perm ι, ∑ f, T f := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, nsmul_eq_mul,
+          det_mul_eq_sum_prod_mul_det_submatrix]
+    _ = ∑ σ : Equiv.Perm ι, ∑ f, T (f ∘ σ) := by
+        refine Finset.sum_congr rfl fun σ _ ↦ ?_
+        exact (Equiv.sum_comp (Equiv.arrowCongr σ.symm (Equiv.refl κ)) T).symm
+    _ = _ := by
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun f _ ↦ hsum f
 
 /-- **The determinant of a weighted Hermitian square, summed over all maps.** For `A : ι × κ`
 and weights `d : κ → R` over a commutative star ring, `(card ι)! * det (A * diagonal d * Aᴴ)` is
@@ -188,40 +232,13 @@ theorem factorial_mul_det_mul_diagonal_mul_conjTranspose [StarRing R] {κ : Type
     [DecidableEq ι] [Fintype κ] [DecidableEq κ] (A : Matrix ι κ R) (d : κ → R) :
     ((Fintype.card ι).factorial : R) * (A * diagonal d * Aᴴ).det =
       ∑ f : ι → κ, (∏ i, d (f i)) * ((A.submatrix id f).det * star (A.submatrix id f).det) := by
-  -- Expanding along the rows of `A`, the term of `f` is `T f`.
-  set T : (ι → κ) → R := fun f ↦
-    (∏ i, d (f i)) * ((∏ i, A i (f i)) * star (A.submatrix id f).det) with hT
-  have hexp : (A * diagonal d * Aᴴ).det = ∑ f, T f := by
-    rw [Matrix.mul_assoc, det_mul_eq_sum_prod_mul_det_submatrix]
-    refine Finset.sum_congr rfl fun f _ ↦ ?_
-    have hrow : (diagonal d * Aᴴ).submatrix f id =
-        of fun i j ↦ d (f i) * (A.submatrix id f)ᴴ i j := by
-      ext i j
-      simp [diagonal_mul]
-    rw [hrow, det_mul_column, det_conjTranspose]
-    ring
-  -- Precomposing `f` with a permutation `σ` multiplies the minor by the sign of `σ`.
-  have hperm (f : ι → κ) (σ : Equiv.Perm ι) :
-      T (f ∘ σ) = (∏ i, d (f i)) * star (A.submatrix id f).det *
-        ((Equiv.Perm.sign σ : ℤ) * ∏ i, (A.submatrix id f)ᵀ (σ i) i) := by
-    have hsub : A.submatrix id (f ∘ σ) = (A.submatrix id f).submatrix id σ := by
-      simp [submatrix_submatrix]
-    simp only [hT, Function.comp_apply, hsub, det_permute', star_mul', star_intCast,
-      Equiv.prod_comp σ fun i ↦ d (f i), transpose_apply, submatrix_apply, id_eq]
-    ring
-  -- Summing over all permutations turns the row products into the minor itself.
-  have hsum (f : ι → κ) : ∑ σ : Equiv.Perm ι, T (f ∘ σ) =
-      (∏ i, d (f i)) * ((A.submatrix id f).det * star (A.submatrix id f).det) := by
-    simp_rw [hperm, ← Finset.mul_sum, ← det_apply', det_transpose]
-    ring
-  calc ((Fintype.card ι).factorial : R) * (A * diagonal d * Aᴴ).det
-      = ∑ _σ : Equiv.Perm ι, ∑ f, T f := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, nsmul_eq_mul, hexp]
-    _ = ∑ σ : Equiv.Perm ι, ∑ f, T (f ∘ σ) := by
-        refine Finset.sum_congr rfl fun σ _ ↦ ?_
-        exact (Equiv.sum_comp (Equiv.arrowCongr σ.symm (Equiv.refl κ)) T).symm
-    _ = _ := by
-        rw [Finset.sum_comm]
-        exact Finset.sum_congr rfl fun f _ ↦ hsum f
+  rw [Matrix.mul_assoc, factorial_mul_det_mul_eq_sum_det_submatrix_mul_det_submatrix]
+  refine Finset.sum_congr rfl fun f _ ↦ ?_
+  have hrow : (diagonal d * Aᴴ).submatrix f id =
+      of fun i j ↦ d (f i) * (A.submatrix id f)ᴴ i j := by
+    ext i j
+    simp [diagonal_mul]
+  rw [hrow, det_mul_column, det_conjTranspose]
+  ring
 
 end Matrix

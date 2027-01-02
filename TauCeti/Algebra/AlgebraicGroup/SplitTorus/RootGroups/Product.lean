@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Product
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product.Basic
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.IteratedTensorProduct
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
@@ -36,6 +37,10 @@ root datum `Q` on it, with an isomorphism `e` from the orthogonal sum.
 * `TauCeti.SplitMaximalTorus.RootGroups.pi_rootHom` and
   `TauCeti.SplitMaximalTorus.RootGroups.pi_rootPoints`: the root group of a root of a factor is the
   root group of this factor, followed by its embedding.
+* `TauCeti.SplitMaximalTorus.RootGroups.pi_rootVector`: the root vector of a root of a factor is the
+  root vector of this factor, embedded in the product.
+* `TauCeti.SplitMaximalTorus.RootGroups.coe_pi_rootSpaceEquiv_apply`: the root space of a root of a
+  factor is trivialized through the embedding of this factor.
 * `TauCeti.SplitMaximalTorus.RootGroups.iteratedTensorProductPointsMulEquiv_pi_rootPoints`: the
   components of its points.
 
@@ -92,9 +97,7 @@ private theorem mapDomain_mul_mapDomain_projectFactor_comp_rootHom {A : Type v} 
   obtain rfl | h := eq_or_ne j k
   · have he : e.weightEquiv.toAddEquiv (Pi.single j ((P j).root i)) =
         Q.root (e.indexEquiv ⟨j, i⟩) := by
-      rw [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
-        RootPairing.Equiv.weightEquiv_apply, ← RootPairing.root_pi P ⟨j, i⟩,
-        RootPairing.Hom.root_weightMap_apply]
+      rw [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply, e.weightEquiv_single_root]
     have hroot : (SplitTorus.piInclusion e.weightEquiv.toAddEquiv j).hom.hom
         (.ofAdd ((P j).root i)) = .ofAdd (Q.root (e.indexEquiv ⟨j, i⟩)) :=
       (SplitTorus.piInclusion_ofAdd _ j _).trans (congrArg Multiplicative.ofAdd he)
@@ -181,6 +184,28 @@ theorem pi_rootHom (k : κ) (i : ι k) :
     rintro _ rfl
     rfl
   exact h _ (e.indexEquiv.symm_apply_apply _)
+
+/-- The root vector of a root of the factor `k` is the root vector of that factor, embedded in the
+product. -/
+@[simp]
+theorem pi_rootVector (k : κ) (i : ι k) :
+    (pi D e).rootVector (e.indexEquiv ⟨k, i⟩) =
+      derivationComp (CommHopfAlgCat.projectFactor.{u, u} R H k).hom ((D k).rootVector i) := by
+  rw [rootVector_def, rootVector_def, pi_rootHom, CommHopfAlgCat.hom_comp, derivationComp_comp,
+    LinearMap.comp_apply]
+
+/-- The root space of a root of the factor `k` is trivialized in the product as in this factor. -/
+-- Not a simp lemma: `simp` writes this vector as a multiple of the root vector, which
+-- `pi_rootVector` computes.
+theorem coe_pi_rootSpaceEquiv_apply [∀ k, Module.Projective R (Bialgebra.CotangentSpace R (H k))]
+    (k : κ) (i : ι k) (c : R) :
+    ((pi D e).rootSpaceEquiv (e.indexEquiv ⟨k, i⟩) c :
+        Module.Dual R (Bialgebra.CotangentSpace R
+          (CommHopfAlgCat.iteratedTensorProduct.{u, u} R H))) =
+      Derivation.dualCotangentMap (CommHopfAlgCat.projectFactor.{u, u} R H k).hom
+        ((D k).rootSpaceEquiv i c) := by
+  rw [coe_rootSpaceEquiv_apply_eq_dualCotangentMap, coe_rootSpaceEquiv_apply_eq_dualCotangentMap,
+    pi_rootHom, CommHopfAlgCat.hom_comp, Derivation.dualCotangentMap_comp, LinearMap.comp_apply]
 
 /-- On points, the root group of a root of the factor `k` is the root group of that factor, embedded
 in the product. -/

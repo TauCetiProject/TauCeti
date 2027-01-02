@@ -427,6 +427,34 @@ lemma liftCompForget_hom_as_app (X : LocallyDiscrete Cᵒᵖ) :
 lemma liftCompForget_inv_as_app (X : LocallyDiscrete Cᵒᵖ) :
     (liftCompForget α β a e).inv.as.app X = 𝟙 _ := (rfl)
 
+/-- The morphisms underlying the naturality isomorphisms of `lift α β a e` are the naturality
+isomorphisms of `a`. -/
+@[simp]
+lemma forget_app_map_lift_naturality_hom_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (k : K.obj X) :
+    ((forget α β).app Y).toFunctor.map (((lift α β a e).naturality f).hom.toNatTrans.app k) =
+      (a.naturality f).hom.toNatTrans.app k := (rfl)
+
+/-- The morphisms underlying the inverses of the naturality isomorphisms of `lift α β a e` are the
+inverses of the naturality isomorphisms of `a`. -/
+@[simp]
+lemma forget_app_map_lift_naturality_inv_app {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (k : K.obj X) :
+    ((forget α β).app Y).toFunctor.map (((lift α β a e).naturality f).inv.toNatTrans.app k) =
+      (a.naturality f).inv.toNatTrans.app k := (rfl)
+
+/-- Pullback along `f` of automorphisms of the image of `k` under `lift α β a e`, read through the
+naturality isomorphism of `lift α β a e`. On underlying objects it is pullback of automorphisms of
+the image of `k` under `a`, read through the naturality isomorphism of `a`. -/
+lemma mapAut_forget_app_autMulEquivOfIso_lift_naturality {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y)
+    (k : K.obj X) (φ : Aut (((lift α β a e).app X).toFunctor.obj k)) :
+    ((forget α β).app Y).toFunctor.mapAut _
+        (Aut.autMulEquivOfIso ((Cat.Hom.toNatIso ((lift α β a e).naturality f)).app k).symm
+          (((isoInserter.{u', v'} α β).map f).toFunctor.mapAut _ φ)) =
+      Aut.autMulEquivOfIso ((Cat.Hom.toNatIso (a.naturality f)).app k).symm
+        ((F.map f).toFunctor.mapAut _ (((forget α β).app X).toFunctor.mapAut _ φ)) :=
+  -- `forget` sends the naturality isomorphisms of `lift` to those of `a`
+  -- (`forget_app_map_lift_naturality_inv_app`) and commutes with pullback along `f`, by definition.
+  Functor.mapAut_autMulEquivOfIso _ _ _
+
 /-- The structure isomorphism of the image of `k` under `lift α β a e` is the component of `e`. -/
 @[simp]
 lemma structureIso_lift_app_obj_hom (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
