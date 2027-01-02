@@ -62,8 +62,9 @@ namespace TauCeti
 
 /-- The field of Laurent series `K⸨X⸩` as a type synonym carrying the `X`-adic valuative relation
 but no topology. Mathlib's `K⸨X⸩` has the `X`-adic topology as a global instance, which is not the
-topology of interest when `K` itself is a local field. -/
-def LaurentField (K : Type u) [Field K] : Type u := K⸨X⸩
+topology of interest when `K` itself is a local field. As for `K⸨X⸩`, the type only needs a zero in
+`K`; it is a field when `K` is. -/
+def LaurentField (K : Type u) [Zero K] : Type u := K⸨X⸩
 
 namespace LaurentField
 
