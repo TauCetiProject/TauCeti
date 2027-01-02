@@ -26,19 +26,6 @@ open scoped ComplexConjugate ContinuousFunctionalCalculus
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-namespace TauCeti.Modular
-
-private theorem conj_regularizedMultiplier_one_sub (t : ℝ) (z : ℂ) :
-    conj (regularizedMultiplier t (conj (1 - z))) = regularizedMultiplier t z := by
-  have hz : 1 - conj (1 - z) = conj z := by rw [map_sub, map_one, sub_sub_cancel]
-  rw [regularizedMultiplier_apply, regularizedMultiplier_apply, hz, ← map_div₀,
-    Complex.norm_conj, ← inv_div, norm_inv, Real.log_inv,
-    map_mul, map_mul, Complex.conj_conj, Complex.conj_conj, ← Complex.exp_conj,
-    map_mul, Complex.conj_ofReal, Complex.conj_I, mul_neg t, Complex.ofReal_neg,
-    neg_mul_neg, mul_comm (1 - z)]
-
-end TauCeti.Modular
-
 namespace ContinuousLinearMap.HasBorelPhase
 
 open TauCeti.Modular
@@ -89,11 +76,13 @@ public theorem intertwine_of_conjOperator_eq_one_sub (hu : P.HasBorelPhase U)
     rintro _ ⟨v, rfl⟩
     have h := DFunLike.congr_fun (conjOperator_cfc_regularizedMultiplier hJ t) (J v)
     simp only [LinearIsometryEquiv.conjOperator_apply, LinearIsometryEquiv.symm_apply_apply] at h
-    change V t (J (P (v - P v))) = J (U t (P (v - P v)))
+    simp only [Function.comp_apply, ContinuousLinearMap.coe_coe, R,
+      mul_apply_eq_comp, sub_apply, one_apply_eq_self]
     rw [hw, hu.regularized, hv.regularized, h]
   obtain ⟨y, hy, z, hz, rfl⟩ := R.range.topologicalClosure.exists_add_mem_mem_orthogonal x
   rw [Submodule.orthogonal_closure, IsStarNormal.orthogonal_range hR] at hz
-  change P (z - P z) = 0 at hz
+  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, R, mul_apply_eq_comp,
+    sub_apply, one_apply_eq_self] at hz
   have hy' : V t (J y) = J (U t y) := he.closure ((V t).continuous.comp J.continuous)
     (J.continuous.comp (U t).continuous) hy
   rw [map_add, map_add, map_add, map_add, hy']
