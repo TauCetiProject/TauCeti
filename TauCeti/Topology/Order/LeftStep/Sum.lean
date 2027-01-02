@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.LeftStep
 import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
-import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Regularity in time of the sums along a finite set
@@ -20,6 +19,7 @@ The sum of the terms `φ (x d⁻) (x d)` over the points `d` of the partition of
 `s`, where `d⁻` is the previous point, is a function of `t`. This file shows that it inherits the
 regularity of the path:
 
+* `IsRightContinuous.sum_leftStep`: it is right-continuous if the path is right-continuous;
 * `IsCadlag.sum_leftStep`: it is càdlàg if the path is càdlàg;
 * `Filter.Tendsto.sum_leftStep`: if the path has the left value `x'` at `t`, then so does the sum,
   and its left value is obtained by replacing `x t` by `x'` in the last term.
@@ -37,25 +37,50 @@ variable {ι E M : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace E] [A
   [TopologicalSpace M] [ContinuousAdd M] {φ : E → E → M} {x : ι → E}
 
 /-- For a function `φ` of two points which is continuous in its second argument and vanishes on the
+diagonal, the sum of `φ` over the consecutive values of a right-continuous path along the partition
+of `[⊥, t]` cut out by a finite set is a right-continuous function of `t`. -/
+theorem IsRightContinuous.sum_leftStep [TopologicalSpace ι] [ClosedIciTopology ι]
+    (hx : IsRightContinuous x) (hφ : ∀ a, Continuous (φ a)) (hφ₀ : ∀ a, φ a a = 0) (s : Finset ι) :
+    IsRightContinuous fun t ↦ ∑ d ∈ insert t (s.filter (· < t)), φ (x (s.leftStep d)) (x d) := by
+  intro t
+  rcases (𝓝[>] t).eq_or_neBot with h | h
+  · simp [ContinuousWithinAt, h]
+  -- Just after `t`, the points of `s` before the current time are those up to `t`.
+  have hfilter : ∀ᶠ u in 𝓝[>] t, s.filter (· < u) = s.filter (· ≤ t) := by
+    have hs : ∀ᶠ u in 𝓝[>] t, ∀ d ∈ s, t < d → u < d := (Finset.eventually_all s).2 fun d _ ↦
+      eventually_imp_distrib_left.2 fun htd ↦
+        eventually_of_mem (Ioo_mem_nhdsGT htd) fun _ hu ↦ hu.2
+    filter_upwards [hs, self_mem_nhdsWithin] with u hu htu
+    exact Finset.filter_congr fun d hd ↦
+      ⟨fun hdu ↦ not_lt.1 fun htd ↦ (hu d hd htd).not_gt hdu, fun hdt ↦ hdt.trans_lt htu⟩
+  obtain ⟨v, hv, htv⟩ := (hfilter.and self_mem_nhdsWithin).exists
+  have hstep : s.leftStep v ≤ t := by
+    rw [Finset.leftStep_def, hv]
+    exact Finset.sup_le fun d hd ↦ (Finset.mem_filter.1 hd).2
+  rw [ContinuousWithinAt, Finset.sum_insert_leftStep_of_leftStep_le
+    (φ := fun a b ↦ φ (x a) (x b)) hstep htv.le fun _ ↦ hφ₀ _]
+  refine (tendsto_const_nhds.add (((hφ (x (s.leftStep v))).tendsto _).comp (hx t))).congr' ?_
+  filter_upwards [hfilter, self_mem_nhdsWithin] with u hu _
+  have hstepu : s.leftStep u = s.leftStep v := by
+    rw [Finset.leftStep_def, Finset.leftStep_def, hu, hv]
+  rw [Finset.sum_insert (by simp), add_comm, hstepu, hu, hv, Function.comp_apply]
+
+/-- For a function `φ` of two points which is continuous in its second argument and vanishes on the
 diagonal, the sum of `φ` over the consecutive values of a càdlàg path along the partition of
 `[⊥, t]` cut out by a finite set is a càdlàg function of `t`. -/
 theorem IsCadlag.sum_leftStep [TopologicalSpace ι] [OrderClosedTopology ι] (hx : IsCadlag x)
     (hφ : ∀ a, Continuous (φ a)) (hφ₀ : ∀ a, φ a a = 0) (s : Finset ι) :
     IsCadlag fun t ↦ ∑ d ∈ insert t (s.filter (· < t)), φ (x (s.leftStep d)) (x d) := by
-  induction s using Finset.induction_on_max with
-  | empty => simpa [Function.comp_def] using hx.continuous_comp (hφ (x ⊥))
-  | insert m s hs ih =>
-    simp only [Finset.sum_insert_leftStep_insert_of_forall_lt (φ := fun a b ↦ φ (x a) (x b)) hs
-      fun _ ↦ hφ₀ _]
-    -- The last term only depends on the path after time `m`.
-    have h (t : ι) : φ (x (min t m)) (x t) = φ (x m) (x (max t m)) := by
-      rcases le_total t m with htm | hmt
-      · rw [min_eq_left htm, max_eq_right htm, hφ₀, hφ₀]
-      · rw [min_eq_right hmt, max_eq_left hmt]
-    simp only [h]
-    exact (ih.comp_min_const m).continuous_comp₂
-      ((hx.comp_monotone (monotone_id.max monotone_const)
-        (continuous_id.max continuous_const)).continuous_comp (hφ (x m))) continuous_add
+  refine ⟨hx.isRightContinuous.sum_leftStep hφ hφ₀ s, fun t ↦ ?_⟩
+  rcases eq_or_ne t ⊥ with rfl | ht
+  · exact ⟨0, by simp⟩
+  obtain ⟨l, hl⟩ := hx.tendsto_nhdsLT t
+  -- Just before `t`, only the last term of the sum depends on the time.
+  refine ⟨∑ d ∈ s.filter (· < t), φ (x (s.leftStep d)) (x d) + φ (x (s.leftStep t)) l, ?_⟩
+  refine (tendsto_const_nhds.add (((hφ (x (s.leftStep t))).tendsto l).comp hl)).congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT (Finset.leftStep_lt ht)] with u hu
+  exact (Finset.sum_insert_leftStep_of_leftStep_le (φ := fun a b ↦ φ (x a) (x b)) hu.1.le hu.2.le
+    fun _ ↦ hφ₀ _).symm
 
 /-- For a function `φ` of two points which is continuous in its second argument and vanishes on the
 diagonal, consider the sum of `φ` over the consecutive values of a path along the partition of

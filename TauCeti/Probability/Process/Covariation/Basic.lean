@@ -27,9 +27,10 @@ covariation of `X` and `Y` for `B` if the sums of products of increments
 over the points `d` of a partition of `[⊥, t]`, where `d⁻` is the point before `d`, converge to
 `V t` as the partitions become finer and finer, uniformly on compacts in probability. For `X = Y`
 and `B` the inner product, `V` is the quadratic variation of `X`. This file defines this property,
-`TauCeti.IsCovariation`, and proves what follows from the algebra of the sums: the covariation is
-unique, depends only on the increments of the two processes, is local, bilinear and symmetric, and
-is compatible with stopping. The regularity of its paths is studied in
+`ContinuousLinearMap.IsCovariation`, and proves what follows from the algebra of the sums: the
+covariation is unique, depends only on the increments of the two processes, is local and bilinear,
+and is compatible with stopping. Exchanging the two processes flips the bilinear map, so that the
+covariation is symmetric when `B.flip = B`. The regularity of its paths is studied in
 `TauCeti.Probability.Process.Covariation.Path`.
 
 The property does not refer to a filtration, nor to a stochastic integral. For two processes against
@@ -38,24 +39,24 @@ see `TauCeti.IsElementaryIntegralExtension.isCovariation`.
 
 ## Main definitions
 
-* `TauCeti.IsCovariation B X Y P V`: the process `V` is the covariation of `X` and `Y` for the
-  continuous bilinear map `B` and the measure `P`.
+* `ContinuousLinearMap.IsCovariation B X Y P V`: the process `V` is the covariation of `X` and `Y`
+  for the continuous bilinear map `B` and the measure `P`.
 
 ## Main statements
 
-* `TauCeti.IsCovariation.indist`: the covariation is unique up to indistinguishability.
-* `TauCeti.IsCovariation.ae_forall_apply_eq`: the covariation at `t` depends only on the increments
-  of the paths on `[⊥, t]`; the exceptional null set does not depend on `t`.
-* `TauCeti.IsCovariation.add_left`, `TauCeti.IsCovariation.const_smul_left` and similar statements:
-  bilinearity.
-* `TauCeti.IsCovariation.add_add_self`, `TauCeti.IsCovariation.of_add_add_self`: polarization, that
-  is the relation between the covariation of `X` and `Y` and the quadratic variations of `X`, `Y`
-  and `X + Y`.
-* `TauCeti.IsCovariation.stoppedProcess`: the covariation of stopped processes is the stopped
-  covariation, for any random time.
-* `TauCeti.IsCovariation.aestronglyAdapted`: the covariation of adapted processes is adapted, up to
-  indistinguishability.
-* `TauCeti.isCovariation_sum_range`: on `ℕ`, the covariation of any two processes is
+* `ContinuousLinearMap.IsCovariation.indist`: the covariation is unique up to indistinguishability.
+* `ContinuousLinearMap.IsCovariation.ae_forall_apply_eq`: the covariation at `t` depends only on the
+  increments of the paths on `[⊥, t]`; the exceptional null set does not depend on `t`.
+* `ContinuousLinearMap.IsCovariation.add_left`,
+  `ContinuousLinearMap.IsCovariation.const_smul_left` and similar statements: bilinearity.
+* `ContinuousLinearMap.IsCovariation.add_add_self`,
+  `ContinuousLinearMap.IsCovariation.of_add_add_self`: polarization, that is the relation between
+  the covariation of `X` and `Y` and the quadratic variations of `X`, `Y` and `X + Y`.
+* `ContinuousLinearMap.IsCovariation.stoppedProcess`: the covariation of stopped processes is the
+  stopped covariation, for any random time.
+* `ContinuousLinearMap.IsCovariation.aestronglyAdapted`: if `G` is complete, the covariation of a.e.
+  strongly adapted processes is a.e. strongly adapted.
+* `ContinuousLinearMap.isCovariation_sum_range`: on `ℕ`, the covariation of any two processes is
   `∑ k < n, B (X (k + 1) - X k) (Y (k + 1) - Y k)`.
 
 ## Implementation notes
@@ -90,10 +91,10 @@ sums.
 
 public section
 
-open MeasureTheory Filter Set
+open MeasureTheory Filter Set TauCeti
 open scoped Topology
 
-namespace TauCeti
+namespace ContinuousLinearMap
 
 variable {ι Ω 𝕜 E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
@@ -119,6 +120,23 @@ theorem isCovariation_iff : IsCovariation B X Y P V ↔
         B (X d ω - X ((D n).leftStep d) ω) (Y d ω - Y ((D n).leftStep d) ω)) V :=
   Iff.rfl
 
+/-! ### Constant processes -/
+
+/-- The covariation with a process which is constant in time is zero. -/
+theorem isCovariation_const_left (B : E →L[𝕜] F →L[𝕜] G) (x : Ω → E) (Y : ι → Ω → F)
+    (P : Measure Ω) : B.IsCovariation (fun _ ↦ x) Y P 0 := fun D _ ↦
+  (tendstoUcp_const 0).congr fun n ↦ ae_of_all _ fun ω t ↦ by simp
+
+/-- The covariation of a process with a process which is constant in time is zero. -/
+theorem isCovariation_const_right (B : E →L[𝕜] F →L[𝕜] G) (X : ι → Ω → E) (y : Ω → F)
+    (P : Measure Ω) : B.IsCovariation X (fun _ ↦ y) P 0 := fun D _ ↦
+  (tendstoUcp_const 0).congr fun n ↦ ae_of_all _ fun ω t ↦ by simp
+
+/-- Two differences are equal if their terms have the same differences with a common term. -/
+private lemma sub_eq_sub_of_sub_eq_sub {A : Type*} [AddCommGroup A] {a b c a' b' c' : A}
+    (ha : a - c = a' - c') (hb : b - c = b' - c') : a - b = a' - b' := by
+  simpa only [sub_sub_sub_cancel_right] using congrArg₂ (· - ·) ha hb
+
 namespace IsCovariation
 
 /-! ### Dependence on the processes and on the measure -/
@@ -131,8 +149,8 @@ theorem congr_of_sub_bot (h : IsCovariation B X Y P V)
     IsCovariation B X' Y' P V := fun D hD ↦ (h D hD).congr fun n ↦ by
   filter_upwards [hX, hY] with ω hXω hYω t
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [← sub_sub_sub_cancel_right (X d ω) _ (X ⊥ ω), ← sub_sub_sub_cancel_right (Y d ω) _ (Y ⊥ ω),
-    hXω, hXω, hYω, hYω, sub_sub_sub_cancel_right, sub_sub_sub_cancel_right]
+  rw [sub_eq_sub_of_sub_eq_sub (hXω d) (hXω ((D n).leftStep d)),
+    sub_eq_sub_of_sub_eq_sub (hYω d) (hYω ((D n).leftStep d))]
 
 /-- Replacing the two processes and their covariation by indistinguishable processes. -/
 protected theorem congr (h : IsCovariation B X Y P V) (hX : X ≡ᵐ[P] X') (hY : Y ≡ᵐ[P] Y')
@@ -156,16 +174,6 @@ protected theorem flip (h : IsCovariation B X Y P V) : IsCovariation B.flip Y X 
 protected theorem symm {B : E →L[𝕜] E →L[𝕜] G} {Y : ι → Ω → E} (hB : B.flip = B)
     (h : IsCovariation B X Y P V) : IsCovariation B Y X P V :=
   hB ▸ h.flip
-
-/-- The covariation with a process which is constant in time is zero. -/
-theorem const_left (B : E →L[𝕜] F →L[𝕜] G) (x : Ω → E) (Y : ι → Ω → F) (P : Measure Ω) :
-    IsCovariation B (fun _ ↦ x) Y P 0 := fun D _ ↦
-  (tendstoUcp_const 0).congr fun n ↦ ae_of_all _ fun ω t ↦ by simp
-
-/-- The covariation of a process with a process which is constant in time is zero. -/
-theorem const_right (B : E →L[𝕜] F →L[𝕜] G) (X : ι → Ω → E) (y : Ω → F) (P : Measure Ω) :
-    IsCovariation B X (fun _ ↦ y) P 0 := by
-  simpa only [ContinuousLinearMap.flip_flip] using (const_left B.flip y X P).flip
 
 /-- The covariation is additive in the first process. -/
 theorem add_left (h : IsCovariation B X Y P V) (h' : IsCovariation B X' Y P V') :
@@ -233,9 +241,9 @@ theorem of_add_add_self [NeZero (2 : 𝕜)] (hB : B.flip = B) (hX : IsCovariatio
         Finset.smul_sum]
       refine Finset.sum_congr rfl fun d _ ↦ ?_
       have hsymm (x y : E) : B x y = B y x := by rw [← B.flip_apply, hB]
-      rw [inv_smul_eq_iff₀ two_ne_zero, two_smul, add_sub_add_comm, map_add, map_add,
-        add_apply, add_apply,
-        hsymm (Y d ω - Y ((D n).leftStep d) ω) (X d ω - X ((D n).leftStep d) ω)]
+      rw [inv_smul_eq_iff₀ two_ne_zero]
+      simp only [two_smul, add_sub_add_comm, map_add, add_apply]
+      rw [hsymm (Y d ω - Y ((D n).leftStep d) ω) (X d ω - X ((D n).leftStep d) ω)]
       abel
 
 end Polarization
@@ -276,8 +284,8 @@ theorem ae_forall_apply_eq (h : IsCovariation B X Y P V) (h' : IsCovariation B X
   refine hω t fun n ↦ Finset.sum_congr rfl fun d hd ↦ ?_
   have hd : d ≤ t := by grind
   have hd' := ((D n).leftStep_le d).trans hd
-  rw [← sub_sub_sub_cancel_right (X d ω) _ (X ⊥ ω), ← sub_sub_sub_cancel_right (Y d ω) _ (Y ⊥ ω),
-    hX d hd, hX _ hd', hY d hd, hY _ hd', sub_sub_sub_cancel_right, sub_sub_sub_cancel_right]
+  rw [sub_eq_sub_of_sub_eq_sub (hX d hd) (hX _ hd'),
+    sub_eq_sub_of_sub_eq_sub (hY d hd) (hY _ hd')]
 
 /-- **Uniqueness of the covariation**, up to indistinguishability. -/
 protected theorem indist (h : IsCovariation B X Y P V) (h' : IsCovariation B X Y P V') :
@@ -286,10 +294,11 @@ protected theorem indist (h : IsCovariation B X Y P V) (h' : IsCovariation B X Y
 
 /-- The covariation almost surely vanishes at the least time. -/
 theorem ae_apply_bot (h : IsCovariation B X Y P V) : ∀ᵐ ω ∂P, V ⊥ ω = 0 := by
-  filter_upwards [h.ae_forall_apply_eq (const_left B 0 Y P) .rfl .rfl] with ω hω
+  filter_upwards [h.ae_forall_apply_eq (isCovariation_const_left B 0 Y P) .rfl .rfl] with ω hω
   exact hω ⊥ (by simp) fun _ _ ↦ rfl
 
-/-- The covariation of adapted processes is adapted, up to indistinguishability. -/
+/-- If `G` is complete, the covariation of a.e. strongly adapted processes is a.e. strongly
+adapted. -/
 protected theorem aestronglyAdapted [CompleteSpace G] {𝓕 : Filtration ι mΩ}
     (h : IsCovariation B X Y P V) (hX : AEStronglyAdapted X 𝓕 P) (hY : AEStronglyAdapted Y 𝓕 P) :
     AEStronglyAdapted V 𝓕 P := by
@@ -340,4 +349,4 @@ theorem isCovariation_sum_range (B : E →L[𝕜] F →L[𝕜] G) (X : ℕ → �
       hstep m hm, add_comm]
     simp
 
-end TauCeti
+end ContinuousLinearMap
