@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.Fiberwise
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
-import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Product
+import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 
 /-!
@@ -29,6 +31,10 @@ over a field.
   fields that are not algebraically closed.
 * `TauCeti.torusCommHopfAlgPropertyOver.tensorProduct`: the product of two tori is a torus.
 * `TauCeti.torusCommHopfAlgPropertyOver.isCocomm`: a torus over an integral domain is commutative.
+* `TauCeti.torusCommHopfAlgPropertyOver.reductive`: a torus over `R` is reductive over `R`.
+* `TauCeti.torusCommHopfAlgPropertyOver_iff_torusCommHopfAlgProperty`: over a field, this is the
+  notion of a torus over the field.
+* `TauCeti.splitTorusCommHopfAlgProperty.torusOver`: a split torus over `R` is a torus over `R`.
 
 ## References
 
@@ -101,6 +107,27 @@ theorem isCocomm [IsDomain R] (hH : torusCommHopfAlgPropertyOver R H) :
     torusCommHopfAlgProperty.isCocomm _ _ (hH.fiber (FractionRing R))
   exact Coalgebra.IsCocomm.of_baseChange_of_flat (K := FractionRing R)
 
+/-- A torus over a ring is reductive over that ring. -/
+theorem reductive (hH : torusCommHopfAlgPropertyOver R H) : reductiveCommHopfAlgPropertyOver R H :=
+  (reductiveCommHopfAlgPropertyOver_iff R H).2 ⟨hH.smooth, fun k _ _ _ ↦ (hH.fiber k).reductive⟩
+
 end torusCommHopfAlgPropertyOver
+
+/-- Over a field `k`, a torus over the base is a torus over `k`. -/
+theorem torusCommHopfAlgPropertyOver_iff_torusCommHopfAlgProperty {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} :
+    torusCommHopfAlgPropertyOver k H ↔ torusCommHopfAlgProperty k H :=
+  ⟨fun hH ↦ .of_torus_baseChange k k H (hH.fiber k), fun hH ↦
+    (torusCommHopfAlgPropertyOver_iff k H).2 ⟨hH.reductive.smooth, fun K _ _ _ ↦ hH.baseChange K⟩⟩
+
+/-- A split torus over a ring is a torus over that ring. -/
+theorem splitTorusCommHopfAlgProperty.torusOver {R : Type u} [CommRing R]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} R} (hH : splitTorusCommHopfAlgProperty R H) :
+    torusCommHopfAlgPropertyOver R H := by
+  obtain ⟨n, ⟨e⟩⟩ := (splitTorusCommHopfAlgProperty_iff R H).1 hH
+  have := (reductiveCommHopfAlgPropertyOver R).prop_of_iso e
+    (SplitTorus.reductiveCommHopfAlgPropertyOver_coordinateRing R n)
+  exact (torusCommHopfAlgPropertyOver_iff R H).2
+    ⟨this.smooth, fun k _ _ _ ↦ (hH.baseChange k).torus⟩
 
 end TauCeti

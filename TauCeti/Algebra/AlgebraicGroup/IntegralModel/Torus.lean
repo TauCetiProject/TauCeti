@@ -392,12 +392,11 @@ theorem torusCommHopfAlgPropertyOver.exists_groupLikeSetSpan_localRing_eq_top
     (hQ : torusCommHopfAlgPropertyOver O Q) :
     ∃ E : FiniteDVRExtension O K, Subcoalgebra.groupLikeSetSpan (R := E.localRing)
       (C := E.localRing ⊗[O] Q) Set.univ = ⊤ := by
-  have hK := hQ.fiber K
-  obtain ⟨E, hE⟩ := hK.exists_finiteDVRExtension_split O
+  obtain ⟨E, hE⟩ := (hQ.fiber K).exists_finiteDVRExtension_split O
   let 𝒬 : IntegralModel.SmoothModel O K (FiniteTypeCommHopfAlgCat.baseChange (K := K) Q) :=
     ⟨Q, hQ.smooth, Iso.refl _⟩
   have h𝒬 : 𝒬.IsReductive :=
-    𝒬.isReductive_iff.2 ⟨hK.reductive, (hQ.fiber (ResidueField O)).reductive⟩
+    IntegralModel.SmoothModel.isReductive_of_reductiveCommHopfAlgPropertyOver hQ.reductive
   exact ⟨E, h𝒬.groupLikeSetSpan_localRing_eq_top E hE⟩
 
 end TauCeti
