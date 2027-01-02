@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.FilteredSpace.Map
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
-import TauCeti.CategoryTheory.Subobject.FactorThru
 
 /-!
 # The cohomology spectral sequence of a filtered space with local coefficients

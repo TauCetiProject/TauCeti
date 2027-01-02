@@ -546,12 +546,8 @@ theorem coe_sublevelPairMap_snd_apply (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f
 /-- The identity induces the identity of each sublevel pair. -/
 @[simp]
 theorem sublevelPairMap_id {a b : β} (hab : a ≤ b) :
-    sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ := by
-  refine TopPair.hom_ext_of_fst _ ?_
-  ext x
-  apply Subtype.ext
-  simpa using coe_sublevelPairMap_fst_apply (f := f) (f' := f) (ContinuousMap.id X)
-    (fun _ ↦ le_rfl) hab x
+    sublevelPairMap (f := f) (ContinuousMap.id X) (fun _ ↦ le_rfl) hab = 𝟙 _ :=
+  TopPair.ofInclusionRestrictMap_id (sublevel_mono f hab)
 
 /-- A composite of maps which do not raise values induces the composite of the maps of sublevel
 pairs. -/
@@ -560,11 +556,8 @@ theorem sublevelPairMap_comp {X'' : Type u} [TopologicalSpace X''] {f'' : X'' �
     (g : C(X, X')) (hg : ∀ x, f' (g x) ≤ f x) (g' : C(X', X'')) (hg' : ∀ x, f'' (g' x) ≤ f' x)
     {a b : β} (hab : a ≤ b) :
     sublevelPairMap (g'.comp g) (fun x ↦ (hg' (g x)).trans (hg x)) hab =
-      sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab := by
-  refine TopPair.hom_ext_of_fst _ ?_
-  ext x
-  apply Subtype.ext
-  simp
+      sublevelPairMap g hg hab ≫ sublevelPairMap g' hg' hab :=
+  TopPair.ofInclusionRestrictMap_comp _ _ _ (TopCat.ofHom g) _ _ (TopCat.ofHom g') _ _
 
 /-- The isomorphism of sublevel pairs `({f' ∘ σ ≤ b}, {f' ∘ σ ≤ a}) ≅ ({f' ≤ b}, {f' ≤ a})`
 induced by a homeomorphism `σ : X ≃ₜ X'`, with inverse induced by `σ.symm`. -/

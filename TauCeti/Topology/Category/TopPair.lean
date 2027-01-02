@@ -465,6 +465,21 @@ lemma ofInclusionMap_inclusion_comp_ofInclusionIsoOfSubset_hom {s₀ s₀' : Set
       (ofInclusionIsoOfSubset hst ht hs).hom ≫ ofSubsetMap (𝟙 X) h := by
   ext : 2 <;> rfl
 
+/-- Restriction to nested pairs commutes with the identification of a pair whose
+ambient subset is the whole space with the corresponding pair of a space and a subset. -/
+@[reassoc]
+lemma ofInclusionRestrictMap_comp_ofInclusionIsoOfSubset_hom
+    {A B D : Set X} {A' B' D' : Set Y} (h : A ⊆ B) (h' : A' ⊆ B')
+    (hB : ∀ x, x ∈ B) (hB' : ∀ y, y ∈ B')
+    (hD : ∀ x, x ∈ A ↔ x ∈ D) (hD' : ∀ y, y ∈ A' ↔ y ∈ D')
+    (f : X ⟶ Y) (ha : Set.MapsTo f A A') (hb : Set.MapsTo f B B') (hd : Set.MapsTo f D D') :
+    ofInclusionRestrictMap h h' f ha hb ≫ (ofInclusionIsoOfSubset h' hB' hD').hom =
+      (ofInclusionIsoOfSubset h hB hD).hom ≫ ofSubsetMap f hd := by
+  refine hom_ext_of_fst _ ?_
+  rw [Hom.fst_comp, Hom.fst_comp]
+  ext x
+  simp [ofInclusionIsoOfSubset_hom_fst_apply]
+
 end ofInclusion
 
 section isIso
