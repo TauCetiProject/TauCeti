@@ -170,7 +170,7 @@ theorem IsFloerChart.exists_isOpen_forall_eqOn {Φ : ℝ × ℝ → F → M} {r 
     (C := 1) hρ hp hpt hΦ.pos hΦ.isUniformlyC1On_structure hΦ.norm_fiberChartStructure_zero_le
     hΦ.isUniformlyC1On_zerothOrder (hΦ.smul_fiberChartZerothOrder_zero hU hu) hD.1 hD.2
   obtain ⟨D, hDo, hDd, hDξ⟩ :=
-    hΦ.exists_isOpen_forall_exists_orthonormalJet_eq_zero hU hρ.pos hε
+    hΦ.exists_isOpen_forall_exists_add_eq_zero hU hρ.pos hε
   refine ⟨D, hDo, hDd, fun hv hvfl hvD z hz ↦ ?_⟩
   obtain ⟨ξ, hξc, hξ⟩ := hDξ hv hvfl hvD
   rw [← hΦ.apply_zero z hz, ← (hξ z hz).2.2.1, h hξc (fun z hz ↦ (hξ z hz).1)

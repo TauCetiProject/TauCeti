@@ -113,7 +113,7 @@ private theorem ae_iff_contMDiffOn_and_isComplexLinearMap {p : ℝ≥0∞} [Fact
     hσ.contMDiffAt_hamiltonianVectorField_perturbation (hK q.1 hq.1 (Φ q.1 q.2) v)
   constructor
   · intro h
-    obtain ⟨hξ, hsol⟩ := contDiffOn_continuousValue_and_orthonormalJet_eq_zero hρ hp hpt le_rfl hW
+    obtain ⟨hξ, hsol⟩ := contDiffOn_continuousValue_and_add_eq_zero hρ hp hpt le_rfl hW
       (fun q hq ↦ (contDiffAt_uncurry_fiberChartStructure (m := 1) _ (hmd hq)
         one_add_one_eq_two.le (hΦ.isInvertible q.1 hq.1 q.2 hq.2) (hJ' hq)).contDiffWithinAt)
       (fun q hq ↦ (σ.contDiffAt_uncurry_fiberChartZerothOrder (m := 1) _ _ _ (hmd hq)
@@ -213,7 +213,7 @@ theorem IsFloerChart.exists_isOpen_forall_exists_eq_continuousValue {τ : ℝ ×
     hΦ.norm_fiberChartStructure_zero_le hΦ.isUniformlyC1On_zerothOrder
     (hΦ.smul_fiberChartZerothOrder_zero hU hu) hD.1 hD.2 hε
   obtain ⟨D, hDo, hDd, hDξ⟩ :=
-    hΦ.exists_isOpen_forall_exists_orthonormalJet_eq_zero hU hρ.isWeight.pos hη
+    hΦ.exists_isOpen_forall_exists_add_eq_zero hU hρ.isWeight.pos hη
   refine ⟨D, hDo, hDd, fun hv hvfl hvD ↦ ?_⟩
   obtain ⟨ξ, hξc, hξ⟩ := hDξ hv hvfl hvD
   obtain ⟨x, hx, hxξ⟩ := h hξc (fun z hz ↦ (hξ z hz).1) fun z hz ↦ (hξ z hz).2.2.2

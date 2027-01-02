@@ -29,7 +29,7 @@ which interior elliptic bootstrapping applies
 
 ## Main results
 
-* `TauCeti.ConformalSobolev.contDiffOn_continuousValue_and_orthonormalJet_eq_zero`: weak solutions
+* `TauCeti.ConformalSobolev.contDiffOn_continuousValue_and_add_eq_zero`: weak solutions
   are classical solutions, as regular as the coefficients.
 
 ## References
@@ -55,7 +55,7 @@ open set `W` of `(ℝ × ℝ) × V` which contains the graph of the continuous r
 `x = (ξ, ξ₁, ξ₂) ∈ W^{1,p}_0(U, V)` over `U`, with `A(z, ξ z)² = -1` for `z ∈ U`. If
 `ξ₁ + A(z, ξ) ξ₂ + ρ^(-1/2) G(z, ξ) = 0` almost everywhere for the area measure, then `ξ` is of
 class `C^ℓ` on `U` and its classical derivatives satisfy the equation at every point of `U`. -/
-theorem contDiffOn_continuousValue_and_orthonormalJet_eq_zero (hρ : HasBoundedGeometry U ρ)
+theorem contDiffOn_continuousValue_and_add_eq_zero (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p) (hpt : p ≠ ∞) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) {W : Set ((ℝ × ℝ) × V)} (hW : IsOpen W)
     {A : ℝ × ℝ → V → V →L[ℝ] V} {G : ℝ × ℝ → V → V} (hA : ContDiffOn ℝ ℓ (uncurry A) W)
     (hG : ContDiffOn ℝ ℓ (uncurry G) W) {x : W1p V U ρ p}

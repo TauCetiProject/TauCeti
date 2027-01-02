@@ -42,7 +42,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsFloerChart`:
   has norm at most one (`norm_fiberChartStructure_zero_le`).
 * `isComplexLinearMap_perturbedMFDeriv_iff_orthonormalJet`: the Floer equation for `Φ(·, ξ)` as a
   quasilinear first-order equation for `ξ`.
-* `exists_isOpen_forall_exists_orthonormalJet_eq_zero`: the solutions uniformly near `u` are the
+* `exists_isOpen_forall_exists_add_eq_zero`: the solutions uniformly near `u` are the
   maps `Φ(·, ξ)` for small solutions `ξ` of this equation.
 * `floerOperator_eq_zero`: if `u` solves the Floer equation, then so does the zero section, and the
   rescaled zeroth-order term vanishes there (`smul_fiberChartZerothOrder_zero`).
@@ -331,7 +331,7 @@ uniform coefficients over the open set `U`, on which the weight `ρ` is positive
 there is a neighbourhood `D` of the diagonal of `M` such that every `C¹` solution `v` of the Floer
 equation with `(u z, v z) ∈ D` for all `z ∈ U` is `Φ(·, ξ)` for a `C¹` map `ξ` on `U` which is
 smaller than `ε` and solves the Floer equation in the chart. -/
-theorem IsFloerChart.exists_isOpen_forall_exists_orthonormalJet_eq_zero
+theorem IsFloerChart.exists_isOpen_forall_exists_add_eq_zero
     (hΦ : IsFloerChart σ U ρ K J u Φ r) (hU : IsOpen U) (hρ : ∀ z ∈ U, 0 < ρ z) {ε : ℝ}
     (hε : 0 < ε) :
     ∃ D : Set (M × M), IsOpen D ∧ (∀ y, (y, y) ∈ D) ∧

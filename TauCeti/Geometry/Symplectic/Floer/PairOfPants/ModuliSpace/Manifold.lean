@@ -52,17 +52,10 @@ for a solution `u` of class `A`.
   `Φ(·, ξ)` solves the Floer equation, then it has the same orbits as `u`, so its energy is finite,
   and it has the same class as `u` because of the homotopy `Φ(·, μ ξ)`, `0 ≤ μ ≤ 1`.
 
-## Main definitions
-
-* `TauCeti.SmoothTwoForm.floerPairOfPantsClassSpace`: the moduli space of Floer pairs of pants with
-  fixed orbits and class.
-
 ## Main results
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `iUnion_floerPairOfPantsClassSpace` and `pairwise_disjoint_floerPairOfPantsClassSpace`: the moduli
-  space of all classes is the disjoint union of those of the single classes.
 * `IsFloerPairOfPants.exists_isFloerPairOfPants_apply_productClass_eq`: a solution in a chart along
   a Floer pair of pants is a Floer pair of pants of the same class.
 * `IsFloerPairOfPants.exists_isFloerChart_hasSurjectiveFloerLinearization_of_surjective`: for `J`
@@ -93,67 +86,6 @@ open scoped ENNReal Manifold Topology
 namespace TauCeti.SmoothTwoForm
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-/-! ### The moduli space of a class -/
-
-section ClassSpace
-
-variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} {M : Type} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {σ : SmoothTwoForm I M}
-  {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of M) →+ ℝ}
-  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of M) →+ ℤ}
-  {X : Puncture → ℝ → (x : M) → TangentSpace I x} {x : ∀ q, contractiblePeriodicSolutions (X q) 1}
-
-/-- The **moduli space of Floer pairs of pants of class `A`**: the continuous maps `S → M` which are
-Floer pairs of pants with contractible orbits `x_q`, and of class `A` relative to the cap classes
-`κ_q` of the orbits, with the topology of `C(S, M)`. -/
-def floerPairOfPantsClassSpace (σ : SmoothTwoForm I M) (K : ℂ → M → ℂ →L[ℝ] ℝ)
-    (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
-    (κ : ∀ q, OrbitCapClass a c (x q)) (A : SphericalPeriodGroup a c) :
-    Set C(thricePuncturedSphereReal, M) :=
-  {f | ∃ (u : ℝ × ℝ → M)
-    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
-    hu.productClass κ = A ∧ ∀ z, f z = u z}
-
-variable {K : ℂ → M → ℂ →L[ℝ] ℝ}
-  {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
-  {κ : ∀ q, OrbitCapClass a c (x q)} {A : SphericalPeriodGroup a c}
-  {f : C(thricePuncturedSphereReal, M)}
-
-@[simp]
-theorem mem_floerPairOfPantsClassSpace : f ∈ floerPairOfPantsClassSpace σ K J κ A ↔
-    ∃ (u : ℝ × ℝ → M) (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u),
-      hu.productClass κ = A ∧ ∀ z, f z = u z :=
-  Iff.rfl
-
-/-- The restriction to `S` of a Floer pair of pants `u` lies in the moduli space of class `A`
-exactly when `u` has the class `A`. -/
-theorem mem_floerPairOfPantsClassSpace_iff_of_forall_apply_eq (h : ∀ z, f z = u z)
-    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u) :
-    f ∈ floerPairOfPantsClassSpace σ K J κ A ↔ hu.productClass κ = A :=
-  ⟨fun ⟨_, hv, hvA, hfv⟩ ↦ (hu.productClass_congr hv (fun z hz ↦
-    (h ⟨z, hz⟩).symm.trans (hfv ⟨z, hz⟩)) κ).trans hvA, fun hA ↦ ⟨u, hu, hA, h⟩⟩
-
-variable (σ K J κ) in
-/-- The moduli spaces of different classes are disjoint. -/
-theorem pairwise_disjoint_floerPairOfPantsClassSpace :
-    Pairwise (Disjoint on floerPairOfPantsClassSpace σ K J κ) := fun _ _ hA ↦
-  disjoint_left.2 fun _ ⟨_, hu, huA, h⟩ hf ↦
-    hA (huA.symm.trans ((mem_floerPairOfPantsClassSpace_iff_of_forall_apply_eq h hu).1 hf))
-
-variable (σ K J κ) in
-/-- The moduli spaces of the different classes make up the moduli space of all Floer pairs of pants
-with the given orbits. -/
-theorem iUnion_floerPairOfPantsClassSpace : ⋃ A, floerPairOfPantsClassSpace σ K J κ A =
-    floerPairOfPantsSpace σ K J fun q t ↦ (x q).val (q.endSign * t) := by
-  ext f
-  simp only [mem_iUnion, mem_floerPairOfPantsClassSpace, mem_floerPairOfPantsSpace]
-  exact ⟨fun ⟨_, u, hu, _, h⟩ ↦ ⟨u, hu, h⟩, fun ⟨u, hu, h⟩ ↦ ⟨_, u, hu, rfl, h⟩⟩
-
-end ClassSpace
 
 /-! ### Solutions in a chart -/
 
@@ -352,7 +284,8 @@ theorem exists_openPartialHomeomorph_floerPairOfPantsClassSpace
     (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) (fun α ↦ (hJ α).of_le (by simp)) htor hp hpt hD
     hf hfv (fun D hDo hdiag ↦ ?_) fun x hx hsol hfl g hg ↦ ?_
   · filter_upwards [hv.eventually_nhds_forall_mem hσ ha hK hKH hH hHs hJ hJt hJe hnd κ hDo hdiag
-      hfv] with g hg ⟨w, hw, hwA, hgw⟩
+      hfv] with g hg hgA
+    obtain ⟨w, hw, hwA, hgw⟩ := mem_floerPairOfPantsClassSpace.1 hgA
     exact ⟨w, hw.contMDiffOn_one, hw.isComplexLinearMap, hgw, hg w hw hwA hgw⟩
   · have hξ (q : Puncture) (t : ℝ) : Tendsto (continuousValue p
         hasBoundedGeometry_cylindricalWeight x ∘ positiveEndChart q) (atTop ×ˢ 𝓝 t) (𝓝 0) :=
@@ -361,7 +294,7 @@ theorem exists_openPartialHomeomorph_floerPairOfPantsClassSpace
     obtain ⟨h, hκ⟩ := hv.exists_isFloerPairOfPants_apply_productClass_eq hσ ha hK hKH hH hHs hJ hJt
       hJe hΦ (continuousValue p hasBoundedGeometry_cylindricalWeight x).continuous.continuousOn
       (fun z _ ↦ hx z) hξ hsol hfl κ
-    exact ⟨_, h, hκ, hg⟩
+    exact mem_floerPairOfPantsClassSpace.2 ⟨_, h, hκ, hg⟩
 
 /-- **A regular moduli space of Floer pairs of pants is a manifold.** Let `σ` be a closed
 nondegenerate two-form on a closed manifold `M`, whose integral over spheres is `a` of their
