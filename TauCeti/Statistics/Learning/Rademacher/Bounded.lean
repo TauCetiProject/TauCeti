@@ -38,8 +38,9 @@ functions, for instance a countable one.
   `TauCeti.IsPointwiseSeparable.measurable_toReal_empiricalRademacherComplexity`: the complexity of
   a pointwise separable class of measurable functions, and its real value, are measurable functions
   of the sample.
-* `TauCeti.IsPointwiseSeparable.integrable_toReal_empiricalRademacherComplexity`: the complexity of
-  a pointwise separable class with an integrable envelope is integrable.
+* `TauCeti.IsPointwiseSeparable.integrable_toReal_empiricalRademacherComplexity`: under a finite
+  measure, a pointwise separable class of a.e. measurable functions with an integrable envelope
+  has empirical Rademacher complexity with integrable real value.
 * `TauCeti.abs_toReal_empiricalRademacherComplexity_sub_le`: the complexity of a class with values
   in `[a, b]` has bounded differences `(b - a) / n`.
 -/
@@ -108,6 +109,14 @@ theorem abs_toReal_empiricalRademacherComplexity_le (f : T → Z → ℝ) (z : F
   exact Real.abs_iSup_le_of_abs_le (abs_nonneg M) fun t ↦
     abs_inv_mul_sum_labelSign_mul_le σ (hM t)
 
+-- For fixed signs, the normalized sums form a pointwise separable class on samples.
+private theorem IsPointwiseSeparable.rademacherSum {f : T → Z → ℝ}
+    (hsep : IsPointwiseSeparable f) (σ : Fin n → Bool) :
+    IsPointwiseSeparable fun t (z : Fin n → Z) ↦
+      (((n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i) : ℝ) : EReal) :=
+  hsep.of_forall_tendsto fun _ _ h z ↦ (continuous_coe_real_ereal.tendsto _).comp
+    ((tendsto_finsetSum _ fun i _ ↦ (h (z i)).const_mul _).const_mul _)
+
 variable [MeasurableSpace Z]
 
 /-- The empirical Rademacher complexity of a pointwise separable class of measurable functions is a
@@ -117,12 +126,8 @@ theorem IsPointwiseSeparable.measurable_empiricalRademacherComplexity {f : T →
     Measurable fun z : Fin n → Z ↦ empiricalRademacherComplexity f z := by
   simp only [empiricalRademacherComplexity_def]
   refine Measurable.const_mul (Finset.measurable_sum _ fun σ _ ↦ ?_) _
-  -- the Rademacher sums with the signs `σ` form a pointwise separable class on the samples
-  have hσ : IsPointwiseSeparable fun t (z : Fin n → Z) ↦
-      (((n : ℝ)⁻¹ * ∑ i, labelSign (σ i) * f t (z i) : ℝ) : EReal) :=
-    hsep.of_forall_tendsto fun _ _ h z ↦ (continuous_coe_real_ereal.tendsto _).comp
-      ((tendsto_finsetSum _ fun i _ ↦ (h (z i)).const_mul _).const_mul _)
-  exact hσ.measurable_iSup fun t ↦ measurable_coe_real_ereal.comp (by fun_prop)
+  exact (hsep.rademacherSum σ).measurable_iSup fun t ↦
+    measurable_coe_real_ereal.comp (by fun_prop)
 
 /-- The real value of the empirical Rademacher complexity of a pointwise separable class of
 measurable functions is a measurable function of the sample. -/
@@ -132,18 +137,31 @@ theorem IsPointwiseSeparable.measurable_toReal_empiricalRademacherComplexity {f 
   (hsep.measurable_empiricalRademacherComplexity hf).ereal_toReal
 
 open MeasureTheory in
-/-- For a pointwise separable class of measurable functions with an envelope `F` integrable under
-a finite measure `P`, the real value of the empirical Rademacher complexity is integrable under the
-law `Measure.pi fun _ ↦ P` of the sample. -/
+/-- For a pointwise separable class of a.e. measurable functions with an envelope `F` integrable
+under a finite measure `P`, the real value of the empirical Rademacher complexity is integrable
+under the law `Measure.pi fun _ ↦ P` of the sample. -/
 theorem IsPointwiseSeparable.integrable_toReal_empiricalRademacherComplexity
-    {f : T → Z → ℝ} (hsep : IsPointwiseSeparable f) (hf : ∀ t, Measurable (f t)) {P : Measure Z}
-    [IsFiniteMeasure P] {F : Z → ℝ} (hF : Integrable F P) (hfF : ∀ᵐ w ∂P, ∀ t, |f t w| ≤ F w) :
+    {f : T → Z → ℝ} (hsep : IsPointwiseSeparable f) {P : Measure Z}
+    [IsFiniteMeasure P] (hf : ∀ t, AEMeasurable (f t) P)
+    {F : Z → ℝ} (hF : Integrable F P) (hfF : ∀ᵐ w ∂P, ∀ t, |f t w| ≤ F w) :
     Integrable (fun z : Fin n → Z ↦ (empiricalRademacherComplexity f z).toReal)
       (Measure.pi fun _ ↦ P) := by
   have hFi : Integrable (fun z : Fin n → Z ↦ ∑ i, F (z i)) (Measure.pi fun _ ↦ P) :=
     integrable_finsetSum _ fun i _ ↦ integrable_comp_eval (μ := fun _ : Fin n ↦ P) hF
-  refine hFi.abs.mono'
-    (hsep.measurable_toReal_empiricalRademacherComplexity hf).aestronglyMeasurable ?_
+  have hm : AEMeasurable (fun z : Fin n → Z ↦ empiricalRademacherComplexity f z)
+      (Measure.pi fun _ ↦ P) := by
+    simp only [empiricalRademacherComplexity_def]
+    apply AEMeasurable.const_mul
+    refine Finset.aemeasurable_fun_sum _ fun σ _ ↦ ?_
+    obtain ⟨S, hS, heq⟩ := (hsep.rademacherSum σ).exists_countable_iSup_eq
+    have := hS.to_subtype
+    simp_rw [heq]
+    refine AEMeasurable.iSup fun t ↦ measurable_coe_real_ereal.comp_aemeasurable ?_
+    apply AEMeasurable.const_mul
+    refine Finset.aemeasurable_fun_sum _ fun i _ ↦ ?_
+    exact ((hf t).comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_eval _ i)).const_mul _
+  refine hFi.abs.mono' hm.ereal_toReal.aestronglyMeasurable ?_
   filter_upwards [ae_all_iff.2 fun _ : Fin n ↦ Measure.tendsto_eval_ae_ae.eventually hfF] with z hz
   rw [Real.norm_eq_abs]
   exact abs_toReal_empiricalRademacherComplexity_le f z fun t i ↦ (hz i t).trans

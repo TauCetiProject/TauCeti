@@ -205,7 +205,8 @@ private theorem integral_prod_iSup_empiricalMean_sub_le (P : Measure Z)
       ∫ q, D (swapCoords σ q) ∂(μ.prod μ) = ∫ q, D q ∂(μ.prod μ) := by
     simpa using (measurePreserving_swapCoordsEquiv (fun _ : Fin n ↦ P) σ).integral_comp' D
   have hRi : Integrable (fun z ↦ (empiricalRademacherComplexity f z).toReal) μ :=
-    hsep.integrable_toReal_empiricalRademacherComplexity hf (integrable_const M)
+    hsep.integrable_toReal_empiricalRademacherComplexity (fun t ↦ (hf t).aemeasurable)
+      (integrable_const M)
       (ae_of_all _ fun w t ↦ hM t w)
   calc ∫ q, D q ∂(μ.prod μ)
       = ∫ q, 𝔼 σ : Fin n → Bool, D (swapCoords σ q) ∂(μ.prod μ) := by

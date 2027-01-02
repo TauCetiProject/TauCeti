@@ -179,10 +179,11 @@ theorem _root_.MeasureTheory.Measure.measureReal_exists_add_integral_lt_marginEr
         ∂(Measure.pi fun _ : Fin n ↦ P) := by
     have hRf := (hsep.of_forall_tendsto (g := fun t (w : X × Bool) ↦ f t w.1)
       fun _ _ h w ↦ h w.1).integrable_toReal_empiricalRademacherComplexity (n := n)
-        (fun t ↦ (hf t).comp measurable_fst) hF hfF
+        (fun t ↦ ((hf t).comp measurable_fst).aemeasurable) hF hfF
     simp only [empiricalRademacherComplexity_comp_right] at hRf
     rw [← integral_const_mul]
-    refine integral_mono_ae (hsep'.integrable_toReal_empiricalRademacherComplexity hm
+    refine integral_mono_ae (hsep'.integrable_toReal_empiricalRademacherComplexity
+      (fun t ↦ (hm t).aemeasurable)
       (integrable_const 1) (ae_of_all _ fun w t ↦ abs_rampLoss_le_one _ _)) (hRf.const_mul _) ?_
     filter_upwards
       [ae_all_iff.2 fun _ : Fin n ↦ Measure.tendsto_eval_ae_ae.eventually hfF] with z hz
