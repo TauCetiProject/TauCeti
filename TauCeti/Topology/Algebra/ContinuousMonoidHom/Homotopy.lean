@@ -23,6 +23,9 @@ acts on the left on the first factor and `G` acts on the right through the slice
 second coordinate, `(x, s) · g = (x H(s, g), s)`. The two actions commute, and they are continuous
 when the monoids are topological monoids.
 
+A homotopy through continuous monoid homomorphisms fixes the unit
+(`ContinuousMap.HomotopicWith.homotopicRel_one`).
+
 ## Main definitions
 
 * `TauCeti.MonoidHomotopy f₀ f₁`: a homotopy between continuous monoid homomorphisms through
@@ -47,6 +50,19 @@ homomorphisms: a homotopy each of whose time slices `H(t, ·)` is a monoid homom
 abbrev MonoidHomotopy (f₀ f₁ : G →ₜ* G') :=
   ContinuousMap.HomotopyWith f₀.toContinuousMap f₁.toContinuousMap
     fun f ↦ f 1 = 1 ∧ ∀ x y, f (x * y) = f x * f y
+
+/-- Maps that are homotopic through continuous monoid homomorphisms are homotopic relative to the
+unit. -/
+theorem _root_.ContinuousMap.HomotopicWith.homotopicRel_one {f₀ f₁ : C(G, G')}
+    (h : f₀.HomotopicWith f₁ (· ∈ Set.range ContinuousMonoidHom.toContinuousMap)) :
+    f₀.HomotopicRel f₁ {1} := by
+  obtain ⟨H⟩ := h
+  have hH (t : I) : H (t, 1) = 1 := by
+    obtain ⟨φ, hφ⟩ := H.prop t
+    exact (DFunLike.congr_fun hφ 1).symm.trans (map_one φ)
+  refine ⟨⟨H.toHomotopy, ?_⟩⟩
+  rintro t _ rfl
+  exact (hH t).trans ((hH 0).symm.trans (H.apply_zero 1))
 
 namespace MonoidHomotopy
 

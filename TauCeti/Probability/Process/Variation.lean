@@ -11,9 +11,9 @@ public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.MeasureTheory.Function.BoundedVariation
 import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
-import TauCeti.Order.WithBot
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
+import TauCeti.Topology.EMetricSpace.BoundedVariation.LeftApproximation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
@@ -29,6 +29,9 @@ path between two times and dominate the increments of the path, it has the same 
 `X`, and it is right-continuous (continuous) when the paths of `X` are. Stopping commutes with
 taking the variation process from the initial time (`TauCeti.variationProcess_stopIndicator`), and
 preserves locally bounded variation of the paths (`LocallyBoundedVariationOn.stopIndicator`).
+If the variation process is at most `c ≥ 0` before a time `t`, then its value at `t` is bounded in
+terms of `c` and of the increment of the path between times `⊥` and `t`
+(`TauCeti.variationProcess_bot_le_of_forall_lt`).
 
 Let the time index be second-countable with its order topology, and let `X` be strongly adapted with
 paths that are right-continuous on the set of times where the variation is taken. Taking the
@@ -192,23 +195,43 @@ theorem variationProcess_neg {E : Type*} [AddGroup E] [PseudoEMetricSpace E]
 theorem variationProcess_stopIndicator [OrderBot ι] [Zero E] (τ : Ω → WithTop ι) (X : ι → Ω → E) :
     variationProcess (stopIndicator τ X) ⊥ = stopIndicator τ (variationProcess X ⊥) := by
   ext t ω
-  rcases eq_bot_or_bot_lt (τ ω) with h | h
-  · simp only [variationProcess_bot_apply, stopIndicator_apply_of_eq_bot h]
-    rw [(eVariationOn.eq_zero_iff _).2 fun _ _ _ _ ↦ edist_self _,
-      ENNReal.toReal_zero]
-  let φ (s : ι) : ι := (min (s : WithTop ι) (τ ω)).untopA
-  have hφ : Monotone φ := (τ ω).monotone_untopA_min_coe
-  have himage : φ '' Iic t = Iic (φ t) := by
-    refine hφ.image_Iic_subset.antisymm fun s hs ↦ ?_
-    have hs' := le_min_iff.1 ((WithTop.le_untopA_iff
-      (ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _))).1 hs)
-    refine ⟨s, WithTop.coe_le_coe.1 hs'.1, ?_⟩
-    simp only [φ, min_eq_left hs'.2, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
-  simp only [stopIndicator_apply, h, ↓reduceIte, variationProcess_bot_apply]
-  rw [← himage, ← eVariationOn.comp_eq_of_monotoneOn (X · ω) φ (hφ.monotoneOn _)]
-  rfl
+  rw [variationProcess_bot_apply, eVariationOn_stopIndicator τ X ω (IsLowerSet.Iic t)]
+  rcases stopIndicator_path_cases τ (variationProcess X ⊥) ω with ⟨h, hp⟩ | ⟨h, hp⟩ | ⟨a, h, hp⟩ <;>
+    rw [congrFun hp t, h]
+  · rw [eVariationOn.subsingleton, ENNReal.toReal_zero, Pi.zero_apply]
+    exact subsingleton_singleton.anti fun s hs ↦ (by simpa using hs.2 : s = ⊥)
+  · simp [variationProcess_bot_apply]
+  · simp only [WithTop.coe_le_coe, Iic_def, Iic_inter_Iic, variationProcess_bot_apply]
 
 end VariationProcess
+
+/-- Let `c` be nonnegative. If the variation process of a path is at most `c` strictly before a
+time `t`, then at time `t` it is at most `2 * c` plus the distance between the values of the path at
+times `⊥` and `t`. The path may jump at time `t`, so no bound in terms of `c` alone is possible. The
+variation of the path may be infinite. -/
+theorem variationProcess_bot_le_of_forall_lt {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [PseudoMetricSpace E] {X : ι → Ω → E} {ω : Ω} {t : ι} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ s < t, variationProcess X ⊥ s ω ≤ c) :
+    variationProcess X ⊥ t ω ≤ 2 * c + dist (X ⊥ ω) (X t ω) := by
+  rw [variationProcess_bot_apply]
+  -- If the variation up to time `t` is infinite, then the left side is `0`.
+  by_cases htop : eVariationOn (X · ω) (Iic t) = ∞
+  · rw [htop, ENNReal.toReal_top]
+    positivity
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  have hV (s : ι) (hs : s < t) : eVariationOn (X · ω) (Iic s) ≤ ENNReal.ofReal c := by
+    rw [← ENNReal.ofReal_toReal (ne_top_of_le_ne_top htop
+      (eVariationOn.mono _ (Iic_subset_Iic.2 hs.le))), ← variationProcess_bot_apply]
+    exact ENNReal.ofReal_le_ofReal (h s hs)
+  have hle := eVariationOn.inter_Iic_le_add_of_edist_le (s := univ) (x := t)
+    (C := ENNReal.ofReal c + edist (X ⊥ ω) (X t ω))
+    (fun s hs ↦ (univ_inter (Iic s)).symm ▸ hV s hs.2) fun s hs ↦
+      (edist_triangle_left _ _ (X ⊥ ω)).trans <| add_le_add_left
+        ((eVariationOn.edist_le (X · ω) bot_le self_mem_Iic).trans (hV s hs.2)) _
+  rw [univ_inter] at hle
+  refine hle.trans_eq ?_
+  rw [edist_dist, ← add_assoc, ← ENNReal.ofReal_add hc hc,
+    ← ENNReal.ofReal_add (by positivity) dist_nonneg, two_mul]
 
 section VariationParts
 

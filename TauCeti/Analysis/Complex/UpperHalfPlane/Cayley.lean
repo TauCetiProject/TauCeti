@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import TauCeti.Analysis.Complex.UnitDisc.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
@@ -133,8 +134,7 @@ theorem add_I_ne_zero_of_im_nonneg {z : ℂ} (hz : 0 ≤ z.im) : z + I ≠ 0 := 
 
 /-- The squared distances from `z` to `-i` and to `i` differ by `4 * z.im`. -/
 theorem norm_add_I_sq (z : ℂ) : ‖z + I‖ ^ 2 = ‖z - I‖ ^ 2 + 4 * z.im := by
-  simp only [Complex.sq_norm, normSq_apply, add_re, add_im, sub_re, sub_im, I_re, I_im]
-  ring
+  simpa using norm_sub_conj_sq z I
 
 /-- The distance from `i` to `conj z` is the distance from `z` to `-i`. -/
 theorem norm_I_sub_conj (z : ℂ) : ‖I - conj z‖ = ‖z + I‖ := by
@@ -595,6 +595,11 @@ theorem norm_exp_cayleyAngle_mul_I_sub_sq (x y : ℝ) :
 theorem hasDerivAt_cayleyAngle (x : ℝ) : HasDerivAt cayleyAngle (2 * (1 + x ^ 2)⁻¹) x := by
   unfold cayleyAngle
   simpa [one_div] using ((Real.hasDerivAt_arctan x).const_mul 2).const_add Real.pi
+
+/-- The Cayley angle is continuous on the real line. -/
+@[fun_prop]
+theorem continuous_cayleyAngle : Continuous cayleyAngle :=
+  continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_cayleyAngle x).continuousAt
 
 /-- The Cayley angle is injective. -/
 theorem cayleyAngle_injective : Function.Injective cayleyAngle := fun x y h ↦ by

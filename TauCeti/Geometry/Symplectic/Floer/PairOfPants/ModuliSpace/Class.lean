@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
-public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
+public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.Class
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace
 
 /-!
@@ -21,9 +20,9 @@ Chern number enters the index of the linearized operator at `u`
 (`IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`), both in the
 namespace `TauCeti.SmoothTwoForm`.
 
-The class is defined for every target. If the target is path-connected, the cap classes of an orbit
-form a torsor under the period group, and the class of `u` is an instance of
-`TauCeti.Floer.productClass`.
+The Floer equation plays no role in this: the class is that of the underlying map
+(`TauCeti.Floer.pairOfPantsClass`), and its laws are those proved for maps in
+`TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere.Class`.
 
 ## Main definitions
 
@@ -36,11 +35,14 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsFloerPairOfPants.tendsto_input` and `IsFloerPairOfPants.tendsto_output`: the convergence of the
   ends to the loops of the orbits, in the end charts.
+* `IsFloerPairOfPants.productClass_eq_pairOfPantsClass`: the class is that of the underlying map.
 * `IsFloerPairOfPants.productClass_eq_zero_iff`: when the class vanishes.
+* `IsFloerPairOfPants.productClass_congr`: the class depends only on the values of the map on `S`.
 * `IsFloerPairOfPants.productClass_eq_productClass`: the comparison with
   `TauCeti.Floer.productClass`.
 * `IsFloerPairOfPants.productClass_update_zero`, `IsFloerPairOfPants.productClass_update_one` and
-  `IsFloerPairOfPants.productClass_update_inf`: the recapping laws.
+  `IsFloerPairOfPants.productClass_update_inf`: the recapping laws at one end.
+* `IsFloerPairOfPants.productClass_vadd`: the recapping law at all ends together.
 
 ## References
 
@@ -53,6 +55,8 @@ public section
 
 open Filter Set Topology TauCeti.ThricePuncturedSphere AlgebraicTopology HomotopyGroup
 open scoped Manifold
+
+/-! ### The class of a Floer pair of pants -/
 
 namespace TauCeti.SmoothTwoForm
 
@@ -89,22 +93,22 @@ theorem IsFloerPairOfPants.tendsto_output
   exact h.congr fun z ↦ by simp [Prod.map, positiveEndChart_inf]
 
 /-- **The class of a Floer pair of pants** relative to cap classes `κ_q` of its asymptotic orbits:
-the class by which the cap class of `x_∞` glued from `κ_0` and `κ_1` along `u`
-(`TauCeti.Floer.SphericalCapClass.pairOfPantsGlue`) differs from `κ_∞`. The difference is taken in
-the cap classes of loops, whose orientation is opposite to that of `OrbitCapClass`
-(`TauCeti.Floer.OrbitCapClass.vsub_def`), so in the cap classes of orbits it is `κ_∞` minus the
-glued class, as in `TauCeti.Floer.productClass`. The two agree on a path-connected manifold
-(`TauCeti.SmoothTwoForm.IsFloerPairOfPants.productClass_eq_productClass`); the definition here
-does not need the torsor structure, so it needs no path-connectedness. -/
+the class `TauCeti.Floer.pairOfPantsClass` of the map, by which the cap class of `x_∞` glued from
+`κ_0` and `κ_1` along `u` differs from `κ_∞`. -/
 noncomputable def IsFloerPairOfPants.productClass
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) : SphericalPeriodGroup a c :=
-  SphericalCapClass.pairOfPantsGlue hu.contMDiffOn_one.continuousOn
-    (hu.tendsto_input (by decide)) (hu.tendsto_input (by decide)) hu.tendsto_output
-    (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one)) -ᵥ
-      OrbitCapClass.toSphericalCapClass (κ .inf)
+  pairOfPantsClass hu.contMDiffOn_one.continuousOn (fun _ ↦ hu.tendsto_input) hu.tendsto_output κ
 
-/-- The defining equation of `TauCeti.SmoothTwoForm.IsFloerPairOfPants.productClass`. -/
+/-- The class of a Floer pair of pants is the class `TauCeti.Floer.pairOfPantsClass` of the map. -/
+theorem IsFloerPairOfPants.productClass_eq_pairOfPantsClass
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (κ : ∀ q, OrbitCapClass a c (x q)) :
+    hu.productClass κ = pairOfPantsClass hu.contMDiffOn_one.continuousOn
+      (fun _ ↦ hu.tendsto_input) hu.tendsto_output κ :=
+  (rfl)
+
+/-- The class of a Floer pair of pants in terms of the cap class glued along it. -/
 theorem IsFloerPairOfPants.productClass_def
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) :
@@ -112,7 +116,7 @@ theorem IsFloerPairOfPants.productClass_def
       (hu.tendsto_input (by decide)) (hu.tendsto_input (by decide)) hu.tendsto_output
       (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one)) -ᵥ
         OrbitCapClass.toSphericalCapClass (κ .inf) :=
-  (rfl)
+  pairOfPantsClass_def ..
 
 /-- The class of a Floer pair of pants vanishes exactly when the cap class glued from `κ_0` and
 `κ_1` along it is `κ_∞`. -/
@@ -124,7 +128,15 @@ theorem IsFloerPairOfPants.productClass_eq_zero_iff
       (hu.tendsto_input (by decide)) (hu.tendsto_input (by decide)) hu.tendsto_output
       (OrbitCapClass.toSphericalCapClass (κ .zero)) (OrbitCapClass.toSphericalCapClass (κ .one)) =
         OrbitCapClass.toSphericalCapClass (κ .inf) :=
-  SphericalCapClass.vsub_eq_zero_iff_eq
+  pairOfPantsClass_eq_zero_iff ..
+
+/-- **The class of a Floer pair of pants depends only on its values on `S`.** -/
+theorem IsFloerPairOfPants.productClass_congr {u' : ℝ × ℝ → M}
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (hu' : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u')
+    (h : EqOn u u' thricePuncturedSphereReal) (κ : ∀ q, OrbitCapClass a c (x q)) :
+    hu.productClass κ = hu'.productClass κ :=
+  pairOfPantsClass_congr _ _ _ κ _ _ _ h
 
 variable [PathConnectedSpace M]
 
@@ -142,10 +154,8 @@ theorem IsFloerPairOfPants.productClass_eq_productClass
           (hu.tendsto_input (by decide)) hu.tendsto_output)
         (pairOfPantsHom hu.contMDiffOn_one.continuousOn (hu.tendsto_input (by decide))
           (hu.tendsto_input (by decide)) hu.tendsto_output))
-      (κ .zero) (κ .one) (κ .inf) := by
-  rw [productClass_def, Floer.productClass_def, OrbitCapClass.vsub_def,
-    OrbitCapClass.toSphericalCapClass_pantsGlue, SphericalCapClass.pairOfPantsGlue_def,
-    neg_vsub_eq_vsub_rev]
+      (κ .zero) (κ .one) (κ .inf) :=
+  pairOfPantsClass_eq_productClass ..
 
 /-- Recapping the first input orbit by a class `B` of the period group subtracts `B` from the class
 of a Floer pair of pants. -/
@@ -153,9 +163,8 @@ of a Floer pair of pants. -/
 theorem IsFloerPairOfPants.productClass_update_zero
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) (B : SphericalPeriodGroup a c) :
-    hu.productClass (Function.update κ .zero (B +ᵥ κ .zero)) = hu.productClass κ - B := by
-  simpa [productClass_eq_productClass] using
-    Floer.productClass_vadd_fst (OrbitCapClass.pantsGlue_vadd_left _ _ _) B _ _ _
+    hu.productClass (Function.update κ .zero (B +ᵥ κ .zero)) = hu.productClass κ - B :=
+  pairOfPantsClass_update_zero ..
 
 /-- Recapping the second input orbit by a class `B` of the period group subtracts `B` from the
 class of a Floer pair of pants. -/
@@ -163,9 +172,8 @@ class of a Floer pair of pants. -/
 theorem IsFloerPairOfPants.productClass_update_one
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) (B : SphericalPeriodGroup a c) :
-    hu.productClass (Function.update κ .one (B +ᵥ κ .one)) = hu.productClass κ - B := by
-  simpa [productClass_eq_productClass] using
-    Floer.productClass_vadd_snd (OrbitCapClass.pantsGlue_vadd_right _ _ _) B _ _ _
+    hu.productClass (Function.update κ .one (B +ᵥ κ .one)) = hu.productClass κ - B :=
+  pairOfPantsClass_update_one ..
 
 /-- Recapping the output orbit by a class `B` of the period group adds `B` to the class of a Floer
 pair of pants. -/
@@ -173,7 +181,16 @@ pair of pants. -/
 theorem IsFloerPairOfPants.productClass_update_inf
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) (B : SphericalPeriodGroup a c) :
-    hu.productClass (Function.update κ .inf (B +ᵥ κ .inf)) = hu.productClass κ + B := by
-  simp [productClass_eq_productClass, add_comm]
+    hu.productClass (Function.update κ .inf (B +ᵥ κ .inf)) = hu.productClass κ + B :=
+  pairOfPantsClass_update_inf ..
+
+/-- **The recapping law.** Recapping the orbits by classes `B_q` of the period group changes the
+class of a Floer pair of pants by `B_∞ - B_0 - B_1`. -/
+@[simp]
+theorem IsFloerPairOfPants.productClass_vadd
+    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+    (κ : ∀ q, OrbitCapClass a c (x q)) (B : Puncture → SphericalPeriodGroup a c) :
+    hu.productClass (fun q ↦ B q +ᵥ κ q) = hu.productClass κ - B .zero - B .one + B .inf :=
+  pairOfPantsClass_vadd ..
 
 end TauCeti.SmoothTwoForm

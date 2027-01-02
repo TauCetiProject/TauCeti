@@ -29,6 +29,8 @@ level `m ≥ 1`.
   subtype onto the filtered indices.
 * `Finset.prod_filter_or_eq_of_not`, `Finset.sum_filter_or_eq_of_not`: adjoining one point to
   the condition of a filtered product or sum.
+* `Finset.prod_filter_div_prod_filter_of_iff`, `Finset.sum_filter_sub_sum_filter_of_iff`: the
+  quotient or difference of two filtered products or sums whose conditions differ at one point.
 * `Finset.prod_filter_eq_one_of_ne`, `Finset.sum_filter_eq_zero_of_ne`: a filtered product or sum
   is trivial when every nontrivial factor fails the condition.
 * `Finset.prod_subtype_eq_prod_of_mem`, `Finset.sum_subtype_eq_sum_of_mem`: reindexing a product or
@@ -41,15 +43,27 @@ level `m ≥ 1`.
   last coordinate off a filtered product or sum over `s ×ˢ t ×ˢ u` with a conjunctive predicate.
 * `Finset.prod_prod_filter_eq_prod_pow_card`, `Finset.sum_sum_filter_eq_sum_card_nsmul`: a product
   or sum over `k` of filtered products or sums over `i` counts, for each `i`, the `k` selecting it.
+* `Finset.prod_prod_filter_of_existsUnique`, `Finset.sum_sum_filter_of_existsUnique`: if exactly one
+  `k` selects each `i`, the result is the product or sum over all `i`.
 * `Finset.prod_ite_one_eq_pow`, `Finset.sum_ite_zero_eq_nsmul`: multiplying (or summing) a constant
   gated by `p` over `s` raises it to (or scales it by) `#{i ∈ s | p i}`.
 * `Finset.prod_ite_eq_pow_card_mul`, `Finset.sum_ite_eq_card_nsmul_add`: a two-valued product or
   sum counts a baseline at every index and a correction at the indices satisfying the predicate.
 * `Finset.prod_subtype_le_eq_mul_lt`, `Finset.sum_subtype_le_eq_add_lt`: for an injective ranking,
   the product or sum over `{j // o j ≤ o k}` splits off the `k`-th factor from `{j // o j < o k}`.
+* `Finset.prod_filter_le_div_prod_filter_lt`, `Finset.sum_filter_le_sub_sum_filter_lt`: on a linear
+  order, the quotient of the products over the indices `≤ n` and `< k`, or the difference of the
+  sums, is the product or sum over the indices in `[k, n]`.
 * `Finset.prod_apply_min_min_eq_prod_filter_lt`, `Finset.sum_apply_min_min_eq_sum_filter_lt`: a
   product or sum over intervals `(s i, t i]` truncated at `T`, whose factors at degenerate intervals
   are trivial, only involves the intervals with `s i < min (t i) T`.
+
+## References
+
+* `Finset.sum_sum_filter_of_existsUnique` generalizes a step in the proof of `cdSubst_sum_cdWord` in
+  `EnumerativeCombinatorics/Permutation/CDIndex/BetaDescent.lean` of
+  AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa.
 -/
 
 public section
@@ -106,6 +120,25 @@ theorem prod_filter_or_eq_of_not {ι M : Type*} [DecidableEq ι] [CommMonoid M]
     ∏ i ∈ s with P i ∨ i = c, f i = (∏ i ∈ s with P i, f i) * if c ∈ s then f c else 1 := by
   rw [filter_or, prod_union (by grind [disjoint_filter]), filter_eq']
   split_ifs <;> simp
+
+/-- If, on `s`, the condition `p` holds exactly where `q` holds or at a point `a` with `¬q a` when
+`c` holds, the product over the indices of `s` satisfying `p` divided by the product over those
+satisfying `q` is the factor at `a` when `a ∈ s` and `c` hold, and `1` otherwise. -/
+@[to_additive /-- If, on `s`, the condition `p` holds exactly where `q` holds or at a point `a`
+with `¬q a` when `c` holds, the sum over the indices of `s` satisfying `p` minus the sum over those
+satisfying `q` is the term at `a` when `a ∈ s` and `c` hold, and `0` otherwise. -/]
+theorem prod_filter_div_prod_filter_of_iff {ι G : Type*} [DecidableEq ι] [CommGroup G]
+    (s : Finset ι) (f : ι → G) {p q : ι → Prop} [DecidablePred p] [DecidablePred q] {c : Prop}
+    [Decidable c] {a : ι} (h : ∀ i ∈ s, p i ↔ q i ∨ i = a ∧ c) (ha : ¬q a) :
+    (∏ i ∈ s with p i, f i) / ∏ i ∈ s with q i, f i = if a ∈ s ∧ c then f a else 1 := by
+  by_cases hc : c
+  · rw [show s.filter p = s.filter fun i => q i ∨ i = a from
+      filter_congr fun i hi => by simp [h i hi, hc], prod_filter_or_eq_of_not s f q ha,
+      mul_div_cancel_left]
+    simp [hc]
+  · rw [show s.filter p = s.filter q from filter_congr fun i hi => by simp [h i hi, hc],
+      div_self']
+    simp [hc]
 
 /-- If no index of `s` with a nontrivial factor satisfies `p`, the product of `f` over the indices
 of `s` satisfying `p` is `1`. -/
@@ -199,6 +232,22 @@ theorem prod_prod_filter_eq_prod_pow_card {ι κ M : Type*} [CommMonoid M] (s : 
     prod_prod_bipartiteAbove_eq_prod_prod_bipartiteBelow (s := s) (t := t)
       (r := fun k i ↦ p i k) fun _ i ↦ f i
 
+/-- If exactly one `k ∈ s` selects each index `i ∈ t`, in the sense that `p i k` holds, then the
+product over `k ∈ s` of the products of `f` over the indices selected by `k` is the product of `f`
+over `t`. For instance, `p` can be an equivalence relation and `s` a system of representatives of
+its classes. -/
+@[to_additive /-- If exactly one `k ∈ s` selects each index `i ∈ t`, in the sense that `p i k`
+holds, then the sum over `k ∈ s` of the sums of `f` over the indices selected by `k` is the sum of
+`f` over `t`. For instance, `p` can be an equivalence relation and `s` a system of representatives
+of its classes. -/]
+theorem prod_prod_filter_of_existsUnique {ι κ M : Type*} [CommMonoid M] (s : Finset κ)
+    (t : Finset ι) (f : ι → M) (p : ι → κ → Prop) [∀ i, DecidablePred (p i)]
+    (h : ∀ i ∈ t, ∃! k, k ∈ s ∧ p i k) :
+    ∏ k ∈ s, ∏ i ∈ t with p i k, f i = ∏ i ∈ t, f i := by
+  rw [prod_prod_filter_eq_prod_pow_card]
+  refine prod_congr rfl fun i hi ↦ ?_
+  rw [card_eq_one_iff_existsUnique.2 (by simpa only [mem_filter] using h i hi), pow_one]
+
 /-- For an injective ranking `o : ι → α` into a linear order, the product over the closed initial
 segment `{j // o j ≤ o k}` equals `f k` times the product over the strict initial segment
 `{j // o j < o k}`. -/
@@ -212,6 +261,16 @@ theorem prod_subtype_le_eq_mul_lt {ι α M : Type*} [Fintype ι] [LinearOrder α
   rw [← prod_subtype (univ.filter fun j ↦ o j ≤ o k) (fun _ ↦ mem_filter_univ _) f,
       ← prod_subtype (univ.filter fun j ↦ o j < o k) (fun _ ↦ mem_filter_univ _) f,
       filter_le_eq_insert_filter_lt ho k, prod_insert (by simp)]
+
+/-- For `k ≤ n` in a linear order, the product over the indices `j ≤ n` of a finite set divided by
+the product over its indices `j < k` is the product over its indices in `[k, n]`. -/
+@[to_additive /-- For `k ≤ n` in a linear order, the sum over the indices `j ≤ n` of a finite set
+minus the sum over its indices `j < k` is the sum over its indices in `[k, n]`. -/]
+theorem prod_filter_le_div_prod_filter_lt {ι G : Type*} [LinearOrder ι] [CommGroup G]
+    (s : Finset ι) (f : ι → G) {k n : ι} (hkn : k ≤ n) :
+    (∏ j ∈ s with j ≤ n, f j) / ∏ j ∈ s with j < k, f j = ∏ j ∈ s with k ≤ j ∧ j ≤ n, f j := by
+  rw [← prod_sdiff_eq_div (monotone_filter_right s fun j _ hj ↦ (hj.trans_le hkn).le),
+    ← filter_and_not, filter_congr fun j _ ↦ by rw [not_lt, and_comm]]
 
 /-- Let `f i a b` be trivial for `a = b`. In a product of the `f i` over intervals `(s i, t i]`
 truncated at `T`, only the intervals with `s i < min (t i) T` contribute, and their left endpoint

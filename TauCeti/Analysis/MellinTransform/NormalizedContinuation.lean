@@ -16,7 +16,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.NumberTheory.ModularForms.JacobiTheta.Bounds
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Complex.IteratedDeriv
-import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.MellinTransform.Deriv
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
@@ -54,6 +54,8 @@ function at negative integers: applied to the Bernoulli kernel `t / (e^t - 1)` i
 * `TauCeti.IsSmoothExpDecay.normalizedMellinContinuation_neg_nat`: `L_f(-n) = (-1)ⁿ f⁽ⁿ⁾(0)`.
 * `TauCeti.IsSmoothExpDecay.eq_normalizedMellinContinuation`: uniqueness among entire functions
   agreeing with `M(f, s) / Γ(s)` on `0 < Re s`.
+* `TauCeti.IsSmoothExpDecay.of_eventuallyEq_zero`: the hypotheses for a function smooth on `[0, ∞)`
+  and vanishing near `+∞`, such as a test function.
 * `TauCeti.isSmoothExpDecay_ofReal`, `TauCeti.isSmoothExpDecay_ofReal_of_contDiff`: the
   hypotheses for a real function viewed as a complex one.
 * `TauCeti.exists_normalizedMellinContinuation`: the existence statement, with the decay given by
@@ -148,6 +150,18 @@ theorem of_bound (hsmooth : ContDiffOn ℝ ∞ f (Ici 0))
     refine ⟨c, hc, IsBigO.of_bound C <| h.mono fun t ht ↦ ?_⟩
     rwa [Real.norm_of_nonneg (Real.exp_pos _).le]
 
+/-- A function that is smooth on `[0, ∞)` and vanishes near `+∞` satisfies `IsSmoothExpDecay`. In
+particular this holds for a smooth compactly supported function on `ℝ`, by
+`HasCompactSupport.eventuallyEq_zero_atTop`. -/
+theorem of_eventuallyEq_zero (hsmooth : ContDiffOn ℝ ∞ f (Ici 0)) (h : f =ᶠ[atTop] 0) :
+    IsSmoothExpDecay f where
+  contDiffOn := hsmooth
+  isBigO_exp n := by
+    obtain ⟨M, hM⟩ := eventually_atTop.1 h
+    refine ⟨1, one_pos, (isBigO_zero _ _).congr' ?_ EventuallyEq.rfl⟩
+    filter_upwards [eventually_gt_atTop M] with t ht
+    exact (iteratedDerivWithin_eq_zero_of_lt (fun w hw ↦ hM w hw.le) n (Ici 0) ht).symm
+
 /-- Sums preserve smoothness with exponentially decaying derivatives. -/
 theorem add (hf : IsSmoothExpDecay f) (hg : IsSmoothExpDecay g) : IsSmoothExpDecay (f + g) where
   contDiffOn := hf.contDiffOn.add hg.contDiffOn
@@ -223,45 +237,18 @@ theorem mellin_iteratedDerivWithin_succ (hf : IsSmoothExpDecay f) (n : ℕ) {s :
     (hs : 0 < s.re) :
     mellin (iteratedDerivWithin (n + 1) f (Ici 0)) (s + 1) =
       -s * mellin (iteratedDerivWithin n f (Ici 0)) s := by
-  have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs
-  -- the power `t ^ s` and its derivative
-  have hpow (t : ℝ) (ht : t ∈ Ioi 0) :
-      HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ s) (s * (t : ℂ) ^ (s - 1)) t :=
-    hasDerivAt_ofReal_cpow_const (ne_of_gt ht) hs0
-  have hint₁ : IntegrableOn
-      (fun t : ℝ ↦ (t : ℂ) ^ s * iteratedDerivWithin (n + 1) f (Ici 0) t) (Ioi 0) := by
-    simpa [MellinConvergent, smul_eq_mul] using
-      hf.mellinConvergent (n + 1) (s := s + 1) (by simp; linarith)
-  have hint₂ : IntegrableOn
-      (fun t : ℝ ↦ s * (t : ℂ) ^ (s - 1) * iteratedDerivWithin n f (Ici 0) t) (Ioi 0) :=
-    ((hf.mellinConvergent n hs).const_smul s).congr_fun
-      (fun t _ ↦ by simp only [smul_eq_mul]; ring) measurableSet_Ioi
-  -- the boundary term `t ^ s f⁽ⁿ⁾(t)` vanishes at both ends
-  have hzero : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ s * iteratedDerivWithin n f (Ici 0) t) (𝓝[>] 0)
-      (𝓝 0) := by
-    have hp : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ s) (𝓝[>] 0) (𝓝 0) := by
-      have := (continuousAt_ofReal_cpow_const 0 s (Or.inl hs)).tendsto
-      rw [ofReal_zero, zero_cpow hs0] at this
-      exact this.mono_left nhdsWithin_le_nhds
-    have hu : Tendsto (iteratedDerivWithin n f (Ici 0)) (𝓝[>] 0)
-        (𝓝 (iteratedDerivWithin n f (Ici 0) 0)) :=
-      (((hf.continuousOn_iteratedDerivWithin n) 0 self_mem_Ici).mono
-        Ioi_subset_Ici_self).tendsto
-    simpa using hp.mul hu
-  have hinfty : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ s * iteratedDerivWithin n f (Ici 0) t) atTop
-      (𝓝 0) := by
-    obtain ⟨c, hc, hO⟩ := hf.isBigO_exp n
-    have hprod := (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) s).isBigO.mul_isLittleO
-      (hO.trans_isLittleO (isLittleO_exp_neg_mul_rpow_atTop hc (-s.re)))
-    refine (isLittleO_one_iff ℝ).mp (hprod.congr' EventuallyEq.rfl ?_)
-    filter_upwards [eventually_gt_atTop 0] with t ht
-    rw [← Real.rpow_add ht, add_neg_cancel, Real.rpow_zero]
-  have hibp := integral_Ioi_mul_deriv_eq_deriv_mul hpow
-    (fun t ht ↦ hf.hasDerivAt_iteratedDerivWithin n ht) hint₁ hint₂ hzero hinfty
-  simp only [mellin, add_sub_cancel_right, smul_eq_mul]
-  rw [hibp, sub_zero, zero_sub, ← integral_const_mul, ← integral_neg]
-  congr 1 with t
-  ring
+  have hac (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
+      AbsolutelyContinuousOnInterval (iteratedDerivWithin n f (Ici 0)) a b := by
+    have hsub : uIcc a b ⊆ Ici 0 := by
+      rw [uIcc_of_le hab]
+      exact Icc_subset_Ici_self.trans (Ici_subset_Ici.mpr ha.le)
+    have hdiff := (contDiffOn_nat_succ_iff_contDiffOn_one_iteratedDerivWithin
+      (n := n) (uniqueDiffOn_Ici 0)).mp (hf.contDiffOn.of_le (mod_cast le_top))
+    exact (hdiff.2.mono hsub).absolutelyContinuousOnInterval
+  simpa only [add_sub_cancel_right, smul_eq_mul] using
+    MellinConvergent.mellin_of_ae_hasDerivAt (by simpa using hf.mellinConvergent n hs)
+      (hf.mellinConvergent (n + 1) (s := s + 1) (by simp; linarith)) hac
+      (.of_forall fun _ ht ↦ hf.hasDerivAt_iteratedDerivWithin n ht)
 
 /-- One step of coherence: the formulas with `N` and `N + 1` derivatives agree on
 `0 < Re s + N`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.FlatPullback
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
@@ -36,11 +37,15 @@ properly. Below, "over a field" always means locally of finite type over it.
   dimension and the closures of the points of a restriction;
 * `Chow.principalRestriction_mem_cyclesOfDimension`: over a field, restriction lowers the dimension
   by one;
-* `Chow.principalRestriction_principalRestriction_comm`: over a field, independence of the order;
+* `Chow.principalRestriction_principalRestriction_comm`: over a field, independence of the order,
+  and `Chow.principalRestriction_principalRestriction_comm_of_isPullback`, the same for a cycle
+  meeting the intersection of the two divisors in the expected dimension;
 * `Chow.principalRestriction_pullback_of_section`: the restriction to a section of the pullback of
   a cycle is the cycle;
 * `Chow.principalRestriction_pullback_of_isPullback`: over a field, restriction commutes with flat
-  pullback.
+  pullback;
+* `Chow.map_principalRestriction_of_isPullback`: over a field, restriction commutes with proper
+  pushforward.
 
 ## References
 
@@ -200,6 +205,30 @@ theorem principalRestriction_principalRestriction_comm {D' E : Scheme.{u}} [IsLo
   · exact (i.mem_range_iff_of_ker_eq_ofIdealTop_span_singleton hi).mpr hx
   · exact (i'.mem_range_iff_of_ker_eq_ofIdealTop_span_singleton hi').mpr hx'
 
+include k in
+/-- **Restricting to two divisors in either order, by dimension.** Let `X` be locally of finite type
+over a field, let `i : D ⟶ X` and `i' : D' ⟶ X` be the closed subschemes with equations `f` and
+`f'`, and let `E = D ∩ D'`. If the components of `α` have dimension `e ≥ d + 2` and intersect `E`
+in dimension at most `d`, then restricting `α` to `D` and then to `E` is the same as restricting it
+to `D'` and then to `E`. -/
+theorem principalRestriction_principalRestriction_comm_of_isPullback {D' E : Scheme.{u}}
+    [IsLocallyNoetherian D] [IsLocallyNoetherian D'] {i : D ⟶ X} {i' : D' ⟶ X} {l : E ⟶ D}
+    {l' : E ⟶ D'} [IsClosedImmersion i] [IsClosedImmersion i'] [IsClosedImmersion l]
+    [IsClosedImmersion l'] {f f' : Γ(X, ⊤)} (hi : i.ker = ofIdealTop (Ideal.span {f}))
+    (hi' : i'.ker = ofIdealTop (Ideal.span {f'})) (H : IsPullback l l' i i') {d e : ℤ}
+    (he : d + 2 ≤ e) {α : AlgebraicCycle X ℤ} (hα : α ∈ cyclesOfDimension X e)
+    (h : ∀ v ∈ α.support, ∀ z, v ⤳ i (l z) → ∃ b : ℕ, height z ≤ b ∧ (b : ℤ) ≤ d) :
+    principalRestriction l (i.appTop f') (principalRestriction i f α) =
+      principalRestriction l' (i'.appTop f) (principalRestriction i' f' α) := by
+  refine principalRestriction_principalRestriction_comm k hi hi' H.w fun v hv x hvx hx hx' ↦ ?_
+  obtain ⟨y, rfl⟩ := hx
+  obtain ⟨y', hy'⟩ := hx'
+  obtain ⟨z, rfl, -⟩ := Scheme.exists_preimage_of_isPullback H y y' hy'.symm
+  obtain ⟨b, hb, hbd⟩ := h v hv z hvx
+  rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height]
+  exact (height_add_one_lt_height_of_mem_pointsOfDimension (mem_cyclesOfDimension_iff.mp hα hv) hb
+    (by omega)).ne
+
 /-- **Restriction commutes with flat pullback.** Let `g : Y ⟶ X` be a flat morphism of pure
 relative dimension `e` between schemes locally of finite type over a field, and let `i' : D' ⟶ Y` be
 the inverse image of a closed subscheme `i : D ⟶ X`, for instance the one with equation `f`.
@@ -216,6 +245,34 @@ theorem principalRestriction_pullback_of_isPullback {Y D' : Scheme.{u}} [IsLocal
   rw [principalRestriction_apply, ← pullback_principalIntersection k g e,
     AlgebraicCycle.pullback_apply, AlgebraicCycle.pullback_apply, principalRestriction_apply, hy,
     AlgebraicCycle.pullbackMultiplicity_of_isPullback H]
+
+include k in
+/-- **Restriction commutes with proper pushforward.** Let `g : Y ⟶ X` be a proper morphism to a
+scheme locally of finite type over a field, and let `i' : D' ⟶ Y` be the inverse image of a closed
+subscheme `i : D ⟶ X`, for instance the one with equation `f`. Pushing forward the restriction of
+`α` to `D'` is restricting `g_* α` to `D`. -/
+theorem map_principalRestriction_of_isPullback {Y D' : Scheme.{u}} [IsLocallyNoetherian Y]
+    {i : D ⟶ X} [IsClosedImmersion i] {i' : D' ⟶ Y} [IsClosedImmersion i'] {g : Y ⟶ X}
+    {g' : D' ⟶ D} [IsProper g] [QuasiCompact g'] (H : IsPullback i' g' g i) (f : Γ(X, ⊤))
+    (α : AlgebraicCycle Y ℤ) :
+    AlgebraicCycle.map g' height height (principalRestriction i' (g.appTop f) α) =
+      principalRestriction i f (AlgebraicCycle.map g height height α) := by
+  have : IsProper g' := MorphismProperty.of_isPullback H inferInstance
+  have hs {S T : Scheme.{u}} (h : S ⟶ T) [IsProper h] : SpecializingMap h :=
+    h.isClosedMap.specializingMap
+  ext y
+  rw [principalRestriction_apply, ← map_principalIntersection_of_isProper _ k,
+    ← AlgebraicCycle.map_height_apply_of_isClosedImmersion i,
+    ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _)]
+  simp only [← H.w]
+  rw [AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _)]
+  -- The fibre of `g` over the image of `y` lies in `D'`, where the two cycles on `Y` agree.
+  simp only [AlgebraicCycle.map, Function.locallyFinsupp.map_apply]
+  refine finsum_mem_congr rfl fun x hx ↦ ?_
+  obtain ⟨z, rfl, -⟩ := Scheme.exists_preimage_of_isPullback H x y hx
+  congr 1
+  exact (AlgebraicCycle.map_height_apply_of_isClosedImmersion i' _ z).trans
+    (principalRestriction_apply i' _ α z)
 
 end OverField
 

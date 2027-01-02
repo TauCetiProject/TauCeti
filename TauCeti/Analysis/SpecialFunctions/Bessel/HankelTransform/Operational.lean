@@ -217,14 +217,11 @@ theorem hankelTransform_besselOperator {ν : ℂ} {f f' f'' : ℝ → ℂ} {k : 
     hankelTransform ν (fun r ↦ f'' r + f' r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r) k =
       -(k : ℂ) ^ 2 * hankelTransform ν f k := by
   have hint := h₂.add (h₁.const_mul ((k : ℂ) ^ 2))
-  have h := integral_Ioi_deriv_mul_eq_sub (u := fun _ : ℝ ↦ (1 : ℂ)) (u' := fun _ ↦ 0)
-    (fun r _ ↦ hasDerivAt_const r 1)
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT
     (fun r (hr : 0 < r) ↦
       hasDerivAt_ofReal_mul_besselJ_wronskian ν hr.ne' (mul_nonneg hk hr.le) (hf r hr) (hf' r hr))
-    (hint.congr_fun (fun r _ ↦ by simp) measurableSet_Ioi) (h0.congr fun _ ↦ (one_mul _).symm)
-    (hinf.congr fun _ ↦ (one_mul _).symm)
-  simp only [zero_mul, one_mul, zero_add, sub_self] at h
-  rw [integral_add h₂ (h₁.const_mul _), integral_const_mul] at h
+    hint h0 hinf
+  rw [sub_self, integral_add h₂ (h₁.const_mul _), integral_const_mul] at h
   rw [hankelTransform_def, hankelTransform_def]
   linear_combination h
 

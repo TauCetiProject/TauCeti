@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
-import TauCeti.Combinatorics.Young.StandardTableau.Order
+public import TauCeti.Combinatorics.Young.StandardTableau.Order
 public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+public import TauCeti.Combinatorics.Young.StandardTableau.Descent
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
 import TauCeti.Data.List.OfFn
 
@@ -17,12 +18,19 @@ import TauCeti.Data.List.OfFn
 The row word of a standard Young tableau records the row containing each label, in increasing
 order of labels. It is a lattice word: every prefix contains at least as many entries in row `i`
 as in row `i + 1`. Conversely, a lattice word with `μ.rowLen i` occurrences of each letter `i`
-determines a unique standard tableau of shape `μ`.
+determines a unique standard tableau of shape `μ`. For `k < μ.card`, the number of letters `i`
+among the first `k` letters is the length of row `i` in the diagram of the cells labelled below `k`
+(`TauCeti.StandardYoungTableau.count_take_rowWord`).
 
 This identifies the recording words of Robinson–Schensted insertion with standard recording
 tableaux. The bijection uses the existing corner restriction and extension of standard tableaux:
 the final letter specifies the corner occupied by the largest label. The labels of a tableau are the
 positions of the letters of its row word (`TauCeti.StandardYoungTableau.idxOfNth_rowWord`).
+
+Being a lattice word is decidable, so the standard tableaux of a concrete shape can be listed by
+filtering the rearrangements of one word (`TauCeti.StandardYoungTableau.image_rowWord_univ`), and
+sums over their descent sets computed
+(`TauCeti.StandardYoungTableau.sum_descents_eq_sum_isLatticeWord`).
 
 ## References
 
@@ -108,6 +116,20 @@ theorem count_rowWord (T : StandardYoungTableau μ) (i : ℕ) : T.rowWord.count 
     ← Finset.filter_val, ← Finset.card_def, eq_comm] using
     card_filter_rowIndex_eq T.toTableau i
 
+/-- For `k < μ.card`, the number of occurrences of a row among the first `k` letters of the row word
+is its length in the diagram of the cells labelled below `k`. -/
+@[simp]
+theorem count_take_rowWord (T : StandardYoungTableau μ) (k : Fin μ.card) (i : ℕ) :
+    (T.rowWord.take k).count i = (T.initialDiagram k).rowLen i := by
+  rw [rowWord_def, List.count_take_ofFn, YoungDiagram.rowLen_eq_card]
+  refine Finset.card_bij (fun j _ => (rowIndex T.toTableau j, colIndex T.toTableau j))
+    (fun j hj => ?_) (fun _ _ _ _ h => rowIndex_colIndex_injective T.toTableau h) fun c hc => ?_
+  · obtain ⟨-, hjk, hr⟩ := Finset.mem_filter.mp hj
+    exact YoungDiagram.mem_row_iff.mpr ⟨mem_initialDiagram.mpr ⟨j, hjk, rfl⟩, hr⟩
+  · obtain ⟨hc, hr⟩ := YoungDiagram.mem_row_iff.mp hc
+    obtain ⟨j, hjk, rfl⟩ := mem_initialDiagram.mp hc
+    exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hjk, hr⟩, rfl⟩
+
 /-- Every standard tableau has a lattice row word. -/
 theorem isLatticeWord_rowWord (T : StandardYoungTableau μ) : T.rowWord.IsLatticeWord := by
   induction hn : μ.card using Nat.strong_induction_on generalizing μ with
@@ -187,5 +209,29 @@ theorem rowWord_latticeWordEquiv_symm (r : {r : List ℕ //
     r.IsLatticeWord ∧ ∀ i, r.count i = μ.rowLen i}) :
     ((latticeWordEquiv μ).symm r).rowWord = r.val :=
   congrArg Subtype.val ((latticeWordEquiv μ).apply_symm_apply r)
+
+/-- **Listing the standard tableaux of a shape**: if the word `w` contains each row index of `μ` as
+many times as that row has cells, then the row words of the standard tableaux of shape `μ` are the
+rearrangements of `w` that are lattice words. -/
+theorem image_rowWord_univ {w : List ℕ} (hw : ∀ i, w.count i = μ.rowLen i) :
+    (Finset.univ : Finset (StandardYoungTableau μ)).image rowWord =
+      {r ∈ w.permutations'.toFinset | r.IsLatticeWord} := by
+  ext r
+  simp only [Finset.mem_image, Finset.mem_univ, true_and, exists_rowWord_eq_iff,
+    Finset.mem_filter, mem_toFinset, mem_permutations', perm_iff_count, hw, and_comm]
+
+/-- **Sums over the descent sets of the standard tableaux of a shape**: if the word `w` contains
+each row index of `μ` as many times as that row has cells, then the sum of a function of the descent
+set over the standard tableaux of shape `μ` is its sum over the rearrangements of `w` that are
+lattice words, evaluated at the ascents of each of them, the descents for the reversed order of the
+letters. -/
+theorem sum_descents_eq_sum_isLatticeWord {M : Type*} [AddCommMonoid M] {w : List ℕ}
+    (hw : ∀ i, w.count i = μ.rowLen i) (f : Finset ℕ → M) :
+    ∑ T : StandardYoungTableau μ, f T.descents =
+      ∑ r ∈ w.permutations'.toFinset with r.IsLatticeWord,
+        f (descentSet (OrderDual.toDual ∘ r.get)) := by
+  rw [← image_rowWord_univ hw, Finset.sum_image rowWord_injective.injOn]
+  refine Finset.sum_congr rfl fun T _ => congrArg f (Finset.ext fun i => ?_)
+  simp [List.get_eq_getElem]
 
 end TauCeti.StandardYoungTableau

@@ -11,6 +11,7 @@ public import TauCeti.Order.Circular.CyclicSucc
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Data.Fintype.Lattice
 import TauCeti.Algebra.Order.ToIntervalMod
 
 /-!
@@ -37,6 +38,10 @@ with the same ends.
   when the arc from `θ` reaches it before `φ`.
 * `AddCircle.positiveArcLength_cyclicSucc_add`: the arc from a point of a finite set to another one
   passes through the cyclic successor of the first.
+* `AddCircle.positiveArc_cyclicSucc_notMem` and `AddCircle.positiveArc_cyclicSucc_eq_iff`: the arcs
+  from the points of a finite set to their cyclic successors do not overlap, and meet the set only
+  in their ends.
+* `AddCircle.exists_positiveArc_cyclicSucc_eq`: these arcs cover the circle, for a nonempty set.
 * `AddCircle.positiveArc_trans_homotopic`: concatenation of consecutive arcs.
 -/
 
@@ -182,6 +187,83 @@ def positiveArc (θ φ : AddCircle p) : Path θ φ where
 theorem positiveArc_apply (θ φ : AddCircle p) (t : I) :
     positiveArc θ φ t = θ + ((t * positiveArcLength θ φ : ℝ) : AddCircle p) :=
   (rfl)
+
+/-! ### The arcs of a finite set -/
+
+section Interior
+
+variable {s : Set (AddCircle p)} [Finite s]
+
+/-- The interior of the positive arc from a point of a finite set to its cyclic successor contains
+no point of the set. -/
+theorem positiveArc_cyclicSucc_notMem (θ : s) {t : I} (ht₀ : 0 < t) (ht₁ : t < 1) :
+    positiveArc (θ : AddCircle p) (s.cyclicSucc θ) t ∉ s := by
+  intro h
+  have hL := positiveArcLength_pos (θ : AddCircle p) (s.cyclicSucc θ)
+  have hlt : t * positiveArcLength (θ : AddCircle p) (s.cyclicSucc θ) <
+      positiveArcLength (θ : AddCircle p) (s.cyclicSucc θ) := mul_lt_of_lt_one_left hL ht₁
+  have hle := positiveArcLength_cyclicSucc_le θ ⟨_, h⟩
+  simp only [positiveArc_apply] at hle
+  rw [positiveArcLength_self_add _ (mul_pos (Subtype.coe_lt_coe.2 ht₀) hL)
+    (hlt.le.trans (positiveArcLength_le _ _))] at hle
+  exact hle.not_gt hlt
+
+/-- **The arcs of a finite set of points do not overlap.** An interior point of the positive arc
+from a point of a finite set to its cyclic successor lies on no other such arc, and is passed only
+once. -/
+theorem positiveArc_cyclicSucc_eq_iff {θ θ' : s} {t t' : I} (ht₀ : 0 < t) (ht₁ : t < 1) :
+    positiveArc (θ' : AddCircle p) (s.cyclicSucc θ') t' =
+      positiveArc (θ : AddCircle p) (s.cyclicSucc θ) t ↔ θ' = θ ∧ t' = t := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  have hmem := positiveArc_cyclicSucc_notMem θ ht₀ ht₁
+  have ht₀' : 0 < t' := unitInterval.pos_iff_ne_zero.2 (by
+    rintro rfl
+    exact hmem (h ▸ by simp))
+  have ht₁' : t' < 1 := unitInterval.lt_one_iff_ne_one.2 (by
+    rintro rfl
+    exact hmem (h ▸ by simp))
+  -- If the distances run along the two arcs differed, the longer arc would contain the starting
+  -- point of the other one in its interior.
+  have key {φ φ' : s} {u u' : I} (hu : 0 < u) (hu' : u' < 1)
+      (h : positiveArc (φ' : AddCircle p) (s.cyclicSucc φ') u' =
+        positiveArc (φ : AddCircle p) (s.cyclicSucc φ) u) :
+      u' * positiveArcLength (φ' : AddCircle p) (s.cyclicSucc φ') ≤
+        u * positiveArcLength (φ : AddCircle p) (s.cyclicSucc φ) := by
+    by_contra! hlt
+    have hL := positiveArcLength_pos (φ : AddCircle p) (s.cyclicSucc φ)
+    have hL' := positiveArcLength_pos (φ' : AddCircle p) (s.cyclicSucc φ')
+    have hd : u' * positiveArcLength (φ' : AddCircle p) (s.cyclicSucc φ') -
+        u * positiveArcLength (φ : AddCircle p) (s.cyclicSucc φ) <
+          positiveArcLength (φ' : AddCircle p) (s.cyclicSucc φ') :=
+      (sub_lt_self _ (mul_pos (Subtype.coe_lt_coe.2 hu) hL)).trans
+        (mul_lt_of_lt_one_left hL' hu')
+    rw [positiveArc_apply, positiveArc_apply] at h
+    refine (positiveArcLength_cyclicSucc_le φ' φ).not_gt ?_
+    rwa [positiveArcLength_eq_of_coe_eq (sub_pos.2 hlt) (hd.le.trans (positiveArcLength_le _ _))
+      (by rw [coe_sub, sub_eq_sub_iff_add_eq_add, add_comm, h, add_comm])]
+  have hlen := (key ht₀ ht₁' h).antisymm (key ht₀' ht₁ h.symm)
+  obtain rfl : θ' = θ := Subtype.ext (by simpa [positiveArc_apply, hlen] using h)
+  exact ⟨rfl, Subtype.ext (mul_right_cancel₀ (positiveArcLength_pos _ _).ne' hlen)⟩
+
+/-- **The arcs of a nonempty finite set cover the circle.** Every point of the circle lies on the
+positive arc from some point of the set to its cyclic successor. -/
+theorem exists_positiveArc_cyclicSucc_eq (hs : s.Nonempty) (θ : AddCircle p) :
+    ∃ (φ : s) (t : I), positiveArc (φ : AddCircle p) (s.cyclicSucc φ) t = θ := by
+  have := hs.to_subtype
+  -- Start from the point of `s` from which `θ` is reached first.
+  obtain ⟨φ, hφ⟩ :=
+    Finite.exists_min fun φ : s ↦ positiveArcLength (φ : AddCircle p) θ
+  have hle : positiveArcLength (φ : AddCircle p) θ ≤
+      positiveArcLength (φ : AddCircle p) (s.cyclicSucc φ) := by
+    by_contra! h
+    have := positiveArcLength_add_of_lt h
+    linarith [hφ (s.cyclicSucc φ), positiveArcLength_pos (φ : AddCircle p) (s.cyclicSucc φ)]
+  have hL := positiveArcLength_pos (φ : AddCircle p) (s.cyclicSucc φ)
+  refine ⟨φ, ⟨_, div_nonneg (positiveArcLength_pos (φ : AddCircle p) θ).le hL.le,
+    (div_le_one hL).2 hle⟩, ?_⟩
+  rw [positiveArc_apply, div_mul_cancel₀ _ hL.ne', coe_positiveArcLength, add_sub_cancel]
+
+end Interior
 
 /-- **Concatenation of arcs.** Two consecutive positive arcs whose lengths add up to the length of
 the arc between their extreme ends concatenate to that arc, up to homotopy. -/

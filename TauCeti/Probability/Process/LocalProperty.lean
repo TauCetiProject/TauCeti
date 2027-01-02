@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.LocalProperty
-public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Probability.Process.StopIndicator
@@ -15,8 +14,10 @@ import TauCeti.Algebra.Notation.Indicator
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Adapted representatives of local processes and filtration enlargement
@@ -28,12 +29,12 @@ representative agreeing with `X` simultaneously at every time almost surely.
 In particular this applies to local martingales, without completing the filtration
 or assuming any path regularity or integrability of the initial value.
 
-The key observation is stronger than fixed-time convergence: on one common full-measure
-event, the native stopped stages eventually equal the original path on each bounded
-initial time interval. Their pointwise limit, set to zero where no limit exists,
-therefore gives the adapted representative. Any almost-sure path property, such as
-continuity, transfers along this simultaneous-time equality. This does not by itself
-assert that the new representative satisfies the original local property: stopping a
+The key observation is stronger than fixed-time convergence: on one common full-measure event,
+the native stopped stages eventually equal the original path on each bounded initial time
+interval. A measurable choice of their eventual value, wherever there is one, therefore gives
+the adapted representative, for values in any pseudometrizable space. Any almost-sure path
+property, such as continuity, transfers along this simultaneous-time equality. This does not by
+itself assert that the new representative satisfies the original local property: stopping a
 merely adapted replacement at a general stopping time requires additional measurability.
 
 In particular the value of such a process at time `t` is almost everywhere equal to a function which
@@ -53,21 +54,39 @@ indicator-restricted stopped stages suffice to establish any local property
 (`ProbabilityTheory.IsLocalizingSequence.locally_of_indicator`). In particular, a process
 constant in time, whose value `f` is strongly measurable with respect to the initial σ-algebra, has
 locally every property which holds for all the bounded processes `1_{‖f‖ ≤ n} f`
-(`ProbabilityTheory.locally_const_of_stronglyMeasurable`).
+(`ProbabilityTheory.locally_const_of_stronglyMeasurable`). If, for every process with a property
+`p`, the process constant in time equal to its initial value has a property `q`, then, for every
+process which has `p` locally, the process constant in time equal to its initial value has `q`
+locally (`ProbabilityTheory.Locally.const_bot`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
 
 Deterministic times increasing to infinity form a localizing sequence
-(`ProbabilityTheory.isLocalizingSequence_coe`). Joint strong measurability of a process is stable
-under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
+(`MeasureTheory.Filtration.isLocalizingSequence_const`,
+`ProbabilityTheory.isLocalizingSequence_coe`). On every nonempty time set with a countable cofinal
+subset, with or without a greatest element, some localizing sequence consists of deterministic
+times, each of which cuts the times at a time of the index
+(`ProbabilityTheory.exists_isLocalizingSequence_const`), and these times can be chosen greater than
+a given element (`ProbabilityTheory.exists_isLocalizingSequence_const_min_eq`). Hence, if `atTop` is
+countably generated on a time index with a bottom element, a process which has locally a property
+`p` has locally every property which holds for the processes with `p` frozen at a deterministic time
+(`ProbabilityTheory.Locally.mono_of_comp_min`). In particular, a process `X` has locally every
+property which holds for `X` frozen at each deterministic time
+(`ProbabilityTheory.locally_of_forall_min`).
+
+Joint strong measurability of a process is stable under stopping
+(`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
 
 Stopping a strongly adapted process with right-continuous paths gives a strongly adapted process
 (`MeasureTheory.StronglyAdapted.stopIndicator`); for a stopping time with countable range no
-regularity is needed (`MeasureTheory.StronglyAdapted.stopIndicator_of_countable_range`). If the
+regularity is needed (`MeasureTheory.StronglyAdapted.stopIndicator_of_countable_range`). Without
+adaptedness, stopping a process with right-continuous paths preserves the strong measurability of
+its values (`MeasureTheory.stronglyMeasurable_stopIndicator`), and there is an almost everywhere
+version (`MeasureTheory.aestronglyMeasurable_stopIndicator`). If the
 paths are right-continuous and nondecreasing and the process is integrable at every time, then so
 is the stopped process
 (`MeasureTheory.StronglyAdapted.integrable_stopIndicator_of_monotone`), so these processes form a
@@ -101,6 +120,11 @@ greatest element, so they cover `ℕ`, `ℝ≥0`, closed intervals and finite ch
   localizing it once (`ProbabilityTheory.IsStable.locally_locally_iff'`), with the induction
   principles `ProbabilityTheory.IsStable.locally_induction'` and
   `ProbabilityTheory.IsStable.locally_induction₂'`.
+
+On a complete filtration indexed by a linear order with a bottom element, the localizing sequence of
+a stable property which holds locally can also be chosen nondecreasing at every sample point
+(`ProbabilityTheory.IsStable.exists_monotone_localSeq_of_isComplete`). Neither right-continuity of
+the filtration nor conditional completeness of the order is needed there.
 
 If two properties are stable, then so is that of being indistinguishable from a sum of processes
 satisfying them (`ProbabilityTheory.IsStable.exists_indist_add`).
@@ -183,15 +207,49 @@ theorem IsLocalizingSequence.mono_ac {ι Ω : Type*} [Preorder ι]
     IsLocalizingSequence ℱ τ Q :=
   ⟨hτ.toIsPreLocalizingSequence.mono_ac hQP, hQP.ae_le hτ.mono⟩
 
+/-- Deterministic times, possibly infinite, which are nondecreasing and tend to `⊤` form a
+localizing sequence for every filtration. -/
+theorem _root_.MeasureTheory.Filtration.isLocalizingSequence_const {ι Ω : Type*} [Preorder ι]
+    [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ)
+    (P : Measure Ω) {T : ℕ → WithTop ι} (hT : Monotone T) (hT_top : Tendsto T atTop (𝓝 ⊤)) :
+    IsLocalizingSequence ℱ (fun n _ ↦ T n) P where
+  isStoppingTime n := by simp [IsStoppingTime]
+  tendsto_top := .of_forall fun _ ↦ hT_top
+  mono := .of_forall fun _ ↦ hT
+
 /-- Deterministic times increasing beyond every bound form a localizing sequence for every
 filtration, on a time index without greatest element. -/
 theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι]
     [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ)
     (P : Measure Ω) {v : ℕ → ι} (hv : Monotone v) (hv_top : Tendsto v atTop atTop) :
-    IsLocalizingSequence ℱ (fun n _ ↦ (v n : WithTop ι)) P where
-  isStoppingTime n := isStoppingTime_const ℱ (v n)
-  tendsto_top := .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hv_top
-  mono := .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hv hmn)
+    IsLocalizingSequence ℱ (fun n _ ↦ (v n : WithTop ι)) P :=
+  ℱ.isLocalizingSequence_const P (WithTop.coe_mono.comp hv) (WithTop.tendsto_coe_atTop.comp hv_top)
+
+/-- If `atTop` is countably generated, then for every filtration, measure and time `i` there are
+deterministic times `T n > i` which form a localizing sequence, each of them truncating the time
+index at one of its elements. The index may have a greatest element. -/
+theorem exists_isLocalizingSequence_const_min_eq {ι Ω : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
+    {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) (i : ι) :
+    ∃ T : ℕ → WithTop ι, IsLocalizingSequence ℱ (fun n _ ↦ T n) P ∧ (∀ n, i < T n) ∧
+      ∀ n, ∃ w : ι, ∀ t : ι, min (t : WithTop ι) (T n) = (min w t : ι) := by
+  have : Nonempty ι := ⟨i⟩
+  obtain ⟨T, hT_mono, hT_top, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hT_top.eventually (lt_mem_nhds (WithTop.coe_lt_top i)))
+  exact ⟨fun n ↦ T (n + N), ℱ.isLocalizingSequence_const P (hT_mono.comp (add_left_mono (a := N)))
+      (hT_top.comp (tendsto_add_atTop_nat N)),
+    fun n ↦ hN _ (Nat.le_add_left N n), fun n ↦ hT _⟩
+
+/-- If `atTop` on a nonempty time set `ι` is countably generated, there is a localizing sequence of
+deterministic times `T n` such that, for each `n`, taking the minimum with `T n` is taking the
+minimum with an element of `ι`. The time set may have a greatest element. -/
+theorem exists_isLocalizingSequence_const {ι Ω : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
+    {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) :
+    ∃ T : ℕ → WithTop ι, IsLocalizingSequence ℱ (fun n _ ↦ T n) P ∧
+      ∀ n, ∃ w : ι, ∀ t : ι, min (t : WithTop ι) (T n) = (min w t : ι) := by
+  obtain ⟨T, hT, -, hTw⟩ := exists_isLocalizingSequence_const_min_eq ℱ P (Classical.arbitrary ι)
+  exact ⟨T, hT, hTw⟩
 
 /-- Cutting a localizing sequence off at the initial time outside increasing initial-measurable
 events which eventually contain almost every sample point preserves localization. -/
@@ -247,6 +305,33 @@ theorem IsLocalizingSequence.locally_of_indicator (hτ : IsLocalizingSequence �
   ext t ω
   by_cases hω : ω ∈ A n <;> simp [stopIndicator_apply, hω]
 
+/-- Suppose that `atTop` is countably generated, and that freezing a process with the property `p`
+at any deterministic time `w` gives a process with the property `q`. Then every process which has
+`p` locally has `q` locally. -/
+theorem Locally.mono_of_comp_min [(atTop : Filter ι).IsCountablyGenerated]
+    {p q : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P)
+    (hpq : ∀ Y, p Y → ∀ w : ι, q fun t ↦ Y (min w t)) : Locally q ℱ X P := by
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
+  obtain ⟨T, hT_loc, hT_gt, hT⟩ := exists_isLocalizingSequence_const_min_eq ℱ P ⊥
+  refine locally_iff_stopIndicator.2 ⟨_, hT_loc.min hτ, fun n ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hT n
+  have hstage : stopIndicator (min (fun n _ ↦ T n) τ n) X =
+      stopIndicator (fun _ ↦ T n) (stopIndicator (τ n) X) :=
+    (stopIndicator_stopIndicator _ _ _).symm
+  rw [hstage]
+  have hbot : ⊥ < T n := by simpa only [WithTop.coe_bot] using hT_gt n
+  rw [stopIndicator_const_of_min_eq hbot hw]
+  exact hpq _ (h n) w
+
+/-- If a process `X` has locally the property `p`, and the constant process `fun _ ↦ Y ⊥` has the
+property `q` for every `Y` with the property `p`, then the process constant in time equal to the
+initial value of `X` has locally the property `q`. -/
+theorem Locally.const_bot {p q : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P)
+    (hpq : ∀ Y, p Y → q fun _ ↦ Y ⊥) : Locally q ℱ (fun _ ↦ X ⊥) P := by
+  obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
+  refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
+  simpa only [stopIndicator_const, stopIndicator_bot] using hpq _ (h n)
+
 /-- A process constant in time, whose value `f` is `ℱ ⊥`-strongly measurable, has locally every
 property which holds for the bounded processes `1_{‖f‖ ≤ n} f`. No integrability of `f` is
 needed. -/
@@ -259,6 +344,12 @@ theorem locally_const_of_stronglyMeasurable {F : Type*} [SeminormedAddCommGroup 
     ((Set.monotone_preimage (f := fun ω ↦ ‖f ω‖)).comp Nat.mono_cast.Iic)
     (ae_of_all _ fun ω ↦ tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖f ω‖) fun n ↦ ?_
   simpa using hp n
+
+/-- If `atTop` is countably generated on the time index, a process `X` has a property locally as
+soon as all the processes `t ↦ X (min w t)`, for deterministic times `w`, have it. -/
+theorem locally_of_forall_min [(atTop : Filter ι).IsCountablyGenerated]
+    {p : (ι → Ω → E) → Prop} (h : ∀ w : ι, p fun t ↦ X (min w t)) : Locally p ℱ X P :=
+  (Locally.of_prop (p := fun Y ↦ ∀ w : ι, p fun t ↦ Y (min w t)) h).mono_of_comp_min fun _ hY ↦ hY
 
 /-- On one common full-measure event, native stopped stages along a localizing sequence
 are eventually equal to the original path on each bounded initial time interval.
@@ -282,28 +373,39 @@ For a local martingale, take `hp := fun _ h ↦ h.stronglyAdapted`. No continuit
 usual-filtration condition, finite-measure condition, or initial moment is required.
 The conclusion is indistinguishability, not literal adaptation of the original process. -/
 theorem Locally.exists_stronglyAdapted_ae_eq [TopologicalSpace E]
-    [IsCompletelyMetrizableSpace E] {p : (ι → Ω → E) → Prop}
+    [PseudoMetrizableSpace E] {p : (ι → Ω → E) → Prop}
     (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y) :
     ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ ∀ᵐ ω ∂P, ∀ t, Y t ω = X t ω := by
+  choose Y hY hYX using fun t ↦ exists_stronglyMeasurable_eq_of_eventually_eq
+    fun n ↦ hp _ (hX.stopIndicator_localSeq n) t
+  refine ⟨Y, hY, ?_⟩
+  filter_upwards [hX.isLocalizingSequence_localSeq.toIsPreLocalizingSequence
+    |>.ae_eventually_eqOn_stopIndicator (X := X)] with ω hω t
+  exact hYX t ω _ ((hω t).mono fun n hn ↦ hn Set.self_mem_Iic)
+
+/-- On a complete filtration, a stable property which holds locally holds along a localizing
+sequence which is nondecreasing at every sample point, not only almost surely. Unlike in
+`ProbabilityTheory.IsStable.exists_monotone_localSeq`, the filtration need not be right-continuous:
+the localizing sequence is set to `⊥` on the null event where it is not nondecreasing. -/
+theorem IsStable.exists_monotone_localSeq_of_isComplete [ℱ.IsComplete P]
+    {p : (ι → Ω → E) → Prop} (hp : IsStable ℱ p) (hX : Locally p ℱ X P) :
+    ∃ τ : ℕ → Ω → WithTop ι, IsLocalizingSequence ℱ τ P ∧ (∀ ω, Monotone (τ · ω)) ∧
+      ∀ n, p (stopIndicator (τ n) X) := by
   classical
-  let Z n := stopIndicator (hX.localSeq n) X
-  have hZ : ∀ n, StronglyAdapted ℱ (Z n) := fun n ↦ hp _ (hX.stopIndicator_localSeq n)
-  let Y t ω := if ∃ c, Tendsto (fun n ↦ Z n t ω) atTop (𝓝 c)
-    then limUnder atTop (fun n ↦ Z n t ω) else 0
-  refine ⟨Y, fun t ↦ ?_, ?_⟩
-  · let : MeasurableSpace Ω := ℱ t
-    exact (StronglyMeasurable.limUnder (fun n ↦ hZ n t)).ite
-      (StronglyMeasurable.measurableSet_exists_tendsto (fun n ↦ hZ n t))
-      stronglyMeasurable_const
-  · filter_upwards [IsPreLocalizingSequence.ae_eventually_eqOn_stopIndicator
-      (X := X) hX.isLocalizingSequence_localSeq.toIsPreLocalizingSequence] with ω hω
-    intro t
-    have heq : (fun n ↦ Z n t ω) =ᶠ[atTop] fun _ ↦ X t ω :=
-      (hω t).mono fun n hn ↦ hn Set.self_mem_Iic
-    have hlim : Tendsto (fun n ↦ Z n t ω) atTop (𝓝 (X t ω)) :=
-      tendsto_const_nhds.congr' heq.symm
-    have hex : ∃ c, Tendsto (fun n ↦ Z n t ω) atTop (𝓝 c) := ⟨_, hlim⟩
-    simp only [Y, ite_eq_left hex, hlim.limUnder_eq]
+  have hτ := hX.isLocalizingSequence_localSeq
+  let G : Set Ω := {ω | Monotone (hX.localSeq · ω)}
+  have hG : MeasurableSet[ℱ ⊥] G :=
+    Filtration.IsComplete.measurableSet_of_ae_eq MeasurableSet.univ
+      (eventuallyEqSet_univ.2 hτ.mono)
+  have hσ := hτ.piecewise_bot (A := fun _ ↦ G) (fun _ ↦ hG) monotone_const
+    (hτ.mono.mono fun _ hω ↦ .of_forall fun _ ↦ hω)
+  refine ⟨_, hσ, fun ω ↦ ?_, fun n ↦ hp.stopIndicator_of_le (hσ.isStoppingTime n) (fun ω ↦ ?_)
+    (hX.stopIndicator_localSeq n)⟩
+  · by_cases hω : ω ∈ G
+    · have hmono : Monotone (hX.localSeq · ω) := hω
+      simpa only [G.piecewise_eq_of_mem _ _ hω] using hmono
+    · simpa only [G.piecewise_eq_of_notMem _ _ hω] using monotone_const
+  · by_cases hω : ω ∈ G <;> simp [hω]
 
 /-- If a process locally has a property implying strong adaptation, its value at time `t` is almost
 everywhere equal to an `ℱ t`-strongly measurable function, although the process need not be adapted.
@@ -311,26 +413,9 @@ For a local martingale, take `hp := fun _ h ↦ h.stronglyAdapted`. The state sp
 complete. -/
 theorem Locally.aestronglyMeasurable [TopologicalSpace E] [PseudoMetrizableSpace E]
     {p : (ι → Ω → E) → Prop} (hX : Locally p ℱ X P) (hp : ∀ Y, p Y → StronglyAdapted ℱ Y) (t : ι) :
-    AEStronglyMeasurable[ℱ t] (X t) P := by
-  -- the stopped stages converge on the event `C` that `t` is eventually before the localizing times
-  let C := {ω | ∀ᶠ n in atTop, (t : WithTop ι) < hX.localSeq n ω}
-  have hC : MeasurableSet[ℱ t] C := by
-    have hCl : C = liminf (fun n ↦ {ω | (t : WithTop ι) < hX.localSeq n ω}) atTop := by
-      ext ω
-      simp only [C, mem_liminf_iff_eventually_mem, Set.mem_ofPred_eq]
-    let : MeasurableSpace Ω := ℱ t
-    exact hCl ▸ MeasurableSet.measurableSet_liminf fun n ↦
-      (hX.isLocalizingSequence_localSeq.isStoppingTime n).measurableSet_gt t
-  refine ⟨C.indicator (X t), stronglyMeasurable_of_tendsto atTop
-    (fun n ↦ (hp _ (hX.stopIndicator_localSeq n) t).indicator hC)
-    (tendsto_pi_nhds.2 fun ω ↦ ?_), ?_⟩
-  · by_cases hω : ω ∈ C
-    · simp only [Set.indicator_of_mem hω]
-      exact tendsto_const_nhds.congr' (hω.mono fun n hn ↦ (stopIndicator_apply_of_lt hn).symm)
-    · simp only [Set.indicator_of_notMem hω, tendsto_const_nhds]
-  · filter_upwards [hX.isLocalizingSequence_localSeq.tendsto_top] with ω hω
-    exact (Set.indicator_of_mem (s := C)
-      (hω.eventually (Ioi_mem_nhds (WithTop.coe_lt_top t))) (X t)).symm
+    AEStronglyMeasurable[ℱ t] (X t) P :=
+  let ⟨Y, hY, hYX⟩ := hX.exists_stronglyAdapted_ae_eq hp
+  ⟨Y t, hY t, hYX.mono fun _ h ↦ (h t).symm⟩
 
 /-- The running supremum `⨆ t ≤ T, ‖X t ω‖ₑ` of a process which locally has a property implying
 strong adaptation, and whose paths are almost surely right-continuous before `T`, is almost
@@ -739,6 +824,49 @@ theorem StronglyAdapted.stopIndicator_of_countable_range {E : Type*} [Topologica
   rw [stopIndicator_eq_indicator]
   exact (hX.stoppedProcess_of_countable_range hτ hc t).indicator
     (𝓕.mono bot_le _ (hτ.measurableSet_gt ⊥))
+
+/-- If `X` has strongly measurable values and right-continuous paths, then `stopIndicator τ X` has
+strongly measurable values, for every stopping time `τ`. The process need not be adapted. -/
+theorem stronglyMeasurable_stopIndicator {E : Type*} [TopologicalSpace E]
+    [PseudoMetrizableSpace E] [Zero E] {X : ι → Ω → E} (hX : ∀ t, StronglyMeasurable (X t))
+    (hX_rc : ∀ ω, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
+    StronglyMeasurable (stopIndicator τ X t) := by
+  -- Every σ-algebra of the filtration `⊤` is `mΩ`, so `X` is adapted to it.
+  have h_top (s : ι) : mΩ ≤ (⊤ : Filtration ι mΩ) s := le_rfl
+  have hX_top : StronglyAdapted (⊤ : Filtration ι mΩ) X := fun s ↦ (hX s).mono (h_top s)
+  have hτ_top : IsStoppingTime (⊤ : Filtration ι mΩ) τ := fun s ↦ h_top s _ (𝓕.le s _ (hτ s))
+  exact (hX_top.stopIndicator hX_rc hτ_top t).mono (Filtration.le _ t)
+
+/-- If `X` has almost everywhere strongly measurable values and almost surely right-continuous
+paths, then `stopIndicator τ X` has almost everywhere strongly measurable values, for every stopping
+time `τ`. The process need not be adapted. -/
+theorem aestronglyMeasurable_stopIndicator {E : Type*} [TopologicalSpace E]
+    [PseudoMetrizableSpace E] [Zero E] {P : Measure Ω} {X : ι → Ω → E}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P)
+    (hX_rc : ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
+    AEStronglyMeasurable (stopIndicator τ X t) P := by
+  -- Every time is a limit from the right, in the wide sense, of times in the countable set `D`.
+  obtain ⟨D, -, hDc, hD⟩ := exists_countable_subset_mem_closure_inter_Ici (Set.univ : Set ι)
+  -- Replace by `0` the paths outside a measurable event `S` of full measure.
+  obtain ⟨S, hS, hS_meas, hS_prop⟩ :=
+    (hX_rc.and ((ae_ball_iff hDc).2 fun s _ ↦ (hX s).ae_eq_mk)).exists_measurable_mem
+  let Y : ι → Ω → E := fun s ↦ S.indicator (X s)
+  have hY_rc (ω : Ω) : _root_.IsRightContinuous (Y · ω) := by
+    by_cases hω : ω ∈ S
+    · simpa [Y, hω] using (hS_prop ω hω).1
+    · simp [Y, hω, continuous_const.isRightContinuous]
+  have hY (s : ι) : StronglyMeasurable (Y s) := by
+    obtain ⟨u, hu, hu_lim⟩ := mem_closure_iff_seq_limit.1 (hD s (Set.mem_univ s))
+    refine stronglyMeasurable_of_tendsto atTop (f := fun n ↦ Y (u n)) (fun n ↦ ?_)
+      (tendsto_pi_nhds.2 fun ω ↦ ?_)
+    · have h_eq : Y (u n) = S.indicator ((hX (u n)).mk (X (u n))) :=
+        Set.indicator_congr fun ω hω ↦ (hS_prop ω hω).2 _ (hu n).1
+      exact h_eq ▸ (hX (u n)).stronglyMeasurable_mk.indicator hS_meas
+    · exact (continuousWithinAt_Ioi_iff_Ici.1 (hY_rc ω s)).tendsto.comp
+        (tendsto_nhdsWithin_iff.2 ⟨hu_lim, .of_forall fun n ↦ (hu n).2⟩)
+  refine ⟨_, stronglyMeasurable_stopIndicator hY hY_rc hτ t, ?_⟩
+  filter_upwards [hS] with ω hω
+  exact stopIndicator_apply_congr rfl fun s _ ↦ (Set.indicator_of_mem hω (X s)).symm
 
 /-- Stopping an adapted process with nondecreasing right-continuous paths which is integrable at
 every time gives a process which is integrable at every time. -/

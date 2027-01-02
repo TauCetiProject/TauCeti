@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Basic
 public import TauCeti.NumberTheory.NumberField.IntegralClosure
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import Mathlib.RingTheory.Ideal.GoingUp

@@ -243,9 +243,7 @@ theorem IsQuasifibration.isWeakHomotopyEquivalence_ofPullback_left_iff (hp : p.I
     (h : C(B', B)) :
     (HomotopyPullback.ofPullback p h).IsWeakHomotopyEquivalence ↔
       (pullbackSnd ⇑p ⇑h).IsQuasifibration := by
-  have hcomm : p.comp (pullbackFst ⇑p ⇑h) = h.comp (pullbackSnd ⇑p ⇑h) :=
-    ContinuousMap.ext fun x ↦ by
-      simpa [Function.Pullback.fst, Function.Pullback.snd] using x.property
+  have hcomm := comp_pullbackFst_eq_comp_pullbackSnd p h
   -- The fibre of the pullback over `b'` is the fibre of `p` over `h b'`.
   let e (b' : B') : pullbackSnd ⇑p ⇑h ⁻¹' {b'} ≃ₜ p ⁻¹' {h b'} :=
     ((Homeomorph.pullbackComm ⇑p ⇑h).sets

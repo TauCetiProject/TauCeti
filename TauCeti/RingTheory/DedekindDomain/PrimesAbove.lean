@@ -43,6 +43,9 @@ The Selmer group of the fraction field of `B` relative to these primes is
   to pairs of successive primes through an intermediate integral domain.
 * `IsDedekindDomain.HeightOneSpectrum.mem_primesAbove_iff`: `w` lies above `S` iff
   `HeightOneSpectrum.under R w ∈ S`.
+* `IsDedekindDomain.HeightOneSpectrum.primesAbove_compl` and
+  `IsDedekindDomain.HeightOneSpectrum.primesAbove_primesAbove`: taking the primes above a set
+  commutes with complements, and is transitive in a tower.
 * `IsDedekindDomain.HeightOneSpectrum.primesAbove_finite`: finitely many primes lie above a
   finite set.
 * `IsDedekindDomain.HeightOneSpectrum.tendsto_under_cofinite`: consequently, contraction tends to
@@ -179,6 +182,23 @@ lemma primesAbove_mono {S T : Set (HeightOneSpectrum R)} (hST : S ⊆ T) :
 @[simp]
 lemma primesAbove_empty : primesAbove R B (∅ : Set (HeightOneSpectrum R)) = ∅ :=
   Set.preimage_empty
+
+/-- The primes of `B` above the complement of `S` are the primes of `B` that do not lie above
+`S`. -/
+@[simp]
+lemma primesAbove_compl (S : Set (HeightOneSpectrum R)) :
+    primesAbove R B Sᶜ = (primesAbove R B S)ᶜ :=
+  Set.preimage_compl
+
+/-- In a tower `R → B → C`, the primes of `C` above the primes of `B` above `S` are the primes of
+`C` above `S`. -/
+@[simp]
+lemma primesAbove_primesAbove (C : Type*) [CommRing C] [IsDomain C] [Algebra B C] [Algebra R C]
+    [IsScalarTower R B C] [Algebra.IsIntegral B C] (S : Set (HeightOneSpectrum R)) :
+    letI : Algebra.IsIntegral R C := Algebra.IsIntegral.trans B
+    primesAbove B C (primesAbove R B S) = primesAbove R C S := by
+  ext
+  simp
 
 end IsDomain
 

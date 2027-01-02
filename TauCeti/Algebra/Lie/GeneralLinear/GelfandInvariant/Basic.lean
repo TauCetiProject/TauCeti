@@ -6,18 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
-public import TauCeti.Algebra.Lie.GeneralLinear.Embedding
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Lie.GeneralLinear.GeneratorMatrix
 public import Mathlib.LinearAlgebra.Matrix.Trace
 
 import TauCeti.Algebra.Lie.Matrix.Single
+import TauCeti.LinearAlgebra.Matrix.Commute.Single
 
 /-!
 # The Gelfand invariants of `gl n`
 
 Let `𝔼` be the square matrix over the universal enveloping algebra `U(gl n)` whose `(i, j)` entry
-is the canonical generator `Eᵢⱼ = ι(Eᵢⱼ)` of the matrix unit. The **Gelfand invariants** are the
-traces of its powers,
+is the canonical generator `Eᵢⱼ = ι(Eᵢⱼ)` of the matrix unit (`TauCeti.glGeneratorMatrix`). The
+**Gelfand invariants** are the traces of its powers,
 
 `Cᵣ = trace (𝔼 ^ r) = ∑ i₁, …, ∑ iᵣ, Eᵢ₁ᵢ₂ Eᵢ₂ᵢ₃ ⋯ Eᵢᵣᵢ₁ ∈ U(gl n)`.
 
@@ -25,7 +25,8 @@ They are central in `U(gl n)` over every commutative ring. The engine is the com
 
 `⁅Eₐb, (𝔼 ^ r)ᵢⱼ⁆ = δ_{b i} (𝔼 ^ r)ₐⱼ - δ_{j a} (𝔼 ^ r)ᵢb`,
 
-proved by induction on `r` from the case `r = 1`, which is the bracket of two matrix units. Taking
+which holds for all powers of `𝔼` because it holds for `𝔼`
+(`Matrix.mul_pow_apply_sub_pow_apply_mul`), where it is the bracket of two matrix units. Taking
 `i = j` and summing over `i`, the two terms cancel, so `Cᵣ` commutes with every matrix-unit
 generator and hence with all of `U(gl n)`. In degree two `C₂` is the trace-form Casimir element
 `TauCeti.glCasimir`, and in degree one `C₁` is the image of the identity matrix.
@@ -39,7 +40,6 @@ Gelfand invariants are central there.
 
 ## Main definitions
 
-* `TauCeti.glGeneratorMatrix`: the matrix `𝔼` of matrix-unit generators of `U(gl n)`.
 * `TauCeti.gelfandInvariant`: the Gelfand invariant `Cᵣ = trace (𝔼 ^ r)`.
 * `TauCeti.gelfandTsetlinGenerator`: the image in `U(gl (Fin n))` of the Gelfand invariant of the
   upper-left corner `gl (Fin k)`.
@@ -51,10 +51,8 @@ Gelfand invariants are central there.
 * `TauCeti.gelfandInvariant_zero`, `TauCeti.gelfandInvariant_one` and
   `TauCeti.gelfandInvariant_two`: the invariants of degree at most two are the rank, the image of
   the identity matrix and the trace-form Casimir element.
-* `TauCeti.map_glEmbedding_gelfandInvariant`: the image of a Gelfand invariant along a corner
-  embedding is the trace of a power of the corresponding submatrix of `𝔼`.
-* `TauCeti.commute_map_glEmbedding_gelfandInvariant`: images of Gelfand invariants along nested
-  corner embeddings commute.
+* `Function.Embedding.map_glEmbedding_gelfandInvariant`: the image of a Gelfand invariant along a
+  corner embedding is the trace of a power of the corresponding submatrix of `𝔼`.
 * `TauCeti.map_glEmbedding_castSuccEmb_gelfandTsetlinGenerator`: the generators below the top
   level come from the next smaller corner.
 * `TauCeti.commute_gelfandTsetlinGenerator_map_glEmbedding`: a Gelfand-Tsetlin generator at level
@@ -84,16 +82,6 @@ section Invariant
 variable (n : Type*) [Fintype n] [DecidableEq n]
 
 local notation "Ugl" => UniversalEnvelopingAlgebra K (Matrix n n K)
-
-/-- The matrix `𝔼` of matrix-unit generators of `U(gl n)`: its `(i, j)` entry is the canonical
-generator `ι(Eᵢⱼ)` of the matrix unit `Eᵢⱼ`. -/
-noncomputable def glGeneratorMatrix : Matrix n n Ugl :=
-  Matrix.of fun i j => ι K (single i j (1 : K))
-
-@[simp]
-theorem glGeneratorMatrix_apply (i j : n) :
-    glGeneratorMatrix K n i j = ι K (single i j (1 : K)) :=
-  (rfl)
 
 /-- The **Gelfand invariant** `Cᵣ = trace (𝔼 ^ r) = ∑ Eᵢ₁ᵢ₂ Eᵢ₂ᵢ₃ ⋯ Eᵢᵣᵢ₁` of degree `r` in the
 universal enveloping algebra of `gl n`. -/
@@ -126,28 +114,10 @@ theorem lie_ι_single_glGeneratorMatrix_pow_apply (a b i j : n) (r : ℕ) :
     ⁅ι K (single a b (1 : K)), (glGeneratorMatrix K n ^ r) i j⁆ =
       (if b = i then (glGeneratorMatrix K n ^ r) a j else 0) -
         if j = a then (glGeneratorMatrix K n ^ r) i b else 0 := by
-  induction r generalizing i j with
-  | zero =>
-    simp only [Matrix.one_apply, mul_ite, ite_mul, mul_one, one_mul, zero_mul, pow_zero,
-      LieRing.of_associative_ring_bracket, mul_zero]
-    split_ifs <;> subst_vars <;> simp_all
-  | succ r ih =>
-    have hleib (x y z : Ugl) : ⁅x, y * z⁆ = ⁅x, y⁆ * z + y * ⁅x, z⁆ := by
-      simp only [LieRing.of_associative_ring_bracket]
-      noncomm_ring
-    have hgen (k : n) : ⁅ι K (single a b (1 : K)), glGeneratorMatrix K n k j⁆ =
-        (if b = k then glGeneratorMatrix K n a j else 0) -
-          if j = a then glGeneratorMatrix K n k b else 0 := by
-      rw [glGeneratorMatrix_apply, ← LieHom.map_lie, Matrix.lie_single_single]
-      split_ifs <;> simp
-    simp only [pow_succ, Matrix.mul_apply]
-    rw [lie_sum]
-    simp_rw [hleib, ih, hgen]
-    simp only [sub_mul, mul_sub, ite_mul, mul_ite, zero_mul, mul_zero, sum_add_distrib,
-      sum_sub_distrib, sum_ite_eq, sum_ite_eq', mem_univ, ite_true]
-    by_cases hbi : b = i <;> by_cases hja : j = a <;>
-      simp only [hbi, hja, ite_true, ite_false, sub_zero, zero_sub, sum_const_zero] <;>
-      abel
+  rw [LieRing.of_associative_ring_bracket]
+  refine mul_pow_apply_sub_pow_apply_mul (fun i j ↦ ?_) r i j
+  simp only [glGeneratorMatrix_apply]
+  exact (ι K).map_single_mul_sub_mul a b i j
 
 /-- A matrix-unit generator commutes with every Gelfand invariant. -/
 private theorem lie_ι_single_gelfandInvariant (a b : n) (r : ℕ) :
@@ -158,14 +128,10 @@ private theorem lie_ι_single_gelfandInvariant (a b : n) (r : ℕ) :
 
 /-- **The Gelfand invariants are central** in the universal enveloping algebra of `gl n`. -/
 theorem gelfandInvariant_mem_center (r : ℕ) :
-    gelfandInvariant K n r ∈ Subalgebra.center K Ugl := by
-  refine (UniversalEnvelopingAlgebra.mem_center_iff_forall_lie_ι K (Matrix n n K)).mpr ?_
-  intro X
-  rw [← lie_skew, neg_eq_zero, matrix_eq_sum_single X]
-  simp only [map_sum, sum_lie]
-  refine sum_eq_zero fun a _ => sum_eq_zero fun b _ => ?_
-  rw [← mul_one (X a b), ← smul_eq_mul, ← smul_single, map_smul, smul_lie,
-    lie_ι_single_gelfandInvariant, smul_zero]
+    gelfandInvariant K n r ∈ Subalgebra.center K Ugl :=
+  (mem_center_iff_forall_commute_glGeneratorMatrix K n).mpr fun a b ↦
+    commute_iff_lie_eq.mpr (by
+      rw [glGeneratorMatrix_apply, lie_ι_single_gelfandInvariant])
 
 /-- Any two Gelfand invariants commute. -/
 theorem commute_gelfandInvariant (r s : ℕ) :
@@ -177,35 +143,15 @@ end Invariant
 section Embedding
 
 variable {K}
-variable {l m n : Type*} [Fintype l] [DecidableEq l] [Fintype m]
-  [DecidableEq m] [Fintype n] [DecidableEq n]
-
-/-- The enveloping-algebra map of a corner embedding sends the generator matrix of `gl m` to the
-submatrix of the generator matrix of `gl n` on the range of the embedding. -/
-theorem map_glEmbedding_glGeneratorMatrix (f : m ↪ n) :
-    (glGeneratorMatrix K m).map (UniversalEnvelopingAlgebra.map K (glEmbedding K f)) =
-      (glGeneratorMatrix K n).submatrix f f := by
-  ext a b
-  simp only [map_apply, glGeneratorMatrix_apply, submatrix_apply,
-    UniversalEnvelopingAlgebra.map_ι, glEmbedding_single]
+variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- The image of the Gelfand invariant of `gl m` along a corner embedding `f : m ↪ n` is the
 trace of the `r`-th power of the submatrix of `𝔼` on the range of `f`. -/
-theorem map_glEmbedding_gelfandInvariant (f : m ↪ n) (r : ℕ) :
+theorem _root_.Function.Embedding.map_glEmbedding_gelfandInvariant (f : m ↪ n) (r : ℕ) :
     UniversalEnvelopingAlgebra.map K (glEmbedding K f) (gelfandInvariant K m r) =
       trace ((glGeneratorMatrix K n).submatrix f f ^ r) := by
-  rw [gelfandInvariant_def, AddMonoidHom.map_trace, ← map_glEmbedding_glGeneratorMatrix,
+  rw [gelfandInvariant_def, AddMonoidHom.map_trace, ← f.map_glEmbedding_glGeneratorMatrix,
     ← AlgHom.mapMatrix_apply, ← AlgHom.mapMatrix_apply, map_pow]
-
-/-- Images of Gelfand invariants along nested corner embeddings `l ↪ m ↪ n` commute: the image
-of an invariant of `gl l` lies in the image of `U(gl m)`, where the invariants of `gl m` are
-central. -/
-theorem commute_map_glEmbedding_gelfandInvariant (f : l ↪ m) (g : m ↪ n) (r s : ℕ) :
-    Commute
-      (UniversalEnvelopingAlgebra.map K (glEmbedding K (f.trans g)) (gelfandInvariant K l r))
-      (UniversalEnvelopingAlgebra.map K (glEmbedding K g) (gelfandInvariant K m s)) := by
-  rw [glEmbedding_trans, UniversalEnvelopingAlgebra.map_comp, AlgHom.comp_apply]
-  exact Commute.map (Subalgebra.mem_center_iff.mp (gelfandInvariant_mem_center K m s) _) _
 
 end Embedding
 
@@ -231,7 +177,7 @@ the upper-left `k × k` corner of the generator matrix. -/
 theorem gelfandTsetlinGenerator_eq_trace {k : ℕ} (hk : k ≤ n) (r : ℕ) :
     gelfandTsetlinGenerator K hk r =
       trace ((glGeneratorMatrix K (Fin n)).submatrix (Fin.castLE hk) (Fin.castLE hk) ^ r) :=
-  map_glEmbedding_gelfandInvariant _ r
+  (Fin.castLEEmb hk).map_glEmbedding_gelfandInvariant r
 
 /-- At the top level the Gelfand-Tsetlin generators are the Gelfand invariants of `gl (Fin n)`. -/
 @[simp]
@@ -245,10 +191,8 @@ theorem map_glEmbedding_castSuccEmb_gelfandTsetlinGenerator {k : ℕ} (hk : k �
     UniversalEnvelopingAlgebra.map K (glEmbedding K Fin.castSuccEmb)
         (gelfandTsetlinGenerator K hk r) =
       gelfandTsetlinGenerator K (hk.trans n.le_succ) r := by
-  have hemb : Fin.castLEEmb (hk.trans n.le_succ) = (Fin.castLEEmb hk).trans Fin.castSuccEmb := by
-    ext; simp
-  rw [gelfandTsetlinGenerator_def, gelfandTsetlinGenerator_def, hemb, glEmbedding_trans,
-    UniversalEnvelopingAlgebra.map_comp, AlgHom.comp_apply]
+  rw [gelfandTsetlinGenerator_def, map_glEmbedding_castSuccEmb_castLEEmb,
+    gelfandTsetlinGenerator_def]
 
 /-- A Gelfand-Tsetlin generator at level `k` commutes with the image of `U(gl (Fin k))`. -/
 theorem commute_gelfandTsetlinGenerator_map_glEmbedding {k : ℕ} (hk : k ≤ n) (r : ℕ)
@@ -260,12 +204,9 @@ theorem commute_gelfandTsetlinGenerator_map_glEmbedding {k : ℕ} (hk : k ≤ n)
 /-- **The Gelfand-Tsetlin generators pairwise commute**, across all levels and degrees. -/
 theorem commute_gelfandTsetlinGenerator {k k' : ℕ} (hk : k ≤ n) (hk' : k' ≤ n) (r s : ℕ) :
     Commute (gelfandTsetlinGenerator K hk r) (gelfandTsetlinGenerator K hk' s) := by
-  wlog h : k ≤ k' generalizing k k' r s
-  · exact (this hk' hk s r (le_of_not_ge h)).symm
-  have hemb : Fin.castLEEmb hk = (Fin.castLEEmb h).trans (Fin.castLEEmb hk') := by
-    ext; simp
-  rw [gelfandTsetlinGenerator_def, gelfandTsetlinGenerator_def, hemb]
-  exact commute_map_glEmbedding_gelfandInvariant _ _ r s
+  rw [gelfandTsetlinGenerator_def, gelfandTsetlinGenerator_def]
+  exact commute_map_glEmbedding_castLEEmb_of_mem_center hk hk'
+    (gelfandInvariant_mem_center K (Fin k) r) (gelfandInvariant_mem_center K (Fin k') s)
 
 end Chain
 

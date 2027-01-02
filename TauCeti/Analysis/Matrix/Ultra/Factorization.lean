@@ -21,6 +21,11 @@ matrix over `S` near the identity is a product of an invertible matrix that come
 that comes from `R₂`. This is Cartan's lemma for a covering by two pieces, and it is the step that
 trivializes a glueing datum of free modules after a small change of basis.
 
+The file also has a version of the underlying approximation for two homomorphisms of matrix rings
+and a closed additive submonoid `J`, which removes from a matrix near the identity everything but a
+factor `1 + X` with `X ∈ J`. It is used to bring the matrix of a Frobenius into a form that extends
+to a larger domain.
+
 Matrices carry the elementwise sup norm (`Matrix.Norms.Elementwise`).
 
 ## Main results
@@ -28,6 +33,9 @@ Matrices carry the elementwise sup norm (`Matrix.Norms.Elementwise`).
 * `Matrix.GeneralLinearGroup.exists_map_eq_mul_map`: for two bounded homomorphisms `f, g : A →+* B`
   such that every `y : B` is `f x - g x` with `‖x‖ ≤ C * ‖y‖`, a matrix `F` near the identity
   satisfies `f(h) = F * g(h)` for an invertible matrix `h` over `A`.
+* `Matrix.GeneralLinearGroup.exists_mul_map_eq_map_mul_one_add`: a version for
+  homomorphisms `f, g` of matrix rings and a closed additive submonoid `J` of the matrices over `B`,
+  with `F * g U = f U * (1 + X)` for some `X ∈ J`.
 * `Matrix.GeneralLinearGroup.exists_map_mul_map_eq`: the factorization, with an explicit bound for
   the distance to the identity and for the two factors.
 * `Matrix.GeneralLinearGroup.exists_pos_forall_exists_map_mul_map_eq`: under the hypotheses of the
@@ -35,7 +43,8 @@ Matrices carry the elementwise sup norm (`Matrix.Norms.Elementwise`).
 
 ## References
 
-* K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: Foundations*, Lemma 2.7.2.
+* K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: Foundations*, Lemma 2.7.2 and, for
+  `exists_mul_map_eq_map_mul_one_add`, the proof of Lemma 7.1.2.
 -/
 
 public section
@@ -79,6 +88,34 @@ theorem exists_map_eq_mul_map {A B : Type*} [NormedCommRing A] [IsUltrametricDis
       norm_map_le_mul_norm Y s C.coe_nonneg hsC⟩) hF hF'
   refine ⟨h, hh, Matrix.ext fun i j ↦ ?_⟩
   simpa [Matrix.mul_apply] using congr($hhF i j)
+
+/-- **Matrices near the identity up to a closed submonoid of matrices.** Let `f` and `g` be
+continuous homomorphisms from the ring of square matrices over `A` to the one over `B`, for a
+complete ultrametric normed ring `A` and an ultrametric seminormed ring `B`, not necessarily
+commutative. Let `J` be a closed additive submonoid of the matrices over `B`, and let `κ`,
+`C * ‖F - 1‖` and `M * ‖F - 1‖` be less than one. Suppose that for every `ε ∈ (0, ‖F - 1‖]`, every
+matrix `Y` with `‖Y‖ ≤ ε` is a sum `X + (f V - g V)` up to an error of norm at most `κ * ε`, where
+`X ∈ J`, and where `X` has norm at most `ε`, `V` at most `C * ε`, and `f V` and `g V` at most
+`M * ε`. Then `F * g U = f U * (1 + X)` for an invertible matrix `U` over `A` and some `X ∈ J`,
+where `U - 1` has norm at most `C * ‖F - 1‖`, `f U - 1` and `g U - 1` have norm at most
+`M * ‖F - 1‖`, and `X` has norm at most `‖F - 1‖`.
+
+The homomorphisms need not be given by maps on entries: in the application to Frobenius modules, `g`
+is such a map followed by conjugation with a diagonal matrix. -/
+theorem exists_mul_map_eq_map_mul_one_add {A B : Type*} [NormedRing A] [IsUltrametricDist A]
+    [CompleteSpace A] [SeminormedRing B] [IsUltrametricDist B] {f g : Matrix n n A →+* Matrix n n B}
+    (hf : Continuous f) (hg : Continuous g) {J : AddSubmonoid (Matrix n n B)}
+    (hJ : IsClosed (J : Set (Matrix n n B))) {F : Matrix n n B} {κ : ℝ} {C M : ℝ≥0}
+    (hCF : C * ‖F - 1‖ < 1) (hMF : M * ‖F - 1‖ < 1) (hκ : κ < 1)
+    (hfg : ∀ ε, 0 < ε → ε ≤ ‖F - 1‖ → ∀ Y : Matrix n n B, ‖Y‖ ≤ ε → ∃ X ∈ J, ∃ V : Matrix n n A,
+      ‖X‖ ≤ ε ∧ ‖V‖ ≤ C * ε ∧ ‖f V‖ ≤ M * ε ∧ ‖g V‖ ≤ M * ε ∧ ‖Y - (X + (f V - g V))‖ ≤ κ * ε) :
+    ∃ (U : GL n A), ∃ X ∈ J, F * g U = f U * (1 + X) ∧
+      ‖(U : Matrix n n A) - 1‖ ≤ C * ‖F - 1‖ ∧ ‖f U - 1‖ ≤ M * ‖F - 1‖ ∧
+      ‖g U - 1‖ ≤ M * ‖F - 1‖ ∧ ‖X‖ ≤ ‖F - 1‖ := by
+  let _ : NormedRing (Matrix n n A) := elementwiseNormedRing
+  let _ : SeminormedRing (Matrix n n B) := elementwiseSeminormedRing
+  have : CompleteSpace (Matrix n n A) := Matrix.elementwiseCompleteSpace
+  exact RingHom.exists_units_mul_map_eq_map_mul_one_add hf hg hJ hCF hMF hκ hfg le_rfl
 
 section Factorization
 

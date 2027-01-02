@@ -6,6 +6,7 @@ Authors: Bora Basa
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
+public import TauCeti.MeasureTheory.Integral.EReal.Truncation
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
@@ -18,11 +19,21 @@ import TauCeti.MeasureTheory.Measure.Dirac
 /-!
 # The Riesz gas potential of a measure
 
+`gasPotential` is the extended-real potential computed by lower-truncated integration.
+For a finite source, it agrees with the ordinary convolution when the real representative is
+integrable and, if `0 ≤ s`, the source has no atom at the observation point. Its mass-weighted
+offset gives zero potential for the zero measure and linear scaling with the source
+(`gasPotential_smul`). For an infinite source the offset vanishes, so the construction need not
+agree with an ordinary convolution.
+
 `gasKernelPotential` is the real potential `h(x) = ∫ g_s(x - a) dμ(a)`. It respects point
 sources and scaling, and is additive at points of absolute convergence. For `s < dim E`,
 the potential of a finite measure converges absolutely almost everywhere and is locally
 integrable provided the source has a finite moment of order `-s` when `s < 0` or of some
 positive order when `s = 0`. No moment is needed for `s > 0`.
+
+For `0 < s < dim E`, the integral of the translated kernel over a set of finite Haar measure is
+bounded independently of the pole (`integrableOn_toReal_gasKernel_sub_and_setIntegral_norm_le`).
 
 For a source finite on compact sets, the translated kernel is locally integrable on the
 product of the observation and source spaces.
@@ -40,12 +51,46 @@ public section
 noncomputable section
 
 open MeasureTheory Module Set Metric
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
 section
 variable {E : Type*} [SeminormedAddGroup E]
+
+/-- The extended-real potential `h^μ = g_s ∗ μ`, defined by lower-truncated integration against
+the source measure. For a finite source and an integrable real representative of the kernel, this
+is the usual convolution at `x` provided `0 ≤ s → μ {x} = 0`. For an infinite source,
+the total-mass offset vanishes because `(μ Set.univ).toReal = 0`, so this construction need not
+agree with an ordinary convolution. -/
+def gasPotential [MeasurableSpace E]
+    (s : ℝ) (μ : Measure E) (x : E) : EReal :=
+  truncatedIntegral (fun y ↦ gasKernel s (x - y)) μ
+
+/-- Evaluate the gas potential as a lower-truncated integral. -/
+theorem gasPotential_apply [MeasurableSpace E]
+    (s : ℝ) (μ : Measure E) (x : E) :
+    gasPotential s μ x = truncatedIntegral (fun y ↦ gasKernel s (x - y)) μ := (rfl)
+
+/-- The zero measure has zero gas potential. -/
+@[simp]
+theorem gasPotential_zero_measure [MeasurableSpace E]
+    (s : ℝ) (x : E) : gasPotential s (0 : Measure E) x = 0 := by
+  rw [gasPotential_apply, truncatedIntegral_zero_measure]
+
+/-- Scaling a source measure scales its gas potential. -/
+@[simp]
+theorem gasPotential_smul [MeasurableSpace E]
+    (s : ℝ) (μ : Measure E) (c : ℝ≥0) (x : E) :
+    gasPotential s (c • μ) x = ((c : ℝ) : EReal) * gasPotential s μ x := by
+  rw [gasPotential_apply, gasPotential_apply, truncatedIntegral_smul_measure]
+
+/-- The potential of a point source is the translated extended-real kernel. -/
+@[simp]
+theorem gasPotential_dirac [MeasurableSpace E] [MeasurableSingletonClass E]
+    (s : ℝ) (a x : E) :
+    gasPotential s (Measure.dirac a) x = gasKernel s (x - a) := by
+  rw [gasPotential_apply, truncatedIntegral_dirac]
 
 /-- The real potential `x ↦ ∫ g_s(x - a) dμ(a)`, integrating the real representative of the
 kernel. For `0 ≤ s` the kernel contributes zero at its pole, even at atoms of the source.
@@ -56,6 +101,21 @@ def gasKernelPotential [MeasurableSpace E] (s : ℝ) (μ : Measure E) (x : E) : 
 /-- Evaluate the potential by integrating the real representative. -/
 theorem gasKernelPotential_apply [MeasurableSpace E] (s : ℝ) (μ : Measure E) (x : E) :
     gasKernelPotential s μ x = ∫ a, (gasKernel s (x - a)).toReal ∂μ := (rfl)
+
+/-- For a finite source, an integrable real representative makes the extended-real potential agree
+with the real Bochner potential. Absence of an atom at `x` is required only when `0 ≤ s`. -/
+theorem gasPotential_eq_coe_gasKernelPotential [MeasurableSpace E]
+    (s : ℝ) (μ : Measure E) [IsFiniteMeasure μ] (x : E)
+    (hint : Integrable (fun a ↦ (gasKernel s (x - a)).toReal) μ)
+    (hx : 0 ≤ s → μ {x} = 0) :
+    gasPotential s μ x = (gasKernelPotential s μ x : EReal) := by
+  rw [gasPotential_apply, gasKernelPotential_apply]
+  apply truncatedIntegral_eq_integral hint
+  rcases lt_or_ge s 0 with hs | hs
+  · exact Filter.Eventually.of_forall fun a ↦ by
+      rw [gasKernel_of_neg hs, EReal.toReal_coe]
+  · filter_upwards [measure_eq_zero_iff_ae_notMem.mp (hx hs)] with a ha
+    exact (coe_toReal_gasKernel s (sub_ne_zero.mpr (Ne.symm ha))).symm
 
 /-- The potential of a point source is the translated kernel. -/
 @[simp] theorem gasKernelPotential_dirac [MeasurableSpace E] [MeasurableSingletonClass E]
@@ -129,6 +189,41 @@ theorem locallyIntegrable_toReal_gasKernel (hs : s < (finrank ℝ E : ℝ)) :
   simp_rw [toReal_gasKernel_of_ne_zero hs0]
   simpa only [zero_sub, norm_neg, div_eq_inv_mul, Pi.smul_def, smul_eq_mul] using
     (locallyIntegrable_norm_sub_rpow (mu := ρ) (neg_lt_neg hs) (0 : E)).smul s⁻¹
+
+/-- **Uniform bound for the translated kernel.** For `0 < s < d` with `d = dim E`, and a set `A`
+of finite Haar measure, the kernel with pole `a` is integrable on `A`, and its absolute integral
+there is at most `(d * ρ.real (ball 0 1) / (d - s) + ρ.real A) / s`. The bound does not depend on
+the pole. -/
+theorem integrableOn_toReal_gasKernel_sub_and_setIntegral_norm_le (hs : 0 < s)
+    (hsd : s < (finrank ℝ E : ℝ)) {A : Set E} (hA : ρ A ≠ ∞) (a : E) :
+    IntegrableOn (fun x ↦ (gasKernel s (x - a)).toReal) A ρ ∧
+      ∫ x in A, ‖(gasKernel s (x - a)).toReal‖ ∂ρ ≤
+        ((finrank ℝ E : ℝ) * ρ.real (ball (0 : E) 1) / (finrank ℝ E - s) + ρ.real A) / s := by
+  wlog hAm : MeasurableSet A generalizing A
+  · have h := this (A := toMeasurable ρ A) (by rwa [measure_toMeasurable])
+      (measurableSet_toMeasurable ρ A)
+    rwa [IntegrableOn, Measure.restrict_toMeasurable hA, measureReal_def ρ (toMeasurable ρ A),
+      measure_toMeasurable, ← measureReal_def] at h
+  let χ : E → ℝ := A.indicator (fun _ ↦ 1)
+  have hχ : Integrable χ ρ := (integrable_indicator_iff hAm).mpr (integrableOn_const hA)
+  have hχle : ∀ᵐ x ∂ρ, ‖χ x‖ ≤ 1 := ae_of_all _ fun _ ↦
+    (norm_indicator_le_norm_self ..).trans_eq (norm_one (α := ℝ))
+  have hχA : ∫ x, ‖χ x‖ ∂ρ = ρ.real A := by
+    simp [χ, norm_indicator_eq_indicator_norm, integral_indicator hAm]
+  have h := integrable_norm_sub_rpow_mul_norm_and_integral_le hχ hχle
+    (neg_nonpos.mpr hs.le) (neg_lt_neg hsd) a
+  have hcut (x : E) : ‖a - x‖ ^ (-s) * ‖χ x‖ =
+      A.indicator (fun y ↦ ‖y - a‖ ^ (-s)) x := by
+    by_cases hx : x ∈ A <;> simp [χ, hx, norm_sub_rev a x]
+  simp only [hcut] at h
+  rw [integrable_indicator_iff hAm, integral_indicator hAm, hχA] at h
+  have hn (x : E) : ‖(gasKernel s (x - a)).toReal‖ = ‖x - a‖ ^ (-s) / s := by
+    rw [toReal_gasKernel_of_ne_zero hs.ne', Real.norm_of_nonneg (by positivity)]
+  refine ⟨by simpa only [IntegrableOn, toReal_gasKernel_of_ne_zero hs.ne'] using
+    h.1.div_const s, ?_⟩
+  simp_rw [hn]
+  rw [integral_div]
+  simpa only [sub_eq_add_neg, one_mul] using div_le_div_of_nonneg_right h.2 hs.le
 
 /-- The translated kernel is locally integrable on the product of Haar measure and
 any source measure finite on compact sets, including a second Haar measure. -/

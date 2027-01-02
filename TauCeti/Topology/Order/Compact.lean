@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Periodic
-public import Mathlib.Topology.Algebra.Support
-public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
 # Boundary extrema on compact sets
@@ -32,6 +31,9 @@ point is moved into `K` by a period of the function
 (`IsCompact.exists_forall_ge_of_forall_exists_add_mem_periodic`). This applies to a continuous
 function on `ℂ` periodic under a lattice, with `K` a closed fundamental parallelogram.
 
+A function continuous on a compact set and less than `c` on it is less than some `b < c` there,
+which may be chosen above any given `a < c` (`IsCompact.exists_mem_Ioo_forall_lt`).
+
 A function continuous on an open set containing the product `K × S` of two compact sets and
 strictly above `a` on it stays strictly above some `b > a` on a whole tube `U × S` around it
 (`IsCompact.exists_isOpen_forall_lt_of_forall_lt`): a minimum over the compact product separates
@@ -49,6 +51,13 @@ In a nonempty compact linear order whose closed rays are closed, every set, incl
 set, has a least upper bound (`TauCeti.exists_isLUB_of_compactSpace`), the least element of its
 closed set of upper bounds.
 
+A compact topology on a linear order that is finer than the order topology is equal to it
+(`TauCeti.orderTopology_of_le_preorderTopology`), since the order topology is Hausdorff.
+
+An order-connected subset of a preorder whose closed intervals are compact also has compact closed
+intervals (`Set.OrdConnected.compactIccSpace`), since its closed intervals are those of the ambient
+order between its points.
+
 A curve on a closed ray `(-∞, T]` or `[T, ∞)` with a limit at the open end traces, together with
 that limit, a compact set (`ContinuousOn.isCompact_insert_image_Iic`,
 `ContinuousOn.isCompact_insert_image_Ici`).
@@ -57,6 +66,14 @@ that limit, a compact set (`ContinuousOn.isCompact_insert_image_Iic`,
 public section
 
 open Filter Set Topology
+
+/-- If the closed intervals of a preorder `X` are compact, so are those of an order-connected subset
+of `X`. -/
+instance Set.OrdConnected.compactIccSpace {X : Type*} [TopologicalSpace X] [Preorder X]
+    [CompactIccSpace X] {s : Set X} [s.OrdConnected] : CompactIccSpace s where
+  isCompact_Icc {a b} := by
+    rw [Subtype.isCompact_iff, image_subtypeVal_Icc]
+    exact isCompact_Icc
 
 /-- If every interior point of a compact set is forbidden from being a local maximum, then a
 continuous function on the compact set has a maximum point on the frontier. -/
@@ -151,6 +168,20 @@ theorem IsCompact.exists_forall_le_of_finite_continuousOn {X ι α : Type*} [Top
     ∃ M, ∀ x ∈ K, ∀ i, f i x ≤ M := by
   obtain ⟨M, hM⟩ := (isCompact_iUnion fun i ↦ hK.image_of_continuousOn (hf i)).bddAbove
   exact ⟨M, fun x hx i ↦ hM (mem_iUnion.2 ⟨i, mem_image_of_mem (f i) hx⟩)⟩
+
+/-- A function continuous on a compact set `K` and less than `c` on it is less than some `b < c`
+there, and `b` may be chosen above any `a < c`. -/
+theorem IsCompact.exists_mem_Ioo_forall_lt {X α : Type*} [TopologicalSpace X] [LinearOrder α]
+    [TopologicalSpace α] [ClosedIciTopology α] [DenselyOrdered α] {K : Set X} (hK : IsCompact K)
+    {f : X → α} (hf : ContinuousOn f K) {a c : α} (hac : a < c) (hlt : ∀ x ∈ K, f x < c) :
+    ∃ b ∈ Ioo a c, ∀ x ∈ K, f x < b := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · obtain ⟨b, hb⟩ := exists_between hac
+    exact ⟨b, hb, by simp⟩
+  obtain ⟨x, hx, hmax⟩ := hK.exists_isMaxOn hne hf
+  obtain ⟨b, hb, hbc⟩ := exists_between (max_lt hac (hlt x hx))
+  exact ⟨b, ⟨(le_max_left _ _).trans_lt hb, hbc⟩, fun y hy ↦
+    (isMaxOn_iff.1 hmax y hy).trans_lt ((le_max_right _ _).trans_lt hb)⟩
 
 /-- **The tube lemma for a strict lower bound.** If `f` is continuous on an open set `D` and
 `a < f` on `K × S ⊆ D`, for compact `K` and `S`, there are an open set `U ⊇ K` and `b > a` such
@@ -254,5 +285,16 @@ theorem exists_isLUB_of_compactSpace {α : Type*} [TopologicalSpace α] [LinearO
     rw [show upperBounds s = ⋂ a ∈ s, Ici a by ext; simp [upperBounds]]
     exact isClosed_biInter fun _ _ ↦ isClosed_Ici
   exact hc.isCompact.exists_isLeast ⟨t, fun a _ ↦ ht.2 (mem_univ a)⟩
+
+/-- If the topology of a compact space with a linear order is finer than the order topology, then it
+is the order topology. -/
+theorem orderTopology_of_le_preorderTopology {α : Type*} [t : TopologicalSpace α] [LinearOrder α]
+    [CompactSpace α] (h : t ≤ Preorder.topology α) : OrderTopology α := by
+  -- The identity is a continuous bijection from a compact space to a Hausdorff space.
+  let _ : @OrderTopology α (Preorder.topology α) _ :=
+    @OrderTopology.mk _ (Preorder.topology α) _ rfl
+  exact ⟨h.antisymm <| continuous_id_iff_le.1 <|
+    @Continuous.continuous_symm_of_equiv_compact_to_t2 _ _ t (Preorder.topology α) _ _ (.refl α)
+      (continuous_id_of_le h)⟩
 
 end TauCeti

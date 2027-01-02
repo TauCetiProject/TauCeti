@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Product.Properties
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 import TauCeti.Algebra.AlgebraicGroup.Solvable.NormalProduct
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Characteristic
 
 /-!
 # The radical is contained in every Borel subgroup
@@ -76,6 +77,8 @@ and the identity subgroup.
   over an arbitrary field is exactly the solvable radical.
 * `TauCeti.HopfIdeal.IsBorel.eq_bot_of_solvableRadicalDefiningIdeal_eq_bot`: if the solvable
   radical is the whole group, every Borel subgroup over the ground field is the whole group.
+* `TauCeti.HopfIdeal.isBorel_bot_iff`: the whole group is a Borel subgroup of itself exactly when it
+  is smooth, geometrically connected and geometrically solvable.
 * `TauCeti.semisimpleCommHopfAlgProperty_of_isBorelOverAlgClosed_eq_augmentation`: a smooth
   geometrically connected affine group with a trivial geometric Borel subgroup is semisimple.
 
@@ -313,6 +316,28 @@ theorem eq_bot_of_solvableRadicalDefiningIdeal_eq_bot
 end HopfIdeal.IsBorel
 
 variable {k : Type u} [Field k]
+
+/-- **The whole group is a Borel subgroup of itself exactly when it is smooth, geometrically
+connected and geometrically solvable.** The whole group is cut out by the zero Hopf ideal. -/
+theorem HopfIdeal.isBorel_bot_iff {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] :
+    IsBorel k H ⊥ ↔ smoothCommHopfAlgProperty k H ∧
+      geometricallyConnectedCommHopfAlgProperty k H ∧
+        geometricallySolvablePointsCommHopfAlgProperty k H := by
+  let G : FiniteTypeCommHopfAlgCat.{u, u} k :=
+    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
+  rw [smoothCommHopfAlgProperty_iff]
+  constructor
+  · intro h
+    obtain ⟨hconn, hsm, hsolv⟩ := (isSolvableRadicalCandidate_bot_iff G).mp
+      (h.isBorelCandidate.isSolvableRadicalCandidate_of_isNormal isNormal_bot)
+    exact ⟨hsm, hconn, hsolv⟩
+  · rintro ⟨hsm, hconn, hsolv⟩
+    have hK := ((isSolvableRadicalCandidate_bot_iff G).mpr
+      ⟨hconn, hsm, hsolv⟩).isBorelCandidate.baseChange (K := AlgebraicClosure k)
+    refine (isBorel_iff_isBorelOverAlgClosed_baseChange k H ⊥).mpr
+      ((isBorelOverAlgClosed_iff _ _ _).mpr ⟨inferInstance, hK, fun J _ _ ↦ ?_⟩)
+    rw [CommHopfAlgCat.baseChangeHopfIdeal_bot]
+    exact bot_le
 
 /-- **A smooth geometrically connected affine group with a trivial geometric Borel subgroup is
 semisimple.**

@@ -212,8 +212,8 @@ private theorem chartSobolevInclusion_comp_rpow_smul_chartSobolevExpansionResolv
               ((ψ₁ i).contDiff.smul contDiff_const))).comp
                 (expansionRightNormalizedResolventParametrix (p i) (hp i) (b i) K)).eval
                   (-(t : ℂ)⁻¹)))
-          (fun i ↦ (hasCompactSpatialSupport_eval_ofSymbol_ofSpatial_comp (ψ₁ i).contDiff
-            (ψ₁ i).hasCompactSupport _ _).inclusion (by norm_num)) 0 ∘L
+          (fun i ↦ ((hasCompactSpatialSupport_ofSymbol_ofSpatial_comp (ψ₁ i).contDiff
+            (ψ₁ i).hasCompactSupport _).eval _).inclusion (by norm_num)) 0 ∘L
         ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm :
           Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ 0)) := by
   have hG := chartSobolevInclusion_comp_chartSobolevExpansionResolventParametrix he φ ψ₁ θ hp b K

@@ -42,6 +42,9 @@ evaluation at `1`, and its kernel is the suspension.
 * `TauCeti.CStarSuspension.symmEquiv` and `TauCeti.CStarSuspension.equivReal`: the orientation
   reversal `t ↦ 1 - t` and the `⋆`-isomorphism `CStarSuspension A ≃⋆ₐ[𝕜] C₀(ℝ, A)` through
   `t ↦ tan(π(t - 1/2))`.
+* `TauCeti.CStarSuspension.doubleEquivComplex`: the `⋆`-isomorphism
+  `CStarSuspension (CStarSuspension A) ≃⋆ₐ[𝕜] C₀(ℂ, A)` through
+  `(s, t) ↦ tan(π(s - 1/2)) + i tan(π(t - 1/2))`, with `s` the variable of the outer suspension.
 * `TauCeti.CStarSuspension.reparam`: the reparametrization `f ↦ f ∘ γ` along a continuous map
   `γ : unitInterval → unitInterval` sending `0` and `1` to endpoints, a `⋆`-endomorphism.
 
@@ -370,6 +373,37 @@ noncomputable def equivReal : CStarSuspension A ≃⋆ₐ[𝕜] C₀(ℝ, A) :=
 
 end EquivReal
 
+section DoubleEquivComplex
+
+variable {𝕜 A : Type*} [CommSemiring 𝕜] [NonUnitalNormedRing A] [StarRing A] [NormedStarGroup A]
+  [Module 𝕜 A] [ContinuousConstSMul 𝕜 A]
+
+variable (𝕜 A) in
+/-- **The double suspension as functions on the plane**: the `⋆`-isomorphism `S²A ≃ C₀(ℂ, A)`
+given by the coordinate `z = tan(π(s - 1/2)) + i tan(π(t - 1/2))`, where `s` is the variable of the
+outer suspension and `t` that of the inner one. The order of the two coordinates fixes the
+orientation of the plane. -/
+noncomputable def doubleEquivComplex : CStarSuspension (CStarSuspension A) ≃⋆ₐ[𝕜] C₀(ℂ, A) :=
+  (ZeroAtInftyContinuousMap.uncurryStarAlgEquiv 𝕜 (Ioo (0 : ℝ) 1) (Ioo (0 : ℝ) 1) A).trans
+    (ZeroAtInftyContinuousMap.congrLeftStarAlgEquiv 𝕜 A iooProdHomeomorphComplex)
+
+/-- The function on the plane attached to an element of the double suspension. -/
+@[simp]
+theorem doubleEquivComplex_apply (f : CStarSuspension (CStarSuspension A)) (z : ℂ) :
+    doubleEquivComplex 𝕜 A f z =
+      f (iooZeroOneHomeomorphReal.symm z.re) (iooZeroOneHomeomorphReal.symm z.im) := by
+  simp [doubleEquivComplex]
+
+/-- The element of the double suspension attached to a function on the plane. -/
+@[simp]
+theorem doubleEquivComplex_symm_apply (f : C₀(ℂ, A)) (s t : Ioo (0 : ℝ) 1) :
+    (doubleEquivComplex 𝕜 A).symm f s t =
+      f ⟨iooZeroOneHomeomorphReal s, iooZeroOneHomeomorphReal t⟩ := by
+  rw [← iooProdHomeomorphComplex_apply (s, t)]
+  simp [doubleEquivComplex, -iooProdHomeomorphComplex_apply]
+
+end DoubleEquivComplex
+
 section Basic
 
 variable {A B C : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
@@ -509,6 +543,12 @@ theorem mem_range_toUnitIntervalMap_iff {g : C(I, A)} :
 /-- The suspension of a `⋆`-homomorphism `φ : A →⋆ₙₐ[ℂ] B`, acting pointwise. -/
 def map (φ : A →⋆ₙₐ[ℂ] B) : CStarSuspension A →⋆ₙₐ[ℂ] CStarSuspension B :=
   ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom (Ioo (0 : ℝ) 1) φ (map_continuous φ)
+
+/-- `CStarSuspension.map φ` is postcomposition with `φ` on `C₀((0, 1), A)`. -/
+theorem map_eq_compLeftNonUnitalStarAlgHom (φ : A →⋆ₙₐ[ℂ] B) :
+    map φ = ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom (Ioo (0 : ℝ) 1) φ
+      (map_continuous φ) := by
+  rw [map]
 
 @[simp] theorem map_apply (φ : A →⋆ₙₐ[ℂ] B) (f : CStarSuspension A) (t : Ioo (0 : ℝ) 1) :
     map φ f t = φ (f t) :=

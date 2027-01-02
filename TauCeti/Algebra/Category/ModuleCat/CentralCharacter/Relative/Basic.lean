@@ -233,6 +233,17 @@ theorem relativeDiscreteCentralCharacterModules_iff (M : ModuleCat.{w} (R ⊗[k]
       relativeDiscreteModules k Λ R M ∧ relativeCentralCharacterModules χ M :=
   Iff.rfl
 
+/-- The discrete modules with a relative strict character are discrete. -/
+theorem relativeDiscreteCentralCharacterModules_le_relativeDiscreteModules :
+    relativeDiscreteCentralCharacterModules.{w} χ ≤ relativeDiscreteModules k Λ R :=
+  fun M hM ↦ ((relativeDiscreteCentralCharacterModules_iff χ M).1 hM).1
+
+/-- The inclusion of the fiber of a relative strict character into the discrete modules. -/
+abbrev relativeDiscreteCentralCharacterModulesInclusion :
+    (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory ⥤
+      (relativeDiscreteModules.{w} k Λ R).FullSubcategory :=
+  ObjectProperty.ιOfLE (relativeDiscreteCentralCharacterModules_le_relativeDiscreteModules χ)
+
 /-- **Relative characters of discrete modules can be checked on topological generators.** For a
 character `χ` continuous for the discrete topology on `R`, the center acts on a relatively discrete
 module through `χ` as soon as the elements of a set generating a dense subalgebra of the center

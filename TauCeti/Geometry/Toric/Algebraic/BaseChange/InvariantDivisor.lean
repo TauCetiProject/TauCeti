@@ -163,10 +163,8 @@ theorem rayGenericPoint_mem_range_affineChartι_iff (ρ : Φ.Ray) (σ : Φ.cones
   by_contra hle
   have hτ := Φ.inf_isFaceOf_left ρ.toCone.property σ.property
   -- The generator `v` of `ρ` is not in `σ`, so it is not in the face `ρ ⊓ σ` of `ρ`.
-  have hv : i ρ.primitiveGenerator ∉ ρ.toCone.val ⊓ σ.val := fun hv ↦ hle <| by
-    refine Subtype.coe_le_coe.mp ?_
-    rw [Ray.toCone_eq_hull_primitiveGenerator ρ]
-    exact Submodule.span_le.mpr (Set.singleton_subset_iff.mpr (inf_le_right (a := ρ.toCone.val) hv))
+  have hv : i ρ.primitiveGenerator ∉ ρ.toCone.val ⊓ σ.val := fun hv ↦
+    hle <| Subtype.coe_le_coe.mp <| (ρ.primitiveGenerator_mem_iff σ.val).1 hv.2
   obtain ⟨a, ha⟩ := exists_apply_primitiveGenerator_eq_one Φ.lattice
     (Φ.isToricCone ρ.toCone.property) (Ray.toPointedCone_toToricRay Φ ρ ρ.toCone le_rfl)
   rw [Ray.primitiveGenerator_toToricRay] at ha

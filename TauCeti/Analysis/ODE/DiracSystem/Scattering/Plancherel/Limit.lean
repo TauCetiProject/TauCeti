@@ -10,7 +10,7 @@ import TauCeti.Analysis.ODE.DiracSystem.Scattering.HighFrequency
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Measure
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions

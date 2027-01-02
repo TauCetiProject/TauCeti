@@ -62,6 +62,8 @@ Kolmogorov extension.
 * `TauCeti.Probability.measurePreserving_toLp_pi_gaussianReal` and
   `TauCeti.Probability.measurePreserving_ofLp_stdGaussian`: the coordinate maps between `ι → ℝ` and
   `EuclideanSpace ℝ ι` preserve the standard Gaussian laws.
+  `TauCeti.Probability.measurePreserving_toLp_prod_gaussianReal` is the planar version for pairs.
+* `TauCeti.Probability.measurePreserving_eval_stdGaussian`: each coordinate is standard Gaussian.
 * `TauCeti.Probability.multivariateGaussian_zero_eq_map_stdGaussian_sqrt` writes the centred law as
   an image
   of the standard Gaussian.
@@ -324,6 +326,24 @@ theorem measurePreserving_ofLp_stdGaussian [Fintype ι] :
     MeasurePreserving (WithLp.ofLp : EuclideanSpace ℝ ι → ι → ℝ)
       (stdGaussian (EuclideanSpace ℝ ι)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
   measurePreserving_toLp_pi_gaussianReal.symm (MeasurableEquiv.toLp 2 (ι → ℝ))
+
+/-- A coordinate of a standard Gaussian vector is a standard Gaussian variable. -/
+theorem measurePreserving_eval_stdGaussian [Fintype ι] (i : ι) :
+    MeasurePreserving (fun x : EuclideanSpace ℝ ι ↦ x i) (stdGaussian (EuclideanSpace ℝ ι))
+      (gaussianReal 0 1) :=
+  (measurePreserving_eval (fun _ ↦ gaussianReal 0 1) i).comp measurePreserving_ofLp_stdGaussian
+
+/-- Sending a pair of independent standard normal variables to its Euclidean coordinate
+vector gives the standard Gaussian in the plane. -/
+theorem measurePreserving_toLp_prod_gaussianReal :
+    MeasurePreserving (fun p : ℝ × ℝ ↦ !₂[p.1, p.2])
+      ((gaussianReal 0 1).prod (gaussianReal 0 1)) (stdGaussian _) := by
+  have hp := (measurePreserving_toLp_pi_gaussianReal (ι := Fin 2)).comp
+    ((measurePreserving_finTwoArrow (gaussianReal 0 1)).symm MeasurableEquiv.finTwoArrow)
+  convert hp using 1
+  funext p
+  ext i
+  fin_cases i <;> simp
 
 /-- A multivariate Gaussian is the affine image of independent standard real Gaussians
 under the square root of its covariance parameter. This includes singular and invalid parameters. -/

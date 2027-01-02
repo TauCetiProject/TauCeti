@@ -26,15 +26,13 @@ example (he : IsNormalizedExcursion e P) (hindep : iIndepFun b P')
     (hb : ∀ i, IsBrownianBridge (b i) P') :
     IdentDistrib e (fun ω ↦ (⟨fun s ↦ ‖(WithLp.toLp 2 fun i ↦ b i ω s : EuclideanSpace ℝ (Fin 3))‖,
       by fun_prop⟩ : C(I, ℝ))) P P' :=
-  have h := hindep.isNormalizedExcursion_norm_brownianBridge hb
-  ⟨he.aemeasurable, h.aemeasurable, he.map_eq h he.aemeasurable h.aemeasurable⟩
+  (hindep.isNormalizedExcursion_norm_brownianBridge hb).iff_identDistrib.1 he
 
 /-- At each time `s` of `[0, 1]`, a normalized excursion has the law of the Euclidean norm of the
 values at `s` of three independent Brownian bridges. -/
 example (he : IsNormalizedExcursion e P) (hindep : iIndepFun b P')
     (hb : ∀ i, IsBrownianBridge (b i) P') (s : I) :
     IdentDistrib (fun ω ↦ e ω s)
-      (fun ω ↦ ‖(WithLp.toLp 2 fun i ↦ b i ω s : EuclideanSpace ℝ (Fin 3))‖) P P' := by
-  have h := hindep.isNormalizedExcursion_norm_brownianBridge hb
-  exact (IdentDistrib.mk he.aemeasurable h.aemeasurable
-    (he.map_eq h he.aemeasurable h.aemeasurable)).comp (ContinuousMap.measurable_eval s)
+      (fun ω ↦ ‖(WithLp.toLp 2 fun i ↦ b i ω s : EuclideanSpace ℝ (Fin 3))‖) P P' :=
+  ((hindep.isNormalizedExcursion_norm_brownianBridge hb).iff_identDistrib.1 he).comp
+    (ContinuousMap.measurable_eval s)

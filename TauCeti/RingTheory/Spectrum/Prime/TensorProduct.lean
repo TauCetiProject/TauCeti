@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.TensorProduct.Nontrivial
+import TauCeti.RingTheory.TensorProduct.Augmentation
 import TauCeti.RingTheory.TensorProduct.Basic
 import TauCeti.Topology.Constructions.Basic
 
@@ -23,6 +24,9 @@ the nontrivial tensor product of the two residue fields over their common base r
 For an `R`-algebra `A` with an augmentation `ε : A →ₐ[R] R` and a field `L` over `R`, the fibre of
 `Spec (A ⊗[R] L) → Spec A` over the kernel of `ε` has at most one point, the kernel of the induced
 augmentation `A ⊗[R] L → L` (`PrimeSpectrum.asIdeal_eq_ker_tensorProduct_of_comap_eq_ker`).
+
+For an `R`-algebra `S`, the spectrum of a base change `A ⊗[S] (S ⊗[R] B)` is connected exactly when
+that of `A ⊗[R] B` is (`PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff`).
 
 If `Spec (P ⊗[R] A) → Spec P` is a topological quotient map, then so is its base change to a closed
 subscheme `Spec B` of `Spec P`
@@ -91,18 +95,25 @@ theorem asIdeal_eq_ker_tensorProduct_of_comap_eq_ker
   have hsurj : Function.Surjective φ := fun l ↦ ⟨1 ⊗ₜ l, by simp [φ]⟩
   have hmax : (RingHom.ker (φ : A ⊗[R] L →+* L)).IsMaximal :=
     RingHom.ker_isMaximal_of_surjective (φ : A ⊗[R] L →+* L) hsurj
-  have hε : Function.Surjective ε := fun c ↦ ⟨algebraMap R A c, ε.commutes c⟩
   -- The kernel of `φ` is that of `ε ⊗ id`, which the kernel of `ε` generates.
   have hker : RingHom.ker (φ : A ⊗[R] L →+* L) = (RingHom.ker (ε : A →+* R)).map
-      (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] L) := by
-    refine Eq.trans ?_ (Algebra.TensorProduct.rTensor_ker ε hε)
-    ext z
-    simp [φ, RingHom.mem_ker]
+      (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[R] L) :=
+    ε.ker_lid_comp_map_id_eq_map
   refine (hmax.eq_of_le y.isPrime.ne_top ?_).symm
   rw [hker, Ideal.map_le_iff_le_comap, ← hy]
   intro a ha
   -- Both `algebraMap A (A ⊗[R] L)` and `includeLeftRingHom` send `a` to `a ⊗ₜ 1`.
   simpa [Ideal.mem_comap] using ha
+
+/-- **Connectedness does not depend on the base ring of a fibre**: for an `R`-algebra `S` and an
+`S`-algebra `A`, the spectrum of `A ⊗[S] (S ⊗[R] B)` is connected exactly when that of `A ⊗[R] B`
+is. -/
+theorem connectedSpace_tensorProduct_tensorProduct_iff {R S A B : Type*} [CommSemiring R]
+    [CommSemiring S] [CommSemiring A] [CommSemiring B] [Algebra R S] [Algebra R A] [Algebra R B]
+    [Algebra S A] [IsScalarTower R S A] :
+    ConnectedSpace (PrimeSpectrum (A ⊗[S] (S ⊗[R] B))) ↔
+      ConnectedSpace (PrimeSpectrum (A ⊗[R] B)) :=
+  (homeomorphOfRingEquiv (cancelBaseChange R S A A B).toRingEquiv).connectedSpace_iff
 
 end PrimeSpectrum
 
@@ -137,10 +148,7 @@ theorem AlgHom.isQuotientMap_comap_algebraMap_tensorProduct_of_surjective {R A P
       (range_comap_of_surjective _ (π : P ⊗[R] A →+* B ⊗[R] A) hπ).ge hker
     obtain ⟨y, rfl⟩ := hrange
     exact ⟨y, comap_injective_of_surjective _ hf ((hcomm y).symm.trans hx), rfl⟩
-  have hsurj : Function.Surjective (comap (algebraMap B (B ⊗[R] A))) := fun b ↦ by
-    obtain ⟨x, hx⟩ := hP.surjective (comap f b)
-    exact (hcart hx).imp fun _ ↦ And.left
-  exact hP.of_comp_eq_comp (continuous_comap _) hsurj
+  exact hP.of_comp_eq_comp (continuous_comap _)
     (isClosedEmbedding_comap_of_surjective _ _ hπ).isClosedMap (continuous_comap (f : P →+* B))
     (comap_injective_of_surjective _ hf) (funext hcomm)
     fun _ ⟨_, hb⟩ ↦ (hcart hb.symm).imp fun _ ↦ And.right

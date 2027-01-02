@@ -53,6 +53,9 @@ is the finite part of He's factorization of a shrunken element of the Iwahori–
   `t⁻¹` are inversions of `v`.
 * `RootPairing.Base.StabilizerFactorization.length_add_length`: **the lengths of `v t` and `t⁻¹ z`
   add up to that of `w`**.
+* `RootPairing.Base.StabilizerFactorization.right_inv_mul_transport_smul_dominantWeight` and
+  `RootPairing.Base.StabilizerFactorization.length_mul_right_inv_mul_transport_add_length`: the
+  element `τ = z⁻¹ t` carries `γ` to `x + w⁻¹ c`, and `ℓ(w τ) + ℓ(τ) = ℓ(w)`.
 
 ## References
 
@@ -132,6 +135,12 @@ theorem right_smul (F : b.StabilizerFactorization w x c) : F.right • x = x :=
 theorem left_mul_transport_mul (F : b.StabilizerFactorization w x c) :
     F.left * F.transport * (F.transport⁻¹ * F.right) = w := by
   rw [mul_assoc, mul_inv_cancel_left, F.left_mul_right]
+
+/-- The element `z⁻¹ t` carries `γ` to `x + w⁻¹ c`, because `z` fixes `x`. -/
+theorem right_inv_mul_transport_smul_dominantWeight (F : b.StabilizerFactorization w x c) :
+    (F.right⁻¹ * F.transport) • F.dominantWeight = x + w⁻¹ • c := by
+  rw [mul_smul, transport_smul_dominantWeight, weight_def, smul_add,
+    inv_smul_eq_iff.2 F.right_smul.symm, smul_smul, ← mul_inv_rev, F.left_mul_right]
 
 /-- The coroot of `α` takes the value `⟨x, α^∨⟩ + ⟨c, (v α)^∨⟩` on `β`. -/
 theorem coroot'_weight (F : b.StabilizerFactorization w x c) (i : ι) :
@@ -264,6 +273,17 @@ theorem length_add_length
     F.right_mem
   rw [F.left_mul_right] at h₃
   omega
+
+/-- **Right multiplication of `w` by `z⁻¹ t` cancels exactly the length of `z⁻¹ t`**, for dominant
+`x` and `c`. -/
+theorem length_mul_right_inv_mul_transport_add_length (F : b.StabilizerFactorization w x c)
+    (hx : x ∈ dominantChamber P b) (hc : c ∈ dominantChamber P b) :
+    (weylCoxeterSystem P b).length (w * (F.right⁻¹ * F.transport)) +
+        (weylCoxeterSystem P b).length (F.right⁻¹ * F.transport) =
+      (weylCoxeterSystem P b).length w := by
+  have h := F.length_add_length hx hc
+  rw [← CoxeterSystem.length_inv, mul_inv_rev, inv_inv] at h
+  rw [← mul_assoc, ← eq_mul_inv_of_mul_eq F.left_mul_right, add_comm, h]
 
 end StabilizerFactorization
 

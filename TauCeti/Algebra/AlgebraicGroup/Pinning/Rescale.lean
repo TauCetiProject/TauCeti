@@ -212,10 +212,10 @@ theorem comapOfIso_rescale {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
       rw [comapOfIso_rootVector, rescale_rootVector, rescale_rootVector, comapOfIso_rootVector,
         Units.smul_def, Units.smul_def, map_smul]
 
-/-- **Rescaling commutes with base change** along an injective map `R → S` to a ring with
+/-- **Rescaling commutes with base change** along any map `R → S` to a ring with
 connected spectrum: the base change of a rescaled pinning is the base-changed pinning, rescaled by
 the images in `S` of the units. -/
-theorem baseChange_rescale (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S]
+theorem baseChange_rescale (S : Type u) [CommRing S] [Algebra R S]
     [ConnectedSpace (PrimeSpectrum S)] (P : Pinning R H r)
     (c : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ) :
     (P.rescale c).baseChange S =

@@ -93,6 +93,9 @@ import TauCeti.Data.Set.PowersetCard
 * `Finset.symmDiff_singleton`: the symmetric difference with `{a}` removes or inserts `a`. By
   `Finset.apply_symmDiff_singleton_eq_add_or_sub`, a function that changes by `± c` when `a` is
   inserted also does so when `a` is flipped in this way.
+  `Finset.card_symmDiff_singleton_eq_add_one_or_eq_add_one`,
+  `Finset.card_lt_card_symmDiff_singleton_iff` and `Finset.card_symmDiff_singleton_lt_card_iff`
+  say that the flip changes the cardinality by one, upwards exactly when `a ∉ s`.
 * `Finset.eq_or_eq_of_mem_pair`: every element of the pair `{a, b}`, as a subtype, is `a` or
   `b`.
 * `Finset.map_swap_pair`, `Finset.map_swap_pair_right` and `Finset.map_swap_eq_self_iff`
@@ -389,6 +392,29 @@ theorem apply_symmDiff_singleton_eq_add_or_sub {α G : Type*} [DecidableEq α] [
     rw [insert_erase ha] at h
     exact h.symm.imp (fun h ↦ sub_eq_iff_eq_add.mp h.symm) fun h ↦ eq_sub_of_add_eq h.symm
   · exact hf s ha
+
+/-- Inserting or removing an element changes the cardinality of a finite set by one. -/
+theorem card_symmDiff_singleton_eq_add_one_or_eq_add_one {α : Type*} [DecidableEq α]
+    (s : Finset α) (a : α) :
+    (s ∆ {a}).card = s.card + 1 ∨ s.card = (s ∆ {a}).card + 1 := by
+  rw [symmDiff_singleton]
+  split_ifs with ha
+  · exact .inr (card_erase_add_one ha).symm
+  · exact .inl (card_insert_of_notMem ha)
+
+/-- Flipping `a` enlarges a finite set exactly when `a` is not in it. -/
+@[simp]
+theorem card_lt_card_symmDiff_singleton_iff {α : Type*} [DecidableEq α] {s : Finset α} {a : α} :
+    s.card < (s ∆ {a}).card ↔ a ∉ s := by
+  by_cases ha : a ∈ s <;> simp [symmDiff_singleton, ha]
+
+/-- Flipping `a` shrinks a finite set exactly when `a` is in it. -/
+@[simp]
+theorem card_symmDiff_singleton_lt_card_iff {α : Type*} [DecidableEq α] {s : Finset α} {a : α} :
+    (s ∆ {a}).card < s.card ↔ a ∈ s := by
+  by_cases ha : a ∈ s
+  · simpa [symmDiff_singleton, ha] using ⟨a, ha⟩
+  · simp [symmDiff_singleton, ha]
 
 /-- Every element of the pair `{a, b}`, as a subtype, is `a` or `b`. -/
 theorem eq_or_eq_of_mem_pair {α : Type*} [DecidableEq α] {a b : α} (c : ({a, b} : Finset α)) :

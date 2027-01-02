@@ -13,7 +13,10 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
+public import TauCeti.Combinatorics.Tree.Address
+import Mathlib.Data.ENat.BigOperators
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Data.List.Forall2
 import TauCeti.Data.Set.Card
 import TauCeti.Order.KonigLemma
 import TauCeti.Topology.Algebra.InfiniteSum.List
@@ -31,6 +34,10 @@ and of Janson (2012, (6.5)), restricted to finite degrees.
 These trees, with the topology of pointwise convergence of degrees, are the state space of the
 Bienaymé–Galton–Watson tree: an independent number of children at every address, pruned to the
 vertices that are actually reached, is a random locally finite tree.
+
+The rules for addresses and pruning are those of `TauCeti.Combinatorics.Tree.Address`, where degrees
+may be infinite, read through the inclusion of `ℕ` in `ℕ∞` (`TauCeti.isExtendedAddress_natCast`,
+`TauCeti.isExtendedCanonical_natCast`, `TauCeti.val_extendedPrune_natCast`).
 
 ## Main definitions
 
@@ -56,6 +63,9 @@ vertices that are actually reached, is a random locally finite tree.
   subtree `u.foldl child T` at the address `u`.
 * `TauCeti.LocallyFiniteTree.exists_eq_append_singleton_iff`: a vertex `y` other than the root is a
   child of its parent `y.dropLast` and of no other vertex.
+* `TauCeti.LocallyFiniteTree.rootDegree_eq_and_forall_child_mem_iff`: the root has `r` children
+  with subtrees in given sets exactly when the list of these subtrees is entrywise in the list of
+  the sets.
 * `TauCeti.LocallyFiniteTree.finsum_ite_exists_eq_append_singleton` and
   `TauCeti.LocallyFiniteTree.tsum_tsum_ite_exists_eq_append_singleton`: sums over the children of
   one vertex, and over all pairs of a vertex and a child.
@@ -113,6 +123,12 @@ theorem isCanonical_iff {d : List ℕ → ℕ} :
     IsCanonical d ↔ ∀ (u : List ℕ) (j : ℕ), ¬(1 ≤ j ∧ j ≤ d u) → d (u ++ [j]) = 0 := by
   rw [IsCanonical]
 
+/-- A natural-valued degree function is canonical as one with values in `ℕ∞` exactly when it is
+canonical. -/
+@[simp] theorem isExtendedCanonical_natCast {d : List ℕ → ℕ} :
+    IsExtendedCanonical (fun v ↦ (d v : ℕ∞)) ↔ IsCanonical d := by
+  simp [isExtendedCanonical_iff, isCanonical_iff]
+
 /-- Locally finite plane trees, as canonical Ulam–Harris degree functions. The vertex `u` has the
 children `u ++ [j]`, `1 ≤ j ≤ d u`, and `d` vanishes off the vertices. The topology is that of
 pointwise convergence of degrees, each `ℕ` being discrete (the local topology). -/
@@ -135,21 +151,23 @@ function of the subtree at `[j]`. -/
     IsAddress d (j :: u) ↔ 1 ≤ j ∧ j ≤ d [] ∧ IsAddress (fun v ↦ d (j :: v)) u := by
   rw [IsAddress]
 
-instance (d : List ℕ → ℕ) : ∀ u, Decidable (IsAddress d u)
-  | [] => isTrue (isAddress_nil d)
-  | j :: u =>
-    have : Decidable (IsAddress (fun v ↦ d (j :: v)) u) := instDecidableIsAddress _ u
-    decidable_of_iff' _ (isAddress_cons d j u)
+/-- A natural-valued degree function has the same addresses as the one with values in `ℕ∞` obtained
+by casting. -/
+@[simp] theorem isExtendedAddress_natCast {d : List ℕ → ℕ} {u : List ℕ} :
+    IsExtendedAddress (fun v ↦ (d v : ℕ∞)) u ↔ IsAddress d u := by
+  induction u generalizing d with
+  | nil => simp
+  | cons j u ih => simp only [isExtendedAddress_cons, isAddress_cons, Nat.cast_le, ih]
+
+instance (d : List ℕ → ℕ) (u : List ℕ) : Decidable (IsAddress d u) :=
+  decidable_of_iff _ isExtendedAddress_natCast
 
 /-- `u ++ v` is an address of `d` exactly when `u` is an address of `d` and `v` is an address of
 the degree function of the subtree at `u`. -/
 theorem isAddress_append (d : List ℕ → ℕ) (u v : List ℕ) :
     IsAddress d (u ++ v) ↔ IsAddress d u ∧ IsAddress (fun w ↦ d (u ++ w)) v := by
-  induction u generalizing d with
-  | nil => simp
-  | cons k u ih =>
-    simp only [List.cons_append, isAddress_cons, ih]
-    tauto
+  simpa only [isExtendedAddress_natCast] using
+    isExtendedAddress_append (fun w ↦ (d w : ℕ∞)) u v
 
 /-- The addresses of a degree function are closed under taking prefixes. -/
 theorem IsAddress.of_append {d : List ℕ → ℕ} {u v : List ℕ} (h : IsAddress d (u ++ v)) :
@@ -173,38 +191,23 @@ checked against the degree of the prefix before it. -/
 is an address of both degree functions or of neither. -/
 theorem isAddress_iff_of_forall_prefix_eq {d d' : List ℕ → ℕ} {u : List ℕ}
     (h : ∀ v, v <+: u → v ≠ u → IsAddress d' v → d v = d' v) : IsAddress d u ↔ IsAddress d' u := by
-  induction u using List.reverseRecOn with
-  | nil => simp
-  | append_singleton u j ih =>
-    have hu : u <+: u ++ [j] := List.prefix_append u [j]
-    rw [isAddress_append_singleton, isAddress_append_singleton,
-      ih fun v hv hne ↦ h v (hv.trans hu) fun hvu ↦ hne (hv.eq_of_length_le (by simp [hvu]))]
-    by_cases hd : IsAddress d' u
-    · rw [h u hu (by simp) hd]
-    · simp [hd]
+  simpa only [isExtendedAddress_natCast] using
+    isExtendedAddress_iff_of_forall_prefix_eq (d := fun v ↦ (d v : ℕ∞)) (d' := fun v ↦ (d' v : ℕ∞))
+      fun v hv hne hd ↦ congrArg _ (h v hv hne (isExtendedAddress_natCast.1 hd))
 
 /-- A canonical degree function vanishes off its addresses. -/
 theorem IsCanonical.eq_zero_of_not_isAddress {d : List ℕ → ℕ} (hd : IsCanonical d) {u : List ℕ}
     (hu : ¬IsAddress d u) : d u = 0 := by
-  induction u using List.reverseRecOn with
-  | nil => exact absurd (isAddress_nil d) hu
-  | append_singleton u j ih =>
-    refine hd u j fun hj ↦ hu ?_
-    by_cases hu' : IsAddress d u
-    · exact (isAddress_append_singleton d u j).2 ⟨hu', hj⟩
-    · rw [ih hu'] at hj
-      omega
+  exact_mod_cast (isExtendedCanonical_natCast.2 hd).eq_zero_of_not_isExtendedAddress
+    (mt isExtendedAddress_natCast.1 hu)
 
 /-- Keeping the values of `d` on its addresses and setting it to `0` elsewhere gives a canonical
 degree function. -/
 theorem isCanonical_ite_isAddress (d : List ℕ → ℕ) :
     IsCanonical (fun u ↦ if IsAddress d u then d u else 0) := by
-  intro u j hj
-  have h : ¬IsAddress d (u ++ [j]) := by
-    rw [isAddress_append_singleton]
-    rintro ⟨hu, h1, h2⟩
-    exact hj ⟨h1, by simpa [hu] using h2⟩
-  simp [h]
+  rw [← isExtendedCanonical_natCast]
+  simpa only [isExtendedAddress_natCast, Nat.cast_ite, Nat.cast_zero] using
+    isExtendedCanonical_ite_isExtendedAddress fun u ↦ (d u : ℕ∞)
 
 /-- The tree of the addresses of `d`, with the degrees that `d` gives them: the canonical degree
 function that agrees with `d` on the addresses of `d` and vanishes elsewhere. Applied to an
@@ -218,19 +221,26 @@ def prune (d : List ℕ → ℕ) : LocallyFiniteTree :=
     (prune d).val u = if IsAddress d u then d u else 0 := by
   rw [prune]
 
+/-- Pruning a natural-valued degree function as one with values in `ℕ∞` gives the degrees of
+`prune d`. -/
+theorem val_extendedPrune_natCast (d : List ℕ → ℕ) :
+    (extendedPrune fun u ↦ (d u : ℕ∞)).val = fun u ↦ ((prune d).val u : ℕ∞) := by
+  funext u
+  simp only [val_extendedPrune_apply, val_prune_apply, isExtendedAddress_natCast, Nat.cast_ite,
+    Nat.cast_zero]
+
 /-- `prune d` has the same addresses as `d`. -/
 @[simp] theorem isAddress_prune (d : List ℕ → ℕ) (u : List ℕ) :
-    IsAddress (prune d).val u ↔ IsAddress d u :=
-  isAddress_iff_of_forall_prefix_eq fun v _ _ hv ↦ by simp [hv]
+    IsAddress (prune d).val u ↔ IsAddress d u := by
+  rw [← isExtendedAddress_natCast, ← val_extendedPrune_natCast, isExtendedAddress_extendedPrune,
+    isExtendedAddress_natCast]
 
 /-- `prune` is the identity on canonical degree functions. -/
 @[simp] theorem IsCanonical.val_prune {d : List ℕ → ℕ} (hd : IsCanonical d) :
     (prune d).val = d := by
   funext u
-  rw [val_prune_apply]
-  split_ifs with hu
-  · rfl
-  · exact (hd.eq_zero_of_not_isAddress hu).symm
+  simpa only [val_extendedPrune_natCast, Nat.cast_inj] using
+    congrFun (isExtendedCanonical_natCast.2 hd).val_extendedPrune u
 
 /-- Pruning a locally finite tree gives it back. -/
 @[simp] theorem prune_eq_self (T : LocallyFiniteTree) : prune T.val = T :=
@@ -240,17 +250,9 @@ def prune (d : List ℕ → ℕ) : LocallyFiniteTree :=
 one. They then have the same addresses. -/
 theorem prune_eq_prune_iff {d d' : List ℕ → ℕ} :
     prune d = prune d' ↔ ∀ u, IsAddress d u → d u = d' u := by
-  constructor
-  · intro h u hu
-    have hu' : IsAddress d' u := by rwa [← isAddress_prune, ← h, isAddress_prune]
-    simpa [hu, hu'] using congrArg (fun T : LocallyFiniteTree ↦ T.val u) h
-  · intro h
-    have haddr (u : List ℕ) : IsAddress d u ↔ IsAddress d' u :=
-      (isAddress_iff_of_forall_prefix_eq fun v _ _ hv ↦ (h v hv).symm).symm
-    ext u
-    by_cases hu : IsAddress d u
-    · simp [hu, (haddr u).1 hu, h u hu]
-    · simp [hu, mt (haddr u).2 hu]
+  have h := extendedPrune_eq_extendedPrune_iff (d := fun u ↦ (d u : ℕ∞)) (d' := fun u ↦ (d' u : ℕ∞))
+  simpa only [Subtype.ext_iff, val_extendedPrune_natCast, funext_iff, isExtendedAddress_natCast,
+    Nat.cast_inj] using h
 
 /-- Being an address of `d` is a measurable condition on `d`: it constrains only the values of `d`
 at the strict prefixes of the address. -/
@@ -374,6 +376,20 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 @[simp] theorem rootDegree_child (j : ℕ) : (T.child j).rootDegree = T.val [j] := by
   rw [rootDegree_eq, val_child_apply]
 
+/-- The root of `T` has `r` children whose subtrees lie in the sets `S 0, …, S (r - 1)` exactly when
+the list of these subtrees is entrywise in the list of the sets. -/
+theorem rootDegree_eq_and_forall_child_mem_iff {r : ℕ} {S : Fin r → Set LocallyFiniteTree} :
+    (T.rootDegree = r ∧ ∀ l : Fin r, T.child ((l : ℕ) + 1) ∈ S l) ↔
+      List.Forall₂ (· ∈ ·) (List.ofFn fun l : Fin T.rootDegree ↦ T.child ((l : ℕ) + 1))
+        (List.ofFn S) := by
+  constructor
+  · rintro ⟨rfl, h⟩
+    exact List.forall₂_ofFn_left_iff.2 ⟨S, h, rfl⟩
+  · intro h
+    obtain rfl : T.rootDegree = r := by simpa using h.length_eq
+    obtain ⟨g, hg, hSg⟩ := List.forall₂_ofFn_left_iff.1 h
+    exact ⟨rfl, List.ofFn_injective hSg ▸ hg⟩
+
 /-- The subtree at `[j]` is a continuous function of the tree, for the local topology on both sides.
 When `[j]` is not a vertex, it is the one-vertex tree. -/
 @[continuity, fun_prop]
@@ -481,6 +497,13 @@ theorem isVertex_append_iff_foldl_child {u v : List ℕ} :
     T.IsVertex (u ++ v) ↔ T.IsVertex u ∧ (u.foldl child T).IsVertex v := by
   have h : (u.foldl child T).val = fun w ↦ T.val (u ++ w) := funext (val_foldl_child_apply T u)
   rw [isVertex_iff, isVertex_iff, isVertex_iff, isAddress_append, h]
+
+/-- A word has infinitely many descendants in `T` exactly when it is a vertex of `T` and the subtree
+at this vertex is infinite. -/
+theorem infinite_setOf_isVertex_append_iff {x : List ℕ} :
+    {y | T.IsVertex (x ++ y)}.Infinite ↔ T.IsVertex x ∧ ¬(x.foldl child T).IsFinite := by
+  rw [isFinite_iff, Set.not_finite]
+  by_cases hx : T.IsVertex x <;> simp [isVertex_append_iff_foldl_child, hx]
 
 /-- The subtree of `prune d` at an address `u` of `d` is the pruning of the degree function of the
 subtree of `d` at `u`. -/
@@ -829,6 +852,13 @@ theorem IsFinite.child (hT : T.IsFinite) (j : ℕ) : (T.child j).IsFinite := by
     exact (hT.preimage List.cons_injective.injOn).subset fun u hu ↦
       isVertex_cons.2 ⟨hj.1, hj.2, hu⟩
   · simpa using isFinite_foldl_child_of_not_isVertex hj
+
+/-- A tree is finite exactly when the subtrees at all the children of its root are finite. -/
+theorem isFinite_iff_forall_child :
+    T.IsFinite ↔ ∀ j ∈ Finset.Icc 1 T.rootDegree, (T.child j).IsFinite := by
+  simp only [← vertexCount_ne_top_iff]
+  rw [vertexCount_eq_one_add_sum, ← ENat.sum_ne_top]
+  simp
 
 end LocallyFiniteTree
 

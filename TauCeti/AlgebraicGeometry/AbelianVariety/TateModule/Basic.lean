@@ -47,12 +47,17 @@ noncomputable def tateMap (f : A ⟶ B) :
     A.tateModule ℓ →ₗ[ℤ_[ℓ]] B.tateModule ℓ :=
   TateModule.mapLinearMap (Points.mapHom _ f)
 
+/-- The Tate map acts by the homomorphism on separable-closure points. -/
+theorem tateMap_apply (f : A ⟶ B) (x : A.tateModule ℓ) :
+    tateMap ℓ f x = TateModule.map (Points.mapHom (SeparableClosure K) f) x :=
+  TateModule.mapLinearMap_apply _ x
+
 /-- On the `n`-th torsion level, the Tate map is postcomposition with the homomorphism. -/
 @[simp]
 theorem coe_proj_tateMap (f : A ⟶ B) (x : A.tateModule ℓ) (n : ℕ) :
     (TateModule.proj n (tateMap ℓ f x) : B.Points (SeparableClosure K)).toMul =
       (TateModule.proj n x : A.Points (SeparableClosure K)).toMul ≫ Hom.toOverHom f := by
-  simp only [tateMap, TateModule.mapLinearMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
+  simp only [tateMap_apply, TateModule.proj_map, TateModule.levelMap_apply,
     Points.toMul_mapHom]
 
 /-- The map on Tate modules is continuous for the inverse-limit topology. -/
@@ -76,6 +81,11 @@ theorem tateMap_comp (f : A ⟶ B) (g : B ⟶ C) :
   refine LinearMap.ext fun x ↦ ?_
   simp only [tateMap, LinearMap.comp_apply, TateModule.mapLinearMap_apply, Points.mapHom_comp]
   exact DFunLike.congr_fun (TateModule.map_comp (p := ℓ) (Points.mapHom _ g) (Points.mapHom _ f)) x
+
+/-- An involution of an abelian variety induces an involution of its Tate module. -/
+theorem tateMap_mul_self_of_comp_self {w : A ⟶ A} (hw : w ≫ w = 𝟙 A) :
+    tateMap ℓ w * tateMap ℓ w = 1 := by
+  rw [Module.End.mul_eq_comp, ← tateMap_comp, hw, tateMap_id, Module.End.one_eq_id]
 
 open scoped Hom in
 /-- The pointwise product of abelian-variety homomorphisms induces the sum of their Tate maps. -/

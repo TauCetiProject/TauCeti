@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Riemannian.Orientation.AlmostComplex
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
@@ -17,7 +18,9 @@ import TauCeti.Geometry.Symplectic.Finrank
 A metric connection on a surface preserves an orthogonal almost complex structure. The
 covariant derivative of the structure is skew-adjoint and anticommutes with the structure.
 Its pairing with a vector and that vector's quarter turn therefore vanishes, which determines
-the skew pairing in dimension two.
+the skew pairing in dimension two. In particular the rotation by a right angle of an oriented
+Riemannian surface is parallel
+(`CovariantDerivative.IsMetricCompatible.hom_rightAngleAlmostComplexStructure_eq_zero`).
 -/
 
 public section
@@ -66,5 +69,27 @@ theorem hom_almostComplexStructure_eq_zero_of_finrank_le_two
   refine ext_inner_right ℝ fun w ↦ ?_
   rw [inner_zero_left, ← hB, hzero]
   simp
+
+end CovariantDerivative.IsMetricCompatible
+
+namespace CovariantDerivative.IsMetricCompatible
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
+
+attribute [local instance] IsContMDiffRiemannianBundle.tangentOneOfInfty
+
+/-- **The rotation by a right angle of an oriented surface is parallel** for any metric connection
+on the tangent bundle. -/
+theorem hom_rightAngleAlmostComplexStructure_eq_zero
+    (hcov : IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
+    (o : TauCeti.Manifold.Orientation I M (Fin 2)) (x : M) :
+    cov.hom cov (fun y ↦ o.rightAngleAlmostComplexStructure.toEndomorphism y) x = 0 :=
+  hcov.hom_almostComplexStructure_eq_zero_of_finrank_le_two _ o.card_eq.symm.le
+    o.inner_rightAngleAlmostComplexStructure x
 
 end CovariantDerivative.IsMetricCompatible

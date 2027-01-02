@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Shtuka.Global.BaseChange
+public import TauCeti.AlgebraicGeometry.Shtuka.Global.Sign
 public import TauCeti.AlgebraicGeometry.Shtuka.TwoLeg.BaseChange
 import TauCeti.CategoryTheory.Functor.Basic
 
@@ -75,21 +75,30 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {ha : Nat.card k = p ^ a}
 
 /-- The two minuscule bounds of a two-leg shtuka with pole `pole` and zero `zero`, for a global
-shtuka `E₀ ⤳ E₁ ⤳ E₂` with these legs: the first modification extends to an elementary modification
-`E₀ ⟶ E₁` along the graph of the pole, and the inverse of the second one extends to an elementary
-modification `E₂ ⟶ E₁` along the graph of the zero. -/
+shtuka `E₀ ⤳ E₁ ⤳ E₂` with these legs: the first modification is elementary of sign `1` along the
+graph of the pole, and the second one is elementary of sign `-1` along the graph of the zero. So the
+first modification extends to an elementary modification `E₀ ⟶ E₁`, and the inverse of the second
+one to an elementary modification `E₂ ⟶ E₁`, see `isTwoLeg_iff`. -/
 def GlobalShtuka.isTwoLeg (ha : Nat.card k = p ^ a) (pole zero : S ⟶ Over.mk f) (r : ℕ) :
-    ObjectProperty (GlobalShtuka ha id r ![pole, zero]) := fun E ↦
-  ExtendsToElementaryModification (graphSection pole) (E.chain.modification 0).hom ∧
-    ExtendsToElementaryModification (graphSection zero) (E.chain.modification 1).inv
+    ObjectProperty (GlobalShtuka ha id r ![pole, zero]) :=
+  isElementaryOfSign ha id r ![pole, zero] ![1, -1]
+deriving ObjectProperty.IsClosedUnderIsomorphisms
+
+/-- The two minuscule bounds are the condition on the signs of the legs for the signs `1, -1`. -/
+theorem GlobalShtuka.isTwoLeg_def {pole zero : S ⟶ Over.mk f} {r : ℕ} :
+    isTwoLeg ha pole zero r = isElementaryOfSign ha id r ![pole, zero] ![1, -1] :=
+  (rfl)
 
 /-- A global shtuka satisfies the two minuscule bounds if and only if its modifications extend to
 elementary modifications `E₀ ⟶ E₁` and `E₂ ⟶ E₁`. -/
 theorem GlobalShtuka.isTwoLeg_iff {pole zero : S ⟶ Over.mk f} {r : ℕ}
     {E : GlobalShtuka ha id r ![pole, zero]} : isTwoLeg ha pole zero r E ↔
       ExtendsToElementaryModification (graphSection pole) (E.chain.modification 0).hom ∧
-        ExtendsToElementaryModification (graphSection zero) (E.chain.modification 1).inv :=
-  Iff.rfl
+        ExtendsToElementaryModification (graphSection zero) (E.chain.modification 1).inv := by
+  rw [isTwoLeg_def, isElementaryOfSign_iff, Fin.forall_fin_two]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, id_eq,
+    FiniteLocallyFreeSheaf.isElementaryOfSign_one_iff,
+    FiniteLocallyFreeSheaf.isElementaryOfSign_neg_one_iff]
 
 namespace TwoLegShtuka
 
@@ -284,12 +293,7 @@ theorem essImage_toGlobalShtuka :
   ext E
   constructor
   · rintro ⟨T, ⟨e⟩⟩
-    obtain ⟨h₀, h₁⟩ := GlobalShtuka.isTwoLeg_iff.mp (isTwoLeg_toGlobalShtuka_obj T)
-    let c := (GlobalShtuka.forget ha id r ![pole, zero]).mapIso e
-    let i (j : Fin 3) := (ModificationChain.bundleFunctor r _ j ⋙
-      FiniteLocallyFreeSheaf.FixedRank.toFiniteLocallyFree _ r).mapIso c
-    exact GlobalShtuka.isTwoLeg_iff.mpr ⟨h₀.of_iso (i 0) (i 1) (c.hom.comm 0),
-      h₁.of_iso (i 2) (i 1) (CommSq.mk (c.hom.comm 1)).horiz_inv.w⟩
+    exact (GlobalShtuka.isTwoLeg ha pole zero r).prop_of_iso e (isTwoLeg_toGlobalShtuka_obj T)
   · intro hE
     obtain ⟨h₀, h₁⟩ := GlobalShtuka.isTwoLeg_iff.mp hE
     obtain ⟨j, hj, hj'⟩ := FiniteLocallyFreeSheaf.extendsToElementaryModification_iff.mp h₀

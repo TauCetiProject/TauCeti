@@ -78,7 +78,10 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   pair of points and of a segment is the larger of the two endpoint values
   (`Set.realSupportFunction_pair`, `Set.realSupportFunction_segment`), and the support function
   of the cube `{x | ∀ j, |⟪b j, x⟫| ≤ 1}` of an orthonormal basis `b` is `u ↦ ∑ j, |⟪b j, u⟫|`
-  (`Set.realSupportFunction_setOf_abs_inner_le_one`).
+  (`Set.realSupportFunction_setOf_abs_inner_le_one`). In a real Hilbert space it determines the
+  closed convex hull of a nonempty bounded set
+  (`Set.realSupportFunction_eq_realSupportFunction_iff`), hence a nonempty bounded closed convex
+  set itself (`Set.eq_of_realSupportFunction_eq`).
 
 ## References
 
@@ -633,6 +636,35 @@ basis `b` has support function `u ↦ ∑ j, |⟪b j, u⟫|`. -/
     ⟨_, forall_mem_image.2 hle⟩
   exact le_antisymm ((realSupportFunction_le_iff ⟨_, hmem⟩ hbdd).2 hle)
     (hval ▸ le_realSupportFunction hmem hbdd)
+
+section Hilbert
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  {K L : Set H}
+
+/-- In a real Hilbert space, two nonempty bounded sets have the same real support function exactly
+when they have the same closed convex hull. -/
+theorem realSupportFunction_eq_realSupportFunction_iff (hK : K.Nonempty)
+    (hKb : Bornology.IsBounded K) (hL : L.Nonempty) (hLb : Bornology.IsBounded L) :
+    realSupportFunction K = realSupportFunction L ↔
+      closure (convexHull ℝ K) = closure (convexHull ℝ L) := by
+  rw [← TauCeti.supportFunction_eq_supportFunction_iff TauCeti.exists_innerₗ_eq
+    TauCeti.continuous_innerₗ_apply_left]
+  refine ⟨fun h ↦ funext fun u ↦ ?_, fun h ↦ funext fun u ↦ ?_⟩
+  · rw [← coe_realSupportFunction hK (hKb.image_inner u).bddAbove,
+      ← coe_realSupportFunction hL (hLb.image_inner u).bddAbove, h]
+  · rw [realSupportFunction_def, realSupportFunction_def, h]
+
+/-- In a real Hilbert space, a nonempty bounded closed convex set is determined by its real
+support function. -/
+theorem eq_of_realSupportFunction_eq (hK : K.Nonempty) (hKb : Bornology.IsBounded K)
+    (hKc : IsClosed K) (hKv : Convex ℝ K) (hL : L.Nonempty) (hLb : Bornology.IsBounded L)
+    (hLc : IsClosed L) (hLv : Convex ℝ L) (h : realSupportFunction K = realSupportFunction L) :
+    K = L := by
+  simpa only [hKv.convexHull_eq, hLv.convexHull_eq, hKc.closure_eq, hLc.closure_eq] using
+    (realSupportFunction_eq_realSupportFunction_iff hK hKb hL hLb).1 h
+
+end Hilbert
 
 end Set
 

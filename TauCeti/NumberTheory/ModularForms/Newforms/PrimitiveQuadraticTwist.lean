@@ -11,6 +11,7 @@ import TauCeti.NumberTheory.FundamentalDiscriminant
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.CrossLevel
+import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
 
 /-!
 # Primitive quadratic twists of newforms
@@ -28,12 +29,14 @@ of auxiliary imaginary quadratic fields in Skinner's converse to the theorem of 
 Kolyvagin. The predicate is a relation between `f`, `g` and `D`: nothing is assumed about the level
 or the nebentypus of `g`, and both are recovered from the relation.
 
-Since `χ_D(q) = ±1` at the primes `q ∤ D`, the relation is symmetric in `f` and `g`. By strong
-multiplicity one across levels it has exactly one solution `g` for given `f` and `D`, namely the
-primitive twist `HeckeRing.GL2.Newform.primitiveTwist f χ_D`, together with its level. Its
-nebentypus, read at any common multiple of the levels, is that of `f`, since `χ_D² = 1` away from
-`D`; in particular the primitive quadratic twist of a newform of trivial nebentypus has trivial
-nebentypus. At `D = 1` the character is trivial and the primitive quadratic twist of `f` is `f`.
+Since `χ_D(q) = ±1` at the primes `q ∤ D`, the relation is symmetric in `f` and `g`, and since
+`χ_{D E} = χ_D χ_E` for coprime `D` and `E`, twisting by `D` and then by `E` is twisting by `D E`.
+By strong multiplicity one across levels it has exactly one solution `g` for given `f` and `D`,
+namely the primitive twist `HeckeRing.GL2.Newform.primitiveTwist f χ_D`, together with its level.
+Its nebentypus, read at any common multiple of the levels, is that of `f`, since `χ_D² = 1` away
+from `D`; in particular the primitive quadratic twist of a newform of trivial nebentypus has
+trivial nebentypus. At `D = 1` the character is trivial and the primitive quadratic twist of `f`
+is `f`.
 
 ## Main definitions
 
@@ -57,6 +60,8 @@ nebentypus. At `D = 1` the character is trivial and the primitive quadratic twis
   nebentypus of `f` is.
 * `HeckeRing.GL2.Newform.isPrimitiveQuadraticTwist_one_iff`: the primitive quadratic twist by
   `D = 1` is `f` itself.
+* `HeckeRing.GL2.Newform.IsPrimitiveQuadraticTwist.trans`: double twisting: twisting by `D` and
+  then by a coprime `E` is twisting by `D E`.
 
 ## References
 
@@ -234,6 +239,40 @@ theorem isPrimitiveQuadraticTwist_one_iff {f : Newform N k} {g : Newform M k} :
     rw [h p hp (by rwa [Int.natAbs_one, mul_one, ← hp.coprime_iff_not_dvd]),
       h1, one_mul]
   · rw [h1, one_mul, hfg]
+
+/-- **Double twisting.** If `g` is the primitive quadratic twist of `f` by `D` and `h` is the
+primitive quadratic twist of `g` by `E`, with `D` and `E` coprime, then `h` is the primitive
+quadratic twist of `f` by the fundamental discriminant `D E`, because `χ_{D E} = χ_D χ_E`. The
+relation is asserted at every prime `q ∤ N M' D E`, including the primes dividing the level `M`
+of `g`. -/
+theorem IsPrimitiveQuadraticTwist.trans {f : Newform N k} {g : Newform M k} {h : Newform M' k}
+    {D E : ℤ} {hD : Int.IsFundamentalDiscr D} {hE : Int.IsFundamentalDiscr E}
+    (hg : f.IsPrimitiveQuadraticTwist g D hD) (hh : g.IsPrimitiveQuadraticTwist h E hE)
+    (hDE : IsCoprime D E) :
+    f.IsPrimitiveQuadraticTwist h (D * E) (hD.mul hE hDE) := by
+  have := (hD.mul hE hDE).neZero_natAbs
+  set ψ := fundamentalDiscriminantCharCast ℂ (D * E) (hD.mul hE hDE)
+  -- `h` and the primitive twist of `f` by `χ_{D E}` agree at the primes away from `N M D E`, so
+  -- strong multiplicity one across levels identifies them
+  obtain ⟨hM', -, hcoe⟩ :=
+    exists_level_eq_and_χ_eq_and_coe_eq_of_forall_notMem_prime_qExpansion_coeff_eq h
+      (f.primitiveTwist ψ) (N * M * (D * E).natAbs).primeFactors fun p hp hpS hpM' ↦ by
+        have hp0 : N * M * (D * E).natAbs ≠ 0 :=
+          mul_ne_zero (mul_ne_zero (NeZero.ne N) (NeZero.ne M)) (NeZero.ne _)
+        have hpNMDE : ¬ p ∣ N * M * (D * E).natAbs := fun hdvd ↦
+          hpS (Nat.mem_primeFactors.mpr ⟨hp, hdvd, hp0⟩)
+        have hpM'' := hp.coprime_iff_not_dvd.mp (Nat.Coprime.coprime_mul_right_right hpM')
+        have hpDE := hp.coprime_iff_not_dvd.mpr fun h ↦ hpNMDE (dvd_mul_of_dvd_right h _)
+        rw [Int.natAbs_mul] at hpNMDE
+        simp only [hp.dvd_mul, not_or] at hpNMDE
+        have hψ := fundamentalDiscriminantChar_mul hD hE hDE p
+        simp only [Int.cast_natCast] at hψ
+        rw [hh p hp (by simp only [hp.dvd_mul, not_or]; exact ⟨⟨hpNMDE.1.2, hpM''⟩, hpNMDE.2.2⟩),
+          hg p hp (by simp only [hp.dvd_mul, not_or]; exact ⟨hpNMDE.1, hpNMDE.2.1⟩),
+          qExpansion_coeff_primitiveTwist f ψ hp (hp.coprime_iff_not_dvd.mpr hpNMDE.1.1) hpDE]
+        simp only [ψ, fundamentalDiscriminantCharCast_apply, hψ, Int.cast_mul]
+        ring
+  exact isPrimitiveQuadraticTwist_iff_level_eq_and_coe_eq_primitiveTwist.mpr ⟨hM', hcoe⟩
 
 /-! ### Checks -/
 
