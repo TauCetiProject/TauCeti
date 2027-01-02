@@ -50,6 +50,10 @@ plane.
   `norm_fderiv_comp_realChart_cylindricalEndLift_le`, in the namespace `TauCeti.Floer.PSSPlane`),
   so a derivative bounded in the end lift is bounded in the cylindrical metric
   (`TauCeti.Floer.PSSPlane.exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le`).
+  Limits at infinity are read in the end lift, for functions
+  (`TauCeti.Floer.PSSPlane.tendsto_cocompact_of_forall_tendsto_comp_realChart`) and for derivatives
+  in the cylindrical metric
+  (`TauCeti.Floer.PSSPlane.tendsto_inv_sqrt_mul_norm_fderiv_cocompact`).
   The weighted conformal scale is `r √ρ = 2π / √(1 + exp (-4π s))`
   (`TauCeti.Floer.PSSPlane.endLiftBandChart_scale_mul_sqrt_cylindricalWeight`), so it tends to `2π`
   far out on the end
@@ -480,6 +484,46 @@ theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le {u : ℝ ×
   exact hub ζ hζ.1.le (Ico_subset_Icc_self hζt)
 
 end EndLiftDerivative
+
+/-! ### Limits at infinity, read in the end lift -/
+
+section EndLiftLimit
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- **Limits at infinity are read in the end lift.** A function on the plane converges at infinity
+if its reading in the end lift of the positive plane converges as `s → ∞` and `t → t₀`, for every
+`t₀ ∈ [0, 1]`. -/
+theorem tendsto_cocompact_of_forall_tendsto_comp_realChart {X : Type*} {f : ℝ × ℝ → X}
+    {l : Filter X} (h : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (f ∘ realChart positive.cylindricalEndLift) (atTop ×ˢ 𝓝 t) l) :
+    Tendsto f (cocompact (ℝ × ℝ)) l := by
+  refine fun S hS ↦ mem_map.2 ?_
+  obtain ⟨A, hA, B, hB, hAB⟩ := mem_prod_iff.1
+    (isCompact_Icc.mem_prod_nhdsSet_of_forall fun t ht ↦ h t ht hS)
+  obtain ⟨T, hT⟩ := mem_atTop_sets.1 hA
+  filter_upwards [(isCompact_setOf_norm_equivRealProdCLM_symm_le
+    (Real.exp (2 * π * T))).compl_mem_cocompact] with z hz
+  obtain ⟨ζ, hζ, hζ₂, rfl⟩ := positive.exists_realChart_cylindricalEndLift_eq (not_le.1 hz)
+  exact hAB ⟨hT ζ.1 (by simpa using hζ.le), subset_of_mem_nhdsSet hB (Ico_subset_Icc_self hζ₂)⟩
+
+/-- **Derivatives at infinity are read in the end lift.** If the derivative of a differentiable
+function on the plane, read in the end lift of the positive plane, converges to zero as `s → ∞` and
+`t → t₀`, for every `t₀ ∈ [0, 1]`, then its derivative in the cylindrical metric converges to zero
+at infinity. -/
+theorem tendsto_inv_sqrt_mul_norm_fderiv_cocompact {f : ℝ × ℝ → V}
+    (hf : Differentiable ℝ f) (h : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fderiv ℝ (f ∘ realChart positive.cylindricalEndLift)) (atTop ×ˢ 𝓝 t) (𝓝 0)) :
+    Tendsto (fun z ↦ (√(cylindricalWeight z))⁻¹ * ‖fderiv ℝ f z‖) (cocompact (ℝ × ℝ)) (𝓝 0) := by
+  refine tendsto_cocompact_of_forall_tendsto_comp_realChart fun t ht ↦ ?_
+  refine squeeze_zero' (.of_forall fun ζ ↦ by rw [comp_apply]; positivity) ?_
+    (by simpa using (h t ht).norm.const_mul 2)
+  filter_upwards [tendsto_fst.eventually (eventually_ge_atTop 0)] with ζ hζ
+  have h := norm_inv_sqrt_smul_fderiv_le_two_mul_norm_fderiv_comp_realChart_cylindricalEndLift hζ
+    (hf (realChart positive.cylindricalEndLift ζ))
+  rwa [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _)] at h
+
+end EndLiftLimit
 
 /-! ### The end cutoff -/
 
