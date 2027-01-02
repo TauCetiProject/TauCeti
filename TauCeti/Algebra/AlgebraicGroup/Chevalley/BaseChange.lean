@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Topology
 
 /-!
 # Matrix points of a Chevalley group as points of its base change
@@ -21,6 +23,8 @@ values of the base changes of the root subgroups `𝔾ₐ → G_D`.
 
 * `TauCeti.DynkinType.ChevalleyDatum.baseChangePointsMulEquiv`: the matrix points over a `K`-algebra
   as points of the base change of `G_D` to `K`.
+* `TauCeti.DynkinType.ChevalleyDatum.baseChangePointsContinuousMulEquiv`: the same identification
+  over a topological ring, as an isomorphism of topological groups.
 
 ## Main results
 
@@ -30,6 +34,9 @@ values of the base changes of the root subgroups `𝔾ₐ → G_D`.
   are values of the base changes of the root subgroups.
 * `TauCeti.DynkinType.ChevalleyDatum.baseChangePointsMulEquiv_mem_quotientPointsSubgroup_iff`: the
   points of the base change of a closed subgroup scheme of `G_D`.
+* `TauCeti.DynkinType.ChevalleyDatum.mem_range_map_iff_forall_baseChangePointsMulEquiv`: a matrix
+  point comes from a subring exactly when the coordinate functions of `G_D` take values in the
+  subring at the corresponding point.
 -/
 
 public section
@@ -118,5 +125,74 @@ theorem baseChangePointsMulEquiv_mem_quotientPointsSubgroup_iff
         CommHopfAlgCat.quotientPointsSubgroup D.coordinateHopfAlgebra J (CommAlgCat.of ℤ B) := by
   rw [baseChangePointsMulEquiv, MulEquiv.trans_apply]
   exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem J _).symm
+
+/-- **Integral points.** Let `f : A → B` be an injective ring homomorphism to a `K`-algebra. A
+matrix point over `B` comes from a point over `A` exactly when the coordinate functions of the
+integral group scheme `G_D` take values in the image of `f` at the corresponding point of the base
+change of `G_D` to `K`. -/
+theorem mem_range_map_iff_forall_baseChangePointsMulEquiv {A : Type*} [CommRing A] {f : A →+* B}
+    (hf : Function.Injective f) {g : D.points B} :
+    g ∈ ((D.pointsPresentation A).map (D.pointsPresentation B) f).range ↔
+      ∀ h : D.coordinateHopfAlgebra,
+        (D.baseChangePointsMulEquiv K B g).ofConv (1 ⊗ₜ h) ∈ f.range := by
+  -- Read a point of the datum as a homomorphism from the coordinate algebra.
+  have hmap (q : WithConv (D.coordinateHopfAlgebra →ₐ[ℤ] A)) :
+      (D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)
+          (WithConv.toConv (f.toIntAlgHom.comp q.ofConv)) =
+        (D.pointsPresentation A).map (D.pointsPresentation B) f
+          ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) q) :=
+    (D.pointsPresentation A).mulEquiv_toConv_comp (A := CommAlgCat.of ℤ A)
+      (B := CommAlgCat.of ℤ B) (D.pointsPresentation B) f.toIntAlgHom q.ofConv
+  constructor
+  · rintro ⟨k, rfl⟩ h
+    obtain ⟨q, rfl⟩ := ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).surjective k
+    rw [← hmap, baseChangePointsMulEquiv_apply_tmul, one_smul, MulEquiv.symm_apply_apply]
+    exact ⟨q.ofConv h, rfl⟩
+  · intro h
+    obtain ⟨q, rfl⟩ := ((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).surjective g
+    have hq (h' : D.coordinateHopfAlgebra) : q.ofConv h' ∈ f.toIntAlgHom.range := by
+      obtain ⟨a, ha⟩ := h h'
+      rw [baseChangePointsMulEquiv_apply_tmul, one_smul, MulEquiv.symm_apply_apply] at ha
+      exact ⟨a, ha⟩
+    let e := AlgEquiv.ofInjective f.toIntAlgHom hf
+    refine ⟨_, (hmap (.toConv (e.symm.toAlgHom.comp (q.ofConv.codRestrict _ hq)))).symm.trans
+      (congrArg _ (WithConv.ofConv_injective (AlgHom.ext fun h' ↦ ?_)))⟩
+    exact congrArg Subtype.val (e.apply_symm_apply ⟨q.ofConv h', hq h'⟩)
+
+section Topology
+
+open PointTopology
+
+variable [TopologicalSpace B] [IsTopologicalRing B]
+
+variable (K B) in
+/-- Over a topological ring, the identification of the matrix points with the points of the base
+change is a homeomorphism. -/
+private theorem isHomeomorph_baseChangePointsMulEquiv :
+    IsHomeomorph (D.baseChangePointsMulEquiv K B) := by
+  let e := ((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).toEquiv
+    |>.toHomeomorphOfIsInducing (D.pointsPresentation B).isHomeomorph_mulEquiv.isInducing
+  -- By definition `D.baseChangePointsMulEquiv K B` is `e.symm` followed by base change of points.
+  have h : ⇑(D.baseChangePointsMulEquiv K B) =
+      baseChangePointsContinuousMulEquiv (k := ℤ) (K := K) ∘ e.symm :=
+    funext fun _ ↦ (baseChangePointsContinuousMulEquiv_apply _).symm
+  rw [h]
+  exact baseChangePointsContinuousMulEquiv.toHomeomorph.isHomeomorph.comp e.symm.isHomeomorph
+
+variable (K B) in
+/-- Over a topological `K`-algebra `B`, the identification `baseChangePointsMulEquiv` of the matrix
+points, with the topology of matrices, and the points of the base change, with the topology of
+points, as an isomorphism of topological groups. -/
+noncomputable def baseChangePointsContinuousMulEquiv :
+    D.points B ≃ₜ* WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B) :=
+  (D.baseChangePointsMulEquiv K B).toContinuousMulEquiv fun _ ↦
+    (D.isHomeomorph_baseChangePointsMulEquiv K B).isQuotientMap.isOpen_preimage
+
+@[simp↓]
+theorem baseChangePointsContinuousMulEquiv_apply (g : D.points B) :
+    D.baseChangePointsContinuousMulEquiv K B g = D.baseChangePointsMulEquiv K B g :=
+  (rfl)
+
+end Topology
 
 end TauCeti.DynkinType.ChevalleyDatum
