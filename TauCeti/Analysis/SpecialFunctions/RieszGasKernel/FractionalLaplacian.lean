@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Fourier.Laplacian.Fractional
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.FractionalConstant
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Potential.Pairing
 import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Gaussian
-import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.MeasureTheory.Integral.RpowLaplace
@@ -37,24 +36,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
 
 namespace RieszGasKernel
-
-omit [Nontrivial E] in
-/-- Gaussian pairing at one scale, without any Schwartz assumption on the integrable test. -/
-private theorem gaussian_pairing {f : E → ℂ} (hf : Integrable f) {t : ℝ} (ht : 0 < t) :
-    ∫ x, exp (-(π * ‖x‖ ^ 2 * t)) • f x =
-      t ^ (-((finrank ℝ E : ℝ) / 2)) • ∫ ξ, exp (-(π * ‖ξ‖ ^ 2 / t)) • 𝓕 f ξ := by
-  have hb : 0 < ((π / t : ℝ) : ℂ).re := by simpa using div_pos pi_pos ht
-  have h := (SchwartzMap.gaussian hb : 𝓢(E, ℂ)).integrable.integral_bilin_fourier_eq hf
-    (ContinuousLinearMap.mul ℂ ℂ)
-  rw [← SchwartzMap.fourier_coe] at h
-  simp only [ContinuousLinearMap.mul_apply', SchwartzMap.fourier_gaussian_pi_div ht,
-    SchwartzMap.coe_gaussian_ofReal hb, ← Complex.real_smul, mul_smul] at h
-  have he : (fun ξ : E ↦ exp (-(π / t * ‖ξ‖ ^ 2)) • 𝓕 f ξ) =
-      fun ξ ↦ exp (-(π * ‖ξ‖ ^ 2 / t)) • 𝓕 f ξ := by
-    funext ξ
-    ring_nf
-  rw [integral_smul, he] at h
-  rw [← h, smul_smul, ← rpow_add ht, neg_add_cancel, rpow_zero, one_smul]
 
 /-- The constant obtained by integrating the dual Gaussian against the symbol. -/
 private def dualGaussianConstant (α : ℝ) := (2 * π) ^ α * (π ^ (-(α / 2)) * Gamma (α / 2))
@@ -151,8 +132,8 @@ theorem integral_gasKernel_mul_fracLaplacian
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
   have hf : Integrable (fun x ↦ (φ.fracLaplacian (α / 2) x : ℂ)) := hfi.ofReal
   simp only [Complex.ofReal_mul, ← integral_complex_ofReal, ← Complex.real_smul]
-  rw [gaussian_pairing hf ht, φ.fourier_fracLaplacian hσ.le,
-    smul_smul, ← rpow_add ht]
+  rw [hf.integral_exp_smul_eq_integral_exp_smul_fourier ht,
+    φ.fourier_fracLaplacian hσ.le, smul_smul, ← rpow_add ht]
   rw [show s / 2 - 1 + -((finrank ℝ E : ℝ) / 2) = -(α / 2 + 1) by unfold α; ring]
 
 variable {μ : Measure E} [IsFiniteMeasure μ]
