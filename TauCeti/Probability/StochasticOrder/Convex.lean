@@ -10,6 +10,7 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
 import TauCeti.MeasureTheory.Integral.StopLoss
+import TauCeti.MeasureTheory.Integral.TruncatedMoment
 
 /-!
 # The convex order
@@ -130,6 +131,17 @@ finite measure. -/
 theorem ConvexOrderLE.integral_max_sub_zero_le [IsFiniteMeasure ν] (h : ConvexOrderLE μ ν)
     (t : ℝ) : ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν :=
   h.increasingConvexOrderLE.integral_max_sub_zero_le t
+
+/-- The convex order orders the integrals of the convex functions `(|x| - K)⁺`, `K ≥ 0`. -/
+theorem ConvexOrderLE.lintegral_abs_sub_le (h : ConvexOrderLE μ ν) {K : ℝ} (hK : 0 ≤ K) :
+    ∫⁻ x, ENNReal.ofReal (max (|x| - K) 0) ∂μ ≤ ∫⁻ y, ENNReal.ofReal (max (|y| - K) 0) ∂ν := by
+  have hconv : ConvexOn ℝ univ fun x : ℝ ↦ max (|x| - K) 0 :=
+    ((convexOn_norm (E := ℝ) convex_univ).add_const (-K)).sup (convexOn_const 0 convex_univ)
+  have h0 {ρ : Measure ℝ} : 0 ≤ᵐ[ρ] fun x ↦ max (|x| - K) 0 := ae_of_all _ fun _ ↦ le_max_right _ _
+  have hμ := Integrable.max_abs_sub (g := fun x ↦ x) h.integrable_left hK
+  have hν := Integrable.max_abs_sub (g := fun x ↦ x) h.integrable_right hK
+  rw [← ofReal_integral_eq_lintegral_ofReal hμ h0, ← ofReal_integral_eq_lintegral_ofReal hν h0]
+  exact ENNReal.ofReal_le_ofReal (h.integral_le hconv hμ hν)
 
 /-- The convex order is reflexive on laws with finite first moment. -/
 theorem convexOrderLE_refl (hμ : Integrable id μ) : ConvexOrderLE μ μ :=
