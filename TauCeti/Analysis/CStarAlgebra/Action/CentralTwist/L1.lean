@@ -11,6 +11,7 @@ import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Pointwise
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Group.ModularCharacter
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 
 /-!
@@ -43,7 +44,7 @@ public section
 noncomputable section
 
 open MeasureTheory UniformSpace Filter Topology
-open scoped CompactlySupported MultiplierAlgebra CStarAlgebra ENNReal
+open scoped CompactlySupported InnerProductSpace MultiplierAlgebra CStarAlgebra ENNReal
 
 namespace TauCeti.CStarAction
 
@@ -352,6 +353,19 @@ theorem coeFn_involutionL1 (f : Lp A 1 μ) :
       (star (ω.value s s⁻¹ : 𝓜(ℂ, A))).fst (α s (star (f s⁻¹))) := by
   simpa only [Integrable.toL1_coeFn] using ω.involutionL1_toL1_ae_eq (L1.integrable_coeFn f)
 
+/-- For a left and right invariant measure, for instance a Haar measure on an abelian group, the
+involution formula has no modular factor. -/
+theorem involutionL1_toL1_ae_eq_of_isMulRightInvariant [μ.IsMulRightInvariant] {f : G → A}
+    (hf : Integrable f μ) :
+    ω.involutionL1 μ (hf.toL1 f) =ᵐ[μ] fun s =>
+      (star (ω.value s s⁻¹ : 𝓜(ℂ, A))).fst (α s (star (f s⁻¹))) := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp [Filter.EventuallyEq]
+  have : μ.IsOpenPosMeasure := isOpenPosMeasure_of_mulLeftInvariant_of_regular
+  have : μ.IsHaarMeasure := ⟨⟩
+  simpa [Measure.modularCharacter_eq_one_of_isMulRightInvariant μ] using
+    ω.involutionL1_toL1_ae_eq hf
+
 end Pointwise
 
 end CentralCocycle
@@ -382,6 +396,14 @@ def integratedOperatorBochnerL1 : Lp A 1 μ →L[ℂ] (H →L[ℂ] H) :=
 theorem integratedOperatorBochnerL1_apply (f : Lp A 1 μ) (v : H) :
     P.integratedOperatorBochnerL1 μ f v = ∫ s, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ :=
   P.pi.integratedOperatorBochnerL1_apply P.strong_continuous P.exists_norm_unitaryMap_le f v
+
+/-- Matrix coefficients of `P.integratedOperatorBochnerL1 μ f` are integrals of pointwise matrix
+coefficients. -/
+theorem inner_integratedOperatorBochnerL1_apply (f : Lp A 1 μ) (w v : H) :
+    ⟪w, P.integratedOperatorBochnerL1 μ f v⟫_ℂ =
+      ∫ s, ⟪w, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v)⟫_ℂ ∂μ := by
+  rw [integratedOperatorBochnerL1_apply,
+    integral_inner (P.integrable_integrand_of_integrable (L1.integrable_coeFn f) v)]
 
 @[simp]
 theorem integratedOperatorBochnerL1_toLp [IsFiniteMeasureOnCompacts μ] (f : C_c(G, A)) :

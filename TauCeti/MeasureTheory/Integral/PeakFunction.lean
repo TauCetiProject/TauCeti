@@ -55,6 +55,8 @@ its limit at `x₀` provides.
 * `TauCeti.exists_nonneg_integral_eq_one_norm_eq_one`,
   `TauCeti.exists_integral_eq_one_norm_eq_one`: nonnegative real and `RCLike`-valued peak functions
   of unit integral and unit `L¹` norm exist inside every neighbourhood of a point.
+* `TauCeti.mem_closure_range_integral_smul`: the limit of `φ` at `x₀` lies in the closure of the
+  integrals of `φ` against `L¹` weights.
 * `TauCeti.exists_nonneg_tsupport_subset_integral_eq_one`: on a locally compact space, they can
   be taken continuous, compactly supported and nonnegative.
 * `CompactlySupportedContinuousMap.norm_integral_smul_sub_le`: the direct continuous peak-function
@@ -189,6 +191,19 @@ theorem exists_integral_eq_one_norm_eq_one [TopologicalSpace α] [OpensMeasurabl
     simp [hx, RCLike.ofRealCLM_apply]
   · filter_upwards [hae, hfU] with x hx hxU hnotU
     simp [hx, hxU hnotU]
+
+/-- If `φ` tends to `a` at `x₀` and its products with all `L¹` weights are almost everywhere
+strongly measurable, then `a` is a limit of integrals `∫ x, f x • φ x ∂μ` against `L¹` weights `f`,
+for a measure positive on nonempty open sets and finite on some neighbourhood of each point. -/
+theorem mem_closure_range_integral_smul [TopologicalSpace α] [OpensMeasurableSpace α]
+    [μ.IsOpenPosMeasure] [IsLocallyFiniteMeasure μ] {φ : α → E} {x₀ : α} {a : E}
+    (hφa : Tendsto φ (𝓝 x₀) (𝓝 a))
+    (hφ : ∀ f : α →₁[μ] 𝕜, AEStronglyMeasurable (fun x ↦ f x • φ x) μ) :
+    a ∈ closure (range fun f : α →₁[μ] 𝕜 ↦ ∫ x, f x • φ x ∂μ) := by
+  refine Metric.mem_closure_range_iff.2 fun ε hε ↦ ?_
+  obtain ⟨U, hU, h⟩ := exists_mem_nhds_forall_norm_integral_smul_sub_lt (𝕜 := 𝕜) (μ := μ) hφa 1 hε
+  obtain ⟨f, hf, hf₁, hfU⟩ := exists_integral_eq_one_norm_eq_one 𝕜 μ hU
+  exact ⟨f, by simpa only [dist_comm a, dist_eq_norm] using h f hf₁.le hf hfU (hφ f)⟩
 
 variable (μ) in
 /-- **Continuous peak functions exist.** On a locally compact space with a measure positive on

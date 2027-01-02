@@ -100,6 +100,17 @@ theorem one_twistedConvolution [MeasurableSpace G] {α : CStarAction G A} (μ : 
       ∫ r, f r * α r (g (r⁻¹ * s)) ∂μ := by
   simp [twistedConvolution]
 
+/-- For the central cocycle of a scalar `2`-cocycle `c`, the integrand of `twistedConvolution` at
+`r` is the untwisted one multiplied by the scalar `c(r, r⁻¹s)`. -/
+@[simp]
+theorem scalar_twistedConvolution [MeasurableSpace G] (α : CStarAction G A)
+    (c : G → G → unitary ℂ) (hone_left : ∀ s, c 1 s = 1) (hone_right : ∀ s, c s 1 = 1)
+    (hcocycle : ∀ r s t, c s t * c r (s * t) = c r s * c (r * s) t)
+    (hcont : Continuous (uncurry c)) (μ : Measure G) (f g : G → A) (s : G) :
+    twistedConvolution (.scalar α c hone_left hone_right hcocycle hcont) μ f g s =
+      ∫ r, (c r (r⁻¹ * s) : ℂ) • (f r * α r (g (r⁻¹ * s))) ∂μ := by
+  simp [twistedConvolution, Submonoid.smul_def]
+
 namespace CentralCocycle
 
 variable {α : CStarAction G A} (ω : CentralCocycle α)
