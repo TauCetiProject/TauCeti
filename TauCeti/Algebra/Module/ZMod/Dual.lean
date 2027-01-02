@@ -64,7 +64,7 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
 `Function.Injective.internalHom_eval_injective` deduces from
 `Function.Injective.addMonoidHom_eval_injective` the injectivity of evaluation for internal homs
 with a group action. `TauCeti.InternalHom.eval_bijective_of_addEquiv_zmod` is the corresponding
-bijectivity for values in a group isomorphic to `ZMod n`.
+bijectivity for finite `M` and values in a group isomorphic to `ZMod n`.
 
 ## References
 
