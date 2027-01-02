@@ -15,7 +15,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.MonoidAlgebra.Ker
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Polynomial coefficient maps

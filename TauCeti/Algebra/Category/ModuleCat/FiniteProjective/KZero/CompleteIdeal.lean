@@ -155,6 +155,12 @@ theorem quotientEquiv_symm_map (x : KZero R) :
     (quotientEquiv hI).symm (map (Ideal.Quotient.mk I) x) = x :=
   (quotientEquiv hI).symm_apply_apply x
 
+/-- Reduction modulo `I` undoes the inverse of `K₀(R) ≃+ K₀(R ⧸ I)`. -/
+@[simp]
+theorem map_quotientEquiv_symm (y : KZero (R ⧸ I)) :
+    map (Ideal.Quotient.mk I) ((quotientEquiv hI).symm y) = y :=
+  (quotientEquiv hI).apply_symm_apply y
+
 /-- **Naturality.** Let `R` and `S` be complete for two-sided ideals `I` and `J`, and let
 `g : R →+* S` carry `I` into `J`. The isomorphisms `K₀(R) ≃+ K₀(R ⧸ I)` and `K₀(S) ≃+ K₀(S ⧸ J)`
 commute with the homomorphisms induced by `g`. -/

@@ -10,12 +10,11 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.LeftModu
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.CompleteIdeal
 import TauCeti.Algebra.MonoidAlgebra.AdicComplete
-import TauCeti.Algebra.MonoidAlgebra.Ker
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Data.ZMod.Ideal
+import TauCeti.LinearAlgebra.Matrix.Idempotent.Jacobson
 import TauCeti.RingTheory.FilteredAlgebra.Idempotent
-import TauCeti.RingTheory.Idempotents.Lifting.Jacobson
-import TauCeti.RingTheory.LocalRing.RingHom.Matrix
 import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
@@ -29,7 +28,7 @@ import TauCeti.RingTheory.PowerSeries.Ideal
 * **Complete ideals which are not nilpotent.** The reduction `K₀(ℤ_p[G]) → K₀((ℤ_p ⧸ p)[G])` is
   bijective for a finite group `G`, and so is `K₀(A⟦X⟧) → K₀(A)`, `X ↦ 0`, for a commutative ring
   `A`.
-* **Conjugacy.** Two idempotent matrices with the same reduction modulo an ideal in the radical are
+* **Conjugacy.** Two idempotent matrices over `ℤ/pʳ` with the same reduction modulo `p` are
   conjugate by an invertible matrix which reduces to `1`.
 * **The zero ideal.** `K₀(R) → K₀(R ⧸ 0)` is bijective for every ring `R`.
 -/
@@ -122,15 +121,21 @@ example (A : Type u) [CommRing A] :
 
 end Complete
 
-/-- Two lifts of the same idempotent matrix are conjugate by a matrix which reduces to `1`. -/
-example {R S n : Type*} [Ring R] [Ring S] [Fintype n] [DecidableEq n] {f : R →+* S}
-    (hJ : RingHom.ker f ≤ Ring.jacobson R) {e e' : Matrix n n R} (he : IsIdempotentElem e)
-    (he' : IsIdempotentElem e') (h : e.map f = e'.map f) :
-    ∃ u : (Matrix n n R)ˣ, u.val.map f = 1 ∧ u⁻¹.val * e * u.val = e' := by
-  have hJ' := RingHom.ker_mapMatrix_le_jacobson (n := n) hJ
+/-- Two lifts to `ℤ/pʳ` of an idempotent matrix over `ℤ/p` are conjugate by a matrix which reduces
+to `1`. -/
+example {p r : ℕ} (hr : r ≠ 0) {n : Type*} [Fintype n] [DecidableEq n]
+    {e e' : Matrix n n (ZMod (p ^ r))} (he : IsIdempotentElem e) (he' : IsIdempotentElem e')
+    (h : e.map (ZMod.castHom (dvd_pow_self p hr) (ZMod p)) =
+      e'.map (ZMod.castHom (dvd_pow_self p hr) (ZMod p))) :
+    ∃ u : (Matrix n n (ZMod (p ^ r)))ˣ, u.val.map (ZMod.castHom (dvd_pow_self p hr) (ZMod p)) = 1 ∧
+      u⁻¹.val * e * u.val = e' := by
+  have hJ := AlgFiltration.ideal_le_jacobson
+    (Ideal.isCompleteFiltration_algFiltration_of_isNilpotent (isNilpotent_ker_castHom (p := p) hr))
+    one_ne_zero
+  rw [Ideal.algFiltration_ideal, Submodule.pow_one] at hJ
   obtain ⟨u, hu, -, hconj⟩ :=
-    he.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson hJ' he' (by simpa using h)
-  exact ⟨u, by simpa using hu, hconj⟩
+    Matrix.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson hJ he he' h
+  exact ⟨u, hu, hconj⟩
 
 /-- The zero ideal is nilpotent, and the quotient by it changes nothing. -/
 noncomputable example (R : Type u) [Ring R] : KZero R ≃+ KZero (R ⧸ (⊥ : Ideal R)) :=

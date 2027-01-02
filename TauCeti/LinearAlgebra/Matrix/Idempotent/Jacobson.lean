@@ -22,7 +22,8 @@ lies in the Jacobson radical of `R`. Idempotent matrices over `R`, possibly of d
 equivalent as soon as their images over `S` are. So the homomorphism `V(R) → V(S)` of idempotent
 monoids (`TauCeti.IdempotentMonoid`) is injective. In terms of modules, finitely generated
 projective modules `P` and `Q` over `R` are isomorphic as soon as `P / JP ≅ Q / JQ`, for `J` the
-kernel of `f`.
+kernel of `f`. Idempotent matrices with equal images are even conjugate, by an invertible matrix
+which maps to `1`.
 
 If moreover idempotent matrices lift from `S` to `R`, then `V(R) → V(S)` is bijective. This holds
 when `R` is complete for a filtration by two-sided ideals and the kernel of `f` is one of its steps,
@@ -32,6 +33,8 @@ semilocal principal ideal domain `R = {a / b ∈ ℚ : 2 ∤ b, 3 ∤ b}`, whose
 
 ## Main results
 
+* `Matrix.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson`: idempotent matrices over `R` with
+  the same image over `S` are conjugate by an invertible matrix which maps to `1`.
 * `Matrix.idempotentEquivalent_map_iff_of_ker_le_jacobson`: idempotent matrices over `R` are
   equivalent exactly when their images over `S` are.
 * `TauCeti.IdempotentMonoid.map_injective_of_ker_le_jacobson`: `V(R) → V(S)` is injective.
@@ -52,6 +55,19 @@ semilocal principal ideal domain `R = {a / b ∈ ℚ : 2 ∤ b, 3 ∤ b}`, whose
 public section
 
 open Matrix TauCeti
+
+/-- **Two lifts of an idempotent matrix are conjugate.** Let `f : R →+* S` be a ring homomorphism
+whose kernel lies in the Jacobson radical. Idempotent matrices `e` and `e'` over `R` with the same
+image over `S` are conjugate, `u⁻¹ e u = e'`, by an invertible matrix `u` such that `u` and `u⁻¹`
+map to `1`. -/
+theorem Matrix.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson {R S n : Type*} [Ring R]
+    [Ring S] [Fintype n] [DecidableEq n] {f : R →+* S} (hJ : RingHom.ker f ≤ Ring.jacobson R)
+    {e e' : Matrix n n R} (he : IsIdempotentElem e) (he' : IsIdempotentElem e')
+    (h : e.map f = e'.map f) :
+    ∃ u : (Matrix n n R)ˣ, u.val.map f = 1 ∧ u⁻¹.val.map f = 1 ∧ u⁻¹.val * e * u.val = e' := by
+  simpa only [RingHom.mapMatrix_apply] using
+    he.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson
+      (RingHom.ker_mapMatrix_le_jacobson (n := n) hJ) he' h
 
 section Reflect
 
