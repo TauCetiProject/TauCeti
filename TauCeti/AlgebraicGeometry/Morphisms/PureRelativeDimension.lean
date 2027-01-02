@@ -63,6 +63,8 @@ extension of scalars to a larger field is
   subschemes of the source and the target, for morphisms locally of finite type.
 * `TauCeti.AlgebraicGeometry.PureRelativeDimension.of_isPullback`: stability under base change of
   morphisms locally of finite type.
+* `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_fiber_eq_of_pureRelativeDimension`: a nonempty
+  fibre of a morphism of pure relative dimension `d` has dimension `d`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_of_pureRelativeDimension_comp`: an
   irreducible fibre of a morphism locally of finite type that meets an open on which the morphism
   has pure relative dimension `d` has dimension `d`.
@@ -250,6 +252,12 @@ instance pullback_fst (f : X ⟶ Z) (g : Y ⟶ Z) [LocallyOfFiniteType g]
   .of_isPullback (IsPullback.of_hasPullback f g).flip
 
 end PureRelativeDimension
+
+/-- A nonempty fibre of a morphism of pure relative dimension `d` has dimension `d`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_fiber_eq_of_pureRelativeDimension
+    (d : ℕ) (f : X ⟶ Y) [PureRelativeDimension d f] (y : Y) [Nonempty (f.fiber y)] :
+    topologicalKrullDim (f.fiber y) = d :=
+  (PureRelativeDimension.isPureDimensional_fiber (d := d) f y).topologicalKrullDim_eq
 
 /-- Let `f` be locally of finite type with irreducible fibre over `y`, and let `i` be an open
 immersion such that `i ≫ f` has pure relative dimension `d`. If the image of `i` meets the fibre
