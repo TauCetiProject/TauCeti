@@ -26,6 +26,8 @@ For a nonnegative sequence, a bound on this sum is the same as a bound on all th
 * `ENNReal.tsum_ofReal_le_ofReal_iff_sum_range_le`: for a nonnegative sequence, the sum is at most
   `c` exactly when every partial sum is (`ENNReal.tsum_ofReal_le_one_iff_sum_range_le_one` is the
   case `c = 1`).
+* `Set.Finite.finsum_mem_eq_toReal_tsum_ofReal_sub`: a finite sum of reals is the difference of the
+  sums of its positive and negative parts computed in `ℝ≥0∞`.
 -/
 
 public section
@@ -65,3 +67,16 @@ theorem tsum_ofReal_le_one_iff_sum_range_le_one {u : ℕ → ℝ} (hu : ∀ i, 0
   simpa only [ofReal_one] using tsum_ofReal_le_ofReal_iff_sum_range_le hu zero_le_one
 
 end ENNReal
+
+/-- A sum of reals over a finite set is the difference of the real parts of the sums of its positive
+and negative parts in `ℝ≥0∞`. -/
+theorem Set.Finite.finsum_mem_eq_toReal_tsum_ofReal_sub {α : Type*} {T : Set α} (hT : T.Finite)
+    (g : α → ℝ) :
+    ∑ᶠ x ∈ T, g x = (∑' x : T, ENNReal.ofReal (g x)).toReal -
+      (∑' x : T, ENNReal.ofReal (-g x)).toReal := by
+  have := hT.fintype
+  rw [← finsum_set_coe_eq_finsum_mem, finsum_eq_sum_of_fintype, tsum_fintype, tsum_fintype,
+    ENNReal.toReal_sum fun _ _ ↦ ENNReal.ofReal_ne_top,
+    ENNReal.toReal_sum fun _ _ ↦ ENNReal.ofReal_ne_top, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun x _ ↦ ?_
+  rw [ENNReal.toReal_ofReal', ENNReal.toReal_ofReal', max_zero_sub_max_neg_zero_eq_self]

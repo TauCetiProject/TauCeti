@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+import TauCeti.Analysis.BoundedVariation.DeGiorgi
+import TauCeti.Analysis.BoundedVariation.HausdorffMeasure
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
+import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # The perimeter measure on the line
@@ -33,6 +37,11 @@ zero-dimensional Hausdorff measure on it, the case `n = 1` of De Giorgi's theore
 * `TauCeti.Real.variationMeasure_singleton_eq_one`: a point of `∂ᵉs ∩ Ω` is a unit atom of the
   perimeter measure.
 * `TauCeti.Real.variationMeasure_eq_count_restrict`: `|Dχ_s|` is counting measure on `∂ᵉs ∩ Ω`.
+* `TauCeti.Real.finite_reducedBoundary`, `TauCeti.Real.finite_reducedBoundary_inter`: the reduced
+  boundary of a set of finite perimeter in `Ω` is finite, and that of any set has finitely many
+  points in each compact subset of `Ω`.
+* `TauCeti.Real.integral_deriv_mul_indicator_eq_finsum`: the Gauss–Green formula on the line,
+  `∫_s φ' = ∑_{x ∈ ∂*s} φ x ν_s x`, a finite sum for each test function `φ`.
 
 ## References
 
@@ -43,7 +52,7 @@ zero-dimensional Hausdorff measure on it, the case `n = 1` of De Giorgi's theore
 public section
 
 open Filter Set MeasureTheory Metric TopologicalSpace
-open scoped Topology ENNReal
+open scoped Topology ENNReal RealInnerProductSpace
 
 namespace TauCeti.Real
 
@@ -82,5 +91,52 @@ theorem variationMeasure_eq_count_restrict (hs : NullMeasurableSet s (volume.res
       Measure.count.restrict (((↑) : Ω → ℝ) ⁻¹' essentialBoundary volume s) := by
   rw [variationMeasure_eq_smul_count_restrict_of_finrank_eq_one (Module.finrank_self ℝ) hs hfin,
     Measure.addHaarScalarFactor_self, one_smul]
+
+/-- **A set of finite perimeter on the line has finitely many reduced boundary points.** If
+`s ⊆ ℝ` has finite perimeter in the open set `Ω`, then its reduced boundary in `Ω` is finite. -/
+theorem finite_reducedBoundary (hP : perimeter volume Ω s ≠ ∞) :
+    (reducedBoundary volume Ω s).Finite := by
+  have h := ne_top_of_le_ne_top hP euclideanHausdorffMeasure_reducedBoundary_le_perimeter
+  rw [Module.finrank_self, euclideanHausdorffMeasure_zero_apply] at h
+  simpa using h
+
+/-- **The reduced boundary of a set on the line is locally finite.** For every `s ⊆ ℝ`, a compact
+subset `K` of the open set `Ω` contains only finitely many reduced boundary points of `s` in
+`Ω`. -/
+theorem finite_reducedBoundary_inter {K : Set ℝ} (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
+    (reducedBoundary volume Ω s ∩ K).Finite := by
+  have h := (euclideanHausdorffMeasure_reducedBoundary_inter_lt_top (s := s) hK hKΩ).ne
+  rw [Module.finrank_self, euclideanHausdorffMeasure_zero_apply] at h
+  simpa using h
+
+/-- **The Gauss–Green formula on the line.** Let `s ⊆ ℝ` be null-measurable on the open set `Ω`
+and of locally finite perimeter in `Ω`. For a `C¹` function `φ` with compact support in `Ω`, the
+integral of `φ'` over `s` is the sum `∑_{x ∈ ∂*s} φ x ν_s x` over the reduced boundary, which has
+finitely many points in the support of `φ` (`TauCeti.Real.finite_reducedBoundary_inter`). The
+outer normal `ν_s x` is `1` or `-1` there (`TauCeti.norm_outerNormal`). -/
+theorem integral_deriv_mul_indicator_eq_finsum (hs : NullMeasurableSet s (volume.restrict Ω))
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens ℝ, K ⊆ (U : Set ℝ) ∧
+      perimeter volume U s ≠ ∞)
+    {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) (hsupp : tsupport φ ⊆ Ω) :
+    ∫ x, deriv φ x * s.indicator 1 x =
+      ∑ᶠ x ∈ reducedBoundary volume Ω s, φ x * outerNormal volume Ω s x := by
+  obtain ⟨F, hF⟩ := (finite_reducedBoundary_inter (s := s) hc.isCompact hsupp).exists_finset_coe
+  have hzero (x : ℝ) (hx : x ∉ tsupport φ) : φ x * outerNormal volume Ω s x = 0 := by
+    rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]
+  have hsum : ∑ᶠ x ∈ reducedBoundary volume Ω s, φ x * outerNormal volume Ω s x =
+      ∑ x ∈ F, φ x * outerNormal volume Ω s x :=
+    finsum_mem_eq_sum_of_subset _
+      (fun x hx ↦ hF ▸ ⟨hx.1, not_imp_comm.1 (hzero x) hx.2⟩) (hF ▸ inter_subset_left)
+  have hGG := integral_fderiv_apply_mul_indicator_eq_setIntegral_mul_inner_outerNormal
+    (locallyIntegrableOn_indicator_const hs 1) (by simpa only [perimeter_def] using hfin)
+    hφ hc hsupp 1
+  have hin (x : ℝ) : ⟪outerNormal volume Ω s x, (1 : ℝ)⟫ = outerNormal volume Ω s x := by simp
+  simp only [fderiv_apply_one_eq_deriv, hin] at hGG
+  rw [hGG, hsum, setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_reducedBoundary
+    inter_subset_left fun x hx ↦ hzero x fun h ↦ hx.2 ⟨hx.1, h⟩, ← hF, setIntegral_finset]
+  · simp [Measure.real]
+  · rw [← biUnion_of_singleton (F : Set ℝ)]
+    exact (integrableOn_finite_biUnion F.finite_toSet).2 fun x _ ↦
+      integrableOn_singleton (hx := by simp)
 
 end TauCeti.Real
