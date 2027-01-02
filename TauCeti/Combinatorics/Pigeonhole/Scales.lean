@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Interval.Set.Defs
-import Mathlib.Data.Finset.Card
+import Mathlib.Order.SuccPred.IntervalSucc
+import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Positivity
+import TauCeti.Combinatorics.Pigeonhole.DisjointSets
 
 /-!
 # A pigeonhole on scales
@@ -102,21 +104,9 @@ theorem exists_le_card_forall_notMem_Ico_pow {α R : Type*} [Semiring R] [Linear
     [IsOrderedRing R] (s : Multiset α) (f : α → R) {b : R} (hb : 1 ≤ b) :
     ∃ k ≤ card s, ∀ a ∈ s, f a ∉ Set.Ico (b ^ k) (b ^ (k + 1)) := by
   classical
-  by_contra! h
-  -- A value `t` lies in at most one interval.
-  have hle {t : R} {j k : ℕ} (hj : b ^ j ≤ t) (hk : t < b ^ (k + 1)) : j ≤ k := by
-    by_contra hjk
-    exact (hj.trans_lt hk).not_ge (pow_le_pow_right₀ hb (by omega))
-  -- Each of the `card s + 1` intervals contains a point of `s`; two of them share a point.
-  have : Nonempty α := ⟨(h 0 (Nat.zero_le _)).choose⟩
-  choose! a ha hka using h
-  obtain ⟨j, hj, k, hk, hjk, heq⟩ := Finset.exists_ne_map_eq_of_card_lt_of_maps_to
-    (s := Finset.range (card s + 1)) (t := s.toFinset)
-    (by simpa [Nat.lt_succ_iff] using toFinset_card_le s)
-    fun k hk ↦ mem_toFinset.2 (ha k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)))
-  have hj' := hka j (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
-  have hk' := hka k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))
-  rw [heq] at hj'
-  exact hjk (le_antisymm (hle hj'.1 hk'.2) (hle hk'.1 hj'.2))
+  simpa [Nat.lt_succ_iff] using Finset.exists_mem_forall_notMem_of_card_lt (S := s.toFinset)
+    (T := Finset.range (card s + 1)) (by simpa [Nat.lt_succ_iff] using toFinset_card_le s)
+    (I := fun k ↦ f ⁻¹' Set.Ico (b ^ k) (b ^ (k + 1)))
+    fun _ _ _ _ h ↦ (Monotone.pairwise_disjoint_on_Ico_succ (pow_right_mono₀ hb) h).preimage f
 
 end Multiset

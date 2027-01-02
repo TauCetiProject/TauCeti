@@ -21,6 +21,8 @@ single coordinate is an isometry as well.
 ## Main results
 
 * `PiLp.dist_sq_eq_sum_dist_sq`: `dist x y ^ 2 = ∑ i, dist (x i) (y i) ^ 2` in the `L²` product.
+* `PiLp.dist_sq_eq_castAdd_add_natAdd`: the squared `L²` distance over `Fin (m + n)` is the sum of
+  those of the restrictions to the first `m` and the last `n` coordinates.
 * `PiLp.isometry_single`: the inclusion of a coordinate is an isometry.
 * `Equiv.edist_toLp_comp`: invariance of the extended distance under reindexing.
 * `PiLp.instIsIsometricSMulDomMulAct`: the action permuting the coordinates is isometric.
@@ -40,6 +42,17 @@ theorem dist_sq_eq_sum_dist_sq {β : ι → Type*} [∀ i, Dist (β i)] (x y : P
     dist x y ^ 2 = ∑ i, dist (x i) (y i) ^ 2 := by
   simp_rw [dist_eq_sum (p := 2) (by norm_num), ENNReal.toReal_ofNat, Real.rpow_two]
   rw [← Real.sqrt_eq_rpow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
+
+/-- The squared `L²` distance of two families over `Fin (m + n)` is the sum of the squared distances
+of their restrictions to the first `m` and to the last `n` coordinates. -/
+theorem dist_sq_eq_castAdd_add_natAdd {m n : ℕ} {β : Fin (m + n) → Type*} [∀ i, Dist (β i)]
+    (x y : PiLp 2 β) :
+    dist x y ^ 2 =
+      dist (WithLp.toLp 2 fun i ↦ x (Fin.castAdd n i))
+          (WithLp.toLp 2 fun i ↦ y (Fin.castAdd n i)) ^ 2 +
+        dist (WithLp.toLp 2 fun i ↦ x (Fin.natAdd m i))
+          (WithLp.toLp 2 fun i ↦ y (Fin.natAdd m i)) ^ 2 := by
+  simp only [dist_sq_eq_sum_dist_sq, Fin.sum_univ_add]
 
 variable (p) in
 /-- The inclusion `PiLp.single p i` of the `i`-th coordinate into the `Lᵖ` product is an
