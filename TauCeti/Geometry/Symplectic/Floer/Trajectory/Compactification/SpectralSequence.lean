@@ -26,20 +26,24 @@ of Barraud, Damian, Humilière and Oancea. This file constructs its spectral seq
 (`TauCeti.SmoothTwoForm.dgFloerSpectralSequence`), identifies the second page and proves
 convergence, as in their Theorem 3.39, and proves invariance.
 
-* *Second page.* It is the homology of the Floer complexes with coefficients in the cohomology
-  `H^k(𝓕)` (`TauCeti.SmoothTwoForm.dgFloerClassicalComplex`): `E²_{p,q} ≅ FH_p(H; H_q(𝓕))` in the
-  homological grading of the source, where `H_q = H^{-q}`
-  (`TauCeti.SmoothTwoForm.dgFloerSpectralSequenceSecondPageXIso`). If the index drops along Floer
+* *Second page.* It is the homology of the classical complexes of `S` with coefficients in the
+  cohomology `H^k(𝓕)` (`TauCeti.SmoothTwoForm.dgFloerClassicalComplex`,
+  `TauCeti.SmoothTwoForm.dgFloerSpectralSequenceSecondPageXIso`). If the index drops along Floer
   trajectories, the differential of these complexes is a sum over the trajectories `u` between
   orbits of consecutive index, each acting by its coefficient in the `0`-chains of `S` and by the
   monodromy of `H^k(𝓕)` along the path of loops traced by `u`
   (`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`). When `S` represents the fundamental
-  classes of the moduli spaces, modulo two, all the coefficients are `1`.
+  classes of the moduli spaces, modulo two, all the coefficients are `1`; this is the case in which
+  the source reads the second page as Floer homology with coefficients in the homology of `𝓕`,
+  `E²_{p,q} ≅ FH_p(H; H_q(𝓕))` in its homological grading, where `H_q = H^{-q}`. The identification
+  of these complexes with the Floer complex of a local system on the free loop space is not made
+  here.
 * *Convergence.* The sequence converges strongly to DG Floer homology, with no condition on `𝓕`,
   since there are finitely many orbits
   (`TauCeti.SmoothTwoForm.dgFloerSpectralSequencePageXIsoGraded`). In particular DG Floer homology
-  vanishes in degree `n` if `FH_p(H; H_q(𝓕))` does for `p + q = -n`
-  (`TauCeti.SmoothTwoForm.isZero_homology_dgFloerComplex`).
+  vanishes in degree `n` if, for every `q`, the classical complex with coefficients in
+  `H^{n+q}(𝓕)` has no homology in index `q`
+  (`isZero_homology_dgFloerComplex_of_isZero_dgFloerClassicalComplex_homology`).
 * *Invariance.* The sequence is a functor of `𝓕`, and a quasi-isomorphism of DG local systems
   induces an isomorphism (`TauCeti.SmoothTwoForm.isIso_dgFloerSpectralSequenceFunctor_map`). A
   homotopy between two chain systems induces an isomorphism of their spectral sequences on every
@@ -61,7 +65,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `dgFloerIndexFiltration`: the index filtration of the DG Floer complex.
 * `dgFloerSpectralSequence`, `dgFloerSpectralSequenceFunctor`: its spectral sequence, and the same
   as a functor of the coefficients.
-* `dgFloerClassicalComplex`: the Floer complex with coefficients in `H^k(𝓕)`.
+* `dgFloerClassicalComplex`: the classical complex of `S` with coefficients in `H^k(𝓕)`.
 * `dgFloerSpectralSequenceSecondPageXIso`: the second page is the homology of these complexes.
 * `dgFloerSpectralSequencePageXIsoGraded`: strong convergence to DG Floer homology.
 * `dgFloerSpectralSequenceIsoOfHomotopy`, `dgFloerSpectralSequenceFunctorIsoOfHomotopy`: the
@@ -71,9 +75,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `mem_range_dgFloerIndexFiltration_arrow_f_iff`: the stages of the index filtration.
 * `dgFloerClassicalComplex_d_apply`, `dgFloerClassicalComplex_d_apply_of_forall_zeroEquiv_eq_one`:
-  if the index drops along Floer trajectories, the differential of the Floer complex with
+  if the index drops along Floer trajectories, the differential of the classical complex with
   coefficients in `H^k(𝓕)` counts Floer trajectories with monodromy.
-* `isZero_homology_dgFloerComplex`: vanishing of DG Floer homology.
+* `isZero_homology_dgFloerComplex_of_isZero_dgFloerClassicalComplex_homology`: vanishing of DG
+  Floer homology where the second page vanishes.
 * `isIso_dgFloerSpectralSequenceFunctor_map`: invariance under quasi-isomorphisms of DG local
   systems.
 
@@ -209,29 +214,33 @@ theorem dgFloerSpectralSequencePageXIsoGraded_eq {a b : ℤ} (ha : ∀ x, a < in
 
 /-! ### The second page -/
 
-/-- **The Floer complex with coefficients in `H^k(𝓕)`**: in degree `q`, the families indexed by the
-orbits of index `q` with values in the cohomology `H^k(𝓕)`, with differential the matrix of the
-actions of the classes of the entries of the Barraud–Cornea cocycle between orbits of consecutive
-index. If the index drops along Floer trajectories, it is a sum over Floer trajectories with
-monodromy (`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`). Its body is exposed so that
-its terms are the modules of families. -/
+/-- **The classical complex of `S` with coefficients in `H^k(𝓕)`**: in degree `q`, the families
+indexed by the orbits of index `q` with values in the cohomology `H^k(𝓕)`, with differential the
+matrix of the actions of the classes of the entries of the Barraud–Cornea cocycle of `S` between
+orbits of consecutive index. If the index drops along Floer trajectories, the differential is a sum
+over Floer trajectories, weighted by their coefficients in the `0`-chains of `S`, with monodromy
+(`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`); when `S` moreover represents the
+fundamental classes of the moduli spaces, this is the Floer complex with coefficients in `H^k(𝓕)`
+of the source. Its body is exposed so that its terms are the modules of families. -/
 @[expose] def dgFloerClassicalComplex (k : ℤ) : ChainComplex (ModuleCat R) ℤ :=
   (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
     S).indexCohomologyComplex 𝓕.isDGRightModule k
 
-/-- The Floer complex with coefficients in `H^k(𝓕)` is the classical complex of the Barraud–Cornea
-cocycle. -/
+/-- The classical complex of `S` with coefficients in `H^k(𝓕)` is the classical complex of the
+Barraud–Cornea cocycle. -/
 theorem dgFloerClassicalComplex_def (k : ℤ) :
     dgFloerClassicalComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕 k =
       (floerBarraudCorneaCocycle hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
         S).indexCohomologyComplex 𝓕.isDGRightModule k :=
   (rfl)
 
-/-- **The second page of the spectral sequence of the DG Floer complex is Floer homology with
-coefficients in the homology of `𝓕`**: the object at `(a, b)` of the second page (page `3` in
-Mathlib's numbering) is the homology in index `b + 1` of the Floer complex with coefficients in
-`H^{a + 2b + 1}(𝓕)`. In the homological grading of the source, with `p = b + 1` and
-`q = -(a + 2b + 1)`, this is `E²_{p,q} ≅ FH_p(H; H_q(𝓕))`. -/
+/-- **The second page of the spectral sequence of the DG Floer complex**: the object at `(a, b)` of
+the second page (page `3` in Mathlib's numbering) is the homology in index `b + 1` of the classical
+complex of `S` with coefficients in `H^{a + 2b + 1}(𝓕)`. In the homological grading of the source,
+with `p = b + 1` and `q = -(a + 2b + 1)`, and when `S` represents the fundamental classes of the
+moduli spaces and the index drops along Floer trajectories
+(`TauCeti.SmoothTwoForm.dgFloerClassicalComplex_d_apply`), this is the source's
+`E²_{p,q} ≅ FH_p(H; H_q(𝓕))`. -/
 def dgFloerSpectralSequenceSecondPageXIso
     [DecidableEq (contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)]
     (a b : ℤ) :
@@ -253,10 +262,10 @@ theorem dgFloerSpectralSequenceSecondPageXIso_eq
         S).indexSpectralSequenceSecondPageXIsoCohomology 𝓕.isDGRightModule a b :=
   (rfl)
 
-/-- **DG Floer homology vanishes where Floer homology with coefficients in `H(𝓕)` does.** If, for
-every `q`, the Floer complex with coefficients in `H^{n+q}(𝓕)` has no homology in index `q`, then
-the DG Floer complex has no cohomology in degree `n`. -/
-theorem isZero_homology_dgFloerComplex {n : ℤ}
+/-- **DG Floer homology vanishes where the second page does.** If, for every `q`, the classical
+complex of `S` with coefficients in `H^{n+q}(𝓕)` has no homology in index `q`, then the DG Floer
+complex has no cohomology in degree `n`. -/
+theorem isZero_homology_dgFloerComplex_of_isZero_dgFloerClassicalComplex_homology {n : ℤ}
     (hn : ∀ q, IsZero ((dgFloerClassicalComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ
       S 𝓕 (n + q)).homology q)) :
     IsZero ((dgFloerComplex hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ S 𝓕).homology n) :=
@@ -318,10 +327,10 @@ variable {Y : Type u} [TopologicalSpace Y] {θ : C(C(AddCircle (1 : ℝ), M), Y)
     x ≠ y → (floerTrajectorySpace ω H J x y).Nonempty → ind y < ind x)
 
 include hind in
-/-- **The differential of the Floer complex with coefficients in `H^k(𝓕)` counts Floer trajectories
-with monodromy.** Let the index drop along every Floer trajectory between different orbits, as it
-does for regular data. Then the component at an orbit `y` of index `q` of the differential of a
-family `b` is
+/-- **The differential of the classical complex with coefficients in `H^k(𝓕)` counts Floer
+trajectories with monodromy.** Let the index drop along every Floer trajectory between different
+orbits, as it does for regular data. Then the component at an orbit `y` of index `q` of the
+differential of a family `b` is
 
 `(-1)^k ∑ₓ ∑ᵤ r_u • ρ([θ ∘ u]⁻¹) (b x)`,
 
@@ -366,8 +375,8 @@ include hind in
 between orbits of consecutive index the coefficient `1`, as representing chain systems do over a
 ring whose only unit is `1`, such as `ZMod 2`, when the trajectories are isolated
 (`TauCeti.SmoothTwoForm.zeroEquiv_chain_apply_eq_one_of_isRepresenting_floerBrokenTrajectorySpace`),
-then the differential of the Floer complex with coefficients in `H^k(𝓕)` is `(-1)^k` times the sum,
-over the Floer trajectories, of the monodromies of their paths of loops. -/
+then the differential of the classical complex with coefficients in `H^k(𝓕)` is `(-1)^k` times the
+sum, over the Floer trajectories, of the monodromies of their paths of loops. -/
 theorem dgFloerClassicalComplex_d_apply_of_forall_zeroEquiv_eq_one
     (hS : ∀ x y, ind x = ind y + 1 →
       ∀ w, NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w = 1)

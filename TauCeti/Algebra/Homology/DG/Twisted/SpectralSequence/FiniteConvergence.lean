@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Classical
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Convergence
-import TauCeti.Algebra.Homology.SpectralObject.StrongConvergence
-import TauCeti.Algebra.Homology.SpectralSequence.FiniteConvergence
 import Mathlib.Data.Fintype.Order
 
 /-!
@@ -20,14 +18,13 @@ twisted complex `ℳ ⊗ ⟨P⟩` is finite: it vanishes at `a` and is everythin
 (`TauCeti.TwistingCocycle.twistedIndexSubobject_eq_bot`,
 `TauCeti.TwistingCocycle.twistedIndexSubobject_eq_top`). Its spectral sequence therefore converges
 with no condition on the coefficients, by the generic strong convergence of finite filtrations
-(`CochainComplex.hasConvergenceBounds_spectralObject`,
-`CategoryTheory.Abelian.SpectralObject.strongConvergenceOfHasConvergenceBounds`), and since there
-are finitely many generators, such `a` and `b` always exist.
+(`CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`), and since there are finitely
+many generators, such `a` and `b` always exist.
 
-It follows, by the passage from a page to the abutment of a convergent spectral sequence
-(`CategoryTheory.SpectralSequence.Convergence.prop_abutment_of_bounded_support`), that the
-cohomology of the twisted complex vanishes in degree `n` as soon as some page vanishes in total
-degree `n` (`TauCeti.TwistingCocycle.isZero_homology_of_isZero_indexSpectralSequence_page`). On the
+It follows, by the generic passage from a page to the cohomology for a finite filtration
+(`CochainComplex.prop_homology_of_prop_filtrationSpectralSequence_page`), that the cohomology of
+the twisted complex vanishes in degree `n` as soon as some page vanishes in total degree `n`
+(`TauCeti.TwistingCocycle.isZero_homology_of_isZero_indexSpectralSequence_page`). On the
 second page this is a condition on the classical complexes with values in the cohomology of `ℳ`:
 if the homology in index `q` of the classical complex with values in `H^{n+q}(ℳ)` vanishes for
 every `q`, then so does the cohomology of `ℳ ⊗ ⟨P⟩` in degree `n`
@@ -49,7 +46,7 @@ every `q`, then so does the cohomology of `ℳ ⊗ ⟨P⟩` in degree `n`
 
 public section
 
-open CategoryTheory Limits Abelian.SpectralObject
+open CategoryTheory Limits
 
 namespace TauCeti
 
@@ -75,16 +72,10 @@ theorem isZero_homology_of_isZero_indexSpectralSequence_page (r : ℤ) (hr : 2 �
     IsZero ((m.twistedCochainComplex dM hM).homology n) := by
   obtain ⟨a, ha⟩ := Finite.exists_ge ind
   obtain ⟨b, hb⟩ := Finite.exists_le ind
-  have hbounds := CochainComplex.hasConvergenceBounds_spectralObject _
+  exact CochainComplex.prop_homology_of_prop_filtrationSpectralSequence_page _
     (m.twistedIndexSubobject_mono hM)
     (m.twistedIndexSubobject_eq_bot hM fun x ↦ (sub_one_lt a).trans_le (ha x))
-    (m.twistedIndexSubobject_eq_top hM hb) n
-  refine IsZero.of_iso ?_ (CochainComplex.filtrationAbutmentIso _
-    (m.twistedIndexSubobject_mono hM) n).symm
-  exact ((CochainComplex.spectralObject _).strongConvergenceOfHasConvergenceBounds {n}
-    (by rintro _ rfl; exact ⟨_, _, hbounds⟩)).toConvergence.prop_abutment_of_bounded_support
-    rfl hr (IsZero (C := ModuleCat R)) (a := 0) (b := 0) (fun pq h _ ↦ hn pq.1 pq.2 h)
-    (fun pq h _ _ ↦ hn pq.1 pq.2 h)
+    (m.twistedIndexSubobject_eq_top hM hb) (IsZero (C := ModuleCat R)) r hr hn
 
 /-- **The cohomology of the twisted complex vanishes where the second page does.** If, for every
 `q`, the classical complex with values in `H^{n+q}(ℳ)` has no homology in index `q`, then the

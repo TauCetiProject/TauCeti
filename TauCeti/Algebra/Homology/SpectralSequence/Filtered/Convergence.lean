@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stabilization
 public import TauCeti.Algebra.Homology.SpectralObject.Abutment
 public import TauCeti.Algebra.Homology.SpectralObject.ConvergenceBounds
+import TauCeti.Algebra.Homology.SpectralObject.StrongConvergence
+import TauCeti.Algebra.Homology.SpectralSequence.FiniteConvergence
 
 /-!
 # Convergence of the spectral sequence of a filtered complex
@@ -28,7 +30,9 @@ filtration of `H^n(K)` vanishes at `a` and is everything at `b`
 `a, b` in every degree (`CochainComplex.hasConvergenceBounds_spectralObject`), and the page-`r`
 object at `(p, q)` is the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` on every page `r` with
 `q - r + 2 ≤ a` and `b ≤ q + r - 1`
-(`CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`).
+(`CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`). In particular a Serre
+property of every object of total degree `n` of some page passes to `H^n(K)`
+(`CochainComplex.prop_homology_of_prop_filtrationSpectralSequence_page`).
 
 ## Main results
 
@@ -41,6 +45,8 @@ object at `(p, q)` is the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}` on every 
   filtration has convergence bounds in every degree.
 * `CochainComplex.filtrationSpectralSequencePageXIsoGradedOfFinite`: strong convergence for a
   finite filtration.
+* `CochainComplex.prop_homology_of_prop_filtrationSpectralSequence_page`: for a finite
+  filtration, a Serre property of a page in total degree `n` passes to `H^n(K)`.
 -/
 
 public section
@@ -164,5 +170,21 @@ lemma filtrationSpectralSequencePageXIsoGradedOfFinite_hom {a b : ℤ} (ha : F a
       (filtrationSpectralSequencePageXIsoEInftyOfFinite F hF ha hb r hr pq hra hrb).hom ≫
         ((spectralObject _).EInftyIsoCokernel _ _).hom := by
   simp only [filtrationSpectralSequencePageXIsoGradedOfFinite, Iso.trans_hom]
+
+/-- **A Serre property passes from a page to the cohomology for a finite filtration.** If
+`F_a = ⊥`, `F_b = ⊤`, and every object of total degree `n` of some page `r ≥ 2` of the spectral
+sequence of `F` satisfies a Serre property `P` (for instance, is zero), then so does `H^n(K)`. -/
+theorem prop_homology_of_prop_filtrationSpectralSequence_page {a b : ℤ} (ha : F a = ⊥)
+    (hb : F b = ⊤) (P : ObjectProperty C) [P.IsSerreClass] (r : ℤ) (hr : 2 ≤ r) {n : ℤ}
+    (hn : ∀ p q, p + q = n → P (((spectralSequence (filtrationFunctor F hF)).page r hr).X (p, q))) :
+    P (K.homology n) := by
+  have hbounds := hasConvergenceBounds_spectralObject F hF ha hb n
+  let V := ((spectralObject _).strongConvergenceOfHasConvergenceBounds {n}
+    (by rintro _ rfl; exact ⟨_, _, hbounds⟩)).toWeakConvergence
+  refine P.prop_of_iso (filtrationAbutmentIso F hF n) ?_
+  refine V.prop_abutment_of_finite rfl hbounds.isFinite_filteredAbutment P fun pq hpq ↦ ?_
+  let := V.hasLimitPageAt pq hpq
+  exact (spectralSequence (filtrationFunctor F hF)).prop_limitPage_of_prop_page_X pq P hr
+    (hn pq.1 pq.2 hpq)
 
 end CochainComplex
