@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
-public import Mathlib.Algebra.Order.Ring.Defs
+import TauCeti.RingTheory.Polynomial.Chebyshev.Eval
 
 /-!
-# Growth of the rescaled Chebyshev polynomials of the second kind from `2` on
+# Growth of Chebyshev polynomials of the first and second kinds
+
+Over a linearly ordered field, the first-kind polynomial `Tₙ` takes the average of `x > 0` and its
+reciprocal to the average of `x^n` and its reciprocal. This gives a lower bound of `x^n/2`.
+If `x ≥ 1`, then `(x^n)⁻¹ ≤ x^n`, so the average is at most `x^n`.
 
 Mathlib's rescaled Chebyshev polynomials of the second kind `Polynomial.Chebyshev.S R n` take the
 value `n + 1` at `2` (`Polynomial.Chebyshev.S_eval_two`). This file shows that at every point
@@ -25,6 +30,9 @@ image of an integer, which transports the growth bound from `ℤ` to any ring.
 
 ## Main results
 
+* `Polynomial.Chebyshev.pow_div_two_le_eval_T_add_inv_div_two`: `x^n/2 ≤ Tₙ((x + x⁻¹)/2)`
+  for `0 < x`.
+* `Polynomial.Chebyshev.eval_T_add_inv_div_two_le_pow`: `Tₙ((x + x⁻¹)/2) ≤ x^n` for `1 ≤ x`.
 * `Polynomial.Chebyshev.S_eval_add_one_le`: `Sₙ(t) + 1 ≤ Sₙ₊₁(t)` for `t ≥ 2` and `n ≥ 0`.
 * `Polynomial.Chebyshev.natCast_add_one_le_S_eval`: `n + 1 ≤ Sₙ(t)` for `t ≥ 2` and `n ≥ 0`.
 * `Polynomial.Chebyshev.one_le_S_eval`, `Polynomial.Chebyshev.nonneg_S_eval_sub_one`: `1 ≤ Sₙ(t)`
@@ -39,6 +47,23 @@ image of an integer, which transports the growth bound from `ℤ` to any ring.
 public section
 
 namespace Polynomial.Chebyshev
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- For positive `x`, the average of `x^n` and its reciprocal is at least `x^n/2`. -/
+theorem pow_div_two_le_eval_T_add_inv_div_two (n : ℕ) {x : K} (hx : 0 < x) :
+    x ^ n / 2 ≤ (T K n).eval ((x + x⁻¹) / 2) := by
+  rw [eval_T_add_inv_div_two two_ne_zero n hx.ne', zpow_natCast]
+  exact div_le_div_of_nonneg_right
+    (le_add_of_nonneg_right (inv_nonneg.mpr (pow_nonneg hx.le n))) zero_le_two
+
+/-- For `1 ≤ x`, the average of `x^n` and its reciprocal is at most `x^n`. -/
+theorem eval_T_add_inv_div_two_le_pow (n : ℕ) {x : K} (hx : 1 ≤ x) :
+    (T K n).eval ((x + x⁻¹) / 2) ≤ x ^ n := by
+  have hp : 1 ≤ x ^ n := one_le_pow₀ hx
+  rw [eval_T_add_inv_div_two two_ne_zero n (one_pos.trans_le hx).ne', zpow_natCast,
+    div_le_iff₀ zero_lt_two, mul_two]
+  exact add_le_add le_rfl ((inv_le_one_of_one_le₀ hp).trans hp)
 
 /-- `S₃(1) = -1`: at `t = 1` the values `Sₙ(t)` run through `1, 1, 0, -1`. -/
 theorem S_three_eval_one (R : Type*) [CommRing R] : (S R 3).eval (1 : R) = -1 := by

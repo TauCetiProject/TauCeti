@@ -14,7 +14,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.Compact
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Growth
+import TauCeti.RingTheory.Polynomial.Chebyshev.Growth
 
 /-!
 # The Chebyshev residual polynomial of an interval and its min-max property
@@ -230,7 +230,7 @@ theorem inv_eval_T_le_two_mul_pow {α β : ℝ} (hα : 0 < α) (hαβ : α < β)
   have hρ := one_lt_sqrt_add_one_div_sqrt_sub_one ((one_lt_div hα).2 hαβ)
   have hμ := add_div_sub_eq_add_inv_div_two hα (hα.trans hαβ).le
   have hρ₀ := one_pos.trans hρ
-  have h := Chebyshev.pow_div_two_le_eval_T_real k hρ₀
+  have h := Chebyshev.pow_div_two_le_eval_T_add_inv_div_two k hρ₀
   rw [← hμ] at h
   refine (inv_anti₀ (by positivity) h).trans_eq ?_
   rw [inv_div, div_eq_mul_inv, ← inv_pow, inv_div]
@@ -243,7 +243,7 @@ theorem pow_le_inv_eval_T {α β : ℝ} (hα : 0 < α) (hαβ : α < β) (k : �
       ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ := by
   have hρ := one_lt_sqrt_add_one_div_sqrt_sub_one ((one_lt_div hα).2 hαβ)
   have hμ := add_div_sub_eq_add_inv_div_two hα (hα.trans hαβ).le
-  have h := Chebyshev.eval_T_real_le_pow k hρ.le
+  have h := Chebyshev.eval_T_add_inv_div_two_le_pow k hρ.le
   rw [← hμ] at h
   rw [← inv_div (√(β / α) + 1), inv_pow]
   exact inv_anti₀ (one_pos.trans_le (one_le_eval_T_add_div_sub hα.le hαβ k)) h
