@@ -171,6 +171,14 @@ section Finite
 
 variable [Finite S]
 
+/-- The Gibbs law is a measurable function of the energies. -/
+@[fun_prop]
+theorem measurable_gibbs (β : ℝ) : Measurable fun U : S → ℝ ↦ gibbs U β := by
+  have := Fintype.ofFinite S
+  refine Measure.measurable_of_measurable_coe _ fun s _ ↦ ?_
+  simp only [gibbs_eq_sum_smul_dirac, sum_apply, smul_apply, smul_eq_mul]
+  fun_prop
+
 /-- The Gibbs law gives positive mass to every set that contains a point, for every σ-algebra:
 the atom at the point alone has positive mass. -/
 theorem gibbs_pos_of_mem (U : S → ℝ) (β : ℝ) {s : Set S} {x : S} (hx : x ∈ s) :

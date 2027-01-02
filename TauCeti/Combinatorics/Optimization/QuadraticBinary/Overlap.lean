@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
@@ -40,6 +41,7 @@ noncomputable section
 public section
 
 open Matrix
+open scoped InnerProductSpace
 
 namespace TauCeti
 
@@ -64,6 +66,28 @@ theorem abs_spinOverlap_le_one (x y : ι → Bool) : |spinOverlap x y| ≤ 1 := 
   rw [spinOverlap_def, abs_div, Nat.abs_cast, dotProduct]
   refine div_le_one_of_le₀ ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (Nat.cast_nonneg _)
   simp [abs_mul, abs_spin]
+
+/-- The spin vector of a configuration divided by `√N`, as a point of Euclidean space. Its inner
+products are the overlaps, and it is a unit vector when there is at least one site. -/
+def normalizedSpin (x : ι → Bool) : EuclideanSpace ℝ ι :=
+  WithLp.toLp 2 fun i ↦ spin x i / √(Fintype.card ι)
+
+@[simp]
+theorem normalizedSpin_apply (x : ι → Bool) (i : ι) :
+    normalizedSpin x i = spin x i / √(Fintype.card ι) :=
+  (rfl)
+
+/-- The overlap is the inner product of the normalized spin vectors. -/
+@[simp]
+theorem inner_normalizedSpin (x y : ι → Bool) :
+    ⟪normalizedSpin x, normalizedSpin y⟫_ℝ = spinOverlap x y := by
+  simp only [PiLp.inner_apply, normalizedSpin_apply, RCLike.inner_apply, conj_trivial,
+    spinOverlap_def, dotProduct, Finset.sum_div, div_mul_div_comm,
+    Real.mul_self_sqrt (Nat.cast_nonneg _), mul_comm]
+
+@[simp]
+theorem norm_normalizedSpin [Nonempty ι] (x : ι → Bool) : ‖normalizedSpin x‖ = 1 := by
+  rw [norm_eq_sqrt_real_inner, inner_normalizedSpin, spinOverlap_self, Real.sqrt_one]
 
 /-- The overlap matrix `(R(x, y))_{x, y}` is positive semidefinite: it is `1/N` times the Gram
 matrix of the spin vectors. -/

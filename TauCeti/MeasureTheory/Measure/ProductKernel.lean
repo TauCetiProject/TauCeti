@@ -496,6 +496,28 @@ def infinitePi (κ : ∀ i, Kernel α (β i)) : Kernel α (∀ i, β i) where
 theorem infinitePi_apply (κ : ∀ i, Kernel α (β i)) (a : α) :
     infinitePi κ a = Measure.infinitePi fun i ↦ κ i a := (rfl)
 
+/-- The product of the image kernels is the image of the product kernel under the coordinatewise
+map. The values `κ i a` need not be probability measures. No measurability is assumed, because both
+sides are zero if some `f i` is not measurable. -/
+theorem infinitePi_map {γ : ι → Type*} [∀ i, MeasurableSpace (γ i)] (κ : ∀ i, Kernel α (β i))
+    (f : ∀ i, β i → γ i) :
+    infinitePi (fun i ↦ (κ i).map (f i)) = (infinitePi κ).map fun x i ↦ f i (x i) := by
+  classical
+  ext1 a
+  rw [infinitePi_apply]
+  by_cases hf : ∀ i, Measurable (f i)
+  · rw [map_apply _ (by fun_prop), infinitePi_apply,
+      TauCeti.MeasureTheory.Measure.infinitePi_map_pi' _ hf]
+    simp only [map_apply _ (hf _)]
+  obtain ⟨i, hi⟩ := not_forall.1 hf
+  rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure fun h ↦ (h i).ne_zero _
+    (by rw [map_of_not_measurable _ hi, zero_apply])]
+  rcases isEmpty_or_nonempty (∀ i, β i) with _ | ⟨⟨x⟩⟩
+  · rw [show infinitePi κ = 0 from ext fun _ ↦ Measure.eq_zero_of_isEmpty _, map_zero, zero_apply]
+  · rw [map_of_not_measurable _ fun h ↦ hi ?_, zero_apply]
+    simpa [Function.comp_def] using
+      (measurable_pi_apply i).comp (h.comp (measurable_update x (a := i)))
+
 instance (κ : ∀ i, Kernel α (β i)) : IsFiniteKernel (infinitePi κ) :=
   ⟨1, ENNReal.one_lt_top, fun a ↦ by rw [infinitePi_apply]; exact prob_le_one⟩
 

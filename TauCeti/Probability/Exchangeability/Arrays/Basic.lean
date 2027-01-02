@@ -401,6 +401,17 @@ theorem separatelyExchangeable_of_iIndepFun_identDistrib {μ : Measure Ω} {X : 
   exact (MixedIID.of_iIndepFun_identDistrib_at (0, 0) hindep hident).exchangeableFamily
     |>.separatelyExchangeable fun p ↦ (hident p).aemeasurable_fst
 
+/-- **Arrays of pairs from an exchangeable sequence.** If `X` is an exchangeable sequence, then the
+array with entries `c (X i, X j)` is jointly exchangeable, for every measurable function `c`. -/
+theorem FullyExchangeable.jointlyExchangeable_pair {β : Type*} [MeasurableSpace β] {μ : Measure Ω}
+    {X : ℕ → Ω → β} (h : FullyExchangeable μ X) (hX : ∀ i, AEMeasurable (X i) μ) {c : β × β → α}
+    (hc : Measurable c) : JointlyExchangeable μ fun p ω ↦ c (X p.1 ω, X p.2 ω) := by
+  intro σ
+  have hF : Measurable fun (x : ℕ → β) (p : ℕ × ℕ) ↦ c (x p.1, x p.2) := by fun_prop
+  have h' := congrArg (Measure.map fun (x : ℕ → β) (p : ℕ × ℕ) ↦ c (x p.1, x p.2)) (h σ)
+  rwa [pathLaw_def, hF.aemeasurable.map_map_of_aemeasurable (.of_eval fun i ↦ hX (σ i)),
+    hF.aemeasurable.map_map_of_aemeasurable (.of_eval hX)] at h'
+
 /-- **An i.i.d. array is jointly exchangeable.** -/
 theorem jointlyExchangeable_of_iIndepFun_identDistrib {μ : Measure Ω} {X : ℕ × ℕ → Ω → α}
     (hindep : iIndepFun X μ) (hident : ∀ p, IdentDistrib (X p) (X (0, 0)) μ μ) :
