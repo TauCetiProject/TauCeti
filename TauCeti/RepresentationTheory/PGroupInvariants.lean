@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.GroupTheory.PGroup
 -- Non-public: these turn the nonzero invariants of a normal subgroup into its trivial action.
 import TauCeti.RepresentationTheory.Basic
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RepresentationTheory.Subrepresentation.GeneratedByInvariants
 -- Non-public: `IsPGroup.exists_pow_pow_eq_one_map` gives the operators of a representation of a
 -- `p`-group their `p`-power order.
@@ -213,9 +214,7 @@ representation need not be finite. Over a field the instance hypothesis is `ρ.I
 theorem comp_eq_trivial_of_isPGroup_of_isSimpleOrder {R : Type u} [CommRing R] [CharP R p]
     [Module R V] (ρ : Representation R G V) [IsSimpleOrder (Subrepresentation ρ)] (N : Subgroup G)
     [N.Normal] [Finite N] (hN : IsPGroup p N) : ρ.comp N.subtype = trivial R N V := by
-  have : Nontrivial V := not_subsingleton_iff_nontrivial.1 fun _ ↦
-    not_subsingleton (Subrepresentation ρ)
-      ⟨fun _ _ ↦ Subrepresentation.toSubmodule_injective (Subsingleton.elim _ _)⟩
+  have : Nontrivial V := (Subrepresentation.nontrivial_iff (ρ := ρ)).1 inferInstance
   have := Submodule.nontrivial_iff_ne_bot.2 (invariants_ne_bot_of_forall_pow_eq_one p
     (ρ.comp N.subtype) (hN.exists_pow_pow_eq_one_map _))
   exact (ρ.comp_subtype_eq_trivial_iff N).2

@@ -58,6 +58,8 @@ restriction of `ρ` by a theorem.
   subgroups `K i`, the coinvariant kernel of `N` is the union of those of the `K i`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
+* `Representation.coinvariantsKer_comp_conj_smul_eq_top_iff`: the coinvariants of `N` are zero
+  exactly when those of `g N g⁻¹` are.
 * `Representation.map_apply_eq_of_coinvariantsKer_comp_le`: a linear map that vanishes on the
   coinvariant kernel of a restriction `ρ ∘ ψ` along `ψ : H → G` is constant on the orbits of `H`.
 * `Representation.IntertwiningMap.apply_apply_mem_coinvariantsKer`: for an `H`-map `f` from a
@@ -292,6 +294,19 @@ theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] 
     Subgroup.pointwise_smul_def]
   -- `MulDistribMulAction.toMonoidEnd` sends an automorphism to its underlying homomorphism.
   rfl
+
+open scoped Pointwise in
+/-- The coinvariants of a subgroup `N` are zero exactly when those of the conjugate `g N g⁻¹`
+are. -/
+@[simp]
+theorem coinvariantsKer_comp_conj_smul_eq_top_iff {k G V : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) (g : G) (N : Subgroup G) :
+    Coinvariants.ker (ρ.comp (MulAut.conj g • N).subtype) = ⊤ ↔
+      Coinvariants.ker (ρ.comp N.subtype) = ⊤ := by
+  rw [← map_coinvariantsKer_comp_subtype]
+  refine ⟨fun h ↦ Submodule.map_injective_of_injective (ρ.apply_bijective g).1 ?_, fun h ↦ ?_⟩
+  · rw [h, Submodule.map_top, LinearMap.range_eq_top.mpr (ρ.apply_bijective g).2]
+  · rw [h, Submodule.map_top, LinearMap.range_eq_top.mpr (ρ.apply_bijective g).2]
 
 /-- Let `f` be an `H`-map from a representation `τ` of a subgroup `H` to a representation `π` of
 `G`, and let `N` be a subgroup of `G`. If `w` lies in the coinvariant kernel of `τ` under

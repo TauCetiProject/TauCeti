@@ -34,6 +34,8 @@ Every complete flag is the flag `b.toFlag` of a basis `b`, and `b` is *adapted* 
 ## Main results
 
 * `Flag.exists_basis_toFlag_eq`: every complete flag is the flag of a basis.
+* `IsChain.exists_basis_forall_exists_flag_eq`: every chain of subspaces consists of terms of the
+  flag of some basis.
 * `Flag.existsUnique_mem_finrank_eq`: a complete flag has exactly one member of each dimension.
 * `Module.Basis.toFlag_eq_toFlag_iff`: `b.toFlag = e.toFlag` exactly when `b.flag = e.flag`.
 * `Module.Basis.toFlag_eq_iff`: the bases adapted to a complete flag.
@@ -70,6 +72,15 @@ theorem exists_basis_toFlag_eq (Φ : Flag (Submodule K V)) (hn : finrank K V = n
   choose v hv using fun i ↦ exists_mem_notMem_of_lt (hcov i).lt
   obtain ⟨b, -, hb⟩ := Basis.exists_flag_eq hn hmono.monotone hdim hv
   exact ⟨b, SetLike.ext fun W ↦ by simp [hb]⟩
+
+/-- **Bases adapted to a chain of subspaces**: for every chain of subspaces of an `n`-dimensional
+space there is a basis such that all members of the chain are terms of its flag. -/
+theorem _root_.IsChain.exists_basis_forall_exists_flag_eq {S : Set (Submodule K V)}
+    (hS : IsChain (· ≤ ·) S) (hn : finrank K V = n) :
+    ∃ b : Basis (Fin n) K V, ∀ W ∈ S, ∃ i, b.flag i = W := by
+  obtain ⟨Φ, hΦ⟩ := hS.exists_subset_flag
+  obtain ⟨b, rfl⟩ := Φ.exists_basis_toFlag_eq hn
+  exact ⟨b, fun W hW ↦ by simpa using hΦ hW⟩
 
 /-- A complete flag of `V` has exactly one member of each dimension `i ≤ dim V`. -/
 theorem existsUnique_mem_finrank_eq (Φ : Flag (Submodule K V)) {i : ℕ} (hi : i ≤ finrank K V) :

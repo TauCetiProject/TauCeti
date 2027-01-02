@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Contraction
+import TauCeti.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -37,6 +39,9 @@ actions is then stable under the whole convolution algebra of `K ⊗[k] C`.
   change of the convolution dual sends `a ⊗ f` to `a • baseChangeDual K f`.
 * `TauCeti.Comodule.convolutionAction_baseChangeDual`: the base change of a functional acts on
   `K ⊗[k] M` as the base change of its action on `M`.
+* `TauCeti.Comodule.endOfPoint_mem_span_range_convolutionAction`: if `C` is projective and `M`
+  is finite over `k`, a `K`-valued point of `C` acts on `K ⊗[k] M` as a `K`-linear combination of
+  such base-changed actions.
 * `TauCeti.Comodule.convolutionAction_mem_of_forall_baseChangeDual`: a subspace of `K ⊗[k] M`
   stable under these base-changed actions is stable under every functional on `K ⊗[k] C`.
 * `TauCeti.Comodule.endOfPoint_mem_of_forall_convolutionAction_mem`: it is in particular stable
@@ -109,6 +114,26 @@ theorem convolutionAction_baseChangeDual (f : WithConv (C →ₗ[k] k)) :
   | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
   | tmul n c =>
     simp [LinearMap.tensorComponent_def, TensorProduct.smul_tmul']
+
+/-- If `C` is projective and `M` is finite, a point of `C` with values in `K` acts on `K ⊗[k] M` as
+a `K`-linear combination of the base changes of the actions of `k`-linear functionals on `C`. -/
+theorem endOfPoint_mem_span_range_convolutionAction {C : Type*} [Semiring C] [Algebra k C]
+    [Module.Projective k C] [Coalgebra k C] [Comodule k C M] [Module.Finite k M] (g : C →ₐ[k] K) :
+    endOfPoint M g ∈ Submodule.span K (Set.range fun f : WithConv (C →ₗ[k] k) ↦
+      (convolutionAction (R := k) (C := C) (M := M) f).baseChange K) := by
+  -- the coaction takes values in `M ⊗ N` for a finitely generated submodule `N` of `C`, and the
+  -- tensors in `M ⊗ N` are reconstructed from their contractions with finitely many functionals
+  obtain ⟨N, hN, hcoact⟩ := (coact (R := k) (C := C) (M := M)).exists_fg_forall_mem_range_lTensor
+  obtain ⟨n, v, c, h⟩ := hN.exists_forall_sum_tensorComponent_tmul_eq
+  have key : endOfPoint M g =
+      ∑ j, g (v j) • (convolutionAction (R := k) (C := C) (M := M) (.toConv (c j))).baseChange K :=
+    TensorProduct.AlgebraTensorModule.curry_injective <| LinearMap.ext_ring <| LinearMap.ext
+      fun m ↦ by
+        simpa [endOfPoint_tmul, convolutionAction_apply, TensorProduct.smul_tmul'] using
+          congrArg (fun t ↦ TensorProduct.comm k M K (g.toLinearMap.lTensor M t))
+            (h (hcoact m)).symm
+  rw [key]
+  exact Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
 end CommSemiring
 

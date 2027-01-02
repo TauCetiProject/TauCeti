@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.K
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Unipotent.Geometry
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Pointwise
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
+public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.LeviQuotient
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Quotient
 
 /-!
@@ -28,8 +29,13 @@ radical with the upper-unitriangular subgroup.
 * `TauCeti.GeneralLinear.
     unipotentRadicalDefiningIdeal_weightParabolicFiniteTypeCoordinateHopfAlgebra`:
   the unipotent radical of the weight parabolic is its weight-unipotent kernel.
-* `TauCeti.GeneralLinear.unipotentRadical_weightParabolicDefiningHopfIdeal`: the same statement
-  for closed subgroups of `GL_N`.
+* `TauCeti.GeneralLinear.isLeviQuotient_weightParabolicLimitCoordinateMap`: the projection onto the
+  block-diagonal subgroup is a Levi quotient.
+* `TauCeti.GeneralLinear.quotientPointsMap_weightParabolicDefiningHopfIdeal_surjective`: every
+  Levi quotient of a weight parabolic is surjective on points.
+* `TauCeti.GeneralLinear.unipotentRadical_weightParabolicDefiningHopfIdeal`: the unipotent
+  radical of a weight parabolic, as a closed subgroup of `GL_N`, is the weight-unipotent
+  subgroup.
 * `TauCeti.GeneralLinear.map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal`: its rational
   points are the block upper unitriangular matrices.
 
@@ -98,6 +104,31 @@ weight-unipotent ideal is defined. -/
   -- `reductiveCommHopfAlgProperty_weightLeviFiniteTypeCoordinateHopfAlgebra`.
   exact (unipotentRadicalDefiningIdeal_eq_kernelHopfIdeal_of_reductive
     H D hD f hleft.injective (hker ▸ hI)).trans hker
+
+/-- **The projection of a weight parabolic onto its block-diagonal subgroup is a Levi quotient.** -/
+theorem isLeviQuotient_weightParabolicLimitCoordinateMap (k : Type u) [Field k] (w : Fin N → ℤ) :
+    IsLeviQuotient (P := weightParabolicFiniteTypeCoordinateHopfAlgebra k w)
+      (M := weightLeviFiniteTypeCoordinateHopfAlgebra k w)
+      (weightParabolicLimitCoordinateMap k w) :=
+  isLeviQuotient_of_comp_eq_id
+    (weightParabolicLimitCoordinateMap_comp_weightLeviToParabolicCoordinateMap k w)
+    ((kernelHopfIdeal_weightParabolicLimitCoordinateMap k w).trans
+      (unipotentRadicalDefiningIdeal_weightParabolicFiniteTypeCoordinateHopfAlgebra k w).symm)
+
+/-- **Levi quotients of weight parabolics are surjective on points** with values in any algebra,
+in every characteristic, because the block-diagonal subgroup is a section. -/
+theorem quotientPointsMap_weightParabolicDefiningHopfIdeal_surjective (k : Type u) [Field k]
+    (w : Fin N → ℤ)
+    {M : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {p : M.obj ⟶ CommHopfAlgCat.quotient (coordinateHopfAlgebra k N)
+      (weightParabolicDefiningHopfIdeal k w)}
+    (hp : IsLeviQuotient (P := FiniteTypeCommHopfAlgCat.quotient
+      (.of k (coordinateHopfAlgebra k N)) (weightParabolicDefiningHopfIdeal k w)) p)
+    (A : Type*) [CommRing A] [Algebra k A] :
+    Function.Surjective (CommHopfAlgCat.quotientPointsMap A p) := by
+  obtain ⟨q, hq⟩ := hp.exists_comp_eq_id (isLeviQuotient_weightParabolicLimitCoordinateMap k w)
+    (weightParabolicLimitCoordinateMap_comp_weightLeviToParabolicCoordinateMap k w)
+  exact CommHopfAlgCat.quotientPointsMap_surjective_of_comp_eq_id p hq
 
 /-- **The unipotent radical of a weight parabolic, as a closed subgroup of `GL_N`**, is the
 weight-unipotent subgroup. -/

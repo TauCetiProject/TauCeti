@@ -71,13 +71,12 @@ theorem coinvariantsKer_compactInduction_eq_top_of_normalizer (hH : IsOpen (H : 
       (τ.compactInduction.toRepresentation.comp N.subtype) = ⊤ := by
   refine coinvariantsKer_compactInduction_eq_top hH fun g ↦ ?_
   obtain ⟨p, hp, x, hx, rfl⟩ := hG g
-  -- The operator `τ x⁻¹` carries the coinvariant kernel of `H ∩ N` to that of `x⁻¹ (H ∩ N) x`.
+  -- The subgroup in question is `x⁻¹ (H ∩ N) x`.
   have hN : (N.comap (MulAut.conj (p * x)).toMonoidHom).subgroupOf H =
       MulAut.conj (⟨x, hx⟩⁻¹ : H) • N.subgroupOf H := by
     ext y
     simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, Subgroup.mem_subgroupOf,
       ← Subgroup.mem_normalizer_iff.mp hp, ← map_inv]
-  rw [hN, ← map_coinvariantsKer_comp_subtype, h, Submodule.map_top, LinearMap.range_eq_top]
-  exact (τ.apply_bijective _).2
+  rwa [hN, coinvariantsKer_comp_conj_smul_eq_top_iff]
 
 end Representation

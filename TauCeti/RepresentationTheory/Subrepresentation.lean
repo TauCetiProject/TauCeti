@@ -105,6 +105,7 @@ coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
 
 ## Main results
 
+* `Subrepresentation.nontrivial_iff`
 * `Subrepresentation.res`
 * `Subrepresentation.toRepresentation_res`
 * `Representation.IntertwiningMap.ker_res`
@@ -214,6 +215,13 @@ lemma mem_top {v : W} : v ∈ (⊤ : Subrepresentation ρ) := Submodule.mem_top
 instance instNontrivial [Nontrivial W] : Nontrivial (Subrepresentation ρ) :=
   ⟨⟨⊥, ⊤, fun hc => _root_.bot_ne_top (α := Submodule A W) (by
     rw [← toSubmodule_bot (ρ := ρ), ← toSubmodule_top (ρ := ρ), hc])⟩⟩
+
+/-- The subrepresentation lattice is nontrivial exactly when the representation is nonzero. In
+particular, an irreducible representation has a nonzero vector, over any semiring. -/
+@[simp]
+theorem nontrivial_iff : Nontrivial (Subrepresentation ρ) ↔ Nontrivial W :=
+  ⟨fun _ ↦ (Submodule.nontrivial_iff A).1 (toSubmodule_injective (ρ := ρ)).nontrivial,
+    fun _ ↦ inferInstance⟩
 
 /-- **The line through a common eigenvector.** If every `ρ g` sends `v` to a scalar multiple of
 `v`, then the span of `v` is a subrepresentation. -/

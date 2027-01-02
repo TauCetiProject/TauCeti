@@ -49,6 +49,8 @@ A closed subgroup of `G` that is cut out by a Hopf ideal `I` is the group
 * `TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.existsUnique_comp_iff`,
   `TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.existsUnique_iso`: the universal property of a
   Levi quotient, and its uniqueness up to a unique isomorphism.
+* `TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.exists_comp_eq_id`: if one Levi quotient of `P`
+  has a section, then all have.
 
 ## References
 
@@ -95,6 +97,15 @@ theorem existsUnique_iso (hp : IsLeviQuotient p) {M' : FiniteTypeCommHopfAlgCat.
   CommHopfAlgCat.existsUnique_iso_of_kernelHopfIdeal_eq_of_faithfullyFlat p p'
     (p.faithfullyFlat_of_injective hp.injective) (p'.faithfullyFlat_of_injective hp'.injective)
     (hp.kernelHopfIdeal_eq.trans hp'.kernelHopfIdeal_eq.symm)
+
+/-- **All Levi quotients split if one does**: if some Levi quotient of `P` has a section, for
+instance the projection of `P = L ⋉ R_u(P)` onto the Levi factor `L`, then every Levi quotient of
+`P` has one. -/
+theorem exists_comp_eq_id (hp : IsLeviQuotient p) {M' : FiniteTypeCommHopfAlgCat.{u, u} F}
+    {p' : M'.obj ⟶ P.obj} (hp' : IsLeviQuotient p') {q' : P.obj ⟶ M'.obj} (hq' : p' ≫ q' = 𝟙 _) :
+    ∃ q : P.obj ⟶ M.obj, p ≫ q = 𝟙 _ := by
+  obtain ⟨e, rfl, -⟩ := hp.existsUnique_iso hp'
+  exact ⟨q' ≫ e.inv, by rw [Category.assoc, reassoc_of% hq', e.hom_inv_id]⟩
 
 /-- The target of a Levi quotient has trivial unipotent radical. -/
 theorem unipotentRadicalDefiningIdeal_eq_augmentation (hp : IsLeviQuotient p) :

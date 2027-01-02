@@ -31,6 +31,9 @@ ring `k` still has endomorphism ring of dimension one, over any nonzero commutat
 
 * `Representation.finrank_end_asModule_baseChange`: the dimension of the endomorphism ring
   of a finite-dimensional representation is unchanged by scalar extension.
+* `Representation.algebraMap_intertwiningMap_surjective_of_baseChange`: if the endomorphisms of a
+  base-changed representation are scalars, then so are those of the representation. The space may
+  have infinite dimension.
 
 ## References
 
@@ -43,6 +46,21 @@ public section
 open scoped MonoidAlgebra
 
 namespace Representation
+
+/-- **Descent of scalar endomorphisms.** Let `L` be a commutative algebra over a commutative
+semiring `k` with a `k`-linear functional `φ` such that `φ 1 = 1`, for instance a nonzero algebra
+over a field. If every endomorphism of the base change of `ρ` to `L` is a scalar of `L`, then every
+endomorphism of `ρ` is a scalar of `k`. -/
+theorem algebraMap_intertwiningMap_surjective_of_baseChange {k L G V : Type*} [CommSemiring k]
+    [CommSemiring L] [Algebra k L] [Monoid G] [AddCommMonoid V] [Module k V]
+    {ρ : Representation k G V} {φ : Module.Dual k L} (hφ : φ 1 = 1)
+    (h : Function.Surjective
+      (algebraMap L (IntertwiningMap (ρ.baseChange L) (ρ.baseChange L)))) :
+    Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)) := fun f ↦ by
+  obtain ⟨c, hc⟩ := h (f.baseChange L)
+  refine ⟨φ c, DFunLike.ext _ _ fun v ↦ ?_⟩
+  -- contract both sides of `c • (1 ⊗ v) = 1 ⊗ f v` with `φ`
+  simpa [TensorProduct.smul_tmul', hφ] using congr(($hc).contract φ v)
 
 variable {k L G V : Type*} [Field k] [CommRing L] [Nontrivial L] [Algebra k L] [Monoid G]
   [AddCommGroup V] [Module k V] [FiniteDimensional k V]

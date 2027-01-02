@@ -65,6 +65,8 @@ parabolic induction of some irreducible `σ`
 is the theorem. The surjectivity holds in characteristic zero
 (`TauCeti.FiniteTypeCommHopfAlgCat.IsLeviQuotient.quotientPointsMap_surjective`), and for the
 projection onto a Levi factor (`TauCeti.CommHopfAlgCat.quotientPointsMap_surjective_of_comp_eq_id`).
+For `GL_{n+1}` the second case gives the theorem in every characteristic, in
+`TauCeti/RepresentationTheory/Smooth/Cuspidal/Jacquet/GeneralLinear.lean`.
 
 The coefficients are an arbitrary commutative ring. In the theorems on cuspidality, induction may be
 twisted by any smooth character of `P(F)` that is trivial on the unipotent radicals of the parabolic
@@ -93,6 +95,8 @@ modulus character is trivial on compact subgroups, so this covers normalized par
 * `TauCeti.SmoothRep.exists_isCuspidal_injective_hom_twistedParabolicInd`: an irreducible `X` embeds
   into the parabolic induction of an irreducible cuspidal `σ` if `P(F) → M(F)` is surjective, for a
   minimal parabolic subgroup `P` with nonzero Jacquet module and a Levi quotient `P → M`.
+* `TauCeti.SmoothRep.exists_isCuspidal_injective_hom_normalizedParabolicInd_of_surjective`: the same
+  for normalized parabolic induction.
 * `TauCeti.SmoothRep.exists_isCuspidal_injective_hom_normalizedParabolicInd`: Jacquet's
   subrepresentation theorem in characteristic zero, for normalized parabolic induction.
 
@@ -348,6 +352,35 @@ theorem exists_isCuspidal_injective_hom_twistedParabolicInd [ValuativeRel F]
   have h0 : f.hom.hom = 0 := (congrArg (·.hom.hom) h).trans Rep.zero_hom
   exact hx (hf (by rw [h0, IntertwiningMap.coe_zero, Pi.zero_apply, Pi.zero_apply]))
 
+omit hp hN in
+/-- **Embeddings into normalized parabolic inductions with cuspidal inducing data.** Let `F` be a
+nonarchimedean local field with residue field of order `q`, let `G` be smooth, and let `P` be a
+parabolic subgroup that is minimal among those with nonzero Jacquet module, for an irreducible
+smooth representation `X` of `G(F)`. Let `P → M` be a Levi quotient such that `P(F) → M(F)` is
+surjective. Then `X` embeds into the normalized parabolic induction of an irreducible cuspidal
+representation `σ` of `M(F)`. The normalization uses a unit `r` of the coefficient ring. If `r` is a
+square root of `q`, the twist is `δ_P^{1/2}`. -/
+theorem exists_isCuspidal_injective_hom_normalizedParabolicInd_of_surjective [ValuativeRel F]
+    [IsNonarchimedeanLocalField F] [Algebra.Smooth F G]
+    [Nontrivial (Coinvariants (X.obj.ρ.comp I.unipotentRadicalPoints.subtype))]
+    [IsSimpleOrder (Subrepresentation X.obj.ρ)]
+    (hL : FiniteTypeCommHopfAlgCat.IsLeviQuotient (P := FiniteTypeCommHopfAlgCat.quotient G I) p)
+    (hs : Surjective (CommHopfAlgCat.quotientPointsMap F p)) (r : Aˣ) :
+    ∃ (σ : SmoothRep.{max u w} A (WithConv (M →ₐ[F] F)))
+      (f : X ⟶ (normalizedParabolicInd.{a, u, u, w} A (PointTopology.quotientPointsMap F p)
+        I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
+        (one_lt_natCard_residueField (K := F) (R := ℕ))
+        (fun g ↦ ⟨_, I.conjModulus_unipotentRadicalPoints_eq_zpow g⟩) r).obj σ),
+      IsSimpleOrder (Subrepresentation σ.obj.ρ) ∧ IsCuspidal σ.obj.ρ ∧ Injective f.hom.hom :=
+  exists_isCuspidal_injective_hom_twistedParabolicInd.{a, u, w} hI hX hL hs
+    (Subgroup.isSmoothCharacter_modulusChar
+      I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
+      (one_lt_natCard_residueField (K := F) (R := ℕ))
+      (fun g ↦ ⟨_, I.conjModulus_unipotentRadicalPoints_eq_zpow g⟩) r)
+    (fun K _ _ _ hg ↦ MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints
+      (PointTopology.isClosed_quotientPointsSubgroup F G.obj I) _
+      (fun _ hK _ hg ↦ Subgroup.modulusChar_apply_eq_one_of_isCompact _ _ _ r hK hg) K hg)
+
 omit hI hX hp hN in
 /-- **Jacquet's subrepresentation theorem** in characteristic zero. Let `F` be a nonarchimedean
 local field of characteristic zero with residue field of order `q`, and let `G` be an affine group
@@ -374,20 +407,13 @@ theorem exists_isCuspidal_injective_hom_normalizedParabolicInd [ValuativeRel F]
         Injective f.hom.hom := by
   -- `G` is smooth by Cartier's theorem.
   have : Algebra.Smooth F G := HopfAlgebra.smooth_of_charZero F G
-  have : Nontrivial X.obj := not_subsingleton_iff_nontrivial.mp fun _ ↦
-    bot_ne_top (α := Subrepresentation X.obj.ρ) <| SetLike.ext fun x ↦ by
-      simp [Subsingleton.elim x 0]
+  have : Nontrivial X.obj :=
+    (Subrepresentation.nontrivial_iff (ρ := X.obj.ρ)).mp inferInstance
   obtain ⟨I, hI, _, hX⟩ := exists_isParabolic_forall_lt_subsingleton_coinvariants hG X.obj.ρ
   obtain ⟨M, p, hL⟩ :=
     FiniteTypeCommHopfAlgCat.exists_isLeviQuotient (FiniteTypeCommHopfAlgCat.quotient G I)
-  obtain ⟨σ, f, h⟩ := exists_isCuspidal_injective_hom_twistedParabolicInd.{a, u, w} hI hX hL
-    (hL.quotientPointsMap_surjective F) (Subgroup.isSmoothCharacter_modulusChar
-      I.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
-      (one_lt_natCard_residueField (K := F) (R := ℕ))
-      (fun g ↦ ⟨_, I.conjModulus_unipotentRadicalPoints_eq_zpow g⟩) r)
-    (fun K _ _ _ hg ↦ MonoidHom.apply_eq_one_of_coe_mem_unipotentRadicalPoints
-      (PointTopology.isClosed_quotientPointsSubgroup F G.obj I) _
-      (fun _ hK _ hg ↦ Subgroup.modulusChar_apply_eq_one_of_isCompact _ _ _ r hK hg) K hg)
+  obtain ⟨σ, f, h⟩ := exists_isCuspidal_injective_hom_normalizedParabolicInd_of_surjective.{a, u, w}
+    hI hX hL (hL.quotientPointsMap_surjective F) r
   exact ⟨I, M, p, σ, f, hI, hL, h⟩
 
 end TauCeti.SmoothRep
