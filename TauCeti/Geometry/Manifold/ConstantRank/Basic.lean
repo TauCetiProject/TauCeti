@@ -45,7 +45,7 @@ one `ContDiffOn.exists_openPartialHomeomorph_comp_eq_fderiv_comp`, the analytic 
 * J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Springer GTM 218 (2013),
   Theorem 4.12 (the rank theorem).
 * P. Schneider, *p-Adic Lie Groups*, Grundlehren der mathematischen Wissenschaften 344, Springer,
-  2011, §9, Proposition 9.3 (the rank theorem for analytic manifolds).
+  2011, §9, Proposition 9.3 (local invertibility of an analytic map whose tangent map is bijective).
 -/
 
 public section
