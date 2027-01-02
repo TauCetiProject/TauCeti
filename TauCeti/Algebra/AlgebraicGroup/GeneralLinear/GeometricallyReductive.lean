@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
+public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation.Coinvariants
@@ -32,12 +34,15 @@ kernel of the graded map `Sym V → Sym k` that `φ` induces. The ideal is homog
 to the homogeneous component of the invariant.
 
 For the actions of `GL_n` on affine schemes, the consequences are in
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive`.
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic`, and finite generation of
+the invariants is `TauCeti.Bialgebra.IsGeometricallyReductive.finiteType_coinvariants`.
 
 ## Main results
 
 * `TauCeti.GeneralLinear.isGeometricallyReductive_coordinateHopfAlgebra`: `GL_n` is geometrically
   reductive.
+* `TauCeti.GeneralLinear.isGeometricallyReductive_tensorProduct_coordinateHopfAlgebra`: the same for
+  the base change of `GL_n` from a commutative ring to an infinite field.
 
 ## References
 
@@ -52,7 +57,7 @@ open WithConv Matrix TauCeti.ComoduleAlgebra
 
 namespace TauCeti.GeneralLinear
 
-universe u
+universe u v
 
 variable {k : Type u} [Field k] {n : ℕ}
 
@@ -122,5 +127,15 @@ theorem isGeometricallyReductive_coordinateHopfAlgebra [Infinite k] :
   · have := CharP.charP_to_charZero k
     exact ((linearlyReductiveCommHopfAlgProperty_iff k _).mp
       (linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra k n)).isGeometricallyReductive
+
+open scoped TensorProduct in
+/-- **The base change of `GL_n` to an infinite field is geometrically reductive.** Here `GL_n` is
+defined over any commutative ring `R`, for example a finite field or the integers. -/
+theorem isGeometricallyReductive_tensorProduct_coordinateHopfAlgebra {R : Type u} [CommRing R]
+    (K : Type v) [Field K] [Algebra R K] [Infinite K] :
+    Bialgebra.IsGeometricallyReductive K (K ⊗[R] coordinateHopfAlgebra R n) :=
+  let e := coordinateHopfAlgebraBaseChangeBialgEquiv R K n
+  BialgHom.isGeometricallyReductive_of_injective e.toBialgHom e.injective
+    isGeometricallyReductive_coordinateHopfAlgebra
 
 end TauCeti.GeneralLinear

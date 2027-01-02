@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Generation
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Restriction
 import TauCeti.CategoryTheory.Thin
+import TauCeti.RingTheory.KrullDimension.Zero
+import TauCeti.Topology.Sober
 
 /-!
 # Differentials with at most a simple pole
@@ -40,6 +42,10 @@ change when a differential regular at `y` is added to `ω`.
 * `Scheme.Hom.hasAtMostSimplePoleWithResidue_restrict`: compatibility with open immersions.
 * `HasAtMostSimplePoleWithResidue.add_map`: adding a regular differential does not change the
   residue.
+* `HasAtMostSimplePoleWithResidue.notMem_genericPoints`: a point where some differential has at
+  most a simple pole is not the generic point of an irreducible component.
+* `genericPoint_mem_of_hasAtMostSimplePoleWithResidue`: on an irreducible scheme, an open subset
+  outside which `ω` has at most simple poles contains the generic point.
 
 ## References
 
@@ -165,6 +171,17 @@ lemma not_isField_stalk (h : HasAtMostSimplePoleWithResidue R ω y c) :
   rw [isField_iff_maximalIdeal_eq, ← hspan, Ideal.span_singleton_eq_bot]
   exact nonZeroDivisors.ne_zero hreg
 
+/-- If some differential has at most a simple pole at `y`, then `y` is not the generic point of an
+irreducible component: the local ring at such a point has dimension zero, so its maximal ideal
+contains no nonzerodivisor. -/
+lemma notMem_genericPoints (h : HasAtMostSimplePoleWithResidue R ω y c) : y ∉ genericPoints X := by
+  intro hgen
+  obtain ⟨N, hy, f, -, hspan, hreg, -⟩ := h
+  have : Ring.KrullDimLE 0 (X.presheaf.stalk y) :=
+    krullDimLE_of_coheight_le (Order.coheight_eq_zero.mpr (isMax_iff_mem_genericPoints.mpr hgen)).le
+  exact notMem_maximalIdeal.mpr (isUnit_iff_mem_nonZeroDivisors_of_krullDimLE_zero.mpr hreg)
+    (hspan ▸ Ideal.mem_span_singleton_self (X.presheaf.germ N y hy f))
+
 /-- **Change of the base ring.** Let `X` be a scheme over `R` and over `S`, and
 `φ : Ω_{X/R} ⟶ Ω_{X/S}` a morphism with `φ(dg) = dg` for every local function `g`. If a section `ω`
 of `Ω_{X/R}` has at most a simple pole at `y`, with residue `c`, so has the section `φ(ω)` of
@@ -182,6 +199,14 @@ theorem hom_app (h : HasAtMostSimplePoleWithResidue R ω y c) {S : Type u} [Comm
     ((Scheme.Modules.Hom.app_smul φ a _).trans (congrArg (a • ·) (hφ N f)))))
 
 end HasAtMostSimplePoleWithResidue
+
+/-- Let `ω` be a differential on an open subset of an irreducible scheme. An open subset `V` such
+that `ω` has at most a simple pole at each point outside `V` contains the generic point. -/
+lemma genericPoint_mem_of_hasAtMostSimplePoleWithResidue [IrreducibleSpace X] {V W : X.Opens}
+    {ω : Γ(X.relativeDifferentials R, W)} {c : ∀ y : X, X.residueField y}
+    (hc : ∀ y ∉ V, HasAtMostSimplePoleWithResidue R ω y (c y)) : genericPoint X ∈ V := by
+  by_contra h
+  exact (hc _ h).notMem_genericPoints (isMax_iff_mem_genericPoints.mp Scheme.isMax_genericPoint)
 
 /-- **Existence of residues.** Let `X` be a scheme over a commutative ring `R` and `y` a point of
 the open subset `N` such that `Ω[𝒪_{X,y}⁄R]` is finitely generated and `κ(y)` is formally unramified

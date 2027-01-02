@@ -12,6 +12,10 @@ import Mathlib.Topology.Sheaves.AddCommGrpCat
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+import TauCeti.Algebra.Category.ModuleCat.OfHom
+import TauCeti.CategoryTheory.Sites.ExactImageSieve
+import TauCeti.CategoryTheory.Sites.Preadditive
 import TauCeti.Topology.Sheaves.Stalks.Support
 
 /-!
@@ -22,15 +26,15 @@ every section over a neighbourhood of that point killed by the second map lifts 
 first map after restricting to a smaller neighbourhood
 (`CategoryTheory.ShortComplex.stalkFunctor_map_exact_of_locally_exact`).
 
-A sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups on a topological space is exact as soon as
-the sequences of sections `F₁(V) ⟶ F₂(V) ⟶ F₃(V)` are exact for the members `V` of a basis of the
-topology (`TopCat.Sheaf.exact_of_isBasis`). Exactness of sheaves is exactness on stalks
-(`TopCat.Sheaf.exact_iff_stalkFunctor_map_exact`), and every stalk is a filtered colimit of
-sections over basic open neighbourhoods. The converse fails in general: exactness of sheaves only
-says that a section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` locally. It does hold when
-`F₁ ⟶ F₂` is a monomorphism: then the sections of `F₁` over every open are exactly the sections of
-`F₂` killed by `F₂ ⟶ F₃` (`TopCat.Sheaf.range_app_eq_ker_app`), and a map `F ⟶ F₂` is killed by
-`F₂ ⟶ F₃` exactly when its sections over every open are sections of `F₁`
+A short complex `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups on a topological space is exact if and
+only if every section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` near every point
+(`TopCat.Sheaf.exact_iff_locally_exact`). In particular it is exact as soon as the sequences of
+sections `F₁(V) ⟶ F₂(V) ⟶ F₃(V)` are exact for the members `V` of a basis of the topology
+(`TopCat.Sheaf.exact_of_isBasis`). The converse of this second statement fails in general: for an
+exact short complex of sheaves, a section of `F₂` over `V` killed by `F₂ ⟶ F₃` comes from `F₁` only
+locally on `V`. It does hold when `F₁ ⟶ F₂` is a monomorphism: then the sections of `F₁` over every
+open are exactly the sections of `F₂` killed by `F₂ ⟶ F₃` (`TopCat.Sheaf.range_app_eq_ker_app`), and
+a map `F ⟶ F₂` is killed by `F₂ ⟶ F₃` exactly when its sections over every open are sections of `F₁`
 (`TopCat.Sheaf.comp_eq_zero_iff_range_le`).
 
 This is how a sheaf defined as the homology of a complex of sheaves is shown to vanish, for
@@ -51,6 +55,8 @@ map is zero exactly when the map is an epimorphism on the stalks at `x`
 
 For sheaves of modules, a map `F ⟶ G` which is injective over every open, with image the kernel
 of `G ⟶ H` over every open, is a kernel of `G ⟶ H` (`TopCat.Sheaf.isLimitKernelForkOfApp`).
+Exactness on the members of a basis implies exactness for them too
+(`TopCat.Sheaf.exact_of_isBasis_moduleCat`).
 
 ## References
 
@@ -111,31 +117,45 @@ theorem isZero_stalk_cokernel_iff_epi {C : Type u'} [Category.{u} C] [Preadditiv
   have : Φ.PreservesZeroMorphisms := Functor.preservesZeroMorphisms_of_isLeftAdjoint Φ
   (PreservesCokernel.iso Φ φ).isZero_iff.trans (Preadditive.epi_iff_isZero_cokernel (Φ.map φ)).symm
 
+section LocallyExact
+
+variable {X : TopCat.{u}}
+  {S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{w})}
+  [HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{w}]
+
+/-- A short complex `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups is exact if and only if every
+section of `F₂` over an open `U` killed by `F₂ ⟶ F₃` restricts, on a neighbourhood of every point of
+`U`, to the image of a section of `F₁`. The groups may lie in any universe for which sheafification
+exists. -/
+theorem exact_iff_locally_exact :
+    S.Exact ↔ ∀ (U : Opens X), ∀ x ∈ U, ∀ s : S.X₂.obj.obj (op U), S.g.hom.app (op U) s = 0 →
+      ∃ (V : Opens X) (i : V ⟶ U) (t : S.X₁.obj.obj (op V)), x ∈ V ∧
+        S.f.hom.app (op V) t = S.X₂.obj.map i.op s := by
+  refine S.exact_iff_imageSieve_mem.trans ⟨fun h U x hx s hs ↦ ?_, fun h U s hs x hx ↦ ?_⟩
+  · obtain ⟨V, i, ⟨t, ht⟩, hxV⟩ := h s hs x hx
+    exact ⟨V, i, t, hxV, ht⟩
+  · obtain ⟨V, i, t, hxV, ht⟩ := h U x hx s hs
+    exact ⟨V, i, ⟨t, ht⟩, hxV⟩
+
+/-- A short complex of sheaves of abelian groups is exact when the sequences of its sections over
+the members of a basis of the topology are exact: every section of `F₂` over a basic open killed by
+`F₂ ⟶ F₃` comes from a section of `F₁`. -/
+theorem exact_of_isBasis {B : Set (Opens X)} (hB : Opens.IsBasis B)
+    (h : ∀ V ∈ B, ∀ s : S.X₂.obj.obj (op V), S.g.hom.app (op V) s = 0 →
+      ∃ t : S.X₁.obj.obj (op V), S.f.hom.app (op V) t = s) :
+    S.Exact :=
+  exact_iff_locally_exact.2 fun U x hxU s hs ↦ by
+    obtain ⟨V, hV, hxV, hVU⟩ := (Opens.isBasis_iff_nbhd.1 hB) hxU
+    obtain ⟨t, ht⟩ := h V hV (S.X₂.obj.map (homOfLE hVU).op s) <| by
+      rw [S.g.hom.naturality_apply, hs, map_zero]
+    exact ⟨V, homOfLE hVU, t, hxV, ht⟩
+
+end LocallyExact
+
 section Abelian
 
 variable {X : TopCat.{u}}
   {S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})}
-  {B : Set (Opens X)}
-
-/-- A sequence of sheaves of abelian groups is exact when the sequences of its sections over the
-members of a basis of the topology are exact: every section of `F₂` over a basic open killed by
-`F₂ ⟶ F₃` comes from a section of `F₁`. -/
-theorem exact_of_isBasis (hB : Opens.IsBasis B)
-    (h : ∀ V ∈ B, ∀ s : S.X₂.obj.obj (op V), S.g.hom.app (op V) s = 0 →
-      ∃ t : S.X₁.obj.obj (op V), S.f.hom.app (op V) t = s) :
-    S.Exact := by
-  refine (exact_iff_stalkFunctor_map_exact (C := AddCommGrpCat.{u}) (X := X) S).2 fun x ↦ ?_
-  rw [ShortComplex.map_comp]
-  apply ShortComplex.stalkFunctor_map_exact_of_locally_exact
-  intro U hxU s hs
-  simp only [ShortComplex.map_X₂, TopCat.Sheaf.forget, sheafToPresheaf, ObjectProperty.ι_obj] at s
-  -- The differential application still has the mapped presheaf objects as dependent types;
-  -- its projection lemma does not match under the transparency used by rewriting.
-  change S.g.hom.app (op U) s = 0 at hs
-  obtain ⟨V, hV, hxV, hVU⟩ := (Opens.isBasis_iff_nbhd.1 hB) hxU
-  obtain ⟨t, ht⟩ := h V hV (S.X₂.obj.map (homOfLE hVU).op s) <| by
-    rw [S.g.hom.naturality_apply, hs, map_zero]
-  exact ⟨V, hxV, homOfLE hVU, t, ht⟩
 
 /-- In an exact sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups whose first map is a
 monomorphism, the sections of `F₁` are the sections of `F₂` killed by `F₂ ⟶ F₃`: over every open
@@ -232,6 +252,28 @@ noncomputable def isLimitKernelForkOfApp (f : F ⟶ G) (g : G ⟶ H) (w : f ≫ 
     Functor.preservesZeroMorphisms_comp T _
   exact (KernelFork.isLimitMapConeEquiv (KernelFork.ofι f w) (T ⋙ (evaluation _ _).obj U)).symm <|
     ModuleCat.isLimitKernelFork _ _ (hex U.unop) (hinj U.unop)
+
+/-- A sequence of sheaves of modules is exact when the sequences of its sections over the members of
+a basis of the topology are exact: every section of `F₂` over a basic open killed by `F₂ ⟶ F₃` comes
+from a section of `F₁`. This is `TopCat.Sheaf.exact_of_isBasis` for the underlying sequence of
+sheaves of abelian groups. The modules may lie in any universe containing that of the space. -/
+theorem exact_of_isBasis_moduleCat {S : ShortComplex (TopCat.Sheaf (ModuleCat.{max u w} R) X)}
+    {B : Set (Opens X)} (hB : Opens.IsBasis B)
+    (h : ∀ V ∈ B, ∀ s : S.X₂.obj.obj (op V), S.g.hom.app (op V) s = 0 →
+      ∃ t : S.X₁.obj.obj (op V), S.f.hom.app (op V) t = s) :
+    S.Exact := by
+  -- sheafification in the universe of the modules, which may be larger than that of the space
+  let : SmallCategory (SmallModel.{max u w} (Opens X)) := smallCategorySmallModel.{max u w} _
+  have : HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{max u w} :=
+    hasSheafifyEssentiallySmallSite.{u, _, u, _, max u w} _ _
+  have : HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{max u w} R) :=
+    hasSheafifyEssentiallySmallSite.{u, _, u, _, max u w} _ _
+  refine (sheafCompose (Opens.grothendieckTopology X)
+    (forget₂ (ModuleCat.{max u w} R) AddCommGrpCat.{max u w})).reflects_exact_of_faithful _ <|
+      exact_of_isBasis.{u, max u w} hB fun V hV s hs ↦ ?_
+  -- a morphism of sheaves of modules and the underlying one have the same values on sections
+  obtain ⟨t, ht⟩ := h V hV s ((ModuleCat.forget₂_map_apply (S.g.hom.app (op V)) s).symm.trans hs)
+  exact ⟨t, (ModuleCat.forget₂_map_apply (S.f.hom.app (op V)) t).trans ht⟩
 
 end Modules
 

@@ -52,7 +52,7 @@ says `T = c • [[Ω]]`.
 ## References
 
 * H. Federer, *Geometric Measure Theory*, §4.1.7 (constancy theorem).
-* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, Theorem 2.1.
+* L. Simon, *Introduction to Geometric Measure Theory*, Chapter 6, §2, Theorem 2.41.
 -/
 
 public section

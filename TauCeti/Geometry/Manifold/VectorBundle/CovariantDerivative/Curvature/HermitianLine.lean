@@ -22,7 +22,9 @@ of skew-adjoint complex structures and `∇` a metric connection for which `J` i
 (`CovariantDerivative.IsHermitianLine`). Then `V` is a complex line bundle with a Hermitian metric,
 multiplication by `i` given by `J`, and `∇` is a unitary connection on it.
 In rank two, every metric connection preserves a smooth skew-adjoint complex structure
-(`CovariantDerivative.IsMetricCompatible.isHermitianLine`).
+(`CovariantDerivative.IsMetricCompatible.isHermitianLine`). In particular, every twist
+`∇ + θ ⊗ J` of a unitary connection by a smooth real one-form `θ` is again unitary
+(`CovariantDerivative.IsHermitianLine.addOneForm_smulRightOneForm`).
 
 **The curvature form.** The curvature `R(u, v)` is a multiple of `J`: `R(u, v) = f(u, v) J` for
 the real two-form `f(u, v) = -(1 / 2) tr (J ∘ R(u, v))` (`CovariantDerivative.lineCurvatureForm`,
@@ -45,7 +47,9 @@ for the smooth one-form `θ(v) = -(1 / 2) tr (J ∘ (∇' - ∇)_v)`
 `CovariantDerivative.IsHermitianLine.isSmoothForm_lineDifferenceForm`). Near a point with a unit
 section `u`, `θ` is the difference of the phase forms of `u` for the two connections, so the
 curvature forms differ by an exact form, `f_∇' = f_∇ + dθ`
-(`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_add_mextDeriv`).
+(`CovariantDerivative.IsHermitianLine.lineCurvatureForm_eq_add_mextDeriv`). For a given smooth
+one-form `θ` this is
+`CovariantDerivative.IsHermitianLine.lineCurvatureForm_addOneForm_smulRightOneForm`.
 
 **Change of unit section.** If `e` and `u` are sections of unit length and `u = z₀ e + z₁ J e`,
 their phase forms differ by the angle form of `(z₀, z₁)`: `θ_u = θ_e + z₀ dz₁ - z₁ dz₀`
@@ -301,6 +305,13 @@ theorem IsMetricCompatible.isHermitianLine (hcov : cov.IsMetricCompatible)
       hcov.apply_comm_of_norm_eq_one hF hJ hskew hsq hJe hJe₁, sub_self, smul_zero, add_zero,
       zero_apply]
 
+/-- **A twisted unitary connection is unitary.** If `∇` is a unitary connection on the Hermitian
+line `(V, J)`, then so is `∇ + θ ⊗ J` for every smooth real one-form `θ`. -/
+theorem IsHermitianLine.addOneForm_smulRightOneForm (hL : cov.IsHermitianLine J)
+    (θ : SmoothForm I M ℝ 1) : (cov.addOneForm (smulRightOneForm θ J)).IsHermitianLine J :=
+  (hL.isMetricCompatible.addOneForm_smulRightOneForm θ hL.inner_apply_left).isHermitianLine
+    hL.finrank_eq_two hL.contMDiff hL.inner_apply_left hL.apply_apply
+
 end Unitarity
 
 /-! ### The curvature of a Hermitian line -/
@@ -473,6 +484,23 @@ theorem mextDeriv_lineCurvatureForm (hL : cov.IsHermitianLine J) :
   funext x
   obtain ⟨θ, hθ⟩ := hL.exists_eventuallyEq_mextDeriv x
   rw [mextDeriv_congr_of_eventuallyEq hθ, SmoothForm.mextDeriv_mextDeriv, Pi.zero_apply]
+
+/-- **The curvature form of a twisted unitary connection**: `f_(∇ + θ ⊗ J) = f_∇ + dθ`. -/
+theorem lineCurvatureForm_addOneForm_smulRightOneForm (hL : cov.IsHermitianLine J)
+    (θ : SmoothForm I M ℝ 1) :
+    haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+      (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hL.contMDiff
+    (cov.addOneForm (smulRightOneForm θ J)).lineCurvatureForm J =
+      cov.lineCurvatureForm J + mextDeriv θ.val := by
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hL.contMDiff
+  ext x v
+  have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
+  rw [← hv]
+  refine (hL.addOneForm_smulRightOneForm θ).lineCurvatureForm_apply_eq fun w ↦ ?_
+  rw [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hL.contMDiff x
+    (hL.hom_eq_zero x), hL.curvatureTensor_eq_lineCurvatureForm_smul, Pi.add_apply, add_apply,
+    add_smul]
 
 end IsHermitianLine
 

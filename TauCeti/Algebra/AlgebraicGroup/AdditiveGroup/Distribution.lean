@@ -514,7 +514,7 @@ theorem comul_dividedPowerBasis (n : ℕ) :
 `1` and the divided powers of positive index to `0`. -/
 theorem counit_dividedPowerBasis (n : ℕ) :
     Coalgebra.counit (R := R) (dividedPowerBasis R n) = if n = 0 then 1 else 0 := by
-  simpa [eq_comm] using coeff_pow R 0 n
+  simp
 
 /-- **The antipode of the divided powers**: `S γₙ = (-1)ⁿ γₙ` in the Hopf algebra of
 distributions of `𝔾ₐ`, the push-forward along the inversion `x ↦ -x`. -/

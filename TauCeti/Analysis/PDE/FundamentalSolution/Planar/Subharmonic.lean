@@ -38,7 +38,7 @@ about the pole are `log r`: they are nondecreasing in the radius and tend to the
 pole (`TauCeti.tendsto_erealIntegral_toSphere_log_enorm_sub`). Its integral over every compact set
 is nevertheless finite, the Lebesgue integral of `log ‖z - a‖`, although the kernel takes the value
 `-∞`; this holds in every finite dimension (`TauCeti.erealIntegral_restrict_log_enorm_sub`, in
-`TauCeti.MeasureTheory.Integral.EReal.Log`).
+`TauCeti.MeasureTheory.Integral.EReal.Log.Basic`).
 
 ## Main declarations
 

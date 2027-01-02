@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.LowFrequencySeries
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Annulus
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # Homogeneous reconstruction from pieces with spectra in dyadic annuli
@@ -31,6 +32,10 @@ This is the homogeneous form of `TauCeti.BesovSpace.exists_hasSum_toDistr_and_no
 Without the corrections `Qⱼ` the series need not converge when `s` exceeds `n / p`, where `n` is the
 dimension of `E`, because the pieces `uⱼ` may then grow as `j → -∞`. The seminorm of
 `\dot B^s_{p,q}` does not see the corrections.
+
+A finite sum needs no corrections: if `2^{js} ‖uⱼ‖_p ≤ wⱼ` for `j` in a finite set `t`, then
+`∑_{j ∈ t} uⱼ` lies in `\dot B^s_{p,q}`, with seminorm at most `C ‖w‖_{ℓ^q}`
+(`TauCeti.HomogeneousBesovSpace.exists_toDistr_eq_sum_and_norm_le_of_annulus`).
 
 ## The argument
 
@@ -197,5 +202,58 @@ theorem exists_hasSum_sub_toDistr_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha
   calc ‖K • W‖ = K * ‖W‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
     _ ≤ K * (2 * L * ‖w‖) := by gcongr
     _ = K * (2 * L) * ‖w‖ := by ring
+
+/-- **Finite sums of pieces with spectra in dyadic annuli.** Let `s : ℝ`, `a > 0` and `b : ℝ`.
+There is `C`, depending only on `F`, `φ`, `a`, `b` and `s`, with the following property. Let
+`1 ≤ p, q ≤ ∞`, and let `uⱼ ∈ Lᵖ`, `j ∈ t`, be finitely many functions whose Fourier transforms
+vanish outside the closed ball of radius `2^j b` and on the open ball of radius `2^j a`. If
+`w ∈ ℓ^q(ℤ)` and `2^{js} ‖uⱼ‖_p ≤ wⱼ` for every `j ∈ t`, then `∑_{j ∈ t} uⱼ` is an element of
+`\dot B^s_{p,q}` of seminorm at most `C ‖w‖`. A finite sum needs no corrections with spectrum at
+the origin, unlike the series of
+`TauCeti.HomogeneousBesovSpace.exists_hasSum_sub_toDistr_and_norm_le_of_annulus`. -/
+theorem exists_toDistr_eq_sum_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {q : ℝ≥0∞} [Fact (1 ≤ q)] (t : Finset ℤ)
+      (u : ℤ → Lp F p (volume : Measure E)) (w : lp (fun _ : ℤ ↦ ℝ) q),
+      (∀ j ∈ t, IsVanishingOn (𝓕 (u j : 𝓢'(E, F)) : 𝓢'(E, F)) (closedBall 0 (2 ^ j * b))ᶜ) →
+      (∀ j ∈ t, IsVanishingOn (𝓕 (u j : 𝓢'(E, F)) : 𝓢'(E, F)) (ball 0 (2 ^ j * a))) →
+      (∀ j ∈ t, 2 ^ (s * j) * ‖u j‖ ≤ w j) →
+      ∃ v : HomogeneousBesovSpace F φ s p q, v.toDistr = ∑ j ∈ t, (u j : 𝓢'(E, F)) ∧
+        ‖v‖ ≤ C * ‖w‖ := by
+  obtain ⟨C, hC⟩ := exists_hasSum_sub_toDistr_and_norm_le_of_annulus (F := F) φ s ha b
+  refine ⟨max C 0, le_max_right _ _, fun {p} _ {q} _ t u w hb ha' hu ↦ ?_⟩
+  have hzero (S : Set E) : IsVanishingOn (𝓕 ((0 : Lp F p (volume : Measure E)) : 𝓢'(E, F)) :
+      𝓢'(E, F)) S := fun ψ _ ↦ by simp
+  -- Extend the family by zero. Its weighted norms are at most `|wⱼ|`.
+  set u' : ℤ → Lp F p (volume : Measure E) := fun j ↦ if j ∈ t then u j else 0 with hu'
+  obtain ⟨v, Q, hQ, hsum, hvn⟩ := hC u' (lp.toNorm w)
+    (fun j ↦ by by_cases hj : j ∈ t <;> simp only [hu', hj, ite_true, ite_false, hb, hzero])
+    (fun j ↦ by by_cases hj : j ∈ t <;> simp only [hu', hj, ite_true, ite_false, ha', hzero])
+    fun j ↦ by
+      rw [lp.coe_toNorm]
+      by_cases hj : j ∈ t
+      · simpa only [hu', hj, ite_true] using (hu j hj).trans (Real.le_norm_self _)
+      · simp [hu', hj]
+  -- The corrections `Qⱼ` have no homogeneous blocks, so `v` has the blocks of `∑_{j ∈ t} uⱼ`.
+  have hfin : HasSum (fun j ↦ (u' j : 𝓢'(E, F))) (∑ j ∈ t, (u j : 𝓢'(E, F))) := by
+    have h : HasSum (fun j ↦ (u' j : 𝓢'(E, F))) (∑ j ∈ t, (u' j : 𝓢'(E, F))) :=
+      hasSum_sum_of_ne_finset_zero fun j hj ↦ by simp [hu', hj]
+    have ht : ∑ j ∈ t, (u' j : 𝓢'(E, F)) = ∑ j ∈ t, (u j : 𝓢'(E, F)) :=
+      Finset.sum_congr rfl fun j hj ↦ by simp only [hu', hj, ite_true]
+    rwa [ht] at h
+  have hblock (k : ℤ) : homogeneousLittlewoodPaleyBlock F φ k (∑ j ∈ t, (u j : 𝓢'(E, F))) =
+      v.block k := by
+    rw [coe_block]
+    refine (hfin.map (homogeneousLittlewoodPaleyBlock F φ k) (map_continuous _)).unique ?_
+    refine (hsum.map (homogeneousLittlewoodPaleyBlock F φ k) (map_continuous _)).congr_fun
+      fun j ↦ ?_
+    rw [Function.comp_apply, Function.comp_apply, map_sub,
+      homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero φ (hQ j), sub_zero]
+  obtain ⟨v', hv', hvn'⟩ := exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq
+    (s := s) v.block (lp.toNorm v.weightedBlocks) hblock fun k ↦ by
+      rw [lp.coe_toNorm, norm_weightedBlocks_apply]
+  refine ⟨v', hv', hvn'.trans ?_⟩
+  rw [lp.norm_toNorm, norm_weightedBlocks]
+  rw [lp.norm_toNorm] at hvn
+  exact hvn.trans (by gcongr; exact le_max_left _ _)
 
 end TauCeti.HomogeneousBesovSpace

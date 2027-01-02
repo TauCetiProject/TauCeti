@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Filtered.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
+import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
 import TauCeti.AlgebraicGeometry.Modules.Biprod
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FilteredColimit
 import TauCeti.Topology.Sheaves.Cohomology.FilteredColimit
 
 /-!
@@ -33,7 +36,10 @@ basis of quasi-compact open sets
   quasi-compact quasi-separated scheme, `Hⁿ(X, -)` preserves filtered colimits;
 * `TauCeti.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_sigmaObj`: on a quasi-compact
   quasi-separated scheme, a coproduct of sheaves of modules without `Hⁿ` has no `Hⁿ`, because it is
-  the filtered colimit of its finite subsums.
+  the filtered colimit of its finite subsums;
+* `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_forall_isFiniteType_of_mono`: on such
+  a scheme, `Hⁿ(X, M)` vanishes for a quasi-coherent `M` if it does for all quasi-coherent
+  submodules of `M` of finite type.
 
 ## References
 
@@ -105,3 +111,27 @@ theorem subsingleton_cohomology_sigmaObj [CompactSpace X] [QuasiSeparatedSpace X
   exact (congrArg _ (Subsingleton.elim y 0)).trans (map_zero _)
 
 end TauCeti.AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti.AlgebraicGeometry.Scheme.Modules
+
+/-- **Vanishing of cohomology from submodules of finite type.** Let `M` be a quasi-coherent module
+on a quasi-compact quasi-separated scheme. If `Hⁿ(X, N) = 0` for every quasi-coherent submodule `N`
+of `M` of finite type, then `Hⁿ(X, M) = 0`. -/
+theorem subsingleton_cohomology_of_forall_isFiniteType_of_mono {X : Scheme.{u}} [CompactSpace X]
+    [QuasiSeparatedSpace X] (M : X.Modules) [M.IsQuasicoherent] (n : ℕ)
+    (h : ∀ (N : X.Modules) [N.IsQuasicoherent] [N.IsFiniteType] (i : N ⟶ M) [Mono i],
+      Subsingleton (Cohomology N n)) :
+    Subsingleton (Cohomology M n) := by
+  have := preservesColimitsOfShape_cohomologyFunctor (X := X) n M.FiniteTypeSubobjectIndex
+  have hz := (isColimitOfPreserves (cohomologyFunctor X n) M.finiteTypeSubobjectIsColimit).isZero_pt
+    (Functor.isZero _ fun j ↦
+      have : Subsingleton ((cohomologyFunctor X n).obj (M.finiteTypeSubobjectDiagram.obj j)) :=
+        h _ (M.finiteTypeSubobjectCocone.ι.app j ≫ eqToHom M.finiteTypeSubobjectCocone_pt)
+      AddCommGrpCat.isZero_of_subsingleton
+        ((cohomologyFunctor X n).obj (M.finiteTypeSubobjectDiagram.obj j)))
+  rw [Functor.mapCocone_pt, M.finiteTypeSubobjectCocone_pt] at hz
+  exact AddCommGrpCat.subsingleton_of_isZero hz
+
+end AlgebraicGeometry.Scheme.Modules

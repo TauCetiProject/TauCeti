@@ -170,8 +170,6 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
       associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I) z)
     (G'' z y) y)
   (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-  (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-    (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)) y)
   (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
     (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
       Complex.I)) y)
@@ -192,7 +190,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
         associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I)
       (preglueEnd inf x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁)
 
-include hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+include hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 /-- **Members of the associativity family converging to a configuration broken at the output end
 are glued solutions.** Under the hypotheses of `TauCeti.SymplecticForm.`
@@ -376,7 +374,7 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueEnd_of
     ((eventually_ge_atTop 1).mono fun _ hR1 ↦ contDiffOn_preglueEnd_inf hx₂ hxp hv hvp hR1
       (isWeight_movingEndsWeight _).isOpen hu)
     hB' hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
-    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ hR hw hwF hwj hwlim
+    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ hR hw hwF hwj hwlim
 
 end OutputEnd
 
@@ -454,8 +452,6 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
       associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I) z)
     (G'' z y) y)
   (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-  (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-    (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)) y)
   (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
     (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
       Complex.I)) y)
@@ -478,7 +474,7 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
         (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i) zero x u v R)).comp Q =
           ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁)
 
-include hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
+include hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt hQ
 
 /-- **Members of the associativity family converging to a configuration broken at an input end
 are glued solutions.** Under the hypotheses of `TauCeti.SymplecticForm.`
@@ -692,7 +688,7 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
       hR1 (isWeight_movingEndsWeight _).isOpen
       (fun _ hz ↦ by simpa only [endCenter_zero, mul_zero, add_zero] using hz i) hu)
     hB' hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
-    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ hR hw hwF hwj hwlim
+    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ hR hw hwF hwj hwlim
 
 end InputEnd
 

@@ -46,6 +46,8 @@ can have a locus with two points on which the `σ`-centralizer acts trivially.
 
 * `TauCeti.ADLV.mk_mem_affineDeligneLusztigPoints_one_iff`,
   `TauCeti.ADLV.affineDeligneLusztigPoints_one_one`: the locus for `w = 1`, and for `b = w = 1`.
+* `TauCeti.ADLV.mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq`: the locus for `w = 1` is
+  the set of cosets fixed by `gI ↦ bσ(g)I`.
 * `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints`: every point has a
   representative `g` with `g⁻¹ * b * σ g = w`, if `I w I` is a single `σ`-conjugacy class under
   `I`.
@@ -87,15 +89,22 @@ theorem mk_mem_affineDeligneLusztigPoints_one_iff (hσ : Set.MapsTo σ I I) {g :
     (g : H ⧸ I) ∈ affineDeligneLusztigPoints σ I b 1 ↔ σ.twistedConjugate b g ∈ I := by
   rw [mk_mem_affineDeligneLusztigPoints_iff σ hσ, doubleCoset_one_self, SetLike.mem_coe]
 
+/-- For a `σ`-stable subgroup `I`, the point locus for `b` and `w = 1` consists of the cosets fixed
+by the map `gI ↦ bσ(g)I`. -/
+theorem mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq (hI : I ≤ I.comap σ) {q : H ⧸ I} :
+    q ∈ affineDeligneLusztigPoints σ I b 1 ↔ b • σ.cosetMap hI q = q := by
+  induction q using QuotientGroup.induction_on with
+  | H g =>
+    have hσ : Set.MapsTo σ I I := fun _ hx ↦ hI hx
+    rw [mk_mem_affineDeligneLusztigPoints_one_iff hσ, twistedConjugate_apply, cosetMap_mk,
+      MulAction.Quotient.smul_coe, smul_eq_mul, eq_comm, QuotientGroup.eq, mul_assoc]
+
 /-- The point locus for `b = w = 1` consists of the cosets fixed by `σ`. -/
 theorem affineDeligneLusztigPoints_one_one (hI : I ≤ I.comap σ) :
     affineDeligneLusztigPoints σ I 1 1 = Function.fixedPoints (σ.cosetMap hI) := by
   ext q
-  induction q using QuotientGroup.induction_on with
-  | H g =>
-    have hσ : Set.MapsTo σ I I := fun _ hx ↦ hI hx
-    rw [mk_mem_affineDeligneLusztigPoints_one_iff hσ, mk_mem_fixedPoints_cosetMap_iff,
-      twistedConjugate_apply, mul_one]
+  rw [mem_affineDeligneLusztigPoints_one_iff_smul_cosetMap_eq hI, one_smul,
+    Function.mem_fixedPoints_iff]
 
 /-! ### Cells which are a single twisted conjugacy class -/
 

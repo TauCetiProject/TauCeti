@@ -180,6 +180,11 @@ theorem discreteCentralCharacterModules_le_discreteModules :
     discreteCentralCharacterModules.{v} χ ≤ discreteModules A :=
   inf_le_left
 
+/-- Discrete modules with a strict central character have that central character. -/
+theorem discreteCentralCharacterModules_le_centralCharacterModules :
+    discreteCentralCharacterModules.{v} χ ≤ centralCharacterModules χ :=
+  inf_le_right
+
 /-- Discrete strict-character modules are closed under subobjects. -/
 instance : (discreteCentralCharacterModules.{v} χ).IsClosedUnderSubobjects :=
   inferInstanceAs ((discreteModules A ⊓ centralCharacterModules.{v} χ).IsClosedUnderSubobjects)

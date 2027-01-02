@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Invariant
-public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.MarkovChain.Reachability
+import TauCeti.Probability.Process.Occupation.Integral
 
 /-!
 # Sums over a return cycle and the cycle formula
@@ -172,14 +172,15 @@ theorem eNorm_cycleSum_norm {E : Type*} [SeminormedAddCommGroup E] (x : α) (h :
     ENNReal.ofReal_sum_of_nonneg fun _ _ => norm_nonneg _]
   simp only [ofReal_norm]
 
-/-- On a path returning to `x` at time `n`, the sum over all times `k` of a path functional
-restricted to the event `{k < T_x⁺}` is its sum over the times `k < n`. -/
-theorem hasSum_indicator_lt_hittingAfter [TopologicalSpace M] {x : α} {w : ℕ → α} {n : ℕ}
-    (hn : Function.hittingAfter w {x} 1 = n) (F : ℕ → (ℕ → α) → M) :
-    HasSum (fun k : ℕ => {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator
+/-- On a path visiting `x` first at time `n` among the times from `m` on, the sum over all times `k`
+of a path functional restricted to the event that `k` is before this visit is its sum over the times
+`k < n`. For `m = 1` the visit is the first return, and for `m = 0` the first entrance. -/
+theorem hasSum_indicator_lt_hittingAfter [TopologicalSpace M] {x : α} {w : ℕ → α} {m n : ℕ}
+    (hn : Function.hittingAfter w {x} m = n) (F : ℕ → (ℕ → α) → M) :
+    HasSum (fun k : ℕ => {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} m}.indicator
       (F k) w) (∑ k ∈ range n, F k w) := by
   have hsum : ∑ k ∈ range n, F k w = ∑ k ∈ range n,
-      {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}.indicator (F k) w := by
+      {w : ℕ → α | (k : WithTop ℕ) < Function.hittingAfter w {x} m}.indicator (F k) w := by
     refine sum_congr rfl fun k hk => ?_
     rw [Set.indicator_of_mem]
     simpa [hn] using mem_range.mp hk
@@ -462,37 +463,14 @@ of `h` against the cycle occupation measure. -/
 theorem IsRecurrent.integral_cycleSum (hx : κ.IsRecurrent x) {h : α → E}
     (hh : Integrable h (κ.cycleOccupation x)) :
     ∫ w, cycleSum x h w ∂markovChainLaw (Measure.dirac x) κ = ∫ y, h y ∂κ.cycleOccupation x := by
-  set P := markovChainLaw (Measure.dirac x) κ
-  set A : ℕ → Set (ℕ → α) := fun n => {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}
-  set ν : ℕ → Measure α := fun n => (P.restrict (A n)).map fun w => w n
-  have hcyc : κ.cycleOccupation x = Measure.sum ν :=
-    (cycleOccupation_eq_occupationMeasure κ x).trans (Measure.occupationMeasure_def _ _ _)
-  have hA : ∀ n, MeasurableSet (A n) := fun n =>
-    measurable_hittingAfter_coord (measurableSet_singleton x) 1 measurableSet_Ioi
-  have hhν : ∀ n, AEStronglyMeasurable h (ν n) := fun n =>
-    hh.1.mono_measure (hcyc ▸ Measure.le_sum ν n)
-  have hmeas : ∀ n, AEStronglyMeasurable (fun w => (A n).indicator (fun w => h (w n)) w) P :=
-    fun n => (aestronglyMeasurable_indicator_iff (hA n)).mpr
-      ((hhν n).comp_aemeasurable (measurable_pi_apply n).aemeasurable)
-  have hlin : ∀ n, ∫⁻ w, ‖(A n).indicator (fun w => h (w n)) w‖ₑ ∂P = ∫⁻ y, ‖h y‖ₑ ∂ν n :=
-    fun n => by
-      simp_rw [eNorm_indicator_eq_indicator_eNorm]
-      rw [lintegral_indicator (hA n),
-        lintegral_map' (hhν n).eNorm (measurable_pi_apply n).aemeasurable]
-  have hsum : ∑' n, ∫⁻ w, ‖(A n).indicator (fun w => h (w n)) w‖ₑ ∂P ≠ ∞ := by
-    simp_rw [hlin]
-    rw [← lintegral_sum_measure, ← hcyc]
-    exact hh.2.ne
-  calc ∫ w, cycleSum x h w ∂P = ∫ w, ∑' n, (A n).indicator (fun w => h (w n)) w ∂P := by
-        refine integral_congr_ae ?_
-        filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
-        exact (hasSum_cycleSum hw h).tsum_eq.symm
-    _ = ∑' n, ∫ w, (A n).indicator (fun w => h (w n)) w ∂P := integral_tsum hmeas hsum
-    _ = ∑' n, ∫ y, h y ∂ν n := by
-        refine tsum_congr fun n => ?_
-        rw [integral_indicator (hA n), integral_map (measurable_pi_apply n).aemeasurable (hhν n)]
-    _ = ∫ y, h y ∂κ.cycleOccupation x := by
-        rw [hcyc, integral_sum_measure (hcyc ▸ hh)]
+  rw [cycleOccupation_eq_occupationMeasure] at hh ⊢
+  rw [Measure.integral_occupationMeasure_eq_integral_tsum
+    (fun n => (measurable_pi_apply n).aemeasurable) (fun n =>
+      (measurable_hittingAfter_coord (measurableSet_singleton x) 1
+        measurableSet_Ioi).nullMeasurableSet) hh]
+  refine integral_congr_ae ?_
+  filter_upwards [hx.ae_hittingAfter_one_ne_top] with w hw
+  exact (hasSum_cycleSum hw h).tsum_eq.symm
 
 /-! ### The cycle formula against an invariant measure -/
 

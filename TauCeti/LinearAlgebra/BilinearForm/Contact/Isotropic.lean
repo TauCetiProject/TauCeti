@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Contact.Legendrian
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal.Coprod
 import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
@@ -180,14 +181,9 @@ variable {K U V S : Type*} [Field K] [AddCommGroup U] [Module K U] [AddCommGroup
 to a nondegenerate form, then `f` and `t` together embed `U × S` into `ker a`. -/
 theorem IsIsotropic.injective_coprod (hB : B.IsAlt) (hf : a.IsIsotropic B f)
     (ht : ∀ w, a.contactPairing B f (t w) = 0) (htt : ∀ w w', B (t w) (t w') = ω w w')
-    (hω : ω.Nondegenerate) : Function.Injective (f.coprod t) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  have htf (w : S) := apply_eq_zero_of_contactPairing_eq_zero hB (ht w)
-  -- Pairing with `t w'` kills `f x.1` and leaves `ω w' x.2`.
-  have h2 : x.2 = 0 := hω.2 x.2 fun w' ↦ by
-    simpa [htf, htt] using congrArg (B (t w')) hx
-  have h1 : f x.1 = 0 := by simpa [h2] using hx
-  exact Prod.ext (hf.injective (h1.trans (map_zero f).symm)) h2
+    (hω : ω.Nondegenerate) : Function.Injective (f.coprod t) :=
+  LinearMap.BilinForm.injective_coprod_of_separatingLeft hω.1 htt hf.injective fun u w ↦
+    hB.isRefl.eq_zero (apply_eq_zero_of_contactPairing_eq_zero hB (ht w) u)
 
 /-- **Sections of the contact pairing orthogonal to prescribed normal data.** Let `f` be isotropic
 for a contact covector `a` of an alternating form `B`, and let `t : S → V` take values in the Levi

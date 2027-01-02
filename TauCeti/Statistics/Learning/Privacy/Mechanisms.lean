@@ -18,8 +18,8 @@ import TauCeti.MeasureTheory.Measure.PiWithDensity
 The **Laplace mechanism** `TauCeti.laplaceMechanism f b` releases a vector query `f D : ι → ℝ`
 with independent Laplace noise of scale `b` added to each coordinate: its output law is the product
 of the Laplace laws `Lap(f D j, b)`. The **exponential mechanism**
-`TauCeti.exponentialMechanism u ε Δu` releases an element `r` of a finite set `R` with probability
-proportional to `exp (ε u(D, r) / (2 Δu))` for a utility `u`.
+`TauCeti.exponentialMechanism u ε Δu` releases an element `r` of a nonempty finite set `R` with
+probability proportional to `exp (ε u(D, r) / (2 Δu))` for a utility `u`.
 
 ## Main results
 
@@ -181,8 +181,9 @@ section Exponential
 
 variable {R : Type*} [Fintype R] [MeasurableSpace R]
 
-/-- The exponential mechanism on a finite output set: output `r` with probability proportional to
-`exp (ε u(D, r) / (2 Δu))`. It is the finite Boltzmann measure of these weights on `Set.univ`. -/
+/-- The exponential mechanism on a finite output set `R`: output `r` with probability proportional
+to `exp (ε u(D, r) / (2 Δu))`. It is the finite Boltzmann measure of these weights on `Set.univ`. If
+`R` is empty it is the zero measure; for `Δu = 0` every weight is `1`, since `x / 0 = 0`. -/
 def exponentialMechanism (u : α → R → ℝ) (ε Δu : ℝ) (D : α) : Measure R :=
   finiteBoltzmannMeasure Set.finite_univ fun r ↦ Real.exp (ε * u D r / (2 * Δu))
 
@@ -326,8 +327,8 @@ theorem measureReal_exponentialMechanism_le [MeasurableSingletonClass R] (u : α
 
 /-- **Exponential mechanism** (Dwork–Roth, Thms 3.10 and 3.11). For `ε, Δu > 0` and a utility of
 sensitivity at most `Δu` in each output, the exponential mechanism is `ε`-differentially private,
-and its released utility falls `(2 Δu / ε) (log |R| + log (1 / η))` below the utility of any output
-with probability at most `η`. -/
+and, for every `η > 0`, its released utility falls `(2 Δu / ε) (log |R| + log (1 / η))` below the
+utility of any given output with probability at most `η`. -/
 theorem exponentialMechanism_spec [MeasurableSingletonClass R] [DecidableEq X]
     (u : (Fin n → X) → R → ℝ) (ε Δu : ℝ) (hε : 0 < ε) (hΔ : 0 < Δu)
     (hsens : ∀ D D', hammingDist D D' ≤ 1 → ∀ r, |u D r - u D' r| ≤ Δu) :

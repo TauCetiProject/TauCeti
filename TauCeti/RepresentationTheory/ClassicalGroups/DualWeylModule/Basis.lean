@@ -65,6 +65,8 @@ span. Every subtraction keeps the coefficients in `R`, which is the saturation o
 * `TauCeti.DualWeylModule.isWeightedHomogeneous_bideterminant` and
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant`: standard bideterminants
   are weight vectors, the diagonal matrices acting through the content of the tableau.
+* `TauCeti.DualWeylModule.columnMinor_highestWeight`: the column minors of the highest-weight
+  tableau are the leading minors of the matrix of variables.
 * `TauCeti.DualWeylModule.eval_columnMinor_highestWeight` and
   `TauCeti.DualWeylModule.eval_bideterminant_highestWeight_eq_one`: evaluating a column minor of
   the highest-weight tableau at a matrix `M` gives the leading minor of `M` of size `μ.colLen j`,
@@ -187,6 +189,19 @@ theorem val_ssytFilling_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ 
     (ssytFilling (BoundedSSYT.highestWeight μ hN) i j h : ℕ) = i := by
   simp [SemistandardYoungTableau.highestWeight_apply, h]
 
+/-- The `j`-th column minor of the highest-weight tableau is the minor of the matrix of variables on
+its first `μ.colLen j` rows and columns. -/
+theorem columnMinor_highestWeight (R : Type*) [CommRing R] {m n : ℕ} {μ : YoungDiagram}
+    (hm : μ.colLen 0 ≤ m) (hn : μ.colLen 0 ≤ n) (j : ℕ) :
+    columnMinor R μ hn (ssytFilling (BoundedSSYT.highestWeight μ hm)) j =
+      Matrix.mvPolynomialMinor R
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hn)) := by
+  rw [columnMinor_def]
+  congr 1
+  ext a
+  exact val_ssytFilling_highestWeight μ hm _
+
 /-- Evaluating the `j`-th column minor of the highest-weight tableau at a matrix `M` gives the
 leading `μ.colLen j × μ.colLen j` minor of `M`. -/
 @[simp]
@@ -197,13 +212,7 @@ theorem eval_columnMinor_highestWeight {S : Type*} [CommRing S] {m n : ℕ} {μ 
       (M.submatrix
         (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm))
         (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hn))).det := by
-  rw [eval_columnMinor]
-  congr 1; ext a b
-  have ha : ssytFilling (BoundedSSYT.highestWeight μ hm) a.val j
-      (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt) =
-      Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm) a := by
-    ext; exact val_ssytFilling_highestWeight μ hm _
-  simp only [Matrix.submatrix_apply, ha]
+  rw [columnMinor_highestWeight, ← aeval_eq_eval, Matrix.aeval_mvPolynomialMinor]
 
 /-- If the leading `μ.colLen j × μ.colLen j` submatrices of `M` are either all upper unitriangular
 or all lower unitriangular, then the highest-weight bideterminant of `μ` evaluates to `1` at
