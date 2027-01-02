@@ -90,4 +90,15 @@ theorem projective_and_injective_biprod {C : Type*} [Category* C] [HasZeroMorphi
   obtain ⟨_, _⟩ := hB
   exact ⟨inferInstance, inferInstance⟩
 
+variable {C : Type*} [Category* C]
+
+/-- Every object of a split-epimorphism category is projective. -/
+theorem projective_of_splitEpiCategory [SplitEpiCategory C] (X : C) : Projective X where
+  factors f e _ := by
+    have : IsSplitEpi e := isSplitEpi_of_epi e
+    exact ⟨f ≫ section_ e, by simp⟩
+
+/-- A category in which every object is projective has enough projectives. -/
+theorem enoughProjectives_of_forall_projective [∀ X : C, Projective X] : EnoughProjectives C where
+  presentation X := ⟨{ p := X, f := 𝟙 X }⟩
 end CategoryTheory

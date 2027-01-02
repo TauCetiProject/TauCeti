@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.AbelianImages
 public import TauCeti.Geometry.Hodge.Semisimple
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
 # The abelian category of polarizable rational Hodge structures
@@ -50,7 +53,7 @@ namespace TauCeti.Hodge.PolarizableHodgeStructureCat
 
 open CategoryTheory Limits
 
-universe u
+universe u v
 
 variable {n : ℤ} {X Y : PolarizableHodgeStructureCat.{u} n} (f : X ⟶ Y)
 
@@ -245,5 +248,29 @@ noncomputable instance isIso_coimageImageComparison :
 /-- **Polarizable rational Hodge structures of weight `n` form an abelian category.** -/
 noncomputable instance abelian : Abelian (PolarizableHodgeStructureCat.{u} n) :=
   Abelian.ofCoimageImageComparisonIsIso
+
+/-! ### Splitting and extensions -/
+
+/-- Every epimorphism of polarizable pure Hodge structures splits. -/
+noncomputable instance splitEpiCategory :
+    SplitEpiCategory (PolarizableHodgeStructureCat.{u} n) :=
+  TauCeti.splitEpiCategory_of_splitMonoCategory
+
+/-- Every polarizable pure Hodge structure of fixed weight is projective in its abelian
+category. -/
+noncomputable instance projective (X : PolarizableHodgeStructureCat.{u} n) : Projective X :=
+  CategoryTheory.projective_of_splitEpiCategory X
+
+/-- Polarizable pure Hodge structures have enough projectives. -/
+noncomputable instance enoughProjectives :
+    EnoughProjectives (PolarizableHodgeStructureCat.{u} n) :=
+  CategoryTheory.enoughProjectives_of_forall_projective
+
+/-- Positive-degree extensions between polarizable pure Hodge structures of the same weight
+vanish. The statement applies in the abelian category of polarizable structures. -/
+instance subsingleton_ext_succ [HasExt.{v} (PolarizableHodgeStructureCat.{u} n)]
+    (X Y : PolarizableHodgeStructureCat.{u} n) (k : ℕ) :
+    Subsingleton (Abelian.Ext X Y (k + 1)) :=
+  Abelian.Ext.subsingleton_of_injective X Y k
 
 end TauCeti.Hodge.PolarizableHodgeStructureCat

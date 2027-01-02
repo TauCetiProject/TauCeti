@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Abelian.DiagramLemmas.KernelCokernelComp
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.Algebra.Homology.ShortComplex.Biproduct
+import TauCeti.CategoryTheory.Preadditive.Injective.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Exact
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
@@ -94,6 +95,12 @@ instance epi_kernelSequence_g {X Y : C} (f : X ⟶ Y) [Epi f] :
 lemma kernelSequence_shortExact {X Y : C} (f : X ⟶ Y) [Epi f] :
     (ShortComplex.kernelSequence f).ShortExact :=
   { exact := ShortComplex.kernelSequence_exact _ }
+
+/-- In an abelian category with split monomorphisms, every epimorphism splits. -/
+theorem splitEpiCategory_of_splitMonoCategory [SplitMonoCategory C] : SplitEpiCategory C where
+  isSplitEpi_of_epi {X Y} f _ := by
+    let (Z : C) : Injective Z := CategoryTheory.injective_of_splitMonoCategory Z
+    exact (kernelSequence_shortExact f).splittingOfInjective.isSplitEpi_g
 
 /-- The first map in the cokernel sequence of a monomorphism is a monomorphism. -/
 instance mono_cokernelSequence_f {X Y : C} (f : X ⟶ Y) [Mono f] :
@@ -311,6 +318,27 @@ theorem ShortExact.isSplitMono_f_iff_isSplitEpi_g {C : Type u} [Category.{v} C] 
   · intro hg
     exact (Splitting.ofExactOfSection S hS.exact
       (section_ S.g) (IsSplitEpi.id S.g) hS.mono_f).isSplitMono_f
+
+end CategoryTheory.ShortComplex
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
+
+variable {C : Type u} [Category.{v} C] [Abelian C]
+
+/-- In an abelian category with split epimorphisms, every monomorphism splits. -/
+theorem splitMonoCategory_of_splitEpiCategory [SplitEpiCategory C] : SplitMonoCategory C where
+  isSplitMono_of_mono f _ :=
+    (CategoryTheory.ShortComplex.ShortExact.isSplitMono_f_iff_isSplitEpi_g
+      (cokernelSequence_shortExact f)).2
+      (CategoryTheory.isSplitEpi_of_epi (cokernel.π f))
+
+end TauCeti
+
+namespace CategoryTheory.ShortComplex
+
+open Limits
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
