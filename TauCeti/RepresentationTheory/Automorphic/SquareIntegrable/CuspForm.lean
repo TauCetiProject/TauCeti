@@ -22,16 +22,15 @@ On this quotient the height `H` of `G × D` is replaced by its infimum `⨅ δ :
 orbits. If cusp forms have rapid decay on a set that meets every orbit of `Δ`, which reduction
 theory provides, then for `f` it is equivalent to be a cusp form, to be bounded, and to be rapidly
 decreasing for this height. A bounded function has moderate growth, so the growth condition in the
-definition of a cusp form may be replaced by boundedness.
+definition of a cusp form may be replaced by boundedness
+(`TauCeti.adelicSmoothFunctions.mem_cuspForms_of_forall_norm_le`).
 
-If the derivatives of `f` are bounded as well and `Δ \ (G × D)` has finite volume, then `f` is square
-integrable with all its derivatives, by
+If the derivatives of `f` are bounded as well and `Δ \ (G × D)` has finite volume, then `f` is
+square integrable with all its derivatives, by
 `TauCeti.adelicSmoothFunctions.mem_smoothSquareIntegrable_of_forall_exists_norm_le`.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.mem_cuspForms_of_forall_norm_le`: bounded cuspidal functions are
-  cusp forms.
 * `TauCeti.adelicSmoothFunctions.tfae_mem_cuspForms`: the equivalence of the three conditions.
 
 ## References
@@ -60,21 +59,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {G : Type*} [TopologicalSpace G] [ChartedSpace M G] [Group G] [LieGroup I ∞ G]
   {D : Type*} [Group D] [TopologicalSpace D]
   {Δ : Subgroup (G × D)} {χ : Δ →* Circle}
-
-variable [IsTopologicalGroup G] [IsTopologicalGroup D] {Γ : Subgroup (G × D)} {ι : Type*}
+  [IsTopologicalGroup G] [IsTopologicalGroup D] {Γ : Subgroup (G × D)} {ι : Type*}
   {N : ι → Subgroup (G × D)}
   [∀ i, LocallyCompactSpace (N i)] [∀ i, SecondCountableTopology (N i)] [∀ i, T2Space (N i)]
   [∀ i, DiscreteTopology (Γ.subgroupOf (N i))] [∀ i, CompactSpace (N i ⧸ Γ.subgroupOf (N i))]
-
-/-- **Bounded cuspidal functions are cusp forms**, for every height `≥ 1`, if they are finite under
-`K` and under the centre of the enveloping algebra. -/
-theorem mem_cuspForms_of_forall_norm_le {K : Subgroup G} {height : G × D → ℝ}
-    {h : ∀ x, 1 ≤ height x} {f : leftInvariant I Γ} (hcusp : f ∈ cuspidalFunctions I Γ N)
-    (hK : Representation.IsGFinite
-      ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp K.subtype)) f.val)
-    (hZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f.val) {c : ℝ}
-    (hc : ∀ x, ‖f.val.val x‖ ≤ c) : f.val ∈ cuspForms I Γ K N h :=
-  coe_mem_cuspForms_iff.2 ⟨⟨f.property, hK, hZ, .of_bounded hc⟩, hcusp⟩
 
 /-- **A cuspidal function with a unitary character is a cusp form if and only if it is bounded, if
 and only if it is rapidly decreasing modulo `Δ`.** Let `f` be a left `Γ`-invariant function that is

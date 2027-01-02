@@ -236,20 +236,6 @@ theorem finiteDimensional_fixedTypeHom_of_forall_mem {σ : Representation k K S}
   refine Module.Finite.of_injective r fun f f' h ↦ Subtype.ext <| DFunLike.ext _ _ fun s ↦ ?_
   rw [← hr, ← hr, h]
 
-/-- The space of maps of a given level and central ideal from a finite-dimensional `σ` is
-finite-dimensional if their values lie in a finite-dimensional subspace, which need not be stable
-under `K`. -/
-theorem finiteDimensional_fixedTypeHom_of_forall_mem_submodule [FiniteDimensional k S]
-    {σ : Representation k K S} {J : Subgroup G} {I : Ideal Z} (Q : Submodule k V)
-    [FiniteDimensional k Q] (hQ : ∀ f ∈ A.fixedTypeHom σ J I, ∀ s, f s ∈ Q) :
-    FiniteDimensional k (A.fixedTypeHom σ J I) := by
-  let r : A.fixedTypeHom σ J I →ₗ[k] S →ₗ[k] Q :=
-    { toFun f := f.val.toLinearMap.codRestrict Q (hQ f f.property)
-      map_add' f f' := by ext s; simp
-      map_smul' c f := by ext s; simp }
-  exact Module.Finite.of_injective r fun f f' h ↦ Subtype.ext <| DFunLike.ext _ _ fun s ↦
-    congrArg Subtype.val (LinearMap.congr_fun h s)
-
 /-- **Restriction to a fixed type.** A joint intertwiner out of an irreducible `B` is determined by
 its composite with a nonzero `K`-map `j` from `σ` to the vectors of `B` fixed by `J` and killed by
 `I`. So the joint intertwiners from `B` to `A` form a finite-dimensional space as soon as the

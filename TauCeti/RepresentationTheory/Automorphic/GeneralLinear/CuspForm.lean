@@ -120,7 +120,8 @@ theorem tfae_mem_cuspForms
         C.fixedSubgroup (fun j : {j : Fin n // ¬ IsMin j} ↦ unipotentRadical (· < j.val)) H.one_le,
       ∃ c : ℝ, ∀ x, ‖f.val.val x‖ ≤ c,
       HasRapidDecay (fun x ↦ ⨅ δ : Δ, H (δ • x)) f.val.val] :=
-  adelicSmoothFunctions.tfae_mem_cuspForms hcusp hK hZ hχ (RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one le_rfl le_rfl hΔ hΔ')
+  adelicSmoothFunctions.tfae_mem_cuspForms hcusp hK hZ hχ
+    (RealSiegel.exists_smul_mem_standardDomain_and_abs_det_eq_one le_rfl le_rfl hΔ hΔ')
     fun hf ↦ by simpa using hasRapidDecay_representation_of_mem_cuspForms C hf _ (by positivity) 1
 
 end TauCeti.AdelicGL
