@@ -296,6 +296,37 @@ theorem mem_sectionIdeal_iff {r : PointedNodeRing γ δ s t} :
     r ∈ sectionIdeal γ δ s t ↔ sectionEval γ δ s t r = 0 := by
   rw [← ker_sectionEval, RingHom.mem_ker, RingHom.coe_coe]
 
+/-- The augmentation projection with values in the coordinate ideal `J = (u-s,v-t)`. -/
+def sectionIdealProjection : PointedNodeRing γ δ s t →ₗ[A] sectionIdeal γ δ s t :=
+  ((LinearEquiv.ofEq _ _ (ker_sectionEval γ δ s t)).toLinearMap.restrictScalars A) ∘ₗ
+    (sectionEval γ δ s t).augmentationProjection
+
+@[simp]
+theorem coe_sectionIdealProjection (z : PointedNodeRing γ δ s t) :
+    (sectionIdealProjection γ δ s t z : PointedNodeRing γ δ s t) =
+      z - algebraMap A _ (sectionEval γ δ s t z) := by
+  simp [sectionIdealProjection]
+
+@[simp]
+theorem sectionIdealProjection_coe (j : sectionIdeal γ δ s t) :
+    sectionIdealProjection γ δ s t j = j := by
+  ext
+  simp [(mem_sectionIdeal_iff γ δ s t).mp j.property]
+
+@[simp]
+theorem sectionIdealProjection_algebraMap (α : A) :
+    sectionIdealProjection γ δ s t (algebraMap A _ α) = 0 := by
+  simp [sectionIdealProjection]
+
+/-- The projection obeys a product rule with the second factor evaluated at the section. -/
+theorem sectionIdealProjection_mul (r z : PointedNodeRing γ δ s t) :
+    sectionIdealProjection γ δ s t (r * z) =
+      r • sectionIdealProjection γ δ s t z +
+        sectionEval γ δ s t z • sectionIdealProjection γ δ s t r := by
+  simp only [sectionIdealProjection, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
+  rw [AlgHom.augmentationProjection_mul_eq_smul_add_smul, map_add, map_smul,
+    LinearMap.map_smul_of_tower]
+
 /-- The section ideal is a projective, hence flat, `A`-module: it is the kernel of the `A`-algebra
 retraction `sectionEval` of the free `A`-module `R`, so `R ≃ₗ[A] A × J` by
 `AlgHom.equivProdKer`. It is not projective over `R` in general. -/

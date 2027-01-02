@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.RingTheory.Ideal.IsAugmentation
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -40,6 +41,28 @@ namespace Ideal
 
 variable {R : Type*} [CommSemiring R] (I : Ideal R) {x : R}
 
+/-- Multiplication by a scalar, regarded as a linear form on the ideal. -/
+def dualMul : R →ₗ[R] Module.Dual R I :=
+  LinearMap.toSpanSingleton R _ I.subtype
+
+theorem dualMul_eq (r : R) : I.dualMul r = r • I.subtype :=
+  LinearMap.toSpanSingleton_apply _ _ _ _
+
+@[simp]
+theorem dualMul_apply (r : R) (j : I) : I.dualMul r j = r * (j : R) := by
+  simp [dualMul_eq]
+
+@[simp]
+theorem dualMul_one : I.dualMul 1 = I.subtype := by
+  simp [dualMul_eq]
+
+/-- Multiplication on an ideal containing a regular element detects scalars. -/
+theorem dualMul_injective_of_isRegular (hx : x ∈ I) (hr : IsRegular x) :
+    Function.Injective I.dualMul := by
+  intro r z h
+  apply hr.right
+  simpa only [dualMul_apply] using LinearMap.congr_fun h ⟨x, hx⟩
+
 variable {N : Type*} [AddCommMonoid N] [Module R N]
 
 /-- For a linear map on an ideal, scaling its value at `j` by `x` gives the same result
@@ -50,6 +73,12 @@ theorem smul_linearMap_apply (h : I →ₗ[R] N) (hx : x ∈ I) (j : I) :
   apply congrArg h
   apply Subtype.ext
   simpa only [Submodule.coe_smul, smul_eq_mul] using mul_comm x (j : R)
+
+/-- Scaling a form by an element of the ideal gives multiplication by its value there. -/
+theorem smul_eq_dualMul (h : Module.Dual R I) (hx : x ∈ I) :
+    x • h = I.dualMul (h ⟨x, hx⟩) := by
+  refine LinearMap.ext fun j ↦ ?_
+  rw [LinearMap.smul_apply, I.smul_linearMap_apply h hx, smul_eq_mul, dualMul_apply, mul_comm]
 
 /-- Two linear maps from an ideal to `N` agree if they agree at one `N`-regular element. -/
 theorem linearMap_ext_of_isSMulRegular (hx : x ∈ I) (hr : IsSMulRegular N x)
@@ -194,3 +223,13 @@ theorem pow_mul_mem_pow_of_forall_mul_mem [Module.Projective R I] {a c : R}
     (by simpa using hx)
 
 end Ideal
+
+/-- On the dual of an augmentation ideal, a scalar acts by its augmentation plus
+multiplication by the value of the form on its projection to the kernel. -/
+theorem AlgHom.smul_dual_ker {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+    (ε : A →ₐ[R] R) (z : A) (h : Module.Dual A (RingHom.ker (ε : A →+* R))) :
+    z • h = (RingHom.ker (ε : A →+* R)).dualMul (h (ε.augmentationProjection z)) + ε z • h := by
+  rw [← Ideal.smul_eq_dualMul _ h (ε.augmentationProjection z).property,
+    AlgHom.coe_augmentationProjection]
+  ext j
+  simp [Algebra.smul_def, sub_mul]
