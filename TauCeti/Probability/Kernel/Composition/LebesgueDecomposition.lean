@@ -11,6 +11,7 @@ public import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import Mathlib.Probability.Kernel.Composition.AbsolutelyContinuous
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 
 /-!
 # Lebesgue decomposition of composition-products
@@ -352,15 +353,15 @@ theorem compProd_setOf_rnDeriv_pos (μ ν : Measure α) [SFinite μ] [SigmaFinit
   have hg : Measurable ((Ioi (0 : ℝ≥0∞)).indicator (1 : ℝ≥0∞ → ℝ≥0∞)) :=
     measurable_one.indicator measurableSet_Ioi
   -- Integrate the indicator of the positive values against the density.
-  refine (lintegral_indicator_one
-    (measurableSet_lt measurable_const (Measure.measurable_rnDeriv _ _))).symm.trans
-    ((lintegral_comp_rnDeriv_compProd hg μ ν κ η).trans ?_)
+  refine (Measurable.lintegral_indicator_Ioi_zero_one_comp
+    (Measure.measurable_rnDeriv _ _) _).symm.trans
+      ((lintegral_comp_rnDeriv_compProd hg μ ν κ η).trans ?_)
   rw [← lintegral_indicator (measurableSet_lt measurable_const (μ.measurable_rnDeriv ν))]
   refine lintegral_congr fun a ↦ ?_
   by_cases ha : 0 < μ.rnDeriv ν a
   · rw [indicator_of_mem (show a ∈ {a | 0 < μ.rnDeriv ν a} from ha)]
-    refine (lintegral_congr fun b ↦ ?_).trans (lintegral_indicator_one
-      (measurableSet_lt measurable_const (Measure.measurable_rnDeriv (κ a) (η a))))
+    refine (lintegral_congr fun b ↦ ?_).trans
+      (Measurable.lintegral_indicator_Ioi_zero_one_comp (Measure.measurable_rnDeriv (κ a) (η a)) _)
     simp [indicator_apply, ha, CanonicallyOrderedAdd.mul_pos]
   · simp [nonpos_iff_eq_zero.mp (not_lt.mp ha)]
 

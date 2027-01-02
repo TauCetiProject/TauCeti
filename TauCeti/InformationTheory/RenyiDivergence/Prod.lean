@@ -16,10 +16,10 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 /-!
 # Additivity of the Rényi divergence over products
 
-For finite measures whose first arguments are not zero, the Rényi divergence is additive over
-products:
+For finite first arguments that are not zero, the Rényi divergence is additive over products:
 `renyiDiv α (P.prod P') (Q.prod Q') = renyiDiv α P Q + renyiDiv α P' Q'` and
-`renyiDiv α (Measure.pi P) (Measure.pi Q) = ∑ i, renyiDiv α (P i) (Q i)`. Both identities hold for
+`renyiDiv α (Measure.pi P) (Measure.pi Q) = ∑ i, renyiDiv α (P i) (Q i)`. In the first, `Q` is
+arbitrary and `Q'` is s-finite; in the second, each `Q i` is σ-finite. Both identities hold for
 every real order `α`. The orders `α < 0`, where the divergence is `0` or `∞`, are not used.
 
 The binary identity is first proved for probability measures. At the orders `0` and `1` it is the
@@ -30,9 +30,9 @@ care: for probability measures the Hellinger integral lies in `[0, 1]` when `0 �
 `[1, ∞]` otherwise, so a factor `0` makes the product `0` and a factor `∞` makes it `∞`, and the
 divergence of the product is `∞` together with one of the summands.
 
-If a second factor is zero, both sides are `∞`. Nonzero finite measures reduce to probability
-measures by scaling, and finite products follow from binary ones by induction on the number of
-factors.
+If a second factor is zero or infinite, both sides are `∞`. Nonzero finite measures reduce to
+probability measures by scaling, and finite products follow from binary ones by induction on the
+number of factors.
 
 ## Main results
 
@@ -75,10 +75,11 @@ private lemma renyiDiv_prod_of_isProbabilityMeasure (α : ℝ) (P Q : Measure X)
     ((P.tendsto_renyiDiv_nhdsLT_one Q).add (P'.tendsto_renyiDiv_nhdsLT_one Q'))
     (fun β hβ₀ hβ₁ ↦ key hβ₀.ne' hβ₁) hα
 
-/-- **Additivity of the Rényi divergence over binary products** of finite measures whose first
-arguments are not zero, for every real order `α` (cf. van Erven and Harremoës, Theorem 28). -/
+/-- **Additivity of the Rényi divergence over binary products**, for finite first arguments that
+are not zero, an s-finite `Q'` and every real order `α` (cf. van Erven and Harremoës,
+Theorem 28). -/
 theorem renyiDiv_prod (α : ℝ) (P Q : Measure X) (P' Q' : Measure Y) [IsFiniteMeasure P]
-    [NeZero P] [IsFiniteMeasure Q] [IsFiniteMeasure P'] [NeZero P'] [IsFiniteMeasure Q'] :
+    [NeZero P] [IsFiniteMeasure P'] [NeZero P'] [SFinite Q'] :
     renyiDiv α (P.prod P') (Q.prod Q') = renyiDiv α P Q + renyiDiv α P' Q' := by
   -- From a zero second factor, both sides are `∞`.
   have : NeZero (P.prod P') := ⟨Measure.measure_univ_ne_zero.1 <| by
@@ -88,6 +89,19 @@ theorem renyiDiv_prod (α : ℝ) (P Q : Measure X) (P' Q' : Measure Y) [IsFinite
   · rw [Measure.zero_prod, renyiDiv_zero_measure_right, renyiDiv_zero_measure_right, top_add]
   rcases eq_zero_or_neZero Q' with rfl | hQ'
   · rw [Measure.prod_zero, renyiDiv_zero_measure_right, renyiDiv_zero_measure_right, add_top]
+  -- From an infinite second factor, both sides are `∞`.
+  by_cases hQtop : Q univ = ∞
+  · rw [renyiDiv_eq_top_of_measure_univ_eq_top α P hQtop, top_add]
+    refine renyiDiv_eq_top_of_measure_univ_eq_top α _ ?_
+    rw [← univ_prod_univ, Measure.prod_prod, hQtop,
+      ENNReal.top_mul (Measure.measure_univ_ne_zero.2 (NeZero.ne Q'))]
+  by_cases hQ'top : Q' univ = ∞
+  · rw [renyiDiv_eq_top_of_measure_univ_eq_top α P' hQ'top, add_top]
+    refine renyiDiv_eq_top_of_measure_univ_eq_top α _ ?_
+    rw [← univ_prod_univ, Measure.prod_prod, hQ'top,
+      ENNReal.mul_top (Measure.measure_univ_ne_zero.2 (NeZero.ne Q))]
+  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
+  have : IsFiniteMeasure Q' := ⟨Ne.lt_top hQ'top⟩
   -- Normalize each factor.
   obtain ⟨a, ha₀, ha, hP⟩ := P.exists_inv_measure_univ_smul_eq_smul
   obtain ⟨b, hb₀, hb, hQ⟩ := Q.exists_inv_measure_univ_smul_eq_smul
@@ -109,7 +123,7 @@ theorem renyiDiv_prod (α : ℝ) (P Q : Measure X) (P' Q' : Measure Y) [IsFinite
 /-- Additivity over finite products indexed by `Fin n`, by induction on `n`. -/
 private lemma renyiDiv_pi_fin (α : ℝ) {n : ℕ} {X : Fin n → Type v} [∀ i, MeasurableSpace (X i)]
     (P Q : ∀ i, Measure (X i)) [∀ i, IsFiniteMeasure (P i)] [∀ i, NeZero (P i)]
-    [∀ i, IsFiniteMeasure (Q i)] :
+    [∀ i, SigmaFinite (Q i)] :
     renyiDiv α (Measure.pi P) (Measure.pi Q) = ∑ i, renyiDiv α (P i) (Q i) := by
   induction n with
   | zero =>
@@ -120,12 +134,12 @@ private lemma renyiDiv_pi_fin (α : ℝ) {n : ℕ} {X : Fin n → Type v} [∀ i
     rw [← (MeasurableEquiv.piFinSuccAbove X 0).measurableEmbedding.renyiDiv_map, hP.map_eq,
       hQ.map_eq, renyiDiv_prod, ih, Fin.sum_univ_succAbove _ 0]
 
-/-- **Additivity of the Rényi divergence over finite products** of finite measures whose first
-arguments are not zero, for every real order `α` (cf. van Erven and Harremoës, Theorem 28). For an
-empty index type both sides are `0`. -/
+/-- **Additivity of the Rényi divergence over finite products**, for finite first arguments that
+are not zero, σ-finite second arguments and every real order `α` (cf. van Erven and Harremoës,
+Theorem 28). For an empty index type both sides are `0`. -/
 theorem renyiDiv_pi {ι : Type u} [Fintype ι] {X : ι → Type v} [∀ i, MeasurableSpace (X i)]
     (α : ℝ) (P Q : ∀ i, Measure (X i)) [∀ i, IsFiniteMeasure (P i)] [∀ i, NeZero (P i)]
-    [∀ i, IsFiniteMeasure (Q i)] :
+    [∀ i, SigmaFinite (Q i)] :
     renyiDiv α (Measure.pi P) (Measure.pi Q) = ∑ i, renyiDiv α (P i) (Q i) := by
   let e := (Fintype.equivFin ι).symm
   have hP := measurePreserving_piCongrLeft P e
@@ -136,9 +150,9 @@ theorem renyiDiv_pi {ι : Type u} [Fintype ι] {X : ι → Type v} [∀ i, Measu
 
 /-- The Rényi divergence of the laws of independent observations indexed by a finite type `ι`, with
 common laws `P` and `Q`, is the number of observations times the divergence of `P` from `Q`, for
-every real order `α` and finite measures `P ≠ 0` and `Q`. -/
+every real order `α`, a finite measure `P ≠ 0` and a σ-finite measure `Q`. -/
 theorem renyiDiv_pi_const (ι : Type*) [Fintype ι] (α : ℝ) (P Q : Measure X)
-    [IsFiniteMeasure P] [NeZero P] [IsFiniteMeasure Q] :
+    [IsFiniteMeasure P] [NeZero P] [SigmaFinite Q] :
     renyiDiv α (Measure.pi fun _ : ι ↦ P) (Measure.pi fun _ : ι ↦ Q) =
       Fintype.card ι * renyiDiv α P Q := by
   simp [renyiDiv_pi]

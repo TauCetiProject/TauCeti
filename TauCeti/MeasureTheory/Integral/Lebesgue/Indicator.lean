@@ -39,6 +39,8 @@ integral is the integral of `‖g‖ₑ ^ p` over `⋃ i, Qᵢ`.
 * `MeasureTheory.lintegral_enorm_rpow_indicator_const`: the integral of the `r`-th power of the
   norm of a constant times the indicator of one set.
 * `MeasureTheory.lintegral_enorm_rpow_indicator_one`: `∫ |1_s|ᵖ = μ s` for `p > 0`.
+* `Measurable.lintegral_indicator_Ioi_zero_one_comp`: integrating the indicator of `(0, ∞)` along
+  a measurable `[0, ∞]`-valued function gives the measure of the set where it is positive.
 * `TauCeti.eNorm_indicator_rpow`: `‖1_s g‖ₑ ^ r = 1_s ‖g‖ₑ ^ r` for `0 < r`.
 * `TauCeti.rpow_tsum_eNorm_indicator_rpow`, `TauCeti.lintegral_rpow_tsum_eNorm_indicator_rpow`:
   the `ℓʳ` sum of the pieces of a function on pairwise disjoint sets, pointwise and integrated.
@@ -112,6 +114,15 @@ theorem lintegral_enorm_rpow_indicator_one {α E : Type*} [MeasurableSpace α] (
   rwa [eNorm_one, ENNReal.one_rpow, one_mul] at h
 
 end MeasureTheory
+
+/-- For a measurable function `f` with values in `[0, ∞]`, the integral of the indicator of
+`(0, ∞)` composed with `f` is the measure of the set where `f` is positive. -/
+theorem Measurable.lintegral_indicator_Ioi_zero_one_comp {α : Type*} [MeasurableSpace α]
+    {f : α → ENNReal} (hf : Measurable f) (μ : MeasureTheory.Measure α) :
+    ∫⁻ x, (Set.Ioi (0 : ENNReal)).indicator (1 : ENNReal → ENNReal) (f x) ∂μ =
+      μ {x | 0 < f x} := by
+  rw [← MeasureTheory.lintegral_indicator_one (measurableSet_lt measurable_const hf)]
+  exact MeasureTheory.lintegral_congr fun x ↦ by simp [Set.indicator_apply]
 
 namespace TauCeti
 

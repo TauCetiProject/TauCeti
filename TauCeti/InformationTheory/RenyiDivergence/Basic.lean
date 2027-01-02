@@ -90,7 +90,9 @@ Negative orders are not used. For them the truncation by `ENNReal.ofReal` makes 
   first measure only through its null sets, among measures with a Lebesgue decomposition with
   respect to the second.
 * `MeasureTheory.Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top`: at order `0` the divergence
-  from an infinite measure is `∞`.
+  `renyiDiv 0 P Q` is `∞` if the second measure `Q` is infinite.
+* `isFiniteMeasure_and_neZero_of_renyiDiv_ne_top`: at a simple order, a finite divergence forces
+  both measures to be finite and nonzero.
 * `MeasureTheory.Measure.forall_renyiDiv_eq_top_or_exists_isProbabilityMeasure`: for a finite
   `P ≠ 0`, either the divergence is `∞` at every order or it is that of two probability measures.
 * `renyiDiv_eq_add_of_hellingerIntegral_eq_mul`: at an order `α ≠ 0, 1`, if the Hellinger integral
@@ -173,11 +175,21 @@ theorem renyiDiv_zero_congr_left {P P₂ : Measure X} (Q : Measure X) [P.HaveLeb
     exact not_congr ⟨hx₂, hx⟩
   rw [renyiDiv_zero_def, renyiDiv_zero_def, measure_congr hae]
 
-/-- At the order `0`, the Rényi divergence from an infinite measure is `∞`, since the normalization
-of such a measure is `0`. -/
+/-- At the order `0`, the Rényi divergence `renyiDiv 0 P Q` is `∞` if the second measure `Q` is
+infinite, since the normalization of such a measure is `0`. -/
 theorem renyiDiv_zero_eq_top_of_measure_univ_eq_top (P : Measure X) {Q : Measure X}
     (hQ : Q univ = ∞) : renyiDiv 0 P Q = ∞ := by
   simp [renyiDiv_zero_def, hQ]
+
+/-- At the order `0`, mutually absolutely continuous s-finite first measures have the same Rényi
+divergence from any second measure. -/
+theorem renyiDiv_zero_congr_left_of_sFinite {P P₂ : Measure X} [SFinite P] [SFinite P₂]
+    (Q : Measure X) (h : P ≪ P₂) (h₂ : P₂ ≪ P) : renyiDiv 0 P Q = renyiDiv 0 P₂ Q := by
+  by_cases hQ : Q univ = ∞
+  · rw [renyiDiv_zero_eq_top_of_measure_univ_eq_top P hQ,
+      renyiDiv_zero_eq_top_of_measure_univ_eq_top P₂ hQ]
+  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQ⟩
+  exact renyiDiv_zero_congr_left Q h h₂
 
 /-- The Rényi divergence of order `1` for arbitrary measures is the Kullback–Leibler divergence of
 the normalized measures, by definition. For probability measures see `renyiDiv_one`. -/
@@ -266,8 +278,8 @@ theorem renyiDiv_inv_measure_univ_smul_of_ne_zero {α : ℝ} (hα : α ≠ 0) (P
     renyiDiv α ((P univ)⁻¹ • P) ((Q univ)⁻¹ • Q) = renyiDiv α P Q := by
   simp only [renyiDiv, ite_eq_right hα, inv_measure_univ_smul_eq_self]
 
-/-- The Rényi divergence from an infinite measure is the divergence from the zero measure, at every
-order: the normalization of an infinite measure is `0`. -/
+/-- If the second measure `Q` is infinite, the Rényi divergence of `P` from `Q` is that of `P` from
+the zero measure, at every order: the normalization of an infinite measure is `0`. -/
 theorem renyiDiv_eq_renyiDiv_zero_right_of_measure_univ_eq_top (α : ℝ) (P : Measure X)
     {Q : Measure X} (hQ : Q univ = ∞) : renyiDiv α P Q = renyiDiv α P 0 := by
   rcases eq_or_ne α 0 with rfl | hα₀
@@ -606,8 +618,20 @@ theorem renyiDiv_eq_top_of_measure_univ_eq_top (α : ℝ) (P : Measure X) [IsFin
   rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero hα₀, hQ, ENNReal.inv_top, zero_smul,
     renyiDiv_zero_measure_right]
 
+/-- At an order `α ≠ 0, 1`, a finite Rényi divergence from `P` to `Q` forces both measures to be
+finite and nonzero. -/
+theorem isFiniteMeasure_and_neZero_of_renyiDiv_ne_top (hα₀ : α ≠ 0) (hα₁ : α ≠ 1)
+    (h : renyiDiv α P Q ≠ ∞) : IsFiniteMeasure P ∧ NeZero P ∧ IsFiniteMeasure Q ∧ NeZero Q := by
+  have : IsFiniteMeasure P := ⟨lt_top_iff_ne_top.mpr fun hP ↦ h <| by
+    rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero hα₀, hP, ENNReal.inv_top, zero_smul,
+      renyiDiv_zero_measure_left hα₁]⟩
+  have : NeZero P := ⟨fun hP ↦ h (hP ▸ renyiDiv_zero_measure_left hα₁ Q)⟩
+  have : IsFiniteMeasure Q :=
+    ⟨lt_top_iff_ne_top.mpr fun hQ ↦ h (renyiDiv_eq_top_of_measure_univ_eq_top α P hQ)⟩
+  exact ⟨‹_›, ‹_›, ‹_›, ⟨fun hQ ↦ h (hQ ▸ renyiDiv_zero_measure_right α P)⟩⟩
+
 /-- For a finite measure `P ≠ 0`, a finite Rényi divergence from `P` to `Q` forces the Hellinger
-integral of that order to be neither `0` nor `∞`. Such a measure `Q` is finite. -/
+integral of that order to be neither `0` nor `∞`. -/
 theorem hellingerIntegral_ne_zero_ne_top_of_renyiDiv_ne_top [IsFiniteMeasure P] [NeZero P]
     (h : renyiDiv α P Q ≠ ∞) :
     hellingerIntegral α P Q ≠ 0 ∧ hellingerIntegral α P Q ≠ ∞ := by
@@ -734,30 +758,24 @@ theorem renyiDiv_zero_eq_zero_iff [P.HaveLebesgueDecomposition Q] [IsFiniteMeasu
 
 end Zero
 
-/-- If the Rényi divergence of order `α ≠ 1` of a σ-finite measure `P` from `Q` is finite, then `Q`
-is finite, the geometric mean `Q.withDensity ((dP/dQ)^α)` has mass `H_α(P, Q)`, and dividing by it
-gives a probability measure. -/
+/-- If the Rényi divergence of order `α ≠ 1` of a σ-finite measure `P` from `Q` is finite, then
+`(H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is a probability measure. -/
 theorem isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity {α : ℝ} {P Q : Measure X}
     [SigmaFinite P] (hα : α ≠ 1) (hD : renyiDiv α P Q ≠ ∞) :
     IsProbabilityMeasure
       ((hellingerIntegral α P Q)⁻¹ • Q.withDensity fun x ↦ P.rnDeriv Q x ^ α) := by
-  have hQ : Q univ ≠ ∞ := fun h ↦ hD <| by
+  -- A finite divergence forces `Q` to be finite and the Hellinger integral to be nonzero and
+  -- finite.
+  obtain ⟨_, h0, htop⟩ :
+      IsFiniteMeasure Q ∧ hellingerIntegral α P Q ≠ 0 ∧ hellingerIntegral α P Q ≠ ∞ := by
     rcases eq_or_ne α 0 with rfl | hα₀
-    · simp [Measure.renyiDiv_zero_def, h]
-    rw [renyiDiv_def_of_ne hα₀ hα, h, ENNReal.inv_top, zero_smul]
-    exact ite_eq_left (hellingerIntegral_zero_right_eq_zero_or_eq_top hα _)
-  have : IsFiniteMeasure Q := ⟨hQ.lt_top⟩
-  -- A finite divergence forces the Hellinger integral to be nonzero and finite.
-  obtain ⟨h0, htop⟩ : hellingerIntegral α P Q ≠ 0 ∧ hellingerIntegral α P Q ≠ ∞ := by
-    rcases eq_or_ne α 0 with rfl | hα₀
-    · refine ⟨fun h ↦ hD ?_, by simp [hQ]⟩
+    · have : IsFiniteMeasure Q := ⟨lt_top_iff_ne_top.mpr fun hQ ↦
+        hD (Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top P hQ)⟩
+      refine ⟨this, fun h ↦ hD ?_, by simp⟩
       rw [hellingerIntegral_zero, Measure.measure_univ_eq_zero] at h
       simp [Measure.renyiDiv_zero_def, h]
-    have hP : P univ ≠ ∞ := fun h ↦ hD <| by
-      rw [renyiDiv_def_of_ne hα₀ hα, h, ENNReal.inv_top, zero_smul]
-      exact ite_eq_left (hellingerIntegral_zero_left_eq_zero_or_eq_top hα₀ _)
-    have : IsFiniteMeasure P := ⟨hP.lt_top⟩
-    exact (renyiDiv_ne_top_iff hα₀ hα).mp hD
+    obtain ⟨_, _, hQ, _⟩ := isFiniteMeasure_and_neZero_of_renyiDiv_ne_top hα₀ hα hD
+    exact ⟨hQ, (renyiDiv_ne_top_iff hα₀ hα).mp hD⟩
   constructor
   rw [smul_apply, withDensity_apply _ .univ, Measure.restrict_univ, smul_eq_mul,
     ← hellingerIntegral_eq_lintegral_rnDeriv_rpow

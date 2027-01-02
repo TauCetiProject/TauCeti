@@ -9,6 +9,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.RenyiDivergence.Approximation
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
 # Relative entropy as a limit along finer and finer observations
@@ -62,9 +63,7 @@ theorem tendsto_klDiv_map_of_iSup_comap_eq (P Q : Measure X) [IsFiniteMeasure P]
     [IsFiniteMeasure Q]
     (hmono : Monotone fun n ↦ (mY n).comap (g n)) (hsup : ⨆ n, (mY n).comap (g n) = mX) :
     Tendsto (fun n ↦ klDiv (P.map (g n)) (Q.map (g n))) atTop (𝓝 (klDiv P Q)) := by
-  -- The maps are measurable, since the σ-algebras they generate are below their supremum.
-  have hg (n : ℕ) : Measurable (g n) :=
-    measurable_iff_comap_le.2 ((le_iSup (fun n ↦ (mY n).comap (g n)) n).trans_eq hsup)
+  have hg := measurable_of_iSup_comap_eq hsup
   rcases eq_zero_or_neZero Q with rfl | hQ
   · rcases eq_zero_or_neZero P with rfl | hP
     · simp

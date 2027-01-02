@@ -12,6 +12,7 @@ import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.InformationTheory.Hellinger.Approximation
 import TauCeti.InformationTheory.RenyiDivergence.Limit
 import TauCeti.InformationTheory.RenyiDivergence.Monotone
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.MeasureTheory.Measure.Map.Basic
 
 /-!
@@ -59,12 +60,6 @@ open Filter InformationTheory MeasureTheory Set
 open scoped ENNReal Topology
 
 namespace TauCeti
-
-/-- The maps of an increasing family that generates the whole σ-algebra are measurable. -/
-private lemma measurable_of_iSup_comap_eq {X : Type*} [mX : MeasurableSpace X] {Y : ℕ → Type*}
-    [mY : ∀ n, MeasurableSpace (Y n)] {g : ∀ n, X → Y n}
-    (hsup : ⨆ n, (mY n).comap (g n) = mX) (n : ℕ) : Measurable (g n) :=
-  measurable_iff_comap_le.2 ((le_iSup (fun n ↦ (mY n).comap (g n)) n).trans_eq hsup)
 
 /-- The case `α ≠ 1` of the convergence for probability measures, by convergence of the Hellinger
 integrals. -/

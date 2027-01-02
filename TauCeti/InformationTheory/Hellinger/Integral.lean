@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # The Hellinger integral of order `α`
@@ -198,14 +199,8 @@ integral of order `α` by `c^α d^(1-α)`. -/
 theorem hellingerIntegral_smul_smul (α : ℝ) (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q]
     {c d : ℝ≥0∞} (hc : c ≠ ∞) (hd : d ≠ ∞) :
     hellingerIntegral α (c • P) (d • Q) = c ^ α * d ^ (1 - α) * hellingerIntegral α P Q := by
-  have hcP : SigmaFinite (c • P) := by
-    lift c to ℝ≥0 using hc
-    rw [← ENNReal.smul_def]
-    infer_instance
-  have hdQ : SigmaFinite (d • Q) := by
-    lift d to ℝ≥0 using hd
-    rw [← ENNReal.smul_def]
-    infer_instance
+  have hcP := P.sigmaFinite_smul_of_ne_top hc
+  have hdQ := Q.sigmaFinite_smul_of_ne_top hd
   rw [hellingerIntegral_eq_lintegral (μ := P + Q)
       (Measure.smul_absolutelyContinuous.trans (Measure.absolutelyContinuous_self_add P Q))
       (Measure.smul_absolutelyContinuous.trans (Measure.absolutelyContinuous_add_self P Q)),

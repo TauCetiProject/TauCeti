@@ -54,6 +54,8 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   value on every set are σ-finite together.
 * `Measure.sigmaFinite_completion_restrict_iff`: the completion of a measure has σ-finite
   restriction to a set exactly when the measure does.
+* `Measure.sigmaFinite_smul_of_ne_top`: a multiple of a σ-finite measure by a constant `c ≠ ∞` is
+  σ-finite.
 * `sfinite_trim`: the trim of an s-finite measure to a sub-σ-algebra is s-finite.
 * `Measure.ae_iff_forall_ae_sfiniteSeq`: a property holds almost everywhere for an s-finite measure
   if and only if it does for each finite summand `sfiniteSeq μ n`.
@@ -78,6 +80,13 @@ public section
 
 open Set MeasureTheory
 open scoped ENNReal
+
+/-- A multiple of a σ-finite measure by a constant `c ≠ ∞` is σ-finite. -/
+theorem MeasureTheory.Measure.sigmaFinite_smul_of_ne_top {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) [SigmaFinite μ] {c : ℝ≥0∞} (hc : c ≠ ∞) : SigmaFinite (c • μ) := by
+  lift c to NNReal using hc
+  rw [← ENNReal.smul_def]
+  infer_instance
 
 /-- A σ-finite measure on a σ-compact R₁ space with measurable opens admits an increasing
 measurable exhaustion by sets of finite measure with compact closure. -/

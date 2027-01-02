@@ -118,13 +118,7 @@ theorem renyiDiv_compProd_eq_add_condRenyiDiv (hα₀ : α ≠ 0) (P Q : Measure
     conv_lhs => rw [← Measure.fst_compProd P κ, ← Measure.fst_compProd Q η]
     exact renyiDiv_map_le α _ _ measurable_fst.aemeasurable measurable_fst.aemeasurable
   -- A finite divergence forces both measures to be finite and nonzero. Normalize them.
-  have : IsFiniteMeasure P := ⟨lt_top_iff_ne_top.mpr fun htop ↦ hD <| by
-    rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero hα₀, htop, ENNReal.inv_top, zero_smul,
-      renyiDiv_zero_measure_left hα]⟩
-  have : NeZero P := ⟨fun h ↦ hD (h ▸ renyiDiv_zero_measure_left hα Q)⟩
-  have : IsFiniteMeasure Q := ⟨lt_top_iff_ne_top.mpr fun htop ↦
-    hD (renyiDiv_eq_top_of_measure_univ_eq_top α P htop)⟩
-  have : NeZero Q := ⟨fun h ↦ hD (h ▸ renyiDiv_zero_measure_right α P)⟩
+  obtain ⟨_, _, _, _⟩ := isFiniteMeasure_and_neZero_of_renyiDiv_ne_top hα₀ hα hD
   obtain ⟨a, ha₀, ha, hP⟩ := P.exists_inv_measure_univ_smul_eq_smul
   obtain ⟨b, hb₀, hb, hQ⟩ := Q.exists_inv_measure_univ_smul_eq_smul
   have : IsProbabilityMeasure (a • P) := hP ▸ inferInstance

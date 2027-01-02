@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # The Rényi measure: the normalized geometric mean of two measures
@@ -304,14 +305,8 @@ theorem renyiMeasure_smul_smul (a : ℝ) (μ ν : Measure X) [SigmaFinite μ] [S
   have hexp := renyiMeasureExponent_smul_smul a μ ν hc₀ hc hd₀ hd
   have hμ := (Measure.absolutelyContinuous_self_add μ ν).smul_left c
   have hν := (Measure.absolutelyContinuous_add_self μ ν).smul_left d
-  have : SigmaFinite (c • μ) := by
-    lift c to ℝ≥0 using hc
-    rw [← ENNReal.smul_def]
-    infer_instance
-  have : SigmaFinite (d • ν) := by
-    lift d to ℝ≥0 using hd
-    rw [← ENNReal.smul_def]
-    infer_instance
+  have := μ.sigmaFinite_smul_of_ne_top hc
+  have := ν.sigmaFinite_smul_of_ne_top hd
   rw [renyiMeasure_eq_withDensity hμ hν, renyiMeasure_def,
     ← withDensity_smul _ (by fun_prop), hexp]
   refine withDensity_congr_ae ?_

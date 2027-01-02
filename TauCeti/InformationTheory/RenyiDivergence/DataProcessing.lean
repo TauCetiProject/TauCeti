@@ -12,6 +12,7 @@ import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.InformationTheory.Hellinger.DataProcessing
 import TauCeti.InformationTheory.RenyiDivergence.Limit
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.Probability.Kernel.Composition.LebesgueDecomposition
 
@@ -134,17 +135,13 @@ theorem renyiDiv_map_le (α : ℝ) (P Q : Measure X) [SFinite P] {g : X → Y}
   rcases eq_or_ne α 0 with rfl | hα₀
   swap
   · exact renyiDiv_map_le_of_ne_zero hα₀ P Q hgP hgQ
-  by_cases hQtop : Q univ = ∞
-  · rw [Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top P hQtop]
-    exact le_top
-  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
   obtain ⟨g', hg', hgg'⟩ := hgP.add_measure hgQ
   obtain ⟨hgg'P, hgg'Q⟩ := ae_add_measure_iff.mp hgg'
   rw [Measure.map_congr hgg'P, Measure.map_congr hgg'Q,
-    Measure.renyiDiv_zero_congr_left Q (absolutelyContinuous_toFinite P)
+    Measure.renyiDiv_zero_congr_left_of_sFinite Q (absolutelyContinuous_toFinite P)
       (toFinite_absolutelyContinuous P),
-    Measure.renyiDiv_zero_congr_left (Q.map g') ((absolutelyContinuous_toFinite P).map hg')
-      ((toFinite_absolutelyContinuous P).map hg')]
+    Measure.renyiDiv_zero_congr_left_of_sFinite (Q.map g')
+      ((absolutelyContinuous_toFinite P).map hg') ((toFinite_absolutelyContinuous P).map hg')]
   -- The order `0` is the limit of the positive orders.
   refine le_of_tendsto_of_tendsto (Measure.tendsto_renyiDiv_nhdsGT_zero _ _)
     (Measure.tendsto_renyiDiv_nhdsGT_zero _ _) ?_
@@ -175,9 +172,10 @@ theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [SFinite P] (κ : Ke
   · rw [Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top P hQtop,
       Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top _ (by rwa [Measure.compProd_apply_univ])]
   have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
-  rw [Measure.renyiDiv_zero_congr_left Q (absolutelyContinuous_toFinite P)
+  rw [Measure.renyiDiv_zero_congr_left_of_sFinite Q (absolutelyContinuous_toFinite P)
       (toFinite_absolutelyContinuous P),
-    Measure.renyiDiv_zero_congr_left (Q ⊗ₘ κ) ((absolutelyContinuous_toFinite P).compProd_left κ)
+    Measure.renyiDiv_zero_congr_left_of_sFinite (Q ⊗ₘ κ)
+      ((absolutelyContinuous_toFinite P).compProd_left κ)
       ((toFinite_absolutelyContinuous P).compProd_left κ)]
   -- The density of the joint laws is that of the first marginals.
   have hs : (Q ⊗ₘ κ) {z | 0 < (P.toFinite ⊗ₘ κ).rnDeriv (Q ⊗ₘ κ) z} =
@@ -185,11 +183,8 @@ theorem renyiDiv_compProd_left (α : ℝ) (P Q : Measure X) [SFinite P] (κ : Ke
     have h := Measure.lintegral_comp_rnDeriv_compProd_left (g := (Ioi 0).indicator 1)
       (measurable_one.indicator measurableSet_Ioi) P.toFinite Q κ
     simp only [measure_univ, mul_one] at h
-    rw [← lintegral_indicator_one
-        (measurableSet_lt measurable_const (Measure.measurable_rnDeriv _ _)),
-      ← lintegral_indicator_one
-        (measurableSet_lt measurable_const (Measure.measurable_rnDeriv _ _))]
-    exact h
+    rwa [Measurable.lintegral_indicator_Ioi_zero_one_comp (Measure.measurable_rnDeriv _ _),
+      Measurable.lintegral_indicator_Ioi_zero_one_comp (Measure.measurable_rnDeriv _ _)] at h
   rw [Measure.renyiDiv_zero_def, Measure.renyiDiv_zero_def, Measure.compProd_apply_univ,
     smul_apply, smul_apply, hs]
 

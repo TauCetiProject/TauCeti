@@ -225,14 +225,11 @@ theorem renyiDiv_compProd_le {α : ℝ} (hα : 0 ≤ α) (μ ν : Measure X) [SF
       Measure.inv_measure_univ_smul_compProd, Measure.inv_measure_univ_smul_compProd]
     exact renyiDiv_compProd_le_of_isZeroOrProbabilityMeasure hα _ _ κ η
       (Measure.ae_smul_measure hc _)
-  -- At the order `0`, first reduce to finite measures.
-  by_cases hν : ν univ = ∞
-  · rw [Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top μ hν, top_add]
-    exact le_top
-  have : IsFiniteMeasure ν := ⟨Ne.lt_top hν⟩
-  rw [Measure.renyiDiv_zero_congr_left ν (absolutelyContinuous_toFinite μ)
+  -- At the order `0`, first replace `μ` by a finite measure with the same null sets.
+  rw [Measure.renyiDiv_zero_congr_left_of_sFinite ν (absolutelyContinuous_toFinite μ)
       (toFinite_absolutelyContinuous μ),
-    Measure.renyiDiv_zero_congr_left (ν ⊗ₘ η) ((absolutelyContinuous_toFinite μ).compProd_left κ)
+    Measure.renyiDiv_zero_congr_left_of_sFinite (ν ⊗ₘ η)
+      ((absolutelyContinuous_toFinite μ).compProd_left κ)
       ((toFinite_absolutelyContinuous μ).compProd_left κ),
     ← renyiDiv_inv_measure_univ_smul 0 μ.toFinite ν,
     ← renyiDiv_inv_measure_univ_smul 0 (μ.toFinite ⊗ₘ κ),
