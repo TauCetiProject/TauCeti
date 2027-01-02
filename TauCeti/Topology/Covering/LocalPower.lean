@@ -44,6 +44,8 @@ is what adds up the local degrees over a fibre of a finite branched covering.
 * `TauCeti.IsLocalPowerAt.exists_ncard_inter_preimage_eq`: the exponent counts the preimages near
   `x` of the points near `f x`.
 * `TauCeti.IsLocalPowerAt.unique`: the exponent is determined by `f` and `x`.
+* `TauCeti.IsLocalPowerAt.eq_one_iff_isLocalHomeomorphOn` says that the exponent is `1` exactly
+  when `f` is a local homeomorphism at `x`.
 * `TauCeti.IsLocalPowerAt.eq_one_iff_exists_injOn`: the exponent is `1` exactly when `f` is
   injective near `x`, so the branch points are the points of exponent `> 1`.
 * `TauCeti.IsLocalPowerAt.comp_homeomorph`: invariance under a homeomorphism of the source.
@@ -189,18 +191,51 @@ theorem unique {e' : ℕ} (h : IsLocalPowerAt f x e) (h' : IsLocalPowerAt f x e'
   exact Set.ncard_le_ncard (inter_subset_inter_left _ hVV')
     (Set.finite_of_ncard_ne_zero (hy' ▸ h'.ne_zero))
 
+/-- **A local homeomorphism is locally the first power map** at every point of `s` whose image
+lies in the source of some chart `ψ` of the target. -/
+theorem _root_.IsLocalHomeomorphOn.isLocalPowerAt_one {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} {s : Set X} {x : X} (hf : IsLocalHomeomorphOn f s)
+    (hx : x ∈ s) {ψ : OpenPartialHomeomorph Y ℂ} (hψ : f x ∈ ψ.source) :
+    IsLocalPowerAt f x 1 := by
+  obtain ⟨φ, hxφ, rfl⟩ := hf x hx
+  -- Recentre `ψ` at `φ x` by a translation of `ℂ`.
+  set τ := ψ.trans (Homeomorph.addRight (-ψ (φ x))).toOpenPartialHomeomorph
+  have hτ : τ.source = ψ.source := by simp [τ]
+  refine ⟨φ.trans τ, τ, by simpa [hτ] using ⟨hxφ, hψ⟩, fun _ hx' => hx'.2, by simp [τ],
+    by simp [τ], fun w hw => ?_⟩
+  rw [OpenPartialHomeomorph.trans_target] at hw
+  rw [OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply, φ.right_inv hw.2,
+    τ.right_inv hw.1, pow_one]
+
+/-- A local power map has exponent `1` exactly when it is a local homeomorphism at `x`. -/
+theorem eq_one_iff_isLocalHomeomorphOn (h : IsLocalPowerAt f x e) :
+    e = 1 ↔ IsLocalHomeomorphOn f {x} := by
+  constructor
+  · rintro rfl
+    have hcont := h.continuousAt
+    obtain ⟨φ, ψ, hx, hmaps, -, -, hpow⟩ := h
+    have hcomp : IsLocalHomeomorphOn (ψ ∘ f) {x} := IsLocalHomeomorphOn.mk _ _ <| by
+      rintro _ rfl
+      exact ⟨φ, hx, fun _ hz ↦ by
+        simpa only [Function.comp_apply, φ.left_inv hz, pow_one] using hpow _ (φ.map_source hz)⟩
+    refine hcomp.of_comp_left
+      ((IsLocalHomeomorphOn.OpenPartialHomeomorph.isLocalHomeomorphOn ψ).mono ?_) ?_
+    · rw [image_singleton, singleton_subset_iff]
+      exact hmaps hx
+    · rintro _ rfl
+      exact hcont
+  · intro hf
+    obtain ⟨_, ψ, hx, hmaps, -, -, -⟩ := isLocalPowerAt_iff.1 h
+    exact h.unique (hf.isLocalPowerAt_one (mem_singleton x) (hmaps hx))
+
 /-- **A local power map is unbranched exactly where it is locally injective**: the exponent is `1`
 exactly when `f` is injective on some neighbourhood of `x`. So the points with exponent `> 1` are
 the branch points in the classical sense, those near which `f` is injective on no neighbourhood. -/
 theorem eq_one_iff_exists_injOn (h : IsLocalPowerAt f x e) : e = 1 ↔ ∃ U ∈ 𝓝 x, InjOn f U := by
   constructor
-  · rintro rfl
-    obtain ⟨φ, ψ, hx, -, -, -, hpow⟩ := h
-    -- With exponent `1`, `ψ ∘ f` agrees with the injective chart `φ` on its source.
-    have hψf (x' : X) (hx' : x' ∈ φ.source) : ψ (f x') = φ x' := by
-      simpa only [φ.left_inv hx', pow_one] using hpow _ (φ.map_source hx')
-    exact ⟨φ.source, φ.open_source.mem_nhds hx, fun x₁ h₁ x₂ h₂ h12 =>
-      φ.injOn h₁ h₂ (by rw [← hψf x₁ h₁, ← hψf x₂ h₂, h12])⟩
+  · intro he
+    obtain ⟨φ, hxφ, rfl⟩ := (h.eq_one_iff_isLocalHomeomorphOn.1 he) x (mem_singleton x)
+    exact ⟨φ.source, φ.open_source.mem_nhds hxφ, φ.injOn⟩
   · rintro ⟨U, hU, hinj⟩
     -- Inside `U`, the points close to `f x` have `e` preimages, but at most one by injectivity.
     obtain ⟨V, hVU, -, -, hV⟩ := h.exists_ncard_inter_preimage_eq hU
@@ -225,22 +260,6 @@ end IsLocalPowerAt
 end TauCeti
 
 open TauCeti
-
-/-- **A local homeomorphism is locally the first power map** at every point of `s` whose image
-lies in the source of some chart `ψ` of the target. -/
-theorem IsLocalHomeomorphOn.isLocalPowerAt_one {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {f : X → Y} {s : Set X} {x : X} (hf : IsLocalHomeomorphOn f s)
-    (hx : x ∈ s) {ψ : OpenPartialHomeomorph Y ℂ} (hψ : f x ∈ ψ.source) :
-    IsLocalPowerAt f x 1 := by
-  obtain ⟨φ, hxφ, rfl⟩ := hf x hx
-  -- Recentre `ψ` at `φ x` by a translation of `ℂ`.
-  set τ := ψ.trans (Homeomorph.addRight (-ψ (φ x))).toOpenPartialHomeomorph
-  have hτ : τ.source = ψ.source := by simp [τ]
-  refine ⟨φ.trans τ, τ, by simpa [hτ] using ⟨hxφ, hψ⟩, fun _ hx' => hx'.2, by simp [τ],
-    by simp [τ], fun w hw => ?_⟩
-  rw [OpenPartialHomeomorph.trans_target] at hw
-  rw [OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply, φ.right_inv hw.2,
-    τ.right_inv hw.1, pow_one]
 
 /-- **The identity is locally the first power map** at every point in the source of some chart. -/
 theorem TauCeti.isLocalPowerAt_id {X : Type*} [TopologicalSpace X] {x : X}
