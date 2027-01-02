@@ -37,8 +37,9 @@ This generalizes the polynomial step of `exists_integral_blowup` in
   is a unit in the coefficient ring, then `x - c` is a unit with integral inverse.
 * `Units.isIntegral_inv_of_aeval_eq_zero`: a unit annihilated by a polynomial whose constant term is
   a unit has an integral inverse.
-* `Units.isIntegral_and_isIntegral_inv_of_pow_apply_eq_smul`: if this unit is an automorphism of a
-  module, then the unit eigenvalues of its powers and their inverses are integral.
+* `Units.isIntegral_and_isIntegral_inv_of_pow_apply_eq_smul`: if a monic polynomial whose constant
+  term is a unit annihilates an automorphism of a module, then a unit eigenvalue of one of its
+  powers and its inverse are integral, if only `0` annihilates the eigenvector.
 -/
 
 public section

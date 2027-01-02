@@ -29,9 +29,9 @@ Restriction along a group morphism commutes with differentiation.
 Pairing the differentiated action with a functional recovers the tangent vector applied to the
 corresponding matrix coefficient.
 The point `1 + ε d` of a tangent vector `d` takes `m` to `m + ε d(m)`
-(`Derivation.endOfPoint_dualNumberPoint_one_tmul`). A morphism from a representation to its twist by
-an endomorphism of the group intertwines the differentiated actions up to the differential of that
-endomorphism (`TauCeti.Comodule.comp_differential_eq_derivationComp`).
+(`Derivation.endOfPoint_dualNumberPoint_one_tmul`). A morphism from a representation to the
+restriction of a representation along a group homomorphism intertwines the differentiated actions up
+to the differential of that homomorphism (`TauCeti.Comodule.comp_differential_eq_derivationComp`).
 Over a field, if the Lie algebra is finite-dimensional and the differentiated action is faithful, it
 is already faithful on a finite-dimensional subcomodule
 (`TauCeti.Subcomodule.exists_finite_subcomodule_differential_injective`).
@@ -203,14 +203,15 @@ private theorem apply_differential_of_rTensor_coact (c : Comodule R H N) {f : M 
       differential (R := R) (H := H) (M := N) d (f m) :=
   ({ toLinearMap := f, map_coact := hf } : Hom R H M N).map_differential d m
 
-/-- Let `F` be a morphism from a representation `M` to its twist by an endomorphism `σ` of the
-group, that is `F g = σ(g) F` for all points `g`. Then `F d = dσ(d) F` on `M` for each tangent
-vector `d` at the identity. -/
-theorem comp_differential_eq_derivationComp {σ : H →ₐc[R] H}
-    {F : Module.End R M} (hF : F.rTensor H ∘ₗ coact (R := R) (C := H) (M := M) =
+/-- Let `σ : G' → G` be a homomorphism of groups, and let `F` be a morphism from a representation
+`P` of `G'` to the restriction of a representation `M` of `G` along `σ`, that is `F g = σ(g) F` for
+all points `g` of `G'`. Then `F d = dσ(d) F` for each tangent vector `d` of `G'` at the identity. -/
+theorem comp_differential_eq_derivationComp {K P : Type*} [CommRing K] [Bialgebra R K]
+    [AddCommGroup P] [Module R P] [Comodule R K P] {σ : H →ₐc[R] K} {F : P →ₗ[R] M}
+    (hF : F.rTensor K ∘ₗ coact (R := R) (C := K) (M := P) =
       corestrictCoact (M := M) σ.toCoalgHom ∘ₗ F)
-    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
-    F ∘ₗ differential (R := R) (H := H) (M := M) d =
+    (d : Derivation R K (Bialgebra.CounitAlgebra R K R)) :
+    F ∘ₗ differential (R := R) (H := K) (M := P) d =
       differential (R := R) (H := H) (M := M) (derivationComp σ d) ∘ₗ F := by
   refine LinearMap.ext fun m ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ← differential_corestrict M σ d (F m)]
@@ -245,11 +246,10 @@ theorem endOfPoint_dualNumberPoint_one_tmul {R H M : Type*} [CommRing R] [CommRi
     (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (m : M) :
     endOfPoint M d.dualNumberPoint.ofConv (1 ⊗ₜ[R] m) =
       1 ⊗ₜ m + (DualNumber.eps : R[ε]) ⊗ₜ differential (R := R) (H := H) (M := M) d m := by
-  have h1 : m = TensorProduct.rid R M ((Coalgebra.counit (R := R) (A := H)).lTensor M
-      (coact (R := R) (C := H) m)) := by
+  have h1 : (1 : R[ε]) ⊗ₜ[R] m = 1 ⊗ₜ TensorProduct.rid R M
+      ((Coalgebra.counit (R := R) (A := H)).lTensor M (coact (R := R) (C := H) m)) := by
     rw [Comodule.lTensor_counit_coact, TensorProduct.rid_tmul, one_smul]
-  rw [endOfPoint_tmul, one_smul, differential_apply]
-  nth_rw 2 [h1]
+  rw [endOfPoint_tmul, one_smul, differential_apply, h1]
   induction coact (R := R) (C := H) m with
   | add a b ha hb => simp only [map_add, tmul_add, ha, hb]; abel
   | tmul n h =>
@@ -259,6 +259,7 @@ theorem endOfPoint_dualNumberPoint_one_tmul {R H M : Type*} [CommRing R] [CommRi
       add_tmul, Algebra.algebraMap_self_apply]
     congr 1
     · rw [smul_tmul']; congr 1; ext <;> simp
+    -- `algEquivSelf_apply` would leave `d h` in `CounitAlgebra R H R`, where `simp` cannot compute.
     · rw [smul_tmul']; congr 1; ext <;> simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
 
 end Derivation

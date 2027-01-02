@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
-import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Twisted.Character
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Twisted
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
@@ -79,11 +78,6 @@ private theorem aeval_basePointsRepresentation_mapValue_fstHom_mul_eq_zero
   rw [basePointsRepresentation_mul_eq_conj_endOfPoint_comp_baseChange, LinearEquiv.aeval_conj,
     AlgHom.mapValue_apply, ofConv_toConv, aeval_endOfPoint_comp_eq_zero h, map_zero]
 
-/-- The rational point `r` is below the constant point `r` with values in the dual numbers. -/
-private theorem mapValue_fstHom_mapValue_ofId (r : WithConv (H →ₐ[k] k)) :
-    AlgHom.mapValue (TrivSqZeroExt.fstHom k k k) (AlgHom.mapValue (Algebra.ofId k k[ε]) r) = r :=
-  ofConv_injective (AlgHom.ext fun a ↦ by simp [Algebra.ofId_apply])
-
 /-- **Infinitesimal rigidity for a separable equation.** Let the separable polynomial `m` annihilate
 `(1 + ε c) r F`, where the tangent vector `c` commutes with `r F`. Then `c` acts as zero. -/
 private theorem differential_eq_zero_of_aeval_eq_zero {r : WithConv (H →ₐ[k] k)}
@@ -95,7 +89,7 @@ private theorem differential_eq_zero_of_aeval_eq_zero {r : WithConv (H →ₐ[k]
   have hr : aeval (basePointsRepresentation V r * F) m = 0 := by
     have h := aeval_basePointsRepresentation_mapValue_fstHom_mul_eq_zero h
     rwa [map_mul, Derivation.mapValue_fstHom_dualNumberPoint, one_mul,
-      mapValue_fstHom_mapValue_ofId] at h
+      AlgHom.mapValue_mapValue_ofId, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] at h
   set E := basePointsRepresentation V r * F
   set C := differential (R := k) (H := H) (M := V) c
   let β := Module.End.baseChangeHom k k[ε] V
@@ -185,7 +179,8 @@ private theorem exists_eq_mul_mapValue_mul_inv
   obtain ⟨y, hy⟩ : ∃ y : Derivation k H (Bialgebra.CounitAlgebra k H k),
       y.dualNumberPoint = p * R⁻¹ := by
     refine Derivation.mem_ker_mapValue_fstHom_iff.mp (MonoidHom.mem_ker.mpr ?_)
-    rw [map_mul, map_inv, hp, hR, mapValue_fstHom_mapValue_ofId, mul_inv_cancel]
+    rw [map_mul, map_inv, hp, hR, AlgHom.mapValue_mapValue_ofId, Algebra.ofId_self,
+      AlgHom.mapValue_id, MonoidHom.id_apply, mul_inv_cancel]
   obtain ⟨ψ, hψ, hRψ⟩ := exists_linearMap_differential_mul hF r
   rw [← hu] at hψ
   obtain ⟨c, x, hc, hcx⟩ := LinearMap.GeneralLinearGroup.IsSemisimple.exists_eq_add_sub_of_conj

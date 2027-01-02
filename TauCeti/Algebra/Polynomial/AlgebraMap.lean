@@ -356,6 +356,7 @@ end LinearMap
 
 /-- Evaluating a polynomial at a conjugate endomorphism is conjugating its value. The coefficients
 may lie in a ring `R` over which the scalar ring `A` of the modules is an algebra. -/
+@[simp]
 theorem LinearEquiv.aeval_conj {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
     [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] [AddCommMonoid N]
     [Module R N] [Module A N] [IsScalarTower R A N] (e : M ≃ₗ[A] N) (f : Module.End A M)
