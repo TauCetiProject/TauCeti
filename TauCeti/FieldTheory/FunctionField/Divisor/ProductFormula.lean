@@ -37,11 +37,8 @@ also cover algebraic functions, where the degree is `0` by convention.
   Consequently `TauCeti.Divisor.finrank_adjoin_le_degree_of_mem_riemannRochSpace` bounds
   `[F : k(x)]` by `deg W` for `x` in `L(W)` with `W` effective; for `x` algebraic over `k` the
   degree is `0` by convention (`IsAlgebraic.finrank_adjoin_eq_zero`).
-* `TauCeti.ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt`: a nonzero
-  function of `L(W)`, for `W` effective, has neither a zero nor a pole at a place of degree larger
-  than `deg W`, and
-  `TauCeti.mem_integers_of_mem_riemannRochSpace_of_degree_lt` is the consequence that it is regular
-  there.
+* `TauCeti.ord_eq_neg_coeff_of_mem_riemannRochSpace_of_degree_lt`: a nonzero function of `L(W)` has
+  the least order that `W` allows at every place of degree larger than `deg W`.
 * `TauCeti.Divisor.degree_principal` is the product formula, and
   `TauCeti.Divisor.degree_zeros_eq_degree_poles` restates it as equality of the degrees of the
   zero and pole divisors. `TauCeti.Divisor.finsum_ord_mul_degree` states it as a sum over all
@@ -254,27 +251,6 @@ theorem finrank_adjoin_le_degree_of_mem_riemannRochSpace (hF : IsFunctionField k
     rw [(not_not.mp hxt).finrank_adjoin_eq_zero, Nat.cast_zero]
     exact degree_nonneg hW
 
-/-- A function of `L(W)`, for `W` effective, has order zero at every place of degree larger than
-`deg W`. So it has neither a zero nor a pole there, unless it is the zero function, whose order is
-`0` by convention. -/
-theorem _root_.TauCeti.ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt (hF : IsFunctionField k F)
-    {W : Divisor k F} (hW : 0 ≤ W) {x : F} (hxW : x ∈ riemannRochSpace W) {P : Place k F}
-    (hP : degree W < P.degree) : P.ord x = 0 := by
-  by_contra h
-  -- a place at which the order of `x` is not zero has degree at most `[F : k(x)]`
-  have := hF.finiteDimensional_adjoin (P.transcendental_of_ord_ne_zero h)
-  have := P.degree_le_finrank_over_adjoin h
-  have := finrank_adjoin_le_degree_of_mem_riemannRochSpace hF hW hxW
-  omega
-
-/-- A function of `L(W)`, for `W` effective, is regular at every place of degree larger than
-`deg W`. -/
-theorem _root_.TauCeti.mem_integers_of_mem_riemannRochSpace_of_degree_lt
-    (hF : IsFunctionField k F) {W : Divisor k F} (hW : 0 ≤ W) {x : F}
-    (hxW : x ∈ riemannRochSpace W) {P : Place k F} (hP : degree W < P.degree) : x ∈ P.integers :=
-  P.mem_integers_iff_ord_nonneg.2
-    (ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt hF hW hxW hP).ge
-
 /-- **The product formula for an algebraic function field** (Stichtenoth, Theorem 1.4.11):
 every principal divisor has degree zero. -/
 @[simp]
@@ -284,6 +260,21 @@ theorem degree_principal (hF : IsFunctionField k F) (z : Fˣ) :
   · rw [principal_eq_zero_of_isAlgebraic hF hz, degree_zero]
   · rw [← zeros_sub_poles hF z, degree_sub, degree_zeros hF z hz, degree_poles hF z hz,
       sub_self]
+
+/-- At a place of degree larger than `deg W`, a nonzero function of `L(W)` has the least order that
+`W` allows: otherwise the effective divisor `div x + W`, of degree `deg W`, would contain the
+place. -/
+theorem _root_.TauCeti.ord_eq_neg_coeff_of_mem_riemannRochSpace_of_degree_lt
+    (hF : IsFunctionField k F) {W : Divisor k F} {x : F} (hx0 : x ≠ 0)
+    (hxW : x ∈ riemannRochSpace W) {P : Place k F} (hP : degree W < P.degree) :
+    P.ord x = -W.coeff P := by
+  have hE := (mem_riemannRochSpace_units_iff hF (z := .mk0 x hx0)).1 hxW
+  by_contra h
+  have := degree_le_degree_of_coeff_ne_zero hE (P := P) (by
+    rw [WeilDivisor.coeff_add, coeff_principal, Units.val_mk0]
+    omega)
+  rw [degree_add, degree_principal] at this
+  omega
 
 /-- The ratio of two elements of the same Riemann–Roch space has degree at most the degree of
 the divisor when the denominator is nonzero. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import TauCeti.Algebra.Quaternion.NormForm
 import TauCeti.Algebra.Quaternion.ReducedCharpoly
 import TauCeti.RingTheory.Norm.Minpoly.Basic
@@ -25,10 +26,10 @@ If `2 a b ≠ 0`, the form is up to scaling `q ↦ trd (q v)` for the nonzero ni
 `v = z b i + y a j + x k` of `κ ⊗ Q`, and `λ(q)` is the eigenvalue of `q` on the line spanned by
 `v`. This explains the name, but the construction does not need the assumption.
 
-If `Q` is a division algebra and `[κ : k] = 2`, then `λ` is an isomorphism from the kernel onto
-`κ`, and the norm `N_{κ/k}` corresponds to the reduced norm. In this way the points of degree two
-of the conic correspond to the quadratic subfields of `Q`, and the residue field at a point is
-identified with the subfield.
+If the kernel is a domain, for example if `Q` is a division algebra, and `[κ : k] = 2`, then `λ` is
+an isomorphism from the kernel onto `κ`, and the norm `N_{κ/k}` corresponds to the reduced norm. In
+this way the points of degree two of the conic correspond to the quadratic subfields of `Q`, and the
+residue field at a point is identified with the subfield.
 
 ## Main definitions
 
@@ -38,12 +39,14 @@ identified with the subfield.
   `k`-algebras, provided that the coordinates do not all become zero.
 * `TauCeti.QuaternionAlgebra.ConicPoint.form`: the linear form on `ℍ[k,a,b]` given by a point.
 * `TauCeti.QuaternionAlgebra.ConicPoint.subalgebra`: the kernel of the form.
-* `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue`: the homomorphism from the kernel to `κ`.
+* `TauCeti.QuaternionAlgebra.ConicPoint.units`: the group of the units in the kernel.
+* `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue`: the homomorphism from the kernel to `κ`, and
+  `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalueUnits`: the homomorphism that it gives on units.
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.ConicPoint.mem_subalgebra_iff_of_mul_mem`: if the product of two units
-  lies in the kernel, then one of them does exactly when the other does.
+* `TauCeti.QuaternionAlgebra.ConicPoint.mem_units`: every unit in the kernel is a unit of the
+  kernel.
 * `TauCeti.QuaternionAlgebra.ConicPoint.form_mul_eq`,
   `TauCeti.QuaternionAlgebra.ConicPoint.form_star_mul_eq`: the defining property of the eigenvalue
   and its form for left multiplication. `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue_eq_div`
@@ -55,8 +58,8 @@ identified with the subfield.
   homomorphism of algebras.
 * `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue_mul_eigenvalue_star`: the product of the
   eigenvalues of an element and its conjugate is the reduced norm.
-* `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue_bijective`: for a division algebra and a
-  quadratic extension `κ / k` the kernel is identified with `κ`.
+* `TauCeti.QuaternionAlgebra.ConicPoint.eigenvalue_bijective`: if the kernel is a domain and `κ / k`
+  is a quadratic extension, the kernel is identified with `κ`.
 * `TauCeti.QuaternionAlgebra.ConicPoint.norm_eigenvalue`: this identification carries the reduced
   norm to the norm of `κ / k`.
 
@@ -100,7 +103,6 @@ variable (p : ConicPoint a b κ)
 
 /-- The image of a point of the conic under a homomorphism of `k`-algebras that does not send all
 coordinates to zero. -/
-@[expose, simps]
 def map {κ' : Type*} [CommRing κ'] [Algebra k κ'] (f : κ →ₐ[k] κ')
     (hf : f p.x ≠ 0 ∨ f p.y ≠ 0 ∨ f p.z ≠ 0) : ConicPoint a b κ' where
   x := f p.x
@@ -108,6 +110,32 @@ def map {κ' : Type*} [CommRing κ'] [Algebra k κ'] (f : κ →ₐ[k] κ')
   z := f p.z
   sq_eq := by simpa only [map_add, map_mul, map_pow, AlgHom.commutes] using congrArg f p.sq_eq
   ne_zero := hf
+
+@[simp]
+theorem map_x {κ' : Type*} [CommRing κ'] [Algebra k κ'] (f : κ →ₐ[k] κ')
+    (hf : f p.x ≠ 0 ∨ f p.y ≠ 0 ∨ f p.z ≠ 0) : (p.map f hf).x = f p.x := (rfl)
+
+@[simp]
+theorem map_y {κ' : Type*} [CommRing κ'] [Algebra k κ'] (f : κ →ₐ[k] κ')
+    (hf : f p.x ≠ 0 ∨ f p.y ≠ 0 ∨ f p.z ≠ 0) : (p.map f hf).y = f p.y := (rfl)
+
+@[simp]
+theorem map_z {κ' : Type*} [CommRing κ'] [Algebra k κ'] (f : κ →ₐ[k] κ')
+    (hf : f p.x ≠ 0 ∨ f p.y ≠ 0 ∨ f p.z ≠ 0) : (p.map f hf).z = f p.z := (rfl)
+
+/-- The identity does not change a point. -/
+@[simp]
+theorem map_id (hf : AlgHom.id k κ p.x ≠ 0 ∨ AlgHom.id k κ p.y ≠ 0 ∨ AlgHom.id k κ p.z ≠ 0) :
+    p.map (AlgHom.id k κ) hf = p := by
+  ext <;> simp
+
+/-- Mapping a point successively under two homomorphisms is mapping it under the composition. -/
+@[simp]
+theorem map_map {κ' κ'' : Type*} [CommRing κ'] [Algebra k κ'] [CommRing κ''] [Algebra k κ'']
+    (f : κ →ₐ[k] κ') (hf : f p.x ≠ 0 ∨ f p.y ≠ 0 ∨ f p.z ≠ 0) (g : κ' →ₐ[k] κ'')
+    (hg : g (p.map f hf).x ≠ 0 ∨ g (p.map f hf).y ≠ 0 ∨ g (p.map f hf).z ≠ 0) :
+    (p.map f hf).map g hg = p.map (g.comp f) (by simpa using hg) := by
+  ext <;> simp
 
 /-- The linear form `q ↦ q.imI • z + q.imJ • y - q.imK • x` on the quaternion algebra given by a
 point of its conic. -/
@@ -202,20 +230,19 @@ theorem subalgebra_map {κ' : Type*} [CommRing κ'] [NoZeroDivisors κ'] [Algebr
     (p.map f hf').subalgebra = p.subalgebra :=
   Subalgebra.ext fun q ↦ by rw [mem_subalgebra, mem_subalgebra, form_map, map_eq_zero_iff f hf]
 
-/-- If the product of two units lies in the subalgebra of a point, then one of them does exactly
-when the other does. -/
-theorem mem_subalgebra_iff_of_mul_mem {q r : ℍ[k,a,b]ˣ}
-    (hqr : (q * r : ℍ[k,a,b]) ∈ p.subalgebra) :
-    (q : ℍ[k,a,b]) ∈ p.subalgebra ↔ (r : ℍ[k,a,b]) ∈ p.subalgebra := by
-  have hN (x : ℍ[k,a,b]ˣ) : IsUnit (normForm a 0 b (x : ℍ[k,a,b])) :=
-    (isUnit_iff_normForm_isUnit a 0 b (x : ℍ[k,a,b])).1 x.isUnit
-  constructor <;> intro hx
-  · refine (p.subalgebra.toSubmodule.smul_mem_iff_of_isUnit (hN q)).1 ?_
-    rw [← coe_mul_eq_smul, ← star_mul_self, mul_assoc]
-    exact p.subalgebra.mul_mem (p.star_mem_subalgebra hx) hqr
-  · refine (p.subalgebra.toSubmodule.smul_mem_iff_of_isUnit (hN r)).1 ?_
-    rw [← mul_coe_eq_smul, ← self_mul_star, ← mul_assoc]
-    exact p.subalgebra.mul_mem hqr (p.star_mem_subalgebra hx)
+/-- The units of the quaternion algebra that lie in the subalgebra of a point, as a subgroup: the
+subalgebra contains their inverses
+(`TauCeti.QuaternionAlgebra.ConicPoint.mem_units`). -/
+def units : Subgroup ℍ[k,a,b]ˣ := p.subalgebra.toSubmonoid.units
+
+/-- A unit of the quaternion algebra that lies in the subalgebra of a point is a unit there, because
+its inverse is a multiple of its conjugate. -/
+@[simp]
+theorem mem_units {q : ℍ[k,a,b]ˣ} : q ∈ p.units ↔ p.form (q : ℍ[k,a,b]) = 0 := by
+  rw [units, Submonoid.mem_units_iff]
+  refine ⟨fun hq ↦ p.mem_subalgebra.1 hq.1, fun hq ↦ ⟨p.mem_subalgebra.2 hq, ?_⟩⟩
+  rw [← Ring.inverse_unit, ringInverse_eq_smul_star]
+  exact p.subalgebra.smul_mem (p.star_mem_subalgebra (p.mem_subalgebra.2 hq)) _
 
 end ConicPoint
 
@@ -293,6 +320,17 @@ theorem eigenvalue_mul_eigenvalue_star (q : p.subalgebra) :
   rw [← map_mul, ← p.eigenvalue.commutes]
   exact congrArg _ (Subtype.ext (self_mul_star ..))
 
+/-- The eigenvalue as a homomorphism from the group of the units in the subalgebra of a point to the
+units of `κ`. -/
+noncomputable def eigenvalueUnits : p.units →* κˣ :=
+  (Units.map (p.eigenvalue : p.subalgebra →* κ)).comp
+    (Submonoid.unitsEquivUnitsType p.subalgebra.toSubmonoid).toMonoidHom
+
+@[simp]
+theorem coe_eigenvalueUnits (q : p.units) : (p.eigenvalueUnits q : κ) =
+    p.eigenvalue ⟨((q : ℍ[k,a,b]ˣ) : ℍ[k,a,b]), p.mem_subalgebra.2 (p.mem_units.1 q.property)⟩ :=
+  (rfl)
+
 end Eigenvalue
 
 section Field
@@ -300,15 +338,16 @@ section Field
 variable {k : Type*} [Field k] {a b : k} {κ : Type*} [Field κ] [Algebra k κ]
   (p : ConicPoint a b κ)
 
-/-- For a division algebra the eigenvalue is injective. -/
-theorem eigenvalue_injective [IsDomain ℍ[k,a,b]] : Function.Injective p.eigenvalue :=
+/-- The eigenvalue is injective if the subalgebra of the point is a domain, for example if the
+quaternion algebra is a division algebra. -/
+theorem eigenvalue_injective [IsDomain p.subalgebra] : Function.Injective p.eigenvalue :=
   letI := divisionRingOfFiniteDimensional k p.subalgebra
   p.eigenvalue.toRingHom.injective
 
-/-- **The residue field at a point of degree two is a subfield of the quaternion algebra**: for a
-division algebra and a quadratic extension `κ / k`, the eigenvalue identifies the kernel of the form
-of a point of the conic with `κ`. -/
-theorem eigenvalue_bijective [IsDomain ℍ[k,a,b]] (hκ : finrank k κ = 2) :
+/-- **The residue field at a point of degree two is a subfield of the quaternion algebra**: for
+a quadratic extension `κ / k` the eigenvalue identifies the kernel of the form of a point of the
+conic with `κ`, provided that the kernel is a domain. -/
+theorem eigenvalue_bijective [IsDomain p.subalgebra] (hκ : finrank k κ = 2) :
     Function.Bijective p.eigenvalue := by
   have : FiniteDimensional k κ := .of_finrank_pos (by omega)
   have hker : finrank k p.subalgebra = finrank k (LinearMap.ker p.form) := by
@@ -321,8 +360,15 @@ theorem eigenvalue_bijective [IsDomain ℍ[k,a,b]] (hκ : finrank k κ = 2) :
   exact ⟨p.eigenvalue_injective, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (f := p.eigenvalue.toLinearMap) (by omega)).1 p.eigenvalue_injective⟩
 
+/-- For a quadratic extension `κ / k` every unit of `κ` is the eigenvalue of a unit of the
+quaternion algebra, provided that the subalgebra of the point is a domain. -/
+theorem eigenvalueUnits_surjective [IsDomain p.subalgebra] (hκ : finrank k κ = 2) :
+    Function.Surjective p.eigenvalueUnits :=
+  (Units.mapEquiv (AlgEquiv.ofBijective p.eigenvalue (p.eigenvalue_bijective hκ)).toMulEquiv
+    |>.surjective).comp (Submonoid.unitsEquivUnitsType p.subalgebra.toSubmonoid).surjective
+
 /-- **The norm of the eigenvalue is the reduced norm.** -/
-theorem norm_eigenvalue [IsDomain ℍ[k,a,b]] (hκ : finrank k κ = 2) (q : p.subalgebra) :
+theorem norm_eigenvalue [IsDomain p.subalgebra] (hκ : finrank k κ = 2) (q : p.subalgebra) :
     Algebra.norm k (p.eigenvalue q) = normForm a 0 b (q : ℍ[k,a,b]) := by
   have : FiniteDimensional k κ := .of_finrank_pos (by omega)
   by_cases hq : (q : ℍ[k,a,b]) ∈ (algebraMap k ℍ[k,a,b]).range

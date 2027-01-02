@@ -10,7 +10,6 @@ public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Image
 import TauCeti.Algebra.Group.Submonoid.FiniteSupport
 import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
-import TauCeti.FieldTheory.FunctionField.RiemannRoch.DegreeZero
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Interpolation
 
 /-!
@@ -42,7 +41,7 @@ image: it consists of the families with finite support whose norms multiply to o
 * `TauCeti.mem_tameImage_iff_of_genus_eq_zero_of_index_eq_one`: the tame image when the
   index is one.
 * `TauCeti.mulSingle_mul_mulSingle_inv_mem_tameImage`: a constant can be moved from a place to any
-  other place of the same degree.
+  linearly equivalent place.
 
 ## References
 
@@ -76,7 +75,6 @@ private theorem exists_mem_tameImage_apply_eq (hK : IsFunctionField k K) (hg : g
     by_contra! h
     interval_cases n <;> omega
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n by omega)
-  have hE : 0 ≤ n • D := nsmul_nonneg hD n
   have hEdeg : degree (n • D) = n * m := by rw [map_nsmul, hm, nsmul_eq_mul]
   have hPdeg : (P.degree : ℤ) = n * m + m := by rw [hn]; push_cast; ring
   have hm0 : 0 < m := Nat.pos_of_ne_zero (by rintro rfl; simp at hn; omega)
@@ -84,8 +82,8 @@ private theorem exists_mem_tameImage_apply_eq (hK : IsFunctionField k K) (hg : g
     exact_mod_cast Nat.le_mul_of_pos_left m (by omega)
   have hdim := degree_add_one_sub_genus_le_dim hK (n • D)
   rw [hg, hEdeg] at hdim
-  obtain ⟨f, h, hfE, hhE, hf, hh, hfh⟩ := exists_residueUnit_eq_mul_of_degree_lt_two_mul_dim hK hE
-    (P := P) (by omega) (by omega) u
+  obtain ⟨f, h, hfE, hhE, hord0, hfh⟩ := exists_residueUnit_div_eq_of_degree_lt_two_mul_dim hK
+    (E := n • D) (P := P) (by omega) (by omega) u
   -- a function with a simple zero at `P` and its poles along `D`
   obtain ⟨t, ht⟩ := (exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero hK hg
     (D := WeilDivisor.ofPoint P - (n + 1) • D)).2 (by
@@ -99,14 +97,14 @@ private theorem exists_mem_tameImage_apply_eq (hK : IsFunctionField k K) (hg : g
   have hord (Q : Place k K) : Q.ord (t : K) = (principal hK t).coeff Q := (coeff_principal ..).symm
   refine ⟨_, (f / h).tameValue_mem_tameImage t, ?_, fun Q hQP hQ ↦ ?_⟩
   · have htP : P.ord (t : K) = 1 := by simp [hord, ht, hDQ le_rfl]
-    rw [P.tameValue_of_ord_eq_zero_of_ord_eq_one (Place.ord_div_eq_zero hf hh) htP,
-      P.residueUnit_div hf hh, hfh, mul_div_cancel_right]
+    rw [P.tameValue_of_ord_eq_zero_of_ord_eq_one hord0 htP, hfh]
   · have hdeg : degree (n • D) < Q.degree := by
       have : (P.degree : ℤ) ≤ Q.degree := mod_cast hQ
       omega
-    refine Q.tameValue_of_ord_eq_zero (Place.ord_div_eq_zero
-      (ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt hK hE hfE hdeg)
-      (ord_eq_zero_of_mem_riemannRochSpace_of_degree_lt hK hE hhE hdeg)) ?_
+    refine Q.tameValue_of_ord_eq_zero ?_ ?_
+    · rw [Units.val_div_eq_div_val, Q.ord_div f.ne_zero h.ne_zero,
+        ord_eq_neg_coeff_of_mem_riemannRochSpace_of_degree_lt hK f.ne_zero hfE hdeg,
+        ord_eq_neg_coeff_of_mem_riemannRochSpace_of_degree_lt hK h.ne_zero hhE hdeg, sub_self]
     simp [hord, ht, hDQ hQ, WeilDivisor.coeff_ofPoint_of_ne hQP]
 
 /-- **Reduction to the places of least degree in genus zero.** On a function field of genus zero,
@@ -172,19 +170,19 @@ theorem exists_mem_tameImage_inv_mul_mem [DecidableEq (Place k K)] (hK : IsFunct
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
   exact hP (by simp [h.1, h.2])
 
-/-- The tame image contains the family with the constant `c` at one place, its inverse at another
-place of the same degree, and one elsewhere. -/
+/-- The tame image contains the family with the constant `c` at one place, its inverse at a linearly
+equivalent place, and one elsewhere. In genus zero this applies to any two places of the same degree
+(`TauCeti.Divisor.linearlyEquivalent_ofPoint_of_genus_eq_zero`). -/
 theorem mulSingle_mul_mulSingle_inv_mem_tameImage [DecidableEq (Place k K)]
-    (hK : IsFunctionField k K) (hg : genus k K = 0) {P Q : Place k K} (h : P.degree = Q.degree)
-    (c : kˣ) :
+    (hK : IsFunctionField k K) {P Q : Place k K} (h : (Place.orderSystem hK).LinearlyEquivalent
+      (WeilDivisor.ofPoint P) (WeilDivisor.ofPoint Q)) (c : kˣ) :
     (Pi.mulSingle P (Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c) *
       (Pi.mulSingle Q (Units.map (algebraMap k Q.ResidueField : k →* Q.ResidueField) c))⁻¹ :
         ∀ R : Place k K, R.ResidueFieldˣ) ∈ tameImage k K := by
   rcases eq_or_ne P Q with rfl | hPQ
   · simp
   -- the family is given by `{c, t}` for a function `t` whose divisor is `P - Q`
-  obtain ⟨t, ht⟩ := (exists_principal_eq_iff_degree_eq_zero_of_genus_eq_zero hK hg
-    (D := WeilDivisor.ofPoint P - WeilDivisor.ofPoint Q)).2 (by simp [h])
+  obtain ⟨t, ht⟩ := (linearlyEquivalent_iff hK).1 h
   convert (Units.map (algebraMap k K : k →* K) c).tameValue_mem_tameImage (k := k) t using 1
   funext R
   rw [R.tameValue_map_algebraMap_left, ← coeff_principal hK, ht]
@@ -213,22 +211,20 @@ theorem mem_tameImage_iff_of_genus_eq_zero_of_index_eq_one (hK : IsFunctionField
     obtain ⟨c, rfl⟩ := Place.exists_eq_map_algebraMap_of_degree_eq_one (hPdeg.trans hind) u
     rw [← inv_mul_cancel_right (Pi.mulSingle P _) (Pi.mulSingle P₀
       (Units.map (algebraMap k P₀.ResidueField : k →* P₀.ResidueField) c))]
-    exact mul_mem (Subgroup.mem_sup_left (mulSingle_mul_mulSingle_inv_mem_tameImage hK hg
-      (hPdeg.trans (hind.trans hP₀.symm)) c))
+    exact mul_mem (Subgroup.mem_sup_left (mulSingle_mul_mulSingle_inv_mem_tameImage hK
+      (linearlyEquivalent_ofPoint_of_genus_eq_zero hK hg (hPdeg.trans (hind.trans hP₀.symm))) c))
       (Subgroup.mem_sup_right ⟨_, MonoidHom.mulSingle_apply ..⟩)) hw
   have hwH : w ∈ H := by simpa using mul_mem (Subgroup.mem_sup_left hv) hr
   obtain ⟨v', hv', _, ⟨u, rfl⟩, rfl⟩ := Subgroup.mem_sup.1 hwH
-  have hfin : {P | (MonoidHom.mulSingle (fun P : Place k K ↦ P.ResidueFieldˣ) P₀ u) P ≠ 1}.Finite :=
-    (Set.finite_singleton P₀).subset fun P hP ↦ by
-      by_contra h
-      exact hP (by rw [MonoidHom.mulSingle_apply, Pi.mulSingle_eq_of_ne h])
-  rw [Place.finprod_normUnits_mul (finite_setOf_ne_one_of_mem_tameImage hK hv') hfin,
-    finprod_normUnits_eq_one_of_mem_tameImage hK hv', one_mul, finprod_eq_single _ P₀ fun P hP ↦ by
-      rw [MonoidHom.mulSingle_apply, Pi.mulSingle_eq_of_ne hP, map_one]] at hnorm
+  rw [MonoidHom.mulSingle_apply, Place.finprod_normUnits_mul
+      (Place.hasFiniteMulSupport_normUnits (finite_setOf_ne_one_of_mem_tameImage hK hv'))
+      (Place.hasFiniteMulSupport_normUnits ((Set.finite_singleton P₀).subset fun P hP ↦
+        by_contra fun h ↦ hP (Pi.mulSingle_eq_of_ne h _))),
+    finprod_normUnits_eq_one_of_mem_tameImage hK hv', one_mul,
+    Place.finprod_normUnits_mulSingle] at hnorm
   -- the norm is injective on the residue field of a rational place
   obtain ⟨c, rfl⟩ := Place.exists_eq_map_algebraMap_of_degree_eq_one hP₀ u
-  rw [MonoidHom.mulSingle_apply, Pi.mulSingle_eq_same, Algebra.normUnits_unitsMap_algebraMap,
-    ← P₀.degree_eq_finrank, hP₀, pow_one] at hnorm
+  rw [Algebra.normUnits_unitsMap_algebraMap, ← P₀.degree_eq_finrank, hP₀, pow_one] at hnorm
   simpa [hnorm] using hv'
 
 end TauCeti

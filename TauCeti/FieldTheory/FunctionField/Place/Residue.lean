@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Map
 public import TauCeti.RingTheory.Norm.Units
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.RingTheory.Valuation.UnitGroup
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -61,9 +62,9 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   of a unit of the valuation subring of the valuation of `P`, read in `P.ResidueField`.
 * `TauCeti.Place.residueUnit_eq_map_algebraMap_iff`: the residue of `f` at `P` is the constant `c`
   exactly when `f - c` vanishes at `P`.
-* `TauCeti.Place.finite_setOf_normUnits_ne_one` and `TauCeti.Place.finprod_normUnits_mul`: for
-  families of units of the residue fields at all places with finite support, the norms have finite
-  support and their product is multiplicative.
+* `TauCeti.Place.hasFiniteMulSupport_normUnits`, `TauCeti.Place.finprod_normUnits_mul` and
+  `TauCeti.Place.finprod_normUnits_mulSingle`: for families of units of the residue fields at all
+  places, the finiteness, the multiplicativity and the one-place case of the product of the norms.
 * `TauCeti.Place.residueUnit_map`: the residue is invariant under isomorphisms of function fields.
 * The group laws in the function: `residueUnit_one`, `residueUnit_neg_one`, `residueUnit_mul`,
   `residueUnit_inv`, `residueUnit_div` and their `normResidue` counterparts, together with
@@ -434,19 +435,30 @@ theorem residueUnit_map {F' : Type*} [Field F'] [Algebra k F'] (e : F ≃ₐ[k] 
 
 /-! ### Families of units of the residue fields -/
 
-/-- The norms of a family of units of the residue fields are trivial at all but finitely many places
-if the family is. -/
-theorem finite_setOf_normUnits_ne_one {w : ∀ P : Place k F, P.ResidueFieldˣ}
-    (hw : {P | w P ≠ 1}.Finite) : {P | Algebra.normUnits k (w P) ≠ 1}.Finite :=
-  hw.subset fun P hP h ↦ hP (by rw [h, map_one])
+/-- The norms of a family of units of the residue fields have finite support if the family does. -/
+theorem hasFiniteMulSupport_normUnits {w : ∀ P : Place k F, P.ResidueFieldˣ}
+    (hw : {P | w P ≠ 1}.Finite) : Function.HasFiniteMulSupport fun P ↦ Algebra.normUnits k (w P) :=
+  hw.subset fun P hP h ↦ hP (by simp [h])
 
 /-- The product over all places of the norms to `k` is multiplicative on the families of units of
-the residue fields with finite support. -/
+the residue fields whose norms have finite support. -/
 theorem finprod_normUnits_mul {v w : ∀ P : Place k F, P.ResidueFieldˣ}
-    (hv : {P | v P ≠ 1}.Finite) (hw : {P | w P ≠ 1}.Finite) :
+    (hv : Function.HasFiniteMulSupport fun P ↦ Algebra.normUnits k (v P))
+    (hw : Function.HasFiniteMulSupport fun P ↦ Algebra.normUnits k (w P)) :
     ∏ᶠ P, Algebra.normUnits k ((v * w) P) =
       (∏ᶠ P, Algebra.normUnits k (v P)) * ∏ᶠ P, Algebra.normUnits k (w P) := by
   simp only [Pi.mul_apply, map_mul]
-  exact finprod_mul_distrib (finite_setOf_normUnits_ne_one hv) (finite_setOf_normUnits_ne_one hw)
+  exact finprod_mul_distrib hv hw
+
+/-- The product of the norms of a family concentrated at one place is the norm of its value
+there. -/
+@[simp]
+theorem finprod_normUnits_mulSingle [DecidableEq (Place k F)] (P : Place k F)
+    (u : P.ResidueFieldˣ) :
+    ∏ᶠ Q, Algebra.normUnits k ((Pi.mulSingle P u : ∀ Q : Place k F, Q.ResidueFieldˣ) Q) =
+      Algebra.normUnits k u := by
+  rw [finprod_congr fun Q ↦ Pi.apply_mulSingle
+    (fun Q : Place k F ↦ (Algebra.normUnits k : Q.ResidueFieldˣ → kˣ)) (fun _ ↦ map_one _) P u Q,
+    finprod_mulSingle]
 
 end TauCeti.Place

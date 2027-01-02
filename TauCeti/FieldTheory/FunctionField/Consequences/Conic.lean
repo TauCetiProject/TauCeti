@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Conic.Basic
+public import TauCeti.FieldTheory.FunctionField.Conic.Invariants
 public import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 public import TauCeti.FieldTheory.FunctionField.Place.Map
 
@@ -24,8 +24,9 @@ and `y` solve `a² + b² + 1 = 0`, and if `x` has a pole at `P` then so does `y`
 `y / x` is a square root of `−1`. In particular such a field is not isomorphic to `k(x)`.
 
 The function field of the conic is `F = k(x, y)` with `y² = −x² − 1`, a special case of
-`TauCeti.IsConicFunctionField`; so it has genus zero and exact constant field `k` whenever `2 ≠ 0`
-in `k` (`TauCeti.IsConicFunctionField.genus_eq_zero`). When the conic has no `k`-point it therefore
+`TauCeti.IsConicFunctionField` (`TauCeti.isConicFunctionField_of_sq_add_sq_add_one_eq_zero`). So it
+has genus zero (`TauCeti.IsConicFunctionField.genus_eq_zero`), and its constant field is `k`
+whenever `2 ≠ 0` in `k`. When the conic has no `k`-point it therefore
 has no divisor of degree one either.
 
 ## Main results
@@ -34,8 +35,6 @@ has no divisor of degree one either.
   `x` and `y` with `x² + y² + 1 = 0` has no place of degree one.
 * `TauCeti.isEmpty_algEquiv_ratFunc_of_sq_add_sq_add_one_eq_zero`: **such a field is not
   rational**.
-* `TauCeti.isConicFunctionField_of_sq_add_sq_add_one_eq_zero`: the field is the function field of
-  the conic `y² = a x² + b` with `a = b = -1`, so it has genus zero when `2 ≠ 0`.
 * `TauCeti.not_exists_divisor_degree_eq_one_of_sq_add_sq_add_one_eq_zero`: the conic without
   `k`-points has no divisor of degree one.
 
@@ -126,16 +125,6 @@ section Conic
 
 variable [Algebra (RatFunc k) F] [Algebra k F] [IsScalarTower k (RatFunc k) F]
 
-/-- **The conic `x² + y² + 1 = 0` is the conic `y² = a x² + b` with `a = b = -1`.** So the
-results on `TauCeti.IsConicFunctionField` apply to its function field: it is a function field in
-every characteristic, and when `2 ≠ 0` in `k` it has exact constant field `k` and genus zero. -/
-theorem isConicFunctionField_of_sq_add_sq_add_one_eq_zero {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) :
-    IsConicFunctionField (-1 : k) (-1) F := by
-  refine isConicFunctionField_of_adjoin_eq_top (x := y) ?_ hgen
-  simp only [map_add, map_mul, map_pow, map_neg, map_one, RatFunc.algebraMap_X]
-  linear_combination hy
-
 /-- **The pointless conic has no divisor of degree one**: it has genus zero, and a genus-zero
 function field with a divisor of degree one has a rational place, which the conic lacks. With
 `TauCeti.IsConicFunctionField.genus_eq_zero`, this records that the degree-one divisor in
@@ -145,10 +134,9 @@ theorem not_exists_divisor_degree_eq_one_of_sq_add_sq_add_one_eq_zero
     (hk : ∀ a b : k, a ^ 2 + b ^ 2 + 1 ≠ 0) {y : F} (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : algebraMap (RatFunc k) F RatFunc.X ^ 2 + y ^ 2 + 1 = 0) :
     ¬ ∃ D : Divisor k F, Divisor.degree D = 1 := fun hD ↦ by
-  have : NeZero (2 : k) := ⟨fun h ↦ hk 1 0 (by linear_combination h)⟩
   have hC := isConicFunctionField_of_sq_add_sq_add_one_eq_zero hgen hy
   obtain ⟨P, hP⟩ := exists_place_degree_eq_one_of_genus_eq_zero_of_divisor_degree_eq_one
-    hC.isFunctionField (hC.genus_eq_zero (by simp) (by simp)) hD
+    hC.isFunctionField hC.genus_eq_zero hD
   exact Place.degree_ne_one_of_sq_add_sq_add_one_eq_zero hk hy P hP
 
 end Conic

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Conic.Basic
+import TauCeti.FieldTheory.FunctionField.Conic.Invariants
 
 /-!
 # Towers of function fields of conics

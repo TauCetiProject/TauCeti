@@ -38,11 +38,14 @@ variable {k K : Type*} [Field k] [Field K] [Algebra k K] {a b : k}
 namespace QuaternionAlgebra.ConicPoint
 
 /-- **Reduction of a point of a conic at a place.** After division by a coordinate `c` of least
-order, the coordinates of a point over `K` reduce to those of a point over the residue field, and
-the values of the linear form reduce accordingly. -/
+order, the coordinates of a point over `K` are regular at `P` and reduce to those of a point over
+the residue field, and the values of the linear form reduce accordingly. -/
 theorem exists_reduction (p : ConicPoint a b K) (P : Place k K) :
     ∃ (c : Kˣ) (r : ConicPoint a b P.ResidueField),
       ((c : K) = p.x ∨ (c : K) = p.y ∨ (c : K) = p.z) ∧
+      (∃ h : p.x / c ∈ P.integers, IsLocalRing.residue P.integers ⟨_, h⟩ = r.x) ∧
+      (∃ h : p.y / c ∈ P.integers, IsLocalRing.residue P.integers ⟨_, h⟩ = r.y) ∧
+      (∃ h : p.z / c ∈ P.integers, IsLocalRing.residue P.integers ⟨_, h⟩ = r.z) ∧
       ∀ q, ∃ h : p.form q / c ∈ P.integers,
         IsLocalRing.residue P.integers ⟨_, h⟩ = r.form q := by
   let v : Fin 3 → K := ![p.x, p.y, p.z]
@@ -69,8 +72,11 @@ theorem exists_reduction (p : ConicPoint a b K) (P : Place k K) :
       MulMemClass.coe_mul, P.coe_algebraMap_constants]
     simp only [r, w, v, Matrix.cons_val]
     ring
-  refine ⟨.mk0 _ hi₀, r.map P.eval hne, ?_, fun q ↦ ⟨?_, ?_⟩⟩
+  refine ⟨.mk0 _ hi₀, r.map P.eval hne, ?_, ⟨hv 0, ?_⟩, ⟨hv 1, ?_⟩, ⟨hv 2, ?_⟩, fun q ↦ ⟨?_, ?_⟩⟩
   · fin_cases i₀ <;> simp [v]
+  · rw [map_x, P.eval_apply]; rfl
+  · rw [map_y, P.eval_apply]; rfl
+  · rw [map_z, P.eval_apply]; rfl
   · rw [Units.val_mk0, hr]
     exact Subtype.coe_prop _
   · rw [form_map, ← P.eval_apply]

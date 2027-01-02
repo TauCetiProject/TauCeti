@@ -35,6 +35,8 @@ Fields and Codes*, 2nd ed., Definition 1.4.4 through Definition 1.4.10.
   Its membership condition is the multiplicative `v_P f ≤ exp (D P)`, which is junk-free at
   `f = 0` — no separate `∪ {0}` clause is needed, unlike in the additive `ord_P` form.
 * `TauCeti.Divisor.dim`: the dimension `ℓ(D) = dim_k L(D)` (Definition 1.4.10).
+* `TauCeti.residueEval`: the evaluation map from `L(D + P)` to the residue field of `P`, with kernel
+  `L(D)` (`TauCeti.ker_residueEval`).
 
 ## Main results
 
@@ -373,16 +375,23 @@ private lemma mem_riemannRochSpace_iff_mem_filtration {x : F}
 the map `x ↦ (t · x)(P)` sends `L(D + P)` to the residue field of `P`, and its kernel is `L(D)`.
 It is the local map `TauCeti.Place.filtrationResidue` restricted along
 `L(D + P) ≤ 𝔪_P^(-(D P + 1))`. -/
-private noncomputable def residueEval (D : Divisor k F) (P : Place k F) {t : F}
+noncomputable def residueEval (D : Divisor k F) (P : Place k F) {t : F}
     (ht : P.ord t = D.coeff P + 1) :
     riemannRochSpace (D + WeilDivisor.ofPoint P) →ₗ[k] P.ResidueField :=
   (Place.filtrationResidue (a := -(D.coeff P + 1)) (by rw [neg_neg]; exact ht)).comp
     (Submodule.inclusion (riemannRochSpace_add_ofPoint_le_filtration D P))
 
+/-- The value of `TauCeti.residueEval` at `x` is the residue of `t · x` at `P`. -/
+theorem residueEval_apply (ht : P.ord t = D.coeff P + 1)
+    (x : riemannRochSpace (D + WeilDivisor.ofPoint P)) (hx : t * (x : F) ∈ P.integers) :
+    residueEval D P ht x = IsLocalRing.residue P.integers ⟨t * (x : F), hx⟩ := by
+  rw [residueEval, LinearMap.comp_apply, Place.filtrationResidue_apply]
+  rfl
+
 /-- The kernel of `TauCeti.residueEval` is `L(D)`, sitting inside `L(D + P)` as the comap of the
 inclusion `TauCeti.riemannRochSpace_mono`.  This is the structural heart of Stichtenoth's proof of
 Lemma 1.4.8, and here it is `TauCeti.Place.ker_filtrationResidue` read inside `L(D + P)`. -/
-private lemma ker_residueEval (ht : P.ord t = D.coeff P + 1) (ht0 : t ≠ 0) :
+theorem ker_residueEval (ht : P.ord t = D.coeff P + 1) (ht0 : t ≠ 0) :
     LinearMap.ker (residueEval D P ht) =
       Submodule.comap (riemannRochSpace (D + WeilDivisor.ofPoint P)).subtype
         (riemannRochSpace D) := by

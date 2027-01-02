@@ -162,7 +162,7 @@ theorem index_eq_two_of_sq_add_sq_add_one_eq_zero (hk : ∀ a b : k, a ^ 2 + b ^
   have : NeZero (2 : k) := ⟨fun h ↦ hk 1 0 (by linear_combination h)⟩
   have hC := isConicFunctionField_of_sq_add_sq_add_one_eq_zero hgen hy
   have hdvd := index_dvd_two_of_genus_eq_zero hC.isFunctionField
-    (hC.isIntegrallyClosedIn (by simp) (by simp)) (hC.genus_eq_zero (by simp) (by simp))
+    (hC.isIntegrallyClosedIn (by simp) (by simp)) hC.genus_eq_zero
   have h1 : index k F ≠ 1 := fun h ↦
     not_exists_divisor_degree_eq_one_of_sq_add_sq_add_one_eq_zero hk hgen hy
       (index_eq_one_iff.mp h)
@@ -179,7 +179,7 @@ theorem gonality_eq_two_of_sq_add_sq_add_one_eq_zero (hk : ∀ a b : k, a ^ 2 + 
   have : NeZero (2 : k) := ⟨fun h ↦ hk 1 0 (by linear_combination h)⟩
   have hC := isConicFunctionField_of_sq_add_sq_add_one_eq_zero hgen hy
   rw [gonality_of_genus_eq_zero hC.isFunctionField
-    (hC.isIntegrallyClosedIn (by simp) (by simp)) (hC.genus_eq_zero (by simp) (by simp)),
+    (hC.isIntegrallyClosedIn (by simp) (by simp)) hC.genus_eq_zero,
     index_eq_two_of_sq_add_sq_add_one_eq_zero hk hgen hy]
 
 end Conic

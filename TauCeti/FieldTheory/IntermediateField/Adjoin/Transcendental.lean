@@ -41,6 +41,8 @@ The statements below assert linear independence; the valuation estimates are sep
   dimension estimates.
 * `Transcendental.linearIndependent_aeval_mul_iff`: multiplying a family by a nonzero polynomial
   in a transcendental `x` does not affect its linear independence over `k⟮x⟯`.
+* `Transcendental.linearIndependent_triple`: for `y` transcendental and `x` outside `k⟮y⟯`, the
+  elements `x`, `y` and `1` are linearly independent over `k`.
 * `TauCeti.transcendental_of_isAlgebraic_adjoin`: if a transcendental extension `F / k` is
   algebraic over `k⟮x⟯`, then `x` is transcendental over `k`.
 * `TauCeti.transcendental_of_adjoin_simple_eq_top`: in particular, a single generator of a
@@ -132,6 +134,21 @@ theorem transcendental_of_adjoin_simple_eq_top [Algebra.Transcendental k F] (h :
     Transcendental k x :=
   have : Algebra.IsAlgebraic k⟮x⟯ F := by rw [h]; infer_instance
   transcendental_of_isAlgebraic_adjoin
+
+/-- If `y` is transcendental over `k` and `x` does not lie in `k⟮y⟯`, then `x`, `y` and `1` are
+linearly independent over `k`. -/
+theorem _root_.Transcendental.linearIndependent_triple {x y : F} (hy : Transcendental k y)
+    (hx : x ∉ k⟮y⟯) : LinearIndependent k ![x, y, 1] := by
+  have hy1 : LinearIndependent k ![y, 1] := by
+    refine LinearIndependent.pair_symm_iff.1 ((LinearIndependent.pair_iff' one_ne_zero).2
+      fun c hc ↦ hy ?_)
+    rw [← hc, ← Algebra.algebraMap_eq_smul_one]
+    exact isAlgebraic_algebraMap c
+  refine linearIndependent_finCons.2 ⟨hy1, fun hmem ↦ hx ?_⟩
+  refine (Submodule.span_le (p := k⟮y⟯.toSubalgebra.toSubmodule)).2 ?_ hmem
+  rintro _ ⟨i, rfl⟩
+  fin_cases i
+  exacts [IntermediateField.mem_adjoin_simple_self k y, one_mem k⟮y⟯]
 
 /-- If `F` has an element transcendental over `k`, then an element `z` algebraic over `k` generates
 a subfield over which `F` is not finite, so `[F : k(z)]` is `0` by convention: otherwise `F` would
