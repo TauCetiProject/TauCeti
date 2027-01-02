@@ -90,6 +90,15 @@ theorem inverseHomeomorph_apply (a : Quiver.Total C) :
 theorem inverseHomeomorph_symm_apply (a : Quiver.Total C) :
     (inverseHomeomorph C).symm a = ⟨a.right, a.left, inv a.hom⟩ := (rfl)
 
+variable {C} in
+/-- Inversion identifies the arrows with target in `K` and source in `S` with those with source in
+`K` and target in `S`, so one of these sets is compact exactly when the other one is. -/
+theorem isCompact_preimage_right_inter_preimage_left_iff {K S : Set C} :
+    IsCompact (Quiver.Total.right ⁻¹' K ∩ Quiver.Total.left ⁻¹' S) ↔
+      IsCompact (Quiver.Total.left ⁻¹' K ∩ Quiver.Total.right ⁻¹' S) := by
+  rw [← (inverseHomeomorph C).isCompact_preimage]
+  simp only [Set.preimage_inter, ← Set.preimage_comp, Function.comp_def, inverseHomeomorph_apply]
+
 /-- Precomposition by a fixed arrow is continuous on the source fibre over its target. -/
 theorem continuous_comp_const_left (g : Quiver.Total C) :
     Continuous (fun a : {a : Quiver.Total C // a.left = g.right} ↦

@@ -235,6 +235,23 @@ theorem isCompact_preimage_δ₀_inter [T2Space C]
   exact ⟨fun h ↦ ⟨⟨Set.mem_image_of_mem _ h.1, h.2⟩, h.1⟩, fun h ↦ ⟨h.2, h.1.2⟩⟩
 
 include hs hu hc in
+/-- If the support of a function `c` on the objects is proper over the target of arrows when pulled
+back along their source, then the support of `c` at the first vertex of strings is proper over the
+tail. -/
+theorem isCompact_preimage_δ₀_inter_tsupport_comp_left [T2Space C]
+    (ht : Continuous (Quiver.Total.right : Quiver.Total C → C)) {M : Type*} [Zero M] {c : C → M}
+    (hS : ∀ ⦃K : Set C⦄, IsCompact K →
+      IsCompact (Quiver.Total.right ⁻¹' K ∩ Quiver.Total.left ⁻¹' tsupport c))
+    {n : ℕ} {K : Set (ComposableArrows C n)} (hK : IsCompact K) :
+    IsCompact ((fun F : ComposableArrows C (n + 1) ↦ F.δ₀) ⁻¹' K ∩
+      tsupport fun F ↦ c F.left) := by
+  have hsub : tsupport (fun F : ComposableArrows C (n + 1) ↦ c F.left) ⊆
+      (fun F ↦ F.left) ⁻¹' tsupport c :=
+    tsupport_comp_subset_preimage c (continuous_obj hs 0)
+  rw [← Set.inter_eq_right.2 hsub, ← Set.inter_assoc]
+  exact (isCompact_preimage_δ₀_inter hs hu hc ht hS hK).inter_right (isClosed_tsupport _)
+
+include hs hu hc in
 /-- The nerve levels are locally compact when the arrow space is locally compact, the object
 space is Hausdorff and source, target, units and composition are continuous. -/
 theorem locallyCompactSpace [T2Space C] [LocallyCompactSpace (Quiver.Total C)]
