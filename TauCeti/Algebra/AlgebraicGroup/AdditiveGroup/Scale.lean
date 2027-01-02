@@ -21,6 +21,7 @@ through the same character.
 
 * `TauCeti.AdditiveGroup.scaleBialgHom`: the bialgebra endomorphism `x ↦ c x`.
 * `TauCeti.AdditiveGroup.mapDomain_scaleBialgHom_gaPointsMulEquiv_symm`: on points it is `a ↦ c a`.
+* `TauCeti.AdditiveGroup.coeff_scaleBialgHom`: it multiplies the coefficient of `xⁿ` by `cⁿ`.
 * `TauCeti.AdditiveGroup.scaleBialgHom_surjective`: it is surjective for a unit `c`.
 * `BialgHom.HasConjugationWeight.scale`: scaling preserves the weight of a torus action.
 -/
@@ -70,6 +71,21 @@ theorem scaleBialgHom_surjective {c : R} (hc : IsUnit c) :
   refine ⟨scaleBialgHom (↑c⁻¹ : R) x, ?_⟩
   rw [← BialgHom.comp_apply, scaleBialgHom_comp_scaleBialgHom, Units.mul_inv, scaleBialgHom_one,
     BialgHom.id_apply]
+
+/-- Multiplication by `c` multiplies the `n`-th coefficient of a function by `c ^ n`. -/
+@[simp]
+theorem coeff_scaleBialgHom (c : R) (n : ℕ) (a : SymmetricAlgebra R R) :
+    coeff R n (scaleBialgHom c a) = c ^ n * coeff R n a := by
+  suffices h : coeff R n ∘ₗ (scaleBialgHom c).toLinearMap = c ^ n • coeff R n from
+    LinearMap.congr_fun h a
+  refine (monomialBasis R).ext fun m ↦ ?_
+  have hι : ι R R c = c • ι R R 1 := by rw [← map_smul, smul_eq_mul, mul_one]
+  have h : scaleBialgHom c (ι R R 1 ^ m) = c ^ m • ι R R 1 ^ m := by
+    rw [map_pow, scaleBialgHom_ι, mul_one, hι, smul_pow]
+  have hc : coeff R n (scaleBialgHom c (ι R R 1 ^ m)) = c ^ n * coeff R n (ι R R 1 ^ m) := by
+    rw [h, map_smul, smul_eq_mul, coeff_pow]
+    split_ifs with hmn <;> simp [hmn]
+  simpa using hc
 
 /-- **On points, `scaleBialgHom c` is `a ↦ c a`.** -/
 theorem mapDomain_scaleBialgHom_gaPointsMulEquiv_symm {A : Type v} [CommSemiring A] [Algebra R A]

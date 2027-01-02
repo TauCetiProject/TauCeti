@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Flat
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Kernel
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Free
 
 /-!
 # Functions invariant under a closed diagonalizable subgroup
@@ -22,6 +25,17 @@ flatness conditions under which the invariant functions of a normal subgroup for
 diagonalizable subgroup is defined over every commutative ring. The subgroup need not be finite or
 smooth.
 
+The action of `D(X)` on `G` by right translation is free. So `G` is a torsor under `D(X)` over the
+spectrum `G ⧸ D(X)` of the invariant functions, and `G → G ⧸ D(X)` is faithfully flat
+(`TauCeti.ComoduleAlgebra.surjective_galoisMap_monoidAlgebra_iff`). If `D(X)` is normal and `G` is
+flat, then the kernel of this homomorphism is `D(X)`, and the sequence
+`1 → D(X) → G → G ⧸ D(X) → 1` is exact.
+
+The passage from the Galois map to the torsor and to the exact sequence is the same as for a finite
+locally free subgroup in `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteFlat`. Both
+files use `BialgHom.bijective_galoisMap_corestrict_iff` and
+`TauCeti.CommHopfAlgCat.isShortExact_coinvariantsι_of_bijective_canonicalMap`.
+
 ## Main results
 
 * `TauCeti.HopfIdeal.toSubmodule_coinvariants_kerOfSurjective`: the invariant functions are the
@@ -29,17 +43,29 @@ smooth.
 * `TauCeti.HopfIdeal.flat_quotient_coinvariants_kerOfSurjective`: the quotient by the invariant
   functions is flat. So the invariant functions are flat too
   (`TauCeti.HopfIdeal.flat_coinvariants`).
+* `BialgHom.projective_coinvariants_kerOfSurjective`,
+  `BialgHom.faithfullyFlat_coinvariants_kerOfSurjective`: `H` is a projective and
+  faithfully flat module over the invariant functions.
+* `BialgHom.canonicalMap_bijective_kerOfSurjective`: `G` is a torsor under `D(X)` over
+  `G ⧸ D(X)`.
+* `TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_kerOfSurjective`: the kernel of
+  `G → G ⧸ D(X)` is `D(X)`.
+* `TauCeti.CommHopfAlgCat.isShortExact_coinvariantsι_monoidAlgebra`: the exact sequence.
 
 ## References
 
-* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé VIII, §5.
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé VIII, §5,
+  Théorème 5.1.
 -/
 
 public section
 
-open TauCeti.DiagonalizableGroup
+open CategoryTheory TauCeti.DiagonalizableGroup _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
+open scoped TensorProduct
 
-namespace TauCeti.HopfIdeal
+namespace TauCeti
+
+namespace HopfIdeal
 
 variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
@@ -60,4 +86,74 @@ instance flat_quotient_coinvariants_kerOfSurjective [Module.Flat R H] :
   rw [toSubmodule_coinvariants_kerOfSurjective π hπ]
   infer_instance
 
-end TauCeti.HopfIdeal
+variable {π hπ} in
+/-- The quotient by the functions invariant under a closed diagonalizable subgroup is flat, for the
+subgroup given by its Hopf ideal `I`. -/
+theorem flat_quotient_coinvariants_of_kerOfSurjective_eq [Module.Flat R H] {I : HopfIdeal R H}
+    (hI : kerOfSurjective π hπ = I) :
+    Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants) :=
+  hI ▸ inferInstance
+
+/-! ### The quotient by a closed diagonalizable subgroup -/
+
+/-- `H` is a projective module over the functions invariant under a closed diagonalizable
+subgroup. -/
+theorem _root_.BialgHom.projective_coinvariants_kerOfSurjective :
+    Module.Projective (kerOfSurjective π hπ).coinvariants H := by
+  let := ComoduleAlgebra.Corestrict (A := H) π
+  have h := ComoduleAlgebra.projective_coinvariants_monoidAlgebra_of_surjective_galoisMap
+    (π.surjective_galoisMap_corestrict hπ)
+  rwa [π.coinvariants_corestrict_eq_coinvariants_kerOfSurjective hπ] at h
+
+/-- **`G` is faithfully flat over `G ⧸ D(X)`** for a closed diagonalizable subgroup `D(X)`: `H` is a
+faithfully flat module over the functions invariant under `D(X)`. -/
+theorem _root_.BialgHom.faithfullyFlat_coinvariants_kerOfSurjective :
+    Module.FaithfullyFlat (kerOfSurjective π hπ).coinvariants H := by
+  let := ComoduleAlgebra.Corestrict (A := H) π
+  have h := ComoduleAlgebra.faithfullyFlat_coinvariants_monoidAlgebra_of_surjective_galoisMap
+    (π.surjective_galoisMap_corestrict hπ)
+  rwa [π.coinvariants_corestrict_eq_coinvariants_kerOfSurjective hπ] at h
+
+/-- **`G → G ⧸ D(X)` is a torsor under `D(X)`** for a closed diagonalizable subgroup `D(X)`: the map
+`H ⊗[B] H → H ⊗[R] (H ⧸ ker π)`, with `B` the invariant functions, which describes
+`G × D(X) → G ×_{G ⧸ D(X)} G`, `(g, t) ↦ (g, g t)`, is bijective. -/
+theorem _root_.BialgHom.canonicalMap_bijective_kerOfSurjective :
+    Function.Bijective (kerOfSurjective π hπ).canonicalMap :=
+  let := ComoduleAlgebra.Corestrict (A := H) π
+  (π.bijective_galoisMap_corestrict_iff hπ).mp <|
+    ComoduleAlgebra.bijective_galoisMap_coinvariants_monoidAlgebra_of_surjective_galoisMap
+      (π.surjective_galoisMap_corestrict hπ)
+
+end HopfIdeal
+
+namespace CommHopfAlgCat
+
+universe u v w
+
+variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R} [Module.Flat R H]
+  {X : Type*} [CommGroup X] {π : H →ₐc[R] MonoidAlgebra R X} {hπ : Function.Surjective π}
+
+/-- **The kernel of `G → G ⧸ D(X)` is `D(X)`**, for a closed normal diagonalizable subgroup. -/
+@[simp]
+theorem kernelHopfIdeal_coinvariantsι_kerOfSurjective
+    (hI : (HopfIdeal.kerOfSurjective π hπ).IsNormal) :
+    kernelHopfIdeal (coinvariantsι hI) = HopfIdeal.kerOfSurjective π hπ :=
+  (canonicalMap_bijective_iff_kernelHopfIdeal_coinvariantsι_eq hI).mp
+    (π.canonicalMap_bijective_kerOfSurjective hπ)
+
+/-- **The sequence `1 → D(X) → G → G ⧸ D(X) → 1` is exact**, for a closed normal diagonalizable
+subgroup `D(X) → G`, with coordinate map `i` and Hopf ideal `I`. -/
+theorem isShortExact_coinvariantsι_monoidAlgebra {X : Type w}
+    {H : _root_.CommHopfAlgCat.{max u w} R} [Module.Flat R H] [CommGroup X] {I : HopfIdeal R H}
+    (hI : I.IsNormal) (i : H ⟶ _root_.CommHopfAlgCat.of R (MonoidAlgebra R X))
+    (hi : Function.Surjective i.hom) (hker : HopfIdeal.kerOfSurjective i.hom hi = I) :
+    haveI := HopfIdeal.flat_quotient_coinvariants_of_kerOfSurjective_eq hker
+    IsShortExact (coinvariantsι hI) i := by
+  subst hker
+  have := i.hom.faithfullyFlat_coinvariants_kerOfSurjective hi
+  exact isShortExact_coinvariantsι_of_bijective_canonicalMap hI
+    (i.hom.canonicalMap_bijective_kerOfSurjective hi) i hi rfl
+
+end CommHopfAlgCat
+
+end TauCeti

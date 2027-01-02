@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
@@ -26,6 +27,9 @@ are the conjugate of the second universal tensor-factor point by the first.
 
 * `TauCeti.HopfAlgebra.baseChangeTensorAlgEquiv_symm_comp_conjugationAlgHom`: conjugation
   commutes with base change.
+* `BialgHom.map_comp_pointConjugationBialgEquiv_eq_iff`: conjugation by a point `z` of `G` over `S`
+  fixes the base change to `S` of a homomorphism `Spec K ⟶ G` exactly when `z` commutes with the
+  homomorphism.
 -/
 
 public section
@@ -72,6 +76,32 @@ theorem baseChangeTensorAlgEquiv_symm_comp_conjugationAlgHom :
   rw [hmap, comp_conjugationAlgHom, comp_conjugationAlgHom]
   simp only [toConv_ofConv, map_mul, hleft, hright]
   rw [map_inv e.symm, hleft]
+
+/-- **A point which commutes with a homomorphism.** Let `φ` be the coordinate map of a homomorphism
+`Spec K ⟶ G`, and `z` a point of `G` over `S`. Conjugation by `z`, as an automorphism of `G_S`,
+fixes the base change of the homomorphism to `S` if and only if `z` commutes with the image of the
+universal point of `Spec K` over `S`, a point with values in `S ⊗[R] K`. -/
+theorem _root_.BialgHom.map_comp_pointConjugationBialgEquiv_eq_iff {K : Type*} [CommSemiring K]
+    [_root_.Bialgebra R K] (φ : H →ₐc[R] K) (z : WithConv (H →ₐ[R] S)) :
+    (_root_.Bialgebra.TensorProduct.map (.id S S) φ).comp
+        (pointConjugationBialgEquiv (AlgHom.baseChangePointsMulEquiv (K := S) z)).toBialgHom =
+      _root_.Bialgebra.TensorProduct.map (.id S S) φ ↔
+    Commute (AlgHom.mapValue (Algebra.TensorProduct.includeLeft : S →ₐ[R] S ⊗[R] K) z)
+      (φ.mapDomain (toConv Algebra.TensorProduct.includeRight)) := by
+  -- Compare the images of the universal point of `Spec K` over `S`.
+  let E := AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (R := S ⊗[R] K)
+  let f := _root_.Bialgebra.TensorProduct.map (.id S S) φ
+  have hz : E (AlgHom.mapValue Algebra.TensorProduct.includeLeft z) =
+      AlgHom.mapValue (Algebra.ofId S (S ⊗[R] K)) (AlgHom.baseChangePointsMulEquiv (K := S) z) := by
+    refine ofConv_injective (Algebra.TensorProduct.ext' fun s x ↦ ?_)
+    simp [E, Algebra.ofId_apply, TensorProduct.smul_tmul']
+  have hφ : E (φ.mapDomain (toConv Algebra.TensorProduct.includeRight)) = toConv f.toAlgHom := by
+    refine ofConv_injective (Algebra.TensorProduct.ext' fun s x ↦ ?_)
+    simp [E, f, TensorProduct.smul_tmul']
+  rw [← (toConv_injective.comp BialgHom.coe_toAlgHom_injective).eq_iff, Function.comp_apply,
+    Function.comp_apply, BialgHom.comp_toAlgHom, ← BialgHom.mapDomain_apply,
+    mapDomain_pointConjugationBialgEquiv, mul_inv_eq_iff_eq_mul, ← commute_iff_eq, ← hz, ← hφ,
+    commute_map_iff E.injective]
 
 end HopfAlgebra
 

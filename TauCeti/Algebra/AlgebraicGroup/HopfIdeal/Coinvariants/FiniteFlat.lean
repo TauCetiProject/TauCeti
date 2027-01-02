@@ -94,15 +94,10 @@ instance faithfullyFlat_coinvariants_of_finite : Module.FaithfullyFlat I.coinvar
 `G × N → G ×_{G ⧸ N} G`, `(g, n) ↦ (g, g n)`, is bijective. -/
 theorem canonicalMap_bijective_of_finite : Function.Bijective I.canonicalMap := by
   let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
-  -- The two coinvariant subalgebras agree; replace one by the other in the Galois map.
-  have h (C : Subalgebra R H) (hC : C = ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H)
-      (hmem : ∀ c : C, algebraMap C H c ∈ ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H) :
-      Function.Bijective (ComoduleAlgebra.galoisMap C hmem) := by
-    subst hC
-    exact ComoduleAlgebra.bijective_galoisMap_coinvariants_of_surjective_galoisMap
+  have h := (BialgHom.bijective_galoisMap_corestrict_iff _ Ideal.Quotient.mk_surjective).mp <|
+    ComoduleAlgebra.bijective_galoisMap_coinvariants_of_surjective_galoisMap
       I.surjective_galoisMap_corestrict
-  rw [← I.galoisMap_corestrict_eq_canonicalMap]
-  exact h _ I.coinvariants_corestrict_regular.symm _
+  rwa [kerOfSurjective_mkBialgHom] at h
 
 /-- `G` is finite over `G ⧸ N` when `N` is finite locally free. -/
 instance moduleFinite_over_coinvariants : Module.Finite I.coinvariants H := by
@@ -162,12 +157,9 @@ theorem kernelHopfIdeal_coinvariantsι_of_finite (hI : I.IsNormal) :
 `N`, given by any closed immersion `N → G`, with coordinate map `i`. -/
 theorem isShortExact_coinvariantsι_of_finite (hI : I.IsNormal) (i : H ⟶ K)
     (hi : Function.Surjective i.hom) (hker : HopfIdeal.kerOfSurjective i.hom hi = I) :
-    IsShortExact (coinvariantsι hI) i where
-  faithfullyFlat := faithfullyFlat_coinvariantsι_of_finite hI
-  surjective := hi
-  ker_eq := by
-    rw [kernelHopfIdeal_coinvariantsι_of_finite, ← hker, HopfIdeal.kerOfSurjective_toIdeal,
-      AlgHom.toRingHom_eq_coe]
+    IsShortExact (coinvariantsι hI) i :=
+  isShortExact_coinvariantsι_of_bijective_canonicalMap hI I.canonicalMap_bijective_of_finite i hi
+    hker
 
 /-- **The sequence `1 → N → G → G ⧸ N → 1` is exact**, for a finite locally free normal subgroup
 `N`, given by the Hopf ideal `I`. -/

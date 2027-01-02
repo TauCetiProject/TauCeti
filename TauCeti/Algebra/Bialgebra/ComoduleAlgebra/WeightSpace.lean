@@ -24,6 +24,12 @@ When `M` and `A` are commutative this is an action of the diagonalizable monoid 
 ## Main results
 
 * `TauCeti.ComoduleAlgebra.mul_mem_weightSpace`: weights multiply in a comodule algebra.
+* `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_mem_weightSpace_one`: the coinvariants are the
+  functions of weight `1`.
+* `TauCeti.ComoduleAlgebra.weightProj_mul_of_mem`: multiplication by a function of weight `m` shifts
+  the weight projections by `m`.
+* `TauCeti.ComoduleAlgebra.weightDecompositionOver`: the weight decomposition is linear over the
+  coinvariants.
 * `TauCeti.ComoduleAlgebra.weightProj_mem_mul`: the weight projections preserve a product of ideals
   that they preserve.
 * `TauCeti.ComoduleAlgebra.weightProj_mem_pow`: the weight projections preserve the powers of an
@@ -52,6 +58,64 @@ theorem mul_mem_weightSpace {m n : M} {a b : A} (ha : a ∈ weightSpace R M A m)
   rw [mem_weightSpace, ← coactAlgHom_apply] at ha hb ⊢
   rw [map_mul, ha, hb, Algebra.TensorProduct.tmul_mul_tmul, MonoidAlgebra.single_mul_single,
     one_mul]
+
+/-- The coinvariants of a comodule algebra over `R[M]` are the functions of weight `1`. -/
+theorem mem_coinvariants_iff_mem_weightSpace_one {a : A} :
+    a ∈ coinvariants R (MonoidAlgebra R M) A ↔ a ∈ weightSpace R M A 1 := by
+  rw [mem_coinvariants, mem_weightSpace, MonoidAlgebra.one_def]
+
+/-- Multiplication by a function of weight `m` shifts the weight projections by `m`, if
+multiplication by `m` is injective on the weights. -/
+theorem weightProj_mul_of_mem_of_isLeftRegular {m : M} (hm : IsLeftRegular m) {a : A}
+    (ha : a ∈ weightSpace R M A m) (n : M) (b : A) :
+    weightProj R M A (m * n) (a * b) = a * weightProj R M A n b := by
+  classical
+  conv_lhs => rw [← weightDecomposition_sum (R := R) (G := M) b, Finsupp.sum, Finset.mul_sum,
+    map_sum]
+  have h (k : M) : weightProj R M A (m * n) (a * weightProj R M A k b) =
+      if k = n then a * weightProj R M A n b else 0 := by
+    have hk := mul_mem_weightSpace ha (weightProj_mem_weightSpace (R := R) k b)
+    split_ifs with hkn
+    · subst hkn
+      exact weightProj_of_mem hk
+    · exact weightProj_of_mem_of_ne (fun hn ↦ hkn (hm hn).symm) hk
+  simp only [weightDecomposition_apply, h, Finset.sum_ite_eq']
+  split_ifs with hmem
+  · rfl
+  · rw [← weightDecomposition_apply, Finsupp.notMem_support_iff.mp hmem, mul_zero]
+
+/-- Multiplication by a function of weight `m` shifts the weight projections by `m`. -/
+theorem weightProj_mul_of_mem {M : Type*} [Group M]
+    [ComoduleAlgebra R (MonoidAlgebra R M) A] {m : M} {a : A}
+    (ha : a ∈ weightSpace R M A m) (n : M) (b : A) :
+    weightProj R M A n (a * b) = a * weightProj R M A (m⁻¹ * n) b := by
+  simpa using weightProj_mul_of_mem_of_isLeftRegular (.all m) ha (m⁻¹ * n) b
+
+/-- The product of a function of weight `m` and a function of weight `m⁻¹` is coinvariant. -/
+theorem mul_mem_coinvariants_of_mem_weightSpace_inv {M : Type*} [Group M]
+    [ComoduleAlgebra R (MonoidAlgebra R M) A] {m : M} {a b : A}
+    (ha : a ∈ weightSpace R M A m) (hb : b ∈ weightSpace R M A m⁻¹) :
+    a * b ∈ coinvariants R (MonoidAlgebra R M) A := by
+  rw [mem_coinvariants_iff_mem_weightSpace_one, ← mul_inv_cancel m]
+  exact mul_mem_weightSpace ha hb
+
+variable (R M A) in
+/-- **The weight decomposition is linear over the coinvariants.** This is
+`TauCeti.Comodule.weightDecomposition` for a comodule algebra `A` over `R[M]`, as a map of modules
+over the coinvariants of `A`. -/
+noncomputable def weightDecompositionOver :
+    A →ₗ[coinvariants R (MonoidAlgebra R M) A] (M →₀ A) where
+  toFun := weightDecomposition R M A
+  map_add' := map_add _
+  map_smul' b a := by
+    ext m
+    simpa [Subalgebra.smul_def] using weightProj_mul_of_mem_of_isLeftRegular isRegular_one.left
+      (mem_coinvariants_iff_mem_weightSpace_one.mp b.property) m a
+
+@[simp]
+theorem weightDecompositionOver_apply (a : A) (m : M) :
+    weightDecompositionOver R M A a m = weightProj R M A m a :=
+  weightDecomposition_apply a m
 
 /-- The weight projections preserve a product of ideals that they preserve. -/
 theorem weightProj_mem_mul {I J : Ideal A} (hI : ∀ m, ∀ a ∈ I, weightProj R M A m a ∈ I)

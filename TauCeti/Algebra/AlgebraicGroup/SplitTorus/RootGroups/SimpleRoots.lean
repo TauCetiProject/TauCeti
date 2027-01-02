@@ -8,10 +8,13 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.Noetherian.Defs
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.SchematicDensity
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
@@ -58,6 +61,9 @@ not weights on its Lie algebra, then agreement on `T` and at the root vectors `X
 suffice
 (`TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_rootVector`).
 
+As an application, a point of `T` at which the simple roots are trivial is central in `G`, because
+conjugation by it is the identity on `T` and on the root groups of the simple roots.
+
 As in `TauCeti.HopfIdeal.vanishingIdeal_eq_bot_iff`, a subgroup of `G(E)` is Zariski dense in `G_E`
 if its vanishing ideal is zero. If `G_E` is not reduced, this is stronger than density in the
 underlying topological space.
@@ -81,6 +87,10 @@ Homomorphisms are written contravariantly on coordinate Hopf algebras.
   `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_base`: **homomorphisms are determined on the
   torus and the simple root groups**, with and without base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_rootVector`: the version with root vectors.
+* `TauCeti.SplitMaximalTorus.RootGroups.isCentralPoint_mapDomain_of_forall_mem_support` and
+  `TauCeti.SplitMaximalTorus.RootGroups.isCentral_diagonalizableKernel_rootSpan`: a point of `T` at
+  which the simple roots are trivial is central, and so is the intersection of the kernels of the
+  roots.
 
 ## References
 
@@ -92,7 +102,8 @@ Homomorphisms are written contravariantly on coordinate Hopf algebras.
 
 public section
 
-open CategoryTheory TauCeti.AdditiveGroup TauCeti.HopfIdeal WithConv
+open CategoryTheory TauCeti.AdditiveGroup TauCeti.CommHopfAlgCat TauCeti.DiagonalizableGroup
+  TauCeti.HopfIdeal WithConv
 open scoped TensorProduct
 
 universe u v w
@@ -330,5 +341,62 @@ theorem bialgHom_ext_of_rootVector
     cotangentLinearEquiv_symm_rootVector_apply_cotangentMap] at h
 
 end Hom
+
+/-! ### The kernel of the roots is central -/
+
+section Central
+
+include D in
+/-- A point `t` of `T` is central in `G` if `α_i(t) = 1` for all `i` in a base of the root datum. -/
+theorem isCentralPoint_mapDomain_of_forall_mem_support [IsNoetherianRing R]
+    [Module.Flat R H] [Module.Projective R (Bialgebra.CotangentSpace R H)] (b : P.Base)
+    (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
+      ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
+    {S : Type u} [CommRing S] [Algebra R S]
+    (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] S))
+    (h : ∀ i ∈ b.support, t.ofConv (.single (.ofAdd (P.root i)) 1) = 1) :
+    HopfAlgebra.IsCentralPoint (T.coordinateMap.hom.mapDomain t) := by
+  rw [← (AlgHom.baseChangePointsMulEquiv (k := R) (K := S)).symm_apply_apply
+      (T.coordinateMap.hom.mapDomain t),
+    HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff,
+    ← _root_.CommHopfAlgCat.innerConjugationIso_eq_refl_iff
+      (H := CommHopfAlgCat.baseChange (K := S) H)]
+  refine Iso.ext (_root_.CommHopfAlgCat.hom_ext ?_)
+  rw [_root_.CommHopfAlgCat.innerConjugationIso_hom_hom]
+  refine D.bialgHom_ext_baseChange_of_base b hconn ?_ fun i hi ↦ ?_
+  · refine ((BialgHom.map_comp_pointConjugationBialgEquiv_eq_iff _ _).mpr ?_).trans
+      (BialgHom.comp_id _).symm
+    rw [← BialgHom.mapDomain_mapValue_apply]
+    exact (Commute.all (AlgHom.mapValue _ t) _).map T.coordinateMap.hom.mapDomain
+  · refine ((BialgHom.map_comp_pointConjugationBialgEquiv_eq_iff _ _).mpr ?_).trans
+      (BialgHom.comp_id _).symm
+    obtain ⟨a, ha⟩ := (D.range_rootPoints i).ge
+      ⟨toConv (Algebra.TensorProduct.includeRight : _ →ₐ[R] S ⊗[R] _), rfl⟩
+    rw [← BialgHom.mapDomain_mapValue_apply, ← ha, ← ofAdd_toAdd a, commute_iff_eq,
+      D.mapDomain_mul_rootPoints]
+    simp [h i hi, ← Algebra.TensorProduct.one_def]
+
+variable [IsNoetherianRing R] [Module.Flat R H]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] (b : P.Base)
+  (hconn : ∀ (E : Type u) [Field E] [IsAlgClosed E] [Algebra R E],
+    ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
+
+include D b hconn in
+/-- **The kernel of `T → D(ℤΦ)` is central in `G`**: the intersection of the kernels of the roots is
+contained in the centre. -/
+theorem isCentral_diagonalizableKernel_rootSpan :
+    (T.coordinateMap.hom.diagonalizableKernel T.surjective
+      (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative).IsCentral := by
+  refine (isCentral_iff_forall_isCentralPoint H _).mpr fun A g hg ↦ ?_
+  rw [BialgHom.quotientPointsSubgroup_diagonalizableKernel, BialgHom.diagonalizableKernelMap_def,
+    BialgHom.mapDomain_comp] at hg
+  obtain ⟨s, rfl⟩ := hg
+  refine D.isCentralPoint_mapDomain_of_forall_mem_support b hconn _ fun i _ ↦ ?_
+  have hi : QuotientGroup.mk' (P.rootSpan ℤ).subtype.toAddMonoidHom.toMultiplicative.range
+      (.ofAdd (P.root i)) = 1 :=
+    (QuotientGroup.eq_one_iff _).mpr ⟨.ofAdd (P.rootSpanMem ℤ i), rfl⟩
+  simp [hi, ← MonoidAlgebra.one_def]
+
+end Central
 
 end TauCeti.SplitMaximalTorus.RootGroups

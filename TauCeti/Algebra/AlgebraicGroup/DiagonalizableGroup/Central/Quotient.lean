@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteFlat
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight.Torus
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Exact
@@ -13,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Diagonalizable
 import TauCeti.GroupTheory.Commutator.Basic
 
@@ -29,13 +29,13 @@ index containing the roots, `G → G ⧸ Z` is the central isogeny onto the grou
 when `Z` is normal in `G`, for instance central. In that case we show, over an arbitrary base ring,
 that:
 
+* the sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ Z → 1` is exact;
 * if `p` is injective, then `G ⧸ Z` contains `D(Y)` as a closed subgroup, and `D(X) → G → G ⧸ Z` is
   the composite of `D(X) → D(Y)` with this inclusion, so that `G → G ⧸ Z` induces `p` on characters;
   if `D(X)` normalizes `x : 𝔾ₐ → G` through a character `p β`, then `D(Y)` normalizes the composite
   `𝔾ₐ → G ⧸ Z` through `β`;
-* if `p` has finite cokernel, so that `Z` is finite, then `1 → D(X ⧸ p(Y)) → G → G ⧸ Z → 1` is
-  exact, and a closed immersion `x : 𝔾ₐ → G` stays a closed immersion into `G ⧸ Z`, with the same
-  parameter.
+* if `p` has finite cokernel, so that `Z` is finite, then a closed immersion `x : 𝔾ₐ → G` stays a
+  closed immersion into `G ⧸ Z`, with the same parameter.
 
 We also determine when `Z` is central. Let `D(X)` normalize homomorphisms `x i : 𝔾ₐ → G` through
 characters `α i`.
@@ -47,7 +47,8 @@ characters `α i`.
 The base ring may have positive characteristic or be `ℤ`, so `Z` need not be étale.
 
 The subgroup `Z` commutes with base change (`BialgHom.baseChangeHopfIdeal_diagonalizableKernel`), so
-the results apply to its base change to any commutative `R`-algebra.
+the results apply to its base change to any commutative `R`-algebra. If `Z` is central, then so is
+its base change (`BialgHom.isCentral_diagonalizableKernel_monoidAlgebraBaseChange`).
 
 ## Main declarations
 
@@ -119,6 +120,15 @@ theorem isCentral_diagonalizableKernel (hx : ∀ i, (x i).HasConjugationWeight �
     diagonalizableKernelMap_def]
   exact hgen _ (centralizerHopfIdeal_comp_le_kerOfSurjective _ hπ _) fun i ↦
     (hx i).centralizerHopfIdeal_comp_le_ker ((QuotientGroup.eq_one_iff _).mpr (hα i))
+
+variable {π hπ p} in
+/-- If `D(X ⧸ p(Y))` is central in `G`, then this also holds after base change. -/
+theorem isCentral_diagonalizableKernel_monoidAlgebraBaseChange
+    (h : (π.diagonalizableKernel hπ p).IsCentral) (S : Type*) [CommRing S] [Algebra R S] :
+    ((π.monoidAlgebraBaseChange S).diagonalizableKernel
+      (monoidAlgebraBaseChange_surjective S hπ) p).IsCentral :=
+  π.baseChangeHopfIdeal_diagonalizableKernel hπ p S ▸
+    CommHopfAlgCat.isCentral_baseChangeHopfIdeal (H := _root_.CommHopfAlgCat.of R H) h
 
 /-- Let `D(X)` normalize a closed immersion `x : 𝔾ₐ → G` through the character given by `α : X`. If
 `D(X ⧸ p(Y))` is normal in `G`, for instance central, and the base ring is nonzero, then `p(Y)`
@@ -197,12 +207,12 @@ variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{max u v} R} [Modu
   (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
 
 /-- **The sequence `1 → D(X ⧸ p(Y)) → G → G ⧸ D(X ⧸ p(Y)) → 1` is exact** when `D(X ⧸ p(Y))` is
-finite and normal in `G`. -/
+normal in `G`. In particular `G → G ⧸ D(X ⧸ p(Y))` is faithfully flat. -/
 theorem isShortExact_coinvariantsι_diagonalizableKernelMap {Y : Type*} [CommGroup Y] (p : Y →* X)
-    [Finite (X ⧸ p.range)] (hI : (π.diagonalizableKernel hπ p).IsNormal) :
+    (hI : (π.diagonalizableKernel hπ p).IsNormal) :
     CommHopfAlgCat.IsShortExact (CommHopfAlgCat.coinvariantsι hI)
       (_root_.CommHopfAlgCat.ofHom (π.diagonalizableKernelMap p)) :=
-  CommHopfAlgCat.isShortExact_coinvariantsι_of_finite hI _
+  CommHopfAlgCat.isShortExact_coinvariantsι_monoidAlgebra hI _
     (π.diagonalizableKernelMap_surjective hπ p) (π.diagonalizableKernel_def hπ p).symm
 
 variable (hp : Function.Injective p)
