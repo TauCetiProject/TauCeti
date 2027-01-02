@@ -91,6 +91,13 @@ theorem convolutionChainSelect_π {r s : ℕ} (f : Fin s → Fin r) (i : Fin s) 
       convolutionChainπ k H (f i) := by
   simp [convolutionChainSelect, convolutionChainπ, piConst]
 
+/-- Convolution after selection reads the last selected position. -/
+@[reassoc (attr := simp)]
+theorem convolutionChainSelect_mul {r n : ℕ} (f : Fin (n + 1) → Fin r) :
+    convolutionChainSelect k H f ≫ convolutionChainMul k H n =
+      convolutionChainπ k H (f (Fin.last n)) := by
+  rw [convolutionChainMul_def, convolutionChainSelect_π]
+
 /-- Extract the twisted pair determined by two positions. For consecutive indices
 this remembers the preceding position and the next modification relative to it. -/
 def convolutionChainPair {r : ℕ} (i j : Fin r) :
@@ -102,17 +109,20 @@ def convolutionChainPair {r : ℕ} (i j : Fin r) :
 theorem convolutionChainPair_fst {r : ℕ} (i j : Fin r) :
     convolutionChainPair k H i j ≫ convolutionGrassmannianFst k H =
       convolutionChainπ k H i := by
-  have h : (convolutionGrassmannianIso k H).inv ≫ convolutionGrassmannianFst k H =
-      fst _ _ := by rw [Iso.inv_comp_eq, convolutionGrassmannianIso_hom, lift_fst]
-  rw [convolutionChainPair, Category.assoc, h, lift_fst]
+  simp [convolutionChainPair]
 
 @[reassoc (attr := simp)]
 theorem convolutionChainPair_mul {r : ℕ} (i j : Fin r) :
     convolutionChainPair k H i j ≫ convolutionGrassmannianMul k H =
       convolutionChainπ k H j := by
-  have h : (convolutionGrassmannianIso k H).inv ≫ convolutionGrassmannianMul k H =
-      snd _ _ := by rw [Iso.inv_comp_eq, convolutionGrassmannianIso_hom, lift_snd]
-  rw [convolutionChainPair, Category.assoc, h, lift_snd]
+  simp [convolutionChainPair]
+
+/-- Extracting a pair after selection reads the two indicated original positions. -/
+@[reassoc (attr := simp)]
+theorem convolutionChainSelect_pair {r s : ℕ} (f : Fin s → Fin r) (i j : Fin s) :
+    convolutionChainSelect k H f ≫ convolutionChainPair k H i j =
+      convolutionChainPair k H (f i) (f j) := by
+  apply convolutionGrassmannian_ext <;> simp
 
 /-- Gluing a two-step convolution to a chain at their shared position produces
 the chain one step longer. The tail retains all but the first absolute position. -/
@@ -121,11 +131,10 @@ theorem isPullback_convolutionChain (n : ℕ) :
       (convolutionChainSelect k H (@Fin.succ (n + 1)))
       (convolutionGrassmannianMul k H) (convolutionChainπ k H 0) := by
   -- Swap the head and tail so the shared position is read from the first factor.
-  -- The cartesian braiding is defined by pairing the projections in reverse order.
-  let : BraidedCategory (Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))) :=
+  let braid : BraidedCategory (Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))) :=
     .ofCartesianMonoidalCategory
   have swap (X Y : Sheaf (CommAlgCat.fpqcTopology k) (Type (max (u + 1) v))) :
-      (β_ X Y).hom = lift (snd X Y) (fst X Y) := rfl
+      (β_ X Y).hom = lift (snd X Y) (fst X Y) := (@lift_snd_fst _ _ _ braid X Y).symm
   refine (isPullback_fst_whiskerRight (convolutionChainπ k H (0 : Fin (n + 1)))
     (loopGrassmannian k H)).flip.of_iso'
     (piFinSuccIso (fun _ : Fin (n + 2) ↦ loopGrassmannian k H) ≪≫ β_ _ _)
@@ -152,6 +161,14 @@ instance isIso_convolutionChainPair_two :
 section Sections
 
 variable {r : ℕ} (A : (CommAlgCat.{u} k)ᵒᵖᵒᵖ)
+
+/-- On sections, selection reindexes the tuple of positions. -/
+@[simp]
+theorem convolutionChainπ_app_select {s : ℕ} (f : Fin s → Fin r)
+    (x : (convolutionChain k H r).obj.obj A) (i : Fin s) :
+    (convolutionChainπ k H i).hom.app A ((convolutionChainSelect k H f).hom.app A x) =
+      (convolutionChainπ k H (f i)).hom.app A x := by
+  rw [← Sheaf.comp_hom_app_apply, convolutionChainSelect_π]
 
 /-- A section of the convolution Grassmannian is a tuple of absolute positions. -/
 def convolutionChainEquiv (r : ℕ) :
@@ -215,7 +232,7 @@ theorem exists_locally_convolutionChainOfLoops (x : (convolutionChain k H r).obj
   refine ⟨⨅ i, S i, J.iInf_mem fun i ↦ Presheaf.imageSieve_mem J _ _, ?_⟩
   intro B f hf
   have h (i : Fin r) : S i f := (iInf_le S i) _ hf
-  unfold S Presheaf.imageSieve at h
+  simp only [S, Presheaf.imageSieve_apply] at h
   choose a ha using h
   let b : Fin r → (loopGroup k H).obj B.unop := fun i ↦ (a i).down
   let c : Fin (r + 1) → (loopGroup k H).obj B.unop := Fin.cons 1 b
@@ -248,7 +265,7 @@ theorem convolutionChainSelect_succAbove_app_ofLoops {n : ℕ} (a : Fin (n + 1))
       convolutionChainOfLoops k H A (Fin.contractNth a (· * ·) g) := by
   apply (convolutionChainEquiv k H A n).injective
   funext i
-  rw [convolutionChainEquiv_apply, ← Sheaf.comp_hom_app_apply, convolutionChainSelect_π,
+  rw [convolutionChainEquiv_apply, convolutionChainπ_app_select,
     convolutionChainEquiv_apply, convolutionChainπ_app_ofLoops, convolutionChainπ_app_ofLoops,
     Fin.partialProd_contractNth g a, Function.comp_apply, Fin.succ_succAbove_succ]
 
@@ -260,15 +277,8 @@ theorem convolutionChainPair_app_ofLoops {n : ℕ} (i : Fin n)
     (convolutionChainPair k H i.castSucc i.succ).hom.app A (convolutionChainOfLoops k H A g) =
       convolutionGrassmannianMk k H A (Fin.partialProd g i.castSucc.succ)
         ((loopGrassmannianProjection k H).app A (ULift.up (g i.succ))) := by
-  rw [convolutionChainPair, Sheaf.comp_hom_app_apply]
-  let x := convolutionChainOfLoops k H A g
-  -- The cartesian product of sheaves uses ordinary pairs on sections.
-  have h : (lift (convolutionChainπ k H i.castSucc) (convolutionChainπ k H i.succ)).hom.app A x =
-      ((convolutionChainπ k H i.castSucc).hom.app A x,
-        (convolutionChainπ k H i.succ).hom.app A x) := (rfl)
-  rw [h]
-  dsimp only [x]
-  rw [convolutionChainπ_app_ofLoops, convolutionChainπ_app_ofLoops,
+  rw [convolutionChainPair, Sheaf.comp_hom_app_apply, Sheaf.lift_hom_app_apply,
+    convolutionChainπ_app_ofLoops, convolutionChainπ_app_ofLoops,
     Fin.partialProd_succ g i.succ, ← smul_loopGrassmannianProjection_app,
     convolutionGrassmannianIso_inv_app_projection, Fin.castSucc_succ,
     inv_smul_smul (Fin.partialProd g i.castSucc.succ)]
