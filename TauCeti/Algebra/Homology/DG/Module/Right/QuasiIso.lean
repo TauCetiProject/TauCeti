@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Localization.CalculusOfFractions
 public import TauCeti.Algebra.Homology.DG.Module.Right.Hom.Cohomology
 public import TauCeti.Algebra.Homology.SquareZero
+import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 
 /-!
 # Quasi-isomorphisms of differential graded right modules
@@ -48,6 +49,8 @@ roofs `M ← P → N` are Mathlib's right fractions for it.
   over the ground ring is a quasi-isomorphism.
 * `TauCeti.DGRightModuleHom.isQuasiIso_iff_forall_exists`: quasi-isomorphisms are the morphisms
   whose relative cycles are relative boundaries.
+* `TauCeti.DGRightModuleCat.quasiIso_toCochainMap_iff`: a morphism is a quasi-isomorphism exactly
+  when its map of cochain complexes of ground-ring modules is one.
 * `TauCeti.DGRightModuleHom.isQuasiIso_of_subsingleton`: a morphism between modules without
   nonzero elements is a quasi-isomorphism.
 * `TauCeti.DGRightModuleHom.IsQuasiIso.exists_mem_cohomologyGrading_cohomologyMap_eq`: a
@@ -340,6 +343,14 @@ theorem quasiIsos_iff {M N : DGRightModuleCat.{uR, uA, uM} h} (f : M ⟶ N) :
   rw [quasiIsos, MorphismProperty.inverseImage_iff, MorphismProperty.isomorphisms.iff,
     CategoryTheory.ConcreteCategory.isIso_iff_bijective]
   exact Iff.rfl
+
+/-- **Quasi-isomorphisms of DG right modules are detected on the underlying cochain complexes.**
+Both sides say that every relative cycle of the morphism is a relative boundary. -/
+theorem quasiIso_toCochainMap_iff {M N : DGRightModuleCat.{uR, uA, uM} h} (f : M ⟶ N) :
+    QuasiIso (toCochainMap f) ↔ IsQuasiIso f := by
+  rw [toCochainMap_eq_gradedCochainComplexHom]
+  exact (quasiIso_gradedCochainComplexHom_iff_forall_exists _ _ _).trans
+    (DGRightModuleHom.isQuasiIso_iff_forall_exists f).symm
 
 /-- A morphism is a quasi-isomorphism exactly when its map on cohomology is an isomorphism. -/
 theorem isQuasiIso_iff_isIso_cohomologyFunctor_map {M N : DGRightModuleCat.{uR, uA, uM} h}

@@ -243,6 +243,10 @@ instance : (quasiIso C).IsMultiplicative := by
   dsimp only [quasiIso]
   infer_instance
 
+instance : (quasiIso C).RespectsIso := by
+  dsimp only [quasiIso]
+  infer_instance
+
 end QuasiIso
 
 section OfComplex
