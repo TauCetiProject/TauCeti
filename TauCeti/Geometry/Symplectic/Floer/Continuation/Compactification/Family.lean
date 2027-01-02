@@ -136,10 +136,10 @@ homotopies of Floer data from `(H₀, J₀)` to `(H₁, J₁)` for the exact for
 of parameters and the set `Q` be compact, and let `c₀` and `c₁` be bounded families of levels that
 contain no action of a one-periodic orbit in `Q` of the respective end. Then one bound serves all
 parameters: the conditions of
-`TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopyFamily` hold for all large `m`. For the
-homotopy of each parameter these conditions are
-`TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopyFamily.exists_forall_isTiltedFloerHomotopy`.
--/
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopyFamily` hold for all large `m`. That
+the tilt is admissible for the homotopy of every parameter in `K` is
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopyFamily.exists_forall_isTiltedFloerHomotopy`;
+this theorem adds the remaining fields of the family. -/
 theorem IsNondegenerate.IsFloerHomotopyFamily.exists_forall_isTiltedFloerHomotopyFamily [T2Space M]
     [FiniteDimensional ℝ P] (h : hω.IsFloerHomotopyFamily r G J)
     (h₀ : ∀ p, IsFloerEnd r (G p) (J p) ⊥ H₀ J₀) (h₁ : ∀ p, IsFloerEnd r (G p) (J p) ⊤ H₁ J₁)
@@ -340,16 +340,16 @@ noncomputable def brokenContinuationSpaceIncl (hp : p ∈ K) (u : floerCylinderS
 
 /-- The record of a broken cylinder of the parameter `p` in the parametrized moduli space has the
 same points, as shifted cylinders of the family. -/
+@[simp]
 theorem coe_brokenContinuationSpaceIncl_apply (hp : p ∈ K)
     (w : (h.isTiltedFloerHomotopy p hp).brokenContinuationSpace u v) {i : ι₀ ⊕ Unit ⊕ ι₁}
     (hi : tiltedLevels c₀ c₁ m i ∈
       Ioo (familyTiltedAction α r G m (h.endCylinder h.right h.nonempty_parameters v).val)
-        (familyTiltedAction α r G m (h.endCylinder h.left h.nonempty_parameters u).val))
-    (hi' : tiltedLevels c₀ c₁ m i ∈
-      Ioo (tiltedAction α r (G p) m ((h.isFloerHomotopy p).endCylinder (h.right p) v).val)
-        (tiltedAction α r (G p) m ((h.isFloerHomotopy p).endCylinder (h.left p) u).val)) :
+        (familyTiltedAction α r G m (h.endCylinder h.left h.nonempty_parameters u).val)) :
     (h.brokenContinuationSpaceIncl hp u v w).val ⟨i, hi⟩ =
-      shiftedCylinderFamilyIncl hp (w.val ⟨i, hi'⟩) :=
+      shiftedCylinderFamilyIncl hp (w.val ⟨i, by
+        rwa [h.familyTiltedAction_endCylinder_eq_tiltedAction h.left hp,
+          h.familyTiltedAction_endCylinder_eq_tiltedAction h.right hp] at hi⟩) :=
   (h.isLevelEmbedding_incl hp).coe_brokenOrbitSpaceMap_apply _ _ w (k := i) hi
 
 /-- **The level `0` lies between the tilted actions over the two ends**, so it indexes a point of
@@ -408,8 +408,7 @@ theorem brokenContinuationSpaceParameter_incl (hp : p ∈ K)
     (w : (h.isTiltedFloerHomotopy p hp).brokenContinuationSpace u v) :
     h.brokenContinuationSpaceParameter u v (h.brokenContinuationSpaceIncl hp u v w) = ⟨p, hp⟩ := by
   obtain ⟨y, hy⟩ : ∃ y, h.zeroPoint (h.brokenContinuationSpaceIncl hp u v w) =
-      shiftedCylinderFamilyIncl hp y := ⟨_, h.coe_brokenContinuationSpaceIncl_apply hp w _ (by
-      simpa using (h.isTiltedFloerHomotopy p hp).zero_mem_Ioo_tiltedAction_endCylinder u v)⟩
+      shiftedCylinderFamilyIncl hp y := ⟨_, h.coe_brokenContinuationSpaceIncl_apply hp w _⟩
   have hne := h.fst_snd_zeroPoint_ne (h.brokenContinuationSpaceIncl hp u v w)
   refine Subtype.ext ?_
   rw [hy, coe_shiftedCylinderFamilyIncl] at hne
@@ -555,10 +554,10 @@ theorem brokenContinuationSpaceIncl_sourceComp (hp : p ∈ K)
   have hz := hm.isBrokenOrbitEmbedding_left.forall_flow_apply_eq_iff.2 z.property
   rw [hm.brokenContinuationSpaceSourceComp_eq_concatLeft
     (hm.continuous_tiltedAction hm.mextDeriv_eq hm.isCompact m) z (hm.tiltedLevels_ne _ hz)]
-  exact hm.isBrokenOrbitEmbedding_left.brokenOrbitSpaceMap_concatLeft _ _
+  exact hm.isBrokenOrbitEmbedding_left.brokenOrbitSpaceMap_concatLeft
     (h.isLevelEmbedding_incl hp) h.isBrokenOrbitEmbedding_left
     (h.shiftedCylinderFamilyIncl_endCylinder h.left h.nonempty_parameters hp) (fun _ ↦ rfl) _ _ _ _
-    _ a b
+    a b
 
 /-- **The inclusions of the moduli spaces of the parameters are compatible with the composition maps
 breaking over `+∞`**, in the form of the hypotheses `hj₀κ'` and `hj₁κ'` of
@@ -575,10 +574,10 @@ theorem brokenContinuationSpaceIncl_targetComp (hp : p ∈ K)
   have hz := hm.isBrokenOrbitEmbedding_right.forall_flow_apply_eq_iff.2 z.property
   rw [hm.brokenContinuationSpaceTargetComp_eq_concatRight
     (hm.continuous_tiltedAction hm.mextDeriv_eq hm.isCompact m) z (hm.tiltedLevels_ne _ hz)]
-  exact hm.isBrokenOrbitEmbedding_right.brokenOrbitSpaceMap_concatRight _ _
+  exact hm.isBrokenOrbitEmbedding_right.brokenOrbitSpaceMap_concatRight
     (h.isLevelEmbedding_incl hp) h.isBrokenOrbitEmbedding_right
     (h.shiftedCylinderFamilyIncl_endCylinder h.right h.nonempty_parameters hp) (fun _ ↦ rfl) _ _ _
-    _ _ a b
+    _ a b
 
 /-- Breaking off Floer trajectories over `-∞` does not change the parameter. -/
 @[simp]

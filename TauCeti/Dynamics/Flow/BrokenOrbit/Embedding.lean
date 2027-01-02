@@ -254,11 +254,11 @@ theorem mem_range_brokenOrbitSpaceMap (h : IsLevelEmbedding ψ g d φ f c e j a)
 /-- **Taking images is compatible with concatenation** at a point `r` and at its image `r'`. -/
 theorem brokenOrbitSpaceMap_concat [T1Space X] [T1Space Y]
     (h : IsLevelEmbedding ψ g d φ f c e j a)
-    (hltY : ∀ y t, 0 < t → ψ t y ≠ y → g (ψ t y) < g y) (hg : Continuous g)
     (hlt : ∀ x t, 0 < t → φ t x ≠ x → f (φ t x) < f x) (hf : Continuous f) {r' : X}
-    (hp : e p = p') (hq : e q = q') (hr : e r = r') (hdr : ∀ k, d k ≠ g r)
-    (hcr : ∀ i, c i ≠ f r') (u : brokenOrbitSpace ψ g d p r) (v : brokenOrbitSpace ψ g d r q) :
-    h.brokenOrbitSpaceMap hp hq (brokenOrbitSpaceConcat hltY hg hdr (u, v)) =
+    (hp : e p = p') (hq : e q = q') (hr : e r = r') (hcr : ∀ i, c i ≠ f r')
+    (u : brokenOrbitSpace ψ g d p r) (v : brokenOrbitSpace ψ g d r q) :
+    h.brokenOrbitSpaceMap hp hq (brokenOrbitSpaceConcat (h.apply_flow_lt hlt)
+        (h.continuous_of_continuous hf) (h.level_ne (hr ▸ hcr)) (u, v)) =
       brokenOrbitSpaceConcat hlt hf hcr
         (h.brokenOrbitSpaceMap hp hr u, h.brokenOrbitSpaceMap hr hq v) := by
   subst hp hq hr
@@ -304,7 +304,7 @@ noncomputable def brokenOrbitSpaceHomeomorph (h : IsBrokenOrbitEmbedding ψ g d 
 theorem brokenOrbitSpaceHomeomorph_apply (h : IsBrokenOrbitEmbedding ψ g d φ f c e j a)
     (w : brokenOrbitSpace ψ g d p q) :
     h.brokenOrbitSpaceHomeomorph p q w = h.brokenOrbitSpaceMap rfl rfl w :=
-  (rfl)
+  IsEmbedding.toHomeomorphOfSurjective_apply _ _ w
 
 /-- The homeomorphism maps the point of a record on the level `k` of `g` by `e`, to a point on the
 level `j k` of `f`. -/
@@ -328,7 +328,7 @@ theorem brokenOrbitSpaceHomeomorph_concat [T1Space Y] (hr : ∀ i, c i ≠ f (e 
       brokenOrbitSpaceConcat hlt hf hr
         (h.brokenOrbitSpaceHomeomorph p r u, h.brokenOrbitSpaceHomeomorph r q v) := by
   simp only [brokenOrbitSpaceHomeomorph_apply]
-  exact h.brokenOrbitSpaceMap_concat _ _ hlt hf rfl rfl rfl _ hr u v
+  exact h.brokenOrbitSpaceMap_concat hlt hf rfl rfl rfl hr u v
 
 /-! ### Concatenation with a broken orbit of the embedded flow -/
 
@@ -451,26 +451,28 @@ include hj in
 /-- **Taking images is compatible with concatenation in front.** Let the embedding `e'` of `ψ` be
 the composite of the embeddings `e` and `e₁`. The image under `e₁` of a concatenation with a broken
 orbit of `ψ` in front is the concatenation of the same broken orbit of `ψ` with the image. -/
-theorem brokenOrbitSpaceMap_concatLeft (hr : ∀ i, c i ≠ f (e r)) (hr' : ∀ i, c' i ≠ f' (e' r))
-    {x : X} {x' : Z} (hx : e₁ x = x') (u : brokenOrbitSpace ψ g d p r)
+theorem brokenOrbitSpaceMap_concatLeft (hr : ∀ i, c' i ≠ f' (e' r)) {x : X} {x' : Z}
+    (hx : e₁ x = x') (u : brokenOrbitSpace ψ g d p r)
     (v : brokenOrbitSpace φ f c (e r) x) :
-    h₁.brokenOrbitSpaceMap (he p) hx (h.concatLeft hlt hf hr p x (u, v)) =
-      h'.concatLeft hlt' hf' hr' p x' (u, h₁.brokenOrbitSpaceMap (he r) hx v) := by
+    h₁.brokenOrbitSpaceMap (he p) hx (h.concatLeft (h₁.apply_flow_lt hlt')
+        (h₁.continuous_of_continuous hf') (h₁.level_ne (he r ▸ hr)) p x (u, v)) =
+      h'.concatLeft hlt' hf' hr p x' (u, h₁.brokenOrbitSpaceMap (he r) hx v) := by
   rw [concatLeft_apply, concatLeft_apply,
-    h₁.brokenOrbitSpaceMap_concat hlt hf hlt' hf' (he p) hx (he r) hr hr',
+    h₁.brokenOrbitSpaceMap_concat hlt' hf' (he p) hx (he r) hr,
     h.brokenOrbitSpaceMap_brokenOrbitSpaceHomeomorph h₁ h' he hj]
 
 include hj in
 /-- **Taking images is compatible with concatenation at the end.** Let the embedding `e'` of `ψ` be
 the composite of the embeddings `e` and `e₁`. The image under `e₁` of a concatenation with a broken
 orbit of `ψ` at the end is the concatenation of the image with the same broken orbit of `ψ`. -/
-theorem brokenOrbitSpaceMap_concatRight (hr : ∀ i, c i ≠ f (e r)) (hr' : ∀ i, c' i ≠ f' (e' r))
-    {x : X} {x' : Z} (hx : e₁ x = x') (u : brokenOrbitSpace φ f c x (e r))
+theorem brokenOrbitSpaceMap_concatRight (hr : ∀ i, c' i ≠ f' (e' r)) {x : X} {x' : Z}
+    (hx : e₁ x = x') (u : brokenOrbitSpace φ f c x (e r))
     (v : brokenOrbitSpace ψ g d r q) :
-    h₁.brokenOrbitSpaceMap hx (he q) (h.concatRight hlt hf hr x q (u, v)) =
-      h'.concatRight hlt' hf' hr' x' q (h₁.brokenOrbitSpaceMap hx (he r) u, v) := by
+    h₁.brokenOrbitSpaceMap hx (he q) (h.concatRight (h₁.apply_flow_lt hlt')
+        (h₁.continuous_of_continuous hf') (h₁.level_ne (he r ▸ hr)) x q (u, v)) =
+      h'.concatRight hlt' hf' hr x' q (h₁.brokenOrbitSpaceMap hx (he r) u, v) := by
   rw [concatRight_apply, concatRight_apply,
-    h₁.brokenOrbitSpaceMap_concat hlt hf hlt' hf' hx (he q) (he r) hr hr',
+    h₁.brokenOrbitSpaceMap_concat hlt' hf' hx (he q) (he r) hr,
     h.brokenOrbitSpaceMap_brokenOrbitSpaceHomeomorph h₁ h' he hj]
 
 end Map

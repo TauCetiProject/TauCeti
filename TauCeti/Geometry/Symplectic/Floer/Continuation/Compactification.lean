@@ -406,8 +406,7 @@ theorem tiltedLevels_ne (x : shiftedCylinderSpace ω r G J Q)
 cylinder `p` over `-∞` to a Floer cylinder `q` over `+∞`, which are stationary if the space is not
 empty. It is the space of broken orbits of the flow of shifted cylinders, recorded on the levels
 `TauCeti.Floer.tiltedLevels` of the tilted action: a broken orbit consists of Floer trajectories of
-`(H₀, J₀)`, one continuation cylinder, and Floer trajectories of `(H₁, J₁)`. The body is exposed, so
-that the maps of spaces of broken orbits apply to this space. -/
+`(H₀, J₀)`, one continuation cylinder, and Floer trajectories of `(H₁, J₁)`. -/
 @[expose]
 noncomputable def brokenContinuationSpace (p : floerCylinderSpace ω H₀ J₀ Q)
     (q : floerCylinderSpace ω H₁ J₁ Q) :
