@@ -93,7 +93,7 @@ theorem baseChange_apply_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Type*
     obtain ⟨t, htS, ht⟩ :=
       (c.baseChange_one_tmul_eq_zero_iff_of_isLocalization d' φ hφ S _).mp h1
     refine ⟨t ^ n • s ^ (n - 1) • m, ?_, t * s, S.mul_mem htS hsS, ?_⟩
-    · rw [c.pow_smul_of_natCast_eq_zero hnA, ← pow_sub_one_mul hn, mul_smul, ht, smul_zero]
+    · rw [c.map_pow_smul_of_natCast_eq_zero hnA, ← pow_sub_one_mul hn, mul_smul, ht, smul_zero]
     · rw [mul_pow, mul_smul, hm, ← tmul_smul]
   · rintro ⟨m, hm, s, hsS, h⟩
     have h1 := hs s x

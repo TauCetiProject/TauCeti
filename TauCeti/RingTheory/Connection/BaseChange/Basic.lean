@@ -97,7 +97,7 @@ theorem baseChange_pow_smul_of_natCast_eq_zero {n : ℕ} (hnB : (n : B) = 0) (s 
     (y : B ⊗[A] M) :
     c.baseChange d' φ hφ (s ^ n • y) = algebraMap A B (s ^ n) • c.baseChange d' φ hφ y := by
   rw [← algebraMap_smul B (s ^ n) y, map_pow,
-    (c.baseChange d' φ hφ).pow_smul_of_natCast_eq_zero hnB]
+    (c.baseChange d' φ hφ).map_pow_smul_of_natCast_eq_zero hnB]
 
 /-- Two connections on a scalar extension agree if they agree on the original sections. -/
 theorem ext_one_tmul {c₁ c₂ : ModuleConnection d' (B ⊗[A] M)}

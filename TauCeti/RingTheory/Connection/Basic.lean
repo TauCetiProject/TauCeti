@@ -89,7 +89,7 @@ theorem leibniz (c : ModuleConnection d M) (a : A) (m : M) :
   c.leibniz' a m
 
 /-- If `(n : A) = 0`, a connection commutes with scalar multiplication by `a ^ n`. -/
-theorem pow_smul_of_natCast_eq_zero (c : ModuleConnection d M) {n : ℕ} (hn : (n : A) = 0)
+theorem map_pow_smul_of_natCast_eq_zero (c : ModuleConnection d M) {n : ℕ} (hn : (n : A) = 0)
     (a : A) (m : M) : c (a ^ n • m) = a ^ n • c m := by
   rw [leibniz, d.map_pow_eq_zero_of_natCast_eq_zero hn, TensorProduct.tmul_zero, add_zero]
 
