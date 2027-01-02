@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PolynomialIdentity.GenericMatrices
+public import TauCeti.RingTheory.PolynomialIdentity.GrassmannMatrix
 public import TauCeti.RingTheory.PolynomialIdentity.StandardPolynomial
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
-import TauCeti.RingTheory.PolynomialIdentity.GrassmannMatrix
 
 /-!
 # The Amitsur–Levitzki theorem
@@ -38,6 +38,9 @@ entries of `G²` are central in `E`, so `G²` is a matrix over the commutative r
 non-zero-divisor in `Z` because `E` is a free `C`-module, so the trace criterion
 (`Matrix.pow_card_eq_zero_of_trace_pow_eq_zero_of_isRegular`) gives `G^{2n} = 0`. Since
 `G^{2n} = S_{2n}(x) ε₀ ⋯ ε_{2n-1}` and `ε₀ ⋯ ε_{2n-1}` is a basis vector of `E`, `S_{2n}(x) = 0`.
+
+Conversely, the theorem gives `Gᵏ = 0` for every `k ≥ 2n` and the Grassmann matrix `G` of any number
+of `n × n` matrices (`TauCeti.grassmannMatrix_pow_eq_zero_of_two_mul_le`).
 
 ## References
 
@@ -124,5 +127,12 @@ theorem isPolynomialIdentity_standardPolynomial_of_two_mul_le {R : Type*} [CommR
     [Algebra R C] {m : ℕ} (hm : 2 * Fintype.card n ≤ m) :
     (standardPolynomial R m).IsPolynomialIdentity (Matrix n n C) :=
   isPolynomialIdentity_standardPolynomial_two_mul.standardPolynomial_of_le hm
+
+/-- **The Amitsur–Levitzki theorem for the Grassmann matrix.** Over every commutative ring, the
+Grassmann matrix `G` of any number of `n × n` matrices satisfies `Gᵏ = 0` for every `k ≥ 2n`. -/
+theorem grassmannMatrix_pow_eq_zero_of_two_mul_le {m k : ℕ} (x : Fin m → Matrix n n C)
+    (hk : 2 * Fintype.card n ≤ k) : grassmannMatrix x ^ k = 0 :=
+  (grassmannMatrix_pow_eq_zero_iff x k).2 fun f =>
+    (isPolynomialIdentity_standardPolynomial_of_two_mul_le hk).lift_eq_zero (x ∘ f)
 
 end TauCeti

@@ -22,9 +22,10 @@ Compatible spatial and algebraic coordinate changes transport directed diagrams,
 activity, incomingness and outgoingness. Target-active walls at order `k` lie in those active at
 any source cutoff `a ≥ E.degreeMap.modulus k`. Matching degrees give equality for `a = k`.
 Finite-order and all-order path products commute with the induced BCH maps.
-At cutoffs covering one another, consistency and transport equivalence are preserved
-and reflected. Matching degrees suffice at equal cutoffs. The all-order results need no
-degree equality and include outgoing completions and uniqueness up to transport equivalence.
+At cutoffs covering one another, consistency is preserved and reflected. Matching degrees suffice at
+equal cutoffs. The all-order results need no degree equality and include outgoing completions and
+uniqueness up to transport equivalence. For equivalence of diagrams see
+`TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Equivalence.Functoriality`.
 As a check, the determinant `-1` plane swap preserves labels and path products.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/AffineTransport/{Basic,Swap}.lean`,
@@ -64,6 +65,10 @@ def image : DirectedDiagram (d := d') h' H' ι where
       DirectedWallSpaces.CoordinateChange.completedEquiv_apply] using
       (E.restrictScalars ℚ).gradedLieHom.hasFiniteSupport_completedMap D.finite_active
 @[simp] theorem image_wall (j : ι) : (D.image e E hE).wall j = (D.wall j).image e E hE := (rfl)
+/-- Coordinate changes keep the full hyperplanes among the walls of a diagram. -/
+theorem isFullHyperplane_image_wall {j : ι} (hj : (D.wall j).IsFullHyperplane) :
+    ((D.image e E hE).wall j).IsFullHyperplane := by
+  rwa [image_wall, DirectedWall.isFullHyperplane_image_iff]
 @[simp] theorem image_refl :
     D.image (Toric.IntegralAffineEquiv.refl h) (DirectedWallSpaces.CoordinateChange.refl d H)
       (by simp) = D := by apply DirectedDiagram.ext; funext j; simp
@@ -311,87 +316,6 @@ theorem isLevelConsistent_image_iff_of_modulus_le {a k : ℕ}
 theorem isLevelConsistent_image_iff (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree)
     (k : ℕ) : (D.image e E hE).IsLevelConsistent k ↔ D.IsLevelConsistent k :=
   isLevelConsistent_image_iff_of_modulus_le e E hE
-    (E.degreeMap_modulus_le_of_degree_comp hdeg k)
-    (E.symm_degreeMap_modulus_le_of_degree_comp hdeg k)
-
-private theorem exists_levelShift (F : DirectedDiagram (d := d) h H κ) (k : ℕ) {a : ℕ}
-    (ha : E.degreeMap.modulus k ≤ a) (x : WallComplement ((D.image e E hE).levelSupport k))
-    (x' : WallComplement ((F.image e E hE).levelSupport k)) (hx : x.val = x'.val) :
-    ∃ (u : WallComplement (D.levelSupport a)) (v : WallComplement (F.levelSupport a))
-      (p : AdmissiblePLPath x ((D.imageLevelPath e E hE k ha).obj u))
-      (q : AdmissiblePLPath x' ((F.imageLevelPath e E hE k ha).obj v)),
-      u.val = v.val ∧ (D.image e E hE).levelPathProduct k p = 1 ∧
-        (F.image e E hE).levelPathProduct k q = 1 := by
-  let D' := D.image e E hE; let F' := F.image e E hE
-  let S : D.active a ⊕ F.active a → Set V' :=
-    Sum.elim (fun j => (D'.wall j).support) (fun j => (F'.wall j).support)
-  have hne (s : D.active a ⊕ F.active a) : affineSpan ℝ (S s) ≠ ⊤ := by
-    rcases s with j | j <;>
-      exact AffineSubspace.ne_top_of_finrank_direction_add_one_eq _
-        (DirectedWall.finrank_direction_add_one _)
-  obtain ⟨z, u', v', p, q, hu, hv, hp, hq⟩ := D'.exists_levelTransportShift S hne F' k x x' hx
-  have he : e (e.symm z.val) = z.val := by simp [Toric.IntegralAffineEquiv.symm_toAffineEquiv]
-  have hS (s : D.active a ⊕ F.active a) :
-      S s = e '' Sum.elim (D.levelSupport a) (F.levelSupport a) s := by
-    cases s <;> simp only [S, D', F', Sum.elim_inl, Sum.elim_inr, levelSupport, image_wall,
-      DirectedWall.image_support]
-  have hz (s : D.active a ⊕ F.active a) :
-      e.symm z.val ∉ Sum.elim (D.levelSupport a) (F.levelSupport a) s := by
-    intro hs
-    apply z.notMem s
-    rw [← he, hS]
-    exact Set.mem_image_of_mem e hs
-  let u : WallComplement (D.levelSupport a) := ⟨e.symm z.val, fun j ↦ hz (.inl j)⟩
-  let v : WallComplement (F.levelSupport a) := ⟨e.symm z.val, fun j ↦ hz (.inr j)⟩
-  have hu' : u' = (D.imageLevelPath e E hE k ha).obj u := WallComplement.ext (by
-    rw [imageLevelPath_obj_val]
-    exact hu.trans he.symm)
-  have hv' : v' = (F.imageLevelPath e E hE k ha).obj v := WallComplement.ext (by
-    rw [imageLevelPath_obj_val]
-    exact hv.symm.trans he.symm)
-  subst u' v'
-  exact ⟨u, v, p, q, rfl, hp, hq⟩
-
-/-- Transport equivalence at a source cutoff covering the modulus implies target equivalence. -/
-theorem LevelTransportEquiv.image {F : DirectedDiagram (d := d) h H κ} {k a : ℕ}
-    (ha : E.degreeMap.modulus k ≤ a) (hDF : D.LevelTransportEquiv F a) :
-    (D.image e E hE).LevelTransportEquiv (F.image e E hE) k := by
-  have hDk := ((D.levelTransportEquiv_self_iff a).mp (hDF.trans hDF.symm)).image e E hE ha
-  have hFk := ((F.levelTransportEquiv_self_iff a).mp (hDF.symm.trans hDF)).image e E hE ha
-  refine levelTransportEquiv_of_mapPath (D.imageLevelPath e E hE k ha)
-    (F.imageLevelPath e E hE k ha) hDk hFk (D.exists_levelShift e E hE F k ha) ?_
-  intro _ _ _ _ p q hx hy
-  rw [levelPathProduct_image, levelPathProduct_image,
-    (D.levelTransportEquiv_iff F a).mp hDF p q hx hy]
-
-/-- Transport equivalence at all orders is preserved by a change of coordinates.
-See `LevelTransportEquiv.image` and `levelTransportEquiv_image_iff_of_modulus_le` for the
-fixed-cutoff statements. -/
-theorem TransportEquiv.image {F : DirectedDiagram (d := d) h H κ} (hDF : D.TransportEquiv F) :
-    (D.image e E hE).TransportEquiv (F.image e E hE) :=
-  ((D.image e E hE).transportEquiv_iff _).mpr fun k =>
-    ((D.transportEquiv_iff F).mp hDF (E.degreeMap.modulus k)).image e E hE le_rfl
-/-- All-order transport equivalence is preserved and reflected without matching degrees. -/
-@[simp] theorem transportEquiv_image_iff {F : DirectedDiagram (d := d) h H κ} :
-    (D.image e E hE).TransportEquiv (F.image e E hE) ↔ D.TransportEquiv F :=
-  ⟨fun h => by simpa only [image_symm_image] using h.image e.symm E.symm (by simp [hE]),
-    fun h => h.image e E hE⟩
-
-/-- Two cutoffs covering each other give equivalent LevelTransportEquiv conditions. -/
-theorem levelTransportEquiv_image_iff_of_modulus_le {F : DirectedDiagram (d := d) h H κ}
-    {a k : ℕ}
-    (ha : E.degreeMap.modulus k ≤ a) (hk : E.symm.degreeMap.modulus a ≤ k) :
-    (D.image e E hE).LevelTransportEquiv (F.image e E hE) k ↔ D.LevelTransportEquiv F a :=
-  ⟨fun h => by
-    have h' := LevelTransportEquiv.image e.symm E.symm (by simp [hE]) hk h
-    simpa only [image_symm_image] using h',
-    fun h => h.image e E hE ha⟩
-
-/-- Matching degrees allow comparison of transports at a common cutoff. -/
-theorem levelTransportEquiv_image_iff {F : DirectedDiagram (d := d) h H κ}
-    (hdeg : d'.degree.comp (E.degreeEquiv : Γ →+ Γ') = d.degree) (k : ℕ) :
-    (D.image e E hE).LevelTransportEquiv (F.image e E hE) k ↔ D.LevelTransportEquiv F k :=
-  levelTransportEquiv_image_iff_of_modulus_le e E hE
     (E.degreeMap_modulus_le_of_degree_comp hdeg k)
     (E.symm_degreeMap_modulus_le_of_degree_comp hdeg k)
 

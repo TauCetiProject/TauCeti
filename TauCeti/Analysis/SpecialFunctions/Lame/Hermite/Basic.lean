@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
-public import TauCeti.Analysis.SpecialFunctions.Lame.WeierstrassForm
+public import TauCeti.Analysis.SpecialFunctions.Lame.Weierstrass.Form
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair

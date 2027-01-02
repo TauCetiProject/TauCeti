@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Algebra.Group.End
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import TauCeti.Algebra.Group.Action.End
 import Mathlib.Tactic.Group
 
 /-!
@@ -26,6 +27,8 @@ For an action on a module, written additively, Mathlib has `Representation.Coinv
 * `MonoidHom.coinvariantsKer_le_iff`: it is the least subgroup containing these elements.
 * `MonoidHom.coinvariantsKer_mk_apply_eq_mk`: the action on the quotient is trivial.
 * `MonoidHom.coinvariantsKer_le_ker_iff`: the universal property of the quotient.
+* `MonoidHom.forall_dualAction_eq_iff`: a character is fixed by the dual action exactly when it
+  factors through the quotient.
 * `MonoidHom.coinvariantsKer_eq_bot_iff`: it is trivial exactly when the action is.
 -/
 
@@ -81,6 +84,15 @@ by the action. -/
 theorem coinvariantsKer_le_ker_iff {M : Type*} [MulOneClass M] {f : H →* M} :
     φ.coinvariantsKer ≤ f.ker ↔ ∀ g h, f (φ g h) = f h := by
   simp only [coinvariantsKer_le_iff, f.eq_iff, f.normal_ker.mem_comm_iff]
+
+/-- A homomorphism to a commutative monoid is fixed by the dual action exactly when it factors
+through the quotient by `φ.coinvariantsKer`. -/
+theorem forall_dualAction_eq_iff {A : Type*} [CommMonoid A] {χ : H →* A} :
+    (∀ g, φ.dualAction A g χ = χ) ↔ φ.coinvariantsKer ≤ χ.ker := by
+  simp only [coinvariantsKer_le_ker_iff, MonoidHom.ext_iff, dualAction_apply]
+  refine forall_congr' fun g ↦ ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
+  · simpa using (h (φ g x)).symm
+  · simpa using (h ((φ g).symm x)).symm
 
 /-- `φ.coinvariantsKer` is trivial exactly when the action is. -/
 @[simp]

@@ -44,6 +44,7 @@ coefficients.
 * `TauCeti.tsum_add_smul_latticePoint`: shifting by a lattice vector preserves the sum over
   lattice translates.
 * `TauCeti.latticePoint_injective`: distinct integer vectors have distinct lattice points.
+* `TauCeti.range_latticePoint`: the lattice points form the integer span of the standard basis.
 * `TauCeti.latticePoint_single`: the lattice point of `m eᵢ` is `m eᵢ`.
 * `TauCeti.tendsto_inv_smul_latticePoint_floor`: as `R → ∞`, the lower corners `R⁻¹ ⌊R x⌋` of
   the cells of side `R⁻¹` containing `x` tend to `x`.
@@ -61,6 +62,10 @@ coefficients.
   points, so a family on `ι → ℤ` that vanishes outside a ball is summable
   (`TauCeti.summable_of_forall_lt_norm_latticePoint`).
 * `TauCeti.card_le_of_forall_norm_latticePoint_le`: the bound `(e (1 + √π R / √n))ⁿ`.
+* `TauCeti.exists_lt_abs_of_notMem_piFinset_Icc_ceil`: an integer vector outside the box
+  `[-⌈R⌉, ⌈R⌉]^ι` has a coordinate with absolute value greater than `R`.
+* `TauCeti.lt_norm_of_notMem_piFinset_Icc_ceil`: an integer vector outside the box
+  `[-⌈R⌉, ⌈R⌉]^ι` has supremum norm greater than `R`.
 * `TauCeti.exists_finset_le_card_and_forall_norm_latticePoint_mem`: conversely, for
   `R ≥ 8 √n` the annulus `3R/4 ≤ ‖latticePoint p‖ ≤ R` contains at least `(R / (8 √n))ⁿ` lattice
   points.
@@ -159,6 +164,16 @@ theorem latticePoint_eq_sum {ι : Type*} [Fintype ι] (j : ι → ℤ) :
   ext k
   simp [EuclideanSpace.basisFun_apply, Pi.single_apply]
 
+/-- The points with integer coordinates are the integer span of the standard basis. -/
+theorem range_latticePoint {ι : Type*} [Fintype ι] :
+    Set.range (latticePoint (ι := ι)) =
+      (Submodule.span ℤ (Set.range (EuclideanSpace.basisFun ι ℝ).toBasis) :
+        Set (EuclideanSpace ℝ ι)) := by
+  -- Adapt the coordinate argument of Pi.coe_span_int_basisFun to the Euclidean basis.
+  ext x
+  rw [SetLike.mem_coe, (EuclideanSpace.basisFun ι ℝ).toBasis.mem_span_iff_repr_mem ℤ]
+  simp [PiLp.ext_iff, Classical.skolem]
+
 open Filter Topology in
 /-- As `R → ∞`, the lower corners `R⁻¹ ⌊R x⌋` of the cells `∏ᵢ [nᵢ / R, (nᵢ + 1) / R)` containing
 `x` tend to `x`. -/
@@ -217,6 +232,25 @@ theorem norm_smul_latticePoint_floor_sub_le {ε : ℝ} (hε : 0 < ε) (ξ : Eucl
     _ = √(Fintype.card ι) * ε := by
         rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hε.le]
 
+/-- An integer vector outside the box `[-⌈R⌉, ⌈R⌉]^ι` has a coordinate whose absolute value
+is greater than `R`. -/
+theorem exists_lt_abs_of_notMem_piFinset_Icc_ceil [DecidableEq ι] {R : ℝ} {n : ι → ℤ}
+    (hn : n ∉ Fintype.piFinset fun _ : ι ↦ Icc (-⌈R⌉ : ℤ) ⌈R⌉) :
+    ∃ i, R < |(n i : ℝ)| := by
+  simp only [Fintype.mem_piFinset, not_forall] at hn
+  obtain ⟨i, hi⟩ := hn
+  rw [mem_Icc, ← abs_le, not_le] at hi
+  have h : (⌈R⌉ : ℝ) < |(n i : ℝ)| := by exact_mod_cast hi
+  exact ⟨i, (Int.le_ceil _).trans_lt h⟩
+
+/-- An integer vector outside the box `[-⌈R⌉, ⌈R⌉]^ι` has supremum norm greater than `R`. -/
+theorem lt_norm_of_notMem_piFinset_Icc_ceil [DecidableEq ι] {R : ℝ} {n : ι → ℤ}
+    (hn : n ∉ Fintype.piFinset fun _ : ι ↦ Icc (-⌈R⌉ : ℤ) ⌈R⌉) : R < ‖n‖ := by
+  obtain ⟨i, hi⟩ := exists_lt_abs_of_notMem_piFinset_Icc_ceil hn
+  calc R < |(n i : ℝ)| := hi
+    _ = ‖n i‖ := (Int.norm_eq_abs _).symm
+    _ ≤ ‖n‖ := norm_le_pi_norm n i
+
 /-- The supremum norm of an integer vector is at most the Euclidean norm of its lattice point. -/
 theorem norm_le_norm_latticePoint (j : ι → ℤ) : ‖j‖ ≤ ‖latticePoint j‖ :=
   (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ by
@@ -268,6 +302,30 @@ theorem finite_setOf_norm_latticePoint_le (R : ℝ) :
     {p : ι → ℤ | ‖latticePoint p‖ ≤ R}.Finite :=
   (Set.Finite.pi' fun _ ↦ (Icc (-(⌈R⌉₊ : ℤ)) ⌈R⌉₊).finite_toSet).subset
     fun _ hp i ↦ mem_Icc_of_norm_latticePoint_le hp i
+
+/-- A single finite set of indices covers every translate of the integer lattice inside the
+ball of radius `R`. Translating by `⌊a⌋ - a` instead of `-a` keeps all the candidate points
+within radius `R + 2 √(card ι)`, uniformly in `a`. -/
+theorem exists_finset_cover_latticePoint_sub (R : ℝ) :
+    ∃ S : Finset (ι → ℤ), ∀ a : EuclideanSpace ℝ ι,
+      (∀ m ∈ S, ‖latticePoint m + (latticePoint (fun j ↦ ⌊a j⌋) - a)‖ ≤
+        R + 2 * √(Fintype.card ι)) ∧
+      ∀ z : ι → ℤ, ‖latticePoint z - a‖ ≤ R →
+        ∃ m ∈ S, latticePoint m + (latticePoint (fun j ↦ ⌊a j⌋) - a) = latticePoint z - a := by
+  classical
+  refine ⟨(finite_setOf_norm_latticePoint_le (R + √(Fintype.card ι))).toFinset, fun a ↦ ?_⟩
+  have ha : ‖latticePoint (fun j ↦ ⌊a j⌋) - a‖ ≤ √(Fintype.card ι) := by
+    simpa using norm_smul_latticePoint_floor_sub_le zero_lt_one a
+  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+  constructor
+  · intro m hm
+    rw [two_mul, ← add_assoc]
+    exact (norm_add_le _ _).trans (add_le_add hm ha)
+  · intro z hz
+    refine ⟨z - fun j ↦ ⌊a j⌋, ?_, ?_⟩
+    · rw [latticePoint_sub, ← sub_sub_sub_cancel_right _ _ a]
+      exact (norm_sub_le _ _).trans (add_le_add hz ha)
+    · rw [latticePoint_sub, sub_add_sub_cancel]
 
 /-- A family indexed by the integer vectors that vanishes at the lattice points outside a ball about
 the origin is summable, since only finitely many of its terms are nonzero. -/

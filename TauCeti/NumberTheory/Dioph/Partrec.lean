@@ -46,6 +46,8 @@ Diophantine graph (and finite integer-polynomial normal form) for `Nat.Partrec.C
 * `REPred.dioph_encoded`, `REPred.dioph`, `REPred.dioph_nat`:
   recursively enumerable predicates on `Primcodable` types, `Fin n → ℕ`, and `ℕ` are
   Diophantine.
+* `REPred.exists_mvPolynomial_int`: a recursively enumerable predicate on `ℕ` is the solvability
+  in integers of a one-parameter integer polynomial family.
 * `TauCeti.eval_graph_dioph`, `TauCeti.eval_diophPFun`, `TauCeti.eval_dom_dioph`,
   `TauCeti.exists_universal_code_mvPolynomial`, `TauCeti.exists_universal_dom_mvPolynomial`:
   universal Diophantine computation graph and finite integer-polynomial normal forms for
@@ -367,6 +369,22 @@ theorem dioph_comp {γ : Type} {p : ℕ → Prop} (hp : REPred p) {g : (γ → �
 theorem dioph_nat {S : Set ℕ} (h : REPred fun x => x ∈ S) :
     Dioph {v : Fin 1 → ℕ | v 0 ∈ S} :=
   h.dioph_comp (proj_dioph 0)
+
+/-- **One-parameter integer Diophantine form.** A recursively enumerable predicate `P` on `ℕ`
+is the solvability in integers of a one-parameter integer polynomial family: there is
+`q ∈ ℤ[t, x₁, …, xₙ]` with `P a ↔ ∃ x ∈ ℤⁿ, q(a, x) = 0` for every `a : ℕ`. -/
+theorem exists_mvPolynomial_int {P : ℕ → Prop} (hP : REPred P) :
+    ∃ (n : ℕ) (q : MvPolynomial (Fin (n + 1)) ℤ),
+      ∀ a : ℕ, P a ↔ ∃ x : Fin n → ℤ, MvPolynomial.eval (Fin.cons (a : ℤ) x) q = 0 := by
+  obtain ⟨n, q, hq⟩ := (dioph_nat (S := Set.ofPred P) hP).exists_fin_mvPolynomial_int
+  refine ⟨n, MvPolynomial.rename (Sum.elim (fun _ ↦ 0) Fin.succ) q,
+    fun a ↦ (hq ![a]).trans ?_⟩
+  have (x : Fin n → ℤ) : (Fin.cons (a : ℤ) x : Fin (n + 1) → ℤ) ∘
+      Sum.elim (fun _ ↦ 0) Fin.succ = Sum.elim (Nat.cast ∘ ![a]) x := by
+    ext (i | j)
+    · simp [Fin.fin_one_eq_zero i]
+    · simp
+  simp [MvPolynomial.eval_rename, this]
 
 end REPred
 

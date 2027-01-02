@@ -10,10 +10,9 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.TensorProduct
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Graded
 
 /-!
 # Tensor products of integrable modules over the quantized enveloping algebra
@@ -35,6 +34,9 @@ divided powers of `Eᵢ` and `Fᵢ` is computed when the quantum factorial is in
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.k_smul_tmul`: the action of the generators.
+* `TauCeti.QuantizedEnvelopingAlgebra.normalizedE_smul_tmul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.normalizedF_smul_tmul`: the action of Kashiwara's generators
+  `eᵢ = Kᵢ⁻¹ Eᵢ` and `fᵢ = Fᵢ Kᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.tmul_mem_weightSpace`: `M_λ ⊗ N_μ ⊆ (M ⊗ N)_(λ+μ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.map_tensorEquiv_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.finrank_weightSpace_tensor`: for type-1
@@ -112,6 +114,19 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
     simpleKInv D q i • tmul K U m n = tmul K U (simpleKInv D q i • m) (simpleKInv D q i • n) := by
   simp only [simpleKInv_def, k_smul_tmul]
 
+/-- `eᵢ (m ⊗ n) = eᵢ m ⊗ Kᵢ⁻¹ n + m ⊗ eᵢ n` for `eᵢ = Kᵢ⁻¹ Eᵢ`. -/
+@[simp] theorem normalizedE_smul_tmul (i : ι) (m : M) (n : N) :
+    normalizedE D q i • tmul K U m n =
+      tmul K U (normalizedE D q i • m) (simpleKInv D q i • n) +
+        tmul K U m (normalizedE D q i • n) :=
+  (tensorEquiv K U M N).injective (by simp [tensorAction_apply])
+
+/-- `fᵢ (m ⊗ n) = fᵢ m ⊗ n + Kᵢ m ⊗ fᵢ n` for `fᵢ = Fᵢ Kᵢ`. -/
+@[simp] theorem normalizedF_smul_tmul (i : ι) (m : M) (n : N) :
+    normalizedF D q i • tmul K U m n =
+      tmul K U (normalizedF D q i • m) n + tmul K U (simpleK D q i • m) (normalizedF D q i • n) :=
+  (tensorEquiv K U M N).injective (by simp [tensorAction_apply])
+
 /-! ### Weights -/
 
 /-- `M_λ ⊗ N_μ ⊆ (M ⊗ N)_(λ+μ)`. -/
@@ -179,10 +194,9 @@ theorem IsTypeOneWeightModule.map_tensorEquiv_weightSpace (hM : IsTypeOneWeightM
   -- The spaces `M_a ⊗ N_b` span `M ⊗ N`, so a joint eigenspace is the sum of those it contains.
   have htop : ⨆ χ : Y → K, ⨆ (p : X × X) (_ : (fun y => q ^ D.pairing (p.1 + p.2) y) = χ), S p =
       ⊤ := by
-    rw [iSup_comm, ← TensorProduct.map₂_mk_top_top_eq_top, ← isTypeOneWeightModule_iff.mp hM,
-      ← isTypeOneWeightModule_iff.mp hN]
-    simp only [iSup_iSup_eq_right, Submodule.map₂_iSup_left, S, iSup_prod]
-    simp only [Submodule.map₂_iSup_right]
+    rw [iSup_comm]
+    simpa only [iSup_iSup_eq_right, S, iSup_prod] using TauCeti.iSup_map₂_mk_eq_top
+      (isTypeOneWeightModule_iff.mp hM) (isTypeOneWeightModule_iff.mp hN)
   rw [hT]
   refine (iInf_eigenspace_eq_of_iSup_eq_top T (g := fun χ => χ)
     (fun χ => iSup₂_le fun p hp => (hS p).trans_eq (by rw [hT, ← hp])) htop
@@ -213,18 +227,9 @@ theorem IsTypeOneWeightModule.finrank_weightSpace_tensor (hq : IsGenericQuantumP
       ∑ᶠ a, Module.finrank K (weightSpace D q M a) *
         Module.finrank K (weightSpace D q N (nu - a)) := by
   classical
-  have hind : iSupIndep fun a => Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M a)
-      (weightSpace D q N (nu - a)) :=
-    (DirectSum.IsInternal.tensorProduct _ _ (hM.isInternal_weightSpace hq)
-      (hN.isInternal_weightSpace hq)).submodule_iSupIndep.comp
-        (f := fun a : X => (a, nu - a)) fun _ _ h => congrArg Prod.fst h
-  have (a : X) : Module.Finite K (Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M a)
-      (weightSpace D q N (nu - a))) :=
-    Module.Finite.iff_fg.mpr (.map₂ _ (Module.Finite.iff_fg.mp inferInstance)
-      (Module.Finite.iff_fg.mp inferInstance))
   rw [← (tensorEquiv K U M N).finrank_map_eq, hM.map_tensorEquiv_weightSpace hN]
-  exact (finrank_iSup_eq_finsum_finrank_of_iSupIndep hind).trans
-    (finsum_congr fun a => Submodule.finrank_map₂_tensorProductMk _ _)
+  exact (hM.isInternal_weightSpace hq).finrank_iSup_map₂_mk_eq_finsum
+    (hN.isInternal_weightSpace hq) nu
 
 /-! ### Nilpotence -/
 

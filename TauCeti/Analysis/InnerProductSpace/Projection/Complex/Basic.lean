@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 public import TauCeti.Analysis.Normed.Operator.ComplexSmulI
+import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Ring.Idempotent.Pair
 
 /-!
@@ -71,6 +72,60 @@ theorem complexLinearPart_starProjection_apply (x : H) :
     K.toSubmodule.starProjection.complexLinearPart x =
       (2⁻¹ : ℝ) • (K.toSubmodule.starProjection x + K.mulI.toSubmodule.starProjection x) := by
   rw [ContinuousLinearMap.complexLinearPart_apply, starProjection_mulI_apply, sub_eq_add_neg]
+
+/-- If `P` is the complex-linear part of the real projection onto `K`, then
+`x - P x` belongs to the symplectic complement of `K` for every `x ∈ K`. -/
+theorem sub_complexLinearPart_starProjection_mem_symplComp
+    {K : ClosedSubmodule ℝ H} [K.toSubmodule.HasOrthogonalProjection]
+    {x : H} (hx : x ∈ K) :
+    x - K.toSubmodule.starProjection.complexLinearPart x ∈ K.symplComp := by
+  have hp : K.toSubmodule.starProjection x = x :=
+    Submodule.starProjection_eq_self_iff.mpr ((mem_toSubmodule_iff _ _).mpr hx)
+  have he : x - K.toSubmodule.starProjection.complexLinearPart x =
+      (2⁻¹ : ℝ) • (x - K.mulI.toSubmodule.starProjection x) := by
+    rw [K.complexLinearPart_starProjection_apply, hp]
+    module
+  rw [he]
+  exact K.symplComp.smul_mem _
+    ((K.mulI.mem_orthogonal_toSubmodule_iff _).mp (Submodule.sub_starProjection_mem_orthogonal x))
+
+/-- A complex-linear isometry mapping `K` onto `L` intertwines the complex-linear parts
+of the real orthogonal projections, even if its range is a proper subspace. -/
+theorem map_complexLinearPart_starProjection_of_image_eq {H' : Type*} [NormedAddCommGroup H']
+    [InnerProductSpace ℂ H'] {L : ClosedSubmodule ℝ H'} [L.toSubmodule.HasOrthogonalProjection]
+    {V : H →ₗᵢ[ℂ] H'} (hm : V '' (K : Set H) = (L : Set H')) (x : H) :
+    V (K.toSubmodule.starProjection.complexLinearPart x) =
+      L.toSubmodule.starProjection.complexLinearPart (V x) := by
+  let T : H →ₗᵢ[ℝ] H' := ⟨V.toLinearMap.restrictScalars ℝ, V.norm_map⟩
+  -- Restricting scalars changes the linearity data but preserves the underlying map.
+  have hT : ⇑T = ⇑V := rfl
+  have hmap : K.toSubmodule.map T.toLinearMap = L.toSubmodule :=
+    SetLike.coe_injective hm
+  let U := V.toContinuousLinearMap
+  have hp : (U.restrictScalars ℝ).comp K.toSubmodule.starProjection =
+      L.toSubmodule.starProjection.comp (U.restrictScalars ℝ) := by
+    ext y
+    have : (K.toSubmodule.map T.toLinearMap).HasOrthogonalProjection := hmap.symm ▸
+      (inferInstance : L.toSubmodule.HasOrthogonalProjection)
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars']
+    simpa only [hmap, hT, U, LinearIsometry.coe_toContinuousLinearMap] using
+      T.map_starProjection K.toSubmodule y
+  have h := congrArg ContinuousLinearMap.complexLinearPart hp
+  rw [ContinuousLinearMap.complexLinearPart_restrictScalars_comp,
+    ContinuousLinearMap.complexLinearPart_comp_restrictScalars] at h
+  simpa only [U, ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap] using
+    DFunLike.congr_fun h x
+
+/-- For a unitary, matching membership in the two subspaces suffices for transport. -/
+theorem map_complexLinearPart_starProjection {H' : Type*} [NormedAddCommGroup H']
+    [InnerProductSpace ℂ H'] {L : ClosedSubmodule ℝ H'} [L.toSubmodule.HasOrthogonalProjection]
+    {V : H ≃ₗᵢ[ℂ] H'} (hm : ∀ x, V x ∈ L ↔ x ∈ K) (x : H) :
+    V (K.toSubmodule.starProjection.complexLinearPart x) =
+      L.toSubmodule.starProjection.complexLinearPart (V x) := by
+  have h : K.toSubmodule.map (V.toLinearEquiv.restrictScalars ℝ).toLinearMap = L.toSubmodule :=
+    Submodule.map_equiv_eq_iff.mpr hm
+  exact K.map_complexLinearPart_starProjection_of_image_eq (L := L) (V := V.toLinearIsometry)
+    (congrArg SetLike.coe h) x
 
 /-- The conjugate-linear part of the real projection is half the difference of the projections. -/
 theorem complexAntilinearPart_starProjection_apply (x : H) :

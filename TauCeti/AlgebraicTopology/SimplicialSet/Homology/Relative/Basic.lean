@@ -19,7 +19,8 @@ exact sequence of chain complexes `0 ⟶ C(X) ⟶ C(Y) ⟶ C(Y, X) ⟶ 0` and th
 of these short exact sequences, and deduces that the connecting morphism is natural, so that it
 forms a natural transformation `SSetPair.homologyδNatTrans`.
 
-It also records that the quotient maps from ambient to relative chains and homology are natural in
+It also records that the quotient maps from ambient to relative chains, and the maps
+`Hₙ(Y) ⟶ Hₙ(Y, X)` which they induce on homology and which need not be epimorphisms, are natural in
 the pair: they commute with morphisms of simplicial-set pairs. The short exact sequence of chain
 complexes of a pair is split in each degree, because the map `C(X) ⟶ C(Y)` is induced by the
 injection of the `n`-simplices of `X` into those of `Y` (`SSetPair.chainComplexXSplitting`); so
@@ -31,8 +32,8 @@ quasi-isomorphism on subcomplexes and ambient simplicial sets is a quasi-isomorp
 chains (`SSetPair.quasiIso_chainComplexMap`), hence induces isomorphisms on relative homology.
 Multiplication by a natural number invertible on the coefficients is invertible on relative chains
 (`SSetPair.isIso_smul_id_chainComplex`), as it is on the chains of `X` and of `Y`.
-The quotient maps on homology, the maps induced by morphisms of pairs and the connecting morphism
-on homology are also natural in the coefficient object (`SSetPair.homologyπ_coefficient_naturality`,
+The maps `Hₙ(Y) ⟶ Hₙ(Y, X)`, the maps induced by morphisms of pairs and the connecting morphism on
+homology are also natural in the coefficient object (`SSetPair.homologyπ_coefficient_naturality`,
 `SSetPair.homologyMap_coefficient_naturality`, `SSetPair.homologyδ_coefficient_naturality`), the
 last through the morphism of short exact sequences of chain complexes induced by a morphism of
 coefficients (`SSetPair.chainComplexShortComplexCoefficientMap`), and the relative chains are
@@ -318,7 +319,8 @@ lemma isIso_homologyMap_of_quasiIso {P P' : SSetPair.{w}} (f : P ⟶ P') (R : A)
 variable {D : Type*} [Category* D] [HasCoproducts.{w} D] [Preadditive D]
   [CategoryWithHomology D]
 
-/-- The quotient maps from ambient to relative simplicial homology are natural in the pair. -/
+/-- The maps from ambient to relative simplicial homology induced by the quotient maps of chain
+complexes are natural in the pair. -/
 @[reassoc (attr := simp)]
 lemma homologyπ_naturality {P P' : SSetPair.{w}} (f : P ⟶ P') (R : D) (n : ℕ) :
     SSet.homologyMap f.right R n ≫ P'.homologyπ R n =
@@ -328,8 +330,8 @@ lemma homologyπ_naturality {P P' : SSetPair.{w}} (f : P ⟶ P') (R : D) (n : �
     ((chainComplexFunctorπ D).app R).naturality f
   rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp, h]
 
-/-- The quotient maps from ambient to relative simplicial homology are natural in the coefficient
-object. -/
+/-- The maps from ambient to relative simplicial homology induced by the quotient maps of chain
+complexes are natural in the coefficient object. -/
 @[reassoc]
 lemma homologyπ_coefficient_naturality (P : SSetPair.{w}) {R R' : D} (φ : R ⟶ R') (n : ℕ) :
     HomologicalComplex.homologyMap (((SSet.chainComplexFunctor D).map φ).app P.right) n ≫

@@ -10,7 +10,6 @@ public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Analysis.Normed.Group.Int
 import TauCeti.GroupTheory.CrossedCocycle.Splitting
-import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.NoSmallSubgroups
 
@@ -34,9 +33,11 @@ If `W` is not compact, for example a Weil group, then the values need not be sem
 `d : Γ → ℤ` has profinite kernel, as for the Weil group of a nonarchimedean local field, then it is
 enough to test one element of nonzero degree.
 
-The statements are false for `K = ℚ_p`, even for the absolute Galois group of `ℚ_p`: see
-`TauCeti.Langlands.LGroup.exists_continuous_not_isSemisimple_padic`. The action of `W` on `G` is not
-assumed to be continuous.
+The statements are false for `K = ℚ_p`, even for the absolute Galois group of `ℚ_p` or of a number
+field: see
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter_of_padicField` and
+`TauCeti.Langlands.LHom.not_isAdmissible_ofUnipotent_localCyclotomicCharacter_of_numberField`. The
+action of `W` on `G` is not assumed to be continuous.
 
 ## Main results
 
@@ -141,15 +142,12 @@ complex L-group.** Here `ι : W' → W` is any homomorphism, for example the map
 the absolute Galois group, and the elements `x = (a(ι(w)), w)` of the L-group with the action of
 `W'` are semisimple. -/
 theorem isSemisimple_lGroup_of_left_eq (ha : Continuous a) {W' : Type*} [Group W'] (ι : W' →* W)
-    [Finite (σ.comp ι).range] {x : LGroup (σ.comp ι) K} (hx : x.left = a (ι x.right)) :
+    {x : LGroup (σ.comp ι) K} (hx : x.left = a (ι x.right)) :
     IsSemisimple x := by
   have := charZero_of_normSMulClass_int K
-  have hσ (w : W') : (σ (ι w)).asIso.hom ≫ 𝟙 H = 𝟙 H ≫ ((σ.comp ι) w).asIso.hom := by simp
-  have hmap : LGroup.map (𝟙 H) ι hσ K x = ⟨a (ι x.right), ι x.right⟩ :=
+  have hmap : LGroup.map (𝟙 H) ι (σ' := σ) (fun _ ↦ by simp) K x = ⟨a (ι x.right), ι x.right⟩ :=
     SemidirectProduct.ext (by simp [hx]) (by simp)
-  refine (isSemisimple_map_iff_of_surjective hσ Function.surjective_id
-    (σ.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))).1 ?_
-  rw [hmap]
+  rw [← isSemisimple_map_id_left_iff, hmap]
   exact isSemisimple_lGroup_mk ha _
 
 end TauCeti.CrossedCocycle

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.MaslovIndex
+public import TauCeti.LowDimTopology.Heegaard.Nice
 
 /-!
 # Exchanging the roles of the `α`- and `β`-curves
@@ -31,6 +31,8 @@ of domains:
 * The point measures are the same, since the four corners at a crossing can be read along either
   curve (`TauCeti.HeegaardRegionSystem.pointMeasure_swap`), and so are the Euler measures and the
   Maslov indices (`TauCeti.HeegaardRegionSystem.maslovIndex_swap`).
+* The regions have the same numbers of corners, so one diagram is nice exactly when the other one is
+  (`TauCeti.HeegaardRegionSystem.isNice_swap`).
 
 So every statement about the `α`-curves has a `β`-counterpart, obtained by applying it to the
 exchanged diagram. For instance the components of `Σ - β` are the components of `Σ - α` of the
@@ -54,6 +56,8 @@ exchanged diagram.
   `TauCeti.HeegaardRegionSystem.eulerMeasure_swap`,
   `TauCeti.HeegaardRegionSystem.maslovIndex_swap`: the point measures, the Euler measures and the
   Maslov indices are unchanged.
+* `TauCeti.HeegaardRegionSystem.cornerCount_swap`, `TauCeti.HeegaardRegionSystem.isNice_swap`: the
+  numbers of corners of the regions and niceness are unchanged.
 
 ## References
 
@@ -283,6 +287,23 @@ theorem eulerMeasure_swap (χ : Region → ℤ) : H.swap.eulerMeasure χ = H.eul
   AddMonoidHom.ext fun D => by
     rw [eulerMeasure_eq_sub_sum_pointMeasure, eulerMeasure_eq_sub_sum_pointMeasure,
       pointMeasure_swap]
+
+omit [Fintype Region] in
+/-- The regions of the exchanged diagram have the same numbers of corners. -/
+@[simp]
+theorem cornerCount_swap (r : Region) : H.swap.cornerCount r = H.cornerCount r := by
+  have := H.finite_region
+  have := Fintype.ofFinite Region
+  have h := DFunLike.congr_fun (H.eulerMeasure_swap 0) (Pi.single r 1)
+  rw [eulerMeasure_single, eulerMeasure_single] at h
+  have h' : (H.swap.cornerCount r : ℚ) = H.cornerCount r := by linarith
+  exact_mod_cast h'
+
+omit [Fintype Region] in
+/-- The exchanged diagram is nice exactly when the original one is. -/
+@[simp]
+theorem isNice_swap {χ : Region → ℤ} : H.swap.IsNice χ ↔ H.IsNice χ := by
+  simp only [isNice_iff, swap_basepoint, cornerCount_swap]
 
 /-- **The Maslov indices of the exchanged diagram.** At the exchanged generators, a domain has the
 same Maslov index in the two diagrams. -/

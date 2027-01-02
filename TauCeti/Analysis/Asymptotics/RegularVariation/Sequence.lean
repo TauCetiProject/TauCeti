@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 import Mathlib.Analysis.PSeries
+import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
@@ -50,7 +51,8 @@ identically distributed real random variables converge in distribution to a stab
 * `TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCeil`: for `b > 0`,
   some `C > 0` satisfies `a m ≤ C a n` for all large `n` and all `m` with `b ≤ m / n ≤ c`.
   `TauCeti.IsRegularlyVarying.exists_pos_forall_mem_Icc_le_mul_of_natCeil` gives this for all `n`
-  when `a n > 0` for all `n ≠ 0`.
+  when `a n > 0` for all `n ≠ 0`. `TauCeti.IsRegularlyVarying.exists_pos_forall_mul_le_of_natCeil`
+  is the version for `(m + 1) / (n + 1)`, which includes the index `0`.
 * `TauCeti.IsRegularlyVarying.exists_forall_abs_div_le_of_natCeil`: Potter's bounds for
   `|a m / a n|` and all `m, n ≥ 1`, when `ε > 0`, with some constant `C > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil`: `a n` lies between
@@ -65,7 +67,8 @@ identically distributed real random variables converge in distribution to a stab
   of `n ^ β / a n` over `1 ≤ n ≤ N` is at most of order `N ^ (β + 1) / a N`.
 * `TauCeti.IsRegularlyVarying.tendsto_atTop_of_natCeil` and
   `TauCeti.IsRegularlyVarying.summable_inv_of_natCeil`: `a n → ∞` when `ρ > 0`, and `∑ 1 / a n`
-  converges when `ρ > 1`.
+  converges when `ρ > 1`. `TauCeti.IsRegularlyVarying.summable_of_natCeil`: `∑ a n` converges when
+  `ρ < -1`.
 * `TauCeti.IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div` and
   `TauCeti.IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div`: for an asymptotic inverse
   `A` of `a`, in the sense that `a ⌈A r⌉₊ ∼ r`, the ratio `r / a n` is compared with powers of
@@ -187,6 +190,11 @@ theorem IsRegularlyVarying.summable_inv_of_natCeil (h : IsRegularlyVarying ρ fu
   have hpow : 0 < (n : ℝ) ^ (ρ - (ρ - 1) / 2) := by positivity
   rw [norm_inv, norm_inv, Real.norm_of_nonneg hpow.le, Real.norm_of_nonneg (hpow.le.trans hn.1)]
   exact inv_anti₀ hpow hn.1
+
+/-- A regularly varying sequence with index `ρ < -1` is summable. -/
+theorem IsRegularlyVarying.summable_of_natCeil (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊)
+    (hρ : ρ < -1) : Summable a := by
+  simpa using h.inv.summable_inv_of_natCeil (a := fun n ↦ (a n)⁻¹) (by linarith)
 
 /-- The case `r = 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by Potter's bounds. -/
 private theorem IsRegularlyVarying.tendsto_div_of_natCeil_of_zero
@@ -311,6 +319,32 @@ theorem IsRegularlyVarying.exists_pos_forall_mem_Icc_le_mul_of_natCeil
   calc a m = a m / a n * a n := (div_mul_cancel₀ _ han.ne').symm
     _ ≤ |a m / a n| * a n := mul_le_mul_of_nonneg_right (le_abs_self _) han.le
     _ ≤ max (C * M) 1 * a n := mul_le_mul_of_nonneg_right (hle.trans (le_max_left _ _)) han.le
+
+/-- **A positive regularly varying sequence at indices of bounded ratio.** If `a` is regularly
+varying and `a n > 0` for every `n`, then for every `K` there is `c > 0` such that `c a m ≤ a n` for
+all `m` and `n` with `m + 1 ≤ K (n + 1)` and `n + 1 ≤ K (m + 1)`. The index `0` is allowed. -/
+theorem IsRegularlyVarying.exists_pos_forall_mul_le_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (ha : ∀ n, 0 < a n) (K : ℕ) :
+    ∃ c > 0, ∀ m n : ℕ, m + 1 ≤ K * (n + 1) → n + 1 ≤ K * (m + 1) → c * a m ≤ a n := by
+  rcases K.eq_zero_or_pos with rfl | hK
+  · exact ⟨1, one_pos, fun m n hm _ ↦ by simp at hm⟩
+  obtain ⟨C, hC, hle⟩ := h.exists_pos_forall_mem_Icc_le_mul_of_natCeil (fun n _ ↦ ha n)
+    (b := (2 * K : ℝ)⁻¹) (c := 2 * K) (by positivity)
+  -- If one of the indices is `0`, the other one is less than `K`.
+  obtain ⟨D, hD⟩ := Finite.exists_le fun p : Fin K × Fin K ↦ a p.1 / a p.2
+  refine ⟨(max C D)⁻¹, inv_pos.2 (lt_max_of_lt_left hC), fun m n hmn hnm ↦ ?_⟩
+  rw [inv_mul_le_iff₀ (lt_max_of_lt_left hC), ← div_le_iff₀ (ha n)]
+  rcases m.eq_zero_or_pos with rfl | hm
+  · exact (hD (⟨0, hK⟩, ⟨n, by omega⟩)).trans (le_max_right C D)
+  rcases n.eq_zero_or_pos with rfl | hn
+  · exact (hD (⟨m, by omega⟩, ⟨0, hK⟩)).trans (le_max_right C D)
+  have hm' : (0 : ℝ) < m := Nat.cast_pos.2 hm
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hmn' : (m : ℝ) ≤ 2 * K * n := by exact_mod_cast (by nlinarith : m ≤ 2 * K * n)
+  have hnm' : (n : ℝ) ≤ 2 * K * m := by exact_mod_cast (by nlinarith : n ≤ 2 * K * m)
+  refine ((div_le_iff₀ (ha n)).2 (hle m n ⟨?_, (div_le_iff₀ hn').2 hmn'⟩)).trans
+    (le_max_left C D)
+  rwa [inv_le_comm₀ (by positivity) (by positivity), inv_div, div_le_iff₀ hm']
 
 /-- **Partial sums of powers against a regularly varying sequence.** Let `a` be regularly varying
 with index `ρ`, with `a n > 0` for `n ≥ 1`, and let `β + 1 > ρ`. Then the sum of `n ^ β / a n` over
@@ -509,5 +543,47 @@ theorem IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div
         gcongr
     _ ≤ 2 * (2 * (2 * r i)) := by gcongr
     _ = 8 * r i := by ring
+
+/-- Recover a bound at scale `U n / n` from a bound on the shifted sequence weighted by
+the falling factorial `(n + m)! / n!`. The scale must be eventually positive and bounded
+above by `D * U x` on `[x / 2, x]` for large `x`. -/
+theorem eventually_norm_le_of_descFactorial {E : Type*} [SeminormedAddGroup E] {a : ℕ → E}
+    {C D : ℝ} {U : ℝ → ℝ} {m : ℕ} (hU : ∀ᶠ x in atTop, 0 < U x)
+    (hUD : ∀ᶠ x in atTop, ∀ y ∈ Set.Icc (1 / 2 : ℝ) 1, U (x * y) ≤ D * U x)
+    (h : ∀ᶠ n : ℕ in atTop,
+      ((n + m).descFactorial m : ℝ) * ‖a (n + m)‖ ≤ C * ((n : ℝ) ^ m * U n / n)) :
+    ∀ᶠ n : ℕ in atTop, ‖a n‖ ≤ C * D * 2 * (U n / n) := by
+  rw [← map_add_atTop_eq_nat m, eventually_map]
+  have hlim := tendsto_natCast_atTop_atTop (R := ℝ).comp (tendsto_add_atTop_nat m)
+  filter_upwards [h, hlim.eventually hUD, hlim.eventually hU,
+    tendsto_natCast_atTop_atTop.eventually hU, eventually_ge_atTop (m + 1)]
+    with n hn hnD hU1 hU0 hnm
+  simp only [Function.comp_apply] at hnD hU1
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have hnm' : (m : ℝ) ≤ n := by exact_mod_cast (by omega : m ≤ n)
+  have hN : ((n + m : ℕ) : ℝ) = n + m := Nat.cast_add n m
+  have hUn : U n ≤ D * U (n + m : ℕ) := by
+    have h := hnD (n / (n + m)) ⟨(div_le_div_iff₀ two_pos (by positivity)).2 (by linarith),
+      (div_le_one (by positivity)).2 (by linarith [Nat.cast_nonneg (α := ℝ) m])⟩
+    rwa [hN, mul_div_cancel₀ _ (by positivity : (n : ℝ) + m ≠ 0), ← hN] at h
+  have hD : 0 ≤ D := nonneg_of_mul_nonneg_left (hU0.le.trans hUn) hU1
+  have hC : 0 ≤ C :=
+    nonneg_of_mul_nonneg_left ((mul_nonneg (Nat.cast_nonneg _) (norm_nonneg _)).trans hn)
+      (by positivity)
+  have hfac : (n : ℝ) ^ m ≤ ((n + m).descFactorial m : ℝ) := by
+    have h := Nat.pow_sub_le_descFactorial (n + m) m
+    exact_mod_cast (Nat.pow_le_pow_left (by omega) m).trans h
+  have hp : (0 : ℝ) < (n : ℝ) ^ m := by positivity
+  refine le_of_mul_le_mul_left ?_ hp
+  calc (n : ℝ) ^ m * ‖a (n + m)‖ ≤ C * ((n : ℝ) ^ m * U n / n) := by
+        refine le_trans ?_ hn
+        gcongr
+    _ = (n : ℝ) ^ m * (C * (U n * (1 / n))) := by ring
+    _ ≤ (n : ℝ) ^ m * (C * (D * U (n + m : ℕ) * (2 / (n + m : ℕ)))) := by
+        have h2 : 1 / (n : ℝ) ≤ 2 / (n + m : ℕ) := by
+          rw [hN, div_le_div_iff₀ hn0 (by positivity)]
+          linarith
+        gcongr
+    _ = (n : ℝ) ^ m * (C * D * 2 * (U (n + m : ℕ) / (n + m : ℕ))) := by ring
 
 end TauCeti

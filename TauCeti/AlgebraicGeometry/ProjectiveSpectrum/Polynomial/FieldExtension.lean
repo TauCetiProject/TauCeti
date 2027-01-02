@@ -11,15 +11,18 @@ public import TauCeti.RingTheory.MvPolynomial.Homogeneous.CoefficientMap
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 
 /-!
 # Scalar extension of projective zero loci
 
 The map on projective spaces induced by extending polynomial coefficients
-is cartesian over the coefficient rings. The projective quotient defined by extended homogeneous
+is cartesian over the coefficient rings. The `Proj` of the quotient by extended homogeneous
 equations represents the pullback of the original closed subscheme over arbitrary coefficient
-rings. The underlying closed sets agree over any field, so, for finitely many variables,
+rings: the projection `HomogeneousIdeal.projCoeffMap` between them is cartesian over the
+coefficient rings (`HomogeneousIdeal.isPullback_projCoeffMap`), with no flatness hypothesis, and
+functorial in the coefficient ring (`HomogeneousIdeal.projCoeffMap_id`,
+`HomogeneousIdeal.projCoeffMap_comp`).
+The underlying closed sets agree over any field, so, for finitely many variables,
 dimension is preserved even for inseparable extensions.
 -/
 
@@ -27,17 +30,88 @@ public section
 
 open AlgebraicGeometry CategoryTheory ProjectiveSpectrum TauCeti.AlgebraicGeometry
 
-universe u
+universe u v
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+/-! ### Quotients by extended homogeneous ideals -/
+
+namespace HomogeneousIdeal
+
+open MvPolynomial hiding map
+
+variable {σ : Type v} {R S : Type (max u v)} [CommRing R] [CommRing S] [Algebra R S]
+  (I : HomogeneousIdeal (homogeneousSubmodule σ R))
+  (J : HomogeneousIdeal (homogeneousSubmodule σ S))
+  (hJ : J.toIdeal = I.toIdeal.map (MvPolynomial.map (algebraMap R S)))
+
+/-- The projection to the `Proj` of the quotient by the original equations from the `Proj` of the
+quotient by the extended ones. -/
+noncomputable def projCoeffMap : Proj J.quotientGrading ⟶ Proj I.quotientGrading :=
+  Proj.map (I.quotientCoeffMap J hJ)
+    (irrelevant_le_map_of_isBaseChange I.quotientGrading _ (I.quotientCoeffMap_algebraMap J hJ)
+      (I.isBaseChange_quotientCoeffMap J hJ))
+
+theorem projCoeffMap_def :
+    I.projCoeffMap J hJ = Proj.map (I.quotientCoeffMap J hJ)
+      (irrelevant_le_map_of_isBaseChange I.quotientGrading _ (I.quotientCoeffMap_algebraMap J hJ)
+        (I.isBaseChange_quotientCoeffMap J hJ)) :=
+  (rfl)
+
+/-- The standard open of the class of `p` pulls back to that of `p` with extended coefficients. -/
+@[simp]
+theorem projCoeffMap_preimage_basicOpen (p : MvPolynomial σ R) :
+    I.projCoeffMap J hJ ⁻¹ᵁ Proj.basicOpen I.quotientGrading (Ideal.Quotient.mk I.toIdeal p) =
+      Proj.basicOpen J.quotientGrading
+        (Ideal.Quotient.mk J.toIdeal (MvPolynomial.map (algebraMap R S) p)) := by
+  rw [projCoeffMap_def, Proj.map_preimage_basicOpen, quotientCoeffMap_mk]
+
+/-- **The `Proj` of a quotient of a polynomial ring by a homogeneous ideal commutes with base
+change** along any homomorphism of coefficient rings, for any set of variables. -/
+theorem isPullback_projCoeffMap :
+    IsPullback (I.projCoeffMap J hJ) (Proj.toSpecCoeff J.quotientGrading)
+      (Proj.toSpecCoeff I.quotientGrading) (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+  Proj.isPullback_map_of_isBaseChange I.quotientGrading _ (I.quotientCoeffMap_algebraMap J hJ)
+    (I.isBaseChange_quotientCoeffMap J hJ)
+
+/-- The projection of an unchanged coefficient ring is the identity. -/
+@[simp]
+theorem projCoeffMap_id (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map (algebraMap R R))) :
+    I.projCoeffMap I hI = 𝟙 _ := by
+  rw [projCoeffMap_def, ← Proj.map_id]
+  exact Proj.map_congr (I.quotientCoeffMap_id hI) _ _
+
+/-- The projection of an unchanged coefficient ring is the identity, for any algebra structure of
+`R` over itself whose structure map is the identity, such as `(RingHom.id R).toAlgebra`. -/
+theorem projCoeffMap_eq_id [inst : Algebra R R] (h : algebraMap R R = RingHom.id R)
+    (hI : I.toIdeal = I.toIdeal.map (MvPolynomial.map (algebraMap R R))) :
+    I.projCoeffMap I hI = 𝟙 _ := by
+  obtain rfl : inst = Algebra.id R := Algebra.algebra_ext _ _ fun r ↦ DFunLike.congr_fun h r
+  exact I.projCoeffMap_id hI
+
+/-- For a tower `R → S → T` of coefficient rings, the successive projections compose to the
+projection from `T` to `R`. -/
+@[reassoc]
+theorem projCoeffMap_comp {T : Type (max u v)} [CommRing T] [Algebra S T] [Algebra R T]
+    [IsScalarTower R S T] (K : HomogeneousIdeal (homogeneousSubmodule σ T))
+    (hJK : K.toIdeal = J.toIdeal.map (MvPolynomial.map (algebraMap S T))) :
+    J.projCoeffMap K hJK ≫ I.projCoeffMap J hJ = I.projCoeffMap K
+      (Ideal.eq_map_mvPolynomialMap_of_comp_eq hJ hJK
+        (IsScalarTower.algebraMap_eq R S T).symm) := by
+  rw [projCoeffMap_def, projCoeffMap_def, projCoeffMap_def, ← Proj.map_comp]
+  exact Proj.map_congr (I.quotientCoeffMap_comp J hJ K hJK) _ _
+
+end HomogeneousIdeal
+
+/-! ### Projective space and its zero loci -/
 
 namespace TauCeti.MvPolynomial
 
 open _root_.MvPolynomial
 
-attribute [local instance] _root_.MvPolynomial.gradedAlgebra
-
 section
 
-variable (σ K L : Type u) [CommRing K] [CommRing L] [Algebra K L]
+variable (σ : Type v) (K L : Type (max u v)) [CommRing K] [CommRing L] [Algebra K L]
 
 /-- The projection on projective spaces from scalar extension. -/
 noncomputable def projectiveCoeffMap :
@@ -79,6 +153,19 @@ theorem preimage_projectiveCoeffMap_projectiveZeroLocus (I : Ideal (MvPolynomial
   simpa only [toRingHom_gradedCoeffMap] using
     Proj.preimage_map_projectiveZeroLocus (gradedCoeffMap σ K L) _ I
 
+variable {σ K L} in
+/-- The projection between the closed subschemes of extended and original homogeneous equations
+is induced by the projection between the ambient projective spaces. -/
+@[reassoc]
+theorem _root_.HomogeneousIdeal.projCoeffMap_projι
+    (I : HomogeneousIdeal (homogeneousSubmodule σ K))
+    (J : HomogeneousIdeal (homogeneousSubmodule σ L))
+    (hJ : J.toIdeal = I.toIdeal.map (map (algebraMap K L))) :
+    I.projCoeffMap J hJ ≫ I.projι = J.projι ≫ projectiveCoeffMap σ K L := by
+  rw [HomogeneousIdeal.projCoeffMap_def, HomogeneousIdeal.projι_def, HomogeneousIdeal.projι_def,
+    projectiveCoeffMap_def, ← Proj.map_comp, ← Proj.map_comp]
+  exact Proj.map_congr (I.quotientCoeffMap_comp_quotientGradingMk J hJ) _ _
+
 /-- The projective quotient defined by extended homogeneous equations has the ideal sheaf
 obtained by pulling back the original projective quotient. No reducedness hypothesis is needed. -/
 theorem comap_projectiveCoeffMap_ker_projι
@@ -86,45 +173,10 @@ theorem comap_projectiveCoeffMap_ker_projι
     (J : HomogeneousIdeal (homogeneousSubmodule σ L))
     (hJ : J.toIdeal = I.toIdeal.map (map (algebraMap K L))) :
     I.projι.ker.comap (projectiveCoeffMap σ K L) = J.projι.ker := by
-  have hle : I.toIdeal ≤ J.toIdeal.comap (gradedCoeffMap σ K L).toRingHom := by
-    rw [hJ, toRingHom_gradedCoeffMap]
-    exact Ideal.le_comap_map
-  let q := I.quotientGradingMap J (gradedCoeffMap σ K L) hle
-  have hqR (r : K) : q (algebraMap K (MvPolynomial σ K ⧸ I.toIdeal) r) =
-      algebraMap K (MvPolynomial σ L ⧸ J.toIdeal) r := by
-    dsimp only [q]
-    rw [← Ideal.Quotient.mk_algebraMap, HomogeneousIdeal.quotientGradingMap_mk,
-      gradedCoeffMap_commutes, Ideal.Quotient.mk_algebraMap]
-  let qₐ : (MvPolynomial σ K ⧸ I.toIdeal) →ₐ[K] (MvPolynomial σ L ⧸ J.toIdeal) :=
-    { toRingHom := q.toRingHom, commutes' := hqR }
-  have hqₐ_apply (x : MvPolynomial σ K ⧸ I.toIdeal) : qₐ x = q x := (rfl)
-  have he : qₐ = Ideal.quotientMapₐ (I := I.toIdeal) J.toIdeal (mapAlgHom (Algebra.ofId K L))
-      (by rw [hJ]; exact Ideal.le_comap_map) := by
-    apply AlgHom.ext
-    intro x
-    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [hqₐ_apply]
-    dsimp only [q]
-    rw [HomogeneousIdeal.quotientGradingMap_mk, gradedCoeffMap_apply,
-      Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk, mapAlgHom_apply, Algebra.toRingHom_ofId]
-  have hbc : IsBaseChange L qₐ.toLinearMap := by
-    rw [he]
-    exact isBaseChange_quotientMap_mapAlgHom I.toIdeal J.toIdeal hJ
-  let π := Proj.map q
-    (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange I.quotientGrading q hqR hbc)
-  have hsq : π ≫ I.projι = J.projι ≫ projectiveCoeffMap σ K L := by
-    dsimp only [π]
-    rw [HomogeneousIdeal.projι_def, HomogeneousIdeal.projι_def, projectiveCoeffMap_def,
-      ← Proj.map_comp, ← Proj.map_comp]
-    apply Proj.map_congr
-    exact I.quotientGradingMap_comp_quotientGradingMk J (gradedCoeffMap σ K L) hle
-  have H : IsPullback π (J.projι ≫ Proj.toSpecCoeff (homogeneousSubmodule σ L))
-      (I.projι ≫ Proj.toSpecCoeff (homogeneousSubmodule σ K))
-      (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
-    rw [HomogeneousIdeal.projι_toSpecCoeff, HomogeneousIdeal.projι_toSpecCoeff]
-    exact Proj.isPullback_map_of_isBaseChange I.quotientGrading q hqR hbc
+  have H := I.isPullback_projCoeffMap J hJ
+  rw [← HomogeneousIdeal.projι_toSpecCoeff, ← HomogeneousIdeal.projι_toSpecCoeff] at H
   exact (Scheme.IdealSheafData.ker_eq_comap_of_isPullback I.projι
-    (H.of_bot hsq (isPullback_projectiveCoeffMap σ K L)).flip).symm
+    (H.of_bot (I.projCoeffMap_projι J hJ) (isPullback_projectiveCoeffMap σ K L)).flip).symm
 
 end
 

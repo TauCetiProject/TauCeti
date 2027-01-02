@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Basic
 public import Mathlib.Basic.Countable.Basic
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Basic.Finite.Sigma
 public import Mathlib.Basic.Finite.Sum
-import TauCeti.ModelTheory.Basic
+public import TauCeti.ModelTheory.Basic
 
 /-!
 # Atomic types of finite tuples
@@ -116,6 +115,13 @@ theorem eq_iff (h : SameAtomicType (L := L) a b) (i j : Fin n) :
 /-- Tuples with the same atomic type agree on every relation, including nullary ones. -/
 theorem rel_iff (h : SameAtomicType (L := L) a b) {k : ℕ} (r : L.Relations k)
     (f : Fin k → Fin n) : RelMap r (a ∘ f) ↔ RelMap r (b ∘ f) := h.holds (.rel r f)
+
+/-- Corresponding entries of tuples of the same atomic type have the same unary profile. -/
+theorem unaryProfile_eq (h : SameAtomicType (L := L) a b) (i : Fin n) :
+    L.unaryProfile (a i) = L.unaryProfile (b i) := by
+  ext R
+  simpa only [Language.mem_unaryProfile, Matrix.cons_fin_one, Function.comp_def] using
+    h.rel_iff R ![i]
 
 /-- Every tuple agrees with itself on all atomic tests. -/
 @[refl, simp]
