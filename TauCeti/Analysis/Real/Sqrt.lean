@@ -239,6 +239,19 @@ public section
 namespace Real
 
 open Set in
+/-- Subtracting the square from a constant is strictly decreasing on the nonnegative ray. -/
+theorem strictAntiOn_sub_sq (T : ℝ) :
+    StrictAntiOn (fun s : ℝ ↦ T - s ^ 2) (Ici 0) :=
+  fun _ ha _ _ hab ↦ sub_lt_sub_left (pow_lt_pow_left₀ hab ha two_ne_zero) _
+
+open Set in
+/-- The map `s ↦ T - s²` sends `(0, b)` onto `(T - b², T)` for nonnegative `b`. -/
+theorem image_sub_sq_Ioo {T b : ℝ} (hb : 0 ≤ b) :
+    (fun s : ℝ ↦ T - s ^ 2) '' Ioo 0 b = Ioo (T - b ^ 2) T := by
+  simpa using (by fun_prop : Continuous fun s ↦ T - s ^ 2).continuousOn.image_Ioo_of_strictAntiOn
+    hb ((strictAntiOn_sub_sq T).mono Icc_subset_Ici_self)
+
+open Set in
 /-- The map `s ↦ T - s ^ 2` sends `[0, b]` onto `[T - b², T]` for nonnegative `b`. -/
 theorem image_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
     (fun s : ℝ ↦ T - s ^ 2) '' Icc 0 b = Icc (T - b ^ 2) T := by

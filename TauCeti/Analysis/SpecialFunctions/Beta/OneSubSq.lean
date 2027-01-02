@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import TauCeti.Analysis.SpecialFunctions.Beta.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Function.Jacobian.OneDim
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
@@ -55,24 +56,24 @@ open scoped Nat Real Interval
 
 namespace Complex
 
+/-- The kernel `(t² - ρ²)^(c - 1)` is integrable on `(0, t)` for `Re c > 0`. -/
+theorem integrableOn_sq_sub_sq_cpow {c : ℂ} (hc : 0 < c.re) (t : ℝ) :
+    IntegrableOn (fun ρ : ℝ ↦ ((t ^ 2 - ρ ^ 2 : ℝ) : ℂ) ^ (c - 1)) (Ioo 0 t) := by
+  rcases le_or_gt t 0 with ht | ht
+  · rw [Ioo_eq_empty (not_lt.2 ht)]
+    exact integrableOn_empty
+  refine ((integrableOn_Ioo_sub_cpow_mul_sub_cpow hc hc (-t) t).mono_set
+    (Ioo_subset_Ioo_left (by linarith))).congr_fun (fun ρ hρ ↦ ?_) measurableSet_Ioo
+  beta_reduce
+  rw [← ofReal_mul_cpow (by linarith [hρ.1]), ← ofReal_mul]
+  congr 2
+  ring
+
 /-- For `Re s > −1` the weight `(1 − t²)^s` is integrable on `[0, 1]`. -/
 theorem intervalIntegrable_one_sub_sq_cpow {s : ℂ} (hs : -1 < s.re) :
     IntervalIntegrable (fun t : ℝ => (1 - (t : ℂ) ^ 2) ^ s) volume 0 1 := by
-  have h1 : IntervalIntegrable (fun t : ℝ => ((1 - t : ℝ) : ℂ) ^ s) volume 0 1 := by
-    simpa using (intervalIntegral.intervalIntegrable_cpow' (a := 1) (b := 0) hs).comp_sub_left 1
-  have h2 : ContinuousOn (fun t : ℝ => ((1 + t : ℝ) : ℂ) ^ s) (uIcc 0 1) := by
-    intro t ht
-    rw [uIcc_of_le zero_le_one] at ht
-    refine ContinuousAt.continuousWithinAt ?_
-    have hmem : ((1 + t : ℝ) : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.2 (by linarith [ht.1])
-    exact (continuous_ofReal.comp (continuous_const.add continuous_id)).continuousAt.cpow
-      continuousAt_const hmem
-  refine (h1.mul_continuousOn h2).congr_uIoo fun t ht => ?_
-  rw [uIoo_of_le zero_le_one] at ht
-  simp only
-  rw [← ofReal_mul_cpow (by linarith [ht.2])]
-  push_cast
-  ring_nf
+  rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one]
+  simpa using integrableOn_sq_sub_sq_cpow (c := s + 1) (by rw [add_re, one_re]; linarith) 1
 
 /-- For `Re s > −1` and `Re w > −1` the weighted power `(1 − t²)^s t^w` is integrable on
 `[0, 1]`: near `0` the weight is continuous and near `1` the power is. -/
