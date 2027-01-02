@@ -12,7 +12,9 @@ public import Mathlib.Data.ZMod.Basic
 # Cyclic labelling of a quiver
 
 A labelling by `ZMod m` is cyclic if it increases by one along every arrow.
-`Quiver.Path.eq_add_length_of_forall_arrow` propagates this rule along a `Quiver.Path`.
+`Quiver.Path.eq_add_length_of_forall_arrow` propagates this rule along a `Quiver.Path`, and
+`Quiver.Path.le_add_length_of_forall_arrow` does the same for a labelling that decreases by at
+most one along every arrow.
 `Quiver.IsStronglyConnected.existsUnique_cyclicLabeling_iff_dvd_length` characterizes,
 for a strongly connected quiver, the moduli `m` admitting a unique cyclic `ZMod m` labelling
 vanishing at a base vertex: those dividing every closed path length at that vertex.
@@ -36,6 +38,18 @@ theorem Path.eq_add_length_of_forall_arrow {R : Type*} [AddMonoidWithOne R]
   induction p with
   | nil => simp only [Path.length_nil, Nat.cast_zero, add_zero]
   | cons p e ih => rw [hc e, ih, Path.length_cons, Nat.cast_succ, add_assoc]
+
+/-- If `c` decreases by at most one along each arrow, it decreases along `p` by at most the
+length of `p`. -/
+theorem Path.le_add_length_of_forall_arrow {R : Type*} [AddMonoidWithOne R] [Preorder R]
+    [AddRightMono R] {a b : V} (p : Path a b) {c : V → R}
+    (hc : ∀ ⦃i j : V⦄, (i ⟶ j) → c i ≤ c j + 1) :
+    c a ≤ c b + (p.length : R) := by
+  induction p with
+  | nil => simp only [Path.length_nil, Nat.cast_zero, add_zero, le_refl]
+  | cons p e ih =>
+    refine ih.trans ((add_le_add_left (hc e) _).trans_eq ?_)
+    rw [add_assoc, Path.length_cons, Nat.add_comm, Nat.cast_add, Nat.cast_one]
 
 /-- In a strongly connected quiver, there is a unique labelling by `ZMod m` that is zero at
 `a` and increases by one along each arrow if and only if `m` divides the length of every
