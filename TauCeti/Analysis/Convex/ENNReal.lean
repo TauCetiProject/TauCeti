@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Instances.EReal.Lemmas
 public import TauCeti.Data.EReal.Module
+import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Data.ENNReal.Weights
 import TauCeti.Topology.Instances.ENNReal.Dense
 import TauCeti.Topology.Instances.EReal.Affine
@@ -20,6 +22,10 @@ are finite. This is `ENNReal.convex_iff` for sets, and `ENNReal.convexOn_iff` an
 `ENNReal.concaveOn_iff` for functions, for example with values in `ℝ≥0∞` or in `EReal`. So a concave
 function with weights in `ℝ≥0`, such as the logarithm on `[0, ∞]`, can be used on a set of measures
 or of functions which is convex with weights in `ℝ≥0∞`.
+
+On `[0, ∞]`, the powers `t ↦ t ^ p` with a real exponent `p ≥ 1` (`ENNReal.convexOn_rpow`) and with
+a natural exponent (`ENNReal.convexOn_pow`) are convex over `ℝ≥0`. By `ConvexOn.const_mul`, so are
+their multiples by constants of `[0, ∞]`.
 
 A continuous function `f : [0, ∞] → [-∞, ∞]` which is finite on `(0, ∞)` is concave, with weights
 in `ℝ≥0`, if and only if the real function which it defines on `(0, ∞)` is concave
@@ -57,6 +63,18 @@ protected theorem concaveOn_iff : ConcaveOn ℝ≥0∞ s f ↔ ConcaveOn ℝ≥0
   and_congr ENNReal.convex_iff <|
     forall₂_congr fun _ _ ↦ forall₂_congr fun _ _ ↦ by
       simpa only [zero_le, true_imp_iff, smul_def] using forall_add_eq_one_iff
+
+/-- The power `t ↦ t ^ p` with a real exponent `p ≥ 1` is convex on `[0, ∞]`. -/
+theorem convexOn_rpow {p : ℝ} (hp : 1 ≤ p) :
+    ConvexOn ℝ≥0 Set.univ fun t : ℝ≥0∞ ↦ t ^ p :=
+  ⟨convex_univ, fun x _ y _ a b _ _ hab ↦
+    rpow_arith_mean_le_arith_mean2_rpow a b x y (by exact_mod_cast hab) hp⟩
+
+/-- The power `t ↦ t ^ n` with a natural exponent is convex on `[0, ∞]`. -/
+theorem convexOn_pow (n : ℕ) : ConvexOn ℝ≥0 Set.univ fun t : ℝ≥0∞ ↦ t ^ n := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simpa only [pow_zero] using convexOn_const (1 : ℝ≥0∞) convex_univ
+  · simpa only [rpow_natCast] using convexOn_rpow (p := n) (by exact_mod_cast hn)
 
 end ENNReal
 

@@ -22,7 +22,10 @@ A lower semicontinuous subadditive function `A` with values in `ℝ≥0∞` and 
 lower semicontinuous extended seminorm, satisfies the triangle inequality for convergent series:
 `A (∑ f) ≤ ∑' b, A (f b)` (`LowerSemicontinuous.le_tsum_of_hasSum`). No continuity of `A` is needed,
 because the bound on the partial sums passes to their limit through the closed sublevel set.
-In the same way, a bound `g (u i) ≤ c + ε i` along a family `u`, with errors `ε i` tending to `0`,
+A multiple `C * f` of a lower semicontinuous `f` by a constant `C` of `ℝ≥0∞` is lower
+semicontinuous (`LowerSemicontinuous.ennreal_const_mul`), also for `C = ∞`, where multiplication by
+`C` is not continuous.
+A bound `g (u i) ≤ c + ε i` along a family `u`, with errors `ε i` tending to `0`,
 passes to every cluster point of `u` (`MapClusterPt.le_of_eventually_le_add`).
 
 Two upper semicontinuous functions with values in `ℕ` whose sum is locally constant are each
@@ -141,6 +144,17 @@ theorem le_tsum_of_hasSum (hA : LowerSemicontinuous A) (h0 : A 0 = 0)
     A s ≤ ∑' b, A (f b) :=
   (hA.isClosed_preimage _).mem_of_tendsto hf <| Filter.Eventually.of_forall fun t ↦
     (Finset.le_sum_of_subadditive A h0.le hadd t f).trans (sum_le_tsum t)
+
+/-- A multiple of a lower semicontinuous function with values in `ℝ≥0∞` by a constant is lower
+semicontinuous. The constant may be `∞`, although multiplication by `∞` is not continuous. -/
+theorem ennreal_const_mul {X : Type*} [TopologicalSpace X] {f : X → ℝ≥0∞}
+    (hf : LowerSemicontinuous f) (C : ℝ≥0∞) : LowerSemicontinuous fun x ↦ C * f x := by
+  have hc {c : ℝ≥0∞} (h : c ≠ ∞) : LowerSemicontinuous fun x ↦ c * f x :=
+    (ENNReal.continuous_const_mul h).comp_lowerSemicontinuous hf mul_right_mono
+  rcases eq_or_ne C ∞ with rfl | h
+  · simp only [← ENNReal.iSup_natCast, ENNReal.iSup_mul]
+    exact lowerSemicontinuous_iSup fun n ↦ hc (ENNReal.natCast_ne_top n)
+  · exact hc h
 
 end LowerSemicontinuous
 
