@@ -403,7 +403,8 @@ theorem pointSign_boundaryOrientation_interval_left :
       ⟨⊥, Icc_isBoundaryPoint_bot⟩ = -1 := by
   rw [pointSign_eq_neg_one_iff, orientationAt_boundaryOrientation_interval_left,
     Module.Basis.orientation_isEmpty]
-  -- The two positive orientations differ only in their instance of `IsEmpty (Fin 0)`.
+  -- `rfl` unfolds `TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 0)) _` to `EuclideanSpace ℝ (Fin 0)`,
+  -- the carrier of the other positive orientation.
   rfl
 
 /-- The right endpoint of an increasingly oriented closed interval has point sign `1`. -/
@@ -412,7 +413,8 @@ theorem pointSign_boundaryOrientation_interval_right :
       ⟨⊤, Icc_isBoundaryPoint_top⟩ = 1 := by
   rw [pointSign_eq_one_iff, orientationAt_boundaryOrientation_interval_right,
     Module.Basis.orientation_isEmpty]
-  -- The two positive orientations differ only in their instance of `IsEmpty (Fin 0)`.
+  -- `rfl` unfolds `TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 0)) _` to `EuclideanSpace ℝ (Fin 0)`,
+  -- the carrier of the other positive orientation.
   rfl
 
 end Interval
