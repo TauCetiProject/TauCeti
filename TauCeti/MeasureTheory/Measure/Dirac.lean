@@ -53,6 +53,9 @@ combination, the finite Boltzmann measure, with Dirac coefficients `f ω / Σ_{�
   whose singletons are measurable.
 * `MeasureTheory.Measure.pure_le_ae_dirac` — a property holding almost everywhere for a Dirac
   measure holds at its atom, with no measurability assumption.
+* `MeasureTheory.AEStronglyMeasurable.ae_eq_const_dirac` — an a.e. strongly measurable function is
+  a.e. equal to its value at the atom, for a Hausdorff codomain and with no assumption on
+  singletons.
 * `MeasureTheory.Measure.dirac_eq_dirac_iff_inseparable` — two points have equal Borel Dirac
   measures exactly when they are topologically inseparable.
 * `MeasureTheory.Measure.dirac_le_iff_one_le_apply_singleton` — a measure dominates a unit point
@@ -175,6 +178,21 @@ everywhere holds at `x`. No measurability assumption on the property or on `{x}`
 theorem pure_le_ae_dirac (x : X) : pure x ≤ ae (dirac x) := fun _ hs ↦
   Filter.mem_pure.2 <| by_contra fun hx ↦
     one_ne_zero ((dirac_apply_of_mem (mem_compl hx)).symm.trans (mem_ae_iff.1 hs))
+
+/-- A function that is almost everywhere strongly measurable for a Dirac measure is almost
+everywhere equal to its value at the atom, if the codomain is a Hausdorff space. No measurability
+assumption on singletons is needed. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.ae_eq_const_dirac {E : Type*} [TopologicalSpace E]
+    [T2Space E] {f : X → E} {x : X}
+    (hf : AEStronglyMeasurable f (dirac x)) : f =ᵐ[dirac x] fun _ ↦ f x := by
+  have hx : f x = hf.mk f x := Filter.eventually_pure.1 (pure_le_ae_dirac x hf.ae_eq_mk)
+  have hm := hf.stronglyMeasurable_mk
+  -- Almost everywhere, all simple approximants of the representative have their value at `x`.
+  have hs : ∀ᵐ y ∂dirac x, ∀ n, hm.approx n y = hm.approx n x :=
+    ae_all_iff.2 fun n ↦ (ae_dirac_iff ((hm.approx n).measurableSet_fiber _)).2 rfl
+  filter_upwards [hf.ae_eq_mk, hs] with y h₁ h₂
+  rw [h₁, hx]
+  exact tendsto_nhds_unique (hm.tendsto_approx y) (by simpa only [h₂] using hm.tendsto_approx x)
 
 /-- Two points have equal Borel Dirac measures exactly when they are topologically inseparable:
 Borel measurable sets separate points no better than open sets do. -/

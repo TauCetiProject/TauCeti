@@ -65,6 +65,14 @@ theorem ae_aestronglyMeasurable_bind (hK : AEMeasurable K μ)
   filter_upwards [ae_ae_of_ae_bind hK hf.ae_eq_mk] with a ha
   exact ⟨hf.mk f, hf.stronglyMeasurable_mk, ha⟩
 
+/-- A function that is almost everywhere strongly measurable for `μ` is almost everywhere strongly
+measurable for the Dirac measure at `μ`-almost every point. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.ae_dirac {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {f : X → E} (hf : AEStronglyMeasurable f μ) :
+    ∀ᵐ x ∂μ, AEStronglyMeasurable f (Measure.dirac x) :=
+  ae_aestronglyMeasurable_bind Measure.measurable_dirac.aemeasurable
+    (by simpa only [Measure.bind_dirac] using hf)
+
 /-- The integral against the pushforward onto almost every left-coordinate slice agrees
 with the integral over the right factor. -/
 theorem _root_.MeasureTheory.ae_integral_map_prodMk {α β F : Type*}

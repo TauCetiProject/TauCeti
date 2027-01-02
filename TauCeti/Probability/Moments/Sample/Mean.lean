@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Convex.FiniteMean
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Second moments of sample means
@@ -44,6 +45,9 @@ real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean ha
 ## Main statements
 
 * `TauCeti.integral_norm_sum_sq_of_pairwise_indepFun`: Bienaymé's identity for random vectors.
+* `TauCeti.integral_norm_sum_le_sqrt_sum_of_pairwise_indepFun` and
+  `TauCeti.integral_norm_sum_sub_integral_pi_le`: the mean norm of a sum of independent centered
+  vectors is at most the root of the sum of the bounds of their second moments.
 * `TauCeti.integral_norm_finiteMean_sub_sq`: the mean-square error of a sample mean.
 * `TauCeti.integral_finiteMean_sub_sq`: the same identity for real random variables.
 * `TauCeti.integral_norm_finiteMean_sub_sq_of_forall_eq` and
@@ -102,17 +106,26 @@ theorem integral_norm_sum_sq_of_pairwise_indepFun [IsFiniteMeasure μ] {X : ι �
     (fun i hi j hj ↦ (hX i hi).integrable_inner (hX j hj))
     (fun i hi j hj hij ↦ hcross i hi j hj hij.symm)
 
+/-- For centered, pairwise independent square-integrable random vectors on a probability space with
+the second moments at most `v i`, the mean norm of their sum is at most `√(∑ i, v i)`. -/
+theorem integral_norm_sum_le_sqrt_sum_of_pairwise_indepFun [IsProbabilityMeasure μ]
+    {X : ι → Ω → E} {s : Finset ι} (hX : ∀ i ∈ s, MemLp (X i) 2 μ)
+    (hmean : ∀ i ∈ s, μ[X i] = 0) (hindep : Set.Pairwise ↑s fun i j ↦ X i ⟂ᵢ[μ] X j)
+    {v : ι → ℝ} (hv : ∀ i ∈ s, ∫ ω, ‖X i ω‖ ^ 2 ∂μ ≤ v i) :
+    ∫ ω, ‖∑ i ∈ s, X i ω‖ ∂μ ≤ √(∑ i ∈ s, v i) := by
+  refine (le_of_abs_le ((memLp_finsetSum s hX).norm.integrable_sq.abs_integral_le_sqrt_integral_sq
+    prob_le_one)).trans ?_
+  rw [integral_norm_sum_sq_of_pairwise_indepFun hX hmean hindep]
+  exact Real.sqrt_le_sqrt (sum_le_sum hv)
+
 /-- For centered, pairwise independent square-integrable variables on a probability space,
 a common second-moment bound controls the mean norm of their sum. -/
 theorem integral_norm_sum_le_of_pairwise_indepFun [IsProbabilityMeasure μ]
     {X : ι → Ω → E} {s : Finset ι} (hX : ∀ i ∈ s, MemLp (X i) 2 μ)
     (hmean : ∀ i ∈ s, μ[X i] = 0) (hindep : Set.Pairwise ↑s fun i j ↦ X i ⟂ᵢ[μ] X j)
     {v : ℝ} (hv : ∀ i ∈ s, ∫ ω, ‖X i ω‖ ^ 2 ∂μ ≤ v) :
-    (∫ ω, ‖∑ i ∈ s, X i ω‖ ∂μ) ≤ Real.sqrt (s.card * v) := by
-  refine (le_of_abs_le ((memLp_finsetSum s hX).norm.integrable_sq.abs_integral_le_sqrt_integral_sq
-    prob_le_one)).trans ?_
-  rw [integral_norm_sum_sq_of_pairwise_indepFun hX hmean hindep]
-  exact Real.sqrt_le_sqrt ((sum_le_sum hv).trans_eq (by simp [nsmul_eq_mul]))
+    (∫ ω, ‖∑ i ∈ s, X i ω‖ ∂μ) ≤ Real.sqrt (s.card * v) :=
+  (integral_norm_sum_le_sqrt_sum_of_pairwise_indepFun hX hmean hindep hv).trans_eq (by simp)
 
 /-- The second moment of a linear form in pairwise independent centered coordinates is the
 sum of the coordinate second moments weighted by the squared coefficients. -/
@@ -210,6 +223,28 @@ theorem integral_norm_finiteMean_sub_sq_le_of_forall_le [IsProbabilityMeasure μ
     _ = γ / Fintype.card ι := by
         rw [sum_const, card_univ, nsmul_eq_mul]
         field_simp
+
+omit [Nonempty ι] [MeasurableSpace E] [BorelSpace E] in
+/-- **The mean norm of a centered sum over a product measure.** For independent `x i` with the laws
+`ν i` and square-integrable `g i` with values in a real Hilbert space and `∫ ‖g i‖² dν i ≤ v i`, the
+norm of the sum of the `g i (x i) - ∫ g i dν i` has mean at most `√(∑ i, v i)`. -/
+theorem integral_norm_sum_sub_integral_pi_le {β : ι → Type*} [∀ i, MeasurableSpace (β i)]
+    {ν : ∀ i, Measure (β i)} [∀ i, IsProbabilityMeasure (ν i)] {g : ∀ i, β i → E} {v : ι → ℝ}
+    (hg : ∀ i, MemLp (g i) 2 (ν i)) (hv : ∀ i, ∫ y, ‖g i y‖ ^ 2 ∂ν i ≤ v i) :
+    ∫ x, ‖∑ i, (g i (x i) - ∫ y, g i y ∂ν i)‖ ∂Measure.pi ν ≤ √(∑ i, v i) := by
+  borelize E
+  have hY (i : ι) : MemLp (fun y ↦ g i y - ∫ y, g i y ∂ν i) 2 (ν i) := (hg i).sub (memLp_const _)
+  refine integral_norm_sum_le_sqrt_sum_of_pairwise_indepFun
+    (X := fun i (x : ∀ i, β i) ↦ g i (x i) - ∫ y, g i y ∂ν i)
+    (fun i _ ↦ (hY i).comp_measurePreserving (measurePreserving_eval ν i)) (fun i _ ↦ ?_)
+    (fun i _ j _ hij ↦ (iIndepFun_pi fun i ↦
+      (hY i).aestronglyMeasurable.aemeasurable).indepFun hij) fun i _ ↦ ?_
+  · rw [integral_comp_eval (μ := ν) (i := i) (hY i).aestronglyMeasurable,
+      integral_sub ((hg i).integrable one_le_two) (integrable_const _)]
+    simp
+  · rw [integral_comp_eval (μ := ν) (i := i) (f := fun y ↦ ‖g i y - ∫ y, g i y ∂ν i‖ ^ 2)
+      ((hY i).aestronglyMeasurable.norm.pow 2), (hg i).integral_norm_sub_integral_sq]
+    exact (sub_le_self _ (sq_nonneg _)).trans (hv i)
 
 section Pi
 
