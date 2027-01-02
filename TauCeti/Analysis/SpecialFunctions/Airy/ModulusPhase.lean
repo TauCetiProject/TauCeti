@@ -49,6 +49,8 @@ all of `ℝ`, unlike the arctangents of `Ai/Bi` and `Ai′/Bi′`, which jump at
 * `TauCeti.strictAnti_airyPhase`: `θ` is strictly decreasing on `ℝ`;
   `TauCeti.strictAntiOn_airyDerivPhase`, `TauCeti.strictMonoOn_airyDerivPhase`: `φ` is strictly
   decreasing on `(−∞, 0]` and strictly increasing on `[0, ∞)`.
+* `Real.airyPhase_le_pi_div_six_iff`: `θ(x) ≤ π/6` exactly for `x ≥ 0`.
+* `Real.neg_pi_div_six_le_airyDerivPhase`: `−π/6 ≤ φ` on `ℝ`.
 
 ## References
 
@@ -313,3 +315,21 @@ theorem strictMonoOn_airyDerivPhase : StrictMonoOn Real.airyDerivPhase (Ici 0) :
       exact div_pos hx (mul_pos Real.pi_pos (pow_pos (Real.airyDerivModulus_pos x) 2))
 
 end TauCeti
+
+namespace Real
+
+open TauCeti
+
+/-- `θ(x) ≤ π/6` exactly for `x ≥ 0`. -/
+@[simp]
+theorem airyPhase_le_pi_div_six_iff {x : ℝ} : airyPhase x ≤ π / 6 ↔ 0 ≤ x := by
+  rw [← airyPhase_zero, strictAnti_airyPhase.le_iff_ge]
+
+/-- `−π/6 ≤ φ(x)` for every real `x`; this is the value `φ(0)`. -/
+theorem neg_pi_div_six_le_airyDerivPhase (x : ℝ) : -(π / 6) ≤ airyDerivPhase x := by
+  rw [← airyDerivPhase_zero]
+  rcases le_total x 0 with hx | hx
+  · exact strictAntiOn_airyDerivPhase.antitoneOn hx self_mem_Iic hx
+  · exact strictMonoOn_airyDerivPhase.monotoneOn self_mem_Ici hx hx
+
+end Real
