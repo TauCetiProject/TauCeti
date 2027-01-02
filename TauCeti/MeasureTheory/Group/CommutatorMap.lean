@@ -42,7 +42,7 @@ theorem map_commutatorMap_eq_inv_smul (μ : Measure G) [μ.IsHaarMeasure] [μ.Re
   let e : G ≃ₜ G := h.homeomorph
   have he : ⇑e = commutatorMap φ := funext h.homeomorph_apply
   have happ (s : Set G) : μ.map e.symm s = μ (commutatorMap φ '' s) := by
-    rw [← he, e.image_eq_preimage_symm, ← e.symm.toMeasurableEquiv_coe, MeasurableEquiv.map_apply]
+    rw [e.symm.measurableEmbedding.map_apply, ← he, e.image_eq_preimage_symm]
   have hinv : (μ.map e.symm).IsMulLeftInvariant := ⟨fun x ↦ by
     ext s -
     have hx : commutatorMap φ '' ((x * ·) ⁻¹' s) =
@@ -50,9 +50,8 @@ theorem map_commutatorMap_eq_inv_smul (μ : Measure G) [μ.IsHaarMeasure] [μ.Re
       ext y
       obtain ⟨y, rfl⟩ := h.surjective y
       simp only [mem_preimage, ← commutatorMap_mul, h.injective.mem_set_image]
-    rw [← Homeomorph.coe_mulLeft, ← Homeomorph.toMeasurableEquiv_coe, MeasurableEquiv.map_apply,
-      Homeomorph.toMeasurableEquiv_coe, Homeomorph.coe_mulLeft, happ, happ, hx,
-      measure_preimage_mul, measure_preimage_mul_right]⟩
+    simp only [(measurableEmbedding_mulLeft x).map_apply, happ, hx, measure_preimage_mul,
+      measure_preimage_mul_right]⟩
   have : (μ.map e.symm).Regular := Regular.map e.symm
   have hk := isMulLeftInvariant_eq_smul_of_regular (μ.map e.symm) μ
   have hkc : (haarScalarFactor (μ.map e.symm) μ : ℝ≥0∞) = c := by

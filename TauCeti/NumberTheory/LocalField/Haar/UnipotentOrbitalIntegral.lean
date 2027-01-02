@@ -101,8 +101,9 @@ private theorem exists_contracting_automorphism :
   refine ⟨_, tendsto_iterate_normalizerConj_pointsHom hϖ, fun p hp n ↦ ?_⟩
   have h : p * z = z * p := Subtype.ext <| by
     simpa only [Subgroup.coe_mul, z] using (l.commute_pointsHom_of_mem_levi hp ϖ).eq
-  rw [← ContinuousMulEquiv.trans_apply, ← Subgroup.normalizerConj_mul, ← map_mul, h, map_mul,
-    Subgroup.normalizerConj_mul, ContinuousMulEquiv.trans_apply]
+  simpa only [map_mul, Subgroup.normalizerConj_mul, ContinuousMulEquiv.trans_apply] using
+    congrArg (fun q : parabolic K l ↦ (unipotent K l).normalizerConj
+      (Subgroup.inclusion parabolic_le_normalizer_unipotent q) n) h
 
 omit [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)] in
 /-- **`U(λ)(K)` is unimodular**: every Haar measure on it is right invariant, if it is locally

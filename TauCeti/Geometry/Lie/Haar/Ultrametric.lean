@@ -323,6 +323,8 @@ theorem exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul (μ : Measure 
     map_extChartAt_symm_nhdsWithin_range (I := I) (1 : G) ▸
       image_mem_map (mem_nhdsWithin_of_mem_nhds hs)
   let P := hstrict.toOpenPartialHomeomorph F
+  have hPinj : InjOn F P.source := by
+    simpa only [P, HasStrictFDerivAt.toOpenPartialHomeomorph_coe] using P.injOn
   have hP : P.source ∈ 𝓝 (e 1) := P.open_source.mem_nhds hstrict.mem_toOpenPartialHomeomorph_source
   have hW' : e.symm ⁻¹' W ∈ 𝓝 (e 1) :=
     (continuousAt_extChartAt_symm (I := I) (1 : G)).preimage_mem_nhds (by rwa [hinv])
@@ -338,7 +340,7 @@ theorem exists_isCompact_measure_image_eq_addEquivAddHaarChar_mul (μ : Measure 
     hnhds (closedBall_mem_nhds _ ht₁), (isCompact_closedBall _ _).image_of_continuousOn
       ((continuousOn_extChartAt_symm (1 : G)).mono hBt), ?_, ?_, ?_⟩
   · rintro _ ⟨b, hb, rfl⟩ _ ⟨c, hc, rfl⟩ h
-    exact congrArg e.symm (P.injOn (hB hb).1 (hB hc).1 (congrArg e h))
+    exact congrArg e.symm (hPinj (hB hb).1 (hB hc).1 (congrArg e h))
   · rw [himage]
     have h := hstrict.map_nhds_eq_of_equiv
     rw [hFe] at h
