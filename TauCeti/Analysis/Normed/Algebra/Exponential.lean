@@ -84,7 +84,9 @@ Baker--Campbell--Hausdorff expansion.
   (`TauCeti.norm_exp_smul_le_mul_exp_of_norm_pow_le`).
 * `TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le`: if the powers of `exp x` are
   bounded by `C`, then `‖exp (t • x)‖ ≤ C * Real.exp ‖x‖` uniformly in `t ≥ 0`.
-* `TauCeti.norm_exp_mul_le`: `‖exp a * x‖ ≤ Real.exp ‖a‖ * ‖x‖`, for every value of `‖1‖`.
+* `TauCeti.norm_exp_mul_le_mul_exp_of_norm_pow_mul_le`: if `‖a ^ n * x‖ ≤ M * r ^ n` for every `n`,
+  then `‖exp a * x‖ ≤ M * Real.exp r`; in particular `‖exp a * x‖ ≤ Real.exp ‖a‖ * ‖x‖`, for every
+  value of `‖1‖` (`TauCeti.norm_exp_mul_le`).
 * `TauCeti.norm_exp_smul_mul_le_of_norm_one_add_le_one`: if `‖1 + a‖ ≤ 1` in a complete algebra,
   then `‖exp (t • a) * x‖ ≤ ‖x‖` for every `t ≥ 0`.
 * `TauCeti.norm_exp_smul_one_le`: `‖exp (c • 1)‖ ≤ Real.exp c` for real `c` when `‖1‖ ≤ 1`.
@@ -431,45 +433,44 @@ theorem _root_.IsIdempotentElem.map_exp_two_pi_I_smul {S F : Type*} [NormedAlgeb
 
 /-! ### Norm bounds by a scalar exponential -/
 
+/-- In a normed `ℚ`-algebra, if `‖a ^ n * x‖ ≤ M * r ^ n` for every `n`, then
+`‖exp a * x‖ ≤ M * Real.exp r`. -/
+theorem norm_exp_mul_le_mul_exp_of_norm_pow_mul_le [NormedAlgebra ℚ 𝔸] {a x : 𝔸} {M r : ℝ}
+    (h : ∀ n : ℕ, ‖a ^ n * x‖ ≤ M * r ^ n) : ‖exp a * x‖ ≤ M * Real.exp r := by
+  rw [exp_eq_tsum ℚ, Real.exp_eq_exp_ℝ]
+  by_cases hs : Summable fun n : ℕ ↦ (n !⁻¹ : ℚ) • a ^ n
+  · refine (hs.hasSum.mul_right x).norm_le_of_bounded
+      ((exp_series_hasSum_exp' (𝕂 := ℝ) r).mul_left M) fun n ↦ ?_
+    rw [smul_mul_assoc, norm_smul, smul_eq_mul, mul_left_comm, ← Rat.norm_cast_real]
+    gcongr
+    · simp
+    · exact h n
+  · have hM : 0 ≤ M := (norm_nonneg _).trans (by simpa using h 0)
+    simp only [tsum_eq_zero_of_not_summable hs, zero_mul, norm_zero, ← Real.exp_eq_exp_ℝ]
+    positivity
+
 /-- In a normed `ℚ`-algebra, if the powers of `x` satisfy `‖x ^ n‖ ≤ M * r ^ n`, then
 `‖exp x‖ ≤ M * Real.exp r`. -/
 theorem norm_exp_le_mul_exp_of_norm_pow_le [NormedAlgebra ℚ 𝔸] {x : 𝔸} {M r : ℝ}
     (h : ∀ n : ℕ, ‖x ^ n‖ ≤ M * r ^ n) : ‖exp x‖ ≤ M * Real.exp r := by
-  rw [exp_eq_tsum ℚ, Real.exp_eq_exp_ℝ]
-  refine tsum_of_norm_bounded ((exp_series_hasSum_exp' (𝕂 := ℝ) r).mul_left M) fun n ↦ ?_
-  rw [norm_smul, smul_eq_mul, mul_left_comm, ← Rat.norm_cast_real]
-  gcongr
-  · simp
-  · exact h n
+  simpa only [mul_one] using
+    norm_exp_mul_le_mul_exp_of_norm_pow_mul_le (a := x) (x := 1) (by simpa only [mul_one] using h)
+
+/-- In a normed `ℚ`-algebra, multiplication by `exp a` increases the norm by at most the factor
+`Real.exp ‖a‖`. No bound on `‖1‖` is needed. -/
+theorem norm_exp_mul_le [NormedAlgebra ℚ 𝔸] (a x : 𝔸) : ‖exp a * x‖ ≤ Real.exp ‖a‖ * ‖x‖ := by
+  rw [mul_comm (Real.exp _)]
+  refine norm_exp_mul_le_mul_exp_of_norm_pow_mul_le fun n ↦ ?_
+  cases n with
+  | zero => simp
+  | succ n => exact (norm_mul_le_of_le (norm_pow_le' a n.succ_pos) le_rfl).trans_eq (mul_comm _ _)
 
 /-- In a normed `ℚ`-algebra whose unit has norm at most one, the exponential is norm-bounded by
 the scalar exponential of the norm: `‖exp x‖ ≤ Real.exp ‖x‖`. -/
 theorem norm_exp_le_exp_norm [NormedAlgebra ℚ 𝔸] (h_one : ‖(1 : 𝔸)‖ ≤ 1) (x : 𝔸) :
     ‖exp x‖ ≤ Real.exp ‖x‖ := by
-  have hpow (n : ℕ) : ‖x ^ n‖ ≤ 1 * ‖x‖ ^ n := by
-    rw [one_mul]
-    cases n with
-    | zero => simpa only [pow_zero] using h_one
-    | succ m => exact norm_pow_le' x m.succ_pos
-  simpa only [one_mul] using norm_exp_le_mul_exp_of_norm_pow_le hpow
-
-/-- In a normed `ℚ`-algebra, multiplication by `exp a` increases the norm by at most the factor
-`Real.exp ‖a‖`. No bound on `‖1‖` is needed. -/
-theorem norm_exp_mul_le [NormedAlgebra ℚ 𝔸] (a x : 𝔸) : ‖exp a * x‖ ≤ Real.exp ‖a‖ * ‖x‖ := by
-  rw [exp_eq_tsum ℚ]
-  by_cases hs : Summable fun n : ℕ ↦ (n !⁻¹ : ℚ) • a ^ n
-  · have hr := (exp_series_hasSum_exp' (𝕂 := ℝ) ‖a‖).mul_right ‖x‖
-    rw [← Real.exp_eq_exp_ℝ] at hr
-    refine (hs.hasSum.mul_right x).norm_le_of_bounded hr fun n ↦ ?_
-    have hpow : ‖a ^ n * x‖ ≤ ‖a‖ ^ n * ‖x‖ := by
-      cases n with
-      | zero => simp
-      | succ n => exact norm_mul_le_of_le (norm_pow_le' a n.succ_pos) le_rfl
-    rw [smul_mul_assoc, norm_smul, smul_eq_mul, mul_assoc, ← Rat.norm_cast_real]
-    gcongr
-    simp
-  · simp only [tsum_eq_zero_of_not_summable hs, zero_mul, norm_zero]
-    positivity
+  simpa only [mul_one] using
+    (norm_exp_mul_le x 1).trans (mul_le_of_le_one_right (Real.exp_nonneg _) h_one)
 
 /-- In a complete normed `ℚ`-algebra, the exponential is within `Real.exp ‖x‖ - 1` of the unit:
 `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1`. No bound on `‖1‖` is needed, since the constant term cancels. -/
