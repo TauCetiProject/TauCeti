@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Algebraic.Defs
-public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
-public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import Mathlib.RingTheory.IntegralClosure.IsIntegral.AlmostIntegral
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
@@ -25,6 +24,9 @@ through one nonzero multiplier, control `N`:
 These are the two halves of showing that a submodule is a lattice: finitely generated, and of full
 rank.
 
+If `A` is Noetherian and integrally closed in `F`, then in the same way one nonzero multiplier of
+all powers of an element of `F` into `A` shows that the element is in `A`.
+
 ## Main results
 
 * `Submodule.finite_of_forall_isIntegral_mul`: a submodule of a domain multiplied into a finite
@@ -32,6 +34,9 @@ rank.
 * `Submodule.span_eq_top_of_forall_isIntegral_mul_mem`: a submodule of a field `F` algebraic over
   the fraction field `K` into which a nonzero element multiplies every integral element spans `F`
   over `K`.
+* `IsIntegrallyClosedIn.mem_range_of_forall_pow_mul_mem`: an element of a domain `F` whose powers
+  are multiplied by a nonzero element into a Noetherian ring integrally closed in `F` is in that
+  ring.
 -/
 
 public section
@@ -68,3 +73,16 @@ theorem span_eq_top_of_forall_isIntegral_mul_mem {K : Type*} [Field F] [Field K]
   exact subset_span (h g hg)
 
 end Submodule
+
+/-- Let `A` be a Noetherian ring integrally closed in a domain `F`. An element `x` of `F` is in `A`
+as soon as one nonzero `y` multiplies all powers of `x` into `A`. -/
+theorem IsIntegrallyClosedIn.mem_range_of_forall_pow_mul_mem {A F : Type*} [CommRing A]
+    [CommRing F] [IsDomain F] [Algebra A F] [IsIntegrallyClosedIn A F] [IsNoetherianRing A]
+    {x y : F} (hy : y ≠ 0) (h : ∀ n : ℕ, x ^ n * y ∈ (algebraMap A F).range) :
+    x ∈ (algebraMap A F).range := by
+  have : FaithfulSMul A F := IsIntegralClosure.faithfulSMul A A F
+  have : IsDomain A := .of_faithfulSMul A F
+  obtain ⟨d, rfl⟩ : y ∈ (algebraMap A F).range := by simpa using h 0
+  have hx : IsAlmostIntegral A x := ⟨d, mem_nonZeroDivisors_of_ne_zero fun hd ↦ hy (by simp [hd]),
+    fun n ↦ by simpa only [Algebra.smul_def, mul_comm] using h n⟩
+  exact isIntegral_iff.1 hx.isIntegral

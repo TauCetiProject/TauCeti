@@ -10,15 +10,11 @@ public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.Group.Submonoid.GroupCompletion
 public import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
-import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Algebra.Order.Monoid.Prod
-import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Cast.SetInterval
-import Mathlib.LinearAlgebra.FreeModule.PID
-import Mathlib.RingTheory.Finiteness.Basic
-import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.LinearAlgebra.Basis.Order
 
 /-!
@@ -54,7 +50,7 @@ This file establishes two forms of Gordan's lemma for finitely generated additiv
 * `AddSubmonoid.fg_iInf_comap` and `AddSubmonoid.fg_iInf_comap_nonneg`: the same for finitely many
   homomorphisms at once, and for the solutions of finitely many integral linear inequalities on a
   finitely generated commutative monoid.
-* `Submonoid.exists_fg_forall_nonneg`: for a homomorphism from a group to a finitely generated
+* `MonoidHom.exists_fg_forall_nonneg`: for a homomorphism from a group to a finitely generated
   abelian group, the elements whose image satisfies finitely many integral linear inequalities have
   the same image as a finitely generated submonoid of them.
 * `Submonoid.exists_finset_inclusion_mul` and `AddSubmonoid.exists_finset_inclusion_add`:
@@ -138,15 +134,12 @@ theorem Submonoid.FG.exists_fg_map_eq_of_le_mrange {M N : Type*} [Monoid M] [Mon
 abelian group, and let `P` be the submonoid of `Z` cut out by finitely many integral linear
 inequalities on `v z`. There is a finitely generated submonoid of `P` with the same image
 in `A` as `P`. -/
-theorem Submonoid.exists_fg_forall_nonneg {Z A κ : Type*} [Group Z] [AddCommGroup A]
+theorem MonoidHom.exists_fg_forall_nonneg {Z A κ : Type*} [Group Z] [AddCommGroup A]
     [AddGroup.FG A] [Finite κ] (v : Z →* Multiplicative A) (f : κ → A →+ ℤ) :
     ∃ S : Submonoid Z, S.FG ∧ (∀ s ∈ S, ∀ k, 0 ≤ f k (v s).toAdd) ∧
       ∀ z, (∀ k, 0 ≤ f k (v z).toAdd) → ∃ s ∈ S, v s = v z := by
   let B : AddSubgroup A := v.range.toAddSubgroup'
-  have : Module.Finite ℤ A := Module.Finite.iff_addGroup_fg.2 inferInstance
-  have : IsNoetherian ℤ A := isNoetherian_of_isNoetherianRing_of_finite ℤ A
-  have : AddMonoid.FG B := AddGroup.fg_iff_addMonoid_fg.1 <| Module.Finite.iff_addGroup_fg.1
-    (Module.Finite.of_fg (IsNoetherian.noetherian (AddSubgroup.toIntSubmodule B)))
+  have : AddMonoid.FG B := AddGroup.fg_iff_addMonoid_fg.1 inferInstance
   have hP := (AddSubmonoid.fg_iInf_comap_nonneg fun k ↦ (f k).comp B.subtype).map B.subtype
   obtain ⟨S, hS, hSP⟩ := ((AddSubmonoid.fg_iff_mul_fg _).1 hP).exists_fg_map_eq_of_le_mrange
     (f := v) (by rintro x ⟨⟨_, z, hz⟩, -, rfl⟩; exact ⟨z, hz⟩)
@@ -156,7 +149,8 @@ theorem Submonoid.exists_fg_forall_nonneg {Z A κ : Type*} [Group Z] [AddCommGro
     rw [h]
     constructor
     · rintro ⟨w, hw, h⟩ k
-      exact (show w.val = (v z).toAdd from h) ▸ AddSubmonoid.mem_iInf.1 hw k
+      rw [← h]
+      exact AddSubmonoid.mem_iInf.1 hw k
     · exact fun h ↦ ⟨⟨(v z).toAdd, z, rfl⟩, AddSubmonoid.mem_iInf.2 h, rfl⟩
   exact ⟨S, hS, fun s hs ↦ (key s).1 ⟨s, hs, rfl⟩, fun z ↦ (key z).2⟩
 

@@ -13,11 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus
-import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
-import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
-import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
-import TauCeti.Algebra.Coalgebra.BaseChange
 
 /-!
 # The Cartan decomposition if the centralizer of the cocharacter is a torus
@@ -47,7 +43,6 @@ closed subgroup `Z(λ)` of `G`. The third follows by the Cartan decomposition
 
 ## Main results
 
-* `TauCeti.Cocharacter.isMulCommutative_levi`: the groups of points of `Z(λ)` are commutative.
 * `TauCeti.Cocharacter.positiveSubmonoid_range_le_positiveSubmonoid_map_congruenceSubgroup`
 * `TauCeti.Cocharacter.exists_fg_le_positiveSubmonoid_range`
 * `TauCeti.Cocharacter.exists_fg_range_mul_map_mul_range_eq_univ`: the Cartan decomposition with a
@@ -69,96 +64,21 @@ universe u
 
 namespace TauCeti
 
-/-- Let `D → G` be a homomorphism of affine groups, such that the coordinate algebra of `D_S` is
-spanned by group-like elements. Then `D_S` is the diagonalizable group of an abstract group `X`. -/
-private theorem exists_bialgHom_monoidAlgebra {R S H Q : Type u} [CommRing R] [CommRing S]
-    [IsDomain S] [Algebra R S] [CommRing H] [HopfAlgebra R H] [CommRing Q] [HopfAlgebra R Q]
-    [Module.Flat R Q] (q : H →ₐc[R] Q)
-    (hQ : Subcoalgebra.groupLikeSetSpan (R := S) (C := S ⊗[R] Q) Set.univ = ⊤) :
-    ∃ (X : Type u) (_ : CommGroup X) (π : S ⊗[R] H →ₐc[S] MonoidAlgebra S X),
-      ∀ {L : Type u} [CommRing L] [Algebra R L] [Algebra S L]
-        [IsScalarTower R S L] (g : WithConv (Q →ₐ[R] L)),
-          AlgHom.baseChangePointsMulEquiv (K := S) (BialgHom.mapDomain q g) ∈
-            (BialgHom.mapDomain π).range := by
-  let e := GroupLike.evaluationBialgEquiv S (S ⊗[R] Q)
-    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 hQ)
-  let p := Bialgebra.TensorProduct.map (BialgHom.id S S) q
-  refine ⟨_, GroupLike.instCommGroup, e.symm.toBialgHom.comp p, fun g ↦
-    ⟨BialgHom.mapDomain e.toBialgHom (AlgHom.baseChangePointsMulEquiv g), ?_⟩⟩
-  refine WithConv.ofConv_injective (Algebra.TensorProduct.ext' fun a h ↦ ?_)
-  simp [p]
-
-variable {R : Type u} [CommRing R]
-
-/-- The fibres of a torus over `R` are tori, not only the geometric ones. -/
-private theorem torus_baseChange {Q : FiniteTypeCommHopfAlgCat.{u, u} R}
-    (hQ : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R Q) (k : Type u)
-    [Field k] [Algebra R k] :
-    torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.baseChange (K := k) Q) :=
-  torusCommHopfAlgProperty.of_baseChange k (AlgebraicClosure k) _ <|
-    (torusCommHopfAlgProperty_iff_split _ _).1 <|
-      (hQ.baseChange k).geometricFiber (AlgebraicClosure k)
-
-variable [IsDomain R]
+variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] (K : Type u) [Field K]
+  [Algebra R K] [IsFractionRing R K]
 
 namespace Cocharacter
 
-variable {H : Type u} [CommRing H] [HopfAlgebra R H] [Algebra.FiniteType R H]
-  {l : H →ₐc[R] LaurentPolynomial R}
-
-omit [IsDomain R] in
-/-- The coordinate algebra of `Z(λ)` is flat if `Z(λ)` is a torus over `R`. -/
-private theorem flat_levi
-    (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R
-      (.quotient (.of R H) (leviDefiningHopfIdeal l))) :
-    Module.Flat R (H ⧸ (leviDefiningHopfIdeal l).toIdeal) :=
-  have := hT.smooth
-  inferInstanceAs (Module.Flat R
-    (FiniteTypeCommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)))
-
-/-- If the centralizer `Z(λ)` of a cocharacter `λ` is a torus over an integral domain `R`, then its
-groups of points are commutative. -/
-theorem isMulCommutative_levi
-    (hT : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R
-      (.quotient (.of R H) (leviDefiningHopfIdeal l)))
-    (A : Type u) [CommRing A] [Algebra R A] : IsMulCommutative (levi A l) := by
-  have := flat_levi hT
-  have : Coalgebra.IsCocomm (FractionRing R)
-      (FractionRing R ⊗[R] (H ⧸ (leviDefiningHopfIdeal l).toIdeal)) :=
-    torusCommHopfAlgProperty.isCocomm _ _ (torus_baseChange hT (FractionRing R))
-  have : Coalgebra.IsCocomm R (H ⧸ (leviDefiningHopfIdeal l).toIdeal) :=
-    Coalgebra.IsCocomm.of_baseChange_of_flat (K := FractionRing R)
-  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R A)]
-  exact CommHopfAlgCat.instIsMulCommutativeQuotientPointsSubgroup (.of R H)
-    (leviDefiningHopfIdeal l) (CommAlgCat.of R A)
-
-end Cocharacter
-
-variable [IsDiscreteValuationRing R] (K : Type u) [Field K] [Algebra R K]
-  [IsFractionRing R K]
-
-/-- A torus over `R` has a coordinate algebra which is spanned by group-like elements over a finite
-extension of `R`. -/
-private theorem exists_groupLikeSetSpan_eq_top {Q : FiniteTypeCommHopfAlgCat.{u, u} R}
-    (hQ : smoothFiberwiseCommHopfAlgPropertyOver torusCommHopfAlgProperty R Q) :
-    ∃ E : FiniteDVRExtension R K, Subcoalgebra.groupLikeSetSpan (R := E.localRing)
-      (C := E.localRing ⊗[R] Q) Set.univ = ⊤ := by
-  have hK := torus_baseChange hQ K
-  obtain ⟨E, hE⟩ := hK.exists_finiteDVRExtension_split R
-  let 𝒯 : IntegralModel.SmoothModel R K (FiniteTypeCommHopfAlgCat.baseChange (K := K) Q) :=
-    ⟨Q, hQ.smooth, CategoryTheory.Iso.refl _⟩
-  have h𝒯 : 𝒯.IsReductive :=
-    𝒯.isReductive_iff.2 ⟨hK.reductive, (torus_baseChange hQ (ResidueField R)).reductive⟩
-  exact ⟨E, h𝒯.groupLikeSetSpan_localRing_eq_top E hE⟩
-
-namespace Cocharacter
-
-variable {H : Type u} [CommRing H] [HopfAlgebra R H] [Algebra.FiniteType R H]
+variable {H : Type u} [CommRing H] [HopfAlgebra R H]
   {l : H →ₐc[R] LaurentPolynomial R}
 
 /-- The map `G(R) → G(K)`. -/
 local notation "ι" =>
   (AlgHom.mapValue (Algebra.ofId R K) : WithConv (H →ₐ[R] R) →* WithConv (H →ₐ[R] K))
+
+section FiniteType
+
+variable [Algebra.FiniteType R H]
 
 /-- If `Z(λ)` is a torus over `R`, then it becomes diagonalizable over a finite extension of `R`. -/
 private theorem exists_extension
@@ -169,15 +89,23 @@ private theorem exists_extension
       ∀ z ∈ levi K l, AlgHom.baseChangePointsMulEquiv (K := E.localRing)
         (AlgHom.mapValue (IsScalarTower.toAlgHom R K E.extensionField) z) ∈
           (BialgHom.mapDomain π).range := by
-  have := flat_levi hT
-  obtain ⟨E, hE⟩ := exists_groupLikeSetSpan_eq_top K hT
-  obtain ⟨X, _, π, h⟩ := exists_bialgHom_monoidAlgebra
-    (Bialgebra.Quotient.mkBialgHom (R := R) (leviDefiningHopfIdeal l).toIdeal) hE
-  refine ⟨E, X, _, π, fun z hz ↦ ?_⟩
+  -- The coordinate algebra of the closed subgroup `Z(λ)` is the quotient of `H` by its ideal.
+  have : Algebra.Smooth R (H ⧸ (leviDefiningHopfIdeal l).toIdeal) := hT.smooth
+  obtain ⟨E, hE⟩ := hT.exists_finiteDVRExtension_split K
+  let q := Bialgebra.Quotient.mkBialgHom (R := R) (leviDefiningHopfIdeal l).toIdeal
+  let e := GroupLike.evaluationBialgEquiv E.localRing
+    (E.localRing ⊗[R] (H ⧸ (leviDefiningHopfIdeal l).toIdeal))
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 hE)
+  refine ⟨E, _, GroupLike.instCommGroup,
+    e.symm.toBialgHom.comp (Bialgebra.TensorProduct.map (.id _ _) q), fun z hz ↦ ?_⟩
+  -- A point of `Z(λ)` is a point `w` of the quotient. It is transported to `D(X)` along `e`.
   obtain ⟨w, rfl⟩ := (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).2
     ((BialgHom.mem_levi_iff_toIdeal_le_ker l z).1 hz)
-  rw [← BialgHom.mapDomain_mapValue_apply]
-  exact h _
+  rw [← BialgHom.mapDomain_mapValue_apply, BialgHom.baseChangePointsMulEquiv_mapDomain]
+  refine ⟨e.mapDomainMulEquiv (AlgHom.baseChangePointsMulEquiv
+    (AlgHom.mapValue (IsScalarTower.toAlgHom R K E.extensionField) w)), ?_⟩
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← BialgEquiv.mapDomainMulEquiv_symm_apply,
+    MulEquiv.symm_apply_apply]
 
 /-- Let the centralizer `Z(λ)` of `λ` be a torus over `R`, and let `N` and `N'` be subgroups of
 `G(K)`. The elements of `Z(λ)(K)` that are positive for `G(R)` are positive for every congruence
@@ -208,6 +136,8 @@ theorem exists_fg_le_positiveSubmonoid_range
   refine BialgHom.exists_fg_le_positiveSubmonoid_range hπ ?_ ?_
   · simpa using BialgHom.range_subtype_levi_le_normalizer_unipotent (A := K) l
   · simpa using BialgHom.range_subtype_levi_le_normalizer_unipotent_oppositeCocharacter (A := K) l
+
+end FiniteType
 
 variable [HenselianLocalRing R] [Finite (ResidueField R)]
   [ConnectedSpace (PrimeSpectrum (ResidueField R ⊗[R] H))]
