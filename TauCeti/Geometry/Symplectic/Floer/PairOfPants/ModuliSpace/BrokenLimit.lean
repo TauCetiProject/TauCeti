@@ -188,21 +188,6 @@ section Family
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] {K : P → ℂ → M → ℂ →L[ℝ] ℝ}
   {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {O C : Set P}
 
-omit [T2Space M] [CompactSpace M] [I.Boundaryless] in
-/-- The Hamiltonian vector fields of a smooth family of perturbations on `S × M`, evaluated at a
-tangent vector `w` of the plane, are smooth in the charts of `M`. -/
-private theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_family (hω : ω.IsNondegenerate)
-    (hK : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
-      ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
-        (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x))
-    (w : ℂ) (α : M) : ContDiffOn ℝ (⊤ : ℕ∞) (ω.hamiltonianVectorFieldInChartAt α
-      (uncurry fun p z x ↦ K p (equivRealProdCLM.symm z) x w))
-      ((O ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
-  hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
-    (U := O ×ˢ thricePuncturedSphereReal) (fun r hr x ↦ by
-      simpa only [uncurry_def] using (contMDiffAt_prod_prod_modelWithCornersSelf_iff.1
-        (hK r.1 hr.1 r.2 hr.2 x w)).of_le (by simp)) α
-
 omit [T2Space M] [I.Boundaryless] in
 /-- A smooth family of Floer data on `S × M`, for a closed manifold `M`, is uniformly tame over the
 compact sets of parameters and points of `S`, and the Hamiltonian vector fields of the perturbations
@@ -313,7 +298,8 @@ theorem exists_pos_forall_exists_strictMono_levels_isFloerPairOfPants_family
               u (φ p.1) (positiveEndChart q (p.2 + (s q i p.1, 0)))) (atTop ×ˢ 𝓝 z)
               (𝓝 (w q i z))) := by
   obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
-  have hX := contDiffOn_hamiltonianVectorFieldInChartAt_of_family hω hK
+  have hX := hω.contDiffOn_hamiltonianVectorFieldInChartAt_of_family (n := ⊤)
+    fun p hp z hz x v ↦ (hK p hp z hz x v).of_le (by simp)
   have hbd {C' : Set P} {D : Set (ℝ × ℝ)} (hC' : IsCompact C') (hD : IsCompact D) :=
     exists_uniform_bounds_of_isCompact hω hX hJ hJt (he.of_le (by simp)) hC' hD
   have hJ' {p} (hp : p ∈ C) (α : M) := contDiffOn_almostComplexInChartAt_of_uncurry (hJ α)

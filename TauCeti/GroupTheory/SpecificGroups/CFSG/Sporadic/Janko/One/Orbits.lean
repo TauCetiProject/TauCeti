@@ -8,9 +8,9 @@ module
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Janko.One.PermutationModel
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
 public import Mathlib.GroupTheory.GroupAction.Transitive
-import TauCeti.GroupTheory.Perm.InvariantRelation
+import TauCeti.GroupTheory.Perm.Table.BinaryWord
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
 import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Nat.Bits
 
 /-!
 # Basic orbits and a base of the first Janko model
@@ -24,12 +24,18 @@ orbit of length six containing `2`, and only the identity fixes all three points
 Explicit words in the ATLAS generators witness the orbit lower bounds. For the second upper
 bound, a binary relation is checked to be invariant under both generators, hence under their
 closure. Its row at `0` contains exactly the 110 points reached by the second set of words.
-Common-neighbor counts in this relation force the two-point stabilizer to fix `242`, bounding
-the third orbit by six points. For an element fixing `0, 1, 2`, four common-neighbor counts
-and the relation pattern first force `59` to be fixed and then distinguish every point.
-The relation, counts and words are finite proof data; neither the group order nor the orbit
-computation is assumed. All finite checks are performed in the Lean kernel. The orbit proofs
-follow the same method as `TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Orbits`.
+An element fixing some points preserves the relations to these points and the numbers of related
+points in the sets which these relations cut out (`TauCeti.bitRowCell`). These numbers, modulo `4`,
+force the two-point stabilizer to fix `242`, bounding the third orbit by six points. An element
+fixing `0, 1, 2` fixes twelve points whose rows tell all the points apart, so it is the identity.
+
+The words are evaluated through the tables of the inverse generators
+(`Equiv.Perm.binaryWord_apply_eq_iff`), and the generators act on the rows of the relation, kept as
+bit masks, as networks of delta swaps (`Nat.benesDeltaSwaps`). The relation, networks and words are
+finite proof data; neither the group order nor the orbit computation is assumed. All finite checks
+are performed in the Lean kernel. The proofs for the first two basic orbits, by words for the lower
+bound and an invariant relation for the upper bound, follow the same method as
+`TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSims.Orbits`.
 
 ## References
 
@@ -38,6 +44,8 @@ follow the same method as `TauCeti.GroupTheory.SpecificGroups.Sporadic.HigmanSim
   <https://brauer.maths.qmul.ac.uk/Atlas/v3/permrep/J1G1-p266B0>.
 * Á. Seress, *Permutation Group Algorithms*, Cambridge Tracts in Mathematics 152,
   Cambridge University Press, 2003, §4.1.
+* D. E. Knuth, *The Art of Computer Programming*, Volume 4A, Addison-Wesley, 2011, §7.1.3
+  (permutation networks).
 -/
 
 public section
@@ -47,17 +55,6 @@ namespace TauCeti.Sporadic.J1
 open MulAction
 
 /-! ### Reachability in the ATLAS generators -/
-
--- The low bits, after deleting a final true sentinel, list the letters of a word.
--- A false bit denotes a and a true bit denotes b; the last letter acts first.
-private def wordValue (w : ℕ) : Equiv.Perm (Fin 266) :=
-  (w.bits.dropLast.map fun bit => if bit then b else a).prod
-
-private theorem wordValue_mem (w : ℕ) : wordValue w ∈ J1 := by
-  apply J1.list_prod_mem
-  simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-  intro bit _
-  split <;> simp
 
 -- Encoded breadth-first paths from 0.
 private def orbitWords : Fin 266 → ℕ := fun i =>
@@ -101,13 +98,14 @@ private def orbitWords : Fin 266 → ℕ := fun i =>
        28683115, 22730155]] :
       Fin 19 → Fin 14 → ℕ) ⟨i.val / 14, by omega⟩ ⟨i.val % 14, by omega⟩
 
-private theorem orbitWords_apply : ∀ x, wordValue (orbitWords x) 0 = x := by
+private theorem orbitWords_apply : ∀ x, binaryWord a b (orbitWords x) 0 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 /-- The exact ATLAS first Janko model is transitive on its 266 points. -/
 instance : IsPretransitive J1 (Fin 266) :=
   (isPretransitive_iff_base (0 : Fin 266)).mpr fun x =>
-    ⟨⟨wordValue (orbitWords x), wordValue_mem _⟩, orbitWords_apply x⟩
+    ⟨⟨binaryWord a b (orbitWords x), binaryWord_mem a_mem b_mem _⟩, orbitWords_apply x⟩
 
 /-- The point sequence `0, 1, 2, …` (modulo 266) used for the first Janko stabilizer chain.
 The first three points are the prescribed points for the order calculation. -/
@@ -407,27 +405,99 @@ private def relationRows : Fin 266 → ℕ := fun i =>
 
 private def related (x y : Fin 266) : Bool := (relationRows x).testBit y.val
 
-private theorem related_a : ∀ x y, related (a x) (a y) = related x y := by
+/- The rows of the relation as a function on `ℕ`. The generators act on them, as bit masks, by
+networks of delta swaps. How the networks were found is not checked. That they act as the
+generators, on the bits of the points and on the rows, is checked in `testBit_row_apply_apply`. -/
+private def row (x : ℕ) : ℕ := relationRows (Fin.ofNat 266 x)
+
+private theorem related_eq (x y : Fin 266) : related x y = (row x).testBit y := by
+  rw [related, row, Fin.ofNat_val_eq_self]
+
+private theorem row_lt : ∀ x : Fin 266, row x < 2 ^ 266 := by
   decide +kernel
 
-private theorem related_b : ∀ x y, related (b x) (b y) = related x y := by
-  decide +kernel
+/- The masks of the first nine of the 17 delta swaps that permute the bits of a bit mask as the
+generator `a` permutes the points, as fields of width `512` of a number
+that is written in base `2 ^ 368`. -/
+private def swapMasksALow : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x00000000000000000000000000000000000000400000000004000000000000000000000040000402000000200020,
+     0x0000000000000000000000003616124b30b026bb776297801aed0140000000000000000000000000000000000000,
+     0x000000cf646e4d2c7188000000000000000000000000000000000000000000400000000004000000000000000000,
+     0x000000000000000000000000000000000000000000404000000000000000000068ab7d1326b7a6f0000000000000,
+     0x00000402040000000000a05391e4000000000c3f1a980000000010001f14000000008a851c900000000000000000,
+     0x00002d46000088240000545000002696000023000000000000000000000000000000000000000000000000000000,
+     0x009000000000000000000000000000000000000000000000000000000000000000940000c66000003f3800002ec4,
+     0x0000000000000000000000000010000c008a00900040004a0094005800ec00a8005e00b4009400bc003800d80068,
+     0x08020402000c0002040208000c020800000802000000000404000400040000000000000000000000000000000000,
+     0x0000000000000222000200000000000000000000000000000000000000000000000000000000000004080806020c,
+     0x00000000000000000000000000000000000000000000000000200200002000000000002200220202200200002002,
+     0x00000000000041405450151101451544404105140104141151054551410014100004414455414111000000000000,
+     0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
+
+/- The masks of the last eight delta swaps for the generator `a`. -/
+private def swapMasksAHigh : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x00000000000000000000100200211321122121102303021330011302002000301211333233023230132203133201,
+     0x0603090c0d0f040f0f080c0c0b00070f0d000f040a040b09040f0f03000000000000000000000000000000000000,
+     0x00bc003900d80068008600000000000000000000000000000000000000000000000000000000040c080606010502,
+     0x00000000000000000000000000000000000000000010000c008900220021008b003e001800ad00b1005e004b009e,
+     0x0000000000b4000039df0000dcf90000660b00006cc7000088240000545100002696000023140000000000000000,
+     0x243d8af90000000010009f14000000008a851c900000000000000000000000000000000000000000000000000000,
+     0x7188000000000000000000000000000000000000000000000000000000000402040000000000a053909400000000,
+     0x00000000000000000000000000404000000000000000000060bb7dd366b7a7f0000000000000000000cf646e4d2c,
+     0x00000000000000000000000000003616124b30b026bb776297801aed054000000000000000000000000000000000,
+     0x00004000040200000020002000000000000000000000000000000000000000000040000000000400000000000000,
+     0x00000000000000000000000000000000000000000000000000000000000000400000000004000000000000000000,
+     0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
+
+/- The masks of the first nine delta swaps for the generator `b`. -/
+private def swapMasksBLow : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x0000000000000000000000000000c200001042000004010080020020000068200004000400004100000000000400,
+     0x000000000000000000000000bf09f83d7bcd22fc0810f1e59b61a23a000000000000000000000000000000000000,
+     0x00001bc5e61ef432273a000000000000000000000000000000008a00001002000004000080020020012000000000,
+     0x48000000400000000000000000000000e2208014020406800000000000000000d7d760c5e6018566000000000000,
+     0x00008004001a00000000aebf46fc00000000af4a040200000000bdc17da600000000b9c1a7880000000000000000,
+     0x00006e380000e0a800001074000054160000a6840000000000000000000000000900000000000000400080000000,
+     0x00bc000000000000000000000000000048000000000000004000000021340000822000000a340000f1d800002bf2,
+     0x000000000000008400140028000000f400e000160026008000ca0074007e008000f0004000b8009200b000140010,
+     0x06000c04060c000404080802080a0000080a080404040802080a04000c0000000000000000000000000000000040,
+     0x00000220220222020202202000000000000000000000000000000000000000000000080804000204000006080404,
+     0x00000000000000000220000000000000000002000020000020000000000220202000020022020020002220020002,
+     0x04000140000040015005054140411404544014141140001145145101001104104101141151011111000000000000,
+     0x00000000000000000000000000000000000000000000000000000000000000000000000001400000000000000404]
+
+/- The masks of the last eight delta swaps for the generator `b`. -/
+private def swapMasksBHigh : ℕ :=
+  Nat.ofDigits (2 ^ 368)
+    [0x00000000020012000220000030023030023033020012213001111232133011132022301000230210222012021230,
+     0x0c000f070b070e0d0f030a0702010203000307040c0b0a050e000f08000000000000000000000000000002200000,
+     0x009d00b4000100010030000000000000000000000000000000000000000000000c0800000206000000080409060c,
+     0x0000000000000040000000000000000000140028000000f400ba003d007600940063002f0046004100cb004200c0,
+     0x2134000082200000561c0000a21400002c90000066a40000c83000005c3e0000c9b6000094d60000000000000000,
+     0x34fb4d7a000000008d8917ce00000000b1ec55c80000000000000000000000000000490000000000000040000000,
+     0x2fc1000000000000000000000000490000000000000040008000000000008204000e00000000ba7691f000000000,
+     0x0000000000000000e2208014020406800000000000000000514b2afce1e29a9900000000000000001b9faf13c031,
+     0x0000000000000000000000000000aedcfd15c35ca9d41a21a1e127b7e82000000000000000004800000040000000,
+     0x000400004100000000000400000000000000000000000000000000008a0000100200000400008002002001200000,
+     0x0000000000000000000000000000000000000000000000000000c200001042000004010080020020000068200004,
+     0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000]
+
+/- The networks of delta swaps for the generators. -/
+private def networkA : List (ℕ × ℕ) := Nat.benesDeltaSwaps 9 swapMasksALow swapMasksAHigh
+
+private def networkB : List (ℕ × ℕ) := Nat.benesDeltaSwaps 9 swapMasksBLow swapMasksBHigh
+
+private theorem testBit_row_apply_apply {g : Equiv.Perm (Fin 266)} (hg : g ∈ J1)
+    (x y : Fin 266) : (row (g x)).testBit (g y) = (row x).testBit y := by
+  rw [J1_def] at hg
+  exact testBit_bitRow_apply_apply_of_mem_closure_pair (la := networkA) (lb := networkB) row_lt
+    (by decide +kernel) (by decide +kernel) hg x y
 
 private theorem related_apply {g : Equiv.Perm (Fin 266)} (hg : g ∈ J1) :
     ∀ x y, related (g x) (g y) = related x y := by
-  rw [J1_def] at hg
-  induction hg using Subgroup.closure_induction with
-  | mem g hg =>
-    rcases hg with rfl | rfl
-    · exact related_a
-    · exact related_b
-  | one => simp
-  | mul g h _ _ hg hh =>
-    intro x y
-    rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hg, hh]
-  | inv g _ hg =>
-    intro x y
-    simpa using (hg (g⁻¹ x) (g⁻¹ y)).symm
+  simpa only [related_eq] using testBit_row_apply_apply hg
 
 private def suborbit : Finset (Fin 266) :=
   {1, 2, 4, 6, 9, 12, 13, 14, 17, 19, 21, 24, 27, 29, 31, 32, 34, 37, 39, 41, 42, 45, 49, 51,
@@ -487,7 +557,8 @@ private def stabilizerWords : Fin 266 → ℕ := fun i =>
       Fin 19 → Fin 14 → ℕ) ⟨i.val / 14, by omega⟩ ⟨i.val % 14, by omega⟩
 
 private theorem stabilizerWords_apply : ∀ x ∈ suborbit,
-    wordValue (stabilizerWords x) 0 = 0 ∧ wordValue (stabilizerWords x) 1 = x := by
+    binaryWord a b (stabilizerWords x) 0 = 0 ∧ binaryWord a b (stabilizerWords x) 1 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 /-- The complete orbit of `1` under the stabilizer of `0` in the ATLAS model. -/
@@ -512,7 +583,7 @@ theorem orbit_stabilizerChain_one :
   · intro hx
     obtain ⟨h0, h1⟩ := stabilizerWords_apply x hx
     exact mem_orbit_iff.mpr
-      ⟨⟨wordValue (stabilizerWords x), wordValue_mem _, mem_stabilizer_iff.mpr h0⟩, h1⟩
+      ⟨⟨_, binaryWord_mem a_mem b_mem (stabilizerWords x), mem_stabilizer_iff.mpr h0⟩, h1⟩
 
 /-- The second basic orbit along `0, 1` has length 110, strictly less than 265. -/
 @[simp]
@@ -532,112 +603,27 @@ theorem card_eq_29260_mul_card_stabilizerChain :
     Nat.reduceMul] using
     (J1.prod_ncard_orbit_mul_card_stabilizerChain pointSequence 2).symm
 
-/-! ### Common-neighbor counts and rigidity -/
+/-! ### Rigidity -/
 
--- Four counts, in base 64, for the anchor lists [0,1], [0,2], [1,2], [0,1,2].
--- The table is only an evaluation shortcut; commonCounts_eq checks every entry against
--- the actual finite set of common neighbors.
-private def commonCountsCode (x : Fin 266) : ℕ :=
-  ((#[
-    #[4529005, 4641901, 4643665, 1643730, 1651983, 1913940, 2442644,
-      1922067, 2442576, 2167892, 1905810, 1385681, 1643668, 2176275],
-    #[1381460, 2184336, 2180372, 1651857, 2180050, 2692312, 1905745,
-      1905555, 2184533, 1381452, 1373457, 2442387, 1643792, 2176084],
-    #[2963033, 1647699, 1377361, 2180367, 1389521, 1639568, 1914065,
-      1389586, 1643730, 2442516, 1647764, 2180177, 1918096, 1385551],
-    #[2442643, 2172500, 1905746, 1643795, 2700817, 1389585, 1373329,
-      1131791, 2163987, 1643665, 1373266, 2176148, 1643412, 2442835],
-    #[2720846, 1905939, 1918161, 2700499, 1381330, 2172175, 2438425,
-      1381456, 1373073, 1381456, 2696530, 1393745, 2987225, 1655954],
-    #[1918095, 1655886, 1647697, 2172178, 1909780, 2438293, 1914003,
-      2725017, 1647890, 1377427, 2725458, 1381519, 1918161, 1909971],
-    #[1655951, 1389647, 1647700, 1377234, 1909905, 2442644, 1655763,
-      1643791, 1914004, 1373396, 2172052, 1643794, 1381522, 2450708],
-    #[1938516, 2696341, 2180307, 2438418, 2180249, 1369167, 2434387,
-      1381393, 861073, 1901842, 2688601, 1909842, 2725456, 1905939],
-    #[1913940, 1635412, 2159892, 1631505, 1909841, 1381584, 1385425,
-      2171925, 1913934, 2176210, 1639631, 1381583, 1369169, 2172179],
-    #[1647632, 1918036, 2446546, 2426133, 1385554, 1381460, 1901781,
-      2172114, 1635539, 1905940, 2442518, 1393619, 1909906, 1938703],
-    #[1914003, 2438420, 1381394, 857230, 1893585, 1385552, 2172051,
-      2180306, 2446356, 1917913, 1373393, 1635602, 2180372, 2725076],
-    #[2720851, 2180242, 1918161, 1651664, 1119379, 1647572, 2442518,
-      2450708, 1905745, 1914066, 1914065, 1905745, 1651919, 1360977],
-    #[844882, 2442515, 1897746, 2442516, 2438422, 1651796, 2708626,
-      1656017, 2176020, 1914192, 1898068, 1909716, 1918545, 1651667],
-    #[2704979, 1377552, 2462932, 1377425, 2696793, 1381332, 1385617,
-      1381523, 1905875, 1635540, 1377363, 1111316, 1913940, 1647699],
-    #[1639442, 1381331, 1655825, 2200850, 2176146, 2442451, 1655890,
-      2450644, 1910035, 2438356, 1381649, 1381649, 2164050, 1639508],
-    #[1393743, 2180372, 1655953, 1131476, 1377361, 2168083, 2180305,
-      1389839, 1385680, 1913939, 2434260, 1381137, 1651857, 2176212],
-    #[1127506, 1918225, 1909971, 1381265, 1393680, 2462995, 1123537,
-      2700569, 1393745, 1905939, 2180052, 1385487, 1377300, 1914066],
-    #[1381454, 2680337, 1373267, 1381326, 2691992, 1905945, 2172115,
-      2724889, 2438740, 1913939, 2438419, 2442452, 2442457, 2987603],
-    #[1381393, 2159764, 1389650, 1643602, 2168081, 1635347, 2176147,
-      1905875, 1918162, 1905809, 2180304, 1373328, 1655761, 1647889]
-  ] : Array (Array ℕ)).getD (x.val / 14) #[]).getD (x.val % 14) 0
-
-private def commonCounts (x : Fin 266) (j : Fin 4) : ℕ :=
-  commonCountsCode x / 64 ^ j.val % 64
-
-private theorem commonCounts_eq : ∀ (x : Fin 266) (j : Fin 4),
-    commonCounts x j = commonNeighborCount related (![[0, 1], [0, 2], [1, 2], [0, 1, 2]] j) x := by
+/- The point `242` is told apart from all the other points by its relation to `0` and `1` and its
+numbers of related points, modulo `4`, in the sets that the relations to `0` and `1` cut out. -/
+private theorem bitRowCell_242 :
+    bitRowCell row 2 ([0, 1] : List (Fin 266)) 242 = 2 ^ 242 := by
   decide +kernel
-
-private theorem commonCounts_zero_apply {g : Equiv.Perm (Fin 266)} (hg : g ∈ J1)
-    (h0 : g 0 = 0) (h1 : g 1 = 1) (x : Fin 266) :
-    commonCounts (g x) 0 = commonCounts x 0 := by
-  simp only [commonCounts_eq, Matrix.cons_val_zero]
-  exact commonNeighborCount_apply (related_apply hg) (by simp_all) x
 
 private theorem fixed242 {g : Equiv.Perm (Fin 266)} (hg : g ∈ J1)
-    (h0 : g 0 = 0) (h1 : g 1 = 1) : g 242 = 242 := by
-  have unique : ∀ x : Fin 266, related 0 x = related 0 242 →
-      related 1 x = related 1 242 → commonCounts x 0 = commonCounts 242 0 → x = 242 := by
-    decide +kernel
-  apply unique
-  · simpa only [h0] using related_apply hg 0 242
-  · simpa only [h1] using related_apply hg 1 242
-  · exact commonCounts_zero_apply hg h0 h1 242
+    (h0 : g 0 = 0) (h1 : g 1 = 1) : g 242 = 242 :=
+  apply_eq_of_bitRowCell_eq_two_pow (testBit_row_apply_apply hg) (by simp [h0, h1]) bitRowCell_242
 
--- The relation pattern and four common-neighbor counts distinguish 59; adding
--- relatedness to this newly fixed anchor then distinguishes every point.
-private def signature (x : Fin 266) : Bool × Bool × Bool × ℕ × ℕ × ℕ × ℕ :=
-  (related 0 x, related 1 x, related 2 x,
-    commonCounts x 0, commonCounts x 1, commonCounts x 2, commonCounts x 3)
+/- Points whose rows tell all the points apart. Each of them is told apart from all the other points
+by its relation to `0, 1, 2` and its numbers of related points, modulo `4`, in the sets that these
+relations cut out, so an element fixing `0, 1, 2` fixes it. -/
+private def fixedPts : List (Fin 266) := [0, 1, 2, 4, 6, 8, 59, 109, 133, 13, 47, 7]
 
-private theorem signature_apply {g : Equiv.Perm (Fin 266)} (hg : g ∈ J1)
-    (h0 : g 0 = 0) (h1 : g 1 = 1) (h2 : g 2 = 2) (x : Fin 266) :
-    signature (g x) = signature x := by
-  have hc (j : Fin 4) : commonCounts (g x) j = commonCounts x j := by
-    rw [commonCounts_eq, commonCounts_eq]
-    apply commonNeighborCount_apply (related_apply hg)
-    fin_cases j <;> simp_all
-  have hr0 := related_apply hg 0 x
-  have hr1 := related_apply hg 1 x
-  have hr2 := related_apply hg 2 x
-  simp only [h0] at hr0
-  simp only [h1] at hr1
-  simp only [h2] at hr2
-  simp only [signature, hr0, hr1, hr2, hc]
-
-private theorem signature_unique59 : ∀ x, signature x = signature 59 → x = 59 := by
-  simp only [signature, Prod.mk.injEq]
-  decide +kernel
-
-private theorem signature_injective :
-    Function.Injective (fun x : Fin 266 => (signature x, related 59 x)) := by
-  unfold Function.Injective
-  intro x
-  -- Split the check into blocks of 38 points to limit the memory of each kernel check. Each
-  -- block still compares its points with all 266 candidates.
-  have hi : x.val / 38 < 7 := by omega
-  generalize h : x.val / 38 = i at hi
-  revert x
-  simp only [signature, Prod.mk.injEq]
-  interval_cases i <;> decide +kernel
+private theorem eq_one_of_fix_three {g : Equiv.Perm (Fin 266)} (hg : g ∈ J1)
+    (h0 : g 0 = 0) (h1 : g 1 = 1) (h2 : g 2 = 2) : g = 1 :=
+  eq_one_of_bitRowCell_of_bitPlanesCell (row := row) (k := 2) (B := [0, 1, 2]) (F := fixedPts)
+    (testBit_row_apply_apply hg) (by simp [h0, h1, h2]) (by decide +kernel) (by decide +kernel)
 
 /-- The points `0, 1, 2` form a base of the ATLAS first Janko model. -/
 theorem stabilizerChain_three_eq_bot : J1.stabilizerChain pointSequence 3 = ⊥ := by
@@ -647,19 +633,15 @@ theorem stabilizerChain_three_eq_bot : J1.stabilizerChain pointSequence 3 = ⊥ 
   have h0 : g 0 = 0 := hfix 0 (by decide)
   have h1 : g 1 = 1 := hfix 1 (by decide)
   have h2 : g 2 = 2 := hfix 2 (by decide)
-  have h59 : g 59 = 59 := signature_unique59 _ (signature_apply hg h0 h1 h2 59)
-  apply Equiv.Perm.ext
-  intro x
-  apply signature_injective
-  exact Prod.ext (signature_apply hg h0 h1 h2 x)
-    (by simpa only [h59, Equiv.Perm.one_apply] using related_apply hg 59 x)
+  exact Subgroup.mem_bot.mpr (eq_one_of_fix_three hg h0 h1 h2)
 
 /-! ### The last basic orbit -/
 
-private theorem thirdOrbit_bound : ∀ x : Fin 266,
-    related 0 x = related 0 2 → related 1 x = related 1 2 →
-      related 242 x = related 242 2 → commonCounts x 0 = commonCounts 2 0 →
-        x ∈ ({2, 17, 216, 222, 239, 264} : Finset (Fin 266)) := by
+/- The points with the relations of `2` to `0`, `1` and `242`, and the same numbers of related
+points, modulo `4`, in the sets that these relations cut out. -/
+private theorem testBit_bitRowCell_two : ∀ x : Fin 266,
+    (bitRowCell row 2 ([0, 1, 242] : List (Fin 266)) 2).testBit x = true →
+      x ∈ ({2, 17, 216, 222, 239, 264} : Finset (Fin 266)) := by
   decide +kernel
 
 -- Collisions in a breadth-first search on ordered pairs give words fixing 0 and 1.
@@ -673,8 +655,9 @@ private def thirdWords (x : Fin 266) : ℕ :=
   else 1
 
 private theorem thirdWords_apply : ∀ x ∈ ({2, 17, 216, 222, 239, 264} : Finset (Fin 266)),
-    wordValue (thirdWords x) 0 = 0 ∧ wordValue (thirdWords x) 1 = 1 ∧
-      wordValue (thirdWords x) 2 = x := by
+    binaryWord a b (thirdWords x) 0 = 0 ∧ binaryWord a b (thirdWords x) 1 = 1 ∧
+      binaryWord a b (thirdWords x) 2 = x := by
+  simp only [Equiv.Perm.binaryWord_apply_eq_iff]
   decide +kernel
 
 /-- The orbit of `2` under the pointwise stabilizer of `{0, 1}` has precisely six points. -/
@@ -687,17 +670,13 @@ theorem orbit_stabilizerChain_two :
     obtain ⟨hg, hfix⟩ := (Subgroup.mem_stabilizerChain_iff _ _).mp g.property
     have h0 : (g : Equiv.Perm (Fin 266)) 0 = 0 := hfix 0 (by decide)
     have h1 : (g : Equiv.Perm (Fin 266)) 1 = 1 := hfix 1 (by decide)
-    apply thirdOrbit_bound
-    · simpa only [Subgroup.smul_def, Equiv.Perm.smul_def, h0] using related_apply hg 0 2
-    · simpa only [Subgroup.smul_def, Equiv.Perm.smul_def, h1] using related_apply hg 1 2
-    · simpa only [Subgroup.smul_def, Equiv.Perm.smul_def, fixed242 hg h0 h1] using
-        related_apply hg 242 2
-    · exact commonCounts_zero_apply hg h0 h1 2
+    exact testBit_bitRowCell_two _ (testBit_bitRowCell_apply (testBit_row_apply_apply hg)
+      (by simp [h0, h1, fixed242 hg h0 h1]) 2 2)
   · intro hx
     obtain ⟨h0, h1, h2⟩ := thirdWords_apply x hx
-    refine mem_orbit_iff.mpr ⟨⟨wordValue (thirdWords x), ?_⟩, h2⟩
+    refine mem_orbit_iff.mpr ⟨⟨binaryWord a b (thirdWords x), ?_⟩, h2⟩
     apply (Subgroup.mem_stabilizerChain_iff _ _).mpr
-    refine ⟨wordValue_mem _, fun j hj => ?_⟩
+    refine ⟨binaryWord_mem a_mem b_mem _, fun j hj => ?_⟩
     interval_cases j <;> assumption
 
 /-- The last basic orbit along the base `0, 1, 2` has length six. -/

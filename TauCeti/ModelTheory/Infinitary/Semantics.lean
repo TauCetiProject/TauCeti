@@ -252,6 +252,23 @@ theorem BoundedFormulaInf.realize_exsLast {k : ℕ} {φ : L.BoundedFormulaInf ι
     · rintro ⟨ys, h⟩
       exact ⟨Fin.init ys, ys (Fin.last k), by rwa [Fin.snoc_init_self]⟩
 
+/-- Quantifying the last `k` slots universally realizes as universal quantification over the
+valuations `ys` of those slots, appended to the valuation of the remaining slots. -/
+@[simp]
+theorem BoundedFormulaInf.realize_allsLast {k : ℕ} {φ : L.BoundedFormulaInf ι α (n + k)}
+    {v : α → M} {xs : Fin n → M} :
+    (BoundedFormulaInf.allsLast φ).Realize v xs ↔
+      ∀ ys : Fin k → M, φ.Realize v (Fin.append xs ys) := by
+  induction k with
+  | zero => simp [Fin.append_right_nil xs _ rfl]
+  | succ k ih =>
+    simp only [BoundedFormulaInf.allsLast_succ, ih, BoundedFormulaInf.realize_all,
+      ← Fin.append_snoc]
+    constructor
+    · intro h ys
+      simpa only [Fin.snoc_init_self] using h (Fin.init ys) (ys (Fin.last k))
+    · exact fun h ys y => h (Fin.snoc ys y)
+
 end AllsExs
 
 /-- Realization of an `L_{∞ω}` sentence in a structure. -/

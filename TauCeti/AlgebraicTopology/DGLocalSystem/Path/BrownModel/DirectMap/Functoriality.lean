@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap
+import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Homotopy.Lift
 -- The direct map is the identification of the twisted complex of the pulled-back coefficients with
 -- that of the image cocycle, followed by the continuation map of the lift; the homotopies and the
 -- composite of this file are built on that description, whose source is only a restriction of
@@ -131,14 +132,13 @@ theorem nonempty_rowFiniteParametrizedCocycle_of_map_homotopy (M : BrownModel B 
       cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x) -
         linearCombination (loopChainAlgebra B' b' R) N.comparison (ν₁.ν x)) :
     Nonempty (RowFiniteParametrizedCocycle ν₀ ν₁) :=
-  RowFiniteContinuationCocycle.nonempty_rowFiniteParametrizedCocycle_of_homotopy
+  RowFiniteContinuationCocycle.IsHomotopyLift.nonempty_rowFiniteParametrizedCocycle
+    (ε := fun x ↦ cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (M.comparison x))
+    (RowFiniteContinuationCocycle.isHomotopyLift_iff.2 ⟨k₀, hk₀_mem, hk₀⟩)
+    (RowFiniteContinuationCocycle.isHomotopyLift_iff.2 ⟨k₁, hk₁_mem, hk₁⟩)
     (Subrelation.wf (fun h ↦ M.cocycle.support_map_m_subset _ _ h) M.wellFounded)
     (pathFromChain_isDGLeftModule B' b' H R) N.comparison_mem
-    N.exists_differential_eq_and_linearCombination_add_eq ν₀ ν₁ (k := k₀ - k₁)
-    (fun x ↦ sub_mem (hk₀_mem x) (hk₁_mem x)) fun x ↦ by
-      rw [Pi.sub_apply, map_sub, rowFiniteSignedMap_sub, LinearMap.sub_apply, sub_add_sub_comm,
-        hk₀ x, hk₁ x]
-      abel
+    N.exists_differential_eq_and_linearCombination_add_eq
 
 /-- **The direct map does not depend on the lift.** For two lifts `(ν₀, k₀)` and `(ν₁, k₁)` of a
 based map `φ` between Brown models `M` and `N`, the direct maps `φ_*` along `ν₀` and `ν₁` are chain

@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.DoubleCoset.Mass
 public import TauCeti.RepresentationTheory.LevelForms.Basic
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.LevelForms.Free
 
@@ -247,9 +248,7 @@ theorem finrank_levelForms_eq_relIndex_mul_orbitMass_mul {J' : Subgroup G} (hle 
     (h : ∀ g : G, mackeySubgroup g J' Γ = ⊥) :
     (finrank K (levelForms (ρ.comp (MonoidHom.op (Subgroup.inclusion hle))) Γ) : ℚ) =
       J'.relIndex J * orbitMass J (G ⧸ Γ) * finrank K M := by
-  have := Finite.of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ J)
-  have := finite_orbitRelQuotient_of_le (X := G ⧸ Γ) hle
-  have := Finite.of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ J').symm
+  have := Γ.finite_doubleCosetQuotient_of_isFiniteRelIndex J' J
   have h' := orbitMass_eq_natCard_of_mackeySubgroup_eq_bot h
   rw [finrank_levelForms_of_mackeySubgroup_eq_bot _ Γ h, Nat.cast_mul, ← h',
     orbitMass_eq_relIndex_mul_of_le hle]

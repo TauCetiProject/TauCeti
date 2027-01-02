@@ -18,7 +18,6 @@ import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.AlgClosure
 import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.FieldTheory.IsAlgClosed.ULift
-import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 /-!
 # The modified topological transcendence degree
@@ -297,26 +296,12 @@ theorem _root_.AlgHom.modifiedTopologicalTrdeg_le_encard_of_isInducing [Algebra 
     (hs : ∀ F : IntermediateField K L', s ⊆ F → IsComplete (F : Set L') → IsAlgClosed F →
       f.fieldRange ≤ F) :
     modifiedTopologicalTrdeg K L ≤ s.encard := by
-  -- Adapt the closure argument of `TauCeti.dense_setOf_isAlgebraic_adjoin_iff` and the
-  -- generator bound of `TauCeti.topologicalTrdeg_le_iff_exists_encard_le` to the image of f.
-  let B := adjoin K s
-  -- Keep the B-algebra on the relative closure explicit for the transcendence degree bound.
-  let A := (algebraicClosure B L').restrictScalars K
-  have hA : algebraicClosureAdjoin K s = A :=
-    SetLike.ext fun _ ↦ mem_algebraicClosureAdjoin_iff.trans mem_algebraicClosure_iff.symm
-  have hclosed := algebraicClosureAdjoin_topologicalClosure K s
-  rw [hA] at hclosed
-  obtain ⟨hsA, hc, ha⟩ := hclosed
-  have hF := hs _ hsA hc ha
-  have h : ∀ x, f x ∈ A.topologicalClosure := fun x ↦ hF (AlgHom.mem_fieldRange.mpr ⟨x, rfl⟩)
-  let g : L →ₐ[K] A.topologicalClosure := f.codRestrict A.topologicalClosure.toSubalgebra h
-  have hg : IsInducing g := hf.codRestrict h
-  refine (modifiedTopologicalTrdeg_le_of_isInducing g hg).trans ?_
-  refine modifiedTopologicalTrdeg_le_topologicalTrdeg.trans
-    ((topologicalTrdeg_le_of_denseRange _ A.denseRange_inclusion_topologicalClosure).trans ?_)
-  have : Algebra.IsAlgebraic B A := algebraicClosure.isAlgebraic B L'
-  rw [← trdeg_eq_of_isAlgebraic_top (S := B)]
-  exact Cardinal.toENat.monotone' (trdeg_adjoin_le s)
+  obtain ⟨F, hsF, hc, ha, htr, -⟩ :=
+    exists_isClosed_isAlgClosed_topologicalTrdeg_le_encard (K := K) s
+  have hF := hs F hsF hc.isComplete ha
+  have h : ∀ x, f x ∈ F := fun x ↦ hF (AlgHom.mem_fieldRange.mpr ⟨x, rfl⟩)
+  exact (modifiedTopologicalTrdeg_le_topologicalTrdeg_of_algHom
+    (f.codRestrict F.toSubalgebra h) (hf.codRestrict h)).trans htr
 
 /-- The modified topological transcendence degree is invariant under isomorphisms over `K` that
 are homeomorphisms. In particular it does not change when the norm of `L` is replaced by a positive

@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Order.Filter.AtTopBot.Defs
+public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
+import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
-# Algebra maps out of a localization of a polynomial ring
+# Polynomials and localizations away from an element
 
 Let `p` be a polynomial over a commutative semiring `R` and `S` a localization of `R[X]` away from
 `p`. For an `R`-algebra `B`, an `R`-algebra map `S →ₐ[R] B` is determined by the image `b` of `X`,
@@ -21,6 +24,10 @@ with `p(b)` a unit.
 
 When `p` is monic, the composite `R → R[X] → S` is injective
 (`IsLocalization.Away.algebraMap_injective_of_monic`).
+
+For polynomials over a localization `B` of `A` away from `a`: if `p : B[X]` has no constant term,
+then for every `m` the value `p(aᵏ)` comes from an element of `aᵐ A` for all large `k`
+(`IsLocalization.Away.eventually_exists_algebraMap_eq_eval_pow`).
 -/
 
 public section
@@ -71,5 +78,33 @@ theorem algebraMap_injective_of_monic (hp : p.Monic) : Function.Injective (algeb
     congr_arg (·.coeff (p ^ n).natDegree) h
 
 end Monic
+
+/-- **Values of a polynomial without constant term at high powers of `a`.** Let `B` be a
+localization of `A` away from `a`, and `p` a polynomial over `B` without constant term. For every
+`m`, the value `p(aᵏ)` is the image of an element of `aᵐ A` for all large `k`. -/
+theorem eventually_exists_algebraMap_eq_eval_pow {A B : Type*} [CommSemiring A] [CommSemiring B]
+    [Algebra A B] {a : A} [IsLocalization.Away a B] {p : B[X]} (hp : p.coeff 0 = 0) (m : ℕ) :
+    ∀ᶠ k : ℕ in Filter.atTop, ∃ c ∈ Ideal.span {a} ^ m,
+      algebraMap A B c = p.eval (algebraMap A B a ^ k) := by
+  -- Write `p = X * p.divX` and clear the denominator `a ^ N` of `p.divX`.
+  obtain ⟨⟨_, N, rfl⟩, hN⟩ := TauCeti.IsLocalization.exists_polynomial_map_eq_smul
+    (Submonoid.powers a) fun _ : Unit ↦ p.divX
+  obtain ⟨q, hq⟩ := hN ()
+  filter_upwards [Filter.eventually_ge_atTop (m + N)] with k hk
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+  refine ⟨a ^ m * (a ^ j * q.eval (a ^ (m + N + j))), Ideal.mul_mem_right _ _
+    (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self a) m), ?_⟩
+  set b := algebraMap A B a with hb
+  have hqb : algebraMap A B (q.eval (a ^ (m + N + j))) =
+      b ^ N * p.divX.eval (b ^ (m + N + j)) := by
+    rw [← eval_map_apply, hq, map_pow]
+    simp [Algebra.smul_def, hb]
+  calc algebraMap A B (a ^ m * (a ^ j * q.eval (a ^ (m + N + j))))
+      = b ^ (m + N + j) * p.divX.eval (b ^ (m + N + j)) := by
+        rw [map_mul, map_mul, map_pow, map_pow, hqb]
+        ring
+    _ = p.eval (b ^ (m + N + j)) := by
+        conv_rhs => rw [← X_mul_divX_add p, hp]
+        simp
 
 end IsLocalization.Away

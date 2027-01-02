@@ -49,6 +49,7 @@ No hypothesis on `Λ` or `K` is needed. In the `p`-adic comparison, `(Λ, K)` is
 public section
 
 open CategoryTheory Limits
+open scoped TensorProduct
 
 universe u
 
@@ -62,6 +63,18 @@ variable (Λ : Type u) [CommRing Λ] [Algebra (WittVector p (PreTilt R p)) Λ]
 functor from `p`-adic tests to `Λ`-algebras: `CommAlgCat.periodAlg` after tilting. -/
 noncomputable abbrev periodAlg : PadicTest p R ⥤ CommAlgCat.{u} Λ :=
   tilt ⋙ CommAlgCat.periodAlg p (PreTilt R p) Λ
+
+/-- The completion of `1 ⊗ W(R♭ → S♭)(x)` is the image of the scalar `x` in `P_Λ(S♭)`. -/
+theorem periodAlg_of_one_tmul_map_structureMap (c : PadicTest p R)
+    (x : WittVector p (PreTilt R p)) :
+    (AdicCompletion.of _ _
+        (1 ⊗ₜ[WittVector p (PreTilt R p)]
+          ((WittVector.map (PreTilt.map p c.structureMap) x) : (wittVectorTilt p R).obj c)) :
+          (periodAlg Λ).obj c) = algebraMap Λ _ (algebraMap (WittVector p (PreTilt R p)) Λ x) := by
+  have he := (CommAlgCat.algebraMap_wittVector_obj p (tilt.obj c) x).trans
+    (congrArg (fun f : PreTilt R p →+* c.TiltRing ↦ WittVector.map f x) c.algebraMap_tiltRing)
+  rw [← he]
+  exact CommAlgCat.periodAlg_of_one_tmul_algebraMap p (PreTilt R p) Λ (tilt.obj c) x
 
 variable (K : Type u) [CommRing K] [Algebra Λ K]
 

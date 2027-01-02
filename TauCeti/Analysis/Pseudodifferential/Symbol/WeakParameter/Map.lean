@@ -24,7 +24,9 @@ The main example is the scalar entry `a.map (Symbol.entryMapL ℓ e)`, whose coe
 `ℓ ∘ a(x, ξ, r) ∘ e` for a vector `e` and a functional `ℓ`. Chart quantizations between vector
 bundles act entry by entry (`TauCeti.sectionChartSobolevQuantization`), so a weakly
 parameter-dependent symbol with values in `V →L[ℂ] W`, such as a resolvent parametrix of an
-elliptic operator on a vector bundle, enters them through its entries.
+elliptic operator on a vector bundle, enters them through its entries. Conversely, the images
+`a.map (Symbol.singleEntryMapL K w)` of scalar symbols, placed into `V →L[ℂ] W` along a functional
+`K` on `V` and a vector `w` of `W`, assemble a matrix-valued symbol from its entries.
 
 ## Main results
 
@@ -33,7 +35,8 @@ elliptic operator on a vector bundle, enters them through its entries.
   `TauCeti.WeakParameterSymbol.eval_map`: parameter derivatives and values of the image are the
   images of those of the symbol.
 * `TauCeti.WeakParameterSymbol.coefficient_map_eq_zero_of_coefficient_eq_zero`: the image
-  vanishes wherever the symbol does.
+  vanishes wherever the symbol does. In particular it has compact spatial support when the symbol
+  does (`TauCeti.WeakParameterSymbol.HasCompactSpatialSupport.map`).
 -/
 
 public section
@@ -112,6 +115,15 @@ theorem coefficient_map_eq_zero_of_coefficient_eq_zero (Φ : (V →L[ℂ] W) →
     {a : WeakParameterSymbol n R V W d m} {p : CoordinateSpace n × CoordinateSpace n} {r : ℂ}
     (ha : a.coefficient p r = 0) : (a.map Φ).coefficient p r = 0 := by
   rw [coefficient_map, ha, map_zero]
+
+/-- The image under a complex-linear map of a symbol with compact spatial support has compact
+spatial support. -/
+protected theorem HasCompactSpatialSupport.map {a : WeakParameterSymbol n R V W d m}
+    (ha : a.HasCompactSpatialSupport) (Φ : (V →L[ℂ] W) →L[ℂ] (V' →L[ℂ] W')) :
+    (a.map Φ).HasCompactSpatialSupport :=
+  let ⟨K, hK, hKa⟩ := hasCompactSpatialSupport_iff.1 ha
+  hasCompactSpatialSupport_iff.2 ⟨K, hK, fun x hx ξ r ↦
+    coefficient_map_eq_zero_of_coefficient_eq_zero Φ (hKa x hx ξ r)⟩
 
 end WeakParameterSymbol
 

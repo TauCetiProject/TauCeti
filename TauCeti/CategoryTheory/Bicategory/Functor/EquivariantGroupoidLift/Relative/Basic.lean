@@ -47,7 +47,9 @@ The rest of the structure is derived.
   `RelativeEquivariantLift.transportBaseChangeIso_id` and
   `RelativeEquivariantLift.transportBaseChangeIso_comp`. They are also compatible with identities
   and composition in `A`, by `RelativeEquivariantLift.transportBaseChangeIso_id_base` and
-  `RelativeEquivariantLift.transportBaseChangeIso_comp_base`.
+  `RelativeEquivariantLift.transportBaseChangeIso_comp_base`. For an arrow of `Γ R` which `u` sends
+  to an identity, base change does not see the transport functor:
+  `RelativeEquivariantLift.transportBaseChangeIsoOfMapEqId`.
 
 The base change functors `B_u(p)` are not assumed to be equivalences.
 
@@ -591,6 +593,73 @@ theorem transportBaseChangeIso_comp (h : (Γ.map u).toFunctor.obj p = q)
   -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hpaste` is the
   -- pasting equation of their squares, written with the 2-cells of `Cat`.
   exact TwoSquare.whiskerVertical_app_comp_app_eq_map_app_comp _ _ _ _ _ _ _ _ _ hpaste
+
+/-- **Transport along an arrow with trivial image does not change the base change**: for
+`u : R ⟶ S` and an arrow `g : p ⟶ p'` of `Γ R` whose image under `u` is the identity of `q`, up to
+equalities `h` and `h'` of the endpoints, transport along `g` followed by the prescribed base change
+along `u` is isomorphic to base change. -/
+noncomputable def transportBaseChangeIsoOfMapEqId (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h) :
+    (L.lift R).transport g ⋙ prescribedBaseChange P u h' ≅ prescribedBaseChange P u h :=
+  L.transportBaseChangeIso u h h' g (𝟙 q) (hg.trans (Category.comp_id _).symm) ≪≫
+    Functor.isoWhiskerLeft _ ((L.lift S).transportId q) ≪≫ Functor.rightUnitor _
+
+@[simp]
+theorem transportBaseChangeIsoOfMapEqId_hom_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h' g hg).hom.app M =
+      (L.transportBaseChangeIso u h h' g (𝟙 q) (hg.trans (Category.comp_id _).symm)).hom.app M ≫
+        ((L.lift S).transportId q).hom.app ((prescribedBaseChange P u h).obj M) := by
+  simp [transportBaseChangeIsoOfMapEqId]
+
+@[simp]
+theorem transportBaseChangeIsoOfMapEqId_inv_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h' g hg).inv.app M =
+      ((L.lift S).transportId q).inv.app ((prescribedBaseChange P u h).obj M) ≫
+        (L.transportBaseChangeIso u h h' g (𝟙 q) (hg.trans (Category.comp_id _).symm)).inv.app
+          M := by
+  simp [transportBaseChangeIsoOfMapEqId]
+
+/-- At the identity of `p`, the isomorphism `transportBaseChangeIsoOfMapEqId` is the base change of
+the unit isomorphism of transport. -/
+theorem transportBaseChangeIsoOfMapEqId_id (h : (Γ.map u).toFunctor.obj p = q)
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h (𝟙 p) (by simp)).hom.app M =
+      (prescribedBaseChange P u h).map (((L.lift R).transportId p).hom.app M) := by
+  rw [transportBaseChangeIsoOfMapEqId_hom_app, transportBaseChangeIso_id]
+
+/-- The isomorphisms `transportBaseChangeIsoOfMapEqId` are compatible with composition in `Γ R`,
+along the composition isomorphisms of transport. -/
+theorem transportBaseChangeIsoOfMapEqId_comp (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (h'' : (Γ.map u).toFunctor.obj p'' = q)
+    (f : p ⟶ p') (g : p' ⟶ p'') (fg : p ⟶ p'') (hfg : f ≫ g = fg)
+    (hf : (Γ.map u).toFunctor.map f ≫ eqToHom h' = eqToHom h)
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h'' = eqToHom h')
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIsoOfMapEqId u h h'' fg
+        (by rw [← hfg, Functor.map_comp, Category.assoc, hg, hf])).hom.app M =
+      (prescribedBaseChange P u h'').map (((L.lift R).transportComp f g fg hfg).inv.app M) ≫
+        (L.transportBaseChangeIsoOfMapEqId u h' h'' g hg).hom.app (((L.lift R).transport f).obj M) ≫
+          (L.transportBaseChangeIsoOfMapEqId u h h' f hf).hom.app M := by
+  have hf' := hf.trans (Category.comp_id _).symm
+  have hg' := hg.trans (Category.comp_id _).symm
+  let T := (L.lift S).transportId q
+  have hcomp := L.transportBaseChangeIso_comp_assoc u h h' h'' f g fg hfg (𝟙 q) (𝟙 q) (𝟙 q)
+    (Category.comp_id _) hf' hg' M (T.hom.app _ ≫ T.hom.app _)
+  have hT : ((L.lift S).transportComp (𝟙 q) (𝟙 q) (𝟙 q) (Category.comp_id _)).inv.app
+      ((prescribedBaseChange P u h).obj M) ≫ T.hom.app _ = 𝟙 _ := by
+    rw [← (L.lift S).transportComp_right_unitality, Iso.inv_hom_id_app]
+  have hnat := T.hom.naturality_assoc ((L.transportBaseChangeIso u h h' f (𝟙 q) hf').hom.app M)
+    (T.hom.app _)
+  rw [reassoc_of% hT] at hcomp
+  simp only [transportBaseChangeIsoOfMapEqId_hom_app, Category.assoc]
+  exact hcomp.trans (congrArg _ (congrArg _ hnat))
 
 /-- The isomorphism of transport with base change is compatible with identities of `A`: over `𝟙 R`,
 it is the comparison of the unit isomorphisms of the prescribed base change at the two

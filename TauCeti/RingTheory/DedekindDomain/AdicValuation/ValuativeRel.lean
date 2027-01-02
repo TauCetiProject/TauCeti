@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing
 
@@ -76,7 +77,8 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   `U(K_v, n)` consists of the units `u` of `𝒪_v` with `Valued.v (u - 1) ≤ exp (-n)`; its
   depth-zero step is `Valued.v u = 1` (`mem_unitFiltration_zero_adicCompletion_iff`), which
   `unitsMap_algebraMap_mem_unitFiltration_zero_iff` reads on the units of `K`, and it is the
-  subgroup of units of `𝒪_v` (`units_adicCompletionIntegers_eq_unitFiltration_zero`).
+  subgroup of units of `𝒪_v` (`units_adicCompletionIntegers_eq_unitFiltration_zero`), the image of
+  `𝒪_vˣ` in `K_vˣ` (`range_unitsMap_adicCompletionIntegers_eq_unitFiltration_zero`).
 * `IsDedekindDomain.HeightOneSpectrum.coe_normalizedValuation_unitsMap_algebraMap`: on the units
   of `K`, the normalized valuation of `K_v` is the inverse of the `v`-adic valuation.
 * `IsDedekindDomain.HeightOneSpectrum.toAdd_normalizedValuation_unitsMap_algebraMap`: additively,
@@ -485,6 +487,17 @@ theorem coe_unitGroupOfMemUnitFiltration [IsNonarchimedeanLocalField (v.adicComp
     {n : ℕ} {u : (v.adicCompletion K)ˣ} (hu : u ∈ TauCeti.unitFiltration (v.adicCompletion K) n) :
     (v.unitGroupOfMemUnitFiltration hu).val = u := by
   rfl
+
+/-- **The units of `𝒪_v` inside `K_vˣ`.** The image of `𝒪_vˣ` in `K_vˣ` is the depth-zero step
+`U(K_v,0)` of the unit filtration. -/
+theorem range_unitsMap_adicCompletionIntegers_eq_unitFiltration_zero
+    [IsNonarchimedeanLocalField (v.adicCompletion K)] :
+    (Units.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K) :
+        v.adicCompletionIntegers K →* v.adicCompletion K)).range =
+      TauCeti.unitFiltration (v.adicCompletion K) 0 := by
+  rw [← units_adicCompletionIntegers_eq_unitFiltration_zero]
+  -- the `algebraMap` of the valuation subring `𝒪_v` is by definition its inclusion into `K_v`
+  exact (Submonoid.ofClass (v.adicCompletionIntegers K)).range_units_map_subtype
 
 /-- **Units of `K` of valuation one in the completion.** The image in `K_v` of a unit `a` of `K`
 lies in the depth-zero step `U(K_v, 0)` of the unit filtration exactly when `a` has `v`-adic

@@ -19,6 +19,8 @@ presentations `f : P → Q` is compatible with the maps to `S` and `S'`, so it s
 
 * `Algebra.Extension.Hom.ker_le_comap_ker`: a homomorphism of presentations sends kernel into
   kernel.
+* `Algebra.Extension.Hom.isScalarTower`: if there is a homomorphism of presentations over `S → S'`,
+  then `S → S'` is a map of `R`-algebras.
 -/
 
 public section
@@ -36,5 +38,13 @@ variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S]
 second. -/
 theorem Hom.ker_le_comap_ker (f : P.Hom Q) : P.ker ≤ Q.ker.comap f.toRingHom := fun x hx ↦ by
   simp [RingHom.mem_ker, RingHom.mem_ker.1 hx]
+
+/-- A homomorphism of presentations over `S → S'` can only exist if `S → S'` is compatible with the
+maps from `R`. -/
+theorem Hom.isScalarTower [Algebra R S'] [IsScalarTower R R' S'] (f : P.Hom Q) :
+    IsScalarTower R S S' :=
+  .of_algebraMap_eq fun r ↦ by
+    rw [IsScalarTower.algebraMap_apply R P.Ring S, ← f.algebraMap_toRingHom, f.toRingHom_algebraMap,
+      ← IsScalarTower.algebraMap_apply R' Q.Ring S', ← IsScalarTower.algebraMap_apply R R' S']
 
 end Algebra.Extension

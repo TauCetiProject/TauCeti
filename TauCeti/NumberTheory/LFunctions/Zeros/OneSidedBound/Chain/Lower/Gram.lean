@@ -42,11 +42,11 @@ local notation "t" => (5 * r)
 /-- The rank of the definite block of the lower space. Before the terminal stage this
 is the upper rank; from the terminal stage on, the whole lower space is definite. -/
 def lowerChainDefiniteRank (j : ℕ) : ℕ :=
-  if j < m then r + 1 - m + j * (t + 1) else r + j * t
+  if j < m then D.upperChainRank j else r + j * t
 
 /-- Before the terminal stage, the definite block has the upper-space rank. -/
 theorem lowerChainDefiniteRank_of_lt {j : ℕ} (hj : j < m) :
-    D.lowerChainDefiniteRank j = r + 1 - m + j * (t + 1) := by
+    D.lowerChainDefiniteRank j = D.upperChainRank j := by
   simp [lowerChainDefiniteRank, hj]
 
 /-- From the terminal stage on, the definite block has the full lower rank. -/
@@ -75,10 +75,9 @@ theorem even_lowerChainStringLength_iff {j : ℕ} (hj : j < m) :
 
 /-- The definite block of the lower space is nonempty: its rank is positive. -/
 theorem lowerChainDefiniteRank_pos (j : ℕ) : 0 < D.lowerChainDefiniteRank j := by
-  have := D.chainLength_le_rank
   by_cases hj : j < m
   · rw [D.lowerChainDefiniteRank_of_lt hj]
-    omega
+    exact D.upperChainRank_pos j
   · rw [D.lowerChainDefiniteRank_of_le (not_lt.mp hj)]
     positivity
 
@@ -100,27 +99,28 @@ theorem card_lowerChainIndex (j : ℕ) :
   rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
   by_cases hj : j < m
   · have hm := D.chainLength_le_rank
-    rw [D.lowerChainDefiniteRank_of_lt hj, lowerChainStringLength_def, Nat.mul_succ]
+    rw [D.lowerChainDefiniteRank_of_lt hj, upperChainRank_def, lowerChainStringLength_def,
+      Nat.mul_succ]
     omega
   · rw [D.lowerChainDefiniteRank_of_le (Nat.le_of_not_gt hj),
       D.lowerChainStringLength_eq_zero_iff.mpr (by omega), add_zero]
 
 /-- At every stage `j ≤ m` the rank `r + j t` of the lower space `Y_j` is at most the rank
-`r + 1 - m + m (t + 1)` of the terminal upper space `X_m = I_{n_m}`. -/
+`n_m = D.upperChainRank m` of the terminal upper space `X_m = I_{n_m}`. -/
 theorem card_lowerChainIndex_le {j : ℕ} (hj : j ≤ m) :
-    Fintype.card (D.LowerChainIndex j) ≤ r + 1 - m + m * (t + 1) := by
+    Fintype.card (D.LowerChainIndex j) ≤ D.upperChainRank m := by
   have hm := D.chainLength_le_rank
   have hjt : j * t ≤ m * t := by gcongr
-  rw [D.card_lowerChainIndex j, Nat.mul_succ]
+  rw [D.card_lowerChainIndex j, upperChainRank_def, Nat.mul_succ]
   omega
 
 /-- The terminal lower space `Y_m` has rank one less than the terminal upper space
 `X_m = I_{n_m}`: its rank `r + m t` and the extra last basis vector of `X_m` make up the full
-rank `n_m = r + 1 - m + m (t + 1)`. -/
+rank `n_m = D.upperChainRank m`. -/
 theorem card_lowerChainIndex_last_add_one :
-    Fintype.card (D.LowerChainIndex m) + 1 = r + 1 - m + m * (t + 1) := by
+    Fintype.card (D.LowerChainIndex m) + 1 = D.upperChainRank m := by
   have hm := D.chainLength_le_rank
-  rw [D.card_lowerChainIndex m, Nat.mul_succ]
+  rw [D.card_lowerChainIndex m, upperChainRank_def, Nat.mul_succ]
   omega
 
 /-- The lower chain uses the graded Gram matrix with middle parameter `N`. -/

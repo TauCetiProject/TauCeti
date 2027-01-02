@@ -96,20 +96,12 @@ theorem exists_forall_exists_isLeftResolution_tensorThickHull :
                   ⨁ fun x ↦ dual A _ (twistedPolynomialComodule A n (d x) (-k))) := by
   obtain ⟨U, hU, hUd, hUP⟩ := exists_forall_tensorThickHull_twistedPolynomialComodule R n
   refine ⟨U, hU, fun A _ _ V hV ↦ ?_⟩
-  let F := extendScalars R A n
-  have hF {X Y Z : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n)} {f : X ⟶ Y} {g : Y ⟶ Z}
-      (h : IsLinearlySplitExact f g) : IsLinearlySplitExact (F.map f) (F.map g) :=
-    (h.baseChange A).corestrict _
   obtain ⟨N, k, K, ε, hε, hK⟩ :=
     exists_isLeftResolution_biproduct_dual_twistedPolynomialComodule A n V hV
   refine ⟨N, k, K, ε, hε, fun j ↦ ?_, hK⟩
   obtain ⟨ι, _, d, ⟨e⟩⟩ := hK j
-  -- The term `K.X j` is a finite sum of duals of representations in the hull.
-  refine (tensorThickHull (F.obj U)).prop_of_iso e.symm <|
-    (tensorThickHull (F.obj U)).prop_of_isLimit_fan (biproduct.isLimit _) fun x ↦ ?_
-  exact (ObjectProperty.inverseImageDual_iff _).mp <|
-    tensorThickHull_map_le_inverseImageDual F hF hUd _ <|
-      (tensorThickHull (F.obj U)).prop_of_iso (twistedPolynomialComoduleBaseChangeIso R A n (d x) _)
-        (tensorThickHull_map F hF (hUP _ _))
+  exact (extendScalars R A n).tensorThickHull_map_of_iso_biproduct_dual
+    (fun h ↦ (h.baseChange A).corestrict _) hUd (fun x ↦ hUP (d x) (-k))
+      (fun x ↦ twistedPolynomialComoduleBaseChangeIso R A n (d x) (-k)) e
 
 end TauCeti.GeneralLinear

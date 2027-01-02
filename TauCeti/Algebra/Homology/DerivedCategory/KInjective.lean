@@ -33,7 +33,8 @@ are constructed. The isomorphism `DerivedCategory.QObjKInjectiveReplacementIso` 
 the localization of the chosen replacement with the original object, and
 `DerivedCategory.shiftKInjectiveReplacementIso` identifies the class of the shifted replacement
 `I(M)[n]` with `M⟦n⟧`, naturally in `M`
-(`DerivedCategory.shiftKInjectiveReplacementIso_naturality`).
+(`DerivedCategory.shiftKInjectiveReplacementIso_naturality`); in degree `0` it is the counit
+`I(M) ⟶ M` (`DerivedCategory.shiftKInjectiveReplacementIso_zero_hom`).
 
 Since K-injective replacement is faithful, local smallness of `C` implies local smallness of
 any choice of its derived category (`DerivedCategory.locallySmall_of_hasKInjectiveResolutions`).
@@ -361,6 +362,30 @@ lemma shiftKInjectiveReplacementIso_hom (M : DerivedCategory C) (n : ℤ) :
         (Qh.commShiftIso n).hom.app ((kInjectiveReplacement C).obj M) ≫
           ((kInjectiveReplacementAdjunction C).counit.app M)⟦n⟧' :=
   (rfl)
+
+/-- In degree `0`, the identification `shiftKInjectiveReplacementIso` is the counit `I(M) ⟶ M`,
+up to the identifications of the replacement and of `M` with their shifts by `0`. -/
+lemma shiftKInjectiveReplacementIso_zero_hom (M : DerivedCategory C) :
+    (shiftKInjectiveReplacementIso M 0).hom =
+      Qh.map ((HomotopyCategory.quotient C _).map ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app
+          ((kInjectiveReplacement C).obj M).as)) ≫
+        (kInjectiveReplacementAdjunction C).counit.app M ≫
+          (shiftFunctorZero (DerivedCategory C) ℤ).inv.app M := by
+  -- The class of the underlying complex of the replacement is the replacement itself, by
+  -- definition of the homotopy category, so the two shift isomorphisms of the homotopy category
+  -- are mutually inverse.
+  have h : (shiftFunctorZero (HomotopyCategory C (ComplexShape.up ℤ)) ℤ).inv.app
+        ((HomotopyCategory.quotient C _).obj ((kInjectiveReplacement C).obj M).as) ≫
+      (shiftFunctorZero (HomotopyCategory C (ComplexShape.up ℤ)) ℤ).hom.app
+        ((kInjectiveReplacement C).obj M) =
+        𝟙 ((HomotopyCategory.quotient C _).obj ((kInjectiveReplacement C).obj M).as) :=
+    Iso.inv_hom_id_app _ _
+  rw [shiftKInjectiveReplacementIso_hom, Functor.commShiftIso_zero, Functor.commShiftIso_zero,
+    Functor.CommShift.isoZero_hom_app, Functor.CommShift.isoZero_hom_app]
+  simp only [Functor.map_comp, Category.assoc]
+  simp only [← Functor.map_comp_assoc, h, Category.comp_id]
+  exact congrArg (_ ≫ ·) ((shiftFunctorZero (DerivedCategory C) ℤ).inv.naturality
+    ((kInjectiveReplacementAdjunction C).counit.app M)).symm
 
 /-- Let the chain map `f : P ⟶ I(M)` represent `g : P ⟶ M` in the derived category. Then `f⟦n⟧`
 represents `g⟦n⟧`, up to the commutation of the localization functors with the shift. -/

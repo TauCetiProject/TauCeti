@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Geometry.Lie.Exponential.OneParameter
 
 /-!
 # Complex exponentials with a real parameter
@@ -35,6 +36,12 @@ theorem hasDerivAt_exp_mul_ofReal (c : ℂ) (s : ℝ) :
     HasDerivAt (fun r : ℝ ↦ exp (c * r)) (c * exp (c * s)) s := by
   have h := ((hasDerivAt_id (s : ℂ)).const_mul c).cexp.comp_ofReal
   simpa [mul_comm] using h
+
+/-- The values of a complex exponential along a real parameter line determine its exponent. -/
+theorem eq_of_forall_exp_mul_ofReal_eq {a b : ℂ} (h : ∀ t : ℝ, exp (a * t) = exp (b * t)) :
+    a = b :=
+  TauCeti.eq_of_forall_exp_smul_eq fun t ↦ by
+    simpa only [← exp_eq_exp_ℂ, real_smul, mul_comm] using h t
 
 /-- Along the real line `exp(c * t)` has modulus `e^{(Re c) t}`. -/
 theorem norm_exp_mul_ofReal (c : ℂ) (t : ℝ) : ‖exp (c * t)‖ = Real.exp (c.re * t) := by

@@ -54,6 +54,8 @@ degree. In particular the integral of a `d_t`-closed form is a Morse cocycle.
 
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_single`: its value at a critical
   point of index `k`.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_expSMulEquiv_sub`: multiplication by
+  `e^{(s - t) f}` carries `I_s` to `I_t`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_surjective`: it is onto the Morse
   cochains of degree `k`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_wittenExtDerivₗ`: the cochain
@@ -126,22 +128,13 @@ theorem IsMorseSmale.wittenIntegral_single (h : hX.IsMorseSmale) (t : ℝ)
       n * hX.unstableIntegral (𝔬.orientation p) p.property (expSMulEquiv k f t θ).val := by
   simp [wittenIntegral, Finsupp.llift_apply, zsmul_eq_mul]
 
-/-- **Unstable manifolds of the same dimension are locally separated.** Under the Morse–Smale
-condition, a critical point `p` of index `k` has a neighbourhood which meets no unstable manifold of
-another critical point of index `k`. -/
-private theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f)
-    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k}) :
-    (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p},
-      hX.flow.unstableSet p'.val.val)ᶜ ∈ 𝓝 p.val.val := by
-  obtain ⟨O, hO, hOlt⟩ := h.exists_mem_nhds_forall_manifoldMorseIndex_lt hf p.val.property
-  refine Filter.mem_of_superset hO fun y hy ↦ ?_
-  simp only [mem_compl_iff, mem_iUnion, not_exists]
-  intro p' hp' hmem
-  -- a point of `W^u(p')` near `p` would give `ind p < ind p'`, although both are `k`
-  refine (hOlt p'.val.val p'.val.property (fun he ↦ hp' (Subtype.ext (Subtype.ext he))) y hy
-    hmem).ne ?_
-  rw [p.property, p'.property]
+/-- **Change of parameter**: `I_t (e^{(s - t) f} θ) = I_s θ`, since both integrate `e^{s f} θ`. -/
+theorem IsMorseSmale.wittenIntegral_expSMulEquiv_sub (h : hX.IsMorseSmale) (s t : ℝ)
+    (θ : SmoothForm 𝓘(ℝ, E) M ℝ k) :
+    h.wittenIntegral 𝔬 hf t (expSMulEquiv k f (s - t) θ) = h.wittenIntegral 𝔬 hf s θ := by
+  refine Finsupp.lhom_ext fun p n ↦ ?_
+  rw [wittenIntegral_single, wittenIntegral_single,
+    expSMulEquiv_expSMulEquiv_of_forall_add_eq (h := f) (r := s) fun x ↦ by ring]
 
 /-- **The Witten integration map is onto the Morse cochains, in every degree.** For every Morse
 function on a compact manifold, every Morse–Smale adapted pseudo-gradient, all orientation data and
@@ -156,7 +149,7 @@ theorem IsMorseSmale.wittenIntegral_surjective (h : hX.IsMorseSmale) (t : ℝ) :
     Fintype.ofFinite _
   -- For each `p` a form whose integral vanishes at the other critical points of index `k`.
   choose θ hθ0 hθ1 using fun p ↦ exists_unstableIntegral_ne_zero (𝔬.coord_mfderiv_chart p.val) hf
-    (𝔬.orientation p.val) p.property (h.compl_iUnion_unstableSet_mem_nhds (k := k) hf p)
+    (𝔬.orientation p.val) p.property (h.compl_biUnion_unstableSet_mem_nhds (k := k) hf p)
   set η := fun p ↦ expSMulEquiv k f (-t) (θ p)
   have hη (p) : expSMulEquiv k f t (η p) = θ p := by
     simp only [η, ← expSMulEquiv_symm, LinearEquiv.apply_symm_apply]

@@ -186,14 +186,13 @@ private theorem isFredholm_and_index_eq_finrank_add_positive
       ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π < 2 * π)⟩
   have hCZ₀ := conleyZehnderIndex_propagatorPath_const_mul_I (G := F) (a := π / 2) (k := 0)
     ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π / 2 < π)⟩
-  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := F)
   simp only [← equivRealProdCLM_symm_fderiv_endLiftBandChart_chart, ← endLiftBandChart_chart]
     at hC₀ hend
   obtain ⟨hF, hind⟩ := endLiftBandChart.isFredholm_and_index_eq_add_conleyZehnderIndex_sub
     isWeight_cylindricalWeight continuous_cylindricalWeight.measurable
     contDiff_endLiftBandChart_chart
     (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
-    coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+    coe_farEndTransfer (memLp_transferCoeff_endCutoff 1)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
     (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith))
     (θ := fun t ↦ (Real.cos (2 * π * t), Real.sin (2 * π * t)))
