@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Equiv
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
+public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Euclidean coordinates in a finite basis
@@ -35,6 +38,9 @@ Euclidean domains.
   (`Module.Basis.measurePreserving_equivFunL`), and for an orthonormal basis of an inner product
   space they carry Lebesgue measure to its volume
   (`OrthonormalBasis.measurePreserving_toBasis_equivFunL_symm`).
+* `Module.Basis.map_equivFunL_symm_withDensity_comp`: Lebesgue measure on `ι → ℝ` with a density
+  read in the coordinates of a real basis is carried to a multiple of any additive Haar measure
+  with that density.
 -/
 
 public section
@@ -151,6 +157,21 @@ theorem measurePreserving_equivFunL :
     MeasurePreserving b.equivFunL b.addHaar volume :=
   MeasurePreserving.symm b.equivFunL.symm.toHomeomorph.toMeasurableEquiv
     b.measurePreserving_equivFunL_symm
+
+/-- Let `ν` be an additive Haar measure and `f` a density on `E`. The inverse of the coordinate map
+`Module.Basis.equivFunL` carries Lebesgue measure on `ι → ℝ` with density `f`, read in the
+coordinates of the basis, to `ν` with density `f`, multiplied by the factor relating the Haar
+measure of the basis to `ν`. This factor is positive
+(`MeasureTheory.Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure`), and `f` need not be
+measurable. -/
+theorem map_equivFunL_symm_withDensity_comp (ν : Measure E) [ν.IsAddHaarMeasure] (f : E → ENNReal) :
+    (volume.withDensity (f ∘ b.equivFunL.symm)).map b.equivFunL.symm =
+      b.addHaar.addHaarScalarFactor ν • ν.withDensity f := by
+  have := b.finiteDimensional_of_finite
+  rw [(b.measurePreserving_equivFunL_symm.withDensity_comp_of_measurableEmbedding
+    b.equivFunL.symm.toHomeomorph.measurableEmbedding f).map_eq]
+  conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul b.addHaar ν]
+  exact withDensity_smul_measure _ _
 
 end Measure
 

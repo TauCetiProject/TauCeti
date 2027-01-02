@@ -38,6 +38,8 @@ action of `M_2(A)` on `𝔞 ⊕ 𝔞` gives an automorphism of `M_2(A)` that is 
 * `AlgEquiv.eq_linearEquivConjAlgEquiv_of_isLocalRing`: over a local ring, every algebra
   isomorphism of endomorphism algebras of projective modules is conjugation by a linear
   isomorphism.
+* `AlgEquiv.exists_units_forall_eq_mul_mul_inv`: over a local ring, every automorphism of an
+  algebra isomorphic to such an endomorphism algebra is conjugation by a unit.
 
 ## References
 
@@ -100,3 +102,18 @@ theorem AlgEquiv.eq_linearEquivConjAlgEquiv_of_isLocalRing {A V W : Type*} [Comm
       simp_rw [← this, smulRightₗ_apply_apply, _root_.map_smul, hxy]
     simpa [huv] using congr($h_smul u)
   exact ⟨.ofBijective T ⟨inj, surj⟩, fun B ↦ (LinearMap.ext <| this B).symm⟩
+
+/-- **Skolem–Noether over a local ring, for an algebra isomorphic to an endomorphism algebra.** If
+`φ : A ≃ End_R(V)` with `V` projective over the local ring `R`, every automorphism `σ` of `A` is
+conjugation by a unit of `A`. -/
+theorem AlgEquiv.exists_units_forall_eq_mul_mul_inv {R A V : Type*} [CommRing R] [IsLocalRing R]
+    [Semiring A] [Algebra R A] [AddCommMonoid V] [Module R V] [Projective R V]
+    (φ : A ≃ₐ[R] End R V) (σ : A ≃ₐ[R] A) : ∃ u : Aˣ, ∀ x, σ x = u * x * ↑u⁻¹ := by
+  obtain ⟨T, hT⟩ := eq_linearEquivConjAlgEquiv_of_isLocalRing ((φ.symm.trans σ).trans φ)
+  refine ⟨Units.map (φ.symm : End R V →* A) (GeneralLinearGroup.ofLinearEquiv T), fun x ↦
+    φ.injective ?_⟩
+  have h := congr($hT (φ x))
+  rw [trans_apply, trans_apply, symm_apply_apply] at h
+  rw [h, ← map_inv, ← GeneralLinearGroup.ofLinearEquiv_inv]
+  ext v
+  simp [LinearEquiv.conjAlgEquiv_apply, LinearEquiv.coe_inv]

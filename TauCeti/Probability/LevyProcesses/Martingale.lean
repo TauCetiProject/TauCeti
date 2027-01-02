@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.InfinitelyDivisible.LogLaplace.Basic
 public import TauCeti.Probability.LevyProcesses.Moments
 public import TauCeti.Probability.LevyProcesses.Triplet
 import Mathlib.Probability.ConditionalExpectation
 import TauCeti.Probability.Independence.CondExp
+import TauCeti.Probability.LevyProcesses.LogLaplace
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.IndepIncrements
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -27,6 +30,9 @@ square integrable, `(X t - t E[X 1]) ^ 2 - t Var[X 1]`. The normalising factor o
 `exp (t * distLog φ u)` with `φ` the characteristic function of `X 1`
 (`TauCeti.IsLevyProcessInLaw.charFun_map_eq_cexp_mul_distLog`); if the law of `X 1` has
 Lévy–Khintchine exponent `ψ`, it is `exp (t ψ u)`, so that `exp (i u X t - t ψ u)` is a martingale.
+For a Lévy process in law whose time-one triplet `T` has Lévy measure carried by `[0, ∞)`,
+the normalized process `exp (-s X t - t ψ_T(s))` is an `ℱ`-martingale for `s ≥ 0`, with the
+Laplace exponent `ψ_T`. At `s = 0` it is the constant process `1`.
 The moments used here are in `TauCeti.Probability.LevyProcesses.Moments`.
 
 ## Main results
@@ -41,6 +47,9 @@ The moments used here are in `TauCeti.Probability.LevyProcesses.Moments`.
   compensated-square martingales.
 * `TauCeti.IsLevyProcessInLaw.martingale_cexp_sub_mul_exponent`: the exponential martingale
   `exp (i u X t - t ψ u)`, for a triplet of the law of `X 1` with exponent `ψ`.
+* `TauCeti.IsLevyProcessInLaw.martingale_exp_neg_mul_sub_mul_tripletLogLaplace`: the exponential
+  martingale `exp (-s X t - t ψ_T(s))`, `s ≥ 0`, for a triplet `T` of the law of `X 1` whose Lévy
+  measure is carried by `[0, ∞)`, with Laplace exponent `ψ_T`.
 
 ## Implementation notes
 
@@ -150,48 +159,21 @@ theorem martingale_cexp_div_charFun (hX : IsLevyProcessInLaw X P) (hℱ : Strong
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
     (u : ℝ) :
     Martingale (fun t ω ↦ cexp (u * X t ω * I) / charFun (P.map (X t)) u) ℱ P := by
-  have := hX.isProbabilityMeasure
-  refine ⟨fun t ↦ (by fun_prop : Continuous fun x : ℝ ↦
-    cexp (u * x * I) / charFun (P.map (X t)) u).comp_stronglyMeasurable (hℱ t), fun {s t} hst ↦ ?_⟩
-  -- `e(X t) = e(X s) * e(X t - X s)` for `e x = exp (i u x)`, and the second factor is
-  -- independent of `ℱ s`, with mean `charFun (X (t - s)) u`.
-  have hint (Y : Ω → ℝ) (hY : Measurable Y) (c : ℂ) :
-      Integrable (fun ω ↦ cexp (u * Y ω * I) / c) P := by
-    refine Integrable.of_bound (((by fun_prop : Continuous fun x : ℝ ↦ cexp (u * x * I) / c)
-      ).measurable.comp hY).aestronglyMeasurable ‖c⁻¹‖ (.of_forall fun ω ↦ ?_)
-    rw [div_eq_mul_inv, norm_mul, ← ofReal_mul, norm_exp_ofReal_mul_I, one_mul]
-  have hsplit : (fun ω ↦ cexp (u * X t ω * I) / charFun (P.map (X t)) u) = fun ω ↦
-      ContinuousLinearMap.mul ℝ ℂ (cexp (u * X s ω * I))
-        (cexp (u * ((X t ω - X s ω : ℝ) : ℂ) * I) / charFun (P.map (X t)) u) := by
-    ext ω
-    rw [ContinuousLinearMap.mul_apply', ← mul_div_assoc, ← exp_add]
-    congr 2
-    push_cast
-    ring
-  have hg : Integrable (fun ω ↦ cexp (u * ((X t ω - X s ω : ℝ) : ℂ) * I) /
-      charFun (P.map (X t)) u) P :=
-    hint (fun ω ↦ X t ω - X s ω) ((hX.measurable t).sub (hX.measurable s)) _
-  have hfg := hint (X t) (hX.measurable t) (charFun (P.map (X t)) u)
-  rw [hsplit] at hfg
-  have hpull := condExp_bilin_of_stronglyMeasurable_left (ContinuousLinearMap.mul ℝ ℂ)
-    ((by fun_prop : Continuous fun x : ℝ ↦ cexp (u * x * I)).comp_stronglyMeasurable (hℱ s))
-    hfg hg
-  have hcond := hX.condExp_comp_sub_eq_integral hst (hindep hst)
-    (f := fun x ↦ cexp (u * x * I) / charFun (P.map (X t)) u)
-    (by fun_prop : Continuous fun x : ℝ ↦
-      cexp (u * x * I) / charFun (P.map (X t)) u).aestronglyMeasurable
-  -- The increment factor has mean `charFun (X (t - s)) u`, and the normaliser factorises as
-  -- `charFun (X t) u = charFun (X s) u * charFun (X (t - s)) u`.
-  have hmean : ∫ ω, cexp (u * X (t - s) ω * I) ∂P = charFun (P.map (X (t - s))) u := by
+  have hmean (t : ℝ≥0) : ∫ ω, cexp (u * X t ω * I) ∂P = charFun (P.map (X t)) u := by
     rw [charFun_apply_real,
-      integral_map (f := fun x : ℝ ↦ cexp (u * x * I)) (hX.aemeasurable _) (by fun_prop)]
-  have hnorm : charFun (P.map (X t)) u =
-      charFun (P.map (X s)) u * charFun (P.map (X (t - s))) u := by
-    rw [← Pi.mul_apply (charFun _), ← hX.charFun_map_add, add_tsub_cancel_of_le hst]
-  simp only [hsplit]
-  filter_upwards [hpull, hcond] with ω h₁ h₂
-  rw [h₁, ContinuousLinearMap.mul_apply', h₂, integral_div, hmean, hnorm,
-    div_mul_cancel_right₀ (hX.charFun_map_ne_zero (t - s) u), div_eq_mul_inv]
+      integral_map (f := fun x : ℝ ↦ cexp (u * x * I)) (hX.aemeasurable t) (by fun_prop)]
+  have hmart := hℱ.adapted.martingale_comp_div_integral_of_indep_sub hindep
+    (f := fun x : ℝ ↦ cexp (u * x * I)) (by fun_prop) (by
+      intro x y
+      rw [← Complex.exp_add]
+      congr 1
+      push_cast
+      ring) (fun t ↦ by rw [hmean t]; exact hX.charFun_map_ne_zero t u)
+  have hfun : (fun t ω ↦ cexp (u * X t ω * I) / ∫ ω', cexp (u * X t ω' * I) ∂P) =
+      fun t ω ↦ cexp (u * X t ω * I) / charFun (P.map (X t)) u := by
+    funext t ω
+    rw [hmean t]
+  rwa [hfun] at hmart
 
 /-- **The exponential martingale of a Lévy process, through its exponent.** If `X` is adapted to
 `ℱ`, every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and the law of `X 1` has the
@@ -203,6 +185,33 @@ theorem martingale_cexp_sub_mul_exponent (hX : IsLevyProcessInLaw X P)
     {T : LevyTriplet} (hT : HasLevyTriplet (P.map (X 1)) T) (u : ℝ) :
     Martingale (fun t ω ↦ cexp (u * X t ω * I - t * T.exponent u)) ℱ P := by
   simpa only [exp_sub, hX.charFun_map hT] using hX.martingale_cexp_div_charFun hℱ hindep u
+
+/-- **The real exponential martingale of a Lévy process in law.** If `X` is strongly adapted
+to `ℱ`, every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and the law of `X 1` has a
+triplet `T` whose Lévy measure is carried by `[0, ∞)`, then for every `s ≥ 0`,
+`exp (-s X t - t ψ_T(s))` is an `ℱ`-martingale, where `ψ_T` is the Laplace exponent
+`TauCeti.tripletLogLaplace T`. When `s = 0`, this martingale is constant at `1`. -/
+theorem martingale_exp_neg_mul_sub_mul_tripletLogLaplace (hX : IsLevyProcessInLaw X P)
+    (hℱ : StronglyAdapted ℱ X)
+    (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
+    {T : LevyTriplet} (hT : HasLevyTriplet (P.map (X 1)) T) (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x)
+    {s : ℝ} (hs : 0 ≤ s) :
+    Martingale (fun t ω ↦ Real.exp (-s * X t ω - t * tripletLogLaplace T s)) ℱ P := by
+  have hmean (t : ℝ≥0) :
+      ∫ ω, Real.exp (-s * X t ω) ∂P = Real.exp (t * tripletLogLaplace T s) :=
+    hX.mgf_neg hT hν t hs
+  have hmart := hℱ.adapted.martingale_comp_div_integral_of_indep_sub hindep
+    (f := fun x : ℝ => Real.exp (-s * x)) (by fun_prop) (by
+      intro x y
+      rw [← Real.exp_add]
+      congr 1
+      ring) (fun t ↦ by rw [hmean t]; exact (Real.exp_pos _).ne')
+  have hfun : (fun t ω ↦ Real.exp (-s * X t ω) / ∫ ω', Real.exp (-s * X t ω') ∂P) =
+      fun t ω ↦ Real.exp (-s * X t ω - t * tripletLogLaplace T s) := by
+    funext t ω
+    rw [hmean t]
+    exact (Real.exp_sub _ _).symm
+  rwa [hfun] at hmart
 
 /-- **The compensated square of a Lévy process is a martingale.** If `X` is adapted to `ℱ`,
 every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and `X 1` is square integrable,

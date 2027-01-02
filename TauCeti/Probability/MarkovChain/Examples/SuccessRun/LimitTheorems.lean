@@ -105,7 +105,7 @@ private theorem cycleSum_indicator_sub_const_ae_eq (h1 : p ≠ 1) (y : ℕ) (c :
     cycleSum 0 (fun z => ({0} : Set ℕ).indicator (1 : ℕ → ℝ) z - c)
       =ᵐ[markovChainLaw (Measure.dirac y) (successRunChain p)] fun w =>
         ({0} : Set ℕ).indicator 1 y - c * ((Function.hittingAfter w {0} 1).untopD 0 : ℕ) := by
-  have hT := Measure.ae_hittingAfter_one_ne_top_of_forall_apply_eq (κ := successRunChain p)
+  have hT := Measure.ae_hittingAfter_one_ne_top_of_forall_notMem_le_apply (κ := successRunChain p)
     (.dirac y) (measurableSet_singleton 0) (p := ENNReal.ofReal (σ p))
     (by simpa using unitInterval.lt_one_iff_ne_one.2 h1) (by simp)
   filter_upwards [hT, markovChainLaw_dirac_ae_apply_zero (successRunChain p) y] with w hw hw0
@@ -120,16 +120,20 @@ private theorem integral_comp_untopD_successRunChain (h1 : p ≠ 1) (y : ℕ) (F
       ∂markovChainLaw (Measure.dirac y) (successRunChain p) =
       ∫ n, F (n + 1) ∂geometricMeasure (σ p) := by
   have h := (Measure.hasLaw_untopD_hittingAfter_one_geometricMeasure (κ := successRunChain p)
-    (.dirac y) (measurableSet_singleton 0) (p := σ p) (by simpa using h1) (by simp)).integral_comp
-    (f := F) (by fun_prop)
+    (.dirac y) (measurableSet_singleton 0) (p := σ p) (by simpa using h1) (by simp)
+    (by simp)).integral_comp (f := F) (by fun_prop)
   rwa [integral_map (by fun_prop) (by fun_prop)] at h
 
-/-- For the success-run chain with `p ≠ 1` started at `0`, the cycle sum at `0` of a bounded
-function has moments of all orders. -/
-theorem memLp_cycleSum_successRunChain (h1 : p ≠ 1) {E : Type*} [NormedAddCommGroup E]
-    {f : ℕ → E} {C : ℝ} (hf : ∀ j, ‖f j‖ ≤ C) (q : NNReal) :
-    MemLp (cycleSum 0 f) q (markovChainLaw (Measure.dirac 0) (successRunChain p)) :=
-  Kernel.memLp_cycleSum_of_norm_le .of_discrete (.of_forall hf)
+/-- For the success-run chain started at `0`, the cycle sum at `0` of a bounded function has moments
+of all orders. -/
+theorem memLp_cycleSum_successRunChain {E : Type*} [NormedAddCommGroup E] {f : ℕ → E} {C : ℝ}
+    (hf : ∀ j, ‖f j‖ ≤ C) (q : NNReal) :
+    MemLp (cycleSum 0 f) q (markovChainLaw (Measure.dirac 0) (successRunChain p)) := by
+  obtain rfl | h1 := eq_or_ne p 1
+  · -- For `p = 1` the law of the chain is a point mass.
+    simp only [successRunChain_one, markovChainLaw_dirac_deterministic]
+    exact memLp_dirac eNorm_lt_top
+  exact Kernel.memLp_cycleSum_of_norm_le .of_discrete (.of_forall hf)
     (Measure.memLp_untopD_hittingAfter_one _ (measurableSet_singleton 0) (p := σ p)
       (by simpa using h1) (by simp) q)
 
@@ -217,7 +221,7 @@ theorem tendstoInDistribution_sum_indicator_singleton_zero_successRunChain (h0 :
       (f := ({0} : Set ℕ).indicator (1 : ℕ → ℝ)) (x := 0) ?_ ν
       (hZ := by rwa [regenerativeVariance_indicator_singleton_zero_successRunChain h1])
   · simpa only [hmean] using h
-  · refine memLp_cycleSum_successRunChain h1 (C := 1) (fun j => ?_) 2
+  · refine memLp_cycleSum_successRunChain (C := 1) (fun j => ?_) 2
     have hp0 := p.property.1
     have hp1 := p.property.2
     rw [hmean, Real.norm_eq_abs, abs_abs, abs_le]

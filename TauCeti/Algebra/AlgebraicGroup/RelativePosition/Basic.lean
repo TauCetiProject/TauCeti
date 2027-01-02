@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Map
@@ -32,8 +35,10 @@ Then `α(e₁) = e₂ g` for some `g ∈ G(K)`, and other trivializations replac
 opposite position, and the trivial position means that `α` extends to `O`.
 
 The cases of interest are `O = k⟦t⟧`, for which the double cosets are the Schubert cells of the
-affine Grassmannian, and `O = B_dR⁺`, for which they are the Schubert cells of the
-`B_dR⁺`-Grassmannian and bound the modifications of vector bundles on the Fargues–Fontaine curve.
+affine Grassmannian, `O = B_dR⁺`, for which they are the Schubert cells of the
+`B_dR⁺`-Grassmannian and bound the modifications of vector bundles on the Fargues–Fontaine curve,
+and the ring of integers `O` of a `p`-adic field `K` with `G` defined over `R = O`, for which they
+are the double cosets of the Cartan decomposition of `G(K)`.
 
 ## Main definitions
 
@@ -50,6 +55,8 @@ affine Grassmannian, and `O = B_dR⁺`, for which they are the Schubert cells of
   define the same position, in particular those in one orbit of the Weyl group.
 * `BialgHom.hasRelativePosition_cocharacter_one_iff`: the points of trivial position are the points
   of `G(O)`.
+* `TauCeti.Cocharacter.hasRelativePosition_baseChangeCocharacter_iff`: independence of the base
+  ring.
 * `TauCeti.Cocharacter.HasRelativePosition.mapDomain`: a homomorphism `G → G'` maps the position `l`
   to its image.
 * `TauCeti.Cocharacter.HasRelativePosition.mapValue`: compatibility with unramified extensions
@@ -65,6 +72,7 @@ affine Grassmannian, and `O = B_dR⁺`, for which they are the Schubert cells of
 public section
 
 open DoubleCoset WithConv
+open scoped TensorProduct
 
 namespace TauCeti.Cocharacter
 
@@ -196,6 +204,29 @@ theorem HasRelativePosition.mapValue (h : HasRelativePosition O l g) {O' K' : Ty
   · simpa [hu] using (DFunLike.congr_fun hf ϖ).symm
   · rw [← mapValue_pointsHom]
     exact map_mem_doubleCoset (AlgHom.mapValue f) hO hO h
+
+/-- **Relative positions do not depend on the base ring**: for an `R`-algebra `S` and an `S`-algebra
+`O`, a point of `G(K)` has relative position `l` exactly when the corresponding point of `G_S(K)`
+has as relative position the base change of `l` to `S`. -/
+@[simp]
+theorem hasRelativePosition_baseChangeCocharacter_iff (S : Type*) [CommRing S] [Algebra R S]
+    [Algebra S O] [Algebra S K] [IsScalarTower R S O] [IsScalarTower R S K] [IsScalarTower S O K] :
+    HasRelativePosition O (l.baseChangeCocharacter S)
+        (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) g) ↔
+      HasRelativePosition O l g := by
+  let e := AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (R := K)
+  have hO : ((AlgHom.mapValue (H := S ⊗[R] H) (IsScalarTower.toAlgHom S O K)).range : Set _) =
+      e '' (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R O K)).range := by
+    have h (a : WithConv (H →ₐ[R] O)) :
+        AlgHom.mapValue (IsScalarTower.toAlgHom S O K) (AlgHom.baseChangePointsMulEquiv a) =
+          e (AlgHom.mapValue (IsScalarTower.toAlgHom R O K) a) := by
+      rw [AlgHom.mapValue_baseChangePointsMulEquiv, IsScalarTower.restrictScalars_toAlgHom]
+    rw [MonoidHom.coe_range, MonoidHom.coe_range, ← Set.range_comp,
+      ← (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (R := O)).surjective.range_comp]
+    exact congrArg Set.range (funext h)
+  simp only [hasRelativePosition_iff, hO, ← baseChangePointsMulEquiv_pointsHom]
+  exact exists₂_congr fun _ _ ↦ and_congr_right' <| and_congr_right' <|
+    mem_doubleCoset_image_iff e.injective _ _ _ _
 
 end Ring
 
