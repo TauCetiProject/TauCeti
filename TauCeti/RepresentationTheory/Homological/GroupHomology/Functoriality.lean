@@ -68,6 +68,11 @@ With trivial coefficients in a fixed `k`-module `V`, Mathlib's change-of-group m
   homomorphism `N →* N'` commuting with the actions.
 * `TauCeti.groupHomology.functor_map_comp_map`, `TauCeti.groupHomology.map_comp_functor_map`: the
   composites of a change-of-group map with maps of coefficients before and after it.
+* `TauCeti.groupHomology.chainsMap₁_single`, `TauCeti.groupHomology.chainsMap₂_single`: the maps of
+  `1`- and `2`-chains induced by a change of group and coefficients, on a chain with one term.
+* `TauCeti.groupHomology.mapRange_mapCycles₁_of_comp_eq_id`,
+  `TauCeti.groupHomology.mapRange_mapCycles₂_of_comp_eq_id`: a retraction of a map of coefficients
+  recovers a cycle from its image.
 * `TauCeti.groupHomology.d₂₁_trivial_mapDomain`: for trivial coefficients, `d₂₁` commutes with the
   maps of chains induced by a group homomorphism.
 * `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
@@ -518,6 +523,40 @@ theorem mulAutRepresentationMap_comp {k N N' N'' : Type u} {L : Type*} [CommRing
 section Chains
 
 open _root_.groupHomology Finsupp
+
+/-- The map of `1`-chains induced by `f : G →* H` and `φ : A ⟶ Res_f B` sends `a • [g]` to
+`φ a • [f g]`. -/
+@[simp]
+theorem chainsMap₁_single {H : Type u} [Group H] (f : G →* H) {A : Rep.{u} R G} {B : Rep.{u} R H}
+    (φ : A ⟶ Rep.res f B) (g : G) (a : A) :
+    chainsMap₁ f φ (single g a) = single (f g) (φ.hom a) := by
+  simp [chainsMap₁]
+
+/-- The map of `2`-chains induced by `f : G →* H` and `φ : A ⟶ Res_f B` sends `a • [g | g']` to
+`φ a • [f g | f g']`. -/
+@[simp]
+theorem chainsMap₂_single {H : Type u} [Group H] (f : G →* H) {A : Rep.{u} R G} {B : Rep.{u} R H}
+    (φ : A ⟶ Rep.res f B) (g : G × G) (a : A) :
+    chainsMap₂ f φ (single g a) = single (g.map f f) (φ.hom a) := by
+  simp [chainsMap₂]
+
+/-- If `i ∘ e = 𝟙`, applying `i` to the coefficients of the image of a `1`-cycle `z` under `e` gives
+back `z`. -/
+theorem mapRange_mapCycles₁_of_comp_eq_id {A B : Rep.{u} R G} {e : A ⟶ B} {i : B ⟶ A}
+    (h : e ≫ i = 𝟙 A) (z : cycles₁ A) :
+    mapRange.linearMap i.hom.toLinearMap (mapCycles₁ (MonoidHom.id G) e z).val = z.val := by
+  rw [coe_mapCycles₁]
+  ext g
+  simpa using congr(($h).hom (z.val g))
+
+/-- If `i ∘ e = 𝟙`, applying `i` to the coefficients of the image of a `2`-cycle `z` under `e` gives
+back `z`. -/
+theorem mapRange_mapCycles₂_of_comp_eq_id {A B : Rep.{u} R G} {e : A ⟶ B} {i : B ⟶ A}
+    (h : e ≫ i = 𝟙 A) (z : cycles₂ A) :
+    mapRange.linearMap i.hom.toLinearMap (mapCycles₂ (MonoidHom.id G) e z).val = z.val := by
+  rw [coe_mapCycles₂]
+  ext g
+  simpa using congr(($h).hom (z.val g))
 
 /-- For trivial coefficients, the differential `d₂₁` commutes with the maps of chains induced by
 a group homomorphism `f`: `d₂₁ (f_* c) = f_* (d₂₁ c)`. -/

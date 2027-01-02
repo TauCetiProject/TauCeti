@@ -18,6 +18,7 @@ public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 import TauCeti.Algebra.Homology.ChainComplex.Exact
 import TauCeti.Data.List.OfFn
 import TauCeti.LinearAlgebra.Finsupp.Supported
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
 
 /-!
 # The complexes of unimodular frames
@@ -64,7 +65,8 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.d`: the alternating sum of the faces, a morphism of permutation
   representations.
 * `TauCeti.ColumnSystem.chainComplex`: the augmented chain complex, in `Rep k G`.
-* `TauCeti.ColumnSystem.chainComplexXZeroIso`: its term in degree `0` is the trivial representation.
+* `TauCeti.ColumnSystem.chainComplexXZeroIso`: if the empty matrix is a member, its term in degree
+  `0` is the trivial representation.
 * `TauCeti.ColumnSystem.chainComplexInclusion`: the chain map induced by an inclusion of column
   systems.
 * `TauCeti.ColumnSystem.MapsTo`: a ring homomorphism sends the members of a column system to those
@@ -90,6 +92,7 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
   every finite set of members with `p` columns has a vector prepending to each of them as a member,
   the cone on that vector contracting the cycles supported there.
+* `TauCeti.frameSystem_mapsTo`: ring homomorphisms preserve unimodular frames.
 * `TauCeti.isZero_frameSystem_chainComplex_X_of_card_lt`: over a ring satisfying the
   rank condition, for instance a nontrivial commutative ring, the complex of frames of `Rᵐ` vanishes
   in the degrees above `card m`.
@@ -113,7 +116,7 @@ open CategoryTheory Limits Matrix
 
 namespace TauCeti
 
-universe u u' v w
+universe u u' v v' w
 
 variable {R : Type u} [Ring R] {m : Type u'} [Fintype m] [DecidableEq m] {G : Type v} [Monoid G]
 
@@ -247,6 +250,13 @@ theorem chainComplexXIso_eq (p : ℕ) :
     F.chainComplexXIso k p = eqToIso (F.chainComplex_X k p) :=
   (rfl)
 
+/-- The action on the chains of the augmented chain complex: `g` sends a member `A` to `g • A`. -/
+@[simp]
+theorem chainComplex_X_ρ_chainComplexXIso_inv_hom_single {p : ℕ} (g : G) (A : F.carrier p) (r : k) :
+    ((F.chainComplex k).X p).ρ g ((F.chainComplexXIso k p).inv.hom (MonoidAlgebra.single A r)) =
+      (F.chainComplexXIso k p).inv.hom (MonoidAlgebra.single (g • A) r) := by
+  rw [← Rep.hom_comm_apply, Representation.ofMulAction_single]
+
 /-- If the empty matrix is a member, the term of the augmented chain complex in degree `0`, the
 permutation representation on this single member, is the trivial representation `k`. -/
 def chainComplexXZeroIso (k : Type (max u u')) [Ring k] (h : 0 ∈ F.carrier 0) :
@@ -297,6 +307,14 @@ theorem chainComplex_d_hom_apply {p : ℕ} (z : Rep.ofMulAction k G (F.carrier (
   have h : (F.chainComplexXIso k (p + 1)).inv ≫ (F.chainComplex k).d (p + 1) p =
       F.d k p ≫ (F.chainComplexXIso k p).inv := by simp
   exact congr(($h).hom z)
+
+/-- The differential out of degree `1` is the augmentation: it sends every member with one column to
+the empty matrix. -/
+theorem chainComplex_d_one_zero_hom_apply_single (h : 0 ∈ F.carrier 0) (A : F.carrier 1) (r : k) :
+    ((F.chainComplex k).d 1 0).hom ((F.chainComplexXIso k 1).inv.hom (MonoidAlgebra.single A r)) =
+      (F.chainComplexXIso k 0).inv.hom (MonoidAlgebra.single ⟨0, h⟩ r) := by
+  rw [chainComplex_d_hom_apply, d_hom_single]
+  simp [Subsingleton.elim (F.face 0 A) ⟨0, h⟩]
 
 section Inclusion
 
@@ -371,7 +389,7 @@ end Inclusion
 
 section Map
 
-variable {S : Type u} [Ring S] {H : Type v} [Monoid H] {ψ : H →* GL m S}
+variable {S : Type u} [Ring S] {H : Type v'} [Monoid H] {ψ : H →* GL m S}
 
 /-- A ring homomorphism `f : R →+* S` and a homomorphism `g : G →* H` of the acting groups are
 compatible with two column systems `F` over `R` and `F'` over `S` if applying `f` to the entries
@@ -380,14 +398,14 @@ structure MapsTo (F : ColumnSystem φ) (F' : ColumnSystem ψ) (f : R →+* S) (g
   /-- Applying `f` to the entries sends members to members. -/
   map_mem ⦃p : ℕ⦄ ⦃A : Matrix m (Fin p) R⦄ : A ∈ F.carrier p → A.map f ∈ F'.carrier p
   /-- Applying `f` to the entries sends the matrix by which `x` acts to that by which `g x` acts. -/
-  coe_map (x : G) : (ψ (g x) : Matrix m m S) = (φ x : Matrix m m R).map f
+  coe_apply_comp (x : G) : (ψ (g x) : Matrix m m S) = (φ x : Matrix m m R).map f
 
 variable {F} {F' : ColumnSystem ψ} {f : R →+* S} {g : G →* H} (h : MapsTo F F' f g)
 
 /-- The equivariant map on the members with `p` columns which applies `f` to the entries. -/
 def MapsTo.map (p : ℕ) : F.carrier p →ₑ[g] F'.carrier p where
   toFun A := ⟨(A : Matrix m (Fin p) R).map f, h.map_mem A.property⟩
-  map_smul' x A := Subtype.ext <| by simp [h.coe_map, Matrix.map_mul]
+  map_smul' x A := Subtype.ext <| by simp [h.coe_apply_comp, Matrix.map_mul]
 
 @[simp]
 theorem MapsTo.coe_map_apply {p : ℕ} (A : F.carrier p) :
@@ -711,6 +729,14 @@ variable (R m) in
 theorem zero_mem_frameSystem_carrier_zero : 0 ∈ (frameSystem R m).carrier 0 := by
   rw [frameSystem_carrier]
   exact mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩
+
+/-- A ring homomorphism sends unimodular frames to unimodular frames. -/
+theorem frameSystem_mapsTo {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) :
+    (frameSystem R m).MapsTo (frameSystem S m) f (GeneralLinearGroup.map f) where
+  map_mem _ _ hA := by
+    rw [frameSystem_carrier] at hA ⊢
+    exact f.map_mem_unimodularFrames hA
+  coe_apply_comp _ := (rfl)
 
 /-- Over a ring satisfying the rank condition, for instance a nontrivial commutative ring, the
 augmented complex of frames of `Rᵐ` vanishes in the degrees above the rank `card m`, there being no

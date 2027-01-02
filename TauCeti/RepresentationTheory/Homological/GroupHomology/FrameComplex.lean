@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
 public import TauCeti.RepresentationTheory.Rep.OfMulAction
 import TauCeti.Algebra.BigOperators.AlternatingSum
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
 
 /-!
 # The augmented complex of unimodular frames
@@ -154,26 +155,31 @@ variable (k R n) in
 /-- The term in degree `0` of the frame complex, the permutation representation on the single
 `0`-frame, is the trivial representation `k`. -/
 def frameComplexXZeroIso : (frameComplex k R n).X 0 ≅ Rep.trivial k (GL n R) k :=
-  -- Mathlib's isomorphism asks for a monoid structure on the one-point `GL n R`-set, which only
-  -- serves to name its point; the unique `0`-frame borrows the one of `PUnit`
-  letI := (Equiv.ofUnique (unimodularFrames R n (Fin 0)) PUnit.{u + 1}).mulOneClass
-  Rep.ofMulActionSubsingletonIsoTrivial k (GL n R) (unimodularFrames R n (Fin 0))
-
-/-- The inverse identification of `k` with the term in degree `0` sends a scalar to that multiple
-of the empty frame. -/
-@[simp]
-theorem frameComplexXZeroIso_inv_hom_apply (r : k) :
-    (frameComplexXZeroIso k R n).inv.hom r = single default r :=
-  -- Mathlib's isomorphism sends `r` to `r` times the point `1` of the monoid structure borrowed
-  -- from `PUnit`, which is the unique `0`-frame
-  congrArg (single · r) (Subsingleton.elim _ _)
+  -- the `0`-frames are the members without columns of the column system of all frames
+  ofMulActionIsoCongr k (Equiv.subtypeEquivRight fun _ ↦ by rw [frameSystem_carrier])
+      (fun _ _ ↦ Subtype.ext (Subsingleton.elim _ _)) ≪≫
+    ((frameSystem R n).chainComplexXIso k 0).symm ≪≫
+      (frameSystem R n).chainComplexXZeroIso k (zero_mem_frameSystem_carrier_zero R n)
 
 /-- The identification of the term in degree `0` with `k` reads off the coefficient of the empty
 frame. -/
 @[simp]
 theorem frameComplexXZeroIso_hom_hom_single (A : unimodularFrames R n (Fin 0)) (r : k) :
     (frameComplexXZeroIso k R n).hom.hom (single A r) = r := by
-  rw [Subsingleton.elim A default, ← frameComplexXZeroIso_inv_hom_apply, Rep.hom_inv_apply]
+  let F := frameSystem R n
+  let e := F.chainComplexXZeroIso k (zero_mem_frameSystem_carrier_zero R n)
+  -- the value of a composite of isomorphisms is, by definition, the composite of the values
+  refine (congrArg (fun x ↦ e.hom.hom ((F.chainComplexXIso k 0).inv.hom x))
+    (ofMulActionIsoCongr_hom_hom_single ..)).trans ?_
+  exact ColumnSystem.chainComplexXZeroIso_hom_hom_single ..
+
+/-- The inverse identification of `k` with the term in degree `0` sends a scalar to that multiple
+of the empty frame. -/
+@[simp]
+theorem frameComplexXZeroIso_inv_hom_apply (r : k) :
+    (frameComplexXZeroIso k R n).inv.hom r = single default r := by
+  have h := Rep.inv_hom_apply _ _ (frameComplexXZeroIso k R n) (MonoidAlgebra.single default r)
+  rwa [frameComplexXZeroIso_hom_hom_single] at h
 
 /-- Exactness in degree `0` is the surjectivity of the augmentation `k[F_1] ⟶ k`. -/
 private theorem frameComplex_exactAt_zero_iff_surjective :

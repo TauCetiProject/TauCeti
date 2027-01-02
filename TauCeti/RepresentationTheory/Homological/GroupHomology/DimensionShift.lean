@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Induction.DimensionShift
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Basic
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LongExactSequence
+import TauCeti.RepresentationTheory.Rep.HomologicalComplex
 
 /-!
 # Dimension shifting in group homology
@@ -220,7 +221,7 @@ def iteratedδ (C : ChainComplex (Rep.{u} k G) ℕ) (p : ℕ) {i j : ℕ} (h : j
     (functor k G j).map (C.homologyπ p)
 
 /-- The iterated connecting homomorphism in terms of the one on cycles. -/
-theorem iteratedδ_eq {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.ExactAt q) :
+theorem iteratedδ_def {p i j : ℕ} (h : j + p = i) (hC : ∀ q < p, C.ExactAt q) :
     iteratedδ C p h hC =
       (functor k G i).map (C.liftCycles (𝟙 (C.X 0)) 0 (by simp) (by simp)) ≫ cyclesδ C p h hC ≫
         (functor k G j).map (C.homologyπ p) :=
@@ -332,34 +333,6 @@ section LowDegree
 
 open Finsupp
 
-/-- If `i ∘ e = 𝟙`, applying `i` to the coefficients of the image of a `1`-cycle `z` under `e` gives
-back `z`. -/
-private theorem mapRange_mapCycles₁_of_comp_eq_id {A B : Rep.{u} k G} {e : A ⟶ B} {i : B ⟶ A}
-    (h : e ≫ i = 𝟙 A) (z : cycles₁ A) :
-    mapRange.linearMap i.hom.toLinearMap (mapCycles₁ (MonoidHom.id G) e z).val = z.val := by
-  rw [coe_mapCycles₁]
-  ext g
-  simpa using congr(($h).hom (z.val g))
-
-/-- If `i ∘ e = 𝟙`, applying `i` to the coefficients of the image of a `2`-cycle `z` under `e` gives
-back `z`. -/
-private theorem mapRange_mapCycles₂_of_comp_eq_id {A B : Rep.{u} k G} {e : A ⟶ B} {i : B ⟶ A}
-    (h : e ≫ i = 𝟙 A) (z : cycles₂ A) :
-    mapRange.linearMap i.hom.toLinearMap (mapCycles₂ (MonoidHom.id G) e z).val = z.val := by
-  rw [coe_mapCycles₂]
-  ext g
-  simpa using congr(($h).hom (z.val g))
-
-/-- A chain `w` with values in the cycles is the image of a chain `y` under the differential as soon
-as this holds after the inclusion of the cycles. -/
-private theorem mapRange_toCycles_eq {α : Type*} {p : ℕ} (y : α →₀ C.X (p + 1))
-    (w : α →₀ C.cycles p) (h : mapRange.linearMap (C.iCycles p).hom.toLinearMap w =
-      mapRange.linearMap (C.d (p + 1) p).hom.toLinearMap y) :
-    mapRange.linearMap (C.toCycles (p + 1) p).hom.toLinearMap y = w := by
-  ext a
-  exact (Rep.mono_iff_injective (C.iCycles p)).1 inferInstance
-    ((congr(($(C.toCycles_i (p + 1) p)).hom (y a))).trans congr($h a).symm)
-
 /-- For `p = 0` the iterated connecting homomorphism `H₀(G, C₀) ⟶ H₀(G, H₀(C))` is induced by the
 projection of `C₀`, all of whose elements are cycles, onto `H₀(C)`. -/
 theorem iteratedδ_H0π (hC : ∀ q < 0, C.ExactAt q) (z : C.X 0) (x : C.cycles 0)
@@ -383,7 +356,7 @@ theorem iteratedδ_H1π (hC : ∀ q < 1, C.ExactAt q) (z : cycles₁ (C.X 0)) (y
     iteratedδ C 1 (Nat.zero_add 1) hC (H1π _ z) = H0π _ ((C.homologyπ 1).hom x) := by
   have hS := C.shortExact_mk_iCycles_toCycles 1 0 (by simp) (hC 0 (by omega))
   let e : C.X 0 ⟶ C.cycles 0 := C.liftCycles (𝟙 (C.X 0)) 0 (by simp) (by simp)
-  have h1 := δ₀_apply hS (mapCycles₁ (MonoidHom.id G) e z) y (mapRange_toCycles_eq _ _ (by
+  have h1 := δ₀_apply hS (mapCycles₁ (MonoidHom.id G) e z) y (C.mapRange_toCycles_eq _ _ (by
     rw [hy]
     exact mapRange_mapCycles₁_of_comp_eq_id (C.liftCycles_i _ _ _ _) z)) x hx
   simp only [iteratedδ, cyclesδ_succ, cyclesδ_zero, Category.id_comp, ModuleCat.hom_comp,
@@ -411,7 +384,7 @@ theorem iteratedδ_H2π (hC : ∀ q < 2, C.ExactAt q) (z : cycles₂ (C.X 0)) (y
     rw [← hy₂]
     ext g
     exact congr(($(C.toCycles_i 2 1)).hom (y₂ g))
-  have h1 := δ₁_apply hS (mapCycles₂ (MonoidHom.id G) e z) y₁ (mapRange_toCycles_eq _ _ (by
+  have h1 := δ₁_apply hS (mapCycles₂ (MonoidHom.id G) e z) y₁ (C.mapRange_toCycles_eq _ _ (by
     rw [hy₁]
     exact mapRange_mapCycles₂_of_comp_eq_id (C.liftCycles_i _ _ _ _) z)) x₁ hx₁
   have h2 := δ₀_apply hS' ⟨x₁, mem_cycles₁_of_comp_eq_d₂₁ hS hx₁⟩ y₂ rfl x hx

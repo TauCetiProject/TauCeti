@@ -73,6 +73,8 @@ right exact.
   classes `⟨a⟩` generate the coinvariants, so that linear maps
   (`TauCeti.topFrameCoinvariants_hom_ext`) and, for `k = ℤ`, additive maps
   (`TauCeti.topFrameCoinvariants_addHom_ext`) are determined by their values on them.
+* `TauCeti.subsingleton_topFrameHomology`, `TauCeti.subsingleton_topFrameCoinvariants`: over the
+  zero ring the top homology and its coinvariants vanish.
 * `TauCeti.topFrameClass_ne_zero`: the classes `⟨a₁, …, aₙ⟩` are nonzero for even `n` and
   nontrivial `k` and `R`.
 
@@ -147,6 +149,20 @@ theorem topFrameBoundary_surjective [HasGeneralPositionVector R (Fin n)] :
 Suslin's group `Sₙ(R)`. -/
 abbrev topFrameCoinvariants (k : Type w) [CommRing k] (R : Type u) [Ring R] (n : ℕ) : Type _ :=
   (topFrameHomology k R n).ρ.Coinvariants
+
+/-- Over the zero ring every complex of frames is exact, so the top homology vanishes. -/
+instance subsingleton_topFrameHomology (k : Type w) [Ring k] (R : Type u) [Ring R] [Subsingleton R]
+    (n : ℕ) : Subsingleton (topFrameHomology k R n) := by
+  have h : ((frameSystem R (Fin n)).chainComplex k).ExactAt n :=
+    ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem _ k fun _ ↦ ⟨0, fun _ _ ↦ by
+      rw [frameSystem_carrier]
+      exact mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩⟩
+  exact (Rep.isZero_iff _).1 h.isZero_homology
+
+/-- Over the zero ring the coinvariants of the top homology vanish. -/
+instance subsingleton_topFrameCoinvariants (k : Type w) [CommRing k] (R : Type u) [Ring R]
+    [Subsingleton R] (n : ℕ) : Subsingleton (topFrameCoinvariants k R n) :=
+  (Representation.Coinvariants.mk_surjective _).subsingleton
 
 end Homology
 

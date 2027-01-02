@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
 
 /-!
 # Tuples of vectors in general position
@@ -51,6 +52,10 @@ Over a commutative ring these terms are described up to the action of `GL_n(R)`:
 * `TauCeti.generalPositionCoord A`: the coordinates of the last vector of an `(n + 1)`-tuple in
   general position in the basis formed by the first `n`.
 
+## Main results
+
+* `TauCeti.generalPositionSystem_mapsTo`: ring homomorphisms preserve tuples in general position.
+
 ## References
 
 * A. A. Suslin, *Homology of `GL_n`, characteristic classes and Milnor K-theory*, in Algebraic
@@ -67,6 +72,8 @@ noncomputable section
 open Matrix
 
 namespace TauCeti
+
+universe u
 
 /-! ### The column system -/
 
@@ -91,6 +98,15 @@ theorem mem_generalPositionSystem_carrier_iff {A : Matrix m (Fin p) R} :
       ∀ ⦃r : ℕ⦄, r ≤ Fintype.card m → ∀ s : Fin r → Fin p, Function.Injective s →
         A.submatrix id s ∈ unimodularFrames R m (Fin r) :=
   Iff.rfl
+
+/-- A ring homomorphism sends vectors in general position to vectors in general position. -/
+theorem generalPositionSystem_mapsTo {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) :
+    (generalPositionSystem R m).MapsTo (generalPositionSystem S m) f
+      (GeneralLinearGroup.map f) where
+  map_mem _ A hA := mem_generalPositionSystem_carrier_iff.2 fun _ hr s hs ↦ by
+    rw [submatrix_map]
+    exact f.map_mem_unimodularFrames (mem_generalPositionSystem_carrier_iff.1 hA hr s hs)
+  coe_apply_comp _ := (rfl)
 
 /-- At most `card m` vectors of `Rᵐ` are in general position exactly when they form a frame. -/
 theorem generalPositionSystem_carrier_eq_frameSystem_carrier_of_le (hp : p ≤ Fintype.card m) :

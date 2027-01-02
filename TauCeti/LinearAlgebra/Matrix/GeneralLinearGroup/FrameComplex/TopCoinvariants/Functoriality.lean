@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.TopCoinvariants.Basic
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
 
 /-!
@@ -28,10 +28,11 @@ for `k = ℤ` is the map `Sₙ(R) → Sₙ(S)` of Suslin's groups. The last one 
 
 ## Main results
 
-* `TauCeti.frameSystem_mapsTo`, `TauCeti.generalPositionSystem_mapsTo`: ring homomorphisms preserve
-  frames and tuples in general position.
 * `TauCeti.topFrameHomologyMap_comp_topFrameHomologyι`: on cycles the map on the top homology
-  applies `f` to the entries.
+  applies `f` to the entries; `TauCeti.topFrameHomologyι_topFrameHomologyMap` is the form for
+  elements.
+* `TauCeti.topFrameHomologyMap_topFrameBoundary_single`: the value of the map on the top homology on
+  the class of a tuple in general position.
 * `TauCeti.topFrameCoinvariantsMap_topFrameClass`: the value on the classes `⟨a₁, …, aₙ⟩`.
 * `TauCeti.topFrameCoinvariantsMap_id`, `TauCeti.topFrameCoinvariantsMap_comp`: functoriality.
 
@@ -52,43 +53,6 @@ namespace TauCeti
 
 universe u w
 
-section MapsTo
-
-variable {R S : Type u} {m : Type*} [CommRing R] [CommRing S] [Fintype m] [DecidableEq m]
-
-/-- A ring homomorphism sends unimodular frames to unimodular frames. -/
-theorem frameSystem_mapsTo (f : R →+* S) :
-    (frameSystem R m).MapsTo (frameSystem S m) f (GeneralLinearGroup.map f) where
-  map_mem _ _ hA := by
-    rw [frameSystem_carrier] at hA ⊢
-    exact f.map_mem_unimodularFrames hA
-  coe_map _ := (rfl)
-
-/-- A ring homomorphism sends vectors in general position to vectors in general position. -/
-theorem generalPositionSystem_mapsTo (f : R →+* S) :
-    (generalPositionSystem R m).MapsTo (generalPositionSystem S m) f
-      (GeneralLinearGroup.map f) where
-  map_mem _ A hA := mem_generalPositionSystem_carrier_iff.2 fun _ hr s hs ↦ by
-    rw [submatrix_map]
-    exact f.map_mem_unimodularFrames (mem_generalPositionSystem_carrier_iff.1 hA hr s hs)
-  coe_map _ := (rfl)
-
-end MapsTo
-
-/-- Over the zero ring every complex of frames is exact, so the top homology vanishes. -/
-instance subsingleton_topFrameHomology (k : Type w) [Ring k] (R : Type u) [Ring R] [Subsingleton R]
-    (n : ℕ) : Subsingleton (topFrameHomology k R n) := by
-  have h : ((frameSystem R (Fin n)).chainComplex k).ExactAt n :=
-    ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem _ k fun _ ↦ ⟨0, fun _ _ ↦ by
-      rw [frameSystem_carrier]
-      exact mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩⟩
-  exact (Rep.isZero_iff _).1 h.isZero_homology
-
-/-- Over the zero ring the coinvariants of the top homology vanish. -/
-instance subsingleton_topFrameCoinvariants (k : Type w) [CommRing k] (R : Type u) [Ring R]
-    [Subsingleton R] (n : ℕ) : Subsingleton (topFrameCoinvariants k R n) :=
-  (Representation.Coinvariants.mk_surjective _).subsingleton
-
 section HomologyMap
 
 variable (k : Type w) [Ring k] {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) (n : ℕ)
@@ -103,7 +67,7 @@ def topFrameHomologyMap : topFrameHomology k R n ⟶
       (GeneralLinearGroup.map f)).mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app _
 
 /-- The map on the top homology in terms of the chain map which applies `f` to the entries. -/
-theorem topFrameHomologyMap_eq : topFrameHomologyMap k f n =
+theorem topFrameHomologyMap_def : topFrameHomologyMap k f n =
     HomologicalComplex.homologyMap ((frameSystem_mapsTo f).chainComplexMap k) n ≫
       ((Rep.resFunctor.{max w u} (k := k)
         (GeneralLinearGroup.map f)).mapHomologicalComplexCompHomologyFunctorIso
@@ -152,6 +116,30 @@ theorem topFrameHomologyMap_comp_topFrameHomologyι [Nontrivial R] [Nontrivial S
   simp only [Category.assoc]
   rw [reassoc_of% h3]
 
+/-- The cycle of the image of `x` under the map on the top homology is obtained from that of `x` by
+applying `f` to the entries. -/
+theorem topFrameHomologyι_topFrameHomologyMap [Nontrivial R] [Nontrivial S]
+    (x : topFrameHomology k R n) :
+    (topFrameHomologyι k S n).hom ((topFrameHomologyMap k f n).hom x) =
+      ((generalPositionSystem_mapsTo f).map n).toRepRes.hom ((topFrameHomologyι k R n).hom x) := by
+  have h := congr(($(topFrameHomologyMap_comp_topFrameHomologyι k f n)).hom x)
+  rw [Rep.hom_comp, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
+    Representation.IntertwiningMap.comp_apply] at h
+  exact (Rep.resMap_hom_apply ..).symm.trans h
+
+/-- The map on the top homology sends the class of a tuple in general position to that of the tuple
+obtained by applying `f` to the entries. -/
+@[simp]
+theorem topFrameHomologyMap_topFrameBoundary_single [Nontrivial R] [Nontrivial S]
+    (A : (generalPositionSystem R (Fin n)).carrier (n + 1)) (r : k) :
+    (topFrameHomologyMap k f n).hom ((topFrameBoundary k R n).hom (MonoidAlgebra.single A r)) =
+      (topFrameBoundary k S n).hom
+        (MonoidAlgebra.single ((generalPositionSystem_mapsTo f).map (n + 1) A) r) := by
+  refine (Rep.mono_iff_injective (topFrameHomologyι k S n)).1 inferInstance ?_
+  rw [topFrameHomologyι_topFrameHomologyMap, topFrameHomologyι_topFrameBoundary_single,
+    topFrameHomologyι_topFrameBoundary_single, map_sum]
+  simp only [map_zsmul, ColumnSystem.MapsTo.toRepRes_map_hom_single, ColumnSystem.MapsTo.face_map]
+
 end HomologyMap
 
 section CoinvariantsMap
@@ -172,29 +160,6 @@ theorem topFrameCoinvariantsMap_mk (x : topFrameHomology k R n) :
       Representation.Coinvariants.mk _ ((topFrameHomologyMap k f n).hom x) := by
   rw [topFrameCoinvariantsMap, LinearMap.comp_apply, Representation.Coinvariants.map_mk]
   exact Representation.Coinvariants.compMap_mk _ _ _ _
-
-/-- The cycle of the image of `x` under the map on the top homology is obtained from that of `x` by
-applying `f` to the entries. -/
-private theorem topFrameHomologyι_topFrameHomologyMap [Nontrivial R] [Nontrivial S]
-    (x : topFrameHomology k R n) :
-    (topFrameHomologyι k S n).hom ((topFrameHomologyMap k f n).hom x) =
-      ((generalPositionSystem_mapsTo f).map n).toRepRes.hom ((topFrameHomologyι k R n).hom x) := by
-  have h := congr(($(topFrameHomologyMap_comp_topFrameHomologyι k f n)).hom x)
-  rw [Rep.hom_comp, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
-    Representation.IntertwiningMap.comp_apply] at h
-  exact (Rep.resMap_hom_apply ..).symm.trans h
-
-/-- The map on the top homology sends the class of a tuple in general position to that of the tuple
-obtained by applying `f` to the entries. -/
-private theorem topFrameHomologyMap_topFrameBoundary_single [Nontrivial R] [Nontrivial S]
-    (A : (generalPositionSystem R (Fin n)).carrier (n + 1)) :
-    (topFrameHomologyMap k f n).hom ((topFrameBoundary k R n).hom (MonoidAlgebra.single A 1)) =
-      (topFrameBoundary k S n).hom
-        (MonoidAlgebra.single ((generalPositionSystem_mapsTo f).map (n + 1) A) 1) := by
-  refine (Rep.mono_iff_injective (topFrameHomologyι k S n)).1 inferInstance ?_
-  rw [topFrameHomologyι_topFrameHomologyMap, topFrameHomologyι_topFrameBoundary_single,
-    topFrameHomologyι_topFrameBoundary_single, map_sum]
-  simp only [map_zsmul, ColumnSystem.MapsTo.toRepRes_map_hom_single, ColumnSystem.MapsTo.face_map]
 
 /-- The map on the coinvariants sends `⟨a₁, …, aₙ⟩` to `⟨f a₁, …, f aₙ⟩`. -/
 @[simp]
@@ -226,14 +191,9 @@ theorem topFrameCoinvariantsMap_id :
   rw [LinearMap.comp_apply, LinearMap.comp_apply, topFrameCoinvariantsMap_mk, LinearMap.id_apply]
   refine congrArg _ ((Rep.mono_iff_injective (topFrameHomologyι k R n)).1 inferInstance ?_)
   rw [topFrameHomologyι_topFrameHomologyMap]
-  generalize (topFrameHomologyι k R n).hom x = y
-  induction y using MonoidAlgebra.induction_linear with
-  | zero => rw [map_zero]
-  | add y z hy hz => rw [map_add, hy, hz]
-  | single A r =>
-    rw [ColumnSystem.MapsTo.toRepRes_map_hom_single]
-    refine congrArg (MonoidAlgebra.single · r) (Subtype.ext ?_)
-    rw [ColumnSystem.MapsTo.coe_map_apply, RingHom.coe_id, Matrix.map_id]
+  have h : ⇑((generalPositionSystem_mapsTo (m := Fin n) (RingHom.id R)).map n) = id := funext fun A ↦
+    Subtype.ext <| by rw [ColumnSystem.MapsTo.coe_map_apply, RingHom.coe_id, Matrix.map_id, id]
+  rw [MulActionHom.coe_toRepRes_hom, h, MonoidAlgebra.mapDomain_id]
 
 /-- The maps on the coinvariants are compatible with composition. -/
 theorem topFrameCoinvariantsMap_comp (g : S →+* T) :
@@ -249,16 +209,14 @@ theorem topFrameCoinvariantsMap_comp (g : S →+* T) :
   refine congrArg _ ((Rep.mono_iff_injective (topFrameHomologyι k T n)).1 inferInstance ?_)
   rw [topFrameHomologyι_topFrameHomologyMap, topFrameHomologyι_topFrameHomologyMap,
     topFrameHomologyι_topFrameHomologyMap]
-  generalize (topFrameHomologyι k R n).hom x = y
-  induction y using MonoidAlgebra.induction_linear with
-  | zero => rw [map_zero, map_zero, map_zero]
-  | add y z hy hz => rw [map_add, map_add, map_add, hy, hz]
-  | single A r =>
-    rw [ColumnSystem.MapsTo.toRepRes_map_hom_single, ColumnSystem.MapsTo.toRepRes_map_hom_single,
-      ColumnSystem.MapsTo.toRepRes_map_hom_single]
-    refine congrArg (MonoidAlgebra.single · r) (Subtype.ext ?_)
-    rw [ColumnSystem.MapsTo.coe_map_apply, ColumnSystem.MapsTo.coe_map_apply,
-      ColumnSystem.MapsTo.coe_map_apply, RingHom.coe_comp, Matrix.map_map]
+  have h : ⇑((generalPositionSystem_mapsTo (m := Fin n) (g.comp f)).map n) =
+      (generalPositionSystem_mapsTo g).map n ∘ (generalPositionSystem_mapsTo f).map n :=
+    funext fun A ↦ Subtype.ext <| by
+      rw [Function.comp_apply, ColumnSystem.MapsTo.coe_map_apply,
+        ColumnSystem.MapsTo.coe_map_apply, ColumnSystem.MapsTo.coe_map_apply, RingHom.coe_comp,
+        Matrix.map_map]
+  rw [MulActionHom.coe_toRepRes_hom, MulActionHom.coe_toRepRes_hom, MulActionHom.coe_toRepRes_hom,
+    h, MonoidAlgebra.mapDomain_mapDomain]
 
 end CoinvariantsMap
 

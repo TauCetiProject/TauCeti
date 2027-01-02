@@ -79,18 +79,6 @@ section Chains
 
 variable (k : Type u) {R : Type u} [Ring k] [Ring R]
 
-/-- The chain in degree `0` of the frame complex attached to a scalar, as a boundary. -/
-private theorem d_hom_single_eq_chainComplexXZeroIso_inv {n : ℕ}
-    (e : (frameSystem R (Fin n)).carrier 1) (r : k) :
-    (((frameSystem R (Fin n)).chainComplex k).d 1 0).hom
-      (((frameSystem R (Fin n)).chainComplexXIso k 1).inv.hom (MonoidAlgebra.single e r)) =
-        ((frameSystem R (Fin n)).chainComplexXZeroIso k
-          (zero_mem_frameSystem_carrier_zero R (Fin n))).inv.hom r := by
-  rw [ColumnSystem.chainComplex_d_hom_apply, ColumnSystem.chainComplexXZeroIso_inv_hom_apply,
-    ColumnSystem.d_hom_single]
-  simp [Subsingleton.elim (ColumnSystem.face _ 0 e)
-    ⟨0, zero_mem_frameSystem_carrier_zero R (Fin n)⟩]
-
 /-- A chain with values in the multiples of one frame with one column lifts the corresponding chain
 with values in the scalars. -/
 private theorem mapRange_d_single {α : Type*} {n : ℕ} (x : α)
@@ -100,17 +88,8 @@ private theorem mapRange_d_single {α : Type*} {n : ℕ} (x : α)
         (MonoidAlgebra.single e r))) =
       single x (((frameSystem R (Fin n)).chainComplexXZeroIso k
         (zero_mem_frameSystem_carrier_zero R (Fin n))).inv.hom r) := by
-  rw [mapRange.linearMap_apply, mapRange_single]
-  exact congrArg _ (d_hom_single_eq_chainComplexXZeroIso_inv k e r)
-
-/-- The action of `GL_n(R)` on the frames, as chains of the complex of frames. -/
-private theorem ρ_chainComplexXIso_inv_hom_single {n p : ℕ} (g : GL (Fin n) R)
-    (A : (frameSystem R (Fin n)).carrier p) (r : k) :
-    (((frameSystem R (Fin n)).chainComplex k).X p).ρ g
-      (((frameSystem R (Fin n)).chainComplexXIso k p).inv.hom (MonoidAlgebra.single A r)) =
-        ((frameSystem R (Fin n)).chainComplexXIso k p).inv.hom
-          (MonoidAlgebra.single (g • A) r) := by
-  rw [← Rep.hom_comm_apply, Representation.ofMulAction_single]
+  rw [mapRange.linearMap_apply, mapRange_single, ColumnSystem.chainComplexXZeroIso_inv_hom_apply]
+  exact congrArg _ (ColumnSystem.chainComplex_d_one_zero_hom_apply_single ..)
 
 /-- A class `t` in the top homology whose cycle is the chain `y` is the class of a cycle of the
 complex of frames equal to `y`. -/
@@ -205,7 +184,8 @@ theorem topFrameδ_map_eq_zero {H : Type u} [Group H] (f : H →* GL (Fin n) R)
     change ((F.chainComplex k).d 1 0).hom (ε.hom 1) =
       (F.chainComplexXZeroIso k h0).inv.hom (φ.hom 1)
     rw [Rep.trivialHomEquivInvariants_symm_apply_hom, one_smul, map_smul,
-      d_hom_single_eq_chainComplexXZeroIso_inv, ← map_smul, smul_eq_mul, mul_one]
+      ColumnSystem.chainComplex_d_one_zero_hom_apply_single _ _ h0,
+      ← ColumnSystem.chainComplexXZeroIso_inv_hom_apply, ← map_smul, smul_eq_mul, mul_one]
   have h1 := (map_comp_functor_map f φ (F.chainComplexXZeroIso k h0).inv (p + 1)).trans
     ((congrArg (groupHomology.map f · (p + 1)) hε.symm).trans
       (map_comp_functor_map f ε ((F.chainComplex k).d 1 0) (p + 1)).symm)
@@ -273,7 +253,7 @@ theorem topFrameCoinvariantsMap_topFrameδ
       (MonoidAlgebra.single A 1)) (Subtype.ext (Subsingleton.elim _ _))
   have h1 := iteratedδ_naturality (GeneralLinearGroup.map f) Φ (Nat.zero_add n)
     (exactAt_of_lt k R n) (exactAt_of_lt k S n)
-  rw [← topFrameHomologyMap_eq] at h1
+  rw [← topFrameHomologyMap_def] at h1
   have h2 := (functor_map_comp_map (GeneralLinearGroup.map f) _ (Φ.f 0) n).trans
     ((congrArg (groupHomology.map (GeneralLinearGroup.map f) · n) h0).trans
       (map_comp_functor_map (GeneralLinearGroup.map f) _ _ n).symm)
@@ -320,16 +300,6 @@ private theorem face_last_smul_standardGeneralPosition {n : ℕ} (g : GL (Fin n)
   ext i j
   simp [Matrix.mul_apply]
 
-/-- The map of `1`-chains induced by a map of coefficients. -/
-private theorem chainsMap₁_single {G : Type u} [Group G] {A B : Rep.{u} k G} (φ : A ⟶ B) (g : G)
-    (a : A) : chainsMap₁ (MonoidHom.id G) φ (single g a) = single g (φ.hom a) := by
-  simp [chainsMap₁]
-
-/-- The map of `2`-chains induced by a map of coefficients. -/
-private theorem chainsMap₂_single {G : Type u} [Group G] {A B : Rep.{u} k G} (φ : A ⟶ B) (g : G × G)
-    (a : A) : chainsMap₂ (MonoidHom.id G) φ (single g a) = single g (φ.hom a) := by
-  simp [chainsMap₂]
-
 /-- **The normalization of the connecting homomorphism**: `δ₁ : H₁(GL₁(R), k) → S₁(R)` sends the
 class of the cycle `r [g]` to `r ⟨det g⟩`. -/
 theorem topFrameδ_one_H1π [IsSemilocalRing R] (g : GL (Fin 1) R) (r : k) :
@@ -359,8 +329,8 @@ theorem topFrameδ_one_H1π [IsSemilocalRing R] (g : GL (Fin 1) R) (r : k) :
       ?_ x ?_, H0π_comp_H0Iso_hom_apply, hxt]
   · simp [P]
   · rw [coe_mapCycles₁, cycles₁IsoOfIsTrivial_inv_apply, mapRange_d_single]
-    exact (chainsMap₁_single k (A := Rep.trivial k _ k) _ g r).symm
-  · rw [hx, d₁₀_single, map_sub, ρ_chainComplexXIso_inv_hom_single]
+    simp
+  · rw [hx, map_sub, d₁₀_single, ColumnSystem.chainComplex_X_ρ_chainComplexXIso_inv_hom_single]
 
 /-- The translate `(a⁻¹ e₁, b⁻¹ e₂, e₁ + e₂)` of `(e₁, e₂, a e₁ + b e₂)`. -/
 private def conePosition (a b : Rˣ) : (generalPositionSystem R (Fin 2)).carrier 3 :=
@@ -443,8 +413,10 @@ private theorem mapRange_d_standardUnimodularFrame (a b : Rˣ) {g g' : GL (Fin 2
         single x ((F.chainComplexXIso k 1).inv.hom (MonoidAlgebra.single (F.face 1 E) 1)) := by
     rw [mapRange.linearMap_apply, mapRange_single, ← single_sub]
     exact congrArg _ hE
-  rw [map_add, map_sub, hs, hs, hs, map_sub (d₂₁ _).hom, d₂₁_single, d₂₁_single,
-    ρ_chainComplexXIso_inv_hom_single, ρ_chainComplexXIso_inv_hom_single, h0, h1, hgg']
+  simp only [map_add, map_sub, hs]
+  -- `simp` does not unify the coefficients of the chain with those in `d₂₁_single`
+  repeat rw [d₂₁_single, ColumnSystem.chainComplex_X_ρ_chainComplexXIso_inv_hom_single]
+  rw [h0, h1, hgg']
   abel
 
 /-- **The connecting homomorphism `δ₂` on the torus.** For units `a`, `b` the class in
@@ -474,9 +446,8 @@ theorem topFrameδ_two_homologicalCommutator [IsSemilocalRing R] (a b : Rˣ)
       (MonoidAlgebra.single ((g * g')⁻¹ • E) 1 - MonoidAlgebra.single E 1) +
         (MonoidAlgebra.single (g⁻¹ • E) 1 - MonoidAlgebra.single E 1)) (by
       have hB (a b : Rˣ) := topFrameHomologyι_topFrameBoundary_conePosition k a b
-      rw [map_sub (topFrameHomologyι k R 2).hom, map_sub (topFrameHomologyι k R 2).hom,
-        map_add (topFrameHomologyι k R 2).hom, hB, hB, hB, hB, h11, ← hgg', ← hg, ← hg']
-      simp only [map_add, map_sub, ColumnSystem.inclusionHom_hom_single, E]
+      simp only [map_add, map_sub, B, hB, h11, ← hgg', ← hg, ← hg',
+        ColumnSystem.inclusionHom_hom_single, E]
       abel)
   simp only [← hg, ← hg'] at h
   rw [← homologicalCommutator_congr h _ hg hg',
@@ -489,11 +460,10 @@ theorem topFrameδ_two_homologicalCommutator [IsSemilocalRing R] (a b : Rˣ)
     simp
     abel
   · rw [coe_mapCycles₂, map_sub, map_sub, mapRange_d_single, mapRange_d_single]
-    exact (congrArg₂ (· - ·) (chainsMap₂_single k (A := Rep.trivial k _ k) _ _ _)
-      (chainsMap₂_single k (A := Rep.trivial k _ k) _ _ _)).symm
-  · rw [hx, map_add, map_sub, map_sub, map_sub, map_sub, map_add (d₁₀ _).hom, map_sub (d₁₀ _).hom,
-      d₁₀_single, d₁₀_single, d₁₀_single, ρ_chainComplexXIso_inv_hom_single,
-      ρ_chainComplexXIso_inv_hom_single, ρ_chainComplexXIso_inv_hom_single]
+    simp
+  · simp only [hx, map_add, map_sub]
+    -- `simp` does not unify the coefficients of the chain with those in `d₁₀_single`
+    repeat rw [d₁₀_single, ColumnSystem.chainComplex_X_ρ_chainComplexXIso_inv_hom_single]
 
 end Values
 
