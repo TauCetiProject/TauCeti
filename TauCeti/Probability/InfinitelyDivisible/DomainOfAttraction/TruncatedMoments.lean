@@ -5,13 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Integral.TruncatedMoment
 public import TauCeti.Probability.InfinitelyDivisible.Convergence
+public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 public import TauCeti.Probability.InfinitelyDivisible.Stable
+import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Stable.Classification
-import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Probability.Distributions.Stable.PDF
+import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.SecondMoment
 import TauCeti.Probability.InfinitelyDivisible.TruncatedMoments
 
 /-!
@@ -68,7 +75,20 @@ Each has a version for a limit `ν` with a triplet whose Lévy measure does not 
 with the suffix `_of_levyMeasure` for the second and `_of_tendsto_centering` for the others, which
 also assume that `b n / (n a n) → 0`.
 
+`TauCeti.IsInDomainOfAttraction.isRegularlyVarying_truncSecondMoment` gives a necessary
+condition on the common law of the summands. Write `L₀` for its truncated second moment.
+
+For a stable limit of index `α`, a finite second moment forces `α = 2` and
+`L₀` converges to a positive constant. Otherwise the truncated variance theorem gives
+`n Var(X 1{|X| ≤ a n}) / (a n)² → c`, the positive truncated variance of the limit triplet.
+The squared truncated mean is `o(L₀ (a n))`, so `n L₀ (a n) / (a n)² → c`. The normings have
+index `1 / α`, hence `L₀ (a n)` has index `2 / α - 1`. Monotonicity transfers this to index
+`2 - α` for `L₀` (`TauCeti.IsRegularlyVarying.of_monotone_of_natCeil_comp`).
+
 ## References
+
+* A. Klenke, *Probability Theory: A Comprehensive Course*, 3rd ed., Universitext, Springer,
+  2020, Theorem 16.28, p. 387.
 
 * B. V. Gnedenko and A. N. Kolmogorov, *Limit Distributions for Sums of Independent Random
   Variables*, Addison-Wesley, 1954, §25 and §35.
@@ -272,3 +292,68 @@ theorem exists_tendstoInDistribution_iff_exists_tendsto_integral_truncate {b' : 
     (hindep.tendsto_centering_div_natCast_mul_norming hident hν.not_isDegenerate hconv)
 
 end ProbabilityTheory.iIndepFun
+
+namespace TauCeti
+
+open ProbabilityTheory
+
+/-- For a finite measure with infinite second moment and `a n → ∞`, the square of the truncated mean
+at `a n` may be omitted from the limit of `n (L₀ (a n) - (∫_{[-a n, a n]} y dμ)²) / (a n)²`, where
+`L₀` is the truncated second moment. -/
+private theorem tendsto_natCast_mul_truncSecondMoment_div_sq {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ = ∞) {a : ℕ → ℝ} (ha : Tendsto a atTop atTop) {v : ℝ}
+    (hv : Tendsto (fun n : ℕ ↦ n * (truncSecondMoment μ (a n) - (∫ y, truncate (a n) y ∂μ) ^ 2) /
+      a n ^ 2) atTop (𝓝 v)) :
+    Tendsto (fun n : ℕ ↦ n * truncSecondMoment μ (a n) / a n ^ 2) atTop (𝓝 v) := by
+  have hone := ((tendsto_sq_integral_truncate_div h2).comp ha).const_sub 1
+  rw [sub_zero] at hone
+  have h := hv.div hone one_ne_zero
+  rw [div_one] at h
+  refine h.congr' ?_
+  filter_upwards [ha.eventually ((tendsto_truncSecondMoment_atTop h2).eventually_gt_atTop 0),
+    hone.eventually_ne one_ne_zero] with n hn hne
+  simp only [Function.comp_apply] at hne
+  simp only [Pi.div_apply, Function.comp_apply]
+  rw [← mul_div_cancel₀ (_ - _) hn.ne', sub_div, div_self hn.ne', ← mul_assoc, mul_div_right_comm,
+    mul_div_cancel_right₀ _ hne]
+
+/-- **Necessity.** The truncated second moment of a law attracted to a stable law of index
+`α` is regularly varying with index `2 - α`. -/
+theorem IsInDomainOfAttraction.isRegularlyVarying_truncSecondMoment {μ ν : Measure ℝ}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {α : ℝ} (h : IsInDomainOfAttraction μ ν)
+    (hν : IsStableLawWithIndex α ν) : IsRegularlyVarying (2 - α) (truncSecondMoment μ) := by
+  obtain ⟨a, b, ha, hconv⟩ := isInDomainOfAttraction_iff.1 h
+  have hiid := μ.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  have hconv' := (hiid.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff hiid.hasLaw).1 hconv
+  have hident i := hiid.identDistrib i 0
+  by_cases h2 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ = ∞
+  · have harv := hiid.iIndepFun.isRegularlyVarying_norming hident (.of_forall ha) hν hconv'
+    have hα := hν.index_pos
+    have hatop := harv.tendsto_atTop_of_natCeil (inv_pos.2 hα)
+    obtain ⟨T, hT⟩ := hν.isStableLaw.isInfinitelyDivisible.exists_hasLevyTriplet
+    have ht : 0 < T.truncVar := by
+      apply hT.truncVar_pos
+      obtain ⟨_, _, _, _, _, hs, _, rfl⟩ := hν.isStableLaw.exists_eq_stableMeasure
+      exact Probability.stableMeasure_singleton hs
+    have hvar := hiid.iIndepFun.tendsto_natCast_mul_variance_truncate_div_sq hident
+      hν.isStableLaw hT hconv'
+    have hlim := tendsto_natCast_mul_truncSecondMoment_div_sq h2 hatop (hvar.congr fun n ↦ by
+      have := (((hiid.hasLaw 0).identDistrib .id).comp (measurable_truncate |a n|)).variance_eq
+      rw [Function.comp_def, Function.comp_id] at this
+      rw [this, abs_of_pos (ha n), variance_truncate])
+    have hrv := (harv.rpow 2).mul (isRegularlyVarying_natCeil_rpow (-1))
+    rw [show 2 - α = (α⁻¹ * 2 + -1) / α⁻¹ by field_simp; ring]
+    refine harv.of_monotone_of_natCeil_comp (inv_pos.2 hα) monotone_truncSecondMoment ?_
+    refine hrv.of_tendsto_div ((hlim.comp tendsto_nat_ceil_atTop).congr fun x ↦ ?_) ht
+    simp only [Function.comp_apply, rpow_two, rpow_neg_one]
+    field_simp
+  · have h0 : ∫⁻ y, ENNReal.ofReal (y ^ 2) ∂μ ≠ 0 := fun h0 ↦
+      hconv'.not_isDegenerate_map hident hν.not_isDegenerate (isDegenerate_iff.2 ⟨0, by
+        rw [hiid.map_eq 0]
+        exact lintegral_ofReal_sub_sq_eq_zero_iff.1 (by simpa using h0)⟩)
+    have hmem : MemLp id 2 μ := aemeasurable_id.memLp_two_iff_lintegral_ofReal_sq_ne_top.2 h2
+    rw [h.index_eq_two_of_memLp_two hmem hν, sub_self]
+    exact (isRegularlyVarying_const one_pos).of_tendsto_div
+      (by simpa using tendsto_truncSecondMoment_of_lintegral_ne_top h2) (ENNReal.toReal_pos h0 h2)
+
+end TauCeti

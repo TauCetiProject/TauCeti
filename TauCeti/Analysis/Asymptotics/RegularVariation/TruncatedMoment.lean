@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Asymptotics.Integration
+import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -56,6 +57,8 @@ uses. The first and the third are Kallenberg's Lemma 6.19.
   `a n = √(n log n)` (`Filter.Tendsto.natCast_mul_truncSecondMoment_sqrt_mul_log_div_sq`).
 * `Filter.Tendsto.atTop_of_mul_truncSecondMoment_div_sq`: for a measure on `ℤ`, the relation
   `n L₀(a n) / a n² → v ≠ 0` forces `a n → ∞`.
+* `TauCeti.exists_tendsto_natCast_mul_truncSecondMoment_div_sq`: if `L₀` is slowly
+  varying and `c ≥ 0`, then `n L₀(a n) / a n² → c` for some `a n > 0` with `a n → ∞`.
 * `TauCeti.isRegularlyVarying_truncSecondMoment_map_sub`: if `μ` is a nondegenerate law with
   slowly varying `L₀`, the truncated second moment of the image of `μ` under `y ↦ y - c` is
   slowly varying for every `c`.
@@ -458,6 +461,96 @@ theorem _root_.Filter.Tendsto.atTop_of_mul_truncSecondMoment_div_sq {ν : Measur
   rw [div_lt_iff₀ hε] at hn
   have h1 : a n ^ 2 ≤ M ^ 2 := pow_le_pow_left₀ han hM.le 2
   nlinarith [mul_le_mul_of_nonneg_left hLε (Nat.cast_nonneg (α := ℝ) n)]
+
+/-! ### Norming constants -/
+
+/-- If `L₀`, the truncated second moment of `μ`, is slowly varying, then
+`x² μ {|y| > x} / L₀ x → 0`. -/
+private theorem tendsto_sq_mul_measureReal_div
+    (hL : IsRegularlyVarying 0 (truncSecondMoment μ)) :
+    Tendsto (fun x ↦ x ^ 2 * μ.real {y | x < |y|} / truncSecondMoment μ x) atTop (𝓝 0) := by
+  have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+    (tendsto_tail_div_truncSecondMoment hL two_pos)
+  rw [ENNReal.toReal_zero] at h
+  refine h.congr' ?_
+  filter_upwards with x
+  simp [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_div, truncSecondMoment_nonneg,
+    ENNReal.toReal_ofReal, sq_nonneg]
+
+/-- If the truncated second moment `L₀` of `μ` is slowly varying, then `L₀ x / x²` is asymptotic to
+a nonincreasing function that is regularly varying with index `-2`. -/
+private theorem exists_antitone_isRegularlyVarying
+    (hL : IsRegularlyVarying 0 (truncSecondMoment μ)) :
+    ∃ U : ℝ → ℝ, Antitone U ∧ IsRegularlyVarying (-2) U ∧
+      Tendsto (fun x ↦ U x / (truncSecondMoment μ x / x ^ 2)) atTop (𝓝 1) := by
+  -- beyond some `x₀` the truncated second moments are positive and the tails are finite
+  have htail : ∀ᶠ x in atTop, μ {y | x < |y|} ≠ ∞ := by
+    filter_upwards [(tendsto_tail_div_truncSecondMoment hL two_pos).eventually_ne
+      ENNReal.zero_ne_top, eventually_gt_atTop 0] with x hx hx0 htop
+    have hmul : ENNReal.ofReal (x ^ 2) * ∞ = ∞ :=
+      ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne'
+    exact hx (by simp [htop, hmul])
+  obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 (hL.eventually_pos.and (htail.and (eventually_gt_atTop 0)))
+  have hmin {x : ℝ} (hx : x₀ ≤ x) := integrable_min_one_div_sq
+    (integrableOn_sq_Icc_of_truncSecondMoment_pos (hx₀ x hx).1) (hx₀ x hx).2.1
+  have hratio : Tendsto (fun x ↦ (∫ y, min 1 ((y / max x x₀) ^ 2) ∂μ) /
+      (truncSecondMoment μ x / x ^ 2)) atTop (𝓝 1) := by
+    have h := (tendsto_sq_mul_measureReal_div hL).const_add 1
+    rw [add_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_ge_atTop x₀] with x hx
+    obtain ⟨hLx, -, hx0⟩ := hx₀ x hx
+    rw [max_eq_left hx, integral_min_one_div_sq hx0
+      (integrableOn_sq_Icc_of_truncSecondMoment_pos hLx) (hx₀ x hx).2.1]
+    field_simp
+  refine ⟨fun x ↦ ∫ y, min 1 ((y / max x x₀) ^ 2) ∂μ, fun x x' hxx' ↦
+    integral_mono (hmin (le_max_right _ _)) (hmin (le_max_right _ _)) fun y ↦ ?_, ?_, hratio⟩
+  · have : 0 < max x x₀ := (hx₀ _ (le_max_right _ _)).2.2
+    simp only [div_pow]
+    gcongr
+  · have h := (isRegularlyVarying_rpow (-2)).mul hL
+    rw [add_zero] at h
+    refine h.of_tendsto_div (hratio.congr' ?_) one_pos
+    filter_upwards [eventually_gt_atTop 0] with x hx
+    rw [Real.rpow_neg hx.le, Real.rpow_two, inv_mul_eq_div]
+
+/-- **Norming constants for a slowly varying truncated second moment.** If the truncated second
+moment `L₀` of a measure on `ℝ` is slowly varying and `c ≥ 0`, then there are `a n > 0` with
+`a n → ∞` and `n L₀(a n) / a n² → c`. -/
+theorem exists_tendsto_natCast_mul_truncSecondMoment_div_sq
+    (hL : IsRegularlyVarying 0 (truncSecondMoment μ)) {c : ℝ} (hc : 0 ≤ c) :
+    ∃ a : ℕ → ℝ, (∀ n, 0 < a n) ∧ Tendsto a atTop atTop ∧
+      Tendsto (fun n : ℕ ↦ n * truncSecondMoment μ (a n) / a n ^ 2) atTop (𝓝 c) := by
+  obtain ⟨U, hanti, hUrv, hratio⟩ := exists_antitone_isRegularlyVarying hL
+  obtain ⟨A, hA0, hA⟩ := hUrv.exists_tendsto_mul_comp hanti (by norm_num)
+  have hAtop : Tendsto A atTop atTop := hUrv.tendsto_atTop_of_tendsto_mul hanti tendsto_id hA
+  have hlim : Tendsto (fun t ↦ t * (truncSecondMoment μ (A t) / A t ^ 2)) atTop (𝓝 1) := by
+    have h := hA.div (hratio.comp hAtop) one_ne_zero
+    rw [div_one] at h
+    refine h.congr fun t ↦ ?_
+    simp only [Pi.div_apply, Function.comp_apply]
+    rw [div_div_eq_mul_div, mul_right_comm,
+      mul_div_cancel_right₀ _ (hUrv.pos_of_antitone hanti _).ne']
+  -- take `a n = A (r n)` with `r n → ∞` and `n / r n → c`
+  obtain ⟨r, hr, hrc⟩ : ∃ r : ℕ → ℝ, Tendsto r atTop atTop ∧
+      Tendsto (fun n : ℕ ↦ n / r n) atTop (𝓝 c) := by
+    rcases hc.eq_or_lt with rfl | hc
+    · refine ⟨fun n ↦ (n : ℝ) ^ 2,
+        (tendsto_pow_atTop two_ne_zero).comp tendsto_natCast_atTop_atTop, ?_⟩
+      refine (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).congr fun n ↦ ?_
+      rcases eq_or_ne (n : ℝ) 0 with hn | hn
+      · simp [hn]
+      · field_simp
+    · refine ⟨fun n ↦ n / c, tendsto_natCast_atTop_atTop.atTop_div_const hc, ?_⟩
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [eventually_ne_atTop 0] with n hn
+      field_simp
+  refine ⟨fun n ↦ A (r n), fun n ↦ hA0 _, hAtop.comp hr, ?_⟩
+  have h := hrc.mul (hlim.comp hr)
+  rw [mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [hr.eventually_ne_atTop 0] with n hn
+  rw [Function.comp_apply, ← mul_assoc, div_mul_cancel₀ _ hn, mul_div_assoc]
 
 /-! ### Translates -/
 

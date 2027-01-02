@@ -41,6 +41,9 @@ identically distributed real random variables converge in distribution to a stab
   sequence, `a ⌊x t⌋₊ / a ⌊x⌋₊ → t ^ ρ` as `x → ∞`, uniformly for `t ∈ [b, c]`, when `b > 0`.
 * `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`: the ratios of a regularly varying sequence
   converge in this way, along any filter. The ratio `r = 0` is allowed when the index is positive.
+* `TauCeti.IsRegularlyVarying.of_monotone_of_natCeil_comp`: if `a` is regularly varying with index
+  `ρ > 0` and `U` is nondecreasing, then regular variation of the sequence `U (a n)` with index `σ`
+  implies regular variation of `U` with index `σ / ρ`.
 * `TauCeti.IsRegularlyVarying.potter_bound_of_natCeil`: Potter's bounds,
   `a m / a n ≤ C max ((m / n) ^ (ρ + ε)) ((m / n) ^ (ρ - ε))` for all large `m` and `n`, when
   `ε > 0` and `C > 1`.
@@ -233,6 +236,82 @@ theorem IsRegularlyVarying.tendsto_div_of_natCeil (h : IsRegularlyVarying ρ fun
     simpa using h.tendsto_comp_div_of_tendsto_div
       ⟨0, (measurable_from_nat.comp Nat.measurable_ceil).comp measurable_subtypeVal⟩ hr'
       (tendsto_natCast_atTop_atTop.comp hn) hmn
+
+/-- Let `a` be regularly varying with index `ρ > 0`, let `U` be nondecreasing, and let `U (a n)` be
+regularly varying with index `σ`. Then `U (t x) / U t < b` for large `t` when `b > x ^ (σ / ρ)`. -/
+private theorem IsRegularlyVarying.eventually_div_lt_of_natCeil_comp {σ : ℝ} {U : ℝ → ℝ}
+    (ha : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : 0 < ρ) (hU : Monotone U)
+    (h : IsRegularlyVarying σ fun x ↦ U (a ⌈x⌉₊)) {x b : ℝ} (hx : 0 < x) (hb : x ^ (σ / ρ) < b) :
+    ∀ᶠ t in atTop, U (t * x) / U t < b := by
+  have hatop : Tendsto a atTop atTop := ha.tendsto_atTop_of_natCeil hρ
+  -- some `r > 0` satisfies `x < r ^ ρ` and `r ^ σ < b`
+  obtain ⟨r, ⟨hr0, hrb⟩, hxr⟩ : ∃ r : ℝ, (0 < r ∧ r ^ σ < b) ∧ x ^ ρ⁻¹ < r := by
+    have hx' : 0 < x ^ ρ⁻¹ := Real.rpow_pos_of_pos hx _
+    have hcont := (Real.continuousAt_rpow_const (x ^ ρ⁻¹) σ (.inl hx'.ne')).tendsto
+    rw [← Real.rpow_mul hx.le, inv_mul_eq_div] at hcont
+    exact ((((lt_mem_nhds hx').and (hcont.eventually_lt_const hb)).filter_mono
+      nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Set.Ioi (x ^ ρ⁻¹)))).exists
+  rw [Real.rpow_inv_lt_iff_of_pos hx.le hr0.le hρ] at hxr
+  -- `N t` is the first index with `t < a (N t)`
+  have hex t : ∃ n, t < a n := (hatop.eventually_gt_atTop t).exists
+  let N : ℝ → ℕ := fun t ↦ Nat.find (hex t)
+  have hN t : t < a (N t) := Nat.find_spec (hex t)
+  have hNtop : Tendsto N atTop atTop := by
+    refine Filter.tendsto_atTop.2 fun m ↦ ?_
+    filter_upwards [(eventually_all_finset (Finset.range m)).2 fun k _ ↦
+      eventually_ge_atTop (a k)] with t ht
+    by_contra! hlt
+    exact (hN t).not_ge (ht _ (Finset.mem_range.2 hlt))
+  have hN1 : Tendsto (fun t ↦ N t - 1) atTop atTop := (tendsto_sub_atTop_nat 1).comp hNtop
+  have hratio : Tendsto (fun t ↦ (⌈r * N t⌉₊ : ℝ) / N t) atTop (𝓝 r) :=
+    (tendsto_nat_ceil_mul_div_atTop hr0.le).comp (tendsto_natCast_atTop_atTop.comp hNtop)
+  have hratio1 : Tendsto (fun t ↦ (⌈r * N t⌉₊ : ℝ) / (N t - 1 : ℕ)) atTop (𝓝 r) := by
+    have hinv : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) / n) atTop (𝓝 1) := by
+      simpa [add_comm] using tendsto_add_mul_div_add_mul_atTop_nhds (1 : ℝ) 0 1 one_ne_zero
+    have hmul := hratio.mul (hinv.comp hN1)
+    rw [mul_one] at hmul
+    refine hmul.congr' ?_
+    filter_upwards [hNtop.eventually_gt_atTop 0] with t ht
+    rw [Function.comp_apply, Nat.sub_add_cancel ht,
+      div_mul_div_cancel₀ (Nat.cast_ne_zero.2 ht.ne')]
+  have hUa : ∀ᶠ n in atTop, 0 < U (a n) := by
+    simpa using tendsto_natCast_atTop_atTop.eventually h.eventually_pos
+  filter_upwards [(ha.tendsto_div_of_natCeil (.inl hr0.ne') hNtop hratio).eventually_const_lt hxr,
+    (h.tendsto_div_of_natCeil (a := fun n ↦ U (a n)) (.inl hr0.ne') hN1 hratio1).eventually_lt_const
+      hrb, hNtop.eventually (hatop.eventually_gt_atTop 0), hN1.eventually hUa,
+    hNtop.eventually_gt_atTop 0] with t hxt hlt hpos hUt hNt
+  have hle : a (N t - 1) ≤ t := not_lt.1 (Nat.find_min (hex t) (Nat.sub_one_lt hNt.ne'))
+  rw [lt_div_iff₀ hpos, mul_comm] at hxt
+  have hxle : t * x ≤ a ⌈r * N t⌉₊ := (mul_le_mul_of_nonneg_right (hN t).le hx.le).trans hxt.le
+  rcases le_or_gt (U (t * x)) 0 with h0 | h0
+  · exact (div_nonpos_of_nonpos_of_nonneg h0 (hUt.le.trans (hU hle))).trans_lt
+      ((Real.rpow_pos_of_pos hx _).trans hb)
+  · exact (div_le_div₀ (h0.le.trans (hU hxle)) (hU hxle) hUt (hU hle)).trans_lt hlt
+
+/-- **Regular variation of a monotone function from values along a sequence.** If `a` is regularly
+varying with index `ρ > 0`, `U` is nondecreasing, and `U (a n)` is regularly varying with index `σ`,
+then `U` is regularly varying with index `σ / ρ`. -/
+theorem IsRegularlyVarying.of_monotone_of_natCeil_comp {σ : ℝ} {U : ℝ → ℝ}
+    (ha : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : 0 < ρ) (hU : Monotone U)
+    (h : IsRegularlyVarying σ fun x ↦ U (a ⌈x⌉₊)) : IsRegularlyVarying (σ / ρ) U := by
+  have hpos : ∀ᶠ t in atTop, 0 < U t := by
+    obtain ⟨x, hx⟩ := h.eventually_pos.exists
+    filter_upwards [eventually_ge_atTop (a ⌈x⌉₊)] with t ht using hx.trans_le (hU ht)
+  refine ⟨hpos, fun x hx ↦ tendsto_order.2 ⟨fun c hc ↦ ?_, fun b hb ↦
+    ha.eventually_div_lt_of_natCeil_comp hρ hU h hx hb⟩⟩
+  have hmul : Tendsto (fun t ↦ t * x) atTop atTop := tendsto_id.atTop_mul_const hx
+  rcases le_or_gt c 0 with hc0 | hc0
+  · filter_upwards [hpos, hmul.eventually hpos] with t ht htx using hc0.trans_lt (div_pos htx ht)
+  -- the lower bound at `t` is the upper bound for `x⁻¹` at `t x`
+  have hinv : x⁻¹ ^ (σ / ρ) < c⁻¹ := by
+    rw [Real.inv_rpow hx.le]
+    exact inv_strictAnti₀ hc0 hc
+  filter_upwards [hmul.eventually
+    (ha.eventually_div_lt_of_natCeil_comp hρ hU h (inv_pos.2 hx) hinv), hpos,
+    hmul.eventually hpos] with t ht hUt hUtx
+  rw [mul_inv_cancel_right₀ hx.ne'] at ht
+  rw [← inv_div]
+  exact (lt_inv_comm₀ hc0 (div_pos hUt hUtx)).2 ht
 
 /-- **Potter's bound for a regularly varying sequence.** If `a` is regularly varying with index `ρ`,
 then for `σ > ρ` and `C > 1` the terms after a late index `n` grow at most like a power with
