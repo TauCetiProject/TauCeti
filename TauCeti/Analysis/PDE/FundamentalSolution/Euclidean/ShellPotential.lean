@@ -52,6 +52,10 @@ the limit of the values at `t x` as `t` decreases to `1`.
   `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_norm_eq`: Newton's theorems for a
   spherical shell, outside, inside and on the shell.
 * `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_le_norm`: on and outside the shell.
+* `TauCeti.hasFDerivAt_integral_toSphere_newtonianKernel_sub_smul_of_norm_lt`,
+  `TauCeti.hasFDerivAt_integral_toSphere_newtonianKernel_sub_smul_of_lt_norm`: the field of a
+  spherical shell, which is zero inside the shell and outside is that of its total mass placed at
+  the centre.
 * `TauCeti.toSphere_real_univ_mul_inv_measureReal_ball_mul`,
   `TauCeti.toSphere_real_univ_mul_newtonianKernel`: the total surface measure `σ(S) = n ωₙ`
   cancels the factor `n ωₙ` of the kernel, `σ(S) Gₙ(y) = ‖y‖^(2 - n) / (n - 2)`.
@@ -269,6 +273,32 @@ theorem integral_toSphere_newtonianKernel_sub_smul_of_le_norm {x : EuclideanSpac
   rcases hsx.lt_or_eq with hsx | hsx
   · exact integral_toSphere_newtonianKernel_sub_smul_of_lt_norm hs hsx
   · exact integral_toSphere_newtonianKernel_sub_smul_of_norm_eq hsx.symm
+
+/-- **A uniform spherical shell exerts no force inside.** The derivative of the Newtonian
+potential of the uniform measure on the sphere of radius `s` vanishes at every `x` with
+`‖x‖ < s`. -/
+theorem hasFDerivAt_integral_toSphere_newtonianKernel_sub_smul_of_norm_lt
+    {x : EuclideanSpace ℝ (Fin n)} {s : ℝ} (hxs : ‖x‖ < s) :
+    HasFDerivAt (fun y ↦ ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
+      newtonianKernel n (y - s • (θ : _)) ∂μ.toSphere)
+      (0 : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) x :=
+  (hasFDerivAt_const _ x).congr_of_eventuallyEq <|
+    (continuous_norm.continuousAt.eventually_lt_const hxs).mono fun _ hy ↦
+      integral_toSphere_newtonianKernel_sub_smul_of_norm_lt hy
+
+/-- **The field of a uniform spherical shell outside it** is that of its total mass placed at the
+centre: for `0 ≤ s < ‖x‖`, the derivative at `x` of the Newtonian potential of the uniform measure
+on the sphere of radius `s` is `|S|` times the derivative of `Gₙ`. -/
+theorem hasFDerivAt_integral_toSphere_newtonianKernel_sub_smul_of_lt_norm
+    {x : EuclideanSpace ℝ (Fin n)} {s : ℝ} (hs : 0 ≤ s) (hsx : s < ‖x‖) :
+    HasFDerivAt (fun y ↦ ∫ θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
+      newtonianKernel n (y - s • (θ : _)) ∂μ.toSphere)
+      (μ.toSphere.real univ • fderiv ℝ (newtonianKernel n) x) x := by
+  have hx : x ≠ 0 := norm_pos_iff.1 (hs.trans_lt hsx)
+  refine HasFDerivAt.congr_of_eventuallyEq
+    (((contDiffAt_newtonianKernel n hx).differentiableAt two_ne_zero).hasFDerivAt.const_mul _) ?_
+  exact (continuous_norm.continuousAt.eventually_const_lt hsx).mono fun _ hy ↦
+    integral_toSphere_newtonianKernel_sub_smul_of_lt_norm hs hy
 
 end Shell
 
