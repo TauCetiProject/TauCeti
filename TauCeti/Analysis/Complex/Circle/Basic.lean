@@ -87,6 +87,8 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.isSquare`: every point of the circle is a square.
 * `Circle.exp_pow_eq_one_iff`: `exp (i θ)` is an `n`-th root of unity exactly when `θ` is an
   integer multiple of `2π / n`.
+* `Circle.exp_mul_eq_exp_mul_iff`: for `c ≠ 0`, the map `t ↦ exp (i c t)` takes equal values exactly
+  at parameters that differ by an integer multiple of `2π / c`.
 * `Circle.isOfFinOrder_exp_two_pi_mul_iff`: `exp (2π i x)` has finite order exactly when `x` is
   rational, and `Circle.exists_not_isOfFinOrder`: the circle has a point of infinite order.
 * `Circle.denseRange_zpow_of_not_isOfFinOrder`: the integer powers of a point of infinite order are
@@ -321,6 +323,15 @@ theorem exp_pow_eq_one_iff {n : ℕ} (hn : n ≠ 0) {θ : ℝ} :
   rw [← exp_natCast_mul, exp_eq_one]
   refine exists_congr fun m ↦ ?_
   rw [mul_div_assoc', eq_div_iff hn', mul_comm θ]
+
+/-- The parametrization `t ↦ exp (i c t)` of the circle with angular velocity `c ≠ 0` takes equal
+values exactly at parameters that differ by an integer multiple of the signed period `2π / c`. One
+turn takes the time `2π / |c|`. -/
+theorem exp_mul_eq_exp_mul_iff {c : ℝ} (hc : c ≠ 0) {s t : ℝ} :
+    exp (c * s) = exp (c * t) ↔ ∃ n : ℤ, t - s = n * (2 * Real.pi / c) := by
+  rw [eq_comm, exp_eq_exp]
+  refine exists_congr fun n ↦ ?_
+  rw [mul_div_assoc', eq_div_iff hc, sub_mul, sub_eq_iff_eq_add', mul_comm c, mul_comm c]
 
 /-- **Rational rotations.** `exp (2π i x)` has finite order in the circle group exactly when `x` is
 rational. -/

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Algebra.Order.Floor.UniformMesh
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Topology.Order.LoopCancellation
 import TauCeti.Topology.UnitInterval.LoopCancellation
 
@@ -21,9 +22,11 @@ they are computed for some paths:
 * for the path in the unit circle that turns by the angle `2 * π + θ` with `0 ≤ θ < 2 * π`, exactly
   the complements of the open intervals of length `2 * π / (2 * π + θ)` qualify: one full turn is
   removed;
-* for total angle `4 * π + θ`, one gap of two turns and two gaps of one turn each both occur, and
-  nothing else does;
-* whichever turns are removed, the same arc of the circle is left;
+* for total angle `4 * π + θ` with `0 ≤ θ < 2 * π`, there is one gap of two turns or there are two
+  gaps of one turn each, and nothing else occurs. Both kinds occur if `0 < θ`; if `θ = 0`, two turns
+  fill the whole interval, so the only choice is the single gap between `0` and `1`;
+* whichever of these turns are removed, the values that are left are the same: the arc of the angles
+  from `0` to `θ` if `0 < θ`, and the single point `1` if `θ = 0`;
 * for a path in `ℝ` running from `0` to `1`, back to `0` and again to `1`, one can keep the first or
   the last run;
 * for the path in the circle that runs along the upper half circle from `1` to `-1`, back, and then
@@ -45,20 +48,18 @@ variable {X : Type*} {f : unitInterval → X}
 example (hf : Function.Injective f) {A : Set unitInterval} (hA : IsClosed A) (h0 : 0 ∈ A)
     (h1 : 1 ∈ A) (hloop : ∀ s ∈ A, ∀ t ∈ A, s < t → (f s = f t ↔ Ioo s t ∩ A = ∅)) :
     A = univ :=
-  TauCeti.eq_univ_of_injective_of_forall_eq_iff hf hA h0 h1 hloop
+  hf.injOn.eq_univ_of_forall_eq hA h0 h1 fun s hs t ht hst ↦ (hloop s hs t ht hst).2
 
 -- If the whole path is one loop, everything between its ends can be cancelled.
 example (hf : f 0 = f 1) : IsClosed ({0, 1} : Set unitInterval) ∧
     ∀ s ∈ ({0, 1} : Set unitInterval), ∀ t ∈ ({0, 1} : Set unitInterval), s < t →
       (f s = f t ↔ Ioo s t ∩ {0, 1} = ∅) := by
+  have h : Iic (0 : unitInterval) = {0} :=
+    eq_singleton_iff_unique_mem.2 ⟨self_mem_Iic, fun _ ht ↦ le_antisymm ht nonneg'⟩
   refine ⟨(toFinite _).isClosed, ?_⟩
-  rintro s (rfl | rfl) t (rfl | rfl) hst
-  · exact (lt_irrefl _ hst).elim
-  · refine iff_of_true hf (eq_empty_iff_forall_notMem.2 ?_)
-    rintro z ⟨hz, rfl | rfl⟩
-    exacts [left_notMem_Ioo hz, right_notMem_Ioo hz]
-  · exact (hst.not_ge nonneg').elim
-  · exact (lt_irrefl _ hst).elim
+  rw [← singleton_union, ← h]
+  exact fun s hs t ht hst ↦ InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty
+    (h ▸ injOn_singleton f 0) hf hs ht hst
 
 /-! ### Paths turning around the circle -/
 
@@ -104,17 +105,16 @@ example {θ : ℝ} (hθ : 0 < θ) :
     ⟨1 - 2 * π / (4 * π + θ), by linarith, by linarith⟩, 1, Subtype.mk_lt_mk.2 (by linarith),
     sub_zero _, sub_sub_cancel _ _⟩
 
--- For total angle `4 * π + θ`, every maximal loop cancellation leaves the arc swept out by the
--- path until the angle `θ`.
+-- For total angle `4 * π + θ`, every maximal loop cancellation leaves the values that the path
+-- takes until the angle `θ`. They form an arc if `0 < θ`, and are the single point `1` if `θ = 0`.
 example {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ < 2 * π) {A : Set unitInterval} (hA : IsClosed A)
     (h0 : 0 ∈ A) (h1 : 1 ∈ A) (hloop : ∀ s ∈ A, ∀ t ∈ A, s < t →
       (Circle.exp ((4 * π + θ) * s) = Circle.exp ((4 * π + θ) * t) ↔ Ioo s t ∩ A = ∅)) :
     (fun t : unitInterval ↦ Circle.exp ((4 * π + θ) * t)) '' A = Circle.exp '' Icc 0 θ := by
   have hc : 0 < 4 * π + θ := by positivity
   have hfloor : ⌊1 / (2 * π / (4 * π + θ))⌋₊ = 2 := by
-    rw [Nat.floor_eq_iff (by positivity), one_div_div, le_div_iff₀ (by positivity),
-      div_lt_iff₀ (by positivity)]
-    constructor <;> push_cast <;> linarith
+    rw [one_div_div]
+    refine TauCeti.floor_div_eq_of_mem_Ico two_pi_pos ⟨?_, ?_⟩ <;> push_cast <;> linarith
   rw [TauCeti.image_eq_image_setOf_le_of_forall_eq_iff (by positivity)
     (fun _ _ ↦ Circle.exp_mul_eq_exp_mul_iff hc.ne')
     hA h0 h1 hloop, hfloor]
@@ -158,9 +158,9 @@ example {f : unitInterval → ℝ}
   have h0b : f 0 = f b := by
     rw [hfa 0 nonneg', hfb b le_rfl, hb, Icc.coe_zero]
     norm_num
-  refine ⟨fun s hs t ht hst ↦ TauCeti.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty
+  refine ⟨fun s hs t ht hst ↦ InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty
     (fun x hx y hy hxy ↦ ?_) ha1 hs ht hst, fun s hs t ht hst ↦
-    TauCeti.eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty (fun x hx y hy hxy ↦ ?_)
+    InjOn.eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty (fun x hx y hy hxy ↦ ?_)
       h0b hs ht hst⟩
   · rw [hfa x hx, hfa y hy] at hxy
     exact Subtype.ext (by linarith)
@@ -184,7 +184,7 @@ example {f : unitInterval → Circle}
   have ha1 : f a = f 1 := by
     rw [hfa a le_rfl, hf, ha, Icc.coe_one, min_eq_right (by norm_num), Circle.exp_eq_exp]
     exact ⟨1, by push_cast; ring⟩
-  refine ⟨fun s hs t ht hst ↦ TauCeti.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty
+  refine ⟨fun s hs t ht hst ↦ InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty
     (fun x hx y hy hxy ↦ ?_) ha1 hs ht hst, ?_⟩
   · rw [hfa x hx, hfa y hy] at hxy
     have := Circle.exp_injOn_Icc (by linarith [pi_pos]) (hra x hx) (hra y hy) hxy
@@ -220,7 +220,7 @@ example {f : unitInterval → Circle}
   have h0b : f 0 = f b := by
     rw [hf 0, hfb b le_rfl, hb, Icc.coe_zero, min_eq_left (by norm_num)]
     norm_num
-  refine ⟨fun s hs t ht hst ↦ TauCeti.eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty
+  refine ⟨fun s hs t ht hst ↦ InjOn.eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty
     (fun x hx y hy hxy ↦ ?_) h0b hs ht hst, ?_⟩
   · rw [hfb x hx, hfb y hy] at hxy
     have := Circle.exp_injOn_Icc (by linarith [pi_pos]) (hrb x hx) (hrb y hy) hxy

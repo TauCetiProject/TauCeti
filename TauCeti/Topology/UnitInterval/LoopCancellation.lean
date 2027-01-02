@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Topology.UnitInterval
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.MeasureTheory.Constructions.UnitInterval.IntervalComplement
 import TauCeti.Order.Interval.Set.Disjoint
+import TauCeti.Order.Interval.Set.OrdConnected
+import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Order.Interval.Gap
 import TauCeti.Topology.Order.LoopCancellation
 
@@ -24,8 +27,10 @@ distinct points of `A` exactly when no point of `A` lies strictly between them. 
 
 The answer is that `A` is obtained by removing finitely many open intervals with disjoint closures,
 each lasting a whole number of periods, and that together they remove as many whole periods as fit
-in the unit interval, namely `⌊1 / p⌋₊`. How these periods are distributed is arbitrary, so `A` is
-not unique, but `f '' A` is the same for all choices.
+in the unit interval, namely `⌊1 / p⌋₊`. How these periods are distributed is arbitrary, so `A` need
+not be unique, but `f '' A` is the same for all choices. If no period fits (`1 < p`), only the whole
+interval qualifies; if whole periods fill the interval (`⌊1 / p⌋₊ * p = 1`), only `{0, 1}` does.
+Otherwise there is more than one choice.
 
 ## Main declarations
 
@@ -50,12 +55,6 @@ open MeasureTheory Set unitInterval
 namespace TauCeti
 
 variable {X : Type*} {f : unitInterval → X} {p : ℝ} {A : Set unitInterval}
-
-/-- A finite sum of multiples of `p` is a multiple of `p`. -/
-private theorem exists_nat_sum_eq_mul {ι : Type*} {S : Finset ι} {g : ι → ℝ}
-    (h : ∀ i ∈ S, ∃ n : ℕ, g i = n * p) : ∃ n : ℕ, ∑ i ∈ S, g i = n * p :=
-  Finset.sum_induction g (fun x ↦ ∃ n : ℕ, x = n * p)
-    (fun _ _ ⟨m, hm⟩ ⟨n, hn⟩ ↦ ⟨m + n, by rw [hm, hn]; push_cast; ring⟩) ⟨0, by simp⟩ h
 
 /-- A maximal loop cancellation has finitely many gaps, and each lasts a whole number of periods. -/
 private theorem exists_finset_of_forall_eq_iff (hp : 0 < p)
@@ -88,54 +87,62 @@ private theorem exists_finset_of_forall_eq_iff (hp : 0 < p)
   simp only [Finite.mem_toFinset, mem_compl_iff, mem_iUnion₂, not_exists]
   refine ⟨fun hx q hq hxq ↦ hq.2.2.2.subset ⟨hxq, hx⟩, fun hx ↦ by_contra fun hxA ↦ ?_⟩
   obtain ⟨l, hl, r, hr, -, -, hxlr, hz⟩ := hA.exists_gap_of_mem_Icc h0 h1 ⟨nonneg', le_one'⟩
-  have hlx : l < x := hxlr.1.lt_of_ne fun h ↦ hxA (h ▸ hl)
-  have hxr : x < r := hxlr.2.lt_of_ne fun h ↦ hxA (h ▸ hr)
-  exact hx (l, r) ⟨hl, hr, hlx.trans hxr, eq_empty_iff_forall_notMem.2 fun z hz' ↦
-    (hz z hz'.2).elim hz'.1.1.not_ge hz'.1.2.not_ge⟩ ⟨hlx, hxr⟩
+  have hx' := mem_Ioo_of_mem_Icc_of_not (· ∈ A) hl hr hxlr hxA
+  exact hx (l, r) ⟨hl, hr, hx'.1.trans hx'.2, eq_empty_iff_forall_notMem.2 fun z hz' ↦
+    (hz z hz'.2).elim hz'.1.1.not_ge hz'.1.2.not_ge⟩ hx'
+
+/-- An interval lasting a positive number of periods lasts at least one period. -/
+private theorem le_sub_of_eq_mul {q : unitInterval × unitInterval} (hp : 0 < p)
+    (hq : ∃ n : ℕ, 0 < n ∧ (q.2 : ℝ) - q.1 = n * p) : p ≤ q.2 - q.1 := by
+  obtain ⟨n, hn0, hn⟩ := hq
+  exact hn ▸ le_mul_of_one_le_left hp.le (by exact_mod_cast hn0)
 
 /-- An interval lasting a positive number of periods is nondegenerate. -/
 private theorem fst_lt_snd_of_eq_mul {q : unitInterval × unitInterval} (hp : 0 < p)
-    (hq : ∃ n : ℕ, 0 < n ∧ (q.2 : ℝ) - q.1 = n * p) : q.1 < q.2 := by
-  obtain ⟨n, hn0, hn⟩ := hq
-  have : (0 : ℝ) < q.2 - q.1 := hn ▸ by positivity
-  exact Subtype.coe_lt_coe.1 (sub_pos.1 this)
+    (hq : ∃ n : ℕ, 0 < n ∧ (q.2 : ℝ) - q.1 = n * p) : q.1 < q.2 :=
+  Subtype.coe_lt_coe.1 (sub_pos.1 (hp.trans_le (le_sub_of_eq_mul hp hq)))
 
-/-- Between two points of the complement of a finite family of disjoint intervals whose lengths are
-multiples of `p`, the length of the complement is the distance of the points up to a multiple
-of `p`. -/
+/-- Between two points that are not removed, the length that is left is the distance of the points
+up to a whole number of periods. -/
 private theorem exists_nat_sub_eq_volume_real_add {S : Finset (unitInterval × unitInterval)}
-    (hp : 0 < p) (hlen : ∀ q ∈ S, ∃ n : ℕ, 0 < n ∧ (q.2 : ℝ) - q.1 = n * p)
+    (hlen : ∀ q ∈ S, ∃ n : ℕ, 0 < n ∧ (q.2 : ℝ) - q.1 = n * p)
     (hd : (S : Set (unitInterval × unitInterval)).PairwiseDisjoint fun q ↦ Icc q.1 q.2)
     {s t : unitInterval} (hst : s ≤ t) (hs : s ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ)
     (ht : t ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) :
     ∃ n : ℕ, (t : ℝ) - s = volume.real (Ioo s t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) + n * p := by
-  obtain ⟨n, hn⟩ := exists_nat_sum_eq_mul (S := S.filter fun q ↦ s ≤ q.1 ∧ q.2 ≤ t)
-    fun q hq ↦ (hlen q (Finset.mem_filter.1 hq).1).imp fun _ ↦ And.right
-  refine ⟨n, ?_⟩
-  rw [← Set.sdiff_eq, volume_real_Ioo_sdiff_biUnion_Ioo
-    (fun q hq ↦ (fst_lt_snd_of_eq_mul hp (hlen q hq)).le)
-    (hd.mono fun _ ↦ Ioo_subset_Icc_self) hst hs ht, hn, sub_add_cancel]
+  rw [← Set.sdiff_eq]
+  exact exists_nat_sub_eq_volume_real_Ioo_sdiff_biUnion_Ioo_add
+    (hd.mono fun _ ↦ Ioo_subset_Icc_self) (fun q hq ↦ (hlen q hq).imp fun _ ↦ And.right) hst hs ht
+
+/-- The complement of a finite family of open intervals is closed and contains `0` and `1`. -/
+private theorem isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo
+    (S : Finset (unitInterval × unitInterval)) :
+    IsClosed (⋃ q ∈ S, Ioo q.1 q.2)ᶜ ∧ 0 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ ∧
+      1 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ :=
+  ⟨(isOpen_biUnion fun _ _ ↦ isOpen_Ioo).isClosed_compl, by simp, by simp [not_lt_of_ge le_one']⟩
 
 /-- The gaps of a maximal loop cancellation remove as many whole periods as possible. -/
 private theorem sum_eq_floor_mul_of_forall_eq_iff {S : Finset (unitInterval × unitInterval)}
     (hp : 0 < p) (hf : ∀ s t : unitInterval, f s = f t ↔ ∃ n : ℤ, (t : ℝ) - s = n * p)
     (hlen : ∀ q ∈ S, ∃ n : ℕ, 0 < n ∧ (q.2 : ℝ) - q.1 = n * p)
     (hd : (S : Set (unitInterval × unitInterval)).PairwiseDisjoint fun q ↦ Icc q.1 q.2)
-    (hA : IsClosed (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) (h0 : 0 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ)
-    (h1 : 1 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ)
     (hloop : ∀ s ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ, ∀ t ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ, s < t →
       (f s = f t ↔ Ioo s t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ = ∅)) :
     ∑ q ∈ S, ((q.2 : ℝ) - q.1) = ⌊1 / p⌋₊ * p := by
+  obtain ⟨hA, h0, h1⟩ := isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo S
   have hvol := volume_real_compl_biUnion_Ioo (fun q hq ↦ (fst_lt_snd_of_eq_mul hp (hlen q hq)).le)
     (hd.mono fun _ ↦ Ioo_subset_Icc_self)
-  obtain ⟨K, hK⟩ := exists_nat_sum_eq_mul fun q hq ↦ (hlen q hq).imp fun _ ↦ And.right
-  rw [hK] at hvol ⊢
+  have hmem : ∑ q ∈ S, ((q.2 : ℝ) - q.1) ∈ AddSubmonoid.multiples p := sum_mem fun q hq ↦ by
+    obtain ⟨n, -, hn⟩ := hlen q hq
+    exact (AddSubmonoid.mem_multiples_iff _ _).2 ⟨n, by rw [hn, nsmul_eq_mul]⟩
+  obtain ⟨K, hK⟩ := (AddSubmonoid.mem_multiples_iff _ _).1 hmem
+  rw [← hK, nsmul_eq_mul] at hvol ⊢
   -- If a whole period were left, some point `t` would have exactly one period left before it.
   -- Then `f 0 = f t`, so nothing is left between `0` and `t`.
   have hlast : volume.real (⋃ q ∈ S, Ioo q.1 q.2)ᶜ < p := by
     by_contra! hpA
-    obtain ⟨t, htA, ht⟩ := exists_mem_volume_real_Ioo_inter_eq hA h1 hp.le hpA
-    obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hp hlen hd nonneg' h0 htA
+    obtain ⟨t, htA, ht⟩ := hA.exists_mem_volume_real_Ioo_inter_eq ⟨1, h1⟩ hp.le hpA
+    obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd nonneg' h0 htA
     rw [ht] at hn
     have ht0 : 0 < t := by
       refine lt_of_le_of_ne nonneg' fun h ↦ hp.ne ?_
@@ -143,10 +150,9 @@ private theorem sum_eq_floor_mul_of_forall_eq_iff {S : Finset (unitInterval × u
     rw [(hloop 0 h0 t htA ht0).1 ((hf 0 t).2 ⟨n + 1, by rw [hn]; push_cast; ring⟩)] at ht
     exact hp.ne (by simpa using ht)
   congr 1
-  refine mod_cast ((Nat.floor_eq_iff (by positivity)).2 ⟨?_, ?_⟩).symm
-  · rw [le_div_iff₀ hp]
-    linarith [measureReal_nonneg (μ := volume) (s := (⋃ q ∈ S, Ioo q.1 q.2)ᶜ)]
-  · rw [div_lt_iff₀ hp]
+  refine mod_cast (floor_div_eq_of_mem_Ico hp ⟨?_, ?_⟩).symm
+  · linarith [measureReal_nonneg (μ := volume) (s := (⋃ q ∈ S, Ioo q.1 q.2)ᶜ)]
+  · push_cast
     linarith
 
 /-- Removing as many whole periods as possible gives a maximal loop cancellation. -/
@@ -161,26 +167,25 @@ private theorem eq_iff_of_sum_eq_floor_mul {S : Finset (unitInterval × unitInte
   constructor
   · intro hfst
     obtain ⟨m, hm⟩ := (hf s t).1 hfst
-    obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hp hlen hd hst.le hs ht
+    obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd hst.le hs ht
     have hle : volume.real (Ioo s t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) ≤
         volume.real (⋃ q ∈ S, Ioo q.1 q.2)ᶜ := measureReal_mono inter_subset_right
     rw [volume_real_compl_biUnion_Ioo (fun q hq ↦ (fst_lt_snd_of_eq_mul hp (hlen q hq)).le)
       (hd.mono fun _ ↦ Ioo_subset_Icc_self), hsum] at hle
     have hfl := (div_lt_iff₀ hp).1 (Nat.lt_floor_add_one (1 / p))
     -- What is left between `s` and `t` is a multiple of `p` and less than `p`.
-    have hmn : volume.real (Ioo s t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) = ((m - n : ℤ) : ℝ) * p := by
-      push_cast
-      linarith
-    have h1 : (m - n : ℤ) < 1 := by
-      have : ((m - n : ℤ) : ℝ) * p < 1 * p := by linarith
-      exact_mod_cast lt_of_mul_lt_mul_right this hp.le
-    have h2 : (0 : ℤ) ≤ m - n := by
-      have : 0 ≤ ((m - n : ℤ) : ℝ) * p := hmn ▸ measureReal_nonneg
-      exact_mod_cast nonneg_of_mul_nonneg_left this hp
-    rw [show (m - n : ℤ) = 0 by omega, Int.cast_zero, zero_mul, ← Set.sdiff_eq] at hmn
-    exact (volume_real_Ioo_sdiff_biUnion_Ioo_eq_zero_iff hd).1 hmn
+    have : Fact (0 < p) := ⟨hp⟩
+    rw [← hd.volume_real_Ioo_sdiff_biUnion_Ioo_eq_zero_iff, Set.sdiff_eq,
+      ← AddCircle.coe_eq_zero_iff_of_mem_Ico (p := p)
+        ⟨measureReal_nonneg, hle.trans_lt (by linarith)⟩,
+      AddCircle.coe_eq_zero_iff]
+    refine ⟨m - n, ?_⟩
+    rw [zsmul_eq_mul]
+    push_cast
+    linarith
   · intro h
-    obtain ⟨n, -, hn⟩ := hlen _ ((Ioo_subset_biUnion_Ioo_iff hd hst hs ht).1 h)
+    have hd' := hd.mono fun _ ↦ Ioo_subset_Icc_self
+    obtain ⟨n, -, hn⟩ := hlen _ ((hd'.Ioo_subset_biUnion_Ioo_iff hst hs ht).1 h)
     exact (hf s t).2 ⟨n, mod_cast hn⟩
 
 /-- **Maximal loop cancellations of a periodic path.** Suppose that `f s = f t` exactly when `s` and
@@ -199,11 +204,11 @@ theorem isClosed_and_forall_eq_iff_iff_exists_finset (hp : 0 < p)
   constructor
   · rintro ⟨hA, h0, h1, hloop⟩
     obtain ⟨S, hlen, hd, rfl⟩ := exists_finset_of_forall_eq_iff hp hf hA h0 h1 hloop
-    exact ⟨S, hlen, hd, sum_eq_floor_mul_of_forall_eq_iff hp hf hlen hd hA h0 h1 hloop, rfl⟩
+    exact ⟨S, hlen, hd, sum_eq_floor_mul_of_forall_eq_iff hp hf hlen hd hloop, rfl⟩
   · rintro ⟨S, hlen, hd, hsum, rfl⟩
-    exact ⟨(isOpen_biUnion fun _ _ ↦ isOpen_Ioo).isClosed_compl, by simp,
-      by simp [not_lt_of_ge le_one'], fun s hs t ht hst ↦
-        eq_iff_of_sum_eq_floor_mul hp hf hlen hd hsum hst hs ht⟩
+    obtain ⟨hA, h0, h1⟩ := isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo S
+    exact ⟨hA, h0, h1, fun s hs t ht hst ↦
+      eq_iff_of_sum_eq_floor_mul hp hf hlen hd hsum hst hs ht⟩
 
 /-- All maximal loop cancellations of a periodic path leave the same set of values, namely the
 values of `f` on the initial interval that is as long as what is left. -/
@@ -220,7 +225,7 @@ theorem image_eq_image_setOf_le_of_forall_eq_iff (hp : 0 < p)
   rw [hsum] at hvol
   apply Subset.antisymm
   · rintro _ ⟨t, ht, rfl⟩
-    obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hp hlen hd nonneg' h0 ht
+    obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd nonneg' h0 ht
     refine ⟨⟨volume.real (Ioo 0 t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ), measureReal_nonneg,
       measureReal_le_one⟩,
       (measureReal_mono inter_subset_right).trans_eq hvol, (hf _ t).2 ⟨n, ?_⟩⟩
@@ -228,26 +233,21 @@ theorem image_eq_image_setOf_le_of_forall_eq_iff (hp : 0 < p)
     push_cast
     linarith
   · rintro _ ⟨u, hu, rfl⟩
-    obtain ⟨t, ht, htu⟩ := exists_mem_volume_real_Ioo_inter_eq hA h1 u.property.1 (hvol ▸ hu)
-    obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hp hlen hd nonneg' h0 ht
+    obtain ⟨t, ht, htu⟩ := hA.exists_mem_volume_real_Ioo_inter_eq ⟨1, h1⟩ u.property.1
+      (hvol ▸ hu)
+    obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd nonneg' h0 ht
     refine ⟨t, ht, ((hf u t).2 ⟨n, ?_⟩).symm⟩
     rw [htu, Icc.coe_zero, sub_zero] at hn
     push_cast
     linarith
 
-/-- If the gaps last `m` periods together, there are between `1` and `m` of them. -/
-private theorem card_pos_and_card_le {S : Finset (unitInterval × unitInterval)} {m : ℕ}
+/-- If the gaps last `m > 0` periods together, there are between `1` and `m` of them. -/
+private theorem nonempty_and_card_le {S : Finset (unitInterval × unitInterval)} {m : ℕ}
     (hp : 0 < p) (hm : 0 < m) (hlen : ∀ q ∈ S, ∃ n : ℕ, 0 < n ∧ (q.2 : ℝ) - q.1 = n * p)
-    (hsum : ∑ q ∈ S, ((q.2 : ℝ) - q.1) = m * p) : 0 < S.card ∧ S.card ≤ m := by
-  constructor
-  · refine Finset.card_pos.2 (Finset.ne_empty_iff_nonempty.1 fun h ↦ ?_)
-    rw [h, Finset.sum_empty] at hsum
-    exact (by positivity : (0 : ℝ) < m * p).ne hsum
-  · have := Finset.card_nsmul_le_sum S (fun q ↦ (q.2 : ℝ) - q.1) p fun q hq ↦ by
-      obtain ⟨n, hn0, hn⟩ := hlen q hq
-      exact hn ▸ le_mul_of_one_le_left hp.le (by exact_mod_cast hn0)
-    rw [hsum, nsmul_eq_mul] at this
-    exact_mod_cast le_of_mul_le_mul_right this hp
+    (hsum : ∑ q ∈ S, ((q.2 : ℝ) - q.1) = m * p) : S.Nonempty ∧ S.card ≤ m :=
+  ⟨Finset.nonempty_of_sum_ne_zero (hsum.trans_ne (by positivity)),
+    S.card_le_of_sum_le_nsmul _ hp (fun q hq ↦ le_sub_of_eq_mul hp (hlen q hq))
+      (by rw [hsum, nsmul_eq_mul])⟩
 
 /-- If exactly one period of `f` fits in the unit interval, the maximal loop cancellations of `f`
 are the complements of the open intervals that last one period. -/
@@ -256,13 +256,13 @@ theorem isClosed_and_forall_eq_iff_iff_exists_Ioo (hp1 : p ≤ 1) (hp2 : 1 < 2 *
     (IsClosed A ∧ 0 ∈ A ∧ 1 ∈ A ∧ ∀ s ∈ A, ∀ t ∈ A, s < t → (f s = f t ↔ Ioo s t ∩ A = ∅)) ↔
       ∃ u v : unitInterval, (v : ℝ) - u = p ∧ A = (Ioo u v)ᶜ := by
   have hp : 0 < p := by linarith
-  have hfloor : ⌊1 / p⌋₊ = 1 := (Nat.floor_eq_iff (by positivity)).2
-    ⟨by rw [le_div_iff₀ hp]; simpa, by rw [div_lt_iff₀ hp]; norm_num; exact hp2⟩
+  have hfloor : ⌊1 / p⌋₊ = 1 :=
+    floor_div_eq_of_mem_Ico hp ⟨by simpa using hp1, by norm_num; exact hp2⟩
   rw [isClosed_and_forall_eq_iff_iff_exists_finset hp hf, hfloor]
   constructor
   · rintro ⟨S, hlen, -, hsum, rfl⟩
-    obtain ⟨hc0, hc1⟩ := card_pos_and_card_le hp one_pos hlen hsum
-    obtain ⟨q, rfl⟩ := Finset.card_eq_one.1 (by omega : S.card = 1)
+    obtain ⟨hne, hc⟩ := nonempty_and_card_le hp one_pos hlen hsum
+    obtain ⟨q, rfl⟩ := Finset.card_eq_one.1 (hc.antisymm hne.card_pos)
     exact ⟨q.1, q.2, by simpa using hsum, by simp⟩
   · rintro ⟨u, v, huv, rfl⟩
     exact ⟨{(u, v)}, by simpa using ⟨1, one_pos, by simpa using huv⟩, by simp, by simpa using huv,
@@ -278,12 +278,13 @@ theorem isClosed_and_forall_eq_iff_iff_exists_Ioo_or_exists_Ioo_union_Ioo (hp2 :
       ∃ u v u' v' : unitInterval, v < u' ∧ (v : ℝ) - u = p ∧ (v' : ℝ) - u' = p ∧
         A = (Ioo u v ∪ Ioo u' v')ᶜ := by
   have hp : 0 < p := by linarith
-  have hfloor : ⌊1 / p⌋₊ = 2 := (Nat.floor_eq_iff (by positivity)).2
-    ⟨by rw [le_div_iff₀ hp]; simpa, by rw [div_lt_iff₀ hp]; norm_num; exact hp3⟩
+  have hfloor : ⌊1 / p⌋₊ = 2 :=
+    floor_div_eq_of_mem_Ico hp ⟨by simpa using hp2, by norm_num; exact hp3⟩
   rw [isClosed_and_forall_eq_iff_iff_exists_finset hp hf, hfloor]
   constructor
   · rintro ⟨S, hlen, hd, hsum, rfl⟩
-    obtain ⟨hc0, hc2⟩ := card_pos_and_card_le hp two_pos hlen hsum
+    obtain ⟨hne, hc2⟩ := nonempty_and_card_le hp two_pos hlen hsum
+    have hc0 := hne.card_pos
     obtain hc | hc : S.card = 1 ∨ S.card = 2 := by omega
     · obtain ⟨q, rfl⟩ := Finset.card_eq_one.1 hc
       exact .inl ⟨q.1, q.2, by simpa using hsum, by simp⟩
@@ -298,11 +299,11 @@ theorem isClosed_and_forall_eq_iff_iff_exists_Ioo_or_exists_Ioo_union_Ioo (hp2 :
     have hdis : Disjoint (Icc q.1 q.2) (Icc r.1 r.2) := hd (by simp) (by simp) hqr
     have hq := fst_lt_snd_of_eq_mul hp ⟨1, one_pos, by simpa using hm⟩
     have hr := fst_lt_snd_of_eq_mul hp ⟨1, one_pos, by simpa using hn⟩
-    rcases lt_or_ge q.2 r.1 with h | h
-    · exact .inr ⟨q.1, q.2, r.1, r.2, h, hm, hn, by simp⟩
-    · refine .inr ⟨r.1, r.2, q.1, q.2, lt_of_not_ge fun h' ↦ ?_, hn, hm, by simp [union_comm]⟩
-      exact disjoint_left.1 hdis ⟨le_max_left _ _, max_le hq.le h⟩
-        ⟨le_max_right _ _, max_le h' hr.le⟩
+    rcases ordConnected_Icc.forall_lt_or_forall_gt_of_disjoint ordConnected_Icc hdis with h | h
+    · exact .inr ⟨q.1, q.2, r.1, r.2, h _ (right_mem_Icc.2 hq.le) _ (left_mem_Icc.2 hr.le),
+        hm, hn, by simp⟩
+    · exact .inr ⟨r.1, r.2, q.1, q.2, h _ (left_mem_Icc.2 hq.le) _ (right_mem_Icc.2 hr.le),
+        hn, hm, by simp [union_comm]⟩
   · rintro (⟨u, v, huv, rfl⟩ | ⟨u, v, u', v', hvu, huv, huv', rfl⟩)
     · exact ⟨{(u, v)}, by simpa using ⟨2, two_pos, by simpa using huv⟩, by simp,
         by simpa using huv, by simp⟩

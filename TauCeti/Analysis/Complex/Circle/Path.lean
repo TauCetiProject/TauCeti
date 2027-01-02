@@ -9,16 +9,13 @@ public import Mathlib.Topology.Path
 public import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
-# Paths on the unit circle
+# Semicircle paths on the unit circle
 
 This file packages the upper and lower semicircle paths from `1` to `-1` in `ℂ` together with
-their shared real-part parameter `TauCeti.circleParam : sphere (0 : ℂ) 1 → unitInterval`. It also
-determines when a path that turns around the circle at constant speed returns to a point.
+their shared real-part parameter `TauCeti.circleParam : sphere (0 : ℂ) 1 → unitInterval`.
 
 ## Main declarations
 
-* `Circle.exp_mul_eq_exp_mul_iff`: `t ↦ exp (i c t)` takes equal values exactly at parameters that
-  differ by an integer multiple of `2π / c`.
 * `TauCeti.semicircleCoord`: the affine homeomorphism `t ↦ 1 - 2 * t` from `unitInterval` onto
   `[-1, 1]`.
 * `TauCeti.upperSemicirclePath`, `TauCeti.lowerSemicirclePath`: the upper and lower semicircle
@@ -33,14 +30,6 @@ determines when a path that turns around the circle at constant speed returns to
 public section
 
 noncomputable section
-
-/-- The parametrization `t ↦ exp (i c t)` of the circle with angular velocity `c ≠ 0` takes equal
-values exactly at parameters that differ by an integer multiple of the time `2π / c` of one turn. -/
-theorem Circle.exp_mul_eq_exp_mul_iff {c : ℝ} (hc : c ≠ 0) {s t : ℝ} :
-    exp (c * s) = exp (c * t) ↔ ∃ n : ℤ, t - s = n * (2 * Real.pi / c) := by
-  rw [eq_comm, exp_eq_exp]
-  refine exists_congr fun n ↦ ?_
-  rw [mul_div_assoc', eq_div_iff hc, sub_mul, sub_eq_iff_eq_add', mul_comm c, mul_comm c]
 
 namespace TauCeti
 

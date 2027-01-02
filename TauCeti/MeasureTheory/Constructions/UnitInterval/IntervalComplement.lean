@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
-public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
+import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Closure
 
 /-!
 # Lengths of complements of open intervals in the unit interval
@@ -19,10 +22,12 @@ at finitely many places, where the length left before a point is the new paramet
 
 * `unitInterval.volume_real_Ioo_sdiff_biUnion_Ioo` and `unitInterval.volume_real_compl_biUnion_Ioo`:
   the length that is left.
-* `unitInterval.volume_real_Ioo_sdiff_biUnion_Ioo_eq_zero_iff`: if the closures of the removed
-  intervals are pairwise disjoint and nothing is left up to a null set, nothing is left.
-* `unitInterval.exists_mem_volume_real_Ioo_inter_eq`: the length of a closed set before one of its
-  points takes all intermediate values.
+* `unitInterval.exists_nat_sub_eq_volume_real_Ioo_sdiff_biUnion_Ioo_add`: if the lengths of the
+  removed intervals are multiples of `p`, so is the length that is lost.
+* `Set.PairwiseDisjoint.volume_real_Ioo_sdiff_biUnion_Ioo_eq_zero_iff`: if the closures of the
+  removed intervals are pairwise disjoint and nothing is left up to a null set, nothing is left.
+* `IsClosed.exists_mem_volume_real_Ioo_inter_eq`: the length of a nonempty closed set before one of
+  its points takes all values from `0` to the length of the set.
 -/
 
 public section
@@ -35,44 +40,6 @@ namespace unitInterval
 theorem volume_real_Ioo_of_le {s t : unitInterval} (hst : s ≤ t) :
     volume.real (Ioo s t) = (t : ℝ) - s := by
   rw [measureReal_def, volume_Ioo, ENNReal.toReal_ofReal (sub_nonneg.2 hst)]
-
-private theorem Ioo_zero_ae_eq_Iio (t : unitInterval) :
-    (Ioo 0 t : Set unitInterval) =ᵐ[volume] Iio t := by
-  rw [← Ico_bot]
-  exact Ioo_ae_eq_Ico
-
-private theorem Ioo_zero_one_ae_eq_univ :
-    (Ioo 0 1 : Set unitInterval) =ᵐ[volume] univ := by
-  simpa only [univ_eq_Icc] using Ioo_ae_eq_Icc (a := (0 : unitInterval)) (b := 1)
-
-/-- Every length up to that of a closed set `A` containing `1` is attained by the part of `A` before
-some point of `A`. -/
-theorem exists_mem_volume_real_Ioo_inter_eq {A : Set unitInterval} (hA : IsClosed A)
-    (h1 : 1 ∈ A) {u : ℝ} (hu : 0 ≤ u) (huA : u ≤ volume.real A) :
-    ∃ t ∈ A, volume.real (Ioo 0 t ∩ A) = u := by
-  have hlip : LipschitzWith 1 fun t : unitInterval ↦ volume.real (A ∩ Iio t) := by
-    refine LipschitzWith.of_le_add fun s t ↦ ?_
-    calc volume.real (A ∩ Iio s) ≤ volume.real (A ∩ Iio t ∪ Ico t s) :=
-          measureReal_mono fun x hx ↦ (lt_or_ge x t).imp (⟨hx.1, ·⟩) (⟨·, hx.2⟩)
-      _ ≤ volume.real (A ∩ Iio t) + volume.real (Ico t s) := measureReal_union_le _ _
-      _ ≤ volume.real (A ∩ Iio t) + dist s t := by
-          gcongr
-          rw [measureReal_def, volume_Ico, ENNReal.toReal_ofReal', Subtype.dist_eq, Real.dist_eq]
-          exact max_le (le_abs_self _) (abs_nonneg _)
-  have hfull : volume.real (A ∩ Iio 1) = volume.real A := by
-    simpa using measureReal_congr (EventuallyEqSet.rfl.inter
-      ((Ioo_zero_ae_eq_Iio 1).symm.trans Ioo_zero_one_ae_eq_univ))
-  obtain ⟨t, ht⟩ := mem_range_of_exists_le_of_exists_ge hlip.continuous
-    ⟨0, by simpa [show Iio (0 : unitInterval) = ∅ from Iio_bot] using hu⟩
-    ⟨1, by simpa only [hfull] using huA⟩
-  -- Move `t` to the right until it meets `A`; this adds nothing to `A ∩ Iio t`.
-  obtain ⟨r, hr, hmin⟩ := (hA.inter isClosed_Ici).isCompact.exists_isLeast ⟨1, h1, le_one' (t := t)⟩
-  refine ⟨r, hr.1, (measureReal_congr ((Ioo_zero_ae_eq_Iio r).inter .rfl)).trans
-    (Eq.trans ?_ ht)⟩
-  congr 1
-  ext x
-  exact ⟨fun hx ↦ ⟨hx.2, lt_of_not_ge fun h ↦ (hmin ⟨hx.2, h⟩).not_gt hx.1⟩,
-    fun hx ↦ ⟨lt_of_lt_of_le hx.2 hr.2, hx.1⟩⟩
 
 section Finset
 
@@ -112,42 +79,92 @@ their lengths. -/
 theorem volume_real_compl_biUnion_Ioo (hle : ∀ q ∈ S, q.1 ≤ q.2)
     (hd : (S : Set (unitInterval × unitInterval)).PairwiseDisjoint fun q ↦ Ioo q.1 q.2) :
     volume.real (⋃ q ∈ S, Ioo q.1 q.2)ᶜ = 1 - ∑ q ∈ S, ((q.2 : ℝ) - q.1) := by
-  have h := volume_real_Ioo_sdiff_biUnion_Ioo hle hd
-    (zero_le_one' unitInterval) (by simp) (by simp [not_lt_of_ge le_one'])
-  rw [Set.sdiff_eq, measureReal_congr (Ioo_zero_one_ae_eq_univ.inter .rfl), univ_inter] at h
-  rwa [Finset.filter_true_of_mem fun q _ ↦ ⟨nonneg', le_one'⟩, Icc.coe_one, Icc.coe_zero,
-    sub_zero] at h
+  rw [probReal_compl_eq_one_sub (S.measurableSet_biUnion fun _ _ ↦ measurableSet_Ioo),
+    measureReal_biUnion_finset hd fun _ _ ↦ measurableSet_Ioo,
+    Finset.sum_congr rfl fun q hq ↦ volume_real_Ioo_of_le (hle q hq)]
 
-/-- Finitely many open intervals whose closures are pairwise disjoint cover `Ioo s t` exactly when
-they cover it up to a null set. -/
-theorem volume_real_Ioo_sdiff_biUnion_Ioo_eq_zero_iff
-    (hd : (S : Set (unitInterval × unitInterval)).PairwiseDisjoint fun q ↦ Icc q.1 q.2) :
-    volume.real (Ioo s t \ ⋃ q ∈ S, Ioo q.1 q.2) = 0 ↔ Ioo s t ⊆ ⋃ q ∈ S, Ioo q.1 q.2 := by
-  refine ⟨fun h z hz ↦ by_contra fun hzS ↦ ?_, fun h ↦ by simp [sdiff_eq_empty.2 h]⟩
-  rw [measureReal_eq_zero_iff] at h
-  have hnull {a b : unitInterval} (hab : a < b) (hsub : Ioo a b ⊆ Ioo s t) :
-      ¬ Ioo a b ⊆ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ := fun h' ↦ by
-    have := measure_mono_null (subset_inter hsub h') h
-    rw [volume_Ioo, ENNReal.ofReal_eq_zero] at this
-    exact this.not_gt (sub_pos.2 hab)
-  -- Intervals of the family accumulate at `z` from both sides.
-  have hr : ∃ᶠ x in 𝓝[>] z, ∃ q ∈ S, x ∈ Ioo q.1 q.2 := fun h' ↦ by
-    obtain ⟨w, hw, hsub⟩ := (mem_nhdsGT_iff_exists_mem_Ioc_Ioo_subset hz.2).1 h'
-    exact hnull hw.1 (Ioo_subset_Ioo hz.1.le hw.2) fun x hx ↦ by simpa using hsub hx
-  have hl : ∃ᶠ x in 𝓝[<] z, ∃ q ∈ S, x ∈ Ioo q.1 q.2 := fun h' ↦ by
-    obtain ⟨w, hw, hsub⟩ := (mem_nhdsLT_iff_exists_mem_Ico_Ioo_subset hz.1).1 h'
-    exact hnull hw.2 (Ioo_subset_Ioo hw.1 hz.2.le) fun x hx ↦ by simpa using hsub hx
-  obtain ⟨q, hq, hzq⟩ := (S.frequently_exists).1 hr
-  obtain ⟨r, hrS, hzr⟩ := (S.frequently_exists).1 hl
-  have hmem {q : unitInterval × unitInterval} {l : Filter unitInterval} (hl : l ≤ 𝓝 z)
-      (h : ∃ᶠ x in l, x ∈ Ioo q.1 q.2) : z ∈ Icc q.1 q.2 :=
-    isClosed_Icc.mem_of_frequently_of_tendsto (h.mono fun _ ↦ (Ioo_subset_Icc_self ·)) hl
-  have hzq' := hmem nhdsWithin_le_nhds hzq
-  obtain rfl : q = r := hd.elim_set hq hrS z hzq' (hmem nhdsWithin_le_nhds hzr)
-  obtain ⟨x, hx, hzx⟩ := (hzq.and_eventually self_mem_nhdsWithin).exists
-  obtain ⟨y, hy, hyz⟩ := (hzr.and_eventually self_mem_nhdsWithin).exists
-  exact hzS (mem_iUnion₂.2 ⟨q, hq, hy.1.trans hyz, lt_trans hzx hx.2⟩)
+/-- Remove finitely many pairwise disjoint open intervals, whose lengths are natural multiples of
+`p`, from `Ioo s t`, where `s` and `t` lie in none of them. What is left has the length of `Ioo s t`
+up to a natural multiple of `p`. -/
+theorem exists_nat_sub_eq_volume_real_Ioo_sdiff_biUnion_Ioo_add {p : ℝ}
+    (hd : (S : Set (unitInterval × unitInterval)).PairwiseDisjoint fun q ↦ Ioo q.1 q.2)
+    (hlen : ∀ q ∈ S, ∃ n : ℕ, (q.2 : ℝ) - q.1 = n * p) (hst : s ≤ t)
+    (hs : s ∉ ⋃ q ∈ S, Ioo q.1 q.2) (ht : t ∉ ⋃ q ∈ S, Ioo q.1 q.2) :
+    ∃ n : ℕ, (t : ℝ) - s = volume.real (Ioo s t \ ⋃ q ∈ S, Ioo q.1 q.2) + n * p := by
+  rcases lt_or_ge p 0 with hp | hp
+  · -- All intervals of the family are empty.
+    have hU : ⋃ q ∈ S, Ioo q.1 q.2 = ∅ := by
+      refine iUnion_eq_empty.2 fun q ↦ iUnion_eq_empty.2 fun hq ↦ ?_
+      obtain ⟨n, hn⟩ := hlen q hq
+      exact Ioo_eq_empty_of_le (Subtype.coe_le_coe.1
+        (sub_nonpos.1 (hn.trans_le (mul_nonpos_of_nonneg_of_nonpos n.cast_nonneg hp.le))))
+    exact ⟨0, by rw [hU, sdiff_empty, volume_real_Ioo_of_le hst, Nat.cast_zero, zero_mul, add_zero]⟩
+  have hle (q) (hq : q ∈ S) : q.1 ≤ q.2 := by
+    obtain ⟨n, hn⟩ := hlen q hq
+    exact Subtype.coe_le_coe.1 (sub_nonneg.1 ((by positivity : 0 ≤ n * p).trans_eq hn.symm))
+  have hsum : ∑ q ∈ S with s ≤ q.1 ∧ q.2 ≤ t, ((q.2 : ℝ) - q.1) ∈ AddSubmonoid.multiples p :=
+    sum_mem fun q hq ↦ by
+      obtain ⟨n, hn⟩ := hlen q (Finset.mem_filter.1 hq).1
+      exact (AddSubmonoid.mem_multiples_iff _ _).2 ⟨n, by rw [hn, nsmul_eq_mul]⟩
+  obtain ⟨n, hn⟩ := (AddSubmonoid.mem_multiples_iff _ _).1 hsum
+  refine ⟨n, ?_⟩
+  rw [volume_real_Ioo_sdiff_biUnion_Ioo hle hd hst hs ht, ← hn, nsmul_eq_mul, sub_add_cancel]
 
 end Finset
 
 end unitInterval
+
+open unitInterval
+
+/-- Finitely many open intervals whose closures are pairwise disjoint cover `Ioo s t` exactly when
+they cover it up to a null set. -/
+theorem Set.PairwiseDisjoint.volume_real_Ioo_sdiff_biUnion_Ioo_eq_zero_iff
+    {S : Finset (unitInterval × unitInterval)} {s t : unitInterval}
+    (hd : (S : Set (unitInterval × unitInterval)).PairwiseDisjoint fun q ↦ Icc q.1 q.2) :
+    volume.real (Ioo s t \ ⋃ q ∈ S, Ioo q.1 q.2) = 0 ↔ Ioo s t ⊆ ⋃ q ∈ S, Ioo q.1 q.2 := by
+  refine ⟨fun h z hz ↦ ?_, fun h ↦ by simp [sdiff_eq_empty.2 h]⟩
+  rw [measureReal_eq_zero_iff, ← ae_subset] at h
+  have hsub : Ioo s t ⊆ interior (⋃ q ∈ S, Icc q.1 q.2) :=
+    isOpen_Ioo.subset_interior_iff.2 ((isOpen_Ioo.subset_closure_of_ae_le h).trans
+      (closure_minimal (iUnion₂_mono fun _ _ ↦ Ioo_subset_Icc_self)
+        (S.finite_toSet.isClosed_biUnion fun _ _ ↦ isClosed_Icc)))
+  rw [TauCeti.interior_biUnion_of_isClosed_of_pairwiseDisjoint (fun _ _ ↦ isClosed_Icc) hd]
+    at hsub
+  obtain ⟨q, hq, hzq⟩ := mem_iUnion₂.1 (hsub hz)
+  -- As `z` is not an end of the unit interval, it is not an end of `q` either.
+  have hnhds : ∀ᶠ x in 𝓝 z, x ∈ Icc q.1 q.2 := mem_interior_iff_mem_nhds.1 hzq
+  have := nhdsLT_neBot_of_exists_lt ⟨s, hz.1⟩
+  have := nhdsGT_neBot_of_exists_gt ⟨t, hz.2⟩
+  obtain ⟨x, hx, hxz⟩ :=
+    ((hnhds.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Iio z))).exists
+  obtain ⟨y, hy, hzy⟩ :=
+    ((hnhds.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := Ioi z))).exists
+  exact mem_iUnion₂.2 ⟨q, hq, hx.1.trans_lt hxz, lt_of_lt_of_le hzy hy.2⟩
+
+/-- Every length up to that of a nonempty closed set `A` is attained by the part of `A` before some
+point of `A`. -/
+theorem IsClosed.exists_mem_volume_real_Ioo_inter_eq {A : Set unitInterval} (hA : IsClosed A)
+    (hne : A.Nonempty) {u : ℝ} (hu : 0 ≤ u) (huA : u ≤ volume.real A) :
+    ∃ t ∈ A, volume.real (Ioo 0 t ∩ A) = u := by
+  have hIoo (t : unitInterval) : volume.real (Ioo 0 t ∩ A) = volume.real (Ico 0 t ∩ A) :=
+    measureReal_congr (Ioo_ae_eq_Ico.inter .rfl)
+  have hcont : ContinuousOn (fun t ↦ volume.real (Ico 0 t ∩ A)) (Icc 0 1) := by
+    have := ENNReal.continuousOn_toReal.comp (continuousOn_measure_Ico (μ := volume.restrict A)
+      (a := (0 : unitInterval)) (b := 1) (measure_ne_top _ _) fun t _ ↦ measure_singleton t)
+      fun t _ ↦ measure_ne_top _ _
+    refine this.congr fun t _ ↦ ?_
+    rw [← measureReal_restrict_apply measurableSet_Ico, Function.comp_apply, measureReal_def]
+  obtain ⟨m, hm, hmax⟩ := hA.isCompact.exists_isGreatest hne
+  have hfull : volume.real (Ico 0 m ∩ A) = volume.real A := by
+    rw [measureReal_congr (Ico_ae_eq_Icc.inter .rfl),
+      inter_eq_right.2 fun _ hx ↦ mem_Icc.2 ⟨nonneg', hmax hx⟩]
+  obtain ⟨t, ht, htu⟩ := intermediate_value_Icc nonneg'
+    (hcont.mono (Icc_subset_Icc_right le_one'))
+    ⟨by simpa using hu, huA.trans_eq hfull.symm⟩
+  -- Move `t` to the right until it meets `A`; this adds nothing to `Ico 0 t ∩ A`.
+  obtain ⟨r, hr, hmin⟩ := (hA.inter isClosed_Ici).isCompact.exists_isLeast ⟨m, hm, ht.2⟩
+  refine ⟨r, hr.1, (hIoo r).trans (Eq.trans ?_ htu)⟩
+  congr 1
+  ext x
+  exact ⟨fun hx ↦ ⟨⟨hx.1.1, lt_of_not_ge fun h ↦ (hmin ⟨hx.2, h⟩).not_gt hx.1.2⟩, hx.2⟩,
+    fun hx ↦ ⟨⟨hx.1.1, hx.1.2.trans_le hr.2⟩, hx.2⟩⟩
