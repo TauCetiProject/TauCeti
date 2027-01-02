@@ -75,7 +75,7 @@ theorem reesModuleCoeff_app (n : ℕ) (s : Γ(P, U)) :
 
 /-- A homogeneous section of degree `n` has just its given coefficient in that degree. -/
 @[simp↓]
-theorem reesModuleCoeff_app_symm_lof (n k : ℕ)
+theorem reesModuleCoeff_app_reesModuleSheafSectionsEquiv_symm_lof (n k : ℕ)
     (m : ↥(I.ideal ⟨U, hU⟩ ^ n • (⊤ : Submodule Γ(X, U) Γ(M, U)))) :
     (I.reesModuleCoeff M k).app U ((I.reesModuleSheafSectionsEquiv M hU).symm
       (DirectSum.lof Γ(X, U) ℕ
@@ -106,7 +106,8 @@ theorem range_reesModuleCoeff_appₗ (n : ℕ) :
     refine ⟨(I.reesModuleSheafSectionsEquiv M hU).symm z, ?_⟩
     -- The witness is a section on the preimage, definitionally a pushforward section.
     erw [Modules.Hom.appₗ_apply]
-    exact (I.reesModuleCoeff_app_symm_lof M hU n n a).trans (ite_eq_left rfl)
+    exact (I.reesModuleCoeff_app_reesModuleSheafSectionsEquiv_symm_lof M hU n n a).trans
+      (ite_eq_left rfl)
 
 private def projLinearMap (n : ℕ) : Γ(P, U) →ₗ[Γ(X, U)] Γ(P, U) :=
   letI : Module Γ(X, U) Γ(I.reesModuleSheaf M, I.reesSpecToBase ⁻¹ᵁ U) :=
