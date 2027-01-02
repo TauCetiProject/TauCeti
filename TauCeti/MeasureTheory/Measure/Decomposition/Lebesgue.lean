@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.WithDensity.Lattice
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
@@ -157,12 +156,11 @@ measure `ν` need not be σ-finite. -/
 theorem haveLebesgueDecomposition_of_lintegral_ne_top [SFinite μ] {f : α → ℝ≥0∞}
     (hf : AEMeasurable f μ) (hf_zero : ∀ᵐ x ∂μ, f x ≠ 0) (hf_top : ∫⁻ x, f x ∂ν ≠ ∞) :
     μ.HaveLebesgueDecomposition ν := by
-  -- Replace `f` by a measurable function `g ≤ f` which is equal to `f` almost everywhere for `μ`.
-  obtain ⟨g, hg, hgf, hfg⟩ : ∃ g : α → ℝ≥0∞, Measurable g ∧ g ≤ f ∧ f =ᵐ[μ] g :=
-    AEMeasurable.exists_measurable_ge_ae_eq_of_ae_le (β := ℝ≥0∞ᵒᵈ) (f := f) (u := fun _ ↦ 0) hf
-      .rfl measurable_const fun x ↦ (zero_le : 0 ≤ f x)
-  have hg_zero : ∀ᵐ x ∂μ, g x ≠ 0 := by
-    filter_upwards [hf_zero, hfg] with x h0 hx using hx ▸ h0
+  -- Replace `f` by a measurable function `g ≤ f` with the same density measure for `μ`.
+  obtain ⟨g, hg, hgf, h_eq⟩ := exists_measurable_le_withDensity_eq (μ := μ) f
+  have hg_zero : ∀ᵐ x ∂μ, g x ≠ 0 :=
+    (h_eq ▸ withDensity_absolutelyContinuous' hf hf_zero).ae_le
+      ((ae_withDensity_iff hg).2 (ae_of_all _ fun _ hx ↦ hx))
   have hg_top : ∫⁻ x, g x ∂ν ≠ ∞ := ne_top_of_le_ne_top hf_top (lintegral_mono hgf)
   -- Decompose `μ` with respect to the finite measure `ρ` with density `g`.
   have := isFiniteMeasure_withDensity hg_top

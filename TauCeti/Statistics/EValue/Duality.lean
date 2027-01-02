@@ -17,7 +17,9 @@ alternative. The maximal expected logarithm of an e-variable for `S` under `P` i
 Kullback–Leibler integral `∫ log (dP/dμ) dP`, for every measure `μ` in the effective null of `S`,
 which is the set of the measures under which all e-variables for `S` have integral at most `1`. This
 bounds the growth rate of the evidence against `S` by a divergence, and one measure `μ` for which
-the bound is attained by an e-variable certifies that this e-variable is optimal.
+the bound is attained by an e-variable certifies that this e-variable is optimal. Nothing is assumed
+about `S`; if its measures have mass at most `1`, the bound is attained by some `μ`, by
+`MeasureTheory.Measure.isLeast_klIntegral_maxEVarUtility_log`.
 
 For a null with one finite measure `μ`, the bound for `μ` itself is an equality. In particular the
 greatest expected logarithm of an e-variable for a probability measure `Q` is the Kullback–Leibler

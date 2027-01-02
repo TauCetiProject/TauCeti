@@ -35,10 +35,9 @@ open EffectiveNull
 logarithm is `0`, since the alternative is in the effective null. -/
 theorem maxEVarUtility_log_quarter_symm_quarter :
     Ber(true, false, half).maxEVarUtility
-      {Ber(true, false, quarter), Ber(true, false, σ quarter)} .log = 0 :=
-  ((Measure.maxEVarUtility_log_le_klIntegral
-    bernoulliMeasure_half_mem_effectiveSet).trans_eq (Measure.klIntegral_self _))
-    |>.antisymm (Measure.maxEVarUtility_log_nonneg _ (by simp))
+      {Ber(true, false, quarter), Ber(true, false, σ quarter)} .log = 0 := by
+  simpa using Measure.maxEVarUtility_eq_of_mem_effectiveSet .log (by simp)
+    bernoulliMeasure_half_mem_effectiveSet
 
 /-- The maximal expected logarithm for the null `{Ber (1/4), Ber (3/4)}` and the alternative
 `Ber (1/2)` is strictly smaller than the divergence from the alternative to each law of the null. -/
