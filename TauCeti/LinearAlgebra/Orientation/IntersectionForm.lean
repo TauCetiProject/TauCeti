@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.LinearAlgebra.Determinant.Cons
 public import TauCeti.LinearAlgebra.Orientation.Basis
 public import TauCeti.LinearAlgebra.PerfectPairing.Determinant
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # The intersection form of an oriented rank-two lattice
@@ -40,6 +41,7 @@ pairing used for slopes on boundary tori of `3`-manifolds: section classes `s` o
 * `Orientation.intersectionForm`: the intersection form of an orientation of a rank-two
   `ℤ`-module, the determinant form of any positively oriented basis. It is `0` when `M` has no
   basis indexed by `Fin 2`.
+* `Orientation.sectionBasis`: for `s · h = 1`, the positively oriented basis `(s, h)`.
 
 ## Main results
 
@@ -63,6 +65,8 @@ pairing used for slopes on boundary tori of `3`-manifolds: section classes `s` o
   `(a · b) v = (v · b) a - (v · a) b`, from `Module.Basis.det_vecCons_fin_two_smul_eq_sub`.
 * `Orientation.eq_add_smul_of_intersectionForm_eq_one`: two classes `s`, `s'` with
   `s · h = s' · h = 1` differ by `n h` with `n = s · s'`.
+* `Orientation.map_eq_iff_intersectionForm_eq_one`: a linear equivalence carries `o` to `o'`
+  exactly when it carries a pair with `s · h = 1` to a pair with intersection number one for `o'`.
 
 ## References
 
@@ -236,5 +240,51 @@ theorem eq_add_smul_of_intersectionForm_eq_one {s s' h : M} (hs : o.intersection
     (hs' : o.intersectionForm s' h = 1) : s' = s + o.intersectionForm s s' • h := by
   have := o.intersectionForm_smul_eq_sub s h s'
   simpa [hs, hs', o.intersectionForm_swap s s', sub_eq_add_neg] using this
+
+variable {o} in
+/-- **The basis of a section class and the fibre.** If `s · h = 1`, then `(s, h)` is a basis of
+`M`: by the rank-two Cramer identity `Orientation.intersectionForm_smul_eq_sub`, a class `m` is
+`(m · h) s - (m · s) h`. Its orientation is `o` (`Orientation.orientation_sectionBasis`). -/
+noncomputable def sectionBasis {s h : M} (hsh : o.intersectionForm s h = 1) : Basis (Fin 2) ℤ M :=
+  .mk (v := ![s, h])
+    (o.isAlt_intersectionForm.linearIndependent_pair_of_mem_nonZeroDivisors
+      (by rw [hsh]; exact one_mem _))
+    fun m _ ↦ by
+      -- The Cramer identity is stated for the canonical `ℤ`-module structure.
+      obtain rfl : ‹Module ℤ M› = AddCommGroup.toIntModule M := Subsingleton.elim _ _
+      rw [Matrix.range_cons_cons_empty, Submodule.mem_span_pair]
+      refine ⟨o.intersectionForm m h, -o.intersectionForm m s, ?_⟩
+      simpa [hsh, neg_smul, ← sub_eq_add_neg] using (o.intersectionForm_smul_eq_sub s h m).symm
+
+section sectionBasis
+
+variable {o} {s h : M} (hsh : o.intersectionForm s h = 1)
+
+/-- The first vector of the basis of a section class and the fibre is the section class. -/
+@[simp]
+theorem sectionBasis_zero : sectionBasis hsh 0 = s := by
+  simp [sectionBasis]
+
+/-- The second vector of the basis of a section class and the fibre is the fibre class. -/
+@[simp]
+theorem sectionBasis_one : sectionBasis hsh 1 = h := by
+  simp [sectionBasis]
+
+/-- The basis of a section class and the fibre is positively oriented. -/
+@[simp]
+theorem orientation_sectionBasis : (sectionBasis hsh).orientation = o :=
+  (o.orientation_eq_iff_intersectionForm_basis_eq_one _).2 (by simpa using hsh)
+
+end sectionBasis
+
+/-- **An orientation is detected by a section class.** If `s · h = 1` for `o`, a linear
+equivalence `f : M ≃ N` carries `o` to an orientation `o'` of `N` exactly when `f s · f h = 1` for
+`o'`. -/
+theorem map_eq_iff_intersectionForm_eq_one (f : M ≃ₗ[ℤ] N) {s h : M}
+    (hsh : o.intersectionForm s h = 1) (o' : Orientation ℤ N (Fin 2)) :
+    o.map (Fin 2) f = o' ↔ o'.intersectionForm (f s) (f h) = 1 := by
+  rw [← orientation_sectionBasis hsh, ← Basis.orientation_map,
+    o'.orientation_eq_iff_intersectionForm_basis_eq_one]
+  simp
 
 end Orientation
