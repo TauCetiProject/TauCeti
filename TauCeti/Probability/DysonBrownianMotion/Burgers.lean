@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 import Mathlib.Analysis.Complex.HalfPlane
@@ -14,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.EMetricSpace.Lipschitz
 import TauCeti.MeasureTheory.Measure.ResolventTransform.IntervalIntegral
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
+import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
 
 /-!
@@ -46,6 +48,8 @@ and in `z` gives the equation. So they are the unique flow started at the point 
 
 ## Main results
 
+* `TauCeti.Probability.IsBurgersFlow.continuous`: a Burgers flow of probability measures is weakly
+  continuous in time.
 * `TauCeti.Probability.isBurgersFlow_iff_integral_inv_sub` and
   `TauCeti.Probability.IsBurgersFlow.integral_inv_sub_eq`: the equation for the Stieltjes
   transforms, `G_t(z) = G_0(z) - ∫₀ᵗ G_s(z) ∂_z G_s(z) ds`, in the upper half-plane and, along a
@@ -205,7 +209,8 @@ theorem norm_resolventTransform_sub_le (hμ : IsBurgersFlow μ) {z : ℂ} (hz : 
     intervalIntegral.integral_interval_sub_left (hμ.intervalIntegrable hz t)
       (hμ.intervalIntegrable hz s)]
   simpa only [abs_of_pos hz] using
-    norm_integral_resolventTransform_mul_deriv_le (μ := μ) hz.ne' s t
+    norm_integral_resolventTransform_mul_deriv_le
+      (μ := fun u ↦ μ u.toNNReal) hz.ne' s t
 
 /-- Along a Burgers flow of probability measures, `(t, z) ↦ m_t(z)` is jointly continuous on
 time times the upper half-plane. -/
@@ -237,6 +242,14 @@ theorem continuous_resolventTransform (hμ : IsBurgersFlow μ) {z : ℂ} (hz : 0
     Continuous fun t : ℝ≥0 ↦ resolventTransform (μ t) z :=
   hμ.continuousOn_resolventTransform.comp_continuous (continuous_id.prodMk continuous_const)
     fun _ ↦ ⟨trivial, hz⟩
+
+/-- A Burgers flow of probability measures is weakly continuous in time. -/
+theorem continuous {μ : ℝ≥0 → ProbabilityMeasure ℝ}
+    (hμ : IsBurgersFlow fun t ↦ (μ t : Measure ℝ)) :
+    Continuous μ :=
+  (ProbabilityMeasure.isEmbedding_resolventTransform (fun _ hz ↦ (mem_ofPred_eq ▸ hz).ne')
+    subset_closure).continuous_iff.2 (continuous_pi fun z ↦
+      hμ.continuous_resolventTransform z.property)
 
 /-- Along a Burgers flow of probability measures, `t ↦ ∂_z m_t(z)` is continuous for every `z`
 in the upper half-plane. -/

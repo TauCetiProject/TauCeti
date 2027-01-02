@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+public import TauCeti.MeasureTheory.Measure.ResolventTransform.ContinuityTheorem
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Inverse
@@ -258,18 +258,6 @@ theorem exists_tendsto_of_tendsto_resolventTransform_mul_I (r : ℝ)
     ∃ μ : ProbabilityMeasure ℝ, Tendsto μs atTop (𝓝 μ) ∧ ∀ η : ℝ, 0 < η →
       resolventTransform (μ : Measure ℝ) (η * Complex.I) =
         shiftedSingularValueResolventIm r η * Complex.I := by
-  let p (η : ℝ) : ℂ := (η : ℂ) * Complex.I
-  have hp (η : ℝ) : (p η).im = η := by simp [p]
-  let D := p '' Ioi (1 : ℝ)
-  have hacc : p 1 ∈ closure (D \ {p 1}) := by
-    have hpcont : Continuous p := Complex.continuous_ofReal.mul continuous_const
-    have hone : (1 : ℝ) ∈ closure (Ioi 1) := by simp [closure_Ioi]
-    have hsub : D ⊆ D \ {p 1} := by
-      rintro _ ⟨η, hη, rfl⟩
-      refine ⟨mem_image_of_mem p hη, ?_⟩
-      intro heq
-      exact hη.ne' (by simpa only [hp] using congrArg Complex.im heq)
-    exact closure_mono hsub (mem_closure_image hpcont.continuousAt hone)
   let g (z : ℂ) : ℂ := (shiftedSingularValueResolventIm r z.im : ℂ) * Complex.I
   have hg : Tendsto (fun η : ℝ ↦ η * Complex.I * g (η * Complex.I)) atTop (𝓝 (-1)) := by
     have hc := Complex.continuous_ofReal.continuousAt.tendsto.comp
@@ -278,13 +266,8 @@ theorem exists_tendsto_of_tendsto_resolventTransform_mul_I (r : ℝ)
     refine hc.neg.congr fun η ↦ ?_
     simp only [Function.comp_apply, g, Complex.mul_I_im, Complex.ofReal_re, Complex.ofReal_mul]
     rw [mul_mul_mul_comm, Complex.I_mul_I, mul_neg_one]
-  have htight : IsTightMeasureSet {(μs i : Measure ℝ) | i} :=
-    isTightMeasureSet_range_of_tendsto_resolventTransform (g := g) hg (by simpa [g] using haxis)
-  obtain ⟨μ, hμ, -⟩ :=
-    ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
-      (f := g) htight (by simp [hp]) hacc (by
-        rintro _ ⟨η, hη, rfl⟩
-        simpa only [g, hp] using haxis η (zero_lt_one.trans hη))
+  obtain ⟨μ, hμ⟩ := ProbabilityMeasure.exists_tendsto_of_tendsto_resolventTransform
+    (μs := μs) (g := g) hg (by simpa [g] using haxis)
   exact ⟨μ, hμ, fun η hη ↦ tendsto_nhds_unique
     (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto hμ (by simpa using hη.ne'))
     (haxis η hη)⟩

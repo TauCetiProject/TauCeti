@@ -42,8 +42,6 @@ conclusion.
 
 * `TauCeti.Probability.isBurgersFlow_of_tendsto` identifies pointwise weak limits of approximate
   flows along nontrivial filters as Burgers flows.
-* `TauCeti.Probability.IsBurgersFlow.continuous`: a Burgers flow of probability measures is weakly
-  continuous in time.
 * `TauCeti.Probability.IsBurgersFlow.tendstoLocallyUniformly_of_approx`: approximate Burgers flows
   converge to the Burgers flow, locally uniformly in time.
 * `TauCeti.Probability.IsBurgersFlow.tendstoLocallyUniformly`: continuous dependence of Burgers
@@ -88,7 +86,8 @@ private lemma norm_resolventTransform_sub_le_add {ρ : ℝ≥0 → Measure ℝ}
     _ ≤ _ := by
       refine (norm_add_le _ _).trans (add_le_add ?_ (norm_sub_le _ _))
       simpa only [abs_of_pos hz] using
-        norm_integral_resolventTransform_mul_deriv_le (μ := ρ) hz.ne' s t
+        norm_integral_resolventTransform_mul_deriv_le
+          (μ := fun u ↦ ρ u.toNNReal) hz.ne' s t
 
 section Approximate
 
@@ -159,7 +158,7 @@ private lemma norm_sub_le_of_tendsto_resolventTransform [l.NeBot] {t : ℝ≥0} 
   rw [norm_zero, add_zero] at he
   refine le_of_tendsto_of_tendsto' ((hg w hw').sub (hg₀ w hw')).norm he fun i ↦ ?_
   have h := norm_integral_resolventTransform_mul_deriv_le
-    (μ := fun s ↦ (μs i s : Measure ℝ)) hw'.ne' 0 t
+    (μ := fun s ↦ (μs i s.toNNReal : Measure ℝ)) hw'.ne' 0 t
   rw [abs_of_pos hw', sub_zero, abs_of_nonneg t.coe_nonneg] at h
   exact (norm_le_norm_add_norm_sub' _ _).trans (by gcongr)
 
@@ -177,7 +176,8 @@ private lemma exists_tendsto_of_ultrafilter {U : Ultrafilter ι} (hU : (U : Filt
         simpa using norm_resolventTransform_le (μ := (μs i t : Measure ℝ)) hz.ne')
     exact ⟨a, ha⟩
   choose! g hg using hex
-  refine ProbabilityMeasure.exists_tendsto_of_tendsto_resolventTransform (g := g) ?_ hg
+  refine ProbabilityMeasure.exists_tendsto_of_tendsto_resolventTransform (g := g) ?_
+    (fun y hy ↦ hg _ (by simpa using hy))
   -- The limit `g` is asymptotic to the transform of `ν₀` on the imaginary axis.
   have hdiff : Tendsto (fun y : ℝ ↦
       y * I * (g (y * I) - resolventTransform (ν₀ : Measure ℝ) (y * I))) atTop (𝓝 0) := by
@@ -235,7 +235,9 @@ theorem isBurgersFlow_of_tendsto [l.NeBot] {ν : ℝ≥0 → ProbabilityMeasure 
   have hcont (s : ℝ≥0) : ContinuousAt (resolventTransform (ν s : Measure ℝ)) z :=
     continuousAt_resolventTransform_of_im_ne_zero hz.ne'
   have hcontq := continuousAt_integral_resolventTransform_mul_deriv
-    (ρ := fun s ↦ (ν s : Measure ℝ)) hz (b := t) fun w hw ↦ (hqc hw).aestronglyMeasurable
+    (ρ := fun s ↦ (ν s.toNNReal : Measure ℝ)) hz.ne' (a := 0) (b := t) (by
+      filter_upwards [(isOpen_im_gt 0).mem_nhds hz] with w hw using
+        (hqc hw).aestronglyMeasurable)
   have hzD := mem_closure_iff_nhdsWithin_neBot.1 (setOf_im_pos_subset_closure_inter hD hz)
   refine tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[{z : ℂ | 0 < z.im} ∩ D] z)
     ((hcont t).tendsto.mono_left nhdsWithin_le_nhds)
@@ -260,13 +262,6 @@ theorem isBurgersFlow_of_tendsto [l.NeBot] {ν : ℝ≥0 → ProbabilityMeasure 
 end Approximate
 
 variable {μ : ℝ≥0 → ProbabilityMeasure ℝ}
-
-/-- A Burgers flow of probability measures is weakly continuous in time. -/
-theorem IsBurgersFlow.continuous (hμ : IsBurgersFlow fun t ↦ (μ t : Measure ℝ)) :
-    Continuous μ :=
-  (ProbabilityMeasure.isEmbedding_resolventTransform (fun _ hz ↦ (mem_ofPred_eq ▸ hz).ne')
-    subset_closure).continuous_iff.2 (continuous_pi fun z ↦
-      hμ.continuous_resolventTransform z.property)
 
 /-- **Stability of Burgers flows.** Let `D` be a set whose closure contains the upper half-plane.
 Let `μs i` be families of probability measures whose transforms `m_t(z)` solve the Burgers

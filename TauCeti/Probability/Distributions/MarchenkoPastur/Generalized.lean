@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
-import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import TauCeti.MeasureTheory.Measure.ResolventTransform.ContinuityTheorem
 import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein.Stability
 import TauCeti.Topology.Order.OrderClosed
 
@@ -211,14 +211,8 @@ private lemma exists_isSilversteinSolution_companion (hν : ∀ᵐ t ∂ν, 0 �
     have hT' : (T : ℂ) * I ≠ 0 := mul_ne_zero (by exact_mod_cast hT.ne') I_ne_zero
     simp only [g]
     linear_combination -(((y : ℝ) : ℂ)⁻¹ * (1 - ((y : ℝ) : ℂ))) * mul_inv_cancel₀ hT'
-  have htight := isTightMeasureSet_range_of_tendsto_resolventTransform
-    (μ := fun k ↦ (μs k : Measure ℝ)) hg fun T hT ↦ hconv (by simpa using hT)
-  have hacc : I ∈ closure ({z : ℂ | 0 < z.im} \ {I}) :=
-    mem_closure_ne_iff_frequently_within.mpr (eventually_nhdsWithin_of_eventually_nhds
-      ((isOpen_lt continuous_const continuous_im).mem_nhds (by simp))).frequently
-  obtain ⟨μ, hμ, -⟩ :=
-    ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
-      (μs := μs) (f := g) htight (by simp) hacc fun z hz ↦ hconv hz
+  obtain ⟨μ, hμ⟩ := ProbabilityMeasure.exists_tendsto_of_tendsto_resolventTransform
+    (μs := μs) hg fun y hy ↦ hconv (by simpa using hy)
   have h₀ (k : ℕ) : ∀ᵐ x ∂(μs k : Measure ℝ), 0 ≤ x := by
     rw [hμs]
     exact Measure.ae_nonneg_freeMulConv (ae_nonneg_clampLaw ρ k)
