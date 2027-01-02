@@ -91,6 +91,12 @@ theorem anti_right (hKH : K ≤ H) (hHG : H ≤ G) (h : K.IsConnectedComponentOf
   ⟨⟨h.isClosedSubgraph.anti_right hKH hHG, h.nonempty⟩, fun _ ⟨hK'H, hK'ne⟩ hK'K ↦
     h.le_of_le ⟨(hK'H.anti_right hK'K hKH).trans h.isClosedSubgraph, hK'ne⟩ hK'K⟩
 
+/-- A component of a closed subgraph of `G` is a component of `G`. -/
+theorem of_isClosedSubgraph (h : K.IsConnectedComponentOf H) (hHG : H ≤c G) :
+    K.IsConnectedComponentOf G :=
+  ⟨⟨h.isClosedSubgraph.trans hHG, h.nonempty⟩, fun _ ⟨hK'G, hK'ne⟩ hK'K ↦
+    h.le_of_le ⟨hK'G.anti_right (hK'K.trans h.le) hHG.le, hK'ne⟩ hK'K⟩
+
 end IsConnectedComponentOf
 
 /-- A multigraph is connected when it is a connected component of itself.  In particular, the
@@ -446,6 +452,18 @@ theorem isConnectedComponentOf_induce_singleton_iff_isIsolated {x : α} (hx : x 
   · intro hxi
     rw [← connectedComponentOf_eq_induce_singleton_of_isIsolated hx hxi]
     exact (G.connectedComponentOf x hx).property
+
+/-- If every edge at a vertex `x` of a component is a loop, then `x` is the only vertex of the
+component. -/
+theorem IsConnectedComponentOf.vertexSet_eq_singleton {x : α} (hH : H.IsConnectedComponentOf G)
+    (hx : x ∈ V(H)) (h : ∀ e, ¬G.IsNonloopAt e x) : V(H) = {x} := by
+  have hxG : x ∈ V(G) := hH.le.vertexSet_mono hx
+  have hiso : G.toSimpleGraph.IsIsolated ⟨x, hxG⟩ := fun y hxy ↦ by
+    rw [toSimpleGraph_adj] at hxy
+    obtain ⟨hne, e, he⟩ := hxy
+    exact h e ⟨y, fun hy ↦ hne (Subtype.ext hy.symm), he⟩
+  rw [hH.eq_of_mem_of_mem hiso.isConnectedComponentOf_induce_singleton hx (by simp),
+    vertexSet_induce]
 
 /-- A subgraph is a connected component exactly when it is induced on a component of the
 underlying simple graph. -/

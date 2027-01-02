@@ -25,7 +25,9 @@ canonical isomorphism `Graph.toSimpleGraphDeleteVertsIso`; more generally,
 simplification when the inducing set consists of actual vertices. Both vertex maps retain the
 original point. The identities `Graph.deleteVerts_deleteVerts`,
 `Graph.deleteVerts_inter_vertexSet`, and `Graph.deleteEdges_inter_edgeSet` compose vertex
-deletions and normalize deleted sets to the actual vertices or edges of the graph.
+deletions and normalize deleted sets to the actual vertices or edges of the graph. Deleting a set
+`X` of vertices is compared with deleting edges at `X` in
+`Graph.deleteVerts_isClosedSubgraph_deleteEdges`.
 -/
 
 public section
@@ -195,5 +197,19 @@ theorem deleteEdges_inter_edgeSet (G : Graph α β) (F : Set β) :
     G.deleteEdges (E(G) ∩ F) = G.deleteEdges F := by
   rw [inter_comm, ← restrict_edgeSet_sdiff_eq_deleteEdges, ← restrict_edgeSet_sdiff_eq_deleteEdges,
     sdiff_inter_self_eq_sdiff]
+
+/-- If every edge in `F` has an end in `X` and `F` contains every edge at `X` that is not a loop,
+then `G - X` is a union of components of `G - F`. -/
+theorem deleteVerts_isClosedSubgraph_deleteEdges {X : Set α} {F : Set β}
+    (hFX : ∀ e ∈ F, ∀ x y, G.IsLink e x y → x ∈ X ∨ y ∈ X)
+    (hXF : ∀ x ∈ X, ∀ e, G.IsNonloopAt e x → e ∈ F) : G.deleteVerts X ≤c G.deleteEdges F := by
+  refine .mk' ⟨by simp [sdiff_subset], fun e x y h ↦ ?_⟩ fun e x h hx ↦ ?_
+  · rw [deleteVerts_isLink] at h
+    exact (deleteEdges_isLink ..).mpr ⟨h.1, fun he ↦ (hFX e he x y h.1).elim h.2.1 h.2.2⟩
+  · rw [vertexSet_deleteVerts] at hx
+    rw [deleteEdges_inc] at h
+    obtain ⟨⟨y, hxy⟩, he⟩ := h
+    exact ((deleteVerts_isLink ..).mpr ⟨hxy, hx.2, fun hy ↦
+      he (hXF y hy e ⟨x, fun h ↦ hx.2 (h ▸ hy), hxy.symm⟩)⟩).edge_mem
 
 end Graph
