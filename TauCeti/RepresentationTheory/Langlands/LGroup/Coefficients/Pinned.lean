@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Faithful
 public import TauCeti.RepresentationTheory.Langlands.LGroup.BaseChange
+public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.GroupTheory.SemidirectProduct.InlConjClasses
 
 /-!
@@ -46,6 +48,10 @@ base change `G_S` itself, without pinnings, see `TauCeti.Langlands.LGroup.baseCh
 * `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv_trans` and
   `TauCeti.Langlands.LGroup.pinnedBaseChange_comp`: the maps compose along towers `R → S → S'` of
   base rings, where `S'` is a domain of characteristic zero too.
+* `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv_self` and
+  `TauCeti.Langlands.LGroup.pinnedBaseChange_self`: for `S = R`, `G' = G` and the identity of the
+  root data, the maps are the identity. More generally, for `S = R` the isomorphism is a change of
+  pinning (`TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv_eq_changeOfPinning`).
 * `TauCeti.Langlands.LGroup.exists_conj_inl_pinnedBaseChange_iff`: if `R → S` is an isomorphism, the
   homomorphism identifies conjugacy under `G(R)` with conjugacy under `G'(S)`.
 * `TauCeti.Langlands.LGroup.isSemisimple_pinnedBaseChange_iff`: over fields of characteristic zero,
@@ -545,6 +551,69 @@ theorem pinnedBaseChange_comp :
     mapValue_pinnedBaseChangeMulEquiv he L L' ha S (Algebra.ofId S S'),
     ← MonoidHom.comp_apply (mapValue _ _), ← mapValue_comp, Algebra.comp_ofId]
 
+/-- **The isomorphisms of L-groups along isomorphisms `R → S` and `S → S'` compose.** -/
+theorem pinnedBaseChangeMulEquivOfBijective_trans (hS : Function.Bijective (algebraMap R S))
+    (hS' : Function.Bijective (algebraMap S S')) :
+    (pinnedBaseChangeMulEquivOfBijective he L L' ha hS).trans
+        (pinnedBaseChangeMulEquivOfBijective he' L' L'' ha' hS') =
+      pinnedBaseChangeMulEquivOfBijective he'' L L'' (fun γ ↦ by
+        rw [ha', ha, RootPairing.Equiv.autCongr_comp, MulEquiv.trans_apply]) (by
+          rw [IsScalarTower.algebraMap_eq R S S']
+          exact hS'.comp hS) :=
+  MulEquiv.ext fun x ↦ by
+    rw [MulEquiv.trans_apply, pinnedBaseChangeMulEquivOfBijective_apply,
+      pinnedBaseChangeMulEquivOfBijective_apply, pinnedBaseChangeMulEquivOfBijective_apply,
+      ← pinnedBaseChange_comp he L L' ha he' he'' L'' ha', MonoidHom.comp_apply]
+
 end Trans
+
+section Self
+
+variable {R : Type u} [CommRing R] [IsDomain R] [CharZero R] {H H' : _root_.CommHopfAlgCat.{u} R}
+  [Algebra.Smooth R H] [Algebra.Smooth R H'] {p : Pinning R H r} {M : p.torus.RootModel p.borel b}
+
+/-- **Over one base ring, the isomorphism of L-groups is the change of pinning** given by the pinned
+isomorphism `G ≅ G'` over the same equivalence of root data. -/
+theorem pinnedBaseChangeMulEquiv_eq_changeOfPinning {p' : Pinning R H' r}
+    {M' : p'.torus.RootModel p'.borel b'} {e : CommHopfAlgCat.baseChange (K := R) H ≅ H'}
+    (he : (M.baseChange R).IsPinnedHom M' g.toHom e.hom) {f : H ≅ H'} (hf : M.IsPinnedIso M' g f)
+    (L : M.PinnedAction a) (L' : M'.PinnedAction a')
+    (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut)) (A : Type*) [CommRing A] [Algebra R A] :
+    pinnedBaseChangeMulEquiv he L L' ha A = changeOfPinning A hf L L' ha := by
+  have h := M.isPinnedIso_baseChange_self.symm_of_id.trans hf
+  rw [RootPairing.Equiv.id_comp, Iso.symm_symm_eq] at h
+  obtain rfl : e = H.baseChangeSelfIso ≪≫ f := Iso.ext (he.eq h.isPinnedHom)
+  refine MulEquiv.ext fun x ↦ SemidirectProduct.ext ?_ (by simp)
+  rw [pinnedBaseChangeMulEquiv_left, changeOfPinning_left, ← mapDomain_baseChangeSelfIso_hom,
+    Iso.trans_inv, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    mapDomain_inv_mapDomain_hom]
+
+variable {e : CommHopfAlgCat.baseChange (K := R) H ≅ H}
+  (he : (M.baseChange R).IsPinnedHom M (RootPairing.Equiv.id P).toHom e.hom) (L : M.PinnedAction a)
+  (ha : ∀ γ, (a γ : P.Aut) = (RootPairing.Equiv.id P).autCongr (a γ : P.Aut))
+
+/-- **The identity gives the identity of the L-group**: for `S = R` and a pinned isomorphism over
+the identity of the root data, the isomorphism of L-groups is the identity. -/
+@[simp]
+theorem pinnedBaseChangeMulEquiv_self (A : Type*) [CommRing A] [Algebra R A] :
+    pinnedBaseChangeMulEquiv he L L ha A = .refl _ := by
+  rw [pinnedBaseChangeMulEquiv_eq_changeOfPinning he (.refl M), changeOfPinning_refl]
+
+/-- **Extension of coefficients along the identity of `R` is the identity.** -/
+@[simp]
+theorem pinnedBaseChange_self : pinnedBaseChange he L L ha = .id _ :=
+  MonoidHom.ext fun x ↦ by
+    rw [pinnedBaseChange_apply, pinnedBaseChangeMulEquiv_self, MulEquiv.refl_apply,
+      Algebra.ofId_self, mapValue_id]
+
+/-- The isomorphism of L-groups along the identity of `R` is the identity. -/
+@[simp]
+theorem pinnedBaseChangeMulEquivOfBijective_self (hR : Function.Bijective (algebraMap R R)) :
+    pinnedBaseChangeMulEquivOfBijective he L L ha hR = .refl _ :=
+  MulEquiv.ext fun x ↦ by
+    rw [pinnedBaseChangeMulEquivOfBijective_apply, pinnedBaseChange_self, MonoidHom.id_apply,
+      MulEquiv.refl_apply]
+
+end Self
 
 end TauCeti.Langlands.LGroup

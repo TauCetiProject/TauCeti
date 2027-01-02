@@ -66,6 +66,8 @@ evaluated on `K`-algebras.
   composes in stages and is trivial along the identity. The comparisons are natural by
   `CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality` and
   `CommHopfAlgCat.Hom.baseChangeSelfIso_hom_naturality`.
+* `CommHopfAlgCat.mapDomain_baseChangeSelfIso_hom`: on points, the identification for the identity is
+  the base change of points.
 * `CommHopfAlgCat.conjAut_baseChangeAction_baseChangeAction` and
   `CommHopfAlgCat.conjAut_baseChangeAction_self`: the same laws for the base change of an action.
 * `CommHopfAlgCat.baseChangeTensorProductIso`: the base change of a tensor product is the tensor
@@ -485,6 +487,15 @@ theorem _root_.CommHopfAlgCat.Hom.baseChangeSelfIso_hom_naturality
   refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun a ↦ ?_)
   rw [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.baseChangeSelfIso_inv_apply,
     _root_.CommHopfAlgCat.comp_apply, baseChangeMap_apply_tmul,
+    _root_.CommHopfAlgCat.baseChangeSelfIso_hom_apply, one_smul]
+
+/-- On points, the identification `k ⊗[k] H ≅ H` is the base change of points along the identity. -/
+theorem mapDomain_baseChangeSelfIso_hom {H : _root_.CommHopfAlgCat.{u} k} {R : Type*}
+    [CommSemiring R] [Algebra k R] (x : WithConv (H →ₐ[k] R)) :
+    H.baseChangeSelfIso.hom.hom.mapDomain x = AlgHom.baseChangePointsMulEquiv (K := k) x := by
+  rw [← MulEquiv.symm_apply_eq]
+  ext h
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, BialgHom.mapDomain_apply_apply,
     _root_.CommHopfAlgCat.baseChangeSelfIso_hom_apply, one_smul]
 
 /-- **Base change of an action along the identity is trivial**, under the identification
