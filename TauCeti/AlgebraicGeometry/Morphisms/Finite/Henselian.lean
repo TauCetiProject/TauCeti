@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.RingTheory.Henselian
 import TauCeti.AlgebraicGeometry.Fibers.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.RingTheory.Henselian.QuasiFinite
@@ -95,21 +94,10 @@ theorem exists_isClopen_isFinite_of_henselianLocalRing (f : X ⟶ Spec A) [IsSep
     exact (g x).isClosedMap.isClosed_range
   refine ⟨U, ⟨hclosed, U.isOpen⟩, ?_,
     fun x hx ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hmem _⟩⟩
-  -- `U` is covered by the finitely many `(g x).opensRange`, each of them finite over `A`.
-  let 𝒰 := Scheme.Opens.iSupOpenCover fun x ↦ (g x).opensRange
-  have h𝒰 (x : f ⁻¹' {closedPoint A}) : IsFinite (𝒰.f x ≫ U.ι ≫ f) := by
-    have := hfin x
-    have : IsFinite ((g x).isoOpensRange.inv ≫ g x ≫ f) := inferInstance
-    have h : 𝒰.f x ≫ U.ι ≫ f = (g x).isoOpensRange.inv ≫ g x ≫ f := by
-      simp [𝒰, U, Scheme.Opens.iSupOpenCover]
-    rw [h]
-    exact this
-  have : IsFinite (Sigma.desc 𝒰.f ≫ U.ι ≫ f) := by
-    have h : Sigma.desc 𝒰.f ≫ U.ι ≫ f = Sigma.desc fun x ↦ 𝒰.f x ≫ U.ι ≫ f :=
-      Sigma.hom_ext _ _ fun x ↦ by simp
-    have : Finite 𝒰.I₀ := inferInstanceAs (Finite (f ⁻¹' {closedPoint A}))
-    rw [h]
-    exact TauCeti.IsFinite.sigmaDesc h𝒰
-  exact .of_surjective_of_isIntegralHom_comp (Sigma.desc 𝒰.f) (U.ι ≫ f)
+  -- `U` is the union of the finitely many `(g x).opensRange`, each of them finite over `A`.
+  refine TauCeti.IsFinite.iSup_ι_comp f fun x ↦ ?_
+  have := hfin x
+  rw [← (g x).isoOpensRange.inv_hom_id_assoc ((g x).opensRange.ι ≫ f), isoOpensRange_hom_ι_assoc]
+  infer_instance
 
 end AlgebraicGeometry.Scheme.Hom

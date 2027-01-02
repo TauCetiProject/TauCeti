@@ -44,6 +44,10 @@ Base change of a quasi-compact, locally quasi-finite morphism to a field is fini
   set-theoretic fibre is finite.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_locallyQuasiFinite`: every point is a
   generic point of its fibre under a locally quasi-finite morphism.
+* `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_iff_exists_isOpen_inter_eq_singleton`: a morphism
+  locally of finite type is quasi-finite at a point exactly when the point is isolated in its fibre.
+* `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_comp_iff_of_isOpenMap`: quasi-finiteness at a point
+  can be checked after composition with a locally quasi-finite open map.
 -/
 
 public section
@@ -129,6 +133,33 @@ theorem quasiFiniteAt_of_isFinite_fiberToSpecResidueField {f : X ⟶ Y} [Locally
     {x : X} [IsFinite (f.fiberToSpecResidueField (f x))] : f.QuasiFiniteAt x := by
   have := f.isArtinianScheme_fiber_of_isFinite_fiberToSpecResidueField (f x)
   exact quasiFiniteAt_iff_isOpen_singleton_asFiber.mpr (isOpen_discrete _)
+
+/-- A morphism locally of finite type is quasi-finite at `x` exactly when `x` is isolated in its
+fibre, that is, some open subset of the source meets the fibre through `x` in `x` alone. This is
+Mathlib's `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_iff_isOpen_singleton_asFiber` without the
+scheme-theoretic fibre. -/
+theorem quasiFiniteAt_iff_exists_isOpen_inter_eq_singleton {f : X ⟶ Y} [LocallyOfFiniteType f]
+    {x : X} : f.QuasiFiniteAt x ↔ ∃ U : Set X, IsOpen U ∧ U ∩ f ⁻¹' {f x} = {x} := by
+  rw [quasiFiniteAt_iff_isOpen_singleton_asFiber,
+    (f.fiberι (f x)).isEmbedding.isInducing.isOpen_iff]
+  refine exists_congr fun U ↦ and_congr_right fun _ ↦ ?_
+  rw [← (f.fiberι (f x)).isEmbedding.injective.image_injective.eq_iff,
+    Set.image_preimage_eq_inter_range, Set.image_singleton, fiberι_asFiber, range_fiberι]
+
+/-- Quasi-finiteness at a point can be tested after composing with an open, locally quasi-finite
+morphism, for instance an étale one: if `f` is open and locally quasi-finite, then `f ≫ g` is
+quasi-finite at `x` exactly when `g` is quasi-finite at `f x`. -/
+theorem quasiFiniteAt_comp_iff_of_isOpenMap {Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    [LocallyQuasiFinite f] [LocallyOfFiniteType f] [LocallyOfFiniteType g] (hf : IsOpenMap f)
+    {x : X} : (f ≫ g).QuasiFiniteAt x ↔ g.QuasiFiniteAt (f x) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- If `U` isolates `x` in the fibre of `f ≫ g`, then `f '' U` isolates `f x`.
+    obtain ⟨U, hU, hUx⟩ := quasiFiniteAt_iff_exists_isOpen_inter_eq_singleton.mp h
+    refine quasiFiniteAt_iff_exists_isOpen_inter_eq_singleton.mpr ⟨f '' U, hf U hU, ?_⟩
+    rw [← Set.image_inter_preimage, ← Set.preimage_comp, ← TopCat.coe_comp, ← comp_base,
+      ← comp_apply, hUx, Set.image_singleton]
+  · rw [QuasiFiniteAt, stalkMap_comp]
+    exact (f.quasiFiniteAt x).comp h
 
 /-- For a morphism locally of finite type, the fibre morphism `f⁻¹(y) ⟶ Spec κ(y)` is finite
 exactly when the fibre `f ⁻¹' {y}` is a finite set. -/

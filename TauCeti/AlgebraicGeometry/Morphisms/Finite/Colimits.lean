@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.MorphismProperty
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 import Mathlib.CategoryTheory.Limits.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 
 /-!
 # Finite coproducts of finite morphisms
@@ -17,7 +18,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 Schemes with a finite morphism to a fixed scheme `X` are closed under finite coproducts: if `ι`
 is finite and every `f i : Y i ⟶ X` is finite, then so is `Sigma.desc f : ∐ Y ⟶ X`
 (`TauCeti.IsFinite.sigmaDesc`). This includes the empty coproduct, and extends Mathlib's instance
-for binary coproducts, which makes `coprod.desc f g` finite when `f` and `g` are.
+for binary coproducts, which makes `coprod.desc f g` finite when `f` and `g` are. Consequently a
+finite union of open subschemes finite over a scheme is finite over it
+(`TauCeti.IsFinite.iSup_ι_comp`).
 
 `TauCeti.IsFinite.isClosedUnderFiniteCoproducts_overObj` states this as closure of
 `MorphismProperty.overObj @IsFinite` under finite coproducts in `Over X`.
@@ -78,6 +81,31 @@ theorem IsFinite.sigmaDesc {X : Scheme.{u}} {ι : Type*} [Finite ι] {Y : ι →
         colimit.ι_desc, Cofan.mk_ι_app]
       rw [MorphismProperty.overObj_iff (W := @IsFinite)]
       exact hf i
+
+/-- A finite union of open subschemes of a separated scheme over `Y` which are finite over `Y` is
+finite over `Y`. -/
+theorem IsFinite.iSup_ι_comp {X Y : Scheme.{u}} {ι : Type*} [Finite ι] (f : X ⟶ Y) [IsSeparated f]
+    {V : ι → X.Opens} (hV : ∀ i, IsFinite ((V i).ι ≫ f)) : IsFinite ((⨆ i, V i).ι ≫ f) := by
+  -- The union is the image of the finite coproduct of the `V i`.
+  let 𝒰 := Scheme.Opens.iSupOpenCover V
+  have : Finite 𝒰.I₀ := inferInstanceAs (Finite ι)
+  have h𝒰 (i : 𝒰.I₀) : IsFinite (𝒰.f i ≫ (⨆ i, V i).ι ≫ f) := by
+    have h : 𝒰.f i ≫ (⨆ i, V i).ι ≫ f = (V i).ι ≫ f := by
+      simp [𝒰, Scheme.Opens.iSupOpenCover]
+    rw [h]
+    exact hV i
+  have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
+  have : LocallyOfFiniteType ((⨆ i, V i).ι ≫ f) :=
+    IsZariskiLocalAtSource.of_openCover 𝒰 fun i ↦ have := h𝒰 i; inferInstance
+  have : IsFinite (Sigma.desc 𝒰.f ≫ (⨆ i, V i).ι ≫ f) := by
+    have h : Sigma.desc 𝒰.f ≫ (⨆ i, V i).ι ≫ f = Sigma.desc fun i ↦ 𝒰.f i ≫ (⨆ i, V i).ι ≫ f :=
+      Sigma.hom_ext _ _ fun i ↦ by simp
+    rw [h]
+    exact IsFinite.sigmaDesc h𝒰
+  have : Surjective (Sigma.desc 𝒰.f) := ⟨fun x ↦ by
+    obtain ⟨i, y, rfl⟩ := 𝒰.exists_eq x
+    exact ⟨Sigma.ι 𝒰.X i y, by rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]⟩⟩
+  exact .of_surjective_of_isIntegralHom_comp (Sigma.desc 𝒰.f) ((⨆ i, V i).ι ≫ f)
 
 /-- Objects of `CostructuredArrow L X` whose structure morphism is finite are closed under
 coproducts indexed by a finite type `ι`, provided that `C` has such coproducts and `L` preserves

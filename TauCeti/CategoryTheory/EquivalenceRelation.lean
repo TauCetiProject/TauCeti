@@ -57,6 +57,8 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
 * `CategoryTheory.IsEquivalenceRelation.of_isPullback_of_mono`: an internal equivalence relation
   restricts to a subobject `i : X' ⟶ X` along which the first projection pulls back and which the
   second projection preserves.
+* `CategoryTheory.IsEquivalenceRelation.of_isPullback_of_jointlyMono₂`: the base change of an
+  internal equivalence relation is an internal equivalence relation.
 * `CategoryTheory.Over.isEquivalenceRelation_left`: an internal equivalence relation over a base is
   an internal equivalence relation of the underlying objects.
 
@@ -604,6 +606,40 @@ theorem IsEquivalenceRelation.of_isPullback_of_mono {R' X' : C} {s t : R ⟶ X}
       fun {a b} hab ↦ (iff_rel b a).mpr (equiv.symm ((iff_rel a b).mp hab)),
       fun {a b c} hab hbc ↦ (iff_rel a c).mpr (equiv.trans ((iff_rel a b).mp hab)
         ((iff_rel b c).mp hbc))⟩
+
+/-- The base change of an internal equivalence relation is an internal equivalence relation. Let
+`s, t : R ⟶ X` be an internal equivalence relation, and let `i : X' ⟶ X` and `p : X' ⟶ B` be jointly
+monic, for instance the projections of a fibre product of `X` and `B`. Let `s', t' : R' ⟶ X'` be
+coequalized by `p`, with `s'` the pullback of `s` along `i` and `t'` lying over `t`. Then `s', t'`
+relates `a` to `b` exactly when `s, t` relates `a ≫ i` to `b ≫ i` and `a ≫ p = b ≫ p`, and it is an
+internal equivalence relation. -/
+theorem IsEquivalenceRelation.of_isPullback_of_jointlyMono₂ {R' X' B : C} {s t : R ⟶ X}
+    [h : IsEquivalenceRelation s t] {s' t' : R' ⟶ X'} [HasPullback t' s'] {j : R' ⟶ R}
+    {i : X' ⟶ X} {p : X' ⟶ B} [JointlyMono₂ i p] (hs : IsPullback j s' s i)
+    (ht : j ≫ t = t' ≫ i) (hp : s' ≫ p = t' ≫ p) : IsEquivalenceRelation s' t' := by
+  refine isEquivalenceRelation_iff.mpr ⟨⟨fun _ a b h₁ h₂ ↦ hs.hom_ext
+    (h.hom_ext ?_ ?_) h₁⟩, fun T ↦ ?_⟩
+  · simpa only [Category.assoc, hs.w] using h₁ =≫ i
+  · simpa only [Category.assoc, ht] using h₂ =≫ i
+  · have equiv := h.equivalence_ofPairHom T
+    have iff_rel (a b : T ⟶ X') : Rel.ofPairHom s' t' T a b ↔
+        Rel.ofPairHom s t T (a ≫ i) (b ≫ i) ∧ a ≫ p = b ≫ p := by
+      simp only [Rel.ofPairHom_iff]
+      constructor
+      · rintro ⟨r, rfl, rfl⟩
+        exact ⟨⟨r ≫ j, by simp [hs.w], by simp [ht]⟩, by simp [hp]⟩
+      · rintro ⟨⟨r, hr, hr'⟩, hab⟩
+        refine ⟨hs.lift r a hr, hs.lift_snd _ _ _,
+          JointlyMono₂.right_cancellation (p₁ := i) (p₂ := p) _ _ ?_ ?_⟩
+        · rw [Category.assoc, ← ht, hs.lift_fst_assoc, hr']
+        · rw [Category.assoc, ← hp, hs.lift_snd_assoc, hab]
+    refine ⟨fun a ↦ (iff_rel a a).mpr ⟨equiv.refl _, rfl⟩, fun {a b} hab ↦ ?_,
+      fun {a b c} hab hbc ↦ ?_⟩
+    · obtain ⟨h₁, h₂⟩ := (iff_rel a b).mp hab
+      exact (iff_rel b a).mpr ⟨equiv.symm h₁, h₂.symm⟩
+    · obtain ⟨h₁, h₂⟩ := (iff_rel a b).mp hab
+      obtain ⟨h₃, h₄⟩ := (iff_rel b c).mp hbc
+      exact (iff_rel a c).mpr ⟨equiv.trans h₁ h₃, h₂.trans h₄⟩
 
 end CategoryTheory
 
