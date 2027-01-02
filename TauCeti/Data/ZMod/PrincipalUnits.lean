@@ -83,6 +83,13 @@ public section
 
 namespace ZMod
 
+/-- If `d ∣ N`, `N ≠ 0` and every prime factor of `N` divides `d`, the kernel of the reduction
+`(ZMod N)ˣ → (ZMod d)ˣ` has `N / d` elements. -/
+private theorem card_ker_unitsMap_of_primeFactors_subset {d N : ℕ} [NeZero N] (h : d ∣ N)
+    (hs : N.primeFactors ⊆ d.primeFactors) : Nat.card (unitsMap h).ker = N / d :=
+  (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ MonoidHom.mem_ker)).trans
+    (card_unitsMap_fiber_of_primeFactors_subset h hs 1)
+
 /-- For `p ≠ 0`, the units of `ZMod (p ^ (k + 1))` congruent to one modulo `p` form a subgroup
 with `p ^ k` elements. -/
 theorem card_ker_unitsMap_pow_succ {p : ℕ} (hp : p ≠ 0) (k : ℕ) (h : p ∣ p ^ (k + 1)) :
@@ -90,8 +97,8 @@ theorem card_ker_unitsMap_pow_succ {p : ℕ} (hp : p ≠ 0) (k : ℕ) (h : p ∣
   have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ hp⟩
   have hdiv : p ^ (k + 1) / p = p ^ k := by
     rw [pow_succ, Nat.mul_div_cancel _ (Nat.pos_of_ne_zero hp)]
-  exact (card_unitsMap_fiber_of_primeFactors_subset h
-    (Nat.primeFactors_pow p k.succ_ne_zero).subset 1).trans hdiv
+  exact (card_ker_unitsMap_of_primeFactors_subset h
+    (Nat.primeFactors_pow p k.succ_ne_zero).subset).trans hdiv
 
 /-- A unit whose reduction to the full modulus is `1` is `1`. -/
 private theorem eq_one_of_unitsMap_eq_one_of_eq {d N : ℕ} (hd : d = N) {h : d ∣ N} {u : (ZMod N)ˣ}
@@ -107,12 +114,9 @@ theorem pow_div_eq_one_of_unitsMap_eq_one {d N : ℕ} {h : d ∣ N}
   rcases eq_or_ne N 0 with rfl | hN
   · rw [Nat.zero_div, pow_zero]
   have : NeZero N := ⟨hN⟩
-  -- The kernel of the reduction has `N / d` elements.
-  have hcard : Nat.card (unitsMap h).ker = N / d :=
-    card_unitsMap_fiber_of_primeFactors_subset h hs 1
-  have hpow := pow_card_eq_one' (x := (⟨u, hu⟩ : (unitsMap h).ker))
-  rw [hcard] at hpow
-  simpa using congrArg Subtype.val hpow
+  rw [← card_ker_unitsMap_of_primeFactors_subset h hs]
+  exact orderOf_dvd_iff_pow_eq_one.mp
+    ((unitsMap h).ker.orderOf_dvd_natCard (MonoidHom.mem_ker.mpr hu))
 
 /-- **`n`-th roots of units congruent to one modulo `d`.** Let `d ∣ N`, let every prime factor of
 `N` divide `d`, and let `n` be coprime to `N / d`. Then every unit modulo `N` that is `1` modulo `d`
@@ -125,13 +129,16 @@ theorem existsUnique_pow_eq_of_unitsMap_eq_one_of_primeFactors_subset {d N n : �
     obtain rfl := (Nat.coprime_zero_right n).1 (by rwa [Nat.zero_div] at hn)
     exact ⟨u, ⟨hu, pow_one u⟩, fun v hv ↦ (pow_one v).symm.trans hv.2⟩
   have : NeZero N := ⟨hN⟩
-  have hcard : Nat.card (unitsMap h).ker = N / d :=
-    card_unitsMap_fiber_of_primeFactors_subset h hs 1
-  have hcop : (Nat.card (unitsMap h).ker).Coprime n := hcard ▸ hn.symm
+  have hcop : (Nat.card (unitsMap h).ker).Coprime n := by
+    rw [card_ker_unitsMap_of_primeFactors_subset h hs]
+    exact hn.symm
   -- The `n`-th power map is a bijection of the kernel, whose order `N / d` is coprime to `n`.
-  obtain ⟨⟨v, hv⟩, hvu, huniq⟩ := (Nat.Coprime.pow_left_bijective hcop).existsUnique ⟨u, hu⟩
-  refine ⟨v, ⟨hv, by simpa using congrArg Subtype.val hvu⟩, fun w ⟨hw, hwu⟩ ↦ ?_⟩
-  simpa using congrArg Subtype.val (huniq ⟨w, hw⟩ (Subtype.ext (by simpa using hwu)))
+  obtain ⟨⟨v, hv⟩, hvu, huniq⟩ :=
+    (Nat.Coprime.pow_left_bijective hcop).existsUnique ⟨u, MonoidHom.mem_ker.mpr hu⟩
+  refine ⟨v, ⟨MonoidHom.mem_ker.mp hv, by simpa using congrArg Subtype.val hvu⟩,
+    fun w ⟨hw, hwu⟩ ↦ ?_⟩
+  simpa using congrArg Subtype.val
+    (huniq ⟨w, MonoidHom.mem_ker.mpr hw⟩ (Subtype.ext (by simpa using hwu)))
 
 /-- **Units congruent to one modulo `l` have order dividing a power of `l`.** For every natural
 number `l`, a unit of `ZMod (l ^ (a + 1))` whose reduction to `ZMod l` is `1` has `l ^ a`-th power
