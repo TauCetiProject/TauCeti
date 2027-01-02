@@ -224,7 +224,11 @@ variable {B : Type u} [AddCommGroup B] [Module ℂ B] {ℬ : ℤ × ℤ → Subm
   [DirectSum.Decomposition ℬ] {Y : DolbeaultComplex ℬ} (h' : ∀ i, i ≠ 0 → ℬ i = ⊥)
 include h'
 
+-- `simp` proves the hypothesis `h'` of the two lemmas below only with `+contextual`, from `h'`
+-- itself or, for a point, from `InternalGrading.concentrated_piece_of_ne`.
+
 /-- The isomorphism `A_ℝ(p) ≃ H⁰(A, p)` is natural. -/
+@[simp]
 theorem homologyMap_deligneMap_twistEquivDeligneCohomologyZeroOfConcentrated (f : Hom X Y) {p : ℤ}
     (hp : p ≤ 0) (x : X.conj.twist p) :
     HomologicalComplex.homologyMap (deligneMap f p) 0
@@ -235,6 +239,7 @@ theorem homologyMap_deligneMap_twistEquivDeligneCohomologyZeroOfConcentrated (f 
     homologyMap_deligneMap_deligneCohomologyClass]
 
 /-- The isomorphism `A / A_ℝ(p) ≃ H¹(A, p)` is natural. -/
+@[simp]
 theorem homologyMap_deligneMap_quotientTwistEquivDeligneCohomologyOneOfConcentrated_mk
     (f : Hom X Y) {p : ℤ} (hp : 0 < p) (z : A) :
     HomologicalComplex.homologyMap (deligneMap f p) 1
@@ -263,6 +268,8 @@ variable {A : Type u} [NonUnitalRing A] [Module ℂ A] [IsScalarTower ℂ A A] [
 include h
 
 /-- The product of two classes of degree `0` is the product of the vectors representing them. -/
+-- `simp↓`: the lemma has to apply before `simp` evaluates the sum `0 + 0` in the types.
+@[simp↓]
 theorem deligneCohomologyMul_zero_zero_of_concentrated {p q : ℤ} (hp : p ≤ 0) (hq : q ≤ 0)
     (x : X.conj.twist p) (y : X.conj.twist q) :
     X.deligneCohomologyMul p q 0 0 (X.twistEquivDeligneCohomologyZeroOfConcentrated h hp x)
@@ -278,6 +285,8 @@ theorem deligneCohomologyMul_zero_zero_of_concentrated {p q : ℤ} (hp : p ≤ 0
 
 /-- The product of the class of degree `0` of `x ∈ A_ℝ(p)` and the class of degree `1` of `z ∈ A` is
 the class of degree `1` of `x z`. -/
+-- `simp↓`: the lemma has to apply before `simp` evaluates the sum `0 + 1` in the types.
+@[simp↓]
 theorem deligneCohomologyMul_zero_one_of_concentrated {p q : ℤ} (hp : p ≤ 0) (hq : 0 < q)
     (hpq : 0 < p + q) (x : X.conj.twist p) (z : A) :
     X.deligneCohomologyMul p q 0 1 (X.twistEquivDeligneCohomologyZeroOfConcentrated h hp x)

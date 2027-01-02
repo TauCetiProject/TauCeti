@@ -29,6 +29,8 @@ with the identification.
 
 ## Main results
 
+* `TauCeti.Hodge.Conjugation.twist_ofStar_complex`: the real twist of `ℂ` in weight `p` is
+  `(2πi)^p ℝ`, for every integer `p`.
 * `TauCeti.Hodge.Conjugation.twist_ofStar_complex_natCast`: `ℝ(k)` is the real twist of `ℂ` in
   weight `k`.
 * `Complex.isCompl_realTateLine_succ`: `ℝ(k)` and `ℝ(k + 1)` are complementary.
@@ -66,6 +68,20 @@ def realTateLine (k : ℕ) : Submodule ℝ ℂ :=
 theorem mem_realTateLine_iff (k : ℕ) (z : ℂ) :
     z ∈ realTateLine k ↔ ∃ r : ℝ, z = (r : ℂ) * (2 * Real.pi * I : ℂ) ^ k := by
   simp only [realTateLine, Submodule.mem_span_singleton, real_smul, eq_comm]
+
+/-- The real twist of `ℂ` in weight `p`, for complex conjugation, is the real line
+`ℝ(p) = (2πi)ᵖ ℝ`, for every integer `p`. -/
+theorem _root_.TauCeti.Hodge.Conjugation.twist_ofStar_complex (p : ℤ) :
+    (ofStar ℂ).twist p = Submodule.span ℝ {((2 * Real.pi * I) ^ p : ℂ)} := by
+  ext z
+  rw [mem_twist_iff_exists (c := 2 * Real.pi * I) _ (by simp [map_ofNat]) two_pi_I_ne_zero,
+    Submodule.mem_span_singleton]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    obtain ⟨r, rfl⟩ := conj_eq_iff_real.1 (by simpa using hy)
+    exact ⟨r, by simp [mul_comm]⟩
+  · rintro ⟨r, rfl⟩
+    exact ⟨r, by simp, by simp [mul_comm]⟩
 
 /-- The real Tate line of weight `k` is the real twist of `ℂ` in weight `k`, for complex
 conjugation. -/

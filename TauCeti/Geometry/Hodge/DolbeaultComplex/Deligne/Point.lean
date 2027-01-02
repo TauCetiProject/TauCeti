@@ -160,6 +160,7 @@ theorem pointUnitClass_exp (z : ℂ) :
   pointDeligneCohomologyOneEquivReal.injective (by simp [Complex.norm_exp])
 
 /-- The class of `u` in `H¹(pt, 1)` vanishes exactly when `u` has absolute value `1`. -/
+@[simp]
 theorem pointUnitClass_eq_zero_iff (u : ℂˣ) :
     pointUnitClass (.ofMul u) = 0 ↔ ‖(u : ℂ)‖ = 1 := by
   rw [← pointDeligneCohomologyOneEquivReal.map_eq_zero_iff,
@@ -168,6 +169,8 @@ theorem pointUnitClass_eq_zero_iff (u : ℂˣ) :
 
 /-- The product in `H²(pt, 2)` of the classes of two units vanishes: for instance, so does the
 product of the classes of `2` and `3`. -/
+-- `simp↓`: the lemma has to apply before `simp` evaluates the sums `1 + 1` in the types.
+@[simp↓]
 theorem deligneCohomologyMul_pointUnitClass_eq_zero (a b : Additive ℂˣ) :
     pointDolbeaultAlgebra.deligneCohomologyMul 1 1 1 1 (pointUnitClass a) (pointUnitClass b) = 0 :=
   DolbeaultAlgebra.deligneCohomologyMul_one_one_eq_zero_of_concentrated
