@@ -38,6 +38,8 @@ isomorphism. In characteristic not two with `a`, `b` not squares, it determines 
   from a given subfield. By
   `TauCeti.IsConicFieldOf.exists_apply_eq_and_adjoin_eq_top`, an embedding of the conic field can be
   made to send `√a` to a given square root of `a`.
+* `TauCeti.IsConicFieldOf.exists_mem_adjoin_simple_sq_eq_mul`: an element of `K(√a)` with a square
+  root in `F` outside `K(√a, √b)` is `x + y √a` times a square of `K(√a)`, up to the factor `b`.
 * `TauCeti.IsConicFieldOf.not_commute`: for `a`, `b` nonzero and `2 ≠ 0` in `K`, an automorphism
   negating `√a` does not commute with one that fixes `√a` and negates `√b`.
 * `TauCeti.IsConicFieldOf.isSplittingField`: for `a` not a square and `y ≠ 0` (for example `b` not a
@@ -45,10 +47,10 @@ isomorphism. In characteristic not two with `a`, `b` not squares, it determines 
   `X⁴ - 2x X² + b z²`, whose roots are the square roots of `x + y √a` and of `x - y √a`.
 * `TauCeti.IsConicFieldOf.nonempty_algEquiv`: for `a` not a square and `y ≠ 0`, two conic fields at
   the same point are isomorphic over `K`.
-* `TauCeti.IsConicFieldOf.isCyclic_algEquiv_of_isSquare_mul`: if `2 ≠ 0` in `K`, `a`, `b` are not
-  squares and `a b` is a square, then the Galois group of `F / K` is cyclic (of order `4`).
-* `TauCeti.IsConicFieldOf.sq_eq_one_iff_apply_eq_self`: in that cyclic case, an automorphism has
-  square `1` exactly when it fixes `√a`.
+* `TauCeti.IsConicFieldOf.isCyclic_algEquiv_of_isSquare_mul`: if `a b` is a square, then the
+  automorphism group of `F / K` is cyclic (of order `4` if `2 ≠ 0` and `a`, `b` are not squares).
+* `TauCeti.IsConicFieldOf.sq_eq_one_iff_apply_eq_self`: if `2 ≠ 0` in `K`, `a`, `b` are not squares
+  and `a b` is a square, then an automorphism has square `1` exactly when it fixes `√a`.
 * `TauCeti.IsConicFieldOf.nonempty_dihedralGroup_mulEquiv`: if `2 ≠ 0` in `K` and none of `a`, `b`,
   `a b` is a square, then the Galois group of `F / K` is dihedral of order `8`.
 
@@ -186,6 +188,55 @@ theorem exists_apply_eq_and_adjoin_eq_top {Ω : Type*} [Field Ω] [Algebra K Ω]
   obtain ⟨r, hr, htop⟩ := h.exists_sq_eq_and_adjoin_eq_top ha hsa₀ hsb
   exact ⟨sa₀, sb, r, hi, hsa₀, hsb, hr, htop⟩
 
+/-- **Square roots of elements of `K(√a)` in a conic field.** In characteristic not two, let `a`
+not be a square, let `F` be a conic field of `(a, b)` at `(x, y, z)`, and let `sa`, `sb ∈ F` be
+square roots of `a`, `b`. If `w ∈ F` has `w² ∈ K(sa)` and `w ∉ K(sa, sb)`, then `w²` is
+`x + y sa` times `g²` or times `b g²`, for some `g ∈ K(sa)`. -/
+theorem exists_mem_adjoin_simple_sq_eq_mul [NeZero (2 : K)] (h : IsConicFieldOf a b x y z F)
+    (ha : ¬IsSquare a) {sa sb w : F} (hsa : sa ^ 2 = algebraMap K F a)
+    (hsb : sb ^ 2 = algebraMap K F b) (hw2 : w ^ 2 ∈ K⟮sa⟯) (hw : w ∉ adjoin K {sa, sb}) :
+    ∃ g ∈ K⟮sa⟯, w ^ 2 = g ^ 2 * (algebraMap K F x + algebraMap K F y * sa) ∨
+      w ^ 2 = algebraMap K F b * g ^ 2 * (algebraMap K F x + algebraMap K F y * sa) := by
+  have : NeZero (2 : F) :=
+    NeZero.nat_of_injective (n := 2) (f := algebraMap K F) (algebraMap K F).injective
+  obtain ⟨r, hr, htop⟩ := h.exists_sq_eq_and_adjoin_eq_top ha hsa hsb
+  have hsaE : sa ∈ adjoin K {sa, sb} := subset_adjoin K _ (by simp)
+  have hβ : algebraMap K F x + algebraMap K F y * sa ∈ K⟮sa⟯ :=
+    add_mem (IntermediateField.algebraMap_mem _ _)
+      (mul_mem (IntermediateField.algebraMap_mem _ _) (mem_adjoin_simple_self K sa))
+  have hr2 : r ^ 2 ∈ adjoin K {sa, sb} := hr ▸ adjoin_simple_le_iff.mpr hsaE hβ
+  -- The conic field is `K(√a, √b)(r)`, and `r ∉ K(√a, √b)` as `w ∉ K(√a, √b)`.
+  have hwmem : w ∈ adjoin K {sa, sb} ⊔ K⟮r⟯ := by
+    rw [← adjoin_union, Set.insert_union, Set.singleton_union, htop]
+    exact mem_top
+  have hrE : r ∉ adjoin K {sa, sb} := fun hrE ↦
+    hw (by rwa [sup_eq_left.mpr (adjoin_simple_le_iff.mpr hrE)] at hwmem)
+  -- So `w = e₁ + e₂ r` with `e₁`, `e₂ ∈ K(√a, √b)`, and `e₁ e₂ = 0` as `w² ∈ K(√a, √b)`.
+  obtain ⟨e₁, e₂, he₁, he₂, rfl⟩ :=
+    TauCeti.IntermediateField.exists_add_mul_of_mem_sup_adjoin_sq hr2 hwmem
+  rcases mul_eq_zero.mp ((add_mul_sq_mem_iff_mul_eq_zero hr2 hrE he₁ he₂).mp
+    (adjoin_simple_le_iff.mpr hsaE hw2)) with rfl | rfl
+  swap
+  · exact absurd (by simpa using he₁) hw
+  rw [zero_add] at hw2 ⊢
+  -- Now `w = e₂ r`, and `e₂² = w² / (x + y √a)` lies in `K(√a)`.
+  have hβ0 : algebraMap K F x + algebraMap K F y * sa ≠ 0 := fun h0 ↦ hrE (by
+    rw [(pow_eq_zero_iff two_ne_zero).mp (hr.trans h0)]
+    exact zero_mem _)
+  have he₂sq : e₂ ^ 2 ∈ K⟮sa⟯ := by
+    rw [← mul_div_cancel_right₀ (e₂ ^ 2) hβ0, ← hr, ← mul_pow]
+    exact div_mem hw2 (hr ▸ hβ)
+  rw [Set.insert_eq, adjoin_union] at he₂
+  by_cases hsbK : sb ∈ K⟮sa⟯
+  · rw [sup_eq_left.mpr (adjoin_simple_le_iff.mpr hsbK)] at he₂
+    exact ⟨e₂, he₂, .inl (by rw [mul_pow, hr])⟩
+  have hsb2 : sb ^ 2 ∈ K⟮sa⟯ := hsb ▸ IntermediateField.algebraMap_mem _ _
+  obtain ⟨p, q, hp, hq, rfl⟩ :=
+    TauCeti.IntermediateField.exists_add_mul_of_mem_sup_adjoin_sq hsb2 he₂
+  rcases mul_eq_zero.mp ((add_mul_sq_mem_iff_mul_eq_zero hsb2 hsbK hp hq).mp he₂sq) with rfl | rfl
+  · exact ⟨q, hq, .inr (by rw [zero_add, mul_pow, mul_pow, hsb, hr]; ring)⟩
+  · exact ⟨p, hp, .inl (by rw [zero_mul, add_zero, mul_pow, hr])⟩
+
 /-! ### Automorphisms that do not commute -/
 
 /-- **Noncommuting automorphisms of a conic field.** In characteristic not two, let `a` and `b` be
@@ -277,18 +328,18 @@ theorem nonempty_algEquiv {F' : Type*} [Field F'] [Algebra K F'] (h : IsConicFie
 
 /-! ### The Galois group -/
 
-/-- **Conic fields of a square class are cyclic.** If `2 ≠ 0` in `K`, `a, b` are not squares and
-`a b` is a square, the Galois group over `K` of a conic field of `(a, b)` is cyclic (of order four,
-by `TauCeti.IsConicFieldOf.finrank_eq`). -/
-theorem isCyclic_algEquiv_of_isSquare_mul [NeZero (2 : K)] (h : IsConicFieldOf a b x y z F)
-    (ha : ¬IsSquare a) (hb : ¬IsSquare b) (hab : IsSquare (a * b)) : IsCyclic (F ≃ₐ[K] F) := by
+/-- **Conic fields of a square class are cyclic.** If `a b` is a square, the automorphism
+group over `K` of a conic field of `(a, b)` is cyclic. If moreover `2 ≠ 0` in `K` and `a, b` are not
+squares, its order is four, by `TauCeti.IsConicFieldOf.finrank_eq`. -/
+theorem isCyclic_algEquiv_of_isSquare_mul (h : IsConicFieldOf a b x y z F)
+    (hab : IsSquare (a * b)) : IsCyclic (F ≃ₐ[K] F) := by
   obtain ⟨_, _, sa, sb, _, hsa, hsb, _⟩ := isConicFieldOf_iff.mp h
   -- This is the case `K(√a √b) = K` of `isCyclic_algEquiv_adjoin_mul`.
   have hfix : K⟮sa * sb⟯.fixingSubgroup = ⊤ := by
     rw [(TauCeti.IntermediateField.adjoin_simple_eq_bot_iff_isSquare
       (by rw [mul_pow, hsa, hsb, map_mul])).mpr hab, IntermediateField.fixingSubgroup_bot]
   exact (((MulEquiv.subgroupCongr hfix).trans Subgroup.topEquiv).symm.trans
-    (fixingSubgroupEquiv _)).isCyclic.mpr (h.isCyclic_algEquiv_adjoin_mul ha hb hsa hsb)
+    (fixingSubgroupEquiv _)).isCyclic.mpr (h.isCyclic_algEquiv_adjoin_mul hsa hsb)
 
 /-- **Automorphisms of square one of a cyclic conic field.** If `2 ≠ 0` in `K`, `a, b` are not
 squares and `a b` is a square, an automorphism over `K` of a conic field of `(a, b)` has square `1`
@@ -298,7 +349,7 @@ theorem sq_eq_one_iff_apply_eq_self [NeZero (2 : K)] (h : IsConicFieldOf a b x y
     (hsa : sa ^ 2 = algebraMap K F a) (σ : F ≃ₐ[K] F) : σ ^ 2 = 1 ↔ σ sa = sa := by
   have := h.finiteDimensional
   have := h.isGalois
-  have := h.isCyclic_algEquiv_of_isSquare_mul ha hb hab
+  have := h.isCyclic_algEquiv_of_isSquare_mul hab
   -- The automorphisms fixing `√a` form the subgroup of order two of a cyclic group of order four.
   have hcard : Nat.card K⟮sa⟯.fixingSubgroup = 2 := by
     have hmul := Module.finrank_mul_finrank K K⟮sa⟯ F
@@ -339,7 +390,7 @@ theorem nonempty_dihedralGroup_mulEquiv [NeZero (2 : K)] (h : IsConicFieldOf a b
     (h.swap ha hb).mul_self_eq_one_of_apply_eq hb hsb hφ
   -- A generator `σ` of the Galois group over `K(√a √b)` has order four, so it negates `√b`.
   obtain ⟨σ, hσ⟩ : ∃ σ : F ≃ₐ[K] F, orderOf σ = 4 := by
-    have := h.isCyclic_algEquiv_adjoin_mul ha hb hsa hsb
+    have := h.isCyclic_algEquiv_adjoin_mul hsa hsb
     obtain ⟨σ, hσ⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := F ≃ₐ[K⟮sa * sb⟯] F)
     rw [IsGalois.card_aut_eq_finrank, h.finrank_adjoin_mul ha hb hsa hsb] at hσ
     exact ⟨_, (orderOf_injective _ (AlgEquiv.restrictScalarsHom_injective K) σ).trans hσ⟩

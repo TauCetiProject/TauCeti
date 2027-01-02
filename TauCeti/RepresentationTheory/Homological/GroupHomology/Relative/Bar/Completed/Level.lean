@@ -46,6 +46,8 @@ classes `[u] ⊗ m` with `u ∈ N` (`TauCeti.RelativeBarH1.ker_toLevel`), so a l
 * `TauCeti.RelativeBarH1.ker_toLevel`: the kernel of the projection onto a level.
 * `TauCeti.RelativeBarH1.ker_map_eq_ker_toLevel`: the relative homology of any quotient pair, with
   coefficients in a reduction of `M`, is a level.
+* `TauCeti.RelativeBarH1.mapLevel_bijective_iff_forall_mem_ker`: when a surjection of pairs induces
+  a bijection between levels.
 
 ## References
 
@@ -470,6 +472,44 @@ lemma mapLevel_comp_mapLevel {J'' : Ideal k} {G'' : Type*} [Group G''] {H'' : Su
     simp only [LinearMap.comp_apply, mapLevel_toLevel]
     exact congrArg _ (LinearMap.congr_fun (map_comp_map f hH u f' hH' u') x)
 
+/-- **Bijectivity for surjections of pairs, at a level.** Let `f : G →* G'` be surjective,
+`u : M ⟶ Res_f M'` bijective and `N` a normal subgroup of `G`. The map from the level of `(G, H; M)`
+at `(J, N)` to that of `(G', f(H); M')` at `(J, f(N))` is bijective exactly when the classes
+`[g] ⊗ m` with `g ∈ ker f` vanish in the former. -/
+theorem mapLevel_bijective_iff_forall_mem_ker {f : G →* G'} (hH : H.map f = H') (hN : N.map f = N')
+    {u : M ⟶ Rep.res f M'} (hsurj : Function.Surjective f) (hu : Function.Bijective u.hom) :
+    Function.Bijective (mapLevel (le_refl J) f (Subgroup.map_le_iff_le_comap.1 hH.le)
+      (Subgroup.map_le_iff_le_comap.1 hN.le) u : Level J N H M →ₗ[k] Level J N' H' M') ↔
+      ∀ g ∈ f.ker, toLevel J N H M ∘ₗ mk H M g = 0 := by
+  have hmap : Function.Surjective (map f (Subgroup.map_le_iff_le_comap.1 hH.le) u) :=
+    map_surjective _ hsurj hu.surjective
+  refine ⟨fun h g hg ↦ LinearMap.ext fun m ↦ h.injective ?_, fun h ↦ ⟨?_, ?_⟩⟩
+  · simp [MonoidHom.mem_ker.1 hg]
+  · -- The projection of `H₁(G, H; M)` to its level descends first to `H₁(G', H'; M')` and then to
+    -- the level of the latter. This gives a left inverse.
+    let ψ : RelativeBarH1 H' M' →ₗ[k] Level J N H M :=
+      liftOfSurjective hH.ge hsurj hu.surjective (toLevel J N H M)
+        (fun g m hm ↦ by simp [(map_eq_zero_iff _ hu.injective).1 hm]) h
+    have hψ (x) : ψ (map f (Subgroup.map_le_iff_le_comap.1 hH.le) u x) = toLevel J N H M x :=
+      liftOfSurjective_map ..
+    let χ : Level J N' H' M' →ₗ[k] Level J N H M := liftLevel ψ
+      (fun v hv ↦ by
+        obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.1 (hN.ge hv)
+        refine LinearMap.ext fun m ↦ ?_
+        obtain ⟨m, rfl⟩ := hu.surjective m
+        rw [LinearMap.comp_apply, ← map_mk f (Subgroup.map_le_iff_le_comap.1 hH.le), hψ]
+        exact LinearMap.congr_fun (toLevel_comp_mk_eq_zero_of_mem J N H M hg) m)
+      (by
+        have htop := Submodule.map_smul'' J ⊤ (map f (Subgroup.map_le_iff_le_comap.1 hH.le) u)
+        rw [Submodule.map_top, LinearMap.range_eq_top.2 hmap] at htop
+        rw [← htop, Submodule.map_le_iff_le_comap]
+        exact fun x hx ↦ (hψ x).trans (smul_top_le_ker_toLevel J N H M hx))
+    refine Function.LeftInverse.injective (g := χ) fun x ↦ ?_
+    obtain ⟨x, rfl⟩ := toLevel_surjective J N x
+    rw [mapLevel_toLevel, liftLevel_toLevel, hψ]
+  · refine .of_comp (g := toLevel J N H M) ?_
+    simpa [Function.comp_def] using (toLevel_surjective J N').comp hmap
+
 end Functoriality
 
 section TransitionMap
@@ -521,6 +561,30 @@ lemma transitionMap_mapLevel {G' : Type*} [Group G'] {H' : Subgroup G'} {M' : Re
     (u : M ⟶ Rep.res f M') (x : Level J N H M) :
     transitionMap hK hP (mapLevel (H' := H') hJK f hH hNP u x) =
       mapLevel hJK' f hH hNP' u (transitionMap hJ hN x) := by
+  obtain ⟨x, rfl⟩ := toLevel_surjective J N x
+  simp
+
+/-- A transition map followed by the map induced by a map of pairs is the map induced by that map
+of pairs on the finer level. -/
+@[simp]
+lemma mapLevel_transitionMap {G' : Type*} [Group G'] {H' : Subgroup G'} {M' : Rep.{w} k G'}
+    {K : Ideal k} {P : Subgroup G'} [P.Normal] (hJ : J ≤ J') (hN : N ≤ N') (hJK : J' ≤ K)
+    (f : G →* G') (hH : H ≤ H'.comap f) (hNP : N' ≤ P.comap f) (u : M ⟶ Rep.res f M')
+    (x : Level J N H M) :
+    mapLevel (H' := H') hJK f hH hNP u (transitionMap hJ hN x) =
+      mapLevel (hJ.trans hJK) f hH (hN.trans hNP) u x := by
+  obtain ⟨x, rfl⟩ := toLevel_surjective J N x
+  simp
+
+/-- The map induced by a map of pairs followed by a transition map is the map induced by that map
+of pairs to the coarser level. -/
+@[simp]
+lemma transitionMap_mapLevel_eq_mapLevel {G' : Type*} [Group G'] {H' : Subgroup G'}
+    {M' : Rep.{w} k G'} {K K' : Ideal k} {P P' : Subgroup G'} [P.Normal] [P'.Normal]
+    (hK : K ≤ K') (hP : P ≤ P') (hJK : J ≤ K) (f : G →* G') (hH : H ≤ H'.comap f)
+    (hNP : N ≤ P.comap f) (u : M ⟶ Rep.res f M') (x : Level J N H M) :
+    transitionMap hK hP (mapLevel (H' := H') hJK f hH hNP u x) =
+      mapLevel (hJK.trans hK) f hH (hNP.trans (Subgroup.comap_mono hP)) u x := by
   obtain ⟨x, rfl⟩ := toLevel_surjective J N x
   simp
 

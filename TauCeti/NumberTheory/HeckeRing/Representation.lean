@@ -83,11 +83,16 @@ inverted double coset `Γ₂ δ⁻¹ Γ₁` (`HeckeCoset.invEquiv`).
   `Γ`-invariant map is `q ∘ ρ(g)`.
 * `HeckeCoset.invariantsHecke_apply` and `HeckeCoset.invariantsHecke_eq_sum_of_isCosetSystem`:
   the sum formulas on invariants using canonical or arbitrary left coset representatives.
+  `HeckeCoset.invariantsHecke_eq_zero_of_infinite`: if there are infinitely many, the operator is
+  zero. `HeckeCoset.invariantsHecke_eq_degree_smul_of_forall_apply_eq`: on a vector fixed by all
+  elements of the double coset it is the degree.
 * `HeckeCoset.invariantsHecke_map`: equivariance of `invariantsHecke` under the maps induced by
   intertwining maps on subgroup invariants via `Representation.IntertwiningMap.invariantsMap`.
 * `HeckeCoset.invariantsHecke_comp`: composition on invariants is given by the mixed-level
   product `HeckeCosetModule.mul`.
 * `HeckeCoset.invariantsHecke_one`: the identity double coset acts as the identity.
+  `HeckeCoset.invariantsHecke_mk_one_of_le`: for `Γ₁ ≤ Γ₂` the double coset `Γ₁ 1 Γ₂` acts as the
+  inclusion of invariants.
 * `HeckeCoset.invariantsHeckeOpposite_eq_sum_of_rightCosets`: if `D = ⊔ᵢ Γ₁ aᵢ`, the opposite
   operator of `D` is `v ↦ ∑ᵢ ρ(aᵢ⁻¹) v`; `HeckeCoset.invariantsHeckeOpposite_apply` is the same at
   the chosen representatives `HeckeCoset.rightCosetRep`, and
@@ -180,7 +185,31 @@ theorem invariantsHecke_apply [Fintype (DecompQuotient Γ₁ Γ₂ (D.rep : G))]
       ∑ i : DecompQuotient Γ₁ Γ₂ (D.rep : G), ρ ((i.out : G) * D.rep) (v : V) :=
   D.invariantsHecke_eq_sum_of_isCosetSystem ρ (Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ _) v
 
+/-- A double coset which is an infinite union of left cosets of `Γ₂` acts as zero. -/
+theorem invariantsHecke_eq_zero_of_infinite [Infinite (DecompQuotient Γ₁ Γ₂ (D.rep : G))] :
+    D.invariantsHecke ρ = 0 := by
+  ext v
+  rw [coe_invariantsHecke, heckeOperator_indicator_eq_zero_of_infinite
+    (fun _ hx _ hk ↦ mul_mem_doubleCoset_of_mem_right (H := (Γ₁ : Set G)) hx hk)
+    ((Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)).finite_iff.not.1
+      (not_finite_iff_infinite.2 ‹_›))]
+  simp
+
 variable {ρ}
+
+/-- A double coset acts on a vector fixed by all its elements by its degree, the number of left
+cosets of `Γ₂` in it. If there are infinitely many, the operator and the degree are both `0`. -/
+theorem invariantsHecke_eq_degree_smul_of_forall_apply_eq {v : invariants (ρ.comp Γ₂.subtype)}
+    (hv : ∀ g ∈ doubleCoset (D.rep : G) Γ₁ Γ₂, ρ g (v : V) = v) :
+    (D.invariantsHecke ρ v : V) = D.degree • (v : V) := by
+  have ha := Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)
+  rw [← ha.natCard_eq_degree]
+  rcases finite_or_infinite (DecompQuotient Γ₁ Γ₂ (D.rep : G)) with h | h
+  · have := Fintype.ofFinite (DecompQuotient Γ₁ Γ₂ (D.rep : G))
+    rw [D.invariantsHecke_eq_sum_of_isCosetSystem ρ ha,
+      Finset.sum_congr rfl fun i _ ↦ hv _ (ha.mem_doubleCoset i)]
+    simp
+  · simp [invariantsHecke_eq_zero_of_infinite]
 
 /-- An intertwining map `φ` induces maps on the invariants for `Γ₂` and `Γ₁`
 that commute with `invariantsHecke` for a double coset of finite left coset index. -/
@@ -247,16 +276,22 @@ theorem invariantsHecke_comp (D₁ : HeckeCoset Δ Γ₁ Γ₂) (D₂ : HeckeCos
 
 end Composition
 
+/-- **Change of level as a Hecke operator.** For `Γ₁ ≤ Γ₂` the double coset `Γ₁ 1 Γ₂ = Γ₂` acts as
+the inclusion of the `Γ₂`-invariants in the `Γ₁`-invariants. -/
+theorem invariantsHecke_mk_one_of_le (h : Γ₁ ≤ Γ₂) (ρ : Representation R G V)
+    (v : invariants (ρ.comp Γ₂.subtype)) :
+    ((HeckeCoset.mk Γ₁ Γ₂ (1 : Δ)).invariantsHecke ρ v : V) = v := by
+  rw [invariantsHecke_eq_sum_of_isCosetSystem _ ρ ((Subgroup.isCosetSystem_congr_of_mem
+    (rep_mk_mem_doubleCoset 1)).2 (Subgroup.isCosetSystem_one_of_le h)) v]
+  simp
+
 /-- **The identity double coset acts as the identity** on the `H`-invariants. -/
 @[simp]
 theorem invariantsHecke_one {H : Subgroup G} (ρ : Representation R G V) :
     (1 : HeckeCoset Δ H H).invariantsHecke ρ = 1 := by
-  ext v
-  have hrep : (((1 : HeckeCoset Δ H H).rep : Δ) : G) ∈ doubleCoset (1 : G) H H :=
-    rep_mk_mem_doubleCoset (H₁ := H) (H₂ := H) ⟨1, Δ.one_mem⟩
-  rw [invariantsHecke_eq_sum_of_isCosetSystem _ ρ
-    ((Subgroup.isCosetSystem_congr_of_mem hrep).2 (Subgroup.isCosetSystem_one H)) v]
-  simp
+  have h : (1 : HeckeCoset Δ H H) = HeckeCoset.mk H H 1 := one_def H
+  exact LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [h, invariantsHecke_mk_one_of_le le_rfl, one_apply_eq_self]
 
 end Invariants
 

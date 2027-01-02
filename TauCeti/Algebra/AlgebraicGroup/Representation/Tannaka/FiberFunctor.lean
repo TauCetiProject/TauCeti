@@ -153,7 +153,7 @@ theorem fiberFunctorTensorAutEquiv_tensorAutMapValue {B : Type u} [CommRing B] [
     scalarExtensionComponent_fiberFunctorTensorAutEquiv,
     scalarExtensionComponent_fiberFunctorTensorAutEquiv,
     Functor.tensorAutMapValue_apply_asIso_hom_hom_app]
-  refine Module.End.eq_mapValue f _ _ (LinearMap.ext fun t ↦ ?_)
+  refine LinearMap.eq_mapValue f _ _ (LinearMap.ext fun t ↦ ?_)
   exact FGComoduleCat.scalarExtensionForgetEquiv_conj_rTensor R H A f M
     (η.asIso.hom.hom.app M) t
 

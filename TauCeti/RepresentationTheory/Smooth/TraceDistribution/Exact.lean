@@ -12,11 +12,11 @@ public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
 # The trace distribution along short exact sequences
 
 Let `G` be a topological group whose compact open subgroups of pro-order invertible in a commutative
-ring `A` form a neighbourhood basis of `1`. For such a subgroup `K` the averaging projector makes
-the functor `V ↦ V^K` exact on smooth representations. This file draws two consequences.
+ring `A` form a neighbourhood basis of `1`.
 
 * The class of smooth representations with finite projective invariants is closed under
-  subrepresentations and quotients which split over `A`.
+  subrepresentations and quotients which split over `A`, because for such a subgroup `K` the
+  averaging projector makes the functor `V ↦ V^K` exact on smooth representations.
 * The trace distribution is additive: for a short exact sequence `0 → W → V → U → 0` of smooth
   representations with finite projective invariants,
   `tr.dist(V) = tr.dist(W) + tr.dist(U)`.
@@ -26,6 +26,9 @@ the functor `V ↦ V^K` exact on smooth representations. This file draws two con
 * `Representation.HasFiniteProjectiveInvariants.of_leftInverse`,
   `Representation.HasFiniteProjectiveInvariants.of_rightInverse`: subrepresentations and quotients
   which split over `A`.
+* `Representation.smoothTrace_eq_add_of_exact`, `Representation.smoothTrace_congr`: the trace of
+  operators with image in the invariants of an open subgroup is additive along short exact
+  sequences and invariant under equivalence.
 * `Representation.traceDistribution_eq_add_of_exact`: additivity of the trace distribution.
 * `Representation.traceDistribution_congr`: invariance under equivalence.
 
@@ -104,6 +107,48 @@ end HasFiniteProjectiveInvariants
 
 /-! ### Additivity -/
 
+/-- **The trace on `leftSmoothEnd` is additive.** For a short exact sequence `0 → W → V → U → 0` of
+representations with finite projective invariants, and operators `S` on `W`, `T` on `V` and `R` on
+`U` with image in the invariants of an open subgroup that commute with the maps of the sequence,
+`tr T = tr S + tr R`. The representations need not be smooth. -/
+theorem smoothTrace_eq_add_of_exact [SeparatelyContinuousMul G]
+    [σ.HasFiniteProjectiveInvariants] [ρ.HasFiniteProjectiveInvariants]
+    [τ.HasFiniteProjectiveInvariants] (hG : HasCofinalUnitProOrder A G) (f : σ.IntertwiningMap ρ)
+    (g : ρ.IntertwiningMap τ) (hf : Injective f) (hg : Surjective g) (hfg : Exact f g)
+    {S : σ.leftSmoothEnd} {T : ρ.leftSmoothEnd} {R : τ.leftSmoothEnd}
+    (hS : ∀ w, f (S.val w) = T.val (f w)) (hR : ∀ v, g (T.val v) = R.val (g v)) :
+    ρ.smoothTrace hG T = σ.smoothTrace hG S + τ.smoothTrace hG R := by
+  obtain ⟨K₁, -, -, -, h₁⟩ := σ.exists_le_forall_apply_mem_invariants hG ⊤ S.property
+  obtain ⟨K₂, -, -, hK₂, h₂⟩ := τ.exists_le_forall_apply_mem_invariants hG K₁ R.property
+  obtain ⟨K, hKc, hKu, hK, hT⟩ := ρ.exists_le_forall_apply_mem_invariants hG K₂ T.property
+  replace h₁ (w) := invariants_comp_subtype_antitone (hK.trans hK₂) (h₁ w)
+  replace h₂ (u) := invariants_comp_subtype_antitone hK (h₂ u)
+  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := σ) K hKc hKu
+  have := HasFiniteProjectiveInvariants.projective_invariants (ρ := σ) K hKc hKu
+  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) K hKc hKu
+  have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) K hKc hKu
+  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := τ) K hKc hKu
+  have := HasFiniteProjectiveInvariants.projective_invariants (ρ := τ) K hKc hKu
+  rw [smoothTrace_eq_projectiveTrace ρ hG K T hT, smoothTrace_eq_projectiveTrace σ hG K S h₁,
+    smoothTrace_eq_projectiveTrace τ hG K R h₂]
+  exact LinearMap.projectiveTrace_restrict_eq_add_of_exact (i := f.toLinearMap)
+    (p := g.toLinearMap) hf hg hfg
+    (fun w hw k ↦ by simpa [f.isIntertwining] using congr(f $(hw k)))
+    (fun v hv k ↦ by simpa [g.isIntertwining] using congr(g $(hv k))) hT h₁ (fun u _ ↦ h₂ u)
+    (LinearMap.ext fun w ↦ (hS w).symm) (LinearMap.ext hR)
+
+/-- Operators corresponding to each other under an equivalence of representations have the same
+trace. -/
+theorem smoothTrace_congr [SeparatelyContinuousMul G]
+    [ρ.HasFiniteProjectiveInvariants] [τ.HasFiniteProjectiveInvariants]
+    (hG : HasCofinalUnitProOrder A G) (e : ρ.Equiv τ) {T : ρ.leftSmoothEnd} {R : τ.leftSmoothEnd}
+    (h : ∀ v, e (T.val v) = R.val (e v)) : ρ.smoothTrace hG T = τ.smoothTrace hG R := by
+  -- Apply additivity to `0 → 0 → V → U → 0`.
+  rw [smoothTrace_eq_add_of_exact (σ := trivial A G PUnit.{1}) hG 0 e.toIntertwiningMap
+    (injective_of_subsingleton _) e.toLinearEquiv.surjective (fun v ↦ by
+      simpa [eq_comm] using e.toLinearEquiv.map_eq_zero_iff (x := v)) (S := 0) (by simp) h,
+    map_zero, zero_add]
+
 variable [IsTopologicalGroup G] [T2Space G]
 
 /-- **The trace distribution is additive.** For a short exact sequence `0 → W → V → U → 0` of smooth
@@ -115,40 +160,17 @@ theorem traceDistribution_eq_add_of_exact [σ.IsSmooth] [ρ.IsSmooth]
     (g : ρ.IntertwiningMap τ) (hf : Injective f) (hg : Surjective g) (hfg : Exact f g) :
     ρ.traceDistribution hG = σ.traceDistribution hG + τ.traceDistribution hG := by
   ext φ μ
-  obtain ⟨K, hKc, hKu, -, hφ⟩ := (compactlySupportedRep A G G A).exists_le_mem_invariants hG ⊤ φ
-  have : CompactSpace (K : Subgroup G) := isCompact_iff_compactSpace.1 hKc
-  obtain ⟨_, _, hσ⟩ := σ.traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hφ μ
-  obtain ⟨_, _, hρ⟩ := ρ.traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hφ μ
-  obtain ⟨_, _, hτ⟩ := τ.traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hφ μ
-  -- The coercions of `K` to a type, directly and through `Subgroup G`, agree definitionally.
-  have hKu' : HasUnitProOrder A (K : Subgroup G) := hKu
-  let f' := f.res (K : Subgroup G).subtype
-  let g' := g.res (K : Subgroup G).subtype
-  have hf' : Injective f' := by rwa [IntertwiningMap.coe_res]
-  have hg' : Surjective g' := by rwa [IntertwiningMap.coe_res]
-  have hfg' : Exact f' g' := by rwa [IntertwiningMap.coe_res, IntertwiningMap.coe_res]
-  rw [LinearMap.add_apply, LinearMap.add_apply, hρ, hσ, hτ]
-  -- The sequence `0 → W^K → V^K → U^K → 0` is exact, and the operators commute with its maps.
-  refine LinearMap.projectiveTrace_eq_add_of_exact (f'.invariantsMap_injective hf')
-    (g'.invariantsMap_surjective hKu' hg') (f'.invariantsMap_exact g' hf' hfg') ?_ ?_
-  · ext w
-    simp [f', IntertwiningMap.coe_res, map_integratedAction]
-  · ext v
-    simp only [LinearMap.comp_apply, IntertwiningMap.coe_invariantsMap_apply]
-    rw [coe_integratedActionInvariants_apply, coe_integratedActionInvariants_apply]
-    simp [g', IntertwiningMap.coe_res, map_integratedAction]
+  simpa only [LinearMap.add_apply, traceDistribution_apply] using
+    smoothTrace_eq_add_of_exact hG f g hf hg hfg (map_integratedAction μ σ f φ)
+      (map_integratedAction μ ρ g φ)
 
 /-- Equivalent representations have the same trace distribution. -/
 theorem traceDistribution_congr [ρ.IsSmooth] [τ.IsSmooth]
     [ρ.HasFiniteProjectiveInvariants] [τ.HasFiniteProjectiveInvariants]
     (hG : HasCofinalUnitProOrder A G) (e : ρ.Equiv τ) :
     ρ.traceDistribution hG = τ.traceDistribution hG := by
-  -- Apply additivity to `0 → 0 → V → U → 0`.
-  have h := traceDistribution_eq_add_of_exact (σ := trivial A G PUnit.{1}) hG 0 e.toIntertwiningMap
-    (injective_of_subsingleton _) e.toLinearEquiv.surjective fun v ↦ by
-      simpa [eq_comm] using e.toLinearEquiv.map_eq_zero_iff (x := v)
-  rw [h]
-  ext f μ
-  simp [traceDistribution_trivial]
+  ext φ μ
+  simpa only [traceDistribution_apply] using
+    smoothTrace_congr hG e (map_integratedAction μ ρ e.toIntertwiningMap φ)
 
 end Representation
