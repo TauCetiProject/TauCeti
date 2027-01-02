@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.DualNumber.Map
 public import TauCeti.Topology.KTheory.Sphere
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Laurent.InnerBundle
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.CompanionPencil
@@ -318,14 +319,7 @@ private theorem of_X₁_eq_of_finiteRankAtlasHomotopic {S S' : ShortComplex (Fin
     (SplitK0.of S.X₁ : TopologicalKZero ℂ X) = SplitK0.of S'.X₁ := by
   -- Transport the second splitting to the middle term of the first.
   let T : ShortComplex (FiniteRankAtlas ℂ X) := .mk (S'.f ≫ a.inv) (a.hom ≫ S'.g) (by simp)
-  let t : T.Splitting :=
-    { r := a.hom ≫ s'.r
-      s := s'.s ≫ a.inv
-      f_r := by simp [T]
-      s_g := by simp [T]
-      id := by
-        have := congrArg (a.hom ≫ · ≫ a.inv) s'.id
-        simpa [T] using this }
+  let t : T.Splitting := s'.ofIso (ShortComplex.isoMk (.refl _) a.symm (.refl _))
   let ψ : S.X₂.pullback (ContinuousMap.fst : C(X × Circle, X)) ≅ S.X₂.pullback .fst :=
     (pullbackFunctor ℂ .fst).mapIso a ≪≫ φ' ≪≫ ((pullbackFunctor ℂ .fst).mapIso a).symm
   have hψ : ψ.hom = linearPencilHom (t.r ≫ T.f) (T.g ≫ t.s) := by
@@ -474,14 +468,14 @@ theorem fst_bottEquiv_symm (y : OnePoint ℂ) (c : TopologicalKZero ℂ (X × On
   simp
 
 /-- **Naturality of Bott periodicity.** The periodicity isomorphisms commute with pullback along a
-map `h : X' → X`. -/
+map `h : X' → X`, which acts on both components of the dual numbers. -/
 theorem pullback_bottEquiv {X' : Type v} [TopologicalSpace X'] [CompactSpace X'] [RegularSpace X']
     (h : C(X', X)) (a : (TopologicalKZero ℂ X)[ε]) :
     pullback ℂ (h.prodMap (.id (OnePoint ℂ))) (bottEquiv X a) =
-      bottEquiv X' (.inl (pullback ℂ h a.fst) + .inr (pullback ℂ h a.snd)) := by
+      bottEquiv X' ((pullbackRingHom ℂ h).toIntAlgHom.dualNumberMap a) := by
   have h₁ : ContinuousMap.fst.comp (h.prodMap (.id (OnePoint ℂ))) = h.comp .fst := rfl
   have h₂ : ContinuousMap.snd.comp (h.prodMap (.id (OnePoint ℂ))) = .snd := rfl
-  simp [bottEquiv_apply, pullback_mul, pullback_pullback, h₁, h₂]
+  simp [bottEquiv_apply, pullback_mul, pullback_pullback, pullbackRingHom_apply, h₁, h₂]
 
 /-- **The inverse on the bundle clutched by a linear pencil.** The class of the bundle clutched by
 `zᵏ (z a + b)` from `E` to `F` corresponds to `[E] + (k [E] + [V]) ε`, where `V` is the inner
