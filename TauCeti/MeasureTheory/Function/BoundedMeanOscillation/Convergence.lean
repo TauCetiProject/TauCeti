@@ -50,10 +50,10 @@ variable {X F ι : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [NormedAddCo
 
 /-- **The BMO seminorm is lower semicontinuous** under convergence in `L¹` of every ball: if the
 integrals of `‖g - f i‖` over each ball tend to `0`, then
-`‖g‖_{BMO} ≤ liminf_i ‖f i‖_{BMO}`. On each ball, the `f i` need only be eventually integrable,
-and `g` only almost everywhere strongly measurable. -/
+`‖g‖_{BMO} ≤ liminf_i ‖f i‖_{BMO}`. On each ball, `g` and eventually the `f i` need only be almost
+everywhere strongly measurable; no integrability is assumed. -/
 theorem bmoSeminorm_le_liminf {l : Filter ι} {f : ι → X → F} {g : X → F}
-    (hf : ∀ c r, ∀ᶠ i in l, IntegrableOn (f i) (ball c r) μ)
+    (hf : ∀ c r, ∀ᶠ i in l, AEStronglyMeasurable (f i) (μ.restrict (ball c r)))
     (hg : ∀ c r, AEStronglyMeasurable g (μ.restrict (ball c r)))
     (h : ∀ c r, Tendsto (fun i => ∫⁻ y in ball c r, ‖g y - f i y‖ₑ ∂μ) l (𝓝 0)) :
     bmoSeminorm g μ ≤ l.liminf fun i => bmoSeminorm (f i) μ := by
@@ -67,22 +67,14 @@ theorem bmoSeminorm_le_liminf {l : Filter ι} {f : ι → X → F} {g : X → F}
       (Or.inr ENNReal.ofNat_ne_top)
   rw [← ENNReal.liminf_add_of_right_tendsto_zero hlim]
   refine le_liminf_of_le (by isBoundedDefault) ?_
-  filter_upwards [hf c r, (h c r).eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hfi hgf
-  refine le_trans ?_
-    (add_le_add (setLAverage_enorm_sub_setAverage_le_bmoSeminorm (f i) μ c r) le_rfl)
-  by_cases hF : CompleteSpace F
-  · -- `g` is integrable on the ball, as the sum of `g - f i` and `f i`.
-    have hgi : IntegrableOn g (ball c r) μ := by
-      simpa using (show IntegrableOn (g - f i) (ball c r) μ from ⟨(hg c r).sub hfi.1, hgf⟩).add hfi
-    exact setLAverage_enorm_sub_setAverage_le_add_two_mul hfi hgi
-  -- Without completeness all averages vanish, and the triangle inequality suffices.
-  simp only [average_of_not_completeSpace hF, sub_zero]
-  calc ⨍⁻ y in ball c r, ‖g y‖ₑ ∂μ ≤ ⨍⁻ y in ball c r, (‖f i y‖ₑ + ‖g y - f i y‖ₑ) ∂μ :=
-        setLAverage_mono_ae _ (.of_forall fun y => by
-          simpa using eNorm_add_le (f i y) (g y - f i y))
-    _ = ⨍⁻ y in ball c r, ‖f i y‖ₑ ∂μ + ⨍⁻ y in ball c r, ‖g y - f i y‖ₑ ∂μ := by
-        simp only [setLAverage_eq, lintegral_add_left' hfi.1.eNorm, ENNReal.add_div]
-    _ ≤ _ := add_le_add le_rfl (by rw [two_mul]; exact le_add_self)
+  filter_upwards [hf c r] with i hfi
+  have hadd := setLAverage_enorm_add_sub_le hfi ((hg c r).sub hfi)
+  simp only [Pi.sub_apply, add_sub_cancel] at hadd
+  refine hadd.trans
+    (add_le_add (setLAverage_enorm_sub_setAverage_le_bmoSeminorm (f i) μ c r) ?_)
+  simp only [setLAverage_eq, ← mul_div_assoc]
+  gcongr
+  exact setLIntegral_enorm_sub_setAverage_le_two_mul_setLIntegral μ (fun y => g y - f i y) _
 
 /-- On a ball `t` of finite measure containing a ball `s` of positive measure, the `L¹` norm of
 `f - f_s` is bounded by the BMO seminorm of `f`. -/
@@ -225,7 +217,7 @@ theorem exists_tendsto_bmoSeminorm_sub_of_cauchy [CompleteSpace F]
     simp_rw [hshift]
     refine bmoSeminorm_le_liminf (fun c r => Eventually.of_forall fun k => ?_)
       (fun c r => ((hint n c r).sub (hgi c r)).1) fun c r => ?_
-    · exact ((hint n c r).sub (hint k c r)).add (integrableOn_const (hμ c r))
+    · exact ((hf n).sub (hf k)).restrict.add aestronglyMeasurable_const
     · refine (hg c r).congr fun k => lintegral_congr fun y => ?_
       simp only [Pi.sub_apply]
       congr 1
