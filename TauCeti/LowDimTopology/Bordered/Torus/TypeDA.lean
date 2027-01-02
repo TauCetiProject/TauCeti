@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.Torus.Coordinates
-public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
-public import TauCeti.LinearAlgebra.Multilinear.LowArity
-public import TauCeti.RingTheory.Idempotents.Corner.Peirce
+public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Torus
+public import TauCeti.LowDimTopology.Bordered.TypeDA.LowArity
 
 /-!
 # The identity type `DA` bimodule over the torus algebra
@@ -26,8 +24,6 @@ algebra input, for comparison with the bimodules of mapping classes of the torus
 
 ## Main results
 
-* `TauCeti.StrandsAlgebra.blockLinear_oneStrandIdem_genusOne_apply`: the matrix of blocks of an
-  element, in coordinates.
 * `TauCeti.StrandsAlgebra.torusIdentityTypeDA_coeff`: its operations.
 
 ## References
@@ -45,35 +41,7 @@ namespace TauCeti
 
 namespace StrandsAlgebra
 
-open PointedMatchedCircle Matrix
-
-/-- **The blocks of an element of the torus algebra**: the matrix `(ιₛ a ιₜ)ₛₜ`, which is the
-operation `δ¹₂` of the identity bimodule, in the coordinates of `a`. Each idempotent and each chord
-sits between the pairs of its two ends. -/
-theorem blockLinear_oneStrandIdem_genusOne_apply {R : Type*} [CommSemiring R]
-    (a : matchedSummand R genusOne.pair 1) :
-    blockLinear (R := R) (oneStrandIdem R genusOne.pair) a =
-      torusIdemCoord R 0 a • .single (torusPair 0) (torusPair 0) (torusIdem R 0) +
-        torusIdemCoord R 1 a • .single (torusPair 1) (torusPair 1) (torusIdem R 1) +
-        torusChordCoord R 0 1 (by decide) a •
-          .single (torusPair 0) (torusPair 1) (torusChord R 0 1) +
-        torusChordCoord R 1 2 (by decide) a •
-          .single (torusPair 1) (torusPair 0) (torusChord R 1 2) +
-        torusChordCoord R 2 3 (by decide) a •
-          .single (torusPair 0) (torusPair 1) (torusChord R 2 3) +
-        torusChordCoord R 0 2 (by decide) a •
-          .single (torusPair 0) (torusPair 0) (torusChord R 0 2) +
-        torusChordCoord R 1 3 (by decide) a •
-          .single (torusPair 1) (torusPair 1) (torusChord R 1 3) +
-        torusChordCoord R 0 3 (by decide) a •
-          .single (torusPair 0) (torusPair 1) (torusChord R 0 3) := by
-  ext s t : 1
-  rw [blockLinear_apply]
-  nth_rw 1 [torus_eq_sum a]
-  rcases eq_rangeFactorization_genusOne_pair_zero_or_one s with rfl | rfl <;>
-    rcases eq_rangeFactorization_genusOne_pair_zero_or_one t with rfl | rfl <;>
-    simp [smul_single, mul_add, add_mul, genusOne_pair_zero, genusOne_pair_one, genusOne_pair_two,
-      genusOne_pair_three]
+open PointedMatchedCircle
 
 variable (R : Type*) [CommRing R] [CharP R 2]
 
@@ -97,17 +65,7 @@ the matrix of blocks, given in coordinates by
 `TauCeti.StrandsAlgebra.blockLinear_oneStrandIdem_genusOne_apply`. -/
 theorem torusIdentityTypeDA_coeff : (torusIdentityTypeDA R).coeff =
     lowArityFamily 0 (blockLinear (R := R) (oneStrandIdem R genusOne.pair)) 0 := by
-  refine funext fun n ↦ MultilinearMap.ext fun a ↦ ?_
-  match n with
-  | 0 => simp [torusIdentityTypeDA, TypeDAStructure.identity_coeff_eq_zero]
-  | 1 =>
-    ext s t : 1
-    rw [torusIdentityTypeDA, TypeDAStructure.identity_coeff_one_apply, lowArityFamily_one,
-      blockLinear_apply]
-  | 2 => simp [torusIdentityTypeDA, TypeDAStructure.identity_coeff_eq_zero]
-  | n + 3 =>
-    rw [lowArityFamily_eq_zero _ _ _ (by omega), torusIdentityTypeDA,
-      TypeDAStructure.identity_coeff_eq_zero _ _ _ _ (by omega)]
+  rw [torusIdentityTypeDA, TypeDAStructure.identity_coeff_eq_lowArityFamily]
 
 end StrandsAlgebra
 

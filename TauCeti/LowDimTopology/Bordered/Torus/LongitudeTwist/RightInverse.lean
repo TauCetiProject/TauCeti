@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.Torus.LongitudeTwist.Basic
 public import TauCeti.LowDimTopology.Bordered.Torus.TypeDA
-import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Data.Matrix.Basis
 
 /-!
@@ -108,10 +107,8 @@ private abbrev ps : Gen R := ⟨(p, s), by simp⟩
 /-- The generator `s ⊗ q`. -/
 private abbrev sq : Gen R := ⟨(s, q), by simp⟩
 
-private theorem gen_cases (y : Gen R) : y = pp R ∨ y = qq R ∨ y = ps R ∨ y = sq R := by
-  simpa only [Subtype.ext_iff] using
-    eq_of_rightIdem_eq_leftIdem
-      (y.property.trans (congrFun (torusLongitudeInverseTwistTypeDA_idem R) y.val.2))
+private theorem gen_cases (y : Gen R) : y = pp R ∨ y = qq R ∨ y = ps R ∨ y = sq R :=
+  eq_pp_or_eq_qq_or_eq_ps_or_eq_sq (torusLongitudeInverseTwistTypeDA_idem R) y
 
 /-- `δ¹₁(s ⊗ q) = ρ₁ ⊗ (q ⊗ q) + ι₀ ⊗ (p ⊗ s)`. -/
 private def op₀ : Matrix (Gen R) (Gen R) (matchedSummand R genusOne.pair 1) :=
@@ -368,11 +365,8 @@ private theorem toId_comp_ofId :
     (toId R).comp (ofId R) (isUngradedDGAlgebra_matchedSummandDifferential 1) =
       .id _ (isIdempotentElem_oneStrandIdem genusOne.pair)
         (fun _ ↦ matchedSummandDifferential_apply_of_le_one le_rfl _) := by
-  refine TypeDAHom.ext ?_
-  rw [TypeDAHom.id_coeff_eq_lowArityFamily]
-  refine TypeDAHom.comp_coeff_eq_lowArityFamily _ TypeDAHom.ofLowArity_coeff
-    TypeDAHom.ofLowArity_coeff ?_ (fun a ↦ ?_)
-    (by simp) (by simp) (by simp)
+  refine TypeDAHom.comp_eq_id_of_coeff_eq_lowArityFamily TypeDAHom.ofLowArity_coeff
+    TypeDAHom.ofLowArity_coeff ?_ (fun a ↦ ?_) (by simp) (by simp) (by simp)
   · ext s t : 1
     obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;>
     obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one t <;>
@@ -397,18 +391,11 @@ private def htpy :
       obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
       obtain rfl | rfl | rfl | rfl := gen_cases R y' <;> simp [htpy₀])
     (fun _ _ _ ↦ by simp) (fun _ _ _ _ ↦ by simp)
-    (fun n a ↦ by
-      have hf : (toId R).coeff = _ := TypeDAHom.ofLowArity_coeff
-      have hg : (ofId R).coeff = _ := TypeDAHom.ofLowArity_coeff
-      rw [TypeDAHom.id_coeff_eq_lowArityFamily, TypeDAHom.comp_coeff_eq_lowArityFamily _ hf hg
-        (e₀ := toId₀ R * ofId₀ R)
-        (e₁ := mulLeftLinearMap (Gen R) R (toId₀ R) ∘ₗ ofId₁ R) (e₂ := 0) rfl (by simp) (by simp)
-        (by simp) (by simp), ← add_apply, ← lowArityFamily_add]
-      refine TypeDAStructure.morphismDifferential_lowArityFamily (coeff_composite R)
-        (coeff_composite R) ?_ (fun a ↦ ?_) (fun a b ↦ ?_) (by simp) (by simp) n a
-      · simpa [map_matchedSummandDifferential_of_le_one] using htpy_rel₀ R
-      · simpa [map_matchedSummandDifferential_of_le_one] using htpy_rel₁ R a
-      · simpa [map_matchedSummandDifferential_of_le_one] using htpy_rel₂ R a b)
+    (TypeDAHom.morphismDifferential_lowArityFamily_eq_comp_add_id (coeff_composite R)
+      TypeDAHom.ofLowArity_coeff TypeDAHom.ofLowArity_coeff (by simp) (by simp)
+      (by simpa [map_matchedSummandDifferential_of_le_one] using htpy_rel₀ R)
+      (fun a ↦ by simpa using htpy_rel₁ R a) (fun a b ↦ by simpa using htpy_rel₂ R a b)
+      (by simp) (by simp))
 
 /-- **The inverse Dehn twist along the longitude is a right inverse of the Dehn twist, up to
 homotopy**: `τ_ℓ ⊠ τ_ℓ⁻¹` is homotopy equivalent to the identity bimodule of the torus algebra.
@@ -433,26 +420,19 @@ theorem exists_homotopyEquiv_torusLongitudeTwistInverseTwistTypeDA :
       IsRightIdemCompatibleFamily H.coeff (oneStrandIdem R genusOne.pair)
         (fun y ↦ rightIdem y.val.2) (fun y ↦ rightIdem y.val.2) ∧
       ∀ n, 2 ≤ n → f.coeff n = 0 ∧ g.coeff n = 0 ∧ H.coeff n = 0 := by
-  have hf : (toId R).coeff = _ := TypeDAHom.ofLowArity_coeff
-  have hg : (ofId R).coeff = _ := TypeDAHom.ofLowArity_coeff
-  have hH : (htpy R).coeff = _ := TypeDAHom.Homotopy.ofLowArity_coeff
-  refine ⟨toId R, ofId R, htpy R, toId_comp_ofId R, ?_, ?_, ?_, fun n hn ↦ ?_⟩
-  · rw [hf]
-    refine isRightIdemCompatibleFamily_lowArityFamily (fun y s h ↦ ?_) (by simp) (by simp)
-    obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
+  refine ⟨toId R, ofId R, htpy R, toId_comp_ofId R,
+    TypeDAHom.Homotopy.isRightIdemCompatibleFamily_and_coeff_eq_zero_of_two_le
+      TypeDAHom.ofLowArity_coeff TypeDAHom.ofLowArity_coeff TypeDAHom.Homotopy.ofLowArity_coeff
+      (fun y s h ↦ ?_) (by simp)
+      (fun s y h ↦ ?_) (fun a s y ↦ ?_) (fun y y' h ↦ ?_) (by simp)⟩
+  · obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
     obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;> simp [toId₀] at h ⊢
-  · rw [hg]
-    refine isRightIdemCompatibleFamily_lowArityFamily (fun s y h ↦ ?_) (fun a s y ↦ ?_) (by simp)
-    · obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
-      obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;> simp [ofId₀] at h ⊢
-    · obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
-      obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;> simp [ofId₁]
-  · rw [hH]
-    refine isRightIdemCompatibleFamily_lowArityFamily (fun y y' h ↦ ?_) (by simp) (by simp)
-    obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
+  · obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
+    obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;> simp [ofId₀] at h ⊢
+  · obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
+    obtain rfl | rfl := eq_rangeFactorization_genusOne_pair_zero_or_one s <;> simp [ofId₁]
+  · obtain rfl | rfl | rfl | rfl := gen_cases R y <;>
     obtain rfl | rfl | rfl | rfl := gen_cases R y' <;> simp [htpy₀] at h ⊢
-  · rw [hf, hg, hH]
-    simp [lowArityFamily_eq_zero_of_two_le _ _ hn]
 
 end StrandsAlgebra
 

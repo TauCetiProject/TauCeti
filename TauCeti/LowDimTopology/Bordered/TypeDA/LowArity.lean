@@ -8,7 +8,10 @@ module
 public import TauCeti.LinearAlgebra.Multilinear.LowArity
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence
-import TauCeti.Algebra.BigOperators.Fin
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
+public import TauCeti.RingTheory.Idempotents.Corner.Peirce
+import TauCeti.Algebra.BigOperators.Fin.Cut
+import TauCeti.Data.Fin.Tuple.Update
 import TauCeti.Data.Fintype.BigOperators
 
 /-!
@@ -25,7 +28,9 @@ the relations of the theory:
 * the differential of a morphism, hence the relations of homomorphisms and homotopies
   (`TauCeti.TypeDAStructure.morphismDifferential_lowArityFamily`, `TauCeti.TypeDAHom.ofLowArity`,
   `TauCeti.TypeDAHom.Homotopy.ofLowArity`);
-* composites of homomorphisms (`TauCeti.TypeDAHom.comp_coeff_eq_lowArityFamily`);
+* composites of homomorphisms (`TauCeti.TypeDAHom.comp_coeff_eq_lowArityFamily`), and homotopies
+  from a composite to the identity
+  (`TauCeti.TypeDAHom.morphismDifferential_lowArityFamily_eq_comp_add_id`);
 * box tensor products over the idempotents
   (`TauCeti.TypeDAStructure.boxTensorTypeDA_coeff_eq_lowArityFamily`).
 
@@ -48,7 +53,12 @@ cuts and paths defining the operations of `P ⊠ Q` has terms with no block, one
 * `TauCeti.TypeDAStructure.morphismDifferential_lowArityFamily`,
   `TauCeti.TypeDAStructure.morphismDifferential_lowArityFamily_eq_zero`: the differential of a
   morphism.
-* `TauCeti.TypeDAHom.comp_coeff_eq_lowArityFamily`: composites.
+* `TauCeti.TypeDAStructure.identity_coeff_eq_lowArityFamily`: the identity bimodule.
+* `TauCeti.TypeDAHom.comp_coeff_eq_lowArityFamily`,
+  `TauCeti.TypeDAHom.comp_eq_id_of_coeff_eq_lowArityFamily`: composites.
+* `TauCeti.TypeDAHom.morphismDifferential_lowArityFamily_eq_comp_add_id`,
+  `TauCeti.TypeDAHom.Homotopy.isRightIdemCompatibleFamily_and_coeff_eq_zero_of_two_le`: homotopy
+  equivalences.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_add_of_coeff_eq_zero`,
   `TauCeti.TypeDAStructure.boxTensorTypeDA_coeff_eq_lowArityFamily`: box tensor products.
 
@@ -100,7 +110,7 @@ private theorem ungradedStasheffMul_lowArityFamily_three (a : Fin 3 → A) :
 private theorem ungradedStasheffMul_lowArityFamily_eq_zero {n : ℕ} (hn : 4 ≤ n) (a : Fin n → A) :
     ungradedStasheffMul (lowArityFamily c₀ c₁ c₂) n a = 0 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp [ungradedStasheffMul_succ, lowArityFamily_eq_zero c₀ c₁ c₂ (show 3 ≤ m + 3 by omega)]
+  simp [ungradedStasheffMul_succ]
 
 end Terms
 
@@ -119,7 +129,7 @@ private theorem mul_lowArityFamily {c₀ : Matrix Y Y' B} {c₁ : A →ₗ[R] Ma
   | 0 => simpa using h₀ y y'
   | 1 => simpa using h₁ _ y y'
   | 2 => simpa using h₂ _ _ y y'
-  | n + 3 => simp [lowArityFamily_eq_zero c₀ c₁ c₂ (show 3 ≤ n + 3 by omega)]
+  | n + 3 => simp
 
 private theorem lowArityFamily_mul {c₀ : Matrix Y Y' B} {c₁ : A →ₗ[R] Matrix Y Y' B}
     {c₂ : A →ₗ[R] A →ₗ[R] Matrix Y Y' B} {x : Y' → B} (h₀ : ∀ y y', c₀ y y' * x y' = c₀ y y')
@@ -131,7 +141,7 @@ private theorem lowArityFamily_mul {c₀ : Matrix Y Y' B} {c₁ : A →ₗ[R] Ma
   | 0 => simpa using h₀ y y'
   | 1 => simpa using h₁ _ y y'
   | 2 => simpa using h₂ _ _ y y'
-  | n + 3 => simp [lowArityFamily_eq_zero c₀ c₁ c₂ (show 3 ≤ n + 3 by omega)]
+  | n + 3 => simp
 
 /-- A family with at most two algebra inputs is compatible with right idempotents if the
 constant preserves the right idempotents, and the linear and the bilinear member only see the
@@ -147,7 +157,7 @@ theorem isRightIdemCompatibleFamily_lowArityFamily {c₀ : Matrix Y Y' B}
     match n with
     | 0 => simpa using h₁ (a 0) y y'
     | 1 => simpa [Fin.last] using h₂ (a 0) (a 1) y y'
-    | n + 2 => simp [lowArityFamily_eq_zero c₀ c₁ c₂ (show 3 ≤ n + 2 + 1 by omega)]
+    | n + 2 => simp
 
 variable {S : Type*} {ιB : S → B} [Fintype Y] {P : TypeDAStructure dA dB ιB Y}
   {c₀ : Matrix Y Y B} {c₁ : A →ₗ[R] Matrix Y Y B} {c₂ : A →ₗ[R] A →ₗ[R] Matrix Y Y B}
@@ -168,7 +178,7 @@ theorem TypeDAStructure.isStrictlyUnital_of_coeff_eq_lowArityFamily [DecidableEq
       fin_cases i
       · exact (congrArg (c₂ · (a 1)) hi).trans (h₂' s _)
       · exact (congrArg (c₂ (a 0)) hi).trans (h₂ _ s)
-    | n + 3, _ => simp [hP, lowArityFamily_eq_zero c₀ c₁ c₂ (show 3 ≤ n + 3 by omega)]
+    | n + 3, _ => simp [hP]
 
 /-- A type `DA` bimodule with at most two algebra inputs is balanced over the idempotents if `δ¹₂`
 and `δ¹₃` only see the summand of their first input at the right idempotent of the source, and an
@@ -182,14 +192,14 @@ theorem TypeDAStructure.isIdemBalanced_of_coeff_eq_lowArityFamily
     match n with
     | 0 => simpa [hP] using h₁ (a 0) y y'
     | 1 => simpa [hP] using h₂ (a 0) (a 1) y y'
-    | n + 2 => simp [hP, lowArityFamily_eq_zero c₀ c₁ c₂ (show 3 ≤ n + 2 + 1 by omega)]
+    | n + 2 => simp [hP]
   coeff_update_mul_idem n a i s := by
     match n with
     | 0 => exact i.elim0
     | 1 =>
       obtain rfl : i = 0 := Subsingleton.elim _ _
       simpa [hP] using h₂' (a 0) (a 1) s
-    | n + 2 => simp [hP, lowArityFamily_eq_zero c₀ c₁ c₂ (show 3 ≤ n + 2 + 1 by omega)]
+    | n + 2 => simp [hP]
 
 end Idem
 
@@ -221,7 +231,6 @@ def ofLowArity (idem : Y → S) (c₀ : Matrix Y Y B) (c₁ : A →ₗ[R] Matrix
   idem_mul_coeff := mul_lowArityFamily (x := fun y => ιB (idem y)) idem_mul₀ idem_mul₁ idem_mul₂
   coeff_mul_idem := lowArityFamily_mul (x := fun y => ιB (idem y)) mul_idem₀ mul_idem₁ mul_idem₂
   stasheff n a := by
-    have h (m : ℕ) : lowArityFamily c₀ c₁ c₂ (m + 3) = 0 := lowArityFamily_eq_zero _ _ _ (by omega)
     rw [typeDAComp_def]
     match n with
     | 0 =>
@@ -239,12 +248,12 @@ def ofLowArity (idem : Y → S) (c₀ : Matrix Y Y B) (c₁ : A →ₗ[R] Matrix
       rw [sum_cut_three fun i j b b' => lowArityFamily c₀ c₁ c₂ i b * lowArityFamily c₀ c₁ c₂ j b',
         ungradedStasheffDiff_lowArityFamily_eq_zero _ _ _ _ le_rfl,
         ungradedStasheffMul_lowArityFamily_three]
-      simpa [h 0] using rel₃ (a 0) (a 1) (a 2)
+      simpa using rel₃ (a 0) (a 1) (a 2)
     | 4 =>
       rw [sum_cut_four fun i j b b' => lowArityFamily c₀ c₁ c₂ i b * lowArityFamily c₀ c₁ c₂ j b',
         ungradedStasheffDiff_lowArityFamily_eq_zero _ _ _ _ (by omega),
         ungradedStasheffMul_lowArityFamily_eq_zero _ _ _ le_rfl]
-      simpa [h 0, h 1] using rel₄ (a 0) (a 1) (a 2) (a 3)
+      simpa using rel₄ (a 0) (a 1) (a 2) (a 3)
     | n + 5 =>
       rw [sum_cut_eq_zero
           (fun i j b b' => lowArityFamily c₀ c₁ c₂ i b * lowArityFamily c₀ c₁ c₂ j b')
@@ -252,7 +261,7 @@ def ofLowArity (idem : Y → S) (c₀ : Matrix Y Y B) (c₁ : A →ₗ[R] Matrix
           (fun i j b b' hj => by simp [lowArityFamily_eq_zero c₀ c₁ c₂ hj]) (by omega),
         ungradedStasheffDiff_lowArityFamily_eq_zero _ _ _ _ (by omega),
         ungradedStasheffMul_lowArityFamily_eq_zero _ _ _ (by omega)]
-      simp [h]
+      simp
 
 section OfLowArity
 
@@ -285,6 +294,16 @@ theorem ofLowArity_coeff :
 
 end OfLowArity
 
+/-- **The identity bimodule**, as a family with at most two algebra inputs: its only operation is
+`δ¹₂`, the matrix of blocks. -/
+theorem identity_coeff_eq_lowArityFamily [CharP R 2] {ι : Y → A} (hd : IsUngradedDGAlgebra dA)
+    (hι : ∀ s, dA (ι s) = 0) (hιι : ∀ s, ι s * ι s = ι s) (hsum : ∑ s, ι s = 1) :
+    (identity ι hd hι hιι hsum).coeff = lowArityFamily 0 (blockLinear ι) 0 := by
+  refine funext fun n => MultilinearMap.ext fun a => ?_
+  match n with
+  | 0 | 2 | n + 3 => simp [identity_coeff_eq_zero]
+  | 1 => exact Matrix.ext fun s t => by simp
+
 section MorphismDifferential
 
 variable [Fintype Y'] {P : TypeDAStructure dA dB ιB Y} {P' : TypeDAStructure dA dB ιB Y'}
@@ -313,11 +332,6 @@ theorem morphismDifferential_lowArityFamily (hP : P.coeff = lowArityFamily p₀ 
   let F (i j : ℕ) (b : Fin i → A) (b' : Fin j → A) : Matrix Y Y' B :=
     lowArityFamily p₀ p₁ p₂ i b * lowArityFamily f₀ f₁ f₂ j b' +
       lowArityFamily f₀ f₁ f₂ i b * lowArityFamily p'₀ p'₁ p'₂ j b'
-  have h (m : ℕ) : lowArityFamily f₀ f₁ f₂ (m + 3) = 0 := lowArityFamily_eq_zero _ _ _ (by omega)
-  have hp (m : ℕ) : lowArityFamily p₀ p₁ p₂ (m + 3) = 0 := lowArityFamily_eq_zero _ _ _ (by omega)
-  have hp' (m : ℕ) : lowArityFamily p'₀ p'₁ p'₂ (m + 3) = 0 :=
-    lowArityFamily_eq_zero _ _ _ (by omega)
-  have he (m : ℕ) : lowArityFamily e₀ e₁ e₂ (m + 3) = 0 := lowArityFamily_eq_zero _ _ _ (by omega)
   rw [morphismDifferential_def, hP, hP']
   match n with
   | 0 =>
@@ -333,18 +347,18 @@ theorem morphismDifferential_lowArityFamily (hP : P.coeff = lowArityFamily p₀ 
   | 3 =>
     rw [sum_cut_three F, ungradedStasheffDiff_lowArityFamily_eq_zero _ _ _ _ le_rfl,
       ungradedStasheffMul_lowArityFamily_three]
-    simpa [F, h 0, hp 0, hp' 0, he 0] using h₃ (a 0) (a 1) (a 2)
+    simpa [F] using h₃ (a 0) (a 1) (a 2)
   | 4 =>
     rw [sum_cut_four F, ungradedStasheffDiff_lowArityFamily_eq_zero _ _ _ _ (by omega),
       ungradedStasheffMul_lowArityFamily_eq_zero _ _ _ le_rfl]
-    simpa [F, h 0, h 1, hp 0, hp 1, hp' 0, hp' 1, he 1] using h₄ (a 0) (a 1) (a 2) (a 3)
+    simpa [F] using h₄ (a 0) (a 1) (a 2) (a 3)
   | n + 5 =>
     rw [sum_cut_eq_zero F
         (fun i j b b' hi => by simp [F, lowArityFamily_eq_zero _ _ _ hi])
         (fun i j b b' hj => by simp [F, lowArityFamily_eq_zero _ _ _ hj]) (by omega),
       ungradedStasheffDiff_lowArityFamily_eq_zero _ _ _ _ (by omega),
       ungradedStasheffMul_lowArityFamily_eq_zero _ _ _ (by omega)]
-    simp [h, he]
+    simp
 
 /-- **The relations of a homomorphism with at most two algebra inputs.** If the operations of `P`
 and `P'` and the components of `f` have at most two algebra inputs, then the differential of `f`
@@ -425,9 +439,6 @@ theorem comp_coeff_eq_lowArityFamily [CharP R 2] (hdB : IsUngradedDGAlgebra dB)
   refine funext fun n => MultilinearMap.ext fun a => ?_
   let F (i j : ℕ) (b : Fin i → A) (b' : Fin j → A) : Matrix Y Y'' B :=
     lowArityFamily f₀ f₁ f₂ i b * lowArityFamily g₀ g₁ g₂ j b'
-  have h (m : ℕ) : lowArityFamily f₀ f₁ f₂ (m + 3) = 0 := lowArityFamily_eq_zero _ _ _ (by omega)
-  have hg' (m : ℕ) : lowArityFamily g₀ g₁ g₂ (m + 3) = 0 := lowArityFamily_eq_zero _ _ _ (by omega)
-  have he (m : ℕ) : lowArityFamily e₀ e₁ e₂ (m + 3) = 0 := lowArityFamily_eq_zero _ _ _ (by omega)
   rw [comp_coeff_apply, hf, hg]
   match n with
   | 0 =>
@@ -441,15 +452,15 @@ theorem comp_coeff_eq_lowArityFamily [CharP R 2] (hdB : IsUngradedDGAlgebra dB)
     simpa [F] using h₂ (a 0) (a 1)
   | 3 =>
     rw [sum_cut_three F]
-    simpa [F, h 0, hg' 0, he 0] using h₃ (a 0) (a 1) (a 2)
+    simpa [F] using h₃ (a 0) (a 1) (a 2)
   | 4 =>
     rw [sum_cut_four F]
-    simpa [F, h 0, h 1, hg' 0, hg' 1, he 1] using h₄ (a 0) (a 1) (a 2) (a 3)
+    simpa [F] using h₄ (a 0) (a 1) (a 2) (a 3)
   | n + 5 =>
     rw [sum_cut_eq_zero F
       (fun i j b b' hi => by simp [F, lowArityFamily_eq_zero _ _ _ hi])
-      (fun i j b b' hj => by simp [F, lowArityFamily_eq_zero _ _ _ hj]) (by omega), he,
-      zero_apply]
+      (fun i j b b' hj => by simp [F, lowArityFamily_eq_zero _ _ _ hj]) (by omega),
+      lowArityFamily_add_three, zero_apply]
 
 /-- The identity homomorphism, as a family with at most two algebra inputs. -/
 theorem id_coeff_eq_lowArityFamily [DecidableEq Y] [CharP R 2]
@@ -458,8 +469,7 @@ theorem id_coeff_eq_lowArityFamily [DecidableEq Y] [CharP R 2]
   refine funext fun n => MultilinearMap.ext fun a => ?_
   rw [id_coeff_apply]
   match n with
-  | 0 | 1 | 2 => simp
-  | n + 3 => simp [lowArityFamily_eq_zero _ _ _ (show 3 ≤ n + 3 by omega)]
+  | 0 | 1 | 2 | n + 3 => simp
 
 /-- The homotopy between homomorphisms of type `DA` bimodules with components `h₀`, `h₁` and `h₂`,
 and no components with more algebra inputs. -/
@@ -493,6 +503,90 @@ theorem Homotopy.ofLowArity_coeff {f g : TypeDAHom P P'} {h₀ : Matrix Y Y' B}
       rel).coeff = lowArityFamily h₀ h₁ h₂ :=
   (rfl)
 
+section Equivalence
+
+variable [CharP R 2] {hdB : IsUngradedDGAlgebra dB} {hι : ∀ s, IsIdempotentElem (ιB s)}
+  {hdι : ∀ s, dB (ιB s) = 0} {f : TypeDAHom P P'} {g : TypeDAHom P' P}
+  {f₀ : Matrix Y Y' B} {f₁ : A →ₗ[R] Matrix Y Y' B} {f₂ : A →ₗ[R] A →ₗ[R] Matrix Y Y' B}
+  {g₀ : Matrix Y' Y B} {g₁ : A →ₗ[R] Matrix Y' Y B} {g₂ : A →ₗ[R] A →ₗ[R] Matrix Y' Y B}
+
+/-- **A composite of homomorphisms with at most two algebra inputs is the identity** as soon as this
+holds for at most four inputs. -/
+theorem comp_eq_id_of_coeff_eq_lowArityFamily [DecidableEq Y]
+    (hf : f.coeff = lowArityFamily f₀ f₁ f₂) (hg : g.coeff = lowArityFamily g₀ g₁ g₂)
+    (h₀ : f₀ * g₀ = .diagonal fun y => ιB (P.idem y)) (h₁ : ∀ a, f₀ * g₁ a + f₁ a * g₀ = 0)
+    (h₂ : ∀ a b, f₀ * g₂ a b + f₁ a * g₁ b + f₂ a b * g₀ = 0)
+    (h₃ : ∀ a b c, f₁ a * g₂ b c + f₂ a b * g₁ c = 0) (h₄ : ∀ a b c d, f₂ a b * g₂ c d = 0) :
+    g.comp f hdB = id P hι hdι :=
+  TypeDAHom.ext <| by
+    rw [id_coeff_eq_lowArityFamily, comp_coeff_eq_lowArityFamily hdB hf hg (e₁ := 0) (e₂ := 0) h₀
+      h₁ h₂ h₃ h₄]
+
+/-- **The relations of a homotopy from a composite to the identity**, when the operations of `P` and
+the components of `f`, `g` and of the homotopy `h` have at most two algebra inputs, and so do those
+of `g ∘ f` (`hc₃` and `hc₄`): they are the five relations `h₀`, …, `h₄`. -/
+theorem morphismDifferential_lowArityFamily_eq_comp_add_id [DecidableEq Y]
+    {p₀ : Matrix Y Y B} {p₁ : A →ₗ[R] Matrix Y Y B} {p₂ : A →ₗ[R] A →ₗ[R] Matrix Y Y B}
+    {k₀ : Matrix Y Y B} {k₁ : A →ₗ[R] Matrix Y Y B} {k₂ : A →ₗ[R] A →ₗ[R] Matrix Y Y B}
+    (hP : P.coeff = lowArityFamily p₀ p₁ p₂)
+    (hf : f.coeff = lowArityFamily f₀ f₁ f₂) (hg : g.coeff = lowArityFamily g₀ g₁ g₂)
+    (hc₃ : ∀ a b c, f₁ a * g₂ b c + f₂ a b * g₁ c = 0) (hc₄ : ∀ a b c d, f₂ a b * g₂ c d = 0)
+    (h₀ : p₀ * k₀ + k₀ * p₀ + k₀.map dB = f₀ * g₀ + .diagonal fun y => ιB (P.idem y))
+    (h₁ : ∀ a, p₀ * k₁ a + k₀ * p₁ a + (p₁ a * k₀ + k₁ a * p₀) + (k₁ a).map dB + k₁ (dA a) =
+      f₀ * g₁ a + f₁ a * g₀)
+    (h₂ : ∀ a b, p₀ * k₂ a b + k₀ * p₂ a b + (p₁ a * k₁ b + k₁ a * p₁ b) +
+      (p₂ a b * k₀ + k₂ a b * p₀) + (k₂ a b).map dB + (k₂ (dA a) b + k₂ a (dA b)) +
+      k₁ (a * b) = f₀ * g₂ a b + f₁ a * g₁ b + f₂ a b * g₀)
+    (h₃ : ∀ a b c, p₁ a * k₂ b c + k₁ a * p₂ b c + (p₂ a b * k₁ c + k₂ a b * p₁ c) +
+      (k₂ (a * b) c + k₂ a (b * c)) = 0)
+    (h₄ : ∀ a b c d, p₂ a b * k₂ c d + k₂ a b * p₂ c d = 0) (n : ℕ) (a : Fin n → A) :
+    P.morphismDifferential P (lowArityFamily k₀ k₁ k₂) n a =
+      (g.comp f hdB).coeff n a + (id P hι hdι).coeff n a := by
+  -- The linear and the bilinear member of the composite `g ∘ f`.
+  let e₁ : A →ₗ[R] Matrix Y Y B :=
+    { toFun a := f₀ * g₁ a + f₁ a * g₀
+      map_add' a b := by simp only [map_add, Matrix.mul_add, Matrix.add_mul]; abel
+      map_smul' r a := by simp [smul_add] }
+  let e₂ : A →ₗ[R] A →ₗ[R] Matrix Y Y B :=
+    LinearMap.mk₂ R (fun a b => f₀ * g₂ a b + f₁ a * g₁ b + f₂ a b * g₀)
+      (fun a a' b => by
+        simp only [map_add, LinearMap.add_apply, Matrix.mul_add, Matrix.add_mul]; abel)
+      (fun r a b => by simp [smul_add])
+      (fun a b b' => by simp only [map_add, Matrix.mul_add, Matrix.add_mul]; abel)
+      (fun r a b => by simp [smul_add])
+  rw [id_coeff_eq_lowArityFamily, comp_coeff_eq_lowArityFamily hdB hf hg (e₁ := e₁) (e₂ := e₂) rfl
+    (fun _ => rfl) (fun _ _ => rfl) hc₃ hc₄, ← add_apply, ← lowArityFamily_add, add_zero, add_zero]
+  exact TypeDAStructure.morphismDifferential_lowArityFamily hP hP (e₁ := e₁) (e₂ := e₂) h₀ h₁ h₂ h₃
+    h₄ n a
+
+/-- **Homotopy equivalences with at most one algebra input.** If the components of `f`, `g` and of a
+homotopy `H` from `g ∘ f` to the identity have at most one algebra input, then `f`, `g` and `H` are
+compatible with right idempotents as soon as their constant and linear members are, and their
+components with at least two algebra inputs vanish. These are the hypotheses on `f`, `g` and `H` of
+`TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxTensorMorphism_eq_mul_add_idMorphism`. -/
+theorem Homotopy.isRightIdemCompatibleFamily_and_coeff_eq_zero_of_two_le [DecidableEq Y]
+    {T : Type*} {ιA : T → A} {idemA : Y → T} {idemA' : Y' → T}
+    {k₀ : Matrix Y Y B} {k₁ : A →ₗ[R] Matrix Y Y B} {H : (g.comp f hdB).Homotopy (id P hι hdι)}
+    (hf : f.coeff = lowArityFamily f₀ f₁ 0) (hg : g.coeff = lowArityFamily g₀ g₁ 0)
+    (hH : H.coeff = lowArityFamily k₀ k₁ 0)
+    (hf₀ : ∀ y y', idemA y ≠ idemA' y' → f₀ y y' = 0)
+    (hf₁ : ∀ a y y', f₁ (a * ιA (idemA' y')) y y' = f₁ a y y')
+    (hg₀ : ∀ y y', idemA' y ≠ idemA y' → g₀ y y' = 0)
+    (hg₁ : ∀ a y y', g₁ (a * ιA (idemA y')) y y' = g₁ a y y')
+    (hk₀ : ∀ y y', idemA y ≠ idemA y' → k₀ y y' = 0)
+    (hk₁ : ∀ a y y', k₁ (a * ιA (idemA y')) y y' = k₁ a y y') :
+    IsRightIdemCompatibleFamily f.coeff ιA idemA idemA' ∧
+      IsRightIdemCompatibleFamily g.coeff ιA idemA' idemA ∧
+      IsRightIdemCompatibleFamily H.coeff ιA idemA idemA ∧
+      ∀ n, 2 ≤ n → f.coeff n = 0 ∧ g.coeff n = 0 ∧ H.coeff n = 0 := by
+  rw [hf, hg, hH]
+  exact ⟨isRightIdemCompatibleFamily_lowArityFamily hf₀ hf₁ (by simp),
+    isRightIdemCompatibleFamily_lowArityFamily hg₀ hg₁ (by simp),
+    isRightIdemCompatibleFamily_lowArityFamily hk₀ hk₁ (by simp),
+    fun n hn => by simp [lowArityFamily_zero_right_eq_zero_of_two_le _ _ hn]⟩
+
+end Equivalence
+
 end TypeDAHom
 
 namespace TypeDAStructure
@@ -504,14 +598,14 @@ section Box
 variable {S Y C T Z : Type*} {ιB : S → B} [Fintype Y] [Ring C] [Algebra R C] {dC : C →ₗ[R] C}
     {ιA : T → A} [DecidableEq Y] [Fintype Z] [DecidableEq Z]
 
-/-- A path of length two has ends `a` and `b` exactly when it is the update at `1` of the path
-`a, a, b`. -/
-private theorem and_iff_eq_update_one {α : Type*} (f : Fin 3 → α) (a b : α) :
-    f 0 = a ∧ f (Fin.last 2) = b ↔ f = Function.update ![a, a, b] 1 (f 1) := by
-  refine ⟨fun h => funext fun t => ?_, fun h => ⟨?_, ?_⟩⟩
-  · fin_cases t <;> simp [h.1, ← h.2]
-  · rw [h]; rfl
-  · rw [h]; rfl
+omit [DecidableEq Z] in
+/-- The entry of the block matrix from `0` to `x` is the coefficient matrix of the first `x`
+inputs. -/
+private theorem blockMatrix_zero_apply (Q : TypeDAStructure dC dA ιA Z) {n : ℕ} (c : Fin n → C)
+    (x : Fin (n + 1)) :
+    Q.blockMatrix c 0 x = Q.coeff x fun l => c ⟨l, l.isLt.trans_le x.is_le⟩ :=
+  (Q.blockMatrix_apply_of_le c (Nat.zero_le _)).trans
+    (Q.coeff_congr (Nat.sub_zero _) fun _ => congrArg c (Fin.ext (Nat.zero_add _)))
 
 /-- **The operations of `P ⊠ Q` when those of `P` have at most two algebra inputs.** The operation
 of `P ⊠ Q` on `c₁, …, cₙ` is the sum of `δ¹₁` of `P`, when `n = 0`, of `δ¹₂` of `P` on the operation
@@ -538,27 +632,25 @@ theorem boxTypeDACoeff_eq_add_of_coeff_eq_zero [CharP R 2] (P : TypeDAStructure 
     exact if_congr Iff.rfl (congrArg (P.coeff 0 · p.1 q.1) (Subsingleton.elim _ _)) rfl
   · rw [← (finTwoArrowEquiv (Fin (n + 1))).symm.sum_comp,
       Fintype.sum_eq_single (0, Fin.last n) fun x hx => Finset.sum_eq_zero fun w _ =>
-        ite_eq_right fun h => hx (Prod.ext h.1 h.2.1),
+        ite_eq_right fun h => hx (by simp_all [Prod.ext_iff]),
       ← (finTwoArrowEquiv Z).symm.sum_comp,
       Fintype.sum_eq_single (p.2, q.2) fun w hw =>
-        ite_eq_right fun h => hw (Prod.ext h.2.2.1 h.2.2.2)]
-    rw [ite_eq_left ⟨rfl, rfl, rfl, rfl⟩]
+        ite_eq_right fun h => hw (by simp_all [Prod.ext_iff]),
+      ite_eq_left (by simp)]
     refine congrArg (P.coeff 1 · p.1 q.1) (funext fun t => ?_)
     fin_cases t
-    exact congrFun (congrFun ((Q.blockMatrix_apply_of_le c (Nat.zero_le _)).trans
-      (Q.coeff_congr (Nat.sub_zero n) fun l => congrArg c (Fin.ext (Nat.zero_add _)))) _) _
+    exact congrFun (congrFun (Q.blockMatrix_zero_apply c _) _) _
   · -- The paths of length two with fixed ends are the updates at `1` of a fixed path.
     simp_rw [show ∀ (x : Fin 3 → Fin (n + 1)) (w : Fin 3 → Z), (x 0 = 0 ∧
         x (Fin.last 2) = Fin.last n ∧ w 0 = p.2 ∧ w (Fin.last 2) = q.2) ↔
         (x = Function.update ![0, 0, Fin.last n] 1 (x 1) ∧
           w = Function.update ![p.2, p.2, q.2] 1 (w 1)) from
-        fun x w => by rw [← and_assoc, and_iff_eq_update_one, and_iff_eq_update_one],
+        fun x w => by simp [Matrix.eq_update_vec3_one_iff, and_assoc],
       ite_and, ← ite_sum_zero, Fintype.sum_ite_eq_update]
     refine Fintype.sum_congr _ _ fun k => Fintype.sum_congr _ _ fun w =>
       congrArg (P.coeff 2 · p.1 q.1) (funext fun t => ?_)
     fin_cases t
-    · exact congrFun (congrFun ((Q.blockMatrix_apply_of_le c (Nat.zero_le _)).trans
-        (Q.coeff_congr (Nat.sub_zero _) fun l => congrArg c (Fin.ext (Nat.zero_add _)))) _) _
+    · exact congrFun (congrFun (Q.blockMatrix_zero_apply c k) _) _
     · exact congrFun (congrFun (Q.blockMatrix_apply_of_le c k.is_le) _) _
 
 /-- **Box tensor products of type `DA` bimodules with at most two algebra inputs.** If the
@@ -599,8 +691,6 @@ theorem boxTensorTypeDA_coeff_eq_lowArityFamily [CharP R 2] [DecidableEq T] {ide
   refine funext fun n => MultilinearMap.ext fun c => Matrix.ext fun p q => ?_
   let F (i j : ℕ) (b : Fin i → C) (b' : Fin j → C) : B := ∑ w, lowArityFamily p₀ p₁ p₂ 2
     ![lowArityFamily q₀ q₁ q₂ i b p.val.2 w, lowArityFamily q₀ q₁ q₂ j b' w q.val.2] p.val.1 q.val.1
-  have h (m : ℕ) : lowArityFamily q₀ q₁ q₂ (m + 3) = 0 := lowArityFamily_eq_zero _ _ _ (by omega)
-  have he (m : ℕ) : lowArityFamily e₀ e₁ e₂ (m + 3) = 0 := lowArityFamily_eq_zero _ _ _ (by omega)
   rw [boxTensorTypeDA_coeff, P.boxTypeDACoeff_eq_add_of_coeff_eq_zero Q hdB (fun k hk => by
     rw [hP, lowArityFamily_eq_zero _ _ _ hk]), hP, hQ]
   match n with
@@ -615,15 +705,15 @@ theorem boxTensorTypeDA_coeff_eq_lowArityFamily [CharP R 2] [DecidableEq T] {ide
     simpa [F] using h₂ (c 0) (c 1) p q
   | 3 =>
     rw [sum_cut_three F]
-    simpa [F, h 0, he 0] using h₃ (c 0) (c 1) (c 2) p q
+    simpa [F] using h₃ (c 0) (c 1) (c 2) p q
   | 4 =>
     rw [sum_cut_four F]
-    simpa [F, h 0, h 1, he 1] using h₄ (c 0) (c 1) (c 2) (c 3) p q
+    simpa [F] using h₄ (c 0) (c 1) (c 2) (c 3) p q
   | n + 5 =>
     rw [sum_cut_eq_zero F
       (fun i j b b' hi => by simp [F, lowArityFamily_eq_zero _ _ _ hi])
       (fun i j b b' hj => by simp [F, lowArityFamily_eq_zero _ _ _ hj]) (by omega)]
-    simp [h, he]
+    simp
 
 end Box
 
