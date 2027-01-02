@@ -262,6 +262,14 @@ theorem IsPinnedIso.hom_mem_borel_iff (h : M.IsPinnedIso M' g e) (f : H) :
   rw [← Pinning.comapOfSurjective_borel_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h),
     HopfIdeal.mem_comapOfSurjective]
 
+/-- A pinned isomorphism preserves the points of the Borel subgroups. -/
+theorem IsPinnedIso.mapDomain_mem_quotientPointsSubgroup_borel_iff (h : M.IsPinnedIso M' g e)
+    {A : CommAlgCat k} {x : WithConv (H' →ₐ[k] A)} :
+    BialgHom.mapDomain e.hom.hom x ∈ CommHopfAlgCat.quotientPointsSubgroup H p.borel A ↔
+      x ∈ CommHopfAlgCat.quotientPointsSubgroup H' p'.borel A := by
+  rw [← Pinning.comapOfSurjective_borel_of_comapOfIso_eq_reindex (isPinnedIso_iff.mp h)]
+  exact BialgHom.mapDomain_mem_quotientPointsSubgroup_comapOfSurjective_iff ..
+
 /-- **The equivalence of root data below a pinned isomorphism matches the bases.** -/
 theorem IsPinnedIso.map_base_eq (h : M.IsPinnedIso M' g e) : b.map g = b' := by
   classical

@@ -27,6 +27,8 @@ group of a product is the product of the dual groups, with the Galois group acti
 * `RootPairing.Equiv.pi`: the equivalence of orthogonal sums given by equivalences of the factors.
 * `RootPairing.Equiv.piAut`: the homomorphism from the product of the automorphism groups of the
   factors to the automorphism group of the orthogonal sum.
+* `RootPairing.Base.piBasedAut`: the action of the based automorphisms of the factors on the
+  orthogonal sum.
 
 ## Main results
 
@@ -40,6 +42,8 @@ group of a product is the product of the dual groups, with the Galois group acti
 ## References
 
 * A. Borel, *Automorphic L-functions*, §2.
+* N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, Ch. VI, §1.2 (the Weyl group of an
+  orthogonal sum).
 * M. Demazure, A. Grothendieck (eds.), *Schémas en groupes III* (SGA 3), Exposé XXI, §6.
 -/
 
@@ -223,6 +227,30 @@ theorem Base.piAut_mem_basedAut_iff {b : ∀ k, (P k).Base} {f : ∀ k, (P k).Au
     Equiv.piAut P f ∈ (Base.pi b).basedAut ↔ ∀ k, f k ∈ (b k).basedAut := by
   simp only [mem_basedAut_iff_forall_mem_support, mem_support_pi_iff, Equiv.indexEquiv_piAut_apply]
   exact ⟨fun h k i hi ↦ h ⟨k, i⟩ hi, fun h i hi ↦ h _ _ hi⟩
+
+namespace Base
+
+variable (b : ∀ k, (P k).Base)
+
+/-- **The based automorphisms of the factors act on the orthogonal sum** by based automorphisms. -/
+noncomputable def piBasedAut : (∀ k, (b k).basedAut) →* (Base.pi b).basedAut :=
+  ((Equiv.piAut P).comp (MonoidHom.piMap fun k ↦ (b k).basedAut.subtype)).codRestrict _
+    fun f ↦ piAut_mem_basedAut_iff.2 fun k ↦ (f k).property
+
+@[simp]
+theorem coe_piBasedAut_apply (f : ∀ k, (b k).basedAut) :
+    (piBasedAut b f : (RootPairing.pi P).Aut) = Equiv.piAut P fun k ↦ (f k : (P k).Aut) := by
+  simp only [piBasedAut, MonoidHom.codRestrict_apply, MonoidHom.comp_apply]
+  exact congrArg _ (funext fun k ↦ MonoidHom.piMap_apply _ _ k)
+
+/-- The product of the groups of based automorphisms of the factors acts faithfully on the
+orthogonal sum. -/
+theorem piBasedAut_injective : Function.Injective (piBasedAut b) := fun f g h ↦
+  funext fun k ↦ Subtype.ext <| congrFun (Equiv.piAut_injective P <|
+    (coe_piBasedAut_apply b f).symm.trans ((congrArg Subtype.val h).trans
+      (coe_piBasedAut_apply b g))) k
+
+end Base
 
 /-- **The dual of an action on an orthogonal sum**, on coweights: if `Γ` acts on the factors through
 `μ k`, then the dual action is the dual of `μ k` on the factor `k`. -/

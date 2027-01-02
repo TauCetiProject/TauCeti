@@ -15,11 +15,13 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.IteratedTen
 # The L-group of a product
 
 Let `G i = Spec (H i)`, for `i` in a finite type, be affine groups over `k` on which a group `W`
-acts through `σ i`. The L-group of the product `∏ i, G i`, with the factorwise action of `W`, is the
-fibre product over `W` of the L-groups `G i (K) ⋊ W`. If `G i` is the dual group of a reductive
-group `G' i` with its Galois action, then `∏ i, G i` is the dual group of `∏ i, G' i`, and this is
-the usual description of the L-group of a product of reductive groups. For two groups take `ι` to be
-`Fin 2`.
+acts through `σ i`. The L-group of the product `∏ i, G i`, with the factorwise action of `W`, is
+the fibre product over `W` of the L-groups `G i (K) ⋊ W`. If `G i` is the dual group of a
+reductive group `G' i` with its Galois action, then `∏ i, G i` is the dual group of `∏ i, G' i`,
+and this is the usual description of the L-group of a product of reductive groups. That `∏ i, G i`
+is the dual group is proved, in terms of root data and over a field of characteristic zero, in
+`TauCeti.Langlands.existsUnique_isPinnedIso_dualPi`; for the points and the L-groups see
+`TauCeti.Langlands.dualGroup_prod`. For two groups take `ι` to be `Fin 2`.
 
 The fibre product has the usual consequences: a homomorphism to the L-group of the product is a
 family of homomorphisms to the L-groups of the factors over the same homomorphism to `W`. If `K` is
@@ -36,6 +38,9 @@ quotient, then an element is semisimple exactly when its images in the L-groups 
 * `TauCeti.Langlands.LGroup.piContinuousMulEquiv`: the same isomorphism for topological groups.
 * `TauCeti.Langlands.LGroup.piLift`: the homomorphism to the L-group of a product given by
   homomorphisms to the L-groups of the factors.
+* `TauCeti.Langlands.LGroup.piEquivOfIso` and
+  `TauCeti.Langlands.LGroup.piContinuousMulEquivOfIso`: the L-group of a group that is equivariantly
+  isomorphic to the product, as a fibre product.
 
 ## Main results
 
@@ -352,6 +357,92 @@ theorem coe_piContinuousMulEquiv_symm :
   (rfl)
 
 end Topology
+
+/-! ### Groups that are isomorphic to a product -/
+
+section OfIso
+
+variable (K) {G : _root_.CommHopfAlgCat.{u} k} (e : iteratedTensorProduct.{u, u} k H ≅ G)
+  {τ : W →* Aut G}
+  (h : ∀ w, (piAction.{u, u} σ w).asIso.hom ≫ e.hom = e.hom ≫ (τ w).asIso.hom)
+
+/-- The L-group of a product is that of every group that is equivariantly isomorphic to it. -/
+private def congrOfIso : LGroup (piAction.{u, u} σ) K ≃* LGroup τ K :=
+  congr e (.refl W) (fun w ↦ (h w).trans (by rw [MulEquiv.refl_apply])) K
+
+private theorem congrOfIso_symm_left (x : LGroup τ K) :
+    ((congrOfIso K e h).symm x).left = BialgHom.mapDomain e.hom.hom x.left := by
+  rw [congrOfIso, congr_symm, congr_left, Iso.symm_inv]
+
+private theorem congrOfIso_symm_right (x : LGroup τ K) :
+    ((congrOfIso K e h).symm x).right = x.right := by
+  rw [congrOfIso, congr_symm, congr_right, MulEquiv.refl_symm, MulEquiv.refl_apply]
+
+/-- **The L-group of a group that is equivariantly isomorphic to a product** is the fibre product
+over `W` of the L-groups of the factors. -/
+def piEquivOfIso : LGroup τ K ≃* piFiberProduct fun i ↦ pointsAction (σ i) K :=
+  (congrOfIso K e h).symm.trans (piEquiv σ K)
+
+/-- The isomorphism with the fibre product is `CommHopfAlgCat.piPointsEquivOfIso` on the
+points and the identity on `W`. -/
+@[simp]
+theorem coe_piEquivOfIso_apply (x : LGroup τ K) :
+    (piEquivOfIso K e h x : (∀ i, LGroup (σ i) K) × W) =
+      (fun i ↦ ⟨piPointsEquivOfIso K e x.left i, x.right⟩, x.right) := by
+  rw [piEquivOfIso, MulEquiv.trans_apply, coe_piEquiv_apply]
+  refine Prod.ext (funext fun i ↦ SemidirectProduct.ext ?_ ?_) (congrOfIso_symm_right K e h x)
+  · rw [piProj_left, congrOfIso_symm_left]
+    exact (piPointsEquivOfIso_apply K e x.left i).symm
+  · rw [piProj_right, congrOfIso_symm_right]
+
+/-- The point of `G` in the element given by a point `y` of the fibre product is the one whose
+components are the points in the coordinates of `y`. -/
+@[simp]
+theorem piEquivOfIso_symm_left (y : piFiberProduct fun i ↦ pointsAction (σ i) K) :
+    ((piEquivOfIso K e h).symm y).left =
+      (piPointsEquivOfIso K e).symm fun i ↦ (y.val.1 i).left := by
+  refine (MulEquiv.eq_symm_apply _).2 (funext fun i ↦ ?_)
+  have hy := congr(($((piEquivOfIso K e h).apply_symm_apply y)).val.1 i)
+  rw [coe_piEquivOfIso_apply] at hy
+  exact congrArg SemidirectProduct.left hy
+
+@[simp]
+theorem piEquivOfIso_symm_right (y : piFiberProduct fun i ↦ pointsAction (σ i) K) :
+    ((piEquivOfIso K e h).symm y).right = y.val.2 := by
+  have hy := congr(($((piEquivOfIso K e h).apply_symm_apply y)).val.2)
+  rwa [coe_piEquivOfIso_apply] at hy
+
+variable [TopologicalSpace K] [TopologicalSpace W] [IsTopologicalSemiring K]
+
+/-- The isomorphism of `LGroup.piEquivOfIso` is one of topological groups. -/
+def piContinuousMulEquivOfIso : LGroup τ K ≃ₜ* piFiberProduct fun i ↦ pointsAction (σ i) K where
+  toMulEquiv := piEquivOfIso K e h
+  continuous_toFun := by
+    have hc : Continuous (piEquivOfIso K e h) := by
+      rw [piEquivOfIso, MulEquiv.coe_trans, ← coe_piContinuousMulEquiv, congrOfIso, congr_symm]
+      exact (map_continuous _).comp (continuous_congr _ _ _ K continuous_id)
+    -- The field `toFun` of an equivalence is its function by definition.
+    exact hc
+  continuous_invFun := by
+    have hc : Continuous (piEquivOfIso K e h).symm := by
+      rw [piEquivOfIso, MulEquiv.symm_trans, MulEquiv.symm_symm, MulEquiv.coe_trans,
+        ← coe_piContinuousMulEquiv_symm]
+      exact (continuous_congr _ _ _ K continuous_id).comp (map_continuous _)
+    -- The field `invFun` of an equivalence is the function of its inverse by definition.
+    exact hc
+
+/-- The isomorphism of topological groups is `piEquivOfIso` as a function. -/
+@[simp]
+theorem coe_piContinuousMulEquivOfIso :
+    ⇑(piContinuousMulEquivOfIso K e h) = piEquivOfIso K e h :=
+  (rfl)
+
+@[simp]
+theorem coe_piContinuousMulEquivOfIso_symm :
+    ⇑(piContinuousMulEquivOfIso K e h).symm = (piEquivOfIso K e h).symm :=
+  (rfl)
+
+end OfIso
 
 end CommRing
 

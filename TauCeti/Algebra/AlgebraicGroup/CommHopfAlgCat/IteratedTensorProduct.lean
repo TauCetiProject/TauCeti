@@ -24,6 +24,8 @@ to the factors. Over every coefficient algebra, product points are tuples of fac
 Restriction along `includeFactor` reads the corresponding coordinate in either direction of
 `iteratedTensorProductPointsMulEquiv`. On points, the morphism out of the product algebra given by
 a family of morphisms is computed by `iteratedTensorProductPointsMulEquiv_symm_mapDomain`.
+The points of a group that is isomorphic to the product are tuples of factor points as well, by
+`piPointsEquivOfIso`.
 The empty family represents the trivial group, with
 `iteratedTensorProductEmptyAlgEquiv` identifying its coordinate algebra with the ground ring.
 The structural theorem `iteratedTensorProduct_induction` transfers properties preserved by
@@ -483,6 +485,38 @@ theorem iteratedTensorProductPointsMulEquiv_symm_mapDomain (A : CommAlgCat.{v} R
       BialgHom.mapDomain (A := A) (iteratedTensorProductDesc R H φ).hom a :=
   (MulEquiv.symm_apply_eq _).mpr (funext fun i ↦
     (iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc R A H φ a i).symm)
+
+section OfIso
+
+variable {R} {H : ι → CommHopfAlgCat.{max u w} R} (A : Type v) [CommRing A] [Algebra R A]
+  {G : CommHopfAlgCat.{max u w} R} (e : iteratedTensorProduct R H ≅ G)
+
+/-- **The points of a group that is isomorphic to a product**: an isomorphism `e` of the coordinate
+rings, so an isomorphism `G ≅ ∏ i, G i` of affine groups, identifies `G(A)` with the product of the
+groups `G i (A)`. -/
+noncomputable def piPointsEquivOfIso : WithConv (G →ₐ[R] A) ≃* ∀ i, WithConv (H i →ₐ[R] A) :=
+  (ofIso e).mapDomainMulEquiv.trans (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H)
+
+@[simp]
+theorem piPointsEquivOfIso_apply (x : WithConv (G →ₐ[R] A)) (i : ι) :
+    piPointsEquivOfIso A e x i =
+      BialgHom.mapDomain (includeFactor R H i).hom (BialgHom.mapDomain e.hom.hom x) := by
+  rw [piPointsEquivOfIso, MulEquiv.trans_apply, BialgEquiv.mapDomainMulEquiv_apply,
+    iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, TauCeti.CommHopfAlgCat.coe_ofIso]
+
+/-- The point of `G` with the components `y i` is the image of the point of the product with these
+components. This is not a simp lemma: it would rewrite the inverse before
+`MulEquiv.apply_symm_apply` applies. -/
+theorem piPointsEquivOfIso_symm_apply (y : ∀ i, WithConv (H i →ₐ[R] A)) :
+    (piPointsEquivOfIso A e).symm y = BialgHom.mapDomain e.inv.hom
+      ((iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H).symm y) := by
+  refine (MulEquiv.symm_apply_eq _).2 (funext fun i ↦ ?_)
+  rw [piPointsEquivOfIso_apply, ← MonoidHom.comp_apply (BialgHom.mapDomain e.hom.hom),
+    ← BialgHom.mapDomain_comp, ← hom_comp, e.hom_inv_id,
+    TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
+  exact (mapDomain_iteratedTensorProductPointsMulEquiv_symm R (CommAlgCat.of R A) H y i).symm
+
+end OfIso
 
 end CommHopfAlgCat
 
