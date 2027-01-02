@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.MulBy
+public import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Homomorphism
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
@@ -50,8 +51,12 @@ dimension zero.
   the `n`-torsion `A[n]` is flat over the base.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.finrank_pullback_snd_mulBy_left_zeroSection`: for
   `n ≠ 0`, the `n`-torsion `A[n]` has rank `|n| ^ (2g)`, for `g` the relative dimension.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.isPullback_torsion`: for a commutative abelian scheme,
-  the torsion subgroup scheme `A[n]` is the fibre product of `[n]` with the zero section.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isPullback_torsion`: the torsion
+  subgroup scheme `A[n]`, a group scheme over `S`, is the fibre product of `[n]` with the zero
+  section. It is finite for `n ≠ 0`, flat for every `n`, and of rank `|n| ^ (2g)` for `n ≠ 0`
+  (`TauCeti.AlgebraicGeometry.AbelianScheme.isFinite_torsion_hom`,
+  `TauCeti.AlgebraicGeometry.AbelianScheme.flat_torsion_hom`,
+  `TauCeti.AlgebraicGeometry.AbelianScheme.finrank_torsion_hom`).
 
 ## References
 
@@ -131,10 +136,10 @@ theorem etale_baseChange_basicOpen_mulBy_left :
 
 /-! ### The `n`-torsion -/
 
-/-- **`A[n]` is the fibre of `[n]` over the zero section.** For a commutative abelian scheme `A`, on
-underlying schemes the square formed by the inclusion `A[n] ⟶ A` of the torsion subgroup scheme, the
-structure morphism of `A[n]`, multiplication by `n` and the zero section is a pullback square. -/
-theorem isPullback_torsion [IsCommMonObj A.toOver] (n : ℤ) :
+/-- **`A[n]` is the fibre of `[n]` over the zero section.** On underlying schemes, the square formed
+by the inclusion `A[n] ⟶ A` of the torsion subgroup scheme, the structure morphism of `A[n]`,
+multiplication by `n` and the zero section is a pullback square. -/
+theorem isPullback_torsion (n : ℤ) :
     IsPullback (GroupScheme.torsionι (CommGrp.mk A.toOver) n).left
       (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom (A.mulBy n).left A.zeroSection := by
   simpa [← mulBy_eq_zpow] using
@@ -167,6 +172,24 @@ instance flat_pullback_snd_mulBy_left_zeroSection (n : ℤ) :
     infer_instance
 
 variable {A} in
+/-- **The torsion subgroup scheme `A[n]` is finite for `n ≠ 0`**, in every residue characteristic.
+More generally it is finite if `n ≠ 0` or every fibre of `A` has dimension zero. -/
+theorem isFinite_torsion_hom (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) :
+    IsFinite (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom :=
+  MorphismProperty.of_isPullback (A.isPullback_torsion n) (isFinite_mulBy_left hn)
+
+instance isFinite_torsion_hom_of_neZero (n : ℤ) [NeZero n] :
+    IsFinite (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom :=
+  isFinite_torsion_hom (.inl (NeZero.ne n))
+
+/-- **The torsion subgroup scheme `A[n]` is flat for every integer `n`**, in every residue
+characteristic. -/
+instance flat_torsion_hom (n : ℤ) :
+    Flat (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom := by
+  rw [← (A.isPullback_torsion n).isoPullback_hom_snd]
+  infer_instance
+
+variable {A} in
 /-- **The rank of the `n`-torsion.** For `n ≠ 0`, the scheme-theoretic `n`-torsion `A[n]`, the fibre
 product of `[n]` with the zero section, has rank `|n| ^ (2g)` over a point of the base where the
 fibre of `A` has dimension `g`, in every residue characteristic. More generally this holds, with
@@ -181,6 +204,17 @@ theorem finrank_pullback_snd_mulBy_left_zeroSection
   rw [Scheme.Hom.finrank_pullback_snd, finrank_mulBy_left hn, ← Scheme.Hom.comp_apply,
     zeroSection_comp_toOver_hom]
   simp
+
+variable {A} in
+/-- **The rank of the torsion subgroup scheme `A[n]`** is `|n| ^ (2g)` over a point of the base
+where the fibre of `A` has dimension `g`, if `n ≠ 0` or every fibre of `A` has dimension zero. -/
+@[simp]
+theorem finrank_torsion_hom (hn : n ≠ 0 ∨ ∀ s, A.relativeDimension s = 0) (s : S) :
+    (GroupScheme.torsion (CommGrp.mk A.toOver) n).X.hom.finrank s =
+      n.natAbs ^ (2 * A.relativeDimension s) := by
+  have := isFinite_pullback_snd_mulBy_left_zeroSection hn
+  rw [← (A.isPullback_torsion n).isoPullback_hom_snd, Scheme.Hom.finrank_comp_left_of_isIso,
+    finrank_pullback_snd_mulBy_left_zeroSection hn]
 
 variable {A} in
 /-- **The `n`-torsion is étale when no positive-dimensional fibre has residue characteristic

@@ -26,7 +26,8 @@ exactly when the projection from the disjoint union has a continuous section
 This file also packages the fibers of `f : LocallyConstant X α` as elements of `Clopens X`
 (`LocallyConstant.fiberClopens`). They are pairwise disjoint (`pairwise_disjoint_fiberClopens`),
 their underlying open sets `(f.fiberClopens a).toOpens` can index restrictions of sheaves and cover
-`X` (`iSup_toOpens_fiberClopens`), on a compact space the fibers over the finite range cover `X`
+`X` (`iSup_toOpens_fiberClopens`, and `iSup_toOpens_fiberClopens_apply` for the fibers over the
+values of `f` only), on a compact space the fibers over the finite range cover `X`
 (`finset_sup_fiberClopens`, and without compactness for any finite superset of the range via
 `finset_sup_fiberClopens_of_forall_mem`), and their preimages under a continuous map `g` are the
 fibers of `f ∘ g` (`LocallyConstant.comap_toOpens_fiberClopens`,
@@ -232,6 +233,12 @@ theorem pairwise_disjoint_fiberClopens (f : LocallyConstant X α) :
 theorem iSup_toOpens_fiberClopens (f : LocallyConstant X α) :
     ⨆ a, (f.fiberClopens a).toOpens = ⊤ :=
   top_unique fun x _ ↦ Opens.mem_iSup.2 ⟨f x, mem_fiberClopens.2 rfl⟩
+
+/-- The fibers of a locally constant function over the values it takes, as open sets, cover its
+domain. -/
+theorem iSup_toOpens_fiberClopens_apply (f : LocallyConstant X α) :
+    ⨆ x, (f.fiberClopens (f x)).toOpens = ⊤ :=
+  top_unique fun x _ ↦ Opens.mem_iSup.2 ⟨x, mem_fiberClopens.2 rfl⟩
 
 /-- If a finite set `s` contains every value of a locally constant function `f`, then the fibers
 over `s` cover the domain. -/

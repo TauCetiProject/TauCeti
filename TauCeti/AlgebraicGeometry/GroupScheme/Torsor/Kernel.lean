@@ -15,11 +15,16 @@ import TauCeti.CategoryTheory.Monoidal.Mod.Algebra
 /-!
 # The kernel action of a group-scheme homomorphism
 
-For a group-scheme homomorphism `f : G ⟶ H` over `S`, its kernel after base change to `H`
-acts on `G` over `H` by left multiplication. The action is simply transitive on each fibre
-on all test schemes. If `f` is flat, surjective and locally of finite presentation, then
-`G ⟶ H` is an fppf torsor under this action. The kernel retains its scheme structure,
-including when it is nonreduced.
+Let `f : G ⟶ H` be a homomorphism of group schemes over `S` and `i : K ⟶ G` a homomorphism which is
+killed by `f`. Then `K` after base change to `H` acts on `G` over `H` by left multiplication
+(`TauCeti.GroupScheme.translationAction`).
+
+If `i` is a scheme-theoretic kernel of `f`, that is, the fibre of `f` over the unit section, then
+the action is simply transitive on each fibre on all test schemes. If moreover `f` is flat,
+surjective and locally of finite presentation, then `G ⟶ H` is an fppf torsor under this action
+(`TauCeti.GroupScheme.isTorsor_kernel`). The kernel retains its scheme structure, including when it
+is nonreduced. For the categorical kernel `kernel f` of a morphism `f` of `Grp (Over S)`, the fibre
+square is `TauCeti.GroupScheme.isPullback_kernel_hom`.
 
 ## References
 
@@ -35,79 +40,86 @@ open scoped MonObj
 
 universe u
 
-namespace CategoryTheory.Grp
-
-open TauCeti.GroupScheme
+namespace TauCeti.GroupScheme
 
 noncomputable section
 
-variable {S : Scheme.{u}} {G H : Grp (Over S)} (f : G ⟶ H)
+variable {S : Scheme.{u}} {K G H : Over S} [GrpObj K]
 
-/-- The kernel of `f` acts on `G` over `S` by left multiplication. -/
+section Action
+
+variable [MonObj G] [MonObj H]
+
+/-- A group scheme `K` acts on `G` over `S` by left multiplication through a homomorphism
+`i : K ⟶ G`. -/
 @[instance_reducible]
-private def kernelBaseAction : ModObj (kernel f).X G.X :=
-  (Mod.comapRegular (kernel.ι f).hom.hom).mod
+private def baseAction (i : K ⟶ G) [IsMonHom i] : ModObj K G :=
+  (Mod.comapRegular i).mod
 
-private theorem kernelBaseAction_smul :
-    letI := kernelBaseAction f
-    γ[(kernel f).X,G.X] = (fst _ _ ≫ (kernel.ι f).hom.hom) * snd _ _ :=
+private theorem baseAction_smul (i : K ⟶ G) [IsMonHom i] :
+    letI := baseAction i
+    γ[K,G] = (fst _ _ ≫ i) * snd _ _ :=
   (Mod.comapRegular_smul _).trans <| by
     rw [Hom.mul_def, ← lift_whiskerRight, lift_fst_snd, Category.id_comp]
 
-/-- The kernel pair of `f` is the product of the kernel with the source. -/
-private theorem isPullback_kernelBaseAction :
-    letI := kernelBaseAction f
-    IsPullback γ[(kernel f).X,G.X] (snd _ _) f.hom.hom f.hom.hom := by
-  rw [kernelBaseAction_smul]
-  exact TauCeti.isPullback_mul_of_isPullback_one f.hom.hom _ (isPullback_kernel_hom f)
+variable (f : G ⟶ H) [IsMonHom f] {i : K ⟶ G} [IsMonHom i] (h : i ≫ f = 1)
 
-/-- The kernel of `f`, pulled back to the target, acts on the source over the target by
-left multiplication. -/
+include h in
+/-- Left multiplication by points killed by `f` does not change the image under `f`. -/
+private theorem baseAction_smul_comp :
+    letI := baseAction i
+    γ[K,G] ≫ f = snd K G ≫ f := by
+  rw [baseAction_smul, MonObj.mul_comp, Category.assoc, h, MonObj.comp_one, one_mul]
+
+/-- Let `f : G ⟶ H` be a homomorphism and `i : K ⟶ G` a homomorphism killed by `f`, for instance the
+kernel of `f`. Then `K`, pulled back to `H`, acts on `G` over `H` by left multiplication. -/
 @[instance_reducible]
-def kernelAction :
-    ModObj ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X (Over.mk f.hom.hom.left) :=
-  letI := kernelBaseAction f
-  Over.modObjMkLeft f.hom.hom (isPullback_kernelBaseAction f).w
+def translationAction : ModObj ((Over.pullback H.hom).mapGrp.obj (.mk K)).X (Over.mk f.left) :=
+  letI := baseAction i
+  Over.modObjMkLeft f (baseAction_smul_comp f h)
 
-/-- On test points the kernel action takes `(m, x)` to `m * x`, with the kernel point
-viewed in the source group over the original base. -/
+/-- On test points the translation action takes `(m, x)` to `m * x`, with the point `m` of `K`
+viewed in `G` over the original base. -/
 @[simp]
-theorem kernelAction_smul_left {T : Over H.X.left}
-    (m : T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
-    (x : T ⟶ Over.mk f.hom.hom.left) :
-    let := kernelAction f
+theorem translationAction_smul_left {T : Over H.left}
+    (m : T ⟶ ((Over.pullback H.hom).mapGrp.obj (.mk K)).X) (x : T ⟶ Over.mk f.left) :
+    let := translationAction f h
     (m • x).left =
-      ((baseChangePointMulEquiv H.X.hom (kernel f) T m ≫ (kernel.ι f).hom.hom) *
-        ((Over.map H.X.hom).map x ≫
-          (Over.mapMkIso f.hom.hom.left (Over.w f.hom.hom)).hom)).left := by
-  let := kernelBaseAction f
-  refine (Over.modObjMkLeft_smul_left f.hom.hom (isPullback_kernelBaseAction f).w m x).trans ?_
-  rw [Hom.smul_def, kernelBaseAction_smul, MonObj.comp_mul, lift_fst_assoc, lift_snd,
+      ((baseChangePointMulEquiv H.hom (.mk K) T m ≫ i) *
+        ((Over.map H.hom).map x ≫ (Over.mapMkIso f.left (Over.w f)).hom)).left := by
+  let := baseAction i
+  refine (Over.modObjMkLeft_smul_left f (baseAction_smul_comp f h) m x).trans ?_
+  rw [Hom.smul_def, baseAction_smul, MonObj.comp_mul, lift_fst_assoc, lift_snd,
     baseChangePointMulEquiv_apply]
 
-/-- For the kernel action, the map `(m, x) ↦ (m • x, x)` from the product of the
-base-changed kernel and the source to the fibre square of `f` is an isomorphism. -/
-theorem isIso_leftSMul_kernelAction :
-    let := kernelAction f
-    IsIso (ModObj.leftSMul ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X
-      (Over.mk f.hom.hom.left)) :=
-  letI := kernelBaseAction f
-  (Over.isIso_leftSMul_modObjMkLeft_iff f.hom.hom _).2 (isPullback_kernelBaseAction f)
+end Action
+
+variable [GrpObj G] [MonObj H] (f : G ⟶ H) [IsMonHom f] {i : K ⟶ G} [IsMonHom i]
+  (h : IsPullback i (toUnit K) f η[H])
+
+/-- If `i : K ⟶ G` is the kernel of `f`, the map `(m, x) ↦ (m • x, x)` of the translation action,
+from the product of the base-changed kernel and the source to the fibre square of `f`, is an
+isomorphism. -/
+theorem isIso_leftSMul_translationAction :
+    let := translationAction f (h.w.trans Hom.one_def.symm)
+    IsIso (ModObj.leftSMul ((Over.pullback H.hom).mapGrp.obj (.mk K)).X (Over.mk f.left)) := by
+  let := baseAction i
+  refine (Over.isIso_leftSMul_modObjMkLeft_iff f _).2 ?_
+  rw [baseAction_smul]
+  exact TauCeti.isPullback_mul_of_isPullback_one f _ h
 
 /-- A flat surjective homomorphism locally of finite presentation is an fppf torsor over
 its target under its base-changed scheme-theoretic kernel. -/
-theorem isTorsor_kernel [Flat f.hom.hom.left] [Surjective f.hom.hom.left]
-    [LocallyOfFinitePresentation f.hom.hom.left] :
-    let := kernelAction f
-    (Scheme.fppfTopology.over H.X.left).IsTorsor
-      ((Over.pullback H.X.hom).mapGrp.obj (kernel f)) (Over.mk f.hom.hom.left) := by
-  let := kernelAction f
-  have : Flat (Over.mk f.hom.hom.left).hom := inferInstanceAs (Flat f.hom.hom.left)
-  have : Surjective (Over.mk f.hom.hom.left).hom := inferInstanceAs (Surjective f.hom.hom.left)
-  have : LocallyOfFinitePresentation (Over.mk f.hom.hom.left).hom :=
-    inferInstanceAs (LocallyOfFinitePresentation f.hom.hom.left)
-  exact isTorsor_of_isIso_leftSMul (isIso_leftSMul_kernelAction f)
+theorem isTorsor_kernel [Flat f.left] [Surjective f.left] [LocallyOfFinitePresentation f.left] :
+    let := translationAction f (h.w.trans Hom.one_def.symm)
+    (Scheme.fppfTopology.over H.left).IsTorsor
+      ((Over.pullback H.hom).mapGrp.obj (.mk K)) (Over.mk f.left) := by
+  let := translationAction f (h.w.trans Hom.one_def.symm)
+  have : Flat (Over.mk f.left).hom := ‹Flat f.left›
+  have : Surjective (Over.mk f.left).hom := ‹Surjective f.left›
+  have : LocallyOfFinitePresentation (Over.mk f.left).hom := ‹LocallyOfFinitePresentation f.left›
+  exact isTorsor_of_isIso_leftSMul (isIso_leftSMul_translationAction f h)
 
 end
 
-end CategoryTheory.Grp
+end TauCeti.GroupScheme

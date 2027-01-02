@@ -282,11 +282,11 @@ instance isProper_torsion_hom : IsProper (E.torsion n).X.hom := by
   rw [← torsionι_left_structureMap]
   infer_instance
 
-/-- **The `n`-torsion is locally of finite presentation** over `S`: `E[n]` is the base change of
-`[n]` along the zero section. -/
+/-- **The `n`-torsion is locally of finite presentation** over `S`, as for every commutative group
+scheme locally of finite presentation. -/
 instance locallyOfFinitePresentation_torsion_hom :
     LocallyOfFinitePresentation (E.torsion n).X.hom :=
-  MorphismProperty.of_isPullback (E.isPullback_torsion n) inferInstance
+  GroupScheme.locallyOfFinitePresentation_torsion_hom E.toCommGrp n
 
 /-- The closed subscheme of the ideal sheaf of `E[n]` is `E[n]` over `S`. -/
 theorem subschemeι_ker_torsionι_left_structureMap :

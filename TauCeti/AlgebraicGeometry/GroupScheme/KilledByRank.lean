@@ -8,10 +8,12 @@ module
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import TauCeti.Algebra.AlgebraicGroup.KilledByRank
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat
+public import TauCeti.AlgebraicGeometry.Over.LocallyConstant
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Rank
 import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Affine.KilledBy
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
 # Finite locally free commutative group schemes are killed by their rank
@@ -41,6 +43,8 @@ powers in the groups of points.
   free commutative group scheme of constant rank `n` is killed by `n`.
 * `TauCeti.GroupScheme.pow_eq_one_of_finrank_of_mono`: a finite locally free subgroup of constant
   rank `n` in a commutative group scheme is killed by `n` after its inclusion.
+* `TauCeti.GroupScheme.overDesc_finrank_pow_eq_one`: a finite locally free commutative group scheme
+  is killed by its rank, as a locally constant function on the base.
 * `TauCeti.GroupScheme.pow_eq_one_of_finrank_of_le_ker`: every point of a commutative group scheme
   lying on a finite locally free closed subgroup of constant rank `n` is killed by `n`.
 
@@ -115,6 +119,24 @@ theorem pow_eq_one_of_finrank_of_mono {S X Y : Scheme.{u}} {p : X ⟶ S} {q : Y 
       locallyOfFinitePresentation := p.locallyOfFinitePresentation_of_finrank_eq hn }
   have hid : (𝟙 K.toOver) ^ n = 1 := K.pow_eq_one_of_finrank hn _
   rw [← Category.id_comp i, ← MonObj.pow_comp, hid, MonObj.one_comp]
+
+/-- **Deligne's theorem for a rank which may vary.** Let `G` be a finite locally free commutative
+group scheme over `S`. Its rank is a locally constant function on `S`, and every point `x : X ⟶ G`
+over `S` is killed by it: the power of `x` whose exponent is this function is the unit. -/
+theorem overDesc_finrank_pow_eq_one {S : Scheme.{u}} {X G : Over S} [GrpObj G] [IsCommMonObj G]
+    [IsFinite G.hom] [Flat G.hom] [LocallyOfFinitePresentation G.hom] (x : X ⟶ G) :
+    LocallyConstant.overDesc ⟨G.hom.finrank, G.hom.isLocallyConstant_finrank⟩ (fun n ↦ x ^ n) =
+      1 := by
+  let r : LocallyConstant S ℕ := ⟨G.hom.finrank, G.hom.isLocallyConstant_finrank⟩
+  refine r.over_hom_ext fun n ↦ ?_
+  rw [LocallyConstant.pullback_map_overDesc, ← Functor.homMonoidHom_apply, map_pow,
+    Functor.homMonoidHom_apply, Functor.map_one]
+  -- over the locus where the rank is `n`, the base change `G'` of `G` has constant rank `n`; the
+  -- structure morphism of `ofGrp (.mk G')` is that of `G'`, which is `pullback.snd G.hom _`, by
+  -- definition
+  let G' := (Over.pullback (Scheme.Opens.ι (r.fiberClopens n).toOpens)).obj G
+  exact (AlgebraicGeometry.FiniteFlatCommGroupScheme.ofGrp (.mk G')).pow_eq_one_of_finrank (fun s ↦
+    (G.hom.finrank_pullback_snd _ s).trans (r.apply_ι_fiberClopens n s)) _
 
 /-- **A point of a finite locally free closed subgroup scheme of rank `n` is killed by `n`.** Let
 `G` be a commutative group scheme over `S`, and `I` an ideal sheaf on `G` whose closed subscheme is

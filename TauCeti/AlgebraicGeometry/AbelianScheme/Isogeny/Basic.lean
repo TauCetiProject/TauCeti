@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Isogeny.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.FaithfullyFlat
+import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 
 /-!
@@ -20,7 +21,8 @@ fibres over the base. This gives the finite-surjective criterion, even over nonr
 and identifies the relative predicate with the isogenies of abelian varieties under the field
 equivalence.
 Since homomorphisms of abelian schemes are proper, Zariski's main theorem upgrades this to a
-locally-quasi-finite-surjective criterion.
+locally-quasi-finite-surjective criterion. Quasi-finiteness can be checked on the kernel
+(`TauCeti.AlgebraicGeometry.AbelianScheme.isIsogeny_of_isPullback`).
 
 The predicate uses `GroupScheme.isogenies` via the forgetful functor to group schemes, so
 isogenies of abelian schemes can be used directly with group-scheme constructions.
@@ -28,7 +30,7 @@ isogenies of abelian schemes can be used directly with group-scheme construction
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits CartesianMonoidalCategory MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianScheme
 
@@ -68,6 +70,21 @@ theorem isIsogeny_iff_locallyQuasiFinite_and_surjective (f : A ⟶ B) :
   rw [isIsogeny_iff_isFinite_and_surjective]
   exact and_congr_left fun _ ↦
     ⟨fun _ ↦ inferInstance, fun _ ↦ .of_isProper_of_locallyQuasiFinite _⟩
+
+/-- **A surjective homomorphism with quasi-finite kernel is an isogeny.** If `i : H ⟶ A` is the
+scheme-theoretic kernel of a surjective homomorphism `q : A ⟶ B` of abelian schemes and `H` is
+locally quasi-finite over `S`, for instance finite, then `q` is an isogeny. -/
+theorem isIsogeny_of_isPullback {H : Over S} (q : A ⟶ B) [Surjective (toOverHom q).left]
+    [LocallyQuasiFinite H.hom] {i : H ⟶ A.toOver}
+    (h : IsPullback i (toUnit H) (toOverHom q) η[B.toOver]) : IsIsogeny q := by
+  -- the categorical kernel of `q` is isomorphic to `H`; the underlying morphism of
+  -- `toGrpFunctor.map q` is `toOverHom q` by definition
+  let e := (GroupScheme.isPullback_kernel_hom (toGrpFunctor.map q)).isoIsPullback _ _ h
+  have : LocallyQuasiFinite (kernel (toGrpFunctor.map q)).X.hom := by
+    rw [← Over.w e.hom]
+    infer_instance
+  exact (isIsogeny_iff_locallyQuasiFinite_and_surjective q).mpr
+    ⟨(Grp.locallyQuasiFinite_iff_locallyQuasiFinite_kernel (toGrpFunctor.map q)).mpr this, ‹_›⟩
 
 /-- Isogenies of abelian schemes contain identities and are closed under composition. -/
 instance : (isogenies S).IsMultiplicative := by

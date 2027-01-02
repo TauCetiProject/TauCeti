@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.RegularMono
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
+import TauCeti.CategoryTheory.Monoidal.Mon.Epi
 
 /-!
 # Cokernels from torsor squares
@@ -48,11 +49,8 @@ noncomputable def isColimitCokernelCoforkOfTorsor
     (rightTranslationAlong_comp_of_comp_eq_one i.hom.hom f.hom.hom hf').symm
   let d : Q.X ⟶ T.X := lift.val
   have hd : q.hom.hom ≫ d = f.hom.hom := lift.property
-  have : IsMonHom d :=
-    { one_hom := by rw [← IsMonHom.one_hom q.hom.hom, Category.assoc, hd, IsMonHom.one_hom]
-      mul_hom := by
-        rw [← cancel_epi (q.hom.hom ⊗ₘ q.hom.hom), tensorHom_comp_tensorHom_assoc, hd,
-          ← IsMonHom.mul_hom, ← IsMonHom.mul_hom_assoc, hd] }
+  have : IsMonHom (q.hom.hom ≫ d) := hd.symm ▸ inferInstance
+  have : IsMonHom d := isMonHom_of_epi_tensorHom_of_comp q.hom.hom d
   exact ⟨homMk d, Grp.hom_ext _ _ hd⟩
 
 end CategoryTheory.Grp

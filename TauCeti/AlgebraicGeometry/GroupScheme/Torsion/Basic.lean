@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import TauCeti.Algebra.Group.Coprime
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.CategoryTheory.Linear.CoprimeKernels
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Zpow
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
@@ -73,6 +74,8 @@ commutative group schemes.
   isomorphism `G[n] ≅ H[n]`.
 * `TauCeti.GroupScheme.isPullback_torsionι`: `G[n]` is the fibre of multiplication by `n` over the
   unit section.
+* `TauCeti.GroupScheme.locallyOfFinitePresentation_torsion_hom`: if `G` is locally of finite
+  presentation over `S`, so is `G[n]`.
 * `TauCeti.GroupScheme.isPullback_pullback_map_zpow`: base change preserves fibres of
   multiplication by `n` over the unit section.
 * `TauCeti.GroupScheme.torsionBaseChangeIso_hom_hom_hom_comp_torsionMap`: the base-change
@@ -151,6 +154,22 @@ theorem isPullback_torsionι (n : ℤ) :
   have h := isPullback_kernel_hom ((CommGrp.forget₂Grp (Over S)).map (n : End G).asHom)
   rw [CommGrp.forget₂Grp_map_hom, CommGrp.intCast_hom_hom_hom] at h
   exact h
+
+/-- The `n`-torsion of a commutative group scheme locally of finite presentation over `S` is locally
+of finite presentation over `S`: it is the kernel of multiplication by `n`, which is locally of
+finite presentation. -/
+instance locallyOfFinitePresentation_torsion_hom [LocallyOfFinitePresentation G.X.hom] (n : ℤ) :
+    LocallyOfFinitePresentation (torsion G n).X.hom := by
+  have : LocallyOfFinitePresentation ((𝟙 G.X ^ n : G.X ⟶ G.X).left ≫ G.X.hom) := by
+    rwa [Over.w]
+  have h : LocallyOfFinitePresentation (𝟙 G.X ^ n : G.X ⟶ G.X).left :=
+    locallyOfFinitePresentation_of_comp _ G.X.hom
+  rw [torsion_eq_kernel]
+  have : LocallyOfFinitePresentation
+      ((CommGrp.forget₂Grp (Over S)).map (n : End G).asHom).hom.hom.left := by
+    rw [CommGrp.forget₂Grp_map_hom, CommGrp.intCast_hom_hom_hom]
+    exact h
+  infer_instance
 
 /-- Two points of the `n`-torsion agree if their images in `G` do. -/
 theorem torsion_hom_ext {n : ℤ} {Z : Over S} {y y' : Z ⟶ (torsion G n).X}
