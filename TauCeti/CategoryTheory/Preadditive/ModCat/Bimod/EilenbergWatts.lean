@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Tensor
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 
 import TauCeti.CategoryTheory.Linear.FullSubcategory
 
@@ -30,6 +31,8 @@ this transformation is an isomorphism when `E` preserves colimits. Conversely, t
 
 ## Main results
 
+* `CategoryTheory.Functor.isIso_tensorLeftEilenbergWattsHom_app_of_proj`: for any additive `E`,
+  the comparison is invertible at every finitely generated projective module.
 * `TauCeti.ModCat.Bimod.tensorLeftEilenbergWattsIso`: the **Eilenberg–Watts theorem**, an
   isomorphism `tensorLeft (eilenbergWatts E) ≅ E` for a colimit-preserving functor `E`.
 * `TauCeti.ModCat.Bimod.eilenbergWattsTensorLeftIso`: the isomorphism
@@ -190,6 +193,12 @@ instance (c : C) :
     IsIso ((tensorLeftEilenbergWattsHom E).app ((ModCat.yoneda C).obj c)) := by
   rw [tensorLeftEilenbergWattsHom_app_yoneda]
   infer_instance
+
+/-- At a finitely generated projective module, the Eilenberg–Watts comparison is invertible
+for any additive `E`: both functors preserve finite coproducts of representables. -/
+theorem _root_.CategoryTheory.Functor.isIso_tensorLeftEilenbergWattsHom_app_of_proj
+    {P : ModCat.{v} C} (hP : proj C P) : IsIso ((tensorLeftEilenbergWattsHom E).app P) :=
+  (tensorLeftEilenbergWattsHom E).isIso_app_of_isIso_app_yoneda_of_proj hP
 
 /-- **The Eilenberg–Watts theorem**: a colimit-preserving functor `E : ModCat C ⥤ ModCat D` is
 naturally isomorphic to tensoring with its Eilenberg–Watts bimodule
