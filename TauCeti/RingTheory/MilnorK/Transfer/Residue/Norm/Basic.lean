@@ -79,8 +79,10 @@ right-hand side `Σ_i N_{l_i/k}(∂_{w_i} x)`.
 ## References
 
 * C. A. Weibel, *The K-book: An Introduction to Algebraic K-Theory*, Graduate Studies in
-  Mathematics 145 (2013), Corollary III.7.6.3 (for complete fields).
-* P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, §7.3 and §7.4.
+  Mathematics 145 (2013), Corollary III.7.6.3 (for normal extensions of prime degree of complete
+  fields).
+* P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, §7.3 and Proposition 7.4.1
+  (for complete fields).
 * K. Kato, *A generalization of local class field theory by using K-groups II*, J. Fac. Sci. Univ.
   Tokyo 27 (1980), 603–683, §1.
 -/
@@ -128,7 +130,8 @@ private theorem exists_representsExtensions {F : Type*} [Field F] (v : Valuation
     ∃ (m : ℕ) (w : Fin m → Valuation E ℤᵐ⁰) (s : Fin m → Eˣ), (∀ i, v.HasExtension (w i)) ∧
       RepresentsExtensions v w ∧ ∀ i, (w i).ord (s i : E) = 1 := by
   have := IsRankOneDiscrete.of_surjective (v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩)
-  obtain ⟨m, w, hvw, hws, hw⟩ := exists_fin_hasExtension_surjective v E
+  obtain ⟨m, w, hvw, hws, hw⟩ :=
+    exists_fin_hasExtension_surjective_and_existsUnique_valuationSubring_eq v E
   choose s hs using fun i ↦ (w i).surjective_iff_exists_ord_eq_one.1 (hws i)
   exact ⟨m, w, s, hvw, hw, hs⟩
 
@@ -157,9 +160,8 @@ private theorem sum_normResidue_eq_sum_transfer (v : Valuation F ℤᵐ⁰) {ι 
   -- `w i` lies over `u (π i)`.
   choose π hπ using fun i ↦ (hu ((w i).valuationSubring.comap (algebraMap K E)) (by
     rw [ValuationSubring.comap_comap_algebraMap, HasExtension.comap_valuationSubring_eq v])).exists
-  have (j : κ) (i : {i // π i = j}) : (u j).HasExtension (w i) := .ofComapInteger <| by
-    obtain ⟨i, rfl⟩ := i
-    exact (congrArg ValuationSubring.toSubring (hπ i)).symm
+  have (j : κ) (i : {i // π i = j}) : (u j).HasExtension (w i) :=
+    ⟨(isEquiv_iff_valuationSubring _ _).2 <| by rw [valuationSubring_comap, ← hπ i, i.property]⟩
   rw [← Fintype.sum_fiberwise π]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← hg j (fun i : {i // π i = j} ↦ w i) (fun A hA ↦ ?_) (fun i ↦ s i) (fun i ↦ hs i), map_sum]
@@ -191,7 +193,7 @@ private theorem sum_normResidue_degreeMap_algebraMap {F E : Type u} [Field F] [F
     ∑ i, normResidue v (w i) (s i) (hs i) n (degreeMap (algebraMap F E) (n + 1) z) =
       finrank F E • v.degreeMilnorResidue t ht n z := by
   have hv := v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩
-  rw [← (ValuationSubring.isDefectlessIn_iff_sum_eq_finrank v w hw).1 hdef, Finset.sum_smul]
+  rw [← (v.isDefectlessIn_valuationSubring_iff_sum_eq_finrank w hw).1 hdef, Finset.sum_smul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hwi := (w i).surjective_iff_exists_ord_eq_one.2 ⟨s i, hs i⟩
   rw [normResidue, LinearMap.comp_apply, v.degreeMilnorResidue_degreeMap_algebraMap (w i) t ht _ _
@@ -278,15 +280,6 @@ private theorem NormResidueFormula.of_finrank_eq_one {v : Valuation F ℤᵐ⁰}
   simpa [h, degreeMap_algebraMap_transfer_of_surjective hb.2] using
     (sum_normResidue_degreeMap_algebraMap v w hw hdef t ht s hs (transfer F E (n + 1) x)).symm
 
-/-- The integral closure of a discrete valuation ring in a finite separable extension is finite. -/
-private theorem finite_integralClosure_of_isSeparable (v : Valuation F ℤᵐ⁰) {t : Fˣ}
-    (ht : v.ord (t : F) = 1) (E : Type*) [Field E] [Algebra F E] [FiniteDimensional F E]
-    [Algebra.IsSeparable F E] :
-    Module.Finite v.valuationSubring (integralClosure v.valuationSubring E) :=
-  have := valuationSubring_isDiscreteValuationRing_of_surjective v
-    (v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩)
-  IsIntegralClosure.finite v.valuationSubring F E _
-
 /-- The norm–residue formula for a subextension `E` of a finite Galois extension `M / F` of degree
 `p ^ k`: unless `E = F`, it contains a Galois extension of `F` of degree `p`. -/
 private theorem NormResidueFormula.of_finrank_eq_pow {p : ℕ} [hp : Fact p.Prime] (k : ℕ) :
@@ -307,7 +300,8 @@ private theorem NormResidueFormula.of_finrank_eq_pow {p : ℕ} [hp : Fact p.Prim
     intro ι _ w _ hw t ht
     have hG : IsPGroup p Gal(M/F) := .of_card (by rw [IsGalois.card_aut_eq_finrank, hM])
     obtain ⟨K, _, hK⟩ := exists_isGalois_finrank_eq_of_isPGroup hG φ h1
-    have := finite_integralClosure_of_isSeparable v ht K
+    have := IsRankOneDiscrete.of_surjective (v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩)
+    have := IsIntegralClosure.finite v.valuationSubring F K (integralClosure v.valuationSubring K)
     refine NormResidueFormula.trans (.of_finrank_prime (hK ▸ hp.out)) (fun u _ ↦ ?_) w hw t ht
     let _ : Algebra K M := (φ.comp K.val).toAlgebra
     have : IsScalarTower F K M := .of_algebraMap_eq' (φ.comp K.val).comp_algebraMap.symm
@@ -315,7 +309,8 @@ private theorem NormResidueFormula.of_finrank_eq_pow {p : ℕ} [hp : Fact p.Prim
     have : FiniteDimensional K M := .right F K M
     have hKM : finrank K M = p ^ k := Nat.eq_of_mul_eq_mul_left hp.out.pos <| by
       rw [← pow_succ', ← hM, ← finrank_mul_finrank F K M, hK]
-    exact ih hKM (.mk' φ fun c x ↦ by rw [Algebra.smul_def, map_mul, Algebra.smul_def]; rfl) u
+    -- `φ` is linear over `K`, as `M` is a `K`-algebra through `φ`.
+    exact ih hKM { φ.toRingHom with commutes' := fun _ ↦ rfl } u
 
 /-- Let `E / F` be contained in a finite Galois extension `M / F`. For every prime `p`, the two
 sides of the norm–residue formula for `E / F` become equal after multiplication by some integer
@@ -338,7 +333,8 @@ private theorem exists_not_dvd_nsmul_degreeMilnorResidue_transfer (v : Valuation
     exact P.not_dvd_index
   obtain ⟨k, hF'⟩ := P.isPGroup.exists_card_eq
   rw [← IntermediateField.finrank_fixedField_eq_card] at hF'
-  have := finite_integralClosure_of_isSeparable v ht F'
+  have := IsRankOneDiscrete.of_surjective (v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩)
+  have := IsIntegralClosure.finite v.valuationSubring F F' (integralClosure v.valuationSubring F')
   refine finrank_nsmul_degreeMilnorResidue_transfer F' v w hw
     ValuationSubring.isDefectlessIn_of_finite_integralClosure (fun L _ _ _ _ _ _ hL ↦ ?_)
     t ht s hs x
@@ -358,7 +354,9 @@ private theorem exists_not_dvd_nsmul_degreeMilnorResidue_transfer (v : Valuation
   have : Algebra.IsSeparable F L := .of_algHom F M (φ.restrictScalars F)
   have : Algebra.IsSeparable E L := Algebra.isSeparable_tower_top_of_isSeparable F E L
   refine ⟨fun i ↦ ?_, fun v' _ ↦ .of_finrank_eq_pow _ hF' φ v'⟩
-  have := finite_integralClosure_of_isSeparable (w i) (hs i) L
+  have := IsRankOneDiscrete.of_surjective ((w i).surjective_iff_exists_ord_eq_one.2 ⟨s i, hs i⟩)
+  have := IsIntegralClosure.finite (w i).valuationSubring E L
+    (integralClosure (w i).valuationSubring L)
   exact ValuationSubring.isDefectlessIn_of_finite_integralClosure
 
 /-- The norm–residue formula for a finite separable extension. -/
@@ -385,8 +383,7 @@ private theorem NormResidueFormula.of_isPurelyInseparable (d : ℕ) :
   intro ι _ w _ hw t ht
   obtain ⟨K, hK, -⟩ :=
     TauCeti.IsPurelyInseparable.exists_prime_finrank_eq_expChar F E (ringExpChar F) h1
-  have := valuationSubring_isDiscreteValuationRing_of_surjective v
-    (v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩)
+  have := IsRankOneDiscrete.of_surjective (v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩)
   have : Module.Finite v.valuationSubring (integralClosure v.valuationSubring K) :=
     TauCeti.IsIntegralClosure.finite_of_injective (C' := integralClosure v.valuationSubring E)
       ((IsScalarTower.toAlgHom v.valuationSubring K E).comp
@@ -431,10 +428,11 @@ be the normalized extensions of `v` to `E`, each occurring once, with residue fi
 integral closure of the valuation ring of `v` in `E` is a finite module over it, then
 `∂_v(N_{E/F} x) = Σ_i N_{l_i/k}(∂_{w_i} x)` in `K_nᴹ(k)` for every `x ∈ K_{n+1}ᴹ(E)`.
 
-A family `w i` exists by `Valuation.exists_fin_hasExtension_surjective`. The finiteness holds for
-separable `E / F` (`Valuation.degreeMilnorResidue_transfer_eq_sum_of_isSeparable`), for complete `F`
-(`Valuation.degreeMilnorResidue_transfer_normalizedExtension`), and at the places of a function
-field. -/
+A family `w i` exists by
+`Valuation.exists_fin_hasExtension_surjective_and_existsUnique_valuationSubring_eq`. The finiteness
+holds for separable `E / F` (`Valuation.degreeMilnorResidue_transfer_eq_sum_of_isSeparable`), for
+complete `F` (`Valuation.degreeMilnorResidue_transfer_normalizedExtension`), and at the places of a
+function field. -/
 theorem degreeMilnorResidue_transfer_eq_sum
     [Module.Finite v.valuationSubring (integralClosure v.valuationSubring E)] {n : ℕ}
     (x : degree E (n + 1)) :
@@ -456,7 +454,8 @@ theorem degreeMilnorResidue_transfer_eq_sum_of_isSeparable [Algebra.IsSeparable 
     v.degreeMilnorResidue t ht n (transfer F E (n + 1) x) =
       ∑ i, transfer (ResidueField v.valuationSubring) (ResidueField (w i).valuationSubring) n
         ((w i).degreeMilnorResidue (s i) (hs i) n x) :=
-  have := finite_integralClosure_of_isSeparable v ht E
+  have := IsRankOneDiscrete.of_surjective (v.surjective_iff_exists_ord_eq_one.2 ⟨t, ht⟩)
+  have := IsIntegralClosure.finite v.valuationSubring F E (integralClosure v.valuationSubring E)
   degreeMilnorResidue_transfer_eq_sum v w hw t ht s hs x
 
 end Family
@@ -478,8 +477,8 @@ theorem degreeMilnorResidue_transfer (w : Valuation E ℤᵐ⁰) [v.HasExtension
       (integralClosure v.valuationSubring E)).toLinearEquiv
   have hw (A : ValuationSubring E) (hA : A.comap (algebraMap F E) = v.valuationSubring) :
       w.valuationSubring = A := by
-    have : v.HasExtension A.valuation := ⟨v.isEquiv_valuation_valuationSubring.trans
-      (ValuationSubring.hasExtension_valuation_of_comap_eq hA).val_isEquiv_comap⟩
+    have : v.HasExtension A.valuation := ⟨(isEquiv_iff_valuationSubring _ _).2 <| by
+      rw [valuationSubring_comap, ValuationSubring.valuationSubring_valuation, hA]⟩
     have : w.HasExtension A.valuation := .of_isIntegral_valuationSubring v w A.valuation
     rw [← HasExtension.comap_valuationSubring_eq w A.valuation,
       ValuationSubring.valuationSubring_valuation]
@@ -491,7 +490,8 @@ theorem degreeMilnorResidue_transfer (w : Valuation E ℤᵐ⁰) [v.HasExtension
 normalized discrete valuation `v`, with residue field `k`, and let `E / F` be any finite extension,
 with the normalized extension `w` of `v` and residue field `l`. Then
 `∂_v(N_{E/F} x) = N_{l/k}(∂_w x)` in `K_nᴹ(k)` for every `x ∈ K_{n+1}ᴹ(E)`. Neither `E / F` nor
-`l / k` needs to be separable. This is Corollary III.7.6.3 of Weibel's *K-book*. -/
+`l / k` needs to be separable. This is Proposition 7.4.1 of Gille–Szamuely; for `E / F` normal of
+prime degree it is Corollary III.7.6.3 of Weibel's *K-book*. -/
 theorem degreeMilnorResidue_transfer_normalizedExtension [FiniteDimensional F E]
     [IsAdicComplete (maximalIdeal v.valuationSubring) v.valuationSubring]
     (hv : Function.Surjective v) (t : Fˣ) (ht : v.ord (t : F) = 1) (s : Eˣ)

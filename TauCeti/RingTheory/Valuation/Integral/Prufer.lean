@@ -24,8 +24,10 @@ Let `O` be a valuation subring of a field `K` and `L / K` an algebraic extension
 that the integral closure `B` of `O` in `L` is a Prüfer domain, that is, its localization at every
 prime is a valuation ring, and that its maximal ideals correspond to the extensions of `O` to `L`,
 the extension at a maximal ideal `𝔪` being the localization `B_𝔪`. When `L / K` is finite there
-are at most `[L : K]` such extensions, so `B` has finitely many maximal ideals. No finiteness of
-`B` as an `O`-module is used or claimed: for a nondiscrete valuation it can fail.
+are at most `[L : K]` such extensions, so `B` has finitely many maximal ideals. None of this uses
+that `B` is a finite `O`-module, which can fail. If finiteness holds for the integral closure of `O`
+in an extension `M` of `L`, then it passes to the integral closure in `M` of each extension of `O`
+to `L`.
 
 The Prüfer property holds more generally for every `O`-algebra `A` that is an integrally closed
 domain whose fraction field `L` is algebraic over `K`; `A` itself need not be local, nor equal to
@@ -51,8 +53,8 @@ The bound on the number of maximal ideals is the bound `[L : K]` on the number o
 * `ValuationSubring.extensionEquivMaximalSpectrum`: the extensions of `O` to `L` correspond to
   the maximal ideals of the integral closure of `O` in `L`.
 * `ValuationSubring.finite_integralClosure_of_comap_eq`: if the integral closure of `O` in an
-  extension `M` of `L` is finite over `O`, then that of each extension `W` of `O` to `L` is finite
-  over `W`.
+  extension `M` of `L` is finite over `O`, then the integral closure in `M` of each extension `W`
+  of `O` to `L` is finite over `W`.
 * `ValuationSubring.finite_maximalSpectrum_integralClosure`,
   `ValuationSubring.card_maximalSpectrum_integralClosure_le_finrank`: for `L / K` finite, the
   integral closure has finitely many, indeed at most `[L : K]`, maximal ideals.

@@ -12,12 +12,10 @@ public import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
-import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Integral.Basic
 import TauCeti.RingTheory.Valuation.Surjective
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The normalized extension of a henselian discrete valuation to a finite extension
@@ -58,8 +56,6 @@ equivalent to the normalized extension to `K`, and the ramification indices mult
   `Valuation.eq_normalizedExtension_of_isEquiv`: uniqueness among surjective valuations of `E`.
 * `Valuation.moduleFinite_valuationSubring_normalizedExtension`: over a complete base the valuation
   ring of the normalized extension is a finite module over that of `v`.
-* `Valuation.exists_fin_hasExtension_surjective`: without the henselian hypothesis, `v` has finitely
-  many normalized extensions to `E`, one for each valuation ring of `E` over that of `v`.
 * `Valuation.normalizedExtension_self`: the normalized extension to `F` itself is `v`.
 * `Valuation.isEquiv_comap_normalizedExtension_of_isScalarTower`,
   `Valuation.hasExtension_normalizedExtension_of_isScalarTower`, and
@@ -80,32 +76,6 @@ open scoped WithZero
 
 namespace Valuation
 
-/-- **The normalized extensions of a discrete valuation.** A rank-one discrete valuation `v` of `F`
-has finitely many surjective `ℤᵐ⁰`-valued extensions to a finite extension `E` of `F`, one for each
-valuation subring of `E` over that of `v`. The valuation subring of `v` need not be
-henselian; if it is, there is exactly one extension, `Valuation.normalizedExtension`. -/
-theorem exists_fin_hasExtension_surjective {F Γ : Type*} [Field F]
-    [LinearOrderedCommGroupWithZero Γ] (v : Valuation F Γ) [v.IsRankOneDiscrete] (E : Type*)
-    [Field E] [Algebra F E] [FiniteDimensional F E] :
-    ∃ (m : ℕ) (w : Fin m → Valuation E ℤᵐ⁰),
-      (∀ i, v.HasExtension (w i)) ∧ (∀ i, Function.Surjective (w i)) ∧
-        ∀ A : ValuationSubring E, A.comap (algebraMap F E) = v.valuationSubring →
-          ∃! i, (w i).valuationSubring = A := by
-  let ι := {A : ValuationSubring E // A.comap (algebraMap F E) = v.valuationSubring}
-  have : Finite ι := (ValuationSubring.finite_setOf_comap_eq v.valuationSubring).to_subtype
-  have key (A : ι) : ∃ w : Valuation E ℤᵐ⁰, v.HasExtension w ∧ Function.Surjective w ∧
-      w.valuationSubring = A := by
-    have : v.HasExtension A.val.valuation := ⟨v.isEquiv_valuation_valuationSubring.trans
-      (ValuationSubring.hasExtension_valuation_of_comap_eq A.property).val_isEquiv_comap⟩
-    have := IsRankOneDiscrete.of_finite v A.val.valuation
-    exact ⟨A.val.valuation.discreteNormalization, ⟨(isEquiv_comap_discreteNormalization v _).symm⟩,
-      discreteNormalization_surjective _, by
-        rw [valuationSubring_discreteNormalization, ValuationSubring.valuationSubring_valuation]⟩
-  choose w hvw hw hwA using key
-  let e := (Finite.equivFin ι).symm
-  refine ⟨_, w ∘ e, fun i ↦ hvw _, fun i ↦ hw _, fun A hA ↦ ?_⟩
-  refine ⟨e.symm ⟨A, hA⟩, by simp [hwA], fun i hi ↦ ?_⟩
-  exact e.eq_symm_apply.2 (Subtype.ext ((hwA _).symm.trans hi))
 
 open IsLocalRing IsDedekindDomain
 
