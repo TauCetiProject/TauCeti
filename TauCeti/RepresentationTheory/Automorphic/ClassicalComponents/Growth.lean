@@ -53,6 +53,8 @@ invariant, and its component at `0` is `x`. But `f (1, -n) = 2 ^ n` is not bound
   its double cosets.
 * `TauCeti.HasPolynomialReduction.exists_finset_inf`: if the condition holds for a compact level,
   it holds for the intersection with every open level, for suitable representatives.
+* `TauCeti.HasPolynomialReduction.change_representatives`: the condition does not depend on the
+  representatives.
 * `TauCeti.HasPolynomialReduction.height_change`: the condition is unchanged when the height is
   replaced by a polynomially equivalent one.
 * `TauCeti.adelicSmoothFunctions.exists_forall_isBigO_of_forall_slice`: bounds for the components
@@ -186,19 +188,31 @@ theorem HasPolynomialReduction.exists_finset_inf [ContinuousConstSMul D D]
   rw [mul_inv_rev, mul_assoc]
   exact ⟨J.mul_mem (J.inv_mem (hFJ s hs)) hi, hsV⟩
 
+/-- **Polynomial reduction does not depend on the representatives.** If it holds for a finite family
+`t`, it holds at the same level for every family `t'` that meets the double coset of each `t i`. -/
+theorem HasPolynomialReduction.change_representatives [Finite ι]
+    (h : HasPolynomialReduction K Γ J t) {κ : Type*} {t' : κ → D}
+    (ht : ∀ i, ∃ k, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t' k * u = t i) :
+    HasPolynomialReduction K Γ J t' := by
+  obtain ⟨M, hM, C, h⟩ := h
+  choose k γ hγ u hu ht using ht
+  obtain ⟨A, hA, hmul⟩ :=
+    K.exists_forall_mem_mul_le (Set.finite_range fun i ↦ (γ i)⁻¹).isCompact
+  refine ⟨M, hM, A * C, fun p ↦ ?_⟩
+  obtain ⟨i, σ, hσ, hi, hle⟩ := h p
+  refine ⟨k i, (γ i)⁻¹ * σ, Γ.mul_mem (Γ.inv_mem (hγ i)) hσ, ?_, ?_⟩
+  · rw [← ht i] at hi
+    simpa [mul_assoc] using J.mul_mem (hu i) hi
+  · rw [mul_assoc, mul_assoc]
+    exact (hmul _ ⟨i, rfl⟩ (σ * p)).1.1.trans (mul_le_mul_of_nonneg_left hle hA.le)
+
 /-- Changing finitely many representatives within their double cosets preserves polynomial
 reduction. -/
 theorem HasPolynomialReduction.mul_mul [Finite ι] (h : HasPolynomialReduction K Γ J t)
     {γ : ι → G × D} (hγ : ∀ i, γ i ∈ Γ) {u : ι → D} (hu : ∀ i, u i ∈ J) :
-    HasPolynomialReduction K Γ J fun i ↦ (γ i).2 * t i * u i := by
-  obtain ⟨M, hM, C, h⟩ := h
-  obtain ⟨A, hA, hmul⟩ := K.exists_forall_mem_mul_le (Set.finite_range γ).isCompact
-  refine ⟨M, hM, A * C, fun p ↦ ?_⟩
-  obtain ⟨i, σ, hσ, hi, hle⟩ := h p
-  refine ⟨i, γ i * σ, Γ.mul_mem (hγ i) hσ, ?_, ?_⟩
-  · simpa [mul_assoc] using J.mul_mem (J.inv_mem (hu i)) hi
-  · rw [mul_assoc, mul_assoc]
-    exact (hmul _ ⟨i, rfl⟩ (σ * p)).1.1.trans (mul_le_mul_of_nonneg_left hle hA.le)
+    HasPolynomialReduction K Γ J fun i ↦ (γ i).2 * t i * u i :=
+  h.change_representatives fun i ↦
+    ⟨i, (γ i)⁻¹, Γ.inv_mem (hγ i), (u i)⁻¹, J.inv_mem (hu i), by simp [mul_assoc]⟩
 
 /-- **Polynomial reduction is unchanged under polynomial equivalence of heights.** -/
 theorem HasPolynomialReduction.height_change (h : HasPolynomialReduction K Γ J t)

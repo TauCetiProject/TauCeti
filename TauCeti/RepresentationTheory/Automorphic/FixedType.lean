@@ -82,6 +82,11 @@ theorem automorphicFormsOfType_le_automorphicForms {𝔞 : Ideal Z} :
     automorphicFormsOfType I Γ K h J 𝔞 σ ≤ automorphicForms I Γ K h := fun _ hf ↦
   mem_automorphicForms.2 (mem_automorphicFormsOfType.1 hf).1
 
+theorem automorphicFormsOfType_le_leftInvariantLevel {𝔞 : Ideal Z} :
+    automorphicFormsOfType I Γ K h J 𝔞 σ ≤ leftInvariantLevel I Γ J := fun _ hf ↦
+  have hf := mem_automorphicFormsOfType.1 hf
+  mem_leftInvariantLevel_iff.2 ⟨hf.1.left, hf.2.1⟩
+
 /-- Shrinking the level or the ideal, or replacing the type by one of which it is a quotient,
 enlarges the space of forms. -/
 theorem automorphicFormsOfType_anti {J' : Subgroup D} {𝔞 𝔞' : Ideal Z} {W' : Type*}

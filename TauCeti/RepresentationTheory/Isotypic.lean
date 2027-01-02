@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 public import TauCeti.RepresentationTheory.Admissible
+public import TauCeti.RepresentationTheory.Pi.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 public import TauCeti.RingTheory.SimpleModule.Isotypic
 import TauCeti.Algebra.Module.Cotrace.Basic
@@ -52,6 +53,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 * `Representation.asModuleEquiv_mem_isotypicComponent`: over a commutative ring, the sum of
   copies of `σ.asModule` lies in the sum of the images of all intertwiners from `σ`.
 * `Representation.mem_isotypicComponent_iff`: the two sums agree when `σ.asModule` is simple.
+* `Representation.mem_isotypicComponent_pi_iff`: the isotypic component of a finite product is
+  computed factor by factor.
 * `Representation.isotypicComponent_le_of_surjective`: the isotypic component of a quotient of `σ`
   is contained in that of `σ`.
 * `Representation.exists_ne_zero_of_isotypicComponent_eq_top`: a nontrivial representation that is
@@ -399,6 +402,25 @@ theorem isotypicComponent_directSum_eq_top (ι : Type*) :
     rw [← DirectSum.lof_eq_of k, ← IntertwiningMap.lof_apply (fun _ : ι ↦ σ)]
     exact apply_mem_isotypicComponent _ w
   | add x y hx hy => exact add_mem hx hy
+
+/-- **The isotypic component of a finite product**: a vector lies in the `σ`-isotypic component of
+a finite product of representations exactly when each of its components lies in that of the
+corresponding factor. Nothing is assumed about `σ`. -/
+@[simp]
+theorem mem_isotypicComponent_pi_iff {ι : Type*} [Finite ι] {U : ι → Type*}
+    [∀ i, AddCommMonoid (U i)] [∀ i, Module k (U i)] (τ : ∀ i, Representation k G (U i))
+    {u : ∀ i, U i} :
+    u ∈ (pi τ).isotypicComponent σ ↔ ∀ i, u i ∈ (τ i).isotypicComponent σ := by
+  classical
+  have := Fintype.ofFinite ι
+  let p (i : ι) : IntertwiningMap (pi τ) (τ i) :=
+    ⟨LinearMap.proj i, fun g ↦ LinearMap.ext fun x ↦ pi_apply τ g x i⟩
+  let s (i : ι) : IntertwiningMap (τ i) (pi τ) :=
+    ⟨LinearMap.single k U i, fun g ↦ LinearMap.ext fun x ↦ funext fun j ↦ by
+      simpa using (Pi.apply_single (fun j ↦ τ j g) (fun j ↦ map_zero _) i x j).symm⟩
+  refine ⟨fun h i ↦ (p i).map_mem_isotypicComponent σ h, fun h ↦ ?_⟩
+  rw [← Finset.univ_sum_single u]
+  exact Submodule.sum_mem _ fun i _ ↦ (s i).map_mem_isotypicComponent σ (h i)
 
 /-- Evaluation of `G`-equivariant maps `σ → ρ` at a vector `w`, which lands in the isotypic
 component `V(σ)`. -/
