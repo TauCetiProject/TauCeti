@@ -140,7 +140,7 @@ variable {x y : F.HolonomyGroupoid}
 transversal `ι₀` with `x.as = ι₀ z₀` based at an interior point `z₀`: an isotropy arrow is sent to
 its holonomy germ at `z₀`, from `ι₀` to itself. The isotropy product `g * h = h ≫ g` goes to the
 composite germ `hol(g) ∘ hol(h)`. It is injective
-(`TauCeti.Foliation.HolonomyGroupoid.injective_holonomyHom`) with range the holonomy group
+(`TauCeti.Foliation.HolonomyGroupoid.holonomyHom_injective`) with range the holonomy group
 (`TauCeti.Foliation.HolonomyGroupoid.range_holonomyHom`). -/
 noncomputable def holonomyHom (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as = ι₀ z₀)
     (hz₀ : J₀.IsInteriorPoint z₀) : Isotropy F.HolonomyGroupoid x →* (Germ.End (𝓝 z₀))ˣ :=
@@ -164,7 +164,7 @@ theorem germ_holonomyHom_mk (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as =
 
 /-- The holonomy homomorphism is injective: holonomy germs separate the isotropy arrows of the
 holonomy groupoid. -/
-theorem injective_holonomyHom (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as = ι₀ z₀)
+theorem holonomyHom_injective (hι₀ : F.IsTransversal J₀ 1 ι₀) (hx : x.as = ι₀ z₀)
     (hz₀ : J₀.IsInteriorPoint z₀) : Function.Injective (holonomyHom hι₀ hx hz₀) := by
   intro g h hgh
   induction g using Isotropy.induction_on with | hom f => ?_
@@ -197,7 +197,7 @@ the holonomy groupoid, with the product `g * h = h ≫ g`, is isomorphic to the 
 noncomputable def isotropyMulEquivHolonomyGroup (hι₀ : F.IsTransversal J₀ 1 ι₀)
     (hx : x.as = ι₀ z₀) (hz₀ : J₀.IsInteriorPoint z₀) :
     Isotropy F.HolonomyGroupoid x ≃* F.holonomyGroup hι₀ hz₀ :=
-  (MonoidHom.ofInjective (injective_holonomyHom hι₀ hx hz₀)).trans
+  (MonoidHom.ofInjective (holonomyHom_injective hι₀ hx hz₀)).trans
     (MulEquiv.subgroupCongr (range_holonomyHom hι₀ hx hz₀))
 
 /-- The isomorphism of the isotropy group with the holonomy group is the holonomy homomorphism. -/
