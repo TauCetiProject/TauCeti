@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
+import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
+import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 
 /-!
@@ -30,6 +32,8 @@ frontier is empty.
 * `TauCeti.SimplicialMesh.mem_lagrangeSubmoduleW1p_and_mem_w1p0Submodule_iff`: the zero-boundary
   Lagrange finite element functions in `W^{1,p}` are those whose value is almost everywhere a
   Lagrange function vanishing on the frontier.
+* `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0_zero`: in positive dimension, only the zero
+  function of degree `0` has zero boundary values.
 * `TauCeti.SimplicialMesh.finrank_lagrangeSubmoduleW1p0`: at positive degree and finite exponent,
   the dimension of the zero-boundary space is the number of nodes off the frontier.
 
@@ -43,7 +47,7 @@ frontier is empty.
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory Set TopologicalSpace
 open scoped ENNReal
 
 namespace TauCeti.SimplicialMesh
@@ -95,6 +99,29 @@ theorem mem_lagrangeSubmoduleW1p_and_mem_w1p0Submodule_iff (hp : p ≠ ∞)
   · rintro ⟨v, hv, h0, hu⟩
     rw [← (M.coe_lagrangeEquivW1p_eq_iff ⟨v, hv⟩ u).2 hu]
     exact ⟨Submodule.coe_mem _, M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp ⟨v, hv⟩ h0⟩
+
+/-- In positive dimension the only Lagrange function of degree `0` with zero boundary values is `0`,
+for every `1 ≤ p ≤ ∞`, because its gradient vanishes. In dimension `0` the frontier of the mesh
+region is empty, and the constants remain. -/
+@[simp]
+theorem lagrangeSubmoduleW1p0_zero [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
+    (hM : M.domainOpens = Ω) : M.lagrangeSubmoduleW1p0 0 Ω p = ⊥ := by
+  subst hM
+  refine (Submodule.eq_bot_iff _).2 fun u hu ↦ ?_
+  have hgrad : W1p.gradient (u : W1p volume M.domainOpens p) =ᵐ[volume.restrict M.domainOpens]
+      0 := M.ae_restrict_domainOpens_iff.2 fun i ↦ by
+    obtain ⟨q, hq, -, hq'⟩ :=
+      M.exists_cellPolynomial_ae_eq_value_gradient (M.mem_lagrangeSubmoduleW1p0_iff.1 hu) i
+    obtain ⟨c, rfl⟩ := (mem_polynomialsDegLE_zero_iff _).1 hq
+    exact hq'.trans (.of_forall fun x ↦ by simp)
+  -- In `W^{1,1}_0` a function with vanishing gradient is `0`.
+  have h₁ : W1p0.ofExponentLEL (Fact.out : 1 ≤ p) u = 0 := by
+    refine W1p0.eq_zero_of_gradient_eq_zero ENNReal.one_ne_top (Lp.ext ?_)
+    rw [W1p0.coe_ofExponentLEL, W1p.coeFn_gradient_ofExponentLE]
+    exact hgrad.trans (Lp.coeFn_zero _ _ _).symm
+  refine Subtype.ext (W1p.ofExponentLEL_injective (Fact.out : 1 ≤ p) ?_)
+  rw [W1p.ofExponentLEL_apply, ← W1p0.coe_ofExponentLEL, h₁]
+  simp
 
 /-- At positive degree and finite exponent, the dimension of the zero-boundary Lagrange
 space is the number of global nodes off the frontier of the mesh region. -/

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Analysis.Sobolev.Wkp.Compactness
@@ -30,6 +31,8 @@ that take place on it. No boundedness or boundary regularity of `Ω` is assumed.
   `W^{k+1,p}(Ω)`, a Banach space.
 * `TauCeti.Wkp.firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace`: the boundary condition
   `firstOrder k u ∈ W^{1,p}_0(Ω)` passes to weak limits in `W^{k+1,p}(Ω)`.
+* `TauCeti.Wkp.exists_firstOrder_eq_and_norm_le`: on a closed subspace of `W^{1,p}_0(Ω)` whose
+  functions lie in `W^{k+1,p}(Ω)`, the norm of `W^{k+1,p}(Ω)` is bounded by that of `W^{1,p}(Ω)`.
 * `TauCeti.Wkp.exists_pos_mul_norm_le_of_mem_w1p0Submodule_of_isCompactOperator`:
   **Peetre's argument**: if the value map `W^{2,p}(Ω) → Lᵖ(Ω)` is compact, an operator
   `T : W^{2,p}(Ω) → Y` with `‖u‖ ≤ D (‖T u‖ + ‖u‖_{Lᵖ})` that is injective on
@@ -101,6 +104,26 @@ theorem firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace {ι : Type*} {l : Fi
     (hu0.mono fun n hn ↦ ⟨u n, mem_firstOrderW1p0Submodule.2 hn, rfl⟩)
   rw [(toWeakSpace ℝ _).injective hweq] at hw
   exact mem_firstOrderW1p0Submodule.1 hw
+
+/-- On a closed subspace `V` of `W^{1,p}_0(Ω)`, for instance a finite-dimensional one, whose
+functions lie in `W^{k+1,p}(Ω)`, the norm of `W^{k+1,p}(Ω)`, and with it each seminorm
+(`TauCeti.Wkp.seminorm_le_norm`), is bounded by a constant times the norm of `W^{1,p}(Ω)`. This is
+the closed graph theorem (`ContinuousLinearMap.exists_norm_le_of_range_le_range`). -/
+theorem exists_firstOrder_eq_and_norm_le {k : ℕ} {V : Submodule ℝ (W1p0 mu U p)} [CompleteSpace V]
+    (hreg : ∀ u ∈ V, ∃ w : Wkp mu U p (k + 1), firstOrder k w = (u : W1p mu U p)) :
+    ∃ C, 0 ≤ C ∧ ∀ u ∈ V, ∃ w : Wkp mu U p (k + 1),
+      firstOrder k w = (u : W1p mu U p) ∧ ‖w‖ ≤ C * ‖u‖ := by
+  have hval {u : W1p0 mu U p} {w : Wkp mu U p (k + 1)} (h : firstOrder k w = (u : W1p mu U p)) :
+      valueL (k + 1) w = W1p0.valueL u := by
+    rw [valueL_apply, ← value_firstOrder, h, W1p0.valueL_apply]
+  obtain ⟨C, hC, hbound⟩ := ContinuousLinearMap.exists_norm_le_of_range_le_range (E := V)
+    (W1p0.valueL.comp V.subtypeL) (valueL (k + 1)) (valueL_injective (k + 1)) (by
+      rintro _ ⟨u, rfl⟩
+      obtain ⟨w, hw⟩ := hreg u u.property
+      exact ⟨w, hval hw⟩)
+  refine ⟨C, hC, fun u hu ↦ ?_⟩
+  obtain ⟨w, hw⟩ := hreg u hu
+  exact ⟨w, hw, hbound ⟨u, hu⟩ w (hval hw)⟩
 
 /-- **Peetre's argument on `W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`, from compactness.** If the value map
 `W^{2,p}(Ω) → Lᵖ(Ω)` is compact, an operator `T : W^{2,p}(Ω) → Y` into a normed space with

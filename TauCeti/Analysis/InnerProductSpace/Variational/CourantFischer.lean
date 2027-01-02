@@ -11,6 +11,7 @@ import Mathlib.Order.Interval.Set.Nat
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 import TauCeti.Analysis.InnerProductSpace.Variational.MinMax
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Codimension
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Courant–Fischer on the form domain of a compact form pair
@@ -25,7 +26,9 @@ dense range and a bounded Hermitian form `a` on `V` whose energy `q(u) = re a(u,
 When `L` has no `(n + 1)`-dimensional subspace the infimum is over the empty set and the value is
 the junk value `0` (`TauCeti.CompactFormPair.rayleighMinMax_eq_zero`). The Rayleigh quotient is
 bounded below by `-ω` on the nonzero `u ∈ V`, and above on every finite-dimensional `M`, because
-`j` is bounded below there; so the infimum and the suprema are genuine.
+`j` is bounded below there; so the infimum and the suprema are genuine. Equivalently, the min–max
+value is the infimum of the constants `C` with `q ≤ C ‖j ·‖²` on some `M ≤ L` of finite dimension at
+least `n + 1` (`TauCeti.CompactFormPair.rayleighMinMax_eq_sInf`).
 
 Only finitely many of the min–max values `rayleighMinMax ⊤ n`, for `n + 1` at most the
 dimension of `V`, lie below any given bound
@@ -240,6 +243,46 @@ theorem rayleighMinMax_eq_zero {L : Submodule 𝕜 V} {n : ℕ}
   have : IsEmpty {M : Submodule 𝕜 V // M ≤ L ∧ Module.finrank 𝕜 M = n + 1} :=
     ⟨fun M ↦ h M.val M.property.1 M.property.2⟩
   exact Real.iInf_of_isEmpty _
+
+variable (P) in
+/-- **The least-bound form of the min–max value.** The min–max value of `L` is the infimum of the
+constants `C` such that `q(v) ≤ C ‖j v‖²` on some submodule `M ≤ L` of finite dimension at least
+`n + 1`. If `L` has no such submodule both sides are the junk value `0`. -/
+theorem rayleighMinMax_eq_sInf (L : Submodule 𝕜 V) (n : ℕ) :
+    P.rayleighMinMax L n = sInf {C : ℝ | ∃ M ≤ L, n + 1 ≤ Module.finrank 𝕜 M ∧
+      ∀ v ∈ M, P.energy v ≤ C * ‖P.inclusion v‖ ^ 2} := by
+  -- A test space may be shrunk to dimension `n + 1`.
+  have hsub (M : Submodule 𝕜 V) (hM : n + 1 ≤ Module.finrank 𝕜 M) :
+      ∃ N ≤ M, Module.finrank 𝕜 N = n + 1 := by
+    have : FiniteDimensional 𝕜 M := Module.finite_of_finrank_pos (by omega)
+    obtain ⟨N, hNM, hN⟩ := Submodule.exists_le_rank_eq (M := M) (k := n + 1)
+      (by rw [← Module.finrank_eq_rank]; exact_mod_cast hM)
+    exact ⟨N, hNM, Module.finrank_eq_of_rank_eq hN⟩
+  by_cases hL : ∃ M ≤ L, Module.finrank 𝕜 M = n + 1
+  swap
+  · rw [rayleighMinMax_eq_zero fun M hML hM ↦ hL ⟨M, hML, hM⟩, eq_comm]
+    refine (congrArg sInf (Set.eq_empty_iff_forall_notMem.2 ?_)).trans Real.sInf_empty
+    rintro C ⟨M, hML, hM, -⟩
+    obtain ⟨N, hNM, hN⟩ := hsub M hM
+    exact hL ⟨N, hNM.trans hML, hN⟩
+  have hle : P.rayleighMinMax L n ∈ lowerBounds {C : ℝ | ∃ M ≤ L, n + 1 ≤ Module.finrank 𝕜 M ∧
+      ∀ v ∈ M, P.energy v ≤ C * ‖P.inclusion v‖ ^ 2} := by
+    rintro C ⟨M, hML, hM, hC⟩
+    obtain ⟨N, hNM, hN⟩ := hsub M hM
+    exact rayleighMinMax_le_of_forall_mem (hNM.trans hML) hN fun v hv ↦ hC v (hNM hv)
+  -- The supremum of the Rayleigh quotient over a test space is an admissible constant.
+  have hmem (M : Submodule 𝕜 V) (hM : Module.finrank 𝕜 M = n + 1) (v : V) (hv : v ∈ M) :
+      P.energy v ≤ (⨆ u : {u : V // u ∈ M ∧ u ≠ 0}, P.energy u / ‖P.inclusion u‖ ^ 2) *
+        ‖P.inclusion v‖ ^ 2 := by
+    have : FiniteDimensional 𝕜 M := Module.finite_of_finrank_pos (by omega)
+    rcases eq_or_ne v 0 with rfl | hv0
+    · simp [energy_def]
+    · exact (div_le_iff₀ (pow_pos (P.norm_inclusion_pos hv0) 2)).1 (rayleigh_le_iSup hv hv0)
+  obtain ⟨M₀, hM₀L, hM₀⟩ := hL
+  have : Nonempty {M : Submodule 𝕜 V // M ≤ L ∧ Module.finrank 𝕜 M = n + 1} :=
+    ⟨⟨M₀, hM₀L, hM₀⟩⟩
+  exact le_antisymm (le_csInf ⟨_, M₀, hM₀L, hM₀.ge, hmem M₀ hM₀⟩ hle)
+    (le_ciInf fun ⟨M, hML, hM⟩ ↦ csInf_le ⟨_, hle⟩ ⟨M, hML, hM.ge, hmem M hM⟩)
 
 /-- **Monotonicity in the subspace.** Enlarging `L` can only lower the min–max value, as long as
 the smaller subspace has an `(n + 1)`-dimensional submodule. -/
