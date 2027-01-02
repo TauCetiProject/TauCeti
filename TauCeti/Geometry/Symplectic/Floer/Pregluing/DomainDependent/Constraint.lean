@@ -198,11 +198,9 @@ private theorem eventually_finrank_ker_coprod_preglue_comp_sub
   have := hFv.finite_ker
   have hiv := Dv.index_eq_finrank_ker_coprod_sub_of_surjective ι hbv.2
   rw [hkv, finrank_bot] at hiv
-  filter_upwards [ω.eventually_isFredholm_and_index_floerSobolevOperator_preglue_of_eventually_eq
-    hqt (Ju := fun p ↦ J p.2) (Ksu := fun _ _ ↦ 0) (Ktu := fun p ↦ H p.2) hJ hH hJp hHp hx hxp hu
-    hv hux hdux hvx hdvx (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) hdv
-    (eventually_forall_lt_zero_comp_sub_eq hdv) (.of_forall fun _ _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (ω.memLp_floerJetCoeff_of_comp_eq_id hQu) hMv hFu hFv] with R ⟨hFR, hiR⟩ ι' hι'
+  filter_upwards [ω.eventually_isFredholm_and_index_floerSobolevOperator_preglue_comp_sub hqt hJ hH
+    hJp hHp hx hxp hu hv hux hdux hvx hdvx hdv (ω.memLp_floerJetCoeff_of_comp_eq_id hQu) hMv hFu
+    hFv] with R ⟨hFR, hiR⟩ ι' hι'
   have := hFR.finite_ker
   have := (hFR.coprod_of_finiteDimensional ι').finite_ker
   have hk := ContinuousLinearMap.finrank_ker_coprod_eq_index_add_of_surjective _ ι' hι'

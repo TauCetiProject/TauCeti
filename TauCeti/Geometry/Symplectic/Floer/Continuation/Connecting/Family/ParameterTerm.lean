@@ -145,15 +145,8 @@ private theorem fderiv_eq_coprod_applyToLpL (hO : IsOpen O) (hp₀ : p₀ ∈ O)
         simpa using hT (p₀ + s • μ) hs)
       (.of_forall fun z ↦ ((hdF z).hasLineDerivAt μ).sub_const _)
     rw [ContinuousLinearMap.coprod_comp_inr]
-    -- The data depend on the parameter only for `|s| ≤ |R|`.
-    have hM := ω.memLp_floerParameterDeriv (L := Icc (-|R|) |R| ×ˢ Icc 0 1)
-      (MeasurableSet.univ.prod measurableSet_Icc) (isCompact_Icc.prod isCompact_Icc)
-      (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ le_rfl)
-      (fun _ _ ↦ contDiffAt_const)
-      (fun z _ ↦ hH.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ le_rfl)
-      (fun _ _ ↦ hw.contDiffAt)
-      (fun _ hz hzL ↦ floerParameterDeriv_eq_zero_of_notMem_Icc hO hcyl hp₀ w
-        fun h ↦ hzL ⟨h, hz.2⟩) q
+    have hM := memLp_floerParameterDeriv_of_isCylindricalNearEnds (ω := ω) hO hcyl contDiffOn_const
+      hH hJ hp₀ hw q
     exact Lp.ext (h.trans (coeFn_applyToLpL hM μ).symm)
 
 /-- **The part of the Floer equation that depends on the parameter.** Let the data `(J_p, H_p)` be

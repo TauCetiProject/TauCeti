@@ -635,7 +635,7 @@ private theorem exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglu
       (hcyl p₀ hp₀) hH₀ (hHper p₀ hp₀) hJ₀ (hJper p₀ hp₀) hLm hLp hx₀ hnd₀ hx hnd hx₁ hnd₁ hq hqt
       hK₀ hJt hu hv hsu hku (T := |S|) (hT0 0) hdT (fun σ ↦ by
         filter_upwards [coeFn_applyToLpL (memLp_floerParameterDeriv_of_isCylindricalNearEnds hO hcyl
-          contDiffOn_const hH hJ hp₀ hv1 q) σ] with z hz h
+          contDiffOn_const (hH.of_le (by simp)) (hJ.of_le (by simp)) hp₀ hv1 q) σ] with z hz h
         rw [hz, floerParameterDeriv_eq_zero_of_notMem_Icc hO hcyl hp₀ v fun h' ↦ h.not_ge h'.1,
           zero_apply]) hbv hlu
   -- Near the pre-glued maps the truncated data and the original ones give the same equation.
