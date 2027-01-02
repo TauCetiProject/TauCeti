@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
@@ -102,6 +103,18 @@ theorem re_det_hermInv (X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
   conv_lhs => rw [← (isHermitian_iff_isSelfAdjoint.2 X.property).ofReal_re_det]
   rw [← RCLike.ofReal_inv, RCLike.ofReal_re]
 
+/-- On the cone, a power of the real determinant times a power of the real determinant of the
+inverse is a single power: `(det X) ^ b * (det X⁻¹) ^ a = (det X) ^ (b - a)`. -/
+private theorem ofReal_re_det_rpow_mul_ofReal_re_det_hermInv_rpow
+    {X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)} (hX : X ∈ posCone 𝕜 ι) (a b : ℝ) :
+    ENNReal.ofReal (RCLike.re (X : Matrix ι ι 𝕜).det ^ b) *
+        ENNReal.ofReal (RCLike.re (hermInv X : Matrix ι ι 𝕜).det ^ a) =
+      ENNReal.ofReal (RCLike.re (X : Matrix ι ι 𝕜).det ^ (b - a)) := by
+  have hd : 0 < RCLike.re (X : Matrix ι ι 𝕜).det :=
+    (RCLike.pos_iff.1 ((mem_posCone X).1 hX).det_pos).1
+  rw [← ENNReal.ofReal_mul (by positivity), re_det_hermInv, Real.inv_rpow hd.le,
+    ← Real.rpow_neg hd.le, ← Real.rpow_add hd, ← sub_eq_add_neg]
+
 end Algebra
 
 section Analysis
@@ -112,18 +125,8 @@ variable {m : ℕ}
 inverse is `(det X)⁻¹ • adjugate X` everywhere. -/
 @[fun_prop]
 theorem measurable_hermInv [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
-    Measurable (hermInv (𝕜 := 𝕜) (ι := Fin m)) := by
-  have hdet : Measurable fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
-      (X : Matrix (Fin m) (Fin m) 𝕜).det :=
-    continuous_subtypeVal.matrix_det.measurable
-  have hadj : Measurable fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
-      (X : Matrix (Fin m) (Fin m) 𝕜).adjugate :=
-    continuous_subtypeVal.matrix_adjugate.measurable
-  have hcoe : Measurable fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
-      (hermInv X : Matrix (Fin m) (Fin m) 𝕜) := by
-    simp only [coe_hermInv, inv_def, Ring.inverse_eq_inv']
-    exact hdet.inv.smul hadj
-  exact hcoe.subtype_mk
+    Measurable (hermInv (𝕜 := 𝕜) (ι := Fin m)) :=
+  (measurable_matrix_inv.comp measurable_subtypeVal).subtype_mk
 
 open scoped Matrix.Norms.Frobenius in
 /-- The derivative of inversion at an invertible self-adjoint matrix `X` is
@@ -163,6 +166,13 @@ theorem hasFDerivAt_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin 
     refine selfAdjoint.mem_iff.2 ?_
     rw [star_neg, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_mul, hXinv, hH,
       Matrix.mul_assoc]
+  -- The left side is `π (-(X⁻¹ * H * X⁻¹))` only definitionally, so `.trans` closes it by
+  -- unification rather than by rewriting with `ContinuousLinearMap.comp_apply`, which does not
+  -- fire: `ι` is a continuous linear map for the plain matrix instances
+  -- (`instTopologicalSpaceMatrix`, `Matrix.addCommMonoid`, `Matrix.module`), while
+  -- `ContinuousLinearMap.mulLeftRight` in `hambient` forces the Frobenius normed ones. The two
+  -- agree definitionally but not syntactically, so the composite is not type-correct at the
+  -- reducibility a rewrite uses.
   refine Subtype.ext ((congrArg Subtype.val (hπ ⟨_, hself⟩)).trans ?_)
   simp only [neg_apply, LinearMap.coe_toContinuousLinearMap', NegMemClass.coe_neg,
     coe_selfAdjointConjugate_apply, hXinv]
@@ -185,8 +195,10 @@ theorem abs_det_fderiv_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (F
   rw [fderiv_hermInv hX, ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_neg,
     LinearMap.coe_toContinuousLinearMap,
     ← neg_one_smul ℝ (selfAdjointConjugate ℝ (X : Matrix (Fin m) (Fin m) 𝕜)⁻¹),
-    LinearMap.det_smul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-    abs_det_selfAdjointConjugate, ← norm_det_rpow_two_mul_dimDivRank, det_nonsing_inv,
+    LinearMap.det_smul]
+  -- The sign `(-1) ^ finrank` has absolute value one.
+  simp only [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+  rw [abs_det_selfAdjointConjugate, ← norm_det_rpow_two_mul_dimDivRank, det_nonsing_inv,
     Ring.inverse_eq_inv', norm_inv, Real.inv_rpow (norm_nonneg _), Real.rpow_neg (norm_nonneg _)]
 
 /-! ### The change of variables -/
@@ -223,9 +235,9 @@ theorem lintegral_posCone_comp_hermInv
       ‖(X : Matrix (Fin m) (Fin m) 𝕜).det‖ = RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det := by
     conv_lhs => rw [← (isHermitian_iff_isSelfAdjoint.2 X.property).ofReal_re_det]
     exact RCLike.norm_of_nonneg hd.le
-  rw [abs_det_fderiv_hermInv (hne X hX), ← mul_assoc, ← ENNReal.ofReal_mul (by positivity),
-    re_det_hermInv, Real.inv_rpow hd.le, ← Real.rpow_neg hd.le, neg_neg, hnorm,
-    ← Real.rpow_add hd, neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one, one_mul]
+  rw [abs_det_fderiv_hermInv (hne X hX), hnorm, ← mul_assoc,
+    ofReal_re_det_rpow_mul_ofReal_re_det_hermInv_rpow hX, sub_self, Real.rpow_zero,
+    ENNReal.ofReal_one, one_mul]
 
 /-- **Inversion on the cone in measure form.** The image under `X ↦ X⁻¹` of an additive Haar
 measure restricted to the cone of positive definite matrices is the same restriction weighted by
@@ -254,12 +266,8 @@ theorem map_hermInv_invMeasure : (invMeasure 𝕜 m).map hermInv = invMeasure �
     rw [hermInv_hermInv ((mem_posCone X).1 hX).det_pos.ne']] at h
   rw [h]
   refine setLIntegral_congr_fun hP fun X hX ↦ ?_
-  have hd : 0 < RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det :=
-    (RCLike.pos_iff.1 ((mem_posCone X).1 hX).det_pos).1
-  rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), re_det_hermInv, Real.inv_rpow hd.le,
-    ← Real.rpow_neg hd.le, neg_neg, ← Real.rpow_add hd]
-  congr 3
-  ring
+  rw [← mul_assoc, ofReal_re_det_rpow_mul_ofReal_re_det_hermInv_rpow hX, neg_sub_neg,
+    two_mul, sub_add_cancel_right]
 
 end Analysis
 
