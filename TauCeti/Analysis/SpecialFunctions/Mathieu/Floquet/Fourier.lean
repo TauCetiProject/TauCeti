@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 public import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
 import TauCeti.Analysis.SpecialFunctions.Mathieu.FourierSeries
-import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 
 /-!
 # Fourier series of Floquet solutions of Mathieu's equation
