@@ -139,10 +139,8 @@ theorem restrict_Iic_stieltjesMeasureIic (f : ι → F) (t : ι) :
   · rw [stieltjesMeasureIic_of_not_boundedVariationOn h, restrict_zero]
   rw [stieltjesMeasureIic_of_boundedVariationOn h]
   -- the stopped function is constant from `t` on
-  have h_rightLim {x : ι} (hx : t ≤ x) : (fun s ↦ f (min s t)).rightLim x = f t := by
-    refine (ContinuousWithinAt.rightLim_eq ?_).trans (by rw [min_eq_right hx])
-    exact continuousWithinAt_const.congr (fun y hy ↦ by rw [min_eq_right (hx.trans hy)])
-      (by rw [min_eq_right hx])
+  have h_rightLim {x : ι} (hx : t ≤ x) : (fun s ↦ f (min s t)).rightLim x = f t :=
+    (continuousWithinAt_Ici_comp_min_const f hx).rightLim_eq.trans (by rw [min_eq_right hx])
   refine ext_of_Ioc (fun a b hab ↦ ?_) ?_
   · rw [restrict_apply _ measurableSet_Iic measurableSet_Ioc, Ioc_inter_Iic,
       h.stieltjesMeasure_Ioc hab]
@@ -174,11 +172,8 @@ theorem variation_stieltjesMeasureIic_Ioc_le_eVariationOn (f : ι → F) (a t : 
   swap
   · simp [stieltjesMeasureIic_of_not_boundedVariationOn h]
   rw [stieltjesMeasureIic_of_boundedVariationOn h]
-  -- the stopped function is constant from `t` on, hence right-continuous at `t`
-  have h_rc : ContinuousWithinAt (fun s ↦ f (min s t)) (Ici t) t :=
-    continuousWithinAt_const.congr (fun y hy ↦ by rw [min_eq_right (mem_Ici.1 hy)])
-      (by rw [min_self])
-  refine (h.variation_stieltjesMeasure_Ioc_le_eVariationOn h_rc).trans_eq ?_
+  refine (h.variation_stieltjesMeasure_Ioc_le_eVariationOn
+    (continuousWithinAt_Ici_comp_min_const f le_rfl)).trans_eq ?_
   rw [eVariationOn.comp_min_Icc, min_eq_left hat, min_self]
 
 /-- A function which is almost everywhere strongly measurable for the variation of the Stieltjes

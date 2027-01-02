@@ -8,11 +8,11 @@ module
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Integral
 public import TauCeti.Probability.Process.IntegrableVariation
 public import TauCeti.Probability.Process.LeftLimProcess
-import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Stieltjes.VectorMeasure
 import TauCeti.Probability.Process.StoppedValue.Basic
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -284,12 +284,8 @@ theorem _root_.LocallyBoundedVariationOn.stieltjesMeasureIic_singleton_eq_sub_le
   rcases eq_or_ne t ⊥ with rfl | ht
   · simp
   have hg := hA.boundedVariationOn_comp_min_of_Iic
-  -- the stopped path is constant from `t` on
-  have h_right : (fun s ↦ A (min s t) ω).rightLim t = A t ω := by
-    have h : ContinuousWithinAt (fun s ↦ A (min s t) ω) (Ici t) t :=
-      continuousWithinAt_const.congr (fun y hy ↦ by rw [min_eq_right (mem_Ici.1 hy)])
-        (by rw [min_self])
-    rw [h.rightLim_eq, min_self]
+  have h_right : (fun s ↦ A (min s t) ω).rightLim t = A t ω :=
+    (continuousWithinAt_Ici_comp_min_const (A · ω) le_rfl).rightLim_eq.trans (by rw [min_self])
   rw [stieltjesMeasureIic_of_boundedVariationOn hg]
   by_cases hcov : ∃ s, s ⋖ t
   · obtain ⟨s, hs⟩ := hcov
@@ -495,24 +491,28 @@ theorem _root_.LocallyBoundedVariationOn.stieltjesIntegralProcess_sub_leftLimPro
     (hV : (stieltjesMeasureIic (A · ω) t).Integrable (V · ω)) :
     stieltjesIntegralProcess B V A t ω - leftLimProcess (stieltjesIntegralProcess B V A) t ω =
       B (V t ω) (A t ω - leftLimProcess A t ω) := by
-  rcases eq_or_ne t ⊥ with rfl | ht
-  · simp
-  set ρ := (stieltjesMeasureIic (A · ω) t).withDensity (V · ω) B with hρ
-  -- up to `t`, the integral is the distribution function of `ρ`
-  have hIic (s : ι) (hs : s ≤ t) : stieltjesIntegralProcess B V A s ω = ρ (Iic s) := by
-    have h := hA.boundedVariationOn_comp_min_of_Iic.locallyBoundedVariationOn
-      |>.stieltjesIntegral_eq_withDensity_Iic (B := B) (v := (V · ω)) (T := t) hA_rc
-        (by rwa [stieltjesMeasureIic_comp_min (A · ω), min_self]) hs
-    rwa [stieltjesIntegral_comp_min B (V · ω) (A · ω), min_eq_left hs,
-      stieltjesMeasureIic_comp_min (A · ω), min_self] at h
-  have hleft : leftLimProcess (stieltjesIntegralProcess B V A) t ω = ρ (Iio t) :=
-    leftLimProcess_eq_of_tendsto (by simpa using ht)
-      ((ρ.tendsto_apply_Iic_coe_Iio_atTop t).congr fun s ↦ (hIic s s.property.le).symm)
-  have hjump : ρ {t} = B (V t ω) (A t ω - leftLimProcess A t ω) := by
-    rw [hρ, VectorMeasure.withDensity_apply hV, VectorMeasure.integral_singleton,
-      LocallyBoundedVariationOn.stieltjesMeasureIic_singleton_eq_sub_leftLimProcess hA]
-  rw [hIic t le_rfl, hleft, ← VectorMeasure.of_sdiff measurableSet_Iio measurableSet_Iic
-    Iio_subset_Iic_self, Iic_sdiff_Iio_same, hjump]
+  set f : ι → F := fun s ↦ A (min s t) ω with hf_def
+  have hf : LocallyBoundedVariationOn f univ :=
+    hA.boundedVariationOn_comp_min_of_Iic.locallyBoundedVariationOn
+  -- the path of `A` stopped at `t` has the same measure up to `t`
+  have hfμ : stieltjesMeasureIic f t = stieltjesMeasureIic (A · ω) t := by
+    rw [hf_def, stieltjesMeasureIic_comp_min (A · ω), min_self]
+  have hv (s : ι) : (stieltjesMeasureIic f s).Integrable (V · ω) := by
+    have h := hf.integrable_stieltjesMeasureIic_of_le hA_rc (min_le_right s t) (by rwa [hfμ])
+    rwa [hf_def, stieltjesMeasureIic_comp_min (A · ω), min_assoc, min_self,
+      ← stieltjesMeasureIic_comp_min (A · ω)] at h
+  -- up to `t`, the integral process is the integral against the stopped path
+  let J : ι → Ω → G := fun s _ ↦ stieltjesIntegral B (V · ω) f s
+  have hIJ (s : ι) (hs : s ≤ t) : stieltjesIntegralProcess B V A s ω = J s ω := by
+    rw [stieltjesIntegralProcess_apply]
+    exact ((stieltjesIntegral_comp_min B (V · ω) (A · ω) t s).trans (by rw [min_eq_left hs])).symm
+  have hJ_bv : LocallyBoundedVariationOn (J · ω) (Iic t) := fun a b _ _ ↦
+    (hf.locallyBoundedVariationOn_stieltjesIntegral hA_rc hv a b (mem_univ _)
+      (mem_univ _)).mono (inter_subset_inter_left _ (subset_univ _))
+  rw [hIJ t le_rfl, leftLimProcess_congr (Y := J) (ω' := ω) hIJ,
+    ← hJ_bv.stieltjesMeasureIic_singleton_eq_sub_leftLimProcess,
+    hf.stieltjesMeasureIic_stieltjesIntegral hA_rc (hv t), hfμ, VectorMeasure.withDensity_apply hV,
+    VectorMeasure.integral_singleton, hA.stieltjesMeasureIic_singleton_eq_sub_leftLimProcess]
 
 /-- **Jumps of the Stieltjes integral process**: when `G` is complete, `A` has finite variation and
 `V` is integrable against `dA`, the jump of `∫ B (V, dA)` at `t` is `B (V t) (ΔA t)`, where the jump

@@ -9,8 +9,6 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 import Mathlib.Order.SuccPred.IntervalSucc
-import Mathlib.Topology.Order.AtTopBotIxx
-import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.SequentialLimit
 
 /-!
@@ -27,8 +25,7 @@ carries no information; `ν (Iio a)` is the left limit of the distribution funct
 
 The one-sided limits are proved for a first-countable topology with closed principal rays (for
 instance a first-countable order topology) whose open sets are measurable; the limits from the left
-only need the rays `Iic x` to be closed. The limit along the type `Iio a` needs an order topology
-instead of closed rays. They need no assumption on the variation of `ν`: countable
+only need the rays `Iic x` to be closed. They need no assumption on the variation of `ν`: countable
 additivity along monotone sequences is enough.
 
 ## Main results
@@ -37,8 +34,6 @@ additivity along monotone sequences is enough.
   right-continuous.
 * `MeasureTheory.VectorMeasure.tendsto_apply_Iic_nhdsLT`: it tends to `ν (Iio a)` along
   `𝓝[<] a`.
-* `MeasureTheory.VectorMeasure.tendsto_apply_Iic_coe_Iio_atTop`: it tends to `ν (Iio a)` along the
-  times before `a`, also when `a` is isolated from the left.
 * `MeasureTheory.VectorMeasure.tendsto_apply_Ioc_nhdsLT`: `ν (x, a]` tends to `ν {a}` as `x`
   increases to `a`.
 * `MeasureTheory.VectorMeasure.eVariationOn_Icc_le_variation_Ioc`: a function whose increments on
@@ -99,20 +94,6 @@ theorem tendsto_apply_Ioc_nhdsLT [FirstCountableTopology α] [ContinuousSub M]
       (mem_iInter.1 hx 0).2.antisymm (le_of_tendsto' hu_lim fun n ↦ (mem_iInter.1 hx n).1.le)⟩
   rw [← hI]
   exact tendsto_vectorMeasure_iInter_atTop_nat (hu.Ioc antitone_const) fun _ ↦ measurableSet_Ioc
-
-omit [ClosedIicTopology α] in
-/-- The distribution function `x ↦ ν (Iic x)` of a vector measure tends to `ν (Iio a)` as `x`
-increases along the type `Iio a` of times before `a`. When `a` has a predecessor, the limit is
-reached at that predecessor, whereas the limit along `𝓝[<] a` of `tendsto_apply_Iic_nhdsLT` carries
-no information. -/
-theorem tendsto_apply_Iic_coe_Iio_atTop [OrderTopology α] [FirstCountableTopology α] {M : Type*}
-    [AddCommMonoid M] [TopologicalSpace M] [T2Space M] (ν : VectorMeasure α M) (a : α) :
-    Tendsto (fun x : Iio a ↦ ν (Iic x.val)) atTop (𝓝 (ν (Iio a))) := by
-  by_cases hcov : ∃ b, b ⋖ a
-  · obtain ⟨b, hb⟩ := hcov
-    rw [congrArg ν hb.Iio_eq]
-    exact hb.tendsto_coe_Iio_atTop fun x ↦ ν (Iic x)
-  · exact (tendsto_comp_coe_Iio_atTop (not_exists.1 hcov)).2 (tendsto_apply_Iic_nhdsLT ν a)
 
 variable [ClosedIciTopology α]
 

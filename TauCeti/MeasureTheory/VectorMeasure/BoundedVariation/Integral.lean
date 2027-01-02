@@ -542,8 +542,7 @@ theorem _root_.TauCeti.eVariationOn_stieltjesIntegral_univ_le_mul_eVariationOn
       have ht := eNorm_stieltjesIntegral_le_mul_eVariationOn (B := B) (f := f) (t := t)
         fun s hs ↦ hC s hs.1
       rwa [h0, zero_mul, nonpos_iff_eq_zero, eNorm_eq_zero] at ht
-    rw [h, eVariationOn.constant_on
-      (subsingleton_singleton.anti (image_subset_iff.2 fun _ _ ↦ rfl))]
+    rw [h, eVariationOn.const]
     exact zero_le
   · -- the total variation of `f` is infinite
     have htop : eVariationOn f univ = ∞ :=
