@@ -9,7 +9,6 @@ public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Neville
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Modulus
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Quadratic
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 
 /-!
 # Complex conjugation of the Jacobian elliptic functions
@@ -26,11 +25,10 @@ since `θ_c` is nonzero there and `sc = θ_s / θ_c` is real.
 
 ## Main results
 
-* `TauCeti.nevilleTheta_conj`, `TauCeti.jacobiGlaisherTau_conj` give the conjugation laws for
-  Neville's theta functions and the elliptic functions.
 * `TauCeti.jacobiGlaisherTau_conj_of_thetaModulus_sq_eq`: the functions `pq(·|τ)` commute with
   conjugation if `k²` is real.
-* `TauCeti.nevilleTheta_n_ofReal_ne_zero`: `θ_n(·|τ)` has no real zero if `k²` is real.
+* `TauCeti.nevilleTheta_n_ofReal_ne_zero`: `θ_n(·|τ)` has no real zero if `k²` is real and
+  `0 < τ.im`.
 
 ## References
 
@@ -45,28 +43,6 @@ open scoped ComplexConjugate
 
 namespace TauCeti
 
-/-- `θ_p(conj u|-conj τ) = conj (θ_p(u|τ))` for Neville's theta functions. -/
-theorem nevilleTheta_conj (p : JacobiLetter) (τ u : ℂ) :
-    nevilleTheta p (-conj τ) (conj u) = conj (nevilleTheta p τ u) := by
-  have h2 := jacobiThetaTwo_conj 0 τ
-  have h3 := jacobiThetaThree_conj 0 τ
-  have h4 := jacobiThetaFour_conj 0 τ
-  rw [map_zero] at h2 h3 h4
-  have hu : conj u / conj (jacobiThetaThree 0 τ) ^ 2 = conj (u / jacobiThetaThree 0 τ ^ 2) := by
-    simp
-  cases p
-  · rw [nevilleTheta_s, nevilleTheta_s, deriv_jacobiThetaOne_zero, deriv_jacobiThetaOne_zero, h2,
-      h3, h4, hu, jacobiThetaOne_conj]
-    simp only [map_div₀, map_mul, map_pow]
-  · rw [nevilleTheta_c, nevilleTheta_c, h2, h3, hu, jacobiThetaTwo_conj, map_div₀]
-  · rw [nevilleTheta_d, nevilleTheta_d, h3, hu, jacobiThetaThree_conj, map_div₀]
-  · rw [nevilleTheta_n, nevilleTheta_n, h3, h4, hu, jacobiThetaFour_conj, map_div₀]
-
-/-- `pq(conj u|-conj τ) = conj (pq(u|τ))` for the Jacobian elliptic functions. -/
-theorem jacobiGlaisherTau_conj (p q : JacobiLetter) (τ u : ℂ) :
-    jacobiGlaisherTau p q (-conj τ) (conj u) = conj (jacobiGlaisherTau p q τ u) := by
-  rw [jacobiGlaisherTau_def, jacobiGlaisherTau_def, nevilleTheta_conj, nevilleTheta_conj, map_div₀]
-
 /-- If the square `m` of the modulus of `τ` is real, then the Jacobian elliptic functions `pq(·|τ)`
 commute with complex conjugation. In particular they are real on the real line. -/
 theorem jacobiGlaisherTau_conj_of_thetaModulus_sq_eq {τ : ℂ} {m : ℝ}
@@ -77,7 +53,7 @@ theorem jacobiGlaisherTau_conj_of_thetaModulus_sq_eq {τ : ℂ} {m : ℝ}
   have hτ' : 0 < (-conj τ).im := by simpa using hτ
   rw [← jacobiGlaisherTau_conj, jacobiGlaisherTau_eq_of_modularLambda_eq hτ hτ']
   rw [ModularForm.modularLambda_eq_thetaModulus_sq hτ,
-    ModularForm.modularLambda_eq_thetaModulus_sq hτ', thetaModulus_neg_conj,
+    ModularForm.modularLambda_eq_thetaModulus_sq hτ', Complex.thetaModulus_neg_conj,
     ← map_pow, hm, conj_ofReal]
 
 /-- Let `0 < τ.im`, and let the square `m` of the modulus of `τ` be real. Then `θ_n(·|τ)` has no

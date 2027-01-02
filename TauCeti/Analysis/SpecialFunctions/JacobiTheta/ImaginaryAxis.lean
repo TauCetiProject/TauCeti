@@ -215,6 +215,12 @@ theorem _root_.Real.thetaComplModulus_I_mul_re_lt_one (t : ℝ) :
   rw [← Real.thetaModulus_I_mul_inv]
   exact Real.thetaModulus_I_mul_re_lt_one _
 
+/-- The square of the real part of `k′(it)` is less than one for every real `t`. -/
+theorem _root_.Real.thetaComplModulus_I_mul_re_sq_lt_one (t : ℝ) :
+    (thetaComplModulus (I * t)).re ^ 2 < 1 := by
+  rw [← Real.thetaModulus_I_mul_inv]
+  exact Real.thetaModulus_I_mul_re_sq_lt_one _
+
 /-- `k′(it) = √(1 - k(it)²)` for `t > 0`. -/
 theorem thetaComplModulus_I_mul_re_eq_sqrt {t : ℝ} (ht : 0 < t) :
     (thetaComplModulus (I * t)).re = √(1 - (thetaModulus (I * t)).re ^ 2) := by

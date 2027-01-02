@@ -43,7 +43,7 @@ at `u = 0`.
 * `TauCeti.jacobiSnTau_ofReal`, `TauCeti.jacobiCnTau_ofReal`, `TauCeti.jacobiDnTau_ofReal`,
   `TauCeti.jacobiEpsilonTau_ofReal`: the four equations above.
 * `TauCeti.jacobiSnTau_imaginaryAxis_ofReal`, `TauCeti.jacobiCnTau_imaginaryAxis_ofReal`,
-  `TauCeti.jacobiDnTau_imaginaryAxis_ofReal`, `TauCeti.jacobiEpsilonTau_imaginaryAxis_ofReal`:
+  `TauCeti.jacobiDnTau_imaginaryAxis_ofReal`, `Real.jacobiEpsilonTau_imaginaryAxis_ofReal`:
   the case `τ = it`.
 * `TauCeti.jacobiK_I_mul`, `TauCeti.jacobiETau_I_mul`: `K(it) = K(k)` and `E(it) = E(k)`.
 
@@ -159,7 +159,7 @@ theorem jacobiDnTau_imaginaryAxis_ofReal {t : ℝ} (ht : 0 < t) (u : ℝ) :
     (Real.thetaModulus_I_mul_re_sq_lt_one t) u
 
 /-- `ℰ(u|it) = E(am(u, k), k)` for real `t` and `u`, with the modulus `k = thetaModulus (it)`. -/
-theorem jacobiEpsilonTau_imaginaryAxis_ofReal (t u : ℝ) :
+theorem _root_.Real.jacobiEpsilonTau_imaginaryAxis_ofReal (t u : ℝ) :
     jacobiEpsilonTau (I * t) u =
       Real.legendreE (Real.jacobiAm (thetaModulus (I * t)).re u) (thetaModulus (I * t)).re :=
   jacobiEpsilonTau_ofReal (thetaModulus_I_mul_sq t) (Real.thetaModulus_I_mul_re_sq_lt_one t) u
@@ -174,7 +174,7 @@ theorem jacobiK_I_mul {t : ℝ} (ht : 0 < t) :
 functions is Legendre's complete integral at the modulus `k = thetaModulus (it)`. -/
 theorem jacobiETau_I_mul {t : ℝ} (ht : 0 < t) :
     jacobiETau (I * t) = Real.legendreEc (thetaModulus (I * t)).re := by
-  rw [jacobiETau_def, jacobiK_I_mul ht, jacobiEpsilonTau_imaginaryAxis_ofReal,
+  rw [jacobiETau_def, jacobiK_I_mul ht, _root_.Real.jacobiEpsilonTau_imaginaryAxis_ofReal,
     Real.jacobiAm_legendreK (Real.thetaModulus_I_mul_re_sq_lt_one t), Real.legendreEc_def]
 
 end TauCeti
