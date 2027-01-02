@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative
 import TauCeti.Geometry.Lie.Subgroup.Conjugate
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CoulombGauge
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SliceQuotient
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SobolevCoefficient
@@ -47,6 +46,10 @@ stabilizer is contained in the stabilizer `Z` of `A₀`. If it has the type of `
 
 ## Main results
 
+* `TauCeti.AssociatedBundle.exists_mem_nhds_forall_eq_of_mk_eq_mk`: near a smooth flat connection,
+  the Coulomb slice meets every class of its stabilizer type at most once.
+* `TauCeti.AssociatedBundle.exists_contDiffAt_forall_sobolevGaugeExp_eq`: so gauge fixing
+  `Θ + a ↦ exp(ξ(a)) · (Θ + a)` is constant on the classes of that stabilizer type.
 * `TauCeti.AssociatedBundle.sobolevExteriorCovDerivCLM_apply_eq_zero_of_hasMFDerivAt`: tangent
   vectors of families of weakly flat connections are closed.
 * `TauCeti.AssociatedBundle.exists_sobolevCovariantDerivativeCLM_eq_sub_of_hasMFDerivAt`: the
@@ -314,7 +317,7 @@ private theorem exists_mem_nhds_forall_eq_of_mk_eq [CompactSpace G] [Preconnecte
 
 /-- **The Coulomb slice at a smooth flat connection meets every class of its stabilizer type at most
 once**, near the connection. -/
-private theorem exists_mem_nhds_forall_eq_of_mk_eq_mk [CompactSpace G] [PreconnectedSpace M]
+theorem exists_mem_nhds_forall_eq_of_mk_eq_mk [CompactSpace G] [PreconnectedSpace M]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -375,8 +378,8 @@ private theorem exists_mem_nhds_forall_eq_of_eventually {E F Y Q T : Type*} [Top
   rw [Set.mem_ofPred_eq, hb'] at ha'
   rw [hb, hb', hinj b b' ha ha' (by rw [hba, hτ]) (by rw [hba, hba', hc])]
 
-/-- `exists_differentiableAt_forall_sobolevGaugeExp_eq` for a base with a Riemannian metric. -/
-private theorem exists_differentiableAt_forall_sobolevGaugeExp_eq_of_riemannianBundle
+/-- `exists_contDiffAt_forall_sobolevGaugeExp_eq` for a base with a Riemannian metric. -/
+private theorem exists_contDiffAt_forall_sobolevGaugeExp_eq_of_riemannianBundle
     [CompactSpace G] [PreconnectedSpace M]
     [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
     [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
@@ -388,7 +391,7 @@ private theorem exists_differentiableAt_forall_sobolevGaugeExp_eq_of_riemannianB
     letI e := (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
       (oneFormAction I₀ IG P (AdjointModule IG G)) hs
     ∃ ξ : B.sobolevSpace s → A.sobolevSpace (s + 1),
-      ξ a₀.val = 0 ∧ DifferentiableAt ℝ ξ a₀.val ∧ ∃ W ∈ 𝓝 a₀.val,
+      ξ a₀.val = 0 ∧ ContDiffAt ℝ ω ξ a₀.val ∧ ∃ W ∈ 𝓝 a₀.val,
         ∀ a a' : weaklyFlatConnections hβ hΘ A B C hs ht, a.val ∈ W → a'.val ∈ W →
           sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀ (Quotient.mk'' a) =
             sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀ (Quotient.mk'' a₀) →
@@ -397,7 +400,7 @@ private theorem exists_differentiableAt_forall_sobolevGaugeExp_eq_of_riemannianB
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   obtain ⟨U, hU, h⟩ := exists_mem_nhds_forall_eq_of_mk_eq_mk hΘ B hβ A C hs ht y₀ h₀
   obtain ⟨ξ, hξ₀, hξ, hslice⟩ :=
-    exists_differentiableAt_sobolevGaugeExp_sub_mem_ker A B hΘ hs a₀.val
+    exists_contDiffAt_sobolevGaugeExp_sub_mem_ker' A B hΘ hs a₀.val
   exact ⟨ξ, hξ₀, hξ, exists_mem_nhds_forall_eq_of_eventually
     (v := fun a : weaklyFlatConnections hβ hΘ A B C hs ht ↦ a.val)
     (c := fun a ↦ (Quotient.mk'' a : sobolevFlatModuli hβ hΘ A B C hs ht))
@@ -409,11 +412,11 @@ private theorem exists_differentiableAt_forall_sobolevGaugeExp_eq_of_riemannianB
     fun b b' hb hb' ↦ h b b' hb.1 hb.2 hb'.1 hb'.2⟩
 
 /-- **Gauge fixing is constant on the classes of a fixed stabilizer type.** Near a smooth flat
-connection `Θ + η₀` there is an infinitesimal gauge transformation `ξ(a)`, differentiable at
-`Θ + η₀` and zero there, such that `exp(ξ(a)) · (Θ + a)` depends only on the class of the weakly
+connection `Θ + η₀` there is an infinitesimal gauge transformation `ξ(a)`, analytic at `Θ + η₀` and
+zero there, such that `exp(ξ(a)) · (Θ + a)` depends only on the class of the weakly
 flat connection `Θ + a` in the moduli space, as long as this class has the stabilizer type of
 `Θ + η₀`. -/
-private theorem exists_differentiableAt_forall_sobolevGaugeExp_eq [CompactSpace G]
+theorem exists_contDiffAt_forall_sobolevGaugeExp_eq [CompactSpace G]
     [PreconnectedSpace M] (y₀ : ManifoldTotalSpace G P) {η₀ : adTensorialForms G P I₀ IG 1}
     {a₀ : weaklyFlatConnections hβ hΘ A B C hs ht}
     (h₀ : a₀.val = B.ofContMDiffSection s (adTensorialOneFormsEquivSection η₀)) :
@@ -421,14 +424,14 @@ private theorem exists_differentiableAt_forall_sobolevGaugeExp_eq [CompactSpace 
     letI e := (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
       (oneFormAction I₀ IG P (AdjointModule IG G)) hs
     ∃ ξ : B.sobolevSpace s → A.sobolevSpace (s + 1),
-      ξ a₀.val = 0 ∧ DifferentiableAt ℝ ξ a₀.val ∧ ∃ W ∈ 𝓝 a₀.val,
+      ξ a₀.val = 0 ∧ ContDiffAt ℝ ω ξ a₀.val ∧ ∃ W ∈ 𝓝 a₀.val,
         ∀ a a' : weaklyFlatConnections hβ hΘ A B C hs ht, a.val ∈ W → a'.val ∈ W →
           sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀ (Quotient.mk'' a) =
             sobolevFlatModuliStabilizerType hβ hΘ A B C hs ht y₀ (Quotient.mk'' a₀) →
           (Quotient.mk'' a : sobolevFlatModuli hβ hΘ A B C hs ht) = Quotient.mk'' a' →
           e (ξ a.val) a.val = e (ξ a'.val) a'.val := by
   refine of_forall_riemannianBundle (I := I₀) (M := M) fun {_ _} ↦ ?_
-  exact exists_differentiableAt_forall_sobolevGaugeExp_eq_of_riemannianBundle
+  exact exists_contDiffAt_forall_sobolevGaugeExp_eq_of_riemannianBundle
     hΘ B hβ A C hs ht y₀ h₀
 
 end GaugeFixing
@@ -505,47 +508,6 @@ theorem sobolevExteriorCovDerivCLM_apply_eq_zero_of_hasMFDerivAt
       (mem_weaklyFlatConnections_iff hβ hΘ A B C hs ht).1 (a x).property))
   exact DFunLike.congr_fun h v
 
-omit [IG.Boundaryless] [IsIsometricSMul G (AdjointModule IG G)] in
-/-- The covariant derivative of `Θ + η₀` is that of `Θ` with the Sobolev coefficient `η₀`. -/
-private theorem sobolevCovariantDerivativeAddCLM_eq_sobolevCovariantDerivativeCLM
-    (η₀ : adTensorialForms G P I₀ IG 1) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
-      (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η₀.property)) ⊤
-    (covariantDerivative (F := AdjointModule IG G) Θ).sobolevCovariantDerivativeAddCLM A B B
-        (oneFormAction I₀ IG P (AdjointModule IG G)) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl
-        (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η₀)) =
-      (covariantDerivative (F := AdjointModule IG G)
-        (Θ + (η₀ : SmoothForm _ _ EG 1))).sobolevCovariantDerivativeCLM A B (le_refl (s + 1)) := by
-  have hΘ' := hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η₀.property)
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ' ⊤
-  refine ContinuousLinearMap.ext (congrFun ((A.denseRange_ofContMDiffSection (s + 1)).equalizer
-    (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) (funext fun σ ↦ ?_)))
-  rw [Function.comp_apply, Function.comp_apply,
-    sobolevCovariantDerivativeAddCLM_ofContMDiffSection_eq_covariantDerivative A B B hΘ hΘ' _
-      fun x X ↦ by rw [adTensorialOneFormsEquivSection_apply_apply, add_sub_cancel_left,
-        coe_adTensorialFormsEquivAdjointBundleForms],
-    CovariantDerivative.sobolevCovariantDerivativeCLM_ofContMDiffSection]
-
-omit [IG.Boundaryless] [IsIsometricSMul G (AdjointModule IG G)] in
-/-- The derivative of `(ξ, a) ↦ exp(ξ) · (Θ + a)` at `(0, η₀)` is `(ρ, b) ↦ d_{Θ + η₀} ρ + b`. -/
-private theorem hasFDerivAt_sobolevGaugeExp_ofContMDiffSection (η₀ : adTensorialForms G P I₀ IG 1) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
-      (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η₀.property)) ⊤
-    HasFDerivAt (fun p : A.sobolevSpace (s + 1) × B.sobolevSpace s ↦
-        (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
-          (oneFormAction I₀ IG P (AdjointModule IG G)) hs p.1 p.2)
-      (((covariantDerivative (F := AdjointModule IG G)
-        (Θ + (η₀ : SmoothForm _ _ EG 1))).sobolevCovariantDerivativeCLM A B
-          (le_refl (s + 1))).coprod (.id ℝ (B.sobolevSpace s)))
-      (0, B.ofContMDiffSection s (adTensorialOneFormsEquivSection η₀)) := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  rw [← sobolevCovariantDerivativeAddCLM_eq_sobolevCovariantDerivativeCLM hΘ A B hs]
-  exact (covariantDerivative (F := AdjointModule IG G) Θ).hasFDerivAt_sobolevGaugeExp_zero
-    A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs _
-
 /-- **Tangent vectors of two families of weakly flat connections with the same classes.** Let `a`
 and `a'` be two families which pass through the smooth flat connection `A₀ = Θ + η₀` at `x₀` and
 give the same family of points of the moduli space, of constant stabilizer type. Then their
@@ -569,10 +531,11 @@ theorem exists_sobolevCovariantDerivativeCLM_eq_sub_of_hasMFDerivAt [CompactSpac
         L v - L' v := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   obtain ⟨ξ, hξ₀, hξ, W, hW, h⟩ :=
-    exists_differentiableAt_forall_sobolevGaugeExp_eq hΘ B hβ A C hs ht y₀ h₀
+    exists_contDiffAt_forall_sobolevGaugeExp_eq hΘ B hβ A C hs ht y₀ h₀
   rw [h₀] at hξ₀ hξ hW
   refine exists_apply_eq_sub_of_eventuallyEq (f := fun x ↦ (a x).val) (f' := fun x ↦ (a' x).val)
-    (hasFDerivAt_sobolevGaugeExp_ofContMDiffSection hΘ A B hs η₀) hξ hξ₀ h₀ h₀' hL hL' ?_ v
+    (hasFDerivAt_sobolevGaugeExp_ofContMDiffSection A B hΘ hs η₀) (hξ.differentiableAt (by simp))
+    hξ₀ h₀ h₀' hL hL' ?_ v
   filter_upwards [hL.continuousAt.eventually_mem (by rwa [h₀]),
     hL'.continuousAt.eventually_mem (by rwa [h₀']), hmk, htype] with x h₁ h₂ h₃ h₄
   exact h _ _ h₁ h₂ h₄ h₃

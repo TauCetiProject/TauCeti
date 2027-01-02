@@ -164,7 +164,7 @@ private theorem exists_sobolevFormalAdjointAddCLM_sobolevGaugeExp_sub_eq_zero
         (sub_one_lt s).le (B.ofContMDiffSection s α)
         ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
           (oneFormAction I₀ IG P (AdjointModule IG G)) hs ξ a - B.ofContMDiffSection s α) = 0 := by
-  obtain ⟨ξ, hξ₀, hξ, hslice⟩ := exists_differentiableAt_sobolevGaugeExp_sub_mem_ker A B hΘ hs a
+  obtain ⟨ξ, hξ₀, hξ, hslice⟩ := exists_contDiffAt_sobolevGaugeExp_sub_mem_ker' A B hΘ hs a
   replace hξ : Tendsto ξ (𝓝 a) (𝓝 0) := hξ₀ ▸ hξ.continuousAt.tendsto
   have hU' : ∀ᶠ c in 𝓝 a, -ξ c ∈ U := by
     refine hξ.neg.eventually_mem ?_
@@ -286,7 +286,7 @@ theorem eventually_exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvat
           (CovariantDerivative.leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
         gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = ζ := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨ξ, hξ₀, hξ, hslice⟩ := exists_differentiableAt_sobolevGaugeExp_sub_mem_ker A B hΘ hs 0
+  obtain ⟨ξ, hξ₀, hξ, hslice⟩ := exists_contDiffAt_sobolevGaugeExp_sub_mem_ker' A B hΘ hs 0
   replace hξ : Tendsto ξ (𝓝 0) (𝓝 0) := hξ₀ ▸ hξ.continuousAt.tendsto
   have hcont : Tendsto (fun a ↦ (covariantDerivative (F := AdjointModule IG G)
       Θ).sobolevGaugeExp A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs (ξ a) a)

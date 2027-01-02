@@ -96,34 +96,6 @@ variable [MeasurableSpace E] [BorelSpace E] {ι μ ν : Type*} [Fintype ι] [Fin
 
 /-! ### Infinitesimal gauge directions -/
 
-omit [CompactSpace M] [MeasurableSpace E] [BorelSpace E] in
-/-- The pairing `κ(c, ξ)` of a two-form and a section of `ad P`, computed in the fibres of
-`ad P`. -/
-private theorem mapCoeffSection_adPairingSection_apply (hκs : ∀ u v, κ u v = κ v u)
-    (c : adTensorialForms G P I₀ IG 2) (ξ : adTensorialForms G P I₀ IG 0) (x : M) :
-    mapCoeffSection 2 (adPairingSection P I₀ κ hκ) x (adTensorialZeroFormsEquivSection ξ x)
-        ((adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 c).toContMDiffSection x) =
-      (adPairing κ hκ c ξ).val x := by
-  refine ContinuousAlternatingMap.ext fun w ↦ ?_
-  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P x
-  obtain ⟨v, hv⟩ : ∃ v : Fin 2 → TangentSpace (𝓘(ℝ, E).prod IG)
-      (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩),
-      (fun i ↦ mfderiv (𝓘(ℝ, E).prod IG) I₀ (ManifoldTotalSpace.proj G P) _ (v i)) = w := by
-    choose v hv using fun i ↦ (ManifoldTotalSpace.isSubmersion_proj ∞ G P I₀ IG).surjective_mfderiv
-      (by simp) (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩) (w i)
-    exact ⟨v, funext hv⟩
-  rw [mapCoeffSection_apply_apply,
-    toContMDiffSection_apply, coe_adTensorialFormsEquivAdjointBundleForms, ← hv]
-  refine (congrArg₂ (fun u v ↦ adPairingSection P I₀ κ hκ x u v)
-    (adTensorialZeroFormsEquivSection_apply_eq_mk ξ p)
-    (adjointBundleForm_apply_mfderiv (mem_adTensorialForms.1 c.property) p v)).trans ?_
-  have h := adPairing_apply_mfderiv (hκ := hκ) (η := c) (η' := ξ)
-    (ManifoldTotalSpace.homeomorph G P ⟨x, p⟩) v
-  rw [ManifoldTotalSpace.proj_homeomorph] at h
-  refine .trans ?_ h.symm
-  rw [SmoothForm.wedgeWith_apply_zero_right, hκs]
-  exact adPairingSection_mk_mk _ _ _ _
-
 /-- For a smooth section `ξ` of `ad P`, the functional `c ↦ ∫_Σ κ(c, ξ)` on smooth two-forms with
 values in `ad P` extends continuously to the two-forms of every Sobolev order. -/
 private theorem exists_clm_integralTopFormₗ_adPairing (hκs : ∀ u v, κ u v = κ v u) (t : ℝ)
@@ -186,7 +158,7 @@ theorem sobolevAtiyahBottForm_sobolevCovariantDerivativeCLM_eq_zero
 /-! ### Gauge transformations -/
 
 /-- The linear part of a smooth gauge transformation preserves the Atiyah–Bott form. -/
-private theorem sobolevAtiyahBottForm_sobolevMapCLM_gaugeActionOneForm (u : gaugeGroup G P I₀ IG)
+theorem sobolevAtiyahBottForm_sobolevMapCLM_gaugeActionOneForm (u : gaugeGroup G P I₀ IG)
     (a b : B.sobolevSpace s) :
     sobolevAtiyahBottForm hκ o B hs
         (B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s a)
@@ -217,11 +189,12 @@ private theorem exists_forall_sobolevGaugeExp_eq_add_and_sobolevAtiyahBottForm_e
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   let e := (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
     (oneFormAction I₀ IG P (AdjointModule IG G)) hs
-  change ∃ L : B.sobolevSpace s →L[ℝ] B.sobolevSpace s, (∀ a, e ξ a = L a + e ξ 0) ∧ _
+  -- `exp(ξ)` is the exponential of the affine vector field `a ↦ d_Θ ξ + [a, ξ]`, so its linear
+  -- part `L` is `exp T` for the linear part `T : a ↦ [a, ξ]` of that vector field.
   obtain ⟨L, hL⟩ : ∃ L : B.sobolevSpace s →L[ℝ] B.sobolevSpace s, ∀ a, e ξ a = L a + e ξ 0 :=
     ⟨_, fun a ↦ by
-      simp only [e, CovariantDerivative.sobolevGaugeExp_def, ContinuousLinearMap.affineExp_def,
-        map_zero, zero_add]; rfl⟩
+      simp only [e, CovariantDerivative.sobolevGaugeExp_def]
+      exact ContinuousLinearMap.affineExp_eq_exp_add_affineExp_zero _ _ a⟩
   refine ⟨L, hL, fun a b ↦ ?_⟩
   have he (a : B.sobolevSpace s) : Continuous fun ξ ↦ e ξ a - e ξ 0 := by
     have h := (CovariantDerivative.contDiff_sobolevGaugeExp (n := 0)

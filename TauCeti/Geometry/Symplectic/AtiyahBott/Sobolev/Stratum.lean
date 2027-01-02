@@ -65,33 +65,6 @@ namespace TauCeti.AssociatedBundle
 
 open PrincipalBundle SmoothBundleForm
 
-/-! ### Preliminaries in normed spaces -/
-
-section NormedSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {EX : Type*} [NormedAddCommGroup EX]
-  [NormedSpace ℝ EX] {HX : Type*} [TopologicalSpace HX] {IX : ModelWithCorners ℝ EX HX}
-  {X : Type*} [TopologicalSpace X] [ChartedSpace HX X]
-
-/-- An alternating form takes the same value on two pairs of vectors if the differences of
-corresponding vectors are orthogonal to the other vectors. -/
-private theorem apply_eq_apply_of_apply_sub_eq_zero {Ω : E →L[ℝ] E →L[ℝ] ℝ}
-    (hΩ : ∀ a b, Ω a b = -Ω b a) {u u' w w' : E} (h : Ω (u - u') w = 0) (h' : Ω (w - w') u' = 0) :
-    Ω u w = Ω u' w' := by
-  rw [hΩ, map_sub, neg_eq_zero, sub_eq_zero] at h'
-  rw [map_sub, sub_apply, sub_eq_zero] at h
-  exact h.trans h'
-
-/-- The derivative of a family after an affine map. -/
-private theorem hasMFDerivAt_comp_of_forall_eq_add {g : E → E} {Lg : E →L[ℝ] E} {c : E}
-    (hg : ∀ a, g a = Lg a + c) {f : X → E} {x₀ : X} {L : TangentSpace IX x₀ →L[ℝ] E}
-    (hL : HasMFDerivAt IX 𝓘(ℝ, E) f x₀ L) :
-    HasMFDerivAt IX 𝓘(ℝ, E) (fun x ↦ g (f x)) x₀ (Lg ∘L L) := by
-  obtain rfl : g = fun a ↦ Lg a + c := funext hg
-  exact (Lg.hasFDerivAt.add_const c).hasMFDerivAt.comp x₀ hL
-
-end NormedSpace
-
 /-! ### Independence of the representatives -/
 
 variable {ι μ ν : Type*} [Fintype ι] [Fintype μ] [Fintype ν]
@@ -156,9 +129,10 @@ private theorem sobolevAtiyahBottForm_apply_eq_of_eq_ofContMDiffSection [Compact
     (sobolevExteriorCovDerivCLM_apply_eq_zero_of_hasMFDerivAt hΘ hβ A B C hs ht hL h₀ w)
   have h₂ := sobolevAtiyahBottForm_sobolevCovariantDerivativeCLM_eq_zero hκ o hΘ' A B C hs hκs ht σ
     (sobolevExteriorCovDerivCLM_apply_eq_zero_of_hasMFDerivAt hΘ hβ A B C hs ht hL' h₀' v)
-  rw [hρ] at h₁
-  rw [hσ] at h₂
-  exact apply_eq_apply_of_apply_sub_eq_zero (sobolevAtiyahBottForm_swap hκ o B hs hκs) h₁ h₂
+  -- `Ω(L v, L w) = Ω(L' v, L w) = Ω(L' v, L' w)`, by antisymmetry of `Ω` for the second step.
+  rw [hρ, map_sub, sub_apply, sub_eq_zero] at h₁
+  rw [hσ, sobolevAtiyahBottForm_swap hκ o B hs hκs, map_sub, neg_eq_zero, sub_eq_zero] at h₂
+  exact h₁.trans h₂
 
 /-- A gauge transformation moves a family of weakly flat connections to a family on whose
 derivatives the Atiyah–Bott form takes the same values. -/
@@ -170,7 +144,9 @@ private theorem exists_hasMFDerivAt_smul (g : sobolevGaugeTransformationGroup h�
           sobolevAtiyahBottForm hκ o B hs (L v) (L w) := by
   obtain ⟨Lg, hLg, hΩ⟩ := exists_forall_apply_eq_add_and_sobolevAtiyahBottForm_eq hκ o hΘ A B hs
     g.property
-  exact ⟨Lg ∘L L, hasMFDerivAt_comp_of_forall_eq_add hLg hL, fun v w ↦ hΩ _ _⟩
+  -- `g` is the affine map `a ↦ Lg a + g 0`.
+  exact ⟨Lg ∘L L, ((Lg.hasFDerivAt.add_const _).congr_of_eventuallyEq
+    (.of_forall hLg)).hasMFDerivAt.comp x₀ hL, fun v w ↦ hΩ _ _⟩
 
 /-- Two weakly flat connections in the same class are moved to one smooth connection by gauge
 transformations. -/
