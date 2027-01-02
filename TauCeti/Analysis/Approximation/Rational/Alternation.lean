@@ -100,20 +100,18 @@ private theorem exists_forall_inv_mul_eval_add_mem_Icc (hab : a ≤ b) {q : ℝ[
     (hq : ∀ x ∈ Icc a b, q.eval x ≠ 0) (v : ℝ[X]) :
     ∃ α : ℝ, 0 < α ∧ ∃ β ε₁ : ℝ, 0 < ε₁ ∧ ∀ ε ∈ Ioc 0 ε₁, ∀ x ∈ Icc a b,
       (q + C ε * v).eval x ≠ 0 ∧ (q.eval x * (q + C ε * v).eval x)⁻¹ ∈ Icc α β := by
-  have : Nonempty (Icc a b) := (nonempty_Icc.2 hab).to_subtype
   -- On `[a, b]`, `μ ≤ |q| ≤ Q` and `|v| ≤ V`.
-  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty
-    (f := fun x : Icc a b ↦ |q.eval (x : ℝ)|) (by fun_prop)
-  set μ := |q.eval (x₀ : ℝ)|
+  obtain ⟨μ, hμ, hμq'⟩ := (q.toContinuousMapOn (Icc a b)).exists_pos_le_dist_of_notMem_range
+    (y := 0) (by rintro ⟨x, hx⟩; exact hq _ x.property (by simpa using hx))
   set Q := ‖q.toContinuousMapOn (Icc a b)‖
   set V := ‖v.toContinuousMapOn (Icc a b)‖
-  have hμ : 0 < μ := abs_pos.2 (hq _ x₀.property)
-  have hμq (x : ℝ) (hx : x ∈ Icc a b) : μ ≤ |q.eval x| := hx₀ (mem_univ ⟨x, hx⟩)
+  have hμq (x : ℝ) (hx : x ∈ Icc a b) : μ ≤ |q.eval x| := by
+    simpa [Real.dist_eq] using hμq' ⟨x, hx⟩
   have hqQ (x : ℝ) (hx : x ∈ Icc a b) : |q.eval x| ≤ Q := by
     simpa using (q.toContinuousMapOn (Icc a b)).norm_coe_le_norm ⟨x, hx⟩
   have hvV (x : ℝ) (hx : x ∈ Icc a b) : |v.eval x| ≤ V := by
     simpa using (v.toContinuousMapOn (Icc a b)).norm_coe_le_norm ⟨x, hx⟩
-  have hQ : 0 < Q := hμ.trans_le (hqQ _ x₀.property)
+  have hQ : 0 < Q := hμ.trans_le ((hμq a (left_mem_Icc.2 hab)).trans (hqQ a (left_mem_Icc.2 hab)))
   have hV : 0 ≤ V := norm_nonneg _
   refine ⟨1 / (2 * Q ^ 2), one_div_pos.2 (mul_pos two_pos (pow_pos hQ 2)), 2 / μ ^ 2,
     μ / (2 * (V + 1)), by positivity, fun ε ⟨hε, hεε₁⟩ x hx ↦ ?_⟩
@@ -229,13 +227,12 @@ theorem norm_sub_eq_infDist_rationalSet_of_equioscillates (f : C(Icc a b, ℝ)) 
   have hd := rationalDefect_le m n r
   rw [show m + n + 2 - rationalDefect m n r = (m + n + 1 - rationalDefect m n r) + 1 by omega]
     at h
-  obtain ⟨x, hx, σ, hσ, hval⟩ := equioscillates_iff.1 h
-  refine le_infDist_rationalSet_of_alternating f hr hg le_rfl x hx.monotone (fun i ↦ ?_)
-    fun i ↦ ?_
-  · rw [hval, hval, Fin.val_succ, Fin.val_castSucc, pow_succ]
-    nlinarith [sq_nonneg (σ * (-1) ^ (i : ℕ) * ‖f - g‖)]
-  · rw [hval]
-    rcases hσ with rfl | rfl <;> simp [abs_mul]
+  rcases eq_or_ne (f - g) 0 with h0 | he
+  · rw [h0, norm_zero]
+    exact infDist_nonneg
+  obtain ⟨x, hx, habs, hsign⟩ := h.exists_abs_apply_eq_norm_and_mul_apply_neg he
+  exact le_infDist_rationalSet_of_alternating f hr hg le_rfl x hx.monotone (fun i ↦ (hsign i).le)
+    fun i ↦ (habs i).ge
 
 /-- **The alternation theorem for rational approximation, with defect.** Let `r` be a rational
 function of type `(m, n)` without poles on `[a, b]`, `a < b`, with defect `d` in `R_{mn}`, and let
