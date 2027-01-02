@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
-public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.TangentSpace.SplitSquareZero
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
 import TauCeti.AlgebraicGeometry.GroupScheme.Tangent.Power
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # First-order power cancellation for points of group schemes
@@ -28,7 +30,7 @@ smoothness or commutativity assumption on `A`.
 ## Main definitions
 
 * `TauCeti.SchemePointTopology.tangentTestBaseChangePointsMulEquiv`: multiplicative equivalence
-  between `tangentTest R M`-points of the base change of a group scheme `A` to `Spec R` and
+  between `tangentTest R M`-points of the base change of a monoid scheme `A` to `Spec R` and
   `(TrivSqZeroExt R M)`-points of `A`.
 
 ## Main results
@@ -52,6 +54,8 @@ smoothness or commutativity assumption on `A`.
 
 public section
 
+open scoped CategoryTheory.Obj
+
 open CategoryTheory AlgebraicGeometry Limits MonObj TrivSqZeroExt
 open TauCeti.AlgebraicGeometry TauCeti.GroupScheme
 
@@ -64,51 +68,44 @@ variable {k R M : Type u} [CommRing k] [CommRing R] [Algebra k R]
   [Module k M] [IsScalarTower k R M]
 
 variable (R M) in
-/-- Identification of `tangentTest R M`-points of the base change of a group scheme `A` over
-`Spec k` to `Spec R` with `(TrivSqZeroExt R M)`-points of `A`, as a group isomorphism. -/
-noncomputable def tangentTestBaseChangePointsMulEquiv (A : Over (Spec (.of k))) [GrpObj A] :
-    (tangentTest R M ⟶ ((Over.pullback (Spec.algebraMap k R)).mapGrp.obj (Grp.mk A)).X) ≃*
+/-- Identification of `tangentTest R M`-points of the base change of a monoid scheme `A` over
+`Spec k` to `Spec R` with `(TrivSqZeroExt R M)`-points of `A`, as a monoid isomorphism. -/
+noncomputable def tangentTestBaseChangePointsMulEquiv (A : Over (Spec (.of k))) [MonObj A] :
+    (tangentTest R M ⟶ (Over.pullback (Spec.algebraMap k R)).obj A) ≃*
       Points (R := TrivSqZeroExt R M) A.hom :=
-  (baseChangePointMulEquivOfIso (Spec.algebraMap k R) (Grp.mk A)
-    (overMapObjOverMkIsoOverMk k R (TrivSqZeroExt R M)).symm).trans
-    (overHomMulEquiv (TrivSqZeroExt R M) A)
+  let e := ((Over.mapPullbackAdj (Spec.algebraMap k R)).homMulEquivOfMonObj
+    (tangentTest R M) A).symm
+  let e' := Hom.mulEquivCongrLeft (overMapObjOverMkIsoOverMk k R (TrivSqZeroExt R M)) A
+  (e.trans e').trans (overHomMulEquiv (TrivSqZeroExt R M) A)
 
 /-- Evaluating `tangentTestBaseChangePointsMulEquiv` gives the underlying scheme morphism
 projected along the first pullback projection. -/
 @[simp]
-theorem tangentTestBaseChangePointsMulEquiv_apply_val (A : Over (Spec (.of k))) [GrpObj A]
-    (y : tangentTest R M ⟶ ((Over.pullback (Spec.algebraMap k R)).mapGrp.obj (Grp.mk A)).X) :
+theorem tangentTestBaseChangePointsMulEquiv_apply_val (A : Over (Spec (.of k))) [MonObj A]
+    (y : tangentTest R M ⟶ (Over.pullback (Spec.algebraMap k R)).obj A) :
     (tangentTestBaseChangePointsMulEquiv R M A y).val =
       y.left ≫ pullback.fst A.hom (Spec.algebraMap k R) := by
-  rw [tangentTestBaseChangePointsMulEquiv, MulEquiv.trans_apply, coe_overHomMulEquiv,
-    overHomEquiv_apply_val, baseChangePointMulEquivOfIso_apply_left]
-  simp
+  simp only [tangentTestBaseChangePointsMulEquiv, MulEquiv.trans_apply, coe_overHomMulEquiv,
+    overHomEquiv_apply_val, Hom.mulEquivCongrLeft_apply, Over.comp_left,
+    overMapObjOverMkIsoOverMk_inv_left, Adjunction.homMulEquivOfMonObj_symm_apply,
+    Over.mapPullbackAdj_homEquiv_symm_left, tangentTest, Over.mk_left, Category.id_comp]
 
 /-- Reducing a `tangentTest R M`-point of the base change of `A` along `tangentTestReduction R M`
-corresponds, under `baseChangeSectionMulEquiv` and `overHomMulEquiv`, to reducing the corresponding
-`(TrivSqZeroExt R M)`-point of `A` along `fstHom k R M`. -/
-theorem mapAlgHom_fstHom_tangentTestBaseChangePointsMulEquiv (A : Over (Spec (.of k))) [GrpObj A]
-    (y : tangentTest R M ⟶ ((Over.pullback (Spec.algebraMap k R)).mapGrp.obj (Grp.mk A)).X) :
+corresponds, under `Over.sectionsMulEquivPullback` and `overHomMulEquiv`, to reducing the
+corresponding `(TrivSqZeroExt R M)`-point of `A` along `fstHom k R M`. -/
+theorem mapAlgHom_fstHom_tangentTestBaseChangePointsMulEquiv (A : Over (Spec (.of k))) [MonObj A]
+    (y : tangentTest R M ⟶ (Over.pullback (Spec.algebraMap k R)).obj A) :
     mapAlgHom (fstHom k R M) (tangentTestBaseChangePointsMulEquiv R M A y) =
-      overHomMulEquiv R A (baseChangeSectionMulEquiv (Spec.algebraMap k R) (Grp.mk A)
+      overHomMulEquiv R A (Over.sectionsMulEquivPullback (Spec.algebraMap k R) A
         (tangentTestReduction R M ≫ y)) := by
-  let s : Spec (.of R) ⟶ Spec (.of k) := Spec.algebraMap k R
   have hfst : (fstHom R R M).toRingHom = (fstHom k R M).toRingHom := by
     ext x
     simp
-  have hL : (mapAlgHom (fstHom k R M) (tangentTestBaseChangePointsMulEquiv R M A y)).val =
-      (tangentTestReduction R M).left ≫
-        (baseChangePointMulEquiv s (Grp.mk A) (tangentTest R M) y).left := by
-    rw [mapAlgHom_val, tangentTestBaseChangePointsMulEquiv_apply_val,
-      ← baseChangePointMulEquiv_apply_left, tangentTestReduction_left, hfst]
-  have hR : (overHomMulEquiv R A (baseChangeSectionMulEquiv s (Grp.mk A)
-        (tangentTestReduction R M ≫ y))).val =
-      (baseChangePointMulEquiv s (Grp.mk A) (Over.mk (𝟙 (Spec (.of R))))
-        (tangentTestReduction R M ≫ y)).left := by
-    rw [coe_overHomMulEquiv, overHomEquiv_apply_val, baseChangeSectionMulEquiv_apply_left,
-      baseChangePointMulEquiv_apply_left]
   apply Subtype.ext
-  rw [hL, hR, baseChangePointMulEquiv_naturality_left, Over.comp_left, Over.map_map_left]
+  simp only [mapAlgHom_val, tangentTestBaseChangePointsMulEquiv_apply_val, coe_overHomMulEquiv,
+    overHomEquiv_apply_val, Over.sectionsMulEquivPullback,
+    Over.sectionsMulEquivOfIsPullback_apply_left, Over.comp_left, tangentTestReduction_left, hfst,
+    Category.assoc]
 
 /-- **First-order power cancellation for points of a group scheme.** Let `A` be a group scheme over
 `Spec k`, `R` a commutative `k`-algebra and `M` an `R`-module. Any `(TrivSqZeroExt R M)`-point `x`
@@ -120,9 +117,9 @@ theorem eq_one_of_mapAlgHom_fstHom_eq_one_of_zpow_eq_one
     x = 1 := by
   let s : Spec (.of R) ⟶ Spec (.of k) := Spec.algebraMap k R
   let Φ := tangentTestBaseChangePointsMulEquiv R M A
-  set y : tangentTest R M ⟶ ((Over.pullback s).mapGrp.obj (Grp.mk A)).X := Φ.symm x
+  set y : tangentTest R M ⟶ (Over.pullback s).obj A := Φ.symm x
   have hred : tangentTestReduction R M ≫ y = 1 := by
-    apply ((baseChangeSectionMulEquiv s (Grp.mk A)).trans (overHomMulEquiv R A)).injective
+    apply ((Over.sectionsMulEquivPullback s A).trans (overHomMulEquiv R A)).injective
     rw [MulEquiv.trans_apply, ← mapAlgHom_fstHom_tangentTestBaseChangePointsMulEquiv,
       Φ.apply_symm_apply, hx, map_one]
   have hyn : y ^ n = 1 := Φ.injective (by rw [map_zpow, Φ.apply_symm_apply, hxn, map_one])

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
+public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Sheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
@@ -32,8 +33,8 @@ The comparison has three steps.
   (`CategoryTheory.Sheaf.Torsor.isEquivalence_restrictFunctor_inverse`).
 * Over `W : Over T.left`, the sections of the restriction of `h_G` are the morphisms
   `(Over.map T.hom).obj W ⟶ G` of schemes over `S`, which correspond to the morphisms
-  `W ⟶ G_T` of schemes over `T` by the adjunction `Over.map T.hom ⊣ Over.pullback T.hom`,
-  multiplicatively (`TauCeti.GroupScheme.baseChangePointMulEquiv`). So the restriction of `h_G`
+  `W ⟶ G_T` of schemes over `T` by the adjunction `Over.map T.hom ⊣ Over.pullback T.hom`.
+  This correspondence preserves multiplication. So the restriction of `h_G`
   is the sheaf of points of `G_T` (`TauCeti.GroupScheme.uliftYonedaGrpOverIso`, in
   `TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Sheaf`).
 * `G_T` is affine over `T`, so its torsors are the torsors under its sheaf of points

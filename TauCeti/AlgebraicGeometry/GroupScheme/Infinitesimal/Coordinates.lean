@@ -33,6 +33,8 @@ the vectors with entries in the kernel of `ψ`: this is the first step towards t
 
 * `TauCeti.GroupScheme.unitCoordinates_comp`: the coordinates relative to the unit are compatible
   with change of rings.
+* `TauCeti.GroupScheme.unitCoordinates_baseChange`: for a monoid scheme, pulling back the functions
+  along the first projection preserves the coordinates relative to the unit of a ring-valued point.
 * `TauCeti.GroupScheme.unitCoordinates_mem_ker`: the coordinates relative to the unit of an
   infinitesimal point lie in the kernel of `ψ`, when the point and the unit point lie in the domain
   of the functions.
@@ -109,6 +111,23 @@ theorem unitCoordinates_comp (z : n → Γ(G.left, U)) {y : Over.mk t ⟶ G}
   simp only [unitCoordinates_apply, Function.comp_apply, map_sub, Over.comp_left,
     ← q.left_comp_one_left, hq, Scheme.Hom.sectionValue_specMap_comp _ χ hU,
     Scheme.Hom.sectionValue_specMap_comp _ χ hyU]
+
+open CategoryTheory.Limits in
+open scoped CategoryTheory.Obj in
+/-- **Base change of coordinates relative to the unit.** The coordinates relative to the unit of a
+ring-valued point of the base change of a monoid scheme `G` along `s`, for `z` pulled back along the
+first projection, are those of the corresponding point of `G` for `z`. -/
+theorem unitCoordinates_baseChange {T : Scheme.{u}} (s : T ⟶ S) {G : Over S} [MonObj G]
+    {C : CommRingCat.{u}} {t : Spec C ⟶ T} {n : Type*} {U : G.left.Opens} (z : n → Γ(G.left, U))
+    (y : Over.mk t ⟶ (Over.pullback s).obj G) :
+    unitCoordinates (G := (Over.pullback s).obj G) (U := pullback.fst G.hom s ⁻¹ᵁ U)
+        (fun i ↦ (pullback.fst G.hom s).app U (z i)) y =
+      unitCoordinates z (((Over.mapPullbackAdj s).homEquiv (Over.mk t) G).symm y) := by
+  -- The right side reads a point from `(Over.map s).obj (Over.mk t)` as one from
+  -- `Over.mk (t ≫ s)`, by definition (`Over.map_obj_left`, `Over.map_obj_hom`).
+  funext i
+  simp only [unitCoordinates_apply, Over.mapPullbackAdj_homEquiv_symm_left,
+    ← Scheme.Hom.sectionValue_comp, Over.pullback_one_left_fst]
 
 end Monoid
 

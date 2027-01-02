@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.LieChart
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Endomorphism
-public import TauCeti.AlgebraicGeometry.GroupScheme.Infinitesimal.BaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Base change of Lie charts
@@ -21,8 +21,8 @@ becomes a Lie chart of the fibre `G ×_S Spec B`, on which a uniformization of t
 read.
 
 Points of the base change over `Spec C ⟶ T` are points of `G` over `Spec C ⟶ S`
-(`TauCeti.GroupScheme.baseChangePointMulEquiv`), compatibly with the group law, with infinitesimal
-points (`TauCeti.GroupScheme.baseChangePointMulEquiv_mem_infinitesimalPoints_iff`), with the
+(`CategoryTheory.Adjunction.homMulEquivOfMonObj`), compatibly with the group law, with infinitesimal
+points (`TauCeti.GroupScheme.homEquiv_symm_mem_infinitesimalPoints_iff`), with the
 coordinates relative to the unit (`TauCeti.GroupScheme.unitCoordinates_baseChange`) and with the
 action, which base changes by `TauCeti.GroupScheme.endBaseChange`; étale coordinates pull back by
 `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.baseChange`.
@@ -66,24 +66,21 @@ theorem IsLieChart.baseChange (h : IsLieChart G ρ (t ≫ s) U z m) :
   preimage_one_eq_top C φ := by
     have key := h.preimage_one_eq_top φ
     rw [← Category.assoc] at key
-    rw [← Scheme.Hom.comp_preimage, pullback_one_left_fst, key]
+    rw [← Scheme.Hom.comp_preimage, Over.pullback_one_left_fst, key]
   unitCoordinates_mul C C' φ ψ hψ hker y hy x hx := by
     have key := h.unitCoordinates_mul φ ψ hψ hker
     rw [← Category.assoc] at key
-    rw [unitCoordinates_baseChange, unitCoordinates_baseChange, unitCoordinates_baseChange]
-    -- `rw [map_mul]` fails: the product on the base change carries the image group structure,
-    -- which is the one of `(Over.pullback s).mapGrp.obj (Grp.mk G)` only up to unfolding
-    exact (congrArg (unitCoordinates z)
-      (map_mul (baseChangePointMulEquiv s (Grp.mk G) (Over.mk (Spec.map φ ≫ t))) y x)).trans
-      (key _ ((baseChangePointMulEquiv_mem_infinitesimalPoints_iff s).2 hy) _
-        ((baseChangePointMulEquiv_mem_infinitesimalPoints_iff s).2 hx))
+    simp only [unitCoordinates_baseChange, Adjunction.homEquiv_symm_mul]
+    -- The points in `key` start at `Over.mk (r ≫ s)` for `r := Spec.map φ ≫ t`, which is
+    -- `(Over.map s).obj (Over.mk r)` by definition (`Over.map_obj_left`, `Over.map_obj_hom`).
+    exact key _ ((homEquiv_symm_mem_infinitesimalPoints_iff s).2 hy) _
+      ((homEquiv_symm_mem_infinitesimalPoints_iff s).2 hx)
   unitCoordinates_comp_asHom C C' φ ψ hψ hker y hy a := by
     have key := h.unitCoordinates_comp_asHom φ ψ hψ hker
     rw [← Category.assoc] at key
-    rw [unitCoordinates_baseChange, unitCoordinates_baseChange, RingHom.comp_apply,
-      endBaseChange_apply_asHom_hom_hom_hom]
-    exact (congrArg (unitCoordinates z)
-      (baseChangePointMulEquiv_naturality_right (G := .mk G) (H := .mk G) s _ _ y)).trans
-      (key _ ((baseChangePointMulEquiv_mem_infinitesimalPoints_iff s).2 hy) a)
+    simp only [unitCoordinates_baseChange, RingHom.comp_apply,
+      endBaseChange_apply_asHom_hom_hom_hom, Adjunction.homEquiv_naturality_right_symm]
+    -- `Over.mk (r ≫ s)` is `(Over.map s).obj (Over.mk r)` by definition, as for the multiplication.
+    exact key _ ((homEquiv_symm_mem_infinitesimalPoints_iff s).2 hy) a
 
 end TauCeti.GroupScheme
