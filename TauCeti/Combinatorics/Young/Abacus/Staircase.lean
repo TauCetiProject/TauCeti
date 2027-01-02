@@ -73,9 +73,7 @@ private theorem rowLen_add_eq_of_core_two_eq_self (h : core 2 μ = μ) (d : ℕ)
 @[simp]
 theorem core_two_addStaircase_bot (m : ℕ) :
     core 2 ((⊥ : YoungDiagram).addStaircase m) = (⊥ : YoungDiagram).addStaircase m := by
-  have hrows : ((⊥ : YoungDiagram).addStaircase m).colLen 0 ≤ m :=
-    rowLen_eq_zero_iff.mp (by simp)
-  rw [core_eq_self_iff_forall_mem_betaSet hrows]
+  rw [core_eq_self_iff_forall_mem_betaSet (r := m) (by simp)]
   intro x hx
   obtain ⟨i, hi⟩ := mem_betaSet.mp hx
   simp only [betaNumber_def, rowLen_addStaircase, rowLen_bot] at hi
