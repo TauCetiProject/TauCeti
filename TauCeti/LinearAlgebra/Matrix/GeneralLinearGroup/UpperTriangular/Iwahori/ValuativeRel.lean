@@ -18,8 +18,9 @@ Iwahori subgroup of `GL_ι(F)`, of the matrices over `𝒪[F]` that are upper tr
 maximal ideal. The results for a field with a surjective valuation in `ℤᵐ⁰` apply to the
 normalization of the valuation of `F`. This file states two of them in terms of `𝒪[F]` and the
 normalized valuation of `F`: the affine Tits system in the group of the matrices whose determinant
-has order zero, and the elements of the normalizer of `I`, whose determinants have every order. No
-topology, completeness or finiteness of the residue field is assumed.
+has order zero, and for nonempty `ι` the existence of elements of the normalizer of `I` with
+determinants of every order. No topology, completeness or finiteness of the residue field is
+assumed.
 
 ## Main definitions
 
@@ -32,8 +33,8 @@ topology, completeness or finiteness of the residue field is assumed.
 
 * `TauCeti.map_iwahori_le_ker_kottwitzHom`: the Iwahori subgroup lies in the group of this Tits
   system.
-* `TauCeti.exists_mem_normalizer_map_iwahori_normalizedValuation_det_eq`: the normalizer of the
-  Iwahori subgroup contains matrices with determinants of every order.
+* `TauCeti.exists_mem_normalizer_map_iwahori_normalizedValuation_det_eq`: if `ι` is nonempty,
+  the normalizer of the Iwahori subgroup contains matrices with determinants of every order.
 
 ## References
 

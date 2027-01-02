@@ -49,10 +49,14 @@ Now let `ρ` be smooth, and let `K` be compact and open, of pro-order invertible
 
 If `T_a` is invertible on `V^K`, then the stable range is `V^K` and `pr` maps `V^K` isomorphically
 onto `W^{K_M}`. This holds for all smooth `ρ` at once if the indicator of `K φ(a) K` is invertible
-in the Hecke algebra of `(G, K)` over `A`. For this result `K` need not be open, and its pro-order
-need not be invertible: if `φ(K_M)` normalizes a subgroup `K₁` of `K` with `K = K₁ φ(K_M)`, it is
-enough that `K₁` has an Iwahori factorization and a pro-order invertible in `A`, and that `a` is
-strictly positive for `K₁`. This applies to an Iwahori subgroup and its pro-`p` radical.
+in the Hecke algebra of `(G, K)` over `A`. For these results `K` need not be open.
+
+The first of them has a version in which the pro-order of `K` need not be invertible
+(`Representation.IntertwiningMap.invariantsComap_bijective_of_isUnit_of_le`). Let `K₁` be a compact
+subgroup of `K` with `K = K₁ φ(K_M)` that `φ(K_M)` normalizes. It is enough that `K₁` has an Iwahori
+factorization and a pro-order invertible in `A`, that `a` is strictly positive for `K₁`, and that
+conjugation by `a⁻¹` maps `φ⁻¹(K₁)` and `K_M` into themselves. For an Iwahori subgroup `K` one can
+take its pro-`p` radical as `K₁`.
 
 If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is stable
 (`Representation.IsAdmissible.isStable_invariants`), so the stability hypothesis always holds.
@@ -132,8 +136,7 @@ theorem invariantsComap_surjective_of_range_pow_succ_eq (hsurj : Function.Surjec
   pr.invariantsComap_surjective_of_eq_smul hsurj hN hK
     (Subgroup.exists_mem_eq_mul (L := (K ⊓ N' : Subgroup G)) hf.exists_eq_mul) haK
     (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon
-    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
-      (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK)
     (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
 
 section Kernel
@@ -156,8 +159,7 @@ theorem ker_invariantsComap_eq_iSup_ker_invariantsDoubleCosetOperator_pow :
       ⨆ n, LinearMap.ker (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :=
   pr.ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul hker hK hf.exists_eq_mul (fun _ h ↦ h.1) haK
     (Subgroup.mem_positiveSubmonoid_iff.1 ha).1 (Subgroup.mem_positiveSubmonoid_iff.1 ha).2 hexp
-    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
-      (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK)
     (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _))
 
 /-- `V^K` is the direct sum of the kernel of the projection and of the stable range of `[K a K]`,
@@ -217,8 +219,7 @@ theorem invariantsComap_domRestrict_stableRange_bijective :
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2
     ha.exists_pow_mul_mul_inv_mem ha.exists_inv_pow_mul_mul_mem
-    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
-      (K.isOpen_conjAct_smul_subgroupOf hKo _))
+    (ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK)
     (hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
 
 /-- **The canonical lifting.** Under the hypotheses of
@@ -349,8 +350,7 @@ theorem eventually_range_invariantsDoubleCosetOperator_mul_pow_eq :
         ρ.invariantsDoubleCosetOperator K (φ a) ^ n) := by
     have hu (c : M) : IsUnit ((ConjAct.toConjAct (φ c) • K).relIndex K : A) :=
       hK.isUnit_index (K.isOpen_conjAct_smul_subgroupOf hKo _)
-    simp only [ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK
-      (K.isOpen_conjAct_smul_subgroupOf hKo _), hpow, smul_pow, smul_mul_smul_comm,
+    simp only [ρ.invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator K hK, hpow, smul_pow, smul_mul_smul_comm,
       LinearMap.range_smul_of_isUnit _ (hu _),
       LinearMap.range_smul_of_isUnit _ ((hu b).mul ((hu a).pow n))]
   rw [h, Module.End.mul_eq_comp, LinearMap.range_comp, ← hn]
@@ -510,7 +510,8 @@ theorem invariantsComap_bijective_of_isUnit
 `Representation.IntertwiningMap.invariantsComap_bijective_of_isUnit` on `ρ`, `pr`, `K` and `a`, if
 the indicator of `K φ(a) K` is invertible in the Hecke algebra of `(G, K)` over `A`, then `pr` maps
 `V^K` isomorphically onto the vectors of `W` fixed by `φ⁻¹(K)`. This condition on `a` does not
-involve `ρ`. The index is finite by `Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact`. -/
+involve `ρ`. The index of `K ∩ φ(a) K φ(a)⁻¹` in `K` is assumed to be finite, which is automatic if
+`K` is open (`Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact`). -/
 theorem invariantsComap_bijective_of_isUnit_indicatorDoubleCoset
     [(ConjAct.toConjAct (φ a) • K).IsFiniteRelIndex K]
     (hT : IsUnit (Subgroup.HeckeFunctionAlgebra.indicatorDoubleCoset K A (φ a))) :

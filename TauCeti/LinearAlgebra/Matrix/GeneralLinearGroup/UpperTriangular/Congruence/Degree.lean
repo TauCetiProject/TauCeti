@@ -80,7 +80,7 @@ theorem map_upperTriangularCongruenceSubgroup_subset_map_upperUnitriangularCongr
           (upperTriangularCongruenceSubgroup m I).map (GeneralLinearGroup.map f)) :
           Set (GL m S)) :=
   f.map_upperTriangularCongruenceSubgroup_subset_mul_of_apply_eq_zero hI (σ := 1) fun i j hij ↦ by
-    exact Matrix.diagonal_apply_ne _ (by simpa using hij)
+    rw [GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_apply_ne _ (by simpa using hij)]
 
 /-- For an ideal in the Jacobson radical, the diagonal conjugates of the upper-triangular and
 upper-unitriangular congruence images cut out the same subgroup inside the latter image. -/

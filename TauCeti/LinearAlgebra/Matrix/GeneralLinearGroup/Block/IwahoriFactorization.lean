@@ -170,6 +170,16 @@ theorem hasIwahoriFactorization_map_upperTriangularCongruenceSubgroup (hJ : J �
   exact ⟨u, ⟨hu, (mem_unitriangularSubgroup _).2 huU⟩, (n⁻¹ * h⁻¹)⁻¹, inv_mem ⟨hd, hdL⟩, n⁻¹,
     inv_mem ⟨hn, (mem_unitriangularSubgroup _).2 hnU⟩, by group⟩
 
+/-- A block unitriangular matrix, for any ranking of the indices, that is upper triangular modulo `J`
+is upper unitriangular modulo `J`. -/
+private theorem mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup {γ : Type*}
+    [LinearOrder γ] {c : I → γ} {g : GL I O} (hg : g ∈ upperTriangularCongruenceSubgroup I J)
+    (hgU : g ∈ unitriangularSubgroup c O) : g ∈ upperUnitriangularCongruenceSubgroup I J :=
+  mem_upperUnitriangularCongruenceSubgroup_iff.2
+    ⟨mem_upperTriangularCongruenceSubgroup_iff.1 hg, fun i ↦ by
+      rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hgU) i i le_rfl]
+      simp⟩
+
 /-- **The Iwahori factorization of the pro-`p` Iwahori subgroup** with respect to the parabolic
 subgroup of any ranking `b` of the indices. If `J` lies in the Jacobson radical of `O`, then every
 matrix over `O` that is upper unitriangular modulo `J` is the product of a block upper
@@ -190,16 +200,8 @@ theorem hasIwahoriFactorization_map_upperUnitriangularCongruenceSubgroup
   obtain ⟨u, hu, d, hd, n, hn, rfl⟩ :=
     hB q (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup hq)
   -- The block unitriangular factors have ones on the diagonal.
-  have hu' : u ∈ upperUnitriangularCongruenceSubgroup I J :=
-    mem_upperUnitriangularCongruenceSubgroup_iff.2
-      ⟨mem_upperTriangularCongruenceSubgroup_iff.1 hu.1, fun i ↦ by
-        rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hu.2) i i le_rfl]
-        simp⟩
-  have hn' : n ∈ upperUnitriangularCongruenceSubgroup I J :=
-    mem_upperUnitriangularCongruenceSubgroup_iff.2
-      ⟨mem_upperTriangularCongruenceSubgroup_iff.1 hn.1, fun i ↦ by
-        rw [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hn.2) i i le_rfl]
-        simp⟩
+  have hu' := mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup hu.1 hu.2
+  have hn' := mem_upperUnitriangularCongruenceSubgroup_of_mem_unitriangularSubgroup hn.1 hn.2
   have hd' : u⁻¹ * (u * d * n) * n⁻¹ ∈ upperUnitriangularCongruenceSubgroup I J :=
     mul_mem (mul_mem (inv_mem hu') hq) (inv_mem hn')
   exact ⟨u, ⟨hu', hu.2⟩, d, ⟨by simpa [mul_assoc] using hd', hd.2⟩, n, ⟨hn', hn.2⟩, rfl⟩

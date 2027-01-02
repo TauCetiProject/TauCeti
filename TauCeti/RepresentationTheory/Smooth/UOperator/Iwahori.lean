@@ -208,8 +208,7 @@ theorem doubleCosetOperator_diagGL_apply_eq_prod_relIndex_smul_uOperator
             ((t p.val.1 : K) / t p.val.2))).relIndex
           (Valued.v (R := K)).valuationSubring.toSubring.toAddSubgroup) •
         ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) v := by
-  rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
-      (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
+  rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI hv,
     TauCeti.relIndex_toConjAct_diagGL_smul_map_iwahoriOne _ ht]
 
 /-- **Composition of pro-`p` Iwahori double coset operators.** For a smooth `R`-linear
@@ -287,8 +286,7 @@ theorem doubleCosetOperator_diagGL_ite_apply (P : m → Prop) [DecidablePred P]
       (Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) ^
         (Fintype.card {i : m // P i} * Fintype.card {i : m // ¬P i})) •
         ρ.uOperator _ hI (GeneralLinearGroup.diagonal fun i : m ↦ if P i then ϖ else 1) v := by
-  rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
-      (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
+  rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI hv,
     ValuationSubring.relIndex_toConjAct_diagGL_ite_smul_map_iwahoriOne _ hϖ_lt hϖ_max P hP]
 
 /-- On `I₁`-invariants (`[OrderBot m]`), the double-coset operator of
@@ -302,8 +300,7 @@ theorem doubleCosetOperator_diagGL_mulSingle_bot_apply [OrderBot m] :
       (Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) ^
         (Fintype.card m - 1)) •
         ρ.uOperator _ hI (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) v := by
-  rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI
-      (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv,
+  rw [ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator _ hI hv,
     ValuationSubring.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne _ hϖ_lt hϖ_max]
 
 end Uniformizer

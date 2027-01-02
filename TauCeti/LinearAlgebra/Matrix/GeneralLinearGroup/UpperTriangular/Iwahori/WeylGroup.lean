@@ -36,9 +36,9 @@ The translation coordinates add up to the negative of the order of the determina
 (`Valuation.sum_toAdd_monomialToIwahoriWeyl_left`). Conjugation by a monomial matrix changes the
 valuations of the entries as its coordinates prescribe (`Valuation.conj_mem_map_iwahori_iff`). So
 the monomial matrices of length zero normalize the Iwahori subgroup
-(`Valuation.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero`). The determinants of the
-elements of the normalizer have every order
-(`Valuation.exists_mem_normalizer_map_iwahori_ord_det_eq`).
+(`Valuation.mem_normalizer_map_iwahori_of_iwahoriWeylLength_eq_zero`). If the valuation is
+surjective and there is at least one index, then the determinants of the elements of the normalizer
+have every order (`Valuation.exists_mem_normalizer_map_iwahori_ord_det_eq`).
 
 For the normalizer quotient description, see Haines and Rapoport, *On parahoric subgroups*,
 Definition 7.

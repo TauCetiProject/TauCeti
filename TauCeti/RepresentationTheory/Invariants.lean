@@ -144,7 +144,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Representation.invariants_ofQuotient`: a representation trivial on a normal subgroup `S` has the
   same invariants as its factorization `Representation.ofQuotient` through `G ⧸ S`.
 * `Representation.invariants_comp_comp_subtype`: the invariants of `ρ.comp φ` under a subgroup
-  `U` are the invariants of `ρ` under its image `φ(U)`.
+  `U` are the invariants of `ρ` under its image `φ(U)`; for the preimage of a subgroup `K` of the
+  image of `φ` they are the invariants under `K` (`Representation.invariants_comp_comap_subtype`).
 * `Representation.map_subtype_invariants_quotientToInvariants`: invariants in stages, for a normal
   subgroup `S` the `G ⧸ S`-invariants of `V^S` are `V^G` as submodules of `V`; as a linear
   equivalence, `Representation.quotientToInvariantsInvariantsEquiv`.
@@ -346,6 +347,14 @@ theorem invariants_comp_comp_subtype {k G H V : Type*} [CommRing k] [Group G] [G
     ext u : 1
     simp
   rw [h, invariants_comp_of_surjective _ _ (φ.subgroupMap_surjective U)]
+
+/-- For `φ : H →* G` with `K ≤ φ.range`, the invariants of `K.comap φ` in the pullback of `ρ` along
+`φ` are the invariants of `K`. -/
+theorem invariants_comp_comap_subtype {k G H V : Type*} [CommRing k] [Group G] [Group H]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {K : Subgroup G} (φ : H →* G)
+    (hφ : K ≤ φ.range) :
+    invariants ((ρ.comp φ).comp (K.comap φ).subtype) = invariants (ρ.comp K.subtype) := by
+  rw [invariants_comp_comp_subtype, Subgroup.map_comap_eq_self hφ]
 
 /-- The invariants of a direct sum are the product of the invariants. -/
 @[simp]

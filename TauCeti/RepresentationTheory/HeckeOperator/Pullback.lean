@@ -156,18 +156,12 @@ section Invariants
 variable {A G G' W : Type*} [CommRing A] [Group G] [Group G'] [AddCommGroup W] [Module A W]
   {ρ : Representation A G W} {K : Subgroup G}
 
-/-- For `φ : G' →* G` with `K ≤ φ.range`, the invariants of `K.comap φ` in the pullback of `ρ` along
-`φ` are the invariants of `K`. -/
-theorem invariants_comp_comap_subtype (φ : G' →* G) (hφ : K ≤ φ.range) :
-    invariants ((ρ.comp φ).comp (K.comap φ).subtype) = invariants (ρ.comp K.subtype) := by
-  rw [invariants_comp_comp_subtype, Subgroup.map_comap_eq_self hφ]
-
 /-- **Double coset operators on the invariants and pullback.** For `φ : G' →* G` with
 `K ≤ φ.range`, the equality of the invariants of `K.comap φ` in the pullback of `ρ` along `φ` with
 `W^K` carries the operator `[(K.comap φ) g' (K.comap φ)]` to `[K (φ g') K]`. -/
 theorem conjRingEquiv_invariantsDoubleCosetOperator_comp (φ : G' →* G) (hφ : K ≤ φ.range)
     (g' : G') :
-    (LinearEquiv.ofEq _ _ (invariants_comp_comap_subtype (ρ := ρ) φ hφ)).conjRingEquiv
+    (LinearEquiv.ofEq _ _ (invariants_comp_comap_subtype ρ φ hφ)).conjRingEquiv
         (invariantsDoubleCosetOperator (ρ.comp φ) (K.comap φ) g') =
       ρ.invariantsDoubleCosetOperator K (φ g') := by
   ext v

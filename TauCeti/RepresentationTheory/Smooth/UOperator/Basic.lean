@@ -60,10 +60,10 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
   every `U_t`.
 * `Representation.uOperator_apply_eq_inverse_relIndex_smul_finsum`: for `C ∩ t C t⁻¹` open in
   `C`, `U_t` on `V^C` as the average of the translates `ρ(q t)`, `q ∈ C ⧸ (C ∩ t C t⁻¹)`.
-* `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator`: for `C ∩ t C t⁻¹` open
-  in `C`, `[C t C] = [C : C ∩ t C t⁻¹] • U_t` on `V^C`.
 * `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator_of_subset_mul`: for
   `C ≤ K ⊆ C (t K t⁻¹)`, `[K t K] = [K : K ∩ t K t⁻¹] • U_t` on `V^K`.
+* `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator`: the case `K = C`,
+  `[C t C] = [C : C ∩ t C t⁻¹] • U_t` on `V^C`.
 * `Representation.uOperator_mul_left_apply_of_mem_normalizer`: `U_{n g} = ρ(n) ∘ U_g` when `n`
   normalizes `C`.
 * `Representation.relIndex_smul_smoothAverage_add_uOperator`: for `L = C ∪ C s C`, the relation
@@ -311,30 +311,6 @@ theorem uOperator_apply_eq_inverse_relIndex_smul_finsum {t : G}
   rw [uOperator_apply, smoothAverage_apply_of_le _ hC hopen hstab, Subgroup.relIndex]
   simp [← mul_apply_eq_comp, ← map_mul]
 
-/-- **The double coset operator and `U_t`.** For a compact subgroup `C` with `C ∩ t C t⁻¹` open in
-`C` (for instance `C` compact open, by `Subgroup.isOpen_conjAct_smul_subgroupOf`) and `v ∈ V^C`,
-the double coset operator `[C t C] v = ∑_{h C ⊆ C t C} ρ(h) v` is `[C : C ∩ t C t⁻¹]` times
-`U_t v`; the index is the number of cosets `h C` in `C t C`. -/
-theorem doubleCosetOperator_apply_eq_relIndex_smul_uOperator {t : G}
-    (hopen : IsOpen (((ConjAct.toConjAct t • C).subgroupOf C : Subgroup C) : Set C)) {v : V}
-    (hv : v ∈ invariants (ρ.comp C.subtype)) :
-    ρ.doubleCosetOperator C t v = (ConjAct.toConjAct t • C).relIndex C • ρ.uOperator C hC t v := by
-  have hu : IsUnit ((ConjAct.toConjAct t • C).relIndex C : A) := hC.isUnit_index hopen
-  rw [uOperator_apply_eq_inverse_relIndex_smul_finsum ρ C hC hopen hv, smul_comm,
-    Ring.inverse_natCast_smul_nsmul hu,
-    doubleCosetOperator_apply_eq_finsum t (by rwa [weightSpace_one])]
-
-/-- For `C ∩ t C t⁻¹` open in `C`, the double coset operator `[C t C]` on `V^C` is
-`[C : C ∩ t C t⁻¹]` times the operator `U_t`. -/
-theorem invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator {t : G}
-    (hopen : IsOpen (((ConjAct.toConjAct t • C).subgroupOf C : Subgroup C) : Set C)) :
-    ρ.invariantsDoubleCosetOperator C t =
-      ((ConjAct.toConjAct t • C).relIndex C : A) • ρ.invariantsUOperator C hC t := by
-  ext v
-  rw [coe_invariantsDoubleCosetOperator_apply,
-    doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC hopen v.property]
-  simp [Nat.cast_smul_eq_nsmul]
-
 /-- **Double coset operators of a larger subgroup.** Let `K` be a subgroup that contains the compact
 subgroup `C` and lies in `C (t K t⁻¹)`. On `V^K`, the double coset operator `[K t K]` is
 `[K : K ∩ t K t⁻¹]` times the operator `U_t = e_C ∘ ρ(t)`, since the elements of `C` represent all
@@ -356,6 +332,24 @@ theorem doubleCosetOperator_apply_eq_relIndex_smul_uOperator_of_subset_mul {K : 
     rw [← mul_apply_eq_comp, ← map_mul, show x * t = t * (t⁻¹ * x * t) by group, map_mul,
       mul_apply_eq_comp, mem_stabilizer.1 this]
   simpa [hx'] using smoothAverage_apply_apply (ρ.comp C.subtype) hC ⟨c, hc⟩ (ρ t v)
+
+/-- **The double coset operator and `U_t`.** For a compact subgroup `C` and `v ∈ V^C`, the double
+coset operator `[C t C] v = ∑_{h C ⊆ C t C} ρ(h) v` is `[C : C ∩ t C t⁻¹]` times `U_t v`; the index
+is the number of cosets `h C` in `C t C`, and `0` if there are infinitely many. -/
+theorem doubleCosetOperator_apply_eq_relIndex_smul_uOperator {t : G} {v : V}
+    (hv : v ∈ invariants (ρ.comp C.subtype)) :
+    ρ.doubleCosetOperator C t v = (ConjAct.toConjAct t • C).relIndex C • ρ.uOperator C hC t v :=
+  doubleCosetOperator_apply_eq_relIndex_smul_uOperator_of_subset_mul ρ C hC le_rfl
+    (fun c hc ↦ ⟨c, hc, 1, one_mem _, mul_one c⟩) hv
+
+/-- The double coset operator `[C t C]` on `V^C` is `[C : C ∩ t C t⁻¹]` times the operator `U_t`. -/
+theorem invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator {t : G} :
+    ρ.invariantsDoubleCosetOperator C t =
+      ((ConjAct.toConjAct t • C).relIndex C : A) • ρ.invariantsUOperator C hC t := by
+  ext v
+  rw [coe_invariantsDoubleCosetOperator_apply,
+    doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC v.property]
+  simp [Nat.cast_smul_eq_nsmul]
 
 end DoubleCoset
 
@@ -560,18 +554,15 @@ theorem apply_uOperator_of_forall_exists_conj_mem {P : Subgroup G} [CompactSpace
 
 include hC in
 /-- **Invariance of `C`-fixed `P`-eigenvectors under the double coset operator `[C t C]`.**
-Under the hypotheses of `apply_uOperator_of_forall_exists_conj_mem` together with `C ∩ t C t⁻¹`
-being open in `C` (`hopen`), the double coset operator `ρ.doubleCosetOperator C t` preserves the
-`C`-fixed vectors on which `P` acts by `k ↦ c k`. -/
+Under the hypotheses of `apply_uOperator_of_forall_exists_conj_mem`, the double coset operator
+`ρ.doubleCosetOperator C t` preserves the `C`-fixed vectors on which `P` acts by `k ↦ c k`. -/
 theorem apply_doubleCosetOperator_of_forall_exists_conj_mem {P : Subgroup G} [CompactSpace P]
-    (hCP : C ≤ P) (hP : TauCeti.HasUnitProOrder A P) {t : G}
-    (hopen : IsOpen (((ConjAct.toConjAct t • C).subgroupOf C : Subgroup C) : Set C))
-    {c : G → A} {y : V}
+    (hCP : C ≤ P) (hP : TauCeti.HasUnitProOrder A P) {t : G} {c : G → A} {y : V}
     (hyC : y ∈ invariants (ρ.comp C.subtype)) (hyP : ∀ k ∈ P, ρ k y = c k • y)
     (hclear : ∀ m ∈ P, ∃ u ∈ C, t⁻¹ * (u * m) * t ∈ P ∧ c (t⁻¹ * (u * m) * t) = c (u * m))
     {k : G} (hk : k ∈ P) :
     ρ k (ρ.doubleCosetOperator C t y) = c k • ρ.doubleCosetOperator C t y := by
-  rw [doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC hopen hyC, map_nsmul,
+  rw [doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC hyC, map_nsmul,
     apply_uOperator_of_forall_exists_conj_mem ρ C hC hCP hP hyC hyP hclear hk, smul_comm]
 
 end Eigenspace
