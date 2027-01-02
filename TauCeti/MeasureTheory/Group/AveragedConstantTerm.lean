@@ -143,7 +143,8 @@ theorem integrable_smul_comp_conj_mul {R : Type*} [TopologicalSpace R] [SMulZero
     (hf : Continuous f) (hfc : HasCompactSupport f) (a : G) :
     Integrable (fun p : N × K ↦ θ p.1 • f ((p.2 : G)⁻¹ * (a * p.1) * p.2)) (lam.prod κ) := by
   -- If `g = k⁻¹ a n k` is in the support of `f`, then `n = a⁻¹ k g k⁻¹` is in a compact set.
-  have hS : IsCompact ((fun p : G × G ↦ a⁻¹ * (p.1 * p.2 * p.1⁻¹)) '' ((K : Set G) ×ˢ tsupport f)) :=
+  have hS : IsCompact ((fun p : G × G ↦ a⁻¹ * (p.1 * p.2 * p.1⁻¹)) ''
+      ((K : Set G) ×ˢ tsupport f)) :=
     ((isCompact_iff_compactSpace.2 ‹_›).prod hfc).image (by fun_prop)
   have hc : HasCompactSupport fun p : N × K ↦ f ((p.2 : G)⁻¹ * (a * p.1) * p.2) := by
     refine .intro ((hN.isClosedEmbedding_subtypeVal.isCompact_preimage hS).prod isCompact_univ) ?_

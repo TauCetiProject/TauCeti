@@ -8,9 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution
-import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Quotient
 import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Subgroup
@@ -18,7 +16,6 @@ import TauCeti.MeasureTheory.Measure.Haar.SemidirectGraph
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.RepresentationTheory.Smooth.FiniteDimensional
 import TauCeti.RepresentationTheory.Smooth.Induction.IntegratedAction
-import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 import TauCeti.Topology.Maps.IsClosedEmbedding
 
