@@ -98,8 +98,6 @@ is simple, and `finrank K (End_R A) * finrank K R = (finrank K A)²`. Since
 * `Algebra.adjoin_singleton_eq_centralizer`, `AdjoinRoot.equivCentralizer`: in a central algebra of
   dimension four, the centralizer of a root `x` of an irreducible quadratic polynomial `p` is the
   field `F[x]`, a copy of `F[X]/(p)`.
-* `Commute.of_aeval_eq_zero_of_finrank_lt`: in an algebra of dimension less than `3 n`, the elements
-  which commute with a root of an irreducible polynomial of degree `n` commute with each other.
 * `TauCeti.tensorCentralizerAlgEquiv`: **the tensor decomposition** `B ⊗[K] C_A(B) ≃ₐ[K] A`, by
   multiplication.
 * `TauCeti.centralizer_isCentral`: **the centralizer of a central simple subalgebra of a central
@@ -419,55 +417,6 @@ theorem _root_.AlgHom.range_eq_centralizer_iff_finrank_mul_finrank_eq (L : Type*
       exact Nat.eq_of_mul_eq_mul_left finrank_pos (h.trans hC.symm)
 
 end Subfield
-
-section Commutative
-
-open Polynomial
-
-/-- If an element `x` of an algebra `A` over a field `F` is a root of an irreducible polynomial of
-degree `n`, and the dimension of `A` is less than `3 n`, then any two elements which commute with
-`x` commute with each other. For instance, `A` may have dimension four and `n` may be two. -/
-theorem _root_.Commute.of_aeval_eq_zero_of_finrank_lt {F A : Type*} [Field F] [Ring A]
-    [Algebra F A] [FiniteDimensional F A] {p : F[X]} (hp : Irreducible p)
-    (hA : finrank F A < 3 * p.natDegree) {x y z : A} (hx : aeval x p = 0) (hy : Commute x y)
-    (hz : Commute x z) : Commute y z := by
-  have := Fact.mk hp
-  -- `A` is a vector space of dimension at most two over `L = F[X]/(p)`, through `q ↦ q(x)`
-  let f : AdjoinRoot p →ₐ[F] A := (AdjoinRoot.algHomEquiv A p).symm ⟨x, hx⟩
-  have hf : f.range = Algebra.adjoin F {x} := AdjoinRoot.range_algHomEquiv_symm _
-  let : Module (AdjoinRoot p) A := .compHom A f.toRingHom
-  -- this is the definition of the module structure
-  have hsmul (a : AdjoinRoot p) (w : A) : a • w = f a * w := rfl
-  have : IsScalarTower F (AdjoinRoot p) A := f.isScalarTower_compHom
-  have : Module.Finite (AdjoinRoot p) A := .of_restrictScalars_finite F _ _
-  have hdim : finrank (AdjoinRoot p) A < 3 := by
-    rw [← finrank_mul_finrank F (AdjoinRoot p) A, (AdjoinRoot.powerBasis hp.ne_zero).finrank,
-      AdjoinRoot.powerBasis_dim, mul_comm] at hA
-    exact lt_of_mul_lt_mul_right hA (Nat.zero_le _)
-  have hcomm (a : AdjoinRoot p) {w : A} (hw : Commute x w) : Commute w (f a) :=
-    Algebra.commute_of_mem_adjoin_singleton_of_commute (hf.le ⟨a, rfl⟩) hw.symm
-  have hcancel {a : AdjoinRoot p} (ha : a ≠ 0) {w v : A} (hw : Commute x w)
-      (h : Commute w (f a * v)) : Commute w v := by
-    simpa [← mul_assoc, ← map_mul, inv_mul_cancel₀ ha] using (hcomm a⁻¹ hw).mul_right h
-  -- so `1`, `y` and `z` are linearly dependent over `L`, whose image commutes with `y` and `z`
-  have hdep : ¬ LinearIndependent (AdjoinRoot p) ![1, y, z] := fun h ↦
-    hdim.not_ge (by simpa using h.fintype_card_le_finrank)
-  obtain ⟨g, hg, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hdep
-  simp only [Fin.sum_univ_three, Matrix.cons_val, hsmul, mul_one] at hg
-  by_cases h2 : g 2 = 0
-  · rw [h2, map_zero, zero_mul, add_zero] at hg
-    by_cases h1 : g 1 = 0
-    · have h0 : g 0 ≠ 0 := fun h0 ↦ hi (by fin_cases i <;> assumption)
-      rw [h1, map_zero, zero_mul, add_zero] at hg
-      exact (hcancel h0 hz (by simp [hg])).symm
-    · refine (hcancel h1 hz ?_).symm
-      rw [eq_neg_of_add_eq_zero_right hg]
-      exact (hcomm _ hz).neg_right
-  · refine hcancel h2 hy ?_
-    rw [eq_neg_of_add_eq_zero_right hg]
-    exact ((hcomm _ hy).add_right ((hcomm _ hy).mul_right (.refl _))).neg_right
-
-end Commutative
 
 section Quadratic
 

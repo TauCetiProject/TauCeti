@@ -25,6 +25,7 @@ import TauCeti.GroupTheory.Subgroup.Center
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
@@ -264,18 +265,6 @@ end Existence
 
 /-! ### Centralizers of matching elements -/
 
-/-- The centralizer in `Dˣ` of an element matching an elliptic element of `GL₂(F)` is
-commutative. -/
-theorem IsMatching.isMulCommutative_centralizer {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
-    (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
-    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
-    IsMulCommutative (Subgroup.centralizer {u}) :=
-  ⟨⟨fun v w ↦ Subtype.ext <| Commute.units_val_iff.1 <|
-    .of_aeval_eq_zero_of_finrank_lt hg (by simp [finrank_eq_four, charpoly_natDegree_eq_dim])
-      (h.charpoly_eq ▸ aeval_reducedCharpoly _)
-      (mem_centralizer_singleton_iff_commute_val.1 v.property)
-      (mem_centralizer_singleton_iff_commute_val.1 w.property)⟩⟩
-
 section Centralizer
 
 variable [Algebra.IsCentral F ℍ[F,c₁,c₂,c₃]]
@@ -353,6 +342,16 @@ noncomputable def centralizerMulEquiv {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin
   (centralizerEquivStabilizer u).trans <| (unitsCentralizerEquiv _ u).symm.trans <|
     (Units.mapEquiv (h.centralizerAlgEquiv hg).toMulEquiv).trans <|
       (unitsCentralizerEquiv _ g).trans (centralizerEquivStabilizer g).symm
+
+/-- The centralizer in `Dˣ` of an element matching an elliptic element of `GL₂(F)` is commutative,
+when `D` is central. -/
+theorem isMulCommutative_centralizer {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
+    (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (g : Matrix (Fin 2) (Fin 2) F))
+    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
+    IsMulCommutative (Subgroup.centralizer {u}) :=
+  (h.centralizerMulEquiv hg).isMulCommutative.2 <|
+    isMulCommutative_centralizer_of_notMem_range_scalar <|
+      notMem_range_scalar_of_irreducible_charpoly hg
 
 /-- The isomorphism of the centralizers in the unit groups is the one of the centralizers in the
 algebras. -/
