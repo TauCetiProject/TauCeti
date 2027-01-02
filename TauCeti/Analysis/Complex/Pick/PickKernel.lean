@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import TauCeti.Analysis.Complex.Pick.Interpolation
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
+import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Positive Pick kernels
@@ -21,6 +26,10 @@ applied to `f` itself. For the converse, Pick's theorem gives on every finite su
 Schur function agreeing with `f` there, and a compactness argument with Montel's theorem
 (`TauCeti.montel`) assembles these into one Schur function equal to `f` on the whole disc.
 
+On the upper half-plane the kernel is `(F z - conj (F w)) / (z - conj w)`. It is positive for `F`
+holomorphic with nonnegative imaginary part: in Cayley coordinates such an `F` is a Schur function,
+and the two kernels differ by a diagonal congruence.
+
 ## Main statements
 
 * `TauCeti.isSchurFunction_of_forall_finset_exists_eqOn`: a function that agrees with some Schur
@@ -29,6 +38,11 @@ Schur function agreeing with `f` there, and a compactness argument with Montel's
   many points of the open unit disc is positive semidefinite.
 * `TauCeti.isSchurFunction_iff_forall_posSemidef_pickMatrix`: a function is a Schur function if
   and only if all its Pick matrices at points of the open unit disc are positive semidefinite.
+* `DifferentiableOn.posSemidef_sub_conj_div_sub_conj`: the Pick kernel of a holomorphic function
+  with nonnegative imaginary part on the upper half-plane is positive semidefinite there.
+* `ContinuousWithinAt.tendsto_sub_conj_div_sub_conj_of_ne` and
+  `HasDerivWithinAt.tendsto_sub_conj_div_sub_conj_self` give the vertical boundary limits of this
+  kernel at distinct and coincident real points, respectively.
 
 ## Implementation notes
 
@@ -48,8 +62,8 @@ on the disc, and each takes the value of `f` at its own point.
 
 public section
 
-open Metric Set Filter
-open scoped ComplexOrder
+open Complex Metric Set Filter Topology
+open scoped ComplexConjugate ComplexOrder
 
 namespace TauCeti
 
@@ -118,5 +132,94 @@ theorem isSchurFunction_iff_forall_posSemidef_pickMatrix (f : ℂ → ℂ) :
   obtain ⟨g, hg, hgz⟩ := (exists_isSchurFunction_interpolating_iff hz _).mpr (h _ z hz)
   refine ⟨g, hg, fun x hx ↦ ?_⟩
   simpa [z] using hgz (s.equivFin ⟨x, hx⟩)
+
+/-- **Positivity of the Pick kernel of the upper half-plane.** If `F` is holomorphic on the open
+upper half-plane with nonnegative imaginary part there, then for any family of points `z i` of it,
+finite or infinite and not necessarily distinct, the matrix
+`[(F (z i) - conj (F (z j))) / (z i - conj (z j))]` is positive semidefinite. -/
+theorem _root_.DifferentiableOn.posSemidef_sub_conj_div_sub_conj {ι : Type*} {F : ℂ → ℂ}
+    (hF : DifferentiableOn ℂ F UpperHalfPlane.upperHalfPlaneSet)
+    (him : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet, 0 ≤ (F z).im) {z : ι → ℂ}
+    (hz : ∀ i, z i ∈ UpperHalfPlane.upperHalfPlaneSet) :
+    (Matrix.of fun i j ↦ (F (z i) - conj (F (z j))) / (z i - conj (z j))).PosSemidef := by
+  -- Positivity only concerns finitely many of the points.
+  wlog hι : Finite ι generalizing ι
+  · exact Matrix.posSemidef_iff_submatrix_finset.2 fun s ↦
+      this (z := fun i : s ↦ z i) (fun i ↦ hz i) inferInstance
+  -- In Cayley coordinates `F` becomes a Schur function `g`.
+  set C : ℂ → ℂ := fun w ↦ (w - I) / (w + I) with hC
+  set g : ℂ → ℂ := fun w ↦ C (F (I * (1 + w) / (1 - w)))
+  have hmaps := bijOn_I_mul_one_add_div_one_sub_ball.mapsTo
+  have hg : IsSchurFunction g :=
+    ⟨differentiableOn_sub_I_div_add_I_im_nonneg.comp hF.comp_I_mul_one_add_div_one_sub
+        fun w hw ↦ him _ (hmaps hw),
+      fun w hw ↦ (bijOn_sub_I_div_add_I_im_nonneg.mapsTo (him _ (hmaps hw))).1⟩
+  have hzI (i : ι) : z i + I ≠ 0 := add_I_ne_zero_of_im_nonneg (hz i).le
+  have hFI (i : ι) : F (z i) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (him _ (hz i))
+  have hgz (i : ι) : g (C (z i)) = C (F (z i)) := by
+    simp only [g, hC, I_mul_one_add_sub_I_div_add_I_div_one_sub (hzI i)]
+  have hker {u v : ℂ} (hu : u + I ≠ 0) (hv : v + I ≠ 0) :
+      1 - C u * conj (C v) =
+        -2 * I * (u - conj v) / ((u + I) * conj (v + I)) := by
+    have hv' : conj (v + I) ≠ 0 := (map_ne_zero _).2 hv
+    simp only [hC, map_div₀]
+    rw [div_mul_div_comm, one_sub_div (mul_ne_zero hu hv')]
+    simp only [map_add, map_sub, conj_I]
+    ring
+  have hCz (i : ι) : ‖C (z i)‖ < 1 :=
+    mem_ball_zero_iff.1 (bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo (hz i))
+  -- The two kernels differ by the congruence with `diag ((F z + i) / (z + i))`.
+  refine (Matrix.posSemidef_iff_of_apply_eq_mul_mul_conj one_pos
+    (d := fun i ↦ (F (z i) + I) / (z i + I)) (fun i ↦ div_ne_zero (hFI i) (hzI i))
+    fun i j ↦ ?_).2 (hg.posSemidef_pickMatrix hCz)
+  have hzj : conj (z j + I) ≠ 0 := (map_ne_zero _).2 (hzI j)
+  have hFj : conj (F (z j) + I) ≠ 0 := (map_ne_zero _).2 (hFI j)
+  have hzij := sub_conj_ne_zero_of_im_nonneg (hz i).le (hz j)
+  simp only [RCLike.ofReal_one, one_mul, pickMatrix_apply, Matrix.of_apply,
+    Function.comp_apply, hgz]
+  rw [hker (hFI i) (hFI j), hker (hzI i) (hzI j), map_div₀]
+  field_simp [hzI i, hFI i, I_ne_zero]
+
+variable {F : ℂ → ℂ}
+
+/-- For distinct real points `x` and `y` at which `F` is continuous from the closed upper
+half-plane, the Pick kernel `(F z - conj F w) / (z - conj w)` at `z = x + i ε` and `w = y + i ε`
+tends to `(F x - conj F y) / (x - y)` as `ε → 0+`. -/
+theorem _root_.ContinuousWithinAt.tendsto_sub_conj_div_sub_conj_of_ne {x y : ℝ}
+    (hx : ContinuousWithinAt F {z | 0 ≤ z.im} x) (hy : ContinuousWithinAt F {z | 0 ≤ z.im} y)
+    (hxy : x ≠ y) :
+    Tendsto (fun ε : ℝ ↦ (F (x + ε * I) - conj (F (y + ε * I))) /
+      ((x + ε * I : ℂ) - conj (y + ε * I : ℂ))) (𝓝[>] 0)
+      (𝓝 ((F x - conj (F y)) / (x - y))) := by
+  have hcont {t : ℝ} (ht : ContinuousWithinAt F {z | 0 ≤ z.im} t) :
+      Tendsto (fun ε : ℝ ↦ F (t + ε * I)) (𝓝[>] 0) (𝓝 (F t)) :=
+    ht.tendsto.comp ((Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos t).mono_right
+      (nhdsWithin_mono _ fun z (hz : 0 < z.im) ↦ hz.le))
+  have hpt (t : ℝ) : Tendsto (fun ε : ℝ ↦ (t + ε * I : ℂ)) (𝓝[>] 0) (𝓝 (t : ℂ)) :=
+    (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos t).mono_right nhdsWithin_le_nhds
+  have hden : (x : ℂ) - conj (y : ℂ) ≠ 0 := by
+    rw [conj_ofReal]
+    exact sub_ne_zero.2 (ofReal_injective.ne hxy)
+  have hlim := ((hcont hx).sub (hcont hy).conj).div ((hpt x).sub (hpt y).conj) hden
+  rwa [conj_ofReal] at hlim
+
+/-- If `F` is real at the real point `x` and has derivative `F'` there from the closed upper
+half-plane, then the Pick kernel `(F z - conj F z) / (z - conj z)` at `z = x + i ε` tends to the
+real part of `F'` as `ε → 0+`. -/
+theorem _root_.HasDerivWithinAt.tendsto_sub_conj_div_sub_conj_self {x : ℝ} {F' : ℂ}
+    (hx : HasDerivWithinAt F F' {z | 0 ≤ z.im} x) (hx0 : (F x).im = 0) :
+    Tendsto (fun ε : ℝ ↦ (F (x + ε * I) - conj (F (x + ε * I))) /
+      ((x + ε * I : ℂ) - conj (x + ε * I : ℂ))) (𝓝[>] 0) (𝓝 (F'.re : ℂ)) := by
+  have hpt := (Real.tendsto_ofReal_add_mul_I_nhdsWithin_im_pos x).mono_right
+    (nhdsWithin_mono _ (show {z : ℂ | 0 < z.im} ⊆ {z | 0 ≤ z.im} \ {(x : ℂ)} from
+      fun z (hz : 0 < z.im) ↦ ⟨hz.le, fun h ↦ hz.ne' (by rw [mem_singleton_iff.mp h, ofReal_im])⟩))
+  refine ((continuous_ofReal.comp continuous_re).continuousAt.tendsto.comp
+    ((hasDerivWithinAt_iff_tendsto_slope.1 hx).comp hpt)).congr fun ε ↦ ?_
+  -- Both sides are `Im F z / ε`.
+  have hslope : (slope F x (x + ε * I)).re = (F (x + ε * I)).im / ε := by
+    rw [slope_def_field, add_sub_cancel_left, ← div_div]
+    simp [div_I, hx0]
+  simp only [Function.comp_apply, hslope, sub_conj]
+  simp [mul_div_mul_right _ _ I_ne_zero, mul_div_mul_left _ _ (two_ne_zero : (2 : ℂ) ≠ 0)]
 
 end TauCeti
