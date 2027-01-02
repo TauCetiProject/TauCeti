@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.Algebra.Polynomial.ExpDerivFactor
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -29,7 +30,7 @@ any power series `f` over a commutative semiring.
   derivative of `Q f` is `((D + c) ^ m Q) f`.
 * `PowerSeries.iterate_derivative_coe_mul_rescale_exp`: the `m`-th derivative of
   `Q (X) exp (ψ X)` is `((D + ψ) ^ m Q) (X) exp (ψ X)`.
-* `PowerSeries.iterate_derivative_polynomial_smul_rescale_exp`: the same for `Q ∈ R[X]` and `ψ ∈ R`,
+* `Polynomial.iterate_derivative_polynomial_smul_rescale_exp`: the same for `Q ∈ R[X]` and `ψ ∈ R`,
   where `A` is an `R`-algebra.
 
 ## References
@@ -80,12 +81,32 @@ theorem iterate_derivative_coe_mul_rescale_exp (Q : A[X]) (ψ : A) (m : ℕ) :
 /-- **The derivatives of an exponential polynomial**, for a polynomial `Q` and a frequency `ψ` over
 a commutative semiring `R` of which `A` is an algebra: the `m`-th derivative of `Q (X) exp (ψ X)` is
 `((D + ψ) ^ m Q) (X) exp (ψ X)`. -/
-theorem iterate_derivative_polynomial_smul_rescale_exp {R : Type*} [CommSemiring R] [Algebra R A]
+theorem _root_.Polynomial.iterate_derivative_polynomial_smul_rescale_exp
+    {R : Type*} [CommSemiring R] [Algebra R A]
     (Q : R[X]) (ψ : R) (m : ℕ) :
     (d⁄dX)^[m] (Q • rescale (algebraMap R A ψ) (exp A)) =
       Polynomial.expDerivFactor ψ m Q • rescale (algebraMap R A ψ) (exp A) := by
   have h (P : R[X]) (f : A⟦X⟧) : P • f = ((P.map (algebraMap R A) : A[X]) : A⟦X⟧) * f := by
     rw [Algebra.smul_def, algebraMap_apply', Polynomial.polynomial_map_coe]
   rw [h, h, iterate_derivative_coe_mul_rescale_exp, Polynomial.map_expDerivFactor]
+
+open Module Polynomial in
+/-- A polynomial multiple of `exp (a X)` lies in the generalized eigenspace of formal
+differentiation with eigenvalue `a`. -/
+theorem _root_.Polynomial.coe_mul_rescale_exp_mem_maxGenEigenspace
+    {k R : Type*} [CommRing k] [CommRing R] [Algebra ℚ R] [Algebra k R]
+    (p : R[X]) (a : k) :
+    (p : R⟦X⟧) * rescale (algebraMap k R a) (exp R) ∈
+      End.maxGenEigenspace (derivative.toLinearMap.restrictScalars k) a := by
+  let T := derivative.toLinearMap.restrictScalars k - a • (1 : End k R⟦X⟧)
+  have step : Function.Semiconj
+      (fun q : R[X] ↦ (q : R⟦X⟧) * rescale (algebraMap k R a) (exp R))
+      Polynomial.derivative T := by
+    intro q
+    simp [T, Derivation.leibniz, derivative_coe, derivative_rescale, derivative_exp,
+      Algebra.smul_def, PowerSeries.algebraMap_apply, mul_comm, mul_left_comm]
+  refine (End.mem_maxGenEigenspace ..).mpr ⟨p.natDegree + 1, ?_⟩
+  simpa only [pow_apply_eq_iterate, iterate_derivative_eq_zero p.natDegree.lt_succ_self,
+    Polynomial.coe_zero, zero_mul] using (step.iterate_right (p.natDegree + 1) p).symm
 
 end PowerSeries

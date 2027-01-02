@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.RingTheory.MvPowerSeries.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.Algebra.Polynomial.Reverse

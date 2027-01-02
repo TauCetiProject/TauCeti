@@ -17,8 +17,9 @@ import TauCeti.RingTheory.PowerSeries.Rational
 # The D-finite order of the Catalan series
 
 Over every field `K`, the Catalan series `C = ∑ Cₙ Xⁿ` satisfies
-`X (1 - 4 X) C′′ + (2 - 10 X) C′ - 2 C = 0` and no linear differential equation of order at most `1`
-with coefficients in `K[X]` and nonzero leading coefficient. Its algebraic degree is also `2`
+`X (1 - 4 X) C′′ + (2 - 10 X) C′ - 2 C = 0` and no homogeneous linear differential equation
+of order at most `1` with coefficients in `K[X]` and nonzero leading coefficient.
+Its algebraic degree is also `2`
 (`PowerSeries.algDegree_map_catalanSeries`), so in characteristic zero the bound of
 `PowerSeries.exists_equation_le_natDegree` for the order of an algebraic series is attained.
 

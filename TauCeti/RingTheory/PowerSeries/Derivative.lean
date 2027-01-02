@@ -720,13 +720,6 @@ theorem coeff_addMonoidAlgebraMap_smul {R A : Type*} [CommSemiring R] [CommSemir
     AddMonoidHom.coe_ofClass, Algebra.algebraMap_self_apply]
   rw [mul_comm (P.coeff _), ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm (coeff _ f)]
 
-/-- Power series over a torsion-free module are torsion-free, by coefficientwise cancellation. -/
-instance {k K : Type*} [Semiring k] [Semiring K] [Module k K] [Module.IsTorsionFree k K] :
-    Module.IsTorsionFree k K⟦X⟧ where
-  isSMulRegular c hc f g hfg := by
-    ext n
-    exact hc.isSMulRegular (by simpa using congrArg (coeff n) hfg)
-
 /-- Nonzero polynomials over the base field act injectively on power series over any
 commutative algebra. -/
 instance {k K : Type*} [Field k] [CommRing K] [Algebra k K] :

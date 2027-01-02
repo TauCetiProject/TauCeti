@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Pi
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.RingTheory.MvPowerSeries.Basic
@@ -132,6 +133,11 @@ end MvPolynomial
 namespace MvPowerSeries
 
 variable {R : Type*} [Semiring R]
+
+/-- Multivariate power series over a torsion-free coefficient module are torsion-free. -/
+instance {σ A : Type*} [AddCommMonoid A] [Module R A] [Module.IsTorsionFree R A] :
+    Module.IsTorsionFree R (MvPowerSeries σ A) :=
+  inferInstanceAs (Module.IsTorsionFree R ((σ →₀ ℕ) → A))
 
 /-- Left scalar multiplication by `R` on `MvPowerSeries σ A` forms a scalar tower with
 multiplication in `MvPowerSeries σ A`. -/

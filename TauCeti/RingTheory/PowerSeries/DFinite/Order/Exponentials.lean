@@ -6,8 +6,6 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.RingTheory.PowerSeries.DFinite.Order.Basic
-import Mathlib.Algebra.Polynomial.OfFn
-import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.RingTheory.PowerSeries.DFinite.Subalgebra
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Exp.Derivative
@@ -17,8 +15,9 @@ import TauCeti.RingTheory.PowerSeries.Exp.Transcendental
 # The D-finite order of an exponential polynomial
 
 Let `k` be a field, `K` a nontrivial commutative `ℚ`-algebra over `k`, `a₁, …, aₙ ∈ k` pairwise
-distinct and `q₁, …, qₙ ∈ k[X]` nonzero. Then the least order of a linear differential equation with
-coefficients in `k[X]` for `∑ qᵢ(X) exp (aᵢ X)` is `n`. In particular the bound `r + s` of
+distinct and `q₁, …, qₙ ∈ k[X]` nonzero. Then the least order of a homogeneous linear differential
+equation with coefficients in `k[X]` for `∑ qᵢ(X) exp (aᵢ X)` is `n`.
+In particular the bound `r + s` of
 `PowerSeries.exists_equation_add_le` for the order of a sum is attained for all `r` and `s`.
 
 ## Main results
@@ -51,36 +50,9 @@ namespace PowerSeries
 
 variable {k K ι : Type*} [Field k] [CommRing K] [Algebra ℚ K] [Algebra k K]
 
-/-- If `∑ⱼ pⱼ (D + aᵢ)ʲ qᵢ = 0` for the `i ∈ s`, where the `aᵢ` are pairwise distinct, the `qᵢ` are
-nonzero and `j` runs over `0, …, r`, with `p_r ≠ 0`, then `s` has at most `r` elements. -/
-private theorem card_le_of_sum_mul_expDerivFactor_eq_zero {s : Finset ι} {a : ι → k}
-    (ha : Set.InjOn a s) {q : ι → k[X]} (hq : ∀ i ∈ s, q i ≠ 0) {r : ℕ} {p : Fin (r + 1) → k[X]}
-    (hp : p (Fin.last r) ≠ 0)
-    (h : ∀ i ∈ s, ∑ j, p j * expDerivFactor (a i) j (q i) = 0) : s.card ≤ r := by
-  classical
-  obtain ⟨j₀, -, hj₀⟩ := Finset.exists_max_image Finset.univ (fun j ↦ (p j).degree)
-    ⟨Fin.last r, Finset.mem_univ _⟩
-  have hpj₀ : p j₀ ≠ 0 := fun h0 ↦ hp <| degree_eq_bot.mp <| le_bot_iff.mp <| by
-    simpa [h0] using hj₀ (Fin.last r) (Finset.mem_univ _)
-  let T := Polynomial.ofFn (r + 1) fun j ↦ (p j).coeff (p j₀).natDegree
-  have hT : T ≠ 0 := fun h0 ↦ leadingCoeff_ne_zero.mpr hpj₀ <| by
-    simpa only [T, ofFn_coeff_eq_val_of_lt _ j₀.isLt, coeff_zero, coeff_natDegree] using
-      congrArg (fun P : k[X] ↦ P.coeff j₀) h0
-  have hroot (i : ι) (hi : i ∈ s) : T.eval (a i) = 0 := by
-    have hc := congrArg (fun P : k[X] ↦ P.coeff ((p j₀).natDegree + (q i).natDegree)) (h i hi)
-    simp only [finsetSum_coeff, coeff_zero] at hc
-    rw [Finset.sum_congr rfl fun j _ ↦ coeff_mul_add_eq_of_natDegree_le
-      (natDegree_le_natDegree (hj₀ j (Finset.mem_univ _)))
-        (natDegree_expDerivFactor_le _ _ _)] at hc
-    simp only [coeff_expDerivFactor_natDegree, ← mul_assoc, ← Finset.sum_mul] at hc
-    simpa [T, ofFn_eq_sum_monomial, eval_finsetSum, eval_monomial] using
-      (mul_eq_zero.mp hc).resolve_right (leadingCoeff_ne_zero.mpr (hq i hi))
-  by_contra! hcard
-  have hdeg : T.degree < s.card := (ofFn_degree_lt _).trans_le (by exact_mod_cast hcard)
-  exact hT (eq_zero_of_degree_lt_of_eval_index_eq_zero s ha hdeg hroot)
-
 /-- An exponential polynomial `∑ qᵢ(X) exp (aᵢ X)` with `qᵢ ∈ k[X]` and `aᵢ ∈ k` is D-finite. -/
-theorem isDFinite_sum_polynomial_smul_rescale_exp (s : Finset ι) (a : ι → k) (q : ι → k[X]) :
+theorem _root_.Finset.isDFinite_sum_polynomial_smul_rescale_exp
+    (s : Finset ι) (a : ι → k) (q : ι → k[X]) :
     IsDFinite k (∑ i ∈ s, q i • rescale (algebraMap k K (a i)) (exp K)) := by
   refine mem_dfiniteSubalgebra.mp (Subalgebra.sum_mem _ fun i _ ↦ mem_dfiniteSubalgebra.mpr ?_)
   rcases eq_or_ne (q i) 0 with h | h
@@ -88,33 +60,33 @@ theorem isDFinite_sum_polynomial_smul_rescale_exp (s : Finset ι) (a : ι → k)
   · exact (isDFinite_polynomial_smul_iff h).mpr (isDFinite_exp.rescale (a i))
 
 /-- **The order of an exponential polynomial.** For pairwise distinct frequencies `aᵢ ∈ k` and
-nonzero polynomials `qᵢ ∈ k[X]`, `i ∈ s`, the least order of a linear differential equation with
-coefficients in `k[X]` for `∑ i ∈ s, qᵢ(X) exp (aᵢ X)` is the number of elements of `s`. -/
+nonzero polynomials `qᵢ ∈ k[X]`, `i ∈ s`, the least order of a homogeneous linear differential
+equation with coefficients in `k[X]` for `∑ i ∈ s, qᵢ(X) exp (aᵢ X)` is the cardinality of `s`. -/
 theorem dfiniteOrder_sum_polynomial_smul_rescale_exp [Nontrivial K] {s : Finset ι} {a : ι → k}
     (ha : Set.InjOn a s) {q : ι → k[X]} (hq : ∀ i ∈ s, q i ≠ 0) :
     dfiniteOrder k (∑ i ∈ s, q i • rescale (algebraMap k K (a i)) (exp K)) = s.card := by
   classical
   refine le_antisymm ?_ ?_
-  · refine dfiniteOrder_le_of_forall_mem_span (Finset.card_image_le
-      (s := s) (f := fun i ↦ rescale (algebraMap k K (a i)) (exp K))) fun m _ ↦ ?_
-    simp only [iterate_derivative_sum, iterate_derivative_polynomial_smul_rescale_exp]
+  · refine dfiniteOrder_le_of_forall_smul_mem_span (Finset.card_image_le
+      (s := s) (f := fun i ↦ rescale (algebraMap k K (a i)) (exp K))) one_ne_zero fun m _ ↦ ?_
+    simp only [one_smul, iterate_derivative_sum, iterate_derivative_polynomial_smul_rescale_exp]
     exact Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _ <| Submodule.subset_span <|
       Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hi)
   obtain ⟨p, hp, h⟩ :=
-    (isDFinite_sum_polynomial_smul_rescale_exp (K := K) s a q).exists_minimal_equation
+    (s.isDFinite_sum_polynomial_smul_rescale_exp (K := K) a q).exists_minimal_equation
   refine card_le_of_sum_mul_expDerivFactor_eq_zero ha hq hp ?_
   simp only [iterate_derivative_sum, iterate_derivative_polynomial_smul_rescale_exp,
     Finset.smul_sum, smul_smul] at h
   rw [Finset.sum_comm] at h
   simp only [← Finset.sum_smul] at h
   -- The exponentials are linearly independent over `K[X]`, and `k[X] → K[X]` is injective.
-  have hli := linearIndependent_iff'.mp
-    (linearIndependent_rescale_exp (R := K) (Set.injOn_iff_injective.mp ha)) s.attach
-    fun i ↦ (∑ j, p j * expDerivFactor (a i) j (q i)).map (algebraMap k K)
+  have hli : LinearIndepOn K[X] (fun i ↦ rescale (algebraMap k K (a i)) (exp K)) s :=
+    linearIndependent_rescale_exp (R := K) (Set.injOn_iff_injective.mp ha)
   intro i hi
-  refine (Polynomial.map_eq_zero_iff (algebraMap k K).injective).mp (hli ?_ ⟨i, hi⟩ (by simp))
-  simp only [polynomial_map_algebraMap_smul, Set.domRestrict_apply]
-  exact (Finset.sum_attach s _).trans h
+  refine (Polynomial.map_eq_zero_iff (algebraMap k K).injective).mp <|
+    linearIndepOn_finset_iff.mp hli
+      (fun i ↦ (∑ j, p j * expDerivFactor (a i) j (q i)).map (algebraMap k K)) ?_ i hi
+  simpa only [polynomial_map_algebraMap_smul] using h
 
 /-- A sum of `n` exponentials `exp (aᵢ X)` with pairwise distinct `aᵢ ∈ k` has minimal differential
 order `n`. -/
@@ -138,16 +110,18 @@ theorem dfiniteOrder_exp [Nontrivial K] : dfiniteOrder k (exp K) = 1 := by
   simpa using dfiniteOrder_polynomial_smul_exp (k := k) (K := K) one_ne_zero
 
 /-- The bound of `PowerSeries.exists_equation_add_le` is attained: over a field `k` of
-characteristic zero there are, for all `r` and `s`, D-finite series of orders `r` and `s` whose sum
-has order `r + s`. -/
-theorem exists_dfiniteOrder_add_eq (k : Type*) [Field k] [CharZero k] (r s : ℕ) :
-    ∃ f g : k⟦X⟧, IsDFinite k f ∧ IsDFinite k g ∧ dfiniteOrder k f = r ∧ dfiniteOrder k g = s ∧
+characteristic zero and any nontrivial coefficient algebra `K`, there are D-finite series of
+orders `r` and `s` whose sum has order `r + s`. -/
+theorem exists_dfiniteOrder_add_eq (k K : Type*) [Field k] [CharZero k] [CommRing K]
+    [Nontrivial K] [Algebra k K] (r s : ℕ) :
+    ∃ f g : K⟦X⟧, IsDFinite k f ∧ IsDFinite k g ∧ dfiniteOrder k f = r ∧ dfiniteOrder k g = s ∧
       dfiniteOrder k (f + g) = r + s := by
-  let S (t : Finset ℕ) : k⟦X⟧ := ∑ i ∈ t, rescale (algebraMap k k (i : k)) (exp k)
+  let : Algebra ℚ K := ((algebraMap k K).comp (algebraMap ℚ k)).toAlgebra
+  let S (t : Finset ℕ) : K⟦X⟧ := ∑ i ∈ t, rescale (algebraMap k K (i : k)) (exp K)
   have hS (t : Finset ℕ) : dfiniteOrder k (S t) = t.card :=
     dfiniteOrder_sum_rescale_exp Nat.cast_injective.injOn
   have hD (t : Finset ℕ) : IsDFinite k (S t) := by
-    simpa [S] using isDFinite_sum_polynomial_smul_rescale_exp (K := k) t (fun i : ℕ ↦ (i : k)) 1
+    simpa [S] using t.isDFinite_sum_polynomial_smul_rescale_exp (K := K) (fun i : ℕ ↦ (i : k)) 1
   refine ⟨S (Finset.range r), S (Finset.Ico r (r + s)), hD _, hD _, by simp [hS], by simp [hS], ?_⟩
   have hadd : S (Finset.range r) + S (Finset.Ico r (r + s)) = S (Finset.range (r + s)) :=
     Finset.sum_range_add_sum_Ico _ (Nat.le_add_right r s)

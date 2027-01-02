@@ -9,8 +9,9 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.LaurentSeries
 import Mathlib.RingTheory.Localization.Integral
 import TauCeti.RingTheory.HahnSeries.PowerSeries
-import Mathlib.LinearAlgebra.Eigenspace.Basic
-import TauCeti.RingTheory.PowerSeries.Derivative
+import Mathlib.Algebra.Polynomial.Basis
+import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Exp.Derivative
 
 /-!
 # Transcendence of the formal exponential
@@ -38,21 +39,6 @@ namespace PowerSeries
 
 variable {k R : Type*} [CommRing R] [Algebra ℚ R]
 
-private theorem polynomial_mul_rescale_exp_mem_maxGenEigenspace [CommRing k] [Algebra k R]
-    (p : R[X]) (a : k) :
-    (p : R⟦X⟧) * rescale (algebraMap k R a) (exp R) ∈
-      End.maxGenEigenspace (derivative.toLinearMap.restrictScalars k) a := by
-  let T := derivative.toLinearMap.restrictScalars k - a • (1 : End k R⟦X⟧)
-  have step : Function.Semiconj
-      (fun q : R[X] ↦ (q : R⟦X⟧) * rescale (algebraMap k R a) (exp R))
-      Polynomial.derivative T := by
-    intro q
-    simp [T, Derivation.leibniz, derivative_coe, derivative_rescale, derivative_exp,
-      Algebra.smul_def, PowerSeries.algebraMap_apply, mul_comm, mul_left_comm]
-  refine (End.mem_maxGenEigenspace ..).mpr ⟨p.natDegree + 1, ?_⟩
-  simpa only [pow_apply_eq_iterate, iterate_derivative_eq_zero p.natDegree.lt_succ_self,
-    Polynomial.coe_zero, zero_mul] using (step.iterate_right (p.natDegree + 1) p).symm
-
 /-- **Linear independence of exponentials.** Let `R` be a commutative `ℚ`-algebra that is a
 torsion-free algebra over a domain `k`. For pairwise distinct `aᵢ ∈ k` the power series `exp (aᵢ X)`
 are linearly independent over `R[X]`. -/
@@ -64,20 +50,18 @@ theorem linearIndependent_rescale_exp [CommRing k] [IsDomain k] [Algebra k R]
   refine linearIndependent_iff'.mpr fun s p hp i hi ↦ ?_
   have h := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp hind s
     (fun i ↦ (p i : R⟦X⟧) * rescale (algebraMap k R (a i)) (exp R))
-    (fun i _ ↦ polynomial_mul_rescale_exp_mem_maxGenEigenspace (p i) (a i))
+    (fun i _ ↦ (p i).coe_mul_rescale_exp_mem_maxGenEigenspace (a i))
     (by simpa [Algebra.smul_def, algebraMap_apply'] using hp) i hi
   exact coe_eq_zero_iff.mp (((isUnit_exp R).map _).mul_left_eq_zero.mp h)
 
 /-- The formal exponential is transcendental over the polynomial ring in its parameter. -/
 theorem transcendental_exp (R : Type*) [CommRing R] [Algebra ℚ R] :
     Transcendental R[X] (exp R) := by
-  refine transcendental_iff.mpr fun P hP ↦ ?_
-  have h := linearIndependent_iff'.mp
-    (linearIndependent_rescale_exp (R := R) (Nat.cast_injective (R := ℚ))) P.support P.coeff
-  refine support_eq_empty.mp (Finset.eq_empty_of_forall_notMem fun i hi ↦
-    mem_support_iff.mp hi (h ?_ i hi))
-  rw [aeval_def, eval₂_eq_sum, sum_def] at hP
-  simpa [Algebra.smul_def, exp_pow_eq_rescale_exp] using hP
+  refine transcendental_iff_injective.mpr <| LinearMap.injective_of_linearIndependent
+    (f := (Polynomial.aeval (exp R) : R[X][X] →ₐ[R[X]] R⟦X⟧).toLinearMap)
+    (basisMonomials R[X]).span_eq ?_
+  simpa [Function.comp_def, coe_basisMonomials, aeval_monomial, exp_pow_eq_rescale_exp] using
+    linearIndependent_rescale_exp (R := R) (Nat.cast_injective (R := ℚ))
 
 open scoped LaurentSeries RatFunc
 

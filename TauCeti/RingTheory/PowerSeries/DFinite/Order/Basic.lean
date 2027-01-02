@@ -50,18 +50,13 @@ the base field, including the junk value for non-D-finite series. -/
 @[simp]
 theorem dfiniteOrder_map_algebraMap [Nontrivial K] (f : k⟦X⟧) :
     dfiniteOrder k (map (algebraMap k K) f) = dfiniteOrder k f := by
-  have heq (n : ℕ) (p : Fin (n + 1) → k[X]) :
-      ∑ i, p i • (d⁄dX)^[i] (map (algebraMap k K) f) = 0 ↔
-      ∑ i, p i • (d⁄dX)^[i] f = 0 := by
-    rw [← PowerSeries.map_eq_zero _ (algebraMap k K)]
-    simp only [map_sum, map_polynomial_smul (algebraMap k K) (R := k) (fun _ ↦ rfl),
-      iterate_derivative_map]
-  have hdf : IsDFinite k (map (algebraMap k K) f) ↔ IsDFinite k f := by
-    simp only [isDFinite_def, heq]
+  have hdf := isDFinite_map_algebraMap (K := K) (f := f)
   classical
   by_cases hf : IsDFinite k f
   · rw [dfiniteOrder, dite_eq_left (hdf.mpr hf), dfiniteOrder, dite_eq_left hf]
-    exact Nat.find_congr' (by intro n; simp only [heq])
+    exact Nat.find_congr' (by
+      intro n
+      simp only [sum_smul_iterate_derivative_map_algebraMap_eq_zero_iff])
   · rw [dfiniteOrder, dite_eq_right (mt hdf.mp hf), dfiniteOrder, dite_eq_right hf]
 
 /-- A non-D-finite series has the junk order zero. -/
@@ -142,15 +137,14 @@ theorem linearIndependent_iterate_derivative_of_le_dfiniteOrder {f : K⟦X⟧}
     | last => exact hlast
     | cast i => exact hcoeff i
 
-/-- If the first `n + 1` derivatives of `f` lie in a `k[X]`-submodule spanned by at most `n`
-elements, then the minimal order of `f` is at most `n`. -/
-theorem dfiniteOrder_le_of_forall_mem_span {f : K⟦X⟧} {n : ℕ} {s : Finset K⟦X⟧} (hs : s.card ≤ n)
-    (h : ∀ i ≤ n, (d⁄dX)^[i] f ∈ Submodule.span k[X] (s : Set K⟦X⟧)) :
+/-- If a common nonzero polynomial multiple of the first `n + 1` derivatives of `f` lies in
+the span of at most `n` series, then the minimal order of `f` is at most `n`. -/
+theorem dfiniteOrder_le_of_forall_smul_mem_span {f : K⟦X⟧} {n : ℕ} {s : Finset K⟦X⟧}
+    (hs : s.card ≤ n) {c : k[X]} (hc : c ≠ 0)
+    (h : ∀ i ≤ n, c • (d⁄dX)^[i] f ∈ Submodule.span k[X] (s : Set K⟦X⟧)) :
     dfiniteOrder k f ≤ n := by
   obtain ⟨m, hm, p, hp, hsum⟩ := TauCeti.exists_sum_smul_eq_zero_of_smul_mem_span s
-    (v := fun i ↦ (d⁄dX)^[i] f) (one_ne_zero (α := k[X])) fun i hi ↦ by
-      rw [one_smul]
-      exact h i (hi.trans hs)
+    (v := fun i ↦ (d⁄dX)^[i] f) hc fun i hi ↦ h i (hi.trans hs)
   exact (dfiniteOrder_le hp hsum).trans (hm.trans hs)
 
 /-- The first `n` derivatives are independent exactly up to the minimal differential order. -/
@@ -235,16 +229,5 @@ theorem dfiniteOrder_C {a : K} (ha : a ≠ 0) : dfiniteOrder k (C a) = 1 := by
 @[simp]
 theorem dfiniteOrder_one [Nontrivial K] : dfiniteOrder k (1 : K⟦X⟧) = 1 := by
   simpa only [map_one] using dfiniteOrder_C (k := k) (K := K) one_ne_zero
-
-/-- For `q ∈ k[X]`, the series `q exp` satisfies the first-order equation
-`q f' - (q' + q) f = 0`. -/
-theorem sum_smul_iterate_derivative_polynomial_smul_exp [Algebra ℚ K] (q : k[X]) :
-    ∑ i, ![-(Polynomial.derivative q + q), q] i • (d⁄dX)^[i] (q • exp K) = 0 := by
-  rw [Fin.sum_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Fin.val_zero, Fin.val_one,
-    Function.iterate_zero, id_eq, Function.iterate_one, derivative_polynomial_smul,
-    derivative_exp, ← add_smul, smul_smul]
-  convert zero_smul k[X] (exp K) using 2
-  ring
 
 end PowerSeries
