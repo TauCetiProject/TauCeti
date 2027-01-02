@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.SimplicialMap.Orientation
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Manifold
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OpenSimplex.Closure
 
 /-!
 # Non-constancy of orientation-preserving simplicial maps
@@ -37,24 +36,22 @@ variable {α β : Type*} [DecidableEq β] {A : AbstractSimplicialComplex α}
   [IsManifold J 1 N] {κN : Realization B ≃ₜ N} {ι : Type*} [Fintype ι] [Nonempty ι]
   {oM : Manifold.Orientation I M ι} {oN : Manifold.Orientation J N ι}
 
-/-- A map with nonempty open range has non-constant composite with an orientation-preserving
-simplicial map out of a triangulated manifold of positive dimension. -/
-theorem exists_ne_comp_of_isOpen_range
+/-- A map whose range has nonempty interior has non-constant composite with an
+orientation-preserving simplicial map out of a triangulated manifold of positive dimension. -/
+theorem exists_ne_comp_of_nonempty_interior_range
     (h : IsOrientationPreservingSimplicialMap oM oN κM κN s)
-    {X : Type*} [Nonempty X]
-    {q : X → M} (hq : IsOpen (range q)) :
-    ∃ x y, (simplicialManifoldMap κM κN s ∘ q) x ≠ (simplicialManifoldMap κM κN s ∘ q) y := by
+    {X : Type*} {q : X → M} (hq : (interior (range q)).Nonempty) :
+    ∃ x y, (simplicialManifoldMap κM κN s ∘ q) x ≠
+      (simplicialManifoldMap κM κN s ∘ q) y := by
   let p := simplicialManifoldMap κM κN s
-  obtain ⟨y, hyr⟩ := range_nonempty q
-  obtain ⟨σ, hσ, hyσ⟩ := exists_card_eq_and_mem_image_range_faceInclusion I κM y
-  have hy : y ∈ closure (κM '' {x : Realization A | x.val.support = σ.val}) := by
-    rwa [← κM.image_closure, closure_setOf_support_eq]
-  obtain ⟨z, hzr, hz⟩ := mem_closure_iff.mp hy (range q) hq hyr
+  obtain ⟨z, hz, hzr⟩ :=
+    (dense_setOf_card_support_symm_eq I κM).exists_mem_open isOpen_interior hq
   have hp : IsOrientationPreservingAt oM oN p z :=
-    isOrientationPreservingSimplicialMap_iff.mp h σ hσ z hz
+    isOrientationPreservingSimplicialMap_iff.mp h ⟨_, support_mem A (κM.symm z)⟩ hz z
+      ⟨κM.symm z, rfl, κM.apply_symm_apply z⟩
   have hinj := hp.isInvertible_mfderiv.injective
-  have hrange := hq.mem_nhds hzr
-  obtain ⟨x, _⟩ := hzr
+  have hrange := mem_interior_iff_mem_nhds.mp hzr
+  obtain ⟨x, _⟩ := interior_subset hzr
   by_contra! hconst
   have heq : p =ᶠ[𝓝 z] fun _ ↦ p (q x) := by
     filter_upwards [hrange] with y hy
