@@ -16,14 +16,15 @@ volume** `v_j(Z)` is the limit of `E V_j(Z ∩ B_r) / V_d(B_r)` as `r → ∞`, 
 ball of radius `r` about the origin and `V_j` is the additive extension of the `j`-th intrinsic
 volume to finite unions of convex bodies.
 
-This file defines it and computes the top one: if `Z` is stationary and almost surely locally
-polyconvex, that is `Z ∩ K` is a finite union of convex bodies for every compact convex set `K`,
-then `v_d(Z)` is the **volume fraction** `P(x ∈ Z)`, which does not depend on the point `x`. Local
-polyconvexity cannot be omitted, since the extension of `V_d` is `0` off the finite unions of
-convex bodies.
+For an s-finite measure `P`, suppose `Z` is stationary and almost surely locally polyconvex, meaning
+that almost surely `Z ∩ K` is a finite union of convex bodies for every compact convex set `K`.
+Then `v_d(Z) = P.real {ω | x ∈ Z ω}` for every point `x`. Here `P.real` converts infinite mass to
+zero. When `P` is a probability measure, this value is the **volume fraction**, the probability
+that `Z` covers `x`. Local polyconvexity cannot be omitted, since the extension of `V_d` is `0` off
+the finite unions of convex bodies.
 
-For s-finite `P` and `μ`, the mean measure `E μ(Z ∩ W)` is the integral of `P(x ∈ Z)` over `x ∈ W`
-(Robbins' theorem). For a stationary `Z` the integrand is constant, so
+For s-finite `P` and `μ`, the extended nonnegative integral `E μ(Z ∩ W)` is the integral of
+`P(x ∈ Z)` over `x ∈ W` (Robbins' theorem). For stationary `Z` the integrand is constant, so
 `E μ(Z ∩ W) = P(0 ∈ Z) μ(W)` for every window `W`. For the volume and the windows `B_r` this shows
 that the quotient that defines `v_d(Z)` is constant in `r > 0`.
 
@@ -37,7 +38,7 @@ that the quotient that defines `v_d(Z)` is constant in `r > 0`.
 * `TauCeti.RandomClosedSet.IsStationary.integral_convexRingExtension_intrinsicVolume_finrank`:
   the mean of `V_d(Z ∩ W)` for stationary `Z` when `Z ∩ W` is almost surely polyconvex.
 * `TauCeti.RandomClosedSet.specificIntrinsicVolume_top`: for stationary, almost surely locally
-  polyconvex `Z`, the specific volume is the volume fraction.
+  polyconvex `Z` under s-finite `P`, the specific volume equals `P.real {ω | x ∈ Z ω}`.
 * `TauCeti.RandomClosedSet.specificIntrinsicVolume_eq_zero_of_finrank_lt`: `v_j(Z) = 0` for `j > d`.
 
 ## References
@@ -82,10 +83,11 @@ theorem specificIntrinsicVolume_def (P : Measure Ω) (Z : Ω → Closeds E) (j :
         volume.real (closedBall (0 : E) r) :=
   (rfl)
 
-/-- The mean volume of a stationary random closed set `Z` in a window `W` for which
-`Z ∩ W` is almost surely polyconvex, for every point `x`: `E V_d(Z ∩ W) = P(x ∈ Z) vol(W)`, where
-`V_d` is the additive extension of the top intrinsic volume and `vol` is Lebesgue measure. The
-window `W` itself need not be polyconvex. -/
+/-- For s-finite `P` and stationary `Z`, if `Z ∩ W` is almost surely polyconvex, the integral of
+`V_d(Z ∩ W)` against `P` equals `P.real {ω | x ∈ Z ω} * volume.real W` for every point `x`.
+Here `V_d` is the additive extension of the top intrinsic volume and `volume` is Lebesgue measure.
+Both real-valued measures assign zero to sets of infinite measure. The window `W` itself need
+not be polyconvex. -/
 theorem IsStationary.integral_convexRingExtension_intrinsicVolume_finrank [SFinite P]
     (hs : IsStationary P Z) (hZ : AEMeasurable Z P) {W : Set E}
     (hpoly : ∀ᵐ ω ∂P, IsPolyconvex (Z ω ∩ W : Set E)) (x : E) :
@@ -96,10 +98,10 @@ theorem IsStationary.integral_convexRingExtension_intrinsicVolume_finrank [SFini
   refine integral_congr_ae (hpoly.mono fun ω hω ↦ ?_)
   simp only [funext (intrinsicVolume_top (E := E)), convexRingExtension_measureReal volume hω]
 
-/-- **The specific volume is the volume fraction.** Let `Z` be a stationary random closed set in a
-Euclidean space of dimension `d` that is almost surely locally polyconvex: almost surely `Z ∩ K` is
-a finite union of convex bodies for every compact convex set `K`. Then `v_d(Z) = P(x ∈ Z)` for
-every point `x`. -/
+/-- Let `Z` be a stationary random closed set under an s-finite measure `P` in a Euclidean space
+of dimension `d`. Suppose that almost surely `Z ∩ K` is a finite union of convex bodies for every
+compact convex set `K`. Then `v_d(Z) = P.real {ω | x ∈ Z ω}` for every point `x`, with infinite
+mass converted to zero. For a probability measure `P`, this is the **volume fraction**. -/
 theorem specificIntrinsicVolume_top [SFinite P] (hZ : AEMeasurable Z P) (hs : IsStationary P Z)
     (hpoly : ∀ᵐ ω ∂P, ∀ K, IsCompact K → Convex ℝ K → IsPolyconvex (Z ω ∩ K : Set E)) (x : E) :
     specificIntrinsicVolume P Z (finrank ℝ E) = P.real {ω | x ∈ Z ω} := by

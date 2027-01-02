@@ -43,8 +43,8 @@ instance, to be used as a local instance.
   map into the closed sets is a random closed set exactly when the events of hitting open sets are
   measurable; the sufficiency needs second countability only
   (`TauCeti.measurable_fell_of_inter_nonempty`).
-* `TauCeti.measurableSet_fell_setOf_mem`: in such a space, the relation `x ∈ F` is jointly
-  measurable in the closed set `F` and the point `x`.
+* `TauCeti.measurableSet_fell_setOf_mem`: in such a space with measurable open sets, the
+  relation `x ∈ F` is jointly measurable in the closed set `F` and the point `x`.
 * `TauCeti.measurable_fell_measure_inter`: in such a space with measurable open sets, for an
   s-finite measure `μ`, `μ(F ∩ W)` is a measurable function of the closed set `F`.
 * `TauCeti.measurable_fell_biSup`: in such a space, the supremum of a lower semicontinuous
