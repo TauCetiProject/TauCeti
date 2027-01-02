@@ -64,73 +64,10 @@ neither the classification of the irreducible representations nor Macdonald's fo
 
 public section
 
-open Asymptotics Filter HeckeRing.GLn IsDedekindDomain Matrix MeasureTheory TauCeti ValuativeRel
+open Filter HeckeRing.GLn IsDedekindDomain Matrix MeasureTheory TauCeti ValuativeRel
 open scoped Topology
 
 namespace Representation
-
-/-- Let `q ≥ 1` and `|c| = 1`, and let `b` be a sequence with `b 0 = 1` and
-`q b (m + 2) + c b m = (q + 1) b 1 b (m + 1)`. Then `q ^ m |b m| ^ 2` does not tend to zero. -/
-private theorem not_tendsto_pow_mul_norm_sq_of_recurrence {q : ℝ} (hq : 1 ≤ q) {c : ℂ}
-    (hc : ‖c‖ = 1) {b : ℕ → ℂ} (h0 : b 0 = 1)
-    (hb : ∀ m, q * b (m + 2) + c * b m = (q + 1) * (b 1 * b (m + 1))) :
-    ¬ Tendsto (fun m ↦ q ^ m * ‖b m‖ ^ 2) atTop (𝓝 0) := by
-  intro hlim
-  have hq0 : 0 < q := zero_lt_one.trans_le hq
-  have hqC : (q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hq0.ne'
-  -- `w m = q ^ m * b m` solves `w (m + 2) - (q + 1) b₁ w (m + 1) + c q w m = 0`
-  let w : ℕ → ℂ := fun m ↦ q ^ m * b m
-  have hw (m : ℕ) : w (m + 2) + -((q + 1) * b 1) * w (m + 1) + c * q * w m = 0 := by
-    simp only [w]
-    linear_combination (q : ℂ) ^ (m + 1) * hb m
-  -- and it is `o(√q ^ m)`
-  have hwo : w =o[atTop] fun m ↦ √q ^ m := by
-    have h : (fun m ↦ w m ^ 2) =o[atTop] fun m ↦ (√q ^ m) ^ 2 := by
-      refine .of_norm_left <| (isLittleO_iff_tendsto' (.of_forall fun m h ↦
-        absurd h (by positivity))).2 (hlim.congr fun m ↦ ?_)
-      rw [← pow_mul, mul_comm m, pow_mul, Real.sq_sqrt hq0.le, eq_div_iff (by positivity)]
-      simp only [w, norm_pow, norm_mul, Complex.norm_real, Real.norm_of_nonneg hq0.le]
-      ring
-    exact h.of_pow two_ne_zero
-  have hshift : (fun m ↦ w (m + 1)) =o[atTop] fun m ↦ √q ^ m :=
-    (hwo.comp_tendsto (tendsto_add_atTop_nat 1)).trans_isBigO
-      ((isBigO_const_mul_self √q _ _).congr_left fun m ↦ by simp [pow_succ, mul_comm])
-  have hshift2 : (fun m ↦ w (m + 2)) =o[atTop] fun m ↦ √q ^ m :=
-    (hshift.comp_tendsto (tendsto_add_atTop_nat 1)).trans_isBigO
-      ((isBigO_const_mul_self √q _ _).congr_left fun m ↦ by simp [pow_succ, mul_comm])
-  -- so its Casoratian with its shift vanishes
-  have hC := casoratian_eq_zero_of_isLittleO_pow (n₁ := 0) (f := fun _ ↦ -((q + 1) * b 1))
-    (g := fun _ ↦ c * q) (w := w) (v := fun m ↦ w (m + 1)) hq0
-    (fun _ _ ↦ by simp [hc, abs_of_pos hq0]) (fun m _ ↦ hw m) (fun m _ ↦ hw (m + 1))
-    (((hwo.mul hshift2).sub (hshift.mul hshift)).congr_right fun m ↦ by
-      rw [← mul_pow, Real.mul_self_sqrt hq0.le]) le_rfl
-  -- which says that `b 1 ^ 2 = c`, and then `b m = b 1 ^ m` has absolute value `1`
-  have hb1 : b 1 ^ 2 = c := by
-    have h := hb 0
-    simp only [w, h0] at hC h
-    refine mul_left_cancel₀ hqC ?_
-    linear_combination hC - (q : ℂ) * h
-  have hpow (m : ℕ) : b m = b 1 ^ m := by
-    induction m using Nat.twoStepInduction with
-    | zero => simpa using h0
-    | one => simp
-    | more m ih ih' =>
-      refine mul_left_cancel₀ hqC ?_
-      linear_combination hb m + (q + 1) * b 1 * ih' - c * ih + b 1 ^ m * hb1
-  have hnorm : ‖b 1‖ = 1 := by
-    rw [← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero, ← norm_pow, hb1, hc]
-  refine (zero_lt_one.trans_le (ge_of_tendsto' hlim fun m ↦ ?_)).false
-  simpa [hpow m, hnorm] using one_le_pow₀ hq
-
-/-- A homomorphism from `GL₂(F)` to a commutative monoid depends only on the determinant, if `𝒪[F]`
-has an irreducible element `ϖ`. -/
-private theorem apply_eq_apply_of_det_eq {F M : Type*} [Field F] [ValuativeRel F] [CommMonoid M]
-    {ϖ : 𝒪[F]} (hϖ : Irreducible ϖ) {π : Fˣ} (hπ : algebraMap 𝒪[F] F ϖ = π)
-    (χ : GL (Fin 2) F →* M) {g g' : GL (Fin 2) F} (hg : g.det = g'.det) : χ g = χ g' := by
-  -- the image of `ϖ` is an element of `F` other than `0` and `1`
-  refine GeneralLinearGroup.map_eq_map_of_det_eq π.ne_zero (fun h1 ↦ hϖ.not_isUnit ?_) χ hg
-  have h1 : ϖ = 1 := FaithfulSMul.algebraMap_injective 𝒪[F] F (by rw [hπ, h1, map_one])
-  exact h1 ▸ isUnit_one
 
 section LocalField
 
@@ -157,6 +94,9 @@ private theorem tendsto_pow_mul_norm_sphericalFunction_sq
         θ.sphericalFunction (GeneralLinearGroup.diagonal ![π, 1] ^ m))‖ ^ 2) atTop (𝓝 0) := by
   have := ι.charZero
   have := hσ.toIsSmooth
+  -- `π` is an element of `F` other than `0` and `1`, so `χ` depends only on the determinant
+  have hπ1 : (π : F) ≠ 1 := fun h1 ↦ hϖ.not_isUnit <|
+    (FaithfulSMul.algebraMap_eq_one_iff 𝒪[F] F).1 (hπ.trans h1) ▸ isUnit_one
   set t : GL (Fin 2) F := GeneralLinearGroup.diagonal ![π, 1]
   -- the term for `m` is the sum of `|ι (χ φ)| ^ 2` over the elements `!![1, b; 0, 1] * t ^ m` for
   -- `b` modulo `ϖ ^ m`, which lie in distinct cosets
@@ -166,7 +106,7 @@ private theorem tendsto_pow_mul_norm_sphericalFunction_sq
       (χ t : E) ^ p.1 * θ.sphericalFunction (t ^ p.1) := by
     have h1 : χ (x p) = χ t ^ p.1 := by
       rw [← map_pow]
-      exact apply_eq_apply_of_det_eq hϖ hπ χ (by simp [x])
+      exact GeneralLinearGroup.map_eq_map_of_det_eq π.ne_zero hπ1 χ (by simp [x])
     have h2 : θ.sphericalFunction (x p) = θ.sphericalFunction (t ^ p.1) :=
       θ.biInvariant_sphericalFunction.mul_left _ (transvectionUnit_algebraMap_mem_integralGL _ _)
     rw [h1, h2, Units.val_pow_eq_pow_val]
@@ -176,7 +116,7 @@ private theorem tendsto_pow_mul_norm_sphericalFunction_sq
   have hsum := hσ.summable_norm_matrixCoefficient_sq hl v hK (x := x) <| by
     rintro ⟨m, b⟩ ⟨n, c⟩ hbc
     obtain ⟨rfl, hbc⟩ : m = n ∧ c.out - b.out ∈ Ideal.span {ϖ ^ m} :=
-      (inv_mul_mem_center_sup_integralGL_iff hϖ.not_isUnit hπ).1 hbc
+      (transvectionUnit_mul_diagGL_pow_inv_mul_mem_center_sup_integralGL_iff hϖ.not_isUnit hπ).1 hbc
     rw [← Ideal.Quotient.eq, Ideal.Quotient.mk_out, Ideal.Quotient.mk_out] at hbc
     rw [hbc]
   simp only [hg, hx, map_mul ι _ (l v), norm_mul _ (ι (l v)), mul_pow _ ‖ι (l v)‖] at hsum
@@ -201,9 +141,13 @@ theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist
   have : (Ideal.span {ϖ}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hϖ
   have : Finite (𝒪[F] ⧸ Ideal.span {ϖ}) := hϖ.maximalIdeal_eq ▸ inferInstanceAs (Finite 𝓀[F])
   set t : GL (Fin 2) F := GeneralLinearGroup.diagonal ![π, 1] with ht
+  -- `π` is an element of `F` other than `0` and `1`, so `χ` depends only on the determinant
+  have hπ1 : (π : F) ≠ 1 := fun h1 ↦ hϖ.not_isUnit <|
+    (FaithfulSMul.algebraMap_eq_one_iff 𝒪[F] F).1 (hπ.trans h1) ▸ isUnit_one
   have hχz : χ (GeneralLinearGroup.scalar (Fin 2) π) = χ t ^ 2 := by
     rw [← map_pow]
-    exact apply_eq_apply_of_det_eq hϖ hπ χ (by simp [t, GeneralLinearGroup.det_scalar])
+    exact GeneralLinearGroup.map_eq_map_of_det_eq π.ne_zero hπ1 χ
+      (by simp [t, GeneralLinearGroup.det_scalar])
   -- the value of `χ φ` at the scalar matrix `π` is that of the central character of the twist
   have hc : ‖ι (χ t ^ 2 * θ.sphericalFunction (GeneralLinearGroup.scalar (Fin 2) π))‖ = 1 := by
     obtain ⟨ω, hω, hω1⟩ :=
@@ -216,12 +160,15 @@ theorem HasSphericalCharacter.not_isIotaSquareIntegrableMod_charTwist
         (Subgroup.center_le_normalizer _ (scalar_mem_center π)), smul_smul, hχz,
       Units.val_pow_eq_pow_val] at hωv
     rw [smul_left_injective E (fun h0 ↦ hv0 (Subtype.ext h0)) hωv, hω1]
-  refine not_tendsto_pow_mul_norm_sq_of_recurrence (by exact_mod_cast Nat.card_pos) hc
-    (by simp) (fun m ↦ ?_) (tendsto_pow_mul_norm_sphericalFunction_sq h hσ hϖ hπ)
+  have hlim := tendsto_pow_mul_norm_sphericalFunction_sq h hσ hϖ hπ
+  rw [← Complex.norm_natCast] at hlim
+  have hq : 1 ≤ ‖(Nat.card (𝒪[F] ⧸ Ideal.span {ϖ}) : ℂ)‖ := by
+    rw [Complex.norm_natCast]
+    exact_mod_cast Nat.card_pos
+  refine not_tendsto_pow_mul_norm_sq_of_recurrence hq hc.ge (by simp) (fun m ↦ ?_) hlim
   have hrec := congrArg (fun a ↦ ι (χ t ^ (m + 2) * a)) <| θ.sphericalFunction_diagGL_pow_add_two
     (fun _ ↦ Nat.cast_ne_zero.2 Subgroup.IsFiniteRelIndex.relIndex_ne_zero) hπ m
-  simp only [← ht, map_mul, map_add, map_pow, map_natCast, map_one, Complex.ofReal_natCast,
-    pow_one] at hrec ⊢
+  simp only [← ht, map_mul, map_add, map_pow, map_natCast, map_one, pow_one] at hrec ⊢
   linear_combination hrec
 
 /-- A representation of `GL₂(F)` over a field `E` with a spherical character is not

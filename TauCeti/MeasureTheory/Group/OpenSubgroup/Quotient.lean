@@ -86,8 +86,8 @@ variable [MeasurableMul G]
 
 omit [TopologicalSpace G] [SeparatelyContinuousMul G] [OpensMeasurableSpace G] in
 /-- The left cosets of a subgroup `J` all have the measure of `J`, for a left-invariant measure. -/
-@[to_additive /-- The left cosets of an additive subgroup `J` all have the measure of `J`, for a
-left-invariant measure. -/]
+@[to_additive (attr := simp) /-- The left cosets of an additive subgroup `J` all have the measure of
+`J`, for a left-invariant measure. -/]
 theorem measure_preimage_quotientGroup_mk_singleton (μ : Measure G) [μ.IsMulLeftInvariant]
     (q : G ⧸ J) : μ ((QuotientGroup.mk : G → G ⧸ J) ⁻¹' {q}) = μ J := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q

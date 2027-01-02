@@ -34,9 +34,9 @@ and its sum is at least the sum of `q ^ m |φ(t ^ m)| ^ 2` over `m`.
 ## Main results
 
 * `AlgHom.sphericalFunction_diagGL_pow_add_two`: the recurrence.
-* `TauCeti.inv_mul_mem_center_sup_integralGL_iff`: two elements `!![1, b; 0, 1] t ^ m` and
-  `!![1, c; 0, 1] t ^ n` lie in the same left coset of `Z U` if and only if `m = n` and `b ≡ c`
-  modulo `ϖ ^ m`.
+* `TauCeti.transvectionUnit_mul_diagGL_pow_inv_mul_mem_center_sup_integralGL_iff`: two
+  elements `!![1, b; 0, 1] t ^ m` and `!![1, c; 0, 1] t ^ n` lie in the same left coset of `Z U` if
+  and only if `m = n` and `b ≡ c` modulo `ϖ ^ m`.
 
 ## References
 
@@ -69,8 +69,8 @@ theorem diagGL_pow_mul_transvectionUnit_algebraMap (hπ : algebraMap R K ϖ = π
 let `t = diag(π, 1)`. For `b, c ∈ R`, the left cosets of `!![1, b; 0, 1] * t ^ m` and
 `!![1, c; 0, 1] * t ^ n` for the product of the centre of `GL₂(K)` and `GL₂(R)` are equal if and
 only if `m = n` and `b ≡ c` modulo `ϖ ^ m`. -/
-theorem inv_mul_mem_center_sup_integralGL_iff (hϖ : ¬ IsUnit ϖ) (hπ : algebraMap R K ϖ = π)
-    {m n : ℕ} {b c : R} :
+theorem transvectionUnit_mul_diagGL_pow_inv_mul_mem_center_sup_integralGL_iff (hϖ : ¬ IsUnit ϖ)
+    (hπ : algebraMap R K ϖ = π) {m n : ℕ} {b c : R} :
     (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K b) *
           GeneralLinearGroup.diagonal ![π, 1] ^ m)⁻¹ *
         (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K c) *
