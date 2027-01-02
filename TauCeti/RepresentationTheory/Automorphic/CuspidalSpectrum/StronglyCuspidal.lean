@@ -17,20 +17,21 @@ import TauCeti.Topology.Algebra.GroupAction.Quotient
 # Strongly cuspidal test functions act through the cuspidal spectrum
 
 Let `𝒢` be a second countable locally compact Hausdorff group, `Γ` a closed subgroup, `ν` a nonzero
-right invariant measure on `Γ \ 𝒢`, and `N` a family of subgroups of `𝒢` with `Γ ∩ N i` discrete
-and cocompact in `N i`. Let `f` be continuous of compact support on `𝒢` and *strongly cuspidal*
-along every `N i`: the integrals `∫ n : N i, f (x * n * y)` vanish for all `x`, `y`
+right invariant measure on `Γ \ 𝒢`, and `N` a family of subgroups of `𝒢` with `Γ ∩ N i` discrete and
+cocompact in `N i`. Let `f` be continuous of compact support on `𝒢` and *strongly cuspidal* along
+every `N i`: the integrals `∫ n : N i, f (x * n * y)` vanish for all `x`, `y`
 (`MeasureTheory.Measure.IsStronglyCuspidal`). Let `μ` be a left Haar measure on `𝒢`. This file shows
-that the right convolution operator `R(f) u = ∫ g, f g • R(g) u ∂μ` only sees the cuspidal subspace of `L²(Γ \ 𝒢)`:
+that the right convolution operator `R(f) u = ∫ g, f g • R(g) u ∂μ` only sees the cuspidal subspace
+of `L²(Γ \ 𝒢)`:
 
 * `R(f)` has values in the cuspidal subspace, also on `Lᵖ(Γ \ 𝒢)`;
 * `R(f)` vanishes on the orthogonal complement of the cuspidal subspace of `L²(Γ \ 𝒢)`, if `𝒢` is
   unimodular.
 
 For the adelic points of a reductive group and the unipotent radicals of its proper rational
-parabolic subgroups, the complement of the cuspidal subspace is spanned by the residual and the continuous
-spectrum. So neither contributes to the trace of a strongly cuspidal function, which is why such
-functions give simple forms of the trace formula.
+parabolic subgroups, the complement of the cuspidal subspace is spanned by the residual and the
+continuous spectrum. So neither contributes to the trace of a strongly cuspidal function, which is
+why such functions give simple forms of the trace formula.
 
 The first statement holds because right convolution by `f` kills constant terms
 (`Subgroup.constantTerm_integral_smul_comp_mul_eq_zero`). The second follows by taking adjoints: the
@@ -72,8 +73,8 @@ variable [IsClosed (Γ : Set 𝒢)] {ν : Measure (orbitRel.Quotient Γ 𝒢)}
   [∀ i, DiscreteTopology (Γ.subgroupOf (N i))] [∀ i, CompactSpace (N i ⧸ Γ.subgroupOf (N i))]
   (μ : Measure 𝒢) [μ.IsHaarMeasure] {lam : ∀ i, Measure (N i)} [∀ i, (lam i).IsHaarMeasure]
 
-/-- **Strongly cuspidal functions map into the cuspidal subspace.** Let `μ` be a left Haar measure on
-`𝒢`. If `f` is continuous of compact support on `𝒢` and strongly cuspidal along every `N i`, then
+/-- **Strongly cuspidal functions map into the cuspidal subspace.** Let `μ` be a left Haar measure
+on `𝒢`. If `f` is continuous of compact support on `𝒢` and strongly cuspidal along every `N i`, then
 `R(f) u = ∫ g, f g • R(g) u ∂μ` is cuspidal for every `u` in `Lᵖ(Γ \ 𝒢)`. -/
 theorem integral_smul_lpRightTranslation_mem_cuspidalLp {𝕜 V : Type*} [RCLike 𝕜]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V] [CompleteSpace V] {p : ℝ≥0∞}
@@ -96,10 +97,10 @@ theorem integral_smul_lpRightTranslation_mem_cuspidalLp {𝕜 V : Type*} [RCLike
     (fun γ hγ x ↦ by rw [Γ.orbitRel_mk_mul_of_mem hγ.1])
     (Γ.locallyIntegrable_coeFn_Lp_comp_mk μ u)
 
-/-- **Characters outside the cuspidal spectrum do not see strongly cuspidal functions.** Let `μ` be a left
-Haar measure on `𝒢`, let `u` in `Lᵖ(Γ \ 𝒢)` be an eigenvector of right translation with
-eigencharacter `χ`, and suppose that `u` is not cuspidal. If `f` is continuous of compact support on `𝒢` and strongly cuspidal along
-every `N i`, then `∫ g, f g * χ g ∂μ = 0`. -/
+/-- **Characters outside the cuspidal spectrum do not see strongly cuspidal functions.** Let `μ` be
+a left Haar measure on `𝒢`, let `u` in `Lᵖ(Γ \ 𝒢)` be an eigenvector of right translation with
+eigencharacter `χ`, and suppose that `u` is not cuspidal. If `f` is continuous of compact support on
+`𝒢` and strongly cuspidal along every `N i`, then `∫ g, f g * χ g ∂μ = 0`. -/
 theorem integral_mul_eq_zero_of_forall_lpRightTranslation_eq_smul {𝕜 V : Type*} [RCLike 𝕜]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V] [CompleteSpace V] {p : ℝ≥0∞}
     [Fact (1 ≤ p)] {f : 𝒢 → 𝕜} (hf : Continuous f) (hc : HasCompactSupport f)

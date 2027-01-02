@@ -258,9 +258,9 @@ theorem averagedConstantTerm_eq_zero (hf : lam.IsStronglyCuspidal f) (κ : Measu
 
 /-- **Convolutions with strongly cuspidal functions kill invariant functions.** Let `N` be a closed
 subgroup of `G` with left Haar measure `lam`, `μ` an s-finite left invariant measure on `G`, `f`
-strongly cuspidal along `N`, and `φ` left `N`-invariant. Then `∫ y, f y • φ (x * y) ∂μ = 0` for every
-`x`; where the integrand is not integrable, this is the convention for the integral. Neither `N` nor
-`G` need be unimodular. -/
+strongly cuspidal along `N`, and `φ` left `N`-invariant. Then `∫ y, f y • φ (x * y) ∂μ = 0` for
+every `x`; where the integrand is not integrable, this is the convention for the integral. Neither
+`N` nor `G` need be unimodular. -/
 theorem integral_smul_comp_mul_eq_zero {G 𝕜 E : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
     [MeasurableSpace G] [BorelSpace G] {N : Subgroup G} [IsClosed (N : Set G)] {lam : Measure N}
