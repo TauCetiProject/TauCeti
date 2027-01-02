@@ -838,8 +838,12 @@ theorem prod_embedding_eq_of_coe_eq_image [Fintype (InfinitePlace E)] {M : Type*
     (F : (E →+* ℂ) → M) :
     ∏ w, F (Ψ.embedding w) = ∏ w, F (f (Φ.embedding w)) := by
   have hfin : (Φ : Set (E →+* ℂ)).Finite :=
-    Set.finite_coe_iff.1 (Finite.of_equiv _ Φ.equivInfinitePlace.symm)
-  have hf : Set.InjOn f Φ := (Set.ncard_image_iff hfin).1 (hΨ ▸ Ψ.card_eq_card Φ)
+    (Set.finite_range Φ.embedding).subset fun φ hφ ↦ ⟨.mk φ, Φ.embedding_mk hφ⟩
+  have hcard : (Ψ : Set (E →+* ℂ)).ncard = (Φ : Set (E →+* ℂ)).ncard := by
+    rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq, SetLike.coe_sort_coe, SetLike.coe_sort_coe,
+      Ψ.card_eq_card Φ]
+  rw [hΨ] at hcard
+  have hf : Set.InjOn f Φ := (Set.ncard_image_iff hfin).1 hcard
   rw [← finprod_mem_eq_prod_embedding, hΨ, finprod_mem_image hf,
     Φ.finprod_mem_eq_prod_embedding fun φ ↦ F (f φ)]
 

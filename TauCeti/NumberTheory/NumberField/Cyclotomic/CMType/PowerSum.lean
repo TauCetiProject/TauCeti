@@ -111,9 +111,11 @@ theorem cyclotomicPowerSum_eq_of_even (Ψ : CMType K) {i : ℕ} (hi : Even i) :
       rw [IsPrimitiveRoot.embeddingExponent_star, Units.val_neg, hi.neg_pow]
 
 /-- At odd level, changing one choice changes every odd power sum by a unit. -/
-theorem isUnit_cyclotomicPowerSum_sub_flipPair {τ : K →+* ℂ} (hτ : τ ∈ Φ)
-    (hq : Odd q) {i : ℕ} (hi : Odd i) :
+theorem isUnit_cyclotomicPowerSum_sub_flipPair (τ : K →+* ℂ) (hq : Odd q) {i : ℕ} (hi : Odd i) :
     IsUnit (Φ.cyclotomicPowerSum hζ hξ i - (Φ.flipPair τ).cyclotomicPowerSum hζ hξ i) := by
+  -- Exchanging the two types changes the sign, and one of them contains `τ`.
+  wlog hτ : τ ∈ Φ generalizing Φ
+  · simpa using (this (Φ.flipPair τ) (mem_flipPair_self.2 hτ)).neg
   rw [Φ.cyclotomicPowerSum_sub_flipPair hζ hξ hτ, hi.neg_pow, sub_neg_eq_add, ← two_mul]
   exact (ZMod.isUnit_two_iff.mpr hq).mul ((Units.isUnit _).pow _)
 
@@ -129,7 +131,7 @@ theorem _root_.IsPrimitiveRoot.span_range_cyclotomicPowerSum [Nonempty (Infinite
   obtain ⟨Φ⟩ := nonempty_iff_isTotallyComplex.mpr ht
   obtain ⟨w⟩ := ‹Nonempty (InfinitePlace K)›
   refine Ideal.eq_top_of_isUnit_mem _ ?_
-    (Φ.isUnit_cyclotomicPowerSum_sub_flipPair hζ hξ (Φ.embedding_mem w) hq hi)
+    (Φ.isUnit_cyclotomicPowerSum_sub_flipPair hζ hξ (Φ.embedding w) hq hi)
   exact sub_mem (Ideal.subset_span (Set.mem_range_self Φ))
     (Ideal.subset_span (Set.mem_range_self (Φ.flipPair (Φ.embedding w))))
 
