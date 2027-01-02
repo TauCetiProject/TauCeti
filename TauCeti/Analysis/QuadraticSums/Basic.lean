@@ -9,8 +9,8 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Basic
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Nat.Find
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.Nat.FindGreatest
 
 /-!
 # The unfinished interval in quadratic sums
@@ -107,39 +107,20 @@ theorem abs_sum_completed_sq_sub_time_le {x : ℝ≥0 → ℝ} {τ : ℕ → ℝ
     (hδ : 0 ≤ δ) (hmesh : ∀ i < n, (τ (i + 1) : ℝ) - τ i ≤ δ) :
     |(∑ i ∈ range n, if τ (i + 1) ≤ u then (x (τ (i + 1)) - x (τ i)) ^ 2 else 0) -
       ((u : ℝ) - τ 0)| ≤ M + δ := by
-  classical
   -- The last completed grid date also works when several dates coincide.
   let j := Nat.findGreatest (fun i ↦ τ i ≤ u) n
   have hj : j ≤ n := Nat.findGreatest_le n
   have hju : τ j ≤ u := Nat.findGreatest_spec (P := fun i ↦ τ i ≤ u) (Nat.zero_le n) hu.1
   have htime : (u : ℝ) - τ j ≤ δ := by
-    by_cases hjn : j = n
-    · rw [hjn]
-      exact (sub_nonpos.mpr (NNReal.coe_le_coe.mpr hu.2)).trans hδ
-    · have hnext : u < τ (j + 1) := lt_of_not_ge fun h ↦ by
-        have := Nat.le_findGreatest (P := fun i ↦ τ i ≤ u) (by omega : j + 1 ≤ n) h
-        omega
-      have hmesh' := hmesh j (by omega)
-      exact (sub_le_sub_right (NNReal.coe_le_coe.mpr hnext.le) _).trans hmesh'
-  -- All completed cells form this prefix; cells after it contribute zero.
+    lift δ to ℝ≥0 using hδ
+    rw [sub_le_iff_le_add']
+    exact_mod_cast TauCeti.le_apply_findGreatest_add hu.2 zero_le fun i hi ↦ by
+      exact_mod_cast sub_le_iff_le_add'.1 (hmesh i hi)
+  -- The completed cells are those before `j`.
   have hsum : (∑ i ∈ range n,
       if τ (i + 1) ≤ u then (x (τ (i + 1)) - x (τ i)) ^ 2 else 0) =
       ∑ i ∈ range j, (x (τ (i + 1)) - x (τ i)) ^ 2 := by
-    calc
-      _ = ∑ i ∈ range j, if τ (i + 1) ≤ u then
-          (x (τ (i + 1)) - x (τ i)) ^ 2 else 0 := by
-        symm
-        apply sum_subset (range_mono hj)
-        intro i hi hij
-        have hji : j < i + 1 := by simp only [Finset.mem_range] at hij; omega
-        have hnot : ¬τ (i + 1) ≤ u := fun h ↦ by
-          have := Nat.le_findGreatest (P := fun i ↦ τ i ≤ u) (Finset.mem_range.mp hi) h
-          omega
-        simp [hnot]
-      _ = _ := sum_congr rfl fun i hi ↦ by
-        have hin : i + 1 ≤ n := Nat.succ_le_of_lt ((Finset.mem_range.mp hi).trans_le hj)
-        have hij : i + 1 ≤ j := Finset.mem_range.mp hi
-        simp only [ite_eq_left ((hτ hin hj hij).trans hju)]
+    rw [← sum_filter, hτ.filter_range_eq_range_findGreatest]
   rw [hsum]
   have habs : |(u : ℝ) - τ j| ≤ δ := by
     rw [abs_of_nonneg (sub_nonneg.mpr (NNReal.coe_le_coe.mpr hju))]

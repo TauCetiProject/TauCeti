@@ -82,15 +82,9 @@ integrable. -/
 theorem locallyIntegrable_of_ae_mem {μ : Measure ℝ} [IsLocallyFiniteMeasure μ]
     [μ.IsOpenPosMeasure] {H : ℝ → E} {S : Set ℝ} (hH : LocallyBoundedVariationOn H S)
     (hS : ∀ᵐ x ∂μ, x ∈ S) : LocallyIntegrable H μ := by
-  obtain ⟨x₀, hx₀⟩ := (Measure.dense_of_ae hS).nonempty
-  -- `H` is continuous along `S` outside a countable set `N`, as its variation function is.
+  -- `H` is continuous along `S` outside a countable set `N`.
   set N := {x ∈ S | ¬ContinuousWithinAt H S x}
-  have hN : N.Countable := by
-    have h := (variationOnFromTo.monotoneOn hH hx₀).countable_not_continuousWithinAt
-    refine h.mono ?_
-    rintro x ⟨hxS, hx⟩
-    exact ⟨hxS, fun h' ↦
-      hx ((hH.continuousWithinAt_variationOnFromTo_iff hx₀ hxS).1 h')⟩
+  have hN : N.Countable := hH.countable_not_continuousWithinAt
   have hc : ContinuousOn H (S \ N) := fun x hx ↦
     (not_not.1 fun h ↦ hx.2 ⟨hx.1, h⟩ : ContinuousWithinAt H S x).mono sdiff_subset
   have hm : AEStronglyMeasurable H μ := by

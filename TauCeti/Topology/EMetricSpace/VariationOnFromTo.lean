@@ -18,8 +18,14 @@ In particular, the function is constant on each fibre of cumulative variation, a
 arclength factorization even when the original curve has pauses: where cumulative variation takes
 the same value at `x` and `y`, the function is constant on `s ∩ [x, y]`
 (`LocallyBoundedVariationOn.eqOn_of_variationOnFromTo_eq`). For locally bounded-variation
-functions, continuity of cumulative variation is equivalent to continuity of the function, and on a
-closed interval `[c, d] ⊆ s` on which the function is continuous, cumulative variation is continuous
+functions, continuity of cumulative variation is equivalent to continuity of the function
+(`LocallyBoundedVariationOn.continuousWithinAt_variationOnFromTo_iff`). That continuity of
+cumulative variation implies continuity of the function is proved for every target that is a
+`WeakPseudoEMetricSpace`, such as `ℝ≥0∞`, whose topology may be coarser than that of its extended
+distance (`LocallyBoundedVariationOn.continuousWithinAt_of_variationOnFromTo`). Hence the function
+has at most countably many discontinuities relative to `s`
+(`LocallyBoundedVariationOn.countable_not_continuousWithinAt`). On a closed interval `[c, d] ⊆ s` on
+which the function is continuous, cumulative variation is continuous
 (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`). On an interval `[c, x] ⊆ s`
 cumulative variation at `x` is its value at `c` plus the variation on `[c, x]`
 (`LocallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc`). Between two points
@@ -56,6 +62,7 @@ the increments of cumulative variation plus those of the parameter
 public section
 
 open Filter Set
+open scoped Topology
 
 namespace variationOnFromTo
 
@@ -295,6 +302,42 @@ end LocallyBoundedVariationOn
 
 namespace LocallyBoundedVariationOn
 
+variable {α X : Type*} [LinearOrder α] [TopologicalSpace α] [TopologicalSpace X]
+  [WeakPseudoEMetricSpace X] {f : α → X} {s : Set α}
+
+/-- At a point of `s` where its cumulative variation from `a ∈ s` is continuous relative to `s`, a
+function of locally bounded variation on `s` is continuous relative to `s`. -/
+theorem continuousWithinAt_of_variationOnFromTo (hf : LocallyBoundedVariationOn f s) {a x : α}
+    (ha : a ∈ s) (hx : x ∈ s) (h : ContinuousWithinAt (variationOnFromTo f s a) s x) :
+    ContinuousWithinAt f s x := by
+  have hdist : Tendsto (fun y ↦ edist (f y) (f x)) (𝓝[s] x) (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (tendsto_iff_edist_tendsto_0.1 h.tendsto) (by simp) ?_
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    rcases le_total x y with hxy | hyx
+    · rw [edist_comm (f y), eDist_eq_eNorm_sub]
+      exact (hf.edist_le_ofReal_variationOnFromTo_sub ha hx hy hxy).trans (Real.ofReal_le_eNorm _)
+    · rw [edist_comm (variationOnFromTo f s a y), eDist_eq_eNorm_sub]
+      exact (hf.edist_le_ofReal_variationOnFromTo_sub ha hy hx hyx).trans (Real.ofReal_le_eNorm _)
+  -- So `f` converges in the topology of `edist`, which is finer than the topology of `X`.
+  have hlim := (@tendsto_iff_edist_tendsto_0 _ _
+    (PseudoEMetricSpace.ofEDist edist edist_self edist_comm edist_triangle) _ _ _).2 hdist
+  exact hlim.mono_right (nhds_mono WeakPseudoEMetricSpace.topology_le)
+
+/-- A function of locally bounded variation on `s` is continuous within `s` at all but countably
+many points of `s`. The target is a `WeakPseudoEMetricSpace`, such as `ℝ≥0∞`, whose topology may be
+coarser than that of its extended distance. -/
+theorem countable_not_continuousWithinAt [OrderTopology α] (hf : LocallyBoundedVariationOn f s) :
+    {x ∈ s | ¬ContinuousWithinAt f s x}.Countable := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+  · simp
+  refine (variationOnFromTo.monotoneOn hf ha).countable_not_continuousWithinAt.mono ?_
+  exact fun x hx ↦ ⟨hx.1, fun h ↦ hx.2 (hf.continuousWithinAt_of_variationOnFromTo ha hx.1 h)⟩
+
+end LocallyBoundedVariationOn
+
+namespace LocallyBoundedVariationOn
+
 variable {α X : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [PseudoEMetricSpace X] {f : α → X} {s : Set α}
 
@@ -304,16 +347,7 @@ theorem continuousWithinAt_variationOnFromTo_iff
     (hf : LocallyBoundedVariationOn f s) {a x : α} (ha : a ∈ s) (hx : x ∈ s) :
     ContinuousWithinAt (variationOnFromTo f s a) s x ↔ ContinuousWithinAt f s x := by
   constructor
-  · intro h
-    simp only [ContinuousWithinAt, tendsto_iff_edist_tendsto_0] at h ⊢
-    apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h (by simp)
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    rw [eDist_eq_eNorm_sub, variationOnFromTo.sub_right hf ha hy hx]
-    rcases le_total x y with hxy | hyx
-    · simpa [variationOnFromTo.eq_of_le _ _ hxy, Real.eNorm_toReal (hf x y hx hy)] using
-        eVariationOn.edist_le f (s := s ∩ Icc x y) ⟨hy, hxy, le_rfl⟩ ⟨hx, le_rfl, hxy⟩
-    · simpa [variationOnFromTo.eq_of_ge _ _ hyx, Real.eNorm_toReal (hf y x hy hx)] using
-        eVariationOn.edist_le f (s := s ∩ Icc y x) ⟨hy, le_rfl, hyx⟩ ⟨hx, hyx, le_rfl⟩
+  · exact hf.continuousWithinAt_of_variationOnFromTo ha hx
   · intro h
     apply continuousWithinAt_iff_continuous_left'_right'.mpr
     constructor
