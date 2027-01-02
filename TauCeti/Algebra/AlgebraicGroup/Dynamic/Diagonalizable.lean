@@ -122,6 +122,7 @@ theorem conjugationAlgHom_cocharacter (ψ : X →* Multiplicative ℤ) :
   have hc : toConv (IsScalarTower.toAlgHom R H (LaurentPolynomial H)) =
       constPoint H (toConv (AlgHom.id R H)) := by
     rw [constPoint_apply, ofConv_toConv, AlgHom.comp_id]
+  -- The body of `conjugationAlgHom` is not exposed, so this goes through its coefficients.
   have hconj : conjugationAlgHom (π.cocharacter ψ) =
       (conjugate H (π.cocharacter ψ) (toConv (AlgHom.id R H))).ofConv :=
     AlgHom.ext fun h ↦ LaurentPolynomial.ext fun n ↦ by

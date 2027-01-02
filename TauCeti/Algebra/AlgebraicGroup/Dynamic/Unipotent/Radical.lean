@@ -142,10 +142,12 @@ theorem unipotentRadical_parabolicDefiningHopfIdeal_eq_iff [Algebra.Smooth k H]
     (parabolicDefiningHopfIdeal l).unipotentRadical = l.unipotentDefiningHopfIdeal ↔
       (leviDefiningHopfIdeal l).unipotentRadical = HopfIdeal.augmentation k H := by
   rw [HopfIdeal.unipotentRadical_eq_augmentation_iff,
-    ← unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_iff]
-  nth_rw 1 [HopfIdeal.unipotentRadical_def, ← HopfIdeal.comapOfSurjective_map_mkBialgHom
+    ← unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_iff,
+    ← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff _
+      (CommHopfAlgCat.mkQuotient_surjective _ (parabolicDefiningHopfIdeal l)),
+    ← HopfIdeal.unipotentRadical_def]
+  simp only [CommHopfAlgCat.hom_mkQuotient, HopfIdeal.comapOfSurjective_map_mkBialgHom
     (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l)]
-  exact HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff _ _
 
 /-- **If the dynamic Levi is reductive, then the dynamic unipotent subgroup is the unipotent radical
 of the dynamic parabolic**, as closed subgroups of `G`, for a smooth affine group `G` of finite type
