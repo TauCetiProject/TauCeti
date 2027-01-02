@@ -298,26 +298,30 @@ theorem mem_range_map_iff {i₁ : P₁ →ₗ[A₁] P₁'} {i₂ : P₂ →ₗ[A
   rintro ⟨y, rfl⟩
   simp [h₁, h₂]
 
-/-- The `D`-linear isomorphism `M(P₁, P₂, α) ≃ M(P₁', P₂', α')`, `(x, y) ↦ (e₁ x, e₂ y)`, induced by
-an isomorphism of patching triples: linear equivalences `e₁ : P₁ ≃ P₁'` and `e₂ : P₂ ≃ P₂'` whose
-extensions to `Q` intertwine `α` and `α'`. -/
-def congr (e₁ : P₁ ≃ₗ[A₁] P₁') (e₂ : P₂ ≃ₗ[A₂] P₂')
-    (he : ∀ x, α' (BalancedExtension.map π₁ e₁.toLinearMap x) =
-      BalancedExtension.map π₂ e₂.toLinearMap (α x)) :
-    PatchedModule h α ≃ₗ[D] PatchedModule h α' :=
-  .ofLinearMap (map e₁.toLinearMap e₂.toLinearMap he)
-    (map e₁.symm.toLinearMap e₂.symm.toLinearMap fun x ↦ by
-      simpa [map_map_of_comp_eq_id] using
-        (congrArg (BalancedExtension.map π₂ e₂.symm.toLinearMap)
-          (he (BalancedExtension.map π₁ e₁.symm.toLinearMap x))).symm)
-    (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
-    (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
-
 section Congr
 
 variable (e₁ : P₁ ≃ₗ[A₁] P₁') (e₂ : P₂ ≃ₗ[A₂] P₂')
   (he : ∀ x, α' (BalancedExtension.map π₁ e₁.toLinearMap x) =
     BalancedExtension.map π₂ e₂.toLinearMap (α x))
+
+include he in
+/-- If linear equivalences `e₁` and `e₂` intertwine the gluing maps `α` and `α'`, then their
+inverses intertwine `α'` and `α`. -/
+theorem apply_map_symm (x : BalancedExtension π₁ P₁') :
+    α (BalancedExtension.map π₁ e₁.symm.toLinearMap x) =
+      BalancedExtension.map π₂ e₂.symm.toLinearMap (α' x) := by
+  simpa [map_map_of_comp_eq_id] using
+    (congrArg (BalancedExtension.map π₂ e₂.symm.toLinearMap)
+      (he (BalancedExtension.map π₁ e₁.symm.toLinearMap x))).symm
+
+/-- The `D`-linear isomorphism `M(P₁, P₂, α) ≃ M(P₁', P₂', α')`, `(x, y) ↦ (e₁ x, e₂ y)`, induced by
+an isomorphism of patching triples: linear equivalences `e₁ : P₁ ≃ P₁'` and `e₂ : P₂ ≃ P₂'` whose
+extensions to `Q` intertwine `α` and `α'`. -/
+def congr : PatchedModule h α ≃ₗ[D] PatchedModule h α' :=
+  .ofLinearMap (map e₁.toLinearMap e₂.toLinearMap he)
+    (map e₁.symm.toLinearMap e₂.symm.toLinearMap (apply_map_symm e₁ e₂ he))
+    (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
+    (LinearMap.ext fun _ ↦ PatchedModule.ext (by simp) (by simp))
 
 @[simp]
 theorem fst_congr (x : PatchedModule h α) : (congr e₁ e₂ he x).fst = e₁ x.fst := (rfl)
@@ -325,13 +329,30 @@ theorem fst_congr (x : PatchedModule h α) : (congr e₁ e₂ he x).fst = e₁ x
 @[simp]
 theorem snd_congr (x : PatchedModule h α) : (congr e₁ e₂ he x).snd = e₂ x.snd := (rfl)
 
+/-- The isomorphism induced by `(e₁, e₂)` is, as a linear map, the map induced by `(e₁, e₂)`. -/
 @[simp]
-theorem fst_congr_symm (x : PatchedModule h α') :
-    ((congr e₁ e₂ he).symm x).fst = e₁.symm x.fst := (rfl)
+theorem coe_congr :
+    (congr (h := h) e₁ e₂ he).toLinearMap = map e₁.toLinearMap e₂.toLinearMap he := (rfl)
 
 @[simp]
-theorem snd_congr_symm (x : PatchedModule h α') :
-    ((congr e₁ e₂ he).symm x).snd = e₂.symm x.snd := (rfl)
+theorem congr_symm : (congr (h := h) e₁ e₂ he).symm =
+    congr e₁.symm e₂.symm (apply_map_symm e₁ e₂ he) :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+@[simp]
+theorem congr_refl : congr (h := h) (α := α) (.refl A₁ P₁) (.refl A₂ P₂) (fun x ↦ by simp) =
+    LinearEquiv.refl D _ :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+@[simp]
+theorem congr_trans (e₁' : P₁' ≃ₗ[A₁] P₁'') (e₂' : P₂' ≃ₗ[A₂] P₂'')
+    (he' : ∀ x, α'' (BalancedExtension.map π₁ e₁'.toLinearMap x) =
+      BalancedExtension.map π₂ e₂'.toLinearMap (α' x)) :
+    (congr (h := h) e₁ e₂ he).trans (congr e₁' e₂' he') =
+      congr (e₁.trans e₁') (e₂.trans e₂') (fun x ↦ by
+        simp only [LinearEquiv.coe_trans, BalancedExtension.map_comp, LinearMap.comp_apply, he',
+          he]) :=
+  LinearEquiv.ext fun _ ↦ rfl
 
 end Congr
 

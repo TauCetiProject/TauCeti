@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Pullback
-import TauCeti.Algebra.Category.ModuleCat.Generator
 import TauCeti.CategoryTheory.Functor.MapBijective
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
-import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Complement
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.IdempotentComplete
 
@@ -30,8 +28,8 @@ bundle over any base (`TauCeti.FiniteRankAtlas.sectionFunctor_map_bijective_triv
 compact normal base every bundle is a direct summand of a trivial one, so the section functor is
 fully faithful and its values are summands of free modules. Conversely a finitely generated
 projective module is a summand of a free module of finite rank, which is the module of sections of a
-trivial bundle; the corresponding idempotent endomorphism of the trivial bundle splits, because
-bundles over such a base form an idempotent-complete category.
+trivial bundle; the corresponding idempotent endomorphism of the trivial bundle splits. This last
+part holds over any base.
 
 The Hausdorff property is not needed. Compactness is: the sections of the bundle over the discrete
 space `ℕ` which has rank `n` at `n` are not finitely generated. So is normality: take the finite
@@ -55,8 +53,10 @@ section.
 
 * `TauCeti.FiniteRankAtlas.sectionFunctor_map_bijective`: every `C(X, 𝕜)`-linear map between
   modules of sections is induced by a unique bundle morphism. Over an arbitrary space this holds for
-  maps out of the sections of a bundle pulled back from a compact normal space
-  (`TauCeti.FiniteRankAtlas.sectionFunctor_map_bijective_pullback`).
+  maps out of the sections of a retract of a trivial bundle of constant rank
+  (`TauCeti.FiniteRankAtlas.sectionFunctor_map_bijective_of_retract`).
+* `TauCeti.FiniteRankAtlas.exists_retract_trivial_nonempty_section_linearEquiv`: over an arbitrary
+  space every finitely generated projective module is the module of sections of such a retract.
 * `TauCeti.FiniteRankAtlas.essImage_sectionFunctor`: the modules of sections are, up to isomorphism,
   exactly the finitely generated projective modules.
 * `TauCeti.FiniteRankAtlas.nonempty_iso_iff_nonempty_section_linearEquiv`: bundles are
@@ -78,33 +78,25 @@ namespace TauCeti.FiniteRankAtlas
 
 universe u v
 
-variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [CompactSpace X] [NormalSpace X]
+section Retract
 
-/-- Over a compact normal base the section functor is bijective on morphisms. -/
-theorem sectionFunctor_map_bijective (A D : FiniteRankAtlas 𝕜 X) :
-    Function.Bijective ((sectionFunctor 𝕜 X).map : (A ⟶ D) → _) := by
-  obtain ⟨N, ⟨r⟩⟩ := A.exists_retract_trivial
-  exact (sectionFunctor 𝕜 X).map_bijective_of_retract r (sectionFunctor_map_bijective_trivial N D)
+variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [TopologicalSpace X]
 
-/-- The section functor over any space `Z` is bijective on morphisms out of a bundle pulled back
-from a compact normal space. -/
-theorem sectionFunctor_map_bijective_pullback {Z : Type*} [TopologicalSpace Z] (f : C(Z, X))
-    (A : FiniteRankAtlas 𝕜 X) (D : FiniteRankAtlas 𝕜 Z) :
-    Function.Bijective ((sectionFunctor 𝕜 Z).map : (A.pullback f ⟶ D) → _) := by
-  obtain ⟨N, ⟨r⟩⟩ := A.exists_retract_trivial
-  -- The pullback of the trivial bundle is literally the trivial bundle (`pullback_trivial`).
-  exact (sectionFunctor 𝕜 Z).map_bijective_of_retract (r.map (pullbackFunctor 𝕜 f))
-    (sectionFunctor_map_bijective_trivial N D)
+/-- Over any base the section functor is bijective on morphisms out of a retract of a trivial bundle
+of constant rank. -/
+theorem sectionFunctor_map_bijective_of_retract {n : ℕ} {A : FiniteRankAtlas 𝕜 X}
+    (r : Retract A (trivial 𝕜 X (.const X n))) (D : FiniteRankAtlas 𝕜 X) :
+    Function.Bijective ((sectionFunctor 𝕜 X).map : (A ⟶ D) → _) :=
+  (sectionFunctor 𝕜 X).map_bijective_of_retract r (sectionFunctor_map_bijective_trivial n D)
 
-/-- A linear equivalence between the sections of two bundles over any space `Z`, pulled back from
-compact normal spaces, is induced by an isomorphism of bundles. -/
-theorem exists_iso_section_map_eq {Z Y : Type*} [TopologicalSpace Z] [TopologicalSpace Y]
-    [CompactSpace Y] [NormalSpace Y] {f : C(Z, X)} {g : C(Z, Y)} {A : FiniteRankAtlas 𝕜 X}
-    {D : FiniteRankAtlas 𝕜 Y}
-    (θ : (A.pullback f).Section ≃ₗ[C(Z, 𝕜)] (D.pullback g).Section) :
-    ∃ e : A.pullback f ≅ D.pullback g, Section.map e.hom = θ.toLinearMap := by
-  have hA := sectionFunctor_map_bijective_pullback (𝕜 := 𝕜) f A
-  have hD := sectionFunctor_map_bijective_pullback (𝕜 := 𝕜) g D
+/-- Over any base, a linear equivalence between the sections of two retracts of trivial bundles of
+constant rank is induced by an isomorphism of bundles. -/
+theorem exists_iso_section_map_eq {n k : ℕ} {A D : FiniteRankAtlas 𝕜 X}
+    (r : Retract A (trivial 𝕜 X (.const X n))) (s : Retract D (trivial 𝕜 X (.const X k)))
+    (θ : A.Section ≃ₗ[C(X, 𝕜)] D.Section) :
+    ∃ e : A ≅ D, Section.map e.hom = θ.toLinearMap := by
+  have hA := sectionFunctor_map_bijective_of_retract r
+  have hD := sectionFunctor_map_bijective_of_retract s
   obtain ⟨φ, hφ⟩ := (hA _).2 (ModuleCat.ofHom θ.toLinearMap)
   obtain ⟨ψ, hψ⟩ := (hD _).2 (ModuleCat.ofHom θ.symm.toLinearMap)
   replace hφ : Section.map φ = θ.toLinearMap := congrArg ModuleCat.Hom.hom hφ
@@ -114,6 +106,43 @@ theorem exists_iso_section_map_eq {Z Y : Type*} [TopologicalSpace Z] [Topologica
   have hψφ : Section.map (ψ ≫ φ) = Section.map (𝟙 _) := by
     rw [Section.map_comp, hφ, hψ, Section.map_id, LinearEquiv.comp_symm]
   exact ⟨⟨φ, ψ, (hA _).1 (ModuleCat.hom_ext hφψ), (hD _).1 (ModuleCat.hom_ext hψφ)⟩, hφ⟩
+
+variable (𝕜 X) in
+/-- **Realization of projective modules.** Over any base `X`, every finitely generated projective
+`C(X, 𝕜)`-module is the module of sections of a retract of a trivial bundle of constant rank. -/
+theorem exists_retract_trivial_nonempty_section_linearEquiv [CompleteSpace 𝕜] (P : Type*)
+    [AddCommGroup P] [Module C(X, 𝕜) P] [Module.Finite C(X, 𝕜) P] [Module.Projective C(X, 𝕜) P] :
+    ∃ (n : ℕ) (A : FiniteRankAtlas 𝕜 X) (_ : Retract A (trivial 𝕜 X (.const X n))),
+      Nonempty (A.Section ≃ₗ[C(X, 𝕜)] P) := by
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective C(X, 𝕜) P
+  let a := f ∘ₗ (trivialConstSectionEquiv (𝕜 := 𝕜) (X := X) n).toLinearMap
+  let b := (trivialConstSectionEquiv (𝕜 := 𝕜) (X := X) n).symm.toLinearMap ∘ₗ g
+  have hab (x : P) : a (b x) = x := by simpa [a, b] using LinearMap.congr_fun hfg x
+  have hT := sectionFunctor_map_bijective_trivial (𝕜 := 𝕜) (X := X) n (trivial 𝕜 X (.const X n))
+  obtain ⟨p, hp⟩ := hT.2 (ModuleCat.ofHom (b ∘ₗ a))
+  replace hp : Section.map p = b ∘ₗ a := congrArg ModuleCat.Hom.hom hp
+  have hpp : p ≫ p = p := hT.1 <| ModuleCat.hom_ext <| show Section.map (p ≫ p) = Section.map p by
+    ext1 s
+    simp [Section.map_comp, hp, hab]
+  obtain ⟨A, i, q, hiq, hqi⟩ := exists_split_trivial p hpp
+  refine ⟨n, A, ⟨i, q, hiq⟩, ⟨.ofLinearMap (a ∘ₗ Section.map i) (Section.map q ∘ₗ b) ?_ ?_⟩⟩
+  · ext1 x
+    have h : Section.map i (Section.map q (b x)) = b x := by
+      rw [← LinearMap.comp_apply, ← Section.map_comp, hqi, hp, LinearMap.comp_apply, hab]
+    simp [h, hab]
+  · rw [LinearMap.comp_assoc, ← LinearMap.comp_assoc _ a b, ← hp, ← Section.map_comp,
+      ← Section.map_comp, ← hqi]
+    simp [reassoc_of% hiq, hiq]
+
+end Retract
+
+variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X] [CompactSpace X] [NormalSpace X]
+
+/-- Over a compact normal base the section functor is bijective on morphisms. -/
+theorem sectionFunctor_map_bijective (A D : FiniteRankAtlas 𝕜 X) :
+    Function.Bijective ((sectionFunctor 𝕜 X).map : (A ⟶ D) → _) :=
+  have ⟨_, ⟨r⟩⟩ := A.exists_retract_trivial
+  sectionFunctor_map_bijective_of_retract r D
 
 instance : (sectionFunctor 𝕜 X).Full := ⟨(sectionFunctor_map_bijective _ _).2⟩
 
@@ -141,10 +170,8 @@ theorem essImage_sectionFunctor :
   refine le_antisymm (fun P ⟨A, ⟨e⟩⟩ ↦ (finiteProjectiveModules _).prop_of_iso e
     A.finiteProjectiveModules_sectionFunctor_obj) fun P hP ↦ ?_
   obtain ⟨_, _⟩ := finiteProjectiveModules_iff.1 hP
-  obtain ⟨n, ⟨r⟩⟩ := ModuleCat.exists_retract_pi_of_projective P
-  exact (sectionFunctor 𝕜 X).essImage.prop_of_retract
-    (r.trans (trivialConstSectionEquiv n).toModuleIso.symm.retract)
-    ((sectionFunctor 𝕜 X).obj_mem_essImage _)
+  obtain ⟨_, A, _, ⟨e⟩⟩ := exists_retract_trivial_nonempty_section_linearEquiv 𝕜 X P
+  exact ⟨A, ⟨e.toModuleIso⟩⟩
 
 variable (𝕜 X) in
 /-- The section functor over a compact normal base, with values in the finitely generated

@@ -26,9 +26,11 @@ round a commutative square gives the same section
 (`TauCeti.FiniteRankAtlas.Section.map_pullbackFunctorCompIsoOfCommSq_hom_app`).
 
 The comparison map is an isomorphism when `A` is trivial of constant rank, since both sides are free
-on the constant coordinate sections. When `Y` is compact and normal and the scalars are real or
-complex, every bundle is a direct summand of a trivial one, so the comparison map is an isomorphism
-for every `A` (`TauCeti.FiniteRankAtlas.Section.baseChangeEquiv`). No condition is imposed on `X`.
+on the constant coordinate sections, and so also when `A` is a direct summand of such a bundle
+(`TauCeti.FiniteRankAtlas.Section.baseChange_bijective_of_retract`). When `Y` is compact and normal
+and the scalars are real or complex, every bundle is a direct summand of a trivial one, so the
+comparison map is an isomorphism for every `A`
+(`TauCeti.FiniteRankAtlas.Section.baseChangeEquiv`). No condition is imposed on `X`.
 
 The extension of scalars is `TauCeti.BalancedExtension`, which takes the ring homomorphism as an
 argument instead of an algebra structure. For a bundle with a fixed model fibre the pullback of
@@ -152,6 +154,19 @@ theorem baseChange_trivial_bijective (n : ℕ) :
   rw [h]
   exact (b.equiv b' (.refl _)).bijective
 
+/-- The comparison map of a bundle which is a retract of a trivial bundle of constant rank is
+bijective. No condition is imposed on the spaces. -/
+theorem baseChange_bijective_of_retract {n : ℕ} (r : Retract A (trivial 𝕜 Y (.const Y n))) :
+    Function.Bijective (baseChange A f) := by
+  have hr : map r.r ∘ₗ map r.i = LinearMap.id := by rw [← map_comp, r.retract, map_id]
+  exact Function.bijective_of_retract
+    (a := BalancedExtension.map _ (map r.i)) (c := BalancedExtension.map _ (map r.r))
+    (b := map (pullbackMap f r.i)) (d := map (pullbackMap f r.r))
+    (baseChange_trivial_bijective f n) (baseChange_map f r.i) (baseChange_map f r.r)
+    (BalancedExtension.map_map_of_comp_eq_id hr) fun t ↦ by
+      rw [← LinearMap.comp_apply, ← map_comp, ← pullbackMap_comp, r.retract, pullbackMap_id,
+        map_id, LinearMap.id_apply]
+
 end Pullback
 
 section Compact
@@ -161,16 +176,9 @@ variable [RCLike 𝕜] [CompactSpace Y] [NormalSpace Y] (A : FiniteRankAtlas �
 /-- **Sections of a pulled-back bundle.** For a continuous map `f : X → Y` to a compact normal space
 and a real or complex bundle `A` over `Y`, the comparison map
 `C(X, 𝕜) ⊗ Γ(Y, A) → Γ(X, f* A)`, `c ⊗ s ↦ c • (s ∘ f)`, is bijective. -/
-theorem baseChange_bijective : Function.Bijective (baseChange A f) := by
-  obtain ⟨n, ⟨r⟩⟩ := A.exists_retract_trivial
-  have hr : map r.r ∘ₗ map r.i = LinearMap.id := by rw [← map_comp, r.retract, map_id]
-  exact Function.bijective_of_retract
-    (a := BalancedExtension.map _ (map r.i)) (c := BalancedExtension.map _ (map r.r))
-    (b := map (pullbackMap f r.i)) (d := map (pullbackMap f r.r))
-    (baseChange_trivial_bijective f n) (baseChange_map f r.i) (baseChange_map f r.r)
-    (BalancedExtension.map_map_of_comp_eq_id hr) fun t ↦ by
-      rw [← LinearMap.comp_apply, ← map_comp, ← pullbackMap_comp, r.retract, pullbackMap_id,
-        map_id, LinearMap.id_apply]
+theorem baseChange_bijective : Function.Bijective (baseChange A f) :=
+  have ⟨_, ⟨r⟩⟩ := A.exists_retract_trivial
+  baseChange_bijective_of_retract f r
 
 /-- The sections of the pullback of a bundle `A` over a compact normal space along `f : X → Y` are
 the extension of scalars of the sections of `A` along `C(Y, 𝕜) → C(X, 𝕜)`. -/

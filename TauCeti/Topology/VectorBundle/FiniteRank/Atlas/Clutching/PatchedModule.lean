@@ -52,11 +52,12 @@ clutched from `(E, F, φ)` is the patched module of `(Γ(A, E), Γ(B, F), φ)`, 
 clutching datum (`TauCeti.FiniteRankAtlas.clutchedSectionEquiv`,
 `TauCeti.FiniteRankAtlas.clutchedSectionEquiv_map`).
 
-Conversely, when `A` and `B` are compact and normal, every pair of finitely generated projective
-modules over `C(A, 𝕜)` and `C(B, 𝕜)` with an isomorphism `α` of their extensions to `C(S, 𝕜)` comes
-from a clutching datum (`TauCeti.FiniteRankAtlas.exists_linearEquiv_section_gluing_eq`). If moreover
-`m` is a closed embedding and `B` is regular, its patched module is the module of sections of a
-clutched bundle (`TauCeti.FiniteRankAtlas.exists_clutchedSection_linearEquiv_patchedModule`).
+Conversely, when `B` is compact and normal, every pair of finitely generated projective modules over
+`C(A, 𝕜)` and `C(B, 𝕜)` with an isomorphism `α` of their extensions to `C(S, 𝕜)` comes from a
+clutching datum (`TauCeti.FiniteRankAtlas.exists_linearEquiv_section_gluing_eq`). If moreover `m` is
+a closed embedding, `A` is normal and paracompact and `B` is regular, its patched module is the
+module of sections of a clutched bundle
+(`TauCeti.FiniteRankAtlas.exists_clutchedSection_linearEquiv_patchedModule`).
 
 ## Main definitions
 
@@ -74,8 +75,8 @@ clutched bundle (`TauCeti.FiniteRankAtlas.exists_clutchedSection_linearEquiv_pat
   sections.
 * `TauCeti.FiniteRankAtlas.Section.gluing_map`: the gluing map is natural.
 * `TauCeti.FiniteRankAtlas.Section.gluing_map_baseChange`: for the pullbacks of a bundle over `X`
-  with their canonical identification over `S`, the gluing map is the canonical gluing isomorphism
-  `TauCeti.BalancedExtension.commSqEquiv` of the module of sections.
+  with their canonical identification over `S`, the comparison maps intertwine the canonical gluing
+  isomorphism `TauCeti.BalancedExtension.commSqEquiv` of the module of sections with the gluing map.
 
 ## References
 
@@ -221,9 +222,12 @@ theorem gluing_one_tmul_map_pullback (h : i.comp m = j.comp g) {D : FiniteRankAt
   -- `H` is about values of composite functors, which are the iterated pullbacks by definition.
   exact congrArg _ (map_pullbackFunctorCompIsoOfCommSq_hom_app h s)
 
-/-- For the two pullbacks of a bundle `D` over `X`, identified over `S` in the canonical way, the
-gluing map is the canonical gluing isomorphism
-`C(S, 𝕜) ⊗ (C(A, 𝕜) ⊗ Γ(X, D)) ≃ C(S, 𝕜) ⊗ (C(B, 𝕜) ⊗ Γ(X, D))` of the module `Γ(X, D)`. -/
+/-- For a bundle `D` over `X`, the comparison maps `c ⊗ s ↦ c • (s ∘ i)` and `c ⊗ s ↦ c • (s ∘ j)`,
+extended to `C(S, 𝕜)`, intertwine the canonical gluing isomorphism
+`C(S, 𝕜) ⊗ (C(A, 𝕜) ⊗ Γ(X, D)) ≃ C(S, 𝕜) ⊗ (C(B, 𝕜) ⊗ Γ(X, D))` of the module `Γ(X, D)` with the
+gluing map of the two pullbacks of `D`, identified over `S` in the canonical way. When `X` is
+compact and normal the comparison maps are isomorphisms, and this identifies the two gluing maps
+(`TauCeti.FiniteRankAtlas.Section.commSqEquiv_map_baseChangeEquiv_symm`). -/
 theorem gluing_map_baseChange (h : i.comp m = j.comp g) (D : FiniteRankAtlas 𝕜 X)
     (z : BalancedExtension _ (BalancedExtension _ D.Section)) :
     gluing (E := D.pullback i) (F := D.pullback j)
@@ -425,13 +429,13 @@ end Clutched
 section Realization
 
 /-- **Every patching triple over function rings comes from a clutching datum.** Let `m : S → A` and
-`g : S → B` be continuous maps to compact normal spaces, let `P₁` and `P₂` be finitely generated
+`g : S → B` be continuous maps, with `B` compact and normal, let `P₁` and `P₂` be finitely generated
 projective modules over `C(A, 𝕜)` and `C(B, 𝕜)`, and let `α` be an isomorphism of their extensions
 to `C(S, 𝕜)`. Then there are a clutching datum `(E, F, φ)` and isomorphisms `Γ(A, E) ≃ P₁` and
 `Γ(B, F) ≃ P₂` that carry the gluing map of `φ` to `α`. -/
-theorem exists_linearEquiv_section_gluing_eq {𝕜 : Type v} [RCLike 𝕜] {S A B : Type u}
-    [TopologicalSpace S] [TopologicalSpace A] [CompactSpace A] [NormalSpace A] [TopologicalSpace B]
-    [CompactSpace B] [NormalSpace B] {m : C(S, A)} {g : C(S, B)} {P₁ P₂ : Type (max u v)}
+theorem exists_linearEquiv_section_gluing_eq {𝕜 S A B P₁ P₂ : Type*} [RCLike 𝕜]
+    [TopologicalSpace S] [TopologicalSpace A] [TopologicalSpace B] [CompactSpace B] [NormalSpace B]
+    {m : C(S, A)} {g : C(S, B)}
     [AddCommGroup P₁] [Module C(A, 𝕜) P₁] [Module.Finite C(A, 𝕜) P₁]
     [Module.Projective C(A, 𝕜) P₁] [AddCommGroup P₂] [Module C(B, 𝕜) P₂]
     [Module.Finite C(B, 𝕜) P₂] [Module.Projective C(B, 𝕜) P₂]
@@ -441,35 +445,33 @@ theorem exists_linearEquiv_section_gluing_eq {𝕜 : Type v} [RCLike 𝕜] {S A 
     ∃ (P : (pullbackFunctor 𝕜 m) ⊡ (pullbackFunctor 𝕜 g)) (e₁ : P.fst.Section ≃ₗ[C(A, 𝕜)] P₁)
       (e₂ : P.snd.Section ≃ₗ[C(B, 𝕜)] P₂), ∀ z, α (BalancedExtension.map _ e₁.toLinearMap z) =
         BalancedExtension.map _ e₂.toLinearMap (Section.gluing P.iso.hom z) := by
-  obtain ⟨E, ⟨ε₁⟩⟩ := essImage_sectionFunctor.ge (ModuleCat.of C(A, 𝕜) P₁)
-    (finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite _ P₁),
-      inferInstanceAs (Module.Projective _ P₁)⟩)
-  obtain ⟨F, ⟨ε₂⟩⟩ := essImage_sectionFunctor.ge (ModuleCat.of C(B, 𝕜) P₂)
-    (finiteProjectiveModules_iff.2 ⟨inferInstanceAs (Module.Finite _ P₂),
-      inferInstanceAs (Module.Projective _ P₂)⟩)
-  -- The values of the section functor at `E` and `F` are their modules of sections by definition.
-  let e₁ : E.Section ≃ₗ[C(A, 𝕜)] P₁ := ε₁.toLinearEquiv
-  let e₂ : F.Section ≃ₗ[C(B, 𝕜)] P₂ := ε₂.toLinearEquiv
-  obtain ⟨φ, hφ⟩ := exists_iso_section_map_eq <| (Section.baseChangeEquiv E m).symm.trans <|
+  obtain ⟨_, E, r, ⟨e₁⟩⟩ := exists_retract_trivial_nonempty_section_linearEquiv 𝕜 A P₁
+  obtain ⟨_, F, s, ⟨e₂⟩⟩ := exists_retract_trivial_nonempty_section_linearEquiv 𝕜 B P₂
+  -- The pullback of a trivial bundle is literally a trivial bundle (`pullback_trivial`).
+  let r' : Retract (E.pullback m) (trivial 𝕜 S (.const S _)) := r.map (pullbackFunctor 𝕜 m)
+  let s' : Retract (F.pullback g) (trivial 𝕜 S (.const S _)) := s.map (pullbackFunctor 𝕜 g)
+  let ε := LinearEquiv.ofBijective _ (Section.baseChange_bijective_of_retract m r)
+  have hε (z : BalancedExtension _ E.Section) : Section.baseChange E m z = ε z :=
+    (LinearEquiv.ofBijective_apply _ _).symm
+  obtain ⟨φ, hφ⟩ := exists_iso_section_map_eq r' s' <| ε.symm.trans <|
     (BalancedExtension.congr _ e₁).trans <| α.trans <|
       (BalancedExtension.congr _ e₂).symm.trans (Section.baseChangeEquiv F g)
   have key (z : BalancedExtension _ E.Section) : α (BalancedExtension.map _ e₁.toLinearMap z) =
       BalancedExtension.map _ e₂.toLinearMap (Section.gluing φ.hom z) := by
-    rw [← BalancedExtension.coe_congr, ← BalancedExtension.coe_congr, Section.gluing_apply, hφ,
-      ← Section.baseChangeEquiv_apply]
+    rw [← BalancedExtension.coe_congr, ← BalancedExtension.coe_congr, Section.gluing_apply, hφ, hε]
     simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply]
   exact ⟨⟨E, F, φ⟩, e₁, e₂, key⟩
 
 /-- **Patched projective modules are sections of clutched bundles.** Let `X` be the pushout of a
-closed embedding `m : S ⟶ A` and a map `g : S ⟶ B`, where `A` is compact and normal and `B` is
+closed embedding `m : S ⟶ A` and a map `g : S ⟶ B`, where `A` is normal and paracompact and `B` is
 compact and regular. For finitely generated projective modules `P₁` over `C(A, 𝕜)` and `P₂` over
 `C(B, 𝕜)` and an isomorphism `α` of their extensions to `C(S, 𝕜)`, the patched module `M(P₁, P₂, α)`
 is isomorphic to the module of sections of a clutched bundle over `X`. -/
 theorem exists_clutchedSection_linearEquiv_patchedModule {𝕜 : Type v} [RCLike 𝕜]
-    {S A B X : TopCat.{u}} {m : S ⟶ A} {g : S ⟶ B} {i : A ⟶ X} {j : B ⟶ X} [CompactSpace A]
-    [NormalSpace A] [CompactSpace B] [RegularSpace B] (sq : IsPushout m g i j)
-    (hm : IsClosedEmbedding m) {P₁ P₂ : Type (max u v)} [AddCommGroup P₁] [Module C(A, 𝕜) P₁]
+    {S A B X : TopCat.{u}} {m : S ⟶ A} {g : S ⟶ B} {i : A ⟶ X} {j : B ⟶ X} [NormalSpace A]
+    [ParacompactSpace A] [CompactSpace B] [RegularSpace B] (sq : IsPushout m g i j)
+    (hm : IsClosedEmbedding m) {P₁ P₂ : Type*} [AddCommGroup P₁] [Module C(A, 𝕜) P₁]
     [Module.Finite C(A, 𝕜) P₁] [Module.Projective C(A, 𝕜) P₁] [AddCommGroup P₂]
     [Module C(B, 𝕜) P₂] [Module.Finite C(B, 𝕜) P₂] [Module.Projective C(B, 𝕜) P₂]
     (α : BalancedExtension (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom : C(A, 𝕜) →+* C(S, 𝕜)) P₁

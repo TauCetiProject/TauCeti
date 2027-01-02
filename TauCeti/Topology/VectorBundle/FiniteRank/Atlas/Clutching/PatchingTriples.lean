@@ -177,6 +177,8 @@ theorem clutchingSectionFunctor_obj_iso_inv_hom_hom
     ((clutchingSectionFunctor 𝕜 m g).obj P).iso.inv.hom.hom = Section.gluing P.iso.inv := by
   refine LinearMap.ext fun z ↦ ((LinearEquiv.eq_symm_apply _).2 ?_).trans
     (Section.gluingEquiv_symm_apply P.iso z)
+  -- The last step is `inv_hom_id` evaluated at `z`. The modules of the image of `P` are extensions
+  -- of scalars by definition, and composites of morphisms are composites of linear maps.
   exact (Section.gluingEquiv_apply P.iso _).trans <|
     (LinearMap.congr_fun (clutchingSectionFunctor_obj_iso_hom_hom_hom P) _).symm.trans
       congr($(((clutchingSectionFunctor 𝕜 m g).obj P).iso.inv_hom_id).hom.hom z)
