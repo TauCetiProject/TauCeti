@@ -70,21 +70,11 @@ theorem pCurvature_baseChange_tmul (c : ModuleConnection (KaehlerDifferential.D 
       ((KaehlerDifferential.map R S A B).liftBaseChange B)
       (fun a ↦ by simp)).pCurvature p D_B ((1 : B) ⊗ₜ[A] m) =
       (1 : B) ⊗ₜ[A] c.pCurvature p D_A m := by
-    have hsemi : Function.Semiconj (fun x : M ↦ (1 : B) ⊗ₜ[A] x) (c.evalDerivation D_A)
-        ((c.baseChange (KaehlerDifferential.D S B)
-          ((KaehlerDifferential.map R S A B).liftBaseChange B)
-          (fun a ↦ by simp)).evalDerivation D_B) := fun x ↦
-      (evalDerivation_baseChange_one_tmul c D_A D_B hD x).symm
-    have hpow :
-        (((c.baseChange (KaehlerDifferential.D S B)
-          ((KaehlerDifferential.map R S A B).liftBaseChange B)
-          (fun a ↦ by simp)).evalDerivation D_B) ^ p) ((1 : B) ⊗ₜ[A] m) =
-          (1 : B) ⊗ₜ[A] ((c.evalDerivation D_A ^ p) m) := by
-      simpa only [pow_apply_eq_iterate] using (hsemi.iterate_right p m).symm
     have hDp : ∀ a : A, D_B.pPow p (algebraMap A B a) = algebraMap A B (D_A.pPow p a) := fun a ↦ by
       have hDsemi : Function.Semiconj (algebraMap A B) D_A D_B := fun x ↦ (hD x).symm
       simpa only [Derivation.pPow_apply] using (hDsemi.iterate_right p a).symm
-    rw [pCurvature_apply, pCurvature_apply, hpow,
+    rw [pCurvature_apply, pCurvature_apply,
+      evalDerivation_pow_baseChange_one_tmul c D_A D_B hD p m,
       evalDerivation_baseChange_one_tmul c (D_A.pPow p) (D_B.pPow p) hDp m, tmul_sub]
   rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, h1, smul_tmul', smul_eq_mul, mul_one]
 

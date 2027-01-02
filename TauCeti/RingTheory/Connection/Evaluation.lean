@@ -17,8 +17,8 @@ Contracting the one-forms of a Kähler-valued connection against a derivation gi
 covariant derivative on the module. `TauCeti.ModuleConnection.evalDerivation` is linear in
 the derivation over the algebra and linear in the section over the base. Its Leibniz rule
 identifies the correction term for multiplying a section by a scalar. Under base change along
-compatible derivations, evaluation on `1 ⊗ m` equals `1 ⊗ c.evalDerivation D_A m`
-(`evalDerivation_baseChange_one_tmul`).
+compatible derivations, evaluation on `b ⊗ m` equals `b ⊗ c.evalDerivation D_A m + D_B b ⊗ m`
+(`evalDerivation_baseChange_tmul`, specializing to `evalDerivation_baseChange_one_tmul` at `b = 1`).
 
 ## References
 
@@ -103,9 +103,73 @@ theorem IsHorizontal.evalDerivation
   rw [evalDerivation_eq_contract, evalDerivation_eq_contract]
   exact hf.contract _ m
 
+/-- A horizontal linear map intertwines iterated covariant derivatives `(∇_D)^k`. -/
+theorem IsHorizontal.evalDerivation_pow
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (D : Derivation R A A) (k : ℕ) (m : M) :
+    (c'.evalDerivation D ^ k) (f m) = f ((c.evalDerivation D ^ k) m) := by
+  rw [evalDerivation_eq_contract, evalDerivation_eq_contract]
+  exact hf.contract_pow D.liftKaehlerDifferential k m
+
 section BaseChange
 
 open TensorProduct
+
+/-- For compatible derivations `D_A` and `D_B`, the linear form of `D_B` pulls back to that of `D_A`
+along the map `1 ⊗ ω ↦ ω` of Kähler differentials. -/
+private theorem liftKaehlerDifferential_liftBaseChange_one_tmul {S B : Type*} [CommRing S]
+    [CommRing B] [Algebra S B] [Algebra R S] [Algebra R B] [Algebra A B]
+    [IsScalarTower R S B] [IsScalarTower R A B]
+    (D_A : Derivation R A A) (D_B : Derivation S B B)
+    (hD : ∀ a : A, D_B (algebraMap A B a) = algebraMap A B (D_A a)) (ω : Ω[A⁄R]) :
+    D_B.liftKaehlerDifferential
+        ((KaehlerDifferential.map R S A B).liftBaseChange B ((1 : B) ⊗ₜ[A] ω)) =
+      algebraMap A B (D_A.liftKaehlerDifferential ω) := by
+  simp only [LinearMap.liftBaseChange_tmul, one_smul]
+  induction ω using KaehlerDifferential.inductionOn with
+  | D a => simp [hD a]
+  | smul a ω ih => simp [Algebra.smul_def, ih]
+  | add ω₁ ω₂ ih₁ ih₂ => simp [map_add, ih₁, ih₂]
+
+/-- Iterated covariant derivatives of a base-changed Kähler connection on `1 ⊗ₜ m` along compatible
+derivations `D_A` and `D_B`: `(∇_{D_B})^k (1 ⊗ m) = 1 ⊗ (∇_{D_A})^k m`. -/
+theorem evalDerivation_pow_baseChange_one_tmul {S B : Type*} [CommRing S] [CommRing B]
+    [Algebra S B] [Algebra R S] [Algebra R B] [Algebra A B]
+    [IsScalarTower R S B] [IsScalarTower R A B]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (D_A : Derivation R A A) (D_B : Derivation S B B)
+    (hD : ∀ a : A, D_B (algebraMap A B a) = algebraMap A B (D_A a)) (k : ℕ) (m : M) :
+    ((c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).evalDerivation D_B ^ k) ((1 : B) ⊗ₜ[A] m) =
+      (1 : B) ⊗ₜ[A] (c.evalDerivation D_A ^ k) m := by
+  rw [evalDerivation_eq_contract, evalDerivation_eq_contract]
+  simpa only [TensorProduct.mkSemilinear_apply] using
+    (isSemilinearHorizontal_mkSemilinear c (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B) (fun a ↦ by simp)).contract_pow
+        (fun ω ↦ by
+          simpa only [LinearMap.comp_apply, TensorProduct.mkSemilinear_apply] using
+            liftKaehlerDifferential_liftBaseChange_one_tmul D_A D_B hD ω) k m
+
+/-- Covariant derivative of a base-changed Kähler connection on a pure tensor `b ⊗ₜ m` along
+compatible derivations `D_A` and `D_B`:
+`∇_{D_B}(b ⊗ m) = b ⊗ ∇_{D_A} m + D_B b ⊗ m`. -/
+theorem evalDerivation_baseChange_tmul {S B : Type*} [CommRing S] [CommRing B]
+    [Algebra S B] [Algebra R S] [Algebra R B] [Algebra A B]
+    [IsScalarTower R S B] [IsScalarTower R A B]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (D_A : Derivation R A A) (D_B : Derivation S B B)
+    (hD : ∀ a : A, D_B (algebraMap A B a) = algebraMap A B (D_A a)) (b : B) (m : M) :
+    (c.baseChange (KaehlerDifferential.D S B)
+      ((KaehlerDifferential.map R S A B).liftBaseChange B)
+      (fun a ↦ by simp)).evalDerivation D_B (b ⊗ₜ[A] m) =
+      b ⊗ₜ[A] c.evalDerivation D_A m + D_B b ⊗ₜ[A] m := by
+  rw [evalDerivation_eq_contract, evalDerivation_eq_contract,
+    ← Derivation.liftKaehlerDifferential_comp_D D_B b]
+  exact contract_baseChange_tmul (S := S) c _ _ _ D_A.liftKaehlerDifferential
+    D_B.liftKaehlerDifferential
+    (liftKaehlerDifferential_liftBaseChange_one_tmul D_A D_B hD) b m
 
 /-- Covariant derivative of a base-changed Kähler connection on `1 ⊗ₜ m` along compatible
 derivations `D_A` and `D_B`. -/
@@ -119,14 +183,7 @@ theorem evalDerivation_baseChange_one_tmul {S B : Type*} [CommRing S] [CommRing 
       ((KaehlerDifferential.map R S A B).liftBaseChange B)
       (fun a ↦ by simp)).evalDerivation D_B ((1 : B) ⊗ₜ[A] m) =
       (1 : B) ⊗ₜ[A] c.evalDerivation D_A m := by
-  rw [evalDerivation_eq_contract, evalDerivation_eq_contract]
-  refine contract_baseChange_one_tmul (S := S) c _ _ _ D_A.liftKaehlerDifferential
-    D_B.liftKaehlerDifferential (fun ω ↦ ?_) m
-  simp only [LinearMap.liftBaseChange_tmul, one_smul]
-  induction ω using KaehlerDifferential.inductionOn with
-  | D a => simp [hD a]
-  | smul a ω ih => simp [Algebra.smul_def, ih]
-  | add ω₁ ω₂ ih₁ ih₂ => simp [map_add, ih₁, ih₂]
+  simpa using evalDerivation_baseChange_tmul c D_A D_B hD 1 m
 
 end BaseChange
 
