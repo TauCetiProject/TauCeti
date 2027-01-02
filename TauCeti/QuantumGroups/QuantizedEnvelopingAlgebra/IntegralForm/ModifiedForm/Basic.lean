@@ -132,6 +132,14 @@ theorem proj_of_ne {μ ν : X} (h : μ ≠ ν) (x : WeightQuotient D R μ) :
     proj D R ν (of D R μ x) = 0 :=
   (DirectSum.component.of (IntegralFormBaseChange D R) ν μ x).trans (dite_eq_right h)
 
+@[simp] theorem toDirectSum_of (μ : X) (x : WeightQuotient D R μ) :
+    toDirectSum D R (of D R μ x) = DirectSum.of (fun μ => WeightQuotient D R μ) μ x := by
+  refine DFinsupp.ext fun ν => ?_
+  rw [toDirectSum_apply]
+  rcases eq_or_ne μ ν with rfl | h
+  · rw [proj_of_same, DirectSum.of_eq_same]
+  · rw [proj_of_ne h, DirectSum.of_eq_of_ne _ _ _ h.symm]
+
 omit [DecidableEq X] in
 /-- Elements of the modified form are equal if all their components are equal. -/
 theorem ext_proj {x y : ModifiedForm D R} (h : ∀ μ, proj D R μ x = proj D R μ y) : x = y :=
