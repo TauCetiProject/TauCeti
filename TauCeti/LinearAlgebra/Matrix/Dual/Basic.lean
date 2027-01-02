@@ -11,7 +11,10 @@ public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 -- `LinearMap.IsPerfPair` occurs in the statement below.
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+-- `StarOrderedRing` occurs in the statement below.
+public import Mathlib.Algebra.Order.Star.Basic
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # The dot product on `ι → R` is a perfect pairing
@@ -37,6 +40,10 @@ those of `f` (`LinearMap.toMatrix_eq_transpose_iff`). This is the converse readi
   nontrivial (`TauCeti.dotProductBilin_ne_zero`).
 * `TauCeti.isSymm_dotProductBilin`: the standard dot-product bilinear form is symmetric.
   The instance `TauCeti.fact_isSymm_dotProductBilin` gives this fact as `Fact`.
+* `TauCeti.isCompl_span_range_iInf_ker_dotProductBilin`: over a star-ordered field with trivial
+  star, such as `ℝ`, the span of a family of vectors and its orthogonal space for the dot product
+  are complementary. Hence every vector has the same dot products with the family as some vector in
+  its span (`TauCeti.exists_mem_span_range_forall_dotProduct_eq`).
 * `TauCeti.linearIndependent_of_dotProduct_diagonal`: a family whose dot products against a second
   family vanish off the diagonal and are right-regular on it is linearly independent.
 * `Matrix.dotProductEquiv_transpose_mulVec`: dot-product duality turns multiplication by `Aᵀ`
@@ -88,6 +95,39 @@ symmetry of a bilinear form as `Fact`. -/
 instance fact_isSymm_dotProductBilin {R ι : Type*} [CommSemiring R] [Fintype ι] :
     Fact (LinearMap.BilinForm.IsSymm (dotProductBilin R R : LinearMap.BilinForm R (ι → R))) :=
   ⟨isSymm_dotProductBilin⟩
+
+section StarOrderedField
+
+variable {R : Type*} [Field R] [PartialOrder R] [StarRing R] [StarOrderedRing R] [TrivialStar R]
+  {m n : Type*} [Fintype n]
+
+/-- The span of a family `v` of vectors and the common kernel of the functionals
+`x ↦ v i ⬝ᵥ x` are complementary over a star-ordered field with trivial star, such as `ℝ`. -/
+theorem isCompl_span_range_iInf_ker_dotProductBilin (v : m → n → R) :
+    IsCompl (Submodule.span R (Set.range v))
+      (⨅ i, LinearMap.ker (dotProductBilin R R (v i))) := by
+  have hker : ⨅ i, LinearMap.ker (dotProductBilin R R (v i)) =
+      LinearMap.BilinForm.orthogonal (dotProductBilin R R) (Submodule.span R (Set.range v)) := by
+    ext x
+    simp only [Submodule.mem_iInf, LinearMap.mem_ker,
+      LinearMap.BilinForm.mem_orthogonal_span_range_iff]
+  rw [hker, LinearMap.BilinForm.isCompl_orthogonal_iff_disjoint isSymm_dotProductBilin.isRefl,
+    Submodule.disjoint_def]
+  intro x hx hx'
+  have hself := LinearMap.BilinForm.mem_orthogonal_iff.1 hx' x hx
+  rw [dotProductBilin_apply_apply] at hself
+  exact dotProduct_star_self_eq_zero.1 (by rwa [star_trivial])
+
+/-- Over a star-ordered field with trivial star, such as `ℝ`, every vector has the same dot product
+with each member of a family `v` as some vector in the span of `v`. -/
+theorem exists_mem_span_range_forall_dotProduct_eq (v : m → n → R) (x : n → R) :
+    ∃ w ∈ Submodule.span R (Set.range v), ∀ i, v i ⬝ᵥ w = v i ⬝ᵥ x := by
+  obtain ⟨w, hw, k, hk, rfl⟩ := Submodule.mem_sup.1
+    ((isCompl_span_range_iInf_ker_dotProductBilin v).sup_eq_top ▸ Submodule.mem_top (x := x))
+  simp only [Submodule.mem_iInf, LinearMap.mem_ker, dotProductBilin_apply_apply] at hk
+  exact ⟨w, hw, fun i ↦ by rw [dotProduct_add, hk i, add_zero]⟩
+
+end StarOrderedField
 
 /-- **A family paired diagonally by a second family is linearly independent.** If `v i ⬝ᵥ w j`
 vanishes whenever `i ≠ j` and right multiplication by `v i ⬝ᵥ w i` is injective, the `v i` are

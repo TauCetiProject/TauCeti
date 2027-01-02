@@ -10,11 +10,13 @@ public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Topology.Algebra.Module.LocallyConvex
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Convex.Polyhedron.SignCell.Basic
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
@@ -40,6 +42,10 @@ when the arrangement is finite.
   regions of a finite arrangement are open, and the regions of every arrangement are convex.
 * `TauCeti.Arrangement.mem_connectedComponentIn_complement_iff`: the region of a point `x` of the
   complement consists of the points on the same side as `x` of every hyperplane.
+* `TauCeti.Arrangement.regions_delete_of_hyperplane_eq`: deleting a repeated hyperplane keeps the
+  regions.
+* `TauCeti.Arrangement.inter_span_normal_nonempty_of_mem_regions`: every region meets the span of
+  the normals.
 
 ## References
 
@@ -128,6 +134,13 @@ theorem exists_mem_regions_delete_subset (i₀ : ι) {R : Set (d → ℝ)} (hR :
   exact ⟨_, connectedComponentIn_mem_regions (h hx), connectedComponentIn_mono x h⟩
 
 variable (A) in
+/-- Deleting a hyperplane that another index repeats does not change the regions. -/
+theorem regions_delete_of_hyperplane_eq {i₀ i : ι} (hi : i ≠ i₀)
+    (h : A.hyperplane i = A.hyperplane i₀) : (A.delete i₀).regions = A.regions := by
+  ext R
+  simp only [mem_regions_iff, A.complement_delete_of_hyperplane_subset hi h.ge]
+
+variable (A) in
 /-- The affine form `x ↦ a i ⬝ᵥ x - c i` of the `i`-th hyperplane. -/
 private noncomputable def affineForm (i : ι) : (d → ℝ) →ᴬ[ℝ] ℝ :=
   (dotProductCLM (A.normal i)).toContinuousAffineMap - ContinuousAffineMap.const ℝ _ (A.offset i)
@@ -156,6 +169,13 @@ theorem mem_connectedComponentIn_complement_iff {x y : d → ℝ} (hx : x ∈ A.
     rw [← sub_ne_zero, ← affineForm_apply, ← sign_ne_zero, Convex.mem_signCell.1 hz i,
       sign_ne_zero, affineForm_apply]
     exact sub_ne_zero.2 (mem_complement.1 hx i)
+
+/-- A region meets the span of the normals. -/
+theorem inter_span_normal_nonempty_of_mem_regions {R : Set (d → ℝ)} (hR : R ∈ A.regions) :
+    (R ∩ (Submodule.span ℝ (Set.range A.normal) : Set (d → ℝ))).Nonempty := by
+  obtain ⟨x, hx, rfl⟩ := hR
+  obtain ⟨w, hw, hwx⟩ := TauCeti.exists_mem_span_range_forall_dotProduct_eq A.normal x
+  exact ⟨w, (mem_connectedComponentIn_complement_iff hx).2 fun i ↦ by rw [hwx i], hw⟩
 
 /-- A region is convex. -/
 theorem convex_of_mem_regions {R : Set (d → ℝ)} (hR : R ∈ A.regions) : Convex ℝ R := by

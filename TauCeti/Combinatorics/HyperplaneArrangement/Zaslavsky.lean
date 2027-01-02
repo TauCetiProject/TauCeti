@@ -13,7 +13,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.LinearAlgebra.Dimension.RankNullity
-import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.Analysis.Convex.Polyhedron.Basic
 import TauCeti.Analysis.Convex.Recession.Basic
 import Mathlib.Analysis.Normed.Affine.AsymptoticCone
@@ -880,18 +880,6 @@ private lemma eq_zero_of_mem_span_of_mem_kerInf [Fintype ι] {x : d → ℝ}
     x = 0 :=
   Submodule.disjoint_def.1 A.isCompl_span_kerInf.disjoint x hN hL
 
-private lemma exists_sub_mem_kerInf [Fintype ι] (v : d → ℝ) :
-    ∃ w ∈ Submodule.span ℝ (Set.range A.normal), v - w ∈ kerInf A.normalForm univ := by
-  obtain ⟨w, hw, z, hz, hwz⟩ :=
-    Submodule.mem_sup.1 (A.isCompl_span_kerInf.codisjoint.eq_top ▸ Submodule.mem_top (x := v))
-  exact ⟨w, hw, by rw [← hwz, add_sub_cancel_left]; exact hz⟩
-
-private lemma eq_of_sub_mem_kerInf [Fintype ι] {u z : d → ℝ}
-    (h : u - z ∈ kerInf A.normalForm univ) (i : ι) : A.normalForm i z = A.normalForm i u := by
-  have := (mem_kerInf.1 h) i (mem_univ i)
-  rw [map_sub, sub_eq_zero] at this
-  exact this.symm
-
 private lemma rec_of_isBounded [Fintype ι] {T : Finset ι}
     (hC : (cell A.normalForm A.offset 0 ⊤ univ T).Nonempty)
     (hB : Bornology.IsBounded (cell A.normalForm A.offset 0 ⊤ univ T ∩
@@ -899,12 +887,13 @@ private lemma rec_of_isBounded [Fintype ι] {T : Finset ι}
     Rec A.normalForm ⊤ univ T := by
   obtain ⟨x, hx⟩ := hC
   intro v _ hK
-  obtain ⟨y, hy, hxy⟩ := A.exists_sub_mem_kerInf x
-  obtain ⟨w, hw, hvw⟩ := A.exists_sub_mem_kerInf v
+  obtain ⟨y, hy, hxy⟩ := TauCeti.exists_mem_span_range_forall_dotProduct_eq A.normal x
+  obtain ⟨w, hw, hvw⟩ := TauCeti.exists_mem_span_range_forall_dotProduct_eq A.normal v
+  simp only [← normalForm_apply] at hxy hvw
   have hyC : y ∈ cell A.normalForm A.offset 0 ⊤ univ T :=
-    ⟨Submodule.mem_top, fun i hi ↦ by rw [A.eq_of_sub_mem_kerInf hxy i]; exact hx.2 i hi⟩
+    ⟨Submodule.mem_top, fun i hi ↦ by rw [hxy i]; exact hx.2 i hi⟩
   have hwK : ∀ i ∈ univ, WSide T i (A.normalForm i w) :=
-    fun i hi ↦ by rw [A.eq_of_sub_mem_kerInf hvw i]; exact hK i hi
+    fun i hi ↦ by rw [hvw i]; exact hK i hi
   have hw0 : w = 0 := by
     have hwrec : w ∈ Set.recessionCone ℝ (cell A.normalForm A.offset 0 ⊤ univ T ∩
         (Submodule.span ℝ (Set.range A.normal) : Set (d → ℝ))) :=
@@ -914,7 +903,7 @@ private lemma rec_of_isBounded [Fintype ι] {T : Finset ι}
     rw [(NormedSpace.isVonNBounded_of_isBounded ℝ hB).recessionCone_eq_bot ⟨y, hyC, hy⟩] at hwrec
     simpa using hwrec
   intro i _
-  rw [← A.eq_of_sub_mem_kerInf hvw i, hw0, map_zero]
+  rw [← hvw i, hw0, map_zero]
 
 private lemma isBounded_of_rec [Fintype ι] {T : Finset ι} (hR : Rec A.normalForm ⊤ univ T) :
     Bornology.IsBounded (cell A.normalForm A.offset 0 ⊤ univ T ∩

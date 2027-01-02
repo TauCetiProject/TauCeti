@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.HyperplaneArrangement.Whitney
+import TauCeti.Combinatorics.HyperplaneArrangement.Geometric
 import TauCeti.Data.Finset.Basic
 
 /-!
-# Deleting a repeated hyperplane
+# Deleting a hyperplane
 
 Let `A` be a hyperplane arrangement and `i₀` an index. Whitney's formula
 (`TauCeti.Arrangement.charPoly_eq_sum`) splits `χ_A` into the sum over the sets of indices without
@@ -20,6 +21,11 @@ sign of its term, so the second sum vanishes: then `χ_A = χ_(A ∖ i₀)`
 (`TauCeti.Arrangement.charPoly_delete_of_hyperplane_eq`). This is the case of a repeated hyperplane
 in the deletion–restriction recursion; when `H_(i₀)` is not repeated, the second sum is `-χ` of the
 restriction of `A` to `H_(i₀)`.
+
+The rank of `A` is the dimension of the span of its normals. Deleting `i₀` lowers it exactly when
+the normal of `i₀` is not in the span of the other normals
+(`TauCeti.Arrangement.finrank_span_normal_delete_lt_iff`), so deleting a repeated hyperplane keeps
+it (`TauCeti.Arrangement.span_normal_delete_of_hyperplane_eq`).
 
 ## References
 
@@ -33,7 +39,39 @@ open Finset OrderDual Polynomial
 
 namespace TauCeti.Arrangement
 
+/-- The normals of `A` are those of the deletion `A ∖ i₀` together with the normal of `i₀`. -/
+theorem insert_normal_range_normal_delete {K ι d : Type*} [Zero K] (A : Arrangement K ι d)
+    (i₀ : ι) : insert (A.normal i₀) (Set.range (A.delete i₀).normal) = Set.range A.normal := by
+  have h : Set.range (A.delete i₀).normal = A.normal '' {i₀}ᶜ := by
+    ext x
+    simp
+  rw [h, Set.insert_image_compl_eq_range]
+
+/-- Deleting the hyperplane of `i₀` lowers the rank of an arrangement, the dimension of the span of
+its normals, exactly when the normal of `i₀` is not in the span of the other normals. -/
+theorem finrank_span_normal_delete_lt_iff {K ι d : Type*} [DivisionRing K] [Finite d]
+    (A : Arrangement K ι d) {i₀ : ι} :
+    Module.finrank K (Submodule.span K (Set.range (A.delete i₀).normal)) <
+        Module.finrank K (Submodule.span K (Set.range A.normal)) ↔
+      A.normal i₀ ∉ Submodule.span K (Set.range (A.delete i₀).normal) := by
+  rw [← A.insert_normal_range_normal_delete i₀]
+  refine ⟨fun h hmem ↦ h.ne (by rw [Submodule.span_insert_eq_span hmem]), fun h ↦ ?_⟩
+  rw [Submodule.span_insert, sup_comm]
+  exact Submodule.finrank_lt_finrank_of_lt (Submodule.lt_sup_iff_notMem.2 h)
+
 variable {K ι d : Type*} [Field K] [Fintype d] (A : Arrangement K ι d)
+
+/-- Deleting a hyperplane that another index repeats does not change the span of the normals. -/
+theorem span_normal_delete_of_hyperplane_eq {i₀ i : ι} (hi : i ≠ i₀)
+    (h : A.hyperplane i = A.hyperplane i₀) :
+    Submodule.span K (Set.range (A.delete i₀).normal) = Submodule.span K (Set.range A.normal) := by
+  rw [← A.insert_normal_range_normal_delete i₀, Submodule.span_insert_eq_span]
+  have hmem : A.normal i₀ ∈ Submodule.span K (A.normal '' (({i} : Finset ι) : Set ι)) :=
+    normal_mem_span_of_flat_subset (by simpa using A.hyperplane_nonempty i) (by simp [h])
+  rw [coe_singleton, Set.image_singleton] at hmem
+  have hsub : {A.normal i} ⊆ Set.range (A.delete i₀).normal :=
+    Set.singleton_subset_iff.2 ⟨⟨i, hi⟩, A.delete_normal i₀ ⟨i, hi⟩⟩
+  exact Submodule.span_mono hsub hmem
 
 open Classical in
 /-- The characteristic polynomial of the deletion `A ∖ i₀` is Whitney's sum for `A` restricted to
