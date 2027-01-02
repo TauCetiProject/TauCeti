@@ -74,6 +74,7 @@ theorem isRealReductive_of_isClosedEmbedding {𝕜 : Type*} [RCLike 𝕜] {m : T
     [Finite (ConnectedComponents G)] {f : G →* GL m 𝕜} (hf : Topology.IsClosedEmbedding f)
     (hstar : ∀ g ∈ f.range, star g ∈ f.range) : IsRealReductive I G := by
   have hF := (isClosedEmbedding_realify m 𝕜).comp hf
+  rw [← MonoidHom.coe_comp] at hF
   let F : G →ₜ* GL (m ⊕ m) ℝ := ⟨(realify m 𝕜).comp f, hF.continuous⟩
   have hfin : Finite (ConnectedComponents f.range) :=
     (hf.continuous.subtype_mk _).finite_connectedComponents_of_surjective f.rangeRestrict_surjective
@@ -92,11 +93,17 @@ theorem isRealReductive_of_isClosedEmbedding_of_conj {𝕜 : Type*} [RCLike 𝕜
     (hf : Topology.IsClosedEmbedding f) {a : GL m 𝕜}
     (ha : ∀ g ∈ MulAut.conj a • f.range, star g ∈ MulAut.conj a • f.range) :
     IsRealReductive I G := by
-  have hrange : ((MulAut.conj a).toMonoidHom.comp f).range = MulAut.conj a • f.range :=
-    (MonoidHom.map_range _ f).symm
-  refine isRealReductive_of_isClosedEmbedding (f := (MulAut.conj a).toMonoidHom.comp f)
-    (((Homeomorph.mulLeft a).trans (Homeomorph.mulRight a⁻¹)).isClosedEmbedding.comp hf) ?_
-  rwa [hrange]
+  have hconj : ⇑((MulAut.conj a).toMonoidHom.comp f) =
+      (Homeomorph.mulLeft a).trans (Homeomorph.mulRight a⁻¹) ∘ f := by
+    ext1
+    simp
+  have hrange : ((MulAut.conj a).toMonoidHom.comp f).range = MulAut.conj a • f.range := by
+    ext
+    simp [Subgroup.mem_smul_pointwise_iff_exists]
+  refine isRealReductive_of_isClosedEmbedding (f := (MulAut.conj a).toMonoidHom.comp f) ?_ ?_
+  · rw [hconj]
+    exact (Homeomorph.isClosedEmbedding _).comp hf
+  · rwa [hrange]
 
 /-- **A star-stable matrix Lie group with finitely many components is real reductive**: for `𝕜 = ℝ`
 or `ℂ`, let `H ≤ GL(m, 𝕜)` be a subgroup which is a real Lie group for its subspace topology, or
@@ -105,12 +112,13 @@ components, it is real reductive. -/
 theorem isRealReductive_of_star_mem [FiniteDimensional ℝ E] {𝕜 : Type*} [RCLike 𝕜] {m : Type*}
     [Fintype m] [DecidableEq m] {H : Subgroup (GL m 𝕜)} [ChartedSpace HE H] [LieGroup I ∞ H]
     (hstar : ∀ g ∈ H, star g ∈ H) (hfin : Finite (ConnectedComponents H)) :
-    IsRealReductive I H :=
+    IsRealReductive I H := by
   -- a Lie group is locally compact, so `H` is closed
   have := I.locallyCompactSpace
   have := ChartedSpace.locallyCompactSpace HE H
-  isRealReductive_of_isClosedEmbedding (f := H.subtype)
-    H.isClosed_of_weaklyLocallyCompactSpace.isClosedEmbedding_subtypeVal (by simpa using hstar)
+  refine isRealReductive_of_isClosedEmbedding (f := H.subtype) ?_ (by simpa using hstar)
+  rw [Subgroup.coe_subtype]
+  exact H.isClosed_of_weaklyLocallyCompactSpace.isClosedEmbedding_subtypeVal
 
 namespace CartanInvolution
 
