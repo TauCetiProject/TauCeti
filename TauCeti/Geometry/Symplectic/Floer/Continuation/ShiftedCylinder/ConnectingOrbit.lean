@@ -155,20 +155,8 @@ theorem fst_eq_bot_or_eq_coe_or_eq_top_of_mem_unstableSet_inter_stableSet
     (continuous_fst.comp continuous_subtypeVal).tendsto z
   have h₀ := (hfst y).comp (Flow.mem_unstableSet.1 hx.1)
   have h₁ := (hfst y').comp (Flow.mem_stableSet.1 hx.2)
-  simp only [comp_def, fst_shiftedCylinderFlow] at h₀ h₁
-  generalize x.val.1 = σ at h₀ h₁ ⊢
-  induction σ with
-  | bot =>
-    simp only [EReal.bot_add, tendsto_const_nhds_iff] at h₀ h₁
-    exact .inl ⟨rfl, h₀.symm, h₁.symm⟩
-  | coe s =>
-    have h₀' := EReal.tendsto_translationFlow_atBot s
-    have h₁' := EReal.tendsto_translationFlow_atTop s
-    simp only [EReal.translationFlow_apply] at h₀' h₁'
-    exact .inr (.inl ⟨⟨s, rfl⟩, tendsto_nhds_unique h₀ h₀', tendsto_nhds_unique h₁ h₁'⟩)
-  | top =>
-    simp only [EReal.top_add_coe, tendsto_const_nhds_iff] at h₀ h₁
-    exact .inr (.inr ⟨rfl, h₀.symm, h₁.symm⟩)
+  exact EReal.eq_bot_or_eq_coe_or_eq_top_of_tendsto_translationFlow (x := x.val.1)
+    (by simpa [comp_def] using h₀) (by simpa [comp_def] using h₁)
 
 namespace IsNondegenerate.IsFloerHomotopy
 

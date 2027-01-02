@@ -373,7 +373,9 @@ theorem tiltedLevels_ne (x : shiftedCylinderSpace ω r G J Q)
 cylinder `p` over `-∞` to a Floer cylinder `q` over `+∞`, which are stationary if the space is not
 empty. It is the space of broken orbits of the flow of shifted cylinders, recorded on the levels
 `TauCeti.Floer.tiltedLevels` of the tilted action: a broken orbit consists of Floer trajectories of
-`(H₀, J₀)`, one continuation cylinder, and Floer trajectories of `(H₁, J₁)`. -/
+`(H₀, J₀)`, one continuation cylinder, and Floer trajectories of `(H₁, J₁)`. The body is exposed, so
+that the maps of spaces of broken orbits apply to this space. -/
+@[expose]
 noncomputable def brokenContinuationSpace (p : floerCylinderSpace ω H₀ J₀ Q)
     (q : floerCylinderSpace ω H₁ J₁ Q) :
     Set (tiltedLevels c₀ c₁ m ⁻¹' Ioo (tiltedAction α r G m (h.endCylinder h.right q).val)
@@ -430,6 +432,28 @@ noncomputable def brokenContinuationSpaceTargetComp (p : floerCylinderSpace ω H
       h.brokenContinuationSpace p q) :=
   h.isBrokenOrbitEmbedding_right.concatRight h.tiltedAction_lt h.continuous_tilted (h.right_ne z)
     _ q
+
+/-- The composition maps breaking over `-∞` are the concatenation maps of the embedding of this
+end. -/
+theorem brokenContinuationSpaceSourceComp_eq_concatLeft
+    (hf : Continuous fun x : shiftedCylinderSpace ω r G J Q ↦ tiltedAction α r G m x.val)
+    (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z})
+    (hz : ∀ i, tiltedLevels c₀ c₁ m i ≠ tiltedAction α r G m (h.endCylinder h.left z.val).val) :
+    h.brokenContinuationSpaceSourceComp p z q =
+      h.isBrokenOrbitEmbedding_left.concatLeft h.tiltedAction_lt hf hz p
+        (h.endCylinder h.right q) :=
+  (rfl)
+
+/-- The composition maps breaking over `+∞` are the concatenation maps of the embedding of this
+end. -/
+theorem brokenContinuationSpaceTargetComp_eq_concatRight
+    (hf : Continuous fun x : shiftedCylinderSpace ω r G J Q ↦ tiltedAction α r G m x.val)
+    (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z})
+    (hz : ∀ i, tiltedLevels c₀ c₁ m i ≠ tiltedAction α r G m (h.endCylinder h.right z.val).val) :
+    h.brokenContinuationSpaceTargetComp p z q =
+      h.isBrokenOrbitEmbedding_right.concatRight h.tiltedAction_lt hf hz (h.endCylinder h.left p)
+        q :=
+  (rfl)
 
 /-- The record of a composite breaking over `-∞` is the concatenation of the two records, the first
 one viewed as a record of shifted cylinders over `-∞`. -/
@@ -645,26 +669,12 @@ theorem brokenContinuationSpaceBoundary_eq_iUnion_range :
     h.brokenContinuationSpaceBoundary p q =
       (⋃ z, range (h.brokenContinuationSpaceSourceComp p z q)) ∪
         ⋃ z, range (h.brokenContinuationSpaceTargetComp p z q) := by
-  have hl z : range (h.brokenContinuationSpaceSourceComp p z q) = _ :=
-    h.isBrokenOrbitEmbedding_left.range_concatLeft h.tiltedAction_lt h.continuous_tilted
-      (h.left_ne z) p _
-  have hr z : range (h.brokenContinuationSpaceTargetComp p z q) = _ :=
-    h.isBrokenOrbitEmbedding_right.range_concatRight h.tiltedAction_lt h.continuous_tilted
-      (h.right_ne z) _ q
-  refine (Flow.brokenOrbitSpaceBoundary_eq_iUnion_range_concat h.tiltedAction_lt
-    h.continuous_tilted h.tiltedLevels_ne
-    (h.exists_tiltedLevels_mem_Ioo hsep₀ hsep₁)).trans (subset_antisymm ?_ ?_)
-  · refine iUnion_subset fun ⟨x, hx⟩ ↦ ?_
-    rcases h.exists_endCylinder_eq_of_forall_eq h.left h.right hx with ⟨z, rfl⟩ | ⟨z, rfl⟩
-    · exact (hl z).ge.trans (subset_union_of_subset_left
-        (subset_iUnion (fun z ↦ range (h.brokenContinuationSpaceSourceComp p z q)) z) _)
-    · exact (hr z).ge.trans (subset_union_of_subset_right
-        (subset_iUnion (fun z ↦ range (h.brokenContinuationSpaceTargetComp p z q)) z) _)
-  · refine union_subset (iUnion_subset fun z ↦ ?_) (iUnion_subset fun z ↦ ?_)
-    · exact (hl z).le.trans (subset_iUnion_of_subset
-        ⟨_, h.isBrokenOrbitEmbedding_left.forall_flow_apply_eq_iff.2 z.property⟩ subset_rfl)
-    · exact (hr z).le.trans (subset_iUnion_of_subset
-        ⟨_, h.isBrokenOrbitEmbedding_right.forall_flow_apply_eq_iff.2 z.property⟩ subset_rfl)
+  refine Flow.IsBrokenOrbitEmbedding.brokenOrbitSpaceBoundary_eq_iUnion_range_concatLeft_union
+    h.isBrokenOrbitEmbedding_left h.tiltedAction_lt h.continuous_tilted
+    h.isBrokenOrbitEmbedding_right h.tiltedLevels_ne (h.exists_tiltedLevels_mem_Ioo hsep₀ hsep₁)
+    (fun x hx ↦ ?_) p q
+  exact (h.exists_endCylinder_eq_of_forall_eq h.left h.right hx).imp (fun ⟨z, hz⟩ ↦ ⟨z, hz⟩)
+    fun ⟨z, hz⟩ ↦ ⟨z, hz⟩
 
 /-- **The boundary is closed** in the compactified space, if there are countably many levels and
 finitely many one-periodic orbits in `Q` at both ends, and the levels of each end separate the

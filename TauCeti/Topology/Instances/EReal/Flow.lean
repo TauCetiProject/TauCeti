@@ -26,6 +26,7 @@ translation flow of `ℝ`. Its rest points are `⊥` and `⊤`
 * `EReal.forall_translationFlow_apply_eq_iff`: the rest points are `⊥` and `⊤`.
 * `EReal.tendsto_translationFlow_atBot`, `EReal.tendsto_translationFlow_atTop`: the orbit of a real
   number tends to `⊥` in backward time and to `⊤` in forward time.
+* `EReal.eq_bot_or_eq_coe_or_eq_top_of_tendsto_translationFlow`: the two limits of an orbit.
 -/
 
 public section
@@ -71,6 +72,23 @@ theorem tendsto_translationFlow_atTop (x : ℝ) :
     Tendsto (fun t ↦ translationFlow t (x : EReal)) atTop (𝓝 ⊤) := by
   simp only [translationFlow_coe]
   exact EReal.tendsto_coe_atTop.comp (tendsto_atTop_add_const_left _ x tendsto_id)
+
+/-- **The two limits of an orbit of the translation flow** are equal to the point `x` if `x` is `⊥`
+or `⊤`, and they are `⊥` and `⊤` if `x` is a real number. -/
+theorem eq_bot_or_eq_coe_or_eq_top_of_tendsto_translationFlow {x a b : EReal}
+    (ha : Tendsto (fun t ↦ translationFlow t x) atBot (𝓝 a))
+    (hb : Tendsto (fun t ↦ translationFlow t x) atTop (𝓝 b)) :
+    (x = ⊥ ∧ a = ⊥ ∧ b = ⊥) ∨ ((∃ s : ℝ, x = s) ∧ a = ⊥ ∧ b = ⊤) ∨ (x = ⊤ ∧ a = ⊤ ∧ b = ⊤) := by
+  induction x with
+  | bot =>
+    simp only [translationFlow_apply, EReal.bot_add, tendsto_const_nhds_iff] at ha hb
+    exact .inl ⟨rfl, ha.symm, hb.symm⟩
+  | coe s =>
+    exact .inr (.inl ⟨⟨s, rfl⟩, tendsto_nhds_unique ha (tendsto_translationFlow_atBot s),
+      tendsto_nhds_unique hb (tendsto_translationFlow_atTop s)⟩)
+  | top =>
+    simp only [translationFlow_apply, EReal.top_add_coe, tendsto_const_nhds_iff] at ha hb
+    exact .inr (.inr ⟨rfl, ha.symm, hb.symm⟩)
 
 /-- The rest points of the translation flow on `EReal` are `⊥` and `⊤`. -/
 theorem forall_translationFlow_apply_eq_iff {x : EReal} :
