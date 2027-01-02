@@ -154,6 +154,11 @@ namespace Nat.Partition
 def StrictlyDominates {n : ℕ} (μ ν : n.Partition) : Prop :=
   TauCeti.DominanceOrder.partitionPartialOrder.lt ν μ
 
+open scoped TauCeti.DominanceOrder in
+/-- Strict dominance is strict comparison, in the reverse direction, in the dominance order. -/
+theorem strictlyDominates_iff_lt {n : ℕ} {μ ν : n.Partition} : μ.StrictlyDominates ν ↔ ν < μ :=
+  Iff.rfl
+
 /-- Strict dominance is dominance between unequal partitions. -/
 @[simp]
 theorem strictlyDominates_iff {n : ℕ} {μ ν : n.Partition} :

@@ -39,6 +39,8 @@ Partitions that are not comparable can have the same `α`-content sum for every 
   `α ∑ᵢ (μᵢ choose 2) - ∑ᵢ i μᵢ`.
 * `Nat.Partition.StrictlyDominates.exists_jackContentSum_eq_add`: the difference of the
   `α`-content sums is `a α + b` with positive integers `a` and `b`.
+* `Nat.Partition.StrictlyDominates.isUnit_jackContentSum_sub`: this difference is a unit when all
+  these `a α + b` are.
 * `Nat.Partition.StrictlyDominates.jackContentSum_lt`: the `α`-content sum is strictly increasing
   in the dominance order, for `α ≥ 0`.
 
@@ -144,6 +146,17 @@ theorem StrictlyDominates.exists_jackContentSum_eq_add (h : lam.StrictlyDominate
   noncomm_ring
 
 end Ring
+
+/-- **Separation of the `α`-content sums by units**: if `λ` strictly dominates `μ` and `a α + b` is
+a unit for all positive integers `a` and `b`, then the `α`-content sums of `λ` and `μ` differ by a
+unit. -/
+theorem StrictlyDominates.isUnit_jackContentSum_sub {R : Type*} [Ring R]
+    (h : lam.StrictlyDominates μ) {α : R}
+    (hα : ∀ a b : ℕ, 0 < a → 0 < b → IsUnit (a * α + b : R)) :
+    IsUnit ((ofPartition lam).jackContentSum α - (ofPartition μ).jackContentSum α) := by
+  obtain ⟨a, b, ha, hb, hab⟩ := h.exists_jackContentSum_eq_add R
+  rw [hab, add_sub_cancel_left]
+  exact hα a b ha hb
 
 /-- **The `α`-content sum is strictly increasing in the dominance order**, for `α ≥ 0` in a
 nontrivial ordered ring. -/

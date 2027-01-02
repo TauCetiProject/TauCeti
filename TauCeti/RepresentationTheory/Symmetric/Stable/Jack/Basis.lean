@@ -1,0 +1,306 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Symmetric.Stable.Jack.LaplaceBeltrami
+import TauCeti.LinearAlgebra.Eigenspace.TriangularEigenvector
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
+import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Eigenpolynomial
+
+/-!
+# The Jack symmetric functions `P_λ^(α)`
+
+Let `R` be a commutative ring in which `2` is invertible, and `α ∈ R`. For a partition `λ` of `n`,
+the Jack symmetric function `P_λ = P_λ^(α)` is the symmetric function of degree `n`
+
+`P_λ = m_λ + ∑_{μ ◁ λ} c_{λμ} m_μ`,
+
+monic in the monomial symmetric function `m_λ` with only strictly dominance-lower terms, that is an
+eigenvector of the stable Laplace–Beltrami operator `□(α)`
+(`TauCeti.Jack.stableLaplaceBeltrami`). This operator is triangular on the `m_λ`, with diagonal
+coefficient at `m_λ` the `α`-content sum `α n(λ') - n(λ)` (`YoungDiagram.jackContentSum`), so `P_λ`
+exists and is unique as soon as the `α`-content sums separate `λ` by units from the partitions that
+it strictly dominates. This holds for every `λ` when `a α + b` is a unit for all positive integers
+`a` and `b` (`Nat.Partition.StrictlyDominates.isUnit_jackContentSum_sub`), for instance for `α`
+transcendental over `ℚ` in a field, or for `α ≥ 0` in an ordered field. In particular the
+coefficients `c_{λμ}` lie in every ring containing `α` in which `2` and these elements are units,
+and they are compatible with changes of coefficients: those for an indeterminate `α` can be
+specialized to every such value of `α`.
+
+The member of `P_λ` in `N` variables is an eigenvector of Stanley's operator `D(α)`
+(`TauCeti.Jack.laplaceBeltrami`). It is `0` when `λ` has more than `N` parts. Under the separation
+above it is the Jack polynomial of `λ` in `N` variables, the unique eigenvector of `D(α)` of the
+form `∑_ν c_ν m_ν` with `c_λ = 1` and `c_ν = 0` unless `λ` dominates `ν`; when `λ` has at most `N`
+parts and `R` is nontrivial, this polynomial has the term `m_λ` and is not `0`.
+
+Over a `ℚ`-algebra, `□(α)` is self-adjoint for the `α`-scalar product
+`TauCeti.SymmetricFunction.jackHallInner`, so `P_λ` and `P_μ` are orthogonal as soon as their
+`α`-content sums differ by a non-zero-divisor; under the separation above this holds when `λ`
+strictly dominates `μ`. The `α`-content sums of dominance-incomparable partitions can agree, as for
+`(4, 1, 1)` and `(3, 3)`, and then this argument says nothing about `P_λ` and `P_μ`. For these,
+over a domain, `TauCeti.Jack.jackHallInner_eq_zero_of_laplaceBeltrami_eq_smul` uses Sekiguchi's
+operators instead.
+
+## Main definitions
+
+* `TauCeti.Jack.stableJackP α λ`: the Jack symmetric function `P_λ^(α)`. For special `α` for which
+  no monic dominance-triangular eigenvector of `□(α)` exists it is `0`, and where several exist it
+  is an unspecified choice among them.
+* `TauCeti.Jack.stableJackPBasis`: the basis of the symmetric functions of degree `n` formed by the
+  `P_λ`, when the `α`-content sums separate all comparable partitions by units.
+
+## Main results
+
+* `TauCeti.Jack.stableMsymmBasis_repr_stableJackP_eq_zero`,
+  `TauCeti.Jack.stableLaplaceBeltrami_of_stableJackP`: for arbitrary `α`, `P_λ` is
+  dominance-triangular and an eigenvector of `□(α)`.
+* `TauCeti.Jack.stableMsymmBasis_repr_stableJackP_self`, `TauCeti.Jack.eq_stableJackP`: under
+  separation by units, `P_λ` is monic, so that a monic dominance-triangular eigenvector exists;
+  under separation by regular elements, there is at most one, and if there is one, it is `P_λ`.
+* `TauCeti.Jack.laplaceBeltrami_stableSymmetricProj_stableJackP`,
+  `TauCeti.Jack.stableSymmetricProj_stableJackP_eq_zero`: for arbitrary `α`, the member of `P_λ` in
+  `N` variables is an eigenvector of `D(α)`, and vanishes when `λ` has more than `N` parts.
+* `TauCeti.Jack.eq_stableSymmetricProj_stableJackP_iff`,
+  `TauCeti.Jack.stableSymmetricProj_stableJackP_eq_zero_iff`: under separation by units, this member
+  is the Jack polynomial of `λ`, and over a nontrivial ring it vanishes only when `λ` has more than
+  `N` parts.
+* `TauCeti.Jack.stableSymmetricMap_stableJackP`: compatibility with changes of coefficients, under
+  separation by units.
+* `TauCeti.Jack.stableJackP_ones`: `P_{(1ⁿ)} = e_n`.
+* `TauCeti.Jack.jackHallInner_of_stableJackP_of_stableJackP_eq_zero`: orthogonality for the
+  `α`-scalar product of `P_λ` and `P_μ` when their `α`-content sums differ by a non-zero-divisor;
+  over a field it is enough that these sums are different.
+
+## References
+
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
+  1995, Chapter VI, §3, Example 3, pp. 319–320, and §4, Examples 2–3, pp. 326–327, for the Jack
+  symmetric functions as eigenfunctions of the Laplace–Beltrami operator; §10, pp. 379–380, for
+  their characterization.
+* R. P. Stanley, *Some combinatorial properties of Jack symmetric functions*, Adv. Math. 77 (1989),
+  76–115, §3, for the operator `D(α)` and its eigenvalues.
+
+The statements follow those for the Macdonald symmetric functions in
+`TauCeti.RepresentationTheory.Symmetric.Stable.Macdonald.Basis`.
+-/
+
+public section
+
+open MvPolynomial YoungDiagram TauCeti.SymmetricFunction
+open scoped TauCeti.DominanceOrder
+
+-- For partitions, `μ ≤ ν` is by definition `ν.Dominates μ`
+-- (`TauCeti.DominanceOrder.partition_le_iff`); both forms are used below.
+namespace TauCeti.Jack
+
+variable {n : ℕ} {R : Type*} [CommRing R] [Invertible (2 : R)]
+
+/-- `□(α)` is triangular on the monomial basis, for the dominance order. -/
+private theorem repr_degreeLaplaceBeltrami_eq_zero (α : R) (ν μ : n.Partition) (h : ¬ μ ≤ ν) :
+    (stableMsymmBasis R n).repr (degreeLaplaceBeltrami α n (stableMsymmBasis R n ν)) μ = 0 := by
+  rw [stableMsymmBasis_apply]
+  exact stableMsymmBasis_repr_degreeLaplaceBeltrami_stableMsymm_eq_zero α h
+
+/-- **The Jack symmetric function** `P_λ^(α)` of a partition `λ` of `n`: the symmetric function
+`m_λ + ∑_{μ ◁ λ} c_{λμ} m_μ` of degree `n` that is an eigenvector of the stable Laplace–Beltrami
+operator `□(α)`.
+
+It has these properties, and is characterized by them, as soon as the `α`-content sums separate `λ`
+by units from the partitions that it strictly dominates
+(`TauCeti.Jack.stableMsymmBasis_repr_stableJackP_self`, `TauCeti.Jack.eq_stableJackP`), for instance
+when `a α + b` is a unit for all positive integers `a` and `b`. For special `α` for which no such
+eigenvector exists, it is `0`. When such eigenvectors exist but are not unique, it is an unspecified
+choice among them (`TauCeti.Jack.stableMsymmBasis_repr_stableJackP_self_of_exists`,
+`TauCeti.Jack.stableJackP_eq_zero`). -/
+noncomputable def stableJackP (α : R) (lam : n.Partition) : stableSymmetricSubmodule R n :=
+  (stableMsymmBasis R n).triangularEigenvector (degreeLaplaceBeltrami α n) lam
+
+/-- **`P_λ` is an eigenvector of the stable Laplace–Beltrami operator**, with eigenvalue the
+`α`-content sum `α n(λ') - n(λ)`. This holds for arbitrary `α`, trivially so when `P_λ = 0`. -/
+theorem stableLaplaceBeltrami_of_stableJackP (α : R) (lam : n.Partition) :
+    stableLaplaceBeltrami α (DirectSum.of _ n (stableJackP α lam)) =
+      (ofPartition lam).jackContentSum α • DirectSum.of _ n (stableJackP α lam) := by
+  rw [← degreeLaplaceBeltrami_eq_smul_iff,
+    ← stableMsymmBasis_repr_degreeLaplaceBeltrami_stableMsymm_self, ← stableMsymmBasis_apply]
+  exact (stableMsymmBasis R n).apply_triangularEigenvector _
+    fun ν hν ↦ repr_degreeLaplaceBeltrami_eq_zero α ν lam hν.not_ge
+
+/-- **`P_λ` is monic in `m_λ` when some monic triangular eigenvector exists**: that is, when some
+symmetric function of degree `n` is monic in `m_λ`, dominance-triangular and an eigenvector of
+`□(α)`. By `TauCeti.Jack.stableMsymmBasis_repr_stableJackP_eq_zero` and
+`TauCeti.Jack.stableLaplaceBeltrami_of_stableJackP`, `P_λ` then has all these properties, but it
+need not be the only such symmetric function. -/
+theorem stableMsymmBasis_repr_stableJackP_self_of_exists {α : R} {lam : n.Partition}
+    (h : ∃ f : stableSymmetricSubmodule R n, (stableMsymmBasis R n).repr f lam = 1 ∧
+      (∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ) ∧
+      ∃ c : R, stableLaplaceBeltrami α (DirectSum.of _ n f) = c • DirectSum.of _ n f) :
+    (stableMsymmBasis R n).repr (stableJackP α lam) lam = 1 := by
+  simp_rw [← degreeLaplaceBeltrami_eq_smul_iff] at h
+  exact (Module.Basis.triangularEigenvector_spec h).1
+
+/-- **`P_λ` is `0` when no monic triangular eigenvector exists**: if no symmetric function of
+degree `n` is monic in `m_λ`, dominance-triangular and an eigenvector of `□(α)`, then `P_λ = 0`. -/
+theorem stableJackP_eq_zero {α : R} {lam : n.Partition}
+    (h : ¬ ∃ f : stableSymmetricSubmodule R n, (stableMsymmBasis R n).repr f lam = 1 ∧
+      (∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ) ∧
+      ∃ c : R, stableLaplaceBeltrami α (DirectSum.of _ n f) = c • DirectSum.of _ n f) :
+    stableJackP α lam = 0 := by
+  simp_rw [← degreeLaplaceBeltrami_eq_smul_iff] at h
+  exact Module.Basis.triangularEigenvector_eq_zero h
+
+/-- **`P_λ` is dominance-triangular**: its coordinate at `m_μ` vanishes unless `λ` dominates `μ`.
+This holds for arbitrary `α`, trivially so when `P_λ = 0`. -/
+theorem stableMsymmBasis_repr_stableJackP_eq_zero (α : R) {lam μ : n.Partition}
+    (h : ¬ lam.Dominates μ) : (stableMsymmBasis R n).repr (stableJackP α lam) μ = 0 :=
+  (stableMsymmBasis R n).repr_triangularEigenvector_of_not_le _ h
+
+/-- **`P_λ` is `0` or monic in `m_λ`**, for arbitrary `α`. -/
+theorem stableJackP_eq_zero_or_repr_self_eq_one (α : R) (lam : n.Partition) :
+    stableJackP α lam = 0 ∨ (stableMsymmBasis R n).repr (stableJackP α lam) lam = 1 :=
+  (stableMsymmBasis R n).triangularEigenvector_eq_zero_or_repr_self_eq_one _ lam
+
+/-- **`P_λ` vanishes in `N` variables when `λ` has more than `N` parts**, for arbitrary `α`. See
+`TauCeti.Jack.stableSymmetricProj_stableJackP_eq_zero_iff` for the converse. -/
+theorem stableSymmetricProj_stableJackP_eq_zero (α : R) {lam : n.Partition} {N : ℕ}
+    (hN : N < lam.parts.card) : stableSymmetricProj R n N (stableJackP α lam) = 0 :=
+  stableSymmetricProj_eq_zero_of_dominates
+    (fun _ ↦ not_imp_comm.1 (stableMsymmBasis_repr_stableJackP_eq_zero α)) hN
+
+/-- **The members of `P_λ` are eigenvectors of Stanley's operator `D(α)`**: the member of `P_λ` in
+`N` variables is an eigenvector of `D(α)` with eigenvalue `α n(λ') - n(λ) + (N - 1) |λ|`. This holds
+for arbitrary `α`, trivially so when `P_λ = 0`. -/
+theorem laplaceBeltrami_stableSymmetricProj_stableJackP (α : R) (lam : n.Partition) (N : ℕ) :
+    laplaceBeltrami α (stableSymmetricProj R n N (stableJackP α lam) : MvPolynomial (Fin N) R) =
+      ((ofPartition lam).jackContentSum α + (N - 1) * n) •
+        (stableSymmetricProj R n N (stableJackP α lam) : MvPolynomial (Fin N) R) := by
+  have h := specialization_stableLaplaceBeltrami_of α N (stableJackP α lam)
+  rw [stableLaplaceBeltrami_of_stableJackP, map_smul, specialization_of] at h
+  rw [add_smul, h, sub_add_cancel]
+
+/-- **Uniqueness of `P_λ`**: when the `α`-content sum of `λ` differs by regular elements from those
+of the partitions that it strictly dominates, a symmetric function of degree `n` that is monic in
+`m_λ`, dominance-triangular, and an eigenvector of `□(α)` for some eigenvalue, is `P_λ`. -/
+theorem eq_stableJackP {α : R} {lam : n.Partition} (hreg : ∀ ν, lam.StrictlyDominates ν →
+      IsLeftRegular ((ofPartition lam).jackContentSum α - (ofPartition ν).jackContentSum α))
+    {f : stableSymmetricSubmodule R n} {c : R}
+    (hf : (stableMsymmBasis R n).repr f lam = 1)
+    (hdom : ∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ)
+    (h : stableLaplaceBeltrami α (DirectSum.of _ n f) = c • DirectSum.of _ n f) :
+    f = stableJackP α lam :=
+  (stableMsymmBasis R n).eq_triangularEigenvector _
+    (fun ν _ ↦ repr_degreeLaplaceBeltrami_eq_zero α ν)
+    (fun ν hν ↦ by
+      simp only [stableMsymmBasis_apply,
+        stableMsymmBasis_repr_degreeLaplaceBeltrami_stableMsymm_self]
+      exact hreg ν (Nat.Partition.strictlyDominates_iff_lt.2 hν))
+    hf hdom (degreeLaplaceBeltrami_eq_smul_iff.2 h)
+
+section Separation
+
+variable {α : R} {lam : n.Partition} (hsep : ∀ ν, lam.StrictlyDominates ν →
+  IsUnit ((ofPartition lam).jackContentSum α - (ofPartition ν).jackContentSum α))
+include hsep
+
+/-- The diagonal coefficients of `□(α)` separate `λ` by units from the partitions that it strictly
+dominates when the `α`-content sums do. -/
+private theorem isUnit_repr_degreeLaplaceBeltrami_sub (ν : n.Partition) (hν : ν < lam) :
+    IsUnit ((stableMsymmBasis R n).repr (degreeLaplaceBeltrami α n (stableMsymmBasis R n lam)) lam -
+      (stableMsymmBasis R n).repr (degreeLaplaceBeltrami α n (stableMsymmBasis R n ν)) ν) := by
+  simp only [stableMsymmBasis_apply, stableMsymmBasis_repr_degreeLaplaceBeltrami_stableMsymm_self]
+  exact hsep ν (Nat.Partition.strictlyDominates_iff_lt.2 hν)
+
+/-- **`P_λ` is monic in `m_λ`**, when the `α`-content sums separate `λ` by units from the partitions
+that it strictly dominates. -/
+theorem stableMsymmBasis_repr_stableJackP_self :
+    (stableMsymmBasis R n).repr (stableJackP α lam) lam = 1 :=
+  (stableMsymmBasis R n).repr_triangularEigenvector_self _
+    (fun ν _ ↦ repr_degreeLaplaceBeltrami_eq_zero α ν) (isUnit_repr_degreeLaplaceBeltrami_sub hsep)
+
+/-- **`P_λ` vanishes in `N` variables exactly when `λ` has more than `N` parts**, over a nontrivial
+ring, when the `α`-content sums separate `λ` by units from the partitions that it strictly
+dominates. -/
+theorem stableSymmetricProj_stableJackP_eq_zero_iff [Nontrivial R] (N : ℕ) :
+    stableSymmetricProj R n N (stableJackP α lam) = 0 ↔ N < lam.parts.card :=
+  stableSymmetricProj_eq_zero_iff_of_dominates
+    (by simp [stableMsymmBasis_repr_stableJackP_self hsep])
+    (fun _ ↦ not_imp_comm.1 (stableMsymmBasis_repr_stableJackP_eq_zero α)) N
+
+/-- **Changing the coefficients sends `P_λ^(α)` to `P_λ^(φ α)`**, for a ring homomorphism `φ` that
+need not be injective, when the `α`-content sums separate `λ` by units from the partitions that it
+strictly dominates. -/
+theorem stableSymmetricMap_stableJackP {S : Type*} [CommRing S] [Invertible (2 : S)] (φ : R →+* S) :
+    stableSymmetricMap φ n (stableJackP α lam) = stableJackP (φ α) lam :=
+  (stableMsymmBasis R n).map_triangularEigenvector _
+    (fun ν _ ↦ repr_degreeLaplaceBeltrami_eq_zero α ν) (stableMsymmBasis S n) _
+    (fun ν ↦ by simp) (stableSymmetricMap_degreeLaplaceBeltrami φ α)
+    (isUnit_repr_degreeLaplaceBeltrami_sub hsep)
+
+/-- **The members of `P_λ` are the Jack polynomials**, when the `α`-content sums separate `λ` by
+units from the partitions that it strictly dominates: a polynomial in `N` variables is the member of
+`P_λ` in `N` variables exactly when it is of the form `∑_ν c_ν m_ν` with `c_λ = 1` and `c_ν = 0`
+unless `λ` dominates `ν`, and is an eigenvector of `D(α)`. -/
+theorem eq_stableSymmetricProj_stableJackP_iff {N : ℕ} {P : MvPolynomial (Fin N) R} :
+    P = stableSymmetricProj R n N (stableJackP α lam) ↔
+      (∃ c : n.Partition → R, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
+        P = ∑ ν, c ν • msymm (Fin N) R ν) ∧ ∃ e : R, laplaceBeltrami α P = e • P := by
+  have hform := coe_stableSymmetricProj_eq_sum_smul_msymm N (stableJackP α lam)
+  have hself := stableMsymmBasis_repr_stableJackP_self hsep
+  have hdom (ν : n.Partition) :=
+    not_imp_comm.1 (stableMsymmBasis_repr_stableJackP_eq_zero α (lam := lam) (μ := ν))
+  have hD := laplaceBeltrami_stableSymmetricProj_stableJackP α lam N
+  exact ⟨fun h ↦ h ▸ ⟨⟨_, hself, hdom, hform⟩, _, hD⟩, fun h ↦
+    (existsUnique_jack_of_isUnit_jackContentSum_sub α fun μ hμ _ ↦ hsep μ hμ).unique h
+      ⟨⟨_, hself, hdom, hform⟩, _, hD⟩⟩
+
+end Separation
+
+/-- **The Jack function of the column `(1ⁿ)` is the elementary symmetric function**:
+`P_{(1ⁿ)}^(α) = e_n` for all `α`, since `(1ⁿ)` dominates no other partition. -/
+@[simp]
+theorem stableJackP_ones (α : R) (n : ℕ) :
+    stableJackP α (Nat.Partition.ones n) = stableEsymm R n := by
+  rw [stableJackP, (stableMsymmBasis R n).triangularEigenvector_of_isMin _
+    (repr_degreeLaplaceBeltrami_eq_zero α _)
+    fun _ h ↦ (Nat.Partition.ones_dominates_iff.1 h).ge,
+    stableMsymmBasis_apply, stableMsymm_ones]
+
+section Basis
+
+variable {α : R} (hsep : ∀ lam ν : n.Partition, lam.StrictlyDominates ν →
+  IsUnit ((ofPartition lam).jackContentSum α - (ofPartition ν).jackContentSum α))
+
+/-- **The Jack basis** of the symmetric functions of degree `n`: the Jack functions `P_λ` for all
+partitions `λ` of `n` form a basis when the `α`-content sums separate all comparable partitions by
+units. The basis vectors are read off by `TauCeti.Jack.stableJackPBasis_apply`. -/
+noncomputable def stableJackPBasis : Module.Basis n.Partition R (stableSymmetricSubmodule R n) :=
+  (stableMsymmBasis R n).triangularEigenbasis _
+    (repr_degreeLaplaceBeltrami_eq_zero α)
+    fun ν lam h ↦ isUnit_repr_degreeLaplaceBeltrami_sub (hsep lam) ν h
+
+/-- **The vectors of the Jack basis are the Jack functions `P_λ`.** -/
+@[simp]
+theorem stableJackPBasis_apply (lam : n.Partition) :
+    stableJackPBasis hsep lam = stableJackP α lam :=
+  (stableMsymmBasis R n).triangularEigenbasis_apply ..
+
+end Basis
+
+/-- **Orthogonality of the Jack functions for the `α`-scalar product**: `⟨P_λ, P_μ⟩_α = 0` when the
+`α`-content sums of `λ` and `μ`, partitions of possibly different numbers, differ by a
+non-zero-divisor. By
+`Nat.Partition.StrictlyDominates.isUnit_jackContentSum_sub` this applies when `λ` strictly dominates
+`μ` and `a α + b` is a unit for all positive integers `a` and `b`. -/
+theorem jackHallInner_of_stableJackP_of_stableJackP_eq_zero [Algebra ℚ R] {α : R}
+    {m n : ℕ} {lam : m.Partition} {μ : n.Partition} (h : IsLeftRegular
+      ((ofPartition lam).jackContentSum α - (ofPartition μ).jackContentSum α)) :
+    jackHallInner R α (DirectSum.of _ m (stableJackP α lam))
+      (DirectSum.of _ n (stableJackP α μ)) = 0 :=
+  LinearMap.IsAdjointPair.apply_eq_zero_of_mem_genEigenspace (isSelfAdjoint_stableLaplaceBeltrami α)
+    (isLeftRegular_iff.1 h)
+    (Module.End.mem_eigenspace_iff.2 (stableLaplaceBeltrami_of_stableJackP α lam))
+    (Module.End.mem_eigenspace_iff.2 (stableLaplaceBeltrami_of_stableJackP α μ))
+
+end TauCeti.Jack

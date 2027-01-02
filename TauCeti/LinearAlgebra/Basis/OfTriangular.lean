@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.Basis.SMul
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Order.UpperLower.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -19,11 +20,16 @@ preorder `α`; for a preordered index set, take `f = id`. Let `v` be a family su
 multiple `u i • b i` plus a combination of the vectors `b j` with `f j < f i`. If each `u i` is
 right regular, then `v` is linearly independent. If each `u i` is a unit and the preorder is well
 founded, then `v` spans `E`, so `v` is a basis, and every submodule that contains all `v i` is `E`.
+The families `f (b i)` for an endomorphism `f` that is triangular on `b` are of this form.
 
 ## Main results
 
 * `Module.Basis.repr_apply_of_sub_smul_mem_span_image_apply_lt`: the coordinates of `v i` at the
   indices that are not below `i`.
+* `Module.Basis.sub_repr_smul_mem_span_image_Iio`: conversely, a vector supported on the indices
+  `j ≤ i` is its term at `i` plus a combination of the `b j` with `j < i`.
+* `Module.Basis.smul_one_sub_apply_sub_smul_mem_span_image_Iio`: if an endomorphism `f` is
+  triangular at `i`, then so is `c - f` for a scalar `c`.
 * `Module.Basis.linearIndependent_of_sub_smul_mem_span_image_apply_lt`: the family `v` is linearly
   independent. `Module.Basis.linearIndependent_of_sub_smul_comp_mem_span_image_apply_lt` is the same
   for leading terms `b (g k)` with `g` injective.
@@ -62,6 +68,31 @@ theorem repr_apply_of_sub_smul_mem_span_image_apply_lt {α : Type*} [LT α] (f :
     exact hij (b.mem_span_image.1 hx (Finsupp.mem_support_iff.2 h))
   rw [map_sub, sub_apply, sub_eq_zero] at h0
   rw [h0, map_smul, repr_self, smul_apply, smul_eq_mul]
+
+/-- A vector supported on the indices `j ≤ i` is its term at `i` plus a combination of the `b j`
+with `j < i`. -/
+theorem sub_repr_smul_mem_span_image_Iio [PartialOrder ι] {i : ι} {x : E}
+    (hx : ∀ j, ¬ j ≤ i → b.repr x j = 0) :
+    x - b.repr x i • b i ∈ span R (b '' Set.Iio i) := by
+  refine b.mem_span_image_iff_repr_eq_zero.2 fun j hj ↦ ?_
+  rw [map_sub, sub_apply, map_smul, smul_apply, repr_self]
+  obtain rfl | hji := eq_or_ne j i
+  · simp
+  · rw [hx j fun h ↦ hj (h.lt_of_ne hji), Finsupp.single_eq_of_ne hji, smul_zero, sub_zero]
+
+/-- If an endomorphism `f` over a commutative ring is triangular on `b` at `i`, that is, if
+`f (b i)` is supported on the indices `j ≤ i`, then so is `c - f` for a scalar `c`, with the
+diagonal coefficient of `f` subtracted from `c`. -/
+theorem smul_one_sub_apply_sub_smul_mem_span_image_Iio [PartialOrder ι] {S : Type*} [CommRing S]
+    [Module S E] (b : Basis ι S E) (f : Module.End S E) (c : S) {i : ι}
+    (hf : ∀ j, ¬ j ≤ i → b.repr (f (b i)) j = 0) :
+    (c • 1 - f) (b i) - (c - b.repr (f (b i)) i) • b i ∈ span S (b '' Set.Iio i) := by
+  have h : (c • 1 - f) (b i) - (c - b.repr (f (b i)) i) • b i =
+      -(f (b i) - b.repr (f (b i)) i • b i) := by
+    rw [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, sub_smul]
+    abel
+  rw [h]
+  exact neg_mem (b.sub_repr_smul_mem_span_image_Iio hf)
 
 section Ranking
 
