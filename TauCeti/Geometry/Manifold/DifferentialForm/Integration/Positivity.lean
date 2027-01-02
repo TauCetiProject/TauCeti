@@ -261,7 +261,7 @@ theorem integralTopForm_ofTopForm_smul_nonneg (hk : Module.finrank ℝ E = k) {�
   -- The density of `φ` for the orientation it defines is `|φ|`.
   rw [integralTopForm_eq_integralDensity, RoughForm.toDensity_fun_smul]
   refine integralDensity_nonneg fun x c ↦ ?_
-  rw [Density.smul_apply, smul_eq_mul, RoughForm.toDensity_ofTopForm_apply hk hφ h0]
+  rw [CharDensity.smul_apply, smul_eq_mul, RoughForm.toDensity_ofTopForm_apply hk hφ h0]
   exact mul_nonneg (hf x) (abs_nonneg _)
 
 /-- **Monotonicity against a fixed top form.** On a compact oriented manifold of positive

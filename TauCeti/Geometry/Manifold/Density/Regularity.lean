@@ -59,8 +59,8 @@ theorem inChartAt_finBasis_eq_trivializationAt [FiniteDimensional ℝ E] [IsMani
       congrArg (fun f : E →L[ℝ] TangentSpace I ((extChartAt I α).symm z) ↦ f v) hL
     rw [hL_apply, (trivializationAt E (TangentSpace I) α).symmL_apply (R := ℝ)
       (by rwa [TangentBundle.trivializationAt_baseSet])]
-  rw [RoughDensity.inChartAt_of_mem_target μ (finBasis ℝ E) α hz, Density.trivializationAt_eq,
-    Trivialization.density_apply]
+  rw [RoughDensity.inChartAt_of_mem_target μ (finBasis ℝ E) α hz, CharDensity.trivializationAt_eq,
+    Trivialization.charDensity_apply]
   exact congrArg (μ ((extChartAt I α).symm z)) (funext fun i ↦ htriv (finBasis ℝ E i))
 
 /-- A section of `TauCeti.DensityBundle` continuous on a chart source has continuous chart
@@ -75,7 +75,7 @@ theorem continuousOn_inChartAt_of_continuousOn_section [FiniteDimensional ℝ E]
     intro x hx
     rw [e.mem_source]
     dsimp only [TotalSpace.mk', e]
-    rw [Density.trivializationAt_eq, Trivialization.density_baseSet,
+    rw [CharDensity.trivializationAt_eq, Trivialization.charDensity_baseSet,
       TangentBundle.trivializationAt_baseSet]
     simpa only [extChartAt_source] using hx
   have hfin : ContinuousOn (RoughDensity.inChartAt (I := I) μ (finBasis ℝ E) α)

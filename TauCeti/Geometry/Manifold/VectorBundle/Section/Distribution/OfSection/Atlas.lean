@@ -92,7 +92,7 @@ theorem ofSection_apply_of_forall_notMem_eq_zero {i : Fin A.n} {s : ∀ x, V x}
         by_contra h
         exact hy ((A.image_extChartAt_center (𝕜 := ℝ) i) ▸
           ⟨_, hdom h, (extChartAt 𝓘(ℝ, E) (A.center i)).right_inv ht⟩)
-      rw [d.inChartAt_of_mem_target _ _ ht, hd, Density.zero_apply]
+      rw [d.inChartAt_of_mem_target _ _ ht, hd, CharDensity.zero_apply]
     · exact d.inChartAt_of_notMem_target _ _ ht
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hzero]
   refine setIntegral_congr_fun (A.image i).isOpen.measurableSet fun y hyi ↦ ?_

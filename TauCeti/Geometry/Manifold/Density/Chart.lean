@@ -84,7 +84,7 @@ theorem inChartAt_of_notMem_target (μ : RoughDensity I M m) (b : Basis (Fin m) 
 theorem inChartAt_eq_zero_of_apply_eq_zero {μ : RoughDensity I M m} (b : Basis (Fin m) ℝ E)
     (α : M) {y : E} (h : μ ((extChartAt I α).symm y) = 0) : μ.inChartAt b α y = 0 := by
   by_cases hy : y ∈ (extChartAt I α).target
-  · rw [μ.inChartAt_of_mem_target b α hy, h, Density.zero_apply]
+  · rw [μ.inChartAt_of_mem_target b α hy, h, CharDensity.zero_apply]
   · exact μ.inChartAt_of_notMem_target b α hy
 
 /-- If `x ∈ (extChartAt I α).source` lies outside `tsupport μ`, then
@@ -121,7 +121,7 @@ theorem inChartAt_zero (b : Basis (Fin m) ℝ E) (α : M) :
     (0 : RoughDensity I M m).inChartAt b α = 0 := by
   funext y
   by_cases hy : y ∈ (extChartAt I α).target
-  · rw [inChartAt_of_mem_target _ b α hy, Pi.zero_apply, Density.zero_apply, Pi.zero_apply]
+  · rw [inChartAt_of_mem_target _ b α hy, Pi.zero_apply, CharDensity.zero_apply, Pi.zero_apply]
   · rw [inChartAt_of_notMem_target _ b α hy, Pi.zero_apply]
 
 @[simp]
@@ -130,7 +130,7 @@ theorem inChartAt_add (μ ν : RoughDensity I M m) (b : Basis (Fin m) ℝ E) (α
   funext y
   by_cases hy : y ∈ (extChartAt I α).target
   · rw [Pi.add_apply, inChartAt_of_mem_target _ b α hy, inChartAt_of_mem_target _ b α hy,
-      inChartAt_of_mem_target _ b α hy, Pi.add_apply, Density.add_apply]
+      inChartAt_of_mem_target _ b α hy, Pi.add_apply, CharDensity.add_apply]
   · rw [Pi.add_apply, inChartAt_of_notMem_target _ b α hy, inChartAt_of_notMem_target _ b α hy,
       inChartAt_of_notMem_target _ b α hy, add_zero]
 
@@ -141,7 +141,7 @@ theorem inChartAt_fun_smul (f : M → ℝ) (μ : RoughDensity I M m) (b : Basis 
     inChartAt (I := I) (fun x ↦ f x • μ x) b α y =
       f ((extChartAt I α).symm y) * μ.inChartAt b α y := by
   by_cases hy : y ∈ (extChartAt I α).target
-  · rw [inChartAt_of_mem_target _ b α hy, inChartAt_of_mem_target _ b α hy, Density.smul_apply,
+  · rw [inChartAt_of_mem_target _ b α hy, inChartAt_of_mem_target _ b α hy, CharDensity.smul_apply,
       smul_eq_mul]
   · rw [inChartAt_of_notMem_target _ b α hy, inChartAt_of_notMem_target _ b α hy, mul_zero]
 

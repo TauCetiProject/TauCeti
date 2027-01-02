@@ -59,6 +59,9 @@ curve and one on its velocity.
 * `TauCeti.Manifold.mfderiv_totalSpaceMk`: the derivative of a section is the pair of the identity
   and the derivative of its fibre coordinate; `TauCeti.Manifold.range_mfderiv_totalSpaceMk`: its
   range is the graph of the latter.
+* `TauCeti.Manifold.apply_mk_eq_apply_zeroSection_of_mvfderiv_eq_zero`: over `ℝ` or `ℂ`, a
+  function on a vector bundle that is differentiable at the points of one fibre, with vanishing
+  derivative on vertical vectors there, is constant on that fibre.
 * `TauCeti.Manifold.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero`: over `ℝ` or `ℂ`, a
   differentiable function on a vector bundle whose derivative vanishes on vertical vectors is
   constant on each fibre, equal there to its value on the zero section.
@@ -316,21 +319,20 @@ section Fibre
 
 variable [IsRCLikeNormedField 𝕜] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
 
-/-- **Functions with vanishing vertical derivative are constant on the fibres.** If a
-differentiable function `s` on the total space of a vector bundle has derivative zero on every
-vertical tangent vector, then its value at a point `z` is its value at the zero of the fibre
-through `z`: along every line in that fibre, `s` has derivative zero. -/
-theorem apply_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : TotalSpace F V → F'}
-    (hs : MDifferentiable (IB.prod 𝓘(𝕜, F)) 𝓘(𝕜, F') s)
-    (h : ∀ z, ∀ v ∈ (mfderiv (IB.prod 𝓘(𝕜, F)) IB (π F V) z).ker,
-      mvfderiv (IB.prod 𝓘(𝕜, F)) s z v = 0)
-    (z : TotalSpace F V) : s z = s (zeroSection F V z.proj) := by
-  obtain ⟨x, b⟩ := z
+/-- **Constancy on one fibre.** If a function `s` on the total space of a vector bundle is
+differentiable at every point of the fibre over `x`, with derivative zero on the vertical tangent
+vectors there, then it takes on that fibre its value at the zero vector: along every line in the
+fibre, `s` has derivative zero. Nothing is assumed about `s` away from the fibre. -/
+theorem apply_mk_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : TotalSpace F V → F'} {x : B}
+    (hs : ∀ a : V x, MDifferentiableAt (IB.prod 𝓘(𝕜, F)) 𝓘(𝕜, F') s (TotalSpace.mk' F x a))
+    (h : ∀ a : V x, ∀ v ∈ (mfderiv (IB.prod 𝓘(𝕜, F)) IB (π F V) (TotalSpace.mk' F x a)).ker,
+      mvfderiv (IB.prod 𝓘(𝕜, F)) s (TotalSpace.mk' F x a) v = 0) (b : V x) :
+    s (TotalSpace.mk' F x b) = s (zeroSection F V x) := by
   -- Along a line `r ↦ a + r • b` in the fibre over `x`, `s` is stationary at `r = 0`, as the
   -- velocity of the line is vertical.
   have hline (a : V x) : HasDerivAt (fun r : 𝕜 ↦ s (TotalSpace.mk' F x (a + r • b))) 0 0 := by
     have hc : HasFDerivAt (fun r : 𝕜 ↦ s (TotalSpace.mk' F x (a + r • b))) (0 : 𝕜 →L[𝕜] F') 0 :=
-      (hasMFDerivAt_iff_hasFDerivAt.1 ((hs _).hasMFDerivAt.comp (0 : 𝕜)
+      (hasMFDerivAt_iff_hasFDerivAt.1 ((hs (a + (0 : 𝕜) • b)).hasMFDerivAt.comp (0 : 𝕜)
         (hasMFDerivAt_totalSpaceMk_add_smul (IB := IB) x a b))).congr_fderiv
           (ContinuousLinearMap.ext_ring ?_)
     · simpa using hc.hasDerivAt
@@ -341,7 +343,7 @@ theorem apply_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : TotalSpace F V → F
     change mfderiv (IB.prod 𝓘(𝕜, F)) 𝓘(𝕜, F') s _ ((1 : 𝕜) • v) = 0
     rw [one_smul, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
       NormedSpace.fromTangentSpace_symm_apply]
-    refine h _ v (LinearMap.mem_ker.2 ?_)
+    refine h (a + (0 : 𝕜) • b) v (LinearMap.mem_ker.2 ?_)
     -- The base component of `v` is zero.
     rw [ContinuousLinearMap.coe_coe, Bundle.mfderiv_proj_apply]
     rfl
@@ -352,6 +354,19 @@ theorem apply_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : TotalSpace F V → F
     rw [← add_smul, add_sub_cancel]
   simpa [zeroSection] using is_const_of_fderiv_eq_zero (fun r ↦ (hd r).differentiableAt)
     (fun r ↦ by simpa using (hd r).hasFDerivAt.fderiv) 1 0
+
+/-- **Functions with vanishing vertical derivative are constant on the fibres.** If a
+differentiable function `s` on the total space of a vector bundle has derivative zero on every
+vertical tangent vector, then its value at a point `z` is its value at the zero of the fibre
+through `z`. -/
+theorem apply_eq_apply_zeroSection_of_mvfderiv_eq_zero {s : TotalSpace F V → F'}
+    (hs : MDifferentiable (IB.prod 𝓘(𝕜, F)) 𝓘(𝕜, F') s)
+    (h : ∀ z, ∀ v ∈ (mfderiv (IB.prod 𝓘(𝕜, F)) IB (π F V) z).ker,
+      mvfderiv (IB.prod 𝓘(𝕜, F)) s z v = 0)
+    (z : TotalSpace F V) : s z = s (zeroSection F V z.proj) := by
+  obtain ⟨x, b⟩ := z
+  exact apply_mk_eq_apply_zeroSection_of_mvfderiv_eq_zero (fun a ↦ hs (TotalSpace.mk' F x a))
+    (fun a ↦ h (TotalSpace.mk' F x a)) b
 
 end Fibre
 

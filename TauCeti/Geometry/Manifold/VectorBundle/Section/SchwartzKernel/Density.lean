@@ -96,7 +96,7 @@ def densityExternalTensorEquiv :
     (fun a ↦ trivializationAt ℝ (DensityBundle (I.prod J) (M × N)) a)
     (fun a ↦ ⟨(chartAt (ModelProd H H') a).source, (chartAt (ModelProd H H') a).open_source⟩)
     (fun a ↦ (baseSet_trivializationAt_externalTensor (I := I) (J := J) a).ge)
-    (fun a ↦ (baseSet_trivializationAt (I := I.prod J) a).ge)
+    (fun a ↦ (CharDensity.baseSet_trivializationAt (J := I.prod J) absHom a).ge)
     (fun p ↦ ⟨p, mem_chart_source _ p⟩)
     (fun p ↦ externalTensorEquiv p) contMDiff_externalTensorEquiv
     contMDiff_externalTensorEquiv_symm

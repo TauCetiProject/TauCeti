@@ -54,8 +54,8 @@ theorem integralDensity_zeroDim (μ : RoughDensity I M 0) :
     not_congr ⟨fun h ↦ by
       dsimp only at h
       ext v
-      rw [Subsingleton.elim v 0, h, Density.zero_apply],
-      fun h ↦ by dsimp only; rw [h, Density.zero_apply]⟩
+      rw [Subsingleton.elim v 0, h, CharDensity.zero_apply],
+      fun h ↦ by dsimp only; rw [h, CharDensity.zero_apply]⟩
   by_cases hfin : {x | μ x ≠ 0}.Finite
   swap
   · rw [integralDensity_eq_zero_of_not_integrable (mt (integrableDensity_zeroDim_iff μ).mp hfin),
@@ -101,7 +101,7 @@ theorem integralDensity_zeroDim_singleton (μ : RoughDensity I M 0) (x : M)
   rw [integralDensity_zeroDim, finsum_eq_single _ x]
   intro y hy
   have h0 : μ y = 0 := _root_.image_eq_zero_of_notMem_tsupport (α := Density E 0) fun h ↦ hy (hs h)
-  rw [h0, Density.zero_apply]
+  rw [h0, CharDensity.zero_apply]
 
 /-- On a finite zero-dimensional charted manifold, `integralDensity μ = ∑ x : M, μ x 0`. -/
 theorem integralDensity_finite_zeroDim [Fintype M] (μ : RoughDensity I M 0) :

@@ -202,7 +202,7 @@ private theorem linearMapAt_comp_dualExternalTensorMap {p₀ p : M × N}
     ProjectiveTensor.dualTensorEquivDualTensorDual_tmul_tmul]
   -- The density factor is `c` times the product of the readings of the two densities.
   refine (externalTensorEquiv_tmul_inFrame
-    ((baseSet_trivializationAt (I := I.prod J) p₀).subset hT.2) _ _).trans ?_
+    ((CharDensity.baseSet_trivializationAt (J := I.prod J) absHom p₀).subset hT.2) _ _).trans ?_
   rw [smul_eq_mul, hom_trivializationAt_symm_apply h₂.2.1 h₂.2.2, hom_trivializationAt_apply,
     ContinuousLinearMap.inCoordinates_eq h₁.1.1 h₁.1.2]
   simp

@@ -156,7 +156,7 @@ theorem formCurrentSection_apply (x : M) (ψ : TangentSpace I x [⋀^Fin l]→L[
       (ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
         (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (F x) ψ).toAlternatingMap.toDensity
           (o.orientationAt x) (v ∘ Fin.cast (by simpa using o.card_eq)) :=
-  Density.cast_apply _ _ v
+  CharDensity.cast_apply _ _ v
 
 /-- Evaluated on the value of an `l`-form `α`, the density-valued `l`-vector of `F` is the density
 of the top form `F ∧ α`. -/
@@ -179,7 +179,7 @@ theorem formCurrentSection_apply_apply_eq (α : RoughForm I M ℝ l) (x : M) :
       LinearEquiv.cast (R := ℝ) (M := fun q ↦ Density (TangentSpace I x) q)
         (by simpa using o.card_eq) ((F.wedge α).toDensity o x) := by
   ext v
-  rw [formCurrentSection_apply_apply, Density.cast_apply]
+  rw [formCurrentSection_apply_apply, CharDensity.cast_apply]
 
 /-- In the preferred trivialization at `x₀`, the density-valued `l`-vector of `F` at `y`, applied
 to an `l`-covector `θ`, is read on the model basis carried to `T_y M`: the sign of that basis for
@@ -202,7 +202,7 @@ private theorem continuousLinearEquivAt_formCurrentSection_apply {x₀ y : M}
       (trivializationAt ℝ (fun x ↦ Density (TangentSpace I x) (finrank ℝ E)) x₀
         ⟨y, o.formCurrentSection F y θ⟩).2 :=
     Trivialization.continuousLinearEquivAt_apply' _ ⟨y, _⟩ ((Trivialization.mem_source _).2 hyD)
-  rw [h3, Density.trivializationAt_eq, Trivialization.density_apply]
+  rw [h3, CharDensity.trivializationAt_eq, Trivialization.charDensity_apply]
   dsimp only
   rw [formCurrentSection_apply]
   have := o.fact_finrank_tangentSpace y
@@ -228,7 +228,7 @@ private theorem inCoordinates_formCurrentSection_apply {x₀ y : M}
         ContinuousAlternatingMap.wedge
           (ContinuousAlternatingMap.inCoordinates E ℝ x₀ y x₀ y (F y)) ψ (modelBasis o) := by
   have hyD : y ∈ (trivializationAt ℝ (DensityBundle I M) x₀).baseSet := by
-    rw [DensityBundle.baseSet_trivializationAt]
+    rw [CharDensity.baseSet_trivializationAt]
     simpa using hy
   have hyA : y ∈ (trivializationAt (E [⋀^Fin l]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) x₀).baseSet := by
