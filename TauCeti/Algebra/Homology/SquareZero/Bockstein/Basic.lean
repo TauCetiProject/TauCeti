@@ -77,6 +77,9 @@ The connecting map is additive, and semilinear in the reverse direction: `δ (σ
 * `LinearMap.homologyMap_surjective_iff_isSMulRegular`: the same, stated as surjectivity of
   `H(d) → H(q)`.
 
+For a fixed cycle and a lift, `LinearMap.homologyδ_homologyMap_eq_add` computes the
+correction from an individual corrected lift. It requires no operator on the middle module.
+
 ## References
 
 * C. Weibel, *An Introduction to Homological Algebra*, Cambridge Studies in Advanced Mathematics
@@ -171,9 +174,7 @@ private theorem exists_homologyπ_eq (x : q.homology hq) :
   obtain ⟨b, rfl⟩ := hπ p
   obtain ⟨a, ha⟩ := (hexact (e b)).mp <| by
     rw [← comp_apply, hπe, comp_apply, mem_ker.mp hp]
-  have hz := mem_ker_mappingCone_of_add_eq_zero (d := d) he hf hinj
-    (show f (-a) + e b = 0 by rw [map_neg, ha, neg_add_cancel])
-  exact ⟨a, b, ha.symm, hp, rfl, by simpa using neg_fst_mem_ker _ hz⟩
+  exact ⟨a, b, ha.symm, hp, rfl, mem_ker.mpr (apply_eq_zero_of_apply_eq he hf hinj ha.symm)⟩
 
 /-- **The connecting map is semilinear in the reverse direction**: `δ (σ s • x) = s • δ x`. -/
 theorem homologyδ_smul (s : S) (x : q.homology hq) :
@@ -271,6 +272,40 @@ theorem homologyδ_eq_zero_iff :
   refine ⟨fun h0 y hy ↦ ?_, fun hreg ↦ AddMonoidHom.ext fun x ↦ hreg _ ((h _).mpr ⟨x, rfl⟩)⟩
   obtain ⟨x, rfl⟩ := (h y).mp hy
   rw [h0, zero_apply]
+
+/-- Let `u` and `v` be chain maps between the outer terms of two short exact sequences. For a fixed
+cycle `z`, an individual corrected lift of `v z` in the second sequence gives the defect `c` of
+naturality of the connecting maps. For `c = 0` the connecting maps commute with `u` and `v` on the
+class of `z`. Compare the graded formula
+`ShortExact.homologyπ_homologyMap_comp_δ_of_defect`.
+This gives the connecting-map step of the Katz–Oda Leibniz rule once wedging with the
+differential of a base function is shown to satisfy `hlift`. For the motivating filtration
+see Katz–Oda (1968), §2, (8)–(10). -/
+theorem homologyδ_homologyMap_eq_add {S' T' M' N' P' : Type*} [Ring S'] [Ring T']
+    [AddCommGroup M'] [Module S' M'] [AddCommGroup N'] [Module S' N'] [AddCommGroup P']
+    [Module T' P'] {σ' : S' →+* T'} {d' : M' →ₗ[S'] M'} {e' : N' →ₗ[S'] N'} {q' : P' →ₗ[T'] P'}
+    (hd' : d' ∘ₗ d' = 0) (he' : e' ∘ₗ e' = 0) (hq' : q' ∘ₗ q' = 0)
+    {f' : M' →ₗ[S'] N'} (hf' : f' ∘ₗ d' = e' ∘ₗ f') (hinj' : Injective f')
+    {π' : N' →ₛₗ[σ'] P'} (hπ' : Surjective π') (hexact' : Exact f' π')
+    (hπe' : π' ∘ₛₗ e' = q' ∘ₛₗ π') {ρ : S →+* S'} {τ : T →+* T'}
+    (u : M →ₛₗ[ρ] M') (hu : u ∘ₛₗ d = d' ∘ₛₗ u)
+    (v : P →ₛₗ[τ] P') (hv : v ∘ₛₗ q = q' ∘ₛₗ v) (z : ker q) (c : ker d')
+    (hlift : ∃ (a : M) (b : N) (b' : N'), π b = z.val ∧ e b = f a ∧
+      π' b' = v z.val ∧ e' b' = f' (u a + c.val)) :
+    homologyδ hd' he' hq' hf' hinj' hπ' hexact' hπe' (homologyMap v hq hq' hv (q.homologyπ hq z)) =
+      homologyMap u hd hd' hu (homologyδ hd he hq hf hinj hπ hexact hπe (q.homologyπ hq z)) +
+        d'.homologyπ hd' c := by
+  obtain ⟨z, hz⟩ := z
+  obtain ⟨a, b, b', rfl, ha, hb', hab'⟩ := hlift
+  have hda : a ∈ ker d := mem_ker.mpr (apply_eq_zero_of_apply_eq he hf hinj ha)
+  have hz' : π' b' ∈ ker q' := hb'.symm ▸ map_mem_ker_of_comp_eq v hv hz
+  have hua := map_mem_ker_of_comp_eq u hu hda
+  rw [homologyMap_homologyπ, homologyδ_homologyπ _ _ _ _ _ _ _ _ ha hz hda,
+    homologyMap_homologyπ, ← map_add]
+  have h := homologyδ_homologyπ hd' he' hq' hf' hinj' hπ' hexact' hπe' hab' hz'
+    (add_mem hua c.property)
+  exact (congrArg (homologyδ hd' he' hq' hf' hinj' hπ' hexact' hπe' ∘ q'.homologyπ hq')
+    (Subtype.ext hb'.symm)).trans h
 
 end Connecting
 
