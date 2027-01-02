@@ -13,21 +13,20 @@ public import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.Probability.ConditionalProbability
-import Mathlib.Topology.MetricSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Integral.ClosureOnCompacts
 import TauCeti.RepresentationTheory.Continuous.Unitary.PositiveDefinite
-import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
 # Raikov's theorem
 
-Let `G` be a locally compact group with a regular left Haar measure `μ`. On the set `P₁(G)` of
-continuous functions of positive type with `φ 1 = 1`, Raikov's theorem identifies two topologies:
-uniform convergence on compact sets, which is the compact-open topology of `C(G, 𝕜)`, and
-convergence of all the integrals `∫ f φ dμ` against `f ∈ L¹(G, μ)`, which is the weak-* topology of
-`L^∞(G, μ)` when `μ` is σ-finite. Neither second countability of `G` nor σ-finiteness of `μ` is
+Let `G` be a locally compact group with a left Haar measure `μ` that is inner regular for compact
+sets on sets of finite measure, as regular and inner regular Haar measures are. On the set `P₁(G)`
+of continuous functions of positive type with `φ 1 = 1`, Raikov's theorem identifies two
+topologies: uniform convergence on compact sets, which is the compact-open topology of `C(G, 𝕜)`,
+and convergence of all the integrals `∫ f φ dμ` against `f ∈ L¹(G, μ)`, which is the weak-* topology
+of `L^∞(G, μ)` when `μ` is σ-finite. Neither second countability of `G` nor σ-finiteness of `μ` is
 assumed. The statement fails on the larger set `P≤1(G)`: on the circle the characters converge to
 `0` against every integrable function, while their values at `1` stay equal to `1`.
 
@@ -36,21 +35,18 @@ assumed. The statement fails on the larger set `P≤1(G)`: on the circle the cha
 * `Matrix.PosSemidef.norm_apply_sub_integral_apply_mul_sq_le`: for a measurable positive-definite
   function `φ` and a probability measure `ν`,
   `‖φ x - ∫ φ (x * y) dν(y)‖ ^ 2 ≤ 2 re (φ 1) (re (φ 1) - re (∫ φ dν))`.
-* `TauCeti.tendstoUniformlyOn_integral_leftTranslation_mul`: if uniformly bounded continuous
-  functions `φ i` converge to `ψ` against every `f ∈ L¹`, then for a fixed `f` the pairings of the
-  left translates `L_x f` with `φ i` converge to those with `ψ`, uniformly for `x` in a compact set.
-* `TauCeti.tendsto_iff_forall_tendsto_integral_mul`: **Raikov's theorem**.
+* `TauCeti.tendsto_iff_forall_tendsto_integral_mul_of_mem_positiveTypeOne`: **Raikov's theorem**.
 
 ## Implementation notes
 
 Uniform convergence on compact sets implies convergence of the integrals for every uniformly bounded
-family, by `TauCeti.tendsto_integral_mul_of_tendsto_of_norm_le`. For the converse, a normalized
+family, by `TauCeti.tendsto_integral_smul_of_tendsto_of_norm_le`. For the converse, a normalized
 function `χ` of positive type is compared with its smoothing `x ↦ ∫ χ (x * y) dν(y)`, where `ν` is
 normalized Haar measure on a compact neighbourhood `V` of `1`. The integrated estimate bounds their
 distance, uniformly on `G`, by `√(2 (1 - re ∫ χ dν))`, and the average `∫ χ dν` is close to `1` for
 the limit and hence eventually for the members of a convergent family. The smoothings are the
 pairings of `χ` with the left translates of the normalized indicator of `V`, so they converge
-uniformly on compact sets by `TauCeti.tendstoUniformlyOn_integral_leftTranslation_mul`.
+uniformly on compact sets by `MeasureTheory.Lp.tendstoUniformlyOn_integral_leftTranslation_smul`.
 
 ## References
 
@@ -61,7 +57,7 @@ uniformly on compact sets by `TauCeti.tendstoUniformlyOn_integral_leftTranslatio
 public section
 
 open Filter MeasureTheory Topology
-open scoped ComplexOrder ENNReal NNReal
+open scoped ComplexOrder ENNReal
 
 namespace Matrix.PosSemidef
 
@@ -109,49 +105,11 @@ end Matrix.PosSemidef
 
 namespace TauCeti
 
-variable {𝕜 G : Type*} [RCLike 𝕜] [MeasurableSpace G] {μ : Measure G}
-
-/-- Integration against a continuous function bounded by `C` is `C`-Lipschitz on `L¹`. -/
-private theorem lipschitzWith_integral_mul [TopologicalSpace G] [OpensMeasurableSpace G]
-    {C : ℝ≥0} (χ : C(G, 𝕜)) (hχ : ∀ z, ‖χ z‖ ≤ C) :
-    LipschitzWith C fun f : Lp 𝕜 1 μ ↦ ∫ z, f z * χ z ∂μ := by
-  refine LipschitzWith.of_dist_le_mul fun f f' ↦ ?_
-  have hi (f : Lp 𝕜 1 μ) : Integrable (fun z ↦ f z * χ z) μ :=
-    (L1.integrable_coeFn f).mul_bdd χ.continuous.aestronglyMeasurable (.of_forall hχ)
-  rw [dist_eq_norm, ← integral_sub (hi f) (hi f'), L1.dist_eq_integral_dist, ← integral_const_mul]
-  simp_rw [dist_eq_norm]
-  refine norm_integral_le_of_norm_le
-    (((L1.integrable_coeFn f).sub (L1.integrable_coeFn f')).norm.const_mul _)
-    (.of_forall fun z ↦ ?_)
-  rw [← sub_mul, mul_comm (C : ℝ)]
-  exact (norm_mul_le _ _).trans (by gcongr; exact hχ z)
-
-variable [Group G]
+variable {𝕜 G : Type*} [RCLike 𝕜] [MeasurableSpace G] {μ : Measure G} [Group G]
 
 section LeftInvariant
 
 variable [MeasurableMul G] [μ.IsMulLeftInvariant]
-
-/-- Pairing a function with the left translate by `x` of the normalized indicator of `V` averages
-its left translate by `x` over `V`. -/
-private theorem integral_leftTranslation_indicatorConstLp_mul {V : Set G} (hV : MeasurableSet V)
-    (hμV : μ V ≠ ∞) (χ : G → 𝕜) (x : G) :
-    ∫ z, Lp.leftTranslation μ 1 𝕜 x (indicatorConstLp 1 hV hμV ((μ.real V)⁻¹ : 𝕜)) z * χ z ∂μ =
-      ∫ y, χ (x * y) ∂(ProbabilityTheory.cond μ V) := by
-  calc _ = ∫ z, V.indicator (fun y ↦ ((μ.real V)⁻¹ : 𝕜) * χ (x * y)) (x⁻¹ * z) ∂μ := by
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_leftTranslation (𝕜 := 𝕜) x
-            (indicatorConstLp 1 hV hμV ((μ.real V)⁻¹ : 𝕜)),
-          (measurePreserving_mul_left μ x⁻¹).quasiMeasurePreserving.ae
-            (indicatorConstLp_coeFn (p := 1) (hs := hV) (hμs := hμV) (c := ((μ.real V)⁻¹ : 𝕜)))]
-          with z hz hz'
-        rw [hz, hz']
-        by_cases hzV : x⁻¹ * z ∈ V <;> simp [Set.indicator, hzV]
-    _ = _ := by
-        rw [integral_mul_left_eq_self
-          (fun y ↦ V.indicator (fun y ↦ ((μ.real V)⁻¹ : 𝕜) * χ (x * y)) y),
-          integral_indicator hV, integral_const_mul, ProbabilityTheory.cond, integral_smul_measure,
-          ENNReal.toReal_inv, RCLike.real_smul_eq_coe_mul, measureReal_def, RCLike.ofReal_inv]
 
 /-- Smoothing a normalized continuous function `χ` of positive type by pairing with the left
 translates of the normalized indicator `f_V` of `V` moves it by at most
@@ -167,31 +125,9 @@ private theorem norm_sub_integral_leftTranslation_mul_sq_le [TopologicalSpace G]
   obtain ⟨hc, hp, h1⟩ := mem_positiveTypeOne.mp hχ
   have h := hp.norm_apply_sub_integral_apply_mul_sq_le hc.measurable
     (ProbabilityTheory.cond μ V) x
-  have h₁ := integral_leftTranslation_indicatorConstLp_mul (μ := μ) hV hμV χ 1
-  simp only [map_one, LinearIsometryEquiv.coe_one, id_eq, one_mul] at h₁
-  rwa [h1, RCLike.one_re, mul_one, ← integral_leftTranslation_indicatorConstLp_mul hV hμV χ x,
-    ← h₁] at h
-
-variable [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
-
-/-- If continuous functions `φ i`, eventually bounded by a common constant, converge to `ψ` against
-every `f ∈ L¹(G, μ)`, then for a fixed `f` the pairings `x ↦ ∫ (L_x f) φ i` with the left
-translates `L_x f` converge to `x ↦ ∫ (L_x f) ψ` uniformly on every compact set. -/
-theorem tendstoUniformlyOn_integral_leftTranslation_mul [IsLocallyFiniteMeasure μ]
-    [μ.InnerRegularCompactLTTop] {ι : Type*} {l : Filter ι} {φ : ι → C(G, 𝕜)} {ψ : C(G, 𝕜)}
-    {C : ℝ≥0} (hφ : ∀ᶠ i in l, ∀ z, ‖φ i z‖ ≤ C)
-    (h : ∀ f : Lp 𝕜 1 μ, Tendsto (fun i ↦ ∫ z, f z * φ i z ∂μ) l (𝓝 (∫ z, f z * ψ z ∂μ)))
-    (f : Lp 𝕜 1 μ) {K : Set G} (hK : IsCompact K) :
-    TendstoUniformlyOn (fun i x ↦ ∫ z, Lp.leftTranslation μ 1 𝕜 x f z * φ i z ∂μ)
-      (fun x ↦ ∫ z, Lp.leftTranslation μ 1 𝕜 x f z * ψ z ∂μ) l K := by
-  set T : G → Lp 𝕜 1 μ := fun x ↦ Lp.leftTranslation μ 1 𝕜 x f
-  have hT : Continuous T := Lp.continuous_leftTranslation_apply ENNReal.one_ne_top f
-  have heq : UniformEquicontinuousOn
-      (fun j : {i | ∀ z, ‖φ i z‖ ≤ C} ↦ fun f : Lp 𝕜 1 μ ↦ ∫ z, f z * φ j z ∂μ) (T '' K) :=
-    (LipschitzWith.uniformEquicontinuous _ C fun j ↦
-      lipschitzWith_integral_mul _ j.property).uniformEquicontinuousOn _
-  exact ((tendstoUniformlyOn_of_uniformEquicontinuousOn hφ heq (hK.image hT).totallyBounded
-    fun f _ ↦ h f).comp T).mono (Set.subset_preimage_image T K)
+  rwa [h1, RCLike.one_re, mul_one,
+    ← Lp.integral_leftTranslation_indicatorConstLp_inv_smul (𝕜 := 𝕜) (p := 1) hV hμV χ x,
+    ← integral_indicatorConstLp_inv_smul (𝕜 := 𝕜) (p := 1) hV hμV χ] at h
 
 end LeftInvariant
 
@@ -213,10 +149,8 @@ private theorem exists_norm_integral_indicatorConstLp_mul_sub_one_le {ψ : G →
   refine ⟨V, hVcl.measurableSet, hVc.measure_lt_top.ne, hV0, ?_⟩
   have : IsProbabilityMeasure (ProbabilityTheory.cond μ V) :=
     ProbabilityTheory.cond_isProbabilityMeasure_of_finite hV0 hVc.measure_lt_top.ne
-  have h₁ := integral_leftTranslation_indicatorConstLp_mul (μ := μ) hVcl.measurableSet
-    hVc.measure_lt_top.ne ψ 1
-  simp only [map_one, LinearIsometryEquiv.coe_one, id_eq, one_mul] at h₁
-  rw [h₁]
+  simp_rw [← smul_eq_mul]
+  rw [integral_indicatorConstLp_inv_smul]
   have hint : Integrable ψ (ProbabilityTheory.cond μ V) := by
     rw [ProbabilityTheory.cond]
     exact (hψ.continuousOn.integrableOn_compact' hVc hVcl.measurableSet).smul_measure
@@ -229,13 +163,13 @@ private theorem exists_norm_integral_indicatorConstLp_mul_sub_one_le {ψ : G →
           ((ProbabilityTheory.ae_cond_mem hVcl.measurableSet).mono fun y hy ↦ hVψ hy)
     _ = η := by simp
 
-variable [μ.Regular]
+variable [μ.InnerRegularCompactLTTop]
 
 /-- The substantial half of Raikov's theorem: convergence in `P₁(G)` against every `L¹` function
 implies uniform convergence on compact sets. -/
-private theorem tendsto_of_forall_tendsto_integral_mul {ι : Type*} {l : Filter ι}
-    {φ : ι → C(G, 𝕜)} {ψ : C(G, 𝕜)} (hφ : ∀ᶠ i in l, ⇑(φ i) ∈ positiveTypeOne 𝕜 G)
-    (hψ : ⇑ψ ∈ positiveTypeOne 𝕜 G)
+private theorem tendsto_of_forall_tendsto_integral_mul_of_mem_positiveTypeOne {ι : Type*}
+    {l : Filter ι} {φ : ι → C(G, 𝕜)} {ψ : C(G, 𝕜)}
+    (hφ : ∀ᶠ i in l, ⇑(φ i) ∈ positiveTypeOne 𝕜 G) (hψ : ⇑ψ ∈ positiveTypeOne 𝕜 G)
     (h : ∀ f : Lp 𝕜 1 μ, Tendsto (fun i ↦ ∫ g, f g * φ i g ∂μ) l (𝓝 (∫ g, f g * ψ g ∂μ))) :
     Tendsto φ l (𝓝 ψ) := by
   rw [ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn]
@@ -250,8 +184,11 @@ private theorem tendsto_of_forall_tendsto_integral_mul {ι : Type*} {l : Filter 
     exists_norm_integral_indicatorConstLp_mul_sub_one_le (μ := μ) ψ.continuous
       (mem_positiveTypeOne.mp hψ).2.2 hη
   set F₀ : Lp 𝕜 1 μ := indicatorConstLp 1 hVm hVtop ((μ.real V)⁻¹ : 𝕜)
-  have hunif := tendstoUniformlyOn_integral_leftTranslation_mul (C := 1)
-    (hφ.mono fun i hi z ↦ by simpa using norm_apply_le_one_of_mem_positiveTypeOne hi z) h F₀ hK
+  have hunif := Lp.tendstoUniformlyOn_integral_leftTranslation_smul (C := 1)
+    (.of_forall fun i ↦ (φ i).continuous.aestronglyMeasurable)
+    (hφ.mono fun i hi ↦ .of_forall fun z ↦ by
+      simpa using norm_apply_le_one_of_mem_positiveTypeOne hi z) h F₀ hK
+  simp only [smul_eq_mul] at hunif
   filter_upwards [hφ, Metric.tendsto_nhds.mp (h F₀) η hη,
     Metric.tendstoUniformlyOn_iff.mp hunif (ε / 3) (by positivity)] with i hi hiF hiu x hx
   -- Both `ψ` and `φ i` are within `ε / 3` of their smoothings at `x`.
@@ -275,17 +212,18 @@ private theorem tendsto_of_forall_tendsto_integral_mul {ι : Type*} {l : Filter 
       (∫ z, Lp.leftTranslation μ 1 𝕜 x F₀ z * φ i z ∂μ) (φ i x),
     norm_sub_rev (φ i x) (∫ z, Lp.leftTranslation μ 1 𝕜 x F₀ z * φ i z ∂μ)]
 
-/-- **Raikov's theorem.** On a locally compact group with a regular left Haar measure `μ`,
-continuous functions of positive type with `φ 1 = 1` converge uniformly on compact sets, that is in
-the compact-open topology of `C(G, 𝕜)`, exactly when they converge against every `f ∈ L¹(G, μ)`.
+/-- **Raikov's theorem.** On a locally compact group with a left Haar measure `μ` that is inner
+regular for compact sets on sets of finite measure, such as a regular Haar measure, continuous
+functions of positive type with `φ 1 = 1` converge uniformly on compact sets, that is in the
+compact-open topology of `C(G, 𝕜)`, exactly when they converge against every `f ∈ L¹(G, μ)`.
 The family need only lie in `P₁(G)` eventually. -/
-theorem tendsto_iff_forall_tendsto_integral_mul {ι : Type*} {l : Filter ι} {φ : ι → C(G, 𝕜)}
-    {ψ : C(G, 𝕜)} (hφ : ∀ᶠ i in l, ⇑(φ i) ∈ positiveTypeOne 𝕜 G)
+theorem tendsto_iff_forall_tendsto_integral_mul_of_mem_positiveTypeOne {ι : Type*} {l : Filter ι}
+    {φ : ι → C(G, 𝕜)} {ψ : C(G, 𝕜)} (hφ : ∀ᶠ i in l, ⇑(φ i) ∈ positiveTypeOne 𝕜 G)
     (hψ : ⇑ψ ∈ positiveTypeOne 𝕜 G) :
     Tendsto φ l (𝓝 ψ) ↔
       ∀ f : Lp 𝕜 1 μ, Tendsto (fun i ↦ ∫ g, f g * φ i g ∂μ) l (𝓝 (∫ g, f g * ψ g ∂μ)) := by
-  exact ⟨fun hT f ↦ tendsto_integral_mul_of_tendsto_of_norm_le hT
+  exact ⟨fun hT f ↦ tendsto_integral_smul_of_tendsto_of_norm_le hT
     (hφ.mono fun _ hi ↦ norm_apply_le_one_of_mem_positiveTypeOne hi) (L1.integrable_coeFn f),
-    tendsto_of_forall_tendsto_integral_mul hφ hψ⟩
+    tendsto_of_forall_tendsto_integral_mul_of_mem_positiveTypeOne hφ hψ⟩
 
 end TauCeti

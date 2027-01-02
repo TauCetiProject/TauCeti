@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -28,12 +29,13 @@ against a scalar function `g` is `(∫ f g) x`
 
 For an essentially bounded function `F : α → E` (`MemLp F ∞ μ`), pairing with `F` via
 `k ↦ ∫ u, k u • F u ∂μ` is Lipschitz on `Lp 𝕜 1 μ` with constant `lpNorm F ∞ μ`
-(`MeasureTheory.MemLp.lipschitzWith_integral_L1_smul`).
+(`MeasureTheory.MemLp.lipschitzWith_integral_L1_smul`), hence with constant `C` whenever
+`‖F u‖ ≤ C` almost everywhere (`MeasureTheory.lipschitzWith_integral_L1_smul_of_norm_le`).
 -/
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Lp
 
@@ -101,5 +103,19 @@ theorem MemLp.lipschitzWith_integral_L1_smul {α 𝕜 E : Type*} [MeasurableSpac
   rw [integral_congr_ae hsub]
   exact (norm_integral_smul_le (L1.integrable_coeFn (k₁ - k₂))
     (ae_le_lpNorm_exponent_top hF)).trans_eq (by rw [← L1.norm_eq_integral_norm, mul_comm])
+
+/-- Pairing `L¹(μ; 𝕜)` with a function `F : α → E` bounded by `C` almost everywhere, via
+`k ↦ ∫ u, k u • F u ∂μ`, is `C`-Lipschitz. -/
+theorem lipschitzWith_integral_L1_smul_of_norm_le {α 𝕜 E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedRing 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E]
+    [IsBoundedSMul 𝕜 E] {F : α → E} (hF : AEStronglyMeasurable F μ) {C : ℝ≥0}
+    (hC : ∀ᵐ u ∂μ, ‖F u‖ ≤ C) :
+    LipschitzWith C (fun k : Lp 𝕜 1 μ => ∫ u, k u • F u ∂μ) := by
+  have hle : eLpNorm F ∞ μ ≤ C := by
+    rw [eLpNorm_exponent_top hF]
+    simpa using eLpNormEssSup_le_of_ae_bound hC
+  obtain ⟨hmem, hnorm⟩ := memLp_and_lpNorm_le_of_eLpNorm_le ENNReal.top_ne_zero
+    ENNReal.coe_ne_top hle
+  exact hmem.lipschitzWith_integral_L1_smul.weaken (Real.toNNReal_le_iff_le_coe.2 hnorm)
 
 end MeasureTheory

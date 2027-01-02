@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
+public import Mathlib.MeasureTheory.Measure.Regular
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
-# Integrals against a compactly supported weight and uniform approximation on compact sets
+# Integrals and uniform approximation on compact sets
 
 Let `ψ` be an integrable vector-valued function with compact support. If every member `g` of
 a family `S` satisfies `∫ g • ψ = 0` with `g • ψ` a.e. strongly measurable, then so does
@@ -19,18 +20,21 @@ every function `f` approximated by `S` uniformly on compact sets. On the compact
 `‖∫ f • ψ‖ ≤ ε ∫ ‖ψ‖` when `dist (f x) (g x) < ε` on `K`.
 If `f • ψ` is not integrable, its integral is zero by convention.
 
-Conversely, integrals against a fixed integrable weight `a`, not necessarily compactly supported,
-pass to limits of uniformly bounded continuous functions converging uniformly on compact sets,
-on a weakly locally compact R₁ space with a regular measure. There compactly supported continuous
-weights are dense in `L¹`, and the uniform bound controls the error of replacing `a` by such a
-weight.
+For uniformly bounded families the weight need not have compact support: integrals against a fixed
+integrable weight `a` pass to limits of uniformly bounded continuous functions `X → E` converging
+uniformly on compact sets, when `X` is an R₁ space, its measure is inner regular for compact sets on
+sets of finite measure, and `X` or `E` is second countable. All but a small part of `∫ ‖a‖` is
+carried by a compact set, on which the convergence is uniform, and the uniform bound controls the
+rest.
 
 ## Main results
 
 * `MeasureTheory.Integrable.integral_smul_eq_zero_of_mem_closureOnCompacts`:
   an integral identity `∫ g • ψ = 0` passes from `S` to the functions in `closureOnCompacts S`.
-* `TauCeti.tendsto_integral_mul_of_tendsto_of_norm_le`: for uniformly bounded continuous
-  functions `F i → f` in the compact-open topology, `∫ a * F i → ∫ a * f` for every integrable
+* `MeasureTheory.Integrable.exists_isCompact_isClosed_setIntegral_compl_norm_lt`: an integrable
+  `a` has `∫_{Kᶜ} ‖a‖ < ε` for some closed compact `K`.
+* `TauCeti.tendsto_integral_smul_of_tendsto_of_norm_le`: for uniformly bounded continuous
+  functions `F i → f` in the compact-open topology, `∫ a • F i → ∫ a • f` for every integrable
   `a`.
 -/
 
@@ -77,53 +81,75 @@ theorem _root_.MeasureTheory.Integrable.integral_smul_eq_zero_of_mem_closureOnCo
   simp_rw [fun n => (hS _ (hg n)).2] at ht
   exact tendsto_nhds_unique ht tendsto_const_nhds
 
+/-- The integral of an integrable function is concentrated on a compact set, up to an arbitrarily
+small error: for a measure inner regular for compact sets on sets of finite measure, every
+integrable `a` has `∫_{Kᶜ} ‖a‖ < ε` for some closed compact `K`. -/
+theorem _root_.MeasureTheory.Integrable.exists_isCompact_isClosed_setIntegral_compl_norm_lt
+    {E : Type*} [NormedAddCommGroup E] [R1Space X] [BorelSpace X] [μ.InnerRegularCompactLTTop]
+    {a : X → E} (ha : Integrable a μ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ K, IsCompact K ∧ IsClosed K ∧ ∫ x in Kᶜ, ‖a x‖ ∂μ < ε := by
+  have hε2 : ENNReal.ofReal (ε / 2) ≠ 0 := by simpa using hε
+  -- Cut off first to a set `s` of finite measure, then to a compact `K ⊆ s`.
+  obtain ⟨s, hs, hμs, hsa⟩ :=
+    (memLp_one_iff_integrable.2 ha).exists_eLpNorm_indicator_compl_lt ENNReal.one_ne_top hε2
+  obtain ⟨δ, hδ, hδa⟩ := exists_pos_setLIntegral_lt_of_measure_lt ha.2.ne hε2
+  obtain ⟨K, -, hK, hKc, hKδ⟩ := hs.exists_isCompact_isClosed_sdiff_lt hμs.ne hδ.ne'
+  refine ⟨K, hK, hKc, ?_⟩
+  rw [eLpNorm_one_eq_lintegral_eNorm (ha.aestronglyMeasurable.indicator hs.compl)] at hsa
+  simp_rw [eNorm_indicator_eq_indicator_eNorm] at hsa
+  rw [lintegral_indicator hs.compl] at hsa
+  rw [← ENNReal.ofReal_lt_ofReal_iff hε, ofReal_integral_norm_eq_lintegral_eNorm ha.restrict]
+  calc ∫⁻ x in Kᶜ, ‖a x‖ₑ ∂μ ≤ ∫⁻ x in sᶜ ∪ s \ K, ‖a x‖ₑ ∂μ :=
+        lintegral_mono_set fun x hx ↦ by by_cases hxs : x ∈ s <;> simp_all
+    _ ≤ ∫⁻ x in sᶜ, ‖a x‖ₑ ∂μ + ∫⁻ x in s \ K, ‖a x‖ₑ ∂μ := lintegral_union_le _ _ _
+    _ < ENNReal.ofReal (ε / 2) + ENNReal.ofReal (ε / 2) := ENNReal.add_lt_add hsa (hδa _ hKδ)
+    _ = ENNReal.ofReal ε := by rw [← ENNReal.ofReal_add (by positivity) (by positivity), add_halves]
+
 /-- Integrals against an integrable weight `a` pass to limits, in the compact-open topology, of
-continuous functions eventually bounded by a common constant: if `F i → f` in `C(X, 𝕜)` and
-eventually `‖F i x‖ ≤ C` for all `x`, then `∫ a * F i → ∫ a * f`, on a weakly locally compact R₁
-space with a regular measure. -/
-theorem tendsto_integral_mul_of_tendsto_of_norm_le {ι 𝕜 : Type*} [R1Space X]
-    [WeaklyLocallyCompactSpace X] [BorelSpace X] [μ.Regular] [NormedRing 𝕜] [NormedSpace ℝ 𝕜]
-    [SecondCountableTopologyEither X 𝕜] {l : Filter ι} {F : ι → C(X, 𝕜)} {f : C(X, 𝕜)}
-    (hF : Tendsto F l (𝓝 f)) {C : ℝ} (hC : ∀ᶠ i in l, ∀ x, ‖F i x‖ ≤ C) {a : X → 𝕜}
-    (ha : Integrable a μ) :
-    Tendsto (fun i ↦ ∫ x, a x * F i x ∂μ) l (𝓝 (∫ x, a x * f x ∂μ)) := by
+continuous functions eventually bounded by a common constant: if `F i → f` in `C(X, E)` and
+eventually `‖F i x‖ ≤ C` for all `x`, then `∫ a • F i → ∫ a • f`. Here `X` is an R₁ space whose
+measure is inner regular for compact sets on sets of finite measure, as regular and inner regular
+measures are, and `X` or `E` is second countable. -/
+theorem tendsto_integral_smul_of_tendsto_of_norm_le {ι 𝕜 E : Type*} [R1Space X] [BorelSpace X]
+    [μ.InnerRegularCompactLTTop] [NormedRing 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [SecondCountableTopologyEither X E] {l : Filter ι}
+    {F : ι → C(X, E)} {f : C(X, E)} (hF : Tendsto F l (𝓝 f)) {C : ℝ}
+    (hC : ∀ᶠ i in l, ∀ x, ‖F i x‖ ≤ C) {a : X → 𝕜} (ha : Integrable a μ) :
+    Tendsto (fun i ↦ ∫ x, a x • F i x ∂μ) l (𝓝 (∫ x, a x • f x ∂μ)) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
   have hf (x : X) : ‖f x‖ ≤ C :=
     le_of_tendsto ((continuous_norm.comp (continuous_eval_const x)).tendsto f |>.comp hF)
       (hC.mono fun i hi ↦ hi x)
-  rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
-  · simp [Subsingleton.elim μ 0]
-  -- Replacing the weight `a` by a weight `b` changes the integral by at most `C ∫ ‖a - b‖`.
-  have hcmp {b : X → 𝕜} (hb : Integrable b μ) {h : X → 𝕜} (hh : Continuous h)
-      (hhC : ∀ x, ‖h x‖ ≤ C) :
-      ‖∫ x, a x * h x ∂μ - ∫ x, b x * h x ∂μ‖ ≤ C * ∫ x, ‖a x - b x‖ ∂μ := by
-    have hi {c : X → 𝕜} (hc : Integrable c μ) : Integrable (fun x ↦ c x * h x) μ :=
-      hc.mul_bdd hh.aestronglyMeasurable (.of_forall hhC)
-    rw [← integral_sub (hi ha) (hi hb), ← integral_const_mul]
-    refine norm_integral_le_of_norm_le ((ha.sub hb).norm.const_mul C) (.of_forall fun x ↦ ?_)
-    rw [← sub_mul, mul_comm C]
-    exact (norm_mul_le _ _).trans (by gcongr; exact hhC x)
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hf x₀)
+  have hi {g : C(X, E)} (hg : ∀ x, ‖g x‖ ≤ C) : Integrable (fun x ↦ a x • g x) μ :=
+    ha.smul_bdd C g.continuous.aestronglyMeasurable (.of_forall hg)
   rw [Metric.tendsto_nhds]
   intro ε hε
-  obtain ⟨b, hbc, hab, hbcont, hbi⟩ :=
-    ha.exists_hasCompactSupport_integral_sub_le (ε := ε / (3 * (C + 1))) (by positivity)
-  -- For the compactly supported weight `b`, uniform convergence on its support suffices.
-  have hlim := MeasureTheory.tendsto_integral_smul_of_tendstoUniformlyOn (μ := μ)
-    hbcont.continuousOn hbc (.of_forall fun i ↦ (F i).continuous.continuousOn)
-    (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.mp hF _ hbc.isCompact)
-  simp only [smul_eq_mul] at hlim
-  filter_upwards [Metric.tendsto_nhds.mp hlim (ε / 3) (by positivity), hC] with i hi hiC
-  have hCε : C * ∫ x, ‖a x - b x‖ ∂μ ≤ ε / 3 :=
-    calc C * ∫ x, ‖a x - b x‖ ∂μ ≤ (C + 1) * (ε / (3 * (C + 1))) := by gcongr; linarith
-      _ = ε / 3 := by field_simp
-  have h₁ := (hcmp hbi (F i).continuous hiC).trans hCε
-  have h₂ := (hcmp hbi f.continuous hf).trans hCε
-  rw [norm_sub_rev] at h₂
-  rw [dist_eq_norm] at hi ⊢
-  linarith [norm_sub_le_norm_sub_add_norm_sub (∫ x, a x * F i x ∂μ) (∫ x, b x * F i x ∂μ)
-    (∫ x, a x * f x ∂μ), norm_sub_le_norm_sub_add_norm_sub (∫ x, b x * F i x ∂μ)
-    (∫ x, b x * f x ∂μ) (∫ x, a x * f x ∂μ)]
+  -- Off a compact `K` carrying most of `a` use the uniform bound, on `K` uniform convergence.
+  obtain ⟨K, hK, hKc, hKa⟩ := ha.exists_isCompact_isClosed_setIntegral_compl_norm_lt
+    (ε := ε / (2 * (2 * |C| + 1))) (by positivity)
+  set A := ∫ x in K, ‖a x‖ ∂μ
+  have : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
+  filter_upwards [hC, Metric.tendstoUniformlyOn_iff.mp
+    (ContinuousMap.tendsto_iff_forall_isCompact_tendstoUniformlyOn.mp hF K hK)
+    (ε / (2 * (A + 1))) (by positivity)] with i hiC hiK
+  have h₁ : ‖∫ x in K, a x • (F i x - f x) ∂μ‖ ≤ A * (ε / (2 * (A + 1))) :=
+    norm_integral_smul_le ha.restrict <| ae_restrict_of_forall_mem hKc.measurableSet fun x hx ↦ by
+      simpa [dist_eq_norm, norm_sub_rev] using (hiK x hx).le
+  have h₂ : ‖∫ x in Kᶜ, a x • (F i x - f x) ∂μ‖ ≤ (∫ x in Kᶜ, ‖a x‖ ∂μ) * (2 * |C|) :=
+    norm_integral_smul_le ha.restrict <| .of_forall fun x ↦
+      (norm_sub_le _ _).trans (by linarith [hiC x, hf x, le_abs_self C])
+  have h₃ : A * (ε / (2 * (A + 1))) < ε / 2 := by
+    rw [mul_div_assoc', div_lt_div_iff₀ (by positivity) two_pos]
+    nlinarith
+  have h₄ : (∫ x in Kᶜ, ‖a x‖ ∂μ) * (2 * |C|) ≤ ε / 2 :=
+    calc _ ≤ ε / (2 * (2 * |C| + 1)) * (2 * |C| + 1) := by gcongr; linarith
+      _ = ε / 2 := by field_simp
+  have hsub : Integrable (fun x ↦ a x • (F i x - f x)) μ := by
+    simpa only [smul_sub, Pi.sub_def] using (hi hiC).sub (hi hf)
+  rw [dist_eq_norm, ← integral_sub (hi hiC) (hi hf)]
+  simp_rw [← smul_sub]
+  rw [← integral_add_compl hKc.measurableSet hsub]
+  linarith [norm_add_le (∫ x in K, a x • (F i x - f x) ∂μ) (∫ x in Kᶜ, a x • (F i x - f x) ∂μ)]
 
 end TauCeti

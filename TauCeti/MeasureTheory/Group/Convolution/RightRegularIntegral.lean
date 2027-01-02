@@ -307,11 +307,8 @@ theorem continuous_integral_smul_apply_mul [IsLocallyFiniteMeasure μ]
   have hF_eq : (fun g => ∫ t, e t • F (g * t) ∂μ) =
       fun g => ∫ u, (Lp.leftTranslation μ 1 𝕜 g (he.toL1 e)) u • F u ∂μ := by
     ext g
-    rw [← integral_mul_left_eq_self (fun t => e t • F (g * t)) g⁻¹]
-    refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_leftTranslation (𝕜 := 𝕜) g (he.toL1 e),
-      (measurePreserving_mul_left μ g⁻¹).quasiMeasurePreserving.ae he.coeFn_toL1] with u hu₁ hu₂
-    rw [mul_inv_cancel_left, hu₁, hu₂]
+    rw [Lp.integral_leftTranslation_smul]
+    exact integral_congr_ae (he.coeFn_toL1.mono fun t ht => by simp only [ht])
   rw [hF_eq]
   exact hF.lipschitzWith_integral_L1_smul.continuous.comp
     (Lp.continuous_leftTranslation_apply (𝕜 := 𝕜) ENNReal.one_ne_top (he.toL1 e))

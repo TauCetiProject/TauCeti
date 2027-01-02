@@ -26,7 +26,9 @@ points of `P≤1(G)` are `0` and the extreme points of `P₁(G)`.
 
 * `TauCeti.positiveTypeOne` and `TauCeti.positiveTypeLeOne`: the sets `P₁(G)` and `P≤1(G)`, with
   `TauCeti.convex_positiveTypeOne` and `TauCeti.convex_positiveTypeLeOne`.
-* `TauCeti.norm_apply_le_one_of_mem_positiveTypeOne`: functions in `P₁(G)` are bounded by `1`.
+* `TauCeti.norm_apply_le_one_of_mem_positiveTypeLeOne` and
+  `TauCeti.norm_apply_le_one_of_mem_positiveTypeOne`: functions in `P≤1(G)`, and in particular in
+  `P₁(G)`, are bounded by `1`.
 * `TauCeti.extremePoints_positiveTypeLeOne`: the extreme points of `P≤1(G)` are `0` and the
   extreme points of `P₁(G)`.
 
@@ -63,11 +65,6 @@ theorem convex_positiveTypeOne : Convex ℝ (positiveTypeOne 𝕜 G) := by
     (hp.inv_mul_smul ha).inv_mul_add (hp'.inv_mul_smul hb), ?_⟩
   simp [h1, h1', ← add_smul, hab]
 
-/-- Functions in `P₁(G)` are bounded by `1`. -/
-theorem norm_apply_le_one_of_mem_positiveTypeOne {φ : G → 𝕜} (hφ : φ ∈ positiveTypeOne 𝕜 G)
-    (g : G) : ‖φ g‖ ≤ 1 := by
-  simpa [hφ.2.2] using hφ.2.1.norm_apply_le_re_apply_one g
-
 variable (𝕜 G) in
 /-- The set `P≤1(G)` of continuous functions `φ : G → 𝕜` of positive type with
 `re (φ 1) ≤ 1`. -/
@@ -92,6 +89,16 @@ theorem convex_positiveTypeLeOne : Convex ℝ (positiveTypeLeOne 𝕜 G) := by
 /-- `P₁(G)` is contained in `P≤1(G)`. -/
 theorem positiveTypeOne_subset_positiveTypeLeOne : positiveTypeOne 𝕜 G ⊆ positiveTypeLeOne 𝕜 G :=
   fun _ ⟨hc, hp, h1⟩ ↦ ⟨hc, hp, by simp [h1]⟩
+
+/-- Functions in `P≤1(G)` are bounded by `1`. -/
+theorem norm_apply_le_one_of_mem_positiveTypeLeOne {φ : G → 𝕜} (hφ : φ ∈ positiveTypeLeOne 𝕜 G)
+    (g : G) : ‖φ g‖ ≤ 1 :=
+  (hφ.2.1.norm_apply_le_re_apply_one g).trans hφ.2.2
+
+/-- Functions in `P₁(G)` are bounded by `1`. -/
+theorem norm_apply_le_one_of_mem_positiveTypeOne {φ : G → 𝕜} (hφ : φ ∈ positiveTypeOne 𝕜 G)
+    (g : G) : ‖φ g‖ ≤ 1 :=
+  norm_apply_le_one_of_mem_positiveTypeLeOne (positiveTypeOne_subset_positiveTypeLeOne hφ) g
 
 /-- The zero function lies in `P≤1(G)`. -/
 theorem zero_mem_positiveTypeLeOne : (0 : G → 𝕜) ∈ positiveTypeLeOne 𝕜 G :=
