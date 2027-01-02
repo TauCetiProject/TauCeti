@@ -80,4 +80,23 @@ theorem exists_sub_le_div {α : Type*} [Field α] [LinearOrder α] [IsStrictOrde
   obtain ⟨j, hj, hjle⟩ := Finset.exists_le_of_sum_le (Finset.nonempty_range_iff.2 hn) hsum
   exact ⟨j, Finset.mem_range.1 hj, hjle⟩
 
+/-- If `e i ≥ 0`, `μ (D (i + 1) - D i) ≤ e i` for all `i`, and `D` vanishes at `0` and at `2 N`,
+then `|μ D N|` is at most the sum of `e i` over `i < 2 N`. -/
+theorem abs_mul_le_sum_of_mul_sub_le {e D : ℕ → ℝ} {μ : ℝ} {N : ℕ} (hD0 : D 0 = 0)
+    (hD2 : D (2 * N) = 0) (he0 : ∀ i, 0 ≤ e i) (he : ∀ i, μ * (D (i + 1) - D i) ≤ e i) :
+    |μ * D N| ≤ ∑ i ∈ Finset.range (2 * N), e i := by
+  have h1 : μ * D N ≤ ∑ i ∈ Finset.range N, e i := by
+    have h := Finset.sum_le_sum fun i (_ : i ∈ Finset.range N) ↦ he i
+    rwa [← Finset.mul_sum, Finset.sum_range_sub, hD0, sub_zero] at h
+  have h2 : -(μ * D N) ≤ ∑ i ∈ Finset.range N, e (N + i) := by
+    have h := Finset.sum_le_sum fun i (_ : i ∈ Finset.range N) ↦ he (N + i)
+    simp only [add_assoc] at h
+    rwa [← Finset.mul_sum, Finset.sum_range_sub (fun i ↦ D (N + i)), ← two_mul, hD2, add_zero,
+      zero_sub, mul_neg] at h
+  have h3 := Finset.sum_nonneg fun i (_ : i ∈ Finset.range N) ↦ he0 i
+  have h4 := Finset.sum_nonneg fun i (_ : i ∈ Finset.range N) ↦ he0 (N + i)
+  rw [two_mul, Finset.sum_range_add]
+  exact abs_le.mpr ⟨neg_le.mp (h2.trans (le_add_of_nonneg_left h3)),
+    h1.trans (le_add_of_nonneg_right h4)⟩
+
 end TauCeti

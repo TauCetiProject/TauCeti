@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.ConservationLaws.TVDScheme
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -136,28 +137,22 @@ theorem tsum_eNorm_iterate_conservativeUpdate_sub_le
     (hv : ∀ j, v j ∈ Icc m M) (n₁ n₂ : ℕ) :
     ∑' j, ‖(conservativeUpdate p q F μ)^[n₁] v j - (conservativeUpdate p q F μ)^[n₂] v j‖ₑ ≤
       ENNReal.ofReal (|(n₁ : ℝ) - n₂| * (|μ| * L * (p + q + 1))) * gridTV v := by
-  wlog h : n₂ ≤ n₁ generalizing n₁ n₂
-  · simpa only [abs_sub_comm, eNorm_sub_rev] using this n₂ n₁ (le_of_not_ge h)
-  induction n₁, h using Nat.le_induction with
-  | base => simp
-  | succ n hn ih =>
-    have hn' : (0 : ℝ) ≤ n - n₂ := sub_nonneg.2 (Nat.cast_le.2 hn)
-    have hC : 0 ≤ |μ| * L * (p + q + 1) := by positivity
-    calc _ ≤ ∑' j, (‖(conservativeUpdate p q F μ)^[n + 1] v j -
-              (conservativeUpdate p q F μ)^[n] v j‖ₑ +
-            ‖(conservativeUpdate p q F μ)^[n] v j - (conservativeUpdate p q F μ)^[n₂] v j‖ₑ) :=
-          tsum_le_tsum fun j ↦ eNorm_sub_le_eNorm_sub_add_eNorm_sub _ _ _
-      _ ≤ ENNReal.ofReal (|μ| * L * (p + q + 1)) * gridTV v +
-            ENNReal.ofReal (|(n : ℝ) - n₂| * (|μ| * L * (p + q + 1))) * gridTV v := by
-          rw [tsum_add]
-          exact add_le_add (iterate_conservativeUpdate_bounds hF hmono hv n).2.2 ih
-      _ = _ := by
-          have h1 : |((n + 1 : ℕ) : ℝ) - n₂| = n - n₂ + 1 := by
-            rw [abs_of_nonneg (by push_cast; linarith)]
-            push_cast
-            ring
-          rw [← add_mul, ← ENNReal.ofReal_add hC (by positivity), abs_of_nonneg hn', h1]
-          congr 2
-          ring
+  let u (n : ℕ) := (conservativeUpdate p q F μ)^[n] v
+  let s := Finset.Ico (min n₁ n₂) (max n₁ n₂)
+  calc
+    _ ≤ ∑' j, ∑ i ∈ s, edist (u i j) (u (i + 1) j) := by
+      refine tsum_le_tsum fun j ↦ ?_
+      rw [← eDist_eq_eNorm_sub]
+      exact edist_le_Ico_min_max_sum_edist (fun n ↦ u n j) n₁ n₂
+    _ ≤ ∑ _i ∈ s, ENNReal.ofReal (|μ| * L * (p + q + 1)) * gridTV v := by
+      rw [Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
+      refine Finset.sum_le_sum fun i _ ↦ ?_
+      simpa only [u, eDist_eq_eNorm_sub, eNorm_sub_rev] using
+        (iterate_conservativeUpdate_bounds hF hmono hv i).2.2
+    _ = _ := by
+      rw [Finset.sum_const, nsmul_eq_mul, ← mul_assoc, ENNReal.ofReal_mul (abs_nonneg _)]
+      rw [show s.card = max n₁ n₂ - min n₁ n₂ from Nat.card_Ico _ _,
+        ← ENNReal.ofReal_natCast, Nat.cast_sub (min_le_max), Nat.cast_max, Nat.cast_min,
+        max_sub_min_eq_abs']
 
 end TauCeti

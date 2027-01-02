@@ -18,6 +18,7 @@ import TauCeti.Analysis.BoundedVariation.Poincare
 import TauCeti.MeasureTheory.Covering.DensityTheorem
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Dilation
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Measure.Haar.SmulAdd
 import TauCeti.MeasureTheory.Measure.IntegerSlabs
 import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Variation
@@ -194,6 +195,13 @@ theorem _root_.Convex.cellAverage_mem [CompleteSpace E] {S : Set E} (hS : Convex
     (intervalIntegrable_iff.mp hu₀)
   rw [Real.volume_uIoc, hlen]
   exact (ENNReal.ofReal_pos.mpr (abs_pos.mpr hΔx)).ne'
+
+/-- The cell averages of a function with values almost everywhere in `[m, M]` lie in `[m, M]`. -/
+theorem cellAverage_mem_Icc {m M : ℝ} {u₀ : ℝ → ℝ} (hu₀ : LocallyIntegrable u₀ volume)
+    (hmem : ∀ᵐ x, u₀ x ∈ Icc m M) {Δx : ℝ} (hΔx : Δx ≠ 0) (j : ℤ) :
+    cellAverage Δx u₀ j ∈ Icc m M :=
+  (convex_Icc m M).cellAverage_mem isClosed_Icc hΔx (hu₀.intervalIntegrable _ _)
+    (ae_restrict_of_ae hmem)
 
 /-- A cell average is the average over the open cell. -/
 theorem cellAverage_eq_setAverage (hΔx : 0 ≤ Δx) (u₀ : ℝ → E) (j : ℤ) :

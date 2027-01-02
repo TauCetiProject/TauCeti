@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Function.L1ContinuousOn
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
 public import TauCeti.NumericalAnalysis.ConservationLaws.Grid.CellAverage
 import TauCeti.Algebra.Order.Floor.Semiring
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.NumericalAnalysis.ConservationLaws.Compactness
 import TauCeti.NumericalAnalysis.ConservationLaws.DiscreteEstimates
 import TauCeti.NumericalAnalysis.ConservationLaws.MonotoneScheme
@@ -77,13 +76,6 @@ theorem lintegral_finiteVolumeReconstruction_iterate_sub_le {L : ℝ≥0}
         (|(⌊t / (μ * Δx)⌋₊ : ℝ) - ⌊s / (μ * Δx)⌋₊| * |μ * Δx|) := by rw [abs_mul μ]; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left h (by positivity)
 
-/-- The cell averages of a function with values almost everywhere in `[m, M]` lie in `[m, M]`. -/
-private theorem cellAverage_mem_Icc {u₀ : ℝ → ℝ} (hu₀ : LocallyIntegrable u₀ volume)
-    (hmem : ∀ᵐ x, u₀ x ∈ Icc m M) {Δx : ℝ} (hΔx : Δx ≠ 0) (j : ℤ) :
-    cellAverage Δx u₀ j ∈ Icc m M :=
-  (convex_Icc m M).cellAverage_mem isClosed_Icc hΔx (hu₀.intervalIntegrable _ _)
-    (ae_restrict_of_ae hmem)
-
 /-- **Lipschitz continuity in time of the approximations.** For a scheme as in
 `TauCeti.lintegral_finiteVolumeReconstruction_iterate_sub_le` started from the cell averages of a
 locally integrable `u₀` with values almost everywhere in `[m, M]`, the approximations at the times
@@ -103,16 +95,6 @@ theorem lintegral_finiteVolumeReconstruction_iterate_cellAverage_sub_le {L : ℝ
   exact (lintegral_finiteVolumeReconstruction_iterate_sub_le hF hmono
     (cellAverage_mem_Icc hu₀ hmem hΔx) Δx t s).trans
       (mul_le_mul_right (gridTV_cellAverage_le Δx hu₀) _)
-
-/-- The numerical flux of a monotone conservative update may be taken Lipschitz: for `μ ≠ 0` it is,
-and for `μ = 0` it does not matter. -/
-private theorem exists_lipschitzOnWith_conservativeUpdate_eq
-    (hmono : MonotoneOn (conservativeUpdate p q F μ) (univ.pi fun _ ↦ Icc m M)) :
-    ∃ (G : (Fin (p + q + 1) → ℝ) → ℝ) (L : ℝ≥0), LipschitzOnWith L G (univ.pi fun _ ↦ Icc m M) ∧
-      conservativeUpdate p q F μ = conservativeUpdate p q G μ := by
-  rcases eq_or_ne μ 0 with rfl | hμ
-  · exact ⟨fun _ ↦ 0, 0, (LipschitzWith.const 0).lipschitzOnWith, funext₂ fun v j ↦ by simp⟩
-  · exact ⟨F, _, lipschitzOnWith_of_monotoneOn_conservativeUpdate hμ hmono, rfl⟩
 
 /-- The approximations of a monotone scheme are bounded, and their variation is at most that of the
 datum, uniformly in the mesh width. -/
