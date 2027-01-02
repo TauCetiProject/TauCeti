@@ -25,8 +25,10 @@ import TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction
 import TauCeti.RepresentationTheory.Smooth.Schur
 import TauCeti.RepresentationTheory.Smooth.UOperator.LocallyFinite
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Nonarchimedean
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 import TauCeti.Topology.Instances.Matrix
@@ -67,8 +69,10 @@ locally nilpotent.
 ## Main results
 
 * `Representation.IsIrreducible.isAdmissible_blockTriangularGroup`: irreducible smooth
-  representations of a standard parabolic subgroup that are trivial on its unipotent radical, that
-  is, of a standard Levi subgroup, are admissible.
+  representations of a standard parabolic subgroup that are trivial on its unipotent radical are
+  admissible.
+* `Representation.IsIrreducible.isAdmissible_leviSubgroup`: irreducible smooth representations of a
+  standard Levi subgroup of `GL_n(F)` are admissible.
 * `Representation.IsIrreducible.isAdmissible_generalLinearGroup`: irreducible smooth representations
   of `GL_n(F)` are admissible.
 
@@ -448,12 +452,12 @@ end Parabolic
 
 /-! ### Irreducible representations of standard Levi subgroups and of `GL_n(F)` -/
 
-/-- **Irreducible smooth representations of standard Levi subgroups are admissible.** Let `F` be a
-nonarchimedean local field and `k` an uncountable algebraically closed field in which the order of
-the residue field of `F` is nonzero. Let `c` be a ranking of the indices by a linear order, with
-standard parabolic subgroup `P_c = M_c N_c` of `GL_n(F)`. Then every irreducible smooth
-representation of `P_c` over `k` that is trivial on `N_c`, that is, inflated from `M_c`, is
-admissible. -/
+/-- **Irreducible smooth representations inflated from a standard Levi subgroup are admissible.** Let
+`F` be a nonarchimedean local field and `k` an uncountable algebraically closed field in which the
+order of the residue field of `F` is nonzero. Let `c` be a ranking of the indices by a linear order,
+with standard parabolic subgroup `P_c = M_c N_c` of `GL_n(F)`. Then every irreducible smooth
+representation of `P_c` over `k` that is trivial on `N_c` is admissible. For representations of
+`M_c` itself see `Representation.IsIrreducible.isAdmissible_leviSubgroup`. -/
 theorem IsIrreducible.isAdmissible_blockTriangularGroup {I α : Type*} [Fintype I] [DecidableEq I]
     [LinearOrder α] {c : I → α} [IsAlgClosed k] [Uncountable k]
     {σ : Representation k (blockTriangularGroup F c) V} [σ.IsIrreducible] [IsSmooth σ]
@@ -464,6 +468,27 @@ theorem IsIrreducible.isAdmissible_blockTriangularGroup {I α : Type*} [Fintype 
   let _ : LinearOrder I := LinearOrder.lift' (fun i ↦ toLex (c i, Fintype.equivFin I i))
     fun _ _ h ↦ (Fintype.equivFin I).injective (congrArg (fun x ↦ (ofLex x).2) h)
   isAdmissible_of_monotone hq (fun _ _ h ↦ Prod.Lex.monotone_fst _ _ h) hN
+
+/-- **Irreducible smooth representations of standard Levi subgroups are admissible.** Let `F` be a
+nonarchimedean local field and `k` an uncountable algebraically closed field in which the order of
+the residue field of `F` is nonzero. Let `M` be the subgroup of `GL_n(F)` of block diagonal matrices
+for a labelling `c` of the indices. Then every irreducible smooth representation of `M` over `k` is
+admissible. -/
+theorem IsIrreducible.isAdmissible_leviSubgroup {I α : Type*} [Fintype I] [DecidableEq I]
+    {c : I → α} [IsAlgClosed k] [Uncountable k] {σ : Representation k (leviSubgroup c F) V}
+    [σ.IsIrreducible] [IsSmooth σ] (hq : IsUnit (Nat.card 𝓀[F] : k)) : IsAdmissible σ := by
+  -- Order the labels arbitrarily, and inflate `σ` to the standard parabolic subgroup.
+  let _ : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
+  have hφ := isOpenQuotientMap_continuousLeviProjection (b := c) (R := F)
+  let φ : blockTriangularGroup F c →* leviSubgroup c F := continuousLeviProjection c F
+  have : IsIrreducible (σ.comp φ) :=
+    (MonoidHom.isIrreducible_comp_surjective_iff φ hφ.surjective σ).2 inferInstance
+  have : IsSmooth (σ.comp φ) := IsSmooth.comp hφ.continuous
+  have : IsAdmissible (σ.comp φ) := isAdmissible_blockTriangularGroup hq fun u hu ↦ by
+    have h : φ u = 1 := (continuousLeviProjection_eq_one_iff u).2 hu
+    rw [MonoidHom.comp_apply, h, map_one]
+  exact IsAdmissible.of_comp_isCoinducing (φ := φ) hφ.isQuotientMap.isCoinducing
+    NonarchimedeanGroup.isCoinitial_isCompact_openSubgroup
 
 /-- **Irreducible smooth representations of `GL_n(F)` are admissible.** Let `F` be a nonarchimedean
 local field and `k` an uncountable algebraically closed field in which the order of the residue
