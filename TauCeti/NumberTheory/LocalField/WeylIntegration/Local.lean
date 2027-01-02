@@ -194,13 +194,14 @@ private def ConjProdFormula {K A : Type*} [Field K] [ValuativeRel K] [Topologica
       ∫⁻ q, ∑' p : Θ ⁻¹' {q}, G p ∂μ
 
 variable {K A : Type*} [NontriviallyNormedField K] [NormedRing A] [NormedAlgebra K A]
-  [FiniteDimensional K A] [CompleteSpace A] {E : Subalgebra K A}
+  [FiniteDimensional K A] {E : Subalgebra K A}
 
 /-- The map `(x, t) ↦ (x⁻¹ t x, P (x g))` has the strict derivative `conjProjDeriv`. -/
 private theorem hasStrictFDerivAt_conjProj [CompleteSpace K] (P : A →ₗ[K] E) (g : A) (x : Aˣ)
     (t : E) :
     HasStrictFDerivAt (fun p : A × E ↦ (Ring.inverse p.1 * p.2 * p.1, P (p.1 * g)))
       (conjProjDeriv P g x t).toContinuousLinearMap ((x : A), t) := by
+  have : CompleteSpace A := FiniteDimensional.completeSpace K A
   -- The functions in `h1`, `h2` and `h3` are the values of these linear maps by definition.
   have h1 : HasStrictFDerivAt (fun p : A × E ↦ p.1) (ContinuousLinearMap.fst K A E) ((x : A), t) :=
     hasStrictFDerivAt_fst
@@ -221,13 +222,14 @@ private theorem hasStrictFDerivAt_conjProj [CompleteSpace K] (P : A →ₗ[K] E)
 private def unitsProdHom (E : Subalgebra K A) : Aˣ × E.toSubmonoid.units →* A × E :=
   (Units.coeHom A).prodMap E.unitsHom
 
-omit [FiniteDimensional K A] [CompleteSpace A] in
+omit [FiniteDimensional K A] in
 private theorem unitsProdHom_apply (p : Aˣ × E.toSubmonoid.units) :
     unitsProdHom E p = ((p.1 : A), E.unitsHom p.2) := by
   simp [unitsProdHom, Prod.map_def]
 
 private theorem isOpenEmbedding_unitsProdHom [CompleteSpace K] :
     IsOpenEmbedding (unitsProdHom E) :=
+  have : CompleteSpace A := FiniteDimensional.completeSpace K A
   have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := A)
   have := IsModuleTopology.isOpenUnits K E
   -- `Units.coeHom A` is `Units.val` by definition.
@@ -237,7 +239,7 @@ private theorem isOpenEmbedding_unitsProdHom [CompleteSpace K] :
 variable [ValuativeRel K] [IsNonarchimedeanLocalField K] [IsUltrametricDist A]
   [IsMulCommutative E]
 
-omit [CompleteSpace A] [IsUltrametricDist A] in
+omit [IsUltrametricDist A] in
 private theorem normalizedAbsoluteValue_det_conjProjDeriv {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) {g : A} {x : Aˣ} (hx : IsUnit (P (x * g)))
     (t : E.toSubmonoid.units) :
@@ -255,7 +257,7 @@ private theorem normalizedAbsoluteValue_det_conjProjDeriv {P : A →ₗ[K] E}
   simp only [map_mul, NNRat.cast_mul]
   exact (pow_left_inj₀ zero_le zero_le two_ne_zero).1 h'
 
-omit [CompleteSpace A] [IsNonarchimedeanLocalField K] [ValuativeRel K] [IsUltrametricDist A] in
+omit [IsNonarchimedeanLocalField K] [ValuativeRel K] [IsUltrametricDist A] in
 /-- There are continuous linear equivalences that agree with the derivative of
 `(x, t) ↦ (x⁻¹ t x, P (x g))` where it is invertible. -/
 private theorem exists_continuousLinearEquiv_eq_conjProjDeriv [CompleteSpace K] {P : A →ₗ[K] E}
@@ -279,6 +281,7 @@ ultrametric norm. -/
 private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
     (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A) : ConjProdFormula P g := by
   have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := A)
+  have : CompleteSpace A := FiniteDimensional.completeSpace K A
   have : ProperSpace A := FiniteDimensional.proper K A
   have : CompleteSpace E := FiniteDimensional.completeSpace K E
   have : SecondCountableTopology Aˣ :=
@@ -335,7 +338,6 @@ private theorem conjProdFormula_of_normedField {K A : Type*} [NontriviallyNormed
   have hA := b.eq_topologicalSpace_leftMulMatrixNormedRing
   subst hA
   have := b.isUltrametricDist_leftMulMatrixNormedRing
-  have : CompleteSpace A := FiniteDimensional.completeSpace K A
   exact conjProdFormula_of_normed hPl g
 
 section Topological

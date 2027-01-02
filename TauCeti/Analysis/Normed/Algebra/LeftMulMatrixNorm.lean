@@ -72,6 +72,8 @@ theorem isUltrametricDist_leftMulMatrixNormedRing :
 /-- The norm given by a basis induces the module topology. -/
 theorem eq_topologicalSpace_leftMulMatrixNormedRing [TopologicalSpace A] [IsModuleTopology K A] :
     ‹TopologicalSpace A› = b.leftMulMatrixNormedRing.toUniformSpace.toTopologicalSpace :=
+  -- By definition, the topology of `NormedRing.induced` is the topology induced by the map, and
+  -- that of `Matrix.elementwiseNormedRing` is the product topology on matrices.
   (Algebra.isClosedEmbedding_leftMulMatrix b).isEmbedding.eq_induced
 
 end NormedCommRing

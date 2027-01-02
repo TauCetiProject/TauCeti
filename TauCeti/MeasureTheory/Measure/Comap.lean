@@ -48,7 +48,7 @@ inclusion of a Tychonoff space in its Stone–Čech compactification.
   a topologically inducing map between Borel spaces.
 * `MeasureTheory.Measure.map_comap_of_ae_mem_range`: `(μ.comap f).map f = μ` for an injective map
   `f` inducing the measurable space of its domain, if `μ`-almost every point lies in its range.
-* `MeasureTheory.Measure.map_comap_eq_self_of_image_preimage`: a map `e` preserves the pullback of
+* `MeasureTheory.Measure.map_comap_eq_comap_of_image_preimage`: a map `e` preserves the pullback of
   `μ` along `f` if `f` intertwines it with a map that preserves `μ`.
 * `MeasureTheory.Measure.isFiniteMeasure_comap_subtypeVal`: the pullback of a measure finite on
   compact sets to a compact subspace is finite.
@@ -155,7 +155,7 @@ instance isFiniteMeasure_comap_subtypeVal {s : Set α} [CompactSpace s] :
 that `f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)` for every measurable set `s`. Then `e` preserves the pullback
 of `μ` along `f`. No hypothesis on `f` is needed for the pullback to be defined: otherwise it is the
 zero measure. -/
-theorem map_comap_eq_self_of_image_preimage {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+theorem map_comap_eq_comap_of_image_preimage {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {μ : Measure β} {f : α → β} {e : α → α} {φ : β → β} (he : Measurable e)
     (hφ : AEMeasurable φ μ) (hμ : μ.map φ = μ)
     (h : ∀ s, MeasurableSet s → f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)) :

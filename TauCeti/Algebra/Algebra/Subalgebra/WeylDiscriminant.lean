@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Algebra.Subalgebra.Units
 public import TauCeti.Algebra.Group.Units.Conjugation
 import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.Algebra.Subalgebra.Normalizer
+import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 import TauCeti.LinearAlgebra.Determinant.Quotient
 
 /-!
@@ -335,8 +336,7 @@ theorem mem_regularConjugates {y : Aˣ} :
 /-- The regular set is invariant under conjugation. -/
 theorem mem_regularConjugates_iff_of_isConj {y y' : Aˣ} (h : IsConj y y') :
     y ∈ E.regularConjugates ↔ y' ∈ E.regularConjugates := by
-  simp only [regularConjugates_def, Group.mem_conjugatesOfSet_iff]
-  exact exists_congr fun a ↦ and_congr_right fun _ ↦ ⟨fun ha ↦ ha.trans h, fun ha ↦ ha.trans h.symm⟩
+  rw [regularConjugates_def, Group.mem_conjugatesOfSet_iff_of_isConj h]
 
 end RegularConjugates
 
