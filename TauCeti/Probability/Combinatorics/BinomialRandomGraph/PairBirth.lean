@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.AtMostOneNontrivialComponent
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clocks
+import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Combinatorics.SimpleGraph.NeighborSetWindow
 import TauCeti.MeasureTheory.Measure.Real
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.CutSum
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 import TauCeti.Probability.ProductMeasure
 
@@ -39,6 +41,9 @@ non-diagonal pairs then controls all times `t ≥ s` at once.
   forces a pair birth.
 * `TauCeti.RandomGraph.clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le`: the
   probability that `AtMostOneNontrivialComponent` fails at some time `t ≥ s`.
+* `TauCeti.RandomGraph.tendsto_clocks_real_setOf_forall_atMostOneNontrivialComponent_nhds_one`:
+  at all times from `s` on, with `a log n ≤ n s` and `a > 1 / 2`, at most one component contains an
+  edge, with probability tending to `1`.
 
 ## References
 
@@ -198,5 +203,94 @@ theorem clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le [Finite V] 
   · refine ((clocks V).measureReal_iUnion_fintype_le_card_mul fun e ↦
       (clocks_real_setOf_pairBirth s e.property).le).trans_eq ?_
     rw [Sym2.card_subtype_not_diag, ← Nat.card_eq_fintype_card, mul_div_assoc]
+
+section Asymptotics
+
+open Filter Real
+
+variable {ι : Type*} {l : Filter ι}
+
+/-- The union bound `C(n, 2) (1 - p) ^ (2 n - 3) / (2 n - 3)` for the births of isolated pairs after
+time `p`, on `n` vertices, tends to `0` if `a log n ≤ n p` with `a > 1 / 2`: it is eventually at
+most `e ^ 3 / 2 * n ^ (1 - 2 a)`. -/
+private theorem tendsto_choose_two_mul_one_sub_pow_div_nhds_zero {n : ι → ℕ} {p : ι → I} {a : ℝ}
+    (ha : 1 / 2 < a) (hn : Tendsto n l atTop) (h : ∀ᶠ i in l, a * log (n i) ≤ n i * p i) :
+    Tendsto (fun i ↦ (n i).choose 2 * (1 - p i : ℝ) ^ (2 * n i - 3) / (2 * n i - 3 : ℕ)) l
+      (𝓝 0) := by
+  have hlog : Tendsto (fun i ↦ exp 3 / 2 * exp ((1 - 2 * a) * log (n i))) l (𝓝 0) := by
+    simpa using ((tendsto_exp_atBot.comp ((tendsto_log_atTop.comp
+      (tendsto_natCast_atTop_atTop.comp hn)).const_mul_atTop_of_neg (by linarith))).const_mul
+        (exp 3 / 2))
+  refine squeeze_zero' ?_ ?_ hlog
+  · filter_upwards with i
+    have := one_sub_nonneg (p i)
+    positivity
+  · filter_upwards [h, hn.eventually_ge_atTop 2] with i hi hn2
+    have hN2 : (2 : ℝ) ≤ n i := by exact_mod_cast hn2
+    set N : ℝ := (n i : ℝ)
+    set P : ℝ := (p i : ℝ)
+    have hP1 : P ≤ 1 := le_one (p i)
+    have hden : ((2 * n i - 3 : ℕ) : ℝ) = 2 * N - 3 := by
+      rw [Nat.cast_sub (by omega)]
+      push_cast
+      ring
+    -- `(1 - P) ^ (2 n - 3) ≤ exp (-(2 n - 3) P) ≤ exp (3 - 2 a log n)`
+    have hpow : (1 - P) ^ (2 * n i - 3) ≤ exp (3 - 2 * a * log N) := by
+      refine (pow_le_pow_left₀ (by linarith) (one_sub_le_exp_neg P) _).trans ?_
+      rw [← exp_natCast_mul, hden, exp_le_exp]
+      nlinarith
+    have hfrac : N * (N - 1) / 2 / (2 * N - 3) ≤ N / 2 := by
+      rw [div_le_iff₀ (by linarith)]
+      nlinarith
+    calc (n i).choose 2 * (1 - P) ^ (2 * n i - 3) / ((2 * n i - 3 : ℕ) : ℝ)
+        = N * (N - 1) / 2 / (2 * N - 3) * (1 - P) ^ (2 * n i - 3) := by
+          rw [Nat.cast_choose_two, hden]
+          ring
+      _ ≤ N / 2 * exp (3 - 2 * a * log N) := by
+          gcongr
+      _ = exp 3 / 2 * (exp (log N) * exp (-(2 * a * log N))) := by
+          rw [exp_log (by linarith), sub_eq_add_neg, exp_add]
+          ring
+      _ = exp 3 / 2 * exp ((1 - 2 * a) * log N) := by
+          rw [← exp_add]
+          ring_nf
+
+variable {V : ι → Type*} [∀ i, Fintype (V i)] {p : ι → I}
+
+/-- **Failure of the at-most-one condition at some late time.** If `n → ∞` and eventually
+`a log n ≤ n p` for some fixed `a > 1 / 2`, then the probability that the edge-clock graph on `n`
+vertices has two components containing edges at some time `t ≥ p` tends to `0`. -/
+theorem tendsto_clocks_real_setOf_exists_not_atMostOneNontrivialComponent_nhds_zero {a : ℝ}
+    (ha : 1 / 2 < a) (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
+    (h : ∀ᶠ i in l, a * log (Fintype.card (V i)) ≤ Fintype.card (V i) * p i) :
+    Tendsto (fun i ↦ (clocks (V i)).real
+      {U | ∃ t, p i ≤ t ∧ ¬ (atTime U t).AtMostOneNontrivialComponent}) l (𝓝 0) := by
+  have hlim := (tendsto_cutSum_nhds_zero ha hV h).add
+    (tendsto_choose_two_mul_one_sub_pow_div_nhds_zero ha hV h)
+  rw [add_zero] at hlim
+  refine squeeze_zero (fun i ↦ measureReal_nonneg) (fun i ↦ ?_) hlim
+  simpa only [Nat.card_eq_fintype_card] using
+    clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le (V := V i) (p i)
+
+/-- **At most one nontrivial component at all late times.** If `n → ∞` and eventually
+`a log n ≤ n p` for some fixed `a > 1 / 2`, then with probability tending to `1` the edge-clock
+graph on `n` vertices has at most one component containing edges at every time `t ≥ p`
+simultaneously. -/
+theorem tendsto_clocks_real_setOf_forall_atMostOneNontrivialComponent_nhds_one {a : ℝ}
+    (ha : 1 / 2 < a) (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
+    (h : ∀ᶠ i in l, a * log (Fintype.card (V i)) ≤ Fintype.card (V i) * p i) :
+    Tendsto (fun i ↦ (clocks (V i)).real
+      {U | ∀ t, p i ≤ t → (atTime U t).AtMostOneNontrivialComponent}) l (𝓝 1) := by
+  have hlim := (tendsto_clocks_real_setOf_exists_not_atMostOneNontrivialComponent_nhds_zero
+    ha hV h).const_sub 1
+  rw [sub_zero] at hlim
+  refine hlim.congr fun i ↦ ?_
+  rw [← probReal_compl_eq_one_sub
+    (measurableSet_setOf_exists_atTime (p i) fun G ↦ ¬ G.AtMostOneNontrivialComponent)]
+  congr 1
+  ext U
+  simp
+
+end Asymptotics
 
 end TauCeti.RandomGraph
