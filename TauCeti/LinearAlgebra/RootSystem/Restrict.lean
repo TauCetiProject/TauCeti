@@ -29,9 +29,13 @@ Three constructions are instances of this one:
 * `RootPairing.restrictIdx`: the root pairing of the roots with `p`.
 * `RootPairing.Equiv.restrictIdx`: the restriction of an automorphism which permutes the roots with
   `p`.
+* `RootPairing.Equiv.restrictIdxHom`: the restriction of an action which permutes the roots with
+  `p`.
 
 ## Main results
 
+* `RootPairing.corootSpan_restrictIdx_le`, `RootPairing.range_reflection_restrictIdx_subset`: the
+  coroot span and the reflections of the restriction are contained in those of `P`.
 * `RootPairing.Equiv.restrictIdx_mul`, `RootPairing.Equiv.restrictIdx_pow`,
   `RootPairing.Equiv.inv_restrictIdx`: restriction is compatible with the group operations.
 
@@ -110,6 +114,16 @@ theorem restrictIdx_coreflection (i : {i // p i}) :
     (P.restrictIdx p hp).coreflection i = P.coreflection i := by
   ext x
   simp [coreflection_apply]
+
+/-- The coroot span of the restriction lies in that of `P`. -/
+theorem corootSpan_restrictIdx_le (S : Type*) [CommRing S] [Module S N] :
+    (P.restrictIdx p hp).corootSpan S ≤ P.corootSpan S :=
+  Submodule.span_mono <| Set.range_subset_iff.mpr fun i ↦ ⟨i, (P.restrictIdx_coroot p hp i).symm⟩
+
+/-- The reflections in the roots of the restriction are among those in the roots of `P`. -/
+theorem range_reflection_restrictIdx_subset :
+    Set.range (P.restrictIdx p hp).reflection ⊆ Set.range P.reflection :=
+  Set.range_subset_iff.mpr fun i ↦ ⟨i, (P.restrictIdx_reflection p hp i).symm⟩
 
 instance {S : Type*} [CommRing S] [Algebra S R] [P.IsValuedIn S] :
     (P.restrictIdx p hp).IsValuedIn S :=
@@ -222,6 +236,33 @@ theorem isOfFinOrder_restrictIdx (h : IsOfFinOrder g) : IsOfFinOrder (restrictId
   obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.mp h
   refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
   simp only [restrictIdx_pow, h, restrictIdx_one]
+
+section Action
+
+variable {Γ : Type*} [MulOneClass Γ] {μ : Γ →* P.Aut}
+  (hμ : ∀ γ i, p ((μ γ).indexEquiv i) ↔ p i)
+
+/-- **The restriction of an action** `μ` of `Γ` on `P`, under which every element permutes the roots
+with `p`, to the root pairing of these roots. -/
+def restrictIdxHom : Γ →* (P.restrictIdx p hp).Aut where
+  toFun γ := restrictIdx hp (hμ γ)
+  map_one' := by simp only [map_one, restrictIdx_one]
+  map_mul' γ γ' := by simp only [map_mul, restrictIdx_mul]
+
+/-- An element of `Γ` acts on the restriction by the restriction of its action on `P`. -/
+@[simp]
+theorem restrictIdxHom_apply (γ : Γ) : restrictIdxHom hp hμ γ = restrictIdx hp (hμ γ) :=
+  (rfl)
+
+/-- If `γ` acts on `P` as a power of `φ`, it does so on the restriction. -/
+theorem restrictIdxHom_mem_zpowers {φ γ : Γ} (hφ : μ γ ∈ Subgroup.zpowers (μ φ)) :
+    restrictIdxHom hp hμ γ ∈ Subgroup.zpowers (restrictIdxHom hp hμ φ) := by
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp hφ
+  refine Subgroup.mem_zpowers_iff.mpr ⟨k, weightHom_injective _ ?_⟩
+  rw [map_zpow, restrictIdxHom_apply, restrictIdxHom_apply, weightHom_restrictIdx,
+    weightHom_restrictIdx, ← map_zpow, hk]
+
+end Action
 
 end Equiv
 

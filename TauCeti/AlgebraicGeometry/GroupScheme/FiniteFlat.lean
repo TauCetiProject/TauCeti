@@ -41,6 +41,12 @@ affine base, see `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat`.
   identifying its group object with the categorical kernel, and its inclusion `ofKernelι`, a kernel
   of the homomorphism (`isLimitOfKernelι`).
 
+## Main results
+
+* `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.kernel_ι_pow_eq_one_of_ofGrp`: if the kernel
+  of a homomorphism is finite locally free and killed by `n`, then so is its inclusion, as a point
+  of the source.
+
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §1.12.
@@ -51,6 +57,7 @@ affine base, see `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat`.
 public section
 
 open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
+open scoped CategoryTheory.MonObj
 
 universe u
 
@@ -443,6 +450,20 @@ noncomputable def isLimitOfKernelι :
   kernelIsKernel f
 
 end Kernel
+
+/-- Let `f : G ⟶ H` be a homomorphism of group schemes over `S`, with `G` commutative, whose kernel
+is finite locally free. If the kernel, as a finite locally free commutative group scheme, is killed
+by `n`, then so is the kernel inclusion, as a point of `G` with values in the kernel. -/
+theorem kernel_ι_pow_eq_one_of_ofGrp {S : Scheme.{u}} {G H : Grp (Over S)} (f : G ⟶ H)
+    [IsCommMonObj G.X] [IsFinite (kernel f).X.hom] [Flat (kernel f).X.hom]
+    [LocallyOfFinitePresentation (kernel f).X.hom] {n : ℕ}
+    (h : (𝟙 (ofGrp (kernel f)).toOver) ^ n = 1) : (kernel.ι f).hom.hom ^ n = 1 := by
+  -- transport the hypothesis from `ofGrp (kernel f)` to `kernel f` along `grpMk_ofGrp`
+  have key : ∀ K : Grp (Over S), Grp.mk (ofGrp (kernel f)).toOver = K → (𝟙 K.X) ^ n = 1 := by
+    rintro _ rfl
+    exact h
+  rw [← Category.id_comp (kernel.ι f).hom.hom, ← MonObj.pow_comp, key _ (grpMk_ofGrp _),
+    MonObj.one_comp]
 
 end FiniteFlatCommGroupScheme
 

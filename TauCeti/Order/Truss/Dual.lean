@@ -1,0 +1,268 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Order.Truss.Map
+public import Mathlib.Order.OrderDual
+import Mathlib.Data.Fin.Rev
+import Mathlib.Data.Fintype.Defs
+
+/-!
+# Duality of 1-trusses
+
+The *dual* `T†` of a 1-truss `T` has the same carrier, the opposite face order, dimension
+`1 − dim`, and the same frame order. Duality is an involution: it exchanges singular and
+regular elements, open and closed 1-trusses, and singular and regular maps.
+
+The carrier of `T†` is the type synonym `Tᵒᵈ`, whose `PartialOrder` instance is the opposite
+face order. The frame order is transported from `T` along `OrderDual.ofDual`, so it remains
+the original left-to-right order. The dual dimension is `Fin.rev` on `Fin 2`.
+
+* `OneTruss.dual`: the dual 1-truss `T†`.
+* `OneTruss.dualDualIso`: `T††` is isomorphic to `T`.
+* `OneTruss.dual_isOpen_iff_isClosed` and `OneTruss.dual_isClosed_iff_isOpen`.
+* `OneTruss.Hom.dual`: duality of maps, exchanging singular and regular maps.
+* `OneTruss.dualCoordIso`: duality reverses the dimension of a coordinate 1-truss.
+
+## References
+
+* C. Dorn and C. L. Douglas, *Framed combinatorial topology*, arXiv:2112.14700, Chapter 2:
+  Construction 2.26 and Observations 2.28–2.29.
+-/
+
+public section
+
+open OrderDual
+
+namespace TauCeti
+
+namespace OneTruss
+
+universe u v
+
+variable {T : Type u} {S : Type v} [PartialOrder T] [PartialOrder S]
+
+/-- The frame order of the dual 1-truss: the original left-to-right order, transported to
+`Tᵒᵈ`. -/
+@[instance_reducible]
+private noncomputable def dualFrame (t : OneTruss T) : LinearOrder Tᵒᵈ :=
+  letI := t.frame
+  LinearOrder.lift' (ofDual : Tᵒᵈ → T) ofDual.injective
+
+private lemma dualFrame_le_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+    @LE.le Tᵒᵈ t.dualFrame.toLE a b ↔ @LE.le T t.frame.toLE (ofDual a) (ofDual b) :=
+  Iff.rfl
+
+private lemma dualFrame_lt_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+    @LT.lt Tᵒᵈ t.dualFrame.toLT a b ↔ @LT.lt T t.frame.toLT (ofDual a) (ofDual b) :=
+  Iff.rfl
+
+private lemma dualFrame_covBy_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+    @CovBy Tᵒᵈ t.dualFrame.toLT a b ↔ @CovBy T t.frame.toLT (ofDual a) (ofDual b) := by
+  constructor
+  · intro h
+    refine ⟨t.dualFrame_lt_iff.1 h.1, fun c hc => ?_⟩
+    exact h.2 (c := toDual c) (t.dualFrame_lt_iff.2 hc)
+  · intro h
+    refine ⟨t.dualFrame_lt_iff.2 h.1, fun c hc => ?_⟩
+    exact h.2 (c := ofDual c) (t.dualFrame_lt_iff.1 hc)
+
+/-- The **dual** `T†` of a 1-truss: opposite face order, dimension `1 − dim`, and the same
+frame order. -/
+noncomputable def dual (t : OneTruss T) : OneTruss Tᵒᵈ where
+  frame := t.dualFrame
+  dim := fun a => (t.dim (ofDual a)).rev
+  dim_of_lt := fun {a b} hab => by
+    have hdim := t.dim_of_lt (ofDual_lt_ofDual.2 hab)
+    constructor
+    · rw [hdim.2]
+      decide
+    · rw [hdim.1]
+      decide
+  lt_or_lt_iff := fun a b => by
+    have hface : (a < b ∨ b < a) ↔ (ofDual a < ofDual b ∨ ofDual b < ofDual a) := by
+      simp [ofDual_lt_ofDual, or_comm]
+    have hcov :
+        (@CovBy Tᵒᵈ t.dualFrame.toLT a b ∨ @CovBy Tᵒᵈ t.dualFrame.toLT b a) ↔
+          (@CovBy T t.frame.toLT (ofDual a) (ofDual b) ∨
+            @CovBy T t.frame.toLT (ofDual b) (ofDual a)) := by
+      rw [dualFrame_covBy_iff, dualFrame_covBy_iff]
+    rw [hface, hcov]
+    exact t.lt_or_lt_iff (ofDual a) (ofDual b)
+
+@[simp]
+lemma dual_dim (t : OneTruss T) (a : Tᵒᵈ) : t.dual.dim a = (t.dim (ofDual a)).rev :=
+  (rfl)
+
+/-- The dual dimension is `1` minus the original dimension, on the type synonym `Tᵒᵈ`. -/
+lemma val_dual_dim (t : OneTruss T) (a : Tᵒᵈ) :
+    (t.dual.dim a : ℕ) = 1 - t.dim (ofDual a) := by
+  rw [dual_dim, Fin.val_rev]
+  have := (t.dim (ofDual a)).isLt
+  omega
+
+@[simp]
+lemma dual_toFrame_le_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+    t.dual.toFrame a ≤ t.dual.toFrame b ↔ t.toFrame (ofDual a) ≤ t.toFrame (ofDual b) := by
+  rw [toFrame_le_toFrame_iff, toFrame_le_toFrame_iff]
+  exact t.dualFrame_le_iff
+
+@[simp]
+lemma dual_toFrame_lt_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+    t.dual.toFrame a < t.dual.toFrame b ↔ t.toFrame (ofDual a) < t.toFrame (ofDual b) := by
+  rw [toFrame_lt_toFrame_iff, toFrame_lt_toFrame_iff]
+  exact t.dualFrame_lt_iff
+
+@[simp]
+lemma dual_toFrame_covBy_iff (t : OneTruss T) {a b : Tᵒᵈ} :
+    t.dual.toFrame a ⋖ t.dual.toFrame b ↔ t.toFrame (ofDual a) ⋖ t.toFrame (ofDual b) := by
+  rw [toFrame_covBy_toFrame_iff, toFrame_covBy_toFrame_iff]
+  exact t.dualFrame_covBy_iff
+
+/-- Duality exchanges singular and regular elements. -/
+@[simp]
+lemma mem_dual_sing_iff (t : OneTruss T) {a : Tᵒᵈ} :
+    a ∈ t.dual.sing ↔ ofDual a ∈ t.reg := by
+  have h0 : ∀ d : Fin 2, d.rev = 0 ↔ d = 1 := by decide
+  simpa [mem_sing_iff, mem_reg_iff, dual_dim] using h0 (t.dim (ofDual a))
+
+/-- Duality exchanges regular and singular elements. -/
+@[simp]
+lemma mem_dual_reg_iff (t : OneTruss T) {a : Tᵒᵈ} :
+    a ∈ t.dual.reg ↔ ofDual a ∈ t.sing := by
+  have h1 : ∀ d : Fin 2, d.rev = 1 ↔ d = 0 := by decide
+  simpa [mem_reg_iff, mem_sing_iff, dual_dim] using h1 (t.dim (ofDual a))
+
+/-! ### Duality is an involution -/
+
+/-- **Duality is an involution.** The double dual of a 1-truss is isomorphic to the original
+1-truss. -/
+noncomputable def dualDualIso (t : OneTruss T) : t.dual.dual.Iso t :=
+  Iso.ofFrame (ofDual.trans ofDual)
+    (fun _ _ => by simp)
+    (fun a => by simp)
+
+@[simp]
+lemma dualDualIso_apply (t : OneTruss T) (a : Tᵒᵈᵒᵈ) :
+    t.dualDualIso a = ofDual (ofDual a) :=
+  Iso.ofFrame_apply _ _ _ _
+
+/-! ### Duality of maps -/
+
+/-- The dual of a map of 1-trusses, acting as the same function on the dual carriers. -/
+def Hom.dual {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) : t.dual.Hom s.dual where
+  toFun := fun a => toDual (f (ofDual a))
+  monotone_face' := fun {a b} h => by
+    have hle : ofDual b ≤ ofDual a := ofDual_le_ofDual.2 h
+    exact ofDual_le_ofDual.1 (OrderHomClass.mono f hle)
+  toFrame_mono' := fun {a b} h => by
+    have h' : t.toFrame (ofDual a) ≤ t.toFrame (ofDual b) := (t.dual_toFrame_le_iff).1 h
+    exact (s.dual_toFrame_le_iff).2 (by simpa using f.toFrame_mono h')
+
+@[simp]
+lemma Hom.dual_apply {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) (a : Tᵒᵈ) :
+    f.dual a = toDual (f (ofDual a)) :=
+  (rfl)
+
+@[simp]
+lemma Hom.dual_id (t : OneTruss T) : (Hom.id t).dual = Hom.id t.dual :=
+  Hom.ext fun a => by simp
+
+@[simp]
+lemma Hom.dual_comp {U : Type*} [PartialOrder U] {t : OneTruss T} {s : OneTruss S}
+    {r : OneTruss U} (g : s.Hom r) (f : t.Hom s) : (g.comp f).dual = g.dual.comp f.dual :=
+  Hom.ext fun a => by simp
+
+/-- The canonical isomorphisms from the double duals are natural with respect to maps. -/
+@[simp]
+lemma Hom.dualDualIso_toHom_comp_dual_dual {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
+    s.dualDualIso.toHom.comp f.dual.dual = f.comp t.dualDualIso.toHom :=
+  Hom.ext fun _ => by simp
+
+/-- Duality exchanges singular and regular maps. -/
+@[simp]
+lemma Hom.isSingular_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
+    f.dual.IsSingular ↔ f.IsRegular := by
+  simp [isSingular_iff, isRegular_iff, OrderDual.forall, Fin.rev_le_rev]
+
+/-- Duality exchanges regular and singular maps. -/
+@[simp]
+lemma Hom.isRegular_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
+    f.dual.IsRegular ↔ f.IsSingular := by
+  simp [isSingular_iff, isRegular_iff, OrderDual.forall, Fin.rev_le_rev]
+
+/-- Duality preserves balanced maps. -/
+@[simp]
+lemma Hom.isBalanced_dual_iff {t : OneTruss T} {s : OneTruss S} (f : t.Hom s) :
+    f.dual.IsBalanced ↔ f.IsBalanced :=
+  (isBalanced_iff_isSingular_and_isRegular _).trans <|
+    ((f.isSingular_dual_iff.and f.isRegular_dual_iff).trans and_comm).trans
+      (isBalanced_iff_isSingular_and_isRegular _).symm
+
+/-! ### Duality of endpoint types -/
+
+section Endpoints
+
+variable [Fintype T] [Nonempty T]
+
+/-- Duality preserves the frame-minimum. -/
+@[simp]
+lemma ofDual_dual_endMin (t : OneTruss T) : ofDual t.dual.endMin = t.endMin :=
+  t.eq_endMin_of_forall_ge fun b => by
+    have := t.dual.toFrame_endMin_le (toDual b)
+    rwa [dual_toFrame_le_iff, ofDual_toDual] at this
+
+/-- Duality preserves the frame-maximum. -/
+@[simp]
+lemma ofDual_dual_endMax (t : OneTruss T) : ofDual t.dual.endMax = t.endMax :=
+  t.eq_endMax_of_forall_le fun b => by
+    have := t.dual.le_toFrame_endMax (toDual b)
+    rwa [dual_toFrame_le_iff, ofDual_toDual] at this
+
+/-- Duality exchanges open and closed 1-trusses. -/
+@[simp]
+lemma dual_isOpen_iff_isClosed (t : OneTruss T) : t.dual.IsOpen ↔ t.IsClosed := by
+  simp [isOpen_iff, isClosed_iff, dual_dim, ofDual_dual_endMin, ofDual_dual_endMax,
+    Fin.rev_eq_iff]
+
+/-- Duality exchanges closed and open 1-trusses. -/
+@[simp]
+lemma dual_isClosed_iff_isOpen (t : OneTruss T) : t.dual.IsClosed ↔ t.IsOpen := by
+  simp [isClosed_iff, isOpen_iff, dual_dim, ofDual_dual_endMin, ofDual_dual_endMax,
+    Fin.rev_eq_iff]
+
+/-- Duality preserves half-open 1-trusses. -/
+@[simp]
+lemma dual_isHalfOpen_iff (t : OneTruss T) : t.dual.IsHalfOpen ↔ t.IsHalfOpen := by
+  simp [isHalfOpen_iff_even_card, Fintype.card_congr (ofDual : Tᵒᵈ ≃ T)]
+
+end Endpoints
+
+/-! ### Duality of coordinate 1-trusses -/
+
+/-- The dual of the coordinate 1-truss `𝕋(n, d)` is isomorphic to `𝕋(n, d.rev)`. In particular,
+duality exchanges the trivial closed 1-truss `𝕋(1, 0)` and the trivial open 1-truss `𝕋(1, 1)`. -/
+noncomputable def dualCoordIso (n : ℕ) (d : Fin 2) : (coord n d).dual.Iso (coord n d.rev) :=
+  Iso.ofFrame ((ofDual.trans Coord.toFin).trans Coord.toFin.symm)
+    (fun a b => by
+      rw [dual_toFrame_le_iff, coord_toFrame_le_iff, coord_toFrame_le_iff]
+      simp)
+    (fun a => by
+      apply Fin.ext
+      rw [val_dual_dim, val_coord_dim, val_coord_dim]
+      simp only [Equiv.trans_apply, Equiv.apply_symm_apply, Fin.val_rev]
+      have := d.isLt
+      omega)
+
+@[simp]
+lemma dualCoordIso_apply (n : ℕ) (d : Fin 2) (a : (Coord n d)ᵒᵈ) :
+    dualCoordIso n d a = Coord.toFin.symm (Coord.toFin (ofDual a)) :=
+  Iso.ofFrame_apply _ _ _ _
+
+
+end OneTruss
+
+end TauCeti

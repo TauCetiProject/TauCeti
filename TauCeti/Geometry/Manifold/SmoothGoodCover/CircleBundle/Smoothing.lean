@@ -11,8 +11,8 @@ public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Basic
 import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.PartitionOfUnity.CechSplitting
-import TauCeti.Geometry.Manifold.Topology
-import TauCeti.Topology.Covering.LiftOn
+import TauCeti.Geometry.Manifold.SmoothGoodCover.CoveringLift
+import TauCeti.Geometry.Manifold.SmoothGoodCover.Trivialization
 
 /-!
 # Topological and smooth principal circle bundles agree
@@ -73,25 +73,6 @@ namespace SmoothGoodCover
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] (C : SmoothGoodCover IM (M := M))
 
-/-- A continuous circle-valued function on the intersection of two members of a smooth good cover
-has a continuous logarithm. -/
-private theorem exists_continuousOn_inter_circleExp_eq (i j : C.Index) {g : M → Circle}
-    (hg : ContinuousOn g (C.openSet i ∩ C.openSet j : Set M)) :
-    ∃ f : M → ℝ, ContinuousOn f (C.openSet i ∩ C.openSet j : Set M) ∧
-      ∀ x ∈ (C.openSet i ∩ C.openSet j : Set M), Circle.exp (f x) = g x := by
-  classical
-  obtain h₀ | ⟨a, ha⟩ := (C.openSet i ∩ C.openSet j : Set M).eq_empty_or_nonempty
-  · exact ⟨0, by simp [h₀], by simp [h₀]⟩
-  have h : ((({i, j} : Finset C.Index).inf C.openSet : Opens M) : Set M) =
-      (C.openSet i ∩ C.openSet j : Set M) := by simp
-  rw [← h] at hg ha ⊢
-  have := C.contractibleSpace_inf {i, j} (Finset.insert_nonempty i {j}) ⟨a, ha⟩
-  have := IM.locallyPathConnectedSpace_of_chartedSpace
-    (({i, j} : Finset C.Index).inf C.openSet : Opens M)
-  obtain ⟨t, ht⟩ := Circle.exp_surjective (g a)
-  obtain ⟨f, hf, -, hfg⟩ := Circle.isCoveringMap_exp.exists_continuousOn_lift hg ha ht
-  exact ⟨f, hf, hfg⟩
-
 variable [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] [T2Space M] [SigmaCompactSpace M] {n : ℕ∞}
 
 /-- **Continuous circle-valued cocycles can be smoothed.** Every continuous circle-valued cocycle on
@@ -108,7 +89,8 @@ theorem exists_isContMDiffGroupCocycle_isContMDiffCohomologous_zero
   have hexpn : IsLocalDiffeomorph 𝓘(ℝ) (𝓡 1) n Circle.exp :=
     fun t ↦ isLocalDiffeomorphAt_circleExp t
   choose f hf hexp using
-    fun i j ↦ C.exists_continuousOn_inter_circleExp_eq i j (hc.continuousOn i j)
+    fun i j ↦ C.exists_continuousOn_inter_lift Circle.isCoveringMap_exp Circle.exp_surjective
+      i j (hc.continuousOn i j)
   -- The defects of the logarithms are `C^n`, since their exponential is `1`.
   have hdefect (i j l : C.Index) : ContMDiffOn IM 𝓘(ℝ) n (fun x ↦ f i j x - (f i l x - f j l x))
       (C.openSet l ∩ (C.openSet i ∩ C.openSet j)) := by
@@ -160,8 +142,8 @@ theorem isContMDiffCohomologous_of_zero {c c' : C.Index → C.Index → M → Ci
   obtain ⟨h, hh, hcc'⟩ := isContMDiffCohomologous_iff.1 h
   have hexpn : IsLocalDiffeomorph 𝓘(ℝ) (𝓡 1) n Circle.exp :=
     fun t ↦ isLocalDiffeomorphAt_circleExp t
-  choose H hH hexp using fun i ↦ C.exists_continuousOn_inter_circleExp_eq i i
-    ((hh i).continuousOn.mono inter_subset_left)
+  choose H hH hexp using fun i ↦ C.exists_continuousOn_inter_lift Circle.isCoveringMap_exp
+    Circle.exp_surjective i i ((hh i).continuousOn.mono inter_subset_left)
   simp only [inter_self] at hH hexp
   have hquot (i j : C.Index) (x : M) (hx : x ∈ (C.openSet i ∩ C.openSet j : Set M)) :
       c' i j x = c i j x * Circle.exp (H i x - H j x) := by
@@ -222,11 +204,7 @@ theorem exists_contMDiffFiberBundle_equiv :
       (_ : ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)),
       Nonempty (PrincipalBundle.Equiv Circle P Q) := by
   have := Manifold.locallyCompact_of_finiteDimensional IM (M := M)
-  obtain ⟨C, hC⟩ := exists_smoothGoodCover_refining (I := IM)
-    (fun x : M ↦ (⟨(trivializationAt Circle P x).baseSet,
-      (trivializationAt Circle P x).open_baseSet⟩ : Opens M))
-    fun x ↦ ⟨x, mem_baseSet_trivializationAt Circle P x⟩
-  choose u hu using hC
+  obtain ⟨C, u, hu, -⟩ := exists_smoothGoodCover_subset_baseSet IM Circle P Circle P
   choose indexAt hindex using C.covers
   have hU (i : C.Index) : IsOpen (C.openSet i : Set M) := (C.openSet i).isOpen
   have hc := isContMDiffGroupCocycle_coordChange IM (𝓡 1) 0

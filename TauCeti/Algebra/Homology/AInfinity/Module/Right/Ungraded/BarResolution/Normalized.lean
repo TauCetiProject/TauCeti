@@ -206,6 +206,13 @@ theorem normalizedBarMk_eq_zero_of_mem_degenerate {x : UngradedBarCarrier R A M}
     (hx : x ∈ degenerate R M ι) : Mm.normalizedBarMk ι x = 0 :=
   Mm.normalizedBarMk_eq_zero.mpr (Mm.mem_barDegenerate_of_mem_degenerate hx)
 
+/-- The projection onto the normalized bar resolution kills the sums of degenerate generators. -/
+theorem normalizedBarMk_eq_zero_of_mem_span {x : UngradedBarCarrier R A M}
+    (hx : x ∈ Submodule.span R (degenerate R M ι)) : Mm.normalizedBarMk ι x = 0 := by
+  have h : Submodule.span R (degenerate R M ι) ≤ (Mm.normalizedBarMk ι).ker :=
+    Submodule.span_le.mpr fun _ hx => Mm.normalizedBarMk_eq_zero_of_mem_degenerate hx
+  exact h hx
+
 /-- The linear map induced on the normalized bar resolution by one vanishing on the degenerate
 submodule. -/
 noncomputable def normalizedBarLift (L : UngradedBarCarrier R A M →ₗ[R] W)
@@ -300,7 +307,7 @@ theorem normalizedBarResolution_act_mk (n : ℕ) (a : Fin n → A) (x : Ungraded
 
 /-- A family on the bar resolution which vanishes, together with its relation, on the degenerate
 generators vanishes on the degenerate submodule. -/
-private theorem family_eq_zero_of_mem_barDegenerate (Wm : UngradedAInfinityRightModule d W)
+theorem family_eq_zero_of_mem_barDegenerate (Wm : UngradedAInfinityRightModule d W)
     (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A)
       (UngradedBarCarrier R A M →ₗ[R] W))
     (hφ : ∀ n a, ∀ x ∈ degenerate R M ι, φ n a x = 0)

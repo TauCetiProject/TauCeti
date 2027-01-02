@@ -40,7 +40,8 @@ boundary; over `ℂ` the real invariance of domain applies after restricting sca
   boundary set `I.boundary M`.
 * `ModelWithCorners.mem_boundary_iff_extChartAt_eq_of_range_eq`: when the range of the model is
   a closed half-space `{y | c ≤ ℓ y}`, every extended chart reads the boundary on the hyperplane
-  `ℓ = c`.
+  `ℓ = c`; for `ℓ = 0` there is no boundary
+  (`ModelWithCorners.boundary_eq_empty_of_range_eq`).
 * `ModelWithCorners.isOpen_interior_of_finiteDimensional`,
   `ModelWithCorners.isClosed_boundary_of_finiteDimensional`: the interior is open and the boundary
   is closed.
@@ -293,6 +294,16 @@ theorem mem_boundary_iff_extChartAt_eq_of_range_eq {ℓ : E →L[ℝ] ℝ}
   rw [extChartAt_source] at hy
   rw [mem_boundary_iff_mem_frontier_range_of_finiteDimensional hy, hfr,
     extChartAt_coe, Function.comp_apply, mem_preimage, mem_singleton_iff]
+
+omit [FiniteDimensional ℝ E] in
+/-- A model whose range is `{y | c ≤ ℓ y}` for the zero functional `ℓ` has range the whole space,
+so a manifold modelled on it has no boundary. -/
+theorem boundary_eq_empty_of_range_eq {ℓ : E →L[ℝ] ℝ} {c : ℝ} (hI : range I = {y | c ≤ ℓ y})
+    (hℓ : ℓ = 0) : I.boundary M = ∅ := by
+  obtain ⟨y, hy⟩ := I.nonempty_interior
+  have hc : c ≤ 0 := by simpa [hI, hℓ] using (interior_subset hy : y ∈ range I)
+  have : I.Boundaryless := ⟨by rw [hI, hℓ]; simp [hc]⟩
+  exact Boundaryless.boundary_eq_empty
 
 end ModelWithCorners
 

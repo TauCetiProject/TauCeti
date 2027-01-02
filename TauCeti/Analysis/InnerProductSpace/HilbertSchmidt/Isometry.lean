@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 
 /-!
 # Isometric invariance of the Hilbert–Schmidt energy and norm
@@ -30,6 +31,9 @@ infinite energy as well; no finiteness hypothesis is needed.
 * `ContinuousLinearMap.hilbertSchmidtEnergy_isometry_comp_coisometry`: `E_b(U T V) = E_c(T)`.
 * `ContinuousLinearMap.hilbertSchmidtNorm_comp_starProjection`: `‖T ∘ pr_U‖_HS = ‖T ∘ ι_U‖_HS`
   for the orthogonal projection `pr_U` onto a complete subspace `U` and its inclusion `ι_U`.
+* `ContinuousLinearMap.hilbertSchmidtEnergy_starProjection`: the energy of `pr_U` is the
+  cardinality of a Hilbert basis of `U`, so `pr_U` is Hilbert–Schmidt exactly when `U` is
+  finite-dimensional (`ContinuousLinearMap.hilbertSchmidtEnergy_starProjection_ne_top_iff`).
 * `ContinuousLinearMap.hilbertSchmidtNorm_isometry_comp`,
   `ContinuousLinearMap.hilbertSchmidtNorm_comp_coisometry` and
   `ContinuousLinearMap.hilbertSchmidtNorm_isometry_comp_coisometry`: the corresponding identities
@@ -107,6 +111,25 @@ theorem hilbertSchmidtNorm_comp_starProjection (T : E →L[𝕜] F) (U : Submodu
   rw [Submodule.starProjection, ← comp_assoc]
   exact hilbertSchmidtNorm_comp_coisometry _ _ fun x ↦ by
     simp [Submodule.adjoint_orthogonalProjectionOnto]
+
+/-- The Hilbert–Schmidt energy of the orthogonal projection onto a complete subspace `U` is the
+cardinality of any Hilbert basis of `U`, in every Hilbert basis of the ambient space. -/
+theorem hilbertSchmidtEnergy_starProjection (U : Submodule 𝕜 E) [CompleteSpace U]
+    (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis ι' 𝕜 U) :
+    U.starProjection.hilbertSchmidtEnergy b = ENat.card ι' := by
+  rw [Submodule.starProjection, hilbertSchmidtEnergy_comp_coisometry _ _
+    (fun x ↦ by simp [Submodule.adjoint_orthogonalProjectionOnto]) b c,
+    ← comp_id U.subtypeL, hilbertSchmidtEnergy_isometry_comp _ (fun _ ↦ by simp),
+    hilbertSchmidtEnergy_id]
+
+/-- The orthogonal projection onto a complete subspace `U` is Hilbert–Schmidt exactly when `U` is
+finite-dimensional. -/
+theorem hilbertSchmidtEnergy_starProjection_ne_top_iff (U : Submodule 𝕜 E) [CompleteSpace U]
+    (b : HilbertBasis ι 𝕜 E) :
+    U.starProjection.hilbertSchmidtEnergy b ≠ ∞ ↔ FiniteDimensional 𝕜 U := by
+  obtain ⟨_, c, -⟩ := exists_hilbertBasis 𝕜 U
+  rw [hilbertSchmidtEnergy_starProjection U b c, c.finiteDimensional_iff_finite, ne_eq,
+    ENat.toENNReal_eq_top, ENat.card_eq_top, not_infinite_iff_finite]
 
 /-- **Two-sided isometric invariance of the energy.** If `U` and the adjoint of `V` preserve
 norms, then `E_b(U T V) = E_c(T)`. -/

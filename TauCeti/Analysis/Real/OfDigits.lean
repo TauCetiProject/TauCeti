@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.OfDigits
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Comparing base-`b` expansions
@@ -25,6 +26,14 @@ point `0.(2s₀)(2s₁)…` (in base `3`).
 * `Real.ofDigits_const_zero`: the all-zero digit sequence has value `0`.
 * `Real.sum_ofDigitsTerm_le_ofDigits`, `Real.ofDigits_le_sum_ofDigitsTerm_add`: the value of a
   digit sequence lies between its `n`-th partial sum and that partial sum plus `b⁻ⁿ`.
+* `Real.prefixVal`, `Real.sum_ofDigitsTerm_eq_prefixVal_div_pow`:
+  the `n`-th partial sum is the integer `Real.prefixVal a n` over `bⁿ`,
+  where `0 ≤ Real.prefixVal a n < bⁿ`
+  (`Real.prefixVal_nonneg`, `Real.prefixVal_lt_pow`).
+* `Real.prefixVal_eq_prefixVal_iff`: two prefix values are equal exactly when the digits
+  agree throughout the prefix.
+* `Real.prefixVal_mul_inv_pow_le_ofDigits`, `Real.ofDigits_le_prefixVal_add_one_mul_inv_pow`: the
+  value of a digit sequence lies in `[N b⁻ⁿ, (N + 1) b⁻ⁿ]` for `N = Real.prefixVal a n`.
 * `Real.ofDigits_add_le_ofDigits`: quantitative lexicographic comparison of `Real.ofDigits`.
 * `Real.ofDigits_le_ofDigits_of_lt`: lexicographic monotonicity of `Real.ofDigits`.
 * `Real.ofDigits_lt_ofDigits_of_add_one_lt`: strict lexicographic monotonicity when the first
@@ -61,6 +70,79 @@ theorem ofDigits_le_sum_ofDigitsTerm_add (a : ℕ → Fin b) (n : ℕ) :
     ofDigits a ≤ ∑ i ∈ Finset.range n, ofDigitsTerm a i + ((b : ℝ) ^ n)⁻¹ := by
   rw [ofDigits_eq_sum_add_ofDigits a n]
   exact add_le_add_right (mul_le_of_le_one_right (by positivity) (ofDigits_le_one _)) _
+
+/-- The integer whose base-`b` digits are the first `n` digits of `a`, most significant first. -/
+def prefixVal (a : ℕ → Fin b) (n : ℕ) : ℤ :=
+  ((finFunctionFinEquiv (fun i : Fin n ↦ a i.rev)).val : ℤ)
+
+/-- Two prefix values are equal exactly when the sequences agree at every index less than `n`. -/
+theorem prefixVal_eq_prefixVal_iff {a a' : ℕ → Fin b} {n : ℕ} :
+    prefixVal a n = prefixVal a' n ↔ ∀ i < n, a i = a' i := by
+  constructor
+  · intro h i hi
+    have hfin : finFunctionFinEquiv (fun j : Fin n ↦ a j.rev) =
+        finFunctionFinEquiv (fun j : Fin n ↦ a' j.rev) := Fin.ext (by
+      unfold prefixVal at h
+      exact_mod_cast h)
+    simpa only [Fin.rev_rev] using
+      congrFun (finFunctionFinEquiv.injective hfin) (Fin.rev ⟨i, hi⟩)
+  · intro h
+    have hrev : (fun j : Fin n ↦ a j.rev) = fun j : Fin n ↦ a' j.rev :=
+      funext fun j ↦ h j.rev j.rev.isLt
+    simp only [prefixVal, hrev]
+
+/-- The empty prefix has value zero. -/
+@[simp]
+theorem prefixVal_zero (a : ℕ → Fin b) : prefixVal a 0 = 0 := by
+  simp [prefixVal]
+
+/-- Appending digit `a n` multiplies the prefix value by the base and adds that digit. -/
+@[simp]
+theorem prefixVal_succ (a : ℕ → Fin b) (n : ℕ) :
+    prefixVal a (n + 1) = b * prefixVal a n + ((a n : ℕ) : ℤ) := by
+  have h : (finFunctionFinEquiv (fun i : Fin (n + 1) ↦ a i.rev) : ℕ) =
+      b * (finFunctionFinEquiv (fun i : Fin n ↦ a i.rev) : ℕ) + (a n : ℕ) := by
+    rw [finFunctionFinEquiv_apply, finFunctionFinEquiv_apply, Fin.sum_univ_succ,
+      Finset.mul_sum, add_comm]
+    simp [Fin.rev_succ, pow_succ', mul_left_comm]
+  unfold prefixVal
+  exact_mod_cast h
+
+/-- The integer formed by the first `n` digits is nonnegative. -/
+theorem prefixVal_nonneg (a : ℕ → Fin b) (n : ℕ) : 0 ≤ prefixVal a n :=
+  Int.natCast_nonneg _
+
+/-- The integer formed by the first `n` digits in base `b` is less than `b ^ n`. -/
+theorem prefixVal_lt_pow (a : ℕ → Fin b) (n : ℕ) : prefixVal a n < (b : ℤ) ^ n := by
+  unfold prefixVal
+  exact_mod_cast (finFunctionFinEquiv (fun i : Fin n ↦ a i.rev)).isLt
+
+/-- The `n`-th partial sum of a digit sequence is the integer `prefixVal a n` over `bⁿ`. -/
+theorem sum_ofDigitsTerm_eq_prefixVal_div_pow (a : ℕ → Fin b) (n : ℕ) :
+    ∑ j ∈ Finset.range n, ofDigitsTerm a j = (prefixVal a n : ℝ) / (b : ℝ) ^ n := by
+  have hb : (b : ℝ) ≠ 0 := by
+    have := (a 0).isLt
+    exact_mod_cast (show b ≠ 0 by omega)
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih]
+    simp only [ofDigitsTerm, prefixVal_succ]
+    push_cast
+    field_simp
+    ring
+
+/-- The value of a digit sequence is at least `prefixVal a n * b⁻ⁿ`. -/
+theorem prefixVal_mul_inv_pow_le_ofDigits (a : ℕ → Fin b) (n : ℕ) :
+    (prefixVal a n : ℝ) * ((b : ℝ) ^ n)⁻¹ ≤ ofDigits a := by
+  rw [← div_eq_mul_inv, ← sum_ofDigitsTerm_eq_prefixVal_div_pow]
+  exact sum_ofDigitsTerm_le_ofDigits a n
+
+/-- The value of a digit sequence is at most `(prefixVal a n + 1) * b⁻ⁿ`. -/
+theorem ofDigits_le_prefixVal_add_one_mul_inv_pow (a : ℕ → Fin b) (n : ℕ) :
+    ofDigits a ≤ ((prefixVal a n : ℝ) + 1) * ((b : ℝ) ^ n)⁻¹ := by
+  rw [add_mul, one_mul, ← div_eq_mul_inv, ← sum_ofDigitsTerm_eq_prefixVal_div_pow]
+  exact ofDigits_le_sum_ofDigitsTerm_add a n
 
 /-- If the digits of `a` are at most those of `a'` before position `n`, the value of `a'`
 exceeds that of `a` by at least `(a' n - a n - 1) b⁻⁽ⁿ⁺¹⁾`. -/

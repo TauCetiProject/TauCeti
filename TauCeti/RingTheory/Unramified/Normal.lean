@@ -9,53 +9,70 @@ public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
-import Mathlib.RingTheory.Unramified.LocalStructure
+import Mathlib.RingTheory.Spectrum.Prime.Topology
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Etale.Normal
-import TauCeti.RingTheory.Ideal.Height
-import TauCeti.RingTheory.IntegralClosure.GoingDown
-import TauCeti.RingTheory.KrullDimension.Basic
+import TauCeti.RingTheory.Ideal.GoingDown
+import TauCeti.RingTheory.Ideal.MinimalPrime.TorsionFree
 import TauCeti.RingTheory.KrullDimension.Integral
+import TauCeti.RingTheory.Localization.Defs
+import TauCeti.RingTheory.QuasiFinite.Basic
 import TauCeti.RingTheory.QuasiFinite.Height
+import TauCeti.RingTheory.Unramified.LocalStructure
 
 /-!
 # Unramified algebras over a normal base
 
-Let `R` be a Noetherian ring, `S` a finite type `R`-algebra and `q` a prime of `S` over `p`, at
-which `S` is unramified over `R`. If `R_p` is a normal domain and `q` has height at least that of
-`p`, then `S` is étale over `R` at `q`. Compare SGA 1, Exposé I, Théorème 9.5 (ii), on unramified
-morphisms to a normal scheme; here the hypothesis is a comparison of dimensions. It shows that
-the unramified points of a dominant morphism of integral schemes, locally of finite type over a
-locally Noetherian normal scheme, are étale, without purity of the branch locus. Since
-unramifiedness at `q` already forces `ht q ≤ ht p` (`Ideal.height_le_height_of_quasiFiniteAt`),
-the height condition says that the two heights agree.
+Let `S` be an `R`-algebra and `q` a prime of `S` over `p`, at which `S` is unramified over `R` and
+`S_q` is essentially of finite type over `R`. If `R_p` is a normal domain and `R_p → S_q` is
+injective, then `S` is étale over `R` at `q`. Compare SGA 1, Exposé I, Théorème 9.5 (ii), on
+unramified morphisms to a normal scheme. It shows that the unramified points of a dominant morphism
+of integral schemes, locally of finite type over a normal scheme, are étale, without purity of the
+branch locus. No Noetherian hypothesis is needed.
 
-Over a Noetherian integrally closed domain `R` which is not a field, an integral torsion-free
-algebra of essentially finite type that is unramified at its primes of height one is also
-unramified at its primes of height zero. Height-zero primes are the generic points of `Spec S`;
-each is a generization of a height-one prime, so the hypothesis of purity of the branch locus
-(Stacks, Lemma 58.21.4 (0BMB)), which only constrains codimension-one points, extends to them.
+Two conditions imply injectivity. One is that `R_p` has finite Krull dimension and `q` has height
+at least that of `p`. Since unramifiedness at `q` already forces `ht q ≤ ht p`
+(`Ideal.height_le_height_of_quasiFiniteAt`), this says that the two heights agree. For instance
+`R_p` may be a valuation ring of dimension one, where the condition says that `q` has positive
+height, or a field, where the condition is automatic. The other is that `S_q` has going down over
+`R`, with no bound on the dimension.
+
+Over a domain `R` that has a prime of height one, for instance a Noetherian domain which is not a
+field, an integral torsion-free algebra that is unramified at its primes of height one is also
+unramified at its primes of height zero. Height-zero primes are the generic points of `Spec S`; each
+is a generization of a height-one prime, so the hypothesis of purity of the branch locus (Stacks,
+Lemma 58.21.4 (0BMB)), which only constrains codimension-one points, extends to them.
 
 ## Proof
 
-By the local structure of unramified algebras
-(`Algebra.IsUnramifiedAt.exists_hasStandardEtaleSurjectionOn`), there are `f ∉ q` and a standard
-étale `R`-algebra `A` with a surjection `A → S_f`. Let `Q` be the prime of `A` under `q`. The
-induced map `A_Q → S_q` is surjective. As `A` is étale over `R` and `R_p` is a normal domain,
-`A_Q` is a (normal) domain (Stacks, Lemma 10.163.9 (033C)), and `ht Q ≤ ht p ≤ ht q` because `A`
-is quasi-finite over `R`. A surjection from a domain of finite dimension onto a ring of at least
-the same dimension is injective (`RingHom.injective_iff_ringKrullDim_le_of_surjective`), so
-`S_q ≅ A_Q` is formally étale over `R`.
+By the local structure of unramified local algebras
+(`Algebra.FormallyUnramified.exists_standardEtale_localization_surjective`), there are a standard
+étale `R`-algebra `A` and a prime `Q` of `A` with a surjection `A_Q → S_q`. A surjective
+homomorphism of local rings is local, so `Q` lies over `p`. As `A` is étale over `R` and `R_p` is a
+normal domain, `A_Q` is a (normal) domain (Stacks, Lemma 10.163.9 (033C)). As `R_p → S_q` is
+injective and `A_Q` is a domain that is quasi-finite, hence algebraic, over `R_p`, the map
+`A_Q → S_q` is injective. So `S_q ≅ A_Q` is formally étale over `R`.
+
+If `R_p` has finite Krull dimension and `ht p ≤ ht q`, then `R_p → S_q` is injective because `S_q`
+is quasi-finite over `R_p` and has at least its dimension
+(`Algebra.QuasiFinite.injective_algebraMap_of_ringKrullDim_le`). If `S_q` has going down over `R`,
+then it has going down over the domain `R_p` (`Algebra.HasGoingDown.tower_top_of_comap_injective`),
+so `R_p → S_q` is injective (`Algebra.HasGoingDown.injective_algebraMap`).
 
 ## Main results
 
-* `Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le`: an algebra of finite type over a Noetherian
-  ring, unramified at `q` over `p` with `R_p` a normal domain and `ht p ≤ ht q`, is étale at `q`.
-* `Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown`: an integral algebra of finite type with
-  going down over a Noetherian integrally closed domain is étale wherever it is unramified.
-* `Algebra.IsUnramifiedAt.of_forall_height_eq_one`: over a Noetherian integrally closed domain
-  which is not a field, an integral torsion-free algebra unramified at every prime of height one
-  is unramified at every prime of height at most one.
+* `Algebra.IsEtaleAt.of_isUnramifiedAt_of_injective`: an algebra unramified at `q` over `p`, with
+  `S_q` essentially of finite type, `R_p` a normal domain and `R_p → S_q` injective, is étale at
+  `q`.
+* `Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le`: an algebra unramified at `q` over `p`, with
+  `S_q` essentially of finite type, `R_p` a normal domain of finite dimension and `ht p ≤ ht q`, is
+  étale at `q`.
+* `Algebra.IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown`: an algebra unramified at `q` over `p`,
+  with `S_q` essentially of finite type and with going down, and `R_p` a normal domain, is étale at
+  `q`.
+* `Algebra.IsUnramifiedAt.of_forall_height_eq_one`: over a domain with a prime of height one, an
+  integral torsion-free algebra unramified at every prime of height one is unramified at every
+  prime of height at most one.
 
 ## References
 
@@ -68,96 +85,113 @@ the same dimension is injective (`RingHom.injective_iff_ringKrullDim_le_of_surje
 
 public section
 
-open IsLocalRing
+open IsLocalRing KaehlerDifferential
 
 namespace Algebra
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
-/-- **Unramified algebras over a normal base of the same dimension are étale** (compare SGA 1,
-Exposé I, Théorème 9.5 (ii)). Let `S` be a finite type algebra over a Noetherian ring `R`,
-unramified at a prime `q` over `p`. If `R_p` is a normal domain and `ht p ≤ ht q`, then `S` is
-étale over `R` at `q`. -/
-theorem IsEtaleAt.of_isUnramifiedAt_of_height_le [IsNoetherianRing R] [FiniteType R S]
-    (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime] [q.LiesOver p] [IsUnramifiedAt R q]
+/-- **Unramified algebras over a normal base are étale where the base injects** (compare SGA 1,
+Exposé I, Théorème 9.5 (ii)). Let `S` be an `R`-algebra unramified at a prime `q` over `p`, with
+`S_q` essentially of finite type over `R`. If `R_p` is a normal domain and `R_p → S_q` is injective,
+then `S` is étale over `R` at `q`. -/
+theorem IsEtaleAt.of_isUnramifiedAt_of_injective (p : Ideal R) [p.IsPrime] (q : Ideal S)
+    [q.IsPrime] [q.LiesOver p] [EssFiniteType R (Localization.AtPrime q)] [IsUnramifiedAt R q]
     [IsDomain (Localization.AtPrime p)] [IsIntegrallyClosed (Localization.AtPrime p)]
-    (h : p.height ≤ q.height) : IsEtaleAt R q := by
-  obtain ⟨f, hfq, P, φ, hφ⟩ := IsUnramifiedAt.exists_hasStandardEtaleSurjectionOn (R := R) q
+    (h : Function.Injective (Localization.localRingHom p q (algebraMap R S) (q.over_def p))) :
+    IsEtaleAt R q := by
   let T := Localization.AtPrime q
-  -- The composite `ψ : P.Ring → S_f → S_q`, which hits every element of `S`.
-  have hf (y : Submonoid.powers f) : IsUnit (IsScalarTower.toAlgHom R S T y) := by
-    obtain ⟨_, n, rfl⟩ := y
-    exact IsLocalization.map_units T (⟨f ^ n, q.primeCompl.pow_mem hfq n⟩ : q.primeCompl)
-  let ψ : P.Ring →ₐ[R] T := (IsLocalization.liftAlgHom hf).comp φ
-  have hψ (s : S) : ∃ a, ψ a = algebraMap S T s := by
-    obtain ⟨a, ha⟩ := hφ (algebraMap S _ s)
-    exact ⟨a, by simp [ψ, ha, IsLocalization.lift_eq]⟩
-  -- The prime `Q` of `P.Ring` under the maximal ideal of `S_q` lies over `p`.
-  let Q := (maximalIdeal T).comap (ψ : P.Ring →+* T)
-  have : (maximalIdeal T).LiesOver p := .trans _ q p
-  have : Q.LiesOver p := inferInstance
-  obtain rfl := Q.over_def p
+  obtain ⟨P, Q, _, θ, hsurj⟩ :=
+    FormallyUnramified.exists_standardEtale_localization_surjective R T
   let D := Localization.AtPrime Q
-  have hunit (y : Q.primeCompl) : IsUnit (ψ y) :=
-    notMem_maximalIdeal.mp (Ideal.mem_comap.not.mp (Ideal.mem_primeCompl_iff.mp y.property))
-  let θ : D →ₐ[R] T := IsLocalization.liftAlgHom hunit
-  have hsurj : Function.Surjective θ := by
-    intro z
-    obtain ⟨⟨s, t⟩, rfl⟩ := IsLocalization.mk'_surjective q.primeCompl z
-    obtain ⟨a, ha⟩ := hψ s
-    obtain ⟨b, hb⟩ := hψ t
-    have hbQ : b ∈ Q.primeCompl := by
-      rw [Ideal.mem_primeCompl_iff, Ideal.mem_comap, RingHom.coe_coe, hb]
-      exact notMem_maximalIdeal.mpr (IsLocalization.map_units T t)
-    refine ⟨IsLocalization.mk' D a ⟨b, hbQ⟩, ?_⟩
-    simp only [θ, IsLocalization.coe_liftAlgHom]
-    rw [IsLocalization.lift_mk'_spec]
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ha, hb]
-    exact (IsLocalization.mk'_spec' T s t).symm
-  -- `A_Q` is a Noetherian local domain of dimension at most that of `S_q`, so `θ` is injective.
+  algebraize [θ.toRingHom]
+  have hθ : ⇑(algebraMap D T) = θ := funext θ.algebraMap_toAlgebra_apply
+  have : IsScalarTower R D T := .of_algebraMap_eq fun r ↦ by rw [hθ, θ.commutes]
+  -- The surjective map `θ : A_Q → S_q` is local, so `Q` lies over `p`, and `A_Q` is a domain.
+  have : IsLocalHom (algebraMap D T) := .of_surjective _ (by rwa [hθ])
+  have : (maximalIdeal T).LiesOver p := .trans _ q p
+  have : (maximalIdeal D).LiesOver p := .tower_bot (maximalIdeal T) (maximalIdeal D) p
+  have : Q.LiesOver p := .tower_bot (maximalIdeal D) Q p
+  obtain rfl := Q.over_def p
   have := TauCeti.Algebra.Etale.isDomain_localization_atPrime_of_localization_under R Q
-  have := FiniteType.isNoetherianRing R P.Ring
-  have hD : ringKrullDim D ≤ ringKrullDim T := by
-    rw [IsLocalization.AtPrime.ringKrullDim_eq_height Q D,
-      IsLocalization.AtPrime.ringKrullDim_eq_height q T]
-    exact_mod_cast (Ideal.height_le_height_of_quasiFiniteAt (Q.under R) Q).trans h
-  have hinj : Function.Injective θ :=
-    (θ.toRingHom.injective_iff_ringKrullDim_le_of_surjective hsurj).2 hD
+  let := Localization.AtPrime.algebraOfLiesOver (Q.under R) Q
+  let := Localization.AtPrime.algebraOfLiesOver (Q.under R) q
+  let Rp := Localization.AtPrime (Q.under R)
+  have : IsScalarTower Rp D T :=
+    IsLocalization.isScalarTower_of_isScalarTower (Q.under R).primeCompl Rp D T
+  -- `A_Q` is a quasi-finite domain over `R_p`, hence algebraic, so `θ` is injective as `R_p → S_q`
+  -- is.
+  have : QuasiFinite Rp D := .of_restrictScalars R Rp D
+  have hinj : Function.Injective θ := by
+    rw [← Localization.AtPrime.algebraMap_eq] at h
+    rw [← hθ]
+    exact Algebra.IsAlgebraic.injective_tower_top (R := Rp) D h
   exact FormallyEtale.of_equiv (AlgEquiv.ofBijective θ ⟨hinj, hsurj⟩)
 
-/-- Let `S` be a finite type, integral algebra with going down over a Noetherian integrally closed
-domain `R`. If `S` is unramified over `R` at a prime `q`, then `S` is étale over `R` at `q`: going
-down makes the height of `q` equal to that of the prime below it. -/
-theorem IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown [IsNoetherianRing R] [IsDomain R]
-    [IsIntegrallyClosed R] [FiniteType R S] [Algebra.IsIntegral R S] [HasGoingDown R S]
-    (q : Ideal S) [q.IsPrime] [IsUnramifiedAt R q] : IsEtaleAt R q := by
-  have : IsIntegrallyClosed (Localization.AtPrime (q.under R)) :=
-    isIntegrallyClosed_of_isLocalization _ _ (q.under R).primeCompl_le_nonZeroDivisors
-  exact IsEtaleAt.of_isUnramifiedAt_of_height_le (q.under R) q
-    (q.height_eq_height_under_of_isIntegral_of_hasGoingDown (R := R)).ge
+/-- **Unramified algebras over a normal base of the same dimension are étale.** Let `S` be an
+`R`-algebra unramified at a prime `q` over `p`, with `S_q` essentially of finite type over `R`. If
+`R_p` is a normal domain of finite Krull dimension and `ht p ≤ ht q`, then `S` is étale over `R` at
+`q`. -/
+theorem IsEtaleAt.of_isUnramifiedAt_of_height_le (p : Ideal R) [p.IsPrime] (q : Ideal S)
+    [q.IsPrime] [q.LiesOver p] [EssFiniteType R (Localization.AtPrime q)] [IsUnramifiedAt R q]
+    [IsDomain (Localization.AtPrime p)] [IsIntegrallyClosed (Localization.AtPrime p)]
+    [FiniteRingKrullDim (Localization.AtPrime p)] (h : p.height ≤ q.height) : IsEtaleAt R q := by
+  let Rp := Localization.AtPrime p
+  let T := Localization.AtPrime q
+  let := Localization.AtPrime.algebraOfLiesOver p q
+  have : EssFiniteType Rp T := .of_comp R Rp T
+  have hdim : ringKrullDim Rp ≤ ringKrullDim T := by
+    rw [IsLocalization.AtPrime.ringKrullDim_eq_height p Rp,
+      IsLocalization.AtPrime.ringKrullDim_eq_height q T]
+    exact mod_cast h
+  refine .of_isUnramifiedAt_of_injective p q ?_
+  rw [← Localization.AtPrime.algebraMap_eq]
+  exact QuasiFinite.injective_algebraMap_of_ringKrullDim_le hdim
 
-/-- Let `S` be an integral, torsion-free algebra of essentially finite type over a Noetherian
-integrally closed domain `R` which is not a field. If `S` is unramified over `R` at every prime of
-height one, then it is unramified over `R` at every prime of height at most one. -/
-theorem IsUnramifiedAt.of_forall_height_eq_one [IsDomain R] [IsIntegrallyClosed R]
-    [IsNoetherianRing R] [Algebra.IsIntegral R S] [Module.IsTorsionFree R S] [EssFiniteType R S]
-    (hR : ¬IsField R) (h : ∀ (Q : Ideal S) [Q.IsPrime], Q.height = 1 → IsUnramifiedAt R Q)
+/-- **Unramified algebras with going down over a normal base are étale.** Let `S` be an `R`-algebra
+unramified at a prime `q` over `p`, such that `S_q` is essentially of finite type over `R` and
+satisfies going down over `R`, for instance because `S` does. If `R_p` is a normal domain, then `S`
+is étale over `R` at `q`. Unlike in `Algebra.IsEtaleAt.of_isUnramifiedAt_of_height_le`, the
+dimension of `R_p` may be infinite. -/
+theorem IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown (p : Ideal R) [p.IsPrime] (q : Ideal S)
+    [q.IsPrime] [q.LiesOver p] [HasGoingDown R (Localization.AtPrime q)]
+    [EssFiniteType R (Localization.AtPrime q)] [IsUnramifiedAt R q]
+    [IsDomain (Localization.AtPrime p)] [IsIntegrallyClosed (Localization.AtPrime p)] :
+    IsEtaleAt R q := by
+  let := Localization.AtPrime.algebraOfLiesOver p q
+  have : HasGoingDown (Localization.AtPrime p) (Localization.AtPrime q) :=
+    .tower_top_of_comap_injective (PrimeSpectrum.localization_comap_injective _ p.primeCompl)
+  refine .of_isUnramifiedAt_of_injective p q ?_
+  rw [← Localization.AtPrime.algebraMap_eq]
+  exact HasGoingDown.injective_algebraMap _ _
+
+/-- Let `S` be an integral, torsion-free algebra over a domain `R` that has a prime of height one,
+such as a Noetherian domain which is not a field
+(`Ideal.exists_isPrime_height_eq_one_of_not_isField`). If `S` is unramified over `R` at every prime
+of height one, then it is unramified over `R` at every prime of height at most one. -/
+theorem IsUnramifiedAt.of_forall_height_eq_one [IsDomain R] [Algebra.IsIntegral R S]
+    [Module.IsTorsionFree R S] (hR : ∃ p : Ideal R, p.IsPrime ∧ p.height = 1)
+    (h : ∀ (Q : Ideal S) [Q.IsPrime], Q.height = 1 → IsUnramifiedAt R Q)
     (q : Ideal S) [q.IsPrime] (hq : q.height ≤ 1) : IsUnramifiedAt R q := by
   rcases hq.lt_or_eq with hq | hq
   swap
   · exact h q hq
-  -- `q` has height zero, so by going down it lies over the zero ideal of `R`.
-  have hq0 : q.under R = ⊥ := by
-    rw [← Ideal.height_eq_zero_iff_eq_bot, ← q.height_eq_height_under_of_isIntegral_of_hasGoingDown]
-    exact Order.lt_one_iff.mp hq
-  obtain ⟨p, _, hp1⟩ := Ideal.exists_isPrime_height_eq_one_of_not_isField hR
-  -- By going up, `q` lies below a prime `Q` over `p`, which has height one by going down. The
-  -- unramified locus is open, hence stable under generization, so it contains `q`.
+  -- `q` is a minimal prime, so it lies over the zero ideal of `R`.
+  have hq0 : q.under R = ⊥ := Ideal.under_eq_bot_of_mem_minimalPrimes_of_isTorsionFree
+    (Ideal.height_eq_zero_iff.mp (Order.lt_one_iff.mp hq))
+  obtain ⟨p, _, hp1⟩ := hR
+  -- By going up, `q` lies strictly below a prime `Q` over `p`, which has height one.
   obtain ⟨Q, hqQ, hQ, hQp⟩ :=
     Ideal.exists_ideal_over_prime_of_isIntegral_of_isPrime p q (hq0 ▸ bot_le)
-  have hQ1 : Q.height = 1 := by
-    rw [Q.height_eq_height_under_of_isIntegral_of_hasGoingDown (R := R), hQp, hp1]
-  exact (isOpen_unramifiedLocus (R := R) (A := S)).stableUnderGeneralization
-    ((PrimeSpectrum.le_iff_specializes ⟨q, ‹_›⟩ ⟨Q, hQ⟩).mp hqQ) (h Q hQ1)
+  have hlt : q < Q := hqQ.lt_of_ne fun hqQ ↦ by
+    simp [← hQp, ← hqQ, hq0] at hp1
+  have hQ1 : Q.height = 1 := le_antisymm (hp1 ▸ hQp ▸ Q.height_le_height_under_of_isIntegral)
+    (le_add_self.trans (Ideal.height_add_one_le_of_lt_of_isPrime hlt))
+  -- The unramified locus is stable under generization, as the complement of a support.
+  have hloc (P : PrimeSpectrum S) :
+      IsUnramifiedAt R P.asIdeal ↔ P ∉ Module.support S Ω[S⁄R] := by
+    rw [← Set.mem_compl_iff, ← unramifiedLocus_eq_compl_support, unramifiedLocus, Set.mem_ofPred_eq]
+  exact (hloc ⟨q, ‹_›⟩).mpr fun hsupp ↦
+    (hloc ⟨Q, hQ⟩).mp (h Q hQ1) (Module.mem_support_mono hqQ hsupp)
 
 end Algebra

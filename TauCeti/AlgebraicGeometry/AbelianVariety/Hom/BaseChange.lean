@@ -160,6 +160,22 @@ lemma isPullback_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Alg
     simpa only [Over.eqToHom_left, eqToIso.hom, Over.pullback_obj_hom] using
       Over.w (eqToHom (baseChange_toOver A L))
 
+/-- The base-change projection of an abelian variety is flat. -/
+instance flat_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    Flat (A.baseChangeπ L) :=
+  MorphismProperty.of_isPullback (P := @Flat) (A.isPullback_baseChangeπ L).flip inferInstance
+
+/-- The base-change projection of an abelian variety is surjective. -/
+instance surjective_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    Surjective (A.baseChangeπ L) :=
+  MorphismProperty.of_isPullback (P := @Surjective) (A.isPullback_baseChangeπ L).flip inferInstance
+
+/-- The base-change projection of an abelian variety is affine. -/
+instance isAffineHom_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    IsAffineHom (A.baseChangeπ L) :=
+  MorphismProperty.of_isPullback (P := @IsAffineHom) (A.isPullback_baseChangeπ L).flip
+    (isAffineHom_of_isAffine _)
+
 section FieldMap
 
 variable {L M N : Type u} [Field L] [Algebra K L] [Field M] [Algebra K M]

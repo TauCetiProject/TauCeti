@@ -75,6 +75,29 @@ theorem mem_of_supportedOn_of_ne_zero {s : Set I} {M : ModuleCat.{v} R} {k : I}
   by_contra hk
   exact hf ((D.supportedOn_iff s M).mp hM k hk f)
 
+/-- The projected support edges of two module families generate a relation bounded by
+a reflexive transitive relation `r` exactly when both families are supported on the preimages
+of its principal lower sets. The labels need no order and `ρ` need not be injective. -/
+theorem reflTransGen_map_le_iff_supportedOn {Λ : Type*} (F G : I → ModuleCat.{v} R)
+    (ρ : I → Λ) (r : Λ → Λ → Prop) [Std.Refl r] [IsTrans Λ r] :
+    Relation.ReflTransGen (Relation.Map (fun i j ↦
+      (∃ f : D.P i ⟶ F j, f ≠ 0) ∨ ∃ f : D.P i ⟶ G j, f ≠ 0) ρ ρ) ≤ r ↔
+      (∀ j, D.supportedOn {i | r (ρ i) (ρ j)} (F j)) ∧
+      ∀ j, D.supportedOn {i | r (ρ i) (ρ j)} (G j) := by
+  constructor
+  · intro h
+    constructor
+    · exact fun j ↦ (D.supportedOn_iff _ _).mpr fun i hi f ↦
+        Classical.byContradiction fun hf ↦ hi (h _ _ (.single ⟨i, j, .inl ⟨f, hf⟩, rfl, rfl⟩))
+    · exact fun j ↦ (D.supportedOn_iff _ _).mpr fun i hi f ↦
+        Classical.byContradiction fun hf ↦ hi (h _ _ (.single ⟨i, j, .inr ⟨f, hf⟩, rfl, rfl⟩))
+  · rintro ⟨hF, hG⟩
+    refine Relation.reflTransGen_le_of_le ?_
+    rintro _ _ ⟨i, j, h, rfl, rfl⟩
+    rcases h with ⟨f, hf⟩ | ⟨f, hf⟩
+    · exact D.mem_of_supportedOn_of_ne_zero (hF j) f hf
+    · exact D.mem_of_supportedOn_of_ne_zero (hG j) f hf
+
 /-- A module supported on `s` has no nonzero map to an essential extension of
 a simple object with label outside `s`. -/
 theorem hom_eq_zero_of_supportedOn {s : Set I} {M E : ModuleCat.{v} R} {j : I}

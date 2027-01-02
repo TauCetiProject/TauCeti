@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.Topology.Algebra.Module.Orthogonal
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Continuous annihilators and norm closure
@@ -191,14 +192,9 @@ theorem orthogonalBilin_range_topDualPairing_eq_ker_flip {𝕜 E W : Type*} [Non
     (LinearMap.range B.toLinearMap).orthogonalBilin (topDualPairing 𝕜 E) =
       LinearMap.ker B.flip.toLinearMap := by
   ext x
-  rw [Submodule.mem_orthogonalBilin, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.ext_iff]
-  refine ⟨fun h w ↦ ?_, ?_⟩
-  · simpa only [topDualPairing_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.flip_apply,
-      zero_apply] using h _ (LinearMap.mem_range_self B.toLinearMap w)
-  · rintro h _ ⟨w, rfl⟩
-    simpa only [topDualPairing_apply, ContinuousLinearMap.coe_coe, ContinuousLinearMap.flip_apply,
-      zero_apply] using h w
+  simp only [Submodule.mem_orthogonalBilin_range, topDualPairing_apply, LinearMap.mem_ker,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.ext_iff, ContinuousLinearMap.flip_apply,
+    zero_apply]
 
 end ContinuousLinearMap
 

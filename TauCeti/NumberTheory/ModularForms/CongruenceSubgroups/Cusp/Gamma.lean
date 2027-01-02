@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Degree
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Regular
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Regular
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Tower
 import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Cusp
 import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
@@ -148,18 +149,10 @@ image contains `-1`. Otherwise the trace of an element of `Γ(N)` is `2` modulo 
 theorem isRegular_cuspOrbit_Gamma (C : ((Gamma N).map sl2zToPSL2R).CuspOrbit) :
     C.IsRegular ((Gamma N).map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))) := by
   by_cases h2 : N ∣ 2
-  · refine Subgroup.CuspOrbit.isRegular_of_neg_one_mem (Gamma N).map_mk'_map_specialLinearGroupMap
-      (Subgroup.mem_map.mpr ⟨-1, neg_one_mem_Gamma_iff.mpr h2, ?_⟩) C
-    exact Matrix.SpecialLinearGroup.map_neg_one _
-  refine Subgroup.CuspOrbit.isRegular_of_forall_trace_ne_neg_two
-    (Gamma N).map_mk'_map_specialLinearGroupMap (fun g hg htr ↦ h2 ?_) C
-  obtain ⟨γ, hγ, rfl⟩ := Subgroup.mem_map.mp hg
-  have htr' : (γ : Matrix (Fin 2) (Fin 2) ℤ).trace = -2 := by
-    simp only [Matrix.trace_fin_two, Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply,
-      eq_intCast] at htr ⊢
-    exact_mod_cast htr
+  · exact Subgroup.isRegular_cuspOrbit_of_neg_one_mem (neg_one_mem_Gamma_iff.mpr h2) C
+  refine Subgroup.isRegular_cuspOrbit_of_forall_trace_ne_neg_two (fun γ hγ htr ↦ h2 ?_) C
   have h4 := sq_dvd_two_sub_trace_of_mem_Gamma hγ
-  rw [htr', sub_neg_eq_add, ← two_mul, ← sq] at h4
+  rw [htr, sub_neg_eq_add, ← two_mul, ← sq] at h4
   exact Int.natCast_dvd_natCast.mp ((Int.pow_dvd_pow_iff two_ne_zero).mp h4)
 
 /-- **All cusps of `Γ(N)` are regular**: `c_reg = ε∞`. -/

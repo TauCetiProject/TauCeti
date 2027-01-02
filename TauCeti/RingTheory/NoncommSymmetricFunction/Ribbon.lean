@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.NoncommSymmetricFunction.Grading
+public import TauCeti.RingTheory.NoncommSymmetricFunction.Elementary
 import TauCeti.Combinatorics.Enumerative.Composition.Refinement
 
 /-!
@@ -31,6 +31,13 @@ which adds the last part of `α` to the first part of `β`. The coarsenings of `
 (`Composition.sum_boundaries_subset_append`), and the coarsenings of `α ⊙ β` are the `γ ⊙ δ`
 (`Composition.sum_boundaries_subset_nearAppend`); comparing the signs gives the rule.
 
+The two extreme compositions give the two families of generators: `R_(n) = H_n` for `n ≥ 1`, and
+the ribbon function of `(1, …, 1)`, which every composition of `n` is coarser than, is the
+noncommutative elementary symmetric function `E_n`. In degree zero the second equality is
+`R_∅ = E₀ = 1`. For `n ≥ 1` it follows from the product rule: the sum
+`∑_{i < n} (-1)^i R_(1^i) H_(n - i)` telescopes to `(-1)^(n - 1) R_(1^n)`, which is the recursion
+`TauCeti.NoncommSymmetricFunction.esymm_eq_neg_sum` for the `E_n`.
+
 As mathematical background, not formalized here: under the projection of `NSym` onto the
 symmetric functions, `R_α` maps to the skew Schur function of the ribbon diagram of `α`, which is
 where the name comes from. The pairing of `NSym` with the quasisymmetric functions, for which the
@@ -53,8 +60,13 @@ ribbon basis is dual to the fundamental quasisymmetric functions, is in
   nonempty `α` and `β`.
 * `TauCeti.NoncommSymmetricFunction.ribbon_of_composition_zero`,
   `TauCeti.NoncommSymmetricFunction.ribbon_single`,
-  `TauCeti.NoncommSymmetricFunction.ribbon_ones_two`: `R_∅ = 1`, `R_(n) = H_n` and
-  `R_(1,1) = H₁ H₁ - H₂`.
+  `TauCeti.NoncommSymmetricFunction.ribbon_ones`: `R_∅ = 1`, `R_(n) = H_n` and
+  `R_(1, …, 1) = E_n`.
+* `TauCeti.NoncommSymmetricFunction.esymm_eq_sum_hsymmComposition`:
+  `E_n = ∑_α (-1)^(n - ℓ(α)) H_α`, over all compositions `α` of `n`.
+* `TauCeti.NoncommSymmetricFunction.basisRibbon_repr_esymm`,
+  `TauCeti.NoncommSymmetricFunction.basisHsymm_repr_esymm`: the coordinates of `E_n` in the ribbon
+  basis and in the basis `H_α`.
 
 ## References
 
@@ -190,6 +202,14 @@ theorem ribbon_of_composition_zero (α : Composition 0) : ribbon R α = 1 := by
     Nat.sub_self, pow_zero, one_smul, hsymmComposition_def, α.blocks_eq_nil.2 rfl]
   simp
 
+/-- **The ribbon function depends only on the list of parts**: compositions with the same parts
+have the same ribbon function, also when they are given as compositions of different expressions
+for their size. -/
+theorem ribbon_eq_of_blocks_eq {m n : ℕ} {α : Composition m} {β : Composition n}
+    (h : α.blocks = β.blocks) : ribbon R α = ribbon R β :=
+  congrArg (fun x : Σ n, Composition n => ribbon R x.2)
+    (Composition.sigma_eq_iff_blocks_eq (c := ⟨m, α⟩) (c' := ⟨n, β⟩) |>.2 h)
+
 /-- **The product rule of the ribbon functions**: for nonempty compositions `α` and `β`,
 `R_α R_β = R_(α · β) + R_(α ⊙ β)`, with `α · β` the concatenation and `α ⊙ β` the
 near-concatenation, which adds the last part of `α` to the first part of `β`. -/
@@ -218,15 +238,76 @@ theorem ribbon_mul_ribbon {m n : ℕ} (α : Composition m) (β : Composition n) 
     Composition.length_nearAppend _ _ hm hn, ← pow_add, h₁, h₂, h₃, pow_succ, mul_neg_one,
     neg_smul, add_assoc, neg_add_cancel, add_zero]
 
-/-- `R_(1,1) = H₁ H₁ - H₂`, from the product rule `R_(1) R_(1) = R_(1,1) + R_(2)`. -/
-theorem ribbon_ones_two :
-    ribbon R (Composition.ones 2) = hsymm R 1 * hsymm R 1 - hsymm R 2 := by
-  have h := ribbon_mul_ribbon R (Composition.single 1 one_pos) (Composition.single 1 one_pos)
-    one_ne_zero one_ne_zero
-  have happ : (Composition.single 1 one_pos).append (Composition.single 1 one_pos) =
-      Composition.ones 2 := Composition.ext rfl
-  rw [ribbon_single, happ, Composition.single_nearAppend_single, ribbon_single] at h
-  rw [h, add_sub_cancel_right]
+/-- **The case `β = (b)` of the product rule**: if the parts of `α` are those of a nonempty
+composition `β` followed by `b`, then `R_α = R_β H_b - R_(β ⊙ (b))`. -/
+theorem ribbon_eq_ribbon_mul_hsymm_sub {m n : ℕ} {α : Composition m} (β : Composition n)
+    (hn : n ≠ 0) {b : ℕ} (hb : 0 < b) (hα : α.blocks = β.blocks ++ [b]) :
+    ribbon R α =
+      ribbon R β * hsymm R b - ribbon R (β.nearAppend (Composition.single b hb)) := by
+  rw [ribbon_eq_of_blocks_eq R (β := β.append (Composition.single b hb)) (by simp [hα]),
+    ← ribbon_single R hb]
+  exact eq_sub_of_add_eq (ribbon_mul_ribbon R β _ hn hb.ne').symm
+
+/-- The ribbon function of `(1, …, 1, b)`, with `k` parts `1` before the last part `b`, is the
+alternating sum `∑_{i ≤ k} (-1)^(k + i) R_(1^i) H_(k + b - i)`: by the product rule, consecutive
+terms share a ribbon function, with opposite signs. -/
+private theorem ribbon_eq_sum_ribbon_ones_mul_hsymm {k m b : ℕ} {α : Composition m} (hb : 0 < b)
+    (hα : α.blocks = List.replicate k 1 ++ [b]) :
+    ribbon R α = ∑ i ∈ Finset.range (k + 1),
+      (-1) ^ (k + i) * ribbon R (Composition.ones i) * hsymm R (k + b - i) := by
+  induction k generalizing m b with
+  | zero => simp [ribbon_eq_of_blocks_eq R (β := Composition.single b hb) (by simpa using hα)]
+  | succ k ih =>
+    have hones : Composition.ones (k + 1) =
+        (Composition.ones k).append (Composition.single 1 one_pos) :=
+      Composition.ext (by simp [List.replicate_succ'])
+    have hnear : ((Composition.ones (k + 1)).nearAppend (Composition.single b hb)).blocks =
+        List.replicate k 1 ++ [1 + b] := by
+      rw [hones, Composition.append_single_nearAppend_single_blocks _ one_pos hb,
+        Composition.ones_blocks]
+    rw [ribbon_eq_ribbon_mul_hsymm_sub R (Composition.ones (k + 1)) k.succ_ne_zero hb
+        (by simp [hα]),
+      ih (by omega) hnear, Finset.sum_range_succ _ (k + 1), Nat.add_sub_cancel_left,
+      Even.neg_one_pow ⟨k + 1, rfl⟩, one_mul, sub_eq_neg_add, ← Finset.sum_neg_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [add_right_comm k 1 i, pow_succ, add_assoc k 1 b]
+    simp
+
+/-- **The ribbon function of `(1, …, 1)`** is the noncommutative elementary symmetric function:
+`R_(1, …, 1) = E_n`. -/
+@[simp]
+theorem ribbon_ones (n : ℕ) : ribbon R (Composition.ones n) = esymm R n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    obtain _ | k := n
+    · simp
+    rw [ribbon_eq_sum_ribbon_ones_mul_hsymm R (k := k) one_pos (by simp [List.replicate_succ']),
+      esymm_eq_neg_sum R k.succ_ne_zero, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [ih i (Finset.mem_range.1 hi), add_right_comm k 1 i, pow_succ]
+    simp
+
+/-- **The expansion of `E_n` in the basis `H_α`**: `E_n = ∑_α (-1)^(n - ℓ(α)) H_α`, the sum over
+all compositions `α` of `n`. -/
+theorem esymm_eq_sum_hsymmComposition (n : ℕ) :
+    esymm R n = ∑ α : Composition n, (-1 : R) ^ (n - α.length) • hsymmComposition R α := by
+  simp [← ribbon_ones, ribbon_def]
+
+/-- **The ribbon coordinates of `E_n`**: `E_n = R_(1, …, 1)` is the basis vector of index
+`(1, …, 1)`. -/
+@[simp]
+theorem basisRibbon_repr_esymm (n : ℕ) :
+    (basisRibbon R).repr (esymm R n) = Finsupp.single ⟨n, Composition.ones n⟩ 1 := by
+  rw [← ribbon_ones, basisRibbon_repr_ribbon]
+
+/-- **The coordinates of `E_n` in the basis `H_α`**: the coordinate at `H_α` is
+`(-1)^(n - ℓ(α))`, for every composition `α` of `n`. -/
+@[simp]
+theorem basisHsymm_repr_esymm {n : ℕ} (α : Composition n) :
+    (basisHsymm R).repr (esymm R n) ⟨n, α⟩ = (-1) ^ (n - α.length) := by
+  rw [← ribbon_ones, basisHsymm_repr_ribbon]
+  simp
 
 end NoncommSymmetricFunction
 

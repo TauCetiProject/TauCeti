@@ -9,6 +9,9 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.CommGrp_
 public import TauCeti.AlgebraicGeometry.Frobenius.Basic
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
+import Mathlib.CategoryTheory.Monoidal.Cartesian.GrpLimits
+import TauCeti.CategoryTheory.Monoidal.Grp.Basic
 
 /-!
 # The relative Frobenius of a scheme over a base of characteristic `p`
@@ -55,6 +58,12 @@ over `S` to a homomorphism of group schemes `G ⟶ G^{(p)}`
 * `AlgebraicGeometry.Scheme.relativeFrobeniusGrpHom_naturality` and
   `AlgebraicGeometry.Scheme.relativeFrobeniusCommGrpHom_naturality`: every homomorphism of
   (commutative) group schemes commutes with the relative Frobenius.
+* `AlgebraicGeometry.Scheme.relativeFrobeniusGrpHom_eq_zero_iff`: the relative Frobenius of a
+  group scheme `G` is trivial if and only if the absolute Frobenius of `G` factors through the
+  unit section. This property passes to base changes
+  (`AlgebraicGeometry.Scheme.Hom.relativeFrobeniusGrpHom_pullback_eq_zero`), and holds for a
+  subgroup scheme killed by the relative Frobenius of the ambient group scheme
+  (`AlgebraicGeometry.Scheme.relativeFrobeniusGrpHom_eq_zero_of_mono`).
 * `AlgebraicGeometry.Scheme.Hom.isPullback_frobeniusTwistMap`: the Frobenius twist of `X ×_S T`
   over `T` is the base change of the Frobenius twist of `X` along `T ⟶ S`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_relativeFrobenius`: the relative Frobenius of
@@ -72,6 +81,7 @@ over `S` to a homomorphism of group schemes `G ⟶ G^{(p)}`
 public section
 
 open CategoryTheory Limits
+open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
 universe u
 
@@ -237,6 +247,66 @@ theorem relativeFrobeniusGrpHom_naturality {G H : Grp (Over S)} (φ : G ⟶ H) :
     φ ≫ relativeFrobeniusGrpHom S p hS H =
       relativeFrobeniusGrpHom S p hS G ≫ (Over.pullback (S.frobenius p hS)).mapGrp.map φ :=
   Grp.hom_ext _ _ ((relativeFrobeniusNatTrans S p hS).naturality φ.hom.hom)
+
+/-- **When the relative Frobenius is trivial.** The relative Frobenius of a group scheme `G` over
+`S` is the trivial homomorphism if and only if the absolute Frobenius of `G` is unchanged by
+composing it with the trivial endomorphism `G ⟶ S ⟶ G`, that is, if it factors through the unit
+section. -/
+theorem relativeFrobeniusGrpHom_eq_zero_iff (G : Grp (Over S)) :
+    relativeFrobeniusGrpHom S p hS G = 0 ↔
+      (1 : G.X ⟶ G.X).left ≫ G.X.left.frobenius p (natCast_eq_zero_of_hom G.X.hom hS) =
+        G.X.left.frobenius p (natCast_eq_zero_of_hom G.X.hom hS) := by
+  have h0 : ((0 : G ⟶ G) ≫ relativeFrobeniusGrpHom S p hS G).hom.hom.left =
+      (1 : G.X ⟶ G.X).left ≫ G.X.hom.relativeFrobenius p hS := by
+    rw [Grp.comp_hom_hom, Over.comp_left, relativeFrobeniusGrpHom_hom_hom_left]
+    have h1 : (0 : G ⟶ G).hom.hom = 1 := by simp [CategoryTheory.Hom.one_def]
+    -- the target of the relative Frobenius is `pullback G.X.hom (S.frobenius p hS)`, by unfolding
+    -- `mapGrp` and `Over.pullback`
+    exact congrArg (fun k : G.X ⟶ G.X ↦ k.left ≫ G.X.hom.relativeFrobenius p hS) h1
+  have hz : (0 : G ⟶ G) ≫ relativeFrobeniusGrpHom S p hS G = 0 := zero_comp
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [hz, ← h, relativeFrobeniusGrpHom_hom_hom_left] at h0
+    rw [← Hom.relativeFrobenius_fst, ← Category.assoc, ← h0]
+  · rw [← hz]
+    ext : 3
+    rw [h0, relativeFrobeniusGrpHom_hom_hom_left]
+    apply pullback.hom_ext
+    · rw [Category.assoc, Hom.relativeFrobenius_fst, h]
+    · rw [Category.assoc, Hom.relativeFrobenius_snd, Over.w]
+
+variable {S p hS} in
+/-- If the relative Frobenius of a group scheme `G` over `S` is trivial, then so is that of every
+base change of `G`. -/
+theorem Hom.relativeFrobeniusGrpHom_pullback_eq_zero {T : Scheme.{u}} (f : T ⟶ S)
+    {G : Grp (Over S)} (h : relativeFrobeniusGrpHom S p hS G = 0) :
+    relativeFrobeniusGrpHom T p (natCast_eq_zero_of_hom f hS) ((Over.pullback f).mapGrp.obj G) =
+      0 := by
+  rw [relativeFrobeniusGrpHom_eq_zero_iff] at h ⊢
+  have hT := natCast_eq_zero_of_hom f hS
+  -- The trivial endomorphism of the base change is the base change of that of `G`.
+  have key : ((Over.pullback f).map (1 : G.X ⟶ G.X)).left ≫
+      (pullback G.X.hom f).frobenius p (natCast_eq_zero_of_hom (pullback.snd _ _) hT) =
+        (pullback G.X.hom f).frobenius p (natCast_eq_zero_of_hom (pullback.snd _ _) hT) := by
+    refine (congrArg (· ≫ _) (Over.pullback_map_left ..)).trans ?_
+    apply pullback.hom_ext
+    · rw [Category.assoc, frobenius_naturality _ (natCast_eq_zero_of_hom G.X.hom hS)
+        (pullback.fst G.X.hom f), pullback.lift_fst_assoc, Category.assoc, h]
+    · rw [Category.assoc, frobenius_naturality _ hT (pullback.snd G.X.hom f),
+        pullback.lift_snd_assoc]
+  rw [Functor.map_one] at key
+  -- the base change `(Over.pullback f).mapGrp.obj G` is `pullback.snd G.X.hom f` over `T`
+  exact key
+
+variable {S p hS} in
+/-- If `i : H ⟶ G` is a monomorphism of group schemes over `S` and the relative Frobenius of `G`
+is trivial on `H`, then the relative Frobenius of `H` is trivial. -/
+theorem relativeFrobeniusGrpHom_eq_zero_of_mono {G H : Grp (Over S)} (i : H ⟶ G) [Mono i]
+    (h : i ≫ relativeFrobeniusGrpHom S p hS G = 0) : relativeFrobeniusGrpHom S p hS H = 0 := by
+  have : Mono i.hom.hom := inferInstanceAs (Mono ((Grp.forget _).map i))
+  have : Mono ((Over.pullback (S.frobenius p hS)).mapGrp.map i).hom.hom :=
+    inferInstanceAs (Mono ((Over.pullback (S.frobenius p hS)).map i.hom.hom))
+  rw [← cancel_mono ((Over.pullback (S.frobenius p hS)).mapGrp.map i),
+    ← relativeFrobeniusGrpHom_naturality, h, zero_comp]
 
 /-- The relative Frobenius of a commutative group scheme `G` over `S`, as a homomorphism of
 commutative group schemes `G ⟶ G^{(p)}`. -/

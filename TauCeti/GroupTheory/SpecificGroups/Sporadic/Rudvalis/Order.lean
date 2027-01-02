@@ -37,11 +37,8 @@ evaluation, are its input.
 
 So the model has at most `4060 * 1755 * 1024 * 20 = 145926144000` elements.
 
-The proof follows the plan of the order theorem `TauCeti.Sporadic.card_He` for the Held model,
-in `TauCeti/GroupTheory/SpecificGroups/Sporadic/Held/Order.lean`: a graph that the generators
-preserve, bounds for the basic orbits from sets that the members of the stabilizer chain preserve,
-and the order formula along a base. The lists of neighbours kept there are replaced here by bit
-masks, because a point has `1755` neighbours.
+The order theorem `TauCeti.Sporadic.card_He` for the Held model, in
+`TauCeti/GroupTheory/SpecificGroups/Sporadic/Held/Order.lean`, has a proof of the same form.
 
 The base points and the twenty points were found by a computer search. They are private
 computation data: only the kernel-checked facts about them enter the proofs, so nothing depends
@@ -58,9 +55,10 @@ that the network sends the bit of every point to the bit of its image and the ro
 to the row of its image, and the kernel checks this for each of the `4060` points.
 
 The rows are not stored. They are computed from the row of the point `0` by the walk
-`TauCeti.bitRowWalk` through the points, which applies one of the two networks at each step;
-`walkTable` and `posTable` describe the walk. No property of the walk is proved either: the
-invariance check is run on the rows it produces, whatever they are.
+`TauCeti.bitRowWalk` through the points, which applies one of the two networks at each forward
+step; a step `0` goes back to the previous point of the path, whose row is still at hand, and
+applies none. The tables `walkTable` and `posTable` describe the walk. No property of the walk is
+proved either: the invariance check is run on the rows it produces, whatever they are.
 
 The numbers of neighbours are counted modulo `64`, which is enough to tell the cells apart. The
 checks form one declaration, because the kernel computes the rows again for each declaration

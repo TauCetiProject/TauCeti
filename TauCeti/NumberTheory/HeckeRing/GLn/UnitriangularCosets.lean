@@ -27,6 +27,8 @@ image of a unit of `R` for `k ≠ 0`.
 
 * `HeckeRing.GLn.eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL`: the coset `ϖ ^ a * u * GL_m(R)`
   determines the exponents `a`.
+* `HeckeRing.GLn.eq_of_mul_diagonal_zpow_mul_eq`: the exponents `a` of a matrix `u * ϖ ^ a * k` with
+  `k` in `GL_m(R)` are unique.
 * `HeckeRing.GLn.finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero`: a right `GL_m(R)`-invariant
   function supported on finitely many cosets is nonzero somewhere on `ϖ ^ a N(K)` for only finitely
   many `a`.
@@ -93,6 +95,23 @@ theorem eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL [LinearOrder m] (hϖ : ¬Is
   have hba := hnonneg (c := a i - b i) (UpperTriangularGroup.diag ⟨g, hgtri⟩ i)⁻¹
     (by rw [map_inv, hdiag, ← _root_.zpow_neg, neg_sub])
   omega
+
+/-- **Uniqueness of the exponents in the Iwasawa decomposition.** Suppose that `R` embeds in `K`,
+and let `ϖ` be a non-unit of `R` which becomes a unit in `K`. The exponents `a` are determined by
+the matrix `u * ϖ ^ a * k` with `u` upper unitriangular and `k` in `GL_m(R)`. -/
+theorem eq_of_mul_diagonal_zpow_mul_eq [LinearOrder m] (hϖ : ¬IsUnit ϖ)
+    (hπ : algebraMap R K ϖ = π) {a b : m → ℤ} {u u' k k' : GL m K}
+    (hu : u ∈ upperUnitriangularGroup m K) (hu' : u' ∈ upperUnitriangularGroup m K)
+    (hk : k ∈ integralGL R K m) (hk' : k' ∈ integralGL R K m)
+    (h : u * GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k =
+      u' * GeneralLinearGroup.diagonal (fun i ↦ π ^ b i) * k') : a = b := by
+  have hconj (c : m → ℤ) {w : GL m K} (hw : w ∈ upperUnitriangularGroup m K) :=
+    (Subgroup.mem_normalizer_iff''.1
+      (UpperUnitriangularGroup.diagGL_mem_normalizer fun i ↦ π ^ c i) w).1 hw
+  refine eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ hπ (hconj a hu) (hconj b hu') ?_
+  convert mul_mem hk (inv_mem hk') using 1
+  rw [mul_assoc _ u, mul_assoc _ u', mul_inv_cancel_left, mul_inv_cancel_left,
+    inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, h]
 
 /-- Let `f` be a function on `GL_m(K)` which is right invariant under the image of `GL_m(R)` and
 supported on finitely many cosets. For only finitely many exponents `a` is `f` nonzero somewhere on

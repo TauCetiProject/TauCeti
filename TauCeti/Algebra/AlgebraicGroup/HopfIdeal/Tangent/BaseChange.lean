@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
+public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
 import TauCeti.Algebra.TrivSqZeroExt.SymmetricBimodule
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
@@ -53,6 +54,9 @@ extension of scalars of one submodule of the Lie algebra of `Spec H`.
 * `CommHopfAlgCat.cotangentDualBaseChangeEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff`: the Lie
   algebra of `J_K` is the extension of scalars of that of `J`, if the cotangent space of the
   subgroup is projective. No condition on `k → K` is needed.
+* `TauCeti.CommHopfAlgCat.tangentBaseChangeScalarLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff`
+  : the same statement for Lie algebras of derivations, with the Lie subalgebra
+  `LieSubalgebra.baseChange`.
 * `TauCeti.HopfIdeal.projective_cotangentSpace_quotient_of_forall_mem_iff`: conversely, a closed
   subgroup whose coefficient-valued tangent vectors are the extension of scalars of a submodule of
   the Lie algebra has projective cotangent space.
@@ -309,5 +313,26 @@ theorem cotangentDualBaseChangeEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff
   rw [Derivation.cotangentLinearEquiv_cotangentDualBaseChangeEquiv,
     tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff,
     HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff]
+
+/-- **The Lie algebra of a base-changed closed subgroup is the extension of scalars of its Lie
+algebra**, for Lie algebras of derivations: `Derivation.tangentBaseChangeScalarLieEquiv` identifies
+the Lie algebra of `J_K` with the extension of scalars of that of `J`, if the cotangent space of the
+subgroup is projective. -/
+theorem tangentBaseChangeScalarLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff
+    (J : HopfIdeal k H) [Module.Projective k (Bialgebra.CotangentSpace k (H ⧸ J.toIdeal))]
+    (x : K ⊗[k] Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+    Derivation.tangentBaseChangeScalarLieEquiv k K H x ∈
+        (baseChangeHopfIdeal (K := K) J).lieSubalgebra (B := K) ↔
+      x ∈ (J.lieSubalgebra (B := k)).baseChange K := by
+  -- Transport the statement for `K`-valued tangent vectors along cotangent duality.
+  let c := Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)
+  obtain ⟨y, rfl⟩ := (c.baseChange k K _ _).surjective x
+  have hJ := Submodule.baseChange_map (A := K) c.toLinearMap
+    ((J.lieSubalgebra (B := k)).toSubmodule.comap c.toLinearMap)
+  rw [Submodule.map_comap_eq_of_surjective c.surjective, ← LinearEquiv.coe_baseChange] at hJ
+  rw [Derivation.tangentBaseChangeScalarLieEquiv_baseChange_cotangentLinearEquiv,
+    tangentBaseChangeLieEquiv_mem_lieSubalgebra_baseChangeHopfIdeal_iff,
+    HopfIdeal.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff, LieSubalgebra.mem_baseChange_iff,
+    hJ, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
 
 end TauCeti.CommHopfAlgCat

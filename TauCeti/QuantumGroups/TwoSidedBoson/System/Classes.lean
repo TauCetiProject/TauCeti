@@ -20,6 +20,10 @@ are linearly independent, so that they form a basis of `L_β / 𝔪 L_β`, and t
 partial inverses of each other on them: `Fᵢ` is injective on the classes, `Eᵢ` inverts it on its
 image, and `Eᵢ` sends the other classes to zero. All statements are about representatives in `L_β`.
 
+The sum of all `L_β` is `TauCeti.wordLattice`. Since the homogeneous parts of a `BosonSystem` are
+independent, classes of different degrees are different modulo `𝔪` times this sum, and a class
+contains exactly one of the chosen words `TauCeti.BosonSystem.classRep`.
+
 ## Main results
 
 * `TauCeti.BosonSystem.coeff_mem_of_sum_mem`: distinct classes are linearly independent modulo `𝔪`.
@@ -28,6 +32,10 @@ image, and `Eᵢ` sends the other classes to zero. All statements are about repr
 * `TauCeti.BosonSystem.notMem_smul_lattice_of_mem_classes`: no class is zero modulo `𝔪`.
 * `TauCeti.BosonSystem.E_sub_mem_iff_F_sub_mem`: `Eᵢ y ≡ x` if and only if `Fᵢ x ≡ y`.
 * `TauCeti.BosonSystem.eq_zero_of_forall_E_mem`: only the class of `u` is killed by all `Eᵢ`.
+* `TauCeti.BosonSystem.IsWord.eq_u_iff`: `u` is the only word that every `Eᵢ` maps to zero modulo
+  `𝔪`.
+* `TauCeti.BosonSystem.existsUnique_sub_classRep_mem`: every member of a class is congruent to
+  exactly one chosen word.
 
 ## References
 
@@ -178,6 +186,75 @@ theorem eq_zero_of_forall_E_mem (hu : S.u ≠ 0) {β : I →₀ ℕ} {x : V} (hx
   have h2 := E_sub_mem_of_sub_F_mem hpA i h1
   exact notMem_smul_lattice_of_mem_classes hpA hu hy.mem_contentWordClasses
     (by simpa using sub_mem (h i γ rfl) h2)
+
+/-! ### Classes of different degrees -/
+
+/-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`,
+which acts on `V` through `K`, and let `u ≠ 0`. Then no class is zero modulo `𝔪` times the lattice
+of all words. -/
+theorem notMem_smul_wordLattice_of_mem_classes (hu : S.u ≠ 0) {β : I →₀ ℕ} {x : V}
+    (hx : x ∈ S.classes A β) : x ∉ maximalIdeal A • wordLattice A S.F S.u := fun h =>
+  notMem_smul_lattice_of_mem_classes hpA hu hx
+    ((mem_smul_wordLattice_iff (mem_piece_of_mem_classes hx)).1 h)
+
+/-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`,
+which acts on `V` through `K`, and let `u ≠ 0`. If a member of a class of degree `β` is congruent to
+a vector of degree `γ`, modulo `𝔪` times the lattice of all words, then `β = γ`. -/
+theorem degree_eq_of_sub_mem_smul_wordLattice (hu : S.u ≠ 0) {β γ : I →₀ ℕ} {x y : V}
+    (hx : x ∈ S.classes A β) (hy : y ∈ S.piece γ)
+    (h : x - y ∈ maximalIdeal A • wordLattice A S.F S.u) : β = γ := by
+  by_contra hne
+  exact notMem_smul_lattice_of_mem_classes hpA hu hx <|
+    mem_smul_lattice_of_sub_mem (mem_piece_of_mem_classes hx)
+      (Submodule.mem_iSup_of_mem γ (Submodule.mem_iSup_of_mem (Ne.symm hne) hy)) h
+
+/-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`,
+which acts on `V` through `K`, and let `u ≠ 0`. Then two chosen words, of any degrees, that are
+congruent modulo `𝔪` times the lattice of all words have the same index. -/
+theorem eq_of_classRep_sub_mem_smul_wordLattice (hu : S.u ≠ 0) {m n : Σ β, S.ClassIndex A β}
+    (h : S.classRep A m - S.classRep A n ∈ maximalIdeal A • wordLattice A S.F S.u) : m = n := by
+  have hw (n : Σ β, S.ClassIndex A β) : S.classRep A n ∈ S.piece n.1 :=
+    IsWord.mem_piece (isOperatorWord_contentWordClassRep n)
+  obtain ⟨β, b⟩ := m
+  obtain ⟨γ, c⟩ := n
+  obtain rfl : β = γ := degree_eq_of_sub_mem_smul_wordLattice hpA hu
+    (contentWordClassRep_mem_contentWordClasses ⟨β, b⟩) (hw ⟨γ, c⟩) h
+  rw [eq_of_contentWordClassRep_sub_mem
+    ((mem_smul_wordLattice_iff (sub_mem (hw ⟨β, b⟩) (hw ⟨β, c⟩))).1 h)]
+
+/-- **Every class contains exactly one chosen word.** Let every parameter be the image of an element
+of the maximal ideal `𝔪` of the local ring `A`, which acts on `V` through `K`, and let `u ≠ 0`. Then
+a vector congruent to a word modulo `𝔪` is congruent to exactly one chosen word. -/
+theorem existsUnique_sub_classRep_mem (hu : S.u ≠ 0) {β : I →₀ ℕ} {x : V}
+    (hx : x ∈ S.classes A β) :
+    ∃! n, x - S.classRep A n ∈ maximalIdeal A • wordLattice A S.F S.u := by
+  obtain ⟨b, hb⟩ := exists_sub_contentWordClassRep_mem hx
+  have h : x - S.classRep A ⟨β, b⟩ ∈ maximalIdeal A • wordLattice A S.F S.u :=
+    Submodule.smul_mono le_rfl (contentWordLattice_le_wordLattice β) hb
+  exact ⟨⟨β, b⟩, h, fun n hn => eq_of_classRep_sub_mem_smul_wordLattice hpA hu (by
+    simpa using sub_mem h hn)⟩
+
+/-- **The vector `u` is the only word killed by every `Eᵢ`.** Let every parameter be the image of an
+element of the maximal ideal `𝔪` of the local ring `A`, which acts on `V` through `K`. Then a word
+in the operators `Fᵢ` is `u` if and only if every `Eᵢ` maps it to zero modulo `𝔪`. -/
+theorem IsWord.eq_u_iff {β : I →₀ ℕ} {x : V} (hx : S.IsWord β x) :
+    x = S.u ↔ ∀ i, S.E i x ∈ maximalIdeal A • wordLattice A S.F S.u := by
+  constructor
+  · rintro rfl i
+    rw [E_eq_zero_of_apply_eq_zero (β := 0) rfl S.u_mem_piece]
+    exact zero_mem _
+  · intro h
+    rcases eq_or_ne S.u 0 with hu | hu
+    · have h0 := hx.mem_contentWordLattice (A := A)
+      simp only [hu, contentWordLattice_zero_vector, Submodule.mem_bot] at h0
+      rw [h0, hu]
+    have hc : x ∈ S.classes A β := hx.mem_contentWordClasses
+    have h0 : β = 0 := eq_zero_of_forall_E_mem hpA hu hc fun i γ hγ => by
+      subst hγ
+      exact (mem_smul_wordLattice_iff (mem_piece_of_mem_lattice (E_mem_lattice hpA i
+        (mem_contentWordLattice_of_mem_contentWordClasses hc)))).1 (h i)
+    subst h0
+    exact isOperatorWord_zero.1 hx
 
 end BosonSystem
 

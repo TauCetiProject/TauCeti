@@ -23,7 +23,10 @@ flatness or constant-rank hypothesis is needed.
 
 `pullbackExteriorPowerIso_hom_app_id` and `pullbackExteriorPowerIso_hom_app_comp` express
 compatibility with the identity and composition isomorphisms of vector-bundle pullback. These
-allow exterior powers to be used together with successive changes of base.
+allow exterior powers to be used together with successive changes of base, and give the
+compatibility with the comparisons of iterated pullbacks along a factorization
+(`map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfEq`) and around a commutative square
+(`map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfCommSq`).
 
 For an `𝒪_Y`-module `M` whose pullback along `f` is finite locally free, for instance a sheaf that
 is finite locally free over an open, the pullback of `⋀ⁿ M` is finite locally free of rank
@@ -118,6 +121,40 @@ theorem pullbackExteriorPowerIso_hom_app_comp (f : X ⟶ Y) (g : Y ⟶ Z) (n : �
     exteriorPower_map_hom, pullbackComp_inv_app_hom, pullback_map_hom]
   -- The full-subcategory transports are identities, leaving the ambient coherence equation.
   exact pullbackExteriorPowerComparison_comp f g n E.obj
+
+/-- The exterior-power comparisons along `f` and `g` compose to the one along `h = f ≫ g`, through
+the composition comparison `pullbackCompIsoOfEq`. -/
+@[reassoc]
+theorem map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfEq {f : X ⟶ Y} {g : Y ⟶ Z}
+    {h : X ⟶ Z} (w : f ≫ g = h) (n : ℕ) (E : FiniteLocallyFreeSheaf Z) :
+    (pullback f).map ((pullbackExteriorPowerIso g n).hom.app E) ≫
+        (pullbackExteriorPowerIso f n).hom.app ((pullback g).obj E) ≫
+        (exteriorPower X n).map ((pullbackCompIsoOfEq w).hom.app E) =
+      (pullbackCompIsoOfEq w).hom.app ((exteriorPower Z n).obj E) ≫
+        (pullbackExteriorPowerIso h n).hom.app E := by
+  subst w
+  rw [pullbackCompIsoOfEq_rfl, ← cancel_epi ((pullbackComp f g).inv.app _),
+    ← pullbackExteriorPowerIso_hom_app_comp_assoc, ← Functor.map_comp]
+  simp
+
+/-- Around a commutative square, the exterior-power comparisons along the two sides agree, through
+the comparison `pullbackCompIsoOfCommSq` of the iterated pullbacks. -/
+@[reassoc]
+theorem map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfCommSq {W : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} (sq : CommSq t l r b) (n : ℕ)
+    (E : FiniteLocallyFreeSheaf Z) :
+    (pullback t).map ((pullbackExteriorPowerIso r n).hom.app E) ≫
+        (pullbackExteriorPowerIso t n).hom.app ((pullback r).obj E) ≫
+        (exteriorPower X n).map ((pullbackCompIsoOfCommSq sq).hom.app E) =
+      (pullbackCompIsoOfCommSq sq).hom.app ((exteriorPower Z n).obj E) ≫
+        (pullback l).map ((pullbackExteriorPowerIso b n).hom.app E) ≫
+        (pullbackExteriorPowerIso l n).hom.app ((pullback b).obj E) := by
+  have h := map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfEq
+    (rfl : l ≫ b = l ≫ b) n E
+  rw [← Category.assoc, ← cancel_mono ((exteriorPower X n).map
+    ((pullbackCompIsoOfEq (rfl : l ≫ b = l ≫ b)).hom.app E)), Category.assoc, Category.assoc,
+    Category.assoc, Category.assoc, h, ← Functor.map_comp, pullbackCompIsoOfCommSq_eq]
+  simpa using map_pullbackExteriorPowerIso_hom_app_comp_pullbackCompIsoOfEq sq.w n E
 
 /-- If the pullback of an `𝒪_Y`-module `M` along `f : X ⟶ Y` is finite locally free, so is the
 pullback of its `n`-th exterior power, which is `⋀ⁿ (f^* M)`. -/

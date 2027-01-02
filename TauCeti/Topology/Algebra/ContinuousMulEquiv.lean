@@ -64,6 +64,9 @@ equivalences, taking the inverse commutes with forgetting the topologies
 * `ContinuousMulEquiv.uniqueProd`: the second projection `M × N ≃ₜ* N` for a one-point `M` (with
   additive version `ContinuousAddEquiv.uniqueProd`), with its evaluation lemmas `coe_uniqueProd`
   and `uniqueProd_symm_apply`.
+* `ContinuousMulEquiv.piUnique`: evaluation `(∀ i, M i) ≃ₜ* M default` for an index type with a
+  unique element (with additive version `ContinuousAddEquiv.piUnique`), with its evaluation lemmas
+  `piUnique_apply` and `piUnique_symm_apply`.
 * `ContinuousAddEquiv.toMultiplicative`: a topological isomorphism `M ≃ₜ+ N` of additive groups
   as a topological isomorphism `Multiplicative M ≃ₜ* Multiplicative N`, with its evaluation
   lemmas `toMultiplicative_apply` and `toMultiplicative_symm_apply`.
@@ -230,6 +233,29 @@ theorem _root_.ContinuousMulEquiv.uniqueProd_symm_apply (y : N) :
   (rfl)
 
 end UniqueProd
+
+section PiUnique
+
+variable {ι : Type*} [Unique ι] (M : ι → Type*) [∀ i, Mul (M i)] [∀ i, TopologicalSpace (M i)]
+
+/-- A product over an index type with a unique element is topologically isomorphic to its only
+factor, by evaluation. This is `MulEquiv.piUnique` as a `ContinuousMulEquiv`. -/
+@[to_additive /-- A product over an index type with a unique element is topologically isomorphic to
+its only factor, by evaluation. This is `AddEquiv.piUnique` as a `ContinuousAddEquiv`. -/]
+def _root_.ContinuousMulEquiv.piUnique : (∀ i, M i) ≃ₜ* M default :=
+  ContinuousMulEquiv.mk' (Homeomorph.piUnique M) fun _ _ ↦ Pi.mul_apply _ _ _
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.piUnique_apply (x : ∀ i, M i) :
+    ContinuousMulEquiv.piUnique M x = x default :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.piUnique_symm_apply (x : M default) :
+    (ContinuousMulEquiv.piUnique M).symm x = uniqueElim x :=
+  (rfl)
+
+end PiUnique
 
 section ToMultiplicative
 

@@ -51,6 +51,8 @@ almost sure limit `W`.
   surely to a finite limit, for every offspring law.
 * `IsGaltonWatson.measureReal_setOf_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one`, in the
   same namespace: for every real `c`, the event `Z n / c ^ n → 0` has probability `q` or `1`.
+* `MeasureTheory.Measure.IsGaltonWatson.ae_tendsto_div_pow_zero_of_extinctionProb_eq_one`: if
+  `q = 1`, then `Z n / c ^ n → 0` almost surely for every real `c`.
 * `MeasureTheory.Measure.IsGaltonWatson.ae_tendsto_div_pow_zero_of_not_integrable_mul_log`: if
   `E[L log L] = ∞`, then `Z n / m ^ n → 0` almost surely.
 * `MeasureTheory.Measure.IsGaltonWatson.integral_eq_one_of_integrable_mul_log`: if `1 < m < ∞` and
@@ -228,6 +230,20 @@ theorem measureReal_setOf_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one
     (Set.isInherited_setOf_tendsto_generationSize_div_pow_zero c)).imp (fun hq ↦ ?_) fun h1 ↦ ?_
   · rw [hq, ENNReal.toReal_ofReal extinctionProb_nonneg]
   · rw [h1, ENNReal.toReal_one]
+
+/-- If a Galton–Watson process dies out almost surely, then its population is almost surely
+negligible with respect to `c ^ n`, for every real `c`. By
+`MeasureTheory.Measure.extinctionProb_eq_one_iff`, this is the case when the offspring mean is at
+most `1` and the offspring law is not the point mass at `1`. -/
+theorem ae_tendsto_div_pow_zero_of_extinctionProb_eq_one (h : IsGaltonWatson ν Z μ)
+    (hq : ν.extinctionProb = 1) (c : ℝ) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n ↦ (Z n ω : ℝ) / c ^ n) atTop (𝓝 0) := by
+  have hmeas : MeasurableSet {x : ℕ → ℕ | Tendsto (fun n ↦ (x n : ℝ) / c ^ n) atTop (𝓝 0)} :=
+    measurableSet_tendsto _ fun n ↦ by fun_prop
+  have h1 := (isGaltonWatson_coord (ν := ν)
+    ).measureReal_setOf_tendsto_div_pow_zero_eq_extinctionProb_or_eq_one c
+  rw [hq, or_self, measureReal_def, ENNReal.toReal_eq_one_iff] at h1
+  exact (isGaltonWatson_iff.1 h).ae ((mem_ae_iff_prob_eq_one hmeas).2 h1)
 
 /-- If the offspring law has infinite `L log L` moment, then the population of the Galton–Watson
 process is almost surely negligible with respect to `m ^ n`, where `m` is the offspring mean. When

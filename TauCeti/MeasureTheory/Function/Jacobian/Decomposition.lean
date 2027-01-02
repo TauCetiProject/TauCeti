@@ -78,14 +78,8 @@ theorem exists_partition_linear_approximation_of_hasFDerivWithinAt
   refine ⟨fun n ↦ s ∩ t n, A, fun n ↦ hs.inter (htm n),
     fun i j hij ↦ (ht hij).mono inter_subset_right inter_subset_right,
     by simpa only [← inter_iUnion, inter_eq_left] using hcover, hinj', fun n x hx y hy ↦ ?_⟩
-  have hxy : ‖x - y‖ ≤ c (A n) * ‖A n (x - y)‖ := by
-    simpa using (hAc (A n) (hinj' n ⟨x, hx⟩)).le_mul_dist (x - y) 0
-  calc ‖f x - f y - A n (x - y)‖ ≤ r (A n) * ‖x - y‖ := happ n x hx y hy
-    _ ≤ r (A n) * (c (A n) * ‖A n (x - y)‖) := by gcongr
-    _ = δ * ‖A n (x - y)‖ := by
-        have hc0 := (NNReal.coe_pos.2 (hc (A n))).ne'
-        simp only [r, NNReal.coe_div, Real.coe_toNNReal _ hδ.le]
-        field_simp
+  simpa only [Real.coe_toNNReal _ hδ.le] using
+    (happ n).norm_sub_sub_le_mul_norm_map_sub (hAc (A n) (hinj' n ⟨x, hx⟩)) x hx y hy
 
 /-- A measurable set on which the derivative is injective has a countable measurable
 partition into bi-Lipschitz pieces. No global Lipschitz assumption is needed. -/

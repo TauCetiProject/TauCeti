@@ -151,6 +151,11 @@ underlying element. -/
 def homMk {M N : (ofPresheaf.{w'} P).obj (.mk X)} (h : objEquiv X M = objEquiv X N) : M ⟶ N :=
   eqToHom (ULift.ext (Discrete.ext h))
 
+/-- The morphism `homMk h` is the transport along the equality of objects given by `h`. -/
+lemma homMk_eq_eqToHom {M N : (ofPresheaf.{w'} P).obj (.mk X)}
+    (h : objEquiv X M = objEquiv X N) : homMk h = eqToHom ((objEquiv X).injective h) :=
+  rfl
+
 /-- The isomorphism between two objects of a fibre of the discrete pseudofunctor with the same
 underlying element. -/
 def isoMk {M N : (ofPresheaf.{w'} P).obj (.mk X)} (h : objEquiv X M = objEquiv X N) : M ≅ N :=

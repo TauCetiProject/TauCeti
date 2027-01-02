@@ -168,6 +168,26 @@ theorem contMDiff_prodVectorField {n : ℕ∞ω} (hX : ContMDiff I I.tangent n (
     ContMDiff (I.prod J) (I.prod J).tangent n (T% (prodVectorField X Y)) :=
   fun p ↦ contMDiffAt_prodVectorField (hX p.1) (hY p.2)
 
+/-- A product field is `C^n` at a point exactly when each factor is `C^n` at its coordinate. -/
+theorem contMDiffAt_prodVectorField_iff {n : ℕ∞ω} :
+    ContMDiffAt (I.prod J) (I.prod J).tangent n (T% (prodVectorField X Y)) p ↔
+      ContMDiffAt I I.tangent n (T% X) p.1 ∧ ContMDiffAt J J.tangent n (T% Y) p.2 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hx, hy⟩ ↦ contMDiffAt_prodVectorField hx hy⟩
+  have hs := (contMDiff_equivTangentBundleProd (I := I) (M := M) (I' := J) (M' := N)
+    (n := n) _).comp p h
+  exact ⟨hs.fst.comp p.1 (contMDiffAt_id.prodMk (contMDiffAt_const (c := p.2))),
+    hs.snd.comp p.2 ((contMDiffAt_const (c := p.1)).prodMk contMDiffAt_id)⟩
+
+/-- On a product of nonempty manifolds, a product field is `C^n` iff both factors are. -/
+theorem contMDiff_prodVectorField_iff [Nonempty M] [Nonempty N] {n : ℕ∞ω} :
+    ContMDiff (I.prod J) (I.prod J).tangent n (T% (prodVectorField X Y)) ↔
+      ContMDiff I I.tangent n (T% X) ∧ ContMDiff J J.tangent n (T% Y) := by
+  refine ⟨fun h ↦ ?_, fun ⟨hx, hy⟩ ↦ contMDiff_prodVectorField hx hy⟩
+  obtain ⟨x₀⟩ := ‹Nonempty M›
+  obtain ⟨y₀⟩ := ‹Nonempty N›
+  exact ⟨fun x ↦ (contMDiffAt_prodVectorField_iff.1 (h (x, y₀))).1,
+    fun y ↦ (contMDiffAt_prodVectorField_iff.1 (h (x₀, y))).2⟩
+
 /-- A product of vector fields is differentiable at `p` when the factors are differentiable at
 `p.1` and `p.2`. -/
 theorem mdifferentiableAt_prodVectorField (hX : MDifferentiableAt I I.tangent (T% X) p.1)

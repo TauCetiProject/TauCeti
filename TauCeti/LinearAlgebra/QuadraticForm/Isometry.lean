@@ -30,6 +30,8 @@ This file records general properties of quadratic-map isometries.
 * `QuadraticMap.apply_eq_zero_of_apply_eq_smul`: an eigenvector of a form-preserving endomorphism
   whose eigenvalue does not square to `1` (in the sense of regularity of `μ² - 1`) is isotropic.
 * `QuadraticMap.IsometryEquiv.polar_apply`: an isometric equivalence preserves polarization.
+* `QuadraticMap.IsometryEquiv.associated_apply`: an isometric equivalence preserves the associated
+  bilinear map.
 * `QuadraticMap.IsometryEquiv.polarBilin_compl₁₂`: an isometric equivalence pulls the polar
   bilinear form of the target back to that of the source.
 * `QuadraticMap.IsometryEquiv.map_orthogonal_polarBilin`: an isometric equivalence maps polar
@@ -155,6 +157,15 @@ theorem _root_.QuadraticMap.IsometryEquiv.polar_apply {R : Type u} {M₁ : Type 
     [AddCommGroup N] [Module R N] {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N}
     (e : Q₁.IsometryEquiv Q₂) (x y : M₁) : polar Q₂ (e x) (e y) = polar Q₁ x y := by
   simpa using e.toIsometry.polar_apply x y
+
+/-- An isometric equivalence preserves the associated bilinear map of a quadratic map. -/
+@[simp]
+theorem _root_.QuadraticMap.IsometryEquiv.associated_apply {R : Type u} {M₁ : Type v}
+    {M₂ : Type*} {N : Type w} [CommRing R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
+    [Module R M₂] [AddCommGroup N] [Module R N] [Invertible (2 : Module.End R N)]
+    {Q₁ : QuadraticMap R M₁ N} {Q₂ : QuadraticMap R M₂ N} (e : Q₁.IsometryEquiv Q₂) (x y : M₁) :
+    associated Q₂ (e x) (e y) = associated Q₁ x y := by
+  simpa using e.toIsometry.associated_apply x y
 
 /-- An isometric equivalence pulls the polar bilinear form of the target back to the polar
 bilinear form of the source. -/

@@ -64,6 +64,13 @@ all but finitely many of the `e n` whenever it contains `q`. The space `X` is co
 property, but it is the union of the closed connected sets `{p, q, m}` and `{m}ᶜ`, which meet in the
 two closed points `p` and `q`.
 
+Unicoherence is defined with closed sets, but for connected, locally connected spaces it can be
+defined with open sets as well: such a space is unicoherent if and only if any two open preconnected
+sets covering it have a preconnected intersection. No separation axiom is needed. Local
+connectedness is: in the space `X` of the previous paragraph, `X` itself is the only open
+preconnected set that contains `q`, so two open preconnected sets covering `X` have a preconnected
+intersection, but `X` is not unicoherent.
+
 ## Main statements
 
 * `IsPreconnected.inter_of_disjoint_frontier`: in a unicoherent, locally connected space, two
@@ -91,6 +98,11 @@ two closed points `p` and `q`.
   connected space is unicoherent if and only if it has this property.
 * `TauCeti.UnicoherentSpace.of_forall_mem_connectedComponentIn_compl_union`: a connected normal
   space with this property is unicoherent.
+* `TauCeti.UnicoherentSpace.of_forall_isPreconnected_inter_of_isOpen`: a connected, locally
+  connected space in which any two open preconnected sets covering the space have a preconnected
+  intersection is unicoherent.
+* `TauCeti.unicoherentSpace_iff_forall_isPreconnected_inter_of_isOpen`: a connected, locally
+  connected space is unicoherent if and only if it has this property.
 
 ## References
 
@@ -104,6 +116,9 @@ development by Paulo Duarte.
 
 The results for disjoint closed sets, among them the converse, are adapted from an earlier Lean
 development by Paulo Duarte.
+
+The characterisation with open sets is part of Stone's Theorem 1; the proof given here is not his.
+Its statement is adapted from the same Lean development.
 
 ## Tags
 
@@ -416,5 +431,56 @@ theorem UnicoherentSpace.of_forall_mem_connectedComponentIn_compl_union [Connect
     rw [← union_sdiff_distrib, hst, ← compl_eq_univ_sdiff, compl_compl] at hxy
     exact disjoint_left.1 huv (isPreconnected_connectedComponentIn.subset_left_of_subset_union hu hv
       huv (connectedComponentIn_subset _ _) ⟨x, mem_connectedComponentIn (.inl hxu), hxu⟩ hxy) hyv
+
+/-! ### The definition with open sets -/
+
+/-- **Unicoherence from open sets.** Let `X` be a connected, locally connected space such that any
+two open preconnected sets covering `X` have a preconnected intersection. Then `X` is
+unicoherent. -/
+theorem UnicoherentSpace.of_forall_isPreconnected_inter_of_isOpen [ConnectedSpace X]
+    (H : ∀ s t : Set X, IsOpen s → IsOpen t → IsPreconnected s → IsPreconnected t →
+      s ∪ t = univ → IsPreconnected (s ∩ t)) : UnicoherentSpace X := by
+  refine .of_forall_mem_connectedComponentIn_compl_union_of_locallyConnectedSpace
+    fun a b ha hb hab x y hya hyb ↦ ?_
+  have hx : x ∈ (a ∪ b)ᶜ := compl_union a b ▸
+    ⟨connectedComponentIn_nonempty_iff.1 ⟨y, hya⟩, connectedComponentIn_nonempty_iff.1 ⟨y, hyb⟩⟩
+  have hxu := mem_connectedComponentIn hx
+  have huv {c : Set X} (hc : c ⊆ a ∪ b) := connectedComponentIn_mono x (compl_subset_compl.2 hc)
+  set u := connectedComponentIn (a ∪ b)ᶜ x
+  -- Let `v c` be the component of `x` in the complement of `c ∩ closure u`. It is closed in this
+  -- complement and contains `u`, so it contains all points of `closure u` outside `c`.
+  let v (c : Set X) := connectedComponentIn (c ∩ closure u)ᶜ x
+  have hvo {c : Set X} (hc : IsClosed c) : IsOpen (v c) :=
+    (hc.inter isClosed_closure).isOpen_compl.connectedComponentIn
+  have hvc {c : Set X} {z : X} (hz : z ∈ closure (v c)) (h : z ∉ c ∩ closure u) : z ∈ v c :=
+    (closure_connectedComponentIn_inter_self _ x).le ⟨hz, h⟩
+  have hv {c : Set X} (hc : c ⊆ a ∪ b) {z : X} (hz : z ∈ closure u) (hzc : z ∉ c) : z ∈ v c :=
+    hvc (closure_mono (huv (inter_subset_left.trans hc)) hz) fun h ↦ hzc h.1
+  -- As `a` and `b` are disjoint, the open set `v a ∪ v b` contains `closure u`. So it is closed,
+  -- and it is the whole space.
+  have hsub : closure u ⊆ v a ∪ v b := fun z hz ↦ (em (z ∈ a)).symm.imp (hv subset_union_left hz)
+    fun hza ↦ hv subset_union_right hz (disjoint_left.1 hab hza)
+  have hcl : IsClosed (v a ∪ v b) := isClosed_of_closure_subset fun z hz ↦ by
+    by_cases hzu : z ∈ closure u
+    · exact hsub hzu
+    · exact (closure_union.le hz).imp (hvc · fun h ↦ hzu h.2) (hvc · fun h ↦ hzu h.2)
+  have hcov := IsClopen.eq_univ ⟨hcl, (hvo ha).union (hvo hb)⟩ ⟨x, hsub (subset_closure hxu)⟩
+  -- The preconnected set `v a ∩ v b` misses `a ∪ b` inside `closure u`, so it lies in `u`.
+  exact (H _ _ (hvo ha) (hvo hb) isPreconnected_connectedComponentIn
+    isPreconnected_connectedComponentIn hcov).subset_connectedComponentIn_of_inter_closure_subset
+    (ha.union hb).isOpen_compl ⟨huv (inter_subset_left.trans subset_union_left) hxu,
+      huv (inter_subset_left.trans subset_union_right) hxu⟩ hx
+    (fun z ⟨hz, hzu⟩ h ↦ h.elim (fun h ↦ connectedComponentIn_subset _ _ hz.1 ⟨h, hzu⟩)
+      fun h ↦ connectedComponentIn_subset _ _ hz.2 ⟨h, hzu⟩)
+    ⟨connectedComponentIn_mono x (compl_subset_compl.2 inter_subset_left) hya,
+      connectedComponentIn_mono x (compl_subset_compl.2 inter_subset_left) hyb⟩
+
+/-- A connected, locally connected space is unicoherent if and only if any two open preconnected
+sets covering the space have a preconnected intersection. -/
+theorem unicoherentSpace_iff_forall_isPreconnected_inter_of_isOpen [ConnectedSpace X] :
+    UnicoherentSpace X ↔ ∀ s t : Set X, IsOpen s → IsOpen t → IsPreconnected s →
+      IsPreconnected t → s ∪ t = univ → IsPreconnected (s ∩ t) :=
+  ⟨fun _ _ _ hso hto hs ht h ↦ hs.inter_of_isOpen_of_union_eq_univ ht hso hto h,
+    .of_forall_isPreconnected_inter_of_isOpen⟩
 
 end TauCeti

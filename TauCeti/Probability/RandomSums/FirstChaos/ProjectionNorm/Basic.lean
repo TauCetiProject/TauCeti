@@ -107,14 +107,9 @@ theorem jointSumNorm_integral_smul_le (h : BiorthogonalAt a b p μ) (e : κ ≃ 
   set y : κ → StrongDual 𝕜 E := fun k ↦ ∫ ω, a (e k) ω • g ω ∂μ
   have hG : MemLp (fun ω ↦ ∑ k, conj (b (e k) ω) • y k) p.conjExponent μ :=
     memLp_sum_smul_const (fun k ↦ (h.memLp_right (e k)).star) y
-  have hnorm {q : ℝ≥0∞} [Fact (1 ≤ q)] [q.HolderConjugate p] (G : Lp (StrongDual 𝕜 E) q μ) :
-      ‖bochnerDualMap 𝕜 E μ p q G‖ = ‖G‖ := by
-    rcases eq_or_ne p 1 with rfl | hp1
-    · obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
-      exact norm_bochnerDualMap_one (hp.resolve_left (· rfl)) G
-    · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp1) G
   -- The sum represents the functional `f ↦ ∫ g (P f)`, where `P` is the truncation.
-  rw [jointSumNorm_def, ← Lp.eNorm_toLp hG, ← ofReal_norm, ← hnorm, ofReal_norm]
+  rw [jointSumNorm_def, ← Lp.eNorm_toLp hG, ← ofReal_norm,
+    ← norm_bochnerDualMap_of_ne_one_or_semifinite (p := p) hp, ofReal_norm]
   refine opENorm_le_bound _ fun f ↦ ?_
   rw [bochnerDualMap_apply_of_ae_eq hG.coeFn_toLp .rfl,
     ← sum_apply_integral_smul (a := fun k ω ↦ conj (b (e k) ω)) (p := p.conjExponent) (q := p)

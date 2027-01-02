@@ -14,14 +14,15 @@ import TauCeti.Topology.MetricSpace.Bounded
 /-!
 # Entropy rates of partitions with shrinking atoms
 
-For a measure-preserving map on a compact uniform space, the entropy rates of any sequence
-of finite measurable partitions whose atoms become uniformly small converge to the full
-measure entropy. The partitions need not refine one another.
+Let `X` be a compact uniform space whose open sets are measurable, and let `μ` be a weakly regular
+probability measure on `X`. For a map preserving `μ`, the entropy rates of any sequence of finite
+measurable partitions whose atoms become uniformly small converge to the full measure entropy. The
+partitions need not refine one another.
 
 * `MeasureTheory.MeasurePreserving.tendsto_partitionEntropyRate_of_small_atoms`: entropy
   rates for shrinking atoms converge to Kolmogorov–Sinai entropy.
-* `MeasureTheory.MeasurePreserving.tendsto_partitionEntropyRate_of_diam_le`: the metric-space
-  version with diameter bounds converging to zero.
+* `MeasureTheory.MeasurePreserving.tendsto_partitionEntropyRate_of_diam_le`: the version for
+  pseudometric spaces, with diameter bounds converging to zero.
 
 ## References
 
@@ -41,8 +42,9 @@ variable {X : Type*} [UniformSpace X] [CompactSpace X]
   [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ]
   [μ.WeaklyRegular]
 
-/-- For a measure-preserving map, the entropy rates of arbitrarily chosen finite measurable
-partitions with shrinking atoms converge to the full Kolmogorov–Sinai entropy. In a metric
+/-- Let `X` be a compact uniform space whose open sets are measurable, and let `T` preserve a weakly
+regular probability measure on `X`. The entropy rates of arbitrarily chosen finite measurable
+partitions with shrinking atoms converge to the full Kolmogorov–Sinai entropy. In a pseudometric
 space the shrinking condition holds when the mesh of the partitions tends to zero. -/
 theorem tendsto_partitionEntropyRate_of_small_atoms {T : X → X}
     (hT : MeasurePreserving T μ μ) {B : ℕ → Type*} [∀ n, Finite (B n)]
@@ -65,8 +67,10 @@ theorem tendsto_partitionEntropyRate_of_small_atoms {T : X → X}
 
 end UniformSpace
 
-/-- If the diameters of all atoms of the `n`th partition are bounded by `δ n` and `δ n → 0`,
-the entropy rates converge to the full measure entropy. -/
+/-- Let `X` be a compact pseudometric space whose open sets are measurable, and let `T` preserve a
+weakly regular probability measure on `X`. If the diameters of all atoms of the `n`th finite
+measurable partition are bounded by `δ n` and `δ n → 0`, the entropy rates converge to the full
+measure entropy. -/
 theorem tendsto_partitionEntropyRate_of_diam_le {X : Type*} [PseudoMetricSpace X]
     [CompactSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X}
     [IsProbabilityMeasure μ] [μ.WeaklyRegular] {T : X → X} (hT : MeasurePreserving T μ μ)
