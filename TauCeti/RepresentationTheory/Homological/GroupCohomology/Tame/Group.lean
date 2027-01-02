@@ -188,7 +188,7 @@ theorem closure_pair_eq_top :
 
 /-- Let `f` satisfy the cocycle identity, and let `r` act trivially with `r * (τ ^ q * F) = F * τ`.
 Then `f r` is the second differential of the values of `f` at `τ` and `F`. -/
-private theorem apply_eq_d₁ {G V : Type*} [Group G] [AddCommGroup V] [Module k V]
+theorem apply_eq_d₁ {k G V : Type*} [Semiring k] [Monoid G] [AddCommGroup V] [Module k V]
     {ρ : Representation k G V} {f : G → V} (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) {r F τ : G}
     (hr : r * (τ ^ q * F) = F * τ) (hρ : ρ r = 1) : f r = d₁ q (ρ F) (ρ τ) (f τ, f F) := by
   have h := congrArg f hr
@@ -210,14 +210,11 @@ one-cocycle `c`. -/
 theorem exists_cocycles₁_of_mem_ker_d₁ {a b : A}
     (hab : (a, b) ∈ LinearMap.ker (d₁ q (A.ρ (e (.of true))) (A.ρ (e (.of false))))) :
     ∃ c : cocycles₁ A, c (e (.of false)) = a ∧ c (e (.of true)) = b := by
-  have hrel : baumslagSolitarRelator (q : ℤ) 1 * (.of false ^ q * .of true) =
-      .of true * .of false := by
-    rw [← FreeGroup.lift_of_apply (baumslagSolitarRelator (q : ℤ) 1), lift_baumslagSolitarRelator]
-    simp [mul_assoc]
   obtain ⟨c, hc⟩ := e.exists_cocycles₁_apply_eq A (fun x ↦ cond x b a)
     fun r hr ↦ by
       rw [Set.mem_singleton_iff.mp hr,
-        apply_eq_d₁ (Representation.freeCocycle_mul _ _) hrel (by simp [PresentedGroup.one_of_mem])]
+        apply_eq_d₁ (Representation.freeCocycle_mul _ _) (baumslagSolitarRelator_natCast_one_mul q)
+          (by simp [PresentedGroup.one_of_mem])]
       rw [Representation.freeCocycle_of, Representation.freeCocycle_of]
       simp only [PresentedGroup.of_eq_mk_of] at hab
       simpa only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Bool.cond_false, Bool.cond_true]

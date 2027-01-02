@@ -48,6 +48,8 @@ it is of finite type if `Γ` is finitely generated and `B` is of finite type.
   if and only if the crossed cocycle that it classifies has the value one at each relator.
 * `TauCeti.crossedCocycleFunctor.relatorIdeal_pointsFunctor`: for an affine group, the generators
   `c(r)(a) - ε(a)` of `J`, for `a` in a set of generators of the coordinate ring.
+* `TauCeti.crossedCocycleFunctor.ker_comapHom`: if `T` and `A` corepresent the crossed cocycles of
+  `Δ` and of `Γ`, then `J` is the kernel of the map `T → A` that restriction along `f` gives.
 * `TauCeti.crossedCocycleFunctor.finiteType_of_corepresentableBy` and
   `TauCeti.crossedCocycleFunctor.finitePresentation_of_corepresentableBy`: each algebra that
   corepresents the crossed cocycles is of finite type, or finitely presented.
@@ -284,6 +286,31 @@ theorem comapHom_corepresentableByRelatorQuotient :
   refine (homEquiv_comapHom_apply E _ f _ δ).trans ?_
   refine (corepresentableByRelatorQuotient_homEquiv_apply P φ hφ e hf E hrels (𝟙 _) δ).trans ?_
   rw [Category.comp_id]
+
+include hf hrels in
+/-- **The kernel of restriction along a surjection.** Let `T` and `A` corepresent the crossed
+cocycles of `Δ` and of `Γ`. Then the kernel of the map `T → A` that restriction along `f` gives is
+the relator ideal. -/
+theorem ker_comapHom {A : CommAlgCat.{v} k}
+    (E' : (crossedCocycleFunctor P φ hφ).CorepresentableBy A) :
+    RingHom.ker ((comapHom E E' f fun _ ↦ rfl).hom : T →+* A) = relatorIdeal P _ _ e E rels := by
+  let R := corepresentableByRelatorQuotient P φ hφ e hf E hrels
+  -- The quotient map is `T → A` followed by the isomorphism of `A` with `T ⧸ J`.
+  have h : comapHom E E' f (fun _ ↦ rfl) ≫ (E'.uniqueUpToIso R).hom =
+      CommAlgCat.quotientMk (relatorIdeal P _ _ e E rels) := by
+    rw [← comapHom_corepresentableByRelatorQuotient P φ hφ e hf E hrels]
+    refine E.homEquiv.injective <| (homEquiv_comapHom_comp E E' f (fun _ ↦ rfl) _).trans <|
+      .trans ?_ (homEquiv_comapHom E R f fun _ ↦ rfl).symm
+    exact congrArg (fun c : CrossedCocycle (φ _) ↦ c.comapOfEq f rfl)
+      (E'.homEquiv_uniqueUpToIso_hom R)
+  have h' := congrArg (fun g : T ⟶ .of k (T ⧸ relatorIdeal P _ _ e E rels) ↦
+    RingHom.ker (g.hom : T →+* T ⧸ relatorIdeal P _ _ e E rels)) h
+  -- The underlying map of `CommAlgCat.algEquivOfIso i` is by definition that of `i.hom`.
+  have hinj : Function.Injective
+      ((E'.uniqueUpToIso R).hom.hom : A →+* T ⧸ relatorIdeal P _ _ e E rels) :=
+    (CommAlgCat.algEquivOfIso (E'.uniqueUpToIso R)).injective
+  rwa [CommAlgCat.hom_quotientMk, CommAlgCat.hom_comp, AlgHom.comp_toRingHom,
+    RingHom.ker_comp_of_injective _ hinj, Ideal.Quotient.mkₐ_ker] at h'
 
 end Corepresentable
 

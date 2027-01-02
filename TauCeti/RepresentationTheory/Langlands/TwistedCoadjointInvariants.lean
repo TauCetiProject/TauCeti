@@ -32,7 +32,10 @@ arithmetic degree. Its elements are called the twisted coadjoint invariants, or 
 invariants. These are the linear forms `ψ` with `ψ ∘ Ad(c w, w) = q ^ deg w • ψ` for all `w`.
 Fargues and Scholze identify the fibre at `φ` of the singularity stack of the stack of L-parameters
 with this module. The identification is not proved here, and the statements below are about the
-module.
+module. The analogous statement for the tame group, on the chart of framed parameters, is
+`CategoryTheory.Functor.CorepresentableBy.coeffH1CotangentEquivCharEigenspace`. It assumes that the
+group is smooth, and that the algebra of the chart is locally standard syntomic of the same relative
+dimension as the group.
 
 ## Nilpotence
 

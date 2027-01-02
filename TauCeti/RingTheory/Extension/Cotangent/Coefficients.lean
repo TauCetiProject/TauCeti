@@ -65,6 +65,8 @@ The coefficients `N` are a module over an `S`-algebra `T`, and the homology is a
 * `Algebra.Extension.coeffH1Cotangent.map_eq`: the map induced by a homomorphism of presentations
   does not depend on the homomorphism.
 * `Algebra.Extension.coeffH1Cotangent.map_bijective_of_smooth`: invariance under smooth maps.
+* `Algebra.Extension.finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace`: at a field-valued
+  point, the Euler characteristic of the naive cotangent complex.
 
 ## References
 
@@ -105,6 +107,10 @@ variable {P T N}
 theorem mem_coeffH1Cotangent {x : N ⊗[S] P.Cotangent} :
     x ∈ P.coeffH1Cotangent T N ↔ P.cotangentComplex.lTensor N x = 0 :=
   Iff.rfl
+
+theorem coeffH1Cotangent_eq_ker :
+    P.coeffH1Cotangent T N = LinearMap.ker (AlgebraTensorModule.lTensor T N P.cotangentComplex) :=
+  (rfl)
 
 end Def
 
@@ -576,5 +582,33 @@ theorem map_bijective_of_smooth [Smooth S T'] {P : Extension.{w} R S}
 end Smooth
 
 end coeffH1Cotangent
+
+section Finrank
+
+open Module
+
+variable (F : Type*) [Field F] [Algebra S F]
+
+/-- **The Euler characteristic of the naive cotangent complex at a field-valued point.** At a point
+`S → F`, the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` have the same difference of dimensions as the
+first homology with coefficients in `F` and the fibre of `Ω[S⁄R]`, if the fibres of `I/I²` and
+`S ⊗[P] Ω[P⁄R]` are finite-dimensional. -/
+theorem finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace (P : Extension.{w} R S)
+    [Module.Finite F (F ⊗[S] P.Cotangent)] [Module.Finite F (F ⊗[S] P.CotangentSpace)] :
+    finrank F (P.coeffH1Cotangent F F) + finrank F (F ⊗[S] P.CotangentSpace) =
+      finrank F (F ⊗[S] P.Cotangent) + finrank F (F ⊗[S] Ω[S⁄R]) := by
+  let d := AlgebraTensorModule.lTensor F F P.cotangentComplex
+  let p := AlgebraTensorModule.lTensor F F P.toKaehler
+  have hp : Function.Surjective p := LinearMap.lTensor_surjective F P.toKaehler_surjective
+  have hdp : LinearMap.ker p = LinearMap.range d := LinearMap.exact_iff.mp <|
+    lTensor_exact F P.exact_cotangentComplex_toKaehler P.toKaehler_surjective
+  have h₁ := d.finrank_range_add_finrank_ker
+  have h₂ := p.finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.mpr hp, finrank_top, hdp] at h₂
+  have h₃ : P.coeffH1Cotangent F F = LinearMap.ker d := P.coeffH1Cotangent_eq_ker
+  rw [h₃]
+  lia
+
+end Finrank
 
 end Algebra.Extension

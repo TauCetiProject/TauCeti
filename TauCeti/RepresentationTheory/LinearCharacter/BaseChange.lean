@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
@@ -18,6 +19,7 @@ import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Invariants
 import TauCeti.RepresentationTheory.BaseChange.InvertibleOrder
+import TauCeti.RepresentationTheory.Coinvariants.CharTwist
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -51,6 +53,10 @@ which is `Representation.finrank_charEigenspace_baseChange_eq_add_torsion`. For 
 characteristic `p` this compares the multiplicity of a character in a finitely generated abelian
 group modulo `p` with its multiplicity in characteristic zero.
 
+Dually, the linear forms `ψ` on `A ⊗[R] V` with `ψ (g • v) = χ_A g * ψ v`, on which `G` acts by
+`χ_A⁻¹` in the dual representation, are the `R`-linear maps to `A` from the coinvariants of the
+twist of `ρ` by `χ⁻¹` (`Representation.coinvariantsCharTwistInvHomEquiv`).
+
 ## Main results
 
 * `Representation.isIrreducible_baseChange_ofLinearCharacter`: the base change of the line of a
@@ -77,6 +83,8 @@ group modulo `p` with its multiplicity in characteristic zero.
   `Representation.finrank_charEigenspace_baseChange_eq_add_torsion`: the reduction formula with its
   torsion term, for an extension of a lattice by a torsion module and for a finitely generated
   module over a principal ideal domain.
+* `Representation.coinvariantsCharTwistInvHomEquiv`: the universal property of twisted coinvariants,
+  in terms of eigenvectors of the dual representation.
 -/
 
 public section
@@ -172,6 +180,51 @@ theorem charEigenspace_baseChange_ne_bot_iff {k L W : Type*} [Field k] [IsAlgClo
 end Monoid
 
 variable [Group G] {A : Type*} [CommRing A] [Algebra R A]
+
+/-- **Linear maps from twisted coinvariants are dual eigenvectors.** For a representation `ρ` of `G`
+on an `R`-module `V`, a character `χ` and an `R`-algebra `A`, the linear maps from the coinvariants
+of the twist of `ρ` by `χ⁻¹` to `A` are the linear forms `ψ` on `A ⊗ V` with
+`ψ (g • v) = χ g * ψ v`. These are the eigenvectors of the dual of `A ⊗ V` for the character
+`χ⁻¹`. -/
+noncomputable def coinvariantsCharTwistInvHomEquiv (A : Type*) [CommRing A] [Algebra R A]
+    (ρ : Representation R G V) (χ : G →* Rˣ) :
+    ((charTwist χ⁻¹ ρ).Coinvariants →ₗ[R] A) ≃ₗ[A]
+      (ρ.baseChange A).dual.charEigenspace
+        ((Units.map (algebraMap R A : R →* A)).comp χ)⁻¹ where
+  toFun f := ⟨(f ∘ₗ Coinvariants.mk _).liftBaseChange A, by
+    refine (mem_charEigenspace_dual_iff _ _).2 fun g v ↦ ?_
+    induction v using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy, mul_add]
+    | tmul a v =>
+      have h : Coinvariants.mk (charTwist χ⁻¹ ρ) (ρ g v) =
+          (χ g : R) • Coinvariants.mk (charTwist χ⁻¹ ρ) v := by
+        rw [← map_smul]
+        exact (Coinvariants.mk_eq_iff _).2 (apply_sub_smul_mem_coinvariantsKer_charTwist_inv g v)
+      simp [h, Algebra.smul_def, mul_left_comm]⟩
+  map_add' f g := Subtype.ext <| by ext; simp
+  map_smul' a f := Subtype.ext <| by ext; simp
+  invFun ψ := Coinvariants.lift _ ((LinearMap.liftBaseChangeEquiv A).symm ψ.val) fun g ↦
+    LinearMap.ext fun v ↦ by
+      have h := (mem_charEigenspace_dual_iff _ _).1 ψ.property g ((1 : A) ⊗ₜ v)
+      rw [baseChange_apply, LinearMap.baseChange_tmul] at h
+      simp [h, Algebra.smul_def, ← mul_assoc, ← map_mul]
+  left_inv f := by ext; simp
+  right_inv ψ := Subtype.ext <| by ext; simp
+
+@[simp]
+theorem coe_coinvariantsCharTwistInvHomEquiv_tmul {ρ : Representation R G V} {χ : G →* Rˣ}
+    (f : (charTwist χ⁻¹ ρ).Coinvariants →ₗ[R] A) (a : A) (v : V) :
+    (coinvariantsCharTwistInvHomEquiv A ρ χ f : Dual A (A ⊗[R] V)) (a ⊗ₜ v) =
+      a * f (Coinvariants.mk _ v) := by
+  simp [coinvariantsCharTwistInvHomEquiv]
+
+@[simp]
+theorem coinvariantsCharTwistInvHomEquiv_symm_apply_mk {ρ : Representation R G V} {χ : G →* Rˣ}
+    (ψ : (ρ.baseChange A).dual.charEigenspace
+      ((Units.map (algebraMap R A : R →* A)).comp χ)⁻¹) (v : V) :
+    (coinvariantsCharTwistInvHomEquiv A ρ χ).symm ψ (Coinvariants.mk _ v) =
+      (ψ : Dual A (A ⊗[R] V)) (1 ⊗ₜ v) := by
+  simp [coinvariantsCharTwistInvHomEquiv]
 
 /-- The eigenspace, for the extension of a character `χ`, of an extension of scalars of `ρ` is the
 space of invariants of the extension of scalars of the twist of `ρ` by `χ⁻¹`. -/
