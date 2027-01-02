@@ -16,9 +16,10 @@ import TauCeti.LinearAlgebra.TensorProduct.Balanced.Generators
 Let `A` be a right Koszul algebra over a field. Suppose its degree-zero ring is
 semisimple and its degree-one piece is finitely generated as a right module over that
 ring. Then each stage of the canonical tower has finitely many generators
-(`finite_generators`). For every graded target and every homological degree, dimension
-shifting identifies the sum of the shifted graded Ext groups from the right
-augmentation module with ordinary right Ext.
+(`RightInduced.finite_generators`). For every graded target and homological degree,
+`IsRightKoszul.gradedExtForget_rightAugmentationModule_bijective` identifies the sum of
+the shifted graded Ext groups from the right augmentation module with ordinary right Ext
+by dimension shifting.
 
 For self-extensions, import the single-shift comparison in
 `ExtEuler.Graded.ForgetGrading.Component` and apply
@@ -32,9 +33,9 @@ KoszulForgetResolution by The Tau Ceti contributors.
 
 public noncomputable section
 
-namespace TauCeti.InternalGrading.RightInduced
+namespace TauCeti.InternalGrading
 
-open CategoryTheory GradedModuleCat
+open CategoryTheory GradedModuleCat RightInduced
 open scoped DegreeZeroRight
 
 universe w w' u v
@@ -44,7 +45,7 @@ attribute [local instance 100] BalancedTensorProduct.rightModule
   BalancedTensorProduct.rightIsScalarTower
 
 variable {k : Type v} {A : Type u} [Field k] [Ring A] [Algebra k A]
-    (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece] (h : G.IsRightKoszul)
+    {G : InternalGrading k A ℤ} [SetLike.GradedMonoid G.piece] (h : G.IsRightKoszul)
     [IsSemisimpleRing (G.piece 0)] [Module.Finite (G.piece 0)ᵐᵒᵖ (G.piece 1)]
 
 local notation "S₀" => G.piece 0
@@ -59,7 +60,7 @@ include h
 piece finitely generated as a right module over it, forgetting the grading gives a bijection
 from the sum over internal degrees of graded Ext from the right augmentation module to
 ordinary Ext, for every graded target and every homological degree. -/
-theorem gradedExtForget_rightAugmentationModule_bijective
+theorem IsRightKoszul.gradedExtForget_rightAugmentationModule_bijective
     (Y : GradedModuleCat.{u} G.opposite.piece) (n : ℕ) :
     Function.Bijective
       (gradedExtForget.{w, w'} G.opposite.piece G.rightAugmentationModule Y n) := by
@@ -82,4 +83,4 @@ theorem gradedExtForget_rightAugmentationModule_bijective
         (gradedExtForget_bijective_of_projective ((K j).induced G) Y m).surjective
   exact allStages 0 n
 
-end TauCeti.InternalGrading.RightInduced
+end TauCeti.InternalGrading
