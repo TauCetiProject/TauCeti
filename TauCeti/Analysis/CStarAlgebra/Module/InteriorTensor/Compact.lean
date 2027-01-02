@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact.Range
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
-import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod
 
 /-!

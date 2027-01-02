@@ -12,7 +12,6 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Extension
 import TauCeti.Algebra.TensorProduct.Module
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact.Range
 import TauCeti.Analysis.CStarAlgebra.Basic
-import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Analysis.CStarAlgebra.TensorProduct.Order
 
 /-!
