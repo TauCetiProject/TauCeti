@@ -283,11 +283,12 @@ theorem mem_of_isCompactOperator_of_forall_rankOne_mem [CompleteSpace H] {S : Ty
 
 /-- A closed subspace of operators containing the rank-one operators `bᵢ ⊗ bⱼ*` of a Hilbert basis
 contains every compact operator. -/
-theorem _root_.HilbertBasis.mem_of_isCompactOperator_of_forall_rankOne_mem [CompleteSpace H]
-    {κ : Type*} (b : HilbertBasis κ 𝕜 H) {L : Submodule 𝕜 (H →L[𝕜] H)}
+theorem _root_.HilbertBasis.mem_of_isCompactOperator_of_forall_rankOne_mem {κ : Type*}
+    (b : HilbertBasis κ 𝕜 H) {L : Submodule 𝕜 (H →L[𝕜] H)}
     (hL : IsClosed (L : Set (H →L[𝕜] H)))
     (h : ∀ i j, rankOne 𝕜 (b i) (b j) ∈ L) {T : H →L[𝕜] H} (hT : IsCompactOperator T) :
     T ∈ L := by
+  have : CompleteSpace H := b.repr.toIsometryEquiv.completeSpace
   have h₃ (u v : H) : rankOne 𝕜 u v ∈ L :=
     (rankOne 𝕜 (E := H) (F := H)).toLinearMap₁₂.apply_apply_mem_of_mem_topologicalClosure_span
       (fun x ↦ (rankOne 𝕜 x).continuous.congr fun _ ↦ by simp)
