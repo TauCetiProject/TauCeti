@@ -9,13 +9,14 @@ public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Covering.Quotient
 
+import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.Analysis.Normed.Group.Int
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.LowerBound
 import TauCeti.Topology.Compactness.Compact
-import TauCeti.Topology.Covering.BalancedProduct.Basic
+import TauCeti.Topology.Covering.Quotient
 
 /-!
 # Continuous families of full lattices
@@ -30,9 +31,10 @@ Pointwise discreteness says that each lattice `LinearMap.range (P y)` has nonzer
 bounded below. This file proves the bound is locally uniform in `y`: on every compact `K ⊆ Y` there
 is one `c > 0` with `c ≤ ‖P y l‖` for all `y ∈ K` and all `l ≠ 0`
 (`TauCeti.exists_pos_le_norm_period_of_isCompact`). This, and the same bound on a neighbourhood of
-each parameter (`TauCeti.exists_pos_eventually_le_norm_period`), do not need the lattices to have
-full rank. For full lattices, after choosing a `ℤ`-basis `b` of `Λ` there is a uniform bound for the
-inverses of the real linear isomorphisms `x ↦ ∑ i, x i • P y (b i)`
+each parameter (`TauCeti.exists_pos_eventually_le_norm_period`), need the lattices to be discrete
+and finitely generated, but neither full rank nor a finite-dimensional `E`. For full lattices, after
+choosing a `ℤ`-basis `b` of `Λ` there is a uniform bound for the inverses of the real linear
+isomorphisms `x ↦ ∑ i, x i • P y (b i)`
 (`TauCeti.exists_pos_mul_norm_le_norm_sum_smul_period_of_isCompact`). The proof is compactness of
 `K` times the unit sphere of `ι → ℝ`, on which the norm of this combination is continuous and
 positive, a `ℤ`-basis of a full lattice being an `ℝ`-basis of `E` (`Module.Basis.ofZLatticeBasis`).
@@ -223,11 +225,15 @@ theorem finite_setOf_exists_norm_period_le (hcont : ∀ l, Continuous fun y ↦ 
 end Separation
 
 /-- **Uniform period separation near a point.** If the periods are continuous at `y₀`, and the
-period map at `y₀` is injective with discrete range, then `y₀` has a neighbourhood on which a single
-`c > 0` bounds below the norm of every nonzero period. The range need not have full rank. -/
-theorem exists_pos_eventually_le_norm_period [FiniteDimensional ℝ E] {y₀ : Y}
-    [DiscreteTopology (LinearMap.range (P y₀))] (hcont : ∀ l, ContinuousAt (fun y ↦ P y l) y₀)
+period map at `y₀` is injective with discrete finitely generated range, then `y₀` has a
+neighbourhood on which a single `c > 0` bounds below the norm of every nonzero period. The range
+need not have full rank, and `E` may be infinite-dimensional; if `E` is finite-dimensional, every
+discrete range is finitely generated. -/
+theorem exists_pos_eventually_le_norm_period {y₀ : Y} [DiscreteTopology (LinearMap.range (P y₀))]
+    [Module.Finite ℤ (LinearMap.range (P y₀))] (hcont : ∀ l, ContinuousAt (fun y ↦ P y l) y₀)
     (hinj : Injective (P y₀)) : ∃ c > 0, ∀ᶠ y in 𝓝 y₀, ∀ l ≠ 0, c ≤ ‖P y l‖ := by
+  -- A finitely generated subgroup of the torsion-free group `E` is free.
+  have : Module.IsTorsionFree ℤ E := .trans_faithfulSMul ℤ ℝ E
   have e := (LinearEquiv.ofInjective (P y₀) hinj).symm
   have : Module.Free ℤ Λ := .of_equiv e
   have : Module.Finite ℤ Λ := .equiv e
@@ -262,12 +268,13 @@ theorem exists_pos_eventually_le_norm_period [FiniteDimensional ℝ E] {y₀ : Y
   rw [inv_le_iff_one_le_mul₀' (by positivity)]
   exact (one_le_pi_norm_iff_ne_zero.2 (b.equivFun.map_ne_zero_iff.2 hl)).trans h
 
-/-- **Uniform period separation on compact sets.** If on a compact set `K` of parameters the
-periods are continuous, and each period map is injective with discrete range, then there is a
-single `c > 0` bounding below the norm of every nonzero period at every point of `K`. Nothing is
-asked of the periods outside `K`, and the lattices need not have full rank. -/
-theorem exists_pos_le_norm_period_of_isCompact [FiniteDimensional ℝ E] {K : Set Y}
+/-- **Uniform period separation on compact sets.** If on a compact set `K` of parameters the periods
+are continuous, and each period map is injective with discrete finitely generated range, then there
+is a single `c > 0` bounding below the norm of every nonzero period at every point of `K`. Nothing
+is asked of the periods outside `K`, and the lattices need not have full rank. -/
+theorem exists_pos_le_norm_period_of_isCompact {K : Set Y}
     [∀ y : K, DiscreteTopology (LinearMap.range (P y))]
+    [∀ y : K, Module.Finite ℤ (LinearMap.range (P y))]
     (hcont : ∀ l, ContinuousOn (fun y ↦ P y l) K) (hinj : ∀ y ∈ K, Injective (P y))
     (hK : IsCompact K) : ∃ c > 0, ∀ y ∈ K, ∀ l ≠ 0, c ≤ ‖P y l‖ := by
   have : Nonempty (Ioi (0 : ℝ)) := ⟨⟨1, one_pos⟩⟩
@@ -405,12 +412,12 @@ theorem properlyDiscontinuousVAdd_periodAddAction [FiniteDimensional ℝ E]
     _ ≤ ‖p.2 + P p.1 l‖ + ‖p.2‖ := norm_sub_le _ _
     _ ≤ R₁ + R₂ := by linarith
 
-/-- **The orbit map is a covering map.** For a continuous family of discrete lattices, not
-necessarily of full rank, over any topological space `Y`, the orbit map `Y × E → (Y × E)/Λ` of the
-period translation action is a covering map, and `(Y × E)/Λ` is its quotient by the free action of
-`Λ`. -/
-theorem isAddQuotientCoveringMap_torusFamily_mk [FiniteDimensional ℝ E]
-    [∀ y, DiscreteTopology (LinearMap.range (P y))]
+/-- **The orbit map is a covering map.** For a continuous family of discrete finitely generated
+lattices, not necessarily of full rank, over any topological space `Y`, the orbit map
+`Y × E → (Y × E)/Λ` of the period translation action is a covering map, and `(Y × E)/Λ` is its
+quotient by the free action of `Λ`. -/
+theorem isAddQuotientCoveringMap_torusFamily_mk [∀ y, DiscreteTopology (LinearMap.range (P y))]
+    [∀ y, Module.Finite ℤ (LinearMap.range (P y))]
     (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y)) :
     letI := periodAddAction P
     IsAddQuotientCoveringMap (Quotient.mk (AddAction.orbitRel Λ (Y × E))) Λ := by
@@ -429,11 +436,11 @@ theorem isAddQuotientCoveringMap_torusFamily_mk [FiniteDimensional ℝ E]
   exact h₂.not_ge (hq.1 l hl)
 
 /-- **A continuous family of periods is a single period.** Let `P` be a continuous
-family of discrete lattices, not necessarily of full rank, over a topological space `Y`. Over a
-preconnected space `Z`, let `f : Z → Y` and `S : Z → E` be continuous with `S z` a period at `f z`
-for every `z`. Then there is one `l : Λ` with `S z = P (f z) l` for every `z`. -/
-theorem exists_eq_period_of_mem_range [FiniteDimensional ℝ E]
-    [∀ y, DiscreteTopology (LinearMap.range (P y))]
+family of discrete finitely generated lattices, not necessarily of full rank, over a topological
+space `Y`. Over a preconnected space `Z`, let `f : Z → Y` and `S : Z → E` be continuous with `S z` a
+period at `f z` for every `z`. Then there is one `l : Λ` with `S z = P (f z) l` for every `z`. -/
+theorem exists_eq_period_of_mem_range [∀ y, DiscreteTopology (LinearMap.range (P y))]
+    [∀ y, Module.Finite ℤ (LinearMap.range (P y))]
     (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y)) {Z : Type*}
     [TopologicalSpace Z] [PreconnectedSpace Z] {f : Z → Y} (hf : Continuous f) {S : Z → E}
     (hS : Continuous S) (hmem : ∀ z, S z ∈ LinearMap.range (P (f z))) :

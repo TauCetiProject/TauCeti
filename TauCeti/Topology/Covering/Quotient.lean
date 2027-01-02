@@ -60,6 +60,9 @@ Neither normality nor a separation axiom is needed.
 
 * `Subgroup.isLocalHomeomorph_quotientMk`, `AddSubgroup.isLocalHomeomorph_quotientMk`: the coset
   projection by a discrete subgroup is a local homeomorphism.
+* `TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint`,
+  `TauCeti.isAddQuotientCoveringMap_quotientMk_of_vadd_disjoint`: an action by continuous maps with
+  locally pairwise disjoint translates presents its orbit space as a quotient covering map.
 * `IsCoveringMap.isOpenQuotientMap`: a surjective covering map is an open quotient map.
 * `IsQuotientCoveringMap.isCoveringMap_of_comp`: the map from the quotient by a subgroup down to
   the quotient by the whole group is a covering map.
@@ -145,6 +148,22 @@ open Pointwise Topology
 variable {E X Y : Type*} [TopologicalSpace E] [TopologicalSpace X] [TopologicalSpace Y]
   {G : Type*} [Group G] [MulAction G E] {H : Subgroup G}
   {q : E → X} {qH : E → Y} {r : Y → X}
+
+/-- **An action by continuous maps, whose translates are locally pairwise disjoint, presents its
+orbit space as a quotient covering map.** This is the free, not necessarily properly discontinuous,
+form of Mathlib's `isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul`: no local
+compactness or separation of `E` is assumed. -/
+@[to_additive /-- **An additive action by continuous translations, whose translates are locally
+pairwise disjoint, presents its orbit space as a quotient covering map.** This is the free, not
+necessarily properly discontinuous, form of Mathlib's
+`isAddQuotientCoveringMap_quotientMk_of_properlyDiscontinuousVAdd`: no local compactness or
+separation of `E` is assumed. -/]
+theorem isQuotientCoveringMap_quotientMk_of_smul_disjoint [ContinuousConstSMul G E]
+    (hdisj : ∀ e : E, ∃ U ∈ 𝓝 e, ∀ g : G, ((g • ·) '' U ∩ U).Nonempty → g = 1) :
+    IsQuotientCoveringMap (Quotient.mk (MulAction.orbitRel G E)) G where
+  __ := isQuotientMap_quotient_mk'
+  apply_eq_iff_mem_orbit := Quotient.eq''
+  disjoint := hdisj
 
 /-- A surjective covering map is an open quotient map. -/
 theorem _root_.IsCoveringMap.isOpenQuotientMap {p : E → X} (hp : IsCoveringMap p)

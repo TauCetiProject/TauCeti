@@ -113,31 +113,7 @@ variable {U : TopologicalSpace.Opens (ι → ℝ)} {Λ : Type*} [AddCommGroup Λ
     v ∈ LinearMap.range (P c))
   (hcont : ∀ l, Continuous fun c : U ↦ P c l) (hFs : ∀ c ∈ U, F (s c) = c)
 
-include hσ hF hcomm hc hper hcont hFs
-
-/-- The relations among the period parametrizations are the same at every point of a preconnected
-set of values: the periods along the section are locally uniformly discrete, so a continuous period
-vanishing at one parameter vanishes throughout the set. -/
-private theorem ker_le_ker_of_mem_hamiltonianFlowStabilizer
-    (hdim : 2 * Fintype.card ι = finrank ℝ E) (hU : IsPreconnected (U : Set (ι → ℝ)))
-    (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U) (c c' : U) :
-    LinearMap.ker (P c) ≤ LinearMap.ker (P c') := by
-  intro l hl
-  have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.1 hU
-  have hclopen : IsClopen {c : U | P c l = 0} := by
-    refine ⟨isClosed_eq (hcont l) continuous_const, isOpen_iff_mem_nhds.2 fun c₀ hc₀ ↦ ?_⟩
-    -- The periods of the points `s c` near `s c₀` that are close to `0` are zero.
-    have hFc₀ : F (s c₀) = c₀ := hFs c₀ c₀.property
-    have h := hσ.eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section hF hcomm hc hdim
-      (isRegularPoint_of_contMDiffOn_section (by simp) U.isOpen hs hFs c₀.property (hF (s c₀)))
-      U.isOpen (hFc₀.symm ▸ c₀.property) (congrArg s hFc₀) hs hFs
-    rw [hFc₀] at h
-    filter_upwards [(continuous_subtypeVal.prodMk (hcont l)).tendsto' c₀ ((c₀ : ι → ℝ), 0)
-      (by rw [show P c₀ l = 0 from hc₀]) |>.eventually h] with c h
-    exact h (hper c l)
-  exact eq_univ_iff_forall.1 (hclopen.eq_univ ⟨c, hl⟩) c'
-
-include hstab
+include hσ hF hcomm hc hper hcont hFs hstab
 
 /-- The case of `exists_contDiffOn_hamiltonianFlowAction_section_eq` in which the period
 parametrizations are injective. -/
@@ -203,11 +179,11 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
       ∀ c ∈ U, s' c = (hσ.hamiltonianFlowAction hF hcomm hc (h c)).toMul (s c) := by
   have : SimplyConnectedSpace U := hU
   obtain ⟨c₀⟩ : Nonempty U := inferInstance
-  have hker := hσ.ker_le_ker_of_mem_hamiltonianFlowStabilizer hF hcomm hc hper hcont hFs hdim
-    hU.isPathConnected.isConnected.isPreconnected hs
+  have hker := hσ.ker_eq_ker_of_mem_hamiltonianFlowStabilizer_section hF hcomm hc hdim
+    hU.isPathConnected.isConnected.isPreconnected hs hFs hper hcont
   -- Divide `Λ` by the common kernel of the parametrizations.
   let Q (c : U) : (Λ ⧸ LinearMap.ker (P c₀)) →ₗ[ℤ] (ι → ℝ) :=
-    (LinearMap.ker (P c₀)).liftQ (P c) (hker c₀ c)
+    (LinearMap.ker (P c₀)).liftQ (P c) (hker c₀ c).le
   have hQ (c : U) (l : Λ) : Q c (Submodule.Quotient.mk l) = P c l := Submodule.liftQ_apply ..
   have hrange (c : U) : LinearMap.range (Q c) = LinearMap.range (P c) :=
     Submodule.range_liftQ ..
@@ -219,7 +195,7 @@ theorem exists_contDiffOn_hamiltonianFlowAction_section_eq
     | H l =>
       rw [hQ]
       exact hper c l
-  · exact LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot _ _ _ (hker c c₀))
+  · exact LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot _ _ _ (hker c c₀).le)
 
 end Lift
 

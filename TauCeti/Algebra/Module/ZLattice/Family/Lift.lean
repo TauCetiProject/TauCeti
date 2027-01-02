@@ -16,9 +16,9 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 Let `P : Y → (Λ →ₗ[ℤ] E)` be a continuous family of discrete lattices, with total space the orbit
 space `X = (Y × E)/Λ` of the period translation action; it is a family of tori when the lattices
 have full rank. The continuous lifting results need continuous, injective period maps with discrete
-range, but not full rank; the regularity results assume full lattices. The orbit map `Y × E → X` is
-a covering map (`TauCeti.isAddQuotientCoveringMap_torusFamily_mk`), and this file applies the
-lifting theory of covering maps to it.
+finitely generated range, but not full rank; the regularity results assume full lattices. The orbit
+map `Y × E → X` is a covering map (`TauCeti.isAddQuotientCoveringMap_torusFamily_mk`), and this file
+applies the lifting theory of covering maps to it.
 
 A continuous map `σ : Z → X` from a simply connected, locally path-connected space has a
 continuous vector lift `β : Z → E`, with `σ z = [p (σ z), β z]` for the projection `p : X → Y`
@@ -69,9 +69,10 @@ variable {Y : Type*} [TopologicalSpace Y] {Λ : Type*} [AddCommGroup Λ]
 
 section Lift
 
-omit [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
+omit [FiniteDimensional ℝ E] [∀ y, IsZLattice ℝ (LinearMap.range (P y))]
 
-variable (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y))
+variable [∀ y, Module.Finite ℤ (LinearMap.range (P y))]
+  (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y))
 include hcont hinj
 
 /-- **Lifting maps into a period quotient.** A continuous map `σ` from a simply connected,

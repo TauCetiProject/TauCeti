@@ -11,9 +11,7 @@ public import TauCeti.Algebra.Module.ZLattice.Family.AffineAction
 public import TauCeti.Algebra.Module.ZLattice.Family.Fiber
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
-import TauCeti.Algebra.Module.ZLattice.BoundedAwayFromZero
 import TauCeti.Algebra.Module.ZLattice.Family.Lift
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.CoveringLift
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.UnitInterval.PathConnected
 import Mathlib.Tactic.DSimpPercent
@@ -40,13 +38,13 @@ and its class is sent to the unique `l : Λ` with `P y l = Γ 1 - Γ 0`
 `AddSubgroup.orbitRelQuotientFirstHomologyEquiv` followed by `P y⁻¹`
 (`TauCeti.torusFamilyMarking_singularHomologyMap`). No basis of `Λ` is chosen.
 
-For a continuous family of discrete lattices over any topological space, the markings at different
-points agree on loops which are freely homotopic in the total space
-(`TauCeti.torusFamilyMarking_loopClass_eq_of_homotopy`). In particular, carrying a loop along a
-path in the base, through loops in the fibres, does not change its marking: the globally marked
-family has trivial monodromy. The homotopy, a map from the simply connected square, has a continuous
-vector lift (`TauCeti.exists_continuous_lift_torusFamily`), and the two edges of the lift differ by
-a single period (`TauCeti.exists_eq_add_period_of_mk_eq_mk`).
+For a continuous family of discrete finitely generated lattices over any topological space, the
+markings at different points agree on loops which are freely homotopic in the total space
+(`TauCeti.torusFamilyMarking_loopClass_eq_of_homotopy`). In particular, carrying a loop along a path
+in the base, through loops in the fibres, does not change its marking: the globally marked family
+has trivial monodromy. The homotopy, a map from the simply connected square, has a continuous vector
+lift (`TauCeti.exists_continuous_lift_torusFamily`), and the two edges of the lift differ by a
+single period (`TauCeti.exists_eq_add_period_of_mk_eq_mk`).
 
 The markings are natural in maps of fibres induced by affine maps of `E`: a continuous map from
 the fibre over `y` to the fibre over `y'` sending `[y, v]` to `[y', A v + β]`, for a continuous
@@ -353,8 +351,9 @@ end Naturality
 section Monodromy
 
 variable {Y E : Type} [TopologicalSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] {Λ : Type*} [AddCommGroup Λ]
-  (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
+  {Λ : Type*} [AddCommGroup Λ] (P : Y → Λ →ₗ[ℤ] E)
+  [∀ y, DiscreteTopology (LinearMap.range (P y))]
+  [∀ y, Module.Finite ℤ (LinearMap.range (P y))]
   (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y))
 
 /-- **Trivial monodromy of the canonical marking.** Let `γ₀` and `γ₁` be loops in the fibres over
@@ -397,55 +396,11 @@ theorem torusFamilyMarking_loopClass_eq_of_homotopy {y₀ y₁ : Y}
     rw [torusFamilyMarking_loopClass P hcont hinj y γ
       ⟨fun t ↦ β (t, s), hβc.comp (Continuous.prodMk_left s)⟩ fun t ↦ by
         rw [hγ, ← hβ (t, s), ← hy t]
-        rfl]
+        simp only [f, ContinuousMap.coe_mk]]
     have h := hl s
     simp only [Function.comp_apply, hy] at h
     rw [ContinuousMap.coe_mk, h, add_sub_cancel_left]
   exact (key γ₀ 0 h₀).trans (key γ₁ 1 h₁).symm
-
-omit [FiniteDimensional ℝ E] in
-include hcont in
-/-- The additive part `A` of a continuous map between two fibres induced by an affine map
-`v ↦ A v + β` of `E` is continuous. -/
-private lemma continuous_of_fiber_eq_mk {y y' : Y}
-    (φ : letI := periodAddAction P
-      C({z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y},
-        {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y'}))
-    (A : E →+ E) (β : E)
-    (hφ : letI := periodAddAction P
-      ∀ (x : {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y}) (v : E),
-        (x : AddAction.orbitRel.Quotient Λ (Y × E)) = Quotient.mk _ (y, v) →
-        (φ x : AddAction.orbitRel.Quotient Λ (Y × E)) = Quotient.mk _ (y', A v + β)) :
-    Continuous A := by
-  let _ := periodAddAction P
-  -- The class of `A v` is that of `A v + β`, read off `φ [y, v]` in the fibre over `y'`, minus
-  -- that of `β`, so it is continuous in `v`.
-  have hA : Continuous ((LinearMap.range (P y')).orbitRelQuotientMkHom.comp A) := by
-    have hφc : Continuous fun v ↦ (torusFamilyFiberHomeomorph P y' hcont).symm
-        (φ ⟨Quotient.mk _ (y, v), torusFamilyProjection_mk P (y, v)⟩) :=
-      (torusFamilyFiberHomeomorph P y' hcont).symm.continuous.comp (φ.continuous.comp
-        ((continuous_quotient_mk'.comp (Continuous.prodMk_right y)).subtype_mk _))
-    refine (hφc.sub (continuous_const (y := Quotient.mk _ β))).congr fun v ↦ ?_
-    have hv : φ ⟨Quotient.mk _ (y, v), torusFamilyProjection_mk P (y, v)⟩ =
-        ⟨Quotient.mk _ (y', A v + β), torusFamilyProjection_mk P _⟩ := Subtype.ext (hφ _ v rfl)
-    simp only [Pi.sub_apply, hv, torusFamilyFiberHomeomorph_symm_mk,
-      Submodule.orbitRelQuotient_mk_add, add_sub_cancel_right, AddMonoidHom.comp_apply,
-      Submodule.coe_orbitRelQuotientMkHom]
-  -- Lift it through the covering `E → E / range (P y')` to a continuous additive map `C`.
-  have cov : IsCoveringMap (LinearMap.range (P y')).orbitRelQuotientMkHom := by
-    rw [Submodule.coe_orbitRelQuotientMkHom]
-    exact (LinearMap.range (P y')).toAddSubgroup.isAddQuotientCoveringMap_quotientMk.isCoveringMap
-  obtain ⟨C, hC, -⟩ := IsCoveringMap.existsUnique_continuousAddMonoidHom_lifts
-    (p := ⟨(LinearMap.range (P y')).orbitRelQuotientMkHom, cov.continuous⟩) cov
-    ⟨(LinearMap.range (P y')).orbitRelQuotientMkHom.comp A, hA⟩
-  -- `A - C` takes values in the periods, so it vanishes.
-  have hD : ∀ v, (A - (C : E →+ E)) v ∈ LinearMap.range (P y') := fun v ↦ by
-    have h : (LinearMap.range (P y')).orbitRelQuotientMkHom (C v) =
-      (LinearMap.range (P y')).orbitRelQuotientMkHom (A v) := DFunLike.congr_fun hC v
-    rw [Submodule.coe_orbitRelQuotientMkHom] at h
-    exact (LinearMap.range (P y')).orbitRelQuotient_mk_eq_mk_iff.1 h.symm
-  rw [sub_eq_zero.1 (AddMonoidHom.eq_zero_of_forall_mem_of_discreteTopology _ hD)]
-  exact C.continuous
 
 variable {Γ : Type*} [Monoid Γ] [MulAction Γ Y] (R : Γ → Y → E →+ E)
   (ρ : Representation ℤ Γ Λ) (hP : ∀ (g : Γ) (y : Y) (l : Λ), P (g • y) (ρ g l) = R g y (P y l))
@@ -482,7 +437,7 @@ theorem torusFamilyMarking_singularHomologyMap_loopClass_of_homotopy {g : Γ} {y
       ρ g (torusFamilyMarking P hcont hinj y₀ (H₁AddEquivHomology ℤ _ (loopClass ℤ γ₀))) := by
   obtain ⟨-, β, hβ⟩ := exists_torusFamilyFiber_eq_mk_of_affineMap P R ρ hP b hb φ hφ
   rw [torusFamilyMarking_singularHomologyMap_affineMap P hcont hinj R ρ hP b hb φ hφ
-      (continuous_of_fiber_eq_mk P hcont φ (R g y₁) β hβ),
+      (continuous_addMonoidHom_of_torusFamilyFiber_eq_mk P hcont φ (R g y₁) β hβ),
     torusFamilyMarking_loopClass_eq_of_homotopy P hcont hinj γ₀ γ₁ H hH h₀ h₁]
 
 end Monodromy
@@ -620,8 +575,9 @@ end FlatMarking
 section MarkingChange
 
 variable {Y E : Type} [TopologicalSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] {Λ : Type*} [AddCommGroup Λ]
-  (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
+  {Λ : Type*} [AddCommGroup Λ] (P : Y → Λ →ₗ[ℤ] E)
+  [∀ y, DiscreteTopology (LinearMap.range (P y))]
+  [∀ y, Module.Finite ℤ (LinearMap.range (P y))]
   (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Injective (P y))
 
 /-- The canonical marking is flat: this restates its trivial monodromy

@@ -128,8 +128,9 @@ end Algebra
 section ContinuousLifts
 
 variable {Y Λ E : Type*} [TopologicalSpace Y] [PreconnectedSpace Y]
-  [AddCommGroup Λ] [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [AddCommGroup Λ] [NormedAddCommGroup E] [NormedSpace ℝ E]
   (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
+  [∀ y, Module.Finite ℤ (LinearMap.range (P y))]
   (hcont : ∀ l, Continuous fun y ↦ P y l) (hinj : ∀ y, Function.Injective (P y))
   (r : Y → Y) (hP : ∀ y, P (r y) = P y)
 

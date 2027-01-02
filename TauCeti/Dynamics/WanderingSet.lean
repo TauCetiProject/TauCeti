@@ -10,7 +10,7 @@ public import TauCeti.Topology.Homeomorph.Semiconj
 public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Covering.BalancedProduct.Basic
+import TauCeti.Topology.Covering.Quotient
 
 /-!
 # Wandering open sets

@@ -41,15 +41,14 @@ translation by `b g y` fixes a point of that fibre exactly when `b g y` is the z
 over a fixed point is fixed exactly when its representative solves an affine equation modulo the
 periods (`TauCeti.torusFamilyAffineMap_mk_eq_mk_iff`).
 
-An element `g` with trivial linear part acts by translations. If `b g y = [g • y, β y]` for a
-vector lift `β : Y → E`, its `k`-th iterate is `[y, v] ↦ [g ^ k • y, v + ∑ j < k, β (g ^ j • y)]`
+An element `g` with trivial linear part acts by translations. If `b g y = [g • y, β y]` for a vector
+lift `β : Y → E`, its `k`-th iterate is `[y, v] ↦ [g ^ k • y, v + ∑ j < k, β (g ^ j • y)]`
 (`TauCeti.torusFamilyAffineMap_iterate_mk_of_translation`), the sum being the Birkhoff sum
-`birkhoffSum (g • ·) β k y`. So if `g ^ m = 1` the orbit sum `∑ j < m, β (g ^ j • y)` is a
-period at `y` (`TauCeti.birkhoffSum_translation_mem_range_of_pow_eq_one`). For a continuous
-family of discrete lattices over a preconnected base, if `g` acts continuously on the base and the
+`birkhoffSum (g • ·) β k y`. So if `g ^ m = 1` the orbit sum `∑ j < m, β (g ^ j • y)` is a period at
+`y` (`TauCeti.birkhoffSum_translation_mem_range_of_pow_eq_one`). For a continuous family of discrete
+finitely generated lattices over a preconnected base, if `g` acts continuously on the base and the
 lift `β` is continuous, it is the same period at every point: there is one `l : Λ` with
-`∑ j < m, β (g ^ j • y) = P y l` for all `y`
-(`TauCeti.exists_birkhoffSum_translation_eq_period`).
+`∑ j < m, β (g ^ j • y) = P y l` for all `y` (`TauCeti.exists_birkhoffSum_translation_eq_period`).
 
 ## Main definitions
 
@@ -402,9 +401,9 @@ end Monoid
 section ConstantOrbitSum
 
 variable [TopologicalSpace Y] [PreconnectedSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] {Γ : Type*} [Monoid Γ] [MulAction Γ Y]
-  (R : Γ → Y → E →+ E)
+  {Γ : Type*} [Monoid Γ] [MulAction Γ Y] (R : Γ → Y → E →+ E)
   (P : Y → Λ →ₗ[ℤ] E) [∀ y, DiscreteTopology (LinearMap.range (P y))]
+  [∀ y, Module.Finite ℤ (LinearMap.range (P y))]
   (ρ : Representation ℤ Γ Λ)
   (hP : ∀ (g : Γ) (y : Y) (l : Λ), P (g • y) (ρ g l) = R g y (P y l))
   (b : Γ → Y → letI := periodAddAction P; AddAction.orbitRel.Quotient Λ (Y × E))
@@ -412,11 +411,11 @@ variable [TopologicalSpace Y] [PreconnectedSpace Y] [NormedAddCommGroup E] [Norm
   (hbmul : ∀ (g h : Γ) (y : Y), b (g * h) y = torusFamilyAffineMap R P ρ hP b hb g (b h y))
 
 include hbmul in
-/-- **The orbit sum of a translation is a constant period.** Over a preconnected base, let `g`
-act on a continuous family of discrete lattices by an affine map with trivial linear part, with
-translation section lifting to a continuous `β`, `b g y = [g • y, β y]`, and `b (g * h) y` the
-image of `b h y` under the affine map of `g`. If `g` acts continuously on the base and
-`g ^ m = 1`, there is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for every `y`. -/
+/-- **The orbit sum of a translation is a constant period.** Over a preconnected base, let `g` act
+on a continuous family of discrete finitely generated lattices by an affine map with trivial linear
+part, with translation section lifting to a continuous `β`, `b g y = [g • y, β y]`, and
+`b (g * h) y` the image of `b h y` under the affine map of `g`. If `g` acts continuously on the base
+and `g ^ m = 1`, there is one `l : Λ` with `∑ j < m, β (g ^ j • y) = P y l` for every `y`. -/
 theorem exists_birkhoffSum_translation_eq_period (hcont : ∀ l, Continuous fun y ↦ P y l)
     (hinj : ∀ y, Function.Injective (P y)) {g : Γ} (hgc : Continuous fun y : Y ↦ g • y)
     (hR : ∀ y v, R g y v = v) {β : Y → E}

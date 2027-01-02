@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LiouvilleArnold.Torus
+import TauCeti.Geometry.Manifold.RegularValue.Section
 
 /-!
 # Smooth period functions near a regular Liouville component
@@ -44,6 +45,8 @@ All in the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
 
 * `eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section`: the stabilizers of the points
   of a section are uniformly discrete.
+* `ker_eq_ker_of_mem_hamiltonianFlowStabilizer_section`: the relations among continuous periods
+  along a section are the same at every point of a preconnected set of values.
 * `exists_contDiffAt_mem_hamiltonianFlowStabilizer_section`: a period of `x` continues to a
   smooth family of periods of the points of a section.
 * `eventuallyEq_of_mem_hamiltonianFlowStabilizer_section`: continuations of a period are locally
@@ -110,6 +113,38 @@ theorem eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section
   have h := congrArg g hv'
   rw [hL.localInverse_left_inv h₁, hL.localInverse_left_inv h₂] at h
   exact (Prod.ext_iff.1 h).1
+
+/-- **The relations among continuous periods are constant.** Let `s` be a smooth section of `F` over
+a preconnected open set `U` of values, and let `P c : Λ →ₗ[ℤ] (ι → ℝ)` be a family of maps,
+continuous in `c ∈ U`, whose values at `c` are periods of `s c`. Then the kernel of `P c` is the
+same for every `c ∈ U`: the periods along the section are locally uniformly discrete, so a
+continuous period vanishing at one point of `U` vanishes throughout `U`. -/
+theorem ker_eq_ker_of_mem_hamiltonianFlowStabilizer_section {U : TopologicalSpace.Opens (ι → ℝ)}
+    (hU : IsPreconnected (U : Set (ι → ℝ))) (hs : ContMDiffOn 𝓘(ℝ, ι → ℝ) I ∞ s U)
+    (hFs : ∀ c ∈ U, F (s c) = c) {Λ : Type*} [AddCommGroup Λ] {P : U → Λ →ₗ[ℤ] (ι → ℝ)}
+    (hper : ∀ (c : U) (l : Λ), P c l ∈ hσ.hamiltonianFlowStabilizer hF hcomm hc (s c))
+    (hcont : ∀ l, Continuous fun c : U ↦ P c l) (c c' : U) :
+    LinearMap.ker (P c) = LinearMap.ker (P c') := by
+  have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.1 hU
+  have hclopen (l : Λ) : IsClopen {c : U | P c l = 0} := by
+    refine ⟨isClosed_eq (hcont l) continuous_const, isOpen_iff_mem_nhds.2 fun c₀ hc₀ ↦ ?_⟩
+    rw [Set.mem_ofPred_eq] at hc₀
+    -- The periods of the points `s c` near `s c₀` that are close to `0` are zero.
+    have hFc₀ : F (s c₀) = c₀ := hFs c₀ c₀.property
+    have h := hσ.eventually_eq_zero_of_mem_hamiltonianFlowStabilizer_section hF hcomm hc hdim
+      (isRegularPoint_of_contMDiffOn_section (by simp) U.isOpen hs hFs c₀.property (hF (s c₀)))
+      U.isOpen (hFc₀.symm ▸ c₀.property) (congrArg s hFc₀) hs hFs
+    rw [hFc₀] at h
+    filter_upwards [(continuous_subtypeVal.prodMk (hcont l)).tendsto' c₀ ((c₀ : ι → ℝ), 0)
+      (by rw [hc₀]) |>.eventually h] with c h
+    exact h (hper c l)
+  have hle (c c' : U) : LinearMap.ker (P c) ≤ LinearMap.ker (P c') := fun l hl ↦ by
+    have h : c' ∈ {c : U | P c l = 0} := by
+      rw [(hclopen l).eq_univ ⟨c, by rwa [Set.mem_ofPred_eq, ← LinearMap.mem_ker]⟩]
+      exact mem_univ c'
+    rw [Set.mem_ofPred_eq] at h
+    exact LinearMap.mem_ker.2 h
+  exact le_antisymm (hle c c') (hle c' c)
 
 /-- **Periods continue smoothly along a section.** Let `s` be a smooth local section of `F`
 through a regular point `x`, defined on an open set `t`. Every period `v₀` of `x` is the value at
