@@ -15,6 +15,7 @@ import TauCeti.Analysis.Meromorphic.Identity
 import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.SmoothedMellinKernel
 
 /-!
 # Mellin pairs with the Riemann zeta function
@@ -28,7 +29,8 @@ The Fermi function `1/(e^x + 1) = 1/(e^x - 1) - 2/(e^{2x} - 1)` has transform
 formula has the value `0`: there the zero of `1 - 2^{1-s}` meets the pole of `ζ`, and Mathlib's
 `riemannZeta` takes a finite value at the pole.
 
-Both are obtained by analytic continuation from the strip `0 < Re s < 1`.
+The Bose pair follows by analytic continuation from the strip `0 < Re s < 1`. The Fermi pair
+specializes `TauCeti.smoothedMellinKernel` to parameter `2`.
 
 ## Main results
 
@@ -142,115 +144,37 @@ theorem hasMellin_one_div_exp_sub_one_sub_inv_add_half (hs₀ : -1 < s.re) (hs�
 
 /-! ### The Fermi pair -/
 
-/-- The Fermi pair on the strip `0 < Re s < 1`. -/
-private theorem hasMellin_one_div_exp_add_one_of_re_lt_one (hs₀ : 0 < s.re) (hs₁ : s.re < 1) :
-    HasMellin (fun x : ℝ ↦ 1 / ((Real.exp x : ℂ) + 1)) s
-      ((1 - 2 ^ (1 - s)) * Gamma s * riemannZeta s) := by
-  have h := hasMellin_one_div_exp_sub_one_sub_inv hs₀ hs₁
-  have h2 := h.comp_mul_right two_pos
-  have h2' := hasMellin_const_smul h2.1 (2 : ℂ)
-  have hd := hasMellin_sub h.1 h2'.1
-  rw [h.2, h2'.2, h2.2] at hd
-  have hval : Gamma s * riemannZeta s - (2 : ℂ) • ((2 : ℝ) : ℂ) ^ (-s) •
-      (Gamma s * riemannZeta s) = (1 - 2 ^ (1 - s)) * Gamma s * riemannZeta s := by
-    rw [sub_eq_add_neg 1 s, cpow_add _ _ two_ne_zero, cpow_one, ofReal_ofNat, smul_eq_mul,
-      smul_eq_mul]
-    ring
-  rw [hval] at hd
-  refine (hasMellin_congr fun x (hx : 0 < x) ↦ ?_).mp hd
-  -- `1/(E - 1) - 2/(E^2 - 1) = 1/(E + 1)` with `E = e^x`, and the terms `1/x` cancel.
-  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
-  have h1 : (Real.exp x : ℂ) - 1 ≠ 0 := by exact_mod_cast Real.exp_sub_one_ne_zero hx.ne'
-  have h2 : (Real.exp x : ℂ) + 1 ≠ 0 := by
-    exact_mod_cast ((Real.exp_pos x).trans (lt_add_one _)).ne'
-  have h3 : (Real.exp (x * 2) : ℂ) - 1 = ((Real.exp x : ℂ) - 1) * ((Real.exp x : ℂ) + 1) := by
-    rw [Real.exp_mul, Real.rpow_ofNat]
-    push_cast
-    ring
-  rw [h3, ofReal_mul, ofReal_ofNat, smul_eq_mul]
-  field_simp
+/-- The smoothed kernel with parameter `2` is the Fermi function on the positive half-line. -/
+private theorem smoothedMellinKernel_two_eqOn :
+    EqOn (fun x ↦ (smoothedMellinKernel 2 x : ℂ))
+      (fun x ↦ 1 / ((Real.exp x : ℂ) + 1)) (Ioi 0) := by
+  intro x hx
+  have hx' := (mem_Ioi.mp hx).ne'
+  simp only [smoothedMellinKernel_of_mul_ne_zero (mul_ne_zero two_ne_zero hx'),
+    two_mul, Real.exp_add]
+  norm_cast
+  rw [show Real.exp x * Real.exp x - 1 = (Real.exp x - 1) * (Real.exp x + 1) by ring]
+  field_simp [Real.exp_sub_one_ne_zero hx']
   ring
-
-/-- `1/(e^x + 1)` is locally integrable on `(0, ∞)`. -/
-private theorem locallyIntegrableOn_one_div_exp_add_one :
-    LocallyIntegrableOn (fun x : ℝ ↦ 1 / ((Real.exp x : ℂ) + 1)) (Ioi 0) :=
-  (hasMellin_one_div_exp_add_one_of_re_lt_one (s := 1 / 2) (by norm_num)
-    (by norm_num)).1.locallyIntegrableOn
-
-/-- `‖1/(e^x + 1)‖ ≤ e^{-x}`. -/
-private theorem norm_one_div_exp_add_one_le (x : ℝ) :
-    ‖1 / ((Real.exp x : ℂ) + 1)‖ ≤ Real.exp (-x) := by
-  have h : 1 / ((Real.exp x : ℂ) + 1) = ((Real.exp x + 1)⁻¹ : ℝ) := by push_cast; ring
-  rw [h, norm_real, Real.norm_of_nonneg (by positivity), Real.exp_neg]
-  exact inv_anti₀ (Real.exp_pos x) (by linarith)
-
-private theorem isBigO_one_div_exp_add_one_atTop :
-    (fun x : ℝ ↦ 1 / ((Real.exp x : ℂ) + 1)) =O[atTop] fun x ↦ Real.exp (-1 * x) :=
-  .of_bound 1 <| .of_forall fun x ↦ by
-    simpa [abs_of_pos (Real.exp_pos _)] using norm_one_div_exp_add_one_le x
-
-private theorem isBigO_one_div_exp_add_one_nhdsGT_zero :
-    (fun x : ℝ ↦ 1 / ((Real.exp x : ℂ) + 1)) =O[𝓝[>] 0] fun x ↦ x ^ (-(0 : ℝ)) :=
-  .of_bound 1 <| eventually_mem_nhdsWithin.mono fun x (hx : 0 < x) ↦ by
-    simpa using (norm_one_div_exp_add_one_le x).trans (Real.exp_le_one_iff.mpr (by linarith))
-
-private theorem differentiableAt_mellin_one_div_exp_add_one (hs : 0 < s.re) :
-    DifferentiableAt ℂ (mellin fun x : ℝ ↦ 1 / ((Real.exp x : ℂ) + 1)) s :=
-  mellin_differentiableAt_of_isBigO_rpow_exp one_pos locallyIntegrableOn_one_div_exp_add_one
-    isBigO_one_div_exp_add_one_atTop isBigO_one_div_exp_add_one_nhdsGT_zero hs
-
-private theorem mellinConvergent_one_div_exp_add_one (hs : 0 < s.re) :
-    MellinConvergent (fun x : ℝ ↦ 1 / ((Real.exp x : ℂ) + 1)) s :=
-  mellinConvergent_of_isBigO_rpow_exp one_pos locallyIntegrableOn_one_div_exp_add_one
-    isBigO_one_div_exp_add_one_atTop isBigO_one_div_exp_add_one_nhdsGT_zero hs
 
 /-- **The Fermi pair.** For `Re s > 0` and `s ≠ 1`, the Mellin transform of `1/(e^x + 1)` converges
 absolutely and is `(1 - 2^{1-s}) Γ(s) ζ(s)`. -/
 theorem hasMellin_one_div_exp_add_one (hs : 0 < s.re) (hs₁ : s ≠ 1) :
     HasMellin (fun x : ℝ ↦ 1 / ((Real.exp x : ℂ) + 1)) s
       ((1 - 2 ^ (1 - s)) * Gamma s * riemannZeta s) := by
-  refine ⟨mellinConvergent_one_div_exp_add_one hs, ?_⟩
-  have hopen : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const continuous_re
-  have hfac : Differentiable ℂ fun z : ℂ ↦ 1 - (2 : ℂ) ^ (1 - z) := by fun_prop (disch := norm_num)
-  refine MeromorphicOn.eq_of_isPreconnected (x := 1 / 2) (U := {z | 0 < z.re})
-    (g := fun z ↦ (1 - 2 ^ (1 - z)) * Gamma z * riemannZeta z)
-    (fun z hz ↦ (DifferentiableOn.analyticAt (fun w hw ↦
-      (differentiableAt_mellin_one_div_exp_add_one hw).differentiableWithinAt)
-      (hopen.mem_nhds hz)).meromorphicAt)
-    (fun z _ ↦ ((hfac.analyticAt z).meromorphicAt.fun_mul (MeromorphicOn.Gamma z
-      (mem_univ z))).fun_mul (meromorphic_riemannZeta z))
-    (convex_halfSpace_re_gt 0).isPreconnected (by norm_num) hs
-    (eventually_nhdsWithin_of_eventually_nhds <| eventually_of_mem
-      ((hopen.inter (isOpen_lt continuous_re continuous_const)).mem_nhds (by norm_num))
-      fun z hz ↦ (hasMellin_one_div_exp_add_one_of_re_lt_one hz.1 hz.2).2)
-    (differentiableAt_mellin_one_div_exp_add_one hs).continuousAt ?_
-  exact (((hfac s).mul (hasDerivAt_Gamma_of_re_pos hs).differentiableAt).mul
-    (differentiableAt_riemannZeta hs₁)).continuousAt
+  refine (hasMellin_congr smoothedMellinKernel_two_eqOn).mp ⟨?_, ?_⟩
+  · simpa using (isSmoothExpDecay_smoothedMellinKernel two_pos).mellinConvergent 0 hs
+  · simpa only [ofReal_ofNat, mul_assoc] using mellin_smoothedMellinKernel two_pos hs hs₁
 
 /-- The exceptional point `s = 1` of the Fermi pair: the Mellin transform of `1/(e^x + 1)` at `1`,
 that is `∫₀^∞ dx/(e^x + 1)`, converges absolutely and is `log 2`. -/
 theorem hasMellin_one_div_exp_add_one_at_one :
     HasMellin (fun x : ℝ ↦ 1 / ((Real.exp x : ℂ) + 1)) 1 (Real.log 2) := by
   have h1 : 0 < (1 : ℂ).re := one_pos
-  refine ⟨mellinConvergent_one_div_exp_add_one h1, ?_⟩
-  -- The transform is continuous at `1`, where `(1 - 2^{1-z}) Γ(z) ζ(z)` has the limit `log 2`.
-  refine tendsto_nhds_unique
-    (((differentiableAt_mellin_one_div_exp_add_one h1).continuousAt.tendsto).mono_left
-      nhdsWithin_le_nhds : Tendsto _ (𝓝[≠] (1 : ℂ)) _) ?_
-  have hder : HasDerivAt (fun z : ℂ ↦ 1 - (2 : ℂ) ^ (1 - z)) (Real.log 2) 1 := by
-    have h := (((hasDerivAt_id (1 : ℂ)).const_sub 1).const_cpow (c := 2)
-      (Or.inl two_ne_zero)).const_sub 1
-    simpa [ofReal_log] using h
-  have hG : Tendsto Gamma (𝓝[≠] 1) (𝓝 1) := by
-    simpa using (hasDerivAt_Gamma_of_re_pos h1).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-  have hlim := ((hasDerivAt_iff_tendsto_slope.mp hder).mul hG).mul riemannZeta_residue_one
-  rw [mul_one, mul_one] at hlim
-  refine hlim.congr' ?_
-  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds
-    ((isOpen_lt continuous_const continuous_re).mem_nhds h1)] with z hz hz0
-  have hz' : z - 1 ≠ 0 := sub_ne_zero.mpr hz
-  rw [(hasMellin_one_div_exp_add_one hz0 hz).2, slope_def_field, sub_self, cpow_zero, sub_self,
-    sub_zero]
-  field_simp
+  have hd := isSmoothExpDecay_smoothedMellinKernel two_pos
+  refine (hasMellin_congr smoothedMellinKernel_two_eqOn).mp ⟨?_, ?_⟩
+  · simpa using hd.mellinConvergent 0 h1
+  · simpa only [hd.normalizedMellinContinuation_eq_mellin_div h1, Gamma_one, div_one] using
+      normalizedMellinContinuation_smoothedMellinKernel_one two_pos
 
 end TauCeti

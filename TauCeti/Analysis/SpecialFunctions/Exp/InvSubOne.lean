@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.Monotone.Union
 import TauCeti.Analysis.MeanInequalities.LogMean
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 
@@ -114,32 +115,15 @@ theorem tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero :
 theorem isBigO_one_div_sub_one_div_exp_sub_one_sub_half_nhdsNE_zero :
     (fun u => 1 / u - 1 / (exp u - 1) - 1 / 2) =O[𝓝[≠] 0] fun u => u := by
   have hne : ∀ᶠ u : ℝ in 𝓝[≠] 0, u ≠ 0 := self_mem_nhdsWithin
-  have hu : (fun u : ℝ => u) =O[𝓝[≠] 0] fun _ => (1 : ℝ) :=
-    (tendsto_id.mono_left nhdsWithin_le_nhds).isBigO_one ℝ
-  -- `1/(e^u - 1) = O(1/u)`, since `1/u - 1/(e^u - 1)` is bounded
-  have hinv : (fun u => (exp u - 1)⁻¹) =O[𝓝[≠] 0] fun u : ℝ => u⁻¹ := by
-    have h1 : (fun _ : ℝ => (1 : ℝ)) =O[𝓝[≠] 0] fun u : ℝ => u⁻¹ :=
-      (hu.mul (isBigO_refl (fun u : ℝ => u⁻¹) _)).congr'
-        (hne.mono fun u h => mul_inv_cancel₀ h) (by simp)
-    refine ((isBigO_refl (fun u : ℝ => u⁻¹) _).sub
-      ((tendsto_one_div_sub_one_div_exp_sub_one_nhdsNE_zero.isBigO_one ℝ).trans h1)).congr_left
-      fun u => ?_
-    rw [one_div, one_div, sub_sub_cancel]
-  -- with `r = e^u - 1 - u - u²/2 = O(u³)`, the claim is `(r - u r/2 - u³/4) (1/u) (1/(e^u - 1))`
-  have hr : (fun u : ℝ => exp u - (1 + u + u ^ 2 / 2)) =O[𝓝[≠] 0] fun u => u ^ 3 := by
-    simpa [Finset.sum_range_succ, Nat.factorial] using
-      (exp_sub_sum_range_isBigO_pow 3).mono nhdsWithin_le_nhds
-  have hnum : (fun u : ℝ => (exp u - (1 + u + u ^ 2 / 2)) -
-      2⁻¹ * (u * (exp u - (1 + u + u ^ 2 / 2))) - 4⁻¹ * u ^ 3) =O[𝓝[≠] 0] fun u => u ^ 3 :=
-    (hr.sub (((hu.mul hr).congr_right fun u => one_mul _).const_mul_left _)).sub
-      ((isBigO_refl _ _).const_mul_left _)
-  refine ((hnum.mul (isBigO_refl (fun u : ℝ => u⁻¹) _)).mul hinv).congr' ?_ ?_
-  · filter_upwards [hne] with u h
-    have := exp_sub_one_ne_zero h
-    field_simp
-    ring
-  · filter_upwards [hne] with u h
-    field_simp
+  have hd := (tendsto_exp_mul_sub_one_div 1).const_mul 2
+  simp only [one_mul] at hd
+  refine isBigO_of_div_tendsto_nhds (hne.mono fun _ h h0 => (h h0).elim) _
+    ((tendsto_two_mul_exp_sub_one_sub_mul_exp_add_one_div_pow_three.div hd
+      (by norm_num)).congr' ?_)
+  filter_upwards [hne] with u hu
+  simp only [Pi.div_apply]
+  field_simp [exp_sub_one_ne_zero hu]
+  ring
 
 /-- For `u ≠ 0` the function `1/u - 1/(e^u - 1)` has a negative derivative, namely
 `-1/u² + e^u/(e^u - 1)²`. -/
