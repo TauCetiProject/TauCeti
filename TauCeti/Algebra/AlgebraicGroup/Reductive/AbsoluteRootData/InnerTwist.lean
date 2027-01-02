@@ -46,6 +46,8 @@ coordinate algebra of `G'` to that of `G`. The case `G' = G`, with `ψ` the iden
 
 * `TauCeti.AbsoluteRootData.autCongr_comparison_comp_galoisAction`: the canonical equivalence of
   based root data of an inner twist commutes with the Galois actions.
+* `TauCeti.AbsoluteRootData.autCongr_comparison_dualGaloisAction_of_isInnerTwist`: so does the
+  equivalence of the dual based root data.
 * `TauCeti.AbsoluteRootData.ker_galoisAction_eq_of_isInnerTwist`: the same Galois automorphisms act
   trivially on the based root data of `G` and `G'`.
 * `TauCeti.AbsoluteRootData.fundamentalGroupRepresentationEquiv_trans_conjIso` and
@@ -92,6 +94,15 @@ theorem autCongr_comparison_comp_galoisAction (h : IsInnerTwist e) :
       D'.galoisAction :=
   MonoidHom.ext fun σ ↦ (isInnerTwist_iff.mp h σ).elim fun _ hg ↦
     D.autCongr_comparison_galoisAction D' hg
+
+/-- **Inner forms have the same dual based root datum with its Galois action.** This determines the
+L-group. -/
+theorem autCongr_comparison_dualGaloisAction_of_isInnerTwist (h : IsInnerTwist e)
+    (σ : Field.absoluteGaloisGroup k) :
+    (RootPairing.Equiv.symm _ _ (D.comparison D' e).flip).autCongr
+        (D.base.dualGaloisAction D.basedGaloisAction σ : D.rootDatum.flip.Aut) =
+      D'.base.dualGaloisAction D'.basedGaloisAction σ :=
+  (isInnerTwist_iff.mp h σ).elim fun _ hg ↦ D.autCongr_comparison_dualGaloisAction D' hg
 
 /-- **The Galois automorphisms which act trivially on the based root datum are the same for inner
 forms.** -/

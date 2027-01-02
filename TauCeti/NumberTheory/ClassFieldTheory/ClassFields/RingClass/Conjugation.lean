@@ -180,14 +180,8 @@ theorem mul_restrictScalars_mul_inv_eq_of_ringClassField_of_isConj
     (hK : Module.finrank ℚ K = 2) [IsTotallyComplex K] {φ : ringClassField O →+* ℂ}
     {τ : Gal(ringClassField O/ℚ)}
     (hφ : ComplexEmbedding.IsConj φ τ) (g : Gal(ringClassField O/K)) :
-    τ * g.restrictScalars ℚ * τ⁻¹ = (g⁻¹).restrictScalars ℚ := by
-  -- If `τ` fixed `K`, the embedding `φ` would be real on `K`.
-  refine mul_restrictScalars_mul_inv_eq_of_ringClassField hK ?_ g
-  by_contra! h
-  apply IsTotallyComplex.complexEmbedding_not_isReal (φ.comp (algebraMap K _))
-  rw [ComplexEmbedding.isReal_iff]
-  ext x
-  simpa [h] using (hφ.eq (algebraMap K _ x)).symm
+    τ * g.restrictScalars ℚ * τ⁻¹ = (g⁻¹).restrictScalars ℚ :=
+  mul_restrictScalars_mul_inv_eq_of_ringClassField hK (hφ.exists_apply_algebraMap_ne K) g
 
 end Dihedral
 
