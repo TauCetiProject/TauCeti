@@ -278,18 +278,32 @@ theorem IsChevalleySystem.exists_rootHom_comp_eq (hD : D.IsChevalleySystem)
     simp only [he k hk, ← h, Units.val_mul, Int.cast_mul, map_mul (algebraMap R A), map_intCast,
       mul_assoc]
 
+/-- The image under `φ` of the relation `n_i(1) x_j(a) = x_{s_i j}(± a) n_i(1)`, if `φ` sends the
+root groups `x_i` to the root groups `x'_{e(i)}`. The root group on the right is the one of
+`e(s_i j)`. -/
+private theorem IsChevalleySystem.exists_weylElement_mul_rootPoints_of_rootHom_comp_eq
+    (hD : D.IsChevalleySystem) {e : ι → ι'}
+    (hx : ∀ i, (D.rootHom i).hom.comp f = (D'.rootHom (e i)).hom) (i j : ι) :
+    ∃ ε : ℤˣ, ∀ (A : Type u) [CommRing A] [Algebra R A] (a : A),
+      D'.weylElement (e i) (1 : Aˣ) * D'.rootPoints (e j) (.ofAdd a) =
+        D'.rootPoints (e (P.reflectionPerm i j)) (.ofAdd (((ε : ℤ) : A) * a)) *
+          D'.weylElement (e i) 1 := by
+  obtain ⟨ε, hε⟩ := hD i j
+  refine ⟨ε, fun A _ _ a ↦ ?_⟩
+  simpa only [map_mul, D.mapDomain_rootPoints_of_rootHom_comp_eq D' (hx _),
+    D.mapDomain_weylElement_of_rootHom_comp_eq D' (hx _) (hx _)] using
+      congrArg f.mapDomain (hε A a)
+
 /-- **Homomorphisms which match the root groups are compatible with the reflections.** If `φ`
 sends the root groups `x_i` of a Chevalley system to the root groups `x'_{e(i)}` of a system of
 `G'`, over a nonzero ring, then `e(s_i j) = s_{e(i)} e(j)`. -/
 theorem IsChevalleySystem.map_reflectionPerm [Nontrivial R] (hD : D.IsChevalleySystem)
     {e : ι → ι'} (hx : ∀ i, (D.rootHom i).hom.comp f = (D'.rootHom (e i)).hom) (i j : ι) :
     e (P.reflectionPerm i j) = Q.reflectionPerm (e i) (e j) := by
-  obtain ⟨ε, hε⟩ := hD i j
+  obtain ⟨ε, hε⟩ := hD.exists_weylElement_mul_rootPoints_of_rootHom_comp_eq hx i j
   refine D'.eq_reflectionPerm_of_weylElement_mul_rootPoints (u := 1) (d := ((ε : ℤ) : R))
     fun A _ _ a ↦ ?_
-  simpa only [map_mul, D.mapDomain_rootPoints_of_rootHom_comp_eq D' (hx _), map_one, map_intCast,
-    D.mapDomain_weylElement_of_rootHom_comp_eq D' (hx _) (hx _), mapValue_weylElement] using
-      congrArg f.mapDomain (hε A a)
+  simpa only [mapValue_weylElement, map_one, map_intCast] using hε A a
 
 /-- **Images of Chevalley systems.** Let `φ : G → G'` be a homomorphism which sends the root groups
 `x_i` of a Chevalley system of `G` to the root groups `x'_{e(i)}` of a system of `G'`, for a
@@ -301,11 +315,8 @@ theorem IsChevalleySystem.of_rootHom_comp_eq (hD : D.IsChevalleySystem) {e : ι 
   obtain _ | _ := subsingleton_or_nontrivial R
   · exact D'.isChevalleySystem_of_subsingleton
   refine hsurj.forall.mpr fun i ↦ hsurj.forall.mpr fun j ↦ ?_
-  obtain ⟨ε, hε⟩ := hD i j
-  refine ⟨ε, fun A _ _ a ↦ ?_⟩
-  simpa only [map_mul, D.mapDomain_rootPoints_of_rootHom_comp_eq D' (hx _),
-    D.mapDomain_weylElement_of_rootHom_comp_eq D' (hx _) (hx _), hD.map_reflectionPerm hx] using
-      congrArg f.mapDomain (hε A a)
+  rw [← hD.map_reflectionPerm hx]
+  exact hD.exists_weylElement_mul_rootPoints_of_rootHom_comp_eq hx i j
 
 end Hom
 
@@ -410,7 +421,7 @@ theorem IsChevalleySystem.baseChange [Module.Projective R (Bialgebra.CotangentSp
   obtain ⟨ε, hε⟩ := hD i j
   refine ⟨ε, fun A _ _ a ↦ ?_⟩
   let _ : Algebra R A := Algebra.compHom A (algebraMap R S)
-  have : IsScalarTower R S A := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower R S A := .of_algebraMap_eq (Algebra.compHom_algebraMap_apply _ _)
   simpa only [map_mul, ← baseChange_rootPoints, ← baseChange_weylElement] using
     congrArg (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H)) (hε A a)
 

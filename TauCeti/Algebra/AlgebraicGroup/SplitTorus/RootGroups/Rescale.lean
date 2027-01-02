@@ -75,16 +75,23 @@ variable (D : T.RootGroups P) (c : ι → Rˣ) (hc : ∀ i, c (P.reflectionPerm 
 requires. -/
 noncomputable def rescale : T.RootGroups P where
   rootHom i := CommHopfAlgCat.ofHom ((scaleBialgHom (c i : R)).comp (D.rootHom i).hom)
-  rootHom_surjective i := (scaleBialgHom_surjective (c i).isUnit).comp (D.rootHom_surjective i)
-  hasConjugationWeight i := (D.hasConjugationWeight i).scale _
-  range_sup_iSup_range_eq_top := (congrArg (_ ⊔ ·) <| iSup_congr fun i ↦
+  rootHom_surjective i := by
+    rw [CommHopfAlgCat.hom_ofHom, BialgHom.coe_comp]
+    exact (scaleBialgHom_surjective (c i).isUnit).comp (D.rootHom_surjective i)
+  hasConjugationWeight i := by
+    rw [CommHopfAlgCat.hom_ofHom]
+    exact (D.hasConjugationWeight i).scale _
+  range_sup_iSup_range_eq_top := by
+    rw [← D.range_sup_iSup_range_eq_top]
+    congr! 3 with i
     -- Multiplication by the unit `c i` is an automorphism of `𝔾ₐ`.
-    (D.rootHom i).hom.range_dualCotangentMap_bialgEquiv_comp (.ofBialgHom (scaleBialgHom (c i : R))
-      (scaleBialgHom (↑(c i)⁻¹ : R)) (by simp) (by simp))).trans D.range_sup_iSup_range_eq_top
+    rw [CommHopfAlgCat.hom_ofHom, ← BialgEquiv.toBialgHom_ofBialgHom (scaleBialgHom (c i : R))
+      (scaleBialgHom (↑(c i)⁻¹ : R)) (by simp) (by simp),
+      BialgHom.range_dualCotangentMap_bialgEquiv_comp]
   mapDomain_mul_opposite i A _ _ a b u hu := by
     have h := (D.hasOppositeRootRelation i A).scale (c i) ↑(c i)⁻¹
     rw [Units.mul_inv, map_one, mul_one] at h
-    rw [hc, corootPoints_def]
+    rw [CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_ofHom, hc, corootPoints_def]
     exact BialgHom.hasOppositeRootRelation_one_iff.mp h a b u hu
 
 /-- The root groups of the rescaled system, on coordinate rings. -/
@@ -132,7 +139,7 @@ theorem baseChange_rescale [Module.Projective R (Bialgebra.CotangentSpace R H)] 
         fun i ↦ by rw [hc, map_inv] :=
   ext_rootPoints fun i A _ _ a ↦ by
     let _ : Algebra R A := Algebra.compHom A (algebraMap R S)
-    have : IsScalarTower R S A := .of_algebraMap_eq fun _ ↦ rfl
+    have : IsScalarTower R S A := .of_algebraMap_eq (Algebra.compHom_algebraMap_apply _ _)
     rw [rescale_rootPoints, baseChange_rootPoints, baseChange_rootPoints, rescale_rootPoints]
     simp only [Units.coe_map, MonoidHom.coe_ofClass, ← IsScalarTower.algebraMap_apply]
 

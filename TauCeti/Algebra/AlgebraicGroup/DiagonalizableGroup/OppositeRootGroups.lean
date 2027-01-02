@@ -203,9 +203,10 @@ theorem _root_.BialgHom.HasOppositeRootRelation.pairing_eq_neg {R H X F : Type*}
   dsimp only
   rw [zpow_add, zpow_zero]
   exact congrArg Units.val <| mul_eq_one_of_gauss (l := pointsHom F l)
-    (hxi.comp (gaPointsMulEquiv.symm.injective.comp Multiplicative.ofAdd.injective))
-    (fun u v ↦ by simp only [Function.comp_apply, ofAdd_add, map_mul])
+    (x := fun u ↦ x.mapDomain (gaPointsMulEquiv.symm (.ofAdd u)))
     (y := fun v ↦ y.mapDomain (gaPointsMulEquiv.symm (.ofAdd v)))
+    (hxi.comp (gaPointsMulEquiv.symm.injective.comp Multiplicative.ofAdd.injective))
+    (fun u v ↦ by simp only [ofAdd_add, map_mul])
     (fun u v ↦ by simp only [ofAdd_add, map_mul]) ha (BialgHom.hasOppositeRootRelation_iff.mp h)
     (hx.pointsHom_mul_mapDomain ψ s) (hy.pointsHom_mul_mapDomain ψ s)
 

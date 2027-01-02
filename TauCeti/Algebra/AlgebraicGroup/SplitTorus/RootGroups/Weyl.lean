@@ -400,8 +400,7 @@ theorem conjugatesBy_weylElement (i : ι) (u : Aˣ) :
 theorem weylElement_mul_pointsHom_cocharacter (i : ι) (u c : Aˣ) (y : Y) :
     D.weylElement i u * Cocharacter.pointsHom A (T.cocharacter P y) c =
       Cocharacter.pointsHom A (T.cocharacter P (P.coreflection i y)) c * D.weylElement i u := by
-  rw [cocharacter_def, cocharacter_def, ← P.coweightCocharacter_eq_toLinearMap,
-    ← P.coweightCocharacter_eq_toLinearMap, ← P.coweightCocharacter_comp_reflection]
+  rw [cocharacter_coreflection, cocharacter_def]
   exact (D.conjugatesBy_weylElement i u).mul_pointsHom_cocharacter _ c
 
 /-- The conjugate of the cocharacter `λ_y` by a rational Weyl element `n_i(u)` is `λ_{s_i y}`. -/
@@ -409,8 +408,7 @@ theorem weylElement_mul_pointsHom_cocharacter (i : ι) (u c : Aˣ) (y : Y) :
 theorem conjCocharacter_cocharacter_weylElement (i : ι) (u : Rˣ) (y : Y) :
     (T.cocharacter P y).conjCocharacter (D.weylElement i u) =
       T.cocharacter P (P.coreflection i y) := by
-  rw [cocharacter_def, cocharacter_def, ← P.coweightCocharacter_eq_toLinearMap,
-    ← P.coweightCocharacter_eq_toLinearMap, ← P.coweightCocharacter_comp_reflection,
+  rw [cocharacter_coreflection, cocharacter_def,
     (D.conjugatesBy_weylElement i u).conjCocharacter_cocharacter]
 
 /-- A rational Weyl element normalizes the torus. -/

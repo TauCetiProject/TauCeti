@@ -118,21 +118,27 @@ private theorem mul_mul_eq_conj_of_gauss {F G : Type*} [Field F] [Group G] {x y 
   have h₂ := h (k * (m * u)) v q (by rw [hq, hu]; field_simp)
   have h₃ : y (↑p⁻¹ * v) * (t * l p * t⁻¹) * x (k * (↑p⁻¹ * (m * u))) =
       x (k * (m * u)) * y v := by
-    have hx' (z : F) : x (k * z) = t * x z * t⁻¹ := by rw [hx, mul_inv_cancel_right]
-    have hy' (z : F) : y z = t * y (↑m⁻¹ * z) * t⁻¹ := by
-      rw [hy, Units.mul_inv_cancel_left, mul_inv_cancel_right]
-    rw [hx', hx', hy' v, hy' (↑p⁻¹ * v), mul_left_comm (↑m⁻¹ : F)]
-    calc _ = t * (y (↑p⁻¹ * (↑m⁻¹ * v)) * l p * x (↑p⁻¹ * (m * u))) * t⁻¹ := by group
-      _ = _ := by rw [← h₁]; group
+    have hx' (z : F) : x (k * z) = t * x z * t⁻¹ := eq_mul_inv_of_mul_eq (hx z).symm
+    have hy' (z : F) : y (m * z) = t * y z * t⁻¹ := eq_mul_inv_of_mul_eq (hy z).symm
+    have hyv : y v = t * y (↑m⁻¹ * v) * t⁻¹ := by rw [← hy', Units.mul_inv_cancel_left]
+    have hyp : y (↑p⁻¹ * v) = t * y (↑p⁻¹ * (↑m⁻¹ * v)) * t⁻¹ := by
+      rw [← hy', mul_left_comm, Units.mul_inv_cancel_left]
+    calc _ = t * (y (↑p⁻¹ * (↑m⁻¹ * v)) * l p * x (↑p⁻¹ * (m * u))) * t⁻¹ := by
+          rw [hyp, hx']; group
+      _ = t * (x (m * u) * y (↑m⁻¹ * v)) * t⁻¹ := by rw [h₁]
+      _ = _ := by rw [hx', hyv]; group
   have h₄ : y (↑q⁻¹ * v) = y (↑p⁻¹ * v) * y (v * d) := by rw [← hym, hd]; ring_nf
   have h₅ : x (↑q⁻¹ * (k * (m * u))) = x (e / v) * x (k * (↑p⁻¹ * (m * u))) := by
     rw [← hxm, he, hd, hu]
     congr 1
     field_simp
     ring
-  rw [h₂, h₄, h₅, ← mul_assoc _ (x _) (x _), mul_left_inj, mul_assoc (y _) (y _),
-    mul_assoc (y _), mul_right_inj] at h₃
-  exact h₃.symm
+  -- The sides agree after multiplication by `y(v / p)` on the left and `x(k m u / p)` on the right.
+  have key : y (↑p⁻¹ * v) * (y (v * d) * l q * x (e / v)) * x (k * (↑p⁻¹ * (m * u))) =
+      y (↑p⁻¹ * v) * (t * l p * t⁻¹) * x (k * (↑p⁻¹ * (m * u))) := by
+    rw [h₃, h₂, h₄, h₅]
+    group
+  exact mul_left_cancel (mul_right_cancel key)
 
 /-- **The weights in a Gauss relation are inverse to each other.** Over an infinite field `F`, let
 `x` and `y` take addition to multiplication, let `x` be injective, and suppose that
@@ -155,20 +161,20 @@ theorem mul_eq_one_of_gauss {F G : Type*} [Field F] [Infinite F] [Group G] {x y 
   lift 1 + k * m * w to Fˣ using IsUnit.mk0 _ fun h ↦ hw.2.2 (by field_simp; linear_combination h)
     with q hq
   obtain ⟨d, hd⟩ : ∃ d : F, d = ↑q⁻¹ - ↑p⁻¹ := ⟨_, rfl⟩
-  have hd₀ : d ≠ 0 := by
-    rw [hd, sub_ne_zero, Units.val_inv_eq_inv_val, Units.val_inv_eq_inv_val, ne_eq, inv_inj, hp, hq,
-      add_right_inj, mul_eq_right₀ hw.1]
-    exact hz
+  have hqp : q ≠ p := fun h ↦ hz <| mul_right_cancel₀ hw.1 <| by
+    linear_combination hp - hq + congrArg Units.val h
+  have hd₀ : d ≠ 0 := hd ▸ sub_ne_zero.mpr (Units.val_injective.ne (inv_injective.ne hqp))
   obtain ⟨e, he⟩ : ∃ e, e = k * m * w * d / a := ⟨_, rfl⟩
   have he₀ : e ≠ 0 := by simp [he, hw.1, hd₀, ha]
   have hconst (v : F) (hv : v ≠ 0) : y (v * d) * l q * x (e / v) = t * l p * t⁻¹ :=
     mul_mul_eq_conj_of_gauss hxm hym ha h hx hy hp hq hd he hv
   have hconj (v : F) (hv : v ≠ 0) : l q * x (e - e / v) * (l q)⁻¹ = y ((v - 1) * d) := by
-    have h₁ := (hconst v hv).trans (hconst 1 one_ne_zero).symm
-    have h₂ : x e = x (e - e / v) * x (e / v) := by rw [← hxm, sub_add_cancel]
-    have h₃ : y (v * d) = y (1 * d) * y ((v - 1) * d) := by rw [← hym]; ring_nf
-    rw [div_one, h₂, h₃, ← mul_assoc, mul_left_inj, mul_assoc, mul_assoc, mul_right_inj] at h₁
-    rw [mul_inv_eq_iff_eq_mul, h₁]
+    have h₁ : y (1 * d) * y ((v - 1) * d) = y (v * d) := by rw [← hym]; ring_nf
+    refine mul_left_cancel (a := y (1 * d)) (mul_right_cancel (b := l q * x (e / v)) ?_)
+    calc _ = y (1 * d) * l q * (x (e - e / v) * x (e / v)) := by group
+      _ = y (1 * d) * l q * x (e / 1) := by rw [← hxm, sub_add_cancel, div_one]
+      _ = y (v * d) * l q * x (e / v) := (hconst 1 one_ne_zero).trans (hconst v hv).symm
+      _ = _ := by rw [h₁, mul_assoc]
   -- The right side is additive in `v - 1`, and the left side is not.
   obtain ⟨b, hb⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset F)
   obtain ⟨c, hc⟩ := Infinite.exists_notMem_finset ({0, 1, -b, 1 - b} : Finset F)
@@ -176,9 +182,11 @@ theorem mul_eq_one_of_gauss {F G : Type*} [Field F] [Infinite F] [Group G] {x y 
   have hbc : b + c - 1 ≠ 0 := fun h ↦ hc.2.2.2 (by linear_combination h)
   have key : l q * x (e - e / b + (e - e / c)) * (l q)⁻¹ =
       l q * x (e - e / (b + c - 1)) * (l q)⁻¹ := by
-    rw [hxm, hconj _ hbc, show (b + c - 1 - 1) * d = (b - 1) * d + (c - 1) * d by ring,
-      hym, ← hconj b hb.1, ← hconj c hc.1]
-    group
+    calc _ = l q * x (e - e / b) * (l q)⁻¹ * (l q * x (e - e / c) * (l q)⁻¹) := by
+          rw [hxm]; group
+      _ = y ((b - 1) * d + (c - 1) * d) := by rw [hconj b hb.1, hconj c hc.1, hym]
+      _ = y ((b + c - 1 - 1) * d) := congrArg y (by ring)
+      _ = _ := (hconj _ hbc).symm
   have h₀ := hxi (mul_left_cancel (mul_right_cancel key))
   have h₁ : (b + c) * ((b - 1) * (c - 1)) = 0 := by
     have hb₀ := hb.1

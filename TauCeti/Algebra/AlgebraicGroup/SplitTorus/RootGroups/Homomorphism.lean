@@ -206,8 +206,11 @@ theorem eq_reflectionPerm_of_weylElement_mul_rootPoints [Nontrivial R] {j k : ι
     (n := D.weylElement i u) (by rw [weylElement_inv]; exact D.conjugatesBy_weylElement i (-u))
   have hk := (D.hasConjugationWeight k).scale d
   have he := D.rootHom_comp_pointConjugationBialgEquiv_iff.mpr h
-  have hw := (he ▸ hk).eq_of_surjective hj
-    ((D.rootHom_surjective j).comp (HopfAlgebra.pointConjugationBialgEquiv _).surjective)
+  have hsurj : Function.Surjective ((D.rootHom j).hom.comp
+      (HopfAlgebra.pointConjugationBialgEquiv (D.weylElement i u)).toBialgHom) := by
+    rw [BialgHom.coe_comp]
+    exact (D.rootHom_surjective j).comp (HopfAlgebra.pointConjugationBialgEquiv_surjective _)
+  have hw := (he ▸ hk).eq_of_surjective hj hsurj
   have hs : (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
       (RootPairing.Equiv.reflection P i)).toMonoidHom (.ofAdd (P.root j)) =
         .ofAdd (P.root (P.reflectionPerm i j)) := by
