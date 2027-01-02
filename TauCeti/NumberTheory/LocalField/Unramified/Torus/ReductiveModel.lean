@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Character
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Torus.Splitting
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.GaloisPoints
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
@@ -87,13 +86,8 @@ theorem IsReductive.exists_inv_pointsHom_mul_mem_integralPoints
   have hT : torusCommHopfAlgProperty E T := h𝒢.genericFiber.torus_of_geometricallySolvable
     (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm _ _)
   have hsplit := h𝒢.splitsOver_breve hT
-  let c := torusValuation hsplit t
-  obtain ⟨ν, hν⟩ := (MultiplicativeType.mem_fixedCocharacters_iff_exists
-    (FaithfulSMul.algebraMap_injective _ _) (fixedPoints_frobenius E).subset hsplit).mp c.property
-  refine ⟨ν, ?_⟩
-  rw [h𝒢.integralPoints_eq_ker_torusValuation hsplit, MonoidHom.mem_ker, map_mul, map_inv,
-    ← MultiplicativeType.pointOfFixedCocharacter_eq_pointsHom (fixedPoints_frobenius E) hsplit hν,
-    torusValuation_pointOfFixedCocharacter hsplit hπ, inv_mul_cancel]
+  rw [h𝒢.integralPoints_eq_ker_torusValuation hsplit]
+  exact exists_inv_pointsHom_mul_mem_ker_torusValuation hsplit hπ t
 
 end IntegralModel.SmoothModel
 

@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.UnramifiedCharacters
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.FixedCocharacter
 public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.NumberTheory.LocalField.CharacterValuation
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.GaloisPoints
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Topology
 import TauCeti.Topology.Algebra.Group.DiscreteCoordinates
 import TauCeti.Topology.Algebra.PointTopology.Bounded
@@ -31,7 +33,9 @@ The valuation of a point `t` of `T(E)` is the cocharacter `χ ↦ v(χ(t))`, for
 valuation `v` of `Breve E`. This file proves that the valuation is a surjective homomorphism from
 `T(E)` to `Y`, split by `λ ↦ λ(π)` for every uniformizer `π` of `E`, and that its kernel is the
 subgroup `T(E)⁰` of compact elements, which is itself compact, and open if `X` is finitely
-generated. So `T(E) / T(E)⁰` is isomorphic to `Y`.
+generated. So `T(E) / T(E)⁰` is isomorphic to `Y`. The elements of `Y` come from the cocharacters
+`ν` of `T` over `E`, so every point of `T(E)` is the product of a value `ν(π)` and an element of
+`T(E)⁰`.
 
 A character of `T(E)` is unramified if it is trivial on `T(E)⁰`
 (`TauCeti.unramifiedCharacters`). The unramified characters with
@@ -55,6 +59,8 @@ need not be the quotient of the `A`-valued points.
 
 ## Main results
 
+* `TauCeti.MaxUnramifiedCompletion.exists_inv_pointsHom_mul_mem_ker_torusValuation`: every point of
+  `T(E)` is the product of `ν(π)`, for a cocharacter `ν` over `E`, and a point of trivial valuation.
 * `TauCeti.MaxUnramifiedCompletion.isCompact_ker_torusValuation`: the kernel of the valuation is
   compact.
 * `TauCeti.MaxUnramifiedCompletion.isOpen_ker_torusValuation`: the kernel of the valuation is open
@@ -77,7 +83,7 @@ need not be the quotient of the `A`-valued points.
 public section
 
 open ValuativeRel WithConv
-open TauCeti.MultiplicativeType
+open TauCeti.Cocharacter TauCeti.MultiplicativeType
 open scoped TensorProduct TauCeti.PointTopology
 
 namespace TauCeti.MaxUnramifiedCompletion
@@ -144,6 +150,19 @@ theorem torusValuation_pointOfFixedCocharacter {π : Eˣ} (hπ : IsUniformizer E
 theorem torusValuation_surjective : Function.Surjective (torusValuation hsplit) := fun l ↦
   let ⟨_, hπ⟩ := exists_isUniformizer E
   ⟨_, torusValuation_pointOfFixedCocharacter hsplit hπ l⟩
+
+/-- **The rational points of a group that splits over `Breve E`.** Let `π` be a uniformizer of `E`.
+Every `t ∈ T(E)` is the product of `ν(π)`, for a cocharacter `ν` of `T` over `E`, and a point of
+trivial valuation. -/
+theorem exists_inv_pointsHom_mul_mem_ker_torusValuation {π : Eˣ} (hπ : IsUniformizer E π)
+    (t : WithConv (H →ₐ[E] E)) :
+    ∃ ν : H →ₐc[E] LaurentPolynomial E, (pointsHom E ν π)⁻¹ * t ∈ (torusValuation hsplit).ker := by
+  obtain ⟨ν, hν⟩ := (mem_fixedCocharacters_iff_exists (FaithfulSMul.algebraMap_injective _ _)
+    (fixedPoints_frobenius E).subset hsplit).mp (torusValuation hsplit t).property
+  refine ⟨ν, ?_⟩
+  rw [MonoidHom.mem_ker, map_mul, map_inv,
+    ← pointOfFixedCocharacter_eq_pointsHom (fixedPoints_frobenius E) hsplit hν,
+    torusValuation_pointOfFixedCocharacter hsplit hπ, inv_mul_cancel]
 
 /-- If Frobenius acts on the characters by inversion, all rational points have trivial
 valuation. -/
