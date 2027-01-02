@@ -114,7 +114,7 @@ private theorem setIntegral_inv_pi_mul_circleTrunc_eq {E : Type*}
         (π * t)⁻¹ • f ((x : AddCircle (1 : ℝ)) - (t : AddCircle (1 : ℝ))) =
       ∫ t in {t : ℝ | ε < |t| ∧ |t| < 1 / 2}, (π * t)⁻¹ • g (x - t) := by
   intro g
-  rw [setIntegral_congr_set ae_eq_circleTrunc_open]
+  rw [setIntegral_congr_set setOf_lt_abs_and_abs_le_ae_eq_setOf_lt_abs_and_abs_lt]
   refine setIntegral_congr_fun
     ((measurableSet_lt measurable_const continuous_abs.measurable).inter
       (measurableSet_lt continuous_abs.measurable measurable_const)) fun t ht ↦ ?_

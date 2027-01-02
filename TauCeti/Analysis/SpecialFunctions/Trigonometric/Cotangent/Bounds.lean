@@ -32,12 +32,13 @@ of the expansion are an upper bound on `(-π, π)`: `x cot x ≤ 1 - x²/3`
 powers of cosecant, such as those in the weighted Hilbert inequality.
 
 For `|x| ≤ π/2` the non-strict bound holds in absolute value, `|cot x| ≤ |x|⁻¹`
-(`Real.abs_cot_le_inv_abs`), and `cot x` lies within `|x|/2` of `x⁻¹` (`Real.abs_cot_sub_inv_le`),
-since both sides are even and `cot` is nonnegative on `[0, π/2]`. At `x = π t` with `|t| ≤ 1/2`,
-`2 ≤ π` yields `|cot (π t)| ≤ (2|t|)⁻¹` (`Real.abs_cot_pi_mul_le`), and
+(`Real.abs_cot_le_inv_abs`), since both sides are even and `cot` is nonnegative on `[0, π/2]`.
+The bound `Real.abs_cot_le_inv_abs` sharpens `Real.abs_cot_pi_mul_le` (`|cot (π t)| ≤ (2|t|)⁻¹`
+for `|t| ≤ 1/2`, deduced via `2 ≤ π`), which was adapted from the closed Tau Ceti PR #62527 by
+bjbraams (<https://github.com/TauCetiProject/TauCeti/pull/62527>). Combining `Real.cot_le_inv`
+with `Real.inv_sub_div_two_le_cot` shows that `cot x` lies within `|x|/2` of `x⁻¹` for
+`|x| ≤ π/2` (`Real.abs_cot_sub_inv_le`), and at `x = π t` with `|t| ≤ 1/2` this yields
 `|cot (π t) - (π t)⁻¹| ≤ π/4` (`Real.abs_cot_pi_mul_sub_inv_le`).
-This bound sharpens a lemma of the closed Tau Ceti PR #62527 by bjbraams
-(<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
 public section

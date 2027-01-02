@@ -25,8 +25,8 @@ truncation `TauCeti.circleConjugateTruncated f ε` integrates `cot (π t) • f 
 `ε < |t| ≤ 1/2`. This file records the properties of a single fixed truncation before taking the
 limit `ε → 0⁺`:
 
-* `TauCeti.ae_eq_circleTrunc_open`: the half-open truncation domain `ε < |t| ≤ 1/2` agrees almost
-  everywhere with the open annulus `ε < |t| < 1/2`.
+* `TauCeti.setOf_lt_abs_and_abs_le_ae_eq_setOf_lt_abs_and_abs_lt`: the half-open truncation
+  domain `ε < |t| ≤ 1/2` agrees almost everywhere with the open annulus `ε < |t| < 1/2`.
 * `TauCeti.aestronglyMeasurable_circleConjugateTruncated`: every truncation is almost everywhere
   strongly measurable, with no measurability or integrability hypothesis on `f`.
 * `MeasureTheory.Integrable.norm_circleConjugateTruncated_le`: for integrable `f` and `ε > 0`, the
@@ -55,7 +55,7 @@ namespace TauCeti
 /-- The half-open truncation domain `{t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2}` of
 `TauCeti.circleConjugateTruncated` agrees almost everywhere with the open annulus
 `{t : ℝ | ε < |t| ∧ |t| < 1 / 2}`. -/
-theorem ae_eq_circleTrunc_open {ε : ℝ} :
+theorem setOf_lt_abs_and_abs_le_ae_eq_setOf_lt_abs_and_abs_lt {ε : ℝ} :
     {t : ℝ | ε < |t| ∧ |t| ≤ 1 / 2} =ᵐ[volume] {t : ℝ | ε < |t| ∧ |t| < 1 / 2} := by
   filter_upwards
     [volume.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt (0 : ℝ) ε (1 / 2)] with t ht
@@ -136,7 +136,7 @@ theorem aestronglyMeasurable_circleConjugateTruncated {E : Type*} [NormedAddComm
       have hs_meas : MeasurableSet s := measurableSet_Ioc.preimage continuous_abs.measurable
       have hss₀ : ∀ᵐ t : ℝ ∂volume.restrict s, t ∈ s₀ := by
         rw [ae_iff, Measure.restrict_apply' hs_meas, inter_comm]
-        exact (ae_eq_set.1 ae_eq_circleTrunc_open).1
+        exact (ae_eq_set.1 setOf_lt_abs_and_abs_le_ae_eq_setOf_lt_abs_and_abs_lt).1
       exact hss₀.mono fun t ht ↦ by dsimp only; rw [indicator_of_mem (hx ⟨t, ht, rfl⟩)]
     · rw [indicator_of_notMem hx, circleConjugateTruncated_def]
       exact integral_undef fun hU ↦ hx (subset_biUnion_of_mem hU)
