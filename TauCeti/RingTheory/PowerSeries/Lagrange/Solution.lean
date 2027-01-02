@@ -210,10 +210,10 @@ theorem natCast_mul_coeff_lagrangeSolution_pow (φ : R⟦X⟧) {k n : ℕ} (hkn 
   simp [h, mul_assoc, coeff_X_pow_mul', Nat.sub_le_sub_right hkn, hindex]
 
 /-- **Nonnegativity of the solution.** Over an ordered ring, if the coefficients of `φ` below
-degree `n` are nonnegative, then so is the coefficient of `Xⁿ` in the solution of `f = X φ(f)`:
-every iterate of `f ↦ X φ(f)` from `0` has nonnegative coefficients up to degree `n`. -/
+degree `n` are nonnegative, then so is the coefficient of `Xⁿ` in the solution of `f = X φ(f)`. -/
 theorem coeff_lagrangeSolution_nonneg [PartialOrder R] [IsOrderedRing R] {φ : R⟦X⟧} (n : ℕ)
     (h : ∀ i < n, 0 ≤ coeff i φ) : 0 ≤ coeff n (lagrangeSolution φ) := by
+  -- every iterate of `f ↦ X φ(f)` from `0` has nonnegative coefficients up to degree `n`
   have key : ∀ k, ∀ m ≤ n, 0 ≤ coeff m ((fun f : R⟦X⟧ ↦ X * φ.subst f)^[k] 0) := by
     intro k
     induction k with

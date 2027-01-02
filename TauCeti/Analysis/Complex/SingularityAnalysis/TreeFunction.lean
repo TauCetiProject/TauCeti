@@ -48,8 +48,9 @@ with degree function `φ`, the input of the square-root singularity analysis of 
 ## Implementation notes
 
 The coefficients are those of the formal solution `PowerSeries.lagrangeSolution` of `y = X φ(y)`;
-they are nonnegative by Lagrange inversion. Write `S_N` for the partial sum of degree `N`. The
-coefficients of degree at most `N + 1` of `X φ(S_N)` are those of `y`, and all of its
+they are nonnegative by `PowerSeries.coeff_lagrangeSolution_nonneg`, since the iterates of
+`f ↦ X φ(f)` from `0` have nonnegative coefficients. Write `S_N` for the partial sum of degree `N`.
+The coefficients of degree at most `N + 1` of `X φ(S_N)` are those of `y`, and all of its
 coefficients are nonnegative, so `S_{N+1}(r) ≤ r φ(S_N(r))` for `r ≥ 0`. Since `ρ φ(τ) = τ` and
 `φ` increases on `[0, R_φ)`, induction gives `S_N(ρ) ≤ τ`, hence convergence on the closed disc of
 radius `ρ`. If the partial sums are bounded by `T < R_φ` at some `r' > |z|`, the series of `y`
@@ -245,7 +246,7 @@ private theorem aeval_treeTrunc (c : ℕ → ℝ) (N : ℕ) (r : ℝ) :
   refine sum_congr rfl fun n hn ↦ ?_
   simp [coeff_treeTrunc, mem_range.1 hn]
 
-/-- The powers `S_Nᵏ` with `k ≤ N` have degree less than `(N + 1)²`. -/
+/-- For `k ≤ N`, `S_N(r)ᵏ = ∑_{m < (N + 1)²} [Xᵐ] S_Nᵏ rᵐ`. -/
 private theorem aeval_treeTrunc_pow (c : ℕ → ℝ) {N k : ℕ} (hk : k ≤ N) (r : ℝ) :
     Polynomial.aeval r (treeTrunc c N) ^ k =
       ∑ m ∈ range ((N + 1) ^ 2), ((treeTrunc c N) ^ k).coeff m * r ^ m := by
@@ -292,8 +293,9 @@ private theorem aeval_treeTrunc_mono (hc : ∀ n, 0 ≤ c n) (N : ℕ) {r s : �
   exact sum_le_sum fun n _ ↦
     mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hr hrs n) (coeff_treeSeries_nonneg hc n)
 
-/-- `S_{N+1}(r) ≤ r φ(S_N(r))` for `r ≥ 0`: the series `X φ(S_N)` has nonnegative coefficients,
-and those of degree at most `N + 1` are the coefficients of `S_{N+1}`. -/
+/-- `S_{N+1}(r) ≤ r φ(S_N(r))` for `r ≥ 0` with `S_N(r) < R_φ`: the series `X φ(S_N)` has
+nonnegative coefficients, and those of degree at most `N + 1` are the coefficients of
+`S_{N+1}`. -/
 private theorem aeval_treeTrunc_succ_le (hc : ∀ n, 0 ≤ c n)
     (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) (N : ℕ) {r : ℝ} (hr : 0 ≤ r)
     (hS : aeval r (treeTrunc c N) < Rφ) :

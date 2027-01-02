@@ -90,7 +90,7 @@ theorem tangent_le_mul_tsum_mul_pow_of_nonneg (hc : ∀ n, 0 ≤ c n) {τ u : �
   linarith
 
 /-- If `∑ aₙ xⁿ` converges at `r₁` and its sum at some `ρ` with `|ρ| < r₁` is below `B`, then it
-converges at some `r' > ρ` with sum below `B`, by continuity of the sum at `ρ`. -/
+converges at some `r' > ρ` with sum below `B`. -/
 theorem exists_gt_tsum_mul_pow_lt_of_summable {a : ℕ → ℝ} {ρ r₁ B : ℝ} (hρr₁ : |ρ| < r₁)
     (hs₁ : Summable fun n ↦ a n * r₁ ^ n) (hρB : ∑' n, a n * ρ ^ n < B) :
     ∃ r', ρ < r' ∧ Summable (fun n ↦ a n * r' ^ n) ∧ ∑' n, a n * r' ^ n < B := by
