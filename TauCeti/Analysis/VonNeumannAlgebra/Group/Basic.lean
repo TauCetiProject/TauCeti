@@ -466,6 +466,19 @@ theorem groupVonNeumannCoeff_star (hx : x ∈ groupVonNeumannAlgebra Γ) (g : Γ
     ContinuousLinearMap.adjoint_inner_right, ← inner_conj_symm,
     inner_countHilbertBasis_apply_eq_groupVonNeumannCoeff hx 1 g, one_mul]
 
+/-- For `x ∈ groupVonNeumannAlgebra Γ`, the `g`-th Fourier coefficient of the conjugate
+`u_k * x * u_{k⁻¹}` by a left regular unitary is the coefficient of `x` at `k⁻¹ * g * k`. -/
+theorem groupVonNeumannCoeff_leftRegular_conj (hx : x ∈ groupVonNeumannAlgebra Γ) (k g : Γ) :
+    groupVonNeumannCoeff
+      ((Measure.count : Measure Γ).leftRegular ℂ ℂ 2 k * x *
+        (Measure.count : Measure Γ).leftRegular ℂ ℂ 2 k⁻¹) g =
+      groupVonNeumannCoeff x (k⁻¹ * g * k) := by
+  rw [groupVonNeumannCoeff_def, mul_apply_eq_comp, mul_apply_eq_comp,
+    Measure.leftRegular_countHilbertBasis, mul_one,
+    (Measure.isUnitary_leftRegular Measure.count).inner_map_right,
+    Measure.leftRegular_countHilbertBasis,
+    inner_countHilbertBasis_apply_eq_groupVonNeumannCoeff hx, inv_inv]
+
 /-- **Convolution formula for Fourier coefficients.** For `x ∈ groupVonNeumannAlgebra Γ` and any
 bounded operator `y`, `c_g(x * y) = ∑' h, c_{g * h⁻¹}(x) * c_h(y)` unconditionally. -/
 theorem hasSum_groupVonNeumannCoeff_mul (hx : x ∈ groupVonNeumannAlgebra Γ)

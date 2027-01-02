@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
+public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Trajectory
 import TauCeti.Geometry.Symplectic.Floer.LoopEnergy
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Area
 import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
@@ -41,8 +41,9 @@ comes from the compactness theory of Floer trajectories in a closed manifold.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.Tames.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul`: the Floer
-  trajectories of a small autonomous Hamiltonian are time-independent.
+* `TauCeti.SmoothTwoForm.Tames.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul`,
+  `TauCeti.SmoothTwoForm.Tames.exists_pos_forall_hasTimeIndependentFloerTrajectories_smul`: the
+  Floer trajectories of a small autonomous Hamiltonian are time-independent.
 
 ## References
 
@@ -194,5 +195,14 @@ theorem Tames.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul [I.Boundaryle
   have h := hu.tendsto_rectangleIntegral hω hωe hK (fun _ ↦ rfl) hJs (fun _ ↦ rfl) hJt
   obtain ⟨⟨p, -, rfl⟩, q, -, rfl⟩ := And.intro h₀ h₁
   simpa only [hωe.capArea_const, sub_self] using h
+
+/-- **Small autonomous Hamiltonians have time-independent Floer trajectories**, on a closed weakly
+exact symplectic manifold. -/
+theorem Tames.exists_pos_forall_hasTimeIndependentFloerTrajectories_smul [I.Boundaryless]
+    (hJ : ω.Tames J₀) (hωe : IsWeaklyExact ω.val) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H) :
+    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ → ω.HasTimeIndependentFloerTrajectories (ε • H) J₀ := by
+  obtain ⟨ε₀, hε₀, h⟩ := hJ.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul hωe hH
+  exact ⟨ε₀, hε₀, fun ε hε hεle ↦ hasTimeIndependentFloerTrajectories_iff.2
+    fun _ _ _ hu ↦ (h ε hε hεle hu).2.2⟩
 
 end TauCeti.SmoothTwoForm

@@ -111,8 +111,6 @@ theorem dense_iUnion_range_torsionι (hℓK : (ℓ : K) ≠ 0) (hℓ : ℓ ≠ 1
       Set.range (GroupScheme.torsionι (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ k)).left) := by
   let L := AlgebraicClosure K
   have hℓL : (ℓ : L) ≠ 0 := hℓK.isUnit.natCast_ne_zero_of_algebra
-  have : Surjective (A.baseChangeπ L) :=
-    MorphismProperty.of_isPullback (A.isPullback_baseChangeπ L).flip inferInstance
   refine ((A.baseChangeπ L).surjective.denseRange.dense_image (A.baseChangeπ L).continuous
     ((A.baseChange L).dense_primaryComponent_of_isAlgClosed hℓL hℓ)).mono ?_
   rintro _ ⟨_, ⟨x, hx, rfl⟩, rfl⟩

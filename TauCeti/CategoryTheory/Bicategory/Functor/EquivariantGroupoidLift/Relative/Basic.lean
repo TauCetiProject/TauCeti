@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Relative.Index
 public import TauCeti.CategoryTheory.Bicategory.Functor.Grothendieck
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transport
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 public import TauCeti.CategoryTheory.Functor.TwoSquare
 
@@ -63,6 +64,7 @@ The base change functors `B_u(p)` are not assumed to be equivalences.
 * `TauCeti.RelativeEquivariantLift.total`: the total pseudofunctor with fibres those of `P`;
 * `TauCeti.RelativeEquivariantLift.IsLinear`: linearity of the transport functors over
   coefficient rings depending on `R`;
+* `TauCeti.RelativeEquivariantLift.copy`: a lift of `P` as a lift of a copy of `P`;
 * `TauCeti.RelativeEquivariantLift.ofJoint`: a pseudofunctor on the total index category, as a
   relative lift of its own restriction.
 
@@ -752,6 +754,72 @@ theorem isLinear_iff : L.IsLinear k ↔
   exact ⟨fun h ↦ h.isLinear_lift, fun h ↦ ⟨h⟩⟩
 
 end Linear
+
+/-! ### Copies of the prescribed family -/
+
+section Copy
+
+variable (map₂ : ∀ {X Y} {f g : X ⟶ Y}, (f ⟶ g) → (P.map f ⟶ P.map g))
+  (mapId : ∀ X, P.map (𝟙 X) ≅ 𝟙 (P.obj X))
+  (mapComp : ∀ {X Y Z} (f : X ⟶ Y) (g : Y ⟶ Z), P.map (f ≫ g) ≅ P.map f ≫ P.map g)
+  (h₂ : ∀ {X Y} {f g : X ⟶ Y} (η : f ⟶ g), map₂ η = P.map₂ η)
+  (hId : ∀ X, mapId X = P.mapId X)
+  (hComp : ∀ {X Y Z} (f : X ⟶ Y) (g : Y ⟶ Z), mapComp f g = P.mapComp f g)
+
+/-- A relative lift of `P` as a relative lift of a copy `CategoryTheory.Pseudofunctor.copy` of `P`,
+whose action on 2-morphisms and comparison isomorphisms are replaced by equal ones. The data of the
+lift are unchanged. -/
+-- The body is exposed so that the transport functors of the two lifts agree by definition.
+@[expose, simps! joint]
+noncomputable def copy : RelativeEquivariantLift (P.copy map₂ mapId mapComp h₂ hId hComp) where
+  joint := L.joint
+  comparison :=
+    { app X := L.comparison.app X
+      naturality f := L.comparison.naturality f
+      naturality_naturality η := by
+        simp only [Pseudofunctor.copy, h₂]
+        exact L.comparison.naturality_naturality η
+      naturality_id X := by
+        simp only [Pseudofunctor.copy, hId]
+        exact L.comparison.naturality_id X
+      naturality_comp f g := by
+        simp only [Pseudofunctor.copy, hComp]
+        exact L.comparison.naturality_comp f g }
+  isEquivalence_comparison X := L.isEquivalence_comparison X
+
+variable {R S : A} (u : R ⟶ S) {p p' : Γ.obj R} {q : Γ.obj S}
+
+/-- The transport functors of a copy are those of `L`. -/
+@[simp]
+theorem copy_lift_transport (g : p ⟶ p') :
+    ((L.copy map₂ mapId mapComp h₂ hId hComp).lift R).transport g = (L.lift R).transport g :=
+  rfl
+
+/-- The fiber comparisons of a copy have the naturality isomorphisms of those of `L`. -/
+theorem copy_lift_comparison_naturality {x y : SingleObj (H.obj R)} (g : x ⟶ y) :
+    (((L.copy map₂ mapId mapComp h₂ hId hComp).lift R).comparison p).naturality g.toLoc =
+      ((L.lift R).comparison p).naturality g.toLoc := by
+  obtain rfl : @map₂ = @P.map₂ := by funext X Y f g η; exact h₂ η
+  obtain rfl : mapId = P.mapId := funext hId
+  obtain rfl : @mapComp = @P.mapComp := by funext a b c f g; exact hComp f g
+  rfl
+
+/-- The isomorphisms of transport with base change of a copy, along arrows with trivial image, are
+those of `L`. -/
+@[simp]
+theorem copy_transportBaseChangeIsoOfMapEqId_hom_app (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map u).toFunctor.obj p' = q) (g : p ⟶ p')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h)
+    (M : P.obj ⟨(monoidInclusion R p).obj (SingleObj.star _)⟩) :
+    ((L.copy map₂ mapId mapComp h₂ hId hComp).transportBaseChangeIsoOfMapEqId u h h' g
+        hg).hom.app M =
+      (L.transportBaseChangeIsoOfMapEqId u h h' g hg).hom.app M := by
+  obtain rfl : @map₂ = @P.map₂ := by funext X Y f g η; exact h₂ η
+  obtain rfl : mapId = P.mapId := funext hId
+  obtain rfl : @mapComp = @P.mapComp := by funext a b c f g; exact hComp f g
+  rfl
+
+end Copy
 
 /-! ### Lifts from pseudofunctors on the total index category -/
 

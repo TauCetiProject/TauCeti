@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
+public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
 public import TauCeti.Geometry.MeasureTheory.Varifold.PlaneField
+import TauCeti.Geometry.MeasureTheory.Rectifiable.EmbeddedSubmanifold
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -44,6 +47,8 @@ everywhere on `W`.
   carried by the tangent planes of `S`.
 * `Euclidean.eq_rectifiableVarifold_of_immersions`: a varifold carried by the tangent planes of
   countably many immersed pieces is of the form `v(S, θ)`.
+* `Euclidean.hasDensity_weight_rectifiableVarifold_const`: for a constant multiplicity `c`, the
+  density of `‖v(S, c)‖` is `c` at every point of `S ∩ W` near which `S` is a submanifold.
 
 The construction generalizes, to a multiplicity and to sets without local finiteness, the varifold
 of a rectifiable set in Riccardo Brasca's
@@ -59,7 +64,7 @@ public section
 noncomputable section
 
 open MeasureTheory Measure Set TopologicalSpace TauCeti Filter
-open scoped ENNReal
+open scoped ENNReal Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {k : ℕ}
@@ -421,5 +426,20 @@ theorem eq_rectifiableVarifold_of_immersions {ι : Type*} [Countable ι]
       filter_upwards [hV, htanV] with p ⟨j, t, ht, htp, hpt⟩ hp
       exact grassmannian.ext_range (hpt.trans (hp j t ht htp).symm)
   · rw [Measure.eq_zero_of_isEmpty V, Measure.eq_zero_of_isEmpty (rectifiableVarifold k W _ θ)]
+
+/-! ### Submanifolds with a constant multiplicity -/
+
+/-- **The density at a submanifold point, for a constant multiplicity.** The weight of `v(S, c)`,
+for a constant `c ∈ [0, ∞]`, has density `c` at every point `x ∈ S ∩ W` near which `S` is a `C^r`
+embedded `k`-submanifold with `r ≥ 1`. -/
+theorem hasDensity_weight_rectifiableVarifold_const (hS : CountablyRectifiable k S)
+    (hSm : NullMeasurableSet S μHE[k]) {r : WithTop ℕ∞} {x : E}
+    (hx : IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k S x) (hr : r ≠ 0) (hxS : x ∈ S) (hxW : x ∈ W)
+    (c : ℝ≥0∞) : (weight (rectifiableVarifold k W S fun _ ↦ c)).HasDensity k x c := by
+  rw [weight_rectifiableVarifold hS hSm, withDensity_const, inter_comm,
+    ← Measure.restrict_restrict W.isOpen.measurableSet, ← Measure.restrict_smul,
+    hasDensity_restrict_iff (W.isOpen.mem_nhds hxW)]
+  simpa using (hx.hasDensity_euclideanHausdorffMeasure_restrict hr hxS).smul_measure
+    (c := c) (.inl one_ne_zero)
 
 end Euclidean

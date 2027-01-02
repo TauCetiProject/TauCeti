@@ -33,6 +33,8 @@ argument of the distribution function.
 
 ## Main results
 
+* `ProbabilityTheory.kolmogorovDist_le_add_one_div_of_grid`: for a continuous `cdf ν`, control on
+  the quantile grid at the levels `j / K` controls the Kolmogorov distance to `ν` up to `1 / K`.
 * `ProbabilityTheory.exists_finset_kolmogorovDist_le_add`: for a continuous `cdf ν`, a finite grid
   controls the Kolmogorov distance to `ν` up to an arbitrary `ε > 0`.
 * `ProbabilityTheory.tendsto_kolmogorovDist_iff_forall_tendsto_cdf`: for a continuous `cdf ν`,
@@ -139,6 +141,17 @@ private theorem cdf_sub_cdf_le_of_grid' {μ ν : Measure ℝ} (hν : Continuous 
   have hgrid := (abs_le.1 (h j (Finset.mem_Ioo.2 ⟨by omega, hjK⟩))).1
   linarith
 
+/-- **Quantile grid for the Kolmogorov distance.** If the distribution function of `ν` is
+continuous, then a discrepancy of at most `δ` between `cdf μ` and `cdf ν` at the quantiles
+`ν.quantile (j / K)`, `0 < j < K`, gives `kolmogorovDist μ ν ≤ δ + 1 / K`. -/
+theorem kolmogorovDist_le_add_one_div_of_grid {μ ν : Measure ℝ} (hν : Continuous (cdf ν))
+    {K : ℕ} (hK : 0 < K) {δ : ℝ} (hδ : 0 ≤ δ)
+    (h : ∀ j ∈ Finset.Ioo 0 K, |cdf μ (ν.quantile (j / K)) - cdf ν (ν.quantile (j / K))| ≤ δ) :
+    kolmogorovDist μ ν ≤ δ + 1 / K := by
+  refine kolmogorovDist_le fun t ↦ abs_sub_le_iff.2 ⟨?_, ?_⟩
+  · linarith [cdf_sub_cdf_le_of_grid hν hK hδ h t]
+  · linarith [cdf_sub_cdf_le_of_grid' hν hK hδ h t]
+
 /-- **Finite grid for the Kolmogorov distance.** If the distribution function of `ν` is
 continuous, then for every `ε > 0` there is a finite set of points such that, for every measure
 `μ`, a discrepancy of at most `δ` between `cdf μ` and `cdf ν` on that set forces
@@ -154,9 +167,8 @@ theorem exists_finset_kolmogorovDist_le_add {ν : Measure ℝ} (hν : Continuous
       |cdf μ (ν.quantile (j / (K + 1 : ℕ))) - cdf ν (ν.quantile (j / (K + 1 : ℕ)))| ≤ δ :=
     fun j hj ↦ h _ (Finset.mem_image_of_mem _ hj)
   have hKε' : 1 / ((K + 1 : ℕ) : ℝ) ≤ ε := by exact_mod_cast hKε.le
-  refine kolmogorovDist_le fun t ↦ abs_sub_le_iff.2 ⟨?_, ?_⟩
-  · linarith [cdf_sub_cdf_le_of_grid hν K.succ_pos hδ hgrid t]
-  · linarith [cdf_sub_cdf_le_of_grid' hν K.succ_pos hδ hgrid t]
+  exact (kolmogorovDist_le_add_one_div_of_grid hν K.succ_pos hδ hgrid).trans
+    (add_le_add le_rfl hKε')
 
 variable {ι : Type*} {l : Filter ι}
 

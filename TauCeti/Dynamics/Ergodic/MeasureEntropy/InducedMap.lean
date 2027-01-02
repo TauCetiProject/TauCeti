@@ -24,8 +24,8 @@ Let `T` preserve a probability measure `μ`, and let `A` be a measurable set who
 saturation `⋃ n, T^[n] ⁻¹' A` has full measure, so that `A` has positive measure. The induced map
 `TauCeti.inducedMap T A` preserves the normalized restriction `μ[|A]`, and its Kolmogorov–Sinai
 entropy for that measure is `h_μ(T) / μ A` (`TauCeti.measureEntropy_inducedMap`). Neither
-ergodicity nor invertibility is assumed, and both sides may be infinite. For ergodic `T` the
-covering hypothesis is automatic (`Ergodic.measureEntropy_inducedMap`).
+ergodicity nor invertibility is assumed, and both sides may be infinite. For ergodic `T` and
+`A` of positive measure the covering hypothesis is automatic (`Ergodic.measureEntropy_inducedMap`).
 
 The covering hypothesis cannot be dropped: see
 `TauCeti.Examples.AbramovCovering.measureEntropy_inducedMap_ne_div`.
@@ -64,7 +64,8 @@ variable {X ι : Type*} {T : X → X} {A : Set X}
 
 /-! ### Names of induced orbits -/
 
-/-- The time of the `n`-th return of `x` to `A`. -/
+/-- The time of the `n`-th return of `x` to `A`, if the first `n` returns happen in finite time. An
+infinite return time counts as `0` steps. -/
 private noncomputable def returnSum (T : X → X) (A : Set X) (n : ℕ) (x : X) : ℕ :=
   birkhoffSum (inducedMap T A) (fun y ↦ (positiveReturnTime T A y).toNat) n x
 
@@ -81,7 +82,8 @@ private theorem le_returnSum {x : X}
   refine le_of_eq_of_le (by simp) (Finset.card_nsmul_le_sum (Finset.range n) _ 1 fun j _ ↦ ?_)
   exact ENat.toNat_pos (positiveReturnTime_ne_zero T A _) (hfin j)
 
-/-- The label recording the return time of `x` and the `ξ`-name of its orbit up to that time. -/
+/-- The label recording the return time of `x` and the `ξ`-name of its orbit up to that time. If `x`
+does not return to `A`, it records the time `0` and the empty name. -/
 private noncomputable def excursionLabel (T : X → X) (A : Set X) (ξ : X → ι) (x : X) :
     Σ n, Fin n → ι :=
   ⟨(positiveReturnTime T A x).toNat, iteratedPartitionLabel T ξ (positiveReturnTime T A x).toNat x⟩

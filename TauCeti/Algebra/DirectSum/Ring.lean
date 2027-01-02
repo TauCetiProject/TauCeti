@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.DirectSum.Ring
 public import Mathlib.Algebra.Module.Equiv.Defs
 
@@ -25,7 +26,8 @@ For products without a unit, Mathlib's `DirectSum.GNonUnitalNonAssocSemiring` gi
 multiplication, and no graded class records its associativity. It is enough to check it on
 homogeneous elements (`TauCeti.DirectSum.mul_assoc_of_gradedMonoid_mk`). Likewise a family of
 additive maps which preserves the homogeneous products preserves the product of the direct sum
-(`TauCeti.DirectSum.map_mul_of_forall_gMul`).
+(`TauCeti.DirectSum.map_mul_of_forall_gMul`), and if the maps are isomorphisms `A i ≃+ B i`, they
+form an isomorphism of rings `⨁ i, A i ≃+* ⨁ i, B i` (`TauCeti.DirectSum.congrRingEquiv`).
 
 Transporting a homogeneous element along an equality of degrees changes neither the element of the
 graded monoid (`TauCeti.DirectSum.gradedMonoid_mk_cast`) nor that of the direct sum
@@ -37,6 +39,8 @@ graded monoid (`TauCeti.DirectSum.gradedMonoid_mk_cast`) nor that of the direct 
   multiplication on `A` with a two-sided unit `one`.
 * `TauCeti.DirectSum.gRingOfMul`: the `DirectSum.GRing` structure on `A` with homogeneous product
   `mul` and unit `one`.
+* `TauCeti.DirectSum.congrRingEquiv`: the isomorphism of direct sums given by isomorphisms in each
+  degree which preserve products.
 
 ## Main results
 
@@ -47,8 +51,8 @@ graded monoid (`TauCeti.DirectSum.gradedMonoid_mk_cast`) nor that of the direct 
 * `TauCeti.DirectSum.map_mul_of_forall_gMul`: `DirectSum.map` preserves products if its components
   do.
 
-Neither structure is an instance, since the product and the unit are data that are not determined by
-`A`.
+Neither graded ring structure is an instance, since the product and the unit are data that are not
+determined by `A`.
 -/
 
 public section
@@ -229,6 +233,82 @@ theorem map_mul_of_forall_gMul [Add ι] [_root_.DirectSum.GNonUnitalNonAssocSemi
     | zero => simp only [mul_zero, map_zero]
     | add y y' hy hy' => simp only [mul_add, map_add, hy, hy']
     | of j b => simp only [_root_.DirectSum.of_mul_of, _root_.DirectSum.map_of, h]
+
+section CongrRingEquiv
+
+variable [Add ι] {B : ι → Type*} [∀ i, AddCommMonoid (B i)]
+  [_root_.DirectSum.GNonUnitalNonAssocSemiring A] [_root_.DirectSum.GNonUnitalNonAssocSemiring B]
+
+/-- Additive isomorphisms `e i : A i ≃+ B i` which preserve the homogeneous products form an
+isomorphism of rings `⨁ i, A i ≃+* ⨁ i, B i`. -/
+def congrRingEquiv (e : ∀ i, A i ≃+ B i)
+    (he : ∀ {i j : ι} (a : A i) (b : A j),
+      e (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e i a) (e j b)) :
+    (⨁ i, A i) ≃+* ⨁ i, B i where
+  __ := _root_.DirectSum.congrAddEquiv e
+  map_mul' := map_mul_of_forall_gMul (fun i ↦ (e i).toAddMonoidHom) he
+
+variable (e : ∀ i, A i ≃+ B i)
+  (he : ∀ {i j : ι} (a : A i) (b : A j),
+    e (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e i a) (e j b))
+
+/-- The function underlying `TauCeti.DirectSum.congrRingEquiv` is `DirectSum.map`. -/
+-- Not `@[simp]`: `TauCeti.DirectSum.congrRingEquiv_apply` and its companions are stated for
+-- `TauCeti.DirectSum.congrRingEquiv` itself.
+theorem coe_congrRingEquiv :
+    ⇑(congrRingEquiv e he) = _root_.DirectSum.map fun i ↦ (e i).toAddMonoidHom :=
+  _root_.DirectSum.coe_congrAddEquiv e
+
+/-- The isomorphism `TauCeti.DirectSum.congrRingEquiv` acts componentwise. -/
+@[simp]
+theorem congrRingEquiv_apply (x : ⨁ i, A i) (i : ι) : congrRingEquiv e he x i = e i (x i) := by
+  rw [coe_congrRingEquiv, _root_.DirectSum.map_apply, AddEquiv.toAddMonoidHom_eq_coe,
+    AddMonoidHom.coe_ofClass]
+
+/-- The isomorphism `TauCeti.DirectSum.congrRingEquiv` is the given one in each degree. -/
+@[simp]
+theorem congrRingEquiv_of (i : ι) (a : A i) :
+    congrRingEquiv e he (_root_.DirectSum.of A i a) = _root_.DirectSum.of B i (e i a) := by
+  rw [coe_congrRingEquiv, _root_.DirectSum.map_of, AddEquiv.toAddMonoidHom_eq_coe,
+    AddMonoidHom.coe_ofClass]
+
+/-- The inverse of `TauCeti.DirectSum.congrRingEquiv` is the given inverse in each degree. -/
+@[simp]
+theorem congrRingEquiv_symm_of (i : ι) (b : B i) :
+    (congrRingEquiv e he).symm (_root_.DirectSum.of B i b) =
+      _root_.DirectSum.of A i ((e i).symm b) := by
+  rw [RingEquiv.symm_apply_eq, congrRingEquiv_of, AddEquiv.apply_symm_apply]
+
+/-- The identities in each degree form the identity of the direct sum. -/
+@[simp]
+theorem congrRingEquiv_refl :
+    congrRingEquiv (fun i ↦ AddEquiv.refl (A i)) (fun _ _ ↦ by simp only [AddEquiv.refl_apply]) =
+      RingEquiv.refl (⨁ i, A i) :=
+  RingEquiv.ext fun x ↦ _root_.DirectSum.ext fun i ↦ by
+    rw [congrRingEquiv_apply, AddEquiv.refl_apply, RingEquiv.refl_apply]
+
+/-- The isomorphism of direct sums given by composites is the composite of the isomorphisms. -/
+theorem congrRingEquiv_trans {C : ι → Type*} [∀ i, AddCommMonoid (C i)]
+    [_root_.DirectSum.GNonUnitalNonAssocSemiring C] (e' : ∀ i, B i ≃+ C i)
+    (he' : ∀ {i j : ι} (a : B i) (b : B j),
+      e' (i + j) (GradedMonoid.GMul.mul a b) = GradedMonoid.GMul.mul (e' i a) (e' j b)) :
+    congrRingEquiv (fun i ↦ (e i).trans (e' i))
+        (fun a b ↦ by simp only [AddEquiv.trans_apply, he, he']) =
+      (congrRingEquiv e he).trans (congrRingEquiv e' he') :=
+  RingEquiv.ext fun x ↦ _root_.DirectSum.ext fun i ↦ by
+    rw [RingEquiv.trans_apply, congrRingEquiv_apply, congrRingEquiv_apply, congrRingEquiv_apply,
+      AddEquiv.trans_apply]
+
+/-- The inverse of `TauCeti.DirectSum.congrRingEquiv` is given by the inverses in each degree. -/
+-- Not `@[simp]`: on homogeneous elements, `TauCeti.DirectSum.congrRingEquiv_symm_of` evaluates the
+-- inverse directly.
+theorem congrRingEquiv_symm :
+    (congrRingEquiv e he).symm = congrRingEquiv (fun i ↦ (e i).symm)
+      (fun a b ↦ by simp only [AddEquiv.symm_apply_eq, he, AddEquiv.apply_symm_apply]) :=
+  RingEquiv.ext fun x ↦ (RingEquiv.symm_apply_eq _).2 <| _root_.DirectSum.ext fun i ↦ by
+    rw [congrRingEquiv_apply, congrRingEquiv_apply, AddEquiv.apply_symm_apply]
+
+end CongrRingEquiv
 
 end NonUnital
 

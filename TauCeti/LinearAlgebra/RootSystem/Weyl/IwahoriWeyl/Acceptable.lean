@@ -40,8 +40,9 @@ in general.
 
 ## Main results
 
-All results assume that `F` is an inner form of the based automorphism `φ`, that `Γ` acts through
-the powers of `φ`, and that the dual root pairing is reduced.
+All results assume that `Γ` acts through the powers of the based automorphism `φ`, and that the dual
+root pairing is reduced. The results in the namespace `RootPairing.IsInnerFrobenius` assume moreover
+that `F` is an inner form of `φ`.
 
 * `RootPairing.IsInnerFrobenius.mem_acceptableNewtonPoints_iff`: the integrality criterion for a
   vector to be an acceptable Newton point.
@@ -49,6 +50,9 @@ the powers of `φ`, and that the dual root pairing is reduced.
   acceptable Newton points have a unique maximum.
 * `RootPairing.IsInnerFrobenius.hodgeDiamond_mem_acceptableNewtonPoints_iff`: when `x^◇` is the
   maximum.
+* `RootPairing.Base.dominantNewtonPoint_mem_acceptableNewtonPoints_of_mem_corootKer`: the Newton
+  point of a basic element with Kottwitz class `x^♯` is acceptable, if `σ` acts as `φ` modulo
+  coroots and some twisted norm of the element with an admissible exponent is a translation.
 
 ## References
 
@@ -166,6 +170,29 @@ theorem Base.mem_acceptableNewtonPoints {x : N} {ν : ℚ ⊗[ℤ] N} :
       (P.flip.baseChange ℚ).rootConeLE (b.flip.baseChange ℚ) ν (b.hodgeDiamond μ x) ∧
         ∃ w : P.extendedAffineWeylGroup, P.hodgeSharp μ (w.val 0) = P.hodgeSharp μ x ∧
           b.dominantNewtonPoint σ w = ν := Iff.rfl
+
+/-- **The Newton point of a basic element is acceptable.** Suppose that all roots vanish on the
+dominant Newton point of `w`, and that the Kottwitz class of `w` is `x^♯`. Then this Newton point is
+an acceptable Newton point for `x`. Here `Γ` acts through the powers of `φ` and preserves the base,
+`σ` acts as `φ` on the translation parts modulo the coroot lattice, and `σⁿ w = w` for some `n ≠ 0`
+for which the `n`-th twisted norm of `w` is a translation. -/
+theorem Base.dominantNewtonPoint_mem_acceptableNewtonPoints_of_mem_corootKer
+    (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut)
+    (hσ : ∀ f, (σ f).val 0 - (μ φ).coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ)
+    {w : P.extendedAffineWeylGroup}
+    (hw : ∃ n x, P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) {x : N}
+    (hx : P.hodgeSharp μ (w.val 0) = P.hodgeSharp μ x)
+    (hν : b.dominantNewtonPoint σ w ∈ (P.flip.baseChange ℚ).corootKer) :
+    b.dominantNewtonPoint σ w ∈ b.acceptableNewtonPoints μ σ x := by
+  refine mem_acceptableNewtonPoints.mpr ⟨?_, w, hx, rfl⟩
+  have hspan := (b.hodgeDiamond_sub_dominantNewtonPoint_mem_rootSpan_iff (x := x) hφ hσ hw).mpr
+    (by rw [hx, sub_self]; exact .zero)
+  have hdom : b.hodgeDiamond μ x - b.dominantNewtonPoint σ w ∈
+      dominantChamber (P.flip.baseChange ℚ) (b.flip.baseChange ℚ) := by
+    rw [sub_eq_add_neg, add_mem_dominantChamber_iff_of_forall_coroot'_eq_zero _ _
+      fun i _ ↦ mem_corootKer.mp (neg_mem hν) i]
+    exact b.hodgeDiamond_mem_dominantChamber (fun γ ↦ Subgroup.zpowers_le.mpr hb (hφ γ)) x
+  simpa [rootConeLE_iff_sub_mem_hull] using rootConeLE_zero_of_mem_dominantChamber hdom hspan
 
 /-- The two Hodge invariants of `x` agree modulo the displacement subgroup. -/
 private theorem one_tmul_sub_hodgeDiamond_mem_displacementSubgroup

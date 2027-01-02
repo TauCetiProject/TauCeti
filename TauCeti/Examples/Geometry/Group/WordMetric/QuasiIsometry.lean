@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Group.QuasiIsometric
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
+import TauCeti.Topology.MetricSpace.Coarse.QuasiGeodesic
 
 /-!
 # Examples of quasi-isometric and distorted groups
@@ -69,6 +70,12 @@ example (L C : ℝ) :
   ⟨injective_zpow_iff_not_isOfFinOrder.2
       (not_isOfFinOrder_baumslagSolitar_of_false 2 1 two_ne_zero one_ne_zero),
     not_quasiIsometricEmbeddingWith_zpow_baumslagSolitar (by decide) _ L C⟩
+
+/-- In `⟨a, t ∣ t a t⁻¹ = a ^ 2⟩` the map `n ↦ a ^ n` is not a discrete quasi-geodesic line. -/
+example (L C : ℝ) : ¬ QuasiGeodesicOnWith L C (fun n : ℤ ↦
+    (baumslagSolitarGenerators 2 1).toWithWordMetric (PresentedGroup.of false ^ n)) Set.univ := by
+  rw [quasiGeodesicOnWith_univ]
+  exact not_quasiIsometricEmbeddingWith_zpow_baumslagSolitar (by decide) _ L C
 
 /-! ### The family of all elements -/
 

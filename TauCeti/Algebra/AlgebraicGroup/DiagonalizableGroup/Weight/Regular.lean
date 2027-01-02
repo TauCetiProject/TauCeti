@@ -39,6 +39,8 @@ the regular representation are then finite in number, and with `x` all powers of
   determined by its weight submodules in the regular comodule.
 * `TauCeti.DiagonalizableGroup.weightSpace_self_one_eq_top_iff`: a homomorphism for which every
   vector of the regular representation has weight `1` is trivial.
+* `TauCeti.DiagonalizableGroup.comp_eq_unitBialgHom_comp_counitBialgHom_iff`: a composite
+  `D(X) → G → Q` is trivial exactly when all functions on `Q` have weight `1` on `G`.
 * `TauCeti.DiagonalizableGroup.coalgHom_apply_mem_weightSpace`: coalgebra morphisms preserve the
   weights of the regular comodules.
 * `TauCeti.DiagonalizableGroup.single_mem_weightSpace`: on the functions on `D(Y)`, the basis
@@ -159,6 +161,21 @@ theorem weightSpace_self_one_eq_top_iff [Monoid X] {π : C →ₐc[R] MonoidAlge
   split_ifs with hx
   · rw [hx, h]
   · exact weightSpace_eq_bot_of_eq_top h hx
+
+/-- For homomorphisms `D(X) → G → Q`, the composite is trivial exactly when the pullback to `G` of
+every function on `Q` has weight `1`. -/
+theorem comp_eq_unitBialgHom_comp_counitBialgHom_iff [Monoid X] {B : Type*} [Semiring B]
+    [Bialgebra R B] {π : C →ₐc[R] MonoidAlgebra R X} {f : B →ₐc[R] C} :
+    π.comp f = (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B) ↔
+      ∀ b, f b ∈ weightSpace C π.toCoalgHom 1 := by
+  refine ⟨fun h b ↦ coalgHom_apply_mem_weightSpace f.toCoalgHom
+    (by rw [← BialgHom.comp_toCoalgHom, h])
+    (weightSpace_self_one_eq_top_iff (π := (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp
+      (Bialgebra.counitBialgHom R B)) |>.mpr rfl ▸ Submodule.mem_top),
+    fun h ↦ BialgHom.ext fun b ↦ ?_⟩
+  rw [BialgHom.comp_apply, ← BialgHom.toCoalgHom_apply π,
+    map_eq_counit_smul_single_of_mem_weightSpace _ (h b)]
+  simp [MonoidAlgebra.one_def, Algebra.algebraMap_eq_smul_one]
 
 /-- **Homomorphisms to finite group schemes.** If `X` is cancellative and has no torsion, and `C` is
 a finite module over `R`, then every homomorphism `D(X) → Spec C` is trivial. -/

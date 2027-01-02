@@ -9,11 +9,14 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Nullstellensatz
+public import TauCeti.RingTheory.Etale.JacobianOpen
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
 import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.RingTheory.Etale.Splitting
 import TauCeti.RingTheory.Henselian.Etale
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Bezout
@@ -36,8 +39,11 @@ Unlike Bézout's theorem `TauCeti.MvPolynomial.finite_zeroLocus_and_ncard_le_pro
 hypothesis on the solutions at infinity is needed, and the zero locus may have components of
 positive dimension besides the nonsingular zeros. The field need not be algebraically closed and
 may have any characteristic. Nonsingular zeros are the points of the Jacobian-open algebra
-`TauCeti.JacobianOpenAlgebra`, so this bounds the number of its geometric points; this is the
-geometric input of Couveignes' count of number fields by systems of bounded integer equations.
+`TauCeti.JacobianOpenAlgebra` (`TauCeti.JacobianOpenAlgebra.natCard_algHom_eq_ncard`), so this
+bounds the number of its points with values in any field
+(`TauCeti.JacobianOpenAlgebra.finite_algHom_and_natCard_le_pow`) and its dimension
+(`TauCeti.JacobianOpenAlgebra.finrank_le_pow`); this is the geometric input of Couveignes' count of
+number fields by systems of bounded integer equations.
 
 ## Main results
 
@@ -51,6 +57,9 @@ geometric input of Couveignes' count of number fields by systems of bounded inte
   a square system has finitely many nonsingular zeros, at most the product of the total degrees.
 * `finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_pow`:
   at most `dⁿ` of them for equations of total degree at most `d`.
+* `TauCeti.JacobianOpenAlgebra.finite_algHom_and_natCard_le_pow`: hence the Jacobian-open algebra of
+  such a system has at most `dⁿ` points with values in a field, and
+  `TauCeti.JacobianOpenAlgebra.finrank_le_pow`: it has dimension at most `dⁿ`.
 
 ## Implementation notes
 
@@ -330,3 +339,41 @@ theorem finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_
   exact ⟨hfin, hcard.trans (Finset.prod_le_pow_card _ _ _ fun i _ ↦ hE i)⟩
 
 end TauCeti.MvPolynomial
+
+namespace TauCeti.JacobianOpenAlgebra
+
+open MvPolynomial
+
+variable {k σ : Type*} [Fintype σ] [DecidableEq σ]
+
+/-- **The Bézout bound for the points of a Jacobian-open algebra.** The Jacobian-open algebra of a
+square system over `k` of equations of total degree at most `d` has finitely many points with
+values in any field `L`, at most `d ^ card σ`. -/
+theorem finite_algHom_and_natCard_le_pow [CommRing k] (L : Type*) [Field L] [Algebra k L]
+    {p : σ → MvPolynomial σ k} {d : ℕ} (hp : ∀ i, (p i).totalDegree ≤ d) :
+    Finite (JacobianOpenAlgebra p →ₐ[k] L) ∧
+      Nat.card (JacobianOpenAlgebra p →ₐ[k] L) ≤ d ^ Fintype.card σ := by
+  -- The points are the nonsingular zeros in `L` of the system with coefficients mapped to `L`.
+  obtain ⟨hfin, hcard⟩ :=
+    TauCeti.MvPolynomial.finite_setOf_forall_eval_eq_zero_and_eval_jacobian_ne_zero_and_ncard_le_pow
+      (E := fun i ↦ map (algebraMap k L) (p i)) fun i ↦ (totalDegree_map_le _ _).trans (hp i)
+  have hset : {x : σ → L | (∀ i, aeval x (p i) = 0) ∧ aeval x (jacobian p) ≠ 0} =
+      {x | (∀ i, eval x (map (algebraMap k L) (p i)) = 0) ∧
+        eval x (jacobian fun i ↦ map (algebraMap k L) (p i)) ≠ 0} := by
+    ext x
+    simp only [Set.mem_ofPred_eq, ← map_jacobian, eval_map, ← aeval_def]
+  have : Finite {x : σ → L | (∀ i, aeval x (p i) = 0) ∧ aeval x (jacobian p) ≠ 0} :=
+    (hset ▸ hfin).to_subtype
+  refine ⟨Finite.of_equiv _ (homEquivOfField p L).symm, ?_⟩
+  rw [natCard_algHom_eq_ncard, hset]
+  exact hcard
+
+/-- The Jacobian-open algebra over `k` of a square system of equations of total degree at most
+`d` has dimension at most `d ^ card σ` over `k`. -/
+theorem finrank_le_pow [Field k] {p : σ → MvPolynomial σ k} {d : ℕ}
+    (hp : ∀ i, (p i).totalDegree ≤ d) :
+    Module.finrank k (JacobianOpenAlgebra p) ≤ d ^ Fintype.card σ := by
+  rw [← TauCeti.Algebra.Etale.card_algHom_eq_finrank k _ (AlgebraicClosure k)]
+  exact (finite_algHom_and_natCard_le_pow _ hp).2
+
+end TauCeti.JacobianOpenAlgebra

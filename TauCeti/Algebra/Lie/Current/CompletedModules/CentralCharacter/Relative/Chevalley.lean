@@ -100,6 +100,6 @@ example (hΦ : Φ.lieInvariant
       ((ArtinLocalAlg.forget K K).map f).hom.comp (χ R p) = χ S ((Γ.map f).toFunctor.obj p)) :
     Type _ :=
   ArtinianLift hΦ hΦs a χ
-    (fun _ ↦ baseChangeLoopCompletedEnvelopingRingAut_chevalley_one_tmul_center hD) hχ
+    ⟨fun _ ↦ baseChangeLoopCompletedEnvelopingRingAut_chevalley_one_tmul_center hD⟩ hχ
 
 end TauCeti.CurrentAlgebra

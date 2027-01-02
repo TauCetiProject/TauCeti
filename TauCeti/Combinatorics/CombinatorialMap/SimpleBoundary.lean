@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Graph.Delete
+public import TauCeti.Combinatorics.CombinatorialMap.LocallyFinite
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
-public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.GroupTheory.Perm.ComputedCycleType
 
@@ -24,6 +24,9 @@ A *triangulation of the `m`-gon with simple boundary* is a map with a distinguis
 rooted at a dart `r` of the hole. Loops and multiple edges are allowed. The vertices and the edges
 that are not on the hole are the *inner* vertices and edges.
 
+On locally finite maps, `TauCeti.LocallyFiniteMap.IsTriangulationOfPolygon` asks for a simple
+face of positive finite degree at the root and degree `3` at every other face.
+
 By Euler's formula, the number `m` and the number `p` of inner vertices of a planar triangulation of
 the `m`-gon with simple boundary determine its numbers of cells: it has `m + p` vertices,
 `2 m + 3 p - 3` edges and `m + 2 p - 2` faces besides the hole. For `m ≥ 1`
@@ -31,7 +34,8 @@ and `(m, p) ≠ (1, 0)`, Krikun's formula counts the planar ones up to the relab
 that fix the root; its closed form is `TauCeti.krikunNumber p m`.
 
 The definition of these triangulations does not require the map to be planar, or even connected, and
-the counts of edges and faces are false without this assumption.
+the counts of edges and faces use only that the Euler characteristic is `2`, which holds for planar
+maps. They are false without this assumption.
 
 A *simple triangulation* is a planar map without loops and multiple edges, all of whose faces are
 triangles. It is rooted at a dart `r`, and the face of `r` is the *outer face*. The three vertices
@@ -71,7 +75,11 @@ and the three edges on its boundary are the *outer* vertices and edges, and the 
   simple of degree `m` and all the other faces have degree `3`.
 * `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.vertexCount_eq`,
   `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.edgeCount_add_three`,
-  `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.faceCount_add_one`: the numbers of cells.
+  `TauCeti.CombinatorialMap.IsSimpleBoundaryTriangulation.faceCount_add_one`: the numbers of cells,
+  with Euler characteristic `2` required for the edge and face counts.
+* `TauCeti.LocallyFiniteMap.isTriangulationOfPolygon_iff_isSimpleBoundaryTriangulation`: a
+  triangulation of the `p`-gon is a triangulation with simple boundary whose perimeter `p` is
+  positive.
 * `TauCeti.CombinatorialMap.hasSimpleBoundary_mirror_faceOf_iff`,
   `TauCeti.CombinatorialMap.isSimpleBoundaryTriangulation_mirror_iff`: the face of `r` in the mirror
   image has a simple boundary, or is the hole of such a triangulation, if and only if this holds for
@@ -432,6 +440,12 @@ theorem isSimpleBoundaryTriangulation_iff_isSimpleFace [Finite D] :
     exact iff_of_false (fun h ↦ hr h.faceDegree_root) fun h ↦ hr h.1.faceDegree_eq
   · exact isSimpleBoundaryTriangulation_iff_isSimpleFace_of_pos hm
 
+/-- On finitely many darts every face is finite, so there is no triangulation of the `0`-gon. -/
+@[simp]
+theorem not_isSimpleBoundaryTriangulation_zero [Finite D] :
+    ¬ M.IsSimpleBoundaryTriangulation r 0 := fun h ↦
+  not_isSimpleFace_zero (isSimpleBoundaryTriangulation_iff_isSimpleFace.1 h).1
+
 /-- A triangulation of the `m`-gon with simple boundary can be rooted at any dart of the hole. -/
 theorem isSimpleBoundaryTriangulation_congr {r' : D} (h : M.faceOf r = M.faceOf r') :
     M.IsSimpleBoundaryTriangulation r m ↔ M.IsSimpleBoundaryTriangulation r' m := by
@@ -466,6 +480,14 @@ theorem ncard_boundaryVertices (h : M.IsSimpleBoundaryTriangulation r m) :
     (M.boundaryVertices (M.faceOf r)).ncard = m :=
   h.hasSimpleBoundary.ncard_boundaryVertices.trans h.faceDegree_root
 
+/-- Every face of a triangulation of the `3`-gon with simple boundary has degree three,
+including the root face. -/
+theorem forall_faceDegree_eq_three (h : M.IsSimpleBoundaryTriangulation r 3) (d : D) :
+    M.faceDegree d = 3 := by
+  by_cases hd : M.faceOf d = M.faceOf r
+  · exact (M.faceDegree_eq_of_faceOf_eq hd).trans h.faceDegree_root
+  · exact h.faceDegree_eq_three d hd
+
 /-- A triangulation of the `m`-gon with simple boundary that has finitely many vertices, `p` of them
 inner, has `m + p` vertices. The map need not be planar. -/
 theorem vertexCount_eq [Finite M.Vertex] (h : M.IsSimpleBoundaryTriangulation r m) :
@@ -475,41 +497,42 @@ theorem vertexCount_eq [Finite M.Vertex] (h : M.IsSimpleBoundaryTriangulation r 
 
 variable [Finite D]
 
-/-- **The number of edges of a triangulation of a polygon.** A planar triangulation of the `m`-gon
-with simple boundary and `p` inner vertices has `2 m + 3 p - 3` edges. -/
-theorem edgeCount_add_three (h : M.IsSimpleBoundaryTriangulation r m) (hM : M.IsPlanar) :
+/-- **The number of edges of a triangulation of a polygon.** A triangulation of the `m`-gon with
+simple boundary, `p` inner vertices and Euler characteristic `2`, for instance a planar one, has
+`2 m + 3 p - 3` edges. -/
+theorem edgeCount_add_three (h : M.IsSimpleBoundaryTriangulation r m) (hχ : M.eulerChar = 2) :
     M.edgeCount + 3 = 2 * m + 3 * (M.boundaryVertices (M.faceOf r))ᶜ.ncard := by
-  have hF := faceDegree_add_mul_faceCount h.faceDegree_eq_three
-  have hV := h.vertexCount_eq
-  have hχ := hM.vertexCount_sub_edgeCount_add_faceCount
-  rw [h.faceDegree_root] at hF
+  have hE := M.edgeCount_add_faceDegree_add_three hχ h.faceDegree_eq_three
+  rw [h.faceDegree_root, h.vertexCount_eq] at hE
   omega
 
-/-- **The number of triangles of a triangulation of a polygon.** A planar triangulation of the
-`m`-gon with simple boundary and `p` inner vertices has `m + 2 p - 1` faces: the hole and
-`m + 2 p - 2` triangles. -/
-theorem faceCount_add_one (h : M.IsSimpleBoundaryTriangulation r m) (hM : M.IsPlanar) :
+/-- **The number of triangles of a triangulation of a polygon.** A triangulation of the
+`m`-gon with simple boundary, `p` inner vertices and Euler characteristic `2`, for instance a planar
+one, has `m + 2 p - 1` faces: the hole and `m + 2 p - 2` triangles. -/
+theorem faceCount_add_one (h : M.IsSimpleBoundaryTriangulation r m) (hχ : M.eulerChar = 2) :
     M.faceCount + 1 = m + 2 * (M.boundaryVertices (M.faceOf r))ᶜ.ncard := by
-  have hE := h.edgeCount_add_three hM
+  have hE := h.edgeCount_add_three hχ
   have hV := h.vertexCount_eq
-  have hχ := hM.vertexCount_sub_edgeCount_add_faceCount
+  rw [M.eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at hχ
   omega
 
-/-- A planar triangulation of the `1`-gon with simple boundary has an inner vertex. -/
+/-- A triangulation of the `1`-gon with simple boundary and Euler characteristic `2`, for instance a
+planar one, has an inner vertex. -/
 theorem nonempty_compl_boundaryVertices (h : M.IsSimpleBoundaryTriangulation r 1)
-    (hM : M.IsPlanar) : (M.boundaryVertices (M.faceOf r))ᶜ.Nonempty := by
-  have hE := h.edgeCount_add_three hM
+    (hχ : M.eulerChar = 2) : (M.boundaryVertices (M.faceOf r))ᶜ.Nonempty := by
+  have hE := h.edgeCount_add_three hχ
   exact nonempty_of_ncard_ne_zero (by omega)
 
 end IsSimpleBoundaryTriangulation
 
-/-- **The number of inner edges of a triangulation of a polygon.** A planar triangulation of the
-`m`-gon with simple boundary and `p` inner vertices has `m + 3 p - 3` inner edges, if `m ≠ 2`. The
-single edge is a triangulation of the `2`-gon and has no inner edge. -/
+/-- **The number of inner edges of a triangulation of a polygon.** A triangulation of the
+`m`-gon with simple boundary, `p` inner vertices and Euler characteristic `2`, for instance a planar
+one, has `m + 3 p - 3` inner edges, if `m ≠ 2`. The single edge is a triangulation of the `2`-gon
+and has no inner edge. -/
 theorem IsSimpleBoundaryTriangulation.ncard_edgeSet_innerGraph_add_three [Finite D]
-    (h : M.IsSimpleBoundaryTriangulation r m) (hM : M.IsPlanar) (hm : m ≠ 2) :
+    (h : M.IsSimpleBoundaryTriangulation r m) (hχ : M.eulerChar = 2) (hm : m ≠ 2) :
     E(M.innerGraph r).ncard + 3 = m + 3 * (M.boundaryVertices (M.faceOf r))ᶜ.ncard := by
-  have hE := h.edgeCount_add_three hM
+  have hE := h.edgeCount_add_three hχ
   have hB := h.hasSimpleBoundary.ncard_image_edgeOf (h.faceDegree_root ▸ hm)
   have hc := ncard_add_ncard_compl (M.edgeOf '' (M.faceOf ⁻¹' {M.faceOf r}))
   rw [← edgeSet_innerGraph, natCard_edge, hB, h.faceDegree_root] at hc
@@ -536,12 +559,9 @@ degree `3`. The outer face then has three different vertices because there are n
 theorem isSimpleTriangulation_iff_forall_faceDegree_eq [Finite D] :
     M.IsSimpleTriangulation r ↔
       M.IsPlanar ∧ M.multigraph.Simple ∧ ∀ d, M.faceDegree d = 3 := by
-  refine ⟨fun h ↦ ⟨h.isPlanar, h.simple, fun d ↦ ?_⟩, fun ⟨hM, hs, h⟩ ↦
+  exact ⟨fun h ↦ ⟨h.isPlanar, h.simple, h.isSimpleBoundaryTriangulation.forall_faceDegree_eq_three⟩,
+    fun ⟨hM, hs, h⟩ ↦
     ⟨hM, hs, h r, fun d _ ↦ h d, hasSimpleBoundary_faceOf_of_faceDegree_eq_three (h r)⟩⟩
-  have hT := h.isSimpleBoundaryTriangulation
-  by_cases hd : M.faceOf d = M.faceOf r
-  · exact (M.faceDegree_eq_of_faceOf_eq hd).trans hT.faceDegree_root
-  · exact hT.faceDegree_eq_three d hd
 
 variable (M) in
 /-- A simple triangulation can be rooted at any dart. -/
@@ -570,9 +590,72 @@ theorem isSimpleTriangulation_transport_iff [Finite D] {D' : Type*} [Finite D'] 
 /-- A simple triangulation has three times as many inner edges as inner vertices. -/
 theorem IsSimpleTriangulation.ncard_edgeSet_innerGraph [Finite D] (h : M.IsSimpleTriangulation r) :
     E(M.innerGraph r).ncard = 3 * (M.boundaryVertices (M.faceOf r))ᶜ.ncard := by
-  have := h.isSimpleBoundaryTriangulation.ncard_edgeSet_innerGraph_add_three h.isPlanar (by decide)
+  have := h.isSimpleBoundaryTriangulation.ncard_edgeSet_innerGraph_add_three
+    h.isPlanar.eulerChar_eq_two (by decide)
   omega
 
 end CombinatorialMap
+
+namespace LocallyFiniteMap
+
+variable {D : Type*} {M : LocallyFiniteMap D} {ρ : D} {p : ℕ}
+
+/-- In a triangulation of the `p`-gon, the face of the root dart `ρ` is simple of degree `p`
+and every other face has degree `3`. Loops and multiple edges are allowed. The boundary has
+positive finite degree even when the map has infinitely many darts. Planarity and connectedness
+are separate conditions. -/
+def IsTriangulationOfPolygon (M : LocallyFiniteMap D) (ρ : D) (p : ℕ) : Prop :=
+  M.IsSimpleFace ρ p ∧ ∀ d, M.faceOf d ≠ M.faceOf ρ → M.faceDegree d = 3
+
+/-- A polygon triangulation has a simple root face of the specified degree and triangular
+nonroot faces. -/
+theorem isTriangulationOfPolygon_iff :
+    M.IsTriangulationOfPolygon ρ p ↔
+      M.IsSimpleFace ρ p ∧ ∀ d, M.faceOf d ≠ M.faceOf ρ → M.faceDegree d = 3 :=
+  Iff.rfl
+
+/-- A triangulation of the `p`-gon is a triangulation with simple boundary whose perimeter `p` is
+positive. Without `0 < p`, the hole of a triangulation with simple boundary can be infinite. -/
+theorem isTriangulationOfPolygon_iff_isSimpleBoundaryTriangulation :
+    M.IsTriangulationOfPolygon ρ p ↔ 0 < p ∧ M.IsSimpleBoundaryTriangulation ρ p := by
+  rw [isTriangulationOfPolygon_iff]
+  exact ⟨fun h ↦ ⟨h.1.pos,
+      (CombinatorialMap.isSimpleBoundaryTriangulation_iff_isSimpleFace_of_pos h.1.pos).2 h⟩,
+    fun h ↦ (CombinatorialMap.isSimpleBoundaryTriangulation_iff_isSimpleFace_of_pos h.1).1 h.2⟩
+
+namespace IsTriangulationOfPolygon
+
+/-- The root face of a triangulation of the `p`-gon is simple of degree `p`. -/
+theorem isSimpleFace (h : M.IsTriangulationOfPolygon ρ p) : M.IsSimpleFace ρ p :=
+  (isTriangulationOfPolygon_iff.1 h).1
+
+/-- A triangulation of the `p`-gon is a triangulation with simple boundary. -/
+theorem isSimpleBoundaryTriangulation (h : M.IsTriangulationOfPolygon ρ p) :
+    M.IsSimpleBoundaryTriangulation ρ p :=
+  (isTriangulationOfPolygon_iff_isSimpleBoundaryTriangulation.1 h).2
+
+end IsTriangulationOfPolygon
+
+/-- A triangulation of the `p`-gon can be rooted at any dart of its root face. -/
+theorem isTriangulationOfPolygon_congr {ρ' : D} (h : M.faceOf ρ = M.faceOf ρ') :
+    M.IsTriangulationOfPolygon ρ p ↔ M.IsTriangulationOfPolygon ρ' p := by
+  simp only [isTriangulationOfPolygon_iff_isSimpleBoundaryTriangulation,
+    CombinatorialMap.isSimpleBoundaryTriangulation_congr h]
+
+/-- A locally finite triangulation of a polygon has positive perimeter. -/
+@[simp]
+theorem not_isTriangulationOfPolygon_zero : ¬ M.IsTriangulationOfPolygon ρ 0 :=
+  fun h ↦ h.isSimpleFace.pos.false
+
+end LocallyFiniteMap
+
+/-- On a finite dart type the locally finite and simple-boundary definitions of a polygon
+triangulation agree. -/
+@[simp]
+theorem CombinatorialMap.isTriangulationOfPolygon_toLocallyFiniteMap_iff {D : Type*} [Finite D]
+    (M : CombinatorialMap D) (ρ : D) (p : ℕ) :
+    M.toLocallyFiniteMap.IsTriangulationOfPolygon ρ p ↔ M.IsSimpleBoundaryTriangulation ρ p := by
+  rw [LocallyFiniteMap.isTriangulationOfPolygon_iff, toCombinatorialMap_toLocallyFiniteMap]
+  exact isSimpleBoundaryTriangulation_iff_isSimpleFace.symm
 
 end TauCeti

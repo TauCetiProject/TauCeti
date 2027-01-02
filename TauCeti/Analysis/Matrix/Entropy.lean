@@ -15,9 +15,9 @@ import TauCeti.Analysis.Matrix.Kronecker
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Trace.Gram
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Data.EReal.BigOperators
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -74,8 +74,8 @@ spin systems.
 * `Matrix.relativeEntropy_diagonal_ofReal` — for real `p` and `q` with `p i = 0` whenever
   `q i = 0`, `D(diagonal p ‖ diagonal q) = ∑ i, p i log (p i / q i)`;
 * `Matrix.relativeEntropy_blockDiagonal` and `Matrix.IsHermitian.relativeEntropy_smul_smul` —
-  the relative entropy is additive over the blocks of block-diagonal matrices, and
-  `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for `c > 0`, when the references are positive definite;
+  for Hermitian matrices, the relative entropy is additive over the blocks of block-diagonal
+  matrices, and `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for `c ≥ 0`, including the value `⊤`;
 * `Matrix.PosSemidef.re_trace_sub_trace_le_relativeEntropy` — Klein's inequality: for positive
   semidefinite `ρ` and `σ`, `Tr ρ - Tr σ ≤ D(ρ ‖ σ)`;
 * `Matrix.IsHermitian.re_trace_mul_cfc_log_sub_sub_re_trace_sub_eq_sum` — for Hermitian `ρ` and `σ`,
@@ -208,6 +208,20 @@ theorem vonNeumannEntropy_diagonal_ofReal (d : n → ℝ) :
     (diagonal fun i ↦ (d i : 𝕜)).vonNeumannEntropy = ∑ i, Real.negMulLog (d i) := by
   simp [vonNeumannEntropy_def, cfc_diagonal_ofReal, trace_diagonal]
 
+/-- Scaling a Hermitian matrix by a real number `c` scales its entropy and adds `-c log c` times its
+trace: `S(c ρ) = c S(ρ) - c log c · Tr ρ`. -/
+theorem IsHermitian.vonNeumannEntropy_smul (hρ : ρ.IsHermitian) (c : ℝ) :
+    (c • ρ).vonNeumannEntropy =
+      c * ρ.vonNeumannEntropy + Real.negMulLog c * RCLike.re ρ.trace := by
+  rw [vonNeumannEntropy_def, ← cfc_comp_smul c Real.negMulLog ρ
+    Real.continuous_negMulLog.continuousOn hρ.isSelfAdjoint, hρ.trace_cfc,
+    hρ.vonNeumannEntropy_eq_sum_negMulLog, hρ.trace_eq_sum_eigenvalues]
+  simp only [map_sum, RCLike.ofReal_re, smul_eq_mul, Real.negMulLog_mul, Finset.sum_add_distrib,
+    Finset.mul_sum]
+  rw [add_comm]
+  congr 1
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
+
 /-- The von Neumann entropy of a positive semidefinite matrix of trace at most one is
 nonnegative. -/
 theorem PosSemidef.vonNeumannEntropy_nonneg (hρ : ρ.PosSemidef) (htr : RCLike.re ρ.trace ≤ 1) :
@@ -317,41 +331,61 @@ theorem relativeEntropy_diagonal_ofReal {p q : n → ℝ} (h : ∀ i, q i = 0 �
     ← RCLike.ofReal_sub, ← RCLike.ofReal_mul, ← RCLike.ofReal_sum, RCLike.ofReal_re, mul_sub,
     Real.mul_log_div_of_zero_imp _ _ (h _)]
 
-/-- The relative entropy is **additive over blocks**: for Hermitian `ρ k` and positive definite
-`σ k`, `D(blockDiagonal ρ ‖ blockDiagonal σ) = ∑ k, D(ρ k ‖ σ k)`. -/
+/-- The relative entropy is **additive over blocks**: for Hermitian `ρ k` and `σ k`,
+`D(blockDiagonal ρ ‖ blockDiagonal σ) = ∑ k, D(ρ k ‖ σ k)`, including the value `⊤`. -/
 theorem relativeEntropy_blockDiagonal {o : Type*} [Fintype o] [DecidableEq o]
-    {ρ σ : o → Matrix n n 𝕜} (hρ : ∀ k, (ρ k).IsHermitian) (hσ : ∀ k, (σ k).PosDef) :
+    {ρ σ : o → Matrix n n 𝕜} (hρ : ∀ k, (ρ k).IsHermitian) (hσ : ∀ k, (σ k).IsHermitian) :
     relativeEntropy (blockDiagonal ρ) (blockDiagonal σ) = ∑ k, relativeEntropy (ρ k) (σ k) := by
-  simp only [relativeEntropy_of_posDef (posDef_blockDiagonal_iff.2 hσ),
-    relativeEntropy_of_posDef (hσ _), cfc_blockDiagonal hρ, cfc_blockDiagonal fun k ↦ (hσ k).1,
-    ← blockDiagonal_sub, ← blockDiagonal_mul, trace_blockDiagonal, map_sum, EReal.coe_finsetSum,
-    Pi.sub_apply]
+  by_cases h : ∀ k, LinearMap.ker (σ k).mulVecLin ≤ LinearMap.ker (ρ k).mulVecLin
+  · simp only [relativeEntropy_of_ker_le (ker_mulVecLin_blockDiagonal_le_iff.2 h),
+      relativeEntropy_of_ker_le (h _), cfc_blockDiagonal hρ, cfc_blockDiagonal hσ,
+      ← blockDiagonal_sub, ← blockDiagonal_mul, trace_blockDiagonal, map_sum,
+      EReal.coe_finsetSum, Pi.sub_apply]
+  · rw [relativeEntropy_of_not_ker_le (mt ker_mulVecLin_blockDiagonal_le_iff.1 h)]
+    push Not at h
+    obtain ⟨k, hk⟩ := h
+    symm
+    exact EReal.sum_eq_top_of_eq_top (fun i _ ↦ relativeEntropy_ne_bot _ _) (Finset.mem_univ k)
+      (relativeEntropy_of_not_ker_le hk)
 
 /-- The relative entropy is **positively homogeneous**: `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for
-Hermitian `ρ`, positive definite `σ` and `c > 0`. -/
-theorem IsHermitian.relativeEntropy_smul_smul (hρ : ρ.IsHermitian) (hσ : σ.PosDef) {c : ℝ}
-    (hc : 0 < c) : relativeEntropy (c • ρ) (c • σ) = c * relativeEntropy ρ σ := by
-  rw [relativeEntropy_of_posDef (hσ.smul hc), relativeEntropy_of_posDef hσ, hσ.cfc_log_smul hc,
-    ← EReal.coe_mul, EReal.coe_eq_coe_iff]
-  -- `ρ log (c ρ) = log c • ρ + ρ log ρ`, since `x log (c x) = x log c + x log x` for all real `x`.
-  have hlog : ρ * cfc Real.log (c • ρ) = Real.log c • ρ + ρ * cfc Real.log ρ := by
-    rw [← cfc_comp_smul c Real.log ρ ((ρ.finite_real_spectrum.image _).continuousOn _)
-      hρ.isSelfAdjoint, hρ.mul_cfc, hρ.mul_cfc,
-      ← cfc_const_mul_id (R := ℝ) (Real.log c) ρ hρ.isSelfAdjoint,
-      ← cfc_add (hf := ρ.finite_real_spectrum.continuousOn _)
-        (hg := ρ.finite_real_spectrum.continuousOn _)]
-    refine cfc_congr fun x _ ↦ ?_
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · rw [smul_eq_mul, Real.log_mul hc.ne' hx]
+Hermitian `ρ` and `σ` and `c ≥ 0`, including the value `⊤` (with `0 · ⊤ = 0`). -/
+theorem IsHermitian.relativeEntropy_smul_smul (hρ : ρ.IsHermitian) (hσ : σ.IsHermitian) {c : ℝ}
+    (hc : 0 ≤ c) : relativeEntropy (c • ρ) (c • σ) = c * relativeEntropy ρ σ := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp
+  have hker : LinearMap.ker (c • σ).mulVecLin ≤ LinearMap.ker (c • ρ).mulVecLin ↔
+      LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin := by
+    simp [IsMemLE.le_iff_mem_imp_mem, hc.ne']
+  by_cases h : LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin
+  swap
+  · rw [relativeEntropy_of_not_ker_le h, relativeEntropy_of_not_ker_le (mt hker.1 h),
+      EReal.coe_mul_top_of_pos hc]
+  -- `Tr (ρ log (c σ)) = log c · Tr ρ + Tr (ρ log σ)`: where the overlap of an eigenvector of `ρ`
+  -- with one of `σ` is nonzero, a zero eigenvalue of `σ` forces a zero eigenvalue of `ρ`.
+  have hlog : RCLike.re (ρ * cfc Real.log (c • σ)).trace =
+      Real.log c * RCLike.re ρ.trace + RCLike.re (ρ * cfc Real.log σ).trace := by
+    have h₁ := hρ.re_trace_cfc_mul_cfc hσ (fun x ↦ x) fun x ↦ Real.log (c • x)
+    have h₂ := hρ.re_trace_cfc_mul_cfc hσ (fun x ↦ x) fun _ ↦ 1
+    have h₃ := hρ.re_trace_cfc_mul_cfc hσ (fun x ↦ x) Real.log
+    rw [cfc_id' ℝ ρ hρ.isSelfAdjoint] at h₁ h₂ h₃
+    rw [cfc_const_one ℝ σ hσ.isSelfAdjoint, mul_one] at h₂
+    rw [← cfc_comp_smul c Real.log σ ((σ.finite_real_spectrum.image _).continuousOn _)
+      hσ.isSelfAdjoint, h₁, h₂, h₃, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    by_cases hij : ⟪hρ.eigenvectorBasis i, hσ.eigenvectorBasis j⟫_𝕜 = 0
+    · simp [hij]
+    rcases eq_or_ne (hσ.eigenvalues j) 0 with hj | hj
+    · simp [hρ.eigenvalues_eq_zero_of_inner_ne_zero hσ h hij hj]
+    · rw [smul_eq_mul, Real.log_mul hc.ne' hj]
       ring
-  have h : c • ρ * (cfc Real.log (c • ρ) - (Real.log c • 1 + cfc Real.log σ)) =
-      c • (ρ * (cfc Real.log ρ - cfc Real.log σ)) := by
-    rw [smul_mul_assoc, mul_sub, hlog]
-    congr 1
-    simp only [mul_add, mul_sub, mul_smul_comm, mul_one]
-    abel
-  rw [h, trace_smul, RCLike.smul_re]
+  rw [(hρ.smul (.all c)).relativeEntropy_eq_neg_vonNeumannEntropy_sub (hker.2 h),
+    hρ.relativeEntropy_eq_neg_vonNeumannEntropy_sub h, hρ.vonNeumannEntropy_smul,
+    smul_mul_assoc, trace_smul, RCLike.smul_re, hlog, ← EReal.coe_mul, EReal.coe_eq_coe_iff,
+    Real.negMulLog]
+  ring
 
 /-- The logarithmic trace difference, with matrix logarithms defined by `cfc Real.log`, as a
 double sum over the chosen eigenpairs of two Hermitian matrices, weighted by the squared
@@ -560,20 +594,6 @@ theorem PosSemidef.relativeEntropy_nonpos {A B : Matrix n n 𝕜} (hA : A.PosSem
   exact hA.re_trace_mul_cfc_log_le hBA
 
 /-! ### Concavity and mixture bounds -/
-
-/-- Scaling a Hermitian matrix by a real number `c` scales its entropy and adds `-c log c` times its
-trace: `S(c ρ) = c S(ρ) - c log c · Tr ρ`. -/
-theorem IsHermitian.vonNeumannEntropy_smul (hρ : ρ.IsHermitian) (c : ℝ) :
-    (c • ρ).vonNeumannEntropy =
-      c * ρ.vonNeumannEntropy + Real.negMulLog c * RCLike.re ρ.trace := by
-  rw [vonNeumannEntropy_def, ← cfc_comp_smul c Real.negMulLog ρ
-    Real.continuous_negMulLog.continuousOn hρ.isSelfAdjoint, hρ.trace_cfc,
-    hρ.vonNeumannEntropy_eq_sum_negMulLog, hρ.trace_eq_sum_eigenvalues]
-  simp only [map_sum, RCLike.ofReal_re, smul_eq_mul, Real.negMulLog_mul, Finset.sum_add_distrib,
-    Finset.mul_sum]
-  rw [add_comm]
-  congr 1
-  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- The von Neumann entropy is subadditive on positive semidefinite summands:
 `S(A + B) ≤ S(A) + S(B)`. -/

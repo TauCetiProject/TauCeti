@@ -15,7 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Dynamics.Entropy.Pressure.Flow.TimeChange
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.Topology.Circle.AddCircle

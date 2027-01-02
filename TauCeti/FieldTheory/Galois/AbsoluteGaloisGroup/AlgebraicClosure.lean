@@ -171,4 +171,21 @@ theorem _root_.AlgHom.bijective_autCongr_leftTransversalRep_smul [FiniteDimensio
   ext x
   simp
 
+variable {K L} in
+/-- **The identification of the algebraic closures attached to `σ`, followed by representatives of
+the cosets of `G_L` in `G_K`, restricts to the distinct embeddings of `L`** in the algebraic closure
+of `K`. This is `AlgHom.bijective_leftTransversalRep_smul`, for embeddings of `L` given as
+restrictions of embeddings of its algebraic closure. -/
+theorem _root_.AlgHom.bijective_leftTransversalRep_comp_algebraicClosureAlgEquivOfEmbedding
+    [FiniteDimensional K L] {U : Subgroup (Field.absoluteGaloisGroup K)}
+    (hU : (absoluteGaloisGroupExtend K L σ).range = U) (s : U.LeftTransversal) :
+    Function.Bijective fun t : Field.absoluteGaloisGroup K ⧸ U ↦
+      ((toAlgEquiv (U.leftTransversalRep s t)).toAlgHom.comp
+        (algebraicClosureAlgEquivOfEmbedding K L σ).toAlgHom).comp
+          (IsScalarTower.toAlgHom K L (AlgebraicClosure L)) := by
+  convert σ.bijective_leftTransversalRep_smul hU s using 2 with t
+  rw [smul_algHom_def]
+  ext x
+  simp [algebraicClosureRingEquiv_algebraMap]
+
 end TauCeti

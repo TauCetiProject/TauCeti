@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Algebra.GroupAction.DiagonalOrbits
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
@@ -15,13 +17,17 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 
@@ -64,7 +70,12 @@ Combining the symmetrizing right factor over a valuation pair
 For a valuation ring `R` with fraction field `K` the file also has:
 
 * `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition for a
-  standard parabolic subgroup.
+  standard parabolic subgroup, and
+  `HeckeRing.GLn.leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ`: the same
+  decomposition as `GL_m(K) = M N GL_m(R)`, for the parabolic subgroup `M N`.
+* `HeckeRing.GLn.range_inclusion_mul_unitriangularSubgroup_mul_integralGL_eq_univ`: the Iwasawa
+  decomposition `M = M' (N' ∩ M) M(R)` of a standard Levi subgroup `M`, for a ranking `b'` with a
+  finer partition, with Levi subgroup `M'` and block upper unitriangular group `N'`.
 
 For the ring of integers of a valuation the file also has:
 
@@ -78,6 +89,11 @@ For the ring of integers of a valuation the file also has:
   `HeckeRing.GLn.mem_center_sup_map_iwahori_integer_iff_of_mem_integralGL`: membership of an element
   of `GL_m(𝒪)` in the Iwahori subgroup `I` and in `Z I`. For `GL₂` the first is
   `HeckeRing.GLn.mem_map_iwahori_integer_fin_two_iff_of_mem_integralGL`.
+* `HeckeRing.GLn.map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer`:
+  the diagonal entries of an upper triangular matrix in `integralGL v.integer F n` have valuation
+  `1`.
+* `HeckeRing.GLn.gl2WeylElement_mul_upperRightHom_mem_integralGL_integer_iff`: the matrix
+  `!![0, 1; 1, x]` lies in `integralGL v.integer F (Fin 2)` exactly when `x` is integral.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
 
@@ -95,6 +111,7 @@ public section
 noncomputable section
 
 open Matrix Matrix.GeneralLinearGroup HeckeRing.GLn
+open scoped Pointwise
 
 universe u
 
@@ -406,6 +423,35 @@ theorem mem_center_sup_map_iwahori_integer_iff_of_mem_integralGL {m F Γ₀ : Ty
   obtain ⟨c, hc⟩ := GeneralLinearGroup.mem_center_iff_val_mem_range_scalar.1 hz
   simp [← hc, hab.ne']
 
+/-- The diagonal entries of an upper triangular matrix in `GL_m(𝒪)`, for the ring of integers `𝒪`
+of a valuation, have valuation `1`. -/
+theorem map_apply_self_eq_one_of_mem_upperTriangularGroup_of_mem_integralGL_integer
+    {m F : Type*} [Fintype m] [LinearOrder m] [Field F] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {g : GL m F}
+    (hg : g ∈ upperTriangularGroup m F) (hg' : g ∈ integralGL v.integer F m) (i : m) :
+    v (g i i) = 1 := by
+  obtain ⟨h, h'⟩ := mem_integralGL_integer_iff.1 hg'
+  rw [← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id] at hg
+  have h0 := apply_self_ne_zero_of_mem_blockTriangularGroup F hg Function.injective_id i
+  have hi := (Valuation.mem_integer_iff ..).1 (h' i i)
+  rw [val_inv_apply_self_of_mem_blockTriangularGroup Function.injective_id hg, map_inv₀,
+    inv_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 h0))] at hi
+  exact ((Valuation.mem_integer_iff ..).1 (h i i)).antisymm hi
+
+/-- For the Weyl element `w` of `GL₂` and `n(x) = !![1, x; 0, 1]`, the matrix
+`w n(x) = !![0, 1; 1, x]` lies in `GL₂(𝒪)`, for the ring of integers `𝒪` of a valuation, exactly
+when `x ∈ 𝒪`. -/
+theorem gl2WeylElement_mul_upperRightHom_mem_integralGL_integer_iff {F : Type*} [Field F]
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀} {x : F} :
+    GL2WeylElement F * GeneralLinearGroup.upperRightHom x ∈ integralGL v.integer F (Fin 2) ↔
+      x ∈ v.integer := by
+  refine ⟨fun h ↦ ?_, fun hx ↦ ?_⟩
+  · simpa [Matrix.mul_apply, GeneralLinearGroup.upperRightHom] using
+      (mem_integralGL_integer_iff.1 h).1 1 1
+  · rw [gl2WeylElement_eq_permutationGL_swap, upperRightHom_eq_transvectionUnit]
+    exact mul_mem (permutationGL_mem_integralGL _)
+      (transvectionUnit_algebraMap_mem_integralGL _ (⟨x, hx⟩ : v.integer))
+
 /-- **The Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪` of a
 valuation of a field `F`: every `g` is `u * t * k` with `u` upper unitriangular, `t` diagonal and
 `k ∈ GL_m(𝒪)`. -/
@@ -420,6 +466,62 @@ theorem _root_.Valuation.exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [
     by rw [h, mul_assoc _ (permutationGL σ)]⟩
   rw [v.integralGL_integer_eq]
   exact ⟨k, rfl⟩
+
+/-- **The Iwasawa decomposition for a standard parabolic subgroup**: `GL_m(F) = M N GL_m(R)` for a
+valuation ring `R` with fraction field `F`, where `M` and `N` are the groups of block diagonal and
+of block upper unitriangular matrices for a ranking `b` of the indices. -/
+theorem leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ {m α F R : Type*} [Fintype m]
+    [DecidableEq m] [LinearOrder α] [CommRing R] [IsDomain R] [ValuationRing R] [Field F]
+    [Algebra R F] [IsFractionRing R F] (b : m → α) :
+    (leviSubgroup b F : Set (GL m F)) * (unitriangularSubgroup b F : Set (GL m F)) *
+      (integralGL R F m : Set (GL m F)) = Set.univ := by
+  rw [← coe_blockTriangularGroup_eq_mul]
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨k, hk, p, hp, h⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup R b g⁻¹
+  exact Set.mem_mul.2 ⟨p⁻¹, inv_mem hp, k⁻¹, inv_mem hk, by rw [← _root_.mul_inv_rev, ← h, inv_inv]⟩
+
+/-- **The Iwasawa decomposition in a standard Levi subgroup**: `M = M' (N' ∩ M) M(R)` for a
+valuation ring `R` with fraction field `F`, where `M` and `M'` are the groups of block diagonal
+matrices for a labelling `b` of the indices and for a ranking `b'` with a finer partition, `N'` is
+the group of block upper unitriangular matrices for `b'` and `M(R) = M ∩ GL_m(R)`. -/
+theorem range_inclusion_mul_unitriangularSubgroup_mul_integralGL_eq_univ {m α β F R : Type*}
+    [Fintype m] [DecidableEq m] [LinearOrder β] [CommRing R] [IsDomain R] [ValuationRing R]
+    [Field F] [Algebra R F] [IsFractionRing R F] {b : m → α} {b' : m → β}
+    (h : ∀ i j, b' i = b' j → b i = b j) :
+    Set.range (Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (R := F) h)) *
+        ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F) : Set (leviSubgroup b F)) *
+      ((integralGL R F m).subgroupOf (leviSubgroup b F) : Set (leviSubgroup b F)) = Set.univ := by
+  -- Order the labels of `b`, and refine `b` to a ranking `c` with the partition of `b'`.
+  let _ : LinearOrder α := IsWellOrder.linearOrder WellOrderingRel
+  let c : m → α ×ₗ β := fun i ↦ toLex (b i, b' i)
+  have hc (i j : m) (hij : b i < b j) : c i < c j := Prod.Lex.toLex_lt_toLex.2 (.inl hij)
+  have hcb' : leviSubgroup c F ≤ leviSubgroup b' F :=
+    leviSubgroup_le_of_eq_imp_eq fun i j hij ↦ congrArg (fun x ↦ (ofLex x).2) hij
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  -- Write `g = d * n * k` for `c`, and split off the part `n₂` of `n` in the radical for `b`.
+  obtain ⟨_, hdn, k, hk, hg⟩ := Set.mem_mul.1
+    ((leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ (R := R) c).superset
+      (Set.mem_univ (g : GL m F)))
+  obtain ⟨d, hd, n, hn, rfl⟩ := Set.mem_mul.1 hdn
+  obtain ⟨n₁, hn₁, n₂, hn₂, rfl⟩ := Set.mem_mul.1 ((coe_unitriangularSubgroup_eq_mul hc).subset hn)
+  obtain ⟨hn₁c, hn₁M⟩ := Subgroup.mem_inf.1 hn₁
+  have hdM := leviSubgroup_le_of_eq_imp_eq h (hcb' hd)
+  have hn₁' : n₁ ∈ unitriangularSubgroup b' F := by
+    rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le] at hn₁c ⊢
+    intro i j hij
+    by_cases hb : b i = b j
+    · exact hn₁c i j (Prod.Lex.toLex_le_toLex.2 (.inr ⟨hb.symm, hij⟩))
+    · rw [(mem_leviSubgroup b).1 hn₁M i j hb, one_apply_ne (ne_of_apply_ne b hb)]
+  -- As `g⁻¹ d n₁` is block diagonal and `g⁻¹ d n₁ n₂ = k⁻¹` is integral, so is `g⁻¹ d n₁`.
+  have hint : (g : GL m F)⁻¹ * (d * n₁) ∈ integralGL R F m := by
+    refine mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup
+      (mul_mem (inv_mem g.property) (mul_mem hdM hn₁M)) hn₂ ?_
+    convert inv_mem hk using 1
+    rw [← hg]
+    group
+  refine Set.mem_mul.2 ⟨_, Set.mul_mem_mul (Set.mem_range_self ⟨d, hcb' hd⟩)
+    (show ⟨n₁, hn₁M⟩ ∈ _ from Subgroup.mem_subgroupOf.2 hn₁'), _, ?_, mul_inv_cancel_left _ g⟩
+  simpa [Subgroup.mem_subgroupOf, mul_assoc] using inv_mem hint
 
 /-- **Uniqueness in the Iwasawa decomposition** `GL_m(F) = N T GL_m(𝒪)` for the ring of integers `𝒪`
 of a valuation of a field `F`: the valuations of the entries of the diagonal factor are determined

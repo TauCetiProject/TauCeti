@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basis
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Character
 
@@ -48,6 +49,8 @@ quotient, the step of that proof which separates the `e_y` by signs is not neede
 * `TauCeti.ToralAtOne.map`: the map of quotients attached to an additive map `Y → Z`.
 * `TauCeti.ToralAtOne.character`: the character attached to `s : Y → ℤ`.
 * `TauCeti.ToralAtOne.basis`: the basis of products of binomials.
+* `TauCeti.QuantizedEnvelopingAlgebra.torusQuotient`: for a Cartan datum, the quotient map from the
+  toral part `R ⊗ U_A⁰` of the specialized integral form to the quotient at `v = 1`.
 
 ## Main results
 
@@ -62,6 +65,10 @@ quotient, the step of that proof which separates the `e_y` by signs is not neede
   for every `Y` and every `d > 0`.
 * `TauCeti.ToralAtOne.binomial_add`: the Vandermonde identity for the binomials, for every `Y`
   and every `K` in which `v^s ≠ v^(-s)` for `1 ≤ s ≤ m`.
+* `TauCeti.QuantizedEnvelopingAlgebra.torusQuotient_torusK`,
+  `TauCeti.QuantizedEnvelopingAlgebra.torusQuotient_torusBinomial`,
+  `TauCeti.QuantizedEnvelopingAlgebra.torusQuotient_surjective`: the quotient map sends `K_y` to `1`
+  and `[K_y; c choose m]` to `[e_y; c choose m]`, and it is surjective.
 
 ## References
 
@@ -452,5 +459,47 @@ theorem binomial_add {m : ℕ}
   ring
 
 end ToralAtOne
+
+/-! ### The quotient map from the toral part of the specialized integral form -/
+
+namespace QuantizedEnvelopingAlgebra
+
+local notation "𝕂" => FractionRing ℤ[T;T⁻¹]
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
+  (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
+
+/-- The quotient map from the toral part `R ⊗ U_A⁰` of the specialized integral form to the torus at
+`v = 1`. It sends `1 ⊗ K_y` to `1`. -/
+noncomputable def torusQuotient : TorusBaseChange D R →ₐ[R] ToralAtOne 𝕂 Y R :=
+  (Ideal.Quotient.mkₐ R _).comp
+    (Algebra.TensorProduct.map (AlgHom.id R R) (integralToralEquiv D 𝕂).symm.toAlgHom)
+
+@[simp]
+theorem torusQuotient_tmul (r : R) (t : integralFormTorus D 𝕂) :
+    torusQuotient D R (r ⊗ₜ t) = r • ToralAtOne.ofToral R ((integralToralEquiv D 𝕂).symm t) := by
+  rw [torusQuotient, AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, Ideal.Quotient.mkₐ_eq_mk]
+  exact ToralAtOne.mk_tmul ..
+
+@[simp]
+theorem torusQuotient_torusK (y : Y) : torusQuotient D R (torusK D R y) = 1 := by
+  have h : (integralToralEquiv D 𝕂).symm ⟨_, k_mem_integralFormTorus D y⟩ =
+      ⟨_, single_mem_integralToralSubalgebra y⟩ :=
+    (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (by simp))
+  simp [torusK_def, h]
+
+@[simp]
+theorem torusQuotient_torusBinomial (y : Y) (c : ℤ) (m : ℕ) :
+    torusQuotient D R (torusBinomial D R y c m) = ToralAtOne.binomial 𝕂 R y c m := by
+  have h : (integralToralEquiv D 𝕂).symm ⟨_, toralBinomial_mem_integralFormTorus D y c m⟩ =
+      ⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m⟩ :=
+    (AlgEquiv.symm_apply_eq _).2 (Subtype.ext (by simp [toralBinomial_def]))
+  simp [torusBinomial_def, h, ToralAtOne.binomial_def]
+
+theorem torusQuotient_surjective : Function.Surjective (torusQuotient D R) :=
+  (Ideal.Quotient.mkₐ_surjective R _).comp (Algebra.TensorProduct.map_surjective _ _
+    Function.surjective_id (integralToralEquiv D 𝕂).symm.surjective)
+
+end QuantizedEnvelopingAlgebra
 
 end TauCeti

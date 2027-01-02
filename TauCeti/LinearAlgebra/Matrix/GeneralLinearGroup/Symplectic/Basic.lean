@@ -325,6 +325,12 @@ theorem map_upperUnipotent (f : R →+* S) (B : Matrix l l R) (hB : B.IsSymm) :
   refine Subtype.ext (Units.ext ?_)
   simp [fromBlocks_map]
 
+/-- A ring morphism carries the standard alternating form `J` to `J`. -/
+@[simp]
+theorem map_symJ (f : R →+* S) : map l f (symJ l R) = symJ l S := by
+  refine Subtype.ext (Units.ext ?_)
+  simp
+
 end Map
 
 /-- The inverse algebraic equivalence sends a symplectic matrix to its canonical unit. -/
@@ -475,6 +481,24 @@ theorem dotProduct_JFin_mulVec_eq_neg (u w : Fin (m + m) → R) :
     w ⬝ᵥ (JFin m R *ᵥ u) = -(u ⬝ᵥ (JFin m R *ᵥ w)) := by
   rw [Matrix.dotProduct_mulVec, dotProduct_comm, ← Matrix.vecMul_transpose, JFin_transpose,
     Matrix.vecMul_neg, dotProduct_neg, neg_neg]
+
+variable {m R} in
+/-- In `Fin m ⊕ Fin m` coordinates, the row vector `vᵀ J` has upper entries the lower entries of
+`v`. -/
+theorem vecMul_JFin_apply_inl (v : Fin (m + m) → R) (k : Fin m) :
+    (v ᵥ* JFin m R) (finSumFinEquiv (Sum.inl k)) = v (finSumFinEquiv (Sum.inr k)) := by
+  rw [vecMul, dotProduct, ← finSumFinEquiv.sum_comp, Fintype.sum_sum_type]
+  simp only [JFin, submatrix_apply, Equiv.symm_apply_apply]
+  simp [J, Matrix.one_apply]
+
+variable {m R} in
+/-- In `Fin m ⊕ Fin m` coordinates, the row vector `vᵀ J` has lower entries the negatives of the
+upper entries of `v`. -/
+theorem vecMul_JFin_apply_inr (v : Fin (m + m) → R) (k : Fin m) :
+    (v ᵥ* JFin m R) (finSumFinEquiv (Sum.inr k)) = -v (finSumFinEquiv (Sum.inl k)) := by
+  rw [vecMul, dotProduct, ← finSumFinEquiv.sum_comp, Fintype.sum_sum_type]
+  simp only [JFin, submatrix_apply, Equiv.symm_apply_apply]
+  simp [J, Matrix.one_apply]
 
 /-- The transported alternating form is invertible. -/
 theorem isUnit_JFin : IsUnit (JFin m R) := by

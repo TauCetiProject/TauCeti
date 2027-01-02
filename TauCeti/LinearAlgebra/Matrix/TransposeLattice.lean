@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Algebra.Group.Subgroup.Finsupp
+import TauCeti.LinearAlgebra.Matrix.Integer
 
 /-!
 # The transpose lattice of a linear map
@@ -89,14 +90,6 @@ theorem mem_transposeLattice {L : (ι → ℝ) →L[ℝ] (κ → ℝ)} {v : ι �
     v ∈ L.transposeLattice ↔ ∃ n : κ → ℤ, ∀ w, v ⬝ᵥ w = ∑ i, n i * L w i :=
   Iff.rfl
 
-/-- `∑ᵢ nᵢ (N x)ᵢ = ∑ₖ (n N)ₖ xₖ` for an integer matrix `N`. -/
-private theorem sum_intCast_mul_map_intCast_mulVec (N : Matrix κ κ' ℤ) (n : κ → ℤ)
-    (x : κ' → ℝ) :
-    ∑ i, (n i : ℝ) * (N.map (↑) *ᵥ x) i = ∑ k, ((n ᵥ* N) k : ℝ) * x k := by
-  simp only [mulVec, vecMul, dotProduct, Finset.mul_sum, Finset.sum_mul, Int.cast_sum,
-    Int.cast_mul, Matrix.map_apply, mul_assoc]
-  exact Finset.sum_comm
-
 /-- **Comparing transpose lattices.** The lattice `L₁ᵀ ℤ^κ` lies in `L₂ᵀ ℤ^κ'` exactly when
 `L₁ = N L₂` for an integer matrix `N`. -/
 theorem transposeLattice_le_iff {L₁ : (ι → ℝ) →L[ℝ] (κ → ℝ)} {L₂ : (ι → ℝ) →L[ℝ] (κ' → ℝ)} :
@@ -118,7 +111,9 @@ theorem transposeLattice_le_iff {L₁ : (ι → ℝ) →L[ℝ] (κ → ℝ)} {L�
     simp [mulVec, dotProduct]
   · -- `∑ᵢ nᵢ (L₁)ᵢ = ∑ₖ (n N)ₖ (L₂)ₖ`.
     rintro ⟨N, hN⟩ v ⟨n, hn⟩
-    exact ⟨n ᵥ* N, fun w ↦ by rw [hn, hN, sum_intCast_mul_map_intCast_mulVec]⟩
+    exact ⟨n ᵥ* N, fun w ↦ by
+      rw [hn, hN]
+      simpa only [dotProduct] using dotProduct_map_intCast_mulVec n N (L₂ w)⟩
 
 /-- **Two bases of one lattice differ by an element of `GL(ι, ℤ)`.** If the injective linear map
 `L` and the linear map `L'` have the same transpose lattice `Lᵀ ℤ^ι = L'ᵀ ℤ^ι`, then `L' = M L`

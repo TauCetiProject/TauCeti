@@ -25,6 +25,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Affine
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.Henselian.SmoothSection
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 import TauCeti.RingTheory.Valuation.Dominates
 
 /-!
@@ -94,8 +95,7 @@ private theorem IsSeparatingParabolicSemiInvariant.exists_inv_mul_mapValue_mem_p
   have hc := geometricallyConnectedCommHopfAlgProperty.of_connectedSpace κ
     (.of κ (κ ⊗[R] H))
   have : ConnectedSpace (PrimeSpectrum (k ⊗[R] H)) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv
-      (Algebra.TensorProduct.cancelBaseChange R κ k k H).toRingEquiv).connectedSpace_iff.mp
+    PrimeSpectrum.connectedSpace_tensorProduct_tensorProduct_iff.mp
       (geometricallyConnectedCommHopfAlgProperty.baseChange κ k _ hc).connectedSpace
   let φ : k →ₐ[R] k := (FiniteField.frobeniusAlgHom κ k).restrictScalars R
   let σ : k ≃ₐ[R] k := (FiniteField.frobeniusAlgEquiv κ k (ringExpChar k)).restrictScalars R

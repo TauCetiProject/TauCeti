@@ -50,6 +50,9 @@ as `a + b` with `b ≤ 0` bounds the product of powers by `t ^ b` times the prod
 The pointwise bound `TauCeti.one_add_abs_rpow_mul_exp_neg_le` controls an exponential weight
 under a logarithmic lower bound by a real power of `1 + |x|`.
 
+A quantity that is bounded near `t = 0` and of order `t ^ (-a)` away from it, with `a ≥ 0`, is of
+order `(1 + t) ^ (-a)` for all `t ≥ 0`. This joins a uniform bound to a homogeneous decay estimate.
+
 For any `θ < 1` and any exponent `β`, some base `τ ∈ (0, 1)` has `θ < τ ^ β`. This is how a
 geometric ratio is chosen in iteration arguments, such as the absorption lemma. Dually, for any
 `ρ < 1` and any base `b`, some exponent `θ ∈ (0, 1)` has `b ^ θ * ρ < 1`: the factor `b ^ θ` lost
@@ -222,6 +225,8 @@ a bound on a product of ordered successive minima bounds each minimum.
   `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
 * `Real.rpow_mul_add_mul_le`: `(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α` for
   `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`.
+* `Real.le_mul_one_add_rpow_neg`: `u ≤ ((M + A) 2 ^ a + B) (1 + t) ^ (-a)` if `u ≤ M` and, for
+  `t ≠ 0`, `u ≤ A t ^ (-a) + B (1 + t) ^ (-a)`, where `0 ≤ t` and `0 ≤ a`, `A`, `B`, `M`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
@@ -864,6 +869,28 @@ theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
   simp only [Pi.neg_apply, Real.mul_rpow hl.1 (hb.trans hba), Real.mul_rpow hl.1 hb] at h
   rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
   linarith
+
+/-- A quantity bounded by `M`, and off `t = 0` by `A t ^ (-a) + B (1 + t) ^ (-a)`, is at most a
+multiple of `(1 + t) ^ (-a)`. -/
+theorem le_mul_one_add_rpow_neg {a A B M t u : ℝ} (ha : 0 ≤ a) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hM : 0 ≤ M) (ht : 0 ≤ t) (hu : u ≤ M)
+    (hu' : t ≠ 0 → u ≤ A * t ^ (-a) + B * (1 + t) ^ (-a)) :
+    u ≤ ((M + A) * 2 ^ a + B) * (1 + t) ^ (-a) := by
+  have h2 : (2 : ℝ) ^ a * (1 + t) ^ (-a) = ((1 + t) / 2) ^ (-a) := by
+    rw [div_rpow (by positivity) zero_le_two, rpow_neg zero_le_two, div_inv_eq_mul,
+      mul_comm]
+  rw [add_mul, mul_assoc, h2]
+  rcases le_total t 1 with h1 | h1
+  · have hle : 1 ≤ ((1 + t) / 2) ^ (-a) :=
+      one_le_rpow_of_pos_of_le_one_of_nonpos (by positivity) (by linarith) (by linarith)
+    calc u ≤ (M + A) * 1 := by linarith
+      _ ≤ (M + A) * ((1 + t) / 2) ^ (-a) := by gcongr
+      _ ≤ _ := le_add_of_nonneg_right (by positivity)
+  · have hle : t ^ (-a) ≤ ((1 + t) / 2) ^ (-a) :=
+      rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
+    refine (hu' (by linarith)).trans (add_le_add_left ?_ _)
+    calc A * t ^ (-a) ≤ A * ((1 + t) / 2) ^ (-a) := by gcongr
+      _ ≤ _ := by gcongr; exact le_add_of_nonneg_left hM
 
 end Real
 

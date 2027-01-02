@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Monoidal.Center.Abelian
 public import TauCeti.CategoryTheory.Monoidal.Center.Pivotal
 public import TauCeti.CategoryTheory.Monoidal.Center.Semisimple
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Ribbon.OfSpherical
-public import TauCeti.CategoryTheory.Preadditive.Schur
 import TauCeti.CategoryTheory.Monoidal.Pivotal.Character
 
 /-!
@@ -32,23 +31,22 @@ These computations are `CategoryTheory.Center.drinfeldIso_hom_f` and
 pivotal structures and are stated with them in `Center/Rigid.lean` and
 `Center/Pivotal.lean`.
 
-When `C` is spherical, so is its centre (`CategoryTheory.Center.sphericalCategory`). If moreover
-the centre is a finite semisimple category over an algebraically closed field whose simple objects
-have finite-dimensional endomorphisms, sphericity makes the induced twist ribbon (Müger). The unit
-of the centre need not be simple. The semisimplicity of the centre is a hypothesis here: it does
-not follow from that of `C` alone (for a fusion category it also needs the global dimension of `C`
-to be nonzero), and it cannot simply be dropped, since in a non-semisimple braided category a
-spherical pivotal structure need not induce a ribbon twist. When `C` is a spherical fusion category
-over an algebraically closed field `k` with `globalDim C ≠ 0` — and unconditionally when
-`CharZero k`, where `TauCeti.globalDim_ne_zero` applies because `C` is pivotal — finite
-semisimplicity of `Center C` is supplied by `Center/Semisimple.lean`, giving
+When `C` is spherical, so is its centre (`CategoryTheory.Center.sphericalCategory`). If moreover the
+centre is a finite semisimple category, sphericity makes the induced twist ribbon (Müger). No base
+field is needed, and the unit of the centre need not be simple. The semisimplicity of the centre is
+a hypothesis here: it does not follow from that of `C` alone (for a fusion category it also needs
+the global dimension of `C` to be nonzero), and it cannot simply be dropped, since in a
+non-semisimple braided category a spherical pivotal structure need not induce a ribbon twist. When
+`C` is a spherical fusion category over an algebraically closed field `k` with `globalDim C ≠ 0` —
+and unconditionally when `CharZero k`, where `TauCeti.globalDim_ne_zero` applies because `C` is
+pivotal — finite semisimplicity of `Center C` is supplied by `Center/Semisimple.lean`, giving
 `ribbonCategory_of_sphericalCategory_of_globalDim_ne_zero` and
 `ribbonCategory_of_sphericalCategory_of_charZero`.
 
 ## Main declarations
 
 * `CategoryTheory.Center.ribbonCategory_of_sphericalCategory`: the twist induced on the centre of
-  a spherical category is ribbon, when the centre is split finite semisimple;
+  a spherical category is ribbon, when the centre is finite semisimple;
 * `CategoryTheory.Center.ribbonCategory_of_sphericalCategory_of_globalDim_ne_zero`: the centre of a
   spherical fusion category with `globalDim C ≠ 0` is ribbon;
 * `CategoryTheory.Center.ribbonCategory_of_sphericalCategory_of_charZero`: the centre of a
@@ -78,25 +76,17 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C] [P
 
 section CenterSemisimple
 
-variable (k : Type*) [Field k] [IsAlgClosed k] [SphericalCategory C] [Abelian C]
-  [MonoidalPreadditive C] [Linear k C] [MonoidalLinear k C]
-  [IsFiniteSemisimpleCategory (Center C)]
-  [hfin : ∀ (X : Center C) [Simple X], FiniteDimensional k (X ⟶ X)]
+variable [SphericalCategory C] [Abelian (Center C)] [IsFiniteSemisimpleCategory (Center C)]
 
-include hfin in
 /-- **The centre of a spherical category is ribbon** (Müger). For a spherical category `C` whose
-centre is a split finite semisimple category, the twist induced on `Center C` by
+centre is a finite semisimple category, the twist induced on `Center C` by
 its braiding and its pivotal structure is ribbon. The twist is the one built from the pivotal
-structure induced from `C`, not an arbitrary twist of the centre, and the abelian, linear, rigid
-and pivotal structures of the centre are the canonical ones.
-
-The finite-dimensionality of the endomorphisms of the simple objects of the centre is found by
-instance search when `C` has finite-dimensional morphism spaces
-(`CategoryTheory.Center.instFiniteDimensionalHom`). -/
+structure induced from `C`, not an arbitrary twist of the centre, and the rigid and pivotal
+structures of the centre are the canonical ones. No abelian structure on `C` is assumed. -/
 theorem ribbonCategory_of_sphericalCategory :
     letI := balancedOfBraidedPivotal (Center C)
     RibbonCategory (Center C) :=
-  TauCeti.ribbonCategory_of_sphericalCategory fun S _ ↦ (bijective_algebraMap_end_of_simple k S).2
+  TauCeti.ribbonCategory_of_sphericalCategory
 
 end CenterSemisimple
 
@@ -116,7 +106,7 @@ theorem ribbonCategory_of_sphericalCategory_of_globalDim_ne_zero [Fintype (Simpl
     letI := balancedOfBraidedPivotal (Center C)
     RibbonCategory (Center C) := by
   have := isFiniteSemisimpleCategory_of_globalDim_ne_zero k hdim
-  exact ribbonCategory_of_sphericalCategory (hfin := inferInstance) k
+  exact ribbonCategory_of_sphericalCategory
 
 include k in
 /-- **The centre of a spherical fusion category in characteristic zero is ribbon**

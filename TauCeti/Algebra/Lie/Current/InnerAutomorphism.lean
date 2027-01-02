@@ -178,8 +178,7 @@ theorem apply_eq_self_of_commute_of_exp_ad {x : C} (hx : IsNilpotent (ad R C x))
       ρ (toCompletedEnveloping Φ hΦ hΦs a y) = toCompletedEnveloping Φ hΦ hΦs a (φ y))
     {z : CompletedEnveloping Φ hΦ hΦs a}
     (hz : Commute (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a x)) z) : ρ z = z := by
-  refine (orderQuotientTower Φ hΦ hΦs a).lim_ext fun n ↦ ?_
-  rw [← sub_eq_zero, ← map_sub, ← mem_completedOrderLeftIdeal]
+  refine eq_of_forall_sub_mem_completedOrderLeftIdeal fun n ↦ ?_
   obtain ⟨M, hM⟩ := exists_forall_apply_sub_self_mem hx hφ n
   set X := toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a x) with hX
   -- Approximate `z` by `b ∈ U` so closely that `[x, b] ∈ I_M` and `ρ b - b` is close to `ρ z - z`.

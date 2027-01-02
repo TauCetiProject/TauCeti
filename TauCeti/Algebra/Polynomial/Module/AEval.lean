@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.GroupTheory.GroupAction.ConjAct
@@ -16,6 +17,8 @@ import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Polynomial evaluation modules
+
+`Module.AEval'.map` turns an intertwiner into a polynomial-linear map.
 
 `Module.AEval.conj_aeval_eq_lsmul` transports the action of a polynomial evaluation to
 scalar multiplication on the associated polynomial module using `Module.AEval.of_aeval_smul`.
@@ -66,6 +69,78 @@ killed by an irreducible polynomial is brought to a normal form.
 public section
 
 open Module Polynomial
+
+namespace Module.AEval'
+
+section Map
+
+variable {R V W : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+  [AddCommMonoid W] [Module R W] {N : Module.End R V} {N' : Module.End R W}
+
+/-- A linear map intertwining two endomorphisms induces a polynomial-linear map. -/
+noncomputable def map (f : V →ₗ[R] W) (hf : ∀ v, f (N v) = N' (f v)) :
+    AEval' N →ₗ[R[X]] AEval' N' :=
+  LinearMap.ofAEval N ((AEval'.of N').toLinearMap ∘ₗ f) fun v =>
+    (congrArg (AEval'.of N') (hf v)).trans (AEval'.X_smul_of N' (f v)).symm
+
+/-- In the underlying modules the induced map is the given intertwiner. -/
+theorem map_apply (f : V →ₗ[R] W) (hf : ∀ v, f (N v) = N' (f v)) (x : AEval' N) :
+    map f hf x = AEval'.of N' (f ((AEval'.of N).symm x)) := (rfl)
+
+/-- The induced map acts on vectors by the original intertwiner. -/
+@[simp]
+theorem map_of (f : V →ₗ[R] W) (hf : ∀ v, f (N v) = N' (f v)) (v : V) :
+    map f hf (AEval'.of N v) = AEval'.of N' (f v) := by
+  rw [map_apply, LinearEquiv.symm_apply_apply]
+
+theorem map_injective {f : V →ₗ[R] W} (hf : ∀ v, f (N v) = N' (f v))
+    (h : Function.Injective f) : Function.Injective (map f hf) := by
+  intro x y he
+  rw [map_apply, map_apply] at he
+  exact (AEval'.of N).symm.injective (h ((AEval'.of N').injective he))
+
+theorem map_surjective {f : V →ₗ[R] W} (hf : ∀ v, f (N v) = N' (f v))
+    (h : Function.Surjective f) : Function.Surjective (map f hf) := by
+  intro y
+  obtain ⟨w, rfl⟩ := (AEval'.of N').surjective y
+  obtain ⟨v, rfl⟩ := h w
+  exact ⟨AEval'.of N v, map_of f hf v⟩
+
+@[simp] theorem map_id (N : Module.End R V) :
+    map (LinearMap.id : V →ₗ[R] V) (N := N) (N' := N) (fun _ ↦ rfl) = LinearMap.id := by
+  ext x
+  obtain ⟨v, rfl⟩ := (AEval'.of N).surjective x
+  rw [map_of, LinearMap.id_apply, LinearMap.id_apply]
+
+variable {U : Type*} [AddCommMonoid U] [Module R U] {N'' : Module.End R U}
+
+/-- Composition of intertwiners induces composition of polynomial-linear maps. -/
+theorem map_comp (g : W →ₗ[R] U) (hg : ∀ w, g (N' w) = N'' (g w))
+    (f : V →ₗ[R] W) (hf : ∀ v, f (N v) = N' (f v)) :
+    map (g ∘ₗ f) (N := N) (N' := N'') (fun v ↦ (congrArg g (hf v)).trans (hg _)) =
+      map g hg ∘ₗ map f hf := by
+  ext x
+  obtain ⟨v, rfl⟩ := (AEval'.of N).surjective x
+  rw [map_of, LinearMap.comp_apply, LinearMap.comp_apply, map_of, map_of]
+
+/-- An exact pair of intertwiners stays exact over the polynomial ring. -/
+theorem map_exact {f : V →ₗ[R] W} {g : W →ₗ[R] U}
+    (hf : ∀ v, f (N v) = N' (f v)) (hg : ∀ w, g (N' w) = N'' (g w))
+    (h : Function.Exact f g) : Function.Exact (map f hf) (map g hg) := by
+  intro y
+  obtain ⟨w, rfl⟩ := (AEval'.of N').surjective y
+  constructor
+  · intro hw
+    rw [map_of, map_eq_zero_iff _ (AEval'.of N'').injective] at hw
+    obtain ⟨v, rfl⟩ := (h w).mp hw
+    exact ⟨AEval'.of N v, map_of f hf v⟩
+  · rintro ⟨x, hx⟩
+    obtain ⟨v, rfl⟩ := (AEval'.of N).surjective x
+    rw [← hx, map_of, map_of, (h (f v)).mpr ⟨v, rfl⟩, map_zero]
+
+end Map
+
+end Module.AEval'
 
 namespace Module.AEval
 

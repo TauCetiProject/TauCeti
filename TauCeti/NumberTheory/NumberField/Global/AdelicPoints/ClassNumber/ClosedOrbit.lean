@@ -32,8 +32,10 @@ elements of `Ω` lie in a compact set
 that `G(𝔸_f) = G(ℚ) K` for a compact set `K`, and that `G(ℚ)\G(𝔸_f)/U` is finite for every open
 subgroup `U`.
 
-By theorems of Borel and Harish-Chandra and of Mostow, every reductive subgroup `G` of `GLₙ`
-satisfies the two conditions. They are hypotheses here, and `G` is not assumed to be reductive.
+Every reductive subgroup `G` of `GLₙ` satisfies the first condition, by a theorem of Borel and
+Harish-Chandra; see `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Reductive`. By
+a theorem of Mostow it satisfies the second one. Both are hypotheses here, and `G` is not assumed to
+be reductive.
 
 ## Main results
 

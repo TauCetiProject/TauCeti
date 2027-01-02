@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag.Basic
 import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!

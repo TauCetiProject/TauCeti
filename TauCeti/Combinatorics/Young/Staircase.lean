@@ -33,6 +33,8 @@ consists of the diagrams whose first `r` rows are strictly decreasing, and it ad
 * `YoungDiagram.mem_range_addStaircase_iff`: the image is cut out by strict decrease of the first
   `r` rows.
 * `YoungDiagram.card_addStaircase`: the number of cells grows by `r.choose 2`.
+* `YoungDiagram.mem_addStaircase_bot`, `YoungDiagram.colLen_addStaircase_bot`: the cells and the
+  column lengths of the staircase `(r - 1, …, 1, 0)` itself.
 -/
 
 public section
@@ -63,6 +65,21 @@ theorem addStaircase_zero (μ : YoungDiagram) : μ.addStaircase 0 = μ :=
 @[simp]
 theorem addStaircase_one (μ : YoungDiagram) : μ.addStaircase 1 = μ :=
   rowLen_injective (funext fun i ↦ by simp [betaNumber_def])
+
+/-- The staircase `(r - 1, …, 1, 0)` consists of the cells `(i, j)` with `i + j + 1 < r`. -/
+@[simp]
+theorem mem_addStaircase_bot {i j : ℕ} :
+    (i, j) ∈ (⊥ : YoungDiagram).addStaircase r ↔ i + j + 1 < r := by
+  rw [mem_iff_lt_rowLen, rowLen_addStaircase, betaNumber_bot]
+  omega
+
+/-- The columns of the staircase `(r - 1, …, 1, 0)` have the same lengths as its rows. -/
+@[simp]
+theorem colLen_addStaircase_bot (r j : ℕ) :
+    ((⊥ : YoungDiagram).addStaircase r).colLen j = r - 1 - j :=
+  eq_of_forall_lt_iff fun i ↦ by
+    rw [← mem_iff_lt_colLen, mem_addStaircase_bot]
+    omega
 
 /-- Adding the staircase `r - 1, …, 1, 0` adds `r.choose 2` cells. -/
 @[simp]

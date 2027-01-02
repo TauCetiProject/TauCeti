@@ -408,7 +408,7 @@ theorem exists_isBarrier_of_forall_isWeakBarrier (hΩ : IsOpen Ω) (hb : Bornolo
     (hb.isCompact_closure.image hgc).isBounded.subset (image_mono frontier_subset_closure)
   set u := perronSolution Ω g
   have hu : HarmonicOnNhd u Ω :=
-    harmonicOnNhd_perronSolution hΩ hb hgb.bddAbove (perronFamily_nonempty hgb.bddBelow)
+    harmonicOnNhd_perronSolution hΩ hb hgb.bddAbove
   -- The datum is a member of its own Perron family, so it lies below `u`.
   have hmem : g ∈ perronFamily Ω g := mem_perronFamily.2 ⟨((convexOn_dist ξ
     convex_univ).subharmonicOn isOpen_univ).mono (subset_univ Ω), hgc.continuousOn,

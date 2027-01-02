@@ -101,7 +101,7 @@ theorem mem_fracPowLE_iff_vle_of_pow_eq (hv : v ∈ spa Aplus) (u : Aˣ) (hu : (
     (hu' : ((u⁻¹ : Aˣ) : A) ∈ Aplus) (hb : b ≠ 0) (hq : q = a / b) (hc : c ^ b = g ^ a * u) :
     v ∈ fracPowLE f g q ↔ v.toValuativeRel.vle f c := by
   rw [mem_fracPowLE_iff hb hq, ← valuation_le_iff, ← valuation_pow_eq_of_pow_eq hv u hu hu' hc,
-    map_pow, map_pow, pow_le_pow_iff_left₀ zero_le zero_le hb, valuation_le_iff]
+    valuation_le_iff, vle_pow_pow_iff _ _ _ hb]
 
 /-- **A realised threshold turns a fractional lower bound into an ordinary one**: if
 `c ^ b = g ^ a u` for a unit `u` with `u, u⁻¹ ∈ A⁺` and `q = a / b` with `b ≠ 0`, then a point `v`
@@ -110,7 +110,7 @@ theorem mem_fracPowGE_iff_vle_of_pow_eq (hv : v ∈ spa Aplus) (u : Aˣ) (hu : (
     (hu' : ((u⁻¹ : Aˣ) : A) ∈ Aplus) (hb : b ≠ 0) (hq : q = a / b) (hc : c ^ b = g ^ a * u) :
     v ∈ fracPowGE f g q ↔ v.toValuativeRel.vle c f := by
   rw [mem_fracPowGE_iff hb hq, ← valuation_le_iff, ← valuation_pow_eq_of_pow_eq hv u hu hu' hc,
-    map_pow, map_pow, pow_le_pow_iff_left₀ zero_le zero_le hb, valuation_le_iff]
+    valuation_le_iff, vle_pow_pow_iff _ _ _ hb]
 
 variable (Aplus f g q)
 

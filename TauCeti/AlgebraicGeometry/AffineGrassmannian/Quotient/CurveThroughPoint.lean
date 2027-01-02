@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RootCurve
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertBound
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -201,8 +200,7 @@ theorem exists_curve_positiveLoopPerm_loopPoint (D : T.RootGroups P) {lam μ : Y
         ∀ (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (a : A.unop.unop),
           f.app A (ULift.up a) ∈
             (positiveLoopOrbit (loopPoint k (T.cocharacter P ν))).obj A ↔ IsUnit a := by
-  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
+  have := D.finite_index
   have := b.flip.isReduced
   have : P.flip.flip.IsReduced := b.isReduced
   obtain ⟨i, hi, hν, hνμ⟩ := P.flip.stembridge_step b.flip hlam hμ hne

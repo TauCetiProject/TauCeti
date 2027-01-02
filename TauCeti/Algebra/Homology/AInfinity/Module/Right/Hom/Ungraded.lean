@@ -428,16 +428,9 @@ noncomputable def ofLinearMap [CharP R 2] (L : M →ₗ[R] M')
           LinearMap.zero_apply]) (by simp), strictMap_apply_of_eq_zero L (by simp)]
       rfl
     have h₂ := sum_strictMap L Mm'.act n a m
-    have hdiff : ungradedStasheffDiff (strictMap L) d n a m = 0 := by
-      cases n with
-      | zero => simp [ungradedStasheffDiff_apply]
-      | succ n => simp [ungradedStasheffDiff_apply, strictMap_eq_zero]
-    have hmul : ungradedStasheffMul (strictMap L) n a m = 0 := by
-      rcases n with _ | _ | n
-      · simp
-      · simp [ungradedStasheffMul_succ_apply]
-      · simp [ungradedStasheffMul_succ_apply, strictMap_eq_zero]
-    rw [h₁, h₂, hdiff, hmul, hL, add_zero, add_zero, add_self_eq_zero_of_charTwo R]
+    rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (strictMap L)
+      fun k hk _ _ => by rw [strictMap_eq_zero L hk, zero_apply, LinearMap.zero_apply],
+      h₁, h₂, hL, add_self_eq_zero_of_charTwo R]
 
 @[simp]
 theorem ofLinearMap_map_zero [CharP R 2] (L : M →ₗ[R] M')

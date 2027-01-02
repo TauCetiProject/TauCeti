@@ -211,12 +211,16 @@ private theorem hasFDerivAt_fieldL (f : CkHolderSpaceOn k α Ω F) (j : Fin k) (
         (fieldL j.succ (toJet f) x)) x :=
   (equivSubtype f).property j x
 
+-- The bodies of the next two instances are hidden from other modules, because the kernel ignores
+-- the `irreducible` attribute further down in this file and would unfold them.
 /-- The `C^{k,α}(Ω)` norm makes the space a normed additive group. -/
+@[no_expose]
 instance instNormedAddCommGroup : NormedAddCommGroup (CkHolderSpaceOn k α Ω F) := by
   unfold CkHolderSpaceOn
   infer_instance
 
 /-- The space `C^{k,α}(Ω)` is a real normed space. -/
+@[no_expose]
 instance instNormedSpace : NormedSpace ℝ (CkHolderSpaceOn k α Ω F) := by
   unfold CkHolderSpaceOn
   infer_instance
@@ -576,6 +580,12 @@ theorem coe_smul (c : ℝ) (f : CkHolderSpaceOn k α Ω F) : ⇑(c • f) = c �
   simp only [← toFun_eq_coe, toFun, iteratedFDeriv_smul, FunLike.coe_smul,
     Pi.smul_apply]
   simp
+
+/-- The underlying function of the negative of an element is the negative of the underlying
+function. -/
+@[simp]
+theorem coe_neg (f : CkHolderSpaceOn k α Ω F) : ⇑(-f) = -⇑f := by
+  rw [eq_neg_iff_add_eq_zero, ← coe_add, neg_add_cancel, coe_zero]
 
 /-- The underlying function of a difference is the difference of the underlying functions. -/
 @[simp]

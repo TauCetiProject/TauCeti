@@ -25,6 +25,8 @@ on `V` or on `H`.
   representation of `TauCeti.GroupScheme.hopfSpecOver H s` on `s^* V~`.
 * `TauCeti.ComoduleCat.qcohRepresentationOverCompForgetIso H s`: forgetting the action gives the
   functor `V ↦ s^* V~`.
+* `TauCeti.ComoduleCat.qcohRepresentationOverCompForgetCompToModulesIso H s`: the same
+  comparison in the category of all modules on `S`.
 
 ## Main results
 
@@ -133,5 +135,40 @@ theorem ComoduleCat.qcohRepresentationOverCompForgetIso_inv_app (V : ComoduleCat
       𝟙 ((qcohPseudofunctor.map s.op.toLoc).toFunctor.obj
         ((tildeEquiv (R := .of R)).functor.obj (.of R V))) :=
   (rfl)
+
+/-- The underlying module of the representation of a comodule `V` after base change is the
+pullback `s^* V~`, naturally in `V`. -/
+def ComoduleCat.qcohRepresentationOverCompForgetCompToModulesIso :
+    ComoduleCat.qcohRepresentationOver H s ⋙ Representation.forget qcohPseudofunctor.{u} _ ⋙
+      QuasicoherentSheaf.toModules S ≅
+      forget₂ (ComoduleCat.{u, u, u} R H) (ModuleCat.{u} R) ⋙ tilde.functor (.of R) ⋙
+        Scheme.Modules.pullback s :=
+  -- The functor of `tildeEquiv` lifts `tilde.functor` to quasi-coherent sheaves, and the
+  -- transition of `qcohPseudofunctor` lifts pullback. After inclusion into all modules and
+  -- reassociation, the target is thus forgetful followed by tilde and pullback by definition.
+  Functor.isoWhiskerRight (ComoduleCat.qcohRepresentationOverCompForgetIso H s)
+    (QuasicoherentSheaf.toModules S)
+
+-- As above, leave both components intact for cancellation by `Iso.hom_inv_id_app` and
+-- `Iso.inv_hom_id_app`.
+/-- The comparison on underlying modules at `V` is the identity on `s^* V~`. -/
+theorem ComoduleCat.qcohRepresentationOverCompForgetCompToModulesIso_hom_app
+    (V : ComoduleCat.{u, u, u} R H) :
+    (ComoduleCat.qcohRepresentationOverCompForgetCompToModulesIso H s).hom.app V =
+      𝟙 ((Scheme.Modules.pullback s).obj (tilde (ModuleCat.of R V))) :=
+  -- Whiskering applies the inclusion to the identity of the quasi-coherent pullback.
+  (congrArg (QuasicoherentSheaf.toModules S).map
+    (ComoduleCat.qcohRepresentationOverCompForgetIso_hom_app H s V)).trans
+      (CategoryTheory.Functor.map_id _ _)
+
+/-- The inverse comparison on underlying modules at `V` is the identity on `s^* V~`. -/
+theorem ComoduleCat.qcohRepresentationOverCompForgetCompToModulesIso_inv_app
+    (V : ComoduleCat.{u, u, u} R H) :
+    (ComoduleCat.qcohRepresentationOverCompForgetCompToModulesIso H s).inv.app V =
+      𝟙 ((Scheme.Modules.pullback s).obj (tilde (ModuleCat.of R V))) :=
+  -- Whiskering applies the inclusion to the identity of the quasi-coherent pullback.
+  (congrArg (QuasicoherentSheaf.toModules S).map
+    (ComoduleCat.qcohRepresentationOverCompForgetIso_inv_app H s V)).trans
+      (CategoryTheory.Functor.map_id _ _)
 
 end TauCeti

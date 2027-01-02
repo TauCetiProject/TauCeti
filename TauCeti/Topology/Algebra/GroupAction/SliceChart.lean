@@ -27,7 +27,8 @@ of `U` lie in distinct orbits (`TauCeti.MulAction.injOn_quotientMk_slice`). Supp
   (`TauCeti.MulAction.isOpenEmbedding_quotientMk_slice`).
 
 Without injectivity, a local homeomorphism on `G × U` still makes `s ↦ [σ s]` an open map from `U`
-to `X ⧸ G` (`TauCeti.MulAction.isOpenMap_quotientMk_slice`), and every set whose closure contains a
+to `X ⧸ G` (`TauCeti.MulAction.isOpenMap_quotientMk_slice`), as does any open slice map
+(`TauCeti.MulAction.isOpenMap_quotientMk_of_isOpenMap_smul`), and every set whose closure contains a
 point `σ s` of the slice, `s ∈ U`, contains translates of points `σ t` with `t` arbitrarily close to
 `s` (`TauCeti.MulAction.exists_smul_mem_of_mem_closure`). The map `s ↦ [σ s]` is the chart of an
 orbit space with finite isotropy, where the points of `U` on one orbit form an orbit of the finite
@@ -89,6 +90,18 @@ theorem continuous_of_continuous_smul_slice (hΦ : Continuous fun p : G × S ↦
     Continuous σ := by
   simpa only [Function.comp_def, one_smul] using hΦ.comp (Continuous.prodMk_right (1 : G))
 
+/-- If the slice map `(g, s) ↦ g • σ s` is a local homeomorphism on `G × U`, for an open set `U`,
+then its restriction to `G × U` is an open map into `X`. -/
+theorem isOpenMap_smul_slice (hU : IsOpen U)
+    (hloc : IsLocalHomeomorphOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U)) :
+    IsOpenMap fun p : G × U ↦ p.1 • σ p.2 := fun W hW ↦ by
+  -- An open subset of `G × U` is open in `G × S`, and the slice map is open on `univ ×ˢ U`.
+  have hW' : IsOpen (Prod.map id ((↑) : U → S) '' W) :=
+    (IsOpenMap.id.prodMap hU.isOpenMap_subtypeVal) W hW
+  have h1 := (hloc.mono (image_subset_iff.2 fun p _ ↦
+    ⟨mem_univ _, p.2.property⟩)).isOpen_image hW'
+  rwa [image_image] at h1
+
 /-- **Slice maps parametrize open invariant neighbourhoods of orbits.** If the slice map
 `(g, s) ↦ g • σ s` is injective on `G × U` and a local homeomorphism there, for an open set `U`,
 then its restriction to `G × U` is an open embedding into `X`. -/
@@ -98,40 +111,38 @@ theorem isOpenEmbedding_smul_slice (hU : IsOpen U)
     IsOpenEmbedding fun p : G × U ↦ p.1 • σ p.2 := by
   -- The restriction is the slice map composed with the inclusion `G × U → G × S`.
   have hmaps : ∀ p : G × U, (p.1, (p.2 : S)) ∈ univ ×ˢ U := fun p ↦ ⟨mem_univ _, p.2.property⟩
-  refine isOpenEmbedding_iff_continuous_injective_isOpenMap.2 ⟨?_, ?_, fun W hW ↦ ?_⟩
+  refine isOpenEmbedding_iff_continuous_injective_isOpenMap.2 ⟨?_, ?_, isOpenMap_smul_slice hU hloc⟩
   · exact hloc.continuousOn.comp_continuous
       (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)) hmaps
   · intro p q hpq
     have h1 := hinj (hmaps p) (hmaps q) hpq
     exact Prod.ext (Prod.ext_iff.1 h1).1 (Subtype.ext (Prod.ext_iff.1 h1).2)
-  · -- An open subset of `G × U` is open in `G × S`, and the slice map is open on `univ ×ˢ U`.
-    have hW' : IsOpen (Prod.map id ((↑) : U → S) '' W) :=
-      (IsOpenMap.id.prodMap hU.isOpenMap_subtypeVal) W hW
-    have h1 := (hloc.mono (image_subset_iff.2 fun p _ ↦ hmaps p)).isOpen_image hW'
-    rwa [image_image] at h1
 
-/-- **Slices map open sets to open sets of orbits.** If the slice map `(g, s) ↦ g • σ s` is a local
-homeomorphism on `G × U`, for an open set `U`, then `s ↦ [σ s]` is an open map from `U` to the
-orbit space `X ⧸ G`: the orbits through an open subset `W` of `U` pull back to the image of the
-open set `G × W` under the slice map. No injectivity is needed. -/
-theorem isOpenMap_quotientMk_slice (hU : IsOpen U)
-    (hloc : IsLocalHomeomorphOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U)) :
-    IsOpenMap fun s : U ↦ Quotient.mk (MulAction.orbitRel G X) (σ s) := by
+/-- **Open slice maps give open maps to the orbit space.** If the slice map `(g, s) ↦ g • σ s` is
+open, then so is `s ↦ [σ s]`, from `S` to the orbit space `X ⧸ G`: the orbits through an open subset
+`W` of `S` pull back to the image of the open set `G × W` under the slice map. -/
+theorem isOpenMap_quotientMk_of_isOpenMap_smul (hΦ : IsOpenMap fun p : G × S ↦ p.1 • σ p.2) :
+    IsOpenMap fun s : S ↦ Quotient.mk (MulAction.orbitRel G X) (σ s) := by
   intro W hW
-  have hT : IsOpen (((↑) : U → S) '' W) := hU.isOpenMap_subtypeVal W hW
   have hpre : Quotient.mk (MulAction.orbitRel G X) ⁻¹'
-      ((fun s : U ↦ Quotient.mk (MulAction.orbitRel G X) (σ s)) '' W) =
-      (fun p : G × S ↦ p.1 • σ p.2) '' (univ ×ˢ (((↑) : U → S) '' W)) := by
-    convert MulAction.quotient_preimage_image_eq_union_mul (G := G) (σ '' (((↑) : U → S) '' W))
-      using 1
+      ((fun s : S ↦ Quotient.mk (MulAction.orbitRel G X) (σ s)) '' W) =
+      (fun p : G × S ↦ p.1 • σ p.2) '' (univ ×ˢ W) := by
+    convert MulAction.quotient_preimage_image_eq_union_mul (G := G) (σ '' W) using 1
     · simp only [image_image]; rfl
     · rw [image_prod (fun (g : G) (s : S) ↦ g • σ s), ← iUnion_image_left, biUnion_univ]
       simp only [image_image]
   -- The quotient topology is coinduced; `hpre` computes the preimage.
   rw [isOpen_coinduced]
-  convert (hloc.mono (prod_mono_right (Subtype.coe_image_subset U W))).isOpen_image
-    (isOpen_univ.prod hT) using 1
+  convert hΦ _ (isOpen_univ.prod hW) using 1
   exact hpre
+
+/-- **Slices map open sets to open sets of orbits.** If the slice map `(g, s) ↦ g • σ s` is a local
+homeomorphism on `G × U`, for an open set `U`, then `s ↦ [σ s]` is an open map from `U` to the
+orbit space `X ⧸ G`. No injectivity is needed. -/
+theorem isOpenMap_quotientMk_slice (hU : IsOpen U)
+    (hloc : IsLocalHomeomorphOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U)) :
+    IsOpenMap fun s : U ↦ Quotient.mk (MulAction.orbitRel G X) (σ s) :=
+  isOpenMap_quotientMk_of_isOpenMap_smul (σ := fun s : U ↦ σ s) (isOpenMap_smul_slice hU hloc)
 
 /-- **Quotient charts from slices.** If the slice map `(g, s) ↦ g • σ s` is injective on `G × U`
 and a local homeomorphism there, for an open set `U`, then `s ↦ [σ s]` is an open embedding of `U`

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.RingTheory.AdjoinRoot.RootChart.Basic
 public import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Basic
 import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
+import TauCeti.LinearAlgebra.LinearEquiv.SMul
 import TauCeti.RingTheory.DedekindDomain.Basic
 import TauCeti.RingTheory.RegularLocalRing.Hypersurface
 
@@ -92,6 +93,14 @@ theorem finrank_coordinateRing [NeZero n] :
   (standardTameCover_free K[X] f n NeZero.one_le).2
 
 variable {K n f}
+
+/-- If a ring automorphism scales the coordinate `y` by `ζ`, its inverse scales it by `ζ⁻¹`. -/
+theorem symm_apply_root_of_apply_root_eq_mul {ζ : K}
+    (σ : CoordinateRing K n f ≃ₐ[K[X]] CoordinateRing K n f)
+    (hσ : σ (AdjoinRoot.root _) = algebraMap K _ ζ * AdjoinRoot.root _) :
+    σ.symm (AdjoinRoot.root _) = algebraMap K _ ζ⁻¹ * AdjoinRoot.root _ := by
+  rw [← Algebra.smul_def] at hσ ⊢
+  exact (σ.restrictScalars K).toLinearEquiv.symm_apply_of_apply_eq_smul hσ
 
 /-- **The cyclic cover `y ^ n = f(x)` is smooth** when `n` is invertible in `K` and `f` is
 separable: the equation and its two partial derivatives generate the unit ideal of `K[x, y]`. -/

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Exchangeability.PathSpace.Exchangeable.Sigma
 public import TauCeti.Probability.PolyaUrn.TwoColours
 import TauCeti.Probability.Distributions.Beta.Uniform
-import TauCeti.Probability.Exchangeability.Contractability
+import TauCeti.Probability.PolyaUrn.Frequency
 
 /-!
 # Pólya urns with two colours: the rule of succession and a uniform limit
@@ -17,7 +18,9 @@ Laplace's rule of succession says that after `n` heads in `n` flips the next `m`
 with probability `(n + 1) / (n + m + 1)`. The urn started with one ball of each colour has a uniform
 limit proportion. The draws are not independent: with initial weights `1` and `2`, the first two
 draws both have the first colour with probability `1 / 6`, while each has it with probability
-`1 / 3`.
+`1 / 3`. For the urn started with one ball of each colour, the event that the upper limiting
+frequency of a colour is at most `1 / 2` is exchangeable and has probability `1 / 2`, so the
+Hewitt–Savage zero-one law does not extend from i.i.d. to exchangeable sequences.
 -/
 
 public section
@@ -78,31 +81,30 @@ example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → 
     (h : IsPolyaUrn μ X fun b => cond b 1 2) :
     μ.real {ω | X 0 ω = true} = 1 / 3 ∧ μ.real {ω | X 1 ω = true} = 1 / 3 ∧
       μ.real {ω | X 0 ω = true ∧ X 1 ω = true} = 1 / 6 ∧ ¬ IndepFun (X 0) (X 1) μ := by
-  have h0 : μ.real {ω | X 0 ω = true} = 1 / 3 := by
-    have := h.word 1 fun _ => true
-    rw [polyaWordProb_eq] at this
-    norm_num [ascPochhammer_succ_eval] at this
-    simpa using this
-  have h1 : μ.real {ω | X 1 ω = true} = 1 / 3 := by
-    have := h.isProbabilityMeasure
-    have hid := (Exchangeable.contractable h.exchangeable fun i =>
-      (h.measurable i).aemeasurable).identDistrib_coord (i := 1) (j := 0)
-        (h.measurable 1).aemeasurable (h.measurable 0).aemeasurable
-    rw [← h0, measureReal_def, measureReal_def]
-    exact congrArg ENNReal.toReal (hid.measure_mem_eq (measurableSet_singleton true))
-  have h01 : μ.real {ω | X 0 ω = true ∧ X 1 ω = true} = 1 / 6 := by
-    have := h.word 2 fun _ => true
-    rw [polyaWordProb_eq] at this
-    norm_num [ascPochhammer_succ_eval] at this
-    simpa [Fin.forall_fin_two] using this
-  refine ⟨h0, h1, h01, fun hind => ?_⟩
-  have hmul : μ.real {ω | X 0 ω = true ∧ X 1 ω = true} =
-      μ.real {ω | X 0 ω = true} * μ.real {ω | X 1 ω = true} := by
-    simpa only [measureReal_def, ENNReal.toReal_mul, Set.preimage, Set.mem_singleton_iff,
-      ← Set.ofPred_and] using congrArg ENNReal.toReal
-      (hind.measure_inter_preimage_eq_mul {true} {true} (measurableSet_singleton _)
-        (measurableSet_singleton _))
-  rw [h0, h1, h01] at hmul
-  norm_num at hmul
+  refine ⟨?_, ?_, ?_, h.not_indepFun 0 1⟩
+  · rw [h.measureReal_setOf_eq]
+    norm_num
+  · rw [h.measureReal_setOf_eq]
+    norm_num
+  · rw [h.measureReal_setOf_eq_and_eq zero_ne_one]
+    norm_num
+
+/-- The Hewitt–Savage zero-one law needs independence: for the urn started with one ball of each of
+two colours, the event that the upper limiting frequency of `true` is at most `1 / 2` is
+exchangeable and has probability `1 / 2`. -/
+example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → Bool}
+    (h : IsPolyaUrn μ X fun _ => 1) :
+    let E := {x : ℕ → Bool |
+      limsup (fun n : ℕ => (#{i ∈ range n | x i = true} : ℝ) / n) atTop ≤ 1 / 2}
+    MeasurableSet[exchangeableSigma Bool] E ∧ (pathLaw μ X).real E = 1 / 2 := by
+  refine ⟨invariants_shift_le_exchangeableSigma _ ?_, ?_⟩
+  · simpa only [Set.mem_singleton_iff] using (measurableSet_singleton true
+      ).measurableSet_invariants_shift_setOf_limsup_card_filter_div_le (1 / 2)
+  · have hhalf := h.measureReal_pathLaw_limsup_card_filter_mem_div_le (s := {true})
+      ⟨false, by decide⟩ (1 / 2)
+    rw [show ({true} : Finset Bool)ᶜ = {false} by decide, sum_singleton, sum_singleton,
+      regularizedIncompleteBeta_one_right one_pos (by norm_num) (by norm_num),
+      Real.rpow_one] at hhalf
+    simpa only [mem_singleton] using hhalf
 
 end TauCeti.Examples.PolyaUrn
