@@ -51,3 +51,33 @@ theorem HasCompactSupport.exists_contDiff_eq_apply_sub {k : ℕ∞} {f : E → F
   · simp [ρ.one_of_mem_closedBall (closedBall_subset_closedBall (le_max_left _ _) (hR hy)),
       ← hH]
   · simp [← hH, image_eq_zero_of_notMem_tsupport hy]
+
+open Set Filter Topology
+
+/-- A compactly supported real-variable function of class `C^(k + 1)` vanishing at `a` has
+a `C^k` linear factorization whose quotient is supported in the original support. -/
+theorem HasCompactSupport.exists_contDiff_eq_sub_smul {k : ℕ∞} {f : ℝ → F}
+    (hc : HasCompactSupport f) (hf : ContDiff ℝ (k + 1 : ℕ∞) f) {a : ℝ} (ha : f a = 0) :
+    ∃ g : ℝ → F, ContDiff ℝ k g ∧ tsupport g ⊆ tsupport f ∧ ∀ r, f r = (r - a) • g r := by
+  obtain ⟨G, hG, -, he⟩ := hc.exists_contDiff_eq_apply_sub hf ha
+  let g (r : ℝ) := G r 1
+  have hg : ContDiff ℝ k g := hG.clm_apply contDiff_const
+  have h (r : ℝ) : f r = (r - a) • g r := by
+    simpa [g] using (he r).trans (show G r (r - a) = (r - a) • G r 1 by
+      simpa using (G r).map_smul (r - a) (1 : ℝ))
+  refine ⟨g, hg, closure_minimal ?_ (isClosed_tsupport f), h⟩
+  intro r hr
+  by_contra hn
+  have hu := hg.continuous.isOpen_support.inter (isClosed_tsupport f).isOpen_compl
+  have he : ∀ᶠ x in 𝓝[>] r, x ∈ Function.support g ∩ (tsupport f)ᶜ :=
+    mem_nhdsWithin_of_mem_nhds (hu.mem_nhds ⟨hr, hn⟩)
+  have hne : ∀ᶠ x in 𝓝[>] r, x ≠ a := by
+    by_cases e : r = a
+    · subst a
+      filter_upwards [self_mem_nhdsWithin] with x hx using (mem_Ioi.mp hx).ne'
+    · exact mem_nhdsWithin_of_mem_nhds (isOpen_ne.mem_nhds e)
+  obtain ⟨x, ⟨hx, hx'⟩, hxa⟩ := (he.and hne).exists
+  apply hx'
+  apply subset_tsupport
+  rw [Function.mem_support, h]
+  exact smul_ne_zero (sub_ne_zero.mpr hxa) hx

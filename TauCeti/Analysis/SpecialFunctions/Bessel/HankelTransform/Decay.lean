@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Bound
 import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Operational
-import TauCeti.Analysis.SpecialFunctions.Bessel.LargeArgument.Hankel
-import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 
 /-!
 # Decay of the Hankel transform of test functions
@@ -66,18 +65,18 @@ is `O(k ^ ν.re)` near zero. -/
 theorem isBigO_hankelTransform_nhdsGT_zero (ν : ℂ) (hf : ContinuousOn f (tsupport f))
     (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0) :
     hankelTransform ν f =O[𝓝[>] 0] fun k ↦ k ^ ν.re := by
-  have hE : Continuous (fun p : ℝ × ℝ ↦ besselJEntire ν ((↑(p.1 * p.2) : ℂ) ^ 2)) :=
-    (differentiable_besselJEntire ν).continuous.comp (by fun_prop)
-  obtain ⟨C, hC⟩ := (isCompact_Icc.prod hc.isCompact :
-    IsCompact (Icc (0 : ℝ) 1 ×ˢ tsupport f)).exists_bound_of_continuousOn hE.continuousOn
+  obtain ⟨X, hX⟩ := hc.isCompact.bddAbove
+  obtain ⟨C, -, hC⟩ := exists_norm_besselJ_le_norm_cpow_mul ν X
   refine hankelTransform_power_bound ν hf hc hs (C := C) ?_
   filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
     (gt_mem_nhds zero_lt_one)] with k (hk : 0 < k) (hk' : k < 1)
   refine ⟨hk, fun r hr ↦ ?_⟩
   have hp := mul_pos hk (hs hr)
-  rw [← ofReal_mul, besselJ_eq_cpow_mul_besselJEntire, norm_mul,
-    norm_cpow_eq_rpow_re_of_pos hp, mul_comm C]
-  exact mul_le_mul_of_nonneg_left (hC (k, r) ⟨⟨hk.le, hk'.le⟩, hr⟩) (Real.rpow_nonneg hp.le _)
+  have h := hC (k * r : ℝ) (by
+    rw [norm_real, Real.norm_of_nonneg hp.le]
+    exact (mul_le_of_le_one_left (hs hr).le hk'.le).trans (hX hr))
+  rw [← ofReal_mul, mul_comm C]
+  rwa [norm_cpow_eq_rpow_re_of_pos hp] at h
 
 private theorem hankelTransform_decay_base (ν : ℂ) (hf : ContinuousOn f (tsupport f))
     (hc : HasCompactSupport f) (hs : tsupport f ⊆ Ioi 0) :
@@ -130,3 +129,57 @@ theorem isBigO_hankelTransform_atTop (ν : ℂ) (j : ℕ)
       ring
 
 end Complex
+
+open Complex
+open scoped ContDiff
+
+namespace TauCeti
+
+/-- For `Re ν > -1`, compact support in `(0, ∞)` and enough derivatives for decay of
+order `1/2 + 2j > max (Re ν + 2) 2` give integrability with weight `(k ^ ν.re + 1) k`. -/
+theorem integrableOn_weight_mul_hankelTransform_of_contDiff {ν : ℂ} (hν : -1 < ν.re)
+    {φ : ℝ → ℂ} {j : ℕ} (hj : max (ν.re + 2) 2 < 1 / 2 + 2 * (j : ℝ))
+    (hφ : ContDiffOn ℝ (↑(2 * j : ℕ)) φ (Ioi 0))
+    (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ioi 0) :
+    IntegrableOn (fun k ↦ (((k ^ ν.re + 1) * k : ℝ) : ℂ) * hankelTransform ν φ k) (Ioi 0) := by
+  have hm := hφ.continuousOn.aestronglyMeasurable (μ := volume) measurableSet_Ioi
+  have hH := stronglyMeasurable_hankelTransform ν hm
+  obtain ⟨D, hD⟩ := exists_norm_hankelTransform_le (ν := ν)
+    (integrableOn_weight_mul_of_hasCompactSupport ν.re (hφ.continuousOn.mono hs) hc hs)
+  have hcD : ContinuousOn (fun k : ℝ ↦ D * (|k| ^ ν.re + 1)) (Ioi 0) :=
+    continuousOn_const.mul ((continuous_abs.continuousOn.rpow_const
+      fun _ hk ↦ Or.inl (abs_pos.mpr (mem_Ioi.mp hk).ne').ne').add continuousOn_const)
+  have hl : LocallyIntegrableOn (hankelTransform ν φ) (Ioi 0) :=
+    (hcD.locallyIntegrableOn measurableSet_Ioi).mono hH.aestronglyMeasurable
+      (.of_forall fun k ↦ (hD k).trans (le_abs_self _))
+  have hO := isBigO_hankelTransform_atTop ν j hφ hc hs
+  rw [show -(1 / 2 : ℝ) - 2 * j = -(1 / 2 + 2 * j) by ring] at hO
+  have hZ := isBigO_hankelTransform_nhdsGT_zero ν (hφ.continuousOn.mono hs) hc hs
+  have hi (s : ℝ) (ht : s < 1 / 2 + 2 * (j : ℝ)) (hz : -ν.re < s) :
+      IntegrableOn (fun k ↦ k ^ (s - 1) * ‖hankelTransform ν φ k‖) (Ioi 0) := by
+    simpa only [ofReal_re] using
+      (mellin_convergent_iff_norm Subset.rfl measurableSet_Ioi hl.aestronglyMeasurable
+        (s := (s : ℂ))).mp (mellinConvergent_of_isBigO_rpow hl hO ht
+          (b := -ν.re) (by simpa only [neg_neg] using hZ) hz)
+  refine (integrable_norm_iff (((by fun_prop :
+    Measurable fun k : ℝ ↦ (((k ^ ν.re + 1) * k : ℝ) : ℂ)).aestronglyMeasurable.mul
+      hH.aestronglyMeasurable))).mp ?_
+  refine IntegrableOn.congr_fun ((hi _ (max_lt_iff.mp hj).1 (by linarith)).add
+    (hi _ (max_lt_iff.mp hj).2 (by linarith))) (fun k hk ↦ ?_) measurableSet_Ioi
+  have hk0 := mem_Ioi.mp hk
+  simp only [Pi.add_apply, Pi.mul_apply, norm_mul, norm_real, Real.norm_of_nonneg (by positivity :
+    0 ≤ (k ^ ν.re + 1) * k), show ν.re + 2 - 1 = ν.re + 1 by ring,
+    Real.rpow_add_one hk0.ne', show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one]
+  ring
+
+/-- For `Re ν > -1`, the Hankel transform of smooth data compactly supported in `(0, ∞)`
+is integrable with weight `(k ^ ν.re + 1) k`. -/
+theorem integrableOn_weight_mul_hankelTransform {ν : ℂ} (hν : -1 < ν.re) {φ : ℝ → ℂ}
+    (hφ : ContDiffOn ℝ ∞ φ (Ioi 0))
+    (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ioi 0) :
+    IntegrableOn (fun k ↦ (((k ^ ν.re + 1) * k : ℝ) : ℂ) * hankelTransform ν φ k) (Ioi 0) := by
+  obtain ⟨j, hj⟩ := exists_nat_ge (max (ν.re + 2) 2)
+  exact integrableOn_weight_mul_hankelTransform_of_contDiff hν
+    (by linarith [Nat.cast_nonneg (α := ℝ) j]) (contDiffOn_infty.1 hφ (2 * j)) hc hs
+
+end TauCeti

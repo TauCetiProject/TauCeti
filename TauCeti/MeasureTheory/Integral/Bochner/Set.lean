@@ -566,6 +566,22 @@ theorem MeasureTheory.integral_conj_mul_self {X 𝕜 : Type*} [MeasurableSpace X
     ∫ x, starRingEnd 𝕜 (f x) * f x ∂μ = ((∫ x, ‖f x‖ ^ 2 ∂μ : ℝ) : 𝕜) := by
   simp_rw [RCLike.conj_mul, ← RCLike.ofReal_pow, integral_ofReal]
 
+/-- For an a.e. nonnegative weight and an integrable weighted conjugate pairing, the
+weighted second moment equals `ENNReal.ofReal` of the real part of that pairing's integral. -/
+theorem MeasureTheory.lintegral_enorm_sq_mul_eq_ofReal_integral_conj_mul {X 𝕜 : Type*}
+    [MeasurableSpace X] [RCLike 𝕜] {μ : Measure X} {f : X → 𝕜} {w : X → ℝ}
+    (hi : Integrable (fun x ↦ starRingEnd 𝕜 (f x) * f x * w x) μ)
+    (hw : ∀ᵐ x ∂μ, 0 ≤ w x) :
+    ∫⁻ x, ‖f x‖ₑ ^ 2 * ENNReal.ofReal (w x) ∂μ =
+      ENNReal.ofReal (RCLike.re (∫ x, starRingEnd 𝕜 (f x) * f x * w x ∂μ)) := by
+  simp only [RCLike.conj_mul, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul] at hi ⊢
+  have hf : Integrable (fun x ↦ ‖f x‖ ^ 2 * w x) μ := by
+    simpa only [RCLike.ofReal_re] using hi.re
+  rw [integral_ofReal, RCLike.ofReal_re]
+  rw [ofReal_integral_eq_lintegral_ofReal hf (hw.mono fun x hx ↦ mul_nonneg (sq_nonneg _) hx)]
+  simp only [ENNReal.ofReal_mul (sq_nonneg _), ENNReal.ofReal_pow (norm_nonneg _),
+    ofReal_norm]
+
 /-- A continuous square-integrable function `h` with `∫ conj (h x) * h x = 0` vanishes, against a
 measure positive on nonempty open sets. -/
 theorem Continuous.eq_zero_of_integral_conj_mul_self_eq_zero {X 𝕜 : Type*} [TopologicalSpace X]
