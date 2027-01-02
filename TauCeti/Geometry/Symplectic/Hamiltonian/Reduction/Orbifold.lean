@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Etale.Proper.Slice
-public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SlicePresentation
 public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Slice
 
@@ -28,12 +27,10 @@ all the elements `g ∈ G_c` with `g • s x = s y` as arrows from `x` to `y`.
 * **The coarse space is the reduced space.** When every orbit of `G_c` meets the image of `s`,
   the coarse space of this groupoid, its space of isomorphism classes, is homeomorphic to `Z / G_c`
   by the map sending the class of `x` to the orbit of `s x`
-  (`CategoryTheory.InducedCategory.exists_homeomorph_isomorphismClasses_orbitRel`). Through
-  orbit reduction (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelOrbitRelQuotientHomeomorph`)
-  it is therefore also homeomorphic to the orbit reduced space `μ⁻¹(O) / G` at the coadjoint orbit
-  `O` of `c` when `O` is locally closed
-  (`exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction`), as it is for every compact
-  group (`exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction_of_compactSpace`).
+  (`CategoryTheory.InducedCategory.exists_homeomorph_isomorphismClasses_orbitRel`).
+  `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SlicePresentation.Coarse` also identifies it
+  with the orbit reduced space `μ⁻¹(O) / G` at the coadjoint orbit `O` of `c` when `O` is locally
+  closed, in particular for every compact group.
 * **The presentation.** Countably many slices `s : Σ z : S, U z → Z` sweep out the level, and the
   pullback groupoid along them is a proper étale Lie groupoid with coarse space `Z / G_c`, carrying
   the level form pulled back to the slices as an invariant symplectic form
@@ -54,10 +51,6 @@ pullback groupoid, a quotient of its objects, can be compared with the orbit spa
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
-* `exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction`,
-  `exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction_of_compactSpace`: the coarse
-  space of the slice presentation of a level is the orbit reduced space `μ⁻¹(O) / G` for a
-  locally closed coadjoint orbit `O`, in particular for a compact group.
 * `exists_isProperEtaleGroupoid_slice`: the reduced space of a regular level of a proper
   Hamiltonian action is presented by a proper étale Lie groupoid with coarse space `μ⁻¹(c) / G_c`
   and an invariant symplectic form.
@@ -99,67 +92,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {c : Module.Dual ℝ (GroupLieAlgebra I G)}
-
-/-! ### The coarse space -/
-
-section Coarse
-
-variable {X : Type u} [TopologicalSpace X]
-
-/-- **The coarse space of the slice presentation is the orbit reduced space.** Let `G` be a
-σ-compact Lie group, let the coadjoint orbit `O` of `c` be locally closed in `𝔤*`, and let
-`s : X → μ⁻¹(c)` be a map into the level whose slice map `(g, x) ↦ g • s x` is a local
-homeomorphism `G_c × X → μ⁻¹(c)` and whose image meets every orbit of `G_c`. Then the coarse space
-of the pullback of the action groupoid `G_c ⋉ μ⁻¹(c)` along `s` is homeomorphic to the orbit reduced
-space `μ⁻¹(O) / G`, by the homeomorphism sending the class of `x` to the `G`-orbit of `s x`. -/
-theorem exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction
-    [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
-    [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))] [SigmaCompactSpace G]
-    (h : σ.IsEquivariantMomentMap μ)
-    (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap c)))
-    {s : X → h.levelSubMulAction c}
-    (hs : IsLocalHomeomorph fun p : (Lie.coadjointRepresentation ℝ I G).stabilizer c × X ↦
-      p.1 • s p.2)
-    (hsurj : ∀ y, ∃ g : (Lie.coadjointRepresentation ℝ I G).stabilizer c, ∃ x, g • s x = y) :
-    ∃ e : Quotient (isIsomorphicSetoid (InducedCategory
-        (ActionCategory ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-          (h.levelSubMulAction c)) fun x : X ↦ ActionCategory.objEquiv _ _ (s x))) ≃ₜ
-        orbitRel.Quotient G (h.orbitPreimageSubMulAction c),
-      ∀ x, e (Quotient.mk _ x) = Quotient.mk _
-        ⟨(s x : M), h.mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction (s x).property⟩ := by
-  -- `G_c` acts on the level by restricting the continuous action of `G` on `M`. Compose the
-  -- identification of the coarse space with `μ⁻¹(c) / G_c` with orbit reduction.
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  obtain ⟨e, he⟩ := InducedCategory.exists_homeomorph_isomorphismClasses_orbitRel hs hsurj
-  exact ⟨e.trans (h.levelOrbitRelQuotientHomeomorph c hO), fun x ↦ by
-    rw [Homeomorph.trans_apply, he, levelOrbitRelQuotientHomeomorph_mk]⟩
-
-/-- **The coarse space of the slice presentation for a compact group.** Let `G` be a compact Lie
-group and let `s : X → μ⁻¹(c)` be a map into the level whose slice map `(g, x) ↦ g • s x` is a local
-homeomorphism `G_c × X → μ⁻¹(c)` and whose image meets every orbit of `G_c`. Then the coarse space
-of the pullback of the action groupoid `G_c ⋉ μ⁻¹(c)` along `s` is homeomorphic to the orbit reduced
-space `μ⁻¹(O) / G` at the coadjoint orbit `O` of `c`, by the homeomorphism sending the class of `x`
-to the `G`-orbit of `s x`. The coadjoint orbit `O` is compact, hence closed. -/
-theorem exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction_of_compactSpace
-    [CompactSpace G] (h : σ.IsEquivariantMomentMap μ)
-    {s : X → h.levelSubMulAction c}
-    (hs : IsLocalHomeomorph fun p : (Lie.coadjointRepresentation ℝ I G).stabilizer c × X ↦
-      p.1 • s p.2)
-    (hsurj : ∀ y, ∃ g : (Lie.coadjointRepresentation ℝ I G).stabilizer c, ∃ x, g • s x = y) :
-    ∃ e : Quotient (isIsomorphicSetoid (InducedCategory
-        (ActionCategory ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-          (h.levelSubMulAction c)) fun x : X ↦ ActionCategory.objEquiv _ _ (s x))) ≃ₜ
-        orbitRel.Quotient G (h.orbitPreimageSubMulAction c),
-      ∀ x, e (Quotient.mk _ x) = Quotient.mk _
-        ⟨(s x : M), h.mem_orbitPreimageSubMulAction_of_mem_levelSubMulAction (s x).property⟩ := by
-  -- The statement does not involve a topology on `𝔤*`; use its module topology.
-  let := moduleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))
-  have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
-  exact h.exists_homeomorph_isomorphismClasses_orbitPreimageSubMulAction
-    (Module.Dual.isClosed_range_orbitMap_coadjointRepresentation_of_compactSpace c).isLocallyClosed
-    hs hsurj
-
-end Coarse
 
 /-! ### The proper étale presentation -/
 
