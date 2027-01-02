@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.CoverAction
+public import TauCeti.Algebra.Homology.DerivedCategory.Cover.Action
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.CupProduct.UnitIso
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Comp
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.CupProduct
