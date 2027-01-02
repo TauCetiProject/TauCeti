@@ -24,6 +24,7 @@ acts on `𝔤` in a pair `(𝔤, K)`, enters the functoriality of Lie algebra co
   automorphism.
 * `Representation.toLieHom`: the action of `k` in a representation by Lie algebra morphisms, as a
   Lie algebra morphism.
+* `Representation.toLieEquiv`: the same for a group, as a Lie algebra automorphism.
 -/
 
 public section
@@ -86,5 +87,53 @@ under `f`. -/
 theorem toLieHom_comp {K' : Type*} [Monoid K'] (f : K' →* K) (k : K') :
     toLieHom (Ad.comp f) k = Ad.toLieHom (f k) :=
   LieHom.ext fun x ↦ by simp
+
+section Group
+
+variable {G : Type*} [Group G] (ρ : Representation R G L) [IsLieAction ρ]
+
+/-- The action of `g` in a representation of a group by Lie algebra morphisms, as a Lie algebra
+automorphism. -/
+def toLieEquiv (g : G) : L ≃ₗ⁅R⁆ L :=
+  { ρ.toLieHom g with
+    invFun := ρ g⁻¹
+    left_inv := ρ.inv_self_apply g
+    right_inv := ρ.self_inv_apply g }
+
+@[simp]
+theorem toLieEquiv_apply (g : G) (x : L) : ρ.toLieEquiv g x = ρ g x :=
+  (rfl)
+
+@[simp]
+theorem toLieEquiv_symm_apply (g : G) (x : L) : (ρ.toLieEquiv g).symm x = ρ g⁻¹ x :=
+  (rfl)
+
+/-- The Lie algebra morphism underlying the automorphism `ρ.toLieEquiv g` is `ρ.toLieHom g`. -/
+@[simp]
+theorem toLieEquiv_toLieHom (g : G) : (ρ.toLieEquiv g).toLieHom = ρ.toLieHom g :=
+  LieHom.ext fun x ↦ by simp
+
+/-- The identity of `G` acts by the identity Lie algebra automorphism. -/
+@[simp]
+theorem toLieEquiv_one : ρ.toLieEquiv 1 = LieEquiv.refl :=
+  LieEquiv.ext fun x ↦ by simp
+
+/-- The Lie algebra automorphisms of a representation compose as the group does. -/
+theorem toLieEquiv_mul (g g' : G) :
+    ρ.toLieEquiv (g * g') = (ρ.toLieEquiv g').trans (ρ.toLieEquiv g) :=
+  LieEquiv.ext fun x ↦ by simp
+
+/-- The inverse of `g` acts by the inverse Lie algebra automorphism. -/
+theorem toLieEquiv_inv (g : G) : ρ.toLieEquiv g⁻¹ = (ρ.toLieEquiv g).symm :=
+  LieEquiv.ext fun x ↦ by simp
+
+/-- The Lie algebra automorphisms of a representation restricted along `f` are those of the images
+under `f`. -/
+@[simp]
+theorem toLieEquiv_comp {G' : Type*} [Group G'] (f : G' →* G) (g : G') :
+    toLieEquiv (ρ.comp f) g = ρ.toLieEquiv (f g) :=
+  LieEquiv.ext fun x ↦ by simp
+
+end Group
 
 end Representation

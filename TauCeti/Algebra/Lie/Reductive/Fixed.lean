@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.Algebra.Lie.Prod
 public import TauCeti.Algebra.Lie.Solvable.Basic
 public import TauCeti.Algebra.Lie.Subalgebra.Fixed.Basic
+public import TauCeti.RepresentationTheory.LieHom
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Reductive.Decomposition
 import TauCeti.Algebra.Lie.TraceForm
@@ -188,16 +189,13 @@ zero by Lie algebra automorphisms, semisimply as a representation. Let `x` be a 
 `L`. -/
 theorem Representation.mem_center_of_mem_invariants_of_isNilpotent_ad {K L G : Type*} [Field K]
     [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] [HasCentralRadical K L]
-    [Group G] (ρ : Representation K G L) [ρ.IsSemisimpleRepresentation]
-    (hρ : ∀ g x y, ρ g ⁅x, y⁆ = ⁅ρ g x, ρ g y⁆) {x : L} (hx : x ∈ ρ.invariants)
+    [Group G] (ρ : Representation K G L) [ρ.IsSemisimpleRepresentation] [ρ.IsLieAction]
+    {x : L} (hx : x ∈ ρ.invariants)
     (hnil : IsNilpotent (ad K L x)) (hxy : ∀ y ∈ ρ.invariants, ⁅x, ⁅x, y⁆⁆ = 0) :
     x ∈ center K L := by
   have hB : TauCeti.Representation.IsInvariantForm ρ (killingForm K L) := by
     refine TauCeti.Representation.isInvariantForm_iff.mpr fun g y z ↦ ?_
-    let e : L ≃ₗ⁅K⁆ L := LieEquiv.ofBijective { toLinearMap := ρ g, map_lie' := hρ g _ _ }
-      (ρ.apply_bijective g)
-    have he (v : L) : e v = ρ g v := LieEquiv.ofBijective_apply _ _ v
-    rw [← he, ← he, LieAlgebra.killingForm_of_equiv_apply]
+    rw [← ρ.toLieEquiv_apply, ← ρ.toLieEquiv_apply, LieAlgebra.killingForm_of_equiv_apply]
   -- The centre is the radical of the Killing form, which can be tested on the fixed vectors.
   rw [← TauCeti.killingCompl_top_eq_center, LieIdeal.mem_killingCompl]
   by_contra! h

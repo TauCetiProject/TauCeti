@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.LocallyNilpotent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Center
@@ -104,16 +103,13 @@ private theorem lie_eq_zero_of_isSemisimpleRepresentation {I : HopfIdeal k H} (h
     rwa [← quotientLieHom_apply, quotientLieHom_quotientLieEquiv_symm] at h
   have hz : (⟨x, hxI⟩ : I.lieSubalgebra (B := k)) ∈ LieAlgebra.center k _ := by
     refine Representation.mem_center_of_mem_invariants_of_isNilpotent_ad
-      ((hI.adjointRepresentation k).comp Γ.subtype) (fun g a b ↦ Subtype.ext ?_)
+      ((hI.adjointRepresentation k).comp Γ.subtype)
       (hI.mem_invariants_adjointRepresentation_comp_iff.mpr hxΓ)
       (LieSubalgebra.isNilpotent_ad_of_isNilpotent_ad _ hnil) fun z hz ↦ Subtype.ext ?_
-    · simp only [MonoidHom.comp_apply, hI.coe_adjointRepresentation_apply,
-        LieSubalgebra.coe_bracket, Derivation.adjointRepresentation_apply,
-        Derivation.adDerivation_lie]
-    · have h := hnorm z ((mem_lieSubalgebra_sup_iff _ _ _).mpr
-        ⟨z.property, hI.mem_invariants_adjointRepresentation_comp_iff.mp hz⟩) x hx
-      rw [LieSubalgebra.coe_bracket, LieSubalgebra.coe_bracket, ← lie_skew x z.val, lie_neg,
-        lie_eq_zero_of_mem_lieSubalgebra hx h, neg_zero, ZeroMemClass.coe_zero]
+    have h := hnorm z ((mem_lieSubalgebra_sup_iff _ _ _).mpr
+      ⟨z.property, hI.mem_invariants_adjointRepresentation_comp_iff.mp hz⟩) x hx
+    rw [LieSubalgebra.coe_bracket, LieSubalgebra.coe_bracket, ← lie_skew x z.val, lie_neg,
+      lie_eq_zero_of_mem_lieSubalgebra hx h, neg_zero, ZeroMemClass.coe_zero]
   have h := (LieModule.mem_maxTrivSubmodule k _ _ _).mp hz ⟨y, hy⟩
   rw [← lie_skew, neg_eq_zero]
   exact congrArg Subtype.val h

@@ -24,7 +24,8 @@ the full Lie algebra of `L`: the differential of the first inclusion is bijectiv
 ## Main results
 
 * `TauCeti.GrpObj.Action.kerOfSurjective_coordinateInl`: the normal factor is the kernel of the
-  projection to the acting factor.
+  projection to the acting factor. So it is normal, which is
+  `TauCeti.GrpObj.Action.isNormal_kerOfSurjective_coordinateInl`.
 * `TauCeti.GrpObj.Action.isShortExact_coordinateRightHom_coordinateInl`: if `N` is flat over the
   base, then `1 → N → N ⋊ Q → Q → 1` is a short exact sequence.
 * `TauCeti.GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl_eq_top` and
@@ -80,6 +81,12 @@ theorem kerOfSurjective_coordinateInl :
     rw [HopfIdeal.mem_augmentation] at hx
     rw [HopfIdeal.mem_kerOfSurjective, coordinateInl_coordinateRightHom, hx,
       map_zero]
+
+/-- The normal factor of a semidirect product is a normal subgroup. -/
+theorem isNormal_kerOfSurjective_coordinateInl :
+    (HopfIdeal.kerOfSurjective A.coordinateInl.hom A.coordinateInl_surjective).IsNormal := by
+  rw [kerOfSurjective_coordinateInl]
+  exact CommHopfAlgCat.isNormal_kernelHopfIdeal _
 
 /-- **A semidirect product is an extension of the acting factor by the normal factor.** If `N` is
 flat over the base, then `1 → N → N ⋊ Q → Q → 1` is a short exact sequence. -/

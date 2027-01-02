@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.Order.Minimal
@@ -45,6 +46,10 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
 * `Subgroup.centralizer_eq_center_of_closure_eq_top`: the centralizer of a generating set is the
   centre.
 * `Subgroup.comap_centralizer_image_of_injective`: `f⁻¹(C_{G'}(f(s))) = C_G(s)` for injective `f`.
+* `Subgroup.map_centralizer_inf_eq_of_disjoint`: if `ker f` is disjoint from `[N, M]` and `s ⊆ M`,
+  then `f(C_N(s)) = C_{f(N)}(f(s))`.
+* `Subgroup.map_mem_center_iff_of_disjoint`: if `f` is surjective and `ker f` is disjoint from
+  `[N, G]`, then an element of `N` is central exactly when its image is.
 * `Subgroup.map_center_subtype`: the centre of a subgroup `H ≤ G` embeds into `G` as
   `H ⊓ C_G(H)`.
 * `Subgroup.centralizer_subgroupOf_of_le`: for `K ≤ H`, the centralizer of `K` in `H` is
@@ -142,6 +147,47 @@ theorem comap_centralizer_image_of_injective {f : G →* G'} (hf : Function.Inje
     (s : Set G) : (centralizer (f '' s)).comap f = centralizer s := by
   ext g
   simp [mem_centralizer_iff, ← map_mul, hf.eq_iff]
+
+section Map
+
+open scoped commutatorElement
+
+variable {f : G →* G'} {N M : Subgroup G}
+
+/-- If the kernel of `f` is disjoint from `[N, M]`, then an element of `N` commutes with an element
+of `M` exactly when their images commute. -/
+theorem commute_map_iff_of_disjoint (h : Disjoint f.ker ⁅N, M⁆) {n m : G} (hn : n ∈ N)
+    (hm : m ∈ M) : Commute (f n) (f m) ↔ Commute n m := by
+  refine ⟨fun hnm ↦ ?_, fun hnm ↦ hnm.map f⟩
+  rw [← commutatorElement_eq_one_iff_commute] at hnm ⊢
+  exact disjoint_def.mp h (by rw [f.mem_ker, map_commutatorElement, hnm])
+    (commutator_mem_commutator hn hm)
+
+/-- If the kernel of `f` is disjoint from `[N, M]` and `s` is a subset of `M`, then `f` maps the
+centralizer of `s` in `N` onto the centralizer of `f(s)` in `f(N)`. -/
+theorem map_centralizer_inf_eq_of_disjoint {s : Set G} (hs : s ⊆ M) (h : Disjoint f.ker ⁅N, M⁆) :
+    (centralizer s ⊓ N).map f = centralizer (f '' s) ⊓ N.map f := by
+  refine le_antisymm ((map_inf_le _ _ f).trans
+    (inf_le_inf_right _ (map_centralizer_le_centralizer_image s f))) ?_
+  rintro _ ⟨hz, z, hzN, rfl⟩
+  exact mem_map_of_mem f ⟨fun g hg ↦ ((commute_map_iff_of_disjoint h hzN (hs hg)).mp
+    (hz _ (Set.mem_image_of_mem f hg)).symm).eq.symm, hzN⟩
+
+/-- `Subgroup.map_centralizer_inf_eq_of_disjoint` for the centralizer of a subgroup `H` of `M`. -/
+theorem map_centralizer_coe_inf_eq_of_disjoint {H : Subgroup G} (hH : H ≤ M)
+    (h : Disjoint f.ker ⁅N, M⁆) :
+    (centralizer (H : Set G) ⊓ N).map f = centralizer (H.map f : Set G') ⊓ N.map f := by
+  rw [coe_map, map_centralizer_inf_eq_of_disjoint hH h]
+
+/-- If `f` is surjective with kernel disjoint from `[N, G]`, then an element of `N` is central
+exactly when its image is. -/
+theorem map_mem_center_iff_of_disjoint (hf : Function.Surjective f) (h : Disjoint f.ker ⁅N, ⊤⁆)
+    {z : G} (hz : z ∈ N) : f z ∈ center G' ↔ z ∈ center G := by
+  rw [mem_center_iff, mem_center_iff, hf.forall]
+  exact forall_congr' fun g ↦
+    eq_comm.trans ((commute_map_iff_of_disjoint h hz (mem_top g)).trans eq_comm)
+
+end Map
 
 /-- The image of the centre of a subgroup `H ≤ G` under `H.subtype` is
 `H ⊓ Subgroup.centralizer H`. -/

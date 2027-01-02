@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
+public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
@@ -61,6 +63,8 @@ out by `I`, and `B = ⊥` says that it is the whole group.
   torus is smooth, connected and solvable.
 * `TauCeti.SplitMaximalTorus.exists_le_parabolicDefiningHopfIdeal_cocharacter`: a Borel subgroup
   containing `T` contains `P(ψ)` for some regular cocharacter `ψ` of `T`.
+* `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.exists_le_parabolicDefiningHopfIdeal`: each parabolic
+  subgroup of a smooth connected affine group contains `P(λ)` for some cocharacter `λ`.
 * `TauCeti.SplitMaximalTorus.le_centralizerHopfIdeal_of_isBorelOverAlgClosed`: a Borel subgroup
   containing `T` contains `Z(T)`.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_cocharacter`: in a
@@ -250,6 +254,21 @@ theorem le_centralizerHopfIdeal_of_isBorelOverAlgClosed {B : HopfIdeal k H}
   exact hB.trans (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _)
 
 end SplitMaximalTorus
+
+/-- **Parabolic subgroups contain dynamic ones.** A parabolic subgroup of a smooth connected affine
+group contains `P(l)` for some cocharacter `l`. The characteristic is arbitrary and the group need
+not be reductive. -/
+theorem HopfIdeal.IsParabolicOverAlgClosed.exists_le_parabolicDefiningHopfIdeal
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H.obj}
+    [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
+    (hI : HopfIdeal.IsParabolicOverAlgClosed k H I) :
+    ∃ l : H →ₐc[k] LaurentPolynomial k, I ≤ parabolicDefiningHopfIdeal l := by
+  have := hI.isAlgClosed
+  obtain ⟨B, hB, hIB⟩ := hI.exists_le_isBorelOverAlgClosed
+  obtain ⟨J, hBJ, hJ⟩ := hB.exists_isMaximalTorus_ge
+  obtain ⟨T, hT⟩ := hJ.exists_splitMaximalTorus
+  obtain ⟨ψ, -, h⟩ := T.exists_le_parabolicDefiningHopfIdeal_cocharacter hB (hT.symm ▸ hBJ)
+  exact ⟨_, hIB.trans h⟩
 
 /-- **Every Borel subgroup containing a maximal torus is dynamic.** In a reductive group over an
 algebraically closed field of characteristic zero, a Borel subgroup `B` containing the split maximal
