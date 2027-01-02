@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.MilnorK.Transfer.Norm
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ClosedSubgroup
+import TauCeti.RepresentationTheory.Homological.ContCohomology.ContinuousMulEquiv
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.ProjectionFormula
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
@@ -298,27 +299,23 @@ theorem kummerTensorBaseChange_eq_zero_iff_res_eq_zero {h q : ℕ}
   · rw [← resMap_kummerTensorBaseChange, hx]
     exact map_zero _
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := separableClosureAlgEquiv K L σ
-  let φ := (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup).comp
-    (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
-  have hτ : absoluteGaloisGroupMap τ = φ := absoluteGaloisGroupMap_separableClosureAlgEquiv K L σ
-  rw [kummerTensorBaseChange_eq_resMap n h q τ, DiagonalTensorPower.resMap_congr _ h hτ rfl,
-    DiagonalTensorPower.resMap_def]
-  -- the change of field is the restriction followed by the map of a compatible pair
-  have hcomp := _root_.ContinuousCohomology.resMap_comp
-    (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup)
-    (absoluteGaloisGroupEquivFixingSubgroup K L σ).toContinuousMonoidHom
-    (𝟙 (TopRep.res _ (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
-      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))))
-    (mapPair φ (kummerCoeffBaseChange n τ) (hτ ▸ kummerCoeffBaseChange_smul n τ) h) q
-  refine (ConcreteCategory.congr_hom hcomp x).trans ?_
-  have hx' : _root_.ContinuousCohomology.resMap
-      (ContinuousMonoidHom.subgroupSubtype σ.fieldRange.fixingSubgroup) (𝟙 (TopRep.res _
-        (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
-          (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)))) q x = 0 := by
-    rw [ContinuousCohomology.res_def] at hx
-    exact hx
-  rw [ConcreteCategory.comp_apply, hx']
-  exact map_zero _
+  -- the map `G_L → G_K` along `τ` is injective with image `Gal(Kˢ/σ(L))`
+  have hτ := absoluteGaloisGroupMap_separableClosureAlgEquiv K L σ
+  have hinj : Function.Injective (absoluteGaloisGroupMap τ) := by
+    rw [hτ]
+    exact Subtype.val_injective.comp (absoluteGaloisGroupEquivFixingSubgroup K L σ).injective
+  have hrange : (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range =
+      σ.fieldRange.fixingSubgroup := by
+    rw [hτ]
+    ext g
+    refine ⟨?_, fun hg ↦ ⟨(absoluteGaloisGroupEquivFixingSubgroup K L σ).symm ⟨g, hg⟩, by simp⟩⟩
+    rintro ⟨k, rfl⟩
+    exact (absoluteGaloisGroupEquivFixingSubgroup K L σ k).property
+  rw [kummerTensorBaseChange_eq_resMap n h q τ, DiagonalTensorPower.resMap_def]
+  refine ContinuousCohomology.resMap_hom_eq_zero _ _ q
+    ((ContinuousCohomology.resMap_eq_zero_iff_res_range_eq_zero hinj).2 ?_)
+  rw [hrange]
+  exact hx
 
 omit L [Field L] [Algebra K L] σ in
 /-- **Classes of positive degree are split by finite separable extensions**: every class of
@@ -330,10 +327,10 @@ theorem exists_kummerTensorBaseChange_eq_zero {h q : ℕ}
       kummerTensorBaseChange K L n h (q + 1) x = 0 := by
   obtain ⟨V, hV⟩ := ContinuousCohomology.exists_openSubgroup_res_eq_zero
     (ofDiscreteModule_isSmoothDiscrete ℤ (AbsoluteGaloisGroup K) _) x
-  let L := IntermediateField.fixedField (V : Subgroup (AbsoluteGaloisGroup K))
-  have hL : L.fixingSubgroup = V :=
-    InfiniteGalois.fixingSubgroup_fixedField ⟨(V : Subgroup (AbsoluteGaloisGroup K)), V.isClosed⟩
-  refine ⟨L, (InfiniteGalois.isOpen_iff_finite L).1 (by rw [hL]; exact V.isOpen), ?_⟩
+  let L := IntermediateField.fixedField V.toSubgroup
+  have hL : L.fixingSubgroup = V.toSubgroup :=
+    (toSubgroup_eq_fixingSubgroup_of_fixedField_eq (U := V) rfl).symm
+  refine ⟨L, finiteDimensional_fixedField_toSubgroup V, ?_⟩
   rw [kummerTensorBaseChange_eq_zero_iff_res_eq_zero K n L L.val, IntermediateField.fieldRange_val,
     hL]
   exact hV

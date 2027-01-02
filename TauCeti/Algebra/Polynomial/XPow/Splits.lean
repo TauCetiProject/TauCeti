@@ -58,10 +58,11 @@ theorem exists_isPrimitiveRoot_of_forall_natDegree_lt [NeZero (n : R)]
   have : Nontrivial R := ⟨n, 0, NeZero.ne _⟩
   have hR : IsField R := by
     refine ⟨exists_pair_ne R, mul_comm, fun {a} ha ↦ ?_⟩
-    obtain ⟨m, hm⟩ := splits_iff_exists_multiset.1
-      (h (C a * X + C 1) (by rwa [natDegree_linear ha]))
-    rw [leadingCoeff_linear ha] at hm
-    exact ⟨_, by simpa using (congr_arg (eval 0) hm).symm⟩
+    -- if `r` is a root of `a X + 1`, then `-r` is the inverse of `a`
+    obtain ⟨r, hr⟩ := (h (C a * X + C 1) (by rwa [natDegree_linear ha])).exists_eval_eq_zero
+      (by rw [degree_linear ha]; exact one_ne_zero)
+    have hr : a * r + 1 = 0 := by simpa using hr
+    exact ⟨-r, by rw [mul_neg, neg_eq_of_add_eq_zero_right hr]⟩
   have := hR.isDomain
   exact IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one.2
     (splits_X_pow_sub_one_of_forall_natDegree_lt h)

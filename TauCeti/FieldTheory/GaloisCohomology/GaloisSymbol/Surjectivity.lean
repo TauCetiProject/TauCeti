@@ -213,7 +213,7 @@ private theorem exists_transfer_eq_symbol_add {j : ℕ} (hj : j + 1 < p) {γ : d
       (((degreeRepresentation F E 2 σ - 1) ^ j) γ) = kummerTensorBaseChange F E p 2 2 y) :
     ∃ (b : Fˣ) (δ : degree F 2), transfer F E 2 γ = ⟪a, b⟫ + p • δ := by
   have : NeZero p := ⟨hp.ne_zero⟩
-  obtain ⟨w, hw⟩ := exists_degreeMap_algebraMap_transfer_eq_sub_one_pow_add hp hdeg hσ 2 γ
+  obtain ⟨w, hw⟩ := hp.exists_degreeMap_algebraMap_transfer_eq_sub_one_pow_add hdeg hσ 2 γ
   -- the Galois symbol of `N γ` dies over `E`, so it is the Galois symbol of some `{a, b}`
   have h0 := galoisSymbol_sub_one_pow_succ (σ := σ) hpF hγ (p - 1 - j - 1)
   rw [← mul_apply_eq_comp, ← pow_add, show p - 1 - j - 1 + 1 + j = p - 1 by omega] at h0
@@ -307,7 +307,7 @@ theorem exists_galoisSymbol_two_eq_of_exact (hF : ∀ f : F[X], f.natDegree < p 
     hinj hβ hN (p - 2) (by have := hp.two_le; omega)
   rw [show p - 2 + 1 = p - 1 by have := hp.two_le; omega] at hβγ
   -- `(σ - 1) ^ (p - 1) γ` comes from `F` modulo `p`, so `β` is the image of some `x` modulo `p`
-  obtain ⟨w, hw⟩ := exists_degreeMap_algebraMap_transfer_eq_sub_one_pow_add hp hdeg hσ 2 γ
+  obtain ⟨w, hw⟩ := hp.exists_degreeMap_algebraMap_transfer_eq_sub_one_pow_add hdeg hσ 2 γ
   obtain ⟨x, hx⟩ : ∃ x : degree F 2, degreeMap (algebraMap F E) 2 x = β + p • (w - ε) :=
     ⟨δ + transfer F E 2 γ, by rw [map_add, hw, hβγ, smul_sub]; abel⟩
   -- the Galois symbol of `x` is `y` up to a symbol `{a, b}`, which is divisible by `p` over `E`
