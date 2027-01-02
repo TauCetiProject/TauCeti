@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NewtonPolygon.Convergence
 public import TauCeti.NumberTheory.Padics.Exp.Disc
 public import TauCeti.NumberTheory.Padics.Factorial
 public import TauCeti.NumberTheory.Padics.LogGauge
-public import TauCeti.RingTheory.PowerSeries.Weierstrass.ZeroCount
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Padic.Basic
 
@@ -55,8 +55,9 @@ open disc `‖x‖ < r₀`, where it evaluates to the analytic exponential, whic
   `ℚ_[p]`, the series converges at `x` exactly when `‖x‖ < p ^ (-1 / (p - 1))`.
 * `TauCeti.NewtonPolygonExponentialExample.evalAt_exp_ne_zero`: `exp` has no zeros in the open disc
   of convergence.
-* `TauCeti.NewtonPolygonExponentialExample.zeroMultiset_exp`: the zero multiset of `exp` is empty at
-  every radius, in every normed field over `ℚ_[p]`.
+
+The zero multiset of `exp` is empty at every radius, in every normed field over `ℚ_[p]`
+(`PowerSeries.zeroMultiset_exp`).
 
 ## References
 
@@ -231,29 +232,5 @@ theorem evalAt_exp_ne_zero {x : L} (hx : ‖x‖ < amiceRadius p 0) :
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
   rw [evalAt_exp hx, ← norm_ne_zero_iff, norm_exp_of_norm_lt hx]
   exact one_ne_zero
-
-omit [CompleteSpace L] in
-/-- **The zero multiset of the exponential is empty at every radius**, in every normed field `L`
-over `ℚ_[p]`. Every Hasse derivative of `exp` is a multiple of `exp`, so a Taylor translate of `exp`
-with zero constant term vanishes, and no point has a positive finite multiplicity. For radii below
-`p ^ (-1 / (p - 1))` and complete `L` this says that `exp` has no zeros in the disc
-(`TauCeti.NewtonPolygonExponentialExample.evalAt_exp_ne_zero`). At larger radii it is a statement on
-the totalized multiset only: the series may diverge at points of the disc, where its totalized
-value is `0`. -/
-theorem zeroMultiset_exp (r : ℝ) : (exp ℚ_[p]).zeroMultiset r L = 0 := by
-  classical
-  refine Multiset.eq_zero_of_forall_notMem fun x hx ↦ ?_
-  have hc := order_taylor_eq_count_zeroMultiset_of_ne_zero (fun h ↦ Multiset.notMem_zero x (h ▸ hx))
-    (norm_le_of_mem_zeroMultiset hx)
-  have h0 : (exp ℚ_[p]).evalAt x = 0 := by
-    rw [← evalAt_map_algebraMap (S := L), ← constantCoeff_taylor,
-      ← order_ne_zero_iff_constCoeff_eq_zero, hc]
-    exact_mod_cast Multiset.count_ne_zero.mpr hx
-  have ht : taylor x (map (algebraMap ℚ_[p] L) (exp ℚ_[p])) = 0 := by
-    ext n
-    have h := evalAt_iterate_derivative_eq_zero_iff (exp ℚ_[p]) n x
-    rw [Function.iterate_fixed (derivative_exp ℚ_[p]) n] at h
-    rw [coeff_taylor, hasseDeriv_map, evalAt_map_algebraMap, h.mp h0, map_zero]
-  simp [ht] at hc
 
 end TauCeti.NewtonPolygonExponentialExample

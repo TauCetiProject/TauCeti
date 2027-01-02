@@ -125,10 +125,8 @@ theorem IsMulDistinguished.isNormMulUnit_restrictedMap_and_gaussNorm_map_eq_of_m
       (ω.map φ : PowerSeries S).gaussNorm norm c = c ^ s := by
   have : NormOneClass S := hg'.normOneClass
   have hgr : g.IsRestricted c := h ▸ e.property.mul (isRestricted_polynomial ω)
-  -- `MvPowerSeries.map φ g` is definitionally `fun t ↦ φ (coeff t g)`, the series that
-  -- `isRestricted_map` shows to be restricted.
   obtain ⟨u, p, hu, hp, hn, hmul⟩ :=
-    hg'.exists_isNormMulUnit_isMonicOfDegree_mul_eq (MvPowerSeries.isRestricted_map _ φ hφ hgr)
+    hg'.exists_isNormMulUnit_isMonicOfDegree_mul_eq (hgr.map φ hφ)
   have hp' := (isMulDistinguished_iff_gaussNorm_eq (Fact.out : 0 < c) hp).mpr hn
   obtain ⟨rfl, rfl⟩ := hp'.eq_and_eq_map_of_mul_eq_map_mul φ hφ Fact.out hp hωm he (by rw [h, hmul])
   exact ⟨hu, hn⟩
@@ -153,17 +151,14 @@ theorem IsDistinguished.exists_isUnit_isMonicOfDegree_mul_eq_map
   have hd' := hd.map (algebraMap K L) (norm_algebraMap' L)
   rcases hr.eq_or_lt with rfl | hr
   · -- At radius `0` every series is restricted, so the mapped series is itself a unit.
-    obtain rfl := hd.eq_zero_of_radius_eq_zero
+    obtain rfl := hd.degree_eq_zero_of_radius_eq_zero
     set g := _root_.PowerSeries.map (algebraMap K L) f
     refine ⟨⟨g, _root_.PowerSeries.isRestricted_zero_radius g⟩, 1, IsUnit.of_mul_eq_one
       ⟨g⁻¹, _root_.PowerSeries.isRestricted_zero_radius _⟩ (Subtype.ext
       (_root_.PowerSeries.mul_inv_cancel g hd'.constantCoeff_ne_zero_of_radius_eq_zero)),
       Polynomial.isMonicOfDegree_zero_iff.mpr rfl, by simp⟩
-  -- `PowerSeries.map φ f` is definitionally `fun t ↦ φ (coeff t f)`, the series that
-  -- `MvPowerSeries.isRestricted_map` shows to be restricted.
   exact hd'.exists_isUnit_isMonicOfDegree_mul_eq (isUnit_iff_ne_zero.mpr hd'.coeff_ne_zero) hr
-    (_root_.MvPowerSeries.isRestricted_map (C := 1) _ (algebraMap K L)
-      (fun a ↦ by rw [norm_algebraMap', one_mul]) hfr)
+    (hfr.map (algebraMap K L) (C := 1) fun a ↦ by rw [norm_algebraMap', one_mul])
 
 end Extension
 

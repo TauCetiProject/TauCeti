@@ -132,10 +132,7 @@ theorem map {L : Type*} [NormedField L] (h : IsDiscPreparation r d f P U) (φ : 
   isDistinguished := h.isDistinguished.map φ hφ
   natDegree_eq := by rw [Polynomial.natDegree_map, h.natDegree_eq]
   coeff_zero_eq_one := by rw [Polynomial.coeff_map, h.coeff_zero_eq_one, map_one]
-  -- `PowerSeries.map φ U` is definitionally `fun t ↦ φ (coeff t U)`, the series that
-  -- `MvPowerSeries.isRestricted_map` shows to be restricted.
-  isRestricted := _root_.MvPowerSeries.isRestricted_map (C := 1) _ φ
-    (fun a ↦ by rw [hφ, one_mul]) h.isRestricted
+  isRestricted := h.isRestricted.map φ (C := 1) fun a ↦ by rw [hφ, one_mul]
   constantCoeff_eq_one := by
     rw [_root_.PowerSeries.constantCoeff_map, h.constantCoeff_eq_one, map_one]
   gaussNorm_sub_one_lt := by
@@ -379,7 +376,7 @@ omit [IsUltrametricDist K] in
 in degree `0` with polynomial factor `1`. -/
 theorem isDiscPreparation_zero (hf0 : constantCoeff f = 1) :
     IsDiscPreparation 0 0 f 1 f :=
-  ⟨⟨by simp [hf0], fun n hn ↦ by simp [zero_pow hn.ne', hf0]⟩, Polynomial.natDegree_one,
+  ⟨by simp [hf0], Polynomial.natDegree_one,
     AddMonoidAlgebra.coeff_one_zero, isRestricted_zero_radius f, hf0, by simp [hf0], by simp⟩
 
 variable {ι : Type*} {l : Filter ι} {ρ : ι → ℝ} {D : ι → ℕ}

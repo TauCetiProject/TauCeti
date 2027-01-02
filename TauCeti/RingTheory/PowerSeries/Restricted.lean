@@ -41,6 +41,8 @@ an algebra homomorphism; it gives the comparisons used in Weierstrass division a
   at `c'` is restricted at every `c` with `|c| < |c'|`.
 * `PowerSeries.isRestricted_zero_radius`: over any normed ring, every power series is restricted at
   the radius `0`.
+* `PowerSeries.IsRestricted.map`: a bounded ring homomorphism maps restricted series to restricted
+  series coefficientwise.
 * `PowerSeries.IsRestricted.subring_zero` and `PowerSeries.IsRestricted.subring_abs`: the
   restricted subring is everything at the radius `0`, and depends only on `|c|`.
 * `TauCeti.PowerSeries.not_isRestricted_mk_pow`: for `a ≠ 0` and a multiplicative norm, `∑ aⁿ Xⁿ`
@@ -269,6 +271,15 @@ theorem isRestricted_zero_radius (f : PowerSeries R) : f.IsRestricted 0 := by
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
   simp [zero_pow (by omega : n ≠ 0)]
+
+/-- A bounded ring homomorphism `φ`, `‖φ a‖ ≤ C * ‖a‖`, maps series restricted at `c` to series
+restricted at `c` coefficientwise. -/
+theorem IsRestricted.map {S : Type*} [NormedRing S] (hf : f.IsRestricted c) (φ : R →+* S) {C : ℝ}
+    (hφ : ∀ a, ‖φ a‖ ≤ C * ‖a‖) : (PowerSeries.map φ f).IsRestricted c :=
+  -- `PowerSeries.map φ` is `MvPowerSeries.map φ` in the single variable `Unit`, and
+  -- `MvPowerSeries.map φ f` is definitionally `fun t ↦ φ (coeff t f)`, the series that
+  -- `MvPowerSeries.isRestricted_map` shows to be restricted.
+  MvPowerSeries.isRestricted_map _ φ hφ hf
 
 section Subring
 

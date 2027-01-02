@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.PowerSeries.Entire.Topology
 public import TauCeti.RingTheory.PowerSeries.Taylor
 import TauCeti.NumberTheory.NewtonPolygon.QuadraticSeries
 import TauCeti.NumberTheory.NewtonPolygon.ZeroCount
+import TauCeti.RingTheory.PowerSeries.Entire.Product
 
 /-!
 # The `p`-adic quadratic-exponent series `∑ p^(n²) Xⁿ`

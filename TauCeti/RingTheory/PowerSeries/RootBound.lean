@@ -207,7 +207,7 @@ normed field distinguished of degree `d` at the radius `c ≥ 0` has exactly `d`
 theorem IsDistinguished.card_filter_roots_norm_le_eq (hP : IsDistinguished c d (P : PowerSeries K))
     (hc : 0 ≤ c) (hs : P.Splits) : (P.roots.filter (‖·‖ ≤ c)).card = d := by
   rcases hc.eq_or_lt with rfl | hc
-  · obtain rfl := hP.eq_zero_of_radius_eq_zero
+  · obtain rfl := hP.degree_eq_zero_of_radius_eq_zero
     exact Nat.le_zero.mp hP.card_filter_roots_norm_le_le
   have hlc : P.leadingCoeff ≠ 0 :=
     Polynomial.leadingCoeff_ne_zero.mpr (mt Polynomial.coe_eq_zero_iff.mpr hP.ne_zero)
@@ -239,7 +239,7 @@ theorem IsLowestDominant.card_filter_roots_norm_lt_eq
     (hP : IsLowestDominant c l (P : PowerSeries K)) (hc : 0 ≤ c) (hs : P.Splits) :
     (P.roots.filter (‖·‖ < c)).card = l := by
   rcases hc.eq_or_lt with rfl | hc
-  · obtain rfl := hP.eq_zero_of_radius_eq_zero
+  · obtain rfl := hP.degree_eq_zero_of_radius_eq_zero
     exact Nat.le_zero.mp hP.card_filter_roots_norm_lt_le
   have hlc : P.leadingCoeff ≠ 0 :=
     Polynomial.leadingCoeff_ne_zero.mpr (mt Polynomial.coe_eq_zero_iff.mpr hP.ne_zero)

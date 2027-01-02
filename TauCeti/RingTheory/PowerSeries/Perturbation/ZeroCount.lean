@@ -74,6 +74,24 @@ private theorem zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (hr : r ≤ 0
     · exact h.not_ge (by simp [h0])
     · simp [h0] at h
 
+/-- Two restricted series with `‖f - g‖_r < ‖f‖_r` at a radius `r > 0` have a common distinguished
+degree. -/
+private theorem exists_isDistinguished_of_gaussNorm_sub_lt (hr : 0 < r) (hfr : f.IsRestricted r)
+    (hgr : g.IsRestricted r) (h : (f - g).gaussNorm norm r < f.gaussNorm norm r) :
+    ∃ d, IsDistinguished r d f ∧ IsDistinguished r d g := by
+  obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr (ne_zero_of_gaussNorm_sub_lt h)
+  exact ⟨d, hd, (isDistinguished_iff_of_gaussNorm_sub_lt hr.le hd.hasGaussNorm
+    (hasGaussNorm_of_isRestricted hgr) h).mp hd⟩
+
+/-- Two restricted series with `‖f - g‖_r < ‖f‖_r` at a radius `r > 0` have a common lowest dominant
+degree. -/
+private theorem exists_isLowestDominant_of_gaussNorm_sub_lt (hr : 0 < r) (hfr : f.IsRestricted r)
+    (hgr : g.IsRestricted r) (h : (f - g).gaussNorm norm r < f.gaussNorm norm r) :
+    ∃ l, IsLowestDominant r l f ∧ IsLowestDominant r l g := by
+  obtain ⟨l, hl⟩ := exists_isLowestDominant hr hfr (ne_zero_of_gaussNorm_sub_lt h)
+  exact ⟨l, hl, (isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hl.hasGaussNorm
+    (hasGaussNorm_of_isRestricted hgr) h).mp hl⟩
+
 section Splits
 
 variable {e e' : PowerSeries.IsRestricted.subring (R := K) r} {P Q : Polynomial K}
@@ -93,10 +111,9 @@ theorem card_zeroMultiset_eq_of_gaussNorm_sub_lt_of_splits
   rcases le_or_gt r 0 with hr | hr
   · obtain ⟨hf0, hg0⟩ := zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (L := L) hr h
     rw [hf0, hg0]
-  have hfr : f.IsRestricted r := hf ▸ e.property.mul (isRestricted_polynomial P)
-  obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr (ne_zero_of_gaussNorm_sub_lt h)
-  have hd' := (isDistinguished_iff_of_gaussNorm_sub_lt hr.le hd.hasGaussNorm
-    (hasGaussNorm_of_isRestricted (hg ▸ e'.property.mul (isRestricted_polynomial Q))) h).mp hd
+  obtain ⟨d, hd, hd'⟩ := exists_isDistinguished_of_gaussNorm_sub_lt hr
+    (hf ▸ e.property.mul (isRestricted_polynomial P))
+    (hg ▸ e'.property.mul (isRestricted_polynomial Q)) h
   rw [hd.card_zeroMultiset_eq_of_splits hr.le he hf hsP,
     hd'.card_zeroMultiset_eq_of_splits hr.le he' hg hsQ]
 
@@ -116,11 +133,9 @@ theorem card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt_of_splits
   rcases le_or_gt r 0 with hr | hr
   · obtain ⟨hf0, hg0⟩ := zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (L := L) hr h
     rw [hf0, hg0]
-  have hfr : f.IsRestricted r := hf ▸ e.property.mul (isRestricted_polynomial P)
-  have hfn : f.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hfr
-  have hgn := hasGaussNorm_of_isRestricted (hg ▸ e'.property.mul (isRestricted_polynomial Q))
-  obtain ⟨l, hl⟩ := exists_isLowestDominant hr hfr (ne_zero_of_gaussNorm_sub_lt h)
-  have hl' := (isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hl
+  obtain ⟨l, hl, hl'⟩ := exists_isLowestDominant_of_gaussNorm_sub_lt hr
+    (hf ▸ e.property.mul (isRestricted_polynomial P))
+    (hg ▸ e'.property.mul (isRestricted_polynomial Q)) h
   rw [hl.card_filter_zeroMultiset_norm_lt_eq_of_splits hr.le he hf hsP,
     hl'.card_filter_zeroMultiset_norm_lt_eq_of_splits hr.le he' hg hsQ]
 
@@ -157,10 +172,7 @@ theorem card_zeroMultiset_eq_of_gaussNorm_sub_lt (hfr : f.IsRestricted r)
   rcases le_or_gt r 0 with hr | hr
   · obtain ⟨hf0, hg0⟩ := zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (L := L) hr h
     rw [hf0, hg0]
-  have hfn : f.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hfr
-  have hgn : g.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hgr
-  obtain ⟨d, hd⟩ := exists_isDistinguished hr hfr (ne_zero_of_gaussNorm_sub_lt h)
-  have hd' := (isDistinguished_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hd
+  obtain ⟨d, hd, hd'⟩ := exists_isDistinguished_of_gaussNorm_sub_lt hr hfr hgr h
   rw [hd.card_zeroMultiset_eq hr.le hfr, hd'.card_zeroMultiset_eq hr.le hgr]
 
 /-- **Open-disc zero counts are stable.** Let `f` and `g` be power series over an
@@ -175,10 +187,7 @@ theorem card_filter_zeroMultiset_norm_lt_eq_of_gaussNorm_sub_lt
   rcases le_or_gt r 0 with hr | hr
   · obtain ⟨hf0, hg0⟩ := zeroMultiset_eq_zero_of_nonpos_of_gaussNorm_sub_lt (L := L) hr h
     rw [hf0, hg0]
-  have hfn : f.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hfr
-  have hgn : g.HasGaussNorm norm r := hasGaussNorm_of_isRestricted hgr
-  obtain ⟨l, hl⟩ := exists_isLowestDominant hr hfr (ne_zero_of_gaussNorm_sub_lt h)
-  have hl' := (isLowestDominant_iff_of_gaussNorm_sub_lt hr.le hfn hgn h).mp hl
+  obtain ⟨l, hl, hl'⟩ := exists_isLowestDominant_of_gaussNorm_sub_lt hr hfr hgr h
   rw [hl.card_filter_zeroMultiset_norm_lt_eq hr.le hfr,
     hl'.card_filter_zeroMultiset_norm_lt_eq hr.le hgr]
 
