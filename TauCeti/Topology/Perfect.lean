@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Perfect
+public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Constructions
 import TauCeti.Topology.DiscreteSubset
 
@@ -28,14 +29,17 @@ a Hausdorff space are determined on `U` by their values on `U \ S`
 `IsOpen.eqOn_of_continuousOn_of_eqOn_sdiff_of_isDiscrete`).
 
 A nonempty preperfect set is nontrivial (`Preperfect.nontrivial`), and in particular a nonempty
-space without isolated points is nontrivial (`PerfectSpace.nontrivial`). In a `T₁` space without
-isolated points every neighbourhood of a point is infinite, so the injective families indexed by a
-finite type are dense (`TauCeti.dense_setOf_injective`). For an arbitrary index type and without
-separation axioms, the families with two given entries distinct are dense
-(`TauCeti.dense_setOf_apply_ne`). A product `∀ i, π i` of topological
-spaces is perfect if and only if either infinitely many factors are nontrivial or some
-factor is itself a perfect space (`TauCeti.perfectSpace_pi_iff`), with no separation axiom needed.
-In particular, a product of infinitely many nontrivial spaces is perfect
+space without isolated points is nontrivial (`PerfectSpace.nontrivial`). If the space is moreover
+locally connected, every point has another point in its connected component
+(`TauCeti.exists_ne_mem_connectedComponent`).
+
+In a `T₁` space without isolated points every neighbourhood of a point is infinite, so the injective
+families indexed by a finite type are dense (`TauCeti.dense_setOf_injective`). For an arbitrary
+index type and without separation axioms, the families with two given entries distinct are dense
+(`TauCeti.dense_setOf_apply_ne`). A product `∀ i, π i` of topological spaces is perfect if and only
+if either infinitely many factors are nontrivial or some factor is itself a perfect space
+(`TauCeti.perfectSpace_pi_iff`), with no separation axiom needed. In particular, a product of
+infinitely many nontrivial spaces is perfect
 (`TauCeti.perfectSpace_pi`), covering Cantor space `ℕ → Bool` and Baire space `ℕ → ℕ`. A binary
 product `X × Y` is perfect if and only if one of its factors is (`TauCeti.perfectSpace_prod_iff`,
 with the instances `TauCeti.perfectSpace_prod_left` and `TauCeti.perfectSpace_prod_right`).
@@ -56,6 +60,8 @@ with the instances `TauCeti.perfectSpace_prod_left` and `TauCeti.perfectSpace_pr
   uniqueness across discrete subsets of preperfect sets and open sets in perfect spaces.
 * `Preperfect.nontrivial`, `PerfectSpace.nontrivial`: nonempty preperfect sets and nonempty perfect
   spaces have at least two distinct points.
+* `TauCeti.exists_ne_mem_connectedComponent`: in a locally connected perfect space, connected
+  components have at least two points.
 * `TauCeti.dense_setOf_injective`: in a `T₁` perfect space, injective families over a finite
   type are dense.
 * `TauCeti.dense_setOf_apply_ne`: in a perfect space, the families with two given entries distinct
@@ -180,6 +186,15 @@ theorem PerfectSpace.nontrivial (X : Type*) [TopologicalSpace X] [PerfectSpace X
   nontrivial_univ_iff.1 (PerfectSpace.univ_preperfect.nontrivial univ_nonempty)
 
 namespace TauCeti
+
+/-- In a locally connected space without isolated points, every point has another point in its
+connected component. -/
+theorem exists_ne_mem_connectedComponent {X : Type*} [TopologicalSpace X] [LocallyConnectedSpace X]
+    [PerfectSpace X] (x : X) : ∃ y ≠ x, y ∈ connectedComponent x := by
+  have hx : connectedComponent x ∈ 𝓝 x :=
+    isOpen_connectedComponent.mem_nhds mem_connectedComponent
+  obtain ⟨y, hne, hy⟩ := Filter.nonempty_of_mem (inter_mem_nhdsWithin {x}ᶜ hx)
+  exact ⟨y, hne, hy⟩
 
 /-- **Injective families are dense.** In a `T₁` space without isolated points, the injective
 families indexed by a finite type are dense in the space of all families: near any family, its

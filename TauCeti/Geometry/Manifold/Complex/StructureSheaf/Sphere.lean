@@ -50,6 +50,8 @@ the structure sheaf vanishes as well.
   cohomology `H¹(ℙ¹, 𝒪)` vanishes.
 * `TauCeti.RiemannSurface.isZero_cechCohomology_one_holomorphicStructureSheafModules_sphere`: the
   degree one Čech cohomology of the structure sheaf of `ℙ¹` vanishes.
+* `TauCeti.holomorphicStructureSheaf.not_injective_evalTopAlgHom_onePoint`: point evaluation into
+  the characters of the global sections is not injective, since there is only one character.
 
 ## References
 
@@ -243,3 +245,13 @@ theorem isZero_cechCohomology_one_holomorphicStructureSheafModules_sphere :
     subsingleton_H_one_holomorphicStructureSheafModules_sphere
 
 end TauCeti.RiemannSurface
+
+namespace TauCeti.holomorphicStructureSheaf
+
+/-- Point evaluation on the Riemann sphere is not injective: by `instUniqueGlobalSectionsAlgHom`,
+the character space `𝒪_{ℙ¹}(⊤) →ₐ[ℂ] ℂ` is a singleton. -/
+theorem not_injective_evalTopAlgHom_onePoint :
+    ¬ Function.Injective (evalTopAlgHom 𝓘(ℂ) (OnePoint ℂ)) :=
+  not_injective_evalTopAlgHom 𝓘(ℂ) (OnePoint ℂ)
+
+end TauCeti.holomorphicStructureSheaf

@@ -219,7 +219,6 @@ theorem exists_apply_eq_comp_of_entries {T ι κ : Type*} [CommSemiring T] [Nont
   simp [hu j] at h0
   simp [h0]
 
-
 /-- **An algebra homomorphism from a finite product into an algebra without nontrivial idempotents
 factors through a projection.** Let `A i` be a finite family of `R`-algebras and `B` a nontrivial
 `R`-algebra in which `1` is not a sum `a + b` of nonzero elements with `a * b = 0`. For a ring `B`

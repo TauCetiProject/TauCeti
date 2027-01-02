@@ -139,9 +139,7 @@ theorem coe_toAffineSpace (x : X) :
 
 /-- The map with holomorphic coordinates `g i` is holomorphic. -/
 theorem contMDiff_toAffineSpace : ContMDiff 𝓜 𝓘(ℂ, Fin n → ℂ) ω (toAffineSpace g) :=
-  (ContMDiff.subtypeVal_comp_iff ⊤ _).mp (contMDiff_pi_module_iff.mpr fun i ↦
-    (contMDiff (g i)).comp
-      ((ContMDiff.subtypeVal_comp_iff ⊤ fun x ↦ ⟨x, trivial⟩).mp contMDiff_id))
+  (ContMDiff.subtypeVal_comp_iff ⊤ _).mp (contMDiff_pi_module_iff.mpr fun i ↦ contMDiff_top (g i))
 
 /-- Pulling the holomorphic function of a polynomial `p` back along the map with coordinates `g i`
 gives `p(g 0, …, g (n - 1))`. -/
