@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
+public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 public import TauCeti.Probability.Process.EmpiricalMeasure
 public import TauCeti.Statistics.Samples.UStatistic
 import TauCeti.Analysis.PositiveDefinite.Kernel.MMD.Bounds
@@ -38,8 +39,8 @@ there are no pairs of distinct indices, and `mmdU = 0`.
 
 * `Matrix.PosSemidef.mmdKernel_eq_inner`: `h(z, z') = ⟪Φ x - Φ y, Φ x' - Φ y'⟫`.
 * `Matrix.PosSemidef.mmdU_eq_uStatistic_inner`: the U-statistic of the feature differences.
-* `Matrix.PosSemidef.integral_mmdU`: for integrable features and `n ≥ 2`, the mean of `mmdU`
-  is the squared MMD.
+* `Matrix.PosSemidef.integral_mmdU`: for integrable features and `n ≥ 2` independent pairs
+  from any coupling, the mean of `mmdU` is the squared MMD.
 * `Matrix.PosSemidef.kernelMeanEmbedding_empiricalFiniteMeasure`: the mean embedding of an
   empirical law is the average of the feature vectors.
 * `Matrix.PosSemidef.mmdV_eq_norm_sq`, `Matrix.PosSemidef.mmdV_nonneg`: the biased statistic is
@@ -181,17 +182,19 @@ theorem mmdU_eq_uStatistic_inner (hk : Matrix.PosSemidef k) (n : ℕ) (z : Fin n
         hk.kolmogorovFeature (w 1).1 - hk.kolmogorovFeature (w 1).2⟫_ℝ) z := by
   simp only [mmdU_def, hk.mmdKernel_eq_inner]
 
-variable [MeasurableSpace X] {P Q : Measure X} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+variable [MeasurableSpace X] {P Q : Measure X}
 
-/-- **The unbiased MMD statistic is unbiased.** For `n ≥ 2` pairs with law `P ⊗ Q` its mean is
-`MMD(P, Q) ^ 2`. -/
-theorem integral_mmdU (hk : Matrix.PosSemidef k) (hP : Integrable hk.kolmogorovFeature P)
+/-- **The unbiased MMD statistic is unbiased.** For `n ≥ 2` independent pairs sampled from any
+probability coupling of `P` and `Q`, the mean is `MMD(P, Q) ^ 2` if the feature map is integrable
+under both marginals. -/
+theorem integral_mmdU (hk : Matrix.PosSemidef k) {π : Measure (X × X)} [IsProbabilityMeasure π]
+    (hπ : IsCoupling π P Q) (hP : Integrable hk.kolmogorovFeature P)
     (hQ : Integrable hk.kolmogorovFeature Q) {n : ℕ} (hn : 2 ≤ n) :
-    ∫ z, mmdU k n z ∂(Measure.pi fun _ : Fin n ↦ P.prod Q) = hk.mmd P Q ^ 2 := by
+    ∫ z, mmdU k n z ∂(Measure.pi fun _ : Fin n ↦ π) = hk.mmd P Q ^ 2 := by
   have hψ : Integrable (fun z : X × X ↦ hk.kolmogorovFeature z.1 - hk.kolmogorovFeature z.2)
-      (P.prod Q) := (hP.comp_fst Q).sub (hQ.comp_snd P)
+      π := (hπ.integrable_comp_fst hP).sub (hπ.integrable_comp_snd hQ)
   simp only [hk.mmdU_eq_uStatistic_inner, hψ.integral_uStatistic_inner hn,
-    (hk.kernelMeanEmbedding_sub_eq_integral (isCoupling_prod P Q) hP hQ).symm, mmd_def]
+    (hk.kernelMeanEmbedding_sub_eq_integral hπ hP hQ).symm, mmd_def]
 
 variable [MeasurableSingletonClass X]
 

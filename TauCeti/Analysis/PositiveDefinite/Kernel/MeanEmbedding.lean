@@ -62,8 +62,9 @@ Gibbs kernels `exp (-c / ε)` are required to be positive definite and universal
   continuous kernel is integrable for every finite measure.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature_iff`: an a.e. strongly measurable feature map
   is integrable exactly when `x ↦ √(re (k x x))` is.
-* `Matrix.PosSemidef.integrable_kolmogorovFeature_of_le`: on a second-countable space the feature
-  map of a continuous kernel with bounded diagonal is integrable for every finite measure.
+* `Matrix.PosSemidef.integrable_kolmogorovFeature_of_le`: on a second-countable space with
+  measurable opens, a continuous kernel with bounded diagonal has integrable features for every
+  finite measure.
 * `TauCeti.IsUniversalKernel.ext_of_forall_integral_eq`: on a compact metrizable space, finite
   Borel measures with the same integrals of the sections of a universal kernel are equal.
 * `Matrix.PosSemidef.kernelMeanEmbedding_inj`: for a continuous universal positive-definite kernel
@@ -155,25 +156,26 @@ theorem memLp_two_kolmogorovFeature_iff {𝕜 : Type*} [RCLike 𝕜] {k : X → 
   rw [memLp_two_iff_integrable_sq_norm hΦ]
   simp only [norm_kolmogorovFeature_sq]
 
-/-- On a second-countable space, a jointly continuous positive-definite kernel with bounded
-diagonal has a feature map in every `Lᵖ` for every finite measure. -/
+/-- For a finite measure on a space with measurable open sets, a continuous kernel with
+almost everywhere bounded diagonal has a feature map in every `Lᵖ` if either the domain or
+the feature space is second countable. -/
 theorem memLp_kolmogorovFeature_of_le {𝕜 : Type*} [RCLike 𝕜] [TopologicalSpace X]
-    [SecondCountableTopology X] [OpensMeasurableSpace X] {k : X → X → 𝕜}
-    (hk : Matrix.PosSemidef k) (hkc : Continuous (uncurry k)) {C : ℝ}
-    (hC : ∀ x, RCLike.re (k x x) ≤ C) (μ : Measure X) [IsFiniteMeasure μ] (p : ENNReal) :
-    MemLp hk.kolmogorovFeature p μ :=
+    [OpensMeasurableSpace X] {k : X → X → 𝕜} (hk : Matrix.PosSemidef k)
+    [SecondCountableTopologyEither X hk.KolmogorovSpace] (hkc : Continuous (uncurry k))
+    {μ : Measure X} [IsFiniteMeasure μ] {C : ℝ} (hC : ∀ᵐ x ∂μ, RCLike.re (k x x) ≤ C)
+    (p : ENNReal) : MemLp hk.kolmogorovFeature p μ :=
   .of_bound (hk.continuous_kolmogorovFeature hkc).aestronglyMeasurable √C <|
-    .of_forall fun x ↦ (hk.norm_kolmogorovFeature x).trans_le (Real.sqrt_le_sqrt (hC x))
+    hC.mono fun x hx ↦ (hk.norm_kolmogorovFeature x).trans_le (Real.sqrt_le_sqrt hx)
 
-/-- On a second-countable space, the canonical feature map of a jointly continuous
-positive-definite kernel whose diagonal is bounded above, `re (k x x) ≤ C`, is integrable for every
-finite measure: it is continuous, hence strongly measurable, and bounded in norm by `√C`. -/
+/-- For a finite measure on a space with measurable open sets, a continuous kernel with
+almost everywhere bounded diagonal has an integrable feature map if either the domain or
+the feature space is second countable. -/
 theorem integrable_kolmogorovFeature_of_le {𝕜 : Type*} [RCLike 𝕜] [TopologicalSpace X]
-    [SecondCountableTopology X] [OpensMeasurableSpace X] {k : X → X → 𝕜}
-    (hk : Matrix.PosSemidef k) (hkc : Continuous (uncurry k)) {C : ℝ}
-    (hC : ∀ x, RCLike.re (k x x) ≤ C) (μ : Measure X) [IsFiniteMeasure μ] :
+    [OpensMeasurableSpace X] {k : X → X → 𝕜} (hk : Matrix.PosSemidef k)
+    [SecondCountableTopologyEither X hk.KolmogorovSpace] (hkc : Continuous (uncurry k))
+    {μ : Measure X} [IsFiniteMeasure μ] {C : ℝ} (hC : ∀ᵐ x ∂μ, RCLike.re (k x x) ≤ C) :
     Integrable hk.kolmogorovFeature μ :=
-  (hk.memLp_kolmogorovFeature_of_le hkc hC μ 1).integrable le_rfl
+  (hk.memLp_kolmogorovFeature_of_le hkc hC 1).integrable le_rfl
 
 variable {k : X → X → ℝ}
 

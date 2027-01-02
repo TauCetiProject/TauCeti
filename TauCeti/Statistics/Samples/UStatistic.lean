@@ -58,8 +58,8 @@ the U-statistic is `0`; for `m = 0` it is the constant value of `h` at the empty
   `TauCeti.memLp_uStatistic_sub_sub_mul_sum`: that difference is square integrable
   for square-integrable `h` and `g`.
 * `TauCeti.memLp_uStatistic` preserves membership in `Lᵖ` under finite product laws.
-* `TauCeti.uStatistic_congr_ae`: for a σ-finite `P`, kernels that agree `Pᵐ`-almost everywhere have
-  U-statistics that agree `Pⁿ`-almost everywhere.
+* `Filter.EventuallyEq.uStatistic`: for σ-finite `P`, kernels that agree `Pᵐ`-almost everywhere
+  have U-statistics that agree `Pⁿ`-almost everywhere.
 * `TauCeti.integrable_uStatistic`: under a finite law `P`, the U-statistic of a `Pᵐ`-integrable
   kernel is `Pⁿ`-integrable.
 * `TauCeti.integral_uStatistic`: for a probability measure `P`, `m ≤ n` and `h` integrable under
@@ -280,8 +280,8 @@ theorem memLp_uStatistic {P : Measure E} [IsFiniteMeasure P] {p : ENNReal}
 
 /-- Kernels that agree almost everywhere under `Pᵐ` have U-statistics that agree almost everywhere
 under `Pⁿ`, for a σ-finite measure `P`. -/
-theorem uStatistic_congr_ae {P : Measure E} [SigmaFinite P] {h₁ h₂ : (Fin m → E) → ℝ}
-    (h : h₁ =ᵐ[Measure.pi fun _ ↦ P] h₂) :
+theorem _root_.Filter.EventuallyEq.uStatistic {P : Measure E} [SigmaFinite P]
+    {h₁ h₂ : (Fin m → E) → ℝ} (h : h₁ =ᵐ[Measure.pi fun _ ↦ P] h₂) :
     uStatistic m n h₁ =ᵐ[Measure.pi fun _ ↦ P] uStatistic m n h₂ := by
   have hf (f : Fin m ↪ Fin n) : ∀ᵐ x ∂(Measure.pi fun _ ↦ P), h₁ (x ∘ f) = h₂ (x ∘ f) :=
     (Measure.quasiMeasurePreserving_pi_comp_embedding (fun _ ↦ P) f).ae h

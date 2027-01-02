@@ -12,10 +12,10 @@ import TauCeti.MeasureTheory.Function.Lp.Product
 /-!
 # U-statistics of inner-product kernels
 
-Let `ψ : X → H` be a random vector, on a probability space `(X, P)`, with values in a real Hilbert
-space, and let `m = ∫ ψ dP`. The U-statistic of order two with kernel `⟪ψ x, ψ y⟫`, for a sample of
-size `n` from `P`, is the average of `⟪ψ xᵢ, ψ xⱼ⟫` over the pairs `i ≠ j`. It estimates `‖m‖ ^ 2`
-without bias for `n ≥ 2`, and if `ψ` is square integrable, then `√n (Uₙ - ‖m‖ ^ 2)` tends to
+Let `ψ : X → H` be an integrable random vector in a real Hilbert space with mean `m = ∫ ψ dP`.
+For an independent sample of size `n` from `P`, the U-statistic of order two with kernel
+`⟪ψ x, ψ y⟫` averages `⟪ψ xᵢ, ψ xⱼ⟫` over the pairs `i ≠ j`. It estimates `‖m‖ ^ 2` without bias
+for `n ≥ 2`, and if `ψ` is square integrable, then `√n (Uₙ - ‖m‖ ^ 2)` tends to
 `N(0, 4 Var ⟪ψ, m⟫)` in distribution. The limit is the point mass at `0` if `⟪ψ, m⟫` is almost
 surely constant, in particular if `m = 0`.
 
@@ -64,7 +64,7 @@ theorem MemLp.tendstoInDistribution_uStatistic_inner (hψ : MemLp ψ 2 P)
     rw [hvar, integral_congr_ae hae] at hZ
     rw [integral_congr_ae hae]
     exact (ih (hψ.ae_eq hae) hZ hφ).congr
-      (fun n ↦ (uStatistic_congr_ae hker).mono fun x hx ↦ by beta_reduce; rw [hx]) .rfl
+      (fun n ↦ hker.uStatistic.mono fun x hx ↦ by beta_reduce; rw [hx]) .rfl
   have hint := hψ.integrable one_le_two
   have hsymm (σ : Equiv.Perm (Fin 2)) (w : Fin 2 → X) :
       ⟪ψ ((w ∘ σ) 0), ψ ((w ∘ σ) 1)⟫_ℝ = ⟪ψ (w 0), ψ (w 1)⟫_ℝ := by

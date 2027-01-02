@@ -201,7 +201,8 @@ finite measure. -/
 theorem integrable_kolmogorovFeature_exp_neg_mul_sq_norm [OpensMeasurableSpace E]
     (hc : 0 ≤ c) (μ : Measure E) [IsFiniteMeasure μ] :
     Integrable (posSemidef_exp_neg_mul_sq_norm (V := E) hc).kolmogorovFeature μ :=
-  Matrix.PosSemidef.integrable_kolmogorovFeature_of_le _ (by fun_prop) (C := 1) (by simp) μ
+  Matrix.PosSemidef.integrable_kolmogorovFeature_of_le _ (by fun_prop) (C := 1)
+    (.of_forall fun _ ↦ by simp)
 
 /-- For `c > 0`, the Gaussian kernel `exp (-c ‖x - y‖²)` has an injective mean embedding on
 finite Borel measures. -/

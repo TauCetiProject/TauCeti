@@ -353,6 +353,7 @@ theorem _root_.MeasureTheory.Measure.inv_mul_pi_preimage_comp_embedding_le
   have h : c⁻¹ • OuterMeasure.map r (Measure.pi μ).toOuterMeasure ≤
       OuterMeasure.pi fun i ↦ (μ (e i)).toOuterMeasure := by
     refine OuterMeasure.le_pi.2 fun t _ ↦ ?_
+    simp only [smul_apply, smul_eq_mul, OuterMeasure.map_apply, Measure.coe_toOuterMeasure]
     calc c⁻¹ * Measure.pi μ (r ⁻¹' univ.pi t)
         ≤ c⁻¹ * Measure.pi μ (univ.pi fun j ↦ eval j '' (r ⁻¹' univ.pi t)) := by
           gcongr
@@ -369,7 +370,8 @@ theorem _root_.MeasureTheory.Measure.inv_mul_pi_preimage_comp_embedding_le
           rw [← mul_assoc]
           exact mul_le_of_le_one_left' (ENNReal.inv_mul_le_one c)
   calc c⁻¹ * Measure.pi μ (r ⁻¹' A)
-      = (c⁻¹ • OuterMeasure.map r (Measure.pi μ).toOuterMeasure) A := rfl
+      = (c⁻¹ • OuterMeasure.map r (Measure.pi μ).toOuterMeasure) A := by
+          simp only [smul_apply, smul_eq_mul, OuterMeasure.map_apply, Measure.coe_toOuterMeasure]
     _ ≤ OuterMeasure.pi (fun i ↦ (μ (e i)).toOuterMeasure) A := h A
     _ ≤ Measure.pi (fun i => μ (e i)) A := le_toMeasure_apply _ _ _
 
@@ -1321,29 +1323,27 @@ theorem quasiMeasurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [F
     QuasiMeasurePreserving (fun x : ∀ j, α j ↦ fun i ↦ x (e i))
       (Measure.pi μ) (Measure.pi fun i ↦ μ (e i)) := by
   classical
-  -- Exhaust the space by boxes whose retained sides are full and whose discarded sides have
-  -- finite measure.
-  have hs (j : κ) : ∃ s : ℕ → Set (α j), Monotone s ∧ (∀ n, MeasurableSet (s n)) ∧
-      ⋃ n, s n = univ ∧ (j ∈ range e → ∀ n, s n = univ) ∧ (j ∉ range e → ∀ n, μ j (s n) ≠ ∞) := by
+  let C (j : κ) := {s : Set (α j) | MeasurableSet s ∧
+    (j ∈ range e → s = univ) ∧ (j ∉ range e → μ j s ≠ ∞)}
+  have hs (j : κ) : IsCountablySpanning (C j) := by
     by_cases hj : j ∈ range e
-    · exact ⟨fun _ ↦ univ, monotone_const, fun _ ↦ .univ, iUnion_const _, fun _ _ ↦ rfl,
-        fun h ↦ (h hj).elim⟩
+    · exact ⟨fun _ ↦ univ, fun _ ↦ ⟨.univ, fun _ ↦ rfl, fun h ↦ (h hj).elim⟩, iUnion_const _⟩
     · have : SigmaFinite (μ j) := hσ ⟨j, hj⟩
-      exact ⟨spanningSets (μ j), monotone_spanningSets _, measurableSet_spanningSets _,
-        iUnion_spanningSets _, fun h ↦ (hj h).elim,
-        fun _ n ↦ (measure_spanningSets_lt_top _ n).ne⟩
-  choose s hmono hmeas hU hret hfin using hs
+      exact ⟨spanningSets (μ j), fun n ↦ ⟨measurableSet_spanningSets _ _, fun h ↦ (hj h).elim,
+        fun _ ↦ (measure_spanningSets_lt_top _ n).ne⟩, iUnion_spanningSets _⟩
   have hr : Measurable fun x : ∀ j, α j ↦ fun i ↦ x (e i) := by fun_prop
   refine ⟨hr.aemeasurable, .mk fun A hA h0 ↦ ?_⟩
-  rw [map_apply hr hA, ← inter_univ (_ ⁻¹' A), ← Set.pi_univ univ, ← funext hU,
-    ← iUnion_univ_pi_of_monotone hmono, inter_iUnion, measure_iUnion_null_iff]
-  intro n
-  rw [← restrict_apply (hr hA), restrict_pi_pi_of_measurableSet μ fun j ↦ hmeas j n]
-  have h := inv_mul_pi_preimage_comp_embedding_le (fun j ↦ (μ j).restrict (s j n)) e A
-  simp only [hret _ (mem_range_self _), restrict_univ, h0, nonpos_iff_eq_zero, mul_eq_zero,
-    ENNReal.inv_eq_zero] at h
-  refine h.resolve_left (ENNReal.prod_ne_top fun j _ ↦ ?_)
-  simpa using hfin j j.property n
+  rw [map_apply hr hA]
+  apply (IsCountablySpanning.pi hs).null_of_forall_restrict_null
+  · rintro _ ⟨s, h, rfl⟩
+    exact MeasurableSet.pi countable_univ fun j hj ↦ (h j hj).1
+  rintro _ ⟨s, h, rfl⟩
+  rw [restrict_pi_pi_of_measurableSet μ fun j ↦ (h j (mem_univ j)).1]
+  have hret (i : ι) : s (e i) = univ := (h _ (mem_univ _)).2.1 (mem_range_self i)
+  have hle := inv_mul_pi_preimage_comp_embedding_le (fun j ↦ (μ j).restrict (s j)) e A
+  simp only [hret, restrict_univ, h0, nonpos_iff_eq_zero, mul_eq_zero, ENNReal.inv_eq_zero] at hle
+  refine hle.resolve_left (ENNReal.prod_ne_top fun j _ ↦ ?_)
+  simpa using (h j (mem_univ _)).2.2 j.property
 
 /-- **Fibres over a set of coordinates.** The measure of a set under a finite product measure is
 the integral, over the coordinates outside `p`, of the product measures of its fibres over the

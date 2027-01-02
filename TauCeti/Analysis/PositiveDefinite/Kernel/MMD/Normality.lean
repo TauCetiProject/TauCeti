@@ -28,8 +28,8 @@ statistic is then of order `1 / n`, and its limit law on that scale is not treat
 ## Main results
 
 * `Matrix.PosSemidef.tendstoInDistribution_mmdU_alternative`: the limit law for square integrable
-  `Φ`, in particular for a continuous kernel on a second countable space that is bounded on the
-  diagonal.
+  `Φ`, in particular for a continuous kernel with bounded diagonal on a second-countable
+  space with measurable open sets.
 
 ## References
 
