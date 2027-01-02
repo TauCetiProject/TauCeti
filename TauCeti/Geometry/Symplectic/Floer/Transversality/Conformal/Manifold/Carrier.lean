@@ -103,7 +103,7 @@ variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [NormedSpa
 omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector fields of the slices of a function supported in `C` vanish at the
 parameters off the projection of `C`. -/
-theorem hamiltonianVectorField_comp_eq_zero (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) {z : ℝ × ℝ}
+theorem hamiltonianVectorField_comp_eq_zero_of_notMem (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) {z : ℝ × ℝ}
     (hz : z ∉ Prod.fst '' (C : Set ((ℝ × ℝ) × V))) (x : M) :
     ω.hamiltonianVectorField (fun x ↦ h (z, e x)) x = 0 :=
   hamiltonianVectorField_eq_zero_of_eventuallyEq (c := 0) <| .of_forall fun _ ↦
@@ -207,7 +207,8 @@ theorem IsNondegenerate.exists_continuousLinearMap_hamiltonianVariation
     rw [ContinuousMap.extendZero_of_mem _ hz, ω.hamiltonianVectorField_comp_eq_sum b
       hs.differentiableAt (he.mdifferentiable (by simp) _), hs.fderiv, map_sum]
     simp [c, hX, hD, map_smul]
-  · rw [ContinuousMap.extendZero_of_notMem _ hz, hamiltonianVectorField_comp_eq_zero h hz, map_zero]
+  · rw [ContinuousMap.extendZero_of_notMem _ hz, hamiltonianVectorField_comp_eq_zero_of_notMem h hz,
+      map_zero]
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] hω hΨ in
 /-- **The carrier sees the cokernel.** Let `R` be a closed subspace of `Lᵖ(U, ρ ds dt; F)` of finite
@@ -329,7 +330,7 @@ private theorem exists_variation [I.Boundaryless] (hρ : HasBoundedGeometry U ρ
     hρ.isWeight (C.isCompact.image continuous_fst) (image_subset_iff.2 fun _ h ↦ (hCU h).1)
     (continuousValue (V := F) p hρ) (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hm)
     (hω.contDiffOn_inverse_hamiltonianVectorField_supportedInCarrierMap hUo hΦ hi he.contMDiff).neg
-    fun h z hz y _ ↦ by rw [hamiltonianVectorField_comp_eq_zero _ hz, map_zero, neg_zero]
+    fun h z hz y _ ↦ by rw [hamiltonianVectorField_comp_eq_zero_of_notMem _ hz, map_zero, neg_zero]
   have hN0 (h) := hN 0 h (by simpa using hr)
   refine ⟨N, (hN0 0).1, ?_, ?_, fun ξ h hξ ↦ (hN ξ h hξ).2⟩
   · filter_upwards [eventually_norm_continuousValue_lt hρ hr] with ξ hξ

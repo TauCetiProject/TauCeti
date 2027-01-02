@@ -99,7 +99,7 @@ private theorem isUniformlyC1On_perturbation (h : SupportedInCarrier ((ℝ × �
   refine .smul_of_contDiffOn hρ.isOpen (C.isCompact.image continuous_fst)
     (image_subset_iff.2 fun _ h ↦ (hCU h).1) hr'
     (hρ.continuousOn.sqrt.inv₀ fun z hz ↦ (Real.sqrt_pos.2 (hρ.pos z hz)).ne') ?_
-    fun z hz y _ ↦ by rw [hamiltonianVectorField_comp_eq_zero _ hz, map_zero, neg_zero]
+    fun z hz y _ ↦ by rw [hamiltonianVectorField_comp_eq_zero_of_notMem _ hz, map_zero, neg_zero]
   exact ((hσ.contDiffOn_inverse_hamiltonianVectorField_supportedInCarrierMap (m := 1) (C := C)
     hρ.isOpen (hΦ.of_le (by simp)) hi he).neg.comp (f := fun q : (ℝ × ℝ) × F ↦ ((h, q.1), q.2))
       (by fun_prop) fun q hq ↦ ⟨⟨mem_univ _, hq.1⟩, hq.2⟩)
@@ -139,8 +139,8 @@ private theorem eventually_norm_perturbation_le {ε : ℝ} (hε : 0 < ε) :
   by_cases hzQ : z ∈ Q
   · rw [indicator_of_mem hzQ]
     exact (hh (z, y) ⟨hzQ, ball_subset_closedBall hy⟩).le
-  · rw [indicator_of_notMem hzQ, hamiltonianVectorField_comp_eq_zero _ hzQ, map_zero, neg_zero,
-      smul_zero, norm_zero]
+  · rw [indicator_of_notMem hzQ, hamiltonianVectorField_comp_eq_zero_of_notMem _ hzQ, map_zero,
+      neg_zero, smul_zero, norm_zero]
 
 end Perturbation
 

@@ -20,6 +20,10 @@ So a positive continuous function of the values of `g` is bounded above and boun
 on `S`, although `S` is not compact. The estimates along the cylindrical ends are uniform for this
 reason, for instance the bounds of a frame along a map of the pair of pants with asymptotic frames.
 
+If `g` tends to one and the same limit along all ends, then it tends to this limit at infinity in
+`S`, in the sense of the filter of complements of compact sets
+(`TauCeti.Floer.tendsto_cocompact_of_tendsto_positiveEndChart`).
+
 ## References
 
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, thesis, ETH Zürich
@@ -95,5 +99,31 @@ theorem isCompact_image_union_iUnion_image_of_tendsto_positiveEndChart {X : Type
     refine ⟨R q t, Or.inr (mem_iUnion.2 ⟨q, mem_image_of_mem _ ht⟩),
       ((h q t ht).comp hlim).congr' ?_⟩
     exact (hband 0).mono fun z hz ↦ congrArg g hz.2
+
+/-- **A map with the same limit along all ends has this limit at infinity.** If `g` tends to `l` in
+the positive end chart of every end, as `s → ∞` and the angular coordinate tends to `t ∈ [0, 1]`,
+then `g` tends to `l` along the complements of the compact subsets of the pair of pants. -/
+theorem tendsto_cocompact_of_tendsto_positiveEndChart {X : Type*} {g : ℝ × ℝ → X} {l : Filter X}
+    (h : ∀ q, ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (g ∘ positiveEndChart q) (atTop ×ˢ 𝓝 t) l) :
+    Tendsto (fun z : thricePuncturedSphereReal ↦ g z) (cocompact thricePuncturedSphereReal) l := by
+  intro A hA
+  have hq (q : Puncture) :
+      ∃ T, ∀ s > T, ∀ t ∈ Icc (0 : ℝ) 1, g (positiveEndChart q (s, t)) ∈ A := by
+    have h' : ∀ᶠ y in atTop ×ˢ 𝓝ˢ (Icc (0 : ℝ) 1), g (positiveEndChart q y) ∈ A :=
+      isCompact_Icc.mem_prod_nhdsSet_of_forall fun t ht ↦ h q t ht hA
+    obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 h'
+    obtain ⟨T, hT⟩ := eventually_atTop.1 hP
+    exact ⟨T, fun s hs t ht ↦ hPQ (hT s hs.le) (subset_of_mem_nhdsSet hQ ht)⟩
+  choose T hT using hq
+  obtain ⟨R, hR⟩ := (finite_range T).bddAbove
+  refine mem_map.2 (mem_of_superset (IsCompact.compl_mem_cocompact
+    (Topology.IsInducing.subtypeVal.isCompact_preimage_iff
+      ((preimage_truncation_subset_thricePuncturedSphereReal R).trans_eq Subtype.range_coe.symm)
+      |>.2 (isCompact_preimage_truncation R))) fun z hz ↦ ?_)
+  obtain h | h := subset_preimage_truncation_union_iUnion_image_positiveEndChart R z.property
+  · exact absurd h hz
+  · obtain ⟨q, ⟨s, t⟩, ⟨hs, ht⟩, hst⟩ := mem_iUnion.1 h
+    have h := hT q s ((hR (mem_range_self q)).trans_lt hs) t (Ico_subset_Icc_self ht)
+    rwa [hst] at h
 
 end TauCeti.Floer

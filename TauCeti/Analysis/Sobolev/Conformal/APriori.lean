@@ -162,13 +162,14 @@ private theorem eLpNorm_cutoffCoeff_orthonormalJet_le (hρ : IsWeight U ρ) (hτ
   suffices hD : ‖jetOperator p μ M x‖ₑ ≤
       ENNReal.ofReal ((η + C) * |R|) * eLpNorm d p μ + eLpNorm g p μ +
         ENNReal.ofReal η * eLpNorm h p μ by
-    have h₂ := ENNReal.le_two_mul_of_le_add_mul_of_le_mul_add (c := 1)
-      hh.eLpNorm_ne_top (hxh.symm.trans_le ((hK x).trans
-        ((mul_add _ _ _).trans_le ((add_comm _ _).trans_le (add_le_add_left
-          (mul_le_mul_right hL _) _))))) (hD.trans_eq (one_mul _).symm)
-      (by rwa [mul_one])
-    rwa [mul_one] at h₂
-  rw [Lp.eNorm_def, add_comm, ← add_assoc]
+    have hx : eLpNorm h p μ ≤ K * eLpNorm ξ p (μ.restrict L) + K * ‖jetOperator p μ M x‖ₑ := by
+      calc eLpNorm h p μ = ‖x‖ₑ := hxh.symm
+        _ ≤ K * (‖jetOperator p μ M x‖ₑ + ‖restrictValue V U ρ p L x‖ₑ) := hK x
+        _ = K * ‖restrictValue V U ρ p L x‖ₑ + K * ‖jetOperator p μ M x‖ₑ := by ring
+        _ ≤ K * eLpNorm ξ p (μ.restrict L) + K * ‖jetOperator p μ M x‖ₑ := by gcongr
+    simpa only [mul_one] using ENNReal.le_two_mul_of_le_add_mul_of_le_mul_add (c := 1)
+      hh.eLpNorm_ne_top hx (by rwa [one_mul]) (by rwa [mul_one])
+  rw [Lp.eNorm_def]
   calc _ ≤ eLpNorm (fun z ↦ η * ‖h z‖ + (η + C) * |R| * d z + |g z|) p μ := by
         refine eLpNorm_mono_ae_real (Lp.aestronglyMeasurable _) ?_
         filter_upwards [coeFn_jetOperator hM (x : Lp (V × V × V) p μ), hh.coeFn_toLp, hC,
@@ -180,12 +181,15 @@ private theorem eLpNorm_cutoffCoeff_orthonormalJet_le (hρ : IsWeight U ρ) (hτ
           eLpNorm g p μ :=
         (eLpNorm_add_le Fact.out).trans
           (add_le_add (eLpNorm_add_le Fact.out) hg)
-    _ ≤ _ := by
+    _ ≤ ENNReal.ofReal η * eLpNorm h p μ + ENNReal.ofReal ((η + C) * |R|) * eLpNorm d p μ +
+          eLpNorm g p μ := by
         gcongr
         · exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hh.aestronglyMeasurable.norm.const_mul η)
             (.of_forall fun z ↦ by rw [norm_mul, norm_norm, Real.norm_of_nonneg hη]) p
         · exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul (hdm.const_mul _) (.of_forall fun z ↦ by
             rw [norm_mul, Real.norm_of_nonneg (by positivity)]) p
+    _ = ENNReal.ofReal ((η + C) * |R|) * eLpNorm d p μ + eLpNorm g p μ +
+          ENNReal.ofReal η * eLpNorm h p μ := by ring
 
 /-- **An estimate on `W^{1,p}_0` holds for bounded approximate solutions.** Let `U` have a height
 function for the metric `ρ (ds² + dt²)`, let `1 < p < ∞`, and let `M` be a bounded field of

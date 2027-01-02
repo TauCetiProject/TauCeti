@@ -86,54 +86,11 @@ noncomputable section
 open Bundle Complex CovariantDerivative Filter Function MeasureTheory Metric Module Set
   TopologicalSpace AlgebraicTopology HomotopyGroup TauCeti.ConformalSobolev TauCeti.Floer
   TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
-open scoped Distributions ENNReal Manifold Topology ZeroAtInfty
+open scoped Distributions ENNReal Manifold Topology
 
 namespace TauCeti.SmoothTwoForm
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-section ZeroAtInfty
-
-variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I (⊤ : ℕ∞) M] {σ : SmoothTwoForm I M} {K K' : ℂ → M → ℂ →L[ℝ] ℝ}
-  {J J' : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
-  {x : Puncture → ℝ → M} {u v : ℝ × ℝ → M}
-
-/-- Two Floer pairs of pants with the same asymptotic orbits, possibly for different data, are
-close near the punctures: in a normed space their difference vanishes at infinity. -/
-private theorem IsFloerPairOfPants.exists_zeroAtInfty_eq_sub {V : Type*} [NormedAddCommGroup V]
-    (hu : IsFloerPairOfPants σ K J x u) (hv : IsFloerPairOfPants σ K' J' x v) {e : M → V}
-    (he : Continuous e) :
-    ∃ f : C₀(thricePuncturedSphereReal, V), ∀ z, f z = e (v z) - e (u z) := by
-  refine ⟨⟨⟨fun z ↦ e (v z) - e (u z), ?_⟩, ?_⟩, fun _ ↦ rfl⟩
-  · exact (he.comp (continuousOn_iff_continuous_domRestrict.1 hv.contMDiffOn_one.continuousOn)).sub
-      (he.comp (continuousOn_iff_continuous_domRestrict.1 hu.contMDiffOn_one.continuousOn))
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  have hq (q : Puncture) : ∃ T, ∀ s > T, ∀ t ∈ Icc (0 : ℝ) 1,
-      dist (e (v (positiveEndChart q (s, t))) - e (u (positiveEndChart q (s, t)))) 0 < ε := by
-    have h : ∀ᶠ y in atTop ×ˢ 𝓝ˢ (Icc (0 : ℝ) 1),
-        dist (e (v (positiveEndChart q y)) - e (u (positiveEndChart q y))) 0 < ε :=
-      isCompact_Icc.mem_prod_nhdsSet_of_forall fun t _ ↦ by
-        have h := ((he.tendsto _).comp (hv.tendsto q t)).sub ((he.tendsto _).comp (hu.tendsto q t))
-        rw [sub_self] at h
-        exact h (ball_mem_nhds 0 hε)
-    obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 h
-    obtain ⟨T, hT⟩ := eventually_atTop.1 hP
-    exact ⟨T, fun s hs t ht ↦ hPQ (hT s hs.le) (subset_of_mem_nhdsSet hQ ht)⟩
-  choose T hT using hq
-  obtain ⟨R, hR⟩ := (finite_range T).bddAbove
-  refine mem_of_superset (IsCompact.compl_mem_cocompact
-    (Topology.IsInducing.subtypeVal.isCompact_preimage_iff
-      ((preimage_truncation_subset_thricePuncturedSphereReal R).trans_eq Subtype.range_coe.symm)
-      |>.2 (isCompact_preimage_truncation R))) fun z hz ↦ ?_
-  obtain h | h := subset_preimage_truncation_union_iUnion_image_positiveEndChart R z.property
-  · exact absurd h hz
-  · obtain ⟨q, ⟨s, t⟩, ⟨hs, ht⟩, hst⟩ := mem_iUnion.1 h
-    have h := hT q s ((hR (mem_range_self q)).trans_lt hs) t (Ico_subset_Icc_self ht)
-    rwa [hst] at h
-
-end ZeroAtInfty
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]

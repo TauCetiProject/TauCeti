@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
+public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Closed
@@ -18,6 +19,7 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Compact
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Contractible
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.WeaklyExact
 import TauCeti.Geometry.Symplectic.Floer.Tameness
@@ -79,6 +81,9 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsFloerPairOfPants.congr` and `mem_floerPairOfPantsSpace_iff_of_forall_apply_eq`: only the values
   on `S` matter, so membership in the moduli space can be tested on any extension of the map.
+* `IsFloerPairOfPants.exists_zeroAtInfty_eq_sub`: the difference of two Floer pairs of pants with
+  the same asymptotic loops, read through a continuous map to a topological group, vanishes at
+  infinity.
 * `IsFloerPairOfPants.mem_periodicSolutions`, `IsFloerPairOfPants.tendsto_tangentBundle_mfderiv`
   and `IsFloerPairOfPants.tendsto_curveVelocity_fst`: the asymptotic loops are orbits, and the
   convergence to them holds in `C¹`, in every closed manifold.
@@ -112,7 +117,7 @@ public section
 
 open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
   TopologicalSpace
-open scoped Manifold
+open scoped Manifold ZeroAtInfty
 
 namespace TauCeti.SmoothTwoForm
 
@@ -172,6 +177,24 @@ theorem IsFloerPairOfPants.congr (hu : IsFloerPairOfPants ω K J x u)
 theorem IsFloerPairOfPants.tendsto_apply (hu : IsFloerPairOfPants ω K J x u) (q : Puncture)
     (t : ℝ) : Tendsto (fun s ↦ u (positiveEndChart q (s, t))) atTop (𝓝 (x q t)) :=
   (hu.tendsto q t).comp (tendsto_id.prodMk tendsto_const_nhds)
+
+/-- Two Floer pairs of pants with the same asymptotic loops, possibly for different data, are close
+near the punctures: read through a continuous map `e` to a topological group, for instance an
+embedding in a vector space, their difference is a continuous function on `S` vanishing at
+infinity. -/
+theorem IsFloerPairOfPants.exists_zeroAtInfty_eq_sub {K' : ℂ → M → ℂ →L[ℝ] ℝ}
+    {J' : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {V : Type*}
+    [TopologicalSpace V] [AddGroup V] [ContinuousSub V] (hu : IsFloerPairOfPants ω K J x u)
+    (hu' : IsFloerPairOfPants ω K' J' x u') {e : M → V} (he : Continuous e) :
+    ∃ f : C₀(thricePuncturedSphereReal, V), ∀ z, f z = e (u' z) - e (u z) :=
+  ⟨⟨⟨fun z ↦ e (u' z) - e (u z),
+      (he.comp hu'.contMDiffOn_one.continuousOn.domRestrict).sub
+        (he.comp hu.contMDiffOn_one.continuousOn.domRestrict)⟩,
+    tendsto_cocompact_of_tendsto_positiveEndChart (g := fun z ↦ e (u' z) - e (u z)) fun q t _ ↦ by
+      have h := ((he.tendsto _).comp (hu'.tendsto q t)).sub ((he.tendsto _).comp (hu.tendsto q t))
+      rw [sub_self] at h
+      exact h⟩,
+    fun _ ↦ rfl⟩
 
 /-- The **moduli space of Floer pairs of pants** with asymptotic loops `x_q`: the set of continuous
 maps `S → M` which are Floer pairs of pants, with the compact-open topology of `C(S, M)`. The pair
