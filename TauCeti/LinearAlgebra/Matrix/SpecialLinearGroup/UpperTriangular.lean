@@ -18,6 +18,7 @@ upper-unitriangular matrices. Every element factors uniquely as a kernel element
 a fixed point. Naturality in the coefficient ring lets this projection be represented by a
 morphism of affine group schemes.
 
+Upper-unitriangular matrices have determinant one, so they all come from the special linear group.
 In terms of subgroups of `SL_n(A)`, the upper-triangular subgroup is the product of the
 upper-unitriangular subgroup and the diagonal torus, which meet trivially.
 
@@ -37,6 +38,14 @@ namespace TauCeti.SpecialLinear.UpperTriangular
 open Matrix
 
 variable {m : Type*} [Fintype m] [LinearOrder m] {A : Type*} [CommRing A]
+
+/-- Upper-unitriangular matrices have determinant one, so they lie in the image of the special
+linear group. -/
+theorem upperUnitriangularGroup_le_range_toGL :
+    upperUnitriangularGroup m A ≤ (SpecialLinearGroup.toGL : SpecialLinearGroup m A →* _).range :=
+  fun u hu ↦ by
+    rw [SpecialLinearGroup.range_toGL_eq_ker_det, MonoidHom.mem_ker]
+    exact UpperUnitriangularGroup.det_coe ⟨u, hu⟩
 
 /-- The diagonal Levi projection of the upper-triangular special linear group. -/
 def diagonalProjection :

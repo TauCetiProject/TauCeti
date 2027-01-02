@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Algebra.Group.Subgroup.Restrict
 import TauCeti.GroupTheory.Abelianization.Basic
 
 /-!
@@ -18,6 +19,10 @@ the kernel of the quotient homomorphism. The construction uses
 `ContinuousMonoidHom.quotientLift` on the kernel quotient and Mathlib's
 `QuotientGroup.quotientKerEquivOfSurjective` to identify that quotient with the target. The
 quotient-map hypothesis ensures that the descended homomorphism is continuous.
+
+If a homomorphism `φ` of topological groups induces the topology of its source, for instance if `φ`
+is an embedding, it restricts to a quotient map from the preimage of a subgroup `U` contained in its
+range onto `U`. Every continuous homomorphism from this preimage to a `T₀` monoid descends to `U`.
 
 ## Main results
 
@@ -36,6 +41,11 @@ quotient-map hypothesis ensures that the descended homomorphism is continuous.
   subgroup lies in the kernel of every homomorphism to a commutative monoid with closed kernel. For
   continuous homomorphisms to a commutative `T1` monoid this is
   `ContinuousMonoidHom.topologicalClosure_commutator_le_ker`.
+* `ContinuousMonoidHom.subgroupComap_surjective_iff`: `φ` restricts to a surjection from the
+  preimage of a subgroup `U` onto `U` exactly when its range contains `U`.
+* `ContinuousMonoidHom.exists_eq_comp_subgroupComap`: continuous homomorphisms to a `T₀`
+  monoid on the preimage of `U`, under a topology-inducing `φ` whose range contains `U`, descend
+  to `U`.
 -/
 
 public section
@@ -138,6 +148,29 @@ theorem homEquivOfIsQuotientMap_symm_apply (p : G →ₜ* Q) (hp : IsQuotientMap
   rw [(homEquivOfIsQuotientMap p hp).apply_symm_apply]
   apply Subtype.ext
   rw [homEquivOfIsQuotientMap_apply_coe, liftOfIsQuotientMap_comp]
+
+/-- A continuous homomorphism restricts to a surjection from the preimage of a subgroup `U` onto `U`
+exactly when its range contains `U`. -/
+theorem subgroupComap_surjective_iff {φ : G →ₜ* Q} {U : Subgroup Q} :
+    Function.Surjective (φ.subgroupComap U) ↔ U ≤ (φ : G →* Q).range := by
+  rw [← MonoidHom.subgroupComap_surjective_iff, ← coe_subgroupComap, MonoidHom.coe_ofClass]
+
+/-- If `φ` induces the topology of its source and its range contains the subgroup `U`, every
+continuous homomorphism from `φ⁻¹(U)` to a `T₀` monoid comes from one on `U`. -/
+theorem exists_eq_comp_subgroupComap [T0Space H] {φ : G →ₜ* Q} (hφ : IsInducing φ) {U : Subgroup Q}
+    (hU : U ≤ (φ : G →* Q).range) (f : U.comap (φ : G →* Q) →ₜ* H) :
+    ∃ χ : U →ₜ* H, f = χ.comp (φ.subgroupComap U) := by
+  have hval : IsInducing (Subtype.val : U.comap (φ : G →* Q) → G) := .subtypeVal
+  have hind : IsInducing (φ.subgroupComap U) := IsInducing.subtypeVal.of_comp_iff.1 <| by
+    simpa only [Function.comp_def, subgroupComap_apply_coe] using hφ.comp hval
+  -- an element of the kernel is inseparable from `1`, and so is its image under `f`
+  have hker : (φ.subgroupComap U : U.comap (φ : G →* Q) →* U).ker ≤ (f : _ →* H).ker := by
+    intro x hx
+    rw [MonoidHom.mem_ker, MonoidHom.coe_ofClass] at hx ⊢
+    rw [← map_one f]
+    exact ((hind.inseparable_iff.1 (by rw [hx, map_one])).map f.continuous_toFun).eq
+  exact ⟨_, (liftOfIsQuotientMap_comp _ (hind.isQuotientMap_of_surjective
+    (subgroupComap_surjective_iff.2 hU)) f hker).symm⟩
 
 section Commutator
 

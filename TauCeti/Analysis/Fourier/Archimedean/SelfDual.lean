@@ -129,6 +129,16 @@ theorem complexTraceChar_apply (z : ℂ) : complexTraceChar z = 𝐞 (2 * z.re) 
   rw [complexTraceChar, AddChar.compAddMonoidHom_apply, LinearMap.toAddMonoidHom_coe,
     Algebra.trace_complex_apply]
 
+@[fun_prop]
+theorem continuous_complexTraceChar : Continuous complexTraceChar := by
+  simp only [funext complexTraceChar_apply]
+  fun_prop
+
+theorem complexTraceChar_ne_one : complexTraceChar ≠ 1 := by
+  obtain ⟨t, ht⟩ := DFunLike.ne_iff.1 Real.fourierChar_ne_one
+  refine fun h ↦ ht ?_
+  simpa [mul_div_cancel₀] using DFunLike.congr_fun h ((t / 2 : ℝ) : ℂ)
+
 /-- `2 Re (z w)` is the real inner product of `z` with `2 conj w`. -/
 private theorem two_mul_re_mul (z w : ℂ) : 2 * (z * w).re = ⟪z, (2 : ℝ) • conj w⟫ := by
   rw [Complex.inner, Complex.real_smul]
