@@ -85,18 +85,6 @@ end Representation
 
 namespace TauCeti
 
-/-- If `G` has arbitrarily small compact open subgroups of pro-order invertible in `k`, then a Haar
-measure on `G ⧸ Z` is determined by its extension to `G` for a suitable Haar measure on `Z`. -/
-private theorem exists_injective_extension {k G : Type*} [CommSemiring k] [Group G]
-    [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G] {Z : Subgroup G} [Z.Normal]
-    [hZ : IsClosed (Z : Set G)] (hG : HasCofinalUnitProOrder k G) :
-    ∃ ν : HaarMeasureWithValues k Z, Injective (extension ν) := by
-  have := hG.nonarchimedeanGroup
-  obtain ⟨K, hK, hKk, -⟩ :=
-    (hG.comap (f := Z.subtype) hZ.isClosedEmbedding_subtypeVal).exists_openSubgroup_subset
-      Filter.univ_mem
-  exact (exists_bijective_extension hK hKk).imp fun _ hν ↦ hν.injective
-
 section LinearIndependent
 
 variable {k G : Type*} [Field k] [IsAlgClosed k] [Group G] [TopologicalSpace G]
@@ -123,10 +111,10 @@ theorem linearIndependent_traceDistributionMod_flip (hω : ∀ i (z : Z) v, ρ i
     have := IsIrreducible.nontrivial (ρ := ρ i) inferInstance
     have hωs : IsSmoothCharacter ω :=
       isSmoothCharacter_of_forall_apply_eq_smul (ρ := (ρ i).comp Z.subtype) (hω i)
-    obtain ⟨ν, hν⟩ := exists_injective_extension (Z := Z) hG
+    obtain ⟨ν, hν⟩ := exists_bijective_extension_of_hasCofinalUnitProOrder (H := Z) hG
     refine LinearIndependent.of_comp (LinearMap.lcomp k k (averageMod hωs.inv ν)) ?_
     convert linearIndependent_traceDistribution_flip hG hρ
-      ((map_ne_zero_iff _ hν).2 hμ) using 2 with j
+      ((map_ne_zero_iff _ hν.injective).2 hμ) using 2 with j
     ext f
     exact (ρ j).traceDistributionMod_averageMod (hω j) hG hωs f ν μ
 
@@ -156,9 +144,9 @@ theorem nonempty_equiv_of_traceDistributionMod_eq (hG : HasCofinalUnitProOrder k
   have := IsIrreducible.nontrivial (ρ := ρ) inferInstance
   have hω : IsSmoothCharacter ω :=
     isSmoothCharacter_of_forall_apply_eq_smul (ρ := ρ.comp Z.subtype) hρ
-  obtain ⟨ν, hν⟩ := exists_injective_extension (Z := Z) hG
+  obtain ⟨ν, hν⟩ := exists_bijective_extension_of_hasCofinalUnitProOrder (H := Z) hG
   refine nonempty_equiv_of_traceDistribution_eq hG
-    ((map_ne_zero_iff _ hν).2 hμ) fun f ↦ ?_
+    ((map_ne_zero_iff _ hν.injective).2 hμ) fun f ↦ ?_
   rw [← ρ.traceDistributionMod_averageMod hρ hG hω, h, σ.traceDistributionMod_averageMod hσ hG hω]
 
 end Determine

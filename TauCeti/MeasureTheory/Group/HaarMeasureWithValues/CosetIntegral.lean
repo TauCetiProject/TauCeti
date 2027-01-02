@@ -65,7 +65,9 @@ cosets of `H`, so every Haar measure on `G` comes from a Haar measure on `G ⧸ 
   `G ⧸ H` is determined by the measure on `G`, and every Haar measure on `G` arises.
 * `TauCeti.HaarMeasureWithValues.exists_bijective_extension`: if `G` is nonarchimedean and `H` has a
   compact open subgroup of pro-order invertible in `A`, there is a `ν` for which the Haar measures
-  on `G ⧸ H` and on `G` correspond.
+  on `G ⧸ H` and on `G` correspond. By
+  `TauCeti.HaarMeasureWithValues.exists_bijective_extension_of_hasCofinalUnitProOrder` this holds if
+  `G` has arbitrarily small compact open subgroups of pro-order invertible in `A`.
 
 ## References
 
@@ -217,22 +219,12 @@ section Extension
 
 variable [H.Normal]
 
-omit [T2Space G] hH in
-/-- Left translation by `x : G` of test functions on `G ⧸ H` is left translation by the coset of
-`x`. -/
-private theorem compactlySupportedRep_quotient (x : G) (F : compactlySupported A (G ⧸ H) M) :
-    compactlySupportedRep A G (G ⧸ H) M x F =
-      compactlySupportedRep A (G ⧸ H) (G ⧸ H) M (x : G ⧸ H) F := by
-  ext q
-  induction q using QuotientGroup.induction_on
-  simp
-
 /-- The iterated integral over `H` and `G ⧸ H` is invariant under left translation by `G`. -/
 private theorem integral_cosetIntegral_compactlySupportedRep (ν : HaarMeasureWithValues A H)
     (μ : HaarMeasureWithValues A (G ⧸ H)) (x : G) (f : compactlySupported A G M) :
     μ.integral (cosetIntegral M ν (compactlySupportedRep A G G M x f)) =
       μ.integral (cosetIntegral M ν f) := by
-  rw [cosetIntegral_compactlySupportedRep, compactlySupportedRep_quotient,
+  rw [cosetIntegral_compactlySupportedRep, ← compactlySupportedRep_quotientGroup_mk,
     integral_compactlySupportedRep]
 
 /-- **The Haar measure of an extension.** Haar measures `ν` on a closed normal subgroup `H` and `μ`
@@ -520,7 +512,7 @@ theorem extension_surjective (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀))) :
   refine ⟨ofInvariant L fun q F ↦ ?_, ((eq_extension_iff ν _).2 fun f ↦ ?_).symm⟩
   · induction q using QuotientGroup.induction_on with | H x =>
     obtain ⟨f, rfl⟩ := cosetIntegral_surjective h₀ F
-    rw [← compactlySupportedRep_quotient, ← cosetIntegral_compactlySupportedRep, hL, hL,
+    rw [compactlySupportedRep_quotientGroup_mk, ← cosetIntegral_compactlySupportedRep, hL, hL,
       integral_compactlySupportedRep]
   · rw [integral_ofInvariant, hL]
 
@@ -532,6 +524,19 @@ theorem exists_bijective_extension {K : OpenSubgroup H} (hK : IsCompact (K : Set
     ∃ ν : HaarMeasureWithValues A H, Bijective (extension ν) :=
   have h₀ : IsUnit (normalized A K hK hKA (K.toCompactOpens hK)) := by simp
   ⟨_, extension_injective h₀, extension_surjective h₀⟩
+
+/-- If `G` has arbitrarily small compact open subgroups of pro-order invertible in `A`, then there
+is a Haar measure `ν` on `H` for which `μ ↦ extension ν μ` is a bijection between the Haar measures
+on `G ⧸ H` and those on `G`. -/
+theorem exists_bijective_extension_of_hasCofinalUnitProOrder {A G : Type*} [CommSemiring A]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G] {H : Subgroup G}
+    [hH : IsClosed (H : Set G)] [H.Normal] (hG : HasCofinalUnitProOrder A G) :
+    ∃ ν : HaarMeasureWithValues A H, Bijective (extension ν) := by
+  have := hG.nonarchimedeanGroup
+  obtain ⟨K, hK, hKA, -⟩ :=
+    (hG.comap (f := H.subtype) hH.isClosedEmbedding_subtypeVal).exists_openSubgroup_subset
+      Filter.univ_mem
+  exact exists_bijective_extension hK hKA
 
 end Extension
 

@@ -46,6 +46,8 @@ For `X = G` acting on itself on the right, this gives the right regular represen
 * `TauCeti.support_compactlySupportedRep_apply`: translation by `g` moves the support by `g`.
 * `TauCeti.compactlySupportedRep_apply_compactOpenIndicator`: translating the indicator `1_K • m`
   by `g` gives `1_{gK} • m`.
+* `TauCeti.compactlySupportedRep_quotientGroup_mk`: on a quotient group `G ⧸ H`, translation by the
+  coset of `x : G` is translation by `x`.
 * `TauCeti.smulLocallyConstant_compactlySupportedRep`: multiplication by a smooth character `ψ`
   commutes with left translation by `g` up to the factor `ψ(g)`.
 * `TauCeti.compactlySupportedRep_conjAct`: on a group, conjugation of test functions is left
@@ -131,6 +133,16 @@ theorem compactlySupportedRep_apply_eq_one {g : G} (hg : ∀ x : X, g • x = x)
   have hg' (x : X) : g⁻¹ • x = x := by
     rw [inv_smul_eq_iff, hg]
   exact LinearMap.ext fun f ↦ Subtype.ext <| LocallyConstant.ext fun x ↦ by simp [hg']
+
+/-- On test functions on a quotient group `G ⧸ H`, translation by the coset of `x : G` is
+translation by `x`. -/
+theorem compactlySupportedRep_quotientGroup_mk [TopologicalSpace G] [SeparatelyContinuousMul G]
+    (H : Subgroup G) [H.Normal] (x : G) :
+    compactlySupportedRep R (G ⧸ H) (G ⧸ H) M (x : G ⧸ H) =
+      compactlySupportedRep R G (G ⧸ H) M x := by
+  ext f q
+  induction q using QuotientGroup.induction_on
+  simp
 
 /-- For a continuous action of a topological group, every test function is fixed by a
 neighbourhood of `1`: **the translation representation is smooth**. -/

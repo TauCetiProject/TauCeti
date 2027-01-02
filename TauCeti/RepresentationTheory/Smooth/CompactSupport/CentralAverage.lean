@@ -38,6 +38,8 @@ integral `TauCeti.twistedIntegral`, which is a map to a compactly induced repres
 * `TauCeti.HaarMeasureWithValues.averageMod_apply`: the value of `f^χ` as an integral over `Z`.
 * `TauCeti.HaarMeasureWithValues.averageMod_compactlySupportedRep`: averaging commutes with left
   translation by `G`.
+* `TauCeti.HaarMeasureWithValues.averageMod_compactlySupportedRightRep_apply`: for central `Z`,
+  averaging commutes with right translation by `G`.
 * `TauCeti.HaarMeasureWithValues.averageMod_smulLocallyConstant_apply`: the average of the product
   of `f` with a function that has a central character `θ`, with the twist by a smooth character of
   `G` and the projection formula as special cases.
@@ -129,19 +131,26 @@ theorem averageMod_compactlySupportedRep (x : G) (f : compactlySupported A G A) 
   ext g
   simp [averageMod_apply, cosetSlice_compactlySupportedRep]
 
+/-- **Averaging over a central subgroup commutes with right translation by `G`**: the average of
+`y ↦ f(y x)` at `g` is the average of `f` at `g x`. -/
+theorem averageMod_compactlySupportedRightRep_apply (hZG : Z ≤ Subgroup.center G) (x : G)
+    (f : compactlySupported A G A) (g : G) :
+    (averageMod hχ ν (compactlySupportedRightRep A G A x f) : LocallyConstant G A) g =
+      (averageMod hχ ν f : LocallyConstant G A) (g * x) := by
+  rw [averageMod_apply, averageMod_apply]
+  congr 2
+  ext z
+  simp [mul_assoc, Subgroup.mem_center_iff.1 (hZG z.property) x]
+
 /-- Translating a test function on the right by a central element `z ∈ Z` multiplies its average by
 `χ(z)`. -/
 theorem averageMod_compactlySupportedRightRep (hZG : Z ≤ Subgroup.center G) (z : Z)
     (f : compactlySupported A G A) :
     averageMod hχ ν (compactlySupportedRightRep A G A (z : G) f) =
       (χ z : A) • averageMod hχ ν f := by
-  have h : compactlySupportedRightRep A G A (z : G) f =
-      compactlySupportedRep A G G A (z : G)⁻¹ f := by
-    ext x
-    simp [Subgroup.mem_center_iff.1 (hZG z.property) x]
-  rw [h, averageMod_compactlySupportedRep]
-  ext x
-  simp [(compactlySupportedMod.hasCentralCharacter (averageMod hχ ν f)).apply_mul_left hZG]
+  ext g
+  rw [averageMod_compactlySupportedRightRep_apply hχ ν hZG, compactlySupportedMod.apply_mul]
+  simp
 
 /-- **Products with functions that have a central character.** If `F` has central character `θ` and
 `χ' = χ θ`, then the average against `χ'` of the product of a test function `f` with `F` is the
