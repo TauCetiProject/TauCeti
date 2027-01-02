@@ -64,7 +64,8 @@ Floer solutions, is determined by the solution and the Floer data alone.
 
 The nonlinear operator is written with partial curve velocities, so its definition does not
 depend on any choice of connection. Its value at `z` depends only on the germ of the map at `z`
-(`floerOperator_congr_of_eventuallyEq`). For a differentiable map, `floerOperator_eq` identifies it
+(`floerOperator_congr_of_eventuallyEq`), and it commutes with translations of the domain
+(`floerOperator_comp_add_right`). For a differentiable map, `floerOperator_eq` identifies it
 with the coordinate expression of the intrinsic perturbed derivative `du - X_K`.
 
 At the stationary cylinder `u(s, t) = φ_{s₀, t}(x)` over a trajectory of the time-dependent
@@ -169,6 +170,55 @@ theorem floerOperator_congr_of_eventuallyEq (ω : SmoothTwoForm I M)
   -- tangent spaces at `u z` and `u' z`, which is the cast.
   exact (key h.eq_of_nhds _ _).trans
     (congrArg₂ (F (u' z)) hs.curveVelocity_eq ht.curveVelocity_eq)
+
+/-- Whether the Floer operator vanishes at `z` depends only on the germ of the map at `z`. -/
+theorem floerOperator_eq_zero_iff_of_eventuallyEq (ω : SmoothTwoForm I M)
+    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
+    {u u' : ℝ × ℝ → M} {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] u') :
+    ω.floerOperator J Ks Kt u z = 0 ↔ ω.floerOperator J Ks Kt u' z = 0 := by
+  rw [← ω.floerOperator_congr_of_eventuallyEq J Ks Kt h, map_eq_zero_iff _
+    (tangentSpaceCast I (u z) (u' z)).injective]
+
+/-- The Floer operator commutes with translations of the domain: translating the map and the
+data by `v` translates the Floer operator by `v`. -/
+theorem floerOperator_comp_add_right (ω : SmoothTwoForm I M)
+    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
+    (u : ℝ × ℝ → M) (v z : ℝ × ℝ) :
+    ω.floerOperator (fun w ↦ J (w + v)) (fun w ↦ Ks (w + v)) (fun w ↦ Kt (w + v))
+        (fun w ↦ u (w + v)) z =
+      ω.floerOperator J Ks Kt u (z + v) := by
+  have hs := curveVelocity_comp_add_right I (fun s ↦ u (s, z.2 + v.2)) z.1 v.1
+  have ht := curveVelocity_comp_add_right I (fun t ↦ u (z.1 + v.1, t)) z.2 v.2
+  rw [floerOperator_def, floerOperator_def]
+  exact congrArg₂ (fun a b : TangentSpace I (u (z + v)) ↦
+    a - ω.hamiltonianVectorField (Ks (z + v)) (u (z + v)) + J (z + v) (u (z + v))
+      (b - ω.hamiltonianVectorField (Kt (z + v)) (u (z + v)))) hs ht
+
+/-- **The Floer operator of a cylindrical datum is translation invariant in `s`.** For endomorphisms
+`J_t` and Hamiltonians `H_t` that do not depend on `s`, the Floer operator of `(s, t) ↦ u(s + c, t)`
+at `z` is that of `u` at `z + (c, 0)`. -/
+theorem floerOperator_cylindrical_comp_add_right (ω : SmoothTwoForm I M)
+    (J : ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (H : ℝ → M → ℝ) (u : ℝ × ℝ → M)
+    (c : ℝ) (z : ℝ × ℝ) :
+    ω.floerOperator (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (c, 0))) z =
+      ω.floerOperator (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (z + (c, 0)) := by
+  simpa using ω.floerOperator_comp_add_right (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u
+    (c, 0) z
+
+/-- The Floer operator of a cylindrical datum, for a translate in the negative direction: that of
+`(s, t) ↦ u(s - c, t)` at `z` is that of `u` at `z - (c, 0)`. -/
+theorem floerOperator_cylindrical_comp_sub_right (ω : SmoothTwoForm I M)
+    (J : ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (H : ℝ → M → ℝ) (u : ℝ × ℝ → M)
+    (c : ℝ) (z : ℝ × ℝ) :
+    ω.floerOperator (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w - (c, 0))) z =
+      ω.floerOperator (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (z - (c, 0)) := by
+  -- The tangent spaces on both sides depend on the translation `g`, so replace it as a whole.
+  have key (g : ℝ × ℝ → ℝ × ℝ) (hg : g = fun w ↦ w + (-c, 0)) :
+      ω.floerOperator (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (g w)) z =
+        ω.floerOperator (fun w ↦ J w.2) (fun _ _ ↦ 0) (fun w ↦ H w.2) u (g z) := by
+    subst hg
+    exact ω.floerOperator_cylindrical_comp_add_right J H u (-c) z
+  exact key (fun w ↦ w - (c, 0)) (funext fun w ↦ by ext <;> simp [sub_eq_add_neg])
 
 /-- For a differentiable map the Floer operator is `du - X_K` on the real coordinate
 vector plus `J` applied to `du - X_K` on the imaginary coordinate vector. -/

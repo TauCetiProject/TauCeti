@@ -144,6 +144,14 @@ theorem isEndChart_positiveEndChart (q : Puncture) :
   exists_endCoord_chart := exists_endCoord_positiveEndChart q
   chart_add_one := positiveEndChart_add_one q
 
+/-- The positive end chart of an end of the pair of pants is a cylindrical end chart, with the
+positive end coordinates. -/
+theorem isEndChart_positiveEndChart_positiveEndCoord (q : Puncture) :
+    IsEndChart (positiveEndChart q) (positiveEndCoord q) := by
+  convert isEndChart_positiveEndChart q using 1
+  funext z
+  exact Prod.ext (fst_positiveEndCoord q z) (snd_positiveEndCoord q z)
+
 /-- **The pre-glued pair of pants** of a map `u` on the pair of pants and a map `v` at the end
 `q`, through the loop `x`, with gluing parameter `R`: the pre-glued map
 `TauCeti.Floer.preglueEndChart` of the positive end chart `φ'_q`. At a point whose signed end

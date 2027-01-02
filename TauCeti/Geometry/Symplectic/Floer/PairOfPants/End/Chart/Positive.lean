@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.RealChart.LocalInverse
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
@@ -35,10 +37,11 @@ apply to all three ends.
 
 * `TauCeti.Floer.isComplexLinearMap_fderiv_positiveEndChart`,
   `TauCeti.Floer.det_fderiv_positiveEndChart_pos`,
+  `TauCeti.Floer.isLocalDiffeomorphAt_positiveEndChart`,
   `TauCeti.Floer.surjective_fderiv_positiveEndChart`, `TauCeti.Floer.injOn_positiveEndChart`,
   `TauCeti.Floer.positiveEndChart_add_one`: the positive end chart is holomorphic, orientation
-  preserving with onto derivative, injective on every band `ℝ × [t₀, t₀ + 1)` and `1`-periodic in
-  `t`, so loops read far out in it have period one
+  preserving with onto derivative, a local diffeomorphism, injective on every band
+  `ℝ × [t₀, t₀ + 1)` and `1`-periodic in `t`, so loops read far out in it have period one
   (`TauCeti.Floer.periodic_of_forall_positiveEndChart_eq`,
   `TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`), as smooth as the data they are
   read off (`TauCeti.Floer.contDiff_uncurry_of_forall_positiveEndChart_eq`). In particular end
@@ -294,6 +297,15 @@ theorem det_fderiv_positiveEndChart_pos (q : Puncture) (z : ℝ × ℝ) :
   rw [det_fderiv_positiveEndChart, positiveEndChart_apply]
   have := sub_ne_zero.2 (equivRealProdCLM_symm_endChart_ne_endCenter q (q.endSign • z))
   positivity
+
+/-- The positive end chart is a local diffeomorphism of the plane at every point. -/
+theorem isLocalDiffeomorphAt_positiveEndChart (q : Puncture) (y : ℝ × ℝ) :
+    IsLocalDiffeomorphAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (⊤ : ℕ∞) (positiveEndChart q) y :=
+  isLocalDiffeomorphAt_of_fderiv_eq (contDiff_positiveEndChart q _).contDiffOn isOpen_univ
+    (mem_univ y) (by exact_mod_cast le_top)
+    (e := (LinearMap.equivOfDetNeZero _
+      (det_fderiv_positiveEndChart_pos q y).ne').toContinuousLinearEquiv)
+    (by ext <;> simp)
 
 /-- The derivative of the positive end chart is onto, since its determinant is positive. -/
 theorem surjective_fderiv_positiveEndChart (q : Puncture) (z : ℝ × ℝ) :

@@ -61,7 +61,9 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   derivative from that of the stationary cylinder are controlled by those of `u` and `v`
   (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`). So the
   pre-glued maps converge to the stationary cylinder over `x` as `R → ∞`, uniformly on the neck
-  (`TauCeti.Floer.tendstoUniformlyOn_preglue_setOf_abs_fst_le`). The estimate for the derivative
+  (`TauCeti.Floer.tendstoUniformlyOn_preglue_setOf_abs_fst_le`), and the neck eventually lies in
+  any open set containing the orbit (`TauCeti.Floer.eventually_preglue_mem_of_isOpen`). The
+  estimate for the derivative
   bounds the derivative of `w_R` (`TauCeti.Floer.norm_fderiv_preglue_le`), so that it is bounded
   when those of `u` and `v` are and `w_R` is `C¹` and of period one in `t`
   (`TauCeti.Floer.exists_forall_norm_fderiv_preglue_le`); for the
@@ -86,7 +88,9 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
 * **Exponential smallness.** If `u` and `v` converge to `x` exponentially in `C¹`, at the rate `κ`,
   as finite-energy solutions at a nondegenerate orbit do, then the error on the neck is
   `O(e^{-κ R})` uniformly
-  (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglue_le`). Where `u` and `v`
+  (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglue_le`); the endomorphisms
+  `J_t` need only be defined and continuous near the orbit (`TauCeti.SymplecticForm.`
+  `exists_eventually_norm_floerOperator_preglue_le_of_continuousOn`). Where `u` and `v`
   solve the Floer equation the error vanishes off the neck, so the bound extends to every point
   at which `w_R` is a translate of a solution
   (`TauCeti.SymplecticForm.exists_eventually_norm_floerOperator_preglue_le_of_eqOn`), such as the
@@ -438,25 +442,53 @@ theorem norm_preglue_sub_le :
   rw [preglue_sub]
   exact norm_add_le_of_le (norm_pregluingCutoff_smul_le _ _) (norm_pregluingCutoff_smul_le _ _)
 
+/-- **On the neck the pre-glued maps converge to the stationary cylinder over `x`, for the times in
+a set.** If the loops of `u` converge to `x` as `s → ∞` and those of `v` as `s → -∞`, uniformly for
+the times in `T`, then the pre-glued maps converge to `(s, t) ↦ x(t)` as `R → ∞`, uniformly on
+`[-c, c] × T` for every `c`. -/
+theorem tendstoUniformlyOn_preglue_Icc_prod {T : Set ℝ}
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop T)
+    (hvx : TendstoUniformlyOn (fun s t ↦ v (s, t)) x atBot T) (c : ℝ) :
+    TendstoUniformlyOn (fun R ↦ preglue x u v R) (fun z ↦ x z.2) atTop (Icc (-c) c ×ˢ T) := by
+  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  obtain ⟨s₁, hs₁⟩ :=
+    eventually_atTop.1 (Metric.tendstoUniformlyOn_iff.1 hux (ε / 2) (half_pos hε))
+  obtain ⟨s₂, hs₂⟩ :=
+    eventually_atBot.1 (Metric.tendstoUniformlyOn_iff.1 hvx (ε / 2) (half_pos hε))
+  filter_upwards [eventually_ge_atTop (s₁ + c), eventually_ge_atTop (c - s₂)] with R hR₁ hR₂ z hz
+  obtain ⟨⟨hz₁, hz₂⟩, hzT⟩ := hz
+  have hu := hs₁ (z.1 + R) (by linarith) z.2 hzT
+  have hv := hs₂ (z.1 - R) (by linarith) z.2 hzT
+  rw [dist_eq_norm'] at hu hv ⊢
+  refine norm_preglue_sub_le.trans_lt ?_
+  rw [show z + (R, 0) = (z.1 + R, z.2) by ext <;> simp,
+    show z - (R, 0) = (z.1 - R, z.2) by ext <;> simp]
+  linarith
+
 /-- **On the neck the pre-glued maps converge to the stationary cylinder over `x`.** If the loops of
 `u` converge uniformly to `x` as `s → ∞` and those of `v` as `s → -∞`, then the pre-glued maps
 converge to `(s, t) ↦ x(t)` as `R → ∞`, uniformly on `|s| ≤ c` for every `c`. -/
 theorem tendstoUniformlyOn_preglue_setOf_abs_fst_le
     (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
     (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot) (c : ℝ) :
-    TendstoUniformlyOn (fun R ↦ preglue x u v R) (fun z ↦ x z.2) atTop {z | |z.1| ≤ c} := by
-  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hux (ε / 2) (half_pos hε))
-  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (Metric.tendstoUniformly_iff.1 hvx (ε / 2) (half_pos hε))
-  filter_upwards [eventually_ge_atTop (s₁ + c), eventually_ge_atTop (c - s₂)] with R hR₁ hR₂ z hz
-  obtain ⟨hz₁, hz₂⟩ := abs_le.1 hz
-  have hu := hs₁ (z.1 + R) (by linarith) z.2
-  have hv := hs₂ (z.1 - R) (by linarith) z.2
-  rw [dist_eq_norm'] at hu hv ⊢
-  refine norm_preglue_sub_le.trans_lt ?_
-  rw [show z + (R, 0) = (z.1 + R, z.2) by ext <;> simp,
-    show z - (R, 0) = (z.1 - R, z.2) by ext <;> simp]
-  linarith
+    TendstoUniformlyOn (fun R ↦ preglue x u v R) (fun z ↦ x z.2) atTop {z | |z.1| ≤ c} :=
+  (tendstoUniformlyOn_preglue_Icc_prod (tendstoUniformlyOn_univ.2 hux)
+    (tendstoUniformlyOn_univ.2 hvx) c).mono fun z hz ↦ ⟨abs_le.1 hz, mem_univ z.2⟩
+
+/-- **The neck stays near the orbit.** Let `x` be a loop whose values at the times in `T` form a
+compact subset of an open set `O`, and let the loops of `u` converge to `x` as `s → ∞` and those of
+`v` as `s → -∞`, uniformly for the times in `T`. Then for every large gluing parameter `R` the
+pre-glued map takes values in `O` on `[-c, c] × T`. -/
+theorem eventually_preglue_mem_of_isOpen {T : Set ℝ} {O : Set V} (hO : IsOpen O)
+    (hT : IsCompact (x '' T)) (hxO : ∀ t ∈ T, x t ∈ O)
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop T)
+    (hvx : TendstoUniformlyOn (fun s t ↦ v (s, t)) x atBot T) (c : ℝ) :
+    ∀ᶠ R in atTop, ∀ z ∈ Icc (-c) c ×ˢ T, preglue x u v R z ∈ O := by
+  obtain ⟨δ, hδ, hδO⟩ := hT.exists_thickening_subset_open hO (image_subset_iff.2 hxO)
+  refine (Metric.tendstoUniformlyOn_iff.1 (tendstoUniformlyOn_preglue_Icc_prod hux hvx c) δ
+    hδ).mono fun R hR z hz ↦ hδO (Metric.mem_thickening_iff.2 ⟨x z.2, mem_image_of_mem x hz.2, ?_⟩)
+  rw [dist_comm]
+  exact hR z hz
 
 /-- The derivative of `p ↦ f(p + (c, 0)) - x(p.2)` at `z`, for `f` differentiable at `z + (c, 0)`
 and `x` with derivative `x'` at `z.2`. -/
@@ -799,6 +831,115 @@ theorem norm_floerOperator_preglue_le (ω : SymplecticForm V) {J : ℝ × ℝ �
           (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hξ hL) hM))
     _ ≤ _ := by linarith
 
+/-- **Uniform bounds near an orbit.** Let `x` be a continuous curve, `H` a `C²` Hamiltonian, and
+`J_t(y)` a family of endomorphisms continuous for `t ∈ [0, 1]` and `y` in an open set `O` containing
+`x(t)` for `t ∈ [0, 1]`. Then on a tube `‖y - x(t)‖ ≤ δ` around `x`, for `t ∈ [0, 1]`, the
+endomorphisms are bounded and `X_{H_t}` is Lipschitz at `x(t)`, uniformly in `t`. -/
+private theorem exists_pos_forall_norm_le_and_norm_sub_le (ω : SymplecticForm V)
+    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V} (hH : ContDiff ℝ 2 (uncurry H))
+    {O : Set V} (hO : IsOpen O) (hxO : ∀ t ∈ Icc (0 : ℝ) 1, x t ∈ O)
+    (hJ : ContinuousOn (uncurry J) (Icc (0 : ℝ) 1 ×ˢ O)) (hxc : Continuous x) :
+    ∃ δ > 0, ∃ L M, 0 ≤ L ∧ ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, ‖y - x t‖ ≤ δ → ‖J t y‖ ≤ M ∧
+      ‖ω.hamiltonianVectorField (H t) y - ω.hamiltonianVectorField (H t) (x t)‖ ≤
+        L * ‖y - x t‖ := by
+  have hXc : ContDiff ℝ 1 (uncurry fun t ↦ ω.hamiltonianVectorField (H t)) :=
+    ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH
+  obtain ⟨δ₀, hδ₀, L₀, hL₀⟩ :=
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_pos_forall_norm_sub_le_mul
+      (fun _ _ ↦ hXc.contDiffAt) hxc.continuousOn
+  -- A closed tube around the orbit lies in `O`, where `J_t` is continuous.
+  obtain ⟨δ', hδ', hδO⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).image
+    hxc).exists_cthickening_subset_open hO (image_subset_iff.2 hxO)
+  obtain ⟨M, hM⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
+    (isCompact_closedBall (0 : V) δ')).exists_bound_of_continuousOn
+    (f := fun p : ℝ × V ↦ J p.1 (x p.1 + p.2))
+    (hJ.comp (continuous_fst.prodMk
+      ((hxc.comp continuous_fst).add continuous_snd)).continuousOn fun p hp ↦ ⟨hp.1, hδO
+        (Metric.mem_cthickening_of_dist_le _ (x p.1) _ _ (mem_image_of_mem x hp.1)
+          (by simpa using mem_closedBall_zero_iff.1 hp.2))⟩)
+  refine ⟨min δ₀ δ', lt_min hδ₀ hδ', max L₀ 0, M, le_max_right _ _, fun t ht y hy ↦ ⟨?_, ?_⟩⟩
+  · simpa using hM (t, y - x t) ⟨ht, mem_closedBall_zero_iff.2 (hy.trans (min_le_right _ _))⟩
+  · exact (hL₀ t ht _ (hy.trans (min_le_left _ _))).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+
+/-- **The pre-gluing error is exponentially small, for a family of endomorphisms defined near the
+orbit.** Let `H` be a `C²` Hamiltonian, `x` an orbit of `X_{H_t}`, and `J_t(y)` a family of
+endomorphisms which is continuous in `t ∈ [0, 1]` and in `y` in an open set `O` containing `x(t)`
+for `t ∈ [0, 1]`, such as an almost complex structure of a manifold read in a chart with target `O`.
+Suppose that `u` converges to `x` in `C¹` at the exponential rate `κ > 0` as `s → +∞`, and `v` as
+`s → -∞`: on `t ∈ [0, 1]`, eventually `‖u(s, t) - x(t)‖` and
+`‖du(s, t) - (σ, τ) ↦ τ X_{H_t}(x(t))‖` are at most `C e^{-κ s}`, and the same quantities for `v`
+are at most `C e^{κ s}`. Then for every large gluing parameter `R`, the Floer operator of the
+pre-glued map `w_R` is at most `C' e^{-κ R}` on the neck `[-1, 1] × [0, 1]`. -/
+theorem exists_eventually_norm_floerOperator_preglue_le_of_continuousOn (ω : SymplecticForm V)
+    {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V} {C κ : ℝ}
+    (hH : ContDiff ℝ 2 (uncurry H)) {O : Set V} (hO : IsOpen O)
+    (hxO : ∀ t ∈ Icc (0 : ℝ) 1, x t ∈ O) (hJ : ContinuousOn (uncurry J) (Icc (0 : ℝ) 1 ×ˢ O))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hκ : 0 < κ)
+    (hud : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ u (s, t))
+    (hu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdu : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ u (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvd : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ v (s, t))
+    (hv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdv : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s)) :
+    ∃ C', ∀ᶠ R in atTop, ∀ z ∈ Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
+      ‖ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R) z‖ ≤
+        C' * Real.exp (-(κ * R)) := by
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  obtain ⟨δ₁, hδ₁, L, M, hL, hbd⟩ := ω.exists_pos_forall_norm_le_and_norm_sub_le hH hO hxO hJ hxc
+  obtain ⟨B, hB⟩ := exists_abs_deriv_pregluingCutoff_le
+  set C₀ := max C 0
+  have hC₀ : 0 ≤ C₀ := le_max_right _ _
+  set K := (1 + M) * (1 + B) + M * L
+  refine ⟨K * (4 * (C₀ * Real.exp κ)), ?_⟩
+  -- Eventually `2 C₀ e^κ e^{-κ R} ≤ δ₁`.
+  have hsmall : ∀ᶠ R in atTop, 2 * (C₀ * Real.exp κ) * Real.exp (-(κ * R)) < δ₁ :=
+    (Real.tendsto_const_mul_exp_neg_mul_atTop _ hκ).eventually_lt_const hδ₁
+  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (hud.and (hu.and hdu))
+  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (hvd.and (hv.and hdv))
+  filter_upwards [hsmall, eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)]
+    with R hR hR₁ hR₂ z hz
+  obtain ⟨⟨hz₁, hz₁'⟩, hz₂⟩ := hz
+  obtain ⟨hud', hu', hdu'⟩ := hs₁ (z.1 + R) (by linarith)
+  obtain ⟨hvd', hv', hdv'⟩ := hs₂ (z.1 - R) (by linarith)
+  -- The four distances on the neck are at most `C₀ e^κ e^{-κ R}`.
+  have hexpu : C * Real.exp (-(κ * (z.1 + R))) ≤ C₀ * Real.exp κ * Real.exp (-(κ * R)) := by
+    rw [mul_assoc, ← Real.exp_add]
+    exact mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (by nlinarith)) (by positivity) hC₀
+  have hexpv : C * Real.exp (κ * (z.1 - R)) ≤ C₀ * Real.exp κ * Real.exp (-(κ * R)) := by
+    rw [mul_assoc, ← Real.exp_add]
+    exact mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (by nlinarith)) (by positivity) hC₀
+  have hzu : z + (R, 0) = (z.1 + R, z.2) := by ext <;> simp
+  have hzv : z - (R, 0) = (z.1 - R, z.2) := by ext <;> simp
+  have ha : ‖u (z + (R, 0)) - x z.2‖ ≤ C₀ * Real.exp κ * Real.exp (-(κ * R)) :=
+    hzu ▸ (hu' z.2 hz₂).trans hexpu
+  have hb : ‖fderiv ℝ u (z + (R, 0)) -
+      (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H z.2) (x z.2))‖ ≤
+        C₀ * Real.exp κ * Real.exp (-(κ * R)) := hzu ▸ (hdu' z.2 hz₂).trans hexpu
+  have hc : ‖v (z - (R, 0)) - x z.2‖ ≤ C₀ * Real.exp κ * Real.exp (-(κ * R)) :=
+    hzv ▸ (hv' z.2 hz₂).trans hexpv
+  have hd : ‖fderiv ℝ v (z - (R, 0)) -
+      (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H z.2) (x z.2))‖ ≤
+        C₀ * Real.exp κ * Real.exp (-(κ * R)) := hzv ▸ (hdv' z.2 hz₂).trans hexpv
+  -- So the pre-glued map lies in the `δ₁`-neighbourhood of the orbit, where the bounds apply.
+  have hξ : ‖preglue x u v R z - x z.2‖ ≤ δ₁ := by
+    refine norm_preglue_sub_le.trans ?_
+    linarith
+  obtain ⟨hJz, hXz⟩ := hbd z.2 hz₂ _ hξ
+  have hK : 0 ≤ K := by
+    have hM0 : 0 ≤ M := (norm_nonneg _).trans hJz
+    have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
+    positivity
+  refine (ω.norm_floerOperator_preglue_le (J := fun p ↦ J p.2) (hx z.2)
+    (hzu ▸ hud' z.2 hz₂) (hzv ▸ hvd' z.2 hz₂) hJz hL hXz (hB _) (hB _)).trans ?_
+  calc _ ≤ K * (4 * (C₀ * Real.exp κ * Real.exp (-(κ * R)))) :=
+        mul_le_mul_of_nonneg_left (by linarith) hK
+    _ = _ := by ring
+
 /-- **The pre-gluing error is exponentially small.** Let `H` be a `C²` Hamiltonian, `J_t(y)` a
 continuous family of endomorphisms and `x` an orbit of `X_{H_t}`. Suppose that `u` converges to
 `x` in `C¹` at the exponential rate `κ > 0` as `s → +∞`, and `v` as `s → -∞`: on `t ∈ [0, 1]`,
@@ -822,75 +963,9 @@ theorem exists_eventually_norm_floerOperator_preglue_le (ω : SymplecticForm V)
         C * Real.exp (κ * s)) :
     ∃ C', ∀ᶠ R in atTop, ∀ z ∈ Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
       ‖ω.floerOperator (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R) z‖ ≤
-        C' * Real.exp (-(κ * R)) := by
-  set X : ℝ → V → V := fun t ↦ ω.hamiltonianVectorField (H t)
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  -- `X_{H_t}` is uniformly Lipschitz at `x(t)` on balls of radius `δ₁`.
-  have hXc : ContDiff ℝ 1 (uncurry X) := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH
-  obtain ⟨δ₁, hδ₁, L₀, hL₀⟩ :=
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_pos_forall_norm_sub_le_mul
-      (fun _ _ ↦ hXc.contDiffAt) hxc.continuousOn
-  set L := max L₀ 0
-  have hL : 0 ≤ L := le_max_right _ _
-  -- `J_t` is uniformly bounded on the `δ₁`-neighbourhood of the orbit.
-  obtain ⟨M, hM⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
-    (isCompact_closedBall (0 : V) δ₁)).exists_bound_of_continuousOn
-    (f := fun p : ℝ × V ↦ J p.1 (x p.1 + p.2))
-    (hJ.comp (continuous_fst.prodMk ((hxc.comp continuous_fst).add continuous_snd))).continuousOn
-  obtain ⟨B, hB⟩ := exists_abs_deriv_pregluingCutoff_le
-  set C₀ := max C 0
-  have hC₀ : 0 ≤ C₀ := le_max_right _ _
-  set K := (1 + M) * (1 + B) + M * L
-  refine ⟨K * (4 * (C₀ * Real.exp κ)), ?_⟩
-  -- Eventually `2 C₀ e^κ e^{-κ R} ≤ δ₁`.
-  have hsmall : ∀ᶠ R in atTop, 2 * (C₀ * Real.exp κ) * Real.exp (-(κ * R)) < δ₁ := by
-    have ht : Tendsto (fun R : ℝ ↦ 2 * (C₀ * Real.exp κ) * Real.exp (-(κ * R))) atTop (𝓝 0) := by
-      simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-        (tendsto_id.const_mul_atTop hκ)).const_mul (2 * (C₀ * Real.exp κ))
-    exact ht.eventually_lt_const hδ₁
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (hud.and (hu.and hdu))
-  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (hvd.and (hv.and hdv))
-  filter_upwards [hsmall, eventually_ge_atTop (s₁ + 1), eventually_ge_atTop (1 - s₂)]
-    with R hR hR₁ hR₂ z hz
-  obtain ⟨⟨hz₁, hz₁'⟩, hz₂⟩ := hz
-  obtain ⟨hud', hu', hdu'⟩ := hs₁ (z.1 + R) (by linarith)
-  obtain ⟨hvd', hv', hdv'⟩ := hs₂ (z.1 - R) (by linarith)
-  -- The four distances on the neck are at most `C₀ e^κ e^{-κ R}`.
-  have hexpu : C * Real.exp (-(κ * (z.1 + R))) ≤ C₀ * Real.exp κ * Real.exp (-(κ * R)) := by
-    rw [mul_assoc, ← Real.exp_add]
-    exact mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (by nlinarith)) (by positivity) hC₀
-  have hexpv : C * Real.exp (κ * (z.1 - R)) ≤ C₀ * Real.exp κ * Real.exp (-(κ * R)) := by
-    rw [mul_assoc, ← Real.exp_add]
-    exact mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (by nlinarith)) (by positivity) hC₀
-  have hzu : z + (R, 0) = (z.1 + R, z.2) := by ext <;> simp
-  have hzv : z - (R, 0) = (z.1 - R, z.2) := by ext <;> simp
-  have ha : ‖u (z + (R, 0)) - x z.2‖ ≤ C₀ * Real.exp κ * Real.exp (-(κ * R)) :=
-    hzu ▸ (hu' z.2 hz₂).trans hexpu
-  have hb : ‖fderiv ℝ u (z + (R, 0)) - (snd ℝ ℝ ℝ).smulRight (X z.2 (x z.2))‖ ≤
-      C₀ * Real.exp κ * Real.exp (-(κ * R)) := hzu ▸ (hdu' z.2 hz₂).trans hexpu
-  have hc : ‖v (z - (R, 0)) - x z.2‖ ≤ C₀ * Real.exp κ * Real.exp (-(κ * R)) :=
-    hzv ▸ (hv' z.2 hz₂).trans hexpv
-  have hd : ‖fderiv ℝ v (z - (R, 0)) - (snd ℝ ℝ ℝ).smulRight (X z.2 (x z.2))‖ ≤
-      C₀ * Real.exp κ * Real.exp (-(κ * R)) := hzv ▸ (hdv' z.2 hz₂).trans hexpv
-  -- So the pre-glued map lies in the `δ₁`-neighbourhood of the orbit, where the bounds apply.
-  have hξ : ‖preglue x u v R z - x z.2‖ ≤ δ₁ := by
-    refine norm_preglue_sub_le.trans ?_
-    linarith
-  have hJz : ‖J z.2 (preglue x u v R z)‖ ≤ M := by
-    simpa using hM (z.2, preglue x u v R z - x z.2) ⟨hz₂, by simpa using hξ⟩
-  have hXz : ‖X z.2 (preglue x u v R z) - X z.2 (x z.2)‖ ≤ L * ‖preglue x u v R z - x z.2‖ :=
-    (hL₀ z.2 hz₂ _ hξ).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
-  have hB₁ : |deriv pregluingCutoff z.1| ≤ B := hB z.1
-  have hB₂ : |deriv pregluingCutoff (-z.1)| ≤ B := hB (-z.1)
-  have hK : 0 ≤ K := by
-    have hM0 : 0 ≤ M := (norm_nonneg _).trans hJz
-    have hB0 : 0 ≤ B := (abs_nonneg _).trans hB₁
-    positivity
-  refine (ω.norm_floerOperator_preglue_le (J := fun p ↦ J p.2) (hx z.2)
-    (hzu ▸ hud' z.2 hz₂) (hzv ▸ hvd' z.2 hz₂) hJz hL hXz hB₁ hB₂).trans ?_
-  calc _ ≤ K * (4 * (C₀ * Real.exp κ * Real.exp (-(κ * R)))) :=
-        mul_le_mul_of_nonneg_left (by linarith) hK
-    _ = _ := by ring
+        C' * Real.exp (-(κ * R)) :=
+  ω.exists_eventually_norm_floerOperator_preglue_le_of_continuousOn hH isOpen_univ
+    (fun _ _ ↦ mem_univ _) hJ.continuousOn hx hκ hud hu hdu hvd hv hdv
 
 /-- **The pre-gluing error off the neck.** Let `z = (s, t)`. If the Floer operator of the
 pre-glued map `w_R` is at most `c` on the segment `[-1, 1] × {t}` of the neck, `u` solves the Floer
