@@ -21,7 +21,7 @@ the big `J`-site of `Y` have sheafifications (`HasWeakSheafify`) and the morphis
 isomorphisms after sheafification are the locally bijective ones (`WEqualsLocallyBijective`).
 
 The functor `f.torsorPushforward J G` is the restriction of torsors along `Over.pullback f`, so the
-results of `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.OverPushforward` on the slices
+results of `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.DirectImage` on the slices
 of any site with pullbacks apply to it. They show that direct images of torsors are compatible with
 composition of morphisms and with base change in `X`, and that the direct image along an identity is
 the identity. They also give a bijection on isomorphisms over a base change, such as the
