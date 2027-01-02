@@ -37,9 +37,11 @@ parallelepiped they span (`TauCeti.mixedVolume_segment_zero`).
 
 ## References
 
-* R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, (14.35), p. 614,
-  and (14.39), p. 615, for the intrinsic volumes of zonoids and zonotopes, of which the volume is
-  the top one.
+* R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, p. 614: the
+  unnumbered formula for the mixed volume of `d` zonoids in terms of their generating measures, and
+  (14.35) for the intrinsic volumes `V_j` of a zonoid with `1 ≤ j < d`. The volume of a zonotope is
+  the case of the first formula in which the `d` zonoids are equal and their generating measure is
+  finitely supported.
 -/
 
 public section
