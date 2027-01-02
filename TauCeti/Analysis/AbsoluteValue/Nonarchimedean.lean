@@ -58,8 +58,10 @@ value of a finite place of the extension.
   the restriction of a nonarchimedean absolute value along an injective ring homomorphism is
   nonarchimedean, and along a bijective ring homomorphism the pullback is nonarchimedean if and
   only if the original absolute value is.
-* `NormedField.isNonarchimedean_toAbsoluteValue`: the norm of a nonarchimedean normed field is a
-  nonarchimedean absolute value.
+* `IsUltrametricDist.isNonarchimedean_toAbsoluteValue_norm`: the multiplicative norm of an
+  ultrametric normed ring is a nonarchimedean absolute value;
+  `NormedField.isNonarchimedean_toAbsoluteValue`: the same for the bundled absolute value
+  `NormedField.toAbsoluteValue` of a normed field.
 
 ## References
 
@@ -235,6 +237,13 @@ theorem liesOver_nonarchRpow {K L : Type*} [CommSemiring K] [Semiring L] [Algebr
   ⟨by simp only [under_nonarchRpow, LiesOver.under_eq w u]⟩
 
 end AbsoluteValue
+
+/-- The multiplicative norm of an ultrametric normed ring, as an absolute value, is
+nonarchimedean. -/
+theorem IsUltrametricDist.isNonarchimedean_toAbsoluteValue_norm {R : Type*} [NormedRing R]
+    [NormMulClass R] [IsUltrametricDist R] :
+    IsNonarchimedean (IsAbsoluteValue.toAbsoluteValue (norm : R → ℝ)) := fun x y ↦ by
+  simpa only [IsAbsoluteValue.toAbsoluteValue_apply] using isNonarchimedean_norm x y
 
 namespace NormedField
 

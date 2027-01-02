@@ -41,6 +41,16 @@ theorem density_def (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) :
     density Z x = (∏ j : Fin n, Z (x j.castSucc) (x j.succ)) / Z (x 0) (x (Fin.last n)) :=
   by simp only [density, Matrix.pathWeight_def, Matrix.of_apply]
 
+/-- Endpoint weighting recovers the path weight exactly when a vanishing endpoint weight
+forces at least one edge weight to vanish. This includes the empty product convention. -/
+theorem mul_density_eq_pathWeight_iff (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) :
+    Z (x 0) (x (Fin.last n)) * density Z x = (Matrix.of Z).pathWeight x ↔
+      (Z (x 0) (x (Fin.last n)) = 0 → ∃ j : Fin n, Z (x j.castSucc) (x j.succ) = 0) := by
+  by_cases h : Z (x 0) (x (Fin.last n)) = 0
+  · rw [h, zero_mul, eq_comm, Matrix.pathWeight_def, Finset.prod_eq_zero_iff]
+    simp
+  · simp [density_def, Matrix.pathWeight_def, h, mul_div_cancel₀]
+
 /-- Splitting the edge indexed by `k` only changes its own factor in the density. -/
 theorem density_insertNth (Z : α → α → ℝ≥0) (x : Fin (n + 1) → α) (k : Fin n) (a : α) :
     density Z (k.castSucc.succ.insertNth a x) =

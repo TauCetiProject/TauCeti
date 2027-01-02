@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Germ
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
@@ -99,6 +100,15 @@ theorem intertwines_iff_mul_eq {J L : Type*} [Fintype J] [DecidableEq J]
   · intro h l j
     have hij := congrArg (fun M : Matrix L J ℂ => M l j) h
     simpa [diagonalMonodromy, Matrix.mul_diagonal, Matrix.diagonal_mul] using hij
+
+/-- The two-sided inverse of a diagonal monodromy intertwiner intertwines in the reverse
+direction. -/
+theorem Intertwines.inverse {J L : Type*} [Fintype J] [DecidableEq J] [Fintype L]
+    [DecidableEq L] {P : Matrix L J ℂ} {Q : Matrix J L ℂ} {r : J → ℂ} {s : L → ℂ}
+    (hP : Intertwines P r s) (hQP : Q * P = 1) (hPQ : P * Q = 1) : Intertwines Q s r := by
+  apply (intertwines_iff_mul_eq Q s r).2
+  simpa using Matrix.map_mul_eq_mul_of_mul_eq_one (RingHom.id ℂ) hQP hPQ
+    (by simpa using (intertwines_iff_mul_eq P r s).1 hP)
 
 /-- The identity matrix intertwines an exponent vector with any of its integer lifts. -/
 theorem intertwines_one_add_intCast {J : Type*} [DecidableEq J]
