@@ -85,13 +85,9 @@ private theorem monic_squarefree_normalizedFactors_squarefreeFactor (f : F[X]) (
     (squarefreeFactor f i).Monic ∧ Squarefree (squarefreeFactor f i) ∧
       normalizedFactors (squarefreeFactor f i) =
         ((primeFactors f).filter fun p ↦ (normalizedFactors f).count p = i).val := by
-  have hmem : ∀ p ∈ ((primeFactors f).filter fun p ↦ (normalizedFactors f).count p = i).val,
-      p ∈ normalizedFactors f := fun p hp ↦ mem_primeFactors.mp (Finset.mem_filter.mp hp).1
   rw [squarefreeFactor_def, Finset.prod_eq_multiset_prod, Multiset.map_id']
-  refine monic_squarefree_normalizedFactors_prod (fun p hp ↦ ?_)
-    (fun p hp ↦ irreducible_of_normalized_factor p (hmem p hp)) (Finset.nodup _)
-  rw [← normalize_normalized_factor p (hmem p hp)]
-  exact monic_normalize (irreducible_of_normalized_factor p (hmem p hp)).ne_zero
+  exact monic_squarefree_prod_of_subset_normalizedFactors
+    (fun p hp ↦ mem_primeFactors.mp (Finset.mem_filter.mp hp).1) (Finset.nodup _)
 
 /-- The normalized factors of the `i`-th squarefree factor of `f` are the normalized factors of
 `f` of multiplicity exactly `i`, each taken once. -/

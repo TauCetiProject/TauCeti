@@ -29,6 +29,8 @@ an element, with their multiplicities, to those of its image. Mathlib's
   irreducible and divides `a`, with finite multiplicity.
 * `UniqueFactorizationMonoid.card_normalizedFactors_eq_one_iff`: `a` has exactly one normalized
   factor, counted with multiplicity, if and only if `a` is irreducible.
+* `Squarefree.nodup_filter_normalizedFactors`: for `f` squarefree, the normalized factors of `f`
+  that satisfy a predicate have no duplicates.
 * `UniqueFactorizationMonoid.isPrimePow_iff_card_primeFactors_eq_one`: a normalized
   element is a prime power if and only if it has exactly one distinct normalized factor.
 * `UniqueFactorizationMonoid.normalizedFactors_map_of_forall_mem`: a monoid homomorphism
@@ -71,6 +73,12 @@ theorem card_normalizedFactors_eq_one_iff {a : α} :
   rw [hq, Multiset.prod_singleton] at hprod
   exact hprod.irreducible
     (irreducible_of_normalized_factor q (hq ▸ Multiset.mem_singleton_self q))
+
+/-- If `f` is squarefree, then the normalized factors of `f` that satisfy `p` have no
+duplicates. -/
+theorem _root_.Squarefree.nodup_filter_normalizedFactors {f : α} (hsq : Squarefree f)
+    (p : α → Prop) [DecidablePred p] : ((normalizedFactors f).filter p).Nodup :=
+  (normalizedFactors_nodup hsq.isRadical).filter p
 
 /-- A normalized element is a positive power of a prime exactly when it has one distinct
 normalized factor. Normalization rules out an extra unit multiplying the power. -/
