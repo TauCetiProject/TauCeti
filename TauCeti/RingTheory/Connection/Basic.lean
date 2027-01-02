@@ -373,7 +373,8 @@ theorem connectionOfSurjective_apply (z : Z) :
 
 /-- Evaluate the descended connection using any section of the class map.
 The section need not preserve addition. -/
-theorem coe_connectionOfSurjective_eq_comp_of_rightInverse {s : M → Z} (hs : Function.RightInverse s q) :
+theorem coe_connectionOfSurjective_eq_comp_of_rightInverse {s : M → Z}
+    (hs : Function.RightInverse s q) :
     ⇑(q.connectionOfSurjective hq d δ hf hl) = δ ∘ s := by
   funext m
   simpa only [hs m, Function.comp_apply] using q.connectionOfSurjective_apply hq d δ hf hl (s m)
