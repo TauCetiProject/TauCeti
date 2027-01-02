@@ -38,6 +38,8 @@ induction of `χ⁻¹` from `Z`.
 * `LocallyConstant.compactlySupportedMod.toQuotient`: for the trivial character, the test functions
   are the test functions on `G ⧸ Z`.
 * `LocallyConstant.compactlySupportedMod.mulCharacter`: multiplication by a smooth character of `G`.
+* `LocallyConstant.compactlySupportedMod.orbitalIntegrand g hg`: if `Z` is the centre, the test
+  function `x ↦ f(x⁻¹ g x)` on `G ⧸ Z`, whose integral is the orbital integral of `f` at `g`.
 * `TauCeti.compactlySupportedModRep χ`: the action of `G` by left translation.
 
 ## Main results
@@ -183,6 +185,57 @@ theorem compactlySupportedMod.mulCharacter_apply {ψ : G →* Aˣ} (hψ : IsSmoo
   simp [mulCharacter]
 
 end Twist
+
+section OrbitalIntegral
+
+open Filter
+
+variable [IsTopologicalGroup G] {χ : Subgroup.center G →* Aˣ}
+
+omit [CommSemiring A] in
+/-- For central `z`, conjugation of `g` by `a` and by `a z` gives the same element. -/
+private theorem comap_conj_mul_of_mem_center (f : LocallyConstant G A) (g a : G) :
+    ∀ z ∈ Subgroup.center G, f.comap ⟨fun x ↦ x⁻¹ * g * x, by fun_prop⟩ (a * z) =
+      f.comap ⟨fun x ↦ x⁻¹ * g * x, by fun_prop⟩ a := fun z hz ↦ by
+  have h : (a * z)⁻¹ * g * (a * z) = a⁻¹ * g * a := by
+    rw [show (a * z)⁻¹ * g * (a * z) = z⁻¹ * (a⁻¹ * g * a * z) by group,
+      Subgroup.mem_center_iff.1 hz, inv_mul_cancel_left]
+  simp only [coe_comap_apply, ContinuousMap.coe_mk, h]
+
+/-- **The integrand of an orbital integral modulo the centre**: the test function
+`x Z ↦ f(x⁻¹ g x)` on `G ⧸ Z`, for a test function `f` with a central character. The hypothesis is
+that `x⁻¹ g x` leaves every compact set modulo the centre `Z` as `x` does, so that this function has
+compact support. It always holds if `G ⧸ Z` is compact. -/
+def compactlySupportedMod.orbitalIntegrand (g : G)
+    (hg : Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ Subgroup.center G))
+      (Filter.comap ((↑) : G → G ⧸ Subgroup.center G) (cocompact (G ⧸ Subgroup.center G)))
+      (cocompact (G ⧸ Subgroup.center G))) :
+    compactlySupportedMod χ →ₗ[A] compactlySupported A (G ⧸ Subgroup.center G) A where
+  toFun f :=
+    ⟨(f.val.comap ⟨fun x ↦ x⁻¹ * g * x, by fun_prop⟩).liftQuotient
+      (comap_conj_mul_of_mem_center f.val g),
+      mem_compactlySupported.2 <| hasCompactSupport_iff_isCompact_support.2 <| by
+      obtain ⟨S, hS, h'⟩ := mem_comap.1
+        (hg (compactlySupportedMod.isCompact_image_support f).compl_mem_cocompact)
+      obtain ⟨C, hC, h⟩ := mem_cocompact.1 hS
+      refine hC.of_isClosed_subset (isClopen_support _).isClosed fun q hq ↦ ?_
+      obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
+      by_contra hx
+      exact h' (h hx) ⟨_, by simpa using hq, rfl⟩⟩
+  map_add' _ _ := by ext q; induction q using QuotientGroup.induction_on; simp
+  map_smul' _ _ := by ext q; induction q using QuotientGroup.induction_on; simp
+
+/-- The value of the integrand at `x` is `f(x⁻¹ g x)`. -/
+@[simp]
+theorem compactlySupportedMod.orbitalIntegrand_apply_mk (g : G)
+    (hg : Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ Subgroup.center G))
+      (Filter.comap ((↑) : G → G ⧸ Subgroup.center G) (cocompact (G ⧸ Subgroup.center G)))
+      (cocompact (G ⧸ Subgroup.center G))) (f : compactlySupportedMod χ) (x : G) :
+    (compactlySupportedMod.orbitalIntegrand g hg f : LocallyConstant (G ⧸ Subgroup.center G) A) x =
+      (f : LocallyConstant G A) (x⁻¹ * g * x) :=
+  liftQuotient_mk ..
+
+end OrbitalIntegral
 
 end LocallyConstant
 

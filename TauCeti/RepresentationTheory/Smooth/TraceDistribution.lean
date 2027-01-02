@@ -73,6 +73,8 @@ projective module `V`, the trace distribution is `∫ f dμ` times the rank func
   an operator with image in `V^K` is its trace on `V^K`, and it is invariant under conjugation by
   the operators of the representation. By `Representation.smoothTrace_charTwist` it does not change
   under a twist by a smooth character.
+* `Representation.smoothTrace_eq_of_coe_eq_smulRight`: the trace of the operator `w ↦ l(w) v` of
+  rank one is `l(v)`.
 * `Representation.projectiveTrace_integratedActionInvariants_of_le`: the trace of `I_{f,μ}` on
   `V^K` does not depend on `K`.
 * `Representation.traceDistribution_eq_projectiveTrace`: the trace distribution is computed on
@@ -349,6 +351,23 @@ theorem smoothTrace_eq_projectiveTrace_coe [Module.Finite A V] [Module.Projectiv
   have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) K hc hu
   rw [smoothTrace_eq_projectiveTrace ρ hG K T hT,
     LinearMap.projectiveTrace_restrict_eq_of_forall_mem]
+
+/-- **The trace of an operator of rank one** `w ↦ l(w) v` is `l(v)`. -/
+theorem smoothTrace_eq_of_coe_eq_smulRight [ρ.IsSmooth] (T : ρ.leftSmoothEnd)
+    {l : Module.Dual A V} {v : V} (hT : (T : Module.End A V) = l.smulRight v) :
+    ρ.smoothTrace hG T = l v := by
+  obtain ⟨L, hKc, hKu, -, hv⟩ := ρ.exists_le_mem_invariants hG ⊤ v
+  have := HasFiniteProjectiveInvariants.finite_invariants (ρ := ρ) L hKc hKu
+  have := HasFiniteProjectiveInvariants.projective_invariants (ρ := ρ) L hKc hKu
+  have hTL (w : V) : T.val w ∈ invariants (ρ.comp (L : Subgroup G).subtype) := by
+    rw [hT]
+    exact Submodule.smul_mem _ _ hv
+  have h : T.val.restrict (fun w _ ↦ hTL w) =
+      (l ∘ₗ (invariants (ρ.comp (L : Subgroup G).subtype)).subtype).smulRight ⟨v, hv⟩ := by
+    ext w
+    simp [hT]
+  rw [ρ.smoothTrace_eq_projectiveTrace hG L T hTL, h, LinearMap.projectiveTrace_smulRight]
+  simp
 
 end LeftSmoothEnd
 

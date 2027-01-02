@@ -8,9 +8,11 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Integral
 public import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.Module.BigOperators
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.QuotientGroup.ThirdIso
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -39,6 +41,8 @@ under a compact open subgroup `U` integrates to `μ(U)` times its sum over the c
 * `TauCeti.HaarMeasureWithValues.integral_eq_smul_finsum_of_mul_right_invariant`: the integral of
   a right `U`-invariant test function is `μ(U)` times the sum over the cosets `G ⧸ U` of its
   values at the chosen representatives.
+* `TauCeti.HaarMeasureWithValues.integral_quotient_eq_smul_finsum`: the same for an integral over a
+  quotient group `G ⧸ N`, as a sum over the cosets of an open subgroup of `G` that contains `N`.
 * `TauCeti.HaarMeasureWithValues.exists_forall_integral_eq_smul_sum`: for the test functions
   supported in one compact set and right invariant under one open subgroup, the integral is a fixed
   multiple of the sum of the values at finitely many fixed points.
@@ -165,6 +169,39 @@ theorem integral_eq_smul_finsum_of_mul_right_invariant [IsTopologicalGroup G] (U
     (fun q hq ↦ by
       rw [Finset.mem_coe, Finsupp.mem_support_iff, hφ]
       exact Function.mem_support.1 hq)).symm
+
+omit [ContinuousConstSMul G G] in
+/-- **Integration over a quotient group is a coset sum.** Let `H` be an open subgroup of `G` that
+contains the normal subgroup `N` and has compact image in `G ⧸ N`. If a test function `F` on `G ⧸ N`
+is invariant under right translation by `H`, then its integral against `μ` is the volume of the
+image of `H` times the sum of its values at the chosen representatives of the cosets in `G ⧸ H`. -/
+theorem integral_quotient_eq_smul_finsum [IsTopologicalGroup G] {N : Subgroup G} [N.Normal]
+    (μ : HaarMeasureWithValues A (G ⧸ N)) (H : OpenSubgroup G) (hN : N ≤ H)
+    (hH : IsCompact (Subgroup.quotientOpenSubgroup N H : Set (G ⧸ N)))
+    (F : compactlySupported A (G ⧸ N) M)
+    (hF : ∀ h ∈ H, ∀ x : G,
+      (F : LocallyConstant (G ⧸ N) M) (x * h : G) = (F : LocallyConstant (G ⧸ N) M) x) :
+    μ.integral F = μ ((Subgroup.quotientOpenSubgroup N H).toCompactOpens hH) •
+      ∑ᶠ x : G ⧸ (H : Subgroup G), (F : LocallyConstant (G ⧸ N) M) (x.out : G) := by
+  let U := Subgroup.quotientOpenSubgroup N H
+  have hFU : ∀ u ∈ U, ∀ y, (F : LocallyConstant (G ⧸ N) M) (y * u) =
+      (F : LocallyConstant (G ⧸ N) M) y := by
+    intro u hu y
+    obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective u
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective y
+    exact hF h ((Subgroup.mem_quotientOpenSubgroup_mk_iff N H hN h).1 hu) x
+  rw [μ.integral_eq_smul_finsum_of_mul_right_invariant U hH F hFU]
+  congr 1
+  let e : G ⧸ (H : Subgroup G) ≃ (G ⧸ N) ⧸ (U : Subgroup (G ⧸ N)) :=
+    (QuotientGroup.quotientEquivQuotientMapOfLE hN).trans
+      (Subgroup.quotientEquivOfEq (Subgroup.toSubgroup_quotientOpenSubgroup N H).symm)
+  refine (finsum_eq_of_bijective e e.bijective fun x ↦ ?_).symm
+  have hx : e x = ((x.out : G ⧸ N) : (G ⧸ N) ⧸ (U : Subgroup (G ⧸ N))) := by
+    conv_lhs => rw [← QuotientGroup.out_eq' x]
+    rw [Equiv.trans_apply, QuotientGroup.quotientEquivQuotientMapOfLE_mk,
+      Subgroup.quotientEquivOfEq_mk]
+  rw [hx]
+  exact (QuotientGroup.apply_out_mk (fun y u hu ↦ hFU u hu y) _).symm
 
 /-- **Finitely many points suffice for all functions of one support and one level.** Let `C` be
 compact and `U` an open subgroup, not necessarily compact. There are finitely many points and a

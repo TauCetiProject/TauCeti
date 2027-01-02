@@ -15,10 +15,12 @@ import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Reverse.Involution
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
+import TauCeti.RingTheory.Polynomial.Resultant.RootCoordinates
 import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
@@ -85,6 +87,9 @@ over `E` into linear factors.
 * `Matrix.GeneralLinearGroup.aroots_charpoly_inv`: for `g : GL n R` over a commutative ring, the
   roots of `χ_{g⁻¹}` in a field are the inverses of those of `χ_g`, and
   `Matrix.GeneralLinearGroup.splits_map_charpoly_inv`: `χ_{g⁻¹}` splits there when `χ_g` does.
+* `Matrix.GeneralLinearGroup.separable_charpoly_inv`: `χ_{g⁻¹}` is separable when `χ_g` is, and
+  `Matrix.GeneralLinearGroup.irreducible_charpoly_inv`: over a domain, it is irreducible when `χ_g`
+  is.
 * `Matrix.exists_isRootEnumeration_charpoly`: the characteristic roots of `A` in an algebraically
   closed field, listed by the index type of `A`.
 * `Matrix.exists_charpoly_map_eq_prod_X_sub_C`: over an algebraically closed field, `χ_A` is
@@ -319,6 +324,38 @@ theorem splits_map_charpoly_inv (g : GL n R)
   rw [splits_iff_card_roots, ← aroots_def, aroots_charpoly_inv, Multiset.card_map, aroots_def,
     splits_iff_card_roots.mp hg]
   simp [(charpoly_monic _).natDegree_map, charpoly_natDegree_eq_dim]
+
+/-- Up to a unit, `χ_g` is the reversal of `χ_{g⁻¹}`, whose constant coefficient is not zero. -/
+private theorem exists_isUnit_charpoly_eq_C_mul_reverse_charpoly_inv [Nontrivial R] (g : GL n R) :
+    (↑g⁻¹ : Matrix n n R).charpoly.coeff 0 ≠ 0 ∧ ∃ u : R, IsUnit u ∧
+      (g : Matrix n n R).charpoly = C u * (↑g⁻¹ : Matrix n n R).charpoly.reverse := by
+  have hdet : IsUnit (↑g⁻¹ : Matrix n n R).det := (isUnit_iff_isUnit_det _).1 g⁻¹.isUnit
+  refine ⟨fun h ↦ hdet.ne_zero (by rw [det_eq_sign_charpoly_coeff, h, mul_zero]),
+    (-1) ^ Fintype.card n * Ring.inverse (↑g⁻¹ : Matrix n n R).det,
+    (isUnit_one.neg.pow _).mul hdet.ringInverse, ?_⟩
+  have h := charpoly_inv (↑g⁻¹ : Matrix n n R) g⁻¹.isUnit
+  rw [← coe_units_inv, inv_inv, ← reverse_charpoly] at h
+  simpa using h
+
+/-- If the characteristic polynomial of `g` is separable, then so is that of `g⁻¹`. -/
+theorem separable_charpoly_inv {g : GL n R} (hg : (g : Matrix n n R).charpoly.Separable) :
+    (↑g⁻¹ : Matrix n n R).charpoly.Separable := by
+  cases subsingleton_or_nontrivial R
+  · exact separable_of_subsingleton _
+  obtain ⟨h0, u, hu, h⟩ := exists_isUnit_charpoly_eq_C_mul_reverse_charpoly_inv g
+  rw [← (charpoly_monic _).isUnit_discr_iff, h,
+    discr_C_mul_of_natDegree_eq u (natDegree_C_mul_of_isUnit hu _),
+    discr_reverse _ h0] at hg
+  exact (charpoly_monic _).isUnit_discr_iff.1 (isUnit_of_mul_isUnit_right hg)
+
+/-- If the characteristic polynomial of `g` over a domain is irreducible, then so is that of
+`g⁻¹`. -/
+theorem irreducible_charpoly_inv [IsDomain R] {g : GL n R}
+    (hg : Irreducible (g : Matrix n n R).charpoly) :
+    Irreducible (↑g⁻¹ : Matrix n n R).charpoly := by
+  obtain ⟨h0, u, hu, h⟩ := exists_isUnit_charpoly_eq_C_mul_reverse_charpoly_inv g
+  rwa [h, irreducible_isUnit_mul (hu.map C),
+    irreducible_reverse_iff_of_coeff_zero_ne_zero h0] at hg
 
 end GeneralLinearGroup
 

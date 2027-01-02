@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Polynomial.Reverse.Monic
 public import TauCeti.RingTheory.AdjoinRoot.Basic
-import Mathlib.Algebra.Field.Equiv
 
 /-!
 # Inverting cyclic polynomial parameters
@@ -147,11 +146,3 @@ theorem monicReciprocalPowEquiv_mulLeftLinearEquiv_symm (h : f.coeff 0 ≠ 0) (r
     monicReciprocalEquiv_mulLeftLinearEquiv_symm, map_mul, algEquivOfEq_root]
 
 end AdjoinRoot
-
-/-- A polynomial with nonzero constant term is irreducible exactly when its
-normalized reciprocal is irreducible. -/
-theorem Polynomial.irreducible_monicReciprocal_iff {K : Type*} [Field K] {f : K[X]}
-    (h : f.coeff 0 ≠ 0) :
-    Irreducible f.monicReciprocal ↔ Irreducible f := by
-  simpa only [AdjoinRoot.isField_iff_irreducible] using
-    (AdjoinRoot.monicReciprocalEquiv h).toMulEquiv.isField_congr.symm

@@ -26,6 +26,13 @@ of the continuous map from the normalizer orbits on a subgroup. For a subgroup `
 is Hausdorff and conjugation by `t i` contracts some `γ ≠ 1` to `1`, then the classes of `t i`
 modulo `H` leave every compact set (`QuotientGroup.tendsto_mk_cocompact_of_tendsto_conj`).
 
+For a subgroup `N`, the conjugates `x⁻¹ g x` may leave every compact set modulo `N` as `x` does.
+This holds if `G ⧸ N` is compact (`QuotientGroup.tendsto_mk_conj_cocompact_of_compactSpace`), and it
+follows from the locally uniform statement in which `g` varies as well
+(`QuotientGroup.tendsto_mk_conj_cocompact_of_tendsto_prod`). The locally uniform statement passes
+from `g` to `g⁻¹` if `N` is normal
+(`QuotientGroup.tendsto_mk_conj_cocompact_nhds_inv_of_tendsto_prod`).
+
 Conjugation by an element of the normalizer of a subgroup `H` is a continuous automorphism of `H`
 (`Subgroup.normalizerConj`), for any group whose multiplication is separately continuous.
 In such a group a conjugate `g H g⁻¹` of a closed, respectively preconnected, subgroup is again
@@ -68,6 +75,43 @@ theorem Subgroup.continuous_normalizerOrbitMap {G : Type*} [Group G] [Topologica
   exact h.congr fun t ↦ (H.normalizerOrbitMap_mk t).symm
 
 open Filter Function Topology
+
+namespace QuotientGroup
+
+variable {G : Type*} [Group G] [TopologicalSpace G] {N : Subgroup G} {g : G}
+
+/-- If `G ⧸ N` is compact, then `x⁻¹ g x` tends to infinity in `G ⧸ N` when `x` does, for every `g`:
+nothing tends to infinity in a compact space. -/
+theorem tendsto_mk_conj_cocompact_of_compactSpace [CompactSpace (G ⧸ N)] (g : G) :
+    Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ N))
+      (comap ((↑) : G → G ⧸ N) (cocompact (G ⧸ N))) (cocompact (G ⧸ N)) := by
+  simp
+
+/-- If `x⁻¹ h x` tends to infinity in `G ⧸ N` when `h` tends to `g` and `x` tends to infinity in
+`G ⧸ N`, then `x⁻¹ g x` tends to infinity when `x` does. -/
+theorem tendsto_mk_conj_cocompact_of_tendsto_prod
+    (hg : Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
+      (𝓝 g ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N))) :
+    Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ N))
+      (comap ((↑) : G → G ⧸ N) (cocompact (G ⧸ N))) (cocompact (G ⧸ N)) :=
+  hg.comp (tendsto_const_nhds.prodMk tendsto_id)
+
+/-- If `x⁻¹ h x` tends to infinity in `G ⧸ N` when `h` tends to `g` and `x` tends to infinity in
+`G ⧸ N`, then the same holds for `g⁻¹` in place of `g`. -/
+theorem tendsto_mk_conj_cocompact_nhds_inv_of_tendsto_prod [N.Normal] [ContinuousInv G]
+    (hg : Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
+      (𝓝 g ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N))) :
+    Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
+      (𝓝 g⁻¹ ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N)) := by
+  have : ContinuousInv (G ⧸ N) := ⟨(isQuotientMap_mk N).continuous_iff.2 <|
+    (continuous_mk.comp (continuous_inv (G := G))).congr fun x ↦ mk_inv N x⟩
+  have h : Tendsto (fun h : G ↦ h⁻¹) (𝓝 g⁻¹) (𝓝 g) := by
+    simpa using (continuous_inv (G := G)).tendsto g⁻¹
+  refine ((Homeomorph.inv (G ⧸ N)).isClosedEmbedding.tendsto_cocompact.comp
+    (hg.comp (h.prodMap tendsto_id))).congr fun p ↦ ?_
+  simp [mul_assoc]
+
+end QuotientGroup
 
 namespace Subgroup
 
