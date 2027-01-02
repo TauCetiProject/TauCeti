@@ -9,7 +9,6 @@ public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
 import TauCeti.Geometry.Manifold.Topology
-import TauCeti.Topology.Path.Basic
 
 /-!
 # The holonomy representation of a flat connection
@@ -572,16 +571,11 @@ theorem coe_monodromyPerm_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm 
     (hproj : ∀ u : I, ManifoldTotalSpace.proj G P (horizontalLift A γ s x₀ (s + u * (t - s))) =
       γ (s + u * (t - s))) :
     (hp.monodromyPerm b (FundamentalGroup.ofCurve hγ hs ht) ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩ :
-      WithHorizontalLeafTopology A) = ⟨horizontalLift A γ s x₀ t⟩ := by
-  have hcont := continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A γ s x₀)
-    (isHorizontalMap_horizontalLift A γ s x₀)
-  let Γ : C(I, WithHorizontalLeafTopology A) :=
-    ⟨fun u ↦ ⟨horizontalLift A γ s x₀ (s + u * (t - s))⟩,
-      hcont.comp (show Continuous fun u : I ↦ s + u * (t - s) by fun_prop)⟩
-  rw [IsCoveringMap.coe_monodromyPerm, FundamentalGroup.ofCurve_eq_fromPath]
-  refine (hp.monodromy_eq_apply_one (Γ := Γ) ?_ (by simp [Γ])).trans (by simp [Γ])
-  funext u
-  simpa only [Γ, comp_apply, ContinuousMap.coe_mk, proj_mk, Path.ofLine_apply] using hproj u
+      WithHorizontalLeafTopology A) = ⟨horizontalLift A γ s x₀ t⟩ :=
+  hp.coe_monodromyPerm_ofCurve hγ hs ht
+    (continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A γ s x₀)
+      (isHorizontalMap_horizontalLift A γ s x₀))
+    (fun u ↦ (proj_mk _).trans (hproj u)) (congrArg _ (horizontalLift_self A γ s x₀))
 
 /-- **Covering holonomy from an explicit lift.** Suppose the leaf projection of a principal
 connection is a quotient covering. If the horizontal lift projects to the continuous loop on the
