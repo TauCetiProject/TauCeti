@@ -25,8 +25,13 @@ substituted into any power series, and the two substitutions are mutually invers
 
 These substitutions relate the λ-operations and the γ-operations of a pre-λ structure.
 
+Substituting a series `a` into the geometric series `mk 1 = ∑ Xⁿ` itself gives the inverse of
+`1 - a`, in any number of variables.
+
 ## Main results
 
+* `PowerSeries.eq_subst_mk_one_of_one_sub_mul_eq_one`: the inverse of `1 - a` is the geometric
+  series `∑ aⁿ`.
 * `PowerSeries.coeff_mk_pow_pow_succ_mul_subst_X_mul_mk_pow`: the shifted binomial transform.
 * `PowerSeries.mk_pow_mul_subst_mk_pow`: the binomial transform of a geometric series.
 * `PowerSeries.coeff_mk_pow_pow_mul_C_mul_X_mul_mk_pow`: the product with a geometric tail.
@@ -40,6 +45,14 @@ public section
 namespace PowerSeries
 
 variable {R : Type*} [CommRing R]
+
+/-- The inverse of `1 - a` is the geometric series `∑ aⁿ`, for every series `a`, in any number of
+variables, that can be substituted into a power series. -/
+theorem eq_subst_mk_one_of_one_sub_mul_eq_one {τ : Type*} {a F : MvPowerSeries τ R}
+    (ha : HasSubst a) (h : (1 - a) * F = 1) : F = (mk 1 : R⟦X⟧).subst a := by
+  have hG := congrArg (substAlgHom ha) (mk_one_mul_one_sub_eq_one R)
+  rw [map_mul, map_sub, map_one, substAlgHom_X, coe_substAlgHom] at hG
+  exact (left_inv_eq_right_inv hG h).symm
 
 /-- The coefficient of `Xⁿ` in `(1 - a X)⁻ᵐ⁻¹ f(X / (1 - a X))` is the binomial transform
 with upper index shifted by `m`. The coefficients of `f` may lie in the base ring. -/
