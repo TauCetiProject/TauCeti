@@ -70,16 +70,15 @@ fixed by the compact group `T(𝒪)`, which lifts to an `Iw`-fixed vector of `V`
 These theorems are in the namespace `Representation`.
 
 * `invariants_iwahori_ne_bot_iff_exists_intertwiningMap_unramifiedPrincipalSeries_ne_zero`: a
-  finitely
-  generated smooth representation has a nonzero `Iw`-fixed vector exactly when it has a nonzero
-  intertwining map to an unramified principal series.
+  finitely generated smooth representation has a nonzero `Iw`-fixed vector exactly when it has a
+  nonzero intertwining map to an unramified principal series.
 * `IsIrreducible.invariants_iwahori_ne_bot_iff_exists_injective_unramifiedPrincipalSeries`:
   for an irreducible representation, this map is an embedding.
-* `HasSphericalCharacter.exists_unramifiedPrincipalSeries`: a spherical
-  character of a representation is that of an unramified principal series.
-* `exists_hasSphericalCharacter_unramifiedPrincipalSeries`: if the pro-order of
-  `GL_n(𝒪[F])` is invertible in `k`, then every character of the spherical Hecke algebra is the
-  spherical character of an unramified principal series.
+* `HasSphericalCharacter.exists_unramifiedPrincipalSeries`: a spherical character of a
+  representation is that of an unramified principal series.
+* `exists_hasSphericalCharacter_unramifiedPrincipalSeries`: if the pro-order of `GL_n(𝒪[F])` is
+  invertible in `k`, then every character of the spherical Hecke algebra is the spherical character
+  of an unramified principal series.
 
 ## References
 
