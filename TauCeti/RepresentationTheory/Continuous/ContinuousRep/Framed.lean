@@ -48,7 +48,7 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 
 ## Main results
 
-* `TauCeti.ContinuousRep.toMatrix_ofFramed_apply`: the matrix of `ofFramed ρ g` in the standard
+* `TauCeti.ContinuousRep.toMatrix'_ofFramed_apply`: the matrix of `ofFramed ρ g` in the standard
   basis is `ρ g`.
 * `TauCeti.ContinuousRep.frame_pi_basisFun_ofFramed`: the frame of `ofFramed ρ` in the standard
   basis is `ρ`.
@@ -106,10 +106,11 @@ theorem toRepresentation_ofFramed (ρ : Γ →ₜ* GL n A) :
   (rfl)
 
 /-- The matrix of `ofFramed ρ g` in the standard basis is `ρ g`. -/
-theorem toMatrix_ofFramed_apply (ρ : Γ →ₜ* GL n A) (g : Γ) :
-    LinearMap.toMatrix (Pi.basisFun A n) (Pi.basisFun A n) (ofFramed ρ g) = ρ g := by
-  rw [LinearMap.toMatrix_eq_toMatrix', ← coe_toRepresentation, toRepresentation_ofFramed,
-    Representation.toMatrix'_ofGL_apply, MonoidHom.coe_ofClass]
+@[simp]
+theorem toMatrix'_ofFramed_apply (ρ : Γ →ₜ* GL n A) (g : Γ) :
+    LinearMap.toMatrix' (ofFramed ρ g) = (ρ g : Matrix n n A) := by
+  rw [← coe_toRepresentation, toRepresentation_ofFramed, Representation.toMatrix'_ofGL_apply,
+    MonoidHom.coe_ofClass]
 
 end ofFramed
 
@@ -201,7 +202,7 @@ theorem coe_frame_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (g 
 @[simp]
 theorem frame_pi_basisFun_ofFramed (ρ : Γ →ₜ* GL n A) : frame (Pi.basisFun A n) (ofFramed ρ) = ρ :=
   ContinuousMonoidHom.ext fun g => Units.ext <| by
-    rw [coe_frame_apply, toMatrix_ofFramed_apply]
+    rw [coe_frame_apply, LinearMap.toMatrix_eq_toMatrix', toMatrix'_ofFramed_apply]
 
 /-- **A continuous representation on `n → A` is the framed representation of its frame** in the
 standard basis. -/

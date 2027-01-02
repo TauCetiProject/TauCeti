@@ -107,20 +107,11 @@ theorem isWeakLift_artinRep_iff_charpoly_eq :
         ∀ᶠ v in cofinite, ∃ t, P.HasSatakeParameterAt v t ∧
           ∀ σ ∈ GaloisRep.frobeniusSet {v},
             t.val.charpoly = (ρ.toRepresentation σ).charpoly := by
-  have hr (σ) : (ContinuousRep.frame b ρ.toContinuousRep σ).val =
-      LinearMap.toMatrix b b (ρ.toRepresentation σ) := by
-    rw [ContinuousRep.coe_frame_apply, ← ContinuousRep.coe_toRepresentation,
-      ArtinRep.toRepresentation_toContinuousRep]
-  have hss := isAdmissible_ofContinuousMonoidHom_iff.1 <|
-    isAdmissible_of_compactSpace
-      (ofContinuousMonoidHom n (ContinuousRep.frame b ρ.toContinuousRep))
-  rw [isWeakLift_ofContinuousMonoidHom_iff]
-  refine and_congr_right fun _ ↦ eventually_congr <| .of_forall fun v ↦ ?_
-  simp only [← LinearMap.charpoly_toMatrix _ b, ← hr]
-  obtain ⟨σ₀, hσ₀⟩ := GaloisRep.exists_mem_frobeniusSet_singleton v
-  exact ⟨fun h ↦ ⟨_, h σ₀ hσ₀, fun σ hσ ↦
-    charpoly_eq_of_isConj <| IsConj.units_val_iff.2 <| (h σ hσ).isConj (h σ₀ hσ₀)⟩,
-    fun ⟨t, ht, h⟩ σ hσ ↦ ht.congr_charpoly (hss σ) (h σ hσ)⟩
+  rw [isWeakLift_iff_exists_forall_charpoly_eq (isAdmissible_of_compactSpace _) <|
+    .of_forall fun v ↦ GaloisRep.exists_mem_frobeniusSet_singleton v]
+  simp only [generalLinearHom_ofContinuousMonoidHom_apply, ContinuousRep.coe_frame_apply,
+    LinearMap.charpoly_toMatrix, ← ContinuousRep.coe_toRepresentation,
+    ArtinRep.toRepresentation_toContinuousRep, exists_and_right, eventually_and]
 
 /-- **Weak lifts along an Artin representation and geometric Frobenius elements.** In
 `isWeakLift_artinRep_iff_charpoly_eq` one can replace the arithmetic Frobenius elements `σ` in `ρ`

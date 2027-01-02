@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 public import TauCeti.RepresentationTheory.Langlands.LHom.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
+import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Group.Conj.Prod
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.GeneralLinearGroup
 
@@ -45,8 +47,10 @@ two forms above.
 
 ## Main results
 
-* `TauCeti.Langlands.LHom.isWeakLift_iff_charpoly_eq`: along an admissible L-homomorphism, weak
-  lifts are characterized by the characteristic polynomials of the Satake parameters.
+* `TauCeti.Langlands.LHom.isWeakLift_iff_charpoly_eq`,
+  `TauCeti.Langlands.LHom.isWeakLift_iff_exists_forall_charpoly_eq`: along an admissible
+  L-homomorphism, weak lifts are characterized by the characteristic polynomials of the Satake
+  parameters.
 * `TauCeti.Langlands.LHom.isWeakLift_id_iff`: `π` is a weak lift of itself along the
   identity exactly if it has Satake parameters at almost all places.
 * `TauCeti.Langlands.LHom.IsWeakLift.comp`: weak lifts compose.
@@ -62,6 +66,9 @@ two forms above.
 * `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff`: weak lifts of a
   nonzero representation of the trivial group along `r : W → GL_m(ℂ)` are the representations whose
   Satake parameter at almost all `v` is the class of `r(Fr_v)`.
+* `TauCeti.Langlands.LHom.IsWeakLift.eventually_forall_pow_eq_one`: if `r(w) ^ N = 1` for a
+  Frobenius element `w` at almost all places, then the Satake parameters of a weak lift along `r`
+  are killed by `N`.
 * `TauCeti.Langlands.LHom.IsWeakLift.exists_forall_pow_eq_one`: along a homomorphism `r` from a
   profinite group, the Satake parameters of a weak lift have bounded finite order, if there are
   Frobenius elements at almost all places.
@@ -140,6 +147,21 @@ theorem isWeakLift_iff_charpoly_eq (hφ : φ.IsAdmissible) :
   eventually_congr <| .of_forall fun _ ↦ exists_congr fun _ ↦ and_congr_right fun ht ↦
     forall₂_congr fun _ _ ↦ ⟨fun h ↦ ⟨_, h, rfl⟩, fun ⟨_, hs, h⟩ ↦
       hs.congr_charpoly (hφ.isSemisimple_generalLinearHom ht.isSemisimple) h⟩
+
+/-- In `isWeakLift_iff_charpoly_eq` one Satake parameter of `P` serves for all `w ∈ Φ v`, if there
+are Frobenius elements at almost all places. -/
+theorem isWeakLift_iff_exists_forall_charpoly_eq (hφ : φ.IsAdmissible)
+    (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) :
+    φ.IsWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t ∧
+      ∃ s, P.HasSatakeParameterAt v s ∧
+        ∀ w ∈ Φ v, s.val.charpoly = (φ.generalLinearHom (t, w)).val.charpoly := by
+  rw [isWeakLift_iff_charpoly_eq hφ]
+  refine eventually_congr (hΦ.mono fun v ⟨w₀, hw₀⟩ ↦ exists_congr fun t ↦ and_congr_right fun _ ↦
+    ⟨fun h ↦ ?_, fun ⟨s, hs, h⟩ w hw ↦ ⟨s, hs, h w hw⟩⟩)
+  obtain ⟨s, hs, -⟩ := h w₀ hw₀
+  refine ⟨s, hs, fun w hw ↦ ?_⟩
+  obtain ⟨s', hs', h'⟩ := h w hw
+  exact (charpoly_eq_of_isConj <| IsConj.units_val_iff.2 <| hs'.isConj hs).trans h'
 
 /-- **Weak lifts depend only on the conjugacy classes of the Frobenius elements**: if at almost all
 places every element of `Φ' v` is conjugate to an element of `Φ v`, then a weak lift for `Φ` is a
@@ -249,6 +271,16 @@ theorem isWeakLift_ofContinuousMonoidHom_fin_zero_iff [Nontrivial V] {r : W →�
   rw [isWeakLift_ofContinuousMonoidHom_iff, and_iff_right]
   exact .of_forall fun v ↦ ⟨1, Representation.hasSatakeParameterAt_fin_zero_iff.2 ‹_›⟩
 
+/-- If `P` is a weak lift along `r : W → GL_m(ℂ)` and, at almost all places, `r(w) ^ N = 1` for some
+Frobenius element `w`, then `t ^ N = 1` for the Satake parameters `t` of `P` at almost all
+places. -/
+theorem IsWeakLift.eventually_forall_pow_eq_one {r : W →ₜ* GL (Fin m) ℂ} {N : ℕ}
+    (h : (ofContinuousMonoidHom n r).IsWeakLift Φ π P)
+    (hr : ∀ᶠ v in cofinite, ∃ w ∈ Φ v, r w ^ N = 1) :
+    ∀ᶠ v in cofinite, ∀ t, P.HasSatakeParameterAt v t → t ^ N = 1 := by
+  filter_upwards [(isWeakLift_ofContinuousMonoidHom_iff.1 h).2, hr] with v h ⟨w, hw, hw1⟩ t ht
+  exact isConj_one_left.1 (hw1 ▸ (ht.isConj (h w hw)).pow _)
+
 /-- **The Satake parameters of a weak lift along a homomorphism from a profinite group have bounded
 finite order**: if `P` is a weak lift along a continuous homomorphism `r : W → GL_m(ℂ)` from a
 profinite group, for sets `Φ v` of Frobenius elements that are nonempty at almost all `v`, then
@@ -262,12 +294,10 @@ theorem IsWeakLift.exists_forall_pow_eq_one [IsTopologicalGroup W] [CompactSpace
   have hr := r.isOpen_ker_of_hasNoSmallSubgroups (hasNoSmallSubgroups_generalLinearGroup _ ℂ)
   have := r.ker.quotient_finite_of_isOpen hr
   have : r.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  refine ⟨r.ker.index, Subgroup.FiniteIndex.index_ne_zero, ?_⟩
-  filter_upwards [(isWeakLift_ofContinuousMonoidHom_iff.1 h).2, hΦ] with v h ⟨w, hw⟩ t ht
-  have hw1 : r w ^ r.ker.index = 1 := by
-    rw [← map_pow]
-    exact r.ker.pow_index_mem w
-  exact isConj_one_left.1 (hw1 ▸ (ht.isConj (h w hw)).pow _)
+  refine ⟨r.ker.index, Subgroup.FiniteIndex.index_ne_zero, h.eventually_forall_pow_eq_one <|
+    hΦ.mono fun v ⟨w, hw⟩ ↦ ⟨w, hw, ?_⟩⟩
+  rw [← map_pow]
+  exact r.ker.pow_index_mem w
 
 /-! ### Powers of the determinant -/
 
