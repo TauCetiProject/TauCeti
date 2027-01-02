@@ -64,6 +64,10 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
 * `TauCeti.SplitK0.of_extendScalars_obj`: the split `K₀` class of an extended module agrees
   with the class of any module linearly isomorphic to its balanced extension; in particular
   `TauCeti.SplitK0.of_extendScalars_obj_finiteProjectiveModulesRegular`: `[S ⊗_R R] = [S]`.
+* `TauCeti.SplitK0.map_extendScalars_algebraMap_of`: for an algebra `S` over a commutative ring
+  `R`, extension of scalars to `S` sends `[M]` to `[S ⊗[R] M]`;
+  `TauCeti.SplitK0.map_extendScalars_of` is the same formula along a homomorphism of commutative
+  rings.
 * `TauCeti.BalancedExtension.finiteProjectiveModules_le_inverseImage_functor`: extension of
   scalars preserves finitely generated projective modules.
 * `RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply`: on every element, the
@@ -85,6 +89,7 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 universe u
 
@@ -609,6 +614,27 @@ theorem of_extendScalars_obj {P : (finiteProjectiveModules R).FullSubcategory}
     SplitK0.of.{u} (f.finiteProjectiveModulesExtendScalars.obj P) = SplitK0.of.{u} Q :=
   SplitK0.of_congr (ObjectProperty.isoMk _
     (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj P) ≪≫ θ.toModuleIso))
+
+/-- Extension of scalars along the structure map of an `R`-algebra `S` sends the class of `M` in
+projective `K₀(R)` to the class of `S ⊗[R] M` in projective `K₀(S)`. -/
+theorem map_extendScalars_algebraMap_of {R S : Type u} [CommRing R] [Ring S] [Algebra R S]
+    (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
+    SplitK0.map.{u, u} (algebraMap R S).finiteProjectiveModulesExtendScalars
+        (SplitK0.of.{u} (FiniteProjectiveModules.of R M)) =
+      SplitK0.of.{u} (FiniteProjectiveModules.of S (S ⊗[R] M)) :=
+  (SplitK0.map_of _ _).trans
+    (SplitK0.of_extendScalars_obj (BalancedExtension.tensorProductEquiv R S M))
+
+/-- Extension of scalars along `φ : R →+* S` sends the class of `M` in projective `K₀(R)` to the
+class of `S ⊗[R] M` in projective `K₀(S)`, where `S` is an `R`-algebra through `φ`. -/
+theorem map_extendScalars_of {R S : Type u} [CommRing R] [CommRing S] (φ : R →+* S)
+    (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
+    SplitK0.map.{u, u} φ.finiteProjectiveModulesExtendScalars
+        (SplitK0.of.{u} (FiniteProjectiveModules.of R M)) =
+      (letI := φ.toAlgebra; SplitK0.of.{u} (FiniteProjectiveModules.of S (S ⊗[R] M))) :=
+  letI := φ.toAlgebra
+  -- The structure map of `φ.toAlgebra` is `φ` by definition.
+  map_extendScalars_algebraMap_of M
 
 variable (f) in
 /-- The class of `S ⊗_R R` is the class `[S]` of the free module of rank one. -/

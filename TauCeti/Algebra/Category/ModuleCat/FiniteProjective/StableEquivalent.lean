@@ -47,6 +47,8 @@ The file also records additivity on products of modules, `[P × Q] = [P] + [Q]` 
   exactly when `M` is stably free of rank `n`.
 * `TauCeti.FiniteProjectiveModules.classOf_eq_classOf_iff`: equality of classes in the same
   rank is stable equivalence.
+* `TauCeti.SplitK0.finiteProjectiveModules_hom_ext`: additive maps out of split `K₀` are determined
+  by their values on the classes of finitely generated projective modules.
 * `TauCeti.SplitK0.of_eq_add_of_linearEquiv_prod`: the class of a module isomorphic to `P × Q` is
   the sum of the classes of `P` and `Q`.
 * `TauCeti.SplitK0.of_eq_nsmul_of_linearEquiv_fin`: the class of a module isomorphic to `Rⁿ` is
@@ -142,6 +144,19 @@ private theorem nonempty_biprod_iso_biprod_iff
         f.trans (FiniteProjectiveModules.biprodLinearEquiv Y T).symm).toModuleIso⟩⟩
 
 namespace SplitK0
+
+/-- Additive maps out of split `K₀` of finitely generated projective modules are determined by their
+values on the classes of modules. This is `TauCeti.SplitK0.hom_ext` with unbundled modules. -/
+theorem finiteProjectiveModules_hom_ext {A : Type*} [AddMonoid A]
+    {f g : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory →+ A}
+    (h : ∀ (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M],
+      f (of.{u} (FiniteProjectiveModules.of R M)) = g (of.{u} (FiniteProjectiveModules.of R M))) :
+    f = g :=
+  hom_ext fun P ↦
+    have := (finiteProjectiveModules_iff.mp P.property).1
+    have := (finiteProjectiveModules_iff.mp P.property).2
+    -- `P` is `FiniteProjectiveModules.of R P.obj` by definition.
+    h P.obj
 
 /-- **Additivity on products.** The class of a finitely generated projective module isomorphic to
 a product `P × Q` is the sum of the classes of `P` and `Q`. -/

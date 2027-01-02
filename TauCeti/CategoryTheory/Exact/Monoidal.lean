@@ -26,6 +26,8 @@ exact in each variable, while short exact sequences of representations need not 
 * `TauCeti.ExactStructure.IsMonoidal`: the tensor product of `C` is biexact for `E`.
 * `TauCeti.ExactStructure.isMonoidal_of_preserves_reflects`: transfer of tensor biexactness
   along a strong monoidal additive functor preserving and reflecting conflations.
+* The split exact structure is monoidal, for every tensor product which is additive in each variable
+  (an instance).
 
 ## References
 
@@ -53,6 +55,12 @@ class IsMonoidal (E : ExactStructure C) : Prop where
   isConflationExact_tensorLeft (X : C) : E.IsConflationExact E (tensorLeft X)
   /-- Tensoring on the right with a fixed object carries conflations to conflations. -/
   isConflationExact_tensorRight (X : C) : E.IsConflationExact E (tensorRight X)
+
+/-- The split exact structure is monoidal: tensoring with a fixed object is additive, so it
+preserves split short exact sequences. -/
+instance : (split C).IsMonoidal where
+  isConflationExact_tensorLeft _ := isConflationExact_split _
+  isConflationExact_tensorRight _ := isConflationExact_split _
 
 /-- A strong monoidal additive functor preserving and reflecting conflations transfers
 biexactness of the tensor product from its target to its source. -/
