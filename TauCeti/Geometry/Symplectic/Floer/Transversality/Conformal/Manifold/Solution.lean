@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformCh
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Carrier
 import TauCeti.Analysis.Sobolev.Conformal.APriori
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UniformChart.FrameChange
-import all TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Carrier
 
 /-!
 # Regularity of the Floer solutions near a given one after a generic perturbation
@@ -206,7 +205,7 @@ private theorem exists_isOpen_eventually_exists_coordinate (hσ : σ.IsNondegene
   -- The equation of the unperturbed data holds up to the change of the zeroth-order term.
   have hfl' := hΦ.orthonormalJet_add_eq_zero hρ hξc hξr₀ hz (hvF z hz)
   rw [inv_sqrt_smul_fiberChartZerothOrder_add (Ks := fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-    he _ (((hK z hz _ 1).comp _
+    _ (he.mdifferentiableAt (by simp)) (((hK z hz _ 1).comp _
       (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt (by simp)),
     ← add_assoc, add_eq_zero_iff_eq_neg] at hfl'
   rw [hfl', norm_neg]
@@ -350,11 +349,13 @@ theorem IsFloerChart.exists_isNowhereDense_supportedInCarrier_forall_surjective_
   have hpert := isUniformlyC1On_perturbation hσ hρw hΦ.contMDiffOn hΦ.isInvertible he.contMDiff
     hCU hr' h
   obtain ⟨L, hL⟩ := (((hΦ.isUniformlyC1On_zerothOrder.mono (ball_subset_ball hr'.le)).add
-    hpert).congr isOpen_ball fun z hz y _ ↦ inv_sqrt_smul_fiberChartZerothOrder_add he.contMDiff _
-        (((hK z hz _ 1).comp _ (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt
+    hpert).congr isOpen_ball fun z hz y _ ↦ inv_sqrt_smul_fiberChartZerothOrder_add _
+      (he.contMDiff.mdifferentiableAt (by simp)) (((hK z hz _ 1).comp _
+        (contMDiffAt_const.prodMk contMDiffAt_id)).mdifferentiableAt
           (by simp))).exists_norm_fderiv_le
   refine hΦ.surjective_jetOperator_of_forall_exists hΨ hρ hσ
-    (fun z hz y w ↦ contMDiffAt_add_perturbationOfComponents_comp (he.contMDiff.of_le (by simp))
+    (fun z hz y w ↦ Floer.contMDiffAt_add_perturbationOfComponents_comp
+      (he.contMDiff.of_le (by simp))
       ((supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h).contDiff.of_le (by simp))
       ((hK z hz y w).of_le (by simp))) (fun α ↦ (hJ α).of_le (by simp)) hv hvF hξ₀ htor' hp hpt
     (((ContinuousLinearMap.snd ℝ F F).comp (ContinuousLinearMap.snd ℝ F (F × F))).comp_memLp'

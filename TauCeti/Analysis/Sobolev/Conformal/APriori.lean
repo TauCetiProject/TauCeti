@@ -17,19 +17,19 @@ Let `U` be an open subset of the plane with a conformal metric `ρ (ds² + dt²)
 (`TauCeti.ConformalSobolev.IsHeight`), such as a punctured sphere with cylindrical ends, and let
 `D` be a first-order operator with closed range and finite-dimensional kernel on `W^{1,p}_0(U)`,
 `1 < p < ∞`. This file shows that a bounded `C¹` map `ξ` on `U` which solves the equation of `D` up
-to a small multiple of its jet and a term `g` in `Lᵖ` is in `W^{1,p}_0(U)`, with
+to a small multiple of its jet and a term `g` in `Lᵖ` satisfies
 
-`‖ξ‖_{W^{1,p}} ≤ C (‖g‖_{Lᵖ} + ‖ξ‖_{Lᵖ(L)})`
+`‖(ξ, ξ₁, ξ₂)‖_{Lᵖ} ≤ C (‖g‖_{Lᵖ} + ‖ξ‖_{Lᵖ(L)})`
 
-for a compact set `L ⊆ U`. No decay of `ξ` along the ends of `U` is assumed, nor that its jet is in
-`Lᵖ`.
+for a compact set `L ⊆ U`, where `(ξ, ξ₁, ξ₂)` is the orthonormal jet of `ξ`, whose `Lᵖ` norm is
+the `W^{1,p}` norm. No decay of `ξ` along the ends of `U` is assumed, nor that its jet is in `Lᵖ`.
 
 Consequently, for a quasilinear equation `ξ₁ + A(z, ξ) ξ₂ + G(z, ξ) = 0` with `G(z, 0) = 0` whose
-linearization at `0` is of this kind, the solutions which are uniformly small are small in
-`W^{1,p}_0(U)`, and so are those of an equation with a small perturbation supported over a fixed
-compact set. This compares the topology of uniform convergence, in which solutions of elliptic
-equations on manifolds are given, with that of the Sobolev space in which the implicit function
-theorem and the Sard-Smale theorem apply.
+linearization at `0` is of this kind, the solutions which are uniformly small are in
+`W^{1,p}_0(U)` and small there, and so are those of an equation with a small perturbation
+supported over a fixed compact set. This compares the topology of uniform convergence, in which
+solutions of elliptic equations on manifolds are given, with that of the Sobolev space in which the
+implicit function theorem and the Sard-Smale theorem apply.
 
 ## The proof
 
@@ -50,7 +50,7 @@ In the namespace `TauCeti.ConformalSobolev`:
   approximate solutions.
 * `IsHeight.exists_eLpNorm_orthonormalJet_le`: the estimate for a first-order operator with closed
   range and finite-dimensional kernel.
-* `exists_pos_forall_norm_firstOrderJetCoeff_sub_le`: at a uniformly small map a quasilinear
+* `exists_pos_forall_norm_firstOrderJetCoeff_sub_le`: at a jet with small value a quasilinear
   expression differs from its linearization at `0` by at most a small multiple of the jet.
 * `IsHeight.exists_pos_forall_exists_norm_lt_ae_eq_orthonormalJet`: uniformly small solutions of a
   slightly perturbed quasilinear equation are small in `W^{1,p}_0(U)`.
@@ -258,34 +258,32 @@ theorem IsHeight.exists_eLpNorm_orthonormalJet_le [CompleteSpace W] (hρ : IsWei
     ring
 
 omit [CompleteSpace V] in
-/-- **The linearization of a quasilinear expression at small maps.** Let `A z y`
-and `G z y` be `C¹` in `y` near `0`, uniformly in `z ∈ U`, with `G z 0 = 0`, and let `η > 0`. If the
-value `ξ z` is small, uniformly in `z`, then the linearization at `0` of the expression
-`ξ₁ + A(z, ξ) ξ₂ + G(z, ξ)`, in which `ξ₁` and `ξ₂` are the derivatives of `ξ` along the orthonormal
-frame of the metric, differs from it by at most `η` times the orthonormal jet of `ξ`. -/
+/-- **The linearization of a quasilinear expression at small values.** Let `A z y`
+and `G z y` be `C¹` in `y` near `0`, uniformly in `z ∈ U`, with `G z 0 = 0`, and let `η > 0`. If
+the value `j.1` of a jet `j = (j.1, j.2.1, j.2.2)` is small, uniformly in `z`, then the
+linearization at `0` of the expression `j.2.1 + A(z, j.1) j.2.2 + G(z, j.1)` differs from it by at
+most `η ‖j‖`. Applied to the orthonormal jet of a map `ξ`, this compares the quasilinear equation
+`ξ₁ + A(z, ξ) ξ₂ + G(z, ξ) = 0` with its linearization at `0` at uniformly small maps. -/
 theorem exists_pos_forall_norm_firstOrderJetCoeff_sub_le {r : ℝ} (hr : 0 < r)
     {A : ℝ × ℝ → V → V →L[ℝ] V} {G : ℝ × ℝ → V → V} (hA : IsUniformlyC1On U (ball 0 r) A)
     (hG : IsUniformlyC1On U (ball 0 r) G) (hG0 : ∀ z ∈ U, G z 0 = 0) {η : ℝ} (hη : 0 < η) :
-    ∃ ε > 0, ∀ {ξ : ℝ × ℝ → V}, ∀ z ∈ U, ‖ξ z‖ < ε →
-      ‖firstOrderJetCoeff (A z 0) (fderiv ℝ (G z) 0) (orthonormalJet ρ ξ z) -
-        ((orthonormalJet ρ ξ z).2.1 + A z (ξ z) (orthonormalJet ρ ξ z).2.2 + G z (ξ z))‖ ≤
-          η * ‖orthonormalJet ρ ξ z‖ := by
+    ∃ ε > 0, ∀ z ∈ U, ∀ j : V × V × V, ‖j.1‖ < ε →
+      ‖firstOrderJetCoeff (A z 0) (fderiv ℝ (G z) 0) j - (j.2.1 + A z j.1 j.2.2 + G z j.1)‖ ≤
+        η * ‖j‖ := by
   have h0 : (0 : V) ∈ ball 0 r := mem_ball_self hr
   obtain ⟨L, hL⟩ := hA.exists_norm_fderiv_le
   obtain ⟨δ, hδ, hδG⟩ := hG.uniformEquicontinuousOn_fderiv
     |>.exists_pos_norm_image_sub_sub_le_of_hasFDerivAt (G := fun z : U ↦ G z)
       (fun z y hy ↦ (hG.differentiableAt z z.property y hy).hasFDerivAt) (half_pos hη)
-  refine ⟨min (min δ r) (η / 2 / (L + 1)), by positivity, fun {ξ} z hz hξε ↦ ?_⟩
-  obtain ⟨h₁, h₂⟩ := lt_min_iff.1 hξε
-  have hy : ξ z ∈ ball (0 : V) r := mem_ball_zero_iff.2 (h₁.trans_le (min_le_right _ _))
-  set j := orthonormalJet ρ ξ z
-  have hj : j.1 = ξ z := by simp only [j, orthonormalJet_apply]
-  have hj₁ : ‖ξ z‖ ≤ ‖j‖ := norm_le_norm_orthonormalJet ρ ξ z
+  refine ⟨min (min δ r) (η / 2 / (L + 1)), by positivity, fun z hz j hjε ↦ ?_⟩
+  obtain ⟨h₁, h₂⟩ := lt_min_iff.1 hjε
+  have hy : j.1 ∈ ball (0 : V) r := mem_ball_zero_iff.2 (h₁.trans_le (min_le_right _ _))
+  have hj₁ : ‖j.1‖ ≤ ‖j‖ := norm_fst_le j
   have hj₂ : ‖j.2.2‖ ≤ ‖j‖ := (norm_snd_le j.2).trans (norm_snd_le j)
   -- The change of the leading coefficient is at most `η / 2`.
-  have hAL : ‖A z 0 - A z (ξ z)‖ ≤ η / 2 := by
+  have hAL : ‖A z 0 - A z j.1‖ ≤ η / 2 := by
     rw [norm_sub_rev]
-    calc ‖A z (ξ z) - A z 0‖ ≤ L * ‖ξ z - 0‖ :=
+    calc ‖A z j.1 - A z 0‖ ≤ L * ‖j.1 - 0‖ :=
           Convex.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (hA.differentiableAt z hz)
             (hL z hz) (convex_ball 0 r) h0 hy
       _ ≤ (L + 1) * (η / 2 / (L + 1)) := by
@@ -293,13 +291,13 @@ theorem exists_pos_forall_norm_firstOrderJetCoeff_sub_le {r : ℝ} (hr : 0 < r)
           gcongr
           linarith
       _ = η / 2 := mul_div_cancel₀ _ (by positivity)
-  have hGξ : ‖G z (ξ z) - G z 0 - fderiv ℝ (G z) 0 (ξ z)‖ ≤ η / 2 * ‖ξ z‖ := by
+  have hGξ : ‖G z j.1 - G z 0 - fderiv ℝ (G z) 0 j.1‖ ≤ η / 2 * ‖j.1‖ := by
     simpa using hδG ⟨z, hz⟩ 0 (min δ r) (min_le_left _ _) (ball_subset_ball (min_le_right _ _))
-      (ξ z) (mem_ball_zero_iff.2 h₁) 0 (mem_ball_self (lt_min hδ hr))
+      j.1 (mem_ball_zero_iff.2 h₁) 0 (mem_ball_self (lt_min hδ hr))
   have key : firstOrderJetCoeff (A z 0) (fderiv ℝ (G z) 0) j -
-      (j.2.1 + A z (ξ z) j.2.2 + G z (ξ z)) =
-        (A z 0 - A z (ξ z)) j.2.2 - (G z (ξ z) - G z 0 - fderiv ℝ (G z) 0 (ξ z)) := by
-    rw [firstOrderJetCoeff_apply, hj, hG0 z hz, sub_apply, sub_zero]
+      (j.2.1 + A z j.1 j.2.2 + G z j.1) =
+        (A z 0 - A z j.1) j.2.2 - (G z j.1 - G z 0 - fderiv ℝ (G z) 0 j.1) := by
+    rw [firstOrderJetCoeff_apply, hG0 z hz, sub_apply, sub_zero]
     abel
   rw [key]
   calc _ ≤ η / 2 * ‖j‖ + η / 2 * ‖j‖ := norm_sub_le_of_le
@@ -350,8 +348,7 @@ theorem IsHeight.exists_pos_forall_exists_norm_lt_ae_eq_orthonormalJet (hρ : Is
   set μ := areaMeasure U ρ
   obtain ⟨L, hLU, hL, C', η, hη, h⟩ := hτ.exists_eLpNorm_orthonormalJet_le hρ hp hpt
     (memLp_top_firstOrderJetCoeff_of_isUniformlyC1On hρ hr hA hA0 hG) hker hcl
-  obtain ⟨ε₁, hε₁, h₁⟩ := exists_pos_forall_norm_firstOrderJetCoeff_sub_le (ρ := ρ) hr hA hG hG0
-    hη
+  obtain ⟨ε₁, hε₁, h₁⟩ := exists_pos_forall_norm_firstOrderJetCoeff_sub_le hr hA hG hG0 hη
   -- The sets `L` and `K` have finite area.
   set B : ℝ≥0∞ := C' * (μ L ^ p.toReal⁻¹ + μ K ^ p.toReal⁻¹)
   have hB : B ≠ ∞ := ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.add_ne_top.2
@@ -363,9 +360,13 @@ theorem IsHeight.exists_pos_forall_exists_norm_lt_ae_eq_orthonormalJet (hρ : Is
   have hε : 0 < ε := lt_min hε₁ hε₂
   have hj : eLpNorm (orthonormalJet ρ ξ) p μ < ENNReal.ofReal δ := by
     calc _ ≤ C' * (eLpNorm ξ p (μ.restrict L) + eLpNorm (K.indicator fun _ ↦ ε) p μ) :=
-          h hξ (fun z hz ↦ (hξε z hz).le) fun z hz ↦ (norm_le_norm_add_norm_sub' _ _).trans <|
-            (add_comm _ _).trans_le <|
-              add_le_add (h₁ z hz ((hξε z hz).trans_le (min_le_left _ _))) (hsol z hz)
+          h hξ (fun z hz ↦ (hξε z hz).le) fun z hz ↦ by
+            have hj : (orthonormalJet ρ ξ z).1 = ξ z := by rw [orthonormalJet_apply]
+            have h₁z := h₁ z hz (orthonormalJet ρ ξ z)
+              (hj ▸ (hξε z hz).trans_le (min_le_left _ _))
+            rw [hj] at h₁z
+            exact (norm_le_norm_add_norm_sub' _ _).trans <| (add_comm _ _).trans_le <|
+              add_le_add h₁z (hsol z hz)
       _ ≤ C' * (μ L ^ p.toReal⁻¹ * ENNReal.ofReal ε + μ K ^ p.toReal⁻¹ * ENNReal.ofReal ε) := by
           gcongr
           · exact (eLpNorm_le_of_ae_bound ((hξ.continuousOn.mono hLU).aestronglyMeasurable

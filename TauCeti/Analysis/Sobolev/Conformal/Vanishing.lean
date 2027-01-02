@@ -115,8 +115,9 @@ theorem IsHeight.exists_pos_forall_eqOn_zero_of_isUniformlyC1On (hρ : IsWeight 
         G z (ξ z) = 0) → EqOn ξ 0 U := by
   obtain ⟨η, hη, h⟩ := hτ.exists_pos_forall_eqOn_zero hρ hp hpt
     (memLp_top_firstOrderJetCoeff_of_isUniformlyC1On hρ hr hA hA0 hG) hinj hclosed
-  obtain ⟨ε, hε, h'⟩ := exists_pos_forall_norm_firstOrderJetCoeff_sub_le (ρ := ρ) hr hA hG hG0 hη
+  obtain ⟨ε, hε, h'⟩ := exists_pos_forall_norm_firstOrderJetCoeff_sub_le hr hA hG hG0 hη
   exact ⟨ε, hε, fun {ξ} hξ hξε hsol ↦ h hξ (fun z hz ↦ (hξε z hz).le) fun z hz ↦ by
-    simpa only [hsol z hz, sub_zero] using h' z hz (hξε z hz)⟩
+    have hj : (orthonormalJet ρ ξ z).1 = ξ z := by rw [orthonormalJet_apply]
+    simpa only [hj, hsol z hz, sub_zero] using h' z hz (orthonormalJet ρ ξ z) (hj ▸ hξε z hz)⟩
 
 end TauCeti.ConformalSobolev

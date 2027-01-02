@@ -42,6 +42,8 @@ versions of the identities in `TauCeti.Geometry.Symplectic.Floer.Pullback`.
   that is `Cⁿ`, `n ≠ 0`, jointly in the domain and target points is differentiable in each of them.
 * `TauCeti.Floer.contMDiff_perturbationOfComponents`: the datum on `ℂ` with `Cⁿ` components is
   `Cⁿ`.
+* `TauCeti.Floer.contMDiffAt_add_perturbationOfComponents_comp`: `Cⁿ` data stay `Cⁿ` when they
+  are perturbed by `h(z, e x) ds`, for `Cⁿ` maps `h` and `e`.
 * `TauCeti.Floer.contMDiff_uncurry_of_perturbationPullback_eq`: a Hamiltonian on a manifold read
   off a component of a pulled-back perturbation along a line is as regular as the perturbation.
 * `SmoothTwoForm.mdifferentiableAt_hamiltonianVectorField_perturbationPullback`: the Hamiltonian
@@ -126,6 +128,27 @@ theorem contMDiff_perturbationOfComponents {E H M : Type*} [NormedAddCommGroup E
     simp [mul_comm]
   rw [h]
   exact ((hKs.comp he).smul contMDiff_const).add ((hKt.comp he).smul contMDiff_const)
+
+/-- Perturbing `C^n` data by a `C^n` function on `(ℝ × ℝ) × V`, pulled back along a `C^n` map
+`e : M → V`, gives `C^n` data. -/
+theorem contMDiffAt_add_perturbationOfComponents_comp {E H M V : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] [NormedAddCommGroup V] [NormedSpace ℝ V] {e : M → V} {n : WithTop ℕ∞}
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} (he : ContMDiff I 𝓘(ℝ, V) n e) {h : (ℝ × ℝ) × V → ℝ}
+    (hh : ContDiff ℝ n h) {z : ℝ × ℝ} {x : M} {v : ℂ}
+    (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x)) :
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
+      (uncurry fun z x ↦ (K (Complex.equivRealProdCLM.symm z) x + perturbationOfComponents
+        (fun z x ↦ h (z, e x)) 0 (Complex.equivRealProdCLM.symm z) x) v) (z, x) := by
+  have hv : (fun z x ↦ (K (Complex.equivRealProdCLM.symm z) x + perturbationOfComponents
+      (fun z x ↦ h (z, e x)) 0 (Complex.equivRealProdCLM.symm z) x) v) =
+        fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v + v.re * h (z, e x) := by
+    ext z x
+    simp
+  rw [hv]
+  exact hK.add (contMDiffAt_const.mul (hh.contMDiff.comp
+    (contMDiff_fst.prodMk_space (he.comp contMDiff_snd))).contMDiffAt)
 
 /-- **Hamiltonians on a manifold read off a perturbation are as regular.** Let `K_s` and `K_t` be
 `Cⁿ` jointly on `U × M`, and let `φ` be a `C^{n + 1}` change of coordinates which maps the line

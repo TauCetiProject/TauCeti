@@ -24,7 +24,7 @@ metric `ρ (ds² + dt²)` on `U`.
   by `i`, of norm at most `1`.
 * `TauCeti.SmoothTwoForm.inv_sqrt_smul_fiberChartZerothOrder_zero`: the zeroth-order term vanishes
   if the zero section solves the Floer equation.
-* `TauCeti.SmoothTwoForm.memLp_floerFrameConformalJetCoeff_fiberChart`: the coefficients of the
+* `TauCeti.SmoothTwoForm.memLp_top_floerFrameConformalJetCoeff_fiberChart`: the coefficients of the
   linearized Floer operator along the zero section are essentially bounded if the zeroth-order term
   is uniformly `C¹`.
 -/
@@ -77,7 +77,7 @@ theorem inv_sqrt_smul_fiberChartZerothOrder_zero (hi : (fiberChartFrame I Φ z 0
 invertible frame and data differentiable along it. The coefficient field of the linearized operator
 along `w ↦ Φ w 0`, for a torsion-free connection, is essentially bounded when the zeroth-order term
 in the chart is uniformly `C¹`. -/
-theorem memLp_floerFrameConformalJetCoeff_fiberChart [FiniteDimensional ℝ E]
+theorem memLp_top_floerFrameConformalJetCoeff_fiberChart [FiniteDimensional ℝ E]
     [FiniteDimensional ℂ F] {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
     (htor : cov.IsTorsionFree) {U : Set (ℝ × ℝ)} (hρ : IsWeight U ρ) {r : ℝ} (hr : 0 < r)
     (hi : ∀ z ∈ U, ∀ y ∈ ball 0 r, (fiberChartFrame I Φ z y).IsInvertible)

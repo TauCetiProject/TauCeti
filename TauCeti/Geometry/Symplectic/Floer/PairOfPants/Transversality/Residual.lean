@@ -13,7 +13,7 @@ import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import TauCeti.Geometry.Manifold.SmoothEmbedding.GraphNeighborhood
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Existence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Height
-import all TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Carrier
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Carrier
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Carrier
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Solution
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
@@ -202,7 +202,7 @@ private theorem IsFloerPairOfPants.exists_isNowhereDense_forall_hasBijectiveFloe
   set f : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C →L[ℝ] 𝓓_{C}((ℝ × ℝ) × V, ℝ) :=
     supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C
   have hKs (h : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) := fun z hz x v ↦
-    contMDiffAt_add_perturbationOfComponents_comp he.contMDiff (f h).contDiff (hK z hz x v)
+    Floer.contMDiffAt_add_perturbationOfComponents_comp he.contMDiff (f h).contDiff (hK z hz x v)
   obtain ⟨T₁, hT, hKH₁⟩ := exists_forall_add_perturbationOfComponents_comp_eq hKH hCS e
   have hJe₁ : ∀ q s t x, T₁ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x :=
     fun q s t x hs ↦ hJe q s t x (hT.trans hs)
@@ -342,7 +342,7 @@ theorem exists_perturbation_forall_isFloerPairOfPants_hasBijectiveFloerLineariza
   obtain ⟨T₁, hT, hT₁⟩ := exists_forall_add_perturbationOfComponents_comp_eq hKH hCS e
   refine ⟨_, ⟨Prod.fst '' C, image_subset_iff.2 fun _ h ↦ (hCO h).1,
     C.isCompact.image continuous_fst, fun z hz ↦ ?_⟩, fun z hz x v ↦
-    contMDiffAt_add_perturbationOfComponents_comp he.contMDiff
+    Floer.contMDiffAt_add_perturbationOfComponents_comp he.contMDiff
       (supportedInCarrierMap _ ℝ ⊤ C h).contDiff (hK z hz x v), ⟨T₁, hT, hT₁ _⟩, hh⟩
   ext x v
   have h0 : supportedInCarrierMap _ ℝ ⊤ C h (z, e x) = 0 :=

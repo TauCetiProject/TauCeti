@@ -54,8 +54,6 @@ compact and boundaryless, there are `e` and `C` which serve all maps `u₀` at t
 * `contDiffOn_inverse_hamiltonianVectorField_supportedInCarrierMap`, in the same namespace: the
   Hamiltonian vector field of `h(z, e ·)`, read in the chart, is smooth in `h`, `z` and the fibre
   variable together.
-* `contMDiffAt_add_perturbationOfComponents_comp`, in the namespace `TauCeti.SmoothTwoForm`: smooth
-  data stay smooth when they are perturbed by `h(z, e x) ds`.
 
 **Proof.** Read in the chart, the perturbation is a superposition operator
 `N : W^{1,p}_0(U, F) × Λ → Lᵖ`, where `Λ` is the carrier. It is `C^m`
@@ -105,7 +103,7 @@ variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [NormedSpa
 omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector fields of the slices of a function supported in `C` vanish at the
 parameters off the projection of `C`. -/
-private theorem hamiltonianVectorField_comp_eq_zero (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) {z : ℝ × ℝ}
+theorem hamiltonianVectorField_comp_eq_zero (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) {z : ℝ × ℝ}
     (hz : z ∉ Prod.fst '' (C : Set ((ℝ × ℝ) × V))) (x : M) :
     ω.hamiltonianVectorField (fun x ↦ h (z, e x)) x = 0 :=
   hamiltonianVectorField_eq_zero_of_eventuallyEq (c := 0) <| .of_forall fun _ ↦
@@ -241,25 +239,6 @@ private theorem sup_range_comp_supportedInCarrierMap_eq_top [I.Boundaryless]
 
 end Variation
 
-omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- Perturbing `C^n` data by a `C^n` function on `(ℝ × ℝ) × V`, pulled back along a `C^n` map
-`e : M → V`, gives `C^n` data. -/
-theorem contMDiffAt_add_perturbationOfComponents_comp {n : WithTop ℕ∞} {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    (he : ContMDiff I 𝓘(ℝ, V) n e) {h : (ℝ × ℝ) × V → ℝ} (hh : ContDiff ℝ n h) {z : ℝ × ℝ} {x : M}
-    {v : ℂ} (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
-      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x)) :
-    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
-      (uncurry fun z x ↦ (K (Complex.equivRealProdCLM.symm z) x + perturbationOfComponents
-        (fun z x ↦ h (z, e x)) 0 (Complex.equivRealProdCLM.symm z) x) v) (z, x) := by
-  have hv : (fun z x ↦ (K (Complex.equivRealProdCLM.symm z) x + perturbationOfComponents
-      (fun z x ↦ h (z, e x)) 0 (Complex.equivRealProdCLM.symm z) x) v) =
-        fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v + v.re * h (z, e x) := by
-    ext z x
-    simp
-  rw [hv]
-  exact hK.add (contMDiffAt_const.mul (hh.contMDiff.comp
-    (contMDiff_fst.prodMk_space (he.comp contMDiff_snd))).contMDiffAt)
-
 section Transversality
 
 attribute [local instance] InnerProductSpace.complexToReal
@@ -274,15 +253,14 @@ variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [InnerProd
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
 /-- The zeroth-order term of the data perturbed by a function on `(ℝ × ℝ) × V`, in the orthonormal
 frame. -/
-private theorem inv_sqrt_smul_fiberChartZerothOrder_add
-    (he : ContMDiff I 𝓘(ℝ, V) (⊤ : ℕ∞) e) (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) {z : ℝ × ℝ} {y : F}
-    (hKs : MDifferentiableAt I 𝓘(ℝ) (Ks z) (Φ z y)) :
+theorem inv_sqrt_smul_fiberChartZerothOrder_add (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) {z : ℝ × ℝ} {y : F}
+    (he : MDifferentiableAt I 𝓘(ℝ, V) e (Φ z y)) (hKs : MDifferentiableAt I 𝓘(ℝ) (Ks z) (Φ z y)) :
     (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J (fun w x ↦ Ks w x + h (w, e x)) Kt Φ z y =
       (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y + (√(ρ z))⁻¹ • -(fiberChartFrame I Φ z
         y).inverse (ω.hamiltonianVectorField (fun x ↦ h (z, e x)) (Φ z y)) := by
   have hd : MDifferentiableAt I 𝓘(ℝ) (fun x ↦ h (z, e x)) (Φ z y) :=
-    (((h.contDiff.comp (contDiff_const.prodMk contDiff_id)).contMDiff (f := fun v ↦ h (z, v))).comp
-      he).mdifferentiableAt (by simp)
+    (((h.contDiff.comp (contDiff_const.prodMk contDiff_id)).contMDiff
+      (f := fun v ↦ h (z, v))).mdifferentiableAt (by simp)).comp _ he
   have := ω.fiberChartZerothOrder_add_sum_mul J Ks Kt (Φ := Φ) (ι := Unit)
     (δK := fun _ w x ↦ h (w, e x)) hKs (fun _ ↦ hd) fun _ ↦ 1
   simp only [Finset.univ_unique, Finset.sum_singleton, one_mul, one_smul] at this
@@ -304,7 +282,7 @@ private theorem fderiv_inv_sqrt_smul_fiberChartZerothOrder_add
           (ω.hamiltonianVectorField (fun x ↦ h (z, e x)) (Φ z y))) y := by
   refine ((hG.hasFDerivAt.fun_add (hg.hasFDerivAt.const_smul _)).congr_of_eventuallyEq ?_).fderiv
   filter_upwards [isOpen_ball.mem_nhds hy] with y hy
-  exact inv_sqrt_smul_fiberChartZerothOrder_add he h (hKs y hy)
+  exact inv_sqrt_smul_fiberChartZerothOrder_add h (he.mdifferentiableAt (by simp)) (hKs y hy)
 
 omit hρ in
 include hω in
@@ -450,7 +428,7 @@ theorem IsNondegenerate.exists_isNowhereDense_supportedInCarrier_forall_exists_l
   have hecd : ContMDiff I 𝓘(ℝ, V) (⊤ : ℕ∞) e := he.contMDiff
   have hΦ₂ := hΦ.of_le (n := m + 1) (m := 2) (by exact_mod_cast Nat.succ_le_succ hm.bot_lt)
   have hG₁ := hG.isUniformlyC1On hm
-  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ.isWeight hr hi hJ hXs hXt hF
+  have hM := memLp_top_floerFrameConformalJetCoeff_fiberChart htor hρ.isWeight hr hi hJ hXs hXt hF
     hΦ₂ hG₁
   obtain ⟨N, hN, hN0, hspan, hNx⟩ := exists_variation hω hρ he hCU hC hr hi
     (ENNReal.one_lt_two.trans hp) hpt hUc hm hΦ hM hD
@@ -470,8 +448,8 @@ theorem IsNondegenerate.exists_isNowhereDense_supportedInCarrier_forall_exists_l
   obtain ⟨hNξ, hNξ'⟩ := hNx ξ h hξh.2
   obtain ⟨k, hk⟩ := (hreg ξ h hξh.1).2 (by
     filter_upwards [hsol, hNξ, ae_areaMeasure_mem hUm] with z h₁ h₂ hz
-    rw [h₂, ← h₁, inv_sqrt_smul_fiberChartZerothOrder_add hecd _ (hKs z hz _ (hmem z)),
-      add_assoc]) hhZ φ
+    rw [h₂, ← h₁, inv_sqrt_smul_fiberChartZerothOrder_add _ (hecd.mdifferentiableAt (by simp))
+      (hKs z hz _ (hmem z)), add_assoc]) hhZ φ
   refine ⟨k, ?_⟩
   filter_upwards [hk, hNξ' k, ae_areaMeasure_mem hUm] with z h₁ h₂ hz
   rw [← h₁, h₂, fderiv_inv_sqrt_smul_fiberChartZerothOrder_add hecd _ (hKs z hz) (hmem z)

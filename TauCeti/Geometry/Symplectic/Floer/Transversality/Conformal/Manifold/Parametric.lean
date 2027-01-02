@@ -188,7 +188,7 @@ private theorem coeFn_jetOperator_floerFrameConformalJetCoeff_fiberChart {p : �
       fiberChartStructure J Φ z 0 ((h : Lp (F × F × F) p (areaMeasure U ρ)) z).2.2 +
         fderiv ℝ (fun y ↦ (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z y) 0
           ((h : Lp (F × F × F) p (areaMeasure U ρ)) z).1 := by
-  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ.isWeight hr hi hJ hXs hXt hF
+  have hM := memLp_top_floerFrameConformalJetCoeff_fiberChart htor hρ.isWeight hr hi hJ hXs hXt hF
     hΦ hG
   have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hr
   filter_upwards [coeFn_jetOperator (p := p) hM (h : Lp (F × F × F) p (areaMeasure U ρ)),
@@ -341,7 +341,7 @@ theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exist
   have hm : m ≠ 0 := Nat.ne_zero_of_lt hind
   have hΦ₂ := hΦ.of_le (n := m + 1) (m := 2) (by exact_mod_cast Nat.succ_le_succ hm.bot_lt)
   have hG₁ := hG.isUniformlyC1On hm
-  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ.isWeight hr hi hJ hXs hXt hF
+  have hM := memLp_top_floerFrameConformalJetCoeff_fiberChart htor hρ.isWeight hr hi hJ hXs hXt hF
     hΦ₂ hG₁
   obtain ⟨n, δK, d, hδK, hspan⟩ := exists_hamiltonianVariations_sup_span_range_eq_top hω hi
     (ENNReal.one_lt_two.trans hp) hpt hρ.isWeight hUc hr hΦ₂ hM hD hO hOne hOU hW

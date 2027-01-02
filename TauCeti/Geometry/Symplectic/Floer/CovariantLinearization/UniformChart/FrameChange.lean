@@ -29,8 +29,8 @@ nondegeneracy of `v` (`TauCeti.SmoothTwoForm.HasBijectiveFloerLinearization`), a
 On smooth sections with compact support the two operators are conjugate by the change of frame
 `g z = (d_0 Ψ z)⁻¹ ∘ d_{ξ z} Φ z`, which is bounded with bounded inverse, uniformly in `z`. The
 derivatives of `g` involve those of `ξ`, which are only known to be in `Lᵖ`, so that `g` need not
-act on `W^{1,p}`. This file shows nevertheless that the second operator is onto if the first is, and
-the range of the second is closed (`surjective_jetOperator_of_forall_exists`).
+act on `W^{1,p}`. This file shows nevertheless that the second operator is onto if the first is
+onto and the second has closed range (`surjective_jetOperator_of_forall_exists`).
 
 **Proof.** Given `φ ∈ Lᵖ`, solve the first equation for the right side `g⁻¹ φ`, by `k ∈ W^{1,p}_0`.
 Then `φ` is the value at `k` of the first operator followed by `g`. On test sections `k` the values
@@ -338,8 +338,8 @@ theorem IsFloerChart.surjective_jetOperator_of_forall_exists [T2Space M] [SigmaC
         (hU.mem_nhds hz)).mdifferentiableAt two_ne_zero)).2 (hvF z hz))
   obtain ⟨g, hg, Cg, -, hgC⟩ := exists_frameChange hΦ hΨ hξ
   obtain ⟨hJd, hXs, hXt, hF₀, -⟩ := hΨ.regularity hU hvF hσ hK hJ
-  have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρw hΨ.pos hΨ.isInvertible hJd hXs
-    hXt hF₀ (hΨ.contMDiffOn.of_le (by simp)) hΨ.isUniformlyC1On_zerothOrder
+  have hM := memLp_top_floerFrameConformalJetCoeff_fiberChart htor hρw hΨ.pos hΨ.isInvertible hJd
+    hXs hXt hF₀ (hΨ.contMDiffOn.of_le (by simp)) hΨ.isUniformlyC1On_zerothOrder
   -- Solve the equation in the chart `Φ` for the right side `g⁻¹ φ`.
   have hψ := memLp_symm_apply hU (continuousOn_frameChange hU hΦ hΨ hξr hξd hg)
     (fun z hz ↦ (hgC z hz).2) (Lp.memLp φ)
