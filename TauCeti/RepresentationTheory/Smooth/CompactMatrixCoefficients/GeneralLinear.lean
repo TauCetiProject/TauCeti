@@ -7,9 +7,11 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Block
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Coinvariants
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 
@@ -33,6 +35,8 @@ application to compactly induced representations is in
 
 * `Representation.HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unitriangularSubgroup_eq_top`:
   `V(N) = V` if `V` is compact modulo the centre.
+* `coinvariantsKer_upperUnitriangularGroup_eq_top` in the same namespace: the case of the group of
+  all upper unitriangular matrices.
 
 ## References
 
@@ -83,5 +87,16 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unitriangularSubgr
         (ha r).mem_positiveSubmonoid
         (fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ haM) m).1) hg
     exact ⟨n, hn.2, y, hgy, fun j ↦ hrW (hy j)⟩
+
+/-- **A representation of `GL_m(F)` with `m ≥ 2` that is compact modulo the centre has no nonzero
+coinvariants under the group `N` of upper unitriangular matrices**: `V(N) = V`. In the coefficient
+field the order of the residue field of `F` is assumed to be nonzero. -/
+theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_upperUnitriangularGroup_eq_top
+    {I : Type*} [Fintype I] [LinearOrder I] [Nontrivial I] {ρ : Representation k (GL I F) V}
+    [HasCompactMatrixCoefficientsModCenter ρ] (hF : IsUnit (Nat.card 𝓀[F] : k)) :
+    Coinvariants.ker (ρ.comp (upperUnitriangularGroup I F).subtype) = ⊤ := by
+  rw [upperUnitriangularGroup_eq_unitriangularSubgroup_id]
+  exact coinvariantsKer_unitriangularSubgroup_eq_top hF
+    (unitriangularSubgroup_ne_bot_iff.2 (exists_pair_lt I))
 
 end Representation

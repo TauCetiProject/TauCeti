@@ -46,9 +46,6 @@ induction of `χ⁻¹` from `Z`.
 
 * `LocallyConstant.mem_compactlySupportedMod_of_support_subset_mul`: a function with central
   character `χ` and support in `C Z`, for `C` compact, has compact support modulo `Z`.
-* `QuotientGroup.tendsto_mk_conj_of_tendsto_prod`, `QuotientGroup.tendsto_mk_conj_inv`,
-  `QuotientGroup.tendsto_mk_conj_of_compactSpace`: when the conjugates `x⁻¹ g x` tend to infinity
-  modulo a subgroup as `x` does.
 * `TauCeti.isSmooth_compactlySupportedModRep`: left translation is a smooth representation.
 * `TauCeti.toQuotient_compactlySupportedModRep`, `TauCeti.compactlySupportedModRep_mulCharacter`:
   the compatibility of left translation with the two maps above.
@@ -78,45 +75,6 @@ theorem TauCeti.HasCentralCharacter.isClopen_image_support {f : LocallyConstant 
   refine (subset_preimage_image _ _).antisymm' ?_
   rintro g ⟨x, hx, hxg⟩
   simpa using (hf.apply_mul_eq_zero_iff ⟨_, QuotientGroup.eq.1 hxg⟩ x).not.2 hx
-
-/-! ### Conjugation near infinity -/
-
-section Conjugation
-
-open Filter
-
-variable {G : Type*} [Group G] [TopologicalSpace G] {N : Subgroup G} {g : G}
-
-/-- If `G ⧸ N` is compact, then `x⁻¹ g x` tends to infinity in `G ⧸ N` when `x` does, for every `g`:
-nothing tends to infinity in a compact space. -/
-theorem QuotientGroup.tendsto_mk_conj_of_compactSpace [CompactSpace (G ⧸ N)] (g : G) :
-    Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ N))
-      (comap ((↑) : G → G ⧸ N) (cocompact (G ⧸ N))) (cocompact (G ⧸ N)) := by
-  simp
-
-/-- If `x⁻¹ h x` tends to infinity in `G ⧸ N` when `h` tends to `g` and `x` tends to infinity in
-`G ⧸ N`, then `x⁻¹ g x` tends to infinity when `x` does. -/
-theorem QuotientGroup.tendsto_mk_conj_of_tendsto_prod
-    (hg : Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
-      (𝓝 g ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N))) :
-    Tendsto (fun x : G ↦ ((x⁻¹ * g * x : G) : G ⧸ N))
-      (comap ((↑) : G → G ⧸ N) (cocompact (G ⧸ N))) (cocompact (G ⧸ N)) :=
-  hg.comp (tendsto_const_nhds.prodMk tendsto_id)
-
-/-- If `x⁻¹ h x` tends to infinity in `G ⧸ N` when `h` tends to `g` and `x` tends to infinity in
-`G ⧸ N`, then the same holds for `g⁻¹` in place of `g`. -/
-theorem QuotientGroup.tendsto_mk_conj_inv [N.Normal] [IsTopologicalGroup G]
-    (hg : Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
-      (𝓝 g ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N))) :
-    Tendsto (fun p : G × G ↦ ((p.2⁻¹ * p.1 * p.2 : G) : G ⧸ N))
-      (𝓝 g⁻¹ ×ˢ comap (↑) (cocompact (G ⧸ N))) (cocompact (G ⧸ N)) := by
-  have h : Tendsto (fun h : G ↦ h⁻¹) (𝓝 g⁻¹) (𝓝 g) := by
-    simpa using (continuous_inv (G := G)).tendsto g⁻¹
-  refine ((Homeomorph.inv (G ⧸ N)).isClosedEmbedding.tendsto_cocompact.comp
-    (hg.comp (h.prodMap tendsto_id))).congr fun p ↦ ?_
-  simp [mul_assoc]
-
-end Conjugation
 
 namespace LocallyConstant
 

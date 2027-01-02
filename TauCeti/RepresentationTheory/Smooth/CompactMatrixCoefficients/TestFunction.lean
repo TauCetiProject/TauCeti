@@ -27,22 +27,22 @@ equivalent. If `ρ = σ` has only scalar endomorphisms over a field, then `ρ(f_
 
 The value `c(v)` is computed for a pair `l`, `v` that satisfies the normalised orthogonality
 relation `∑_x l(ρ(x⁻¹) v) ρ(x) v = v`. Here `x` runs over `G ⧸ H`, for an open subgroup `H` that
-contains `Z`, is compact modulo `Z`, and acts on `l` and on `v` by the same scalars. Then
-`c(v) = μ(H ⧸ Z)`.
+contains `Z` and is compact modulo `Z`, such that every `h ∈ H` has a scalar `a` with
+`l(ρ(h) w) = a l(w)` for all `w` and `ρ(h) v = a v`. Then `c(v) = μ(H ⧸ Z)`.
 
 ## Main definitions
 
-* `Representation.matrixCoefficientMod ρ hρ l v`: the test function `f_{l,v}`.
-* `Representation.matrixCoefficientModIntertwiningMap ρ hρ μ hσ l w`: the intertwining map
+* `Representation.matrixCoefficientInvMod ρ hρ l v`: the test function `f_{l,v}`.
+* `Representation.matrixCoefficientInvModIntertwiningMap ρ hρ μ hσ l w`: the intertwining map
   `v ↦ σ(f_{l,v}) w`.
 
 ## Main results
 
-* `Representation.integratedActionMod_matrixCoefficientMod_eq_zero`: `f_{l,v}` acts by zero on `σ`
-  if every intertwining map from `ρ` to `σ` is zero.
-* `Representation.exists_integratedActionMod_matrixCoefficientMod_eq_smulRight`: `f_{l,v}` acts on
-  `ρ` by an operator of rank at most one.
-* `Representation.integratedActionMod_matrixCoefficientMod_apply_eq_smul`: the value of this
+* `Representation.integratedActionMod_matrixCoefficientInvMod_eq_zero`: `f_{l,v}` acts by zero on
+  `σ` if every intertwining map from `ρ` to `σ` is zero.
+* `Representation.exists_integratedActionMod_matrixCoefficientInvMod_eq_smulRight`: `f_{l,v}` acts
+  on `ρ` by an operator of rank at most one.
+* `Representation.integratedActionMod_matrixCoefficientInvMod_apply_eq_smul`: the value of this
   operator at `v`, for a normalised pair.
 
 ## References
@@ -71,7 +71,7 @@ open HasCompactMatrixCoefficientsModCenter in
 /-- The matrix coefficient `g ↦ l(ρ(g⁻¹) v)` of a representation with central character `ω` that is
 compact modulo the centre, as a test function with central character `ω⁻¹`. It is bilinear in the
 smooth linear form `l` and the vector `v`. -/
-noncomputable def matrixCoefficientMod :
+noncomputable def matrixCoefficientInvMod :
     ρ.dual.smoothVectors.toSubmodule →ₗ[A] V →ₗ[A] compactlySupportedMod ω⁻¹ :=
   LinearMap.mk₂ A
     (fun l v ↦
@@ -93,15 +93,15 @@ noncomputable def matrixCoefficientMod :
 
 /-- The value of the test function at `g` is `l(ρ(g⁻¹) v)`. -/
 @[simp]
-theorem matrixCoefficientMod_apply (l : ρ.dual.smoothVectors.toSubmodule) (v : V) (g : G) :
-    (ρ.matrixCoefficientMod hρ l v : LocallyConstant G A) g = (l : Dual A V) (ρ g⁻¹ v) :=
+theorem matrixCoefficientInvMod_apply (l : ρ.dual.smoothVectors.toSubmodule) (v : V) (g : G) :
+    (ρ.matrixCoefficientInvMod hρ l v : LocallyConstant G A) g = (l : Dual A V) (ρ g⁻¹ v) :=
   (rfl)
 
 /-- Left translation of the test function by `g` is the action of `g` on the vector. -/
-theorem compactlySupportedModRep_matrixCoefficientMod (l : ρ.dual.smoothVectors.toSubmodule)
+theorem compactlySupportedModRep_matrixCoefficientInvMod (l : ρ.dual.smoothVectors.toSubmodule)
     (v : V) (g : G) :
-    compactlySupportedModRep ω⁻¹ g (ρ.matrixCoefficientMod hρ l v) =
-      ρ.matrixCoefficientMod hρ l (ρ g v) := by
+    compactlySupportedModRep ω⁻¹ g (ρ.matrixCoefficientInvMod hρ l v) =
+      ρ.matrixCoefficientInvMod hρ l (ρ g v) := by
   ext x
   simp [← mul_apply_eq_comp, ← map_mul]
 
@@ -111,52 +111,52 @@ variable [T2Space (G ⧸ Subgroup.center G)] (μ : HaarMeasureWithValues A (G �
 /-- For a second smooth representation `σ` with central character `ω`, a smooth linear form `l` on
 `ρ` and a vector `w` of `σ`, the map `v ↦ σ(f_{l,v}) w` intertwines `ρ` and `σ`, where
 `f_{l,v}(g) = l(ρ(g⁻¹) v)`. -/
-noncomputable def matrixCoefficientModIntertwiningMap (l : ρ.dual.smoothVectors.toSubmodule)
+noncomputable def matrixCoefficientInvModIntertwiningMap (l : ρ.dual.smoothVectors.toSubmodule)
     (w : W) : ρ.IntertwiningMap σ where
-  toLinearMap := (μ.integratedActionMod σ hσ).flip w ∘ₗ ρ.matrixCoefficientMod hρ l
+  toLinearMap := (μ.integratedActionMod σ hσ).flip w ∘ₗ ρ.matrixCoefficientInvMod hρ l
   isIntertwining' g := by
     ext v
-    simp [← compactlySupportedModRep_matrixCoefficientMod,
+    simp [← compactlySupportedModRep_matrixCoefficientInvMod,
       integratedActionMod_compactlySupportedModRep]
 
 /-- The value of the intertwining map at `v` is `σ(f_{l,v}) w`. -/
 @[simp]
-theorem matrixCoefficientModIntertwiningMap_apply (l : ρ.dual.smoothVectors.toSubmodule)
-    (w : W) (v : V) : ρ.matrixCoefficientModIntertwiningMap hρ μ hσ l w v =
-      μ.integratedActionMod σ hσ (ρ.matrixCoefficientMod hρ l v) w :=
+theorem matrixCoefficientInvModIntertwiningMap_apply (l : ρ.dual.smoothVectors.toSubmodule)
+    (w : W) (v : V) : ρ.matrixCoefficientInvModIntertwiningMap hρ μ hσ l w v =
+      μ.integratedActionMod σ hσ (ρ.matrixCoefficientInvMod hρ l v) w :=
   (rfl)
 
 /-- **Orthogonality of matrix coefficients.** If every intertwining map from `ρ` to `σ` is zero,
 then the matrix coefficients `g ↦ l(ρ(g⁻¹) v)` of `ρ` act by zero on `σ`. This applies to
 irreducible representations `ρ` and `σ` that are not equivalent. -/
-theorem integratedActionMod_matrixCoefficientMod_eq_zero [Subsingleton (ρ.IntertwiningMap σ)]
+theorem integratedActionMod_matrixCoefficientInvMod_eq_zero [Subsingleton (ρ.IntertwiningMap σ)]
     (l : ρ.dual.smoothVectors.toSubmodule) (v : V) :
-    μ.integratedActionMod σ hσ (ρ.matrixCoefficientMod hρ l v) = 0 := by
+    μ.integratedActionMod σ hσ (ρ.matrixCoefficientInvMod hρ l v) = 0 := by
   ext w
   simpa using DFunLike.congr_fun
-    (Subsingleton.elim (ρ.matrixCoefficientModIntertwiningMap hρ μ hσ l w) 0) v
+    (Subsingleton.elim (ρ.matrixCoefficientInvModIntertwiningMap hρ μ hσ l w) 0) v
 
 omit [T2Space (G ⧸ Subgroup.center G)] in
 /-- **The action of a normalised matrix coefficient.** Let `H` be an open subgroup that contains the
-centre `Z` and is compact modulo `Z`, and suppose that every `h ∈ H` multiplies the smooth linear
-form `l` and the vector `v` by the same scalar. If `w` satisfies the orthogonality relation
-`∑_x l(ρ(x⁻¹) w) ρ(x) v = w`, where `x` runs over `G ⧸ H`, then the matrix coefficient
-`g ↦ l(ρ(g⁻¹) w)` sends `v` to `μ(H ⧸ Z) w`. -/
-theorem integratedActionMod_matrixCoefficientMod_apply_eq_smul (H : OpenSubgroup G)
+centre `Z` and is compact modulo `Z`. Let `l` be a smooth linear form and `v` a vector, and suppose
+that every `h ∈ H` has a scalar `a` with `l(ρ(h) u) = a l(u)` for all `u` and `ρ(h) v = a v`. If `w`
+satisfies the orthogonality relation `∑_x l(ρ(x⁻¹) w) ρ(x) v = w`, where `x` runs over `G ⧸ H`, then
+the matrix coefficient `g ↦ l(ρ(g⁻¹) w)` sends `v` to `μ(H ⧸ Z) w`. -/
+theorem integratedActionMod_matrixCoefficientInvMod_apply_eq_smul (H : OpenSubgroup G)
     (hZ : Subgroup.center G ≤ H)
     (hH : IsCompact
       (Subgroup.quotientOpenSubgroup (Subgroup.center G) H : Set (G ⧸ Subgroup.center G)))
     (l : ρ.dual.smoothVectors.toSubmodule) {v : V}
     (hlv : ∀ h ∈ H, ∃ a : A, (∀ w, (l : Dual A V) (ρ h w) = a * (l : Dual A V) w) ∧ ρ h v = a • v)
     {w : V} (hw : ∑ᶠ x : G ⧸ (H : Subgroup G), (l : Dual A V) (ρ x.out⁻¹ w) • ρ x.out v = w) :
-    μ.integratedActionMod ρ hρ (ρ.matrixCoefficientMod hρ l w) v =
+    μ.integratedActionMod ρ hρ (ρ.matrixCoefficientInvMod hρ l w) v =
       μ ((Subgroup.quotientOpenSubgroup (Subgroup.center G) H).toCompactOpens hH) • w := by
   rw [integratedActionMod_apply, μ.integral_quotient_eq_smul_finsum H hZ hH _ fun h hh x ↦ ?_]
   · simp [hw]
   · obtain ⟨a, hla, hva⟩ := hlv h hh
     have := hla (ρ h⁻¹ (ρ x⁻¹ w))
     rw [self_inv_apply] at this
-    simp only [orbitIntegrandMod_apply_mk, matrixCoefficientMod_apply, mul_inv_rev, map_mul,
+    simp only [orbitIntegrandMod_apply_mk, matrixCoefficientInvMod_apply, mul_inv_rev, map_mul,
       mul_apply_eq_comp, hva, map_smul, smul_smul]
     rw [this, mul_comm]
 
@@ -174,19 +174,19 @@ variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopological
 suppose that the endomorphisms of `ρ` are scalars. For every smooth linear form `l` there is a
 linear form `c` such that, for all `v`, the matrix coefficient `g ↦ l(ρ(g⁻¹) v)` acts on `ρ` by
 `u ↦ c(u) v`. -/
-theorem exists_integratedActionMod_matrixCoefficientMod_eq_smulRight
+theorem exists_integratedActionMod_matrixCoefficientInvMod_eq_smulRight
     (hEnd : Surjective (algebraMap k (ρ.IntertwiningMap ρ)))
     (l : ρ.dual.smoothVectors.toSubmodule) :
     ∃ c : Dual k V, ∀ v,
-      μ.integratedActionMod ρ hρ (ρ.matrixCoefficientMod hρ l v) = c.smulRight v := by
+      μ.integratedActionMod ρ hρ (ρ.matrixCoefficientInvMod hρ l v) = c.smulRight v := by
   cases subsingleton_or_nontrivial V
   · exact ⟨0, fun v ↦ LinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
   obtain ⟨v₀, hv₀⟩ := exists_ne (0 : V)
   obtain ⟨ξ, hξ⟩ := Projective.exists_dual_eq_one k hv₀
-  refine ⟨ξ ∘ₗ μ.integratedActionMod ρ hρ (ρ.matrixCoefficientMod hρ l v₀), fun v ↦
+  refine ⟨ξ ∘ₗ μ.integratedActionMod ρ hρ (ρ.matrixCoefficientInvMod hρ l v₀), fun v ↦
     LinearMap.ext fun u ↦ ?_⟩
-  obtain ⟨c, hc⟩ := hEnd (ρ.matrixCoefficientModIntertwiningMap hρ μ hρ l u)
-  have h (w : V) : μ.integratedActionMod ρ hρ (ρ.matrixCoefficientMod hρ l w) u = c • w := by
+  obtain ⟨c, hc⟩ := hEnd (ρ.matrixCoefficientInvModIntertwiningMap hρ μ hρ l u)
+  have h (w : V) : μ.integratedActionMod ρ hρ (ρ.matrixCoefficientInvMod hρ l w) u = c • w := by
     simpa [IntertwiningMap.algebraMap_apply] using (DFunLike.congr_fun hc w).symm
   simp [h, hξ]
 

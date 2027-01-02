@@ -11,7 +11,6 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
-import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
@@ -88,7 +87,7 @@ over `E` into linear factors.
   roots of `χ_{g⁻¹}` in a field are the inverses of those of `χ_g`, and
   `Matrix.GeneralLinearGroup.splits_map_charpoly_inv`: `χ_{g⁻¹}` splits there when `χ_g` does.
 * `Matrix.GeneralLinearGroup.separable_charpoly_inv`: over a field, `χ_{g⁻¹}` is separable when
-  `χ_g` is, and `Matrix.GeneralLinearGroup.irreducible_charpoly_inv_fin_two`: for `g ∈ GL₂`, it is
+  `χ_g` is, and `Matrix.GeneralLinearGroup.irreducible_charpoly_inv`: over a domain, it is
   irreducible when `χ_g` is.
 * `Matrix.exists_isRootEnumeration_charpoly`: the characteristic roots of `A` in an algebraically
   closed field, listed by the index type of `A`.
@@ -333,18 +332,31 @@ theorem separable_charpoly_inv {F : Type*} [Field F] {g : GL n F}
   rw [← h, aroots_charpoly_inv]
   exact ((h g).2 hg).map inv_injective
 
-/-- If the characteristic polynomial of `g ∈ GL₂(F)` over a field `F` is irreducible, then so is
-that of `g⁻¹`. -/
-theorem irreducible_charpoly_inv_fin_two {F : Type*} [Field F] {g : GL (Fin 2) F}
-    (hg : Irreducible (g : Matrix (Fin 2) (Fin 2) F).charpoly) :
-    Irreducible (↑g⁻¹ : Matrix (Fin 2) (Fin 2) F).charpoly := by
-  have h (x : GL (Fin 2) F) := (charpoly_monic (x : Matrix (Fin 2) (Fin 2) F))
-    |>.irreducible_iff_roots_eq_zero_of_degree_le_three (by simp [charpoly_natDegree_eq_dim])
-      (by simp [charpoly_natDegree_eq_dim])
-  have hr := aroots_charpoly_inv (Ω := F) g
-  rw [aroots_def, aroots_def, Algebra.algebraMap_self, Polynomial.map_id, Polynomial.map_id,
-    (h g).1 hg, Multiset.map_zero] at hr
-  exact (h g⁻¹).2 hr
+/-- If the characteristic polynomial of `g` over a domain is irreducible, then so is that of
+`g⁻¹`. -/
+theorem irreducible_charpoly_inv [IsDomain R] {g : GL n R}
+    (hg : Irreducible (g : Matrix n n R).charpoly) :
+    Irreducible (↑g⁻¹ : Matrix n n R).charpoly := by
+  -- Up to a unit, `χ_g` is the reverse of `χ_{g⁻¹}`, whose constant coefficient is not zero.
+  have hdet : IsUnit (↑g⁻¹ : Matrix n n R).det := (isUnit_iff_isUnit_det _).1 g⁻¹.isUnit
+  have hrev : Irreducible (↑g⁻¹ : Matrix n n R).charpoly.reverse := by
+    have h := charpoly_inv (↑g⁻¹ : Matrix n n R) g⁻¹.isUnit
+    rw [← coe_units_inv, inv_inv, ← reverse_charpoly] at h
+    rwa [h, irreducible_isUnit_mul ((isUnit_one.neg.pow _).mul (hdet.ringInverse.map C))] at hg
+  have h0 : (↑g⁻¹ : Matrix n n R).charpoly.coeff 0 ≠ 0 := fun h ↦
+    hdet.ne_zero (by rw [det_eq_sign_charpoly_coeff, h, mul_zero])
+  have key {a : R[X]} (ha0 : a.coeff 0 ≠ 0) (ha : IsUnit a.reverse) : IsUnit a := by
+    have hd := a.natDegree_eq_reverse_natDegree_add_natTrailingDegree
+    rw [natDegree_eq_zero_of_isUnit ha, natTrailingDegree_eq_zero.2 (.inr ha0)] at hd
+    rw [eq_C_of_natDegree_eq_zero hd] at ha ⊢
+    rwa [reverse_C] at ha
+  refine ⟨fun h ↦ hrev.not_isUnit ?_, fun a b hab ↦ ?_⟩
+  · rw [(charpoly_monic _).eq_one_of_isUnit h, ← C_1, reverse_C, C_1]
+    exact isUnit_one
+  · rw [hab, mul_coeff_zero] at h0
+    rw [hab, reverse_mul_of_domain] at hrev
+    exact (hrev.isUnit_or_isUnit rfl).imp (key (left_ne_zero_of_mul h0))
+      (key (right_ne_zero_of_mul h0))
 
 end GeneralLinearGroup
 

@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.Module.BigOperators
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.QuotientGroup.ThirdIso
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -183,10 +184,6 @@ theorem integral_quotient_eq_smul_finsum [IsTopologicalGroup G] {N : Subgroup G}
     μ.integral F = μ ((Subgroup.quotientOpenSubgroup N H).toCompactOpens hH) •
       ∑ᶠ x : G ⧸ (H : Subgroup G), (F : LocallyConstant (G ⧸ N) M) (x.out : G) := by
   let U := Subgroup.quotientOpenSubgroup N H
-  have hU (x y : G) : ((x : G ⧸ N) : (G ⧸ N) ⧸ (U : Subgroup (G ⧸ N))) = (y : G ⧸ N) ↔
-      (x : G ⧸ (H : Subgroup G)) = y := by
-    rw [QuotientGroup.eq, QuotientGroup.eq, ← QuotientGroup.mk_inv, ← QuotientGroup.mk_mul]
-    exact Subgroup.mem_quotientOpenSubgroup_mk_iff N H hN _
   have hFU : ∀ u ∈ U, ∀ y, (F : LocallyConstant (G ⧸ N) M) (y * u) =
       (F : LocallyConstant (G ⧸ N) M) y := by
     intro u hu y
@@ -195,13 +192,16 @@ theorem integral_quotient_eq_smul_finsum [IsTopologicalGroup G] {N : Subgroup G}
     exact hF h ((Subgroup.mem_quotientOpenSubgroup_mk_iff N H hN h).1 hu) x
   rw [μ.integral_eq_smul_finsum_of_mul_right_invariant U hH F hFU]
   congr 1
-  refine (finsum_eq_of_bijective (fun x : G ⧸ (H : Subgroup G) ↦
-    ((x.out : G ⧸ N) : (G ⧸ N) ⧸ (U : Subgroup (G ⧸ N))))
-    ⟨fun x y h ↦ by simpa using (hU _ _).1 h, fun q ↦ ?_⟩ fun x ↦ ?_).symm
-  · obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective y
-    exact ⟨y, (hU _ _).2 (by simp)⟩
-  · exact (QuotientGroup.apply_out_mk (fun y u hu ↦ hFU u hu y) _).symm
+  let e : G ⧸ (H : Subgroup G) ≃ (G ⧸ N) ⧸ (U : Subgroup (G ⧸ N)) :=
+    (QuotientGroup.quotientEquivQuotientMapOfLE hN).trans
+      (Subgroup.quotientEquivOfEq (Subgroup.toSubgroup_quotientOpenSubgroup N H).symm)
+  refine (finsum_eq_of_bijective e e.bijective fun x ↦ ?_).symm
+  have hx : e x = ((x.out : G ⧸ N) : (G ⧸ N) ⧸ (U : Subgroup (G ⧸ N))) := by
+    conv_lhs => rw [← QuotientGroup.out_eq' x]
+    rw [Equiv.trans_apply, QuotientGroup.quotientEquivQuotientMapOfLE_mk,
+      Subgroup.quotientEquivOfEq_mk]
+  rw [hx]
+  exact (QuotientGroup.apply_out_mk (fun y u hu ↦ hFU u hu y) _).symm
 
 /-- **Finitely many points suffice for all functions of one support and one level.** Let `C` be
 compact and `U` an open subgroup, not necessarily compact. There are finitely many points and a

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Quaternion.Matching.Character
-public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.MatrixCoefficientMod
+public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.MatrixCoefficientInvMod
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.EllipticConjugacy
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.NumberTheory.LocalField.EllipticCharacter.NormalizedCoefficient
@@ -24,9 +24,9 @@ identity `Θ_π(g) = -tr ρ(u)` at matching regular elliptic elements
 
 The function `φ(u) = vol(Dˣ ⧸ Z')⁻¹ tr ρ(u⁻¹)` is a test function on `Dˣ`. If `ρ` is irreducible,
 then it isolates `ρ`: it has trace one on `ρ`
-(`Representation.traceDistributionMod_characterMod_self`) and trace zero on the other irreducible
+(`Representation.traceDistributionMod_characterInvMod_self`) and trace zero on the other irreducible
 smooth representations with the same central character
-(`Representation.traceDistributionMod_characterMod_eq_zero`). This file shows that `-φ` matches a
+(`Representation.traceDistributionMod_characterInvMod_eq_zero`). This file shows that `-φ` matches a
 test function `f` on `GL₂(K)` that isolates `π` in the same sense. Namely, `f` is a matrix
 coefficient of `π` with trace one on `π`, and
 
@@ -35,7 +35,7 @@ coefficient of `π` with trace one on `π`, and
 for all matching `u` and `g` with `g` regular elliptic. The integrals are over the quotients by the
 centres, not by the centralizers. At the elements `diag(t₀, t₁)` with `t₀ ≠ t₁`, which match no
 element of a division algebra, the orbital integrals of `f` vanish by
-`TauCeti.GL2.integral_orbitalMeasure_diagonal_matrixCoefficientMod_eq_zero`.
+`TauCeti.GL2.integral_orbitalMeasure_diagonal_matrixCoefficientInvMod_eq_zero`.
 
 ## Main results
 
@@ -81,24 +81,23 @@ theorem exists_integral_orbitalIntegrand_eq_neg {hG : HasCofinalUnitProOrder ℂ
     {μ' : HaarMeasureWithValues ℂ (ℍ[K,c₁,c₂,c₃]ˣ ⧸ Subgroup.center ℍ[K,c₁,c₂,c₃]ˣ)}
     (hμ' : μ' ≠ 0) :
     ∃ (l : π.dual.smoothVectors.toSubmodule) (v : V),
-      π.traceDistributionMod hπ hG (π.matrixCoefficientMod hπ l v) μ = 1 ∧
+      π.traceDistributionMod hπ hG (π.matrixCoefficientInvMod hπ l v) μ = 1 ∧
       ∀ (u : ℍ[K,c₁,c₂,c₃]ˣ) (g : GL (Fin 2) K) (_ : IsMatching (u : ℍ[K,c₁,c₂,c₃]) g.val)
         (hg : Irreducible g.val.charpoly) (_ : g.val.charpoly.Separable),
         μ.integral (compactlySupportedMod.orbitalIntegrand g
-            (QuotientGroup.tendsto_mk_conj_of_tendsto_prod
+            (QuotientGroup.tendsto_mk_conj_cocompact_of_tendsto_prod
               (tendsto_mk_conj_cocompact_of_irreducible_charpoly hg))
-            (π.matrixCoefficientMod hπ l v)) =
+            (π.matrixCoefficientInvMod hπ l v)) =
           -μ'.integral (compactlySupportedMod.orbitalIntegrand u
-            (QuotientGroup.tendsto_mk_conj_of_compactSpace u)
-            ((μ' ⊤)⁻¹ • ρ.characterMod hρ)) := by
+            (QuotientGroup.tendsto_mk_conj_cocompact_of_compactSpace u)
+            ((μ' ⊤)⁻¹ • ρ.characterInvMod hρ)) := by
   have hm : μ' ⊤ ≠ 0 := apply_top_ne_zero (hasUnitProOrder_of_algebra ℂ) hμ'
-  obtain ⟨l, v, h1, hlv⟩ := exists_traceDistributionMod_matrixCoefficientMod_eq_one hπ hG hμ
+  obtain ⟨l, v, h1, hlv⟩ := exists_traceDistributionMod_matrixCoefficientInvMod_eq_one hπ hG hμ
   refine ⟨l, v, h1, fun u g hug hg hs ↦ ?_⟩
   have hinv := hasMatchingCharacter_iff.1 h u⁻¹ g⁻¹ hug.inv
-    (GeneralLinearGroup.irreducible_charpoly_inv_fin_two hg)
+    (GeneralLinearGroup.irreducible_charpoly_inv hg)
     (GeneralLinearGroup.separable_charpoly_inv hs)
   rw [hlv g hg _ hinv, map_smul, map_smul,
-    integral_orbitalIntegrand_characterMod, smul_eq_mul, inv_mul_cancel_left₀ hm,
-    LinearMap.projectiveTrace_eq_trace]
+    integral_orbitalIntegrand_characterInvMod, smul_eq_mul, inv_mul_cancel_left₀ hm]
 
 end TauCeti.QuaternionAlgebra.HasMatchingCharacter

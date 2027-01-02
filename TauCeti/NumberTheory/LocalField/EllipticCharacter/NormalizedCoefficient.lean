@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.MatrixCoefficientMod
+public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.MatrixCoefficientInvMod
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.EllipticConjugacy
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
@@ -29,14 +29,14 @@ suitable matrix coefficient `f(g) = l(π(g⁻¹) v)` is a pseudo-coefficient of 
 
 As a matrix coefficient of `π`, `f` has trace zero on the other irreducible admissible
 representations with central character `ω`
-(`Representation.traceDistributionMod_matrixCoefficientMod_eq_zero`). The character has a value at
-every such `g⁻¹`, by
+(`Representation.traceDistributionMod_matrixCoefficientInvMod_eq_zero`). The character has a value
+at every such `g⁻¹`, by
 `hasCharacterValueAt_finsum_matrixCoefficient_of_irreducible_charpoly` in the namespace
 `Representation.HasCompactMatrixCoefficientsModCenter`.
 
 ## Main results
 
-* `exists_traceDistributionMod_matrixCoefficientMod_eq_one`, in the namespace
+* `exists_traceDistributionMod_matrixCoefficientInvMod_eq_one`, in the namespace
   `Representation.HasCompactMatrixCoefficientsModCenter`: the existence of `l` and `v`.
 
 ## References
@@ -65,17 +65,17 @@ and is compact modulo the centre `Z`, and let `μ` be a nonzero Haar measure on 
 are a smooth linear form `l` and a vector `v` such that the test function `f(g) = l(π(g⁻¹) v)` has
 trace `1` on `π` and, at every `g` with irreducible characteristic polynomial, its orbital integral
 `∫ f(x⁻¹ g x) dμ` over `GL n K ⧸ Z` is the value of the character of `π` at `g⁻¹`. -/
-theorem exists_traceDistributionMod_matrixCoefficientMod_eq_one
+theorem exists_traceDistributionMod_matrixCoefficientInvMod_eq_one
     (hπ : ∀ (z : Subgroup.center (GL n K)) v, π z v = ω z • v)
     (hG : HasCofinalUnitProOrder ℂ (GL n K))
     {μ : HaarMeasureWithValues ℂ (GL n K ⧸ Subgroup.center (GL n K))} (hμ : μ ≠ 0) :
     ∃ (l : π.dual.smoothVectors.toSubmodule) (v : V),
-      π.traceDistributionMod hπ hG (π.matrixCoefficientMod hπ l v) μ = 1 ∧
+      π.traceDistributionMod hπ hG (π.matrixCoefficientInvMod hπ l v) μ = 1 ∧
       ∀ (g : GL n K) (hg : Irreducible g.val.charpoly) (c : ℂ), π.HasCharacterValueAt hG g⁻¹ c →
         μ.integral (compactlySupportedMod.orbitalIntegrand g
-          (QuotientGroup.tendsto_mk_conj_of_tendsto_prod
+          (QuotientGroup.tendsto_mk_conj_cocompact_of_tendsto_prod
             (tendsto_mk_conj_cocompact_of_irreducible_charpoly hg))
-          (π.matrixCoefficientMod hπ l v)) = c := by
+          (π.matrixCoefficientInvMod hπ l v)) = c := by
   have : π.IsAdmissible := HasFiniteProjectiveInvariants.isAdmissible
   have : Nontrivial V := IsIrreducible.nontrivial (ρ := π) inferInstance
   obtain ⟨w, hw⟩ := exists_ne (0 : V)
@@ -96,10 +96,11 @@ theorem exists_traceDistributionMod_matrixCoefficientMod_eq_one
   refine ⟨l, m⁻¹ • v, ?_, fun g hg c hc ↦ ?_⟩
   · have hEnd := (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible (ρ := π)
       ⟨U₀, hU₀⟩).surjective
-    rw [map_smul, map_smul, LinearMap.smul_apply, traceDistributionMod_matrixCoefficientMod_self
+    rw [map_smul, map_smul, LinearMap.smul_apply, traceDistributionMod_matrixCoefficientInvMod_self
       hπ hG μ hEnd H hZ hH l hv0 hlv (hv v), smul_eq_mul, inv_mul_cancel₀ hm]
-  · rw [map_smul, map_smul, map_smul, integral_orbitalIntegrand_matrixCoefficientMod hπ hG μ H hZ hH
-      l hlv hv (tendsto_mk_conj_cocompact_of_irreducible_charpoly hg) hc, smul_eq_mul,
+  · rw [map_smul, map_smul, map_smul,
+      integral_orbitalIntegrand_matrixCoefficientInvMod hπ hG μ H hZ hH l hlv hv
+        (tendsto_mk_conj_cocompact_of_irreducible_charpoly hg) hc, smul_eq_mul,
       inv_mul_cancel_left₀ hm]
 
 end Representation.HasCompactMatrixCoefficientsModCenter
