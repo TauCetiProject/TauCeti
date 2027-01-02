@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.GroupAction.FreeLocus
 public import TauCeti.Topology.Homeomorph.Quotient
 public import TauCeti.Topology.Homeomorph.SetCongr
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
+import TauCeti.Topology.MetricSpace.Orbit.StabilizerBall.Basic
 
 /-!
 # The quotient of a disc by a finite rotation group
@@ -148,24 +149,26 @@ theorem eventually_rootsOfUnity_invariant_nhds_of_nhdsNE {E : Type*} {f : ℂ �
   · rw [rootsOfUnity.smul_eq_mul, mul_zero]
   · exact hu h ζ
 
+local instance instIsIsometricSMulRootsOfUnityComplex :
+    IsIsometricSMul (rootsOfUnity m ℂ) ℂ where
+  isometry_smul ζ := Isometry.of_dist_eq fun u v ↦ by
+    rw [rootsOfUnity.smul_eq_mul, rootsOfUnity.smul_eq_mul, dist_mul_left₀,
+      Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property, one_mul]
+
 variable (m) in
 /-- The open disc of radius `r` about `0`, as a set invariant under the `m`-th roots of
 unity. -/
-noncomputable def rootsOfUnityBall (r : ℝ) : SubMulAction (rootsOfUnity m ℂ) ℂ where
-  carrier := Metric.ball 0 r
-  smul_mem' ζ u hu := by
-    rw [Metric.mem_ball, dist_zero_right] at hu ⊢
-    rwa [Subgroup.smul_def, Units.smul_def, smul_eq_mul, norm_mul,
-      Complex.norm_eq_one_of_mem_rootsOfUnity ζ.property, one_mul]
+noncomputable def rootsOfUnityBall (r : ℝ) : SubMulAction (rootsOfUnity m ℂ) ℂ :=
+  ballOfFixedPoint (rootsOfUnity m ℂ) 0 r fun ζ ↦ by rw [rootsOfUnity.smul_eq_mul, mul_zero]
 
 @[simp]
 theorem coe_rootsOfUnityBall (r : ℝ) :
-    (rootsOfUnityBall m r : Set ℂ) = Metric.ball 0 r :=
-  (rfl)
+    (rootsOfUnityBall m r : Set ℂ) = Metric.ball 0 r := by
+  rw [rootsOfUnityBall, coe_ballOfFixedPoint]
 
 @[simp]
 theorem mem_rootsOfUnityBall {r : ℝ} {u : ℂ} : u ∈ rootsOfUnityBall m r ↔ ‖u‖ < r := by
-  rw [← SetLike.mem_coe, coe_rootsOfUnityBall, mem_ball_zero_iff]
+  rw [rootsOfUnityBall, mem_ballOfFixedPoint, dist_zero_right]
 
 /-- The disc of radius `r` is open in `ℂ`. -/
 theorem isOpen_rootsOfUnityBall {r : ℝ} : IsOpen (rootsOfUnityBall m r : Set ℂ) := by

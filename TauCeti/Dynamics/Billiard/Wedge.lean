@@ -50,6 +50,9 @@ and for the reflex angle `α = 3π/2` it is `1`.
 
 ## Main results
 
+* `TauCeti.Billiard.mem_wedge_iff_exists_angle`: a polar description using the norm as the radius.
+* `TauCeti.Billiard.isClosed_wedge`: the wedge of every real opening angle is closed.
+* `TauCeti.Billiard.mem_wedge_pi_iff`: the wedge of angle `π` is the closed upper half-plane.
 * `TauCeti.Billiard.sectorFold_succ`: consecutive folds differ by a side reflection.
 * `TauCeti.Billiard.wedgeIsometry_exp_inv`: for the wedge itself, `wedgeIsometry` is inverse to
   `sectorFold`.
@@ -89,6 +92,42 @@ def wedge (α : ℝ) : Set ℂ :=
 theorem mem_wedge_iff {α : ℝ} {z : ℂ} :
     z ∈ wedge α ↔ ∃ r : ℝ, 0 ≤ r ∧ ∃ ψ ∈ Icc 0 α, z = r * exp (ψ * I) :=
   Iff.rfl
+
+/-- In the polar description of a wedge, the radius can be taken to be the norm of the point. -/
+theorem mem_wedge_iff_exists_angle {α : ℝ} {z : ℂ} :
+    z ∈ wedge α ↔ ∃ θ ∈ Icc 0 α, z = (‖z‖ : ℂ) * exp (θ * I) := by
+  rw [mem_wedge_iff]
+  constructor
+  · rintro ⟨r, hr, θ, hθ, rfl⟩
+    exact ⟨θ, hθ, by simp only [← circleMap_zero, norm_circleMap_zero, abs_of_nonneg hr]⟩
+  · rintro ⟨θ, hθ, hz⟩
+    exact ⟨‖z‖, norm_nonneg z, θ, hθ, hz⟩
+
+/-- The wedge is closed for every real opening angle. -/
+theorem isClosed_wedge (α : ℝ) : IsClosed (wedge α) := by
+  have h : IsClosed {p : ℂ × Icc (0 : ℝ) α |
+      p.1 = (‖p.1‖ : ℂ) * exp ((p.2 : ℝ) * I)} :=
+    isClosed_eq continuous_fst (by fun_prop)
+  convert isClosedMap_fst_of_compactSpace _ h using 1
+  ext z
+  rw [mem_wedge_iff_exists_angle, mem_image]
+  constructor
+  · rintro ⟨θ, hθ, hz⟩
+    exact ⟨(z, ⟨θ, hθ⟩), hz, rfl⟩
+  · rintro ⟨⟨z, θ⟩, hz, rfl⟩
+    exact ⟨θ, θ.property, hz⟩
+
+/-- The wedge of angle `π` is the closed upper half-plane. -/
+@[simp]
+theorem mem_wedge_pi_iff {z : ℂ} : z ∈ wedge Real.pi ↔ 0 ≤ z.im := by
+  rw [mem_wedge_iff_exists_angle]
+  constructor
+  · rintro ⟨θ, hθ, hz⟩
+    rw [hz, ← circleMap_zero, circleMap_zero_im]
+    exact mul_nonneg (norm_nonneg _) (Real.sin_nonneg_of_nonneg_of_le_pi hθ.1 hθ.2)
+  · intro hz
+    exact ⟨arg z, ⟨arg_nonneg_iff.mpr hz, arg_le_pi z⟩,
+      by rw [← circleMap_zero, circleMap_zero_norm_arg]⟩
 
 /-- **The fold of the `k`-th sector.** The linear isometry carrying the sector
 `{kα ≤ θ ≤ (k+1)α}` onto the wedge: the rotation by `-kα` for even `k`, and the reflection in the

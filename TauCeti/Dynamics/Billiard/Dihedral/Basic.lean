@@ -131,18 +131,15 @@ theorem _root_.Complex.exists_dihedralGroup_smul_mem_wedge (z : ℂ) :
 that are equivalent under `DihedralGroup n` are equal. -/
 theorem eq_of_dihedralGroup_smul_eq_of_mem_wedge {z w : ℂ} (hz : z ∈ wedge (Real.pi / n))
     (hw : w ∈ wedge (Real.pi / n)) {g : DihedralGroup n} (h : g • z = w) : z = w := by
-  obtain ⟨r, hr, s, hs, rfl⟩ := mem_wedge_iff.1 hz
-  obtain ⟨r', hr', t, ht, rfl⟩ := mem_wedge_iff.1 hw
-  obtain rfl : r = r' := by
-    have := congrArg norm h
-    rwa [DihedralGroup.norm_smul_complex, norm_mul, norm_mul, norm_exp_ofReal_mul_I,
-      norm_exp_ofReal_mul_I, mul_one, mul_one, norm_real, norm_real, Real.norm_of_nonneg hr,
-      Real.norm_of_nonneg hr'] at this
-  rcases hr.eq_or_lt with rfl | hr0
-  · simp
-  rw [← Circle.coe_exp, ← Circle.coe_exp, DihedralGroup.smul_ofReal_mul,
-    mul_right_inj' (ofReal_ne_zero.2 hr0.ne'), ← DihedralGroup.coe_smul_circle,
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · simpa only [DihedralGroup.smul_complex_zero] using h
+  obtain ⟨s, hs, hzs⟩ := mem_wedge_iff_exists_angle.mp hz
+  obtain ⟨t, ht, hwt⟩ := mem_wedge_iff_exists_angle.mp hw
+  have hnorm : ‖z‖ = ‖w‖ :=
+    (DihedralGroup.norm_smul_complex g z).symm.trans (congrArg norm h)
+  rw [hzs, hwt, ← hnorm, ← Circle.coe_exp, ← Circle.coe_exp, DihedralGroup.smul_ofReal_mul,
+    mul_right_inj' (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz₀)), ← DihedralGroup.coe_smul_circle,
     Circle.coe_inj] at h
-  rw [eq_of_dihedralGroup_smul_exp_eq_exp hs ht h]
+  rw [hzs, hwt, ← hnorm, eq_of_dihedralGroup_smul_exp_eq_exp hs ht h]
 
 end TauCeti.Billiard
