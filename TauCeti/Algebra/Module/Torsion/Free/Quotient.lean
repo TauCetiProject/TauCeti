@@ -116,9 +116,10 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGrou
 
 /-- Precomposition with the quotient map `M → M ⧸ torsion R M` identifies the linear maps out of
 `M ⧸ torsion R M` with the linear maps out of `M`, when the target `N` is torsion-free: a linear
-map into `N` vanishes on the torsion of `M`. -/
-theorem bijective_lcomp_mkQ_torsion [Module.IsTorsionFree R N] :
-    Function.Bijective ((torsion R M).mkQ.lcomp R N) :=
+map into `N` vanishes on the torsion of `M`. Precomposition is linear over every semiring `S` that
+acts on `N` and commutes with `R`. -/
+theorem bijective_lcomp_mkQ_torsion (S : Type*) [Semiring S] [Module S N] [SMulCommClass R S N]
+    [Module.IsTorsionFree R N] : Function.Bijective ((torsion R M).mkQ.lcomp S N) :=
   ⟨fun _ _ h ↦ linearMap_qext _ h, fun f ↦ ⟨(torsion R M).liftQ f f.torsion_le_ker, by ext; simp⟩⟩
 
 open scoped nonZeroDivisors in
@@ -188,7 +189,7 @@ theorem Module.Dual.eval_surjective_of_isReflexive_quotient_torsion
     (F ∘ₗ (torsion R M).mkQ.lcomp R R)
   obtain ⟨m, rfl⟩ := (torsion R M).mkQ_surjective x
   refine ⟨m, LinearMap.ext fun f ↦ ?_⟩
-  obtain ⟨g, rfl⟩ := (bijective_lcomp_mkQ_torsion (N := R)).surjective f
+  obtain ⟨g, rfl⟩ := (bijective_lcomp_mkQ_torsion R (N := R)).surjective f
   simpa using LinearMap.congr_fun hx g
 
 variable (R M) in
@@ -196,7 +197,8 @@ variable (R M) in
 torsion. The hypothesis holds for a finitely generated module over a principal ideal domain. -/
 theorem Module.dual_finrank_eq_of_free_quotient_torsion [Module.Free R (M ⧸ torsion R M)] :
     Module.finrank R (Module.Dual R M) = Module.finrank R M := by
-  rw [← (LinearEquiv.ofBijective _ (bijective_lcomp_mkQ_torsion (M := M) (N := R))).finrank_eq,
+  rw [← (LinearEquiv.ofBijective _
+      (bijective_lcomp_mkQ_torsion R (M := M) (N := R))).finrank_eq,
     ← finrank_quotient_eq_of_le_torsion (le_refl (torsion R M))]
   exact TauCeti.Module.dual_finrank_eq _ _
 
@@ -211,10 +213,10 @@ bijective, although `M` may have torsion. Neither side sees the torsion of `M`
 generated abelian group `A`. -/
 theorem dualTensorHom_bijective_of_isTorsionFree : Function.Bijective (dualTensorHom R M N) := by
   have he : Function.Bijective ((torsion R M).mkQ.dualMap.rTensor N) :=
-    ((LinearEquiv.ofBijective _ (bijective_lcomp_mkQ_torsion (N := R))).rTensor N).bijective
+    ((LinearEquiv.ofBijective _ (bijective_lcomp_mkQ_torsion R (N := R))).rTensor N).bijective
   refine (Function.Bijective.of_comp_iff _ he).mp ?_
   rw [← LinearMap.coe_comp, dualTensorHom_comp_rTensor_dualMap, LinearMap.coe_comp]
-  exact bijective_lcomp_mkQ_torsion.comp dualTensorHom_bijective
+  exact (bijective_lcomp_mkQ_torsion R).comp dualTensorHom_bijective
 
 variable (R M N) in
 /-- For a finitely generated module `M` over a principal ideal domain and a torsion-free module

@@ -50,6 +50,7 @@ the principal idele `2` of `ℚ` shows (`TauCeti.AdelicNormOne.norm_diagonal_two
 * `TauCeti.AdelicPoints.range_diagonal_le_normOne`: it contains the rational points.
 * `TauCeti.AdelicPoints.rationalSubgroupOfNormOneEquiv` identifies the rational points with
   their image `TauCeti.AdelicPoints.rationalSubgroupOfNormOne` in the norm-one subgroup.
+* `TauCeti.AdelicPoints.isClosed_rationalSubgroupOfNormOne`: that image is closed.
 * `TauCeti.AdelicPoints.le_normOne_of_isCompact`: it contains every compact subgroup.
 * `TauCeti.AdelicPoints.mapDomain_mem_normOne`: homomorphisms of groups preserve it.
 * `TauCeti.AdelicPoints.commutator_le_normOne`: it contains the commutator subgroup.
@@ -139,6 +140,12 @@ noncomputable abbrev rationalSubgroupOfNormOne : Subgroup (normOne K H) :=
 instance countable_rationalSubgroupOfNormOne (H : Type*) [CommSemiring H] [HopfAlgebra K H]
     [Algebra.FiniteType K H] : Countable (rationalSubgroupOfNormOne K H) :=
   countable_of_Lindelof_of_discrete
+
+/-- The rational diagonal is closed in the norm-one group. -/
+instance isClosed_rationalSubgroupOfNormOne :
+    IsClosed (rationalSubgroupOfNormOne K H : Set (normOne K H)) := by
+  rw [Subgroup.coe_subgroupOf, MonoidHom.coe_range]
+  exact (isClosed_range_diagonal K H).preimage continuous_subtypeVal
 
 /-- The diagonal identifies the rational points with their image in the norm-one group. -/
 noncomputable def rationalSubgroupOfNormOneEquiv :

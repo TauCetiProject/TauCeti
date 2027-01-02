@@ -50,6 +50,9 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
   with Mathlib's quotient measure on `H \ X` and on `Γ \ G`.
 * `MeasureTheory.Measure.integral_quotientMeasure_count_tsum`,
   `Subgroup.integral_quotientMeasure_count_tsum`: the unfolding formula on `H \ X` and on `Γ \ G`.
+* `MeasureTheory.Measure.quotientMeasure_count_image_mk`, `Subgroup.quotientMeasure_count_image_mk`:
+  a measurable set whose translates by the elements of `H` are pairwise disjoint has the same
+  measure as its image in `H \ X`; for `Γ \ G` it is enough that the set embeds in the quotient.
 * `Subgroup.quotientMeasure_count_count_singleton`: for a subgroup of a countable group, both with
   counting measure, every right coset has mass `1`.
 * `Subgroup.exists_smulInvariantMeasure_isFiniteMeasure_ne_zero`: if `Γ \ G` is compact, it carries
@@ -73,7 +76,7 @@ public section
 
 open MeasureTheory Measure MulAction Set
 
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Pointwise
 
 /-! ### Countable groups -/
 
@@ -123,6 +126,40 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
   exact integral_congr_ae ((ae_integrable_smul_out hμ hf).mono fun q hq ↦
     (integral_count_eq_tsum hq).symm)
 
+/-- **The quotient measure of a set with disjoint translates**: for a countable group `H` with
+counting measure whose action on `X` has an orbit cutoff, and an `H`-invariant measure `μ` on `X`, a
+measurable set `A` no point of which is moved to a point of `A` by a nontrivial element of `H` has
+the same measure as its image in `H \ X`. -/
+@[to_additive /-- **The quotient measure of a set with disjoint translates**: for a countable
+additive group `H` with counting measure whose additive action on `X` has an additive orbit cutoff,
+and an `H`-invariant measure `μ` on `X`, a measurable set `A` no point of which is moved to a point
+of `A` by a nonzero element of `H` has the same measure as its image in `H \ X`. -/]
+theorem quotientMeasure_count_image_mk {A : Set X} (hA : MeasurableSet A)
+    (h : ∀ x ∈ A, ∀ g : H, g • x ∈ A → g = 1) :
+    (count : Measure H).quotientMeasure μ (Quotient.mk (orbitRel H X) '' A) = μ A := by
+  have h_preimage : Quotient.mk (orbitRel H X) ⁻¹' (Quotient.mk (orbitRel H X) '' A) =
+      ⋃ g : H, (g • ·) '' A := MulAction.quotient_preimage_image_eq_union_mul A
+  have h_meas (g : H) : MeasurableSet ((g • ·) '' A : Set X) := hA.const_smul g
+  -- The translates of `A` are disjoint, because no nontrivial element moves a point of `A` to `A`.
+  have h_disj : Pairwise (Function.onFun Disjoint fun g : H ↦ ((g • ·) '' A : Set X)) :=
+    pairwise_disjoint_smul_iff.2 <| by
+      rintro g ⟨_, ⟨x, hx, rfl⟩, hgx⟩
+      exact h x hx g hgx
+  -- So their cutoff measures add up to the integral over `A` of the sum of the cutoff over orbits.
+  have hβ := (count : Measure H).isOrbitCutoff_orbitCutoff (X := X)
+  have h_meas_smul (g : H) : Measurable fun x : X ↦ (count : Measure H).orbitCutoff (g • x) :=
+    hβ.measurable.comp (measurable_const_smul g)
+  have h_translate (g : H) : ∫⁻ x in (g • ·) '' A, (count : Measure H).orbitCutoff x ∂μ =
+      ∫⁻ x in A, (count : Measure H).orbitCutoff (g • x) ∂μ :=
+    ((measurePreserving_smul g μ).setLIntegral_comp_emb (measurableEmbedding_const_smul g) _ A).symm
+  rw [quotientMeasure_apply _ _ (measurableSet_quotient.2 (h_preimage ▸ .iUnion h_meas)),
+    h_preimage, cutoffMeasure_def, withDensity_apply _ (.iUnion h_meas),
+    lintegral_iUnion h_meas h_disj]
+  simp only [h_translate]
+  rw [← lintegral_tsum fun g ↦ (h_meas_smul g).aemeasurable]
+  simp only [← lintegral_count, hβ.lintegral_smul, lintegral_one,
+    Measure.restrict_apply_univ]
+
 end MeasureTheory.Measure
 
 namespace Subgroup
@@ -140,30 +177,11 @@ measure has mass `1`. -/
 additive subgroup with counting measure has mass `1`. -/]
 theorem quotientMeasure_count_count_singleton (q : orbitRel.Quotient H G) :
     (count : Measure H).quotientMeasure (count : Measure G) {q} = 1 := by
-  classical
-  have hq : MeasurableSet {q} := measurableSet_quotient.2 (.of_discrete)
-  -- Apply Weil's formula to the indicator of a representative of `q`.
-  have h_sum (q' : orbitRel.Quotient H G) :
-      ∫⁻ h : H, ({q.out} : Set G).indicator 1 (h • q'.out) ∂count =
-        ({q} : Set (orbitRel.Quotient H G)).indicator (1 : orbitRel.Quotient H G → ℝ≥0∞) q' := by
-    have h_mk (h : H) : Quotient.mk (orbitRel H G) (h • q'.out) = q' :=
-      (Quotient.sound (mem_orbit q'.out h)).trans q'.out_eq
-    rw [lintegral_count]
-    by_cases hq' : q' = q
-    · subst hq'
-      rw [tsum_eq_single 1 fun h hh ↦ indicator_of_notMem (fun h_eq ↦ hh ?_) _]
-      · simp
-      · simpa [Subgroup.smul_def] using h_eq
-    · rw [indicator_of_notMem (by simpa using hq')]
-      refine tsum_eq_zero_iff.2 fun h ↦ indicator_of_notMem (fun h_eq ↦ hq' ?_) _
-      rw [← h_mk h, mem_singleton_iff.1 h_eq]
-      exact q.out_eq
-  have : MeasurableSMul₂ H G := measurableSMul₂_of_countable
-  have h := Measure.lintegral_quotientMeasure_lintegral
-    (measurePreserving_cutoffMeasure (ν := (count : Measure H)) (μ := (count : Measure G)))
-    (f := ({q.out} : Set G).indicator 1) (measurable_of_countable _).aemeasurable
-  simpa only [h_sum, lintegral_indicator_one hq,
-    lintegral_indicator_one (measurableSet_singleton q.out), count_singleton] using h
+  have h := Measure.quotientMeasure_count_image_mk (H := H) (count : Measure G)
+    (measurableSet_singleton q.out) (by
+      rintro _ rfl h hh
+      exact Subtype.ext (by simpa [Subgroup.smul_def] using hh))
+  rwa [image_singleton, q.out_eq, count_singleton] at h
 
 end Countable
 
@@ -217,6 +235,21 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
   have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
   simpa only [Subgroup.smul_def, smul_eq_mul] using
     Measure.integral_quotientMeasure_count_tsum (H := Γ) μ hf
+
+/-- **The quotient measure of an embedded set of cosets**: for a discrete subgroup `Γ` with counting
+measure and a measure `μ` preserved by left multiplication by `Γ`, a measurable set `A` which
+contains at most one element of each coset `Γ g` has the same measure as its image in `Γ \ G`. -/
+@[to_additive /-- **The quotient measure of an embedded set of cosets**: for a discrete additive
+subgroup `Γ` with counting measure and a measure `μ` preserved by left addition by `Γ`, a
+measurable set `A` which contains at most one element of each coset `Γ + g` has the same measure as
+its image in `Γ \ G`. -/]
+theorem quotientMeasure_count_image_mk {A : Set G} (hA : MeasurableSet A)
+    (h : A.InjOn (Quotient.mk (orbitRel Γ G))) :
+    (count : Measure Γ).quotientMeasure μ (Quotient.mk (orbitRel Γ G) '' A) = μ A := by
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  refine Measure.quotientMeasure_count_image_mk μ hA fun x hx γ hγ ↦ Subtype.ext ?_
+  simpa [Subgroup.smul_def] using h hγ hx (Quotient.sound (mem_orbit x γ))
 
 end Invariant
 

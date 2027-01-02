@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Mahler
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactQuotient.Basic
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne.Basic
 public import TauCeti.RepresentationTheory.Automorphic.Kernel
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
