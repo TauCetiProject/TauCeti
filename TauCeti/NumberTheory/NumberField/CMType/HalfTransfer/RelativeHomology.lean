@@ -168,12 +168,8 @@ theorem toAdd_halfTransfer_mkHom (Φ : CMType E)
     ρ_eq_of_comp_algebraMap_eq hM (ι := ι) (by rw [ha, hg, StarLift.comp_algebraMap])
   have hdiff (φ : E →+* ℂ) := mk_restrictScalarsHom_diff (C := C) hM hs (ha φ) (ha _)
   -- `[a φ] ⊗ m` is invariant under conjugation, so it has the same sum over `σΦ` and over `Φ`.
-  have hcancel : ∑ v, RelativeBarH1.mk C M (a ((σ : ℂ →+* ℂ).comp (Φ.embedding v))) =
-      ∑ v, RelativeBarH1.mk C M (a (Φ.embedding v)) := by
-    rw [← Φ.sum_embedding_smul σ fun φ ↦ RelativeBarH1.mk C M (a φ)]
-    exact Finset.sum_congr rfl fun v _ ↦ apply_embedding_eq_of_forall_star
-      (f := fun φ ↦ RelativeBarH1.mk C M (a φ)) (fun φ ↦ LinearMap.ext fun m ↦ by
-        rw [hstar, RelativeBarH1.mk_mul_apply_of_mem_left hcC]) _ _ v
+  have hcancel := Φ.sum_embedding_comp_eq_of_forall_star σ (F := fun φ ↦ RelativeBarH1.mk C M (a φ))
+    fun φ ↦ LinearMap.ext fun m ↦ by rw [hstar, RelativeBarH1.mk_mul_apply_of_mem_left hcC]
   rw [Φ.halfTransfer_eq_prod _ σ w, toAdd_prod]
   simp only [RelativeBarH1.mkHom_apply, toAdd_ofAdd, hdiff, Finset.sum_sub_distrib,
     Finset.sum_add_distrib, hcancel, add_sub_cancel_right, hρ, ← LinearMap.compRight_apply k,

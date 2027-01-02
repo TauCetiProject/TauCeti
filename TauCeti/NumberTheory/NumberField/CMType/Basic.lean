@@ -95,7 +95,8 @@ complex. In particular `ℚ` has no CM type.
 * `TauCeti.CMType.embedding_eq_iff`: `Φ_w` is the unique embedding of `Φ` inducing `w`.
 * `TauCeti.CMType.finprod_mem_eq_prod_embedding`, `TauCeti.CMType.finsum_mem_eq_sum_embedding`: a
   finite product or sum over the embeddings of `Φ` is the product or sum over the infinite places
-  `w` of the terms at `Φ_w`; `TauCeti.CMType.prod_embedding_smul` compares `σΦ` with `Φ`, and
+  `w` of the terms at `Φ_w`; `TauCeti.CMType.prod_embedding_smul` and
+  `TauCeti.CMType.prod_embedding_comp_eq_of_forall_star` compare `σΦ` with `Φ`, and
   `TauCeti.CMType.prod_embedding_mul_apply_star` compares two types differing at one place.
 * `TauCeti.CMType.card_infinitePlace`: there are as many infinite places as embeddings in `Φ`.
 * `TauCeti.CMType.prod_ringHom_eq_prod_infinitePlace`: a product over the complex embeddings is a
@@ -807,6 +808,19 @@ theorem prod_embedding_smul [StarCompCommute E] [Fintype (InfinitePlace E)] {M :
   rw [← finprod_mem_eq_prod_embedding, coe_smul, finprod_mem_image fun _ _ _ _ ↦
     (RingHom.cancel_left (σ : ℂ →+* ℂ).injective).mp, Φ.finprod_mem_eq_prod_embedding
       fun φ ↦ F ((σ : ℂ →+* ℂ).comp φ)]
+
+/-- The product over `Φ` of a function invariant under complex conjugation does not change if every
+embedding `φ` of `Φ` is replaced by `σ ∘ φ`, because `Φ` and `σΦ` both contain one embedding from
+each conjugate pair. -/
+@[to_additive
+/-- The sum over `Φ` of a function invariant under complex conjugation does not change if every
+embedding `φ` of `Φ` is replaced by `σ ∘ φ`, because `Φ` and `σΦ` both contain one embedding from
+each conjugate pair. -/]
+theorem prod_embedding_comp_eq_of_forall_star [StarCompCommute E] [Fintype (InfinitePlace E)]
+    {M : Type*} [CommMonoid M] (σ : RingAut ℂ) {F : (E →+* ℂ) → M} (hF : ∀ φ, F (star φ) = F φ) :
+    ∏ w, F ((σ : ℂ →+* ℂ).comp (Φ.embedding w)) = ∏ w, F (Φ.embedding w) := by
+  rw [← Φ.prod_embedding_smul σ F]
+  exact Finset.prod_congr rfl fun w _ ↦ apply_embedding_eq_of_forall_star hF _ _ w
 
 /-- Replacing the embedding `τ` of `Φ` by its conjugate replaces the factor at `τ` by the factor at
 the conjugate of `τ`, in a product indexed by the infinite places. The set parameter in `equivSet`

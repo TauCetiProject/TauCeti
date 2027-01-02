@@ -26,9 +26,6 @@ over each complex embedding of `F`. This is the fibre count behind sums over the
 
 ## Main results
 
-* `NumberField.ComplexEmbedding.exists_comp_mul_restrictScalarsHom_eq`: in a tower `L/E/F` with
-  `L/E` Galois, an automorphism of `L/F` carrying one complex embedding to another over `E` can be
-  corrected by `Gal(L/E)` to carry one to the other.
 * `NumberField.ComplexEmbedding.natCard_extension`: there are `finrank F E` of them.
 * `NumberField.ComplexEmbedding.natCard_comp_algebraMap_eq`: the same count, phrased with the
   complex embeddings of `E` whose restriction to `F` is `σ`.
@@ -43,6 +40,9 @@ over each complex embedding of `F`. This is the fibre count behind sums over the
 * `NumberField.ComplexEmbedding.sum_filter_comp_algebraMap_eq_tower`: in a tower `L/E/F`, a sum
   over the embeddings of `L` above `σ` splits as a sum over the embeddings `τ` of `E` above `σ` of
   the sums over the embeddings of `L` above `τ`.
+* `NumberField.ComplexEmbedding.exists_comp_mul_restrictScalarsHom_eq`: in a tower `L/E/F` with
+  `L/E` Galois, if `φ ∘ g` and `ψ` agree on `E`, then `g ∈ Gal(L/F)` can be corrected by an element
+  of `Gal(L/E)` so that `φ ∘ g = ψ`.
 -/
 
 public noncomputable section

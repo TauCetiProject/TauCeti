@@ -242,10 +242,7 @@ variable (Φ : CMType E) (ϕ : Gal(H/E) →* A) (σ σ' : RingAut ℂ)
 theorem halfTransfer_eq_prod [StarCompCommute E] (w : StarLift E H) :
     Φ.halfTransfer ϕ σ = ∏ v, ϕ (w.diff σ (Φ.embedding v)) := by
   obtain ⟨n, hn, h⟩ := w.exists_forall_diff_eq (StarLift.nonempty Φ).some
-  have key : ∏ v, ϕ (n ((σ : ℂ →+* ℂ).comp (Φ.embedding v))) = ∏ v, ϕ (n (Φ.embedding v)) := by
-    rw [← Φ.prod_embedding_smul σ fun φ ↦ ϕ (n φ)]
-    exact Finset.prod_congr rfl fun v _ ↦
-      apply_embedding_eq_of_forall_star (f := fun φ ↦ ϕ (n φ)) (fun φ ↦ by rw [hn]) _ _ v
+  have key := Φ.prod_embedding_comp_eq_of_forall_star σ (F := fun φ ↦ ϕ (n φ)) fun φ ↦ by rw [hn]
   simp only [halfTransfer, h, map_mul, map_inv, Finset.prod_mul_distrib, Finset.prod_inv_distrib,
     key]
   rw [inv_mul_cancel_comm]
@@ -293,6 +290,9 @@ theorem halfTransfer_starRingAut_mul :
 @[simp]
 theorem halfTransfer_mul_starRingAut :
     Φ.halfTransfer ϕ (σ * starRingAut) = (star Φ).halfTransfer ϕ σ := by
+  -- The two sides use the extensions chosen from `StarLift.nonempty Φ` and from
+  -- `StarLift.nonempty (star Φ)`. These are proofs of the same proposition, so by proof irrelevance
+  -- the chosen extensions are the same.
   simp [halfTransfer, StarLift.diff_mul, ← RingHom.star_def]
 
 variable {σ σ'} in
