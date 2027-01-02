@@ -17,7 +17,7 @@ Let `P` be a rational place of a function field `F / k` with exact constant fiel
 from `P`. Such an `m` exists, since every integer at least `2g` is a pole number.
 
 Every function whose only pole is at `P`, of order at most `m`, is a constant plus a multiple of
-any fixed function `z` with a pole of order exactly `m` at `P`:
+any fixed function `z` with a pole of order exactly `m` at `P` and no other pole:
 
 `L(m P) = k ⊕ k z`.
 
@@ -38,11 +38,13 @@ it fixes the normalized function.
 * `TauCeti.Place.riemannRochSpace_zsmul_ofPoint_eq_span_pair`: for the least positive pole
   number `m` at a rational place and any `z` with a pole of order exactly `m` there and no other
   pole, `L(m P)` is spanned by `1` and `z`.
-* `TauCeti.Place.existsUnique_laurentCoeff_eq_one_and_laurentCoeff_zero_eq_zero`: there is a
-  unique function in `L(m P)` whose Laurent expansion in `t` has coefficient `1` at `t ^ (-m)`
-  and constant coefficient `0`.
-* `TauCeti.Place.apply_eq_self_of_laurentCoeff_eq_one_of_laurentCoeff_zero_eq_zero`: a semilinear
-  field automorphism fixing `P` and `t` fixes that function.
+* `TauCeti.Place.existsUnique_laurentCoeff_eq_one_and_laurentCoeff_zero_eq_zero`: for the least
+  positive pole number `m` at a rational place and a uniformizer `t` there, there is a unique
+  function in `L(m P)` whose Laurent expansion in `t` has coefficient `1` at `t ^ (-m)` and constant
+  coefficient `0`.
+* `TauCeti.Place.apply_eq_self_of_laurentCoeff_eq_one_of_laurentCoeff_zero_eq_zero`: a field
+  automorphism that is semilinear along an automorphism of `k` and fixes `P` and `t` fixes that
+  function.
 
 ## References
 

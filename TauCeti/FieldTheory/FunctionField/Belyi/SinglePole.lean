@@ -22,14 +22,16 @@ a place of `F` lying over a place of `k(t)` other than `t = 0`, `t = 1` and `t =
 degree one over it, as is the case for a place of degree one. Then `P` is unramified over `k(t)`,
 so every `z ∈ F` whose only pole is `P` generates `F` over `k(t)`: `F = k(t, z)`
 (`TauCeti.Place.adjoin_simple_eq_top_of_forall_ne_ord_nonneg`). Such functions exist, by
-Riemann–Roch: for `n ≥ 2g`, where `g` is the genus of `F`, some function has a pole of order
-exactly `n` at `P` and no other pole.
+Riemann–Roch: for `n > 0` with `n ≥ 2g`, where `g` is the genus of `F`, some function has a pole of
+order exactly `n` at `P` and no other pole.
 
 Over an algebraically closed field `k`, such as `ℂ`, every place has degree one, and for every
 `a ∈ k` other than `0` and `1` some place of `F` lies over `t = a`. Taking `a` rational, this is the
 starting point of Köck's proof that every Belyi pair over `ℂ` is defined over a number field: the
 pair is presented as `k(t)[Z] / (μ)` for the minimal polynomial `μ` of such a `z`, and `z` is then
-normalized so that automorphisms of `ℂ` fixing the isomorphism class of the pair fix `μ`.
+normalized so that `μ` is fixed by every automorphism `σ` of `ℂ` for which some isomorphism of the
+conjugate pair along `σ` with the pair fixes the place `P`. These `σ` form a subgroup of finite
+index in the group of automorphisms that fix the isomorphism class of the pair.
 
 The normalization takes the pole order `m` of `z` at `P` to be the least positive pole number at
 `P`. At a place `P` over `t = a` with `a ≠ 0, 1`, the function `t - a` is a uniformizer, because
