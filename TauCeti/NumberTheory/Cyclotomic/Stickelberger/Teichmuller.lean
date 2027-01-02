@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.DirichletCharacter.Voronoi.Bernoulli
 import TauCeti.GroupTheory.Exponent
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.NumberTheory.Primorial
 
 /-!
 # Teichmüller components of the smoothed Stickelberger element
@@ -296,7 +297,7 @@ theorem norm_generalizedBernoulli_one_sub_bernoulli_div_lt_one
   -- `D B = β = D B'` modulo `p`, with `D` prime to `p`.
   have hD : ((primorial (e + 2) * (e + 1) : ℕ) : ZMod p) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
-    exact not_dvd_primorial_add_one_mul hp e.succ_pos (by omega)
+    exact hp.not_dvd_primorial_add_one_mul e.succ_pos (by omega)
   have heq := mul_left_cancel₀ hD
     ((natCast_primorial_mul_toZMod_eq hω (by omega) (by omega) hχ' hB).trans hB'D.symm)
   rw [← hB, hB', ← PadicInt.coe_sub, ← PadicInt.norm_def, PadicInt.norm_lt_one_iff_dvd,

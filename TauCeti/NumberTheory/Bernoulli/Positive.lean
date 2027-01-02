@@ -31,7 +31,8 @@ There are thus three conventions, which should not be confused:
 
 * `TauCeti.positiveBernoulli_pos`, `TauCeti.positiveBernoulli_eq_abs`: `b_k = |B_{2k}| > 0` for
   `k ≠ 0`.
-* `TauCeti.bernoulli_two_mul_eq`: the inverse conversion `B_{2k} = (-1) ^ (k + 1) b_k`.
+* `TauCeti.bernoulli_two_mul_eq_neg_one_pow_mul_positiveBernoulli`: the inverse conversion
+  `B_{2k} = (-1) ^ (k + 1) b_k`.
 * `TauCeti.den_positiveBernoulli_div`, `TauCeti.dvd_num_positiveBernoulli_div_iff`: for every
   rational number `c`, the numbers `b_k / c` and `B_{2k} / c` have the same denominator, and
   numerators with the same divisors.
@@ -64,7 +65,7 @@ theorem positiveBernoulli_eq_bernoulli' (k : ℕ) :
   rw [positiveBernoulli_def, bernoulli_eq_bernoulli'_of_ne_one (by omega)]
 
 /-- The conversion from the positive Bernoulli numbers to the arithmetic ones. -/
-theorem bernoulli_two_mul_eq (k : ℕ) :
+theorem bernoulli_two_mul_eq_neg_one_pow_mul_positiveBernoulli (k : ℕ) :
     bernoulli (2 * k) = (-1) ^ (k + 1) * positiveBernoulli k := by
   rw [positiveBernoulli_def, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
 
@@ -76,8 +77,8 @@ theorem positiveBernoulli_pos {k : ℕ} (hk : k ≠ 0) : 0 < positiveBernoulli k
 /-- For `k ≠ 0`, the number `b_k` is the absolute value of `B_{2k}`. -/
 theorem positiveBernoulli_eq_abs {k : ℕ} (hk : k ≠ 0) :
     positiveBernoulli k = |bernoulli (2 * k)| := by
-  rw [bernoulli_two_mul_eq, abs_mul, abs_neg_one_pow, one_mul,
-    abs_of_pos (positiveBernoulli_pos hk)]
+  rw [bernoulli_two_mul_eq_neg_one_pow_mul_positiveBernoulli, abs_mul, abs_neg_one_pow,
+    one_mul, abs_of_pos (positiveBernoulli_pos hk)]
 
 theorem positiveBernoulli_ne_zero (k : ℕ) : positiveBernoulli k ≠ 0 := by
   rw [positiveBernoulli_def]

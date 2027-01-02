@@ -82,4 +82,4 @@ theorem PadicInt.exists_unit_forall_isUnit_pow_sub_one (p : ℕ) [Fact p.Prime] 
     ∃ u : ℤ_[p]ˣ, ∀ k : ℕ, ¬ p - 1 ∣ k → IsUnit ((u : ℤ_[p]) ^ k - 1) := by
   obtain ⟨a, -, ha, h⟩ :=
     Nat.Coprime.exists_modEq_one_forall_isUnit_pow_sub_one (R := ℤ_[p]) p.coprime_one_right
-  exact ⟨(isUnit_natCast_of_coprime ha).unit, h⟩
+  exact ⟨(isUnit_natCast_of_coprime ha).unit, by simpa only [IsUnit.unit_spec] using h⟩

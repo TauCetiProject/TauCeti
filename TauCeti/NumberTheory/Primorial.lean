@@ -20,6 +20,8 @@ the integers coprime to `m#` are the integers that survive sifting by the primes
 
 * `Nat.coprime_primorial_iff`: `n` is coprime to `m#` exactly when no prime `p ≤ m` divides `n`.
 * `Nat.primorial_dvd_iff`: `m#` divides `n` exactly when every prime `p ≤ m` divides `n`.
+* `Nat.Prime.not_dvd_primorial_add_one_mul`: a prime `p ≥ k + 2` does not divide
+  `primorial (k + 1) * k`, for `0 < k`.
 * `Nat.mem_divisors_primorial`: the divisors of `z#` are the squarefree `(z + 1)`-smooth numbers.
 -/
 
@@ -42,6 +44,14 @@ theorem primorial_dvd_iff {n m : ℕ} : primorial m ∣ n ↔ ∀ p : ℕ, p.Pri
   refine Finset.prod_primes_dvd n (fun p hp ↦ (Finset.mem_filter.1 hp).2.prime) fun p hp ↦ ?_
   obtain ⟨hpr, hp⟩ := Finset.mem_filter.1 hp
   exact h p hp (Nat.le_of_lt_succ (Finset.mem_range.1 hpr))
+
+/-- For `0 < k` and `k + 2 ≤ p`, the prime `p` does not divide `primorial (k + 1) * k`: every prime
+factor of this number is at most `k + 1 < p`. By the theorem of von Staudt and Clausen, this number
+clears the denominator of `B_k / k`, where `B_k` is the Bernoulli number. -/
+theorem Prime.not_dvd_primorial_add_one_mul {p k : ℕ} (hp : p.Prime) (hk : 0 < k)
+    (hkp : k + 2 ≤ p) : ¬p ∣ primorial (k + 1) * k := by
+  rw [hp.dvd_mul, hp.dvd_primorial_iff, not_or]
+  exact ⟨by omega, Nat.not_dvd_of_pos_of_lt hk (by omega)⟩
 
 /-- The divisors of `primorial z` are the squarefree `(z + 1)`-smooth numbers. -/
 theorem mem_divisors_primorial {z n : ℕ} :

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Torsion
 
 /-!
@@ -166,8 +167,10 @@ every `i`. -/
 theorem exists_addOrderOf_eq_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : F}
     (hζ : IsPrimitiveRoot ζ n) : ∃ x : WInvariant F K i, addOrderOf x = n := by
   obtain ⟨x, hx, hord⟩ := (hζ.map_of_injective (algebraMap F K).injective).exists_addOrderOf_eq
-  exact ⟨⟨x, mem_iff.2 fun σ ↦ by rw [hx, AlgEquiv.commutes]⟩,
-    (AddSubgroup.addOrderOf_mk (H := (WInvariant F K i).toAddSubgroup) x _).trans hord⟩
+  refine ⟨⟨x, mem_iff.2 fun σ ↦ by rw [hx, AlgEquiv.commutes]⟩, ?_⟩
+  rw [← addOrderOf_injective (WInvariant F K i).subtype.toAddMonoidHom
+    (WInvariant F K i).subtype_injective, LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply,
+    hord]
 
 section Primary
 
@@ -346,7 +349,6 @@ theorem dvd_wInvariant_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : F} (hζ : I
 /-- **`w_i(F)` is even** for every `i` when the characteristic of `F` is not two, as `-1` lies in
 `W_i(F)`. -/
 theorem two_dvd_wInvariant [NeZero (2 : F)] : 2 ∣ wInvariant F K i :=
-  dvd_wInvariant_of_isPrimitiveRoot K i <| IsPrimitiveRoot.neg_one (ringChar F) fun h ↦
-    two_ne_zero (α := F) (by simpa [h] using ringChar.Nat.cast_ringChar (R := F))
+  dvd_wInvariant_of_isPrimitiveRoot K i (IsPrimitiveRoot.neg_one_iff.2 two_ne_zero)
 
 end TauCeti

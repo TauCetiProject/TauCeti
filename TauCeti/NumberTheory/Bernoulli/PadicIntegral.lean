@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.Bernoulli
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import Mathlib.NumberTheory.Primorial
 import TauCeti.NumberTheory.Bernoulli.Values
 import TauCeti.NumberTheory.Padics.Measure.Smoothing.PadicUnit
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -35,8 +34,6 @@ numbers: for `k ≥ 1`, the exponent of `p` in the denominator of `B_{2k} / 4k` 
 * `TauCeti.padicValRat_bernoulli_two_mul_div`: `v_p(B_{2k} / n) = -(1 + v_p(n))` for `p - 1 ∣ 2k`.
 * `TauCeti.factorization_den_bernoulli_two_mul_div_four_mul`: the exponent of `p` in the
   denominator of `B_{2k} / 4k`.
-* `TauCeti.not_dvd_primorial_add_one_mul`: for `0 < k` and `k + 2 ≤ p`, the prime `p` does not
-  divide `primorial (k + 1) * k`.
 
 ## References
 
@@ -49,14 +46,6 @@ numbers: for `k ≥ 1`, the exponent of `p` in the denominator of `B_{2k} / 4k` 
 public section
 
 namespace TauCeti
-
-/-- For `0 < k` and `k + 2 ≤ p`, the prime `p` does not divide `P_{k+1} k`, where
-`P_{k+1} = primorial (k + 1)`: every prime factor of `P_{k+1} k` is at most `k + 1 < p`. The number
-`P_{k+1} k` clears the denominator of `B_k / k`. -/
-theorem not_dvd_primorial_add_one_mul {p k : ℕ} (hp : p.Prime) (hk : 0 < k) (hkp : k + 2 ≤ p) :
-    ¬p ∣ primorial (k + 1) * k := by
-  rw [hp.dvd_mul, hp.dvd_primorial_iff, not_or]
-  exact ⟨by omega, fun h ↦ by have := Nat.le_of_dvd hk h; omega⟩
 
 variable {p : ℕ} [Fact p.Prime]
 

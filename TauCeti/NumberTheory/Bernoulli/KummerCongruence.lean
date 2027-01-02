@@ -149,11 +149,9 @@ theorem dvd_num_bernoulli_div_iff_of_modEq {m n : ℕ} (hm : ¬ p - 1 ∣ m) (h 
     exact zpow_lt_one_of_neg₀ (mod_cast (Fact.out : p.Prime).one_lt) (by simp)
   rw [← not_iff_not, ← Padic.one_le_norm_ratCast_iff_not_dvd_num,
     ← Padic.one_le_norm_ratCast_iff_not_dvd_num]
-  have key {a b : ℚ_[p]} (hab : ‖a - b‖ < 1) (ha : 1 ≤ ‖a‖) : 1 ≤ ‖b‖ := by
-    by_contra! hb
-    exact ha.not_gt <| by
-      simpa using (IsUltrametricDist.norm_add_le_max (a - b) b).trans_lt (max_lt hab hb)
-  exact ⟨key hlt, key (by rwa [norm_sub_rev])⟩
+  exact ⟨fun h ↦ h.trans_eq (IsUltrametricDist.norm_eq_of_norm_sub_lt_left (hlt.trans_le h)),
+    fun h ↦ h.trans_eq (IsUltrametricDist.norm_eq_of_norm_sub_lt_left
+      ((norm_sub_rev _ _).trans_lt (hlt.trans_le h)))⟩
 
 /-- **The numerators of all divided Bernoulli numbers.** The prime `p` divides the numerator of
 `B_{2k} / k` for no `k ≥ 1` if and only if it divides the numerator of `B_n` for no even `n` with
