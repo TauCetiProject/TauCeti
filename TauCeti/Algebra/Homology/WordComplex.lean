@@ -20,7 +20,8 @@ letter. Its augmented chain complex is the subcomplex, spanned by `F`, of the fr
 words `List V` with the boundary `[x₁, …, x_p] ↦ ∑ᵢ (-1)ⁱ [x₁, …, x̂ᵢ₊₁, …, x_p]`
 (`TauCeti.wordBoundary`). Working with all words at once, instead of one module for each length,
 makes concatenation of words an operation on chains, for which the boundary is a graded derivation:
-`∂(x w) = (∂x) w + (-1)^|x| x (∂w)` (`TauCeti.wordBoundary_mapDomain_append`).
+`∂(x w) = (∂x) w + (-1)^|x| x (∂w)` (`TauCeti.wordBoundary_mapDomain_append` for a word `w` and
+`TauCeti.wordBoundary_wordConcat` for a chain `w`).
 
 `TauCeti.IsWordExactAt k F p` says that the cycles on the words of `F` of length `p` are boundaries
 of chains on the words of `F` of length `p + 1`. This is the vanishing of the reduced homology of
@@ -37,11 +38,13 @@ the geometric realisations of posets of sequences; this is its homological form.
 ## Main definitions
 
 * `TauCeti.wordBoundary k V`: the alternating sum of the deletions of one letter.
+* `TauCeti.wordConcat k V`: the concatenation of words, extended bilinearly to chains.
 * `TauCeti.IsWordExactAt k F p`: the augmented chain complex of `F` is exact in degree `p`.
 
 ## Main results
 
 * `TauCeti.wordBoundary_wordBoundary`: `∂ ∘ ∂ = 0`.
+* `TauCeti.wordBoundary_wordConcat`: the Leibniz rule for the concatenation of chains.
 * `TauCeti.IsWordExactAt.of_exists_cons_mem`: exactness when finitely many words always have a
   common letter which can be prepended to them.
 * `TauCeti.IsWordExactAt.of_map`: exactness passes to a retract, for maps given letter by letter.
@@ -117,6 +120,11 @@ theorem wordBoundary_wordBoundary (z : List V →₀ k) :
       rw [wordBoundary_single_cons, map_sub, wordBoundary_mapDomain_cons, ih, mapDomain_zero,
         sub_zero, sub_self]
 
+/-- Changing the letters of words by a map which fixes every letter does not change a chain. -/
+theorem mapDomain_map_eq_self {M : Type*} [AddCommMonoid M] {φ : V → V} (hφ : ∀ v, φ v = v)
+    (z : List V →₀ M) : mapDomain (List.map φ) z = z :=
+  (mapDomain_congr rfl fun l _ ↦ List.map_id'' hφ l).trans mapDomain_id
+
 /-- The boundary commutes with changing the letters of words. -/
 theorem wordBoundary_mapDomain_map (φ : V → W) (z : List V →₀ k) :
     wordBoundary k W (mapDomain (List.map φ) z) =
@@ -163,6 +171,95 @@ theorem wordBoundary_mem_supported {S T : Set (List V)}
   rw [wordBoundary_single]
   exact Submodule.sum_mem _ fun i hi ↦ Submodule.smul_of_tower_mem _ _
     (single_mem_supported k _ (hST l hl i (Finset.mem_range.1 hi)))
+
+/-! ### Concatenation of chains -/
+
+section Concat
+
+variable (K : Type*) [CommSemiring K] {V W : Type*}
+
+variable (V) in
+/-- The concatenation of words, extended bilinearly to chains: the product `z w` of two chains on
+the words in the alphabet `V`. It is the product of the monoid algebra of the free monoid on `V`,
+for the chains as they occur in `TauCeti.wordBoundary`, as finitely supported functions on lists.
+-/
+def wordConcat : (List V →₀ K) →ₗ[K] (List V →₀ K) →ₗ[K] (List V →₀ K) :=
+  linearCombination K fun l ↦ lmapDomain K K (l ++ ·)
+
+@[simp]
+theorem wordConcat_single_single (l l' : List V) (r s : K) :
+    wordConcat K V (single l r) (single l' s) = single (l ++ l') (r * s) := by
+  simp [wordConcat, mapDomain_single]
+
+/-- The product of a word and a chain prepends the word to those of the chain. -/
+theorem wordConcat_single_left (l : List V) (r : K) (z : List V →₀ K) :
+    wordConcat K V (single l r) z = r • mapDomain (l ++ ·) z := by
+  simp [wordConcat]
+
+/-- The empty word is a left unit for concatenation. -/
+@[simp]
+theorem wordConcat_single_nil_left (z : List V →₀ K) : wordConcat K V (single [] 1) z = z := by
+  simp [wordConcat_single_left]
+
+/-- The product of a chain and a word appends the word to those of the chain. -/
+theorem wordConcat_single_right (z : List V →₀ K) (w : List V) (r : K) :
+    wordConcat K V z (single w r) = r • mapDomain (· ++ w) z := by
+  induction z using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [map_add, LinearMap.add_apply, hx, hy, mapDomain_add, smul_add]
+  | single l s => simp [mapDomain_single, mul_comm]
+
+/-- The empty word is a right unit for concatenation. -/
+@[simp]
+theorem wordConcat_single_nil_right (z : List V →₀ K) : wordConcat K V z (single [] 1) = z := by
+  simp [wordConcat_single_right]
+
+/-- Concatenation of chains is associative. -/
+theorem wordConcat_assoc (x y z : List V →₀ K) :
+    wordConcat K V (wordConcat K V x y) z = wordConcat K V x (wordConcat K V y z) := by
+  induction z using Finsupp.induction_linear with
+  | zero => simp
+  | add z z' hz hz' => simp only [map_add, hz, hz']
+  | single l r =>
+    induction y using Finsupp.induction_linear with
+    | zero => simp
+    | add y y' hy hy' => simp only [map_add, LinearMap.add_apply, hy, hy']
+    | single l' s =>
+      induction x using Finsupp.induction_linear with
+      | zero => simp
+      | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
+      | single l'' t => simp [mul_assoc]
+
+/-- Concatenation of chains commutes with changing the letters of words. -/
+theorem mapDomain_map_wordConcat (φ : V → W) (z w : List V →₀ K) :
+    mapDomain (List.map φ) (wordConcat K V z w) =
+      wordConcat K W (mapDomain (List.map φ) z) (mapDomain (List.map φ) w) := by
+  induction w using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, mapDomain_add, hx, hy]
+  | single l r =>
+    induction z using Finsupp.induction_linear with
+    | zero => simp
+    | add x y hx hy => simp only [map_add, LinearMap.add_apply, mapDomain_add, hx, hy]
+    | single l' s => simp [mapDomain_single]
+
+/-- **The Leibniz rule for concatenation.** For a chain `z` on words of length `p` and any chain
+`w`, `∂(z w) = (∂z) w + (-1)^p z (∂w)`. -/
+theorem wordBoundary_wordConcat (K : Type*) [CommRing K] {p : ℕ} {z : List V →₀ K}
+    (hz : z ∈ supported K K {l : List V | l.length = p}) (w : List V →₀ K) :
+    wordBoundary K V (wordConcat K V z w) =
+      wordConcat K V (wordBoundary K V z) w + (-1 : ℤ) ^ p • wordConcat K V z
+        (wordBoundary K V w) := by
+  induction w using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy, smul_add]; abel
+  | single l r =>
+    rw [wordConcat_single_right, map_smul, wordBoundary_mapDomain_append K hz,
+      wordConcat_single_right, wordBoundary_single]
+    simp only [map_sum, map_zsmul, wordConcat_single_right, smul_add, Finset.smul_sum,
+      smul_comm r]
+
+end Concat
 
 /-! ### Exactness -/
 

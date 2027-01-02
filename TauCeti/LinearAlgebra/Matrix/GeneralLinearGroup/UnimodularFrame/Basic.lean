@@ -39,6 +39,8 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
   is a frame.
 * `TauCeti.submatrix_equiv_mem_unimodularFrames_iff`: being a frame is invariant under
   reindexing the rows and columns.
+* `TauCeti.fromBlocks_zero_zero_mem_unimodularFrames_iff`: a direct sum of matrices is a frame
+  exactly when both summands are.
 * `TauCeti.fromCols_submatrix_one_mem_unimodularFrames_iff`: a matrix completes a standard frame to
   a frame exactly when it has a left inverse vanishing on the columns of that standard frame.
 * `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
@@ -149,6 +151,18 @@ theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
   obtain ⟨B, hB⟩ := mem_unimodularFrames_iff.mp hA
   exact mem_unimodularFrames_iff.mpr ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
     simp [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB]⟩
+
+/-- **Direct sums of frames.** A block diagonal matrix is a unimodular frame exactly when both of
+its blocks are. -/
+@[simp]
+theorem fromBlocks_zero_zero_mem_unimodularFrames_iff {m : Type*} [Fintype m]
+    {A : Matrix n k R} {B : Matrix m l R} :
+    fromBlocks A 0 0 B ∈ unimodularFrames R (n ⊕ m) (k ⊕ l) ↔
+      A ∈ unimodularFrames R n k ∧ B ∈ unimodularFrames R m l := by
+  refine ⟨fun ⟨C, hC⟩ ↦ ?_, fun ⟨⟨A', hA⟩, B', hB⟩ ↦ ⟨fromBlocks A' 0 0 B', by
+    simp [fromBlocks_multiply, hA, hB]⟩⟩
+  rw [← fromBlocks_toBlocks C, fromBlocks_multiply, ← fromBlocks_one, fromBlocks_inj] at hC
+  exact ⟨⟨C.toBlocks₁₁, by simpa using hC.1⟩, C.toBlocks₂₂, by simpa using hC.2.2.2⟩
 
 /-- Over a ring satisfying the rank condition, for instance a nontrivial commutative ring, there are
 no unimodular frames with more columns than rows: a left inverse `B * A = 1` of an `n × k` matrix
