@@ -18,6 +18,10 @@ complete linear order, is lower semicontinuous (`TauCeti.lowerSemicontinuous_iSu
 lower bound witnessed by a neighbourhood of `x` is witnessed by the same set at every point of its
 interior. Lower envelopes and lower and upper Γ-limits are of this form.
 
+If `f` is lower semicontinuous at `x` and `a i → x`, then `f (a i) → f x` whenever the values
+`f (a i)` are eventually bounded above by a family tending to `f x`
+(`LowerSemicontinuousAt.tendsto_of_eventually_le`).
+
 A lower semicontinuous subadditive function `A` with values in `ℝ≥0∞` and `A 0 = 0`, such as a
 lower semicontinuous extended seminorm, satisfies the triangle inequality for convergent series:
 `A (∑ f) ≤ ∑' b, A (f b)` (`LowerSemicontinuous.le_tsum_of_hasSum`). No continuity of `A` is needed,
@@ -60,6 +64,16 @@ then the suprema of `f` over the `s i` tend to `f x`
 public section
 
 open Topology
+
+/-- Along a family tending to `x`, the values of a lower semicontinuous function converge
+to `f x` if they are eventually bounded above by a family with that limit. -/
+theorem LowerSemicontinuousAt.tendsto_of_eventually_le {X β ι : Type*} [TopologicalSpace X]
+    [LinearOrder β] [TopologicalSpace β] [OrderTopology β] {l : Filter ι}
+    {f : X → β} {x : X} (hf : LowerSemicontinuousAt f x) {a : ι → X} (ha : Filter.Tendsto a l (𝓝 x))
+    {g : ι → β} (hg : Filter.Tendsto g l (𝓝 (f x))) (h : ∀ᶠ i in l, f (a i) ≤ g i) :
+    Filter.Tendsto (fun i ↦ f (a i)) l (𝓝 (f x)) :=
+  tendsto_order.2 ⟨fun r hr ↦ ha.eventually (hf r hr),
+    fun _ hr ↦ (hg.eventually_lt_const hr).mp (h.mono fun _ hi hlt ↦ hi.trans_lt hlt)⟩
 
 /-- The set where an upper semicontinuous function lies strictly below a lower semicontinuous
 function is open. -/
