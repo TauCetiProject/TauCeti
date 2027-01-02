@@ -91,15 +91,6 @@ variable {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup 
   (L : M.PinnedAction a) (L' : M'.PinnedAction a')
   (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut))
 
-include he ha in
-/-- A pinned isomorphism `G_S ≅ G'` over an equivalence `g` which matches the two actions of `Γ` on
-the root data is equivariant. This is the form in which `TauCeti.Langlands.LGroup.congr` uses it. -/
-theorem baseChangeAction_coordinate_hom_comp (γ : Γ) :
-    (baseChangeAction S L.coordinate γ).asIso.hom ≫ e.hom =
-      e.hom ≫ (L'.coordinate (MulEquiv.refl Γ γ)).asIso.hom := by
-  rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L'
-    (by rw [ha γ, RootPairing.Equiv.autCongr_toHom_comp])]
-
 section Algebra
 
 variable (A : Type*) [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
@@ -110,14 +101,18 @@ an equivalence `g` of root data which matches the actions of `Γ`. This is the i
 `G(A) ⋊ Γ ≅ G'(A) ⋊ Γ` for an `S`-algebra `A`. -/
 def pinnedBaseChangeMulEquiv : LGroup L.coordinate A ≃* LGroup L'.coordinate A :=
   (baseChangeMulEquiv L.coordinate S A).trans
-    (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A)
+    (congr e (.refl Γ) (fun γ ↦ by
+      rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L'
+        (by rw [ha γ, RootPairing.Equiv.autCongr_toHom_comp])]) A)
 
 /-- The isomorphism is the one between the L-groups of `G` and `G_S`, followed by the one given by
 `G_S ≅ G'`. -/
 theorem pinnedBaseChangeMulEquiv_def :
     pinnedBaseChangeMulEquiv he L L' ha A =
       (baseChangeMulEquiv L.coordinate S A).trans
-        (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A) :=
+        (congr e (.refl Γ) (fun γ ↦ by
+          rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L'
+            (by rw [ha γ, RootPairing.Equiv.autCongr_toHom_comp])]) A) :=
   (rfl)
 
 @[simp]
@@ -230,12 +225,7 @@ theorem continuous_pinnedBaseChangeMulEquiv :
 @[fun_prop]
 theorem continuous_pinnedBaseChangeMulEquiv_symm :
     Continuous (pinnedBaseChangeMulEquiv he L L' ha A).symm := by
-  have h : ⇑(pinnedBaseChangeMulEquiv he L L' ha A).symm =
-      (baseChangeMulEquiv L.coordinate S A).symm ∘
-        (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A).symm :=
-    funext fun y ↦ by
-      rw [pinnedBaseChangeMulEquiv, MulEquiv.symm_trans_apply, Function.comp_apply]
-  rw [h, congr_symm]
+  rw [pinnedBaseChangeMulEquiv, MulEquiv.symm_trans, MulEquiv.coe_trans, congr_symm]
   exact (continuous_baseChangeMulEquiv_symm _ S A).comp (continuous_congr _ _ _ A continuous_id)
 
 /-- The isomorphism `TauCeti.Langlands.LGroup.pinnedBaseChangeMulEquiv` of L-groups as an
@@ -279,16 +269,6 @@ theorem pinnedBaseChange_apply (x : LGroup L.coordinate R) :
     pinnedBaseChange he L L' ha x =
       pinnedBaseChangeMulEquiv he L L' ha S (mapValue L.coordinate (Algebra.ofId R S) x) :=
   (rfl)
-
-/-- Extension of coefficients is the base change of the L-group of `G` to `S`, followed by the
-isomorphism given by `G_S ≅ G'`. -/
-theorem pinnedBaseChange_eq_congr_comp_baseChange :
-    ⇑(pinnedBaseChange he L L' ha) =
-      congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) S ∘
-        baseChange L.coordinate S :=
-  funext fun x ↦ by
-    rw [pinnedBaseChange_apply, pinnedBaseChangeMulEquiv, MulEquiv.trans_apply,
-      Function.comp_apply, baseChange_apply]
 
 @[simp]
 theorem pinnedBaseChange_left (x : LGroup L.coordinate R) :
@@ -335,8 +315,8 @@ theorem pinnedBaseChange_eq {f : CommHopfAlgCat.baseChange (K := S) H ≅ H'}
 /-- Extension of coefficients along an injective map `R → S` is injective. -/
 theorem pinnedBaseChange_injective [FaithfulSMul R S] :
     Function.Injective (pinnedBaseChange he L L' ha) := by
-  rw [pinnedBaseChange_eq_congr_comp_baseChange]
-  exact (MulEquiv.injective _).comp (baseChange_injective L.coordinate S)
+  rw [pinnedBaseChange, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]
+  exact (MulEquiv.injective _).comp (mapValue_injective _ (FaithfulSMul.algebraMap_injective R S))
 
 section OfBijective
 
@@ -570,8 +550,8 @@ characteristic zero. -/
 @[simp]
 theorem isSemisimple_pinnedBaseChange_iff {x : LGroup L.coordinate k} :
     IsSemisimple (pinnedBaseChange he L L' ha x) ↔ IsSemisimple x := by
-  rw [pinnedBaseChange_eq_congr_comp_baseChange, Function.comp_apply, isSemisimple_congr_iff,
-    isSemisimple_baseChange_iff]
+  rw [pinnedBaseChange_apply, isSemisimple_pinnedBaseChangeMulEquiv_iff,
+    ← isSemisimple_baseChangeMulEquiv_iff (K := K), ← baseChange_apply, isSemisimple_baseChange_iff]
 
 /-- **Extension of coefficients along an isomorphism `k → K` preserves and detects semisimple
 elements**, as an isomorphism of L-groups. -/
