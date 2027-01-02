@@ -284,21 +284,13 @@ private theorem exists_pow_natCard_residueField_eq (x : A') (hx : IsTopologicall
   hpow.exists_pow_eq_of_isTopologicallyNilpotent (hf.mem_of_mem one_pos) hA''
     (fun a _ ↦ (PerfectRing.bijective_frobenius (R := A) (p := q)).surjective a) hx
 
-omit [PerfectRing A (Nat.card (ResidueField O))] [CommRing A] [Algebra O A] in
-include hlog in
-private theorem isLubinTateSeries_act_self :
-    IsLubinTateSeries π q (ρ.act π).toPowerSeries :=
-  have hmax : maximalIdeal O = Ideal.span {π} := Fact.out
-  hlog.isLubinTateSeries (dvd_natCard_residueField hmax.le) Fact.out Finite.one_lt_card
-    (hmax ▸ Ideal.mem_span_singleton_self π)
-
 omit [RingSeminormClass F' A ℝ] [IsUniformAddGroup A] [CompleteSpace A] in
 include hpow hπ hlog hA'' hf in
 /-- The series `[π]` acts bijectively on the points over `A⁺`. -/
 private theorem bijective_toTopNilpotentPointHom_act_self [IsUniformAddGroup A']
     [CompleteSpace A'] [IsTopologicalRing A'] [IsLinearTopology A' A'] :
     Function.Bijective ((ρ.act π).toTopNilpotentPointHom A') :=
-  (isLubinTateSeries_act_self ρ hlog).bijective_toTopNilpotentPointHom
+  (hlog.isLubinTateSeries_natCard_residueField Fact.out Fact.out).bijective_toTopNilpotentPointHom
     (A'.ker_algebraMap ▸ Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ)
     (fun x _ y _ hxy ↦ Subtype.ext <| (powMulEquiv A q).injective <| by
       simpa [powMulEquiv_apply] using congrArg Subtype.val hxy)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 import TauCeti.RingTheory.PowerSeries.AdicSum
@@ -353,5 +354,16 @@ theorem HasRamifiedHondaLog.isLubinTateSeries [IsLocalRing O] {g : O⟦X⟧}
   hg.eq_ramifiedHondaSeries hdiv hreg hq ▸ isLubinTateSeries_ramifiedHondaSeries hdiv hreg hq hπ
 
 end RamifiedHondaSeries
+
+/-- If `ℓ(g(X)) = π ℓ(X)` for `ℓ = ∑ X ^ qⁿ / πⁿ`, where `q` is the cardinality of the finite
+residue field of `O` and the regular element `π` generates the maximal ideal, then `g` is a
+Lubin–Tate series for `π` and `q`. -/
+theorem HasRamifiedHondaLog.isLubinTateSeries_natCard_residueField [IsLocalRing O]
+    [Finite (IsLocalRing.ResidueField O)] {π : O}
+    (hπ : IsLocalRing.maximalIdeal O = Ideal.span {π}) (hreg : π ∈ nonZeroDivisors O) {g : O⟦X⟧}
+    (hg : HasRamifiedHondaLog π (Nat.card (IsLocalRing.ResidueField O)) g) :
+    IsLubinTateSeries π (Nat.card (IsLocalRing.ResidueField O)) g :=
+  hg.isLubinTateSeries (dvd_natCard_residueField hπ.le) hreg Finite.one_lt_card
+    (hπ ▸ Ideal.mem_span_singleton_self π)
 
 end TauCeti

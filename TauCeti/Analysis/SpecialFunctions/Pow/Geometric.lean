@@ -18,6 +18,10 @@ Conversely, discrete geometric decay `aⁿ` with `0 < a ≤ 1` gives continuous 
 `aⁿ ≤ a⁻¹ e^(s log a)` for every real `s ≤ n + 1`. In particular, decay by a factor `a < 1` every
 `p` steps is geometric decay: `a ^ (n / p) ≤ a⁻¹ ρⁿ` for some `ρ < 1`, where `n / p` is the integer
 quotient.
+
+For `1 ≤ Q`, consider the family `cⁱ x ^ (Q⁻ⁱ)` for `i : ℤ`, a geometric factor times an iterated
+power or root. If its term of index `0` is at least as large as its two neighbours, then these
+neighbours bound all other terms (`Real.zpow_mul_rpow_zpow_neg_le_max`).
 -/
 
 public section
@@ -68,5 +72,45 @@ theorem exists_pow_div_le_inv_mul_pow {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {p :
   rw [← exp_natCast_mul]
   congr 1
   ring
+
+/-- If the term of index `0` of the family `i ↦ cⁱ x ^ (Q⁻ⁱ)` is at least as large as the terms of
+index `1` and `-1`, then all terms of nonzero index are bounded by the larger of these two. -/
+theorem zpow_mul_rpow_zpow_neg_le_max {c x Q : ℝ} (hc : 0 ≤ c) (hx : 0 ≤ x) (hQ : 1 ≤ Q)
+    (h₁ : c * x ^ Q⁻¹ ≤ x) (h₂ : c⁻¹ * x ^ Q ≤ x) {i : ℤ} (hi : i ≠ 0) :
+    c ^ i * x ^ Q ^ (-i) ≤ max (c * x ^ Q⁻¹) (c⁻¹ * x ^ Q) := by
+  have hQ₀ := one_pos.trans_le hQ
+  rcases hc.eq_or_lt with rfl | hc
+  · simp [zero_zpow i hi]
+  rcases hx.eq_or_lt with rfl | hx
+  · simp [zero_rpow, hQ₀.ne']
+  -- The two assumptions imply `c ^ Q ≤ c`, hence `c ≤ 1`.
+  have hc₁ : c ≤ 1 := by
+    rcases hQ.eq_or_lt with rfl | hQ
+    · exact (mul_le_iff_le_one_left hx).1 (by simpa using h₁)
+    by_contra! hlt
+    have h := (rpow_le_rpow (by positivity) h₁ hQ₀.le).trans ((inv_mul_le_iff₀ hc).1 h₂)
+    rw [mul_rpow hc.le (by positivity), rpow_inv_rpow hx.le hQ₀.ne'] at h
+    exact (self_lt_rpow_of_one_lt hlt hQ).not_ge (le_of_mul_le_mul_right h hx)
+  -- Raise the bound for the index `±(n + 1)` to the power `Q⁻¹` or `Q`.
+  have key {d e : ℝ} (hd : 0 < d) (he : 0 < e) (hde : ∀ n : ℕ, d ^ n ≤ (d ^ n) ^ e)
+      (h : d * x ^ e ≤ x) (n : ℕ) : d ^ (n + 1) * x ^ e ^ (n + 1) ≤ d * x ^ e := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have ih := rpow_le_rpow (by positivity) (ih.trans h) he.le
+      rw [mul_rpow (by positivity) (by positivity), ← rpow_mul hx.le, ← pow_succ] at ih
+      rw [pow_succ', mul_assoc]
+      gcongr
+      exact (mul_le_mul_of_nonneg_right (hde _) (by positivity)).trans ih
+  obtain ⟨n, rfl | rfl⟩ : ∃ n : ℕ, i = (n + 1 : ℕ) ∨ i = -(n + 1 : ℕ) :=
+    ⟨i.natAbs - 1, by omega⟩
+  · refine le_max_of_le_left ?_
+    rw [zpow_neg, zpow_natCast, zpow_natCast, ← inv_pow]
+    exact key hc (inv_pos.2 hQ₀) (fun n ↦ self_le_rpow_of_le_one (by positivity)
+      (pow_le_one₀ hc.le hc₁) (inv_le_one_of_one_le₀ hQ)) h₁ n
+  · refine le_max_of_le_right ?_
+    rw [neg_neg, zpow_neg, zpow_natCast, zpow_natCast, ← inv_pow]
+    exact key (inv_pos.2 hc) hQ₀ (fun n ↦ self_le_rpow_of_one_le
+      (one_le_pow₀ ((one_le_inv₀ hc).2 hc₁)) hQ) h₂ n
 
 end Real

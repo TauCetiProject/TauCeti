@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Ramified.Basic
+public import TauCeti.RingTheory.WittVector.Ramified.Frobenius
 
 /-!
 # Ramified Witt vectors from a Frobenius lift
@@ -104,6 +104,14 @@ theorem mul_coeff_one_dworkLift (a : A) :
   have h := ghostComponent_dworkLift hπ σ hσ a 1
   rw [ghostComponent_apply, ramifiedGhost_one, coeff_zero_dworkLift, pow_one] at h
   exact eq_sub_of_add_eq' h
+
+/-- The Frobenius of `W_π(A)` restricts along the canonical lift to the chosen Frobenius lift. -/
+@[simp]
+theorem frobenius_dworkLift (a : A) :
+    frobenius (dworkLift hπ σ hσ a) = dworkLift hπ σ hσ (σ a) :=
+  ghostMap_injective hπ <| funext fun n ↦ by
+    rw [ghostMap_apply, ghostMap_apply, ghostComponent_frobenius, ghostComponent_dworkLift,
+      ghostComponent_dworkLift, pow_succ, AlgHom.mul_apply]
 
 /-- The prescribed ghost coordinates uniquely determine the canonical lift. -/
 theorem dworkLift_unique (f : A →ₐ[O] W A)
