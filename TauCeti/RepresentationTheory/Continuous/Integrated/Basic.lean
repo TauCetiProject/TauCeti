@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousCompMeasurePreserving
 public import TauCeti.MeasureTheory.Integral.PeakFunction
-public import TauCeti.Order.Filter.SmallSets
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import Mathlib.MeasureTheory.Group.Integral
@@ -447,15 +446,9 @@ vector `v` is a limit of vectors `π(f) v`. -/
 theorem _root_.ContRepresentation.mem_closure_range_integratedOperatorL1_apply
     [μ.IsOpenPosMeasure] [IsLocallyFiniteMeasure μ] (v : E) :
     v ∈ closure (Set.range fun f : G →₁[μ] 𝕜 ↦ π.integratedOperatorL1 hcont hbdd μ f v) := by
-  -- One normalized weight inside each neighbourhood of `0`, indexed as a net shrinking to `0`.
-  choose f hf using fun U : {U : Set G // U ∈ 𝓝 (0 : G)} ↦
-    exists_integral_eq_one_norm_eq_one 𝕜 μ U.property
-  refine mem_closure_of_tendsto (ContRepresentation.tendsto_integratedOperatorL1_apply
-    (l := atBot) (C := 1) (.of_forall fun U ↦ (hf U).1)
-    (.of_forall fun U ↦ (hf U).2.1.le) (fun V hV ↦ ?_) v)
-    (.of_forall fun U ↦ Set.mem_range_self _)
-  filter_upwards [eventually_le_atBot (⟨V, hV⟩ : {U : Set G // U ∈ 𝓝 (0 : G)})] with U hU
-  filter_upwards [(hf U).2.2] with g hg hgV using hg fun hgU ↦ hgV (hU hgU)
+  simp only [ContRepresentation.integratedOperatorL1_apply]
+  exact mem_closure_range_integral_smul (by simpa using (hcont v).tendsto 0) fun f ↦
+    (L1.integrable_coeFn f).aefinStronglyMeasurable.aestronglyMeasurable_smul (hcont v)
 
 end ApproximateIdentity
 
