@@ -43,8 +43,10 @@ which the cap of `p₀` is obtained by following that of `p₁` along `u`. The n
   family over a point.
 * **The case of a path.** If `P = ℝ` and `C = [0, 1]`, the operator has degree `-1` and is the
   candidate for a chain homotopy between the continuation maps `Φ_0` and `Φ_1` of the data at `0`
-  and `1`. For consecutive paths the operators add up. If the data at every `p` are regular, in the
-  sense that no continuation cylinder has negative index, the operator is zero.
+  and `1`. For consecutive paths the operators add up, if for all capped orbits there are finitely
+  many rigid solutions of class `0` over each path and none at the common end
+  (`TauCeti.SmoothTwoForm.floerContinuationFamilyMap_union`). If the data at every `p` are regular,
+  in the sense that no continuation cylinder has negative index, the operator is zero.
 
 The coefficients are numbers of solutions when these are finite in number, as is expected for
 regular families in a monotone manifold. A coefficient for which there are infinitely many is `0` by
