@@ -85,7 +85,10 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
 * `MeasureTheory.Measure.integral_empiricalCdf_pi` and
   `MeasureTheory.Measure.variance_empiricalCdf_sub_pi` — for independent observations from one
   probability measure, the mean of the empirical distribution function (nonempty samples) and the
-  variance of its increments.
+  variance of its increments;
+* `TauCeti.abs_empiricalCdf_update_sub_empiricalCdf_le` — changing one observation changes the
+  empirical distribution function at any point by at most the reciprocal of the number of
+  observations.
 
 ## References
 
@@ -174,6 +177,16 @@ theorem monotone_empiricalCdf (x : κ → ℝ) : Monotone (empiricalCdf x) := by
   intro s t hst
   rw [empiricalCdf_def, empiricalCdf_def]
   exact measureReal_mono (Set.Iic_subset_Iic.2 hst)
+
+/-- The empirical distribution function is constant between consecutive observations. -/
+theorem empiricalCdf_eq_of_gap {x : κ → ℝ} {u t : ℝ}
+    (h : ∀ i, x i < t → x i ≤ u) {r : ℝ} (hr : r ∈ Ico u t) :
+    empiricalCdf x r = empiricalCdf x u := by
+  simp only [empiricalCdf_eq_card_filter_div]
+  congr 3
+  ext i
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact ⟨fun hi ↦ h i (hi.trans_lt hr.2), fun hi ↦ hi.trans hr.1⟩
 
 /-- The empirical distribution function vanishes exactly below every observation. -/
 @[simp]
@@ -527,6 +540,29 @@ theorem measurable_uncurry_sampleQuantile :
 @[fun_prop]
 theorem measurable_sampleQuantile (p : ℝ) : Measurable fun x : κ → ℝ ↦ sampleQuantile x p :=
   measurable_uncurry_sampleQuantile.comp (measurable_id.prodMk measurable_const)
+
+/-- Changing one observation changes the empirical distribution function at any point by at most
+the reciprocal of the number of observations. -/
+theorem abs_empiricalCdf_update_sub_empiricalCdf_le {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (x : κ → ℝ) (i : κ) (b t : ℝ) :
+    |empiricalCdf (Function.update x i b) t - empiricalCdf x t| ≤ 1 / Fintype.card κ := by
+  let g : ℝ → ℝ := (Iic t).indicator 1
+  have hg (w : ℝ) : g w ∈ Set.Icc (0 : ℝ) 1 := by
+    simp only [g, Set.indicator_apply, Pi.one_apply]
+    split_ifs <;> norm_num
+  have hdiff : empiricalCdf (Function.update x i b) t - empiricalCdf x t =
+      (g b - g (x i)) / Fintype.card κ := by
+    calc empiricalCdf (Function.update x i b) t - empiricalCdf x t
+        = finiteMean ℝ (g ∘ Function.update x i b) - finiteMean ℝ (g ∘ x) := by
+          rw [empiricalCdf_eq_finiteMean, empiricalCdf_eq_finiteMean]
+          rfl
+      _ = (g b - g (x i)) / Fintype.card κ := by
+          rw [Function.comp_update, finiteMean_update_sub, smul_eq_mul, inv_mul_eq_div,
+            Function.comp_apply]
+  rw [hdiff, abs_div, Nat.abs_cast]
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  simpa only [sub_zero] using
+    abs_sub_le_of_le_of_le (hg b).1 (hg b).2 (hg (x i)).1 (hg (x i)).2
 
 end TauCeti
 

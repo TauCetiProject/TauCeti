@@ -259,15 +259,6 @@ theorem exists_isSliceChart_isPseudoholomorphic_mapChart
   -- The charts `Φ` do not involve a connection on `u^*TN`; choose one.
   obtain ⟨cov', hcov'⟩ := CovariantDerivative.exists_contMDiffCovariantDerivative (I := 𝓘(ℝ, ℂ))
     (F := G) (V := (J.pullbackComplexStructure u).Fiber) (n := ⊤) (k := ∞) (by simp)
-  have hL (x : S) (v : (J.pullbackComplexStructure u).Fiber x) :
-      fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' G x 0) (Complex.I • v) =
-        J.toEndomorphism (Φ (TotalSpace.mk' G x 0)).2
-          (fiberwiseDeriv 𝓘(ℝ, ℂ) I' Φ (TotalSpace.mk' G x 0) v) := by
-    -- The tangent spaces of `N` at `(Φ (x, 0)).2` and at `u x` are both `E'` by definition.
-    have hJ {y y' : N} (hy : y = y') {a a' : E'} (ha : a = a') :
-        (J.toEndomorphism y a : E') = J.toEndomorphism y' a' := by rw [hy, ha]
-    exact (hΦL x _).trans (((J.pullbackComplexStructure u).fiberEquiv_I_smul x v).trans
-      ((J.pullbackComplexStructure_apply_apply u x _).trans (hJ (hΦu x) (hΦL x v)).symm))
   have hF := hasFDerivAt_cauchyRiemannZeroOneMapChart_zero (A := A) hu cov' hproj h0 hΦu hΦL hp'
     hp_top
   exact HasFDerivAt.exists_isSliceChart_ker_of_eventually (𝕜 := ℝ) (n := ∞) (by simp) hF
@@ -276,7 +267,8 @@ theorem exists_isSliceChart_isPseudoholomorphic_mapChart
     (IsRealCauchyRiemannOperator.isFredholm_sobolevL A _ _ (ENNReal.one_lt_two.trans hp)
       hp_top).closedComplemented_ker
     (setOfPred_forall_mk_toSection_mem_mem_nhds_zero (.of_finrank_lt hp') Φ.open_source h0)
-    (eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_isPseudoholomorphic J cov' hp' hproj h0 hL)
+    (eventually_cauchyRiemannZeroOneMapChart_eq_zero_iff_isPseudoholomorphic J cov' hp' hproj h0
+      (fiberwiseDeriv_I_smul_of_eq_fiberEquiv hΦu hΦL))
 
 /-- **Pseudoholomorphic curves near a regular curve.** Let `u : S → N` be a pseudoholomorphic curve
 on a closed Riemann surface whose linearized operator

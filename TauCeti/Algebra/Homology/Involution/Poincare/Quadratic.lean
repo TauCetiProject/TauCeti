@@ -169,7 +169,8 @@ which `2` is a unit the class of `x²/2`, whose symmetrization is `⟨1⟩`, is.
 theorem isQuadraticPoincare_singleQuadraticFormClass_smul_mul_iff {S : Type u} [CommRing S]
     (u : S) :
     IsQuadraticPoincare ((trivial S S).singleQuadraticFormClass (P := .of S S)
-      ((formDualTrivialEquiv (S := S) S).symm.toLinearMap ∘ₗ (u • LinearMap.mul S S))) ↔
+      ((formDualEquivDual S (secondAction_trivial S S)).symm.toLinearMap ∘ₗ
+        (u • LinearMap.mul S S))) ↔
       IsUnit (2 * u) := by
   rw [isQuadraticPoincare_iff, homologyMap_symmetrization_singleQuadraticFormClass,
     ← isPoincare_singleFormClass_smul_mul_iff (2 * u)]

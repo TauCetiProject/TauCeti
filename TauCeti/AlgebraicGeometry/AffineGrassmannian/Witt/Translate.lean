@@ -29,6 +29,8 @@ over perfect `k`-algebras.
 * `TauCeti.AffineGrassmannian.wittMapGL_scalar_zpow`: base change preserves the scalar matrix
   `p ^ c`.
 * `TauCeti.AffineGrassmannian.wittMapGL_injective`: base change along an injective map is injective.
+* `perfectAlgebraWittLatticeFunctor_map_perfectStructureMap_smul_standard`:
+  the base change of a translate of the standard lattice to a perfect algebra.
 * `TauCeti.AffineGrassmannian.wittTranslateHom_comp`: the composite of two translations.
 * `TauCeti.AffineGrassmannian.inv_wittTranslateHom`: the inverse of the translation by `h` is the
   translation by `h⁻¹`.
@@ -119,6 +121,18 @@ theorem wittMapGL_injective (S : Type*) [CommRing S] [Algebra k S] [FaithfulSMul
     WittVector.map_injective _ (FaithfulSMul.algebraMap_injective k S)
 
 variable {n : ℕ} {S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
+
+/-- The structure map `S → T` of a perfect algebra `T` over a perfect `k`-algebra `S` sends the
+translate `g L` of the standard lattice `L` to the lattice `g L` over `T`. -/
+theorem perfectAlgebraWittLatticeFunctor_map_perfectStructureMap_smul_standard
+    (T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := S.obj) p).FullSubcategory)
+    (g : GL (Fin n) (Localization.Away (p : 𝕎 S.obj))) :
+    (perfectAlgebraWittLatticeFunctor.{u, w} p n k).map
+        (CommAlgCat.perfectStructureMap T)
+        (g • standard (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (Fin n)) =
+      wittMapGL T.obj g • standard (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj)) (Fin n) := by
+  rw [perfectAlgebraWittLatticeFunctor_map_perfectStructureMap, awayNatCastBaseChange_GL_smul,
+    awayNatCastBaseChange_standard, wittMapGL_def]
 
 /-- The translation `Λ ↦ h Λ` of the Witt vector affine Grassmannian over perfect `k`-algebras by an
 element `h` of `GL_n(W(k)[1/p])`. -/

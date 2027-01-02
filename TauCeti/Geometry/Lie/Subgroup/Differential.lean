@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Geometry.Lie.Exponential.Classification
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The Lie algebra of an embedded subgroup
@@ -27,6 +28,11 @@ independent of the choice of finite-dimensional model for the subgroup.
   a subgroup has Lie-map range in that subgroup's ambient Lie algebra.
 * `TauCeti.Lie.range_lieMap_subgroupSubtype`: for any Lie group structure on a subgroup `K`, the
   Lie map of the inclusion has range `lieSubalgebraOfSubgroup K`.
+* `TauCeti.Lie.range_groupLieAlgebraMap_subtype`: equivalently, the differential at `1` of the
+  inclusion, on tangent Lie algebras, has range the image of that subalgebra under evaluation at the
+  identity.
+* `TauCeti.Lie.mem_range_groupLieAlgebraMap_subtype_iff`: this range consists of the `ξ` with
+  `exp (t ξ) ∈ K` for all `t`.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal`: the Lie map induced by inclusion.
 * `TauCeti.Lie.EmbeddedLieSubgroupData.lieMapSubtypeVal_eq_lieMap_subgroupSubtype`: this map is
   the Lie map of the continuous homomorphism `K → G`.
@@ -121,6 +127,50 @@ theorem range_lieMap_subgroupSubtype [T2Space G'] (K : Subgroup G') [ChartedSpac
     rw [← hχ, ← hY, ← ofAdd_toAdd t, oneParameterSubgroup_apply, oneParameterSubgroup_apply,
       ← ContinuousMonoidHom.subgroupSubtype_apply, ContinuousMonoidHom.map_lieExp (I' := I'),
       map_smul]
+
+/-- **The image of the differential of a subgroup inclusion.** Let `K` be a subgroup of a Lie group,
+itself a Lie group for its subspace topology, with any finite-dimensional model. The
+differential at `1` of the inclusion `K → G'`, as a map of tangent Lie algebras, has as its range
+the Lie algebra `TauCeti.Lie.lieSubalgebraOfSubgroup K`, transported from left-invariant derivations
+by evaluation at the identity. -/
+theorem range_groupLieAlgebraMap_subtype [T2Space G'] (K : Subgroup G') [ChartedSpace H K]
+    [LieGroup I ∞ K] :
+    (K.subtype.groupLieAlgebraMap I I').range =
+      ((lieSubalgebraOfSubgroup (I := I') K).map
+        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I') (G := G')
+          BoundarylessManifold.isInteriorPoint).toLieHom).toSubmodule := by
+  let ψ := (ContinuousMonoidHom.subgroupSubtype K).toContMDiffMonoidMorphism I I'
+  have hψ : K.subtype = ψ.toMonoidHom := MonoidHom.ext fun g ↦ by simp [ψ]
+  rw [hψ, ψ.range_groupLieAlgebraMap, ← range_lieMap_subgroupSubtype (I := I),
+    ContinuousMonoidHom.lieMap_def]
+
+/-- **The Lie algebra of a Lie subgroup is its exponential Lie algebra.** Let `K` be a subgroup of a
+Lie group, itself a Lie group for its subspace topology, with any finite-dimensional model.
+Then the differential at `1` of the inclusion `K → G'` has as its range the `ξ` whose one-parameter
+subgroup `t ↦ exp (t ξ)` lies in `K`. It is not assumed that `K` is closed: this holds
+for every locally compact subgroup, by `Subgroup.isClosed_of_weaklyLocallyCompactSpace`. -/
+theorem mem_range_groupLieAlgebraMap_subtype_iff [T2Space G'] {K : Subgroup G'}
+    [ChartedSpace H K] [LieGroup I ∞ K] {ξ : GroupLieAlgebra I' G'} :
+    ξ ∈ (K.subtype.groupLieAlgebraMap I I').range ↔
+      ∀ t : ℝ, mulInvariantExp (I := I') (t • ξ) ∈ K := by
+  have : IsTopologicalGroup G' := topologicalGroup_of_lieGroup I' ∞
+  have : LocallyCompactSpace K := Manifold.locallyCompact_of_finiteDimensional I
+  have hK := K.isClosed_of_weaklyLocallyCompactSpace
+  rw [range_groupLieAlgebraMap_subtype]
+  set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I') (G := G')
+    BoundarylessManifold.isInteriorPoint
+  -- The exponential of a derivation `X` is that of the tangent vector `e X`.
+  have hexp (t : ℝ) (X : LeftInvariantDerivation I' G') :
+      lieExp (I := I') (t • X) = mulInvariantExp (I := I') (t • e X) := by
+    rw [lieExp_eq_mulInvariantExp, ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
+      map_smul]
+  rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
+  refine ⟨fun ⟨X, hX, hXξ⟩ t ↦ ?_, fun hξ ↦ ⟨e.symm ξ, ?_, e.apply_symm_apply ξ⟩⟩
+  · rw [← hXξ, LieEquiv.coe_toLieHom, ← hexp]
+    exact (mem_lieSubalgebraOfSubgroup hK).1 hX t
+  · refine (mem_lieSubalgebraOfSubgroup hK).2 fun t ↦ ?_
+    rw [hexp, e.apply_symm_apply]
+    exact hξ t
 
 end TauCeti.Lie
 
@@ -284,10 +334,11 @@ theorem lieMapSubtypeVal_mem_lieSubalgebraOfSubgroup :
   rw [← d.range_lieMapSubtypeVal_eq]
   exact d.lieMapSubtypeVal.mem_range_self X
 
+omit [FiniteDimensional ℝ E'] in
 /-- **The image of the differential of an embedded subgroup inclusion.** The differential at `1`
 of the inclusion `K → G`, as a map of tangent Lie algebras, has as its range the Lie algebra
 `TauCeti.Lie.lieSubalgebraOfSubgroup K`, transported from left-invariant derivations to `𝔤` by
-evaluation at the identity. This holds for every finite-dimensional model of `K`. -/
+evaluation at the identity. This holds for every model of `K`. -/
 theorem range_groupLieAlgebraMap_subtype :
     let _ : ChartedSpace E' K := d.chartedSpace
     (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I).range =
@@ -296,27 +347,10 @@ theorem range_groupLieAlgebraMap_subtype :
           BoundarylessManifold.isInteriorPoint).toLieHom).toSubmodule := by
   let _ : ChartedSpace E' K := d.chartedSpace
   let _ : LieGroup 𝓘(ℝ, E') ∞ K := d.lieGroup
-  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  let eK := leftInvariantDerivationLieEquivGroupLieAlgebra (I := 𝓘(ℝ, E')) (G := K)
-    BoundarylessManifold.isInteriorPoint
-  -- Read at the identity, the Lie map of the inclusion is its differential `dι`.
-  have hι (Y : LeftInvariantDerivation 𝓘(ℝ, E') K) :
-      e.symm (K.subtype.groupLieAlgebraMap 𝓘(ℝ, E') I (eK Y)) = d.lieMapSubtypeVal Y := by
-    rw [← d.toMonoidHom_subtypeVal, d.lieMapSubtypeVal_apply]
-    exact leftInvariantDerivationLieEquivGroupLieAlgebra_symm_groupLieAlgebraMap _ Y
-  ext ξ
-  rw [LieSubalgebra.mem_toSubmodule, ← d.range_lieMapSubtypeVal_eq, LieSubalgebra.mem_map]
-  constructor
-  · rintro ⟨η, rfl⟩
-    exact ⟨_, d.lieMapSubtypeVal.mem_range_self (eK.symm η), by
-      rw [LieEquiv.coe_toLieHom, ← hι, eK.apply_symm_apply, e.apply_symm_apply,
-        ContinuousLinearMap.coe_coe]⟩
-  · rintro ⟨_, hY, rfl⟩
-    obtain ⟨Y, rfl⟩ := (LieHom.mem_range _ _).1 hY
-    exact ⟨eK Y, by
-      rw [LieEquiv.coe_toLieHom, ← hι, e.apply_symm_apply, ContinuousLinearMap.coe_coe]⟩
+  have := d.finiteDimensional
+  exact Lie.range_groupLieAlgebraMap_subtype K
 
+omit [FiniteDimensional ℝ E'] in
 /-- **The image of the differential of an embedded subgroup inclusion, as a submodule.** The
 linear map underlying the differential at `1` of the inclusion `K → G` has as its range the image
 of `TauCeti.Lie.lieSubalgebraOfSubgroup K`, as a submodule, under the linear equivalence given by
@@ -351,22 +385,8 @@ theorem mem_range_groupLieAlgebraMap_subtype_iff {ξ : GroupLieAlgebra I G} :
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   let := d.chartedSpace
   have := d.finiteDimensional
-  have hrange := d.range_groupLieAlgebraMap_subtype
-  dsimp only at hrange
-  set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  -- The exponential of a derivation `X` is that of the tangent vector `e X`.
-  have hexp (t : ℝ) (X : LeftInvariantDerivation I G) :
-      lieExp (I := I) (t • X) = mulInvariantExp (I := I) (t • e X) := by
-    rw [lieExp_eq_mulInvariantExp, ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
-      map_smul]
-  rw [hrange, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
-  refine ⟨fun ⟨X, hX, hXξ⟩ t ↦ ?_, fun hξ ↦ ⟨e.symm ξ, ?_, e.apply_symm_apply ξ⟩⟩
-  · rw [← hXξ, LieEquiv.coe_toLieHom, ← hexp]
-    exact (mem_lieSubalgebraOfSubgroup d.isClosed).1 hX t
-  · refine (mem_lieSubalgebraOfSubgroup d.isClosed).2 fun t ↦ ?_
-    rw [hexp, e.apply_symm_apply]
-    exact hξ t
+  have := d.lieGroup
+  exact Lie.mem_range_groupLieAlgebraMap_subtype_iff
 
 /-- The differential of an embedded subgroup inclusion identifies its native Lie algebra with
 the one-parameter-subgroup Lie subalgebra in the ambient group. -/

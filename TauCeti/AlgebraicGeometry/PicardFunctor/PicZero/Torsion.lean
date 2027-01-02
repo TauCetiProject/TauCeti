@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Curves.Picard.Smooth
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Finite
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
-import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 
 /-!
 # Torsion of the degree-zero Picard scheme of a curve
