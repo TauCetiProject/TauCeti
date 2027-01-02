@@ -115,7 +115,7 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
           (FiniteTypeCommHopfAlgCat.baseChange (K := v.adicCompletion K) H).obj B := by
   -- a Borel subgroup `B` over a finite Galois extension `L` with `σ(B) = g σ B (g σ)⁻¹`
   obtain ⟨L, _, _, B, hB, hg⟩ :=
-    HopfIdeal.exists_isGalois_isBorel_mapScalarsHopfIdeal_eq_conjugate K H.obj
+    HopfIdeal.exists_normal_isBorel_mapScalarsHopfIdeal_eq_conjugate K H.obj
   choose g hg using hg
   have : NumberField L := .of_module_finite K L
   -- a smooth model with connected fibres outside a finite set `S` of places

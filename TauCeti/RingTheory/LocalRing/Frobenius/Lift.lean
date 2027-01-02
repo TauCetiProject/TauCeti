@@ -133,6 +133,8 @@ theorem exists_linearMap_surjective_sub_id_of_residue_eq_pow {R O : Type*} [Comm
       z ∈ (I • ⊤ : Submodule O (O ⧸ J)) ↔ z ∈ I.map (Ideal.Quotient.mk J) := by
     rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.Quotient.algebraMap_eq]
   let N : Submodule R (O ⧸ J) := (I.map (Ideal.Quotient.mk J)).restrictScalars R
+  -- `N` has the elements and the `R`-module structure of the ideal `I.map _` by definition, so its
+  -- endomorphisms are those of that ideal
   refine ⟨(φJ.toLinearMap.comp N.subtype).codRestrict N hN, fun _ ↦ rfl, fun z ↦ ?_⟩
   obtain ⟨b, hb, hbz⟩ :=
     LinearMap.surjOn_sub_id_pow_smul_top_of_residue_eq_pow h𝔪 hf hφ Ψ n ((hI z).mpr z.property)

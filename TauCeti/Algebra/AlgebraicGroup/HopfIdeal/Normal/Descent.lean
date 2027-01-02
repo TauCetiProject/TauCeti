@@ -69,7 +69,8 @@ theorem isNormal_of_baseChangeHopfIdeal_of_isPure {K : Type w} [CommRing K] [Alg
     (mem_quotientPointsSubgroup_iff_baseChangePointsMulEquiv_mem I _).mpr hconj
   rw [mem_quotientPointsSubgroup_iff] at hmap ⊢
   intro x hx
-  have hinj : Function.Injective j := hK.injective_tensorProduct_mk A
+  have hinj : Function.Injective j := fun a b h ↦ hK.injective_tensorProduct_mk A <| by
+    simpa only [j, B, Algebra.TensorProduct.includeRight_apply, TensorProduct.mk_apply] using h
   have hz : j ((g * n * g⁻¹).ofConv x) = 0 := by
     simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] using hmap x hx
   exact hinj (hz.trans (map_zero j).symm)

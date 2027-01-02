@@ -56,8 +56,9 @@ theorem mem_mapScalarsHopfIdeal_algEquiv_iff (e : K₁ ≃ₐ[k] K₂)
       K₁ ⊗[k] H →+* K₂ ⊗[k] H) = t.toRingEquiv := RingHom.ext fun x ↦ by
     simp [t]
   have hy : t.toRingEquiv.symm y =
-      Algebra.TensorProduct.map (e.symm : K₂ →ₐ[k] K₁) (AlgHom.id k H) y :=
-    Algebra.TensorProduct.congr_symm_apply e AlgEquiv.refl y
+      Algebra.TensorProduct.map (e.symm : K₂ →ₐ[k] K₁) (AlgHom.id k H) y := by
+    refine t.toRingEquiv.symm_apply_eq.mpr (Eq.trans ?_ (RingHom.congr_fun ht _))
+    simp [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp]
   rw [← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal, ht, ← hy, ← HopfIdeal.mem_toIdeal,
     Ideal.symm_apply_mem_of_equiv_iff]
 

@@ -85,7 +85,8 @@ theorem isCentral_of_baseChangeHopfIdeal_of_isPure {K : Type w} [CommRing K] [Al
   rw [HopfAlgebra.isCentralPoint_def]
   intro B _ _ φ h
   let j : B →ₐ[k] K ⊗[k] B := Algebra.TensorProduct.includeRight
-  have hj : Function.Injective j := hK.injective_tensorProduct_mk B
+  have hj : Function.Injective j := fun a b h ↦ hK.injective_tensorProduct_mk B <| by
+    simpa only [j, Algebra.TensorProduct.includeRight_apply, TensorProduct.mk_apply] using h
   let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := K ⊗[k] B)
   have hmem : e (AlgHom.mapValue (j.comp φ) g) ∈
       quotientPointsSubgroup (baseChange (K := K) H) (baseChangeHopfIdeal (K := K) J)

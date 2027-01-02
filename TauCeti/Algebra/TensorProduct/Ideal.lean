@@ -156,8 +156,11 @@ ideal `I` of `B` exactly when all its coordinates lie in `I`. -/
 theorem _root_.Module.Basis.mem_map_includeRight_iff {ι : Type*} [DecidableEq ι]
     (b : Module.Basis ι R A) (I : Ideal B) (x : A ⊗[R] B) :
     x ∈ I.map (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) ↔
-      ∀ i, TensorProduct.equivFinsuppOfBasisLeft b x i ∈ I :=
-  (mem_rightTensorIdeal_iff R A).trans (b.mem_range_lTensor_subtype_iff (I.restrictScalars R) x)
+      ∀ i, TensorProduct.equivFinsuppOfBasisLeft b x i ∈ I := by
+  have hI : I.map (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) =
+      rightTensorIdeal R A I := (rightTensorIdeal_def R A I).symm
+  rw [hI, mem_rightTensorIdeal_iff, b.mem_range_lTensor_subtype_iff]
+  simp only [Submodule.restrictScalars_mem]
 
 /-- As an `R`-submodule, `A ⊗ I` is the base change of `I` to `A`. -/
 theorem restrictScalars_rightTensorIdeal_eq_baseChange (I : Ideal B) :
