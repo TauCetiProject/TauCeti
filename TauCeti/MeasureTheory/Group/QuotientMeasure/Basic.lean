@@ -71,8 +71,12 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
   invariant under an action that commutes with that of `H` unfolds to an invariant measure on `X`.
 * `MeasureTheory.integral_smul_out_eq_self`: for such a measure on `H \ X`, the integral over
   `H \ X` of an `H`-invariant function on `X` does not change if the function is translated.
+* `MeasureTheory.MeasurePreserving.integral_out_eq_of_smul_invariant`: if `ρ` is the image of a
+  measure `m` on `X`, the integral over `H \ X` of an `H`-invariant function on `X` is its integral
+  for `m`.
 * `MeasureTheory.Measure.map_smul_orbitUnfold_eq_modularCharacter_inv_smul`: `H` scales an unfolded
-  measure by its modular character.
+  measure by its modular character. So if it is `H`-invariant, `σ`-finite and not zero, then `ν` is
+  left invariant (`MeasureTheory.Measure.isMulLeftInvariant_of_smulInvariantMeasure_orbitUnfold`).
 
 Every definition and result that does not involve the modular character has an additive version, for
 an additive group acting by `h +ᵥ x`: `MeasureTheory.Measure.addOrbitUnfold`,
@@ -119,9 +123,9 @@ omit [MeasurableSpace H] in
 @[to_additive /-- If the image of a measure `m` on `X` in `H \ X` is `ρ`, for an additive action of
 `H` on `X`, then the integral over `H \ X` of an `H`-invariant strongly measurable function `f` on
 `X` is its integral for `m`. -/]
-theorem MeasurePreserving.integral_smul_out_eq {m : Measure X} {ρ : Measure (orbitRel.Quotient H X)}
-    (hm : MeasurePreserving (Quotient.mk (orbitRel H X)) m ρ) {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : X → E} (hf : StronglyMeasurable f)
+theorem MeasurePreserving.integral_out_eq_of_smul_invariant {m : Measure X}
+    {ρ : Measure (orbitRel.Quotient H X)} (hm : MeasurePreserving (Quotient.mk (orbitRel H X)) m ρ)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E} (hf : StronglyMeasurable f)
     (hinv : ∀ (h : H) (x : X), f (h • x) = f x) : ∫ q, f q.out ∂ρ = ∫ x, f x ∂m := by
   rw [← hm.map_eq, integral_map hm.aemeasurable
     (hf.comp_out_of_smul_invariant hinv).aestronglyMeasurable]

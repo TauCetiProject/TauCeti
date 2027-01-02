@@ -60,6 +60,9 @@ invariance of a measure `ρ` on `H \ G` is
   `H \ G` of left `H`-invariant functions are invariant under right translation of the function.
 * `Subgroup.isMulRightInvariant_orbitUnfold`: conversely, a right invariant measure on `H \ G`
   unfolds to a right invariant measure on `G`, for any group with a measurable multiplication.
+* `Subgroup.isMulLeftInvariant_of_orbitUnfold_eq`: a right invariant measure on `H` along which a
+  nonzero measure on `H \ G` unfolds to a left invariant `σ`-finite measure on `G` is left
+  invariant.
 * `Subgroup.exists_smulInvariantMeasure`: existence of a nonzero right invariant measure on `H \ G`.
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
   `Subgroup.exists_eq_smul_quotientMeasure`, `Subgroup.exists_eq_smul_of_smulInvariantMeasure`: the
@@ -112,6 +115,19 @@ instance isMulRightInvariant_orbitUnfold {G : Type*} [Group G] [MeasurableSpace 
   refine ⟨fun g ↦ ?_⟩
   simpa only [op_smul_eq_mul] using
     (measurePreserving_smul (MulOpposite.op g) (ν.orbitUnfold ρ)).map_eq
+
+/-- Let `H` be a closed subgroup of `G` with a right invariant measure `ν`, finite on compact sets.
+If a nonzero measure `ρ` on `H \ G` unfolds along `ν` to a `σ`-finite measure on `G` that is
+invariant under left translation by `H`, then `ν` is left invariant as well. -/
+theorem isMulLeftInvariant_of_orbitUnfold_eq {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+    [MeasurableSpace G] [BorelSpace G] (H : Subgroup G) [IsClosed (H : Set G)] [MeasurableSpace H]
+    [BorelSpace H] {ν : Measure H} [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν]
+    {ρ : Measure (orbitRel.Quotient H G)} [NeZero ρ] {μ : Measure G} [SigmaFinite μ]
+    [SMulInvariantMeasure H G μ] (hμ : ν.orbitUnfold ρ = μ) : ν.IsMulLeftInvariant := by
+  have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
+  subst hμ
+  exact isMulLeftInvariant_of_smulInvariantMeasure_orbitUnfold ρ
 
 /-- **Right translation of an integral over `H \ G`**: for a right invariant measure on `H \ G` and
 a left `H`-invariant function `f` on `G`, the integral over `H \ G` of a right translate of `f` is

@@ -19,7 +19,9 @@ Let `H` be a closed subgroup of a second countable locally compact Hausdorff gro
 compact, and let `ω` be a continuous unitary character of `H`. Let `ρ` be a right invariant measure
 on `H \ G`, and let `R` be the representation of `G` by right translation on the space
 `L²(H \ G, ω; ρ)` of functions `u` with `u (h x) = ω h * u x` that are square integrable over
-`H \ G`. For `f` continuous of compact support, `R(f) = ∫ g, f g • R(g)` is given by the kernel
+`H \ G`. Let `η` be a right invariant measure on `H` such that the measure `μ` on `G` with
+`∫_G = ∫_{H \ G} ∫_H` is left invariant, where `η`, `ρ` and `μ` are finite on compact sets. For `f`
+continuous of compact support, `R(f) = ∫ g, f g • R(g)` is given by the kernel
 `K_f (x, y) = ∫ h : H, ω h * f (x⁻¹ * h * y)` (`Subgroup.equivariantKernel`):
 
 `(R(f) u) (x) = ∫_{H \ G} K_f (x, y) * u y dy`.
@@ -79,6 +81,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   {η : Measure H} [IsFiniteMeasureOnCompacts η] [η.IsMulRightInvariant]
   {μ : Measure G} [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
 
+omit [IsFiniteMeasureOnCompacts μ] in
 /-- **`R(f)` is given by the kernel of `f`.** Let `μ` be the left invariant measure on `G` with
 `∫_G = ∫_{H \ G} ∫_H`. For `f` continuous of compact support and `u` square integrable modulo `H`
 with character `ω`, the integral `∫ g, f g * u (x * g) ∂μ` is, for every `x`, the integral over
@@ -86,8 +89,9 @@ with character `ω`, the integral `∫ g, f g * u (x * g) ∂μ` is, for every `
 theorem integral_smul_eq_integral_equivariantKernel_mul [IsFiniteMeasureOnCompacts ρ]
     (hμ : η.orbitUnfold ρ = μ) (f : C_c(G, ℂ)) {u : G → ℂ} (hu : IsEquivariantL2 ω ρ u) (x : G) :
     ∫ g, f g • u (x * g) ∂μ =
-      ∫ q : orbitRel.Quotient H G, Subgroup.equivariantKernel ω η f x q.out * u q.out ∂ρ := by
+      ∫ q : orbitRel.Quotient H G, H.equivariantKernel ω η f x q.out * u q.out ∂ρ := by
   have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
+  have : IsFiniteMeasureOnCompacts μ := hμ ▸ inferInstance
   refine Subgroup.integral_smul_eq_integral_equivariantKernel_smul hμ
     (fun h y ↦ by simpa only [Subgroup.smul_def, smul_eq_mul] using hu.map_smul h y) x ?_
   obtain rfl | _ := eq_zero_or_neZero μ
@@ -109,7 +113,7 @@ variable {m : Measure G} [IsFiniteMeasure m] [η.IsMulLeftInvariant]
 
 omit [T2Space G] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] in
 private theorem memLp_equivariantKernel (hω : Continuous ω) (f : C_c(G, ℂ)) :
-    MemLp (uncurry (Subgroup.equivariantKernel ω η f)) 2 (m.prod m) := by
+    MemLp (uncurry (H.equivariantKernel ω η f)) 2 (m.prod m) := by
   obtain ⟨C, hC⟩ := Subgroup.exists_norm_equivariantKernel_le (η := η) hω f.continuous
     f.hasCompactSupport
   exact .of_bound (Subgroup.continuous_equivariantKernel hω f.continuous
@@ -123,7 +127,7 @@ private noncomputable def kernelOperator (m : Measure G) [IsFiniteMeasure m] (h�
 
 omit [T2Space G] in
 private theorem coeFn_kernelOperator (hω : Continuous ω) (f : C_c(G, ℂ)) (v : Lp ℂ 2 m) :
-    kernelOperator m hω η f v =ᵐ[m] fun x ↦ ∫ y, Subgroup.equivariantKernel ω η f x y * v y ∂m :=
+    kernelOperator m hω η f v =ᵐ[m] fun x ↦ ∫ y, H.equivariantKernel ω η f x y * v y ∂m :=
   coeFn_integralOperatorL2_toLp (memLp_equivariantKernel hω f) v
 
 variable [IsFiniteMeasureOnCompacts ρ]
@@ -142,13 +146,13 @@ private theorem toLp_comp_integratedOperatorCc
   refine Lp.ext ?_
   filter_upwards [coeFn_toLp_integral_smul_rightTranslation (μ := μ) hm f.continuous
     f.hasCompactSupport hu, coeFn_kernelOperator (η := η) hω f (hu.memLp hm).toLp] with x h₁ h₂
-  have hK : Continuous (Subgroup.equivariantKernel ω η f x) :=
+  have hK : Continuous (H.equivariantKernel ω η f x) :=
     (Subgroup.continuous_equivariantKernel hω f.continuous f.hasCompactSupport).comp
       (.prodMk_right x)
   refine h₁.trans ?_
   rw [h₂]
   refine (integral_smul_eq_integral_equivariantKernel_mul hμ f hu x).trans ?_
-  rw [hm.integral_smul_out_eq (f := fun y ↦ Subgroup.equivariantKernel ω η f x y * u y)
+  rw [hm.integral_out_eq_of_smul_invariant (f := fun y ↦ H.equivariantKernel ω η f x y * u y)
       (hK.stronglyMeasurable.mul hu.stronglyMeasurable) fun h y ↦ ?_]
   · exact integral_congr_ae ((hu.memLp hm).coeFn_toLp.mono fun y hy ↦ by simp only [hy])
   · exact Subgroup.equivariantKernel_mul_right_mul
@@ -170,15 +174,15 @@ private theorem kernelOperator_comp_toLp_comp_adjoint
   refine h₂.trans (.trans ?_ h₁.symm)
   obtain ⟨C, hC⟩ := Subgroup.exists_norm_equivariantKernel_le (η := η) hω f.continuous
     f.hasCompactSupport
-  have hK : Continuous fun y ↦ conj (Subgroup.equivariantKernel ω η f x y) :=
+  have hK : Continuous fun y ↦ conj (H.equivariantKernel ω η f x y) :=
     Complex.continuous_conj.comp ((Subgroup.continuous_equivariantKernel hω f.continuous
       f.hasCompactSupport).comp (.prodMk_right x))
-  have hk : IsEquivariantL2 ω ρ fun y ↦ conj (Subgroup.equivariantKernel ω η f x y) :=
+  have hk : IsEquivariantL2 ω ρ fun y ↦ conj (H.equivariantKernel ω η f x y) :=
     .of_norm_le hK.stronglyMeasurable (fun h y ↦ by
       rw [Subgroup.smul_def, smul_eq_mul, Subgroup.equivariantKernel_mul_right, map_mul,
         RCLike.conj_conj, smul_eq_mul]) (memLp_const C)
       (.of_forall fun q ↦ (RCLike.norm_conj _).trans_le (hC x q.out))
-  have key (w : Lp ℂ 2 m) : ∫ y, Subgroup.equivariantKernel ω η f x y * w y ∂m =
+  have key (w : Lp ℂ 2 m) : ∫ y, H.equivariantKernel ω η f x y * w y ∂m =
       ⟪J hk.toEquivariantL2, w⟫_ℂ := by
     rw [hJ, LinearIsometry.coe_toContinuousLinearMap, toLp_toEquivariantL2, L2.inner_def]
     refine integral_congr_ae ((hk.memLp hm).coeFn_toLp.mono fun y hy ↦ ?_)
@@ -194,18 +198,18 @@ private theorem trace_kernelOperator_comp_kernelOperator
     (hm : MeasurePreserving (Quotient.mk (orbitRel H G)) m ρ) (hω : Continuous ω)
     (hμ : η.orbitUnfold ρ = μ) {f f₁ f₂ : C_c(G, ℂ)} (hf : ∀ g, f g = (f₁ ⋆ₘ[μ] f₂) g) :
     (kernelOperator m hω η f₁ ∘L kernelOperator m hω η f₂).trace =
-      ∫ x, Subgroup.equivariantKernel ω η f x x ∂m := by
-  have hcont (f : C_c(G, ℂ)) : Continuous (uncurry (Subgroup.equivariantKernel ω η f)) :=
+      ∫ x, H.equivariantKernel ω η f x x ∂m := by
+  have hcont (f : C_c(G, ℂ)) : Continuous (uncurry (H.equivariantKernel ω η f)) :=
     Subgroup.continuous_equivariantKernel hω f.continuous f.hasCompactSupport
   refine trace_integralOperatorL2_comp_eq_integral_diag _ _
-    (K := uncurry (Subgroup.equivariantKernel ω η f)) ?_
+    (K := uncurry (H.equivariantKernel ω η f)) ?_
   filter_upwards [ae_ae_of_ae_prod (memLp_equivariantKernel (m := m) (η := η) hω f₁).coeFn_toLp,
     ae_ae_of_ae_prod (measurePreserving_swap.quasiMeasurePreserving.ae_eq_comp
       (memLp_equivariantKernel (m := m) (η := η) hω f₂).coeFn_toLp)] with x h₁ h₂
   rw [uncurry_apply_pair, funext hf, Subgroup.equivariantKernel_mconvolution hμ hω
     (map_continuous f₁) f₁.hasCompactSupport (map_continuous f₂) f₂.hasCompactSupport,
-    hm.integral_smul_out_eq (f := fun y ↦ Subgroup.equivariantKernel ω η f₁ x y *
-      Subgroup.equivariantKernel ω η f₂ y x)
+    hm.integral_out_eq_of_smul_invariant (f := fun y ↦ H.equivariantKernel ω η f₁ x y *
+      H.equivariantKernel ω η f₂ y x)
       (((hcont f₁).comp (.prodMk_right x)).mul
         ((hcont f₂).comp (.prodMk_left x))).stronglyMeasurable fun h y ↦ ?_]
   · refine integral_congr_ae ?_
@@ -213,7 +217,7 @@ private theorem trace_kernelOperator_comp_kernelOperator
     simp only [comp_apply, Prod.swap_prod_mk] at hy₂
     rw [hy₁, hy₂, uncurry_apply_pair, uncurry_apply_pair]
   · exact Subgroup.equivariantKernel_mul_right_mul
-      (u := fun y ↦ Subgroup.equivariantKernel ω η f₂ y x)
+      (u := fun y ↦ H.equivariantKernel ω η f₂ y x)
       (fun h y ↦ Subgroup.equivariantKernel_mul_left h y x) h x y
 
 end Kernel
@@ -221,16 +225,6 @@ end Kernel
 /-! ### The trace -/
 
 variable [IsFiniteMeasureOnCompacts ρ] {f f₁ f₂ : C_c(G, ℂ)}
-
-omit [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
-  [CompactSpace (orbitRel.Quotient H G)] [IsFiniteMeasureOnCompacts ρ] in
-/-- The measure on `H` is left invariant, because it is right invariant and the nonzero measure on
-`G` is left invariant. -/
-private theorem isMulLeftInvariant_of_orbitUnfold_eq [NeZero ρ] (hμ : η.orbitUnfold ρ = μ) :
-    η.IsMulLeftInvariant := by
-  have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
-  subst hμ
-  exact isMulLeftInvariant_of_smulInvariantMeasure_orbitUnfold ρ
 
 /-- For `H \ G` compact and `f` continuous of compact support, the operator `R(f)` on
 `L²(H \ G, ω; ρ)` is Hilbert–Schmidt. -/
@@ -242,7 +236,7 @@ theorem integratedOperatorCc_rightTranslation_mem_hilbertSchmidt (hω : Continuo
   obtain rfl | _ := eq_zero_or_neZero ρ
   · rw [Subsingleton.elim (integratedOperatorCc _ _ _ _) 0]
     exact zero_mem _
-  have := isMulLeftInvariant_of_orbitUnfold_eq hμ
+  have := H.isMulLeftInvariant_of_orbitUnfold_eq hμ
   obtain ⟨m, _, hm⟩ := H.exists_isFiniteMeasure_measurePreserving_quotient_mk ρ
   rw [← ContinuousLinearMap.id_comp (integratedOperatorCc _ _ _ _), ← ContinuousLinearMap.one_def,
     ← (toLp hm).adjoint_comp_self, ContinuousLinearMap.comp_assoc,
@@ -270,11 +264,11 @@ theorem trace_integratedOperatorCc_rightTranslation (hω : Continuous ω)
     (hμ : η.orbitUnfold ρ = μ) (hf : ∀ g, f g = (f₁ ⋆ₘ[μ] f₂) g) :
     (integratedOperatorCc (rightTranslation G ℂ ω ρ)
       continuous_rightTranslation_apply_of_isClosed μ f).trace =
-      ∫ q : orbitRel.Quotient H G, Subgroup.equivariantKernel ω η f q.out q.out ∂ρ := by
+      ∫ q : orbitRel.Quotient H G, H.equivariantKernel ω η f q.out q.out ∂ρ := by
   obtain rfl | _ := eq_zero_or_neZero ρ
   · rw [integral_zero_measure, Subsingleton.elim (integratedOperatorCc _ _ _ _) 0,
       ContinuousLinearMap.trace_zero]
-  have := isMulLeftInvariant_of_orbitUnfold_eq hμ
+  have := H.isMulLeftInvariant_of_orbitUnfold_eq hμ
   obtain ⟨m, _, hm⟩ := H.exists_isFiniteMeasure_measurePreserving_quotient_mk ρ
   have hT : kernelOperator m hω η f₁ ∘L kernelOperator m hω η f₂ ∈
       ((OperatorIdealFamily.traceClass ℂ).operatorGauge _ _).finiteSubmodule :=
@@ -294,7 +288,7 @@ theorem trace_integratedOperatorCc_rightTranslation (hω : Continuous ω)
   rw [hR, ContinuousLinearMap.trace_comp_comm _
       (OperatorIdealFamily.comp_right_mem_finiteSubmodule hT J), ContinuousLinearMap.comp_assoc,
     ContinuousLinearMap.comp_assoc, kernelOperator_comp_toLp_comp_adjoint,
-    hm.integral_smul_out_eq (f := fun x ↦ Subgroup.equivariantKernel ω η f x x)
+    hm.integral_out_eq_of_smul_invariant (f := fun x ↦ H.equivariantKernel ω η f x x)
       ((Subgroup.continuous_equivariantKernel hω f.continuous f.hasCompactSupport).comp
         (continuous_id.prodMk continuous_id)).stronglyMeasurable
       fun h x ↦ Subgroup.equivariantKernel_self_mul_left h x]
@@ -313,7 +307,7 @@ theorem hasSum_trace_subrepresentation_rightTranslation (hω : Continuous ω)
     HasSum (fun i ↦ (integratedOperatorCc ((rightTranslation G ℂ ω ρ).subrepresentation (W i)
         (hW i)) (continuous_subrepresentation_apply
           continuous_rightTranslation_apply_of_isClosed) μ f).trace)
-      (∫ q : orbitRel.Quotient H G, Subgroup.equivariantKernel ω η f q.out q.out ∂ρ) := by
+      (∫ q : orbitRel.Quotient H G, H.equivariantKernel ω η f q.out q.out ∂ρ) := by
   rw [← trace_integratedOperatorCc_rightTranslation hω hμ hf]
   exact hasSum_trace_integratedOperatorCc _ μ hsum hW
     (integratedOperatorCc_rightTranslation_mem_traceClass hω hμ hf)

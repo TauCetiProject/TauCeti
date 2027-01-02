@@ -21,7 +21,7 @@ on `G` has the kernel
 on `G × G`. If `η` is left and right invariant, then `K_f (h x, y) = ω h * K_f (x, y)` and
 `K_f (x, h y) = conj (ω h) * K_f (x, y)`. So `K_f` acts on functions on `G` that transform under
 `ω` by integration over `H \ G`, and this is how `f` acts on them by right translation: if `μ` is
-the measure on `G` with `∫_G = ∫_{H \ G} ∫_H`, then
+a left invariant measure on `G` with `∫_G = ∫_{H \ G} ∫_H`, then
 
 `∫ g, f g * u (x * g) ∂μ = ∫_{H \ G} K_f (x, y) * u y dy`.
 
@@ -32,16 +32,17 @@ the centre, which is neither discrete nor compact.
 
 ## Main definitions
 
-* `Subgroup.equivariantKernel ω η f`: the kernel `K_f`, as a function of two variables in `G`.
+* `Subgroup.equivariantKernel H ω η f`: the kernel `K_f`, as a function of two variables in `G`.
 
 ## Main results
 
 * `Subgroup.equivariantKernel_mul_left`, `Subgroup.equivariantKernel_mul_right`: the behaviour under
-  `H` in either variable. So `K_f (x, x)` depends only on the coset `H x`
-  (`Subgroup.equivariantKernel_self_mul_left`).
+  `H` in either variable, for `η` left and right invariant respectively. If `η` is both, then
+  `K_f (x, x)` depends only on the coset `H x` (`Subgroup.equivariantKernel_self_mul_left`).
 * `Subgroup.equivariantKernel_one_count`: comparison with the automorphic kernel.
-* `Subgroup.continuous_equivariantKernel`: the kernel is continuous if `H` is closed, `ω` is
-  continuous and `f` is continuous of compact support. If `H \ G` is compact, it is then bounded
+* `Subgroup.continuous_equivariantKernel`: the kernel is continuous if `H` is closed, `η` is
+  finite on compact sets, `ω` is continuous and `f` is continuous of compact support. If moreover
+  `H \ G` is compact and `η` is left and right invariant, then the kernel is bounded
   (`Subgroup.exists_norm_equivariantKernel_le`).
 * `Subgroup.integral_smul_eq_integral_equivariantKernel_smul`: the displayed formula for the action
   of `f`.
@@ -65,6 +66,7 @@ namespace Subgroup
 
 variable {𝕜 G : Type*} [RCLike 𝕜] [Group G] {H : Subgroup G} [MeasurableSpace H]
 
+variable (H) in
 /-- The kernel `(x, y) ↦ ∫ h : H, ω h * f (x⁻¹ * h * y) ∂η` of a function `f` on `G`, for a unitary
 character `ω` of a subgroup `H` and a measure `η` on `H`. -/
 noncomputable def equivariantKernel (ω : H →* unitary 𝕜) (η : Measure H) (f : G → 𝕜) (x y : G) :
@@ -75,20 +77,21 @@ variable {ω : H →* unitary 𝕜} {η : Measure H} {f : G → 𝕜}
 
 /-- The kernel is the integral that defines it. -/
 theorem equivariantKernel_def (x y : G) :
-    equivariantKernel ω η f x y = ∫ h : H, (ω h : 𝕜) * f (x⁻¹ * h * y) ∂η :=
+    H.equivariantKernel ω η f x y = ∫ h : H, (ω h : 𝕜) * f (x⁻¹ * h * y) ∂η :=
   (rfl)
 
-/-- In the first variable the kernel transforms under `ω`. -/
+/-- If `η` is left invariant, then the kernel transforms under `ω` in the first variable. -/
 theorem equivariantKernel_mul_left [MeasurableMul H] [η.IsMulLeftInvariant] (h : H) (x y : G) :
-    equivariantKernel ω η f (h * x) y = ω h * equivariantKernel ω η f x y := by
+    H.equivariantKernel ω η f (h * x) y = ω h * H.equivariantKernel ω η f x y := by
   rw [equivariantKernel_def, equivariantKernel_def, ← integral_const_mul,
     ← integral_mul_left_eq_self _ h]
   refine integral_congr_ae (.of_forall fun k ↦ ?_)
   simp [mul_assoc]
 
-/-- In the second variable the kernel transforms under the complex conjugate of `ω`. -/
+/-- If `η` is right invariant, then the kernel transforms under the complex conjugate of `ω` in the
+second variable. -/
 theorem equivariantKernel_mul_right [MeasurableMul H] [η.IsMulRightInvariant] (h : H) (x y : G) :
-    equivariantKernel ω η f x (h * y) = conj (ω h : 𝕜) * equivariantKernel ω η f x y := by
+    H.equivariantKernel ω η f x (h * y) = conj (ω h : 𝕜) * H.equivariantKernel ω η f x y := by
   rw [equivariantKernel_def, equivariantKernel_def, ← integral_const_mul,
     ← integral_mul_right_eq_self (fun k : H ↦ conj (ω h : 𝕜) * _) h]
   refine integral_congr_ae (.of_forall fun k ↦ ?_)
@@ -96,31 +99,33 @@ theorem equivariantKernel_mul_right [MeasurableMul H] [η.IsMulRightInvariant] (
   simp only [map_mul, Submonoid.coe_mul, coe_mul, mul_assoc]
   linear_combination -(ω k * f (x⁻¹ * (k * (h * y)))) * hω
 
-/-- If `u` transforms under `ω`, then `y ↦ K_f (x, y) * u y` is invariant under `H`. -/
+/-- If `η` is right invariant and `u` transforms under `ω`, then `y ↦ K_f (x, y) * u y` is invariant
+under `H`. -/
 theorem equivariantKernel_mul_right_mul [MeasurableMul H] [η.IsMulRightInvariant] {u : G → 𝕜}
     (hu : ∀ (h : H) y, u (h * y) = ω h * u y) (h : H) (x y : G) :
-    equivariantKernel ω η f x (h * y) * u (h * y) = equivariantKernel ω η f x y * u y := by
+    H.equivariantKernel ω η f x (h * y) * u (h * y) = H.equivariantKernel ω η f x y * u y := by
   have hω : conj (ω h : 𝕜) * ω h = 1 := Unitary.coe_star_mul_self (ω h)
   rw [equivariantKernel_mul_right, hu]
-  linear_combination (equivariantKernel ω η f x y * u y) * hω
+  linear_combination (H.equivariantKernel ω η f x y * u y) * hω
 
-/-- On the diagonal the kernel is invariant under `H`. -/
+/-- If `η` is left and right invariant, then the kernel on the diagonal is invariant under `H`. -/
 theorem equivariantKernel_self_mul_left [MeasurableMul H] [η.IsMulLeftInvariant]
     [η.IsMulRightInvariant] (h : H) (x : G) :
-    equivariantKernel ω η f (h * x) (h * x) = equivariantKernel ω η f x x := by
+    H.equivariantKernel ω η f (h * x) (h * x) = H.equivariantKernel ω η f x x := by
   rw [equivariantKernel_mul_left, equivariantKernel_mul_right, ← mul_assoc, ← RCLike.star_def,
     ← Unitary.coe_star, Unitary.coe_mul_star_self, one_mul]
 
-/-- The kernel of `g ↦ conj (f g⁻¹)` is the conjugate transpose of the kernel of `f`. -/
+/-- If `η` is invariant under inversion, then the kernel of `g ↦ conj (f g⁻¹)` is the conjugate
+transpose of the kernel of `f`. -/
 theorem equivariantKernel_conj_inv [MeasurableInv H] [η.IsInvInvariant] (x y : G) :
-    equivariantKernel ω η (fun g ↦ conj (f g⁻¹)) x y = conj (equivariantKernel ω η f y x) := by
+    H.equivariantKernel ω η (fun g ↦ conj (f g⁻¹)) x y = conj (H.equivariantKernel ω η f y x) := by
   rw [equivariantKernel_def, equivariantKernel_def, ← integral_conj, ← integral_inv_eq_self]
   refine integral_congr_ae (.of_forall fun h ↦ ?_)
   simp [mul_assoc, ← Unitary.star_eq_inv]
 
 /-- For the counting measure and the trivial character, the kernel is the automorphic kernel. -/
 theorem equivariantKernel_one_count [MeasurableSingletonClass H] (x y : G) :
-    equivariantKernel (1 : H →* unitary 𝕜) count f x y = H.automorphicKernel f ⟦x⟧ ⟦y⟧ := by
+    H.equivariantKernel (1 : H →* unitary 𝕜) count f x y = H.automorphicKernel f ⟦x⟧ ⟦y⟧ := by
   simp only [equivariantKernel_def, automorphicKernel_mk, one_apply, OneMemClass.coe_one, one_mul]
   by_cases h : Summable fun γ : H ↦ f (x⁻¹ * γ * y)
   · exact integral_count_eq_tsum (integrable_count_iff.2 h.norm)
@@ -131,12 +136,12 @@ section Topology
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- For a closed subgroup `H`, a continuous character `ω` and `f` continuous of compact support, the
-kernel is continuous on `G × G`. -/
+/-- For a closed subgroup `H`, a measure `η` finite on compact sets, a continuous character `ω` and
+`f` continuous of compact support, the kernel is continuous on `G × G`. -/
 theorem continuous_equivariantKernel [LocallyCompactSpace G]
     [OpensMeasurableSpace H] [IsClosed (H : Set G)] [IsFiniteMeasureOnCompacts η]
     (hω : Continuous ω) (hf : Continuous f) (hc : HasCompactSupport f) :
-    Continuous (uncurry (equivariantKernel ω η f)) := by
+    Continuous (uncurry (H.equivariantKernel ω η f)) := by
   refine continuous_iff_continuousAt.2 fun ⟨x₀, y₀⟩ ↦ ?_
   obtain ⟨A, hA, hxA⟩ := exists_compact_mem_nhds x₀
   obtain ⟨B, hB, hyB⟩ := exists_compact_mem_nhds y₀
@@ -151,13 +156,14 @@ theorem continuous_equivariantKernel [LocallyCompactSpace G]
   refine fun h' ↦ hh ⟨p.1 * (p.1⁻¹ * h * p.2), mul_mem_mul hp.1 h', p.2⁻¹,
     inv_mem_inv.2 hp.2, by group⟩
 
-/-- For `H \ G` compact and a continuous character `ω`, the kernel of a continuous function of
-compact support is bounded on `G × G`. -/
+/-- Let `H` be closed with `H \ G` compact, let `η` be left and right invariant and finite on
+compact sets, and let `ω` be continuous. Then the kernel of a continuous function of compact support
+is bounded on `G × G`. -/
 theorem exists_norm_equivariantKernel_le [LocallyCompactSpace G]
     [MeasurableMul H] [OpensMeasurableSpace H] [IsClosed (H : Set G)]
     [CompactSpace (orbitRel.Quotient H G)] [IsFiniteMeasureOnCompacts η] [η.IsMulLeftInvariant]
     [η.IsMulRightInvariant] (hω : Continuous ω) (hf : Continuous f) (hc : HasCompactSupport f) :
-    ∃ C : ℝ, ∀ x y, ‖equivariantKernel ω η f x y‖ ≤ C := by
+    ∃ C : ℝ, ∀ x y, ‖H.equivariantKernel ω η f x y‖ ≤ C := by
   have hq := isOpenQuotientMap_quotientMk (Γ := H) (T := G)
   obtain ⟨L, hL, hcov⟩ := hq.isOpenMap.exists_isCompact_subset_image isCompact_univ
     ((subset_univ _).trans hq.surjective.range_eq.ge)
@@ -190,7 +196,7 @@ theorem integral_smul_eq_integral_equivariantKernel_smul [μ.IsMulLeftInvariant]
     (hu : ∀ (h : H) x, u (h * x) = (ω h : 𝕜) • u x) (x : G)
     (hint : Integrable (fun g ↦ f (x⁻¹ * g) • u g) μ) :
     ∫ g, f g • u (x * g) ∂μ = ∫ q : orbitRel.Quotient H G,
-      equivariantKernel ω η f x q.out • u q.out ∂ρ := by
+      H.equivariantKernel ω η f x q.out • u q.out ∂ρ := by
   by_cases hE : CompleteSpace E; swap
   · simp [integral_of_not_completeSpace hE]
   calc ∫ g, f g • u (x * g) ∂μ = ∫ g, f (x⁻¹ * g) • u g ∂μ := by
@@ -214,24 +220,24 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ] [η.IsMulRightInvariant]
   [IsFiniteMeasureOnCompacts η]
 
-/-- **The kernel of a convolution is the composition of the kernels**: for `H` closed, `ω`
-continuous, and `f₁`, `f₂` continuous of compact support, the kernel of `f₁ ⋆ f₂` at `(x, z)` is the
-integral of `K_{f₁} (x, y) * K_{f₂} (y, z)` over `y` in `H \ G`. -/
+/-- **The kernel of a convolution is the composition of the kernels.** Let `H` be closed, let `η` be
+right invariant, and let `μ` be the left invariant measure on `G` with `∫_G = ∫_{H \ G} ∫_H`, where
+`η` and `μ` are finite on compact sets. For `ω` continuous and `f₁`, `f₂` continuous of compact
+support, the kernel of `f₁ ⋆ f₂` at `(x, z)` is the integral of `K_{f₁} (x, y) * K_{f₂} (y, z)` over
+`y` in `H \ G`. -/
 theorem equivariantKernel_mconvolution (hμ : η.orbitUnfold ρ = μ) (hω : Continuous ω)
     {f₁ f₂ : G → 𝕜} (hf₁ : Continuous f₁) (hc₁ : HasCompactSupport f₁) (hf₂ : Continuous f₂)
     (hc₂ : HasCompactSupport f₂) (x z : G) :
-    equivariantKernel ω η (f₁ ⋆ₘ[μ] f₂) x z = ∫ q : orbitRel.Quotient H G,
-      equivariantKernel ω η f₁ x q.out * equivariantKernel ω η f₂ q.out z ∂ρ := by
+    H.equivariantKernel ω η (f₁ ⋆ₘ[μ] f₂) x z = ∫ q : orbitRel.Quotient H G,
+      H.equivariantKernel ω η f₁ x q.out * H.equivariantKernel ω η f₂ q.out z ∂ρ := by
   have hemb := ‹IsClosed (H : Set G)›.isClosedEmbedding_subtypeVal
   have : LocallyCompactSpace H := hemb.locallyCompactSpace
   obtain rfl | _ := eq_zero_or_neZero ρ
   · simp [← hμ, equivariantKernel_def, mconvolution_def]
-  have : η.IsMulLeftInvariant := by
-    subst hμ
-    exact isMulLeftInvariant_of_smulInvariantMeasure_orbitUnfold ρ
-  have hK₂ : Continuous fun y ↦ equivariantKernel ω η f₂ y z :=
+  have := H.isMulLeftInvariant_of_orbitUnfold_eq hμ
+  have hK₂ : Continuous fun y ↦ H.equivariantKernel ω η f₂ y z :=
     (continuous_equivariantKernel hω hf₂ hc₂).comp (continuous_id.prodMk continuous_const)
-  have hint : Integrable (fun g ↦ f₁ (x⁻¹ * g) • equivariantKernel ω η f₂ g z) μ :=
+  have hint : Integrable (fun g ↦ f₁ (x⁻¹ * g) • H.equivariantKernel ω η f₂ g z) μ :=
     ((hf₁.comp (continuous_const_mul x⁻¹)).smul hK₂).integrable_of_hasCompactSupport
       (hc₁.comp_homeomorph (Homeomorph.mulLeft x⁻¹)).smul_right
   have h := integral_smul_eq_integral_equivariantKernel_smul hμ
@@ -248,7 +254,7 @@ theorem equivariantKernel_mconvolution (hμ : η.orbitUnfold ρ = μ) (hω : Con
     have hg₁ := subset_tsupport f₁ (left_ne_zero_of_mul (right_ne_zero_of_mul hg))
     have hg₂ := subset_tsupport f₂ (right_ne_zero_of_mul (right_ne_zero_of_mul hg))
     exact ⟨⟨_, mul_mem_mul rfl (mul_mem_mul hg₁ hg₂), z⁻¹, rfl, by group⟩, hg₁⟩
-  calc equivariantKernel ω η (f₁ ⋆ₘ[μ] f₂) x z
+  calc H.equivariantKernel ω η (f₁ ⋆ₘ[μ] f₂) x z
       = ∫ h : H, ∫ g, (ω h : 𝕜) * (f₁ g * f₂ (g⁻¹ * (x⁻¹ * h * z))) ∂μ ∂η := by
         simp only [equivariantKernel_def, mconvolution_def, integral_const_mul]
     _ = ∫ g, ∫ h : H, (ω h : 𝕜) * (f₁ g * f₂ (g⁻¹ * (x⁻¹ * h * z))) ∂η ∂μ :=
