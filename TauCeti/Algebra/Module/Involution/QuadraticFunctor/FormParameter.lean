@@ -146,21 +146,21 @@ at `R`, where the pairings of `R` with itself are identified with `M` by the val
 def formParameter : J.FormParameter (F.obj (op ⟨ModuleCat.of R R, hR⟩)) where
   action :=
     { toFun r := (F.map (vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r).op).hom
-      map_zero' := by
-        ext x
+      map_zero' := AddMonoidHom.ext fun x ↦ by
+        refine Eq.trans ?_ (AddMonoid.End.zero_apply x).symm
         rw [vectorHom_zero]
         exact q.map_zero_apply x
-      map_one' := by
-        ext x
+      map_one' := AddMonoidHom.ext fun x ↦ by
+        refine Eq.trans ?_ (AddMonoid.End.one_apply x).symm
         rw [vectorHom_one, op_id, CategoryTheory.Functor.map_id]
-        exact AddMonoidHom.id_apply _ x
-      map_mul' r s := by
+        exact ConcreteCategory.id_apply x
+      map_mul' r s := AddMonoidHom.ext fun x ↦ by
         have h : vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) (r * s) =
             vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r ≫ vectorHom hR s := by
           simp
-        rw [h, op_comp, Functor.map_comp, AddCommGrpCat.hom_comp]
-        -- The multiplication of additive endomorphisms is defined as their composition.
-        rfl }
+        refine Eq.trans ?_ (congrFun (AddMonoid.End.coe_mul _ _ _) x).symm
+        rw [h, op_comp, Functor.map_comp]
+        exact ConcreteCategory.comp_apply _ _ x }
   transfer := (q.transferSelf hR).comp J.pairingSelfEquiv.toAddMonoidHom
   restriction := J.pairingSelfEquiv.symm.toAddMonoidHom.comp (q.restrictionSelf hR)
   transfer_involution m := by
@@ -215,6 +215,7 @@ def toHermitianForm (P : S.FullSubcategory) :
             vectorHom hR (P := ⟨ModuleCat.of R R, hR⟩) r ≫ vectorHom hR v := by
           simp
         rw [h, op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
+        -- By the definition of `vectorHom`, this is the map in `formParameter_action_apply`.
         exact (q.formParameter_action_apply hR r _).symm
       apply_add' v w := q.map_vectorHom_add_apply hR v w x
       restriction_toFun' v := by
@@ -235,6 +236,11 @@ theorem toHermitianForm_apply (P : S.FullSubcategory) (x : F.obj (op P)) (v : P.
         (⟨ModuleCat.of R R, hR⟩ : S.FullSubcategory) ⟶ P).op x :=
   (rfl)
 
+/-- `toHermitianForm_apply` in terms of `vectorHom`, to which the lemmas on `vectorHom` apply. -/
+private theorem toHermitianForm_apply_eq_map_vectorHom (P : S.FullSubcategory) (x : F.obj (op P))
+    (v : P.obj) : q.toHermitianForm hR P x v = F.map (vectorHom hR v).op x :=
+  rfl
+
 /-- The hermitian form of `x` is natural in the module. -/
 theorem toHermitianForm_map {P P' : S.FullSubcategory} (u : P ⟶ P') (x : F.obj (op P')) :
     q.toHermitianForm hR P (F.map u.op x) =
@@ -242,11 +248,9 @@ theorem toHermitianForm_map {P P' : S.FullSubcategory} (u : P ⟶ P') (x : F.obj
   refine FormParameter.HermitianForm.ext (by
     rw [FormParameter.HermitianForm.pairing_comap, pairing_toHermitianForm,
       pairing_toHermitianForm, q.restriction_map]) fun v ↦ ?_
-  have h : F.map (vectorHom hR v).op (F.map u.op x) =
-      F.map (vectorHom hR (u.hom.hom v)).op x := by
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, vectorHom_comp]
-  rw [FormParameter.HermitianForm.comap_apply]
-  exact h
+  rw [FormParameter.HermitianForm.comap_apply, toHermitianForm_apply_eq_map_vectorHom,
+    toHermitianForm_apply_eq_map_vectorHom, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
+    ← op_comp, vectorHom_comp]
 
 /-- The hermitian form of the transfer of a pairing is the hermitian form of the pairing. -/
 @[simp]
@@ -255,8 +259,8 @@ theorem toHermitianForm_transfer (P : S.FullSubcategory) (φ : P.obj →ₗ[R] J
       FormParameter.HermitianForm.ofPairing (q.formParameter hR) φ := by
   refine FormParameter.HermitianForm.ext ((q.restriction_transfer P φ).trans
     (FormParameter.HermitianForm.pairing_ofPairing φ).symm) fun v ↦ ?_
-  refine (q.map_transfer (vectorHom hR v) φ).trans ?_
-  rw [formDualMap_vectorHom_comp_comp, FormParameter.HermitianForm.ofPairing_apply,
+  rw [toHermitianForm_apply_eq_map_vectorHom, q.map_transfer,
+    formDualMap_vectorHom_comp_comp, FormParameter.HermitianForm.ofPairing_apply,
     formParameter_transfer_apply]
 
 /-- The value at `1` of the hermitian form on `R` of an element `x` of `F(R)` is `x`. -/
@@ -304,7 +308,7 @@ theorem QuadraticStructure.toHermitianForm_app {F G : QuadraticFunctor.{w} J S} 
     G.str.toHermitianForm hR P (α.hom.app (op P) x) =
       FormParameter.HermitianForm.map (α.formParameter hR) (F.str.toHermitianForm hR P x) := by
   refine FormParameter.HermitianForm.ext (by simp) fun v ↦ ?_
-  rw [FormParameter.HermitianForm.map_apply, QuadraticFunctor.Hom.formParameter_apply]
-  exact (NatTrans.naturality_apply α.hom (vectorHom hR v).op x).symm
+  rw [FormParameter.HermitianForm.map_apply, QuadraticFunctor.Hom.formParameter_apply,
+    toHermitianForm_apply, toHermitianForm_apply, NatTrans.naturality_apply]
 
 end TauCeti.ModuleWithInvolution

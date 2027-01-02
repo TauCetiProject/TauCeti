@@ -194,19 +194,25 @@ private def endHom (w : P.obj →ₗ[R] P.obj) : P ⟶ P :=
   ObjectProperty.homMk (ModuleCat.ofHom w)
 
 private theorem endHom_add (w w' : P.obj →ₗ[R] P.obj) : endHom (w + w') = endHom w + endHom w' :=
-  rfl
+  ObjectProperty.hom_ext _ (ModuleCat.ofHom_add w w')
+
+private theorem endHom_zero : endHom (0 : P.obj →ₗ[R] P.obj) = 0 :=
+  ObjectProperty.hom_ext _ ModuleCat.ofHom_zero
+
+private theorem endHom_id : endHom (.id : P.obj →ₗ[R] P.obj) = 𝟙 P :=
+  ObjectProperty.hom_ext _ ModuleCat.ofHom_id
 
 private theorem map_endHom_id_apply (F : S.FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{w})
     (x : F.obj (op P)) : F.map (endHom .id).op x = x := by
-  have h : endHom .id = 𝟙 P := rfl
-  rw [h, op_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+  rw [endHom_id, op_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
 
 private theorem map_endHom_comp_apply (F : S.FullSubcategoryᵒᵖ ⥤ AddCommGrpCat.{w})
     (u : X.obj →ₗ[R] P.obj) (v : P.obj →ₗ[R] X.obj) (x : F.obj (op P)) :
     F.map (endHom (u ∘ₗ v)).op x = F.map (ObjectProperty.homMk (ModuleCat.ofHom v) : P ⟶ X).op
       (F.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op x) := by
   have h : endHom (u ∘ₗ v) = (ObjectProperty.homMk (ModuleCat.ofHom v) : P ⟶ X) ≫
-    (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P) := rfl
+    (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P) :=
+    ObjectProperty.hom_ext _ (ModuleCat.ofHom_comp v u)
   rw [h, op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
 
 end endHom
@@ -235,7 +241,7 @@ theorem app_injective_of_comp_eq_id (hrs : r ∘ₗ s = .id)
         F.functor.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op y :=
       hα <| by rw [NatTrans.naturality_apply, NatTrans.naturality_apply, hxy]
     rw [map_endHom_comp_apply, map_endHom_comp_apply, hu]
-  | zero => exact (F.str.map_zero_apply x).trans (F.str.map_zero_apply y).symm
+  | zero => rw [endHom_zero, F.str.map_zero_apply, F.str.map_zero_apply]
   | add w w' _ _ hw hw' =>
     rw [endHom_add, F.str.map_add_apply, F.str.map_add_apply, hw, hw', hρ]
 
@@ -255,7 +261,7 @@ theorem app_surjective_of_comp_eq_id (hrs : r ∘ₗ s = .id)
     obtain ⟨x, hx⟩ := hα (G.functor.map (ObjectProperty.homMk (ModuleCat.ofHom u) : X ⟶ P).op y)
     exact ⟨F.functor.map (ObjectProperty.homMk (ModuleCat.ofHom v) : P ⟶ X).op x, by
       rw [NatTrans.naturality_apply, hx, map_endHom_comp_apply]⟩
-  | zero => exact ⟨0, (map_zero _).trans (G.str.map_zero_apply y).symm⟩
+  | zero => exact ⟨0, by rw [map_zero, endHom_zero, G.str.map_zero_apply]⟩
   | add w w' _ _ hw hw' =>
     obtain ⟨x, hx⟩ := hw
     obtain ⟨x', hx'⟩ := hw'

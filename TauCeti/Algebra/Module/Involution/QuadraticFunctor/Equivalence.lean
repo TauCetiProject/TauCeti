@@ -80,13 +80,18 @@ theorem isIso_iff_bijective_app_self (hS : S ≤ finiteProjectiveModules R)
     α.app_surjective_of_comp_eq_id (X := ⟨ModuleCat.of R R, hR⟩) hrs h.surjective⟩
 
 /-- **Evaluation at `R`**: the functor which sends a quadratic functor `F` to the form parameter on
-`F(R)`. -/
+`F(R)`. Its body is exposed because the two sides of `evalSelf_map` have the same type only by
+unfolding the values of this functor at objects. -/
 @[expose]
 def evalSelf : QuadraticFunctor.{w} J S ⥤ FormParameterCat.{w} J where
   obj F := .of (F.str.formParameter hR)
   map α := FormParameterCat.ofHom (α.formParameter hR)
-  map_id F := congrArg FormParameterCat.ofHom (Hom.formParameter_id hR F)
-  map_comp α β := congrArg FormParameterCat.ofHom (Hom.formParameter_comp hR α β)
+  map_id F := by
+    ext x
+    simp
+  map_comp α β := by
+    ext x
+    simp
 
 @[simp]
 theorem evalSelf_obj (F : QuadraticFunctor.{w} J S) :
@@ -110,6 +115,8 @@ def toHermitianFormFunctor (F : QuadraticFunctor.{max u v w} J S) :
     { app P := AddCommGrpCat.ofHom (F.str.toHermitianForm hR P.unop)
       naturality _ _ u := by
         ext x
+        -- The value of a composite at `x` is the composite of the values, by definition. `simp`
+        -- does not see that the values of `hermitianFormFunctor` are hermitian forms.
         exact F.str.toHermitianForm_map hR u.unop x }
   app_transfer P φ := F.str.toHermitianForm_transfer hR P φ
   restriction_app P x := (HermitianForm.pairingHom_apply _).trans
@@ -227,7 +234,10 @@ end selfEquiv
 /-- **Form parameters are quadratic functors.** On a class of finitely generated projective modules
 which contains `R`, the quadratic functors with cross-effect the pairings with values in `J` are
 equivalent to the form parameters for `J`. A functor `F` corresponds to the form parameter on
-`F(R)`, and a form parameter to the functor of its hermitian forms. -/
+`F(R)`, and a form parameter to the functor of its hermitian forms. Its body is exposed because the
+two sides of `equivalenceFormParameterCat_unitIso_hom_app`, and those of
+`equivalenceFormParameterCat_counitIso_hom_app`, have the same type only by unfolding the two
+functors of the equivalence. -/
 @[expose]
 noncomputable def equivalenceFormParameterCat (hS : S ≤ finiteProjectiveModules R) :
     QuadraticFunctor.{max u v w} J S ≌ FormParameterCat.{max u v w} J where
@@ -237,15 +247,22 @@ noncomputable def equivalenceFormParameterCat (hS : S ≤ finiteProjectiveModule
     (fun F ↦ @asIso _ _ _ _ (toHermitianFormFunctor.{w} hR F)
       (isIso_toHermitianFormFunctor.{w} hR hS F)) fun {F G} α ↦ by
         ext P x
+        -- This uses the definitions of `asIso`, `evalSelf` and `ofFormParameterCat`. `simp` does
+        -- not see that the values of `ofFormParameterCat` are functors of hermitian forms.
         exact QuadraticStructure.toHermitianForm_app hR α P.unop x
   counitIso := NatIso.ofComponents
     (fun Λ ↦ @asIso _ _ _ _
       (FormParameterCat.ofHom (hermitianFormFunctorEvalSelf hR (S := S) Λ.formParameter))
       ((ConcreteCategory.isIso_iff_bijective _).2
         (hermitianFormFunctorEvalSelf_bijective hR Λ.formParameter))) fun f ↦ by
+          -- Both sides are `ofHom` of compositions, by `evalSelf_map`, `asIso_hom` and the
+          -- definition of `≫`. Here `rw` and `simp` fail, because the objects `(evalSelf hR).obj F`
+          -- and `.of (F.str.formParameter hR)` agree only after unfolding `evalSelf`.
           exact congrArg FormParameterCat.ofHom
             (hermitianFormFunctorEvalSelf_comp_formParameter hR f)
   functor_unitIso_comp F := by
+    -- As for `counitIso`, with the components of the two isomorphisms from
+    -- `NatIso.ofComponents_hom_app`.
     exact congrArg FormParameterCat.ofHom
       (hermitianFormFunctorEvalSelf_comp_toHermitianFormFunctor hR F)
 

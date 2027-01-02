@@ -103,6 +103,9 @@ open FormParameter
 def ofFormParameterCat (S : ObjectProperty (ModuleCat.{t} R)) :
     FormParameterCat.{w} J ⥤ QuadraticFunctor.{max t v w} J S where
   obj Λ := Λ.formParameter.hermitianFormFunctor S
+  -- The value of `hermitianFormFunctor` at `P` is by definition the group of hermitian forms on
+  -- `P`, which `simp` does not see. So the following proofs apply the lemmas on hermitian forms
+  -- directly.
   map f :=
     { hom :=
         { app P := AddCommGrpCat.ofHom (HermitianForm.map f.hom)
