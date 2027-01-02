@@ -28,6 +28,8 @@ three modules does not depend on the bracketing. Compatibility with scalar exten
 ## Main declarations
 
 * `TauCeti.exteriorPower.wedgeTensor`: the wedge product `⋀ᵖ M ⊗ ⋀^q N → ⋀ⁿ (M × N)`.
+* `TauCeti.exteriorPower.map_wedgeTensor_tmul`: a linear map out of `M × N` sends `a ∧ b` to the
+  wedge product of the images of `a` and `b`.
 * `TauCeti.exteriorPower.map_prodComm_wedgeTensor_tmul`: exchanging the factors of `M × N`
   carries `a ∧ b` to `(-1) ^ (p q) (b ∧ a)`.
 * `TauCeti.exteriorPower.map_prodAssoc_comp_wedgeTensor`: the iterated wedge products
@@ -121,6 +123,16 @@ theorem map_prodMap_wedgeTensor_apply {M' N' : Type*} [AddCommGroup M'] [Module 
       wedgeTensor R M' N' p q n h
         (TensorProduct.map (_root_.exteriorPower.map p f) (_root_.exteriorPower.map q g) z) :=
   DFunLike.congr_fun (map_prodMap_comp_wedgeTensor f g p q n h) z
+
+/-- A linear map `b` out of a product sends `a ∧ c`, for `a ∈ ⋀ⁱ M` and `c ∈ ⋀ʲ N`, to the wedge
+product of the images of `a` and `c` under the two components of `b`. -/
+theorem map_wedgeTensor_tmul {P : Type*} [AddCommGroup P] [Module R P] (b : M × N →ₗ[R] P)
+    (i j : ℕ) (x : ⋀[R]^i M) (y : ⋀[R]^j N) :
+    _root_.exteriorPower.map (i + j) b (wedgeTensor R M N i j _ rfl (x ⊗ₜ y)) =
+      _root_.exteriorPower.wedge R P i j (_root_.exteriorPower.map i (b ∘ₗ .inl R M N) x)
+        (_root_.exteriorPower.map j (b ∘ₗ .inr R M N) y) := by
+  apply Subtype.ext
+  simp [_root_.exteriorPower.map_comp]
 
 /-- **Graded symmetry of the ordered wedge products.** Exchanging the two factors of `M × N`
 carries `a ∧ b` to `(-1) ^ (p q) (b ∧ a)` for `a ∈ ⋀ᵖ M` and `b ∈ ⋀^q N`. For `M = N = R` in
