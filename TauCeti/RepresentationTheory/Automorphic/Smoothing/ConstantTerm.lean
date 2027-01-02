@@ -13,16 +13,18 @@ import TauCeti.RepresentationTheory.Automorphic.SchwartzFunction
 # Smoothing commutes with constant terms
 
 Let `G` be a second countable real Lie group and `Gf` a topological group, for instance the
-archimedean and the finite adelic points of a reductive group. An adelic Schwartz function `Φ` acts
-on a function `φ` of moderate growth by `(R(Φ) φ) x = ∫ p, Φ p * φ (x * p) ∂(μ.prod m)`. Let `Γ` and
-`N` be subgroups of `G × Gf` such that `Γ ∩ N` is discrete and cocompact in `N`. The constant term
-of a left `Γ`-invariant function along `N` is an integral over left translations, so it commutes
-with `R(Φ)`:
+archimedean and the finite adelic points of a reductive group, with left-invariant measures `μ` and
+`m`, where `m` is s-finite and finite on compact sets. Let `K` be a height on `G × Gf` such that
+some negative power of `K (·, 1)` is `μ`-integrable. An adelic Schwartz function `Φ` acts on a
+function `φ` of moderate growth by `(R(Φ) φ) x = ∫ p, Φ p * φ (x * p) ∂(μ.prod m)`.
+
+Let `Γ` and `N` be subgroups of `G × Gf`, where `N` is locally compact, second countable and
+Hausdorff, such that `Γ ∩ N` is discrete and cocompact in `N`. The constant term of a left
+`Γ`-invariant function along `N` is an integral over left translations, so it commutes with `R(Φ)`:
 
 `(R(Φ) φ)_N = R(Φ) φ_N`.
 
-In particular the operators `R(Φ)` preserve the cuspidal functions of uniform moderate growth. So
-the convolution algebra of adelic Schwartz functions acts on them.
+In particular the operators `R(Φ)` preserve the cuspidal functions of uniform moderate growth.
 
 ## Main results
 

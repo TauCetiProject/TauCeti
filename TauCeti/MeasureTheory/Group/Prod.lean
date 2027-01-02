@@ -80,8 +80,8 @@ product measures without `MeasurableMul₂ G`.
   transverse factor of a measure invariant under translations in the first coordinate; their
   additive forms are `MeasureTheory.Measure.exists_eq_prod_of_map_add_fst_eq` and
   `MeasureTheory.Measure.existsUnique_eq_prod_of_map_add_fst_eq`.
-* `MeasureTheory.Measure.exists_isHaarMeasure_eq_prod`: a Haar measure on a product of second
-  countable locally compact groups is a product of Haar measures; its additive form is
+* `MeasureTheory.Measure.exists_isHaarMeasure_eq_prod`: a Haar measure on a product of σ-compact
+  groups is a product of Haar measures; its additive form is
   `MeasureTheory.Measure.exists_isAddHaarMeasure_eq_prod`.
 * `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_prod`,
   `MeasureTheory.AEStronglyMeasurable.comp_inv_mul_swap_prod`,
@@ -318,23 +318,30 @@ theorem existsUnique_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasur
     exact ⟨C, hC0, hC.measure_ne_top⟩
   · exact hν'.2.symm.trans hμν
 
-/-- **A Haar measure on a product is a product of Haar measures.** On a product of second countable
-locally compact groups, the Haar measure on one factor can be prescribed. -/
+/-- **A Haar measure on a product is a product of Haar measures.** On a product of σ-compact
+topological groups, the Haar measure on the first factor can be prescribed. -/
 @[to_additive exists_isAddHaarMeasure_eq_prod
 /-- **An additive Haar measure on a product is a product of additive Haar measures.** On a product
-of second countable locally compact additive groups, the Haar measure on one factor can be
+of σ-compact topological additive groups, the Haar measure on the first factor can be
 prescribed. -/]
 theorem exists_isHaarMeasure_eq_prod {G H : Type*} [TopologicalSpace G] [Group G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [MeasurableSpace G]
-    [BorelSpace G] [TopologicalSpace H] [Group H] [IsTopologicalGroup H] [LocallyCompactSpace H]
-    [SecondCountableTopology H] [MeasurableSpace H] [BorelSpace H]
-    (ν : Measure H) [ν.IsHaarMeasure] (ρ : Measure (G × H)) [ρ.IsHaarMeasure] :
-    ∃ μ : Measure G, μ.IsHaarMeasure ∧ ρ = μ.prod ν := by
-  let c := haarScalarFactor ρ ((haar : Measure G).prod ν)
-  have hc : c ≠ 0 := (haarScalarFactor_pos_of_isHaarMeasure _ _).ne'
-  refine ⟨c • haar, IsHaarMeasure.nnreal_smul _ hc, ?_⟩
-  rw [prod_smul_left]
-  exact isMulLeftInvariant_eq_smul _ _
+    [IsTopologicalGroup G] [SigmaCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+    [MeasurableMul₂ G] [TopologicalSpace H] [Group H] [IsTopologicalGroup H] [SigmaCompactSpace H]
+    [MeasurableSpace H] [BorelSpace H]
+    (η : Measure G) [η.IsHaarMeasure] (ρ : Measure (G × H)) [ρ.IsHaarMeasure] :
+    ∃ ν : Measure H, ν.IsHaarMeasure ∧ ρ = η.prod ν := by
+  have hρ (a : G) : ρ.map (fun p ↦ (a * p.1, p.2)) = ρ := by
+    simpa [Prod.mul_def] using map_mul_left_eq_self ρ (a, 1)
+  obtain ⟨ν, _, hν⟩ := exists_eq_prod_of_map_mul_fst_eq η ρ hρ
+  refine ⟨ν, { map_mul_left_eq_self := fun b ↦ ?_, open_pos := fun U hU hne h0 ↦ ?_ }, hν⟩
+  · refine (existsUnique_eq_prod_of_map_mul_fst_eq η ρ hρ).unique ⟨inferInstance, ?_⟩
+      ⟨inferInstance, hν⟩
+    have h := map_prod_map η ν measurable_id (measurable_const_mul b)
+    rw [map_id, ← hν] at h
+    rw [h]
+    simpa [Prod.mul_def, Prod.map_def] using (map_mul_left_eq_self ρ (1, b)).symm
+  · refine (isOpen_univ.prod hU).measure_ne_zero ρ (Set.univ_nonempty.prod hne) ?_
+    rw [hν, prod_prod, h0, mul_zero]
 
 end MeasureTheory.Measure
 

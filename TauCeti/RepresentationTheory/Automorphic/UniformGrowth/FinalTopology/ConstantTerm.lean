@@ -15,13 +15,18 @@ public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.FinalTopolo
 Let `G` be the archimedean group, `D` the group of finite adelic points, `H` a height on `G × D` and
 `Γ` a subgroup of `G × D`, for instance the rational points of a reductive group. The space
 `UniformModerateGrowth I H Γ` of left `Γ`-invariant functions of uniform moderate growth is the
-union of its stages of fixed level and exponent, with the locally convex final topology. This file
-glues the constant terms of the stages to a continuous linear map on the whole space. Its values are
-left invariant under `N` and under the elements of `Γ` normalising `N`.
+union of its stages of fixed level and exponent, with the locally convex final topology.
 
-The functions whose constant terms along a family of subgroups `N i` vanish are the *cuspidal*
-functions. They form a closed subspace, which is stable under right translation by `G × D`, the
-enveloping algebra and the finite Hecke operators.
+Let `N` be a locally compact, second countable Hausdorff subgroup of `G × D` such that `Γ ∩ N` is
+discrete and cocompact in `N`, for instance the adelic points of the unipotent radical of a
+parabolic subgroup. The constant term along `N` is the integral of left translates over the compact
+quotient of `N` by `Γ ∩ N`. This file glues the constant terms of the stages to a continuous linear
+map on the whole space. Its values are left invariant under `N` and under the elements of `Γ`
+normalising `N`.
+
+The functions whose constant terms vanish along every member of a family of subgroups `N i`, each
+satisfying the conditions on `N`, are the *cuspidal* functions. They form a closed subspace, which
+is stable under right translation by `G × D`, the enveloping algebra and the finite Hecke operators.
 
 ## Main definitions
 
@@ -72,7 +77,8 @@ variable {N : Subgroup (G × D)} [LocallyCompactSpace N] [SecondCountableTopolog
 
 variable (I H Γ N) in
 /-- **The constant term along `N`** as a continuous linear map on the functions of uniform moderate
-growth. Its values are left invariant under `N` and under the elements of `Γ` normalising `N`. -/
+growth, for a subgroup `N` in which `Γ ∩ N` is discrete and cocompact. Its values are left invariant
+under `N` and under the elements of `Γ` normalising `N`. -/
 def constantTerm : UniformModerateGrowth I H Γ →L[ℂ]
     UniformModerateGrowth I H (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) :=
   codRestrictL (adelicSmoothFunctions.constantTerm I Γ N ∘ₗ toLeftInvariant I H Γ) fun J r ↦
@@ -143,7 +149,7 @@ variable {ι : Type*} {N : ι → Subgroup (G × D)}
 
 variable (I H Γ N) in
 /-- The functions of uniform moderate growth that are **cuspidal** for the family `N`: those whose
-constant term along every `N i` vanishes. -/
+constant term along every `N i` vanishes. Each `Γ ∩ N i` is discrete and cocompact in `N i`. -/
 def cuspidal : Submodule ℂ (UniformModerateGrowth I H Γ) :=
   ⨅ i, (constantTerm I H Γ (N i)).ker
 

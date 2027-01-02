@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Countable
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.LieGroup
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.CuspForm
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.VolumeGrowth
-public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Adelic
 public import TauCeti.RepresentationTheory.Automorphic.Smoothing.ConstantTerm
 public import TauCeti.RingTheory.DedekindDomain.Countable
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
-import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Haar
 
 /-!
 # Smoothing by Schwartz functions on the adelic points of an algebraic group
@@ -43,10 +42,10 @@ Reductivity of `G` is not used, except for testing cuspidality on maximal parabo
 
 ## Main results
 
-* `TauCeti.AdelicPoints.exists_measurePreserving_prod`: a Haar measure on `G(𝔸_K)` is the product of
-  Haar measures on the archimedean and the finite adelic points.
 * `TauCeti.AdelicPoints.AutomorphicData.toSmooth_smoothing_apply_eq_integral`: `R(Φ)` as an
   integral over `G(𝔸_K)`.
+* `TauCeti.AdelicPoints.AutomorphicData.integrable_mul_comp_mul_left`: the integral defining
+  `R(Φ) ψ` converges absolutely, for every measurable function `ψ` of moderate growth.
 * `TauCeti.AdelicPoints.AutomorphicData.exists_toSmooth_eq_integral`: `R(Φ) ψ` has uniform moderate
   growth, for every measurable left `G(K)`-invariant function `ψ` of moderate growth.
 * `TauCeti.AdelicPoints.AutomorphicData.constantTerm_integral_mul`: the constant term of `R(Φ) ψ`
@@ -75,37 +74,14 @@ universe u
 
 namespace TauCeti.AdelicPoints
 
-/-- **Every Haar measure on `G(𝔸_K)` is the product of Haar measures** on the archimedean and the
-finite adelic points, the second of which can be prescribed. -/
-theorem exists_measurePreserving_prod {K H : Type*} [Field K] [NumberField K] [CommRing H]
-    [HopfAlgebra K H] [Algebra.Smooth K H] [MeasurableSpace (AdelicPoints (𝓞 K) K H)]
-    [BorelSpace (AdelicPoints (𝓞 K) K H)] [MeasurableSpace (∀ w, InfiniteLocalPoints K H w)]
-    [BorelSpace (∀ w, InfiniteLocalPoints K H w)] [MeasurableSpace (FiniteAdelicPoints (𝓞 K) K H)]
-    [BorelSpace (FiniteAdelicPoints (𝓞 K) K H)]
-    (ν : Measure (FiniteAdelicPoints (𝓞 K) K H)) [ν.IsHaarMeasure]
-    (ρ : Measure (AdelicPoints (𝓞 K) K H)) [ρ.IsHaarMeasure] :
-    ∃ μ : Measure (∀ w, InfiniteLocalPoints K H w), μ.IsHaarMeasure ∧
-      MeasurePreserving (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H) ρ (μ.prod ν) := by
-  let e := infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H
-  have : (ρ.map e).IsHaarMeasure := e.isHaarMeasure_map ρ
-  obtain ⟨μ, hμ, h⟩ := Measure.exists_isHaarMeasure_eq_prod ν (ρ.map e)
-  exact ⟨μ, hμ, e.continuous.measurable, h⟩
-
 namespace AutomorphicData
 
-open TauCeti.UniformModerateGrowth (toSmooth toSmooth_mem)
-open adelicSmoothFunctions (uniformGrowthStage_le_uniformModerateGrowth
-  uniformModerateGrowth_le_leftInvariant)
+open TauCeti.UniformModerateGrowth (toSmooth)
 
 section Group
 
 variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
-  (d d' : AutomorphicData K H)
-
-private theorem hasModerateGrowth_groupHeight : HasModerateGrowth d.groupHeight d'.groupHeight := by
-  simpa only [coe_groupHeight] using d.hasModerateGrowth_height d'
-
-variable [Algebra.Smooth K H]
+  [Algebra.Smooth K H] (d d' : AutomorphicData K H)
 
 local notation "I" => infinitePointsModel K H
 local notation "Γ" => rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H
@@ -134,6 +110,11 @@ theorem toSmooth_uniformModerateGrowthCongr (f : d.UniformModerateGrowth) :
       toSmooth I d.groupHeight Γ f :=
   TauCeti.UniformModerateGrowth.toSmooth_congrHeight _ _ f
 
+@[simp]
+theorem uniformModerateGrowthCongr_symm :
+    (uniformModerateGrowthCongr d d').symm = uniformModerateGrowthCongr d' d :=
+  TauCeti.UniformModerateGrowth.congrHeight_symm _ _
+
 /-- **Independence of the choices**: the topological vector space of Schwartz functions on `G(𝔸_K)`
 does not depend on the data defining the height. -/
 def schwartzFunctionCongr : d.SchwartzFunction ≃L[ℂ] d'.SchwartzFunction :=
@@ -146,6 +127,11 @@ theorem schwartzFunctionCongr_apply (Φ : d.SchwartzFunction)
     (p : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H) :
     schwartzFunctionCongr d d' Φ p = Φ p :=
   AdelicSchwartzFunction.congrHeight_apply _ _ Φ p
+
+@[simp]
+theorem schwartzFunctionCongr_symm :
+    (schwartzFunctionCongr d d').symm = schwartzFunctionCongr d' d :=
+  AdelicSchwartzFunction.congrHeight_symm _ _
 
 /-! ### The operators -/
 
@@ -209,6 +195,35 @@ private theorem comp_symm_mem_moderateGrowthSubmodule
   · rw [coe_groupHeight, ← hasModerateGrowth_comp_infinitePlacesFiniteContinuousMulEquiv_iff]
     simpa using hgrowth
 
+/-- The smoothing of a function on `G(𝔸_K)`, computed in product coordinates, is an integral over
+`G(𝔸_K)`. -/
+private theorem smoothing_comp_symm_apply
+    [MeasurableSpace (∀ w, InfiniteLocalPoints K H w)] [BorelSpace (∀ w, InfiniteLocalPoints K H w)]
+    [MeasurableSpace (FiniteAdelicPoints (𝓞 K) K H)] [BorelSpace (FiniteAdelicPoints (𝓞 K) K H)]
+    {ρ : Measure (AdelicPoints (𝓞 K) K H)}
+    {μ : Measure (∀ w, InfiniteLocalPoints K H w)} [μ.IsHaarMeasure]
+    {ν : Measure (FiniteAdelicPoints (𝓞 K) K H)} [ν.IsHaarMeasure]
+    (hρ : MeasurePreserving κ ρ (μ.prod ν))
+    (hmem : ψ ∘ (κ).symm ∈ d.groupHeight.moderateGrowthSubmodule ℂ ℂ (μ.prod ν))
+    (x : AdelicPoints (𝓞 K) K H) :
+    (AdelicSchwartzFunction.smoothing (d.hasIntegrableInvPow_restrictFst_groupHeight (μ := μ)) Φ
+      ⟨_, hmem⟩).val (κ x) = ∫ y, Φ (κ y) * ψ (x * y) ∂ρ := by
+  simpa using (hρ.integral_comp (κ).toHomeomorph.measurableEmbedding
+    fun p ↦ Φ p * ψ ((κ).symm (κ x * p))).symm
+
+/-- **Absolute convergence**: for a Schwartz function `Φ` on `G(𝔸_K)` and a measurable function `ψ`
+of moderate growth, the integral `∫ y, Φ y * ψ (x * y)` converges absolutely for every `x`. -/
+theorem integrable_mul_comp_mul_left (hψ : AEStronglyMeasurable ψ ρ)
+    (hgrowth : HasModerateGrowth (AdelicPoints.height d.embedding.coord) ψ)
+    (x : AdelicPoints (𝓞 K) K H) : Integrable (fun y ↦ Φ (κ y) * ψ (x * y)) ρ := by
+  borelize (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H)
+  obtain ⟨ν, _, hρ⟩ :=
+    exists_measurePreserving_prod (Measure.haar : Measure (∀ w, InfiniteLocalPoints K H w)) ρ
+  simpa [Function.comp_def] using (hρ.integrable_comp_emb
+    (κ).toHomeomorph.measurableEmbedding).2 (AdelicSchwartzFunction.integrable_mul_comp_mul_left
+      d.hasIntegrableInvPow_restrictFst_groupHeight Φ
+        (d.comp_symm_mem_moderateGrowthSubmodule hρ hψ hgrowth) (κ x))
+
 /-- **Smoothing turns moderate growth into uniform moderate growth.** For a Schwartz function `Φ`
 on `G(𝔸_K)` and a measurable left `G(K)`-invariant function `ψ` of moderate growth, the function
 `x ↦ ∫ y, Φ y * ψ (x * y)` lies in `𝒯([G])`. -/
@@ -218,20 +233,16 @@ theorem exists_toSmooth_eq_integral (hψ : AEStronglyMeasurable ψ ρ)
     ∃ f : d.UniformModerateGrowth, ∀ x,
       (toSmooth I d.groupHeight Γ f).val (κ x) = ∫ y, Φ (κ y) * ψ (x * y) ∂ρ := by
   borelize (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H)
-  obtain ⟨μ, _, hρ⟩ :=
-    exists_measurePreserving_prod (Measure.haar : Measure (FiniteAdelicPoints (𝓞 K) K H)) ρ
-  have hK := d.hasIntegrableInvPow_restrictFst_groupHeight (μ := μ)
+  obtain ⟨ν, _, hρ⟩ :=
+    exists_measurePreserving_prod (Measure.haar : Measure (∀ w, InfiniteLocalPoints K H w)) ρ
   have hmem := d.comp_symm_mem_moderateGrowthSubmodule hρ hψ hgrowth
   have hΓ : ∀ γ ∈ Γ, ∀ x, (ψ ∘ (κ).symm) (γ * x) = (ψ ∘ (κ).symm) x :=
     (forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff _).2 fun γ x ↦ by
       simp only [Function.comp_apply, ContinuousMulEquiv.symm_apply_apply, hinv]
-  obtain ⟨N, -, hN⟩ := (GroupHeight.mem_moderateGrowthSubmodule.1 hmem).2.isBigO
-  obtain ⟨J, hJ⟩ := Φ.exists_openSubgroup_forall_eq
-  have h := AdelicSchwartzFunction.smoothing_mem_uniformGrowthStage hK Φ (φ := ⟨_, hmem⟩)
-    (fun u hu g h ↦ (hJ u hu g h).1) hΓ hN
-  refine ⟨.mk _ (uniformGrowthStage_le_uniformModerateGrowth h), fun x ↦ ?_⟩
-  simpa using (hρ.integral_comp (κ).toHomeomorph.measurableEmbedding
-    fun p ↦ Φ p * ψ ((κ).symm (κ x * p))).symm
+  refine ⟨.mk _ (AdelicSchwartzFunction.smoothing_mem_uniformModerateGrowth
+    d.hasIntegrableInvPow_restrictFst_groupHeight Φ (φ := ⟨_, hmem⟩) hΓ), fun x ↦ ?_⟩
+  rw [TauCeti.UniformModerateGrowth.toSmooth_mk]
+  exact d.smoothing_comp_symm_apply Φ hρ hmem x
 
 end Haar
 
@@ -261,9 +272,8 @@ theorem constantTerm_integral_mul [MeasurableSpace (AdelicPoints (𝓞 K) K G)]
     constantTerm P (fun x ↦ ∫ y, Φ (κ y) * ψ (x * y) ∂ρ) x =
       ∫ y, Φ (κ y) * constantTerm P ψ (x * y) ∂ρ := by
   borelize (∀ w, InfiniteLocalPoints K G w) (FiniteAdelicPoints (𝓞 K) K G)
-  obtain ⟨μ, _, hρ⟩ :=
-    exists_measurePreserving_prod (Measure.haar : Measure (FiniteAdelicPoints (𝓞 K) K G)) ρ
-  have hK := d.hasIntegrableInvPow_restrictFst_groupHeight (μ := μ)
+  obtain ⟨ν, _, hρ⟩ :=
+    exists_measurePreserving_prod (Measure.haar : Measure (∀ w, InfiniteLocalPoints K G w)) ρ
   have hmem := d.comp_symm_mem_moderateGrowthSubmodule hρ hψ.aestronglyMeasurable hgrowth
   have hmeas : Measurable (ψ ∘ (κ).symm) := hψ.comp (κ).symm.continuous.measurable
   have hinv' : ∀ γ ∈ Γ ⊓ unipotentRadicalPointsOfInfinitePlacesFinite P, ∀ x,
@@ -275,15 +285,12 @@ theorem constantTerm_integral_mul [MeasurableSpace (AdelicPoints (𝓞 K) K G)]
     rw [mem_unipotentRadicalPointsOfInfinitePlacesFinite_iff,
       ContinuousMulEquiv.symm_apply_apply, diagonal_mem_unipotentRadicalPoints_iff] at hγP
     simp only [Function.comp_apply, map_mul, ContinuousMulEquiv.symm_apply_apply, hinv δ hγP]
-  have hval (x) : (AdelicSchwartzFunction.smoothing hK Φ ⟨_, hmem⟩).val (κ x) =
-      ∫ y, Φ (κ y) * ψ (x * y) ∂ρ := by
-    simpa using (hρ.integral_comp (κ).toHomeomorph.measurableEmbedding
-      fun p ↦ Φ p * ψ ((κ).symm (κ x * p))).symm
-  have h := AdelicSchwartzFunction.constantTerm_smoothing_apply hK Φ ⟨_, hmem⟩ hmeas hinv' (κ x)
+  have h := AdelicSchwartzFunction.constantTerm_smoothing_apply
+    d.hasIntegrableInvPow_restrictFst_groupHeight Φ ⟨_, hmem⟩ hmeas hinv' (κ x)
   rw [constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
     (adelicSmoothFunctions.continuous _).borel_measurable fun γ hγ x ↦ by
       simp only [AdelicSchwartzFunction.smoothing_apply, mul_assoc, hinv' γ hγ]] at h
-  simp only [hval] at h
+  simp only [d.smoothing_comp_symm_apply Φ hρ hmem] at h
   have hψ' : Measurable[borel _, borel ℂ] (ψ ∘ (κ).symm) := by
     rwa [← BorelSpace.measurable_eq, ← BorelSpace.measurable_eq]
   rw [h, ← hρ.integral_comp (κ).toHomeomorph.measurableEmbedding]
@@ -319,27 +326,18 @@ exactly when `f_P = 0` for every proper parabolic subgroup `P` of `G` over `K`. 
 theorem mem_cuspidal_iff_forall_isParabolic_constantTerm_eq_zero :
     f ∈ d.cuspidal ↔ ∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P ≠ ⊥ →
       constantTerm (V := ℂ) P (fun x ↦ (toSmooth I d.groupHeight Γ f).val (κ x)) = 0 := by
-  have h (P : HopfIdeal K G) (x) := constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
-    (adelicSmoothFunctions.continuous (toSmooth I d.groupHeight Γ f)).borel_measurable
-    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp
-      (uniformModerateGrowth_le_leftInvariant (toSmooth_mem f)) γ hγ.1) x
-  simp only [cuspidal_def, TauCeti.UniformModerateGrowth.mem_cuspidal_iff, Subtype.forall, and_imp,
-    TauCeti.UniformModerateGrowth.ext_iff, TauCeti.UniformModerateGrowth.toSmooth_constantTerm,
-    Subtype.ext_iff, funext_iff, (EquivLike.surjective κ).forall,
-    adelicSmoothFunctions.coe_constantTerm, TauCeti.UniformModerateGrowth.coe_toLeftInvariant, h,
-    map_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
+  rw [cuspidal_def, ← TauCeti.UniformModerateGrowth.toLeftInvariant_mem_cuspidalFunctions_iff,
+    mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero,
+    TauCeti.UniformModerateGrowth.coe_toLeftInvariant]
 
 /-- **Cuspidality is tested on maximal parabolic subgroups**, if `G` is reductive. -/
 theorem mem_cuspidal_iff_forall_isMaximalParabolic_constantTerm_eq_zero
     (hG : reductiveCommHopfAlgProperty K G) :
     f ∈ d.cuspidal ↔ ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P →
       constantTerm (V := ℂ) P (fun x ↦ (toSmooth I d.groupHeight Γ f).val (κ x)) = 0 := by
-  rw [mem_cuspidal_iff_forall_isParabolic_constantTerm_eq_zero]
-  refine forall_isParabolic_constantTerm_eq_zero_iff hG
-    ((adelicSmoothFunctions.continuous _).comp (map_continuous κ)).borel_measurable ?_
-  exact (forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff _).mp
-    (adelicSmoothFunctions.mem_leftInvariant_iff.mp
-      (uniformModerateGrowth_le_leftInvariant (toSmooth_mem f)))
+  rw [cuspidal_def, ← TauCeti.UniformModerateGrowth.toLeftInvariant_mem_cuspidalFunctions_iff,
+    mem_cuspidalFunctions_iff_forall_isMaximalParabolic_constantTerm_eq_zero hG,
+    TauCeti.UniformModerateGrowth.coe_toLeftInvariant]
 
 /-- Cuspidality does not depend on the data defining the height. -/
 @[simp]

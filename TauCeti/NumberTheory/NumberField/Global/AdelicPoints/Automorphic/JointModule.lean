@@ -133,7 +133,7 @@ theorem isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_height_chang
         (adelicSmoothFunctions.automorphicFormsAction hd d'.groupHeight
           (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H)) :=
   adelicSmoothFunctions.isIrreducibleAdmissibleSubquotientOf_automorphicFormsAction_height_change
-    (by simpa using d'.hasModerateGrowth_height d) (by simpa using d.hasModerateGrowth_height d')
+    (d'.hasModerateGrowth_groupHeight d) (d.hasModerateGrowth_groupHeight d')
 
 variable (χ : GroupLike K H) (η : HeckeCharacter K)
 

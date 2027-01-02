@@ -44,6 +44,9 @@ constant term along `G°` is `f` itself, and the space is zero.
 
 ## Main results
 
+* `AdelicPoints.mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero`,
+  `AdelicPoints.mem_cuspidalFunctions_iff_forall_isMaximalParabolic_constantTerm_eq_zero`:
+  cuspidality of a left `G(K)`-invariant function in terms of the constant terms on `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.AutomorphicData.isAutomorphicForm_constantTerm`: the constant term of an
   automorphic form along `P` is an automorphic form for the subgroup `N(𝔸_K) P(K)`.
 * `AutomorphicData.mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero`,
@@ -71,14 +74,48 @@ universe u
 
 namespace TauCeti.AdelicPoints
 
-namespace AutomorphicData
-
 variable {K : Type u} [Field K] [NumberField K] {G : FiniteTypeCommHopfAlgCat.{u, u} K}
-  [Algebra.Smooth K G] (d d' : AutomorphicData K G)
+  [Algebra.Smooth K G]
 
 local notation "I" => infinitePointsModel K G
 local notation "Γ" => rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G
 local notation "φ" => infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G
+
+/-- **Cuspidality in terms of constant terms on `G(𝔸_K)`**: a left `G(K)`-invariant smooth function
+`f` of finite level is cuspidal for the unipotent radicals of the proper parabolic subgroups of `G`
+over `K` exactly when `f_P = 0` for every such subgroup `P`. -/
+theorem mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero
+    {f : adelicSmoothFunctions.leftInvariant I Γ} :
+    f ∈ adelicSmoothFunctions.cuspidalFunctions I Γ
+        (fun P : {P : HopfIdeal K G // HopfIdeal.IsParabolic K G.obj P ∧ P ≠ ⊥} ↦
+          unipotentRadicalPointsOfInfinitePlacesFinite P.val) ↔
+      ∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P ≠ ⊥ →
+        constantTerm (V := ℂ) P (fun x ↦ f.val.val (φ x)) = 0 := by
+  have h (P : HopfIdeal K G) (x) := constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
+    (adelicSmoothFunctions.continuous f.val).borel_measurable
+    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp f.property γ hγ.1) x
+  simp only [adelicSmoothFunctions.mem_cuspidalFunctions_iff_forall_apply, Subtype.forall, and_imp,
+    funext_iff, (EquivLike.surjective φ).forall, h, Pi.zero_apply]
+
+/-- **Cuspidality is tested on maximal parabolic subgroups**: for a reductive group `G`, a left
+`G(K)`-invariant smooth function `f` of finite level is cuspidal exactly when `f_P = 0` for every
+maximal proper parabolic subgroup `P` of `G` over `K`. -/
+theorem mem_cuspidalFunctions_iff_forall_isMaximalParabolic_constantTerm_eq_zero
+    (hG : reductiveCommHopfAlgProperty K G) {f : adelicSmoothFunctions.leftInvariant I Γ} :
+    f ∈ adelicSmoothFunctions.cuspidalFunctions I Γ
+        (fun P : {P : HopfIdeal K G // HopfIdeal.IsParabolic K G.obj P ∧ P ≠ ⊥} ↦
+          unipotentRadicalPointsOfInfinitePlacesFinite P.val) ↔
+      ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P →
+        constantTerm (V := ℂ) P (fun x ↦ f.val.val (φ x)) = 0 :=
+  mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero.trans <|
+    forall_isParabolic_constantTerm_eq_zero_iff hG
+      ((adelicSmoothFunctions.continuous f.val).comp (map_continuous φ)).borel_measurable <|
+        (forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff f.val.val).mp
+          (adelicSmoothFunctions.mem_leftInvariant_iff.mp f.property)
+
+namespace AutomorphicData
+
+variable (d d' : AutomorphicData K G)
 
 /-- **The space of cusp forms on `G(K) \ G(𝔸_K)`**, for the maximal compact subgroup
 `K_∞ = ∏_w K_w` and the height of the data `d`: the automorphic forms whose constant term along
@@ -117,11 +154,9 @@ theorem mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero :
       ∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P ≠ ⊥ →
         constantTerm (V := ℂ) P (fun x ↦ f.val (φ x)) = 0 := by
   rw [cuspForms_def, adelicSmoothFunctions.mem_cuspForms]
-  refine and_congr_right fun hf ↦ ?_
-  have h (P : HopfIdeal K G) (x) := constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
-    (adelicSmoothFunctions.continuous f).borel_measurable
-    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp hf.left γ hγ.1) x
-  simp only [Subtype.forall, and_imp, funext_iff, (EquivLike.surjective φ).forall, h,
+  refine and_congr_right fun hf ↦ .trans ?_
+    (mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero (f := ⟨f, hf.left⟩))
+  simp only [adelicSmoothFunctions.mem_cuspidalFunctions_iff_forall_apply, funext_iff,
     Pi.zero_apply]
 
 /-- **Cusp forms are tested on maximal parabolic subgroups**: for a reductive group `G`, a cusp form
@@ -135,10 +170,9 @@ theorem mem_cuspForms_iff_forall_isMaximalParabolic_constantTerm_eq_zero
       ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P →
         constantTerm (V := ℂ) P (fun x ↦ f.val (φ x)) = 0 := by
   rw [mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero]
-  refine and_congr_right fun hf ↦ forall_isParabolic_constantTerm_eq_zero_iff hG
-    ((adelicSmoothFunctions.continuous f).comp (map_continuous φ)).borel_measurable ?_
-  exact (forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff f.val).mp
-    (adelicSmoothFunctions.mem_leftInvariant_iff.mp hf.left)
+  exact and_congr_right fun hf ↦ .trans
+    (mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero (f := ⟨f, hf.left⟩)).symm
+    (mem_cuspidalFunctions_iff_forall_isMaximalParabolic_constantTerm_eq_zero hG)
 
 /-- If the only parabolic subgroup of `G` over `K` is `G`, every automorphic form is a cusp form.
 This applies to tori, by
