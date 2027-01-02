@@ -109,9 +109,8 @@ theorem strictComplexes_double_pullback_map_ι
     (h : SheafOfModules.isFiniteLocallyFree X.ringCatSheaf 𝒥.toSheafOfModules)
     (hle : 𝒦 ≤ 𝒥.extension f) : 𝒦.strictComplexes
       (double ((Modules.pullback f).map 𝒥.ι) ComplexShape.up_rel_neg_one_zero) :=
-  𝒦.strictComplexes.prop_of_iso (asIso (doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι
-      ComplexShape.up_rel_neg_one_zero
-      (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero))).symm
+  𝒦.strictComplexes.prop_of_iso (mapDoubleIso (Modules.pullback f) 𝒥.ι
+      ComplexShape.up_rel_neg_one_zero (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero))
     ((preservesRelations_pullback f hle).prop_obj (strictComplexes_double_ι h))
 
 /-! ### The class of a Cartier divisor -/
@@ -163,9 +162,9 @@ theorem IsEffectiveCartier.strictK0Pullback_strictK0Class_eq_of_double (h : 𝒥
     (hle : 𝒦 ≤ 𝒥.extension f) : strictK0Pullback f hle h.strictK0Class =
       .of ⟨_, strictComplexes_double_pullback_map_ι h.isFiniteLocallyFree hle⟩ := by
   rw [strictK0Class_def, strictK0Pullback_of]
-  exact QuasiIsoK0.of_congr (asIso (doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι
+  exact QuasiIsoK0.of_congr (mapDoubleIso (Modules.pullback f) 𝒥.ι
     ComplexShape.up_rel_neg_one_zero
-    (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero))).symm _ _
+    (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero)) _ _
 
 /-- **The inverse image of the class of an effective Cartier divisor.** Let `D` be an effective
 Cartier divisor on `X` and `f : Z ⟶ X` a morphism such that `f⁻¹ D` is an effective Cartier divisor

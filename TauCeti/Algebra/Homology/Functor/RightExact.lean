@@ -19,8 +19,8 @@ cochain complexes which vanish in degrees `> n`. Applying `F` termwise need not 
 quasi-isomorphism, but it does so in degree `n`
 (`CategoryTheory.Functor.quasiIsoAt_mapHomologicalComplex_map_of_isStrictlyLE`). It also does so in
 degree `n - 1` if `F` keeps the first map of every short exact sequence with last term `Lⁿ`
-injective (`CategoryTheory.Functor.quasiIsoAt_mapHomologicalComplex_map_of_mono`), for instance if
-`F` is a tensor product and `Lⁿ` is flat. Both are seen on the mapping cone `N` of `u`, which is
+injective (`CategoryTheory.Functor.quasiIsoAt_mapHomologicalComplex_map_of_mono_map`), for instance
+if `F` is a tensor product and `Lⁿ` is flat. Both are seen on the mapping cone `N` of `u`, which is
 acyclic: `F` keeps `N` exact in degree `i` as soon as it keeps the inclusion of the cycles
 `Zⁱ⁺¹ ⟶ Nⁱ⁺¹` injective
 (`CategoryTheory.Functor.exactAt_mapHomologicalComplex_obj_of_mono_map_iCycles`).
@@ -92,7 +92,7 @@ theorem quasiIsoAt_mapHomologicalComplex_map_of_isStrictlyLE [K.IsStrictlyLE n]
 /-- Let `u : K ⟶ L` be a quasi-isomorphism between complexes which vanish in degrees `> m`, where
 `m = n + 1`. If a right exact functor `F` keeps the first map of every short exact sequence with
 last term `L.X m` injective, then it takes `u` to a quasi-isomorphism in degree `n`. -/
-theorem quasiIsoAt_mapHomologicalComplex_map_of_mono (hnm : n + 1 = m) [K.IsStrictlyLE m]
+theorem quasiIsoAt_mapHomologicalComplex_map_of_mono_map (hnm : n + 1 = m) [K.IsStrictlyLE m]
     [L.IsStrictlyLE m]
     (hF : ∀ ⦃A B : C⦄ (i : A ⟶ B) (p : B ⟶ L.X m) (w : i ≫ p = 0),
       (ShortComplex.mk i p w).ShortExact → Mono (F.map i)) :

@@ -497,8 +497,7 @@ theorem _root_.AlgebraicGeometry.Scheme.isInvertible_le_isFiniteLocallyFree :
     SheafOfModules.isInvertible X ≤ Scheme.Modules.isFiniteLocallyFree X := by
   intro M hM
   have : TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf) M := hM
-  exact ⟨TauCeti.SheafOfModules.IsInvertible.isLocallyFree M,
-    TauCeti.SheafOfModules.IsInvertible.isFinitePresentation (M := M)⟩
+  exact TauCeti.SheafOfModules.IsInvertible.isFiniteLocallyFree (R := X.ringCatSheaf) M
 
 /-- The fully faithful inclusion of invertible sheaves into finite locally free sheaves. -/
 abbrev InvertibleSheaf.toFiniteLocallyFree : InvertibleSheaf X ⥤ FiniteLocallyFreeSheaf X :=

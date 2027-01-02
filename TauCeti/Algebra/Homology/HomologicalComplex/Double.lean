@@ -40,6 +40,8 @@ isomorphism, need a preadditive category with a zero object.
 * `HomologicalComplex.doubleToMapHomologicalComplex`: the comparison `(F X₀ ⟶ F X₁) ⟶ F (X₀ ⟶ X₁)`
   for a functor `F`, an isomorphism compatible with `doubleι₁` and Mathlib's
   `singleMapHomologicalComplex` (`HomologicalComplex.doubleι₁_comp_doubleToMapHomologicalComplex`).
+* `HomologicalComplex.mapDoubleIso`: the resulting isomorphism of `F (X₀ ⟶ X₁)` with
+  `F X₀ ⟶ F X₁`.
 * `HomologicalComplex.doubleToSingle`: the map `(X₀ ⟶ X₁) ⟶ Z[i₁]` given by a morphism `X₁ ⟶ Z`
   which vanishes on `X₀`, compatible with `doubleι₁` and `doubleMap`
   (`HomologicalComplex.doubleι₁_doubleToSingle`, `HomologicalComplex.doubleMap_doubleToSingle`).
@@ -341,6 +343,17 @@ instance isIso_doubleToMapHomologicalComplex :
     exact (isZero_double_X _ _ k h₀ h₁).isIso (F.map_isZero (isZero_double_X _ _ k h₀ h₁)) _
   exact Hom.isIso_of_components _
 
+/-- The termwise image under `F` of the two-term complex `X₀ ⟶ X₁` is the two-term complex
+`F X₀ ⟶ F X₁`. -/
+noncomputable def mapDoubleIso :
+    (F.mapHomologicalComplex c).obj (double g hi₀₁) ≅ double (F.map g) hi₀₁ :=
+  (asIso (doubleToMapHomologicalComplex F g hi₀₁ h)).symm
+
+@[simp]
+theorem mapDoubleIso_inv :
+    (mapDoubleIso F g hi₀₁ h).inv = doubleToMapHomologicalComplex F g hi₀₁ h :=
+  (rfl)
+
 /-- The comparison `doubleToMapHomologicalComplex` is compatible with the inclusions of the
 degree-`i₁` terms, through Mathlib's comparison `singleMapHomologicalComplex` of single
 complexes. -/
@@ -395,6 +408,32 @@ theorem doubleMap_doubleToSingle {Y₀ Y₁ Z' : C} {g' : Y₀ ⟶ Y₁} {π' : 
   apply to_single_hom_ext
   simp [single_map_f_self, reassoc_of% hσ]
 
+/-- The termwise image under a functor `F` of the map `doubleToSingle` is the map `doubleToSingle`
+of the images under `F`. -/
+@[reassoc]
+theorem map_doubleToSingle_comp_singleMapHomologicalComplex_hom {D : Type*} [Category* D]
+    [HasZeroMorphisms D] [HasZeroObject D] (F : C ⥤ D) [F.PreservesZeroMorphisms] :
+    (F.mapHomologicalComplex c).map (doubleToSingle hi₀₁ h g π w) ≫
+        (singleMapHomologicalComplex F c i₁).hom.app Z =
+      (mapDoubleIso F g hi₀₁ h).hom ≫ doubleToSingle hi₀₁ h (F.map g) (F.map π)
+        (by rw [← F.map_comp, w, F.map_zero]) := by
+  rw [← Iso.inv_comp_eq, mapDoubleIso_inv]
+  apply to_single_hom_ext
+  rw [comp_f, comp_f, doubleToMapHomologicalComplex_f₁, singleMapHomologicalComplex_hom_app_self,
+    Functor.mapHomologicalComplex_map_f, doubleToSingle_f₁, doubleToSingle_f₁]
+  simp only [F.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc]
+
+/-- If `π : X₁ ⟶ Z` is a cokernel of `g`, the map `doubleToSingle` induces on homology in degree
+`i₁` the identification of the homology of `X₀ ⟶ X₁` with `Z`. -/
+@[reassoc (attr := simp)]
+theorem homologyMap_doubleToSingle_comp_singleObjHomologySelfIso_hom
+    [(double g hi₀₁).HasHomology i₁] (hπ : IsColimit (CokernelCofork.ofπ π w)) :
+    homologyMap (doubleToSingle hi₀₁ h g π w) i₁ ≫ (singleObjHomologySelfIso c i₁ Z).hom =
+      (doubleHomologyIso₁ h hπ).hom := by
+  rw [← cancel_epi ((double g hi₀₁).homologyπ i₁)]
+  refine Eq.trans ?_ (homologyπ_doubleHomologyIso₁_hom h hπ).symm
+  simp [singleObjCyclesSelfIso_hom]
+
 /-- **A monomorphism with cokernel `Z` gives a two-term resolution of `Z`**: if `g : X₀ ⟶ X₁` is a
 monomorphism and `π : X₁ ⟶ Z` is a cokernel of `g`, the map from the two-term complex `X₀ ⟶ X₁` to
 `Z` in degree `i₁` is a quasi-isomorphism. -/
@@ -404,14 +443,9 @@ theorem quasiIso_doubleToSingle [∀ k, (double g hi₀₁).HasHomology k] [Mono
     by_cases h₁ : k = i₁
     · subst h₁
       -- in degree `i₁` the homology of `X₀ ⟶ X₁` is its cokernel, which is `Z`
-      let e : (double g hi₀₁).homology k ≅ Z := doubleHomologyIso₁ h hπ
-      have he : homologyMap (doubleToSingle hi₀₁ h g π w) k ≫
-          (singleObjHomologySelfIso c k Z).hom = e.hom := by
-        rw [← cancel_epi ((double g hi₀₁).homologyπ k)]
-        refine Eq.trans ?_ (homologyπ_doubleHomologyIso₁_hom h hπ).symm
-        simp [singleObjCyclesSelfIso_hom]
       have : IsIso (homologyMap (doubleToSingle hi₀₁ h g π w) k ≫
-        (singleObjHomologySelfIso c k Z).hom) := he ▸ inferInstance
+          (singleObjHomologySelfIso c k Z).hom) :=
+        homologyMap_doubleToSingle_comp_singleObjHomologySelfIso_hom hi₀₁ h g π w hπ ▸ inferInstance
       rw [quasiIsoAt_iff_isIso_homologyMap]
       exact IsIso.of_isIso_comp_right _ (singleObjHomologySelfIso c k Z).hom
     · rw [quasiIsoAt_iff_exactAt' _ _ (exactAt_single_obj _ _ _ _ h₁)]

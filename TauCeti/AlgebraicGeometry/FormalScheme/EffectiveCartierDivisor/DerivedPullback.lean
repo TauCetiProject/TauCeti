@@ -45,10 +45,8 @@ variable {X Z : FormalScheme.{u}} {𝒥 : X.IdealSheafData}
 /-- The ideal sheaf of an effective Cartier divisor is flat. -/
 theorem IsEffectiveCartier.preservesFiniteLimits_tensorLeft (h : 𝒥.IsEffectiveCartier) :
     PreservesFiniteLimits (tensorLeft 𝒥.toSheafOfModules) :=
-  have : PreservesLimits (tensorLeft 𝒥.toSheafOfModules) :=
-    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) _
-      h.isFiniteLocallyFree
-  inferInstance
+  SheafOfModules.preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) _
+    h.isFiniteLocallyFree
 
 variable [HasDerivedCategory.{w} X.Modules] [HasDerivedCategory.{w'} Z.Modules]
 

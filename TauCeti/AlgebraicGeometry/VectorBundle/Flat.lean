@@ -51,9 +51,7 @@ variable {X : Scheme.{u}}
 /-- A finite locally free module is flat. -/
 theorem preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree {M : X.Modules}
     (h : isFiniteLocallyFree X M) : PreservesFiniteLimits (tensorLeft M) :=
-  have : PreservesLimits (tensorLeft M) :=
-    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) M h
-  PreservesLimits.preservesFiniteLimits _
+  SheafOfModules.preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) M h
 
 /-- **Finite locally free means flat and of finite presentation**: a module of finite presentation
 on a scheme is finite locally free if and only if tensoring with it is exact. -/

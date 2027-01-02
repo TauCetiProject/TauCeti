@@ -183,7 +183,7 @@ theorem isIso_homology_map_leftDerivedComparison_app_of_flat
   obtain ⟨P, π, _, -, _, _⟩ :=
     CochainComplex.exists_quasiIso_isKFlat_sheafOfModules_of_isStrictlyLE K m
   refine isIso_homology_map_leftDerivedComparison_app φ π n
-    ((pullback φ).quasiIsoAt_mapHomologicalComplex_map_of_mono π hnm fun A B i p w hS ↦ ?_)
+    ((pullback φ).quasiIsoAt_mapHomologicalComplex_map_of_mono_map π hnm fun A B i p w hS ↦ ?_)
   exact (shortExact_map_pullback_of_flat_X₃ φ hS fun y ↦
     SheafOfModules.flat_stalkFunctor_obj 𝒪X (f y) (K.X m)).mono_f
 
@@ -222,5 +222,35 @@ lemma homologyZeroDerivedPullbackSingleIso_hom_app
         ((HomologicalComplex.singleMapHomologicalComplex (pullback φ) (.up ℤ) 0).hom.app M) 0 ≫
       (HomologicalComplex.homologyFunctorSingleIso _ _ 0).hom.app _ := by
   simp [homologyZeroDerivedPullbackSingleIso]
+
+/-- Let `q` be a morphism from a complex `K` to a sheaf of modules `M` in degree `0`, for instance
+a resolution of `M`. On the homology of `Lf^* K` in degree `0`, the map induced by `q` followed by
+the isomorphism `homologyZeroDerivedPullbackSingleIso` is the comparison `Lf^* K ⟶ f^* K` followed
+by the map induced by `f^* q`. -/
+lemma map_comp_homologyZeroDerivedPullbackSingleIso_hom_app
+    {K : CochainComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X)) ℤ}
+    {M : SheafOfModules.{u} (ringCatSheaf 𝒪X)}
+    (q : K ⟶ (HomologicalComplex.single _ (.up ℤ) 0).obj M) :
+    (homologyFunctor _ 0).map
+        ((derivedPullback φ).map (Q.map q ≫ (singleFunctorIsoCompQ _ 0).inv.app M)) ≫
+        (homologyZeroDerivedPullbackSingleIso φ).hom.app M =
+      (homologyFunctor _ 0).map
+          ((Functor.leftDerivedComparison (derivedPullbackCounit φ)).app K) ≫
+        (homologyFunctorFactors _ 0).hom.app _ ≫
+        HomologicalComplex.homologyMap (((pullback φ).mapHomologicalComplex (.up ℤ)).map q ≫
+          (HomologicalComplex.singleMapHomologicalComplex (pullback φ) (.up ℤ) 0).hom.app M) 0 ≫
+        (HomologicalComplex.homologyFunctorSingleIso _ _ 0).hom.app _ := by
+  have h₁ := (Functor.leftDerivedComparison (derivedPullbackCounit φ)).naturality q
+  have h₂ := (homologyFunctorFactors _ 0).hom.naturality
+    (((pullback φ).mapHomologicalComplex (.up ℤ)).map q)
+  dsimp only [Functor.comp_map] at h₁ h₂
+  have h₃ : (Q.map q ≫ (singleFunctorIsoCompQ _ 0).inv.app M) ≫
+      (singleFunctorIsoCompQ _ 0).hom.app M = Q.map q := by
+    rw [Category.assoc, Iso.inv_hom_id_app]
+    exact Category.comp_id _
+  rw [homologyZeroDerivedPullbackSingleIso_hom_app, ← Functor.map_comp_assoc,
+    ← Functor.map_comp_assoc, h₃, h₁, Functor.map_comp_assoc, reassoc_of% h₂,
+    HomologicalComplex.homologyMap_comp, Category.assoc]
+  rfl
 
 end TauCeti.SheafOfModules

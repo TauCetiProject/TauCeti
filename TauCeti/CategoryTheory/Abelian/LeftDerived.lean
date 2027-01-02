@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Double
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import TauCeti.Algebra.Homology.ShortComplex.Resolution
 public import TauCeti.CategoryTheory.ObjectProperty.Homology
@@ -76,24 +77,17 @@ namespace ShortComplex
 
 /-- For a short exact `S`, the augmentation of `S.resolutionComplex` is a quasi-isomorphism. -/
 lemma quasiIso_resolutionπ (hS : S.ShortExact) : _root_.QuasiIso S.resolutionπ := by
-  refine ⟨fun n => ?_⟩
-  obtain _ | _ | n := n
-  · rw [ChainComplex.quasiIsoAt₀_iff, ShortComplex.quasiIso_iff_of_zeros' _ rfl rfl rfl]
-    refine ⟨(ShortComplex.exact_iff_of_iso ?_).2 hS.exact, ?_⟩
-    · refine ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_
-      · exact (Category.id_comp _).trans (Category.comp_id _).symm
-      · simp only [HomologicalComplex.shortComplexFunctor'_map_τ₂, Iso.refl_hom,
-          resolutionπ_f_zero]
-        exact (Category.id_comp _).trans (Category.comp_id _).symm
-    · simp only [HomologicalComplex.shortComplexFunctor'_map_τ₂, resolutionπ_f_zero]
-      exact hS.epi_g
-  · rw [quasiIsoAt_iff_exactAt' _ _ (ChainComplex.exactAt_succ_single_obj _ _),
-      HomologicalComplex.exactAt_iff' _ 2 1 0 (by simp) (by simp)]
-    exact ShortComplex.exact_of_f_is_kernel _ <|
-      KernelFork.IsLimit.ofMonoOfIsZero _ hS.mono_f (isZero_zero C)
-  · rw [quasiIsoAt_iff_exactAt' _ _ (ChainComplex.exactAt_succ_single_obj _ _),
-      HomologicalComplex.exactAt_iff]
-    exact ShortComplex.exact_of_isZero_X₂ _ (isZero_zero C)
+  have h : S.resolutionπ = S.resolutionComplexIsoDouble.hom ≫
+      HomologicalComplex.doubleToSingle rfl (by decide) S.f S.g S.zero := by
+    apply HomologicalComplex.to_single_hom_ext
+    simp only [ChainComplex.single₀_obj_zero, resolutionπ_f_zero, HomologicalComplex.comp_f,
+      resolutionComplexIsoDouble_hom_f_zero, HomologicalComplex.doubleToSingle_f₁,
+      ChainComplex.single₀ObjXSelf, Iso.refl_inv, Category.comp_id]
+    exact (Iso.inv_hom_id_assoc (HomologicalComplex.doubleXIso₁ S.f
+      (c := ComplexShape.down ℕ) (i₀ := 1) (i₁ := 0) rfl (by decide)) S.g).symm
+  have := hS.quasiIso_doubleToSingle (c := ComplexShape.down ℕ) (i₀ := 1) (i₁ := 0) rfl (by decide)
+  rw [h]
+  infer_instance
 
 namespace ShortExact
 

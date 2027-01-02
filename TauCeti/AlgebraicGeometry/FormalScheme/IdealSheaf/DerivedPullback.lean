@@ -61,20 +61,18 @@ open _root_.SheafOfModules.Submodule TauCeti.SheafOfModules
 
 variable {X Z : FormalScheme.{u}} {𝒥 : X.IdealSheafData} {f : Z ⟶ X}
 
-/-- A finite locally free module is flat. -/
-private lemma preservesFiniteLimits_tensorLeft {M : X.Modules}
-    (hM : SheafOfModules.isFiniteLocallyFree X.ringCatSheaf M) :
-    PreservesFiniteLimits (tensorLeft M) :=
-  have : PreservesLimits (tensorLeft M) :=
-    SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) M hM
-  inferInstance
-
 /-- The term `𝒪_X` of the complex `𝒥 ⟶ 𝒪_X` in degree `0` is flat. -/
 private lemma preservesFiniteLimits_tensorLeft_double_ι_X_zero :
     PreservesFiniteLimits (tensorLeft ((double 𝒥.ι ComplexShape.up_rel_neg_one_zero).X 0)) :=
-  preservesFiniteLimits_tensorLeft <|
+  SheafOfModules.preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) _ <|
     (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).prop_of_iso
       (doubleXIso₁ 𝒥.ι ComplexShape.up_rel_neg_one_zero (by lia)).symm (isFiniteLocallyFree_unit X)
+
+/-- The resolution `𝒥 ⟶ 𝒪_X` vanishes in positive degrees. -/
+private lemma isStrictlyLE_double_ι : CochainComplex.IsStrictlyLE (C := X.Modules)
+    (double 𝒥.ι ComplexShape.up_rel_neg_one_zero) 0 :=
+  (CochainComplex.isStrictlyLE_iff _ 0).mpr fun i (hi : 0 < i) ↦
+    isZero_double_X _ _ i (by lia) (by lia)
 
 /-- If the ideal sheaf `𝒥` is flat, for instance if it is the ideal sheaf of an effective Cartier
 divisor, the complex `𝒥 ⟶ 𝒪_X` is K-flat. -/
@@ -83,8 +81,7 @@ instance isKFlat_double_ι [PreservesFiniteLimits (tensorLeft 𝒥.toSheafOfModu
   let K : CochainComplex X.Modules ℤ := double 𝒥.ι ComplexShape.up_rel_neg_one_zero
   have : K.IsStrictlyGE (-1) := (CochainComplex.isStrictlyGE_iff K _).mpr fun i hi ↦
     isZero_double_X _ _ i (by lia) (by lia)
-  have : K.IsStrictlyLE 0 := (CochainComplex.isStrictlyLE_iff K _).mpr fun i hi ↦
-    isZero_double_X _ _ i (by lia) (by lia)
+  have : K.IsStrictlyLE 0 := isStrictlyLE_double_ι
   have (i : ℤ) : PreservesFiniteLimits (tensorLeft (K.X i)) := by
     by_cases h₀ : i = -1
     · subst h₀
@@ -92,8 +89,8 @@ instance isKFlat_double_ι [PreservesFiniteLimits (tensorLeft 𝒥.toSheafOfModu
         ((curriedTensor X.Modules).mapIso (doubleXIso₀ 𝒥.ι ComplexShape.up_rel_neg_one_zero).symm)
     by_cases h₁ : i = 0
     · exact h₁ ▸ preservesFiniteLimits_tensorLeft_double_ι_X_zero
-    · exact preservesFiniteLimits_tensorLeft <|
-        (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).prop_of_isZero
+    · exact SheafOfModules.preservesFiniteLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf)
+        _ <| (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf).prop_of_isZero
           (isZero_double_X _ _ i h₀ h₁)
   exact CochainComplex.isKFlat_of_bounded_flat K (-1) 0
 
@@ -132,9 +129,9 @@ noncomputable def derivedPullbackCokernelιHom :
       (singleCokernelιIso 𝒥).hom ≫
     (Functor.leftDerivedComparison (derivedPullbackCounit (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
       (toRingCatSheafHom f))).app (double 𝒥.ι ComplexShape.up_rel_neg_one_zero) ≫
-    DerivedCategory.Q.map (asIso (doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι
-      ComplexShape.up_rel_neg_one_zero
-      (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero))).inv
+    -- `Modules.pullback f` is by definition the inverse image along `toRingCatSheafHom f`
+    DerivedCategory.Q.map (mapDoubleIso (Modules.pullback f) 𝒥.ι ComplexShape.up_rel_neg_one_zero
+      (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero)).hom
 
 /-- Through the isomorphism of `𝒪_X ⧸ 𝒥` with its resolution `𝒥 ⟶ 𝒪_X` in the derived category,
 `derivedPullbackCokernelιHom` is the comparison of the derived with the termwise inverse image of
@@ -145,42 +142,53 @@ theorem map_singleCokernelιIso_inv_comp_derivedPullbackCokernelιHom :
         (singleCokernelιIso 𝒥).inv ≫ derivedPullbackCokernelιHom 𝒥 f =
       (Functor.leftDerivedComparison (derivedPullbackCounit (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
         (toRingCatSheafHom f))).app (double 𝒥.ι ComplexShape.up_rel_neg_one_zero) ≫
-      DerivedCategory.Q.map (asIso (doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι
-        ComplexShape.up_rel_neg_one_zero
-        (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero))).inv := by
+      DerivedCategory.Q.map (mapDoubleIso (Modules.pullback f) 𝒥.ι ComplexShape.up_rel_neg_one_zero
+        (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero)).hom := by
   rw [derivedPullbackCokernelιHom, ← Functor.map_comp_assoc, Iso.inv_hom_id,
     CategoryTheory.Functor.map_id, Category.id_comp]
+
+/-- A functor `G` inverts `derivedPullbackCokernelιHom` if it inverts the comparison of the derived
+with the termwise inverse image on the resolution `𝒥 ⟶ 𝒪_X` of `𝒪_X ⧸ 𝒥`. -/
+private lemma isIso_map_derivedPullbackCokernelιHom {D : Type*} [Category* D]
+    (G : DerivedCategory Z.Modules ⥤ D)
+    (h : IsIso (G.map ((Functor.leftDerivedComparison (derivedPullbackCounit (𝒪X := X.sheaf)
+      (𝒪Y := Z.sheaf) (toRingCatSheafHom f))).app
+        (double 𝒥.ι ComplexShape.up_rel_neg_one_zero)))) :
+    IsIso (G.map (derivedPullbackCokernelιHom 𝒥 f)) := by
+  rw [derivedPullbackCokernelιHom, Functor.map_comp, Functor.map_comp]
+  exact IsIso.comp_isIso' inferInstance <| IsIso.comp_isIso' h
+    (G.mapIso (DerivedCategory.Q.mapIso (mapDoubleIso (Modules.pullback f) 𝒥.ι
+      ComplexShape.up_rel_neg_one_zero
+      (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero)))).isIso_hom
 
 /-- The comparison `derivedPullbackCokernelιHom` is an isomorphism on homology in degree `-1`, since
 the term `𝒪_X` of the resolution `𝒥 ⟶ 𝒪_X` in degree `0` is flat. -/
 instance isIso_homologyFunctor_neg_one_map_derivedPullbackCokernelιHom :
     IsIso ((DerivedCategory.homologyFunctor Z.Modules (-1)).map
-      (derivedPullbackCokernelιHom 𝒥 f)) := by
-  let K : CochainComplex X.Modules ℤ := double 𝒥.ι ComplexShape.up_rel_neg_one_zero
-  have : K.IsStrictlyLE 0 := (CochainComplex.isStrictlyLE_iff K 0).mpr fun i hi ↦
-    isZero_double_X _ _ i (by lia) (by lia)
-  have : PreservesFiniteLimits (tensorLeft (K.X 0)) :=
-    preservesFiniteLimits_tensorLeft_double_ι_X_zero
-  have h := isIso_homology_map_leftDerivedComparison_app_of_flat (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
-    (toRingCatSheafHom f) K (neg_add_cancel (1 : ℤ))
-  rw [derivedPullbackCokernelιHom, Functor.map_comp, Functor.map_comp]
-  let e := asIso (doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι
-    ComplexShape.up_rel_neg_one_zero (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero))
-  exact IsIso.comp_isIso' inferInstance <| IsIso.comp_isIso' h
-    ((DerivedCategory.homologyFunctor Z.Modules (-1)).mapIso (DerivedCategory.Q.mapIso e)).isIso_inv
+      (derivedPullbackCokernelιHom 𝒥 f)) :=
+  have := isStrictlyLE_double_ι (𝒥 := 𝒥)
+  have := preservesFiniteLimits_tensorLeft_double_ι_X_zero (𝒥 := 𝒥)
+  isIso_map_derivedPullbackCokernelιHom _ <|
+    isIso_homology_map_leftDerivedComparison_app_of_flat (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
+      (toRingCatSheafHom f) _ (neg_add_cancel (1 : ℤ))
+
+/-- The comparison `derivedPullbackCokernelιHom` is an isomorphism on homology in degree `0`, since
+the resolution `𝒥 ⟶ 𝒪_X` vanishes in positive degrees. -/
+instance isIso_homologyFunctor_zero_map_derivedPullbackCokernelιHom :
+    IsIso ((DerivedCategory.homologyFunctor Z.Modules 0).map (derivedPullbackCokernelιHom 𝒥 f)) :=
+  have := isStrictlyLE_double_ι (𝒥 := 𝒥)
+  isIso_map_derivedPullbackCokernelιHom _ <|
+    isIso_homology_map_leftDerivedComparison_app_of_isStrictlyLE (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
+      (toRingCatSheafHom f) _ 0
 
 /-- If the complex `𝒥 ⟶ 𝒪_X` is K-flat, the comparison `derivedPullbackCokernelιHom` is an
 isomorphism. -/
 instance isIso_derivedPullbackCokernelιHom
     [CochainComplex.IsKFlat (double 𝒥.ι ComplexShape.up_rel_neg_one_zero)] :
-    IsIso (derivedPullbackCokernelιHom 𝒥 f) := by
-  have h := isIso_leftDerivedComparison_derivedPullbackCounit_app (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
-    (toRingCatSheafHom f) (double 𝒥.ι ComplexShape.up_rel_neg_one_zero)
-  rw [derivedPullbackCokernelιHom]
-  let e := asIso (doubleToMapHomologicalComplex (Modules.pullback f) 𝒥.ι
-    ComplexShape.up_rel_neg_one_zero (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero))
-  exact IsIso.comp_isIso' inferInstance <|
-    IsIso.comp_isIso' h (DerivedCategory.Q.mapIso e).isIso_inv
+    IsIso (derivedPullbackCokernelιHom 𝒥 f) :=
+  isIso_map_derivedPullbackCokernelιHom (𝟭 _) <|
+    isIso_leftDerivedComparison_derivedPullbackCounit_app (𝒪X := X.sheaf) (𝒪Y := Z.sheaf)
+      (toRingCatSheafHom f) _
 
 variable (𝒥 f) in
 /-- If the complex `𝒥 ⟶ 𝒪_X` is K-flat, for instance if `𝒥` is flat, then
@@ -244,6 +252,52 @@ noncomputable def derivedPullbackCokernelιHomologyZeroIsoCokernel :
       cokernel (𝒥.extension f).ι :=
   (homologyZeroDerivedPullbackSingleIso (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).app
     (cokernel 𝒥.ι) ≪≫ pullbackCokernelιIso 𝒥 f
+
+/-- The isomorphism `derivedPullbackCokernelιHomologyZeroIsoCokernel` is induced by the comparison
+of `Lf^* (𝒪_X ⧸ 𝒥)` with the complex `f^* 𝒥 ⟶ f^* 𝒪_X`, whose homology in degree `0` is the
+cokernel. -/
+theorem derivedPullbackCokernelιHomologyZeroIsoCokernel_hom :
+    (derivedPullbackCokernelιHomologyZeroIsoCokernel 𝒥 f).hom =
+      (DerivedCategory.homologyFunctor Z.Modules 0).map (derivedPullbackCokernelιHom 𝒥 f) ≫
+        (DerivedCategory.homologyFunctorFactors Z.Modules 0).hom.app _ ≫
+        (doubleHomologyIso₁ (ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero)
+          (colimit.isColimit _)).hom ≫ (cokernelPullbackMapιIso 𝒥 f).hom := by
+  have hne := ComplexShape.ne_of_up_rel ComplexShape.up_rel_neg_one_zero
+  let F := Modules.pullback f
+  let q := doubleToSingle ComplexShape.up_rel_neg_one_zero hne 𝒥.ι (cokernel.π 𝒥.ι)
+    (cokernel.condition _)
+  let m := mapDoubleIso F 𝒥.ι ComplexShape.up_rel_neg_one_zero hne
+  -- the same statement for the termwise inverse image of the resolution
+  have key : homologyMap ((F.mapHomologicalComplex (.up ℤ)).map q ≫
+        (singleMapHomologicalComplex F (.up ℤ) 0).hom.app (cokernel 𝒥.ι)) 0 ≫
+        (homologyFunctorSingleIso _ _ 0).hom.app _ ≫ (pullbackCokernelιIso 𝒥 f).hom =
+      homologyMap m.hom 0 ≫ (doubleHomologyIso₁ hne (colimit.isColimit _)).hom ≫
+        (cokernelPullbackMapιIso 𝒥 f).hom := by
+    have hπ := isColimitCoforkMapOfIsColimit' F (cokernel.condition 𝒥.ι) (cokernelIsCokernel 𝒥.ι)
+    have h := homologyMap_doubleToSingle_comp_singleObjHomologySelfIso_hom
+      ComplexShape.up_rel_neg_one_zero hne (F.map 𝒥.ι) _ _ hπ
+    have h' : (doubleHomologyIso₁ (hi₀₁ := ComplexShape.up_rel_neg_one_zero) hne hπ).hom ≫
+        (pullbackCokernelιIso 𝒥 f).hom = (doubleHomologyIso₁ hne (colimit.isColimit _)).hom ≫
+          (cokernelPullbackMapιIso 𝒥 f).hom := by
+      rw [← cancel_epi ((double (F.map 𝒥.ι) ComplexShape.up_rel_neg_one_zero).homologyπ 0),
+        homologyπ_doubleHomologyIso₁_hom_assoc, homologyπ_doubleHomologyIso₁_hom_assoc]
+      exact congrArg (_ ≫ _ ≫ ·) <|
+        (map_π_pullbackCokernelιIso_hom 𝒥 f).trans (π_cokernelPullbackMapιIso_hom 𝒥 f).symm
+    rw [map_doubleToSingle_comp_singleMapHomologicalComplex_hom, homologyMap_comp, Category.assoc,
+      ← h', ← h]
+    exact congrArg (_ ≫ ·) (Category.assoc _ _ _).symm
+  have h₁ := map_comp_homologyZeroDerivedPullbackSingleIso_hom_app (𝒪X := X.sheaf)
+    (𝒪Y := Z.sheaf) (toRingCatSheafHom f) q
+  have h₂ := (DerivedCategory.homologyFunctorFactors Z.Modules 0).hom.naturality m.hom
+  rw [← cancel_epi ((DerivedCategory.homologyFunctor Z.Modules 0).map
+    ((derivedPullback (𝒪X := X.sheaf) (𝒪Y := Z.sheaf) (toRingCatSheafHom f)).map
+      (singleCokernelιIso 𝒥).inv)), ← Functor.map_comp_assoc,
+    map_singleCokernelιIso_inv_comp_derivedPullbackCokernelιHom, Functor.map_comp_assoc,
+    singleCokernelιIso_inv, derivedPullbackCokernelιHomologyZeroIsoCokernel]
+  refine ((Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ (pullbackCokernelιIso 𝒥 f).hom) h₁)).trans ?_
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans key)).trans ((reassoc_of% h₂) _).symm)))
 
 /-- Under `derivedPullbackCokernelιHomologyZeroIsoCokernel`, the map on homology in degree `0`
 induced by the projection `𝒪_X ⟶ 𝒪_X ⧸ 𝒥` is the projection `𝒪_Z ⟶ 𝒪_Z ⧸ 𝒥 𝒪_Z`. -/
