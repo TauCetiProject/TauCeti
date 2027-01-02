@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.BlockWeight
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
+public import TauCeti.GroupTheory.TitsSystem.Parabolic.Type
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Classification
@@ -59,6 +61,9 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `parabolicType_conjugate`, `parabolicType_eq_iff` and
   `exists_conjugate_eq_iff_parabolicType_eq`: the type is a complete conjugacy invariant of
   parabolic subgroups.
+* `glTitsSystem_parabolicType_hopfIdealPointsSubgroup`: the type of the matrix points for the
+  general-linear Tits system, `TauCeti.TitsSystem.parabolicType`, is the set of simple reflections
+  labelled by `parabolicType`.
 * `parabolicConjugacyClassEquiv`: the bijection `J ↦ P_J` from the subsets of `Fin n` to the
   conjugacy classes of parabolic subgroups, with inverse the type.
 
@@ -186,7 +191,10 @@ parabolic `P_J` that some rational point conjugates onto `I`. Over every field
 this label is unique (`parabolicType_conjugate_standardWeight`), and over an
 algebraically closed field such a label exists exactly when `I` is parabolic
 (`isParabolicOverAlgClosed_iff_exists_conjugate_standardWeight_eq`). When no such label exists,
-the type is `∅` by convention. -/
+the type is `∅` by convention.
+
+For a parabolic subgroup this is the type `TauCeti.TitsSystem.parabolicType` of its matrix points
+for the general-linear Tits system (`glTitsSystem_parabolicType_hopfIdealPointsSubgroup`). -/
 noncomputable def parabolicType (I : HopfIdeal k (coordinateHopfAlgebra k (n + 1))) :
     Finset (Fin n) :=
   if h : ∃ J : Finset (Fin n), ∃ g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k),
@@ -266,6 +274,24 @@ theorem exists_conjugate_eq_iff_parabolicType_eq
   obtain ⟨g', hg'⟩ := exists_conjugate_standardWeight_parabolicType_eq hI'
   refine ⟨g' * g⁻¹, ?_⟩
   rw [← hg, ← hg', hII', ← HopfIdeal.conjugate_mul, mul_assoc, inv_mul_cancel, mul_one]
+
+omit [IsAlgClosed k] in
+/-- **The two types of a parabolic subgroup of `GLₙ₊₁` agree.** The type of the matrix points of a
+parabolic subgroup `I` for the general-linear Tits system is the set of simple reflections
+selected by the label `GeneralLinear.parabolicType I`. -/
+theorem glTitsSystem_parabolicType_hopfIdealPointsSubgroup
+    {I : HopfIdeal k (coordinateHopfAlgebra k (n + 1))}
+    (hI : HopfIdeal.IsParabolicOverAlgClosed k
+      (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) I) :
+    (glTitsSystem k n).parabolicType (hopfIdealPointsSubgroup (n + 1) I k) =
+      weightParabolicSimple k (standardWeight (parabolicType I)) := by
+  have := hI.isAlgClosed
+  obtain ⟨g, hg⟩ := exists_conjugate_standardWeight_parabolicType_eq hI
+  conv_lhs => rw [← hg]
+  rw [hopfIdealPointsSubgroup_conjugate, TitsSystem.parabolicType_conj_smul,
+    ← weightParabolicPoints_eq_hopfIdealPointsSubgroup,
+    ← standardParabolic_weightParabolicSimple k _ (standardWeight_antitone _),
+    TitsSystem.parabolicType_standardParabolic]
 
 variable (k n) in
 /-- **Conjugacy classes of parabolic subgroups of `GLₙ₊₁` are labelled by subsets of

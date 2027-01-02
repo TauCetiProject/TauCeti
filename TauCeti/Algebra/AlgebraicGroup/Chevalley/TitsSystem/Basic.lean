@@ -44,6 +44,9 @@ Weyl quotient `D.weylSubgroupQuotientMulEquiv K` from `Chevalley.Weyl.Quotient` 
 * `ChevalleyDatum.titsWeylGroupMulEquiv` and `ChevalleyDatum.titsSimpleReflection_injective`:
   the isomorphism `(D.titsSystem K).WeylGroup ≃* W` and injectivity of the numbered simple
   reflections.
+* `ChevalleyDatum.comapTitsWeylGroupMulEquiv` and
+  `ChevalleyDatum.titsSystem_comap_simple_eq_preimage`: the identification of the Weyl group and
+  simple reflections of any pullback of `D.titsSystem K` with those of `W`.
 * `ChevalleyDatum.elementaryTitsSystem`,
   `ChevalleyDatum.mem_elementaryTitsSystem_intersection_iff`, and
   `ChevalleyDatum.elementaryTitsWeylGroupMulEquiv`: the induced Tits system on
@@ -440,6 +443,40 @@ theorem titsSimpleReflection_injective : Function.Injective (D.titsSimpleReflect
     (fun h => hne (Fin.ext (by simpa only [val_simpleIndex] using congrArg Fin.val h)))
     hidx
 
+/-! ### Tits systems pulled back from `D.titsSystem K` -/
+
+section Comap
+
+variable {G : Type*} [Group G] (f : G →* D.extendedElementarySubgroup K)
+  (hf : ∀ g, ∃ x : G, ∃ z ∈ (D.titsSystem K).subgroupB ⊓ (D.titsSystem K).subgroupN, f x * z = g)
+
+/-- The Weyl group of the pullback of `D.titsSystem K` along `f` is canonically isomorphic to the
+Weyl group of the root datum. -/
+noncomputable def comapTitsWeylGroupMulEquiv :
+    ((D.titsSystem K).comap f hf).WeylGroup ≃* (t.simplyConnectedRootDatum ht).weylGroup :=
+  ((D.titsSystem K).comapWeylGroupMulEquiv f hf).trans (D.titsWeylGroupMulEquiv K)
+
+/-- `comapTitsWeylGroupMulEquiv` sends the class of `n` to `D.weylProjection K` of the image of
+`f n` in `D.weylSubgroup K`. -/
+@[simp]
+theorem comapTitsWeylGroupMulEquiv_mk (n : ((D.titsSystem K).comap f hf).subgroupN) :
+    D.comapTitsWeylGroupMulEquiv K f hf (QuotientGroup.mk n) =
+      D.weylProjection K (D.titsSubgroupNMulEquiv K ⟨f n, by simpa using n.property⟩) := by
+  rw [comapTitsWeylGroupMulEquiv, MulEquiv.trans_apply, TitsSystem.comapWeylGroupMulEquiv_mk,
+    titsWeylGroupMulEquiv_mk]
+
+/-- Under `comapTitsWeylGroupMulEquiv`, the simple reflections of the pullback of `D.titsSystem K`
+are the preimage of the root datum's simple reflections. -/
+theorem titsSystem_comap_simple_eq_preimage :
+    ((D.titsSystem K).comap f hf).simple =
+      D.comapTitsWeylGroupMulEquiv K f hf ⁻¹'
+        Set.range fun i : Fin t.rank =>
+          RootPairing.weylGroup.ofIdx (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i) := by
+  rw [TitsSystem.comap_simple, D.titsSystem_simple_eq_preimage K, ← Set.preimage_comp,
+    comapTitsWeylGroupMulEquiv, MulEquiv.coe_trans]
+
+end Comap
+
 /-! ### The induced Tits system on the elementary Chevalley subgroup -/
 
 private theorem exists_inclusion_elementarySubgroup_mul_mem_inf
@@ -508,10 +545,9 @@ theorem mem_elementaryTitsSystem_intersection_iff
 the root datum. -/
 noncomputable def elementaryTitsWeylGroupMulEquiv :
     (D.elementaryTitsSystem K).WeylGroup ≃* (t.simplyConnectedRootDatum ht).weylGroup :=
-  ((D.titsSystem K).comapWeylGroupMulEquiv
+  D.comapTitsWeylGroupMulEquiv K
     (Subgroup.inclusion (D.elementarySubgroup_le_extendedElementarySubgroup K))
-    (D.exists_inclusion_elementarySubgroup_mul_mem_inf K)).trans
-    (D.titsWeylGroupMulEquiv K)
+    (D.exists_inclusion_elementarySubgroup_mul_mem_inf K)
 
 /-- `elementaryTitsWeylGroupMulEquiv` sends the class of `n` to `D.weylProjection K` of its
 underlying point. -/
@@ -519,13 +555,11 @@ underlying point. -/
 theorem elementaryTitsWeylGroupMulEquiv_mk (n : (D.elementaryTitsSystem K).subgroupN) :
     D.elementaryTitsWeylGroupMulEquiv K (QuotientGroup.mk n) =
       D.weylProjection K ⟨((n : D.elementarySubgroup K) : D.points K),
-        D.coe_mem_weylSubgroup_of_mem_elementaryTitsSystem_subgroupN K n⟩ :=
-  (congrArg (D.titsWeylGroupMulEquiv K)
-    ((D.titsSystem K).comapWeylGroupMulEquiv_mk
-      (Subgroup.inclusion (D.elementarySubgroup_le_extendedElementarySubgroup K))
-      (D.exists_inclusion_elementarySubgroup_mul_mem_inf K) n)).trans
-    ((D.titsWeylGroupMulEquiv_mk K _).trans (congrArg (D.weylProjection K)
-      (Subtype.ext (by rw [coe_titsSubgroupNMulEquiv, Subgroup.coe_inclusion]))))
+        D.coe_mem_weylSubgroup_of_mem_elementaryTitsSystem_subgroupN K n⟩ := by
+  unfold elementaryTitsSystem elementaryTitsWeylGroupMulEquiv at *
+  rw [comapTitsWeylGroupMulEquiv_mk]
+  exact congrArg (D.weylProjection K)
+    (Subtype.ext (by rw [coe_titsSubgroupNMulEquiv, Subgroup.coe_inclusion]))
 
 /-- Under `elementaryTitsWeylGroupMulEquiv`, the simple reflections of `D.elementaryTitsSystem K`
 are the preimage of the root datum's simple reflections. -/
@@ -534,12 +568,8 @@ theorem elementaryTitsSystem_simple_eq_preimage :
     (D.elementaryTitsSystem K).simple =
       D.elementaryTitsWeylGroupMulEquiv K ⁻¹'
         Set.range fun i : Fin t.rank =>
-          RootPairing.weylGroup.ofIdx (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i) :=
-  ((D.titsSystem K).comap_simple
-    (Subgroup.inclusion (D.elementarySubgroup_le_extendedElementarySubgroup K))
-    (D.exists_inclusion_elementarySubgroup_mul_mem_inf K)).trans
-    (by
-      rw [D.titsSystem_simple_eq_preimage K, ← Set.preimage_comp]
-      rfl)
+          RootPairing.weylGroup.ofIdx (t.simplyConnectedRootDatum ht) (t.simpleIndex ht i) := by
+  unfold elementaryTitsSystem elementaryTitsWeylGroupMulEquiv
+  exact D.titsSystem_comap_simple_eq_preimage K _ _
 
 end TauCeti.DynkinType.ChevalleyDatum
