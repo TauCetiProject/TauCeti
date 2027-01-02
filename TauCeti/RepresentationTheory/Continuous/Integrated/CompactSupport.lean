@@ -46,7 +46,7 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContRepresentation.integratedOperatorCc_apply`: `π(f) v = ∫ g, f g • π g v ∂μ`.
 * `ContRepresentation.norm_integratedOperatorCc_le`: `‖π(f)‖ ≤ C * ∫ ‖f‖ dμ` when `‖π g‖ ≤ C` on
   the support of `f`.
-* `ContRepresentation.map_eq_zero_of_forall_integratedOperatorCc`,
+* `ContRepresentation.map_eq_zero_of_forall_map_integratedOperatorCc_apply_eq_zero`,
   `ContRepresentation.exists_integratedOperatorCc_apply_ne_zero`: if `G` is locally compact and
   regular and `μ` is positive on nonempty open sets, a bounded operator that kills every `π(f) v`
   kills `v`. In particular no nonzero vector is annihilated by every `π(f)`.
@@ -156,9 +156,10 @@ theorem _root_.ContIntertwiningMap.comp_integratedOperatorCc {W : Type*} [Normed
 
 /-- **Nondegeneracy.** On a locally compact regular monoid with a measure that is positive on
 nonempty open sets, a bounded operator `T` that kills all the vectors `π(f) v` kills `v`. -/
-theorem map_eq_zero_of_forall_integratedOperatorCc [RegularSpace G] [LocallyCompactSpace G]
-    [μ.IsOpenPosMeasure] {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] (T : V →L[𝕜] W)
-    {v : V} (h : ∀ f : C_c(G, 𝕜), T (integratedOperatorCc π hπ μ f v) = 0) : T v = 0 := by
+theorem map_eq_zero_of_forall_map_integratedOperatorCc_apply_eq_zero [RegularSpace G]
+    [LocallyCompactSpace G] [μ.IsOpenPosMeasure] {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace 𝕜 W] (T : V →L[𝕜] W) {v : V}
+    (h : ∀ f : C_c(G, 𝕜), T (integratedOperatorCc π hπ μ f v) = 0) : T v = 0 := by
   by_contra hv
   obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := 𝕜) hv
   obtain ⟨f, hf⟩ := ((φ ∘L T).continuous.comp
@@ -174,7 +175,7 @@ theorem exists_integratedOperatorCc_apply_ne_zero [RegularSpace G] [LocallyCompa
     [μ.IsOpenPosMeasure] {v : V} (hv : v ≠ 0) :
     ∃ f : C_c(G, 𝕜), integratedOperatorCc π hπ μ f v ≠ 0 := by
   contrapose! hv
-  exact map_eq_zero_of_forall_integratedOperatorCc π hπ μ (.id 𝕜 V) hv
+  exact map_eq_zero_of_forall_map_integratedOperatorCc_apply_eq_zero π hπ μ (.id 𝕜 V) hv
 
 /-- **Restriction.** If a continuous homomorphism `φ : H → G` sends the measure `ν` to `μ`, and `f`
 and `f ∘ φ` have compact support, then `f ∘ φ` acts on the restriction of `π` to `H` as `f` acts on

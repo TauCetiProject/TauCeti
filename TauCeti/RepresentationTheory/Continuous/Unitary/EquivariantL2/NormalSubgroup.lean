@@ -11,7 +11,7 @@ import TauCeti.MeasureTheory.Function.EquivariantL2.Haar
 import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.DiscreteDecomposition
-import TauCeti.Topology.Algebra.Group.Quotient.Periodic
+import TauCeti.Topology.Algebra.Group.Subgroup.InvariantFunction
 
 /-!
 # Vectors of `L²(H \ G, ω)` fixed by a normal subgroup
@@ -88,8 +88,8 @@ theorem invariants_rightTranslation_restrict_le {S N : Subgroup G} [S.Normal] [N
   · exact Subsingleton.elim _ _
   have hcont := continuous_rightTranslation_apply_of_isClosed (ω := ω) (ρ := ρ) (E := E)
   rw [← sub_eq_zero]
-  refine ContRepresentation.map_eq_zero_of_forall_integratedOperatorCc _ hcont haar
-    (rightTranslation G E ω ρ y - 1) fun φ ↦ ?_
+  refine ContRepresentation.map_eq_zero_of_forall_map_integratedOperatorCc_apply_eq_zero _ hcont
+    haar (rightTranslation G E ω ρ y - 1) fun φ ↦ ?_
   -- The vector `R(φ) u` is fixed by `S`, since `S` is normal.
   have hfix (s : G) (hs : s ∈ S) :
       rightTranslation G E ω ρ s (∫ g, φ g • rightTranslation G E ω ρ g u ∂haar) =

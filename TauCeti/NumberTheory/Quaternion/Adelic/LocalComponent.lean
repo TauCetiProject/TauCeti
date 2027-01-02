@@ -178,7 +178,7 @@ theorem finrank_eq_one_of_finiteDimensional_restrict_finitePlaceEmbedding (hv : 
   -- The range of `A` is a finite-dimensional subspace that is stable under the local units.
   let U := A.toIntertwiningMap.range
   have : FiniteDimensional ℂ U.toSubmodule :=
-    Module.Finite.range (A.toContinuousLinearMap : X →ₗ[ℂ] V)
+    Module.Finite.range A.toIntertwiningMap.toLinearMap
   have hU := ContRepresentation.continuous_subrepresentation_of_finiteDimensional
     (hW := U.contRepresentation_apply_mem_toSubmodule) hcont
   have : (𝓝[≠] (0 : v.adicCompletion F)).NeBot :=

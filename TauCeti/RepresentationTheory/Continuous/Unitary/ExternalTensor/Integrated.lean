@@ -24,7 +24,7 @@ applies to it.
 
 In the namespace `ContRepresentation.IsTopologicallyIrreducible`:
 
-* `exists_unitarilyEquivalent_externalTensorCompletion_of_forall_integratedOperatorCc`: the
+* `exists_unitarilyEquivalent_externalTensorCompletion_of_forall_isCompactOperator_prod`: the
   factorization for a product `G × H`.
 * `exists_unitarilyEquivalent_externalTensorCompletion_restrict`: the factorization for a group `G`
   with an isomorphism `G₁ × G₂ ≃ₜ* G`.
@@ -48,7 +48,7 @@ irreducible unitary strongly continuous representation of `G × H` such that the
 compact for all `f ∈ C_c(G × H)`. Then `π` is unitarily equivalent to the external tensor product of
 an irreducible representation of `G` and one of `H`, realized on closed subspaces of the space of
 `π`. -/
-theorem exists_unitarilyEquivalent_externalTensorCompletion_of_forall_integratedOperatorCc
+theorem exists_unitarilyEquivalent_externalTensorCompletion_of_forall_isCompactOperator_prod
     {G H V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     [Group G] [TopologicalSpace G] [RegularSpace G] [LocallyCompactSpace G]
     [MeasurableSpace G] [OpensMeasurableSpace G]
@@ -142,7 +142,7 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_restrict
   have hπe := continuous_restrict_apply (φ := (e : G₁ × G₂ →* G)) hπ e.continuous
   have hirr' : (π.restrict (e : G₁ × G₂ →* G)).IsTopologicallyIrreducible :=
     (π.isTopologicallyIrreducible_restrict_iff e.surjective).2 hirr
-  exact hirr'.exists_unitarilyEquivalent_externalTensorCompletion_of_forall_integratedOperatorCc
+  exact hirr'.exists_unitarilyEquivalent_externalTensorCompletion_of_forall_isCompactOperator_prod
     (hu.restrict _) hπe haar haar
     fun f ↦ isCompactOperator_integratedOperatorCc_restrict π hπ μ hc _ e f
 
