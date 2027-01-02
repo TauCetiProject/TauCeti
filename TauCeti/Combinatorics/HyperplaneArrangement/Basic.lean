@@ -37,9 +37,14 @@ other indices, with the same equations; its flats are flats of `A`
   `TauCeti.Arrangement.flat`; the direction of a nonempty flat is the common kernel of its
   normals (`TauCeti.Arrangement.vectorSpan_flat`).
 * `TauCeti.Arrangement.delete`: the deletion of one hyperplane.
+* `TauCeti.Arrangement.map`: the base change along a ring homomorphism that keeps the normals
+  nonzero.
 * `TauCeti.Arrangement.complement`: the set of points on no hyperplane.
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
   `TauCeti.Arrangement.IntersectionPoset.space`, which is `⊥` for its `OrderBot` instance.
+* `TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat`: the order isomorphism between the
+  intersection posets of two arrangements whose flats are nonempty for the same sets of indices and
+  lie in the hyperplanes with the same indices.
 * `TauCeti.Arrangement.IsCentral`: all the hyperplanes have a common point.
 * `TauCeti.Arrangement.charPoly`: the characteristic polynomial.
 * `TauCeti.Arrangement.mem_vectorSpan_flat_iff`: the direction of a nonempty flat is the common
@@ -100,6 +105,59 @@ theorem delete_offset (i : {i // i ≠ i₀}) : (A.delete i₀).offset i = A.off
   (rfl)
 
 end Zero
+
+/-! ### Base change -/
+
+section Map
+
+variable {R S T ι d : Type*} [Semiring R] [Semiring S] [Semiring T]
+
+/-- The base change of an arrangement along a ring homomorphism `f`: the arrangement with the images
+of the equations, provided that the images of the normals are nonzero. -/
+def map (f : R →+* S) (A : Arrangement R ι d) (h : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0) :
+    Arrangement S ι d where
+  normal i k := f (A.normal i k)
+  offset i := f (A.offset i)
+  normal_ne_zero := h
+
+@[simp]
+theorem map_normal (f : R →+* S) (A : Arrangement R ι d)
+    (h : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0) (i : ι) : (A.map f h).normal i = f ∘ A.normal i :=
+  (rfl)
+
+@[simp]
+theorem map_offset (f : R →+* S) (A : Arrangement R ι d)
+    (h : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0) (i : ι) : (A.map f h).offset i = f (A.offset i) :=
+  (rfl)
+
+/-- Base change along the identity does nothing. -/
+@[simp]
+protected theorem map_id (A : Arrangement R ι d) : A.map (RingHom.id R) A.normal_ne_zero = A := by
+  ext <;> simp
+
+/-- Base change along `f` and then along `g` is base change along `g.comp f`. -/
+@[simp]
+protected theorem map_map (f : R →+* S) (g : S →+* T) (A : Arrangement R ι d)
+    (hf : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0)
+    (hg : ∀ i, (fun k ↦ g ((A.map f hf).normal i k)) ≠ 0) :
+    (A.map f hf).map g hg = A.map (g.comp f) (by simpa using hg) := by
+  ext <;> simp
+
+/-- Base change commutes with deletion.
+
+This is not a `simp` lemma: `simp` would rewrite the deletion first, and then
+`TauCeti.Arrangement.hyperplane_delete` and `TauCeti.Arrangement.flat_delete` would not apply. -/
+theorem delete_map (f : R →+* S) (A : Arrangement R ι d)
+    (h : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0) (i₀ : ι) :
+    (A.map f h).delete i₀ = (A.delete i₀).map f fun i ↦ by simpa using h i := by
+  ext <;> simp
+
+/-- An injective ring homomorphism keeps the normals of an arrangement nonzero. -/
+theorem map_ne_zero_of_injective {f : R →+* S} (hf : Function.Injective f) (A : Arrangement R ι d)
+    (i : ι) : (fun k ↦ f (A.normal i k)) ≠ 0 :=
+  (Function.comp_ne_zero_iff _ hf (map_zero f)).2 (A.normal_ne_zero i)
+
+end Map
 
 section Semiring
 
@@ -247,6 +305,13 @@ theorem nonempty (X : A.IntersectionPoset) : (ofDual X.val).Nonempty := by
   obtain ⟨B, hB, hX⟩ := mem_intersectionPoset_iff.1 X.property
   exact hX ▸ hB
 
+/-- Every element of the intersection poset is the flat of a finite set of indices with a common
+point, as an element of the intersection poset. -/
+theorem exists_ofFlat_eq (X : A.IntersectionPoset) :
+    ∃ (B : Finset ι) (hB : (A.flat B).Nonempty), ofFlat A B hB = X := by
+  obtain ⟨B, hB⟩ := exists_flat_eq X
+  exact ⟨B, hB ▸ nonempty X, ext (by simpa using hB)⟩
+
 /-- The order of the intersection poset is reverse inclusion.
 
 This is not a `simp` lemma: `simp` would turn the right-hand side back into `X ≤ Y` by
@@ -283,6 +348,79 @@ instance : OrderBot A.IntersectionPoset where
 @[simp]
 theorem bot_eq_space : (⊥ : A.IntersectionPoset) = space A :=
   rfl
+
+/-! ### Comparing the flats of two arrangements index by index -/
+
+section Transport
+
+variable {K' d' : Type*} [Semiring K'] [Fintype d'] {A' : Arrangement K' ι d'}
+
+/-- The flat of `A'` with the same indices as a flat of `A`. -/
+private noncomputable def transport
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty) (X : A.IntersectionPoset) :
+    A'.IntersectionPoset :=
+  ofFlat A' (exists_ofFlat_eq X).choose ((hne _).1 (exists_ofFlat_eq X).choose_spec.choose)
+
+private theorem ofFlat_le_ofFlat_iff
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
+    {B C : Finset ι} (hB : (A.flat B).Nonempty) (hC : (A.flat C).Nonempty)
+    (hB' : (A'.flat B).Nonempty) (hC' : (A'.flat C).Nonempty) :
+    ofFlat A' B hB' ≤ ofFlat A' C hC' ↔ ofFlat A B hB ≤ ofFlat A C hC := by
+  rw [ofFlat_le_ofFlat, ofFlat_le_ofFlat, subset_flat_iff, subset_flat_iff]
+  exact forall₂_congr fun i _ ↦ (hsub C i hC).symm
+
+private theorem transport_ofFlat
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
+    {B : Finset ι} (hB : (A.flat B).Nonempty) :
+    transport hne (ofFlat A B hB) = ofFlat A' B ((hne B).1 hB) := by
+  have h := (exists_ofFlat_eq (ofFlat A B hB)).choose_spec
+  exact le_antisymm ((ofFlat_le_ofFlat_iff hsub h.choose hB _ _).2 h.choose_spec.le)
+    ((ofFlat_le_ofFlat_iff hsub hB h.choose _ _).2 h.choose_spec.ge)
+
+/-- Two arrangements with the same index type have isomorphic intersection posets if their flats
+are nonempty for the same finite sets of indices and, when nonempty, lie in the hyperplanes with the
+same indices. The isomorphism sends the flat of `B` to the flat of `B`
+(`TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat_ofFlat`). -/
+noncomputable def orderIsoOfFlat
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i)) :
+    A.IntersectionPoset ≃o A'.IntersectionPoset :=
+  RelIso.ofSurjective
+    (OrderEmbedding.ofMapLEIff (transport hne) fun X Y ↦ by
+      obtain ⟨B, hB, rfl⟩ := exists_ofFlat_eq X
+      obtain ⟨C, hC, rfl⟩ := exists_ofFlat_eq Y
+      rw [transport_ofFlat hne hsub, transport_ofFlat hne hsub, ofFlat_le_ofFlat_iff hsub])
+    fun Y ↦ by
+      obtain ⟨B, hB, rfl⟩ := exists_ofFlat_eq Y
+      exact ⟨ofFlat A B ((hne B).2 hB), transport_ofFlat hne hsub _⟩
+
+/-- The isomorphism `TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat` sends the flat of `B` to
+the flat of `B`. -/
+@[simp]
+theorem orderIsoOfFlat_ofFlat
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
+    {B : Finset ι} (hB : (A.flat B).Nonempty) :
+    orderIsoOfFlat hne hsub (ofFlat A B hB) = ofFlat A' B ((hne B).1 hB) :=
+  transport_ofFlat hne hsub hB
+
+/-- The inverse of `TauCeti.Arrangement.IntersectionPoset.orderIsoOfFlat` sends the flat of `B` to
+the flat of `B`. -/
+@[simp]
+theorem orderIsoOfFlat_symm_ofFlat
+    (hne : ∀ B : Finset ι, (A.flat B).Nonempty ↔ (A'.flat B).Nonempty)
+    (hsub : ∀ (B : Finset ι) (i : ι), (A.flat B).Nonempty →
+      (A.flat B ⊆ A.hyperplane i ↔ A'.flat B ⊆ A'.hyperplane i))
+    {B : Finset ι} (hB : (A'.flat B).Nonempty) :
+    (orderIsoOfFlat hne hsub).symm (ofFlat A' B hB) = ofFlat A B ((hne B).2 hB) := by
+  rw [OrderIso.symm_apply_eq, orderIsoOfFlat_ofFlat]
+
+end Transport
 
 end IntersectionPoset
 
