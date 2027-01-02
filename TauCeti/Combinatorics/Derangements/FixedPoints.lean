@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Derangements.Finite
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Fintype.Powerset
+import TauCeti.Combinatorics.Enumerative.PropertyCounts
 
 /-!
 # Permutations with a given number of fixed points
@@ -24,6 +25,8 @@ of fixed points of a uniformly random permutation.
   points is exactly `S` is `numDerangements (card α - #S)`.
 * `card_filter_card_fixedPoints_eq`: the number of permutations with exactly `j` fixed points is
   `(card α).choose j * numDerangements (card α - j)`; it is `0` for `j > card α`.
+* `Nat.factorial_eq_sum_choose_mul_numDerangements`: the factorial is the sum of the numbers of
+  permutations with each possible number of nonfixed points.
 -/
 
 public section
@@ -70,3 +73,16 @@ theorem card_filter_card_fixedPoints_eq (j : ℕ) :
         rw [sum_congr rfl hfib, sum_const, card_powersetCard, card_univ, smul_eq_mul]
 
 end TauCeti
+
+namespace Nat
+
+/-- Classifying permutations by the number of nonfixed points expresses `n!` as the
+binomial transform of the derangement numbers. -/
+theorem factorial_eq_sum_choose_mul_numDerangements (n : ℕ) :
+    n.factorial = ∑ k ∈ range (n + 1), n.choose k * numDerangements k := by
+  simpa [Fintype.card_perm] using TauCeti.atLeastWeight_eq_sum_choose
+    (fun σ : Perm (Fin n) ↦ ({x | σ x = x} : Finset (Fin n))) (fun _ ↦ (1 : ℕ))
+    numDerangements ∅ fun U _ ↦ by
+      simpa [TauCeti.exactWeight_def] using TauCeti.card_filter_fixedPoints_eq_numDerangements U
+
+end Nat
