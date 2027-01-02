@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Transverse
 
 /-!
-# The principal cross-section: `G ×_T Y ≅ μ₊⁻¹(C°)`
+# The principal cross-section: `G ×_T Y₊ ≅ G • Y₊`
 
 Let `T` be a maximal torus of a compact connected Lie group `G`, let `B` be an `Ad`-invariant form
 with trivial left radical on `𝔤`, and let `𝔤 = t + Σ F_i` be a root-plane decomposition over the
@@ -28,12 +28,12 @@ product `G ×_T Y` with `M` through the action map `[g, y] ↦ g • y`
 
 * **The action map is a local diffeomorphism**
   (`TauCeti.IsRootPlaneDecomposition.isLocalDiffeomorph_liftRightTranslation_crossSection`). Its
-  differential at `[1, y]` is `(ξ, v) ↦ ξ_M(y) + v` on `𝔤 × T_y Y`. The orbit directions
-  `𝔪 · y` form a symplectic subspace whose `σ`-orthogonal is `T_y Y`, so the differential is onto;
-  and `dim 𝔤 = dim t + dim 𝔪` (`TauCeti.IsRootPlaneDecomposition.isCompl_iSup`) makes the
-  dimensions of `G ×_T Y` and `M` agree. This is the case `K = T`, `S = 𝔪` of
-  `isLocalDiffeomorph_liftRightTranslation_crossSection` in the namespace
-  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
+  differential at `[1, y]` is given by `(ξ, v) ↦ ξ_M(y) + v` on representatives `(ξ, v) ∈ 𝔤 × T_y Y`
+  of the tangent vectors of `G ×_T Y`. The orbit directions `𝔪 · y` form a symplectic subspace whose
+  `σ`-orthogonal is `T_y Y`, so the differential is onto; and `dim 𝔤 = dim t + dim 𝔪`
+  (`TauCeti.IsRootPlaneDecomposition.isCompl_iSup`) makes the dimensions of `G ×_T Y` and `M` agree.
+  This is the case `K = T`, `S = 𝔪` of `isLocalDiffeomorph_liftRightTranslation_crossSection` in the
+  namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 * **On the principal part it is injective.** Every point of `Y` has `μ(y) = B p` with `p` regular,
   but `p` need not lie in `C°` itself: it lies in some open Weyl chamber, and the Weyl group moves
   it to `C°`. The points with `p ∈ C°` form an open subset `Y₊` of `Y`
@@ -75,7 +75,8 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * V. Guillemin and S. Sternberg, *Convexity properties of the moment mapping, II*, Invent. Math.
   77 (1984), 533–546 (the symplectic cross-section).
 * E. Lerman, E. Meinrenken, S. Tolman and C. Woodward, *Nonabelian convexity by symplectic cuts*,
-  Topology 37 (1998), 245–259, Section 3 (arXiv:dg-ga/9603015).
+  Topology 37 (1998), 245–259, Section 3 (arXiv:dg-ga/9603015), in particular Remark 3.5: the orbits
+  through a cross-section `R` at `x` form an open set equivariantly diffeomorphic to `G ×_{G_x} R`.
 -/
 
 public section
