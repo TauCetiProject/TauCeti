@@ -18,7 +18,7 @@ For a morphism `z : S → U` of Huber pairs with complete Hausdorff target, the 
 approximation over a fixed coefficient pair, even when `U.plus` is unbounded.
 
 * `Pair.Hom.finiteStage` is the quotient by the kernel of evaluation at the elements of a finite
-  subset, and `Pair.Hom.finiteStageRing` is its underlying ring, which is complete and Hausdorff.
+  subset, and `Pair.Hom.finiteStageRing` is its underlying ring, which is Hausdorff.
   Its map `Pair.Hom.finiteStageEval` into `U` is injective.
 * `Pair.Hom.finiteStageHom` is the coefficient morphism. The coordinate `Pair.Hom.finiteStageVar`
   of an element of the indexing set evaluates to that element.
@@ -27,7 +27,7 @@ approximation over a fixed coefficient pair, even when `U.plus` is unbounded.
 * `Pair.Hom.finiteStageVar_mem_image_polydiscPlus` places each coordinate in the image of the
   polydisc plus ring.
 * `Pair.Hom.finiteStageMap_eq_finiteStageHom_mul_finiteStageVar_of_finiteStageEval_eq` lifts a
-  factorization `z(c) a` of an evaluated element to each stage that contains `a`.
+  factorization `z(c) a` of an evaluated element to each later stage that contains `a`.
 * `Pair.Hom.iUnion_image_finiteStageEval_plus` identifies the union of the images of the stage
   plus rings with `U.plus`.
 * `Pair.Hom.iUnion_range_finiteStageEval` shows that the images of the stages exhaust the target if
@@ -78,15 +78,10 @@ noncomputable abbrev finiteStage (F : Finset U.plus) :=
     (RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom)
 
 /-- The underlying ring of the finite stage `z.finiteStage F`. -/
--- The abbreviation lets the ring, topology and completeness instances of the quotient apply.
+-- The abbreviation lets the ring and topology instances of the quotient apply.
 noncomputable abbrev finiteStageRing (F : Finset U.plus) : Type _ :=
   restrictedMvPowerSeriesCompletion F.card A ⧸
     RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom
-
-/-- The finite stages are complete. -/
-theorem completeSpace_finiteStageRing (F : Finset U.plus) :
-    @CompleteSpace (z.finiteStageRing F) (IsTopologicalAddGroup.rightUniformSpace _) :=
-  QuotientAddGroup.completeSpace_right _ _
 
 /-- Evaluation at the elements of `F` descends to the finite stage. -/
 noncomputable def finiteStageEval (F : Finset U.plus) : Hom (z.finiteStage F) U :=
