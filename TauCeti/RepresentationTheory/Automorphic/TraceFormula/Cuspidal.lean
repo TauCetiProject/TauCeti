@@ -35,9 +35,10 @@ then `f₁ ⋆ f₂` acts on the cuspidal subspace by a trace-class operator
 * `Subgroup.integratedOperatorCc_lpRightTranslation_mem_traceClass_iff_cuspidal`: for `f` strongly
   cuspidal, `R(f)` is trace class on `L²(Γ \ 𝒢)` exactly when it is on the cuspidal subspace.
 * `Subgroup.trace_integratedOperatorCc_lpRightTranslation_eq_cuspidal`: the two traces agree.
-* `Subgroup.integratedOperatorCc_lpRightTranslation_mem_traceClass_of_isStronglyCuspidal`: `R(f)`
-  is trace class if `f = f₁ ⋆ f₂` is strongly cuspidal and `f₁`, `f₂` have convolution bounds on
-  the cuspidal subspace, for `ν` finite.
+* `integratedOperatorCc_lpRightTranslation_mem_traceClass_of_isStronglyCuspidal_of_ae_norm_le`,
+  in the namespace `Subgroup`: `R(f)` is trace class if `f = f₁ ⋆ f₂` is strongly cuspidal and
+  `R(f₁) u`, `R(f₂) u` are bounded by a multiple of `‖u‖₂` outside a compact set, for `u` cuspidal
+  and `ν` finite.
 * `Subgroup.hasSum_trace_integratedOperatorCc_lpRightTranslation_of_isStronglyCuspidal`: the trace
   of `R(f)` is the sum of the traces of `f` on the members of a Hilbert sum decomposition of the
   cuspidal subspace.
@@ -155,12 +156,12 @@ theorem hasSum_trace_integratedOperatorCc_lpRightTranslation_of_isStronglyCuspid
 
 end Trace
 
-/-- **Strongly cuspidal convolutions are trace class.** Let `ν` be finite, `μ` invariant under
-inversion, and let `f = f₁ ⋆ f₂` be strongly cuspidal, with `f₁`, `f₂` continuous of compact
-support. If the values of `R(f₁) u` and of `R(f₂) u`, for `u` cuspidal, are bounded by a multiple of
-the `L²` norm of `u` outside some compact subset of `Γ \ 𝒢`, then `R(f)` is trace class on all of
-`L²(Γ \ 𝒢)`. -/
-theorem integratedOperatorCc_lpRightTranslation_mem_traceClass_of_isStronglyCuspidal
+/-- **Strongly cuspidal convolutions with bounds on cusp forms are trace class.** Let `ν` be finite,
+`μ` invariant under inversion, and let `f = f₁ ⋆ f₂` be strongly cuspidal, with `f₁`, `f₂`
+continuous of compact support. If the values of `R(f₁) u` and of `R(f₂) u`, for `u` cuspidal, are
+bounded by a multiple of the `L²` norm of `u` outside some compact subset of `Γ \ 𝒢`, then `R(f)` is
+trace class on all of `L²(Γ \ 𝒢)`. -/
+theorem integratedOperatorCc_lpRightTranslation_mem_traceClass_of_isStronglyCuspidal_of_ae_norm_le
     [IsFiniteMeasure ν] {f₁ f₂ : C_c(𝒢, 𝕜)} (hf : ∀ g, f g = (f₁ ⋆ₘ[μ] f₂) g)
     {Ω₁ Ω₂ : Set (orbitRel.Quotient Γ 𝒢)} (hΩ₁ : IsCompact Ω₁) (hΩ₂ : IsCompact Ω₂) {C₁ C₂ : ℝ≥0}
     (h₁ : ∀ u ∈ Γ.cuspidalLp 𝕜 2 ν N 𝕜, ∀ᵐ x ∂ν, x ∉ Ω₁ →
