@@ -17,8 +17,8 @@ studies the choices of an extension `w φ : H → ℂ` of every complex embeddin
 CM type of `E`.
 
 If `H / E` is normal and `σ ∈ Aut(ℂ)`, the embeddings `σ ∘ w φ` and `w (σ ∘ φ)` of `H` both extend
-`σ ∘ φ`, so they differ by an element `w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ` of `Gal(H/E)`. These elements satisfy a
-cocycle relation in `σ`. They are the factors of Tate's half transfer
+`σ ∘ φ`, so they differ by an element `w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ` of `Gal(H/E)`. These elements satisfy
+a cocycle relation in `σ`. They are the factors of Tate's half transfer
 (`TauCeti.CMType.halfTransfer`).
 
 ## Main definitions

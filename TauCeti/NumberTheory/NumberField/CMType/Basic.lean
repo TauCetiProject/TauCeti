@@ -820,18 +820,22 @@ theorem finprod_mem_eq_prod_embedding [Fintype (InfinitePlace E)] {M : Type*} [C
     (F : (E →+* ℂ) → M) :
     ∏ᶠ φ ∈ (Φ : Set (E →+* ℂ)), F φ = ∏ w, F (Φ.embedding w) := by
   have h : (Φ : Set (E →+* ℂ)) = Set.range Φ.embedding :=
-    Set.ext fun φ ↦ ⟨fun hφ ↦ ⟨.mk φ, Φ.embedding_mk hφ⟩, by rintro ⟨w, rfl⟩; exact Φ.embedding_mem w⟩
-  rw [h, finprod_mem_range (Function.LeftInverse.injective Φ.mk_embedding), finprod_eq_prod_of_fintype]
+    Set.ext fun φ ↦ ⟨fun hφ ↦ ⟨.mk φ, Φ.embedding_mk hφ⟩, by
+      rintro ⟨w, rfl⟩
+      exact Φ.embedding_mem w⟩
+  rw [h, finprod_mem_range (Function.LeftInverse.injective Φ.mk_embedding),
+    finprod_eq_prod_of_fintype]
 
-/-- If the CM type `Ψ` is the image of `Φ` under a map `f` of embeddings, then the product over `Ψ` is
-the product over `Φ` of the factors at the embeddings `f φ`, both products being indexed by the
+/-- If the CM type `Ψ` is the image of `Φ` under a map `f` of embeddings, then the product over `Ψ`
+is the product over `Φ` of the factors at the embeddings `f φ`, both products being indexed by the
 infinite places. The map `f` is injective on `Φ`, because `Φ` and `Ψ` have equally many elements. -/
 @[to_additive
-/-- If the CM type `Ψ` is the image of `Φ` under a map `f` of embeddings, then the sum over `Ψ` is the
-sum over `Φ` of the terms at the embeddings `f φ`, both sums being indexed by the infinite places. The
-map `f` is injective on `Φ`, because `Φ` and `Ψ` have equally many elements. -/]
+/-- If the CM type `Ψ` is the image of `Φ` under a map `f` of embeddings, then the sum over `Ψ` is
+the sum over `Φ` of the terms at the embeddings `f φ`, both sums being indexed by the infinite
+places. The map `f` is injective on `Φ`, because `Φ` and `Ψ` have equally many elements. -/]
 theorem prod_embedding_eq_of_coe_eq_image [Fintype (InfinitePlace E)] {M : Type*} [CommMonoid M]
-    {Ψ : CMType E} {f : (E →+* ℂ) → (E →+* ℂ)} (hΨ : (Ψ : Set (E →+* ℂ)) = f '' Φ) (F : (E →+* ℂ) → M) :
+    {Ψ : CMType E} {f : (E →+* ℂ) → (E →+* ℂ)} (hΨ : (Ψ : Set (E →+* ℂ)) = f '' Φ)
+    (F : (E →+* ℂ) → M) :
     ∏ w, F (Ψ.embedding w) = ∏ w, F (f (Φ.embedding w)) := by
   have hfin : (Φ : Set (E →+* ℂ)).Finite :=
     Set.finite_coe_iff.1 (Finite.of_equiv _ Φ.equivInfinitePlace.symm)

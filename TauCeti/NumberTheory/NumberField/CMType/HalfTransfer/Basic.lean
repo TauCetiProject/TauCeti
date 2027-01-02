@@ -20,11 +20,11 @@ Extend every complex embedding `φ` of `E` to an embedding `w φ` of `H`, in suc
 `∏_{φ ∈ Φ} w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ`
 
 is well defined in every abelian quotient of `Gal(H/E)`, and does not depend on the extensions `w`,
-as long as these are compatible with conjugation: if `w φ` is replaced by `w φ ∘ n φ`, the product is
-multiplied by the values of `n` at `Φ` and divided by those at `σΦ`, and these agree since `n` is
+as long as these are compatible with conjugation: if `w φ` is replaced by `w φ ∘ n φ`, the product
+is multiplied by the values of `n` at `Φ` and divided by those at `σΦ`, and these agree since `n` is
 invariant under conjugation and both `Φ` and `σΦ` contain one embedding from each conjugate pair.
-This is **Tate's half transfer**. If `E` is a CM field, `H` its Hilbert class field and `Gal(H/E)` is
-identified with the class group of `E`, it describes the action of `σ` on abelian varieties with
+This is **Tate's half transfer**. If `E` is a CM field, `H` its Hilbert class field and `Gal(H/E)`
+is identified with the class group of `E`, it describes the action of `σ` on abelian varieties with
 complex multiplication of type `Φ`. If the product ran over all embeddings instead of half of them,
 it would be a transfer homomorphism.
 

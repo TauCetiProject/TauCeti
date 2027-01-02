@@ -16,12 +16,12 @@ import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 Let `E` be a number field with a CM type `Φ`, such that complex conjugation commutes with the action
 of `Aut(ℂ)` on the complex embeddings of `E` (`TauCeti.CMType.StarCompCommute`). Let `H / E` be a
 normal extension, `F` a subfield of `E`, and `M` a representation of `G = Gal(H/F)` on which
-`Gal(H/E)` acts trivially. Let `ι` be a complex embedding of `H` whose complex conjugation is induced
-by an element `c` of `G`, and let `C` be a subgroup of `G` containing `c`. Then `γ ↦ [γ] ⊗ m` is
-additive on `Gal(H/E)`, with values in the homology `H₁(G, C; M)` relative to `C`, in its bar
-presentation `TauCeti.RelativeBarH1`. This file computes the image of Tate's half transfer
-`F_Φ(σ) = ∏_{φ ∈ Φ} w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ` under this homomorphism, for `σ ∈ Aut(ℂ)` inducing an
-element `s` of `G` through `ι`, that is, `σ ∘ ι = ι ∘ s`.
+`Gal(H/E)` acts trivially. Let `ι` be a complex embedding of `H` whose complex conjugation is
+induced by an element `c` of `G`, and let `C` be a subgroup of `G` containing `c`. Then
+`γ ↦ [γ] ⊗ m` is additive on `Gal(H/E)`, with values in the homology `H₁(G, C; M)` relative to `C`,
+in its bar presentation `TauCeti.RelativeBarH1`. This file computes the image of Tate's half
+transfer `F_Φ(σ) = ∏_{φ ∈ Φ} w (σ ∘ φ)⁻¹ ∘ σ ∘ w φ` under this homomorphism, for `σ ∈ Aut(ℂ)`
+inducing an element `s` of `G` through `ι`, that is, `σ ∘ ι = ι ∘ s`.
 
 If the embeddings `φ` in `Φ` are also induced by elements `g_φ` of `G` through `ι`, for instance
 because `F = ℚ` and `H / ℚ` is normal, then
@@ -30,20 +30,20 @@ because `F = ℚ` and `H / ℚ` is normal, then
 
 Indeed, every extension `w φ` is then of the form `ι ∘ a_φ` with `a_φ ∈ G`, and the cocycle relation
 writes the left side as the right side plus `∑_{φ ∈ Φ} [a_φ] ⊗ m` minus `∑_{φ ∈ σΦ} [a_φ] ⊗ m`. The
-element belonging to the conjugate of `φ` is `c a_φ`, and `[c a_φ] ⊗ m = [a_φ] ⊗ m` since `c ∈ C`. So
-the two sums agree.
+element belonging to the conjugate of `φ` is `c a_φ`, and `[c a_φ] ⊗ m = [a_φ] ⊗ m` since `c ∈ C`.
+So the two sums agree.
 
-If only one embedding `φ` in `Φ` is known to be induced by an element `g` of `G`, and `Φ'` arises from
-`Φ` by replacing `φ` by its conjugate, then
+If only one embedding `φ` in `Φ` is known to be induced by an element `g` of `G`, and `Φ'` arises
+from `Φ` by replacing `φ` by its conjugate, then
 
 `[F_Φ(σ)] ⊗ m - [F_Φ'(σ)] ⊗ m = [s] ⊗ (g • m - c • g • m)`.
 
 This applies to the restriction of `ι` to `E`, with `g = 1`. Hence the classes `[F_Φ(σ)] ⊗ m` and
-`[F_Φ'(σ)] ⊗ m` generate `H₁(G, C; M)` when `c - 1` is surjective on `M`, and here `H / F` need not be
-normal.
+`[F_Φ'(σ)] ⊗ m` generate `H₁(G, C; M)` when `c - 1` is surjective on `M`, and here `H / F` need not
+be normal.
 
-`TauCeti.NumberTheory.NumberField.CMType.HalfTransfer.Cyclotomic` specializes these results to powers
-of the cyclotomic character.
+`TauCeti.NumberTheory.NumberField.CMType.HalfTransfer.Cyclotomic` specializes these results to
+powers of the cyclotomic character.
 
 ## Main results
 
@@ -74,8 +74,8 @@ variable {k : Type u} [CommRing k] {F E : Type*} {H : Type v} [Field F] [Field E
   {C : Subgroup Gal(H/F)} {M : Rep.{w} k Gal(H/F)}
 
 omit [Normal E H] in
-/-- If `a` induces the extension `w φ` and `g` induces `φ` through `ι`, then `a` and `g` act in the same
-way on a representation on which `Gal(H/E)` acts trivially. -/
+/-- If `a` induces the extension `w φ` and `g` induces `φ` through `ι`, then `a` and `g` act in the
+same way on a representation on which `Gal(H/E)` acts trivially. -/
 private theorem ρ_eq_of_comp_eq (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom F γ) = 1)
     {w : StarLift E H} {ι : H →+* ℂ} {a g : Gal(H/F)} {φ : E →+* ℂ} (ha : ι.comp a = w φ)
     (hg : (ι.comp g).comp (algebraMap E H) = φ) : M.ρ a = M.ρ g :=
@@ -138,9 +138,9 @@ theorem toAdd_halfTransfer_mkHom [Fintype (InfinitePlace E)] (Φ : CMType E)
   -- `[a φ] ⊗ m` is invariant under conjugation, so it has the same sum over `σΦ` and over `Φ`.
   have hcancel := Φ.sum_embedding_comp_eq_of_forall_star σ (F := fun φ ↦ RelativeBarH1.mk C M (a φ))
     fun φ ↦ LinearMap.ext fun m ↦ by rw [hstar, RelativeBarH1.mk_mul_apply_of_mem_left hcC]
-  simp only [Φ.toAdd_halfTransfer_mkHom_eq_sum hM σ w, mk_restrictScalarsHom_diff hM hs (ha _) (ha _),
-    Finset.sum_sub_distrib, Finset.sum_add_distrib, hcancel, add_sub_cancel_right, hρ,
-    ← LinearMap.compRight_apply k, ← map_sum]
+  simp only [Φ.toAdd_halfTransfer_mkHom_eq_sum hM σ w,
+    mk_restrictScalarsHom_diff hM hs (ha _) (ha _), Finset.sum_sub_distrib, Finset.sum_add_distrib,
+    hcancel, add_sub_cancel_right, hρ, ← LinearMap.compRight_apply k, ← map_sum]
 
 variable [Finite (InfinitePlace E)]
 
@@ -180,8 +180,8 @@ theorem toAdd_halfTransfer_mkHom_sub_flipPair (Φ : CMType E)
   ext m
   simp [hinv, hρ]
 
-/-- **Differences of half transfers.** Let `Φ` contain the restriction of the embedding `ι` of `H` to
-`E`, let `Φ'` be obtained from `Φ` by replacing it by its conjugate, and let `c` be the complex
+/-- **Differences of half transfers.** Let `Φ` contain the restriction of the embedding `ι` of `H`
+to `E`, let `Φ'` be obtained from `Φ` by replacing it by its conjugate, and let `c` be the complex
 conjugation of `ι`. Every `s ∈ Gal(H/F)` is induced through `ι` by some `σ ∈ Aut(ℂ)`, and then
 `[F_Φ(σ)] ⊗ m - [F_Φ'(σ)] ⊗ m = [s] ⊗ (m - c • m)` in the homology relative to a subgroup containing
 `c`. -/
@@ -208,7 +208,8 @@ on the representation `M` of `Gal(H/F)`, let `c` be the complex conjugation of t
 `H`, and suppose that `c - 1` maps `M` onto itself, for instance that `c` acts as `-1` and `2` is
 invertible. Let `Φ'` be obtained from the CM type `Φ` by exchanging its choice in the conjugate pair
 of the restriction of `ι` to `E`. Then the classes `[F_Φ(σ)] ⊗ m` and `[F_Φ'(σ)] ⊗ m`, for all
-`σ ∈ Aut(ℂ)` and all `m`, span the homology of `Gal(H/F)` relative to any subgroup containing `c`. -/
+`σ ∈ Aut(ℂ)` and all `m`, span the homology of `Gal(H/F)` relative to any subgroup containing `c`.
+-/
 theorem span_toAdd_halfTransfer_mkHom_eq_top (Φ : CMType E)
     (hM : ∀ γ : Gal(H/E), M.ρ (AlgEquiv.restrictScalarsHom F γ) = 1)
     {ι : H →+* ℂ} {c : Gal(H/F)} (hc : IsConj ι c) (hcC : c ∈ C)

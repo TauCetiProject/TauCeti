@@ -15,10 +15,10 @@ import TauCeti.Data.ZMod.Two
 
 Let `E` be a number field containing a primitive `q`-th root of unity `ζ`, such that complex
 conjugation commutes with the action of `Aut(ℂ)` on the complex embeddings of `E`
-(`TauCeti.CMType.StarCompCommute`), for instance `E = ℚ(ζ)`. Let `H / E` be a normal extension, `ι` a
-complex embedding of `H`, and `C` a subgroup of `G = Gal(H/ℚ)` containing an element `c` which
-induces the complex conjugation of `ι`. Let `G` act on a `ℤ/q`-module `M` through the `i`-th power of
-the cyclotomic character modulo `q`, as on the Tate twist `μ_q^{⊗ i}`.
+(`TauCeti.CMType.StarCompCommute`), for instance `E = ℚ(ζ)`. Let `H / E` be a normal extension, `ι`
+a complex embedding of `H`, and `C` a subgroup of `G = Gal(H/ℚ)` containing an element `c` which
+induces the complex conjugation of `ι`. Let `G` act on a `ℤ/q`-module `M` through the `i`-th power
+of the cyclotomic character modulo `q`, as on the Tate twist `μ_q^{⊗ i}`.
 
 This file specializes `TauCeti.NumberTheory.NumberField.CMType.HalfTransfer.RelativeHomology`. For a
 CM type `Φ` of `E`, write `S_i(Φ) = ∑_{a ∈ Φ} a ^ i` for the power sum of the exponents of `Φ`
@@ -27,18 +27,19 @@ has the exponent `a` with `φ ζ = (ι ζ) ^ a`. If `H / ℚ` is normal and `σ 
 through `ι`, the class of the half transfer in `H₁(G, C; M)` is `[F_Φ(σ)] ⊗ m = S_i(Φ) • [s] ⊗ m`.
 
 If `q` and `i` are odd, then `c` acts as `-1` and `2` is invertible, so the classes of the half
-transfers generate `H₁(G, C; M)`, and a linear map out of `H₁(G, C; M)` is determined by its values on
-them. Two CM types which differ at the place of `ι` are enough, and `H / ℚ` need not be normal.
+transfers generate `H₁(G, C; M)`, and a linear map out of `H₁(G, C; M)` is determined by its values
+on them. Two CM types which differ at the place of `ι` are enough, and `H / ℚ` need not be normal.
 
-In the work of Feng, Galatius and Venkatesh, `H` is the `p`-Hilbert class field of `E = ℚ(ζ_q)`, for a
-power `q` of an odd prime `p`, and `i = 2k - 1`. An automorphism `σ` of `ℂ` carries abelian varieties
-with complex multiplication of type `Φ` to those of type `σΦ`, and up to this it translates them by a
-Hermitian line. By reciprocity, the arithmetic Artin map sends the ideal class of this line to the
-inverse of the half transfer `F_Φ(σ)` in the Galois group of the full Hilbert class field. Its
-restriction to `H` records the `p`-primary component of the ideal class. The formulas proved here are
-one of the inputs for identifying the cocycle of the extension `KSp_{4k-2}(ℤ; ℤ/q)` of
-`μ_q^{⊗ (2k-1)}` from its values on the classes of such varieties; the other inputs, which come from
-symplectic K-theory and the main theorem of complex multiplication, are not part of this file.
+In the work of Feng, Galatius and Venkatesh, `H` is the `p`-Hilbert class field of `E = ℚ(ζ_q)`, for
+a power `q` of an odd prime `p`, and `i = 2k - 1`. An automorphism `σ` of `ℂ` carries abelian
+varieties with complex multiplication of type `Φ` to those of type `σΦ`, and up to this it
+translates them by a Hermitian line. By reciprocity, the arithmetic Artin map sends the ideal class
+of this line to the inverse of the half transfer `F_Φ(σ)` in the Galois group of the full Hilbert
+class field. Its restriction to `H` records the `p`-primary component of the ideal class. The
+formulas proved here are one of the inputs for identifying the cocycle of the extension
+`KSp_{4k-2}(ℤ; ℤ/q)` of `μ_q^{⊗ (2k-1)}` from its values on the classes of such varieties; the other
+inputs, which come from symplectic K-theory and the main theorem of complex multiplication, are not
+part of this file.
 
 ## Main results
 
@@ -46,9 +47,10 @@ symplectic K-theory and the main theorem of complex multiplication, are not part
   `[F_Φ(σ)] ⊗ m = S_i(Φ) • [s] ⊗ m`, for `H / ℚ` normal.
 * `TauCeti.CMType.span_toAdd_halfTransfer_mkHom_eq_top_of_odd`: for odd `q` and `i`, the classes of
   the half transfers of two CM types which differ at the place of `ι` generate `H₁(G, C; M)`.
-* `TauCeti.CMType.eq_of_forall_map_cyclotomicPowerSum_smul_eq_map_halfTransfer`: for odd `q` and `i`,
-  two linear maps `f`, `f'` out of `H₁(G, C; M)` agree if the value of `f` at `[s] ⊗ S_i(Ψ) • m` is
-  the value of `f'` at `[F_Ψ(σ)] ⊗ m`, for two such CM types `Ψ` and every `σ` inducing `s`.
+* `TauCeti.CMType.eq_of_forall_map_cyclotomicPowerSum_smul_eq_map_halfTransfer`: for odd `q` and
+  `i`, two linear maps `f`, `f'` out of `H₁(G, C; M)` agree if the value of `f` at
+  `[s] ⊗ S_i(Ψ) • m` is the value of `f'` at `[F_Ψ(σ)] ⊗ m`, for two such CM types `Ψ` and every `σ`
+  inducing `s`.
 
 ## References
 
@@ -71,8 +73,8 @@ variable {E : Type*} {H : Type v} [Field E] [Field H] [Algebra ℚ E] [Algebra �
   (hM : ∀ (g : Gal(H/ℚ)) (m : M.V), M.ρ g m = (modularCyclotomicCharacter H
     (hζ.map_of_injective (algebraMap E H).injective).card_rootsOfUnity g : ZMod q) ^ i • m)
 
-/-- **The half transfer and cyclotomic power sums.** Let `H / ℚ` be normal, let `Gal(H/ℚ)` act on `M`
-through the `i`-th power of the cyclotomic character modulo `q`, and let `σ ∈ Aut(ℂ)` induce
+/-- **The half transfer and cyclotomic power sums.** Let `H / ℚ` be normal, let `Gal(H/ℚ)` act on
+`M` through the `i`-th power of the cyclotomic character modulo `q`, and let `σ ∈ Aut(ℂ)` induce
 `s ∈ Gal(H/ℚ)` through the embedding `ι`. In the homology relative to a subgroup containing the
 complex conjugation of `ι`, the class `[F_Φ(σ)] ⊗ m` of the half transfer is `[s] ⊗ m` times the sum
 of the `i`-th powers of the exponents of `Φ`, relative to the root of unity `ι ζ`. -/
@@ -100,13 +102,13 @@ theorem toAdd_halfTransfer_mkHom_apply_eq_cyclotomicPowerSum_smul [Fintype (Infi
     Φ.finsum_mem_eq_sum_embedding fun φ ↦ (hζ.embeddingExponent hξ φ : ZMod q) ^ i]
   simp [hM, hv, Finset.sum_smul]
 
-/-- **The half transfers generate relative homology.** Let `q` and `i` be odd and let `Gal(H/ℚ)`
-act on `M` through the `i`-th power of the cyclotomic character modulo `q`. Let `Φ'` be obtained from
+/-- **The half transfers generate relative homology.** Let `q` and `i` be odd and let `Gal(H/ℚ)` act
+on `M` through the `i`-th power of the cyclotomic character modulo `q`. Let `Φ'` be obtained from
 the CM type `Φ` of `E` by exchanging its choice in the conjugate pair of the restriction of `ι` to
 `E`. Then the classes `[F_Φ(σ)] ⊗ m` and `[F_Φ'(σ)] ⊗ m`, for all `σ ∈ Aut(ℂ)` and all `m`, span the
 homology of `Gal(H/ℚ)` relative to any subgroup containing the complex conjugation of `ι`. -/
-theorem span_toAdd_halfTransfer_mkHom_eq_top_of_odd [Finite (InfinitePlace E)] (hq : Odd q) (hi : Odd i)
-    {ι : H →+* ℂ} {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C) :
+theorem span_toAdd_halfTransfer_mkHom_eq_top_of_odd [Finite (InfinitePlace E)] (hq : Odd q)
+    (hi : Odd i) {ι : H →+* ℂ} {c : Gal(H/ℚ)} (hc : IsConj ι c) (hcC : c ∈ C) :
     Submodule.span (ZMod q) {x : RelativeBarH1 C M |
       ∃ Ψ ∈ ({Φ, Φ.flipPair (ι.comp (algebraMap E H))} : Set (CMType E)),
         ∃ (σ : RingAut ℂ) (m : M.V), (Ψ.halfTransfer
@@ -126,8 +128,8 @@ obtained from the CM type `Φ` of `E` by exchanging its choice in the conjugate 
 restriction of `ι` to `E`. Two linear maps `f`, `f'` out of the homology relative to a subgroup
 containing the complex conjugation of `ι` agree if, for both types `Ψ` among `Φ` and `Φ'` and every
 `σ ∈ Aut(ℂ)` inducing `s ∈ Gal(H/ℚ)` through `ι`, the value of `f` at `[s] ⊗ S m`, where `S` is the
-sum of the `i`-th powers of the exponents of `Ψ` relative to the root of unity `ι ζ`, is the value of
-`f'` at the class `[F_Ψ(σ)] ⊗ m` of the half transfer. -/
+sum of the `i`-th powers of the exponents of `Ψ` relative to the root of unity `ι ζ`, is the value
+of `f'` at the class `[F_Ψ(σ)] ⊗ m` of the half transfer. -/
 theorem eq_of_forall_map_cyclotomicPowerSum_smul_eq_map_halfTransfer [Fintype (InfinitePlace E)]
     (hq : Odd q) (hi : Odd i) {ι : H →+* ℂ} (hι : ι (algebraMap E H ζ) = ξ) {c : Gal(H/ℚ)}
     (hc : IsConj ι c) (hcC : c ∈ C) {T : Type*} [AddCommMonoid T] [Module (ZMod q) T]
