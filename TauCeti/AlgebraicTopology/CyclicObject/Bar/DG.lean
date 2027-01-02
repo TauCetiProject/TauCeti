@@ -54,8 +54,6 @@ for example if `A` is K-flat.
 
 ## Main results
 
-* `TauCeti.ιTensorObj_tensorPowSuccIso_hom_tensorPowShiftIso_inv`: the Koszul sign of the cyclic
-  operator.
 * `TauCeti.dgCyclicBar_obj_X`, `TauCeti.dgCyclicBar_obj_d`: the terms and the internal differential.
 * `TauCeti.dgCyclicBar_δ`, `TauCeti.dgCyclicBar_σ`, `TauCeti.dgCyclicBar_t`: the structure maps. In
   homological degree `q` they are the components in degree `-q` of those of
@@ -83,24 +81,6 @@ variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C]
   [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X Y Z]
   [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X Y Z]
   [∀ (W X Y Z : GradedObject ℤ C), GradedObject.HasTensor₄ObjExt W X Y Z]
-
-/-- **The Koszul sign of the cyclic operator.** The cyclic operator of the cyclic DG bar
-construction is the inverse of the cyclic shift `tensorPowShiftIso A n`. On the summand of
-`A^{⊗ n} ⊗ A` of bidegree `(p, q)`, it exchanges the two factors with the sign `(-1) ^ (p * q)`. -/
-@[reassoc]
-lemma ιTensorObj_tensorPowSuccIso_hom_tensorPowShiftIso_inv (A : CochainComplex C ℤ) (n : ℕ)
-    (p q j : ℤ) (h : p + q = j) :
-    HomologicalComplex.ιTensorObj (tensorPow A n) A p q j h ≫ (tensorPowSuccIso A n).hom.f j ≫
-        (tensorPowShiftIso A n).inv.f j =
-      (p * q).negOnePow • ((β_ ((tensorPow A n).X p) (A.X q)).hom ≫
-        HomologicalComplex.ιTensorObj A (tensorPow A n) q p j ((add_comm q p).trans h)) := by
-  have e : (tensorPowSuccIso A n).hom ≫ (tensorPowShiftIso A n).inv =
-      (β_ (tensorPow A n) A).hom := by
-    rw [tensorPowShiftIso_inv, Iso.hom_inv_id_assoc,
-      SymmetricCategory.braiding_swap_eq_inv_braiding]
-  rw [← HomologicalComplex.comp_f, e, braiding_eq_tensorBraiding]
-  simpa only [ComplexShape.σ_up_ℤ] using
-    HomologicalComplex.ιTensorObj_tensorBraiding_hom_f (tensorPow A n) A p q j h
 
 /-- **The cyclic DG bar construction** of a DG algebra `A`, a monoid object in cochain complexes:
 the cyclic object of chain complexes with `n`-simplices the tensor power `A^{⊗ (n + 1)}`, of which

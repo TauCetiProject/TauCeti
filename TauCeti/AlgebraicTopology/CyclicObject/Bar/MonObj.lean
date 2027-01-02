@@ -161,6 +161,9 @@ lemma map_δ_last :
         (CyclicCategory.fromSimplex.map (SimplexCategory.δ (Fin.last (n + 1)))).op =
       (tensorPowShiftIso A (n + 1)).inv ≫ (α_ A A (tensorPow A n)).inv ≫ μ ▷ tensorPow A n := by
   rw [← map_τ, ← map_δ_zero]
+  -- `(f ≫ g).op` is `g.op ≫ f.op` by definition. The lemmas `op_comp` and `Functor.map_comp` cannot
+  -- be used to rewrite, as `fromSimplex.obj ⦋n + 1⦌` is the source of `τ (n + 1)` only up to
+  -- unfolding.
   exact (congrArg (fun f ↦ (monObjCyclicBar A).map f.op)
     (CyclicCategory.δ_zero_comp_τ n).symm).trans ((monObjCyclicBar A).map_comp _ _)
 
@@ -208,8 +211,9 @@ variable {A B D : C} [MonObj A] [MonObj B] [MonObj D]
 factor. -/
 noncomputable def monObjCyclicBarMap (f : A ⟶ B) [IsMonHom f] :
     monObjCyclicBar A ⟶ monObjCyclicBar B :=
-  ConnesCyclicObject.homMk (fun a ↦ tensorPowMap f (a.unop.len + 1)) fun _ _ g ↦
-    (tensorPowMulFibers_naturality f (window g) (perm_flatMap_window g)).symm
+  ConnesCyclicObject.homMk (fun a ↦ tensorPowMap f (a.unop.len + 1)) fun _ _ g ↦ by
+    rw [monObjCyclicBar.map_toCyclic_map, monObjCyclicBar.map_toCyclic_map]
+    exact (tensorPowMulFibers_naturality f (window g) (perm_flatMap_window g)).symm
 
 @[simp]
 lemma monObjCyclicBarMap_app (f : A ⟶ B) [IsMonHom f] (a : CyclicCategoryᵒᵖ) :
@@ -217,13 +221,15 @@ lemma monObjCyclicBarMap_app (f : A ⟶ B) [IsMonHom f] (a : CyclicCategoryᵒ�
   (rfl)
 
 @[simp]
-lemma monObjCyclicBarMap_id : monObjCyclicBarMap (𝟙 A) = 𝟙 (monObjCyclicBar A) :=
-  NatTrans.ext (funext fun a ↦ tensorPowMap_id A (a.unop.len + 1))
+lemma monObjCyclicBarMap_id : monObjCyclicBarMap (𝟙 A) = 𝟙 (monObjCyclicBar A) := by
+  ext a
+  simp
 
 @[simp, reassoc]
 lemma monObjCyclicBarMap_comp (f : A ⟶ B) (g : B ⟶ D) [IsMonHom f] [IsMonHom g] :
-    monObjCyclicBarMap (f ≫ g) = monObjCyclicBarMap f ≫ monObjCyclicBarMap g :=
-  NatTrans.ext (funext fun a ↦ tensorPowMap_comp f g (a.unop.len + 1))
+    monObjCyclicBarMap (f ≫ g) = monObjCyclicBarMap f ≫ monObjCyclicBarMap g := by
+  ext a
+  simp
 
 variable (C) in
 /-- The cyclic bar construction, as a functor on the category of monoid objects. -/
@@ -242,8 +248,11 @@ section Comm
 constant cyclic object: it multiplies all factors. -/
 noncomputable def monObjCyclicBarAugmentation (A : C) [MonObj A] [IsCommMonObj A] :
     monObjCyclicBar A ⟶ (Functor.const _).obj A :=
-  ConnesCyclicObject.homMk (fun a ↦ tensorPowLift (𝟙 A) (a.unop.len + 1)) fun _ _ g ↦
-    (tensorPowMulFibers_tensorPowLift_id A (window g) (perm_flatMap_window g)).trans
+  ConnesCyclicObject.homMk (fun a ↦ tensorPowLift (𝟙 A) (a.unop.len + 1)) fun _ _ g ↦ by
+    rw [monObjCyclicBar.map_toCyclic_map, Functor.const_obj_map]
+    -- `Category.comp_id` cannot be used to rewrite, as the objects `toCyclic.obj a` and `a` have
+    -- the same length only up to unfolding.
+    exact (tensorPowMulFibers_tensorPowLift_id A (window g) (perm_flatMap_window g)).trans
       (Category.comp_id _).symm
 
 @[simp]

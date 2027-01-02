@@ -299,15 +299,6 @@ lemma tensorPowMulBlocks_congr {L : κ → List ι} {L' : κ' → List ι'} {N :
 
 variable {M} {M' : C} [MonObj M'] (f : M ⟶ M') [IsMonHom f]
 
-/-- Homomorphisms of monoid objects commute with the multiplication of the factors of an ordered
-tensor product. -/
-@[reassoc]
-lemma listTensorMul_naturality (l : List ι) :
-    listTensorMap (fun _ ↦ f) l ≫ listTensorMul M' l = listTensorMul M l ≫ f := by
-  rw [← listTensorConstIso_hom_tensorPowLift_id M' l rfl, listTensorConstIso_hom_naturality_assoc,
-    tensorPowMap_tensorPowLift, Category.comp_id, ← listTensorConstIso_hom_tensorPowLift_id M l rfl,
-    Category.assoc, tensorPowLift_comp, Category.id_comp]
-
 /-- Homomorphisms of monoid objects commute with the multiplication of blocks. -/
 @[reassoc]
 lemma listTensorMulBlocks_naturality (L : κ → List ι) (N : List κ) :
