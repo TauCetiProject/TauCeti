@@ -50,7 +50,9 @@ which follows from Aubin–Nitsche duality
 
 The damping is admissible for the natural choice `Λ_ℓ = (C c'_ℓ / h_ℓ)²` on quasi-uniform meshes:
 if `‖∑ yᵢ bᵢ‖_{L²} ≤ c'_ℓ ‖y‖`, the global inverse estimate gives the spectral bound
-`‖A_ℓ‖ ≤ (C c'_ℓ / h_ℓ)²` of the stiffness matrices, and then `Λ_ℓ (c_ℓ h_ℓ)² ≤ (C c_ℓ c'_ℓ)²`.
+`‖A_ℓ‖ ≤ (C c'_ℓ / h_ℓ)²` of the stiffness matrices, and then `Λ_ℓ (c_ℓ h_ℓ)² ≤ (C c_ℓ c'_ℓ)²`. This
+is bounded by a level-independent `κ` when the products `c_ℓ c'_ℓ` of the two stability constants
+are bounded, for instance for uniformly `L²`-stable bases.
 
 ## Main definitions
 
@@ -139,34 +141,30 @@ variable [NeZero d]
 
 /-- **The spectral bound of the stiffness matrices** (Brenner–Scott, Lemma 6.2.8). Let `d ≥ 1`.
 For all real `σ`, `τ` and every degree `k` there is `C ≥ 0` such that the following holds for every
-family of meshes `T`, shape regular with constant `σ` and quasi-uniform with constant `τ`, whose
-Lagrange spaces of degree `k` in `H¹₀(Ω)` are nested. At every level `ℓ` whose mesh `T ℓ` has open
-mesh domain `Ω`, if the basis of the space on `T ℓ` satisfies `‖∑ yᵢ bᵢ‖_{L²} ≤ c ‖y‖`, the
-stiffness matrix satisfies `‖A_ℓ‖ ≤ (C c / h_ℓ)²`, where `h_ℓ` is the mesh size.
+family of meshes `T` whose Lagrange spaces of degree `k` in `H¹₀(Ω)` are nested. At every level `ℓ`
+whose mesh `T ℓ` has open mesh domain `Ω`, shape constant `σ` (`h_K ≤ σ ρ_K` on every cell) and
+quasi-uniformity constant `τ` (`h_ℓ ≤ τ h_K` on every cell), if the basis of the space on `T ℓ`
+satisfies `‖∑ yᵢ bᵢ‖_{L²} ≤ c ‖y‖`, the stiffness matrix satisfies `‖A_ℓ‖ ≤ (C c / h_ℓ)²`, where
+`h_ℓ` is the mesh size.
 
 So `Λ_ℓ = (C c / h_ℓ)²` is an admissible damping `‖A_ℓ‖ ≤ Λ_ℓ` for Richardson's smoother. If the
 basis also satisfies `‖y‖ ≤ c₀ ‖∑ yᵢ bᵢ‖_{L²}`, the stability constant of the convergence theorems
 below, then `Λ_ℓ (c₀ h_ℓ)² ≤ (C c₀ c)²`, which is bounded independently of the level when the
 product `c₀ c` of the two stability constants is. -/
 theorem exists_l2_opNorm_lagrangeHierarchy_A_le (σ τ : ℝ) (k : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {T : ℕ → SimplicialMesh d}, IsShapeRegular T σ → IsQuasiUniform T τ →
-      ∀ {Ω : Opens (EuclideanSpace ℝ (Fin d))}
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {T : ℕ → SimplicialMesh d} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
         (hT : ∀ ℓ, (T ℓ).lagrangeSubmoduleW1p0 k Ω 2 ≤ (T (ℓ + 1)).lagrangeSubmoduleW1p0 k Ω 2)
         {size : ℕ → ℕ} (b : ∀ ℓ, Basis (Fin (size ℓ)) ℝ ((T ℓ).lagrangeSubmoduleW1p0 k Ω 2))
-        (Λ : ℕ → ℝ) {ℓ : ℕ}, (T ℓ).domainOpens = Ω → ∀ {c : ℝ},
+        (Λ : ℕ → ℝ) {ℓ : ℕ}, (T ℓ).domainOpens = Ω →
+        (∀ i, ((T ℓ).cell i).cellDiam ≤ σ * ((T ℓ).cell i).cellInball) →
+        (∀ i, (T ℓ).meshSize ≤ τ * Metric.diam ((T ℓ).cell i).closedInterior) → ∀ {c : ℝ},
         (∀ y, ‖W1p.value (((b ℓ).equivFun.symm y : W1p0 volume Ω 2) : W1p volume Ω 2)‖ ≤
           c * ‖WithLp.toLp 2 y‖) →
         ‖(lagrangeHierarchy hT b Λ).A ℓ‖ ≤ (C * c / (T ℓ).meshSize) ^ 2 := by
   obtain ⟨C, hC, hinv⟩ := exists_global_inverse_estimate (d := d) (p := 2) σ τ k
-  refine ⟨C, hC, fun {T} hσ hτ {Ω} hT {size} b Λ {ℓ} hΩ {c} hb ↦ ?_⟩
+  refine ⟨C, hC, fun {T Ω} hT {size} b Λ {ℓ} hΩ hσ hτ {c} hb ↦ ?_⟩
   subst hΩ
-  have hA : ((lagrangeHierarchy hT b Λ).A ℓ).PosSemidef := by
-    refine (LevelHierarchy.posDef_ofSubmodules_A hT b _ ⟨fun u v ↦ ?_⟩ fun v _ hv ↦ ?_).posSemidef
-    · simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
-        ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
-      exact dirichletFormH1L0_comm _ _
-    · rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
-      exact dirichletFormH1L0_self_pos hv
+  have hA := (isGalerkinLevel_lagrangeHierarchy hT b Λ ℓ).posDef_coarse.posSemidef
   rcases lt_or_ge c 0 with hc | hc
   · -- For `c < 0` the stability hypothesis forces every coordinate vector to vanish.
     refine ((hA.l2_opNorm_le_sq_iff_forall_energyNorm_le le_rfl).2 fun y ↦ ?_).trans
@@ -182,7 +180,9 @@ theorem exists_l2_opNorm_lagrangeHierarchy_A_le (σ τ : ℝ) (k : ℕ) :
     _ ≤ C * (T ℓ).meshSize⁻¹ *
           ‖W1p.value (((b ℓ).equivFun.symm y : W1p0 volume (T ℓ).domainOpens 2) :
             W1p volume (T ℓ).domainOpens 2)‖ :=
-        hinv T hσ hτ ℓ _ ((T ℓ).mem_lagrangeSubmoduleW1p0_iff.1 ((b ℓ).equivFun.symm y).property)
+        hinv (fun _ ↦ T ℓ) (isShapeRegular_const_iff.2 hσ)
+          (isQuasiUniform_iff.2 fun _ ↦ hτ) 0 _
+          ((T ℓ).mem_lagrangeSubmoduleW1p0_iff.1 ((b ℓ).equivFun.symm y).property)
     _ ≤ C * (T ℓ).meshSize⁻¹ * (c * ‖WithLp.toLp 2 y‖) := by gcongr; exact hb y
     _ = C * c / (T ℓ).meshSize * ‖WithLp.toLp 2 y‖ := by ring
 
