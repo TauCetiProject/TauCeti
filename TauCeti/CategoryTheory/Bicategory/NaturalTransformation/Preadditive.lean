@@ -106,7 +106,10 @@ instance instPreadditive : Preadditive (F ⟶ G) where
 
 /-- Evaluation at an object is additive. -/
 instance additive_evaluation {a : B} (x : F.obj a) : (evaluation G x).Additive where
-  map_add {_ _ m n} := congrArg (·.app x) (add_as_app_toNatTrans m n a)
+  map_add {_ _ m n} := by
+    rw [evaluation_map, add_as_app_toNatTrans, NatTrans.app_add, evaluation_map, evaluation_map]
+    -- defeq: the two sums are formed between `η_x` and `(evaluation G x).obj η`, which agree.
+    rfl
 
 /-- Precomposition with a strong transformation is additive. -/
 instance additive_precomp (θ : E ⟶ F) : (precomp G θ).Additive where

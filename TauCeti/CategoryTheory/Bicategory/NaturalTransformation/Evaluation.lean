@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
@@ -27,6 +28,7 @@ In the namespace `CategoryTheory.Pseudofunctor.StrongTrans`:
 * `evaluation G x`: the functor `η ↦ η_x` from strong transformations `F ⟶ G` to `G(a)`.
 * `evaluationCongr` and `evaluationMapIso`: evaluation at isomorphic objects, and at the image of an
   object under a `1`-morphism of `B`.
+* `jointlyFaithful_evaluation`: a modification is determined by its values.
 * `precomp_comp_evaluation`: evaluation after precomposition with a strong transformation.
 -/
 
@@ -100,6 +102,16 @@ variable (G) {a b : B}
 def evaluation (x : F.obj a) : (F ⟶ G) ⥤ G.obj a where
   obj η := (η.app a).toFunctor.obj x
   map m := (m.as.app a).toNatTrans.app x
+
+variable (F) in
+/-- The evaluations at all objects are jointly faithful: a modification is determined by its
+values. -/
+lemma jointlyFaithful_evaluation :
+    JointlyFaithful fun i : Σ a, F.obj a ↦ evaluation (F := F) G i.2 where
+  map_injective h := by
+    ext a x
+    simp only [evaluation_map] at h
+    exact h ⟨a, x⟩
 
 /-- Evaluations at isomorphic objects of `F(a)` are isomorphic: the component at `η` is the image of
 the isomorphism under `η`. -/

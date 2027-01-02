@@ -22,6 +22,10 @@ and a quasicoherent sheaf is the sheaf associated with its global sections. Rest
 open subscheme is also a left adjoint, so restriction to affine opens gives the result on
 arbitrary schemes, without Noetherian or separation assumptions.
 
+Pullback of modules along a morphism of schemes is left adjoint to direct image, so pullback of
+quasicoherent sheaves preserves small colimits too. Direct image does not preserve quasicoherence
+in general, so this pullback functor is not shown to be a left adjoint here.
+
 In particular direct sums of quasicoherent sheaves are quasicoherent, such as the direct sum of
 the homogeneous components of a graded quasicoherent algebra.
 
@@ -42,6 +46,11 @@ components.
   quasicoherent;
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.hasBinaryBiproducts`: quasicoherent sheaves have
   binary biproducts;
+* `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.hasColimitsOfShape` and
+  `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.preservesColimitsOfShape_toModules`: quasicoherent
+  sheaves have small colimits, and the inclusion into all modules preserves them;
+* `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.preservesColimitsOfShape_pullback`: pullback of
+  quasicoherent sheaves along a morphism of schemes preserves small colimits;
 * `AlgebraicGeometry.Scheme.Modules.isQuasicoherent_sigma`: a small coproduct of quasicoherent
   sheaves is quasicoherent;
 * `AlgebraicGeometry.Scheme.Modules.isQuasicoherent_free_tensorObj`: the tensor product of a free
@@ -143,6 +152,28 @@ instance QuasicoherentSheaf.hasBinaryBiproducts (X : Scheme.{u}) :
   have : HasBinaryCoproducts (QuasicoherentSheaf X) :=
     hasColimitsOfShape_of_closedUnderColimits _ _
   HasBinaryBiproducts.of_hasBinaryCoproducts
+
+/-- The category of quasi-coherent modules on a scheme has small colimits. -/
+instance QuasicoherentSheaf.hasColimitsOfShape (X : Scheme.{u}) :
+    HasColimitsOfShape J (QuasicoherentSheaf X) :=
+  have : HasColimitsOfShape J (_root_.SheafOfModules X.ringCatSheaf) :=
+    hasColimitsOfShape_of_essentiallySmall.{u} J _
+  hasColimitsOfShape_of_closedUnderColimits _ _
+
+/-- The inclusion of quasi-coherent modules into all modules preserves small colimits. -/
+instance QuasicoherentSheaf.preservesColimitsOfShape_toModules (X : Scheme.{u}) :
+    PreservesColimitsOfShape J (toModules X) :=
+  have : HasColimitsOfShape J (_root_.SheafOfModules X.ringCatSheaf) :=
+    hasColimitsOfShape_of_essentiallySmall.{u} J _
+  inferInstanceAs (PreservesColimitsOfShape J
+    (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).ι)
+
+/-- Pullback of quasi-coherent modules along a morphism of schemes preserves small colimits. -/
+instance QuasicoherentSheaf.preservesColimitsOfShape_pullback {X Y : Scheme.{u}} (f : X ⟶ Y) :
+    PreservesColimitsOfShape J (pullback f) :=
+  have : PreservesColimitsOfShape J (pullback f ⋙ toModules X) :=
+    preservesColimitsOfShape_of_natIso (pullbackCompιIso f).symm
+  preservesColimitsOfShape_of_reflects_of_preserves (pullback f) (toModules X)
 
 /-- The coproduct of a small family of quasicoherent sheaves on any scheme is quasicoherent. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_sigma {X : Scheme.{u}}

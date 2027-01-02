@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pullback.Colimit
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 public import TauCeti.AlgebraicGeometry.Stack.QCoh.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Colimits
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Preadditive
@@ -93,6 +93,7 @@ section Additive
 /-- The values of the zero morphism are zero. -/
 @[simp]
 lemma valueMap_zero (F G : QCoh X) (T : Scheme.{u}) : valueMap (0 : F ⟶ G) T = 0 :=
+  -- defeq: `valueMap` is the component of a modification, by definition.
   Pseudofunctor.StrongTrans.zero_as_app_toNatTrans _
 
 variable {F G : QCoh X} (φ ψ : F ⟶ G)
@@ -100,16 +101,19 @@ variable {F G : QCoh X} (φ ψ : F ⟶ G)
 /-- The values of a sum of morphisms are the sums of the values. -/
 @[simp]
 lemma valueMap_add : valueMap (φ + ψ) T = valueMap φ T + valueMap ψ T :=
+  -- defeq: `valueMap` is the component of a modification, by definition.
   Pseudofunctor.StrongTrans.add_as_app_toNatTrans φ ψ _
 
 /-- The values of the negative of a morphism are the negatives of the values. -/
 @[simp]
 lemma valueMap_neg : valueMap (-φ) T = -valueMap φ T :=
+  -- defeq: `valueMap` is the component of a modification, by definition.
   Pseudofunctor.StrongTrans.neg_as_app_toNatTrans φ _
 
 /-- The values of a difference of morphisms are the differences of the values. -/
 @[simp]
 lemma valueMap_sub : valueMap (φ - ψ) T = valueMap φ T - valueMap ψ T :=
+  -- defeq: `valueMap` is the component of a modification, by definition.
   Pseudofunctor.StrongTrans.sub_as_app_toNatTrans φ ψ _
 
 /-- Evaluation at an object of a stack is additive. -/
@@ -183,22 +187,30 @@ noncomputable def cokernelValueIso (x : X.toSchPseudofunctor.obj (.mk (op T))) :
 /-- The isomorphism `cokernelValueIso` identifies the value of the projection to the cokernel with
 the projection to the cokernel of the values. -/
 @[reassoc (attr := simp)]
-lemma valueMap_cokernelπ_app_comp_cokernelValueIso_hom
+lemma valueMap_cokernel_π_app_comp_cokernelValueIso_hom
     (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     (valueMap (cokernel.π φ) T).app x ≫ (cokernelValueIso φ x).hom =
       cokernel.π ((valueMap φ T).app x) :=
   PreservesCokernel.π_iso_hom (evaluation x) φ
+
+/-- The inverse of `cokernelValueIso` identifies the projection to the cokernel of the values with
+the value of the projection to the cokernel. -/
+@[reassoc (attr := simp)]
+lemma cokernel_π_comp_cokernelValueIso_inv (x : X.toSchPseudofunctor.obj (.mk (op T))) :
+    cokernel.π ((valueMap φ T).app x) ≫ (cokernelValueIso φ x).inv =
+      (valueMap (cokernel.π φ) T).app x := by
+  rw [Iso.comp_inv_eq, valueMap_cokernel_π_app_comp_cokernelValueIso_hom]
 
 /-- A morphism of quasi-coherent modules on a stack is an epimorphism if and only if its values
 are. -/
 theorem epi_iff_forall_epi_valueMap_app :
     Epi φ ↔ ∀ (T : Scheme.{u}) (x : X.toSchPseudofunctor.obj (.mk (op T))),
       Epi ((valueMap φ T).app x) := by
-  refine ⟨fun _ T x ↦ inferInstanceAs (Epi ((evaluation x).map φ)), fun h ↦ ⟨fun a b hab ↦
-    hom_ext fun T x ↦ ?_⟩⟩
-  have := h T x
-  rw [← cancel_epi ((valueMap φ T).app x)]
-  exact congrArg (fun m ↦ (valueMap m T).app x) hab
+  refine (Pseudofunctor.StrongTrans.epi_iff_forall_epi_app φ).trans
+    ⟨fun h T x ↦ ?_, fun h T x ↦ ?_⟩
+  -- defeq: `valueMap φ T` is the component of `φ` at `T`, by definition.
+  · exact h (.mk (op T)) x
+  · exact h T.as.unop x
 
 end Colimits
 
