@@ -41,10 +41,12 @@ model space `WithLp 2 (ℝ × E)` with a uniform Lipschitz constant is a Lipschi
   `W^{k+1,p}(Ω) →L[ℝ] W^{1,q}(Ω)` for `1/p - k/n ≤ 1/q ≤ 1/p`, `q < ∞`.
 * `TauCeti.Wkp.exists_w1pEmbeddingL_succ_mul_of_isLipschitzDomain`: the embedding
   `W^{k+1,p}(Ω) →L[ℝ] W^{1,(k+1)p}(Ω)` for `n ≤ (k + 1) p`, `1 ≤ p ≤ ∞`.
-* `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`: for the same
-  exponents, the value and the weak gradient of `u ∈ W^{k+1,p}(Ω)` lie in `L^q(Ω)`.
-* `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain`: the
-  case `q = (k + 1) p`, `n ≤ (k + 1) p`, for instance `W^{2,p}(Ω) → W^{1,2p}(Ω)` for `n ≤ 2 p`.
+* `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`: for
+  `1/p - k/n ≤ 1/q ≤ 1/p`, `q < ∞`, the value and the weak gradient of `u ∈ W^{k+1,p}(Ω)` lie in
+  `L^q(Ω)`.
+* `TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain`: for
+  `n ≤ (k + 1) p`, `1 ≤ p ≤ ∞`, the value and the weak gradient of `u ∈ W^{k+1,p}(Ω)` lie in
+  `L^{(k+1)p}(Ω)`, for instance those of `u ∈ W^{2,p}(Ω)` in `L^{2p}(Ω)` for `n ≤ 2 p`.
 * `TauCeti.Wkp.exists_lpEmbeddingL_of_isLipschitzDomain`: the embedding
   `W^{k,p}(Ω) →L[ℝ] L^q(Ω)` for `1/q + k/n = 1/p`, `q < ∞`.
 * `TauCeti.Wkp.exists_eLpNorm_value_le_of_isLipschitzDomain`: the estimate
