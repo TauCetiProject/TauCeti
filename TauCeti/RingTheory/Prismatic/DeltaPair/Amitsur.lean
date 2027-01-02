@@ -22,7 +22,7 @@ constant cosimplicial ring `R`. This is the cosimplicial `δ`-pair
 `TauCeti.DeltaPairCat.completedAmitsur`. It is augmented by the `δ`-pair `(A, R)`, and its terms
 are bounded exactly when `R` has bounded `p^∞`-torsion.
 
-The main example is `TauCeti.DeltaPairCat.wittVectorAmitsur`, with terms
+The main example is `TauCeti.DeltaPairCat.wittVectorCompletedAmitsur`, with terms
 `W(k)⟦z₀, …, zₙ⟧ → 𝒪 / ϖᵐ`, `zᵢ ↦ ϖ`, for a perfect ring `k` of characteristic `p` and a
 `W(k)`-algebra `𝒪` with an element `ϖ`, for instance the ring of integers of a totally ramified
 extension of `W(k)[1/p]` with a uniformizer `ϖ`.
@@ -32,13 +32,13 @@ extension of `W(k)[1/p]` with a uniformizer `ϖ`.
 * `TauCeti.DeltaPairCat.completedAmitsur`: the cosimplicial `δ`-pair `[n] ↦ (A⟦z₀, …, zₙ⟧, R)`.
 * `TauCeti.DeltaPairCat.augmentedCompletedAmitsur`: its augmentation by `(A, R)`.
 * `TauCeti.DeltaPairCat.completedAmitsurMap`: its functoriality in `R`.
-* `TauCeti.DeltaPairCat.wittVectorAmitsur`: the case `A = W(k)` and `R = 𝒪 / ϖᵐ`.
+* `TauCeti.DeltaPairCat.wittVectorCompletedAmitsur`: the case `A = W(k)` and `R = 𝒪 / ϖᵐ`.
 
 ## Main results
 
 * `TauCeti.DeltaPairCat.isBounded_completedAmitsur_iff`: boundedness of the terms.
-* `TauCeti.DeltaPairCat.isBounded_wittVectorAmitsur`: if `ϖ` divides `p` in `𝒪`, then the terms
-  for `𝒪 / ϖᵐ` are bounded.
+* `TauCeti.DeltaPairCat.isBounded_wittVectorCompletedAmitsur`: if `ϖ` divides `p` in `𝒪`, then the
+  terms for `𝒪 / ϖᵐ` are bounded.
 
 ## References
 
@@ -135,14 +135,14 @@ variable (p) (k : Type u) [CommRing k] [CharP k p] [PerfectRing k p] {𝒪 : Typ
 /-- **The completed Amitsur complex over the Witt vectors**: the cosimplicial `δ`-pair
 `[n] ↦ (W(k)⟦z₀, …, zₙ⟧ → 𝒪 / ϖᵐ)` with `δ(zᵢ) = 0` and `zᵢ ↦ ϖ`, for a perfect ring `k` of
 characteristic `p`, a ring map `W(k) → 𝒪` and `ϖ ∈ 𝒪`. -/
-noncomputable abbrev wittVectorAmitsur : CosimplicialObject (DeltaPairCat.{u} p) :=
+noncomputable abbrev wittVectorCompletedAmitsur : CosimplicialObject (DeltaPairCat.{u} p) :=
   completedAmitsur WittVector.isRegular_natCast ((Ideal.Quotient.mk (Ideal.span {ϖ} ^ m)).comp φ)
     ((Ideal.span {ϖ}).map (Ideal.Quotient.mk _))
     (Ideal.mem_map_of_mem _ (Ideal.mem_span_singleton_self ϖ))
 
 /-- If `ϖ` divides `p` in `𝒪`, then the `δ`-pairs `W(k)⟦z₀, …, zₙ⟧ → 𝒪 / ϖᵐ` are bounded. -/
-theorem isBounded_wittVectorAmitsur (h : ϖ ∣ (p : 𝒪)) (n : SimplexCategory) :
-    isBounded p ((wittVectorAmitsur p k φ ϖ m).obj n) := by
+theorem isBounded_wittVectorCompletedAmitsur (h : ϖ ∣ (p : 𝒪)) (n : SimplexCategory) :
+    isBounded p ((wittVectorCompletedAmitsur p k φ ϖ m).obj n) := by
   refine (isBounded_completedAmitsur_iff _ _ _ _ n).mpr
     (.of_forall_pow_smul_eq_zero (n := m) fun y ↦ ?_)
   have hpm : (p : 𝒪) ^ m ∈ Ideal.span {ϖ} ^ m :=

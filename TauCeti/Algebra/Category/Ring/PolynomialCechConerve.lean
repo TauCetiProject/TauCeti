@@ -86,8 +86,9 @@ noncomputable def cechConervePolynomialIso :
     (Arrow.mk (ofHom (Polynomial.C : A →+* Polynomial A))).cechConerve ≅
       mvPolynomialCosimplicial A :=
   NatIso.ofComponents (fun n ↦ widePushoutPolynomialIso A n.len) fun {m n} g ↦ by
-    -- both sides are maps out of a wide pushout, and the transition map is a `WidePushout.desc`
-    change WidePushout.desc _ _ _ ≫ WidePushout.desc _ _ _ = WidePushout.desc _ _ _ ≫ ofHom _
+    -- Both sides are maps out of a wide pushout. Unfolding `Arrow.cechConerve`, instead of using
+    -- `Arrow.cechConerve_map`, also exposes the wide pushouts in the types of the composites.
+    dsimp only [Arrow.cechConerve, widePushoutPolynomialIso]
     refine WidePushout.hom_ext _ _ _ (fun i ↦ ?_) ?_
     · rw [WidePushout.ι_desc_assoc, WidePushout.ι_desc_assoc, WidePushout.ι_desc]
       exact CommRingCat.hom_ext (Polynomial.ringHom_ext (by simp) (by simp))
@@ -101,8 +102,8 @@ of `A[z]` into `A[z₀, …, zₙ]` by `z ↦ zᵢ`. -/
 theorem ι_cechConervePolynomialIso_hom_app (n : SimplexCategory) (i : Fin (n.len + 1)) :
     WidePushout.ι (fun _ ↦ ofHom (Polynomial.C : A →+* Polynomial A)) i ≫
         (cechConervePolynomialIso A).hom.app n =
-      ofHom (Polynomial.eval₂RingHom MvPolynomial.C (MvPolynomial.X i)) :=
-  WidePushout.ι_desc _ _ _ (C_comp_eval₂RingHom A n.len) i
+      ofHom (Polynomial.eval₂RingHom MvPolynomial.C (MvPolynomial.X i)) := by
+  simp [cechConervePolynomialIso, Arrow.cechConerve, widePushoutPolynomialIso]
 
 /-- The identification of the Čech conerve of `A → A[z]` with `A[z₀, …, zₙ]` is the identity on
 constants. -/
@@ -110,7 +111,7 @@ constants. -/
 theorem head_cechConervePolynomialIso_hom_app (n : SimplexCategory) :
     WidePushout.head (fun _ : Fin (n.len + 1) ↦ ofHom (Polynomial.C : A →+* Polynomial A)) ≫
         (cechConervePolynomialIso A).hom.app n =
-      ofHom MvPolynomial.C :=
-  WidePushout.head_desc _ _ _ (C_comp_eval₂RingHom A n.len)
+      ofHom MvPolynomial.C := by
+  simp [cechConervePolynomialIso, Arrow.cechConerve, widePushoutPolynomialIso]
 
 end TauCeti.CommRingCat
