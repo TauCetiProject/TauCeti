@@ -34,7 +34,8 @@ every affine chart of a fan contains the dense torus.
   and the condition that it fills the ambient real vector space. A complete fan has a cone spanning
   the ambient space, `TauCeti.Toric.Fan.IsComplete.exists_mem_cones_span_eq_top`.
 * `TauCeti.Toric.Fan.ofCone`: the faces of a single toric cone form a fan, whose support is that
-  cone. This is the fan of an affine toric variety.
+  cone. This is the fan of an affine toric variety. Its cones, ordered by inclusion, are the face
+  lattice of the cone, `TauCeti.Toric.Fan.conesOfConeOrderIso`.
 * `TauCeti.Toric.Fan.ofCones`: the faces of finitely many toric cones, any two of which meet in a
   face of each, form a fan, whose support is the union of those cones.
 * `TauCeti.Toric.Fan.subfan`: a subset of the cones of a fan which is closed under faces is a fan,
@@ -221,6 +222,25 @@ def ofCone (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) : Fan i where
 @[simp]
 theorem mem_ofCone_cones (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
     τ ∈ (ofCone hi hσ).cones ↔ τ.IsFaceOf σ := Iff.rfl
+
+/-- The cones of the fan of a cone, ordered by inclusion, are its face lattice. -/
+def conesOfConeOrderIso (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
+    (ofCone hi hσ).cones ≃o σ.Face where
+  toFun τ := ⟨τ, (mem_ofCone_cones hi hσ).1 τ.property⟩
+  invFun F := ⟨F.toPointedCone, (mem_ofCone_cones hi hσ).2 F.isFaceOf⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' := Iff.rfl
+
+@[simp]
+theorem toPointedCone_conesOfConeOrderIso (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
+    (τ : (ofCone hi hσ).cones) :
+    (conesOfConeOrderIso hi hσ τ).toPointedCone = (τ : PointedCone ℝ V) := (rfl)
+
+@[simp]
+theorem coe_conesOfConeOrderIso_symm (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
+    (F : σ.Face) : ((conesOfConeOrderIso hi hσ).symm F : PointedCone ℝ V) = F.toPointedCone :=
+  (rfl)
 
 /-- The fan of a single toric cone is nonempty, as it contains the cone itself. -/
 instance nonempty_cones_ofCone (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :

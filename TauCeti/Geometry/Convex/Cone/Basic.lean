@@ -41,8 +41,12 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `ConvexCone.Salient.convex_sdiff_singleton_zero`: a salient cone stays convex when the origin
   is removed.
 * `PointedCone.map_comap_eq_of_le_range`: mapping a preimage recovers a cone in the range.
+* `PointedCone.comap_eq_iff_of_injective`: for an injective map, a cone in the range and a cone in
+  the source correspond under preimage exactly when they correspond under image;
+  `PointedCone.comap_span_subtype_eq_iff` is the case of the inclusion of the span of a cone.
 * `PointedCone.map_le_map_iff_of_injective`: injective maps reflect cone inclusions.
 * `PointedCone.map_comap_span_subtype`: inclusion of the span recovers the original cone.
+* `PointedCone.mem_hull_singleton_one`: the cone hull of `1` consists of the nonnegative scalars.
 * `PointedCone.salient_hull_singleton`: the cone hull of a single vector is salient.
 * `PointedCone.mem_hull_of_convex`: the cone hull of a convex set containing `0` consists of the
   positive multiples of its points; `PointedCone.mem_hull_image_sub_of_convex` is the form based at
@@ -149,6 +153,17 @@ theorem map_comap_eq_of_le_range {C : PointedCone R W} (h : (C : Set W) ⊆ Line
   -- which has the same range as a set.
   exact Submodule.map_comap_eq_of_le (f := f.restrictScalars (Nonneg R)) (p := C) h
 
+/-- Along an injective linear map, a cone contained in the range has preimage `D` exactly when it is
+the image of `D`. -/
+theorem comap_eq_iff_of_injective (hf : Function.Injective f) {C : PointedCone R W}
+    (h : (C : Set W) ⊆ LinearMap.range f) {D : PointedCone R V} :
+    C.comap f = D ↔ C = D.map f := by
+  constructor
+  · rintro rfl
+    exact (map_comap_eq_of_le_range h).symm
+  · rintro rfl
+    exact SetLike.ext fun x ↦ mem_comap.trans (mem_map.trans hf.mem_set_image)
+
 /-- An injective linear map preserves and reflects inclusion of pointed cones. -/
 theorem map_le_map_iff_of_injective (hf : Function.Injective f) {C D : PointedCone R V} :
     C.map f ≤ D.map f ↔ C ≤ D := by
@@ -162,7 +177,27 @@ theorem map_comap_span_subtype (C : PointedCone R V) :
       (Submodule.span R (C : Set V)).subtype = C :=
   map_comap_eq_of_le_range fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, rfl⟩
 
+/-- A subcone of `C`, regarded in the span of `C`, is determined by its image in the ambient
+space. -/
+theorem comap_span_subtype_eq_iff {C D : PointedCone R V} (h : D ≤ C)
+    {F : PointedCone R (Submodule.span R (C : Set V))} :
+    D.comap (Submodule.span R (C : Set V)).subtype = F ↔
+      D = F.map (Submodule.span R (C : Set V)).subtype :=
+  comap_eq_iff_of_injective (Submodule.injective_subtype _) fun x hx ↦
+    ⟨⟨x, Submodule.subset_span (h hx)⟩, rfl⟩
+
 end Map
+
+section HullOne
+
+variable {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
+
+/-- The cone hull of `1` in the scalars consists of the nonnegative scalars. -/
+@[simp]
+theorem mem_hull_singleton_one {x : R} : x ∈ hull R {(1 : R)} ↔ 0 ≤ x := by
+  simp [mem_hull_singleton]
+
+end HullOne
 
 section HullSalient
 

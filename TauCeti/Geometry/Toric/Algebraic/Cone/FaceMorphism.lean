@@ -105,6 +105,28 @@ theorem comp (hg : IsFaceMorphism hj k τ υ g) (hf : IsFaceMorphism hi j σ τ 
     rw [AddMonoidHom.range_comp, hf.range_eq, hg.map_coneSublattice hk _,
       PointedCone.map_map, hi.extend_comp]
 
+/-- Face morphisms cancel on the left: a map `f` from `σ` into `τ` is a face morphism as soon as its
+composite with `g` is one, for any `g` which carries `τ` into `υ` and has injective real extension.
+The map `g` itself need not be a face morphism. -/
+theorem of_comp (h : IsFaceMorphism hi k σ υ (g.comp f))
+    (hg : Function.Injective (hj.extend k g)) (hgle : τ.map (hj.extend k g) ≤ υ)
+    (hle : σ.map (hi.extend j f) ≤ τ) : IsFaceMorphism hi j σ τ f := by
+  have hmap : (σ.map (hi.extend j f)).map (hj.extend k g) = σ.map (hi.extend k (g.comp f)) := by
+    rw [PointedCone.map_map, hi.extend_comp]
+  have hg' : Function.Injective g := fun m n hmn ↦ hj.injective <| hg <| by
+    rw [hj.extend_apply, hj.extend_apply, hmn]
+  refine ⟨.of_comp (f := g) h.injective, .of_map_injective hg ?_, ?_⟩
+  · rw [hmap]
+    exact ⟨hmap ▸ Submodule.map_mono hle, fun hx hy ↦
+      h.isFaceOf.mem_of_smul_add_mem (hgle hx) (hgle hy)⟩
+  · -- Both subgroups are preimages under `g` of the lattice of the image of `σ` in the last space.
+    rw [← AddSubgroup.comap_map_eq_self_of_injective hg' f.range, ← AddMonoidHom.range_comp,
+      h.range_eq, ← hmap]
+    ext n
+    rw [AddSubgroup.mem_comap, mem_coneSublattice, mem_coneSublattice, PointedCone.coe_map,
+      ← Submodule.map_span, ← hj.extend_apply k g]
+    exact hg.mem_set_image
+
 /-- Two parametrizations of the same face differ by a unique lattice isomorphism carrying
 one source cone onto the other. In particular it is an automorphism for equal sources. -/
 theorem existsUnique_addEquiv_of_map_eq {f' : N →+ N''}
