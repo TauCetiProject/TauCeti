@@ -51,6 +51,17 @@ Both use `LinearMap.toLinearPolynomial` and its coefficient and range lemmas.
 
 ## Main results
 
+* `TauCeti.LaurentOn.residue_logLaurentDerivative`: the residue of `d(f + a L)` is `a`.
+* `TauCeti.LaurentOn.logLaurentDerivative_eq_zero_iff`: without additive torsion, only
+  constants have zero differential.
+* `TauCeti.LaurentOn.mem_range_logToPolynomial_iff`: without additive torsion, the image of
+  the pair embedding consists exactly of the polynomials with analytic differential.
+* `TauCeti.LaurentOn.logLaurentDerivative_surjective`: on an open annulus in characteristic
+  zero, every analytic differential has a primitive of the form `f + a L`.
+* `TauCeti.LaurentOn.logLaurentDerivative_logPullback`: the chain rule extends to pairs when
+  the chosen logarithm has differential equal to the pullback of `dt / t`.
+* `TauCeti.LaurentOn.logLaurentDerivative_rescale`, `TauCeti.LaurentOn.logLaurentDerivative_invert`:
+  the chain rules for `t ↦ c t` and `t ↦ t⁻¹`.
 * `TauCeti.LaurentOn.derivativeAdjoinLog_map_restrict`,
   `TauCeti.LaurentOn.derivativeAdjoinLog_map_map`: compatibility with restriction and with
   extension of coefficients.

@@ -41,14 +41,10 @@ computes the cup product of the de Rham classes of two forms from their local pr
 
 ## Main definitions
 
-* `TauCeti.LaurentOn.logLaurentDerivative`: the differential `(f, a) ↦ f' + a t⁻¹`.
 * `TauCeti.LaurentOn.logIndex`: the alternating local index, as a bilinear form.
 
 ## Main results
 
-* `TauCeti.LaurentOn.residue_logLaurentDerivative`: `Res(dF)` is the logarithmic coefficient.
-* `TauCeti.LaurentOn.logLaurentDerivative_eq_zero_iff`: without additive torsion the kernel of the
-  differential is the constants.
 * `TauCeti.LaurentOn.logIndex_mk_zero_left`, `TauCeti.LaurentOn.logIndex_mk_zero_right`: the
   index of an analytic function `f` against `G` is `Res(f dG)`, and that of `F` against `g` is
   `-Res(g dF)`.
@@ -60,10 +56,9 @@ computes the cup product of the de Rham classes of two forms from their local pr
 * `TauCeti.LaurentOn.map_logIndex`, `TauCeti.LaurentOn.logIndex_restrict`: compatibility with
   extension of coefficients and restriction.
 * `TauCeti.LaurentOn.logIndex_monomial_monomial`: the index of two monomials.
-* `TauCeti.LaurentOn.logLaurentDerivative_rescale`, `TauCeti.LaurentOn.logIndex_rescale`: the
-  chain rule for `t ↦ c t` and invariance of the index under it.
-* `TauCeti.LaurentOn.logLaurentDerivative_invert`, `TauCeti.LaurentOn.logIndex_invert`: the chain
-  rule for `t ↦ t⁻¹`, and the sign change of the index with the orientation.
+* `TauCeti.LaurentOn.logIndex_rescale`: invariance of the index under `t ↦ c t`.
+* `TauCeti.LaurentOn.logIndex_invert_add_const`, `TauCeti.LaurentOn.logIndex_invert`: the index
+  changes sign under `t ↦ t⁻¹`, even when the logarithm is shifted by a constant.
 * `TauCeti.LaurentOn.logIndex_logPullback`: on open annuli in characteristic zero a substitution
   satisfying the chain rule scales the index by the logarithmic coefficient of the chosen
   pullback of `L`, whose differential must be the pullback of `dt / t`.
@@ -234,9 +229,9 @@ theorem logIndex_restrict (h : J ⊆ I) (f g : LaurentOn R I) (a b : R) :
 
 variable {φ : LaurentOn R I →ₐ[R] LaurentOn R J} {Λ : LaurentOn R J × R} {D : LaurentOn R J}
 
-/-- When the differential of the chosen logarithm is the pullback of `dt / t`, the
-double index transforms by the same factor as residues, including the sign of the
-orientation. This version also applies to closed annuli. -/
+/-- Suppose the substitution `φ` satisfies the chain rule `(φ f)' = φ(f') D` and the chosen
+logarithm has differential equal to the pullback of `dt / t`. If pullback multiplies residues
+by `c`, it also multiplies the double index by `c`. This applies even to closed annuli. -/
 theorem logIndex_logPullback_of_residue
     (hφ : ∀ f, derivative R J (φ f) = φ (derivative R I f) * D)
     (hΛ : logLaurentDerivative R J Λ = φ (monomial (-1) 1) * D)
@@ -259,8 +254,7 @@ theorem logIndex_logPullback_of_residue
 
 variable (h : ∀ ρ ∈ J, 0 < ρ → ρ⁻¹ ∈ I)
 
-/-- In the inverse coordinate the logarithm can be any `δ - L`. The constant contributes
-opposite terms to the two slots of the index. -/
+/-- Inversion `t ↦ t⁻¹` with `L ↦ δ - L` negates the local index for every constant `δ`. -/
 @[simp]
 theorem logIndex_invert_add_const (δ : R) (f g : LaurentOn R I) (a b : R) :
     logIndex R J (invert h f + algebraMap R _ a * algebraMap R _ δ, -a)
@@ -321,9 +315,10 @@ theorem logIndex_rescale (f g : LaurentOn K I) (a b : K) :
 variable {ψ : LaurentOn K I →ₐ[K] LaurentOn K J} {L : LaurentOn K J × K} {d : LaurentOn K J}
 variable [CharZero K]
 
-/-- **Transport of the double index** over a characteristic-zero field with open
-source radii `I`. The chosen logarithm must have differential equal to the pullback
-of `dt / t`. Its logarithmic coefficient is the multiplier of the index. -/
+/-- **Transport of the double index** over a characteristic-zero field with open source
+radii `I`. Suppose `ψ` satisfies the chain rule `(ψ f)' = ψ(f') d` and the chosen logarithm
+`L` has differential equal to the pullback of `dt / t`. Then pullback multiplies the index
+by the logarithmic coefficient of `L`. -/
 theorem logIndex_logPullback (hI : IsOpen I)
     (hψ : ∀ f, derivative K J (ψ f) = ψ (derivative K I f) * d)
     (hL : logLaurentDerivative K J L = ψ (monomial (-1) 1) * d) (F G : LaurentOn K I × K) :
