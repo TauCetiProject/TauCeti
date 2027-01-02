@@ -246,8 +246,9 @@ theorem harishChandraResIndAdjunction_homEquiv_symm_apply {N : Rep.{max w u v} k
 
 /-- Under `Rep.harishChandraResIndAdjunction`, a morphism `f : N ⟶ R^G_{L⊂P}(M)` corresponds to the
 restriction to `N^{ker π}` of its composite with the retraction `Representation.IndV.retract` onto
-the summand of the trivial coset. It is not a `simp` lemma, since `simp` rewrites its left-hand side
-by `Rep.harishChandraResIndAdjunction_homEquiv_symm_apply`. -/
+the summand of the trivial coset. Tagged `@[simp↓]` rather than `@[simp]`, so that it applies before
+`simp` rewrites its left-hand side by `Rep.harishChandraResIndAdjunction_homEquiv_symm_apply`. -/
+@[simp↓]
 theorem harishChandraResIndAdjunction_homEquiv_symm_apply_hom_apply {N : Rep.{max w u v} k G}
     {M : Rep.{max w u v} k L} (f : N ⟶ (harishChandraInd k P π).obj M)
     (v : Representation.invariants ((res P.subtype N).ρ.comp π.ker.subtype)) :

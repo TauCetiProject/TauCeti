@@ -113,7 +113,7 @@ theorem comp_toIntermediate (H : h.IsSubquotientComp f g) : g.comp H.toIntermedi
   exact (H.apply_mk (Subgroup.inclusion H.le p) p.property _).symm
 
 /-- The restriction `P →* S` of `f` is the composite of `f` with the identity of `S`. -/
-theorem toIntermediate_isSubquotientComp (H : h.IsSubquotientComp f g) :
+theorem isSubquotientComp_toIntermediate (H : h.IsSubquotientComp f g) :
     H.toIntermediate.IsSubquotientComp f (MonoidHom.id S) where
   eq_map_comap := H.eq_map_comap
   apply_mk _ _ _ := Subtype.ext (H.coe_toIntermediate_apply _)

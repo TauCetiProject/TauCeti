@@ -208,7 +208,9 @@ theorem coe_indToCoind_apply_one {k : Type u} {G : Type v} [CommRing k] [Group G
 
 /-- Under the finite-index adjunction `Rep.resIndAdjunction`, a morphism `f : B ⟶ Ind_S^G(A)`
 corresponds to its composite with the retraction `Representation.IndV.retract` onto the summand of
-the trivial coset. -/
+the trivial coset. Tagged `@[simp↓]` rather than `@[simp]`, since `simp` rewrites the objects in the
+implicit arguments of the left-hand side before a `@[simp]` lemma could apply. -/
+@[simp↓]
 theorem resIndAdjunction_homEquiv_symm_apply_hom_apply {k : Type u} {G : Type v} [CommRing k]
     [Group G] {S : Subgroup G} [DecidableRel (QuotientGroup.rightRel S)] [S.FiniteIndex]
     {A : Rep.{max w u v} k S} {B : Rep.{max w u v} k G} (f : B ⟶ ind S.subtype A) (b : B) :
