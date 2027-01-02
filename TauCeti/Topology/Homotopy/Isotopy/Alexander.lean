@@ -21,6 +21,11 @@ identity relative to the boundary. Its identity extension has an isotopy support
 of radius `t` at time `t`. This is the disc step in the Alexander method for classifying
 homeomorphisms of surfaces after fixing a system of cutting curves.
 
+`TauCeti.AmbientIsotopy.exists_closedBall_finalHomeomorph_eq` uses this shrinking support to
+change the endpoint of a ball isotopy to a homeomorphism with the same final boundary values.
+At each time `t`, it first applies Alexander's isotopy of the discrepancy between the endpoints,
+then the given isotopy. Thus it preserves the given motion on points of norm at least `t`.
+
 ## References
 
 * B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 2.2.1, Lemma 2.1
@@ -211,3 +216,30 @@ theorem alexanderIsotopyClosedBall_apply_of_norm_eq_one
   f.alexanderIsotopyClosedBall_apply_of_le_norm hf t x (t.property.2.trans_eq hx.symm)
 
 end Homeomorph
+
+namespace TauCeti.AmbientIsotopy
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Change the endpoint of a closed unit ball isotopy to a homeomorphism with the same final
+values on the unit sphere. At time `t` the new isotopy agrees with the given one on `t ≤ ‖x‖`. -/
+theorem exists_closedBall_finalHomeomorph_eq
+    (C : AmbientIsotopy (closedBall (0 : E) 1))
+    (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
+    (hf : ∀ x : closedBall (0 : E) 1, ‖(x : E)‖ = 1 → f x = C.finalHomeomorph x) :
+    ∃ Ψ : AmbientIsotopy (closedBall (0 : E) 1), Ψ.finalHomeomorph = f ∧
+      ∀ (t : I) (x : closedBall (0 : E) 1), (t : ℝ) ≤ ‖(x : E)‖ →
+        Ψ.toContinuousMap (t, x) = C.toContinuousMap (t, x) := by
+  let g := f.trans C.finalHomeomorph.symm
+  have hg (x : closedBall (0 : E) 1) (hx : ‖(x : E)‖ = 1) : g x = x := by
+    simp only [g, Homeomorph.trans_apply, hf x hx, Homeomorph.symm_apply_apply]
+  let A := g.alexanderIsotopyClosedBall hg
+  have hA : A.finalHomeomorph = g := Homeomorph.ext fun x ↦
+    (A.finalHomeomorph_apply x).trans (g.alexanderIsotopyClosedBall_final hg x)
+  refine ⟨A.trans C, ?_, fun t x hx ↦ ?_⟩
+  · rw [finalHomeomorph_trans, hA]
+    exact Homeomorph.ext fun x ↦ by
+      simp only [g, Homeomorph.trans_apply, Homeomorph.apply_symm_apply]
+  · simp only [trans_apply, A, g.alexanderIsotopyClosedBall_apply_of_le_norm hg t x hx]
+
+end TauCeti.AmbientIsotopy
