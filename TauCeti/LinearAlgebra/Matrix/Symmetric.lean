@@ -110,7 +110,9 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 * `Matrix.IsSymm.mul_sum_sq_le`: with nonpositive off-diagonal entries and constant row sums `d`
   on a block `O`, `d ∑_{i ∈ O} sᵢ² ≤ ∑_{i, i' ∈ O} sᵢ A i i' sᵢ'`.
 * `Matrix.IsSymm.sum_sum_mul_sub_sq_mul_mul`: for symmetric `M`,
-  `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y = 2 ((a a ψ)ᵀ M ψ - (a ψ)ᵀ M (a ψ))`.
+  `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y = 2 ((a a ψ)ᵀ M ψ - (a ψ)ᵀ M (a ψ))`; for `M ψ = θ ψ` the first
+  term is `θ` times the squared norm of `a ψ`
+  (`Matrix.IsSymm.sum_sum_mul_sub_sq_mul_mul_of_mulVec_eq_smul`).
 * `Matrix.IsSymm.exists_eq_smul`: a symmetric matrix with entries divisible by `c` is `c • F` for a
   symmetric `F`.
 * `Matrix.IsSymm.exists_eq_smul_add_transpose`: a symmetric matrix with entries divisible by `c`
@@ -398,6 +400,17 @@ theorem IsSymm.sum_sum_mul_sub_sq_mul_mul {n R : Type*} [Fintype n] [CommRing R]
   rw [hexp, h, h₁, h₂]
   ring
 
+/-- **The form of a symmetric matrix at a product with an eigenvector.** If `M ψ = θ ψ` for a
+symmetric matrix `M` over a commutative ring, then `∑_{x,y} M_xy (a_x - a_y)² ψ_x ψ_y` is twice the
+difference between `θ` times the squared norm of the entrywise product `a ψ` and the form of `M` at
+`a ψ`. -/
+theorem IsSymm.sum_sum_mul_sub_sq_mul_mul_of_mulVec_eq_smul {n R : Type*} [Fintype n] [CommRing R]
+    {M : Matrix n n R} (hM : M.IsSymm) {ψ : n → R} {θ : R} (hψ : M *ᵥ ψ = θ • ψ) (a : n → R) :
+    ∑ x, ∑ y, M x y * (a x - a y) ^ 2 * (ψ x * ψ y) =
+      2 * (θ * ((a * ψ) ⬝ᵥ (a * ψ)) - (a * ψ) ⬝ᵥ M *ᵥ (a * ψ)) := by
+  rw [hM.sum_sum_mul_sub_sq_mul_mul a ψ, hψ, dotProduct_smul, smul_eq_mul]
+  congr 3
+  exact Finset.sum_congr rfl fun v _ ↦ by simp only [Pi.mul_apply]; ring
 
 /-- A symmetric matrix all of whose entries are divisible by `c` is `c • F` for a symmetric
 matrix `F`. -/
