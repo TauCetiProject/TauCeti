@@ -14,10 +14,13 @@ import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.RightDual
 /-!
 # Finite generation in the right Koszul tower
 
-The augmentation head is the regular right module over the degree-zero ring.
-Splitting off the last letter embeds the next generating component in the balanced
-tensor product of the preceding component and the degree-one piece. Over a semisimple
-degree-zero ring this propagates finite generation through the tower.
+Suppose the degree-zero ring of a right Koszul algebra is semisimple and the degree-one
+piece is finitely generated as a right module over it. Then the generating component
+at every stage of the right Koszul tower is finitely generated over the degree-zero ring.
+
+The augmentation head is the regular right module over that ring. Splitting off the last
+letter embeds each successive generating component in the balanced tensor product of
+the preceding component and the degree-one piece.
 
 Adapted from the unpublished KoszulStrandFinite by The Tau Ceti contributors.
 -/
