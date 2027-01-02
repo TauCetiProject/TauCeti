@@ -76,11 +76,12 @@ theorem mem_range_map_iff_forall_mulEquiv_symm {f : B →+* A} (hinj : Function.
     {x : P.val} :
     x ∈ (Q.map P f).range ↔
       ∀ h, ((P.mulEquiv (A := CommAlgCat.of ℤ A)).symm x).ofConv h ∈ f.range := by
+  have hf : f.toIntAlgHom.toRingHom = f := RingHom.ext f.toIntAlgHom_apply
   have hmap (q) : P.mulEquiv (A := CommAlgCat.of ℤ A) (AlgHom.mapValue f.toIntAlgHom q) =
       Q.map P f (Q.mulEquiv (A := CommAlgCat.of ℤ B) q) := by
-    rw [AlgHom.mapValue_apply]
-    exact Q.mulEquiv_toConv_comp (A := CommAlgCat.of ℤ B) (B := CommAlgCat.of ℤ A) P f.toIntAlgHom
-      q.ofConv
+    rw [AlgHom.mapValue_apply,
+      Q.mulEquiv_toConv_comp (A := CommAlgCat.of ℤ B) (B := CommAlgCat.of ℤ A) P, hf,
+      WithConv.toConv_ofConv]
   have h : x ∈ (Q.map P f).range ↔
       (P.mulEquiv (A := CommAlgCat.of ℤ A)).symm x ∈
         MonoidHom.mrange (AlgHom.mapValue f.toIntAlgHom) := by

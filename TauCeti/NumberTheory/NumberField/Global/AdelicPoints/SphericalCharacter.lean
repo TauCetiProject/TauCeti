@@ -138,15 +138,16 @@ open NumberField TensorProduct in
 -- Use the `ℤ`-module structure of the coordinate algebra in its tensor products.
 attribute [local instance high] Algebra.toModule in
 /-- **Spherical characters for forms of a Chevalley group by graph automorphisms exist at almost all
-finite places.** Let `F` be a number field and let `k` be algebraically closed of characteristic zero. Let `G = Spec H` be a form
-over `F` of a simply connected Chevalley group, split over a finite Galois extension `L` of `F`,
-whose cocycle takes its values in the graph automorphisms, and let `M` be an integral model of `G`
-away from a finite set of places. If `N` is irreducible and admissible for the joint action of `𝔤`,
-`K` and `G(𝔸_f)`, then for almost all `v` the Hecke algebra of `(G(F_v), M.level v)` acts on the
-vectors of `N` fixed by `M.level v`, which are not all zero, through a unique character. -/
+finite places.** Let `F` be a number field and let `k` be algebraically closed of characteristic
+zero. Let `G = Spec H` be a form over `F` of a simply connected Chevalley group, split over a finite
+Galois extension `L` of `F`, whose cocycle takes its values in the graph automorphisms, and let `M`
+be an integral model of `G` away from a finite set of places. If `N` is irreducible and admissible
+for the joint action of `𝔤`, `K` and `G(𝔸_f)`, then for almost all `v` the Hecke algebra of
+`(G(F_v), M.level v)` acts on the vectors of `N` fixed by `M.level v`, which are not all zero,
+through a unique character. -/
 theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter_chevalley
     {F : Type u} [Field F] [NumberField F] [DecidableEq (HeightOneSpectrum (𝓞 F))]
-    {H : Type u} [CommRing H] [HopfAlgebra F H] [Algebra.FiniteType F H]
+    {H : Type u} [CommRing H] [HopfAlgebra F H]
     {L : Type*} [Field L] [NumberField L] [Algebra F L] [IsGalois F L] {t : DynkinType}
     (ht : t.Valid)
     (e : L ⊗[F] H ≃ₐc[L] L ⊗[F] (F ⊗[ℤ] (t.scChevalleyDatum ht).coordinateHopfAlgebra))
@@ -161,6 +162,7 @@ theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter_chevalley
         (Πʳ v, [LocalPoints (𝓞 F) F H v, M.level v]) →* FiniteAdelicPoints (𝓞 F) F H).comp
           (RestrictedProduct.mulSingleMonoidHom M.level v))).ρ.HasSphericalCharacter
             (M.level v) χ :=
+  have := M.finiteType
   hA.eventually_existsUnique_hasSphericalCharacter_level hadm M hS <|
     (M.eventually_isMulCommutative_heckeFunctionAlgebra_level ht e hc).mono fun _ h ↦ h k
 

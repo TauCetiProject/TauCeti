@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Unramified
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Involution
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
+public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Involution
+import TauCeti.GroupTheory.DoubleCoset.Map
 
 /-!
 # The Iwasawa and Cartan decompositions of unramified groups
@@ -22,7 +24,9 @@ has the hyperspecial subgroup `G₀ = 𝒢(𝒪[Breve E])^F`. The results of thi
 groups of fixed points: `G = B(Breve E)^F G₀`, and, for a uniformizer `π` of `E`, every point of `G`
 lies in the double coset `G₀ T(π^l) G₀` of exactly one dominant cocharacter `l` invariant under `σ`.
 It follows that the Chevalley involution of `𝒢(Breve E)` satisfies the condition of Gelfand's trick
-for the pair `(G, G₀)`.
+for the pair `(G, G₀)`, and the Hecke algebra of this pair is commutative. The Cartan decomposition
+and the commutativity are also stated for a group with a subgroup which an isomorphism identifies
+with `(G, G₀)`.
 
 The Frobenius satisfies the hypotheses of
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Unramified` by Lang's theorem for the additive
@@ -42,6 +46,9 @@ group and for the units of `𝒪[Breve E]`
   exactly when `l` is invariant under `σ`.
 * `TauCeti.DynkinType.exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_frobenius_eq`:
   the Chevalley involution sends `g⁻¹` into `G₀ g G₀` for every `g ∈ G`.
+* `TauCeti.DynkinType.existsUnique_mem_doubleCoset_of_map_eq_map_fixedSubgroup`,
+  `TauCeti.DynkinType.isMulCommutative_heckeFunctionAlgebra_of_map_eq_map_fixedSubgroup`: the Cartan
+  decomposition and the commutativity of the Hecke algebra for a pair isomorphic to `(G, G₀)`.
 
 ## References
 
@@ -147,5 +154,68 @@ theorem exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_frobe
     (pow_orderOf_eq_one σ)
     (surjective_sub_iterate_integerFrobenius (E := E) (orderOf_pos σ).ne')
     (surjective_commutatorMap_iterate_integerFrobenius (E := E) (orderOf_pos σ).ne') hg
+
+/-! ### Groups isomorphic to an unramified group -/
+
+section Identification
+
+variable {G : Type*} [Group G] {U : Subgroup G}
+
+/-- **The Cartan decomposition of a group isomorphic to an unramified group.** Let `Ψ` be an
+isomorphism of `G` with `𝒢(Breve E)^F` which carries `U` onto `G₀ = 𝒢(𝒪[Breve E])^F`, and let `π` be
+the image in `Breve E` of a uniformizer of `E`. Every point of `G` lies in the double coset
+`U Ψ⁻¹(T(π^l)) U` of exactly one dominant cocharacter `l` invariant under `σ`. -/
+theorem existsUnique_mem_doubleCoset_of_map_eq_map_fixedSubgroup
+    (Ψ : G ≃* fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E])
+    (hU : U.map ((fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E]).subtype.comp
+      Ψ.toMonoidHom) = (fixedSubgroup Φ[𝒪[Breve E], integerFrobenius E]).map ι)
+    {p : 𝒪[E]} (hp : Irreducible p) {π : (Breve E)ˣ}
+    (hπ : (π : Breve E) = algebraMap E (Breve E) p) (g : G) :
+    ∃! l : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧ ∀ i, l (σ i) = l i},
+      g ∈ DoubleCoset.doubleCoset
+        (Ψ.symm ⟨(t.scChevalleyDatum ht).torusPoints (Breve E) fun i ↦ π ^ (l : Fin t.rank → ℤ) i,
+          (t.chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff ht hσ hp hπ l).mpr
+            l.property.2⟩) U U := by
+  let f := (fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E]).subtype.comp
+    Ψ.toMonoidHom
+  have hf : Function.Injective f := Subtype.val_injective.comp Ψ.injective
+  refine (existsUnique_congr fun l ↦ ?_).mp
+    (t.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_frobenius_eq ht hσ
+      hp hπ (Ψ g).property)
+  rw [← hU, ← DoubleCoset.map_mem_doubleCoset_map_iff (φ := f)
+    ((f.ker_eq_bot_iff.mpr hf).trans_le bot_le)]
+  simp only [f, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Ψ.apply_symm_apply,
+    Subgroup.coe_subtype]
+
+/-- **The Hecke algebra of a group isomorphic to an unramified group is commutative.** Let `Ψ` be an
+isomorphism of `G` with `𝒢(Breve E)^F` which carries `U` onto `𝒢(𝒪[Breve E])^F`. The Hecke algebra
+of `(G, U)` is commutative, for every commutative semiring of coefficients. -/
+theorem isMulCommutative_heckeFunctionAlgebra_of_map_eq_map_fixedSubgroup
+    (Ψ : G ≃* fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E])
+    (hU : U.map ((fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E]).subtype.comp
+      Ψ.toMonoidHom) = (fixedSubgroup Φ[𝒪[Breve E], integerFrobenius E]).map ι)
+    (A : Type*) [CommSemiring A] : IsMulCommutative (U.HeckeFunctionAlgebra A) := by
+  let f := (fixedSubgroup Φ[Breve E, MaxUnramifiedCompletion.frobenius E]).subtype.comp
+    Ψ.toMonoidHom
+  have hf : Function.Injective f := Subtype.val_injective.comp Ψ.injective
+  -- Transport the Chevalley involution of the fixed points to `G`.
+  let τ := (t.scChevalleyDatum ht).chevalleyInvolution (Breve E)
+  have hτ : (τ : _ →* _).comp Φ[Breve E, MaxUnramifiedCompletion.frobenius E] =
+      Φ[Breve E, MaxUnramifiedCompletion.frobenius E].comp τ :=
+    MonoidHom.ext (t.chevalleyInvolution_chevalleyGraphAut_comp_map ht hσ _)
+  let θ := (Ψ.trans (fixedSubgroupCongr τ hτ)).trans Ψ.symm
+  have hθ (g) : f (θ g) = τ (f g) := by
+    simp only [f, θ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply,
+      Ψ.apply_symm_apply, Subgroup.coe_subtype, coe_fixedSubgroupCongr_apply]
+  refine ⟨⟨Subgroup.HeckeFunctionAlgebra.commute_of_inv_mem_doubleCoset θ fun g ↦ ?_⟩⟩
+  obtain ⟨a, ha, b, hb, h⟩ :=
+    t.exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_frobenius_eq ht hσ
+      (Ψ g).property
+  rw [← hU] at ha hb
+  obtain ⟨a, ha, rfl⟩ := ha
+  obtain ⟨b, hb, rfl⟩ := hb
+  exact ⟨a, ha, b, hb, hf (by rw [hθ, map_inv, map_mul, map_mul]; exact h)⟩
+
+end Identification
 
 end TauCeti.DynkinType

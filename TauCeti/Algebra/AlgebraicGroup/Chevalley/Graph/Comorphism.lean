@@ -95,7 +95,7 @@ theorem mulEquiv_mapDomain_chevalleyGraphIso_inv {A : CommAlgCat.{v} ℤ}
     ((t.scChevalleyDatum ht).pointsPresentation A).mulEquiv
         (BialgHom.mapDomain (t.chevalleyGraphIso ht hσ).inv.hom q) =
       t.chevalleyGraphAut ht hσ A (((t.scChevalleyDatum ht).pointsPresentation A).mulEquiv q) := by
-  rw [BialgHom.mapDomain_apply]
+  rw [BialgHom.mapDomain_apply, chevalleyGraphIso, ← MulEquiv.trans_apply]
   exact CommHopfAlgCat.apply_comp_isoOfPoints_inv (fun A ↦ (t.scChevalleyDatum ht).points A)
     (fun A ↦ ((t.scChevalleyDatum ht).pointsPresentation A).mulEquiv)
     (fun A ↦ ((t.scChevalleyDatum ht).pointsPresentation A).mulEquiv.trans
@@ -143,12 +143,13 @@ theorem chevalleyGraphIso_mul (hτ : τ ∈ t.diagramSymmetry) :
 
 /-- The inverse symmetry of the diagram gives the inverse automorphism of `ℤ[𝒢]`. -/
 @[simp]
-theorem chevalleyGraphIso_inv :
+theorem chevalleyGraphIso_inv_mem :
     t.chevalleyGraphIso ht (t.diagramSymmetry.inv_mem hσ) = (t.chevalleyGraphIso ht hσ).symm :=
   (t.eq_chevalleyGraphIso ht _ fun A q ↦ by
     apply (t.chevalleyGraphAut ht hσ A).injective
-    rw [chevalleyGraphAut_inv ht hσ, MulAut.apply_inv_self, ← mulEquiv_mapDomain_chevalleyGraphIso_inv,
-      BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, ofConv_toConv]
+    rw [chevalleyGraphAut_inv ht hσ, MulAut.apply_inv_self,
+      ← mulEquiv_mapDomain_chevalleyGraphIso_inv, BialgHom.mapDomain_apply,
+      BialgHom.mapDomain_apply, ofConv_toConv]
     exact congrArg _
       (CommHopfAlgCat.toConv_comp_inv_comp_hom (t.chevalleyGraphIso ht hσ).symm q)).symm
 
@@ -179,23 +180,14 @@ theorem chevalleyGraphBialgEquiv_symm_tmul (s : K)
   rw [Functor.mapIso_inv]
   exact CommHopfAlgCat.baseChangeMap_apply_tmul _ s h
 
-/-- Two automorphisms of `K ⊗ ℤ[𝒢]` which agree on pure tensors are equal. -/
-private theorem bialgEquiv_ext_tmul
-    {i j : K ⊗[ℤ] (t.scChevalleyDatum ht).coordinateHopfAlgebra ≃ₐc[K]
-      K ⊗[ℤ] (t.scChevalleyDatum ht).coordinateHopfAlgebra}
-    (hij : ∀ s h, i (s ⊗ₜ h) = j (s ⊗ₜ h)) : i = j :=
-  BialgEquiv.ext fun x ↦ by
-    induction x using TensorProduct.inductionOn with
-    | tmul s h => exact hij s h
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-
 /-- The identity symmetry of the diagram gives the identity of `K ⊗ ℤ[𝒢]`. -/
 @[simp]
 theorem chevalleyGraphBialgEquiv_one :
     t.chevalleyGraphBialgEquiv ht t.diagramSymmetry.one_mem K = .refl K _ :=
-  bialgEquiv_ext_tmul ht K fun s h ↦ by
-    rw [chevalleyGraphBialgEquiv_tmul, chevalleyGraphIso_one, BialgEquiv.refl_apply]
-    simp
+  BialgEquiv.ext fun x ↦ by
+    rw [chevalleyGraphBialgEquiv, chevalleyGraphIso_one, Functor.mapIso_refl,
+      _root_.CommHopfAlgCat.ofIso_apply, Iso.refl_hom, ConcreteCategory.id_apply,
+      BialgEquiv.refl_apply]
 
 /-- The automorphism of `K ⊗ ℤ[𝒢]` attached to `σ τ` is that attached to `τ` followed by that
 attached to `σ`. -/
@@ -203,19 +195,22 @@ attached to `σ`. -/
 theorem chevalleyGraphBialgEquiv_mul (hτ : τ ∈ t.diagramSymmetry) :
     t.chevalleyGraphBialgEquiv ht (t.diagramSymmetry.mul_mem hσ hτ) K =
       (t.chevalleyGraphBialgEquiv ht hτ K).trans (t.chevalleyGraphBialgEquiv ht hσ K) :=
-  bialgEquiv_ext_tmul ht K fun s h ↦ by
-    rw [BialgEquiv.trans_apply, chevalleyGraphBialgEquiv_tmul, chevalleyGraphBialgEquiv_tmul,
-      chevalleyGraphBialgEquiv_tmul, chevalleyGraphIso_mul _ hσ hτ, Iso.trans_hom,
-      _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
+  BialgEquiv.ext fun x ↦ by
+    rw [BialgEquiv.trans_apply, chevalleyGraphBialgEquiv, chevalleyGraphIso_mul ht hσ hτ,
+      Functor.mapIso_trans, _root_.CommHopfAlgCat.ofIso_apply, Iso.trans_hom,
+      ConcreteCategory.comp_apply, chevalleyGraphBialgEquiv, chevalleyGraphBialgEquiv,
+      _root_.CommHopfAlgCat.ofIso_apply, _root_.CommHopfAlgCat.ofIso_apply]
 
 /-- The inverse symmetry of the diagram gives the inverse automorphism of `K ⊗ ℤ[𝒢]`. -/
 @[simp]
 theorem chevalleyGraphBialgEquiv_inv :
     t.chevalleyGraphBialgEquiv ht (t.diagramSymmetry.inv_mem hσ) K =
       (t.chevalleyGraphBialgEquiv ht hσ K).symm :=
-  bialgEquiv_ext_tmul ht K fun s h ↦ by
-    rw [chevalleyGraphBialgEquiv_tmul, chevalleyGraphBialgEquiv_symm_tmul,
-      chevalleyGraphIso_inv _ hσ, Iso.symm_hom]
+  BialgEquiv.ext fun x ↦ by
+    rw [chevalleyGraphBialgEquiv, chevalleyGraphIso_inv_mem ht hσ, Functor.mapIso_symm,
+      chevalleyGraphBialgEquiv, _root_.CommHopfAlgCat.ofIso_apply, Iso.symm_hom]
+    exact (_root_.CommHopfAlgCat.ofIso_symm_apply
+      (CommHopfAlgCat.baseChangeFunctor.mapIso (t.chevalleyGraphIso ht hσ)) x).symm
 
 variable {K} {B : Type*} [CommRing B] [Algebra K B]
 

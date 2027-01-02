@@ -18,12 +18,6 @@ of fixed points. This is the topological form of `TauCeti.fixedSubgroupCongr`.
 ## Main definitions
 
 * `ContinuousMulEquiv.fixedSubgroupCongr`: the isomorphism of the subgroups of fixed points.
-
-## Main results
-
-* `ContinuousMulEquiv.map_trans_fixedSubgroupCongr_symm_eq`: if a group is identified with the
-  fixed points of `F'`, and a subgroup of it with the fixed points in `V`, then the identification
-  with the fixed points of `F` carries this subgroup to the fixed points in the preimage of `V`.
 -/
 
 public section
@@ -69,24 +63,5 @@ theorem toMulEquiv_fixedSubgroupCongr (e : G ≃ₜ* H)
   MulEquiv.ext fun x ↦ Subtype.ext <|
     (e.coe_fixedSubgroupCongr_apply he x).trans
       (TauCeti.coe_fixedSubgroupCongr_apply e.toMulEquiv he x).symm
-
-/-- Let `e : G ≃ₜ* H` intertwine `F` and `F'`, and let `Φ` identify a group `P` with the fixed
-points of `F'`. If `Φ` carries the subgroup `U` of `P` onto the fixed points in `V`, then the
-induced identification of `P` with the fixed points of `F` carries `U` onto the fixed points in the
-preimage of `V`. -/
-theorem map_trans_fixedSubgroupCongr_symm_eq {P : Type*} [Group P] [TopologicalSpace P]
-    (e : G ≃ₜ* H) (he : (e.toMulEquiv : G →* H).comp F = F'.comp (e.toMulEquiv : G →* H))
-    (Φ : P ≃ₜ* fixedSubgroup F') {U : Subgroup P} {V : Subgroup H}
-    (hU : U.map ((fixedSubgroup F').subtype.comp Φ.toMonoidHom) = fixedSubgroup F' ⊓ V) :
-    U.map ((fixedSubgroup F).subtype.comp (Φ.trans (e.fixedSubgroupCongr he).symm).toMonoidHom) =
-      fixedSubgroup F ⊓ V.comap (e.toMulEquiv : G →* H) := by
-  refine Subgroup.map_injective (f := (e.toMulEquiv : G →* H)) e.injective ?_
-  have h : (e.toMulEquiv : G →* H).comp ((fixedSubgroup F).subtype.comp
-      (Φ.trans (e.fixedSubgroupCongr he).symm).toMonoidHom) =
-        (fixedSubgroup F').subtype.comp Φ.toMonoidHom := MonoidHom.ext fun x ↦
-    e.apply_coe_fixedSubgroupCongr_symm_apply he (Φ x)
-  rw [Subgroup.map_map, h, hU, Subgroup.map_inf _ _ _ e.injective,
-    map_fixedSubgroup_eq e.toMulEquiv he,
-    Subgroup.map_comap_eq_self_of_surjective e.surjective]
 
 end ContinuousMulEquiv
