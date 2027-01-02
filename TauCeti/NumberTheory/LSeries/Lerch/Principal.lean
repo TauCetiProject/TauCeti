@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.LSeries.Lerch.Integral
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # The principal branch of the Lerch transcendent
@@ -51,6 +53,12 @@ differential equation and the rational values at `s = -m` from the disc to the w
   relations and the Lerch partial differential equation for every `s`.
 * `TauCeti.lerchPrincipal_neg_nat_left_eq_div`: `Φ(z, -m, c)` is the rational function
   `(shiftedEulerianPolynomial c m).eval z / (1 - z) ^ (m + 1)` on the whole domain.
+* `TauCeti.lerchZetaPrincipal`: the principal Lerch zeta function
+  `L(s, a, c) = Φ(e^{2πia}, s, c)`, jointly analytic when `e^{2πia} ∉ [1, ∞)` and
+  `c ∈ Complex.slitPlane` (`TauCeti.analyticAt_lerchZetaPrincipal`), and equal to the Lerch series
+  `TauCeti.lerchZeta s a c` when `0 < im a` (`TauCeti.lerchZetaPrincipal_eq_lerchZeta_of_im_pos`)
+  and on the real axis off the integers when `1 < re s`
+  (`TauCeti.lerchZetaPrincipal_eq_lerchZeta`).
 
 ## References
 
@@ -275,17 +283,22 @@ theorem lerchPrincipal_eq_lerchSeries (s : ℂ) {z : ℂ} (hz : ‖z‖ < 1) (c 
   exact shifted_eq_lerchSeries hz (re_add_reIndex_pos c)
 
 /-- On the closed unit disc off the cut `[1, ∞)`, for `1 < re s` (where the Lerch series still
-converges), `lerchPrincipal (s, z, c)` is the Lerch series `lerchSeries z s c`. -/
+converges), `lerchPrincipal (s, z, c)` is the Lerch series `lerchSeries z s c`, for every `c`. -/
 theorem lerchPrincipal_eq_lerchSeries_of_norm_le_one {s z c : ℂ} (hs : 1 < s.re) (hz : ‖z‖ ≤ 1)
-    (hz' : 1 - z ∈ Complex.slitPlane) (hc : c ∈ Complex.slitPlane) :
-    lerchPrincipal (s, z, c) = lerchSeries z s c := by
+    (hz' : 1 - z ∈ Complex.slitPlane) : lerchPrincipal (s, z, c) = lerchSeries z s c := by
+  -- `w ↦ lerchPrincipal (s, w, c)` is continuous at `z`: a polynomial plus `w ^ N` times the
+  -- lowered integral, which is analytic at `z`
+  have hL : ContinuousAt (fun w => lerchLowered (s, w, c + reIndex c)) z :=
+    ContinuousAt.comp (g := lerchLowered)
+      (analyticAt_lerchLowered hz' (re_add_reIndex_pos c)).continuousAt (by fun_prop)
+  have hP : ContinuousAt (fun w => lerchPrincipal (s, w, c)) z :=
+    (continuous_finsetSum _ fun j _ => (continuous_pow j).mul continuous_const).continuousAt.add
+      ((continuous_pow _).continuousAt.mul hL)
   -- both sides are continuous at `z` within the open disc, where they agree
   have hcl : z ∈ closure (ball (0 : ℂ) 1) := by
     rwa [closure_ball _ one_ne_zero, mem_closedBall_zero_iff]
   have := mem_closure_iff_nhdsWithin_neBot.mp hcl
-  refine tendsto_nhds_unique_of_eventuallyEq
-    ((analyticOnNhd_lerchPrincipal_middle s hc z hz').continuousAt.tendsto.mono_left
-      nhdsWithin_le_nhds)
+  refine tendsto_nhds_unique_of_eventuallyEq (hP.tendsto.mono_left nhdsWithin_le_nhds)
     ((continuousOn_lerchSeries_left hs c z (mem_closedBall_zero_iff.mpr hz)).tendsto.mono_left
       (nhdsWithin_mono _ ball_subset_closedBall)) ?_
   filter_upwards [self_mem_nhdsWithin] with w hw
@@ -444,5 +457,57 @@ theorem lerchPrincipal_neg_nat_left_eq_div (m : ℕ) {z c : ℂ} (hz : 1 - z ∈
 theorem lerchPrincipal_zero_left {z c : ℂ} (hz : 1 - z ∈ Complex.slitPlane)
     (hc : c ∈ Complex.slitPlane) : lerchPrincipal (0, z, c) = (1 - z)⁻¹ := by
   simpa [shiftedEulerianPolynomial_zero] using lerchPrincipal_neg_nat_left_eq_div 0 hz hc
+
+/-! ### The principal Lerch zeta function -/
+
+section LerchZetaPrincipal
+
+open Complex Real
+
+attribute [local fun_prop] analyticAt_fst analyticAt_snd
+
+/-- The principal Lerch zeta function `L(s, a, c) = Φ(e^{2πia}, s, c)`: the principal branch
+`lerchPrincipal` of the Lerch transcendent at `z = e^{2πia}`. It is jointly analytic when
+`e^{2πia} ∉ [1, ∞)` and `c ∈ Complex.slitPlane` (`analyticAt_lerchZetaPrincipal`), and equals the
+Lerch series `lerchZeta s a c` when `0 < im a`, and on the real axis off the integers when
+`1 < re s`, for every `c`. -/
+noncomputable def lerchZetaPrincipal (s a c : ℂ) : ℂ :=
+  lerchPrincipal (s, cexp (2 * π * I * a), c)
+
+/-- The definition of `lerchZetaPrincipal` through `lerchPrincipal`. -/
+theorem lerchZetaPrincipal_def (s a c : ℂ) :
+    lerchZetaPrincipal s a c = lerchPrincipal (s, cexp (2 * π * I * a), c) := (rfl)
+
+/-- The principal Lerch zeta function is jointly analytic in `(s, a, c)` when `0 < im a` or `re a`
+is not an integer (that is, when `e^{2πia} ∉ [1, ∞)`), and `c ∈ Complex.slitPlane`. -/
+theorem analyticAt_lerchZetaPrincipal {s a c : ℂ} (ha : 0 < a.im ∨ ∀ m : ℤ, a.re ≠ m)
+    (hc : c ∈ slitPlane) :
+    AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => lerchZetaPrincipal p.1 p.2.1 p.2.2) (s, a, c) := by
+  have hφ : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => (p.1, cexp (2 * π * I * p.2.1), p.2.2))
+      (s, a, c) := by fun_prop
+  exact (analyticOnNhd_lerchPrincipal _ (mem_lerchPrincipalDomain.mpr
+    ⟨one_sub_exp_two_pi_mul_I_mul_mem_slitPlane_iff.mpr ha, hc⟩)).comp_of_eq hφ rfl
+
+/-- On the upper half-plane `0 < im a` the principal Lerch zeta function is the Lerch series. -/
+theorem lerchZetaPrincipal_eq_lerchZeta_of_im_pos (s : ℂ) {a : ℂ} (ha : 0 < a.im) (c : ℂ) :
+    lerchZetaPrincipal s a c = lerchZeta s a c := by
+  rw [lerchZetaPrincipal_def, lerchZeta_def]
+  exact lerchPrincipal_eq_lerchSeries s
+    (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr ha) c
+
+/-- For `1 < re s` the principal Lerch zeta function is the Lerch series on the closed upper
+half-plane `0 ≤ im a` away from the integers, for every `c`. -/
+theorem lerchZetaPrincipal_eq_lerchZeta {s a : ℂ} (hs : 1 < s.re) (ha : 0 ≤ a.im)
+    (ha' : ∀ m : ℤ, a ≠ m) (c : ℂ) : lerchZetaPrincipal s a c = lerchZeta s a c := by
+  rcases ha.lt_or_eq with ha | ha
+  · exact lerchZetaPrincipal_eq_lerchZeta_of_im_pos s ha c
+  -- on the real axis `e^{2πia}` is a point of the unit circle other than `1`
+  have hre (m : ℤ) : a.re ≠ m := fun h => ha' m (Complex.ext (by simpa using h) (by simp [← ha]))
+  rw [lerchZetaPrincipal_def, lerchZeta_def]
+  exact lerchPrincipal_eq_lerchSeries_of_norm_le_one hs
+    ((TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff (t := 0)).mpr ha.le |>.trans_eq (by simp))
+    (one_sub_exp_two_pi_mul_I_mul_mem_slitPlane_iff.mpr (Or.inr hre))
+
+end LerchZetaPrincipal
 
 end TauCeti

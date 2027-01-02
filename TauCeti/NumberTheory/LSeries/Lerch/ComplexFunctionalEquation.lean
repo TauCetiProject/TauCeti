@@ -7,24 +7,16 @@ module
 
 public import TauCeti.NumberTheory.LSeries.Lerch.FunctionalEquation
 public import TauCeti.NumberTheory.LSeries.Lerch.Principal
-import Mathlib.Analysis.Complex.Convex
 import TauCeti.Algebra.Order.Field.Basic
-import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.RealIdentity
-import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 
 /-!
 # Functional equations of the Lerch zeta function for complex parameters
 
-The *principal Lerch zeta function* `L(s, a, c) = Φ(e^{2πia}, s, c)` (`lerchZetaPrincipal`) is the
-principal branch `TauCeti.lerchPrincipal` of the Lerch transcendent at `z = e^{2πia}`. It is
-defined for every `s`, jointly analytic in `(s, a, c)` when `e^{2πia} ∉ [1, ∞)` (that is, when
-`0 < im a` or `re a` is not an integer) and `c ∈ Complex.slitPlane`, and equals the Lerch series
-`TauCeti.lerchZeta s a c` when `0 < im a`, and also on the real axis off the integers when
-`1 < re s`.
-
-On the fundamental polycylinder `0 < re a < 1`, `0 < re c < 1` put
+Let `L(s, a, c) = Φ(e^{2πia}, s, c)` be the principal Lerch zeta function
+`TauCeti.lerchZetaPrincipal`. On the fundamental polycylinder `0 < re a < 1`, `0 < re c < 1` put
 `L₊(s, a, c) = L(s, a, c) + e^{-2πia} L(s, 1 - a, 1 - c)` and
 `L₋(s, a, c) = L(s, a, c) - e^{-2πia} L(s, 1 - a, 1 - c)`. The completed functions
 `completedLerchZetaEvenPrincipal s a c = π^{-s/2} Γ(s/2) L₊(s, a, c)` and
@@ -48,15 +40,11 @@ poles.
 
 ## Main definitions
 
-* `TauCeti.lerchZetaPrincipal`: the principal Lerch zeta function `L(s, a, c)`.
 * `TauCeti.completedLerchZetaEvenPrincipal`, `TauCeti.completedLerchZetaOddPrincipal`: the
   completed even and odd Lerch zeta functions with complex parameters.
 
 ## Main results
 
-* `TauCeti.analyticAt_lerchZetaPrincipal`: joint analyticity of `L(s, a, c)`;
-  `TauCeti.lerchZetaPrincipal_eq_lerchZeta_of_im_pos`, `TauCeti.lerchZetaPrincipal_eq_lerchZeta`:
-  agreement with the Lerch series.
 * `TauCeti.analyticOnNhd_completedLerchZetaEvenPrincipal`,
   `TauCeti.completedLerchZetaEvenPrincipal_eq_Gammaℝ_mul`,
   `TauCeti.completedLerchZetaEvenPrincipal_functional_equation`,
@@ -66,62 +54,22 @@ poles.
 
 ## References
 
+* J. C. Lagarias and W.-C. W. Li, *The Lerch zeta function II. Analytic continuation*, Forum Math.
+  24 (2012), 49–84, Theorem 2.1 (2.7)–(2.10), §3 and Lemma 3.1: the continuation of the
+  functional equations to complex `a` and `c`, followed here.
 * J. C. Lagarias and W.-C. W. Li, *The Lerch zeta function I. Zeta integrals*, Forum Math. 24
-  (2012), 1–48, Theorem 2.1, (2.7)–(2.10), and its proof in §3.
+  (2012), 1–48, Theorem 2.1 and its proof in §3: the real-parameter functional equations used as
+  input.
 -/
 
 public section
 
-open Complex Filter Real Set
+open Complex Complex.HadamardThreeLines Filter Real Set TauCeti.Complex.HadamardThreeLines
 open scoped Topology
 
 namespace TauCeti
 
 attribute [local fun_prop] analyticAt_fst analyticAt_snd
-
-/-! ### The principal Lerch zeta function -/
-
-/-- The principal Lerch zeta function `L(s, a, c) = Φ(e^{2πia}, s, c)`: the principal branch
-`lerchPrincipal` of the Lerch transcendent at `z = e^{2πia}`. It is jointly analytic when
-`e^{2πia} ∉ [1, ∞)` and `c ∈ Complex.slitPlane` (`analyticAt_lerchZetaPrincipal`), and equals the
-Lerch series `lerchZeta s a c` when `0 < im a`, and on the real axis off the integers when
-`1 < re s`. -/
-noncomputable def lerchZetaPrincipal (s a c : ℂ) : ℂ :=
-  lerchPrincipal (s, cexp (2 * π * I * a), c)
-
-/-- The definition of `lerchZetaPrincipal` through `lerchPrincipal`. -/
-theorem lerchZetaPrincipal_def (s a c : ℂ) :
-    lerchZetaPrincipal s a c = lerchPrincipal (s, cexp (2 * π * I * a), c) := (rfl)
-
-/-- The principal Lerch zeta function is jointly analytic in `(s, a, c)` when `0 < im a` or `re a`
-is not an integer (that is, when `e^{2πia} ∉ [1, ∞)`), and `c ∈ Complex.slitPlane`. -/
-theorem analyticAt_lerchZetaPrincipal {s a c : ℂ} (ha : 0 < a.im ∨ ∀ m : ℤ, a.re ≠ m)
-    (hc : c ∈ slitPlane) :
-    AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => lerchZetaPrincipal p.1 p.2.1 p.2.2) (s, a, c) := by
-  have hφ : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => (p.1, cexp (2 * π * I * p.2.1), p.2.2))
-      (s, a, c) := by fun_prop
-  exact (analyticOnNhd_lerchPrincipal _ (mem_lerchPrincipalDomain.mpr
-    ⟨one_sub_exp_two_pi_mul_I_mul_mem_slitPlane_iff.mpr ha, hc⟩)).comp_of_eq hφ rfl
-
-/-- On the upper half-plane `0 < im a` the principal Lerch zeta function is the Lerch series. -/
-theorem lerchZetaPrincipal_eq_lerchZeta_of_im_pos (s : ℂ) {a : ℂ} (ha : 0 < a.im) (c : ℂ) :
-    lerchZetaPrincipal s a c = lerchZeta s a c := by
-  rw [lerchZetaPrincipal_def, lerchZeta_def]
-  exact lerchPrincipal_eq_lerchSeries s
-    (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr ha) c
-
-/-- For `1 < re s` the principal Lerch zeta function is the Lerch series on the closed upper
-half-plane `0 ≤ im a` away from the integers. -/
-theorem lerchZetaPrincipal_eq_lerchZeta {s a c : ℂ} (hs : 1 < s.re) (ha : 0 ≤ a.im)
-    (ha' : ∀ m : ℤ, a ≠ m) (hc : c ∈ slitPlane) : lerchZetaPrincipal s a c = lerchZeta s a c := by
-  rcases ha.lt_or_eq with ha | ha
-  · exact lerchZetaPrincipal_eq_lerchZeta_of_im_pos s ha c
-  -- on the real axis `e^{2πia}` is a point of the unit circle other than `1`
-  have hre (m : ℤ) : a.re ≠ m := fun h => ha' m (Complex.ext (by simpa using h) (by simp [← ha]))
-  rw [lerchZetaPrincipal_def, lerchZeta_def]
-  exact lerchPrincipal_eq_lerchSeries_of_norm_le_one hs
-    ((TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff (t := 0)).mpr ha.le |>.trans_eq (by simp))
-    (one_sub_exp_two_pi_mul_I_mul_mem_slitPlane_iff.mpr (Or.inr hre)) hc
 
 /-! ### The symmetrized functions and their real-parameter functional equations -/
 
@@ -134,18 +82,14 @@ private noncomputable def lerchSym (k : ℕ) (s a c : ℂ) : ℂ :=
 private theorem mem_slitPlane_of_re_mem_Ioo {c : ℂ} (hc : c.re ∈ Ioo 0 1) : c ∈ slitPlane :=
   mem_slitPlane_iff.mpr (Or.inl hc.1)
 
-private theorem one_sub_re_mem_Ioo {a : ℂ} (ha : a.re ∈ Ioo 0 1) : (1 - a).re ∈ Ioo 0 1 := by
-  simp only [sub_re, one_re, mem_Ioo] at ha ⊢
-  constructor <;> linarith [ha.1, ha.2]
-
 private theorem analyticAt_lerchSym (k : ℕ) {s a c : ℂ} (ha : a.re ∈ Ioo 0 1)
     (hc : c.re ∈ Ioo 0 1) :
     AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => lerchSym k p.1 p.2.1 p.2.2) (s, a, c) := by
   have h₁ := analyticAt_lerchZetaPrincipal (s := s) (Or.inr (ne_intCast_of_mem_Ioo_zero_one ha))
     (mem_slitPlane_of_re_mem_Ioo hc)
   have h₂ := analyticAt_lerchZetaPrincipal (s := s)
-    (Or.inr (ne_intCast_of_mem_Ioo_zero_one (one_sub_re_mem_Ioo ha)))
-    (mem_slitPlane_of_re_mem_Ioo (one_sub_re_mem_Ioo hc))
+    (Or.inr (ne_intCast_of_mem_Ioo_zero_one (one_sub_mem_verticalStrip_iff.mpr ha)))
+    (mem_slitPlane_of_re_mem_Ioo (one_sub_mem_verticalStrip_iff.mpr hc))
   have hφ : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => (p.1, 1 - p.2.1, 1 - p.2.2)) (s, a, c) := by
     fun_prop
   exact h₁.add ((analyticAt_const.mul (by fun_prop)).mul (h₂.comp_of_eq hφ rfl))
@@ -199,11 +143,10 @@ private theorem lerchSym_ofReal_eq_mul_inv {k : ℕ} {Λr : ℂ → ℝ → ℝ 
   have hts : 1 < (t : ℂ).re := by simpa using ht
   have hG : Gammaℝ (t + k) ≠ 0 := Gammaℝ_add_natCast_ne_zero (by linarith) k
   have h1a : (1 - a : ℝ) ∈ Ioo 0 1 := ⟨by linarith [ha.2], by linarith [ha.1]⟩
-  rw [hΛ.eq_mul a c ha hc _ hts, mul_comm (Gammaℝ _), mul_assoc, mul_inv_cancel₀ hG, mul_one,
-    lerchSym, lerchZetaPrincipal_eq_lerchZeta hts (by simp) (ofReal_ne_intCast ha)
-      (mem_slitPlane_of_re_mem_Ioo hc'),
-    lerchZetaPrincipal_eq_lerchZeta hts (by simp) (by exact_mod_cast ofReal_ne_intCast h1a)
-      (mem_slitPlane_of_re_mem_Ioo (one_sub_re_mem_Ioo hc'))]
+  rw [hΛ.eq_mul a c ha hc _ hts, lerchSym,
+    lerchZetaPrincipal_eq_lerchZeta hts (by simp) (ofReal_ne_intCast ha),
+    lerchZetaPrincipal_eq_lerchZeta hts (by simp) (by exact_mod_cast ofReal_ne_intCast h1a)]
+  field_simp
 
 /-- The functional equation of the Gamma products for real `a, c ∈ (0, 1)`, off the poles. -/
 private theorem fe_ofReal {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (hΛ : RealData k Λr) {a c : ℝ}
@@ -214,23 +157,24 @@ private theorem fe_ofReal {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (hΛ : R
   have h1c : (1 - c : ℝ) ∈ Ioo 0 1 := ⟨by linarith [hc.2], by linarith [hc.1]⟩
   have h := lerchSym_ofReal_eq_mul_inv hΛ h1c ha (1 - s)
   push_cast at h
-  rw [h, lerchSym_ofReal_eq_mul_inv hΛ ha hc, mul_comm (Λr _ _ _), ← mul_assoc, mul_inv_cancel₀ hs,
-    one_mul, mul_comm (Λr _ _ _), ← mul_assoc (Gammaℝ _), mul_inv_cancel₀ hs', one_mul,
-    hΛ.functional_equation]
-
-/-- The open vertical strip `0 < re a < 1`. -/
-private theorem isOpen_strip : IsOpen {a : ℂ | a.re ∈ Ioo 0 1} :=
-  isOpen_Ioo.preimage continuous_re
-
-private theorem isPreconnected_strip : IsPreconnected {a : ℂ | a.re ∈ Ioo 0 1} :=
-  ((convex_halfSpace_re_gt 0).inter (convex_halfSpace_re_lt 1)).isPreconnected
+  rw [h, lerchSym_ofReal_eq_mul_inv hΛ ha hc, hΛ.functional_equation s a c]
+  field_simp
 
 /-- Real points other than `1 / 2` accumulate at `1 / 2` inside `(0, 1)`. -/
 private theorem frequently_mem_Ioo : ∃ᶠ t : ℝ in 𝓝[≠] (1 / 2), t ∈ Ioo (0 : ℝ) 1 :=
   (eventually_nhdsWithin_of_eventually_nhds (Ioo_mem_nhds (by norm_num) (by norm_num))).frequently
 
-private theorem half_mem_strip : ((1 / 2 : ℝ) : ℂ) ∈ {a : ℂ | a.re ∈ Ioo 0 1} := by
-  norm_num
+/-- Two functions analytic at every point of the strip `0 < re a < 1` that agree at the real
+points of `(0, 1)` agree on the strip. -/
+private theorem eq_of_analyticAt_strip {f g : ℂ → ℂ}
+    (hf : ∀ a : ℂ, a.re ∈ Ioo 0 1 → AnalyticAt ℂ f a)
+    (hg : ∀ a : ℂ, a.re ∈ Ioo 0 1 → AnalyticAt ℂ g a) (h : ∀ t : ℝ, t ∈ Ioo 0 1 → f t = g t)
+    {a : ℂ} (ha : a.re ∈ Ioo 0 1) : f a = g a :=
+  DifferentiableOn.eqOn_of_frequently_ofReal_eq (Ω := verticalStrip 0 1)
+    (fun a ha => (hf a ha).differentiableAt.differentiableWithinAt)
+    (fun a ha => (hg a ha).differentiableAt.differentiableWithinAt)
+    (isOpen_verticalStrip 0 1) (convex_verticalStrip 0 1).isPreconnected (t₀ := 1 / 2)
+    (by norm_num) (frequently_mem_Ioo.mono h) ha
 
 /-- The functional equation of the Gamma products on the polycylinder, off the poles: the real
 equation continued by the identity theorem, first in `a` at real `c` and then in `c`. -/
@@ -248,34 +192,20 @@ private theorem fe_of_realData {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (h�
       AnalyticAt ℂ (fun q : ℂ × ℂ => I ^ k * cexp (-2 * π * I * q.1 * q.2) *
         (Gammaℝ (1 - s + k) * lerchSym k (1 - s) (1 - q.2) q.1)) (a, c) :=
     (analyticAt_const.mul (by fun_prop)).mul (analyticAt_const.mul
-      ((analyticAt_lerchSym k (one_sub_re_mem_Ioo hc) ha).comp_of_eq
+      ((analyticAt_lerchSym k (one_sub_mem_verticalStrip_iff.mpr hc) ha).comp_of_eq
         (by fun_prop : AnalyticAt ℂ (fun q : ℂ × ℂ => (1 - s, 1 - q.2, q.1)) (a, c)) rfl))
   -- first complex `a` at real `c`, by the identity theorem in `a`
   have step₁ {c : ℝ} (hc : c ∈ Ioo 0 1) {a : ℂ} (ha : a.re ∈ Ioo 0 1) :
       Gammaℝ (s + k) * lerchSym k s a c = I ^ k * cexp (-2 * π * I * a * c) *
         (Gammaℝ (1 - s + k) * lerchSym k (1 - s) (1 - c) a) := by
     have hc' : (c : ℂ).re ∈ Ioo 0 1 := by simpa using hc
-    refine DifferentiableOn.eqOn_of_frequently_ofReal_eq (f := fun a => Gammaℝ (s + k) *
-        lerchSym k s a c) (g := fun a => I ^ k * cexp (-2 * π * I * a * c) *
-        (Gammaℝ (1 - s + k) * lerchSym k (1 - s) (1 - c) a))
-      (fun a ha => ((hL ha hc').comp_of_eq
-        (by fun_prop : AnalyticAt ℂ (fun a : ℂ => (a, (c : ℂ))) a)
-        rfl).differentiableAt.differentiableWithinAt)
-      (fun a ha => ((hR ha hc').comp_of_eq
-        (by fun_prop : AnalyticAt ℂ (fun a : ℂ => (a, (c : ℂ))) a)
-        rfl).differentiableAt.differentiableWithinAt)
-      isOpen_strip isPreconnected_strip half_mem_strip
-      (frequently_mem_Ioo.mono fun t ht => fe_ofReal hΛ ht hc hs hs') ha
+    have hφ (a : ℂ) : AnalyticAt ℂ (fun a : ℂ => (a, (c : ℂ))) a := by fun_prop
+    exact eq_of_analyticAt_strip (fun a ha => (hL ha hc').comp_of_eq (hφ a) rfl)
+      (fun a ha => (hR ha hc').comp_of_eq (hφ a) rfl) (fun t ht => fe_ofReal hΛ ht hc hs hs') ha
   -- then complex `c`, by the identity theorem in `c`
-  exact DifferentiableOn.eqOn_of_frequently_ofReal_eq (f := fun c => Gammaℝ (s + k) *
-      lerchSym k s a c) (g := fun c => I ^ k * cexp (-2 * π * I * a * c) *
-      (Gammaℝ (1 - s + k) * lerchSym k (1 - s) (1 - c) a))
-    (fun c hc => ((hL ha hc).comp_of_eq (by fun_prop : AnalyticAt ℂ (fun c : ℂ => (a, c)) c)
-      rfl).differentiableAt.differentiableWithinAt)
-    (fun c hc => ((hR ha hc).comp_of_eq (by fun_prop : AnalyticAt ℂ (fun c : ℂ => (a, c)) c)
-      rfl).differentiableAt.differentiableWithinAt)
-    isOpen_strip isPreconnected_strip half_mem_strip
-    (frequently_mem_Ioo.mono fun t ht => step₁ ht ha) hc
+  have hφ (c : ℂ) : AnalyticAt ℂ (fun c : ℂ => (a, c)) c := by fun_prop
+  exact eq_of_analyticAt_strip (fun c hc => (hL ha hc).comp_of_eq (hφ c) rfl)
+    (fun c hc => (hR ha hc).comp_of_eq (hφ c) rfl) (fun t ht => step₁ ht ha) hc
 
 /-- `e^{-2πia} L_k(s, 1 - a, 1 - c) = (-1)ᵏ L_k(s, a, c)` for the symmetrized function `L_k`. -/
 private theorem exp_mul_lerchSym_one_sub_one_sub (k : ℕ) (s a c : ℂ) :
@@ -328,7 +258,8 @@ private theorem completedAux_eq_reflected {k : ℕ} {Λr : ℂ → ℝ → ℝ �
 /-- The polycylinder `ℂ × {0 < re a < 1} × {0 < re c < 1}` in coordinates `(s, a, c)` is open. -/
 private theorem isOpen_polycylinder :
     IsOpen {p : ℂ × ℂ × ℂ | p.2.1.re ∈ Ioo 0 1 ∧ p.2.2.re ∈ Ioo 0 1} :=
-  (isOpen_strip.preimage (by fun_prop)).inter (isOpen_strip.preimage (by fun_prop))
+  ((isOpen_verticalStrip 0 1).preimage (by fun_prop : Continuous fun p : ℂ × ℂ × ℂ => p.2.1)).inter
+    ((isOpen_verticalStrip 0 1).preimage (by fun_prop : Continuous fun p : ℂ × ℂ × ℂ => p.2.2))
 
 private theorem analyticOnNhd_completedAux {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (hΛ : RealData k Λr) :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ => completedAux k p.1 p.2.1 p.2.2)
@@ -355,7 +286,8 @@ private theorem analyticOnNhd_completedAux {k : ℕ} {Λr : ℂ → ℝ → ℝ 
     have hP : AnalyticAt ℂ (fun p : ℂ × ℂ × ℂ => I ^ k * cexp (-2 * π * I * p.2.1 * p.2.2) *
         (Gammaℝ (1 - p.1 + k) * lerchSym k (1 - p.1) (1 - p.2.2) p.2.1)) (s, a, c) :=
       (analyticAt_const.mul (by fun_prop)).mul
-        (hG.mul ((analyticAt_lerchSym k (one_sub_re_mem_Ioo hc) ha).comp_of_eq hφ rfl))
+        (hG.mul ((analyticAt_lerchSym k (one_sub_mem_verticalStrip_iff.mpr hc) ha).comp_of_eq
+          hφ rfl))
     refine hP.congr ?_
     filter_upwards [isOpen_polycylinder.mem_nhds (show (s, a, c) ∈ _ from ⟨ha, hc⟩),
       (isOpen_lt (by fun_prop) continuous_const).mem_nhds
@@ -378,7 +310,8 @@ private theorem completedAux_functional_equation {k : ℕ} {Λr : ℂ → ℝ �
     have hE : cexp (-2 * π * I * a * c) * cexp (-2 * π * I * (1 - c) * a) =
         cexp (-2 * π * I * a) := by
       rw [← Complex.exp_add]
-      ring_nf
+      congr 1
+      ring
     have hσ : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
     linear_combination (-(Gammaℝ (s + k) * lerchSym k s (1 - a) (1 - c) *
         cexp (-2 * π * I * a * c) * cexp (-2 * π * I * (1 - c) * a))) * hJ +
@@ -389,8 +322,9 @@ private theorem completedAux_functional_equation {k : ℕ} {Λr : ℂ → ℝ �
 private theorem completedAux_ofReal {k : ℕ} {Λr : ℂ → ℝ → ℝ → ℂ} (hΛ : RealData k Λr) (s : ℂ)
     {a c : ℝ} (ha : a ∈ Ioo 0 1) (hc : c ∈ Ioo 0 1) : completedAux k s a c = Λr s a c := by
   rcases lt_or_ge 0 s.re with h | h
-  · rw [completedAux_of_re_pos h, lerchSym_ofReal_eq_mul_inv hΛ ha hc, mul_comm (Λr _ _ _),
-      ← mul_assoc, mul_inv_cancel₀ (Gammaℝ_add_natCast_ne_zero h k), one_mul]
+  · have hG := Gammaℝ_add_natCast_ne_zero h k
+    rw [completedAux_of_re_pos h, lerchSym_ofReal_eq_mul_inv hΛ ha hc]
+    field_simp
   · have h1c : (1 - c : ℝ) ∈ Ioo 0 1 := ⟨by linarith [hc.2], by linarith [hc.1]⟩
     have hG := Gammaℝ_add_natCast_ne_zero (s := 1 - s) (by simp only [sub_re, one_re]; linarith) k
     have h' := lerchSym_ofReal_eq_mul_inv hΛ h1c ha (1 - s)
