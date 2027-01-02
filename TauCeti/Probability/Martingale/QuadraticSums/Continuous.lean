@@ -10,14 +10,15 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Order.LeftStep
 public import TauCeti.Probability.Process.TendstoUcp
-import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
 import TauCeti.Analysis.InnerProductSpace.LinearMap
-import TauCeti.Data.Finset.Sort
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Martingale.ContinuousLimit
 import TauCeti.Probability.Martingale.QuadraticSums
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.QuadraticVariation
 import TauCeti.Probability.Process.SimpleProcess.LeftStep
 import TauCeti.Probability.Process.SimpleProcess.Martingale
 import TauCeti.Topology.Order.LeftStep.Basic
@@ -35,7 +36,8 @@ treated in `TauCeti.Probability.Martingale.Local.QuadraticVariation`, by localiz
 ## Main statements
 
 * `MeasureTheory.Martingale.exists_tendstoUcp_sum_norm_sub_leftStep_sq`: the convergence of the sums
-  of squared increments and the properties of the limit.
+  of squared increments, uniformly on compacts in probability and in `L²` at each time, and the
+  properties of the limit.
 
 ## Proof
 
@@ -44,9 +46,10 @@ sum `∑ d, ⟪Z d⁻, Z d - Z d⁻⟫`, where `d⁻ = D.leftStep d` is the poin
 is the elementary integral of a simple process, hence a continuous martingale, and it is enough to
 show that it is Cauchy in `L²` at each time.
 
-On a common refinement `E` of two finite sets, the difference of the Riemann sums is
-`∑ d ∈ E, ⟪v d, Z d - Z d⁻⟫`, where `v d` is the difference of the values of `Z` at the two left
-steps. The terms are orthogonal, so the second moment is at most the expectation of
+The difference `v` of two such simple processes is a simple process, and `v d` is the difference of
+the values of `Z` at the two left steps. The difference of the Riemann sums is the integral of `v`,
+hence `∑ d ∈ E, ⟪v d, Z d - Z d⁻⟫` for the set `E` of the endpoints of `v`. The terms are
+orthogonal, so the second moment is at most the expectation of
 `(sup ‖v d‖²) * ∑ d ∈ E, ‖Z d - Z d⁻‖²`. The second factor is bounded in `L²` independently of `E`,
 and the first one tends to zero in `L²` by uniform continuity of the paths on compact intervals and
 dominated convergence.
@@ -67,69 +70,6 @@ namespace TauCeti
 variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P]
   {ℱ : Filtration ℝ≥0 mΩ} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {Z : ℝ≥0 → Ω → H} {C : ℝ}
-
-/-- The sum of the squared increments along a finite set of times is square integrable, uniformly
-in the finite set, if the martingale is bounded. -/
-private theorem memLp_and_integral_sq_sum_le (hZ : Martingale Z ℱ P) (hC : ∀ t ω, ‖Z t ω‖ ≤ C)
-    (E : Finset ℝ≥0) :
-    MemLp (fun ω ↦ ∑ d ∈ E, ‖Z d ω - Z (E.leftStep d) ω‖ ^ 2) 2 P ∧
-      ∫ ω, (∑ d ∈ E, ‖Z d ω - Z (E.leftStep d) ω‖ ^ 2) ^ 2 ∂P ≤
-        10 * (2 * C) ^ 4 * P.real Set.univ := by
-  have hsub (s t : ℝ≥0) (ω : Ω) : ‖Z t ω - Z s ω‖ ≤ 2 * C :=
-    (norm_sub_le _ _).trans (by linarith [hC t ω, hC s ω])
-  have hm (s t : ℝ≥0) : AEStronglyMeasurable (fun ω ↦ ‖Z t ω - Z s ω‖ ^ 2) P :=
-    (((hZ.integrable t).aestronglyMeasurable.sub
-      (hZ.integrable s).aestronglyMeasurable).norm.pow 2)
-  refine ⟨memLp_finsetSum _ fun d _ ↦ .of_bound (hm _ _) ((2 * C) ^ 2) (ae_of_all _ fun ω ↦ ?_), ?_⟩
-  · rw [Real.norm_of_nonneg (by positivity)]
-    exact pow_le_pow_left₀ (norm_nonneg _) (hsub _ _ ω) 2
-  obtain ⟨u, -, hus, -, huN, -⟩ :=
-    (insert ⊥ E).exists_strictMonoOn_Iic_surj (Finset.insert_nonempty ⊥ E)
-  have hsum (ω : Ω) := E.sum_leftStep_eq_sum_range hus (huN.trans (Finset.coe_insert _ _))
-    (φ := fun s t ↦ ‖Z t ω - Z s ω‖ ^ 2) (by simp)
-  simp only [hsum]
-  exact hZ.integral_sq_sum_norm_sub_sq_le_of_isFiniteMeasure hus.monotoneOn
-    (ae_of_all _ fun ω ↦ hsub _ _ ω)
-
-/-- The second moment of a Riemann sum against a bounded martingale is at most the integral of the
-squared height times the sum of the squared increments. -/
-private theorem integral_sq_sum_inner_le (hZ : Martingale Z ℱ P) (hC : ∀ t ω, ‖Z t ω‖ ≤ C)
-    (E : Finset ℝ≥0) {v : ℝ≥0 → Ω → H} {g : Ω → ℝ} {K : ℝ}
-    (hv : ∀ d ∈ E, StronglyMeasurable[ℱ (E.leftStep d)] (v d))
-    (hvg : ∀ d ∈ E, ∀ ω, ‖v d ω‖ ≤ g ω) (hg : Measurable g) (hgK : ∀ ω, |g ω| ≤ K) :
-    ∫ ω, (∑ d ∈ E, ⟪v d ω, Z d ω - Z (E.leftStep d) ω⟫) ^ 2 ∂P ≤
-      ∫ ω, g ω ^ 2 * ∑ d ∈ E, ‖Z d ω - Z (E.leftStep d) ω‖ ^ 2 ∂P := by
-  have hsub (s t : ℝ≥0) (ω : Ω) : ‖Z t ω - Z s ω‖ ≤ 2 * C :=
-    (norm_sub_le _ _).trans (by linarith [hC t ω, hC s ω])
-  have hm (s t : ℝ≥0) : AEStronglyMeasurable (fun ω ↦ Z t ω - Z s ω) P :=
-    (hZ.integrable t).aestronglyMeasurable.sub (hZ.integrable s).aestronglyMeasurable
-  have hle (d) (hd : d ∈ E) (ω : Ω) :
-      ‖⟪v d ω, Z d ω - Z (E.leftStep d) ω⟫‖ ≤ g ω * ‖Z d ω - Z (E.leftStep d) ω‖ :=
-    (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (hvg d hd ω) (norm_nonneg _))
-  have hL (d) (hd : d ∈ E) :
-      MemLp (fun ω ↦ ⟪v d ω, Z d ω - Z (E.leftStep d) ω⟫) 2 P := by
-    refine .of_bound (((hv d hd).mono (ℱ.le _)).aestronglyMeasurable.inner (hm _ _)) (K * (2 * C))
-      (ae_of_all _ fun ω ↦ (hle d hd ω).trans ?_)
-    exact mul_le_mul ((le_abs_self _).trans (hgK ω)) (hsub _ _ ω) (norm_nonneg _)
-      ((abs_nonneg _).trans (hgK ω))
-  have horth := hZ.integral_norm_sq_sum_bilin_sub_of_pairwise_disjoint (innerSL ℝ) (I := E)
-    (s := E.leftStep) (t := id) (v := v) (fun d _ ↦ E.leftStep_le d)
-    (fun d hd d' hd' hne ↦ hne.lt_or_gt.imp (E.le_leftStep hd) (E.le_leftStep hd'))
-    (fun d hd ↦ (hv d hd).aestronglyMeasurable)
-    (by simpa only [innerSL_real_apply_apply, id_eq] using hL)
-  simp only [innerSL_real_apply_apply, id_eq, Real.norm_eq_abs, sq_abs] at horth
-  have hR (d : ℝ≥0) :
-      Integrable (fun ω ↦ g ω ^ 2 * ‖Z d ω - Z (E.leftStep d) ω‖ ^ 2) P := by
-    refine .of_bound ((hg.pow_const 2).aestronglyMeasurable.mul ((hm _ _).norm.pow 2))
-      (K ^ 2 * (2 * C) ^ 2) (ae_of_all _ fun ω ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity), ← sq_abs (g ω)]
-    gcongr
-    exacts [hgK ω, hsub _ _ ω]
-  simp only [Finset.mul_sum]
-  rw [horth, integral_finsetSum _ fun d _ ↦ hR d]
-  refine Finset.sum_le_sum fun d hd ↦ integral_mono (hL d hd).integrable_sq (hR d) fun ω ↦ ?_
-  have h := pow_le_pow_left₀ (norm_nonneg _) (hle d hd ω) 2
-  rwa [Real.norm_eq_abs, sq_abs, mul_pow] at h
 
 omit [InnerProductSpace ℝ H] [CompleteSpace H] in
 /-- The largest difference of the values of a continuous process at the left steps along two
@@ -189,77 +129,47 @@ private theorem tendsto_integral_sq_integral_sub {D : ℕ → Finset ℝ≥0}
     (hV : ∀ n : ℕ, ∀ t ≤ (n : ℝ≥0), V n t = Z ((D n).leftStep t)) (t : ℝ≥0) :
     Tendsto (fun p : ℕ × ℕ ↦ ∫ ω, ((V p.1 ●[innerSL ℝ] Z) t ω - (V p.2 ●[innerSL ℝ] Z) t ω) ^ 2 ∂P)
       atTop (𝓝 0) := by
-  let E (p : ℕ × ℕ) : Finset ℝ≥0 := insert t
-    (((V p.1).endpoints ∪ (V p.2).endpoints ∪ D p.1 ∪ D p.2).filter (· < t))
+  -- The difference of two Riemann sums is the integral of `U p`, a sum over its endpoints.
+  let U (p : ℕ × ℕ) : SimpleProcess H ℱ := V p.1 - V p.2
+  let E (p : ℕ × ℕ) : Finset ℝ≥0 := insert t ((U p).endpoints.filter (· < t))
   have hEt (p) : ∀ d ∈ E p, d ≤ t := by grind
-  have hEE (p) : insert t ((E p).filter (· < t)) = E p := by grind
   obtain ⟨g, hgm, hgC, hwg, hg⟩ := tendsto_integral_sup_sub_leftStep hD
     (fun t ↦ (hZ.stronglyMeasurable t).mono (ℱ.le t)) hc hC t hEt
-  have hQ (p) := memLp_and_integral_sq_sum_le hZ hC (E p)
+  have hb : ∀ᵐ ω ∂P, ‖Z t ω - Z ⊥ ω‖ ≤ 2 * C :=
+    ae_of_all _ fun ω ↦ (norm_sub_le _ _).trans (by linarith [hC t ω, hC ⊥ ω])
+  have hQ (p) : MemLp (fun ω ↦ ∑ d ∈ E p, ‖Z d ω - Z ((U p).endpoints.leftStep d) ω‖ ^ 2) 2 P :=
+    (hZ.memLp_sum_norm_sub_leftStep_sq (U p).endpoints (p := ∞) le_top (memLp_top_of_bound
+      ((hZ.integrable t).sub (hZ.integrable ⊥)).aestronglyMeasurable _ hb)).mono_exponent le_top
   have hg2 (p) : MemLp (fun ω ↦ g p ω ^ 2) 2 P := by
     refine .of_bound ((hgm p).pow_const 2).aestronglyMeasurable ((2 * C) ^ 2)
       (ae_of_all _ fun ω ↦ ?_)
     rw [Real.norm_of_nonneg (by positivity), ← sq_abs]
     exact pow_le_pow_left₀ (abs_nonneg _) (hgC p ω) 2
+  have hlim := tendsto_integral_mul_of_integral_sq_le (.of_forall hg2)
+    (.of_forall hQ) hg
+    (.of_forall fun p ↦ hZ.integral_sq_sum_norm_sub_leftStep_sq_le (U p).endpoints hb)
   refine squeeze_zero' (.of_forall fun p ↦ integral_nonneg fun ω ↦ sq_nonneg _) ?_
-    (tendsto_integral_mul_of_integral_sq_le (.of_forall hg2) (.of_forall fun p ↦ (hQ p).1) hg
-      (.of_forall fun p ↦ (hQ p).2))
+    (by simpa only [mul_zero] using hlim.const_mul (‖innerSL ℝ (E := H)‖ ^ 2))
   have hev : ∀ᶠ n : ℕ in atTop, t ≤ n := tendsto_natCast_atTop_atTop.eventually_ge_atTop t
   rw [← prod_atTop_atTop_eq]
   filter_upwards [hev.prod_mk hev] with p hp
-  have hlE (n : ℕ) (hn : D n ⊆ D p.1 ∪ D p.2) (d) (hd : d ∈ E p) :
-      (D n).leftStep d ≤ (E p).leftStep d :=
-    Finset.leftStep_le_iff.2 fun j hj hjd ↦ Finset.le_leftStep (by grind) hjd
-  have hI (n : ℕ) (hn : (V n).endpoints ⊆ (V p.1).endpoints ∪ (V p.2).endpoints) (htn : t ≤ n)
-      (ω : Ω) : (V n ●[innerSL ℝ] Z) t ω =
-        ∑ d ∈ E p, ⟪Z ((D n).leftStep d) ω, Z d ω - Z ((E p).leftStep d) ω⟫ := by
-    rw [(V n).integral_apply_eq_sum_leftStep (D := E p) (by grind) Z ω, hEE]
-    exact Finset.sum_congr rfl fun d hd ↦ by
-      rw [hV n d ((hEt p d hd).trans htn), innerSL_real_apply_apply]
-  convert integral_sq_sum_inner_le hZ hC (E p)
-    (v := fun d ω ↦ Z ((D p.1).leftStep d) ω - Z ((D p.2).leftStep d) ω)
-    (fun d hd ↦ ((hZ.stronglyMeasurable _).mono (ℱ.mono (hlE _ (by grind) d hd))).sub
-      ((hZ.stronglyMeasurable _).mono (ℱ.mono (hlE _ (by grind) d hd))))
-    (hwg p) (hgm p) (hgC p) using 4 with ω
-  rw [hI _ (by grind) hp.1, hI _ (by grind) hp.2, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun d _ ↦ (inner_sub_left _ _ _).symm
-
-omit [CompleteSpace H] in
-/-- The sum of the squared increments along a finite set, in terms of the Riemann sum. -/
-private theorem sum_norm_sub_leftStep_sq (D : Finset ℝ≥0) (z : ℝ≥0 → H) (t : ℝ≥0) :
-    ∑ d ∈ insert t (D.filter (· < t)), ‖z d - z (D.leftStep d)‖ ^ 2 =
-      ‖z t‖ ^ 2 - ‖z 0‖ ^ 2 -
-        2 * ∑ d ∈ insert t (D.filter (· < t)), ⟪z (D.leftStep d), z d - z (D.leftStep d)⟫ := by
-  have h := D.sum_sub_leftStep (fun d ↦ ‖z d‖ ^ 2) t
-  rw [bot_eq_zero] at h
-  rw [← h, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [norm_sub_sq_real, inner_sub_right, real_inner_self_eq_norm_sq, real_inner_comm]
-  ring
-
-omit [IsFiniteMeasure P] [InnerProductSpace ℝ H] [CompleteSpace H] in
-/-- A limit, uniformly on compacts in probability, of the sums of squared increments of a continuous
-process along finer and finer finite sets is almost surely nondecreasing and starts at zero. -/
-private theorem ae_monotone_of_tendstoUcp {D : ℕ → Finset ℝ≥0}
-    (hD : ∀ t, ∀ a < t, ∀ᶠ n in atTop, a ≤ (D n).leftStep t)
-    (hc : ∀ᵐ ω ∂P, Continuous (Z · ω)) {A : ℝ≥0 → Ω → ℝ}
-    (h : TendstoUcp P (fun n t ω ↦ ∑ d ∈ insert t ((D n).filter (· < t)),
-      ‖Z d ω - Z ((D n).leftStep d) ω‖ ^ 2) A) :
-    ∀ᵐ ω ∂P, Monotone (A · ω) ∧ A 0 ω = 0 := by
-  obtain ⟨φ, hφ, hlim⟩ := h.exists_subseq_ae_tendstoUniformlyOn
-  filter_upwards [hc, hlim] with ω hω hlim
-  have hA (t : ℝ≥0) := (hlim t).tendsto_at Set.self_mem_Iic
-  have h0 (k : ℕ) : (D (φ k)).leftStep 0 = 0 := by rw [← bot_eq_zero, Finset.leftStep_bot]
-  refine ⟨fun s t hst ↦ ?_, tendsto_nhds_unique (hA 0) (by simp [h0])⟩
-  obtain rfl | hst := hst.eq_or_lt
-  · exact le_rfl
-  -- All terms of the sum at `s`, except the last one, are terms of the sum at `t`.
-  have hlast : Tendsto (fun k ↦ ‖Z s ω - Z ((D (φ k)).leftStep s) ω‖ ^ 2) atTop (𝓝 0) := by
-    have := (((hω.tendstoUniformlyOn_comp_leftStep hD s).tendsto_at Set.self_mem_Iic).const_sub
-      (Z s ω)).norm.pow 2
-    simpa [Function.comp_def] using this.comp hφ.tendsto_atTop
-  refine le_of_tendsto_of_tendsto' (by simpa using (hA s).sub hlast) (hA t) fun k ↦ ?_
-  exact Finset.sum_le_sum_of_subset_of_nonneg (by grind) fun _ _ _ ↦ sq_nonneg _
+  refine (integral_congr_ae (ae_of_all _ fun ω ↦ ?_)).trans_le <|
+    hZ.integral_norm_sq_sum_bilin_sub_le_integral_sq_mul_sum (innerSL ℝ) (I := E p)
+      (s := (U p).endpoints.leftStep) (t := id) (v := U p) (fun d _ ↦ Finset.leftStep_le _ d)
+      (fun d hd d' hd' hne ↦ hne.lt_or_gt.imp (fun h ↦ Finset.le_leftStep (by grind) h)
+        fun h ↦ Finset.le_leftStep (by grind) h)
+      (fun d _ ↦ ((U p).stronglyMeasurable_apply_of_notMem_Ioo fun e he h ↦
+        (Finset.le_leftStep he h.2).not_gt h.1).aestronglyMeasurable)
+      (fun d hd ↦ ae_of_all _ fun ω ↦ ?_)
+      ((hg2 p).integrable_mul (hQ p))
+  · have h := (U p).integral_apply_eq_sum_leftStep (B := innerSL ℝ) (t := t)
+      (fun _ he _ _ ↦ he) Z ω
+    rw [SimpleProcess.integral_sub_left, Pi.sub_apply, Pi.sub_apply] at h
+    rw [h, Real.norm_eq_abs, sq_abs]
+    rfl
+  · have hdt := hEt p d hd
+    simpa only [U, SimpleProcess.coe_sub, Pi.sub_apply, hV _ d (hdt.trans hp.1),
+      hV _ d (hdt.trans hp.2)] using hwg p d hd ω
 
 /-- The case of a predictable martingale bounded everywhere. -/
 private theorem exists_tendstoUcp_of_forall_norm_le {D : ℕ → Finset ℝ≥0}
@@ -269,7 +179,10 @@ private theorem exists_tendstoUcp_of_forall_norm_le {D : ℕ → Finset ℝ≥0}
       (∀ᵐ ω ∂P, Continuous (N · ω)) ∧
       TendstoUcp P (fun n t ω ↦ ∑ d ∈ insert t ((D n).filter (· < t)),
           ‖Z d ω - Z ((D n).leftStep d) ω‖ ^ 2)
-        (fun t ω ↦ ‖Z t ω‖ ^ 2 - ‖Z 0 ω‖ ^ 2 - 2 * N t ω) := by
+        (fun t ω ↦ ‖Z t ω‖ ^ 2 - ‖Z 0 ω‖ ^ 2 - 2 * N t ω) ∧
+      ∀ t, Tendsto (fun n ↦ eLpNorm (fun ω ↦ ∑ d ∈ insert t ((D n).filter (· < t)),
+          ‖Z d ω - Z ((D n).leftStep d) ω‖ ^ 2 - (‖Z t ω‖ ^ 2 - ‖Z 0 ω‖ ^ 2 - 2 * N t ω)) 2 P)
+        atTop (𝓝 0) := by
   choose V hV _ hVI using fun n : ℕ ↦ SimpleProcess.exists_eq_comp_leftStep (F := H) (G := ℝ)
     (D := D n) (fun s _ ↦ hZ.stronglyMeasurable s) (fun s _ ↦ hC s) (n : ℝ≥0)
   have hmem (n : ℕ) (t : ℝ≥0) : MemLp ((V n ●[innerSL ℝ] Z) t) 2 P :=
@@ -284,25 +197,37 @@ private theorem exists_tendstoUcp_of_forall_norm_le {D : ℕ → Finset ℝ≥0}
       ((hmem p.1 t).sub (hmem p.2 t)).eLpNorm_two_eq_ofReal_sqrt_integral,
       ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
     simp only [Pi.sub_apply, Real.norm_eq_abs, sq_abs]
-  obtain ⟨N, hN, hNp, -, hlim, _, -, hNc⟩ :=
+  obtain ⟨N, hN, hNp, hNL, hlim, _, -, hNc⟩ :=
     MeasureTheory.exists_continuous_martingale_of_cauchySeq_Lp
     (fun n ↦ (V n).martingale_integral hZ) (fun n ↦ hc.mono fun ω hω ↦ (V n).continuous_integral hω)
     hmem hcau
-  refine ⟨N, hN, hNp, hNc.mono fun _ h ↦ h.1, tendstoUcp_iff.2 fun T ε hε ↦ ?_⟩
-  have h2 := tendstoUcp_iff.1 ((tendstoUcp_const (P := P) fun t ω ↦ ‖Z t ω‖ ^ 2 - ‖Z 0 ω‖ ^ 2).sub
-    (hlim.const_smul (2 : ℝ))) T ε hε
-  refine h2.congr' ?_
-  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop T] with n hn
-  congr! 7 with ω t ht
-  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hVI n (innerSL ℝ) Z t (ht.trans hn),
-    innerSL_real_apply_apply, sum_norm_sub_leftStep_sq (D n) (Z · ω) t]
+  have hsum {n : ℕ} {t : ℝ≥0} (ht : t ≤ n) (ω : Ω) :
+      ∑ d ∈ insert t ((D n).filter (· < t)), ‖Z d ω - Z ((D n).leftStep d) ω‖ ^ 2 =
+        ‖Z t ω‖ ^ 2 - ‖Z 0 ω‖ ^ 2 - 2 * (V n ●[innerSL ℝ] Z) t ω := by
+    simpa only [hVI n (innerSL ℝ) Z t ht, innerSL_real_apply_apply, RCLike.re_to_real, bot_eq_zero]
+      using sum_norm_sub_leftStep_sq (𝕜 := ℝ) (D n) (Z · ω) t
+  refine ⟨N, hN, hNp, hNc.mono fun _ h ↦ h.1, tendstoUcp_iff.2 fun T ε hε ↦ ?_, fun t ↦ ?_⟩
+  · have h2 := tendstoUcp_iff.1 ((tendstoUcp_const (P := P) fun t ω ↦
+      ‖Z t ω‖ ^ 2 - ‖Z 0 ω‖ ^ 2).sub (hlim.const_smul (2 : ℝ))) T ε hε
+    refine h2.congr' ?_
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop T] with n hn
+    congr! 7 with ω t ht
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, hsum (ht.trans hn)]
+  · have h2 := ENNReal.Tendsto.const_mul (a := ‖(-2 : ℝ)‖ₑ) (hNL t).2 (.inr (by simp))
+    rw [mul_zero] at h2
+    refine h2.congr' ?_
+    filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop t] with n hn
+    rw [← eLpNorm_const_smul]
+    refine congrArg (eLpNorm · 2 P) (funext fun ω ↦ ?_)
+    simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, hsum hn]
+    ring
 
 /-- **The quadratic variation of a bounded continuous martingale.** Let `Z` be a martingale with
 values in a real Hilbert space, with almost surely continuous paths and almost surely bounded by a
 constant. Along finite sets which are eventually fine, the sums of the squared increments of `Z`
 converge, uniformly on compacts in probability, to a predictable process `A` with almost surely
-continuous nondecreasing paths, `A 0 = 0`, and `‖Z‖² - ‖Z 0‖² - A` is a martingale. The filtration
-need not be complete or right-continuous. -/
+continuous nondecreasing paths, `A 0 = 0`, and `‖Z‖² - ‖Z 0‖² - A` is a martingale. At each fixed
+time the convergence also holds in `L²`. The filtration need not be complete or right-continuous. -/
 theorem _root_.MeasureTheory.Martingale.exists_tendstoUcp_sum_norm_sub_leftStep_sq
     (hZ : Martingale Z ℱ P) (hc : ∀ᵐ ω ∂P, Continuous (Z · ω))
     (hC : ∀ᵐ ω ∂P, ∀ t, ‖Z t ω‖ ≤ C) {D : ℕ → Finset ℝ≥0}
@@ -311,34 +236,35 @@ theorem _root_.MeasureTheory.Martingale.exists_tendstoUcp_sum_norm_sub_leftStep_
       (∀ᵐ ω ∂P, Continuous (A · ω) ∧ Monotone (A · ω) ∧ A 0 ω = 0) ∧
       Martingale (fun t ω ↦ ‖Z t ω‖ ^ 2 - ‖Z 0 ω‖ ^ 2 - A t ω) ℱ P ∧
       TendstoUcp P (fun n t ω ↦ ∑ d ∈ insert t ((D n).filter (· < t)),
-        ‖Z d ω - Z ((D n).leftStep d) ω‖ ^ 2) A := by
+        ‖Z d ω - Z ((D n).leftStep d) ω‖ ^ 2) A ∧
+      ∀ t, Tendsto (fun n ↦ eLpNorm (fun ω ↦ ∑ d ∈ insert t ((D n).filter (· < t)),
+        ‖Z d ω - Z ((D n).leftStep d) ω‖ ^ 2 - A t ω) 2 P) atTop (𝓝 0) := by
   obtain ⟨Y, hYp, -, hYZ⟩ :=
     hZ.stronglyAdapted.exists_isStronglyPredictable_indist_of_ae_continuous hc
   -- A predictable version of `Z` which is bounded everywhere.
-  let W : ℝ≥0 → Ω → H := fun t ω ↦ {p : ℝ≥0 × Ω | ‖Y p.1 p.2‖ ≤ |C|}.indicator (Function.uncurry Y)
-    (t, ω)
-  have hWp : IsStronglyPredictable ℱ W :=
-    StronglyMeasurable.indicator hYp (hYp.norm.measurable measurableSet_Iic)
+  let W : ℝ≥0 → Ω → H := fun t ω ↦ if ‖Y t ω‖ ≤ |C| then Y t ω else 0
+  have hWp : IsStronglyPredictable ℱ W := StronglyMeasurable.ite_norm_le hYp |C|
   have hWZ : W ≡ᵐ[P] Z := by
     filter_upwards [hYZ, hC] with ω h hω t
     rw [← h t]
-    exact Set.indicator_of_mem (by simpa [h t] using (hω t).trans (le_abs_self C)) _
+    exact ite_eq_left (by simpa only [h t] using (hω t).trans (le_abs_self C))
   have hWa := hWp.isStronglyProgressive.stronglyAdapted
   have hWm : Martingale W ℱ P := hZ.congr hWa fun t ↦ (hWZ.ae_eq_eval t).symm
   have hWc : ∀ᵐ ω ∂P, Continuous (W · ω) := by
     filter_upwards [hWZ, hc] with ω h hω
     simpa only [h] using hω
-  obtain ⟨N, hN, hNp, hNc, hlim⟩ := exists_tendstoUcp_of_forall_norm_le hD hWm hWc
+  obtain ⟨N, hN, hNp, hNc, hlim, hL2⟩ := exists_tendstoUcp_of_forall_norm_le hD hWm hWc
     (C := |C|) fun t ω ↦ by
-      by_cases h : ‖Y t ω‖ ≤ |C|
-      · simp [W, h]
-      · simp [W, h]
+      simpa only [Set.indicator_apply, Set.mem_ofPred_eq] using
+        norm_indicator_setOf_norm_le_le (Y t) (abs_nonneg C) ω
   have hAp : IsStronglyPredictable ℱ fun t ω ↦ ‖W t ω‖ ^ 2 - ‖W 0 ω‖ ^ 2 - 2 * N t ω :=
     ((hWp.norm.pow 2).sub ((isStronglyPredictable_const_bot
       (bot_eq_zero (α := ℝ≥0) ▸ hWa ⊥)).norm.pow 2)).sub (hNp.const_mul 2)
-  refine ⟨_, hAp, ?_, ?_, ?_⟩
-  · filter_upwards [hWc, hNc, ae_monotone_of_tendstoUcp hD hWc hlim] with ω h₁ h₂ h₃
-    exact ⟨by fun_prop, h₃⟩
+  refine ⟨_, hAp, ?_, ?_, ?_, fun t ↦ (hL2 t).congr fun n ↦ eLpNorm_congr_ae ?_⟩
+  · filter_upwards [hWc, hNc, hlim.ae_apply_bot_of_sum_norm_sub_leftStep_sq,
+      hlim.ae_monotone_of_sum_norm_sub_leftStep_sq (hWc.mono fun ω h t ↦
+        (h.tendstoUniformlyOn_comp_leftStep hD t).tendsto_at Set.self_mem_Iic)] with ω h₁ h₂ h₃ h₄
+    exact ⟨by fun_prop, h₄, h₃⟩
   · refine (hN.smul (2 : ℝ)).congr (fun t ↦ ((hZ.stronglyMeasurable t).norm.pow 2).sub
       (((hZ.stronglyMeasurable 0).mono (ℱ.mono zero_le)).norm.pow 2) |>.sub
         (hAp.isStronglyProgressive.stronglyAdapted t)) fun t ↦ ?_
@@ -346,6 +272,8 @@ theorem _root_.MeasureTheory.Martingale.exists_tendstoUcp_sum_norm_sub_leftStep_
     simp only [Pi.smul_apply, smul_eq_mul, h]
     ring
   · refine hlim.congr fun n ↦ hWZ.mono fun ω h t ↦ ?_
+    simp only [h]
+  · filter_upwards [hWZ] with ω h
     simp only [h]
 
 end TauCeti

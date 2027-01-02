@@ -69,4 +69,4 @@ theorem MeasureTheory.StronglyAdapted.isFilteredPreBrownianReal_of_isQuadraticVa
     (hA : TauCeti.IsQuadraticVariation ℱ P M fun t _ ↦ (t : ℝ)) :
     TauCeti.Probability.IsFilteredPreBrownianReal ℱ M P :=
   hM.isFilteredPreBrownianReal_of_locally_martingale hc h0 hMl
-    (by simpa using hA.locally_martingale_norm_sq_sub (hM 0))
+    (by simpa using hA.locally_martingale_norm_sq_sub (hM 0).norm)

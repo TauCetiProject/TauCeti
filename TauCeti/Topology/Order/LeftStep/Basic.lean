@@ -32,8 +32,8 @@ handles both kinds of times, without any density assumption on the order.
 * `ContinuousWithinAt.tendsto_comp_leftStep`: along such left steps, the values of a function that
   is left-continuous at `t`, and does not jump there if `t` covers another point, converge to its
   value at `t`.
-* `Continuous.tendstoUniformlyOn_comp_leftStep`: on a densely ordered index, for a continuous
-  function this convergence is uniform on every `[⊥, T]`.
+* `Continuous.tendstoUniformlyOn_comp_leftStep`: on a densely ordered index with the order topology
+  and compact intervals, for a continuous function this convergence is uniform on every `[⊥, T]`.
 * `TauCeti.exists_seq_finset_eventually_le_leftStep`: an increasing sequence of finite sets whose
   left steps at `t` are eventually above each `a < t`.
 * `TauCeti.isCountablyGenerated_atTop_of_eventually_le_leftStep`: countably many finite sets with
@@ -88,9 +88,9 @@ theorem ContinuousWithinAt.tendsto_comp_leftStep {α E : Type*} [TopologicalSpac
     exact tendsto_const_nhds.congr' ((hs p hp).mono fun n hn ↦ congrArg f hn.symm)
   · exact hf.tendsto.comp (hs' ht (not_exists.1 h))
 
-/-- On a densely ordered time index with compact intervals, let the left steps at every time `t` be
-eventually above each `a < t`. Then the values of a continuous function at the left steps converge
-to the function, uniformly on every `[⊥, T]`. -/
+/-- On a densely ordered time index with the order topology and compact intervals, let the left
+steps at every time `t` be eventually above each `a < t`. Then the values of a continuous function
+at the left steps converge to the function, uniformly on every `[⊥, T]`. -/
 theorem Continuous.tendstoUniformlyOn_comp_leftStep [OrderTopology ι] [DenselyOrdered ι]
     [CompactIccSpace ι] {α E : Type*} [UniformSpace E] {l : Filter α} {s : α → Finset ι} {f : ι → E}
     (hf : Continuous f)
