@@ -39,25 +39,28 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {X Y : Type*} [NormedAddC
 
 /-- Let `ψ` be the restriction of `φ⁻¹` to a closed subspace `ℋ`, and `y` a point of `ℋ` in the
 target of `φ`. If `φ` is differentiable at `φ⁻¹(y)` and `φ⁻¹` is differentiable at `y`, then the
-velocity at `t = 0` of a curve in `φ⁻¹(ℋ)` that is differentiable at `0` and starts at `ψ(y)` is in
-the image of the derivative of `ψ` at `y`. -/
+velocity at `t = 0` of a curve that is in `φ⁻¹(ℋ)` for small `t`, differentiable at `0` and starts
+at `ψ(y)` is in the image of the derivative of `ψ` at `y`. -/
 theorem exists_fderiv_symm_comp_subtypeL_apply_eq (hℋ : IsClosed (ℋ : Set Y))
     {y : ℋ} (hy : (y : Y) ∈ φ.target) (hφ : DifferentiableAt 𝕜 φ (φ.symm y))
     (hd : DifferentiableAt 𝕜 φ.symm (y : Y)) {c : 𝕜 → X} {v : X} (hc : HasDerivAt c v 0)
-    (hc0 : c 0 = φ.symm y) (hcℋ : ∀ t, φ (c t) ∈ ℋ) :
+    (hc0 : c 0 = φ.symm y) (hcℋ : ∀ᶠ t in 𝓝 0, φ (c t) ∈ ℋ) :
     ∃ w : ℋ, fderiv 𝕜 (φ.symm ∘ ℋ.subtypeL) y w = v := by
-  have hcφ : DifferentiableAt 𝕜 (φ ∘ c) 0 := (hc0 ▸ hφ).comp 0 hc.differentiableAt
-  -- The curve `φ ∘ c` takes values in the closed subspace `ℋ`, so it is differentiable there.
-  have hd' : HasDerivAt (fun t ↦ (⟨φ (c t), hcℋ t⟩ : ℋ))
-      (deriv (fun t ↦ (⟨φ (c t), hcℋ t⟩ : ℋ)) 0) 0 :=
-    (hℋ.differentiableAt_submodule_iff.2 hcφ).hasDerivAt
-  have hy0 : (⟨φ (c 0), hcℋ 0⟩ : ℋ) = y := Subtype.ext (by simp [hc0, φ.right_inv hy])
-  have hψ : HasFDerivAt (φ.symm ∘ ℋ.subtypeL) (fderiv 𝕜 (φ.symm ∘ ℋ.subtypeL) y)
-      (⟨φ (c 0), hcℋ 0⟩ : ℋ) := by
-    rw [hy0]
-    exact (hd.comp y ℋ.subtypeL.differentiableAt).hasFDerivAt
-  refine ⟨_, (hψ.comp_hasDerivAt 0 hd').unique (hc.congr_of_eventuallyEq ?_)⟩
   have hsrc : c 0 ∈ φ.source := hc0 ▸ φ.map_target hy
+  have hy0 : φ (c 0) = y := by rw [hc0, φ.right_inv hy]
+  have hφc : HasDerivAt (φ ∘ c) (fderiv 𝕜 φ (c 0) v) 0 :=
+    ((hc0 ▸ hφ : DifferentiableAt 𝕜 φ (c 0)).hasFDerivAt).comp_hasDerivAt 0 hc
+  -- The curve `φ ∘ c` stays in the closed subspace `ℋ` near `0`, so its velocity is in `ℋ`.
+  have hw : fderiv 𝕜 φ (c 0) v ∈ ℋ := by
+    simpa using hφc.hasFDerivAt.apply_mem_of_eventually_sub_mem hℋ
+      (hcℋ.mono fun t ht ↦ ℋ.sub_mem ht hcℋ.self_of_nhds) 1
+  refine ⟨⟨_, hw⟩, ?_⟩
+  have hψ : HasDerivAt (φ.symm ∘ φ ∘ c) (fderiv 𝕜 φ.symm y (fderiv 𝕜 φ (c 0) v)) 0 :=
+    HasFDerivAt.comp_hasDerivAt (f := φ ∘ c) 0 (by simpa [hy0] using hd.hasFDerivAt) hφc
+  have h : fderiv 𝕜 (φ.symm ∘ ℋ.subtypeL) y = (fderiv 𝕜 φ.symm y).comp ℋ.subtypeL :=
+    (hd.hasFDerivAt.comp y ℋ.subtypeL.hasFDerivAt).fderiv
+  rw [h]
+  refine hψ.unique (hc.congr_of_eventuallyEq ?_)
   filter_upwards [hc.continuousAt.eventually_mem (φ.open_source.mem_nhds hsrc)] with t ht
   exact φ.left_inv ht
 
