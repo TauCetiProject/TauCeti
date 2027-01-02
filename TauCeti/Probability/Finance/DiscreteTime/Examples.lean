@@ -19,6 +19,9 @@ that know the next return or require nonnegativity at null states.
 In the trinomial market with returns `(1, 0, -1)` the call `(1, 0, 0)` has the superhedging
 prices `[1/2, ∞)`; with returns `1` and `2` on two states every real number is a superhedging
 price of every claim.
+If the trinomial call can also be exercised initially for `c`, its American superhedging
+prices are `[max c (1/2), ∞)`. In particular, the initial rewards `3/5` and `2/5` give
+`[3/5, ∞)` and `[1/2, ∞)`, respectively.
 
 ## References
 
@@ -114,6 +117,28 @@ theorem superhedgingPrices_trinomial_call {P : Measure (Fin 3)}
     refine mem_superhedgingPrices_iff.2
       ⟨fun _ _ _ ↦ 1 / 2, fun _ ↦ stronglyMeasurable_const, .of_forall fun ω ↦ ?_⟩
     fin_cases ω <;> simp [gains_one] <;> linarith
+
+/-- In the trinomial market with trivial initial information and charged outer states,
+the American claim paying `c` initially and the call `(1, 0, 0)` at time one has superhedging
+prices `[max c (1/2), ∞)`, for every real `c`. Initial rewards `3/5` and `2/5` give least
+capitals `3/5` and `1/2`, respectively. -/
+theorem americanSuperhedgingPrices_trinomial_call {P : Measure (Fin 3)}
+    {ℱ : Filtration ℕ (inferInstance : MeasurableSpace (Fin 3))} (hℱ : ℱ 0 = ⊥)
+    (hP₀ : P {0} ≠ 0) (hP₂ : P {2} ≠ 0) (c : ℝ) :
+    americanSuperhedgingPrices P ℱ (fun t (ω : Fin 3) (_ : Fin 1) ↦
+      if t = 0 then (1 : ℝ) else 1 + ![1, 0, -1] ω) 1
+      (fun t ω ↦ if t = 0 then c else if ω = 0 then 1 else 0) =
+      Set.Ici (max c (1 / 2)) := by
+  rw [americanSuperhedgingPrices_one]
+  simp only [Nat.one_ne_zero, ite_false, ite_true]
+  rw [superhedgingPrices_trinomial_call hℱ hP₀ hP₂]
+  ext a
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_Ici, max_le_iff]
+  constructor
+  · rintro ⟨hc, hhalf⟩
+    exact ⟨(ae_iff_of_countable.mp hc) 0 hP₀, hhalf⟩
+  · rintro ⟨hc, hhalf⟩
+    exact ⟨.of_forall fun _ ↦ hc, hhalf⟩
 
 /-- With returns `1` and `2` the long position is an arbitrage, and every real number is a
 superhedging price of every claim. -/
