@@ -45,7 +45,8 @@ applying the representation. They use only the Clifford relations and the symmet
 ## References
 
 * H. B. Lawson and M.-L. Michelsohn, *Spin Geometry* (1989), Chapter II, Theorem 8.8.
-* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*, 2nd ed. (2007), Theorem 12.2.33.
+* L. I. Nicolaescu, *Lectures on the Geometry of Manifolds*,
+  [electronic edition](https://academicweb.nd.edu/~lnicolae/Lectures.pdf), Theorem 12.2.33.
 -/
 
 public section
