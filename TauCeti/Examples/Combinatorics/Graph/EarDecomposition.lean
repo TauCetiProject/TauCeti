@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.Graph.Connectivity.Ear.Characterization
-import TauCeti.Combinatorics.Graph.Orientation.Walk
-import Mathlib.Combinatorics.Quiver.ConnectedComponent
+public import Mathlib.Combinatorics.Quiver.ConnectedComponent
+public import TauCeti.Combinatorics.Graph.Connectivity.Ear.Characterization
+public import TauCeti.Combinatorics.Graph.Orientation.Examples
+public import TauCeti.Combinatorics.Graph.Orientation.Walk
+public import TauCeti.Examples.Combinatorics.Graph.Connectivity.Walk
 
 /-!
 # Multigraph ear-decomposition and `2`-edge-connectivity examples
@@ -15,115 +17,181 @@ import Mathlib.Combinatorics.Quiver.ConnectedComponent
 These examples illustrate how ear decompositions and `2`-edge-connectivity retain loop and
 parallel-edge identities on multigraphs:
 
-1. **Two vertices joined by two parallel edges (`banana 0 1 {0, 1}`), compared with its
-   single-edge simplification.** The multigraph has edge connectivity `2`, an explicit two-edge
-   cycle and two-edge closed ear over `{0}` assembling into a length-`1` vertex-started ear
-   decomposition, and an explicit strongly connected orientation sending the two parallel edges in
-   opposite directions. By contrast, its underlying simple graph `(banana 0 1 {0, 1}).toSimpleGraph`
-   collapses the parallel pair into a single bridge, drops to edge connectivity `1`, and admits
-   neither an ear decomposition nor a strongly connected orientation (illustrated on the
-   single-edge multigraph `banana 0 1 {0}`).
-2. **A loop on one vertex (`bouquet 0 {0}`).** The loop traces a one-edge cycle and a one-edge
-   closed ear over `noEdge {0} ℕ`, giving a length-`1` vertex-started ear decomposition; the graph
-   has no bridge, edge connectivity `⊤`, and empty edge cut along every vertex set.
+1. **Two vertices joined by two parallel edges (`IndegreeOrientation.twoParallel`), compared with
+   its single-edge simplification.** The multigraph has edge connectivity `2`, an explicit two-edge
+   cycle (`MultigraphWalk.parallelCycle`) and two-edge closed ear over `{false}` assembling into a
+   length-`1` vertex-started ear decomposition, and a strongly connected orientation
+   (`IndegreeOrientation.oppositeParallelOrientation`). By contrast, its underlying simple graph
+   `twoParallel.toSimpleGraph` collapses the parallel pair into a single bridge, drops to edge
+   connectivity `1`, and admits no ear decomposition (illustrated also on the single-edge
+   multigraph `banana 0 1 {0}`, which admits no strongly connected orientation).
+2. **A loop on one vertex (`IndegreeOrientation.oneLoop`).** The loop traces a one-edge cycle
+   (`MultigraphWalk.loopWalk`) and a one-edge closed ear over `noEdge {()} Unit`, giving a
+   length-`1` vertex-started ear decomposition; the graph has no bridge, edge connectivity `⊤`,
+   and empty edge cut along every vertex set.
 -/
 
-open Graph Set
+public section
+
+open Set TauCeti.Examples.IndegreeOrientation TauCeti.Examples.MultigraphWalk
+open scoped Graph
+
+namespace TauCeti.Examples.GraphEar
+
+open Graph
 
 /-! ### Two parallel edges versus the single-edge simplification -/
 
--- Two distinct vertices joined by two parallel edges have edge connectivity `2` and are
--- `2`-edge-connected.
-example :
-    let G : Graph ℕ ℕ := banana 0 1 {0, 1}
-    G.edgeConnectivity = 2 ∧ G.IsEdgeConnected 2 := by
-  intro G
-  have hconn : G.edgeConnectivity = 2 := by
-    dsimp only [G]
-    rw [edgeConnectivity_banana (by decide), Set.encard_pair (by decide)]
-  exact ⟨hconn, (isEdgeConnected_iff_le_edgeConnectivity 2).mpr (by simp [hconn])⟩
+/-- The finite vertex type of `twoParallel`. -/
+noncomputable local instance : Fintype V(twoParallel) := Fintype.ofFinite _
 
--- The two parallel edges `0` and `1` form a two-edge cycle and a two-edge closed ear over `{0}`,
--- giving an explicit vertex-started ear decomposition of length `1`.
-example :
-    let G : Graph ℕ ℕ := banana 0 1 {0, 1}
-    ∃ (c : G.Walk 0 0) (d : G.EarDecomposition G) (hlen : d.length = 1),
-      c.IsCycle ∧ c.edges = [0, 1] ∧ d.IsVertexStart ∧ d.kindAt ⟨0, by omega⟩ = .closed := by
-  intro G
-  have h01 : G.IsLink 0 0 1 := by simp [G]
-  have h10 : G.IsLink 1 1 0 := by simp [G]
-  let c : G.Walk 0 0 := .cons 0 h01 h10.toWalk
-  have hc : c.IsCycle := by
-    refine (Walk.cons_isCycle_iff 0 h01 h10.toWalk).mpr
-      ⟨h10.isPath_toWalk_iff.mpr (by decide), ?_⟩
-    simp [IsLink.edges_toWalk]
-  let ear : G.Ear (Graph.noEdge {0} ℕ) := Ear.ofIsCycle c hc
-  have hadd : ear.add = G := by
-    refine (Compatible.of_le_le ear.add_le le_rfl).ext ?_ ?_
-    · ext x
-      simp only [ear, Ear.add_noEdge_singleton, Ear.toGraph_ofIsCycle, Walk.vertexSet_walkGraph, c,
-        G, Walk.support_cons, IsLink.support_toWalk, vertexSet_banana, mem_insert_iff,
-        mem_singleton_iff, mem_ofPred_eq, List.mem_cons, List.not_mem_nil, or_false]
-      omega
-    · ext e
-      simp [ear, c, G, IsLink.edges_toWalk]
-  let d : G.EarDecomposition G := (EarDecomposition.ofEar ear).copy hadd
-  refine ⟨c, d, by simp [d], hc, by simp [c, IsLink.edges_toWalk], by simp [d], ?_⟩
-  dsimp only [d]
+/-- The finite edge type of `twoParallel`. -/
+noncomputable local instance : Fintype E(twoParallel) := Fintype.ofFinite _
+
+/-- Two vertices joined by two parallel edges have edge connectivity `2`. -/
+theorem edgeConnectivity_twoParallel : twoParallel.edgeConnectivity = 2 := by
+  rw [twoParallel, Graph.edgeConnectivity_banana Bool.false_ne_true]
+  simpa using Set.encard_pair Bool.false_ne_true
+
+/-- Two vertices joined by two parallel edges are `2`-edge-connected. -/
+theorem isEdgeConnected_two_twoParallel : twoParallel.IsEdgeConnected 2 := by
+  rw [twoParallel, Graph.isEdgeConnected_banana_iff Bool.false_ne_true]
+  simp [Set.encard_pair Bool.false_ne_true]
+
+/-- The closed walk `parallelCycle` traces all of `twoParallel`. -/
+theorem walkGraph_parallelCycle : twoParallel.walkGraph parallelCycle = twoParallel := by
+  have hle : twoParallel.walkGraph parallelCycle ≤ twoParallel :=
+    isCycle_parallelCycle.walkGraph_le
+  have hedges : ∀ e : Bool, e ∈ parallelCycle.edges := by
+    have hnodup : parallelCycle.edges.Nodup :=
+      (Walk.isTrail_def parallelCycle).mp isCycle_parallelCycle.isTrail
+    have hcard : parallelCycle.edges.toFinset.card = Fintype.card Bool := by
+      rw [List.toFinset_card_of_nodup hnodup, Walk.length_edges,
+        length_parallelCycle, Fintype.card_bool]
+    have huniv : parallelCycle.edges.toFinset = Finset.univ :=
+      Finset.eq_univ_of_card _ hcard
+    intro e
+    exact List.mem_toFinset.mp (huniv.symm ▸ Finset.mem_univ e)
+  refine (Compatible.of_le_le hle le_rfl).ext ?_ ?_
+  · rw [Walk.vertexSet_walkGraph]
+    ext x
+    cases x
+    · exact ⟨fun _ ↦ by simp [twoParallel], fun _ ↦ Walk.start_mem_support _⟩
+    · refine ⟨fun _ ↦ by simp [twoParallel], fun _ ↦ ?_⟩
+      exact Walk.mem_support_of_isLink_of_mem_edges parallelCycle
+        (by simp [twoParallel] : twoParallel.IsLink false true false) (hedges false)
+  · rw [Walk.edgeSet_walkGraph]
+    ext e
+    exact ⟨fun he ↦ hle.edgeSet_mono (by simpa [Walk.edgeSet_walkGraph] using he),
+      fun _ ↦ hedges e⟩
+
+/-- Viewing `parallelCycle` as a closed ear over the single vertex `false`. -/
+def twoParallelClosedEar : twoParallel.Ear (Graph.noEdge {false} Bool) :=
+  Ear.ofIsCycle parallelCycle isCycle_parallelCycle
+
+/-- `twoParallelClosedEar` is a closed ear. -/
+@[simp]
+theorem kind_twoParallelClosedEar : twoParallelClosedEar.kind = .closed :=
+  Ear.kind_ofIsCycle parallelCycle isCycle_parallelCycle
+
+/-- `twoParallelClosedEar` traverses two edges. -/
+@[simp]
+theorem length_twoParallelClosedEar : twoParallelClosedEar.toWalk.2.2.length = 2 := by
+  rw [twoParallelClosedEar, Ear.toWalk_ofIsCycle]
+  exact length_parallelCycle
+
+/-- The vertex-started ear decomposition of `twoParallel` with one two-edge closed ear. -/
+def twoParallelEarDecomposition : twoParallel.EarDecomposition twoParallel :=
+  (EarDecomposition.ofEar twoParallelClosedEar).copy
+    (by
+      rw [twoParallelClosedEar, Ear.add_ofIsCycle]
+      exact walkGraph_parallelCycle)
+
+/-- `twoParallelEarDecomposition` consists of a single ear. -/
+@[simp]
+theorem length_twoParallelEarDecomposition : twoParallelEarDecomposition.length = 1 := by
+  simp [twoParallelEarDecomposition]
+
+/-- `twoParallelEarDecomposition` starts at a single vertex rather than a cycle. -/
+theorem isVertexStart_twoParallelEarDecomposition :
+    twoParallelEarDecomposition.IsVertexStart := by
+  simp [twoParallelEarDecomposition]
+
+/-- `twoParallelEarDecomposition` does not start from a cycle. -/
+theorem not_start_isCycle_twoParallelEarDecomposition :
+    ¬ twoParallelEarDecomposition.start.IsCycle := by
+  rw [← EarDecomposition.isVertexStart_iff_not_start_isCycle]
+  exact isVertexStart_twoParallelEarDecomposition
+
+/-- The unique ear of `twoParallelEarDecomposition` is closed. -/
+theorem kindAt_twoParallelEarDecomposition_zero :
+    twoParallelEarDecomposition.kindAt ⟨0, by simp⟩ = .closed := by
+  unfold twoParallelEarDecomposition
   rw [EarDecomposition.kindAt_copy, EarDecomposition.kindAt_ofEar]
-  simp [ear]
+  exact kind_twoParallelClosedEar
 
--- Orienting edge `0` from `0` to `1` and edge `1` from `1` to `0` makes `banana 0 1 {0, 1}`
--- strongly connected.
-example :
-    let G : Graph ℕ ℕ := banana 0 1 {0, 1}
-    ∃ o : G.Orientation,
-      @Quiver.IsStronglyConnected V(G) ⟨o.Hom⟩ := by
-  intro G
-  let v0 : V(G) := ⟨0, by simp [G]⟩
-  let v1 : V(G) := ⟨1, by simp [G]⟩
-  let o : G.Orientation :=
-    { tail e := if e.val = 0 then v0 else v1
-      head e := if e.val = 0 then v1 else v0
-      isLink e := by
-        have he : e.val = 0 ∨ e.val = 1 := by simpa [G] using e.property
-        rcases he with h | h <;> simp [h, v0, v1, G] }
-  refine ⟨o, (@Quiver.isStronglyConnected_iff V(G) ⟨o.Hom⟩).mpr fun x y ↦ ?_⟩
-  rw [o.nonempty_arrowWalk_iff]
-  have hx : x = v0 ∨ x = v1 := by
-    rcases (by simpa [G] using x.property : x.val = 0 ∨ x.val = 1) with h | h
-    · exact Or.inl (Subtype.ext h)
-    · exact Or.inr (Subtype.ext h)
-  have hy : y = v0 ∨ y = v1 := by
-    rcases (by simpa [G] using y.property : y.val = 0 ∨ y.val = 1) with h | h
-    · exact Or.inl (Subtype.ext h)
-    · exact Or.inr (Subtype.ext h)
-  have h01 : G.IsLink 0 0 1 := by simp [G]
-  have h10 : G.IsLink 1 1 0 := by simp [G]
-  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl
-  · exact ⟨.nil, by simp⟩
-  · exact ⟨h01.toWalk, by simp [o, v0, v1]⟩
-  · exact ⟨h10.toWalk, by simp [o, v0, v1]⟩
-  · exact ⟨.nil, by simp⟩
+/-- Opposite directions on the two parallel edges produce a strongly connected orientation. -/
+theorem isStronglyConnected_oppositeParallelOrientation :
+    @Quiver.IsStronglyConnected V(twoParallel) ⟨oppositeParallelOrientation.Hom⟩ := by
+  let _ : Quiver V(twoParallel) := ⟨oppositeParallelOrientation.Hom⟩
+  intro x y
+  by_cases hxy : x = y
+  · subst hxy
+    exact ⟨Quiver.Path.nil⟩
+  · classical
+    have hcard : (Finset.univ.filter fun e : E(twoParallel) ↦
+        oppositeParallelOrientation.head e = y).card = 1 := by
+      simpa [Orientation.indegree_def] using oppositeParallelOrientation_indegree y
+    obtain ⟨e, he⟩ := Finset.card_pos.mp (hcard ▸ Nat.one_pos)
+    have hhead : oppositeParallelOrientation.head e = y := (Finset.mem_filter.mp he).2
+    have hlink_e : twoParallel.IsLink e.val (oppositeParallelOrientation.tail e).val y.val := by
+      simpa [hhead] using oppositeParallelOrientation.isLink e
+    have hlink_xy : twoParallel.IsLink e.val x.val y.val := by
+      have hne : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
+      cases e.val <;> cases hx : x.val <;> cases hy : y.val <;> simp_all [twoParallel]
+    have htail : oppositeParallelOrientation.tail e = x :=
+      Subtype.ext (hlink_e.left_unique hlink_xy)
+    exact ⟨Quiver.Hom.toPath ⟨e, htail, hhead⟩⟩
 
--- Simplifying `banana 0 1 {0, 1}` to its underlying simple graph collapses the two parallel edges
--- into a single bridge, dropping edge connectivity to `1` and eliminating ear decompositions.
+/-- The simplification of `twoParallel` is the complete graph on two vertices, a single edge. -/
+theorem toSimpleGraph_twoParallel_eq_top : twoParallel.toSimpleGraph = ⊤ := by
+  ext x y
+  rcases x with ⟨bx, hx⟩
+  rcases y with ⟨by_, hy⟩
+  cases bx <;> cases by_ <;> simp [twoParallel]
+
+/-- The simplification of `twoParallel` has edge connectivity `1`, unlike `twoParallel` itself. -/
+theorem edgeConnectivity_toSimpleGraph_twoParallel :
+    twoParallel.toSimpleGraph.edgeConnectivity = 1 := by
+  classical
+  rw [toSimpleGraph_twoParallel_eq_top]
+  have : Nontrivial V(twoParallel) :=
+    ((Set.nontrivial_pair Bool.false_ne_true).mono (by simp [twoParallel])).coe_sort
+  apply le_antisymm
+  · have h := SimpleGraph.edgeConnectivity_le_degree
+      (G := (⊤ : SimpleGraph V(twoParallel))) (parallelVertex false)
+    simpa using h
+  · rw [← SimpleGraph.isEdgeConnected_iff_le_edgeConnectivity]
+    exact SimpleGraph.isEdgeConnected_one.mpr SimpleGraph.connected_top.preconnected
+
+-- Simplifying `twoParallel` to its underlying simple graph collapses the two parallel edges into
+-- a single bridge, drops edge connectivity to `1`, and eliminates ear decompositions.
 example :
-    let G : Graph ℕ ℕ := banana 0 1 {0, 1}
-    let H := G.toSimpleGraph
-    let v0 : V(G) := ⟨0, by simp [G]⟩
-    let v1 : V(G) := ⟨1, by simp [G]⟩
+    let H := twoParallel.toSimpleGraph
+    let v0 := parallelVertex false
+    let v1 := parallelVertex true
     H.Adj v0 v1 ∧ H.IsBridge s(v0, v1) ∧ H.edgeConnectivity = 1 ∧
       ¬ Nonempty ((Graph.ofSimpleGraph H).EarDecomposition (Graph.ofSimpleGraph H)) := by
-  intro G H v0 v1
+  intro H v0 v1
   have hv01 : v0 ≠ v1 := fun h ↦ by simpa [v0, v1] using congrArg Subtype.val h
-  have hV : ∀ u : V(G), u = v0 ∨ u = v1 := fun u ↦ by
-    rcases (by simpa [G] using u.property : u.val = 0 ∨ u.val = 1) with h | h
+  have hV : ∀ u : V(twoParallel), u = v0 ∨ u = v1 := fun u ↦ by
+    cases h : u.val
     · exact Or.inl (Subtype.ext h)
     · exact Or.inr (Subtype.ext h)
   have hadj01 : H.Adj v0 v1 := by
-    rw [Graph.toSimpleGraph_adj]
-    exact ⟨hv01, 0, by simp [G, v0, v1]⟩
+    dsimp only [H]
+    rw [toSimpleGraph_twoParallel_eq_top]
+    exact hv01
   have hbridge : H.IsBridge s(v0, v1) := by
     rw [SimpleGraph.isBridge_iff_forall_walk_mem_edges]
     intro p
@@ -136,31 +204,11 @@ example :
         · simp [hv1]
   have hnot2 : ¬ H.IsEdgeConnected 2 := fun h2 ↦
     (SimpleGraph.isEdgeConnected_two_iff_forall_not_isBridge.mp h2) s(v0, v1) hbridge
-  have : Finite V(G) := by
-    have : V(G) = {0, 1} := by simp [G]
-    rw [this]
-    infer_instance
-  have : Nonempty V(G) := ⟨v0⟩
+  have : Nonempty V(twoParallel) := ⟨v0⟩
   have hnoEar :
       ¬ Nonempty ((Graph.ofSimpleGraph H).EarDecomposition (Graph.ofSimpleGraph H)) := by
     rwa [← H.isEdgeConnected_two_iff_nonempty_earDecomposition_ofSimpleGraph]
-  have h1 : H.IsEdgeConnected 1 := by
-    rw [← Nat.cast_one, ← isEdgeConnected_ofSimpleGraph_iff, isEdgeConnected_one]
-    intro x _ y _
-    have h01' : (Graph.ofSimpleGraph H).IsLink s(v0, v1) v0 v1 := by
-      simp [hadj01]
-    rcases hV x with rfl | rfl <;> rcases hV y with rfl | rfl
-    · exact .refl trivial
-    · exact h01'.reachable
-    · exact h01'.symm.reachable
-    · exact .refl trivial
-  have hconn : H.edgeConnectivity = 1 := by
-    apply le_antisymm
-    · by_contra! hlt
-      have h2le : (2 : ℕ∞) ≤ H.edgeConnectivity := Order.succ_le_of_lt hlt
-      exact hnot2 (SimpleGraph.isEdgeConnected_iff_le_edgeConnectivity.mpr h2le)
-    · exact SimpleGraph.isEdgeConnected_iff_le_edgeConnectivity.mp h1
-  exact ⟨hadj01, hbridge, hconn, hnoEar⟩
+  exact ⟨hadj01, hbridge, edgeConnectivity_toSimpleGraph_twoParallel, hnoEar⟩
 
 -- Likewise, the single-edge multigraph `banana 0 1 {0}` has edge `0` as a bridge, edge
 -- connectivity `1`, no ear decomposition, and no strongly connected orientation.
@@ -212,49 +260,89 @@ example :
 
 /-! ### A loop on one vertex -/
 
--- A single loop on one vertex forms a one-edge cycle and a one-edge closed ear over `noEdge {0} ℕ`,
--- has no bridge, has edge connectivity `⊤`, and contributes nothing to any edge cut.
-example :
-    let G : Graph ℕ ℕ := bouquet 0 {0}
-    (∃ (c : G.Walk 0 0) (d : G.EarDecomposition G) (hlen : d.length = 1),
-        c.IsCycle ∧ c.edges = [0] ∧ d.IsVertexStart ∧ d.kindAt ⟨0, by omega⟩ = .closed) ∧
-      (∀ e, ¬ G.IsBridge e) ∧
-      G.IsEdgeConnected 2 ∧
-      G.edgeConnectivity = ⊤ ∧
-      ∀ S : Set ℕ, G.edgeCut S = ∅ := by
-  intro G
-  have hloop : G.IsLoopAt 0 0 := by simp [G]
-  have hl : G.IsLink 0 0 0 := isLink_self_iff.mpr hloop
-  have hle : Graph.noEdge ({0} : Set ℕ) ℕ ≤ G :=
-    Graph.noEdge_le_iff.mpr (by simp [G])
-  let ear : G.Ear (Graph.noEdge {0} ℕ) :=
-    Ear.ofIsLoopAt hle hloop (by simp) (by simp)
-  have hadd : ear.add = G := by
-    refine (Compatible.of_le_le ear.add_le le_rfl).ext ?_ ?_
-    · ext x
-      dsimp only [ear, G]
-      rw [Ear.vertexSet_add, Ear.vertexSet_toGraph, Ear.toWalk_ofIsLoopAt]
-      simp
-    · ext e
-      dsimp only [ear, G]
-      rw [Ear.edgeSet_add, Ear.edgeSet_toGraph, Ear.toWalk_ofIsLoopAt]
-      simp [IsLink.edges_toWalk]
-  let d : G.EarDecomposition G := (EarDecomposition.ofEar ear).copy hadd
-  refine ⟨⟨hl.toWalk, d, by simp [d], hl.isCycle_toWalk, by simp [IsLink.edges_toWalk],
-    by simp [d], ?_⟩, ?_, d.isEdgeConnected_two, ?_, fun S ↦ ?_⟩
-  · dsimp only [d]
-    rw [EarDecomposition.kindAt_copy, EarDecomposition.kindAt_ofEar]
-    simp [ear]
-  · intro e he
-    have he0 : e = 0 := by simpa [G] using he.mem_edgeSet
-    subst he0
-    exact hloop.not_isBridge he
-  · exact edgeConnectivity_eq_top_of_subsingleton (by simp [G, Set.subsingleton_singleton])
-  · ext e
-    simp only [mem_empty_iff_false, iff_false]
-    intro he
-    have he0 : e = 0 := by
-      obtain ⟨x, y, hxy, -, -⟩ := mem_edgeCut_iff.mp he
-      simpa [G] using hxy.edge_mem
-    subst he0
-    exact hloop.notMem_edgeCut he
+/-- The unique edge of `oneLoop` is a loop at `()`. -/
+theorem oneLoop_isLoopAt : oneLoop.IsLoopAt () () := by
+  simp [oneLoop]
+
+/-- The loop walk `loopWalk` traces all of `oneLoop`. -/
+theorem walkGraph_loopWalk : oneLoop.walkGraph loopWalk = oneLoop := by
+  have hle : oneLoop.walkGraph loopWalk ≤ oneLoop :=
+    isCycle_loopWalk.walkGraph_le
+  refine (Compatible.of_le_le hle le_rfl).ext ?_ ?_
+  · rw [Walk.vertexSet_walkGraph]
+    ext x
+    cases x
+    exact ⟨fun _ ↦ by simp [oneLoop], fun _ ↦ Walk.start_mem_support _⟩
+  · rw [Walk.edgeSet_walkGraph]
+    ext e
+    cases e
+    refine ⟨fun he ↦ hle.edgeSet_mono (by simpa [Walk.edgeSet_walkGraph] using he), fun _ ↦ ?_⟩
+    have hne : loopWalk.edges ≠ [] := by
+      intro h
+      have hlen := length_loopWalk
+      rw [← Walk.length_edges, h] at hlen
+      simp at hlen
+    obtain ⟨f, hf⟩ := List.exists_mem_of_ne_nil loopWalk.edges hne
+    cases f
+    exact hf
+
+/-- Viewing the single loop as a closed ear over the edgeless single vertex `()`. -/
+def oneLoopClosedEar : oneLoop.Ear (Graph.noEdge {()} Unit) :=
+  Ear.ofIsLoopAt (Graph.noEdge_le_iff.mpr (by simp [oneLoop])) oneLoop_isLoopAt
+    (by simp) (by simp)
+
+/-- `oneLoopClosedEar` is a closed ear. -/
+@[simp]
+theorem kind_oneLoopClosedEar : oneLoopClosedEar.kind = .closed :=
+  Ear.kind_ofIsLoopAt _ _ _ _
+
+/-- The vertex-started ear decomposition of `oneLoop` consisting of one loop closed ear. -/
+def oneLoopEarDecomposition : oneLoop.EarDecomposition oneLoop :=
+  (EarDecomposition.ofEar oneLoopClosedEar).copy
+    (by
+      rw [Ear.add_noEdge_singleton]
+      have hwalk : (isLink_self_iff.mpr oneLoop_isLoopAt).toWalk = loopWalk :=
+        (eq_loopWalk_iff_length_eq_one _).mpr (IsLink.length_toWalk _)
+      refine (Compatible.of_le_le oneLoopClosedEar.toGraph_le le_rfl).ext ?_ ?_
+      · rw [Ear.vertexSet_toGraph, oneLoopClosedEar, Ear.toWalk_ofIsLoopAt, hwalk]
+        simpa [Walk.vertexSet_walkGraph] using
+          congrArg (fun G : Graph Unit Unit ↦ V(G)) walkGraph_loopWalk
+      · rw [Ear.edgeSet_toGraph, oneLoopClosedEar, Ear.toWalk_ofIsLoopAt, hwalk]
+        simpa [Walk.edgeSet_walkGraph] using
+          congrArg (fun G : Graph Unit Unit ↦ E(G)) walkGraph_loopWalk)
+
+/-- `oneLoopEarDecomposition` consists of a single ear. -/
+@[simp]
+theorem length_oneLoopEarDecomposition : oneLoopEarDecomposition.length = 1 := by
+  simp [oneLoopEarDecomposition]
+
+/-- `oneLoopEarDecomposition` starts at a single vertex rather than a cycle. -/
+theorem isVertexStart_oneLoopEarDecomposition : oneLoopEarDecomposition.IsVertexStart := by
+  simp [oneLoopEarDecomposition]
+
+/-- The unique ear of `oneLoopEarDecomposition` is closed. -/
+theorem kindAt_oneLoopEarDecomposition_zero :
+    oneLoopEarDecomposition.kindAt ⟨0, by simp⟩ = .closed := by
+  unfold oneLoopEarDecomposition
+  rw [EarDecomposition.kindAt_copy, EarDecomposition.kindAt_ofEar]
+  exact kind_oneLoopClosedEar
+
+/-- The loop of `oneLoop` is not a bridge. -/
+theorem not_isBridge_oneLoop : ¬ oneLoop.IsBridge () :=
+  oneLoop_isLoopAt.not_isBridge
+
+/-- A loop belongs to no edge cut of `oneLoop`. -/
+theorem edgeCut_oneLoop (S : Set Unit) : oneLoop.edgeCut S = ∅ := by
+  ext e
+  cases e
+  simp [oneLoop_isLoopAt.notMem_edgeCut]
+
+/-- `oneLoop` is `2`-edge-connected. -/
+theorem isEdgeConnected_two_oneLoop : oneLoop.IsEdgeConnected 2 :=
+  IsEdgeConnected.of_subsingleton (by simp [oneLoop])
+
+/-- `oneLoop` has edge connectivity `⊤`, matching the single-vertex convention. -/
+theorem edgeConnectivity_oneLoop : oneLoop.edgeConnectivity = ⊤ :=
+  edgeConnectivity_eq_top_of_subsingleton (by simp [oneLoop])
+
+end TauCeti.Examples.GraphEar
