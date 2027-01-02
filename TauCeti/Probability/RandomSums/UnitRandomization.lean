@@ -153,22 +153,13 @@ theorem lawNorm_smul_le_of_forall_norm_le (hg : TauCeti.SymmetricLaw 𝕜 id g) 
   borelize E
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
   · simp [lawNorm_of_isEmpty]
+  rw [lawNorm_smul_eq_eLpNorm_sum_smul, lawNorm_def]
   -- The summands `zᵢ • yᵢ` are independent and field-symmetric under the product law.
-  have hind : iIndepFun (fun i (z : ι → 𝕜) ↦ z i • y i) (Measure.pi fun _ : ι ↦ g) :=
-    (iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ ↦ aemeasurable_id).comp
-      (fun i (c : 𝕜) ↦ c • y i) fun _ ↦ by fun_prop
-  have hsym (i : ι) (c : 𝕜) (hc : ‖c‖ = 1) : IdentDistrib (fun z : ι → 𝕜 ↦ c • z i • y i)
-      (fun z ↦ z i • y i) (Measure.pi fun _ : ι ↦ g) (Measure.pi fun _ : ι ↦ g) := by
-    have hcoord : IdentDistrib (fun z : ι → 𝕜 ↦ z i) id (Measure.pi fun _ : ι ↦ g) g :=
-      (measurePreserving_eval _ i).hasLaw.identDistrib (MeasurePreserving.id g).hasLaw
-    have h := TauCeti.symmetricLaw_iff.1 (TauCeti.SymmetricLaw.of_identDistrib hcoord hg) c hc
-    simpa only [Function.comp_def, smul_assoc] using h.comp (measurable_smul_const (y i))
-  have heq : (fun z : ι → 𝕜 ↦ ∑ i, z i • (a • y) i) = fun z ↦ ∑ i, a i • z i • y i :=
-    funext fun z ↦ Finset.sum_congr rfl fun i _ ↦ by rw [Pi.smul_apply', smul_comm]
-  rw [lawNorm_def, lawNorm_def, heq]
-  exact hind.eLpNorm_sum_smul_le_of_phase_invariant_except_one
-    (fun i ↦ (by fun_prop : Continuous fun z : ι → 𝕜 ↦ z i • y i).aestronglyMeasurable) j
-    (fun i _ ↦ hsym i) ha hp
+  exact (iIndepFun_pi (X := fun i (z : 𝕜) ↦ z • y i) fun i ↦
+      (measurable_smul_const (y i)).aemeasurable)
+    |>.eLpNorm_sum_smul_le_of_phase_invariant_except_one
+      (fun i ↦ (by fun_prop : Continuous fun z : ι → 𝕜 ↦ z i • y i).aestronglyMeasurable) j
+      (fun i _ ↦ TauCeti.symmetricLaw_iff.1 ((hg.eval_pi i).smul_const (y i))) ha hp
 
 /-- **Contraction with bounded function coefficients.** For a field-symmetric coefficient law `g`
 and `1 ≤ p ≤ ∞`, multiplying the vectors of a tuple by scalar functions with `L^∞` seminorm at most
@@ -230,7 +221,7 @@ end MeasureTheory.Measure
 namespace ProbabilityTheory.iIndepFun
 
 variable {𝕜 Ω E ι : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [BorelSpace E]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [OpensMeasurableSpace E]
   [Fintype ι] {μ : Measure Ω} {Z : ι → Ω → E}
   {u : Measure 𝕜} [IsProbabilityMeasure u] {p : ℝ≥0∞}
 
@@ -259,8 +250,9 @@ theorem eLpNorm_lawNorm_eq_eLpNorm_sum_of_ne (hi : iIndepFun Z μ)
   have heq : (fun a : ι → 𝕜 ↦ eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ) =ᵐ[
       Measure.pi fun _ : ι ↦ u] fun _ ↦ eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
     filter_upwards [hunit] with a ha
-    exact hi.eLpNorm_sum_smul_eq_of_phase_invariant_except_one hZ j
-      (fun i hij ↦ TauCeti.symmetricLaw_iff.mp (hs i hij)) ha p
+    simpa only [Pi.one_apply, one_smul] using
+      hi.eLpNorm_sum_smul_eq_of_phase_invariant_except_one hZ j
+        (fun i hij ↦ TauCeti.symmetricLaw_iff.mp (hs i hij)) (b := 1) (by simpa using ha) p
   rw [eLpNorm_congr_ae heq]
   simpa using eLpNorm_const (eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ) hp
     (IsProbabilityMeasure.ne_zero (Measure.pi fun _ : ι ↦ u))
