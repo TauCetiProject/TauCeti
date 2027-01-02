@@ -32,6 +32,8 @@ This is what the `F`-test of a submodel uses.
   subspaces.
 * `Submodule.norm_sub_starProjection_anti`, `Submodule.norm_starProjection_sub_starProjection_le`:
   for `U ≤ V`, both `‖x - P_V x‖` and `‖P_V x - P_U x‖` are at most `‖x - P_U x‖`.
+* `Submodule.coe_starProjection_submoduleOf`: for `U ≤ V`, the orthogonal projection onto `U` inside
+  the inner product space `V` is the restriction of `P_U`.
 
 ## References
 
@@ -65,6 +67,15 @@ theorem starProjection_sub_starProjection_of_le [(Uᗮ ⊓ V).HasOrthogonalProje
   have hsup := hUV.starProjection_sup
   simp only [sup_orthogonal_inf_of_hasOrthogonalProjection h] at hsup
   rw [hsup, add_sub_cancel_left]
+
+omit [V.HasOrthogonalProjection] in
+/-- For nested subspaces `U ≤ V`, the orthogonal projection onto `U` inside `V` is the restriction
+of the orthogonal projection onto `U`. -/
+theorem coe_starProjection_submoduleOf [(U.submoduleOf V).HasOrthogonalProjection] (h : U ≤ V)
+    (x : V) : ((U.submoduleOf V).starProjection x : E) = U.starProjection x := by
+  refine (U.eq_starProjection_of_mem_of_inner_eq_zero
+    (mem_submoduleOf.1 ((U.submoduleOf V).starProjection_apply_mem x)) fun w hw ↦ ?_).symm
+  exact (U.submoduleOf V).starProjection_inner_eq_zero x ⟨w, h hw⟩ (mem_submoduleOf.2 hw)
 
 /-- **Pythagoras for nested subspaces.** For `U ≤ V`, the squared distance from `x` to `U` is
 the squared distance from `x` to `V` plus `‖P_V x - P_U x‖²`. -/

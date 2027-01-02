@@ -37,6 +37,10 @@ and of the strengthened Cauchy–Schwarz inequalities proved in
 * `TauCeti.norm_sweep_schwarz_sq_le`: **the multiplicative Schwarz bound** (Toselli–Widlund,
   Theorem 2.9): on a nontrivial space with `ω < 2`,
   `‖E‖² ≤ 1 - (2 - ω) / ((2 ω₁² ‖ε‖² + 1) C₀²) < 1`.
+* `TauCeti.norm_sweep_starProjection_apply_sq_le`: for orthogonal projections onto a coarse and
+  finitely many local subspaces, each local one non-orthogonal to at most `m` of them, a stable
+  splitting with constant `K` gives `‖E u‖² ≤ (1 - 1 / ((2 m² + 1) K)) ‖u‖²`. The matrix `ε` is the
+  one of `TauCeti.exists_isStrengthenedCauchySchwarz_subtypeL`.
 
 The norm `‖ε‖` is the Euclidean operator norm of the scope `Matrix.Norms.L2Operator`. On the
 zero space `E = 0` and the right-hand side of the operator bound can be negative, so the
@@ -46,8 +50,8 @@ operator bound assumes `V` nontrivial; the pointwise bound holds on every space,
 ## References
 
 * A. Toselli, O. Widlund, *Domain Decomposition Methods — Algorithms and Theory*, Springer Series
-  in Computational Mathematics 34, Springer, 2005: Assumptions 2.2–2.4 (p. 40) and Theorem 2.9
-  (p. 44, proof to p. 46).
+  in Computational Mathematics 34, Springer, 2005: Assumptions 2.2–2.4 (p. 40), Theorem 2.9
+  (p. 44, proof to p. 46) and Lemma 2.10 (p. 47).
 -/
 
 public section
@@ -247,5 +251,72 @@ theorem norm_sweep_schwarz_sq_le [Nontrivial V] {C₀ : ℝ} (h₀ : IsStableDec
     linarith
 
 end Coarse
+
+section Projection
+
+variable {N m : ℕ} {W : Fin (N + 1) → Submodule ℝ V}
+
+omit [CompleteSpace V] in
+/-- If each of the subspaces `W 1, …, W N` is non-orthogonal to at most `m` of them, itself
+included, then their inclusions satisfy the strengthened Cauchy–Schwarz inequalities with a matrix
+of Euclidean operator norm at most `m`: its entries are `0` for orthogonal pairs and `1` otherwise.
+-/
+theorem exists_isStrengthenedCauchySchwarz_subtypeL
+    (hm : ∀ i : Fin N, {j : Fin N | ¬ W i.succ ⟂ W j.succ}.ncard ≤ m) :
+    ∃ ε : Matrix (Fin N) (Fin N) ℝ,
+      IsStrengthenedCauchySchwarz (fun i ↦ (W i).subtypeL) ε ∧ ‖ε‖ ≤ m := by
+  classical
+  refine ⟨.of fun i j ↦ if W i.succ ⟂ W j.succ then 0 else 1,
+    isStrengthenedCauchySchwarz_iff.2 ⟨fun i j ↦ ?_, fun i j x y ↦ ?_⟩,
+    Matrix.IsHermitian.l2_opNorm_le_of_card_row_support_le ?_ (fun i j ↦ ?_) fun i ↦ ?_⟩
+  · rw [Matrix.of_apply]
+    split_ifs <;> simp
+  · rw [Matrix.of_apply, Submodule.subtypeL_apply, Submodule.subtypeL_apply]
+    split_ifs with h
+    · simp [h.inner_eq x.property y.property]
+    · rw [one_mul]
+      exact abs_real_inner_le_norm _ _
+  · ext i j
+    simp only [Matrix.conjTranspose_apply, Matrix.of_apply, Submodule.isOrtho_comm (U := W j.succ),
+      apply_ite star, star_zero, star_one]
+  · rw [Matrix.of_apply]
+    split_ifs <;> simp
+  · simpa [← Set.ncard_coe_finset] using hm i
+
+/-- **Successive orthogonal projections onto a coarse and `N` local subspaces.** Let each of the
+subspaces `W 1, …, W N` be non-orthogonal to at most `m` of them, itself included, and let every `u`
+be a sum of `w i ∈ W i` with `∑ i, ‖w i‖² ≤ K ‖u‖²`. Then the sweep `E` of the projections onto
+`W 0, …, W N` satisfies `‖E u‖² ≤ (1 - 1 / ((2 m² + 1) K)) ‖u‖²`. The coarse space `W 0` need not be
+orthogonal to any local space. For `K = 0` the factor is `1`, since division by zero is zero in
+Lean. -/
+theorem norm_sweep_starProjection_apply_sq_le [∀ i, CompleteSpace (W i)] {K : ℝ}
+    (hm : ∀ i : Fin N, {j : Fin N | ¬ W i.succ ⟂ W j.succ}.ncard ≤ m)
+    (hK : ∀ u, ∃ w : Fin (N + 1) → V, (∀ i, w i ∈ W i) ∧ ∑ i, w i = u ∧
+      ∑ i, ‖w i‖ ^ 2 ≤ K * ‖u‖ ^ 2) (u : V) :
+    ‖sweep (fun i ↦ (W i).starProjection) u‖ ^ 2 ≤
+      (1 - 1 / ((2 * m ^ 2 + 1) * K)) * ‖u‖ ^ 2 := by
+  rcases lt_or_ge K 0 with hK0 | hK0
+  · -- A negative constant is possible only for `u = 0`.
+    obtain ⟨w, -, -, hw⟩ := hK u
+    have hu : ‖u‖ ^ 2 = 0 := by
+      nlinarith [sq_nonneg ‖u‖, sum_nonneg fun i (_ : i ∈ univ) ↦ sq_nonneg ‖w i‖]
+    have hu0 : u = 0 := by simpa using hu
+    simp [hu0]
+  obtain ⟨ε, hε, hεm⟩ := exists_isStrengthenedCauchySchwarz_subtypeL hm
+  have h₀ : IsStableDecomposition (fun i ↦ (W i).subtypeL) √K :=
+    isStableDecomposition_iff.2 fun v ↦ by
+      obtain ⟨w, hw, hsum, hle⟩ := hK v
+      exact ⟨fun i ↦ ⟨w i, hw i⟩, hsum.symm, by rw [Real.sq_sqrt hK0]; exact hle⟩
+  have hω : IsLocallyStable (fun i ↦ (W i).subtypeL) 1 :=
+    isLocallyStable_iff.2 ⟨one_pos, fun i x _ ↦ by simp⟩
+  have h := norm_sweep_schwarzOp_apply_sq_le h₀ hε hω one_le_two u
+  rw [funext (schwarzOp_subtypeL W), Real.sq_sqrt hK0, max_self, one_pow, mul_one,
+    show (2 : ℝ) - 1 = 1 by norm_num] at h
+  refine h.trans (mul_le_mul_of_nonneg_right (sub_le_sub_left ?_ 1) (sq_nonneg _))
+  rcases hK0.eq_or_lt with rfl | hK0
+  · simp
+  · gcongr
+
+end Projection
 
 end TauCeti
