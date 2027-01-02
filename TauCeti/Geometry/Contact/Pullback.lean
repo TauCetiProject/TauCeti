@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import TauCeti.Geometry.Manifold.Distribution.Horizontal
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Contact.StableHamiltonian.Pullback
 
 /-!
 # Pullback of contact forms
@@ -287,21 +288,18 @@ theorem mfderiv_reebVectorField_of_mpullback_eventuallyEq [FiniteDimensional ℝ
     rw [← TauCeti.mpullback_apply_pair, mpullback_mextDeriv_at hf hβx, hd]
     exact mextDeriv_reebVectorField_left_of_isContactFormAt hαx u
 
-/-- The differential of a smooth map with bijective differentials carries the Reeb field of
-the pulled-back contact form to the original Reeb field. -/
+/-- Where the differential of a smooth map is surjective, it carries the Reeb vector of the pullback
+of a contact form to the original Reeb vector. This is the case `ω = dα` of
+`TauCeti.SmoothForm.mfderiv_characteristicVectorField_mpullback`, and needs no finite dimension. -/
 theorem IsContactForm.mfderiv_reebVectorField_mpullback
-    [FiniteDimensional ℝ E]
     {α : SmoothForm J N ℝ 1} (hα : α.IsContactForm)
     (f : M → N) (hf : ContMDiff I J ∞ f)
-    (hdf : ∀ x, Function.Bijective (mfderiv I J f x)) (x : M) :
+    {x : M} (hdf : Function.Surjective (mfderiv I J f x)) :
     mfderiv I J f x ((SmoothForm.mpullback f hf α).reebVectorField x) =
       α.reebVectorField (f x) := by
-  have : FiniteDimensional ℝ F := LinearEquiv.finiteDimensional
-    (LinearEquiv.ofBijective (mfderiv I J f x).toLinearMap (hdf x) :
-      TangentSpace I x ≃ₗ[ℝ] TangentSpace J (f x))
-  exact mfderiv_reebVectorField_of_mpullback_eventuallyEq ((hf x).of_le (by simp)) (hdf x)
-    (Filter.Eventually.of_forall fun y ↦ by rw [coe_mpullback])
-    (isContactForm_iff_forall_isContactFormAt.1 hα (f x))
+  rw [← characteristicVectorField_mextDerivₗ, ← characteristicVectorField_mextDerivₗ,
+    mextDerivₗ_mpullback]
+  exact mfderiv_characteristicVectorField_mpullback hf hdf (isContactForm_def.1 hα (f x))
 
 /-- **The characteristic line of a hypersurface of contact type.** If a smooth map `f` pulls a
 one-form `θ` back to a contact form `α = f^* θ`, then at every point the kernel of the form

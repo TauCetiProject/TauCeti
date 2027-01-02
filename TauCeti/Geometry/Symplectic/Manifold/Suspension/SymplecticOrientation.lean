@@ -209,39 +209,16 @@ theorem pos_eval₂_of_basis_orientation (hσn : σ.IsNondegenerate) (hE : finra
     fin_cases i <;> rfl
   have hli := linearIndependent_of_mfderiv_uncurry_mk t x (v₁ := v₁) (v₂ := v₂)
     (by rwa [← hb₁, ← hb₂])
-  -- The basis `(∂_t, v₁, v₂)` of `ℝ × T_x M` is the product of `∂_t` with the basis `c = (v₁, v₂)`.
-  let c := basisOfLinearIndependentOfCardEqFinrank hli
+  -- So `b` is `∂_t` followed by the images of the basis `c = (v₁, v₂)` of `T_x M`.
+  let c : Basis (Fin 2) ℝ (TangentSpace I x) := basisOfLinearIndependentOfCardEqFinrank hli
     (by rw [Fintype.card_fin]; exact hE.symm)
   have hc : ⇑c = ![v₁, v₂] := coe_basisOfLinearIndependentOfCardEqFinrank _ _
-  let B : Basis (Fin (1 + 2)) ℝ (ℝ × TangentSpace I x) :=
-    ((Basis.singleton (Fin 1) ℝ).prod c).reindex finSumFinEquiv
-  have e₀ : finSumFinEquiv.symm (0 : Fin (1 + 2)) = Sum.inl 0 := by decide
-  have e₁ : finSumFinEquiv.symm (1 : Fin (1 + 2)) = Sum.inr 0 := by decide
-  have e₂ : finSumFinEquiv.symm (2 : Fin (1 + 2)) = Sum.inr 1 := by decide
-  have hB₀ : B 0 = ((1 : ℝ), (0 : TangentSpace I x)) := by
-    simp [B, Basis.reindex_apply, e₀, Basis.prod_apply]
-  have hB₁ : B 1 = ((0 : ℝ), v₁) := by
-    simp [B, Basis.reindex_apply, e₁, Basis.prod_apply, hc]
-  have hB₂ : B 2 = ((0 : ℝ), v₂) := by
-    simp [B, Basis.reindex_apply, e₂, Basis.prod_apply, hc]
-  rw [Manifold.tangentSpaceProdEquiv_symm_apply] at hb₀ hb₁ hb₂
-  have hBb : ∀ i, mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (uncurry (mk φ)) (t, x) (B i) = b i := by
-    intro i
+  have hc' := (orientation_eq_orientationAt_orientation_iff φ _ _ c b hb₀ fun i ↦ by
+    rw [mfderiv_mk_apply φ (by simp), hc]
     fin_cases i
-    · exact (congrArg _ hB₀).trans hb₀.symm
-    · exact (congrArg _ hB₁).trans hb₁.symm
-    · exact (congrArg _ hB₂).trans hb₂.symm
-  -- The differential preserves orientation, so `B` is positive for the product orientation.
-  have hpres := isOrientationPreservingAt_uncurry_mk φ (hσn.orientation hE)
-      (hσn.isOrientationPreservingAt_orientation hE hσn hE φ.contMDiff hσ) (t, x)
-  have hBo := ((Manifold.Orientation.isOrientationPreservingAt_iff_of_basis (f := uncurry (mk φ))
-    (x := (t, x)) B b hBb).1 hpres).2 hb
-  rw [Manifold.Orientation.orientationAt_prod, Manifold.Orientation.orientationAt_real,
-    SmoothTwoForm.IsNondegenerate.orientationAt_orientation] at hBo
-  -- So `c` is positive for the symplectic orientation of `σ_x`, that is, `σ(v₁, v₂) > 0`.
-  have hc' := (Orientation.prod_inj_right _ _ _).1
-    ((Orientation.prod_basis_orientation (Basis.singleton (Fin 1) ℝ) c (finrank_self ℝ) hE).trans
-      hBo)
+    exacts [hb₁, hb₂]).1 hb
+  rw [SmoothTwoForm.IsNondegenerate.orientationAt_orientation] at hc'
+  -- Since `c` is positive for the symplectic orientation of `σ_x`, `σ(v₁, v₂) > 0`.
   have h := ((hσn.symplecticFormAt x).basis_orientation_eq_orientation_iff hE c).1 hc'
   rwa [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply, hc] at h
 

@@ -79,6 +79,8 @@ pointwise form of the Reeb vector field of a contact form and of its rescaling l
 * `Module.Dual.isContact_comp_linearEquiv_compl₁₂_iff`,
   `Module.Dual.IsContact.reebVector_comp_linearEquiv_compl₁₂`: contactness and the Reeb vector
   are transported by linear equivalences.
+* `Module.Dual.IsContact.apply_reebVector_comp_compl₁₂`: a surjective linear map carries the Reeb
+  vector of a pulled-back pair to that of the original pair.
 * `Module.Dual.symplectizationForm`,
   `Module.Dual.isContact_iff_nondegenerate_symplectizationForm`: the symplectization form, which
   is nondegenerate exactly for contact covectors.
@@ -88,7 +90,8 @@ pointwise form of the Reeb vector field of a contact form and of its rescaling l
 * `Module.Dual.IsContact.add_smulRight_apply_eq_self_iff`: the preimage of `a` under
   `v ↦ B v + a(v) a`.
 * `Module.Dual.reebVector`, `Module.Dual.IsContact.eq_reebVector_iff`: the Reeb vector and its
-  characterization.
+  characterization; `Module.Dual.IsContact.eq_reebVector` is the uniqueness half, in every
+  dimension.
 * `Module.Dual.IsContact.ker_eq_span_reebVector`,
   `Module.Dual.IsContact.isCompl_ker_span_reebVector`: the Reeb line is the kernel of `B` and is
   complementary to `ker a`.
@@ -517,6 +520,14 @@ theorem reebVector_spec_of_exists (hex : ∃ r, a r = 1 ∧ ∀ w, a w = 0 → B
   rw [reebVector, dite_eq_left_of_eq_true (eq_true hex)]
   exact hex.choose_spec
 
+/-- **Recognizing the Reeb vector, in every dimension.** If `a` is contact for `B`, a vector `r`
+with `a r = 1` which is `B`-orthogonal to `ker a` is the Reeb vector. In finite dimension such a
+vector exists, and this is one direction of `Module.Dual.IsContact.eq_reebVector_iff`. -/
+theorem IsContact.eq_reebVector (h : a.IsContact B) {r : V} (hr : a r = 1)
+    (hrB : ∀ w, a w = 0 → B r w = 0) : r = a.reebVector B :=
+  have hspec := reebVector_spec_of_exists ⟨r, hr, hrB⟩
+  h.eq_of_apply_eq_one hr hrB hspec.1 hspec.2
+
 open Classical in
 /-- If no vector takes the value `1` under `a` while being `B`-orthogonal to `ker a`, the Reeb
 vector is the junk value `0`. -/
@@ -550,8 +561,7 @@ theorem IsContact.reebVector_smul (h : a.IsContact B) {c : K} (hc : c ≠ 0) :
         mul_inv_cancel₀ hc]
     have h2' : ∀ w, (c • a) w = 0 → B (c⁻¹ • a.reebVector B) w = 0 := fun w hw ↦ by
       rw [map_smul, LinearMap.smul_apply, h2 w ((hker w).1 hw), smul_zero]
-    obtain ⟨h1'', h2''⟩ := reebVector_spec_of_exists (a := c • a) (B := B) ⟨_, h1', h2'⟩
-    exact ((isContact_smul_iff hc).2 h).eq_of_apply_eq_one h1'' h2'' h1' h2'
+    exact (((isContact_smul_iff hc).2 h).eq_reebVector h1' h2').symm
   · have hex' : ¬∃ r, (c • a) r = 1 ∧ ∀ w, (c • a) w = 0 → B r w = 0 := by
       rintro ⟨r, hr1, hr2⟩
       have har : a r = c⁻¹ := by
@@ -560,6 +570,35 @@ theorem IsContact.reebVector_smul (h : a.IsContact B) {c : K} (hc : c ≠ 0) :
       exact hex ⟨c • r, by rw [map_smul, har, smul_eq_mul, mul_inv_cancel₀ hc],
         fun w hw ↦ by rw [map_smul, LinearMap.smul_apply, hr2 w ((hker w).2 hw), smul_zero]⟩
     rw [reebVector_eq_zero_of_not_exists hex', reebVector_eq_zero_of_not_exists hex, smul_zero]
+
+/-- **Surjective linear maps carry Reeb vectors to Reeb vectors.** If `a'` is contact for `B'` and
+`L` is surjective, then `L` sends the Reeb vector of the pullback `a' ∘ L` for `B' ∘ (L × L)` to the
+Reeb vector of `a'` for `B'`. This holds in every dimension: without a Reeb vector, both sides are
+the junk value `0`. The pullback need not be contact: then it has several vectors satisfying the
+defining conditions, but they all have the same image under `L`. -/
+theorem IsContact.apply_reebVector_comp_compl₁₂ {V' : Type*} [AddCommGroup V']
+    [Module K V'] {a' : Module.Dual K V'} {B' : LinearMap.BilinForm K V'} (h : a'.IsContact B')
+    {L : V →ₗ[K] V'} (hL : Function.Surjective L) :
+    L (reebVector (a' ∘ₗ L) (B'.compl₁₂ L L)) = a'.reebVector B' := by
+  by_cases hex : ∃ r, (a' ∘ₗ L) r = 1 ∧ ∀ w, (a' ∘ₗ L) w = 0 → B'.compl₁₂ L L r w = 0
+  · obtain ⟨h1, h2⟩ := reebVector_spec_of_exists hex
+    refine h.eq_reebVector h1 fun w hw ↦ ?_
+    obtain ⟨u, rfl⟩ := hL w
+    exact h2 u hw
+  · rw [reebVector_eq_zero_of_not_exists hex, map_zero, reebVector_eq_zero_of_not_exists]
+    rintro ⟨r, hr, hrB⟩
+    obtain ⟨u, rfl⟩ := hL r
+    exact hex ⟨u, hr, fun w hw ↦ hrB (L w) hw⟩
+
+/-- **The Reeb vector is transported by linear equivalences.** If `a'` is contact for `B'`,
+then the Reeb vector of the pullback `a' ∘ e` for `B' ∘ (e × e)` is `e⁻¹` of the Reeb vector of
+`a'` for `B'`. -/
+theorem IsContact.reebVector_comp_linearEquiv_compl₁₂ {V' : Type*} [AddCommGroup V']
+    [Module K V'] {a' : Module.Dual K V'} {B' : LinearMap.BilinForm K V'} (h : a'.IsContact B')
+    (e : V ≃ₗ[K] V') :
+    reebVector (a' ∘ₗ (e : V →ₗ[K] V')) (B'.compl₁₂ (e : V →ₗ[K] V') e) =
+      e.symm (a'.reebVector B') :=
+  e.eq_symm_apply.2 (h.apply_reebVector_comp_compl₁₂ e.surjective)
 
 variable [FiniteDimensional K V]
 
@@ -584,10 +623,9 @@ private theorem IsContact.exists_apply_eq_one (h : a.IsContact B) :
 /-- **Characterization of the Reeb vector.** For a contact covector `a`, the Reeb vector is the
 unique vector `r` with `a r = 1` which is `B`-orthogonal to `ker a`. -/
 theorem IsContact.eq_reebVector_iff (h : a.IsContact B) {r : V} :
-    r = a.reebVector B ↔ a r = 1 ∧ ∀ w, a w = 0 → B r w = 0 := by
-  have hspec := reebVector_spec_of_exists h.exists_apply_eq_one
-  refine ⟨fun hr ↦ hr ▸ hspec, fun hr ↦ ?_⟩
-  exact h.eq_of_apply_eq_one hr.1 hr.2 hspec.1 hspec.2
+    r = a.reebVector B ↔ a r = 1 ∧ ∀ w, a w = 0 → B r w = 0 :=
+  ⟨fun hr ↦ hr ▸ reebVector_spec_of_exists h.exists_apply_eq_one,
+    fun hr ↦ h.eq_reebVector hr.1 hr.2⟩
 
 /-- A contact covector takes the value `1` on its Reeb vector. -/
 @[simp]
@@ -624,20 +662,6 @@ theorem IsContact.isCompl_ker_span_reebVector (h : a.IsContact B) :
   obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 hvr
   rw [LinearMap.mem_ker, map_smul, h.apply_reebVector, smul_eq_mul, mul_one] at hv
   rw [hv, zero_smul]
-
-/-- **The Reeb vector is transported by linear equivalences.** If `a'` is contact for `B'`,
-then the Reeb vector of the pullback `a' ∘ e` for `B' ∘ (e × e)` is `e⁻¹` of the Reeb vector of
-`a'` for `B'`. -/
-theorem IsContact.reebVector_comp_linearEquiv_compl₁₂ {V' : Type*} [AddCommGroup V']
-    [Module K V'] {a' : Module.Dual K V'} {B' : LinearMap.BilinForm K V'} (h : a'.IsContact B')
-    (e : V ≃ₗ[K] V') :
-    reebVector (a' ∘ₗ (e : V →ₗ[K] V')) (B'.compl₁₂ (e : V →ₗ[K] V') e) =
-      e.symm (a'.reebVector B') := by
-  have : FiniteDimensional K V' := e.finiteDimensional
-  refine (((isContact_comp_linearEquiv_compl₁₂_iff e).2 h).eq_reebVector_iff.2
-    ⟨?_, fun w hw ↦ ?_⟩).symm
-  · simp [h.apply_reebVector]
-  · simpa using h.apply_reebVector_of_apply_eq_zero (by simpa using hw)
 
 /-- **Rescaling law for the Reeb vector**, pointwise. Let `a` be contact for `B`, let `c` be a
 scalar, and let `B'` be a bilinear form with `B' v w = c B v w - l w a v` for `w ∈ ker a`. This is

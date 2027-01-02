@@ -109,7 +109,7 @@ theorem mfderiv_contactHamiltonianVectorField_mpullback {H : N → ℝ} {x : M}
   · rw [mpullback_apply_one, hv, hα.apply_contactHamiltonianVectorField, Function.comp_apply]
   · rw [mextDeriv_mpullback_apply_two, hv, hα.mextDeriv_contactHamiltonianVectorField_left,
       mvfderiv_comp_apply x hH hfx, mvfderiv_comp_apply x hH hfx,
-      hα.mfderiv_reebVectorField_mpullback f hf hdf x, mpullback_apply_one]
+      hα.mfderiv_reebVectorField_mpullback f hf (hdf x).2, mpullback_apply_one]
 
 /-- **Jacobi brackets are natural.** Let `f` be a smooth map with bijective differentials and `α`
 a contact form on its target. The Jacobi bracket of `g ∘ f` and `h ∘ f` for the pulled-back form
@@ -122,7 +122,7 @@ theorem jacobiBracket_mpullback {g h : N → ℝ} {x : M} (hg : MDifferentiableA
   rw [(hα.mpullback f hf hdf).jacobiBracket_eq_mvfderiv, hα.jacobiBracket_eq_mvfderiv,
     mvfderiv_comp_apply x hh hfx, mvfderiv_comp_apply x hg hfx,
     hα.mfderiv_contactHamiltonianVectorField_mpullback hf hdf hg,
-    hα.mfderiv_reebVectorField_mpullback f hf hdf x, Function.comp_apply]
+    hα.mfderiv_reebVectorField_mpullback f hf (hdf x).2, Function.comp_apply]
 
 variable (hu : ContMDiff I 𝓘(ℝ) 1 u) (hu₀ : ∀ x, u x ≠ 0)
   (hfα : ∀ x, (SmoothForm.mpullback f hf α).val x = u x • β.val x)

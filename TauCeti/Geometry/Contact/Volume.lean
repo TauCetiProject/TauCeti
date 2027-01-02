@@ -63,6 +63,9 @@ orientation changes with the coorientation, `α ↦ -α`.
 * `ContinuousAlternatingMap.pairedWedge_wedgePow_ne_zero_iff`: a covector `a` and a two-form `B` on
   a space of dimension `2 n + 1` satisfy `a ∧ Bⁿ ≠ 0` exactly when `a ≠ 0` and `B` is
   nondegenerate on `ker a`.
+* `TauCeti.SmoothForm.isContact_iff_wedge_wedgePow_apply_ne_zero`: for any smooth one-form `α` and
+  two-form `τ`, the covector `α_x` is contact for `τ_x` exactly when `α ∧ τⁿ` does not vanish at
+  `x`.
 * `TauCeti.SmoothForm.isContactFormAt_iff_wedge_wedgePow_apply_ne_zero`: a smooth one-form is a
   contact form at `x` exactly when `α ∧ (dα)ⁿ` does not vanish at `x`.
 * `TauCeti.SmoothForm.isContactForm_iff_wedge_wedgePow_apply_ne_zero`: a smooth one-form is a
@@ -190,25 +193,30 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 2 M] {n : ℕ}
 
+omit [FiniteDimensional ℝ E] in
+/-- **The volume criterion for a one-form and a two-form.** On a manifold of dimension `2 n + 1`,
+the covector `α_x` of a smooth one-form is nonzero with `τ_x` nondegenerate on `ker α_x`, for a
+smooth two-form `τ`, exactly when `α ∧ τⁿ` does not vanish at `x`. -/
+theorem isContact_iff_wedge_wedgePow_apply_ne_zero (hn : finrank ℝ E = 2 * n + 1)
+    (α : SmoothForm I M ℝ 1) (τ : SmoothForm I M ℝ 2) (x : M) :
+    Module.Dual.IsContact (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ) (τ.bilinFormAt x) ↔
+      (wedge α (τ.wedgePow n)).val x ≠ 0 := by
+  have : FiniteDimensional ℝ E := .of_finrank_eq_succ hn
+  rw [Module.Dual.isContact_iff_of_isRefl (isAlt_bilinFormAt _ x).isRefl, wedge_val_apply,
+    wedgePow_apply, ne_eq, degreeOneEquiv_coe_eq_zero_iff]
+  simp only [degreeOneEquiv_coe_apply, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
+  -- The tangent space `T_x M` is the model space `E`.
+  exact (ContinuousAlternatingMap.pairedWedge_wedgePow_ne_zero_iff hn (α.val x) (τ.val x)).symm
+
+omit [FiniteDimensional ℝ E] in
 /-- **The contact volume criterion at a point.** On a manifold of dimension `2 n + 1`, a smooth
 one-form `α` is a contact form at `x` exactly when `α ∧ (dα)ⁿ` does not vanish at `x`. -/
 theorem isContactFormAt_iff_wedge_wedgePow_apply_ne_zero (hn : finrank ℝ E = 2 * n + 1)
     (α : SmoothForm I M ℝ 1) (x : M) :
-    IsContactFormAt α.val x ↔ (wedge α ((mextDerivₗ I 1 α).wedgePow n)).val x ≠ 0 := by
-  -- The degree `1 + 1` of `dα` is the degree `2` of the linear criterion only definitionally.
-  have key := ContinuousAlternatingMap.pairedWedge_wedgePow_ne_zero_iff hn (α.val x)
-    (mextDeriv α.val x)
-  rw [coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply', wedgePow_apply,
-    mextDerivₗ_apply]
-  refine Iff.trans ?_ key.symm
-  constructor
-  · intro h
-    exact ⟨h.ne_zero, fun v hv hvw ↦ h.nondegenerate v (RoughForm.mem_ker.2 hv)
-      fun w hw ↦ hvw w (RoughForm.mem_ker.1 hw)⟩
-  · intro h
-    exact ⟨h.1, fun v hv hvw ↦ h.2 v (RoughForm.mem_ker.1 hv)
-      fun w hw ↦ hvw w (RoughForm.mem_ker.2 hw)⟩
+    IsContactFormAt α.val x ↔ (wedge α ((mextDerivₗ I 1 α).wedgePow n)).val x ≠ 0 :=
+  isContactFormAt_iff_isContact.trans (isContact_iff_wedge_wedgePow_apply_ne_zero hn α _ x)
 
+omit [FiniteDimensional ℝ E] in
 /-- **The contact volume criterion.** On a manifold of dimension `2 n + 1`, a smooth one-form `α`
 is a contact form exactly when `α ∧ (dα)ⁿ` vanishes nowhere. -/
 theorem isContactForm_iff_wedge_wedgePow_apply_ne_zero (hn : finrank ℝ E = 2 * n + 1)

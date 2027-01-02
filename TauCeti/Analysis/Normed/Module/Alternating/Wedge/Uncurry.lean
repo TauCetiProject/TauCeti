@@ -47,8 +47,9 @@ alternatization is absorbed into the outer one
   `a` across a paired wedge, `(a ∧ φ) ∧ ψ = (-1) ^ k φ ∧ (a ∧ ψ)`.
 * `ContinuousAlternatingMap.pairedWedge_apply_eq_sum`: the wedge `a ∧ ψ` of a one-form with a
   form, for any continuous bilinear pairing, evaluated on vectors as an alternating sum.
-* `ContinuousAlternatingMap.pairedWedge_apply_two_one`: the resulting three-term formula for the
-  wedge of a two-form with a one-form.
+* `ContinuousAlternatingMap.pairedWedge_apply_one_two`,
+  `ContinuousAlternatingMap.pairedWedge_apply_two_one`: the resulting three-term formulas for the
+  wedges of a one-form and a two-form, in either order.
 -/
 
 public section
@@ -278,19 +279,31 @@ theorem pairedWedge_apply_eq_sum (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (a : 
     alternatizeUncurryFin_apply]
   simp
 
+/-- **The wedge of a one-form and a two-form, evaluated**: for a bilinear map `μ`,
+`(φ ∧ ψ)(u, v, w) = μ(φ(u), ψ(v, w)) - μ(φ(v), ψ(u, w)) + μ(φ(w), ψ(u, v))`. -/
+theorem pairedWedge_apply_one_two (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : E [⋀^Fin 1]→L[ℝ] F₁)
+    (ψ : E [⋀^Fin 2]→L[ℝ] F₂) (u v w : E) :
+    pairedWedge μ μ.continuous₂ φ ψ ![u, v, w] =
+      μ (φ ![u]) (ψ ![v, w]) - μ (φ ![v]) (ψ ![u, w]) + μ (φ ![w]) (ψ ![u, v]) := by
+  have h₀ : (0 : Fin 3).removeNth ![u, v, w] = ![v, w] := by ext i; fin_cases i <;> rfl
+  have h₁ : (1 : Fin 3).removeNth ![u, v, w] = ![u, w] := by ext i; fin_cases i <;> rfl
+  have h₂ : (2 : Fin 3).removeNth ![u, v, w] = ![u, v] := by ext i; fin_cases i <;> rfl
+  refine (pairedWedge_apply_eq_sum μ φ ψ ![u, v, w]).trans ?_
+  rw [Fin.sum_univ_three, h₀, h₁, h₂]
+  simp [sub_eq_add_neg]
+
 /-- **The wedge of a two-form and a one-form, evaluated**: for a bilinear map `μ`,
 `(φ ∧ ψ)(u, v, w) = μ(φ(u, v), ψ(w)) - μ(φ(u, w), ψ(v)) + μ(φ(v, w), ψ(u))`. -/
 theorem pairedWedge_apply_two_one (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : E [⋀^Fin 2]→L[ℝ] F₁)
     (ψ : E [⋀^Fin 1]→L[ℝ] F₂) (u v w : E) :
     pairedWedge μ μ.continuous₂ φ ψ ![u, v, w] =
       μ (φ ![u, v]) (ψ ![w]) - μ (φ ![u, w]) (ψ ![v]) + μ (φ ![v, w]) (ψ ![u]) := by
-  have h₀ : (0 : Fin 3).removeNth ![u, v, w] = ![v, w] := by ext i; fin_cases i <;> rfl
-  have h₁ : (1 : Fin 3).removeNth ![u, v, w] = ![u, w] := by ext i; fin_cases i <;> rfl
-  have h₂ : (2 : Fin 3).removeNth ![u, v, w] = ![u, v] := by ext i; fin_cases i <;> rfl
-  -- Exchange the two factors and expand the wedge with the one-form on the left.
+  -- Exchange the two factors.
   rw [pairedWedge_flip_of_forall_apply_eq μ μ.continuous₂ μ.flip μ.flip.continuous₂
-    fun _ _ ↦ rfl, pairedWedge_apply_eq_sum, Fin.sum_univ_three, h₀, h₁, h₂]
-  simp
-  module
+    fun _ _ ↦ rfl]
+  refine (congrArg _ (pairedWedge_apply_one_two μ.flip ψ φ u v w)).trans ?_
+  simp only [Nat.reduceMul, even_two, Even.neg_pow, one_pow, one_smul,
+    ContinuousLinearMap.flip_apply]
+  abel
 
 end ContinuousAlternatingMap

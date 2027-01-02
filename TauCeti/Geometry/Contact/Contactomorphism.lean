@@ -393,12 +393,12 @@ theorem IsStrictContactomorphism.symm (h : e.IsStrictContactomorphism α β) :
 
 /-- The differential of a strict contactomorphism carries the Reeb vector field of `α` to the Reeb
 vector field of `β`. -/
-theorem IsStrictContactomorphism.mfderiv_reebVectorField [FiniteDimensional ℝ E]
+theorem IsStrictContactomorphism.mfderiv_reebVectorField
     (h : e.IsStrictContactomorphism α β) (hβ : β.IsContactForm) (x : M) :
     mfderiv I J e x (α.reebVectorField x) = β.reebVectorField (e x) := by
   subst h
   exact hβ.mfderiv_reebVectorField_mpullback e e.contMDiff
-    (fun _ ↦ (e.isInvertible_mfderiv (by simp)).bijective) x
+    (e.isInvertible_mfderiv (by simp)).surjective
 
 end Diffeomorph
 
