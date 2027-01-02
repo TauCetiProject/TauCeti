@@ -119,6 +119,17 @@ theorem mk_toSmooth (f : UniformModerateGrowth I H Γ) :
     mk (toSmooth I H Γ f) (toSmooth_mem f) = f :=
   (rfl)
 
+variable (I H Γ) in
+/-- The left `Γ`-invariant smooth function of finite level underlying a function of uniform moderate
+growth. -/
+def toLeftInvariant : UniformModerateGrowth I H Γ →ₗ[ℂ] leftInvariant I Γ :=
+  (toSmooth I H Γ).codRestrict _ fun f ↦ uniformModerateGrowth_le_leftInvariant (toSmooth_mem f)
+
+@[simp]
+theorem coe_toLeftInvariant (f : UniformModerateGrowth I H Γ) :
+    (toLeftInvariant I H Γ f : adelicSmoothFunctions I G D) = toSmooth I H Γ f :=
+  (rfl)
+
 /-! ### The inclusions of the stages -/
 
 variable (I H Γ J N) in

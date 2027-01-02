@@ -80,8 +80,7 @@ theorem hasPolynomialReduction_generalLinear
     { d with embedding := ⟨n, BialgHom.id K _, Function.surjective_id⟩ }
   suffices h : HasPolynomialReduction d₀.groupHeight (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K
       (GeneralLinear.coordinateHopfAlgebra K n)) U t from
-    h.height_change (by simpa only [coe_groupHeight] using d₀.hasModerateGrowth_height d)
-      (by simpa only [coe_groupHeight] using d.hasModerateGrowth_height d₀)
+    h.height_change (d₀.hasModerateGrowth_groupHeight d) (d.hasModerateGrowth_groupHeight d₀)
   let e := infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n)
   have hd₀ (x) : d₀.groupHeight (e x) =
       (GeneralLinear.pointsMulEquiv n x).dualAugmentedHeight := by

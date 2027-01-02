@@ -39,6 +39,8 @@ seminorm of `Φ`.
 * `TauCeti.AdelicSchwartzFunction.smoothing_mem_uniformGrowthStage`: `R(Φ) φ` lies in the
   stage of the level `J` and the exponent `N` if `Φ` is left invariant under `J` in the finite
   variable and `φ = O(K ^ N)` is a left `Γ`-invariant measurable function.
+* `TauCeti.AdelicSchwartzFunction.smoothing_mem_uniformModerateGrowth`: `R(Φ) φ` has uniform
+  moderate growth, for every left `Γ`-invariant measurable function `φ` of moderate growth.
 * `TauCeti.UniformGrowthStage.exists_forall_seminorm_smoothing_le`: the estimate.
 * `TauCeti.UniformGrowthStage.continuous_smoothing`: joint continuity.
 
@@ -87,6 +89,18 @@ theorem AdelicSchwartzFunction.smoothing_mem_uniformGrowthStage
     smoothing hK Φ φ ∈ uniformGrowthStage I K Γ J N :=
   mem_uniformGrowthStage.2 ⟨smoothing_mem_level hK Φ φ hJ, smoothing_mem_leftInvariant hK Φ φ hΓ,
     mem_uniformGrowth.2 (isBigO_representation_smoothing hK Φ φ hN)⟩
+
+/-- **Smoothing turns moderate growth into uniform moderate growth**: if `φ` is a measurable left
+`Γ`-invariant function of moderate growth, then `R(Φ) φ` is a left `Γ`-invariant function of uniform
+moderate growth, for every adelic Schwartz function `Φ`. -/
+theorem AdelicSchwartzFunction.smoothing_mem_uniformModerateGrowth
+    (Φ : AdelicSchwartzFunction I K.restrictFst Gf) {φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)}
+    (hΓ : ∀ γ ∈ Γ, ∀ x, φ.val (γ * x) = φ.val x) :
+    smoothing hK Φ φ ∈ uniformModerateGrowth I K Γ := by
+  obtain ⟨N, -, hN⟩ := (GroupHeight.mem_moderateGrowthSubmodule.1 φ.property).2.isBigO
+  obtain ⟨J, hJ⟩ := Φ.exists_openSubgroup_forall_eq
+  exact uniformGrowthStage_le_uniformModerateGrowth
+    (smoothing_mem_uniformGrowthStage hK Φ (fun u hu g h ↦ (hJ u hu g h).1) hΓ hN)
 
 namespace UniformGrowthStage
 

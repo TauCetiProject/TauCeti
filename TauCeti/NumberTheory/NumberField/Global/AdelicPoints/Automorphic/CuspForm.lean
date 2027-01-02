@@ -117,11 +117,9 @@ theorem mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero :
       ∀ P : HopfIdeal K G, HopfIdeal.IsParabolic K G.obj P → P ≠ ⊥ →
         constantTerm (V := ℂ) P (fun x ↦ f.val (φ x)) = 0 := by
   rw [cuspForms_def, adelicSmoothFunctions.mem_cuspForms]
-  refine and_congr_right fun hf ↦ ?_
-  have h (P : HopfIdeal K G) (x) := constantTerm_unipotentRadicalPointsOfInfinitePlacesFinite P
-    (adelicSmoothFunctions.continuous f).borel_measurable
-    (fun γ hγ ↦ adelicSmoothFunctions.mem_leftInvariant_iff.mp hf.left γ hγ.1) x
-  simp only [Subtype.forall, and_imp, funext_iff, (EquivLike.surjective φ).forall, h,
+  refine and_congr_right fun hf ↦ .trans ?_
+    (mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero (f := ⟨f, hf.left⟩))
+  simp only [adelicSmoothFunctions.mem_cuspidalFunctions_iff_forall_apply, funext_iff,
     Pi.zero_apply]
 
 /-- **Cusp forms are tested on maximal parabolic subgroups**: for a reductive group `G`, a cusp form
@@ -135,10 +133,9 @@ theorem mem_cuspForms_iff_forall_isMaximalParabolic_constantTerm_eq_zero
       ∀ P : HopfIdeal K G, HopfIdeal.IsMaximalParabolic K G.obj P →
         constantTerm (V := ℂ) P (fun x ↦ f.val (φ x)) = 0 := by
   rw [mem_cuspForms_iff_forall_isParabolic_constantTerm_eq_zero]
-  refine and_congr_right fun hf ↦ forall_isParabolic_constantTerm_eq_zero_iff hG
-    ((adelicSmoothFunctions.continuous f).comp (map_continuous φ)).borel_measurable ?_
-  exact (forall_mem_rationalSubgroupOfInfinitePlacesFinite_mul_eq_iff f.val).mp
-    (adelicSmoothFunctions.mem_leftInvariant_iff.mp hf.left)
+  exact and_congr_right fun hf ↦ .trans
+    (mem_cuspidalFunctions_iff_forall_isParabolic_constantTerm_eq_zero (f := ⟨f, hf.left⟩)).symm
+    (mem_cuspidalFunctions_iff_forall_isMaximalParabolic_constantTerm_eq_zero hG)
 
 /-- If the only parabolic subgroup of `G` over `K` is `G`, every automorphic form is a cusp form.
 This applies to tori, by
