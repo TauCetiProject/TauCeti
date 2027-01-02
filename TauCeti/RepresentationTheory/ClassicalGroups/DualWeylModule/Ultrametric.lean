@@ -160,16 +160,25 @@ theorem norm_prodSchurMatrix_diagonal_piecewise_le {Φ : Type*} [Fintype Φ]
   gcongr with τ
   exact norm_schurMatrix_diagonal_piecewise_le (S τ) hc (T τ) (U τ)
 
-/-- Multi-place ultrametric sup-norm bound for the Schur matrix of a diagonal family equal to `c`
-on `S τ` and `1` elsewhere, with `1 ≤ ‖c‖`. -/
+omit [IsUltrametricDist R] in
+/-- Multi-place sup-norm bound for the Schur matrix of a diagonal family equal to `c` on `S τ` and
+`1` elsewhere, with `1 ≤ ‖c‖`. -/
 theorem norm_prodSchurMatrix_diagonal_piecewise_mulVec_le {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
     {N : Φ → ℕ} {μ : Φ → YoungDiagram}
     (S : ∀ τ, Finset (Fin (N τ))) {c : R} (hc : 1 ≤ ‖c‖)
     (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
     ‖prodSchurMatrix μ (fun τ ↦ diagonal ((S τ).piecewise (fun _ ↦ c) 1)) *ᵥ ξ‖ ≤
-      ‖c‖ ^ (∑ τ, (S τ).card * (μ τ).rowLen 0) * ‖ξ‖ :=
-  Matrix.norm_mulVec_le_of_norm_le (pow_nonneg (norm_nonneg c) _)
-    (norm_prodSchurMatrix_diagonal_piecewise_le S hc) ξ
+      ‖c‖ ^ (∑ τ, (S τ).card * (μ τ).rowLen 0) * ‖ξ‖ := by
+  classical
+  refine (pi_norm_le_iff_of_nonneg
+    (mul_nonneg (pow_nonneg (norm_nonneg c) _) (norm_nonneg ξ))).2 fun T ↦ ?_
+  have hdiag : (prodSchurMatrix μ (fun τ ↦ diagonal ((S τ).piecewise (fun _ ↦ c) 1)) *ᵥ ξ) T =
+      prodSchurMatrix μ (fun τ ↦ diagonal ((S τ).piecewise (fun _ ↦ c) 1)) T T * ξ T := by
+    rw [prodSchurMatrix_diagonal, mulVec_diagonal, diagonal_apply_eq]
+  rw [hdiag]
+  exact (norm_mul_le _ _).trans (mul_le_mul
+    (norm_prodSchurMatrix_diagonal_piecewise_le S hc T T) (norm_le_pi_norm ξ T)
+    (norm_nonneg _) (pow_nonneg (norm_nonneg c) _))
 
 /-- Left multiplication of the inputs by changes of basis over the closed unit ball preserves
 the coordinate sup norm in the determinant-twisted product Schur representation. -/

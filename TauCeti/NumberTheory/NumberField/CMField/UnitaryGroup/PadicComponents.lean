@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.PadicEmbedding
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gauge
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
 
 /-!
@@ -49,6 +50,8 @@ product `z` with `‖j z‖ ≤ 1`.
   `j ∘ φ τ` that factor through `ℂ`, with the conjugation of `ℂ`.
 * `TauCeti.finiteAdelicUnitaryGroup.padicComponents_mem_range_iff`: the points with integral
   components.
+* `TauCeti.finiteAdelicUnitaryGroup.padicComponents_inv_submatrix_factor`: factorization of the
+  `f`-columns of `(g * γ)⁻¹` at an embedding when the `f`-columns of `g⁻¹` come from `h⁻¹`.
 * `TauCeti.finiteAdelicUnitaryGroup.weylGauge_padicComponents_finiteRationalEmbedding_mul`,
   `TauCeti.finiteAdelicUnitaryGroup.weylGauge_padicComponents_mul`: invariance of the gauge under
   rational points and under points integral above `p`.
@@ -146,6 +149,44 @@ theorem padicComponents_mem_range_iff [IsUltrametricDist F] (g : finiteAdelicUni
       proj E ι ((σ τ).padicPrime p) g ∈ (GeneralLinearGroup.map (n := ι)
         (((σ τ).padicPrime p).adicCompletionIntegers E).subtype).range := by
   rw [padicComponents_apply, RingHom.map_finiteAdeleRingExtension_mem_range_iff, proj_eq_map]
+
+/-- Factorization of the `f`-columns of `(g * γ)⁻¹` at an embedding `σ τ` as `A * Δ * (h * k)⁻¹`,
+where `A` scales the `S`-columns of `γ⁻¹|_f * k` by `M`, `Δ` is diagonal (`M⁻¹` on `S`, `1`
+elsewhere), and the `f`-columns of `g⁻¹` are those of `h⁻¹` placed along `f`. -/
+theorem padicComponents_inv_submatrix_factor {κ : Type*} [Fintype κ] [DecidableEq κ] (τ : T)
+    {M : ℕ} [NeZero M] {g γ : finiteAdelicUnitaryGroup E ι}
+    {h k : finiteAdelicUnitaryGroup E κ} {f : κ → ι} (S : Finset κ)
+    (h_cols : g⁻¹.val.val.submatrix id f =
+      (1 : Matrix ι ι (FiniteAdeleRing (𝓞 E) E)).submatrix id f * h⁻¹.val.val) :
+    ((padicComponents p σ (g * γ)⁻¹ τ).val).submatrix id f =
+      (Matrix.of fun a b ↦ (γ⁻¹.val.val.submatrix id f * k.val.val) a b *
+          if b ∈ S then (M : FiniteAdeleRing (𝓞 E) E) else 1).map
+        ((σ τ).finiteAdeleRingExtension p) *
+        diagonal (S.piecewise (fun _ ↦ (M : F)⁻¹) 1) *
+        (padicComponents p σ (h * k)⁻¹ τ).val := by
+  classical
+  have : CharZero F := charZero_of_injective_algebraMap (algebraMap ℚ_[p] F).injective
+  have hMne : (M : F) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
+  have hh : h⁻¹.val = k.val * (h * k)⁻¹.val := by
+    simp [_root_.mul_inv_rev, ← mul_assoc]
+  have hinv_cols : (g * γ)⁻¹.val.val.submatrix id f =
+      (γ⁻¹.val.val.submatrix id f * k.val.val) * (h * k)⁻¹.val.val := by
+    rw [_root_.mul_inv_rev, Subgroup.coe_mul, Units.val_mul, ← Matrix.mul_submatrix_id_left,
+      h_cols, ← Matrix.mul_assoc, Matrix.mul_submatrix_id_left, Matrix.mul_one, hh,
+      Units.val_mul, ← Matrix.mul_assoc]
+  have hAD : (Matrix.of fun a b ↦ (γ⁻¹.val.val.submatrix id f * k.val.val) a b *
+        if b ∈ S then (M : FiniteAdeleRing (𝓞 E) E) else 1).map
+      ((σ τ).finiteAdeleRingExtension p) *
+      diagonal (S.piecewise (fun _ ↦ (M : F)⁻¹) 1) =
+      (γ⁻¹.val.val.submatrix id f * k.val.val).map ((σ τ).finiteAdeleRingExtension p) := by
+    ext a b
+    simp only [Matrix.mul_diagonal, Matrix.map_apply, Matrix.of_apply, map_mul,
+      Finset.piecewise, Pi.one_apply]
+    split_ifs with hb
+    · simp [map_natCast, mul_assoc, mul_inv_cancel₀ hMne]
+    · simp
+  rw [padicComponents_apply, GeneralLinearGroup.val_map_apply, Matrix.submatrix_map,
+    hinv_cols, Matrix.map_mul, ← hAD, padicComponents_apply, GeneralLinearGroup.val_map_apply]
 
 /-- A point integral at all primes above `p` is integral at the primes that the embeddings
 induce. -/

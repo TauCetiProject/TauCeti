@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Normed.Group.Ultra
+import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Topology.MetricSpace.Ultra.Pi
 
 /-!
@@ -21,6 +22,9 @@ products:
   `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm on `m → K` and `l → K`.
 * `Matrix.iSup_norm_mulVec_le`: if `‖M i j‖ ≤ 1` for all `i, j`, then
   `⨆ i, ‖M.mulVec x i‖ ≤ ⨆ j, ‖x j‖`.
+* `Matrix.norm_map_int_mulVec_prod_le`: an integer matrix applied to a pointwise product of two
+  vectors over an ultrametric seminormed ring with `‖1‖ = 1` has sup norm at most the product of
+  their sup norms.
 * `Matrix.elementwise_norm_mulVec_le_of_isUltrametricDist`: with the elementwise sup norm on
   matrices (`Matrix.Norms.Elementwise`), `‖M.mulVec x‖ ≤ ‖M‖ * ‖x‖`.
 * `Matrix.instIsUltrametricDist`: the elementwise sup norm is again ultrametric.
@@ -69,6 +73,24 @@ theorem iSup_norm_mulVec_le [Finite l] [Fintype m] (M : Matrix l m K) (hM : ∀ 
       le_ciSup (f := fun j ↦ ‖x j‖) (Finite.bddAbove_range _) j
   refine Real.iSup_le (fun i ↦ (norm_le_pi_norm (M.mulVec x) i).trans ?_) h0
   exact (norm_mulVec_le_of_norm_le zero_le_one hM x).trans ((one_mul _).trans_le hx)
+
+/-- Applying an integer matrix to a pointwise product of two vectors in an ultrametric seminormed
+ring with `‖1‖ = 1` does not exceed the product of their sup norms. -/
+theorem norm_map_int_mulVec_prod_le {α β γ R : Type*} [Fintype α] [Fintype β] [Fintype γ]
+    [SeminormedRing R] [NormOneClass R] [IsUltrametricDist R]
+    (L : Matrix α (β × γ) ℤ) (u : β → R) (v : γ → R) :
+    ‖L.map (Int.castRingHom R) *ᵥ fun p : β × γ ↦ u p.1 * v p.2‖ ≤ ‖u‖ * ‖v‖ := by
+  have h1 : ‖L.map (Int.castRingHom R) *ᵥ fun p : β × γ ↦ u p.1 * v p.2‖ ≤
+      ‖fun p : β × γ ↦ u p.1 * v p.2‖ := by
+    simpa only [one_mul] using norm_mulVec_le_of_norm_le zero_le_one
+      (fun T p' ↦ by
+        rw [Matrix.map_apply, Int.coe_castRingHom]
+        exact IsUltrametricDist.norm_intCast_le_one R (L T p')) _
+  refine h1.trans ?_
+  rw [pi_norm_le_iff_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
+  intro p'
+  exact (norm_mul_le _ _).trans (mul_le_mul (norm_le_pi_norm _ p'.1) (norm_le_pi_norm _ p'.2)
+    (norm_nonneg _) (norm_nonneg _))
 
 section Elementwise
 

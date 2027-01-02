@@ -30,6 +30,8 @@ congruence subgroups of `GL_n(O)` can be computed over `O ⧸ I`.
 
 * `Matrix.GeneralLinearGroup.map_surjective`: a surjective ring homomorphism that reflects units
   is surjective on general linear groups.
+* `Matrix.GeneralLinearGroup.map_quotientMk_surjective`: reduction modulo any ideal of a
+  commutative local ring is surjective on general linear groups.
 * `Matrix.GeneralLinearGroup.exists_map_eq_and_det_eq`: along a ring homomorphism that is
   surjective on special linear groups, a matrix lifts with any prescribed determinant lifting its
   own.
@@ -62,6 +64,17 @@ theorem map_surjective (φ : R →+* S) [IsLocalHom φ] (hφ : Function.Surjecti
     Function.Surjective (map (n := n) φ) :=
   IsLocalRing.surjective_units_map_of_local_ringHom (φ.mapMatrix (m := n))
     (Matrix.map_surjective hφ) inferInstance
+
+/-- Over a commutative local ring `R`, reduction `GL_n(R) → GL_n(R ⧸ I)` modulo any ideal `I` is
+surjective. -/
+theorem map_quotientMk_surjective [IsLocalRing R] (I : Ideal R) :
+    Function.Surjective (map (n := n) (Ideal.Quotient.mk I)) := by
+  by_cases hI : I = ⊤
+  · have := Ideal.Quotient.subsingleton_iff.mpr hI
+    exact fun g ↦ ⟨1, Subsingleton.elim _ _⟩
+  · have := Ideal.Quotient.nontrivial_iff.mpr hI
+    have := IsLocalHom.of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
+    exact map_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
 
 /-- **Lifting with a prescribed determinant.** Let `φ : R →+* S` be surjective on special linear
 groups. Then an invertible matrix `g` over `S` lifts to an invertible matrix over `R` with any

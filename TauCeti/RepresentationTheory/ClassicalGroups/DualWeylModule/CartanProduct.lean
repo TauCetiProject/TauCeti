@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -23,11 +25,13 @@ i.e. the Cartan product of `y` and `η`.
 
 * `TauCeti.DualWeylModule.cartanProduct`: applies `L` to the pure tensor of
   `schurMatrix μ₁ g₁ *ᵥ y` and `schurMatrix μ₂ g₂ *ᵥ η`.
+* `TauCeti.DualWeylModule.prodCartanProduct`: the multi-place counterpart applying `L` to the pure
+  tensor of `prodSchurMatrix μ₁ g₁ *ᵥ y` and `prodSchurMatrix μ₂ g₂ *ᵥ η`.
 
 ## Main results
 
-* `TauCeti.DualWeylModule.map_cartanProduct`: base change of `cartanProduct` along any ring
-  homomorphism `φ : R →+* S`.
+* `TauCeti.DualWeylModule.map_cartanProduct`, `TauCeti.DualWeylModule.map_prodCartanProduct`:
+  base change of `cartanProduct` and `prodCartanProduct` along any ring homomorphism `φ : R →+* S`.
 * `TauCeti.DualWeylModule.smul_schurMatrix_mulVec_cartanProduct`: equivariance
   `c • (schurMatrix ν g *ᵥ cartanProduct L ι₁ ι₂ y η) = cartanProduct L (g * ι₁) (g' * ι₂) y η`.
 * `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_cartanProduct`: multiplicativity of
@@ -143,5 +147,52 @@ theorem star_dotProduct_gramMatrix_mulVec_cartanProduct [StarRing R]
     _ = (star y ⬝ᵥ gramMatrix R N₁ μ₁ *ᵥ y) * (star η ⬝ᵥ gramMatrix R N₂ μ₂ *ᵥ η) := by
       rw [star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec hι₁,
         star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec hι₂]
+
+section Prod
+
+variable {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N N₁ N₂ : Φ → ℕ} {μ₁ μ₂ ν : Φ → YoungDiagram}
+
+/-- Multi-place Cartan product: applies `L` to the pure coordinate tensor of
+`prodSchurMatrix μ₁ g₁ *ᵥ y` and `prodSchurMatrix μ₂ g₂ *ᵥ η`. -/
+noncomputable def prodCartanProduct
+    (L : Matrix (∀ τ, BoundedSSYT (N τ) (ν τ))
+      ((∀ τ, BoundedSSYT (N τ) (μ₁ τ)) × (∀ τ, BoundedSSYT (N τ) (μ₂ τ))) R)
+    (g₁ : ∀ τ, Matrix (Fin (N τ)) (Fin (N₁ τ)) R)
+    (g₂ : ∀ τ, Matrix (Fin (N τ)) (Fin (N₂ τ)) R)
+    (y : (∀ τ, BoundedSSYT (N₁ τ) (μ₁ τ)) → R)
+    (η : (∀ τ, BoundedSSYT (N₂ τ) (μ₂ τ)) → R) :
+    (∀ τ, BoundedSSYT (N τ) (ν τ)) → R :=
+  L *ᵥ fun p ↦ (prodSchurMatrix μ₁ g₁ *ᵥ y) p.1 * (prodSchurMatrix μ₂ g₂ *ᵥ η) p.2
+
+/-- Defining formula for `prodCartanProduct`. -/
+theorem prodCartanProduct_def
+    (L : Matrix (∀ τ, BoundedSSYT (N τ) (ν τ))
+      ((∀ τ, BoundedSSYT (N τ) (μ₁ τ)) × (∀ τ, BoundedSSYT (N τ) (μ₂ τ))) R)
+    (g₁ : ∀ τ, Matrix (Fin (N τ)) (Fin (N₁ τ)) R)
+    (g₂ : ∀ τ, Matrix (Fin (N τ)) (Fin (N₂ τ)) R)
+    (y : (∀ τ, BoundedSSYT (N₁ τ) (μ₁ τ)) → R)
+    (η : (∀ τ, BoundedSSYT (N₂ τ) (μ₂ τ)) → R) :
+    prodCartanProduct L g₁ g₂ y η =
+      L *ᵥ fun p ↦ (prodSchurMatrix μ₁ g₁ *ᵥ y) p.1 * (prodSchurMatrix μ₂ g₂ *ᵥ η) p.2 :=
+  (rfl)
+
+/-- Base change of `prodCartanProduct` along any ring homomorphism `φ : R →+* S`. -/
+theorem map_prodCartanProduct {S : Type*} [CommRing S] (φ : R →+* S)
+    (L : Matrix (∀ τ, BoundedSSYT (N τ) (ν τ))
+      ((∀ τ, BoundedSSYT (N τ) (μ₁ τ)) × (∀ τ, BoundedSSYT (N τ) (μ₂ τ))) R)
+    (g₁ : ∀ τ, Matrix (Fin (N τ)) (Fin (N₁ τ)) R)
+    (g₂ : ∀ τ, Matrix (Fin (N τ)) (Fin (N₂ τ)) R)
+    (y : (∀ τ, BoundedSSYT (N₁ τ) (μ₁ τ)) → R)
+    (η : (∀ τ, BoundedSSYT (N₂ τ) (μ₂ τ)) → R) :
+    φ ∘ prodCartanProduct L g₁ g₂ y η =
+      prodCartanProduct (L.map φ) (fun τ ↦ (g₁ τ).map φ) (fun τ ↦ (g₂ τ).map φ)
+        (φ ∘ y) (φ ∘ η) := by
+  rw [prodCartanProduct_def, prodCartanProduct_def, ← NonUnitalRingHomClass.map_mulVec_comp]
+  congr 1
+  funext p
+  simp only [Function.comp_apply, map_mul, ← prodSchurMatrix_map,
+    NonUnitalRingHomClass.map_mulVec_comp]
+
+end Prod
 
 end TauCeti.DualWeylModule

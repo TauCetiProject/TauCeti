@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Components
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
@@ -32,6 +33,9 @@ reindexing commutes with reading the components through a CM type. The finite-ad
 * `TauCeti.finiteAdelicUnitaryGroup.reindexEquiv_mem_integralAdelicUnitaryGroup_iff`: reindexing
   preserves membership in `integralAdelicUnitaryGroup`, and so does its inverse
   (`TauCeti.finiteAdelicUnitaryGroup.reindexEquiv_symm_mem_integralAdelicUnitaryGroup_iff`).
+* `TauCeti.finiteAdelicUnitaryGroup.inv_reindexEquiv_sumHom_submatrix_inl`,
+  `TauCeti.finiteAdelicUnitaryGroup.inv_reindexEquiv_sumHom_submatrix_inr`: the `inl`- and
+  `inr`-columns of the inverse of a reindexed block-diagonal point `diag(h, h')`.
 
 ## Attribution
 
@@ -154,6 +158,40 @@ theorem reindexEquiv_symm_mem_integralAdelicUnitaryGroup_iff (e : ι ≃ κ)
     (reindexEquiv E e).symm g ∈ integralAdelicUnitaryGroup E ι ↔
       g ∈ integralAdelicUnitaryGroup E κ := by
   rw [← reindexEquiv_mem_integralAdelicUnitaryGroup_iff e, ContinuousMulEquiv.apply_symm_apply]
+
+private theorem inv_reindexEquiv_sumHom_val {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁]
+    [Fintype ι₂] [DecidableEq ι₂] (ε : ι₁ ⊕ ι₂ ≃ κ)
+    (h : finiteAdelicUnitaryGroup E ι₁) (h' : finiteAdelicUnitaryGroup E ι₂) :
+    (reindexEquiv E ε (sumHom E ι₁ ι₂ (h, h')))⁻¹.val.val =
+      (Matrix.fromBlocks h⁻¹.val.val 0 0 h'⁻¹.val.val).submatrix ε.symm ε.symm := by
+  rw [← map_inv, ← map_inv, Prod.inv_mk, coe_reindexEquiv, Equiv.coe_reindexGL,
+    coe_sumHom, coe_fromBlocksGL]
+
+/-- The `inl`-columns of the inverse of a reindexed block-diagonal point `diag(h, h')` are the
+`inl`-inclusion times `h⁻¹`. -/
+theorem inv_reindexEquiv_sumHom_submatrix_inl {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁]
+    [Fintype ι₂] [DecidableEq ι₂] (ε : ι₁ ⊕ ι₂ ≃ κ)
+    (h : finiteAdelicUnitaryGroup E ι₁) (h' : finiteAdelicUnitaryGroup E ι₂) :
+    (reindexEquiv E ε (sumHom E ι₁ ι₂ (h, h')))⁻¹.val.val.submatrix id (ε ∘ Sum.inl) =
+      (1 : Matrix κ κ (FiniteAdeleRing (𝓞 E) E)).submatrix id (ε ∘ Sum.inl) *
+        h⁻¹.val.val := by
+  rw [inv_reindexEquiv_sumHom_val]
+  ext a b
+  obtain ⟨i | j, rfl⟩ := ε.surjective a <;>
+    simp [Matrix.mul_apply, Matrix.one_apply]
+
+/-- The `inr`-columns of the inverse of a reindexed block-diagonal point `diag(h, h')` are the
+`inr`-inclusion times `h'⁻¹`. -/
+theorem inv_reindexEquiv_sumHom_submatrix_inr {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁]
+    [Fintype ι₂] [DecidableEq ι₂] (ε : ι₁ ⊕ ι₂ ≃ κ)
+    (h : finiteAdelicUnitaryGroup E ι₁) (h' : finiteAdelicUnitaryGroup E ι₂) :
+    (reindexEquiv E ε (sumHom E ι₁ ι₂ (h, h')))⁻¹.val.val.submatrix id (ε ∘ Sum.inr) =
+      (1 : Matrix κ κ (FiniteAdeleRing (𝓞 E) E)).submatrix id (ε ∘ Sum.inr) *
+        h'⁻¹.val.val := by
+  rw [inv_reindexEquiv_sumHom_val]
+  ext a b
+  obtain ⟨i | j, rfl⟩ := ε.surjective a <;>
+    simp [Matrix.mul_apply, Matrix.one_apply]
 
 end finiteAdelicUnitaryGroup
 

@@ -44,6 +44,8 @@ of `β`, with the same substitution over the basis vectors of sign `-1`.
 
 * `TauCeti.ThetaLift.DescentPair.colLen_zero_weightShape_le`: the diagram of `c_O` has at most `n`
   rows.
+* `TauCeti.ThetaLift.DescentPair.detWeight_eq_neg_rowLen_minusShape`: the determinant twist is
+  minus the number of columns of `minusShape`.
 * `TauCeti.ThetaLift.DescentPair.rowLen_weightShape`: the diagram of `c_O` is the row-wise sum of
   those of `k⁺` and of the complement of `k⁻`.
 * `TauCeti.ThetaLift.DescentPair.complementShape_eq`: the complement of `k⁻` has the reflected
@@ -100,6 +102,12 @@ theorem plusShape_def (τ : InfinitePlace E) :
 theorem minusShape_def (τ : InfinitePlace E) :
     O.minusShape τ = YoungDiagram.ofColCounts n (O.colsMinus τ) :=
   (rfl)
+
+/-- The determinant twist of a descent pair is minus the number of columns of `minusShape`. -/
+theorem detWeight_eq_neg_rowLen_minusShape (τ : InfinitePlace E) :
+    O.detWeight τ = -((O.minusShape τ).rowLen 0 : ℤ) := by
+  rw [detWeight_def, minusShape_def, YoungDiagram.rowLen_ofColCounts, Nat.cast_sum]
+  congr 1
 
 /-- `weightShape` is the diagram of the column counts of `c_O`. -/
 theorem weightShape_def (τ : InfinitePlace E) :
