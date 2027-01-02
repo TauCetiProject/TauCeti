@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Conjugation.BundleDistribution
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Interior.Distribution
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
+import TauCeti.Analysis.Normed.Module.Dual.Complexification
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.Section.BundleChartCutoff.Complexification
 
@@ -20,8 +21,9 @@ operator of order `m`. This file proves interior estimates for the distributiona
 `V` in terms of `D u` in two cases:
 
 * the complexification `D_ℂ` is an elliptic classical pseudodifferential operator; then `D` acts on
-  distributional sections by `TauCeti.BundleTest.realSectionPseudodifferentialCLM`, and need not be
-  a differential operator;
+  distributional sections through the density transpose
+  (`ContinuousLinearMap.extendBundleDistributionCLM`) of
+  `TauCeti.BundleTest.realSectionPseudodifferentialCLM`, and need not be a differential operator;
 * `D` is an elliptic differential operator, such as an operator of Laplace type; then it acts on
   distributional sections by `TauCeti.BundleDistribution.differentialOperatorCLM`, and the
   statement does not involve the complexified bundles.
@@ -36,8 +38,9 @@ Distributional sections are read through section chart cutoffs (`TauCeti.Section
 
 for every distributional section `u` for which the right-hand side is finite, with `c` independent
 of `u`; in particular `φ u_v ∈ H^{s+m,p}`. The same holds on the Besov scale for `1 ≤ p, q ≤ ∞`, and
-with the Hölder norms `C^{k,α}` of `D u` and `C^{k+m,α}` of `u`, `0 < α < 1`. Nothing is assumed
-about `u` or `D u` away from the cutoffs, and `M` need not be compact.
+with the Hölder norms `C^{k,α}` of `D u` and `C^{k+m,α}` of `u`, `0 < α < 1`. The lower-order term
+is in `H^{r,p}`, `B^r_{p,q}` or `𝒞^r = B^r_{∞,∞}` for any real `r`, so that `u` need not be a
+function. Nothing is assumed about `u` or `D u` away from the cutoffs, and `M` need not be compact.
 
 ## The argument
 
@@ -48,7 +51,8 @@ complexification of a section chart cutoff
 (`TauCeti.SectionChartCutoff.exists_complexification`) reads `1 ⊗ u` along a functional on the
 complexified model fibre as the original one reads `u` along its restriction to the real model
 fibre. A basis `(bⱼ)` of the dual of the real model fibre gives the basis `(bⱼ ∘ Re, bⱼ ∘ Im)` of
-the real dual of its complexification, with restrictions `bⱼ` and `0`. So the two sides of the
+the real dual of its complexification (`Module.Basis.complexificationDual`), with restrictions `bⱼ`
+and `0`. So the two sides of the
 estimate for `1 ⊗ u` are those of the estimate for `u`.
 
 ## Main results
@@ -100,18 +104,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
 
 /-! ### Readings of the complexification -/
 
-omit [FiniteDimensional ℝ F] in
-/-- Let `b` be a basis of the real dual of `F`. The functionals `b j ∘ Re` and `b j ∘ Im` form a
-basis of the real dual of the complexification of `F`. Their restrictions to `F` are `b j`
-and `0`. -/
-private theorem exists_basis_complexification {κ : Type*} (b : Module.Basis κ ℝ (F →L[ℝ] ℝ)) :
-    ∃ b' : Module.Basis (κ ⊕ κ) ℝ (Complexification F →L[ℝ] ℝ),
-      (∀ j, b' (.inl j) ∘L (Complexification.ofRealLI F).toContinuousLinearMap = b j) ∧
-        ∀ j, b' (.inr j) ∘L (Complexification.ofRealLI F).toContinuousLinearMap = 0 := by
-  refine ⟨(b.prod b).map ((ContinuousLinearMap.coprodEquivL ℝ).trans
-    ((Complexification.equivProd F).symm.arrowCongr (.refl ℝ ℝ))).toLinearEquiv,
-    fun j ↦ ?_, fun j ↦ ?_⟩ <;> ext x <;> simp
-
 /-- **Readings of real distributional sections through complexified cutoffs.** Finitely many section
 chart cutoffs `Cᵢ` for `V` and a basis `(bⱼ)` of the dual model fibre have complexifications, such
 that the readings of `1 ⊗ u` are those of `u` and zero. So if `u` has the readings `j (a k)` for a
@@ -131,12 +123,12 @@ private theorem exists_complexification_readings
             (∀ k, j (a' k) = (C' k.1).localization (b' k.2) (BundleDistribution.oneTmulCLM u)) ∧
               ‖a'‖ ≤ ‖a‖ := by
   choose C' hC' _ hloc using fun i ↦ (C i).exists_complexification
-  obtain ⟨b', hre, him⟩ := exists_basis_complexification b
-  refine ⟨C', b', hC', fun j hj u a ha ↦ ⟨fun k ↦ k.2.elim (fun l ↦ a (k.1, l)) 0, ?_, ?_⟩⟩
+  refine ⟨C', b.complexificationDual, hC', fun j hj u a ha ↦
+    ⟨fun k ↦ k.2.elim (fun l ↦ a (k.1, l)) 0, ?_, ?_⟩⟩
   · rintro ⟨i, l | l⟩
-    · rw [hloc, hre]
+    · rw [hloc, b.complexificationDual_inl_comp_ofRealLI]
       exact ha (i, l)
-    · rw [hloc, him, BundleChartCutoff.localization_zero]
+    · rw [hloc, b.complexificationDual_inr_comp_ofRealLI, BundleChartCutoff.localization_zero]
       exact hj
   · refine (pi_norm_le_iff_of_nonneg (norm_nonneg a)).2 ?_
     rintro ⟨i, l | l⟩

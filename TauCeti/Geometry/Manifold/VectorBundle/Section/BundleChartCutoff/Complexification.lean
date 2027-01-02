@@ -16,10 +16,10 @@ Let `V → M` be a smooth real vector bundle with model fibre `F` over a manifol
 section chart cutoff `C` for `V` (`TauCeti.SectionChartCutoff`) reads a distributional section `u`
 of `V` as the tempered distributions `ψ u_v`, `v : F →L[ℝ] ℝ`
 (`TauCeti.BundleChartCutoff.localization`). This file complexifies the frame of `C`: there is a
-section chart cutoff for `ℂ ⊗ V`, with the same chart and the same cutoff `ψ`, which reads
+section chart cutoff `C'` for `ℂ ⊗ V`, with the same support and closed support on `M`, which reads
 `1 ⊗ u` along `v : Complexification F →L[ℝ] ℝ` as `C` reads `u` along the restriction of `v` to `F`:
 
-`ψ (1 ⊗ u)_v = ψ u_{v|F}`.
+`C'.localization v (1 ⊗ u) = C.localization v|_F u`.
 
 So estimates for the readings of distributional sections of complex bundles apply to real bundles.
 

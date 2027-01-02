@@ -249,15 +249,8 @@ theorem localization_apply (v : F) (T : BundleTest I F V →L_c[ℝ] ℝ) :
 @[simp]
 theorem localization_zero : C.localization 0 = 0 := by
   ext T : 1
-  have h : C.trivialization.chartComponent C.chart C.contMDiffOn_chart C.source_subset T 0 = 0 := by
-    ext φ
-    have hφ : TestFunction.postcompCLM (𝕜 := ℝ)
-        (ContinuousLinearMap.toSpanSingleton ℝ (0 : F)) φ = 0 := by
-      ext
-      simp
-    rw [Bundle.Trivialization.chartComponent_apply, hφ]
-    simp
-  rw [localization_apply, h, cutoffTempered_zero, LinearMap.zero_apply]
+  rw [localization_apply, Bundle.Trivialization.chartComponent_zero_right, cutoffTempered_zero,
+    LinearMap.zero_apply]
 
 /-- The localization `ψ T_v`, paired with a Schwartz function `f`, is the value of `T` on the
 extension through the chart and the frame of `τ • v`, for any real test function `τ` on the chart
