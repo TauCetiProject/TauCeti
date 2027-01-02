@@ -49,6 +49,8 @@ values: the integral extends from simple to predictable integrands by continuity
 
 ## Main statements
 
+* `TauCeti.IsAESquareIntegrable.stoppedProcess`, `TauCeti.IsAESquareIntegrable.stopIndicator`:
+  stopping preserves square integrability up to indistinguishability.
 * `TauCeti.SquareIntegrable.instNormedAddCommGroup`, `TauCeti.SquareIntegrable.instNormedSpace`: the
   normed space structure, with `SquareIntegrable.eNorm_def` and `SquareIntegrable.eNorm_mk`
   computing the norm.
@@ -376,6 +378,32 @@ theorem smul_mk (c : ℝ) (hX : IsAESquareIntegrable X 𝓕 P) :
 end SquareIntegrable
 
 end Preorder
+
+/-! ### Stopping -/
+
+namespace IsAESquareIntegrable
+
+variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {X : ι → Ω → E} {τ : Ω → WithTop ι}
+
+/-- For a finite measure, a process indistinguishable from a square-integrable martingale remains so
+after stopping at a stopping time. -/
+protected theorem stoppedProcess [Nonempty ι] [IsFiniteMeasure P]
+    (hX : IsAESquareIntegrable X 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
+    IsAESquareIntegrable (stoppedProcess X τ) 𝓕 P :=
+  let ⟨_, hZ, hXZ⟩ := hX
+  ⟨_, hZ.stoppedProcess hτ, hXZ.stoppedProcess τ⟩
+
+/-- If `X` is indistinguishable from a square-integrable martingale, then so is `1_{τ > ⊥} X^τ` for
+every stopping time `τ`, for a measure which is σ-finite on the filtration. -/
+protected theorem stopIndicator [OrderBot ι] [SigmaFiniteFiltration P 𝓕]
+    (hX : IsAESquareIntegrable X 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
+    IsAESquareIntegrable (stopIndicator τ X) 𝓕 P :=
+  let ⟨_, hZ, hXZ⟩ := hX
+  ⟨_, hZ.stopIndicator hτ, hXZ.stopIndicator τ⟩
+
+end IsAESquareIntegrable
 
 /-! ### The norm -/
 

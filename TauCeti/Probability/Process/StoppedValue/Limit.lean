@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.LimitProcess
 public import Mathlib.Probability.Process.Stopping
+public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
@@ -32,6 +33,8 @@ and so is the value at `⊤`.
   surely to a function which is strongly measurable for `⨆ t, 𝓕 t` (`𝓕.HasLimitProcess X P`), then
   the stopped process `X^τ` converges almost surely to `X_τ`; if moreover `X` is strongly
   progressive and `τ` is a stopping time, then `X_τ` is the limit process of `X^τ`.
+* `MeasureTheory.Filtration.HasLimitProcess.limitProcess_stopIndicator`: under the same hypotheses,
+  `1_{τ > ⊥} X_τ` is the limit process of `1_{τ > ⊥} X^τ`.
 
 ## Provenance
 
@@ -198,6 +201,22 @@ theorem Filtration.HasLimitProcess.limitProcess_stoppedProcess [T2Space E]
     𝓕.limitProcess (stoppedProcess X τ) P =ᵐ[P] 𝓕.stoppedValue' X τ P :=
   𝓕.limitProcess_ae_eq ((hX.stronglyMeasurable_stoppedValue' hτ).mono hτ.measurableSpace_le')
     (hlim.ae_tendsto_stoppedProcess τ)
+
+omit [Nonempty ι] in
+/-- If a strongly progressive process `X` converges almost surely to a function which is strongly
+measurable for `⨆ t, 𝓕 t` (`𝓕.HasLimitProcess X P`), then the limit of `1_{τ > ⊥} X^τ`, for a
+stopping time `τ`, is `1_{τ > ⊥} X_τ`. -/
+theorem Filtration.HasLimitProcess.limitProcess_stopIndicator [OrderBot ι] [T2Space E]
+    (hlim : 𝓕.HasLimitProcess X P) (hX : IsStronglyProgressive 𝓕 X) (hτ : IsStoppingTime 𝓕 τ) :
+    𝓕.limitProcess (stopIndicator τ X) P =ᵐ[P]
+      {ω | ⊥ < τ ω}.indicator (𝓕.stoppedValue' X τ P) := by
+  refine 𝓕.limitProcess_ae_eq (((hX.stronglyMeasurable_stoppedValue' hτ).mono
+    hτ.measurableSpace_le').indicator (le_iSup (𝓕 ·) ⊥ _ (hτ.measurableSet_gt ⊥))) ?_
+  filter_upwards [hlim.ae_tendsto_stoppedProcess τ] with ω hω
+  simp only [stopIndicator_eq_indicator']
+  by_cases h : ω ∈ {ω | ⊥ < τ ω}
+  · simpa only [indicator_of_mem h] using hω
+  · simpa only [indicator_of_notMem h] using tendsto_const_nhds
 
 end Measurability
 
