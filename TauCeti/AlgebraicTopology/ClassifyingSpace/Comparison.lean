@@ -11,7 +11,8 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.CWComplex
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.EilenbergMacLane
 public import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 public import TauCeti.AlgebraicTopology.Homotopy.Whitehead
-public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.CWComplex
+public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.Basic
+public import TauCeti.Topology.CWComplex.Classical.LocallyContractible
 import TauCeti.AlgebraicTopology.EilenbergMacLane.WeakHomotopyEquivalence
 
 /-!
@@ -41,8 +42,9 @@ from the cellular to the simplicial model, inducing `e` under the identification
 `TauCeti.classifyingSpaceFundamentalGroupMulEquiv` of both fundamental groups. Every group has a
 presentation, for instance the tautological one, so this applies to every group.
 
-Being a Hausdorff CW complex, the cellular classifying space is locally path-connected and
-semilocally simply connected (`TauCeti.instSemilocallySimplyConnectedSpaceOfCWComplexUniv`). So the
+Being a Hausdorff CW complex, the cellular classifying space is strongly locally contractible
+(`TauCeti.instStronglyLocallyContractibleSpaceOfCWComplexUniv`), hence locally path-connected and
+semilocally simply connected. So the
 existence theorem for the cellular model,
 `TauCeti.exists_isEilenbergMacLaneSpaceOne_cellularClassifyingSpace`, carries the standing
 hypotheses of covering-space theory exactly as the existence theorem for Milnor's model,

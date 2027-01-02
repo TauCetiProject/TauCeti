@@ -17,6 +17,12 @@ path-connectedness only from the stronger `StronglyLocallyContractibleSpace`. Th
 already suffices: the homotopy from the inclusion `V ↪ U` to a constant map joins every point of
 `V` inside `U` to the same point, so `V` lies in the path component of `U` through the given point
 (`LocallyContractibleSpace.locallyPathConnectedSpace`).
+
+For the same reason the null-homotopy can be chosen to end at the given point `x`, and `V` can be
+chosen open (`LocallyContractibleSpace.exists_isOpen_homotopic_const`).
+
+Discrete spaces are strongly locally contractible, since singletons are open
+(`TauCeti.instStronglyLocallyContractibleSpaceOfDiscreteTopology`).
 -/
 
 public section
@@ -24,6 +30,28 @@ public section
 open Topology
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- A discrete space is strongly locally contractible: its singletons are contractible and open. -/
+instance (priority := 100) TauCeti.instStronglyLocallyContractibleSpaceOfDiscreteTopology
+    [DiscreteTopology X] : StronglyLocallyContractibleSpace X :=
+  .of_bases (p := fun _ _ ↦ True) (s := fun x (_ : Unit) ↦ {x})
+    (fun x ↦ nhds_discrete X ▸ Filter.hasBasis_pure x) fun _ _ _ ↦ inferInstance
+
+/-- In a locally contractible space, every neighbourhood `U` of `x` contains an open neighbourhood
+`V` of `x` whose inclusion into `U` is homotopic to the constant map at `x`. -/
+theorem LocallyContractibleSpace.exists_isOpen_homotopic_const (h : LocallyContractibleSpace X)
+    {x : X} {U : Set X} (hU : U ∈ 𝓝 x) :
+    ∃ V : Set X, IsOpen V ∧ x ∈ V ∧ ∃ hVU : V ⊆ U,
+      (ContinuousMap.inclusion hVU).Homotopic (.const V ⟨x, mem_of_mem_nhds hU⟩) := by
+  obtain ⟨W, hWU, hW, y, hy⟩ := h x U hU
+  have hx : x ∈ interior W := mem_interior_iff_mem_nhds.2 hW
+  have hV : (ContinuousMap.inclusion (interior_subset.trans hWU)).Homotopic
+      (.const (interior W) y) :=
+    hy.comp (.refl (ContinuousMap.inclusion (interior_subset : interior W ⊆ W)))
+  have : Nonempty (interior W) := ⟨⟨x, hx⟩⟩
+  refine ⟨interior W, isOpen_interior, hx, interior_subset.trans hWU, hV.trans ?_⟩
+  obtain ⟨F⟩ := hV
+  exact ContinuousMap.homotopic_const_iff.2 ⟨(F.evalAt ⟨x, hx⟩).symm⟩
 
 /-- A locally contractible space, in the classical sense that every neighbourhood of a point
 contains a neighbourhood whose inclusion is null-homotopic, is locally path-connected. -/

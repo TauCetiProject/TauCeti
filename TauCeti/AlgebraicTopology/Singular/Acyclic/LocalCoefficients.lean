@@ -9,7 +9,8 @@ public import TauCeti.AlgebraicTopology.Singular.Acyclic.Map
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.LocalCoefficient.UniversalCover
-import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.CWComplex
+import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.Basic
+import TauCeti.Topology.CWComplex.Classical.LocallyContractible
 import TauCeti.AlgebraicTopology.Singular.Fibration.SimplyConnectedBase
 import TauCeti.AlgebraicTopology.Singular.Twisted.MapCoefficients
 import TauCeti.AlgebraicTopology.Singular.Twisted.QuotientCovering.QuasiIso
