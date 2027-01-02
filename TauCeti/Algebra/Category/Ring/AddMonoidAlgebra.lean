@@ -52,17 +52,17 @@ section AddMonoidAlgebra
 variable (M N : Type) [AddMonoid M] [AddMonoid N]
 
 /-- The functor `R ↦ R[M]` on rings, for an additive monoid `M`. Here `M` is in `Type`, so that
-`R[M]` is in the universe of `R` and the functor can be iterated.
-
-The body is exposed because elements of its value at `R` are elements of `R[M]` only after
-unfolding. -/
+`R[M]` is in the universe of `R` and the functor can be iterated. -/
+-- The body is exposed because elements of its value at `R` are elements of `R[M]` only after
+-- unfolding.
 @[expose, simps -isSimp map]
 def addMonoidAlgebraFunctor : RingCat.{u} ⥤ RingCat.{u} where
   obj R := .of (AddMonoidAlgebra R M)
   map f := ofHom (AddMonoidAlgebra.mapRingHom M f.hom)
 
-/-- The value of `addMonoidAlgebraFunctor M` at `R` is `R[M]`. It is stated apart from `simps`, and
-proved by `rfl`, so that `simp` can use it in the source and the target of a morphism. -/
+-- This is stated apart from `simps`, and proved by `rfl`, so that `simp` can use it in the source
+-- and the target of a morphism.
+/-- The value of `addMonoidAlgebraFunctor M` at `R` is `R[M]`. -/
 theorem addMonoidAlgebraFunctor_obj (R : RingCat.{u}) :
     (addMonoidAlgebraFunctor M).obj R = .of (AddMonoidAlgebra R M) :=
   rfl

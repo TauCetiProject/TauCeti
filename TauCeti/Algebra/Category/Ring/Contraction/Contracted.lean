@@ -103,12 +103,8 @@ theorem isLaurentAcyclic_iff_forall_hom : F.IsLaurentAcyclic ↔
       a ≫ F.polynomialToLaurent = b ≫ F.polynomialToLaurentInv →
         ∃ c : H ⟶ F, c ≫ F.toPolynomial = a ∧ c ≫ F.toPolynomial = b := by
   rw [isLaurentAcyclic_iff_isPullback]
-  refine ⟨fun h H a b hab ↦ ⟨h.lift a b hab, h.lift_fst _ _ _, h.lift_snd _ _ _⟩,
-    fun h ↦ ⟨F.commSq_toPolynomial, ⟨PullbackCone.IsLimit.mk _
-      (fun s ↦ (h s.fst s.snd s.condition).choose)
-      (fun s ↦ (h s.fst s.snd s.condition).choose_spec.1)
-      (fun s ↦ (h s.fst s.snd s.condition).choose_spec.2) fun s m hm _ ↦ ?_⟩⟩⟩
-  rw [← cancel_mono F.toPolynomial, hm, (h s.fst s.snd s.condition).choose_spec.1]
+  exact ⟨fun h _ a b hab ↦ h.exists_lift a b hab, fun h ↦ .mk' F.commSq_toPolynomial.w
+    (fun _ _ _ h₁ _ ↦ (cancel_mono F.toPolynomial).1 h₁) h⟩
 
 /-- For functors to abelian groups, acyclicity says that two elements of `F(R[X])` with the same
 image in `F(R[T;T⁻¹])` under the two charts come from one element of `F(R)`. -/
@@ -118,10 +114,10 @@ theorem isLaurentAcyclic_iff_forall_exists {F : RingCat.{u} ⥤ AddCommGrpCat.{v
         ∃ c : F.obj R, F.toPolynomial.app R c = a ∧ F.toPolynomial.app R c = b := by
   rw [isLaurentAcyclic_iff_forall_isPullback]
   refine forall_congr' fun R ↦ ?_
-  have w := congr_app F.commSq_toPolynomial.w R
-  have h := F.evalPolynomial_app_toPolynomial_app R
+  have w := (F.commSq_toPolynomial_app R).w
+  have h := F.toPolynomial_app_evalPolynomial_app_apply R
   rw [← IsPullback.map_iff (forget AddCommGrpCat.{v}) w, Types.isPullback_iff,
-    ← Functor.map_comp, ← Functor.map_comp, ← NatTrans.comp_app, ← NatTrans.comp_app, w]
+    ← Functor.map_comp, ← Functor.map_comp, w]
   simp only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, and_self, true_and]
   exact and_iff_right fun x y hxy ↦ by rw [← h x, hxy, h y]
 
@@ -200,6 +196,12 @@ namespace ContractionData
 attribute [reassoc (attr := simp)] sec_contractionπ
 
 variable {F G : RingCat.{u} ⥤ A}
+
+/-- At each ring, the map `sec` is a section of the projection. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem sec_app_contractionπ_app (d : ContractionData F) (R : RingCat.{u}) :
+    dsimp% d.sec.app R ≫ (contractionπ F).app R = 𝟙 _ :=
+  congr_app d.sec_contractionπ R
 
 /-- An acyclic functor with `LF = 0` is contracted. -/
 def ofIsZero (hF : F.IsLaurentAcyclic) (h : IsZero ((contraction A).obj F)) :

@@ -114,7 +114,7 @@ theorem toPolynomial_evalPolynomial : F.toPolynomial ≫ F.evalPolynomial = 𝟙
   simp [toPolynomial_app, evalPolynomial_app, ← F.map_comp]
 
 /-- At each ring, evaluation at zero is a retraction of `F(R) → F(R[X])`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 theorem toPolynomial_app_evalPolynomial_app (R : RingCat.{u}) :
     dsimp% F.toPolynomial.app R ≫ F.evalPolynomial.app R = 𝟙 _ :=
   congr_app F.toPolynomial_evalPolynomial R
@@ -129,6 +129,11 @@ theorem commSq_toPolynomial : CommSq F.toPolynomial F.toPolynomial F.polynomialT
   w := by
     ext R
     simp [toPolynomial_app, ← F.map_comp]
+
+/-- At each ring, the two charts agree on the constants. -/
+theorem commSq_toPolynomial_app (R : RingCat.{u}) : CommSq (F.toPolynomial.app R)
+    (F.toPolynomial.app R) (F.polynomialToLaurent.app R) (F.polynomialToLaurentInv.app R) :=
+  ⟨congr_app F.commSq_toPolynomial.w R⟩
 
 variable {F}
 
@@ -192,6 +197,15 @@ theorem nilPartπ_naturality :
     nilPartπ F ≫ (nilPart A).map α = whiskerLeft polynomialFunctor α ≫ nilPartπ G :=
   cokernel.π_desc _ _ _
 
+variable {F} in
+/-- At each ring, the map `NF(R) → NG(R)` of a natural transformation is that of `F(R[X])` on
+classes. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem nilPartπ_app_naturality (R : RingCat.{u}) :
+    dsimp% (nilPartπ F).app R ≫ ((nilPart A).map α).app R =
+      α.app (polynomialFunctor.obj R) ≫ (nilPartπ G).app R :=
+  congr_app (nilPartπ_naturality α) R
+
 /-- **The universal property of `NF`**: a natural map out of `F(R[X])` that vanishes on the image of
 `F(R)` factors through `NF(R)`. -/
 def nilPartDesc (k : polynomialFunctor ⋙ F ⟶ G) (h : F.toPolynomial ≫ k = 0) :
@@ -202,6 +216,13 @@ def nilPartDesc (k : polynomialFunctor ⋙ F ⟶ G) (h : F.toPolynomial ≫ k = 
 theorem nilPartπ_nilPartDesc (k : polynomialFunctor ⋙ F ⟶ G) (h : F.toPolynomial ≫ k = 0) :
     nilPartπ F ≫ nilPartDesc F k h = k :=
   cokernel.π_desc _ _ _
+
+/-- At each ring, the map out of `NF(R)` is the given map on classes. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem nilPartπ_app_nilPartDesc_app (k : polynomialFunctor ⋙ F ⟶ G) (h : F.toPolynomial ≫ k = 0)
+    (R : RingCat.{u}) :
+    dsimp% (nilPartπ F).app R ≫ (nilPartDesc F k h).app R = k.app R :=
+  congr_app (nilPartπ_nilPartDesc F k h) R
 
 /-- The inclusion `NF(R) → F(R[X])`, whose image is the kernel of evaluation at zero. -/
 def nilPartι : (nilPart A).obj F ⟶ polynomialFunctor ⋙ F :=
@@ -227,7 +248,7 @@ theorem toPolynomial_app_nilPartπ_app (R : RingCat.{u}) :
   congr_app (toPolynomial_nilPartπ F) R
 
 /-- At each ring, the projection to `NF(R)` is a retraction of the inclusion. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 theorem nilPartι_app_nilPartπ_app (R : RingCat.{u}) :
     dsimp% (nilPartι F).app R ≫ (nilPartπ F).app R = 𝟙 _ :=
   congr_app (nilPartι_nilPartπ F) R
@@ -251,6 +272,15 @@ variable {F} in
 theorem nilPartι_naturality :
     (nilPart A).map α ≫ nilPartι G = nilPartι F ≫ whiskerLeft polynomialFunctor α := by
   simp [← cancel_epi (nilPartπ F), nilPartπ_nilPartι, nilPartπ_nilPartι_assoc]
+
+variable {F} in
+/-- At each ring, the map `NF(R) → NG(R)` of a natural transformation is the restriction of that of
+`F(R[X])`. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem nilPartι_app_naturality (R : RingCat.{u}) :
+    dsimp% ((nilPart A).map α).app R ≫ (nilPartι G).app R =
+      (nilPartι F).app R ≫ α.app (polynomialFunctor.obj R) :=
+  congr_app (nilPartι_naturality α) R
 
 /-- Evaluation at zero splits the sequence `0 → F(R) → F(R[X]) → NF(R) → 0`. -/
 def nilPartSplitting :
@@ -386,6 +416,14 @@ theorem contractionπ_naturality :
       whiskerLeft laurentPolynomialFunctor α ≫ contractionπ G :=
   cokernel.π_desc _ _ _
 
+/-- At each ring, the map `LF(R) → LG(R)` of a natural transformation is that of `F(R[T;T⁻¹])` on
+classes. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem contractionπ_app_naturality (R : RingCat.{u}) :
+    dsimp% (contractionπ F).app R ≫ ((contraction A).map α).app R =
+      α.app (laurentPolynomialFunctor.obj R) ≫ (contractionπ G).app R :=
+  congr_app (contractionπ_naturality α) R
+
 /-- **The universal property of `LF`**: a natural map out of `F(R[T;T⁻¹])` that vanishes on both
 charts factors through `LF(R)`. -/
 def contractionDesc (k : laurentPolynomialFunctor ⋙ F ⟶ G) (h : F.polynomialToLaurent ≫ k = 0)
@@ -397,6 +435,14 @@ theorem contractionπ_contractionDesc (k : laurentPolynomialFunctor ⋙ F ⟶ G)
     (h : F.polynomialToLaurent ≫ k = 0) (h' : F.polynomialToLaurentInv ≫ k = 0) :
     contractionπ F ≫ contractionDesc k h h' = k :=
   cokernel.π_desc _ _ _
+
+/-- At each ring, the map out of `LF(R)` is the given map on classes. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem contractionπ_app_contractionDesc_app (k : laurentPolynomialFunctor ⋙ F ⟶ G)
+    (h : F.polynomialToLaurent ≫ k = 0) (h' : F.polynomialToLaurentInv ≫ k = 0)
+    (R : RingCat.{u}) :
+    dsimp% (contractionπ F).app R ≫ (contractionDesc k h h').app R = k.app R :=
+  congr_app (contractionπ_contractionDesc k h h') R
 
 variable (F)
 
@@ -472,23 +518,19 @@ section AddCommGrpCat
 
 variable (F : RingCat.{u} ⥤ AddCommGrpCat.{v}) (R : RingCat.{u})
 
-/-- Evaluation at zero is a retraction of `F(R) → F(R[X])`, on elements. -/
-@[simp]
-theorem evalPolynomial_app_toPolynomial_app (x : F.obj R) :
-    dsimp% F.evalPolynomial.app R (F.toPolynomial.app R x) = x := by
-  rw [← ConcreteCategory.comp_apply, toPolynomial_app_evalPolynomial_app, ConcreteCategory.id_apply]
-
 /-- An element that comes from `F(R)` is zero in `NF(R)`. -/
 @[simp]
 theorem nilPartπ_app_toPolynomial_app (x : F.obj R) :
     dsimp% (nilPartπ F).app R (F.toPolynomial.app R x) = 0 := by
   rw [← ConcreteCategory.comp_apply, toPolynomial_app_nilPartπ_app, AddCommGrpCat.zero_apply]
 
-/-- The class of an element of `NF(R)`, included in `F(R[X])`, is that element. -/
-@[simp]
-theorem nilPartπ_app_nilPartι_app (y : ((nilPart _).obj F).obj R) :
-    dsimp% (nilPartπ F).app R ((nilPartι F).app R y) = y := by
-  rw [← ConcreteCategory.comp_apply, nilPartι_app_nilPartπ_app, ConcreteCategory.id_apply]
+/-- The class in `NF(R)` of `x` in `F(R[X])`, included in `F(R[X])`, is the difference of `x` and
+its value at zero. -/
+theorem nilPartι_app_nilPartπ_app_eq_sub (x : F.obj (polynomialFunctor.obj R)) :
+    (nilPartι F).app R ((nilPartπ F).app R x) =
+      x - dsimp% F.toPolynomial.app R (F.evalPolynomial.app R x) := by
+  have h := ConcreteCategory.congr_hom (congr_app (nilPartπ_nilPartι F) R) x
+  simpa using h
 
 /-- Evaluation at zero vanishes on the elements of `NF(R)`. -/
 @[simp]
