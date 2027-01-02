@@ -54,8 +54,8 @@ a squared-distance chart around `f p` back to a tuple of smooth squared-distance
   theorem).
 * S. Kobayashi, K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
   Ch. IV, Theorem 3.10 (Myers–Steenrod theorem).
-* P. Petersen, *Riemannian Geometry*, 3rd ed., Springer GTM 171, 2016, §5.6.2 (distance
-  coordinates).
+* P. Petersen, *Riemannian Geometry*, 3rd ed., Springer GTM 171, 2016, §5.6.3, proof of Theorem
+  5.6.15 (distance coordinates).
 -/
 
 public section
