@@ -116,7 +116,7 @@ theorem isDGAlgebra : IsDGAlgebra grading diff where
     simpa [diff, LinearMap.comp_apply, LinearMap.mulRight_apply, varT, weights, grading] using
       hp.mul ht
   sq_zero := diff_diff
-  leibniz {p} {a} ha b := by
+  leibniz {p} {a} _ b := by
     simp [diff, Derivation.leibniz, sign_smul, mul_add, mul_comm, mul_left_comm, add_comm]
 
 /-- The square `t²` is nonzero in `𝔽₂[x, t]`. -/
