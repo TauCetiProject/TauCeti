@@ -15,7 +15,7 @@ import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompletelyFlat.Completi
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.DeltaRing.Distinguished.LocalGenerator
 import TauCeti.RingTheory.PicardGroup.Submodule
-import TauCeti.RingTheory.Prismatic.Bounded
+import TauCeti.RingTheory.Prismatic.Bounded.Basic
 import TauCeti.RingTheory.Prismatic.Flat.Bounded
 
 /-!

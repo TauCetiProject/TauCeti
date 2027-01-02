@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Prismatic.Rigidity
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Maps of prisms
@@ -30,6 +31,7 @@ lifts.
   `TauCeti.Prism.Hom.map_frobenius`: elementwise compatibility with the ideals, `δ` and the
   Frobenius lifts.
 * `TauCeti.Prism.Hom.map_ideal_eq`: rigidity, `I B = J`.
+* `TauCeti.Prism.Hom.map_idealOfDefinition`: `(p, I) B = (p, J)`.
 * `TauCeti.Prism.Hom.prism_eq_of_toRingHom_eq`: the target prism is determined by the underlying
   ring homomorphism.
 * `TauCeti.Prism.Hom.comp_frobenius`: maps of prisms commute with the Frobenius lifts.
@@ -154,6 +156,34 @@ theorem map_ideal_eq (f : Hom P Q) : P.ideal.map f.toRingHom = Q.ideal :=
 theorem comp_frobenius (f : Hom P Q) :
     f.toRingHom.comp (frobenius p A) = (frobenius p B).comp f.toRingHom :=
   f.isDeltaMap.comp_frobenius
+
+/-- If a map of prisms `f` is the structure map of the `A`-algebra `B`, that structure map extends
+the ideal of the source prism to the ideal of the target prism. -/
+theorem map_ideal_algebraMap [Algebra A B] (f : Hom P Q) (h : f.toRingHom = algebraMap A B) :
+    P.ideal.map (algebraMap A B) = Q.ideal :=
+  h ▸ f.map_ideal_eq
+
+/-- A map of prisms is a `δ`-map for the algebra structure that it induces on its target. -/
+theorem isDeltaMap_algebraMap (f : Hom P Q) :
+    letI := f.toRingHom.toAlgebra
+    IsDeltaMap p (algebraMap A B) := by
+  let := f.toRingHom.toAlgebra
+  rw [RingHom.algebraMap_toAlgebra]
+  exact f.isDeltaMap
+
+/-- A map of prisms carries the ideal of definition `(p, I)` onto the ideal of definition of the
+target. -/
+@[simp]
+theorem map_idealOfDefinition (f : Hom P Q) :
+    P.idealOfDefinition.map f.toRingHom = Q.idealOfDefinition := by
+  rw [idealOfDefinition, Ideal.map_sup, Ideal.map_span_natCast, f.map_ideal_eq]
+
+/-- The ideal of definition `(p, I)` extends to the ideal of definition of the target along the
+structure map of the algebra given by a map of prisms. -/
+theorem map_idealOfDefinition_algebraMap [Algebra A B] (f : Hom P Q)
+    (h : f.toRingHom = algebraMap A B) :
+    P.idealOfDefinition.map (algebraMap A B) = Q.idealOfDefinition :=
+  h ▸ f.map_idealOfDefinition
 
 /-- Two prisms on the same `δ`-ring receiving maps from `(A, I)` with the same underlying ring
 homomorphism are equal: their ideal is `I B`, by rigidity. -/

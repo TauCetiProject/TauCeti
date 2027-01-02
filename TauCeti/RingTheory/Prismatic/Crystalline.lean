@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.DeltaRing.PadicInt
 public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Prismatic.Prism
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
-import TauCeti.RingTheory.Prismatic.Bounded
+import TauCeti.RingTheory.Prismatic.Bounded.Basic
 import TauCeti.RingTheory.Prismatic.Orientation
 
 /-!

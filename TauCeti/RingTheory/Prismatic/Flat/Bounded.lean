@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
 public import TauCeti.RingTheory.Prismatic.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompletelyFlat
-import TauCeti.RingTheory.Prismatic.Bounded
+import TauCeti.RingTheory.Prismatic.Bounded.Basic
 
 /-!
 # Flat maps out of bounded prisms

@@ -95,6 +95,16 @@ theorem isAdicComplete (h : P.IsBounded) :
   obtain ⟨k, hk⟩ := P.isBounded_iff_exists_forall_pow_mul_mem.1 h
   exact P.isDerivedComplete.isAdicComplete_span_singleton_sup P.fg_ideal hk
 
+/-- For a bounded prism `(B, I)`, the quotient `B/I` is classically `(p,I)`-adically complete. -/
+theorem isAdicComplete_quotient (hP : P.IsBounded) :
+    IsAdicComplete P.idealOfDefinition (B ⧸ P.ideal) := by
+  have h := hP.isAdicComplete_quotient_ideal_pow 1
+  rw [pow_one] at h
+  rw [← IsAdicComplete.map_algebraMap_iff (S := B ⧸ P.ideal)] at h ⊢
+  rw [idealOfDefinition, Ideal.map_sup, Ideal.Quotient.algebraMap_eq,
+    Ideal.map_quotient_self, sup_bot_eq]
+  exact h
+
 end IsBounded
 
 end TauCeti.Prism

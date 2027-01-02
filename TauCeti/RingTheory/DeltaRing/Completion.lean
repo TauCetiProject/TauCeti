@@ -47,6 +47,8 @@ is `p`-adically separated and `p` is regular in `R`, then `φ` is injective.
   (`TauCeti.DeltaRing.isDeltaMap_algebraMap_adicCompletion`).
 * `TauCeti.DeltaRing.eq_adicCompletion`: for finitely generated `I`, every `δ`-structure on the
   completion compatible with the canonical map is `TauCeti.DeltaRing.adicCompletion`.
+* `TauCeti.DeltaRing.isDeltaMap_liftOfComplete`: a `δ`-map to a complete `δ`-ring extends to a
+  `δ`-map on the completion, for an arbitrary ideal `I`.
 * `TauCeti.DeltaRing.isFrobeniusLift_adicCompletion_iff`: being a Frobenius lift of the `p`-adic
   completion of a ring can be checked on the ring.
 * `TauCeti.DeltaRing.IsFrobeniusLift.surjective`, `TauCeti.DeltaRing.IsFrobeniusLift.injective`:
@@ -234,6 +236,25 @@ theorem eq_adicCompletion (fg : I.FG) (hp : (p : A) ∈ I) (d : DeltaRing p (Adi
     sub_eq_zero] at hd'
   rw [← ker_evalₐ_eq_map_pow fg, RingHom.mem_ker, RingHom.coe_coe, map_sub, sub_eq_zero] at ha
   simp [hd', ha]
+
+/-- **Extension of `δ`-maps to the completion.** Let `φ : A → B` be a `δ`-map with `I B ⊆ J` into a
+`J`-adically complete `δ`-ring, where `p ∈ I`. The extension of `φ` to the `I`-adic completion of
+`A` is a `δ`-map. The ideal `I` need not be finitely generated. -/
+theorem isDeltaMap_liftOfComplete {B : Type*} [CommRing B] [DeltaRing p B] {J : Ideal B}
+    [IsAdicComplete J B] (hp : (p : A) ∈ I) {φ : A →+* B} (hφ : IsDeltaMap p φ)
+    (hJ : I.map φ ≤ J) :
+    letI := adicCompletion hp
+    IsDeltaMap p (liftOfComplete φ hJ) := by
+  let := adicCompletion hp
+  have hpJ : (p : B) ∈ J := by simpa using hJ (Ideal.mem_map_of_mem φ hp)
+  refine ⟨fun x ↦ (IsHausdorff.eq_iff_smodEq (I := J)).2 fun n ↦ ?_⟩
+  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
+  -- Approximate `x` by `a : A` modulo `I ^ (n + 1)`; both sides are then congruent to `φ (δ a)`.
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (evalₐ I (n + 1) x)
+  have h₁ := liftOfComplete_sub_mem_pow φ hJ (evalₐ_completionDelta_of_evalₐ_eq hp ha.symm)
+  have h₂ := delta_sub_delta_mem_pow hpJ (liftOfComplete_sub_mem_pow φ hJ ha.symm)
+  rw [hφ.map_delta] at h₁
+  exact sub_sub_sub_cancel_right _ _ (delta p (φ a)) ▸ sub_mem h₁ h₂
 
 end Completion
 

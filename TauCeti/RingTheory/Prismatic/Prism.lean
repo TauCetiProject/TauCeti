@@ -89,6 +89,10 @@ namespace Prism
 
 variable {p B} (P : Prism p B)
 
+/-- The ideal of definition `(p,I)` on the prism `(A,I)`. -/
+abbrev idealOfDefinition : Ideal B :=
+  Ideal.span {(p : B)} ⊔ P.ideal
+
 /-- The ideal of a prism is an invertible module. -/
 instance instInvertibleIdeal : Module.Invertible B P.ideal :=
   P.invertible

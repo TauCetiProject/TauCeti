@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Prismatic.Flat.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 import TauCeti.RingTheory.Flat.CompletelyFlat.Pi
+import TauCeti.RingTheory.Flat.CompletelyFlat.Quotient
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Reduction
 
 /-!
@@ -36,6 +37,8 @@ with a single member exactly when that member is faithfully flat.
 
 * `TauCeti.Prism.Hom.jointlyFaithfullyFlat_iff_forall_isMaximal`: the criterion by maximal ideals.
 * `TauCeti.Prism.Hom.jointlyFaithfullyFlat_iff_pi`: the criterion by the product module.
+* `TauCeti.Prism.Hom.JointlyFaithfullyFlat.faithfullyFlat_quotient_tensorProduct_pi`: the product
+  of a finite family is faithfully flat modulo every ideal containing a power of `(p, I)`.
 * `TauCeti.Prism.Hom.jointlyFaithfullyFlat_iff_of_isEmpty`,
   `TauCeti.Prism.Hom.jointlyFaithfullyFlat_iff_of_unique`: the empty family and families with one
   member.
@@ -108,6 +111,25 @@ theorem jointlyFaithfullyFlat_comp_iff_of_surjective {κ : Type*} [Finite κ] {e
     JointlyFaithfullyFlat (fun k ↦ f (e k)) ↔ JointlyFaithfullyFlat f := by
   have := Finite.of_surjective e he
   simp only [jointlyFaithfullyFlat_iff_forall_isMaximal, he.forall, he.exists]
+
+/-- Let `f i : (A, I) → (B i, J i)` be a finite jointly faithfully flat family, given by the
+structure maps of `A`-algebras `B i`. The reduction of `∏ B i` modulo every ideal `K` of `A` that
+contains a power of `(p, I)` is faithfully flat over `A ⧸ K`. -/
+theorem JointlyFaithfullyFlat.faithfullyFlat_quotient_tensorProduct_pi [Finite ι]
+    [∀ i, Algebra A (B i)] (hf : JointlyFaithfullyFlat f)
+    (h : ∀ i, (f i).toRingHom = algebraMap A (B i)) {K : Ideal A} {n : ℕ}
+    (hK : P.idealOfDefinition ^ n ≤ K) :
+    Module.FaithfullyFlat (A ⧸ K) ((A ⧸ K) ⊗[A] ∀ i, B i) := by
+  -- `jointlyFaithfullyFlat_iff_pi` applies to families indexed by a type in the lowest universe.
+  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  have hf' := jointlyFaithfullyFlat_iff_pi.1
+    ((jointlyFaithfullyFlat_comp_iff_of_surjective e.symm.surjective).2 hf)
+  have := (isCompletelyFaithfullyFlatModule_iff.1 (hf'.of_pow_le hK)).2
+  let l : (∀ k, (f (e.symm k)).module) ≃ₗ[A] ∀ i, B i :=
+    (LinearEquiv.piCongrRight fun k ↦ ((f (e.symm k)).moduleIso (h _)).toLinearEquiv).trans
+      (LinearEquiv.piCongrLeft A B e.symm)
+  exact .of_linearEquiv _ _
+    (TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl (A ⧸ K) (A ⧸ K)) l.symm)
 
 /-- A finite family of flat maps of prisms is jointly faithfully flat as soon as a subfamily is. -/
 theorem JointlyFaithfullyFlat.of_comp [Finite ι] {κ : Type*} [Finite κ] {e : κ → ι}
