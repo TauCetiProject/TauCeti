@@ -10,6 +10,7 @@ public import TauCeti.Analysis.BoundedVariation.PolarDecomposition
 public import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.BoundedVariation.RelativeIsoperimetric
@@ -85,6 +86,8 @@ proves their basic properties.
   (`TauCeti.measurableSet_reducedBoundary`, `TauCeti.measurable_outerNormal`,
   `TauCeti.stronglyMeasurable_outerNormal`): for fixed `r > 0` the closed-ball average is strongly
   measurable in `x`, and for fixed `x` it is eventually right-continuous in `r`.
+* Multiplication by a component of the outer normal preserves integrability over the reduced
+  boundary for any measure (`MeasureTheory.IntegrableOn.inner_outerNormal_smul`).
 
 The definition uses closed balls, matching `TauCeti.HasDensityAt`; it does not require `x` to lie
 in the support of `|Dχ_s|`, since a unit limit forces this. When `s` does not have locally finite
@@ -786,5 +789,16 @@ theorem measurableSet_reducedBoundary : MeasurableSet (reducedBoundary μ Ω s) 
   rintro ⟨⟨hxΩ, c, hc⟩, h1⟩
   refine ⟨hxΩ, c, ?_, hc⟩
   rwa [outerNormal_eq_of_tendsto hc, norm_neg] at h1
+
+/-- **Multiplication by a component of the outer normal preserves integrability.** If `g` is
+integrable over the reduced boundary of `s` in `Ω` for a measure `m`, then so is `⟪v, ν⟫ g`, where
+`ν` is the outer normal of `s` in `Ω`. -/
+theorem _root_.MeasureTheory.IntegrableOn.inner_outerNormal_smul
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {μ m : Measure E} {g : E → G}
+    (hg : IntegrableOn g (reducedBoundary μ Ω s) m) (v : E) :
+    IntegrableOn (fun x ↦ ⟪v, outerNormal μ Ω s x⟫ • g x) (reducedBoundary μ Ω s) m := by
+  refine Integrable.bdd_smul hg ‖v‖ measurable_outerNormal.const_inner.aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_reducedBoundary] with x hx
+  simpa [norm_outerNormal hx] using norm_inner_le_norm (𝕜 := ℝ) v (outerNormal μ Ω s x)
 
 end TauCeti

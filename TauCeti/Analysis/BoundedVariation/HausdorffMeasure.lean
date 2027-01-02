@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
 public import TauCeti.Geometry.Euclidean.Volume.Measure
-import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.BoundedVariation.BlowUp
 import TauCeti.Analysis.BoundedVariation.LowerDensityEstimates
 
@@ -49,11 +48,9 @@ Consequences:
   `TauCeti.isFiniteMeasureOnCompacts_restrict_reducedBoundary_top`.
 * `Bornology.IsBounded.euclideanHausdorffMeasure_reducedBoundary_lt_top`: a bounded reduced
   boundary whose closure lies in `Ω` has finite `μHE[n - 1]` measure.
-
-Multiplication by a component of the outer normal preserves integrability over the reduced boundary
-(`MeasureTheory.IntegrableOn.inner_outerNormal_smul`). In particular such a component times a
-function continuous on the closure of a bounded reduced boundary is integrable, if that closure lies
-in `Ω` (`Bornology.IsBounded.integrableOn_reducedBoundary_inner_outerNormal_smul`).
+* `Bornology.IsBounded.integrableOn_reducedBoundary_inner_outerNormal_smul`: on such a boundary,
+  a component of the outer normal times a function continuous on the closure is integrable for
+  the surface measure.
 
 The comparison in the other direction, `|Dχ_s| (A) ≤ n ω_n μH[n - 1] (A)` for `A ⊆ ∂*s` with the
 raw Hausdorff measure and a nonsharp constant, is
@@ -172,17 +169,6 @@ open scoped ENNReal RealInnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {s : Set E}
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- **Multiplication by a component of the outer normal preserves integrability.** If `g` is
-integrable over the reduced boundary of `s` in `Ω` for a measure `m`, then so is `⟪v, ν⟫ g`, where
-`ν` is the outer normal of `s` in `Ω`. The case of interest is the surface measure
-`m = μHE[n - 1]`. -/
-theorem MeasureTheory.IntegrableOn.inner_outerNormal_smul {μ m : Measure E} {g : E → G}
-    (hg : IntegrableOn g (reducedBoundary μ Ω s) m) (v : E) :
-    IntegrableOn (fun x ↦ ⟪v, outerNormal μ Ω s x⟫ • g x) (reducedBoundary μ Ω s) m := by
-  refine Integrable.bdd_smul hg ‖v‖ measurable_outerNormal.const_inner.aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem measurableSet_reducedBoundary] with x hx
-  simpa [norm_outerNormal hx] using norm_inner_le_norm (𝕜 := ℝ) v (outerNormal μ Ω s x)
 
 namespace Bornology.IsBounded
 
