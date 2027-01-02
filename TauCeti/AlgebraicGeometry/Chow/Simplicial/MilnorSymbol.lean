@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Diagonal
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.RationalPoint
 public import TauCeti.RingTheory.MilnorK.Homogeneous
-import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
+import TauCeti.Algebra.BigOperators.Fin.SplitAt
 import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 import TauCeti.Algebra.Polynomial.Laurent.Augmentation
 import TauCeti.Algebra.Polynomial.Laurent.Height

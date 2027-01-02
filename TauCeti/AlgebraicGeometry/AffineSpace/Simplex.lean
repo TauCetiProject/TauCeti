@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Cubical
+import TauCeti.Algebra.BigOperators.Fin.SplitAt
 import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import Mathlib.AlgebraicGeometry.FunctionField
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.UniversallyClosed
 
 /-!
 # Generic points of closed subschemes
@@ -18,9 +18,7 @@ The image in `X` of the generic point of an irreducible closed subscheme `V(I)` 
 of its support. When `V(I)` is integral, the ideal sheaf `I` is the vanishing ideal of the closure
 of this point, and its stalk at the point is the maximal ideal of the local ring of `X` there:
 the local ring of `V(I)` at its generic point is the function field of `V(I)`. An ideal
-is contained in `I` exactly when it vanishes at this generic point. For a universally
-closed morphism with irreducible source, such as a closed immersion, the range is the closure of the
-image of the generic point (`AlgebraicGeometry.Scheme.Hom.closure_singleton_apply_genericPoint`).
+is contained in `I` exactly when it vanishes at this generic point.
 
 These identify an integral closed subscheme with the point of `X` it determines, as used to
 compare the class of an integral effective Cartier divisor with the class of a prime divisor.
@@ -39,14 +37,6 @@ open CategoryTheory TopologicalSpace
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X : Scheme} (I : X.IdealSheafData)
-
-/-- The range of a universally closed morphism with irreducible source, such as a closed immersion,
-is the closure of the image of the generic point. -/
-theorem _root_.AlgebraicGeometry.Scheme.Hom.closure_singleton_apply_genericPoint
-    {W : Scheme} [IrreducibleSpace W] (i : W ⟶ X) [UniversallyClosed i] :
-    closure {i (genericPoint W)} = Set.range i := by
-  rw [← Set.image_singleton, i.isClosedMap.closure_image_eq_of_continuous i.continuous,
-    (genericPoint_spec W).def, Set.image_univ]
 
 /-- An integral closed subscheme is isomorphic over the ambient scheme to the reduced
 closure of the image of its generic point. -/

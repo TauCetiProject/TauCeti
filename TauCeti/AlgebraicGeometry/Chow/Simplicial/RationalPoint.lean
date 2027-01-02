@@ -9,11 +9,11 @@ public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Complex
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PrimeElement
-import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.UniversallyClosed
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!

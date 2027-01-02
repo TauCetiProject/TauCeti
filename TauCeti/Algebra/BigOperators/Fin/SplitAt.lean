@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
+import Mathlib.Order.Interval.Finset.SuccPred
+import Mathlib.Order.SuccPred.Fin
 
 /-!
 # Splitting products over `Fin`
@@ -18,7 +21,8 @@ index type `Fin k` and indexes the two pieces by `⟨a, _⟩` and `⟨i + b, _�
 the pieces arise when a tuple on `Fin k` is cut after its first `i` entries.
 
 `Fin.prod_Ioi_castSucc` splits off the last index of a strict upper interval in `Fin (n + 1)`.
-The additive counterpart is `Fin.sum_Ioi_castSucc`.
+The additive counterpart is `Fin.sum_Ioi_castSucc`. `Fin.prod_Ici_castSucc` splits off the first
+index of an upper interval, with the additive counterpart `Fin.sum_Ici_castSucc`.
 -/
 
 public section
@@ -42,5 +46,14 @@ index. -/]
 theorem prod_Ioi_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (j : Fin n) :
     ∏ l ∈ Finset.Ioi j.castSucc, f l = f (last n) * ∏ l ∈ Finset.Ioi j, f l.castSucc := by
   simp [← Finset.filter_lt_eq_Ioi, Finset.prod_filter, prod_univ_castSucc, mul_comm]
+
+/-- The product of the entries of a tuple from the index `i.castSucc` on is the entry at this index
+times the product of the later ones. -/
+@[to_additive /-- The sum of the entries of a tuple from the index `i.castSucc` on is the entry at
+this index plus the sum of the later ones. -/]
+theorem prod_Ici_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (i : Fin n) :
+    ∏ l ∈ Finset.Ici i.castSucc, f l = f i.castSucc * ∏ l ∈ Finset.Ici i.succ, f l := by
+  rw [← Finset.mul_prod_Ioi_eq_prod_Ici, ← orderSucc_castSucc,
+    Finset.Ici_succ_eq_Ioi_of_not_isMax (by simp [isMax_iff_eq_top, top_eq_last])]
 
 end Fin
