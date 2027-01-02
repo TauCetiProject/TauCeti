@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars
 import TauCeti.Algebra.Homology.Linear
+import TauCeti.Algebra.Homology.HomologicalComplex.MapHomologyFunctorIso
 
 /-!
 # Cap products under a change of coefficient ring
@@ -442,3 +444,92 @@ instance (p : ℕ) :
       (ModuleCat.uliftUnitToRestrictScalars f))) p).isIso_hom
 
 end TopCat
+
+/-!
+## Restriction of scalars for pairs
+
+The comparison of absolute cochains under a change of coefficient ring extends to
+relative cochains by their kernel property. It commutes with the map from relative
+to absolute cohomology.
+
+The relative cochain construction follows the description by the HodgeConjecture
+contributors in [relative singular cochains](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Cohomology.lean#L117-L121).
+-/
+
+namespace TopPair
+
+variable (P : TopPair.{w}) {R k : Type w} [CommRing R] [CommRing k] (f : R →+* k)
+
+/-- The cochain comparison for a pair along a homomorphism of coefficient rings is an
+isomorphism. Its source is the restricted complex of k-valued cochains and its target
+uses R-chains with coefficients in ULift R. -/
+def singularRestrictScalarsCochainIso :
+    ((ModuleCat.restrictScalars f).mapHomologicalComplex (ComplexShape.up ℕ)).obj
+        (P.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))) ≅
+      P.singularCochainComplex (ModuleCat.of R (ULift.{w} R)) R
+        ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k))) := by
+  let F := (ModuleCat.restrictScalars f).mapHomologicalComplex (ComplexShape.up ℕ)
+  let S := P.singularCochainComplexShortComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))
+  let T := P.singularCochainComplexShortComplex (ModuleCat.of R (ULift.{w} R)) R
+    ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))
+  let a := P.fst.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f)
+  let b := P.snd.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f)
+  have hab : F.map S.g ≫ b = a ≫ T.g :=
+    TopCat.restrictScalarsCochainMap_naturality f (ModuleCat.uliftUnitToRestrictScalars f) P.map
+  have hS := (P.shortExact_singularCochainComplexShortComplex
+    (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).map_of_exact F
+  have hT := P.shortExact_singularCochainComplexShortComplex
+    (ModuleCat.of R (ULift.{w} R)) R ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))
+  exact KernelFork.mapIsoOfIsLimit hS.fIsKernel hT.fIsKernel
+    (Arrow.isoMk (asIso a) (asIso b) hab.symm)
+
+/-- The cochain comparison commutes with inclusion of relative cochains. -/
+private lemma singularRestrictScalarsCochainIso_hom_comp :
+    (P.singularRestrictScalarsCochainIso f).hom ≫
+        (P.singularCochainComplexShortComplex (ModuleCat.of R (ULift.{w} R)) R
+          ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).f =
+      ((ModuleCat.restrictScalars f).mapHomologicalComplex (ComplexShape.up ℕ)).map
+        (P.singularCochainComplexShortComplex (𝟙_ (ModuleCat.{w} k)) k
+          (𝟙_ (ModuleCat.{w} k))).f ≫
+        P.fst.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f) := by
+  dsimp only [singularRestrictScalarsCochainIso, KernelFork.mapIsoOfIsLimit]
+  exact KernelFork.mapOfIsLimit_ι _ _ _
+
+/-- The cohomology comparison for a pair is induced by the cochain isomorphism, after
+identifying the restriction of cohomology with the cohomology of the restricted complex. -/
+def singularRestrictScalarsCohomologyMap (n : ℕ) :
+    (ModuleCat.restrictScalars f).obj
+        (P.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) ⟶
+      P.singularCohomology (ModuleCat.of R (ULift.{w} R)) R
+        ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k))) n :=
+  ((ModuleCat.restrictScalars f).mapHomologicalComplexCompHomologyFunctorIso _ n).inv.app _ ≫
+    HomologicalComplex.homologyMap (P.singularRestrictScalarsCochainIso f).hom n
+
+/-- The comparison on relative cohomology is an isomorphism. -/
+instance (n : ℕ) : IsIso (P.singularRestrictScalarsCohomologyMap f n) :=
+  IsIso.comp_isIso'
+    (Iso.isIso_inv
+      (((ModuleCat.restrictScalars f).mapHomologicalComplexCompHomologyFunctorIso _ n).app _))
+    (HomologicalComplex.homologyMapIso (P.singularRestrictScalarsCochainIso f) n).isIso_hom
+
+/-- Restriction of scalars commutes with the map from relative to absolute cohomology. -/
+@[reassoc]
+lemma singularRestrictScalarsCohomologyMap_comp_singularCohomologyπ (n : ℕ) :
+    P.singularRestrictScalarsCohomologyMap f n ≫
+        P.singularCohomologyπ (ModuleCat.of R (ULift.{w} R)) R
+          ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k))) n =
+      (ModuleCat.restrictScalars f).map
+          (P.singularCohomologyπ (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) ≫
+        P.fst.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) n := by
+  exact ((Functor.map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv
+    (ModuleCat.restrictScalars f)
+    (P.singularCochainComplexShortComplex (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k))).f
+    (P.singularCochainComplexShortComplex (ModuleCat.of R (ULift.{w} R)) R
+      ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).f
+    (P.singularRestrictScalarsCochainIso f)
+    (asIso (P.fst.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f)))
+    (P.singularRestrictScalarsCochainIso_hom_comp f).symm n).trans
+      (Category.assoc _ _ _).symm).symm
+
+end TopPair
