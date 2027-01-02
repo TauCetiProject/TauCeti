@@ -49,7 +49,8 @@ theorem HasFiniteProjectiveInvariants.comp [ρ.HasFiniteProjectiveInvariants] {�
       IsCompact (K.map φ hφo : Set H) ∧
         HasUnitProOrder A (K.map φ hφo : Subgroup H) := by
     rw [OpenSubgroup.coe_map, OpenSubgroup.toSubgroup_map]
-    exact ⟨hK.image hφ, hKA.map_subgroup hφ⟩
+    exact ⟨hK.image hφ, hKA.of_surjective (φ.subgroupMap K)
+      ((hφ.comp continuous_subtypeVal).subtype_mk _) (φ.subgroupMap_surjective K)⟩
   refine ⟨fun K hKc hKA ↦ ?_, fun K hKc hKA ↦ ?_⟩ <;>
     rw [invariants_comp_comp_subtype, ← OpenSubgroup.toSubgroup_map _ hφo] <;>
     obtain ⟨h₁, h₂⟩ := hK K hKc hKA

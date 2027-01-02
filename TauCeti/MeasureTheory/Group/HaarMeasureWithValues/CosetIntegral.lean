@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Smooth.CompactSupport.CosetSlice
 public import TauCeti.Topology.Algebra.Group.LocallyConstant.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Extension
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Map
 
 /-!
 # Integration along cosets and Weil's formula
@@ -35,8 +34,8 @@ If `G` is nonarchimedean and `ν` gives some compact open subgroup of `H` a unit
 integration along cosets is surjective: a function on `G ⧸ H` is the integral along the cosets of
 its pullback to `G`, multiplied by a test function on `G` whose integral is `1` over each coset in
 the support of the given function. So the measure on `G ⧸ H` is determined by `ν` and the measure on
-`G`. If in addition `G` has a compact open subgroup of invertible pro-order, then every Haar measure
-on `G` comes from a Haar measure on `G ⧸ H`.
+`G`. Conversely, the integral of a test function over `G` depends only on its integrals along the
+cosets of `H`, so every Haar measure on `G` comes from a Haar measure on `G ⧸ H`.
 
 ## Main definitions
 
@@ -58,13 +57,15 @@ on `G` comes from a Haar measure on `G ⧸ H`.
   with integral `1` over every coset in a given compact subset of `G ⧸ H`.
 * `TauCeti.HaarMeasureWithValues.cosetIntegral_surjective`: for nonarchimedean `G`, integration
   along cosets is surjective if `ν` gives some compact open subgroup of `H` a unit volume.
+* `TauCeti.HaarMeasureWithValues.integral_eq_of_cosetIntegral_eq`: under the same hypotheses and for
+  normal `H`, test functions with the same integrals along the cosets of `H` have the same integral
+  for every Haar measure on `G`.
 * `TauCeti.HaarMeasureWithValues.extension_injective`,
   `TauCeti.HaarMeasureWithValues.extension_surjective`: under the same hypotheses the measure on
-  `G ⧸ H` is determined by the measure on `G`, and every Haar measure on `G` arises if `G` has a
-  compact open subgroup of invertible pro-order.
-* `TauCeti.HaarMeasureWithValues.exists_bijective_extension`: if `G` has arbitrarily small compact
-  open subgroups of pro-order invertible in `A`, there is a `ν` for which the Haar measures on
-  `G ⧸ H` and on `G` correspond.
+  `G ⧸ H` is determined by the measure on `G`, and every Haar measure on `G` arises.
+* `TauCeti.HaarMeasureWithValues.exists_bijective_extension`: if `G` is nonarchimedean and `H` has a
+  compact open subgroup of pro-order invertible in `A`, there is a `ν` for which the Haar measures
+  on `G ⧸ H` and on `G` correspond.
 
 ## References
 
@@ -79,8 +80,11 @@ public section
 open Function Set TopologicalSpace TauCeti
 open LocallyConstant (compactlySupported mem_compactlySupported compactOpenIndicator
   compactOpenIndicator_of_mem compactOpenIndicator_of_notMem
-  compactOpenIndicator_mem_compactlySupported hasCompactSupport_iff_isCompact_support
-  hasCompactSupport_liftQuotient_iff isClopen_support liftQuotient_mk)
+  compactOpenIndicator_mem_compactlySupported compactlySupportedRightInvariant
+  compactlySupportedRightInvariantEquiv compactlySupportedRightInvariant_le_compactlySupported
+  exists_isCompact_openSubgroup_of_ne_zero exists_openSubgroup_forall_mul_eq
+  hasCompactSupport_iff_isCompact_support hasCompactSupport_liftQuotient_iff isClopen_support
+  liftQuotient_mk mem_compactlySupportedRightInvariant)
 open scoped Pointwise Topology
 
 open LocallyConstant.compactlySupported
@@ -213,17 +217,23 @@ section Extension
 
 variable [H.Normal]
 
+omit [T2Space G] hH in
+/-- Left translation by `x : G` of test functions on `G ⧸ H` is left translation by the coset of
+`x`. -/
+private theorem compactlySupportedRep_quotient (x : G) (F : compactlySupported A (G ⧸ H) M) :
+    compactlySupportedRep A G (G ⧸ H) M x F =
+      compactlySupportedRep A (G ⧸ H) (G ⧸ H) M (x : G ⧸ H) F := by
+  ext q
+  induction q using QuotientGroup.induction_on
+  simp
+
 /-- The iterated integral over `H` and `G ⧸ H` is invariant under left translation by `G`. -/
 private theorem integral_cosetIntegral_compactlySupportedRep (ν : HaarMeasureWithValues A H)
     (μ : HaarMeasureWithValues A (G ⧸ H)) (x : G) (f : compactlySupported A G M) :
     μ.integral (cosetIntegral M ν (compactlySupportedRep A G G M x f)) =
       μ.integral (cosetIntegral M ν f) := by
-  have h (F : compactlySupported A (G ⧸ H) M) : compactlySupportedRep A G (G ⧸ H) M x F =
-      compactlySupportedRep A (G ⧸ H) (G ⧸ H) M (x : G ⧸ H) F := by
-    ext q
-    induction q using QuotientGroup.induction_on
-    simp
-  rw [cosetIntegral_compactlySupportedRep, h, integral_compactlySupportedRep]
+  rw [cosetIntegral_compactlySupportedRep, compactlySupportedRep_quotient,
+    integral_compactlySupportedRep]
 
 /-- **The Haar measure of an extension.** Haar measures `ν` on a closed normal subgroup `H` and `μ`
 on `G ⧸ H` give a Haar measure on `G`, for which the volume of a compact open set `K` is
@@ -298,6 +308,49 @@ theorem extension_apply_toCompactOpens {U : OpenSubgroup G} (hU : IsCompact (U :
     rw [← hxy, ← QuotientGroup.mk'_apply, ← OpenSubgroup.mem_toSubgroup, ← hUV]
     exact Subgroup.mem_map_of_mem _ hxU
 
+/-- At the level of a compact open subgroup `U` of `G`, integration along cosets is `ν(H ∩ U)` times
+summation along the fibres of `G ⧸ U → G ⧸ U H`. -/
+private theorem cosetIntegral_rightInvariantEquiv_symm_apply_mk {U : OpenSubgroup G}
+    (hU : IsCompact (U : Set G)) (φ : G ⧸ (U : Subgroup G) →₀ M) (x : G) :
+    (cosetIntegral M ν (Submodule.inclusion
+        (compactlySupportedRightInvariant_le_compactlySupported (R := A) (U : Subgroup G))
+        ((compactlySupportedRightInvariantEquiv U hU).symm φ)) : LocallyConstant (G ⧸ H) M) x =
+      ν ((U.comap H.subtype continuous_subtypeVal).toCompactOpens
+        (OpenSubgroup.isCompact_comap_subtype hU hH)) •
+        φ.mapDomain (Subgroup.quotientMapOfLE
+          (le_sup_left : (U : Subgroup G) ≤ (U : Subgroup G) ⊔ H)) x := by
+  classical
+  induction φ using Finsupp.induction_linear with
+  | zero => simp
+  | add φ ψ hφ hψ =>
+    simp only [map_add, Submodule.coe_add, add_apply, hφ, hψ, Finsupp.mapDomain_add, smul_add]
+  | single q m =>
+    induction q using QuotientGroup.induction_on with | H g =>
+    have hf : Submodule.inclusion
+        (compactlySupportedRightInvariant_le_compactlySupported (R := A) (U : Subgroup G))
+        ((compactlySupportedRightInvariantEquiv U hU).symm (Finsupp.single (g : G ⧸ _) m)) =
+        compactlySupported.map (LinearMap.toSpanSingleton A M m)
+          ⟨compactOpenIndicator (g • U.toCompactOpens hU) 1,
+            compactOpenIndicator_mem_compactlySupported _ 1⟩ := by
+      ext y
+      simp [Finsupp.single_apply, Set.indicator_apply, Set.mem_smul_set_iff_inv_smul_mem,
+        eq_comm (a := (y : G ⧸ (U : Subgroup G))), QuotientGroup.eq]
+    rw [hf, cosetIntegral_map, compactlySupported.map_apply, LinearMap.toSpanSingleton_apply,
+      Finsupp.mapDomain_single, Subgroup.quotientMapOfLE_apply_mk, Finsupp.single_apply]
+    split_ifs with hgx
+    · obtain ⟨u, hu, h, hh, hx⟩ := Subgroup.mem_sup_of_normal_right.1 (QuotientGroup.eq.1 hgx.symm)
+      rw [show x = g * u * h by rw [mul_assoc, hx, mul_inv_cancel_left],
+        QuotientGroup.mk_mul_of_mem _ hh, cosetIntegral_compactOpenIndicator_smul_apply ν hU
+          (by simpa using hu)]
+    · rw [cosetIntegral_apply_mk, cosetSlice_eq_zero, map_zero, zero_smul, smul_zero]
+      rintro ⟨y, hy, hyx⟩
+      have hyU : g⁻¹ * y ∈ U := by
+        by_contra hyU
+        exact hy (compactOpenIndicator_of_notMem
+          (by simpa [CompactOpens.mem_smul_iff_inv_smul_mem] using hyU) 1)
+      exact hgx (QuotientGroup.eq.2 (Subgroup.mem_sup_of_normal_right.2
+        ⟨g⁻¹ * y, hyU, y⁻¹ * x, QuotientGroup.eq.1 hyx, by group⟩)).symm
+
 end Extension
 
 end HaarMeasureWithValues
@@ -310,18 +363,22 @@ variable {A G M : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [Nonarc
   [AddCommMonoid M] [Module A M] {H : Subgroup G} [hH : IsClosed (H : Set G)]
   {ν : HaarMeasureWithValues A H} {U₀ : OpenSubgroup H} {hU₀ : IsCompact (U₀ : Set H)}
 
-/-- If some compact open subgroup of `H` has unit volume, then `G` has a compact open subgroup `U`
-for which `H ∩ U` has unit volume. -/
+/-- If some compact open subgroup of `H` has unit volume, then every open subgroup of `G` contains a
+compact open subgroup `U` of `G` for which `H ∩ U` has unit volume. -/
 private theorem exists_isUnit_apply_comap [WeaklyLocallyCompactSpace G]
-    (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀))) :
-    ∃ (U : OpenSubgroup G) (hU : IsCompact (U : Set G)),
+    (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀))) (W : OpenSubgroup G) :
+    ∃ (U : OpenSubgroup G) (hU : IsCompact (U : Set G)), U ≤ W ∧
       IsUnit (ν ((U.comap H.subtype continuous_subtypeVal).toCompactOpens
         (OpenSubgroup.isCompact_comap_subtype hU hH))) := by
   obtain ⟨V, hV⟩ := (U₀ : Subgroup H).exists_compactOpenSubgroup_comap_eq hU₀ U₀.isOpen
     (f := H.subtype) .subtypeVal
-  have hVU : V.toOpenSubgroup.comap H.subtype continuous_subtypeVal = U₀ :=
-    OpenSubgroup.toSubgroup_injective hV
-  exact ⟨V.toOpenSubgroup, V.isCompact, by simpa only [hVU] using h₀⟩
+  have hU : IsCompact ((V.toOpenSubgroup ⊓ W : OpenSubgroup G) : Set G) :=
+    V.isCompact.inter_right W.isClosed
+  have hle : (V.toOpenSubgroup ⊓ W).comap H.subtype continuous_subtypeVal ≤ U₀ := fun h hh ↦ by
+    rw [← OpenSubgroup.mem_toSubgroup, ← hV]
+    exact (OpenSubgroup.mem_comap.1 hh).1
+  exact ⟨_, hU, inf_le_right, ν.isUnit_apply_toCompactOpens_of_hasUnitProOrder hU₀ h₀ _
+    ((ν.hasUnitProOrder_of_isUnit U₀ hU₀ h₀).mono_openSubgroup hU₀ hle)⟩
 
 variable [T2Space G]
 
@@ -333,7 +390,7 @@ theorem exists_forall_cosetIntegral_eq_one [WeaklyLocallyCompactSpace G]
     ∃ f : compactlySupported A G A,
       ∀ q ∈ S, (cosetIntegral A ν f : LocallyConstant (G ⧸ H) A) q = 1 := by
   classical
-  obtain ⟨U, hU, u, hu⟩ := exists_isUnit_apply_comap h₀
+  obtain ⟨U, hU, -, u, hu⟩ := exists_isUnit_apply_comap h₀ ⊤
   refine hS.induction_on ⟨0, by simp⟩ (fun S T hST ⟨f, hf⟩ ↦ ⟨f, fun q hq ↦ hf q (hST hq)⟩)
     (fun S T ⟨f, hf⟩ ⟨f', hf'⟩ ↦ ?_) fun q _ ↦ ?_
   · -- Use `f` over the clopen set where its integral is `1`, and `f'` over the complement.
@@ -403,42 +460,78 @@ theorem extension_injective (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀))) :
   obtain ⟨f, rfl⟩ := cosetIntegral_surjective h₀ F
   simp only [← integral_extension, h]
 
-/-- **Every Haar measure on `G` is the Haar measure of an extension**, for the given `ν`, if `G` is
-nonarchimedean and has a compact open subgroup of pro-order invertible in `A`, and `ν` gives some
-compact open subgroup of `H` a unit volume. -/
-theorem extension_surjective (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀))) {U : OpenSubgroup G}
-    (hU : IsCompact (U : Set G)) (hUA : HasUnitProOrder A U) :
-    Surjective (extension ν) := fun κ ↦ by
-  have : NonarchimedeanGroup U := inferInstanceAs (NonarchimedeanGroup (U : Subgroup G))
-  obtain ⟨u, hu⟩ := ν.isUnit_apply_toCompactOpens_of_hasUnitProOrder hU₀ h₀
-    (OpenSubgroup.isCompact_comap_subtype hU hH) (hUA.comap hU (f := H.subtype) .subtypeVal)
-  have hπ : IsOpenMap (QuotientGroup.mk' H) := QuotientGroup.isOpenMap_coe
-  have hV : IsCompact (U.map _ hπ : Set (G ⧸ H)) := by
-    rw [OpenSubgroup.coe_map]
-    exact hU.image QuotientGroup.continuous_mk
-  have hVA : HasUnitProOrder A (U.map _ hπ : Subgroup (G ⧸ H)) := by
-    rw [OpenSubgroup.toSubgroup_map]
-    exact hUA.map_subgroup QuotientGroup.continuous_mk
-  -- Both measures give `U` the same volume, so they agree.
-  refine ⟨(↑u⁻¹ * κ (U.toCompactOpens hU)) • normalized A (U.map _ hπ) hV hVA,
-    ext_of_apply_toCompactOpens_eq hU hUA ?_⟩
-  rw [extension_apply_toCompactOpens ν _ hU hV (OpenSubgroup.toSubgroup_map ..).symm, ← hu]
-  simp
+/-- **The integral over `G` depends only on the integrals along the cosets** of `H`, for every Haar
+measure on `G`, if `G` is nonarchimedean and `ν` gives some compact open subgroup of `H` a unit
+volume. -/
+theorem integral_eq_of_cosetIntegral_eq (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀)))
+    (κ : HaarMeasureWithValues A G) {f f' : compactlySupported A G M}
+    (h : cosetIntegral M ν f = cosetIntegral M ν f') : κ.integral f = κ.integral f' := by
+  by_cases h0 : f = 0 ∧ f' = 0
+  · rw [h0.1, h0.2]
+  have : WeaklyLocallyCompactSpace G := by
+    obtain ⟨K, hK⟩ : ∃ K : OpenSubgroup G, IsCompact (K : Set G) :=
+      (not_and_or.1 h0).elim exists_isCompact_openSubgroup_of_ne_zero
+        exists_isCompact_openSubgroup_of_ne_zero
+    have := hK.locallyCompactSpace_of_mem_nhds_of_group K.mem_nhds_one
+    infer_instance
+  -- Both functions are invariant under a compact open `U` for which `ν(H ∩ U)` is a unit.
+  obtain ⟨W, hW⟩ := exists_openSubgroup_forall_mul_eq (mem_compactlySupported.1 f.property)
+  obtain ⟨W', hW'⟩ := exists_openSubgroup_forall_mul_eq (mem_compactlySupported.1 f'.property)
+  obtain ⟨U, hU, hUW, hν⟩ := exists_isUnit_apply_comap h₀ (W ⊓ W')
+  let e := compactlySupportedRightInvariantEquiv (R := A) (M := M) U hU
+  let F : compactlySupportedRightInvariant A M (U : Subgroup G) :=
+    ⟨f, mem_compactlySupportedRightInvariant.2
+      ⟨mem_compactlySupported.1 f.property, fun u hu x ↦ (hW u (hUW hu).1 x).2⟩⟩
+  let F' : compactlySupportedRightInvariant A M (U : Subgroup G) :=
+    ⟨f', mem_compactlySupportedRightInvariant.2
+      ⟨mem_compactlySupported.1 f'.property, fun u hu x ↦ (hW' u (hUW hu).2 x).2⟩⟩
+  let π := Subgroup.quotientMapOfLE (le_sup_left : (U : Subgroup G) ≤ (U : Subgroup G) ⊔ H)
+  have hπ : (e F).mapDomain π = (e F').mapDomain π := by
+    ext q
+    induction q using QuotientGroup.induction_on with | H x =>
+    refine hν.smul_left_cancel.1 ?_
+    rw [← cosetIntegral_rightInvariantEquiv_symm_apply_mk ν hU,
+      ← cosetIntegral_rightInvariantEquiv_symm_apply_mk ν hU, e.symm_apply_apply,
+      e.symm_apply_apply]
+    exact congrArg (fun k : compactlySupported A (G ⧸ H) M ↦ k.val x) h
+  have hsum : (e F).sum (fun _ m ↦ m) = (e F').sum fun _ m ↦ m := by
+    rw [← Finsupp.sum_mapDomain_index (f := π) (h := fun _ m ↦ m) (fun _ ↦ rfl) fun _ _ _ ↦ rfl,
+      hπ, Finsupp.sum_mapDomain_index (fun _ ↦ rfl) fun _ _ _ ↦ rfl]
+  exact (κ.integral_eq_smul_sum U hU F).trans <| (congrArg _ hsum).trans
+    (κ.integral_eq_smul_sum U hU F').symm
 
-/-- If `G` has arbitrarily small compact open subgroups of pro-order invertible in `A`, then there
-is a Haar measure `ν` on `H` for which `μ ↦ extension ν μ` is a bijection between the Haar measures
-on `G ⧸ H` and those on `G`. -/
-theorem exists_bijective_extension {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [T2Space G] {H : Subgroup G} [hH : IsClosed (H : Set G)] [H.Normal]
-    (hG : HasCofinalUnitProOrder A G) :
-    ∃ ν : HaarMeasureWithValues A H, Bijective (extension ν) := by
-  have := hG.nonarchimedeanGroup
-  obtain ⟨K, hK, hKA, -⟩ :=
-    (hG.comap (f := H.subtype) hH.isClosedEmbedding_subtypeVal).exists_openSubgroup_subset
-      Filter.univ_mem
-  obtain ⟨U, hU, hUA, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+/-- **Every Haar measure on `G` is the Haar measure of an extension**, for the given `ν`, if `G` is
+nonarchimedean and `ν` gives some compact open subgroup of `H` a unit volume. -/
+theorem extension_surjective (h₀ : IsUnit (ν (U₀.toCompactOpens hU₀))) :
+    Surjective (extension ν) := fun κ ↦ by
+  -- The integral against `κ` descends along the surjection `cosetIntegral A ν`.
+  let s := surjInv (cosetIntegral_surjective (M := A) h₀)
+  have hs (F) : cosetIntegral A ν (s F) = F := surjInv_eq _ F
+  let L : compactlySupported A (G ⧸ H) A →ₗ[A] A :=
+    { toFun F := κ.integral (s F)
+      map_add' F F' := by
+        rw [← map_add]
+        exact integral_eq_of_cosetIntegral_eq h₀ κ (by simp only [map_add, hs])
+      map_smul' c F := by
+        rw [RingHom.id_apply, ← map_smul]
+        exact integral_eq_of_cosetIntegral_eq h₀ κ (by simp only [map_smul, hs]) }
+  have hL (f) : L (cosetIntegral A ν f) = κ.integral f :=
+    integral_eq_of_cosetIntegral_eq h₀ κ (hs _)
+  refine ⟨ofInvariant L fun q F ↦ ?_, ((eq_extension_iff ν _).2 fun f ↦ ?_).symm⟩
+  · induction q using QuotientGroup.induction_on with | H x =>
+    obtain ⟨f, rfl⟩ := cosetIntegral_surjective h₀ F
+    rw [← compactlySupportedRep_quotient, ← cosetIntegral_compactlySupportedRep, hL, hL,
+      integral_compactlySupportedRep]
+  · rw [integral_ofInvariant, hL]
+
+/-- If `G` is nonarchimedean and `H` has a compact open subgroup of pro-order invertible in `A`,
+then there is a Haar measure `ν` on `H` for which `μ ↦ extension ν μ` is a bijection between the
+Haar measures on `G ⧸ H` and those on `G`. -/
+theorem exists_bijective_extension {K : OpenSubgroup H} (hK : IsCompact (K : Set H))
+    (hKA : HasUnitProOrder A K) :
+    ∃ ν : HaarMeasureWithValues A H, Bijective (extension ν) :=
   have h₀ : IsUnit (normalized A K hK hKA (K.toCompactOpens hK)) := by simp
-  exact ⟨_, extension_injective h₀, extension_surjective h₀ hU hUA⟩
+  ⟨_, extension_injective h₀, extension_surjective h₀⟩
 
 end Extension
 
