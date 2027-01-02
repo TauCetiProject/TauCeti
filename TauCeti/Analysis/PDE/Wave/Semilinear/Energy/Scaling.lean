@@ -93,19 +93,20 @@ section Pairing
 
 variable {l : ℝ}
 
+/-- The complex scalar `(r : ℂ)` acts on `L²(E, ℂ)` as the real scalar `r`. The general laws for
+dilations and rescaled curves are applied with real scalars, the scaling of `IsNLWSolution` is
+stated with complex ones. -/
+private theorem ofReal_smul_Lp (r : ℝ) (f : Lp ℂ 2 (volume : Measure E)) :
+    ((r : ℝ) : ℂ) • f = r • f :=
+  (RCLike.real_smul_eq_coe_smul (K := ℂ) r f).symm
+
 /-- `λ^{b - d/2} • D_{λ⁻¹} f` is the function `λ^b f(λ ·)`, written with complex scalars. -/
 private theorem coeFn_smul_dilateLp (b : ℝ) (hl : 0 < l) (f : Lp ℂ 2 (volume : Measure E)) :
     ⇑(((l ^ (b - finrank ℝ E / 2) : ℝ) : ℂ) • Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f)
       =ᵐ[volume] fun x ↦ ((l ^ b : ℝ) : ℂ) * f (l • x) := by
   have h := Measure.coeFn_rpow_smul_dilateLp_inv (𝕜 := ℝ) (μ := volume) b hl f
   rw [ENNReal.toReal_ofNat] at h
-  filter_upwards [Lp.coeFn_smul (((l ^ (b - finrank ℝ E / 2) : ℝ) : ℂ))
-      (Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f),
-    Lp.coeFn_smul (l ^ (b - finrank ℝ E / 2)) (Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) f),
-    h] with x h₁ h₂ h₃
-  rw [h₂, Pi.smul_apply] at h₃
-  simp only [Complex.real_smul] at h₃
-  rw [h₁, Pi.smul_apply, smul_eq_mul, h₃]
+  simpa only [ofReal_smul_Lp, Complex.real_smul] using h
 
 /-- The pairing of a Schwartz function `φ` with `λ^b f(λ ·)` is `λ^{b - d}` times the pairing of
 `φ(λ⁻¹ ·)` with `f`. -/
@@ -236,23 +237,16 @@ end NLW
 
 variable {μ m p T l : ℝ} {u v : ℝ → Lp ℂ 2 (volume : Measure E)}
 
-/-- The complex scalar `(r : ℂ)` acts on `L²(E, ℂ)` as the real scalar `r`. The general laws for
-rescaled curves are stated with real scalars, the scaling of `IsNLWSolution` with complex ones. -/
-private theorem ofReal_smul_Lp (r : ℝ) (f : Lp ℂ 2 (volume : Measure E)) :
-    ((r : ℝ) : ℂ) • f = r • f :=
-  (RCLike.real_smul_eq_coe_smul (K := ℂ) r f).symm
-
 /-- The `L^q` space-time integral of `λ^a u(λt, λx)` over `[0, T') × E` is `λ^{aq - d - 1}` times
 that of `u` over `[0, λT') × E`, where `d` is the dimension of `E`: the complex-scalar form of
 `MeasureTheory.Measure.setLIntegral_lintegral_rpow_smul_dilateLp_inv_comp_mul`. -/
-private theorem lintegral_Ico_lintegral_smul_dilateLp (a : ℝ) {q : ℝ} (hq : 0 ≤ q) (hl : 0 < l)
-    (T' : ℝ) :
+private theorem lintegral_Ico_lintegral_smul_dilateLp (a q : ℝ) (hl : 0 < l) (T' : ℝ) :
     ∫⁻ t in Ico 0 T', ∫⁻ x, ‖⇑(((l ^ (a - finrank ℝ E / 2) : ℝ) : ℂ) •
         Measure.dilateLp volume ℝ 2 l⁻¹ (inv_pos.2 hl) (u (l * t))) x‖ₑ ^ q =
       ENNReal.ofReal (l ^ (a * q - finrank ℝ E - 1)) *
         ∫⁻ s in Ico 0 (l * T'), ∫⁻ x, ‖(u s : E → ℂ) x‖ₑ ^ q := by
   have h := Measure.setLIntegral_lintegral_rpow_smul_dilateLp_inv_comp_mul (𝕜 := ℝ) (μ := volume)
-    a hq hl u (Ico 0 (l * T'))
+    a q hl u (Ico 0 (l * T'))
   rw [preimage_const_mul_Ico₀ _ _ hl, zero_div, mul_div_cancel_left₀ _ hl.ne',
     ENNReal.toReal_ofNat] at h
   simpa only [ofReal_smul_Lp] using h
@@ -350,11 +344,7 @@ theorem IsNLWSolution.rescale (hu : IsNLWSolution μ m p T u v) (hp : p ≠ 1) (
     exact continuousOn_const.mul
       (hu.continuousOn_eHomogeneousSobolevNorm.comp hcont.continuousOn hmaps)
   · -- The space-time integrability, by the change of variables `(s, y) = (λt, λx)`.
-    have hq : 0 ≤ strichartzExponent E := by
-      rw [strichartzExponent_def]
-      have : (3 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hd
-      exact div_nonneg (by positivity) (by linarith)
-    rw [lintegral_Ico_lintegral_smul_dilateLp _ hq hl T']
+    rw [lintegral_Ico_lintegral_smul_dilateLp _ _ hl T']
     refine ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hu.lintegral_lt_top hd (l * T') ?_)
     rw [mul_comm]
     exact (lt_div_iff₀ hl).1 hT'

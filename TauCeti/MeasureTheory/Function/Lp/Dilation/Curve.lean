@@ -72,13 +72,13 @@ theorem hasDerivWithinAt_rpow_smul_dilateLp_inv_comp_mul (b : ℝ) (hl : 0 < l)
     map_smul, smul_smul]
   rw [← Real.rpow_add_one hl.ne', sub_add_eq_add_sub]
 
-/-- **The space-time integral of a rescaled curve.** For `λ > 0`, a real amplitude `a` and
-`q ≥ 0`, the integral of `|λ ^ a u(λt, λx)| ^ q` over `t ∈ (λ ·)⁻¹ S` and `x ∈ E`, where the
+/-- **The space-time integral of a rescaled curve.** For `λ > 0`, a real amplitude `a` and a real
+exponent `q`, the integral of `|λ ^ a u(λt, λx)| ^ q` over `t ∈ (λ ·)⁻¹ S` and `x ∈ E`, where the
 rescaled curve is written `λ ^ (a - n / p) • D_{λ⁻¹} (u (λt))`, is `λ ^ (a q - n - 1)` times the
 integral of `|u(s, y)| ^ q` over `s ∈ S` and `y ∈ E`. Here `D_r` is the normalized dilation and
 `n` the dimension of `E`. Neither `u` nor `S` need be measurable. -/
-theorem setLIntegral_lintegral_rpow_smul_dilateLp_inv_comp_mul (a : ℝ) {q : ℝ} (hq : 0 ≤ q)
-    (hl : 0 < l) (u : ℝ → Lp F p μ) (S : Set ℝ) :
+theorem setLIntegral_lintegral_rpow_smul_dilateLp_inv_comp_mul (a q : ℝ) (hl : 0 < l)
+    (u : ℝ → Lp F p μ) (S : Set ℝ) :
     ∫⁻ t in (l * ·) ⁻¹' S, ∫⁻ x, ‖⇑(l ^ (a - (finrank ℝ E : ℝ) / p.toReal) •
         dilateLp μ 𝕜 p l⁻¹ (inv_pos.2 hl) (u (l * t))) x‖ₑ ^ q ∂μ =
       ENNReal.ofReal (l ^ (a * q - finrank ℝ E - 1)) *
@@ -90,10 +90,11 @@ theorem setLIntegral_lintegral_rpow_smul_dilateLp_inv_comp_mul (a : ℝ) {q : �
       ENNReal.ofReal (l ^ (a * q - finrank ℝ E)) * G (l * t) := by
     rw [lintegral_congr_ae (by
         filter_upwards [coeFn_rpow_smul_dilateLp_inv (𝕜 := 𝕜) a hl (u (l * t))] with x hx
-        rw [hx, eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ hq]),
-      lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hq eNorm_ne_top),
+        rw [hx, eNorm_smul, ENNReal.mul_rpow_of_ne_top eNorm_ne_top eNorm_ne_top]),
+      lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_ne_zero
+        (eNorm_ne_zero.2 (Real.rpow_pos_of_pos hl a).ne') eNorm_ne_top),
       lintegral_comp_smul μ (fun y ↦ ‖(u (l * t) : E → F) y‖ₑ ^ q) hl.ne', ← mul_assoc,
-      Real.eNorm_of_nonneg (by positivity), ENNReal.ofReal_rpow_of_nonneg (by positivity) hq,
+      Real.eNorm_of_nonneg (by positivity), ENNReal.ofReal_rpow_of_pos (by positivity),
       ← ENNReal.ofReal_mul (by positivity), abs_of_pos (by positivity), ← Real.rpow_mul hl.le,
       ← Real.rpow_natCast, ← Real.rpow_neg hl.le, ← Real.rpow_add hl, ← sub_eq_add_neg]
   -- The change of variables `s = λt` in time.
