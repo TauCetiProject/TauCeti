@@ -625,7 +625,7 @@ variable {𝔄 𝔅 ℭ 𝔇 : AdicThickeningSystem.{u}}
 
 -- The proofs below substitute the equations between morphisms before they simplify. If two
 -- compositions differ only in the proof inside an `eqToHom`, the kernel unfolds both of them,
--- which is very slow here.
+-- which is very slow here (https://github.com/leanprover/lean4/issues/16613).
 
 /-- Pulling back along `f` and then along `g` is pulling back along any morphism `f'` equal to
 `g ≫ f`: the composition isomorphism `pullbackComp g f`, transported along `g ≫ f = f'`. -/
