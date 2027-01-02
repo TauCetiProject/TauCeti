@@ -50,9 +50,9 @@ suffice. The universal homeomorphisms come from the description of the fibres of
   the morphism `𝒫_{E/S}/H ⟶ (𝒫/H)_{E/S}` is a universal homeomorphism.
 * `ModuliProblem.KatzMazurQuotientData.isCategoricalQuotient_mapRep_q_left_of_isInvertibleOn`: if
   the order of `H` is invertible on `S`, then `(𝒫/H)_{E/S}` is the quotient of `𝒫_{E/S}` by `H`.
-* `ModuliProblem.KatzMazurQuotientData.isCategoricalQuotient_mapRep_q_left_map`: if `p` is flat or
-  the order of `H` is invertible on `B'`, the restriction of `𝒫/H` along `p` is the quotient of the
-  restriction of `𝒫`.
+* `KatzMazurQuotientData.isCategoricalQuotient_mapRep_q_left_map_of_flat_or_isInvertibleOn`: if `p`
+  is flat or the order of `H` is invertible on `B'`, the restriction of `𝒫/H` along `p` is the
+  quotient of the restriction of `𝒫`.
 * `ModuliProblem.KatzMazurQuotientData.isIso_restrictComparison_of_flat_or_isInvertibleOn`,
   `ModuliProblem.KatzMazurQuotientData.isIso_restrictComparison_of_actsFreely`: in these cases, and
   if `H` acts freely, the comparison morphism is an isomorphism.
@@ -171,7 +171,7 @@ variable {B' : Scheme.{u}} (p : B' ⟶ B)
 `B'`. If `U` is an object of `Ell/B'` representing a moduli problem which is flat over `Ell/B'`,
 then `𝒫_U ⟶ (𝒫/H)_U` is the categorical quotient by `H`. For étale and surjective problems, this is
 the hypothesis of `KatzMazurQuotientData.restrict`. -/
-theorem isCategoricalQuotient_mapRep_q_left_map
+theorem isCategoricalQuotient_mapRep_q_left_map_of_flat_or_isInvertibleOn
     (h : Flat p ∨ Scheme.IsInvertibleOn (Nat.card H) B') ⦃Q : ModuliProblem B'⦄ ⦃U : EllObj B'⦄
     (R : Q.RepresentableBy U) (DQ : Q.RelRepData) (hf : DQ.HasProperty @Flat) :
     CategoryTheory.IsCategoricalQuotient
@@ -188,7 +188,7 @@ theorem isCategoricalQuotient_mapRep_q_left_map
     have : MorphismProperty.RespectsIso @QuasiCompact.{u} :=
       MorphismProperty.IsStableUnderBaseChange.respectsIso
     have hf₀ : D.HasProperty @Flat := he₀.mono fun _ _ f (_ : Etale f) ↦ inferInstance
-    -- `EllObj.map p` does not change bases and their morphisms, by definition (`EllObj.map_map_base`)
+    -- `EllObj.map p` does not change morphisms of bases, by definition (`EllObj.map_map_base`)
     have : Surjective ((EllObj.map p).map a₁).base := (hW @Surjective).1 (hs₀.restrict p)
     have : Flat ((EllObj.map p).map a₁).base := (hW @Flat).1 (hf₀.restrict p)
     have : QuasiCompact ((EllObj.map p).map a₁).base := (hW @QuasiCompact).1 (hq₀.restrict p)
@@ -245,7 +245,7 @@ the order of `H` is invertible on `B'`. -/
 theorem isIso_restrictComparison_of_flat_or_isInvertibleOn
     (h : Flat p ∨ Scheme.IsInvertibleOn (Nat.card H) B') : IsIso (K.restrictComparison p K₁ hK₁) :=
   K.isIso_restrictComparison_of_isCategoricalQuotient p K₁ hK₁ fun _ _ R D he _ ↦
-    K.isCategoricalQuotient_mapRep_q_left_map hP p h R D
+    K.isCategoricalQuotient_mapRep_q_left_map_of_flat_or_isInvertibleOn hP p h R D
       (he.mono fun _ _ f (_ : Etale f) ↦ inferInstance)
 
 include hP in
@@ -280,16 +280,11 @@ theorem isUniversalHomeomorphism_mapRep_restrictComparison_left (X : EllObj B') 
     have h' : (K₁.relRep.schemeAction K₁.act X h).asIso.hom ≫ (K₁.relRep.mapRep D (𝟙 _) X).left =
         (K₁.relRep.mapRep D (𝟙 _) X).left ≫
           (D.schemeAction (restrictAction p K.act) X h).asIso.hom := by
-      rw [schemeAction_asIso_hom, schemeAction_asIso_hom, ← Over.comp_left, ← Over.comp_left,
-        mapRep_comp_mapRep, mapRep_comp_mapRep, hK₁, Category.comp_id, Category.id_comp]
+      simp [schemeAction_asIso_hom, ← Over.comp_left, hK₁]
     rwa [schemeAction_restrict] at h'
   -- so it induces an isomorphism `e` of quotients
   let e := InvariantQuotient.map _ hσ i hi
-  have hi' (h : H) : (K.relRep.schemeAction K.act Y h).asIso.hom ≫ inv i =
-      inv i ≫ (K₁.relRep.schemeAction K₁.act X h).asIso.hom := by
-    rw [IsIso.comp_inv_eq, Category.assoc, hi, IsIso.inv_hom_id_assoc]
-  have : IsIso e := ⟨InvariantQuotient.map _ hσ₁ (inv i) hi',
-    InvariantQuotient.hom_ext hσ₁ (by simp [e]), InvariantQuotient.hom_ext hσ (by simp [e])⟩
+  have : IsIso e := InvariantQuotient.isIso_map hσ i hi
   -- the quotient of the representing scheme maps to both quotients by universal homeomorphisms
   let c : (K₁.relRep'.rep X).left ⟶ (K.relRep'.rep Y).left :=
     (K₁.relRep'.mapRep (K.relRep'.restrict p) (K.restrictComparison p K₁ hK₁) X).left

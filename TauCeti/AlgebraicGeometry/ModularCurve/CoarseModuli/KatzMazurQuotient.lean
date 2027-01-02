@@ -264,8 +264,8 @@ theorem isPullback_baseChangeMap_of_isInvertibleOn [Finite H]
     (C₁' : CoarseModuliData P₁') (e' : P₁' ≅ P'.restrict p) :
     IsPullback (C₁'.baseChangeMap C' e'.hom) C₁'.structureMap C'.structureMap p := by
   let K₁ := K.restrict p fun _ _ R D he _ ↦
-    K.isCategoricalQuotient_mapRep_q_left_map hP p (.inr inferInstance) R D
-      (he.mono fun _ _ f (_ : Etale f) ↦ inferInstance)
+    K.isCategoricalQuotient_mapRep_q_left_map_of_flat_or_isInvertibleOn hP p (.inr inferInstance)
+      R D (he.mono fun _ _ f (_ : Etale f) ↦ inferInstance)
   obtain ⟨D, _⟩ := exists_coarseModuliData (K.relRep.restrict p) (hP.restrict p)
   obtain ⟨D', _⟩ := exists_coarseModuliData K₁.relRep' (K₁.hasProperty_isAffineHom_relRep' (by
     rw [restrict_relRep]; exact hP.restrict p))
