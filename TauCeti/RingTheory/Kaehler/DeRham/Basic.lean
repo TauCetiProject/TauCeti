@@ -349,13 +349,10 @@ theorem extDeriv_unique {d : ExteriorAlgebra S Ω[S⁄R] →ₗ[R] ExteriorAlgeb
     (h_sq : ∀ s : S, d (d (algebraMap S _ s)) = 0)
     (h_mul : ∀ x y : ExteriorAlgebra S Ω[S⁄R],
       d (x * y) = d x * y + involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x * d y) :
-    d = extDeriv R S := by
-  ext x
-  induction x using inductionOn with
-  | algebraMap s => rw [h_alg, extDeriv_algebraMap]
-  | ι_D s => rw [← h_alg s, h_sq s, h_alg s, extDeriv_ι_D]
-  | mul x y ihx ihy => rw [h_mul, extDeriv_mul, ihx, ihy]
-  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+    d = extDeriv R S :=
+  _root_.ExteriorAlgebra.linearMap_ext_of_span_eq_top
+    (KaehlerDifferential.span_range_derivation R S) h_mul extDeriv_mul (by simp [h_alg])
+    fun s ↦ by rw [← h_alg s, h_sq s, h_alg s, extDeriv_ι_D]
 
 /-- A differential making `ExteriorAlgebra S Ω[S⁄R]`, with the restricted integer grading, a
 differential graded `R`-algebra and extending `ι ∘ D R S` on `S` is necessarily `extDeriv R S`. -/
@@ -395,19 +392,19 @@ theorem dgAlgHom_ext {hB : TauCeti.IsDGAlgebra ℬ dB}
 
 /-- The `f`-semilinear map `Ω[S⁄R] → B`, `D s ↦ dB (f s)`, attached to an algebra homomorphism `f`
 into the degree-zero part of a differential graded algebra. -/
-private theorem exists_semilinearMap_D_eq (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
+private noncomputable def oneForms (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
     (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s) :
-    ∃ φ : Ω[S⁄R] →ₛₗ[(f : S →+* B)] B, ∀ s, φ (KaehlerDifferential.D R S s) = dB (f s) := by
-  -- Under `Module.compHom B f`, `s • b = f s * b` definitionally, so `S`-linear is `f`-semilinear.
-  let : Module S B := Module.compHom B (f : S →+* B)
-  have : IsScalarTower R S B := ⟨fun r s b ↦ by
-    change f (r • s) * b = r • (f s * b)
-    rw [map_smul, smul_mul_assoc]⟩
-  let D₀ : Derivation R S B := Derivation.mk' (dB ∘ₗ f.toLinearMap) fun s t ↦ by
-    change dB (f (s * t)) = f s * dB (f t) + f t * dB (f s)
-    rw [map_mul, hB.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero_of_commute (hf₀ s) (hcomm t s)]
-  exact ⟨⟨D₀.liftKaehlerDifferential.toAddHom, D₀.liftKaehlerDifferential.map_smul'⟩,
-    D₀.liftKaehlerDifferential_comp_D⟩
+    Ω[S⁄R] →ₛₗ[(f : S →+* B)] B :=
+  _root_.KaehlerDifferential.liftSemilinear ((dB : B →+ B).comp (f : S →+ B))
+    (fun s t ↦ by
+      simpa using
+        hB.toIsNonUnitalDGAlgebra.leibniz_of_mem_zero_of_commute (hf₀ s) (hcomm t s))
+    (fun r ↦ by simp [hB.map_algebraMap])
+
+private theorem oneForms_D (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R] B)
+    (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s) (s : S) :
+    oneForms hB f hf₀ hcomm (KaehlerDifferential.D R S s) = dB (f s) := by
+  simp [oneForms]
 
 /-- **Universal property of the algebraic de Rham DG algebra**: an `R`-algebra homomorphism
 `f : S →ₐ[R] B` into a differential graded `R`-algebra `(B, ℬ, dB)` whose image lies in degree
@@ -417,14 +414,14 @@ noncomputable def liftDGAlgHom (hB : TauCeti.IsDGAlgebra ℬ dB) (f : S →ₐ[R
     (hf₀ : ∀ s : S, f s ∈ ℬ 0) (hcomm : ∀ s t : S, f s * dB (f t) = dB (f t) * f s)
     (hsq : ∀ s : S, dB (f s) * dB (f s) = 0) :
     TauCeti.DGAlgHom (isDGAlgebra R S) hB :=
-  have hφ := (exists_semilinearMap_D_eq hB f hf₀ hcomm).choose_spec
+  have hφ := oneForms_D hB f hf₀ hcomm
   have hv := KaehlerDifferential.span_range_derivation R S
   (isExtDeriv_extDeriv R S).toDGAlgHom hB
-    (ExteriorAlgebra.liftSemilinear f (exists_semilinearMap_D_eq hB f hf₀ hcomm).choose hv
+    (ExteriorAlgebra.liftSemilinear f (oneForms hB f hf₀ hcomm) hv
       (fun s t ↦ by rw [hφ]; exact hcomm s t) (fun s ↦ by rw [hφ]; exact hsq s)
       fun s t _ ↦ by
         rw [hφ, hφ]
-        exact hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_of_commute odd_one
+        exact hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_eq_zero_of_commute odd_one
           (by simpa using hB.map_mem (hf₀ t)) (hB.sq_zero _) (hcomm s t))
     hv (fun s ↦ by simpa using hf₀ s)
     (fun s ↦ by simpa [hφ] using hB.map_mem (hf₀ s)) (fun s ↦ by simp [hφ])

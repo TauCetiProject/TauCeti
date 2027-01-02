@@ -44,6 +44,8 @@ connection.
 * `ExteriorAlgebra.map_map_eq_zero_of_span_eq_top`: an endomorphism of `⋀Ω` raising the
   exterior degree by one and satisfying the graded Leibniz rule squares to zero as soon as its
   square kills functions and a spanning family of one-forms.
+* `ExteriorAlgebra.linearMap_ext_of_span_eq_top`: two endomorphisms of `⋀Ω` satisfying the same
+  twisted Leibniz rule agree as soon as they do on functions and on a spanning family of one-forms.
 * `ExteriorAlgebra.map_mem_exteriorPower_two_of_span_eq_top`: a derivative of one-forms takes values
   in the two-forms as soon as it does on a spanning family.
 * `Derivation.isExtDeriv_extendOneForms`: the extension is an exterior derivative as soon as `d₁`
@@ -113,6 +115,23 @@ theorem map_map_eq_zero_of_span_eq_top {ι : Type*} {v : ι → Ω}
     simp only [leibniz, map_add, hD, involute_involute, hx, hy, zero_mul, mul_zero, neg_mul]
     abel
   | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
+
+/-- Two `R`-linear endomorphisms of `⋀Ω` satisfying the Leibniz rule
+`D (x * y) = D x * y + σ x * D y` for the same `σ`, for instance the grade involution, are equal as
+soon as they agree on functions and on a family of one-forms spanning `Ω`. -/
+theorem linearMap_ext_of_span_eq_top {ι : Type*} {v : ι → Ω}
+    (hv : Submodule.span A (Set.range v) = ⊤) {σ : ExteriorAlgebra A Ω → ExteriorAlgebra A Ω}
+    {D D' : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω}
+    (leibniz : ∀ x y, D (x * y) = D x * y + σ x * D y)
+    (leibniz' : ∀ x y, D' (x * y) = D' x * y + σ x * D' y)
+    (h_algebraMap : ∀ a : A, D (algebraMap A _ a) = D' (algebraMap A _ a))
+    (h_ι : ∀ i, D (ExteriorAlgebra.ι A (v i)) = D' (ExteriorAlgebra.ι A (v i))) : D = D' := by
+  ext x
+  induction x using ExteriorAlgebra.induction_of_span_eq_top hv with
+  | algebraMap a => exact h_algebraMap a
+  | ι i => exact h_ι i
+  | mul x y hx hy => rw [leibniz, leibniz', hx, hy]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- Let `d₁ : Ω → ⋀Ω` be an additive map with `d₁ (a • ω) = da ∧ ω + a • d₁ ω` for a function
 `d : A → Ω`. Its values are two-forms as soon as those on a family spanning `Ω` are. -/
@@ -184,6 +203,23 @@ theorem extendOneForms_mul (x y : ExteriorAlgebra A Ω) :
     d.extendOneForms d₁ hsmul hmem (x * y) = d.extendOneForms d₁ hsmul hmem x * y +
       involute (Q := (0 : QuadraticForm A Ω)) x * d.extendOneForms d₁ hsmul hmem y :=
   ExteriorAlgebra.liftTwistedDerivation_mul _ _ _ _ _ _ x y
+
+/-- The Leibniz rule for multiplication by a function: `D (a • x) = da ∧ x + a • D x`. -/
+@[simp]
+theorem extendOneForms_smul (a : A) (x : ExteriorAlgebra A Ω) :
+    d.extendOneForms d₁ hsmul hmem (a • x) =
+      ExteriorAlgebra.ι A (d a) * x + a • d.extendOneForms d₁ hsmul hmem x := by
+  simp [extendOneForms]
+
+variable {d d₁} in
+/-- The extension is the only `R`-linear endomorphism of `⋀Ω` which is `d` on functions and `d₁` on
+one-forms and satisfies the graded Leibniz rule. -/
+theorem extendOneForms_unique {D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω}
+    (h_algebraMap : ∀ a : A, D (algebraMap A _ a) = ExteriorAlgebra.ι A (d a))
+    (h_ι : ∀ ω, D (ExteriorAlgebra.ι A ω) = d₁ ω)
+    (h_mul : ∀ x y, D (x * y) = D x * y + involute (Q := (0 : QuadraticForm A Ω)) x * D y) :
+    D = d.extendOneForms d₁ hsmul hmem :=
+  ExteriorAlgebra.liftTwistedDerivation_unique _ _ _ _ _ _ h_algebraMap h_ι h_mul
 
 /-- The extension raises the exterior degree by one. -/
 theorem extendOneForms_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra A Ω} (hx : x ∈ ⋀[A]^n Ω) :

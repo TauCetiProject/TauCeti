@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Kaehler.Basic
+public import TauCeti.RingTheory.Kaehler.MapSemilinear
 import TauCeti.RingTheory.Derivation.LogDeriv
+import TauCeti.RingTheory.Kaehler.Basic
 
 /-!
 # Logarithmic Kähler differentials
@@ -48,6 +49,9 @@ ordinary Kähler differentials as logarithmic differentials.
 * `TauCeti.LogKaehlerDifferential.map`: the map induced by a map of prelog rings.
 * `TauCeti.LogKaehlerDifferential.liftSemilinear`: the semilinear map induced by a pair `(d, dlog)`
   with values in a module over another, possibly noncommutative, semiring.
+* `TauCeti.LogKaehlerDifferential.mapSemilinear`: the semilinear map induced by a map of prelog
+  rings given by an algebra homomorphism `f`, which may be an endomorphism; for the structure map of
+  an algebra it is `TauCeti.LogKaehlerDifferential.map`.
 
 ## Main results
 
@@ -578,6 +582,103 @@ theorem map_map {R'' S'' N'' : Type*} [CommRing R''] [CommRing S''] [CommMonoid 
   exact congr($h ω)
 
 end Map
+
+section MapSemilinear
+
+/-! ### Semilinear functoriality along algebra homomorphisms -/
+
+variable {S' N' S'' N'' : Type*} [CommRing S'] [Algebra R S'] [CommMonoid N'] [CommRing S'']
+  [Algebra R S''] [CommMonoid N''] {β' : N' →* S'} {T' : Submonoid N'} {β'' : N'' →* S''}
+  {T'' : Submonoid N''}
+
+/-- **Functoriality of logarithmic Kähler differentials along an algebra homomorphism.** A map
+`(S, N) → (S', N')` of prelog rings over `R`, given by `f : S → S'` and `φ : N → N'`, which maps `T`
+into `T'`, induces the `f`-semilinear map `d s ↦ d (f s)`, `dlog n ↦ dlog (φ n)`. Unlike
+`TauCeti.LogKaehlerDifferential.map` it needs no `S`-algebra structure on `S'`, so it applies to
+endomorphisms of `S`. -/
+def mapSemilinear (f : S →ₐ[R] S') (φ : N →* N') (hφ : ∀ n, β' (φ n) = f (β n))
+    (hT : T ≤ T'.comap φ) :
+    LogKaehlerDifferential R β T →ₛₗ[(f : S →+* S')] LogKaehlerDifferential R β' T' :=
+  liftSemilinear ((D R β' T' : S' →+ _).comp (f : S →+ S')) ((dlog R β' T').comp φ.toAdditive)
+    (fun s t ↦ by simp) (fun r ↦ by simp)
+    (fun n ↦ by simp [← hφ, D_apply_eq_smul_dlog]) fun t ht ↦ by simp [dlog_of_mem R β' T' (hT ht)]
+
+section Apply
+
+variable (f : S →ₐ[R] S') (φ : N →* N') (hφ : ∀ n, β' (φ n) = f (β n)) (hT : T ≤ T'.comap φ)
+
+@[simp]
+theorem mapSemilinear_D (s : S) :
+    mapSemilinear f φ hφ hT (D R β T s) = D R β' T' (f s) :=
+  liftSemilinear_D ..
+
+@[simp]
+theorem mapSemilinear_dlog (n : N) :
+    mapSemilinear f φ hφ hT (dlog R β T (.ofMul n)) = dlog R β' T' (.ofMul (φ n)) :=
+  liftSemilinear_dlog ..
+
+/-- The semilinearity of `mapSemilinear`, stated with `f` itself as the coefficient. -/
+@[simp]
+theorem mapSemilinear_smul (s : S) (ω : LogKaehlerDifferential R β T) :
+    mapSemilinear f φ hφ hT (s • ω) = f s • mapSemilinear f φ hφ hT ω :=
+  (mapSemilinear f φ hφ hT).map_smulₛₗ s ω
+
+/-- The semilinear maps induced on ordinary and on logarithmic differentials are compatible. -/
+@[simp]
+theorem mapSemilinear_ofKaehlerDifferential (ω : Ω[S⁄R]) :
+    mapSemilinear f φ hφ hT (ofKaehlerDifferential R β T ω) =
+      ofKaehlerDifferential R β' T' (KaehlerDifferential.mapSemilinear f ω) := by
+  induction ω using KaehlerDifferential.inductionOn with
+  | D s =>
+    rw [ofKaehlerDifferential_D, mapSemilinear_D, KaehlerDifferential.mapSemilinear_D,
+      ofKaehlerDifferential_D]
+  | smul s ω h =>
+    rw [LinearMap.map_smul, mapSemilinear_smul, h, KaehlerDifferential.mapSemilinear_smul,
+      LinearMap.map_smul]
+  | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
+
+end Apply
+
+/-- For the structure map of an `S`-algebra `S'`, `mapSemilinear` is
+`TauCeti.LogKaehlerDifferential.map`. -/
+@[simp]
+theorem mapSemilinear_toAlgHom [Algebra S S'] [IsScalarTower R S S'] (φ : N →* N')
+    (hφ : ∀ n, β' (φ n) = IsScalarTower.toAlgHom R S S' (β n)) (hT : T ≤ T'.comap φ)
+    (ω : LogKaehlerDifferential R β T) :
+    mapSemilinear (IsScalarTower.toAlgHom R S S') φ hφ hT ω =
+      map R R φ (fun n ↦ (hφ n).trans (IsScalarTower.toAlgHom_apply R S S' (β n))) hT ω := by
+  induction ω using inductionOn with
+  | D s => simp
+  | dlog n => simp
+  | smul s ω h =>
+    rw [mapSemilinear_smul, h, LinearMap.map_smul, IsScalarTower.toAlgHom_apply, algebraMap_smul]
+  | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
+
+/-- The identity of `(S, N)` induces the identity. -/
+@[simp]
+theorem mapSemilinear_id (ω : LogKaehlerDifferential R β T) :
+    mapSemilinear (AlgHom.id R S) (.id N) (fun _ ↦ rfl) T.comap_id.ge ω = ω := by
+  induction ω using inductionOn with
+  | D s => exact mapSemilinear_D ..
+  | dlog n => exact mapSemilinear_dlog ..
+  | smul s ω h => exact (mapSemilinear_smul ..).trans (by rw [h, AlgHom.id_apply])
+  | add _ _ h₁ h₂ => rw [map_add, h₁, h₂]
+
+/-- The semilinear map induced by a composite of maps of prelog rings is the composite of the
+induced maps. -/
+theorem mapSemilinear_mapSemilinear (g : S' →ₐ[R] S'') (ψ : N' →* N'')
+    (hψ : ∀ n, β'' (ψ n) = g (β' n)) (hT' : T' ≤ T''.comap ψ) (f : S →ₐ[R] S') (φ : N →* N')
+    (hφ : ∀ n, β' (φ n) = f (β n)) (hT : T ≤ T'.comap φ) (ω : LogKaehlerDifferential R β T) :
+    mapSemilinear g ψ hψ hT' (mapSemilinear f φ hφ hT ω) =
+      mapSemilinear (β' := β'') (T' := T'') (g.comp f) (ψ.comp φ)
+        (fun n ↦ (hψ (φ n)).trans (congrArg g (hφ n))) (hT.trans fun _ h ↦ hT' h) ω := by
+  induction ω using inductionOn with
+  | D s => simp
+  | dlog n => simp
+  | smul s ω h => simp [h]
+  | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
+
+end MapSemilinear
 
 end LogKaehlerDifferential
 

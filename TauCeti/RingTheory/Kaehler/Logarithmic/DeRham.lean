@@ -283,14 +283,11 @@ theorem extDeriv_unique {d : LogDeRham R β T →ₗ[R] LogDeRham R β T}
     (h_ι_dlog : ∀ n : N, d (ExteriorAlgebra.ι S (dlog R β T (.ofMul n))) = 0)
     (h_mul : ∀ x y, d (x * y) = d x * y +
       involute (Q := (0 : QuadraticForm S (LogKaehlerDifferential R β T))) x * d y) :
-    d = extDeriv R β T := by
-  ext x
-  induction x using inductionOn with
-  | algebraMap s => rw [h_algebraMap, extDeriv_algebraMap]
-  | ι_D s => rw [h_ι_D, extDeriv_ι_D]
-  | ι_dlog n => rw [h_ι_dlog, extDeriv_ι_dlog]
-  | mul x y hx hy => rw [h_mul, extDeriv_mul, hx, hy]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
+    d = extDeriv R β T :=
+  _root_.ExteriorAlgebra.linearMap_ext_of_span_eq_top
+    (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) h_mul extDeriv_mul
+    (by simp [h_algebraMap])
+    (Sum.rec (fun s ↦ by simp [h_ι_D]) fun n ↦ by simpa using h_ι_dlog n.toMul)
 
 /-- `extDeriv R β T` is the only exterior derivative on `ω*` extending the universal derivation
 `S → ω¹` which kills the logarithmic differentials. -/
@@ -383,7 +380,7 @@ variable [GradedAlgebra ℬ] [GradedAlgebra 𝒞] (δ : LogDGStructure β T ℬ 
 
 /-- The image of a logarithmic differential graded algebra structure under a morphism of
 differential graded algebras. -/
-def comp (hB : IsDGAlgebra ℬ dB) (hC : IsDGAlgebra 𝒞 dC) (Φ : DGAlgHom hB hC) :
+def map (hB : IsDGAlgebra ℬ dB) (hC : IsDGAlgebra 𝒞 dC) (Φ : DGAlgHom hB hC) :
     LogDGStructure β T 𝒞 dC where
   toAlgHom := (Φ : B →ₐ[R] C).comp δ.toAlgHom
   dlog := (Φ : B →+ C).comp δ.dlog
@@ -399,13 +396,13 @@ def comp (hB : IsDGAlgebra ℬ dB) (hC : IsDGAlgebra 𝒞 dC) (Φ : DGAlgHom hB 
 
 /-- The image structure sends a function `s` to the image of `s`. -/
 @[simp]
-theorem comp_toAlgHom (hB : IsDGAlgebra ℬ dB) (hC : IsDGAlgebra 𝒞 dC) (Φ : DGAlgHom hB hC)
-    (s : S) : (δ.comp hB hC Φ).toAlgHom s = Φ (δ.toAlgHom s) := (rfl)
+theorem map_toAlgHom (hB : IsDGAlgebra ℬ dB) (hC : IsDGAlgebra 𝒞 dC) (Φ : DGAlgHom hB hC)
+    (s : S) : (δ.map hB hC Φ).toAlgHom s = Φ (δ.toAlgHom s) := (rfl)
 
 /-- The image structure sends `n` to the image of `dlog n`. -/
 @[simp]
-theorem comp_dlog (hB : IsDGAlgebra ℬ dB) (hC : IsDGAlgebra 𝒞 dC) (Φ : DGAlgHom hB hC)
-    (n : Additive N) : (δ.comp hB hC Φ).dlog n = Φ (δ.dlog n) := (rfl)
+theorem map_dlog (hB : IsDGAlgebra ℬ dB) (hC : IsDGAlgebra 𝒞 dC) (Φ : DGAlgHom hB hC)
+    (n : Additive N) : (δ.map hB hC Φ).dlog n = Φ (δ.dlog n) := (rfl)
 
 /-- The map `ω¹ → B` with `d s ↦ d s` and `dlog n ↦ dlog n`, semilinear along `S → B`. -/
 private def oneForms (hB : IsDGAlgebra ℬ dB) :
@@ -437,10 +434,10 @@ private theorem generator_mul_add_mul_swap (hB : IsDGAlgebra ℬ dB) (i j : S �
     δ.generator i * δ.generator j + δ.generator j * δ.generator i = 0 := by
   have hd (s : S) (n : Additive N) :
       dB (δ.toAlgHom s) * δ.dlog n + δ.dlog n * dB (δ.toAlgHom s) = 0 :=
-    hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_of_commute odd_one (δ.dlog_mem n.toMul)
+    hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_eq_zero_of_commute odd_one (δ.dlog_mem n.toMul)
       (δ.d_dlog n.toMul) (δ.commute_dlog s n.toMul)
   rcases i with s | m <;> rcases j with t | n <;> simp only [generator_inl, generator_inr]
-  · exact hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_of_commute odd_one
+  · exact hB.toIsNonUnitalDGAlgebra.map_mul_add_mul_map_eq_zero_of_commute odd_one
       (by simpa using hB.map_mem (δ.toAlgHom_mem t)) (hB.sq_zero _) (δ.commute_d s t)
   · exact hd s n
   · rw [add_comm]
@@ -561,7 +558,7 @@ algebras `ω* → B` correspond to structures of a logarithmic differential grad
 `(S, N)` on `B`. -/
 def dgAlgHomEquiv (hB : IsDGAlgebra ℬ dB) :
     DGAlgHom (isDGAlgebra R β T) hB ≃ LogDGStructure β T ℬ dB where
-  toFun Φ := (universal R β T).comp _ hB Φ
+  toFun Φ := (universal R β T).map _ hB Φ
   invFun δ := δ.liftLogDeRham hB
   left_inv Φ := by ext <;> simp
   right_inv δ := by ext <;> simp
@@ -569,7 +566,7 @@ def dgAlgHomEquiv (hB : IsDGAlgebra ℬ dB) :
 /-- A morphism corresponds to the image of the universal structure. -/
 @[simp]
 theorem dgAlgHomEquiv_apply (hB : IsDGAlgebra ℬ dB) (Φ : DGAlgHom (isDGAlgebra R β T) hB) :
-    dgAlgHomEquiv hB Φ = (universal R β T).comp _ hB Φ :=
+    dgAlgHomEquiv hB Φ = (universal R β T).map _ hB Φ :=
   (rfl)
 
 /-- A structure corresponds to the morphism `liftLogDeRham`. -/
@@ -605,23 +602,32 @@ variable (f : S →ₐ[R] S') (φ : N →* N') (hφ : ∀ n, β' (φ n) = f (β 
 theorem map_algebraMap (s : S) : map f φ hφ hT (algebraMap S _ s) = algebraMap S' _ (f s) := by
   simp [map]
 
-/-- The induced map sends `d s` to `d (f s)`. -/
-@[simp]
-theorem map_ι_D (s : S) : map f φ hφ hT (ExteriorAlgebra.ι S (D R β T s)) =
-    ExteriorAlgebra.ι S' (D R β' T' (f s)) := by
-  simp [map]
-
-/-- The induced map sends `dlog n` to `dlog (φ n)`. -/
-@[simp]
-theorem map_ι_dlog (n : N) : map f φ hφ hT (ExteriorAlgebra.ι S (dlog R β T (.ofMul n))) =
-    ExteriorAlgebra.ι S' (dlog R β' T' (.ofMul (φ n))) := by
-  simp [map]
-
 /-- The induced map is semilinear along `f`. -/
 @[simp]
 theorem map_smul (s : S) (x : LogDeRham R β T) :
     map f φ hφ hT (s • x) = f s • map f φ hφ hT x := by
   simp [map, Algebra.smul_def]
+
+/-- On one-forms the induced map is `TauCeti.LogKaehlerDifferential.mapSemilinear`. -/
+@[simp]
+theorem map_ι (ω : LogKaehlerDifferential R β T) :
+    map f φ hφ hT (ExteriorAlgebra.ι S ω) =
+      ExteriorAlgebra.ι S' (LogKaehlerDifferential.mapSemilinear f φ hφ hT ω) := by
+  induction ω using LogKaehlerDifferential.inductionOn with
+  | D s => simp [map]
+  | dlog n => simp [map]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | smul s x hx => simp [map_smul, hx]
+
+/-- The induced map sends `d s` to `d (f s)`. -/
+theorem map_ι_D (s : S) : map f φ hφ hT (ExteriorAlgebra.ι S (D R β T s)) =
+    ExteriorAlgebra.ι S' (D R β' T' (f s)) := by
+  simp
+
+/-- The induced map sends `dlog n` to `dlog (φ n)`. -/
+theorem map_ι_dlog (n : N) : map f φ hφ hT (ExteriorAlgebra.ι S (dlog R β T (.ofMul n))) =
+    ExteriorAlgebra.ι S' (dlog R β' T' (.ofMul (φ n))) := by
+  simp
 
 end Apply
 
@@ -639,23 +645,6 @@ theorem map_comp (g : S' →ₐ[R] S'') (ψ : N' →* N'') (hψ : ∀ n, β'' (�
     map (β' := β'') (T' := T'') (g.comp f) (ψ.comp φ) (fun n ↦ by simp [hψ, hφ])
       (hT.trans fun _ h ↦ hT' h) = (map g ψ hψ hT').comp (map f φ hφ hT) := by
   ext <;> simp
-
-/-- On one-forms, the map induced by a map of prelog rings is
-`TauCeti.LogKaehlerDifferential.map`. -/
-@[simp]
-theorem map_ι [Algebra S S'] [IsScalarTower R S S'] (φ : N →* N')
-    (hφ : ∀ n, β' (φ n) = IsScalarTower.toAlgHom R S S' (β n)) (hT : T ≤ T'.comap φ)
-    (ω : LogKaehlerDifferential R β T) :
-    map (IsScalarTower.toAlgHom R S S') φ hφ hT (ExteriorAlgebra.ι S ω) =
-      ExteriorAlgebra.ι S' (LogKaehlerDifferential.map R R φ
-        (fun n ↦ (hφ n).trans (IsScalarTower.toAlgHom_apply R S S' (β n))) hT ω) := by
-  induction ω using LogKaehlerDifferential.inductionOn with
-  | D s => simp
-  | dlog n => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | smul s x hx =>
-    rw [LinearMap.map_smul, map_smul, hx, LinearMap.map_smul, IsScalarTower.toAlgHom_apply,
-      algebraMap_smul, LinearMap.map_smul_of_tower]
 
 end Map
 
