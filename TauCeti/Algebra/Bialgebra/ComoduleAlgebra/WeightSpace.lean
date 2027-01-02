@@ -92,8 +92,8 @@ theorem weightProj_mul_of_mem {M : Type*} [Group M]
   simpa using weightProj_mul_of_mem_of_isLeftRegular (.all m) ha (m⁻¹ * n) b
 
 /-- The product of a function of weight `m` and a function of weight `m⁻¹` is coinvariant. -/
-theorem mul_mem_coinvariants {M : Type*} [Group M] [ComoduleAlgebra R (MonoidAlgebra R M) A]
-    {m : M} {a b : A} (ha : a ∈ weightSpace R M A m) (hb : b ∈ weightSpace R M A m⁻¹) :
+theorem mul_mem_coinvariants_of_mem_weightSpace_inv {M : Type*} [Group M]
+    [ComoduleAlgebra R (MonoidAlgebra R M) A] {m : M} {a b : A} (ha : a ∈ weightSpace R M A m) (hb : b ∈ weightSpace R M A m⁻¹) :
     a * b ∈ coinvariants R (MonoidAlgebra R M) A := by
   rw [mem_coinvariants_iff_mem_weightSpace_one, ← mul_inv_cancel m]
   exact mul_mem_weightSpace ha hb

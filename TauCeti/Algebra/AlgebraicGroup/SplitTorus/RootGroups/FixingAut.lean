@@ -14,7 +14,6 @@ import TauCeti.Algebra.AlgebraicGroup.BaseChange.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Quotient
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.Basis.IntegralCharacter
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -204,25 +203,14 @@ theorem adjointTorusAut_mem_fixingAut : T.adjointTorusAut hZ χ ∈ T.fixingAut 
 
 variable (S : Type u) [CommRing S] [Algebra R S]
 
-omit [Module.Flat R H] in
-variable (T) in
-/-- The kernel of a homomorphism from `T` to a diagonalizable group stays central after base
-change. -/
-theorem isCentral_diagonalizableKernel_baseChange {L : Type*} [CommGroup L]
-    {p : L →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
-    (hp : (T.coordinateMap.hom.diagonalizableKernel T.surjective p).IsCentral) :
-    ((T.baseChange S).coordinateMap.hom.diagonalizableKernel
-      (T.baseChange S).surjective p).IsCentral := by
-  have h := isCentral_baseChangeHopfIdeal (K := S) hp
-  rw [BialgHom.baseChangeHopfIdeal_diagonalizableKernel] at h
-  simpa only [hom_baseChange_coordinateMap] using h
-
 /-- **The action of the adjoint torus commutes with base change**: for an `R`-algebra `S`, the base
 change to `S` of the automorphism given by `χ : ℤΦ → Rˣ` is given by the composite
 `ℤΦ → Rˣ → Sˣ`. -/
 theorem baseChangeAction_adjointTorusAut :
     baseChangeAction S (T.adjointTorusAut hZ) χ =
-      (T.baseChange S).adjointTorusAut (T.isCentral_diagonalizableKernel_baseChange S hZ)
+      (T.baseChange S).adjointTorusAut (by
+        simpa only [hom_baseChange_coordinateMap] using
+          BialgHom.isCentral_diagonalizableKernel_monoidAlgebraBaseChange hZ S)
         ((Units.map (algebraMap R S : R →* S)).comp χ) := by
   refine aut_ext_of_mapDomain fun A _ _ g ↦ ?_
   let _ : Algebra R A := Algebra.compHom A (algebraMap R S)

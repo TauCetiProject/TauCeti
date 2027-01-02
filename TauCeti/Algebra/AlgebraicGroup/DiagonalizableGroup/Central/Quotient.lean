@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Kernel
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Map
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Diagonalizable
 import TauCeti.GroupTheory.Commutator.Basic
 
@@ -46,7 +47,8 @@ characters `α i`.
 The base ring may have positive characteristic or be `ℤ`, so `Z` need not be étale.
 
 The subgroup `Z` commutes with base change (`BialgHom.baseChangeHopfIdeal_diagonalizableKernel`), so
-the results apply to its base change to any commutative `R`-algebra.
+the results apply to its base change to any commutative `R`-algebra. If `Z` is central, then so is
+its base change (`BialgHom.isCentral_diagonalizableKernel_monoidAlgebraBaseChange`).
 
 ## Main declarations
 
@@ -118,6 +120,15 @@ theorem isCentral_diagonalizableKernel (hx : ∀ i, (x i).HasConjugationWeight �
     diagonalizableKernelMap_def]
   exact hgen _ (centralizerHopfIdeal_comp_le_kerOfSurjective _ hπ _) fun i ↦
     (hx i).centralizerHopfIdeal_comp_le_ker ((QuotientGroup.eq_one_iff _).mpr (hα i))
+
+variable {π hπ p} in
+/-- If `D(X ⧸ p(Y))` is central in `G`, then this also holds after base change. -/
+theorem isCentral_diagonalizableKernel_monoidAlgebraBaseChange
+    (h : (π.diagonalizableKernel hπ p).IsCentral) (S : Type*) [CommRing S] [Algebra R S] :
+    ((π.monoidAlgebraBaseChange S).diagonalizableKernel
+      (monoidAlgebraBaseChange_surjective S hπ) p).IsCentral :=
+  π.baseChangeHopfIdeal_diagonalizableKernel hπ p S ▸
+    CommHopfAlgCat.isCentral_baseChangeHopfIdeal (H := _root_.CommHopfAlgCat.of R H) h
 
 /-- Let `D(X)` normalize a closed immersion `x : 𝔾ₐ → G` through the character given by `α : X`. If
 `D(X ⧸ p(Y))` is normal in `G`, for instance central, and the base ring is nonzero, then `p(Y)`

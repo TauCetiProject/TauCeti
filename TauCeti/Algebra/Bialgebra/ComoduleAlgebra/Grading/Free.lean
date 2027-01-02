@@ -127,7 +127,7 @@ private noncomputable def weightProjMul {m : M} {a : A} (ha : a ∈ weightSpace 
     A →ₗ[coinvariants R (MonoidAlgebra R M) A] coinvariants R (MonoidAlgebra R M) A where
   toFun c := ⟨weightDecompositionOver R M A c m * a, by
     rw [weightDecompositionOver_apply]
-    exact mul_mem_coinvariants (weightProj_mem_weightSpace m c) ha⟩
+    exact mul_mem_coinvariants_of_mem_weightSpace_inv (weightProj_mem_weightSpace m c) ha⟩
   map_add' c d := Subtype.ext (by simp only [map_add, add_apply, add_mul, Subalgebra.coe_add])
   map_smul' c d := Subtype.ext (by
     simp only [map_smul, smul_apply, Algebra.smul_mul_assoc, RingHom.id_apply, smul_eq_mul,
@@ -188,7 +188,8 @@ theorem bijective_galoisMap_coinvariants_monoidAlgebra_of_surjective_galoisMap :
     induction hx using Submodule.mul_induction_on' with
     | mem_mul_mem a ha b _ =>
       refine ⟨a ⊗ₜ b, fun y hy ↦ ?_⟩
-      have h := TensorProduct.smul_tmul (R := B) (⟨_, mul_mem_coinvariants hy ha⟩ : B) (1 : A) b
+      have h := TensorProduct.smul_tmul (R := B)
+        (⟨_, mul_mem_coinvariants_of_mem_weightSpace_inv hy ha⟩ : B) (1 : A) b
       simpa [Subalgebra.smul_def, mul_assoc] using h
     | add x _ x' _ hx hx' =>
       obtain ⟨t, ht⟩ := hx
