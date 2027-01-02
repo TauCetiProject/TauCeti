@@ -5,16 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Neville
-public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.ImaginaryAxis
+public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.ImaginaryAxis
 public import TauCeti.Analysis.SpecialFunctions.Lame.Polynomial
-import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Analysis.Complex.Basic
-import TauCeti.Analysis.ODE.ExistUnique
-import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Derivative
-import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.ImaginaryTransformation
+import TauCeti.Analysis.Meromorphic.Polynomial
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Periods
-import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.AGM
 import TauCeti.Analysis.SpecialFunctions.Lame.Zeros
 
@@ -27,9 +21,9 @@ Let `sn`, `cn`, `dn` be the Jacobian elliptic functions of a complex variable `z
   `F(z) = sn^s cn^c dn^d P(sn² z)`
 
 is meromorphic on `ℂ`, and `F(z + 2mK + 2niK′) = (-1)^{m(s + c) + n(c + d)} F(z)` for all integers
-`m`, `n`. So `F` is doubly periodic: it has the real period `2K` if `s = c` and `4K` otherwise, and
-the imaginary period `2iK′` if `c = d` and `4iK′` otherwise. These are the periods of the eight
-types of Lamé polynomials in DLMF Table 29.12.1.
+`m`, `n`. Thus translations by `2K` if `s = c` and `4K` otherwise, and by `2iK′` if `c = d` and
+`4iK′` otherwise, preserve `F`. When `Im τ > 0` these periods are independent over `ℝ`. For
+`τ = it` with `t > 0` they are the real and imaginary periods of DLMF Table 29.12.1.
 
 For `τ = it`, `t > 0`, the modulus `k` lies in `(0, 1)` and `F` extends the function
 `sn^s cn^c dn^d P(sn²)` of a real variable. If this is a Lamé polynomial, then the zeros of `P` in
@@ -61,8 +55,6 @@ The statements correspond to parts of B. Braams, `lean-DLMF`
 (https://github.com/bjbraams/lean-DLMF), `DLMF/Lame/Polynomials/Zeros.lean`
 (`ncard_zeros_lamePolynomialE_vertical`, `ncard_zeros_lamePolynomialE_real`), where the count on the
 segment follows from Sturm's oscillation theorem. The proof here uses the zeros of `P` instead.
-The proof that the Jacobian functions with parameter `it` agree on the real axis with those of a
-real variable is adapted from `DLMF/JacobiElliptic/SpecialValues/RealBridges.lean` there.
 
 ## References
 
@@ -81,126 +73,6 @@ open Complex Polynomial Set
 namespace TauCeti
 
 open TauCeti.Real (jacobiSn jacobiCn jacobiDn legendreK)
-
-/-! ### The Jacobian functions on the real axis
-
-For `τ = it`, `t > 0`, the functions `sn(·|it)`, `cn(·|it)`, `dn(·|it)`, which are quotients of
-theta functions, extend the functions `sn(·, k)`, `cn(·, k)`, `dn(·, k)` of a real variable, which
-are defined through the amplitude: both triples solve `s′ = cd`, `c′ = -sd`, `d′ = -k²sc` with the
-initial values `(0, 1, 1)`. -/
-
-private theorem thetaModulus_I_mul_re_sq_lt_one {t : ℝ} (ht : 0 < t) :
-    (thetaModulus (I * t)).re ^ 2 < 1 :=
-  pow_lt_one₀ (thetaModulus_I_mul_re_pos ht).le (Real.thetaModulus_I_mul_re_lt_one t) two_ne_zero
-
-private theorem thetaComplModulus_I_mul_re_sq_lt_one {t : ℝ} (ht : 0 < t) :
-    (thetaComplModulus (I * t)).re ^ 2 < 1 :=
-  pow_lt_one₀ (thetaComplModulus_I_mul_re_pos ht).le (Real.thetaComplModulus_I_mul_re_lt_one t)
-    two_ne_zero
-
-/-- The quarter period at `τ = it` is the complete elliptic integral `K(k)` of `k = k(it)`. -/
-private theorem jacobiK_I_mul_eq_legendreK {t : ℝ} (ht : 0 < t) :
-    jacobiK (I * t) = legendreK (thetaModulus (I * t)).re := by
-  rw [jacobiK_def, (legendreK_thetaModulus ht).1]
-
-/-- For `t > 0` the functions `sn(·|it)`, `cn(·|it)`, `dn(·|it)` have no poles on the real axis. -/
-private theorem nevilleTheta_n_I_mul_ofReal_ne_zero {t : ℝ} (ht : 0 < t) (x : ℝ) :
-    nevilleTheta .n (I * t) x ≠ 0 := fun h ↦ by
-  obtain ⟨m, n, hmn⟩ := (nevilleTheta_eq_zero_iff (by simpa using ht) x).2.2.2.1 h
-  have hK : 0 < legendreK (thetaModulus (I * t)).re := Real.legendreK_pos
-    (thetaModulus_I_mul_re_sq_lt_one ht)
-  rw [jacobiK_I_mul_eq_legendreK ht] at hmn
-  have him := congrArg im hmn
-  have hodd : ((2 * n + 1 : ℤ) : ℝ) ≠ 0 := by exact_mod_cast (by omega : 2 * n + 1 ≠ 0)
-  push_cast at hodd
-  simp [ht.ne', hK.ne', hodd] at him
-
-/-- For `t > 0`, on the real axis `sn(·|it)`, `cn(·|it)`, `dn(·|it)` are the functions of a real
-variable with modulus `k = k(it)`. -/
-private theorem jacobiTau_I_mul_ofReal {t : ℝ} (ht : 0 < t) (x : ℝ) :
-    jacobiSnTau (I * t) x = jacobiSn (thetaModulus (I * t)).re x ∧
-      jacobiCnTau (I * t) x = jacobiCn (thetaModulus (I * t)).re x ∧
-        jacobiDnTau (I * t) x = jacobiDn (thetaModulus (I * t)).re x := by
-  have hk := thetaModulus_I_mul_re_sq_lt_one ht
-  have hkτ := Real.ofReal_re_thetaModulus_I_mul t
-  set k := (thetaModulus (I * t)).re
-  let v : ℂ × ℂ × ℂ → ℂ × ℂ × ℂ := fun p ↦
-    (p.2.1 * p.2.2, -(p.1 * p.2.2), -((k : ℂ) ^ 2 * p.1 * p.2.1))
-  have hv : ContDiff ℝ 1 v := by fun_prop
-  have hf : IsIntegralCurveOn (fun y : ℝ ↦
-      (jacobiSnTau (I * t) y, jacobiCnTau (I * t) y, jacobiDnTau (I * t) y)) (fun _ ↦ v) univ := by
-    intro y _
-    have hy := nevilleTheta_n_I_mul_ofReal_ne_zero ht y
-    have h3 := (hasDerivAt_jacobiDnTau hy).comp_ofReal
-    rw [← hkτ] at h3
-    exact ((hasDerivAt_jacobiSnTau hy).comp_ofReal.prodMk
-      ((hasDerivAt_jacobiCnTau hy).comp_ofReal.prodMk h3)).hasDerivWithinAt
-  have hg : IsIntegralCurveOn (fun y : ℝ ↦ ((jacobiSn k y : ℂ), (jacobiCn k y : ℂ),
-      (jacobiDn k y : ℂ))) (fun _ ↦ v) univ := by
-    intro y _
-    refine (((Real.hasDerivAt_jacobiSn hk y).ofReal_comp.prodMk
-      ((Real.hasDerivAt_jacobiCn hk y).ofReal_comp.prodMk
-        (Real.hasDerivAt_jacobiDn hk y).ofReal_comp)).congr_deriv ?_).hasDerivWithinAt
-    simp [v]
-  have h := hf.eqOn_of_contDiffAt hg isPreconnected_univ (fun _ _ ↦ hv.contDiffAt) (mem_univ 0)
-    (by simp [ht]) (mem_univ x)
-  simpa only [Prod.mk.injEq] using h
-
-/-! ### The Jacobian functions on the line through `K` and `K + iK′` -/
-
-/-- The three functions at `K + ix` are Glaisher quotients at `ix`, and these are quotients of
-`sn`, `cn`, `dn` at `x` for the parameter `i/t`, whose modulus is `k′`. -/
-private theorem jacobiGlaisherTau_div_dn_ofReal {t : ℝ} (ht : 0 < t) (x : ℝ) :
-    jacobiGlaisherTau .n .d (-1 / (I * t)) x =
-        ((jacobiDn (thetaComplModulus (I * t)).re x)⁻¹ : ℝ) ∧
-      jacobiGlaisherTau .s .d (-1 / (I * t)) x = ((jacobiSn (thetaComplModulus (I * t)).re x /
-        jacobiDn (thetaComplModulus (I * t)).re x : ℝ) : ℂ) ∧
-      jacobiGlaisherTau .c .d (-1 / (I * t)) x = ((jacobiCn (thetaComplModulus (I * t)).re x /
-        jacobiDn (thetaComplModulus (I * t)).re x : ℝ) : ℂ) := by
-  have hn := nevilleTheta_n_I_mul_ofReal_ne_zero (inv_pos.2 ht) x
-  rw [Real.neg_one_div_I_mul, ← Real.thetaModulus_I_mul_inv]
-  push_cast
-  rw [← ofReal_inv, ← (jacobiTau_I_mul_ofReal (inv_pos.2 ht) x).1,
-    ← (jacobiTau_I_mul_ofReal (inv_pos.2 ht) x).2.1,
-    ← (jacobiTau_I_mul_ofReal (inv_pos.2 ht) x).2.2]
-  simp only [jacobiGlaisherTau_def, inv_div, div_div_div_cancel_right₀ hn, and_self]
-
-/-- The function `sn` on the line through `K` and `K + iK′`: `sn(K + ix|it) = 1 / dn(x, k′)` for
-`t > 0` and real `x`, with `K = K(it)` and `k′ = k′(it)`. -/
-private theorem jacobiSnTau_jacobiK_add_I_mul {t : ℝ} (ht : 0 < t) (x : ℝ) :
-    jacobiSnTau (I * t) (jacobiK (I * t) + I * x) =
-      ((jacobiDn (thetaComplModulus (I * t)).re x)⁻¹ : ℝ) := by
-  rw [add_comm, jacobiSnTau_add_jacobiK, (jacobiGlaisherTau_I_mul_other_nine _ _).1,
-    (jacobiGlaisherTau_div_dn_ofReal ht x).1]
-
-/-- The function `cn` on the line through `K` and `K + iK′`:
-`cn(K + ix|it) = -ik′ sn(x, k′) / dn(x, k′)` for real `t` and `x`, with `K = K(it)` and
-`k′ = k′(it)`. For `t ≤ 0` both sides are the junk value `0`. -/
-private theorem jacobiCnTau_jacobiK_add_I_mul (t x : ℝ) :
-    jacobiCnTau (I * t) (jacobiK (I * t) + I * x) =
-      -I * ((thetaComplModulus (I * t)).re * (jacobiSn (thetaComplModulus (I * t)).re x /
-        jacobiDn (thetaComplModulus (I * t)).re x) : ℝ) := by
-  rcases le_or_gt t 0 with ht | ht
-  · simp [jacobiGlaisherTau_def, nevilleTheta_undef (τ := I * t) _ (by simpa using ht),
-      thetaComplModulus_undef (τ := I * t) (by simpa using ht)]
-  rw [add_comm, jacobiCnTau_add_jacobiK, (jacobiGlaisherTau_I_mul_other_nine _ _).2.1,
-    (jacobiGlaisherTau_div_dn_ofReal ht x).2.1, ofReal_mul,
-    Real.ofReal_re_thetaComplModulus_I_mul]
-  ring
-
-/-- The function `dn` on the line through `K` and `K + iK′`:
-`dn(K + ix|it) = k′ cn(x, k′) / dn(x, k′)` for real `t` and `x`, with `K = K(it)` and
-`k′ = k′(it)`. For `t ≤ 0` both sides are the junk value `0`. -/
-private theorem jacobiDnTau_jacobiK_add_I_mul (t x : ℝ) :
-    jacobiDnTau (I * t) (jacobiK (I * t) + I * x) =
-      ((thetaComplModulus (I * t)).re * (jacobiCn (thetaComplModulus (I * t)).re x /
-        jacobiDn (thetaComplModulus (I * t)).re x) : ℝ) := by
-  rcases le_or_gt t 0 with ht | ht
-  · simp [jacobiGlaisherTau_def, nevilleTheta_undef (τ := I * t) _ (by simpa using ht),
-      thetaComplModulus_undef (τ := I * t) (by simpa using ht)]
-  rw [add_comm, jacobiDnTau_add_jacobiK, (jacobiGlaisherTau_I_mul_other_nine _ _).2.2.1,
-    (jacobiGlaisherTau_div_dn_ofReal ht x).2.2, ofReal_mul,
-    Real.ofReal_re_thetaComplModulus_I_mul]
 
 /-! ### The type factor -/
 
@@ -230,7 +102,8 @@ theorem meromorphic_lameTypeFactorTau (τ : ℂ) (s c d : Bool) :
     cases b
     · simpa using Meromorphic.const (1 : ℂ)
     · simpa using meromorphic_jacobiGlaisherTau_of_any p q τ
-  exact ((h .s .n s).mul (h .c .n c)).mul (h .d .n d)
+  rw [funext (lameTypeFactorTau_def τ s c d)]
+  exact ((h .s .n s).fun_mul (h .c .n c)).fun_mul (h .d .n d)
 
 /-- **Lattice translations of the type factor**: `sn^s cn^c dn^d` is multiplied by
 `(-1)^{m(s + c) + n(c + d)}` under `z ↦ z + 2mK + 2niK′`, for all integers `m`, `n`. -/
@@ -253,10 +126,11 @@ variable {R : Type*} [CommSemiring R] [Algebra R ℂ]
 for every polynomial `P` and every `τ`. -/
 theorem meromorphic_lameTypeFactorTau_mul_aeval (τ : ℂ) (s c d : Bool) (P : R[X]) :
     Meromorphic fun z ↦ lameTypeFactorTau τ s c d z * aeval (jacobiSnTau τ z ^ 2) P := by
-  refine (meromorphic_lameTypeFactorTau τ s c d).mul ?_
-  simp only [aeval_eq_sum_range, Algebra.smul_def]
-  exact Meromorphic.fun_sum fun i _ ↦ (Meromorphic.const _).mul
-    (meromorphic_jacobiGlaisherTau_of_any .s .n τ).fun_pow.fun_pow
+  refine (meromorphic_lameTypeFactorTau τ s c d).fun_mul ?_
+  intro z
+  simpa only [Polynomial.eval_map_algebraMap] using
+    ((meromorphic_jacobiGlaisherTau_of_any .s .n τ z).fun_pow 2).polynomial_eval
+      (P.map (algebraMap R ℂ))
 
 /-- **Lattice translations of a Lamé polynomial**: for every polynomial `P`, the function
 `sn^s cn^c dn^d P(sn²)` is multiplied by `(-1)^{m(s + c) + n(c + d)}` under
@@ -284,16 +158,18 @@ theorem periodic_lameTypeFactorTau_mul_aeval (τ : ℂ) (s c d : Bool) (P : R[X]
     have he : (-1 : ℂ) ^ ((if s = c then 1 else 2 : ℤ) * (s.toNat + c.toNat) +
         0 * (c.toNat + d.toNat)) = 1 := by
       cases s <;> cases c <;> simp [zpow_ofNat]
-    rw [he, one_mul] at h1
-    convert h1 using 4
-    split_ifs <;> push_cast <;> ring
+    have hshift : 2 * ((if s = c then 1 else 2 : ℤ) : ℂ) * jacobiK τ + 2 * (0 : ℤ) * τ * jacobiK τ =
+        (if s = c then 2 else 4) * jacobiK τ := by
+      split_ifs <;> push_cast <;> ring
+    rwa [he, one_mul, hshift] at h1
   · have h1 := h 0 (if c = d then 1 else 2) z
     have he : (-1 : ℂ) ^ (0 * (s.toNat + c.toNat) +
         (if c = d then 1 else 2 : ℤ) * (c.toNat + d.toNat)) = 1 := by
       cases c <;> cases d <;> simp [zpow_ofNat]
-    rw [he, one_mul] at h1
-    convert h1 using 4
-    split_ifs <;> push_cast <;> ring
+    have hshift : 2 * (0 : ℤ) * jacobiK τ + 2 * ((if c = d then 1 else 2 : ℤ) : ℂ) * τ * jacobiK τ =
+        (if c = d then 2 else 4) * τ * jacobiK τ := by
+      split_ifs <;> push_cast <;> ring
+    rwa [he, one_mul, hshift] at h1
 
 end
 
@@ -303,10 +179,9 @@ end
 factor of a real variable with modulus `k = k(it)`. -/
 theorem lameTypeFactorTau_ofReal {t : ℝ} (ht : 0 < t) (s c d : Bool) (x : ℝ) :
     lameTypeFactorTau (I * t) s c d x = lameTypeFactor (thetaModulus (I * t)).re s c d x := by
-  obtain ⟨hs, hc, hd⟩ := jacobiTau_I_mul_ofReal ht x
-  rw [lameTypeFactorTau_def, lameTypeFactor_def, hs, hc, hd]
-  push_cast [apply_ite Complex.ofReal]
-  rfl
+  simp only [lameTypeFactorTau_def, lameTypeFactor_def, jacobiSnTau_I_mul_ofReal,
+    jacobiCnTau_I_mul_ofReal, jacobiDnTau_I_mul_ofReal, ite_eq_left ht, ofReal_mul,
+    apply_ite Complex.ofReal, ofReal_one]
 
 /-- **Extension from the real axis**: for `t > 0` and a real polynomial `P`, the function
 `sn^s cn^c dn^d P(sn²)` with parameter `it` takes on the real axis the values of the function of a
@@ -315,27 +190,23 @@ theorem lameTypeFactorTau_mul_aeval_ofReal {t : ℝ} (ht : 0 < t) (s c d : Bool)
     lameTypeFactorTau (I * t) s c d x * aeval (jacobiSnTau (I * t) x ^ 2) P =
       ((lameTypeFactor (thetaModulus (I * t)).re s c d x *
         P.eval (jacobiSn (thetaModulus (I * t)).re x ^ 2) : ℝ) : ℂ) := by
-  rw [lameTypeFactorTau_ofReal ht, (jacobiTau_I_mul_ofReal ht x).1, ← ofReal_pow,
+  rw [lameTypeFactorTau_ofReal ht, jacobiSnTau_I_mul_ofReal, ite_eq_left ht, ← ofReal_pow,
     ← RCLike.ofReal_eq_complex_ofReal, aeval_ofReal, RCLike.ofReal_eq_complex_ofReal, ofReal_mul]
 
 /-- **Lamé polynomials extend to doubly periodic meromorphic functions** (DLMF Table 29.12.1). For
 `k ≠ 0`, `k² < 1` and a real polynomial `P`, there is a meromorphic function on `ℂ` that equals
 `sn^s cn^c dn^d P(sn²)` on the real axis and has the period `2K` if `s = c` and `4K` otherwise, and
 the period `2iK′` if `c = d` and `4iK′` otherwise. Here `K = K(k)` and `iK′ = iK(√(1 - k²))` are
-linearly independent over `ℝ`. -/
+linearly independent over `ℝ` by `linearIndependent_legendreK_I_mul_legendreK_sqrt`, and hence
+so are the two displayed periods. -/
 theorem exists_meromorphic_periodic_eq_lameTypeFactor_mul_eval {k : ℝ} (hk₀ : k ≠ 0)
     (hk : k ^ 2 < 1) (s c d : Bool) (P : ℝ[X]) :
-    LinearIndependent ℝ ![(legendreK k : ℂ), I * legendreK √(1 - k ^ 2)] ∧
-      ∃ F : ℂ → ℂ, Meromorphic F ∧
-        (∀ x : ℝ, F x = ((lameTypeFactor k s c d x * P.eval (jacobiSn k x ^ 2) : ℝ) : ℂ)) ∧
-        Function.Periodic F ((if s = c then 2 else 4) * legendreK k) ∧
-        Function.Periodic F ((if c = d then 2 else 4) * (I * legendreK √(1 - k ^ 2))) := by
-  have hKpos := Real.legendreK_pos hk
-  have hK'pos := Real.legendreK_pos (Real.sq_sqrt_one_sub_sq_lt_one hk₀)
-  refine ⟨LinearIndependent.pair_iff.2 fun a b hab ↦ ?_, ?_⟩
-  · have hre := congrArg re hab
-    have him := congrArg im hab
-    simpa [hKpos.ne', hK'pos.ne'] using And.intro hre him
+    ∃ F : ℂ → ℂ, Meromorphic F ∧
+      (∀ x : ℝ, F x = ((lameTypeFactor k s c d x * P.eval (jacobiSn k x ^ 2) : ℝ) : ℂ)) ∧
+      Function.Periodic F ((if s = c then 2 else 4) * legendreK k) ∧
+      Function.Periodic F ((if c = d then 2 else 4) * (I * legendreK √(1 - k ^ 2))) ∧
+      LinearIndependent ℝ ![(if s = c then 2 else 4) * (legendreK k : ℂ),
+        (if c = d then 2 else 4) * (I * legendreK √(1 - k ^ 2))] := by
   -- all functions are even in the modulus, so `|k| = k(it)` for some `t > 0`
   have hF (x : ℝ) : lameTypeFactor |k| s c d x * P.eval (jacobiSn |k| x ^ 2) =
       lameTypeFactor k s c d x * P.eval (jacobiSn k x ^ 2) := by
@@ -346,7 +217,7 @@ theorem exists_meromorphic_periodic_eq_lameTypeFactor_mul_eval {k : ℝ} (hk₀ 
     ((sq_lt_one_iff_abs_lt_one k).1 hk)
   have hre : (thetaModulus (I * t)).re = |k| := by rw [hkt, ofReal_re]
   have hK : jacobiK (I * t) = legendreK k := by
-    rw [jacobiK_I_mul_eq_legendreK ht, hre, Real.legendreK_abs]
+    rw [jacobiK_I_mul_eq_ite, ite_eq_left ht, hre, Real.legendreK_abs]
   have hK' : I * legendreK √(1 - k ^ 2) = I * t * jacobiK (I * t) := by
     have h := (legendreK_thetaModulus ht).2
     rw [thetaComplModulus_I_mul_re_eq_sqrt ht, hre, sq_abs, Real.legendreK_abs] at h
@@ -354,12 +225,17 @@ theorem exists_meromorphic_periodic_eq_lameTypeFactor_mul_eval {k : ℝ} (hk₀ 
     push_cast
     ring
   have hper := periodic_lameTypeFactorTau_mul_aeval (I * t) s c d P
-  refine ⟨_, meromorphic_lameTypeFactorTau_mul_aeval (I * t) s c d P, fun x ↦ ?_, ?_, ?_⟩
+  refine ⟨_, meromorphic_lameTypeFactorTau_mul_aeval (I * t) s c d P, fun x ↦ ?_, ?_, ?_, ?_⟩
   · rw [lameTypeFactorTau_mul_aeval_ofReal ht, hre, hF]
   · rw [← hK]
     exact hper.1
   · rw [hK', ← mul_assoc]
     exact hper.2
+  · have hu (a b : Bool) : IsUnit (if a = b then 2 else 4 : ℝ) := by
+      split <;> norm_num
+    simpa [Complex.real_smul] using
+      (LinearIndependent.pair_smul_smul_iff (hu s c) (hu c d)).2
+        (linearIndependent_legendreK_I_mul_legendreK_sqrt hk₀ hk)
 
 /-! ### The segment from `K` to `K + iK′` -/
 
@@ -372,7 +248,8 @@ theorem lameTypeFactorTau_jacobiK_add_I_mul_ne_zero {t : ℝ} (ht : 0 < t) (s c 
     rw [← Real.ofReal_re_thetaComplModulus_I_mul, ofReal_ne_zero]
     exact (thetaComplModulus_I_mul_re_pos ht).ne'
   have hk : (thetaComplModulus (I * t)).re ^ 2 < 1 :=
-    thetaComplModulus_I_mul_re_sq_lt_one ht
+    pow_lt_one₀ (thetaComplModulus_I_mul_re_pos ht).le
+      (Real.thetaComplModulus_I_mul_re_lt_one t) two_ne_zero
   have hsn := Real.jacobiSn_pos hk ⟨hx.1, by linarith [hx.1, hx.2]⟩
   have hcn := Real.jacobiCn_pos hk ⟨by linarith [hx.1, hx.2], hx.2⟩
   have hdn := Real.jacobiDn_pos hk x
@@ -414,7 +291,8 @@ theorem lamePolynomial_zeros_segment {t : ℝ} (ht : 0 < t) {n : ℕ} {h : ℝ} 
             P.eval (jacobiSn (thetaModulus (I * t)).re z ^ 2) = 0}.ncard = P.natDegree := by
   have hk'₀ := thetaComplModulus_I_mul_re_pos ht
   have hk' : (thetaComplModulus (I * t)).re ^ 2 < 1 :=
-    thetaComplModulus_I_mul_re_sq_lt_one ht
+    pow_lt_one₀ hk'₀.le
+      (Real.thetaComplModulus_I_mul_re_lt_one t) two_ne_zero
   have hkk : 1 - (thetaComplModulus (I * t)).re ^ 2 = (thetaModulus (I * t)).re ^ 2 := by
     linarith [thetaModulus_I_mul_re_sq_add_thetaComplModulus_I_mul_re_sq ht]
   obtain ⟨hnd, hcard, hmem, hlt, -⟩ := lamePolynomial_zeros
@@ -427,22 +305,25 @@ theorem lamePolynomial_zeros_segment {t : ℝ} (ht : 0 < t) {n : ℕ} {h : ℝ} 
         lameTypeFactorTau (I * t) s c d (jacobiK (I * t) + I * x) *
           aeval (jacobiSnTau (I * t) (jacobiK (I * t) + I * x) ^ 2) P = 0}
       {ξ ∈ Ioi 1 | P.eval ξ = 0} := by
-    refine ⟨fun x hx ↦ ⟨(hbij.mapsTo hx.1).1, ?_⟩, hbij.injOn.mono fun x hx ↦ hx.1, ?_⟩
-    · exact (lameTypeFactorTau_mul_aeval_jacobiK_add_I_mul_eq_zero_iff ht s c d P hx.1).1 hx.2
-    · rintro ξ ⟨hξ, hξ0⟩
-      have hξ' : ξ ∈ Ioo 1 ((thetaModulus (I * t)).re ^ 2)⁻¹ :=
-        (hmem ξ (hroot.2 hξ0)).resolve_left fun h1 ↦ lt_asymm h1.2 hξ
-      obtain ⟨x, hx, rfl⟩ := hbij.surjOn hξ'
-      exact ⟨x, ⟨hx, (lameTypeFactorTau_mul_aeval_jacobiK_add_I_mul_eq_zero_iff ht s c d P hx).2
-        hξ0⟩, rfl⟩
+    have hsub : {ξ ∈ Ioi 1 | P.eval ξ = 0} ⊆ Ioo 1 ((thetaModulus (I * t)).re ^ 2)⁻¹ :=
+      fun ξ hξ ↦ (hmem ξ (hroot.2 hξ.2)).resolve_left fun h1 ↦ lt_asymm h1.2 hξ.1
+    refine Eq.mp (congrArg (fun S ↦ BijOn _ S _) ?_) (hbij.subset_right hsub)
+    ext x
+    simp only [mem_inter_iff, mem_preimage, mem_ofPred_eq, mem_Ioi, and_congr_right_iff]
+    intro hx
+    rw [and_iff_right (hbij.mapsTo hx).1,
+      lameTypeFactorTau_mul_aeval_jacobiK_add_I_mul_eq_zero_iff ht s c d P hx]
   refine ⟨hB, ?_⟩
   have hset : {ξ ∈ Ioi 1 | P.eval ξ = 0} = ((P.roots.filter (¬ · < 1)).toFinset : Set ℝ) := by
     ext ξ
     simp only [mem_ofPred_eq, mem_Ioi, Multiset.coe_toFinset, Multiset.mem_filter, hroot, not_lt]
     refine ⟨fun hξ ↦ ⟨hξ.2, hξ.1.le⟩, fun hξ ↦ ⟨?_, hξ.1⟩⟩
     exact (hmem ξ (hroot.2 hξ.1)).elim (fun h1 ↦ absurd h1.2 hξ.2.not_gt) fun h1 ↦ h1.1
-  rw [← hB.injOn.ncard_image, hB.image_eq, hset, ncard_coe_finset,
-    Multiset.toFinset_card_of_nodup (hnd.filter _), ← hlt, add_comm, ← Multiset.card_add,
-    Multiset.filter_add_not, hcard]
+  rw [hB.ncard_eq, ← hlt]
+  calc
+    _ = (P.roots.filter (¬ · < 1)).card + (P.roots.filter (· < 1)).card := by
+      rw [hset, ncard_coe_finset, Multiset.toFinset_card_of_nodup (hnd.filter _)]
+    _ = P.roots.card := by rw [add_comm, ← Multiset.card_add, Multiset.filter_add_not]
+    _ = P.natDegree := hcard
 
 end TauCeti

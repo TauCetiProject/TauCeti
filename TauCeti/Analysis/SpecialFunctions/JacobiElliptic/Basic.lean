@@ -465,11 +465,8 @@ theorem bijOn_inv_jacobiDn_sq {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) :
   have h0 : (jacobiDn k 0 ^ 2)⁻¹ = 1 := by simp
   have h1 : (jacobiDn k (legendreK k) ^ 2)⁻¹ = (1 - k ^ 2)⁻¹ := by
     rw [jacobiDn_legendreK hk, sq_sqrt (sub_pos.2 hk).le]
-  refine ⟨fun x hx ↦ ?_, hmono.injOn.mono Ioo_subset_Icc_self, ?_⟩
-  · rw [← h1]
-    nth_rewrite 1 [← h0]
-    exact ⟨hmono (left_mem_Icc.2 hK) (Ioo_subset_Icc_self hx) hx.1,
-      hmono (Ioo_subset_Icc_self hx) (right_mem_Icc.2 hK) hx.2⟩
+  refine ⟨?_, hmono.injOn.mono Ioo_subset_Icc_self, ?_⟩
+  · simpa only [h0, h1] using hmono.mapsTo_Ioo
   · have hc : ContinuousOn (fun x ↦ (jacobiDn k x ^ 2)⁻¹) (Icc 0 (legendreK k)) :=
       (((continuous_jacobiDn k).pow 2).inv₀
         fun x ↦ (pow_pos (jacobiDn_pos hk x) 2).ne').continuousOn
