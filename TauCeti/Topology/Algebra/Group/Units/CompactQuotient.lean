@@ -77,8 +77,9 @@ theorem isClosedEmbedding_zpow (ht : IsTopologicallyNilpotent (t : D)) :
 /-- Let `t` be a unit of a nontrivial `T₁` monoid with zero with continuous multiplication, such
 that `t ^ n → 0`. Then the powers of `t` form a discrete subgroup of the group of units. -/
 theorem discreteTopology_zpowers (ht : IsTopologicallyNilpotent (t : D)) :
-    DiscreteTopology (Subgroup.zpowers t) :=
-  (isClosedEmbedding_zpow ht).isEmbedding.toHomeomorph.symm.isEmbedding.discreteTopology
+    DiscreteTopology (Subgroup.zpowers t) := by
+  have h := (isClosedEmbedding_zpow ht).isEmbedding.toHomeomorph.symm.isEmbedding.discreteTopology
+  rwa [← Subgroup.coe_zpowers] at h
 
 end MonoidWithZero
 

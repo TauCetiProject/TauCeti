@@ -14,6 +14,7 @@ import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Degree
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.LocalField
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.LocalField.EllipticCentralizer
 import TauCeti.NumberTheory.LocalField.GeneralLinear
@@ -99,13 +100,6 @@ section General
 
 variable {c₁ c₂ c₃ : K} [TopologicalSpace ℍ[K,c₁,c₂,c₃]] [IsModuleTopology K ℍ[K,c₁,c₂,c₃]]
 
-/-- The powers of a uniformizer of `K` form a discrete subgroup of `Dˣ`. -/
-private theorem discreteTopology_zpowers_uniformizer {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) :
-    DiscreteTopology
-      (Subgroup.zpowers (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom ϖ)) :=
-  Units.discreteTopology_zpowers (hϖ.isTopologicallyNilpotent.map
-    (φ := algebraMap K ℍ[K,c₁,c₂,c₃]) (continuous_algebraMap K _))
-
 variable [Algebra.IsCentral K ℍ[K,c₁,c₂,c₃]] [MeasurableSpace ℍ[K,c₁,c₂,c₃]ˣ]
   [BorelSpace ℍ[K,c₁,c₂,c₃]ˣ] [MeasurableSpace (GL (Fin 2) K)] [BorelSpace (GL (Fin 2) K)]
 
@@ -139,7 +133,7 @@ private theorem integral_eulerPoincareFunction_smul_integral {u : ℍ[K,c₁,c�
   have : ν.IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
   have : (ν.map e).IsHaarMeasure := e.isHaarMeasure_map _
   have := isFiniteMeasure_cutoffMeasure_centralizer hg hϖ (ν.map e)
-  have := discreteTopology_zpowers_uniformizer (c₁ := c₁) (c₂ := c₂) (c₃ := c₃) hϖ
+  have := Units.discreteTopology_zpowers_map_algebraMap ℍ[K,c₁,c₂,c₃] hϖ.isTopologicallyNilpotent
   have := discreteTopology_zpowers_scalar (Fin 2) hϖ
   have := Subgroup.discreteTopology_subgroupOf (Subgroup.zpowers (scalar (Fin 2) ϖ))
     (Subgroup.centralizer {g})
@@ -191,8 +185,8 @@ theorem hasMatchingOrbitalIntegrals_const_eulerPoincareFunction (a : E) :
   by_cases hE : CompleteSpace E
   · rw [integral_const, measureReal_def, orbitalMeasure_apply _ _ _ .univ, preimage_univ,
       ← measureReal_def, smul_smul] at key
-    rw [integral_smul_const, integral_const_mul, neg_mul, neg_smul, div_mul_eq_mul_div,
-      mul_comm, div_eq_inv_mul, mul_smul, key, inv_smul_smul₀ hS]
+    rw [integral_smul_const, integral_const_mul, ← inv_smul_smul₀ hS (∫ _, a ∂_), ← key]
+    module
   · simp [integral_of_not_completeSpace hE]
 
 /-- **Existence of matching functions.** Let `D` be a central quaternion division algebra over a
@@ -234,7 +228,8 @@ theorem exists_hasMatchingOrbitalIntegrals_of_adj (𝕜 : Type*) [RCLike 𝕜] [
     Subgroup.zpowers_le.2 (Subgroup.range_unitsMap_algebraMap_le_center K _ ⟨ϖ, rfl⟩)
   have : CompactSpace (ℍ[K,c₁,c₂,c₃]ˣ ⧸ Subgroup.zpowers z₀) :=
     IsModuleTopology.compactSpace_units_quotient_zpowers K _ hϖ.isTopologicallyNilpotent
-  have : DiscreteTopology (Subgroup.zpowers z₀) := discreteTopology_zpowers_uniformizer hϖ
+  have : DiscreteTopology (Subgroup.zpowers z₀) :=
+    Units.discreteTopology_zpowers_map_algebraMap _ hϖ.isTopologicallyNilpotent
   have : IsClosed (Subgroup.zpowers z₀ : Set ℍ[K,c₁,c₂,c₃]ˣ) :=
     Subgroup.isClosed_of_discreteTopology
   have : HasOrbitCutoff (count : Measure (Subgroup.zpowers z₀)) ℍ[K,c₁,c₂,c₃]ˣ :=
@@ -259,14 +254,16 @@ theorem exists_hasMatchingOrbitalIntegrals_of_adj (𝕜 : Type*) [RCLike 𝕜] [
       inv_mul_cancel₀ hS0, neg_smul, one_smul]
   · -- integrate over the trivial subgroup, for the Dirac measure
     have hz : IsMatching (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom z : ℍ[K,c₁,c₂,c₃])
-        (scalar (Fin 2) z).val := isMatching_coe_scalar (z : K)
+        (scalar (Fin 2) z).val := by
+      simpa using isMatching_coe_scalar (z : K)
     have h6 := h3 _ _ hz (dirac 1) (count : Measure (⊥ : Subgroup (GL (Fin 2) K))) bot_le
     simp only [orbitalMeasure_count_bot, integral_dirac, inv_one, one_mul, mul_one,
       map_dirac' (by fun_prop : Measurable fun x ↦ x⁻¹ * scalar (Fin 2) z * x)] at h6
     rw [Pi.smul_apply, h6, orbitalMeasure_of_mem_center _ _ _
       (Subgroup.range_unitsMap_algebraMap_le_center K _ ⟨z, rfl⟩), integral_smul_measure,
-      integral_dirac, ← RCLike.real_smul_eq_coe_smul, smul_smul, smul_smul, ← measureReal_def]
-    exact congrArg (· • _) (neg_inv_mul_eulerPoincareFunction_scalar μ' hϖ hvw z _)
+      integral_dirac, ← RCLike.real_smul_eq_coe_smul, ← measureReal_def,
+      ← neg_inv_mul_eulerPoincareFunction_scalar μ' hϖ hvw z]
+    module
   · simp only [Pi.smul_apply, integral_smul]
     rw [h4 g κ ν hH (by rw [integral_ofReal, h, RCLike.ofReal_zero]), smul_zero]
   · rw [Pi.smul_apply, Pi.smul_apply, h5 z 1 c (fun g ↦ by simp [ζ]) hc g, one_mul, smul_comm]
@@ -303,10 +300,7 @@ theorem exists_hasMatchingOrbitalIntegrals (𝕜 : Type*) [RCLike 𝕜] [NormedS
   obtain ⟨φ, hφ, hsupp, hmatch, -, -, hsmul⟩ := exists_hasMatchingOrbitalIntegrals_of_adj μ μ' hϖ
     hvw 𝕜 (fun g hg ↦ exists_isMatching_of_isNonarchimedeanLocalField a b hg) hf
   obtain ⟨C, hC, hsub⟩ := exists_isCompact_support_eulerPoincareFunction_subset hϖ v w
-  have hcen : scalar (Fin 2) ϖ ∈ Subgroup.center (GL (Fin 2) K) := by
-    rw [GeneralLinearGroup.center_eq_range_scalar]
-    exact ⟨ϖ, rfl⟩
   exact ⟨φ, hφ, ⟨C, hC, (hsupp.trans hsub).trans
-    (Set.mul_subset_mul_right (Subgroup.zpowers_le.2 hcen))⟩, hmatch, hsmul⟩
+    (Set.mul_subset_mul_right (Subgroup.zpowers_le.2 (scalar_mem_center ϖ)))⟩, hmatch, hsmul⟩
 
 end TauCeti.QuaternionAlgebra

@@ -52,7 +52,7 @@ to vanish, which is a separate condition on `φ`.
   `TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals.const_smul`: compatibility with sums of
   functions with convergent orbital integrals and with scalar multiples.
 * `TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals.twist`: compatibility with twists.
-* `TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals.of_forall_measure`: it is enough to check
+* `TauCeti.QuaternionAlgebra.HasMatchingOrbitalIntegrals.of_isHaarMeasure`: it is enough to check
   the identity for one Haar measure on each centralizer.
 * `TauCeti.QuaternionAlgebra.cutoffMeasure_zpowers_subgroupOf_centralizer_map_univ`: the
   centralizers of matching elliptic elements have the same volume modulo the powers of a scalar.
@@ -163,7 +163,7 @@ theorem twist {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMul
 /-- **One Haar measure on each centralizer suffices.** Scaling the measure on the centralizer of `u`
 scales the orbital integrals at `u` and at a matching element `g` by the same factor, so it is
 enough to compare them for one Haar measure `ν u` on the centralizer of each `u`. -/
-theorem of_forall_measure [LocallyCompactSpace F] [SFinite μ] [μ.IsMulLeftInvariant] [SFinite μ']
+theorem of_isHaarMeasure [LocallyCompactSpace F] [SFinite μ] [μ.IsMulLeftInvariant] [SFinite μ']
     [μ'.IsMulLeftInvariant] (ν : ∀ u : ℍ[F,c₁,c₂,c₃]ˣ, Measure (Subgroup.centralizer {u}))
     [∀ u, (ν u).IsHaarMeasure]
     (H : ∀ (u : ℍ[F,c₁,c₂,c₃]ˣ) (g : GL (Fin 2) F) (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) g.val)
@@ -184,8 +184,10 @@ theorem of_forall_measure [LocallyCompactSpace F] [SFinite μ] [μ.IsMulLeftInva
   have : ((ν u).map e).IsMulRightInvariant := by open scoped IsMulCommutative in infer_instance
   have he : Measurable (h.centralizerContinuousMulEquiv hg) := e.continuous.measurable
   have hc := (haarScalarFactor_pos_of_isHaarMeasure ν' (ν u)).ne'
-  let c : ℝ≥0∞ˣ := (ENNReal.isUnit_iff.2 ⟨ENNReal.coe_ne_zero.2 hc, ENNReal.coe_ne_top⟩).unit
-  have hν : ν' = (c : ℝ≥0∞) • ν u := isMulLeftInvariant_eq_smul ν' (ν u)
+  obtain ⟨c, hc'⟩ := ENNReal.isUnit_iff.2 ⟨ENNReal.coe_ne_zero.2 hc, ENNReal.coe_ne_top⟩
+  have hν : ν' = (c : ℝ≥0∞) • ν u := by
+    rw [hc', ← ENNReal.smul_def]
+    exact isMulLeftInvariant_eq_smul ν' (ν u)
   rw [hν, Measure.map_smul _ he.aemeasurable,
     orbitalMeasure_smul_subgroup_of_isClosed, orbitalMeasure_smul_subgroup_of_isClosed,
     integral_smul_measure, integral_smul_measure, H u g h hg, smul_neg]

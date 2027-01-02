@@ -42,6 +42,7 @@ import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.SimpleRing.Congr
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -98,6 +99,9 @@ is simple, and `finrank K (End_R A) * finrank K R = (finrank K A)²`. Since
 * `Algebra.adjoin_singleton_eq_centralizer`, `AdjoinRoot.equivCentralizer`: in a central algebra of
   dimension four, the centralizer of a root `x` of an irreducible quadratic polynomial `p` is the
   field `F[x]`, a copy of `F[X]/(p)`.
+* `TauCeti.isMulCommutative_centralizer_of_aeval_eq_zero`: in an algebra of dimension less than
+  `3 n`, a unit which is a root of an irreducible polynomial of degree `n` has a commutative
+  centralizer in the group of units.
 * `TauCeti.tensorCentralizerAlgEquiv`: **the tensor decomposition** `B ⊗[K] C_A(B) ≃ₐ[K] A`, by
   multiplication.
 * `TauCeti.centralizer_isCentral`: **the centralizer of a central simple subalgebra of a central
@@ -417,6 +421,58 @@ theorem _root_.AlgHom.range_eq_centralizer_iff_finrank_mul_finrank_eq (L : Type*
       exact Nat.eq_of_mul_eq_mul_left finrank_pos (h.trans hC.symm)
 
 end Subfield
+
+section Commutative
+
+open Polynomial
+
+/-- If a unit `u` of an algebra `A` over a field `F` is a root of an irreducible polynomial of
+degree `n`, and the dimension of `A` is less than `3 n`, then the centralizer of `u` in the group of
+units is commutative. For instance, `A` may have dimension four and `n` may be two. -/
+theorem isMulCommutative_centralizer_of_aeval_eq_zero {F A : Type*} [Field F] [Ring A]
+    [Algebra F A] [FiniteDimensional F A] {p : F[X]} (hp : Irreducible p)
+    (hA : finrank F A < 3 * p.natDegree) {u : Aˣ} (hu : aeval (u : A) p = 0) :
+    IsMulCommutative (Subgroup.centralizer {u}) := by
+  have := Fact.mk hp
+  -- `A` is a vector space of dimension at most two over `L = F[X]/(p)`, through `q ↦ q(u)`
+  let f : AdjoinRoot p →ₐ[F] A := (AdjoinRoot.algHomEquiv A p).symm ⟨u, hu⟩
+  have hf : f.range = Algebra.adjoin F {(u : A)} := AdjoinRoot.range_algHomEquiv_symm _
+  let : Module (AdjoinRoot p) A := .compHom A f.toRingHom
+  have hsmul (a : AdjoinRoot p) (x : A) : a • x = f a * x := rfl
+  have : IsScalarTower F (AdjoinRoot p) A := f.isScalarTower_compHom
+  have : Module.Finite (AdjoinRoot p) A := .of_restrictScalars_finite F _ _
+  have hdim : finrank (AdjoinRoot p) A < 3 := by
+    rw [← finrank_mul_finrank F (AdjoinRoot p) A, (AdjoinRoot.powerBasis hp.ne_zero).finrank,
+      AdjoinRoot.powerBasis_dim, mul_comm] at hA
+    exact lt_of_mul_lt_mul_right hA (Nat.zero_le _)
+  have hcomm (a : AdjoinRoot p) (w : Subgroup.centralizer {u}) : Commute ((w : Aˣ) : A) (f a) :=
+    Algebra.commute_of_mem_adjoin_singleton_of_commute (hf.le ⟨a, rfl⟩)
+      (mem_centralizer_singleton_iff_commute_val.1 w.property).symm
+  have hcancel {a : AdjoinRoot p} (ha : a ≠ 0) (w : Subgroup.centralizer {u}) {x : A}
+      (h : Commute ((w : Aˣ) : A) (f a * x)) : Commute ((w : Aˣ) : A) x := by
+    simpa [← mul_assoc, ← map_mul, inv_mul_cancel₀ ha] using (hcomm a⁻¹ w).mul_right h
+  refine ⟨⟨fun y z ↦ Subtype.ext (Units.ext ?_)⟩⟩
+  -- so `1`, `y` and `z` are linearly dependent over `L`, whose image commutes with `y` and `z`
+  have hdep : ¬ LinearIndependent (AdjoinRoot p) ![1, ((y : Aˣ) : A), ((z : Aˣ) : A)] := fun h ↦
+    hdim.not_ge (by simpa using h.fintype_card_le_finrank)
+  obtain ⟨g, hg, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hdep
+  simp only [Fin.sum_univ_three, Matrix.cons_val, hsmul, mul_one] at hg
+  by_cases h2 : g 2 = 0
+  · refine (Commute.symm ?_ : Commute ((y : Aˣ) : A) ((z : Aˣ) : A))
+    by_cases h1 : g 1 = 0
+    · have h0 : g 0 ≠ 0 := fun h0 ↦ hi (by fin_cases i <;> assumption)
+      refine hcancel h0 z ?_
+      simp only [h1, h2, map_zero, zero_mul, add_zero] at hg
+      simp [hg]
+    · refine hcancel h1 z ?_
+      rw [h2, map_zero, zero_mul, add_zero] at hg
+      rw [eq_neg_of_add_eq_zero_right hg]
+      exact (hcomm _ z).neg_right
+  · refine (hcancel h2 y ?_ : Commute ((y : Aˣ) : A) ((z : Aˣ) : A))
+    rw [eq_neg_of_add_eq_zero_right hg]
+    exact ((hcomm _ y).add_right ((hcomm _ y).mul_right (.refl _))).neg_right
+
+end Commutative
 
 section Quadratic
 
