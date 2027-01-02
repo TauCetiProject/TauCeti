@@ -59,6 +59,9 @@ points of the total space at which the uniformizer vanishes.
   ring, and at a maximal point of the zero locus the maximal ideal is a minimal prime over the germ;
 * `TauCeti.AlgebraicGeometry.Scheme.genericPoint_notMem_zeroLocus`: a nonzero global function on
   an integral scheme does not vanish at the generic point;
+* `TauCeti.AlgebraicGeometry.Scheme.height_lt_height_genericPoint_of_notMem_basicOpen`: on an
+  integral scheme, a zero of finite height of a nonzero global function has smaller height than the
+  generic point;
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_le_one_of_maximal_mem_zeroLocus`: on a locally
   Noetherian scheme, a maximal point of the zero locus of a global function has coheight at most
   one;
@@ -190,6 +193,17 @@ theorem genericPoint_notMem_zeroLocus {a : Γ(X, ⊤)} (ha : a ≠ 0) :
     genericPoint X ∉ X.zeroLocus {a} := by
   rw [Scheme.zeroLocus_singleton, Set.mem_compl_iff, SetLike.mem_coe, not_not]
   exact genericPoint_mem_basicOpen ha
+
+/-- On an integral scheme, the zeros of a nonzero function have smaller dimension than the scheme,
+if their dimension is finite. This applies to all zeros if the scheme is locally of finite type over
+a field, by `TauCeti.AlgebraicGeometry.height_ne_top`. -/
+theorem height_lt_height_genericPoint_of_notMem_basicOpen {f : Γ(X, ⊤)} (hf : f ≠ 0) {x : X}
+    (hx : x ∉ X.basicOpen f) (hfin : height x < ⊤) :
+    height x < height (genericPoint X) := by
+  refine height_strictMono (lt_of_le_not_ge ?_ fun h ↦ hx ?_) hfin
+  · exact Scheme.le_iff_specializes.mpr (genericPoint_specializes x)
+  · exact (Scheme.le_iff_specializes.mp h).mem_open (X.basicOpen f).isOpen
+      (Scheme.genericPoint_mem_basicOpen hf)
 
 end Integral
 
