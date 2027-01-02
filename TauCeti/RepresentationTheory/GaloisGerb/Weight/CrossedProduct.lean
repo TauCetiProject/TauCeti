@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.GroupExtension.Restriction
 public import TauCeti.RepresentationTheory.GaloisGerb.Weight.Stabilizer
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
+import TauCeti.RepresentationTheory.GaloisGerb.Weight.Transport
 
 /-!
 # Weight spaces as modules over a crossed product
@@ -49,26 +50,6 @@ namespace GroupExtension.GerbRep
 
 universe f k x e v
 
-section Evaluation
-
-variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
-    [CommSemiring F] [CommSemiring K] [Algebra F K] [AddCommGroup X] [Group E]
-    {S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)}
-    {rho : Representation ℤ (K ≃ₐ[F] K) X}
-    (hact : ∀ e d, S.conjAct e d = rho.diagonalizablePointsAction (S.rightHom e) d)
-    (i : X)
-
-include hact in
-/-- Above the stabilizer of `i`, evaluation at `i` intertwines conjugation on the band with the
-Galois action on the coefficients. -/
-theorem conjAct_apply_ofAdd_of_mem_stabilizer {a : E} (ha : S.rightHom a ∈ rho.stabilizer i)
-    (d : Multiplicative X →* Kˣ) :
-    (S.conjAct a d (.ofAdd i) : K) = S.rightHom a (d (.ofAdd i) : K) := by
-  rw [hact, Representation.coe_diagonalizablePointsAction_apply, toAdd_ofAdd,
-    Representation.mem_stabilizer.mp (inv_mem ha)]
-
-end Evaluation
-
 variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
     [Field F] [Field K] [Algebra F K] [AddCommGroup X] [Group E]
     {S : GroupExtension (Multiplicative X →* Kˣ) E (K ≃ₐ[F] K)}
@@ -87,8 +68,10 @@ noncomputable def weightCrossedSystem :
         (S.restrict (rho.stabilizer i)).rightHom)
     (MonoidHom.eval (.ofAdd i))
     (fun a d ↦ by
-      simpa [Subgroup.smul_def] using
-        conjAct_apply_ofAdd_of_mem_stabilizer hact i a.property d)
+      have ha : S.rightHom (a : E) ∈ rho.stabilizer i := a.property
+      have h := conjAct_apply_ofAdd rho hact (a : E) d i
+      rw [Representation.mem_stabilizer.mp ha] at h
+      simpa [Subgroup.smul_def] using h)
     (fun d c ↦ by simp [mul_comm])
 
 /-- The automorphism at `g` is the Galois action of `g`. -/
