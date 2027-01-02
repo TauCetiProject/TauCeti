@@ -106,22 +106,16 @@ theorem restrict {G' : Type*} [Group G'] [TopologicalSpace G'] (h : π.IsOfModer
 /-- **A strongly continuous representation of moderate growth is jointly continuous.** -/
 theorem continuous_apply_prod [PolynormableSpace 𝕜 V] (h : π.IsOfModerateGrowth H)
     (hπ : ∀ v, Continuous fun g ↦ π g v) : Continuous fun p : G × V ↦ π p.1 p.2 := by
-  refine continuous_iff_continuousAt.2 fun ⟨g₀, v₀⟩ ↦ ?_
-  have hzero : ContinuousAt (fun p : G × V ↦ π p.1 p.2) (g₀, 0) := by
-    refine continuousAt_apply_prod_zero_of_withSeminorms (PolynormableSpace.withSeminorms 𝕜 V)
-      fun p ↦ ?_
-    obtain ⟨q, hq, n, hle⟩ := h p.property
-    refine ⟨fun v ↦ (H g₀ + 1) ^ n * q v, ?_, ?_⟩
-    · simpa using (hq.tendsto 0).const_mul ((H g₀ + 1) ^ n)
-    · filter_upwards [H.continuous.continuousAt.eventually_le_const (lt_add_one (H g₀))]
-        with g hg v
-      have := H.nonneg g
-      exact (hle g v).trans (by gcongr)
-  -- Write `π g v = π g (v - v₀) + π g v₀`.
-  have hsub : ContinuousAt (fun p : G × V ↦ π p.1 (p.2 - v₀)) (g₀, v₀) :=
-    hzero.comp_of_eq (f := fun p : G × V ↦ (p.1, p.2 - v₀))
-      (continuous_fst.prodMk (continuous_snd.sub continuous_const)).continuousAt (by simp)
-  simpa [Pi.add_def] using hsub.add ((hπ v₀).comp continuous_fst).continuousAt
+  refine continuous_iff_continuousAt.2 fun ⟨g₀, v₀⟩ ↦
+    continuousAt_apply_prod ?_ (hπ v₀).continuousAt
+  refine continuousAt_apply_prod_zero_of_withSeminorms (PolynormableSpace.withSeminorms 𝕜 V)
+    fun p ↦ ?_
+  obtain ⟨q, hq, n, hle⟩ := h p.property
+  refine ⟨fun v ↦ (H g₀ + 1) ^ n * q v, ?_, ?_⟩
+  · simpa using (hq.tendsto 0).const_mul ((H g₀ + 1) ^ n)
+  · filter_upwards [H.continuous.continuousAt.eventually_le_const (lt_add_one (H g₀))] with g hg v
+    have := H.nonneg g
+    exact (hle g v).trans (by gcongr)
 
 end IsOfModerateGrowth
 
