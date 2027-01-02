@@ -11,16 +11,18 @@ public import TauCeti.Probability.Martingale.Local.Jump
 /-!
 # Jumps of compensators
 
-Let `C` be a compensator of `A` (`ProbabilityTheory.IsPredictableCompensator A C 𝓕 P`). At a
-predictable time `S`, the jump of `C` is the conditional expectation of the jump of `A` given the
-strict past:
+Let `C` be a compensator of `A` (`ProbabilityTheory.IsPredictableCompensator A C 𝓕 P`) and `S` a
+foretellable time. If the jump of `A` at `S` is integrable, then the jump of `C` is the conditional
+expectation of the jump of `A` given the strict past:
 `ΔC_S 1_{S < ∞} = E[ΔA_S 1_{S < ∞} | 𝓕_{S−}]`.
-When the jump of `A` is not integrable, but `A` is adapted, càdlàg and of locally integrable
-variation, the same identity holds on events of `𝓕_{S−}` which exhaust `{S < ∞}`.
+Without this integrability, if `A` is adapted and of locally integrable variation, there are events
+`G n` of `𝓕_{S−}` which exhaust `{S < ∞}`, on which the jump of `A` is integrable and
+`1_{G n} ΔC_S = E[1_{G n} ΔA_S | 𝓕_{S−}]`.
 
 The measure is finite and the values are in a Banach space. The statements are made for foretellable
-times (`TauCeti.IsForetellable`); for a right-continuous filtration they apply to every predictable
-time, through `MeasureTheory.IsPredictableTime.isForetellable`.
+times (`TauCeti.IsForetellable`). They apply to every predictable time when the filtration is
+right-continuous and the time index is conditionally complete with a second-countable order
+topology, through `MeasureTheory.IsPredictableTime.isForetellable`.
 
 ## Main statements
 
@@ -80,20 +82,22 @@ theorem jumpAt_ae_eq_condExp (hC : IsPredictableCompensator A C 𝓕 P)
   hC.isLocalMartingale_sub.jumpAt_ae_eq_condExp hC.isStronglyPredictable
     (fun ω ↦ (hC.isCadlag ω).tendsto_nhdsLT) hS hA
 
-/-- Let `C` be a compensator of an adapted càdlàg process `A` of locally integrable variation, and
-`S` a foretellable time. There are events `G n` of the strict past `𝓕_{S−}`, which almost surely
-eventually contain every point of `{S < ∞}`, such that `1_{G n} ΔC_S = E[1_{G n} ΔA_S | 𝓕_{S−}]`.
-No integrability of the jump of `A` at `S` is assumed. -/
+/-- Let `C` be a compensator of an adapted process `A` of locally integrable variation, and `S` a
+foretellable time. There are events `G n` of the strict past `𝓕_{S−}`, which almost surely
+eventually contain every point of `{S < ∞}`, such that `1_{G n} ΔA_S` is integrable and
+`1_{G n} ΔC_S = E[1_{G n} ΔA_S | 𝓕_{S−}]`. No integrability of the jump of `A` at `S` is
+assumed. -/
 theorem exists_indicator_jumpAt_ae_eq_condExp (hC : IsPredictableCompensator A C 𝓕 P)
-    (hS : IsForetellable 𝓕 S P) (hA : StronglyAdapted 𝓕 A) (hAc : ∀ ω, IsCadlag (A · ω))
+    (hS : IsForetellable 𝓕 S P) (hA : StronglyAdapted 𝓕 A)
     (hA_loc : HasLocallyIntegrableVariation A 𝓕 P) :
     ∃ G : ℕ → Set Ω, (∀ n, MeasurableSet[𝓕.leftMeasurableSpace S] (G n)) ∧
       (∀ᵐ ω ∂P, S ω ≠ ⊤ → ∀ᶠ n in atTop, ω ∈ G n) ∧
+      (∀ n, Integrable ((G n).indicator (jumpAt A S)) P) ∧
       ∀ n, (G n).indicator (jumpAt C S) =ᵐ[P]
         P[(G n).indicator (jumpAt A S) | 𝓕.leftMeasurableSpace S] := by
   obtain ⟨G, hG, hGS, hint⟩ :=
-    hA_loc.exists_integrable_indicator_jumpAt hA hAc hS.isStoppingTime
-  exact ⟨G, hG, hGS, fun n ↦ hC.indicator_jumpAt_ae_eq_condExp hS (hG n)
+    hA_loc.exists_integrable_indicator_jumpAt hA hS.isStoppingTime
+  exact ⟨G, hG, hGS, hint, fun n ↦ hC.indicator_jumpAt_ae_eq_condExp hS (hG n)
     ((integrable_indicator_iff (hS.isStoppingTime.leftMeasurableSpace_le_ambient _ (hG n))).1
       (hint n))⟩
 

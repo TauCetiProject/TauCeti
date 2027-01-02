@@ -36,10 +36,13 @@ This is the quantity through which martingales and compensators are studied at p
   at a random time `τ` is known strictly before `τ`.
 * `MeasureTheory.StronglyAdapted.stronglyMeasurable_jumpAt`: the jump of an adapted càdlàg process
   at a stopping time `τ` is known at `τ`.
+* `MeasureTheory.StronglyAdapted.aestronglyMeasurable_jumpAt`: the jump at a stopping time of an
+  adapted process with almost surely càdlàg paths is almost everywhere strongly measurable.
 * `MeasureTheory.enorm_jumpAt_le_eVariationOn`: a jump is at most the total variation of the path.
-* `TauCeti.HasLocallyIntegrableVariation.exists_integrable_indicator_jumpAt`: the jump of a process
-  of locally integrable variation at a stopping time `τ` is integrable on events of `𝓕_{τ−}` which
-  exhaust `{τ < ∞}`.
+* `TauCeti.HasLocallyIntegrableVariation.exists_integrable_indicator_jumpAt`: the jump of an
+  adapted process of locally integrable variation, with values in a complete space, at a stopping
+  time `τ` is integrable on events of `𝓕_{τ−}` which exhaust `{τ < ∞}`. For incomplete values, see
+  `TauCeti.HasLocallyIntegrableVariation.exists_integrable_indicator_jumpAt_of_ae_isCadlag`.
 
 ## References
 
@@ -103,6 +106,15 @@ theorem jumpAt_of_eq_coe (h : τ ω = t) : jumpAt X τ ω = X t ω - leftLimProc
   have h' : τ ω ≠ ⊤ := h ▸ WithTop.coe_ne_top
   rw [jumpAt, indicator_of_mem (s := {ω | τ ω ≠ ⊤}) h', stoppedValue, h]
   rfl
+
+/-- The jump at `τ` only depends on the path up to `τ`. -/
+theorem jumpAt_congr {Y : ι → Ω → E} (h : ∀ s : ι, (s : WithTop ι) ≤ τ ω → X s ω = Y s ω) :
+    jumpAt X τ ω = jumpAt Y τ ω := by
+  by_cases hτ : τ ω = ⊤
+  · rw [jumpAt_of_eq_top hτ, jumpAt_of_eq_top hτ]
+  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hτ
+  have h' : ∀ s ≤ t, X s ω = Y s ω := fun s hs ↦ h s ((WithTop.coe_le_coe.2 hs).trans_eq ht)
+  rw [jumpAt_of_eq_coe ht.symm, jumpAt_of_eq_coe ht.symm, h' t le_rfl, leftLimProcess_congr h']
 
 /-- The jump at a deterministic time `t` is `X t - X₋ t`. -/
 @[simp]
@@ -236,6 +248,31 @@ theorem StronglyAdapted.stronglyMeasurable_jumpAt [AddGroup E] [ContinuousSub E]
   exact ((hX.isStronglyProgressive_jump hXc).stronglyMeasurable_stoppedValue hτ).indicator
     (hτ.measurable (measurableSet_singleton ⊤)).compl
 
+/-- The jump of a strongly adapted process with almost surely càdlàg paths at a stopping time is
+almost everywhere strongly measurable. The filtration need not be complete. -/
+theorem StronglyAdapted.aestronglyMeasurable_jumpAt [AddGroup E] [ContinuousSub E] {P : Measure Ω}
+    (hX : StronglyAdapted 𝓕 X) (hXc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) (hτ : IsStoppingTime 𝓕 τ) :
+    AEStronglyMeasurable (jumpAt X τ) P := by
+  -- Add to the filtration a measurable null set containing the exceptional paths, and kill the
+  -- process there.
+  obtain ⟨N, hN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hXc)
+  let 𝓖 : Filtration ι mΩ := 𝓕 ⊔ Filtration.const ι (MeasurableSpace.generateFrom {N})
+    (MeasurableSpace.generateFrom_le (by simpa using hNm))
+  let Y : ι → Ω → E := fun t ↦ Nᶜ.indicator (X t)
+  have hY : StronglyAdapted 𝓖 Y := fun t ↦
+    ((hX t).mono (le_sup_left : 𝓕 t ≤ 𝓖 t)).indicator
+      ((le_sup_right : MeasurableSpace.generateFrom {N} ≤ 𝓖 t) _
+        (MeasurableSpace.measurableSet_generateFrom rfl)).compl
+  have hYc (ω : Ω) : IsCadlag (Y · ω) := by
+    by_cases hω : ω ∈ N
+    · simp [Y, hω]
+    · simpa [Y, hω] using not_not.1 fun h ↦ hω (hN h)
+  have hτ' : IsStoppingTime 𝓖 τ := fun t ↦ (le_sup_left : 𝓕 t ≤ 𝓖 t) _ (hτ t)
+  refine ((hY.stronglyMeasurable_jumpAt hYc hτ').mono
+    hτ'.measurableSpace_le).aestronglyMeasurable.congr ?_
+  filter_upwards [compl_mem_ae_iff.2 hN0] with ω hω
+  exact jumpAt_congr fun s _ ↦ indicator_of_mem hω _
+
 end Measurability
 
 end MeasureTheory
@@ -250,11 +287,14 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
   [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω} {𝓕 : Filtration ι mΩ}
   [SeminormedAddCommGroup E] {A : ι → Ω → E} {τ : Ω → WithTop ι}
 
-/-- **Local integrability of jumps.** Let `A` be an adapted càdlàg process of locally integrable
-variation and `τ` a stopping time. There are events `G n` of the strict past `𝓕_{τ−}`, which almost
-surely eventually contain every point of `{τ < ∞}`, on which the jump `ΔA_τ` is integrable. -/
-theorem exists_integrable_indicator_jumpAt (hA_loc : HasLocallyIntegrableVariation A 𝓕 P)
-    (hA : StronglyAdapted 𝓕 A) (hAc : ∀ ω, IsCadlag (A · ω)) (hτ : IsStoppingTime 𝓕 τ) :
+/-- Let `A` be an adapted process of locally integrable variation with almost surely càdlàg paths,
+and `τ` a stopping time. There are events `G n` of the strict past `𝓕_{τ−}`, which almost surely
+eventually contain every point of `{τ < ∞}`, on which the jump `ΔA_τ` is integrable. For values in a
+complete space the paths are automatically càdlàg, see
+`TauCeti.HasLocallyIntegrableVariation.exists_integrable_indicator_jumpAt`. -/
+theorem exists_integrable_indicator_jumpAt_of_ae_isCadlag
+    (hA_loc : HasLocallyIntegrableVariation A 𝓕 P) (hA : StronglyAdapted 𝓕 A)
+    (hAc : ∀ᵐ ω ∂P, IsCadlag (A · ω)) (hτ : IsStoppingTime 𝓕 τ) :
     ∃ G : ℕ → Set Ω, (∀ n, MeasurableSet[𝓕.leftMeasurableSpace τ] (G n)) ∧
       (∀ᵐ ω ∂P, τ ω ≠ ⊤ → ∀ᶠ n in atTop, ω ∈ G n) ∧
       ∀ n, Integrable ((G n).indicator (jumpAt A τ)) P := by
@@ -267,20 +307,25 @@ theorem exists_integrable_indicator_jumpAt (hA_loc : HasLocallyIntegrableVariati
     exact ⟨bot_le.trans_lt hn, ht ▸ hn.le⟩
   · have hG := hτ.leftMeasurableSpace_le_ambient _
       ((hρ.isStoppingTime n).measurableSet_leftMeasurableSpace_bot_lt_le τ)
-    refine ⟨(((hA.stronglyMeasurable_jumpAt hAc hτ).mono hτ.measurableSpace_le).indicator
-      hG).aestronglyMeasurable,
+    refine ⟨(hA.aestronglyMeasurable_jumpAt hAc hτ).indicator hG,
       (lintegral_mono fun ω ↦ ?_).trans_lt (h n).lintegral_eVariationOn_lt_top⟩
     rw [eNorm_indicator_eq_indicator_eNorm]
     refine indicator_apply_le' (fun hω ↦ ?_) fun _ ↦ zero_le
     -- On `G n` the jump of `A` is that of the stopped process, which has integrable variation.
-    have heq : jumpAt A τ ω = jumpAt (stopIndicator (ρ n) A) τ ω := by
-      by_cases hτω : τ ω = ⊤
-      · rw [jumpAt_of_eq_top hτω, jumpAt_of_eq_top hτω]
-      obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hτω
-      have hs : ∀ s ≤ t, A s ω = stopIndicator (ρ n) A s ω := fun s hs ↦
-        (stopIndicator_apply_of_le hω.1 ((WithTop.coe_le_coe.2 hs).trans (ht ▸ hω.2))).symm
-      rw [jumpAt_of_eq_coe ht.symm, jumpAt_of_eq_coe ht.symm, hs t le_rfl,
-        leftLimProcess_congr hs]
+    have heq : jumpAt A τ ω = jumpAt (stopIndicator (ρ n) A) τ ω :=
+      jumpAt_congr fun s hs ↦ (stopIndicator_apply_of_le hω.1 (hs.trans hω.2)).symm
     exact heq ▸ enorm_jumpAt_le_eVariationOn _ _ _
+
+/-- **Local integrability of jumps.** Let `A` be an adapted process of locally integrable variation
+with values in a complete space, and `τ` a stopping time. There are events `G n` of the strict past
+`𝓕_{τ−}`, which almost surely eventually contain every point of `{τ < ∞}`, on which the jump `ΔA_τ`
+is integrable. -/
+theorem exists_integrable_indicator_jumpAt [CompleteSpace E]
+    (hA_loc : HasLocallyIntegrableVariation A 𝓕 P) (hA : StronglyAdapted 𝓕 A)
+    (hτ : IsStoppingTime 𝓕 τ) :
+    ∃ G : ℕ → Set Ω, (∀ n, MeasurableSet[𝓕.leftMeasurableSpace τ] (G n)) ∧
+      (∀ᵐ ω ∂P, τ ω ≠ ⊤ → ∀ᶠ n in atTop, ω ∈ G n) ∧
+      ∀ n, Integrable ((G n).indicator (jumpAt A τ)) P :=
+  hA_loc.exists_integrable_indicator_jumpAt_of_ae_isCadlag hA hA_loc.ae_isCadlag hτ
 
 end TauCeti.HasLocallyIntegrableVariation

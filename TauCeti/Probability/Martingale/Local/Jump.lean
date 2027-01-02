@@ -17,15 +17,17 @@ import TauCeti.Probability.Martingale.PredictableTime
 
 A local martingale does not jump in conditional mean at a predictable time: if `M` is a local
 martingale and `S` a foretellable time at which the jump `ΔM_S 1_{S < ∞}` is integrable, then
-`E[ΔM_S 1_{S < ∞} | 𝓕_{S−}] = 0`. Consequently, if `X - C` is a local martingale with `C`
-predictable, the jumps of `C` at foretellable times are the conditional expectations of the jumps of
-`X` given the strict past:
+`E[ΔM_S 1_{S < ∞} | 𝓕_{S−}] = 0`. Consequently, let `X - C` be a local martingale where `C` is
+predictable and its paths have left limits, and let `S` be a foretellable time at which the jump of
+`X` is integrable. Then the jump of `C` is the conditional expectation of the jump of `X` given the
+strict past:
 `ΔC_S 1_{S < ∞} = E[ΔX_S 1_{S < ∞} | 𝓕_{S−}]`.
 
 The measure is finite and the values are in a Banach space. No condition is imposed on the
 filtration, and the time index may have gaps or a last element. The statements are made for
-foretellable times (`TauCeti.IsForetellable`); for a right-continuous filtration they apply to every
-predictable time `S`, through `MeasureTheory.IsPredictableTime.isForetellable`.
+foretellable times (`TauCeti.IsForetellable`). They apply to every predictable time when the
+filtration is right-continuous and the time index is conditionally complete with a second-countable
+order topology, through `MeasureTheory.IsPredictableTime.isForetellable`.
 
 ## Main statements
 
