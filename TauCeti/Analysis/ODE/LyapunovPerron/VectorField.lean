@@ -84,8 +84,8 @@ tangency to those subspaces is asserted only at `c₀`.
 ## References
 
 * C. Chicone, *Ordinary Differential Equations with Applications*, second edition,
-  Springer, 2006, §4.3 (the stable-manifold theorem and the dependence of invariant manifolds
-  on the vector field).
+  Springer, 2006, §4.1 (the stable-manifold theorem) and §4.2 (parameters as additional variables,
+  for center manifolds).
 * W. A. Coppel, *Dichotomies in Stability Theory*, Springer, 1978, Chapter 5
   (the Lyapunov–Perron construction).
 -/
