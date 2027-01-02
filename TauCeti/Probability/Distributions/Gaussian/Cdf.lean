@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Erf.Inequalities
 import TauCeti.Analysis.SpecialFunctions.Erf.Series
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Distributions.Gaussian.PDF
@@ -85,6 +86,8 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   lower bound for the upper tail of the absolute value of a standard Gaussian.
 * `TauCeti.Probability.measureReal_gaussianReal_abs_sub_ge_le` — the two-sided tail bound
   `P(|X - m| ≥ t) ≤ exp (-t² / (2v))`, without the factor `2` of the sub-Gaussian bound.
+* `TauCeti.Probability.measureReal_gaussianReal_abs_sub_ge_le_div` — its polynomial consequence
+  `P(|X - m| ≥ ε) ≤ 8 v² / ε⁴`.
 * `TauCeti.Probability.one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div` — Mills' ratio bound
   `1 − Φ(r) < φ(r)/r` for `r > 0`, where `Φ = cdf (gaussianReal 0 1)` and
   `φ = gaussianPDFReal 0 1`.
@@ -518,6 +521,23 @@ theorem measureReal_gaussianReal_abs_sub_ge_le (m : ℝ) (v : ℝ≥0) {t : ℝ}
     _ ≤ Real.exp (-t ^ 2 / (2 * v)) := by
       refine (Real.erfc_le_exp_neg_sq (by positivity)).trans_eq ?_
       rw [div_pow, Real.sq_sqrt (by positivity), neg_div]
+
+/-- **A polynomial Gaussian tail bound.** For `ε > 0`, `gaussianReal m v` gives mass at most
+`8 v² / ε⁴` to `{x | ε ≤ |x - m|}`: the tail bound `exp (-ε² / (2v))` is at most `2 / y²` at
+`y = ε² / (2v)`, by `TauCeti.exp_neg_le_factorial_div_pow`. The bound is of order `v²`, so it is
+`o(v)` as `v → 0`. -/
+theorem measureReal_gaussianReal_abs_sub_ge_le_div (m : ℝ) (v : ℝ≥0) {ε : ℝ} (hε : 0 < ε) :
+    (gaussianReal m v).real {x | ε ≤ |x - m|} ≤ 8 * (v : ℝ) ^ 2 / ε ^ 4 := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · have : m ∉ {x | ε ≤ |x - m|} := by simpa using hε
+    rw [gaussianReal_zero_var, measureReal_def, Measure.dirac_apply, Set.indicator_of_notMem this]
+    simp
+  have : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
+  refine (measureReal_gaussianReal_abs_sub_ge_le m v hε.le).trans ?_
+  rw [neg_div]
+  refine (TauCeti.exp_neg_le_factorial_div_pow (by positivity : 0 < ε ^ 2 / (2 * v)) 2).trans_eq ?_
+  field_simp
+  norm_num [Nat.factorial]
 
 /-- The upper tail of the standard Gaussian law is half the complementary error function at
 `r/√2`. -/
