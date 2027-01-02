@@ -73,31 +73,11 @@ private theorem monotone_sSup_image_Iic : Monotone fun t : ℝ≥0 ↦ sSup (x '
   fun _ t hst ↦ csSup_le_csSup (x.bddAbove_image_Iic t) ((nonempty_Iic).image _)
     (image_mono (Iic_subset_Iic.2 hst))
 
-private theorem isRightContinuous_sSup_image_Iic :
-    IsRightContinuous fun t : ℝ≥0 ↦ sSup (x '' Iic t) := by
-  intro t
-  have hmono := x.monotone_sSup_image_Iic
-  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
-  · filter_upwards [self_mem_nhdsWithin] with v hv using ha.trans_le (hmono (le_of_lt hv))
-  · -- Choose `c` between the current supremum and `a`; right-continuity of `x` keeps `x` below
-    -- `c` on some `(t, b)`, and then the supremum up to any time there is at most `c`.
-    obtain ⟨c, hSc, hca⟩ := exists_between ha
-    have hxt : x t < c := (le_csSup (x.bddAbove_image_Iic t) ⟨t, le_rfl, rfl⟩).trans_lt hSc
-    have hev : ∀ᶠ v in 𝓝[>] t, x v < c := (x.isCadlag.isRightContinuous t).eventually
-      (Iio_mem_nhds hxt)
-    obtain ⟨b, hb, hbsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
-    filter_upwards [Ioo_mem_nhdsGT hb] with v hv
-    refine lt_of_le_of_lt (csSup_le ((nonempty_Iic).image _) ?_) hca
-    rintro _ ⟨s, hs, rfl⟩
-    rcases le_or_gt s t with hst | hts
-    · exact (le_csSup (x.bddAbove_image_Iic t) ⟨s, hst, rfl⟩).trans hSc.le
-    · exact (hbsub ⟨hts, (mem_Iic.1 hs).trans_lt hv.2⟩).le
-
 /-- The **running supremum** `S t = sup_{s ≤ t} x s` of a real càdlàg path `x`, again a càdlàg
 path: it is nondecreasing and right-continuous. -/
 noncomputable def runningSup : Cadlag ℝ :=
   ⟨fun t ↦ sSup (x '' Iic t),
-    x.monotone_sSup_image_Iic.isCadlag x.isRightContinuous_sSup_image_Iic⟩
+    x.monotone_sSup_image_Iic.isCadlag x.isCadlag.isRightContinuous.sSup_image_Iic⟩
 
 /-- The running supremum at `t` is the supremum of the path over `[0, t]`. -/
 theorem runningSup_apply (t : ℝ≥0) : x.runningSup t = sSup (x '' Iic t) := by rfl

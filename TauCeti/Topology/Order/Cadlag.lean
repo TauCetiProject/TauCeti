@@ -102,6 +102,9 @@ value when `s` has no predecessor (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`), an
 path at the predecessor of `s` is one otherwise. In a Hausdorff space there is no other left value,
 unless there is no time before `s`.
 
+The running supremum of a right-continuous function is right-continuous
+(`IsRightContinuous.sSup_image_Iic`, and `IsRightContinuous.biSup_le` for complete linear orders).
+
 ## Provenance
 
 The following results come from brownian-motion
@@ -150,6 +153,72 @@ theorem leftLim_add_one_eq_of_not_continuousAt {α : Type*} [LinearOrder α]
   exact le_antisymm hlt (hfs.trans (Nat.add_le_add_right (hf.le_leftLim hsx) 1))
 
 end Monotone
+
+/-- If a right-continuous function is bounded above on `Iic t`, it is bounded above on `Iic u` for
+every `u` near `t` on the right. -/
+private theorem IsRightContinuous.eventually_bddAbove_image_Iic {α β : Type*} [LinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [LinearOrder β] [TopologicalSpace β] [OrderTopology β]
+    {f : α → β} (hf : IsRightContinuous f) {t : α} (hbdd : BddAbove (f '' Iic t)) :
+    ∀ᶠ u in 𝓝[≥] t, BddAbove (f '' Iic u) := by
+  obtain ⟨d, hd⟩ : ∃ d, ∀ᶠ s in 𝓝[≥] t, f s ≤ d := by
+    by_cases h : ∃ d, f t < d
+    · obtain ⟨d, hd⟩ := h
+      exact ⟨d, ((isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually
+        (gt_mem_nhds hd)).mono fun _ ↦ le_of_lt⟩
+    exact ⟨f t, .of_forall fun s ↦ not_lt.1 fun hs ↦ h ⟨_, hs⟩⟩
+  obtain ⟨b, hb⟩ := hbdd
+  filter_upwards [((tendsto_const_pure.mono_right (pure_le_nhdsWithin self_mem_Ici)).Icc
+    (tendsto_id (x := 𝓝[≥] t))).eventually hd.smallSets] with u hu
+  refine ⟨max b d, forall_mem_image.2 fun s hs ↦ ?_⟩
+  rcases le_total s t with h | h
+  · exact le_max_of_le_left (hb (mem_image_of_mem f h))
+  · exact le_max_of_le_right (hu s ⟨h, hs⟩)
+
+/-- The running supremum `t ↦ sSup (f '' Iic t)` of a right-continuous function is
+right-continuous. No boundedness is needed: where `f` is unbounded above on `Iic t`, the supremum
+takes the same junk value at all later times. -/
+theorem IsRightContinuous.sSup_image_Iic {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [ConditionallyCompleteLinearOrder β] [TopologicalSpace β] [OrderTopology β]
+    {f : α → β} (hf : IsRightContinuous f) : IsRightContinuous fun t ↦ sSup (f '' Iic t) := by
+  refine isRightContinuous_iff_continuousWithinAt_Ici.2 fun t ↦ ?_
+  by_cases hbdd : BddAbove (f '' Iic t)
+  swap
+  · refine (continuousWithinAt_const (b := sSup (f '' Iic t))).congr_of_mem (fun u hu ↦ ?_)
+      self_mem_Ici
+    have hu' : ¬BddAbove (f '' Iic u) := fun h ↦
+      hbdd (h.mono (image_mono (Iic_subset_Iic.2 hu)))
+    rw [csSup_of_not_bddAbove hu', csSup_of_not_bddAbove hbdd]
+  refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+  · filter_upwards [self_mem_nhdsWithin, hf.eventually_bddAbove_image_Iic hbdd] with u hu hbu
+    exact hc.trans_le <| csSup_le_csSup hbu (nonempty_Iic.image _)
+      (image_mono (Iic_subset_Iic.2 hu))
+  have hle : f t ≤ sSup (f '' Iic t) := le_csSup hbdd (mem_image_of_mem f self_mem_Iic)
+  have hft : f t < c := hle.trans_lt hc
+  have hev : ∀ᶠ s in 𝓝[≥] t, f s < c :=
+    (isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually (gt_mem_nhds hft)
+  -- Near `t` on the right, `f` stays below a bound `d < c`.
+  obtain ⟨d, hdc, hd⟩ : ∃ d < c, ∀ᶠ s in 𝓝[≥] t, f s ≤ d := by
+    by_cases h : ∃ d, sSup (f '' Iic t) < d ∧ d < c
+    · obtain ⟨d, htd, hdc⟩ := h
+      have hftd : f t < d := hle.trans_lt htd
+      exact ⟨d, hdc, ((isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually
+        (gt_mem_nhds hftd)).mono fun _ ↦ le_of_lt⟩
+    exact ⟨_, hc, hev.mono fun s hs ↦ not_lt.1 fun hlt ↦ h ⟨f s, hlt, hs⟩⟩
+  have hIcc := ((tendsto_const_pure.mono_right (pure_le_nhdsWithin self_mem_Ici)).Icc
+    (tendsto_id (x := 𝓝[≥] t))).eventually hd.smallSets
+  filter_upwards [hIcc] with u hu
+  refine (csSup_le (nonempty_Iic.image _) (forall_mem_image.2 fun s hs ↦ ?_)).trans_lt
+    (max_lt hc hdc)
+  rcases le_total s t with h | h
+  · exact le_max_of_le_left (le_csSup hbdd (mem_image_of_mem f h))
+  · exact le_max_of_le_right (hu s ⟨h, hs⟩)
+
+/-- The running supremum `t ↦ ⨆ s ≤ t, f s` of a right-continuous function with values in a
+complete linear order is right-continuous. -/
+theorem IsRightContinuous.biSup_le {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [CompleteLinearOrder β] [TopologicalSpace β] [OrderTopology β] {f : α → β}
+    (hf : IsRightContinuous f) : IsRightContinuous fun t ↦ ⨆ s ≤ t, f s := by
+  simpa only [sSup_image, mem_Iic] using hf.sSup_image_Iic
 
 /-- The left value of a function at `s` lies in every closed set which contains the values of the
 function on some `[a, s)` with `a < s`. -/

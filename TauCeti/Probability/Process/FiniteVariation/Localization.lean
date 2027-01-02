@@ -39,6 +39,8 @@ has a distinguished point `0`.
 * `ProbabilityTheory.IsLocalizingSequence.locally_lintegral_eVariationOn_lt_top_of_le`: a process
   has locally integrable variation if, along a localizing sequence, its variation is bounded by
   finite constants plus random variables with finite integrals.
+* `TauCeti.HasFiniteVariation.isRightContinuous_eVariationOn_Iic`: the variation up to time `t` is
+  right-continuous in `t`.
 * `MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_eVariationOn`: the first times at
   which the variation reaches the levels `n` form a localizing sequence.
 * `MeasureTheory.StronglyAdapted.locally_lintegral_eVariationOn_lt_top_of_jump_le`: jumps bounded by
@@ -97,6 +99,19 @@ theorem ProbabilityTheory.IsLocalizingSequence.locally_lintegral_eVariationOn_lt
   exact ENNReal.add_lt_top.2
     ⟨ENNReal.mul_lt_top (hr n).lt_top (measure_spanningSets_trim_lt_top (𝓕.le ⊥) P n), hC n⟩
 
+/-- For a process of finite variation, the variation of a path up to time `t` is right-continuous
+in `t`. -/
+theorem TauCeti.HasFiniteVariation.isRightContinuous_eVariationOn_Iic [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [PseudoEMetricSpace E] {X : ι → Ω → E}
+    (hv : HasFiniteVariation X) (ω : Ω) :
+    IsRightContinuous fun t ↦ eVariationOn (X · ω) (Iic t) := by
+  have heq (t : ι) : eVariationOn (X · ω) (Iic t) =
+      ENNReal.ofReal (TauCeti.variationProcess X ⊥ t ω) := by
+    simpa [Icc_bot] using
+      (hv.locallyBoundedVariationOn ω).eVariationOn_Icc_eq_ofReal_variationProcess_sub ⊥ ⊥ t
+  simpa only [heq, Function.comp_def] using
+    ((hv.variationProcess ⊥).isRightContinuous ω).continuous_comp ENNReal.continuous_ofReal
+
 variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} [PseudoEMetricSpace E] {X : ι → Ω → E}
 
@@ -106,21 +121,16 @@ needed. -/
 theorem MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_eVariationOn
     (hX : StronglyAdapted 𝓕 X) (hv : HasFiniteVariation X) (P : Measure Ω) :
     IsLocalizingSequence 𝓕 (fun n : ℕ ↦ leastGE (fun t ω ↦ eVariationOn (X · ω) (Iic t)) n) P := by
-  have heq (t : ι) (ω : Ω) : eVariationOn (X · ω) (Iic t) =
-      ENNReal.ofReal (TauCeti.variationProcess X ⊥ t ω) := by
-    simpa [Icc_bot] using
-      (hv.locallyBoundedVariationOn ω).eVariationOn_Icc_eq_ofReal_variationProcess_sub ⊥ ⊥ t
   refine Adapted.isLocalizingSequence_hittingAfter_Ici
-    (A := fun t ω ↦ eVariationOn (X · ω) (Iic t)) (fun t ↦ ?_) (fun ω s ↦ ?_)
+    (A := fun t ω ↦ eVariationOn (X · ω) (Iic t)) (fun t ↦ ?_)
+    (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.1
+      (hv.isRightContinuous_eVariationOn_Iic ω))
     (fun ω s t hst ↦ eVariationOn.mono _ (Iic_subset_Iic.2 hst)) P
-    (.of_forall fun ω t ↦ (heq t ω).trans_ne ENNReal.ofReal_ne_top) ENNReal.tendsto_nat_nhds_top
-    Nat.mono_cast ⊥
+    (.of_forall fun ω t ↦ ?_) ENNReal.tendsto_nat_nhds_top Nat.mono_cast ⊥
   · simpa only [Icc_bot] using (hX.eVariationOn_Icc (a := ⊥)
       (fun ω ↦ (hv.isRightContinuous ω).isRightContinuousOn) t).measurable
-  · simp only [heq]
-    exact (ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt
-      (isRightContinuous_iff_continuousWithinAt_Ici.1
-        ((hv.variationProcess ⊥).isRightContinuous ω) s))
+  · simpa [Icc_bot, BoundedVariationOn] using
+      hv.locallyBoundedVariationOn ω ⊥ t (mem_univ _) (mem_univ _)
 
 /-- Let `X` be a strongly adapted process of finite variation, with values in a complete extended
 pseudometric space with a distinguished point `0`, and let `P` be σ-finite on the initial
