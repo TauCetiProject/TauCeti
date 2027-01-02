@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.Sobolev.Strip.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
 /-!
@@ -483,12 +484,10 @@ theorem eventually_preglue_mem_of_isOpen {T : Set ℝ} {O : Set V} (hO : IsOpen 
     (hT : IsCompact (x '' T)) (hxO : ∀ t ∈ T, x t ∈ O)
     (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop T)
     (hvx : TendstoUniformlyOn (fun s t ↦ v (s, t)) x atBot T) (c : ℝ) :
-    ∀ᶠ R in atTop, ∀ z ∈ Icc (-c) c ×ˢ T, preglue x u v R z ∈ O := by
-  obtain ⟨δ, hδ, hδO⟩ := hT.exists_thickening_subset_open hO (image_subset_iff.2 hxO)
-  refine (Metric.tendstoUniformlyOn_iff.1 (tendstoUniformlyOn_preglue_Icc_prod hux hvx c) δ
-    hδ).mono fun R hR z hz ↦ hδO (Metric.mem_thickening_iff.2 ⟨x z.2, mem_image_of_mem x hz.2, ?_⟩)
-  rw [dist_comm]
-  exact hR z hz
+    ∀ᶠ R in atTop, ∀ z ∈ Icc (-c) c ×ˢ T, preglue x u v R z ∈ O :=
+  ((tendstoUniformlyOn_preglue_Icc_prod hux hvx c).eventually_mapsTo
+    (fun _ hz ↦ mem_image_of_mem x hz.2) hT (hO.mem_nhdsSet.2 (image_subset_iff.2 hxO))).mono
+    fun _ h _ hz ↦ h hz
 
 /-- The derivative of `p ↦ f(p + (c, 0)) - x(p.2)` at `z`, for `f` differentiable at `z + (c, 0)`
 and `x` with derivative `x'` at `z.2`. -/

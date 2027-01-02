@@ -28,7 +28,9 @@ map `TauCeti.Floer.chartPreglueEndChart` of
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.Manifold` for the positive end chart and the
 positive end coordinates, made in a chart `φ` of `M` around the orbit. This file shows that it is an
 approximate solution of the Floer equation. It is the version with values in a manifold of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing`: for the identity chart of a vector
+space it is the pre-glued pair of pants `TauCeti.Floer.preglueEnd`
+(`TauCeti.Floer.chartPreglueEndChart_positiveEndChart_refl`).
 
 * **It is smooth** on `S` for every large gluing parameter `R` when `u`, `v` and the orbit are
   (`TauCeti.Floer.eventually_contMDiffOn_chartPreglueEndChart_positiveEndChart`).
@@ -70,6 +72,14 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 namespace Floer
 
+/-- For the identity chart of a vector space, the pre-glued pair of pants in a manifold is the
+pre-glued pair of pants `TauCeti.Floer.preglueEnd`. -/
+theorem chartPreglueEndChart_positiveEndChart_refl (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V)
+    (R : ℝ) :
+    chartPreglueEndChart (positiveEndChart q) (positiveEndCoord q) (PartialEquiv.refl V) x u v R =
+      preglueEnd q x u v R := by
+  rw [chartPreglueEndChart_refl, preglueEnd_eq_preglueEndChart]
+
 /-- **For large gluing parameters the pre-glued pair of pants in a manifold is smooth.** Let `u` be
 `Cⁿ` on `S`, and let `v` be `Cⁿ` and of period one in `t`. Suppose that in the positive end chart of
 `q` the map `u`, as `s → ∞`, and `v`, as `s → -∞`, eventually lie in the source of the chart `φ` of
@@ -87,7 +97,7 @@ theorem eventually_contMDiffOn_chartPreglueEndChart_positiveEndChart {n : ℕ∞
       (chartPreglueEndChart (positiveEndChart q) (positiveEndCoord q) φ.toPartialEquiv x u v R)
       thricePuncturedSphereReal := by
   filter_upwards [eventually_contMDiffAt_chartPreglueEndChart
-    (isEndChart_positiveEndChart_positiveEndCoord q) hx hxper hxφ
+    (isEndChart_positiveEndChart q) hx hxper hxφ
     hvper huφ hux hvφ hvx] with R hR z hz
   obtain ⟨y, rfl⟩ : ∃ y, positiveEndChart q y = z :=
     ⟨_, positiveEndChart_positiveEndCoord q (ne_endCenter hz q)⟩
@@ -136,7 +146,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_chartPreglueEndChart_positiveEndChar
         (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I)
         (chartPreglueEndChart (positiveEndChart q) (positiveEndCoord q) φ x u v R) z).toLinearMap :=
     by
-  have hψ := isEndChart_positiveEndChart_positiveEndCoord q
+  have hψ := isEndChart_positiveEndChart q
   have hzc := ne_endCenter hz q
   rcases lt_or_ge (positiveEndCoord q z).1 (R - 1) with h₁ | h₁
   · -- Below the neck the pre-glued map is `u` near `z`.
@@ -252,8 +262,8 @@ theorem IsNondegenerate.exists_eventually_norm_floerOperator_chartPreglueEndChar
   obtain ⟨C', hC'⟩ := hω.exists_eventually_norm_floerOperator_chartPreglueEndChart_comp_le
     (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap) (S := univ) (T := T₀)
     (J' := fun t y ↦ (J' t y).toLinearMap.toContinuousLinearMap)
-    (isEndChart_positiveEndChart_positiveEndCoord q) hBφ hφ hHF hF
-    (fun t ht y hy a ↦ LinearMap.congr_fun (hJJ' t ht y hy) a) hJ' hx hxper hxB hκ
+    (isEndChart_positiveEndChart q) hBφ hφ hHF hF
+    (fun t ht y hy ↦ (isComplexLinearMap_iff_apply _ _ _).1 (hJJ' t ht y hy)) hJ' hx hxper hxB hκ
     ((eventually_gt_atTop 0).mono fun s hs t _ ↦ hud'' (s, t) hs) huB hu hdu huF
     (Eventually.of_forall fun s t _ ↦ hvd (s, t)) hvB hv hdv hvper fun z _ ↦
       (ω.floerOperator_eq_zero_iff (fun p ↦ Jq p.2) (fun _ _ ↦ 0)

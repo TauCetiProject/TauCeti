@@ -133,24 +133,15 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 namespace Floer
 
-/-- The positive end chart of an end `q` is a cylindrical end chart, with the signed end
-coordinates of `q` as end coordinates. -/
+/-- The positive end chart of an end `q` is a cylindrical end chart, with the positive end
+coordinates of `q`, its signed end coordinates, as end coordinates. -/
 theorem isEndChart_positiveEndChart (q : Puncture) :
-    IsEndChart (positiveEndChart q) fun z ↦
-      (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re,
-        q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im) where
-  chart_endCoord _ h₀ := positiveEndChart_endSign_mul_endCoord
-    (q.ne_endCenter_of_endSign_mul_re_endCoord_pos h₀)
-  exists_endCoord_chart := exists_endCoord_positiveEndChart q
+    IsEndChart (positiveEndChart q) (positiveEndCoord q) where
+  chart_endCoord _ := positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
+  exists_endCoord_chart y := by
+    obtain ⟨k, h₁, h₂⟩ := exists_endCoord_positiveEndChart q y
+    exact ⟨k, by rw [fst_positiveEndCoord, h₁], by rw [snd_positiveEndCoord, h₂]⟩
   chart_add_one := positiveEndChart_add_one q
-
-/-- The positive end chart of an end of the pair of pants is a cylindrical end chart, with the
-positive end coordinates. -/
-theorem isEndChart_positiveEndChart_positiveEndCoord (q : Puncture) :
-    IsEndChart (positiveEndChart q) (positiveEndCoord q) := by
-  convert isEndChart_positiveEndChart q using 1
-  funext z
-  exact Prod.ext (fst_positiveEndCoord q z) (snd_positiveEndCoord q z)
 
 /-- **The pre-glued pair of pants** of a map `u` on the pair of pants and a map `v` at the end
 `q`, through the loop `x`, with gluing parameter `R`: the pre-glued map
@@ -161,9 +152,7 @@ at `(s - R, t)`; elsewhere it is `u`. It is `u` where `s ≤ R - 1`
 (`TauCeti.Floer.preglueEnd_of_add_one_le`). -/
 noncomputable def preglueEnd (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ)
     (z : ℝ × ℝ) : V :=
-  preglueEndChart (positiveEndChart q)
-    (fun z ↦ (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re,
-      q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)) x u v R z
+  preglueEndChart (positiveEndChart q) (positiveEndCoord q) x u v R z
 
 theorem preglueEnd_def (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V) (R : ℝ) (z : ℝ × ℝ) :
     preglueEnd q x u v R z =
@@ -172,7 +161,7 @@ theorem preglueEnd_def (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V) (
           (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re - R,
             q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)
       else u z := by
-  rw [preglueEnd, preglueEndChart_def]
+  rw [preglueEnd, preglueEndChart_def, fst_positiveEndCoord, snd_positiveEndCoord]
 
 /-- The pair of pants `0` pre-glued at an end to the cylinder `0` through the orbit `0` is `0`. -/
 @[simp]
@@ -187,17 +176,15 @@ theorem preglueEnd_zero (q : Puncture) (R : ℝ) :
 /-- The pre-glued pair of pants is the pre-glued map of the positive end chart. -/
 theorem preglueEnd_eq_preglueEndChart (q : Puncture) (x : ℝ → V) (u v : ℝ × ℝ → V)
     (R : ℝ) :
-    preglueEnd q x u v R = preglueEndChart (positiveEndChart q)
-      (fun z ↦ (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re,
-        q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)) x u v R :=
-  funext fun z ↦ by rw [preglueEnd_def, preglueEndChart_def]
+    preglueEnd q x u v R = preglueEndChart (positiveEndChart q) (positiveEndCoord q) x u v R :=
+  (rfl)
 
 variable {q : Puncture} {x : ℝ → V} {u v : ℝ × ℝ → V} {R : ℝ} {z : ℝ × ℝ}
 
 /-- **Away from the neck the pre-glued pair of pants is `u`.** At a point whose signed
 longitudinal coordinate on the end `q` is at most `R - 1`, the pre-glued pair of pants is `u`. -/
 theorem preglueEnd_of_le (h : (positiveEndCoord q z).1 ≤ R - 1) : preglueEnd q x u v R z = u z :=
-  preglueEndChart_of_le (isEndChart_positiveEndChart q) (by rwa [fst_positiveEndCoord] at h)
+  preglueEndChart_of_le (isEndChart_positiveEndChart q) h
 
 /-- **Beyond the neck the pre-glued pair of pants is the translated cylinder.** For `R ≥ 0`, at a
 point whose signed end coordinates `(s, t)` on the end `q` have `s ≥ R + 1`, the pre-glued pair of
@@ -509,8 +496,7 @@ theorem preglueEnd_eq_of_fst_positiveEndCoord_le (hT₀ : 0 ≤ T₀)
     (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
     (h : (positiveEndCoord q z).1 ≤ 2 * R) :
     preglueEnd q x u v R z = u z :=
-  preglueEndChart_of_le_two_mul (isEndChart_positiveEndChart q) hT₀ hux hvx hR
-    (by rwa [fst_positiveEndCoord] at h)
+  preglueEndChart_of_le_two_mul (isEndChart_positiveEndChart q) hT₀ hux hvx hR h
 
 /-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Suppose `T₀ > 0`,
 that `u ∘ φ'_q` is the loop `x` beyond the height `T₀` of the end `q`, and that `v` has period one
