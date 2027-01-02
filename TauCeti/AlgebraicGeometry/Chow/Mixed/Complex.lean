@@ -250,14 +250,6 @@ lemma mixedCycleModule_σ_comp {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
   exact (congrArg (ψ.f n) (mixedCycleModule_σ_f_apply k i α)).trans <|
     (h n α).trans (mixedCycleModule_σ_f_apply k i (φ.f n α)).symm
 
-/-- The differential in the direction of the simplex is the alternating sum of the faces of the
-simplicial cubical abelian group of mixed cycles. -/
-lemma mixedCycleBicomplex_X_d (n m : ℕ) :
-    ((mixedCycleBicomplex k X j).X n).d (m + 1) m = ∑ i : Fin (m + 2), (-1 : ℤ) ^ (i : ℕ) •
-      (CubicalModule.normalizedComplexFunctor.map ((mixedCycleModule k X j).δ i)).f n :=
-  -- The types unfold as in `mixedCycleBicomplex_d_f`.
-  CubicalModule.simplicialBicomplexFunctor_obj_X_d (mixedCycleModule k X j) n m
-
 /-- On a normalized mixed cycle, the differential in the direction of the simplex is the alternating
 sum of the faces. -/
 lemma coe_mixedCycleBicomplex_X_d_apply [IsLocallyNoetherian X]
@@ -274,7 +266,8 @@ lemma coe_mixedCycleBicomplex_X_d_apply [IsLocallyNoetherian X]
       ((mixedCycleBicomplex k X j).X n).X m) →+ mixedCycles X j n m :=
     AddMonoidHom.mk' (fun φ ↦ (φ α : (mixedCubicalCycleModule k X j m).normalized n).val)
       fun φ ψ ↦ congrArg Subtype.val congr($(ModuleCat.hom_add φ ψ) α)
-  refine (congrArg L (mixedCycleBicomplex_X_d k n m)).trans <| (map_sum L _ _).trans <|
+  refine (congrArg L (CubicalModule.simplicialBicomplexFunctor_obj_X_d
+    (mixedCycleModule k X j) n m)).trans <| (map_sum L _ _).trans <|
     Finset.sum_congr rfl fun i _ ↦ (map_zsmul L _ _).trans (congrArg _ ?_)
   exact (congrArg Subtype.val (CubicalModule.normalizedComplexFunctor_map_f_apply
     ((mixedCycleModule k X j).δ i) n α)).trans (mixedCycleModule_δ_f_apply k i α.val)
