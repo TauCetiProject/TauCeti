@@ -166,16 +166,38 @@ theorem doubleFst_doubleInr {v : R} (hv : v ∈ I) : I.doubleFst (doubleInr hv) 
 theorem doubleSnd_doubleInr {v : R} (hv : v ∈ I) : I.doubleSnd (doubleInr hv) = v :=
   (rfl)
 
+theorem neg_doubleInl {v : R} (hv : v ∈ I) : -doubleInl hv = doubleInl (I.neg_mem hv) :=
+  Subtype.ext (by ext <;> simp)
+
+theorem neg_doubleInr {v : R} (hv : v ∈ I) : -doubleInr hv = doubleInr (I.neg_mem hv) :=
+  Subtype.ext (by ext <;> simp)
+
 /-- The second minus the first coordinate of an element of the double lies in `I`. -/
 theorem doubleSnd_sub_doubleFst_mem (p : I.double) : I.doubleSnd p - I.doubleFst p ∈ I := by
   rw [← neg_sub, neg_mem_iff]
   exact mem_double_iff.1 p.property
+
+variable (I) in
+/-- The addition map carries the kernel `0 ⊕ I` of the projection into `I`. -/
+theorem ker_doubleFst_le_comap_doubleSnd :
+    RingHom.ker I.doubleFst ≤ I.asIdeal.comap I.doubleSnd := fun p hp ↦ by
+  simpa [RingHom.mem_ker.1 hp] using doubleSnd_sub_doubleFst_mem p
 
 /-- Every element of `R ⊕ I` is the sum of a diagonal element and an element `(0, v)` of the
 kernel of the projection: `(r, x) = (r, 0) + (0, x)`. -/
 theorem doubleDiag_add_doubleInr (p : I.double) :
     I.doubleDiag (I.doubleFst p) + doubleInr (doubleSnd_sub_doubleFst_mem p) = p :=
   Subtype.ext <| Prod.ext (add_zero _) (add_sub_cancel _ _)
+
+/-- Two elements of `R ⊕ I` with the same image under the addition map differ by an element
+`(v, -v)` of its kernel. -/
+theorem exists_add_doubleInl_eq {p q : I.double} (h : I.doubleSnd p = I.doubleSnd q) :
+    ∃ (v : R) (hv : v ∈ I), p + doubleInl hv = q := by
+  refine ⟨I.doubleFst q - I.doubleFst p, ?_, Subtype.ext (Prod.ext ?_ ?_)⟩
+  · have := I.sub_mem (doubleSnd_sub_doubleFst_mem p) (doubleSnd_sub_doubleFst_mem q)
+    rwa [h, sub_sub_sub_cancel_left] at this
+  · simp
+  · simpa using h
 
 /-- An element of the double is in the kernel of the projection exactly when it is `(0, v)` for
 some `v ∈ I`. -/
