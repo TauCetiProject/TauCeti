@@ -43,6 +43,8 @@ especially Proposition 4.5.8.
 * `TauCeti.OrientedPDCode`: an orientation decoration of a PD-code.
 * `TauCeti.FramedOrientedPDCode`: a framing decoration of an oriented PD-code.
 * `TauCeti.PDCode.halfEdgeSuccEquiv`: the half-edge positions of a code with one crossing more.
+* `TauCeti.PDCode.isOver` and `TauCeti.PDCode.overSlot`: whether a slot belongs to the
+  over-strand of its crossing, and the first slot that does.
 * `TauCeti.PDCode.mirror` and `TauCeti.PDCode.relabel`: reflection and relabelling along
   equivalences of the finite index types.
 * `TauCeti.PDCode.reconnect`: reconnect the arcs ending at two half-edges, joining them.
@@ -429,6 +431,20 @@ theorem isOver_three (D : PDCode n) (i : Fin n) : D.isOver i 3 = D.overPair i :=
 theorem isOver_oppositeCrossingSlot (D : PDCode n) (i : Fin n) (slot : Fin 4) :
     D.isOver i (oppositeCrossingSlot slot) = D.isOver i slot := by
   fin_cases slot <;> simp [oppositeCrossingSlot, isOver]
+
+/-- The first slot of the over-strand at crossing `i`: slot `1` when `overPair i` is `true` and
+slot `0` otherwise. The over-strand also occupies the opposite slot `overSlot i + 2`. -/
+def overSlot (D : PDCode n) (i : Fin n) : Fin 4 :=
+  if D.overPair i then 1 else 0
+
+/-- The defining equation of the over-strand slot. -/
+theorem overSlot_def (D : PDCode n) (i : Fin n) :
+    D.overSlot i = if D.overPair i then 1 else 0 := (rfl)
+
+/-- The chosen over-strand slot is an over slot. -/
+@[simp] theorem isOver_overSlot (D : PDCode n) (i : Fin n) :
+    D.isOver i (D.overSlot i) = true := by
+  cases h : D.overPair i <;> simp [overSlot_def, h]
 
 /-- Reflect a diagram by swapping the over- and under-strands. -/
 def mirror (D : PDCode n) : PDCode n where

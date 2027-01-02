@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.PDCode.Reidemeister.One.Basic
+public import TauCeti.KnotTheory.PDCode.Visit
 
 /-!
 # The first Reidemeister move on oriented PD-codes
@@ -247,6 +248,30 @@ theorem normalizedKauffmanBracket_reidemeisterOne {R : Type*} [CommRing R]
       Units.inv_pow_eq_pow_inv, Units.val_pow_eq_pow_val, neg_mul, mul_neg, neg_neg,
       Units.mul_right_inj]
     rw [← mul_assoc, hcancel', one_mul]
+
+section UnderStrand
+open PDCode
+variable (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
+
+/-- At an old crossing, the incoming under-strand half-edge of the code with a kink is the
+inclusion of the old one. -/
+@[simp] theorem underIn_reidemeisterOne_castSucc (i : Fin n) :
+    (D.reidemeisterOne h b).underIn i.castSucc = halfEdgeSuccEquiv n (.inl (D.underIn i)) := by
+  rw [underIn_eq_ite, underIn_eq_ite, toPDCode_reidemeisterOne,
+    overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
+    crossing_reidemeisterOne_castSucc, orientation_reidemeisterOne_inl]
+  split_ifs <;> rfl
+
+/-- At an old crossing, the outgoing under-strand half-edge of the code with a kink is the
+inclusion of the old one. -/
+@[simp] theorem underOut_reidemeisterOne_castSucc (i : Fin n) :
+    (D.reidemeisterOne h b).underOut i.castSucc = halfEdgeSuccEquiv n (.inl (D.underOut i)) := by
+  rw [underOut_eq_ite, underOut_eq_ite, toPDCode_reidemeisterOne,
+    overSlot_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
+    crossing_reidemeisterOne_castSucc, orientation_reidemeisterOne_inl]
+  split_ifs <;> rfl
+
+end UnderStrand
 
 end OrientedPDCode
 

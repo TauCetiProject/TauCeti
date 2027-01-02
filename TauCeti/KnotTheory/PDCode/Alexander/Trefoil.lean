@@ -55,32 +55,21 @@ local notation "trefoilIdeal" => Ideal.span {(T 1 - 1 + T (-1) : ℤ[T;T⁻¹])}
 local notation "gen" p:max =>
   rightHandedTrefoilPDCode.alexanderGenerator (Sum.inl (PDCode.crossingSlotEquiv 3 p))
 
-/-- The crossing of the trefoil code at a slot is that slot. -/
-private theorem crossing_rightHandedTrefoilPDCode (i : Fin 3) (slot : Fin 4) :
-    rightHandedTrefoilPDCode.crossing i slot = PDCode.crossingSlotEquiv 3 (i, slot) := by
-  simp
-
 /-- The values of the trefoil's weights, which depend only on the slot. -/
 private theorem alexanderWeight_rightHandedTrefoilPDCode (i : Fin 3) (slot : Fin 4) :
     rightHandedTrefoilPDCode.alexanderWeight i slot = ![1, T 1, 1, T (-1)] slot := by
   fin_cases slot <;> first
     | exact alexanderWeight_of_isOver _ (by simp)
-    | rw [alexanderWeight_of_not_isOver _ (by simp), crossing_rightHandedTrefoilPDCode,
+    | rw [alexanderWeight_of_not_isOver _ (by simp), rightHandedTrefoilPDCode_crossing,
         rightHandedTrefoilPDCode_orientation_crossing, rightHandedTrefoilPDCode_crossingSign]
       simp
-
-/-- The Wirtinger arc through each crossing slot of the trefoil code: arc `0` runs from slot
-`(2, 3)` over crossing `0` to slot `(1, 1)`, arc `1` from `(0, 3)` over crossing `1` to `(2, 1)`,
-and arc `2` from `(1, 3)` over crossing `2` to `(0, 1)`. -/
-private def trefoilArc (p : Fin 3 × Fin 4) : Fin 3 :=
-  ![![0, 2, 0, 1], ![1, 0, 1, 2], ![2, 1, 2, 0]] p.1 p.2
 
 /-- In the trefoil's Alexander module, the generator of a slot is the generator of its Wirtinger
 arc where that arc passes over its crossing. -/
 private theorem alexanderGenerator_rightHandedTrefoilPDCode (p : Fin 3 × Fin 4) :
-    gen p = gen (trefoilArc p, 0) := by
+    gen p = gen (rightHandedTrefoilArc p, 0) := by
   have hover (i : Fin 3) : gen (i, 2) = gen (i, 0) := by
-    simpa [crossing_rightHandedTrefoilPDCode] using
+    simpa [rightHandedTrefoilPDCode_crossing] using
       rightHandedTrefoilPDCode.alexanderGenerator_crossing_add_two_of_isOver (i := i) (slot := 0)
         (by simp)
   have harc (p : Fin 3 × Fin 4) : gen (rightHandedTrefoilArcPair.val p) = gen p := by
@@ -97,14 +86,14 @@ private theorem alexanderGenerator_rightHandedTrefoilPDCode (p : Fin 3 × Fin 4)
   have h01 := harc (2, 2)
   simp only [rightHandedTrefoilArcPair_pairs] at h11 h23 h03 h21 h13 h01
   rcases p with ⟨i, slot⟩
-  fin_cases i <;> fin_cases slot <;> simp_all [trefoilArc]
+  fin_cases i <;> fin_cases slot <;> simp_all [rightHandedTrefoilArc]
 
 /-- The crossing relations of the trefoil at its first two crossings, read on the three arcs. -/
 private theorem alexanderGenerator_rightHandedTrefoilPDCode_relations :
     gen (1, 0) = (T 1 : ℤ[T;T⁻¹]) • gen (2, 0) + (1 - T 1 : ℤ[T;T⁻¹]) • gen (0, 0) ∧
       gen (2, 0) = (T 1 : ℤ[T;T⁻¹]) • gen (0, 0) + (1 - T 1 : ℤ[T;T⁻¹]) • gen (1, 0) := by
   have h (i : Fin 3) := rightHandedTrefoilPDCode.alexanderGenerator_crossing_add_two i 1
-  simp only [crossing_rightHandedTrefoilPDCode, alexanderWeight_rightHandedTrefoilPDCode,
+  simp only [rightHandedTrefoilPDCode_crossing, alexanderWeight_rightHandedTrefoilPDCode,
     Fin.reduceAdd] at h
   have h0 := h 0
   have h1 := h 1
@@ -114,7 +103,7 @@ private theorem alexanderGenerator_rightHandedTrefoilPDCode_relations :
   rw [alexanderGenerator_rightHandedTrefoilPDCode (1, 3),
     alexanderGenerator_rightHandedTrefoilPDCode (1, 1),
     alexanderGenerator_rightHandedTrefoilPDCode (1, 2)] at h1
-  exact ⟨by simpa [trefoilArc] using h0, by simpa [trefoilArc] using h1⟩
+  exact ⟨by simpa [rightHandedTrefoilArc] using h0, by simpa [rightHandedTrefoilArc] using h1⟩
 
 /-- The Alexander module of the trefoil maps onto `ℤ[T;T⁻¹] ⧸ (Δ) × ℤ[T;T⁻¹]`, sending the arcs
 `a`, `b`, `c` to `(0, 1)`, `(1, 1)` and `(1 - t, 1)`. -/
@@ -136,22 +125,23 @@ private theorem exists_surjective_alexanderModule_rightHandedTrefoilPDCode :
     ![(0, 1), ((trefoilIdeal).mkQ 1, 1), ((trefoilIdeal).mkQ (1 - T 1), 1)]
   let v : Fin (4 * 3) ⊕ Fin rightHandedTrefoilPDCode.crossinglessComponentCount →
       (ℤ[T;T⁻¹] ⧸ trefoilIdeal) × ℤ[T;T⁻¹] := Sum.elim
-    (fun h ↦ arc (trefoilArc ((PDCode.crossingSlotEquiv 3).symm h))) fun j ↦
+    (fun h ↦ arc (rightHandedTrefoilArc ((PDCode.crossingSlotEquiv 3).symm h))) fun j ↦
       absurd j.isLt (by simp)
   have harc (h : Fin (4 * 3)) :
       v (.inl (rightHandedTrefoilPDCode.edgePair.val h)) = v (.inl h) := by
     obtain ⟨⟨i, slot⟩, rfl⟩ := (PDCode.crossingSlotEquiv 3).surjective h
     rw [rightHandedTrefoilPDCode_edgePair_apply]
-    fin_cases i <;> fin_cases slot <;> simp [v, trefoilArc]
+    fin_cases i <;> fin_cases slot <;> simp [v, rightHandedTrefoilArc]
   have hcross (i : Fin 3) (slot : Fin 4) :
       v (.inl (rightHandedTrefoilPDCode.crossing i (slot + 2))) =
         rightHandedTrefoilPDCode.alexanderWeight i slot •
           v (.inl (rightHandedTrefoilPDCode.crossing i slot)) +
         (1 - rightHandedTrefoilPDCode.alexanderWeight i slot) •
           v (.inl (rightHandedTrefoilPDCode.crossing i (slot + 1))) := by
-    simp only [crossing_rightHandedTrefoilPDCode, alexanderWeight_rightHandedTrefoilPDCode]
+    simp only [rightHandedTrefoilPDCode_crossing, alexanderWeight_rightHandedTrefoilPDCode]
     fin_cases i <;> fin_cases slot <;>
-      simp only [v, arc, trefoilArc, hsmul, Sum.elim_inl, Equiv.symm_apply_apply, Fin.isValue,
+      simp only [v, arc, rightHandedTrefoilArc, hsmul, Sum.elim_inl, Equiv.symm_apply_apply,
+        Fin.isValue,
         Fin.mk_one, Fin.reduceAdd, Fin.reduceFinMk, Fin.zero_eta, Matrix.cons_val,
         Matrix.cons_val', Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val_zero,
         Prod.ext_iff, Prod.mk_add_mk, Prod.smul_mk, Ideal.Quotient.mk_eq_mk, mkQ_apply, map_one,
@@ -168,7 +158,7 @@ private theorem exists_surjective_alexanderModule_rightHandedTrefoilPDCode :
     ⟨((Ideal.Quotient.mk_surjective x.1).choose, x.2),
       Prod.ext (Ideal.Quotient.mk_surjective x.1).choose_spec rfl⟩
   refine ⟨r • gen (0, 0) + y • (gen (1, 0) - gen (0, 0)), ?_⟩
-  simp [v, arc, trefoilArc, hsmul]
+  simp [v, arc, rightHandedTrefoilArc, hsmul]
 
 /-- `ℤ[T;T⁻¹] ⧸ (Δ) × ℤ[T;T⁻¹]` maps onto the Alexander module of the trefoil, sending `(1, 0)` to
 `b - a` and `(0, 1)` to `a`. -/
@@ -201,7 +191,7 @@ private theorem exists_surjective_onto_alexanderModule_rightHandedTrefoilPDCode 
   rintro _ ⟨g | j, rfl⟩
   · obtain ⟨p, rfl⟩ := (PDCode.crossingSlotEquiv 3).surjective g
     rw [alexanderGenerator_rightHandedTrefoilPDCode p]
-    generalize trefoilArc p = k
+    generalize rightHandedTrefoilArc p = k
     fin_cases k
     exacts [ha, hb, hc]
   · exact absurd j.isLt (by simp)
