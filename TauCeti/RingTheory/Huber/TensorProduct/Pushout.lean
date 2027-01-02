@@ -28,6 +28,7 @@ sheafiness assumption is involved. The input rings need not themselves be comple
 ## Main definitions and results
 
 * `TauCeti.Huber.IsCompletedPushout`: the completion of the square is a pushout.
+  `TauCeti.Huber.IsCompletedPushout.flip` interchanges the two factors.
 * `TauCeti.Huber.IsCompletedPushout.existsUnique_desc` and
   `TauCeti.Huber.IsCompletedPushout.of_existsUnique_desc`: the universal property against complete
   Hausdorff Huber pairs, with `desc`, `desc_comp_left`, `desc_comp_right`, `hom_ext` and `of_iso`.
@@ -35,8 +36,9 @@ sheafiness assumption is involved. The input rings need not themselves be comple
   as the least ring of integral elements containing both plus-ring images, even before completion.
 * `TauCeti.Huber.Pair.completedTensor.isCompletedPushout`,
   `TauCeti.Huber.exists_isCompletedPushout`: the completed tensor pair is a completed pushout.
-* For adic spans, `TauCeti.Huber.IsCompletedPushout.isAdicHom_left` gives adicness of the
-  left coprojection when the vertex is complete and Hausdorff, and
+* For adic spans, `TauCeti.Huber.IsCompletedPushout.isAdicHom_left` and
+  `TauCeti.Huber.IsCompletedPushout.isAdicHom_right` give adicness of both coprojections
+  when the vertex is complete and Hausdorff, and
   `TauCeti.Huber.IsCompletedPushout.dense_closure_range_union` gives density at any vertex.
 
 ## References
@@ -112,6 +114,11 @@ theorem of_existsUnique_desc (condition : i.comp f = j.comp g)
 /-- The two composites from the base agree. -/
 theorem condition (h : IsCompletedPushout f g i j) : i.comp f = j.comp g :=
   ofHom_comp_eq_ofHom_comp_iff.mp h.1
+
+/-- Interchanging the two factors preserves a completed pushout. -/
+theorem flip (h : IsCompletedPushout f g i j) : IsCompletedPushout g f j i := by
+  obtain ⟨w, ⟨hc⟩⟩ := h
+  exact ⟨w.symm, ⟨Limits.PushoutCocone.flipIsColimit hc⟩⟩
 
 /-- Compatible maps into a complete pair have a unique common extension. -/
 theorem existsUnique_desc (h : IsCompletedPushout f g i j) (D : Type u) [CommRing D]
@@ -298,6 +305,14 @@ theorem isAdicHom_left {D : Type u} [CommRing D] [UniformSpace D] [IsUniformAddG
     rw [← Pair.Hom.toRingHom_comp, he, Pair.Hom.toRingHom_id]
     exact IsAdicHom.id
   simpa only [← Pair.Hom.toRingHom_comp, d, hp.desc_comp_left] using hd.comp hl
+
+/-- The right coprojection of a completed pushout of adic maps is adic when the vertex
+is complete and Hausdorff. The base and factors need not be complete or separated. -/
+theorem isAdicHom_right {D : Type u} [CommRing D] [UniformSpace D] [IsUniformAddGroup D]
+    [IsTopologicalRing D] [IsHuberRing D] [CompleteSpace D] [T2Space D]
+    {V : Pair D} {i : Pair.Hom T V} {j : Pair.Hom U V} (h : IsCompletedPushout f g i j) :
+    IsAdicHom j.toRingHom :=
+  h.flip.isAdicHom_left
 
 /-- The factor images generate a dense subring in any completed pushout of adic maps.
 No pair needs to be complete or separated. -/
