@@ -441,6 +441,15 @@ theorem liftKaehlerDifferential_kaehlerLieDeriv_iff {N : Type*} [AddCommGroup N]
     | smul s x hx =>
       simp only [kaehlerLieDeriv_smul, _root_.map_smul, hc, hx, smul_add, map_add, add_assoc]
 
+/-- The contraction of a Lie derivative: `ι_E (L_D ω) = D (ι_E ω) - ι_[D, E] ω`. -/
+theorem liftKaehlerDifferential_kaehlerLieDeriv (D E : Derivation R S S) (ω : Ω[S⁄R]) :
+    E.liftKaehlerDifferential (D.kaehlerLieDeriv D.D_apply_algebraMap_eq_zero ω) =
+      D (E.liftKaehlerDifferential ω) - ⁅D, E⁆.liftKaehlerDifferential ω :=
+  eq_sub_of_add_eq <| Eq.symm <|
+    (D.liftKaehlerDifferential_kaehlerLieDeriv_iff D.D_apply_algebraMap_eq_zero (D : S →+ S)
+      (fun s n ↦ by simp [add_comm, mul_comm]) E ⁅D, E⁆).mpr
+        (fun s ↦ by simp [commutator_apply]) ω
+
 end Derivation
 
 namespace TauCeti.LieRinehartAlgebra

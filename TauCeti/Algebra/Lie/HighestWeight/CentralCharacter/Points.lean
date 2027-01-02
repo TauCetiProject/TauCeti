@@ -17,7 +17,7 @@ Every algebra character `χ : Z(U(L)) →ₐ[K] K` is the central character `χ_
 (`TauCeti.exists_eq_vermaCentralCharacter`), and `λ` is unique up to the dot action of the Weyl
 group (`TauCeti.vermaCentralCharacter_eq_iff`). Through the linear Harish-Chandra isomorphism
 `Z(U(L)) ≃ S(H)^W`, `χ` is a character of the Weyl invariants; `S(H)` is a finite module over
-`S(H)^W` (Noether), hence integral over it (`TauCeti.isIntegral_linearInvariants`), so `χ` extends
+`S(H)^W` (Noether, `TauCeti.moduleFinite_linearInvariants`), hence integral over it, so `χ` extends
 to a character of the polynomial algebra `S(H)`
 (`AlgHom.exists_algHom_comp_eq_of_isIntegral`), which is evaluation at a weight `μ`; then
 `χ = χ_{μ - ρ}`.

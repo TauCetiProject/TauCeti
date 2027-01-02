@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.HahnSeries.Summable
 public import TauCeti.RingTheory.HahnSeries.PowerSeries
 import TauCeti.Data.Finsupp.Fiber
+import TauCeti.Order.WellFounded.Set
 
 /-!
 # Constructions of summable families of Hahn series
@@ -130,8 +131,7 @@ noncomputable def ofPowerSeries (f : α → PowerSeries R)
   toFun a := HahnSeries.ofPowerSeries Γ R (f a)
   isPWO_iUnion_support' := by
     -- All the supports consist of natural numbers.
-    refine ((Set.isPWO_of_wellQuasiOrderedLE Set.univ).image_of_monotone
-      (Nat.mono_cast (α := Γ))).mono (Set.iUnion_subset fun a g hg => ?_)
+    refine (Set.isPWO_range_natCast Γ).mono (Set.iUnion_subset fun a g hg => ?_)
     by_contra h
     exact hg (ofPowerSeries_apply_coeff_of_forall_ne (f a) (by simpa using h))
   finite_co_support' g := by

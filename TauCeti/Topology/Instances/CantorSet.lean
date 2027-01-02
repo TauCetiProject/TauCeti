@@ -9,7 +9,7 @@ public import Mathlib.Topology.Instances.CantorSet
 import Mathlib.Topology.Algebra.GroupWithZero
 
 /-!
-# Endpoints of the middle-thirds Cantor set
+# Endpoints and ternary expansions of the middle-thirds Cantor set
 
 Elementary facts about Mathlib's middle-thirds construction `preCantorSet` and its intersection
 `cantorSet`, complementing `Mathlib.Topology.Instances.CantorSet`.
@@ -21,6 +21,8 @@ Elementary facts about Mathlib's middle-thirds construction `preCantorSet` and i
   recursion `TauCeti.frontier_preCantorSet_succ_subset`, so they form a finite set
   (`TauCeti.finite_frontier_preCantorSet`) lying in the Cantor set
   (`TauCeti.frontier_preCantorSet_subset_cantorSet`).
+* Mathlib's bijection `cantorSetEquivNatToBool.symm` from Boolean sequences to the Cantor set is the
+  ternary expansion with digits `2` and `0` (`TauCeti.coe_cantorSetEquivNatToBool_symm`).
 -/
 
 public section
@@ -76,5 +78,11 @@ theorem frontier_preCantorSet_subset_cantorSet (n : ℕ) :
     refine (frontier_preCantorSet_succ_subset n).trans ?_
     rw [cantorSet_eq_union_halves]
     exact union_subset_union (image_mono ih) (image_mono ih)
+
+/-- Mathlib's bijection from Boolean sequences to the Cantor set, as a ternary expansion: `true` is
+read as the digit `2` and `false` as the digit `0`. -/
+theorem coe_cantorSetEquivNatToBool_symm (ω : ℕ → Bool) :
+    (cantorSetEquivNatToBool.symm ω : ℝ) = Real.ofDigits fun i ↦ cond (ω i) (2 : Fin 3) 0 :=
+  (rfl)
 
 end TauCeti

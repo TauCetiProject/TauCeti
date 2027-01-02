@@ -22,6 +22,9 @@ and `sum_smul`. Keeping these structures explicit avoids a typeclass-search cycl
 the action required by `CStarModule` itself.
 Neither completeness nor the analytic C⋆-algebra axioms are needed for these algebraic laws.
 
+`CStarModule.coeffLSMul` packages the coefficient action as a complex bilinear map.
+For a right module, `CStarModule.rightAction` precomposes it with the opposite map.
+
 Over a (possibly nonunital) C⋆-algebra `A`, combining the algebraic laws with the norm bound
 `CStarModule.norm_smul_le` packages scalar multiplication by `a : A` as a bounded `ℂ`-linear
 operator `CStarModule.smulCLM` of operator norm at most `‖a‖` (`CStarModule.norm_smulCLM_le`),
@@ -121,6 +124,19 @@ theorem smulCommClass [SMulCommClass ℂ A A] : SMulCommClass ℂ A E where
     intro y
     simp [mul_smul_comm]
 
+variable [IsScalarTower ℂ A A] [SMulCommClass ℂ A A]
+
+/-- The coefficient action `(a, x) ↦ a • x` as a complex bilinear map. -/
+noncomputable def coeffLSMul : A →ₗ[ℂ] E →ₗ[ℂ] E where
+  toFun a :=
+    { toFun := (a • ·)
+      map_add' := (distribSMul A E).smul_add a
+      map_smul' := fun c x => ((smulCommClass A E).smul_comm c a x).symm }
+  map_add' a b := LinearMap.ext fun x => CStarModule.add_smul a b x
+  map_smul' c a := LinearMap.ext fun x => (isScalarTower A E).smul_assoc c a x
+
+@[simp] theorem coeffLSMul_apply (a : A) (x : E) : coeffLSMul A E a x = a • x := (rfl)
+
 end NonUnital
 
 /-- Over a unital coefficient ring, the given action is an ordinary module structure.
@@ -139,6 +155,23 @@ abbrev module (A E : Type*) [Ring A] [StarRing A] [Module ℂ A]
   add_smul := CStarModule.add_smul
   zero_smul := (smulWithZero A E).zero_smul
 
+section RightAction
+
+open MulOpposite
+
+variable (B E : Type*) [NonUnitalRing B] [StarRing B] [Module ℂ B] [PartialOrder B]
+  [Norm Bᵐᵒᵖ] [IsScalarTower ℂ B B] [SMulCommClass ℂ B B]
+  [AddCommGroup E] [Module ℂ E] [SMul Bᵐᵒᵖ E] [Norm E] [CStarModule Bᵐᵒᵖ E]
+
+/-- The right action of `B` on a right Hilbert `B`-module `E`, bilinear in `b` and `x`. -/
+noncomputable def rightAction : B →ₗ[ℂ] E →ₗ[ℂ] E :=
+  coeffLSMul Bᵐᵒᵖ E ∘ₗ (opLinearEquiv ℂ).toLinearMap
+
+@[simp]
+theorem rightAction_apply (b : B) (x : E) : rightAction B E b x = op b • x := (rfl)
+
+end RightAction
+
 section SmulCLM
 
 variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
@@ -147,11 +180,7 @@ variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRi
 /-- Scalar multiplication by `a : A` on a Hilbert `A`-module `E` as a continuous `ℂ`-linear map,
 with operator norm at most `‖a‖`. -/
 noncomputable def smulCLM (a : A) : E →L[ℂ] E :=
-  LinearMap.mkContinuous
-    { toFun := (a • ·)
-      map_add' := (distribSMul A E).smul_add a
-      map_smul' := fun c x => ((smulCommClass A E).smul_comm c a x).symm }
-    ‖a‖ fun x => CStarModule.norm_smul_le a x
+  (coeffLSMul A E a).mkContinuous ‖a‖ fun x => CStarModule.norm_smul_le a x
 
 @[simp]
 theorem smulCLM_apply (a : A) (x : E) : smulCLM a x = a • x :=
