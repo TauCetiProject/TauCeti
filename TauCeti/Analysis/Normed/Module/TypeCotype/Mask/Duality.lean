@@ -134,12 +134,7 @@ theorem maskConst_dual_lt_top_iff_of_tau_lt_top {E : Type*} [NormedAddCommGroup 
       maskConst E M rademacherMeasure (.ofReal p) < ∞ := by
   rw [maskConst_rademacherMeasure_lt_top_iff hq zero_lt_two,
     maskConst_rademacherMeasure_lt_top_iff hp zero_lt_two, ENNReal.ofReal_ofNat]
-  have h (n : ℕ) : BiorthogonalAt (fun (i : Fin n) (z : Fin n → ℝ) ↦ z i) (fun i z ↦ z i) 2
-      (Measure.pi fun _ ↦ rademacherMeasure) :=
-    isUnitLaw_rademacherMeasure.biorthogonalAt_self
-      (fun _ _ hij ↦ (ProbabilityTheory.iIndepFun_pi (X := fun _ (z : ℝ) ↦ z)
-        fun _ ↦ aemeasurable_id).indepFun hij)
-      (fun i ↦ (measurePreserving_eval (fun _ ↦ rademacherMeasure) i).hasLaw) 2
+  have h (n : ℕ) := isUnitLaw_rademacherMeasure.biorthogonalAt_eval (ι := Fin n) 2
   obtain ⟨C, hC⟩ := exists_uniform_rademacherProjection_bound_of_tau_lt_top hp₀ hs hT
     ENNReal.one_lt_two ENNReal.ofNat_ne_top
   exact maskConst_dual_lt_top_iff isUnitLaw_rademacherMeasure.map_star_eq h

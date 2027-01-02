@@ -24,6 +24,10 @@ law. Only the unit sums need moment comparison, so the estimate also applies whe
 higher moments of `ν` are infinite. For the reverse comparison at `p ≥ 1` see
 `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le`.
 
+If `ν` has finite moments of all orders, some finite cotype suffices, and the exponents on the two
+sides are arbitrary: `p ≠ ∞` for `ν` and `s ≠ 0` for the unit law
+(`TauCeti.TypeCotype.exists_lawNorm_le_mul_lawNorm`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
@@ -85,27 +89,39 @@ theorem exists_lawNorm_le_mul_of_cot_lt_top (hν : SymmetricLaw 𝕜 id ν) (hu 
     ⟨q.toReal, (ENNReal.ofReal_toReal (hqr.trans ENNReal.ofReal_lt_top).ne).symm⟩
   have ha := ENNReal.one_le_ofReal.mp hq
   have har := (ENNReal.ofReal_lt_ofReal_iff'.mp hqr).1
-  have hp' := (hpr.trans_lt ENNReal.ofReal_lt_top).ne
   have hK := hu.momentBound_mul_div (E := E) ha har.le
+  obtain ⟨L, hL⟩ := hu.exists_momentBound (E := E) (p := .ofReal a) ENNReal.ofReal_ne_top hp
   let B := ENNReal.ofReal (4 * Real.exp 1 * (r / a)) *
     ENNReal.ofReal (a ^ (1 / a) * lorentzEmbeddingConstant a r) *
     cot E u (.ofReal a) (.ofReal a) * eLpNorm id (.ofReal r) ν
-  let D := ENNReal.LpAddConst p * ENNReal.ofReal (johnNirenbergFactor a p.toReal)
-  have hBD : B * D ≠ ∞ := by
-    have hadd := ENNReal.LpAddConst_lt_top p
+  have hB : B ≠ ∞ := by
     have hm := hr.eLpNorm_ne_top
-    unfold B D
+    unfold B
     finiteness
-  refine ⟨(B * D).toNNReal, ?_⟩
+  refine ⟨B.toNNReal * L, ?_⟩
   intro ι _ x
-  rw [ENNReal.coe_toNNReal hBD, mul_assoc]
+  rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hB, mul_assoc]
   have h₁ : lawNorm ν (.ofReal r) x ≤ B * lawNorm u (.ofReal a) x := by
     simpa only [B, ENNReal.ofNNReal_toNNReal, ENNReal.coe_toNNReal hC.ne] using
       lawNorm_le_mul_of_cot_le_of_momentBound hν hu ha har (ENNReal.coe_toNNReal hC.ne).ge
         le_rfl hK x
   refine (lawNorm_mono_exponent hpr x).trans (h₁.trans (mul_le_mul' le_rfl ?_))
-  simpa only [D, ENNReal.ofReal_toReal hp'] using
-    hu.lawNorm_le_LpAddConst_mul_johnNirenbergFactor_mul (zero_lt_one.trans_le ha)
-      (ENNReal.toReal_pos hp hp') x
+  simpa only [lawNorm_def] using hL.eLpNorm_sum_smul_le x
+
+/-- At finite cotype, random sums with a symmetric law with all moments are dominated by unit sums,
+at exponents `p ≠ ∞` for the symmetric law and `s ≠ 0` for the unit law. -/
+theorem exists_lawNorm_le_mul_lawNorm (hν : SymmetricLaw 𝕜 id ν)
+    (hm : ∀ r : ℝ≥0∞, r ≠ ∞ → MemLp id r ν) (hu : IsUnitLaw u)
+    (hE : ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E u q q < ∞) {p s : ℝ≥0∞} (hp : p ≠ ∞) (hs : s ≠ 0) :
+    ∃ A : ℝ≥0, ∀ {ι : Type*} [Fintype ι] (x : ι → E), lawNorm ν p x ≤ A * lawNorm u s x := by
+  obtain ⟨q, hq₂, hq, hC⟩ := hE
+  obtain ⟨r, -, hr, -⟩ := ENNReal.lt_iff_exists_real_btwn.1 (max_lt hq hp.lt_top)
+  obtain ⟨A, hA⟩ := exists_lawNorm_le_mul_of_cot_lt_top hν hu (one_le_two.trans hq₂) hC
+    ((le_max_left q p).trans_lt hr) (hm _ ENNReal.ofReal_ne_top) ((le_max_right q p).trans hr.le)
+  obtain ⟨K, hK⟩ := hu.exists_momentBound (E := E) hp hs
+  refine ⟨A * K, fun {_} _ x ↦ (hA x).trans ?_⟩
+  rw [ENNReal.coe_mul, mul_assoc]
+  gcongr
+  simpa only [lawNorm_def] using hK.eLpNorm_sum_smul_le x
 
 end TauCeti.TypeCotype

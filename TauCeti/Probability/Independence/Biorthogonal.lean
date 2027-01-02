@@ -31,7 +31,8 @@ With a second moment the coordinates need no separate tests: pairwise independen
 coordinates of second absolute moment one are their own biorthogonal tests at every exponent `p`
 for which they lie in both `Lᵖ` and the conjugate space
 (`Pairwise.biorthogonalAt_self`). For coordinates with a common law these
-are moment conditions on the law alone (`Pairwise.biorthogonalAt_self_of_hasLaw`).
+are moment conditions on the law alone (`Pairwise.biorthogonalAt_self_of_hasLaw`). The coordinates
+of a finite product of such laws are an example (`TauCeti.biorthogonalAt_eval_pi`).
 
 Under the same moment conditions, products of independent coordinates over distinct finite sets
 `A i` of indices are also their own tests
@@ -224,6 +225,22 @@ theorem _root_.Pairwise.biorthogonalAt_self_of_hasLaw {ν : Measure 𝕜}
   hi.biorthogonalAt_self (fun i ↦ (ha i).memLp hp)
     (fun i ↦ (ha i).memLp hq) (fun i ↦ (ha i).integral_eq.trans hmean)
     (fun i ↦ ((ha i).integral_comp (f := fun z : 𝕜 ↦ ‖z‖ ^ 2) (by fun_prop)).trans hsecond)
+
+/-- The coordinates of a finite product of centered probability laws `ν i` of second absolute moment
+one are their own biorthogonal tests at every exponent `p` for which all the laws have moments of
+orders `p` and the conjugate exponent. The laws may be different. -/
+theorem biorthogonalAt_eval_pi [Fintype ι] {ν : ι → Measure 𝕜} [∀ i, IsProbabilityMeasure (ν i)]
+    (hp : ∀ i, MemLp id p (ν i)) (hq : ∀ i, MemLp id p.conjExponent (ν i))
+    (hmean : ∀ i, ∫ z, z ∂ν i = 0) (hsecond : ∀ i, ∫ z, ‖z‖ ^ 2 ∂ν i = 1) :
+    BiorthogonalAt (fun i (z : ι → 𝕜) ↦ z i) (fun i z ↦ z i) p (Measure.pi ν) := by
+  have hi : iIndepFun (fun i (z : ι → 𝕜) ↦ z i) (Measure.pi ν) :=
+    iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ ↦ aemeasurable_id
+  have hl (i : ι) : HasLaw (fun z : ι → 𝕜 ↦ z i) (ν i) (Measure.pi ν) :=
+    (measurePreserving_eval ν i).hasLaw
+  exact Pairwise.biorthogonalAt_self (fun _ _ hij ↦ hi.indepFun hij)
+    (fun i ↦ (hl i).memLp (hp i)) (fun i ↦ (hl i).memLp (hq i))
+    (fun i ↦ (hl i).integral_eq.trans (hmean i))
+    (fun i ↦ ((hl i).integral_comp (f := fun z : 𝕜 ↦ ‖z‖ ^ 2) (by fun_prop)).trans (hsecond i))
 
 /-- Products of independent centered coordinates of second absolute moment one over distinct finite
 sets of indices are biorthogonal to themselves at every exponent `p` for which the coordinates lie

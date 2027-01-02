@@ -61,7 +61,9 @@ conditional oscillation `B_p ≥ A_p` by `K(p, q) A_q`, where `K(p, q)` is
   for `0 < p` and `1 ≤ q`;
 * `MeasureTheory.Measure.IsUnitLaw.lawNorm_le_mul_div_mul`: `H_p(x) ≤ 4e (p / q) H_q(x)` for
   `1 ≤ q ≤ p`, a constant growing linearly in `p / q`; as a moment multiplier it is
-  `MeasureTheory.Measure.IsUnitLaw.momentBound_mul_div`.
+  `MeasureTheory.Measure.IsUnitLaw.momentBound_mul_div`;
+* `MeasureTheory.Measure.IsUnitLaw.exists_momentBound`: a moment multiplier from `q` to `p` exists
+  for all extended exponents `p ≠ ∞` and `q ≠ 0`, in either order.
 
 To apply the estimates to a given family, realize it as a random sum indexed by `ℤ` over
 independent scalars with their natural filtration, whose partial sums are strongly adapted
@@ -87,7 +89,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Finset
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 universe u
 
@@ -285,6 +287,25 @@ theorem momentBound_mul_div (hν : ν.IsUnitLaw) {p q : ℝ} (hq : 1 ≤ q) (hqp
     MomentBound ν E (.ofReal p) (.ofReal q) (4 * Real.exp 1 * (p / q)).toNNReal :=
   momentBound_iff.2 fun _ x ↦ by
     simpa only [lawNorm_def, ENNReal.ofReal] using hν.lawNorm_le_mul_div_mul hq hqp x
+
+/-- **Moment comparison at arbitrary exponents.** A unit probability law on `ℝ` or `ℂ` admits a
+moment multiplier from the `q`-th to the `p`-th moment whenever `p ≠ ∞` and `q ≠ 0`, uniformly over
+the number of summands. The exponents need not be ordered. -/
+theorem exists_momentBound (hν : ν.IsUnitLaw) {p q : ℝ≥0∞} (hp : p ≠ ∞) (hq : q ≠ 0) :
+    ∃ K : ℝ≥0, MomentBound ν E p q K := by
+  rcases le_or_gt p q with hpq | hqp
+  · refine ⟨1, momentBound_iff.2 fun _ _ ↦ ?_⟩
+    rw [ENNReal.coe_one, one_mul]
+    exact eLpNorm_le_eLpNorm_of_exponent_le hpq
+  have hq' : q ≠ ∞ := (hqp.trans_le le_top).ne
+  refine ⟨(ENNReal.LpAddConst (.ofReal q.toReal) *
+    ENNReal.ofReal (johnNirenbergFactor p.toReal q.toReal)).toNNReal,
+    momentBound_iff.2 fun _ x ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal
+    (ENNReal.mul_ne_top (ENNReal.LpAddConst_lt_top _).ne ENNReal.ofReal_ne_top)]
+  simpa only [lawNorm_def, ENNReal.ofReal_toReal hp, ENNReal.ofReal_toReal hq'] using
+    hν.lawNorm_le_LpAddConst_mul_johnNirenbergFactor_mul
+      (ENNReal.toReal_pos (pos_of_gt hqp).ne' hp) (ENNReal.toReal_pos hq hq') x
 
 end MeasureTheory.Measure.IsUnitLaw
 
