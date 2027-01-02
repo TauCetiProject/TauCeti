@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Graded
 public import TauCeti.Algebra.Vertex.FieldDegree
+public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Separation
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
@@ -170,6 +171,17 @@ theorem translation_apply_mem_grading {d : ℤ} {v : V} (hv : v ∈ A.grading d)
   have h := (A.hasWeight_field hv).map_mem (-2) A.vacuum_mem_grading_zero
   rwa [← A.translation_apply, show (0 : ℤ) + d - -2 - 1 = d + 1 by ring] at h
 
+
+/-- A grading lower bound annihilates sufficiently high `L(1)` descendants. -/
+theorem L_one_pow_apply_eq_zero_of_lower_bound (b : ℤ)
+    (hV : ∀ i : ℤ, i < b → A.grading i = ⊥) {d : ℤ} {u : V}
+    (hu : u ∈ A.grading d) (j : ℕ) (hj : (d - b).toNat + 1 ≤ j) :
+    (A.L 1 ^ j) u = 0 := by
+  have hp := ((A.hasWeight_field A.conformalVector_mem_grading_two).isHomogeneous 2).pow j
+  have hh : LinearMap.IsHomogeneous (A.L 1 ^ j) A.grading A.grading (-(j : ℤ)) := by
+    simpa only [A.L_def, show (1 : ℤ) + 1 = 2 by rfl,
+      show j • (2 - 2 - 1 : ℤ) = -(j : ℤ) by simp] using hp
+  exact hh.apply_eq_zero_of_eq_bot (hV _ (by omega)) hu
 
 end VertexOperatorAlgebraAxioms
 namespace CFTTypeVertexOperatorAlgebraAxioms

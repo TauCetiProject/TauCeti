@@ -35,6 +35,9 @@ hypothesis is needed.
   `TauCeti.FormalVertexAxioms.WeakModule.weightSpace_sub_add_one_eq_bot` supplies the hypothesis
   when every weight of `M` lies in `h + ℕ`.
 
+* `TauCeti.FormalVertexAxioms.WeakModule.mode_mapsTo_genEigenspace`: every fixed generalized
+  depth is preserved, without an ordinary-module hypothesis.
+
 ## References
 
 * C. Dong, H. Li, G. Mason, *Vertex operator algebras and associative algebras*, J. Algebra 206
@@ -82,12 +85,32 @@ theorem L_zero_ncoeff_field_apply_of_mem_grading {d : ℤ} {u : V}
   push_cast
   module
 
+/-- Every fixed generalized depth is preserved by a homogeneous native mode.
+The source and target are the actual generalized eigenspaces of the same L(0). -/
+theorem mode_mapsTo_genEigenspace {d : ℤ} {u : V} (hu : u ∈ A.grading d)
+    (n : ℤ) (h : K) (k : ℕ∞) :
+    Set.MapsTo ((B.field u)[[n]]) ((B.L 0).genEigenspace h k)
+      ((B.L 0).genEigenspace (h + (d - n - 1 : ℤ)) k) := by
+  let T := (B.field u)[[n]]
+  let δ : K := (d - n - 1 : ℤ)
+  have hc : (B.L 0 - δ • 1).comp T = T.comp (B.L 0) := by
+    apply LinearMap.ext
+    intro x
+    simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+      one_apply_eq_self]
+    dsimp only [T, δ]
+    rw [B.L_zero_ncoeff_field_apply_of_mem_grading hu]
+    module
+  have hs := Module.End.mapsTo_genEigenspace_of_comp T hc h k
+  have he : (B.L 0 - δ • 1) - h • 1 = B.L 0 - (h + δ) • 1 := by module
+  simpa only [Module.End.genEigenspace_apply, he] using hs
+
 /-- **Modes shift weights**: for `u ∈ V_d`, `u₍ₙ₎` maps `M_α` into `M_{α + d - n - 1}`. -/
 theorem ncoeff_field_apply_mem_weightSpace {d : ℤ} {u : V} (hu : u ∈ A.grading d) (n : ℤ)
     {α : K} {x : M} (hx : x ∈ B.weightSpace α) :
     ((B.field u)[[n]]) x ∈ B.weightSpace (α + (d - n - 1 : ℤ)) := by
-  rw [mem_weightSpace_iff] at hx ⊢
-  rw [B.L_zero_ncoeff_field_apply_of_mem_grading hu, hx, map_smul, add_smul]
+  rw [weightSpace_def] at hx ⊢
+  exact B.mode_mapsTo_genEigenspace hu n α 1 hx
 
 /-- **Negative-degree modes kill a lowest weight space.** If `M` has no weight `h - (p + 1)`,
 then `u₍d + p₎ w = 0` for `w ∈ M_h` and `u ∈ V_d`: the vector has weight `h - (p + 1)`. -/
@@ -109,5 +132,6 @@ theorem weightSpace_sub_add_one_eq_bot {h : K}
     push_cast
     linear_combination -hn
   exact absurd (Nat.cast_eq_zero.1 h') (by omega)
+
 
 end TauCeti.FormalVertexAxioms.WeakModule

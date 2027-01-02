@@ -65,7 +65,7 @@ not say how large the center is.
 * `TauCeti.CurrentAlgebra.tfae_vacuumMode_mem_center`: the converse, and the description by central
   elements of `Û`.
 * `TauCeti.CurrentAlgebra.mem_center_vacuumFormalVertexAxioms_iff_forall_vacuumMode_mem_center`,
-  `TauCeti.CurrentAlgebra.mem_center_vacuumFormalVertexAxioms_iff_exists_centerToModuleEnd_vacuum_eq`:
+`TauCeti.CurrentAlgebra.mem_center_vacuumFormalVertexAxioms_iff_exists_centerToModuleEnd_vacuum_eq`:
   the center of the affine vertex algebra in terms of the center of `Û`.
 
 ## References
