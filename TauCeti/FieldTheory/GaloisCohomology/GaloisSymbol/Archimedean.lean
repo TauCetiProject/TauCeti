@@ -92,12 +92,13 @@ theorem galoisSymbolMod_two_bijective_real {n : ℕ} (hn : IsUnit (n : ℝ)) :
   obtain rfl | hp2 := eq_or_ne p 2
   · exact galoisSymbolMod_two_bijective_real_two hp
   -- an odd prime is prime to `[ℂ : ℝ]`
-  have hL : p.Coprime (Module.finrank ℝ ℂ) := by
-    rw [Complex.finrank_real_complex]
-    exact (Nat.coprime_primes hp' Nat.prime_two).2 hp2
+  have hL (E : IntermediateField ℝ ℂ) (_ : FiniteDimensional ℝ E) :
+      p.Coprime (Module.finrank ℝ E) :=
+    ((Nat.coprime_primes hp' Nat.prime_two).2 hp2).of_dvd_right <|
+      Complex.finrank_real_complex ▸ Module.finrank_dvd_finrank_right ℝ E ℂ
   have H := galoisSymbolMod_bijective_of_isSepClosed (K := ℂ) (n := p)
     (by simpa using hp.map (algebraMap ℝ ℂ)) two_ne_zero
-  exact ⟨galoisSymbolMod_injective_of_coprime_finrank hp ℂ two_ne_zero hL H.1,
-    galoisSymbolMod_surjective_of_coprime_finrank hp ℂ two_ne_zero hL H.2⟩
+  exact ⟨galoisSymbolMod_injective_of_forall_coprime_finrank hp ℂ two_ne_zero hL H.1,
+    galoisSymbolMod_surjective_of_forall_coprime_finrank hp ℂ two_ne_zero hL H.2⟩
 
 end TauCeti

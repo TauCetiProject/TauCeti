@@ -7,11 +7,13 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Functoriality
-public import TauCeti.RingTheory.MilnorK.Transfer.Tower
 import TauCeti.Algebra.Group.Coprime
-import TauCeti.FieldTheory.GaloisCohomology.Corestriction.GaloisSymbol
+import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Transfer
+import TauCeti.FieldTheory.GaloisCohomology.Kummer.AlgebraicExtension
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.LevelSequence
 import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Torsion
+import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
+import TauCeti.FieldTheory.PrimeToClosure
 import TauCeti.NumberTheory.Cyclotomic.Aut
 
 /-!
@@ -24,17 +26,19 @@ the Galois symbol
 h_K : K_hᴹ(K)/n → Hʰ(G_K, μₙ^{⊗h})
 ```
 
-to extensions of degree prime to `n` and to prime levels.
+to extensions of degree prime to `n`, to prime levels, and to fields all of whose finite extensions
+have prime power degree.
 
-**Change of field.** Let `L/K` be a finite extension of degree `d` prime to `n`, and let `h ≥ 1`.
+**Change of field.** Let `L/K` be an algebraic extension whose finite subextensions have degree
+prime to `n`, and let `h ≥ 1`. The extension may be infinite, and need not be separable or normal.
+If `h_L` is injective, so is `h_K`, and if `h_L` is surjective, so is `h_K`.
 
-* If `h_L` is injective, so is `h_K`: a class that becomes divisible by `n` in `K_hᴹ(L)` is
-  divisible by `n` in `K_hᴹ(K)`, by the transfer.
-* If `L/K` is Galois and `h_L` is surjective, so is `h_K`. For `y ∈ Hʰ(G_K, μₙ^{⊗h})` let `z` be a
-  class of `K_hᴹ(L)` with `h_L z = res y`. Then `h_L (σ z) = res y` for every `σ ∈ Gal(L/K)`, so the
-  transfer `N z` satisfies `res h_K (N z) = ∑_σ h_L (σ z) = d • res y`. Restriction followed by
-  corestriction is multiplication by `d`, which is invertible modulo `n`. So restriction is
-  injective, `h_K (N z) = d • y`, and every class over `K` is of the form `d • y`.
+* A class of `K_hᴹ(K)` that becomes divisible by `n` in `K_hᴹ(L)` is divisible by `n` in
+  `K_hᴹ(E)` for a finite subextension `E`, and so in `K_hᴹ(K)`, by the transfer.
+* If the image over `L` of `y ∈ Hʰ(G_K, μₙ^{⊗h})` is the Galois symbol of a class of `K_hᴹ(L)`, then
+  the image of `y` over a finite subextension `E` is the Galois symbol of some `w ∈ K_hᴹ(E)`. The
+  transfer `N w` satisfies `h_K (N w) = [E : K] • y`
+  (`TauCeti.galoisSymbol_transfer_eq_finrank_nsmul`), and `[E : K]` is invertible modulo `n`.
 
 **Change of level.** Surjectivity at levels `a` and `b` implies surjectivity at level `ab`, by the
 exact sequence `Hʰ(μ_a^{⊗h}) → Hʰ(μ_{ab}^{⊗h}) → Hʰ(μ_b^{⊗h})`. For `K₂`, injectivity at a prime
@@ -47,18 +51,29 @@ extension `K(ζ_ℓ)` modulo `ℓ`, for each prime `ℓ` dividing `n`
 (`TauCeti.galoisSymbolMod_two_bijective_of_forall_cyclotomicField`). Over `K(ζ_ℓ)` the coefficients
 are trivial, and a choice of `ζ_ℓ` turns the Galois symbol into a Brauer symbol.
 
+**Prime-to-`ℓ` closures.** A prime-to-`ℓ` closure of `K` in an algebraic closure is a field `L` all
+of whose finite extensions have `ℓ`-power degree. It is algebraic over `K` with finite subextensions
+of degree prime to `ℓ`, and it contains the `ℓ`-th roots of unity. By the change of field, the
+Galois symbol modulo `ℓ` is bijective over `K` in degree `h` as soon as it is over such fields
+(`TauCeti.galoisSymbolMod_bijective_of_forall_isAlgebraic`). With the change of level, the
+Merkurjev–Suslin theorem for `K` and `n` reduces to these fields and to prime levels
+(`TauCeti.galoisSymbolMod_two_bijective_of_forall_isAlgebraic`).
+
 ## Main results
 
-* `TauCeti.kummerTensorBaseChange_galoisSymbol_towerTransfer`: the Galois symbol of a transfer, over
-  a splitting field.
-* `TauCeti.galoisSymbolMod_injective_of_coprime_finrank`,
-  `TauCeti.galoisSymbolMod_surjective_of_coprime_finrank`: descent of injectivity along extensions
-  of degree prime to `n`, and of surjectivity along those that are Galois, in every degree `h ≥ 1`.
+* `TauCeti.galoisSymbolMod_injective_of_forall_coprime_finrank`,
+  `TauCeti.galoisSymbolMod_surjective_of_forall_coprime_finrank`: descent of injectivity and of
+  surjectivity along algebraic extensions whose finite subextensions have degree prime to `n`, in
+  every degree `h ≥ 1`.
 * `TauCeti.galoisSymbolMod_surjective_of_forall_prime`: surjectivity at the prime divisors of `n`
   implies surjectivity at `n`, in every degree `h ≥ 1`.
 * `TauCeti.galoisSymbolMod_two_injective_of_forall_prime`: the same for injectivity on `K₂`.
 * `TauCeti.galoisSymbolMod_two_bijective_of_forall_cyclotomicField`: the reduction to prime levels
   over cyclotomic extensions.
+* `TauCeti.galoisSymbolMod_bijective_of_forall_isAlgebraic`: the reduction, at a prime level `p`
+  and in every degree `h ≥ 1`, to fields all of whose finite extensions have `p`-power degree.
+* `TauCeti.galoisSymbolMod_two_bijective_of_forall_isAlgebraic`: the reduction of the
+  Merkurjev–Suslin theorem at every level to such fields.
 
 ## References
 
@@ -66,10 +81,13 @@ are trivial, and a choice of `ζ_ℓ` turns the Galois symbol into a Brauer symb
   reduction to a field containing the roots of unity by transfer, and for the passage from `ℓ` to
   `ℓ ^ r`.
 * P. Gille, T. Szamuely, *Central Simple Algebras and Galois Cohomology*, Cambridge University Press
-  (2006), §7.5 and §8.4, for the transfer argument in all degrees and the reduction to prime levels.
+  (2006), §7.5 and §8.4, for the transfer argument in all degrees and the reduction to prime levels,
+  and §7.3 for the passage to fields whose finite extensions have `p`-power degree.
 -/
 
 public section
+
+open IntermediateField Module
 
 namespace TauCeti
 
@@ -83,75 +101,69 @@ variable {K : Type u} [Field K] {n : ℕ} (hn : IsUnit (n : K)) {h : ℕ}
 
 section Field
 
-variable (L : Type u) [Field L] [Algebra K L] {M : Type u} [Field M] [Algebra K M]
-  {y : continuousCohomology.{0, u, u} h (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
-    (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))} {z : MilnorK.degree L h}
+variable (L : Type u) [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
 
-/-- If the Galois symbol of `z ∈ K_hᴹ(L)` is the image of a class `y` over `K`, then the Galois
-symbol of the image of `z` under any `K`-embedding `L → M` is the image of `y` over `M`. -/
-theorem galoisSymbol_degreeMap_algHom (σ : L →ₐ[K] M)
-    (hz : galoisSymbol (by simpa using hn.map (algebraMap K L)) h z =
-      kummerTensorBaseChange K L n h h y) :
-    galoisSymbol (by simpa using hn.map (algebraMap K M)) h (MilnorK.degreeMap (σ : L →+* M) h z) =
-      kummerTensorBaseChange K M n h h y := by
-  let := (σ : L →+* M).toAlgebra
-  have : IsScalarTower K L M := .of_algebraMap_eq fun c ↦ (σ.commutes c).symm
-  rw [← kummerTensorBaseChange_comp_apply K L M, ← hz, kummerTensorBaseChange_galoisSymbol,
-    RingHom.algebraMap_toAlgebra]
-
-/-- **The Galois symbol of a transfer, over a splitting field.** Let `L/K` be a finite extension
-whose elements have minimal polynomials split over `M`, and let `z ∈ K_hᴹ(L)` have Galois symbol the
-image of `y ∈ Hʰ(G_K, μₙ^{⊗h})`. Then the Galois symbol of the transfer of `z` to `K` and
-`[L : K] y` have the same image in `Hʰ(G_M, μₙ^{⊗h})`. -/
-theorem kummerTensorBaseChange_galoisSymbol_towerTransfer [FiniteDimensional K L] {l : List L}
-    (hl : IntermediateField.adjoin K {b | b ∈ l} = ⊤)
-    (hM : ∀ b : L, ((minpoly K b).map (algebraMap K M)).Splits)
-    (hz : galoisSymbol (by simpa using hn.map (algebraMap K L)) h z =
-      kummerTensorBaseChange K L n h h y) :
-    kummerTensorBaseChange K M n h h (galoisSymbol hn h (MilnorK.towerTransfer hl h z)) =
-      Module.finrank K L • kummerTensorBaseChange K M n h h y := by
-  have hcard : Field.finSepDegree K L = Nat.card (L →ₐ[K] M) :=
-    Field.finSepDegree_eq_of_adjoin_splits K L M hl fun b _ ↦
-      ⟨Algebra.IsIntegral.isIntegral b, hM b⟩
-  rw [kummerTensorBaseChange_galoisSymbol hn M,
-    MilnorK.degreeMap_algebraMap_towerTransfer_of_splits hl hM]
-  -- every embedding `L → M` contributes the image of `y`
-  simp only [map_nsmul, map_sum, galoisSymbol_degreeMap_algHom hn L _ hz, Finset.sum_const,
-    Finset.card_univ, smul_smul]
-  rw [← Nat.card_eq_fintype_card, ← hcard, mul_comm, Field.finSepDegree_mul_finInsepDegree]
-
-/-- **Descent of injectivity** of the Galois symbol along an extension of degree prime to `n`. -/
-theorem galoisSymbolMod_injective_of_coprime_finrank (hh : h ≠ 0)
-    (hL : n.Coprime (Module.finrank K L))
+/-- **Descent of injectivity** of the Galois symbol along an algebraic extension whose finite
+subextensions have degree prime to `n`. -/
+theorem galoisSymbolMod_injective_of_forall_coprime_finrank (hh : h ≠ 0)
+    (hL : ∀ E : IntermediateField K L, FiniteDimensional K E → n.Coprime (finrank K E))
     (H : Function.Injective
       (galoisSymbolMod (K := L) (n := n) (by simpa using hn.map (algebraMap K L)) hh)) :
     Function.Injective (galoisSymbolMod hn hh) := by
   rw [galoisSymbolMod_injective_iff] at H ⊢
   intro x hx
   obtain ⟨y, hy⟩ := H _ (by rw [← kummerTensorBaseChange_galoisSymbol hn L x, hx, map_zero])
-  exact MilnorK.exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap hL hy
+  obtain ⟨E, hE, z, hz⟩ := MilnorK.exists_finiteDimensional_nsmul_eq_degreeMap_algebraMap hy
+  exact MilnorK.exists_nsmul_eq_of_nsmul_eq_degreeMap_algebraMap (hL E hE) hz
 
-/-- **Descent of surjectivity** of the Galois symbol along a Galois extension of degree prime to
-`n`. -/
-theorem galoisSymbolMod_surjective_of_coprime_finrank [IsGalois K L]
-    (hh : h ≠ 0) (hL : n.Coprime (Module.finrank K L))
+variable {L} in
+/-- A class over `K` whose image over the algebraic extension `L` is a Galois symbol has as image a
+Galois symbol over a finite subextension of `L/K` already. -/
+private theorem exists_finiteDimensional_galoisSymbol_eq_kummerTensorBaseChange
+    {y : continuousCohomology.{0, u, u} h (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+      (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))} {z : MilnorK.degree L h}
+    (hz : galoisSymbol (K := L) (n := n) (by simpa using hn.map (algebraMap K L)) h z =
+      kummerTensorBaseChange K L n h h y) :
+    ∃ E : IntermediateField K L, FiniteDimensional K E ∧ ∃ w : MilnorK.degree E h,
+      galoisSymbol (K := E) (n := n) (by simpa using hn.map (algebraMap K E)) h w =
+        kummerTensorBaseChange K E n h h y := by
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  -- `z` comes from a finite subextension `E₁`, over which its Galois symbol differs from `y` by a
+  -- class that vanishes over `L`, hence over a finite extension `E₂` of `E₁`
+  obtain ⟨E₁, _, z₁, hz₁, hzz₁⟩ := MilnorK.exists_finiteDimensional_map_algebraMap_eq K z.property
+  have hn₁ : IsUnit (n : E₁) := by simpa using hn.map (algebraMap K E₁)
+  have hz' : MilnorK.degreeMap (algebraMap E₁ L) h ⟨z₁, hz₁⟩ = z :=
+    Subtype.ext (by simpa using hzz₁)
+  have h0 : kummerTensorBaseChange E₁ L n h h
+      (galoisSymbol hn₁ h ⟨z₁, hz₁⟩ - kummerTensorBaseChange K E₁ n h h y) = 0 := by
+    rw [map_sub, kummerTensorBaseChange_galoisSymbol hn₁ L, hz', hz,
+      kummerTensorBaseChange_comp_apply, sub_self]
+  obtain ⟨E₂, _, -, hE₂⟩ := exists_finiteDimensional_kummerTensorBaseChange_eq_zero h0
+  -- `E₂.restrictScalars K` has the same carrier, field structure and `K`-algebra structure as `E₂`,
+  -- so the goal for it is by definition the statement over `E₂`
+  refine ⟨E₂.restrictScalars K, .trans K E₁ E₂,
+    MilnorK.degreeMap (algebraMap E₁ E₂) h ⟨z₁, hz₁⟩, ?_⟩
+  rw [map_sub, kummerTensorBaseChange_galoisSymbol hn₁ E₂, kummerTensorBaseChange_comp_apply,
+    sub_eq_zero] at hE₂
+  exact hE₂
+
+/-- **Descent of surjectivity** of the Galois symbol along an algebraic extension whose finite
+subextensions have degree prime to `n`. The extension need not be separable or normal. -/
+theorem galoisSymbolMod_surjective_of_forall_coprime_finrank (hh : h ≠ 0)
+    (hL : ∀ E : IntermediateField K L, FiniteDimensional K E → n.Coprime (finrank K E))
     (H : Function.Surjective
       (galoisSymbolMod (K := L) (n := n) (by simpa using hn.map (algebraMap K L)) hh)) :
     Function.Surjective (galoisSymbolMod hn hh) := by
   rw [galoisSymbolMod_surjective_iff] at H ⊢
   intro y
-  -- the degree is prime to the exponent `n` of `Hʰ(G_K, μₙ^{⊗h})`, so `y` is a multiple of it
-  obtain ⟨y, rfl⟩ := (nsmul_kummerTensor_bijective_of_coprime hh h hL.symm).surjective y
-  -- an extension of infinite degree is only allowed for `n = 1`, where the target vanishes
-  obtain h0 | h0 := eq_or_ne (Module.finrank K L) 0
-  · exact ⟨0, by simp only [h0, zero_smul, map_zero]⟩
-  have := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h0)
   obtain ⟨z, hz⟩ := H (kummerTensorBaseChange K L n h h y)
-  obtain ⟨s, hs⟩ := IntermediateField.fg_top K L
-  have hl : IntermediateField.adjoin K {b | b ∈ s.toList} = ⊤ := by simpa using hs
-  refine ⟨MilnorK.towerTransfer hl h z, kummerTensorBaseChange_injective K n L hh h hL ?_⟩
-  simp only [kummerTensorBaseChange_galoisSymbol_towerTransfer hn L hl
-    (fun b ↦ Normal.splits inferInstance b) hz, map_nsmul]
+  obtain ⟨E, hE, w, hw⟩ := exists_finiteDimensional_galoisSymbol_eq_kummerTensorBaseChange hn hz
+  have hN := galoisSymbol_transfer_eq_finrank_nsmul hn hw
+  -- `[E : K]` is prime to the exponent `n` of `Hʰ(G_K, μₙ^{⊗h})`, so `y` is a multiple of
+  -- `[E : K] • y`
+  obtain ⟨m, hm⟩ := exists_nsmul_eq_self_of_coprime <| (hL E hE).symm.of_dvd_right <|
+    addOrderOf_dvd_of_nsmul_eq_zero (nsmul_kummerTensor_eq_zero hh h y)
+  exact ⟨m • MilnorK.transfer K E h w, by rw [map_nsmul, hN, hm]⟩
 
 end Field
 
@@ -240,14 +252,56 @@ theorem galoisSymbolMod_two_bijective_of_forall_cyclotomicField
   have : NeZero p := ⟨hp'.ne_zero⟩
   let L := CyclotomicField p K
   have : FiniteDimensional K L := IsCyclotomicExtension.finiteDimensional {p} K L
-  have : IsGalois K L := IsCyclotomicExtension.isGalois {p} K L
   -- the degree of `K(ζ_p)` divides `p - 1`
-  have hL : p.Coprime (Module.finrank K L) :=
-    hp'.coprime_iff_not_dvd.2 (IsCyclotomicExtension.not_dvd_finrank K hp'.one_lt L)
+  have hL (E : IntermediateField K L) (_ : FiniteDimensional K E) : p.Coprime (finrank K E) :=
+    (hp'.coprime_iff_not_dvd.2 (IsCyclotomicExtension.not_dvd_finrank K hp'.one_lt L)).of_dvd_right
+      (finrank_dvd_finrank_right K E L)
   have HL := H p (by simpa using hp.map (algebraMap K L)) hp' hpn
-  exact ⟨galoisSymbolMod_injective_of_coprime_finrank hp L two_ne_zero hL HL.1,
-    galoisSymbolMod_surjective_of_coprime_finrank hp L two_ne_zero hL HL.2⟩
+  exact ⟨galoisSymbolMod_injective_of_forall_coprime_finrank hp L two_ne_zero hL HL.1,
+    galoisSymbolMod_surjective_of_forall_coprime_finrank hp L two_ne_zero hL HL.2⟩
 
 end Level
+
+/-! ### Reduction to fields whose finite extensions have prime power degree -/
+
+section PrimeToClosure
+
+/-- **Reduction to fields whose finite extensions have `p`-power degree**, at a prime level `p` and
+in every degree `h ≥ 1`. The Galois symbol `K_hᴹ(K)/p → Hʰ(G_K, μₚ^{⊗h})` is bijective if it is
+bijective over every algebraic extension `L` of `K` all of whose finite extensions have `p`-power
+degree. Such an `L` contains a primitive `p`-th root of unity
+(`TauCeti.exists_isPrimitiveRoot_of_forall_finrank_eq_pow`). -/
+theorem galoisSymbolMod_bijective_of_forall_isAlgebraic {p : ℕ} (hp : IsUnit (p : K))
+    (hp' : p.Prime) (hh : h ≠ 0)
+    (H : ∀ (L : Type u) [Field L] [Algebra K L] [Algebra.IsAlgebraic K L] (hpL : IsUnit (p : L)),
+      (∀ (M : Type u) [Field M] [Algebra L M] [FiniteDimensional L M],
+        ∃ k, finrank L M = p ^ k) →
+      Function.Bijective (galoisSymbolMod hpL hh)) :
+    Function.Bijective (galoisSymbolMod hp hh) := by
+  obtain ⟨L, hL⟩ := exists_maximal_isPExtension {p}ᶜ K (AlgebraicClosure K)
+  have : Algebra.IsAlgebraic K L := hL.prop.isAlgebraic
+  have hcop (E : IntermediateField K L) (_ : FiniteDimensional K E) : p.Coprime (finrank K E) :=
+    hp'.coprime_iff_not_dvd.2
+      ((isPNumber_compl_singleton_iff hp').1 (hL.prop.isPNumber_finrank E)).2
+  have HL := H L (by simpa using hp.map (algebraMap K L))
+    fun M _ _ _ ↦ exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure hL M
+  exact ⟨galoisSymbolMod_injective_of_forall_coprime_finrank hp L hh hcop HL.1,
+    galoisSymbolMod_surjective_of_forall_coprime_finrank hp L hh hcop HL.2⟩
+
+/-- **Reduction of the Merkurjev–Suslin theorem to fields whose finite extensions have prime power
+degree.** The Galois symbol `K₂(K)/n → H²(G_K, μₙ^{⊗2})` is bijective if, for every prime `p`
+dividing `n`, the Galois symbol modulo `p` is bijective over every algebraic extension `L` of `K`
+all of whose finite extensions have `p`-power degree. -/
+theorem galoisSymbolMod_two_bijective_of_forall_isAlgebraic
+    (H : ∀ p : ℕ, p.Prime → p ∣ n → ∀ (L : Type u) [Field L] [Algebra K L]
+      [Algebra.IsAlgebraic K L] (hpL : IsUnit (p : L)),
+      (∀ (M : Type u) [Field M] [Algebra L M] [FiniteDimensional L M],
+        ∃ k, finrank L M = p ^ k) →
+      Function.Bijective (galoisSymbolMod hpL (h := 2) two_ne_zero)) :
+    Function.Bijective (galoisSymbolMod hn (h := 2) two_ne_zero) :=
+  galoisSymbolMod_two_bijective_of_forall_prime hn fun p hp hp' hpn ↦
+    galoisSymbolMod_bijective_of_forall_isAlgebraic hp hp' two_ne_zero (H p hp' hpn)
+
+end PrimeToClosure
 
 end TauCeti
