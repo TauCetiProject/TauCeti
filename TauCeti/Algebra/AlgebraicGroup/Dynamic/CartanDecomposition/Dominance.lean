@@ -124,7 +124,7 @@ theorem parabolicDefiningHopfIdeal_le_and_oppositeCocharacter_le_of_mem_positive
         parabolicDefiningHopfIdeal l.oppositeCocharacter := by
   rw [Subgroup.mem_positiveSubmonoid_iff, Subgroup.subtype_apply, hz] at hpos
   have hzl : pointsHom K m u ∈ levi K l := hz ▸ z.property
-  have hm := leviDefiningHopfIdeal_le_ker_of_pointsHom_mem_levi hu hzl
+  have hm := (toIdeal_le_ker_pointsHom_iff hu).mp ((l.mem_levi_iff_toIdeal_le_ker _).mp hzl)
   have hle : leviDefiningHopfIdeal m ≤ leviDefiningHopfIdeal l :=
     BialgHom.leviDefiningHopfIdeal_le_of_le_ker hm
   constructor

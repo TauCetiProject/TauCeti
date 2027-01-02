@@ -89,7 +89,7 @@ theorem IsReductive.exists_inv_pointsHom_mul_mem_integralPoints
   have hsplit := h𝒢.splitsOver_breve hT
   let c := torusValuation hsplit t
   obtain ⟨ν, hν⟩ := (MultiplicativeType.mem_fixedCocharacters_iff_exists
-    (FaithfulSMul.algebraMap_injective _ _) (fixedPoints_frobenius E) hsplit).mp c.property
+    (FaithfulSMul.algebraMap_injective _ _) (fixedPoints_frobenius E).subset hsplit).mp c.property
   refine ⟨ν, ?_⟩
   rw [h𝒢.integralPoints_eq_ker_torusValuation hsplit, MonoidHom.mem_ker, map_mul, map_inv,
     ← MultiplicativeType.pointOfFixedCocharacter_eq_pointsHom (fixedPoints_frobenius E) hsplit hν,

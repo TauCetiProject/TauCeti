@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Bas
 public import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteExtension
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Reconstruction
 public import Mathlib.FieldTheory.Galois.GaloisClosure
+public import Mathlib.FieldTheory.IsSepClosed
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 import TauCeti.Algebra.Bialgebra.GroupLike.Descent

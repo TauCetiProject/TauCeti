@@ -69,6 +69,7 @@ theorem IsReductive.span_groupLike_eq_top [IsStrictlyHenselianLocalRing O]
   obtain ⟨E, hE⟩ := hT.exists_finiteDVRExtension_split O
   have hspan := h𝒢.groupLikeSetSpan_localRing_eq_top E hE
   have : Module.FaithfullyFlat O E.localRing := .of_flat_of_isLocalHom
+  have := IsStrictlyHenselianLocalRing.isSepClosed_residueField (S := O)
   exact span_groupLike_eq_top_of_connectedSpace_tensorProduct
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1 hspan)
 

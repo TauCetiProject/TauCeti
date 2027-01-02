@@ -5,9 +5,11 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Functor
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 import TauCeti.Algebra.Polynomial.Laurent.Detection
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Dynamic Levi subgroups under closed immersions
@@ -28,12 +30,15 @@ smoothness or finite-type assumption is needed.
 
 Over a domain `R` with infinitely many units, a cocharacter factors through a closed subgroup `N` as
 soon as its values at the points of `Rˣ` lie in `N(R)`, because a Laurent polynomial vanishing at
-infinitely many units is zero.
+infinitely many units is zero. Over a ring separated for the powers of `ϖ`, a single value `l(ϖ)`
+in `N` suffices, where `ϖ` is invertible in an extension of `R`.
 
 ## Main results
 
 * `TauCeti.Cocharacter.range_pointsHom_le_quotientPointsSubgroup_iff`: over a domain with
   infinitely many units, a cocharacter has values in `N(R)` exactly when it kills the ideal of `N`.
+* `TauCeti.Cocharacter.toIdeal_le_ker_pointsHom_iff`: over a ring separated for the powers of `ϖ`, a
+  cocharacter factors through `N` exactly when its value at `ϖ` lies in `N`.
 * `TauCeti.Cocharacter.mapDomain_conjugate`: a group-scheme morphism commutes with generic
   cocharacter conjugation.
 * `TauCeti.Cocharacter.mem_levi_iff_of_injective`: an injective map on Laurent-valued points
@@ -154,6 +159,28 @@ theorem range_pointsHom_le_quotientPointsSubgroup_iff {R : Type*} [CommRing R]
   · rintro hl _ ⟨t, rfl⟩
     exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦
       (h t x).trans (by rw [hl x hx, map_zero])
+
+/-- **A cocharacter is contained in a closed subgroup if one value is.** Let `R` be separated for
+the powers of `ϖ`, and let `ϖ` be invertible in an extension `K` of `R`. The value `l(ϖ)` lies in
+the `K`-points of the closed subgroup defined by `I` exactly when `l` factors through that
+subgroup. -/
+theorem toIdeal_le_ker_pointsHom_iff {R K H : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    [FaithfulSMul R K] [CommRing H] [HopfAlgebra R H] {I : HopfIdeal R H}
+    {l : H →ₐc[R] LaurentPolynomial R} {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) R] {u : Kˣ}
+    (hu : algebraMap R K ϖ = u) :
+    I.toIdeal ≤ RingHom.ker (pointsHom K l u).ofConv.toRingHom ↔
+      I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
+  have h (t : Kˣ) (x : H) : (pointsHom K l t).ofConv x = laurentEval (R := R) t (l x) := by
+    simp [pointsHom_apply]
+  refine ⟨fun hl x hx ↦ ?_, fun hl x hx ↦ ?_⟩
+  · refine eq_zero_of_forall_laurentEval_pow_eq_zero
+      (fun _ ↦ IsHausdorff.eq_zero_of_forall_pow_dvd ϖ) hu fun n ↦ (h _ x).symm.trans ?_
+    have hn := pow_mem ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker
+      (.of R H) I (.of R K) _).mpr hl) n
+    rw [← map_pow] at hn
+    exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker _ _ _ _).mp hn hx
+  · have hx0 : l x = 0 := hl hx
+    exact (h u x).trans (by rw [hx0, map_zero])
 
 end TauCeti.Cocharacter
 

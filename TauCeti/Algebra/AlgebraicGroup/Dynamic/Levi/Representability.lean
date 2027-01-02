@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
-import TauCeti.Algebra.Polynomial.Laurent.Detection
-import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Representability of dynamic Levi subgroups
@@ -20,10 +18,7 @@ isomorphism identifies quotient points with their ambient points, over every com
 algebra, including nonreduced ones. Restriction to the Levi identifies each function with
 the constant coefficient of its conjugation family
 (`BialgHom.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_apply`).
-A cocharacter factors through its own dynamic Levi (`BialgHom.leviDefiningHopfIdeal_le_ker`). If one
-value `μ(ϖ)` of a cocharacter `μ` lies in `Z(λ)` and the base is separated for the powers of `ϖ`,
-then `μ` factors through `Z(λ)`
-(`TauCeti.Cocharacter.leviDefiningHopfIdeal_le_ker_of_pointsHom_mem_levi`).
+A cocharacter factors through its own dynamic Levi (`BialgHom.leviDefiningHopfIdeal_le_ker`).
 
 No field, smoothness, reductivity, or finite-type hypothesis is needed. When the ambient
 coordinate algebra is of finite type, its Levi quotient is of finite type by the existing
@@ -122,22 +117,6 @@ theorem leviDefiningHopfIdeal_le_ker_symm {l m : H →ₐc[R] LaurentPolynomial 
     rw [constPoint_apply, AlgHom.mapValue_apply]
   rw [hc, genericPoint_eq_pointsHom l, mapValue_pointsHom]
   exact (l.commute_pointsHom_of_mem_levi hm _).eq
-
-/-- **A cocharacter is contained in `Z(l)` if one value is.** Let `R` be separated for the powers of
-`ϖ`, and let `ϖ` be invertible in an extension `K` of `R`. If `m(ϖ)` lies in `Z(l)(K)`, then `m`
-factors through `Z(l)`. -/
-theorem leviDefiningHopfIdeal_le_ker_of_pointsHom_mem_levi {R K H : Type*} [CommRing R] [CommRing K]
-    [Algebra R K] [FaithfulSMul R K] [CommRing H] [HopfAlgebra R H]
-    {l m : H →ₐc[R] LaurentPolynomial R} {ϖ : R} [IsHausdorff (Ideal.span {ϖ}) R] {u : Kˣ}
-    (hu : algebraMap R K ϖ = u) (hm : pointsHom K m u ∈ levi K l) :
-    (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom := fun h hh ↦ by
-  refine eq_zero_of_forall_laurentEval_pow_eq_zero
-    (fun _ ↦ IsHausdorff.eq_zero_of_forall_pow_dvd ϖ) hu fun n ↦ ?_
-  have hn : pointsHom K m (u ^ n) ∈ levi K l := by
-    rw [map_pow]
-    exact pow_mem hm n
-  simpa [pointsHom_apply, BialgHom.mapDomain_apply, RingHom.mem_ker] using
-    (l.mem_levi_iff_toIdeal_le_ker _).mp hn hh
 
 /-- The universal point of the closed subgroup defined by the Levi ideal lies in the dynamic
 Levi. -/

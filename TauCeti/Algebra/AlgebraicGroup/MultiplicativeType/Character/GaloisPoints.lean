@@ -29,11 +29,11 @@ give the same points `ν(u) = λ(u)` of `T(L)`, for `u ∈ Lˣ`.
 ## Main results
 
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_scalarConjCocharacter`: equivariance.
-* `TauCeti.MultiplicativeType.forall_cocharacterAut_eq_self_iff_exists`: if moreover `k → L` is
-  injective and its image is the ring of invariants of the automorphisms of `L` over `k`, then the
-  homomorphisms `X → ℤ` fixed by these automorphisms are those attached to the cocharacters over
-  `k`. `TauCeti.MultiplicativeType.mem_fixedCocharacters_iff_exists` is the same for a single
-  automorphism with fixed ring `k`.
+* `TauCeti.MultiplicativeType.forall_mem_cocharacterAut_eq_self_iff_exists`: if moreover `k → L` is
+  injective and its image is the ring of invariants of a set `Γ` of automorphisms of `L` over `k`,
+  then the homomorphisms `X → ℤ` fixed by `Γ` are those attached to the cocharacters over `k`.
+  Special cases are `TauCeti.MultiplicativeType.forall_cocharacterAut_eq_self_iff_exists`, for all
+  the automorphisms, and `TauCeti.MultiplicativeType.mem_fixedCocharacters_iff_exists`, for one.
 * `TauCeti.MultiplicativeType.ofCocharacter_eq_equiv_pointOfCocharacter`: the values.
 * `TauCeti.MultiplicativeType.smul_equiv_pointOfCocharacter`: the Galois action on the values.
 * `TauCeti.MultiplicativeType.pointOfFixedCocharacter_eq_pointsHom`: the rational points of a
@@ -68,6 +68,22 @@ theorem cocharacterOfBialgHom_scalarConjCocharacter [CommSemiring k] [CommRing L
   -- `T n` is by definition the monomial `single n 1`
   exact (AddMonoidAlgebra.mapRingEquiv_single ..).trans (congrArg _ (map_one σ))
 
+/-- **Descent of cocharacters.** Let `L` be a domain which contains `k`, let `L ⊗[k] H` be
+torsion-free over `L`, and let `Spec H` split over `L`. Let `Γ` be a set of automorphisms of `L`
+over `k` which fix only the elements of `k`. A homomorphism `c : X → ℤ` is attached to a cocharacter
+over `k` if and only if it is fixed by all the automorphisms in `Γ`. -/
+theorem forall_mem_cocharacterAut_eq_self_iff_exists [CommSemiring k] [CommRing L] [IsDomain L]
+    [Algebra k L] [CommSemiring H] [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
+    {Γ : Set (L ≃ₐ[k] L)} (hk : Function.Injective (algebraMap k L))
+    (hΓ : {x | ∀ σ ∈ Γ, σ x = x} ⊆ Set.range (algebraMap k L))
+    (hsplit : SplitsOver k L H) (c : CocharacterGroup k L H) :
+    (∀ σ ∈ Γ, cocharacterAut H σ c = c) ↔
+      ∃ ν : H →ₐc[k] k[T;T⁻¹], cocharacterOfBialgHom L (ν.baseChangeCocharacter L) = c := by
+  obtain ⟨ν, rfl⟩ := cocharacterOfBialgHom_surjective (K := L) hsplit c
+  simp only [← cocharacterOfBialgHom_scalarConjCocharacter,
+    (cocharacterOfBialgHom_injective hsplit).eq_iff,
+    BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter' hk hΓ]
+
 /-- **Galois descent of cocharacters.** Let `L` be a domain which contains `k` as the ring of
 invariants of its automorphisms over `k`, let `L ⊗[k] H` be torsion-free over `L`, and let `Spec H`
 split over `L`. A homomorphism `c : X → ℤ` is attached to a cocharacter over `k` if and only if it
@@ -78,10 +94,9 @@ theorem forall_cocharacterAut_eq_self_iff_exists [CommSemiring k] [CommRing L] [
     (hsplit : SplitsOver k L H) (c : CocharacterGroup k L H) :
     (∀ σ : L ≃ₐ[k] L, cocharacterAut H σ c = c) ↔
       ∃ ν : H →ₐc[k] k[T;T⁻¹], cocharacterOfBialgHom L (ν.baseChangeCocharacter L) = c := by
-  obtain ⟨ν, rfl⟩ := cocharacterOfBialgHom_surjective (K := L) hsplit c
-  simp only [← cocharacterOfBialgHom_scalarConjCocharacter,
-    (cocharacterOfBialgHom_injective hsplit).eq_iff,
-    BialgHom.forall_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter hk]
+  simpa using forall_mem_cocharacterAut_eq_self_iff_exists (Γ := Set.univ) hk
+    (fun x hx ↦ Algebra.IsInvariant.isInvariant (G := L ≃ₐ[k] L) x fun σ ↦
+      (AlgEquiv.smul_def σ x).trans (hx σ trivial)) hsplit c
 
 /-- **Descent of a cocharacter fixed by one automorphism.** Let `L` be a domain which contains `k`
 as the fixed ring of an automorphism `σ` over `k`, let `L ⊗[k] H` be torsion-free over `L`, and let
@@ -90,16 +105,13 @@ a cocharacter over `k`. -/
 theorem mem_fixedCocharacters_iff_exists [CommSemiring k] [CommRing L] [IsDomain L]
     [Algebra k L] [CommSemiring H] [HopfAlgebra k H]
     [Module.IsTorsionFree L (L ⊗[k] H)] {σ : L ≃ₐ[k] L} (hk : Function.Injective (algebraMap k L))
-    (hσ : {x | σ x = x} = Set.range (algebraMap k L))
+    (hσ : {x | σ x = x} ⊆ Set.range (algebraMap k L))
     (hsplit : SplitsOver k L H) {c : Multiplicative (CocharacterGroup k L H)} :
     c ∈ fixedCocharacters H σ ↔
       ∃ ν : H →ₐc[k] k[T;T⁻¹], cocharacterOfBialgHom L (ν.baseChangeCocharacter L) = c.toAdd := by
-  obtain ⟨ν, hν⟩ := cocharacterOfBialgHom_surjective (K := L) hsplit c.toAdd
-  rw [mem_fixedCocharacters_iff, ← hν, ← cocharacterOfBialgHom_scalarConjCocharacter]
-  simpa only [(cocharacterOfBialgHom_injective hsplit).eq_iff, Set.mem_singleton_iff,
-    forall_eq] using
-    BialgHom.forall_mem_scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter'
-      (Γ := {σ}) hk (by simpa using hσ) ν
+  rw [mem_fixedCocharacters_iff]
+  simpa using forall_mem_cocharacterAut_eq_self_iff_exists (Γ := {σ}) hk (by simpa using hσ) hsplit
+    c.toAdd
 
 /-- **The values of a cocharacter in the two descriptions.** If `Spec H` splits over `L`, the point
 `ν(u)` of the cocharacter `ν` of `T_L` is the point `λ(u)` of the homomorphism `λ : X → ℤ` attached
