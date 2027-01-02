@@ -1,0 +1,82 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Rigidity.GroupScheme
+
+/-!
+# Rigidity of abelian schemes
+
+Let `π : A ⟶ S` be an abelian scheme over an arbitrary scheme `S`. It satisfies `𝒪_S ≅ π_*𝒪_A`
+(`AbelianScheme.isIso_app`, in `TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections`). The
+relative rigidity lemma therefore applies to `A`, with the following consequences.
+
+* Every morphism of `S`-schemes from `A` to a separated group scheme over `S` is a homomorphism
+  followed by a translation, and it is a homomorphism if it preserves the zero sections.
+* The group law of `A` is commutative, and it is the only group law on `A` with the same zero
+  section.
+
+That homomorphisms are determined by their restriction along a surjective base change, or to one
+fibre in each connected component of `S`, is in
+`TauCeti.AlgebraicGeometry.AbelianScheme.InfinitesimalRigidity` and
+`TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Basic`.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.AbelianScheme.existsUnique_isMonHom_comp_leftTranslation_hom_eq`: a
+  morphism `f : A ⟶ G` over `S` is a unique homomorphism followed by translation by `f(0)`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isMonHom_of_zero_preserving`: zero-preserving morphisms
+  to separated group schemes are homomorphisms.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj`: abelian schemes are commutative.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.grpObj_eq_of_one_eq`: the group law is determined by
+  the zero section.
+
+## References
+
+* D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, Proposition 6.1 and
+  Corollaries 6.4–6.5.
+* J. S. Milne, *Abelian Varieties* (2022), Proposition 20.1 and Corollary 20.2.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory MonoidalCategory MonObj
+
+namespace TauCeti.AlgebraicGeometry.AbelianScheme
+
+universe u
+
+variable {S : Scheme.{u}} (A : AbelianScheme S)
+
+/-- **Morphisms out of an abelian scheme are translated homomorphisms.** Every morphism `f : A ⟶ G`
+over `S` to a separated group scheme is the composite of a unique homomorphism with the translation
+of `G` by the section `f(0)`. -/
+theorem existsUnique_isMonHom_comp_leftTranslation_hom_eq {G : Over S} [GrpObj G]
+    [IsSeparated G.hom] (f : A.toOver ⟶ G) :
+    ∃! h : A.toOver ⟶ G, IsMonHom h ∧ h ≫ (leftTranslation (η[A.toOver] ≫ f)).hom = f :=
+  existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat (fun V ↦ A.isIso_app V) f
+
+/-- **Zero-preserving morphisms out of an abelian scheme are homomorphisms.** A morphism
+over `S` from an abelian scheme to a separated group scheme that carries the zero section to the
+identity section is a homomorphism. -/
+theorem isMonHom_of_zero_preserving {G : Over S} [GrpObj G] [IsSeparated G.hom]
+    (f : A.toOver ⟶ G) (hf : η[A.toOver] ≫ f = η[G]) : IsMonHom f :=
+  isMonHom_of_one_hom_of_flat (fun V ↦ A.isIso_app V) f hf
+
+/-- **Abelian schemes are commutative.** -/
+instance isCommMonObj : IsCommMonObj A.toOver :=
+  isCommMonObj_of_isProper_of_flat A.toOver fun V ↦ A.isIso_app V
+
+/-- **The group law of an abelian scheme is determined by its zero section.** A
+group-object structure on the underlying scheme of an abelian scheme with the same identity section
+is the group law of the abelian scheme. -/
+theorem grpObj_eq_of_one_eq (g : GrpObj A.toOver) (hone : g.one = A.grpObj.one) : g = A.grpObj :=
+  grpObj_eq_of_one_eq_of_flat (fun V ↦ A.isIso_app V) g A.grpObj hone
+
+end TauCeti.AlgebraicGeometry.AbelianScheme

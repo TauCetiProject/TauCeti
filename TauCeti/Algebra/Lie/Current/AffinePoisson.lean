@@ -15,6 +15,7 @@ import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Current.PairingTopology
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
@@ -87,10 +88,6 @@ do not use the Lie bracket, and are defined for every `k`-module `L` with a basi
   agrees at a connection with the derivative in a given direction if it does so on linear functions.
 * `TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`: the Hamiltonian vector
   field of `H_x`.
-* `TauCeti.CurrentAlgebra.evalFirstOrder_adConnection_gradientCurrent`,
-  `TauCeti.CurrentAlgebra.evalConnection_affinePoisson`: the Hamiltonian vector field of a function
-  `f` is the covariant derivative of its gradient current `X`, and
-  `{f, g}(A) = Res κ(X' + [A, X], Y) dt` if `Y` is the gradient current of `g`.
 * `TauCeti.CurrentAlgebra.evalConnection_rTensor` and
   `TauCeti.CurrentAlgebra.evalConnection_map`: evaluation is natural in the coefficient algebra, and
   `TauCeti.CurrentAlgebra.evalConnection_rTensor_add_smul_rTensor` compares the first-order
@@ -482,11 +479,13 @@ end Bracket
 
 section Evaluation
 
-variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
+variable [AddCommGroup L] [Module k L] (b : ι → L) (c : Basis ι k L) (κ : LinearMap.BilinForm k L)
   {S : Type*} [CommRing S] [Algebra k S]
 
 /-- The Laurent coordinates `q_i = κ(A, b i)` of the connection `d + A dt`, where `A` is a current
-over a commutative `k`-algebra `S`, as an `S⸨X⸩`-linear map in `A`. -/
+over a commutative `k`-algebra `S`, as an `S⸨X⸩`-linear map in `A`. The `b i` can be any family of
+vectors. They determine `A` if they form a basis and `κ` identifies `L` with its dual
+(`TauCeti.CurrentAlgebra.connectionCoordinates_bijective`). -/
 def connectionCoordinates : S⸨X⸩ ⊗[k] L →ₗ[S⸨X⸩] ι → S⸨X⸩ :=
   LinearMap.pi fun i ↦ LinearMap.flip (LinearMap.BilinForm.baseChange S⸨X⸩ κ) (1 ⊗ₜ b i)
 
@@ -534,37 +533,38 @@ variable {κ} in
 over a commutative `k`-algebra `S` is determined by its coordinates, which can be prescribed. The
 hypothesis on `κ` forces `L` to have finite rank. -/
 theorem connectionCoordinates_bijective (hκb : Function.Bijective κ) :
-    Function.Bijective (connectionCoordinates (S := S) b κ) := by
+    Function.Bijective (connectionCoordinates (S := S) c κ) := by
   classical
-  have : Module.Free k L := .of_basis b
+  have : Module.Free k L := .of_basis c
   rcases subsingleton_or_nontrivial k with hk | hk
   · have := Module.subsingleton k (S⸨X⸩ ⊗[k] L)
     have := Module.subsingleton k (ι → S⸨X⸩)
     exact ⟨Function.injective_of_subsingleton _, fun q ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-  have := b.finite_of_surjective_dual hκb.2
+  have := c.finite_of_surjective_dual hκb.2
   have := Fintype.ofFinite ι
-  -- The coordinates are those in the basis dual to `b`.
-  let c : Basis ι S⸨X⸩ (S⸨X⸩ ⊗[k] L) :=
-    (b.dualBasis.map (LinearEquiv.ofBijective κ hκb).symm).baseChange S⸨X⸩
-  have hc (A : S⸨X⸩ ⊗[k] L) : connectionCoordinates b κ A = c.equivFun A := by
-    have h (i : ι) : (LinearMap.BilinForm.baseChange S⸨X⸩ κ).flip (1 ⊗ₜ b i) = c.coord i := by
-      refine c.ext fun j ↦ ?_
-      simp [c, LinearMap.BilinForm.baseChange_tmul, Finsupp.single_apply, eq_comm]
+  have := Module.Finite.of_basis c
+  have : κ.IsPerfPair := .of_bijective κ hκb
+  -- The coordinates are those in the basis dual to `c`.
+  let c₀ : Basis ι S⸨X⸩ (S⸨X⸩ ⊗[k] L) := (κ.leftDualBasis c).baseChange S⸨X⸩
+  have hc (A : S⸨X⸩ ⊗[k] L) : connectionCoordinates c κ A = c₀.equivFun A := by
+    have h (i : ι) : (LinearMap.BilinForm.baseChange S⸨X⸩ κ).flip (1 ⊗ₜ c i) = c₀.coord i := by
+      refine c₀.ext fun j ↦ ?_
+      simp [c₀, LinearMap.BilinForm.baseChange_tmul, Finsupp.single_apply]
     exact funext fun i ↦ LinearMap.congr_fun (h i) A
   rw [_root_.funext hc]
-  exact c.equivFun.bijective
+  exact c₀.equivFun.bijective
 
 variable {κ} in
 /-- **The generic connection** over the stage `A_N` of the coordinate algebra, if `κ` identifies `L`
 with its dual: the connection whose coordinates form the generic tuple. -/
 def genericConnection (hκb : Function.Bijective κ) (N : ℕ) : (Stage ι k N)⸨X⸩ ⊗[k] L :=
-  ((connectionCoordinates_bijective b hκb).surjective (genericTuple ι k N)).choose
+  ((connectionCoordinates_bijective c hκb).surjective (genericTuple ι k N)).choose
 
 variable {κ} in
 @[simp]
 theorem connectionCoordinates_genericConnection (hκb : Function.Bijective κ) (N : ℕ) :
-    connectionCoordinates b κ (genericConnection b hκb N) = genericTuple ι k N :=
-  ((connectionCoordinates_bijective b hκb).surjective (genericTuple ι k N)).choose_spec
+    connectionCoordinates c κ (genericConnection c hκb N) = genericTuple ι k N :=
+  ((connectionCoordinates_bijective c hκb).surjective (genericTuple ι k N)).choose_spec
 
 /-- **Evaluation at the connection `d + A dt`**, the character of the coordinate algebra which sends
 `q_(i,j)` to the coefficient of order `j` of `κ(A, b i)`. Here `A` is a current over a commutative
@@ -643,25 +643,25 @@ topology on `S`. The hypothesis on `κ` forces `L` to have finite rank. -/
 theorem evalConnection_bijective [TopologicalSpace S] [DiscreteTopology S]
     (hκb : Function.Bijective κ) :
     Function.Bijective fun A : S⸨X⸩ ⊗[k] L ↦
-      (⟨evalConnection b κ A, continuous_evalConnection b κ A⟩ :
+      (⟨evalConnection c κ A, continuous_evalConnection c κ A⟩ :
         {χ : LaurentCoordinateAlgebra ι k →ₐ[k] S // Continuous χ}) := by
-  have hb := connectionCoordinates_bijective (S := S) b hκb
+  have hb := connectionCoordinates_bijective (S := S) c hκb
   refine ⟨fun A B h ↦ hb.1 (_root_.funext fun i ↦ HahnSeries.ext (_root_.funext fun j ↦ ?_)),
     fun χ ↦ ?_⟩
   · simpa using AlgHom.congr_fun (Subtype.ext_iff.1 h) (coord i j)
   · obtain ⟨q, hq, hχ⟩ := exists_eval_eq_of_continuous χ.property
     obtain ⟨A, hA⟩ := hb.2 q
-    exact ⟨A, Subtype.ext ((evalConnection_eq_eval b κ hA hq).trans hχ)⟩
+    exact ⟨A, Subtype.ext ((evalConnection_eq_eval c κ hA hq).trans hχ)⟩
 
 variable {κ} in
 /-- **Functions on connections are determined by their values**, over an infinite domain and if `κ`
 identifies `L` with its dual. The hypothesis on `κ` forces `L` to have finite rank. -/
 theorem ext_of_forall_evalConnection_eq [IsDomain k] [Infinite k] (hκb : Function.Bijective κ)
     {g g' : LaurentCoordinateAlgebra ι k}
-    (h : ∀ A : currentAlgebra k L, evalConnection b κ A g = evalConnection b κ A g') : g = g' :=
+    (h : ∀ A : currentAlgebra k L, evalConnection c κ A g = evalConnection c κ A g') : g = g' :=
   ext_of_forall_eval_eq fun q hq ↦ by
-    obtain ⟨A, hA⟩ := (connectionCoordinates_bijective (S := k) b hκb).2 q
-    rw [← evalConnection_eq_eval b κ hA hq, h A]
+    obtain ⟨A, hA⟩ := (connectionCoordinates_bijective (S := k) c hκb).2 q
+    rw [← evalConnection_eq_eval c κ hA hq, h A]
 
 section RTensor
 
@@ -682,16 +682,16 @@ theorem evalConnection_rTensor (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) :
   (evalConnection_eq_eval b κ (_root_.funext (connectionCoordinates_rTensor b κ g A)) _).trans
     (eval_map _ g)
 
-variable {b κ} in
+variable {c κ} in
 /-- Suppose that `κ` identifies `L` with its dual. A connection over `S` is the image of the generic
 connection over the stage `N` under a homomorphism `F` if its coordinates are the images of the
 generic tuple. For a connection whose coordinates have poles bounded by `N`, this holds for the
 evaluation homomorphism (`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
 theorem rTensor_genericConnection (hκb : Function.Bijective κ) {N : ℕ} (F : Stage ι k N →ₐ[k] S)
     {A : S⸨X⸩ ⊗[k] L}
-    (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates b κ A i) :
-    (HahnSeries.mapAlgHom F).toLinearMap.rTensor L (genericConnection b hκb N) = A := by
-  refine (connectionCoordinates_bijective b hκb).injective (_root_.funext fun i ↦ ?_)
+    (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates c κ A i) :
+    (HahnSeries.mapAlgHom F).toLinearMap.rTensor L (genericConnection c hκb N) = A := by
+  refine (connectionCoordinates_bijective c hκb).injective (_root_.funext fun i ↦ ?_)
   rw [connectionCoordinates_rTensor, connectionCoordinates_genericConnection, h]
 
 /-- **First-order deformations as connections.** Let `F` be a homomorphism from the dual numbers to
@@ -723,12 +723,12 @@ residue `Res κ(A, x) dt`, for the `S((t))`-bilinear extension of `κ`. -/
 @[simp]
 theorem evalConnection_hamiltonian_eq_relativeResidueProductPairing
     (A : S⸨X⸩ ⊗[k] L) (x : currentAlgebra k L) :
-    evalConnection b κ A (hamiltonian b x) = relativeResidueProductPairing κ S A x := by
+    evalConnection c κ A (hamiltonian c x) = relativeResidueProductPairing κ S A x := by
   -- Both sides are continuous in `x`, and on the modes this is the definition of the coordinates.
   let _ : TopologicalSpace S := ⊥
   have : DiscreteTopology S := ⟨rfl⟩
-  exact apply_hamiltonian_eq_of_continuous b (φ := (evalConnection b κ A).toLinearMap)
-    (continuous_evalConnection b κ A)
+  exact apply_hamiltonian_eq_of_continuous c (φ := (evalConnection c κ A).toLinearMap)
+    (continuous_evalConnection c κ A)
     (isLocallyConstant_relativeResidueProductPairing κ A).continuous
     (fun i j ↦ by
       simp [connectionCoordinates_apply, relativeResidueProductPairing_single_tmul_right]) x
@@ -736,7 +736,7 @@ theorem evalConnection_hamiltonian_eq_relativeResidueProductPairing
 /-- **The value of a linear function at a connection** is the residue pairing:
 `H_x(A) = Res κ(A, x) dt`. -/
 theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
-    evalConnection b κ A (hamiltonian b x) = residueProductPairing k L κ A x := by
+    evalConnection c κ A (hamiltonian c x) = residueProductPairing k L κ A x := by
   simp
 
 /-! ### The gradient current -/
@@ -797,11 +797,12 @@ end Evaluation
 
 section Connection
 
-variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
+variable [LieRing L] [LieAlgebra k L]
 
 section Map
 
-variable {S T : Type*} [CommRing S] [Algebra k S] [CommRing T] [Algebra k T] (g : S →ₐ[k] T)
+variable (b : ι → L) (c : Basis ι k L) (κ : LinearMap.BilinForm k L) {S T : Type*} [CommRing S]
+  [Algebra k S] [CommRing T] [Algebra k T] (g : S →ₐ[k] T)
 
 /-- The coordinates of a connection are natural in the coefficient algebra. -/
 @[simp]
@@ -810,13 +811,13 @@ theorem connectionCoordinates_map (A : S⸨X⸩ ⊗[k] L) (i : ι) :
       i = (connectionCoordinates b κ A i).map g := by
   rw [LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, connectionCoordinates_rTensor]
 
-variable {b κ} in
+variable {c κ} in
 /-- The statement of `TauCeti.CurrentAlgebra.rTensor_genericConnection` for the map
 `LieAlgebra.ExtendScalars.map` of Lie algebras. -/
 theorem map_genericConnection (hκb : Function.Bijective κ) {N : ℕ} (F : Stage ι k N →ₐ[k] S)
     {A : S⸨X⸩ ⊗[k] L}
-    (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates b κ A i) :
-    LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (genericConnection b hκb N) =
+    (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates c κ A i) :
+    LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (genericConnection c hκb N) =
       A := by
   rw [LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor, rTensor_genericConnection hκb F h]
 
@@ -838,6 +839,8 @@ theorem evalConnection_map_add_smul_map (F : DualNumber k →ₐ[k] T) (A B : cu
     evalConnection_rTensor_add_smul_rTensor b κ F A B
 
 end Map
+
+variable (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
 
 variable {κ} in
 /-- **Continuous derivations are determined at a connection by the linear functions.** Let `D` be a
@@ -923,36 +926,6 @@ theorem gradientCurrent_hamiltonian (A x : currentAlgebra k L) :
   · rintro m _ ⟨i, rfl⟩
     obtain ⟨j, rfl⟩ : ∃ j, m = -1 - j := ⟨-1 - m, by ring⟩
     simp [hamiltonian_single_tmul]
-
-/-- **The Hamiltonian vector field of a function is the covariant derivative of its gradient
-current.** Let `X` be the gradient current of `f` at `d + A dt`. Then
-`g(A + ε (X' + [A, X])) = g(A) + ε {f, g}(A)` for every function `g`. For `f = H_x` this is
-`TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`. -/
-theorem evalFirstOrder_adConnection_gradientCurrent (A : currentAlgebra k L)
-    (f g : LaurentCoordinateAlgebra ι k) :
-    evalFirstOrder b κ A
-        ((vectorFieldDerivation k L 1).adConnection A (gradientCurrent b κ A f)) g =
-      inl (evalConnection b κ A g) + inr (evalConnection b κ A (affinePoisson b hκ hκs f g)) := by
-  refine evalFirstOrder_eq_of_derivation_hamiltonian b
-    ((continuous_affinePoisson b hκ hκs).comp (.prodMk_right _)) (fun y ↦ ?_) g
-  -- The bracket of `f` with a linear function `H_y` is given by the vector field of `H_y`.
-  have h := congrArg snd (evalFirstOrder_vectorFieldDerivation_add_lie b hκ hκs A y f)
-  rw [snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
-    ← LieDerivation.adConnection_apply, residueProductPairing_adConnection_left_eq_neg_swap hκ hκs,
-    ← PoissonBracket.apply_skew] at h
-  simp only [map_neg, snd_add, snd_inl, snd_inr, zero_add, neg_inj] at h
-  exact h.symm
-
-/-- **The affine Poisson bracket in terms of gradient currents**:
-`{f, g}(A) = Res κ(X' + [A, X], Y) dt`, where `X` and `Y` are the gradient currents of `f` and `g`
-at `d + A dt`. -/
-theorem evalConnection_affinePoisson (A : currentAlgebra k L) (f g : LaurentCoordinateAlgebra ι k) :
-    evalConnection b κ A (affinePoisson b hκ hκs f g) = residueProductPairing k L κ
-      ((vectorFieldDerivation k L 1).adConnection A (gradientCurrent b κ A f))
-        (gradientCurrent b κ A g) := by
-  rw [← snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
-    evalFirstOrder_adConnection_gradientCurrent b hκ hκs]
-  simp
 
 end Gradient
 

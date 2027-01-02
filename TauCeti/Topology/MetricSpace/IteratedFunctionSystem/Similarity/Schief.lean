@@ -267,17 +267,16 @@ private theorem exists_forall_ncard_neighbours_le (hK : F.IsAttractor K)
   have hr₀ : r ≠ 0 := (F.wordRatio_pos v).ne'
   have hrs₀ : (r : ℝ≥0∞) ^ s ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hr₀]
   have hrs : (r : ℝ≥0∞) ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs₀ ENNReal.coe_ne_top
-  -- The union of the cylinders covers itself, so its measure is at most `(r * C) ^ s`.
+  -- The union of the cylinders lies in `K`, so its measure is at most `(r * C) ^ s`.
   have hcount : (r : ℝ≥0∞) ^ s * ((F.neighbours K v).ncard * ((θ : ℝ≥0∞) ^ s * μH[s] K)) ≤
       (r : ℝ≥0∞) ^ s * C ^ s :=
     calc _ = (F.neighbours K v).ncard * (((r * θ : ℝ≥0) : ℝ≥0∞) ^ s * μH[s] K) := by
           rw [ENNReal.coe_mul, ENNReal.mul_rpow_of_nonneg _ _ hs₀]
           ring
       _ ≤ ediam (⋃ w ∈ F.neighbours K v, F.wordMap w '' K) ^ s := by
-          refine (hbound v).trans ((hK.hausdorffMeasure_le_tsum hs
-            (iUnion₂_subset fun w _ ↦ hK.wordMap_image_subset w)
-            (subset_iUnion (fun _ : Unit ↦ _) ())).trans ?_)
-          simp
+          have h := hK.hausdorffMeasure_inter_le hs (⋃ w ∈ F.neighbours K v, F.wordMap w '' K)
+          rw [inter_eq_left.2 (iUnion₂_subset fun w _ ↦ hK.wordMap_image_subset w)] at h
+          exact (hbound v).trans h
       _ ≤ _ := by
           rw [← ENNReal.mul_rpow_of_nonneg _ _ hs₀]
           exact ENNReal.rpow_le_rpow (hK.ediam_biUnion_neighbours_le v) hs₀

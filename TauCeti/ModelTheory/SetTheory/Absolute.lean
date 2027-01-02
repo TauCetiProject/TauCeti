@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Function
 public import TauCeti.ModelTheory.SetTheory.Ordinal
+import TauCeti.ModelTheory.SetTheory.Class.Axioms
 
 /-!
 # `Δ₀` formulas for the standard notions of set theory
@@ -32,11 +33,14 @@ transfers every universe characterization directly to every transitive class.
 
 * `FirstOrder.Language.set.unionFormula`, `interFormula`, `sUnionFormula`, `prodFormula`:
   `Δ₀` formulas for basic set operations.
-* `FirstOrder.Language.set.memDomFormula`, `memRanFormula`, `isFunctionFormula`, `domFormula`,
-  `ranFormula`, `restrictFormula`, `imageFormula`, `applyFormula`, `isInjToPowersetFormula`: `Δ₀`
-  formulas for relations and functions.
+* `FirstOrder.Language.set.memDomFormula`, `memRanFormula`, `memFieldFormula`,
+  `isFunctionFormula`, `domFormula`, `isFuncOnFormula`, `ranFormula`, `restrictFormula`,
+  `imageFormula`, `applyFormula`, `isInjToPowersetFormula`: `Δ₀` formulas for relations and
+  functions.
 * `ZFSet.realize_*` and `ZFClass.IsTransitive.realize_*`: realization lemmas in the universe and
   in transitive classes.
+* `ZFClass.IsTransitive.relDom_mem`, `ZFClass.IsTransitive.relField_mem`: closure of transitive
+  classes satisfying ZF under relation domain and field.
 
 ## References
 
@@ -104,6 +108,11 @@ def memRanFormula : Language.set.Formula (Fin 2) :=
   (((BoundedFormula.relabel (k := 0) ![Sum.inr 2, Sum.inl 1, Sum.inr 0] pairFormula).exMem
     &1).exMem &0).exMem (var (Sum.inl 0))
 
+/-- The `Δ₀` formula in `r = 0`, `a = 1` saying that `a` belongs to the field of `r`:
+`∃ b, ⟨a, b⟩ ∈ r ∨ ⟨b, a⟩ ∈ r`. -/
+def memFieldFormula : Language.set.Formula (Fin 2) :=
+  memDomFormula ⊔ memRanFormula
+
 /-- Helper `Δ₀` formula in `x = 0`, `f = 1`, `a = 2`, `b = 3`:
 `∀ a' ∈ x, ⟨a', b⟩ ∈ f → a' = a`. -/
 private def uniqueArgAtFormula : Language.set.Formula (Fin 4) :=
@@ -120,6 +129,10 @@ theorem isDeltaZero_memDomFormula : memDomFormula.IsDeltaZero :=
 @[simp]
 theorem isDeltaZero_memRanFormula : memRanFormula.IsDeltaZero :=
   (((isDeltaZero_pairFormula.relabel _).exMem _).exMem _).exMem _
+
+@[simp]
+theorem isDeltaZero_memFieldFormula : memFieldFormula.IsDeltaZero :=
+  isDeltaZero_memDomFormula.sup isDeltaZero_memRanFormula
 
 private theorem isDeltaZero_uniqueArgAtFormula : uniqueArgAtFormula.IsDeltaZero :=
   ((isDeltaZero_pairMemFormula.relabel _).imp (isDeltaZero_equal _ _)).allMem _
@@ -138,6 +151,11 @@ def domFormula : Language.set.Formula (Fin 2) :=
     (((((BoundedFormula.relabel (k := 0) ![Sum.inr 2, Sum.inr 4, Sum.inr 0] pairFormula ⟹
       mem.boundedFormula₂ &2 (var (Sum.inl 1))).allMem &3).allMem &0).allMem &1).allMem &0).allMem
       (var (Sum.inl 0))
+
+/-- The `Δ₀` formula asserting that `g` (variable `1`) is the graph of a function with domain `d`
+(variable `0`). -/
+def isFuncOnFormula : Language.set.Formula (Fin 2) :=
+  isFunctionFormula.relabel ![1] ⊓ domFormula.relabel ![1, 0]
 
 /-- The `Δ₀` formula saying that `y` (variable `1`) is the range of `x` (variable `0`). -/
 def ranFormula : Language.set.Formula (Fin 2) :=
@@ -199,6 +217,10 @@ theorem isDeltaZero_isFunctionFormula : isFunctionFormula.IsDeltaZero := by
 @[simp]
 theorem isDeltaZero_domFormula : domFormula.IsDeltaZero := by
   simp [domFormula, IsDeltaZero.relabel]
+
+@[simp]
+theorem isDeltaZero_isFuncOnFormula : isFuncOnFormula.IsDeltaZero := by
+  simp [isFuncOnFormula, Formula.relabel, IsDeltaZero.relabel]
 
 @[simp]
 theorem isDeltaZero_ranFormula : ranFormula.IsDeltaZero := by
@@ -310,6 +332,14 @@ theorem realize_memRanFormula (v : Fin 2 → ZFSet.{u}) :
   exact ⟨fun ⟨_, hp, _, _, a, _, heq⟩ ↦ ⟨a, heq ▸ hp⟩,
     fun ⟨a, ha⟩ ↦ ⟨_, ha, _, singleton_mem_pair _ _, a, mem_singleton.2 rfl, rfl⟩⟩
 
+/-- In the universe of sets, `memFieldFormula` holds of `(r, a)` exactly when `a` belongs to the
+field of `r`. -/
+@[simp]
+theorem realize_memFieldFormula (v : Fin 2 → ZFSet.{u}) :
+    set.memFieldFormula.Realize v ↔ ∃ b, pair (v 1) b ∈ v 0 ∨ pair b (v 1) ∈ v 0 := by
+  rw [set.memFieldFormula, Formula.realize_sup, realize_memDomFormula, realize_memRanFormula,
+    ← exists_or]
+
 private theorem realize_uniqueArgAtFormula (v : Fin 4 → ZFSet.{u}) :
     set.uniqueArgAtFormula.Realize v ↔ ∀ a' ∈ v 0, pair a' (v 3) ∈ v 1 → a' = v 2 := by
   rw [set.uniqueArgAtFormula, Formula.Realize]
@@ -344,6 +374,18 @@ theorem realize_domFormula (v : Fin 2 → ZFSet.{u}) :
   rw [hr, forall_pair_mem_iff]
   exact ⟨fun ⟨hsub, hsup⟩ a ↦ ⟨hsub a, fun ⟨b, hb⟩ ↦ hsup a b hb⟩,
     fun h ↦ ⟨fun a ha ↦ (h a).1 ha, fun a b hb ↦ (h a).2 ⟨b, hb⟩⟩⟩
+
+/-- In the universe of sets, `isFuncOnFormula` holds of `(d, g)` exactly when `g` is the graph of
+a function with domain `d`. -/
+@[simp]
+theorem realize_isFuncOnFormula (v : Fin 2 → ZFSet.{u}) :
+    set.isFuncOnFormula.Realize v ↔
+      (∀ p ∈ v 1, ∃ a ∈ v 0, ∃ b, p = pair a b) ∧ ∀ a ∈ v 0, ∃! b, pair a b ∈ v 1 := by
+  rw [set.isFuncOnFormula, Formula.realize_inf, Formula.realize_relabel, Formula.realize_relabel,
+    realize_isFunctionFormula, realize_domFormula]
+  simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+  rw [← isFunction_and_relDom_eq_iff, ZFSet.ext_iff]
+  exact and_congr_right fun _ ↦ forall_congr' fun a ↦ by rw [mem_relDom]; exact iff_comm
 
 /-- In the universe of sets, `ranFormula` holds of `(x, y)` exactly when `y` is the range of
 `x`. -/
@@ -489,6 +531,14 @@ theorem IsTransitive.realize_memRanFormula (hC : C.IsTransitive) (v : Fin 2 → 
   rw [← hC.formula_realize_val_comp set.isDeltaZero_memRanFormula, ZFSet.realize_memRanFormula]
   rfl
 
+/-- Absoluteness of membership in the field of a set for transitive classes. -/
+theorem IsTransitive.realize_memFieldFormula (hC : C.IsTransitive) (v : Fin 2 → C) :
+    set.memFieldFormula.Realize v ↔
+      ∃ b, ZFSet.pair (v 1 : ZFSet.{u}) b ∈ (v 0 : ZFSet.{u}) ∨
+        ZFSet.pair b (v 1 : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_memFieldFormula, ZFSet.realize_memFieldFormula]
+  rfl
+
 /-- Absoluteness of being a function graph for transitive classes. -/
 theorem IsTransitive.realize_isFunctionFormula (hC : C.IsTransitive) (v : Fin 1 → C) :
     set.isFunctionFormula.Realize v ↔ ZFSet.IsFunction (v 0 : ZFSet.{u}) := by
@@ -502,6 +552,37 @@ theorem IsTransitive.realize_domFormula (hC : C.IsTransitive) (v : Fin 2 → C) 
       ∀ a, a ∈ (v 1 : ZFSet.{u}) ↔ ∃ b, ZFSet.pair a b ∈ (v 0 : ZFSet.{u}) := by
   rw [← hC.formula_realize_val_comp set.isDeltaZero_domFormula, ZFSet.realize_domFormula]
   rfl
+
+/-- Absoluteness of being a function graph with a given domain for transitive classes. -/
+theorem IsTransitive.realize_isFuncOnFormula (hC : C.IsTransitive) (v : Fin 2 → C) :
+    set.isFuncOnFormula.Realize v ↔
+      (∀ p ∈ (v 1 : ZFSet.{u}), ∃ a ∈ (v 0 : ZFSet.{u}), ∃ b, p = ZFSet.pair a b) ∧
+      ∀ a ∈ (v 0 : ZFSet.{u}), ∃! b, ZFSet.pair a b ∈ (v 1 : ZFSet.{u}) := by
+  rw [← hC.formula_realize_val_comp set.isDeltaZero_isFuncOnFormula,
+    ZFSet.realize_isFuncOnFormula]
+  rfl
+
+/-- In a transitive class `C`, restricting a function graph `g` to a subset `x ⊆ relDom g`
+yields a graph satisfying `set.isFuncOnFormula` at `x`, whenever the restriction belongs to
+`C`. -/
+theorem IsTransitive.realize_isFuncOnFormula_restrictGraph (hC : C.IsTransitive)
+    {g : ZFSet.{u}} (hg : ZFSet.IsFunction g) {x : C}
+    (hsub : (x : ZFSet.{u}) ⊆ ZFSet.relDom g)
+    (hf : ZFSet.restrictGraph g x ∈ C) :
+    set.isFuncOnFormula.Realize ![x, (⟨ZFSet.restrictGraph g x, hf⟩ : C)] := by
+  rw [hC.realize_isFuncOnFormula, ← ZFSet.isFunction_and_relDom_eq_iff]
+  exact ⟨hg.restrictGraph x, by simp [hsub]⟩
+
+/-- In a transitive class `C`, any range-encoded graph `range (fun z : x ↦ ⟨z, F z⟩)` belonging
+to `C` satisfies `set.isFuncOnFormula` at `x`. -/
+theorem IsTransitive.realize_isFuncOnFormula_range (hC : C.IsTransitive)
+    (x : C) (F : x.val → ZFSet.{u})
+    (hf : (ZFSet.range fun z : x.val ↦ ZFSet.pair z.val (F z)) ∈ C) :
+    set.isFuncOnFormula.Realize ![x, (⟨_, hf⟩ : C)] := by
+  rw [hC.realize_isFuncOnFormula]
+  refine ⟨fun p hp ↦ let ⟨z, he⟩ := ZFSet.mem_range.1 hp; ⟨z.val, z.prop, F z, he.symm⟩,
+    fun a ha' ↦ ⟨F ⟨a, ha'⟩, ZFSet.pair_mem_range_pair.2 ⟨ha', rfl⟩,
+      fun b hb ↦ (ZFSet.pair_mem_range_pair.1 hb).2⟩⟩
 
 /-- Absoluteness of being the range of a set for transitive classes. -/
 theorem IsTransitive.realize_ranFormula (hC : C.IsTransitive) (v : Fin 2 → C) :
@@ -548,5 +629,27 @@ theorem IsTransitive.realize_isInjToPowersetFormula (hC : C.IsTransitive) (v : F
   rw [← hC.formula_realize_val_comp set.isDeltaZero_isInjToPowersetFormula,
     ZFSet.realize_isInjToPowersetFormula]
   rfl
+
+/-- In a transitive class `C` satisfying ZF, the domain `ZFSet.relDom r` of any member `r ∈ C`
+belongs to `C`. -/
+theorem IsTransitive.relDom_mem (hC : C.IsTransitive) [C ⊨ Theory.zf]
+    {r : ZFSet.{u}} (hr : r ∈ C) : ZFSet.relDom r ∈ C := by
+  rw [ZFSet.relDom_def]
+  refine hC.sep_mem_of_formula (set.memDomFormula.relabel ![Sum.inl (), Sum.inr 0])
+    (fun _ : Unit ↦ ⟨r, hr⟩) (hC.sUnion_mem (hC.sUnion_mem hr)) fun a _ ↦ ?_
+  rw [Formula.realize_relabel, hC.realize_memDomFormula]
+  simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Sum.elim_inl,
+    Sum.elim_inr]
+
+/-- In a transitive class `C` satisfying ZF, the field `ZFSet.relField r` of any member `r ∈ C`
+belongs to `C`. -/
+theorem IsTransitive.relField_mem (hC : C.IsTransitive) [C ⊨ Theory.zf]
+    {r : ZFSet.{u}} (hr : r ∈ C) : ZFSet.relField r ∈ C := by
+  rw [ZFSet.relField_def]
+  refine hC.sep_mem_of_formula (set.memFieldFormula.relabel ![Sum.inl (), Sum.inr 0])
+    (fun _ : Unit ↦ ⟨r, hr⟩) (hC.sUnion_mem (hC.sUnion_mem hr)) fun t _ ↦ ?_
+  rw [Formula.realize_relabel, hC.realize_memFieldFormula]
+  simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Sum.elim_inl,
+    Sum.elim_inr]
 
 end ZFClass
