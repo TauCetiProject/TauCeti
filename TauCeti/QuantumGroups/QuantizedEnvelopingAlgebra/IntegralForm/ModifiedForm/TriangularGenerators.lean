@@ -17,8 +17,8 @@ Let `D` be a Cartan datum and `R` a commutative `ℤ[v, v⁻¹]`-algebra. McGert
 form `⨁_μ U_R 1_μ` by relations between the elements `u⁺ 1_μ u⁻` and `u⁻ 1_μ u⁺`, with `u^±` in the
 halves `R ⊗ U_A^±`. This file states these relations and proves that in every associative algebra
 such elements are the same as elements `u⁺ 1_μ` and `u⁻ 1_μ` with the relations
-`ModifiedFormRelations`. This needs no hypothesis on `R` or `D`. It does not show that the relations
-present the modified form.
+`ModifiedFormRelations`. This needs no hypothesis on `R` or `D`. That the relations present the
+modified form is a separate result, in `ModifiedForm/Presentation.lean`.
 
 The relations of a module over the halves are required on both sides. So `(u Eᵢ^(n)) 1_μ` is the
 product of `u 1_(μ+nαᵢ)` and `Eᵢ^(n) 1_μ`, and `1_μ (Fᵢ^(n) u)` is the product of `1_μ Fᵢ^(n)` and
@@ -286,6 +286,36 @@ theorem idem_mul_negative_of_mem (μ : X) {ν : X} {v : NegativeBaseChange D R}
     (hv : v ∈ (negativeGrading D R).piece ν) :
     rel.idem (μ + ν) * rel.negative μ v = rel.negative μ v := by
   rw [← rel.negative_one, ← rel.negative_mul_of_mem_aux (u := 1) (fun μ => by simp) μ hv, one_mul]
+
+/-- The product of `u 1_κ` and `v 1_μ` for `u` and `v` in the positive half, `v` of degree `ν`. -/
+theorem positive_mul_positive_of_mem [IsScalarTower R B B] (κ μ : X) (u : PositiveBaseChange D R)
+    {ν : X} {v : PositiveBaseChange D R} (hv : v ∈ (positiveGrading D R).piece ν) :
+    rel.positive κ u * rel.positive μ v = if κ = μ + ν then rel.positive μ (u * v) else 0 := by
+  split_ifs with h
+  · rw [h, ← rel.positive_mul_of_mem μ u hv]
+  · rw [← rel.idem_mul_positive_of_mem μ hv, ← mul_assoc, rel.positive_mul_idem_of_ne h, zero_mul]
+
+/-- The product of `u 1_κ` and `v 1_μ` for `u` and `v` in the negative half, `v` of degree `ν`. -/
+theorem negative_mul_negative_of_mem [IsScalarTower R B B] (κ μ : X) (u : NegativeBaseChange D R)
+    {ν : X} {v : NegativeBaseChange D R} (hv : v ∈ (negativeGrading D R).piece ν) :
+    rel.negative κ u * rel.negative μ v = if κ = μ + ν then rel.negative μ (u * v) else 0 := by
+  split_ifs with h
+  · rw [h, ← rel.negative_mul_of_mem μ u hv]
+  · rw [← rel.idem_mul_negative_of_mem μ hv, ← mul_assoc, rel.negative_mul_idem_of_ne h, zero_mul]
+
+/-- The product of `u 1_κ` and `v 1_μ` is `0` for `u` in the positive half and `v` of degree `ν` in
+the negative half, if `κ ≠ μ + ν`. -/
+theorem positive_mul_negative_of_ne_of_mem [IsScalarTower R B B] {κ μ ν : X} (h : κ ≠ μ + ν)
+    (u : PositiveBaseChange D R) {v : NegativeBaseChange D R}
+    (hv : v ∈ (negativeGrading D R).piece ν) : rel.positive κ u * rel.negative μ v = 0 := by
+  rw [← rel.idem_mul_negative_of_mem μ hv, ← mul_assoc, rel.positive_mul_idem_of_ne h, zero_mul]
+
+/-- The product of `u 1_κ` and `v 1_μ` is `0` for `u` in the negative half and `v` of degree `ν` in
+the positive half, if `κ ≠ μ + ν`. -/
+theorem negative_mul_positive_of_ne_of_mem [IsScalarTower R B B] {κ μ ν : X} (h : κ ≠ μ + ν)
+    (u : NegativeBaseChange D R) {v : PositiveBaseChange D R}
+    (hv : v ∈ (positiveGrading D R).piece ν) : rel.negative κ u * rel.positive μ v = 0 := by
+  rw [← rel.idem_mul_positive_of_mem μ hv, ← mul_assoc, rel.negative_mul_idem_of_ne h, zero_mul]
 
 end Homogeneous
 
