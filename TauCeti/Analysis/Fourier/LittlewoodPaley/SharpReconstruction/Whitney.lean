@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction.ProjectionFamily
-import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Fourier.Multiplier.ProjectionFamily
-import TauCeti.Analysis.Fourier.Multiplier.Whitney
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Indicator
 
 /-!
 # Sharp Whitney cube projections on Bochner spaces
@@ -29,7 +26,7 @@ Littlewood–Paley estimates with a separate random phase on every cube.
 
 public section
 
-open MeasureTheory Set Filter
+open MeasureTheory Set
 open scoped ENNReal NNReal FourierTransform Topology
 
 namespace TauCeti
@@ -37,34 +34,6 @@ namespace TauCeti
 variable {d X : Type*} [Fintype d] [DecidableEq d]
   [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : ℝ≥0}
-
-/-- Bounded realizations of the Whitney cube cutoffs on the full inverse Fourier core
-are orthogonal idempotents at every finite exponent `p ≥ 1`. No Hilbert bound is needed. -/
-theorem orthogonalIdempotents_of_dyadicWhitney (hp : p ≠ ∞)
-    (D : ℤ × ↥(dyadicWhitneyShapes (ι := d)) → Lp X p (volume : Measure (EuclideanSpace ℝ d)) →L[ℂ]
-      Lp X p (volume : Measure (EuclideanSpace ℝ d)))
-    (hD : ∀ i (a : EuclideanSpace ℝ d → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
-      ⇑(D i (hap.toLp (𝓕⁻ a))) =ᵐ[volume]
-        𝓕⁻ ((WithLp.ofLp ⁻¹' dyadicCube i.1 (dyadicWhitneyPosition i.2.val)).indicator a)) :
-    OrthogonalIdempotents D := by
-  let A (i : ℤ × ↥(dyadicWhitneyShapes (ι := d))) : Set (EuclideanSpace ℝ d) :=
-    WithLp.ofLp ⁻¹' dyadicCube i.1 (dyadicWhitneyPosition i.2.val)
-  have hd : Pairwise (Function.onFun Disjoint A) := fun _ _ h ↦
-    Disjoint.preimage _ (pairwise_disjoint_dyadicWhitney h)
-  refine orthogonalIdempotents_of_fourier hp
-    (m := fun i ↦ (A i).indicator (fun _ ↦ ContinuousLinearMap.id ℂ X)) ?_ ?_ D ?_
-  · intro i
-    dsimp only [A]
-    rw [dyadicCube_eq_pi]
-    exact (isFourierSymbol_rectangleProjectionSymbol _ _).congr
-      (rectangleProjectionSymbol_ae_eq_indicator_pi_Ico _ _)
-  · intro i j
-    refine .of_forall fun ξ ↦ ?_
-    simpa only [Pi.one_def, ContinuousLinearMap.one_def, ContinuousLinearMap.mul_def] using
-      hd.indicator_one_mul_indicator_one (M₀ := X →L[ℂ] X) i j ξ
-  · intro i a ha hap
-    rw [Set.indicator_continuousLinearMap_id_apply]
-    exact hD i a ha hap
 
 /-- At each scale the sum over all Whitney shapes is the sharp shell projection.
 The identity holds on the entire Bochner space for any bounded realizations of
@@ -82,19 +51,18 @@ theorem sum_dyadicWhitney_eq_dyadicFrequencyShell (hp : p ≠ ∞) (k : ℤ)
         𝓕⁻ (fun ξ ↦ dyadicFrequencyShellProjectionSymbol X k ξ (a ξ)))
     (f : Lp X p (volume : Measure (EuclideanSpace ℝ d))) :
     ∑ s, P s f = Q f := by
-  refine (fourierInvLpDomain.denseRange_toLp hp).induction_on f
-    (isClosed_eq (continuous_finsetSum _ fun s _ ↦ (P s).continuous) Q.continuous) ?_
-  intro a
-  have ha := fourierInvLpDomain.integrable a
-  have hap := fourierInvLpDomain.memLp a
-  rw [fourierInvLpDomain.toLp_def]
-  apply Lp.ext
-  refine (Lp.coeFn_fun_finsetSum _ _).trans (EventuallyEq.trans ?_ (hQ a ha hap).symm)
-  rw [dyadicFrequencyShellProjectionSymbol_apply_eq_indicator, dyadicFrequencyShell_eq_biUnion]
-  filter_upwards [ae_all_iff.mpr (fun s ↦ hP s a ha hap)] with x hx
-  rw [fourierInv_biUnion_dyadicWhitney k _ ha.integrableOn,
-    ← Finset.sum_coe_sort (dyadicWhitneyShapes (ι := d))]
-  exact Finset.sum_congr rfl fun s _ ↦ hx s
+  let A (s : ↥(dyadicWhitneyShapes (ι := d))) : Set (EuclideanSpace ℝ d) :=
+    WithLp.ofLp ⁻¹' dyadicCube k (dyadicWhitneyPosition s)
+  have hd : Pairwise (Function.onFun Disjoint A) := fun _ _ h ↦
+    Disjoint.preimage _ (disjoint_dyadicCube.mpr
+      (dyadicWhitneyPosition_injective.ne (Subtype.val_injective.ne h)))
+  refine sum_eq_of_fourier_indicator_biUnion hp Finset.univ (S := A) ?_
+    (fun _ _ _ _ h ↦ hd.aedisjoint h) P Q (fun s _ ↦ hP s) ?_ f
+  · exact fun _ _ ↦ ((measurableSet_dyadicCube _ _).preimage
+      (PiLp.continuous_ofLp 2 _).measurable).nullMeasurableSet
+  · simpa only [dyadicFrequencyShellProjectionSymbol_apply_eq_indicator,
+      dyadicFrequencyShell_eq_biUnion, preimage_iUnion, Finset.mem_univ, iUnion_true,
+      iUnion_subtype, A] using hQ
 
 /-- In positive dimension and for `1 < p < ∞`, the sharp Whitney cubes give orthogonal
 idempotents with dense finite sums of ranges. Each projection has norm at most the dimension-th
