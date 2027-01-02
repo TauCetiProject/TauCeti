@@ -89,23 +89,28 @@ theorem sectionFunctor_map_bijective_of_retract {n : ℕ} {A : FiniteRankAtlas �
     Function.Bijective ((sectionFunctor 𝕜 X).map : (A ⟶ D) → _) :=
   (sectionFunctor 𝕜 X).map_bijective_of_retract r (sectionFunctor_map_bijective_trivial n D)
 
+/-- Bijectivity of the section functor on morphisms `A ⟶ D`, in terms of linear maps. -/
+private theorem bijective_section_map {A D : FiniteRankAtlas 𝕜 X}
+    (h : Function.Bijective ((sectionFunctor 𝕜 X).map : (A ⟶ D) → _)) :
+    Function.Bijective (Section.map : (A ⟶ D) → _) :=
+  -- The linear map underlying `(sectionFunctor 𝕜 X).map f` is `Section.map f` by definition.
+  ModuleCat.hom_bijective.comp h
+
 /-- Over any base, a linear equivalence between the sections of two retracts of trivial bundles of
 constant rank is induced by an isomorphism of bundles. -/
 theorem exists_iso_section_map_eq {n k : ℕ} {A D : FiniteRankAtlas 𝕜 X}
     (r : Retract A (trivial 𝕜 X (.const X n))) (s : Retract D (trivial 𝕜 X (.const X k)))
     (θ : A.Section ≃ₗ[C(X, 𝕜)] D.Section) :
     ∃ e : A ≅ D, Section.map e.hom = θ.toLinearMap := by
-  have hA := sectionFunctor_map_bijective_of_retract r
-  have hD := sectionFunctor_map_bijective_of_retract s
-  obtain ⟨φ, hφ⟩ := (hA _).2 (ModuleCat.ofHom θ.toLinearMap)
-  obtain ⟨ψ, hψ⟩ := (hD _).2 (ModuleCat.ofHom θ.symm.toLinearMap)
-  replace hφ : Section.map φ = θ.toLinearMap := congrArg ModuleCat.Hom.hom hφ
-  replace hψ : Section.map ψ = θ.symm.toLinearMap := congrArg ModuleCat.Hom.hom hψ
-  have hφψ : Section.map (φ ≫ ψ) = Section.map (𝟙 _) := by
-    rw [Section.map_comp, hφ, hψ, Section.map_id, LinearEquiv.symm_comp]
-  have hψφ : Section.map (ψ ≫ φ) = Section.map (𝟙 _) := by
-    rw [Section.map_comp, hφ, hψ, Section.map_id, LinearEquiv.comp_symm]
-  exact ⟨⟨φ, ψ, (hA _).1 (ModuleCat.hom_ext hφψ), (hD _).1 (ModuleCat.hom_ext hψφ)⟩, hφ⟩
+  have hA (G : FiniteRankAtlas 𝕜 X) :=
+    bijective_section_map (sectionFunctor_map_bijective_of_retract r G)
+  have hD (G : FiniteRankAtlas 𝕜 X) :=
+    bijective_section_map (sectionFunctor_map_bijective_of_retract s G)
+  obtain ⟨φ, hφ⟩ := (hA D).2 θ.toLinearMap
+  obtain ⟨ψ, hψ⟩ := (hD A).2 θ.symm.toLinearMap
+  refine ⟨⟨φ, ψ, (hA A).1 ?_, (hD D).1 ?_⟩, hφ⟩
+  · rw [Section.map_comp, hφ, hψ, Section.map_id, LinearEquiv.symm_comp]
+  · rw [Section.map_comp, hφ, hψ, Section.map_id, LinearEquiv.comp_symm]
 
 variable (𝕜 X) in
 /-- **Realization of projective modules.** Over any base `X`, every finitely generated projective
@@ -118,12 +123,10 @@ theorem exists_retract_trivial_nonempty_section_linearEquiv [CompleteSpace 𝕜]
   let a := f ∘ₗ (trivialConstSectionEquiv (𝕜 := 𝕜) (X := X) n).toLinearMap
   let b := (trivialConstSectionEquiv (𝕜 := 𝕜) (X := X) n).symm.toLinearMap ∘ₗ g
   have hab (x : P) : a (b x) = x := by simpa [a, b] using LinearMap.congr_fun hfg x
-  have hT := sectionFunctor_map_bijective_trivial (𝕜 := 𝕜) (X := X) n (trivial 𝕜 X (.const X n))
-  obtain ⟨p, hp⟩ := hT.2 (ModuleCat.ofHom (b ∘ₗ a))
-  replace hp : Section.map p = b ∘ₗ a := congrArg ModuleCat.Hom.hom hp
-  have hpp : p ≫ p = p := hT.1 <| ModuleCat.hom_ext <| show Section.map (p ≫ p) = Section.map p by
-    ext1 s
-    simp [Section.map_comp, hp, hab]
+  have hT := bijective_section_map <|
+    sectionFunctor_map_bijective_trivial (𝕜 := 𝕜) (X := X) n (trivial 𝕜 X (.const X n))
+  obtain ⟨p, hp⟩ := hT.2 (b ∘ₗ a)
+  have hpp : p ≫ p = p := hT.1 <| LinearMap.ext fun s ↦ by simp [Section.map_comp, hp, hab]
   obtain ⟨A, i, q, hiq, hqi⟩ := exists_split_trivial p hpp
   refine ⟨n, A, ⟨i, q, hiq⟩, ⟨.ofLinearMap (a ∘ₗ Section.map i) (Section.map q ∘ₗ b) ?_ ?_⟩⟩
   · ext1 x
