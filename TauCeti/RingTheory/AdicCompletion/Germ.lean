@@ -58,6 +58,7 @@ def adicGermIdeal : Ideal (∀ i, A i) where
 variable {l ϖ}
 
 /-- Membership in `adicGermIdeal`. -/
+@[simp]
 theorem mem_adicGermIdeal_iff {s : ∀ i, A i} :
     s ∈ adicGermIdeal l ϖ ↔ ∀ n : ℕ, ∀ᶠ i in l, ϖ i ^ n ∣ s i := .rfl
 

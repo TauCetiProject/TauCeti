@@ -176,9 +176,9 @@ theorem isTopologicallyNilpotent_algebraMap {ϖ : O}
 theorem isPseudoUniformizer_algebraMap {ϖ : O}
     (hϖ : IsPseudoUniformizer (algebraMap O S.plus ϖ : A)) :
     IsPseudoUniformizer (algebraMap (ResidueFieldIntegers S x)
-      (residueFieldValuation x.val).Completion (algebraMap O _ ϖ)) :=
-  isPseudoUniformizer_iff.2 ⟨by rw [algebraMap_algebraMap]; exact hϖ.isUnit.map _,
-    isTopologicallyNilpotent_algebraMap hϖ.isTopologicallyNilpotent⟩
+      (residueFieldValuation x.val).Completion (algebraMap O _ ϖ)) := by
+  rw [algebraMap_algebraMap]
+  exact hϖ.map (continuous_residueFieldCompletionMap ((mem_spa_iff _ _).mp x.property).1)
 
 /-- The valuation ring of the completed residue field at a point of `Spa (A, A⁺)` is adically
 complete for every topologically nilpotent element of `A⁺`. -/

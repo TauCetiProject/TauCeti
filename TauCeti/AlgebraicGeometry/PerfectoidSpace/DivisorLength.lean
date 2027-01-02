@@ -12,6 +12,7 @@ import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.Algebra.CharP.Quotient
 import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Limit
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Pi
 import TauCeti.RingTheory.Perfectoid.Pair
 
@@ -236,8 +237,7 @@ omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsPerfectoidTateRing p
 /-- The length of `b` at `x` is zero if and only if `b` is a unit in the fibre at `x`. -/
 theorem divisorLength_eq_zero_iff :
     divisorLength π f Q b x = 0 ↔ IsUnit (bDeRhamPlusFiberMap π f Q x b) := by
-  rw [divisorLength_eq_length, Module.length_eq_zero_iff, Ideal.Quotient.subsingleton_iff,
-    Ideal.span_singleton_eq_top]
+  rw [divisorLength_def, TauCeti.Ring.ord_eq_zero_iff]
 
 omit [IsUniformAddGroup A] [CompleteSpace A] [T2Space A] [IsPerfectoidTateRing p A] in
 /-- A unit has length zero at every point. -/
