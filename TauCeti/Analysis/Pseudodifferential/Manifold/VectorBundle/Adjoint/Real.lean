@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
@@ -102,18 +102,6 @@ theorem complexifyLinearMap_mem_of_isFormalAdjoint
     gW.isContMDiffRiemannianBundle_rclikeToReal_complexification hP
     (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPQ)
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [MeasurableSpace M]
-  [BorelSpace M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] in
-/-- The metric of a real section `a` with the real part of `v` is the real part of the Hermitian
-pairing of `1 ⊗ a` with `v`. -/
-private theorem inner_realPartLinearMap_eq_re_inner (g : ContMDiffRiemannianMetric I₀ ∞ F V)
-    (a : Cₛ^∞⟮I₀; F, V⟯) (v : Cₛ^∞⟮I₀; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) (x : M) :
-    letI := fun x ↦ g.complexificationNormedAddCommGroup x
-    letI := fun x ↦ g.complexificationInnerProductSpace x
-    g.inner x (a x) (realPartLinearMap I₀ F ∞ V v x) =
-      RCLike.re ⟪oneTmulLinearMap I₀ F ∞ V a x, v x⟫_ℂ := by
-  simp [g.complexificationInnerProductSpace_inner]
-
 /-- **Real pseudodifferential operators have real formal adjoints.** Let `P : Γ(V) → Γ(W)` be a real
 operator whose complexification `P_ℂ` is a classical pseudodifferential operator of order `m`. Then
 some real operator `Q : Γ(W) → Γ(V)` is formally adjoint to `P` for `μ` and the metrics `gV` and
@@ -147,14 +135,16 @@ theorem exists_isFormalAdjoint_of_complexifyLinearMap_mem
       (.inl (ContMDiffSection.isClosed_tsupport _).isCompact)),
     ← integral_re (integrable_inner_complexification gV
       (.inl (ContMDiffSection.isClosed_tsupport _).isCompact))] at h
-  simp only [complexifyLinearMap_oneTmulLinearMap, ← inner_realPartLinearMap_eq_re_inner,
-    realPartLinearMap_oneTmulLinearMap] at h
+  simp only [complexifyLinearMap_oneTmulLinearMap, oneTmulLinearMap_apply, RCLike.re_to_complex,
+    ContMDiffRiemannianMetric.re_inner_complexificationInnerProductSpace_one_tmul_left,
+    realPart_tmul, Complex.one_re, one_smul] at h
   -- The value of the composite at `t`. The evaluation lemmas are applied as terms, since `simp` and
   -- `rw` do not identify the two real module structures on the sections of `ℂ ⊗ W`.
   have hQt : (realPartLinearMap I₀ F ∞ V ∘ₗ R.restrictScalars ℝ ∘ₗ oneTmulLinearMap I₀ G ∞ W) t =
       realPartLinearMap I₀ F ∞ V (R (oneTmulLinearMap I₀ G ∞ W t)) :=
     (LinearMap.comp_apply _ _ t).trans (congrArg _
       ((LinearMap.comp_apply _ _ t).trans (LinearMap.restrictScalars_apply ℝ R _)))
-  simpa only [ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner, hQt] using h
+  simpa only [ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner, hQt,
+    realPartLinearMap_apply] using h
 
 end TauCeti

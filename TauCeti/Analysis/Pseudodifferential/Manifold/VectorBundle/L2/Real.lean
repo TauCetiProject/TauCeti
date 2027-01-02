@@ -1026,7 +1026,7 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_realRealization
 
 /-- **The domain of the realization on real sections is the real part of `H^m(M; ℂ ⊗ V)`.** Let `Q`
 be a real operator on the sections of `V` whose complexification `Q_ℂ` is a classical
-pseudodifferential operator of order at most `m`, where `m ≥ 0`; it need be neither elliptic nor
+pseudodifferential operator of order `m`, where `m ≥ 0`; it need be neither elliptic nor
 formally self-adjoint. A real section `u ∈ L²(V, μ)` lies in the domain of the realization of `Q` on
 real sections exactly when `1 ⊗ u` lies in `H^m(M; ℂ ⊗ V)`, the domain of the realization of `Q_ℂ`
 (`Bundle.ContMDiffRiemannianMetric.mem_domain_complexifiedRealization_iff`). -/
@@ -1059,20 +1059,19 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.mem_domain_realRealization_iff
     exact ((isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ
       hρψ hm hP hQ (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1
         hPQ)).symm y ⟨_, _⟩).symm
-  -- Let `w` be the real part of `v`: the real section representing the bounded functional
-  -- `a ↦ Re ⟪v, 1 ⊗ a⟫`. Then `u` is a weak solution of `Q u = w`.
-  let w := (InnerProductSpace.toDual ℝ _).symm
-    (Complex.reCLM ∘L ((innerSL ℂ v).restrictScalars ℝ) ∘L (g.oneTmulLp μ 2).toContinuousLinearMap)
+  -- Let `w` be the real part of `v`, its image under the real Hilbert adjoint of `a ↦ 1 ⊗ a`.
+  -- Then `u` is a weak solution of `Q u = w`.
+  let : InnerProductSpace ℝ (LpSection ℂ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) 2 μ) :=
+    InnerProductSpace.complexToReal
+  let w := ContinuousLinearMap.adjoint (𝕜 := ℝ) (g.oneTmulLp μ 2).toContinuousLinearMap v
   have hw (a : Cₛ^∞⟮I₀; F, V⟯) :
       ⟪u, WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric (P a)⟫_ℝ =
         ⟪w, WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric a⟫_ℝ := by
     have ha := hweak (oneTmulLinearMap I₀ F ∞ V a)
     rw [complexifyLinearMap_oneTmulLinearMap, ← g.oneTmulLp_toLp, ← g.oneTmulLp_toLp,
       g.inner_oneTmulLp] at ha
-    rw [InnerProductSpace.toDual_symm_apply]
-    simpa only [ContinuousLinearMap.comp_apply, Complex.reCLM_apply,
-      ContinuousLinearMap.coe_restrictScalars', innerSL_apply_apply,
-      LinearIsometry.coe_toContinuousLinearMap, Complex.ofReal_re] using congrArg Complex.re ha
+    rw [ContinuousLinearMap.adjoint_inner_left, LinearIsometry.coe_toContinuousLinearMap,
+      real_inner_eq_re_inner ℂ, ← ha, RCLike.re_to_complex, Complex.ofReal_re]
   -- So `v` and `1 ⊗ w` have the same inner products with smooth sections, which are dense.
   have hvw : v = g.oneTmulLp μ 2 w :=
     (ContMDiffSection.denseRange_toLp (I := I₀) 2 μ ENNReal.ofNat_ne_top).eq_of_inner_left ℂ
