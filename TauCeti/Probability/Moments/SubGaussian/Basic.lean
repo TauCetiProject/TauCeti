@@ -10,6 +10,7 @@ import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Basic properties of sub-Gaussian moment-generating functions
@@ -32,12 +33,42 @@ Fatou's lemma, an almost everywhere limit of sub-Gaussian random variables with 
 proxy is sub-Gaussian with the same proxy; in particular a fixed proxy survives uniform
 approximation (`ProbabilityTheory.HasSubgaussianMGF.of_forall_exists_abs_sub_le`), so a Lipschitz
 function inherits the concentration of its smooth approximations.
+
+Let `S` be sub-Gaussian and almost everywhere strongly measurable for a sub-σ-algebra `m`. If `X`
+has exponential moments at every rate, and the conditional ones given `m` are at most
+`exp (w * t ^ 2 / 2)`, then `S + X` is sub-Gaussian and `w` adds to the variance proxy
+(`ProbabilityTheory.HasSubgaussianMGF.add_of_condExp_exp_mul_le`). On a standard Borel space with a
+finite measure, these two conditions on `X` are equivalent to Mathlib's kernel predicate
+`ProbabilityTheory.HasCondSubgaussianMGF`
+(`ProbabilityTheory.hasCondSubgaussianMGF_iff_condExp_exp_mul_le`).
 -/
 
 public section
 
 open Filter MeasureTheory ProbabilityTheory Real
 open scoped NNReal Topology
+
+namespace ProbabilityTheory
+
+/-- On a standard Borel space with a finite measure, a random variable is conditionally sub-Gaussian
+in the sense of Mathlib's kernel predicate if and only if it has exponential moments at every rate
+and its conditional exponential moments at every rate `t` are at most `exp (c * t ^ 2 / 2)` almost
+everywhere. The exceptional set may depend on `t`. -/
+theorem hasCondSubgaussianMGF_iff_condExp_exp_mul_le {Ω : Type*} {m mΩ : MeasurableSpace Ω}
+    [StandardBorelSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {hm : m ≤ mΩ} {X : Ω → ℝ} {c : ℝ≥0} :
+    HasCondSubgaussianMGF m hm X c μ ↔ (∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ) ∧
+      ∀ t, μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ exp (c * t ^ 2 / 2) := by
+  refine ⟨fun h ↦ ⟨h.integrable_exp_mul, h.ae_condExp_le⟩, fun ⟨hint, h⟩ ↦ ?_⟩
+  rw [HasCondSubgaussianMGF]
+  refine Kernel.HasSubgaussianMGF.of_rat (fun t ↦ ?_) fun q ↦ ?_
+  · rw [condExpKernel_comp_trim (mΩ := mΩ) hm]
+    exact hint t
+  · filter_upwards [condExp_ae_eq_trim_integral_condExpKernel (mΩ := mΩ) hm (hint q),
+      (stronglyMeasurable_condExp.ae_le_trim_iff hm stronglyMeasurable_const).2 (h q)] with ω h1 h2
+    rw [h1] at h2
+    exact h2
+
+end ProbabilityTheory
 
 namespace ProbabilityTheory.HasSubgaussianMGF
 
@@ -62,6 +93,25 @@ most `1`: it is the moment-generating function at `0`. -/
 theorem measureReal_univ_le_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
     {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) : μ.real Set.univ ≤ 1 := by
   simpa using h.mgf_le 0
+
+/-- **Adding a conditionally sub-Gaussian variable.** Let `S` be sub-Gaussian and almost everywhere
+strongly measurable for a sub-σ-algebra `m`, and let `X` have exponential moments at every rate. If
+the conditional exponential moments of `X` given `m` are at most `exp (w * t ^ 2 / 2)`, then `S + X`
+is sub-Gaussian and the variance proxies add up. The counterpart for Mathlib's kernel predicate,
+which needs a standard Borel space, is
+`ProbabilityTheory.HasSubgaussianMGF.add_of_hasCondSubgaussianMGF`. -/
+theorem add_of_condExp_exp_mul_le {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {S X : Ω → ℝ} {v w : ℝ≥0} (hS : HasSubgaussianMGF S v μ) (hm : m ≤ mΩ)
+    (hSm : AEStronglyMeasurable[m] S μ) (hX : ∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ)
+    (hXm : ∀ t, μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ exp (w * t ^ 2 / 2)) :
+    HasSubgaussianMGF (fun ω ↦ S ω + X ω) (v + w) μ := by
+  have h (t : ℝ) := TauCeti.integrable_exp_mul_and_mgf_add_le_of_condExp_exp_mul_le hm hSm
+    (hS.integrable_exp_mul t) (hX t) (hXm t)
+  refine ⟨fun t ↦ (h t).1, fun t ↦ ?_⟩
+  calc mgf (fun ω ↦ S ω + X ω) μ t ≤ exp (w * t ^ 2 / 2) * mgf S μ t := (h t).2
+    _ ≤ exp (w * t ^ 2 / 2) * exp (v * t ^ 2 / 2) :=
+        mul_le_mul_of_nonneg_left (hS.mgf_le t) (exp_pos _).le
+    _ = exp ((v + w : ℝ≥0) * t ^ 2 / 2) := by rw [← exp_add, NNReal.coe_add]; ring_nf
 
 /-- Under a zero or probability measure, a sub-Gaussian MGF bound forces the expectation to
 vanish. -/

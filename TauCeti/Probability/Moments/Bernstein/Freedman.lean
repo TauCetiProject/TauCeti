@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.LpSeminorm.Exp
 import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Moments.IntegrableExpMul
 
@@ -71,15 +72,7 @@ theorem condExp_exp_mul_le_exp_of_ae_le {m : MeasurableSpace Ω} {X : Ω → ℝ
   · rw [condExp_of_not_le hm]; exact .of_forall fun ω ↦ (exp_pos _).le
   by_cases hexp : Integrable (fun ω ↦ exp (t * X ω)) μ; swap
   · rw [condExp_of_not_integrable hexp]; exact .of_forall fun ω ↦ (exp_pos _).le
-  -- Then `1 ≤ exp t * exp (t X) + X ^ 2` is integrable, so `μ` is finite.
-  have : IsFiniteMeasure μ := by
-    refine (integrable_const_iff.1 (((hexp.const_mul (exp t)).add hX2).mono'
-      (aestronglyMeasurable_const (b := (1 : ℝ))) (.of_forall fun ω ↦ ?_))).resolve_left
-      one_ne_zero
-    rw [norm_one, Pi.add_apply, ← exp_add]
-    rcases le_or_gt (-1) (X ω) with h | h
-    · linarith [one_le_exp (show 0 ≤ t + t * X ω by nlinarith), sq_nonneg (X ω)]
-    · nlinarith [exp_pos (t + t * X ω)]
+  have := hX.isFiniteMeasure_of_integrable_exp_mul two_ne_zero hexp
   have hXi : Integrable X μ := hX.integrable one_le_two
   set k : ℝ := t ^ 2 / (2 * (1 - t * b / 3))
   have hpt : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2 :=
