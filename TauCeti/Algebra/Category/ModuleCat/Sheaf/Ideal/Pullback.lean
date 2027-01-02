@@ -64,7 +64,7 @@ theorem injective_stalkMapCommRing_pullback_map_ι_iff (y : Y)
       ringStalkMap φ y t ∈ nonZeroDivisors ↑(stalk 𝒪Y.obj y) := by
   let := stalkAlgebra φ y
   obtain ⟨e, he⟩ := N.exists_baseChange_stalkToRing_eq φ y
-  have key := LinearMap.injective_baseChange_iff_of_range_eq_span_singleton
+  have key := LinearMap.baseChange_injective_iff_of_range_eq_span_singleton
     (S := ↑(stalk 𝒪Y.obj y)) (N.stalkToRing (f y)) (stalkToRing_injective N (f y))
     ((isSMulRegular_iff_mem_nonZeroDivisors t).mpr ht) ((range_stalkToRing N _).trans h)
   rw [he, isSMulRegular_iff_mem_nonZeroDivisors] at key

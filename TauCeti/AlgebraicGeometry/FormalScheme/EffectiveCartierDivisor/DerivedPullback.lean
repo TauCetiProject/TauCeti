@@ -21,7 +21,7 @@ namespace `TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier`).
 The ideal sheaf of `D` is a line bundle, hence flat
 (`TauCeti.FormalScheme.IdealSheafData.IsEffectiveCartier.preservesFiniteLimits_tensorLeft`), so the
 two-term complex `𝒥 ⟶ 𝒪_X` is K-flat. Therefore it computes the whole of `Lf^* 𝒪_D`
-(`TauCeti.FormalScheme.IdealSheafData.derivedPullbackCokernelιIso`), and `Torₙ(𝒪_D, 𝒪_Z) = 0` for
+(`TauCeti.SheafOfModules.derivedPullbackIsoDouble`), and `Torₙ(𝒪_D, 𝒪_Z) = 0` for
 `n ≠ 0, 1` (`TauCeti.FormalScheme.IdealSheafData.isZero_homology_derivedPullback_cokernel_ι_of_ne`).
 
 ## References

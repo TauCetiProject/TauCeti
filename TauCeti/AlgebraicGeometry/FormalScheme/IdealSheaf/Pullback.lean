@@ -134,8 +134,6 @@ instance epi_pullbackToExtension : Epi (pullbackToExtension 𝒥 f) := by
 /-- If `𝒥` is of finite type, so is `𝒥 𝒪_Z`, a quotient of `f^* 𝒥`. -/
 instance isFiniteType_extension [𝒥.toSheafOfModules.IsFiniteType] :
     (𝒥.extension f).toSheafOfModules.IsFiniteType :=
-  have : ((Modules.pullback f).obj 𝒥.toSheafOfModules).IsFiniteType :=
-    TauCeti.SheafOfModules.isFiniteType_pullback (toRingCatSheafHom f) _
   .of_epi (R := Z.ringCatSheaf) (pullbackToExtension 𝒥 f)
 
 /-- The ideal sheaf `𝒥 𝒪_Z` is the image of `f^* 𝒥 ⟶ f^* 𝒪_X ≅ 𝒪_Z`. -/

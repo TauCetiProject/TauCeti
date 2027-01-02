@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.Embedding.CochainComplex
+import TauCeti.Algebra.Homology.HomologicalComplex.Acyclic
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.CategoryTheory.Abelian.Exact
@@ -46,19 +47,11 @@ keeps the inclusion of the cycles in degree `m` injective keeps `N` exact in deg
 theorem exactAt_mapHomologicalComplex_obj_of_mono_map_iCycles {N : CochainComplex C ℤ} {n m : ℤ}
     (hnm : n + 1 = m) (hn : N.ExactAt n) (hm : N.ExactAt m) [Mono (F.map (N.iCycles m))] :
     ((F.mapHomologicalComplex (.up ℤ)).obj N).ExactAt n := by
-  rw [exactAt_iff' _ (n - 1) n m (by simp) (by simp [hnm])] at hn ⊢
-  have := epi_toCycles_of_exactAt hm (i := n) (by simp [← hnm])
-  -- `Nⁿ⁻¹ ⟶ Nⁿ ⟶ Zᵐ ⟶ 0` is exact, and `F` keeps it exact
-  let T := ShortComplex.mk (N.d (n - 1) n) (N.toCycles n m) (by simp)
-  let ψ : T ⟶ N.sc' (n - 1) n m := { τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := N.iCycles m }
-  have hT : T.Exact := (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).2 hn
-  let ψ' : T.map F ⟶ ((F.mapHomologicalComplex (.up ℤ)).obj N).sc' (n - 1) n m :=
-    { τ₁ := 𝟙 _
-      τ₂ := 𝟙 _
-      τ₃ := F.map (N.iCycles m)
-      comm₂₃ := by simp [T, ← F.map_comp] }
-  exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ').1
-    (hT.map_of_epi_of_preservesCokernel F ‹_› inferInstance)
+  have := epi_toCycles_of_exactAt hn (i := n - 1) (by simp)
+  have hS := N.cyclesShortComplex_shortExact n m (by simpa using hnm) hm
+  rw [cyclesShortComplex_def] at hS
+  exact mapHomologicalComplex_obj_exactAt_of_exact_map F N (i := n - 1) (by simp) (by simp [hnm])
+    (hS.exact.map_of_epi_of_preservesCokernel F hS.epi_g inferInstance)
 
 variable {K L : CochainComplex C ℤ} (u : K ⟶ L) [QuasiIso u] {n m : ℤ}
 
@@ -101,18 +94,13 @@ theorem quasiIsoAt_mapHomologicalComplex_map_of_mono_map (hnm : n + 1 = m) [K.Is
   have : N.IsStrictlyLE m := isStrictlyLE_mappingCone u m m m
   have hN : N.ExactAt m := (quasiIso_iff_acyclic_mappingCone u).1 inferInstance m
   have := N.isIso_iCycles_of_isStrictlyLE m (le_refl m)
-  -- in degree `m` the mapping cone `N` is `L`, and `Zⁿ ⟶ Nⁿ ⟶ Nᵐ` is short exact
+  -- in degree `m` the cycles of the mapping cone `N` are `L.X m`, so `Zⁿ ⟶ Nⁿ ⟶ L.X m` is exact
   have : IsIso ((mappingCone.inr u).f m) :=
     mappingCone.isIso_inr_f_of_isZero u m (K.isZero_of_isStrictlyLE m (m + 1))
-  have := epi_toCycles_of_exactAt hN (i := n) (by simp [← hnm])
-  have : Epi (N.d n m) := N.toCycles_i n m ▸ epi_comp _ _
-  let S := ShortComplex.mk (N.iCycles n) (N.d n m) (by simp)
-  have hS : S.ShortExact :=
-    .mk' (ShortComplex.exact_of_f_is_kernel _ (N.cyclesIsKernel n m (by simp [hnm])))
-      inferInstance this
-  refine quasiIsoAt_map_of_mono_map_iCycles F u ?_ (hnm ▸ inferInstanceAs (Mono (F.map _)))
-  exact hF (N.iCycles n) (N.d n m ≫ CategoryTheory.inv ((mappingCone.inr u).f m)) (by simp)
-    (ShortComplex.shortExact_of_iso (ShortComplex.isoMk (S₁ := S) (Iso.refl _) (Iso.refl _)
-      (asIso ((mappingCone.inr u).f m)).symm) hS)
+  have hS := N.cyclesShortComplex_shortExact_of_iso (i := n) (by simpa using hnm) hN (Iso.refl _)
+    (asIso (N.iCycles m) ≪≫ (asIso ((mappingCone.inr u).f m)).symm)
+  have h := hF _ _ _ hS
+  rw [Iso.refl_hom, Category.id_comp] at h
+  exact quasiIsoAt_map_of_mono_map_iCycles F u h (hnm ▸ inferInstanceAs (Mono (F.map _)))
 
 end CategoryTheory.Functor

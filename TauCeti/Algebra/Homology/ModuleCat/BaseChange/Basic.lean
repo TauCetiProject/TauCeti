@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution
 public import TauCeti.Algebra.Homology.ModuleCat.FlatCycles
+import TauCeti.Algebra.Homology.HomologicalComplex.Acyclic
 import TauCeti.Algebra.Homology.ShortComplex.Flat
 import TauCeti.RingTheory.Flat.Pi
 
@@ -116,28 +117,14 @@ theorem acyclic_mapHomologicalComplex_extendScalars (E : CochainComplex (ModuleC
     rw [cyclesShortComplex_def] at h
     exact h.map_extendScalars f
   intro i
-  rw [exactAt_iff' _ (i - 1) i (i + 1) (by simp) (by simp)]
   have := epi_toCycles_of_exactAt (hE i) (i := i - 1) (by simp)
-  -- Compare the image of `Eᵢ₋₁ ⟶ Eᵢ ⟶ Eᵢ₊₁` with that of the cycle sequence in degree `i`, through
-  -- the image of `Eᵢ₋₁ ⟶ Eᵢ ⟶ Zᵢ₊₁`: the image of `Eᵢ₋₁ ⟶ Zᵢ` is an epimorphism, and the image of
-  -- the inclusion `Zᵢ₊₁ ⟶ Eᵢ₊₁` is a monomorphism by short exactness in degree `i + 1`.
-  let T := ShortComplex.mk (F.map (E.d (i - 1) i)) (F.map (E.toCycles i (i + 1)))
-    (by rw [← F.map_comp, ← E.toCycles_i (i - 1) i, Category.assoc, iCycles_toCycles,
-      comp_zero, F.map_zero])
-  let φ : T ⟶ (ShortComplex.mk (E.iCycles i) (E.toCycles i (i + 1))
-      (E.iCycles_toCycles i (i + 1))).map F :=
-    { τ₁ := F.map (E.toCycles (i - 1) i), τ₂ := 𝟙 _, τ₃ := 𝟙 _
-      comm₁₂ := by simp [T, ← F.map_comp] }
-  let ψ : T ⟶ ((F.mapHomologicalComplex (.up ℤ)).obj E).sc' (i - 1) i (i + 1) :=
-    { τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := F.map (E.iCycles (i + 1))
-      comm₂₃ := by simp [T, ← F.map_comp] }
   -- `F` preserves epimorphisms, as tensor products are right exact.
-  have : Epi φ.τ₁ := (ModuleCat.epi_iff_surjective _).2
+  have : Epi (F.map (E.toCycles (i - 1) i)) := (ModuleCat.epi_iff_surjective _).2
     (LinearMap.lTensor_surjective ((ModuleCat.restrictScalars f).obj (ModuleCat.of S S))
       ((ModuleCat.epi_iff_surjective _).1 inferInstance))
-  have : Mono ψ.τ₃ := (hS (i + 1)).mono_f
-  exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).1
-    ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).2 (hS i).exact)
+  have : Mono (F.map (E.iCycles (i + 1))) := (hS (i + 1)).mono_f
+  exact mapHomologicalComplex_obj_exactAt_of_exact_map F E (i := i - 1) (k := i + 1) (by simp)
+    (by simp) (hS i).exact
 
 /-- The mapping cone of a morphism `φ : K ⟶ L` of complexes of modules is flat in degree `i` when
 `K.X (i + 1)` and `L.X i` are flat. -/

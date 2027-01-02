@@ -243,7 +243,7 @@ lemma map_comp_homologyZeroDerivedPullbackSingleIso_hom_app
   have h₁ := (Functor.leftDerivedComparison (derivedPullbackCounit φ)).naturality q
   have h₂ := (homologyFunctorFactors _ 0).hom.naturality
     (((pullback φ).mapHomologicalComplex (.up ℤ)).map q)
-  dsimp only [Functor.comp_map] at h₁ h₂
+  dsimp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map] at h₁ h₂
   have h₃ : (Q.map q ≫ (singleFunctorIsoCompQ _ 0).inv.app M) ≫
       (singleFunctorIsoCompQ _ 0).hom.app M = Q.map q := by
     rw [Category.assoc, Iso.inv_hom_id_app]
@@ -251,6 +251,5 @@ lemma map_comp_homologyZeroDerivedPullbackSingleIso_hom_app
   rw [homologyZeroDerivedPullbackSingleIso_hom_app, ← Functor.map_comp_assoc,
     ← Functor.map_comp_assoc, h₃, h₁, Functor.map_comp_assoc, reassoc_of% h₂,
     HomologicalComplex.homologyMap_comp, Category.assoc]
-  rfl
 
 end TauCeti.SheafOfModules
