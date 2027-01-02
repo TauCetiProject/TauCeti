@@ -38,9 +38,16 @@ normalized resolvent `(1 - r p)⁻¹` (`TauCeti.WeakParameterSymbol.normalizedRe
   `m' + m - k + d j`.
 * `TauCeti.WeakParameterSymbol.sharpTerm_succ_eq_zero_of_spatialDeriv_eq_zero`: if the right
   factor does not depend on the position, only the pointwise composition survives.
+* `TauCeti.WeakParameterSymbol.coefficient_sharpTerm_eq_sum_left`,
+  `TauCeti.WeakParameterSymbol.coefficient_sharpTerm_eq_sum_right`: the terms are linear in each
+  factor, also for combinations of symbols of different frequency orders.
+* `TauCeti.WeakParameterSymbol.sharpTerms s t k`: the term `∑_{i + j + l = k} sharpTerm sᵢ tⱼ l` of
+  frequency order `m' + m - k` of the formal composition of two expansions, with `sᵢ` of order
+  `m' - i` and `tⱼ` of order `m - j` (`TauCeti.WeakParameterSymbol.coefficient_sharpTerms`).
 
 The definition by recursion on `k` follows `TauCeti.Symbol.sharpTerm` and
-`TauCeti.ParameterSymbol.sharpTerm`.
+`TauCeti.ParameterSymbol.sharpTerm`, and the formal composition of two expansions follows
+`TauCeti.ParameterSymbol.sharpTerms`.
 
 ## References
 
@@ -203,6 +210,98 @@ theorem iteratedDerivSymbol_sharpTerm (b : WeakParameterSymbol n R W U d m')
       Symbol.coefficient_sharpTerm_succ, Finset.smul_sum]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun l _ ↦ smul_comm _ _ _
+
+/-- **The composition terms are linear in the left factor.** A linear relation `b₀ = ∑ᵢ cᵢ bᵢ`
+between the coefficients of weakly parameter-dependent symbols `bᵢ` of possibly different frequency
+orders gives the same relation `sharpTerm b₀ a k = ∑ᵢ cᵢ sharpTerm bᵢ a k`. -/
+theorem coefficient_sharpTerm_eq_sum_left {ι : Type*} (s : Finset ι) (c : ι → ℂ) {μ : ι → ℝ}
+    (b : (i : ι) → WeakParameterSymbol n R W U d (μ i)) {b₀ : WeakParameterSymbol n R W U d m'}
+    (h : b₀.coefficient = ∑ i ∈ s, c i • (b i).coefficient) (a : WeakParameterSymbol n R V W d m)
+    (k : ℕ) :
+    (b₀.sharpTerm a k).coefficient = ∑ i ∈ s, c i • ((b i).sharpTerm a k).coefficient := by
+  funext p r
+  have hr := Symbol.coefficient_sharpTerm_eq_sum_left s c (fun i ↦ (b i).eval r)
+    (a₀ := b₀.eval r) (funext fun q ↦ by simp [h]) (a.eval r) k
+  simpa [← eval_sharpTerm] using congrFun hr p
+
+/-- **The composition terms are linear in the right factor.** A linear relation `a₀ = ∑ᵢ cᵢ aᵢ`
+between the coefficients of weakly parameter-dependent symbols `aᵢ` of possibly different frequency
+orders gives the same relation `sharpTerm b a₀ k = ∑ᵢ cᵢ sharpTerm b aᵢ k`. -/
+theorem coefficient_sharpTerm_eq_sum_right {ι : Type*} (s : Finset ι) (c : ι → ℂ) {μ : ι → ℝ}
+    (a : (i : ι) → WeakParameterSymbol n R V W d (μ i)) {a₀ : WeakParameterSymbol n R V W d m}
+    (h : a₀.coefficient = ∑ i ∈ s, c i • (a i).coefficient) (b : WeakParameterSymbol n R W U d m')
+    (k : ℕ) :
+    (b.sharpTerm a₀ k).coefficient = ∑ i ∈ s, c i • (b.sharpTerm (a i) k).coefficient := by
+  funext p r
+  have hr := Symbol.coefficient_sharpTerm_eq_sum_right s c (fun i ↦ (a i).eval r)
+    (b₀ := a₀.eval r) (funext fun q ↦ by simp [h]) (b.eval r) k
+  simpa [← eval_sharpTerm] using congrFun hr p
+
+/-- Raising the frequency order of the left factor does not change the coefficients of the
+composition terms. -/
+@[simp]
+theorem coefficient_inclusion_sharpTerm {m'' : ℝ} (h : m' ≤ m'')
+    (b : WeakParameterSymbol n R W U d m') (a : WeakParameterSymbol n R V W d m) (k : ℕ) :
+    ((inclusion h le_rfl b).sharpTerm a k).coefficient = (b.sharpTerm a k).coefficient := by
+  simpa using coefficient_sharpTerm_eq_sum_left {()} (fun _ ↦ 1) (fun _ ↦ b)
+    (b₀ := inclusion h le_rfl b) (by simp) a k
+
+/-- Raising the frequency order of the right factor does not change the coefficients of the
+composition terms. -/
+@[simp]
+theorem coefficient_sharpTerm_inclusion {m'' : ℝ} (h : m ≤ m'')
+    (b : WeakParameterSymbol n R W U d m') (a : WeakParameterSymbol n R V W d m) (k : ℕ) :
+    (b.sharpTerm (inclusion h le_rfl a) k).coefficient = (b.sharpTerm a k).coefficient := by
+  simpa using coefficient_sharpTerm_eq_sum_right {()} (fun _ ↦ 1) (fun _ ↦ a)
+    (a₀ := inclusion h le_rfl a) (by simp) b k
+
+/-! ### The formal composition of two expansions -/
+
+section SharpTerms
+
+/-- The terms `cₖ = ∑_{i + j + l = k} sharpTerm sᵢ tⱼ l` of the formal composition of two
+expansions, with the terms `sᵢ` of frequency order `m' - i` and `tⱼ` of frequency order `m - j`. The
+term `cₖ` has frequency order `m' + m - k`. If `b ∼ ∑ᵢ sᵢ` and `a ∼ ∑ⱼ tⱼ`, these are the terms of
+an expansion of the composition `b # a` (`TauCeti.WeakParameterSymbol.IsAsymptoticSum.sharp`). -/
+def sharpTerms (s : (i : ℕ) → WeakParameterSymbol n R W U d (m' - i))
+    (t : (j : ℕ) → WeakParameterSymbol n R V W d (m - j)) (k : ℕ) :
+    WeakParameterSymbol n R V U d (m' + m - k) :=
+  ∑ i ∈ range (k + 1), ∑ j ∈ range (k + 1),
+    if h : i + j ≤ k then
+      inclusion (by rw [Nat.cast_sub h]; push_cast; linarith) le_rfl
+        ((s i).sharpTerm (t j) (k - (i + j)))
+    else 0
+
+variable (s : (i : ℕ) → WeakParameterSymbol n R W U d (m' - i))
+  (t : (j : ℕ) → WeakParameterSymbol n R V W d (m - j))
+
+/-- The coefficient of `cₖ` is `∑_{i + j ≤ k} sharpTerm sᵢ tⱼ (k - i - j)`. -/
+theorem coefficient_sharpTerms (k : ℕ) (p : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
+    (sharpTerms s t k).coefficient p r =
+      ∑ i ∈ range (k + 1), ∑ j ∈ range (k + 1),
+        if i + j ≤ k then ((s i).sharpTerm (t j) (k - (i + j))).coefficient p r else 0 := by
+  simp only [sharpTerms, coefficient_sum, Finset.sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  split_ifs <;> simp
+
+/-- The leading term of the formal composition is the pointwise composition of the leading terms. -/
+@[simp]
+theorem coefficient_sharpTerms_zero (p : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
+    (sharpTerms s t 0).coefficient p r =
+      ((s 0).coefficient p r).comp ((t 0).coefficient p r) := by
+  simp [coefficient_sharpTerms]
+
+/-- The term `c₁ = s₀ ∘ t₁ + s₁ ∘ t₀ - i ∑ⱼ ∂_{ξⱼ} s₀ ∘ ∂_{xⱼ} t₀` of the formal composition. -/
+theorem coefficient_sharpTerms_one (p : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
+    (sharpTerms s t 1).coefficient p r =
+      ((s 0).coefficient p r).comp ((t 1).coefficient p r) +
+        ((s 1).coefficient p r).comp ((t 0).coefficient p r) -
+        Complex.I • ∑ j, ((frequencyDeriv j (s 0)).coefficient p r).comp
+          ((spatialDeriv j (t 0)).coefficient p r) := by
+  simp [coefficient_sharpTerms, Finset.sum_range_succ, sharpTerm_succ, sub_eq_add_neg]
+  abel
+
+end SharpTerms
 
 end WeakParameterSymbol
 

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Asymptoti
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrishnan
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.CompactSupport
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.FormalComposition
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Pseudodifferential.Composition.Continuity
@@ -49,6 +50,9 @@ an asymptotic expansion within the calculus.
   `TauCeti.WeakParameterSymbol.toSymbol_sharpRemainder`).
 * `TauCeti.WeakParameterSymbol.isAsymptoticSum_sharp`: `b # a ∼ ∑ₖ sharpTerm b a k` in the weakly
   parametric calculus.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.sharp`: if `b ∼ ∑ᵢ sᵢ` and `a ∼ ∑ⱼ tⱼ`, then `b # a`
+  is an asymptotic sum of the terms `∑_{i + j + l = k} sharpTerm sᵢ tⱼ l` of the formal composition
+  (`TauCeti.WeakParameterSymbol.sharpTerms`).
 * `TauCeti.WeakParameterSymbol.HasParameterDecay.sharp_left`,
   `TauCeti.WeakParameterSymbol.HasParameterDecay.sharp_right`: if one factor decays in the
   parameter, so does the composition.
@@ -636,6 +640,78 @@ theorem isAsymptoticSum_sharp (b : WeakParameterSymbol n R W U d m')
     IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k) (inclusion (by simp) le_rfl (b.sharp a ha))
       (b.sharpTerm a) :=
   isAsymptoticSum_iff.2 fun N ↦ ⟨b.sharpRemainder a ha N, by simp⟩
+
+/-! ### The composition of two expansions -/
+
+/-- **The composition terms of an expansion of the right factor.** If `a ∼ ∑ⱼ tⱼ`, then
+`sharpTerm b a k ∼ ∑ⱼ sharpTerm b tⱼ k`. -/
+theorem IsAsymptoticSum.sharpTerm_left {μ : ℕ → ℝ} {a : WeakParameterSymbol n R V W d (μ 0)}
+    {t : ∀ j, WeakParameterSymbol n R V W d (μ j)} (h : a.IsAsymptoticSum t)
+    (b : WeakParameterSymbol n R W U d m') (k : ℕ) :
+    IsAsymptoticSum (m := fun j ↦ m' + μ j - k) (b.sharpTerm a k) fun j ↦ b.sharpTerm (t j) k := by
+  refine isAsymptoticSum_iff.2 fun N ↦ ?_
+  obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 h N
+  refine ⟨b.sharpTerm c k, ?_⟩
+  -- The relation `a = c + ∑_{j < N} tⱼ` passes to the composition terms.
+  have := coefficient_sharpTerm_eq_sum_right (Finset.insertNone (Finset.range N)) (fun _ ↦ 1)
+    (μ := fun i ↦ i.elim (μ N) μ) (fun | none => c | some j => t j) (a₀ := a)
+    (by simp [Finset.sum_insertNone, ← hc]) b k
+  simpa [Finset.sum_insertNone, sub_eq_iff_eq_add] using this
+
+/-- **The composition terms of an expansion of the left factor.** If `b ∼ ∑ᵢ sᵢ`, then
+`sharpTerm b a k ∼ ∑ᵢ sharpTerm sᵢ a k`. -/
+theorem IsAsymptoticSum.sharpTerm_right {μ : ℕ → ℝ} {b : WeakParameterSymbol n R W U d (μ 0)}
+    {s : ∀ i, WeakParameterSymbol n R W U d (μ i)} (h : b.IsAsymptoticSum s)
+    (a : WeakParameterSymbol n R V W d m) (k : ℕ) :
+    IsAsymptoticSum (m := fun i ↦ μ i + m - k) (b.sharpTerm a k) fun i ↦ (s i).sharpTerm a k := by
+  refine isAsymptoticSum_iff.2 fun N ↦ ?_
+  obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 h N
+  refine ⟨c.sharpTerm a k, ?_⟩
+  -- The relation `b = c + ∑_{i < N} sᵢ` passes to the composition terms.
+  have := coefficient_sharpTerm_eq_sum_left (Finset.insertNone (Finset.range N)) (fun _ ↦ 1)
+    (μ := fun i ↦ i.elim (μ N) μ) (fun | none => c | some i => s i) (b₀ := b)
+    (by simp [Finset.sum_insertNone, ← hc]) a k
+  simpa [Finset.sum_insertNone, sub_eq_iff_eq_add] using this
+
+/-- **The composition terms of two expansions.** If `b ∼ ∑ᵢ sᵢ` with `sᵢ` of order `m' - i` and
+`a ∼ ∑ⱼ tⱼ` with `tⱼ` of order `m - j`, then `sharpTerm b a k` is an asymptotic sum of the diagonal
+sums `∑_{i + j = l} sharpTerm sᵢ tⱼ k` of orders `m' + m - k - l`. -/
+theorem IsAsymptoticSum.sharpTerm_diagonalTerms
+    {s : ∀ i : ℕ, WeakParameterSymbol n R W U d (m' - i)}
+    {t : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
+    (hb : IsAsymptoticSum (m := fun i : ℕ ↦ m' - i) (inclusion (by simp) le_rfl b) s)
+    (ha : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) le_rfl a) t) (k : ℕ) :
+    IsAsymptoticSum (m := fun l : ℕ ↦ m' + m - k - l)
+      (inclusion (by simp) le_rfl (b.sharpTerm a k))
+      (WeakParameterSymbol.diagonalTerms fun i j ↦
+        inclusion (le_of_eq (by ring)) le_rfl ((s i).sharpTerm (t j) k)) := by
+  -- Expand first the left factor and then the right factor; only the forms of the orders differ.
+  refine IsAsymptoticSum.diagonalTerms
+    (c := fun i ↦ inclusion (le_of_eq (by ring)) le_rfl ((s i).sharpTerm a k))
+    (isAsymptoticSum_iff.2 fun N ↦ ?_) fun i ↦ isAsymptoticSum_iff.2 fun N ↦ ?_
+  · obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 (hb.sharpTerm_right a k) N
+    exact ⟨inclusion (le_of_eq (by ring)) le_rfl c, by simpa using hc⟩
+  · obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 (ha.sharpTerm_left (s i) k) N
+    exact ⟨inclusion (le_of_eq (by ring)) le_rfl c, by simpa using hc⟩
+
+/-- **The composition of two expansions.** If `b ∼ ∑ᵢ sᵢ` with `sᵢ` of order `m' - i` and
+`a ∼ ∑ⱼ tⱼ` with `tⱼ` of order `m - j`, then `b # a` is an asymptotic sum of the terms
+`∑_{i + j + l = k} sharpTerm sᵢ tⱼ l` of the formal composition of the two expansions. The terms
+`tⱼ` need not have compact spatial support. -/
+theorem IsAsymptoticSum.sharp {s : ∀ i : ℕ, WeakParameterSymbol n R W U d (m' - i)}
+    {t : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
+    (hb : IsAsymptoticSum (m := fun i : ℕ ↦ m' - i) (inclusion (by simp) le_rfl b) s)
+    (hat : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) le_rfl a) t)
+    (ha : a.HasCompactSpatialSupport) :
+    IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k) (inclusion (by simp) le_rfl (b.sharp a ha))
+      (sharpTerms s t) := by
+  convert (isAsymptoticSum_sharp b ha).diagonalTerms fun k ↦ hb.sharpTerm_diagonalTerms hat k
+    using 1
+  refine funext fun k ↦ WeakParameterSymbol.ext (funext fun p ↦ funext fun r ↦ ?_)
+  simp only [coefficient_sharpTerms, coefficient_diagonalTerms, coefficient_inclusion,
+    Finset.sum_apply]
+  exact (Finset.sum_range_sum_range_tsub_eq_sum_ite
+    (fun l i j ↦ ((s i).sharpTerm (t j) l).coefficient p r) k).symm
 
 end Remainder
 
