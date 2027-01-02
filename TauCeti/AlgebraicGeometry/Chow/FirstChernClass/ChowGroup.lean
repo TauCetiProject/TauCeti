@@ -215,6 +215,20 @@ theorem properPushforward_c1 {Y : Scheme.{u}} [IsLocallyNoetherian Y] [Y.Over (S
   rw [c1_cycleClass, properPushforward_cyclesC1, ChowGroup.properPushforward_cycleClass,
     c1_cycleClass]
 
+/-- **Cartier intersection vanishes on a support with trivial normal line.** If a Chow class
+is pushed forward from a closed subscheme on which a line bundle is trivial, its first-Chern
+intersection with that line bundle is zero. This is the supported intersection step used for a
+special fibre with trivial normal line. -/
+theorem cartierIntersection_supported_zero {Z : Scheme.{u}} [IsLocallyNoetherian Z]
+    [Z.Over (Spec (.of κ))] [LocallyOfFiniteType (Z ↘ Spec (.of κ))]
+    (i : Z ⟶ X) [i.IsOver (Spec (.of κ))] [IsClosedImmersion i]
+    (L : LineBundleClass X) (hL : LineBundleClass.pullback i L = 1)
+    {k : ℤ} (α : ChowGroup Z (k + 1)) :
+    c1 κ k L (ChowGroup.pushforward i α) = 0 := by
+  rw [← ChowGroup.properPushforward_eq_pushforward κ i,
+    ← properPushforward_c1 κ i L α, hL, c1_one]
+  simp
+
 /-- **Flat pullback of the first Chern class** (Fulton, *Intersection Theory*, Proposition 2.5 (d)),
 on Chow groups: `f^* (c₁(L) ∩ α) = c₁(f^* L) ∩ f^* α` in `CH_{k+n}(X)`, for a flat morphism
 `f : X ⟶ Y` of pure relative dimension `n` between schemes locally of finite type over a field. The
