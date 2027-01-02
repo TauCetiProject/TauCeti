@@ -242,6 +242,23 @@ private theorem levelSubgroup_sup_range_le :
       IdeleGroup.principalSubgroup (𝓞 K) K ⊔ levelSubgroup K U ⊔ (positiveRealIdele K).range :=
   sup_le (le_sup_right.trans le_sup_left) le_sup_right
 
+/-- **The ideles of `Kˣ K_∞ U A_∞⁰`.** An idele lies in the subgroup defining `X_U` exactly when,
+after multiplication by a principal idele, it lies in `K_∞ U A_∞⁰`. -/
+theorem mem_principalSubgroup_sup_levelSubgroup_sup_range_positiveRealIdele_iff
+    {z : IdeleGroup (𝓞 K) K} :
+    z ∈ IdeleGroup.principalSubgroup (𝓞 K) K ⊔ levelSubgroup K U ⊔ (positiveRealIdele K).range ↔
+      ∃ γ : Kˣ, IdeleGroup.unitEmbedding (𝓞 K) K γ * z ∈
+        levelSubgroup K U ⊔ (positiveRealIdele K).range := by
+  refine ⟨fun h ↦ ?_, fun ⟨γ, hγ⟩ ↦ ?_⟩
+  · obtain ⟨pl, hpl, a, ha, rfl⟩ := Subgroup.mem_sup.mp h
+    obtain ⟨p, ⟨γ, rfl⟩, l, hl, rfl⟩ := Subgroup.mem_sup.mp hpl
+    refine ⟨γ⁻¹, ?_⟩
+    rw [map_inv, mul_assoc, inv_mul_cancel_left]
+    exact mul_mem (Subgroup.mem_sup_left hl) (Subgroup.mem_sup_right ha)
+  · rw [← inv_mul_cancel_left (IdeleGroup.unitEmbedding (𝓞 K) K γ) z]
+    exact mul_mem (inv_mem (Subgroup.mem_sup_left (Subgroup.mem_sup_left ⟨γ, rfl⟩)))
+      (levelSubgroup_sup_range_le hγ)
+
 /-! ### `X_U` is Hausdorff -/
 
 /-- The retraction `x ↦ x · positiveRealIdeleNormSection ‖x‖⁻¹` onto the ideles of norm one, a
@@ -388,24 +405,25 @@ private theorem torusMap_eq_one_iff (hUint : U ≤ FiniteAdeleRing.integralUnits
       y ∈ (U.levelUnits ⊓ totallyPositiveIntegerUnits).unitLogLattice := by
   rw [Subgroup.mem_unitLogLattice]
   refine ⟨fun h ↦ ?_, fun ⟨ε, hε, hy⟩ ↦ hy ▸ torusMap_unitLogEmbedding hε⟩
-  rw [torusMap_apply, QuotientGroup.eq_one_iff] at h
-  obtain ⟨pl, hpl, a, ha, hσ⟩ := Subgroup.mem_sup.mp h
-  obtain ⟨p, ⟨γ, rfl⟩, l, hl, rfl⟩ := Subgroup.mem_sup.mp hpl
-  have hz : l * a ∈ levelSubgroup K U ⊔ (positiveRealIdele K).range :=
-    mul_mem (Subgroup.mem_sup_left hl) (Subgroup.mem_sup_right ha)
+  rw [torusMap_apply, QuotientGroup.eq_one_iff,
+    mem_principalSubgroup_sup_levelSubgroup_sup_range_positiveRealIdele_iff] at h
+  obtain ⟨γ, hz⟩ := h
+  have hγ : IdeleGroup.unitEmbedding (𝓞 K) K γ⁻¹ = ideleHyperplaneExp (.ofAdd y) *
+      (IdeleGroup.unitEmbedding (𝓞 K) K γ * ideleHyperplaneExp (.ofAdd y))⁻¹ := by
+    rw [mul_inv_rev, mul_inv_cancel_left, map_inv]
+  generalize IdeleGroup.unitEmbedding (𝓞 K) K γ * ideleHyperplaneExp (.ofAdd y) = z at hz hγ
   obtain ⟨hz0, hzf, hzpos⟩ := mem_levelSubgroup_sup_range_positiveRealIdele_iff.mp hz
-  have hγ : IdeleGroup.unitEmbedding (𝓞 K) K γ = ideleHyperplaneExp (.ofAdd y) * (l * a)⁻¹ :=
-    eq_mul_inv_of_mul_eq (by rw [← mul_assoc, hσ])
-  -- The finite component: `γ` is a unit at level `U`.
-  have hγU : γ ∈ U.comap (FiniteAdeleRing.unitEmbedding (𝓞 K) K) := by
+  -- The finite component: `γ⁻¹` is a unit at level `U`.
+  have hγU : γ⁻¹ ∈ U.comap (FiniteAdeleRing.unitEmbedding (𝓞 K) K) := by
     rw [Subgroup.mem_comap, ← IdeleGroup.toFiniteIdele_unitEmbedding, hγ, map_mul, map_inv,
       toFiniteIdele_ideleHyperplaneExp, one_mul]
     exact inv_mem hzf
   rw [← U.map_levelUnits_eq_comap_unitEmbedding hUint] at hγU
-  obtain ⟨ε, hε, rfl⟩ := hγU
+  obtain ⟨ε, hε, hεγ⟩ := hγU
+  rw [← hεγ] at hγ
   refine ⟨ε, ⟨hε, mem_totallyPositiveIntegerUnits.mpr (isTotallyPositive_iff.mpr fun w hw ↦ ?_)⟩,
     ?_⟩
-  · -- The real components: `γ` is totally positive.
+  · -- The real components: `γ⁻¹` is totally positive.
     have h := congrArg (fun x ↦ Completion.extensionEmbeddingOfIsReal hw
       (w.ideleInfiniteCoord x : w.Completion)) hγ
     simp only [ideleInfiniteCoord_unitEmbedding, Units.coe_map, MonoidHom.coe_ofClass,
@@ -416,7 +434,6 @@ private theorem torusMap_eq_one_iff (hUint : U ≤ FiniteAdeleRing.integralUnits
       (inv_pos.mpr (by simpa only [map_mul, Units.val_mul] using hzpos w hw))
   · -- The logarithm.
     have h := congrArg (fun x ↦ ideleHyperplaneLog (Additive.ofMul x)) hγ
-    rw [ofMul_mul, map_add] at hz0
     simp only [ideleHyperplaneLog_unitEmbedding, ofMul_mul, ofMul_inv, map_add, map_neg,
       ideleHyperplaneLog_ideleHyperplaneExp, hz0, neg_zero, add_zero, toAdd_ofAdd] at h
     exact h
@@ -443,16 +460,15 @@ theorem NormalizedLevelQuotient.mk_mem_connectedComponent_one_iff
   refine ⟨fun h ↦ ?_, fun ⟨γ, hγf, hγpos⟩ ↦ ?_⟩
   · rw [← Subgroup.coe_connectedComponentOfOne, SetLike.mem_coe, ← range_torusMap hU] at h
     obtain ⟨y, hy⟩ := h
-    rw [torusMap_apply, QuotientGroup.eq] at hy
-    obtain ⟨pl, hpl, a, ha, hσ⟩ := Subgroup.mem_sup.mp hy
-    obtain ⟨p, ⟨γ, rfl⟩, l, hl, rfl⟩ := Subgroup.mem_sup.mp hpl
-    obtain ⟨-, hzf, hzpos⟩ := mem_levelSubgroup_sup_range_positiveRealIdele_iff.mp
-      (mul_mem (Subgroup.mem_sup_left hl) (Subgroup.mem_sup_right ha))
+    rw [torusMap_apply, QuotientGroup.eq,
+      mem_principalSubgroup_sup_levelSubgroup_sup_range_positiveRealIdele_iff] at hy
+    obtain ⟨γ, hz⟩ := hy
+    obtain ⟨-, hzf, hzpos⟩ := mem_levelSubgroup_sup_range_positiveRealIdele_iff.mp hz
     -- Up to the principal idele `γ`, `x` is the section of `y` times an element of `K_∞ U A_∞⁰`.
-    have hx : IdeleGroup.unitEmbedding (𝓞 K) K γ⁻¹ * x = ideleHyperplaneExp y * (l * a) := by
-      rw [eq_mul_of_inv_mul_eq hσ.symm, map_inv, mul_assoc (IdeleGroup.unitEmbedding _ _ γ),
-        mul_left_comm (ideleHyperplaneExp y), inv_mul_cancel_left]
-    refine ⟨γ⁻¹, ?_, fun w hw ↦ ?_⟩
+    have hx : IdeleGroup.unitEmbedding (𝓞 K) K γ * x = ideleHyperplaneExp y *
+        (IdeleGroup.unitEmbedding (𝓞 K) K γ * ((ideleHyperplaneExp y)⁻¹ * x)) := by
+      rw [mul_left_comm, mul_inv_cancel_left]
+    refine ⟨γ, ?_, fun w hw ↦ ?_⟩
     · rw [hx, map_mul, toFiniteIdele_ideleHyperplaneExp, one_mul]
       exact hzf
     · rw [hx, map_mul, Units.val_mul, map_mul]
