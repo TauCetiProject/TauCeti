@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.RingTheory.Connection.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Contraction of module connections
@@ -14,6 +15,10 @@ public import TauCeti.RingTheory.Connection.Basic
 A linear functional on the differential module of a connection contracts its one-form factor.
 The resulting base-linear operator satisfies the Leibniz rule with symbol given by the
 composite of the functional and the defining derivation.
+
+When the differential module is projective, the contractions determine the connection
+(`TauCeti.ModuleConnection.contract_inj`) and detect horizontal maps
+(`TauCeti.ModuleConnection.isHorizontal_iff_contract`).
 -/
 
 public section
@@ -116,5 +121,24 @@ theorem IsHorizontal.contract {c : ModuleConnection d M} {c' : ModuleConnection 
     c'.contract φ (f m) = f (c.contract φ m) := by
   simpa using ((isSemilinearHorizontal_id_iff c c' f).mpr hf).contract (ψ := φ) (ψ' := φ) (u := 1)
     (by simp) m
+
+/-- When the differential module `Ω` is projective over `A`, a linear map is horizontal if and only
+if it intertwines contraction by every functional. -/
+theorem isHorizontal_iff_contract [Module.Projective A Ω] {c : ModuleConnection d M}
+    {c' : ModuleConnection d N} {f : M →ₗ[A] N} :
+    c.IsHorizontal c' f ↔
+      ∀ (φ : Ω →ₗ[A] A) (m : M), c'.contract φ (f m) = f (c.contract φ m) := by
+  refine ⟨fun hf φ m ↦ hf.contract φ m, fun h ↦ (isHorizontal_iff ..).mpr fun m ↦
+    TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_⟩
+  simpa only [LinearMap.tensorComponent_rTensor, ← contract_apply] using h φ m
+
+/-- When the differential module `Ω` is projective over `A`, two connections are equal if and only
+if all their contractions coincide. -/
+theorem contract_inj [Module.Projective A Ω] {c₁ c₂ : ModuleConnection d M} :
+    c₁.contract = c₂.contract ↔ c₁ = c₂ := by
+  refine ⟨fun h ↦ ext fun m ↦ ?_, fun h ↦ h ▸ rfl⟩
+  have hid : c₂.IsHorizontal c₁ LinearMap.id := isHorizontal_iff_contract.mpr fun φ m ↦ by
+    rw [h, LinearMap.id_apply, LinearMap.id_apply]
+  simpa using (isHorizontal_iff ..).mp hid m
 
 end TauCeti.ModuleConnection
