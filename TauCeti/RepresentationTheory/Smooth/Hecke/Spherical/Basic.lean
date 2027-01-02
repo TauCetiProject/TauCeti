@@ -205,11 +205,8 @@ theorem exists_isIrreducible_hasSphericalCharacter {k : Type u} [Field k] {G : T
   have hsmul (h : (HeckeAlgebraLevel G K k)ᵐᵒᵖ) (c : k) : h • c = ψ h * c := rfl
   have : IsScalarTower k (HeckeAlgebraLevel G K k)ᵐᵒᵖ k :=
     ⟨fun a h c ↦ by rw [hsmul, hsmul, map_smul, smul_mul_assoc]⟩
-  have : IsSimpleModule (HeckeAlgebraLevel G K k)ᵐᵒᵖ k := by
-    let l : k →ₛₗ[ψ.toRingHom] k := { toFun := id, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-    have : RingHomSurjective ψ.toRingHom :=
-      ⟨fun c ↦ ⟨algebraMap k _ c, ψ.commutes c⟩⟩
-    exact (LinearMap.isSimpleModule_iff_of_bijective l Function.bijective_id).2 inferInstance
+  have : IsSimpleModule (HeckeAlgebraLevel G K k)ᵐᵒᵖ k :=
+    (isSimpleModule_iff _ _).2 (is_simple_module_of_finrank_eq_one (Module.finrank_self k))
   obtain ⟨W, _, _, σ, hσ, hirr, ⟨e⟩⟩ :=
     HeckeAlgebraLevel.exists_isIrreducible_invariants_equiv hKo hK k
   refine ⟨W, _, _, σ, hσ, hirr, (hasSphericalCharacter_iff_rightAction K σ θ).2
