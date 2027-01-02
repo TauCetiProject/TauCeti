@@ -58,7 +58,7 @@ theorem homEquiv_symm_comp_abelJacobi_baseChangeRepresentableBy {T : Over S'}
     ((Over.mapPullbackAdj g).homEquiv T J).symm
         (x ≫ abelJacobi (pullback.fst g f) (baseChangeSection_fst f x₀ hx₀ (Over.mk g))
           (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy f g hPic)) =
-      baseChangePointToBase f g x ≫ abelJacobi f hx₀ hPic := by
+      Over.homEquivPullbackLeft g f T x ≫ abelJacobi f hx₀ hPic := by
   apply hPic.homEquiv.injective
   refine (relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy_homEquiv f g hPic _).symm.trans
     ?_
@@ -78,7 +78,7 @@ theorem isPullback_abelJacobi_baseChange :
   have h := congrArg (fun φ ↦ φ.left)
     (homEquiv_symm_comp_abelJacobi_baseChangeRepresentableBy f hx₀ hPic g (𝟙 _))
   rw [Over.mapPullbackAdj_homEquiv_symm_left, Category.id_comp, Over.comp_left,
-    baseChangePointToBase_left, Over.id_left, Category.id_comp] at h
+    Over.homEquivOfIsPullback_apply_left, Over.id_left, Category.id_comp] at h
   refine .of_bot ?_ h.symm (IsPullback.of_hasPullback J.hom g)
   rw [Over.w, ← Over.pullback_obj_hom, Over.w]
   exact (IsPullback.of_hasPullback g f).flip
@@ -107,7 +107,8 @@ theorem homEquiv_symm_comp_abelJacobi_baseChange {T : Over S'}
         (x ≫ abelJacobi (pullback.fst g f) (baseChangeSection_fst f x₀ hx₀ (Over.mk g))
           (picardComponentZeroRepresentableBy (pullback.fst g f)) ≫
           (picardComponentBaseChangeIso f g 0).hom) =
-      baseChangePointToBase f g x ≫ abelJacobi f hx₀ (picardComponentZeroRepresentableBy f) := by
+      Over.homEquivPullbackLeft g f T x ≫
+        abelJacobi f hx₀ (picardComponentZeroRepresentableBy f) := by
   apply (picardComponentZeroRepresentableBy f).homEquiv.injective
   rw [← Category.assoc, picardComponentZeroRepresentableBy_homEquiv_baseChange,
     homEquiv_comp_abelJacobi, homEquiv_comp_abelJacobi]
@@ -120,14 +121,11 @@ theorem abelJacobi_comp_baseChangeIso_hom :
     abelJacobi (pullback.fst g f) (baseChangeSection_fst f x₀ hx₀ (Over.mk g))
         (picardComponentZeroRepresentableBy (pullback.fst g f)) ≫
         (picardComponentBaseChangeIso f g 0).hom =
-      ((baseChangePointEquiv f g (Over.mk (pullback.fst g f))).trans
-        ((Over.mapPullbackAdj g).homEquiv _ (Over.mk f))) (𝟙 _) ≫
-          (Over.pullback g).map (abelJacobi f hx₀ (picardComponentZeroRepresentableBy f)) := by
+      (Over.pullbackLeftIso g f).hom ≫
+        (Over.pullback g).map (abelJacobi f hx₀ (picardComponentZeroRepresentableBy f)) := by
   apply ((Over.mapPullbackAdj g).homEquiv _ (picardComponent f 0)).symm.injective
-  rw [Adjunction.homEquiv_naturality_right_symm]
-  simp only [Equiv.trans_apply, Equiv.symm_apply_apply, baseChangePointEquiv_apply]
-  simpa only [Category.id_comp] using
-    homEquiv_symm_comp_abelJacobi_baseChange f hx₀ g (𝟙 _)
+  rw [Over.mapPullbackAdj_homEquiv_symm_pullbackLeftIso_hom_comp_map]
+  simpa only [Category.id_comp] using homEquiv_symm_comp_abelJacobi_baseChange f hx₀ g (𝟙 _)
 
 end
 

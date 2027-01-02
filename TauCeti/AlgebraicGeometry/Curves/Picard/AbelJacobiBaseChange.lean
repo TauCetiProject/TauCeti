@@ -89,7 +89,7 @@ def abelJacobiBaseChange :
     Over.mk (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ⟶
       ((jacobian f).baseChange K).toOver :=
   (AbelianVariety.baseChangePointMulEquiv (jacobian f) K _).symm
-    (baseChangePointToBase f _ (𝟙 _) ≫ abelJacobi f hx₀ (jacobianRepresentableBy f))
+    (Over.homEquivPullbackLeft _ f _ (𝟙 _) ≫ abelJacobi f hx₀ (jacobianRepresentableBy f))
 
 /-- **The base change of the Abel–Jacobi morphism on points.** A `T`-point of the base-changed
 curve `X_K`, for `T` over `K`, is sent by `abelJacobiBaseChange f K hx₀` to the point of
@@ -98,9 +98,10 @@ Abel–Jacobi morphism of `X` of the same point regarded over `k`. -/
 theorem baseChangePointMulEquiv_comp_abelJacobiBaseChange {T : Over (Spec (.of K))}
     (x : T ⟶ Over.mk (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)) :
     AbelianVariety.baseChangePointMulEquiv (jacobian f) K T (x ≫ abelJacobiBaseChange f K hx₀) =
-      baseChangePointToBase f _ x ≫ abelJacobi f hx₀ (jacobianRepresentableBy f) := by
+      Over.homEquivPullbackLeft _ f T x ≫ abelJacobi f hx₀ (jacobianRepresentableBy f) := by
   rw [Over.homMulEquivOfIsPullback_comp, abelJacobiBaseChange,
-    MulEquiv.apply_symm_apply, ← Category.assoc, comp_baseChangePointToBase, Category.comp_id]
+    MulEquiv.apply_symm_apply]
+  rw [← Category.assoc, ← Over.homEquivOfIsPullback_comp, Category.comp_id]
 
 /-- **The base change of the Abel–Jacobi morphism as a pullback.** Up to the canonical
 identifications of `X_K` and `(Jac X)_K` with the pullbacks of `X` and `Jac X`,
@@ -108,10 +109,7 @@ identifications of `X_K` and `(Jac X)_K` with the pullbacks of `X` and `Jac X`,
 functor along `Spec K ⟶ Spec k`. -/
 theorem abelJacobiBaseChange_eq :
     abelJacobiBaseChange f K hx₀ =
-      (Over.isoMk (pullbackSymmetry (Spec.map (CommRingCat.ofHom (algebraMap k K))) f)
-          (pullbackSymmetry_hom_comp_snd _ f) :
-        Over.mk (pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap k K))) f) ≅
-          (Over.pullback _).obj (Over.mk f)).hom ≫
+      (Over.pullbackLeftIso (Spec.map (CommRingCat.ofHom (algebraMap k K))) f).hom ≫
         (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k K)))).map
           (abelJacobi f hx₀ (jacobianRepresentableBy f)) ≫
         eqToHom ((jacobian f).baseChange_toOver K).symm := by

@@ -197,8 +197,9 @@ theorem mumfordClass_toLineBundleClass_mumfordPicardMap_app_eq_one
   rw [← MonoidHom.mem_ker]
   refine mem_ker_mumfordClass_iff_forall_pairing_eq_one.mpr fun U x y ↦ ?_
   rw [LineBundleClass.pairing_def]
-  simp only [pullback_left_toLineBundleClass_mumfordPicardMap_app, baseChangePointToBase_mul,
-    baseChangePointToBase_one, LineBundleClass.pairing_mul_right_of_cubeClass_eq_one hc,
+  simp only [pullback_left_toLineBundleClass_mumfordPicardMap_app,
+    Over.homEquivPullbackLeft_mul, Over.homEquivPullbackLeft_one,
+    LineBundleClass.pairing_mul_right_of_cubeClass_eq_one hc,
     LineBundleClass.pairing_one_right, mul_inv_cancel_comm, mul_inv_cancel]
   exact mul_one _
 

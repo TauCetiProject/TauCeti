@@ -37,7 +37,7 @@ private theorem abelMap_graph_baseChange [IsSeparated f] [SmoothOfRelativeDimens
           (ULift.up ((graphDivisor (pullback.fst g f)).app (op T) x))) =
       (abelMap f).app (op ((Over.map g).obj T))
         (ULift.up ((graphDivisor f).app (op ((Over.map g).obj T))
-          (baseChangePointToBase f g x))) := by
+          (Over.homEquivPullbackLeft g f T x))) := by
   rw [abelMap_app_graphDivisor, abelMap_app_graphDivisor,
     relativePicardPresheafBaseChangeIso_hom_app_mk, LineBundleClass.pullback_inv,
     pullback_graphDivisorIdealClass]
@@ -55,9 +55,9 @@ theorem relativePicardPresheafBaseChangeIso_hom_app_abelJacobiMap {T : Over S'}
         ((abelJacobiMap (pullback.fst g f) (baseChangeSection_fst f x₀ hx₀ (Over.mk g))).app
           (op T) (ULift.up x)) =
       (abelJacobiMap f hx₀).app (op ((Over.map g).obj T))
-        (ULift.up (baseChangePointToBase f g x)) := by
+        (ULift.up (Over.homEquivPullbackLeft g f T x)) := by
   rw [abelJacobiMap_app_apply, map_div, abelMap_graph_baseChange, abelMap_graph_baseChange,
-    baseChangePointToBase_basePoint, abelJacobiMap_app_apply]
+    homEquivPullbackLeft_basePoint, abelJacobiMap_app_apply]
 
 end Presheaf
 
@@ -73,7 +73,7 @@ theorem relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_abelJacobiMapToPi
         ((abelJacobiMapToPicZeroFppf (pullback.fst g f)
           (baseChangeSection_fst f x₀ hx₀ (Over.mk g))).app (op T) (ULift.up x)) =
       (abelJacobiMapToPicZeroFppf f hx₀).app (op ((Over.map g).obj T))
-        (ULift.up (baseChangePointToBase f g x)) := by
+        (ULift.up (Over.homEquivPullbackLeft g f T x)) := by
   rw [abelJacobiMapToPicZeroFppf_app_apply,
     relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_toFppfSheaf,
     relativePicardDegreeZeroAddPresheafBaseChangeIso_hom_app_addEquiv_ofMul,
