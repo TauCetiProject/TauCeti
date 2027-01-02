@@ -58,6 +58,6 @@ theorem reductiveCommHopfAlgPropertyOver_coordinateHopfAlgebra :
   have h := E'.rootGroups.reductiveCommHopfAlgPropertyOver_of_range_sup_eq_top fun k _ _ _ ↦
     E'.range_mapDomain_sup_iSup_range_rootPoints_eq_top k
   exact (reductiveCommHopfAlgPropertyOver ℤ).prop_of_iso (ObjectProperty.isoMk _
-    (eqToIso (congrArg (CommHopfAlgCat.quotient _) (E.definingIdeal_map _)))) h
+    (eqToIso (E.coordinateHopfAlgebra_map _))) h
 
 end TauCeti.DynkinType.ChevalleyDatum.ToralExtension

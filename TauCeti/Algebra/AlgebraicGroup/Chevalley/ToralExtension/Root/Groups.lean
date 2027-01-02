@@ -31,7 +31,8 @@ this gives `Lie G = Lie G_D + Lie T`, and the statement about Lie algebras follo
 The root subgroups and the results on the Lie algebra are given for tori with coordinates indexed by
 any finite type `κ`. The bundled system of root groups needs `E : D.ToralExtension (Fin r)`, as
 `ToralExtension.splitMaximalTorus` does. For other index types, first change the coordinates by
-`ToralExtension.map`.
+`ToralExtension.map`. This does not change the root subgroups, by
+`ToralExtension.rootSubgroupCoordinateMap_map`.
 
 ## Main definitions
 
@@ -99,6 +100,15 @@ theorem rootSubgroupCoordinateMap_surjective (γ : Fin t.numRoots) :
     Function.Surjective (E.rootSubgroupCoordinateMap γ).hom := by
   rw [rootSubgroupCoordinateMap_def, CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
   exact (D.rootSubgroupCoordinateMap_surjective γ).comp E.inclusionCoordinateMap_surjective
+
+/-- The root subgroups do not depend on the coordinates of the larger torus. -/
+@[reassoc (attr := simp)]
+theorem rootSubgroupCoordinateMap_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ))
+    (γ : Fin t.numRoots) :
+    eqToHom (E.coordinateHopfAlgebra_map f).symm ≫ (E.map f).rootSubgroupCoordinateMap γ =
+      E.rootSubgroupCoordinateMap γ := by
+  rw [rootSubgroupCoordinateMap_def, rootSubgroupCoordinateMap_def,
+    inclusionCoordinateMap_map_assoc]
 
 /-- On points, the root subgroups are those of `D`. -/
 -- With plain `simp` this never applies, because `mapDomain_apply` rewrites the left side first.

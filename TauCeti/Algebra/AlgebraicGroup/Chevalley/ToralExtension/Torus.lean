@@ -23,8 +23,9 @@ the coroots of `D`.
 
 `SplitMaximalTorus` numbers the coordinates of a torus, which is why the index type is `Fin r`. For
 a toral extension with another finite index type, first change the coordinates by
-`ToralExtension.map`. This does not change `G`, by `ToralExtension.groupScheme_map`, and the root
-data correspond by `ToralExtension.rootDatumEquivMap`.
+`ToralExtension.map`. This does not change `G`, by `ToralExtension.groupScheme_map` and
+`ToralExtension.coordinateHopfAlgebra_map`. The tori in `G` correspond by
+`ToralExtension.torusCoordinateMap_map`, and the root data by `ToralExtension.rootDatumEquivMap`.
 
 ## Main definitions
 

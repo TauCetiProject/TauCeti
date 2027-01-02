@@ -64,7 +64,8 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
 * `ToralExtension.definingIdeal_map`, `ToralExtension.groupScheme_map` and
   `ToralExtension.torus_map`: the group scheme and the subgroup given by the larger torus do not
   depend on the coordinates. `ToralExtension.points_map` and `ToralExtension.coe_torusPoints_map`
-  are the same statements for matrix-valued points.
+  are the same statements for matrix-valued points, and `ToralExtension.coordinateHopfAlgebra_map`
+  is that for the coordinate Hopf algebra.
 * `ToralExtension.restrict_root`: the roots of the larger torus restrict to the roots of `D`.
 * `ToralExtension.restrict_surjective`: every character of the torus of `D` extends to the larger
   torus.
@@ -472,6 +473,7 @@ theorem eqToHom_comp_groupSchemeι {κ' : Type} [Finite κ'] (f : (κ → ℤ) �
 
 /-- The torus of `E.map f` is the torus of `E`, composed with the isomorphism of split tori dual to
 `f`. -/
+@[reassoc (attr := simp)]
 theorem torus_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
     (E.map f).torus ≫ eqToHom (E.groupScheme_map f) =
       SplitTorus.ofLinearMap ℤ f.toLinearMap ≫ E.torus :=
@@ -511,6 +513,20 @@ noncomputable abbrev pointsPresentation (A : Type v) [CommRing A] :
 /-- The integral coordinate Hopf algebra of the group scheme of a toral extension. -/
 noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat ℤ :=
   CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ D.dim) E.definingIdeal
+
+/-- The coordinate Hopf algebra of a toral extension does not depend on the coordinates of the
+torus. -/
+theorem coordinateHopfAlgebra_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).coordinateHopfAlgebra = E.coordinateHopfAlgebra :=
+  congrArg (CommHopfAlgCat.quotient _) (E.definingIdeal_map f)
+
+/-- The identification of the coordinate Hopf algebras of `E` and `E.map f` is compatible with the
+quotient maps from the coordinate algebra of `GLₙ`. -/
+@[reassoc (attr := simp)]
+theorem mkQuotient_comp_eqToHom {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    CommHopfAlgCat.mkQuotient _ E.definingIdeal ≫ eqToHom (E.coordinateHopfAlgebra_map f).symm =
+      CommHopfAlgCat.mkQuotient _ (E.map f).definingIdeal :=
+  CommHopfAlgCat.mkQuotient_comp_eqToHom (E.definingIdeal_map f)
 
 /-- The group scheme of a toral extension is the spectrum of its coordinate algebra. -/
 theorem groupScheme_X_left :
@@ -616,6 +632,14 @@ theorem groupSchemeInclusion_comp_groupSchemeι :
   rw [groupSchemeInclusion, groupSchemeι_def, D.groupSchemeι_def, kostantToralGroupSchemeι_def,
     kostantToralGroupSchemeι_def, ← Category.assoc,
     CommHopfAlgCat.quotientSpecMapOfLe_comp_quotientSpecι]
+
+/-- The identification of the group schemes of `E.map f` and `E` is compatible with the inclusions
+of the group scheme of `D`. -/
+@[reassoc (attr := simp)]
+theorem groupSchemeInclusion_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    (E.map f).groupSchemeInclusion ≫ eqToHom (E.groupScheme_map f) = E.groupSchemeInclusion := by
+  rw [← cancel_mono E.groupSchemeι, Category.assoc, eqToHom_comp_groupSchemeι,
+    groupSchemeInclusion_comp_groupSchemeι, groupSchemeInclusion_comp_groupSchemeι]
 
 /-- The group scheme of `D` is a closed subgroup scheme of that of a toral extension. -/
 instance isClosedImmersion_groupSchemeInclusion :

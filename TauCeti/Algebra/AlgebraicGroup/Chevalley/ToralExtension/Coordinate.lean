@@ -31,6 +31,8 @@ on points. The torus `T_D` of `D` maps to `G` through `T`, by restriction of cha
   `ToralExtension.torusPoints` and `ToralExtension.pointsInclusion`.
 * `ToralExtension.inclusionCoordinateMap_comp_torusCoordinateMap`: the torus of `D` in `G` is the
   composite of `T_D → T → G`.
+* `ToralExtension.torusCoordinateMap_map` and `ToralExtension.inclusionCoordinateMap_map`: both
+  homomorphisms after a change of coordinates on the torus.
 
 ## References
 
@@ -80,6 +82,13 @@ theorem inclusionCoordinateMap_surjective : Function.Surjective E.inclusionCoord
 theorem mkQuotient_comp_inclusionCoordinateMap :
     CommHopfAlgCat.mkQuotient _ _ ≫ E.inclusionCoordinateMap = CommHopfAlgCat.mkQuotient _ _ :=
   CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe _ E.definingIdeal_le
+
+/-- The inclusion `G_D → G` does not depend on the coordinates of the larger torus. -/
+@[reassoc (attr := simp)]
+theorem inclusionCoordinateMap_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    eqToHom (E.coordinateHopfAlgebra_map f).symm ≫ (E.map f).inclusionCoordinateMap =
+      E.inclusionCoordinateMap :=
+  CommHopfAlgCat.mkQuotient_hom_ext <| by simp
 
 /-- On points over a commutative ring `A`, `inclusionCoordinateMap` is `E.pointsInclusion A`. -/
 -- With plain `simp` this never applies, because `mapDomain_apply` rewrites the left side first.
@@ -134,6 +143,18 @@ theorem torusCoordinateMap_surjective : Function.Surjective E.torusCoordinateMap
   exact UniversalEnvelopingAlgebra.kostantWeightTorusToralCoordinateMap_surjective_of_surjective
     _ _ _ _ _ _ _ _ (GeneralLinear.weightTorusCoordinateMap_surjective E.weight
       E.span_range_weight_eq_top)
+
+/-- The torus of `E.map f` is the torus of `E`, composed with the isomorphism of split tori dual to
+`f`. -/
+@[reassoc (attr := simp)]
+theorem torusCoordinateMap_map {κ' : Type} [Finite κ'] (f : (κ → ℤ) ≃ₗ[ℤ] (κ' → ℤ)) :
+    eqToHom (E.coordinateHopfAlgebra_map f).symm ≫ (E.map f).torusCoordinateMap =
+      E.torusCoordinateMap ≫ (DiagonalizableGroup.coordinateMap ℤ
+        (SplitTorus.characterGroupMapOfLinearMap f.toLinearMap)).hom := by
+  apply CommHopfAlgCat.mkQuotient_hom_ext
+  rw [mkQuotient_comp_eqToHom_assoc, mkQuotient_comp_torusCoordinateMap,
+    mkQuotient_comp_torusCoordinateMap_assoc, ← GeneralLinear.weightTorusCoordinateMap_linearMap]
+  exact congrArg _ (funext (E.map_weight f))
 
 /-- **The torus of `D` maps to `G` through the larger torus**, by restriction of characters. -/
 theorem inclusionCoordinateMap_comp_torusCoordinateMap :
