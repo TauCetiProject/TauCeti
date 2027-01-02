@@ -49,7 +49,9 @@ theorem existsUnique_equiv_of_comp_inl_eq {j : E →* E₁} {k : E →* E₂} {f
     ∃! e : T.Equiv U, ∀ x, e (j x) = k x := by
   have hj' (x : E) : T.rightHom (j x) = S.rightHom x := DFunLike.congr_fun hj x
   have hk' (x : E) : U.rightHom (k x) = S.rightHom x := DFunLike.congr_fun hk x
-  have hsurj : Function.Surjective (T.rightHom.comp j) := hj ▸ S.rightHom_surjective
+  have hsurj : Function.Surjective (T.rightHom ∘ j) := by
+    rw [← MonoidHom.coe_comp, hj]
+    exact S.rightHom_surjective
   -- `T` is the push-out of `S` along `f`, so `U.inl` and `k` glue to a homomorphism on `T`.
   have hc (x : E) (n : N) : U.inl (T.conjAct (j x) n) * k x = k x * U.inl n := by
     rw [hconj, inl_conjAct_comm, inv_mul_cancel_right]
@@ -57,7 +59,7 @@ theorem existsUnique_equiv_of_comp_inl_eq {j : E →* E₁} {k : E →* E₂} {f
   have hFinl : F.comp T.inl = U.inl := MonoidHom.ext fun _ ↦ liftOfKernelMap_inl ..
   have hFj (y : E) : F (j y) = k y := liftOfKernelMap_apply ..
   have hFright : U.rightHom.comp F = T.rightHom := by
-    refine T.hom_ext_of_surjective_comp j hsurj ?_ (MonoidHom.ext fun y ↦ ?_)
+    refine T.hom_ext_of_surjective_comp j hsurj ?_ fun y ↦ ?_
     · ext a
       simp [← MonoidHom.comp_apply F, hFinl]
     · simp [hFj, hj', hk']
@@ -66,11 +68,10 @@ theorem existsUnique_equiv_of_comp_inl_eq {j : E →* E₁} {k : E →* E₂} {f
     ⟨Equiv.ofMonoidHom F hFinl hFright, fun _ ↦ rfl⟩
   have he₀j (y : E) : e₀ (j y) = k y := (he₀ _).trans (hFj y)
   refine ⟨e₀, he₀j, fun e he ↦ DFunLike.ext _ _ <| DFunLike.congr_fun (F := E₁ →* E₂)
-    (f := e) (g := e₀) <| T.hom_ext_of_surjective_comp j hsurj ?_ ?_⟩
+    (f := e) (g := e₀) <| T.hom_ext_of_surjective_comp j hsurj ?_ fun y ↦ ?_⟩
   · ext a
     simp
-  · ext y
-    simp [he, he₀j]
+  · simp [he, he₀j]
 
 /-- **Uniqueness of the pushout extension for a given action.** Let `T` and `U` be extensions that
 induce the given action of `G` on `N`. If homomorphisms `j` and `k` from `S` to `T` and to `U` over

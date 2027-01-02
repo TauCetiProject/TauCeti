@@ -14,8 +14,8 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 For a map over the identity of the quotient, the induced map of kernels
 detects injectivity and computes the intersection of the image with the
 target kernel. The target is the product of its kernel and the image.
-Hence a homomorphism out of the target is determined by its restrictions to
-the kernel and to the image.
+More generally, a homomorphism out of an extension is determined by its restriction to
+the kernel and its values on any family that covers the quotient.
 -/
 
 public section
@@ -67,13 +67,13 @@ theorem exists_inl_mul_eq {X : Type*} (f : X → E') (h : Function.Surjective (T
   obtain ⟨n, hn⟩ := T.exists_eq_inl_mul_of_rightHom_eq (e := e) (e' := f x) hx.symm
   exact ⟨n, x, hn.symm⟩
 
-/-- Two homomorphisms out of an extension are equal if they agree on the kernel and after
-composition with a homomorphism whose image maps onto the quotient. -/
-theorem hom_ext_of_surjective_comp {H : Type*} [Monoid H]
-    (h : Function.Surjective (T.rightHom.comp φ)) {F F' : E' →* H}
-    (hinl : F.comp T.inl = F'.comp T.inl) (hcomp : F.comp φ = F'.comp φ) : F = F' := by
+/-- Two homomorphisms out of an extension are equal if they agree on the kernel and on the values
+of a function that is surjective on the quotient. -/
+theorem hom_ext_of_surjective_comp {X H : Type*} [Monoid H] (f : X → E')
+    (h : Function.Surjective (T.rightHom ∘ f)) {F F' : E' →* H}
+    (hinl : F.comp T.inl = F'.comp T.inl) (hcomp : ∀ x, F (f x) = F' (f x)) : F = F' := by
   ext t
-  obtain ⟨n, x, rfl⟩ := T.exists_inl_mul_eq φ h t
-  simpa using congr($(DFunLike.congr_fun hinl n) * $(DFunLike.congr_fun hcomp x))
+  obtain ⟨n, x, rfl⟩ := T.exists_inl_mul_eq f h t
+  simpa using congr($(DFunLike.congr_fun hinl n) * $(hcomp x))
 
 end GroupExtension
