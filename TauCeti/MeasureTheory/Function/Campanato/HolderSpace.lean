@@ -439,7 +439,8 @@ variable (hα : 0 < α) (hΩ : NullMeasurableSet Ω μ) (hμ : μ Ω ≠ ⊤)
 @[simp]
 theorem holderSpaceEquivCampanatoSpace_apply (g : HolderSpace α (closure Ω) F) :
     holderSpaceEquivCampanatoSpace hα hΩ hμ hdens hlam g =
-      g.toCampanatoSpace hΩ hμ subset_closure hlam := (rfl)
+      g.toCampanatoSpace hΩ hμ subset_closure hlam := by
+  rw [holderSpaceEquivCampanatoSpace, ContinuousLinearEquiv.coeFn_ofBijective]
 
 /-- The inverse of `C^{0,α}(closure Ω) ≃ 𝓛^{p,λ}(Ω)` takes `f` to a Hölder continuous function on
 the closure of `Ω` agreeing with `f` almost everywhere on `Ω`. -/
