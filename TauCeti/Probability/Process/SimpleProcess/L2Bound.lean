@@ -59,6 +59,9 @@ intervals, as a sum over the intervals of `V`.
 * `TauCeti.SimpleProcess.lintegral_eNorm_integral_sq_le`,
   `TauCeti.SimpleProcess.lintegral_eNorm_integral_sq_eq`: the second moment of the elementary
   integral at time `t`; the equality is the **Itô isometry** for simple processes.
+* `TauCeti.SimpleProcess.eLpNorm_integral_sub_le`: the inequality over `(s, t]` and an event `A`
+  known at time `s`, as a bound between the `L²` seminorms of the increment on `A` and of `V` on
+  `(s, t] × A`.
 * `TauCeti.SimpleProcess.eLpNorm_integral_apply_le`: `‖(V ●[B] M) t‖_2 ≤ ‖B‖ ‖V‖_{L²(ν)}`, for the
   full `L²(ν)` norm.
 * `TauCeti.SimpleProcess.integral_apply_ae_eq_of_ae_eq`: simple processes that are equal `ν`-almost
@@ -202,6 +205,26 @@ theorem lintegral_eNorm_integral_sq_eq (V : SimpleProcess E 𝓕) (hM : Martinga
   simpa using V.setLIntegral_eNorm_integral_sub_sq_eq (B := B) hM hB (fun u v _ ↦ hν u v)
     bot_le ht .univ
 
+/-- Let `M` be a martingale, let `s ≤ t` be such that the increment `M t - M s` is square
+integrable, and let `ν` dominate the masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles
+`(u, v] × A` with `s ≤ u ≤ v ≤ t` and `A ∈ 𝓕 u`. Then for `A ∈ 𝓕 s` the `L²` seminorm on `A` of
+the increment of the elementary integral over `(s, t]` is at most `‖B‖` times the `L²(ν)` seminorm
+of the integrand on `(s, t] × A`. -/
+theorem eLpNorm_integral_sub_le (V : SimpleProcess E 𝓕) (hM : Martingale M 𝓕 P)
+    (hν : ∀ u v, s ≤ u → u ≤ v → v ≤ t → ∀ A, MeasurableSet[𝓕 u] A →
+      ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A))
+    (hst : s ≤ t) (ht : MemLp (M t - M s) 2 P) (hA : MeasurableSet[𝓕 s] A) :
+    eLpNorm (fun ω ↦ (V ●[B] M) t ω - (V ●[B] M) s ω) 2 (P.restrict A) ≤
+      ‖B‖ₑ * eLpNorm (uncurry ⇑V) 2 (ν.restrict (Ioc s t ×ˢ A)) := by
+  have hN : AEStronglyMeasurable (fun ω ↦ (V ●[B] M) t ω - (V ●[B] M) s ω) (P.restrict A) :=
+    ((V.integrable_integral_apply fun u _ ↦ hM.integrable u).sub
+      (V.integrable_integral_apply fun u _ ↦ hM.integrable u)).aestronglyMeasurable.restrict
+  have hV : AEStronglyMeasurable (uncurry ⇑V) (ν.restrict (Ioc s t ×ˢ A)) :=
+    (V.isStronglyPredictable.mono 𝓕.predictable_le_prod).aestronglyMeasurable
+  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, eLpNorm_two_sq_eq_lintegral hN,
+    eLpNorm_two_sq_eq_lintegral hV]
+  exact V.setLIntegral_eNorm_integral_sub_sq_le hM hν hst ht hA
+
 /-- Let `M` be a martingale such that `M t - M ⊥` is square integrable, and let `ν` dominate the
 masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles `(u, v] × A` with
 `u ≤ v ≤ t` and `A ∈ 𝓕 u`. Then the elementary integral at time `t` is bounded from the `L²(ν)`
@@ -210,14 +233,9 @@ theorem eLpNorm_integral_apply_le (V : SimpleProcess E 𝓕) (hM : Martingale M 
     (hν : ∀ u v, u ≤ v → v ≤ t → ∀ A, MeasurableSet[𝓕 u] A →
       ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A)) (ht : MemLp (M t - M ⊥) 2 P) :
     eLpNorm ((V ●[B] M) t) 2 P ≤ ‖B‖ₑ * eLpNorm (uncurry ⇑V) 2 ν := by
-  have hN : AEStronglyMeasurable ((V ●[B] M) t) P :=
-    (V.integrable_integral_apply fun u _ ↦ hM.integrable u).aestronglyMeasurable
-  have hV : AEStronglyMeasurable (uncurry ⇑V) ν :=
-    (V.isStronglyPredictable.mono 𝓕.predictable_le_prod).aestronglyMeasurable
-  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, eLpNorm_two_sq_eq_lintegral hN,
-    eLpNorm_two_sq_eq_lintegral hV]
-  exact (V.lintegral_eNorm_integral_sq_le hM hν ht).trans
-    (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
+  have h := V.eLpNorm_integral_sub_le (B := B) hM (fun u v _ ↦ hν u v) bot_le ht .univ
+  simp only [integral_bot, Pi.zero_apply, sub_zero, Measure.restrict_univ] at h
+  exact h.trans (mul_le_mul_right (eLpNorm_mono_measure _ Measure.restrict_le_self) _)
 
 /-- Let `M` be a martingale such that `M t - M ⊥` is square integrable, and let `ν` dominate the
 masses `E[1_A ‖M v - M u‖²]` on the predictable rectangles `(u, v] × A` with

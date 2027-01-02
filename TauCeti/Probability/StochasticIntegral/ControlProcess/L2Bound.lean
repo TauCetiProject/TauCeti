@@ -64,25 +64,6 @@ variable {ι Ω E F G : Type*} [ConditionallyCompleteLinearOrderBot ι] [Topolog
   {M : ι → Ω → F} {B : E →L[ℝ] F →L[ℝ] G} {ν : Measure (ι × Ω)} {V : ι → Ω → E} {s t : ι}
   {C : Set Ω}
 
-omit [SecondCountableTopology ι] in
-/-- The bound for the increments of the elementary integral, as a bound between `L²` seminorms. -/
-private theorem eLpNorm_integral_sub_le (hM : Martingale M 𝓕 P)
-    (hν : ∀ u v, s ≤ u → u ≤ v → v ≤ t → ∀ A, MeasurableSet[𝓕 u] A →
-      ∫⁻ ω in A, ‖M v ω - M u ω‖ₑ ^ 2 ∂P ≤ ν (Ioc u v ×ˢ A))
-    (hst : s ≤ t) (ht : MemLp (M t - M s) 2 P) (hC : MeasurableSet[𝓕 s] C)
-    (U : SimpleProcess E 𝓕) :
-    eLpNorm (fun ω ↦ (U ●[B] M) t ω - (U ●[B] M) s ω) 2 (P.restrict C) ≤
-      ‖B‖ₑ * eLpNorm (uncurry ⇑U) 2 (ν.restrict (Ioc s t ×ˢ C)) := by
-  have hN : AEStronglyMeasurable (fun ω ↦ (U ●[B] M) t ω - (U ●[B] M) s ω) (P.restrict C) :=
-    ((U.integrable_integral_apply fun u _ ↦ hM.integrable u).sub
-      (U.integrable_integral_apply fun u _ ↦ hM.integrable u)).aestronglyMeasurable.restrict
-  have hU : AEStronglyMeasurable (uncurry ⇑U) (ν.restrict (Ioc s t ×ˢ C)) :=
-    (U.isStronglyPredictable.stronglyMeasurable_uncurry.mono
-      𝓕.predictable_le_prod).aestronglyMeasurable
-  rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, eLpNorm_two_sq_eq_lintegral hN,
-    eLpNorm_two_sq_eq_lintegral hU]
-  exact U.setLIntegral_eNorm_integral_sub_sq_le hM hν hst ht hC
-
 /-- Let `V` be `M`-integrable and square integrable for `ν` on `(s, t] × C`, a set of finite
 measure. There are simple processes `W n` such that the `L²` seminorms of the increments over
 `(s, t]` of their elementary integrals on `C`, and those of `W n` on `(s, t] × C`, tend to the ones
@@ -100,7 +81,7 @@ private theorem exists_seq_simpleProcess_tendsto_eLpNorm (hM : Martingale M 𝓕
       Tendsto (fun n ↦ eLpNorm (fun ω ↦ (W n ●[B] M) t ω - (W n ●[B] M) s ω) 2 (P.restrict C))
         atTop (𝓝 (eLpNorm (fun ω ↦
           B.stochIntegral V M 𝓕 P t ω - B.stochIntegral V M 𝓕 P s ω) 2 (P.restrict C))) := by
-  have h_simple := eLpNorm_integral_sub_le (B := B) hM hν hst ht hC
+  have h_simple (U : SimpleProcess E 𝓕) := U.eLpNorm_integral_sub_le (B := B) hM hν hst ht hC
   set μ := ν.restrict (Ioc s t ×ˢ C)
   have : IsFiniteMeasure μ := isFiniteMeasure_restrict.2 hν_top
   obtain ⟨A, hA, hVA⟩ := ContinuousLinearMap.isStochIntegrable_iff.1 hV
@@ -177,7 +158,7 @@ theorem setLIntegral_eNorm_stochIntegral_sub_sq_le (hM : Martingale M 𝓕 P)
   -- the bound passes to the limit from the simple processes
   have h_le := le_of_tendsto_of_tendsto' h_incr
     (ENNReal.Tendsto.const_mul h_norm (.inr (eNorm_ne_top (x := B))))
-    fun n ↦ hM.eLpNorm_integral_sub_le hν hst ht hC (W n)
+    fun n ↦ (W n).eLpNorm_integral_sub_le hM hν hst ht hC
   have hN (u : ι) : AEStronglyMeasurable (B.stochIntegral V M 𝓕 P u) (P.restrict C) :=
     (ContinuousLinearMap.aestronglyMeasurable_stochIntegral
       (fun v ↦ (hM.integrable v).aestronglyMeasurable) u).restrict
