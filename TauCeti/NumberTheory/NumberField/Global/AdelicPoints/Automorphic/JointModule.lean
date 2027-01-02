@@ -82,8 +82,7 @@ abbrev HasReductiveCartanDatum : Prop :=
   ∃ C : Lie.ReductiveCartanDatum (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w),
     C.fixedSubgroup = d.compactSubgroupAtInfinity
 
-variable (hd : ∃ C : Lie.ReductiveCartanDatum (infinitePointsModel K H)
-    (∀ w, InfiniteLocalPoints K H w), C.fixedSubgroup = d.compactSubgroupAtInfinity)
+variable (hd : d.HasReductiveCartanDatum)
 
 section EnvelopingAlgebra
 
