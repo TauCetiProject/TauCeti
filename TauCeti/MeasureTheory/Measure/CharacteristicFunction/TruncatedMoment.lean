@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.TruncatedMoment
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.Probability.Distributions.Pareto.Basic
 import TauCeti.Probability.Moments.PowerTail
 
@@ -24,6 +26,11 @@ second moment `L₀ x = ∫_{[-x, x]} y² dμ` is slowly varying, the same expan
 `φ(t) = 1 + i m t - t² L₀(1 / |t|) / 2 + o(t² L₀(1 / |t|))` as `t → 0`.
 
 This is the input of the central limit theorem for summands of infinite variance.
+
+For a square-integrable random variable `X` there is also a bound at a fixed frequency: the second
+moment truncated to `|X| ≥ ε` is at most `t² E[X²] / 2 - (1 - Re φ(t))` when `t² ≥ 2 + 4 / ε²`.
+Summed over the variables of a row, it bounds the Lindeberg sums of a triangular array by
+characteristic functions.
 
 ## Proof
 
@@ -41,6 +48,8 @@ subtracting the one of a Pareto law `π` with tail `x⁻²` from the one of `μ 
 * `TauCeti.tendsto_charFun_sub_div_truncSecondMoment`: the expansion above, for a finite measure.
 * `Filter.Tendsto.charFun_sub_div_log`: if `x² μ {|y| > x} → c`, with `c = 0` allowed, the remainder
   is `-c t² log (1 / |t|) + o(t² log (1 / |t|))`.
+* `MeasureTheory.MemLp.integral_indicator_sq_le_sub_one_sub_re_charFun`: the bound of
+  `E[X²; ε ≤ |X|]` above, for `X ∈ L²` on a probability space and `ε > 0`.
 
 ## References
 
@@ -205,3 +214,40 @@ theorem _root_.Filter.Tendsto.charFun_sub_div_log [IsFiniteMeasure μ] {c : ℝ}
   ring_nf
 
 end TauCeti
+
+/-- Let `X` be a square-integrable random variable on a probability space, with characteristic
+function `φ`, and let `ε > 0`. If `t² ≥ 2 + 4 / ε²`, then
+`E[X²; ε ≤ |X|] ≤ t² / 2 * E[X²] - (1 - Re φ(t))`. -/
+theorem MeasureTheory.MemLp.integral_indicator_sq_le_sub_one_sub_re_charFun
+    {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ}
+    (hX : MemLp X 2 P) {ε t : ℝ} (hε : 0 < ε)
+    (ht : 2 + 4 / ε ^ 2 ≤ t ^ 2) :
+    ∫ ω, {ω | ε ≤ |X ω|}.indicator (fun ω ↦ X ω ^ 2) ω ∂P ≤
+      t ^ 2 / 2 * ∫ ω, X ω ^ 2 ∂P - (1 - (charFun (P.map X) t).re) := by
+  have hm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
+  have := (Measure.isProbabilityMeasure_map_iff hm).2 ‹_›
+  have hre : 1 - (charFun (P.map X) t).re = ∫ ω, (1 - Real.cos (t * X ω)) ∂P := by
+    rw [← integral_map (f := fun x ↦ 1 - Real.cos (t * x)) hm (by fun_prop),
+      ← TauCeti.measureReal_univ_sub_re_charFun, probReal_univ]
+  have hsq := hX.integrable_sq.const_mul (t ^ 2 / 2)
+  have hcos : Integrable (fun ω ↦ 1 - Real.cos (t * X ω)) P :=
+    (TauCeti.integrable_one_sub_cos_mul (ν := P.map X) t).comp_aemeasurable hm
+  rw [hre, ← integral_const_mul, ← integral_sub hsq hcos]
+  refine integral_mono (hX.integrable_indicator_sq ε) (hsq.sub hcos) fun ω ↦ ?_
+  by_cases hω : ε ≤ |X ω|
+  · rw [Set.indicator_of_mem (s := {ω | ε ≤ |X ω|}) hω]
+    have hsqle : ε ^ 2 ≤ X ω ^ 2 := by
+      rw [← sq_abs (X ω)]
+      gcongr
+    have h2 : 2 ≤ 2 / ε ^ 2 * X ω ^ 2 := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+      linarith
+    have := Real.neg_one_le_cos (t * X ω)
+    have hsplit : X ω ^ 2 + 2 / ε ^ 2 * X ω ^ 2 ≤ t ^ 2 / 2 * X ω ^ 2 := by
+      calc
+        _ = (2 + 4 / ε ^ 2) / 2 * X ω ^ 2 := by ring
+        _ ≤ _ := by gcongr
+    linarith
+  · rw [Set.indicator_of_notMem (s := {ω | ε ≤ |X ω|}) hω]
+    have := Real.one_sub_sq_div_two_le_cos (x := t * X ω)
+    linarith [mul_pow t (X ω) 2]

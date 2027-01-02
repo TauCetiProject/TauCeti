@@ -48,6 +48,8 @@ variables with diverging variance are the basic example.
 
 * `MeasureTheory.MemLp.norm_charFun_sub_one_sub_le`: the truncation estimate
   `‖φ_X t - (1 - t² E[X²] / 2)‖ ≤ |t|³ ε E[X²] / 6 + t² E[X²; ε ≤ |X|]` for a centred `X ∈ L²`.
+* `MeasureTheory.MemLp.norm_charFun_sub_one_le`: the bound `‖φ_X t - 1‖ ≤ (3 / 2) t² E[X²]` for a
+  centred `X ∈ L²`.
 * `TauCeti.Probability.norm_prod_charFun_sub_exp_le`: the product of the characteristic
   functions of one row with variance sum `V` is close to `exp (-t² V / 2)`, with an explicit error.
 * `ProbabilityTheory.HasLaw.tendstoInDistribution_sum_of_lindeberg`: the Lindeberg–Feller theorem
@@ -123,6 +125,25 @@ theorem MemLp.norm_charFun_sub_one_sub_le (hX : MemLp X 2 P) (h0 : P[X] = 0) (t 
       exact (lt_of_mul_lt_mul_left hω (abs_nonneg t)).le
     exact setIntegral_mono_set hX.integrable_sq.integrableOn
       (ae_of_all _ fun ω ↦ sq_nonneg _) (ae_of_all _ fun _ h ↦ hsub h)
+
+/-- The characteristic function of a centred square-integrable variable is within
+`(3 / 2) t² E[X²]` of `1`. -/
+theorem MemLp.norm_charFun_sub_one_le (hX : MemLp X 2 P) (h0 : P[X] = 0) (t : ℝ) :
+    ‖charFun (P.map X) t - 1‖ ≤ 3 / 2 * t ^ 2 * ∫ ω, X ω ^ 2 ∂P := by
+  have h := hX.norm_charFun_sub_one_sub_le h0 t le_rfl
+  simp only [abs_nonneg, Set.ofPred_true, Set.indicator_univ, mul_zero, zero_div, zero_mul,
+    zero_add] at h
+  have hq : ‖(t : ℂ) ^ 2 * ((∫ ω, X ω ^ 2 ∂P : ℝ) : ℂ) / 2‖ = t ^ 2 * (∫ ω, X ω ^ 2 ∂P) / 2 := by
+    have : 0 ≤ ∫ ω, X ω ^ 2 ∂P := integral_nonneg fun _ ↦ sq_nonneg _
+    rw [← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Complex.ofReal_ofNat, ← Complex.ofReal_div,
+      Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  have htri := norm_add_le
+    (charFun (P.map X) t - (1 - (t : ℂ) ^ 2 * ((∫ ω, X ω ^ 2 ∂P : ℝ) : ℂ) / 2))
+    (-((t : ℂ) ^ 2 * ((∫ ω, X ω ^ 2 ∂P : ℝ) : ℂ) / 2))
+  rw [norm_neg, hq] at htri
+  calc _ = _ := by congr 1; ring
+    _ ≤ _ := htri
+    _ ≤ _ := by linarith
 
 end MeasureTheory
 
