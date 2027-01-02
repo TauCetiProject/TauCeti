@@ -10,13 +10,16 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Convolution
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Analysis.Convex.Cocoercive
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Kernel.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Density
 import TauCeti.Probability.Kernel.Composition.Power
 import TauCeti.Probability.Kernel.Randomization
+import TauCeti.Probability.Moments.SecondOrder
 
 /-!
 # The unadjusted Langevin kernel
@@ -81,11 +84,15 @@ deterministic; for `h = 0` it is the identity kernel whatever `g` is
 * `TauCeti.ulaKernel_apply`, `TauCeti.isMarkovKernel_ulaKernel`: the law from a point, and the
   Markov property, for a measurable drift.
 * `TauCeti.ulaKernel_apply_eq_withDensity`: the density of the law from a point, for `0 < h`.
+* `TauCeti.memLp_ulaKernel`, `TauCeti.integral_id_ulaKernel`,
+  `TauCeti.integral_norm_sub_sq_ulaKernel`: the law from a point has finite moments of all orders,
+  its mean is the gradient step, and its second moment about any point.
 * `TauCeti.ulaKernel_comp`: the law after one step is a convolution.
 * `TauCeti.wassersteinEDist_ulaKernel_le_mul`: one step is Lipschitz for every Wasserstein
   distance, with the Lipschitz constant of the gradient step.
 * `TauCeti.wassersteinEDist_ulaKernel_le`: the Lipschitz bound `1 - h * m` for an `m`-strongly
   convex potential with `L`-Lipschitz gradient, a contraction when `0 < h * m`.
+* `TauCeti.wassersteinEDist_ulaKernel_apply_le`: the same bound for the steps from two points.
 * `TauCeti.wassersteinEDist_ulaKernel_pow_le`: the distance after `k` steps to any probability
   measure, in terms of the initial distance and the one-step defect.
 * `TauCeti.wassersteinEDist_ulaKernel_pow_le_of_invariant`: the distance after `k` steps to an
@@ -177,6 +184,25 @@ theorem ulaKernel_apply_eq_withDensity (hg : Measurable g) (hh : 0 < h) (x : E) 
 theorem isMarkovKernel_ulaKernel (hg : Measurable g) (h : ℝ) : IsMarkovKernel (ulaKernel g h) :=
   Kernel.IsMarkovKernel.map _ (by fun_prop)
 
+/-- **The mean of one step** is the gradient step `x - h • g x`. -/
+theorem integral_id_ulaKernel (hg : Measurable g) (h : ℝ) (x : E) :
+    ∫ y, y ∂ulaKernel g h x = x - h • g x := by
+  rw [ulaKernel_apply hg, integral_map (by fun_prop) (by fun_prop),
+    Probability.integral_add_smul_stdGaussian]
+
+/-- **The second moment of one step.** About any point `c`, the law of one step from `x` has second
+moment `‖x - h • g x - c‖ ^ 2 + 2 * h * d`, where `d` is the dimension. -/
+theorem integral_norm_sub_sq_ulaKernel (hg : Measurable g) (hh : 0 ≤ h) (x c : E) :
+    ∫ y, ‖y - c‖ ^ 2 ∂ulaKernel g h x =
+      ‖x - h • g x - c‖ ^ 2 + 2 * h * Module.finrank ℝ E := by
+  rw [ulaKernel_apply hg, integral_map (by fun_prop) (by fun_prop)]
+  have key := ((HasLaw.id (μ := stdGaussian E)).isCenteredWithCovariance_smul_stdGaussian
+    √(2 * h)).integral_norm_starProjection_add_sq ⊤ (x - h • g x - c)
+  simp only [Submodule.starProjection_top, ContinuousLinearMap.id_apply, Pi.smul_apply, id_eq,
+    finrank_top, Real.sq_sqrt (mul_nonneg zero_le_two hh)] at key
+  simp only [add_sub_right_comm _ _ c]
+  rw [key, add_comm]
+
 omit [BorelSpace E] in
 /-- With step `0` the unadjusted Langevin kernel is the identity kernel, for every drift. -/
 @[simp]
@@ -198,6 +224,19 @@ theorem ulaKernel_of_not_measurable (hg : ¬ Measurable g) (hh : h ≠ 0) : ulaK
     rw [sub_sub_cancel, inv_smul_smul₀ hh]
   rw [h₂]
   exact (measurable_id.sub h₁).const_smul _
+
+/-- The law of one step of the unadjusted Langevin algorithm has finite moments of all orders, for
+every drift and every step size. -/
+theorem memLp_ulaKernel (g : E → E) (h : ℝ) (x : E) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp id p (ulaKernel g h x) := by
+  by_cases hg : Measurable g
+  · rw [ulaKernel_apply hg, memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)]
+    exact (memLp_const _).add ((IsGaussian.memLp_id _ p hp).const_smul _)
+  rcases eq_or_ne h 0 with rfl | hh
+  · rw [ulaKernel_zero_right, Kernel.id_apply]
+    exact memLp_dirac eNorm_lt_top
+  · rw [ulaKernel_of_not_measurable hg hh, _root_.zero_apply]
+    exact memLp_measure_zero
 
 /-- **The law after one step is a convolution.** For a measurable drift, the law after one step of
 the unadjusted Langevin algorithm from `μ` is the image of `μ` under the gradient step
@@ -256,6 +295,21 @@ theorem wassersteinEDist_ulaKernel_le {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
       ENNReal.ofReal (1 - h * m) * wassersteinEDist p μ ν :=
   -- `ENNReal.ofReal r` is defined as the coercion of `r.toNNReal`, the Lipschitz constant here.
   wassersteinEDist_ulaKernel_le_mul (hU.lipschitzWith_sub_smul hUg hg hh hhmL) p μ ν
+
+/-- One step from two points `x` and `y`: the Wasserstein distances of the laws, for every exponent,
+are at most `(1 - h * m) * edist x y`. -/
+theorem wassersteinEDist_ulaKernel_apply_le {U : E → ℝ} {m : ℝ} {L : ℝ≥0}
+    (hU : StrongConvexOn univ m U)
+    (hUg : ∀ x, HasFDerivAt U (innerSL ℝ (g x)) x) (hg : LipschitzWith L g) (hh : 0 ≤ h)
+    (hhmL : h * (m + L) ≤ 2) (p : ℝ≥0∞) (x y : E) :
+    wassersteinEDist p (ulaKernel g h x) (ulaKernel g h y) ≤
+      ENNReal.ofReal (1 - h * m) * edist x y := by
+  have h := wassersteinEDist_ulaKernel_le hU hUg hg hh hhmL p (.dirac x) (.dirac y)
+  rw [Measure.dirac_bind (Kernel.measurable _), Measure.dirac_bind (Kernel.measurable _)] at h
+  refine h.trans ?_
+  gcongr
+  exact (wassersteinEDist_mono_exponent le_top _ _).trans_eq
+    (wassersteinEDist_dirac_dirac ENNReal.top_ne_zero x y)
 
 omit [FiniteDimensional ℝ E] in
 /-- The degenerate case of the bounds below: if the factor `1 - h * m` of

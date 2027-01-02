@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.HamiltonianMonteCarlo
 public import TauCeti.Probability.Kernel.Metropolis.Hastings.Density
-public import TauCeti.Probability.Kernel.UnadjustedLangevin
+public import TauCeti.Probability.Kernel.UnadjustedLangevin.Basic
 import Mathlib.Tactic.Module
 import TauCeti.Probability.Kernel.Invariance
 
