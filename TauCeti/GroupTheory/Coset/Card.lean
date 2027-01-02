@@ -39,6 +39,8 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
   do, so `[K : L ∩ K] = [J : L ∩ J]`.
 * `Subgroup.subset_mul_of_relIndex_eq`: conversely, for subgroups `J ≤ K`, if
   `[K : L ∩ K] = [J : L ∩ J]` is finite, then `K ⊆ J L`.
+* `Subgroup.ncard_setOf_conj_out_mem`: if `g` normalizes `N` and conjugates `K ∩ N` into itself,
+  then `[K ∩ N : g (K ∩ N) g⁻¹]` of the left cosets `u (K ∩ N)` in `N` satisfy `g u g⁻¹ ∈ K`.
 * `Subgroup.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul`: every element of `K` is a product
   `a * b` with `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L` if the number of left cosets of `L` in `HuvL` is
   finite and is the product of the numbers of left cosets of `K` in `HuK` and of `L` in `KvL`.
@@ -186,6 +188,32 @@ theorem ncard_setOf_exists_inv_mul_out_mem (hJK : J ≤ K) :
     refine ⟨b, mem_subgroupOf.1 b.property, ?_⟩
     have h := QuotientGroup.eq.1 (QuotientGroup.out_eq' (b • ((1 : K) : K ⧸ L.subgroupOf K))).symm
     simpa using mem_subgroupOf.1 h
+
+/-- **The cosets that are conjugated into a subgroup.** If `g` normalizes `N` and conjugates `K ∩ N`
+into itself, then the number of cosets `u (K ∩ N)` in `N` with `g u g⁻¹ ∈ K` is
+`[K ∩ N : g (K ∩ N) g⁻¹]`. -/
+theorem ncard_setOf_conj_out_mem {N : Subgroup G} {g : G}
+    (hg : ConjAct.toConjAct g • (K ⊓ N) ≤ K ⊓ N) (hgN : g ∈ normalizer (N : Set G)) :
+    {u : N ⧸ K.subgroupOf N | g * (u.out : G) * g⁻¹ ∈ K}.ncard =
+      (ConjAct.toConjAct g • (K ⊓ N)).relIndex (K ⊓ N) := by
+  -- The cosets in question are those that meet `I = g⁻¹ (K ∩ N) g`, and `K ∩ N ≤ I ≤ N`.
+  set I := (ConjAct.toConjAct g)⁻¹ • (K ⊓ N) with hI
+  have hmem {x : G} : x ∈ I ↔ g * x * g⁻¹ ∈ K ⊓ N := by
+    rw [hI, ← map_inv, mem_conjAct_smul_iff, inv_inv]
+  have hIN : I ≤ N := fun x hx ↦ (mem_normalizer_iff.1 hgN x).2 (hmem.1 hx).2
+  have hle : K ⊓ N ≤ I := subset_pointwise_smul_iff.2 (by rwa [inv_inv])
+  have hset : {u : N ⧸ K.subgroupOf N | g * (u.out : G) * g⁻¹ ∈ K} =
+      {u | ∃ b ∈ I, b⁻¹ * (u.out : G) ∈ K} := by
+    ext u
+    refine ⟨fun hu ↦ ⟨u.out, hmem.2 ⟨hu, (mem_normalizer_iff.1 hgN _).1 u.out.property⟩, by simp⟩,
+      fun ⟨b, hb, hbu⟩ ↦ ?_⟩
+    have h := mul_mem hb (hle ⟨hbu, N.mul_mem (N.inv_mem (hIN hb)) u.out.property⟩)
+    rw [mul_inv_cancel_left] at h
+    exact (hmem.1 h).1
+  have hindex : K.relIndex I = (K ⊓ N).relIndex I := by
+    rw [← relIndex_inf_mul_relIndex, inf_eq_right.2 hIN, relIndex_eq_one.2 hIN, mul_one]
+  rw [hset, ncard_setOf_exists_inv_mul_out_mem hIN, hindex,
+    ← relIndex_pointwise_smul (ConjAct.toConjAct g), hI, smul_inv_smul]
 
 /-- **The index in a factor.** If `J ≤ K` and `K ⊆ J L`, then `[K : L ∩ K] = [J : L ∩ J]`. -/
 @[to_additive /-- If `J ≤ K` and `K ⊆ J + L`, then `[K : L ∩ K] = [J : L ∩ J]`. -/]

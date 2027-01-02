@@ -9,10 +9,11 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Index
 
 /-!
-# Relative indices of opposite conjugates of a finite subgroup
+# Relative indices of the translates of a subgroup under a group action
 
 For a group `H` acting on `G` by automorphisms, Mathlib's `Subgroup.relIndex_pointwise_smul`
-transports relative indices along the action. For a finite subgroup `K` this gives
+transports relative indices along the action. So the index `[L : h L]` is multiplicative in the
+elements `h` that map the subgroup `L` into itself. For a finite subgroup `K` it gives
 `[K : K ∩ h⁻¹ K] = [K : K ∩ h K]`: both are `#K / #(K ∩ h K)`. For conjugation by `g`, the
 intersections `K ∩ g K g⁻¹` and `K ∩ g⁻¹ K g` have the same index in `K`. Finiteness of `K` is
 needed: in the additive group `ℚ`, the subgroup `ℤ` and multiplication by `2` give
@@ -20,6 +21,8 @@ needed: in the additive group `ℚ`, the subgroup `ℤ` and multiplication by `2
 
 ## Main results
 
+* `Subgroup.relIndex_mul_smul_of_le`: `[L : h h' L] = [L : h L] [L : h' L]` if `h L ≤ L` and
+  `h' L ≤ L`.
 * `Subgroup.relIndex_inv_smul_eq_relIndex_smul`: for a finite subgroup `K`,
   `[K : K ∩ h⁻¹ K] = [K : K ∩ h K]`.
 -/
@@ -29,6 +32,14 @@ public section
 open scoped Pointwise
 
 namespace Subgroup
+
+/-- **Multiplicativity of the index.** If `h` and `h'` act on `G` by automorphisms that map the
+subgroup `L` into itself, then `[L : h h' L] = [L : h L] [L : h' L]`. -/
+theorem relIndex_mul_smul_of_le {G H : Type*} [Group G] [Group H] [MulDistribMulAction H G]
+    {L : Subgroup G} {h h' : H} (hL : h • L ≤ L) (hL' : h' • L ≤ L) :
+    ((h * h') • L).relIndex L = (h • L).relIndex L * (h' • L).relIndex L := by
+  rw [mul_smul, ← relIndex_mul_relIndex _ _ _ (pointwise_smul_le_pointwise_smul_iff.2 hL') hL,
+    relIndex_pointwise_smul, mul_comm]
 
 /-- **Opposite conjugates of a finite subgroup have the same relative index.** For a finite
 subgroup `K` and a group `H` acting by automorphisms, `[K : K ∩ h⁻¹ K] = [K : K ∩ h K]`; for
