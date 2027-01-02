@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.ApproximateUnit
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
 
 /-!
@@ -55,7 +56,7 @@ approximate unit of positive contractions, seen as a filter on the ambient algeb
 `TauCeti.CStarAlgebra.cauchy_map_approximateUnit` is the Cauchy criterion behind Stinespring's
 theorem and its Hilbert-module form: if `g` is Cauchy along the canonical approximate unit and
 `dist (f e) (f e₀) ^ 2 ≤ K * dist (g e) (g e₀)` for positive contractions `e₀ ≤ e`, then `f` is
-Cauchy along it. It is used with `TauCeti.CStarAlgebra.star_sub_mul_sub_le_sub`, the inequality
+Cauchy along it. It is used with `CStarAlgebra.star_sub_mul_sub_le_sub`, the inequality
 `star d * d ≤ d` for `d = e - e₀`.
 
 `Filter.IsIncreasingApproximateUnit.tendsto_of_monotone` shows that convergence of a continuous
@@ -175,19 +176,10 @@ theorem tendsto_of_monotone {f : A → B} (hf : Continuous f) (hmono : Monotone 
     (hl : l.IsIncreasingApproximateUnit) (hl' : l'.IsIncreasingApproximateUnit) {c : B}
     (h : Tendsto f l (𝓝 c)) : Tendsto f l' (𝓝 c) := by
   have := hl.neBot
-  have hconj {b e : A} (hb : ‖b‖ ≤ 1) (hb₀ : 0 ≤ b) (he₀ : 0 ≤ e) (he : ‖e‖ ≤ 1) :
-      e * b * e ≤ e := by
-    have hs := (IsSelfAdjoint.of_nonneg he₀).star_eq
-    calc e * b * e ≤ ‖b‖ • (e * e) := by
-          simpa only [hs] using CStarAlgebra.star_left_conjugate_le_norm_smul (a := e) (b := b)
-            (hb := .of_nonneg hb₀)
-      _ ≤ e * e := smul_le_of_le_one_left
-          (by simpa only [hs] using star_mul_self_nonneg e) hb
-      _ ≤ e := CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one he₀ he
   have hle {b : A} (hb₀ : 0 ≤ b) (hb : ‖b‖ ≤ 1) : f b ≤ c := by
     refine le_of_tendsto_of_tendsto ((hf.tendsto b).comp (hl.tendsto_mul_self b)) h ?_
     filter_upwards [hl.eventually_nonneg, hl.eventually_norm] with e he₀ he
-    exact hmono (hconj hb hb₀ he₀ he)
+    exact hmono (CStarAlgebra.mul_mul_le_of_nonneg_of_norm_le_one he₀ he (.of_nonneg hb₀) hb)
   refine Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
   obtain ⟨b, hbc, hb₀, hb⟩ := ((Metric.tendsto_nhds.mp h ε hε).and
     (hl.eventually_nonneg.and hl.eventually_norm)).exists
@@ -196,7 +188,9 @@ theorem tendsto_of_monotone {f : A → B} (hf : Continuous f) (hmono : Monotone 
   refine lt_of_le_of_lt ?_ (Metric.mem_ball.mp h₁)
   rw [dist_comm, dist_comm _ c, dist_eq_norm, dist_eq_norm]
   exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
-    (sub_le_sub_left (hmono (hconj hb hb₀ he₀ he)) c) (sub_nonneg.mpr (hle he₀ he))
+    (sub_le_sub_left (hmono
+      (CStarAlgebra.mul_mul_le_of_nonneg_of_norm_le_one he₀ he (.of_nonneg hb₀) hb)) c)
+    (sub_nonneg.mpr (hle he₀ he))
 
 end Monotone
 
@@ -342,14 +336,6 @@ theorem tendsto_mul_of_star_mul_self_le {l : Filter A} {y b : A}
   filter_upwards [he, he₁] with e he he₁
   rw [norm_sub_rev, norm_sub_rev (b * e)]
   exact Real.le_sqrt_of_sq_le (norm_sub_mul_sq_le_of_star_mul_self_le he he₁ hyb)
-
-/-- The difference `d = e - e₀` of two positive contractions `e₀ ≤ e` satisfies `star d * d ≤ d`. -/
-theorem star_sub_mul_sub_le_sub {e₀ e : A} (he₀ : 0 ≤ e₀) (hle : e₀ ≤ e) (he : ‖e‖ ≤ 1) :
-    star (e - e₀) * (e - e₀) ≤ e - e₀ := by
-  have hd : 0 ≤ e - e₀ := sub_nonneg.mpr hle
-  rw [(IsSelfAdjoint.of_nonneg hd).star_eq]
-  exact CStarAlgebra.mul_self_le_of_nonneg_of_norm_le_one hd
-    ((CStarAlgebra.norm_le_norm_of_le_of_nonneg (sub_le_self e he₀) hd).trans he)
 
 /-- A Cauchy criterion along the canonical approximate unit of a C⋆-algebra. If `g` is Cauchy along
 it and `dist (f e) (f e₀) ^ 2 ≤ K * dist (g e) (g e₀)` for all `0 ≤ e₀ ≤ e` with `‖e‖ ≤ 1`, then `f`

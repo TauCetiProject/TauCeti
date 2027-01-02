@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.KSGNS.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Multiplier
 public import TauCeti.Analysis.CStarAlgebra.Module.Complemented.Range
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 
 /-!
 # The Kasparov–Stinespring dilation of a strict completely positive map
@@ -31,11 +32,11 @@ the Hilbert-space case `C = ℂ` every completely positive map is strict, which 
 ## Main declarations
 
 * `CompletelyPositiveMap.ksgnsEval`: the bounded map `a ⊗ x ↦ φ a x`, for every `φ`.
-* `CompletelyPositiveMap.IsStrict`: strictness of `φ`. It can be tested on any increasing approximate
-  unit (`CompletelyPositiveMap.isStrict_iff_exists_tendsto_apply`). It holds for every `φ` on a
-  unital C⋆-algebra (`CompletelyPositiveMap.isStrict`), and follows from a dilation through a
-  nondegenerate representation (`CompletelyPositiveMap.IsStrict.of_isNondegenerateAction`) or from a
-  minimal dilation (`CompletelyPositiveMap.IsStrict.of_dense_span`).
+* `CompletelyPositiveMap.IsStrict`: strictness of `φ`. It can be tested on any increasing
+  approximate unit (`CompletelyPositiveMap.isStrict_iff_exists_tendsto_apply`). It holds for every
+  `φ` on a unital C⋆-algebra (`CompletelyPositiveMap.isStrict`), and follows from a dilation through
+  a nondegenerate representation (`CompletelyPositiveMap.IsStrict.of_isNondegenerateAction`) or from
+  a minimal dilation (`CompletelyPositiveMap.IsStrict.of_dense_span`).
 * `CompletelyPositiveMap.IsStrict.ksgnsOp`: the operator `V`, with the dilation identity `ksgns_eq`,
   minimality `dense_span_range_ksgnsHom_ksgnsOp` and the norm identity `norm_ksgnsOp_sq`.
 * `CompletelyPositiveMap.IsStrict.tendsto_apply`: `V⋆ V` is the pointwise limit of `φ e` along every
@@ -147,8 +148,9 @@ variable {φ}
 private theorem norm_toKSGNS_sub_sq_le (x : E) {e₀ e : A} (he₀ : 0 ≤ e₀) (hle : e₀ ≤ e)
     (he : ‖e‖ ≤ 1) : ‖φ.toKSGNS e x - φ.toKSGNS e₀ x‖ ^ 2 ≤
       ‖inner C x (φ e x) - inner C x (φ e₀ x)‖ := by
-  rw [← sub_apply, ← map_sub, CStarModule.norm_sq_eq C, inner_toKSGNS,
-    ← CStarModule.inner_sub_right, ← sub_apply, ← map_sub]
+  have hleft : φ.toKSGNS e x - φ.toKSGNS e₀ x = φ.toKSGNS (e - e₀) x := by simp
+  have hright : inner C x (φ e x) - inner C x (φ e₀ x) = inner C x (φ (e - e₀) x) := by simp
+  rw [hleft, hright, CStarModule.norm_sq_eq C, inner_toKSGNS]
   exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
     (AdjointableMap.le_iff_forall_inner_le.mp
       (OrderHomClass.mono φ (CStarAlgebra.star_sub_mul_sub_le_sub he₀ hle he)) x)

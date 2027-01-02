@@ -182,8 +182,11 @@ theorem toKSGNSLinearMap_eq_iff {t t' : A ⊗[ℂ] E} :
 theorem norm_toKSGNSLinearMap_tmul_le (a : A) (x : E) :
     ‖φ.toKSGNSLinearMap (a ⊗ₜ x)‖ ≤ √‖φ.toContinuousLinearMap‖ * ‖a‖ * ‖x‖ := by
   refine le_of_sq_le_sq ?_ (by positivity)
-  rw [norm_toKSGNSLinearMap_sq, innerForm_tmul_tmul, CStarModule.unop_inner_mulOpposite, mul_pow,
-    mul_pow, Real.sq_sqrt (norm_nonneg _), sq ‖a‖, ← CStarRing.norm_star_mul_self]
+  have hform : innerForm φ (a ⊗ₜ x) (a ⊗ₜ x) = inner C x (φ (star a * a) x) := by simp
+  have hbound : (√‖φ.toContinuousLinearMap‖ * ‖a‖ * ‖x‖) ^ 2 =
+      ‖φ.toContinuousLinearMap‖ * ‖star a * a‖ * ‖x‖ ^ 2 := by
+    rw [CStarRing.norm_star_mul_self, mul_pow, mul_pow, Real.sq_sqrt (norm_nonneg _), sq ‖a‖]
+  rw [norm_toKSGNSLinearMap_sq, hform, hbound]
   calc ‖inner C x (φ (star a * a) x)‖ ≤ ‖x‖ * (‖φ (star a * a)‖ * ‖x‖) :=
         (CStarModule.norm_inner_le E).trans (by gcongr; exact (φ (star a * a)).le_opNorm x)
     _ ≤ ‖x‖ * (‖φ.toContinuousLinearMap‖ * ‖star a * a‖ * ‖x‖) := by

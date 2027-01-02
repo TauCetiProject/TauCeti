@@ -15,6 +15,7 @@ import Mathlib.Analysis.InnerProductSpace.Positive
 import Mathlib.Analysis.Normed.Operator.Completeness
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Contraction
 
 /-!
 # Stinespring's dilation theorem
@@ -353,7 +354,7 @@ private theorem norm_toStinespring_sub_sq_le (ξ : H) {e₀ e : A}
       congrArg Complex.re (φ.norm_toPreStinespring_tmul_sq (e - e₀) ξ)
   rw [hsub, hre]
   exact (RCLike.le_iff_re_im.mp ((diagFunctional φ ξ).mono
-    (TauCeti.CStarAlgebra.star_sub_mul_sub_le_sub he₀ hle he))).1
+    (CStarAlgebra.star_sub_mul_sub_le_sub he₀ hle he))).1
 
 private theorem cauchy_map_toStinespring (ξ : H) :
     Cauchy (Filter.map (fun e => φ.toStinespring e ξ) (CStarAlgebra.approximateUnit A)) := by
