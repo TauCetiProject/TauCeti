@@ -52,7 +52,12 @@ integrable for a measure of infinite total mass, then `ν ≠ 0`
 (`MeasureTheory.ne_zero_of_integrable_norm_pow`).
 
 For absolute moments, a real function in `Lᵖ` of positive real order has an integrable `p`-th
-power (`MeasureTheory.MemLp.integrable_rpow`); against a finite measure, the `p`-th power of the
+power (`MeasureTheory.MemLp.integrable_rpow`), and a real function in `Lⁿ` of nonzero
+natural order has an integrable `n`-th power (`MeasureTheory.MemLp.integrable_pow`,
+with the case `n = 4` in `MeasureTheory.MemLp.integrable_pow_four`); against a finite measure `μ`,
+the polynomial `1 + t X + k X ^ 2` in a real function `X` in `L²` is integrable, with integral
+`μ(Ω) + t ∫ X + k ∫ X ^ 2` (`MeasureTheory.MemLp.integrable_one_add_mul_add_mul_sq`,
+`MeasureTheory.MemLp.integral_one_add_mul_add_mul_sq`), and the `p`-th power of the
 distance of an `Lᵖ` function from any constant is integrable
 (`MeasureTheory.MemLp.integrable_norm_sub_const_rpow`). When the function is almost everywhere
 nonnegative both its extended `p`-th moment and the `p`-th power of its `eLpNorm` agree with
@@ -441,6 +446,37 @@ theorem MemLp.integrable_rpow {X : Type*} [MeasurableSpace X] {μ : Measure X} {
   exact hn.mono' (hg.aestronglyMeasurable.aemeasurable.pow_const p).aestronglyMeasurable
     (Filter.Eventually.of_forall fun y => by
       simpa only [Real.norm_eq_abs, abs_abs] using Real.abs_rpow_le_abs_rpow (g y) p)
+
+/-- For a nonzero natural order `n`, if `g` lies in `Lⁿ` then `g ^ n` is integrable. -/
+theorem MemLp.integrable_pow {X : Type*} [MeasurableSpace X] {μ : Measure X} {g : X → ℝ}
+    {n : ℕ} (hn : n ≠ 0) (hg : MemLp g n μ) : Integrable (fun y => g y ^ n) μ := by
+  rw [← integrable_norm_iff (hg.aestronglyMeasurable.fun_pow n)]
+  simpa only [norm_pow] using hg.integrable_norm_pow hn
+
+/-- If `g` lies in `L⁴` then `g ^ 4` is integrable. -/
+theorem MemLp.integrable_pow_four {X : Type*} [MeasurableSpace X] {μ : Measure X} {g : X → ℝ}
+    (hg : MemLp g 4 μ) : Integrable (fun y => g y ^ 4) μ :=
+  (by exact_mod_cast hg : MemLp g (4 : ℕ) μ).integrable_pow four_ne_zero
+
+/-- For `X` in `L²` under a finite measure, the polynomial `1 + t X + k X ^ 2` in `X` is
+integrable. -/
+theorem MemLp.integrable_one_add_mul_add_mul_sq {Ω : Type*} {_ : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (t k : ℝ) :
+    Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ :=
+  ((integrable_const 1).add ((hX.integrable one_le_two).const_mul t)).add
+    (hX.integrable_sq.const_mul k)
+
+/-- For `X` in `L²` under a finite measure `μ`, the integral of the polynomial
+`1 + t X + k X ^ 2` is `μ(Ω) + t E X + k E X ^ 2`. -/
+theorem MemLp.integral_one_add_mul_add_mul_sq {Ω : Type*} {_ : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (t k : ℝ) :
+    ∫ ω, (1 + t * X ω + k * X ω ^ 2) ∂μ =
+      μ.real Set.univ + t * ∫ ω, X ω ∂μ + k * ∫ ω, X ω ^ 2 ∂μ := by
+  have hXi : Integrable (fun ω ↦ t * X ω) μ := (hX.integrable one_le_two).const_mul t
+  have hint : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add hXi
+  rw [integral_add hint (hX.integrable_sq.const_mul k),
+    integral_add (integrable_const 1) hXi, integral_const_mul, integral_const_mul,
+    integral_const, smul_eq_mul, mul_one]
 
 /-- Against a finite measure, a function `g` in `Lᵖ` of positive real order `p` lies at an
 integrable `p`-th power distance from every constant: `‖g y - c‖ ^ p` is integrable. -/

@@ -8,11 +8,11 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Asymptotics.SecondOrder
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -81,17 +81,11 @@ theorem isBigO_integral_abs_one_add_mul_rpow_sub (hX : MemLp X ∞ μ) (p : ℝ)
         simpa only [pow_zero, pow_one, mul_one, zero_add, add_zero] using hb
       _ ≤ |A| * (|t| * M) ^ 3 := by gcongr; exact le_abs_self A
       _ = |A| * M ^ 3 * |t| ^ 3 := by ring
-  have hlin : Integrable (fun ω ↦ 1 + p * t * X ω) μ :=
-    (integrable_const 1).add ((hX.integrable le_top).const_mul (p * t))
-  have hquad : Integrable (fun ω ↦ p * (p - 1) / 2 * t ^ 2 * X ω ^ 2) μ :=
-    ((hX.mono_exponent (le_top : (2 : ℝ≥0∞) ≤ ∞)).integrable_sq).const_mul _
-  have hg : Integrable g μ := hlin.add hquad
+  have hX2 : MemLp X 2 μ := hX.mono_exponent le_top
+  have hg : Integrable g μ := hX2.integrable_one_add_mul_add_mul_sq _ _
   have hmean : ∫ ω, g ω ∂μ =
-      1 + p * t * (∫ ω, X ω ∂μ) + p * (p - 1) / 2 * t ^ 2 * (∫ ω, X ω ^ 2 ∂μ) := by
-    dsimp only [g]
-    rw [integral_add hlin hquad,
-      integral_add (integrable_const 1) ((hX.integrable le_top).const_mul _)]
-    simp only [integral_const_mul, integral_const, probReal_univ, smul_eq_mul, one_mul]
+      1 + p * t * (∫ ω, X ω ∂μ) + p * (p - 1) / 2 * t ^ 2 * (∫ ω, X ω ^ 2 ∂μ) :=
+    (hX2.integral_one_add_mul_add_mul_sq _ _).trans (by rw [probReal_univ])
   have hR := norm_integral_le_of_norm_le_const hrem
   have hi : Integrable (fun ω ↦ |1 + t * X ω| ^ p - g ω) μ :=
     .of_bound (((hX.aestronglyMeasurable.const_mul t).const_add 1).norm.aemeasurable.pow_const p

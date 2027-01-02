@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -18,7 +19,7 @@ import Mathlib.Tactic.Ring
 # Odd double factorials
 
 The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` is the `2n`-th moment of a standard
-Gaussian. This file records ten elementary facts about it:
+Gaussian. This file records eleven elementary facts about it:
 
 * `Nat.odd_doubleFactorial_two_mul_sub_one`: `(2n - 1)‼` is odd;
 * `Nat.factorial_two_mul_eq_mul_doubleFactorial`: `(2n)! = 2 ^ n n! (2n - 1)‼`;
@@ -33,13 +34,16 @@ Gaussian. This file records ten elementary facts about it:
 * `Nat.doubleFactorial_two_mul_sub_one_mul_prod` splits off the largest `m` odd factors of
   `(2n - 1)‼` for `m ≤ n`;
 * `Nat.choose_mul_doubleFactorial_succ` is the recurrence for the numbers `C(n, 2j) (2j - 1)‼` of
-  involutions of `n` letters with `j` transpositions.
+  involutions of `n` letters with `j` transpositions;
+* `Nat.three_pow_sub_one_le_doubleFactorial_two_mul_sub_one`: `3 ^ (n - 1) ≤ (2n - 1)‼`.
 
 The bound on `C(2m, 2l) (2(m - l) - 1)‼` compares the binomial expansion of `(x + y) ^ (2m)` with
 that of `(x ^ 2 + y ^ 2) ^ m` when `y` is replaced by a variable with Gaussian even moments; it is
 the inductive step of Khintchine's inequality with Gaussian constants. The bound `(2n - 1)‼ ≤ n ^ n`
 converts those constants into the bound `m ^ m`. The splitting of `(2(n + m) - 1)‼` into
 `(2n - 1)‼` and a product of consecutive odd numbers controls ratios of factorials `2`-adically.
+The bound `3 ^ (n - 1) ≤ (2n - 1)‼` compares the Gaussian moments with the even moments
+`3 ^ (n - 1)` of the sparse sign law.
 -/
 
 public section
@@ -171,5 +175,16 @@ theorem choose_mul_doubleFactorial_succ (n j : ℕ) :
   rw [show 2 * (j + 1) - 1 = 2 * j + 1 by omega, show 2 * (j + 1) = 2 * j + 1 + 1 by ring,
     choose_succ_succ' (n + 1), h₂]
   linear_combination (2 * j - 1)‼ * h₁
+
+/-- `3 ^ (n - 1) ≤ (2n - 1)‼`. For `n ≥ 1` this compares the `2n`-th moment of the sparse sign law
+with that of the standard Gaussian law. -/
+theorem three_pow_sub_one_le_doubleFactorial_two_mul_sub_one (n : ℕ) :
+    3 ^ (n - 1) ≤ (2 * n - 1)‼ := by
+  rcases n with _ | m
+  · simp
+  -- Each factor `2k + 1` of `(2m + 1)‼` with `k ≥ 1` is at least `3`.
+  have hm : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
+  rw [hm, Nat.add_sub_cancel, doubleFactorial_eq_prod_odd]
+  simpa using Finset.pow_card_le_prod (Finset.range m) _ 3 fun i _ ↦ by omega
 
 end Nat

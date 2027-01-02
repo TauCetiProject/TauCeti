@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.GeneralizedNormal.Basic
 public import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.GeneralizedNormal.Affine
 
 /-!
@@ -112,8 +113,7 @@ theorem integrable_pow_generalizedNormalMeasure (m s p : ℝ) (n : ℕ) :
       (integrable_pow_sub_generalizedNormalMeasure m s p n).norm
   have h : MemLp (fun x : ℝ => x) (n : ℝ≥0∞) (generalizedNormalMeasure m s p) := by
     exact (hc.add (memLp_const m)).ae_eq (ae_of_all _ fun x => sub_add_cancel x m)
-  apply (integrable_norm_iff (by fun_prop)).mp
-  simpa [Real.norm_eq_abs, abs_pow] using h.integrable_norm_pow hn
+  exact h.integrable_pow hn
 
 /-- The natural raw moments of a generalized normal law are finite binomial sums of its even
 central moments. The formula includes order zero. -/

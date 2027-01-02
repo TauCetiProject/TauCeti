@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Moment-generating-function bounds for bounded variables
@@ -50,8 +51,6 @@ theorem _root_.MeasureTheory.MemLp.one_add_mul_le_mgf_of_neg_le [IsProbabilityMe
     {X : Ω → ℝ} {b t : ℝ} (hX : MemLp X 2 μ) (hb : ∀ᵐ ω ∂μ, -b ≤ X ω)
     (ht : 0 ≤ t) (hexp : Integrable (fun ω ↦ exp (t * X ω)) μ) :
     1 + t * μ[X] + (∫ ω, X ω ^ 2 ∂μ) * (t ^ 2 / 2 * (1 - t * b / 3)) ≤ mgf X μ t := by
-  have hXi : Integrable X μ := hX.integrable one_le_two
-  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
   set k := t ^ 2 / 2 * (1 - t * b / 3)
   -- Pointwise, `1 + t X + k X² ≤ exp (t X)` since `-t b ≤ t X`.
   have hpt : ∀ᵐ ω ∂μ, 1 + t * X ω + k * X ω ^ 2 ≤ exp (t * X ω) := by
@@ -60,13 +59,9 @@ theorem _root_.MeasureTheory.MemLp.one_add_mul_le_mgf_of_neg_le [IsProbabilityMe
       (by nlinarith)
     simp only [k]
     nlinarith [h]
-  have hint₁ : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add (hXi.const_mul t)
-  have hint : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ := hint₁.add (hX2.const_mul k)
+  have hint := hX.integrable_one_add_mul_add_mul_sq t k
   calc 1 + t * μ[X] + (∫ ω, X ω ^ 2 ∂μ) * k = ∫ ω, (1 + t * X ω + k * X ω ^ 2) ∂μ := by
-        rw [integral_add hint₁ (hX2.const_mul k),
-          integral_add (integrable_const 1) (hXi.const_mul t), integral_const_mul,
-          integral_const_mul]
-        simp [mul_comm]
+        rw [hX.integral_one_add_mul_add_mul_sq, probReal_univ, mul_comm _ k]
     _ ≤ mgf X μ t := integral_mono_ae hint hexp hpt
 
 /-- **A lower bound for the moment-generating function.** If `X` is almost everywhere

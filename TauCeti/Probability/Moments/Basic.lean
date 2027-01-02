@@ -100,6 +100,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `MeasureTheory.MemLp.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero`: the second-order expansion
   `mgf X μ t = μ(Ω) + t E X + t² E X² / 2 + o(t²)` as `t → 0⁺`, under the same condition for a
   square-integrable `X`.
+* `MeasureTheory.MemLp.mgf_sq_neg_le`: for `X` in `L⁴` under a finite measure `μ` and `h ≥ 0`,
+  `E exp (-h X ^ 2) ≤ μ(Ω) - h E X ^ 2 + h ^ 2 / 2 E X ^ 4`.
 -/
 
 public section
@@ -645,6 +647,31 @@ theorem _root_.MeasureTheory.MemLp.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero (hX : 
     · ring
 
 end RightDerivative
+
+section SquareMoments
+
+open Real
+
+/-- For `X` in `L⁴` under a finite measure `μ` and `h ≥ 0`, the exponential moment
+`E exp (-h X ^ 2)` is at most `μ(Ω) - h E X ^ 2 + h ^ 2 / 2 E X ^ 4`. -/
+theorem _root_.MeasureTheory.MemLp.mgf_sq_neg_le [IsFiniteMeasure μ] (hX : MemLp X 4 μ) {h : ℝ}
+    (hh : 0 ≤ h) :
+    mgf (fun ω ↦ X ω ^ 2) μ (-h) ≤
+      μ.real Set.univ - h * ∫ ω, X ω ^ 2 ∂μ + h ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
+  have hX2 : MemLp (fun ω ↦ X ω ^ 2) 2 μ := (memLp_two_iff_integrable_sq
+    (hX.aestronglyMeasurable.fun_pow 2)).2 (by simpa only [← pow_mul] using hX.integrable_pow_four)
+  have hpt (ω : Ω) : exp (-h * X ω ^ 2) ≤ 1 + -h * X ω ^ 2 + h ^ 2 / 2 * (X ω ^ 2) ^ 2 :=
+    (exp_le_one_add_add_sq_div_two_of_nonpos
+      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hh) (sq_nonneg _))).trans_eq (by ring)
+  calc mgf (fun ω ↦ X ω ^ 2) μ (-h)
+      ≤ ∫ ω, (1 + -h * X ω ^ 2 + h ^ 2 / 2 * (X ω ^ 2) ^ 2) ∂μ :=
+        integral_mono_of_nonneg (ae_of_all _ fun _ ↦ (exp_pos _).le)
+          (hX2.integrable_one_add_mul_add_mul_sq _ _) (ae_of_all _ hpt)
+    _ = μ.real Set.univ - h * ∫ ω, X ω ^ 2 ∂μ + h ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
+        rw [hX2.integral_one_add_mul_add_mul_sq, neg_mul, ← sub_eq_add_neg]
+        simp only [← pow_mul]
+
+end SquareMoments
 
 end TauCeti
 

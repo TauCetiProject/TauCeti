@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Clipping
 
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 
@@ -112,9 +113,8 @@ theorem norm_clippedGaussianL2_le (x : E) (M : ℝ) (hM : 0 ≤ M) :
 `3 ‖x‖⁴ / (16 M²)`. -/
 theorem norm_sub_clippedGaussianL2_sq_le (x : E) {M : ℝ} (hM : 0 < M) :
     ‖gaussianL2 x - clippedGaussianL2 x M‖ ^ 2 ≤ 3 * ‖x‖ ^ 4 / (16 * M ^ 2) := by
-  have hf₄ : Integrable (fun y ↦ ⟪x, y⟫_ℝ ^ 4) (stdGaussian E) := by
-    simpa only [Real.norm_eq_abs, (by decide : Even 4).pow_abs] using
-      (memLp_inner_stdGaussian x 4 (by simp)).integrable_norm_pow (by norm_num)
+  have hf₄ : Integrable (fun y ↦ ⟪x, y⟫_ℝ ^ 4) (stdGaussian E) :=
+    (memLp_inner_stdGaussian x 4 (by simp)).integrable_pow_four
   rw [← Lp.integral_norm_sq_eq_norm_sq]
   calc
     _ = ∫ y, (⟪x, y⟫_ℝ - max (-M) (min M ⟪x, y⟫_ℝ)) ^ 2 ∂stdGaussian E := by
