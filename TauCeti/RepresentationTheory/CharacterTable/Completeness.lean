@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.BlockRepresentation
 public import TauCeti.RepresentationTheory.CharacterTable.Independence
+public import TauCeti.RepresentationTheory.CharacterTable.SimpleModuleCount
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -14,9 +15,10 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 Let `G` be a finite group and `k` an algebraically closed field in which `|G|` is invertible. The
 characters of pairwise inequivalent irreducible representations of `G` are orthonormal, hence
-linearly independent, and there are at most as many of them as `G` has conjugacy classes
-(`TauCeti/RepresentationTheory/CharacterTable/Independence.lean`). This file supplies the matching
-lower bound and everything it unlocks.
+linearly independent (`TauCeti/RepresentationTheory/CharacterTable/Independence.lean`).
+The bound on the number of such representations and the exhaustion of a supplied family attaining
+it are proved in `TauCeti/RepresentationTheory/CharacterTable/SimpleModuleCount.lean`, without
+algebraic closure. This file supplies the matching lower bound and everything it unlocks.
 
 The lower bound comes from the Wedderburn presentation of `k[G]`: its blocks are indexed by the
 conjugacy classes and each carries an irreducible representation, pairwise inequivalent
@@ -45,10 +47,6 @@ conjugate or not.
   in that basis, with coefficients the pairings against the irreducible characters, and
   `TauCeti.ClassFunction.eq_of_forall_characterPairing_ofCharacter_eq` the consequence that a class
   function is determined by those pairings.
-* `TauCeti.ClassFunction.exists_nonempty_equiv`: **such a family is a complete list of the
-  irreducibles**, every irreducible representation being equivalent to one of its members.
-* `TauCeti.ClassFunction.exists_equiv_nonempty_equiv`: two such families are relabellings of
-  each other.
 * `TauCeti.sum_finrank_sq_eq_card`: the squares of the dimensions of such a family add up to `|G|`,
   and `TauCeti.sum_finrank_mul_character`: `∑ᵢ dim(Vᵢ) χᵢ(g)` is `|G|` at `g = 1` and `0` elsewhere.
 * `TauCeti.ClassFunction.card_conjClass_mul_sum_char_mul_char_inv`: **the second orthogonality
@@ -251,53 +249,6 @@ theorem sum_char_mul_char_inv (g h : G) :
 
 end Columns
 
-section Classification
-
-variable {k : Type u} {G : Type v} [Field k] [Group G] [Finite G] [IsAlgClosed k]
-  [Invertible (Nat.card G : k)] {ι : Type*} {V : ι → Type w}
-  [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
-  (ρ : ∀ i, Representation k G (V i)) [∀ i, (ρ i).IsIrreducible]
-  (hind : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j)))
-  (hcard : Nat.card ι = Nat.card (ConjClasses G))
-
-include hind hcard
-
-/-- **A complete family exhausts the irreducibles**: every irreducible
-representation of `G` is equivalent to a member of the family. Were it equivalent to none of them,
-its character would be orthogonal to a basis of the class functions, hence zero; but an irreducible
-character pairs to `1` with itself. -/
-theorem exists_nonempty_equiv {W : Type*} [AddCommGroup W] [Module k W]
-    (σ : Representation k G W) [σ.IsIrreducible] : ∃ i, Nonempty (σ.Equiv (ρ i)) := by
-  have : Finite ι := Nat.finite_of_card_ne_zero (by rw [hcard]; exact Nat.card_pos.ne')
-  let _ := Fintype.ofFinite G
-  let _ := Fintype.ofFinite ι
-  by_contra hcon
-  have hzero : ∀ i, characterPairing (ofCharacter (ρ i)) (ofCharacter σ) = 0 := fun i =>
-    characterPairing_ofCharacter_eq_zero (ρ i) σ (not_nonempty_iff.mp fun hn => hcon ⟨i, hn⟩)
-  have h0 : ofCharacter σ = (0 : ClassFunction k G) := by
-    rw [← sum_characterPairing_smul_ofCharacter ρ hind hcard (ofCharacter σ)]
-    simp [hzero]
-  have h1 := characterPairing_ofCharacter_self σ
-  rw [h0] at h1
-  simp at h1
-
-/-- **Two complete families of irreducibles are relabellings of each other**: there is a bijection
-between their indices matching each member of the first family with an equivalent member of the
-second. -/
-theorem exists_equiv_nonempty_equiv {κ : Type*} {W : κ → Type*} [∀ j, AddCommGroup (W j)]
-    [∀ j, Module k (W j)] (σ : ∀ j, Representation k G (W j)) [∀ j, (σ j).IsIrreducible]
-    (hind' : Pairwise fun i j => IsEmpty ((σ i).Equiv (σ j)))
-    (hcard' : Nat.card κ = Nat.card (ConjClasses G)) :
-    ∃ e : ι ≃ κ, ∀ i, Nonempty ((ρ i).Equiv (σ (e i))) := by
-  have : Finite κ := Nat.finite_of_card_ne_zero (by rw [hcard']; exact Nat.card_pos.ne')
-  choose e he using fun i => exists_nonempty_equiv σ hind' hcard' (ρ i)
-  have hinj : Function.Injective e := fun i j hij => by
-    by_contra hne
-    exact (hind hne).elim ((he i).some.trans (hij ▸ (he j).some).symm)
-  exact ⟨Equiv.ofBijective e (hinj.bijective_of_nat_card_le (by rw [hcard, hcard'])), he⟩
-
-end Classification
-
 section Existence
 
 variable (k : Type u) (G : Type v) [Field k] [Group G] [IsAlgClosed k]
@@ -371,7 +322,7 @@ theorem sum_finrank_sq_eq_card : ∑ i, Module.finrank k (V i) ^ 2 = Nat.card G 
   let _ : Fintype (ConjClasses G) := Fintype.ofFinite (ConjClasses G)
   obtain ⟨d, τ, hirr, hind', hsum⟩ := exists_irreducible_family_conjClasses k G
   have := hirr
-  obtain ⟨e, he⟩ := ClassFunction.exists_equiv_nonempty_equiv ρ hind hcard τ hind' rfl
+  obtain ⟨e, he⟩ := ClassFunction.exists_equiv_nonempty_equiv ρ hind hcard.ge τ hind' le_rfl
   rw [← hsum, finsum_eq_sum_of_fintype]
   refine Fintype.sum_equiv e _ _ fun i => ?_
   rw [(he i).some.toLinearEquiv.finrank_eq, Module.finrank_fin_fun]

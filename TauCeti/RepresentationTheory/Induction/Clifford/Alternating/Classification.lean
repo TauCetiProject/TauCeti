@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.Alternating.Basic
 public import TauCeti.RepresentationTheory.Induction.Clifford.Alternating.Standard
-import TauCeti.RepresentationTheory.CharacterTable.Completeness
-import TauCeti.RepresentationTheory.AsModule
+import Mathlib.RepresentationTheory.Maschke
+import TauCeti.RepresentationTheory.CharacterTable.SimpleModuleCount
 
 /-!
 # The four irreducible representations of `A₄`
@@ -85,8 +85,6 @@ private theorem exists_iso_alternatingFourFamily (W : FDRep k (alternatingGroup 
   have : Finite (alternatingGroup (Fin 4) →* kˣ) :=
     Nat.finite_of_card_ne_zero (by omega)
   let _ := Fintype.ofFinite (alternatingGroup (Fin 4) →* kˣ)
-  let _ : Invertible (Nat.card (alternatingGroup (Fin 4)) : k) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
   have hcard : Nat.card (Option (alternatingGroup (Fin 4) →* kˣ)) =
       Nat.card (ConjClasses (alternatingGroup (Fin 4))) := by
     rw [← alternatingGroupFourClassData.numClasses_eq_card_conjClasses,
@@ -98,7 +96,7 @@ private theorem exists_iso_alternatingFourFamily (W : FDRep k (alternatingGroup 
     isIrreducible_of_simple _
   have := isIrreducible_of_simple W
   obtain ⟨i, hi⟩ := ClassFunction.exists_nonempty_equiv
-    (fun i => (alternatingFourFamily (k := k) i).ρ) alternatingFourFamily_pairwise hcard W.ρ
+    (fun i => (alternatingFourFamily (k := k) i).ρ) alternatingFourFamily_pairwise hcard.ge W.ρ
   exact ⟨i, nonempty_fdRepIso_iff.mpr hi⟩
 
 /-- A representation of `A₄` over an algebraically closed characteristic-zero field is simple

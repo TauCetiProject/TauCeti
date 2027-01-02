@@ -65,6 +65,8 @@ representation with projective group-algebra module is a retract of Mathlib's fr
 * `TauCeti.Representation.asModuleLinearEquivOfEquiv`: the converse.
 * `TauCeti.Representation.nonempty_equiv_iff`: the two notions of isomorphism agree.
 * `TauCeti.Representation.isEmpty_equiv_iff`: so do the two notions of non-isomorphism.
+* `TauCeti.Representation.nonempty_equiv_iff_eq`: in a pairwise inequivalent family, equivalence
+  is exactly equality of the indices.
 * `Representation.exists_retract_free_of_projective`: a representation whose
   `k[G]`-module is projective is a retract of the free representation `Representation.free k G V`.
 * `Representation.prodAsModuleEquiv`: the module of a product of representations is the
@@ -214,6 +216,17 @@ instance [Module.Free k V] : Module.Free k ρ.asModule :=
   .of_equiv ρ.asModuleEquiv.symm
 
 end Semiring
+
+/-- Inside a family of pairwise inequivalent representations, two members are equivalent exactly
+when they are the same member. -/
+@[simp]
+theorem nonempty_equiv_iff_eq {k G ι : Type*} [Semiring k] [Monoid G] {V : ι → Type*}
+    [∀ i, AddCommMonoid (V i)] [∀ i, Module k (V i)] (ρ : ∀ i, Representation k G (V i))
+    (hind : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j))) {i j : ι} :
+    Nonempty ((ρ i).Equiv (ρ j)) ↔ i = j := by
+  refine ⟨fun h => ?_, fun h => h ▸ ⟨_root_.Representation.Equiv.refl (ρ i)⟩⟩
+  by_contra hij
+  exact (hind hij).elim' h.some
 
 variable {k G V W : Type*} [CommSemiring k] [Monoid G]
 variable [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]

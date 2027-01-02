@@ -7,21 +7,16 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Completeness
 public import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
--- `FDRep.character_mem_irreducibleCharacters` is stated for a simple object of `FDRep k G`.
-public import TauCeti.RepresentationTheory.Simple.Basic
-import TauCeti.RepresentationTheory.AsModule
 -- Non-public: independence of characters without an assumption on the characteristic.
 import TauCeti.RepresentationTheory.Character.LinearIndependent
 import TauCeti.RepresentationTheory.CharacterTable.Complement
 import TauCeti.SetTheory.Cardinal.Finite
-import TauCeti.RepresentationTheory.FDRep.Basic
 -- Non-public: an irreducible representation is moved onto a coordinate space, and irreducibility
 -- transports along the equivalence.
 import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible
 -- Non-public: a linear character is the character of its line `Representation.ofLinearCharacter`.
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
-import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 
 /-!
 # The character table of a finite group
@@ -262,8 +257,6 @@ pairwise inequivalent irreducible representations is indexed by `ConjClasses G`,
 distinct because they are linearly independent, and every irreducible character is one of them. -/
 theorem nonempty_equiv_conjClasses_irreducibleCharacters :
     Nonempty (ConjClasses G ≃ irreducibleCharacters k G) := by
-  have : NeZero (Nat.card G : k) := ⟨Invertible.ne_zero _⟩
-  have := finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
   obtain ⟨d, ρ, hirr, hind, -⟩ := exists_irreducible_family_conjClasses k G
   have := hirr
   have hmem : ∀ C, (ρ C).character ∈ irreducibleCharacters k G := fun C => ⟨d C, ρ C, hirr C, rfl⟩
@@ -273,7 +266,7 @@ theorem nonempty_equiv_conjClasses_irreducibleCharacters :
       simpa using congrFun (congrArg Subtype.val hCD) g
   · rintro ⟨-, n, σ, hσ, rfl⟩
     have := hσ
-    obtain ⟨C, ⟨e⟩⟩ := ClassFunction.exists_nonempty_equiv ρ hind rfl σ
+    obtain ⟨C, ⟨e⟩⟩ := ClassFunction.exists_nonempty_equiv ρ hind le_rfl σ
     exact ⟨C, Subtype.ext (_root_.Representation.char_iso e).symm⟩
 
 /-- **A group with invertible order has as many irreducible characters as conjugacy classes.** -/

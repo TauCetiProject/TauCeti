@@ -16,8 +16,7 @@ import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.AsModule.Projective.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.CharacterTable.BlockRepresentation
-import TauCeti.RepresentationTheory.CharacterTable.Completeness
-import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.CharacterTable.SimpleModuleCount
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Semisimple
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.GroupAlgebra.TraceSplit
@@ -25,7 +24,6 @@ import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.ResidueField
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Dimensions of Hom spaces between projective modules over a finite group algebra
@@ -191,12 +189,10 @@ private theorem exists_finrank_intertwiningMap_eq_sum_mul_of_isAlgClosed {ι : T
     [∀ i, FiniteDimensional K (V i)] (ρ : ∀ i, Representation K G (V i)) :
     ∃ M : Matrix (ConjClasses G) ι ℕ, ∀ i j,
       Module.finrank K (IntertwiningMap (ρ i) (ρ j)) = ∑ c, M c i * M c j := by
-  have : Finite G := TauCeti.finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : K))
   obtain ⟨d, σ, hirr, hσ, -⟩ := TauCeti.exists_irreducible_family_conjClasses K G
-  let _ : Invertible (Nat.card G : K) := invertibleOfNonzero (NeZero.ne _)
   refine ⟨fun c i ↦ Module.finrank K (IntertwiningMap (ρ i) (σ c)), fun i j ↦
     finrank_intertwiningMap_eq_sum_mul σ hσ (fun V' _ _ _ σ' _ ↦
-      TauCeti.ClassFunction.exists_nonempty_equiv σ hσ rfl σ') (fun c ↦ ?_) (ρ i) (ρ j)⟩
+      TauCeti.ClassFunction.exists_nonempty_equiv σ hσ le_rfl σ') (fun c ↦ ?_) (ρ i) (ρ j)⟩
   exact (IntertwiningMap.equivLinearMapAsModule (σ c) (σ c)).finrank_eq.symm.trans
     (IsIrreducible.finrank_intertwiningMap_self (σ c))
 

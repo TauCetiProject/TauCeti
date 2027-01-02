@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.CharacterTable.External.Product
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 import TauCeti.RepresentationTheory.Irreducible.ExternalTensor
-import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Irreducible representations of product groups
@@ -115,8 +114,6 @@ theorem existsUnique_nonempty_equiv_externalTensor {U : Type*} [AddCommGroup U] 
     ∃! p : Fin (Nat.card (ConjClasses G)) × Fin (Nat.card (ConjClasses H)),
       Nonempty (τ.Equiv ((irreducibleRepresentation k p.1).externalTensor
         (irreducibleRepresentation k p.2))) := by
-  have := finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card G : k))
-  have := finite_of_natCast_card_ne_zero (Invertible.ne_zero (Nat.card H : k))
   let R := fun p : Fin (Nat.card (ConjClasses G)) × Fin (Nat.card (ConjClasses H)) =>
     (irreducibleRepresentation k p.1).externalTensor (irreducibleRepresentation k p.2)
   have : ∀ p, (R p).IsIrreducible := fun p =>
@@ -128,10 +125,10 @@ theorem existsUnique_nonempty_equiv_externalTensor {U : Type*} [AddCommGroup U] 
   have hcard : Nat.card (Fin (Nat.card (ConjClasses G)) ×
       Fin (Nat.card (ConjClasses H))) = Nat.card (ConjClasses (G × H)) := by
     simp [ConjClasses.natCard_prod]
-  let _ : Invertible (Nat.card (G × H) : k) := invertibleOfNonzero <| by
+  have : NeZero (Nat.card (G × H) : k) := ⟨by
     rw [Nat.card_prod, Nat.cast_mul]
-    exact mul_ne_zero (Invertible.ne_zero _) (Invertible.ne_zero _)
-  obtain ⟨p, hp⟩ := ClassFunction.exists_nonempty_equiv R hind hcard τ
+    exact mul_ne_zero (Invertible.ne_zero _) (Invertible.ne_zero _)⟩
+  obtain ⟨p, hp⟩ := ClassFunction.exists_nonempty_equiv R hind hcard.ge τ
   refine ⟨p, hp, fun q hq => ?_⟩
   exact hinj q p ⟨hq.some.symm.trans hp.some⟩
 

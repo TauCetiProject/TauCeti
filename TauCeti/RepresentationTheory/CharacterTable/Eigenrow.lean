@@ -129,6 +129,7 @@ section Classification
 variable (k : Type u) (G : Type v) [Field k] [IsAlgClosed k] [Group G] [Finite G]
   [Invertible (Nat.card G : k)]
 
+omit [Finite G] in
 /-- **Every irreducible representation has the central character of an enumerated one**: it is
 equivalent to one of them, and equivalent representations have the same central character. -/
 theorem exists_centralCharacter_irreducibleRepresentation_eq {W : Type w} [AddCommGroup W]
@@ -173,7 +174,7 @@ theorem centralCharacter_irreducibleRepresentation_injective :
     simpa using e.card_eq_card_conjClasses_of_pi_matrix
   obtain ⟨c, hc⟩ := ClassFunction.exists_equiv_nonempty_equiv (irreducibleRepresentation k)
     (pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp) (blockRepresentation e)
-    (fun _ _ h => isEmpty_equiv_blockRepresentation e h) hcard
+    (fun _ _ h => isEmpty_equiv_blockRepresentation e h) hcard.ge
   intro i j hij
   have hE : ∀ z, e.centerMonoidAlgebraAlgEquivPi z (c i) =
       e.centerMonoidAlgebraAlgEquivPi z (c j) := fun z => by

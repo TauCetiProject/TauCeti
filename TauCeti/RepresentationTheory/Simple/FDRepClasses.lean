@@ -28,6 +28,8 @@ symmetric group, where the comparison identifies the two classifications by the 
 
 ## Main results
 
+* `TauCeti.Representation.simpleModuleClass_asModule_injective`: pairwise inequivalent
+  irreducibles give distinct simple module classes, even for carriers outside `FDRep k G`.
 * `TauCeti.SimpleFDRepClasses.toSimpleSubmoduleClasses`: over a semisimple group algebra, the
   isomorphism class of the `k[G]`-module a simple object carries.
 * `TauCeti.SimpleFDRepClasses.toSimpleSubmoduleClasses_injective`: distinct classes of simple
@@ -44,6 +46,17 @@ namespace TauCeti
 open scoped MonoidAlgebra
 
 universe u v
+
+/-- Pairwise inequivalent irreducible representations give distinct simple module classes.
+The carriers need not lie in the universe of the monoid algebra. -/
+theorem Representation.simpleModuleClass_asModule_injective {k : Type u} {G : Type v}
+    [Field k] [Monoid G] [IsSemisimpleRing k[G]] {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+    (ρ : ∀ i, Representation k G (V i)) [∀ i, (ρ i).IsIrreducible]
+    (h : Pairwise fun i j => IsEmpty ((ρ i).Equiv (ρ j))) :
+    Function.Injective fun i => simpleModuleClass k[G] (ρ i).asModule :=
+  fun _ _ hij => (Representation.nonempty_equiv_iff_eq ρ h).mp
+    (Representation.nonempty_equiv_iff.mpr (simpleModuleClass_eq_iff.mp hij))
 
 namespace SimpleFDRepClasses
 
