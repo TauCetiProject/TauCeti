@@ -628,24 +628,15 @@ private theorem rankOne_mem_range_compactHom (u v : ExternalTensorProduct B B' E
   have hRc : IsClosed (R : Set (AdjointableMap (MinTensorProduct B B')ᵐᵒᵖ
       (ExternalTensorProduct B B' E E') (ExternalTensorProduct B B' E E'))) :=
     (compactHom B B' E E').isClosed_setRange
-  have hstar : ∀ S ∈ R, star S ∈ R := by
-    rintro _ ⟨a, rfl⟩
-    exact ⟨star a, map_star (compactHom B B' E E') a⟩
   have hd : Dense (Submodule.span ℂ (Set.range fun p : E × E' ↦ tmul B B' p.1 p.2) :
       Set (ExternalTensorProduct B B' E E')) :=
     Submodule.dense_iff_topologicalClosure_eq_top.2 (topologicalClosure_span_range_tmul B B' E E')
-  have h₂ (w : ExternalTensorProduct B B' E E') (y : E) (y' : E') :
-      rankOne (MinTensorProduct B B')ᵐᵒᵖ w (tmul B B' y y') ∈ R := by
-    refine rankOne_mem_of_dense_span hRc hd _ ?_ w
-    rintro _ ⟨⟨x, x'⟩, rfl⟩
-    refine ⟨CStarTensorProduct.of (minCStarTensorNorm _ _)
-      (rankOneIdeal Bᵐᵒᵖ x y ⊗ₜ rankOneIdeal B'ᵐᵒᵖ x' y'), ?_⟩
-    rw [LinearMap.coe_ofClass, compactHom_of_tmul, coe_rankOneIdeal, coe_rankOneIdeal, map_rankOne]
-  -- `u ↦ θ_{u,v}` is continuous and linear, so it suffices to treat elementary tensors `u`
-  refine rankOne_mem_of_dense_span hRc hd v ?_ u
-  rintro _ ⟨⟨x, x'⟩, rfl⟩
-  rw [← adjoint_rankOne, ← star_eq_adjoint]
-  exact hstar _ (h₂ v x x')
+  -- Elementary tensors span a dense subspace, so it suffices to treat `θ_{x ⊗ x', y ⊗ y'}`.
+  refine compactOperator_le_of_dense_span hRc hd hd ?_ (rankOne_mem_compactOperator u v)
+  rintro _ ⟨⟨x, x'⟩, rfl⟩ _ ⟨⟨y, y'⟩, rfl⟩
+  refine ⟨CStarTensorProduct.of (minCStarTensorNorm _ _)
+    (rankOneIdeal Bᵐᵒᵖ x y ⊗ₜ rankOneIdeal B'ᵐᵒᵖ x' y'), ?_⟩
+  rw [LinearMap.coe_ofClass, compactHom_of_tmul, coe_rankOneIdeal, coe_rankOneIdeal, map_rankOne]
 
 variable (B B' E E') in
 /-- **Compatibility of the external tensor product with module-compact operators**:

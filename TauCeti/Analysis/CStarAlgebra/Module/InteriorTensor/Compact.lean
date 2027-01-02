@@ -90,6 +90,7 @@ theorem rTensor_mem_compactOperator (hφ : ∀ b, φ b ∈ AdjointableMap.compac
 
 open AdjointableMap
 
+omit [CompleteSpace F] in
 /-- A closed submodule of operators on `E ⊗_B F` that contains every `θ_{x b, x'} ⊗ 1` contains
 all module-compact operators when the image of `φ` contains `K_A(F)`. -/
 private theorem compactOperator_subset_of_surjective
@@ -103,30 +104,26 @@ private theorem compactOperator_subset_of_surjective
   have hdense : Dense (Submodule.span ℂ (Set.range fun p : E × F ↦ tmul E φ p.1 p.2) :
       Set (InteriorTensorProduct E φ)) :=
     Submodule.dense_iff_topologicalClosure_eq_top.2 (topologicalClosure_span_range_tmul E φ)
-  have helem (x x' : E) (y y' : F) :
-      rankOne A (tmul E φ x y) (tmul E φ x' y') ∈ R := by
-    obtain ⟨b, hb⟩ := hφ _ (rankOne_mem_compactOperator (A := A) y y')
-    have h : rankOne A (tmul E φ x y) (tmul E φ x' y') =
-        rTensor φ (rankOne Bᵐᵒᵖ (op b • x) x') := by
-      rw [rTensor_rankOne_op_smul, hb, rankOne_comp, adjoint_adjoint, comp_rankOne, tmulLeft_apply,
-        tmulLeft_apply]
-    rw [h]
-    exact hmem x x' b
-  -- Both arguments of `θ_{z, w}` are reached from elementary tensors by continuity.
-  refine (compactOperator_le_iff hR).mpr fun z w ↦ ?_
-  have hz (z : InteriorTensorProduct E φ) (x' : E) (y' : F) :
-      rankOne A z (tmul E φ x' y') ∈ R :=
-    rankOne_mem_of_dense_span hR hdense _ (by rintro _ ⟨⟨x, y⟩, rfl⟩; exact helem x x' y y') z
-  have h := (rankOneSL A _ _ z).continuous.apply_mem_of_dense_span hdense hR (by
-    rintro _ ⟨⟨x', y'⟩, rfl⟩
-    rw [rankOneSL_apply]
-    exact hz z x' y') w
-  rwa [rankOneSL_apply] at h
+  -- Elementary tensors span a dense subspace, and `θ_{x ⊗ y, x' ⊗ y'} = θ_{x b, x'} ⊗ 1` for any
+  -- `b` with `φ b = θ_{y, y'}`.
+  refine compactOperator_le_of_dense_span hR hdense hdense ?_
+  rintro _ ⟨⟨x, y⟩, rfl⟩ _ ⟨⟨x', y'⟩, rfl⟩
+  obtain ⟨b, hb⟩ := hφ _ (rankOne_mem_compactOperator (A := A) y y')
+  have h : rankOne A (tmul E φ x y) (tmul E φ x' y') =
+      rTensor φ (rankOne Bᵐᵒᵖ (op b • x) x') :=
+    AdjointableMap.toContinuousLinearMap_injective <| ext fun u v ↦ by
+      have h' : tmul E φ (inner Bᵐᵒᵖ x' u • op b • x) v =
+          tmul E φ x (φ b (φ (unop (inner Bᵐᵒᵖ x' u)) v)) := by
+        rw [← mul_apply_eq_comp, ← map_mul, ← op_smul_tmul, op_mul, op_unop,
+          (semigroupAction Bᵐᵒᵖ E).mul_smul]
+      simp [AdjointableMap.rankOne_apply, h', hb]
+  exact (congrArg (· ∈ R) h).mpr (hmem x x' b)
 
 /-- A shortcut instance, which keeps instance search on compact operator ideals fast. -/
 noncomputable local instance : NonUnitalCStarAlgebra (compactOperatorIdeal Bᵐᵒᵖ E) :=
   TwoSidedIdeal.nonUnitalCStarAlgebra _
 
+omit [CompleteSpace F] in
 /-- `T ↦ T ⊗ 1` on the module-compact operators of `E`, as a map to the adjointable operators of
 `E ⊗_B F`. -/
 private noncomputable def rTensorIdealHom :
@@ -141,6 +138,7 @@ private theorem rTensorIdealHom_apply (S : compactOperatorIdeal Bᵐᵒᵖ E) :
   rw [rTensorIdealHom, NonUnitalStarAlgHom.comp_apply, TwoSidedIdeal.starAlgHom_apply]
   exact rTensorStarAlgHom_apply _
 
+omit [CompleteSpace F] in
 /-- **Module-compact operators on `E ⊗_B F` are of the form `T ⊗ 1`.** If the image of `φ` contains
 `K_A(F)`, every module-compact operator on `E ⊗_B F` is `T ⊗ 1` for a module-compact operator `T`
 on `E`. -/

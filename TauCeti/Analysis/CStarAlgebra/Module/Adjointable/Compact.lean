@@ -332,6 +332,15 @@ theorem compactOperator_le_iff {p : Submodule ℂ (AdjointableMap A E F)}
   rintro _ ⟨x, y, rfl⟩
   exact h x y
 
+/-- A closed subspace containing `θ_{x,y}` for `x` and `y` in sets with dense spans contains every
+module-compact operator. -/
+theorem compactOperator_le_of_dense_span {R : Submodule ℂ (AdjointableMap A E F)}
+    (hR : IsClosed (R : Set (AdjointableMap A E F))) {s : Set F} {t : Set E}
+    (hs : Dense (Submodule.span ℂ s : Set F)) (ht : Dense (Submodule.span ℂ t : Set E))
+    (h : ∀ x ∈ s, ∀ y ∈ t, rankOne A x y ∈ R) : compactOperator A E F ≤ R :=
+  (compactOperator_le_iff hR).2 fun x y ↦ (rankOneSL A E F x).continuous.apply_mem_of_dense_span
+    ht hR (fun y hy ↦ rankOne_mem_of_dense_span hR hs y (fun x hx ↦ h x hx y hy) x) y
+
 /-- The linear span of the rank-one operators consists of the finite sums of rank-one
 operators. -/
 theorem mem_span_rankOne_iff {T : AdjointableMap A E F} :
