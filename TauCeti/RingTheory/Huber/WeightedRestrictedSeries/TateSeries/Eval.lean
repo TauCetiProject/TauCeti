@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.WeightedEval.Hom
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
+import TauCeti.RingTheory.Huber.WeightedEval.Continuous
 
 /-!
 # Evaluation and functoriality for `tateSeries`
@@ -21,6 +22,8 @@ power-bounded tuples.
   `tateSeries.jacobian F` commutes with `weightedEval` at power-bounded tuples.
 * `TauCeti.Huber.map_weightedEval_tateSeries`: compatibility of `weightedEval` on `tateSeries`
   with continuous ring homomorphisms.
+* `TauCeti.Huber.tateSeries.map_eq_weightedEval`: a continuous ring homomorphism out of
+  `tateSeries N A` evaluates series at the images of the coordinates.
 -/
 
 public section
@@ -72,6 +75,29 @@ theorem map_weightedEval_tateSeries
   symm
   rw [weightedEval_def]
   exact hsum'.tsum_eq
+
+/-- **Continuous homomorphisms out of `tateSeries N A` are evaluations**: if the images of the
+coordinates under a continuous ring homomorphism `h` from `tateSeries N A` to a complete Hausdorff
+nonarchimedean ring are power-bounded, then `h` evaluates every series at these images, along the
+restriction of `h` to `A`. -/
+theorem tateSeries.map_eq_weightedEval
+    {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanRing A]
+    {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C]
+    [NonarchimedeanRing C] [CompleteSpace C] [T3Space C]
+    {N : ℕ} {h : tateSeries N A →+* C} (hh : Continuous h)
+    (hX : ∀ i, IsPowerBounded (h (tateSeries.X N A i))) (f : tateSeries N A) :
+    h f = weightedEval (h.comp (algebraMap A _)) (fun i ↦ h (tateSeries.X N A i))
+      (f : MvPowerSeries (Fin N) A) := by
+  have hφ : Continuous (h.comp (algebraMap A (tateSeries N A))) := hh.comp <| by
+    rw [algebraMap_weightedRestrictedSubring]
+    exact continuous_weightedC isWeightFamily_one_weight
+  have hb := (isWeightBounded_one_weight_iff_forall_isPowerBounded
+    (h.comp (algebraMap A (tateSeries N A))) _).mpr hX
+  rw [← coe_weightedEvalHom isWeightFamily_one_weight hφ.continuousAt hb]
+  refine RingHom.congr_fun (weightedRestrictedSubring_ringHom_ext_of_continuous
+    isWeightFamily_one_weight hh (continuous_weightedEvalHom _ _ _) (fun a ↦ ?_) fun i ↦ ?_) f
+  · rw [weightedEvalHom_weightedC, RingHom.comp_apply, algebraMap_weightedRestrictedSubring]
+  · rw [weightedEvalHom_weightedX, tateSeries.X_eq_weightedX]
 
 end TauCeti.Huber
 
