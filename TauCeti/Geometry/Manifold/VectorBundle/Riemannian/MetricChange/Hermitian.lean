@@ -24,10 +24,10 @@ It is the unique isometry from `h` to `k` that is self-adjoint and nonnegative f
 (`Bundle.ContMDiffRiemannianMetric.complexMetricChangeBetween_eq_iff`), and its inverse is the
 transport from `k` to `h` (`Bundle.ContMDiffRiemannianMetric.complexMetricChangeBetween_symm`).
 
-For a family `h_p` of `i`-invariant metrics whose inner products are jointly `C^n` in the parameter
-and the point, and a fixed one `k`, the transports from `h_p` to `k` and their inverses are jointly
-`C^n` (`Bundle.ContMDiffRiemannianMetric.contMDiff_complexMetricChangeBetween`). They identify the
-Hermitian bundles `(E, h_p)` with the fixed Hermitian bundle `(E, k)`.
+For families `h_p` and `k_p` of `i`-invariant metrics whose inner products are jointly `C^n` in the
+parameter and the point, the transports from `h_p` to `k_p` and their inverses are jointly `C^n`
+(`Bundle.ContMDiffRiemannianMetric.contMDiff_complexMetricChangeBetween`). For a fixed `k` they
+identify the Hermitian bundles `(E, h_p)` with the fixed Hermitian bundle `(E, k)`.
 
 ## References
 
@@ -208,45 +208,68 @@ theorem inner_complexMetricChangeBetween (h k : ContMDiffRiemannianMetric IB n F
   have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
   inner_complexMetricChangeBetweenAux (E := E) hh hk x v w
 
+/-- The transport from `h` to itself is the identity. -/
+@[simp]
+theorem complexMetricChangeBetween_self (h : ContMDiffRiemannianMetric IB n F E)
+    (hh : ∀ x (v w : E x), h.inner x (Complex.I • v) (Complex.I • w) = h.inner x v w) (x : B) :
+    h.complexMetricChangeBetween h hh hh x = ContinuousLinearEquiv.refl ℂ (E x) := by
+  refine (h.complexMetricChangeBetween_eq_iff h hh hh x _).2 ⟨fun _ _ ↦ rfl, fun u ↦ ?_,
+    fun _ _ ↦ rfl⟩
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp
+  · exact (h.pos x u hu).le
+
+/-- Transporting from `h` to `k` and then back from `k` to `h` is the identity. -/
+@[simp]
+theorem complexMetricChangeBetween_apply_complexMetricChangeBetween
+    (h k : ContMDiffRiemannianMetric IB n F E)
+    (hh : ∀ x (v w : E x), h.inner x (Complex.I • v) (Complex.I • w) = h.inner x v w)
+    (hk : ∀ x (v w : E x), k.inner x (Complex.I • v) (Complex.I • w) = k.inner x v w) (x : B)
+    (v : E x) :
+    k.complexMetricChangeBetween h hk hh x (h.complexMetricChangeBetween k hh hk x v) = v := by
+  rw [← complexMetricChangeBetween_symm h k hh hk x, ContinuousLinearEquiv.symm_apply_apply]
+
 section Family
 
-variable {h : P → ContMDiffRiemannianMetric IB n F E} (k : ContMDiffRiemannianMetric IB n F E)
+variable {h k : P → ContMDiffRiemannianMetric IB n F E}
   (hh : ∀ p x (v w : E x), (h p).inner x (Complex.I • v) (Complex.I • w) = (h p).inner x v w)
-  (hk : ∀ x (v w : E x), k.inner x (Complex.I • v) (Complex.I • w) = k.inner x v w)
+  (hk : ∀ p x (v w : E x), (k p).inner x (Complex.I • v) (Complex.I • w) = (k p).inner x v w)
   (hhs : ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
     (fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
       (E := fun x ↦ E x →L[ℝ] E x →L[ℝ] ℝ) q.2 ((h q.1).inner q.2)))
+  (hks : ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+    (fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+      (E := fun x ↦ E x →L[ℝ] E x →L[ℝ] ℝ) q.2 ((k q.1).inner q.2)))
 
-include hhs
+include hhs hks
 
-/-- **Isometries between a smooth family of Hermitian metrics and a fixed one.** Let `h_p` be a
-family of real metrics on a complex vector bundle of finite rank, invariant under multiplication by
-`i`, whose inner products are jointly `C^n` in the parameter `p` and the point, and let `k` be
-another `C^n` metric invariant under multiplication by `i`. The canonical transports from `h_p` to
-`k` are jointly `C^n` in `p` and the point. -/
+/-- **Isometries between smooth families of Hermitian metrics.** Let `h_p` and `k_p` be families of
+real metrics on a complex vector bundle of finite rank, invariant under multiplication by `i`, whose
+inner products are jointly `C^n` in the parameter `p` and the point. The canonical transports from
+`h_p` to `k_p` are jointly `C^n` in `p` and the point. For a fixed `k`, take `k_p = k`. -/
 theorem contMDiff_complexMetricChangeBetween :
     ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ E x →L[ℝ] E x) q.2
-        (((h q.1).complexMetricChangeBetween k (hh q.1) hk q.2 :
-          E q.2 →L[ℂ] E q.2).restrictScalars ℝ)) :=
-  letI : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
+        (((h q.1).complexMetricChangeBetween (k q.1) (hh q.1) (hk q.1) q.2 :
+          E q.2 →L[ℂ] E q.2).restrictScalars ℝ)) := by
+  rcases isEmpty_or_nonempty P with hP | ⟨⟨p₀⟩⟩
+  · exact fun q ↦ hP.elim q.1
+  -- Form all the transports with respect to the inner product `k p₀`; the metrics determine them.
+  let : RiemannianBundle E := ⟨(k p₀).toRiemannianMetric⟩
   have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
-  (contMDiff_complexMetricChangeBetweenAux (E := E) (k := fun _ ↦ k) hh (fun _ ↦ hk) hhs
-    (k.contMDiff.comp contMDiff_snd)).congr fun _ ↦ rfl
+  refine (contMDiff_complexMetricChangeBetweenAux (E := E) hh hk hhs hks).congr fun q ↦ ?_
+  rw [((h q.1).complexMetricChangeBetween_eq_iff (k q.1) (hh q.1) (hk q.1) q.2 _).2
+    ((complexMetricChangeBetweenAux_eq_iff (E := E) (hh q.1) (hk q.1) q.2 _).1 rfl)]
 
 /-- The inverses of the canonical transports from a jointly `C^n` family `h_p` of metrics invariant
-under multiplication by `i` to a fixed one are jointly `C^n` in `p` and the point. -/
+under multiplication by `i` to another one `k_p` are jointly `C^n` in `p` and the point. -/
 theorem contMDiff_complexMetricChangeBetween_symm :
     ContMDiff (IP.prod IB) (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
       (fun q : P × B ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun x ↦ E x →L[ℝ] E x) q.2
-        ((((h q.1).complexMetricChangeBetween k (hh q.1) hk q.2).symm :
-          E q.2 →L[ℂ] E q.2).restrictScalars ℝ)) := by
-  let : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
-  have (x : B) : FiniteDimensional ℝ (E x) := VectorBundle.finiteDimensional ℝ F E x
-  refine (contMDiff_complexMetricChangeBetweenAux (E := E) (h := fun _ ↦ k) (fun _ ↦ hk) hh
-    (k.contMDiff.comp contMDiff_snd) hhs).congr fun q ↦ congrArg (TotalSpace.mk' (F →L[ℝ] F) q.2) ?_
-  exact congr(($(complexMetricChangeBetweenAux_symm (E := E) (hh q.1) hk q.2) :
-    E q.2 →L[ℂ] E q.2).restrictScalars ℝ)
+        ((((h q.1).complexMetricChangeBetween (k q.1) (hh q.1) (hk q.1) q.2).symm :
+          E q.2 →L[ℂ] E q.2).restrictScalars ℝ)) :=
+  (contMDiff_complexMetricChangeBetween hk hh hks hhs).congr fun q ↦ by
+    rw [complexMetricChangeBetween_symm]
 
 end Family
 

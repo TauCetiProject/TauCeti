@@ -87,4 +87,11 @@ theorem complexMetricChangeBetweenEquiv_symm :
   rw [ContinuousLinearEquiv.symm_apply_eq, complexMetricChangeBetweenEquiv_apply,
     complexMetricChangeBetweenEquiv_apply, metricChangeBetween_apply_metricChangeBetween k h hk hh]
 
+/-- The transport from `h` to itself is the identity. -/
+@[simp]
+theorem complexMetricChangeBetweenEquiv_self :
+    h.complexMetricChangeBetweenEquiv h hh hh hhI hhI = ContinuousLinearEquiv.refl ℂ W := by
+  ext v
+  simp [hh]
+
 end ContinuousLinearMap

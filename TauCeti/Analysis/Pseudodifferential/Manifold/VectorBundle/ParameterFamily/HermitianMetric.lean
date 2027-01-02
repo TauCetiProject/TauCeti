@@ -211,11 +211,13 @@ private theorem contMDiff_sqrt_smul_complexMetricChangeBetween
   have hr : ContMDiff (𝓘(ℝ, Q).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ) ∞ fun q : Q × M ↦ √(w q.1 q.2) :=
     hw.sqrt fun q ↦ (hw₀ q.1 q.2).ne'
   exact ⟨hr.smul_totalSpace
-      ((ContMDiffRiemannianMetric.contMDiff_complexMetricChangeBetween k hI hk hh).clm_bundle_apply
+      ((ContMDiffRiemannianMetric.contMDiff_complexMetricChangeBetween (k := fun _ ↦ k) hI
+        (fun _ ↦ hk) hh (k.contMDiff.comp contMDiff_snd)).clm_bundle_apply
         (u.contMDiff.comp contMDiff_snd)),
     (hr.inv₀ fun q ↦ (Real.sqrt_pos.2 (hw₀ q.1 q.2)).ne').smul_totalSpace
-      ((ContMDiffRiemannianMetric.contMDiff_complexMetricChangeBetween_symm k hI hk
-        hh).clm_bundle_apply (u.contMDiff.comp contMDiff_snd))⟩
+      ((ContMDiffRiemannianMetric.contMDiff_complexMetricChangeBetween_symm (k := fun _ ↦ k) hI
+        (fun _ ↦ hk) hh (k.contMDiff.comp contMDiff_snd)).clm_bundle_apply
+        (u.contMDiff.comp contMDiff_snd))⟩
 
 /-- For `i`-invariant metrics `h` and `k` on `E` and a smooth positive function `w`, the operator
 `G = √w T` on the smooth sections of `E`, where `T` is the canonical transport from `h` to `k`. It
@@ -275,14 +277,17 @@ private theorem continuous_sectionChartSobolevExtension_metricChangeSection
       (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V →L[ℝ] V →L[ℝ] ℝ)) ∞
       (fun q : Q × M ↦ TotalSpace.mk' (V →L[ℝ] V →L[ℝ] ℝ)
         (E := fun x ↦ E x →L[ℝ] E x →L[ℝ] ℝ) q.2 ((h q.1).inner q.2)))
-    {w : Q → M → ℝ} (hw' : ∀ p, ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ (w p))
+    {w : Q → M → ℝ}
     (hw : ContMDiff (𝓘(ℝ, Q).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ) ∞ fun q : Q × M ↦ w q.1 q.2)
     (hw₀ : ∀ p x, 0 < w p x) (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (r : ℝ) :
     Continuous fun p ↦ sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b
-      (metricChangeSection (h p) k (hI p) hk (w p) (hw' p) (hw₀ p)).toLinearMap r r :=
+      (metricChangeSection (h p) k (hI p) hk (w p) (hw.comp (contMDiff_const.prodMk contMDiff_id))
+        (hw₀ p)).toLinearMap r r :=
   letI : RiemannianBundle E := ⟨k.toRiemannianMetric⟩
   letI := k.complexInnerProductSpace hk
+  have hw' (p : Q) : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ (w p) :=
+    hw.comp (contMDiff_const.prodMk contMDiff_id)
   continuous_sectionChartSobolevExtension_of_map_smul
     (G := fun p ↦ (metricChangeSection (h p) k (hI p) hk (w p) (hw' p) (hw₀ p)).toLinearMap)
     (fun p ↦ ContMDiffSection.map_smul_of_apply_eq
@@ -467,7 +472,7 @@ theorem exists_continuous_negPow_posPow_of_contMDiff_metric
     hw.comp (contMDiff_const.prodMk contMDiff_id)
   exists_continuous_negPow_posPow_of_continuous_metricChangeSection (h 0) (fun y ↦ hI (c y)) (hI 0)
     hμ (fun y ↦ hw' (c y)) (fun y ↦ hw₀ (c y))
-    (fun r ↦ (continuous_sectionChartSobolevExtension_metricChangeSection (h 0) hI (hI 0) hh hw' hw
+    (fun r ↦ (continuous_sectionChartSobolevExtension_metricChangeSection (h 0) hI (hI 0) hh hw
       hw₀ hψ hρψ r).comp hc) hwν hm hP hPe hPc hA s r
 
 section ContinuousMetric
@@ -525,8 +530,7 @@ private theorem continuous_sectionChartSobolevExtension_metricChangeSection_of_c
   -- At the times `0` and `τⱼ` the smooth family consists of the metrics at `y₀` and `c (τⱼ)`.
   have H := ((continuous_sectionChartSobolevExtension_metricChangeSection (he := he) (ψ := ψ)
     (t := t) (ρ := ρ) (hρ := hρ) (b := b) k hI' hk hh'
-    (fun s ↦ g₀.contMDiff_infty_relativeVolumeDensity
-      ((g y₀).convexCombination (g (c s)) (θ s)) le_rfl le_rfl)
+    (w := fun s ↦ g₀.relativeVolumeDensity ((g y₀).convexCombination (g (c s)) (θ s)))
     (fun q ↦ ContMDiffRiemannianMetric.contMDiffAt_uncurry_relativeVolumeDensity
       (g := fun s ↦ (g y₀).convexCombination (g (c s)) (θ s)) (g₀.contMDiff q.2) (hg' q))
     (fun s ↦ g₀.relativeVolumeDensity_pos _) hψ hρψ r).tendsto 0).comp hτ

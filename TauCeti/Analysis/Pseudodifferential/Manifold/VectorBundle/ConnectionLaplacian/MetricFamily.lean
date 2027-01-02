@@ -222,18 +222,19 @@ variable
         Continuous fun y ↦ (cov y).alongVectorField X σ)
 
 omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
-include hψ hρψ hcover₁ hg hcover₂ hh hcover₃ hc in
+include hψ hρψ hcover₁ hg h hU₂ hcover₂ hcover₃ hc in
 /-- The extensions of `1 + ∇*∇` to the Sobolev spaces depend continuously on the metric and the
 connection, in the `C^∞` topology. By the special curve lemma this follows from the case of jointly
-smooth families. -/
+smooth families. The operators involve no metric on `E`, so at `y₀` the lemma is applied with the
+constant family of metrics `h y₀` on `E`, and no continuity of `h` is needed. -/
 private theorem continuous_laplacianExtension (r : ℝ) :
     Continuous fun y ↦ laplacianExtension he ψ t ρ hρ b (g y) (cov y) (hJ y) r := by
   let := ContMDiffRiemannianMetric.frameTopology 𝓘(ℝ, CoordinateSpace n) ∞ e₁ U₁ hU₁
   let := ContMDiffRiemannianMetric.frameTopology 𝓘(ℝ, CoordinateSpace n) ∞ e₂ U₂ hU₂
   let := ContMDiffSection.frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e₃ U₃ hU₃
-  refine continuous_iff_continuousAt.2 fun y₀ ↦ continuousAt_of_forall_smoothFamily e₁ U₁ hU₁
-    hcover₁ e₂ U₂ hU₂ hcover₂ e₃ U₃ hU₃ hcover₃ hg.continuousAt hh.continuousAt
-    (fun X σ ↦ (hc X σ).continuousAt) fun τ k θ hτ hθ₀ hθ₁ hg' _ hs ↦ ?_
+  refine continuous_iff_continuousAt.2 fun y₀ ↦ continuousAt_of_forall_smoothFamily
+    (h := fun _ ↦ h y₀) e₁ U₁ hU₁ hcover₁ e₂ U₂ hU₂ hcover₂ e₃ U₃ hU₃ hcover₃ hg.continuousAt
+    continuousAt_const (fun X σ ↦ (hc X σ).continuousAt) fun τ k θ hτ hθ₀ hθ₁ hg' _ hs ↦ ?_
   have (s : ℝ) : ContMDiffCovariantDerivative
       ((cov (k s)).affineCombination (cov y₀) fun _ ↦ (θ s : ℝ)) ∞ :=
     .affineCombination _ _ contMDiff_const inferInstance inferInstance
@@ -312,8 +313,8 @@ theorem exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian_of_co
   obtain ⟨L, hL, hLc⟩ :=
     IsSectionClassicalElliptic.exists_continuous_negPow_posPow_of_continuous_metric hI e₁ U₁ hU₁
       hcover₁ hg e₂ U₂ hU₂ hcover₂ hh two_pos (fun y ↦ (H y).1.1) (fun y ↦ (H y).1.2)
-      (continuous_laplacianExtension he ψ t ρ hρ b hψ hρψ hJ e₁ U₁ hU₁ hcover₁ hg e₂ U₂ hU₂ hcover₂
-        hh e₃ U₃ hU₃ hcover₃ hc) (fun y ↦ (H y).2) s r
+      (continuous_laplacianExtension he ψ t ρ hρ b hψ hρψ hJ e₁ U₁ hU₁ hcover₁ hg (h := h) e₂ U₂
+        hU₂ hcover₂ e₃ U₃ hU₃ hcover₃ hc) (fun y ↦ (H y).2) s r
   exact ⟨L, fun y ↦ ⟨(H y).2.1, (H y).2.2.1, hL y⟩, hLc⟩
 
 end ContinuousFamily
