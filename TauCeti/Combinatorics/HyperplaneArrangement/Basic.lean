@@ -142,8 +142,10 @@ protected theorem map_map (f : R →+* S) (g : S →+* T) (A : Arrangement R ι 
     (A.map f hf).map g hg = A.map (g.comp f) (by simpa using hg) := by
   ext <;> simp
 
-/-- Base change commutes with deletion. -/
-@[simp]
+/-- Base change commutes with deletion.
+
+This is not a `simp` lemma: `simp` would rewrite the deletion first, and then
+`TauCeti.Arrangement.hyperplane_delete` and `TauCeti.Arrangement.flat_delete` would not apply. -/
 theorem delete_map (f : R →+* S) (A : Arrangement R ι d)
     (h : ∀ i, (fun k ↦ f (A.normal i k)) ≠ 0) (i₀ : ι) :
     (A.map f h).delete i₀ = (A.delete i₀).map f fun i ↦ by simpa using h i := by
