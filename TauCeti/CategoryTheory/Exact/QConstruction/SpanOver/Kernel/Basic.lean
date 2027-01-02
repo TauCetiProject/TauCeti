@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.CategoryTheory.Exact.QConstruction.SpanOver.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.KernelMap
+public import TauCeti.CategoryTheory.ObjectProperty.Kernels
+import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
 /-!
 # The kernel functor on morphisms to a fixed object
@@ -32,6 +34,8 @@ This is the functor `k_N` of Quillen's proof of the localization theorem.
 * `TauCeti.ExactStructure.QConstruction.SpanOver.kernelFunctor`: the kernel functor.
 * `TauCeti.ExactStructure.QConstruction.SpanOver.kernelFunctorToMap`: for `g : N ⟶ N'`, the
   inflations `kernel h ↣ kernel (h ≫ g)` as a natural transformation.
+* `TauCeti.ExactStructure.QConstruction.SpanOver.kernelFunctorToForget`: the inflations
+  `kernel h ↣ X` as a natural transformation from the kernel functor to the forgetful functor.
 
 ## References
 
@@ -44,8 +48,8 @@ This is the functor `k_N` of Quillen's proof of the localization theorem.
 public section
 
 open CategoryTheory Limits
-open ObjectProperty (kernelMap kernelMap_id kernelMap_comp mono_kernelMap epi_kernelMap
-  isPullback_kernelMap)
+open ObjectProperty (kernelMap kernelMap_id kernelMap_comp kernelMap_hom_ι mono_kernelMap
+  epi_kernelMap isPullback_kernelMap)
 
 universe v u
 
@@ -301,6 +305,47 @@ theorem kernelFunctorToMap_app (X : SpanOver (abelian A) W N) :
   (rfl)
 
 end Map
+
+/-- **The kernel functor and the forgetful functor.** The inflations `kernel h ↣ X`, for the
+morphisms `h : X ⟶ N` in `W`, form a natural transformation from the kernel functor, followed by the
+inclusion of `Q(P)` in `Q(A)`, to the forgetful functor. -/
+noncomputable def kernelFunctorToForget (hW : W ≤ P.monoModSerre) :
+    kernelFunctor P hW ⋙ QConstruction.map (isConflationExact_abelian P.ι) ⟶
+      forget (abelian A) N W where
+  app X := ofInflation (X := kernel X.hom) (Y := X.left) (kernel.ι X.hom)
+    ((abelian_isInflation_iff _).2 inferInstance)
+  naturality X Y f := by
+    obtain ⟨f, hf⟩ := f
+    obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
+    have := (abelian_isDeflation_iff p).1 hp
+    have := (abelian_isInflation_iff i).1 hi
+    have w := isOver_homMk_iff.1 hf
+    have hz := P.prop_kernel_of_mono_comp (prop_kernel P hW Y) i w.symm
+    have sq : IsPullback (kernelMap hz (prop_kernel P hW X) p (by simp)).hom (kernel.ι (p ≫ X.hom))
+        (kernel.ι X.hom) p :=
+      IsPullback.of_isLimit_kernelFork_comp (hig := kernel.condition X.hom)
+        (hk := kernel.condition (p ≫ X.hom)) (kernelIsKernel _) (kernelIsKernel _)
+        (kernelMap_hom_ι _ _ _ _)
+    rw [Functor.comp_map, kernelFunctor_map, kernelHom_homMk _ _ hp hi hz rfl w.symm]
+    have hι {Z : A} (h : Z ⟶ N) : (abelian A).IsInflation (kernel.ι h) :=
+      (abelian_isInflation_iff _).2 inferInstance
+    -- The sources and targets are values of `kernelFunctor`, `P.ι` and `forget` on objects, and
+    -- agree with the kernels and the objects `X.left` only by unfolding these functors. So `rw`
+    -- does not find the composites, and the lemmas on them are applied as terms.
+    refine (congrArg (· ≫ ofInflation (kernel.ι Y.hom) (hι Y.hom)) (map_map_homMk _ _ _ _ _)).trans
+      ((homMk_comp_ofInflation _ _ (hι Y.hom)).trans (Eq.symm ?_))
+    refine (congrArg (· ≫ homMk p hp i hi)
+      (homMk_id_left ((abelian A).isDeflation_id _) _ (hι X.hom)).symm).trans
+        ((homMk_comp_homMk _ (hι X.hom) hp hi sq).trans ?_)
+    exact homMk_eq_homMk_iff.2 ⟨Iso.refl _, by simp, by simp⟩
+
+/-- The component of `kernelFunctorToForget` at `h : X ⟶ N` is the inclusion of the kernel of `h`
+in `X`. -/
+@[simp]
+theorem kernelFunctorToForget_app (hW : W ≤ P.monoModSerre) (X : SpanOver (abelian A) W N) :
+    (kernelFunctorToForget P hW).app X = ofInflation (X := kernel X.hom) (Y := X.left)
+      (kernel.ι X.hom) ((abelian_isInflation_iff _).2 inferInstance) :=
+  (rfl)
 
 end SpanOver
 
