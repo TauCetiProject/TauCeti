@@ -32,7 +32,7 @@ order on the cell, with a bound that does not depend on the mesh point `t`.
 The proof differentiates the second resolvent equation `R(t, s) = K(t, s) + ∫ₛᵗ R(t, v) K(v, s) dv`
 in `s`. Differentiating in the lower limit gives
 `∂ₛ ∫ₛᵗ R(t, v) B(v, s) dv = ∫ₛᵗ R(t, v) ∂₂B(v, s) dv - R(t, s) B(s, s)`
-(`TauCeti.hasDerivWithinAt_integral_mul_volterra_lower`). The right side involves `R` itself and
+(`TauCeti.hasDerivWithinAt_integral_mul_volterra_left`). The right side involves `R` itself and
 no derivative of `R`, while `∂₂B` has one derivative less than `B`. An induction on the number of
 derivatives, with the kernel `B` varying, shows that `R` has `n` derivatives in `s` that are
 continuous on the triangle.
@@ -141,9 +141,8 @@ private theorem congr {j : ℕ} {F G : ℝ → ℝ → ℝ} (hG : HasContSndDeri
 
 end HasContSndDeriv
 
-/-- On the triangle of side `T > 0`, a function of class `C^(j + 1)` has, at each point, the
-partial derivative in its second variable given by its derivative in the direction `(0, 1)`,
-taken within `[0, t]`. -/
+/-- If `K` has Fréchet derivative `D p` within the triangle at every point `p` of it, then at
+each such `p` the function `r ↦ K(p.1, r)` has derivative `D p (0, 1)` within `[0, p.1]`. -/
 private theorem hasDerivWithinAt_snd_of_hasFDerivWithinAt {K : ℝ → ℝ → ℝ}
     {D : ℝ × ℝ → ℝ × ℝ →L[ℝ] ℝ}
     (hD : ∀ p ∈ volterraTriangle T, HasFDerivWithinAt (Function.uncurry K) (D p)
@@ -189,12 +188,12 @@ private theorem HasContSndDeriv.integral_mul_of_forall (hT : 0 < T) {j : ℕ} {R
   refine hasContSndDeriv_succ_iff.2 ⟨continuousOn_integral_mul_volterra hR.continuousOn
     hB.continuousOn, fun t s ↦ (∫ v in s..t, R t v * D (v, s) (0, 1)) - R t s * B s s,
     (ih _ hB').sub (hR.mul (.of_contDiffOn hT hdiag)), fun p hp ↦ ?_⟩
-  obtain ⟨hp₀, hp₁, hp₂⟩ := mem_volterraTriangle.1 hp
+  obtain ⟨-, -, hp₂⟩ := mem_volterraTriangle.1 hp
   have hsub := volterraTriangle_mono hp₂
-  refine hasDerivWithinAt_integral_mul_volterra_lower
+  refine hasDerivWithinAt_integral_mul_volterra_left
     (hR.continuousOn.comp (continuousOn_const.prodMk continuousOn_id)
       fun s hs ↦ mem_volterraTriangle.2 ⟨hs.1, hs.2, hp₂⟩)
-    (hB.continuousOn.mono hsub) (hB'.continuousOn.mono hsub) (fun v hv r hr ↦ ?_) ⟨hp₀, hp₁⟩
+    (hB.continuousOn.mono hsub) (hB'.continuousOn.mono hsub) (fun v hv r hr ↦ ?_) p.2
   have hvr : (v, r) ∈ volterraTriangle T := mem_volterraTriangle.2 ⟨hr.1.le, hr.2.le, hv.trans hp₂⟩
   exact HasDerivWithinAt.hasDerivAt (hasDerivWithinAt_snd_of_hasFDerivWithinAt hD hvr)
     (Icc_mem_nhds hr.1 hr.2)

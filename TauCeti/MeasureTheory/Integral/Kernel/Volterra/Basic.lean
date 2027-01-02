@@ -74,7 +74,7 @@ smoothness of the resolvent kernel in its second variable.
   `y` on `[0, T]`, the product `K(t, s) y(s)` is integrable over `[0, t]` for each `t ∈ [0, T]`.
 * `TauCeti.uniqueDiffOn_volterraTriangle`: uniqueness of derivatives on `D` for `T ≠ 0`.
 * `TauCeti.integral_volterra_eq_primitive`: the primitive formula for a moving upper limit.
-* `TauCeti.hasDerivWithinAt_integral_mul_volterra_lower`: differentiation of
+* `TauCeti.hasDerivWithinAt_integral_mul_volterra_left`: differentiation of
   `s ↦ ∫ₛᵗ a(v) B(v, s) dv` within `[0, t]`, in the lower limit and in the kernel.
 * `ContDiffOn.integral_volterra_mul`: integration against a `Cᵐ` kernel gains one derivative
   up to order `m`.
@@ -725,7 +725,7 @@ theorem continuousOn_integral_mul_volterra {F G : ℝ → ℝ → ℝ}
 
 /-- For `a` continuous on `[0, t]` and `B` continuous on the triangle of side `t`, the function
 `r ↦ ∫ᵣᵗ a(v) B(v, r) dv` is continuous on `[0, t]`. -/
-private theorem continuousOn_integral_lower {t : ℝ} {a : ℝ → ℝ} {B : ℝ → ℝ → ℝ}
+private theorem continuousOn_integral_left {t : ℝ} {a : ℝ → ℝ} {B : ℝ → ℝ → ℝ}
     (ha : ContinuousOn a (Icc 0 t)) (hB : ContinuousOn (Function.uncurry B) (volterraTriangle t)) :
     ContinuousOn (fun r ↦ ∫ v in r..t, a v * B v r) (Icc 0 t) := by
   have ha' : ContinuousOn (Function.uncurry fun (_ : ℝ) v ↦ a v) (volterraTriangle t) :=
@@ -737,7 +737,7 @@ private theorem continuousOn_integral_lower {t : ℝ} {a : ℝ → ℝ} {B : ℝ
 and let `B'(v, r)` be the derivative of `r ↦ B(v, r)` for `0 < r < v ≤ t`. For `0 ≤ s ≤ t`,
 `∫ₛᵗ ∫ᵣᵗ a(v) B'(v, r) dv dr = ∫ₛᵗ a(v) (B(v, v) - B(v, s)) dv`: Fubini's theorem on the triangle
 `s ≤ r ≤ v ≤ t`, then the fundamental theorem of calculus in `r`. -/
-private theorem integral_integral_volterra_lower {t : ℝ} {a : ℝ → ℝ} {B B' : ℝ → ℝ → ℝ}
+private theorem integral_integral_volterra_left {t : ℝ} {a : ℝ → ℝ} {B B' : ℝ → ℝ → ℝ}
     (ha : ContinuousOn a (Icc 0 t)) (hB : ContinuousOn (Function.uncurry B) (volterraTriangle t))
     (hB' : ContinuousOn (Function.uncurry B') (volterraTriangle t))
     (hD : ∀ v ≤ t, ∀ r ∈ Ioo 0 v, HasDerivAt (B v) (B' v r) r) {s : ℝ} (hs : s ∈ Icc 0 t) :
@@ -780,7 +780,7 @@ private theorem integral_integral_volterra_lower {t : ℝ} {a : ℝ → ℝ} {B 
 `B'` be continuous on the triangle of side `t`, and let `B'(v, r)` be the derivative of
 `r ↦ B(v, r)` for `0 < r < v ≤ t`. For `0 ≤ s ≤ t`, the integral `∫ₛᵗ a(v) B(v, s) dv` is the
 integral over `[s, t]` of `a(r) B(r, r) - ∫ᵣᵗ a(v) B'(v, r) dv`. -/
-private theorem integral_volterra_lower_eq_primitive {t : ℝ} {a : ℝ → ℝ} {B B' : ℝ → ℝ → ℝ}
+private theorem integral_volterra_left_eq_primitive {t : ℝ} {a : ℝ → ℝ} {B B' : ℝ → ℝ → ℝ}
     (ha : ContinuousOn a (Icc 0 t)) (hB : ContinuousOn (Function.uncurry B) (volterraTriangle t))
     (hB' : ContinuousOn (Function.uncurry B') (volterraTriangle t))
     (hD : ∀ v ≤ t, ∀ r ∈ Ioo 0 v, HasDerivAt (B v) (B' v r) r) {s : ℝ} (hs : s ∈ Icc 0 t) :
@@ -794,30 +794,34 @@ private theorem integral_volterra_lower_eq_primitive {t : ℝ} {a : ℝ → ℝ}
     hf.intervalIntegrable_of_Icc hs.2
   have h₁ : IntervalIntegrable (fun r ↦ a r * B r r) volume s t := hint ((ha.mul hdiag).mono hst)
   have h₂ : IntervalIntegrable (fun r ↦ ∫ v in r..t, a v * B' v r) volume s t :=
-    hint ((continuousOn_integral_lower ha hB').mono hst)
+    hint ((continuousOn_integral_left ha hB').mono hst)
   have h₃ : IntervalIntegrable (fun v ↦ a v * (B v v - B v s)) volume s t :=
     hint ((ha.mono hst).mul ((hdiag.mono hst).sub hcol))
-  rw [intervalIntegral.integral_sub h₁ h₂, integral_integral_volterra_lower ha hB hB' hD hs,
+  rw [intervalIntegral.integral_sub h₁ h₂, integral_integral_volterra_left ha hB hB' hD hs,
     ← intervalIntegral.integral_sub h₁ h₃]
   exact intervalIntegral.integral_congr fun v _ ↦ by ring
 
 /-- **Differentiation in the lower limit.** Let `a` be continuous on `[0, t]`, let `B` and `B'`
 be continuous on the triangle of side `t`, and let `B'(v, r)` be the derivative of
 `r ↦ B(v, r)` for `0 < r < v ≤ t`. Then `σ ↦ ∫_σ^t a(v) B(v, σ) dv` has derivative
-`∫ₛᵗ a(v) B'(v, s) dv - a(s) B(s, s)` within `[0, t]` at every `s ∈ [0, t]`. -/
-theorem hasDerivWithinAt_integral_mul_volterra_lower {t : ℝ} {a : ℝ → ℝ} {B B' : ℝ → ℝ → ℝ}
+`∫ₛᵗ a(v) B'(v, s) dv - a(s) B(s, s)` within `[0, t]` at every `s`. For `s ∉ [0, t]` this holds
+trivially, as `s` is not in the closure of `[0, t]`. -/
+theorem hasDerivWithinAt_integral_mul_volterra_left {t : ℝ} {a : ℝ → ℝ} {B B' : ℝ → ℝ → ℝ}
     (ha : ContinuousOn a (Icc 0 t)) (hB : ContinuousOn (Function.uncurry B) (volterraTriangle t))
     (hB' : ContinuousOn (Function.uncurry B') (volterraTriangle t))
-    (hD : ∀ v ≤ t, ∀ r ∈ Ioo 0 v, HasDerivAt (B v) (B' v r) r) {s : ℝ} (hs : s ∈ Icc 0 t) :
+    (hD : ∀ v ≤ t, ∀ r ∈ Ioo 0 v, HasDerivAt (B v) (B' v r) r) (s : ℝ) :
     HasDerivWithinAt (fun σ ↦ ∫ v in σ..t, a v * B v σ)
       ((∫ v in s..t, a v * B' v s) - a s * B s s) (Icc 0 t) s := by
+  by_cases hs : s ∉ Icc 0 t
+  · exact HasFDerivWithinAt.of_notMem_closure (by rwa [isClosed_Icc.closure_eq])
+  rw [not_not] at hs
   have hdiag : ContinuousOn (fun v ↦ B v v) (Icc 0 t) :=
     hB.comp (continuousOn_id.prodMk continuousOn_id) fun v hv ↦ ⟨hv.1, le_rfl, hv.2⟩
   have hφ : ContinuousOn (fun r ↦ a r * B r r - ∫ v in r..t, a v * B' v r) (Icc 0 t) :=
-    (ha.mul hdiag).sub (continuousOn_integral_lower ha hB')
+    (ha.mul hdiag).sub (continuousOn_integral_left ha hB')
   have h := (hφ.hasDerivWithinAt_integral (right_mem_Icc.2 (hs.1.trans hs.2)) hs).neg
   refine (h.congr_of_mem (fun σ hσ ↦ ?_) hs).congr_deriv (by ring)
-  rw [integral_volterra_lower_eq_primitive ha hB hB' hD hσ, intervalIntegral.integral_symm,
+  rw [integral_volterra_left_eq_primitive ha hB hB' hD hσ, intervalIntegral.integral_symm,
     Pi.neg_apply]
 
 /-- Integration against a kernel of class `Cᵐ` on the triangle takes `Cᵐ⁻¹` functions on
