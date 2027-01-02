@@ -21,8 +21,7 @@ regularity extends to Laurent polynomials by clearing denominator monomials. The
 ring need not be commutative and can have zero divisors. The result survives any coefficient
 homomorphism, including a quotient map; in particular, the difference of any two distinct Laurent
 monomials is regular (`LaurentPolynomial.isRegular_T_sub_T`), and so is `u ^ n - 1` for the generic
-unit `u` and `n ≠ 0` (`LaurentPolynomial.isRegular_genericUnit_pow_sub_one`). The unit `u` has
-infinite order over every nonzero semiring (`LaurentPolynomial.not_isOfFinOrder_genericUnit`).
+unit `u` and `n ≠ 0` (`LaurentPolynomial.isRegular_genericUnit_pow_sub_one`).
 -/
 
 public section
@@ -91,14 +90,5 @@ theorem isRegular_genericUnit_pow_sub_one [Ring R] {n : ℕ} (hn : n ≠ 0) :
     IsRegular ((genericUnit R : LaurentPolynomial R) ^ n - 1) := by
   rw [genericUnit_val, T_pow, mul_one, ← T_zero]
   exact isRegular_T_sub_T (Int.natCast_ne_zero.mpr hn)
-
-/-- Over a nonzero semiring, the generic unit `T` has infinite order. -/
-theorem not_isOfFinOrder_genericUnit [Semiring R] [Nontrivial R] :
-    ¬IsOfFinOrder (genericUnit R) := by
-  rw [isOfFinOrder_iff_pow_eq_one]
-  rintro ⟨n, hn, h⟩
-  rw [Units.ext_iff, Units.val_pow_eq_pow_val, genericUnit_val, T_pow, mul_one, Units.val_one,
-    ← T_zero] at h
-  exact hn.ne' (Int.natCast_eq_zero.mp (AddMonoidAlgebra.single_left_injective one_ne_zero h))
 
 end LaurentPolynomial

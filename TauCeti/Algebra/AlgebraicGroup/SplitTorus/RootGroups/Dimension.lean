@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.RootSystem.Basic
 
@@ -76,20 +76,19 @@ theorem finrank_dual_cotangentSpace :
   have hV := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind htop
   have h1 : V none = LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) :=
     D.adjointWeightSpace_one
+  have hT := T.coordinateMap.hom.dualCotangentMap_injective_of_surjective T.surjective
   have hfree : ∀ i, Module.Free R (V i) := by
     rintro (_ | i)
-    · rw [h1]
-      infer_instance
+    · exact h1 ▸ SplitTorus.free_range_dualCotangentMap hT
     · exact .of_equiv (D.rootSpaceEquiv i)
   have hfinite : ∀ i, Module.Finite R (V i) := by
     rintro (_ | i)
-    · rw [h1]
-      infer_instance
+    · exact h1 ▸ SplitTorus.finite_range_dualCotangentMap hT
     · exact .equiv (D.rootSpaceEquiv i)
   have h2 (i : ι) : Module.finrank R (V (some i)) = 1 :=
     (D.rootSpaceEquiv i).finrank_eq.symm.trans (Module.finrank_self R)
   rw [finrank_eq_sum_finrank_of_isInternal hV, Fintype.sum_option, h1,
-    T.finrank_range_dualCotangentMap_coordinateMap]
+    SplitTorus.finrank_range_dualCotangentMap hT, Nat.card_ulift, Nat.card_fin]
   simp [h2]
 
 end RootGroups

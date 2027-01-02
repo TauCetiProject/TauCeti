@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.FaithfullyFlat
 import TauCeti.Algebra.MonoidAlgebra.Finite
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
@@ -18,6 +19,10 @@ isogeny exactly when `p` is injective with finite cokernel, over a nonzero commu
 base ring. The sufficient direction also holds over the zero ring. Neither character
 group needs to be finitely generated, and there is no smoothness or characteristic
 restriction: this criterion includes inseparable isogenies.
+
+If a finite homomorphism `G' → G` restricts to a homomorphism `D(N) → D(M)` and `D(N)` is a closed
+subgroup of `G'`, then the map `M →* N` of characters has image of finite index
+(`TauCeti.DiagonalizableGroup.finiteIndex_range_of_finite`).
 
 The finiteness and faithful-flatness criteria for group-algebra maps supply the isogeny
 conditions. Cocommutativity of the target coordinate algebra makes its kernel central.
@@ -60,5 +65,21 @@ theorem isCentralIsogeny_mapDomainBialgHom_iff [Nontrivial R] :
       (MonoidAlgebra.mapDomainRingHom_finite_iff_finite_quotient R p).mp hp.finite⟩
   · rintro ⟨hp, hfinite⟩
     exact isCentralIsogeny_mapDomainBialgHom_of_injective_of_finite_quotient R p hp
+
+variable {R p} in
+/-- **Finite homomorphisms on closed diagonalizable subgroups.** Let a finite homomorphism `G' → G`
+restrict to the homomorphism `D(N) → D(M)` with the map `p` of characters, where `D(N)` is a closed
+subgroup of `G'`. Then the image of `p` has finite index. -/
+theorem finiteIndex_range_of_finite [Nontrivial R] {H H' : Type*} [CommRing H] [Bialgebra R H]
+    [CommRing H'] [Bialgebra R H'] {φ : H →ₐc[R] H'} {π : H →ₐc[R] MonoidAlgebra R M}
+    {π' : H' →ₐc[R] MonoidAlgebra R N} (hπ' : Function.Surjective π')
+    (h : π'.comp φ = (MonoidAlgebra.mapDomainBialgHom R p).comp π) (hfin : φ.toAlgHom.Finite) :
+    p.range.FiniteIndex := by
+  have h1 := (AlgHom.Finite.of_surjective π'.toAlgHom hπ').comp hfin
+  rw [← BialgHom.comp_toAlgHom, h, BialgHom.comp_toAlgHom] at h1
+  have h2 := AlgHom.Finite.of_comp_finite h1
+  rwa [AlgHom.Finite, AlgHom.toRingHom_eq_coe, MonoidAlgebra.mapDomainBialgHom_toRingHom,
+    MonoidAlgebra.mapDomainRingHom_finite_iff_finite_quotient,
+    ← Subgroup.finiteIndex_iff_finite_quotient] at h2
 
 end TauCeti.DiagonalizableGroup

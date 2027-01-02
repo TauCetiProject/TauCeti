@@ -9,13 +9,13 @@ public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.OneParameter
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Finite
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BigCell
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Dimension
 import TauCeti.Algebra.Group.TypeTags.Hom
-import TauCeti.Algebra.Polynomial.Laurent.Regular
+import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.LinearAlgebra.Dual.FiniteIndex
 import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.Reduced
@@ -304,7 +304,10 @@ theorem exists_rootPairingIsogeny [P.IsReduced] [P'.IsReduced] [Algebra.Smooth k
       f.exponent i = (p : ℤ) ^ n i ∧ c i ≠ 0 ∧
         (D'.rootHom (f.indexEquiv i)).hom.comp φ.hom = (iterateFrobeniusBialgHom k p (n i)).comp
           ((scaleBialgHom (c i)).comp (D.rootHom i).hom) := by
-  have hfin := finiteIndex_range_of_finite hφ hiso.finite
+  have hfin : u.range.toAddSubgroup.FiniteIndex := by
+    have h1 := DiagonalizableGroup.finiteIndex_range_of_finite T'.surjective hφ hiso.finite
+    rwa [MonoidHom.coe_toMultiplicative_range, AddSubgroup.finiteIndex_toSubgroup_iff,
+      ← LinearMap.range_toAddSubgroup] at h1
   have hp (n : ℕ) : 0 < (p : ℤ) ^ n := pow_pos (by exact_mod_cast expChar_pos k p) n
   have := D.finite_index
   have := D'.finite_index
