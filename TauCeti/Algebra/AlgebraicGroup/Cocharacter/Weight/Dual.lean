@@ -20,6 +20,9 @@ the vectors of every weight other than `-n` (`BialgHom.mem_cocharacterWeightSpac
 lies in the step `Fᵃ` of the dual exactly when it vanishes on the step `F^(1 - a)` of `V`
 (`BialgHom.weightFiltration_dual`).
 
+So weight `n` occurs in the dual exactly when weight `-n` occurs in `V`
+(`BialgHom.cocharacterWeightSpace_dual_eq_bot_iff`).
+
 ## References
 
 * P. Ziegler, *Graded and filtered fiber functors on Tannakian categories*,
@@ -69,6 +72,13 @@ theorem mem_cocharacterWeightSpace_dual_iff {n : ℤ} {φ : Module.Dual R V} :
       ∀ m ≠ -n, ∀ v ∈ l.cocharacterWeightSpace V m, φ v = 0 := by
   simp_rw [cocharacterWeightSpace_def, mem_weightSpace_dual_iff,
     Multiplicative.ofAdd.surjective.forall, ← ofAdd_neg, Multiplicative.ofAdd.injective.ne_iff]
+
+/-- **The weights of the dual are the negatives of the weights.** The space of functionals of weight
+`n` is zero if and only if the space of vectors of weight `-n` is zero. -/
+theorem cocharacterWeightSpace_dual_eq_bot_iff {n : ℤ} :
+    l.cocharacterWeightSpace (Module.Dual R V) n = ⊥ ↔ l.cocharacterWeightSpace V (-n) = ⊥ := by
+  rw [cocharacterWeightSpace_def, cocharacterWeightSpace_def, weightSpace_dual_eq_bot_iff,
+    ofAdd_neg]
 
 /-- **The filtration of the dual.** For a finite projective comodule `V` over a Hopf algebra, the
 step `Fᵃ` of the dual of `V` is the annihilator of the step `F^(1 - a)` of `V`. -/

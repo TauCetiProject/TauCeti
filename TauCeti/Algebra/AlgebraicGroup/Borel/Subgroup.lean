@@ -14,7 +14,8 @@ import TauCeti.Algebra.AlgebraicGroup.Solvable.Reduced
 # Borel subgroups inside closed subgroups
 
 A Borel subgroup of an affine group that is contained in a closed subgroup is also a
-Borel subgroup of that closed subgroup. More generally, a closed subgroup containing
+Borel subgroup of that closed subgroup. The same holds for smooth geometrically connected solvable
+closed subgroups (`IsBorelCandidate.map_of_le`). More generally, a closed subgroup containing
 every smooth connected solvable subgroup has exactly the same Borel subgroups as the
 ambient group. This allows maximality arguments to pass to smaller ambient groups.
 
@@ -77,6 +78,19 @@ theorem IsBorelOverAlgClosed.of_comapOfSurjective (f : H ⟶ K)
   exact hJ.2.le_of_le ((isBorelCandidate_comapOfSurjective_iff f hf I).mpr hI)
     (comapOfSurjective_mono _ hf hIJ)
 
+/-- A smooth geometrically connected solvable closed subgroup contained in the subgroup cut out by
+`I` is also a smooth geometrically connected solvable closed subgroup of that subgroup. Hopf ideal
+order reverses inclusion of the represented subgroups. -/
+theorem IsBorelCandidate.map_of_le {I J : HopfIdeal k H} (hJ : IsBorelCandidate k H J)
+    (hIJ : I ≤ J) :
+    IsBorelCandidate k (FiniteTypeCommHopfAlgCat.quotient H I)
+      (J.map (Bialgebra.Quotient.mkBialgHom I.toIdeal)) := by
+  apply (isBorelCandidate_comapOfSurjective_iff (FiniteTypeCommHopfAlgCat.mkQuotient H I)
+    (CommHopfAlgCat.mkQuotient_surjective _ _) _).mp
+  convert hJ using 1
+  -- The bialgebra map of `mkQuotient H I` is by definition `Bialgebra.Quotient.mkBialgHom`.
+  exact comapOfSurjective_map_mkBialgHom hIJ
+
 /-- A Borel subgroup contained in the subgroup cut out by `I` is Borel in that subgroup.
 Hopf ideal order reverses inclusion of the represented subgroups. -/
 theorem IsBorelOverAlgClosed.map_of_le {I J : HopfIdeal k H}
@@ -86,6 +100,7 @@ theorem IsBorelOverAlgClosed.map_of_le {I J : HopfIdeal k H}
   apply IsBorelOverAlgClosed.of_comapOfSurjective (FiniteTypeCommHopfAlgCat.mkQuotient H I)
     (CommHopfAlgCat.mkQuotient_surjective _ _)
   convert hJ using 1
+  -- The bialgebra map of `mkQuotient H I` is by definition `Bialgebra.Quotient.mkBialgHom`.
   exact comapOfSurjective_map_mkBialgHom hIJ
 
 /-- A Borel subgroup of `G` over an arbitrary field contained in the closed subgroup cut out by `S`

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 
 /-!
 # The unipotent radical of a commutative affine group
@@ -83,14 +84,9 @@ theorem unipotentRadicalDefiningIdeal_eq_ker_unipotentPartBialgHom
   apply le_antisymm
   · exact FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le G _
       (isUnipotentRadicalCandidate_ker_unipotentPartBialgHom k H hH)
-  · let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient G J) :=
-      ((smoothUnipotentCommHopfAlgProperty_iff k _).mp hJ.smoothUnipotent).1
-    let _ : IsReduced (CommHopfAlgCat.quotient G.obj J) := isReduced_of_smooth k _
-    apply ker_unipotentPartBialgHom_le_of_isUnipotentPoint k H J
-    intro g hg
-    obtain ⟨q, rfl⟩ := hg
-    exact (hJ.smoothUnipotent.isUnipotentPoint q).mapDomain
-      (CommHopfAlgCat.mkQuotient G.obj J).hom
+  · have := hJ.isReduced
+    exact ker_unipotentPartBialgHom_le_of_isUnipotentPoint k H J fun g hg ↦
+      hJ.smoothUnipotent.isUnipotentPoint_of_mem_quotientPointsSubgroup hg
 
 /-- The rational points of the unipotent radical of a connected commutative affine group are
 exactly the unipotent rational points of the ambient group. -/

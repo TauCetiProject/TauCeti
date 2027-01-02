@@ -7,21 +7,20 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.AffineChart
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Scheme
-import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Closed projective orbits of connected solvable groups
 
-A closed projective orbit of a reduced connected solvable affine group over an algebraically
-closed field consists of one point. This is the proper--affine step in the Borel fixed-point
-argument.
+A closed projective orbit of a reduced connected solvable affine group of finite type over an
+algebraically closed field consists of one point. This is the proper--affine step in the Borel
+fixed-point argument.
 
-Lie--Kolchin places the whole orbit in an affine chart. Its orbit scheme is therefore affine:
-the closed orbit immersion factors as a closed immersion into that chart. On the other hand it
-is proper, being closed in projective space, so its structural morphism is finite. The orbit
-scheme is connected as a continuous image of the connected group scheme. A finite scheme over
-an algebraically closed field has discrete underlying space, hence this connected orbit scheme
-has only one point.
+Lie--Kolchin places the whole orbit in an affine chart, so its orbit scheme is affine. On the
+other hand it is proper, being closed in projective space, so its structural morphism is finite. The
+orbit scheme is connected as a continuous image of the connected group scheme. A connected affine
+scheme which is proper over a field has at most one point.
 
 The conclusion applies to every scheme point of the group, not only to its rational points.
 
@@ -44,8 +43,8 @@ variable {k H M : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k 
   [Group.IsSolvable (WithConv (H →ₐ[k] k))]
   [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
-/-- The scheme of a closed projective orbit of a reduced connected solvable affine group is
-affine. -/
+/-- The scheme of a closed projective orbit of a reduced connected solvable affine group of finite
+type over an algebraically closed field is affine. -/
 theorem isAffine_projectiveOrbitScheme_of_isClosed_of_isSolvable
     (m : M) (hm : Module.IsUnimodular k m)
     (hclosed : IsClosed (Set.range (projectiveOrbitMap (H := H) m hm))) :
@@ -55,21 +54,8 @@ theorem isAffine_projectiveOrbitScheme_of_isClosed_of_isSolvable
     simpa only [i, range_projectiveOrbitι] using hclosed)
   obtain ⟨φ, hφ, horbit⟩ :=
     exists_isAffineOpen_range_projectiveOrbitMap_subset_of_isSolvable (H := H) m hm
-  let U : (Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M))).Opens :=
-    Proj.basicOpen (TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M))
-      (SymmetricAlgebra.ι k (Module.Dual k M) φ)
-  have hiU : Set.range i ⊆ Set.range U.ι := by
-    rw [Scheme.Opens.range_ι]
-    simpa only [i, U, range_projectiveOrbitι] using horbit
-  let j := IsOpenImmersion.lift U.ι i hiU
-  let _ : IsClosedImmersion j := by
-    dsimp only [j]
-    exact MorphismProperty.of_isPullback (P := @IsClosedImmersion)
-      (IsOpenImmersion.isPullback_lift_id i U.ι hiU).flip inferInstance
-  have hU : IsAffineOpen U := by
-    simpa only [U] using hφ
-  let _ : IsAffine U := hU
-  exact isAffine_of_isAffineHom j
+  exact IsAffineOpen.isAffine_of_range_subset hφ i
+    ((range_projectiveOrbitι (H := H) m hm).trans_subset horbit)
 
 /-- The structural morphism of a closed projective orbit of a reduced connected solvable affine
 group is finite. -/
@@ -83,29 +69,22 @@ theorem isFinite_projectiveOrbitToSpec_of_isClosed_of_isSolvable
     isProper_projectiveOrbitToSpec_of_isClosed M m hm hclosed
   exact IsFinite.iff_isProper_and_isAffineHom.mpr ⟨inferInstance, inferInstance⟩
 
-/-- The scheme of a closed projective orbit of a reduced connected solvable affine group has at
-most one point. -/
+/-- The scheme of a closed projective orbit of a reduced connected solvable affine group of finite
+type over an algebraically closed field has at most one point. -/
 theorem subsingleton_projectiveOrbitScheme_of_isClosed_of_isSolvable
     (m : M) (hm : Module.IsUnimodular k m)
     (hclosed : IsClosed (Set.range (projectiveOrbitMap (H := H) m hm))) :
     Subsingleton (projectiveOrbitScheme (H := H) m hm) := by
-  let _ : IsFinite (projectiveOrbitToSpec (H := H) m hm) :=
-    isFinite_projectiveOrbitToSpec_of_isClosed_of_isSolvable m hm hclosed
+  let _ : IsAffine (projectiveOrbitScheme (H := H) m hm) :=
+    isAffine_projectiveOrbitScheme_of_isClosed_of_isSolvable m hm hclosed
+  let _ : IsProper (projectiveOrbitToSpec (H := H) m hm) :=
+    isProper_projectiveOrbitToSpec_of_isClosed M m hm hclosed
   let _ : ConnectedSpace (Spec (.of H)) :=
     inferInstanceAs (ConnectedSpace (PrimeSpectrum H))
   let _ : ConnectedSpace (projectiveOrbitScheme (H := H) m hm) :=
     (toProjectiveOrbit (H := H) m hm).surjective.connectedSpace
       (toProjectiveOrbit (H := H) m hm).continuous
-  have hpreimage :
-      projectiveOrbitToSpec (H := H) m hm ⁻¹' {IsLocalRing.closedPoint k} = Set.univ := by
-    ext y
-    simp only [Set.mem_preimage, Set.mem_univ, iff_true]
-    exact Subsingleton.elim _ _
-  let _ : Finite (projectiveOrbitScheme (H := H) m hm) :=
-    Finite.of_finite_univ (hpreimage ▸
-      (projectiveOrbitToSpec (H := H) m hm).finite_preimage_singleton
-        (IsLocalRing.closedPoint k))
-  exact subsingleton_of_preconnected_totallyDisconnected
+  exact (projectiveOrbitToSpec (H := H) m hm).subsingleton_of_isAffine_of_universallyClosed
 
 /-- If a projective orbit of a reduced connected solvable affine group is closed, then every
 scheme point of the group has the same image as the identity point. -/

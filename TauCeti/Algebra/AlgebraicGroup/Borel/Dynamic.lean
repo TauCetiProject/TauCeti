@@ -121,8 +121,7 @@ theorem IsBorelCandidate.exists_isBorelOverAlgClosed_le_unipotentDefiningHopfIde
       (J.map (Bialgebra.Quotient.mkBialgHom P.toIdeal)).comapOfSurjective
         (FiniteTypeCommHopfAlgCat.toBialgHom q) hq = J := comapOfSurjective_map_mkBialgHom hJ
   -- Choose a maximal smooth connected solvable subgroup of `P(λ)` containing the given one.
-  obtain ⟨J, hJI, hJ⟩ := exists_minimal_isBorelCandidate_le _
-    ((isBorelCandidate_comapOfSurjective_iff q hq _).mp ((hcomap hl).symm ▸ hI))
+  obtain ⟨J, hJI, hJ⟩ := exists_minimal_isBorelCandidate_le _ (hI.map_of_le hl)
   -- It contains the normal subgroup `U(λ)` of `P(λ)`.
   have hJU := (BialgHom.isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal_map_parabolic l
     |>.isSolvableRadicalCandidate).le_of_minimal_isBorelCandidate hJ

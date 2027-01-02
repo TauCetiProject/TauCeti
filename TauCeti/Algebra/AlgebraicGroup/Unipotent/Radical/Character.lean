@@ -51,11 +51,9 @@ theorem isUnipotentPoint_of_mem_quotientPointsSubgroup_unipotentRadical
     {g : WithConv (G →ₐ[k] k)}
     (hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup G.obj (unipotentRadicalDefiningIdeal G)
       (CommAlgCat.of k k)) :
-    HopfAlgebra.IsUnipotentPoint g := by
-  obtain ⟨q, rfl⟩ := hg
-  exact ((isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G).smoothUnipotent
-    |>.isUnipotentPoint q).mapDomain
-    (CommHopfAlgCat.mkQuotient G.obj (unipotentRadicalDefiningIdeal G)).hom
+    HopfAlgebra.IsUnipotentPoint g :=
+  (isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal G).smoothUnipotent
+    |>.isUnipotentPoint_of_mem_quotientPointsSubgroup hg
 
 /-- The characters of `G` are trivial on its unipotent radical, scheme-theoretically. -/
 theorem characterKernelIdeal_le_unipotentRadicalDefiningIdeal :
