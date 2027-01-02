@@ -50,6 +50,8 @@ The monoidal, braided and rigid structures of the conjugate are in
   objects between `C` and its conjugate.
 * `TauCeti.CategoryTheory.Conjugate.homEquiv`: the identity on morphisms, an equivalence that is
   additive and `γ`-semilinear.
+* `TauCeti.CategoryTheory.Conjugate.homAddEquiv`: the same map, as an additive equivalence when
+  `C` is preadditive.
 * `TauCeti.CategoryTheory.Conjugate.equivalence`: the identity equivalence `C ≌ Conjugate γ C`.
 * `TauCeti.CategoryTheory.Conjugate.reflEquivalence`,
   `TauCeti.CategoryTheory.Conjugate.transEquivalence`: the linear equivalences
@@ -139,8 +141,18 @@ theorem equivalence_unitIso_hom_app (X : C) :
   (rfl)
 
 @[simp]
+theorem equivalence_unitIso_inv_app (X : C) :
+    (equivalence γ C).unitIso.inv.app X = 𝟙 X :=
+  (rfl)
+
+@[simp]
 theorem equivalence_counitIso_hom_app (X : C) :
     (equivalence γ C).counitIso.hom.app (of γ C X) = 𝟙 (of γ C X) :=
+  (rfl)
+
+@[simp]
+theorem equivalence_counitIso_inv_app (X : C) :
+    (equivalence γ C).counitIso.inv.app (of γ C X) = 𝟙 (of γ C X) :=
   (rfl)
 
 variable {C}
@@ -196,6 +208,55 @@ theorem homEquiv_add {X Y : C} (f g : X ⟶ Y) :
 theorem homEquiv_symm_add {X Y : C} (f g : of γ C X ⟶ of γ C Y) :
     (homEquiv γ C X Y).symm (f + g) = (homEquiv γ C X Y).symm f + (homEquiv γ C X Y).symm g :=
   (rfl)
+
+variable (C) in
+/-- The identity on morphisms to the conjugate, as an additive equivalence. -/
+def homAddEquiv (X Y : C) : (X ⟶ Y) ≃+ (of γ C X ⟶ of γ C Y) :=
+  { homEquiv γ C X Y with map_add' := homEquiv_add γ }
+
+@[simp]
+theorem coe_homAddEquiv (X Y : C) : ⇑(homAddEquiv γ C X Y) = homEquiv γ C X Y := (rfl)
+
+@[simp]
+theorem coe_homAddEquiv_symm (X Y : C) :
+    ⇑(homAddEquiv γ C X Y).symm = (homEquiv γ C X Y).symm :=
+  (rfl)
+
+@[simp]
+theorem homEquiv_zero (X Y : C) : homEquiv γ C X Y 0 = 0 := map_zero (homAddEquiv γ C X Y)
+
+@[simp]
+theorem homEquiv_symm_zero (X Y : C) : (homEquiv γ C X Y).symm 0 = 0 :=
+  map_zero (homAddEquiv γ C X Y).symm
+
+@[simp]
+theorem homEquiv_neg {X Y : C} (f : X ⟶ Y) : homEquiv γ C X Y (-f) = -homEquiv γ C X Y f :=
+  map_neg (homAddEquiv γ C X Y) f
+
+@[simp]
+theorem homEquiv_symm_neg {X Y : C} (f : of γ C X ⟶ of γ C Y) :
+    (homEquiv γ C X Y).symm (-f) = -(homEquiv γ C X Y).symm f :=
+  map_neg (homAddEquiv γ C X Y).symm f
+
+@[simp]
+theorem homEquiv_sub {X Y : C} (f g : X ⟶ Y) :
+    homEquiv γ C X Y (f - g) = homEquiv γ C X Y f - homEquiv γ C X Y g :=
+  map_sub (homAddEquiv γ C X Y) f g
+
+@[simp]
+theorem homEquiv_symm_sub {X Y : C} (f g : of γ C X ⟶ of γ C Y) :
+    (homEquiv γ C X Y).symm (f - g) = (homEquiv γ C X Y).symm f - (homEquiv γ C X Y).symm g :=
+  map_sub (homAddEquiv γ C X Y).symm f g
+
+@[simp]
+theorem homEquiv_sum {ι : Type*} (s : Finset ι) {X Y : C} (f : ι → (X ⟶ Y)) :
+    homEquiv γ C X Y (∑ i ∈ s, f i) = ∑ i ∈ s, homEquiv γ C X Y (f i) :=
+  map_sum (homAddEquiv γ C X Y) f s
+
+@[simp]
+theorem homEquiv_symm_sum {ι : Type*} (s : Finset ι) {X Y : C} (f : ι → (of γ C X ⟶ of γ C Y)) :
+    (homEquiv γ C X Y).symm (∑ i ∈ s, f i) = ∑ i ∈ s, (homEquiv γ C X Y).symm (f i) :=
+  map_sum (homAddEquiv γ C X Y).symm f s
 
 instance : (equivalence γ C).functor.Additive where
   map_add := (rfl)
@@ -293,6 +354,68 @@ theorem transEquivalence_inverse_map {X Y : C} (f : X ⟶ Y) :
     (transEquivalence γ δ C).inverse.map (homEquiv (γ.trans δ) C X Y f) =
       homEquiv δ (Conjugate γ C) (of γ C X) (of γ C Y) (homEquiv γ C X Y f) :=
   (rfl)
+
+@[simp]
+theorem reflEquivalence_unitIso_hom_app (X : C) :
+    (reflEquivalence C).unitIso.hom.app (of (RingEquiv.refl k) C X) =
+      𝟙 (of (RingEquiv.refl k) C X) :=
+  (rfl)
+
+@[simp]
+theorem reflEquivalence_unitIso_inv_app (X : C) :
+    (reflEquivalence C).unitIso.inv.app (of (RingEquiv.refl k) C X) =
+      𝟙 (of (RingEquiv.refl k) C X) :=
+  (rfl)
+
+@[simp]
+theorem reflEquivalence_counitIso_hom_app (X : C) :
+    (reflEquivalence (k := k) C).counitIso.hom.app X = 𝟙 X :=
+  (rfl)
+
+@[simp]
+theorem reflEquivalence_counitIso_inv_app (X : C) :
+    (reflEquivalence (k := k) C).counitIso.inv.app X = 𝟙 X :=
+  (rfl)
+
+@[simp]
+theorem transEquivalence_unitIso_hom_app (X : C) :
+    (transEquivalence γ δ C).unitIso.hom.app (of δ (Conjugate γ C) (of γ C X)) =
+      𝟙 (of δ (Conjugate γ C) (of γ C X)) :=
+  (rfl)
+
+@[simp]
+theorem transEquivalence_unitIso_inv_app (X : C) :
+    (transEquivalence γ δ C).unitIso.inv.app (of δ (Conjugate γ C) (of γ C X)) =
+      𝟙 (of δ (Conjugate γ C) (of γ C X)) :=
+  (rfl)
+
+@[simp]
+theorem transEquivalence_counitIso_hom_app (X : C) :
+    (transEquivalence γ δ C).counitIso.hom.app (of (γ.trans δ) C X) = 𝟙 (of (γ.trans δ) C X) :=
+  (rfl)
+
+@[simp]
+theorem transEquivalence_counitIso_inv_app (X : C) :
+    (transEquivalence γ δ C).counitIso.inv.app (of (γ.trans δ) C X) = 𝟙 (of (γ.trans δ) C X) :=
+  (rfl)
+
+section Additive
+
+variable [Preadditive C]
+
+instance : (reflEquivalence (k := k) C).functor.Additive where
+  map_add := (rfl)
+
+instance : (reflEquivalence (k := k) C).inverse.Additive where
+  map_add := (rfl)
+
+instance : (transEquivalence γ δ C).functor.Additive where
+  map_add := (rfl)
+
+instance : (transEquivalence γ δ C).inverse.Additive where
+  map_add := (rfl)
+
+end Additive
 
 variable [Preadditive C] [Linear k C]
 
@@ -425,6 +548,18 @@ theorem conjugate_unitIso (e : C ≌ D) (γ : k ≃+* k) :
 theorem conjugate_counitIso (e : C ≌ D) (γ : k ≃+* k) :
     (e.conjugate γ).counitIso = (Functor.conjugateFunctor D D γ).mapIso e.counitIso :=
   (rfl)
+
+section Additive
+
+variable [Preadditive C] [Preadditive D]
+
+instance (e : C ≌ D) [e.functor.Additive] (γ : k ≃+* k) : (e.conjugate γ).functor.Additive :=
+  inferInstanceAs (e.functor.conjugate γ).Additive
+
+instance (e : C ≌ D) [e.inverse.Additive] (γ : k ≃+* k) : (e.conjugate γ).inverse.Additive :=
+  inferInstanceAs (e.inverse.conjugate γ).Additive
+
+end Additive
 
 section Linear
 
