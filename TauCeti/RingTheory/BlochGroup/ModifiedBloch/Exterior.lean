@@ -164,19 +164,6 @@ theorem projExteriorBoundary_projFiveTerm_one (x : F) :
   simp [projFiveTerm_def, hx, projExteriorBoundary_of_coe,
     preBlochInvSymbol_eq_preBlochSymbol_add_preBlochSymbol_inv]
 
-/-- Every element of the pre-Bloch group is represented in the extended pre-Bloch group by an
-element of `ℤ[ℙ¹(F)]` with the same boundary in the antisymmetric tensor cokernel. -/
-private theorem exists_mk_eq_ofPreBloch (z : preBloch F) :
-    ∃ α, extendedPreBloch.mk F α = ofPreBloch F z ∧
-      projAntisymBoundary F α = preBloch.boundary F z := by
-  let S : AddSubgroup (preBloch F) :=
-    (((extendedPreBloch.mk F).prod (projAntisymBoundary F)).range).comap
-      ((ofPreBloch F).prod (preBloch.boundary F))
-  have hS : S = ⊤ := eq_top_of_forall_preBlochSymbol_mem fun x hx =>
-    ⟨of (x : OnePoint F), by simp [(mem_exceptionalUnits_iff_ne.1 hx).1]⟩
-  obtain ⟨α, hα⟩ := (AddSubgroup.eq_top_iff' S).1 hS z
-  exact ⟨α, congrArg Prod.fst hα, congrArg Prod.snd hα⟩
-
 /-- If `F` has at least three elements, every element of `ℤ[ℙ¹(F)]` represents an element of the
 pre-Bloch group with the same boundary in the antisymmetric tensor cokernel: send `[x]` to `[x]` for
 `x ≠ 0`, `[0]` to the universal torsion class `c` and `[∞]` to `-c`. -/
@@ -245,10 +232,10 @@ theorem map_mem_projExteriorBlochGroup (f : F →+* K) {w : extendedPreBloch F}
 projective exterior Bloch group. -/
 theorem ofPreBloch_mem_projExteriorBlochGroup {z : preBloch F} (hz : z ∈ exteriorBlochGroup F) :
     ofPreBloch F z ∈ projExteriorBlochGroup F := by
-  obtain ⟨α, hα, hα'⟩ := exists_mk_eq_ofPreBloch z
-  rw [← hα]
+  obtain ⟨z, rfl⟩ := preBloch.mk_surjective z
+  rw [extendedPreBloch.ofPreBloch_mk]
   exact mk_mem_projExteriorBlochGroup (by
-    rw [projExteriorBoundary_apply, hα', mem_exteriorBlochGroup.1 hz])
+    rw [projExteriorBoundary_apply, projAntisymBoundary_map_units, mem_exteriorBlochGroup.1 hz])
 
 /-- If `F` has at least three elements, the projective exterior Bloch group is the image of the
 exterior Bloch group. Over `𝔽₂` the latter is zero, but the former is not. -/
