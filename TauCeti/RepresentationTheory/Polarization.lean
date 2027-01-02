@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.MonoidAlgebra.Conjugation
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.RepresentationTheory.InvariantForm.Twisted
 
 /-!
 # Polarizations of representations of an index-two pair
@@ -198,6 +199,15 @@ theorem isIntertwiningMap_flip_conjNormal_charTwist_dual_iff :
       MulEquiv.coe_toMonoidHom, LinearMap.BilinForm.flip_apply]
     rw [h, inv_inv, InvMemClass.coe_inv, map_inv, Units.mul_inv_cancel_left]
 
+/-- A bilinear form satisfying the polarization identity is an invariant pairing of `ψ⁻¹ ⊗ ρ` with
+`ρ`, up to the automorphism `g ↦ c g c⁻¹` of `G`. -/
+private theorem apply_charTwist_inv_apply_conjNormal
+    (h : ∀ (g : G) (v w : V), Φ (ρ g v) w = (ψ g : A) * Φ v (ρ (MulAut.conjNormal c g⁻¹) w))
+    (g : G) (v w : V) :
+    Φ (charTwist (ψ.comp G.subtype)⁻¹ ρ g v) (ρ (MulAut.conjNormal c g) w) = Φ v w := by
+  rw [charTwist_apply_apply, map_smul, LinearMap.smul_apply, h, map_inv, inv_self_apply]
+  simp
+
 /-- **Polarizations as intertwining maps.** A bilinear form is a `ψ`-polarization of `ρ` exactly
 when it is nondegenerate and its right map `w ↦ Φ(-, w)` intertwines `ρᶜ` with the twist
 `ψ ⊗ ρ^∨` of the dual representation. -/
@@ -286,17 +296,10 @@ theorem exists_intertwiningMap_forall_apply_eq (h : IsPolarization ρ c ψ Φ)
     ∃ f : IntertwiningMap ρ ρ, ∀ v w, Φ' v w = Φ v (f w) := by
   have hinj : Function.Injective Φ.flip :=
     LinearMap.ker_eq_bot.mp (LinearMap.separatingRight_iff_flip_ker_eq_bot.mp h.nondegenerate.2)
-  obtain ⟨f, hf⟩ : ∃ f : V →ₗ[A] V, ∀ w, Φ.flip (f w) = Φ'.flip w :=
-    let e := LinearEquiv.ofBijective Φ.flip ⟨hinj, hΦ⟩
-    ⟨e.symm.toLinearMap ∘ₗ Φ'.flip, fun _ ↦ e.apply_symm_apply _⟩
-  have hcomm : ∀ g : G, f ∘ₗ ρ g = ρ g ∘ₗ f := fun g ↦ by
-    obtain ⟨g, rfl⟩ := (MulAut.conjNormal c).surjective g
-    refine LinearMap.ext fun w ↦ hinj ?_
-    have h₁ := h'.isIntertwining g w
-    have h₂ := h.isIntertwiningMap.isIntertwining g (f w)
-    simp only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom] at h₁ h₂
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, h₂, hf, hf, h₁]
-  exact ⟨⟨f, hcomm⟩, fun v w ↦ (LinearMap.congr_fun (hf w) v).symm⟩
+  exact exists_intertwiningMap_of_bijective_flip ⟨hinj, hΦ⟩
+    (apply_charTwist_inv_apply_conjNormal h.apply_left)
+    (apply_charTwist_inv_apply_conjNormal
+      (isIntertwiningMap_flip_conjNormal_charTwist_dual_iff.1 h'))
 
 /-- **Uniqueness of polarizations up to a scalar.** Suppose every endomorphism of `V` commuting
 with `ρ` is a scalar, and `Φ` is a `ψ`-polarization of `ρ` whose right map `V → V^∨` is
