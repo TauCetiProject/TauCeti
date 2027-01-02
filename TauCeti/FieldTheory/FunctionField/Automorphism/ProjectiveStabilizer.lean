@@ -36,8 +36,8 @@ automorphisms act on `L(nW)` through the pluricanonical representation `f ↦ c(
 representation (`TauCeti.comap_symmetricAlgebraMap_relationIdeal_pluricanonical_eq_iff`), over
 every exact constant field. So the projective transformations of `Proj (Sym L(nW))` that
 preserve the closure of the image of the curve are exactly those induced by automorphisms of `F`.
-Over algebraically closed constants the action of `Aut(F / k)` on lines of `L(nW)` is also
-faithful (`TauCeti.pluricanonicalProjectiveHom_injective`). Since the dual action on
+The action of `Aut(F / k)` on lines of `L(nW)` is also faithful
+(`TauCeti.pluricanonicalProjectiveHom_injective`). Since the dual action on
 `Proj (Sym L(nW))` has the same scalar kernel, the two results together identify `Aut(F / k)` with
 the group of projective transformations of `Proj (Sym L(nW))` preserving the closure of the
 pluricanonical model.
