@@ -23,12 +23,19 @@ cohomology classes this is Mathlib's map `groupCohomology.map (MonoidHom.id G) �
 the morphism of representations `φ = MulDistribMulActionHom.toRepHom f`
 (`TauCeti.FactorSet.cohomologyClass_map`).
 
+More generally, a homomorphism `q : G' →* G` and a homomorphism `f : M →* N` that is equivariant
+along `q` transport `α` to the factor set `TauCeti.FactorSet.mapAlong` of `G'` with values in `N`.
+Its class is the image of the class of `α` under `groupCohomology.map q`
+(`TauCeti.FactorSet.cohomologyClass_mapAlong`).
+
 ## Main results
 
 * `TauCeti.GroupExtension.exists_hom_iff_map_cohomologyClass_eq`: a prescribed kernel map
   extends over the identity on the quotient precisely when it takes one class to the other.
 * `TauCeti.FactorSet.cohomologyClass_map`: **the class of the pushforward is the image of the class
   under `groupCohomology.map (MonoidHom.id G) f.toRepHom 2`.**
+* `TauCeti.FactorSet.cohomologyClass_mapAlong`: the class of `α.mapAlong q f hf` is the image of the
+  class of `α` under the map `H²(G, M) → H²(G', N)` given by `q` and `f`.
 * `groupCohomology.map_toRepHom_two_eq_card_nsmul`: the norm of a finite normal subgroup
   `N` multiplies `H²(G, M)` by the order of `N`.
 * `TauCeti.GroupExtension.map_cohomologyClass_factorSet_eq_map`: a homomorphism of extensions over
@@ -65,6 +72,25 @@ theorem cohomologyClass_map (α : FactorSet G M) :
   -- Both sides are now `Additive.ofMul (f (α _))`; they differ only in the type of the equation,
   -- the carrier of `Rep.ofMulDistribMulAction G N`, which is `Additive N` by definition.
   rfl
+
+/-- **The class of the transport of a factor set** is the image of its class under the map
+`H²(G, M) → H²(G', N)` given by `q` and `f`. -/
+theorem cohomologyClass_mapAlong {G G' M N : Type} [Group G] [Group G'] [CommGroup M] [CommGroup N]
+    [MulDistribMulAction G M] [MulDistribMulAction G' N] (α : FactorSet G M)
+    (q : G' →* G) (f : M →* N) (hf : ∀ g m, f (q g • m) = g • f m) :
+    (α.mapAlong q f hf).cohomologyClass =
+      groupCohomology.map q (Rep.mapOfMulDistribMulAction q f hf) 2 α.cohomologyClass := by
+  let : MulDistribMulAction G' M := MulDistribMulAction.compHom M q
+  let f' : M →*[G'] N := { f with map_smul' := hf }
+  have h : α.mapAlong q f hf = (α.comap q fun _ _ ↦ rfl).map f' :=
+    FactorSet.ext fun p ↦ by
+      rw [mapAlong_apply, map_apply, comap_apply]
+      rfl
+  rw [h, cohomologyClass_map, cohomologyClass_comap, ← ModuleCat.comp_apply,
+    ← groupCohomology.map_comp]
+  exact (DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr (by simp)
+    (congrArg (·.hom.toLinearMap)
+      (Rep.mapOfMulDistribMulAction_eq_comp q (fun _ _ ↦ rfl) f')) 2)) _).symm
 
 end FactorSet
 
