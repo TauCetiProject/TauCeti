@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.IdealAction
-public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.RankOne
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Norming
 
@@ -50,9 +49,9 @@ theorem trace_comp_conjStarAlgAut_eq (T A : B) (x : G) :
 private theorem continuous_trace_comp_conjStarAlgAut (T : S) (A : B) :
     Continuous fun x ↦ (T.toContinuousLinearMap ∘L D.conjStarAlgAut x A).trace := by
   simpa only [D.trace_comp_conjStarAlgAut_eq, Function.comp_def, traceClassTraceCLM_apply,
-    toContinuousLinearMap_compRight, toContinuousLinearMap_traceAction] using
+    toContinuousLinearMap_compRight, toContinuousLinearMap_traceClassAction] using
     (traceClassTraceCLM ℂ H).continuous.comp
-      (((traceClass ℂ).compRight A).continuous.comp (D.continuous_traceAction_inv T))
+      (((traceClass ℂ).compRight A).continuous.comp (D.continuous_traceClassAction_inv T))
 
 private theorem norm_trace_comp_conjStarAlgAut_le (T : S) (A : B) (x : G) :
     ‖(T.toContinuousLinearMap ∘L D.conjStarAlgAut x A).trace‖ ≤ ‖T‖ * ‖A‖ := by
@@ -103,14 +102,15 @@ theorem norm_correlation_le (T : S) (A : B) :
 theorem correlation_inv (T : S) (A : B) (x : G) :
     D.correlation T A x⁻¹ = (A ∘L D.conjStarAlgAut x T.toContinuousLinearMap).trace := by
   rw [correlation_apply, D.trace_comp_conjStarAlgAut_eq, inv_inv,
-    ← toContinuousLinearMap_traceAction, trace_comp_comm A (D.traceAction x T).mem_finiteSubmodule]
+    ← toContinuousLinearMap_traceClassAction,
+    trace_comp_comm A (D.traceClassAction x T).mem_finiteSubmodule]
 
 /-- Translating the first argument left translates the correlation. -/
-theorem correlation_traceAction (T : S) (A : B) (x y : G) :
-    D.correlation (D.traceAction y T) A x = D.correlation T A (y⁻¹ * x) := by
+theorem correlation_traceClassAction (T : S) (A : B) (x y : G) :
+    D.correlation (D.traceClassAction y T) A x = D.correlation T A (y⁻¹ * x) := by
   rw [correlation_apply, correlation_apply, conjStarAlgAut_mul_apply,
     D.trace_comp_conjStarAlgAut_eq T.toContinuousLinearMap, inv_inv,
-    toContinuousLinearMap_traceAction]
+    toContinuousLinearMap_traceClassAction]
 
 /-- Translating the second argument right translates the correlation. -/
 theorem correlation_conjStarAlgAut (T : S) (A : B) (x y : G) :
@@ -118,7 +118,7 @@ theorem correlation_conjStarAlgAut (T : S) (A : B) (x y : G) :
   rw [correlation_apply, correlation_apply, conjStarAlgAut_mul_apply]
 
 /-- Taking both adjoints conjugates the correlation. -/
-theorem correlation_adjoint (T : S) (A : B) (x : G) :
+theorem trace_adjoint_comp_conjStarAlgAut_adjoint (T : S) (A : B) (x : G) :
     (adjoint T.toContinuousLinearMap ∘L D.conjStarAlgAut x (adjoint A)).trace =
       conj (D.correlation T A x) := by
   rw [correlation_apply, ← trace_comp_comm _ T.mem_finiteSubmodule,

@@ -138,20 +138,13 @@ variable (𝕜 E F : Type*) [RCLike 𝕜]
 /-- The identity on operators, from the trace class with nuclear norm to Schatten class one. -/
 noncomputable def traceClassEquivSchattenClass :
     ((traceClass 𝕜).operatorGauge E F).Carrier ≃ₗᵢ[𝕜] SchattenClass 𝕜 1 E F where
-  toFun T := ⟨T.toContinuousLinearMap, by
-    simpa only [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply,
-      schattenGauge_one, operatorGauge_apply, gauge_traceClass] using T.gauge_lt_top⟩
-  invFun T := ⟨T.toContinuousLinearMap, by
-    simpa only [OperatorGauge.mem_finiteSubmodule, operatorGauge_apply, gauge_traceClass,
-      schattenOperatorGauge_apply, schattenGauge_one] using T.gauge_lt_top⟩
+  toFun T := ⟨T.toContinuousLinearMap, by simpa using T.gauge_lt_top⟩
+  invFun T := ⟨T.toContinuousLinearMap, by simpa using T.gauge_lt_top⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  norm_map' T := by
-    rw [OperatorGauge.Carrier.norm_def, OperatorGauge.Carrier.norm_def,
-      schattenOperatorGauge_apply, schattenGauge_one, operatorGauge_apply, gauge_traceClass]
-    rfl
+  norm_map' T := by simp [OperatorGauge.Carrier.norm_def]
 
 @[simp]
 theorem toContinuousLinearMap_traceClassEquivSchattenClass

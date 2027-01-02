@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Unitary
-public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Density
+public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.RankOne
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Density
 import TauCeti.Topology.MetricSpace.Isometry.Group
 
 /-!
@@ -84,7 +85,6 @@ theorem toContinuousLinearMap_schattenAction (x : G) (T : SchattenClass ℂ p H 
   simp only [schattenAction, MonoidHom.coe_mk, OneHom.coe_mk,
     LinearIsometryEquiv.coe_ofSurjective, toContinuousLinearMap_schattenEmbedding]
 
-@[simp]
 theorem symm_schattenAction (x : G) :
     (D.schattenAction p x).symm = D.schattenAction p x⁻¹ := by
   rw [map_inv, LinearIsometryEquiv.inv_def]
@@ -105,7 +105,7 @@ theorem schattenAction_inclusion {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 �
   simp
 
 /-- Conjugation on the trace-class carrier with its nuclear norm. -/
-def traceAction : G →* (S ≃ₗᵢ[ℂ] S) where
+def traceClassAction : G →* (S ≃ₗᵢ[ℂ] S) where
   toFun x :=
     let e := traceClassEquivSchattenClass ℂ H H
     (e.trans (D.schattenAction 1 x)).trans e.symm
@@ -117,26 +117,32 @@ def traceAction : G →* (S ≃ₗᵢ[ℂ] S) where
     simp
 
 @[simp↓]
-theorem toContinuousLinearMap_traceAction (x : G) (T : S) :
-    (D.traceAction x T).toContinuousLinearMap = D.conjStarAlgAut x T.toContinuousLinearMap := by
-  simp [traceAction]
+theorem toContinuousLinearMap_traceClassAction (x : G) (T : S) :
+    (D.traceClassAction x T).toContinuousLinearMap =
+      D.conjStarAlgAut x T.toContinuousLinearMap := by
+  simp [traceClassAction]
 
-@[simp]
-theorem symm_traceAction (x : G) : (D.traceAction x).symm = D.traceAction x⁻¹ := by
+theorem symm_traceClassAction (x : G) : (D.traceClassAction x).symm = D.traceClassAction x⁻¹ := by
   rw [map_inv, LinearIsometryEquiv.inv_def]
 
 @[simp]
-theorem toContinuousLinearMap_traceAction_symm (x : G) (T : S) :
-    ((D.traceAction x).symm T).toContinuousLinearMap =
+theorem toContinuousLinearMap_traceClassAction_symm (x : G) (T : S) :
+    ((D.traceClassAction x).symm T).toContinuousLinearMap =
       (D.conjStarAlgAut x).symm T.toContinuousLinearMap := by
-  rw [symm_traceAction, toContinuousLinearMap_traceAction, symm_conjStarAlgAut]
+  rw [symm_traceClassAction, toContinuousLinearMap_traceClassAction, symm_conjStarAlgAut]
 
 /-- The identification with Schatten class one intertwines the two actions. -/
 @[simp↓]
-theorem traceClassEquivSchattenClass_traceAction (x : G) (T : S) :
-    traceClassEquivSchattenClass ℂ H H (D.traceAction x T) =
+theorem traceClassEquivSchattenClass_traceClassAction (x : G) (T : S) :
+    traceClassEquivSchattenClass ℂ H H (D.traceClassAction x T) =
       D.schattenAction 1 x (traceClassEquivSchattenClass ℂ H H T) := by
-  simp [traceAction]
+  simp [traceClassAction]
+
+/-- The trace-class action moves both vectors of a rank-one operator. -/
+@[simp↓]
+theorem traceClassAction_traceClassRankOne (x : G) (u v : H) :
+    D.traceClassAction x (traceClassRankOne ℂ u v) = traceClassRankOne ℂ (D x u) (D x v) :=
+  OperatorGauge.Carrier.ext (by simp)
 
 /-- Conjugation by a projective lift preserves the trace. Outside the trace class,
 both sides are zero. -/
@@ -150,15 +156,12 @@ theorem trace_conjStarAlgAut (x : G) (A : B) : (D.conjStarAlgAut x A).trace = A.
     ext v
     simp
   · have h : D.conjStarAlgAut x A ∉ ((traceClass ℂ).operatorGauge H H).finiteSubmodule := by
-      intro h'
-      apply hA
-      have hmem := (D.traceAction x⁻¹ ⟨_, h'⟩).mem_finiteSubmodule
-      rwa [toContinuousLinearMap_traceAction, ← symm_conjStarAlgAut,
-        StarAlgEquiv.symm_apply_apply] at hmem
+      simpa only [OperatorGauge.mem_finiteSubmodule, operatorGauge_apply, conjStarAlgAut_def,
+        ← Unitary.conjStarAlgEquiv_unitaryLinearIsometryEquiv, gauge_conjStarAlgEquiv] using hA
     rw [ContinuousLinearMap.trace_of_notMem h, ContinuousLinearMap.trace_of_notMem hA]
 
-/-- Strong convergence of the relative unitaries to the identity gives norm continuity
-of each orbit, including in the operator norm for compact operators. -/
+/-- Each orbit `x ↦ αₓ(T)` is continuous in the Schatten norm. For `p = ∞` this is operator-norm
+continuity for compact `T`. -/
 @[fun_prop]
 theorem continuous_schattenAction (T : SchattenClass ℂ p H H) :
     Continuous fun x ↦ D.schattenAction p x T := by
@@ -200,23 +203,24 @@ theorem continuous_schattenAction_uncurry :
 
 /-- Each orbit is continuous in trace norm. -/
 @[fun_prop]
-theorem continuous_traceAction (T : S) : Continuous fun x ↦ D.traceAction x T := by
-  simpa [traceAction, Function.comp_def] using
+theorem continuous_traceClassAction (T : S) : Continuous fun x ↦ D.traceClassAction x T := by
+  simpa [traceClassAction, Function.comp_def] using
     (traceClassEquivSchattenClass ℂ H H).symm.continuous.comp
       (D.continuous_schattenAction 1 (traceClassEquivSchattenClass ℂ H H T))
 
-/-- Continuity of the inverse trace-class orbit only requires continuity of the lift. -/
+/-- Inverse orbits are continuous in trace norm, without assuming that inversion on `G` is
+continuous. -/
 @[fun_prop]
-theorem continuous_traceAction_inv (T : S) : Continuous fun x ↦ D.traceAction x⁻¹ T := by
-  simpa [traceAction, Function.comp_def] using
+theorem continuous_traceClassAction_inv (T : S) : Continuous fun x ↦ D.traceClassAction x⁻¹ T := by
+  simpa [traceClassAction, Function.comp_def] using
     (traceClassEquivSchattenClass ℂ H H).symm.continuous.comp
       (D.continuous_schattenAction_inv 1 (traceClassEquivSchattenClass ℂ H H T))
 
-/-- Joint continuity in trace norm. -/
+/-- The trace-class action is jointly continuous in the group element and the operator. -/
 @[fun_prop]
-theorem continuous_traceAction_uncurry :
-    Continuous (fun z : G × S ↦ D.traceAction z.1 z.2) :=
+theorem continuous_traceClassAction_uncurry :
+    Continuous (fun z : G × S ↦ D.traceClassAction z.1 z.2) :=
   continuous_prod_of_continuous_lipschitzWith' _ 1
-    (fun x ↦ (D.traceAction x).isometry.lipschitzWith) D.continuous_traceAction
+    (fun x ↦ (D.traceClassAction x).isometry.lipschitzWith) D.continuous_traceClassAction
 
 end TauCeti.ProjectiveUnitaryLift
