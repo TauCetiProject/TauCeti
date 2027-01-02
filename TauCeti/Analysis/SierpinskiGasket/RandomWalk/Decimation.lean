@@ -65,8 +65,6 @@ theorem map_skeleton_one_disjointHits_one (x : ↥(vertices n)) :
       (((levelNetwork n).walk x).map (inclusion (vertices_subset_vertices_succ n))).prod
         (crossingLaw.map WithTop.some) := by
   set ι := inclusion (vertices_subset_vertices_succ n)
-  have hset : levelSet n (n + 1) = {v : ↥(vertices (n + 1)) | (v : Plane) ∈ vertices n} :=
-    ext fun _ ↦ mem_levelSet
   have hτ : Measurable fun ω : ℕ → ↥(vertices (n + 1)) ↦
       Function.hittingAfter ω ({v | (v : Plane) ∈ vertices n} \ {ι x}) 0 :=
     measurable_hittingAfter_coord (toFinite _).measurableSet 0
@@ -85,8 +83,8 @@ theorem map_skeleton_one_disjointHits_one (x : ↥(vertices n)) :
     ae_walkLaw_forall_disjointHits_levelSet_ne_top n (ι x)] with ω h0 hfin
   obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast (hfin 1)
   have h1 := disjointHits_one_of_mem (A := levelSet n (n + 1)) (ω := ω)
-    (h0 ▸ mem_levelSet.2 x.property)
-  rw [ht, h0, hset] at h1
+    (h0 ▸ inclusion_mem_levelSet x)
+  rw [ht, h0, levelSet_def] at h1
   simp only [Function.comp_apply, Prod.swap_prod_mk, ← h1, skeleton_of_eq ht, ht, Nat.cast_withTop,
     WithTop.untopD_coe]
 
@@ -108,7 +106,7 @@ theorem map_skeleton_durations_succ {x : ↥(vertices n)} {x' : ↥(vertices (n 
   have h := Measure.markovChainLaw_map_prodMk_skeleton_durations_eq_prod (Measure.dirac x)
     (κ := (levelNetwork (n + 1)).walk) hA
     (measurable_of_countable (inclusion (vertices_subset_vertices_succ n)))
-    (fun y ↦ mem_levelSet.2 y.property) fun y ↦ by
+    inclusion_mem_levelSet fun y ↦ by
       rw [← walkLaw_def]
       exact map_skeleton_one_disjointHits_one y
   rw [Measure.map_dirac, ← walkLaw_def, ← walkLaw_def] at h
