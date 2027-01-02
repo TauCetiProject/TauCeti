@@ -33,7 +33,7 @@ The linear part and its splitting are fixed here, not varied with the remainder.
 ## References
 
 * C. Chicone, *Ordinary Differential Equations with Applications*, second edition,
-  Springer, 2006, §4.3 (dependence of invariant manifolds on the vector field).
+  Springer, 2006, §4.1 (the stable-manifold theorem, for one vector field).
 * W. A. Coppel, *Dichotomies in Stability Theory*, Springer, 1978, Chapter 5
   (the Lyapunov--Perron construction).
 -/

@@ -67,7 +67,7 @@ the Euclidean gradient flow of `TauCeti.IsNondegenerateCriticalPoint.exists_stab
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 2 (stable and unstable manifolds of a pseudo-gradient field).
 * C. Chicone, *Ordinary Differential Equations with Applications*, 2nd ed., Springer, 2006,
-  §4.3 (the stable-manifold theorem).
+  §4.1 (the stable-manifold theorem).
 -/
 
 public section

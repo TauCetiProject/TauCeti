@@ -48,8 +48,9 @@ pieces. No Lyapunov function is assumed, so the global stable set is not claimed
 ## Main results
 
 * `ContinuousLinearMap.exists_stableSet_globalFlow_eq_iUnion_image`: the global stable set at a
-  hyperbolic zero is the union of the images under the time maps of the flow of one injectively
-  immersed `C^n` ball in the stable subspace, tangent at `x` to that subspace.
+  hyperbolic zero of a complete `C^n` vector field is the union of the images under the time maps of
+  the flow of one injectively immersed `C^n` ball in the stable subspace, tangent at `x` to that
+  subspace.
 * `ContinuousLinearMap.exists_unstableSet_globalFlow_eq_iUnion_image`: the same for the global
   unstable set and the unstable subspace.
 * `span_mtangentConeAt_unstableSet_sup_span_mtangentConeAt_stableSet_eq_top` (in the namespace
@@ -58,8 +59,8 @@ pieces. No Lyapunov function is assumed, so the global stable set is not claimed
 ## References
 
 * C. Chicone, *Ordinary Differential Equations with Applications*, second edition, Springer,
-  2006, §4.3 (the stable-manifold theorem at a hyperbolic rest point and its globalization along
-  the flow).
+  2006, §4.1 (the stable-manifold theorem at a hyperbolic rest point and its globalization along the
+  flow).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   §2.1 (stable and unstable manifolds of a critical point on a manifold).
 -/

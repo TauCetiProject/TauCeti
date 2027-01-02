@@ -92,7 +92,7 @@ changes with `c`. The same holds for the local unstable manifolds.
 ## References
 
 * C. Chicone, *Ordinary Differential Equations with Applications*, second edition, Springer,
-  2006, §4.3 (the stable-manifold theorem at a hyperbolic rest point).
+  2006, §4.1 (the stable-manifold theorem at a hyperbolic rest point).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   §2.1 (stable and unstable manifolds of a critical point on a manifold).
 -/
