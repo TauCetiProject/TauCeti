@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Order.Monotone.Basic
@@ -43,7 +44,8 @@ along the grid, over an event known at its start, is that of the increment of `B
 For real martingales, `MeasureTheory.Martingale.integral_sq_sum_mul_sub` and
 `MeasureTheory.Martingale.integral_sum_sq_sub` are the statements on a grid with squares and
 products. Bounded predictable heights give the transform estimates
-`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_le` for Hilbert-valued martingales and
+`MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_le` for Hilbert-valued martingales, in
+`L²` seminorms `MeasureTheory.Martingale.eLpNorm_sum_bilin_sub_le`, and
 `MeasureTheory.Martingale.integral_sq_sum_mul_sub_le` for real ones. For a Banach-valued martingale
 whose total increment is in `L^q`, with `1 ≤ q`, the transform by heights in `Lᵖ` is in `Lʳ` if
 `1 / p + 1 / q = 1 / r` (`MeasureTheory.Martingale.memLp_sum_bilin_sub`); for bounded heights,
@@ -80,7 +82,7 @@ expansions.
 public section
 
 open MeasureTheory Finset
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory.Martingale
 
@@ -375,6 +377,25 @@ theorem integral_norm_sq_sum_bilin_sub_le (hM : Martingale M ℱ P)
   rw [← mul_pow]
   gcongr
   exact (B.le_opNorm₂ _ _).trans (by gcongr)
+
+/-- The `L²` seminorm of the transform of a Hilbert-valued martingale along a grid, by heights
+known at the start of each step and bounded by `c`, is at most `‖B‖ c` times that of the total
+increment. This is `MeasureTheory.Martingale.integral_norm_sq_sum_bilin_sub_le` in seminorms. -/
+theorem eLpNorm_sum_bilin_sub_le (hM : Martingale M ℱ P)
+    (B : E →L[ℝ] F →L[ℝ] G) {v : ℕ → Ω → E} (hτ : MonotoneOn τ (Set.Iic n))
+    (h₂ : MemLp (M (τ n) - M (τ 0)) 2 P)
+    (hv : ∀ i < n, AEStronglyMeasurable[ℱ (τ i)] (v i) P) {c : ℝ≥0}
+    (hc : ∀ i < n, ∀ᵐ ω ∂P, ‖v i ω‖ ≤ c) :
+    eLpNorm (fun ω ↦ ∑ i ∈ range n, B (v i ω) (M (τ (i + 1)) ω - M (τ i) ω)) 2 P ≤
+      ‖B‖ₑ * c * eLpNorm (M (τ n) - M (τ 0)) 2 P := by
+  have hS : MemLp (fun ω ↦ ∑ i ∈ range n, B (v i ω) (M (τ (i + 1)) ω - M (τ i) ω)) 2 P :=
+    hM.memLp_sum_bilin_sub B hτ (p := ∞) one_le_two h₂ fun i hi ↦
+      memLp_top_of_bound ((hv i hi).mono (ℱ.le _)) c (hc i hi)
+  refine (hS.eLpNorm_two_le_ofReal_mul_sqrt (M := ‖B‖ * c) (by positivity)
+    (hM.integral_norm_sq_sum_bilin_sub_le B hτ h₂ hv hc)).trans_eq ?_
+  rw [h₂.eLpNorm_two_eq_ofReal_sqrt_integral, ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_mul (norm_nonneg B), ofReal_norm, ENNReal.ofReal_coe_nnreal]
+  simp only [Pi.sub_apply]
 
 /-- If the total grid increment of a Hilbert-valued martingale is bounded by `C`, the second moment
 of the sum of the squared norms of its increments is at most `10 * C²` times the second moment of
