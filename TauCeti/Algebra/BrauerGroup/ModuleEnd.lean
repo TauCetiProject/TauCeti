@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.BrauerGroup.Group
 public import TauCeti.Algebra.CentralSimple.Index
+public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import TauCeti.Algebra.Central.Matrix
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.RingTheory.Semisimple.EndAlgebra
@@ -21,7 +22,6 @@ If `M` is simple, then the degree of `End_A M` is the index of `A`.
 
 ## Main results
 
-* `TauCeti.Algebra.finiteDimensional_moduleEnd`: `End_A M` is finite-dimensional.
 * `TauCeti.Algebra.isCentral_moduleEnd`: `End_A M` is central.
 * `TauCeti.Algebra.deg_moduleEnd_of_isSimpleModule`: its degree is the index of `A` if `M` is
   simple.
@@ -45,12 +45,6 @@ universe u v w
 variable (k : Type u) (A : Type v) (M : Type w) [Field k] [Ring A] [_root_.Algebra k A]
   [IsSimpleRing A] [_root_.Algebra.IsCentral k A] [FiniteDimensional k A] [AddCommGroup M]
   [Module k M] [Module A M] [IsScalarTower k A M] [FiniteDimensional k M]
-
-omit [IsSimpleRing A] [_root_.Algebra.IsCentral k A] [FiniteDimensional k A] in
-/-- The endomorphisms over `A` of a finite-dimensional module form a finite-dimensional space. -/
-theorem finiteDimensional_moduleEnd : FiniteDimensional k (Module.End A M) :=
-  FiniteDimensional.of_injective (LinearMap.restrictScalarsₗ k A M M k)
-    (LinearMap.restrictScalars_injective k)
 
 omit [FiniteDimensional k A] in
 /-- The endomorphism algebra of a nonzero finite module over a central simple algebra is
@@ -97,7 +91,7 @@ variable (k A M : Type u) [Field k] [Ring A] [_root_.Algebra k A]
 over `A` is the inverse of the class
 of `A`. -/
 theorem mk_moduleEnd [_root_.Algebra.IsCentral k (Module.End A M)]
-    [IsSimpleRing (Module.End A M)] [FiniteDimensional k (Module.End A M)] :
+    [IsSimpleRing (Module.End A M)] :
     mk (CSA.of k (Module.End A M)) = (mk (CSA.of k A))⁻¹ := by
   have : Nontrivial M := by
     by_contra h
