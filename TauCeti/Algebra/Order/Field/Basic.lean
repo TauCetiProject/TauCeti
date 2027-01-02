@@ -8,11 +8,13 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+public import Mathlib.Order.Interval.Set.UnorderedInterval
 import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Interval.Set.Ring
 import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
@@ -961,6 +963,22 @@ theorem div_le_add_div_add {α : Type*} [Semifield α] [LinearOrder α] [IsStric
   refine add_le_add_right ?_ _
   exact (mul_le_mul_of_nonneg_right h hb').trans
     ((mul_right_comm c b b').le.trans (mul_le_mul_of_nonneg_right h' hb.le))
+
+/-- The mediant of two fractions whose denominators have the same strict sign lies between
+the two fractions, in either order. -/
+theorem mediant_mem_uIcc {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a b u v : K} (h : 0 < u * v) : (a + b) / (u + v) ∈ Set.uIcc (a / u) (b / v) := by
+  have huv : u + v ≠ 0 := by
+    simpa only [one_mul] using
+      mul_add_mul_ne_zero_of_mul_pos h zero_le_one zero_le_one (by positivity)
+  rw [← sub_mul_sub_nonpos_iff_mem_uIcc, div_sub_div _ _ huv (left_ne_zero_of_mul h.ne'),
+    div_sub_div _ _ huv (right_ne_zero_of_mul h.ne'), div_mul_div_comm]
+  apply div_nonpos_of_nonpos_of_nonneg
+  · -- The two cross differences are negatives of each other.
+    convert neg_nonpos.mpr (sq_nonneg (a * v - b * u)) using 1
+    ring
+  · rw [mul_mul_mul_comm]
+    exact mul_nonneg (mul_self_nonneg _) h.le
 
 /-- The distance from `1 / (n + 1)` to every other number `1 / (m + 1)` with `m` a natural number is
 at least `1 / ((n + 1) (n + 2))`. -/

@@ -18,7 +18,8 @@ zero divisor, for example one without additive torsion, is a polynomial in `X²`
 (`Polynomial.comp_neg_X_eq_self_iff_mem_adjoin_X_sq`). This is the invariant theory of the group of
 order two acting on a line. Translating by `1` shows that, over such a ring, a polynomial fixed by
 the reflection `X ↦ -X - 2` is a polynomial in `X² + 2X`
-(`Polynomial.exists_eq_comp_X_sq_add_two_mul_X_of_comp_neg_X_sub_two_eq`).
+(`Polynomial.exists_eq_comp_X_sq_add_two_mul_X_of_comp_neg_X_sub_two_eq`). Over any commutative
+ring, `p(X) + p(-X)` is a polynomial in `X²` (`Polynomial.add_comp_neg_X_eq`).
 
 The subalgebra `R[X²]` consists of the polynomials `r(X²)` (`Polynomial.mem_adjoin_X_sq_iff`).
 Over a nontrivial ring, `X` itself is not a polynomial in `X²` (`Polynomial.X_notMem_adjoin_X_sq`),
@@ -48,6 +49,13 @@ theorem X_notMem_adjoin_X_sq {R : Type*} [CommSemiring R] [Nontrivial R] :
   rw [coeff_expand two_pos] at h
   simp at h
 
+/-- The witness in the symmetrization identity has at most half the original degree bound. -/
+theorem natDegree_two_mul_contract_two_le {R : Type*} [CommSemiring R] {p : R[X]} {m : ℕ}
+    (hp : p.natDegree ≤ m) : (2 * contract 2 p).natDegree ≤ m / 2 := by
+  rw [← C_ofNat 2]
+  exact (natDegree_C_mul_le 2 _).trans
+    ((natDegree_contract_le two_ne_zero p).trans (Nat.div_le_div_right hp))
+
 section CommRing
 
 variable {R : Type*} [CommRing R]
@@ -66,6 +74,19 @@ theorem X_sq_sub_C_comp_neg_X (μ : R) : (X ^ 2 - C μ : R[X]).comp (-X) = X ^ 2
 theorem prod_X_sq_sub_C_comp_neg_X {ι : Type*} (s : Finset ι) (μ : ι → R) :
     (∏ i ∈ s, (X ^ 2 - C (μ i)) : R[X]).comp (-X) = ∏ i ∈ s, (X ^ 2 - C (μ i)) := by
   simp [prod_comp, sub_comp]
+
+/-- The even polynomial `p(X) + p(-X)` is `2 q(X²)`, where the coefficients of `q` are the
+coefficients of `p` of even index. -/
+theorem add_comp_neg_X_eq (p : R[X]) :
+    p + p.comp (-X) = (2 * contract 2 p).comp (X ^ 2) := by
+  rw [← expand_eq_comp_X_pow, map_mul, map_ofNat]
+  ext n
+  rw [coeff_add, coeff_comp_neg_X, coeff_ofNat_mul, coeff_expand two_pos]
+  split_ifs with hn
+  · rw [coeff_contract two_ne_zero, Nat.div_mul_cancel hn, (even_iff_two_dvd.2 hn).neg_one_pow,
+      one_mul, two_mul]
+  · rw [(Nat.not_even_iff_odd.1 (mt even_iff_two_dvd.1 hn)).neg_one_pow, neg_one_mul,
+      add_neg_cancel, mul_zero]
 
 /-- **Even polynomials are polynomials in `X²`**, over a ring in which `2` is not a zero divisor. -/
 theorem comp_neg_X_eq_self_iff_mem_adjoin_X_sq (h2 : (2 : R) ∈ nonZeroDivisors R) {p : R[X]} :

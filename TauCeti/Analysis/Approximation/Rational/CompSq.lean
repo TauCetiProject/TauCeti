@@ -1,0 +1,220 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import TauCeti.Analysis.Approximation.Rational.Basic
+import Mathlib.Topology.Instances.Sign
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Algebra.Polynomial.EvenComp
+import TauCeti.Analysis.Approximation.Rational.AbsLowerBound
+import TauCeti.Analysis.Approximation.Rational.Newman
+
+/-!
+# Rational approximation of `g(x²)` and of `√x`
+
+Let `a ≥ 0` and let `g` be continuous on `[0, a²]`. The error of best uniform approximation of
+`g(x²)` on `[-a, a]` by rational functions of type `(m, n)` equals the error of best uniform
+approximation of `g` on `[0, a²]` by rational functions of type `(⌊m / 2⌋, ⌊n / 2⌋)`.
+
+One inequality is the substitution `s ↦ s(x²)`. For the other one, a rational function `r = P / Q`
+without poles on `[-a, a]` is replaced by the quotient `(P(x) + P(-x)) / (Q(x) + Q(-x))`, which is
+a rational function of `x²` and lies between `r(x)` and `r(-x)`. This needs neither the existence
+nor the uniqueness of best approximations.
+
+For `g = √·` this identifies the approximation of `|x|` on `[-1, 1]` with that of `√x` on `[0, 1]`,
+so Newman's theorem and the lower bound for `|x|` give root-exponential bounds for `√x`.
+
+## Main statements
+
+* `TauCeti.exists_mem_rationalSet_apply_eq_apply_sq`: if `s` is of type `(m, n)` on `[0, a²]`, then
+  `s(x²)` is of type `(2 * m, 2 * n)` on `[-a, a]`.
+* `TauCeti.exists_mem_rationalSet_apply_sq_mem_uIcc`: for `r` of type `(m, n)` on `[-a, a]` there
+  is `s` of type `(⌊m / 2⌋, ⌊n / 2⌋)` on `[0, a²]` with `s(x²)` between `r(x)` and `r(-x)`.
+* `TauCeti.infDist_rationalSet_eq_of_apply_eq_apply_sq`,
+  `TauCeti.infDist_rationalSet_comp_sq`: the errors for `g(x²)` and for `g` agree.
+* `TauCeti.infDist_abs_rationalSet_eq_infDist_sqrt`: the errors for `|x|` on `[-a, a]` and for `√x`
+  on `[0, a²]` agree.
+* `TauCeti.infDist_abs_rationalSet_two_mul_add_one`: for `|x|`, raising the type from
+  `(2 * m, 2 * n)` to `(2 * m + 1, 2 * n + 1)` does not reduce the error.
+* `TauCeti.exp_neg_pi_sqrt_max_le_infDist_sqrt`, `TauCeti.infDist_sqrt_rationalSet_self_le`: the
+  error for `√x` on `[0, 1]` is at least `exp (-π √(max (2 m) (2 n + 1)))` for type `(m, n)`, and
+  at most `3 * exp (-√(2 n))` for type `(n, n)`.
+
+## References
+
+* D. Braess, *Nonlinear Approximation Theory*, Springer, 1986, Chapter V, §5E, p. 152.
+* L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013, Chapter 25.
+-/
+
+public section
+
+open Polynomial Real Set
+
+namespace TauCeti
+
+variable {a b : ℝ} {m n : ℕ}
+
+/-- If `s` is a rational function of type `(m, n)` on `[0, b]` and `a² ≤ b`, then `x ↦ s(x²)`
+is a rational function of type `(2 * m, 2 * n)` on `[-a, a]`. -/
+theorem exists_mem_rationalSet_apply_eq_apply_sq {s : C(Icc 0 b, ℝ)}
+    (hs : s ∈ rationalSet 0 b m n) (hb : a ^ 2 ≤ b) :
+    ∃ r ∈ rationalSet (-a) a (2 * m) (2 * n),
+      ∀ (x : Icc (-a) a) (y : Icc 0 b), (y : ℝ) = x ^ 2 → r x = s y := by
+  obtain ⟨p, q, hp, hq, hq₀, hs⟩ := mem_rationalSet_iff_exists_polynomial.1 hs
+  have hmem (x : Icc (-a) a) : (x : ℝ) ^ 2 ∈ Icc 0 b :=
+    ⟨sq_nonneg _, (sq_le_sq' x.property.1 x.property.2).trans hb⟩
+  refine ⟨s.comp ⟨fun x ↦ ⟨(x : ℝ) ^ 2, hmem x⟩, by fun_prop⟩,
+    mem_rationalSet_iff_exists_polynomial.2 ⟨expand ℝ 2 p, expand ℝ 2 q, ?_, ?_, ?_, ?_⟩, ?_⟩
+  · rw [natDegree_expand]
+    lia
+  · rw [natDegree_expand]
+    lia
+  · intro x hx
+    rw [expand_eval]
+    exact hq₀ _ (hmem ⟨x, hx⟩)
+  · intro x
+    rw [expand_eval, expand_eval]
+    exact hs _
+  · intro x y hy
+    exact congrArg s (Subtype.ext hy.symm)
+
+/-- If `r` is a rational function of type `(m, n)` on `[-a, a]` and `b ≤ a²`, then there is a
+rational function `s` of type `(⌊m / 2⌋, ⌊n / 2⌋)` on `[0, b]` such that `s(x²)` lies between `r(x)`
+and `r(-x)` for every `x` in `[-a, a]` with `x² ≤ b`. -/
+theorem exists_mem_rationalSet_apply_sq_mem_uIcc {r : C(Icc (-a) a, ℝ)}
+    (hr : r ∈ rationalSet (-a) a m n) (hb : b ≤ a ^ 2) :
+    ∃ s ∈ rationalSet 0 b (m / 2) (n / 2), ∀ (x x' : Icc (-a) a) (y : Icc 0 b),
+      (x' : ℝ) = -x → (y : ℝ) = x ^ 2 → s y ∈ uIcc (r x) (r x') := by
+  rcases lt_or_ge a 0 with ha | ha
+  · exact ⟨0, zero_mem_rationalSet, fun x ↦ by linarith [x.property.1, x.property.2]⟩
+  obtain ⟨p, q, hp, hq, hq₀, hr⟩ := mem_rationalSet_iff_exists_polynomial.1 hr
+  -- `q(x)` and `q(-x)` have the same sign, since `q` has no zero between them.
+  have hpos (x : ℝ) (hx : x ∈ Icc (-a) a) : 0 < q.eval x * q.eval (-x) := by
+    have h0 : (0 : ℝ) ∈ Icc (-a) a := ⟨neg_nonpos.2 ha, ha⟩
+    have hsign := isPreconnected_Icc.sign_eq_of_continuousOn
+      (f := fun x ↦ q.eval x * q.eval (-x)) (by fun_prop)
+      (fun z hz ↦ mul_ne_zero (hq₀ z hz) (hq₀ _ ⟨neg_le_neg hz.2, neg_le.1 hz.1⟩)) hx h0
+    rw [neg_zero, sign_pos (mul_self_pos.2 (hq₀ 0 h0))] at hsign
+    exact sign_eq_one_iff.1 hsign
+  -- The even polynomials `p(x) + p(-x)` and `q(x) + q(-x)` are `p₀(x²)` and `q₀(x²)`.
+  have heven (f : ℝ[X]) (x : ℝ) :
+      (2 * contract 2 f).eval (x ^ 2) = f.eval x + f.eval (-x) := by
+    simpa using (congrArg (eval x) (add_comp_neg_X_eq f)).symm
+  set p₀ := 2 * contract 2 p
+  set q₀ := 2 * contract 2 q
+  have hne : ∀ y ∈ Icc 0 b, q₀.eval y ≠ 0 := by
+    rintro y ⟨hy0, hyb⟩
+    have hy : √y ≤ a := (sqrt_le_left ha).2 (hyb.trans hb)
+    rw [← sq_sqrt hy0, heven]
+    have h := hpos _ ⟨(neg_nonpos.2 ha).trans (sqrt_nonneg y), hy⟩
+    simpa only [one_mul] using
+      mul_add_mul_ne_zero_of_mul_pos h zero_le_one zero_le_one (by positivity)
+  refine ⟨⟨fun y ↦ p₀.eval (y : ℝ) / q₀.eval (y : ℝ),
+    Continuous.div (by fun_prop) (by fun_prop) fun y ↦ hne y y.property⟩,
+    mem_rationalSet_iff_exists_polynomial.2 ⟨p₀, q₀,
+      natDegree_two_mul_contract_two_le hp, natDegree_two_mul_contract_two_le hq, hne, by simp⟩, ?_⟩
+  intro x x' y hx' hy
+  simp only [ContinuousMap.coe_mk, hr, hx', hy, p₀, q₀, heven]
+  exact mediant_mem_uIcc (hpos x x.property)
+
+/-- **The substitution `x ↦ x²` in rational approximation**: if `a ≥ 0` and `f(x) = g(x²)` on
+`[-a, a]`, then the error of best approximation of `f` on `[-a, a]` by rational functions of type
+`(m, n)` equals the error of best approximation of `g` on `[0, a²]` by rational functions of type
+`(⌊m / 2⌋, ⌊n / 2⌋)`. -/
+theorem infDist_rationalSet_eq_of_apply_eq_apply_sq (ha : 0 ≤ a) (hb : b = a ^ 2)
+    {f : C(Icc (-a) a, ℝ)} {g : C(Icc 0 b, ℝ)}
+    (hfg : ∀ (x : Icc (-a) a) (y : Icc 0 b), (y : ℝ) = x ^ 2 → f x = g y) (m n : ℕ) :
+    Metric.infDist f (rationalSet (-a) a m n) =
+      Metric.infDist g (rationalSet 0 b (m / 2) (n / 2)) := by
+  apply le_antisymm
+  · refine (Metric.le_infDist rationalSet_nonempty).2 fun s hs ↦ ?_
+    obtain ⟨r, hr, hrs⟩ := exists_mem_rationalSet_apply_eq_apply_sq hs hb.ge
+    refine (Metric.infDist_le_dist_of_mem
+      (rationalSet_mono (Nat.mul_div_le m 2) (Nat.mul_div_le n 2) hr)).trans
+        ((ContinuousMap.dist_le dist_nonneg).2 fun x ↦ ?_)
+    have hx : (x : ℝ) ^ 2 ∈ Icc 0 b := ⟨sq_nonneg _, hb ▸ sq_le_sq' x.property.1 x.property.2⟩
+    rw [hfg x ⟨_, hx⟩ rfl, hrs x ⟨_, hx⟩ rfl]
+    exact ContinuousMap.dist_apply_le_dist _
+  · refine (Metric.le_infDist rationalSet_nonempty).2 fun r hr ↦ ?_
+    obtain ⟨s, hs, hsr⟩ := exists_mem_rationalSet_apply_sq_mem_uIcc hr hb.le
+    refine (Metric.infDist_le_dist_of_mem hs).trans
+      ((ContinuousMap.dist_le dist_nonneg).2 fun y ↦ ?_)
+    have hy : √(y : ℝ) ≤ a := (sqrt_le_left ha).2 (y.property.2.trans_eq hb)
+    have hy' : -a ≤ √(y : ℝ) := (neg_nonpos.2 ha).trans (sqrt_nonneg _)
+    let x : Icc (-a) a := ⟨√y, hy', hy⟩
+    let x' : Icc (-a) a := ⟨-√y, neg_le_neg hy, neg_le.1 hy'⟩
+    have hx : (y : ℝ) = (x : ℝ) ^ 2 := (sq_sqrt y.property.1).symm
+    have hx' : (y : ℝ) = (x' : ℝ) ^ 2 := hx.trans (neg_sq _).symm
+    have hball (z : Icc (-a) a) (hz : (y : ℝ) = z ^ 2) :
+        r z ∈ Metric.closedBall (g y) (dist f r) := by
+      rw [Metric.mem_closedBall', ← hfg z y hz]
+      exact ContinuousMap.dist_apply_le_dist z
+    exact Metric.mem_closedBall'.1
+      ((convex_closedBall _ _).ordConnected.uIcc_subset (hball x hx) (hball x' hx')
+        (hsr x x' y rfl hx))
+
+/-- **The substitution `x ↦ x²` in rational approximation**: for `a ≥ 0` and `g` continuous on the
+real line, the error of best approximation of `g(x²)` on `[-a, a]` by rational functions of type
+`(m, n)` equals the error of best approximation of `g` on `[0, a²]` by rational functions of type
+`(⌊m / 2⌋, ⌊n / 2⌋)`. -/
+theorem infDist_rationalSet_comp_sq (ha : 0 ≤ a) (m n : ℕ) (g : C(ℝ, ℝ)) :
+    Metric.infDist ((g.comp (ContinuousMap.mk (fun x : ℝ ↦ x ^ 2) (continuous_pow 2))).restrict
+        (Icc (-a) a)) (rationalSet (-a) a m n) =
+      Metric.infDist (g.restrict (Icc 0 (a ^ 2))) (rationalSet 0 (a ^ 2) (m / 2) (n / 2)) :=
+  infDist_rationalSet_eq_of_apply_eq_apply_sq ha rfl (fun _ _ h ↦ by simp [h]) m n
+
+/-! ### `|x|` and `√x` -/
+
+/-- For `a ≥ 0`, the error of best approximation of `|x|` on `[-a, a]` by rational functions of type
+`(m, n)` equals the error of best approximation of `√x` on `[0, a²]` by rational functions of type
+`(⌊m / 2⌋, ⌊n / 2⌋)`. -/
+theorem infDist_abs_rationalSet_eq_infDist_sqrt (ha : 0 ≤ a) (hb : b = a ^ 2) (m n : ℕ) :
+    Metric.infDist ((ContinuousMap.mk (fun y : ℝ ↦ |y|) continuous_abs).restrict (Icc (-a) a))
+        (rationalSet (-a) a m n) =
+      Metric.infDist ((ContinuousMap.mk (fun y : ℝ ↦ √y) continuous_sqrt).restrict (Icc 0 b))
+        (rationalSet 0 b (m / 2) (n / 2)) :=
+  infDist_rationalSet_eq_of_apply_eq_apply_sq ha hb (fun x y h ↦ by simp [h, sqrt_sq_eq_abs]) m n
+
+/-- For `|x|` on `[-a, a]`, the rational functions of type `(2 * m + 1, 2 * n + 1)` do not
+approximate better than those of type `(2 * m, 2 * n)`. -/
+theorem infDist_abs_rationalSet_two_mul_add_one (a : ℝ) (m n : ℕ) :
+    Metric.infDist ((ContinuousMap.mk (fun y : ℝ ↦ |y|) continuous_abs).restrict (Icc (-a) a))
+        (rationalSet (-a) a (2 * m + 1) (2 * n + 1)) =
+      Metric.infDist ((ContinuousMap.mk (fun y : ℝ ↦ |y|) continuous_abs).restrict (Icc (-a) a))
+        (rationalSet (-a) a (2 * m) (2 * n)) := by
+  rcases lt_or_ge a 0 with ha | ha
+  · -- On the empty interval all errors vanish.
+    have : IsEmpty (Icc (-a) a) := by
+      rw [isEmpty_coe_sort, Icc_eq_empty (by linarith)]
+    rw [Subsingleton.elim (ContinuousMap.restrict _ _) 0,
+      Metric.infDist_zero_of_mem zero_mem_rationalSet,
+      Metric.infDist_zero_of_mem zero_mem_rationalSet]
+  · rw [infDist_abs_rationalSet_eq_infDist_sqrt ha rfl,
+      infDist_abs_rationalSet_eq_infDist_sqrt ha rfl]
+    congr 2 <;> lia
+
+/-- The error of best approximation of `√x` on `[0, 1]` by rational functions of type `(m, n)` is at
+least `exp (-π √(max (2 m) (2 n + 1)))`. -/
+theorem exp_neg_pi_sqrt_max_le_infDist_sqrt (m n : ℕ) :
+    exp (-(π * √(max (2 * m) (2 * n + 1) : ℕ))) ≤
+      Metric.infDist ((ContinuousMap.mk (fun y : ℝ ↦ √y) continuous_sqrt).restrict (Icc 0 1))
+        (rationalSet 0 1 m n) := by
+  simpa [infDist_abs_rationalSet_eq_infDist_sqrt zero_le_one (one_pow 2).symm] using
+    exp_neg_pi_sqrt_max_le_infDist_abs (2 * m) (2 * n)
+
+/-- The error of best approximation of `√x` on `[0, 1]` by rational functions of type `(n, n)` is at
+most `3 * exp (-√(2 n))`. -/
+theorem infDist_sqrt_rationalSet_self_le (n : ℕ) :
+    Metric.infDist ((ContinuousMap.mk (fun y : ℝ ↦ √y) continuous_sqrt).restrict (Icc 0 1))
+      (rationalSet 0 1 n n) ≤ 3 * exp (-√(2 * n)) := by
+  have h := infDist_abs_rationalSet_succ_le (2 * n)
+  rw [infDist_abs_rationalSet_eq_infDist_sqrt zero_le_one (one_pow 2).symm,
+    Nat.mul_add_div two_pos, Nat.mul_div_cancel_left n two_pos] at h
+  simpa using h
+
+end TauCeti
