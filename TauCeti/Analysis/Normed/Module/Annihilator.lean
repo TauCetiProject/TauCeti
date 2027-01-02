@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.Topology.Algebra.Module.Orthogonal
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Continuous annihilators and norm closure
@@ -31,8 +32,10 @@ polynormable double-annihilator identity and the resulting density criterion
 distinguish norm closures. The dual distance formula
 `Submodule.exists_dual_eq_infDist` applies without assuming the subspace is closed. A closed
 subspace whose annihilator is finite-dimensional has finite codimension
-(`Submodule.finiteDimensional_quotient_of_finiteDimensional_orthogonalBilin`). In finite dimension,
-a functional vanishing on an intersection splits into functionals vanishing on the two subspaces
+(`Submodule.finiteDimensional_quotient_of_finiteDimensional_orthogonalBilin`). The preannihilator
+of the range of a continuous linear map into the strong dual is the kernel of the flipped map
+(`ContinuousLinearMap.orthogonalBilin_range_topDualPairing_eq_ker_flip`). In finite dimension, a
+functional vanishing on an intersection splits into functionals vanishing on the two subspaces
 (`Submodule.exists_add_eq_of_forall_mem_inf`). As an application,
 `ContinuousLinearMap.surjective_smul_add_apply_iff` characterizes surjectivity of
 `(τ, ξ) ↦ τ • w + H ξ` onto the dual of a finite-dimensional space for symmetric `H`. Over the real
@@ -178,6 +181,22 @@ theorem exists_add_eq_of_forall_mem_inf (V : Submodule 𝕜 E) {W : Submodule �
   simpa using LinearMap.congr_fun hsum a
 
 end Submodule
+
+namespace ContinuousLinearMap
+
+/-- The preannihilator of the range of a map `B` into the dual of `E` is the kernel of the flipped
+map: it consists of the `x` with `B w x = 0` for all `w`. -/
+theorem orthogonalBilin_range_topDualPairing_eq_ker_flip {𝕜 E W : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W]
+    (B : W →L[𝕜] StrongDual 𝕜 E) :
+    (LinearMap.range B.toLinearMap).orthogonalBilin (topDualPairing 𝕜 E) =
+      LinearMap.ker B.flip.toLinearMap := by
+  ext x
+  simp only [Submodule.mem_orthogonalBilin_range, topDualPairing_apply, LinearMap.mem_ker,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.ext_iff, ContinuousLinearMap.flip_apply,
+    zero_apply]
+
+end ContinuousLinearMap
 
 /-! ### Maps onto the dual of a finite-dimensional space -/
 

@@ -24,7 +24,8 @@ An isometric isomorphism of the dual of `X` with `V` makes the elements of `X` f
 (`LinearIsometryEquiv.functionalOfDual`), and the closure of these functionals is a predual of `V`
 (`LinearIsometryEquiv.isPredual_topologicalClosure_range_functionalOfDual`). So, over a complete
 field, `V` has a predual exactly when it is isometric to the dual of a Banach space
-(`Submodule.exists_isPredual_iff`).
+(`Submodule.exists_isPredual_iff`). Over `ℝ` or `ℂ`, and for a Banach space `X`, the closure is not
+needed (`LinearIsometryEquiv.isPredual_range_functionalOfDual`).
 
 Over a proper field, closed balls in a space with a predual are weak-* compact. This is stated for
 the topology of pointwise convergence on the predual
@@ -225,6 +226,31 @@ theorem isPredual_topologicalClosure_range_functionalOfDual :
     refine e.functionalOfDual.denseRange_codRestrict_topologicalClosure.equalizer
       (map_continuous _) (map_continuous _) (funext fun x => ?_)
     exact (hκ _ x).trans (DFunLike.congr_fun (e.symm_apply_apply (Φ.comp κ)) x)
+
+end LinearIsometryEquiv
+
+namespace LinearIsometryEquiv
+
+variable {𝕜 : Type*} [RCLike 𝕜] {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  {X : Type*} [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] (e : StrongDual 𝕜 X ≃ₗᵢ[𝕜] V)
+
+/-- The functional on the dual `V` of `X` given by `x : X` has the norm of `x`. -/
+@[simp]
+theorem norm_functionalOfDual (x : X) : ‖e.functionalOfDual x‖ = ‖x‖ := by
+  refine (e.norm_functionalOfDual_le x).antisymm ?_
+  refine norm_le_dual_bound 𝕜 x (norm_nonneg _) fun f ↦ ?_
+  simpa using (e.functionalOfDual x).le_opNorm (e f)
+
+/-- If `V` is isometrically isomorphic to the dual of a Banach space `X`, then the functionals on
+`V` given by the elements of `X` form a predual of `V`. -/
+theorem isPredual_range_functionalOfDual [CompleteSpace X] :
+    (LinearMap.range e.functionalOfDual.toLinearMap).IsPredual := by
+  have h : Isometry e.functionalOfDual :=
+    AddMonoidHomClass.isometry_of_norm _ e.norm_functionalOfDual
+  have hc : IsClosed (LinearMap.range e.functionalOfDual.toLinearMap : Set (StrongDual 𝕜 V)) :=
+    h.isUniformInducing.isComplete_range.isClosed
+  rw [← hc.submodule_topologicalClosure_eq]
+  exact e.isPredual_topologicalClosure_range_functionalOfDual
 
 end LinearIsometryEquiv
 
