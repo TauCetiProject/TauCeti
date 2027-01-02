@@ -25,6 +25,7 @@ on that ideal, and proves that
 * `Z(𝔸_K)` is closed in `G(𝔸_K)`, because `𝔸_K` is Hausdorff and the point topology makes every
   evaluation continuous;
 * `Z(𝔸_K)` lies in the centre of the group `G(𝔸_K)`, because its points are universally central;
+* `Z(K)` lies in the centre of `G(𝔸_K)` as well;
 * `Z(K) = Z(𝔸_K) ∩ G(K)` along the rational diagonal, the case of the centre of the statement for
   any Hopf ideal in `TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HopfIdeal`. This needs
   `𝔸_K` nontrivial, which holds for number fields; for `R = K = 𝔽_p` there are no places and
@@ -34,6 +35,8 @@ on that ideal, and proves that
 
 * `TauCeti.AdelicPoints.centerPoints`: the adelic points `Z(𝔸_K)` of the centre.
 * `TauCeti.AdelicPoints.isClosed_centerPoints`, `TauCeti.AdelicPoints.centerPoints_le_center`.
+* `TauCeti.AdelicPoints.centerPointsSubgroup_le_comap_diagonal_center`: `Z(K)` is central in
+  `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.comap_diagonal_centerPoints`,
   `TauCeti.AdelicPoints.centerPoints_inf_range_diagonal`: `Z(K) = Z(𝔸_K) ∩ G(K)`.
 * `TauCeti.AdelicPoints.centerPoints_eq_top`: for a commutative group, such as `𝔾ₘ`, every adelic
@@ -74,6 +77,14 @@ theorem isClosed_centerPoints : IsClosed (centerPoints R K H : Set (AdelicPoints
 /-- `Z(𝔸_K)` is contained in the centre of the group `G(𝔸_K)`. -/
 theorem centerPoints_le_center : centerPoints R K H ≤ Subgroup.center (AdelicPoints R K H) :=
   centerPointsSubgroup_le_center H (CommAlgCat.of K (AdeleRing R K))
+
+/-- The rational points `Z(K)` of the centre are central in `G(𝔸_K)`, and not only in `G(K)`. -/
+theorem centerPointsSubgroup_le_comap_diagonal_center :
+    centerPointsSubgroup H (CommAlgCat.of K K) ≤
+      (Subgroup.center (AdelicPoints R K H)).comap (diagonal R K H) := by
+  refine fun g hg ↦ centerPoints_le_center R K H ?_
+  rw [diagonal_eq_mapValue]
+  exact mapValue_mem_quotientPointsSubgroup H (centerDefiningIdeal H) _ hg
 
 /-- For a commutative affine group, such as `𝔾ₘ`, every adelic point lies in the centre:
 `Z(𝔸_K) = G(𝔸_K)`. -/

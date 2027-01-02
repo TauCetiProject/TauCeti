@@ -53,7 +53,9 @@ numbers, which is the group-theoretic half of the statement that the permutation
 * `TauCeti.mem_doubleCoset_iff_mk_mem_orbit`: an element lies in `KsH` exactly when its coset
   lies in the `K`-orbit of `sH`.
 * `TauCeti.mem_doubleCoset_range_iff_mk_mem_orbit`: the same for a group acting on `G ⧸ U` through
-  a homomorphism to `G`; `TauCeti.stabilizer_quotientGroup_mk_eq_comap` computes the stabilizers.
+  a homomorphism to `G`; `TauCeti.stabilizer_quotientGroup_mk_eq_comap` computes the stabilizers,
+  and by `TauCeti.inf_stabilizer_quotientGroup_mk_of_le_center` a subgroup acting through the centre
+  of `G` meets all of them alike.
 * `TauCeti.orbitRel_smul_iff_mem_doubleCoset_stabilizer`: the same for an arbitrary action —
   two translates of a point share a `K`-orbit exactly when the translating elements share a
   `K`-`stabilizer` double coset.
@@ -174,6 +176,18 @@ theorem stabilizer_quotientGroup_mk_eq_comap (g : G) :
   ext γ
   rw [mem_stabilizer_iff, hφ, Subgroup.mem_comap, ← stabilizer_quotientGroup_mk,
     mem_stabilizer_iff, Quotient.smul_coe, smul_eq_mul]
+
+/-- **Subgroups acting through the centre meet all coset stabilizers alike.** If `Γ` acts on `G ⧸ U`
+through `φ`, and `φ` sends the subgroup `N` of `Γ` into the centre of `G`, then `N` meets the
+stabilizer of every coset `gU` in the same subgroup `N ⊓ U.comap φ`. -/
+theorem inf_stabilizer_quotientGroup_mk_of_le_center {N : Subgroup Γ}
+    (hN : N ≤ (Subgroup.center G).comap φ) (g : G) :
+    N ⊓ stabilizer Γ (g : G ⧸ U) = N ⊓ U.comap φ := by
+  ext γ
+  rw [Subgroup.mem_inf, Subgroup.mem_inf, mem_stabilizer_iff, hφ, eq_comm, QuotientGroup.eq,
+    Subgroup.mem_comap]
+  refine and_congr_right fun hγ ↦ ?_
+  rw [← Subgroup.mem_center_iff.1 (hN hγ) g, inv_mul_cancel_left]
 
 end HomAction
 

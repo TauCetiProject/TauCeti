@@ -56,12 +56,6 @@ noncomputable def centerPointwiseQuotientIsoPGL (A : CommAlgCat.{u} k) :
   let _ : Group (CommHopfAlgCat.centerPointwiseQuotient
       (coordinateHopfAlgebra k n) A) :=
     (CommHopfAlgCat.centerPointwiseQuotient (coordinateHopfAlgebra k n) A).str
-  let _ : (CommHopfAlgCat.centerPointsSubgroup
-      (coordinateHopfAlgebra k n) A).Normal :=
-    CommHopfAlgCat.quotientPointsSubgroup_normal
-      (coordinateHopfAlgebra k n)
-      (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))
-      (CommHopfAlgCat.isNormal_centerDefiningIdeal (coordinateHopfAlgebra k n)) A
   exact (QuotientGroup.congr
     (CommHopfAlgCat.centerPointsSubgroup (coordinateHopfAlgebra k n) A)
     (Subgroup.center (Matrix.GeneralLinearGroup (Fin n) A))
@@ -77,12 +71,6 @@ theorem centerPointwiseQuotientIsoPGL_hom_mk (A : CommAlgCat.{u} k)
         (↑q : HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k n) A ⧸
           CommHopfAlgCat.centerPointsSubgroup (coordinateHopfAlgebra k n) A) =
       Matrix.ProjGenLinGroup.mk (pointsMulEquiv (R := k) (A := A) n q) := by
-  let _ : (CommHopfAlgCat.centerPointsSubgroup
-      (coordinateHopfAlgebra k n) A).Normal :=
-    CommHopfAlgCat.quotientPointsSubgroup_normal
-      (coordinateHopfAlgebra k n)
-      (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n))
-      (CommHopfAlgCat.isNormal_centerDefiningIdeal (coordinateHopfAlgebra k n)) A
   exact QuotientGroup.congr_mk'
     (CommHopfAlgCat.centerPointsSubgroup (coordinateHopfAlgebra k n) A)
     (Subgroup.center (Matrix.GeneralLinearGroup (Fin n) A))
