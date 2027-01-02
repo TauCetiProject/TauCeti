@@ -23,6 +23,10 @@ In particular, if `y` is within `δ ‖s‖` of `s`, then `⟪y, s⟫ ≥ (1 - �
 (Nocedal–Wright, (6.50)), and this bound is the estimate (6.56)–(6.58) in their proof that BFGS
 converges superlinearly.
 
+For a perturbation of `a` to `d`, `TauCeti.norm_sub_smul_le_of_norm_sub_le` changes the
+reference norm from `‖a‖` to `‖d‖`. If `r` is orthogonal to `a`,
+`TauCeti.norm_inner_le_of_norm_sub_le_of_inner_eq_zero` bounds the magnitude of `⟪d, r⟫`.
+
 ## References
 
 * J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, proof of
@@ -41,6 +45,48 @@ theorem norm_inner_le_mul_norm_sq_of_norm_le {𝕜 E : Type*} [RCLike 𝕜]
     (h : ‖a‖ ≤ c * ‖q‖) : ‖inner 𝕜 a q‖ ≤ c * ‖q‖ ^ 2 := by
   rw [sq, ← mul_assoc]
   exact (norm_inner_le_norm a q).trans (mul_le_mul_of_nonneg_right h (norm_nonneg q))
+
+section Relative
+
+open scoped InnerProductSpace
+
+variable {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- If `d` is within `δ ‖a‖` of `a` and `δ ≤ 1`, then rescaling `a` by `1 - δ²` gives a
+comparison with the same relative error measured against `d`. -/
+theorem norm_sub_smul_le_of_norm_sub_le {a d : F} {δ : ℝ} (h₁ : δ ≤ 1)
+    (h : ‖d - a‖ ≤ δ * ‖a‖) :
+    ‖d - ((1 - δ ^ 2 : ℝ) : 𝕜) • a‖ ≤ δ * ‖d‖ := by
+  by_cases ha : ‖a‖ = 0
+  · have hd : ‖d‖ = 0 := by
+      refine le_antisymm ?_ (norm_nonneg _)
+      simpa only [ha, mul_zero] using (one_sub_mul_norm_le_and_norm_le_one_add_mul_norm h).2
+    refine (norm_sub_le _ _).trans ?_
+    simp only [norm_smul, ha, hd, mul_zero, add_zero, le_refl]
+  have hδ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans h)
+    ((norm_nonneg a).lt_of_ne (Ne.symm ha))
+  have hc : 0 ≤ 1 - δ ^ 2 := sub_nonneg.mpr (pow_le_one₀ hδ h₁)
+  have hs := pow_le_pow_left₀ (norm_nonneg _) h 2
+  rw [norm_sub_sq (𝕜 := 𝕜)] at hs
+  apply (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp
+  rw [norm_sub_sq (𝕜 := 𝕜), inner_smul_right, RCLike.re_ofReal_mul, norm_smul,
+    RCLike.norm_ofReal, abs_of_nonneg hc]
+  linarith only [mul_le_mul_of_nonneg_left hs hc]
+
+/-- If `d` is within `δ ‖a‖` of `a` and `r` is orthogonal to `a`, then the magnitude of
+the inner product of `d` and `r` is at most `δ ‖d‖ ‖r‖`. -/
+theorem norm_inner_le_of_norm_sub_le_of_inner_eq_zero {a d r : F} {δ : ℝ}
+    (h : ‖d - a‖ ≤ δ * ‖a‖) (hr : ⟪a, r⟫_𝕜 = 0) :
+    ‖⟪d, r⟫_𝕜‖ ≤ ‖d‖ * (δ * ‖r‖) := by
+  rcases le_total δ 1 with h₁ | h₁
+  · have he := norm_inner_le_norm (𝕜 := 𝕜) (d - ((1 - δ ^ 2 : ℝ) : 𝕜) • a) r
+    simp only [inner_sub_left, inner_smul_left, hr, mul_zero, sub_zero] at he
+    exact he.trans ((mul_le_mul_of_nonneg_right (norm_sub_smul_le_of_norm_sub_le h₁ h)
+      (norm_nonneg r)).trans_eq (by ring))
+  · exact (norm_inner_le_norm (𝕜 := 𝕜) d r).trans (mul_le_mul_of_nonneg_left
+      (le_mul_of_one_le_left (norm_nonneg r) h₁) (norm_nonneg d))
+
+end Relative
 
 section Real
 
