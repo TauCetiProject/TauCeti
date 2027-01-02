@@ -15,6 +15,7 @@ import Mathlib.RingTheory.FiniteType
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.Subsemiring.SpanSingleton
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 public import TauCeti.Topology.Algebra.Group.FirstCountable
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.RingTheory.Ideal.Maps
@@ -779,7 +780,6 @@ complete and Hausdorff, then for every pair of definition `(A₀, I)` the ring `
 complete: being an open subgroup it is closed, hence complete, and its topology is `I`-adic. -/
 instance PairOfDefinition.isAdicComplete_idealOfDefinition (P : PairOfDefinition A) :
     IsAdicComplete P.idealOfDefinition P.ringOfDefinition := by
-  have : IsUniformAddGroup P.ringOfDefinition := P.ringOfDefinition.toAddSubgroup.isUniformAddGroup
   have : CompleteSpace P.ringOfDefinition := P.isClosed_ringOfDefinition.completeSpace_coe
   exact P.isAdic_idealOfDefinition.isAdicComplete_iff.mpr ⟨inferInstance, inferInstance⟩
 
@@ -1062,7 +1062,6 @@ theorem _root_.Subring.isAdicComplete_span_singleton {A : Type*} [CommRing A]
     (S : Subring A) (hS : IsOpen (S : Set A)) (hb : IsBounded (S : Set A))
     (a : S) (ha : IsPseudoUniformizer (a : A)) :
     IsAdicComplete (Ideal.span {a}) S := by
-  have : IsUniformAddGroup S := S.toAddSubgroup.isUniformAddGroup
   have hclosed : IsClosed (S : Set A) := S.toAddSubgroup.isClosed_of_isOpen hS
   have : CompleteSpace S := hclosed.completeSpace_coe
   exact (S.isAdic_span_singleton_of_isOpen_of_isBounded hS hb ha

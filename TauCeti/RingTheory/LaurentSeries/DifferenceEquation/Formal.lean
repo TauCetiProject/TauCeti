@@ -11,7 +11,7 @@ import Mathlib.LinearAlgebra.Matrix.Vec
 import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.Quotient.Lift
-import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 import TauCeti.Topology.Algebra.Nonarchimedean.Pi

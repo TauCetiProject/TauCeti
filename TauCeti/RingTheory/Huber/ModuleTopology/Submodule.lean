@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.ClosedSubmodule
 import TauCeti.RingTheory.Noetherian.LinearMap
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 import TauCeti.Topology.Algebra.Module.Submodule
 
 /-!

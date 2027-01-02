@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.PolynomialEvaluation
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.FirstCountable
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Surjective
-public import TauCeti.Topology.Algebra.IsUniformGroup.Subring
 import TauCeti.Topology.Algebra.Group.Basic
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Basic
 

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Valuation.Extension
 public import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
+public import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 public import TauCeti.Topology.Algebra.ValuationSubring
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
@@ -555,11 +556,6 @@ instance fact_isAdic_maximalIdeal_adicCompletionIntegers :
 /-- `𝒪_v` is complete: it is a closed subset of the complete field `K_v`. -/
 instance completeSpace_adicCompletionIntegers : CompleteSpace (v.adicCompletionIntegers K) :=
   (Valued.isClosed_valuationSubring (v.adicCompletion K)).completeSpace_coe
-
-/-- `𝒪_v` is a uniform additive group, as an additive subgroup of `K_v`. -/
-instance isUniformAddGroup_adicCompletionIntegers :
-    IsUniformAddGroup (v.adicCompletionIntegers K) :=
-  ((Valued.v (R := v.adicCompletion K)).valuationSubring.toSubring.toAddSubgroup).isUniformAddGroup
 
 /-- `𝒪_v` is `𝔪`-adically complete: its topology is the `𝔪`-adic one and it is complete. -/
 instance isAdicComplete_adicCompletionIntegers :

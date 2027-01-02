@@ -86,8 +86,6 @@ variable {A M : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
   (P : PairOfDefinition A) [IsNoetherianRing P.ringOfDefinition]
   {L : Submodule P.ringOfDefinition M}
 
-local instance : IsUniformAddGroup L := L.toAddSubgroup.isUniformAddGroup
-
 local instance : UniformContinuousConstSMul P.ringOfDefinition L := by
   have := uniformContinuousConstSMul_of_continuousConstSMul A M
   exact ⟨fun r ↦ ((uniformContinuous_const_smul (r : A)).comp

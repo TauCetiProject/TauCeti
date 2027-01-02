@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Sequences
 import TauCeti.Topology.Algebra.Group.Baire
-import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 import TauCeti.Topology.Algebra.Module.Graph
 import TauCeti.Topology.Algebra.OpenMapping.Factorization
 import TauCeti.Topology.Algebra.OpenMapping.NonMeagre

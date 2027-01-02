@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.PoleOrder
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
 import TauCeti.Algebra.Lie.Current.OrderQuotient.Symbol
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 
 /-!
 # Topological generators of the completed center from their symbols
@@ -331,10 +332,6 @@ theorem isClosedEmbedding_centerHom (h : HasJetSymbols P d s)
     · exact (((hasBasis_nhds_zero_center Φ hΦ hΦs a).comap _).le_basis_iff
         LaurentCoordinateAlgebra.hasBasis_nhds_zero).2 fun N _ ↦
           ⟨N, trivial, fun x hx ↦ h.proj_eq_zero_of_centerHom_mem hP hx⟩
-  -- the additive group of `Z` is here that of the subalgebra; the instance in
-  -- `TauCeti.Topology.Algebra.Algebra.Center` is for the commutative ring structure of the center,
-  -- which is not reducibly equal to it
-  have : IsUniformAddGroup Z := (Z).toSubring.toAddSubgroup.isUniformAddGroup
   exact ⟨⟨hind, h.centerHom_injective hP⟩,
     (AddMonoidHom.isUniformInducing_of_isInducing hind).isComplete_range.isClosed⟩
 

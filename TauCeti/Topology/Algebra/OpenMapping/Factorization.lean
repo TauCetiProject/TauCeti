@@ -15,7 +15,7 @@ import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 import Mathlib.Topology.Sequences
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.Group.FirstCountable
-import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 import TauCeti.Topology.Algebra.OpenMapping.NonMeagre
 
 /-!

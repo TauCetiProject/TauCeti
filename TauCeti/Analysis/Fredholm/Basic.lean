@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.RestrictScalars
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 import TauCeti.Topology.Algebra.Module.Complement
 
 /-!
@@ -373,8 +374,6 @@ topological vector space over a complete nontrivially normed field is complete i
 ambient space is complete. -/
 theorem FredholmDecomposition.completeSpace_X₁_iff (dec : FredholmDecomposition 𝕜 E) :
     CompleteSpace dec.X₁ ↔ CompleteSpace E := by
-  have : IsUniformAddGroup dec.X₀ := dec.X₀.toAddSubgroup.isUniformAddGroup
-  have : IsUniformAddGroup dec.X₁ := dec.X₁.toAddSubgroup.isUniformAddGroup
   let e := dec.X₁.prodEquivOfIsTopCompl dec.X₀ dec.isTopCompl
   have := dec.finite_X₀
   have hX₀ : CompleteSpace dec.X₀ := FiniteDimensional.completeSpace 𝕜 dec.X₀
@@ -386,8 +385,6 @@ nontrivially normed field has complete domain if and only if it has complete cod
 theorem ContinuousLinearMap.IsFredholm.completeSpace_iff {T : E →L[𝕜] F} (hT : T.IsFredholm) :
     CompleteSpace E ↔ CompleteSpace F := by
   obtain ⟨pkg⟩ := hT.nonempty_fredholmPackage
-  have : IsUniformAddGroup pkg.decDom.X₁ := pkg.decDom.X₁.toAddSubgroup.isUniformAddGroup
-  have : IsUniformAddGroup pkg.decCodom.X₁ := pkg.decCodom.X₁.toAddSubgroup.isUniformAddGroup
   exact pkg.decDom.completeSpace_X₁_iff.symm.trans
     ((pkg.equiv.isUniformEmbedding.completeSpace_congr pkg.equiv.surjective).trans
       pkg.decCodom.completeSpace_X₁_iff)

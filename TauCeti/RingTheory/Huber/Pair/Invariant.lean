@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Huber.Subring
 public import TauCeti.RingTheory.Invariant.Basic
 public import TauCeti.Topology.Algebra.ConstMulAction
-public import TauCeti.Topology.Algebra.IsUniformGroup.Subring
+public import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 
 /-!
 # The invariant Huber pair of a finite group action
@@ -55,7 +55,7 @@ spectrum by `G`, and of finite quotients of affinoid perfectoid spaces.
 * `TauCeti.Huber.integralClosure_map_invariantPair_plus`: if `G` preserves `A⁺`, then `A⁺` is the
   integral closure of `A^{+G}` in `A`.
 * The `CompleteSpace` instance on `FixedPoints.subring A G` for a complete Hausdorff ring; its
-  uniform additive group structure comes from the general `Subring.isUniformAddGroup`.
+  uniform additive group structure comes from the general `AddSubgroupClass.isUniformAddGroup`.
 
 ## References
 
