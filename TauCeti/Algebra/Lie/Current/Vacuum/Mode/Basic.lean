@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.CompletedDerivation
 public import TauCeti.Algebra.Lie.Current.Vacuum.Center
 public import TauCeti.Algebra.Lie.Current.Vacuum.StateField
 public import TauCeti.Algebra.Lie.Current.NormalOrder.Basic
@@ -55,6 +56,9 @@ not say how large the center is.
 * `TauCeti.CurrentAlgebra.vacuumMode_vacuumTranslation`: `(T v)₍ₙ₎ = -n v₍ₙ₋₁₎`.
 * `TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_homothety_vacuumMode`: the coordinate
   change `t ↦ u t` sends `v₍ₘ₎` to `uᵐ⁺¹ (u · v)₍ₘ₎`.
+* `TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_one_vacuumMode`,
+  `TauCeti.CurrentAlgebra.vectorFieldCompletedEnvelopingDerivation_single_one_vacuumMode`: the
+  vector fields `d/dt` and `t d/dt` send `v₍ₘ₎` to `m v₍ₘ₋₁₎` and to `(m + 1) v₍ₘ₎ - (L₀ v)₍ₘ₎`.
 * `TauCeti.CurrentAlgebra.limSmul_vacuumMode_neg_one_vacuum`: `v₍₋₁₎|0⟩ = v`.
 * `TauCeti.CurrentAlgebra.vacuumMode_mem_center`: states killed by the nonnegative currents have
   central modes.
@@ -305,8 +309,7 @@ private theorem coordinateCompletedEnvelopingAut_homothety_vacuumMode_smul
   have hD : Dᵤ (e[x, n] • v) = (u : K) ^ n • e[x, n] • Dᵤ v := by
     rw [vacuumCoordinateAction_smul, coordinateEnvelopingAut_homothety_envelopingι, smul_assoc]
   -- Compare the mode recursions of the two sides modulo each `I_N`.
-  refine sub_eq_zero.1 <| (orderQuotientTower Φ hΦ hΦs a).lim_ext fun N ↦ ?_
-  rw [map_zero, ← mem_completedOrderLeftIdeal]
+  refine eq_of_forall_sub_mem_completedOrderLeftIdeal fun N ↦ ?_
   obtain ⟨M₁, h₁⟩ := exists_forall_vacuumMode_add_mem v m N
   obtain ⟨M₂, h₂⟩ := exists_forall_vacuumMode_add_mem (Dᵤ v) m N
   have hl := (coordinateCompletedEnvelopingAut_mem_completedOrderLeftIdeal_iff
@@ -347,7 +350,154 @@ theorem coordinateCompletedEnvelopingAut_homothety_vacuumMode (m : ℤ)
 
 end Homothety
 
+/-! ### Vector fields -/
+
+section VectorField
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+local notation "δ[" h "]" =>
+  (vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a h : Module.End R Û)
+
+variable (Φ hΦ hΦs a) in
+/-- The partial sums of the mode recursion
+`TauCeti.CurrentAlgebra.vacuumMode_ncoeff_currentField_sub_sum_mem`. -/
+private def recursionSum (x : L) (n m : ℤ) (M : ℕ) (v : VacuumModule Φ hΦ hΦs a) : Û :=
+  ∑ i ∈ range M, (-1 : ℤ) ^ i • Ring.choose n i •
+    (ι[x, n - i] * vacuumMode (m + i) v -
+      Int.negOnePow n • (vacuumMode (n + m - i) v * ι[x, (i : ℤ)]))
+
+private theorem exists_forall_vacuumMode_sub_recursionSum_mem (x : L) (n m : ℤ) (N : ℕ)
+    (v : VacuumModule Φ hΦ hΦs a) : ∃ M₀ : ℕ, ∀ M, M₀ ≤ M →
+      vacuumMode m (((J x)[[n]]) v) - recursionSum Φ hΦ hΦs a x n m M v ∈
+        completedOrderLeftIdeal Φ hΦ hΦs a N := by
+  obtain ⟨M, hM⟩ := exists_forall_vacuumMode_add_mem v m N
+  exact ⟨max N M, fun K hK ↦ vacuumMode_ncoeff_currentField_sub_sum_mem x v n m (by omega)
+    fun i hi ↦ hM i (by omega)⟩
+
+/-- **The degree derivation on the modes**: `t d/dt (v₍ₘ₎) = (m + 1) v₍ₘ₎ - (L₀ v)₍ₘ₎`. -/
+@[simp]
+theorem vectorFieldCompletedEnvelopingDerivation_single_one_vacuumMode (m : ℤ)
+    (v : VacuumModule Φ hΦ hΦs a) :
+    δ[HahnSeries.single 1 1] (vacuumMode m v) =
+      (m + 1) • vacuumMode m v - vacuumMode m (vacuumDegreeOperator Φ hΦ hΦs a v) := by
+  induction v using vacuumModule_induction generalizing m with
+  | vacuum =>
+    rw [vacuumDegreeOperator_vacuum, vacuumMode_vacuum]
+    split_ifs with hm <;> simp [hm]
+  | add v w hv hw => simp only [map_add, hv, hw, smul_add]; abel
+  | smul r v hv => simp only [map_smul, hv, smul_sub, smul_comm r]
+  | ncoeff_apply x n v hv =>
+    have hL : vacuumDegreeOperator Φ hΦ hΦs a (((J x)[[n]]) v) =
+        ((J x)[[n]]) (vacuumDegreeOperator Φ hΦ hΦs a v) - n • ((J x)[[n]]) v := by
+      have h := LinearMap.congr_fun (lie_vacuumDegreeOperator_ncoeff_currentField (Φ := Φ)
+        (hΦ := hΦ) (hΦs := hΦs) (a := a) x n) v
+      rw [LinearMap.neg_apply, LinearMap.smul_apply, Int.cast_smul_eq_zsmul] at h
+      rw [sub_eq_add_neg, ← h, Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
+        mul_apply_eq_comp, add_sub_cancel]
+    -- every summand of the recursion is homogeneous
+    have hS (M : ℕ) : δ[HahnSeries.single 1 1] (recursionSum Φ hΦ hΦs a x n m M v) =
+        (n + m + 1) • recursionSum Φ hΦ hΦs a x n m M v -
+          recursionSum Φ hΦ hΦs a x n m M (vacuumDegreeOperator Φ hΦ hΦs a v) := by
+      simp only [recursionSum, map_sum, smul_sum, ← sum_sub_distrib]
+      refine sum_congr rfl fun i _ ↦ ?_
+      simp only [Units.smul_def, map_zsmul, map_sub, derivationLieAlgebra.leibniz, hv,
+        vectorFieldCompletedEnvelopingDerivation_single_one_envelopingι_single_tmul,
+        sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm]
+      module
+    refine eq_of_forall_sub_mem_completedOrderLeftIdeal fun N ↦ ?_
+    obtain ⟨M₁, h₁⟩ := exists_forall_vacuumMode_sub_recursionSum_mem x n m N v
+    obtain ⟨M₂, h₂⟩ := exists_forall_vacuumMode_sub_recursionSum_mem x n m N
+      (vacuumDegreeOperator Φ hΦ hΦs a v)
+    have k₁ := h₁ _ (le_max_left M₁ M₂)
+    have k₃ := vectorFieldCompletedEnvelopingDerivation_mem_completedOrderLeftIdeal Φ hΦ hΦs a
+      (HahnSeries.single 1 1) HahnSeries.orderTop_single_le k₁
+    convert sub_mem (add_mem k₃ (h₂ _ (le_max_right M₁ M₂))) (zsmul_mem k₁ (n + m + 1)) using 1
+    rw [hL, map_sub, map_sub, hS, map_zsmul]
+    module
+
+/-- If `d/dt (v₍ₘ₎) = m v₍ₘ₋₁₎` for all `m`, then the derivative of a partial sum of the mode
+recursion telescopes, up to its last term. -/
+private theorem vectorFieldCompletedEnvelopingDerivation_single_zero_recursionSum
+    {v : VacuumModule Φ hΦ hΦs a}
+    (hv : ∀ m, δ[HahnSeries.single 0 1] (vacuumMode m v) = m • vacuumMode (m - 1) v)
+    (x : L) (n m : ℤ) (M : ℕ) :
+    δ[HahnSeries.single 0 1] (recursionSum Φ hΦ hΦs a x n m M v) =
+      m • recursionSum Φ hΦ hΦs a x n (m - 1) M v - ((-1 : ℤ) ^ M * (M * Ring.choose n M)) •
+        (ι[x, n - M] * vacuumMode (m - 1 + M) v -
+          Int.negOnePow n • (vacuumMode (n + m - M) v * ι[x, (M - 1 : ℤ)])) := by
+  induction M with
+  | zero => simp [recursionSum]
+  | succ M ih =>
+    have hc : ((M + 1 : ℕ) : ℤ) * Ring.choose n (M + 1) = (n - M) * Ring.choose n M := by
+      simpa [mul_comm] using Ring.choose_smul_choose n (Nat.le_succ M)
+    rw [recursionSum, sum_range_succ, ← recursionSum, map_add, ih, recursionSum, recursionSum,
+      sum_range_succ, hc]
+    simp only [Units.smul_def, map_zsmul, map_sub, derivationLieAlgebra.leibniz, hv,
+      vectorFieldCompletedEnvelopingDerivation_single_envelopingι_single_tmul,
+      smul_mul_assoc, mul_smul_comm]
+    push_cast
+    -- bring the indices of equal modes and currents to the same form
+    rw [show 0 + (n - M) - 1 = n - (M + 1) by ring, show (0 : ℤ) + M - 1 = M - 1 by ring,
+      show m + M - 1 = m - 1 + M by ring, show m - 1 + (M + 1 : ℤ) = m + M by ring,
+      show n + m - M - 1 = n + (m - 1) - M by ring, show n + m - (M + 1) = n + (m - 1) - M by ring,
+      add_sub_cancel_right (M : ℤ) 1]
+    module
+
+/-- **The derivation `d/dt` on the modes**: `d/dt (v₍ₘ₎) = m v₍ₘ₋₁₎`. By
+`TauCeti.CurrentAlgebra.vacuumMode_vacuumTranslation` this is the mode `-(T v)₍ₘ₎`. -/
+@[simp]
+theorem vectorFieldCompletedEnvelopingDerivation_one_vacuumMode (m : ℤ)
+    (v : VacuumModule Φ hΦ hΦs a) :
+    δ[1] (vacuumMode m v) = m • vacuumMode (m - 1) v := by
+  rw [← HahnSeries.single_zero_one]
+  induction v using vacuumModule_induction generalizing m with
+  | vacuum =>
+    rw [vacuumMode_vacuum, vacuumMode_vacuum]
+    split_ifs with h₁ h₂ h₂
+    · omega
+    · simp
+    · simp [show m = 0 by omega]
+    · simp
+  | add v w hv hw => simp only [map_add, hv, hw, smul_add]
+  | smul r v hv => simp only [map_smul, hv, smul_comm r]
+  | ncoeff_apply x n v hv =>
+    refine eq_of_forall_sub_mem_completedOrderLeftIdeal fun N ↦ ?_
+    -- by continuity `d/dt` maps some `I_K` into `I_N`
+    obtain ⟨K, -, hK⟩ := (((hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a).tendsto_iff
+      (hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a)).1
+        ((continuous_vectorFieldCompletedEnvelopingDerivation Φ hΦ hΦs a
+          (HahnSeries.single 0 1)).tendsto' 0 0 (map_zero _))) N trivial
+    obtain ⟨M₁, h₁⟩ := exists_forall_vacuumMode_sub_recursionSum_mem x n m K v
+    obtain ⟨M₂, h₂⟩ := exists_forall_vacuumMode_sub_recursionSum_mem x n (m - 1) N v
+    obtain ⟨M₃, h₃⟩ := exists_forall_vacuumMode_add_mem v (m - 1) N
+    set M := M₁ + M₂ + M₃ + N + 1
+    have hx : ι[x, (M - 1 : ℤ)] ∈ completedOrderLeftIdeal Φ hΦ hΦs a N :=
+      toCompletedEnveloping_mem_completedOrderLeftIdeal_iff.2 <|
+        envelopingι_mem_orderLeftIdeal (single_tmul_mem_orderSubmodule R L (by omega) 1 x)
+    have hlast := sub_mem (Ideal.mul_mem_left _ ι[x, n - M] (h₃ M (by omega)))
+      (zsmul_mem (Ideal.mul_mem_left _ (vacuumMode (n + m - M) v) hx) (Int.negOnePow n : ℤ))
+    convert sub_mem (add_mem (hK _ (h₁ M (by omega))) (zsmul_mem (h₂ M (by omega)) (-m)))
+      (zsmul_mem hlast ((-1 : ℤ) ^ M * (M * Ring.choose n M))) using 1
+    rw [map_sub, vectorFieldCompletedEnvelopingDerivation_single_zero_recursionSum hv,
+      Units.smul_def]
+    module
+
+end VectorField
+
 /-! ### Creation -/
+
+/-- The annihilator of the vacuum in `Û` is the kernel of the projection `Û → U / I₀`. -/
+@[simp]
+theorem limSmul_vacuum_eq_zero_iff {x : CompletedEnveloping Φ hΦ hΦs a} :
+    ModuleTower.limSmul (smoothModules_natCast_vacuumModule Φ hΦ hΦs a) x (vacuum Φ hΦ hΦs a) = 0 ↔
+      x ∈ completedOrderLeftIdeal Φ hΦ hΦs a 0 := by
+  obtain ⟨u, hu⟩ := ModuleTower.quotientsπ_surjective _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
+    0 ((Q).limπ 0 x)
+  rw [ModuleTower.limSmul_eq_smul _ _
+      (fun _ hv ↦ smul_vacuum_eq_zero_of_mem_orderLeftIdeal (Nat.cast_nonneg 0) hv) hu,
+    smul_vacuum_eq_zero_iff, mem_completedOrderLeftIdeal, ← hu, ModuleTower.quotientsπ_eq_zero_iff,
+    Nat.cast_zero]
 
 /-- The creation property, for the nonnegative modes and the mode of index `-1` at the same time. -/
 private theorem limSmul_vacuumMode_vacuum_aux (v : VacuumModule Φ hΦ hΦs a) :

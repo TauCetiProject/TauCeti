@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Homomorphism
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Inertia images via the tame inertia character
@@ -18,6 +20,10 @@ If the target is abelian,
 bounds the order of the inertia image using the tame Frobenius relation.
 The hypothesis on wild inertia follows from `wildInertiaSubgroup_le_ker_of_coprime_card` when
 the target order is prime to the residue characteristic.
+
+For a torsion-free abelian pro-`p` target with `p` different from the residue characteristic,
+the same relation kills inertia even when the image is infinite. This gives the local
+unramifiedness criterion used in `ℤ_p`-extensions.
 -/
 
 public section
@@ -49,6 +55,37 @@ theorem isCyclic_map_inertiaSubgroup_of_coprime_card
   isCyclic_map_inertiaSubgroup_of_wildInertiaSubgroup_le_ker hf
     (wildInertiaSubgroup_le_ker_of_coprime_card hf hA)
 
+/-- The image of an inertia element under a homomorphism to a commutative monoid killing
+wild inertia is fixed by raising to the residue field cardinality. -/
+theorem pow_card_residueField_eq_self_of_mem_inertiaSubgroup
+    {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    {A : Type*} [CommMonoid A] {f : Field.absoluteGaloisGroup K →* A}
+    (hP : wildInertiaSubgroup K ≤ f.ker) {τ : Field.absoluteGaloisGroup K}
+    (hτ : τ ∈ inertiaSubgroup K) : f τ ^ Nat.card 𝓀[K] = f τ := by
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobeniusLift K
+  let F : tameQuotient K →* A := QuotientGroup.lift (wildInertiaSubgroup K) f hP
+  have hF (x : Field.absoluteGaloisGroup K) : F (toTameQuotient K x) = f x :=
+    toTameQuotient_apply x ▸ QuotientGroup.lift_mk _ hP x
+  have h := isConj_iff.mpr ⟨_, hσ.toTameQuotient_mul_toTameQuotient_mul_inv hτ⟩
+  simpa only [map_pow, hF] using (isConj_iff_eq.mp (F.map_isConj h)).symm
+
+/-- Continuous homomorphisms to torsion-free abelian pro-`p` groups kill inertia when the
+residue characteristic is coprime to `p`. -/
+theorem inertiaSubgroup_le_ker_of_isProP
+    {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+    {A : Type*} [CommGroup A] [IsMulTorsionFree A] [TopologicalSpace A] [IsTopologicalGroup A]
+    [CompactSpace A] [TotallyDisconnectedSpace A] {p : ℕ} (hA : IsProP p A)
+    (hp : (ringChar 𝓀[K]).Coprime p) (f : Field.absoluteGaloisGroup K →ₜ* A) :
+    inertiaSubgroup K ≤ f.ker := by
+  have hP : wildInertiaSubgroup K ≤ f.toMonoidHom.ker := fun σ hσ ↦
+    (isProP_wildInertiaSubgroup K (ringChar 𝓀[K])).map_eq_one_of_coprime hA hp
+      (f.comp (ContinuousMonoidHom.subgroupSubtype _)) ⟨σ, hσ⟩
+  intro τ hτ
+  have h := pow_card_residueField_eq_self_of_mem_inertiaSubgroup hP hτ
+  by_contra hne
+  exact Finite.one_lt_card.ne' (IsMulTorsionFree.pow_right_injective
+    (a := f τ) hne (h.trans (pow_one _).symm))
+
 /-- Under a continuous homomorphism `f` from `Gal(Kᵃˡᵍ/K)` to a discrete abelian group killing
 wild inertia, the inertia image has order dividing `Nat.card 𝓀[K] - 1`.
 The bound uses the Frobenius conjugation relation on tame inertia (Serre, *Corps Locaux*, IV §2). -/
@@ -59,19 +96,11 @@ theorem card_map_inertiaSubgroup_dvd_card_residueField_sub_one_of_wildInertiaSub
     (hP : wildInertiaSubgroup K ≤ f.ker) :
     Nat.card ((inertiaSubgroup K).map f) ∣ Nat.card 𝓀[K] - 1 := by
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
-  obtain ⟨σ, hσ⟩ := exists_isArithFrobeniusLift K
-  -- In the abelian image, Frobenius fixes the image of the tame generator.
-  let F : tameQuotient K →* A := QuotientGroup.lift (wildInertiaSubgroup K) f hP
-  have hF (x : Field.absoluteGaloisGroup K) : F (toTameQuotient K x) = f x :=
-    toTameQuotient_apply x ▸ QuotientGroup.lift_mk _ hP x
-  have hpow : f τ = f τ ^ Nat.card 𝓀[K] := by
-    have h := congrArg F (hσ.toTameQuotient_mul_toTameQuotient_mul_inv τ.property)
-    simp only [map_mul, map_inv, map_pow, hF] at h
-    rwa [mul_comm (f σ) (f τ), mul_assoc, mul_inv_cancel, mul_one] at h
+  have hpow := pow_card_residueField_eq_self_of_mem_inertiaSubgroup hP τ.property
   rw [map_inertiaSubgroup_eq_zpowers_of_discrete hf hP hτ, Nat.card_zpowers,
     orderOf_dvd_iff_pow_eq_one]
   apply mul_left_cancel (a := f τ)
-  rw [mul_pow_sub_one (Nat.ne_of_gt Nat.card_pos), ← hpow, mul_one]
+  rw [mul_pow_sub_one (Nat.ne_of_gt Nat.card_pos), hpow, mul_one]
 
 /-- Under a continuous homomorphism from `Gal(Kᵃˡᵍ/K)` to a discrete abelian group of order
 prime to `ringChar 𝓀[K]`, the inertia image has order dividing `Nat.card 𝓀[K] - 1`. -/

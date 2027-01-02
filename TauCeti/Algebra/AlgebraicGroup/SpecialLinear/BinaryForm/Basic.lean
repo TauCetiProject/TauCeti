@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Polynomial
 public import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 public import Mathlib.Data.Nat.Digits.Defs
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
@@ -20,6 +21,7 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.TensorProduct.MvPolynomial.LeftUnitor
 
 /-!
 # Binary forms as rational representations of `SL₂`
@@ -64,6 +66,8 @@ the socle of the quadratic forms misses only `xy`, although `xy` generates all q
   of `SLₙ`.
 * `TauCeti.SpecialLinear.algebraTensorAlgEquiv_endOfPoint_polynomialComodule`: points act by the
   inverse matrix on the coordinates.
+* `TauCeti.SpecialLinear.forms`: the forms of degree `d` in `n` variables, as a subcomodule;
+  `TauCeti.SpecialLinear.formsBasis` is their monomial basis.
 * `TauCeti.SpecialLinear.columnOrbitHom`: evaluation at the `j`-th column, as a comodule morphism
   into the left regular comodule of `O(SLₙ)`; `TauCeti.SpecialLinear.counit_columnOrbitHom` is its
   value at the identity.
@@ -158,6 +162,64 @@ noncomputable def polynomialComoduleAlgebra :
     ComoduleAlgebra R (coordinateHopfAlgebra R n) (MvPolynomial (Fin n) R) :=
   ComoduleAlgebra.polynomial (coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n))
 
+/-! ### Forms of a fixed degree -/
+
+section Forms
+
+attribute [local instance] polynomialComodule
+
+/-- The forms of degree `d` in `n` variables, as a subcomodule of the polynomial functions on
+the standard representation of `SLₙ`. -/
+noncomputable def forms (d : ℕ) :
+    Subcomodule R (coordinateHopfAlgebra R n) (MvPolynomial (Fin n) R) :=
+  Comodule.polynomialHomogeneousSubcomodule (coordinateHopfAlgebra R n) (Pi.basisFun R (Fin n)) d
+
+variable {R n} in
+/-- The forms of degree `d` are the homogeneous polynomials of degree `d`. -/
+@[simp]
+theorem mem_forms {d : ℕ} {f : MvPolynomial (Fin n) R} : f ∈ forms R n d ↔ f.IsHomogeneous d :=
+  Comodule.mem_polynomialHomogeneousSubcomodule _
+
+/-- The underlying submodule of `forms R n d` is the degree-`d` homogeneous submodule. -/
+@[simp]
+theorem forms_toSubmodule (d : ℕ) :
+    (forms R n d).toSubmodule = MvPolynomial.homogeneousSubmodule (Fin n) R d :=
+  SetLike.ext fun p ↦ mem_forms.trans (MvPolynomial.mem_homogeneousSubmodule d p).symm
+
+/-- The monomial basis of the forms of degree `d`, indexed by the exponents of degree `d`. -/
+noncomputable def formsBasis (d : ℕ) :
+    Module.Basis {e : Fin n →₀ ℕ // e.degree = d} R (forms R n d) :=
+  (homogeneousMonomialBasis d).map
+    ((LinearEquiv.ofEq _ _ (forms_toSubmodule R n d).symm).trans
+      (forms R n d).toSubmoduleEquiv.symm)
+
+variable {R n}
+
+/-- The coordinates of a form in the monomial basis are its coefficients. -/
+@[simp]
+theorem formsBasis_repr_apply {d : ℕ} (v : forms R n d) (e : {e : Fin n →₀ ℕ // e.degree = d}) :
+    (formsBasis R n d).repr v e = (v : MvPolynomial (Fin n) R).coeff e.val := by
+  rw [formsBasis, Module.Basis.map_repr, LinearEquiv.trans_apply,
+    homogeneousMonomialBasis_repr_apply]
+  simp [Subcomodule.coe_toSubmoduleEquiv_apply]
+
+/-- The coordinate functionals of the monomial basis are the coefficients. -/
+theorem formsBasis_coord {d : ℕ} (e : {e : Fin n →₀ ℕ // e.degree = d}) :
+    (formsBasis R n d).coord e =
+      (MvPolynomial.lcoeff R e.val).comp (Subcomodule.subtype (forms R n d)).toLinearMap := by
+  ext v
+  rw [Module.Basis.coord_apply, formsBasis_repr_apply]
+  simp
+
+/-- The monomial basis consists of the monomials. -/
+@[simp↓]
+theorem coe_formsBasis {d : ℕ} (e : {e : Fin n →₀ ℕ // e.degree = d}) :
+    ((formsBasis R n d e : forms R n d) : MvPolynomial (Fin n) R) =
+      MvPolynomial.monomial e.val 1 := by
+  simp [formsBasis]
+
+end Forms
+
 section Column
 
 /-- **Evaluation at a column is equivariant.** Evaluating a polynomial function on the standard
@@ -231,6 +293,19 @@ theorem algebraTensorAlgEquiv_endOfPoint_polynomialComodule
   rw [← Comodule.coefficientMatrix_apply, ← WithConv.algHom_inv_apply, ofConv_coefficientMatrix,
     map_inv]
 
+open MvPolynomial in
+attribute [local instance] polynomialComodule in
+/-- A point of `SLₙ(R)` acts on the polynomial functions on the standard representation by the
+substitution of its inverse. -/
+@[simp]
+theorem basePointsRepresentation_polynomialComodule
+    (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] R))
+    (f : MvPolynomial (Fin n) R) :
+    Comodule.basePointsRepresentation (MvPolynomial (Fin n) R) g f =
+      linearSubst ((pointsMulEquiv (A := R) R n g)⁻¹ : Matrix.SpecialLinearGroup (Fin n) R) f := by
+  rw [Comodule.basePointsRepresentation_apply, ← algebraTensorAlgEquiv_self_apply,
+    algebraTensorAlgEquiv_endOfPoint_polynomialComodule, linearSubst_eq_aeval]
+
 /-! ### Binary forms -/
 
 section BinaryForm
@@ -238,16 +313,17 @@ section BinaryForm
 variable (R) in
 /-- The binary forms of degree `d`: the homogeneous polynomials of degree `d` in `x = X 0` and
 `y = X 1`, as a subcomodule of the polynomial functions on the standard representation of
-`SL₂`. -/
+`SL₂`. These are the forms `forms R 2 d` in two variables. -/
+@[implicit_reducible]
 noncomputable def binaryForms (d : ℕ) :
     letI := polynomialComodule R 2
     Subcomodule R (coordinateHopfAlgebra R 2) (MvPolynomial (Fin 2) R) :=
-  Comodule.polynomialHomogeneousSubcomodule (coordinateHopfAlgebra R 2) (Pi.basisFun R (Fin 2)) d
+  forms R 2 d
 
 @[simp]
 theorem mem_binaryForms {d : ℕ} {f : MvPolynomial (Fin 2) R} :
     f ∈ binaryForms R d ↔ f.IsHomogeneous d :=
-  Comodule.mem_polynomialHomogeneousSubcomodule _
+  mem_forms
 
 /-- The monomial `xᵈ` is a binary form of degree `d`. -/
 theorem X_zero_pow_mem_binaryForms {d : ℕ} :
@@ -305,19 +381,17 @@ end Monomial
 theorem binaryForms_toSubmodule (R : Type u) [CommRing R] (d : ℕ) :
     letI := polynomialComodule R 2
     (binaryForms R d).toSubmodule = MvPolynomial.homogeneousSubmodule (Fin 2) R d :=
-  SetLike.ext fun p ↦ mem_binaryForms.trans (MvPolynomial.mem_homogeneousSubmodule d p).symm
+  forms_toSubmodule R 2 d
 
 section MonomialBasis
 
 attribute [local instance] polynomialComodule
 
-/-- The monomial basis `xⁱ yᵈ⁻ⁱ`, `0 ≤ i ≤ d`, of the binary forms of degree `d`. This is
-`TauCeti.binaryFormMonomialBasis` with values in the subcomodule `binaryForms R d`. -/
+/-- The monomial basis `xⁱ yᵈ⁻ⁱ`, `0 ≤ i ≤ d`, of the binary forms of degree `d`: the monomial
+basis `formsBasis R 2 d`, indexed by the exponent of `x`. -/
 noncomputable def binaryFormsMonomialBasis (R : Type u) [CommRing R] (d : ℕ) :
     Module.Basis (Fin (d + 1)) R (binaryForms R d) :=
-  (binaryFormMonomialBasis R d).map
-    ((LinearEquiv.ofEq _ _ (binaryForms_toSubmodule R d).symm).trans
-      (binaryForms R d).toSubmoduleEquiv.symm)
+  (formsBasis R 2 d).reindex (finsuppDegreeFinTwoEquiv d)
 
 /-- The `i`-th vector `xⁱ yᵈ⁻ⁱ` of the monomial basis is `binaryFormsMonomial R d (d - i)`. -/
 @[simp]
@@ -326,8 +400,9 @@ theorem binaryFormsMonomialBasis_apply (d : ℕ) (i : Fin (d + 1)) :
   refine Subtype.ext ?_
   rw [coe_binaryFormsMonomial, polynomialMonomial_of_le (Nat.sub_le _ _),
     Nat.sub_sub_self i.is_le]
-  simp [binaryFormsMonomialBasis, Module.Basis.map_apply,
-    Subcomodule.coe_toSubmoduleEquiv_symm_apply, coe_binaryFormMonomialBasis]
+  rw [binaryFormsMonomialBasis, Module.Basis.reindex_apply, coe_formsBasis,
+    coe_finsuppDegreeFinTwoEquiv_symm]
+  simp [MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul_monomial]
 
 /-- The binary forms of degree `d` are a free module, over every commutative ring. -/
 instance instFreeBinaryForms (d : ℕ) : Module.Free R (binaryForms R d) :=

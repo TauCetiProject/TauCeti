@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
@@ -695,12 +696,9 @@ theorem l2_opNorm_blockDiagonal {m o : Type*} [Fintype m] [Fintype o] [Decidable
   · -- The blocks act on disjoint sets of coordinates, so the square sums split block by block.
     refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg M) two_ne_zero).1 <|
       (l2_opNorm_sq_le_iff (sq_nonneg _)).2 fun a ↦ ?_
-    have hblock (i : m) (k : o) :
-        (blockDiagonal M *ᵥ a) (i, k) = (M k *ᵥ fun j ↦ a (j, k)) i := by
-      simp [mulVec, dotProduct, blockDiagonal_apply, Fintype.sum_prod_type_right, ite_mul]
     rw [Fintype.sum_prod_type_right, Fintype.sum_prod_type_right, Finset.mul_sum]
     refine Finset.sum_le_sum fun k _ ↦ ?_
-    simp only [hblock]
+    simp only [blockDiagonal_mulVec_apply]
     calc ∑ i, ‖(M k *ᵥ fun j ↦ a (j, k)) i‖ ^ 2 ≤ ‖M k‖ ^ 2 * ∑ j, ‖a (j, k)‖ ^ 2 :=
           sum_norm_sq_mulVec_le _ _
       _ ≤ ‖M‖ ^ 2 * ∑ j, ‖a (j, k)‖ ^ 2 := by

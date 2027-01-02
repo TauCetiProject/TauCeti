@@ -7,11 +7,14 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.Scheme.OverPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.FieldTheory.KrullTopology
 import Mathlib.FieldTheory.Normal.Closure
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.RationalPoint.Geometric
 
 /-!
 # Galois action on field-valued points
@@ -35,6 +38,11 @@ affine neighbourhood comes from
 `IsLocallyConstant.of_mul_eq_of_fixes`. For a normal extension, the finitely many coordinates lie
 in a finite normal subextension, so the point is defined over it
 (`CategoryTheory.Over.exists_finiteDimensional_normal_specOverMap_val_comp_eq`).
+
+For a locally quasi-finite scheme the extension need not be algebraic
+(`CategoryTheory.Over.isLocallyConstant_pointGaloisAction_of_locallyQuasiFinite`), because a point
+is fixed by the automorphisms that fix a finite extension of `K`
+(`AlgebraicGeometry.Scheme.Hom.exists_finiteDimensional_forall_mem_fixingSubgroup_SpecMap_comp_eq`).
 -/
 
 public section
@@ -179,6 +187,20 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
       TauCeti.AlgebraicGeometry.specOverMap_left, AlgHom.toRingHom_eq_coe,
       AlgEquiv.toAlgHom_toRingHom] at h
   rw [mul_smul, hτx]
+
+/-- The orbit map `σ ↦ σ • x` of a point of a scheme over a field is locally constant for the Krull
+topology if the scheme is locally quasi-finite, for example finite. The point may take values in any
+extension `L`, which need not be algebraic: the residue fields of the scheme are finite
+over `K`. -/
+theorem isLocallyConstant_pointGaloisAction_of_locallyQuasiFinite [LocallyQuasiFinite X.hom]
+    (x : AlgPoints X L) : IsLocallyConstant fun σ : L ≃ₐ[K] L ↦ σ • x := by
+  obtain ⟨M, _, hM⟩ :=
+    X.hom.exists_finiteDimensional_forall_mem_fixingSubgroup_SpecMap_comp_eq x.left (Over.w x)
+  refine TauCeti.isLocallyConstant_smul_of_isOpen_stabilizer <|
+    Subgroup.isOpen_mono (fun σ hσ ↦ ?_) M.fixingSubgroup_isOpen
+  rw [MulAction.mem_stabilizer_iff]
+  apply Over.OverMorphism.ext
+  rw [pointGaloisAction_smul_left, hM σ hσ]
 
 open TauCeti.AlgebraicGeometry in
 /-- **Points over a normal extension are defined over a finite normal subextension.** If `L` is a

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free
+import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
 
 /-!
 # Quotients of the moduli problem `[Γ₁(N)]` by diamond operators
@@ -31,6 +32,8 @@ isomorphic: moduli problems record level structures on a fixed elliptic curve.
   `[Γ₁(N)] ⟶ [Γ₁(N)]/H`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneKatzMazurQuotientData hN H`: it is the
   Katz–Mazur quotient of `[Γ₁(N)]` by `H`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneQuotientRestrictIso hN H hN' p`: the restriction
+  of `[Γ₁(N)]/H` along `p : B' ⟶ B` is the problem `[Γ₁(N)]/H` over `Ell/B'`.
 
 ## Main results
 
@@ -46,7 +49,7 @@ isomorphic: moduli problems record level structures on a fixed elliptic curve.
 
 public section
 
-open AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry
 
 universe u
 
@@ -90,5 +93,48 @@ theorem hasProperty_isFinite_gammaOneQuotientRelRepData :
 theorem hasProperty_etale_gammaOneQuotientRelRepData :
     (gammaOneQuotientRelRepData hN H).HasProperty @Etale :=
   hasProperty_etale_freeQuotientRelRepData _ _ (hasProperty_etale_gammaOneRelRepData B N hN)
+
+variable {B' : Scheme.{u}} (hN' : ∀ b : B', (N : B'.residueField b) ≠ 0) (p : B' ⟶ B)
+
+/-- The action of `H` on `[Γ₁(N)]` over `Ell/B'` is the restriction of the action over `Ell/B`. -/
+private theorem act_comp_gammaOneRestrictIso_hom (h : H) :
+    ((katzMazurQuotientDataOfFreeRestrict (B := B) (hasProperty_isAffineHom_gammaOneRelRepData B N)
+      ((actsFreely_gammaOneDiamond hN).comp H.subtype_injective) p).act h).asIso.hom ≫
+        (gammaOneRestrictIso p).hom =
+      (gammaOneRestrictIso p).hom ≫ ((gammaOneKatzMazurQuotientData hN' H).act h).asIso.hom := by
+  refine gammaOne_hom_ext fun X α ↦ ?_
+  simp only [katzMazurQuotientDataOfFreeRestrict_act, katzMazurQuotientDataOfFree_act,
+    restrictAction_asIso_hom, NatTrans.comp_app_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    Functor.whiskerLeft_app, gammaOneDiamond_asIso_hom, gammaOneEquiv_gammaOneDiamondHom_app]
+  -- `α` is a structure on the image of `X` in `Ell/B` by definition of `restrict`
+  rw [gammaOneEquiv_gammaOneRestrictIso_hom_app, gammaOneEquiv_gammaOneRestrictIso_hom_app]
+  exact gammaOneEquiv_gammaOneDiamondHom_app _ _ α
+
+/-- **The problem `[Γ₁(N)]/H` does not depend on the base**: over `Ell/B'` it is the restriction of
+the problem `[Γ₁(N)]/H` over `Ell/B` along `p : B' ⟶ B`. -/
+noncomputable def gammaOneQuotientRestrictIso :
+    (gammaOneQuotient hN H).restrict p ≅ gammaOneQuotient hN' H :=
+  (katzMazurQuotientDataOfFreeRestrict _ _ p).isoOfIso (gammaOneKatzMazurQuotientData hN' H)
+    (gammaOneRestrictIso p) (act_comp_gammaOneRestrictIso_hom hN H hN' p)
+
+/-- The comparison `gammaOneQuotientRestrictIso` is compatible with the projections from
+`[Γ₁(N)]`. -/
+@[reassoc (attr := simp)]
+theorem whiskerLeft_gammaOneQuotientπ_comp_gammaOneQuotientRestrictIso_hom :
+    Functor.whiskerLeft (EllObj.map p).op (gammaOneQuotientπ hN H) ≫
+        (gammaOneQuotientRestrictIso hN H hN' p).hom =
+      (gammaOneRestrictIso p).hom ≫ gammaOneQuotientπ hN' H := by
+  simpa [gammaOneQuotientRestrictIso] using KatzMazurQuotientData.q_comp_isoOfIso_hom _ _ _
+    (act_comp_gammaOneRestrictIso_hom hN H hN' p)
+
+/-- The inverse of `gammaOneQuotientRestrictIso` is compatible with the projections from
+`[Γ₁(N)]`. -/
+@[reassoc (attr := simp)]
+theorem gammaOneQuotientπ_comp_gammaOneQuotientRestrictIso_inv :
+    gammaOneQuotientπ hN' H ≫ (gammaOneQuotientRestrictIso hN H hN' p).inv =
+      (gammaOneRestrictIso p).inv ≫
+        Functor.whiskerLeft (EllObj.map p).op (gammaOneQuotientπ hN H) := by
+  simpa [gammaOneQuotientRestrictIso] using KatzMazurQuotientData.q_comp_isoOfIso_inv _ _ _
+    (act_comp_gammaOneRestrictIso_hom hN H hN' p)
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

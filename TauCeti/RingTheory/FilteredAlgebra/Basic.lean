@@ -22,7 +22,8 @@ The same family carries Mathlib's `IsRingFiltration` on the order dual of the
 natural numbers; its strict part at `k` is the ideal at `k + 1`.
 
 A filtration can be pulled back along a ring homomorphism (`AlgFiltration.comap`), and pushed
-forward along one to a commutative semiring (`AlgFiltration.map`).
+forward along one to a commutative semiring (`AlgFiltration.map`). A family of filtrations has a
+product (`AlgFiltration.pi`).
 
 The ideals of a filtration form a `SetLike.GradedMonoid`. For any family of ideals with this
 property, the preimages under a ring homomorphism have it too (`Ideal.gradedMonoid_comap`), and if
@@ -214,6 +215,42 @@ theorem map_map (F : AlgFiltration A) (f : A →+* B) (g : B →+* C) :
   ext; simp [Ideal.map_map]
 
 end Map
+
+section Pi
+
+variable {ι : Type*} {A : ι → Type*} [∀ i, Semiring (A i)]
+
+/-- The product of a family of filtrations, as a filtration of the product ring. -/
+def pi (F : ∀ i, AlgFiltration (A i)) : AlgFiltration (∀ i, A i) where
+  ideal k := Ideal.pi fun i ↦ (F i).ideal k
+  isTwoSided _ := inferInstance
+  antitone _ _ h := Ideal.pi_le_pi_iff.2 fun i ↦ (F i).antitone h
+  ideal_zero := by ext; simp [Ideal.mem_pi]
+  mul_mem hx hy := (Ideal.mem_pi _ _).2 fun i ↦
+    (F i).mul_mem ((Ideal.mem_pi _ _).1 hx i) ((Ideal.mem_pi _ _).1 hy i)
+
+theorem pi_ideal (F : ∀ i, AlgFiltration (A i)) (k : ℕ) :
+    (pi F).ideal k = Ideal.pi fun i ↦ (F i).ideal k := (rfl)
+
+@[simp]
+theorem mem_pi_ideal {F : ∀ i, AlgFiltration (A i)} {k : ℕ} {x : ∀ i, A i} :
+    x ∈ (pi F).ideal k ↔ ∀ i, x i ∈ (F i).ideal k := by
+  rw [pi_ideal, Ideal.mem_pi]
+
+/-- The product filtration commutes with images under products of surjective homomorphisms. -/
+theorem map_pi {B : ι → Type*} [∀ i, CommSemiring (B i)] (F : ∀ i, AlgFiltration (A i))
+    {f : ∀ i, A i →+* B i} (hf : ∀ i, Function.Surjective (f i)) :
+    (pi F).map (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom A i)) =
+      pi fun i ↦ (F i).map (f i) := by
+  ext n y
+  have hpi : Function.Surjective (RingHom.pi fun i ↦ (f i).comp (Pi.evalRingHom A i)) :=
+    .piMap hf
+  simp only [mem_pi_ideal, map_ideal, Ideal.mem_map_iff_of_surjective _ hpi,
+    Ideal.mem_map_iff_of_surjective _ (hf _), Classical.skolem, funext_iff, RingHom.pi_apply,
+    RingHom.comp_apply, Pi.evalRingHom_apply]
+  exact exists_congr fun x ↦ forall_and.symm
+
+end Pi
 
 end AlgFiltration
 end TauCeti

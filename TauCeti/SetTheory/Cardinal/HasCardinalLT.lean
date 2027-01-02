@@ -52,6 +52,7 @@ theorem TauCeti.hasCardinalLT_Iio_iff {o : Ordinal.{w}} {κ : Cardinal.{v}} :
 
 /-- The well-ordered type of a cardinal `lam` has fewer than `κ` elements if and only if
 `lam < κ`. -/
+@[simp]
 theorem Cardinal.hasCardinalLT_ord_toType_iff {lam κ : Cardinal.{w}} :
     HasCardinalLT lam.ord.ToType κ ↔ lam < κ := by
   rw [hasCardinalLT_iff_cardinal_mk_lt, Cardinal.mk_toType, Cardinal.card_ord]
