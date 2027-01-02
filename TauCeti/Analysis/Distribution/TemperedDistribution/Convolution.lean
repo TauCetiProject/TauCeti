@@ -12,8 +12,10 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 import TauCeti.Analysis.Convolution.Commutator
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
 # Fourier multipliers with integrable kernels on `Lᵖ` functions
@@ -62,6 +64,8 @@ are derived this way.
   `Lᵠ` function `𝓕⁻ σ ⋆ f`, with `‖T_σ f‖_q ≤ ‖𝓕⁻ σ‖_r ‖f‖_p`.
 * `TemperedDistribution.exists_fourierMultiplierCLM_eq_and_norm_le`: the case `q = p`, `r = 1`,
   `‖T_σ f‖_p ≤ ‖𝓕⁻ σ‖₁ ‖f‖_p`.
+* `TemperedDistribution.exists_fourierMultiplierCLM_comp_smul_eq_and_norm_le`: the same bound for
+  every dilate of the symbol.
 * `TemperedDistribution.ae_eq_fourierInv_convolution_of_fourierMultiplierCLM_eq`: an `Lᵠ`
   function representing `T_σ f` is almost everywhere the convolution `𝓕⁻ σ ⋆ f`.
 * `TemperedDistribution.ae_eq_fourierInv_convolution_of_isVanishingOn`: the reproducing formula
@@ -256,6 +260,20 @@ theorem exists_fourierMultiplierCLM_eq_and_norm_le (σ : 𝓢(E, ℂ))
     rw [← SchwartzMap.fourierInv_coe]
     exact (𝓕⁻ σ).continuous.aestronglyMeasurable
   rw [eLpNorm_one_eq_lintegral_eNorm hK, ← integral_norm_eq_lintegral_eNorm hK] at hgf
+  exact ⟨g, hg, hgf⟩
+
+/-- **Dilating a Schwartz symbol does not change the `Lᵖ` bound of its multiplier.** For
+`1 ≤ p ≤ ∞` and `c ≠ 0`, the Fourier multiplier with symbol `σ (c ·)` maps every `f ∈ Lᵖ` to a
+function `g ∈ Lᵖ` with `‖g‖_p ≤ ‖𝓕⁻ σ‖₁ ‖f‖_p`: its kernel is an `L¹`-normalised dilate of
+`𝓕⁻ σ`. -/
+theorem exists_fourierMultiplierCLM_comp_smul_eq_and_norm_le (σ : 𝓢(E, ℂ)) {c : ℝ} (hc : c ≠ 0)
+    (f : Lp F p (volume : Measure E)) :
+    ∃ g : Lp F p (volume : Measure E),
+      fourierMultiplierCLM F (fun ξ ↦ σ (c • ξ)) (f : 𝓢'(E, F)) = g ∧
+        ‖g‖ ≤ (∫ x, ‖𝓕⁻ (σ : E → ℂ) x‖) * ‖f‖ := by
+  obtain ⟨g, hg, hgf⟩ := exists_fourierMultiplierCLM_eq_and_norm_le (σ.dilate hc) f
+  rw [SchwartzMap.coe_dilate] at hg
+  rw [SchwartzMap.coe_dilate, TauCeti.integral_norm_fourierInv_comp_smul _ hc] at hgf
   exact ⟨g, hg, hgf⟩
 
 /-- **A Fourier multiplier of an `Lᵖ` function that is an `Lᵠ` function is a convolution.** For a
