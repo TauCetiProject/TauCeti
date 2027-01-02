@@ -101,6 +101,8 @@ image of `R` is `R`-linear (`Derivation.subRelative`). An `R`-algebra isomorphis
 * `Derivation.kerSubalgebra`, `Derivation.kerSubfield`: the subalgebra, respectively subfield, of
   the elements killed by a derivation.
 * `Derivation.ofMapAlgebraMap`: a derivation killing the image of `R` as an `R`-derivation.
+* `Derivation.pullbackDiscrepancy`: the `R`-derivation `S → T` measuring the discrepancy along
+  `S → T` between derivations of `S` and `T` that agree on `R`.
 * `Derivation.subRelative`: the difference of two `k`-derivations `S → M` agreeing on
   `algebraMap R S`, viewed as an `R`-derivation `S → M`.
 * `Derivation.conjAlgEquiv`: a derivation transported along an algebra isomorphism.
@@ -574,6 +576,32 @@ theorem subRelative_apply (δ₁ δ₂ : Derivation k S M)
   simp [subRelative]
 
 end SubRelative
+
+section PullbackDiscrepancy
+
+variable {kS kT R S T : Type*} [CommSemiring kS] [CommSemiring kT] [CommSemiring R]
+  [CommRing S] [CommRing T]
+  [Algebra kS S] [Algebra R S] [Algebra kT T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+
+/-- For a tower `R → S → T` and derivations `δS` of `S` and `δT` of `T` that agree on the image
+of `R` in `T`, the discrepancy `s ↦ algebraMap S T (δS s) - δT (algebraMap S T s)` is an
+`R`-derivation `S → T`. -/
+def pullbackDiscrepancy (δS : Derivation kS S S) (δT : Derivation kT T T)
+    (h : ∀ r : R, algebraMap S T (δS (algebraMap R S r)) = δT (algebraMap R T r)) :
+    Derivation R S T :=
+  subRelative ((Algebra.linearMap S T).compDer (δS.restrictScalars ℤ))
+    ((δT.restrictScalars ℤ).compAlgebraMap S) fun r ↦ by
+    simpa [← IsScalarTower.algebraMap_apply R S T] using h r
+
+/-- Evaluation of `pullbackDiscrepancy` on `s : S`. -/
+@[simp]
+theorem pullbackDiscrepancy_apply (δS : Derivation kS S S)
+    (δT : Derivation kT T T)
+    (h : ∀ r : R, algebraMap S T (δS (algebraMap R S r)) = δT (algebraMap R T r)) (s : S) :
+    pullbackDiscrepancy δS δT h s = algebraMap S T (δS s) - δT (algebraMap S T s) := by
+  simp [pullbackDiscrepancy, restrictScalars_apply]
+
+end PullbackDiscrepancy
 
 section ConjAlgEquiv
 
