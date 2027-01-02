@@ -46,6 +46,7 @@ semicontinuous at points of differentiability, again with no convexity assumptio
 
 ## Main statements
 
+* `TauCeti.gradient_toReal_ite`: extension by `⊤` does not change the gradient at interior points.
 * `TauCeti.ae_eventually_ne_top_and_differentiableAt_toReal` — **Rademacher's theorem for
   extended-real convex functions**: at almost every point of the effective domain, `f` is finite
   nearby and differentiable;
@@ -197,6 +198,14 @@ open InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → EReal} {x y : E}
+
+/-- At an interior point of `Ω` the extension of `u` by `⊤` off `Ω` has the gradient of `u`. -/
+theorem gradient_toReal_ite {u : E → ℝ} {Ω : Set E} [DecidablePred (· ∈ Ω)]
+    (hx : Ω ∈ 𝓝 x) :
+    gradient (fun y => (if y ∈ Ω then (u y : EReal) else ⊤).toReal) x = gradient u x := by
+  refine Filter.EventuallyEq.gradient_eq ?_
+  filter_upwards [hx] with y hy
+  rw [ite_eq_left hy, EReal.toReal_coe]
 
 /-- **Subgradients at a point of differentiability are gradients.** If `f : E → EReal` is finite
 near `x`, its real representative is differentiable at `x`, and `y` is a subgradient of `f` at `x`

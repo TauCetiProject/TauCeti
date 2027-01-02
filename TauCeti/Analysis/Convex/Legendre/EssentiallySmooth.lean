@@ -6,16 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
+import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Function.Basic
-import TauCeti.Analysis.Convex.StrictConvexSpace
-import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
-import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
@@ -60,7 +57,9 @@ is the form of the condition used in the Gärtner–Ellis theorem of large devia
 * `TauCeti.isEssentiallySmooth_iff_tendsto_norm_gradient`: essential smoothness is steepness. One
   direction is `TauCeti.mem_interior_of_mem_subdifferential_of_tendsto_norm_gradient`, which holds
   on every complete real inner product space.
-* `TauCeti.isLegendre_half_sq_norm`: `½ ‖·‖²` is of Legendre type.
+* `IsOpen.isLegendre_ite`: a differentiable strictly convex function on a nonempty open set,
+  extended by `⊤`, is of Legendre type. In particular so are differentiable strictly convex real
+  functions (`Differentiable.isLegendre_coe`) and `½ ‖·‖²` (`TauCeti.isLegendre_half_sq_norm`).
 
 ## References
 
@@ -367,22 +366,48 @@ theorem isEssentiallySmooth_iff_tendsto_norm_gradient
 
 end FiniteDimensional
 
-/-! ### The quadratic example -/
+/-! ### Strictly convex functions on open sets -/
+
+section Ite
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {u : E → ℝ}
+
+/-- A function that is differentiable and strictly convex on a nonempty open set `Ω`, extended by
+`⊤` off `Ω`, is of Legendre type. -/
+theorem _root_.IsOpen.isLegendre_ite {Ω : Set E} [DecidablePred (· ∈ Ω)] (hΩ : IsOpen Ω)
+    (hne : Ω.Nonempty) (hd : DifferentiableOn ℝ u Ω) (hc : StrictConvexOn ℝ Ω u) :
+    IsLegendre fun x => if x ∈ Ω then (u x : EReal) else ⊤ := by
+  have hint : interior {x | (if x ∈ Ω then (u x : EReal) else ⊤) ≠ ⊤} = Ω := by
+    rw [setOf_ite_ne_top, hΩ.interior_eq]
+  have hsub {x y : E} (hy : y ∈ subdifferential (innerₗ E)
+      (fun x => if x ∈ Ω then (u x : EReal) else ⊤) x) : x ∈ Ω := by
+    simpa using ne_top_of_mem_subdifferential _ hy
+  have heq : EqOn u (fun x => (if x ∈ Ω then (u x : EReal) else ⊤).toReal) Ω :=
+    fun x hx => by simp [hx]
+  refine ⟨⟨by rwa [hint], fun x hx => ?_, fun x hx => ?_⟩, ⟨fun s hs hsΩ => ?_⟩⟩
+  · rw [hint] at hx
+    exact (hd.differentiableAt (hΩ.mem_nhds hx)).congr_of_eventuallyEq
+      (heq.symm.eventuallyEq_of_mem (hΩ.mem_nhds hx))
+  · exact eq_empty_of_forall_notMem fun y hy => hx (hint.symm ▸ hsub hy)
+  · have hs' : s ⊆ Ω := fun x hx => (hsΩ hx).elim fun _ hy => hsub hy
+    exact (hc.subset hs' hs).congr (heq.mono hs')
+
+/-- A differentiable strictly convex real function on a real inner product space is of Legendre
+type. -/
+theorem _root_.Differentiable.isLegendre_coe (hd : Differentiable ℝ u)
+    (hc : StrictConvexOn ℝ univ u) :
+    IsLegendre fun x => (u x : EReal) := by
+  classical
+  simpa using isOpen_univ.isLegendre_ite univ_nonempty hd.differentiableOn hc
 
 /-- The function `½ ‖·‖²` is of Legendre type, on every real inner product space. -/
-theorem isLegendre_half_sq_norm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
-    IsLegendre fun x : E => ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
-  have hc : ConvexOn ℝ univ fun x : E => ‖x‖ ^ 2 / 2 :=
-    (convexOn_mul_norm_sq_add convex_univ zero_le_one 0).congr fun x _ => by ring
-  have key {x y : E} : y ∈ subdifferential (innerₗ E)
-      (fun x : E => ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) x ↔ y = x := by
-    rw [mem_subdifferential_innerₗ_iff, mem_subdifferential_half_sq_norm_iff, innerSL_inj]
-  -- The effective domain is the whole space.
-  have hint : interior {x : E | ((‖x‖ ^ 2 / 2 : ℝ) : EReal) ≠ ⊤} = univ := by simp
-  refine ⟨⟨hint ▸ univ_nonempty, fun x _ => ?_, fun x hx => (hx (hint ▸ mem_univ x)).elim⟩,
-    (isEssentiallyStrictlyConvex_iff_forall_eq hc.convex_epigraph_coe).2 fun x₁ x₂ y h₁ h₂ => ?_⟩
-  · simp only [EReal.toReal_coe]
-    exact (differentiableAt_fun_id.norm_sq ℝ).mul_const 2⁻¹
-  · rw [← key.1 h₁, ← key.1 h₂]
+theorem isLegendre_half_sq_norm : IsLegendre fun x : E => ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
+  have hd : Differentiable ℝ fun x : E => ‖x‖ ^ 2 := differentiable_id.norm_sq ℝ
+  refine Differentiable.isLegendre_coe
+    (by simpa only [div_eq_mul_inv] using hd.mul_const (2 : ℝ)⁻¹) ?_
+  refine StrongConvexOn.strictConvexOn (m := 1) (strongConvexOn_iff_convex.2 ?_) one_pos
+  exact (convexOn_const 0 convex_univ).congr fun x _ => by ring
+
+end Ite
 
 end TauCeti
