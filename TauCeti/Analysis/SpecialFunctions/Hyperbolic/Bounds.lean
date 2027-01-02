@@ -34,6 +34,11 @@ from `exp_add_exp_le_two` in `DLMF/Gamma/Inequalities.lean` of
 This converts hyperbolic cotangent comparison terms into reciprocal-plus-linear bounds
 for distance-support estimates, comparing the matched hyperbolic and linear profiles.
 
+For the hyperbolic tangent, `tanh (a + b) - tanh (a - b) = 2 sinh (2 b) / (cosh (2 a) + cosh (2 b))`
+(`Real.tanh_add_sub_tanh_sub`), and so `|tanh (a + b) - tanh (a - b)| ≤ tanh (2 |b|)` if `|b| ≤ |a|`
+(`Real.abs_tanh_add_sub_tanh_sub_le`). For
+`x ≥ 0`, `tanh (2 x) ≤ 2 tanh x` (`Real.tanh_two_mul_le`).
+
 At a nonnegative argument, `sinh x` is at least `x + x ^ 3 / 6`
 (`Real.add_pow_three_div_six_le_sinh`), the first two terms of its power series. When
 `x ^ 2 ≤ (2 n + 1) (n + 1)`, the sum of the first `n` terms of the power series of `cosh x` plus
@@ -182,6 +187,29 @@ theorem exp_add_exp_le_two_mul_exp (x y : ℝ) :
     _ = 2 * exp ((x + y) / 2 + (x - y) ^ 2 / 8) := by
         rw [mul_assoc, ← exp_add]
         ring_nf
+
+/-- If `|b| ≤ |a|`, the hyperbolic tangent changes by at most `tanh (2 |b|)` between `a - b` and
+`a + b`. -/
+theorem abs_tanh_add_sub_tanh_sub_le {a b : ℝ} (h : |b| ≤ |a|) :
+    |tanh (a + b) - tanh (a - b)| ≤ tanh (2 * |b|) := by
+  have hcosh : cosh (2 * b) ≤ cosh (2 * a) := by
+    rw [cosh_le_cosh, abs_mul, abs_mul]
+    gcongr
+  have hb := cosh_pos (2 * b)
+  have hsum : 0 < cosh (2 * a) + cosh (2 * b) := add_pos (cosh_pos _) hb
+  have ht : tanh (2 * |b|) = |sinh (2 * b)| / cosh (2 * b) := by
+    rw [show 2 * |b| = |2 * b| by simp [abs_mul], ← abs_tanh,
+      tanh_eq_sinh_div_cosh, abs_div, abs_of_pos hb]
+  rw [tanh_add_sub_tanh_sub, ht]
+  simp only [abs_div, abs_mul, abs_two, abs_of_pos hsum]
+  rw [div_le_div_iff₀ hsum hb]
+  nlinarith [mul_le_mul_of_nonneg_left hcosh (abs_nonneg (sinh (2 * b)))]
+
+/-- For `x ≥ 0` the hyperbolic tangent of `2 x` is at most `2 tanh x`. -/
+theorem tanh_two_mul_le {x : ℝ} (hx : 0 ≤ x) : tanh (2 * x) ≤ 2 * tanh x := by
+  have h := tanh_nonneg_iff.2 hx
+  rw [two_mul, two_mul, tanh_add]
+  exact div_le_self (add_nonneg h h) (le_add_of_nonneg_right (mul_nonneg h h))
 
 end Real
 

@@ -170,6 +170,21 @@ theorem tanh_add (a b : ℝ) :
   simp only [tanh_eq_sinh_div_cosh, sinh_add, cosh_add]
   field_simp
 
+/-- The increment of the hyperbolic tangent over the interval from `a - b` to `a + b` is
+`2 sinh (2 b) / (cosh (2 a) + cosh (2 b))`. -/
+theorem tanh_add_sub_tanh_sub (a b : ℝ) :
+    tanh (a + b) - tanh (a - b) = 2 * sinh (2 * b) / (cosh (2 * a) + cosh (2 * b)) := by
+  have hs : sinh (a + b) * cosh (a - b) - cosh (a + b) * sinh (a - b) = sinh (2 * b) := by
+    rw [← sinh_sub]
+    congr 1
+    ring
+  have hc : cosh (2 * a) + cosh (2 * b) = 2 * (cosh (a + b) * cosh (a - b)) := by
+    rw [show 2 * a = a + b + (a - b) by ring, show 2 * b = a + b - (a - b) by ring, cosh_add,
+      cosh_sub (a + b)]
+    ring
+  rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, div_sub_div _ _ (cosh_pos _).ne'
+    (cosh_pos _).ne', hs, hc, mul_div_mul_left _ _ two_ne_zero]
+
 /-- **The hyperbolic tangent is strictly monotone.** It is inverted on its range `(-1, 1)` by
 the strictly monotone `Real.artanh`, so it cannot reverse a strict inequality. -/
 theorem tanh_strictMono : StrictMono tanh := fun a b hab ↦

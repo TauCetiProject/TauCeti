@@ -218,6 +218,25 @@ theorem tvDist_eq_two_mul_abs_measureReal_true {μ ν : Measure Bool} [IsFiniteM
       -(μ.real {true} - ν.real {true}) by ring,
     abs_neg, two_mul]
 
+/-- For two finite measures of equal mass, the discrepancy on any event determined by a
+Boolean variable is bounded by the discrepancy on either of its two fibres. -/
+theorem _root_.Measurable.abs_measureReal_preimage_sub_le_singleton
+    {Ω : Type*} [MeasurableSpace Ω] {f : Ω → Bool} (hf : Measurable f)
+    {μ ν : Measure Ω} [IsFiniteMeasure μ] (h : μ Set.univ = ν Set.univ)
+    (A : Set Bool) (b : Bool) :
+    |μ.real (f ⁻¹' A) - ν.real (f ⁻¹' A)| ≤ |μ.real (f ⁻¹' {b}) - ν.real (f ⁻¹' {b})| := by
+  let g := fun t : Bool ↦ t == b
+  have hg := (measurable_of_countable g).comp hf
+  have hm : μ.map (g ∘ f) Set.univ = ν.map (g ∘ f) Set.univ := by
+    simp only [Measure.map_apply hg MeasurableSet.univ, Set.preimage_univ, h]
+  have he : (g ∘ f) ⁻¹' (g ⁻¹' A) = f ⁻¹' A := by
+    ext x
+    cases b <;> simp [g]
+  have hp : (g ∘ f) ⁻¹' {true} = f ⁻¹' {b} := by ext; simp [g]
+  have ht := abs_measureReal_sub_le_tvDist_div_two hm (g ⁻¹' A)
+  rw [tvDist_eq_two_mul_abs_measureReal_true hm, mul_div_cancel_left₀ _ two_ne_zero] at ht
+  simpa only [map_measureReal_apply hg .of_discrete, he, hp] using ht
+
 /-- On the maps from a type with one element to `Bool`, the total variation distance between two
 finite measures of the same total mass (e.g. two probability measures) is twice the absolute
 difference of their masses at the constant map `true`. -/

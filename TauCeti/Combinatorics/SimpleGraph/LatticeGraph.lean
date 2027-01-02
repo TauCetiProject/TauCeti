@@ -217,6 +217,14 @@ theorem latticeGraph_degree (x : Fin d → ℤ) : (latticeGraph d).degree x = 2 
   rw [card_image_of_injective _ (injective_sumElim_add_sub_single x), card_univ,
     Fintype.card_sum, Fintype.card_fin, two_mul]
 
+/-- Removing one neighbour of a lattice point leaves an odd number of neighbours. -/
+theorem _root_.SimpleGraph.Adj.odd_card_erase_neighborFinset_latticeGraph
+    {i j : Fin d → ℤ} (hij : (latticeGraph d).Adj i j) :
+    Odd #(((latticeGraph d).neighborFinset i).erase j) := by
+  have hcard := card_erase_add_one ((SimpleGraph.mem_neighborFinset (latticeGraph d) i j).2 hij)
+  rw [SimpleGraph.card_neighborFinset_eq_degree, latticeGraph_degree] at hcard
+  exact ⟨d - 1, by omega⟩
+
 /-- A sum over the neighbours of `x` in `ℤ^d` is the sum over the points `x + eᵢ` and `x - eᵢ`. -/
 theorem sum_neighborFinset_latticeGraph {M : Type*} [AddCommMonoid M] (x : Fin d → ℤ)
     (f : (Fin d → ℤ) → M) : ∑ y ∈ (latticeGraph d).neighborFinset x, f y =
