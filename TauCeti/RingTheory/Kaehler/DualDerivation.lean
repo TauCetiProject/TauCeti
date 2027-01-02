@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Derivation.Lie
-public import Mathlib.RingTheory.Kaehler.Basic
+public import TauCeti.RingTheory.Kaehler.MapSemilinear
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Derivations dual to a basis of Kähler differentials
@@ -31,6 +32,8 @@ combination `D = ∑ i, D (s i) • ∂_i` when the coordinates are finite in nu
 * `Module.Basis.dualDerivation`: the derivation dual to an element of a basis of `Ω[A⁄R]`.
 * `Module.Basis.liftKaehlerDifferential_dualDerivation`: the linear form on `Ω[A⁄R]` that
   `b.dualDerivation i` induces is the `i`-th coordinate.
+* `Module.Basis.dualDerivation_apply_algHom`: naturality along an algebra homomorphism that carries
+  one basis of differentials to the other.
 * `KaehlerDifferential.exists_basis_D`: over a field `k`, `Ω[k⁄R]` has a basis of exact
   differentials.
 * `Module.Basis.lie_dualDerivation_eq_zero`: the derivations dual to a basis of exact
@@ -87,6 +90,16 @@ coordinate. -/
 theorem liftKaehlerDifferential_dualDerivation (b : Basis ι A Ω[A⁄R]) (i : ι) :
     (b.dualDerivation i).liftKaehlerDifferential = b.coord i :=
   Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
+
+/-- Let `f : A → A'` be a homomorphism of `R`-algebras that carries a basis `b` of `Ω[A⁄R]` to a
+basis `b'` of `Ω[A'⁄R]`. Then the dual derivations satisfy `∂'_i (f x) = f (∂_i x)`. -/
+theorem dualDerivation_apply_algHom {A' : Type*} [CommRing A'] [Algebra R A'] {f : A →ₐ[R] A'}
+    {b : Basis ι A Ω[A⁄R]} {b' : Basis ι A' Ω[A'⁄R]}
+    (h : ∀ i, KaehlerDifferential.mapSemilinear f (b i) = b' i) (i : ι) (x : A) :
+    b'.dualDerivation i (f x) = f (b.dualDerivation i x) := by
+  rw [dualDerivation_apply, dualDerivation_apply, ← KaehlerDifferential.mapSemilinear_D,
+    LinearMap.repr_apply_of_forall_apply_eq_smul (a := 1) (b := b) (by simpa using h)]
+  simp
 
 variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 

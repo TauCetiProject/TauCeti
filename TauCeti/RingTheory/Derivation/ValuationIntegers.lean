@@ -35,6 +35,8 @@ For a discrete valuation and a uniformizer `t` these are all nonzero `x`.
   `v (D t) ≤ v t` satisfies `v (D x) ≤ v x` whenever `v x` is a power of `v t`.
 * `Derivation.valuation_iterate_lt`: if `v (D y) ≤ v y` for all `y` and `v (D x) < v x`, then
   `v (D^[n] x) < v x` for `n ≠ 0`.
+* `Derivation.valuation_apply_le_of_pow`: if `v (D (x ^ n)) ≤ v (x ^ n)` and `v n = 1`, then
+  `v (D x) ≤ v x`.
 -/
 
 public section
@@ -107,6 +109,19 @@ theorem valuation_apply_le_of_eq_zpow {R K Γ₀ : Type*} [CommRing R] [Field K]
   refine mul_le_mul_right (v.map_add_le (hD u hu.le) ?_) _
   rw [map_mul, map_mul, map_mul, map_inv₀, hu, mul_one]
   exact mul_le_one hn (inv_mul_le_one_of_le₀ ht zero_le)
+
+/-- Let `v` be a valuation of a field and `n` a natural number with `v n = 1`. If
+`v (D (x ^ n)) ≤ v (x ^ n)`, then `v (D x) ≤ v x`. -/
+theorem valuation_apply_le_of_pow {R K Γ₀ : Type*} [CommRing R] [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} [Algebra R K] (D : Derivation R K K)
+    {x : K} {n : ℕ} (hn : v (n : K) = 1) (hx : v (D (x ^ n)) ≤ v (x ^ n)) : v (D x) ≤ v x := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · simp
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := n) (by rintro rfl; simp at hn)
+  have hx0 : 0 < v (x ^ m) := pos_iff_ne_zero.2 (v.ne_zero_iff.2 (pow_ne_zero m h0))
+  rw [leibniz_pow, nsmul_eq_mul, map_mul, hn, one_mul, smul_eq_mul, map_mul, Nat.succ_sub_one,
+    pow_succ, map_mul] at hx
+  exact le_of_mul_le_mul_left hx hx0
 
 /-- If a derivation `D` does not increase the valuation and `v (D x) < v x`, then
 `v (D^[n] x) < v x` for every `n ≠ 0`. -/

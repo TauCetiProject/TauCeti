@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Coordinates
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basis
 
 /-!
 # The de Rham complex in coordinates
@@ -24,6 +25,8 @@ be infinite.
 
 ## Main results
 
+* `TauCeti.KaehlerDeRham.repr_map`: pullback of forms along an algebra homomorphism that carries
+  one basis of differentials to the other acts on coefficients.
 * `TauCeti.KaehlerDeRham.extDeriv_basis`: the forms `db_s` are closed.
 * `TauCeti.KaehlerDeRham.repr_extDeriv`: the coefficient of `dω` at `db_s` is
   `∑_{i ∈ s} ± ∂_i ω_{s \ {i}}`.
@@ -43,6 +46,16 @@ namespace TauCeti.KaehlerDeRham
 
 variable {R S ι : Type*} [CommRing R] [CommRing S] [Algebra R S] [LinearOrder ι]
   {B : Module.Basis ι S Ω[S⁄R]} {b : ι → S}
+
+/-- Let `f : S → S'` be a homomorphism of `R`-algebras that carries a basis `B` of `Ω[S⁄R]` to a
+basis `B'` of `Ω[S'⁄R]`. The coefficients of the image of a form `ω` are the images of those
+of `ω`. -/
+theorem repr_map {S' : Type*} [CommRing S'] [Algebra R S'] {f : S →ₐ[R] S'}
+    {B' : Module.Basis ι S' Ω[S'⁄R]} (h : ∀ i, mapSemilinear f (B i) = B' i)
+    (ω : ExteriorAlgebra S Ω[S⁄R]) (s : Finset ι) :
+    B'.ExteriorAlgebra.repr (map f ω) s = f (B.ExteriorAlgebra.repr ω s) := by
+  rw [map_eq_semilinearMap, _root_.ExteriorAlgebra.repr_semilinearMap_apply _ B B' h,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- In a basis `db_i` of exact differentials, the products `db_{s₁} ∧ ⋯ ∧ db_{sₙ}` are closed. -/
 theorem extDeriv_basis (hB : ∀ i, D R S (b i) = B i) (s : Finset ι) :
