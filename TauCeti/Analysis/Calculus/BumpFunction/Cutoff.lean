@@ -106,7 +106,8 @@ On a finite-dimensional real normed space, for a constant `C` depending only on 
 ball of radius `r` has a cutoff that is one on it and zero beyond radius `2 r`, with derivative of
 norm at most `C r⁻¹` (`TauCeti.exists_cutoff_fderiv_bound`); on the balls of radius `n + 1` these
 form smooth compactly supported cutoffs tending to one pointwise with derivatives of norm
-`O(1 / n)` (`TauCeti.exists_expanding_cutoff`). On the line, such cutoffs equal to one on
+`O(1 / n)` (`TauCeti.exists_expanding_cutoff`); on the line they are `1` for `|s| ≤ n + 1` and `0`
+for `|s| > 2 (n + 1)` (`TauCeti.exists_cutoff_seq`). On the line, such cutoffs equal to one on
 `[-(n + 1), n + 1]` have derivatives bounded by `C (1 + |s|)⁻¹` uniformly in `n`
 (`TauCeti.exists_expanding_cutoff_abs_deriv_le`). For a cutoff `χ` equal to one on the
 closed ball of radius `R` and zero beyond radius `2 R`, with `‖Dχ‖ ≤ A` everywhere, and data `u`
@@ -1266,6 +1267,25 @@ theorem exists_expanding_cutoff :
     refine (hχ1 n x ?_).symm
     rw [mem_closedBall, dist_zero_right]
     linarith [Nat.le_ceil ‖x‖, (Nat.cast_le (α := ℝ)).2 hn]
+
+/-- **Cutoffs on the line.** There are smooth functions `ρ n : ℝ → ℝ` with values in `[0, 1]`,
+equal to `1` for `|s| ≤ n + 1` and to `0` for `|s| > 2 (n + 1)`, with derivatives `ρ' n` of order
+`1 / n` which also vanish for `|s| > 2 (n + 1)`. -/
+theorem exists_cutoff_seq : ∃ B : ℝ, 0 ≤ B ∧ ∃ ρ ρ' : ℕ → ℝ → ℝ,
+    (∀ n (k : ℕ∞), ContDiff ℝ k (ρ n)) ∧ (∀ n s, 0 ≤ ρ n s ∧ ρ n s ≤ 1) ∧
+      (∀ (n : ℕ) (s : ℝ), |s| ≤ n + 1 → ρ n s = 1) ∧
+        (∀ (n : ℕ) (s : ℝ), 2 * (n + 1) < |s| → ρ n s = 0) ∧
+          (∀ n s, HasDerivAt (ρ n) (ρ' n s) s) ∧ (∀ (n : ℕ) (s : ℝ), |ρ' n s| ≤ B / (n + 1)) ∧
+            ∀ (n : ℕ) (s : ℝ), 2 * (n + 1) < |s| → ρ' n s = 0 := by
+  obtain ⟨C, hC, h⟩ := exists_cutoff_fderiv_bound (E := ℝ)
+  choose ρ ρ' hρ h01 h1 h0 hd hb _ hd0 using fun n : ℕ ↦ h 0 (n + 1) (by positivity)
+  refine ⟨C, hC, ρ, fun n s ↦ ρ' n s 1, hρ, h01, fun n s hs ↦ h1 n s ?_,
+    fun n s hs ↦ h0 n s ?_, fun n s ↦ (hd n s).hasDerivAt, fun n s ↦ ?_, fun n s hs ↦ ?_⟩
+  · rwa [mem_closedBall, Real.dist_0_eq_abs]
+  · rwa [Real.dist_0_eq_abs]
+  · rw [div_eq_mul_inv]
+    simpa using (ρ' n s).le_of_opNorm_le (hb n s) 1
+  · simp [hd0 n s (by rwa [Real.dist_0_eq_abs])]
 
 open Filter in
 /-- **Expanding cutoffs on the line with decaying derivative.** There are smooth compactly

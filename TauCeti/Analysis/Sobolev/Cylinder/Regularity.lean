@@ -47,7 +47,7 @@ become estimates in `W^{1,p}`. Likewise, `C²` sections of period one whose jets
 
 The sections are cut off by functions `ρ(s)` equal to `1` on `[-R, R]` and to `0` off
 `[-2 R, 2 R]`, whose derivatives are `O(1 / R)`
-(`TauCeti.CylinderSobolev.exists_cutoff_seq`). Since `D (ρ ξ) = ρ D ξ + ρ' M (0, ξ, 0)`, the
+(`TauCeti.exists_cutoff_seq`). Since `D (ρ ξ) = ρ D ξ + ρ' M (0, ξ, 0)`, the
 semi-Fredholm estimate bounds the `W^{1,2}` norms of the cut-off sections uniformly in `R ≥ 1`;
 Fatou's lemma then bounds that of `ξ`, and the cut-off jets converge to the jet of `ξ` in `Lᵖ` by
 dominated convergence.
@@ -102,25 +102,6 @@ theorem not_fderiv_apply_ae_eq_zero {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 
   exact hz (congrFun (eq_zero_of_ae_eq_zero
     ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const)
     (fun s t ↦ by rw [fderiv_add_snd_of_periodic_snd hper s t]) hae) z)
-
-/-- A sequence of cutoffs in `s`: smooth functions `ρ n` with values in `[0, 1]`, equal to `1`
-for `|s| ≤ n + 1` and to `0` for `|s| > 2 (n + 1)`, with derivatives `ρ' n` of order `1 / n` which
-also vanish for `|s| > 2 (n + 1)`. -/
-theorem exists_cutoff_seq : ∃ B : ℝ, 0 ≤ B ∧ ∃ ρ ρ' : ℕ → ℝ → ℝ,
-    (∀ n, ContDiff ℝ 2 (ρ n)) ∧ (∀ n s, 0 ≤ ρ n s ∧ ρ n s ≤ 1) ∧
-      (∀ (n : ℕ) (s : ℝ), |s| ≤ n + 1 → ρ n s = 1) ∧
-        (∀ (n : ℕ) (s : ℝ), 2 * (n + 1) < |s| → ρ n s = 0) ∧
-          (∀ n s, HasDerivAt (ρ n) (ρ' n s) s) ∧ (∀ (n : ℕ) (s : ℝ), |ρ' n s| ≤ B / (n + 1)) ∧
-            ∀ (n : ℕ) (s : ℝ), 2 * (n + 1) < |s| → ρ' n s = 0 := by
-  obtain ⟨C, hC, h⟩ := exists_cutoff_fderiv_bound (E := ℝ)
-  choose ρ ρ' hρ h01 h1 h0 hd hb _ hd0 using fun n : ℕ ↦ h 0 (n + 1) (by positivity)
-  refine ⟨C, hC, ρ, fun n s ↦ ρ' n s 1, fun n ↦ hρ n 2, h01, fun n s hs ↦ h1 n s ?_,
-    fun n s hs ↦ h0 n s ?_, fun n s ↦ (hd n s).hasDerivAt, fun n s ↦ ?_, fun n s hs ↦ ?_⟩
-  · rwa [Metric.mem_closedBall, Real.dist_0_eq_abs]
-  · rwa [Real.dist_0_eq_abs]
-  · rw [div_eq_mul_inv]
-    simpa using (ρ' n s).le_of_opNorm_le (hb n s) 1
-  · simp [hd0 n s (by rwa [Real.dist_0_eq_abs])]
 
 /-- The norm of the jet-shaped triple `(0, c v, 0)`, the correction term in `jet (β(s) ξ)`. -/
 private theorem norm_zero_smul_zero (c : ℝ) (v : V) :
@@ -226,6 +207,7 @@ theorem memLp_jet_of_hasSemiFredholmEstimate (hM : MemLp M ∞ stripMeasure)
     (hper : ∀ s t, ξ (s, t + 1) = ξ (s, t)) (hξ2 : MemLp ξ 2 stripMeasure)
     (hD : MemLp (fun z ↦ M z (jet ξ z)) 2 stripMeasure) : MemLp (jet ξ) 2 stripMeasure := by
   obtain ⟨B, hB, ρ, ρ', hρ, h01, h1, h0, hd, hb, -⟩ := exists_cutoff_seq
+  replace hρ (n : ℕ) : ContDiff ℝ 2 (ρ n) := hρ n 2
   obtain ⟨A, hA, hbound⟩ := exists_eLpNorm_jet_smul_fst_le hM hest hξ hper hξ2 hD B
   have hj (n : ℕ) : Continuous (jet fun w ↦ ρ n w.1 • ξ w) :=
     continuous_jet ((((hρ n).comp contDiff_fst).smul hξ).of_le (by norm_num))
@@ -246,6 +228,7 @@ theorem toLp_jet_mem_W1p {p : ℝ≥0∞} [Fact (1 ≤ p)] (hpt : p ≠ ∞) (h�
     hj.toLp (jet ξ) ∈ W1p V p := by
   have hξp : MemLp ξ p stripMeasure := by simpa only [jet_apply] using hj.fst
   obtain ⟨B, hB, ρ, ρ', hρ, h01, h1, h0, hd, hb, -⟩ := exists_cutoff_seq
+  replace hρ (n : ℕ) : ContDiff ℝ 2 (ρ n) := hρ n 2
   have hmem (n : ℕ) : (fun w : ℝ × ℝ ↦ ρ n w.1 • ξ w) ∈ testSection V :=
     smul_fst_mem_testSection_of_eq_zero (hρ n) (h0 n) hξ hper
   refine (isClosed_jetClosure p (testSection V)).mem_of_tendsto (b := atTop)

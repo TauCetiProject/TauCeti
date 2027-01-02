@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.JetOperator.Vanishing
 import TauCeti.Analysis.Sobolev.Strip.Basic
@@ -26,7 +27,7 @@ Sobolev space `W^{1,p}(ℝ × S¹, V)` for some `1 < p < ∞`, then `0` is isola
 uniform convergence: a `C²` solution which is uniformly small vanishes. The solution need not be
 known to decay as `s → ±∞`, nor to be in `W^{1,p}`.
 
-The cutoffs `χ n` (`TauCeti.CylinderSobolev.exists_cutoff_seq`) are functions of `s` which are equal
+The cutoffs `χ n` (`TauCeti.exists_cutoff_seq`) are functions of `s` which are equal
 to `1` for `|s| ≤ n + 1` and to `0` for `|s| > 2 (n + 1)`, with derivative of order `1 / n`; their
 derivatives tend to `0` in `Lᵖ` for `p > 1`.
 
@@ -61,7 +62,7 @@ namespace TauCeti.CylinderSobolev
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W] {p : ℝ≥0∞}
 
-/-- **Cutoffs on the cylinder with small derivatives.** For `1 < p < ∞` there are smooth functions
+/-- **Cutoffs on the cylinder with small derivatives.** For `1 < p < ∞` there are `C²` functions
 `χ n` of `s`, equal to `1` near every `s` for large `n` and to `0` for `|s|` large, whose
 derivatives tend to `0` in `Lᵖ` of the strip. -/
 private theorem exists_cutoff_tendsto_eLpNorm (hp : 1 < p) (hpt : p ≠ ∞) :
@@ -69,6 +70,7 @@ private theorem exists_cutoff_tendsto_eLpNorm (hp : 1 < p) (hpt : p ≠ ∞) :
       (∀ s, ∀ᶠ n in atTop, χ n =ᶠ[𝓝 s] fun _ ↦ 1) ∧
       Tendsto (fun n ↦ eLpNorm (fun z : ℝ × ℝ ↦ deriv (χ n) z.1) p stripMeasure) atTop (𝓝 0) := by
   obtain ⟨B, -, χ, χ', hχ, -, h1, h0, hd, hb, hd0⟩ := exists_cutoff_seq
+  replace hχ (n : ℕ) : ContDiff ℝ 2 (χ n) := hχ n 2
   have hN : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
     tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
   refine ⟨χ, hχ, fun n ↦ ⟨_, h0 n⟩, fun s ↦ ?_, ?_⟩
