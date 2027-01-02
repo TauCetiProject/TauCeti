@@ -74,11 +74,8 @@ theorem mem_elliptope_iff_exists_eq_gram [Fintype ι] {X : Matrix ι ι ℝ} :
   rw [gram_apply, real_inner_self_eq_norm_sq] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
-/-- The elliptope is compact: it is closed, and its entries lie in `[-1, 1]`. -/
-theorem isCompact_elliptope : IsCompact (elliptope ι) := by
-  have hK : IsCompact (Set.pi univ fun _ : ι ↦ Set.pi univ fun _ : ι ↦ Icc (-1 : ℝ) 1) :=
-    isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc
-  refine hK.of_isClosed_subset isClosed_elliptope fun X hX i _ j _ ↦ abs_le.1 ?_
-  simpa using hX.1.norm_le_one_of_apply_self_eq_one (hX.2 i) (hX.2 j)
+/-- The elliptope is compact. -/
+theorem isCompact_elliptope : IsCompact (elliptope ι) :=
+  isCompact_setOf_posSemidef_diag_mem fun _ ↦ isCompact_singleton
 
 end TauCeti

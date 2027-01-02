@@ -66,25 +66,18 @@ namespace SimpleGraph
 
 variable {V 𝕜 : Type*} [RCLike 𝕜] {G : SimpleGraph V} {A B F : Matrix V V 𝕜}
 
-/-- The positive semidefinite completions of a partial matrix form a compact set. -/
-theorem isCompact_setOf_posSemidef_isPatternCompletion [Finite V] (G : SimpleGraph V)
-    (A : Matrix V V 𝕜) :
+/-- The positive semidefinite completions of a partial matrix form a compact set. The index type may
+be infinite. -/
+theorem isCompact_setOf_posSemidef_isPatternCompletion (G : SimpleGraph V) (A : Matrix V V 𝕜) :
     IsCompact {B : Matrix V V 𝕜 | B.PosSemidef ∧ G.IsPatternCompletion A B} := by
-  have := Fintype.ofFinite V
-  -- every entry of a positive semidefinite completion is bounded by the diagonal of `A`
-  obtain ⟨C, hC⟩ := (Set.finite_range fun i ↦ ‖A i i‖).bddAbove
-  have hK : IsCompact (Set.pi Set.univ fun _ : V ↦ Set.pi Set.univ fun _ : V ↦
-      Metric.closedBall (0 : 𝕜) C) :=
-    isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_closedBall _ _
-  refine hK.of_isClosed_subset ?_ fun B hB i _ j _ ↦ ?_
-  · simp only [isPatternCompletion_iff, Set.ofPred_and, Set.ofPred_forall]
-    refine isClosed_setOfPred_posSemidef.inter ?_
-    exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-      isClosed_eq (f := fun B : Matrix V V 𝕜 ↦ B i j) (by fun_prop) continuous_const
-  · rw [mem_closedBall_zero_iff]
-    refine hB.1.norm_le_of_norm_apply_self_le (fun k ↦ ?_) i j
-    rw [hB.2.apply_eq (Or.inl rfl)]
-    exact hC ⟨k, rfl⟩
+  -- the diagonal of a completion is the diagonal of `A`
+  refine (TauCeti.isCompact_setOf_posSemidef_diag_mem fun i ↦
+    isCompact_singleton (x := A i i)).of_isClosed_subset ?_
+      fun B hB ↦ ⟨hB.1, fun i ↦ hB.2.apply_eq (Or.inl rfl)⟩
+  simp only [isPatternCompletion_iff, Set.ofPred_and, Set.ofPred_forall]
+  refine isClosed_setOfPred_posSemidef.inter ?_
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
+    isClosed_eq (f := fun B : Matrix V V 𝕜 ↦ B i j) (by fun_prop) continuous_const
 
 variable [Fintype V] [DecidableEq V]
 
