@@ -96,7 +96,7 @@ variable {k H} {ι : Type*}
 /-- The elements of `a_G` are the homomorphisms to `ℝ` from the characters modulo torsion. -/
 private def modTorsionEquiv : (CharactersModTorsion k H →ₗ[ℤ] ℝ) ≃ₗ[ℝ] RealCharacterSpace k H :=
   (LinearEquiv.ofBijective ((Submodule.torsion ℤ (Additive (GroupLike k H))).mkQ.lcomp ℝ ℝ)
-    bijective_lcomp_mkQ_torsion).trans
+    (bijective_lcomp_mkQ_torsion ℝ)).trans
       ((addMonoidHomLequivInt ℝ).symm.trans (linearEquiv k H).symm)
 
 private theorem modTorsionEquiv_apply (f : CharactersModTorsion k H →ₗ[ℤ] ℝ) (χ : GroupLike k H) :
@@ -205,7 +205,8 @@ theorem _root_.MeasureTheory.IsAddFundamentalDomain.integralLatticeHaar_eq_one
   have h := (coordCLE k H).symm.toHomeomorph.measurableEmbedding.map_apply volume
     (coordCLE k H ⁻¹' ZSpan.fundamentalDomain (Pi.basisFun ℝ _))
   rw [ContinuousLinearEquiv.coe_toHomeomorph] at h
-  rw [hD.measure_eq (isAddFundamentalDomain_coordCLE k H _), integralLatticeHaar, h, ← preimage_comp, (coordCLE k H).self_comp_symm,
+  rw [hD.measure_eq (isAddFundamentalDomain_coordCLE k H _), integralLatticeHaar, h,
+    ← preimage_comp, (coordCLE k H).self_comp_symm,
     preimage_id, ZSpan.fundamentalDomain_pi_basisFun, Real.volume_pi_Ico]
   simp
 

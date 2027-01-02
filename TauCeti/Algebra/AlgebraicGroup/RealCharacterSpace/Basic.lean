@@ -360,9 +360,9 @@ theorem forall_apply_eq_zero_iff {χ : GroupLike k H} :
     exact this.resolve_left (Nat.cast_ne_zero.2 hn.ne')
 
 variable (k H) in
-/-- **The dimension of `a_G`.** When the group of characters `X*_k(G)` has finite rank, the dimension
-of `a_G` is that rank. When the rank is infinite, `a_G` is infinite-dimensional, and both `finrank`s
-are zero by convention. -/
+/-- **The dimension of `a_G`.** When the group of characters `X*_k(G)` has finite rank, the
+dimension of `a_G` is that rank. When the rank is infinite, `a_G` is infinite-dimensional, and both
+`finrank`s are zero by convention. -/
 theorem finrank_eq :
     finrank ℝ (RealCharacterSpace k H) = finrank ℤ (Additive (GroupLike k H)) :=
   -- `a_G` is the dual of the real vector space `ℝ ⊗ X*_k(G)`.

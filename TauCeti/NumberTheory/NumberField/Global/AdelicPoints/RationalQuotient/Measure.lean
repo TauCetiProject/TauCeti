@@ -23,9 +23,10 @@ measure on `G(𝔸_K)`. This file defines the invariant measure on the automorph
 Let `λ` be the Haar measure on `a_G` that gives the fundamental domains of the lattice
 `Hom_ℤ(X*_K(G), ℤ)` measure one (`TauCeti.RealCharacterSpace.integralLatticeHaar`). There is exactly
 one measure on `G(𝔸_K)^1` whose product with `λ` is `μ`, for `G(𝔸_K) = G(𝔸_K)^1 × a_G`
-(`TauCeti.AdelicPoints.normOneMeasure`). Its quotient by the discrete subgroup `G(K)`, with counting measure,
-is the measure on `G(K) \ G(𝔸_K)^1`. The homeomorphism with `G(K) A_G(ℝ)^0 \ G(𝔸_K)` transports it
-to the other form of the automorphic quotient, where it is invariant under all of `G(𝔸_K)`.
+(`TauCeti.AdelicPoints.normOneMeasure`). Its quotient by the discrete subgroup `G(K)`, with counting
+measure, is the measure on `G(K) \ G(𝔸_K)^1`. The homeomorphism with `G(K) A_G(ℝ)^0 \ G(𝔸_K)`
+transports it to the other form of the automorphic quotient, where it is invariant under all of
+`G(𝔸_K)`.
 
 The constructions are defined for every left invariant measure `μ` that is finite on compact sets,
 not only for Haar measures. Scaling `μ` by `c : ℝ≥0` scales the measures attached to it by `c`.
@@ -154,7 +155,8 @@ instance neZero_splitAutomorphicMeasure [NeZero μ] : NeZero (splitAutomorphicMe
       (measurePreserving_normOneQuotientHomeomorph hH μ).measurable.aemeasurable).1 h
 
 /-- **Invariance**: the measure on `G(K) A_G(ℝ)^0 \ G(𝔸_K)` is invariant under right translation by
-all of `G(𝔸_K)`. The elements of `A_G(ℝ)^0` act trivially, since they are central. -/
+all of `G(𝔸_K)`. The elements of `A_G(ℝ)^0` act trivially
+(`TauCeti.AdelicPoints.op_smul_eq_self_of_mem_splitComponent`). -/
 instance smulInvariantMeasure_splitAutomorphicMeasure :
     SMulInvariantMeasure (AdelicPoints (𝓞 K) K H)ᵐᵒᵖ
       (orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H))

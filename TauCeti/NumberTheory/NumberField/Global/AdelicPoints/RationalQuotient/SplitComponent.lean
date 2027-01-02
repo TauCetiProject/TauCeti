@@ -28,7 +28,7 @@ such as the identity component of the centre of `G(K ⊗ ℝ)`, the two quotient
 * `TauCeti.AdelicPoints.rationalSplitSubgroup`: the subgroup `G(K) A_G(ℝ)^0` of `G(𝔸_K)`, with
   `TauCeti.AdelicPoints.mem_rationalSplitSubgroup_iff`. It is closed
   (`TauCeti.AdelicPoints.isClosed_rationalSplitSubgroup`), and for reductive `G` it is the preimage
-  of `G(K)` in `G(𝔸_K)^1` (`TauCeti.AdelicPoints.comap_normOneProj`).
+  of `G(K)` in `G(𝔸_K)^1` (`TauCeti.AdelicPoints.comap_normOneProj_rationalSubgroupOfNormOne`).
 * `TauCeti.AdelicPoints.normOneQuotientHomeomorph`: the homeomorphism
   `G(K) \ G(𝔸_K)^1 ≃ₜ G(K) A_G(ℝ)^0 \ G(𝔸_K)`.
 * `TauCeti.AdelicPoints.normOneQuotientHomeomorph_op_smul`: it is equivariant.
@@ -72,6 +72,19 @@ theorem mem_rationalSplitSubgroup_iff {x : AdelicPoints (𝓞 K) K H} :
   rw [rationalSplitSubgroup_def, Subgroup.mem_sup_of_normal_right]
   simp only [MonoidHom.mem_range, exists_exists_eq_and]
 
+/-- Right translation by the elements of `A_G(ℝ)^0` is trivial on `G(K) A_G(ℝ)^0 \ G(𝔸_K)`, as the
+split component is central. -/
+theorem op_smul_eq_self_of_mem_splitComponent {a : AdelicPoints (𝓞 K) K H}
+    (ha : a ∈ splitComponent H)
+    (q : orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H)) :
+    MulOpposite.op a • q = q := by
+  have ha' : a ∈ rationalSplitSubgroup H := mem_rationalSplitSubgroup_iff.2 ⟨1, a, ha, by simp⟩
+  induction q using Quotient.inductionOn with
+  | h x =>
+    rw [orbitRel.Quotient.smul_mk, op_smul_eq_mul,
+      Subgroup.mem_center_iff.1 (splitComponent_le_center H ha) x]
+    exact Quotient.sound (mem_orbit x (⟨a, ha'⟩ : rationalSplitSubgroup H))
+
 variable (H) in
 /-- If `G` has no nontrivial rational character, then `G(K) A_G(ℝ)^0` is `G(K)`. -/
 theorem rationalSplitSubgroup_eq_range [Subsingleton (GroupLike K H)] :
@@ -100,7 +113,7 @@ variable (hH : reductiveCommHopfAlgProperty K H)
 
 /-- The preimage of `G(K)` under the projection `G(𝔸_K) → G(𝔸_K)^1` is `G(K) A_G(ℝ)^0`. -/
 @[simp]
-theorem comap_normOneProj :
+theorem comap_normOneProj_rationalSubgroupOfNormOne :
     (rationalSubgroupOfNormOne K H).comap (normOneProj hH) = rationalSplitSubgroup H := by
   have h : rationalSubgroupOfNormOne K H = (diagonal (𝓞 K) K H).range.map (normOneProj hH) := by
     refine le_antisymm (fun x hx ↦ ⟨x, hx, normOneProj_coe hH x⟩) ?_
@@ -114,7 +127,8 @@ field `K`, the inclusion of `G(𝔸_K)^1` in `G(𝔸_K)` induces a homeomorphism
 def normOneQuotientHomeomorph :
     orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H) ≃ₜ
       orbitRel.Quotient (rationalSplitSubgroup H) (AdelicPoints (𝓞 K) K H) :=
-  ((isQuotientMap_normOneProj hH).orbitRelQuotientHomeomorphOfComapEq (comap_normOneProj hH)).symm
+  ((isQuotientMap_normOneProj hH).orbitRelQuotientHomeomorphOfComapEq
+    (comap_normOneProj_rationalSubgroupOfNormOne hH)).symm
 
 /-- The homeomorphism `G(K) \ G(𝔸_K)^1 ≃ₜ G(K) A_G(ℝ)^0 \ G(𝔸_K)` is induced by the inclusion. -/
 @[simp]

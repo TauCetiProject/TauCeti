@@ -55,6 +55,8 @@ topological groups `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ G(𝔸_K)`.
 * `TauCeti.AdelicPoints.splitComponentSection`: the continuous section of `H_G` with image
   `A_G(ℝ)^0`.
 * `TauCeti.AdelicPoints.harishChandra_surjective`: the Harish-Chandra map is surjective.
+* `TauCeti.AdelicPoints.exists_splitComponent_retraction`: the split component is a retract of
+  `G(𝔸_K)`, by a continuous homomorphism which is trivial on `G(𝔸_K)^1`.
 * `TauCeti.AdelicPoints.splitComponentEquiv`: the isomorphism `A_G(ℝ)^0 ≃ₜ* a_G`.
 * `TauCeti.AdelicPoints.normOneProdSplitComponentEquiv`: the decomposition
   `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ₜ* G(𝔸_K)`.
@@ -279,26 +281,10 @@ theorem isConnected_splitComponent :
   exact isConnected_range (continuous_splitCenterExp.comp continuous_ofAdd)
 
 variable (H) in
-/-- **The split component meets the norm-one subgroup trivially**: `A_G(ℝ)^0 ∩ G(𝔸_K)^1 = 1`.
-This holds for every affine group `G` of finite type, since a positive power of each character of
-the split centre extends to `G`. -/
-theorem splitComponent_inf_normOne : splitComponent H ⊓ normOne K H = ⊥ := by
-  refine eq_bot_iff.2 fun x hx ↦ Subgroup.mem_bot.2 ?_
-  obtain ⟨a, rfl⟩ := range_splitCenterExp.ge hx.1
-  have h : harishChandra K H (splitCenterExp H a) = 1 := by
-    rw [← MonoidHom.mem_ker, ker_harishChandra]
-    exact hx.2
-  rw [harishChandra_splitCenterExp, ofAdd_eq_one] at h
-  have h0 := (map_eq_zero_iff _ <| RealCharacterSpace.map_injective_of_forall_exists_pow
-    (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal
-      H).exists_mapGroupLike_eq_pow).1 h
-  have ha := (smul_eq_zero.1 h0).resolve_left (Nat.cast_ne_zero.2 Module.finrank_pos.ne')
-  rw [toAdd_eq_zero.1 ha, map_one]
-
-variable (H) in
 /-- **The split component is a retract of `G(𝔸_K)`**: there is a continuous homomorphism from
 `G(𝔸_K)` to itself with values in `A_G(ℝ)^0` which is the identity on `A_G(ℝ)^0` and trivial on
-`G(𝔸_K)^1`. This holds for every affine group `G` of finite type. -/
+`G(𝔸_K)^1`. This holds for every affine group `G` of finite type, since a positive power of
+each character of the split centre extends to `G`. -/
 theorem exists_splitComponent_retraction : ∃ p : AdelicPoints (𝓞 K) K H →ₜ* AdelicPoints (𝓞 K) K H,
     (∀ x, p x ∈ splitComponent H) ∧ (∀ x ∈ splitComponent H, p x = x) ∧
       ∀ x ∈ normOne K H, p x = 1 := by
@@ -331,6 +317,13 @@ theorem exists_splitComponent_retraction : ∃ p : AdelicPoints (𝓞 K) K H →
     rw [hp, harishChandra_splitCenterExp, toAdd_ofAdd, hL', ofAdd_toAdd]
   · rw [← ker_harishChandra, MonoidHom.mem_ker] at hx
     rw [hp, hx, toAdd_one, map_zero, ofAdd_zero, map_one]
+
+variable (H) in
+/-- **The split component meets the norm-one subgroup trivially**: `A_G(ℝ)^0 ∩ G(𝔸_K)^1 = 1`.
+This holds for every affine group `G` of finite type. -/
+theorem splitComponent_inf_normOne : splitComponent H ⊓ normOne K H = ⊥ := by
+  obtain ⟨p, -, hp_self, hp_one⟩ := exists_splitComponent_retraction H
+  exact eq_bot_iff.2 fun x hx ↦ Subgroup.mem_bot.2 ((hp_self x hx.1).symm.trans (hp_one x hx.2))
 
 variable (H) in
 /-- **A group without rational characters has trivial split component.** -/

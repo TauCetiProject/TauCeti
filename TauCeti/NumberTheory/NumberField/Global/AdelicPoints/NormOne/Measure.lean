@@ -72,8 +72,8 @@ private theorem coe_mulHomeomorph :
       (p.1 * splitComponentSection hH (.ofAdd p.2) : AdelicPoints (𝓞 K) K H) :=
   funext fun p ↦ by simp [mulHomeomorph]
 
-/-- The measure `μ` is invariant under the translations of the component in `a_G`, so it is a product
-with the Haar measure on `a_G`. -/
+/-- The measure `μ` is invariant under the translations of the component in `a_G`, so it is a
+product with the Haar measure on `a_G`. -/
 private theorem exists_prod_integralLatticeHaar_eq :
     ∃ ρ : Measure (normOne K H), IsFiniteMeasureOnCompacts ρ ∧
       ρ.prod (integralLatticeHaar K H) = μ.map (mulHomeomorph hH).symm := by
@@ -144,8 +144,8 @@ theorem eq_normOneMeasure {ρ : Measure (normOne K H)}
     ((mulHomeomorph hH).toMeasurableEquiv.map_apply_eq_iff_map_symm_apply_eq.1 hρ.map_eq).trans
       (normOneMeasure_prod hH μ).symm
 
-/-- A map `f` of `G(𝔸_K)^1` preserves `normOneMeasure hH μ` if a map of `G(𝔸_K)` which acts as `f` on
-the component in `G(𝔸_K)^1` preserves `μ`. -/
+/-- A map `f` of `G(𝔸_K)^1` preserves `normOneMeasure hH μ` if a map of `G(𝔸_K)` which acts as `f`
+on the component in `G(𝔸_K)^1` preserves `μ`. -/
 private theorem map_normOneMeasure_eq_self {f : normOne K H → normOne K H} (hf : Measurable f)
     {g : AdelicPoints (𝓞 K) K H → AdelicPoints (𝓞 K) K H} (hg : MeasurePreserving g μ μ)
     (hfg : ∀ x a, (f x * splitComponentSection hH a : AdelicPoints (𝓞 K) K H) =
