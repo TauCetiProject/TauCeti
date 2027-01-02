@@ -94,11 +94,7 @@ theorem IsConnected.three_le_faceDegree [M.multigraph.Simple] (hM : M.IsConnecte
       hpar _ _ (hnext d) (by rw [← hnext, hper, α_α])
     have hσα : M.σ (M.α d) = M.α d := by rwa [← facePerm_apply]
     have hσ : M.σ d = d := by rwa [hα, facePerm_apply, α_α] at hper
-    have hD (x : D) : x = d ∨ x = M.α d := by
-      refine (M.isConnected_iff_forall_invariant.1 hM).2 (fun x ↦ x = d ∨ x = M.α d) (fun x ↦ ?_)
-        (fun x ↦ ?_) d x (Or.inl rfl)
-      · rw [M.σ.injective.eq_iff' hσ, M.σ.injective.eq_iff' hσα]
-      · rw [M.α.injective.eq_iff' (M.α_α d), M.α.injective.eq_iff, or_comm]
+    have hD := hM.eq_or_eq_α_of_σ_eq_self hσ hσα
     have hcard : Nat.card D ≤ 2 := by
       rw [← ncard_univ, ← eq_univ_of_forall (s := {d, M.α d}) hD, ncard_pair (M.α_free d).symm]
     have h₁ := hM.vertexCount_le_edgeCount_add_one

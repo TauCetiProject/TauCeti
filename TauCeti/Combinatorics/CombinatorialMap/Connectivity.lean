@@ -36,6 +36,8 @@ and `α d` lie in one face, so the bridges of a planar map are the loops of its 
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.IsConnected.eq_or_eq_α_of_σ_eq_self`: a connected map in which the
+  rotation fixes both darts of an edge has no other dart.
 * `TauCeti.CombinatorialMap.reachable_vertexOf_iff`: the components of the graph correspond to the
   orbits of the cartographic group.
 * `TauCeti.CombinatorialMap.isConnected_iff_graph_connected`: a map is connected iff its graph is.
@@ -68,6 +70,15 @@ namespace CombinatorialMap
 variable {D : Type*} {M : CombinatorialMap D}
 
 /-! ### Connectedness and the graph -/
+
+/-- If the rotation of a connected map fixes both darts of an edge, then the map is this single
+edge: it has no other dart. -/
+theorem IsConnected.eq_or_eq_α_of_σ_eq_self (hM : M.IsConnected) {d : D} (hd : M.σ d = d)
+    (hα : M.σ (M.α d) = M.α d) (x : D) : x = d ∨ x = M.α d := by
+  refine (M.isConnected_iff_forall_invariant.1 hM).2 (fun x ↦ x = d ∨ x = M.α d) (fun x ↦ ?_)
+    (fun x ↦ ?_) d x (Or.inl rfl)
+  · rw [M.σ.injective.eq_iff' hd, M.σ.injective.eq_iff' hα]
+  · rw [M.α.injective.eq_iff' (M.α_α d), M.α.injective.eq_iff, or_comm]
 
 variable (M) in
 /-- For a group of permutations of the darts that contains the rotation, the orbit of a dart is
