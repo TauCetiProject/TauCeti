@@ -104,14 +104,15 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
     exact Prod.ext h₁ (Prod.ext (Subtype.ext h₂) h₃)
 
 /-- **Splitting a principal congruence subgroup inside a standard parabolic subgroup.** Let `J` lie
-in the Jacobson radical of `O`, let the ranking `b` refine `c`, and let `ϖ ∈ Lˣ` be the image of an
-element of `O`. Let `t` and `t'` be the values `ν_a(ϖ)` and `ν_{a'}(ϖ)` of block-central
-cocharacters for exponents `a` and `a'` that are antitone on the values of `b`. Then every element
-of the parabolic subgroup of `c` that lies in the image of the principal congruence subgroup of
-level `J` is a product `x * y` of elements of the parabolic subgroup, such that conjugation by `t`
-maps `x`, and conjugation by every power of `t'⁻¹` maps `y`, into this image. -/
+in the Jacobson radical of `O`, let `b` and `c` be rankings such that `b i < b j` implies
+`c i ≤ c j`, for instance with `b` finer than `c`, and let `ϖ ∈ Lˣ` be the image of an element of
+`O`. Let `t` and `t'` be the values `ν_a(ϖ)` and `ν_{a'}(ϖ)` of block-central cocharacters for
+exponents `a` and `a'` that are antitone on the values of `b`. Then every element of the parabolic
+subgroup of `c` that lies in the image of the principal congruence subgroup of level `J` is a
+product `x * y` of elements of the parabolic subgroup, such that conjugation by `t` maps `x`, and
+conjugation by every power of `t'⁻¹` maps `y`, into this image. -/
 theorem exists_eq_mul_forall_blockCocharacter_conj_mem {γ : Type*} [LinearOrder γ] {c : I → γ}
-    (hbc : ∀ i j, c i < c j → b i < b j) (hJ : J ≤ Ring.jacobson O) {π : O} {ϖ : Lˣ}
+    (hbc : ∀ i j, b i < b j → c i ≤ c j) (hJ : J ≤ Ring.jacobson O) {π : O} {ϖ : Lˣ}
     (hπ : algebraMap O L π = ϖ) {a a' : β → ℤ} (ha : AntitoneOn a (Set.range b))
     (ha' : AntitoneOn a' (Set.range b)) {t t' : blockTriangularGroup L c}
     (ht : (t : GL I L) = blockCocharacter b ϖ a) (ht' : (t' : GL I L) = blockCocharacter b ϖ a')
@@ -132,8 +133,10 @@ theorem exists_eq_mul_forall_blockCocharacter_conj_mem {γ : Type*} [LinearOrder
         leviSubgroup b L) * m = m * ⟨_, blockCocharacter_mem_leviSubgroup ϖ a'⟩ :=
       Subtype.ext (commute_blockCocharacter m.property ϖ a').eq
     rwa [mul_assoc, ← h, inv_mul_cancel_left]) (Subgroup.mem_subgroupOf.1 hg)
-  have hxP : x ∈ blockTriangularGroup L c :=
-    blockTriangularGroup_le_of_lt_imp_lt hbc (unitriangularSubgroup_le_blockTriangularGroup b hx.2)
+  -- The entries of `x ∈ N_b` off the diagonal vanish unless `b i < b j`, and then `c i ≤ c j`.
+  have hxP : x ∈ blockTriangularGroup L c := mem_blockTriangularGroup_iff.2 fun i j hij ↦
+    (blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup b).1 hx.2) i j
+      (not_lt.1 fun h ↦ (hbc i j h).not_gt hij)).trans (one_apply_ne (ne_of_apply_ne c hij.ne'))
   refine ⟨⟨x, hxP⟩, ⟨x, hxP⟩⁻¹ * g, (mul_inv_cancel_left ⟨x, hxP⟩ g).symm, ?_, fun j ↦ ?_⟩
   · simpa [Subgroup.mem_subgroupOf, ht] using ((Subgroup.mem_positiveSubmonoid_iff.1 hpos).1 x hx).1
   · simpa [Subgroup.mem_subgroupOf, ht', hxy] using hy j

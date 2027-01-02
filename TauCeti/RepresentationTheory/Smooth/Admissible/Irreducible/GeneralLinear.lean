@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.LocalField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Levi
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
+import TauCeti.Order.Extension.Refine
 import TauCeti.Order.Preorder.StrictRank
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants.Restriction
@@ -131,7 +132,7 @@ private theorem exists_eq_mul_forall_conj_mem (hc : Monotone c) {r : ℕ} (hr : 
     ∃ x y : blockTriangularGroup F c, g = x * y ∧ t * x * t⁻¹ ∈ C ∧
       ∀ j : ℕ, (t' ^ j)⁻¹ * y * t' ^ j ∈ C := by
   subst hC
-  exact exists_eq_mul_forall_blockCocharacter_conj_mem (b := id) (fun _ _ h ↦ hc.reflect_lt h)
+  exact exists_eq_mul_forall_blockCocharacter_conj_mem (b := id) (fun _ _ h ↦ hc h.le)
     ((Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge)
     ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ) (ha.antitoneOn _)
     (ha'.antitoneOn _) ht ht' hg
@@ -465,9 +466,9 @@ theorem IsIrreducible.isAdmissible_blockTriangularGroup {I α : Type*} [Fintype 
     (hN : ∀ u : blockTriangularGroup F c, (u : GL I F) ∈ unitriangularSubgroup c F → σ u = 1) :
     IsAdmissible σ :=
   -- Order the indices by their rank, breaking ties arbitrarily.
-  let _ : LinearOrder I := LinearOrder.lift' (fun i ↦ toLex (c i, Fintype.equivFin I i))
-    fun _ _ h ↦ (Fintype.equivFin I).injective (congrArg (fun x ↦ (ofLex x).2) h)
-  isAdmissible_of_monotone hq (fun _ _ h ↦ Prod.Lex.monotone_fst _ _ h) hN
+  let _ : LinearOrder I := refineLinearOrder c
+  isAdmissible_of_monotone hq
+    (fun _ _ h ↦ not_lt.1 fun h' ↦ (refineLinearOrder_lt_of_lt c h').not_ge h) hN
 
 /-- **Irreducible smooth representations of standard Levi subgroups are admissible.** Let `F` be a
 nonarchimedean local field and `k` an uncountable algebraically closed field in which the order of
