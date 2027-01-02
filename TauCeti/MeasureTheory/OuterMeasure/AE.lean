@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.MeasureTheory.OuterMeasure.AE
 public import Mathlib.Topology.Order.OrderClosed
+public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 import Mathlib.Topology.Sequences
@@ -27,9 +28,12 @@ A property holding almost everywhere holds at every point of positive mass
 none of the null sets of a countable family (`TauCeti.ae_forall_notMem_of_measure_eq_zero`). A
 property that weakens as a parameter `ε` grows and holds almost everywhere for parameters `ε > a`
 arbitrarily close to `a` holds almost everywhere for all `ε > a` at once
-(`TauCeti.ae_forall_gt_of_frequently_nhdsGT`). A function defined piecewise on `Z` agrees almost
-everywhere with its first branch for a measure vanishing off `Z`, and with its second branch for a
-measure vanishing on `Z`
+(`TauCeti.ae_forall_gt_of_frequently_nhdsGT`). If the parameter space is separable and the members
+of a family are nonnegative almost everywhere, with almost every section in the parameter upper
+semicontinuous, then almost everywhere all members are nonnegative at once
+(`TauCeti.ae_forall_nonneg_of_upperSemicontinuous`). A function defined piecewise on `Z` agrees
+almost everywhere with its first branch for a measure vanishing off `Z`, and with its second branch
+for a measure vanishing on `Z`
 (`TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero`, `TauCeti.ae_piecewise_eq_of_measure_eq_zero`).
 -/
 
@@ -69,6 +73,17 @@ theorem ae_forall_gt_of_frequently_nhdsGT {β : Type*} [LinearOrder β] [Topolog
   filter_upwards [ae_all_iff.2 hp] with x hx ε hε
   obtain ⟨n, hn⟩ := (hu.eventually (Ioo_mem_nhdsGT hε)).exists
   exact hmono x hn.2.le (hx n)
+
+/-- Let `Θ` be a separable topological space. If each `p θ` is nonnegative almost everywhere and
+`θ ↦ p θ x` is upper semicontinuous for almost every `x`, then almost every `x` satisfies
+`0 ≤ p θ x` for all `θ` at once. -/
+theorem ae_forall_nonneg_of_upperSemicontinuous {Θ β : Type*} [TopologicalSpace Θ]
+    [TopologicalSpace.SeparableSpace Θ] [LinearOrder β] [Zero β] {p : Θ → α → β}
+    (h0 : ∀ θ, ∀ᵐ x ∂μ, 0 ≤ p θ x) (husc : ∀ᵐ x ∂μ, UpperSemicontinuous fun θ ↦ p θ x) :
+    ∀ᵐ x ∂μ, ∀ θ, 0 ≤ p θ x := by
+  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense Θ
+  filter_upwards [(ae_ball_iff hDc).2 fun θ _ ↦ h0 θ, husc] with x hx hu θ
+  exact (hu.isClosed_preimage 0).closure_subset_iff.2 hx (hDd θ)
 
 /-- A piecewise function equals its first branch almost everywhere for a measure vanishing off the
 piece. -/
