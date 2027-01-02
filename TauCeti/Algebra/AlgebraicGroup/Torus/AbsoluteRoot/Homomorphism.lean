@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
 # Absolute roots and Weyl groups along a homomorphism
@@ -38,8 +37,9 @@ here.
 
 * `TauCeti.HopfIdeal.mem_absoluteWeylGroup_of_comp_eq`: the comparison of the absolute Weyl groups.
 * `TauCeti.HopfIdeal.image_absoluteRoots_of_isShortExact`: the comparison of the absolute roots.
-* `TauCeti.HopfIdeal.geometricCharacterMap_quotientMap_injective`: the pullback of characters is
-  injective if `G → G'` is faithfully flat and `T` is the inverse image of `S`.
+
+The pullback of characters is injective if `G → G'` is faithfully flat and `T` is the inverse image
+of `S` (`TauCeti.CommHopfAlgCat.geometricCharacterMap_quotientMap_injective`).
 
 ## References
 
@@ -128,17 +128,6 @@ theorem image_absoluteRoots_of_isShortExact {N : _root_.CommHopfAlgCat.{u} k} {i
   · rintro ⟨χ, hχ, h⟩
     exact ⟨.ofMul χ, (J.mem_absoluteRoots_iff hJ).mpr hχ, Additive.toMul.injective <| by
       rw [CommHopfAlgCat.toMul_additiveCharacterMap, toMul_ofMul, h]⟩
-
-omit hJI hinj in
-/-- **The pullback of characters to an inverse image is injective.** Let `Spec K → Spec H` be
-faithfully flat, and let `T` be the inverse image in `Spec K` of a closed subgroup `S` of `Spec H`.
-Then `X^*(S) → X^*(T)` is injective. -/
-theorem geometricCharacterMap_quotientMap_injective
-    (hf : f.hom.hom.toAlgHom.toRingHom.FaithfullyFlat) (h : J.map f.hom.hom = I) :
-    Function.Injective (CommHopfAlgCat.geometricCharacterMap
-      (CommHopfAlgCat.quotientMap J I f.hom h.le)) :=
-  CommHopfAlgCat.geometricCharacterMap_injective_of_injective
-    (CommHopfAlgCat.isShortExact_quotientMap_of_map_eq hf h).faithfullyFlat.injective
 
 end HopfIdeal
 

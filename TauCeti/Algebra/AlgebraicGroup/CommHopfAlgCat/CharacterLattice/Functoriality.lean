@@ -9,9 +9,11 @@ public import Mathlib.RepresentationTheory.Rep.Basic
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Continuous
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 
@@ -33,6 +35,8 @@ this functor to coordinate rings of tori is the character-lattice functor used i
   Hopf-algebra morphism.
 * `TauCeti.CommHopfAlgCat.geometricCharacterMap_injective_of_injective`: that map is injective if
   the morphism is.
+* `TauCeti.CommHopfAlgCat.geometricCharacterMap_quotientMap_injective`: the pullback of characters
+  to the inverse image of a closed subgroup is injective.
 * `TauCeti.CommHopfAlgCat.geometricCharacterMap_groupLikeBaseChange`: that map extends the map on
   characters defined over the ground field.
 * `TauCeti.CommHopfAlgCat.additiveCharacterMap`: its integral-linear additive form.
@@ -91,6 +95,16 @@ theorem geometricCharacterMap_injective_of_injective {H K : _root_.CommHopfAlgCa
     {f : H ⟶ K} (hf : Function.Injective f.hom) : Function.Injective (geometricCharacterMap f) := by
   rw [geometricCharacterMap_eq_mapGroupLike]
   exact BialgHom.mapGroupLike_injective (baseChangeMap_injective f hf)
+
+/-- **The pullback of characters to an inverse image is injective.** Let `Spec K → Spec H` be
+faithfully flat, and let `T` be the inverse image in `Spec K` of a closed subgroup `S` of `Spec H`.
+Then every geometric character of `S` is determined by its pullback to `T`. -/
+theorem geometricCharacterMap_quotientMap_injective {H K : _root_.CommHopfAlgCat.{u} k} {f : H ⟶ K}
+    (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat) {J : HopfIdeal k H} {I : HopfIdeal k K}
+    (h : J.map f.hom = I) :
+    Function.Injective (geometricCharacterMap (CommHopfAlgCat.quotientMap J I f h.le)) :=
+  geometricCharacterMap_injective_of_injective
+    (isShortExact_quotientMap_of_map_eq hf h).faithfullyFlat.injective
 
 /-- The map on geometric characters induced by a Hopf-algebra morphism extends the map on
 characters defined over the ground field. -/

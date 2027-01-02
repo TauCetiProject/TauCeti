@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Extension
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
-import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Torus.Reductive
 
 /-!
@@ -23,10 +23,8 @@ the target is a torus exactly when its inverse image is one.
 
 ## Main definitions
 
-* `TauCeti.TorusCommHopfAlgCat.ofHopfIdeal`: a closed subgroup which is a torus, such as the kernel
-  of a z-extension, as an object of the category of tori.
-* `TauCeti.TorusCommHopfAlgCat.quotientMap` and `TauCeti.TorusCommHopfAlgCat.kernelι`: the maps
-  between tori induced by a homomorphism, and the inclusion of the kernel into a torus.
+* `TauCeti.TorusCommHopfAlgCat.kernelι`: the inclusion of the kernel of a homomorphism into a torus
+  which contains it, as a morphism of tori.
 
 ## Main results
 
@@ -52,14 +50,6 @@ namespace TauCeti
 universe u
 
 variable {k : Type u} [Field k]
-
-/-- A closed subgroup which is a torus, as an object of the category of tori. -/
-@[expose]
-noncomputable def TorusCommHopfAlgCat.ofHopfIdeal {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-    {I : HopfIdeal k H.obj}
-    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
-    TorusCommHopfAlgCat k :=
-  ⟨FiniteTypeCommHopfAlgCat.quotient H I, hI⟩
 
 /-- In a short exact sequence `1 → N → G → Q → 1` with `N` a torus, the kernel of `G → Q` is a
 torus, because it is isomorphic to `N`. -/
@@ -110,20 +100,6 @@ variable {H K : FiniteTypeCommHopfAlgCat.{u, u} k} {f : H ⟶ K} {J : HopfIdeal 
     (FiniteTypeCommHopfAlgCat.quotient K (CommHopfAlgCat.kernelHopfIdeal f.hom)))
   (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
   (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K I))
-
-/-- Let `I` and `J` cut out tori of `Spec K` and `Spec H`, and let `f` be the coordinate map of a
-homomorphism `Spec K → Spec H` which maps the first torus to the second. This is the coordinate map
-of the homomorphism between the tori. -/
-noncomputable def quotientMap (h : J.map f.hom.hom ≤ I) :
-    ofHopfIdeal hJ ⟶ ofHopfIdeal hI :=
-  ObjectProperty.homMk (ObjectProperty.homMk (CommHopfAlgCat.quotientMap J I f.hom h))
-
-/-- The Hopf algebra morphism underlying `quotientMap` is the one induced by `f` on the
-quotients. -/
-@[simp]
-theorem hom_hom_quotientMap (h : J.map f.hom.hom ≤ I) :
-    (quotientMap hJ hI h).hom.hom = CommHopfAlgCat.quotientMap J I f.hom h :=
-  (rfl)
 
 /-- The coordinate map of the inclusion of the kernel of `Spec K → Spec H` into a torus of `Spec K`
 which contains it. -/

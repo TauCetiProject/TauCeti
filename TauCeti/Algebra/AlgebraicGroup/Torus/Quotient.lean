@@ -28,6 +28,8 @@ closure, since a reduced connected diagonalizable group is a split torus.
 ## Main results
 
 * `TauCeti.torusCommHopfAlgProperty.of_injective`: a quotient of a torus is a torus.
+* `TauCeti.TorusCommHopfAlgCat.ofHopfIdeal` and `TauCeti.TorusCommHopfAlgCat.quotientMap`: a closed
+  subgroup which is a torus, as an object of the category of tori, and the maps between them.
 * `TauCeti.torusCommHopfAlgProperty.quotient_comap`: the image of a torus is a torus.
 * `TauCeti.splitTorusCommHopfAlgProperty.of_injective`: a quotient of a split torus is a split
   torus.
@@ -86,5 +88,38 @@ theorem torusCommHopfAlgProperty.quotient_comap {k : Type u} [Field k]
   exact hI.of_injective
     (ObjectProperty.homMk (CommHopfAlgCat.imageι (f.hom ≫ CommHopfAlgCat.mkQuotient K.obj I)))
     (CommHopfAlgCat.imageι_injective _)
+
+/-- A closed subgroup which is a torus, as an object of the category of tori. -/
+@[expose]
+noncomputable def TorusCommHopfAlgCat.ofHopfIdeal {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {I : HopfIdeal k H.obj}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
+    TorusCommHopfAlgCat k :=
+  ⟨FiniteTypeCommHopfAlgCat.quotient H I, hI⟩
+
+/-- Let `I` and `J` cut out tori of `Spec K` and `Spec H`, and let `f` be the coordinate map of a
+homomorphism `Spec K → Spec H` which maps the first torus to the second. This is the coordinate map
+of the homomorphism between the tori. -/
+noncomputable def TorusCommHopfAlgCat.quotientMap
+    {k : Type u} [Field k] {H K : FiniteTypeCommHopfAlgCat.{u, u} k} {f : H ⟶ K}
+    {J : HopfIdeal k H.obj} {I : HopfIdeal k K.obj}
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K I))
+    (h : J.map f.hom.hom ≤ I) :
+    ofHopfIdeal hJ ⟶ ofHopfIdeal hI :=
+  ObjectProperty.homMk (ObjectProperty.homMk (CommHopfAlgCat.quotientMap J I f.hom h))
+
+/-- The Hopf algebra morphism underlying `quotientMap` is the one induced by `f` on the
+quotients. -/
+@[simp]
+theorem TorusCommHopfAlgCat.hom_hom_quotientMap
+    {k : Type u} [Field k] {H K : FiniteTypeCommHopfAlgCat.{u, u} k} {f : H ⟶ K}
+    {J : HopfIdeal k H.obj} {I : HopfIdeal k K.obj}
+    (hJ : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J))
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient K I))
+    (h : J.map f.hom.hom ≤ I) :
+    (quotientMap hJ hI h).hom.hom = CommHopfAlgCat.quotientMap J I f.hom h :=
+  (rfl)
 
 end TauCeti

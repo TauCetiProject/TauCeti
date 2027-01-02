@@ -230,11 +230,7 @@ is induced by the map `N ≃ N₂` on cocharacters, the inverse of the contravar
 noncomputable def fundamentalGroupEquiv (e : P.Equiv Q) :
     (N ⧸ P.corootSpan ℤ) ≃ₗ[ℤ] N₂ ⧸ Q.corootSpan ℤ :=
   Submodule.Quotient.equiv _ _ e.coweightEquiv.symm <| by
-    refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun y hy ↦ ?_) fun y hy ↦
-      ⟨e.coweightEquiv y, ?_, e.coweightEquiv.symm_apply_apply y⟩
-    · simpa only [inv_coweightMap, Submodule.mem_comap] using
-        (Equiv.symm P Q e).toHom.coweightMap_mem_corootSpan hy
-    · simpa only [coweightEquiv_apply, SetLike.mem_coe] using e.toHom.coweightMap_mem_corootSpan hy
+    simpa using (Equiv.symm P Q e).toHom.map_coweightMap_corootSpan ℤ
 
 /-- The isomorphism of algebraic fundamental groups sends the class of a cocharacter `y` to the
 class of its image. -/

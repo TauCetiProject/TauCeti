@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.FundamentalGroup
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.ZExtension
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Extension
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Extension
 public import TauCeti.LinearAlgebra.RootSystem.Base.PairingInvariance
@@ -136,7 +136,7 @@ include hf in
 /-- The pullback of characters `X^*(T) → X` is injective, because `Tt → T` is surjective. -/
 theorem characterPullback_injective : Function.Injective (D.characterPullback hJ.le) :=
   fun χ ψ h ↦ Additive.toMul.injective <|
-    HopfIdeal.geometricCharacterMap_quotientMap_injective hf hJ <| by
+    CommHopfAlgCat.geometricCharacterMap_quotientMap_injective hf hJ <| by
       simpa using congrArg (fun x ↦ (D.characterEquiv x).toMul) h
 
 include hf hker in
@@ -151,7 +151,7 @@ theorem image_absoluteRoots_of_map_eq :
   -- The kernel is central, as a normal torus in a connected smooth group.
   have := D.reductive.smooth
   exact HopfIdeal.image_absoluteRoots_of_isShortExact _ D.isTorus hJ.le
-    (HopfIdeal.geometricCharacterMap_quotientMap_injective hf hJ)
+    (CommHopfAlgCat.geometricCharacterMap_quotientMap_injective hf hJ)
     (CommHopfAlgCat.isShortExact_mkQuotient_kernelHopfIdeal f.hom hf)
     ((CommHopfAlgCat.isNormal_kernelHopfIdeal f.hom).isCentral_of_multiplicativeType
       D.reductive.geometricallyConnected (hker.multiplicativeType k _))
@@ -191,7 +191,7 @@ theorem exists_mem_absoluteWeylGroup_of_characterPullback {i : ι}
   obtain ⟨w, hw, h⟩ := D.exists_reflection i
   refine ⟨MulEquiv.toAdditive.symm r.toAddEquiv,
     HopfIdeal.mem_absoluteWeylGroup_of_comp_eq _ D.isTorus hJ.le
-      (HopfIdeal.geometricCharacterMap_quotientMap_injective hf hJ) hw fun χ ↦ ?_,
+      (CommHopfAlgCat.geometricCharacterMap_quotientMap_injective hf hJ) hw fun χ ↦ ?_,
     fun χ ↦ by simp⟩
   have hχ := h (D.characterPullback hJ.le (.ofMul χ))
   rw [← hr] at hχ
