@@ -109,6 +109,16 @@ theorem exact_integralWeight_weightResidue :
     ext v
     rw [integralWeight_apply, mapRange_apply, Int.coe_castAddHom]
 
+/-- A global weight comes from an integral family of degree zero exactly when all its slopes are
+integers. -/
+theorem mem_range_integralWeight_iff (x : globalWeight K) :
+    x ∈ (integralWeight K).range ↔ ∀ v, ∃ n : ℤ, x.val v = n := by
+  rw [AddMonoidHom.mem_range, ← Set.mem_range, ← exact_integralWeight_weightResidue K x,
+    Finsupp.ext_iff]
+  refine forall_congr' fun v ↦ ?_
+  rw [weightResidue_apply, zero_apply, AddCircle.coe_eq_zero_iff]
+  simp [eq_comm]
+
 /-- The order of the residue family is the least common multiple of the slope denominators
 on the support of the weight. -/
 -- This expands an order into a finite computation, so it is not a simp lemma.

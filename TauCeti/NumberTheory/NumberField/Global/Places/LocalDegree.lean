@@ -50,6 +50,12 @@ theorem preimage_under_inr (v : InfinitePlace K) :
   ext w
   cases w <;> simp [InfinitePlace.liesOver_iff_comap_eq]
 
+variable (K L) in
+/-- In an algebraic extension, every place of the base field has a place above it. -/
+theorem under_surjective [Algebra.IsAlgebraic K L] :
+    Function.Surjective (under K : Place L → Place K) :=
+  (HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L)).sumMap InfinitePlace.comap_surjective
+
 /-- Two places above the same place are conjugate, at finite and infinite places alike. -/
 theorem exists_smul_eq_of_under_eq [IsGalois K L] {v w : Place L}
     (h : under K v = under K w) :
@@ -211,6 +217,13 @@ omit [NumberField L] in
   cases v with
   | inl p => simp only [under_inl, Sum.smul_inl, AlgEquiv.restrictNormal_smul_under]
   | inr w => simp only [under_inr, Sum.smul_inr, AlgEquiv.restrictNormal_smul_comap]
+
+omit [NumberField L] in
+/-- An automorphism of `L` over `K` does not change the place of `K` below. -/
+@[simp] theorem _root_.AlgEquiv.placeUnder_smul (σ : L ≃ₐ[K] L) (v : Place L) :
+    under K (σ • v) = under K v := by
+  rw [← σ.restrictNormal_smul_placeUnder (K := K), Subsingleton.elim (σ.restrictNormal K) 1]
+  exact one_smul (K ≃ₐ[K] K) (under K v)
 
 variable (K) in
 /-- Conjugate places have the same local degree over a normal intermediate field. -/
