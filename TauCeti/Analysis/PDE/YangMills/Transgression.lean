@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.YangMills.InvariantForm
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Transgression
+public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Transgression.Coordinates
 public import TauCeti.Topology.Algebra.Lie.Bracket
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Geometry.Lie.Subgroup.Unitary.GroupLieAlgebra
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Trivial
 
@@ -25,12 +28,21 @@ The corresponding statements for the Lie algebra of an abstract Lie group are
 They are applied to `S.group`, whose Lie algebra is identified with `𝔤` by
 `ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra`.
 
+For the bilinear form `f = -⟨·,·⟩` given by the inner product of `𝔤`, whose characteristic number
+in dimension four is `-∫ ⟨F ∧ F⟩`, the transgression form is computed in the linear coordinates of
+an open subset of a finite-dimensional space, such as `ℝ⁴`:
+`T_f(a) = -∑ j k l, (⟨a_j, ∂_k a_l⟩ + ⅓ ⟨a_j, [a_k, a_l]⟩) dxʲ ∧ dxᵏ ∧ dxˡ`.
+
 ## Main results
 
 * `TauCeti.CompactMatrixStructureGroup.isClosed_multilinearWedgePow_gaugeCurvature`:
   `f(F_a ∧ ⋯ ∧ F_a)` is closed.
 * `TauCeti.CompactMatrixStructureGroup.mextDerivₗ_gaugeTransgression`:
   `d T_f(a) = f(F_a ∧ ⋯ ∧ F_a)`.
+* `TauCeti.CompactMatrixStructureGroup.mextDeriv_gaugeTransgression_negInner_apply`: the value of
+  `d T_f(a) = -⟨F_a ∧ F_a⟩` on four vectors, for `f = -⟨·,·⟩`.
+* `TauCeti.CompactMatrixStructureGroup.gaugeTransgression_negInner_eq_neg_sum`: the coordinate
+  formula for `T_f(a)`, for `f = -⟨·,·⟩`.
 
 ## References
 
@@ -45,7 +57,7 @@ public section
 noncomputable section
 
 open ContinuousMultilinearMap (symmetric)
-open TauCeti TauCeti.Lie
+open Module TauCeti TauCeti.Lie TopologicalSpace
 open scoped ContDiff Manifold Matrix.Norms.Operator
 
 attribute [local instance] NormedAddCommGroup.toSeminormedAddCommGroup
@@ -153,5 +165,58 @@ theorem mextDerivₗ_gaugeTransgression [CompleteSpace W]
         (gaugeCurvature (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra) a) :=
   mextDerivₗ_gaugeTransgression_of_isClosed _ f a
     (isClosed_multilinearWedgePow_gaugeCurvature hf hfAd a.rayForm)
+
+/-! ### The form `-⟨·,·⟩` -/
+
+/-- **The derivative of the transgression form for `f = -⟨·,·⟩`**: `d T_f(a) = -⟨F ∧ F⟩` takes on
+four vectors the value
+`-2 (⟨F(v₀, v₁), F(v₂, v₃)⟩ - ⟨F(v₀, v₂), F(v₁, v₃)⟩ + ⟨F(v₀, v₃), F(v₁, v₂)⟩)`, for the curvature
+`F` of `a`. -/
+theorem mextDeriv_gaugeTransgression_negInner_apply (a : SmoothForm I M S.NormedLieAlgebra 1)
+    (x : M) (v₀ v₁ v₂ v₃ : E) :
+    let F : E [⋀^Fin 2]→L[ℝ] S.NormedLieAlgebra :=
+      (gaugeCurvature (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra) a).val x
+    mextDeriv (gaugeTransgression (k := 1) (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
+        S.negInner a).val x ![v₀, v₁, v₂, v₃] =
+      -(2 * (inner ℝ (F ![v₀, v₁]) (F ![v₂, v₃]) - inner ℝ (F ![v₀, v₂]) (F ![v₁, v₃]) +
+        inner ℝ (F ![v₀, v₃]) (F ![v₁, v₂]))) := by
+  intro F
+  rw [← mextDerivₗ_apply, mextDerivₗ_gaugeTransgression S.negInner_mem_symmetric S.negInner_Ad,
+    SmoothForm.multilinearWedgePow_apply]
+  -- The curvature at `x` is a form on `TangentSpace I x`, which is `E` by definition. The pointwise
+  -- formula uses the norm of `E`, so `rw` does not match and the two equalities are composed.
+  refine (S.negInner.multilinearWedgePow_two_apply (E := E) F v₀ v₁ v₂ v₃).trans ?_
+  simp only [negInner_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+  linarith [real_inner_comm (F ![v₀, v₁]) (F ![v₂, v₃]),
+    real_inner_comm (F ![v₀, v₂]) (F ![v₁, v₃]), real_inner_comm (F ![v₀, v₃]) (F ![v₁, v₂])]
+
+/-- **The transgression form for `f = -⟨·,·⟩` in coordinates.** Let `a` be a smooth `𝔤`-valued
+one-form on an open subset of a finite-dimensional space, with coefficients `a_j = a(b_j)` in the
+linear coordinates `xʲ` of a basis `b`. Then
+`T_f(a) = -∑ j k l, (⟨a_j, ∂_k a_l⟩ + ⅓ ⟨a_j, [a_k, a_l]⟩) dxʲ ∧ dxᵏ ∧ dxˡ`, the sum being over all
+triples of indices. -/
+theorem gaugeTransgression_negInner_eq_neg_sum [FiniteDimensional ℝ E] {U : Opens E} {ι : Type*}
+    [Fintype ι] (b : Basis ι ℝ E) {a : E → E →L[ℝ] S.NormedLieAlgebra}
+    (ha : ContDiffOn ℝ ∞ a U) (x : U) :
+    (gaugeTransgression (k := 1) (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra) S.negInner
+        (smoothOneFormOfContDiffOn ha)).val x =
+      -∑ j, ∑ k, ∑ l, (inner ℝ (a x (b j)) (fderiv ℝ (fun y ↦ a y (b l)) x (b k)) +
+          3⁻¹ * inner ℝ (a x (b j)) ⁅a x (b k), a x (b l)⁆) •
+        ContinuousAlternatingMap.wedgeCovectors ![LinearMap.toContinuousLinearMap (b.coord j),
+          LinearMap.toContinuousLinearMap (b.coord k),
+          LinearMap.toContinuousLinearMap (b.coord l)] := by
+  -- The form `-⟨·,·⟩` as a bilinear map.
+  let B := continuousMultilinearCurryFin2 ℝ S.NormedLieAlgebra ℝ S.negInner
+  have hB (X Y : S.NormedLieAlgebra) : B X Y = -inner ℝ X Y := by
+    simp only [B, continuousMultilinearCurryFin2_apply, negInner_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one]
+  rw [gaugeTransgression_smoothOneFormOfContDiffOn_eq_sum _ b S.negInner_mem_symmetric
+    (fun v ↦ by rw [S.negInner_apply, hB]) ha x]
+  simp only [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦
+    Finset.sum_congr rfl fun l _ ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
+  simp only [ContinuousAlternatingMap.smulRight_apply, _root_.neg_apply, _root_.smul_apply,
+    hB, lieL_apply, smul_eq_mul]
+  ring
 
 end TauCeti.CompactMatrixStructureGroup

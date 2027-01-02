@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Multilinear.Basic
 import Mathlib.Algebra.Module.Torsion.Field
+import Mathlib.Data.Fin.Tuple.Reflection
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Multilinear.Polarization
 
 /-!
@@ -17,7 +19,8 @@ permutation of its arguments, `f (v ∘ σ) = f v`. The symmetric maps form a su
 `ContinuousMultilinearMap.symmetric R M N ι`. Iterated derivatives of `C^k` maps over `ℝ` or `ℂ`
 are symmetric, and the symmetric `m`-linear forms on a tangent space are the symmetric cotangent
 tensors of degree `m`, in which the top-order jets of functions vanishing to order `m` at a point
-take their values.
+take their values. A bilinear map is symmetric as soon as exchanging its two arguments preserves it
+(`ContinuousMultilinearMap.mem_symmetric_fin_two`).
 
 By polarization, over a field of characteristic zero a symmetric map is determined by its values
 on the diagonal (`ContinuousMultilinearMap.eq_of_mem_symmetric_of_apply_const_eq`).
@@ -44,6 +47,20 @@ variable {R M N ι}
 theorem mem_symmetric {f : ContinuousMultilinearMap R (fun _ : ι ↦ M) N} :
     f ∈ symmetric R M N ι ↔ ∀ (v : ι → M) (σ : Equiv.Perm ι), f (v ∘ σ) = f v :=
   Iff.rfl
+
+/-- A continuous bilinear map is symmetric if and only if exchanging its two arguments preserves
+its values. -/
+theorem mem_symmetric_fin_two {f : ContinuousMultilinearMap R (fun _ : Fin 2 ↦ M) N} :
+    f ∈ symmetric R M N (Fin 2) ↔ ∀ x y, f ![x, y] = f ![y, x] := by
+  have hswap (x y : M) : ![x, y] ∘ Equiv.swap 0 1 = ![y, x] := by
+    ext i
+    fin_cases i <;> simp
+  refine ⟨fun hf x y ↦ by rw [← mem_symmetric.1 hf ![x, y] (Equiv.swap 0 1), hswap],
+    fun h ↦ mem_symmetric.2 fun v σ ↦ ?_⟩
+  obtain rfl | rfl := σ.eq_one_or_swap_fin_two
+  · rw [Equiv.Perm.coe_one, Function.comp_id]
+  · obtain ⟨x, y, rfl⟩ : ∃ x y, v = ![x, y] := ⟨v 0, v 1, (FinVec.etaExpand_eq v).symm⟩
+    rw [hswap, h]
 
 /-- A symmetric map takes the same value on a tuple and on any permutation of it. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Bilinear
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
+public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetric
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
@@ -112,6 +113,12 @@ theorem negInner_apply (X : Fin 2 → S.NormedLieAlgebra) :
     S.negInner X = -inner ℝ (X 0) (X 1) := by
   simp only [negInner, _root_.neg_apply, continuousMultilinearCurryFin2_symm_apply]
   exact congrArg _ (innerSL_apply_apply ℝ (X 0) (X 1))
+
+/-- The form `-⟨·,·⟩` is symmetric. -/
+theorem negInner_mem_symmetric :
+    S.negInner ∈ ContinuousMultilinearMap.symmetric ℝ S.NormedLieAlgebra ℝ (Fin 2) :=
+  ContinuousMultilinearMap.mem_symmetric_fin_two.2 fun X Y ↦ by
+    simp only [negInner_apply, Matrix.cons_val_zero, Matrix.cons_val_one, real_inner_comm]
 
 /-- The form `-⟨·,·⟩` is `Ad(G)`-invariant. -/
 theorem negInner_Ad (g : S.group) (X : Fin 2 → S.NormedLieAlgebra) :

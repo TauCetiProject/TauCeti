@@ -8,6 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Order.Hom.PowersetCard
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Data.Fin.Tuple.Reflection
+import Mathlib.GroupTheory.Perm.Fin
+import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
 /-!
@@ -24,7 +28,11 @@ The coordinate expansion `eq_sum_wedgeCovectors` expresses a continuous alternat
 a finite product `I → 𝕜` as the sum over subsets of size `n`, ordered increasingly, of its
 values on the corresponding standard basis vectors times the wedges of the matching
 coordinate projections. It holds in every characteristic and supplies the coordinate
-description of differential forms.
+description of differential forms. Sums over all tuples of indices, such as
+`∑ j k l, c j k l dxʲ ∧ dxᵏ ∧ dxˡ`, are common in differential geometry and physics. If the
+coefficients are the values of a multilinear map on the vectors of a basis, such a sum is the
+alternatization of that map (`sum_wedgeCovectors_smulRight`); for three-forms its value is written
+out in `sum_wedgeCovectors_smulRight_apply_fin_three`.
 
 The determinant argument is adapted from HodgeConjecture's
 `HodgeConjecture/Mathlib/Analysis/NormedSpace/WedgeCovectors.lean`
@@ -116,5 +124,73 @@ theorem eq_sum_wedgeCovectors (ω : (I → 𝕜) [⋀^Fin n]→L[𝕜] 𝕜) :
     simp [X]
   rw [hm]
 
+section Basis
+
+variable {𝕜 E W ι κ : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [SeminormedAddCommGroup W] [NormedSpace 𝕜 W] [Fintype ι] [Fintype κ] [DecidableEq κ]
+
+/-- **The alternating form given by a sum over all tuples of indices.** Let `xʲ` be the coordinates
+of a basis `b`. For a continuous multilinear map `T`, the sum of the forms
+`T(b_{r 1}, …, b_{r k}) dx^{r 1} ∧ ⋯ ∧ dx^{r k}` over all tuples of indices `r`, not only the
+increasing ones, is the alternatization of `T`. -/
+theorem sum_wedgeCovectors_smulRight (b : Module.Basis ι 𝕜 E)
+    (T : ContinuousMultilinearMap 𝕜 (fun _ : κ ↦ E) W) :
+    ∑ r : κ → ι, (wedgeCovectors fun i ↦ LinearMap.toContinuousLinearMap (b.coord (r i))).smulRight
+        (T fun i ↦ b (r i)) =
+      ContinuousMultilinearMap.alternatization T := by
+  ext v
+  -- The expansion of `T` in the basis.
+  have hT (σ : Equiv.Perm κ) : T (v ∘ σ) =
+      ∑ r : κ → ι, (∏ i, b.repr (v (σ i)) (r i)) • T fun i ↦ b (r i) := by
+    have hv : v ∘ σ = fun i ↦ ∑ j, b.repr (v (σ i)) j • b j :=
+      funext fun i ↦ (b.sum_repr _).symm
+    rw [hv, T.map_sum]
+    exact Finset.sum_congr rfl fun r _ ↦ T.map_smul_univ _ _
+  simp only [ContinuousMultilinearMap.alternatization_apply_apply, hT, Finset.smul_sum,
+    _root_.sum_apply, smulRight_apply, wedgeCovectors_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [← Matrix.det_transpose, Matrix.det_apply, Finset.sum_smul]
+  simp [smul_assoc]
+
+/-- **A three-form given by a sum over all triples of indices.** For a continuous trilinear map `T`,
+the three-form `∑ j k l, T(b_j, b_k, b_l) dxʲ ∧ dxᵏ ∧ dxˡ` takes on `(u, v, w)` the signed sum of
+the values of `T` over the six orderings of `u, v, w`. -/
+theorem sum_wedgeCovectors_smulRight_apply_fin_three (b : Module.Basis ι 𝕜 E)
+    (T : ContinuousMultilinearMap 𝕜 (fun _ : Fin 3 ↦ E) W) (u v w : E) :
+    (∑ j, ∑ k, ∑ l, (wedgeCovectors ![LinearMap.toContinuousLinearMap (b.coord j),
+        LinearMap.toContinuousLinearMap (b.coord k),
+        LinearMap.toContinuousLinearMap (b.coord l)]).smulRight (T ![b j, b k, b l]))
+        ![u, v, w] =
+      T ![u, v, w] - T ![u, w, v] - T ![v, u, w] + T ![v, w, u] + T ![w, u, v] - T ![w, v, u] := by
+  -- The triple sum is the sum over all `r : Fin 3 → ι`.
+  let e : (Fin 3 → ι) ≃ ι × ι × ι :=
+    { toFun r := (r 0, r 1, r 2)
+      invFun p := ![p.1, p.2.1, p.2.2]
+      left_inv r := FinVec.etaExpand_eq r
+      right_inv _ := rfl }
+  have hsum : (∑ j, ∑ k, ∑ l, (wedgeCovectors ![LinearMap.toContinuousLinearMap (b.coord j),
+      LinearMap.toContinuousLinearMap (b.coord k),
+      LinearMap.toContinuousLinearMap (b.coord l)]).smulRight (T ![b j, b k, b l])) =
+        ContinuousMultilinearMap.alternatization T := by
+    rw [← sum_wedgeCovectors_smulRight b T]
+    simp only [← Fintype.sum_prod_type']
+    refine (Fintype.sum_equiv e _ _ fun r ↦ ?_).symm
+    congr 2 <;> ext i <;> fin_cases i <;> rfl
+  have huniv : (Finset.univ : Finset (Equiv.Perm (Fin 3))) = {1, Equiv.swap 1 2, Equiv.swap 0 1,
+    finRotate 3, (finRotate 3)⁻¹, Equiv.swap 0 2} := by decide
+  have h₁ : ![u, v, w] ∘ Equiv.swap 1 2 = ![u, w, v] := by ext i; fin_cases i <;> rfl
+  have h₂ : ![u, v, w] ∘ Equiv.swap 0 1 = ![v, u, w] := by ext i; fin_cases i <;> rfl
+  have h₃ : ![u, v, w] ∘ finRotate 3 = ![v, w, u] := by ext i; fin_cases i <;> rfl
+  have h₄ : ![u, v, w] ∘ ⇑(finRotate 3)⁻¹ = ![w, u, v] := by ext i; fin_cases i <;> rfl
+  have h₅ : ![u, v, w] ∘ Equiv.swap 0 2 = ![w, v, u] := by ext i; fin_cases i <;> rfl
+  rw [hsum, ContinuousMultilinearMap.alternatization_apply_apply, huniv]
+  repeat rw [Finset.sum_insert (by decide)]
+  rw [Finset.sum_singleton, h₁, h₂, h₃, h₄, h₅]
+  simp
+  abel
+
+end Basis
 
 end ContinuousAlternatingMap
