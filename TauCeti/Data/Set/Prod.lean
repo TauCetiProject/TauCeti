@@ -31,6 +31,7 @@ intersections of two set families indexed by pairs when one family covers the wh
 * `Set.range_restrict_prod`: the values of `f` on pairs of points of `s` and `t` form the image of
   `s ×ˢ t`.
 * `Function.Pullback.ext`: a point of the fibre product is determined by its two coordinates.
+* `Function.Pullback.apply_fst_eq_apply_snd`: the two coordinates have the same image.
 * `Function.Pullback.fst_mk`, `Function.Pullback.snd_mk`: the projections of a point given by its
   coordinates.
 * `Function.Pullback.fstPreimageEquiv`: the fibre of the projection `X ×_Y Z → X` over `x` is the
@@ -127,6 +128,10 @@ variable {X Y Z : Type*} {f : X → Y} {g : Z → Y}
 theorem Function.Pullback.ext {p q : f.Pullback g} (h₁ : p.fst = q.fst) (h₂ : p.snd = q.snd) :
     p = q :=
   Subtype.ext (Prod.ext h₁ h₂)
+
+/-- The two coordinates of a point of the fibre product `X ×_Y Z` have the same image in `Y`. -/
+theorem Function.Pullback.apply_fst_eq_apply_snd (p : f.Pullback g) : f p.fst = g p.snd :=
+  p.property
 
 @[simp]
 theorem Function.Pullback.fst_mk (z : X × Z) (h : f z.1 = g z.2) :

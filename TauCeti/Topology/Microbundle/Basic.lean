@@ -11,6 +11,8 @@ public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import TauCeti.Topology.Constructions.Basic
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Data.Set.Prod
+import TauCeti.Topology.OpenPartialHomeomorph.Germ
 
 /-!
 # Microbundles
@@ -20,10 +22,11 @@ A **microbundle** over a space `B` with fibre model `F` is a space `E` together 
 near the zero section: every point of `B` has a chart of `E` around its image in `B × F`, which
 covers the projection and sends the zero section to `B × {0}`. Only the germ of `E` along the
 zero section matters, and `Microbundle.Equivalence` identifies microbundles over the same base
-with homeomorphic neighbourhoods of their zero sections. Milnor's microbundles of fibre dimension
+having neighbourhoods of their zero sections which are homeomorphic through a map preserving the
+zero sections and the projections. Milnor's microbundles of fibre dimension
 `n` are the case `F = ℝⁿ`.
 
-For a real normed fibre model the charts can be chosen with image `U × F`
+For a real seminormed fibre model the charts can be chosen with image `U × F`
 (`Microbundle.exists_chart_target_eq`), which is the form of local triviality in Milnor's
 definition.
 
@@ -91,9 +94,9 @@ theorem trivial_proj_apply (z : B × F) : (trivial B F).proj z = z.1 := (rfl)
 
 section Normed
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- A microbundle with real normed fibre model is locally trivial with full fibres: around every
+/-- A microbundle with real seminormed fibre model is locally trivial with full fibres: around every
 point of the zero section there is a chart with image `U × V` for a neighbourhood `U` of the base
 point, which covers the projection and sends the zero section over `U` to `U × {0}`. -/
 theorem exists_chart_target_eq (b : Microbundle B E V) (x : B) :
@@ -194,11 +197,6 @@ def pullback : Microbundle Y ((f : Y → B).Pullback b.proj) F where
     exact ⟨e, h₁, fun z hz => (h₂ z hz).trans (congrFun (ContinuousMap.coe_pullbackFst ..) z).symm,
       h₃⟩
 
-/-- The two coordinates of a point of a fibre product over `B` lie over the same point. -/
-private theorem apply_fst_eq_proj_snd {p : C(E, B)} {f : C(Y, B)} (w : (f : Y → B).Pullback p) :
-    f w.fst = p w.snd :=
-  w.property
-
 @[simp]
 theorem pullback_zeroSection_apply_val (y : Y) :
     ((b.pullback f).zeroSection y).val = (y, b.zeroSection (f y)) := (rfl)
@@ -274,17 +272,12 @@ protected theorem ext {h h' : Equivalence b b'}
     by_cases hz : z ∈ h.toOpenPartialHomeomorph.source
     · exact heq hz
     · rw [h.map_of_notMem_source z hz, h'.map_of_notMem_source z (hsource ▸ hz)]
-  have htarget : h.toOpenPartialHomeomorph.target = h'.toOpenPartialHomeomorph.target := by
-    rw [← h.toOpenPartialHomeomorph.image_source_eq_target,
-      ← h'.toOpenPartialHomeomorph.image_source_eq_target, ← hsource, heq.image_eq]
+  have H : h.toOpenPartialHomeomorph ≈ h'.toOpenPartialHomeomorph := ⟨hsource, heq⟩
   refine toOpenPartialHomeomorph_injective
     (OpenPartialHomeomorph.ext _ _ hfun (fun w => ?_) hsource)
   by_cases hw : w ∈ h.toOpenPartialHomeomorph.target
-  · have hmem : h.toOpenPartialHomeomorph.symm w ∈ h'.toOpenPartialHomeomorph.source :=
-      hsource ▸ h.toOpenPartialHomeomorph.map_target hw
-    have hinv := h'.toOpenPartialHomeomorph.left_inv hmem
-    rwa [← hfun, h.toOpenPartialHomeomorph.right_inv hw, eq_comm] at hinv
-  · rw [h.symm_of_notMem_target w hw, h'.symm_of_notMem_target w (htarget ▸ hw)]
+  · exact H.symm_eqOn_target hw
+  · rw [h.symm_of_notMem_target w hw, h'.symm_of_notMem_target w (H.target_eq ▸ hw)]
 
 /-- A homeomorphism of total spaces respecting zero sections and projections is an
 equivalence. -/
@@ -402,25 +395,31 @@ theorem trans_assoc {G : Type*} [TopologicalSpace G] {c : Microbundle B G F}
   toOpenPartialHomeomorph_injective <| by
     simp only [trans_toOpenPartialHomeomorph, OpenPartialHomeomorph.trans_assoc]
 
-/-- Composing with the inverse gives the identity on the source. It is not `refl` unless the
-source is everything. -/
+/-- The source of the composite of an equivalence with its inverse is the source of the
+equivalence. -/
+@[simp↓]
 theorem self_trans_symm_source (h : Equivalence b b') :
     (h.trans h.symm).toOpenPartialHomeomorph.source = h.toOpenPartialHomeomorph.source := by
   rw [trans_toOpenPartialHomeomorph, symm_toOpenPartialHomeomorph,
     h.toOpenPartialHomeomorph.self_trans_symm.source_eq, OpenPartialHomeomorph.ofSet_source]
 
+/-- Composing with the inverse gives the identity on the source. It is not `refl` unless the source
+is everything. -/
 theorem self_trans_symm_apply (h : Equivalence b b') {z : E}
     (hz : z ∈ h.toOpenPartialHomeomorph.source) :
     (h.trans h.symm).toOpenPartialHomeomorph z = z := by
   rw [trans_toOpenPartialHomeomorph, symm_toOpenPartialHomeomorph,
     OpenPartialHomeomorph.trans_apply, h.toOpenPartialHomeomorph.left_inv hz]
 
-/-- Composing the inverse with the equivalence gives the identity on the target. -/
+/-- The source of the composite of the inverse of an equivalence with the equivalence is the target
+of the equivalence. -/
+@[simp↓]
 theorem symm_trans_self_source (h : Equivalence b b') :
     (h.symm.trans h).toOpenPartialHomeomorph.source = h.toOpenPartialHomeomorph.target := by
   have h₁ := h.symm.self_trans_symm_source
   rwa [symm_symm, symm_toOpenPartialHomeomorph, OpenPartialHomeomorph.symm_source] at h₁
 
+/-- Composing the inverse with the equivalence gives the identity on the target. -/
 theorem symm_trans_self_apply (h : Equivalence b b') {w : E'}
     (hw : w ∈ h.toOpenPartialHomeomorph.target) :
     (h.symm.trans h).toOpenPartialHomeomorph w = w := by
@@ -471,6 +470,7 @@ namespace GermEq
 variable {h h' h'' : Equivalence b b'}
 
 variable (h) in
+@[refl, simp]
 protected theorem refl : h.GermEq h := germEq_iff.2 (Filter.EventuallyEq.refl _ _)
 
 protected theorem symm (hh : h.GermEq h') : h'.GermEq h :=
@@ -481,44 +481,38 @@ protected theorem trans (hh : h.GermEq h') (hh' : h'.GermEq h'') : h.GermEq h'' 
 
 /-- Equivalences with the same germ have inverses with the same germ. -/
 theorem congr_symm (hh : h.GermEq h') : h.symm.GermEq h'.symm := by
-  obtain ⟨U, hU, h0, heq⟩ := germEq_iff_exists_eqOn.1 hh
-  set e := h.toOpenPartialHomeomorph with he
-  set e' := h'.toOpenPartialHomeomorph with he'
-  have hW : IsOpen (U ∩ e.source ∩ e'.source) := (hU.inter e.open_source).inter e'.open_source
-  refine germEq_iff_exists_eqOn.2 ⟨e '' (U ∩ e.source ∩ e'.source),
-    e.isOpen_image_of_subset_source hW (inter_subset_left.trans inter_subset_right),
-    fun x => ⟨b.zeroSection x, ⟨⟨h0 x, h.zeroSection_mem_source x⟩, h'.zeroSection_mem_source x⟩,
-      h.map_zeroSection x⟩, ?_⟩
-  rintro w ⟨z, hz, rfl⟩
-  rw [symm_toOpenPartialHomeomorph, symm_toOpenPartialHomeomorph, ← he, ← he',
-    e.left_inv hz.1.2, heq hz.1.1, e'.left_inv hz.2]
+  have h₁ := h.toOpenPartialHomeomorph.symm_eventuallyEq_nhdsSet_image (germEq_iff.1 hh)
+    (range_subset_iff.2 h.zeroSection_mem_source) (range_subset_iff.2 h'.zeroSection_mem_source)
+  rw [← range_comp, show h.toOpenPartialHomeomorph ∘ b.zeroSection = b'.zeroSection from
+    funext h.map_zeroSection] at h₁
+  exact germEq_iff.2 (by simpa only [symm_toOpenPartialHomeomorph] using h₁)
 
 /-- Composition respects having the same germ. -/
 theorem congr_trans {k k' : Equivalence b' b''} (hh : h.GermEq h') (hk : k.GermEq k') :
     (h.trans k).GermEq (h'.trans k') := by
-  obtain ⟨U, hU, h0, heq⟩ := germEq_iff_exists_eqOn.1 hh
-  obtain ⟨V, hV, k0, keq⟩ := germEq_iff_exists_eqOn.1 hk
-  set e := h.toOpenPartialHomeomorph with he
-  refine germEq_iff_exists_eqOn.2 ⟨U ∩ (e.source ∩ e ⁻¹' V),
-    hU.inter (e.isOpen_inter_preimage hV), fun x => ⟨h0 x, h.zeroSection_mem_source x, ?_⟩,
-    fun z hz => ?_⟩
-  · rw [mem_preimage, h.map_zeroSection]
-    exact k0 x
-  rw [trans_toOpenPartialHomeomorph, trans_toOpenPartialHomeomorph,
-    OpenPartialHomeomorph.trans_apply, OpenPartialHomeomorph.trans_apply, ← he, ← heq hz.1]
-  exact keq hz.2.2
+  have e : range b'.zeroSection = h.toOpenPartialHomeomorph '' range b.zeroSection := by
+    rw [← range_comp]
+    exact congrArg range (funext h.map_zeroSection).symm
+  have hk' := germEq_iff.1 hk
+  rw [e] at hk'
+  refine germEq_iff.2 ?_
+  rw [trans_toOpenPartialHomeomorph, trans_toOpenPartialHomeomorph]
+  exact OpenPartialHomeomorph.trans_eventuallyEq_nhdsSet (germEq_iff.1 hh) hk'
+    (range_subset_iff.2 h.zeroSection_mem_source)
 
 end GermEq
 
 /-- Composing an equivalence with its inverse has the germ of the identity. -/
+@[simp]
 theorem germEq_self_trans_symm (h : Equivalence b b') :
-    (h.trans h.symm).GermEq (Equivalence.refl b) :=
-  germEq_iff_exists_eqOn.2 ⟨h.toOpenPartialHomeomorph.source,
-    h.toOpenPartialHomeomorph.open_source, h.zeroSection_mem_source, fun z hz => by
-      rw [h.self_trans_symm_apply hz, refl_toOpenPartialHomeomorph,
-        OpenPartialHomeomorph.refl_apply, id_eq]⟩
+    (h.trans h.symm).GermEq (Equivalence.refl b) := by
+  refine germEq_iff.2 ?_
+  rw [trans_toOpenPartialHomeomorph, symm_toOpenPartialHomeomorph, refl_toOpenPartialHomeomorph]
+  exact h.toOpenPartialHomeomorph.symm_comp_eventuallyEq_id
+    (range_subset_iff.2 h.zeroSection_mem_source)
 
 /-- Composing the inverse of an equivalence with it has the germ of the identity. -/
+@[simp]
 theorem germEq_symm_trans_self (h : Equivalence b b') :
     (h.symm.trans h).GermEq (Equivalence.refl b') := by
   have h₁ := h.symm.germEq_self_trans_symm
@@ -591,7 +585,7 @@ variable {Y : Type*} [TopologicalSpace Y] (h : Equivalence b b') (f : C(Y, B))
 /-- `h` applied to the second coordinate of the fibre product. -/
 private def pullbackMap (w : (f : Y → B).Pullback b.proj) : (f : Y → B).Pullback b'.proj :=
   ⟨(w.fst, h.toOpenPartialHomeomorph w.snd),
-    (apply_fst_eq_proj_snd w).trans (h.proj_apply _).symm⟩
+    w.apply_fst_eq_apply_snd.trans (h.proj_apply _).symm⟩
 
 private theorem pullbackMap_val (w : (f : Y → B).Pullback b.proj) :
     (h.pullbackMap f w).val = (w.fst, h.toOpenPartialHomeomorph w.snd) :=
@@ -606,7 +600,7 @@ private theorem pullbackMap_of_notMem {w : (f : Y → B).Pullback b.proj}
     h.pullbackMap f w = (b'.pullback f).zeroSection ((b.pullback f).proj w) := by
   refine Subtype.ext ?_
   rw [pullbackMap_val, pullback_proj_apply, pullback_zeroSection_apply_val,
-    h.map_of_notMem_source _ hw, ← apply_fst_eq_proj_snd w]
+    h.map_of_notMem_source _ hw, ← w.apply_fst_eq_apply_snd]
 
 private theorem continuousOn_pullbackMap :
     ContinuousOn (h.pullbackMap f)
@@ -772,7 +766,7 @@ def pullbackId : Equivalence (b.pullback (.id B)) b :=
     (fun x => by rw [pullbackIdHomeomorph_apply, pullback_zeroSection_apply_snd,
       ContinuousMap.id_apply])
     fun w => by
-      rw [pullback_proj_apply, pullbackIdHomeomorph_apply, ← apply_fst_eq_proj_snd w,
+      rw [pullback_proj_apply, pullbackIdHomeomorph_apply, ← w.apply_fst_eq_apply_snd,
         ContinuousMap.id_apply]
 
 private theorem pullbackId_toOpenPartialHomeomorph :
@@ -811,175 +805,108 @@ theorem pullbackId_target : b.pullbackId.toOpenPartialHomeomorph.target = univ :
 
 variable (f : C(Y, B)) (g : C(Z, Y))
 
-/-- The projection of the pullback of `b` is the first projection of the fibre product. -/
-private theorem coe_pullback_proj :
-    ⇑(b.pullback f).proj = ⇑(ContinuousMap.pullbackFst f b.proj) :=
-  funext fun z => by rw [pullback_proj_apply, ContinuousMap.coe_pullbackFst]
-
-/-- Pulling back along `f ∘ g` is pulling back along `f` and then along `g`, on total spaces. -/
-private def pullbackCompHomeomorph :
-    (f.comp g : Z → B).Pullback b.proj ≃ₜ (g : Z → Y).Pullback (b.pullback f).proj :=
-  (Homeomorph.pullbackComp f g b.proj).trans
-    ((Homeomorph.refl _).subtype fun _ => by
-      rw [coe_pullback_proj, Homeomorph.refl_apply, id_eq])
-
-private theorem pullbackCompHomeomorph_val (w : (f.comp g : Z → B).Pullback b.proj) :
-    (b.pullbackCompHomeomorph f g w).val = (Homeomorph.pullbackComp f g b.proj w).val := by
-  rw [pullbackCompHomeomorph, Homeomorph.trans_apply, Homeomorph.subtype_apply_coe,
-    Homeomorph.refl_apply, id_eq]
-
-private theorem pullbackCompHomeomorph_symm_apply_val
-    (w : (g : Z → Y).Pullback (b.pullback f).proj) :
-    ((b.pullbackCompHomeomorph f g).symm w).val = (w.fst, w.snd.snd) := by
-  rw [pullbackCompHomeomorph, Homeomorph.symm_trans_apply,
-    Homeomorph.pullbackComp_symm_apply_val]
-  simp only [Function.Pullback.fst, Function.Pullback.snd, Homeomorph.subtype_symm_apply_coe,
-    Homeomorph.refl_symm, Homeomorph.refl_apply, id_eq]
-
-private theorem pullbackCompHomeomorph_fst_snd (w : (f.comp g : Z → B).Pullback b.proj) :
-    (b.pullbackCompHomeomorph f g w).fst = w.fst ∧
-      (b.pullbackCompHomeomorph f g w).snd.val = (g w.fst, w.snd) := by
-  have h₁ := Homeomorph.pullbackComp_apply_fst f g b.proj w
-  have h₂ := Homeomorph.pullbackComp_apply_snd_val f g b.proj w
-  rw [Function.Pullback.fst] at h₁
-  rw [Function.Pullback.snd] at h₂
-  rw [Function.Pullback.fst, Function.Pullback.snd, pullbackCompHomeomorph_val]
-  exact ⟨h₁, h₂⟩
-
 /-- Pulling back along a composite is equivalent to pulling back twice. -/
 def pullbackComp : Equivalence (b.pullback (f.comp g)) ((b.pullback f).pullback g) :=
-  .ofHomeomorph (b.pullbackCompHomeomorph f g)
+  .ofHomeomorph (Homeomorph.pullbackComp f g b.proj)
     (fun z => by
-      have h := b.pullbackCompHomeomorph_fst_snd f g ((b.pullback (f.comp g)).zeroSection z)
-      rw [Function.Pullback.fst, Function.Pullback.snd] at h
-      refine Subtype.ext ?_
-      rw [(b.pullback f).pullback_zeroSection_apply_val g z]
-      refine Prod.ext (h.1.trans (pullback_zeroSection_apply_fst b (f.comp g) z))
-        (Subtype.ext (h.2.trans ?_))
-      rw [b.pullback_zeroSection_apply_val f (g z), pullback_zeroSection_apply_fst,
-        pullback_zeroSection_apply_snd, ContinuousMap.comp_apply])
+      refine Function.Pullback.ext ?_ (Function.Pullback.ext ?_ ?_)
+      · exact (Homeomorph.pullbackComp_apply_fst f g b.proj _).trans
+          ((pullback_zeroSection_apply_fst b (f.comp g) z).trans
+            (pullback_zeroSection_apply_fst (b.pullback f) g z).symm)
+      · refine (Homeomorph.pullbackComp_apply_snd_fst f g b.proj _).trans ?_
+        rw [pullback_zeroSection_apply_fst, pullback_zeroSection_apply_snd,
+          pullback_zeroSection_apply_fst]
+      · refine (Homeomorph.pullbackComp_apply_snd_snd f g b.proj _).trans ?_
+        rw [pullback_zeroSection_apply_snd, pullback_zeroSection_apply_snd,
+          pullback_zeroSection_apply_snd, ContinuousMap.comp_apply])
     fun w => by
       rw [pullback_proj_apply, pullback_proj_apply]
-      exact (b.pullbackCompHomeomorph_fst_snd f g w).1
-
-private theorem pullbackComp_toOpenPartialHomeomorph :
-    (b.pullbackComp f g).toOpenPartialHomeomorph =
-      (b.pullbackCompHomeomorph f g).toOpenPartialHomeomorph := by
-  rw [pullbackComp, Equivalence.ofHomeomorph_toOpenPartialHomeomorph]
+      exact Homeomorph.pullbackComp_apply_fst f g b.proj w
 
 @[simp]
 theorem pullbackComp_apply_fst (w : (f.comp g : Z → B).Pullback b.proj) :
-    ((b.pullbackComp f g).toOpenPartialHomeomorph w).fst = w.fst := by
-  rw [pullbackComp_toOpenPartialHomeomorph, Homeomorph.toOpenPartialHomeomorph_apply]
-  exact (b.pullbackCompHomeomorph_fst_snd f g w).1
+    ((b.pullbackComp f g).toOpenPartialHomeomorph w).fst = w.fst :=
+  Homeomorph.pullbackComp_apply_fst f g b.proj w
 
 @[simp]
 theorem pullbackComp_apply_snd_val (w : (f.comp g : Z → B).Pullback b.proj) :
-    ((b.pullbackComp f g).toOpenPartialHomeomorph w).snd.val = (g w.fst, w.snd) := by
-  rw [pullbackComp_toOpenPartialHomeomorph, Homeomorph.toOpenPartialHomeomorph_apply]
-  exact (b.pullbackCompHomeomorph_fst_snd f g w).2
+    ((b.pullbackComp f g).toOpenPartialHomeomorph w).snd.val = (g w.fst, w.snd) :=
+  Homeomorph.pullbackComp_apply_snd_val f g b.proj w
 
 @[simp]
 theorem pullbackComp_apply_snd_fst (w : (f.comp g : Z → B).Pullback b.proj) :
-    ((b.pullbackComp f g).toOpenPartialHomeomorph w).snd.fst = g w.fst := by
-  rw [Function.Pullback.fst, pullbackComp_apply_snd_val]
+    ((b.pullbackComp f g).toOpenPartialHomeomorph w).snd.fst = g w.fst :=
+  Homeomorph.pullbackComp_apply_snd_fst f g b.proj w
 
 @[simp]
 theorem pullbackComp_apply_snd_snd (w : (f.comp g : Z → B).Pullback b.proj) :
-    ((b.pullbackComp f g).toOpenPartialHomeomorph w).snd.snd = w.snd := by
-    -- unfold the outer projection only, keeping the inner one for `pullbackComp_apply_snd_val`
-    rw [Function.Pullback.snd.eq_def ((b.pullbackComp f g).toOpenPartialHomeomorph w).snd,
-      pullbackComp_apply_snd_val]
+    ((b.pullbackComp f g).toOpenPartialHomeomorph w).snd.snd = w.snd :=
+  Homeomorph.pullbackComp_apply_snd_snd f g b.proj w
 
 @[simp]
 theorem pullbackComp_symm_apply_val (w : (g : Z → Y).Pullback (b.pullback f).proj) :
-    ((b.pullbackComp f g).toOpenPartialHomeomorph.symm w).val = (w.fst, w.snd.snd) := by
-  rw [pullbackComp_toOpenPartialHomeomorph, Homeomorph.toOpenPartialHomeomorph_symm_apply,
-    pullbackCompHomeomorph_symm_apply_val]
+    ((b.pullbackComp f g).toOpenPartialHomeomorph.symm w).val = (w.fst, w.snd.snd) :=
+  Homeomorph.pullbackComp_symm_apply_val f g b.proj w
 
 @[simp]
 theorem pullbackComp_symm_apply_fst (w : (g : Z → Y).Pullback (b.pullback f).proj) :
-    ((b.pullbackComp f g).toOpenPartialHomeomorph.symm w).fst = w.fst := by
-  rw [Function.Pullback.fst, pullbackComp_symm_apply_val]
+    ((b.pullbackComp f g).toOpenPartialHomeomorph.symm w).fst = w.fst :=
+  Homeomorph.pullbackComp_symm_apply_fst f g b.proj w
 
 @[simp]
 theorem pullbackComp_symm_apply_snd (w : (g : Z → Y).Pullback (b.pullback f).proj) :
-    ((b.pullbackComp f g).toOpenPartialHomeomorph.symm w).snd = w.snd.snd := by
-  rw [Function.Pullback.snd, pullbackComp_symm_apply_val]
+    ((b.pullbackComp f g).toOpenPartialHomeomorph.symm w).snd = w.snd.snd :=
+  Homeomorph.pullbackComp_symm_apply_snd f g b.proj w
 
 @[simp]
-theorem pullbackComp_source : (b.pullbackComp f g).toOpenPartialHomeomorph.source = univ := by
-  rw [pullbackComp_toOpenPartialHomeomorph, Homeomorph.toOpenPartialHomeomorph_source]
+theorem pullbackComp_source : (b.pullbackComp f g).toOpenPartialHomeomorph.source = univ :=
+  (rfl)
 
 @[simp]
-theorem pullbackComp_target : (b.pullbackComp f g).toOpenPartialHomeomorph.target = univ := by
-  rw [pullbackComp_toOpenPartialHomeomorph, Homeomorph.toOpenPartialHomeomorph_target]
-
-private theorem coe_trivial_proj : ⇑(trivial B F).proj = (Prod.fst : B × F → B) :=
-  funext trivial_proj_apply
-
-/-- The total space of the pullback of the product microbundle is `Y × F`. -/
-private def pullbackTrivialHomeomorph : (f : Y → B).Pullback (trivial B F).proj ≃ₜ Y × F :=
-  ((Homeomorph.refl _).subtype fun _ => by
-    rw [coe_trivial_proj, Homeomorph.refl_apply, id_eq]).trans (Homeomorph.pullbackProdFst f)
-
-private theorem pullbackTrivialHomeomorph_apply (w : (f : Y → B).Pullback (trivial B F).proj) :
-    pullbackTrivialHomeomorph (F := F) f w = (w.fst, w.snd.2) := by
-  simp only [pullbackTrivialHomeomorph, Homeomorph.trans_apply, Homeomorph.pullbackProdFst_apply,
-    Function.Pullback.fst, Function.Pullback.snd, Homeomorph.subtype_apply_coe,
-    Homeomorph.refl_apply, id_eq]
-
-private theorem pullbackTrivialHomeomorph_symm_apply_val (z : Y × F) :
-    ((pullbackTrivialHomeomorph (F := F) f).symm z).val = (z.1, (f z.1, z.2)) := by
-  rw [pullbackTrivialHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.subtype_symm_apply_coe,
-    Homeomorph.refl_symm, Homeomorph.refl_apply, id_eq]
-  exact Homeomorph.pullbackProdFst_symm_apply_val ..
+theorem pullbackComp_target : (b.pullbackComp f g).toOpenPartialHomeomorph.target = univ :=
+  (rfl)
 
 /-- The pullback of a product microbundle is a product microbundle. -/
 def pullbackTrivial : Equivalence ((trivial B F).pullback f) (trivial Y F) :=
-  .ofHomeomorph (pullbackTrivialHomeomorph f)
+  .ofHomeomorph (Homeomorph.pullbackProdFst f)
     (fun y => by
-      rw [pullbackTrivialHomeomorph_apply, pullback_zeroSection_apply_fst,
-        pullback_zeroSection_apply_snd, trivial_zeroSection_apply, trivial_zeroSection_apply])
+      refine (Homeomorph.pullbackProdFst_apply f _).trans
+        (Prod.ext (pullback_zeroSection_apply_fst (trivial B F) f y)
+          ((congrArg Prod.snd (pullback_zeroSection_apply_snd (trivial B F) f y)).trans ?_))
+      rw [trivial_zeroSection_apply, trivial_zeroSection_apply])
     fun w => by
-      rw [trivial_proj_apply, pullback_proj_apply, pullbackTrivialHomeomorph_apply]
-
-private theorem pullbackTrivial_toOpenPartialHomeomorph :
-    (pullbackTrivial (F := F) f).toOpenPartialHomeomorph =
-      (pullbackTrivialHomeomorph f).toOpenPartialHomeomorph := by
-  rw [pullbackTrivial, Equivalence.ofHomeomorph_toOpenPartialHomeomorph]
+      rw [trivial_proj_apply, pullback_proj_apply]
+      exact congrArg Prod.fst (Homeomorph.pullbackProdFst_apply f w)
 
 @[simp]
 theorem pullbackTrivial_apply (w : (f : Y → B).Pullback (trivial B F).proj) :
-    (pullbackTrivial f).toOpenPartialHomeomorph w = (w.fst, w.snd.2) := by
-  rw [pullbackTrivial_toOpenPartialHomeomorph, Homeomorph.toOpenPartialHomeomorph_apply,
-    pullbackTrivialHomeomorph_apply]
+    (pullbackTrivial f).toOpenPartialHomeomorph w = (w.fst, w.snd.2) :=
+  Homeomorph.pullbackProdFst_apply f w
 
 @[simp]
 theorem pullbackTrivial_symm_apply_val (z : Y × F) :
-    ((pullbackTrivial f).toOpenPartialHomeomorph.symm z).val = (z.1, (f z.1, z.2)) := by
-  rw [pullbackTrivial_toOpenPartialHomeomorph, Homeomorph.toOpenPartialHomeomorph_symm_apply,
-    pullbackTrivialHomeomorph_symm_apply_val]
+    ((pullbackTrivial f).toOpenPartialHomeomorph.symm z).val = (z.1, (f z.1, z.2)) :=
+  Homeomorph.pullbackProdFst_symm_apply_val f z
 
 @[simp]
 theorem pullbackTrivial_symm_apply_fst (z : Y × F) :
-    ((pullbackTrivial f).toOpenPartialHomeomorph.symm z).fst = z.1 := by
-  rw [Function.Pullback.fst, pullbackTrivial_symm_apply_val]
+    ((pullbackTrivial f).toOpenPartialHomeomorph.symm z).fst = z.1 :=
+  Homeomorph.pullbackProdFst_symm_apply_fst f z
 
 @[simp]
 theorem pullbackTrivial_symm_apply_snd (z : Y × F) :
-    ((pullbackTrivial f).toOpenPartialHomeomorph.symm z).snd = (f z.1, z.2) := by
-  rw [Function.Pullback.snd, pullbackTrivial_symm_apply_val]
+    ((pullbackTrivial f).toOpenPartialHomeomorph.symm z).snd = (f z.1, z.2) :=
+  Homeomorph.pullbackProdFst_symm_apply_snd f z
 
 @[simp]
 theorem pullbackTrivial_source :
-    (pullbackTrivial (F := F) f).toOpenPartialHomeomorph.source = univ := by
-  rw [pullbackTrivial_toOpenPartialHomeomorph, Homeomorph.toOpenPartialHomeomorph_source]
+    (pullbackTrivial (F := F) f).toOpenPartialHomeomorph.source = univ :=
+  (rfl)
 
 @[simp]
 theorem pullbackTrivial_target :
-    (pullbackTrivial (F := F) f).toOpenPartialHomeomorph.target = univ := by
-  rw [pullbackTrivial_toOpenPartialHomeomorph, Homeomorph.toOpenPartialHomeomorph_target]
+    (pullbackTrivial (F := F) f).toOpenPartialHomeomorph.target = univ :=
+  (rfl)
 
 end PullbackLaws
 

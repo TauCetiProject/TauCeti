@@ -118,6 +118,17 @@ private theorem isOpenEmbedding_tangentPullbackMap {f : C(M, N)} (hf : IsOpenEmb
   exact (hf.isLocalHomeomorph.pullback_snd (tangent H N).proj.continuous).isOpenEmbedding_of_comp
     (h ▸ hf.prodMap hf) hc
 
+omit [ChartedSpace H M] in
+private theorem leftInverse_tangentPullbackMap {f : C(M, N)} (hf : IsOpenEmbedding f) :
+    Function.LeftInverse
+      (fun w : (f : M → N).Pullback (tangent H N).proj =>
+        (w.fst, Function.extend f id (fun _ => w.fst) w.snd.2))
+      (tangentPullbackMap (H := H) f) := fun z => by
+  refine Prod.ext rfl ?_
+  dsimp only
+  rw [Function.Pullback.snd, tangentPullbackMap_val]
+  exact hf.injective.extend_apply id _ z.2
+
 /-- The tangent microbundle is natural under open embeddings: that of `M` is equivalent to the
 pullback of that of `N`, through `(x, y) ↦ (x, (f x, f y))` on all of `M × M`. -/
 def tangentEquivPullback (f : C(M, N)) (hf : IsOpenEmbedding f) :
@@ -129,17 +140,8 @@ def tangentEquivPullback (f : C(M, N)) (hf : IsOpenEmbedding f) :
       target := range (tangentPullbackMap f)
       map_source' := fun z _ => mem_range_self z
       map_target' := fun _ _ => mem_univ _
-      left_inv' := fun z _ => by
-        refine Prod.ext rfl ?_
-        rw [Function.Pullback.snd, tangentPullbackMap_val]
-        dsimp only
-        exact hf.injective.extend_apply id _ z.2
-      right_inv' := by
-        rintro _ ⟨z, rfl⟩
-        refine congrArg (tangentPullbackMap f) (Prod.ext rfl ?_)
-        rw [Function.Pullback.snd, tangentPullbackMap_val]
-        dsimp only
-        exact hf.injective.extend_apply id _ z.2 }
+      left_inv' := fun z _ => leftInverse_tangentPullbackMap hf z
+      right_inv' := fun _ hw => (leftInverse_tangentPullbackMap hf).rightInvOn_range hw }
     (isOpenEmbedding_tangentPullbackMap hf).continuous.continuousOn
     (isOpenEmbedding_tangentPullbackMap hf).isOpenMap isOpen_univ
   zeroSection_mem_source _ := mem_univ _
