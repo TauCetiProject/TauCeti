@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.Immersion.Differential
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -111,22 +110,15 @@ theorem exists_codChart_of_translate_domChart {H M P : Type*} [TopologicalSpace 
     rw [hσ y hy, ← add_zero (0 : F), ← Prod.mk_add_mk, map_add, add_zero]
     exact congrArg (· + h.equiv (w, 0)) hW
   let T : E' ≃ₜ E' := (Homeomorph.addRight (h.equiv (w, 0))).trans A.toHomeomorph
-  have hT : T.toOpenPartialHomeomorph ∈ contDiffGroupoid n 𝓘(𝕜, E') :=
-    TauCeti.mem_contDiffGroupoid_iff_contDiffOn.2
-      ⟨(A.contDiff.comp (contDiff_id.add contDiff_const)).contDiffOn,
-        (A.symm.contDiff.add contDiff_const).contDiffOn⟩
-  refine ⟨h.codChart.trans T.toOpenPartialHomeomorph, mem_maximalAtlas_iff.2 fun c hc ↦ ?_,
+  exact ⟨h.codChart.trans T.toOpenPartialHomeomorph,
+    TauCeti.trans_mem_maximalAtlas_of_contDiffAt h.codChart_mem_maximalAtlas
+      (fun _ _ ↦ (A.contDiff.comp (contDiff_id.add contDiff_const)).contDiffAt)
+      (fun _ _ ↦ (A.symm.contDiff.add contDiff_const).contDiffAt),
     h.equiv.trans A, σ.source ∩ σ ⁻¹' ((fun z ↦ A (h.equiv (I z, 0))) ⁻¹' V),
     σ.isOpen_inter_preimage (hV.preimage (by fun_prop)),
     ⟨hσs ▸ h.mem_domChart_source, by rw [mem_preimage, mem_preimage, hA]; exact hb⟩,
     inter_subset_left, fun y hy ↦
     ⟨by simpa using h.source_subset_preimage_source (hσs ▸ hy.1), by simp [T, hW hy.1], hy.2⟩⟩
-  -- Compatibility with the atlas is checked in the groupoid, so `P` need not be a `C^n` manifold.
-  have hc' := mem_maximalAtlas_iff.1 h.codChart_mem_maximalAtlas c hc
-  rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.trans_assoc,
-    ← OpenPartialHomeomorph.trans_assoc c.symm]
-  exact ⟨(contDiffGroupoid n 𝓘(𝕜, E')).trans ((contDiffGroupoid n 𝓘(𝕜, E')).symm hT) hc'.1,
-    (contDiffGroupoid n 𝓘(𝕜, E')).trans hc'.2 hT⟩
 
 /-- **Recentring and shrinking an immersion normal form between vector spaces.** If `g` has an
 immersion normal form at `p`, then for all open sets `U` containing a nonzero point `a` and all

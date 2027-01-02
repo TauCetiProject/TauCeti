@@ -41,7 +41,7 @@ multipliers at a local minimizer.
 ## Implementation notes
 
 The argument has two steps. First, a direction `d` with the strict inequalities of `d₀` is
-tangent: the implicit function theorem, applied to the map `y ↦ (h j y)ⱼ` whose strict derivative
+tangent: Lyusternik's theorem, applied to the map `y ↦ (h j y)ⱼ` whose strict derivative
 is onto by linear independence, gives a curve `c` through `x` inside `{h = 0}` with velocity `d`
 (`HasStrictFDerivAt.exists_hasDerivAt_eventually_mem_preimage_singleton`); for small `t > 0` the
 point `c t` is feasible, the active constraints by their negative derivatives along `c` and the
@@ -89,8 +89,7 @@ theorem mem_posTangentConeAt_feasibleSet_of_fderiv_lt (hx : x ∈ feasibleSet g 
     ext j
     exact hdh j
   -- A curve `c` through `x` with velocity `d` along which the equality constraints vanish.
-  obtain ⟨c, hc0, hc, hch⟩ := hH.exists_hasDerivAt_eventually_mem_preimage_singleton hsurj
-    H'.ker_closedComplemented_of_finiteDimensional_range hd
+  obtain ⟨c, hc0, hc, hch⟩ := hH.exists_hasDerivAt_eventually_mem_preimage_singleton hsurj hd
   -- Each active constraint is negative along `c` just after `0`, since its derivative is.
   have hgact : ∀ i, g i x = 0 → ∀ᶠ t in 𝓝[>] (0 : ℝ), g i (c t) < 0 := by
     intro i hi
