@@ -73,7 +73,8 @@ right exact.
   relations, `R` satisfies the rank condition.
 * `TauCeti.mk_eq_sum_smul_topFrameClass`: the class of a cycle `∑ cᵢ Aᵢ` in the coinvariants is
   `(-1)ⁿ ∑ cᵢ ⟨aᵢ⟩`, for `aᵢ` the coordinates in the basis `Aᵢ` of a vector independent of `i`, if
-  these are units.
+  these are units. Every class comes from such a cycle, if tuples in general position have common
+  extensions (`TauCeti.exists_mk_eq_and_forall_mulVec_eq`).
 * `TauCeti.span_range_topFrameClass`: if tuples in general position have common extensions, the
   classes `⟨a⟩` generate the coinvariants, so that linear maps
   (`TauCeti.topFrameCoinvariants_hom_ext`) and, for `k = ℤ`, additive maps
@@ -412,6 +413,25 @@ theorem mk_eq_sum_smul_topFrameClass [Nontrivial R] {κ : Type*} {s : Finset κ}
   simp only [y, map_sum, map_zsmul, mk_topFrameBoundary_hom_single,
     generalPositionCoord_smul_standardGeneralPosition] at h
   rw [h, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
+
+variable {k} in
+/-- Every class in the coinvariants comes from a cycle `∑ cᵢ Aᵢ` to which
+`TauCeti.mk_eq_sum_smul_topFrameClass` applies, if tuples in general position have common
+extensions: some vector `v` has units `aᵢ` as coordinates in the basis of the columns of each
+`Aᵢ`. -/
+theorem exists_mk_eq_and_forall_mulVec_eq [Nontrivial R] [HasGeneralPositionVector R (Fin n)]
+    (x : topFrameCoinvariants k R n) :
+    ∃ (y : topFrameHomology k R n) (s : Finset ((generalPositionSystem R (Fin n)).carrier n))
+      (c : (generalPositionSystem R (Fin n)).carrier n → k)
+      (a : (generalPositionSystem R (Fin n)).carrier n → Fin n → Rˣ) (v : Fin n → R),
+      Representation.Coinvariants.mk _ y = x ∧
+      (topFrameHomologyι k R n).hom y = ∑ A ∈ s, MonoidAlgebra.single A (c A) ∧
+      ∀ A ∈ s, (A : Matrix (Fin n) (Fin n) R) *ᵥ (fun i ↦ (a A i : R)) = v := by
+  obtain ⟨y, rfl⟩ := Representation.Coinvariants.mk_surjective _ x
+  let z : MonoidAlgebra k ((generalPositionSystem R (Fin n)).carrier n) :=
+    (topFrameHomologyι k R n).hom y
+  obtain ⟨v, a, ha⟩ := exists_forall_mulVec_eq z.coeff.support
+  exact ⟨y, z.coeff.support, z.coeff, a, v, rfl, (MonoidAlgebra.sum_coeff_single z).symm, ha⟩
 
 /-- For `n = 1` the classes are additive: `⟨a b⟩ = ⟨a⟩ + ⟨b⟩`. -/
 theorem topFrameClass_singleton_mul (a b : Rˣ) :

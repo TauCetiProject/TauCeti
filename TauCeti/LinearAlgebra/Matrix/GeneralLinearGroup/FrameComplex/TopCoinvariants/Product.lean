@@ -57,6 +57,9 @@ if `k` is nontrivial (`TauCeti.topFrameClass_ne_zero`).
   `TauCeti.topFrameCoinvariantsMul_assoc`: the unit laws and associativity.
 * `TauCeti.mk_eq_smul_topFrameCoinvariantsOne`: the classes for `n = 0` in terms of the unit, which
   over a commutative ring is the class `⟨⟩` (`TauCeti.topFrameCoinvariantsOne_eq_topFrameClass`).
+* `TauCeti.topFrameCoinvariantsMul_degree_zero_left`,
+  `TauCeti.topFrameCoinvariantsMul_degree_zero_right`: over a nontrivial commutative ring, the
+  product with an element of `S₀(R) ≅ k` is the scalar multiplication.
 * `TauCeti.topFrameCoinvariantsMul_mk_mk_eq_sum`: the product of the classes of two cycles in terms
   of the classes `⟨a₁, …, aₙ₊ₘ⟩`.
 * `TauCeti.topFrameCoinvariantsMul_topFrameClass_singleton_singleton`: the formula for `⟨a⟩ ⟨b⟩`.
@@ -502,6 +505,35 @@ theorem topFrameCoinvariantsZeroEquiv_topFrameCoinvariantsOne :
   rw [topFrameCoinvariantsOne_eq_topFrameClass k ![], topFrameCoinvariantsZeroEquiv_topFrameClass]
 
 variable {k}
+
+/-- Every element of `S₀(R)` is the multiple of the unit of Suslin's product by the corresponding
+coefficient. -/
+@[simp]
+theorem topFrameCoinvariantsZeroEquiv_smul_topFrameCoinvariantsOne
+    (x : topFrameCoinvariants k R 0) :
+    topFrameCoinvariantsZeroEquiv k R x • topFrameCoinvariantsOne k R = x :=
+  (topFrameCoinvariantsZeroEquiv k R).injective (by simp)
+
+/-- **`S₀(R)` acts by scalars from the left**: the product `x y` with an element `x` of `S₀(R)` is
+the multiple of `y` by the coefficient corresponding to `x`. As in the unit laws, this is an
+equality in the graded monoid of the groups `Sₙ(R)`. -/
+theorem topFrameCoinvariantsMul_degree_zero_left (x : topFrameCoinvariants k R 0)
+    (y : topFrameCoinvariants k R n) :
+    GradedMonoid.mk (A := topFrameCoinvariants k R) (0 + n) (topFrameCoinvariantsMul k R 0 n x y) =
+      GradedMonoid.mk n (topFrameCoinvariantsZeroEquiv k R x • y) := by
+  conv_lhs => rw [← topFrameCoinvariantsZeroEquiv_smul_topFrameCoinvariantsOne x]
+  rw [LinearMap.map_smul₂, ← GradedMonoid.smul_mk, topFrameCoinvariantsMul_one_left,
+    GradedMonoid.smul_mk]
+
+/-- **`S₀(R)` acts by scalars from the right**: the product `x y` with an element `y` of `S₀(R)` is
+the multiple of `x` by the coefficient corresponding to `y`, as an equality in the graded monoid of
+the groups `Sₙ(R)`. -/
+theorem topFrameCoinvariantsMul_degree_zero_right (x : topFrameCoinvariants k R n)
+    (y : topFrameCoinvariants k R 0) :
+    GradedMonoid.mk (A := topFrameCoinvariants k R) (n + 0) (topFrameCoinvariantsMul k R n 0 x y) =
+      GradedMonoid.mk n (topFrameCoinvariantsZeroEquiv k R y • x) := by
+  conv_lhs => rw [← topFrameCoinvariantsZeroEquiv_smul_topFrameCoinvariantsOne y]
+  rw [map_smul, ← GradedMonoid.smul_mk, topFrameCoinvariantsMul_one_right, GradedMonoid.smul_mk]
 
 /-- **The product of two classes.** Let `x` and `y` be classes in the top homology, with cycles
 `∑ cᵢ Aᵢ` and `∑ dⱼ Bⱼ`, and let `v` and `w` be vectors whose coordinates `aᵢ` in the basis `Aᵢ` and

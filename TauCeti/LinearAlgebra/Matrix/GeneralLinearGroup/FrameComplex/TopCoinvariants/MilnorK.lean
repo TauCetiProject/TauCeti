@@ -40,7 +40,9 @@ vectors can be used. If `F` is infinite, they thus form a ring homomorphism `⨁
 * `TauCeti.topFrameCoinvariantsToMilnorK_one`: its value for `n = 1`.
 * `TauCeti.not_injective_topFrameCoinvariantsToMilnorK`: it is not injective for even `n ≠ 0`.
 * `TauCeti.coe_topFrameCoinvariantsToMilnorK_mk`: its value on the class of a cycle.
-* `TauCeti.coe_topFrameCoinvariantsToMilnorK_mul`: multiplicativity.
+* `TauCeti.coe_topFrameCoinvariantsToMilnorK_mul`,
+  `TauCeti.coe_topFrameCoinvariantsToMilnorK_topFrameCoinvariantsOne`: multiplicativity, and the
+  value on the unit.
 
 ## References
 
@@ -114,21 +116,6 @@ theorem not_injective_topFrameCoinvariantsToMilnorK (hn : Even n) (h0 : n ≠ 0)
 
 /-! ### Multiplicativity -/
 
-/-- Every class in the coinvariants comes from a cycle `∑ cᵢ Aᵢ` for which some vector has units
-`aᵢ` as coordinates in the basis of the columns of each `Aᵢ`. -/
-private theorem exists_eq_mk_and_mulVec_eq (x : topFrameCoinvariants ℤ F n) :
-    ∃ (y : topFrameHomology ℤ F n) (s : Finset ((generalPositionSystem F (Fin n)).carrier n))
-      (c : (generalPositionSystem F (Fin n)).carrier n → ℤ)
-      (a : (generalPositionSystem F (Fin n)).carrier n → Fin n → Fˣ) (v : Fin n → F),
-      Representation.Coinvariants.mk _ y = x ∧
-      (topFrameHomologyι ℤ F n).hom y = ∑ A ∈ s, MonoidAlgebra.single A (c A) ∧
-      ∀ A ∈ s, (A : Matrix (Fin n) (Fin n) F).mulVec (fun i ↦ (a A i : F)) = v := by
-  obtain ⟨y, rfl⟩ := Representation.Coinvariants.mk_surjective _ x
-  let z : MonoidAlgebra ℤ ((generalPositionSystem F (Fin n)).carrier n) :=
-    (topFrameHomologyι ℤ F n).hom y
-  obtain ⟨v, a, ha⟩ := exists_forall_mulVec_eq z.coeff.support
-  exact ⟨y, z.coeff.support, z.coeff, a, v, rfl, (MonoidAlgebra.sum_coeff_single z).symm, ha⟩
-
 /-- If each `aᵢ` consists of units which are the coordinates of one and the same vector `v` in the
 basis of the columns of `Aᵢ`, then the homomorphism `Sₙ(F) → K_nᴹ(F)` sends the class of a cycle
 `∑ cᵢ Aᵢ` to `(-1)ⁿ ∑ cᵢ {aᵢ}`. -/
@@ -150,14 +137,22 @@ theorem coe_topFrameCoinvariantsToMilnorK_mul {m : ℕ} [HasGeneralPositionVecto
     (y : topFrameCoinvariants ℤ F m) :
     (topFrameCoinvariantsToMilnorK F (n + m) (topFrameCoinvariantsMul ℤ F n m x y) : MilnorK F) =
       topFrameCoinvariantsToMilnorK F n x * topFrameCoinvariantsToMilnorK F m y := by
-  obtain ⟨x, s, c, a, v, rfl, hx, ha⟩ := exists_eq_mk_and_mulVec_eq x
-  obtain ⟨y, t, d, b, w, rfl, hy, hb⟩ := exists_eq_mk_and_mulVec_eq y
+  obtain ⟨x, s, c, a, v, rfl, hx, ha⟩ := exists_mk_eq_and_forall_mulVec_eq x
+  obtain ⟨y, t, d, b, w, rfl, hy, hb⟩ := exists_mk_eq_and_forall_mulVec_eq y
   rw [topFrameCoinvariantsMul_mk_mk_eq_sum hx hy ha hb, coe_topFrameCoinvariantsToMilnorK_mk hx ha,
     coe_topFrameCoinvariantsToMilnorK_mk hy hb]
   simp only [topFrameCoinvariantsToMilnorK, LinearMap.toAddMonoidHom_coe, map_smul, map_zsmul,
     map_sum, topFrameCoinvariantsLift_topFrameClass, AddSubgroupClass.coe_zsmul,
     AddSubmonoidClass.coe_finsetSum, List.ofFn_fin_append, MilnorK.symbol_append,
     smul_mul_smul_comm, Finset.sum_mul_sum, pow_add]
+
+variable (F) in
+/-- The homomorphism `S₀(F) → K₀ᴹ(F)` sends the unit of Suslin's product to that of Milnor
+K-theory. -/
+@[simp]
+theorem coe_topFrameCoinvariantsToMilnorK_topFrameCoinvariantsOne :
+    (topFrameCoinvariantsToMilnorK F 0 (topFrameCoinvariantsOne ℤ F) : MilnorK F) = 1 := by
+  simp [topFrameCoinvariantsOne_eq_topFrameClass ℤ ![]]
 
 /-- **The ring homomorphism** `⨁ₙ Sₙ(F) → K^M(F)` from Suslin's graded ring to Milnor K-theory, for
 an infinite field `F`, sending `⟨a₁, …, aₙ⟩` to the symbol `{a₁, …, aₙ}`. -/
@@ -166,7 +161,7 @@ def topFrameCoinvariantsToMilnorKRingHom (F : Type*) [Field F]
     (⨁ n, topFrameCoinvariants ℤ F n) →+* MilnorK F :=
   DirectSum.toSemiring
     (fun n ↦ (MilnorK.degree F n).subtype.toAddMonoidHom.comp (topFrameCoinvariantsToMilnorK F n))
-    (by simp [topFrameCoinvariantsOne_eq_topFrameClass ℤ ![]])
+    (by simp)
     fun x y ↦ by simp
 
 omit [HasGeneralPositionVector F (Fin n)] in
