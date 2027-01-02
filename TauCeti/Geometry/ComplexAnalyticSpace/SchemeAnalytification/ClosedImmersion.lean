@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.ClosedImmersion
-public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine
+public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine.Basic
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ClosedImmersion
 
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom

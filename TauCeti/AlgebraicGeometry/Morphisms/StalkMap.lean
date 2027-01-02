@@ -108,7 +108,9 @@ the stalk map is faithfully flat, so `𝒪_{Y, f x}` is Noetherian exactly when 
 (`AlgebraicGeometry.Scheme.Hom.isNoetherianRing_stalk_iff_of_flat_of_locallyOfFiniteType`).
 For `f` formally unramified and locally of finite type, the maximal ideal of `𝒪_{Y, f x}`
 generates the maximal ideal of `𝒪_{X, x}` along the stalk map
-(`AlgebraicGeometry.Scheme.Hom.map_maximalIdeal_stalkMap_of_formallyUnramified`).
+(`AlgebraicGeometry.Scheme.Hom.map_maximalIdeal_stalkMap_of_formallyUnramified`). It is enough that
+the stalk map at `x` is formally unramified
+(`AlgebraicGeometry.Scheme.Hom.map_maximalIdeal_stalkMap_of_formallyUnramified_stalkMap`).
 
 The passage from the stalk to a neighbourhood follows Mathlib's
 `AlgebraicGeometry.exists_smooth_of_formallySmooth_stalk`: Mathlib's
@@ -571,18 +573,28 @@ theorem formallyUnramified_stalkMap_toAlgebra [FormallyUnramified f] :
   rw [← RingHom.formallyUnramified_algebraMap, RingHom.algebraMap_toAlgebra]
   exact FormallyUnramified.stalkMap f x
 
+/-- Let `f : X ⟶ Y` be locally of finite type with formally unramified stalk map at `x`. Along this
+stalk map, the maximal ideal of the local ring of `Y` at `f x` generates the maximal ideal of the
+local ring of `X` at `x`. -/
+theorem map_maximalIdeal_stalkMap_of_formallyUnramified_stalkMap [LocallyOfFiniteType f]
+    (h : (f.stalkMap x).hom.FormallyUnramified) :
+    (maximalIdeal (Y.presheaf.stalk (f x))).map (f.stalkMap x).hom =
+      maximalIdeal (X.presheaf.stalk x) := by
+  let := (f.stalkMap x).hom.toAlgebra
+  have := isLocalHom_stalkMap_toAlgebra f x
+  have := essFiniteType_stalkMap_toAlgebra f x
+  have : Algebra.FormallyUnramified (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) := by
+    rwa [← RingHom.formallyUnramified_algebraMap, RingHom.algebraMap_toAlgebra]
+  exact Algebra.FormallyUnramified.map_maximalIdeal
+
 /-- Along the stalk map at `x` of a morphism `f : X ⟶ Y` that is formally unramified and locally of
 finite type, the maximal ideal of the local ring of `Y` at `f x` generates the maximal ideal of the
 local ring of `X` at `x`. -/
 theorem map_maximalIdeal_stalkMap_of_formallyUnramified [FormallyUnramified f]
     [LocallyOfFiniteType f] :
     (maximalIdeal (Y.presheaf.stalk (f x))).map (f.stalkMap x).hom =
-      maximalIdeal (X.presheaf.stalk x) := by
-  let := (f.stalkMap x).hom.toAlgebra
-  have := isLocalHom_stalkMap_toAlgebra f x
-  have := essFiniteType_stalkMap_toAlgebra f x
-  have := formallyUnramified_stalkMap_toAlgebra f x
-  exact Algebra.FormallyUnramified.map_maximalIdeal
+      maximalIdeal (X.presheaf.stalk x) :=
+  map_maximalIdeal_stalkMap_of_formallyUnramified_stalkMap f x (FormallyUnramified.stalkMap f x)
 
 end StalkAlgebra
 

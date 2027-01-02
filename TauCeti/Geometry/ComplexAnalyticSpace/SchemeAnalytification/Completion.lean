@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.Completion
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Chart
-import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine
+import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
+import TauCeti.Geometry.ComplexAnalyticSpace.Noetherian
+import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine.Basic
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
@@ -44,6 +47,11 @@ and an open subspace of `X^an`. So the stalk map of `φ_X` at `x` is isomorphic 
   the `k`-th power of the maximal ideal is the `k`-th power of the maximal ideal.
 * `TauCeti.complexSchemeAnalytification.exists_sub_stalkMap_comparison_mem`: every analytic germ is
   congruent to an algebraic one modulo the `k`-th power of the maximal ideal.
+* `TauCeti.complexSchemeAnalytification.map_maximalIdeal_stalkMap_comparison`: the maximal ideal of
+  `𝒪_{X,φ_X(x)}` generates that of `𝒪_{X^an,x}`. Hence for a morphism `f : X ⟶ Y` whose stalk map
+  at `φ_X(x)` is formally unramified, the maximal ideal of `𝒪_{Y^an,f^an(x)}` generates that of
+  `𝒪_{X^an,x}`
+  (`TauCeti.complexSchemeAnalytification.map_maximalIdeal_stalkMap_map`).
 * `TauCeti.complexSchemeAnalytification.faithfullyFlat_stalkMap_comparison`: the stalk map is
   faithfully flat.
 
@@ -207,5 +215,44 @@ theorem faithfullyFlat_stalkMap_comparison :
   obtain ⟨n, I, y, ⟨e⟩⟩ := exists_arrowStalkMapIso_toSpecQuotient X x
   exact (RingHom.FaithfullyFlat.respectsIso.arrow_mk_iso_iff e).mpr
     (Ideal.faithfullyFlat_stalkMap_toSpecQuotient I y)
+
+/-- **The algebraic maximal ideal generates the analytic one.** Along the stalk map of the
+comparison `X^an ⟶ X` at `x`, the maximal ideal of `𝒪_{X,φ_X(x)}` generates that of `𝒪_{X^an,x}`. -/
+theorem map_maximalIdeal_stalkMap_comparison :
+    (maximalIdeal ((forgetToLocallyRingedSpace.obj X).left.presheaf.stalk
+      ((comparison X).left.base x))).map ((comparison X).left.stalkMap x).hom =
+        maximalIdeal ((complexSchemeAnalytification.obj X).obj.left.presheaf.stalk x) := by
+  refine le_antisymm (LocallyRingedSpace.map_maximalIdeal_stalkMap_le _ x) ?_
+  -- By Nakayama's lemma it suffices to generate the maximal ideal modulo its square.
+  refine Submodule.le_of_le_smul_of_le_jacobson (IsNoetherian.noetherian _)
+    (ringJacobson_eq_maximalIdeal _).ge fun b hb ↦ ?_
+  obtain ⟨a, ha⟩ := exists_sub_stalkMap_comparison_mem X x 2 b
+  rw [pow_two] at ha
+  have ha' : a ∈ maximalIdeal _ := by
+    rw [← pow_one (maximalIdeal _), ← comap_stalkMap_comparison_maximalIdeal_pow X x 1, pow_one]
+    have := Ideal.sub_mem _ hb (Ideal.mul_le_right ha)
+    rwa [sub_sub_cancel] at this
+  rw [← add_sub_cancel (((comparison X).left.stalkMap x).hom a) b]
+  exact add_mem (Ideal.mem_sup_left (Ideal.mem_map_of_mem _ ha')) (Ideal.mem_sup_right ha)
+
+variable {X} in
+/-- **Unramified morphisms after analytification.** If the stalk map of `f : X ⟶ Y` at the image of
+`x` in `X` is formally unramified, for instance if `f` is, then along the stalk map of `f^an` at `x`
+the maximal ideal of `𝒪_{Y^an,f^an(x)}` generates that of `𝒪_{X^an,x}`. -/
+theorem map_maximalIdeal_stalkMap_map {Y : LocallyOfFiniteTypeComplexScheme.{u}} (f : X ⟶ Y)
+    (hf : (f.hom.left.stalkMap ((comparison X).left.base x)).hom.FormallyUnramified) :
+    (maximalIdeal ((complexSchemeAnalytification.obj Y).obj.left.presheaf.stalk
+      ((complexSchemeAnalytification.map f).hom.left.base x))).map
+        ((complexSchemeAnalytification.map f).hom.left.stalkMap x).hom =
+      maximalIdeal ((complexSchemeAnalytification.obj X).obj.left.presheaf.stalk x) := by
+  have : LocallyOfFiniteType (f.hom.left ≫ Y.obj.hom) := by
+    rw [Over.w f.hom]
+    exact X.property
+  have := locallyOfFiniteType_of_comp f.hom.left Y.obj.hom
+  refine LocallyRingedSpace.map_maximalIdeal_stalkMap_eq_of_comp (g := (comparison Y).left) ?_
+  rw [map_hom_left_comp_comparison_left]
+  exact LocallyRingedSpace.map_maximalIdeal_stalkMap_comp_eq
+    (map_maximalIdeal_stalkMap_comparison X x)
+    (f.hom.left.map_maximalIdeal_stalkMap_of_formallyUnramified_stalkMap _ hf)
 
 end TauCeti.complexSchemeAnalytification

@@ -44,6 +44,8 @@ requires; for `d` coordinates use `ULift (Fin d)`.
   space are étale coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.mono`: étale coordinates restrict to étale
   coordinates on a smaller open.
+* `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.etale_homOfVector`: if `f` is locally of finite
+  presentation, finitely many étale coordinates define an étale morphism to affine space.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.smoothOfRelativeDimension`: an open with `n`
   étale coordinates is smooth of relative dimension `n`.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.comp_equiv`: étale coordinates may be reindexed.
@@ -137,21 +139,28 @@ theorem IsEtaleCoordinates.mono {f : X ⟶ S} {U V : X.Opens} {z : n → Γ(X, U
   rw [e]
   infer_instance
 
+/-- If `f` is locally of finite presentation, the morphism `U ⟶ 𝔸(n; S)` given by finitely many
+étale coordinates is étale, and not only formally étale. -/
+theorem IsEtaleCoordinates.etale_homOfVector [Finite n] {f : X ⟶ S}
+    [LocallyOfFinitePresentation f] {U : X.Opens} {z : n → Γ(X, U)}
+    (hz : f.IsEtaleCoordinates U z) :
+    Etale (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)) := by
+  have := (isEtaleCoordinates_iff f U z).1 hz
+  have : LocallyOfFinitePresentation
+      (AffineSpace.homOfVector (U.ι ≫ f) (fun i ↦ U.topIso.inv (z i)) ≫ 𝔸(n; S) ↘ S) := by
+    rw [AffineSpace.homOfVector_over]; infer_instance
+  have := locallyOfFinitePresentation_of_comp
+    (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)) (𝔸(n; S) ↘ S)
+  exact TauCeti.AlgebraicGeometry.etale_of_formallyEtale _
+
 /-- An open with `n` étale coordinates is smooth of relative dimension `n`: if `f` is locally of
 finite presentation, the morphism `U ⟶ 𝔸(n; S)` with coordinates `z` is étale. -/
 theorem IsEtaleCoordinates.smoothOfRelativeDimension [Finite n] {f : X ⟶ S}
     [LocallyOfFinitePresentation f] {U : X.Opens} {z : n → Γ(X, U)}
     (hz : f.IsEtaleCoordinates U z) : SmoothOfRelativeDimension (Nat.card n) (U.ι ≫ f) := by
-  have hg := AffineSpace.homOfVector_over (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)
-  have := (isEtaleCoordinates_iff f U z).1 hz
-  have : LocallyOfFinitePresentation
-      (AffineSpace.homOfVector (U.ι ≫ f) (fun i ↦ U.topIso.inv (z i)) ≫ 𝔸(n; S) ↘ S) := by
-    rw [hg]; infer_instance
-  have := locallyOfFinitePresentation_of_comp
-    (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)) (𝔸(n; S) ↘ S)
-  have := TauCeti.AlgebraicGeometry.etale_of_formallyEtale
-    (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i))
-  rw [← hg, ← zero_add (Nat.card n)]
+  have := hz.etale_homOfVector
+  rw [← AffineSpace.homOfVector_over (U.ι ≫ f) fun i ↦ U.topIso.inv (z i),
+    ← zero_add (Nat.card n)]
   infer_instance
 
 /-- The lifting property of étale coordinates `z` on `U`: let `ψ : C ⟶ C'` be a surjective ring

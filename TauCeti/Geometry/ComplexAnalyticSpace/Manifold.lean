@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.ComplexAnalyticSpace.OpenSubspace
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.StalkPullback
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
+import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 
 /-!
 # Complex manifolds are complex analytic spaces
@@ -53,6 +57,14 @@ open subset itself with its holomorphic functions. The isomorphism is given by a
   satisfies the local-model condition, and
   `TauCeti.ComplexAnalyticSpace.ofClosedAnalyticSubspace J hJ` is this complex analytic space. For
   an open subset of `ℂⁿ` these are the local models themselves.
+* `TauCeti.holomorphicStructureSheaf.hom_ext_of_base_eq`: **morphisms out of a complex manifold are
+  determined by their map on points**, for every target over `Spec (ULift ℂ)`. The value at `x` of
+  the pullback of a section `s` along `φ` is the only constant whose germ at `φ x` differs from that
+  of `s` by a non-unit (`TauCeti.holomorphicStructureSheaf.c_app_apply_eq_iff`).
+* `TauCeti.ComplexAnalyticSpace.stalkMap_ofManifoldMap_bijective`: a holomorphic map which is a
+  local diffeomorphism at `x` induces an isomorphism of the stalks at `x`.
+* `TauCeti.ComplexAnalyticSpace.ofClosedAnalyticSubspaceι J hJ`: the inclusion of a closed analytic
+  subspace into the ambient manifold. It is an open immersion for the zero ideal.
 
 For a point `x`, the inverse of the chart at `x`, read in linear coordinates `E ≃ ℂⁿ`, is a
 holomorphic open embedding of the chart target `U ⊆ ℂⁿ` into `X`, because the extended chart
@@ -126,6 +138,124 @@ theorem toOver_hom : (toOver.{u} I X).hom = (locallyRingedSpace I X).ulift.{u}.t
       (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))).ulift ≫
         ((locallyRingedSpace I X).uliftΓIso.{u}).inv) :=
   (rfl)
+
+/-! ### Stalks
+
+The comparison of the stalks of `toOver I X` with germs of holomorphic functions, its values on
+constant germs and the criterion for units follow the same results for closed analytic subspaces in
+`TauCeti.Geometry.ComplexAnalyticSpace.Basic`: `TauCeti.closedAnalyticSubspace.toOverStalkEquiv`,
+`TauCeti.closedAnalyticSubspace.toOverStalkEquiv_constantGerm` and
+`TauCeti.closedAnalyticSubspace.isUnit_sub_constantGerm_iff`. -/
+
+section Stalk
+
+open AlgebraicGeometry.LocallyRingedSpace.Hom (constantGerm constantGerm_apply
+  stalkMap_constantGerm)
+
+variable {I X}
+
+variable (I) in
+/-- The stalk of `toOver I X` at the point of `x` is the ring of germs at `x` of holomorphic
+functions on `X`. -/
+def toOverStalkEquiv (x : X) : (toOver.{u} I X).left.presheaf.stalk (ULift.up x) ≃+*
+    (holomorphicStructureSheaf I X).presheaf.stalk x :=
+  (locallyRingedSpace I X).uliftStalkRingEquiv.{u} x
+
+/-- The stalk isomorphism sends the germ of a section to the germ of the corresponding
+holomorphic function. -/
+@[simp]
+theorem toOverStalkEquiv_germ {W : Opens (toOver.{u} I X).left} {x : X} (hx : ULift.up x ∈ W)
+    (t : (toOver.{u} I X).left.presheaf.obj (op W)) :
+    toOverStalkEquiv I x ((toOver.{u} I X).left.presheaf.germ W (ULift.up x) hx t) =
+      (holomorphicStructureSheaf I X).presheaf.germ
+        ((locallyRingedSpace I X).uliftOpensEquiv.{u}.functor.obj W) x hx t.down :=
+  (locallyRingedSpace I X).uliftStalkRingEquiv_germ W x hx t
+
+/-- The structure morphism of `toOver I X` pulls `c : ℂ` back to the constant function `c`. -/
+theorem Γ_map_toOver_hom_toSpecΓ (c : ULift.{u} ℂ) :
+    LocallyRingedSpace.Γ.map (toOver.{u} I X).hom.op
+        (toSpecΓ (CommRingCat.of (ULift.{u} ℂ)) c) =
+      ULift.up (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c.down) := by
+  let A := locallyRingedSpace I X
+  rw [toOver_hom]
+  let φ := CommRingCat.ofHom (algebraMap ℂ
+    ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))).ulift ≫ A.uliftΓIso.{u}.inv
+  refine (ConcreteCategory.congr_hom (A.ulift.{u}.Γ_map_toΓSpec_comp φ) c).trans ?_
+  exact (CommRingCat.comp_apply _ _ _).trans (A.uliftΓIso_inv_apply _)
+
+/-- The stalk isomorphism sends the germ of the constant `c` to the germ of the constant
+function `c`. -/
+@[simp]
+theorem toOverStalkEquiv_constantGerm (x : X) (c : ULift.{u} ℂ) :
+    toOverStalkEquiv I x (constantGerm (toOver.{u} I X).hom (ULift.up x) c) =
+      (holomorphicStructureSheaf I X).presheaf.germ ⊤ x (Opens.mem_top _)
+        (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c.down) := by
+  have h₁ : constantGerm (toOver.{u} I X).hom (ULift.up x) c =
+      (toOver.{u} I X).left.presheaf.germ ⊤ (ULift.up x) trivial (ULift.up
+        (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c.down)) :=
+    (constantGerm_apply _ _ _).trans <|
+      (LocallyRingedSpace.stalkMap_toStalk_apply (toOver.{u} I X).hom _ c).trans <|
+        congrArg _ (Γ_map_toOver_hom_toSpecΓ c)
+  rw [h₁]
+  exact toOverStalkEquiv_germ (W := ⊤) trivial _
+
+/-- The germ at `x` of a holomorphic function `t` differs from that of a constant `c` by a unit
+exactly when `t x ≠ c`. -/
+theorem isUnit_germ_sub_constantGerm_iff {W : Opens (toOver.{u} I X).left} {x : X}
+    (hx : ULift.up x ∈ W) (t : (toOver.{u} I X).left.presheaf.obj (op W)) (c : ULift.{u} ℂ) :
+    IsUnit ((toOver.{u} I X).left.presheaf.germ W (ULift.up x) hx t -
+        constantGerm (toOver.{u} I X).hom (ULift.up x) c) ↔
+      toFun I X (op ((locallyRingedSpace I X).uliftOpensEquiv.{u}.functor.obj W)) t.down ⟨x, hx⟩ ≠
+        c.down := by
+  rw [← isUnit_map_iff (toOverStalkEquiv I x), map_sub, toOverStalkEquiv_germ,
+    toOverStalkEquiv_constantGerm, isUnit_stalk_iff, map_sub]
+  have h1 := eval_germ I X _ x hx t.down
+  simp [h1, eval_germ, algebraMap_apply, sub_eq_zero]
+
+variable {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace}
+
+/-- **Values of pulled back sections.** Let `φ` be a morphism over `Spec (ULift ℂ)` from a complex
+manifold. The pullback of a section `s` along `φ` takes the value `c` at `x` exactly when the germs
+of `s` and of the constant `c` at the image of `x` differ by a non-unit. -/
+theorem c_app_apply_eq_iff (φ : toOver.{u} I X ⟶ S) {U : Opens S.left} {x : X}
+    (hx : φ.left.base (ULift.up x) ∈ U) (s : S.left.presheaf.obj (op U)) (c : ULift.{u} ℂ) :
+    toFun I X (op ((locallyRingedSpace I X).uliftOpensEquiv.{u}.functor.obj
+        ((Opens.map φ.left.base).obj U))) (φ.left.c.app (op U) s).down ⟨x, hx⟩ = c.down ↔
+      ¬ IsUnit (S.left.presheaf.germ U _ hx s -
+        constantGerm S.hom (φ.left.base (ULift.up x)) c) := by
+  have : IsLocalHom (φ.left.stalkMap (ULift.up x)).hom := φ.left.prop (ULift.up x)
+  have h1 : (φ.left.stalkMap (ULift.up x)).hom (constantGerm S.hom _ c) =
+      constantGerm (toOver.{u} I X).hom (ULift.up x) c := by
+    refine (stalkMap_constantGerm φ.left S.hom (ULift.up x) c).trans ?_
+    rw [Over.w φ]
+  have h2 := LocallyRingedSpace.stalkMap_germ_apply φ.left U (ULift.up x) hx s
+  rw [← not_ne_iff, ← isUnit_germ_sub_constantGerm_iff (W := (Opens.map φ.left.base).obj U) hx,
+    ← isUnit_map_iff (φ.left.stalkMap (ULift.up x)).hom, map_sub, h1]
+  exact not_congr (by rw [← h2])
+
+/-- **Morphisms out of a complex manifold are determined by their map on points.** The target `S`
+is any locally ringed space over `Spec (ULift ℂ)`. The source must be reduced: on the double point
+`Spec ℂ[ε]` many morphisms have the same map on points. -/
+theorem hom_ext_of_base_eq {φ ψ : toOver.{u} I X ⟶ S} (h : φ.left.base = ψ.left.base) :
+    φ = ψ := by
+  refine Over.OverMorphism.ext (LocallyRingedSpace.Hom.ext'
+    (PresheafedSpace.ext_of_app h fun U ↦ ?_))
+  ext s
+  refine ULift.ext (holomorphicStructureSheaf.ext fun ⟨x, hx⟩ ↦ ?_)
+  have hx' : φ.left.base (ULift.up x) ∈ U := by rw [h]; exact hx
+  have hpt : φ.left.base (ULift.up x) = ψ.left.base (ULift.up x) := by rw [h]
+  have key (p q : S.left) (hpq : p = q) (hp : p ∈ U) (hq : q ∈ U) (c : ULift.{u} ℂ) :
+      IsUnit (S.left.presheaf.germ U p hp s - constantGerm S.hom p c) ↔
+        IsUnit (S.left.presheaf.germ U q hq s - constantGerm S.hom q c) := by
+    subst hpq; rfl
+  refine Eq.trans ?_ ((c_app_apply_eq_iff φ hx' s (ULift.up _)).mpr
+    ((key _ _ hpt hx' hx _).not.mpr ((c_app_apply_eq_iff ψ hx s (ULift.up _)).mp rfl)))
+  -- the two sections are restrictions of the same pullback along `φ`
+  exact map_apply ((locallyRingedSpace I X).uliftOpensEquiv.{u}.functor.map
+    (eqToHom (by rw [h]) : (Opens.map ψ.left.base).obj U ⟶ (Opens.map φ.left.base).obj U)).op
+    (φ.left.c.app (op U) s).down ⟨x, hx⟩
+
+end Stalk
 
 section Map
 
@@ -509,6 +639,11 @@ theorem ofManifoldMap_comp (f : X → Y) (hf : ContMDiff I J ω f) (g : Y → Z)
       (holomorphicStructureSheaf.locallyRingedSpaceHom_comp f hf g hg)).trans
       (LocallyRingedSpace.uliftMap_comp _ _)
 
+/-- On points, the morphism attached to a holomorphic map `f` is `f`. -/
+theorem ofManifoldMap_hom_left_base_apply (f : X → Y) (hf : ContMDiff I J ω f) (x : X) :
+    (ofManifoldMap.{u} f hf).hom.left.base (ULift.up x) = ULift.up (f x) :=
+  (rfl)
+
 /-- **Holomorphic open embeddings are open immersions.** If `f` is a holomorphic open embedding
 which has, near every point, a holomorphic local inverse, then the morphism of complex analytic
 spaces attached to `f` is an open immersion. -/
@@ -522,7 +657,76 @@ theorem isOpenImmersion_ofManifoldMap (f : X → Y) (hf : ContMDiff I J ω f)
   exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
     (LocallyRingedSpace.uliftMap.{u} (holomorphicStructureSheaf.locallyRingedSpaceHom f hf)))
 
+/-- **Local diffeomorphisms are isomorphisms on stalks.** If a holomorphic map `f` is a local
+diffeomorphism at `x`, then the morphism attached to `f` has a bijective stalk map at `x`. -/
+theorem stalkMap_ofManifoldMap_bijective {f : X → Y} (hf : ContMDiff I J ω f) {x : X}
+    (h : IsLocalDiffeomorphAt I J ω f x) :
+    Function.Bijective ((ofManifoldMap.{u} f hf).hom.left.stalkMap (ULift.up x)).hom := by
+  have hb := holomorphicStructureSheaf.stalkPullback_bijective (I := I) (J := J) (f := f) (a := x)
+    (Eventually.of_forall fun _ ↦ hf.contMDiffAt) (g := h.localInverse)
+    (Filter.eventually_of_mem (h.localInverse_open_source.mem_nhds h.localInverse_mem_source)
+      fun _ hy ↦ h.contMDiffOn_localInverse.contMDiffAt (h.localInverse_open_source.mem_nhds hy))
+    h.localInverse_eventuallyEq_left h.localInverse_eventuallyEq_right
+  rw [holomorphicStructureSheaf.stalkPullback_eq_stalkPrecomp f hf x] at hb
+  have hs : ⇑((holomorphicStructureSheaf.locallyRingedSpaceHom f hf).stalkMap x).hom =
+      holomorphicStructureSheaf.stalkPrecomp I X f hf x :=
+    funext (holomorphicStructureSheaf.stalkMap_locallyRingedSpaceHom_apply f hf x)
+  rw [ofManifoldMap_hom_left]
+  exact (LocallyRingedSpace.uliftMap_stalkMap_bijective_iff _).mpr (hs ▸ hb)
+
 end Map
+
+/-! ### The inclusion of a closed analytic subspace -/
+
+section ClosedAnalyticSubspaceInclusion
+
+variable {I X}
+
+omit [FiniteDimensional ℂ E] [I.Boundaryless] [IsManifold I ω X] in
+/-- The universe lift of the inclusion of a closed analytic subspace is a morphism over
+`Spec (ULift ℂ)`. -/
+theorem uliftMap_ι_comp_toOver_hom
+    (J : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))) :
+    LocallyRingedSpace.uliftMap.{u} (closedAnalyticSubspace.ι J) ≫
+      (holomorphicStructureSheaf.toOver.{u} I X).hom =
+        (closedAnalyticSubspace.toOver.{u} J).hom := by
+  have h : CommRingCat.ofHom (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))) ≫
+      LocallyRingedSpace.Γ.map (closedAnalyticSubspace.ι J).op =
+        CommRingCat.ofHom (closedAnalyticSubspace.constRingHom J) :=
+    CommRingCat.hom_ext <| RingHom.ext fun c ↦
+      (closedAnalyticSubspace.constRingHom_apply J c).symm
+  rw [holomorphicStructureSheaf.toOver_hom, closedAnalyticSubspace.toOver_hom]
+  exact LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap
+    (closedAnalyticSubspace.ι J) (CommRingCat.ofHom (closedAnalyticSubspace.constRingHom J))
+    (CommRingCat.ofHom (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))) h
+
+/-- The inclusion of the closed analytic subspace cut out by `J` into the ambient manifold, as a
+morphism of complex analytic spaces. -/
+def ofClosedAnalyticSubspaceι (J : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)))
+    (hJ : J.FG) : ofClosedAnalyticSubspace.{u} J hJ ⟶ ofManifold.{u} I X :=
+  ObjectProperty.homMk <| Over.homMk
+    (LocallyRingedSpace.uliftMap.{u} (closedAnalyticSubspace.ι J)) (uliftMap_ι_comp_toOver_hom J)
+
+/-- The underlying morphism of `ofClosedAnalyticSubspaceι J hJ` is the universe lift of the
+inclusion of the closed analytic subspace. -/
+@[simp]
+theorem ofClosedAnalyticSubspaceι_hom_left
+    (J : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))) (hJ : J.FG) :
+    (ofClosedAnalyticSubspaceι.{u} J hJ).hom.left =
+      LocallyRingedSpace.uliftMap.{u} (closedAnalyticSubspace.ι J) :=
+  (rfl)
+
+/-- The closed analytic subspace cut out by the zero ideal is all of the manifold: its inclusion is
+an open immersion. The ideal is a variable, as it is usually only propositionally zero. -/
+theorem isOpenImmersion_ofClosedAnalyticSubspaceι
+    {J : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))} (hJ : J.FG) (h : J = ⊥) :
+    LocallyRingedSpace.IsOpenImmersion (ofClosedAnalyticSubspaceι.{u} J hJ).hom.left := by
+  subst h
+  rw [ofClosedAnalyticSubspaceι_hom_left]
+  exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
+    (LocallyRingedSpace.uliftMap.{u} (closedAnalyticSubspace.ι ⊥)))
+
+end ClosedAnalyticSubspaceInclusion
 
 /-! ### Open submanifolds as open subspaces -/
 

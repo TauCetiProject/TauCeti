@@ -23,6 +23,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Support
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalProperties.Fiber
 import TauCeti.RingTheory.Spectrum.Prime.Point
@@ -49,6 +50,10 @@ The file also records the global form of Nakayama's lemma: a finitely generated 
 Over `ℤ` this passes from statements modulo every prime to integral statements: a finitely
 generated subgroup `N` of an abelian group with `N = p • N` for every prime `p` is zero
 (`Submodule.eq_bot_of_forall_prime_le_smul`).
+
+A ring homomorphism `r : B → C` which has a section `s` up to isomorphism is bijective when its
+kernel is finitely generated and lies in an extended ideal `I B` inside the Jacobson radical of `B`
+(`RingHom.bijective_of_bijective_comp_of_ker_le_map`).
 
 For a linear map `f : M → N` of finite modules with `N` projective which is bijective modulo an
 ideal `I`, Nakayama's lemma gives `r ≡ 1 (mod I)` such that `f` becomes bijective after inverting
@@ -221,6 +226,33 @@ theorem smul_top_eq_top_iff_sup_annihilator_eq_top [Module.Finite R M] (I : Idea
       _ = ⊤ := by rw [h, Submodule.top_smul]
 
 end Ideal
+
+namespace RingHom
+
+/-- **Nakayama's lemma for a ring homomorphism with a section up to isomorphism.** Let `s : A → B`
+and `r : B → C` be homomorphisms of commutative rings whose composite `r ∘ s` is bijective, and `I`
+an ideal of `A` whose extension to `B` lies in the Jacobson radical and contains the kernel of `r`.
+If this kernel is finitely generated, then `r` is bijective. For local rings `A` and `B` the ideal
+`I` can be the maximal ideal of `A`, once it generates that of `B`. -/
+theorem bijective_of_bijective_comp_of_ker_le_map {A B C : Type*} [CommRing A] [CommRing B]
+    [CommRing C] {s : A →+* B} {r : B →+* C} (h : Function.Bijective (r.comp s)) {I : Ideal A}
+    (hI : I.map s ≤ Ring.jacobson B) (hker : ker r ≤ I.map s) (hfg : (ker r).FG) :
+    Function.Bijective r := by
+  -- `r` followed by the inverse of `r ∘ s` is an augmentation of the `A`-algebra `B`.
+  let := s.toAlgebra
+  let e := RingEquiv.ofBijective (r.comp s) h
+  let ε : B →ₐ[A] A :=
+    { __ := e.symm.toRingHom.comp r, commutes' := fun a ↦ e.symm_apply_apply a }
+  have hε : ker (ε : B →+* A) = ker r :=
+    ker_comp_of_injective r (f := e.symm.toRingHom) e.symm.injective
+  have hbot : ker r = ⊥ := by
+    refine Submodule.eq_bot_of_le_smul_of_le_jacobson (I.map s) _ hfg (fun b hb ↦ ?_) hI
+    have := ε.map_algebraMap_inf_ker_eq_mul I
+    rw [hε] at this
+    exact this.le ⟨hker hb, hb⟩
+  exact ⟨(injective_iff_ker_eq_bot r).mpr hbot, fun c ↦ (h.surjective c).imp' s fun _ h' ↦ h'⟩
+
+end RingHom
 
 namespace Module
 
