@@ -9,20 +9,15 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import TauCeti.RingTheory.Kaehler.Logarithmic.FractionRing
 public import TauCeti.RingTheory.WittVector.LogKaehlerDifferential.Basic
-import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
-import Mathlib.RingTheory.DiscreteValuationRing.TFAE
-import Mathlib.RingTheory.Etale.Field
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.ExtensionFiltration
-import TauCeti.LinearAlgebra.ExteriorPower.Localization
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.RingTheory.DeltaRing.Kaehler
 import TauCeti.RingTheory.DeltaRing.WittVector
 import TauCeti.RingTheory.Kaehler.Logarithmic.TotallyRamified
-import TauCeti.RingTheory.KrullDimension.LocalRing
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
-import TauCeti.RingTheory.WittVector.PadicInt
-import TauCeti.RingTheory.WittVector.ResidueField
 import TauCeti.RingTheory.WittVector.TotallyRamified
 
 /-!
@@ -73,9 +68,7 @@ and its complement is divisible, the torsion does not contribute to the exterior
 
 public section
 
-open IsLocalRing Polynomial TensorProduct TauCeti.LogKaehlerDifferential
-
-universe u
+open IsLocalRing TensorProduct TauCeti.LogKaehlerDifferential
 
 namespace TauCeti.WittVector
 
@@ -84,30 +77,7 @@ variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p]
   [_root_.IsDiscreteValuationRing A]
   (hres : Function.Surjective (algebraMap (WittVector p k) (ResidueField A))) (hp : (p : A) ≠ 0)
 
-/-- A domain has a fraction field. Obtaining `K` from this statement instead of writing
-`FractionRing A` gives it the `ℤ`-algebra structure of a ring: the one that `FractionRing A` has as
-a localization is equal to it, but not by reducible unfolding. -/
-private theorem exists_fractionField (A : Type u) [CommRing A] [IsDomain A] :
-    ∃ (K : Type u) (_ : Field K) (_ : Algebra A K), IsFractionRing A K :=
-  ⟨FractionRing A, inferInstance, inferInstance, inferInstance⟩
-
 include hres hp
-
-private theorem charZero : CharZero A := by
-  have := perfectRing_of_surjective_algebraMap_residueField hp hres
-  have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
-  exact charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective (WittVector p k) A)
-
-/-- Every nonzero element of `A` divides a power of `p`. -/
-private theorem exists_dvd_natCast_pow {a : A} (ha : a ≠ 0) : ∃ n : ℕ, a ∣ (p : A) ^ n := by
-  have := perfectRing_of_surjective_algebraMap_residueField hp hres
-  have := moduleFinite_of_surjective_algebraMap_residueField hp hres
-  have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
-  have : CharP (ResidueField A) p :=
-    charP_of_injective_algebraMap (algebraMap (ResidueField (WittVector p k)) _).injective p
-  exact IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one
-    (_root_.IsDiscreteValuationRing.ringKrullDim_eq_one A).le (mem_nonZeroDivisors_of_ne_zero ha)
-    ((_root_.IsLocalRing.charP_residueField_iff Fact.out).1 this)
 
 /-- Nonzero elements of `A` act invertibly on `A ⊗ Ω¹_{W(k)/ℤ}`, since `p` does. -/
 private theorem isUnit_algebraMap_end_tensorProduct (a : nonZeroDivisors A) :
@@ -120,67 +90,30 @@ private theorem isUnit_algebraMap_end_tensorProduct (a : nonZeroDivisors A) :
         _root_.funext (Module.algebraMap_end_apply (WittVector p k) (WittVector p k) _ _)]
       exact (isPerfect_wittVector (p := p) (k := k)).bijective_natCast_smul_kaehlerDifferential
     simpa using h.map (Module.End.baseChangeHom (WittVector p k) A Ω[WittVector p k⁄ℤ])
-  obtain ⟨n, b, hb⟩ := exists_dvd_natCast_pow hres hp (nonZeroDivisors.coe_ne_zero a)
+  obtain ⟨n, b, hb⟩ := exists_dvd_natCast_pow_of_surjective_algebraMap_residueField hres
+    (nonZeroDivisors.coe_ne_zero a)
   refine ((Commute.all (a : A) b).map (algebraMap A (Module.End A _))).isUnit_mul_iff.1 ?_ |>.1
   rw [← map_mul, ← hb, map_pow]
   exact hpu.pow n
 
-section FractionField
-
-variable (K : Type*) [Field K] [Algebra A K] [IsFractionRing A K]
-
-/-- The fraction field of `A` is formally étale over `W(k)`. -/
-private theorem formallyEtale_fractionField [Algebra (WittVector p k) K]
-    [IsScalarTower (WittVector p k) A K] : Algebra.FormallyEtale (WittVector p k) K := by
-  have := perfectRing_of_surjective_algebraMap_residueField hp hres
-  have := moduleFinite_of_surjective_algebraMap_residueField hp hres
-  have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
-  have : FaithfulSMul (WittVector p k) K := .trans (WittVector p k) A K
-  let K₀ := FractionRing (WittVector p k)
-  let := FractionRing.liftAlgebra (WittVector p k) K
-  have : CharZero K₀ :=
-    charZero_of_injective_algebraMap (IsFractionRing.injective (WittVector p k) K₀)
-  have : Algebra.IsAlgebraic K₀ K := isAlgebraic_of_isFractionRing (WittVector p k) A K₀ K
-  have : Algebra.FormallyEtale K₀ K := .of_isSeparable K₀ K
-  exact .comp (WittVector p k) K₀ K
-
 /-- The absolute differentials of `W(k)`, extended to `A`, map isomorphically onto the absolute
 differentials of the fraction field `K` of `A`. -/
-theorem bijective_toFractionRing_comp_mapBaseChange :
+theorem bijective_toFractionRing_comp_mapBaseChange (K : Type*) [CommRing K] [Algebra A K]
+    [IsFractionRing A K] :
     Function.Bijective (toFractionRing ℤ K ∘ₗ
       mapBaseChange ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥) := by
   let : Algebra (WittVector p k) K := ((algebraMap A K).comp (algebraMap _ A)).toAlgebra
   have : IsScalarTower (WittVector p k) A K := .of_algebraMap_eq' rfl
-  have := formallyEtale_fractionField hres hp K
+  have := formallyEtale_fractionRing_of_surjective_algebraMap_residueField hp hres K
   exact (bijective_toFractionRing_comp_mapBaseChange_iff ℤ (WittVector p k) K).2
     (isUnit_algebraMap_end_tensorProduct hres hp)
-
-end FractionField
 
 /-- The absolute differentials of `W(k)`, extended to `A`, embed in the absolute logarithmic
 differentials of `A`: the first fundamental exact sequence is exact on the left. -/
 theorem mapBaseChange_injective :
-    Function.Injective (mapBaseChange ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥) := by
-  obtain ⟨K, _, _, _⟩ := exists_fractionField A
-  exact (LinearMap.bijective_comp_iff.1
-    (bijective_toFractionRing_comp_mapBaseChange hres hp K)).1
-
-/-- The relative logarithmic differentials of `A` over `W(k)` have a nonzero annihilator. -/
-theorem annihilator_logKaehlerDifferential_ne_bot :
-    Module.annihilator A
-      (LogKaehlerDifferential (WittVector p k) (nonZeroDivisors A).subtype ⊥) ≠ ⊥ := by
-  have := perfectRing_of_surjective_algebraMap_residueField hp hres
-  have := moduleFinite_of_surjective_algebraMap_residueField hp hres
-  have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
-  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
-  have hint : IsIntegral (WittVector p k) π := Algebra.IsIntegral.isIntegral π
-  rw [annihilator_logKaehlerDifferential hres
-    (b := ⟨π, mem_nonZeroDivisors_of_ne_zero hπ.ne_zero⟩) hπ, Ne, Ideal.span_singleton_eq_bot]
-  refine mul_ne_zero hπ.ne_zero fun h ↦ ?_
-  -- `φ' ≠ 0` has smaller degree than the minimal polynomial `φ`, so `φ'(π) ≠ 0`
-  exact (degree_derivative_lt (minpoly.ne_zero hint)).not_ge
-    (minpoly.IsIntegrallyClosed.degree_le_of_ne_zero
-      (derivative_eq_zero.not.2 (minpoly.natDegree_pos hint).ne') h)
+    Function.Injective (mapBaseChange ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥) :=
+  (LinearMap.bijective_comp_iff.1
+    (bijective_toFractionRing_comp_mapBaseChange hres hp (FractionRing A))).1
 
 /-- **The structure of the absolute logarithmic differentials.** They are the direct sum of the
 image of the absolute differentials of `W(k)`, extended to `A`, and of the torsion submodule. The
@@ -189,9 +122,11 @@ the relative logarithmic differentials by `torsionEquiv`. -/
 theorem isCompl_range_mapBaseChange_torsion :
     IsCompl (LinearMap.range (mapBaseChange ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥))
       (Submodule.torsion A (LogKaehlerDifferential ℤ (nonZeroDivisors A).subtype ⊥)) := by
-  obtain ⟨K, _, _, _⟩ := exists_fractionField A
-  exact LogKaehlerDifferential.isCompl_range_mapBaseChange_torsion ℤ _ K
-    (bijective_toFractionRing_comp_mapBaseChange hres hp K)
+  -- Use the `ℤ`-algebra structure of `FractionRing A` as a ring, as in
+  -- `bijective_toFractionRing_comp_mapBaseChange`, and not the one it has as a localization.
+  let : Algebra ℤ (FractionRing A) := Ring.toIntAlgebra _
+  exact LogKaehlerDifferential.isCompl_range_mapBaseChange_torsion ℤ _ (FractionRing A)
+    (bijective_toFractionRing_comp_mapBaseChange hres hp (FractionRing A))
 
 /-- **The torsion of the absolute logarithmic differentials.** It maps isomorphically onto the
 logarithmic differentials of `A` over `W(k)`, which are described by
@@ -218,7 +153,9 @@ theorem maxDivisible_logKaehlerDifferential :
         (mapBaseChange ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥)).toAddSubgroup := by
   have hdiv : (LinearMap.range (mapBaseChange ℤ (WittVector p k)
       (nonZeroDivisors A).subtype ⊥)).toAddSubgroup.IsDivisible := by
-    have := charZero hres hp
+    have := perfectRing_of_surjective_algebraMap_residueField hp hres
+    have : CharZero A :=
+      IsLocalRing.charZero_of_not_isUnit (_root_.WittVector.irreducible p (k := k)).not_isUnit hp
     rw [LinearMap.range_toAddSubgroup, AddMonoidHom.range_eq_map]
     refine (AddSubgroup.isDivisible_top_iff.2 fun n hn x ↦ ?_).map _
     obtain ⟨y, rfl⟩ := ((Module.End.isUnit_iff _).1 (isUnit_algebraMap_end_tensorProduct hres hp
@@ -229,7 +166,7 @@ theorem maxDivisible_logKaehlerDifferential :
   -- the relative differentials are killed by a power of `p`
   obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (annihilator_logKaehlerDifferential_ne_bot hres hp)
-  obtain ⟨n, b, hb⟩ := exists_dvd_natCast_pow hres hp ha0
+  obtain ⟨n, b, hb⟩ := exists_dvd_natCast_pow_of_surjective_algebraMap_residueField hres ha0
   refine AddCommGroup.maxDivisible_eq_bot_of_exponentExists
     ⟨p ^ n, pow_pos (Fact.out : p.Prime).pos n, fun ω ↦ ?_⟩
   rw [← Nat.cast_smul_eq_nsmul A, Nat.cast_pow, hb, mul_comm, mul_smul,
@@ -241,23 +178,11 @@ variable {c : nonZeroDivisors A} (hc : (c : A) = p)
 include hc
 omit hp
 
-omit [Fact p.Prime] [CharP k p] [Algebra (WittVector p k) A] [IsDomain A]
-  [_root_.IsDiscreteValuationRing A] hres in
-private theorem natCast_ne_zero [Nontrivial A] : (p : A) ≠ 0 :=
-  hc ▸ nonZeroDivisors.coe_ne_zero c
-
-omit [Fact p.Prime] [CharP k p] [Algebra (WittVector p k) A] [IsDomain A]
-  [_root_.IsDiscreteValuationRing A] hres in
-/-- `p` kills `dlog p`. -/
-private theorem natCast_smul_dlog :
-    (p : A) • dlog ℤ (nonZeroDivisors A).subtype ⊥ (.ofMul c) = 0 := by
-  simpa [hc] using (D_apply_eq_smul_dlog ℤ (nonZeroDivisors A).subtype ⊥ c).symm
-
 /-- The annihilator of `dlog p` in the absolute logarithmic differentials is `p A`. -/
 theorem torsionOf_dlog :
     Ideal.torsionOf A _ (dlog ℤ (nonZeroDivisors A).subtype ⊥ (.ofMul c)) =
       Ideal.span {(p : A)} := by
-  have hp : (p : A) ≠ 0 := natCast_ne_zero hc
+  have hp : (p : A) ≠ 0 := hc ▸ nonZeroDivisors.coe_ne_zero c
   have := perfectRing_of_surjective_algebraMap_residueField hp hres
   have := moduleFinite_of_surjective_algebraMap_residueField hp hres
   have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
@@ -270,35 +195,37 @@ theorem torsionOf_dlog :
         (by simpa using hc) (annihilator_logKaehlerDifferential_ne_bot hres hp)] at h
     simpa using h
   · rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_torsionOf_iff]
-    exact natCast_smul_dlog hc
+    simpa using algebraMap_smul_dlog_eq_zero (r := (p : ℤ)) (T := ⊥) (by simpa using hc)
 
 /-- The absolute logarithmic differentials killed by `p` are the multiples of `dlog p`. -/
 theorem torsionBy_logKaehlerDifferential :
     Submodule.torsionBy A (LogKaehlerDifferential ℤ (nonZeroDivisors A).subtype ⊥) (p : A) =
       Submodule.span A {dlog ℤ (nonZeroDivisors A).subtype ⊥ (.ofMul c)} := by
-  have hp : (p : A) ≠ 0 := natCast_ne_zero hc
+  have hp : (p : A) ≠ 0 := hc ▸ nonZeroDivisors.coe_ne_zero c
   have := perfectRing_of_surjective_algebraMap_residueField hp hres
   have := moduleFinite_of_surjective_algebraMap_residueField hp hres
   have := _root_.WittVector.faithfulSMul_of_natCast_ne_zero (k := k) hp
-  refine le_antisymm (fun ω hω ↦ ?_) ?_
-  · have hT {η : LogKaehlerDifferential ℤ (nonZeroDivisors A).subtype ⊥} (h : (p : A) • η = 0) :
-        η ∈ Submodule.torsion A _ := ⟨⟨p, mem_nonZeroDivisors_of_ne_zero hp⟩, h⟩
-    rw [Submodule.mem_torsionBy_iff] at hω
-    have h := IsDiscreteValuationRing.torsionBy_logKaehlerDifferential
-      (surjective_algebraMap_residueField_iff.2 hres) (_root_.WittVector.irreducible p)
-      (c := c) (by simpa using hc)
-    have hmem : torsionEquiv hres hp ⟨ω, hT hω⟩ ∈ Submodule.torsionBy A _
-        (algebraMap (WittVector p k) A p) := by
-      rw [Submodule.mem_torsionBy_iff, map_natCast, ← map_smul]
-      exact (LinearEquiv.map_eq_zero_iff _).2 (Subtype.ext hω)
-    rw [h, Submodule.mem_span_singleton] at hmem
-    obtain ⟨a, ha⟩ := hmem
-    have hc' : torsionEquiv hres hp ⟨_, hT (natCast_smul_dlog hc)⟩ =
-        dlog (WittVector p k) (nonZeroDivisors A).subtype ⊥ (.ofMul c) := by simp
-    rw [← hc', ← map_smul, (torsionEquiv hres hp).injective.eq_iff] at ha
-    exact Submodule.mem_span_singleton.2 ⟨a, congrArg Subtype.val ha⟩
-  · rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_torsionBy_iff]
-    exact natCast_smul_dlog hc
+  have hT : Submodule.torsionBy A (LogKaehlerDifferential ℤ (nonZeroDivisors A).subtype ⊥) (p : A) ≤
+      Submodule.torsion A _ := fun ω hω ↦ ⟨⟨p, mem_nonZeroDivisors_of_ne_zero hp⟩, hω⟩
+  have hc0 : dlog ℤ (nonZeroDivisors A).subtype ⊥ (.ofMul c) ∈ Submodule.torsionBy A _ (p : A) := by
+    simpa using algebraMap_smul_dlog_eq_zero (r := (p : ℤ)) (T := ⊥) (by simpa using hc)
+  -- the relative statement, for the uniformizer `p` of `W(k)`
+  have hrel := IsDiscreteValuationRing.torsionBy_logKaehlerDifferential
+    (surjective_algebraMap_residueField_iff.2 hres) (_root_.WittVector.irreducible p)
+    (c := c) (by simpa using hc)
+  rw [map_natCast] at hrel
+  have he : (torsionEquiv hres hp).symm (dlog (WittVector p k) (nonZeroDivisors A).subtype ⊥
+      (.ofMul c)) = ⟨_, hT hc0⟩ := by
+    rw [LinearEquiv.symm_apply_eq, torsionEquiv_apply, changeBase_dlog]
+  -- transport it to the torsion submodule, which contains the `p`-torsion
+  have htors : Submodule.torsionBy A (Submodule.torsion A _) (p : A) =
+      Submodule.span A {⟨_, hT hc0⟩} := by
+    rw [← LinearMap.comap_torsionBy_of_injective (f := (torsionEquiv hres hp).toLinearMap)
+      (torsionEquiv hres hp).injective, hrel, Submodule.comap_equiv_eq_map_symm,
+      Submodule.map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap, he]
+  rw [← Submodule.map_comap_eq_self (hT.trans_eq (Submodule.range_subtype _).symm),
+    LinearMap.comap_torsionBy_of_injective (Submodule.subtype_injective _), htors,
+    Submodule.map_subtype_span_singleton]
 
 /-- **The `p`-torsion of the absolute logarithmic differentials.** It is free of rank one over
 `A / p`, on the generator `dlog p`. -/
@@ -329,8 +256,9 @@ section ExteriorPower
 variable {n : ℕ}
 
 /-- For `n ≠ 1`, the `n`th exterior power of the absolute logarithmic differentials of `A` maps
-isomorphically onto the one of the absolute differentials of the fraction field `K`. -/
-theorem bijective_exteriorPower_map_toFractionRing (hn : n ≠ 1) (K : Type*) [Field K]
+isomorphically onto the `n`th exterior power over `A` of `Ω¹_{K/ℤ}`, the absolute differentials of
+the fraction field `K`, viewed as an `A`-module. -/
+theorem bijective_exteriorPower_map_toFractionRing (hn : n ≠ 1) (K : Type*) [CommRing K]
     [Algebra A K] [IsFractionRing A K] :
     Function.Bijective (exteriorPower.map n (toFractionRing ℤ (A := A) K)) := by
   have hsurj : Function.Surjective (toFractionRing ℤ (A := A) K) :=
@@ -348,23 +276,24 @@ theorem bijective_exteriorPower_map_toFractionRing (hn : n ≠ 1) (K : Type*) [F
     ker_toFractionRing, ht]
   refine Submodule.exteriorPowerFiltration_span_singleton_eq_bot hat (fun ω ↦ ?_) hn one_pos
   -- `a` is invertible on the differentials of `K`, so `ω` is a multiple of `a` modulo the kernel
-  obtain ⟨η, hη⟩ := hsurj ((algebraMap A K a)⁻¹ • toFractionRing ℤ K ω)
+  obtain ⟨u, hu⟩ := IsLocalization.map_units K a
+  obtain ⟨η, hη⟩ := hsurj (u⁻¹ • toFractionRing ℤ K ω)
+  have ha : toFractionRing ℤ K ((a : A) • η) = toFractionRing ℤ K ω := by
+    rw [map_smul, hη, ← algebraMap_smul K, ← hu, ← Units.smul_def, smul_inv_smul]
   refine ⟨η, ?_⟩
-  rw [← ht, ← ker_toFractionRing ℤ K, LinearMap.mem_ker, map_sub, map_smul, hη,
-    ← algebraMap_smul K, smul_smul, mul_inv_cancel₀ (IsLocalization.map_units K a).ne_zero,
-    one_smul, sub_self]
+  rw [← ht, ← ker_toFractionRing ℤ K, LinearMap.mem_ker, map_sub, sub_eq_zero]
+  exact ha.symm
 
 /-- For `n ≠ 1`, the `n`th exterior power of the absolute logarithmic differentials of `A` is the
 one of their divisible part, the absolute differentials of `W(k)` extended to `A`. -/
 theorem bijective_exteriorPower_map_mapBaseChange (hn : n ≠ 1) :
     Function.Bijective (exteriorPower.map n
       (mapBaseChange ℤ (WittVector p k) (nonZeroDivisors A).subtype ⊥)) := by
-  obtain ⟨K, _, _, _⟩ := exists_fractionField A
   have h := exteriorPower.map_bijective (n := n)
-    (bijective_toFractionRing_comp_mapBaseChange hres hp K)
+    (bijective_toFractionRing_comp_mapBaseChange hres hp (FractionRing A))
   rw [exteriorPower.map_comp, LinearMap.coe_comp] at h
-  exact (Function.Bijective.of_comp_iff' (bijective_exteriorPower_map_toFractionRing hres hp hn K)
-    _).1 h
+  exact (Function.Bijective.of_comp_iff'
+    (bijective_exteriorPower_map_toFractionRing hres hp hn (FractionRing A)) _).1 h
 
 /-- For `n ≥ 2`, every nonzero element of `A` acts bijectively on the `n`th exterior power of the
 absolute logarithmic differentials of `A`. -/
@@ -373,9 +302,9 @@ theorem bijective_smul_exteriorPower (hn : 2 ≤ n) {a : A} (ha : a ≠ 0) :
       a • ω := by
   have hn1 : n ≠ 1 := by lia
   let e := LinearEquiv.ofBijective _ (bijective_exteriorPower_map_mapBaseChange hres hp hn1)
-  have h := (Module.End.isUnit_iff _).1 (exteriorPower.isUnit_algebraMap_end
-    (isUnit_algebraMap_end_tensorProduct hres hp ⟨a, mem_nonZeroDivisors_of_ne_zero ha⟩)
-    (n := n) (by lia))
+  have h := (Module.End.isUnit_iff _).1
+    ((isUnit_algebraMap_end_tensorProduct hres hp
+      ⟨a, mem_nonZeroDivisors_of_ne_zero ha⟩).algebraMap_end_exteriorPower (n := n) (by lia))
   convert e.bijective.comp (h.comp e.symm.bijective) using 1
   ext ω
   simp
@@ -385,7 +314,9 @@ absolute logarithmic differentials of `A` is a uniquely divisible abelian group.
 theorem bijective_nsmul_exteriorPower (hn : 2 ≤ n) {m : ℕ} (hm : m ≠ 0) :
     Function.Bijective fun ω : ⋀[A]^n (LogKaehlerDifferential ℤ (nonZeroDivisors A).subtype ⊥) ↦
       m • ω := by
-  have := charZero hres hp
+  have := perfectRing_of_surjective_algebraMap_residueField hp hres
+  have : CharZero A :=
+    IsLocalRing.charZero_of_not_isUnit (_root_.WittVector.irreducible p (k := k)).not_isUnit hp
   simpa only [Nat.cast_smul_eq_nsmul] using
     bijective_smul_exteriorPower hres hp hn (a := (m : A)) (Nat.cast_ne_zero.2 hm)
 

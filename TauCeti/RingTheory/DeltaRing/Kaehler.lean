@@ -18,7 +18,7 @@ is divisible by `p`: it is `p • F` for the divided Frobenius `F x = x ^ (p - 1
 `A` is perfect, that is, if `φ` is bijective, then `F ∘ φ⁻¹` is a derivation with
 `p • F (φ⁻¹ x) = d x`, and the endomorphism of `Ω¹_{A/ℤ}` attached to it is an inverse of
 multiplication by `p`. Hence `Ω¹_{A/ℤ}` is uniquely `p`-divisible. This applies to the Witt vectors
-of a perfect ring of characteristic `p`, by `TauCeti.DeltaRing.isPerfect_wittVector`.
+of a perfect ring of characteristic `p`, by `TauCeti.isPerfect_wittVector`.
 
 ## Main results
 
@@ -48,20 +48,16 @@ private noncomputable def dividedFrobeniusD (p : ℕ) [Fact p.Prime] (A : Type*)
     [DeltaRing p A] : A →+ Ω[A⁄ℤ] :=
   ((D ℤ A).truncatedGhostDeriv 1).comp (wittSection p A).toAddMonoidHom
 
-private theorem ghostComponent_one_wittSection (x : A) :
-    TruncatedWittVector.ghostComponent 1 (wittSection p A x) = frobenius p A x :=
-  congr($(ghostComponent_one_comp_wittSection p A) x)
-
 /-- The divided Frobenius is a derivation along the Frobenius lift. -/
 private theorem dividedFrobeniusD_mul (x y : A) :
     dividedFrobeniusD p A (x * y) =
       frobenius p A x • dividedFrobeniusD p A y + frobenius p A y • dividedFrobeniusD p A x := by
-  simp [dividedFrobeniusD, Derivation.truncatedGhostDeriv_mul, ghostComponent_one_wittSection]
+  simp [dividedFrobeniusD, Derivation.truncatedGhostDeriv_mul]
 
 private theorem natCast_smul_dividedFrobeniusD (x : A) :
     (p : A) • dividedFrobeniusD p A x = D ℤ A (frobenius p A x) := by
   have h := (D ℤ A).map_truncatedGhostComponent 1 (wittSection p A x)
-  simpa [dividedFrobeniusD, ghostComponent_one_wittSection, Nat.cast_smul_eq_nsmul] using h.symm
+  simpa [dividedFrobeniusD, Nat.cast_smul_eq_nsmul] using h.symm
 
 /-- On a perfect `δ`-ring, the derivation `d / p`. -/
 private noncomputable def IsPerfect.dividedD (h : IsPerfect p A) : Derivation ℤ A Ω[A⁄ℤ] :=

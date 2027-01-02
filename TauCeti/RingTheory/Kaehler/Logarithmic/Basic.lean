@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
+public import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
 
@@ -54,6 +55,8 @@ ordinary Kähler differentials as logarithmic differentials.
 ## Main results
 
 * `TauCeti.LogKaehlerDifferential.D_apply_eq_smul_dlog`: `d (β n) = β n • dlog n`.
+* `TauCeti.LogKaehlerDifferential.algebraMap_smul_dlog_eq_zero`: if `β n` comes from an element `r`
+  of `R`, then `r` kills `dlog n`.
 * `TauCeti.LogKaehlerDifferential.linearMap_ext`: linear maps out of `ω¹` agreeing on `d` and on
   `dlog` are equal.
 * `TauCeti.LogKaehlerDifferential.linearMapEquivLogDerivation`: the universal property.
@@ -63,7 +66,11 @@ ordinary Kähler differentials as logarithmic differentials.
   differentials, the map attached to `(d, dlog)` is the map attached to `d`.
 * `TauCeti.LogKaehlerDifferential.ofKaehlerDifferentialEquiv`: for a prelog structure with values
   in the units whose values on `T` are killed by `d`, `Ω[S⁄R] ≃ ω¹`.
-* `TauCeti.LogKaehlerDifferential.exact_mapBaseChange_changeBase`: the first fundamental exact
+* `TauCeti.LogKaehlerDifferential.saturation_range_ofKaehlerDifferential`: if a submonoid `M` of `S`
+  contains the values of `β`, every element of `ω¹` has a multiple by an element of `M` which is an
+  ordinary differential.
+* `TauCeti.LogKaehlerDifferential.exact_mapBaseChange_changeBase` and
+  `TauCeti.LogKaehlerDifferential.changeBase_surjective`: the first fundamental exact
   sequence `S ⊗[R] Ω[R⁄k] → ω¹_{(S, N)/k} → ω¹_{(S, N)/R} → 0`.
 
 ## References
@@ -205,6 +212,13 @@ theorem D_apply_eq_smul_dlog (n : N) : D R β T (β n) = β n • dlog R β T (.
     simp [Prod.smul_mk]
   rw [← sub_eq_zero, dlog_ofMul_eq_mk, ← map_smul, hs, D_apply_eq_mk, ← map_sub]
   simpa [sub_eq_add_neg] using h
+
+variable {R β} in
+/-- If the prelog structure takes the value of a constant `r : R` at `n`, then `r` kills `dlog n`,
+since `r • dlog n = d r = 0`. -/
+theorem algebraMap_smul_dlog_eq_zero {n : N} {r : R} (h : β n = algebraMap R S r) :
+    algebraMap R S r • dlog R β T (.ofMul n) = 0 := by
+  rw [← h, ← D_apply_eq_smul_dlog, h, Derivation.map_algebraMap]
 
 theorem dlog_of_mem {t : N} (ht : t ∈ T) : dlog R β T (.ofMul t) = 0 :=
   mk_eq_zero_of_mem R β T (Submodule.subset_span (Or.inr ⟨t, ht, rfl⟩))
@@ -439,6 +453,18 @@ theorem ofKaehlerDifferentialEquiv_symm_dlog (hβ : ∀ n, IsUnit (β n))
     ofKaehlerDifferential_D]
   exact dlog_eq_smul_of_mul_eq_one R β T (Ring.inverse_mul_cancel _ (hβ n))
 
+/-- Let `M` be a submonoid of `S` containing the values of the prelog structure. Then every
+logarithmic differential has a multiple by an element of `M` which is an ordinary differential,
+since `β n • dlog n = d (β n)`. -/
+theorem saturation_range_ofKaehlerDifferential {M : Submonoid S} (hM : ∀ n, β n ∈ M) :
+    Submodule.saturation M (LinearMap.range (ofKaehlerDifferential R β T)) = ⊤ := by
+  rw [eq_top_iff, ← span_range_D_union_range_dlog, Submodule.span_le]
+  rintro _ (⟨s, rfl⟩ | ⟨n, rfl⟩)
+  · exact Submodule.mem_saturation_of_mem ⟨_, ofKaehlerDifferential_D s⟩
+  · refine Submodule.mem_saturation_iff.2
+      ⟨β n.toMul, hM _, KaehlerDifferential.D R S (β n.toMul), ?_⟩
+    rw [ofKaehlerDifferential_D, D_apply_eq_smul_dlog, ofMul_toMul]
+
 section Map
 
 /-! ### Functoriality -/
@@ -562,8 +588,10 @@ logarithmic derivation over `R`. -/
 private def quotientLogDerivation :
     LogDerivation R β T (LogKaehlerDifferential k β T ⧸ LinearMap.range (mapBaseChange k R β T)) :=
   let δ := (logD k β T).compLinearMap (LinearMap.range (mapBaseChange k R β T)).mkQ
-  have hδ (r : R) : δ.toDerivation (algebraMap R S r) = 0 :=
-    (Submodule.Quotient.mk_eq_zero _).2 ⟨1 ⊗ₜ KaehlerDifferential.D k R r, by simp⟩
+  have hδ (r : R) : δ.toDerivation (algebraMap R S r) = 0 := by
+    rw [LogDerivation.compLinearMap_toDerivation, Derivation.coe_comp, LinearMap.comp_apply,
+      LinearMap.restrictScalars_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+    exact ⟨1 ⊗ₜ KaehlerDifferential.D k R r, by simp⟩
   { toDerivation := δ.toDerivation.ofMapAlgebraMap hδ
     dlog := δ.dlog
     apply_eq_smul_dlog n := by rw [Derivation.coe_ofMapAlgebraMap, δ.apply_eq_smul_dlog]

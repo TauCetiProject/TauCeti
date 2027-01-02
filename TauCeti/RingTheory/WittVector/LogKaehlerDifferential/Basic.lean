@@ -14,6 +14,7 @@ import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.WittVector.Ideal.ConstantCoeff
+import TauCeti.RingTheory.WittVector.PadicInt
 import TauCeti.RingTheory.WittVector.ResidueField
 import TauCeti.RingTheory.WittVector.TotallyRamified
 import TauCeti.RingTheory.WittVector.Units
@@ -40,6 +41,7 @@ ramified over `W(k)`. The proofs apply the results of
 
 * `TauCeti.WittVector.annihilator_logKaehlerDifferential_le`: the annihilator is contained in `p A`.
 * `TauCeti.WittVector.annihilator_logKaehlerDifferential`: the annihilator is `(π φ'(π))`.
+* `TauCeti.WittVector.annihilator_logKaehlerDifferential_ne_bot`: if `p ≠ 0` in `A`, it is nonzero.
 * `TauCeti.WittVector.annihilator_logKaehlerDifferential_eq_span_iff`: if `p ≠ 0`
   in `A`, it is `p A` exactly when `p` does not divide the ramification index.
 
@@ -129,6 +131,15 @@ theorem annihilator_logKaehlerDifferential :
   · rw [(logKaehlerDifferentialEquiv hres hp hb).annihilator_eq, Ideal.annihilator_quotient]
 
 end Uniformizer
+
+/-- Let `A` be a discrete valuation ring over `W(k)` in which `p ≠ 0`, and let `W(k)` map onto its
+residue field. Then the logarithmic differentials of `A` over `W(k)` have a nonzero annihilator. -/
+theorem annihilator_logKaehlerDifferential_ne_bot (hp : (p : A) ≠ 0) :
+    Module.annihilator A
+      (LogKaehlerDifferential (WittVector p k) (nonZeroDivisors A).subtype ⊥) ≠ ⊥ := by
+  have := perfectRing_of_surjective_algebraMap_residueField hp hres
+  have := moduleFinite_of_surjective_algebraMap_residueField hp hres
+  exact IsDiscreteValuationRing.annihilator_logKaehlerDifferential_ne_bot
 
 /-- **Tame ramification over `W(k)`.** Let `A` be a discrete valuation ring over `W(k)` in which
 `p ≠ 0`, and let `W(k)` map onto its residue field. Then the annihilator of the logarithmic

@@ -27,9 +27,6 @@ In particular, a map on exterior powers sending each wedge to the wedge of the i
 localization when `f` is a localization. This allows the sectionwise exterior power of a
 quasicoherent sheaf to be computed on basic affine opens.
 
-An element of `R` which acts invertibly on `M` acts invertibly on `⋀ⁿ M` for `n ≠ 0`
-(`exteriorPower.isUnit_algebraMap_end`).
-
 The construction combines Mathlib's `exteriorPower.baseChangeEquiv` with
 `IsBaseChange.equiv` and `IsLocalizedModule.isBaseChange`.
 
@@ -190,17 +187,3 @@ theorem isLocalizedModule_exteriorPower (n : ℕ) [extR : Module R (⋀[A]^n N)]
   exact fun x ↦ LinearMap.congr_fun h x
 
 end LinearMap
-
-namespace exteriorPower
-
-/-- If `a` acts invertibly on `M`, it acts invertibly on `⋀ⁿ M` for `n ≠ 0`: its `n`th power acts as
-the `n`th exterior power of multiplication by `a`. -/
-theorem isUnit_algebraMap_end {a : R} (h : IsUnit (algebraMap R (Module.End R M) a)) {n : ℕ}
-    (hn : n ≠ 0) : IsUnit (algebraMap R (Module.End R (⋀[R]^n M)) a) := by
-  have hpow : algebraMap R (Module.End R (⋀[R]^n M)) (a ^ n) =
-      map n (algebraMap R (Module.End R M) a) := by
-    simp [Algebra.algebraMap_eq_smul_one, map_smul_eq_pow_smul, Module.End.one_eq_id]
-  rw [← isUnit_pow_iff hn, ← _root_.map_pow, hpow, Module.End.isUnit_iff]
-  exact map_bijective ((Module.End.isUnit_iff _).1 h)
-
-end exteriorPower

@@ -9,20 +9,19 @@ public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.RingTheory.Kaehler.Logarithmic.Basic
 import Mathlib.RingTheory.Etale.Kaehler
 import TauCeti.Algebra.Module.LocalizedModule.Basic
-import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
-# Logarithmic differentials of a domain and differentials of its fraction field
+# Logarithmic differentials of a ring and differentials of its total ring of fractions
 
-Let `A` be a domain with fraction field `K`, over a base ring `k`, and give `A` its canonical
-prelog structure, the inclusion of the multiplicative monoid `A⁰` of nonzero elements. Every `b` in
-`A⁰` is invertible in `K`, so the logarithmic differentials of `A` map to the ordinary differentials
-of `K`, by `ω¹_{(A, A⁰)/k} → Ω¹_{K/k}`, `d a ↦ d a`, `dlog b ↦ b⁻¹ • d b`. The kernel of this map is
-the torsion of `ω¹_{(A, A⁰)/k}`.
+Let `A` be a commutative ring with total ring of fractions `K`, over a base ring `k`, and give `A`
+its canonical prelog structure, the inclusion of the multiplicative monoid `A⁰` of nonzerodivisors.
+Every `b` in `A⁰` is invertible in `K`, so the logarithmic differentials of `A` map to the ordinary
+differentials of `K`, by `ω¹_{(A, A⁰)/k} → Ω¹_{K/k}`, `d a ↦ d a`, `dlog b ↦ b⁻¹ • d b`. The kernel
+of this map is the torsion of `ω¹_{(A, A⁰)/k}`.
 
 Now let `A` be an algebra over a `k`-algebra `R`, such that `K` is formally étale over `R`, for
-instance a separable algebraic extension of the fraction field of `R`. If the nonzero elements of
+instance a separable algebraic extension of the fraction field of `R`. If the nonzerodivisors of
 `A` act invertibly on `A ⊗[R] Ω¹_{R/k}`, then the composite
 `A ⊗[R] Ω¹_{R/k} → ω¹_{(A, A⁰)/k} → Ω¹_{K/k}` is an isomorphism. Hence the first fundamental exact
 sequence `A ⊗[R] Ω¹_{R/k} → ω¹_{(A, A⁰)/k} → ω¹_{(A, A⁰)/R} → 0` is also exact on the left and
@@ -61,7 +60,7 @@ namespace LogKaehlerDifferential
 
 section ToFractionRing
 
-variable (k : Type*) {A : Type*} (K : Type*) [CommRing k] [CommRing A] [Field K]
+variable (k : Type*) {A : Type*} (K : Type*) [CommRing k] [CommRing A] [CommRing K]
   [Algebra k A] [Algebra A K] [Algebra k K] [IsScalarTower k A K] [IsFractionRing A K]
 
 variable (A) in
@@ -69,9 +68,9 @@ variable (A) in
 private abbrev fractionRingPrelog : nonZeroDivisors A →* K :=
   (algebraMap A K : A →* K).comp (nonZeroDivisors A).subtype
 
-/-- The map `ω¹_{(A, A⁰)/k} → Ω¹_{K/k}` from the logarithmic differentials of a domain `A`, with its
-canonical prelog structure, to the differentials of its fraction field `K`: it sends `d a` to `d a`
-and `dlog b` to `b⁻¹ • d b`. -/
+/-- The map `ω¹_{(A, A⁰)/k} → Ω¹_{K/k}` from the logarithmic differentials of a ring `A`, with its
+canonical prelog structure, to the differentials of its total ring of fractions `K`: it sends `d a`
+to `d a` and `dlog b` to `b⁻¹ • d b`. -/
 def toFractionRing : LogKaehlerDifferential k (nonZeroDivisors A).subtype ⊥ →ₗ[A] Ω[K⁄k] :=
   (ofKaehlerDifferentialEquiv k (fractionRingPrelog A K) ⊥
     (fun b ↦ by simpa using IsLocalization.map_units K b)
@@ -87,7 +86,7 @@ theorem toFractionRing_D (a : A) :
 @[simp]
 theorem toFractionRing_dlog (b : nonZeroDivisors A) :
     toFractionRing k K (dlog k (nonZeroDivisors A).subtype ⊥ (.ofMul b)) =
-      (algebraMap A K b)⁻¹ • KaehlerDifferential.D k K (algebraMap A K b) := by
+      Ring.inverse (algebraMap A K b) • KaehlerDifferential.D k K (algebraMap A K b) := by
   simp [toFractionRing]
 
 @[simp]
@@ -100,55 +99,41 @@ theorem toFractionRing_ofKaehlerDifferential (ω : Ω[A⁄k]) :
     simp
   exact congr($h ω)
 
-variable {k} in
-/-- Every logarithmic differential of a domain has a nonzero multiple which is an ordinary
-differential, since `b • dlog b = d b`. -/
-private theorem exists_smul_mem_range_ofKaehlerDifferential
-    (ω : LogKaehlerDifferential k (nonZeroDivisors A).subtype ⊥) :
-    ∃ b : nonZeroDivisors A,
-      b • ω ∈ LinearMap.range (ofKaehlerDifferential k (nonZeroDivisors A).subtype ⊥) := by
-  set L := LinearMap.range (ofKaehlerDifferential k (nonZeroDivisors A).subtype ⊥)
-  suffices h : (Submodule.torsion A (_ ⧸ L)).comap L.mkQ = ⊤ by
-    obtain ⟨b, hb⟩ : L.mkQ ω ∈ Submodule.torsion A (_ ⧸ L) := Submodule.mem_comap.1 (h ▸ trivial)
-    exact ⟨b, (Submodule.Quotient.mk_eq_zero L).1 hb⟩
-  rw [eq_top_iff, ← span_range_D_union_range_dlog, Submodule.span_le]
-  rintro _ (⟨a, rfl⟩ | ⟨b, rfl⟩)
-  · exact ⟨1, (Submodule.Quotient.mk_eq_zero L).2 ⟨KaehlerDifferential.D k A a, by simp⟩⟩
-  · exact ⟨b.toMul, (Submodule.Quotient.mk_eq_zero L).2 ⟨KaehlerDifferential.D k A b.toMul, by
-      simpa using D_apply_eq_smul_dlog k (nonZeroDivisors A).subtype ⊥ b.toMul⟩⟩
-
 /-- The kernel of `ω¹_{(A, A⁰)/k} → Ω¹_{K/k}` is the torsion submodule. -/
 theorem ker_toFractionRing :
     LinearMap.ker (toFractionRing k (A := A) K) =
       Submodule.torsion A (LogKaehlerDifferential k (nonZeroDivisors A).subtype ⊥) := by
   refine le_antisymm (fun ω hω ↦ ?_) ?_
-  · obtain ⟨b, η, hη⟩ := exists_smul_mem_range_ofKaehlerDifferential ω
+  · obtain ⟨b, hb, η, hη⟩ := Submodule.mem_saturation_iff.1
+      ((saturation_range_ofKaehlerDifferential (R := k) (β := (nonZeroDivisors A).subtype) (T := ⊥)
+        fun n ↦ n.property).ge (Submodule.mem_top (x := ω)))
     have h : KaehlerDifferential.map k k A K η = 0 := by
-      rw [← toFractionRing_ofKaehlerDifferential, hη, Submonoid.smul_def, map_smul,
-        LinearMap.mem_ker.1 hω, smul_zero]
+      rw [← toFractionRing_ofKaehlerDifferential, hη, map_smul, LinearMap.mem_ker.1 hω, smul_zero]
     obtain ⟨c, hc⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors A) _).1 h
-    refine ⟨c * b, ?_⟩
-    rw [mul_smul, ← hη, Submonoid.smul_def, ← map_smul, ← Submonoid.smul_def, hc, map_zero]
-  · have : Nontrivial A := (algebraMap A K).domain_nontrivial
-    have : Module.IsTorsionFree A Ω[K⁄k] := .trans_faithfulSMul A K _
-    exact LinearMap.torsion_le_ker _
+    have hcb : c • b • ω = 0 := by rw [← hη, ← LinearMap.map_smul_of_tower, hc, map_zero]
+    exact ⟨c * ⟨b, hb⟩, by rwa [mul_smul]⟩
+  · rintro ω ⟨b, hb⟩
+    have h : algebraMap A K b • toFractionRing k K ω = 0 := by
+      rw [algebraMap_smul, ← map_smul, ← Submonoid.smul_def, hb, map_zero]
+    exact (IsLocalization.map_units K b).smul_eq_zero.1 h
 
 end ToFractionRing
 
 section Splitting
 
-variable (k R : Type*) {A : Type*} (K : Type*) [CommRing k] [CommRing R] [CommRing A] [Field K]
-  [Algebra k R] [Algebra k A] [Algebra R A] [IsScalarTower k R A] [Algebra A K] [Algebra k K]
-  [Algebra R K] [IsScalarTower k A K] [IsScalarTower R A K] [IsScalarTower k R K]
-  [IsFractionRing A K] [Algebra.FormallyEtale R K]
+variable (k R : Type*) {A : Type*} (K : Type*) [CommRing k] [CommRing R] [CommRing A]
+  [CommRing K] [Algebra k R] [Algebra k A] [Algebra R A] [IsScalarTower k R A] [Algebra A K]
+  [Algebra k K] [Algebra R K] [IsScalarTower k A K] [IsScalarTower R A K] [IsFractionRing A K]
+  [Algebra.FormallyEtale R K]
 
-/-- Let `K` be the fraction field of `A`, and let `K` be formally étale over `R`. The map
+/-- Let `K` be the total ring of fractions of `A`, and let `K` be formally étale over `R`. The map
 `A ⊗[R] Ω¹_{R/k} → ω¹_{(A, A⁰)/k} → Ω¹_{K/k}` is an isomorphism exactly when every nonzerodivisor of
 `A` acts invertibly on `A ⊗[R] Ω¹_{R/k}`. -/
 theorem bijective_toFractionRing_comp_mapBaseChange_iff :
     Function.Bijective
         (toFractionRing k K ∘ₗ mapBaseChange k R (nonZeroDivisors A).subtype ⊥) ↔
       ∀ a : nonZeroDivisors A, IsUnit (algebraMap A (Module.End A (A ⊗[R] Ω[R⁄k])) a) := by
+  have : IsScalarTower k R K := .to₁₂₄ k R A K
   have : IsLocalizedModule (nonZeroDivisors A)
       (toFractionRing k K ∘ₗ mapBaseChange k R (nonZeroDivisors A).subtype ⊥) := by
     refine (isLocalizedModule_iff_isBaseChange _ K _).2
@@ -158,7 +143,7 @@ theorem bijective_toFractionRing_comp_mapBaseChange_iff :
     simp [← IsScalarTower.algebraMap_apply]
   exact IsLocalizedModule.bijective_iff_forall_isUnit _ _
 
-omit [Algebra R K] [IsScalarTower R A K] [IsScalarTower k R K] [Algebra.FormallyEtale R K] in
+omit [Algebra R K] [IsScalarTower R A K] [Algebra.FormallyEtale R K] in
 /-- If `A ⊗[R] Ω¹_{R/k} → ω¹_{(A, A⁰)/k} → Ω¹_{K/k}` is an isomorphism, the image of
 `A ⊗[R] Ω¹_{R/k}` in the logarithmic differentials of `A` over `k` is a complement of the torsion.
 -/

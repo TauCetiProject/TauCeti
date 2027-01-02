@@ -234,10 +234,15 @@ theorem exteriorPowerFiltration_span_singleton_eq_bot {t : M} {a : R} (ht : a �
       (Function.update (Function.update v k (c • t)) j z) =
         c • exteriorPower.ιMulti R n (Function.update (Function.update v j z) k t) := by
     rw [Function.update_comm hj.symm, AlternatingMap.map_update_smul]
-  rw [mem_bot, hv', AlternatingMap.map_update_add, AlternatingMap.map_update_smul,
-    AlternatingMap.map_update_smul, h, h, smul_comm a c, ← AlternatingMap.map_update_smul, ht,
-    AlternatingMap.map_update_zero, AlternatingMap.map_eq_zero_of_eq _ _ (by simp [hj]) hj]
-  simp
+  have hy0 : a • exteriorPower.ιMulti R n
+      (Function.update (Function.update v k (c • t)) j y) = 0 := by
+    rw [h, smul_comm, ← AlternatingMap.map_update_smul, ht, AlternatingMap.map_update_zero,
+      smul_zero]
+  have ht0 : exteriorPower.ιMulti R n
+      (Function.update (Function.update v k (c • t)) j t) = 0 := by
+    rw [h, AlternatingMap.map_eq_zero_of_eq _ _ (by simp [hj]) hj, smul_zero]
+  rw [mem_bot, hv']
+  simp [hy0, ht0]
 
 /-- Naturality of the extension filtration: a linear map `g : M → M₂` carrying `N` into `N₂`
 carries `Fⁱ ⋀ⁿ M` into `Fⁱ ⋀ⁿ M₂`. -/
