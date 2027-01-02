@@ -89,6 +89,9 @@ at most the total mass divided by the size of the family.
   `MeasureTheory.Measure.map_sq_sqrtSymmetrization` — the image of a measure under `x ↦ ±√x`
   with equal weights is reflection invariant, and squaring maps it back to the measure when that
   is carried by the nonnegative half-line.
+* `MeasureTheory.Measure.neZero_of_measureReal_pos` — `0 < μ.real s` implies `NeZero μ`.
+* `MeasureTheory.Measure.isFiniteMeasure_of_measureReal_univ_pos` — `0 < μ.real Set.univ` implies
+  `IsFiniteMeasure μ`.
 -/
 
 public section
@@ -491,3 +494,24 @@ theorem ae_measureReal_preimage_ne_zero {X κ : Type*} {mX : MeasurableSpace X} 
   filter_upwards [ae_all_iff.mpr h] with x hx using hx (b x) rfl
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- Normalizing a measure `μ` by `(μ Set.univ)⁻¹` divides its real-valued measure by
+`μ.real Set.univ`. -/
+theorem measureReal_inv_univ_smul_apply {α : Type*} [MeasurableSpace α]
+    (μ : Measure α) (s : Set α) :
+    ((μ Set.univ)⁻¹ • μ).real s = μ.real s / μ.real Set.univ := by
+  rw [measureReal_ennreal_smul_apply, ENNReal.toReal_inv, div_eq_inv_mul, ← measureReal_def]
+
+/-- A measure assigning positive real mass to some set is nonzero. -/
+theorem neZero_of_measureReal_pos {α : Type*} [MeasurableSpace α] {μ : Measure α} {s : Set α}
+    (h : 0 < μ.real s) : NeZero μ :=
+  ⟨by rintro rfl; simp at h⟩
+
+/-- A measure with positive real total mass is finite (since `ENNReal.toReal ⊤ = 0`). -/
+theorem isFiniteMeasure_of_measureReal_univ_pos {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (h : 0 < μ.real Set.univ) : IsFiniteMeasure μ :=
+  ⟨lt_top_iff_ne_top.mpr fun htop ↦ by simp [measureReal_def, htop] at h⟩
+
+end MeasureTheory.Measure
