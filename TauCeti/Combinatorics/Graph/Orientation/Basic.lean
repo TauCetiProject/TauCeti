@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.EdgeEnds
 public import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Data.Fintype.Powerset
 
 /-!
 # Orientations of multigraphs
@@ -255,6 +256,17 @@ arrow. -/
 theorem edgeEnds_isDiag_iff (o : Orientation G) (e : G.edgeSet) :
     (G.edgeEnds e).IsDiag ↔ o.tail e = o.head e := by
   rw [o.edgeEnds_eq e, Sym2.mk_isDiag_iff]
+
+/-- A multigraph with finitely many actual edges has finitely many orientations. -/
+instance [Finite G.edgeSet] : Finite (Orientation G) := by
+  -- An orientation is determined by the edges on which it agrees with a fixed one.
+  refine Finite.of_injective (fun o ↦ {e | o.tail e = (ofEdgeEnds G).tail e}) fun o o' h ↦
+    ext fun e ↦ ?_
+  have he : o.tail e = (ofEdgeEnds G).tail e ↔ o'.tail e = (ofEdgeEnds G).tail e :=
+    Set.ext_iff.1 h e
+  have h₁ := o.tail_eq_and_head_eq_or_tail_eq_and_head_eq (ofEdgeEnds G) e
+  have h₂ := o'.tail_eq_and_head_eq_or_tail_eq_and_head_eq (ofEdgeEnds G) e
+  grind
 
 /-- The explicit family of arrows selected by an orientation. An arrow from `x` to `y` is an
 actual edge whose chosen tail is `x` and whose chosen head is `y`. -/

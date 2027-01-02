@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Combinatorics.Graph.Incidence.Basic
 public import TauCeti.Combinatorics.Graph.Orientation.Basic
+import Mathlib.GroupTheory.Perm.ViaEmbedding
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Indegrees and outdegrees of multigraph orientations
@@ -24,6 +26,8 @@ indegree theorems.
 ## Main declarations
 
 * `Graph.Orientation.indegree`, `Graph.Orientation.outdegree`: the two degree counts.
+* `Graph.Orientation.outdegree_reverseOn_range` and `Graph.Orientation.indegree_reverseOn_range`:
+  reversing directed closed walks without repeated edges preserves the two degree counts.
 * `Graph.Orientation.sum_indegree`: the indegrees sum to the number of actual edges.
 * `Graph.Orientation.card_internalEdges_le_sum_indegree` and
   `Graph.Orientation.sum_indegree_le_card_incidentEdges`: the bounds on total indegree.
@@ -79,6 +83,38 @@ theorem outdegree_reverse (o : Orientation G) (v : G.vertexSet) :
 /-- The tail of an edge has a positive outdegree. -/
 theorem outdegree_tail_pos (o : Orientation G) (e : G.edgeSet) : 0 < o.outdegree (o.tail e) := by
   simpa using o.reverse.indegree_head_pos e
+
+/-- Reversing different edges `e i` that form directed closed walks does not change the outdegrees.
+The permutation `π` gives the next edge: the head of `e i` is the tail of `e (π i)`. -/
+theorem outdegree_reverseOn_range {ι : Type*} (o : Orientation G) {e : ι → G.edgeSet}
+    (he : Function.Injective e) (π : Equiv.Perm ι) (h : ∀ i, o.head (e i) = o.tail (e (π i)))
+    [DecidablePred (· ∈ Set.range e)] :
+    (o.reverseOn (· ∈ Set.range e)).outdegree = o.outdegree := by
+  classical
+  -- The new tails are the old ones, permuted by `π` along the walks.
+  have htail : (o.reverseOn (· ∈ Set.range e)).tail =
+      o.tail ∘ Equiv.Perm.viaEmbedding π ⟨e, he⟩ := by
+    funext x
+    rw [reverseOn_tail, Function.comp_apply]
+    split_ifs with hx
+    · obtain ⟨i, rfl⟩ := hx
+      exact (h i).trans (congrArg o.tail (Equiv.Perm.viaEmbedding_apply π ⟨e, he⟩ i).symm)
+    · rw [Equiv.Perm.viaEmbedding_apply_of_notMem π ⟨e, he⟩ x hx]
+  funext v
+  rw [outdegree_def, outdegree_def, htail]
+  exact TauCeti.card_filter_comp_perm o.tail _ v
+
+/-- Reversing different edges `e i` that form directed closed walks does not change the indegrees.
+The permutation `π` gives the next edge: the head of `e i` is the tail of `e (π i)`. -/
+theorem indegree_reverseOn_range {ι : Type*} (o : Orientation G) {e : ι → G.edgeSet}
+    (he : Function.Injective e) (π : Equiv.Perm ι) (h : ∀ i, o.head (e i) = o.tail (e (π i)))
+    [DecidablePred (· ∈ Set.range e)] :
+    (o.reverseOn (· ∈ Set.range e)).indegree = o.indegree := by
+  have hrev : (o.reverseOn (· ∈ Set.range e)).reverse = o.reverse.reverseOn (· ∈ Set.range e) :=
+    ext fun x ↦ by simp
+  funext v
+  rw [← outdegree_reverse, hrev, o.reverse.outdegree_reverseOn_range he π⁻¹ fun i ↦ by simp [h],
+    outdegree_reverse]
 
 /-- Reversal turns any condition on outdegrees into the same condition on indegrees. -/
 theorem exists_outdegree_iff_exists_indegree (P : (G.vertexSet → ℕ) → Prop) :
