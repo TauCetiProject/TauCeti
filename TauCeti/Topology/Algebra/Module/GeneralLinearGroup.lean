@@ -44,7 +44,9 @@ is locally compact. The unit topology inherits both properties, so the linear au
 finite free module over a Hausdorff locally compact ring form a locally compact group. This is the
 local-compactness input for the orthogonal point group over `ℝ` and `ℚ_p`, and it applies equally
 to free modules over the adeles of a number field. Endomorphisms of a finite module act jointly
-continuously on it (`TauCeti.instContinuousSMulModuleEnd`). Evaluation of an automorphism and of its
+continuously on it (`TauCeti.instContinuousSMulModuleEnd`), and so do those of a finite-dimensional
+Hausdorff topological vector space over a complete nontrivially normed field
+(`TauCeti.instContinuousSMulModuleEndOfFiniteDimensional`). Evaluation of an automorphism and of its
 inverse is jointly continuous (`TauCeti.continuous_linearEquiv_apply`,
 `TauCeti.continuous_linearEquiv_symm_apply`), and so is multiplication by a unit of the scalar ring
 (`TauCeti.continuous_linearEquiv_smulOfUnit`). Over a field
@@ -200,6 +202,17 @@ theorem continuous_linearEquiv_symm_apply :
     Continuous (fun p : (V ≃ₗ[K] V) × V ↦ p.1.symm p.2) :=
   (((continuous_linearEquiv_iff.mp continuous_id).2.comp continuous_fst).smul continuous_snd).congr
     fun _ ↦ by simp
+
+/-- Endomorphisms of a finite-dimensional Hausdorff topological vector space over a complete
+nontrivially normed field, with the module topology, act jointly continuously on the space. By
+restriction to units, so does `LinearMap.GeneralLinearGroup 𝕜 E`. This is
+`TauCeti.instContinuousSMulModuleEnd`, as the topology of such a space is its module topology. -/
+instance instContinuousSMulModuleEndOfFiniteDimensional {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul 𝕜 E] [T2Space E] [FiniteDimensional 𝕜 E] :
+    ContinuousSMul (Module.End 𝕜 E) E :=
+  have : IsModuleTopology 𝕜 E := isModuleTopologyOfFiniteDimensional
+  instContinuousSMulModuleEnd
 
 end Evaluation
 

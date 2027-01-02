@@ -73,6 +73,7 @@ theorem openHemisphere_zero : openHemisphere (0 : M →ₗ[R] R) = ∅ := by
 
 /-- A linear group action moves a ray into the hemisphere of `f` exactly when the ray lies in the
 hemisphere of the pulled back form. -/
+@[simp]
 theorem smul_mem_openHemisphere_iff {G : Type*} [Group G] [DistribMulAction G M]
     [SMulCommClass G R M] [SMulCommClass R G M] {f : M →ₗ[R] R} {g : G} {x : Module.Ray R M} :
     g • x ∈ openHemisphere f ↔ x ∈ openHemisphere (f ∘ₗ DistribSMul.toLinearMap R M g) := by

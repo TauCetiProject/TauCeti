@@ -25,11 +25,13 @@ space of the Hausdorff space `ℙ K V`.
 
 The projection restricts to a homeomorphism from the open hemisphere of `f` onto the affine
 chart `Projectivization.linearProjectionDomain f`, whose inverse sends a line to the ray of its
-representative on which `f` is one.
+representative on which `f` is one. It also restricts to a homeomorphism from the opposite hemisphere,
+that of `-f`, onto the same chart.
 
 ## Main definitions
 
-* `LinearMap.openHemisphereHomeomorph`: an open hemisphere is homeomorphic to the affine chart.
+* `LinearMap.openHemisphereHomeomorph`, `LinearMap.openHemisphereNegHomeomorph`: the open hemispheres
+  of `f` and of `-f` are homeomorphic to the affine chart of `f`.
 
 ## Main results
 
@@ -116,6 +118,32 @@ theorem _root_.LinearMap.coe_openHemisphereHomeomorph_symm_apply [ContinuousInv�
       rayOfNeZero K (Projectivization.normalizedRep f y)
         (Projectivization.normalizedRep_ne_zero y.property) :=
   (rfl)
+
+/-- **The opposite hemisphere is the same affine chart**: the projection to projective space also
+restricts to a homeomorphism from the hemisphere of `-f` onto the affine chart where `f` does not
+vanish. It is the antipodal map followed by `LinearMap.openHemisphereHomeomorph`, so its inverse
+sends a line to the opposite of the ray of its representative on which `f` is one. -/
+noncomputable def _root_.LinearMap.openHemisphereNegHomeomorph [ContinuousInv₀ K]
+    [ContinuousSMul K V] (f : V →ₗ[K] K) (hf : Continuous f) :
+    openHemisphere (-f) ≃ₜ Projectivization.linearProjectionDomain f :=
+  have : ContinuousNeg V := .of_continuousConstSMul K V
+  ((Homeomorph.neg (Module.Ray K V)).subtype fun _ ↦ by
+    rw [Homeomorph.coe_neg, neg_mem_openHemisphere_iff]).trans (f.openHemisphereHomeomorph hf)
+
+@[simp]
+theorem _root_.LinearMap.coe_openHemisphereNegHomeomorph_apply [ContinuousInv₀ K]
+    [ContinuousSMul K V] (f : V →ₗ[K] K) (hf : Continuous f) (x : openHemisphere (-f)) :
+    (f.openHemisphereNegHomeomorph hf x : ℙ K V) = toProjectivization x := by
+  simp [LinearMap.openHemisphereNegHomeomorph]
+
+@[simp]
+theorem _root_.LinearMap.coe_openHemisphereNegHomeomorph_symm_apply [ContinuousInv₀ K]
+    [ContinuousSMul K V] (f : V →ₗ[K] K) (hf : Continuous f)
+    (y : Projectivization.linearProjectionDomain f) :
+    ((f.openHemisphereNegHomeomorph hf).symm y : Module.Ray K V) =
+      -rayOfNeZero K (Projectivization.normalizedRep f y)
+        (Projectivization.normalizedRep_ne_zero y.property) := by
+  simp [LinearMap.openHemisphereNegHomeomorph]
 
 /-- **The sphere of rays double covers projective space**: the projection is the quotient covering
 of the antipodal action of `ℤˣ`, when continuous linear forms separate the points of `V`. -/

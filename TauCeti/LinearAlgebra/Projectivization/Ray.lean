@@ -165,10 +165,7 @@ theorem bijOn_toProjectivization_openHemisphere (f : V →ₗ[K] K) :
 /-- The opposite hemisphere of `f` is also mapped bijectively onto the affine chart of `f`. -/
 theorem bijOn_toProjectivization_openHemisphere_neg (f : V →ₗ[K] K) :
     BijOn toProjectivization (openHemisphere (-f)) (Projectivization.linearProjectionDomain f) := by
-  -- The antipodal map exchanges the two hemispheres and preserves lines.
-  have h : BijOn (Equiv.neg (Module.Ray K V)) (openHemisphere (-f)) (openHemisphere f) :=
-    (Equiv.neg _).bijOn fun _ ↦ neg_mem_openHemisphere_iff
-  exact ((bijOn_toProjectivization_openHemisphere f).comp h).congr fun x _ ↦ by simp
+  simpa using bijOn_toProjectivization_openHemisphere (-f)
 
 end LinearOrder
 
