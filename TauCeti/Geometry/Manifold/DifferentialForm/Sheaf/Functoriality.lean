@@ -204,6 +204,8 @@ def comap [IsManifold I 1 M] [IsManifold I' 1 N] (k : ℕ) : smoothFormSheaf I' 
               Opens M))
             (V := (⟨f ⁻¹' (U.unop : Opens N), (U.unop : Opens N).isOpen.preimage hf.continuous⟩ :
               Opens M)) (Set.preimage_mono g.unop.le)) := contMDiff_inclusion _
+        -- The restriction map of the direct image is that of `smoothFormSheaf I M F k` along
+        -- `(Opens.map f).map g`, which is the pullback along the inclusion in `h₂`, by definition.
         exact SmoothForm.mpullback_mpullback_of_comp_eq
           (ContMDiff.restrictPreimage hf (V.unop : Opens N)) h₁ h₂
           (ContMDiff.restrictPreimage hf (U.unop : Opens N)) rfl φ }
@@ -223,6 +225,7 @@ the sheaf itself, by definition (`TopCat.Sheaf.pushforward_obj_of_eq_id`). -/
 @[simp]
 theorem comap_id [IsManifold I 1 M] (k : ℕ) :
     comap F (contMDiff_id (I := I) (M := M)) k = 𝟙 (smoothFormSheaf I M F k) :=
+  -- The restriction of `id` to `id⁻¹ U → U` is `id`, by definition.
   Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun φ ↦
     (comap_hom_app_apply F contMDiff_id k U.unop φ).trans
       (LinearMap.congr_fun (SmoothForm.mpullback_id (M := (U.unop : Opens M))) φ)
@@ -240,8 +243,9 @@ theorem comap_comp [IsManifold I 1 M] [IsManifold I' 1 N] [IsManifold I'' 1 P] {
   have hfg := SmoothForm.mpullback_mpullback _ _ (ContMDiff.restrictPreimage hf V)
     (ContMDiff.restrictPreimage hg (U.unop : Opens P)) φ
   rw [← comap_hom_app_apply F hg k U.unop φ] at hfg
-  -- The sections over `U` of a direct image along `g` are the sections over `V = g⁻¹ U`, by
-  -- definition (`TopCat.Presheaf.pushforward_map_app'`).
+  -- The sections over `U` of a direct image along `g` are the sections over `V = g⁻¹ U`
+  -- (`TopCat.Presheaf.pushforward_map_app'`), and the restriction of `g ∘ f` to the preimage of `U`
+  -- is the composite of the restrictions of `f` and `g` in `hfg`, both by definition.
   exact (comap_hom_app_apply F (hg.comp hf) k U.unop φ).trans <| hfg.symm.trans <|
     (comap_hom_app_apply F hf k V _).symm.trans
       (Sheaf.comp_hom_app_apply (comap F hg k) ((TopCat.Sheaf.pushforward AddCommGrpCat.{max u v w}
@@ -310,8 +314,8 @@ def smoothDeRhamSheafComplex.comap [IsManifold I 2 M] [IsManifold I' 2 N] :
   comm' i j hij := by
     obtain rfl : i + 1 = j := hij
     rw [Functor.mapHomologicalComplex_obj_d, smoothDeRhamSheafComplex_d, smoothDeRhamSheafComplex_d]
-    -- The terms of the complexes are sheaves of forms and, in direct images, direct images of these,
-    -- by definition (`smoothDeRhamSheafComplex_X`, `Functor.mapHomologicalComplex_obj_X`).
+    -- The terms of the complexes are sheaves of forms and direct images of sheaves of forms, by
+    -- definition (`smoothDeRhamSheafComplex_X`, `Functor.mapHomologicalComplex_obj_X`).
     exact (smoothFormSheaf.d_comp_comap F hf i).symm
 
 /-- In degree `k`, pullback on the de Rham complex of sheaves is pullback of `k`-forms. -/

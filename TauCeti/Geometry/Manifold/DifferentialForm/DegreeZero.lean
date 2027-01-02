@@ -166,13 +166,11 @@ theorem mpullback_ofFunction (f : M → M') (hf : ContMDiff I I' ∞ f)
     rw [coe_mpullback, coe_ofFunction, coe_ofFunction, TauCeti.mpullback_ofFunction]
     exact congrArg _ (ContMDiffMap.coe_comp g ⟨f, hf⟩).symm
 
-/-- The pullback of the constant `0`-form `c` is the constant `0`-form `c`. Not `@[simp]`:
-`TauCeti.SmoothForm.mpullback_ofFunction` rewrites the left-hand side first. -/
+/-- The pullback of the constant `0`-form `c` is the constant `0`-form `c`. Not `@[simp]`, as
+`simp` proves it from `TauCeti.SmoothForm.mpullback_ofFunction` and `ContMDiffMap.const_comp`. -/
 theorem mpullback_ofFunction_const (f : M → M') (hf : ContMDiff I I' ∞ f) (c : F) :
     mpullback f hf (ofFunction (ContMDiffMap.const c)) = ofFunction (ContMDiffMap.const c) := by
-  rw [mpullback_ofFunction]
-  exact congrArg _ (ContMDiffMap.ext fun x ↦ (ContMDiffMap.comp_apply _ ⟨f, hf⟩ x).trans <|
-    (ContMDiffMap.const_apply c (f x)).trans (ContMDiffMap.const_apply c x).symm)
+  rw [mpullback_ofFunction, ContMDiffMap.const_comp]
 
 end Pullback
 

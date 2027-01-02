@@ -205,8 +205,8 @@ lemma d_hom_app_eq_zero_of_pushforward {n : ℕ} {U : Opens Y} (s : (K.X n).obj.
   rw [CategoryTheory.Sheaf.comp_hom_app_apply,
     CategoryTheory.Sheaf.comp_hom_app_apply, hs, map_zero, Functor.mapHomologicalComplex_obj_d,
     Sheaf.pushforward_map, Presheaf.pushforward_map_app'] at h
-  -- The degree-`n` term of `f_* L` is `f_* (L.X n)` (`Functor.mapHomologicalComplex_obj_X`), and its
-  -- sections over `U` are those of `L.X n` over `(Opens.map f).obj U`
+  -- The degree-`n` term of `f_* L` is `f_* (L.X n)` (`Functor.mapHomologicalComplex_obj_X`), and
+  -- its sections over `U` are those of `L.X n` over `(Opens.map f).obj U`
   -- (`TopCat.Sheaf.pushforward_obj_val`), both by definition.
   exact h
 
