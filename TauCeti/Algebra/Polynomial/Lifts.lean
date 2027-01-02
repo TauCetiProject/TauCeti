@@ -48,6 +48,8 @@ subring of a field of characteristic zero.
 * `Polynomial.divByMonic_mem_lifts`, `Polynomial.modByMonic_mem_lifts`: division of a lifted
   polynomial by a lifted monic polynomial has lifted quotient and remainder.
 * `Polynomial.taylor_mem_lifts`: the Taylor shift of a lifted polynomial by a lifted scalar lifts.
+* `Polynomial.coeff_prod_X_sub_C_mem`: the coefficients of `∏ (X - C (r i))` lie in any subring
+  containing the roots `r i`.
 * `Polynomial.mem_lifts_of_forall_map_eq`: a polynomial over `B` fixed by `Polynomial.map σ` for
   every `σ ∈ S` lifts along `f`.
 * `Polynomial.Monic.exists_monic_map_sub_mem_map_C`: monic lifts of the same degree modulo an
@@ -232,6 +234,16 @@ theorem pow_mul_eval_hasseDeriv_mem_range_intCast_of_comp_mem_lifts {P : ℚ[X]}
   obtain ⟨z, hz⟩ := hP m
   rw [comp_C_mul_X_coeff, taylor_coeff, eq_intCast] at hz
   exact ⟨z, hz.trans (mul_comm _ _)⟩
+
+/-- If every root `r i` lies in a subring `W`, so does every coefficient of `∏ (X - C (r i))`. -/
+theorem coeff_prod_X_sub_C_mem {ι A : Type*} [CommRing A] (W : Subring A) {s : Finset ι}
+    {r : ι → A} (h : ∀ i ∈ s, r i ∈ W) (k : ℕ) : (∏ i ∈ s, (X - C (r i))).coeff k ∈ W := by
+  have hlift : (∏ i ∈ s, (X - C (r i))) ∈ liftsRing W.subtype := prod_mem fun i hi ↦
+    sub_mem ((lifts_iff_liftsRing _ _).mp (X_mem_lifts _))
+      ((lifts_iff_liftsRing _ _).mp (C_mem_lifts W.subtype ⟨_, h i hi⟩))
+  obtain ⟨a, ha⟩ := (lifts_iff_coeff_lifts _).mp ((lifts_iff_liftsRing _ _).mpr hlift) k
+  rw [← ha]
+  exact a.property
 
 /-- The monic factor cut out by a nonempty proper selection of roots of an irreducible
 polynomial does not descend to the base field. -/

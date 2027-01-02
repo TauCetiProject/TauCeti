@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.EquivariantTransport
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Hom.TransportEquivariance
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Linear
-public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
 

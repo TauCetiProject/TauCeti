@@ -53,6 +53,8 @@ is a character `P →* Aˣ`, written `Subgroup.modulusChar` here. There are two 
 * `Subgroup.isSmoothCharacter_modulusChar`: the character is smooth.
 * `ContinuousMulEquiv.modulusChar_eq_modulusChar`: the character is invariant under isomorphisms of
   the ambient topological group.
+* `Subgroup.modulusChar_apply_eq_one_of_isCompact`: the character is trivial on every compact
+  subgroup of `P`.
 
 ## References
 
@@ -245,5 +247,16 @@ theorem isSmoothCharacter_modulusChar {G : Type*} [Group G] [TopologicalSpace G]
   isSmoothCharacter_iff.2 <| isOpen_mono (H₁ := N.conjModulus.ker.comap (inclusion hP))
     (fun _ hp ↦ modulusChar_apply_eq_one hP hq h u hp)
     (N.isOpen_ker_conjModulus.preimage (continuous_inclusion hP))
+
+/-- **The modulus character is trivial on every compact subgroup** of `P`. -/
+theorem modulusChar_apply_eq_one_of_isCompact {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {N P : Subgroup G} [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
+    (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
+    (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
+    {A : Type*} [Monoid A] (u : Aˣ) {K : Subgroup P} (hK : IsCompact (K : Set P)) {p : P}
+    (hp : p ∈ K) : N.modulusChar hP hq h u p = 1 :=
+  modulusChar_apply_eq_one hP hq h u <| N.conjModulus_apply_eq_one_of_isCompact
+    (K := K.map (inclusion hP))
+    (by rw [coe_map]; exact hK.image (continuous_inclusion hP)) (mem_map_of_mem _ hp)
 
 end Subgroup

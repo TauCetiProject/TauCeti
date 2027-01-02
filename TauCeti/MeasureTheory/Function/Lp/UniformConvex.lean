@@ -16,6 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.Clarkson
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.LowerBound
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -293,12 +294,11 @@ theorem surjective_inclusionInDoubleDual_of_antilipschitz {𝕜 F : Type*} [RCLi
     [CompleteSpace F] [UniformConvexSpace F] (hp : 1 < p) (hp_top : p ≠ ∞) (T : E →L[𝕜] F)
     {K : NNReal} (hT : AntilipschitzWith K T) :
     Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 (Lp E p μ)) := by
-  refine (T.compLpL p μ).surjective_inclusionInDoubleDual_of_antilipschitz
-    ((T.compLpL p μ).antilipschitz_of_bound (K := K) fun f ↦ Lp.norm_le_mul_norm_of_ae_le_mul ?_)
+  exact (T.compLpL p μ).surjective_inclusionInDoubleDual_of_antilipschitz
+    ((T.compLpL p μ).antilipschitz_of_bound (K := K) fun f ↦ by
+      rw [ContinuousLinearMap.compLpL_apply]
+      exact T.norm_le_mul_norm_compLp_of_antilipschitzWith hT f)
     (surjective_inclusionInDoubleDual hp hp_top)
-  filter_upwards [T.coeFn_compLpL f] with x hx
-  rw [hx]
-  exact T.bound_of_antilipschitz hT (f x)
 
 /-- **`Lᵖ` is reflexive for `1 < p < ∞`** when `E` is a finite-dimensional real or complex normed
 space, whatever its norm: `E` is isomorphic to a Euclidean space, which is uniformly convex. -/

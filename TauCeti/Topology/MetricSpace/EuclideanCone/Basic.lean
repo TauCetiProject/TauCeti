@@ -205,6 +205,19 @@ theorem radius_eq_zero_iff {x : EuclideanCone Z} : radius x = 0 ↔ x = vertex :
       exact Option.some_ne_none _
     simp [h, hr]
 
+/-- At positive radius, every point has a representative with that radial coordinate. -/
+theorem radius_eq_iff_exists_mk {r : ℝ} (hr : 0 < r) {x : EuclideanCone Z} :
+    radius x = r ↔ ∃ z, x = mk r z := by
+  constructor
+  · intro h
+    cases x with
+    | vertex => exact (hr.ne (radius_vertex.symm.trans h)).elim
+    | mk s z hs =>
+      rw [radius_mk, max_eq_left hs.le] at h
+      exact ⟨z, by rw [h]⟩
+  · rintro ⟨z, rfl⟩
+    exact (radius_mk r z).trans (max_eq_left hr.le)
+
 @[simp]
 theorem mk_eq_vertex_iff {r : ℝ} {z : Z} : mk r z = vertex ↔ r ≤ 0 := by
   rw [← radius_eq_zero_iff, radius_mk, max_eq_right_iff]
