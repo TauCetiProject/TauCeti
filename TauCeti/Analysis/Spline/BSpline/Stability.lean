@@ -36,9 +36,10 @@ multiplication, this sum is the spline `∑ j, c j * bSpline t k j x`.
   by `(2k+3) 9^k` times the `Lᵖ` seminorm of the sum on `[t 0, t (n+k)]`, which contains the
   supports, for `1 ≤ p ≤ ∞`: the previous bound for the local coefficient bound
   `Monotone.eNorm_coeff_le_eLpNorm`.
-* `Monotone.eLpNorm_sum_mul_bSpline_le_mul_eLpNorm`: a real spline whose coefficients satisfy
-  such local bounds by a function `f` has `Lᵖ` seminorm on `[t k, t n]` at most `C` times that of
-  `f` on `[t 0, t (n+k)]`, for `1 ≤ p ≤ ∞`; this bounds quasi-interpolants.
+* `Monotone.eLpNorm_sum_bSpline_smul_le_mul_eLpNorm`: if the coefficients satisfy such local
+  bounds by a function `F`, then the sum has `Lᵖ` seminorm on `[t k, t n]` at most `C` times that
+  of `F` on `[t 0, t (n+k)]`, for `1 ≤ p ≤ ∞`. `Monotone.eLpNorm_sum_mul_bSpline_le_mul_eLpNorm`
+  is the case of real splines `∑_{j<n} a j N_j`, which bounds quasi-interpolants.
 * `TauCeti.IsClamped.eLpNorm_le_mul_eLpNorm_sum_bSpline_smul` is the bound of
   `Monotone.eLpNorm_le_mul_eLpNorm_sum_bSpline_smul` on `[t k, t n]` for clamped knots, the lower
   bound in de Boor's stability theorem.
@@ -279,6 +280,23 @@ theorem eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le (ht : Monotone t) (k : �
       rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
         mul_one_div_cancel hq.ne', ENNReal.rpow_one]
 
+/-- **`Lᵖ` bound for splines with locally bounded coefficients.** For nondecreasing knots and
+`1 ≤ p ≤ ∞`, let the seminorm of each coefficient `c j` with `t j < t (j+k+1)` be at most
+`C h_j^(-1/p) ‖F‖_p`, with `h_j = t (j+k+1) - t j` and the `Lᵖ` seminorm on `[t j, t (j+k+1)]`.
+Then `x ↦ ∑ j, bSpline t k j x • c j` has `Lᵖ` seminorm on `[t k, t n]` at most `C ‖F‖_p`, with
+the `Lᵖ` seminorm on `[t 0, t (n+k)]`. -/
+theorem eLpNorm_sum_bSpline_smul_le_mul_eLpNorm {E : Type*} [SeminormedAddCommGroup E]
+    [SMulZeroClass ℝ E] [IsBoundedSMul ℝ E] (ht : Monotone t) (k : ℕ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {C : ℝ≥0∞} (c : Fin n → E) (F : ℝ → ε')
+    (hc : ∀ j : Fin n, t j < t (j + k + 1) → ‖c j‖ₑ ≤
+      C * ENNReal.ofReal (t (j + k + 1) - t j) ^ (-(p.toReal)⁻¹) *
+        eLpNorm F p (volume.restrict (Icc (t j) (t (j + k + 1))))) :
+    eLpNorm (fun x ↦ ∑ j : Fin n, bSpline t k j x • c j) p
+        (volume.restrict (Icc (t k) (t n))) ≤
+      C * eLpNorm F p (volume.restrict (Icc (t 0) (t (n + k)))) :=
+  (ht.eLpNorm_sum_bSpline_smul_le k hp c).trans
+    (ht.eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le k c F hc)
+
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Lower stability bound for B-splines.** For nondecreasing knots and `1 ≤ p ≤ ∞`, the
@@ -293,7 +311,7 @@ theorem eLpNorm_le_mul_eLpNorm_sum_bSpline_smul (ht : Monotone t) (k : ℕ) {p :
   ht.eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le k c _ fun _ hj ↦
     ht.eNorm_coeff_le_eLpNorm k hp c hj
 
-/-- **`Lᵖ` bound for splines with locally bounded coefficients.** For nondecreasing knots and
+/-- `Monotone.eLpNorm_sum_bSpline_smul_le_mul_eLpNorm` for real splines. For nondecreasing knots and
 `1 ≤ p ≤ ∞`, let each coefficient `a j`, `j < n`, with `t j < t (j+k+1)` satisfy
 `|a j| ≤ C h_j^(-1/p) ‖f‖_p`, with `h_j = t (j+k+1) - t j` and the `Lᵖ` seminorm on
 `[t j, t (j+k+1)]`. Then the spline `∑_{j<n} a j N_j` has `Lᵖ` seminorm on `[t k, t n]` at most
@@ -313,8 +331,7 @@ theorem eLpNorm_sum_mul_bSpline_le_mul_eLpNorm (ht : Monotone t) {p : ℝ≥0∞
     rw [← Fin.sum_univ_eq_sum_range (fun j ↦ a j * bSpline t k j x)]
     simp only [smul_eq_mul, mul_comm]
   rw [hsum]
-  refine (ht.eLpNorm_sum_bSpline_smul_le k hp (fun j : Fin n ↦ a j)).trans ?_
-  exact ht.eLpNorm_coeffMeasure_le_mul_eLpNorm_of_eNorm_le k _ f fun j hj ↦ by
+  exact ht.eLpNorm_sum_bSpline_smul_le_mul_eLpNorm k hp _ f fun j hj ↦ by
     simpa only [Real.eNorm_eq_ofReal_abs] using ha j j.isLt hj
 
 end Monotone
