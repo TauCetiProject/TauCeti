@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Order
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
 import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -29,8 +30,12 @@ nonpositive integer,
   + 1 / Γ(a) ∑_{1 ≤ k ≤ n} (k - 1)! (1 - a + k)ₙ₋ₖ / (n - k)! z⁻ᵏ`.
 
 At a nonpositive integer `a` the function is a polynomial instead, given by
-`Complex.kummerU_neg_nat`; the cases `b = 1 - n` follow from Kummer's second transformation,
-`Complex.kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub`.
+`Complex.kummerU_neg_nat`. The expansion nevertheless holds for every complex `a` once the quotient
+`ψ(a + k) / Γ(a - n)` is replaced by `-(a - n)ₙ₊ₖ (1 / Γ)'(a + k)`, which is entire in `a` and equal
+to it where `ψ(a + k)` is defined. That form is proved first, and DLMF 13.2.9 is deduced from it.
+
+For `b = 1 - n` Kummer's second transformation gives `U(a, 1 - n, z) = zⁿ U(a + n, n + 1, z)`
+(DLMF 13.2.11), and hence the expansion at every integer `b ≤ 1`.
 
 By definition `U(a, n + 1, z)` is `(-1)ⁿ⁺¹` times the derivative at `b = n + 1` of the bracket
 `𝐌(a, b, z) / Γ(a - b + 1) - z^{1 - b} 𝐌(a - b + 1, 2 - b, z) / Γ(a)`. Both series may be
@@ -41,13 +46,23 @@ sum.
 
 ## Main results
 
+* `Complex.hasSum_kummerULog_natCast_add_one_deriv_inv_Gamma`: the expansion for every complex `a`
+  and `w`, with the derivative of `1 / Γ` in place of `ψ(a + k)`.
 * `Complex.hasSum_kummerULog_natCast_add_one`: DLMF 13.2.9 on the logarithmic plane, for every `w`.
 * `Complex.hasSum_kummerU_natCast_add_one`: DLMF 13.2.9 on the principal branch, for `z ≠ 0`.
+* `Complex.hasSum_kummerU_one_right`: the case `b = 1`, where there is no finite sum.
+* `Complex.hasSum_kummerULog_one_sub_natCast`, `Complex.hasSum_kummerU_one_sub_natCast`: the
+  expansion at `b = 1 - n`, on the logarithmic plane and on the principal branch.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, 13.2.9, <https://dlmf.nist.gov/13.2.E9>.
+* NIST Digital Library of Mathematical Functions, 13.2.9 and 13.2.11, <https://dlmf.nist.gov/13.2>.
 * N. N. Lebedev, *Special Functions and Their Applications*, Dover, 1972, §9.10.
+
+The expansion for every `a` and the case `b = 1 - n` follow the treatment of integer `b` in
+`DLMF/Confluent/ParameterDerivatives.lean` and
+`DLMF/Confluent/BasicProperties/IntegerParametersAndLimits.lean` of B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>).
 -/
 
 public section
@@ -99,14 +114,16 @@ private theorem deriv_regularizedHGFunCoeff_two_sub_of_lt (a : ℂ) {n k : ℕ} 
   ring
 
 /-- The derivative in `b` at `n + 1` of the coefficient of index `n + j` of
-`𝐌(a - b + 1, 2 - b, ·)`. The derivative of `1 / Γ(a - b + 1)` is left as it is, because it cancels
-against the one from the other term of the bracket; it need not be expressible through `ψ(a - n)`,
-since `a - n` may be a pole. -/
-private theorem deriv_regularizedHGFunCoeff_two_sub_add {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n j : ℕ) :
-    deriv (fun b : ℂ => regularizedHGFunCoeff {a - b + 1} {2 - b} (n + j)) (n + 1) =
-      Gamma (a + j) / ((n + j)! * j !) *
+`𝐌(a - b + 1, 2 - b, ·)`, multiplied by `1 / Γ(a + j)`. The derivatives of `1 / Γ` are left as they
+are, because `a - n` and `a + j` may be poles of `Γ`; the one of `1 / Γ(a - b + 1)` cancels against
+the one from the other term of the bracket. -/
+private theorem deriv_regularizedHGFunCoeff_two_sub_add (a : ℂ) (n j : ℕ) :
+    deriv (fun b : ℂ => regularizedHGFunCoeff {a - b + 1} {2 - b} (n + j)) (n + 1) *
+        (Gamma (a + j))⁻¹ =
+      ((n + j)! * j ! : ℂ)⁻¹ *
         (deriv (fun b : ℂ => (Gamma (a - b + 1))⁻¹) (n + 1) +
-          (digamma (1 + j) - digamma (a + j)) * (Gamma (a - n))⁻¹) := by
+          (ascPochhammer ℂ (n + j)).eval (a - n) * deriv (fun s : ℂ => (Gamma s)⁻¹) (a + j) +
+          digamma (1 + j) * (Gamma (a - n))⁻¹) := by
   have he : (fun b : ℂ => regularizedHGFunCoeff {a - b + 1} {2 - b} (n + j)) =
       fun b => (ascPochhammer ℂ (n + j)).eval (a - b + 1) *
         (((n + j)! : ℂ)⁻¹ * (Gamma (2 - b + (n + j : ℕ)))⁻¹) := by
@@ -114,7 +131,6 @@ private theorem deriv_regularizedHGFunCoeff_two_sub_add {a : ℂ} (ha : ∀ m : 
     rw [regularizedHGFunCoeff_singleton, div_eq_mul_inv, mul_inv]
   have hj : ∀ m : ℕ, (1 : ℂ) + j ≠ -m := by
     simpa using TauCeti.natCast_ne_neg_natCast (R := ℂ) (n := 1 + j) (by omega)
-  have haj : ∀ m : ℕ, a + j ≠ -m := TauCeti.add_natCast_ne_neg_natCast ha j
   have hpt : (2 : ℂ) - (n + 1) + (n + j : ℕ) = 1 + j := by push_cast; ring
   have hpt' : a - (n + 1) + 1 + (n + j : ℕ) = a + j := by push_cast; ring
   -- the reciprocal Gamma factors
@@ -123,8 +139,8 @@ private theorem deriv_regularizedHGFunCoeff_two_sub_add {a : ℂ} (ha : ∀ m : 
     exact (hasDerivAt_inv_Gamma hj).comp_of_eq (n + 1 : ℂ)
       (((hasDerivAt_id' (n + 1 : ℂ)).const_sub 2).add_const _) hpt.symm
   have h₂ : HasDerivAt (fun b : ℂ => (Gamma (a - b + 1 + (n + j : ℕ)))⁻¹)
-      (-digamma (a + j) * (Gamma (a + j))⁻¹ * -1) (n + 1) := by
-    exact (hasDerivAt_inv_Gamma haj).comp_of_eq (n + 1 : ℂ)
+      (deriv (fun s : ℂ => (Gamma s)⁻¹) (a + j) * -1) (n + 1) := by
+    exact (differentiable_one_div_Gamma (a + j)).hasDerivAt.comp_of_eq (n + 1 : ℂ)
       ((((hasDerivAt_id' (n + 1 : ℂ)).const_sub a).add_const 1).add_const _) hpt'.symm
   have h₃ : DifferentiableAt ℂ (fun b : ℂ => (ascPochhammer ℂ (n + j)).eval (a - b + 1))
       (n + 1) := by fun_prop
@@ -134,13 +150,11 @@ private theorem deriv_regularizedHGFunCoeff_two_sub_add {a : ℂ} (ha : ∀ m : 
       (Gamma (a - b + 1 + (n + j : ℕ)))⁻¹) = fun b => (Gamma (a - b + 1))⁻¹ :=
     funext fun b => (inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add _ _).symm
   have hv := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (a - (n + 1) + 1) (n + j)
-  have hG : Gamma (a + j) ≠ 0 := Gamma_ne_zero haj
   have hΓj : Gamma (1 + j) = j ! := by rw [add_comm, Gamma_nat_eq_factorial]
   rw [hg] at hP
   rw [hpt'] at hP hv
   rw [he, (h₃.hasDerivAt.fun_mul (h₁.const_mul ((n + j)! : ℂ)⁻¹)).deriv, hP, hpt, hΓj,
     show a - n = a - (n + 1) + 1 by ring, hv]
-  field_simp
   ring
 
 /-- The `m`-th term of the finite sum in DLMF 13.2.9 is the contribution of the coefficient of index
@@ -194,9 +208,10 @@ private theorem deriv_kummerUBracket_natCast_add_one (a w : ℂ) (n : ℕ) :
 
 /-- The `k`-th logarithmic term collects the `k`-th terms of the first half of the bracket and the
 `(k + n)`-th terms of the second half. -/
-private theorem logarithmic_term_eq {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n k : ℕ) (w : ℂ) :
-    (ascPochhammer ℂ k).eval a / (k ! * (n + k)! * Gamma (a - n)) *
-        exp w ^ k * (w + digamma (a + k) - digamma (1 + k) - digamma (n + k + 1)) =
+private theorem logarithmic_term_eq (a : ℂ) (n k : ℕ) (w : ℂ) :
+    (ascPochhammer ℂ k).eval a / (k ! * (n + k)!) * exp w ^ k *
+        ((Gamma (a - n))⁻¹ * (w - digamma (1 + k) - digamma (n + k + 1)) -
+          (ascPochhammer ℂ (n + k)).eval (a - n) * deriv (fun s : ℂ => (Gamma s)⁻¹) (a + k)) =
       deriv (fun b => regularizedHGFunCoeff {a} {b} k) (n + 1) * exp w ^ k * (Gamma (a - n))⁻¹ +
           regularizedHGFunCoeff {a} {(n : ℂ) + 1} k * exp w ^ k *
             deriv (fun b : ℂ => (Gamma (a - b + 1))⁻¹) (n + 1) +
@@ -205,32 +220,35 @@ private theorem logarithmic_term_eq {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n k 
               exp w ^ (k + n)) -
             deriv (fun b : ℂ => regularizedHGFunCoeff {a - b + 1} {2 - b} (k + n)) (n + 1) *
               exp w ^ (k + n)) := by
-  have hΓa : Gamma a ≠ 0 := Gamma_ne_zero ha
-  have hG : Gamma (a + k) = Gamma a * (ascPochhammer ℂ k).eval a := by
-    rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul ha k, mul_comm]
-  have hP : (ascPochhammer ℂ (n + k)).eval (a - (n + 1) + 1) =
-      Gamma (a + k) * (Gamma (a - n))⁻¹ := by
-    have h := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (a - n) (n + k)
-    rw [show a - n + (n + k : ℕ) = a + k by push_cast; ring] at h
-    have hk : Gamma (a + k) ≠ 0 := Gamma_ne_zero (TauCeti.add_natCast_ne_neg_natCast ha k)
-    rw [show a - (n + 1) + 1 = a - n by ring, h]
-    field_simp
-  have hE : exp (-(n * w)) = (exp w ^ n)⁻¹ := by rw [exp_neg, exp_natCast_mul]
+  have hB := deriv_regularizedHGFunCoeff_two_sub_add a n k
+  have hG := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add a k
+  have hP := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (a - n) (n + k)
+  rw [show a - n + (n + k : ℕ) = a + k by push_cast; ring] at hP
+  have hE : exp (-(n * w)) * exp w ^ (n + k) = exp w ^ k := by
+    rw [exp_neg, exp_natCast_mul, pow_add, inv_mul_cancel_left₀ (pow_ne_zero n (exp_ne_zero w))]
   have hk₁ : (n : ℂ) + 1 + k = ((n + k : ℕ) : ℂ) + 1 := by push_cast; ring
   have hk₂ : (2 : ℂ) - (n + 1) + (n + k : ℕ) = k + 1 := by push_cast; ring
-  rw [add_comm k n, deriv_regularizedHGFunCoeff_natCast_add_one,
-    deriv_regularizedHGFunCoeff_two_sub_add ha,
-    regularizedHGFunCoeff_singleton, regularizedHGFunCoeff_singleton, hk₁, hk₂,
-    Gamma_nat_eq_factorial, Gamma_nat_eq_factorial, hP, hG, hE, div_eq_mul_inv, mul_inv, pow_add]
-  generalize (Gamma (a - n))⁻¹ = g
-  field_simp
-  ring
+  have hC : regularizedHGFunCoeff {a - (n + 1) + 1} {2 - ((n : ℂ) + 1)} (n + k) =
+      (ascPochhammer ℂ (n + k)).eval (a - n) * ((n + k)! * k ! : ℂ)⁻¹ := by
+    rw [regularizedHGFunCoeff_singleton, hk₂, Gamma_nat_eq_factorial, div_eq_mul_inv,
+      show a - (n + 1) + 1 = a - n by ring]
+  have hA : regularizedHGFunCoeff {a} {(n : ℂ) + 1} k =
+      (ascPochhammer ℂ k).eval a * ((n + k)! * k ! : ℂ)⁻¹ := by
+    rw [regularizedHGFunCoeff_singleton, hk₁, Gamma_nat_eq_factorial, div_eq_mul_inv,
+      mul_comm (k ! : ℂ)]
+  rw [add_comm k n, deriv_regularizedHGFunCoeff_natCast_add_one, hA, hC, hG]
+  generalize deriv (fun b : ℂ => regularizedHGFunCoeff {a - b + 1} {2 - b} (n + k)) (n + 1) = d
+    at hB ⊢
+  linear_combination (ascPochhammer ℂ k).eval a * ((n + k)! * k ! : ℂ)⁻¹ * exp w ^ k * w * hP +
+    (ascPochhammer ℂ k).eval a * exp w ^ k * hB +
+    (ascPochhammer ℂ k).eval a * (Gamma (a + k))⁻¹ *
+      (d - w * (ascPochhammer ℂ (n + k)).eval (a - n) * ((n + k)! * k ! : ℂ)⁻¹) * hE
 
 /-- The logarithmic series of the `b`-derivative of the bracket of `U` at `b = n + 1`. -/
-private theorem hasSum_deriv_kummerUBracket_natCast_add_one {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m)
-    (n : ℕ) (w : ℂ) :
-    HasSum (fun k : ℕ => (ascPochhammer ℂ k).eval a / (k ! * (n + k)! * Gamma (a - n)) *
-        exp w ^ k * (w + digamma (a + k) - digamma (1 + k) - digamma (n + k + 1)))
+private theorem hasSum_deriv_kummerUBracket_natCast_add_one (a : ℂ) (n : ℕ) (w : ℂ) :
+    HasSum (fun k : ℕ => (ascPochhammer ℂ k).eval a / (k ! * (n + k)!) * exp w ^ k *
+        ((Gamma (a - n))⁻¹ * (w - digamma (1 + k) - digamma (n + k + 1)) -
+          (ascPochhammer ℂ (n + k)).eval (a - n) * deriv (fun s : ℂ => (Gamma s)⁻¹) (a + k)))
       (deriv (fun b => kummerUBracket a b w) (n + 1) + (Gamma a)⁻¹ *
         ∑ k ∈ range n, exp (-(n * w)) *
           (deriv (fun b : ℂ => regularizedHGFunCoeff {a - b + 1} {2 - b} k) (n + 1) *
@@ -254,23 +272,25 @@ private theorem hasSum_deriv_kummerUBracket_natCast_add_one {a : ℂ} (ha : ∀ 
   convert ((hA'.mul_right (Gamma (a - n))⁻¹).add (hA.mul_right
     (deriv (fun b : ℂ => (Gamma (a - b + 1))⁻¹) (n + 1)))).add
     (((hB.mul_left w).sub hB').mul_left (exp (-(n * w)) * (Gamma a)⁻¹)) using 1
-  · exact funext fun k => logarithmic_term_eq ha n k w
+  · exact funext fun k => logarithmic_term_eq a n k w
   · rw [deriv_kummerUBracket_natCast_add_one, ← mul_sum]
     ring
 
-/-- **DLMF 13.2.9** on the logarithmic plane: if `a` is not a nonpositive integer, then for every
-natural `n` and every complex `w`,
+/-- **The logarithmic series of Tricomi's function for every `a`**, on the logarithmic plane: for
+all complex `a` and `w` and every natural `n`,
 
-`U(a, n + 1, e^w) = (-1)ⁿ⁺¹ / (n! Γ(a - n)) ∑ₖ (a)ₖ / ((n + 1)ₖ k!) e^{kw}
-    (w + ψ(a + k) - ψ(1 + k) - ψ(n + k + 1))
+`U(a, n + 1, e^w) = (-1)ⁿ⁺¹ / n! ∑ₖ (a)ₖ / ((n + 1)ₖ k!) e^{kw}
+    ((w - ψ(1 + k) - ψ(n + k + 1)) / Γ(a - n) - (a - n)ₙ₊ₖ (1 / Γ)'(a + k))
   + 1 / Γ(a) ∑_{1 ≤ k ≤ n} (k - 1)! (1 - a + k)ₙ₋ₖ / (n - k)! e^{-kw}`,
 
-stated as the convergence of the infinite series to `U` minus the finite sum. At `a ∈ {1, …, n}` the
-factor `1 / Γ(a - n)` is zero and only the finite sum is left. -/
-theorem hasSum_kummerULog_natCast_add_one {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n : ℕ) (w : ℂ) :
-    HasSum (fun k : ℕ => (-1) ^ (n + 1) / (n ! * Gamma (a - n)) *
+stated as the convergence of the infinite series to `U` minus the finite sum. If `a` is not a
+nonpositive integer, then `(a - n)ₙ₊ₖ (1 / Γ)'(a + k) = -ψ(a + k) / Γ(a - n)`, and this is
+`Complex.hasSum_kummerULog_natCast_add_one`. -/
+theorem hasSum_kummerULog_natCast_add_one_deriv_inv_Gamma (a : ℂ) (n : ℕ) (w : ℂ) :
+    HasSum (fun k : ℕ => (-1) ^ (n + 1) / n ! *
         ((ascPochhammer ℂ k).eval a / ((ascPochhammer ℂ k).eval ((n : ℂ) + 1) * k !) *
-          exp w ^ k * (w + digamma (a + k) - digamma (1 + k) - digamma (n + k + 1))))
+          exp w ^ k * ((Gamma (a - n))⁻¹ * (w - digamma (1 + k) - digamma (n + k + 1)) -
+            (ascPochhammer ℂ (n + k)).eval (a - n) * deriv (fun s : ℂ => (Gamma s)⁻¹) (a + k))))
       (kummerULog a (n + 1) w - (Gamma a)⁻¹ * ∑ k ∈ Icc 1 n,
         (k - 1)! * (ascPochhammer ℂ (n - k)).eval (1 - a + k) / (n - k)! / exp w ^ k) := by
   have hU : kummerULog a (n + 1) w =
@@ -279,7 +299,7 @@ theorem hasSum_kummerULog_natCast_add_one {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m)
     rw [zpow_natCast] at h
     push_cast at h
     exact h
-  convert (hasSum_deriv_kummerUBracket_natCast_add_one ha n w).mul_left ((-1) ^ (n + 1)) using 1
+  convert (hasSum_deriv_kummerUBracket_natCast_add_one a n w).mul_left ((-1) ^ (n + 1)) using 1
   · funext k
     have hf : ((n + k)! : ℂ) = n ! * (ascPochhammer ℂ k).eval ((n : ℂ) + 1) :=
       (factorial_mul_ascPochhammer ℂ n k).symm
@@ -301,6 +321,30 @@ theorem hasSum_kummerULog_natCast_add_one {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m)
     rw [hU, hsum, mul_add, ← mul_sum]
     ring
 
+/-- **DLMF 13.2.9** on the logarithmic plane: if `a` is not a nonpositive integer, then for every
+natural `n` and every complex `w`,
+
+`U(a, n + 1, e^w) = (-1)ⁿ⁺¹ / (n! Γ(a - n)) ∑ₖ (a)ₖ / ((n + 1)ₖ k!) e^{kw}
+    (w + ψ(a + k) - ψ(1 + k) - ψ(n + k + 1))
+  + 1 / Γ(a) ∑_{1 ≤ k ≤ n} (k - 1)! (1 - a + k)ₙ₋ₖ / (n - k)! e^{-kw}`,
+
+stated as the convergence of the infinite series to `U` minus the finite sum. At `a ∈ {1, …, n}` the
+factor `1 / Γ(a - n)` is zero and only the finite sum is left. -/
+theorem hasSum_kummerULog_natCast_add_one {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n : ℕ) (w : ℂ) :
+    HasSum (fun k : ℕ => (-1) ^ (n + 1) / (n ! * Gamma (a - n)) *
+        ((ascPochhammer ℂ k).eval a / ((ascPochhammer ℂ k).eval ((n : ℂ) + 1) * k !) *
+          exp w ^ k * (w + digamma (a + k) - digamma (1 + k) - digamma (n + k + 1))))
+      (kummerULog a (n + 1) w - (Gamma a)⁻¹ * ∑ k ∈ Icc 1 n,
+        (k - 1)! * (ascPochhammer ℂ (n - k)).eval (1 - a + k) / (n - k)! / exp w ^ k) := by
+  refine (hasSum_kummerULog_natCast_add_one_deriv_inv_Gamma a n w).congr_fun fun k => ?_
+  have h := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (a - n) (n + k)
+  rw [show a - n + (n + k : ℕ) = a + k by push_cast; ring] at h
+  rw [(hasDerivAt_inv_Gamma (TauCeti.add_natCast_ne_neg_natCast ha k)).deriv, ← div_div,
+    div_eq_mul_inv _ (Gamma (a - n))]
+  linear_combination (-1) ^ (n + 1) / n ! *
+    ((ascPochhammer ℂ k).eval a / ((ascPochhammer ℂ k).eval ((n : ℂ) + 1) * k !) *
+      exp w ^ k * digamma (a + k)) * h
+
 /-- **DLMF 13.2.9**: if `a` is not a nonpositive integer, then for every natural `n` and `z ≠ 0`,
 
 `U(a, n + 1, z) = (-1)ⁿ⁺¹ / (n! Γ(a - n)) ∑ₖ (a)ₖ / ((n + 1)ₖ k!) zᵏ
@@ -317,5 +361,54 @@ theorem hasSum_kummerU_natCast_add_one {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) (n
       (kummerU a (n + 1) z - (Gamma a)⁻¹ * ∑ k ∈ Icc 1 n,
         (k - 1)! * (ascPochhammer ℂ (n - k)).eval (1 - a + k) / (n - k)! / z ^ k) := by
   simpa only [exp_log hz, ← kummerU_def] using hasSum_kummerULog_natCast_add_one ha n (log z)
+
+/-- **The logarithmic series at `b = 1`**, where there is no finite sum: if `a` is not a nonpositive
+integer, then for `z ≠ 0`,
+`U(a, 1, z) = -1 / Γ(a) ∑ₖ (a)ₖ / (k!)² zᵏ (log z + ψ(a + k) - 2 ψ(1 + k))`. -/
+theorem hasSum_kummerU_one_right {a : ℂ} (ha : ∀ m : ℕ, a ≠ -m) {z : ℂ} (hz : z ≠ 0) :
+    HasSum (fun k : ℕ => -(Gamma a)⁻¹ * ((ascPochhammer ℂ k).eval a / (k ! : ℂ) ^ 2 * z ^ k *
+        (log z + digamma (a + k) - 2 * digamma (1 + k))))
+      (kummerU a 1 z) := by
+  have h := hasSum_kummerU_natCast_add_one ha 0 hz
+  simp only [Nat.cast_zero, zero_add, sub_zero, Icc_eq_empty_of_lt one_pos, sum_empty, mul_zero,
+    ascPochhammer_eval_one] at h
+  refine h.congr_fun fun k => ?_
+  rw [add_comm (k : ℂ) 1]
+  simp only [Nat.factorial_zero, Nat.cast_one, pow_one]
+  ring
+
+/-- **The logarithmic series at `b = 1 - n`** on the logarithmic plane: if `a + n` is not a
+nonpositive integer, then for every complex `w`, `U(a, 1 - n, e^w) = e^{nw} U(a + n, n + 1, e^w)`
+(DLMF 13.2.11) has the expansion of `Complex.hasSum_kummerULog_natCast_add_one`, multiplied by
+`e^{nw}`. See `Complex.hasSum_kummerU_one_sub_natCast` for the formula. -/
+theorem hasSum_kummerULog_one_sub_natCast {a : ℂ} {n : ℕ} (ha : ∀ m : ℕ, a + n ≠ -m) (w : ℂ) :
+    HasSum (fun k : ℕ => exp w ^ n * ((-1) ^ (n + 1) / (n ! * Gamma a) *
+        ((ascPochhammer ℂ k).eval (a + n) / ((ascPochhammer ℂ k).eval ((n : ℂ) + 1) * k !) *
+          exp w ^ k * (w + digamma (a + n + k) - digamma (1 + k) - digamma (n + k + 1)))))
+      (kummerULog a (1 - n) w - exp w ^ n * ((Gamma (a + n))⁻¹ * ∑ k ∈ Icc 1 n,
+        (k - 1)! * (ascPochhammer ℂ (n - k)).eval (1 - (a + n) + k) / (n - k)! / exp w ^ k)) := by
+  have h := (hasSum_kummerULog_natCast_add_one ha n w).mul_left (exp w ^ n)
+  have hU : kummerULog a (1 - n) w = exp w ^ n * kummerULog (a + n) (n + 1) w := by
+    rw [kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub, sub_sub_cancel, exp_natCast_mul]
+    congr 2 <;> ring
+  rwa [add_sub_cancel_right, mul_sub, ← hU] at h
+
+/-- **The logarithmic series at `b = 1 - n`**: if `a + n` is not a nonpositive integer, then for
+`z ≠ 0`, `U(a, 1 - n, z) = zⁿ U(a + n, n + 1, z)` (DLMF 13.2.11), that is
+
+`U(a, 1 - n, z) = zⁿ ((-1)ⁿ⁺¹ / (n! Γ(a)) ∑ₖ (a + n)ₖ / ((n + 1)ₖ k!) zᵏ
+    (log z + ψ(a + n + k) - ψ(1 + k) - ψ(n + k + 1))
+  + 1 / Γ(a + n) ∑_{1 ≤ k ≤ n} (k - 1)! (1 - a - n + k)ₙ₋ₖ / (n - k)! z⁻ᵏ)`.
+
+The hypothesis on `a + n` is needed: `U(0, 1, z) = 1`, while the right side vanishes at
+`a = n = 0`. -/
+theorem hasSum_kummerU_one_sub_natCast {a : ℂ} {n : ℕ} (ha : ∀ m : ℕ, a + n ≠ -m) {z : ℂ}
+    (hz : z ≠ 0) :
+    HasSum (fun k : ℕ => z ^ n * ((-1) ^ (n + 1) / (n ! * Gamma a) *
+        ((ascPochhammer ℂ k).eval (a + n) / ((ascPochhammer ℂ k).eval ((n : ℂ) + 1) * k !) *
+          z ^ k * (log z + digamma (a + n + k) - digamma (1 + k) - digamma (n + k + 1)))))
+      (kummerU a (1 - n) z - z ^ n * ((Gamma (a + n))⁻¹ * ∑ k ∈ Icc 1 n,
+        (k - 1)! * (ascPochhammer ℂ (n - k)).eval (1 - (a + n) + k) / (n - k)! / z ^ k)) := by
+  simpa only [exp_log hz, ← kummerU_def] using hasSum_kummerULog_one_sub_natCast ha (log z)
 
 end Complex
