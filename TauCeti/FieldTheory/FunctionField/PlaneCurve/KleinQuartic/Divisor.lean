@@ -7,8 +7,6 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 import TauCeti.Algebra.Polynomial.Degree.Operations
-import TauCeti.FieldTheory.FunctionField.Place.Existence
-import TauCeti.FieldTheory.FunctionField.Place.Zeros
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
@@ -249,13 +247,9 @@ theorem cycle : IsKleinQuarticCoordinates k (y / x) x⁻¹ where
       h.ord_x_eq_three_of_ord_x_pos hP] at h0
     norm_num at h0
   adjoin_eq_top := by
-    rw [eq_top_iff, ← h.adjoin_eq_top, IntermediateField.adjoin_le_iff]
-    have hinv : x⁻¹ ∈ k⟮y / x, x⁻¹⟯ := IntermediateField.subset_adjoin k _ (by simp)
-    have hdiv : y / x ∈ k⟮y / x, x⁻¹⟯ := IntermediateField.subset_adjoin k _ (by simp)
-    have hx : x ∈ k⟮y / x, x⁻¹⟯ := by simpa using inv_mem hinv
-    rintro _ (rfl | rfl)
-    · exact hx
-    · simpa [h.x_ne_zero] using mul_mem hdiv hx
+    rw [Set.pair_comm]
+    exact IntermediateField.adjoin_inv_div_eq_top (by rw [Set.pair_comm]; exact h.adjoin_eq_top)
+      h.x_ne_zero
   equation := by
     have hx := h.x_ne_zero
     field_simp

@@ -26,8 +26,11 @@ three gaps of the rational place `P₀` in `1, …, 5` (the Weierstrass gap theo
 place `P₂` where `ord x < ord y`.
 
 The gaps and weights hold whenever `7 ≠ 0`, but the vertices are Weierstrass points, that is, their
-gaps differ from those of a general place, only when also `3 ≠ 0`. In characteristic `3` the Klein
-quartic is nonclassical: a general place already has gaps `1, 2, 4`.
+gaps differ from those of a general geometric point (a rational place after extending the constants
+to an algebraic closure of `k`), only when also `3 ≠ 0`. In characteristic `3` the Klein quartic is
+nonclassical: a general geometric point already has gaps `1, 2, 4`. The comparison is with geometric
+points, not with the places of `F / k`: over a finite field `k`, all but finitely many places of
+`F / k` have degree at least `5`, and `2` is a pole number at each of them.
 
 ## Main results
 

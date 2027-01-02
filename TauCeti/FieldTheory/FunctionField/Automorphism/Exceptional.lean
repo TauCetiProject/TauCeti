@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
 import TauCeti.FieldTheory.FunctionField.PlaneCurve.Basic
 import TauCeti.FieldTheory.FunctionField.Radical.Infinity
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.FieldTheory.Kummer.Dihedral
 import TauCeti.FieldTheory.PurelyInseparable.PerfectClosure
@@ -199,19 +200,6 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F] {p : ℕ} [hp : Fact p.
 include h
 
 omit [Fact p.Prime] [CharP k p] in
-private theorem adjoin_inv_div_eq_top (hy : y ≠ 0) : k⟮y⁻¹, x / y⟯ = ⊤ := by
-  refine top_le_iff.mp ?_
-  rw [← h.adjoin_eq_top, IntermediateField.adjoin_le_iff, Set.insert_subset_iff,
-    Set.singleton_subset_iff]
-  have hv := IntermediateField.mem_adjoin_pair_left k y⁻¹ (x / y)
-  have hs := IntermediateField.mem_adjoin_pair_right k y⁻¹ (x / y)
-  refine ⟨?_, ?_⟩
-  · have := mul_mem hs (inv_mem hv)
-    rwa [inv_inv, div_mul_cancel₀ x hy] at this
-  · have := inv_mem hv
-    rwa [inv_inv] at this
-
-omit [Fact p.Prime] [CharP k p] in
 /-- The data of the chart: `s = x / y` is transcendental, and for the `k(X)`-algebra structure in
 which `X` acts as `s`, `v = 1 / y` generates `F` and satisfies `v ^ (p - 1) = 1 - a s ^ p`. -/
 private theorem chart (hp : 2 ≤ p) (ha : a ≠ 0) :
@@ -222,7 +210,8 @@ private theorem chart (hp : 2 ≤ p) (ha : a ≠ 0) :
           algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (1 - C a * X ^ p)) := by
   have hy := ne_zero_of_equation ha h.transcendental_x h.equation (by omega : p ≠ 0)
   have hs := transcendental_div hp ha h.transcendental_x h.equation
-  exact ⟨hs, adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hs (h.adjoin_inv_div_eq_top hy),
+  exact ⟨hs, adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hs
+    (IntermediateField.adjoin_inv_div_eq_top h.adjoin_eq_top hy),
     inv_pow_sub_one_eq_algebraMap hp ha h.transcendental_x h.equation⟩
 
 omit [Fact p.Prime] [CharP k p] in
