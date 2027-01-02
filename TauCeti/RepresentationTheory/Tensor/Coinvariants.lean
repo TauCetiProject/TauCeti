@@ -8,10 +8,9 @@ module
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
-import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
-# Tensor coinvariants with a retract of the regular representation
+# Tensor coinvariants and contraction along maps to the regular representation
 
 Let `τ` and `ρ` be representations of a group `G` on `k`-modules `V` and `W`. The coinvariants
 `(V ⊗ W)_G` are the balanced tensor product `V ⊗_{k[G]} W`, with `V` made a right `k[G]`-module
@@ -21,13 +20,16 @@ by `v · g = τ(g⁻¹) v`: the coinvariant kernel of `τ ⊗ ρ` is spanned by 
 For the regular representation Mathlib identifies `(V ⊗ k[G])_G` with `V`
 (`Representation.coinvariantsTprodLeftRegularLEquiv`), sending the class of `v ⊗ x` to the action
 on `v` of the antipode `S(x)` of `x`, the linear extension of `g ↦ g⁻¹`
-(`Representation.ofCoinvariantsTprodLeftRegular_mk_tmul`). This file extends the identification
-to a retract of the regular representation: a representation `ρ` with intertwining maps
-`i : ρ → k[G]` and `p : k[G] → ρ` such that `p ∘ i = id`, that is, a direct summand of `k[G]`.
-The contraction `v ⊗ w ↦ S(i w) · v` then has kernel exactly the coinvariant kernel of `τ ⊗ ρ`
-(`Representation.IntertwiningMap.ker_tprodContraction`), so it identifies `V ⊗_{k[G]} W` with its
-image, and that image is the image of the action of `S(e)` on `V` for the idempotent
-`e = i (p 1)` of `k[G]` (`Representation.IntertwiningMap.range_tprodContraction`).
+(`Representation.ofCoinvariantsTprodLeftRegular_mk_tmul`). For any intertwining map `i : ρ → k[G]`
+this gives the contraction `v ⊗ w ↦ S(i w) · v`. If `i w₀` generates the image of `i` as a left
+ideal, the contraction has the same image as `S(i w₀)` acting on `V`
+(`Representation.IntertwiningMap.range_tprodContraction`): writing `i w = a * i w₀` gives
+`S(i w) = S(i w₀) * S(a)`.
+
+If `i` has an intertwining left inverse `p : k[G] → ρ`, the contraction has kernel exactly the
+coinvariant kernel of `τ ⊗ ρ` (`Representation.IntertwiningMap.ker_tprodContraction`). In this
+case the idempotent `e = i (p 1)` generates the image of `i`, so the contraction identifies
+`V ⊗_{k[G]} W` with the image of `S(e)` acting on `V`.
 
 This is the module-theoretic fact `V ⊗_A Ae ≅ V e` for an idempotent `e` of an algebra `A`,
 stated for group algebras in the language of representations. Over `ℂ` it identifies a balanced
@@ -44,10 +46,10 @@ tensor product of a tensor power with a Specht module with a Schur functor.
   is spanned by the balancing relations.
 * `Representation.IntertwiningMap.coinvariantsKer_le_ker_tprodContraction`: the contraction
   vanishes on the coinvariant kernel.
-* `Representation.IntertwiningMap.ker_tprodContraction` and
-  `Representation.IntertwiningMap.range_tprodContraction`: for a retract of the regular
-  representation, the kernel of the contraction is the coinvariant kernel and its image is the
-  image of `S(e)`.
+* `Representation.IntertwiningMap.ker_tprodContraction`: for a retract of the regular
+  representation, the kernel of the contraction is the coinvariant kernel.
+* `Representation.IntertwiningMap.range_tprodContraction`: for an intertwining map with cyclic
+  image, the antipode of a generator acts on `V` with the same image as the contraction.
 
 ## References
 
@@ -132,8 +134,7 @@ theorem tprodContraction_tmul (v : V) (w : W) :
     i.tprodContraction τ (v ⊗ₜ w) = τ.asAlgebraHom (HopfAlgebra.antipode k (i w)) v := by
   simp [tprodContraction_def, ofCoinvariantsTprodLeftRegular_mk_tmul]
 
-variable {i} {p : (leftRegular k G).IntertwiningMap ρ}
-
+variable {i} {p : (leftRegular k G).IntertwiningMap ρ} in
 /-- **For a retract of the regular representation, the kernel of the contraction is the
 coinvariant kernel**: the contraction identifies `(V ⊗ W)_G` with its image. -/
 theorem ker_tprodContraction (h : p.comp i = .id ρ) :
@@ -153,27 +154,25 @@ theorem ker_tprodContraction (h : p.comp i = .id ρ) :
   · rw [LinearMap.ker_eq_bot]
     exact (coinvariantsTprodLeftRegularLEquiv τ).injective.comp hinj
 
-/-- **For a retract of the regular representation, the image of the contraction is the image of
-the antipode of the idempotent** `e = i (p 1)` acting on `V`. -/
-theorem range_tprodContraction (h : p.comp i = .id ρ) :
-    LinearMap.range (i.tprodContraction τ) = LinearMap.range
-      (τ.asAlgebraHom (HopfAlgebra.antipode k (i (p (MonoidAlgebra.single 1 1))))) := by
-  have hpi (w : W) : p (i w) = w := DFunLike.congr_fun h w
+/-- If `i w₀` generates the image of `i` as a left ideal of `k[G]`, the contraction has the
+same image as the antipode of `i w₀` acting on `V`. No splitting of `i` is required. -/
+theorem range_tprodContraction (w₀ : W)
+    (h : ∀ w, ∃ a : MonoidAlgebra k G, i w = a * i w₀) :
+    LinearMap.range (i.tprodContraction τ) =
+      LinearMap.range (τ.asAlgebraHom (HopfAlgebra.antipode k (i w₀))) := by
   refine le_antisymm ?_ ?_
   · rintro _ ⟨x, rfl⟩
     induction x using TensorProduct.inductionOn with
     | tmul v w =>
-      refine ⟨τ.asAlgebraHom (HopfAlgebra.antipode k (i w)) v, ?_⟩
-      -- `i w` is fixed by right multiplication with `e`, since `i ∘ p` is
-      have hw : i w = i w * i (p (MonoidAlgebra.single 1 1)) := by
-        simpa [hpi] using apply_eq_mul_apply_single_one (i.comp p) (i w)
-      rw [tprodContraction_tmul, ← mul_apply_eq_comp, ← map_mul,
-        ← HopfAlgebra.antipode_mul_antidistrib, ← hw]
+      obtain ⟨a, ha⟩ := h w
+      refine ⟨τ.asAlgebraHom (HopfAlgebra.antipode k a) v, ?_⟩
+      rw [tprodContraction_tmul, ha, HopfAlgebra.antipode_mul_antidistrib, map_mul,
+        mul_apply_eq_comp]
     | add x y hx hy =>
       rw [map_add]
       exact Submodule.add_mem _ hx hy
   · rintro _ ⟨v, rfl⟩
-    exact ⟨v ⊗ₜ p (MonoidAlgebra.single 1 1), by simp⟩
+    exact ⟨v ⊗ₜ w₀, i.tprodContraction_tmul v w₀⟩
 
 end IntertwiningMap
 
