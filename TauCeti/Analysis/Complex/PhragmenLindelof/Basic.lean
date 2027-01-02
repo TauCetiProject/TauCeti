@@ -74,10 +74,10 @@ namespace TauCeti.PhragmenLindelof
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E} {C : ℝ} {z : ℂ}
 
 /-- A bounded function holomorphic between two horizontal lines and continuous up to
-both edges satisfies any common norm bound on those edges. -/
+both edges satisfies any common norm bound on those edges. When the lines coincide,
+only the bound on that line is needed. -/
 theorem horizontal_strip_of_isBounded {a b : ℝ}
-    (hc : ContinuousOn f (im ⁻¹' Icc a b))
-    (hd : DifferentiableOn ℂ f (im ⁻¹' Ioo a b))
+    (hf : DiffContOnCl ℂ f (im ⁻¹' Ioo a b))
     (hb : Bornology.IsBounded (f '' (im ⁻¹' Ioo a b)))
     (ha : ∀ z : ℂ, z.im = a → ‖f z‖ ≤ C)
     (hb' : ∀ z : ℂ, z.im = b → ‖f z‖ ≤ C)
@@ -85,13 +85,12 @@ theorem horizontal_strip_of_isBounded {a b : ℝ}
   rcases (hz.1.trans hz.2).eq_or_lt with rfl | hab
   · exact ha z (le_antisymm hz.2 hz.1)
   obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.mp hb
-  refine _root_.PhragmenLindelof.horizontal_strip ⟨hd, hc.mono ?_⟩
+  refine _root_.PhragmenLindelof.horizontal_strip hf
     ⟨0, div_pos Real.pi_pos (sub_pos.mpr hab), 0, ?_⟩ ha hb' hz.1 hz.2
-  · rw [closure_preimage_im, closure_Ioo hab.ne]
-  · simp only [zero_mul, Real.exp_zero]
-    refine Asymptotics.IsBigO.of_bound B (eventually_inf_principal.mpr <|
-      .of_forall fun w hw => ?_)
-    simpa using hB _ (mem_image_of_mem f hw)
+  simp only [zero_mul, Real.exp_zero]
+  refine Asymptotics.IsBigO.of_bound B (eventually_inf_principal.mpr <|
+    .of_forall fun w hw => ?_)
+  simpa using hB _ (mem_image_of_mem f hw)
 
 /-- **Phragmén–Lindelöf principle on the upper half-plane.** If `f` is bounded on the open upper
 half-plane, holomorphic there, continuous on its closure, and bounded by `C` on the real axis,

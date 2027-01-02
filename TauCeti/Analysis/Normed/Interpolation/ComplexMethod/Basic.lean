@@ -41,8 +41,9 @@ admissible functions through their boundary traces:
   it is zero (`CompatibleCouple.isStripFunction_const_iff`), although every constant with value in
   the intersection is a bounded-boundary strip function (`IsBoundedStripFunction.const`);
 * `CompatibleCouple.stripTraces`: the submodule of `C₀(ℝ, X₀) × C₀(ℝ, X₁)` of the boundary
-  traces of admissible functions, normed by `max ‖g₀‖ ‖g₁‖`. It is closed when `X₀` and `X₁` are
-  complete (`CompatibleCouple.isClosed_stripTraces`), hence then a Banach space;
+  traces of admissible functions, normed by `max ‖g₀‖ ‖g₁‖`. It is closed when the sum space
+  is complete (`CompatibleCouple.isClosed_stripTraces`) and is a Banach space when both
+  endpoints are complete;
 * `CompatibleCouple.stripFunction g`: the admissible function with traces `g`, extended by zero
   off the closed strip, and `CompatibleCouple.stripEval z`, the continuous linear evaluation
   `g ↦ F z`, of norm at most one;
@@ -463,9 +464,9 @@ theorem norm_stripEval_le (z : ℂ) : ‖C.stripEval z‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun g => by
     simpa using C.norm_stripFunction_le g z
 
-/-- The boundary traces of the admissible functions form a closed subspace when `X₀` and `X₁` are
-complete: a uniform limit of admissible functions on the closed strip is admissible. -/
-theorem isClosed_stripTraces [CompleteSpace X₀] [CompleteSpace X₁] :
+/-- When the sum space is complete, the boundary traces of admissible functions
+form a closed subspace. The endpoint spaces need not be complete. -/
+theorem isClosed_stripTraces [CompleteSpace C.SumSpace] :
     IsClosed (C.stripTraces : Set (C₀(ℝ, X₀) × C₀(ℝ, X₁))) := by
   refine IsSeqClosed.isClosed fun {u g} hu hlim => ?_
   set F : ℕ → ℂ → C.SumSpace := fun n => C.stripFunction ⟨u n, hu n⟩

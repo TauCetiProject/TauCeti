@@ -115,7 +115,8 @@ theorem norm_le (hf : IsStripFunction c f) {C : ℝ}
       exact hc _
   -- Unfold the unordered intervals so either sign of the height uses the same estimate.
   refine PhragmenLindelof.horizontal_strip_of_isBounded (a := 0 ⊓ c) (b := 0 ⊔ c)
-    hf.continuousOn hf.differentiableOn
+    ⟨hf.differentiableOn, hf.continuousOn.mono (closure_minimal
+      (preimage_mono Ioo_subset_Icc_self) (isClosed_Icc.preimage continuous_im))⟩
     (hf.isBounded_image.subset (image_mono (preimage_mono Ioo_subset_Icc_self))) ?_ ?_ hz
   · intro w hw
     apply h
