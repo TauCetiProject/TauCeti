@@ -131,8 +131,8 @@ theorem mem_uniformGrowth_of_isBigO {N : ℝ}
   obtain ⟨A, hfA⟩ := isBigO_top.1 hf
   replace hfA x : ‖f.val x‖ ≤ A * H x ^ N := by
     simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) N)] using hfA x
-  obtain ⟨c, -, hc⟩ := H.exists_forall_norm_integral_mul_le_of_hasCompactSupport
-    (ν := Measure.haar) β.continuous β.hasCompactSupport (Continuous.prodMk_left (1 : D)) N
+  obtain ⟨c, -, hc⟩ := H.exists_forall_norm_integral_smul_le_of_hasCompactSupport
+    (F := ℂ) (ν := Measure.haar) β.continuous β.hasCompactSupport (Continuous.prodMk_left (1 : D)) N
   exact ⟨c * A, fun ⟨x, t⟩ ↦ by simpa [hβ] using hc f.val A hfA (x, t)⟩
 
 /-- **The automorphic forms are the `K`-finite smooth automorphic forms.** In particular all

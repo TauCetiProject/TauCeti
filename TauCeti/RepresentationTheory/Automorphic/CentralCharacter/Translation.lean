@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.GroupTheory.Index.Sup.Basic
-import TauCeti.RepresentationTheory.Automorphic.CentralTranslation
 import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteComponents
 import TauCeti.Topology.Algebra.Group.Subgroup

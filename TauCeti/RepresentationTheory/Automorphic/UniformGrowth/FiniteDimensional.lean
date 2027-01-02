@@ -130,7 +130,7 @@ private theorem exists_seminorm_le_mul_seminorm_one [MeasurableSpace G] [BorelSp
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
   obtain ⟨β, hβ⟩ := exists_lieTestFunction_forall_representation_eq_integral (D := D) μ u α
-  obtain ⟨c, hc, h⟩ := H.exists_forall_norm_integral_mul_le_of_hasCompactSupport (ν := μ)
+  obtain ⟨c, hc, h⟩ := H.exists_forall_norm_integral_smul_le_of_hasCompactSupport (F := ℂ) (ν := μ)
     β.continuous β.hasCompactSupport (Continuous.prodMk_left (1 : D)) N
   refine ⟨c, hc, fun f hf ↦ (seminorm_le_iff u f).2 fun ⟨x, t⟩ ↦ ?_⟩
   rw [hβ _ _ fun x t ↦ (hf x t).symm]

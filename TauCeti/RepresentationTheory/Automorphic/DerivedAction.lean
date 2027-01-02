@@ -19,6 +19,7 @@ public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 public import TauCeti.RepresentationTheory.Automorphic.SmoothFunction
 public import TauCeti.RingTheory.Derivation.Lie
 import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.Algebra.Lie.UniversalEnveloping.BaseChange
 import TauCeti.Analysis.Calculus.IteratedDeriv.ForwardDiff
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.LinearAlgebra.End.Restrict
@@ -40,7 +41,9 @@ it (`slice_representation`). The submodules `leftInvariantLieSubmodule` and, for
 functions stable under right translation by a one-parameter subgroup of the archimedean group is
 stable under the derivative in its direction
 (`derivedAction_mem_of_forall_rightTranslate_mem`). The derivative along a one-parameter subgroup
-bounds the variation of a function along it (`norm_apply_mul_mulInvariantExp_sub_le`).
+bounds the variation of a function along it (`norm_apply_mul_mulInvariantExp_sub_le`). The
+derivative along a central element of the Lie algebra is the action of an element of the centre of
+the enveloping algebra (`exists_forall_derivedAction_centralAction_eq`).
 
 On a slice, the monomials in a family of real tangent vectors act as the iterated derivatives along
 the corresponding left-invariant vector fields (`slice_representation_pbwMonomial`). An element of
@@ -112,6 +115,24 @@ theorem representation_eq_onSlices :
   simp only [LieHom.comp_apply, AlgHom.toLieHom_apply, AlgHom.comp_apply,
     representation_ι_apply, UniversalEnvelopingAlgebra.lift_ι_apply, lie_eq_derivedAction,
     derivedAction, Derivation.toLinearMapLieHom_apply]
+
+variable (D) in
+/-- For a central element `X` of the Lie algebra there is an element `u` of the centre of the
+enveloping algebra such that the derivative of `w f` along `X` is `(u * w) f`, for all `w` in the
+centre of the enveloping algebra and all smooth functions `f`. -/
+theorem exists_forall_derivedAction_centralAction_eq {X : GroupLieAlgebra I G}
+    (hX : X ∈ LieAlgebra.center ℝ (GroupLieAlgebra I G)) :
+    ∃ u : Subalgebra.center ℂ (_root_.UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)),
+      ∀ w (f : adelicSmoothFunctions I G D),
+        derivedAction I G D (1 ⊗ₜ[ℝ] X) (centralAction ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ w f) =
+          centralAction ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ (u * w) f := by
+  -- The element `u` is the image of `X`.
+  have hu : UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] X : ℂ ⊗[ℝ] GroupLieAlgebra I G) ∈
+      Subalgebra.center ℂ
+        (_root_.UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) := by
+    rw [← UniversalEnvelopingAlgebra.baseChangeRingHom_ι]
+    exact UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center (ι_mem_center_of_mem_center hX)
+  exact ⟨⟨_, hu⟩, fun w f ↦ by simp [mul_apply_eq_comp, lie_eq_derivedAction]⟩
 
 /-- Every operator in the enveloping algebra preserves the original finite level. -/
 theorem representation_mem_level {J : Subgroup D}

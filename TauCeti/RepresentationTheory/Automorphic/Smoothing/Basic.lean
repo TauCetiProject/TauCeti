@@ -296,9 +296,9 @@ theorem exists_forall_norm_smoothing_le_integral (N : ℝ) :
       (φ : K.moderateGrowthSubmodule ℂ ℂ (μ.prod m)) (A : ℝ), (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) →
         ∀ x, ‖(smoothing hK Φ φ).val x‖ ≤
           C * (∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m) * A * K x ^ N := by
-  obtain ⟨C, k, hC, h⟩ := K.exists_forall_norm_integral_mul_le (𝕜 := ℂ) (ν := μ.prod m) N
+  obtain ⟨C, k, hC, h⟩ := K.exists_forall_norm_integral_smul_le (𝕜 := ℂ) (F := ℂ) (ν := μ.prod m) N
   exact ⟨C, k, hC, fun Φ φ A hA x ↦ by
-    simpa only [smoothing_apply, id] using
+    simpa only [smoothing_apply, id, smul_eq_mul] using
       h id (integrable_pow_mul_norm hK Φ k (m := m)) φ.val A hA x⟩
 
 /-- **Growth of `R(Φ) φ`, with uniform constants.** For every real exponent `N` there is a constant

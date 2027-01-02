@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite.Uniform
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.UniversalEnveloping.BaseChange
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Lie.Subgroup.Image
 import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
@@ -36,8 +35,6 @@ eigenfunctions, as the function `log |x|` on `ℝˣ` shows.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.exists_forall_derivedAction_centralAction_eq`: differentiation
-  along a central `X` is the action of an element of `Z`.
 * `TauCeti.adelicSmoothFunctions.exists_center_forall_rightTranslate_lieExp_eq`: translation by
   `exp X`.
 * `TauCeti.adelicSmoothFunctions.exists_center_forall_rightTranslate_eq`: translation by an element
@@ -76,22 +73,6 @@ local notation "L" => (ℂ ⊗[ℝ] GroupLieAlgebra I G)
 local notation "Z" => Subalgebra.center ℂ (_root_.UniversalEnvelopingAlgebra ℂ L)
 
 variable [ContinuousConstSMul (ConjAct D) D] [T2Space G]
-
-variable (D) in
-omit [ContinuousConstSMul (ConjAct D) D] [T2Space G] in
-/-- For a central element `X` of the Lie algebra there is an element `u` of the centre of the
-enveloping algebra such that the derivative of `w f` along `X` is `(u * w) f`, for all `w` in the
-centre of the enveloping algebra and all smooth functions `f`. -/
-theorem exists_forall_derivedAction_centralAction_eq {X : GroupLieAlgebra I G}
-    (hX : X ∈ LieAlgebra.center ℝ (GroupLieAlgebra I G)) :
-    ∃ u : Z, ∀ (w : Z) (f : adelicSmoothFunctions I G D),
-      derivedAction I G D (1 ⊗ₜ[ℝ] X) (centralAction ℂ L _ w f) =
-        centralAction ℂ L _ (u * w) f := by
-  -- The element `u` is the image of `X`.
-  have hu : UniversalEnvelopingAlgebra.ι ℂ ((1 : ℂ) ⊗ₜ[ℝ] X : L) ∈ Z := by
-    rw [← UniversalEnvelopingAlgebra.baseChangeRingHom_ι]
-    exact UniversalEnvelopingAlgebra.baseChangeRingHom_mem_center (ι_mem_center_of_mem_center hX)
-  exact ⟨⟨_, hu⟩, fun w f ↦ by simp [mul_apply_eq_comp, lie_eq_derivedAction]⟩
 
 /-- **Translation by a central one-parameter subgroup.** Let `𝔞` be an ideal of finite codimension
 in the centre of the enveloping algebra and `X` a central element of the Lie algebra. Then there is
