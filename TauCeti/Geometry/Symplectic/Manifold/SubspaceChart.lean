@@ -23,12 +23,12 @@ of a finite-dimensional space is closed. If it is nondegenerate at a point, then
 near that point.
 
 This applies to submanifolds `S` of `X` that are straightened by a local diffeomorphism `φ` of `X`,
-`S = φ⁻¹(ℋ)` for a finite-dimensional subspace `ℋ`, such as the finite-dimensional models of the
-solutions of an elliptic equation. If `φ` is tangent to the identity at `0` and `Ω` is nondegenerate
-on `ℋ`, then `S` is symplectic near `0`, with a chart by an open subset of `ℋ`. If the derivative of
-a function `m` on `X` is `Ω(T a, ·)` for a vector field `T` that is tangent to `S`, then `T`
-restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not be nondegenerate on
-`X` in any sense.
+`S = φ⁻¹(ℋ)` near `0` for a finite-dimensional subspace `ℋ`, such as the finite-dimensional models
+of the solutions of an elliptic equation. If `φ` is tangent to the identity at `0` and `Ω` is
+nondegenerate on `ℋ`, then `S` is symplectic near `0`, with a chart by an open subset of `ℋ`. If the
+derivative of a function `m` on `X` is `Ω(T a, ·)` for a vector field `T` that is tangent to `S`,
+then `T` restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not be
+nondegenerate on `X` in any sense.
 
 ## Main definitions
 
@@ -41,6 +41,8 @@ restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not 
 * `TauCeti.SmoothTwoForm.exists_opens_isSymplectic_mpullback_const`: the pullback of a constant form
   is symplectic near a point where it is nondegenerate.
 * `TauCeti.SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph`: existence of charts.
+* `TauCeti.SymplecticSubspaceChart.exists_range_subset_of_openPartialHomeomorph`: existence of
+  charts with range in a given neighbourhood of `0`.
 * `TauCeti.SymplecticSubspaceChart.apply_hamiltonianVelocity`: Hamilton's equation in `X`.
 * `TauCeti.SymplecticSubspaceChart.hamiltonianVelocity_comp`: Hamiltonian vector fields on a chart.
 
@@ -135,57 +137,78 @@ section Slice
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (ℋ : Submodule ℝ X)
   (φ : OpenPartialHomeomorph X X)
 
-/-- **Existence of symplectic charts.** Let `φ` be a smooth local homeomorphism of `X`, tangent to
-the identity at `0`, and let the continuous alternating form `Ω` be nondegenerate on the
-finite-dimensional subspace `ℋ`. Then `φ⁻¹(ℋ)` has a symplectic chart at `0` by `ℋ`. -/
-theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X →L[ℝ] X →L[ℝ] ℝ}
+/-- **Existence of small symplectic charts.** Let `φ` be a smooth local homeomorphism of `X`,
+tangent to the identity at `0`, and let the continuous alternating form `Ω` be nondegenerate on the
+finite-dimensional subspace `ℋ`. If a subset `S` of `X` is `φ⁻¹(ℋ)` in the domain of `φ`, then `S`
+has a symplectic chart at `0` by `ℋ` with range in any given neighbourhood of `0`. -/
+theorem exists_range_subset_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {S : Set X}
+    (hS : ∀ a ∈ φ.source, a ∈ S ↔ φ a ∈ ℋ) {Ω : X →L[ℝ] X →L[ℝ] ℝ}
     (hΩ : ∀ a, Ω a a = 0) (hnd : ∀ v : ℋ, (∀ w : ℋ, Ω v w = 0) → v = 0) (h0 : 0 ∈ φ.source)
     (hφ0 : φ 0 = 0) (hφ' : HasFDerivAt φ (.id ℝ X) 0) (hφ : ContDiffOn ℝ ∞ φ φ.source)
-    (hφs : ContDiffOn ℝ ∞ φ.symm φ.target) :
-    Nonempty (SymplecticSubspaceChart Ω ℋ (φ ⁻¹' ℋ)) := by
+    (hφs : ContDiffOn ℝ ∞ φ.symm φ.target) {V : Set X} (hV : V ∈ 𝓝 0) :
+    ∃ D : SymplecticSubspaceChart Ω ℋ S, range D.toFun ⊆ V := by
   have hψ0 : φ.symm 0 = 0 := by simpa [hφ0] using φ.left_inv h0
-  have hW : IsOpen (ℋ.subtypeL ⁻¹' φ.target) := φ.open_target.preimage ℋ.subtypeL.continuous
-  have hψ : ContDiffOn ℝ ∞ (φ.symm ∘ ℋ.subtypeL) (ℋ.subtypeL ⁻¹' φ.target) :=
-    hφs.comp ℋ.subtypeL.contDiff.contDiffOn fun _ h ↦ h
+  -- The part of `ℋ` in the target of `φ` whose preimage is in `V`.
+  have hW : IsOpen (ℋ.subtypeL ⁻¹' (φ.target ∩ φ.symm ⁻¹' interior V)) :=
+    (φ.symm.isOpen_inter_preimage isOpen_interior).preimage ℋ.subtypeL.continuous
+  have hψ : ContDiffOn ℝ ∞ (φ.symm ∘ ℋ.subtypeL)
+      (ℋ.subtypeL ⁻¹' (φ.target ∩ φ.symm ⁻¹' interior V)) :=
+    hφs.comp ℋ.subtypeL.contDiff.contDiffOn fun _ h ↦ h.1
   have h0' : ((0 : ℋ) : X) ∈ φ.target := by simpa [hφ0] using φ.map_source h0
+  have h0V : ((0 : ℋ) : X) ∈ φ.symm ⁻¹' interior V := by
+    simpa [hψ0] using mem_interior_iff_mem_nhds.2 hV
   have hψ' : HasFDerivAt (φ.symm ∘ ℋ.subtypeL) ℋ.subtypeL 0 :=
     (φ.hasFDerivAt_symm h0' (f' := .refl ℝ X) (by simpa [hψ0] using hφ')).comp _
       ℋ.subtypeL.hasFDerivAt
   obtain ⟨U, hU0, hUW, hj, hsymp⟩ := SmoothTwoForm.exists_opens_isSymplectic_mpullback_const hΩ hW
-    hψ (y₀ := 0) h0' fun v hv ↦ hnd v fun w ↦ by
+    hψ (y₀ := 0) ⟨h0', h0V⟩ fun v hv ↦ hnd v fun w ↦ by
       have h := hv w
       rwa [hψ'.fderiv] at h
   have hmf (y : U) (v : TangentSpace 𝓘(ℝ, ℋ) y) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X)
       ((φ.symm ∘ ℋ.subtypeL) ∘ (Subtype.val : U → ℋ)) y v =
         fderiv ℝ (φ.symm ∘ ℋ.subtypeL) y v :=
     Manifold.mfderiv_comp_subtype_val_apply_eq_fderiv _ y v
-  have hUt (y : ℋ) (hy : y ∈ (U : Set ℋ)) : (y : X) ∈ φ.target := hUW hy
-  obtain ⟨N, hN, hrange⟩ :=
-    φ.exists_isOpen_range_symm_comp_val_comp_val_eq (S := ℋ) U.isOpen hUt
-  have hN0 : N ∈ 𝓝 (0 : X) := by
-    refine hN.mem_nhds ?_
-    have h : (φ.symm ∘ ℋ.subtypeL) ((⟨0, hU0⟩ : U) : ℋ) ∈ N ∩ φ ⁻¹' ℋ := hrange ▸ ⟨⟨0, hU0⟩, rfl⟩
-    simpa [hψ0] using h.1
-  exact ⟨{
+  have hUt (y : ℋ) (hy : y ∈ (U : Set ℋ)) : (y : X) ∈ φ.target := (hUW hy).1
+  refine ⟨{
     source := U
     zero_mem_source := hU0
     toFun := (φ.symm ∘ ℋ.subtypeL) ∘ Subtype.val
     form := SmoothForm.mpullback _ hj (SmoothTwoForm.const Ω)
     contMDiff_toFun := hj
     isEmbedding_toFun := φ.isEmbedding_symm_comp_val_comp_val (S := ℋ) hUt
-    exists_range_eq := ⟨N, hN0, hrange⟩
+    exists_range_eq := by
+      obtain ⟨N, hN, h⟩ := φ.exists_range_symm_comp_val_comp_val_eq (S := ℋ) hS U.isOpen hUt hU0
+      exact ⟨N, by simpa [hψ0] using hN, h⟩
     map_zero' := by simp [hψ0]
     mfderiv_zero_apply := fun v ↦ (hmf _ v).trans (by
       rw [hψ'.fderiv, Submodule.subtypeL_apply])
     isSymplectic_form := hsymp
     eval₂_form := fun y v w ↦ by rw [SmoothTwoForm.eval₂_mpullback_const hΩ, hmf, hmf]
-    exists_mfderiv_eq := fun y c v hc hc0 hcS ↦ by
-      have hy : ((y : ℋ) : X) ∈ φ.target := hUW y.property
-      obtain ⟨w, hw⟩ := φ.exists_fderiv_symm_comp_subtypeL_apply_eq ℋ
-        ℋ.isClosed_of_finiteDimensional hy
-        ((hφ.contDiffAt (φ.open_source.mem_nhds (φ.map_target hy))).differentiableAt (by simp))
-        ((hφs.contDiffAt (φ.open_target.mem_nhds hy)).differentiableAt (by simp)) hc hc0 hcS
-      exact ⟨w, (hmf y w).trans hw⟩ }⟩
+    exists_mfderiv_eq := fun y c v hc hc0 hcS ↦ ?_ }, ?_⟩
+  · have hy : ((y : ℋ) : X) ∈ φ.target := hUt y y.property
+    obtain ⟨w, hw⟩ := φ.exists_fderiv_symm_comp_subtypeL_apply_eq ℋ
+      ℋ.isClosed_of_finiteDimensional hy
+      ((hφ.contDiffAt (φ.open_source.mem_nhds (φ.map_target hy))).differentiableAt (by simp))
+      ((hφs.contDiffAt (φ.open_target.mem_nhds hy)).differentiableAt (by simp)) hc hc0 <| by
+        have hsrc : c 0 ∈ φ.source := hc0 ▸ φ.map_target hy
+        filter_upwards [hc.continuousAt.eventually_mem (φ.open_source.mem_nhds hsrc)] with t ht
+        exact (hS _ ht).1 (hcS t)
+    exact ⟨w, (hmf y w).trans hw⟩
+  · exact range_subset_iff.2 fun y ↦ interior_subset (hUW y.property).2
+
+/-- **Existence of symplectic charts.** Let `φ` be a smooth local homeomorphism of `X`, tangent to
+the identity at `0`, and let the continuous alternating form `Ω` be nondegenerate on the
+finite-dimensional subspace `ℋ`. If a subset `S` of `X` is `φ⁻¹(ℋ)` in the domain of `φ`, then `S`
+has a symplectic chart at `0` by `ℋ`. -/
+theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {S : Set X}
+    (hS : ∀ a ∈ φ.source, a ∈ S ↔ φ a ∈ ℋ) {Ω : X →L[ℝ] X →L[ℝ] ℝ}
+    (hΩ : ∀ a, Ω a a = 0) (hnd : ∀ v : ℋ, (∀ w : ℋ, Ω v w = 0) → v = 0) (h0 : 0 ∈ φ.source)
+    (hφ0 : φ 0 = 0) (hφ' : HasFDerivAt φ (.id ℝ X) 0) (hφ : ContDiffOn ℝ ∞ φ φ.source)
+    (hφs : ContDiffOn ℝ ∞ φ.symm φ.target) :
+    Nonempty (SymplecticSubspaceChart Ω ℋ S) :=
+  have ⟨D, _⟩ := exists_range_subset_of_openPartialHomeomorph ℋ φ hS hΩ hnd h0 hφ0 hφ' hφ hφs
+    univ_mem
+  ⟨D⟩
 
 end Slice
 
@@ -218,6 +241,11 @@ theorem ext {D D' : SymplecticSubspaceChart Ω ℋ S} (hsource : D.source = D'.s
 theorem apply_mem (y : D.source) : D y ∈ S := by
   obtain ⟨N, -, hN⟩ := D.exists_range_eq
   exact (hN.le ⟨y, rfl⟩).2
+
+/-- The chart covers a neighbourhood of `0` in the subset. -/
+theorem range_mem_nhdsWithin : range D ∈ 𝓝[S] 0 := by
+  obtain ⟨N, hN, hrange⟩ := D.exists_range_eq
+  exact mem_nhdsWithin_iff_exists_mem_nhds_inter.2 ⟨N, hN, hrange.ge⟩
 
 /-- The chart sends `0` to `0`. -/
 @[simp]

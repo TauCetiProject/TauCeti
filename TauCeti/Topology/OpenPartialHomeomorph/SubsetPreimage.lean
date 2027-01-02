@@ -20,6 +20,8 @@ the restriction of `φ⁻¹` to the part of `S` in the target of `φ` parametriz
   of `S` in the target of `φ` is a topological embedding.
 * `OpenPartialHomeomorph.exists_isOpen_range_symm_comp_val_comp_val_eq`: on a relatively open subset
   of `S`, its range is `φ⁻¹(S)` intersected with an open set.
+* `OpenPartialHomeomorph.exists_range_symm_comp_val_comp_val_eq`: if a set `T` is `φ⁻¹(S)` in the
+  source of `φ`, this range is `T` near the image of any point of the subset.
 -/
 
 public section
@@ -48,5 +50,22 @@ theorem exists_isOpen_range_symm_comp_val_comp_val_eq {U : Set S} (hUo : IsOpen 
   have hSO : S ∩ O ⊆ φ.target := fun y hy ↦ hU ⟨y, hy.1⟩ hy.2
   rw [range_comp, range_comp, Subtype.range_val, Subtype.image_preimage_coe,
     φ.symm_image_eq_source_inter_preimage hSO, preimage_inter, inter_comm (φ ⁻¹' S), inter_assoc]
+
+/-- Let `T` be a set which is `φ⁻¹(S)` in the source of `φ`. On a relatively open subset `U` of `S`
+in the target of `φ`, the range of the restriction of `φ⁻¹` is `T` near `φ⁻¹(y)`, for any `y ∈ U`:
+it is the intersection of `T` with a neighbourhood of `φ⁻¹(y)`. -/
+theorem exists_range_symm_comp_val_comp_val_eq {T : Set X} (hT : ∀ a ∈ φ.source, a ∈ T ↔ φ a ∈ S)
+    {U : Set S} (hUo : IsOpen U) (hU : ∀ y ∈ U, (y : Y) ∈ φ.target) {y : S} (hy : y ∈ U) :
+    ∃ N ∈ 𝓝 (φ.symm y), range (φ.symm ∘ Subtype.val ∘ (Subtype.val : U → S)) = N ∩ T := by
+  obtain ⟨N, hN, hrange⟩ := φ.exists_isOpen_range_symm_comp_val_comp_val_eq hUo hU
+  have hyN : φ.symm y ∈ range (φ.symm ∘ Subtype.val ∘ (Subtype.val : U → S)) := ⟨⟨y, hy⟩, rfl⟩
+  refine ⟨N ∩ φ.source, Filter.inter_mem (hN.mem_nhds (hrange.le hyN).1)
+    (φ.open_source.mem_nhds (φ.map_target (hU y hy))), ?_⟩
+  ext a
+  refine ⟨?_, fun ⟨⟨haN, ha⟩, haT⟩ ↦ hrange ▸ ⟨haN, (hT a ha).1 haT⟩⟩
+  rintro ⟨z, rfl⟩
+  have hz := φ.map_target (hU z z.property)
+  have h := hrange.le ⟨z, rfl⟩
+  exact ⟨⟨h.1, hz⟩, (hT _ hz).2 h.2⟩
 
 end OpenPartialHomeomorph
