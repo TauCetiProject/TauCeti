@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Sym2
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Tree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.Acyclic.Sum
+import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # Otter's formula for unlabelled free trees
@@ -141,6 +142,11 @@ private noncomputable def cutQuot (n : ℕ) :
   Quot.lift (fun p ↦ ⟨cutPair p, size_cutPair p⟩) fun _ _ h ↦
     Subtype.ext (cutPair_eq_cutPair_iff.2 (arcRootedTreeRel_iff.1 h))
 
+-- Unfolds `cutQuot` and evaluates `Quot.lift` on a representative.
+private theorem cutQuot_mk {n : ℕ} (p : AR n) :
+    cutQuot n (Quot.mk _ p) = ⟨cutPair p, size_cutPair p⟩ :=
+  rfl
+
 private theorem cutQuot_injective (n : ℕ) : Function.Injective (cutQuot n) := by
   rintro ⟨p⟩ ⟨q⟩ h
   exact Quot.sound (arcRootedTreeRel_iff.2 (cutPair_eq_cutPair_iff.1 (congrArg Subtype.val h)))
@@ -166,6 +172,11 @@ private noncomputable def arcEquivFiber (n : ℕ) :
       {t : (rootedTrees.prod rootedTrees).Carrier // (rootedTrees.prod rootedTrees).size t = n} :=
   Equiv.ofBijective (cutQuot n) ⟨cutQuot_injective n, cutQuot_surjective n⟩
 
+-- Unfolds `arcEquivFiber` and `Equiv.ofBijective`, whose function is `cutQuot n`.
+private theorem arcEquivFiber_mk {n : ℕ} (p : AR n) :
+    arcEquivFiber n (Quot.mk _ p) = ⟨cutPair p, size_cutPair p⟩ :=
+  cutQuot_mk p
+
 /-- Cutting the distinguished oriented edge identifies **arc-rooted trees with ordered pairs of
 rooted trees**: a tree with an oriented edge from `u` to `v` corresponds to the side of `u`, rooted
 at `u`, and the side of `v`, rooted at `v`. -/
@@ -173,12 +184,18 @@ noncomputable def arcRootedTreesEquivProd :
     arcRootedTrees.Carrier ≃ (rootedTrees.prod rootedTrees).Carrier :=
   (Equiv.sigmaCongrRight arcEquivFiber).trans (Equiv.sigmaFiberEquiv _)
 
+-- Unfolds `Equiv.trans`, `Equiv.sigmaCongrRight` and `Equiv.sigmaFiberEquiv`; the carrier of
+-- `arcRootedTrees` is the sigma type over the sizes only up to unfolding, so `rw` cannot do this.
+private theorem arcRootedTreesEquivProd_apply (t : arcRootedTrees.Carrier) :
+    arcRootedTreesEquivProd t = (arcEquivFiber t.1 t.2).val :=
+  rfl
+
 /-- The size of an arc-rooted tree is the sum of the sizes of the two rooted trees left by cutting
 its distinguished edge. -/
 @[simp]
 theorem size_arcRootedTreesEquivProd (t : arcRootedTrees.Carrier) :
     (rootedTrees.prod rootedTrees).size (arcRootedTreesEquivProd t) = arcRootedTrees.size t :=
-  (arcEquivFiber t.1 t.2).property
+  (congrArg _ (arcRootedTreesEquivProd_apply t)).trans (arcEquivFiber t.1 t.2).property
 
 /-- The arc-rooted tree given by a tree on `Fin n` with an oriented edge corresponds to the two
 rooted trees joined by that edge. -/
@@ -189,7 +206,8 @@ theorem arcRootedTreesEquivProd_mk {n : ℕ}
     (φ : (A ⊕g B) ⊔ edge (Sum.inl a) (Sum.inr b) ≃g p.val.1) (ha : φ (Sum.inl a) = p.val.2.1)
     (hb : φ (Sum.inr b) = p.val.2.2) :
     arcRootedTreesEquivProd ⟨n, Quot.mk _ p⟩ = (rootedTrees.mk A a hA, rootedTrees.mk B b hB) :=
-  cutPair_eq p hA hB φ ha hb
+  ((arcRootedTreesEquivProd_apply _).trans (congrArg Subtype.val (arcEquivFiber_mk p))).trans
+    (cutPair_eq p hA hB φ ha hb)
 
 /-! ### Cutting the distinguished edge -/
 
@@ -202,6 +220,10 @@ private noncomputable def cutSym2 {n : ℕ} (p : AR n) :
     {z : rootedTrees.sym2.Carrier // rootedTrees.sym2.size z = n} :=
   ⟨s((cutPair p).1, (cutPair p).2), size_cutPair p⟩
 
+private theorem coe_cutSym2 {n : ℕ} (p : AR n) :
+    (cutSym2 p).val = s((cutPair p).1, (cutPair p).2) := by
+  rw [cutSym2]
+
 private theorem forgetArc_surjective (n : ℕ) : Function.Surjective (forgetArc (n := n)) := by
   rintro ⟨⟨⟨G, e⟩, hG, he⟩⟩
   induction e using Sym2.ind with
@@ -213,15 +235,20 @@ private theorem cutSym2_surjective (n : ℕ) : Function.Surjective (cutSym2 (n :
   | mk t₁ t₂ =>
     obtain ⟨x, hx⟩ := (arcEquivFiber n).surjective ⟨(t₁, t₂), hz⟩
     obtain ⟨p, rfl⟩ := Quot.exists_rep x
-    exact ⟨p, Subtype.ext (congrArg (fun t : {t : (rootedTrees.prod rootedTrees).Carrier //
-      (rootedTrees.prod rootedTrees).size t = n} ↦ s(t.val.1, t.val.2)) hx)⟩
+    rw [arcEquivFiber_mk] at hx
+    have h : cutPair p = (t₁, t₂) := congrArg Subtype.val hx
+    exact ⟨p, Subtype.ext (by rw [coe_cutSym2, h])⟩
 
 private theorem forgetArc_eq_forgetArc_iff {n : ℕ} {p q : AR n} :
     forgetArc p = forgetArc q ↔
       s((cutPair p).1, (cutPair p).2) = s((cutPair q).1, (cutPair q).2) := by
   rw [forgetArc, forgetArc, (equivalence_edgeRootedTreeRel n).quot_mk_eq_iff,
-    edgeRootedTreeRel_iff, Sym2.mk_eq_mk_iff,
-    ← cutPair_revArc, cutPair_eq_cutPair_iff, cutPair_eq_cutPair_iff, ← exists_or]
+    edgeRootedTreeRel_iff, Sym2.eq_iff, ← Prod.ext_iff]
+  -- The unordered pairs agree when the pieces agree for the arc of `q` or for its reverse.
+  have hrev : (cutPair p).1 = (cutPair q).2 ∧ (cutPair p).2 = (cutPair q).1 ↔
+      cutPair p = cutPair (revArc q) := by
+    rw [cutPair_revArc, Prod.ext_iff, Prod.fst_swap, Prod.snd_swap]
+  rw [hrev, cutPair_eq_cutPair_iff, cutPair_eq_cutPair_iff, ← exists_or]
   simp [Prod.ext_iff]
 
 -- Cutting the distinguished edge, on the isomorphism classes of size `n`.
@@ -230,17 +257,33 @@ private noncomputable def edgeEquivFiber (n : ℕ) :
       {z : rootedTrees.sym2.Carrier // rootedTrees.sym2.size z = n} :=
   (Setoid.quotientKerEquivOfSurjective _ (forgetArc_surjective n)).symm.trans <|
     (Quotient.congrRight fun _ _ ↦ by
-      rw [Setoid.ker_def, Setoid.ker_def, forgetArc_eq_forgetArc_iff, Subtype.ext_iff]
+      rw [Setoid.ker_def, Setoid.ker_def, forgetArc_eq_forgetArc_iff, Subtype.ext_iff,
+        coe_cutSym2, coe_cutSym2]
+      -- The sides differ only in writing `Sym2 rootedTrees.Carrier` as `rootedTrees.sym2.Carrier`.
       exact Iff.rfl).trans <|
       Setoid.quotientKerEquivOfSurjective _ (cutSym2_surjective n)
+
+-- Mathlib has no evaluation lemma for `Setoid.quotientKerEquivOfSurjective`: it is defined through
+-- `Setoid.quotientKerEquivOfRightInverse`, whose function is `Setoid.kerLift`.
+private theorem quotientKerEquivOfSurjective_mk {α β : Type*} (f : α → β)
+    (hf : Function.Surjective f) (a : α) :
+    Setoid.quotientKerEquivOfSurjective f hf (Quotient.mk (Setoid.ker f) a) = f a :=
+  Setoid.kerLift_mk f a
+
+-- Mathlib has no evaluation lemma for `Quotient.congrRight`: it is defined as `Quot.congrRight`,
+-- which is `Quot.congr` along the identity, evaluated by `Quot.congr_mk`.
+private theorem quotient_congrRight_mk {α : Type*} {r r' : Setoid α}
+    (eq : ∀ a₁ a₂, r a₁ a₂ ↔ r' a₁ a₂) (a : α) :
+    Quotient.congrRight eq (Quotient.mk r a) = Quotient.mk r' a :=
+  Quot.congr_mk (Equiv.refl α) eq a
 
 private theorem edgeEquivFiber_forgetArc {n : ℕ} (p : AR n) :
     edgeEquivFiber n (forgetArc p) = cutSym2 p := by
   have h : (Setoid.quotientKerEquivOfSurjective _ (forgetArc_surjective n)).symm (forgetArc p) =
       Quotient.mk _ p :=
-    (Equiv.symm_apply_eq _).2 rfl
-  rw [edgeEquivFiber, Equiv.trans_apply, h]
-  rfl
+    (Equiv.symm_apply_eq _).2 (quotientKerEquivOfSurjective_mk _ _ p).symm
+  rw [edgeEquivFiber, Equiv.trans_apply, Equiv.trans_apply, h, quotient_congrRight_mk,
+    quotientKerEquivOfSurjective_mk]
 
 /-- Cutting the distinguished edge identifies **edge-rooted trees with unordered pairs of rooted
 trees**: a tree with a distinguished edge between `u` and `v` corresponds to the side of `u`,
@@ -248,12 +291,18 @@ rooted at `u`, and the side of `v`, rooted at `v`. -/
 noncomputable def edgeRootedTreesEquivSym2 : edgeRootedTrees.Carrier ≃ rootedTrees.sym2.Carrier :=
   (Equiv.sigmaCongrRight edgeEquivFiber).trans (Equiv.sigmaFiberEquiv _)
 
+-- Unfolds `Equiv.trans`, `Equiv.sigmaCongrRight` and `Equiv.sigmaFiberEquiv`, as for
+-- `arcRootedTreesEquivProd_apply`.
+private theorem edgeRootedTreesEquivSym2_apply (t : edgeRootedTrees.Carrier) :
+    edgeRootedTreesEquivSym2 t = (edgeEquivFiber t.1 t.2).val :=
+  rfl
+
 /-- The size of an edge-rooted tree is the sum of the sizes of the two rooted trees left by cutting
 its distinguished edge. -/
 @[simp]
 theorem size_edgeRootedTreesEquivSym2 (t : edgeRootedTrees.Carrier) :
     rootedTrees.sym2.size (edgeRootedTreesEquivSym2 t) = edgeRootedTrees.size t :=
-  (edgeEquivFiber t.1 t.2).property
+  (congrArg _ (edgeRootedTreesEquivSym2_apply t)).trans (edgeEquivFiber t.1 t.2).property
 
 /-- The edge-rooted tree given by a tree on `Fin n` with a distinguished edge corresponds to the two
 rooted trees joined by that edge. -/
@@ -268,10 +317,9 @@ theorem edgeRootedTreesEquivSym2_mk {n : ℕ}
   let q : AR n := ⟨(p.val.1, (φ (Sum.inl a), φ (Sum.inr b))), p.property.1,
     (mem_edgeSet _).1 (h ▸ p.property.2)⟩
   have hpq : forgetArc q = Quot.mk _ p := congrArg (Quot.mk _) (Subtype.ext (Prod.ext rfl h))
-  have hq : edgeRootedTreesEquivSym2 ⟨n, forgetArc q⟩ = (cutSym2 q).val :=
-    congrArg Subtype.val (edgeEquivFiber_forgetArc q)
-  rw [← hpq, hq]
-  exact congrArg (fun t ↦ s(t.1, t.2)) (cutPair_eq q hA hB φ rfl rfl)
+  rw [← hpq]
+  refine (edgeRootedTreesEquivSym2_apply ⟨n, forgetArc q⟩).trans ?_
+  rw [edgeEquivFiber_forgetArc, coe_cutSym2, cutPair_eq q hA hB φ rfl rfl]
 
 /-! ### Generating functions -/
 
