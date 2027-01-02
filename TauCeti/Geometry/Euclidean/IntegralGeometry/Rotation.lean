@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Euclidean.Volume.OrthogonalGroup
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Probability.Distributions.Uniform.Sphere.UnitaryGroup
 
 /-!
 # The rotation probability and the uniform law on the sphere
@@ -20,10 +21,9 @@ of the compact group `O(d)`: a probability, invariant under left and right trans
 inversion, and the only left-invariant probability on `O(d)`.
 
 For a unit vector `e`, the law of `ϑ e` for a random rotation `ϑ` is the uniform law on the unit
-sphere, `TauCeti.uniformSphere d`, the normalized surface measure carried to `ℝ^d`. For the last
-basis vector this is the fibration `O(d) → S^{d-1}` of
-`TauCeti.map_orthogonalGroupLastColumn_orthogonalGroupMeasure`; right invariance moves the last
-basis vector to any unit vector.
+sphere, `TauCeti.uniformSphere d`, the normalized surface measure carried to `ℝ^d`. This is the
+real case of `TauCeti.Probability.map_smul_haarProb_unitaryGroup`, since
+`TauCeti.rotationMeasure d` is the normalized Haar measure of `O(d)`.
 
 ## Main definitions
 
@@ -132,17 +132,14 @@ theorem rotationMeasure_spec (d : ℕ) :
 theorem map_orthogonalGroupLastColumn_rotationMeasure (n : ℕ) :
     (rotationMeasure (n + 1)).map (orthogonalGroupLastColumn n) =
       Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin (n + 1))) := by
-  set S := (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).toSphere
-  have hS0 : S univ ≠ 0 := Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)
-  have hStop : S univ ≠ ∞ := measure_ne_top _ _
-  have hscalar : (S univ * orthogonalGroupMeasure n univ)⁻¹ *
-      orthogonalGroupMeasure n univ = (S univ)⁻¹ := by
-    simp [ENNReal.mul_inv (Or.inl hS0) (Or.inl hStop), mul_assoc,
-      ENNReal.inv_mul_cancel (NeZero.ne (orthogonalGroupMeasure n univ)) (measure_ne_top _ _)]
-  rw [rotationMeasure_def,
-    Measure.map_smul _ (continuous_orthogonalGroupLastColumn n).measurable.aemeasurable,
-    map_orthogonalGroupLastColumn_orthogonalGroupMeasure, smul_smul,
-    orthogonalGroupMeasure_univ_succ, hscalar, Probability.uniformSphereMeasure_def]
+  let x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 :=
+    ⟨EuclideanSpace.single (Fin.last n) 1, mem_sphere_zero_iff_norm.2 (by simp)⟩
+  rw [rotationMeasure_eq_haarProb, ← Probability.map_smul_haarProb_unitaryGroup x]
+  congr 1
+  funext g
+  apply Subtype.ext
+  rw [coe_orthogonalGroupLastColumn, Matrix.UnitaryGroup.coe_smul_unitSphere,
+    Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
 
 /-- **The uniform law on the sphere from the rotation probability.** For a unit vector `e` of
 `ℝ^d`, the image of the rotation probability under the orbit map `ϑ ↦ ϑ e` is the uniform law on
@@ -151,30 +148,13 @@ theorem map_rotationMeasure_eq_uniformSphere {d : ℕ} {e : EuclideanSpace ℝ (
     (he : ‖e‖ = 1) :
     (rotationMeasure d).map (fun g ↦ Matrix.UnitaryGroup.toLinearIsometryEquiv g e) =
       uniformSphere d := by
-  rcases d with _ | n
-  · exact absurd he (by simp [Subsingleton.elim e 0])
-  set e₀ : EuclideanSpace ℝ (Fin (n + 1)) := EuclideanSpace.single (Fin.last n) 1
-  set rot := fun g : Matrix.orthogonalGroup (Fin (n + 1)) ℝ ↦
-    Matrix.UnitaryGroup.toLinearIsometryEquiv g
-  -- The last basis vector `eₙ`: the fibration `O(n + 1) → Sⁿ`.
-  have hlast : (rotationMeasure (n + 1)).map (fun g ↦ rot g e₀) = uniformSphere (n + 1) := by
-    have hf : (fun g ↦ rot g e₀) = Subtype.val ∘ orthogonalGroupLastColumn n :=
-      funext fun g ↦ (coe_orthogonalGroupLastColumn n g).symm
-    rw [hf, ← Measure.map_map measurable_subtypeVal
-      (continuous_orthogonalGroupLastColumn n).measurable,
-      map_orthogonalGroupLastColumn_rotationMeasure, uniformSphere_def]
-  -- A rotation `g₀` with `g₀ eₙ = e`, and right invariance.
-  obtain ⟨g₀, hg₀⟩ := orthogonalGroupLastColumn_surjective n ⟨e, mem_sphere_zero_iff_norm.2 he⟩
-  have hg₀e : rot g₀ e₀ = e :=
-    (coe_orthogonalGroupLastColumn n g₀).symm.trans (congrArg Subtype.val hg₀)
-  have hrot : Measurable (fun g ↦ rot g e₀) :=
-    (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_apply e₀).measurable
-  calc (rotationMeasure (n + 1)).map (fun g ↦ rot g e)
-      = ((rotationMeasure (n + 1)).map (· * g₀)).map (fun g ↦ rot g e₀) := by
-        rw [Measure.map_map hrot (measurable_mul_const g₀), ← hg₀e]
-        congr 1
-        funext g
-        simp only [Function.comp_apply, rot, Matrix.UnitaryGroup.toLinearIsometryEquiv_mul_apply]
-    _ = uniformSphere (n + 1) := by rw [map_mul_right_eq_self, hlast]
+  let x : sphere (0 : EuclideanSpace ℝ (Fin d)) 1 := ⟨e, mem_sphere_zero_iff_norm.2 he⟩
+  rw [rotationMeasure_eq_haarProb, uniformSphere_def,
+    ← Probability.map_smul_haarProb_unitaryGroup x,
+    Measure.map_map measurable_subtypeVal (measurable_smul_const x)]
+  congr 1
+  funext g
+  rw [Function.comp_apply, Matrix.UnitaryGroup.coe_smul_unitSphere,
+    Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
 
 end TauCeti

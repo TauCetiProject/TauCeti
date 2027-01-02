@@ -16,6 +16,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Analytic.ExponentialIntegral
 import TauCeti.Analysis.Matrix.Eigenvalues.Schur.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Instances.Matrix
@@ -56,6 +57,8 @@ value at `w = 1`.
   any enumeration of its eigenvalues.
 * `Matrix.unitaryOrbitalIntegral_congr_charpoly`: `I(A, B)` depends only on the characteristic
   polynomials of `A` and `B`.
+* `Matrix.IsHermitian.ofReal_integral_exp_mul_trace`: for Hermitian matrices and real `t`, the
+  integral of `exp (t tr (A U B U⋆))` is real.
 
 ## References
 
@@ -122,6 +125,24 @@ theorem unitaryOrbitalIntegral_smul_left_eq_integral (t : ℂ) (A B : Matrix ι 
       ∫ U : unitaryGroup ι ℂ, exp (t * (A * U.val * B * star U.val).trace)
         ∂haarProb (unitaryGroup ι ℂ) := by
   simp only [unitaryOrbitalIntegral_def, Matrix.smul_mul, trace_smul, smul_eq_mul]
+
+/-- For Hermitian `A` and `B` the trace of `A U B U⋆` is real, so for real `t` the integral of
+`exp (t tr (A U B U⋆))` is the integral of the real function `exp (t re tr (A U B U⋆))`. -/
+theorem IsHermitian.ofReal_integral_exp_mul_trace {A B : Matrix ι ι ℂ} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) (t : ℝ) :
+    ((∫ U : unitaryGroup ι ℂ, Real.exp (t * (A * U.val * B * star U.val).trace.re)
+        ∂haarProb (unitaryGroup ι ℂ) : ℝ) : ℂ) =
+      ∫ U : unitaryGroup ι ℂ, exp (t * (A * U.val * B * star U.val).trace)
+        ∂haarProb (unitaryGroup ι ℂ) := by
+  -- The trace is that of a product of two Hermitian matrices.
+  have htr (U : unitaryGroup ι ℂ) : ((A * U.val * B * star U.val).trace.re : ℂ) =
+      (A * U.val * B * star U.val).trace := by
+    have h := (isHermitian_mul_mul_conjTranspose U.val hB).star_trace_mul A
+    rw [hA.eq] at h
+    rw [← conj_eq_iff_re, starRingEnd_apply]
+    simpa only [star_eq_conjTranspose, Matrix.mul_assoc] using h
+  rw [← integral_complex_ofReal]
+  simp only [ofReal_exp, ofReal_mul, htr]
 
 /-- A scalar factor may be moved from one matrix to the other. -/
 theorem unitaryOrbitalIntegral_smul_left (c : ℂ) (A B : Matrix ι ι ℂ) :

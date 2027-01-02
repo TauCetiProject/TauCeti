@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
+public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.Normed.Group.BallSphere
-public import TauCeti.Geometry.Sphere.LinearIsometry
 
 /-!
 # The unitary group acts transitively on the unit sphere
@@ -39,6 +39,8 @@ to `-1`.
 * `Unitary.coe_symm_linearIsometryEquiv_smul_sphere`: on any sphere centred at zero, the unitary
   operator corresponding to a linear isometry equivalence `e` acts as `e`.
 * `Unitary.isPretransitive_unitSphere`: the action is transitive.
+* `TauCeti.isPretransitive_unitaryGroup_unitSphere`: the group of unitary matrices acts transitively
+  on the unit sphere of `EuclideanSpace 𝕜 ι`.
 * `TauCeti.isPretransitive_specialOrthogonalGroup_sphere`: over `ℝ` and away from dimension one,
   the special orthogonal group acts transitively on every sphere centred at zero.
 -/
@@ -79,6 +81,14 @@ instance isPretransitive_unitSphere :
 end Unitary
 
 namespace TauCeti
+
+/-- The group of unitary matrices acts transitively on the unit sphere of `EuclideanSpace 𝕜 ι`. -/
+instance isPretransitive_unitaryGroup_unitSphere {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    [DecidableEq ι] :
+    MulAction.IsPretransitive (Matrix.unitaryGroup ι 𝕜) (sphere (0 : EuclideanSpace 𝕜 ι) 1) :=
+  MulAction.isPretransitive_compHom (G := sphere (0 : EuclideanSpace 𝕜 ι) 1)
+    (f := Matrix.UnitaryGroup.toLinearIsometryEquiv.toMonoidHom)
+    Matrix.UnitaryGroup.toLinearIsometryEquiv.surjective
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
 

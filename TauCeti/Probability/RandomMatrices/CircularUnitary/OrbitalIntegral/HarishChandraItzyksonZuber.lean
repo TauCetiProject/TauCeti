@@ -13,7 +13,6 @@ import TauCeti.Analysis.Complex.ExpPolynomial.Growth
 import TauCeti.Analysis.Matrix.DeterminantBound.Alternant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
-import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -383,13 +382,6 @@ theorem IsHermitian.integral_exp_mul_trace_eq_div {A B : Matrix (Fin n) (Fin n) 
         ∂haarProb (unitaryGroup (Fin n) ℂ) =
       (∏ k ∈ Finset.range n, (k ! : ℝ)) * (of fun i j : Fin n ↦ Real.exp (t * (a i * b j))).det /
         (t ^ n.choose 2 * (vandermonde a).det * (vandermonde b).det) := by
-  -- The trace is real, being the trace of a product of two Hermitian matrices.
-  have htr (U : unitaryGroup (Fin n) ℂ) : ((A * U.val * B * star U.val).trace.re : ℂ) =
-      (A * U.val * B * star U.val).trace := by
-    have h := (isHermitian_mul_mul_conjTranspose U.val hB).star_trace_mul A
-    rw [hA.eq] at h
-    rw [← conj_eq_iff_re, starRingEnd_apply]
-    simpa only [star_eq_conjTranspose, Matrix.mul_assoc] using h
   have hvand (d : Fin n → ℝ) : ((vandermonde d).det : ℂ) = (vandermonde fun i ↦ (d i : ℂ)).det := by
     simpa only [ofRealHom_eq_coe] using ofRealHom.map_det_vandermonde d
   have hexp : ((of fun i j : Fin n ↦ Real.exp (t * (a i * b j))).det : ℂ) =
@@ -398,9 +390,9 @@ theorem IsHermitian.integral_exp_mul_trace_eq_div {A B : Matrix (Fin n) (Fin n) 
     ext i j
     simp
   apply ofReal_injective
-  rw [← integral_complex_ofReal]
+  rw [hA.ofReal_integral_exp_mul_trace hB]
   push_cast
-  simp only [htr, hvand, hexp]
+  simp only [hvand, hexp]
   exact Matrix.integral_exp_mul_trace_eq_div ha hb (ofReal_injective.comp ha')
     (ofReal_injective.comp hb') (ofReal_ne_zero.2 ht)
 
