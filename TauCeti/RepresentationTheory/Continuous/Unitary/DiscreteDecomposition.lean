@@ -17,6 +17,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.HilbertSum
 import TauCeti.Analysis.VonNeumannAlgebra.Integral
 import TauCeti.LinearAlgebra.Eigenspace.Commute
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
@@ -132,11 +133,9 @@ theorem isDiscretelyDecomposable_iff_exists_pairwise_isOrtho [CompleteSpace H]
   have (V : s) : CompleteSpace V.val.toSubmodule := (hs V V.property).1.completeSpace_coe
   rw [← iSup_subtype'']
   refine ⟨fun h ↦ ⟨fun V hV W hW hVW ↦ h.OrthogonalFamily.isOrtho (i := ⟨V, hV⟩) (j := ⟨W, hW⟩)
-    (Subtype.coe_ne_coe.1 hVW), ?_⟩, fun h ↦ .mkInternal _ (OrthogonalFamily.of_pairwise
+    (Subtype.coe_ne_coe.1 hVW), h.topologicalClosure_iSup_eq_top⟩,
+    fun h ↦ .mkInternal _ (OrthogonalFamily.of_pairwise
       fun V W hVW ↦ h.1 V.property W.property (Subtype.coe_ne_coe.2 hVW)) h.2.ge⟩
-  have hrange := h.OrthogonalFamily.range_linearIsometry
-  rw [LinearMap.range_eq_top.2 h.surjective_isometry] at hrange
-  simpa using hrange.symm
 
 /-- A representation unitarily equivalent to a discretely decomposable one is discretely
 decomposable: the isometry carries the summands of the first to summands of the second. -/

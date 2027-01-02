@@ -54,6 +54,8 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 * `directLimitHomologyDesc`, `directLimitHomologyDescApp`: the maps out of it induced by compatible
   maps out of the DG Morse homologies of the regions, naturally in the DG local system and at one DG
   local system.
+* `directLimitHomologyCocone`, `isColimitDirectLimitHomologyCocone`: the direct limit at one DG
+  local system, as a colimit cocone.
 * `directLimitHomologyMap`: the map induced by maps over `Y` between the regions of two sequences.
 * `directLimitHomologyIso`: the isomorphism between the direct limits for two choices of data.
 * `directSystemLimitIso`: over a ring whose only unit is `1`, the isomorphism with the direct limit
@@ -236,12 +238,38 @@ theorem directLimitHomology_obj_hom_ext {g g' : (directLimitHomology Γ h j q).o
       (toDirectLimitHomology Γ h j q n).app 𝓕 ≫ g') : g = g' :=
   colimit_obj_ext H
 
+variable (Γ h j q 𝓕) in
+/-- The cocone of the maps from the regions to the direct limit at a DG local system `𝓕`. It is
+exposed so that its apex is the direct limit in the types of the maps out of it. -/
+@[expose] def directLimitHomologyCocone :
+    Cocone (directHomologySequence Γ h j q ⋙ (evaluation _ _).obj 𝓕) where
+  pt := (directLimitHomology Γ h j q).obj 𝓕
+  ι.app n := (toDirectLimitHomology Γ h j q n).app 𝓕
+  -- The component at `𝓕` of `directHomologySequence_map_comp_toDirectLimitHomology`, as `f` is
+  -- `homOfLE f.le`.
+  ι.naturality _ _ f :=
+    (NatTrans.congr_app (directHomologySequence_map_comp_toDirectLimitHomology Γ h j q f.le)
+      𝓕).trans (Category.comp_id _).symm
+
+@[simp]
+theorem directLimitHomologyCocone_ι_app (n : ℕ) :
+    (directLimitHomologyCocone Γ h j q 𝓕).ι.app n = (toDirectLimitHomology Γ h j q n).app 𝓕 :=
+  (rfl)
+
+variable (Γ h j q 𝓕) in
+/-- **The direct limit at a DG local system** `𝓕` is the colimit of the DG Morse homologies of the
+regions with coefficients in `𝓕`. -/
+def isColimitDirectLimitHomologyCocone : IsColimit (directLimitHomologyCocone Γ h j q 𝓕) :=
+  -- Within this module, `directLimitHomology` and `toDirectLimitHomology` unfold to the colimit
+  -- and its maps, so the cocone is the image of the colimit cocone under evaluation at `𝓕`.
+  isColimitOfPreserves ((evaluation _ _).obj 𝓕)
+    (colimit.isColimit (directHomologySequence.{uM} Γ h j q))
+
 /-- **Every class of the direct limit comes from a region of the sequence.** -/
 theorem exists_toDirectLimitHomology_app_eq (x : (directLimitHomology Γ h j q).obj 𝓕) :
     ∃ n y, (toDirectLimitHomology Γ h j q n).app 𝓕 y = x :=
-  (isColimitOfPreserves ((evaluation _ _).obj 𝓕)
-    (colimit.isColimit (directHomologySequence.{uM} Γ h j q))).exists_ι_apply_eq_of_cocone_objs
-      IsFilteredOrEmpty.cocone_objs x
+  (isColimitDirectLimitHomologyCocone Γ h j q 𝓕).exists_ι_apply_eq_of_cocone_objs
+    IsFilteredOrEmpty.cocone_objs x
 
 /-- **A class of a region vanishes in the direct limit** exactly when it vanishes at a later region,
 under the map of the sequence. -/
@@ -249,8 +277,7 @@ theorem toDirectLimitHomology_app_eq_zero_iff {n : ℕ}
     (y : ((D n).complexFunctor.obj 𝓕).homology q) :
     (toDirectLimitHomology Γ h j q n).app 𝓕 y = 0 ↔ ∃ m, ∃ hnm : n ≤ m,
       ((directHomologySequence Γ h j q).map (homOfLE hnm)).app 𝓕 y = 0 :=
-  (isColimitOfPreserves ((evaluation _ _).obj 𝓕) (colimit.isColimit
-    (directHomologySequence.{uM} Γ h j q))).ι_apply_eq_zero_iff_of_isDirectedOrder y
+  (isColimitDirectLimitHomologyCocone Γ h j q 𝓕).ι_apply_eq_zero_iff_of_isDirectedOrder y
 
 /-- **Invariance under quasi-isomorphisms**: a quasi-isomorphism of DG local systems on `Y` induces
 an isomorphism of the direct limits. -/

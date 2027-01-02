@@ -13,6 +13,7 @@ import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.TowerLimit.Module
 import TauCeti.RingTheory.TowerLimit.Topology
+import TauCeti.Topology.Algebra.Ring.Basic
 
 /-!
 # The limit of an adic tower of rings
@@ -135,12 +136,13 @@ theorem isAdicComplete_ker_π_zero : IsAdicComplete (RingHom.ker (π 0)) R :=
   (h.ker_π_zero_fg_complete hε hτ hker hfg).2.1
 
 variable [∀ n, TopologicalSpace (A n)] [∀ n, DiscreteTopology (A n)] [TopologicalSpace R]
-  [IsTopologicalRing R] (hπ : Topology.IsInducing fun r n ↦ π n r)
+  (hπ : Topology.IsInducing fun r n ↦ π n r)
 include hπ
 
 /-- The inverse-limit topology (`hπ`) on the limit `R` of an adic tower of discrete rings is the
 adic topology of the kernel of `R → A₀`. -/
 theorem isAdic_ker_π_zero : IsAdic (RingHom.ker (π 0)) := by
+  have : IsTopologicalRing R := hπ.isTopologicalRing (RingHom.pi π)
   have hb := h.hasBasis_nhds_zero hπ
   have hpow := h.ker_π_eq_pow hε hτ hker hfg
   refine isAdic_iff.2 ⟨fun n ↦ (RingHom.ker (π 0) ^ n).toAddSubgroup.isOpen_of_mem_nhds (g := 0) <|
@@ -150,7 +152,7 @@ theorem isAdic_ker_π_zero : IsAdic (RingHom.ker (π 0)) := by
     exact ⟨n + 1, fun r hr ↦ hn ((hpow n).symm ▸ hr :)⟩
 
 /-- With the inverse-limit topology, the limit of an adic tower of discrete rings is adic. -/
-theorem isAdicRing : IsAdicRing R :=
+theorem isAdicRing [IsTopologicalRing R] : IsAdicRing R :=
   ⟨_, h.fg_ker_π_zero hε hτ hker hfg, h.isAdic_ker_π_zero hε hτ hker hfg hπ,
     h.isAdicComplete_ker_π_zero hε hτ hker hfg⟩
 
