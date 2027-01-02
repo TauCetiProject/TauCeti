@@ -13,7 +13,9 @@ public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Normed.Ring.Quotient.Principal
 import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitClosedBall
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -92,6 +94,10 @@ uniform and its power-bounded elements form the unit ball.
   and `B_[r,s]` is uniform.
 * `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`: the image of `W_π(R)` lies in the unit
   ball.
+* `TauCeti.RamifiedWittVector.tendsto_toIntervalRing_frobenius_pow`: the iterates of the
+  Frobenius on a multiple of `[t]` tend to zero if `f(t) < 1`.
+* `TauCeti.RamifiedWittVector.tendsto_intervalRingUniformizer_inv_pow_mul_frobenius_pow`: if
+  `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then `π⁻ᵐ φⁿ(y)` tends to `1`.
 * `TauCeti.RamifiedWittVector.continuous_toIntervalRing`: the map `W_π(R) → B_[r,s]` is continuous
   for the `(π, [ϖ])`-adic topology if `f(ϖ) < 1`.
 * `IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero`: the image of a Witt vector whose
@@ -100,6 +106,8 @@ uniform and its power-bounded elements form the unit ball.
   `0 ∈ R` has an image in `A` at which `f` vanishes.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
+* `TauCeti.RamifiedWittVector.toIntervalRing_mem_nonZeroDivisors_of_teichmuller_dvd_sub`: if
+  `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then `y` is a nonzerodivisor of `B_[r,s]`.
 
 ## References
 
@@ -660,6 +668,42 @@ elements by `coe_powerBoundedSubring_intervalRing`. -/
 theorem norm_toIntervalRing_le_one (x : W R) : ‖toIntervalRing hpow hπ hc hr hs hR x‖ ≤ 1 := by
   simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hR 0 x
 
+/-- **The Frobenius contracts multiples of `[t]`.** If `f(t) < 1` and `x` is a multiple of `[t]` in
+`W_π(R)`, then the iterates `φⁿ(x)` of the Frobenius tend to zero in `B_[r,s]`. -/
+theorem tendsto_toIntervalRing_frobenius_pow {t : R} (ht : f (algebraMap R A t) < 1) {x : W R}
+    (hx : teichmuller t ∣ x) :
+    Filter.Tendsto (fun n ↦ toIntervalRing hpow hπ hc hr hs hR ((frobenius ^ n) x)) Filter.atTop
+      (nhds 0) := by
+  obtain ⟨b, rfl⟩ := hx
+  have h1 : ‖toIntervalRing hpow hπ hc hr hs hR (teichmuller t)‖ < 1 := by
+    rw [toIntervalRing_teichmuller, norm_teichmuller_intervalRing]
+    exact max_lt (Real.rpow_lt_one (apply_nonneg f _) ht hr)
+      (Real.rpow_lt_one (apply_nonneg f _) ht hs)
+  refine squeeze_zero_norm (fun n ↦ ?_) ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _)
+    h1).comp (tendsto_pow_atTop_atTop_of_one_lt (Finite.one_lt_card (α := ResidueField O))))
+  rw [map_mul, frobenius_pow_teichmuller, map_pow, map_mul, map_pow]
+  exact (norm_mul_le _ _).trans <| (mul_le_of_le_one_right (norm_nonneg _)
+    (norm_toIntervalRing_le_one hpow hπ hc hr hs hR _)).trans
+      (norm_pow_le' _ (pow_pos Nat.card_pos n))
+
+/-- If `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then the elements `π⁻ᵐ φⁿ(y)` tend to `1` in
+`B_[r,s]`. -/
+theorem tendsto_intervalRingUniformizer_inv_pow_mul_frobenius_pow {t : R}
+    (ht : f (algebraMap R A t) < 1) {m : ℕ} {y : W R}
+    (hy : teichmuller t ∣ y - algebraMap O (W R) π ^ m) :
+    Filter.Tendsto (fun n ↦ (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ m *
+      toIntervalRing hpow hπ hc hr hs hR ((frobenius ^ n) y)) Filter.cofinite (nhds 1) := by
+  have h := ((tendsto_toIntervalRing_frobenius_pow hpow hπ hc hr hs hR ht hy).const_mul
+    ((((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ m)).const_add 1
+  rw [mul_zero, add_zero] at h
+  rw [Nat.cofinite_eq_atTop]
+  refine h.congr fun n ↦ ?_
+  have hu : (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ m *
+      algebraMap O B π ^ m = 1 := by
+    rw [← mul_pow, ← coe_intervalRingUniformizer hpow hπ hc hr hs, Units.inv_mul, one_pow]
+  simp only [map_sub, map_pow, AlgHom.commutes]
+  linear_combination -hu
+
 /-- If only `0 ∈ R` has an image in `A` at which `f` vanishes, then `W_π(R)` embeds into
 `B_[r,s]`. -/
 theorem toIntervalRing_injective (hdef : ∀ a, f (algebraMap R A a) = 0 → a = 0) :
@@ -775,5 +819,46 @@ theorem min_gaussTerm_mul_norm_le_intervalRing (ξ : Wᵇ) {m : ℕ}
     rw [mul_left_comm, ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs,
       ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, mul_left_comm, hy]
     exact hW y
+
+/-- If `f(yₘ a) = f(a)` for all `a`, then multiplication by the integral Witt vector `y` is bounded
+below by `c ^ m` on `B_[r,s]`. -/
+theorem pow_mul_norm_le_toIntervalRing_mul {R : Type*} [CommRing R] [Algebra O R] [Algebra R A]
+    [IsScalarTower O R A] (hR : ∀ a, f (algebraMap R A a) ≤ 1) {m : ℕ} {y : W R}
+    (hm : ∀ a, f (algebraMap R A (y.coeff m) * a) = f a) (x : B) :
+    c ^ m * ‖x‖ ≤ ‖toIntervalRing hpow hπ hc hr hs hR y * x‖ := by
+  have h1 : f (algebraMap R A (y.coeff m)) = f 1 := by rw [← hm 1, mul_one]
+  rcases hpow.map_one_eq_zero_or_one with h0 | h1'
+  · -- then `f = 0` and `B_[r,s] = 0`
+    have := subsingleton_intervalRing hpow hπ hc hr hs h0
+    simp [Subsingleton.elim x 0]
+  · -- the `m`-th term of both Gauss norms of `y` is `c ^ m`
+    have hterm (σ : ℝ) : gaussTerm f c σ ((mapBounded _ hπ hR y : Wᵇ) : W A) m = c ^ m := by
+      simp [gaussTerm_def, h1, h1']
+    have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (mapBounded _ hπ hR y)
+      (m := m) (fun a ↦ by simp [hm, h1, h1']) x
+    rwa [hterm, hterm, min_self, ← toIntervalRing_apply] at h
+
+/-- If `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then `y` is a nonzerodivisor of `B_[r,s]`. -/
+theorem toIntervalRing_mem_nonZeroDivisors_of_teichmuller_dvd_sub {R : Type*} [CommRing R]
+    [Algebra O R] [Algebra R A] [IsScalarTower O R A] (hR : ∀ a, f (algebraMap R A a) ≤ 1) {t : R}
+    (ht : f (algebraMap R A t) < 1) {m : ℕ} {y : W R}
+    (hy : teichmuller t ∣ y - algebraMap O (W R) π ^ m) :
+    toIntervalRing hpow hπ hc hr hs hR y ∈ nonZeroDivisors B := by
+  -- The `m`-th coordinate of `π ^ m` is `1` in `A`, so the image of `yₘ` in `A` is `1 + t b`, for
+  -- some `b` in `R`.
+  have h1 : algebraMap R A ((algebraMap O (W R) π ^ m).coeff m) = 1 := by
+    have h := coeff_map (IsScalarTower.toAlgHom O R A) (algebraMap O (W R) π ^ m) m
+    rw [map_pow, AlgHom.commutes, ← mul_one (algebraMap O (W A) π ^ m),
+      coeff_algebraMap_pow_mul hπ] at h
+    simpa using h.symm
+  obtain ⟨b, hb⟩ := dvd_coeff_sub_coeff_of_teichmuller_dvd_sub hy m
+  have hm : f (algebraMap R A (y.coeff m) - 1) < 1 := by
+    rw [← h1, ← map_sub, hb, map_mul]
+    exact (map_mul_le_mul f _ _).trans_lt <|
+      (mul_le_of_le_one_right (apply_nonneg f _) (hR b)).trans_lt ht
+  exact isRegular_iff_mem_nonZeroDivisors.1 <| isRegular_of_bound (pow_pos hc.1 m) <|
+    pow_mul_norm_le_toIntervalRing_mul hpow hπ hc hr hs hR
+      ((hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out)
+        hπ).apply_mul_eq_of_apply_sub_one_lt_one hm)
 
 end TauCeti.RamifiedWittVector

@@ -120,6 +120,16 @@ theorem integralRobbaToExtendedRobba_eq_algebraMap (x : Rⁱ) (w : Wᵇ) (h : (x
   rw [integralRobbaToExtendedRobba_eq_of one_pos one_lt_two x y h,
     gaussToPuncturedDisc_eq_algebraMap y w rfl, AlgHom.commutes]
 
+/-- On integral Witt vectors, `ℛ^int → ℛ` is the map `W(A⁺) → ℛ`. -/
+@[simp]
+theorem integralRobbaToExtendedRobba_toIntegralRobba {S : Type*} [CommRing S] [Algebra O S]
+    [Algebra S A] [IsScalarTower O S A] {hS : ∀ a, f (algebraMap S A a) ≤ 1}
+    (x : RamifiedWittVector π S) :
+    integralRobbaToExtendedRobba hpow hπ hc (toIntegralRobba _ _ hπ hc.1 hc.2.le hS x) =
+      toExtendedRobba hpow hπ hc hS x := by
+  rw [toExtendedRobba_apply]
+  exact integralRobbaToExtendedRobba_eq_algebraMap _ _ (by simp)
+
 /-- **`ℛ^int → ℛ` is injective** if `f` is a norm. -/
 theorem integralRobbaToExtendedRobba_injective (hdef : ∀ a, f a = 0 → a = 0) :
     Function.Injective (integralRobbaToExtendedRobba hpow hπ hc) := by

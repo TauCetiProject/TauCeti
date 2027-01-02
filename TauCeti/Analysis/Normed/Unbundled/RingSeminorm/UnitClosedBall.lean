@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.FieldTheory.Perfect
 
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -35,6 +36,8 @@ function on a monoid.
 * `IsPowMul.perfectRing_unitClosedBall`: the closed unit ball of a perfect algebra is perfect.
 * `TauCeti.apply_mul_eq_of_isUnit`: multiplication by a unit of a submonoid on which `f ≤ 1`
   preserves `f`.
+* `IsNonarchimedean.apply_mul_eq_of_apply_sub_one_lt_one`: so does multiplication by an element `u`
+  with `f(u - 1) < 1`, for a nonarchimedean ring seminorm `f`.
 -/
 
 public section
@@ -52,6 +55,17 @@ theorem TauCeti.apply_mul_eq_of_isUnit {A F S : Type*} [Monoid A] [FunLike F A �
   refine (hle u a).antisymm ?_
   simpa only [← mul_assoc, ← MulMemClass.coe_mul, hv, OneMemClass.coe_one, one_mul] using
     hle v ((u : A) * a)
+
+/-- Let `f` be a nonarchimedean ring seminorm. If `f(u - 1) < 1`, then multiplication by `u`
+preserves `f`. Here `u` need not be a unit. -/
+theorem IsNonarchimedean.apply_mul_eq_of_apply_sub_one_lt_one {A F : Type*} [Ring A] [FunLike F A ℝ]
+    [RingSeminormClass F A ℝ] {f : F} (hf : IsNonarchimedean f) {u : A} (hu : f (u - 1) < 1)
+    (a : A) : f (u * a) = f a := by
+  -- Regard `A` as a seminormed ring. Its norm is `f` by definition.
+  let : SeminormedRing A := (RingSeminorm.ofClass f).toSeminormedRing
+  have : IsUltrametricDist A := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm hf
+  have h : f ((1 + (u - 1)) * a) = f a := TauCeti.norm_one_add_mul_of_norm_lt_one hu a
+  rwa [add_sub_cancel] at h
 
 variable {O A F : Type*} [CommSemiring O] [Semiring A] [Algebra O A] [FunLike F A ℝ]
   [NonnegHomClass F A ℝ] [SubmultiplicativeHomClass F A ℝ] {f : F}

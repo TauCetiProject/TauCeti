@@ -45,6 +45,8 @@ converge on a punctured disc: there is no variable here.
 * `TauCeti.RamifiedWittVector.puncturedDiscToInterval`: restriction `B_(0,r] → B_[s,t]`.
 * `TauCeti.RamifiedWittVector.puncturedDiscLift`: the universal property of the inverse limit.
 * `TauCeti.RamifiedWittVector.puncturedDiscUniformizer`: the uniformizer `π` as a unit of `B_(0,r]`.
+* `TauCeti.RamifiedWittVector.toPuncturedDisc`: the map `W(A⁺) → B_(0,r]` for an `O`-algebra
+  `A⁺` whose image in `A` lies in `{f ≤ 1}`.
 
 ## Main results
 
@@ -61,6 +63,8 @@ converge on a punctured disc: there is no variable here.
   an annulus bounds the one on a smaller annulus.
 * `TauCeti.RamifiedWittVector.isUnit_puncturedPeriodDiscRing_iff`: a function is invertible if and
   only if its restrictions to the annuli with exponents in `[s, r]` are.
+* `TauCeti.RamifiedWittVector.multipliable_puncturedPeriodDiscRing_iff`: convergence of infinite
+  products can be checked on the annuli with exponents in `[s, r]`.
 * `TauCeti.RamifiedWittVector.hasBasis_nhds_zero_puncturedPeriodDiscRing`: the norms of the
   restrictions define the topology.
 * `TauCeti.RamifiedWittVector.dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing`: bounded
@@ -397,6 +401,16 @@ theorem continuous_puncturedPeriodDiscRing_iff {X : Type*} [TopologicalSpace X] 
   rw [isUniformInducing_puncturedDiscToInterval_all.isInducing.continuous_iff, continuous_pi_iff]
   exact ⟨fun h s hs hsr ↦ h ⟨s, hs, hsr⟩, fun h s ↦ h s s.property.1 s.property.2⟩
 
+/-- **Infinite products in `B_(0,r]`.** A family of functions on the punctured disc is multipliable
+if and only if its restrictions to the annuli with exponents in `[s, r]` are. -/
+theorem multipliable_puncturedPeriodDiscRing_iff {ι : Type*} {x : ι → D r} : Multipliable x ↔
+    ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r),
+      Multipliable fun i ↦ puncturedDiscToInterval hs hsr le_rfl (x i) := by
+  simp only [multipliable_iff_cauchySeq_finset, CauchySeq,
+    ← isUniformInducing_puncturedDiscToInterval_all.cauchy_map_iff, Filter.map_map, cauchy_pi_iff',
+    Function.comp_def, Function.eval, map_prod, Subtype.forall, mem_Ioc]
+  exact ⟨fun h s hs hsr ↦ h s ⟨hs, hsr⟩, fun h s hs ↦ h s hs.1 hs.2⟩
+
 /-- For `r ≤ 0` there are no annuli, and the ring is trivial. -/
 theorem subsingleton_puncturedPeriodDiscRing (hr : r ≤ 0) : Subsingleton (D r) :=
   ⟨fun _ _ ↦ PuncturedPeriodDiscRing.ext fun _ hs hsr ↦ (hs.not_ge (hsr.trans hr)).elim⟩
@@ -581,6 +595,33 @@ theorem puncturedDiscToInterval_puncturedDiscUniformizer_inv {s t : ℝ} (hs : 0
         (IntervalRing hpow hπ hc hs (hs.trans_le hst))ˣ) : IntervalRing hpow hπ hc _ _) := by
   simpa only [zpow_one] using
     puncturedDiscToInterval_puncturedDiscUniformizer_zpow_inv hs hst htr 1
+
+variable (hpow hπ hc r) in
+/-- The map `W(A⁺) → B_(0,r]`, for an `O`-algebra `A⁺` over which `A` is an algebra, such that
+`f ≤ 1` on the image of `A⁺`. -/
+noncomputable def toPuncturedDisc {S : Type*} [CommRing S] [Algebra O S] [Algebra S A]
+    [IsScalarTower O S A] (hS : ∀ a, f (algebraMap S A a) ≤ 1) :
+    RamifiedWittVector π S →ₐ[O] D r :=
+  (IsScalarTower.toAlgHom O Wᵇ (D r)).comp (mapBounded _ hπ hS)
+
+section ToPuncturedDisc
+
+variable {S : Type*} [CommRing S] [Algebra O S] [Algebra S A]
+  [IsScalarTower O S A] {hS : ∀ a, f (algebraMap S A a) ≤ 1}
+
+theorem toPuncturedDisc_apply (x : RamifiedWittVector π S) :
+    toPuncturedDisc hpow hπ hc r hS x = algebraMap Wᵇ (D r) (mapBounded _ hπ hS x) :=
+  (rfl)
+
+/-- On each annulus, the map `W(A⁺) → B_(0,r]` is the map `W(A⁺) → B_[s,t]`. -/
+@[simp]
+theorem puncturedDiscToInterval_toPuncturedDisc (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r)
+    (x : RamifiedWittVector π S) :
+    puncturedDiscToInterval hs hst htr (toPuncturedDisc hpow hπ hc r hS x) =
+      toIntervalRing hpow hπ hc hs (hs.trans_le hst) hS x := by
+  rw [toPuncturedDisc_apply, AlgHom.commutes, toIntervalRing_apply]
+
+end ToPuncturedDisc
 
 /-- Continuous ring homomorphisms from `B_(0,r]` to a semiring with a Hausdorff topology are
 determined by their values on bounded vectors. -/
