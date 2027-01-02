@@ -12,6 +12,7 @@ public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 public import TauCeti.Topology.CWComplex.Classical.Subcomplex
 public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 import TauCeti.Topology.Homotopy.DeformationRetract
+import TauCeti.Topology.UnitInterval.DyadicStages
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 
 /-!
@@ -498,65 +499,20 @@ private lemma stage_one_mem {m : ℕ} {x : X}
 
 end
 
-/-- The stages `0, …, m` at time `t`, the higher ones first. -/
-private def stagesUpTo : ℕ → I → X → X
-  | 0, t, x => stage A 0 (dyadicArcParam 0 t) x
-  | m + 1, t, x => stagesUpTo m t (stage A (m + 1) (dyadicArcParam (m + 1) t) x)
-
-private lemma stagesUpTo_succ (m : ℕ) (t : I) (x : X) :
-    stagesUpTo A (m + 1) t x = stagesUpTo A m t (stage A (m + 1) (dyadicArcParam (m + 1) t) x) :=
-  rfl
-
-/-- Before time `2⁻¹ ^ (m + 1)` the stages `0, …, m` have not started. -/
-private lemma stagesUpTo_of_le {m : ℕ} {t : I} (ht : (t : ℝ) ≤ ((2 : ℝ) ^ (m + 1))⁻¹) (x : X) :
-    stagesUpTo A m t x = x := by
-  induction m generalizing x with
-  | zero => rw [stagesUpTo, dyadicArcParam_eq_zero_iff.mpr ht, stage_zero]
-  | succ m ih =>
-    rw [stagesUpTo_succ, dyadicArcParam_eq_zero_iff.mpr ht, stage_zero]
-    refine ih (ht.trans ?_) x
-    exact inv_anti₀ (by positivity) (pow_le_pow_right₀ one_le_two (Nat.le_succ _))
-
-private lemma stagesUpTo_zero (m : ℕ) (x : X) : stagesUpTo A m 0 x = x :=
-  stagesUpTo_of_le A (by simp) x
-
-private lemma stagesUpTo_of_mem {m : ℕ} (t : I) {x : X} (hx : x ∈ A) :
-    stagesUpTo A m t x = x := by
-  induction m with
-  | zero => exact stage_of_mem A hx
-  | succ m ih => rw [stagesUpTo_succ, stage_of_mem A hx, ih]
-
 variable [T2Space X]
 
-private lemma stagesUpTo_mem {m : ℕ} (t : I) {x : X} (hx : x ∈ A.radialNeighborhood) :
-    stagesUpTo A m t x ∈ A.radialNeighborhood := by
-  induction m generalizing x with
-  | zero => exact stage_mem A _ hx
-  | succ m ih => exact ih (stage_mem A _ hx)
-
-/-- The stages above the dimension of a point fix it. -/
-private lemma stagesUpTo_eq_of_le {M M' : ℕ} (h : M ≤ M') (t : I) {x : X}
-    (hx : x ∈ (skeletonLT C ((M + 1 : ℕ) : ℕ∞) : Set X)) :
-    stagesUpTo A M' t x = stagesUpTo A M t x := by
-  induction M', h using Nat.le_induction with
-  | base => rfl
-  | succ M' h ih =>
-    rw [stagesUpTo_succ, stage_of_mem_skeletonLT A
-      (skeletonLT_mono (by exact_mod_cast Nat.succ_le_succ h) hx), ih]
-
-/-- At time `1`, the stages carry the radial neighborhood into `A`. -/
-private lemma stagesUpTo_one_mem {m : ℕ} {x : X}
-    (hx : x ∈ A.radialNeighborhood ∩ (skeletonLT C ((m + 1 : ℕ) : ℕ∞) : Set X) ∪ A) :
-    stagesUpTo A m 1 x ∈ A := by
-  induction m generalizing x with
+/-- At time `1`, the stages below `n` carry the radial neighborhood in `skeletonLT C n` into `A`. -/
+private lemma dyadicStages_stage_one_mem {n : ℕ} {x : X}
+    (hx : x ∈ A.radialNeighborhood ∩ (skeletonLT C (n : ℕ∞) : Set X) ∪ A) :
+    dyadicStages (stage A) n 1 x ∈ A := by
+  induction n generalizing x with
   | zero =>
-    have h := stage_one_mem A hx
-    rw [stagesUpTo, dyadicArcParam_one]
-    obtain ⟨-, h⟩ | h := h
+    rw [dyadicStages_zero]
+    obtain ⟨-, h⟩ | h := hx
     · exact A.base_subset (by simpa [skeletonLT_zero_eq_base] using h)
     · exact h
-  | succ m ih =>
-    rw [stagesUpTo_succ, dyadicArcParam_one]
+  | succ n ih =>
+    rw [dyadicStages_succ, dyadicArcParam_one]
     exact ih (stage_one_mem A hx)
 
 /-- The **radial deformation** of the radial neighborhood of `A`. It pushes the outer half of each
@@ -569,61 +525,46 @@ itself, fixes `A`, is the identity at time `0` and carries the radial neighborho
 time `1`. -/
 def radialDeformation (t : I) (x : X) : X :=
   open Classical in
-  stagesUpTo A (if h : ∃ M, x ∈ (skeletonLT C ((M + 1 : ℕ) : ℕ∞) : Set X) then Nat.find h else 0)
-    t x
+  dyadicStages (stage A)
+    (if h : ∃ n : ℕ, x ∈ (skeletonLT C (n : ℕ∞) : Set X) then Nat.find h else 0) t x
 
-private lemma radialDeformation_eq {M : ℕ} (t : I) {x : X}
-    (hx : x ∈ (skeletonLT C ((M + 1 : ℕ) : ℕ∞) : Set X)) :
-    A.radialDeformation t x = stagesUpTo A M t x := by
+private lemma radialDeformation_eq {n : ℕ} (t : I) {x : X}
+    (hx : x ∈ (skeletonLT C (n : ℕ∞) : Set X)) :
+    A.radialDeformation t x = dyadicStages (stage A) n t x := by
   classical
-  have h : ∃ M, x ∈ (skeletonLT C ((M + 1 : ℕ) : ℕ∞) : Set X) := ⟨M, hx⟩
+  have h : ∃ n : ℕ, x ∈ (skeletonLT C (n : ℕ∞) : Set X) := ⟨n, hx⟩
   rw [radialDeformation, dite_eq_left h]
-  exact (stagesUpTo_eq_of_le A (Nat.find_min' h hx) t (Nat.find_spec h)).symm
-
-/-- Every point of the complex lies in a skeleton `skeletonLT C (M + 1)` on which the radial
-deformation is given by the stages `0, …, M`. -/
-private lemma exists_mem_skeletonLT_radialDeformation_eq {x : X} (hx : x ∈ C) :
-    ∃ M : ℕ, x ∈ (skeletonLT C ((M + 1 : ℕ) : ℕ∞) : Set X) ∧
-      ∀ t, A.radialDeformation t x = stagesUpTo A M t x := by
-  obtain ⟨M, hM⟩ := exists_mem_skeletonLT_add 1 hx
-  rw [Nat.add_comm] at hM
-  exact ⟨M, hM, fun t ↦ radialDeformation_eq A t hM⟩
+  exact (dyadicStages_eq_of_le (Nat.find_min' h hx) (fun i hi s ↦ stage_of_mem_skeletonLT A
+    (skeletonLT_mono (by exact_mod_cast hi) (Nat.find_spec h))) t).symm
 
 /-- At time `0` the radial deformation is the identity. -/
 @[simp]
 lemma radialDeformation_zero (x : X) : A.radialDeformation 0 x = x :=
-  stagesUpTo_zero A _ x
+  dyadicStages_of_le (stage_zero A) (by rw [Icc.coe_zero]; positivity) x
 
 /-- The radial deformation fixes the points of `A` at all times. -/
 @[simp]
 lemma radialDeformation_of_mem (t : I) {x : X} (hx : x ∈ A) : A.radialDeformation t x = x :=
-  stagesUpTo_of_mem A t hx
+  dyadicStages_of_forall_eq (fun _ _ ↦ stage_of_mem A hx) _ t
 
 /-- The radial deformation keeps the radial neighborhood inside itself. -/
 lemma radialDeformation_mem (t : I) {x : X} (hx : x ∈ A.radialNeighborhood) :
     A.radialDeformation t x ∈ A.radialNeighborhood := by
-  obtain ⟨M, -, hM⟩ :=
-    exists_mem_skeletonLT_radialDeformation_eq A (radialNeighborhood_subset_complex A hx)
-  rw [hM]
-  exact stagesUpTo_mem A t hx
+  rw [radialDeformation]
+  exact dyadicStages_mem (fun _ s _ hy ↦ stage_mem A s hy) _ t hx
 
 /-- At time `1` the radial deformation carries the radial neighborhood into `A`. -/
 lemma radialDeformation_one_mem {x : X} (hx : x ∈ A.radialNeighborhood) :
     A.radialDeformation 1 x ∈ A := by
-  obtain ⟨M, hxM, hM⟩ :=
-    exists_mem_skeletonLT_radialDeformation_eq A (radialNeighborhood_subset_complex A hx)
-  rw [hM]
-  exact stagesUpTo_one_mem A (.inl ⟨hx, hxM⟩)
+  obtain ⟨n, hn⟩ := exists_mem_skeletonLT_add 0 (radialNeighborhood_subset_complex A hx)
+  rw [radialDeformation_eq A 1 hn]
+  exact dyadicStages_stage_one_mem A (.inl ⟨hx, hn⟩)
 
 /-- On a point of `skeletonLT C n`, the radial deformation is stationary until time `2⁻¹ ^ n`. -/
 lemma radialDeformation_of_le {n : ℕ} {t : I} (ht : (t : ℝ) ≤ ((2 : ℝ) ^ n)⁻¹)
     {x : X} (hx : x ∈ (skeletonLT C (n : ℕ∞) : Set X)) :
     A.radialDeformation t x = x := by
-  cases n with
-  | zero =>
-    rw [Nat.cast_zero, skeletonLT_zero_eq_base] at hx
-    exact radialDeformation_of_mem A t (A.base_subset hx)
-  | succ m => rw [radialDeformation_eq A t hx, stagesUpTo_of_le A ht]
+  rw [radialDeformation_eq A t hx, dyadicStages_of_le (stage_zero A) ht]
 
 /-- **The radial deformation on a closed cell outside `A`, until time `2⁻¹ ^ n`.** Until then, it
 moves a point of a closed `n`-cell outside `A` by the radial push `TauCeti.radialPush 2⁻¹` of the
@@ -632,10 +573,8 @@ lemma radialDeformation_map_of_le {n : ℕ} {j : cell C n} (hj : j ∉ A.I n) {t
     (ht : (t : ℝ) ≤ ((2 : ℝ) ^ n)⁻¹) {y : Fin n → ℝ} (hy : ‖y‖ ≤ 1) :
     A.radialDeformation t (map n j y) =
       map n j (radialPush 2⁻¹ (projIcc 0 1 zero_le_one (2 ^ (n + 1) * (t : ℝ) - 1)) y) := by
-  rw [radialDeformation_eq A t (map_mem_skeletonLT_succ j hy)]
-  cases n with
-  | zero => rw [stagesUpTo, stage_map A hj _ hy, dyadicArcParam_def]
-  | succ m => rw [stagesUpTo_succ, stage_map A hj _ hy, stagesUpTo_of_le A ht, dyadicArcParam_def]
+  rw [radialDeformation_eq A t (map_mem_skeletonLT_succ j hy), dyadicStages_succ,
+    stage_map A hj _ hy, dyadicStages_of_le (stage_zero A) ht, dyadicArcParam_def]
 
 /-- **The radial deformation on a closed cell outside `A`, from time `2⁻¹ ^ n` on.** By then a
 point of the outer half of a closed `n`-cell outside `A` has been pushed to the frontier, and it
@@ -643,13 +582,10 @@ moves as its radial projection `map n j (‖y‖⁻¹ • y)`. -/
 lemma radialDeformation_map_of_ge {n : ℕ} {j : cell C n} (hj : j ∉ A.I n) {t : I}
     (ht : ((2 : ℝ) ^ n)⁻¹ ≤ t) {y : Fin n → ℝ} (hy2 : 2⁻¹ ≤ ‖y‖) (hy : ‖y‖ ≤ 1) :
     A.radialDeformation t (map n j y) = A.radialDeformation t (map n j (‖y‖⁻¹ • y)) := by
-  cases n with
-  | zero => norm_num [Subsingleton.elim y 0] at hy2
-  | succ m =>
-    rw [radialDeformation_eq A t (map_mem_skeletonLT_succ j hy), stagesUpTo_succ,
-      stage_map A hj _ hy, dyadicArcParam_eq_one_iff.mpr ht,
-      radialPush_one_of_le_norm (by norm_num) hy2,
-      ← radialDeformation_eq A t (map_inv_norm_smul_mem_skeletonLT j hy2)]
+  rw [radialDeformation_eq A t (map_mem_skeletonLT_succ j hy), dyadicStages_succ,
+    stage_map A hj _ hy, dyadicArcParam_eq_one_iff.mpr ht,
+    radialPush_one_of_le_norm (by norm_num) hy2,
+    ← radialDeformation_eq A t (map_inv_norm_smul_mem_skeletonLT j hy2)]
 
 /-- If the radial deformation is continuous along the closed cells of dimension below `n`, at the
 points of the radial neighborhood, it is continuous on the radial neighborhood in

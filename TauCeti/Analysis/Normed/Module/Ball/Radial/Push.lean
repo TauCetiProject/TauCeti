@@ -43,6 +43,9 @@ cell by cell, that the skeleta of a CW complex form good pairs.
   from `1` to `‖y‖⁻¹`, and `TauCeti.radialPush_one_of_le_norm`: it ends there at the radial
   projection to the unit sphere.
 * `TauCeti.inv_norm_smul_radialPush`: for `r > 0` it moves every vector along its ray.
+* `TauCeti.radialPush_radialPush`: two successive pushes of a vector of norm at least `r` are one
+  push, and `TauCeti.radialPush_one_radialPush`: the end of the push is unchanged by an
+  earlier push.
 * `TauCeti.radialPush_of_norm_eq_one`: it fixes the unit sphere.
 * `TauCeti.norm_radialPush_one`: at the end it sends the shell `r ≤ ‖y‖` to the unit sphere.
 * `TauCeti.radialPush_nonneg`, `TauCeti.radialPush_le_one`, `TauCeti.le_radialPush` and
@@ -232,6 +235,24 @@ theorem norm_radialPush_le_one (t : I) (hy : ‖y‖ ≤ 1) : ‖radialPush r t 
           rw [norm_smul_of_nonneg (sub_nonneg.mpr t.property.2), norm_smul_of_nonneg t.property.1,
             norm_smul_of_nonneg (inv_nonneg.mpr hy0'.le), inv_mul_cancel₀ hy0, mul_one]
         _ ≤ 1 := by nlinarith [t.property.1, t.property.2]
+
+/-- Two successive radial pushes of a vector of norm at least `r` are one radial push. The remaining
+times `1 - s` and `1 - s'` multiply. -/
+theorem radialPush_radialPush (hr : 0 < r) (hr1 : r ≤ 1) (hy : r ≤ ‖y‖) (s s' : I) :
+    radialPush r s' (radialPush r s y) = radialPush r (σ (σ s' * σ s)) y := by
+  have hp : r ≤ ‖radialPush r s y‖ := by
+    rw [norm_radialPush hr.le, min_eq_right hy, inv_mul_cancel₀ hr.ne']
+    nlinarith [s.property.1, s.property.2]
+  rw [radialPush_of_le_norm hr hp, add_smul, mul_smul, inv_norm_smul_radialPush hr,
+    radialPush_of_le_norm hr hy, radialPush_of_le_norm hr hy, smul_smul, smul_smul, ← add_smul]
+  congr 1
+  simp only [coe_symm_eq, Set.Icc.coe_mul]
+  ring
+
+/-- On vectors of norm at least `r`, the end of the radial push is unchanged by an earlier push. -/
+theorem radialPush_one_radialPush (hr : 0 < r) (hr1 : r ≤ 1) (hy : r ≤ ‖y‖) (s : I) :
+    radialPush r 1 (radialPush r s y) = radialPush r 1 y := by
+  rw [radialPush_radialPush hr hr1 hy, symm_one, zero_mul, symm_zero]
 
 /-- `TauCeti.radialPush` fixes the unit sphere. -/
 theorem radialPush_of_norm_eq_one (hr : 0 < r) (hr1 : r ≤ 1) (t : I) (hy : ‖y‖ = 1) :

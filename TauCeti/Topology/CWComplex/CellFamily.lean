@@ -13,7 +13,7 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Push
 import TauCeti.Topology.Homotopy.DeformationRetract
-import TauCeti.Topology.UnitInterval
+import TauCeti.Topology.UnitInterval.DyadicStages
 
 /-!
 # Spaces built from families of cells are locally contractible
@@ -24,7 +24,8 @@ A CW complex is built by attaching discrete sets of cells. Here the `n`-cells fo
 space whose degenerate simplices split off, `N n` is the space of nondegenerate `n`-simplices. The
 conditions on the maps `Φ n` are collected in `TauCeti.IsCellFamily`: every point of `Z` lies in
 exactly one open cell, the boundary of a cell lies in the cells of smaller dimension, and topologies
-are determined by the characteristic maps.
+are determined by the characteristic maps. In particular a map out of `Z` is continuous exactly when
+its composites with the characteristic maps are (`TauCeti.IsCellFamily.continuous_iff`).
 
 The main result is that `Z` is strongly locally contractible as soon as every `N n` is
 (`TauCeti.IsCellFamily.stronglyLocallyContractibleSpace`). We also show that the characteristic
@@ -125,21 +126,12 @@ private theorem half_lt_norm_push (s : I) {y : closedBall (0 : Fin n → ℝ) 1}
 
 /-- Two successive pushes of a point of the outer shell are one push. -/
 private theorem push_push (s s' : I) {y : closedBall (0 : Fin n → ℝ) 1}
-    (hy : 2⁻¹ < ‖(y : Fin n → ℝ)‖) : push s' (push s y) = push (σ (σ s' * σ s)) y := by
-  have hp : 2⁻¹ ≤ ‖radialPush 2⁻¹ s (y : Fin n → ℝ)‖ := (half_lt_norm_push s hy).le
-  have h : radialPush 2⁻¹ s' (radialPush 2⁻¹ s (y : Fin n → ℝ)) =
-      radialPush 2⁻¹ (σ (σ s' * σ s)) (y : Fin n → ℝ) := by
-    rw [radialPush_of_le_norm (by norm_num) hp, add_smul, mul_smul,
-      inv_norm_smul_radialPush (by norm_num), radialPush_of_le_norm (by norm_num) hy.le,
-      radialPush_of_le_norm (by norm_num) hy.le, smul_smul, smul_smul, ← add_smul]
-    congr 1
-    simp only [coe_symm_eq, Set.Icc.coe_mul]
-    ring
-  exact Subtype.ext h
+    (hy : 2⁻¹ < ‖(y : Fin n → ℝ)‖) : push s' (push s y) = push (σ (σ s' * σ s)) y :=
+  Subtype.ext (radialPush_radialPush (by norm_num) (by norm_num) hy.le s s')
 
 private theorem push_one_push (s : I) {y : closedBall (0 : Fin n → ℝ) 1}
-    (hy : 2⁻¹ < ‖(y : Fin n → ℝ)‖) : push 1 (push s y) = push 1 y := by
-  simpa using push_push s 1 hy
+    (hy : 2⁻¹ < ‖(y : Fin n → ℝ)‖) : push 1 (push s y) = push 1 y :=
+  Subtype.ext (radialPush_one_radialPush (by norm_num) (by norm_num) hy.le s)
 
 end Push
 
@@ -172,6 +164,12 @@ private theorem dim_le {n : ℕ} (x : N n) (y : closedBall (0 : Fin n → ℝ) 1
 /-- A subset of `Z` is open exactly when its preimages under all characteristic maps are. -/
 protected theorem isOpen_iff {S : Set Z} : IsOpen S ↔ ∀ n, IsOpen (Φ n ⁻¹' S) :=
   ⟨fun hS n ↦ hS.preimage (Φ n).continuous, hΦ.isOpen_of_forall_preimage⟩
+
+/-- A map out of `Z` is continuous exactly when its composites with all characteristic maps are. -/
+protected theorem continuous_iff {Y : Type*} [TopologicalSpace Y] {f : Z → Y} :
+    Continuous f ↔ ∀ n, Continuous (f ∘ Φ n) :=
+  ⟨fun hf n ↦ hf.comp (Φ n).continuous, fun hf ↦ continuous_def.2 fun _ hS ↦
+    hΦ.isOpen_of_forall_preimage fun n ↦ hS.preimage (hf n)⟩
 
 /-- The preimage of a set along the outer push of an `n`-cell is open, if its preimages in the
 cells of smaller dimension are. -/
@@ -317,60 +315,35 @@ private theorem stage_zero (m n : ℕ) (z : Z) : stage Φ m n 0 z = z := by
     exact (hΦ.stage_apply hn 0 p.1 p.2).trans (by rw [push_zero])
   · exact dite_eq_right h
 
-omit hΦ in
-/-- The pushes of the cells of dimension at most `k`, the largest dimension first. The cells of
-dimension `n` are pushed during the time interval `[2⁻¹ ^ (n + 1), 2⁻¹ ^ n]`. -/
-private noncomputable def run (Φ : ∀ n, C(N n × closedBall (0 : Fin n → ℝ) 1, Z)) (m : ℕ) :
-    ℕ → I → Z → Z
-  | 0, _, z => z
-  | k + 1, t, z => run Φ m k t (stage Φ m (k + 1) (dyadicArcParam (k + 1) t) z)
+/-- The deformation: the pushes of all cells of dimension larger than `m`, the largest dimension
+first. The cells of dimension `n` are pushed during the time interval `[2⁻¹ ^ (n + 1), 2⁻¹ ^ n]`. -/
+private noncomputable def flow (m : ℕ) (t : I) (z : Z) : Z :=
+  dyadicStages (stage Φ m) (hΦ.dim z + 1) t z
 
-private theorem run_of_le {m k : ℕ} {t : I} (ht : (t : ℝ) ≤ (2 ^ (k + 1))⁻¹) (z : Z) :
-    run Φ m k t z = z := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    have h : (t : ℝ) ≤ (2 ^ (k + 1))⁻¹ := ht.trans (by gcongr <;> norm_num)
-    rw [run, dyadicArcParam_eq_zero_iff.2 ht, hΦ.stage_zero, ih h]
-
-private theorem run_add {m k : ℕ} {z : Z} (hz : hΦ.dim z ≤ k) (j : ℕ) (t : I) :
-    run Φ m (k + j) t z = run Φ m k t z := by
-  induction j with
-  | zero => rfl
-  | succ j ih => rw [← add_assoc, run, hΦ.stage_of_dim_lt (by omega), ih]
-
-/-- The deformation: the pushes of all cells of dimension larger than `m`, the cells of dimension
-`n` being pushed during the time interval `[2⁻¹ ^ (n + 1), 2⁻¹ ^ n]`. -/
-private noncomputable def flow (m : ℕ) (t : I) (z : Z) : Z := run Φ m (hΦ.dim z) t z
-
-private theorem flow_eq_run {m k : ℕ} {z : Z} (hz : hΦ.dim z ≤ k) (t : I) :
-    hΦ.flow m t z = run Φ m k t z := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hz
-  exact (hΦ.run_add le_rfl j t).symm
+private theorem flow_eq_dyadicStages {m k : ℕ} {z : Z} (hz : hΦ.dim z < k) (t : I) :
+    hΦ.flow m t z = dyadicStages (stage Φ m) k t z :=
+  (dyadicStages_eq_of_le hz (fun _ hi ↦ hΦ.stage_of_dim_lt hi) t).symm
 
 private theorem flow_zero (m : ℕ) (z : Z) : hΦ.flow m 0 z = z :=
-  hΦ.run_of_le (by simp) z
+  dyadicStages_of_le (hΦ.stage_zero m) (by simp) z
 
 private theorem flow_of_dim_le {m : ℕ} {z : Z} (hz : hΦ.dim z ≤ m) (t : I) :
-    hΦ.flow m t z = z := by
-  have h (k : ℕ) (hk : k ≤ m) : run Φ m k t z = z := by
-    induction k with
-    | zero => rfl
-    | succ k ih => rw [run, stage_of_le hk, ih (by omega)]
-  exact h _ hz
+    hΦ.flow m t z = z :=
+  dyadicStages_of_forall_eq (fun i s ↦ (le_or_gt i m).elim (fun hi ↦ stage_of_le hi s z)
+    fun hi ↦ hΦ.stage_of_dim_lt (hz.trans_lt hi) s) _ t
 
 private theorem flow_apply_of_le {m n : ℕ} (hn : m < n) {t : I} (ht : (t : ℝ) ≤ (2 ^ n)⁻¹)
     (x : N n) (y : closedBall (0 : Fin n → ℝ) 1) :
     hΦ.flow m t (Φ n (x, y)) = Φ n (x, push (dyadicArcParam n t) y) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hn)
-  rw [hΦ.flow_eq_run (hΦ.dim_le x y), run, hΦ.stage_apply hn, hΦ.run_of_le ht]
+  rw [hΦ.flow_eq_dyadicStages (Nat.lt_succ_of_le (hΦ.dim_le x y)), dyadicStages_succ,
+    hΦ.stage_apply hn, dyadicStages_of_le (hΦ.stage_zero m) ht]
 
 private theorem flow_apply_of_ge {m n : ℕ} (hn : m < n) {t : I} (ht : (2 ^ n)⁻¹ ≤ (t : ℝ))
     (x : N n) {y : closedBall (0 : Fin n → ℝ) 1} (hy : 2⁻¹ < ‖(y : Fin n → ℝ)‖) :
     hΦ.flow m t (Φ n (x, y)) = hΦ.flow m t (Φ n (x, push 1 y)) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hn)
-  rw [hΦ.flow_eq_run (hΦ.dim_le x y), run, hΦ.stage_apply hn, dyadicArcParam_eq_one_iff.2 ht,
-    ← hΦ.flow_eq_run (Nat.lt_succ_iff.1 (hΦ.dim_lt x (norm_push_one hy)))]
+  rw [hΦ.flow_eq_dyadicStages (Nat.lt_succ_of_le (hΦ.dim_le x y)), dyadicStages_succ,
+    hΦ.stage_apply hn, dyadicArcParam_eq_one_iff.2 ht,
+    ← hΦ.flow_eq_dyadicStages (hΦ.dim_lt x (norm_push_one hy))]
 
 section Flow
 
@@ -405,6 +378,24 @@ private theorem traj_apply {z : Z} (h : Continuous fun t ↦ hΦ.flow m t z) (t 
     hΦ.traj m z t = hΦ.flow m t z := by
   rw [traj, dite_eq_left h, ContinuousMap.coe_mk]
 
+/-- The deformation is jointly continuous along a map `g`, if the trajectory of `g q` depends
+continuously on `q` and is a continuous path. -/
+private theorem continuousAt_flow_of_traj {Y : Type*} [TopologicalSpace Y] {g : Y → Z} {y : Y}
+    (hg : ContinuousAt (fun q ↦ hΦ.traj m (g q)) y)
+    (h : ∀ᶠ q in 𝓝 y, Continuous fun t ↦ hΦ.flow m t (g q)) (t : I) :
+    ContinuousAt (fun q : Y × I ↦ hΦ.flow m q.2 (g q.1)) (y, t) := by
+  refine ((hg.comp continuousAt_fst).eval continuousAt_snd).congr ?_
+  filter_upwards [continuousAt_fst.eventually h] with q hq
+  exact hΦ.traj_apply hq q.2
+
+/-- If the deformation is jointly continuous along the `k`-cells at the point `p`, then the
+trajectory of `p` is continuous. -/
+private theorem continuous_flow_apply {k : ℕ} {p : N k × closedBall (0 : Fin k → ℝ) 1}
+    (h : ∀ t, ContinuousAt
+      (fun q : (N k × closedBall (0 : Fin k → ℝ) 1) × I ↦ hΦ.flow m q.2 (Φ k q.1)) (p, t)) :
+    Continuous fun t ↦ hΦ.flow m t (Φ k p) :=
+  continuous_iff_continuousAt.2 fun t ↦ (h t).comp (f := fun t : I ↦ (p, t)) (by fun_prop)
+
 /-- If the deformation is continuous along the `k`-cells, then sets defined by open conditions on
 trajectories have open preimages in the `k`-cells. -/
 private theorem isOpen_preimage_traj {k : ℕ} (hV : IsOpen (Φ k ⁻¹' {z | Nbhd Φ m W B z}))
@@ -419,9 +410,7 @@ private theorem isOpen_preimage_traj {k : ℕ} (hV : IsOpen (Φ k ⁻¹' {z | Nb
   have hF : (Φ k ⁻¹' {z | Nbhd Φ m W B z}).domRestrict (fun p ↦ hΦ.traj m (Φ k p)) =
       F.curry := by
     ext p t
-    have h : Continuous fun t ↦ hΦ.flow m t (Φ k p) :=
-      (F.comp (.prodMk (.const _ p) (.id I))).continuous
-    exact hΦ.traj_apply h t
+    exact hΦ.traj_apply (hΦ.continuous_flow_apply (hk p p.property)) t
   exact (continuousOn_iff_continuous_domRestrict.2 (hF ▸ F.curry.continuous)).isOpen_inter_preimage
     hV hO
 
@@ -442,14 +431,12 @@ private theorem continuousAt_flow_push_one (hB : ∀ z ∈ B, hΦ.dim z = m) {n 
     refine tendsto_nhds.2 fun O hOo hpO ↦ ?_
     filter_upwards [(hO hOo).mem_nhds ⟨(hnb p hp).1, (hnb p hp).2.2, hpO⟩] with q hq
     exact hq.2.2
-  refine ((hc.comp continuousAt_fst).eval continuousAt_snd).congr ?_
-  filter_upwards [continuousAt_fst.preimage_mem_nhds ((hO isOpen_univ).mem_nhds
-    ⟨(hnb p hp).1, (hnb p hp).2.2, mem_univ _⟩)] with q hq
-  refine hΦ.traj_apply ?_ q.2
-  obtain ⟨k, hk, x', y', -, h⟩ := hΦ.exists_lt_of_norm_eq_one q.1.1 (norm_push_one hq.1)
+  refine hΦ.continuousAt_flow_of_traj hc ?_ t
+  filter_upwards [(hO isOpen_univ).mem_nhds
+    ⟨(hnb p hp).1, (hnb p hp).2.2, mem_univ _⟩] with q hq
+  obtain ⟨k, hk, x', y', -, h⟩ := hΦ.exists_lt_of_norm_eq_one q.1 (norm_push_one hq.1)
   rw [← h]
-  exact continuous_iff_continuousAt.2 fun t ↦ (ih k hk (x', y') (h ▸ hq.2.1) t).comp
-    (f := fun t : I ↦ ((x', y'), t)) (by fun_prop)
+  exact hΦ.continuous_flow_apply (ih k hk (x', y') (h ▸ hq.2.1))
 
 include hBW in
 /-- The deformation is jointly continuous along the cells meeting the neighbourhood. -/
@@ -465,7 +452,7 @@ private theorem continuousAt_flow_apply (hB : ∀ z ∈ B, hΦ.dim z = m)
   · simp only [hΦ.flow_of_dim_le ((hΦ.dim_le _ _).trans hn)]
     fun_prop
   have hE : {q : (N n × closedBall (0 : Fin n → ℝ) 1) × I | (q.2 : ℝ) ≤ (2 ^ n)⁻¹} ∪
-      {q | (2 ^ n)⁻¹ ≤ (q.2 : ℝ)} = univ := 
+      {q | (2 ^ n)⁻¹ ≤ (q.2 : ℝ)} = univ :=
     eq_univ_of_forall fun q ↦ le_total (q.2 : ℝ) (2 ^ n)⁻¹
   rw [← continuousWithinAt_univ, ← hE, continuousWithinAt_union]
   constructor
@@ -503,14 +490,12 @@ private theorem continuousOn_flow (hB : ∀ z ∈ B, hΦ.dim z = m)
     filter_upwards [(hΦ.isOpen_of_forall_preimage fun k ↦
       hΦ.isOpen_preimage_traj (hV k) (hk k) hOo).mem_nhds ⟨hz, hzO⟩] with q hq
     exact hq.2
-  refine (((hc.comp continuousAt_snd).eval continuousAt_fst).congr ?_).continuousWithinAt
-  filter_upwards [continuousAt_snd.preimage_mem_nhds
-    ((hΦ.isOpen_of_forall_preimage hV).mem_nhds hz)] with q hq
-  refine hΦ.traj_apply ?_ q.1
-  obtain ⟨k, x, y, -, h⟩ := hΦ.exists_cell q.2
-  rw [← h]
-  exact continuous_iff_continuousAt.2 fun t ↦ (hk k (x, y) (h ▸ hq) t).comp
-    (f := fun t : I ↦ ((x, y), t)) (by fun_prop)
+  refine ((hΦ.continuousAt_flow_of_traj (g := id) hc ?_ t).comp
+    (x := (t, z)) continuous_swap.continuousAt).continuousWithinAt
+  filter_upwards [(hΦ.isOpen_of_forall_preimage hV).mem_nhds hz] with q hq
+  obtain ⟨k, x, y, -, h⟩ := hΦ.exists_cell q
+  rw [id, ← h]
+  exact hΦ.continuous_flow_apply (hk k (x, y) (h ▸ hq))
 
 end Flow
 

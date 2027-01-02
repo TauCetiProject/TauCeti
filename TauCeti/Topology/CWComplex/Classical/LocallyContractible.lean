@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.CWComplex.Classical.Basic
 public import Mathlib.Topology.Homotopy.LocallyContractible
+import Mathlib.Topology.CWComplex.Classical.Subcomplex
 import TauCeti.Topology.CWComplex.CellFamily
 import TauCeti.Topology.CWComplex.Classical.Quotient
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
@@ -70,15 +71,11 @@ private theorem cellFamily_unique {n n' : ℕ} {j : Cells C n} {j' : Cells C n'}
     (⟨n, j, y⟩ : Σ n, Cells C n × closedBall (0 : Fin n → ℝ) 1) = ⟨n', j', y'⟩ := by
   have hX : map (C := C) n j y = map (C := C) n' j' y' := by
     rw [← coe_cellFamily, ← coe_cellFamily, h]
-  have hj : (⟨n, j⟩ : Σ n, cell C n) = ⟨n', j'⟩ := by
-    by_contra hne
-    exact (disjoint_openCell_of_ne hne).ne_of_mem ⟨y, mem_ball_zero_iff.2 hy, rfl⟩
-      ⟨y', mem_ball_zero_iff.2 hy', rfl⟩ hX
+  have hj : (⟨n, j⟩ : Σ n, cell C n) = ⟨n', j'⟩ :=
+    eq_of_not_disjoint_openCell (not_disjoint_iff.2
+      ⟨_, ⟨y, mem_ball_zero_iff.2 hy, rfl⟩, ⟨y', mem_ball_zero_iff.2 hy', hX.symm⟩⟩)
   cases hj
-  have hyy : (y : Fin n → ℝ) = y' := (map (C := C) n j).injOn
-    (source_eq (C := C) n j ▸ mem_ball_zero_iff.2 hy)
-    (source_eq (C := C) n j ▸ mem_ball_zero_iff.2 hy') hX
-  rw [Subtype.ext hyy]
+  rw [Subtype.ext ((map_eq_map_iff hy.le hy').1 hX).2]
 
 private theorem exists_lt_cellFamily {n : ℕ} (j : Cells C n) {y : closedBall (0 : Fin n → ℝ) 1}
     (hy : ‖(y : Fin n → ℝ)‖ = 1) :
@@ -91,46 +88,42 @@ private theorem exists_lt_cellFamily {n : ℕ} (j : Cells C n) {y : closedBall (
   refine ⟨k, hk, j', ⟨y', ball_subset_closedBall hy'⟩, mem_ball_zero_iff.1 hy', Subtype.ext ?_⟩
   exact (coe_cellFamily C j' _).trans (h.trans (coe_cellFamily C j y).symm)
 
+/-- A set which is open along the `n`-cells together is open along each of them. -/
+private theorem isOpen_preimage_cellMap {n : ℕ} {S : Set C} (hS : IsOpen (cellFamily C n ⁻¹' S))
+    (j : cell C n) : IsOpen {y : closedBall (0 : Fin n → ℝ) 1 |
+      (⟨map n j y, closedCell_subset_complex n j ⟨y, y.property, rfl⟩⟩ : C) ∈ S} := by
+  convert hS.preimage (f := fun y ↦ ((j, y) : Cells C n × _)) (by fun_prop) using 1
+  ext y
+  exact iff_of_eq (congrArg (· ∈ S) (Subtype.ext (coe_cellFamily C j y).symm))
+
 variable [T2Space X]
 
 /-- Openness along the boundary of the `n`-cells is detected on the cells of smaller dimension,
-because the boundary of a cell lies in finitely many of them. -/
+because these cells make up the CW complex `skeletonLT C n`, which contains the boundary. -/
 private theorem isOpen_preimage_sphere_cellFamily {n : ℕ} {S : Set C}
     (hS : ∀ k < n, IsOpen (cellFamily C k ⁻¹' S)) :
     IsOpen {p : Cells C n × sphere (0 : Fin n → ℝ) 1 |
       cellFamily C n (p.1, ⟨p.2, sphere_subset_closedBall p.2.property⟩) ∈ S} := by
-  have hA (k : ℕ) (hk : k < n) (j : cell C k) :
-      IsClosed ((Subtype.val '' Sᶜ : Set X) ∩ closedCell k j) := by
-    have hc : Continuous fun y : closedBall (0 : Fin k → ℝ) 1 ↦ cellFamily C k (j, y) := by fun_prop
-    have hK := ((((hS k hk).preimage (f := fun y ↦ ((j, y) : Cells C k × _))
-      (by fun_prop)).isClosed_compl).isCompact.image (continuous_subtypeVal.comp hc)).isClosed
-    convert hK using 1
-    ext x
-    constructor
-    · rintro ⟨⟨z, hz, rfl⟩, y, hy, h⟩
-      have hyz : cellFamily C k (j, ⟨y, hy⟩) = z :=
-        Subtype.ext ((coe_cellFamily C j _).trans h)
-      exact ⟨⟨y, hy⟩, fun hyS ↦ hz (hyz ▸ hyS), congrArg Subtype.val hyz⟩
-    · rintro ⟨y, hy, rfl⟩
-      exact ⟨⟨_, hy, rfl⟩, y, y.property, (coe_cellFamily C j y).symm⟩
-  suffices h : ∀ j : Cells C n, IsClosed {y : sphere (0 : Fin n → ℝ) 1 |
-      cellFamily C n (j, ⟨y, sphere_subset_closedBall y.property⟩) ∈ S}ᶜ from
+  have hU : IsOpen {x : (skeletonLT C (n : ℕ∞) : Set X) |
+      (⟨x, (skeletonLT C n).subset_complex x.property⟩ : C) ∈ S} := by
+    rw [isOpen_iff_continuous_mem, continuous_complex_iff]
+    refine ⟨fun k ⟨i, hi⟩ ↦ ?_, continuous_of_discreteTopology⟩
+    have hk : k < n := by
+      simpa only [RelCWComplex.skeletonLT_I, mem_ofPred_eq, Nat.cast_lt] using hi
+    exact isOpen_iff_continuous_mem.1 (isOpen_preimage_cellMap C (hS k hk) i)
+  suffices h : ∀ j : Cells C n, IsOpen {y : sphere (0 : Fin n → ℝ) 1 |
+      cellFamily C n (j, ⟨y, sphere_subset_closedBall y.property⟩) ∈ S} from
     isOpen_iff_continuous_mem.2 (continuous_prod_of_discrete_left.2 fun j ↦
-      isOpen_iff_continuous_mem.1 (isClosed_compl_iff.1 (h j)))
+      isOpen_iff_continuous_mem.1 (h j))
   intro j
-  cases n with
-  | zero =>
-    have : IsEmpty (sphere (0 : Fin 0 → ℝ) 1) := sphere_isEmpty_of_subsingleton
-    exact isClosed_discrete _
-  | succ n =>
-    have hc : Continuous fun y : sphere (0 : Fin (n + 1) → ℝ) 1 ↦
-        (cellFamily C (n + 1) (j, ⟨y, sphere_subset_closedBall y.property⟩) : X) := by fun_prop
-    convert (CWComplex.isClosed_inter_cellFrontier_succ_of_le_isClosed_inter_closedCell
-      (fun m hm j' ↦ hA m (Nat.lt_succ_of_le hm) j') j).preimage hc using 1
-    ext y
-    exact ⟨fun hy ↦ ⟨⟨_, hy, rfl⟩, y, y.property,
-        (coe_cellFamily C j ⟨y, sphere_subset_closedBall y.property⟩).symm⟩,
-      fun ⟨⟨z, hz, h⟩, _⟩ hy ↦ hz (Subtype.ext h ▸ hy)⟩
+  have hc : Continuous fun y : sphere (0 : Fin n → ℝ) 1 ↦
+      (⟨map (C := C) n j y, map_mem_skeletonLT_of_norm_eq_one j
+        (mem_sphere_zero_iff_norm.1 y.property)⟩ : (skeletonLT C (n : ℕ∞) : Set X)) :=
+    ((continuousOn n j).comp_continuous continuous_subtypeVal
+      fun y ↦ sphere_subset_closedBall y.property).subtype_mk _
+  convert hU.preimage hc using 1
+  ext y
+  exact iff_of_eq (congrArg (· ∈ S) (Subtype.ext (coe_cellFamily C j _)))
 
 /-- The characteristic maps exhibit a Hausdorff CW complex as a space built from discrete families
 of cells. -/
@@ -144,12 +137,9 @@ private theorem isCellFamily_cellFamily : IsCellFamily (cellFamily C) where
   cell_unique := cellFamily_unique C
   exists_lt_of_norm_eq_one := exists_lt_cellFamily C
   isOpen_of_forall_preimage {S} hS := by
-    refine (isQuotientMap_sumElim_base_map (C := C)).isOpen_preimage.1 ?_
-    rw [isOpen_sum_iff]
-    refine ⟨isOpen_discrete _, isOpen_sigma_iff.2 fun ⟨n, j⟩ ↦ ?_⟩
-    convert (hS n).preimage (f := fun y ↦ ((j, y) : Cells C n × _)) (by fun_prop) using 1
-    ext y
-    exact iff_of_eq (congrArg (· ∈ S) (Subtype.ext (coe_cellFamily C j y).symm))
+    rw [isOpen_iff_continuous_mem, continuous_complex_iff]
+    exact ⟨fun n j ↦ isOpen_iff_continuous_mem.1 (isOpen_preimage_cellMap C (hS n) j),
+      continuous_of_discreteTopology⟩
   isOpen_preimage_sphere := isOpen_preimage_sphere_cellFamily C
 
 end Cells
