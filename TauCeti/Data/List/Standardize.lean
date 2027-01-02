@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Fin.Tuple.Standardize
+import Mathlib.Data.Fintype.Fin
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.Data.List.Swap
 import TauCeti.GroupTheory.Perm.List
@@ -36,6 +37,11 @@ left to right. Replacing each rank `k` by the `k`-th smallest letter of `w` reco
 * `List.getElem_stdWord_le_getElem_stdWord_iff`,
   `List.getElem_stdWord_lt_getElem_stdWord_iff_of_lt`: the standardization preserves the
   comparisons of letters read from left to right.
+* `List.getElem_stdWord_lt_countP_iff`, `List.stdWord_filter_stdWord`: the letters of `w` in an
+  interval `[a, b)` receive the ranks in an interval, and the subwords formed by these letters and
+  by these ranks have the same standardization.
+* `List.sortedLE_stdWord_iff`: the standardization is increasing exactly when the word is weakly
+  increasing.
 * `List.stdWord_append_cons_cons_swap`: exchanging two distinct adjacent letters exchanges
   their ranks.
 * `List.stdWord_eq_self_iff`: a word is its own standardization exactly when it is a permutation of
@@ -122,6 +128,24 @@ theorem getElem_stdWord_lt_getElem_stdWord_iff_of_lt {w : List α} {i j : ℕ} (
   simp only [getElem_stdWord]
   exact Tuple.standardize_lt_standardize_iff_of_lt w.get (Fin.mk_lt_mk.mpr hij)
 
+/-- **The standardization of a word is weakly increasing exactly when the word is.** -/
+@[simp]
+theorem sortedLE_stdWord_iff {w : List α} :
+    w.stdWord.SortedLE ↔ w.SortedLE := by
+  simp only [sortedLE_iff_pairwise, pairwise_iff_getElem, length_stdWord]
+  exact forall₅_congr fun i j _ hj hij => getElem_stdWord_le_getElem_stdWord_iff hij.le hj
+
+/-- **The ranks of the letters less than `a`**: a letter of `w` is less than `a` exactly when its
+rank is less than the number of letters less than `a`. -/
+theorem getElem_stdWord_lt_countP_iff {w : List α} {k : ℕ} (hk : k < w.length) (a : α) :
+    w.stdWord[k]'(by simpa using hk) < w.countP (· < a) ↔ w[k] < a := by
+  have hcard : w.countP (· < a) =
+      (Finset.univ.filter fun i => (w.get ∘ Tuple.sort w.get) i < a).card := by
+    conv_lhs => rw [← ofFn_get w, countP_ofFn]
+    exact (Finset.card_equiv (Tuple.sort w.get) (by simp)).symm
+  rw [getElem_stdWord, hcard, Tuple.lt_card_lt_iff_apply_lt_of_monotone (Tuple.monotone_sort _)]
+  simp [Tuple.standardize_def]
+
 /-- Swapping two distinct adjacent letters swaps their ranks in the standardization. The ranks
 of the prefix and of the suffix stay where they are. -/
 theorem stdWord_append_cons_cons_swap {p q : List α} {a b : α} (hab : a ≠ b) {P Q : List ℕ}
@@ -171,6 +195,24 @@ theorem stdWord_map_eq_stdWord_map_iff {ι : Type*} {l : List ι} {f : ι → α
   rw [map_ofFn, map_ofFn, stdWord_ofFn, stdWord_ofFn, ofFn_inj, pairwise_ofFn]
   simp only [funext_iff, Fin.val_inj, ← Equiv.ext_iff, Tuple.standardize_eq_standardize_iff,
     Function.comp_apply]
+
+/-- **Standardization and intervals of letters**: the letters of `w` in `[a, b)`, and the letters of
+its standardization from the number of letters of `w` less than `a` up to the number of letters of
+`w` less than `b`, form words with the same standardization. -/
+theorem stdWord_filter_stdWord (w : List α) (a b : α) :
+    (w.stdWord.filter (· ∈ Set.Ico (w.countP (· < a)) (w.countP (· < b)))).stdWord =
+      (w.filter (· ∈ Set.Ico a b)).stdWord := by
+  have hw : w.stdWord = (finRange w.length).map fun i => (Tuple.standardize w.get i : ℕ) := by
+    rw [stdWord_def, ofFn_eq_map]
+  have h (i : Fin w.length) (c : α) :
+      (Tuple.standardize w.get i : ℕ) < w.countP (· < c) ↔ w.get i < c := by
+    simpa only [getElem_stdWord, get_eq_getElem] using getElem_stdWord_lt_countP_iff i.isLt c
+  conv_rhs => rw [← ofFn_get w, ofFn_eq_map, filter_map]
+  rw [hw, filter_map, filter_congr (q := (· ∈ Set.Ico a b) ∘ w.get) fun i _ => by
+    simp only [Function.comp_apply, Set.mem_Ico, ← not_lt, h]]
+  refine stdWord_map_eq_stdWord_map_iff.mpr
+    (((pairwise_lt_finRange _).sublist filter_sublist).imp fun hij => ?_)
+  exact Tuple.standardize_le_standardize_iff hij.le
 
 /-- **Destandardization**: replacing each letter `k` of the standardization of `w` by the `k`-th
 smallest letter of `w`, counting from `0`, gives `w` back. The replacement is stated in `Option α`,

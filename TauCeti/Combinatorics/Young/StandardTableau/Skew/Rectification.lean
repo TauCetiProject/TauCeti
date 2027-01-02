@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.SkewTableau.Slide.Rectification
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.KnuthReadingWord
+import TauCeti.Combinatorics.Young.Schensted.Standardize
 
 /-!
 # Rectification of standard skew tableaux
@@ -17,12 +18,18 @@ rectification of a standard skew tableau is a standard Young tableau
 off from Schensted insertion of the Knuth reading word
 (`TauCeti.SkewStandardYoungTableau.rectify_toSemistandard_eq_iff_robinsonSchensted_fst_eq`).
 
+Standardization is compatible with jeu de taquin: two semistandard skew tableaux with the same
+content are jeu de taquin equivalent exactly when their standardizations are
+(`TauCeti.SkewSemistandardYoungTableau.jdtEquiv_standardize_iff`).
+
 ## Main results
 
 * `TauCeti.SkewStandardYoungTableau.exists_rectify_toSemistandard_eq`: the rectification of a
   standard skew tableau is standard.
 * `TauCeti.SkewStandardYoungTableau.rectify_toSemistandard_eq_iff_robinsonSchensted_fst_eq`:
   rectification to a standard Young tableau in terms of Schensted insertion.
+* `TauCeti.SkewSemistandardYoungTableau.jdtEquiv_standardize_iff`: jeu de taquin equivalence of
+  tableaux with the same content in terms of their standardizations.
 
 ## References
 
@@ -68,5 +75,20 @@ theorem rectify_toSemistandard_eq_iff_robinsonSchensted_fst_eq
     U.isTableauRows_toRows.robinsonSchensted_rowsKnuthReadingWord]
 
 end SkewStandardYoungTableau
+
+namespace SkewSemistandardYoungTableau
+
+/-- **Tableaux with the same content are jeu de taquin equivalent exactly when their
+standardizations are.** The content matters: the one-row tableaux `0 0` and `0 1` have the same
+standardization. -/
+theorem jdtEquiv_standardize_iff {inner' outer' : YoungDiagram}
+    {S : SkewSemistandardYoungTableau inner outer} {T : SkewSemistandardYoungTableau inner' outer'}
+    (h : S.content = T.content) :
+    JdtEquiv ⟨_, _, S.standardize.toSemistandard⟩ ⟨_, _, T.standardize.toSemistandard⟩ ↔
+      JdtEquiv ⟨_, _, S⟩ ⟨_, _, T⟩ := by
+  simp only [jdtEquiv_iff_knuthEquiv, knuthReadingWord_toSemistandard_standardize,
+    (knuthReadingWord_perm_iff.mpr h).knuthEquiv_stdWord_iff]
+
+end SkewSemistandardYoungTableau
 
 end TauCeti

@@ -47,6 +47,8 @@ bijection between permutations and pairs of standard tableaux of the same shape.
 * `TauCeti.length_getD_robinsonSchensted_fst`: the shape of the insertion tableau is the content of
   the recording word.
 * `TauCeti.isLatticeWord_robinsonSchensted_snd`: the recording word is a lattice word.
+* `List.isLatticeWord_map_sub_filter_iff`: the lattice condition on the letters `i` and `i + 1`
+  alone, in terms of the subword formed by these letters.
 * `TauCeti.robinsonSchensted_injective` and `TauCeti.exists_robinsonSchensted_eq_iff`: the
   correspondence is injective, and its image is described by the three properties above.
 * `TauCeti.robinsonSchensted_map`: the correspondence commutes with a monotone relabelling of the
@@ -165,6 +167,28 @@ theorem isLatticeWord_reverse_cons {x : ℕ} {s : List ℕ} :
     (x :: s).reverse.IsLatticeWord ↔
       s.reverse.IsLatticeWord ∧ ∀ i, x = i + 1 → s.count (i + 1) < s.count i := by
   simp only [reverse_cons, isLatticeWord_append_singleton, count_reverse]
+
+/-- **The lattice condition on two consecutive letters**: every prefix of a word contains `i` at
+least as often as `i + 1` exactly when the letters `i` and `i + 1` of the word, renamed `0` and `1`,
+form a lattice word. -/
+theorem isLatticeWord_map_sub_filter_iff {r : List ℕ} {i : ℕ} :
+    ((r.filter (· ∈ Set.Ico i (i + 2))).map (· - i)).IsLatticeWord ↔
+      ∀ p, p <+: r → p.count (i + 1) ≤ p.count i := by
+  have hcount (s : List ℕ) (j : ℕ) :
+      ((s.filter (· ∈ Set.Ico i (i + 2))).map (· - i)).count j =
+        if j < 2 then s.count (i + j) else 0 := by
+    induction s with
+    | nil => simp
+    | cons a s ih => grind
+  simp only [isLatticeWord_iff, prefix_map_iff, prefix_filter_iff, forall_exists_index, and_imp]
+  constructor
+  · intro h p hp
+    have := h _ _ p hp rfl rfl 0
+    rw [hcount, hcount] at this
+    simpa using this
+  · rintro h _ _ p hp rfl rfl j
+    have := h p hp
+    grind
 
 end List
 
