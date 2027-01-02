@@ -38,9 +38,10 @@ the row vectors `Y → M` to those with `m₂(ψ y, ιB (idem y)) = ψ y`. This 
   `M ⊠_I P`, when the idempotents `ιB k` have degree `1` in the grading group of `B`, as those of
   the bordered algebras do.
 * **The graded summand.** `M ⊠_I P` is a direct summand of `M ⊠ P`
-  (`TauCeti.TypeDAStructure.typeABoxTensorProjection_comp_typeABoxTensorInclusion`) by strict
-  morphisms of degree zero (`TauCeti.TypeDAStructure.isIntGraded_typeABoxTensorInclusion`,
-  `TauCeti.TypeDAStructure.isIntGraded_typeABoxTensorProjection`).
+  (`TauCeti.TypeDAStructure.typeABoxModuleToTypeABoxTensor_comp_typeABoxTensorToTypeABoxModule`)
+  by strict morphisms of degree zero
+  (`TauCeti.TypeDAStructure.isIntGraded_typeABoxTensorToTypeABoxModule`,
+  `TauCeti.TypeDAStructure.isIntGraded_typeABoxModuleToTypeABoxTensor`).
 * **The unit and associativity laws are graded.** The isomorphism `M ⊠_I [I] ≃ M` with the
   identity bimodule preserves the degrees, in both kinds of gradings
   (`TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv_mem_iff_mem_submoduleOf_pi`,
@@ -207,23 +208,23 @@ variable (hMu : Mm.IsStrictlyUnital ιB) (hι : ∀ k, dB (ιB k) = 0)
   (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0)
 
 /-- The inclusion of `M ⊠_I P` into `M ⊠ P` is integer graded. -/
-theorem isIntGraded_typeABoxTensorInclusion :
-    (typeABoxTensorInclusion hMu hι h).IsIntGraded 𝒜 (P.typeABoxTensorGrading Mm ℳ ind)
+theorem isIntGraded_typeABoxTensorToTypeABoxModule :
+    (typeABoxTensorToTypeABoxModule hMu hι h).IsIntGraded 𝒜 (P.typeABoxTensorGrading Mm ℳ ind)
       (twistedTotalGrading ℳ ind) :=
   UngradedAInfinityRightModuleHom.isIntGraded_of_map_add_one_eq_zero
-    (typeABoxTensorInclusion_map_add_one hMu hι h)
-    fun a _ ψ hψ ↦ by rwa [typeABoxTensorInclusion_map_zero, coe_mem_twistedTotalGrading_iff]
+    (typeABoxTensorToTypeABoxModule_map_add_one hMu hι h)
+    fun a _ ψ hψ ↦ by rwa [typeABoxTensorToTypeABoxModule_map_zero, coe_mem_twistedTotalGrading_iff]
 
 /-- The projection of `M ⊠ P` onto `M ⊠_I P` is integer graded when the idempotents act on `M` with
 degree zero. -/
-theorem isIntGraded_typeABoxTensorProjection (hidem : ∀ k, IsIdempotentElem (ιB k))
+theorem isIntGraded_typeABoxModuleToTypeABoxTensor (hidem : ∀ k, IsIdempotentElem (ιB k))
     (hι₀ : ∀ k, LinearMap.IsHomogeneous (Mm.act 1 fun _ ↦ ιB k) ℳ ℳ 0) :
-    (typeABoxTensorProjection (P := P) hMu hι h hidem).IsIntGraded 𝒜 (twistedTotalGrading ℳ ind)
-      (P.typeABoxTensorGrading Mm ℳ ind) :=
+    (typeABoxModuleToTypeABoxTensor (P := P) hMu hι h hidem).IsIntGraded 𝒜
+      (twistedTotalGrading ℳ ind) (P.typeABoxTensorGrading Mm ℳ ind) :=
   UngradedAInfinityRightModuleHom.isIntGraded_of_map_add_one_eq_zero
-    (typeABoxTensorProjection_map_add_one hMu hι h hidem)
+    (typeABoxModuleToTypeABoxTensor_map_add_one hMu hι h hidem)
     fun a _ ψ hψ ↦ by
-      rw [typeABoxTensorProjection_map_zero]
+      rw [typeABoxModuleToTypeABoxTensor_map_zero]
       exact typeABoxTensorProj_mem_typeABoxTensorGrading hMu hι hidem hι₀ hψ
 
 end Grading
@@ -350,9 +351,9 @@ variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] [CharP R 2] {d : A �
   (hιo : ∀ k k', k ≠ k' → ι k * ι k' = 0) (hM1 : ∀ m, Mm.act 1 (fun _ ↦ 1) m = m)
 
 /-- **The unit law `M ⊠_I [I] ≃ M` is graded.** Let the idempotents of `A` have degree `1` and `M`
-be graded by `Mg`. Then `M ⊠_I [I]`, graded by the row vectors with all entries in `Mg s`
-(`TauCeti.TypeDAStructure.isGraded_typeABoxModule_identity`), is identified with `M` as a graded
-module. -/
+be graded by `Mg`. The pieces `Submodule.pi Set.univ (fun _ ↦ Mg s)` of row vectors with all
+entries in `Mg s` grade `M ⊠ [I]` (`TauCeti.TypeDAStructure.isGraded_typeABoxModule_identity`).
+Their traces on `M ⊠_I [I]` correspond under the equivalence to the pieces `Mg s` of `M`. -/
 theorem typeABoxTensorIdentityEquiv_mem_iff_mem_submoduleOf_pi {G S : Type*} [Group G]
     [MulAction G S] {Ag : G → Submodule R A} {Mg : S → Submodule R M} {l : G}
     (hMm : Mm.IsGraded Ag Mg l) (hι₁ : ∀ k, ι k ∈ Ag 1) {s : S}

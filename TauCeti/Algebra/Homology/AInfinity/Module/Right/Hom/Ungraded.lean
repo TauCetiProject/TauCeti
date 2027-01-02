@@ -454,25 +454,39 @@ theorem ofLinearMap_map_add_one [CharP R 2] (L : M →ₗ[R] M')
     (ofLinearMap Mm Mm' L hL).map (n + 1) = 0 :=
   (rfl)
 
+/-- A morphism whose components `f_{n+1}`, `n ≥ 1`, vanish has the components of the strict
+morphism of its linear part `f₁`. -/
+private theorem map_eq_strictMap_of_map_add_one_eq_zero (hf : ∀ n, f.map (n + 1) = 0)
+    (b : Fin 0 → A) : f.map = strictMap (f.map 0 b) := by
+  funext k
+  cases k with
+  | zero =>
+    ext c x
+    rw [strictMap_apply_of_eq_zero _ rfl, Subsingleton.elim c b]
+  | succ k => rw [hf, strictMap_eq_zero _ k.succ_ne_zero]
+
 /-- **The linear part of a strict morphism commutes with the operations.** Over a ring of
 characteristic two, if the components `f_{n+1}`, `n ≥ 1`, of a morphism vanish, then
 `f₁ (m_{n+1}(m, a…)) = m'_{n+1}(f₁ m, a…)` for every `n`, so that `f` is the strict morphism
-`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap` of `f₁`. -/
+`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap` of `f₁`
+(`TauCeti.UngradedAInfinityRightModuleHom.eq_ofLinearMap_of_map_add_one_eq_zero`). -/
 theorem map_zero_act_of_map_add_one_eq_zero [CharP R 2] (hf : ∀ n, f.map (n + 1) = 0)
     (b : Fin 0 → A) (n : ℕ) (a : Fin n → A) (m : M) :
     f.map 0 b (Mm.act n a m) = Mm'.act n a (f.map 0 b m) := by
-  have hmap : f.map = strictMap (f.map 0 b) := by
-    funext k
-    cases k with
-    | zero =>
-      ext c x
-      rw [strictMap_apply_of_eq_zero _ rfl, Subsingleton.elim c b]
-    | succ k => rw [hf, strictMap_eq_zero _ k.succ_ne_zero]
+  have hmap := f.map_eq_strictMap_of_map_add_one_eq_zero hf b
   have h := f.stasheff n a m
   generalize f.map 0 b = L at hmap ⊢
   simp only [hmap] at h
   rw [strictMap_stasheff] at h
   exact (add_eq_zero_iff_eq_of_charTwo R).mp h
+
+/-- **A morphism without higher components is strict.** Over a ring of characteristic two, if the
+components `f_{n+1}`, `n ≥ 1`, of a morphism vanish, then `f` is the strict morphism
+`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap` of its linear part `f₁`. -/
+theorem eq_ofLinearMap_of_map_add_one_eq_zero [CharP R 2] (hf : ∀ n, f.map (n + 1) = 0)
+    (b : Fin 0 → A) :
+    f = ofLinearMap Mm Mm' (f.map 0 b) (f.map_zero_act_of_map_add_one_eq_zero hf b) :=
+  UngradedAInfinityRightModuleHom.ext (f.map_eq_strictMap_of_map_add_one_eq_zero hf b)
 
 variable (Mm) in
 /-- The **identity morphism** of an `A∞` module, over a ring of characteristic two: `f₁ = id` and

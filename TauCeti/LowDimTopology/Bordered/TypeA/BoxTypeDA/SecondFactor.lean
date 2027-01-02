@@ -65,7 +65,7 @@ products with mapping cones.
   cycles it is the projection of `M ⊠ P` onto `M ⊠_I P`, which therefore commutes with the
   operations (`TauCeti.TypeDAStructure.typeABoxTensorProj_typeABoxAct`) and makes `M ⊠_I P` a direct
   summand of the `A∞` module `M ⊠ P`
-  (`TauCeti.TypeDAStructure.typeABoxTensorProjection_comp_typeABoxTensorInclusion`).
+  (`TauCeti.TypeDAStructure.typeABoxModuleToTypeABoxTensor_comp_typeABoxTensorToTypeABoxModule`).
 * **Boundedness.** When the operations of `M` and the coefficients of `P`, `P'` and `f` vanish from
   some arity on, so do the components of `M ⊠ f`
   (`TauCeti.TypeDAHom.exists_forall_ge_typeABoxHom_map_eq_zero`), so that `M ⊠ f` can be paired
@@ -98,9 +98,9 @@ products with mapping cones.
 * `TauCeti.TypeDAHom.typeABoxMap`: the components of `M ⊠ f`.
 * `TauCeti.TypeDAHom.typeABoxHom`: the morphism `M ⊠ f` from `M ⊠ P` to `M ⊠ P'`.
 * `TauCeti.TypeDAHom.typeABoxTensorHom`: the morphism `M ⊠_I f` from `M ⊠_I P` to `M ⊠_I P'`.
-* `TauCeti.TypeDAStructure.typeABoxTensorInclusion` and
-  `TauCeti.TypeDAStructure.typeABoxTensorProjection`: the inclusion of `M ⊠_I P` into `M ⊠ P` and
-  the projection onto it, as strict morphisms.
+* `TauCeti.TypeDAStructure.typeABoxTensorToTypeABoxModule` and
+  `TauCeti.TypeDAStructure.typeABoxModuleToTypeABoxTensor`: the inclusion of `M ⊠_I P` into
+  `M ⊠ P` and the projection onto it, as strict morphisms.
 * `TauCeti.TypeDAHom.typeABoxTensorHomotopy`: the homotopy `M ⊠_I H`.
 * `TauCeti.TypeDAHom.typeABoxTensorHomCompHomotopy`: the homotopy between
   `(M ⊠_I g) ∘ (M ⊠_I f)` and `M ⊠_I (g ∘ f)`.
@@ -852,7 +852,7 @@ theorem typeABoxTensorProj_typeABoxAct (hι : ∀ s, IsIdempotentElem (ιB s)) (
   exact Subtype.ext (hact.trans (coe_typeABoxTensorModule_act_apply hMu hdι h n a _).symm)
 
 /-- The inclusion of `M ⊠_I P` into `M ⊠ P`, as a strict morphism of `A∞` modules. -/
-noncomputable def typeABoxTensorInclusion :
+noncomputable def typeABoxTensorToTypeABoxModule :
     UngradedAInfinityRightModuleHom (P.typeABoxTensorModule hMu hdι h) (P.typeABoxModule Mm h) :=
   .ofLinearMap _ _ (P.typeABoxTensor Mm).subtype fun n a ψ => by
     rw [Submodule.subtype_apply, Submodule.subtype_apply, coe_typeABoxTensorModule_act_apply,
@@ -860,43 +860,44 @@ noncomputable def typeABoxTensorInclusion :
 
 /-- The projection of `M ⊠ P` onto `M ⊠_I P` (`TauCeti.TypeDAStructure.typeABoxTensorProj`), as a
 strict morphism of `A∞` modules, when the `ιB s` are idempotent cycles. -/
-noncomputable def typeABoxTensorProjection (hι : ∀ s, IsIdempotentElem (ιB s)) :
+noncomputable def typeABoxModuleToTypeABoxTensor (hι : ∀ s, IsIdempotentElem (ιB s)) :
     UngradedAInfinityRightModuleHom (P.typeABoxModule Mm h) (P.typeABoxTensorModule hMu hdι h) :=
   .ofLinearMap _ _ (P.typeABoxTensorProj Mm hMu hdι hι) fun n a ψ => by
     rw [typeABoxModule_act, typeABoxTensorProj_typeABoxAct]
 
 /-- The inclusion of `M ⊠_I P` into `M ⊠ P` sends a row vector to itself. -/
 @[simp]
-theorem typeABoxTensorInclusion_map_zero (a : Fin 0 → A) (ψ : P.typeABoxTensor Mm) :
-    (typeABoxTensorInclusion hMu hdι h).map 0 a ψ = ψ :=
+theorem typeABoxTensorToTypeABoxModule_map_zero (a : Fin 0 → A) (ψ : P.typeABoxTensor Mm) :
+    (typeABoxTensorToTypeABoxModule hMu hdι h).map 0 a ψ = ψ :=
   UngradedAInfinityRightModuleHom.ofLinearMap_map_zero ..
 
 /-- The inclusion of `M ⊠_I P` into `M ⊠ P` has no higher components. -/
 @[simp]
-theorem typeABoxTensorInclusion_map_add_one (n : ℕ) :
-    (typeABoxTensorInclusion hMu hdι h).map (n + 1) = 0 :=
+theorem typeABoxTensorToTypeABoxModule_map_add_one (n : ℕ) :
+    (typeABoxTensorToTypeABoxModule hMu hdι h).map (n + 1) = 0 :=
   UngradedAInfinityRightModuleHom.ofLinearMap_map_add_one ..
 
 /-- The linear part of the projection of `M ⊠ P` onto `M ⊠_I P` is the projection of row
 vectors. -/
 @[simp]
-theorem typeABoxTensorProjection_map_zero (hι : ∀ s, IsIdempotentElem (ιB s)) (a : Fin 0 → A)
+theorem typeABoxModuleToTypeABoxTensor_map_zero (hι : ∀ s, IsIdempotentElem (ιB s)) (a : Fin 0 → A)
     (ψ : Y → M) :
-    (typeABoxTensorProjection hMu hdι h hι).map 0 a ψ = P.typeABoxTensorProj Mm hMu hdι hι ψ :=
+    (typeABoxModuleToTypeABoxTensor hMu hdι h hι).map 0 a ψ =
+      P.typeABoxTensorProj Mm hMu hdι hι ψ :=
   UngradedAInfinityRightModuleHom.ofLinearMap_map_zero ..
 
 /-- The projection of `M ⊠ P` onto `M ⊠_I P` has no higher components. -/
 @[simp]
-theorem typeABoxTensorProjection_map_add_one (hι : ∀ s, IsIdempotentElem (ιB s)) (n : ℕ) :
-    (typeABoxTensorProjection hMu hdι h hι).map (n + 1) = 0 :=
+theorem typeABoxModuleToTypeABoxTensor_map_add_one (hι : ∀ s, IsIdempotentElem (ιB s)) (n : ℕ) :
+    (typeABoxModuleToTypeABoxTensor hMu hdι h hι).map (n + 1) = 0 :=
   UngradedAInfinityRightModuleHom.ofLinearMap_map_add_one ..
 
 /-- **`M ⊠_I P` is a direct summand of `M ⊠ P`** as an `A∞` module, when the `ιB s` are idempotent
 cycles: the projection retracts the inclusion. -/
 @[simp]
-theorem typeABoxTensorProjection_comp_typeABoxTensorInclusion
+theorem typeABoxModuleToTypeABoxTensor_comp_typeABoxTensorToTypeABoxModule
     (hι : ∀ s, IsIdempotentElem (ιB s)) :
-    (typeABoxTensorProjection hMu hdι h hι).comp (typeABoxTensorInclusion hMu hdι h) =
+    (typeABoxModuleToTypeABoxTensor hMu hdι h hι).comp (typeABoxTensorToTypeABoxModule hMu hdι h) =
       UngradedAInfinityRightModuleHom.id (P.typeABoxTensorModule hMu hdι h) :=
   UngradedAInfinityRightModuleHom.ofLinearMap_comp_ofLinearMap_eq_id _ _
     (P.typeABoxTensorProj_coe Mm hMu hdι hι)
