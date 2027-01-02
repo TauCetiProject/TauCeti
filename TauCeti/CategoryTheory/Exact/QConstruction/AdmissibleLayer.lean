@@ -315,8 +315,8 @@ noncomputable def layerFunctor (E : ExactStructure C) (Y : C) :
       (layer_comp_le (X := f.left.obj) (Y := f'.left.obj) g.left f'.hom)
 
 @[simp]
-theorem layerFunctor_obj_mk {X Y : C} (f : mk E X ⟶ mk E Y) :
-    (layerFunctor E Y).obj (Over.mk f) = layer f :=
+theorem layerFunctor_obj {Y : C} (f : Over (mk E Y)) :
+    (layerFunctor E Y).obj f = layer (X := f.left.obj) f.hom :=
   (rfl)
 
 /-- A Q-morphism `g : Y ⟶ Z` carries the layers of `Y` to layers of `Z`, compatibly with the functor
