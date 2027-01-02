@@ -20,10 +20,11 @@ let `ψ` and `ψ'` be cocharacters of `T`. This file compares the dynamic subgro
 `P(ψ')` of `G` through the signs of the pairings `⟨α_i, ψ⟩` and `⟨α_i, ψ'⟩` with the roots.
 
 The point `x_i(a)` lies in `U(ψ)` if and only if `⟨α_i, ψ⟩ > 0` or `a = 0`, over every commutative
-algebra. If `K` is a field over the base with `G_K` smooth, then the Lie algebra of `G_K` gives two
-inclusions on points over every commutative `K`-algebra: `P(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever
-`⟨α_i, ψ⟩ ≥ 0`, and `U(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ > 0`. The first inclusion
-needs `G_K` connected, because `P(ψ)` is the whole group for `ψ = 1`.
+algebra. Suppose that the cotangent space of `G` is projective over the base, and let `K` be a field
+over the base with `G_K` smooth. Then the Lie algebra of `G_K` gives two inclusions on points over
+every commutative `K`-algebra: `P(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ ≥ 0`, and
+`U(ψ) ⊆ P(ψ')` if `⟨α_i, ψ'⟩ ≥ 0` whenever `⟨α_i, ψ⟩ > 0`. The first inclusion needs `G_K`
+connected, because `P(ψ)` is the whole group for `ψ = 1`.
 
 ## Main results
 

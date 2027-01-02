@@ -18,10 +18,11 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.FixedWeylGroup
 /-!
 # Cocharacters and the dominant chamber of a base
 
-Let `P` be a root datum with character lattice `M`, and let `b` be a base of `P`. A cocharacter `ψ`
-of the diagonalizable group `D(M)` is dominant if `⟨α, ψ⟩ ≥ 0` for every positive root `α`. This
-file proves that the Weyl group moves every cocharacter into the dominant chamber, and that each
-wall of the chamber has a cocharacter which vanishes on no roots other than those of the wall.
+Let `P` be a root datum with finitely many roots and character lattice `M`, and let `b` be a base of
+`P`. A cocharacter `ψ` of the diagonalizable group `D(M)` is dominant if `⟨α, ψ⟩ ≥ 0` for every
+positive root `α`. This file proves that the Weyl group moves every cocharacter into the dominant
+chamber, and that each wall of the chamber has a cocharacter which vanishes on no roots other than
+those of the wall.
 
 ## Main results
 
@@ -86,8 +87,9 @@ theorem exists_pairing_ofAdd_root_eq_zero_iff {b : P.Base}
   · rw [← neg_nonneg, ← P.pairing_ofAdd_root_reflectionPerm_self] at hj ⊢
     exact hnonneg _ hj
 
-/-- **Every cocharacter is dominant up to the Weyl group**: for every cocharacter `ψ` there is some
-`w` in the Weyl group such that `ψ ∘ w` is nonnegative on the positive roots. -/
+/-- **Every cocharacter is dominant up to the Weyl group**: if `P` has finitely many roots, then for
+every cocharacter `ψ` there is some `w` in the Weyl group such that `ψ ∘ w` is nonnegative on the
+positive roots. -/
 theorem exists_forall_mem_posRoots_pairing_comp_nonneg (b : P.Base)
     (ψ : Multiplicative M →* Multiplicative ℤ) :
     ∃ w : P.weylGroup, ∀ j ∈ posRoots P b, 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root j))
