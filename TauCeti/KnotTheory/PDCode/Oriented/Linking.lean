@@ -59,8 +59,10 @@ union of links has the orthogonal sum of the linking matrices of its parts.
 * `TauCeti.OrientedPDCode.overLinkingNumber_reverseComponents`: reversing some components negates
   the over-linking numbers of a reversed and a kept component and keeps the others.
 * `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inl_inl`,
-  `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inl_inr`: over-linking numbers in a
-  disjoint union, with their two mirror-image companions.
+  `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inr_inr`,
+  `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inl_inr`,
+  `TauCeti.OrientedPDCode.overLinkingNumber_disjointUnion_inr_inl`: over-linking numbers in a
+  disjoint union.
 * `TauCeti.OrientedPDCode.reindex_of_overLinkingNumber_disjointUnion`: the over-linking matrix of
   a disjoint union is block diagonal.
 
@@ -335,6 +337,7 @@ open Classical in
 components selected by `S`, the over-linking number of two crossing-bearing components is kept
 when both or neither are selected, and negated when exactly one is. In particular the
 self-over-linking numbers are kept. -/
+@[simp]
 theorem overLinkingNumber_reverseComponents (a b : D.CrossingComponent) :
     (D.reverseComponents S).overLinkingNumber
         (.inl (D.reverseComponentsCrossingComponentEquiv S a))
@@ -413,7 +416,8 @@ theorem overLinkingNumber_disjointUnion_inr_inr (a b : E.Component) :
   simp
 
 open Classical in
-/-- A component of the first summand passes over no component of the second. -/
+/-- The over-linking number of a component of the first summand over a component of the second
+is zero, as no crossing involves both summands. -/
 @[simp]
 theorem overLinkingNumber_disjointUnion_inl_inr (a : D.Component) (b : E.Component) :
     (D.disjointUnion E).overLinkingNumber ((D.disjointUnionComponentEquiv E).symm (.inl a))
@@ -422,7 +426,8 @@ theorem overLinkingNumber_disjointUnion_inl_inr (a : D.Component) (b : E.Compone
   simp
 
 open Classical in
-/-- A component of the second summand passes over no component of the first. -/
+/-- The over-linking number of a component of the second summand over a component of the first
+is zero, as no crossing involves both summands. -/
 @[simp]
 theorem overLinkingNumber_disjointUnion_inr_inl (a : E.Component) (b : D.Component) :
     (D.disjointUnion E).overLinkingNumber ((D.disjointUnionComponentEquiv E).symm (.inr a))

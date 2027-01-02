@@ -183,6 +183,24 @@ inverse of `TauCeti.OrientedPDCode.reverseComponentsCrossingComponentEquiv`. -/
     (j : Fin (D.reverseComponents S).crossinglessComponentCount) :
     (D.reverseComponentsComponentEquiv S).symm (.inr j) = .inr (Fin.cast (by simp) j) := (rfl)
 
+/-- Component transport through reversal sends the component of an outgoing half-edge to the
+component of the same half-edge, which may be incoming after reversal. -/
+@[simp] theorem reverseComponentsComponentEquiv_componentOfOutgoing
+    (h : {h : Fin (4 * n) // D.orientation h = true}) :
+    D.reverseComponentsComponentEquiv S (D.componentOfOutgoing h) =
+      .inl ((D.reverseComponents S).crossingComponentOfHalfEdge h) := by
+  rw [← inl_crossingComponentOfHalfEdge, reverseComponentsComponentEquiv_inl,
+    reverseComponentsCrossingComponentEquiv_crossingComponentOfHalfEdge]
+
+/-- Undoing component transport through reversal sends the component of an outgoing half-edge
+to the component of the same half-edge, which may be incoming before reversal. -/
+@[simp] theorem reverseComponentsComponentEquiv_symm_componentOfOutgoing
+    (h : {h : Fin (4 * n) // (D.reverseComponents S).orientation h = true}) :
+    (D.reverseComponentsComponentEquiv S).symm ((D.reverseComponents S).componentOfOutgoing h) =
+      .inl (D.crossingComponentOfHalfEdge h) := by
+  rw [← inl_crossingComponentOfHalfEdge, reverseComponentsComponentEquiv_symm_inl,
+    reverseComponentsCrossingComponentEquiv_symm_crossingComponentOfHalfEdge]
+
 /-- Selecting no component changes nothing. -/
 @[simp] theorem reverseComponents_false : D.reverseComponents (fun _ ↦ false) = D := by
   ext <;> simp
