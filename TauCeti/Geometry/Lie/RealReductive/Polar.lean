@@ -94,6 +94,14 @@ theorem sigmaCompactSpace : SigmaCompactSpace G := by
 
 omit [T2Space G] in
 include D in
+/-- A Lie group with a Cartan involution is second countable, since it is σ-compact. -/
+theorem secondCountableTopology : SecondCountableTopology G :=
+  have := D.sigmaCompactSpace
+  have := I.secondCountableTopology
+  ChartedSpace.secondCountable_of_sigmaCompact H G
+
+omit [T2Space G] in
+include D in
 /-- **A real reductive group has finitely many connected components**: the quotient of `G` by its
 identity component is finite. -/
 theorem finite_quotient_connectedComponentOfOne [IsTopologicalGroup G] :

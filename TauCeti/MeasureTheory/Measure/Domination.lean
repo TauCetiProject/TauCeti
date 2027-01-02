@@ -5,12 +5,13 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.SetAlgebra
 import TauCeti.MeasureTheory.Measure.Regular.SetAlgebra
 
 /-!
-# Measure domination on a generating semiring or algebra and at the points
+# Criteria for the domination of measures
 
 If a measure `ν` dominates another measure on a generating semiring of sets, countably many of which
 have finite measure for `ν` and cover the space, then it dominates it on the entire σ-algebra
@@ -23,7 +24,9 @@ mass which agree on it are equal, but an inequality on the π-system does not ex
 σ-algebra.
 
 On a countable space, domination can be checked at the points (`Measure.le_iff_singleton`), also in
-real numbers and with a real factor (`Measure.ofReal_smul_le_of_forall_mul_measureReal_le`).
+real numbers and with a real factor (`Measure.ofReal_smul_le_of_forall_mul_measureReal_le`). On any
+space it can be checked on the integrals of nonnegative measurable functions
+(`Measure.le_of_forall_lintegral_le`).
 -/
 
 open scoped ENNReal
@@ -53,6 +56,12 @@ public theorem le_of_generateFrom_isSetAlgebra {α : Type*} [m : MeasurableSpace
     (h : ∀ s ∈ 𝒜, μ s ≤ ν s) : μ ≤ ν :=
   le_of_generateFrom_isSetSemiring h𝒜.isSetRing.isSetSemiring hgen (Set.iUnion_const _)
     (fun _ : ℕ ↦ h𝒜.univ_mem) (fun _ ↦ measure_ne_top _ _) h
+
+/-- If `∫ f dμ ≤ ∫ f dν` for every measurable `f ≥ 0`, then `μ ≤ ν`. -/
+public theorem le_of_forall_lintegral_le {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+    (h : ∀ f : α → ℝ≥0∞, Measurable f → ∫⁻ x, f x ∂μ ≤ ∫⁻ x, f x ∂ν) : μ ≤ ν :=
+  Measure.le_iff.2 fun s hs ↦ by
+    simpa only [lintegral_indicator_one hs] using h (s.indicator 1) (measurable_one.indicator hs)
 
 variable {α : Type*} [MeasurableSpace α] [Countable α] {μ ν : Measure α}
 
