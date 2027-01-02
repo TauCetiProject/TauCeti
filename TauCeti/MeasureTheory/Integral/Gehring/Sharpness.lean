@@ -43,14 +43,9 @@ constant that blows up as `a ↑ n / 2`, while `g ∈ L^{2 + ε}` near the origi
 ## The reverse Hölder inequality for a power weight
 
 Fix a ball `B(y, ρ)` and put `L = ‖y‖ + 2ρ`. On `B(y, 2ρ)` the weight is at least `L ^ (-a)`, so the
-right-hand side is at least `b L ^ (-a q)`. For the left-hand side there are two cases.
-
-* If `‖y‖ ≥ 2ρ`, the ball `B(y, ρ)` stays at distance at least `L / 4` from the origin, so the
-  weight is at most `4 ^ a L ^ (-a)` there.
-* If `‖y‖ < 2ρ`, then `B(y, ρ)` lies in the closed ball of radius `3ρ` about the origin, and the
-  exact integral of `‖x‖ ^ (-a q)` over that closed ball
-  (`TauCeti.setLIntegral_closedBall_enorm_sub_rpow`), divided by the measure of
-  `B(y, ρ)`, is `d 3 ^ (d - a q) ρ ^ (-a q) / (d - a q)`, while `L ≤ 4ρ`.
+right-hand side is at least `b L ^ (-a q)`. The left-hand side is at most
+`d 4ᵈ / (d - a q) L ^ (-a q)`, by the bound `TauCeti.setLAverage_ball_enorm_sub_rpow_le` for the
+averages of a power of the distance to a point.
 
 ## References
 
@@ -69,115 +64,6 @@ open scoped ENNReal NNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-
-omit [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure] in
-/-- The upper half of the reverse Hölder inequality for `‖x‖ ^ (-s)` on a ball `B(y, ρ)` with
-`‖y‖ ≥ 2ρ`, which stays away from the origin. -/
-private theorem setLAverage_ball_enorm_rpow_neg_le_of_le_norm {s : ℝ} (hs : 0 ≤ s)
-    (hsd : s < finrank ℝ E) {y : E} {ρ : ℝ} (hρ : 0 < ρ) (hy : 2 * ρ ≤ ‖y‖) :
-    ⨍⁻ x in ball y ρ, ‖x‖ₑ ^ (-s) ∂μ ≤
-      ENNReal.ofReal (finrank ℝ E * 4 ^ finrank ℝ E / (finrank ℝ E - s) *
-        (‖y‖ + 2 * ρ) ^ (-s)) := by
-  set d := finrank ℝ E
-  set D : ℝ := (d : ℝ)
-  have ht : 0 < D - s := sub_pos.2 hsd
-  set L := ‖y‖ + 2 * ρ
-  have hL : 0 < L := by positivity
-  -- Far from the origin the weight is at most `(L / 4) ^ (-s) = 4 ^ s L ^ (-s)`.
-  have hpt : ∀ x ∈ ball y ρ, ‖x‖ₑ ^ (-s) ≤ ENNReal.ofReal ((L / 4) ^ (-s)) := fun x hx => by
-    rw [← ENNReal.ofReal_rpow_of_pos (by positivity), ← ofReal_norm]
-    exact ENNReal.rpow_le_rpow_of_nonpos (ENNReal.ofReal_le_ofReal
-      (by linarith [norm_sub_norm_le y x, mem_ball_iff_norm'.1 hx])) (neg_nonpos.2 hs)
-  refine ((laverage_le_essSup _).trans (essSup_le_of_ae_le _
-    ((ae_restrict_mem measurableSet_ball).mono hpt))).trans (ENNReal.ofReal_le_ofReal ?_)
-  rw [div_eq_mul_inv, Real.mul_rpow hL.le (by norm_num), Real.inv_rpow (by norm_num),
-    Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 4), inv_inv, mul_comm]
-  refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg hL.le _)
-  calc (4 : ℝ) ^ s ≤ 4 ^ D := Real.rpow_le_rpow_of_exponent_le (by norm_num) hsd.le
-    _ = 4 ^ d := Real.rpow_natCast 4 d
-    _ ≤ D * 4 ^ d / (D - s) := by
-      rw [le_div_iff₀ ht]
-      nlinarith [pow_pos (by norm_num : (0 : ℝ) < 4) d]
-
-/-- The real inequality closing the case `‖y‖ < 2ρ` of the reverse Hölder inequality for a power
-weight: for `0 ≤ s < d` and `0 < L ≤ 4ρ`,
-`d / (d - s) · (3ρ) ^ (d - s) / ρ ^ d ≤ d 4ᵈ / (d - s) · L ^ (-s)`. -/
-private theorem div_mul_rpow_three_mul_div_le {s ρ L : ℝ} {d : ℕ} (hs : 0 ≤ s)
-    (ht : 0 < (d : ℝ) - s) (hρ : 0 < ρ) (hL : 0 < L) (hL4 : L ≤ 4 * ρ) :
-    (d : ℝ) / (d - s) * ((3 * ρ) ^ ((d : ℝ) - s) / ρ ^ d) ≤
-      d * 4 ^ d / (d - s) * L ^ (-s) := by
-  have hpow : (3 * ρ) ^ ((d : ℝ) - s) / ρ ^ d = 3 ^ ((d : ℝ) - s) * ρ ^ (-s) := by
-    rw [Real.mul_rpow (by norm_num) hρ.le, mul_div_assoc, ← Real.rpow_natCast,
-      ← Real.rpow_sub hρ]
-    congr 2
-    ring
-  have h44 : (4 : ℝ) ^ d * (4 * ρ) ^ (-s) = 4 ^ ((d : ℝ) - s) * ρ ^ (-s) := by
-    rw [Real.mul_rpow (by norm_num) hρ.le, ← mul_assoc, ← Real.rpow_natCast,
-      ← Real.rpow_add (by norm_num), sub_eq_add_neg]
-  have h34 : (3 : ℝ) ^ ((d : ℝ) - s) ≤ 4 ^ ((d : ℝ) - s) :=
-    Real.rpow_le_rpow (by norm_num) (by norm_num) ht.le
-  rw [hpow]
-  calc (d : ℝ) / (d - s) * (3 ^ ((d : ℝ) - s) * ρ ^ (-s))
-      ≤ d / (d - s) * (4 ^ ((d : ℝ) - s) * ρ ^ (-s)) := by
-        gcongr
-    _ = d * 4 ^ d / (d - s) * (4 * ρ) ^ (-s) := by
-        rw [← h44]
-        ring
-    _ ≤ d * 4 ^ d / (d - s) * L ^ (-s) :=
-        mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hL hL4 (by linarith))
-          (div_nonneg (by positivity) ht.le)
-
-/-- The upper half of the reverse Hölder inequality for `‖x‖ ^ (-s)` on a ball `B(y, ρ)` with
-`‖y‖ < 2ρ`, which lies in `closedBall 0 (3ρ)`. -/
-private theorem setLAverage_ball_enorm_rpow_neg_le_of_norm_lt {s : ℝ} (hs : 0 ≤ s)
-    (hsd : s < finrank ℝ E) {y : E} {ρ : ℝ} (hρ : 0 < ρ) (hy : ‖y‖ < 2 * ρ) :
-    ⨍⁻ x in ball y ρ, ‖x‖ₑ ^ (-s) ∂μ ≤
-      ENNReal.ofReal (finrank ℝ E * 4 ^ finrank ℝ E / (finrank ℝ E - s) *
-        (‖y‖ + 2 * ρ) ^ (-s)) := by
-  have hd0 : 0 < finrank ℝ E := by exact_mod_cast hs.trans_lt hsd
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) hd0
-  set d := finrank ℝ E
-  set D : ℝ := (d : ℝ)
-  have ht : 0 < D - s := sub_pos.2 hsd
-  set L := ‖y‖ + 2 * ρ
-  have hL : 0 < L := by positivity
-  -- Near the origin, `B(y, ρ) ⊆ closedBall 0 (3ρ)`, where the integral is explicit.
-  have hsub : ball y ρ ⊆ closedBall (0 : E) (3 * ρ) := fun x hx => by
-    rw [mem_closedBall, dist_zero_right]
-    linarith [norm_le_norm_add_norm_sub' x y, mem_ball_iff_norm.1 hx]
-  have hint : ∫⁻ x in ball y ρ, ‖x‖ₑ ^ (-s) ∂μ ≤
-      ENNReal.ofReal (D * μ.real (ball (0 : E) 1) * ((3 * ρ) ^ (D + -s) / (D + -s))) := by
-    calc ∫⁻ x in ball y ρ, ‖x‖ₑ ^ (-s) ∂μ
-        ≤ ∫⁻ x in closedBall (0 : E) (3 * ρ), ‖x‖ₑ ^ (-s) ∂μ := lintegral_mono_set hsub
-      _ = ∫⁻ x in closedBall (0 : E) (3 * ρ), ‖(0 : E) - x‖ₑ ^ (-s) ∂μ := by
-          simp only [zero_sub, eNorm_neg]
-      _ = _ := setLIntegral_closedBall_enorm_sub_rpow (by linarith) (by positivity) 0
-  have hm : 0 < μ.real (ball (0 : E) 1) :=
-    ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne
-  have hvol : μ (ball y ρ) = ENNReal.ofReal (ρ ^ d * μ.real (ball (0 : E) 1)) := by
-    rw [Measure.addHaar_ball μ y hρ.le, ENNReal.ofReal_mul (by positivity), measureReal_def,
-      ENNReal.ofReal_toReal measure_ball_lt_top.ne]
-  rw [setLAverage_eq, hvol]
-  refine (ENNReal.div_le_div_right hint _).trans ?_
-  rw [← ENNReal.ofReal_div_of_pos (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have hlhs : D * μ.real (ball (0 : E) 1) * ((3 * ρ) ^ (D + -s) / (D + -s)) /
-      (ρ ^ d * μ.real (ball (0 : E) 1)) = D / (D - s) * ((3 * ρ) ^ (D - s) / ρ ^ d) := by
-    rw [← sub_eq_add_neg]
-    field_simp
-  rw [hlhs]
-  exact div_mul_rpow_three_mul_div_le hs ht hρ hL (by linarith)
-
-/-- The upper half of the reverse Hölder inequality for `‖x‖ ^ (-s)`: its average over `B(y, ρ)`
-is at most `d 4ᵈ / (d - s)` times `(‖y‖ + 2ρ) ^ (-s)`. -/
-private theorem setLAverage_ball_enorm_rpow_neg_le {s : ℝ} (hs : 0 ≤ s)
-    (hsd : s < finrank ℝ E) (y : E) {ρ : ℝ} (hρ : 0 < ρ) :
-    ⨍⁻ x in ball y ρ, ‖x‖ₑ ^ (-s) ∂μ ≤
-      ENNReal.ofReal (finrank ℝ E * 4 ^ finrank ℝ E / (finrank ℝ E - s) *
-        (‖y‖ + 2 * ρ) ^ (-s)) := by
-  rcases le_or_gt (2 * ρ) ‖y‖ with hy | hy
-  · exact setLAverage_ball_enorm_rpow_neg_le_of_le_norm hs hsd hρ hy
-  · exact setLAverage_ball_enorm_rpow_neg_le_of_norm_lt hs hsd hρ hy
 
 /-- **The reverse Hölder inequality for a power weight.** Let `E` have dimension `d`, let `a ≥ 0`
 and `q ≥ 0` with `a q < d`. On every ball, the weight `g(x) = ‖x‖ ^ (-a)` satisfies
@@ -211,7 +97,8 @@ theorem setLAverage_ball_enorm_rpow_neg_rpow_le {a q : ℝ} (ha : 0 ≤ a) (hq :
   calc ⨍⁻ x in ball y ρ, ‖x‖ₑ ^ (-(a * q)) ∂μ
       ≤ ENNReal.ofReal (finrank ℝ E * 4 ^ finrank ℝ E / (finrank ℝ E - a * q) *
           (‖y‖ + 2 * ρ) ^ (-(a * q))) :=
-        setLAverage_ball_enorm_rpow_neg_le hs haq y hρ
+        by simpa [sub_eq_add_neg] using
+          setLAverage_ball_enorm_sub_rpow_le (mu := μ) (neg_lt_neg haq) (neg_nonpos.2 hs) 0 y ρ
     _ = ENNReal.ofReal (finrank ℝ E * 4 ^ finrank ℝ E / (finrank ℝ E - a * q)) *
           ENNReal.ofReal ((‖y‖ + 2 * ρ) ^ (-a)) ^ q := by
         rw [ENNReal.ofReal_rpow_of_pos (Real.rpow_pos_of_pos hL _), ← Real.rpow_mul hL.le,
