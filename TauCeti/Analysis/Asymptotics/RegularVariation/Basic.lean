@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.MeasureTheory.Function.MeasurableLogarithm
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -49,6 +50,8 @@ and Tauberian theorems.
   positive everywhere.
 * `TauCeti.IsRegularlyVarying.nonneg_of_monotoneOn`: a nondecreasing regularly varying function has
   nonnegative index.
+* `TauCeti.IsRegularlyVarying.index_nonpos_of_tendsto_zero`: if `U` tends to zero, then `ρ ≤ 0`,
+  with no measurability assumption.
 * `TauCeti.exists_rpow_of_tendsto_div`: if `U` is measurable and eventually positive and the
   ratios `U (t x) / U t` converge for every `x > 0`, the limit is a power `x ^ ρ`
   (Bingham–Goldie–Teugels, Theorem 1.4.1; Resnick, Proposition 2.3(i)).
@@ -62,6 +65,8 @@ and Tauberian theorems.
   (`TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul`).
 * `TauCeti.IsRegularlyVarying.tendsto_comp_div_of_tendsto_div`: if `U` is measurable on a
   tail and regularly varying, `f i → ∞` and `g i / f i → x > 0`, then `U (g i) / U (f i) → x ^ ρ`.
+* `TauCeti.IsRegularlyVarying.tendsto_comp_add_div`: in particular `U (t + c) / U t → 1` for
+  every `c`.
 * `TauCeti.IsRegularlyVarying.comp_of_tendsto_div`: if `U` is measurable and regularly varying and
   `g t / t → c > 0`, then `U ∘ g` is regularly varying with the same index. This applies to the
   integer parts `g t = ⌊t⌋₊` and `g t = ⌈t⌉₊`, with `c = 1`.
@@ -286,6 +291,24 @@ theorem IsRegularlyVarying.nonneg_of_monotoneOn {ρ x₀ : ℝ} {U : ℝ → ℝ
     exact (one_le_div ht).2 (hU htx (htx.trans hle) hle)
   exact (Real.rpow_le_rpow_left_iff one_lt_two).1 h1
 
+/-- A regularly varying function that tends to zero at infinity has nonpositive index. The function
+need not be measurable. -/
+theorem IsRegularlyVarying.index_nonpos_of_tendsto_zero {ρ : ℝ} {U : ℝ → ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : Tendsto U atTop (𝓝 0)) : ρ ≤ 0 := by
+  by_contra! hρ
+  obtain ⟨x, ⟨hpos, hbound⟩, hx, hx0⟩ :=
+    ((h.inv.eventually_le_pow_mul one_le_two
+      (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hρ))).and
+      (h.eventually_pos.and (eventually_gt_atTop (0 : ℝ)))).exists
+  have hseq : Tendsto (fun k : ℕ ↦ x * 2 ^ k) atTop atTop :=
+    (tendsto_pow_atTop_atTop_of_one_lt (one_lt_two : (1 : ℝ) < 2)).const_mul_atTop hx0
+  obtain ⟨k, hk⟩ := ((hU.comp hseq).eventually (gt_mem_nhds hx)).exists
+  have hb : (U (x * 2 ^ k))⁻¹ ≤ (U x)⁻¹ := by
+    simpa only [one_pow, one_mul] using hbound k
+  have hle : U x ≤ U (x * 2 ^ k) :=
+    (inv_le_inv₀ (inv_pos.1 (hpos k)) hx).1 hb
+  exact (not_le_of_gt hk) hle
+
 /-- The index of a regularly varying function is unique. -/
 theorem IsRegularlyVarying.unique {ρ σ : ℝ} {U : ℝ → ℝ} (hρ : IsRegularlyVarying ρ U)
     (hσ : IsRegularlyVarying σ U) : ρ = σ := by
@@ -485,6 +508,16 @@ theorem IsRegularlyVarying.tendsto_comp_div_of_tendsto_div {ρ : ℝ} {U : ℝ �
     (by rwa [nhdsWithin_eq_nhds.2 hx'])).congr' ?_
   filter_upwards [hf.eventually_gt_atTop 0, hf.eventually he, hg.eventually he] with i hi hfi hgi
   simp [mul_div_cancel₀ _ hi.ne', hfi, hgi]
+
+/-- **Bounded shifts of the argument.** If `U` is measurable on a tail and regularly varying, then
+`U (t + c) / U t → 1` as `t → ∞`, for every `c`. -/
+theorem IsRegularlyVarying.tendsto_comp_add_div {ρ : ℝ} {U : ℝ → ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : ∃ b : ℝ, Measurable fun t : Ici b ↦ U t) (c : ℝ) :
+    Tendsto (fun t ↦ U (t + c) / U t) atTop (𝓝 1) := by
+  have hratio : Tendsto (fun t : ℝ ↦ (t + c) / t) atTop (𝓝 1) := by
+    simpa using tendsto_add_div_add_atTop c 0
+  simpa only [Real.one_rpow, id] using
+    h.tendsto_comp_div_of_tendsto_div hU one_pos tendsto_id hratio
 
 /-- **Composition with an asymptotically linear function.** If `U` is measurable and regularly
 varying with index `ρ`, and `g t / t → c` as `t → ∞` for some `c > 0`, then `t ↦ U (g t)` is

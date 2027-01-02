@@ -81,20 +81,16 @@ private theorem sixJ_eq_sqrt_mul_sum_racahSummand {a b c d e f α₁ α₂ α₃
         ((α₁ + 1).factorial * (α₂ + 1).factorial * (α₃ + 1).factorial *
           (α₄ + 1).factorial : ℕ)) *
         ∑ z ∈ range (β₁ + β₂ + β₃ + 1), racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z := by
-  by_cases h : IsTriad a b c ∧ IsTriad a e f ∧ IsTriad d b f ∧ IsTriad d e c
-  swap
-  · rw [sixJ_eq_zero_of_not_isTriad h, sum_eq_zero, mul_zero]
-    intro z _
-    rw [racahSummand_def, ite_eq_right]
-    rintro ⟨_, _, _, _, _, _, _⟩
-    refine h ?_
-    simp only [isTriad_iff_mod_two]
-    refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;> omega
-  have hi := h
+  rw [sixJ_eq_mul_sum_racahSummand hα₁ hα₂ hα₃ hα₄ hβ₁ hβ₂ hβ₃
+    (show β₁ < β₁ + β₂ + β₃ + 1 by omega)]
+  rcases eq_or_ne (∑ z ∈ range (β₁ + β₂ + β₃ + 1), racahSummand α₁ α₂ α₃ α₄ β₁ β₂ β₃ z) 0 with
+    h | h
+  · rw [h, mul_zero, mul_zero]
+  obtain ⟨z, -, hz⟩ := exists_ne_zero_of_sum_ne_zero h
+  have hi := isTriad_of_racahSummand_ne_zero hα₁ hα₂ hα₃ hα₄ hβ₁ hβ₂ hβ₃ hz
   simp only [isTriad_iff_mod_two] at hi
   obtain ⟨⟨_, _, _, _⟩, ⟨_, _, _, _⟩, ⟨_, _, _, _⟩, _, _, _, _⟩ := hi
-  rw [sixJ_def, ite_eq_left h, sum_sixJTerm_eq_sum_racahSummand,
-    triangleCoefficient_eq_sqrt (p := β₁ - α₄) (q := β₃ - α₃) (r := β₂ - α₂)
+  rw [triangleCoefficient_eq_sqrt (p := β₁ - α₄) (q := β₃ - α₃) (r := β₂ - α₂)
       (by omega) (by omega) (by omega) hα₁,
     triangleCoefficient_eq_sqrt (p := β₁ - α₃) (q := β₃ - α₄) (r := β₂ - α₁)
       (by omega) (by omega) (by omega) hα₂,
@@ -103,8 +99,7 @@ private theorem sixJ_eq_sqrt_mul_sum_racahSummand {a b c d e f α₁ α₂ α₃
     triangleCoefficient_eq_sqrt (p := β₁ - α₁) (q := β₃ - α₂) (r := β₂ - α₃)
       (by omega) (by omega) (by omega) hα₄,
     ← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity),
-    ← Real.sqrt_mul (by positivity), show a + b + c + d + e + f = β₁ + β₂ + β₃ by omega]
-  simp only [hα₁, hα₂, hα₃, hα₄, hβ₁, hβ₂, hβ₃, Nat.mul_div_cancel_left _ two_pos]
+    ← Real.sqrt_mul (by positivity)]
   congr 2
   simp only [lowerFactorial]
   push_cast

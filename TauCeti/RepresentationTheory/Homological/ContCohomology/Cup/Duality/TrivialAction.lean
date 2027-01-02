@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Dualit
 
 import Mathlib.Data.FunLike.Fintype
 import Mathlib.Topology.Algebra.Group.Quotient
+import TauCeti.Algebra.GroupAction.Trivial
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.Algebra.Module.ZMod.Injective
 
@@ -208,12 +209,7 @@ private theorem exists_discreteShortExact : ∃ (k : ℕ) (C : Type uN) (_ : Add
     obtain ⟨f, hf⟩ := exists_distribMulActionHom_apply_ne_zero hN e hA hAtriv hne
     exact hf (by simpa [ι] using congrFun ha (eA f))
   let C := (Fin (Nat.card (A →+[G] N)) → N) ⧸ ι.range
-  let _ : DistribMulAction G C :=
-    { smul _ c := c
-      one_smul _ := rfl
-      mul_smul _ _ _ := rfl
-      smul_zero _ := rfl
-      smul_add _ _ _ := rfl }
+  let _ : DistribMulAction G C := trivialDistribMulAction G C
   have hCtriv (g : G) (c : C) : g • c = c := rfl
   refine ⟨_, C, inferInstance, inferInstance,
     QuotientAddGroup.discreteTopology (isOpen_discrete _), inferInstance,

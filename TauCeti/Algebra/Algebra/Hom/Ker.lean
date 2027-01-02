@@ -9,7 +9,11 @@ public import Mathlib.RingTheory.Ideal.Maps
 import TauCeti.Algebra.Algebra.Hom
 
 /-!
-# Kernels of algebra homomorphisms to the base ring
+# Kernels of algebra homomorphisms and of structure maps
+
+An ideal `I` of `R` vanishes in an `R`-algebra `A` if it is contained in the kernel of the structure
+map `R → A`. An algebra homomorphism `A →ₐ[R] B` shows that the kernel of `R → A` is contained in
+the kernel of `R → B`, so that an ideal which vanishes in `A` also vanishes in `B`.
 
 Let `B` be an `R`-algebra whose structure map `R → B` is surjective, for instance `R` itself. An
 algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f a` is the image of
@@ -18,6 +22,8 @@ algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f
 
 ## Main results
 
+* `AlgHom.ker_algebraMap_le_ker_algebraMap`: the inclusion between the kernels of the structure maps
+  of the source and the target of an algebra homomorphism.
 * `AlgHom.ker_le_ker_iff_of_surjective` and `AlgHom.ker_injective_of_surjective`: an inclusion
   between kernels of algebra homomorphisms to an algebra onto which the base ring surjects
   forces equality of the homomorphisms.
@@ -27,6 +33,14 @@ algebra homomorphism `f : A →ₐ[R] B` is then determined by its kernel: if `f
 public section
 
 namespace AlgHom
+
+/-- The kernel of the structure map of an `R`-algebra `A` is contained in that of every `R`-algebra
+which receives a map of `R`-algebras from `A`. So an ideal of `R` that vanishes in `A` also vanishes
+in `B`. -/
+theorem ker_algebraMap_le_ker_algebraMap {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [Algebra R A] [Algebra R B] (g : A →ₐ[R] B) :
+    RingHom.ker (algebraMap R A) ≤ RingHom.ker (algebraMap R B) := fun x hx ↦ by
+  rw [RingHom.mem_ker, ← g.commutes, RingHom.mem_ker.1 hx, map_zero]
 
 /-- If the base ring surjects onto the target algebra, inclusion between the kernels of two
 algebra homomorphisms is equivalent to equality of the homomorphisms. -/

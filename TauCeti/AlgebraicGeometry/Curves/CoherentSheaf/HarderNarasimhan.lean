@@ -26,8 +26,9 @@ decreasing slopes. The classes of the quotients, in order, form the *Harder–Na
 `F`, a `TauCeti.CurveSheafClass.HNType` with total class `(rk F, deg F)`. The zero sheaf has the
 empty type, and `F` is semistable exactly when its type has one entry.
 
-Existence is Bridgeland's criterion for the stability function `Z(F) = -deg F + i rk F` on the
-abelian category of coherent sheaves
+Existence is the criterion for a rank and a degree
+(`CategoryTheory.StabilityFunction.hasHNProperty_ofRankDegree`), for the stability function
+`Z(F) = -deg F + i rk F` on the abelian category of coherent sheaves
 (`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.stabilityFunction`): nonzero torsion sheaves
 have positive degree, so `Z` takes values in the semi-closed upper half-plane, and coherent sheaves
 on a Noetherian scheme are Noetherian objects. Phases for `Z` are ordered as slopes.

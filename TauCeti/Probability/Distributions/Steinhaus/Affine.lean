@@ -19,10 +19,11 @@ import TauCeti.RingTheory.Binomial
 
 For a uniform phase `z` (`TauCeti.Probability.phaseLaw`) and vectors `x`, `y` of a nonzero
 complex normed space, the dilation `x + z • y ↦ x + ρ z • y` is contractive from `Lᵖ` to `L^q`,
-`0 < p < q`, exactly when `ρ ^ 2 * q ≤ p`. This file proves that the condition is necessary, and
-that it is sufficient when `q = k p` for a natural number `k`
-(`TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le`). The sufficiency is the
-contractivity of dilations of holomorphic functions on the unit disc, applied to `x + z • y`.
+`0 < p ≤ q`, exactly when `ρ ^ 2 * q ≤ p`
+(`TauCeti.Probability.forall_eLpNorm_add_mul_smul_phaseLaw_le_iff`). The sufficiency
+(`TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_le`) is the contractivity of dilations of
+holomorphic functions on the unit disc, applied to `x + z • y`. The rest of the file proves the
+necessity.
 
 On the complex line through a unit vector the affine function `1 + t z` has moments
 `𝔼 |1 + t z| ^ p = 1 + p ^ 2 / 4 * t ^ 2 + O(t ^ 3)`
@@ -178,13 +179,13 @@ theorem sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAdd
     (isLittleO_eLpNorm_one_add_mul_phaseLaw_sub hq) (.of_forall hle)
   linarith
 
-/-- **Affine phase estimate at integer ratios of the exponents.** For vectors `x`, `y` of a complex
-seminormed space, a uniform phase `z`, a natural number `k ≥ 1` and `k ‖c‖ ^ 2 ≤ 1`, the `L^(k p)`
-norm of `x + (c z) • y` is at most the `Lᵖ` norm of `x + z • y`, for every exponent `p`. -/
-theorem eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℂ E] {k : ℕ} (hk : k ≠ 0) {c : ℂ} (hc : k * ‖c‖ ^ 2 ≤ 1) (p : ENNReal)
-    (x y : E) :
-    eLpNorm (fun z : ℂ ↦ x + (c * z) • y) (k * p) phaseLaw ≤
+/-- **Affine phase estimate.** For vectors `x`, `y` of a complex seminormed space, a uniform phase
+`z`, and `p ≠ 0`, `‖c‖ ≤ 1`, `q ‖c‖ ^ 2 ≤ p`, the `L^q` norm of `x + (c z) • y` is at most the `Lᵖ`
+norm of `x + z • y`. -/
+theorem eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] {p q : ENNReal} (hp : p ≠ 0) {c : ℂ} (hc1 : ‖c‖ ≤ 1)
+    (hc : q * ‖c‖ₑ ^ 2 ≤ p) (x y : E) :
+    eLpNorm (fun z : ℂ ↦ x + (c * z) • y) q phaseLaw ≤
       eLpNorm (fun z : ℂ ↦ x + z • y) p phaseLaw := by
   let L := SeparationQuotient.mkCLM ℂ E
   have heq (a : ℂ) (r : ENNReal) :
@@ -197,6 +198,23 @@ theorem eLpNorm_add_mul_smul_phaseLaw_natCast_mul_le {E : Type*} [SeminormedAddC
   simp only [one_mul] at h
   rw [heq, h]
   exact (show Differentiable ℂ fun z : ℂ ↦ L x + z • L y by
-    fun_prop).diffContOnCl.eLpNorm_comp_mul_phaseLaw_le hk hc p
+    fun_prop).diffContOnCl.eLpNorm_comp_mul_phaseLaw_le hp hc1 hc
+
+/-- **The affine phase threshold.** Let `E` be a complex seminormed space with a vector of nonzero
+seminorm (for instance a nonzero normed space) and let `0 < p ≤ q`. The dilation
+`x + z • y ↦ x + ρ z • y` of affine functions of a uniform phase `z` with coefficients in `E` does
+not increase norms from `Lᵖ` to `L^q` if and only if `ρ ^ 2 * q ≤ p`. Since `p ≤ q`, this condition
+contains `ρ ^ 2 ≤ 1`, which is necessary for any two exponents. -/
+theorem forall_eLpNorm_add_mul_smul_phaseLaw_le_iff {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℂ E] [NontrivialTopology E] {p q ρ : ℝ} (hp : 0 < p) (hpq : p ≤ q) :
+    (∀ x y : E, eLpNorm (fun z : ℂ ↦ x + ((ρ : ℂ) * z) • y) (ENNReal.ofReal q) phaseLaw ≤
+      eLpNorm (fun z : ℂ ↦ x + z • y) (ENNReal.ofReal p) phaseLaw) ↔ ρ ^ 2 * q ≤ p := by
+  refine ⟨sq_mul_le_of_eLpNorm_add_mul_smul_phaseLaw_le hp, fun h ↦
+    eLpNorm_add_mul_smul_phaseLaw_le (ENNReal.ofReal_pos.2 hp).ne' ?_ ?_⟩
+  · rw [Complex.norm_real, Real.norm_eq_abs, ← sq_le_one_iff_abs_le_one]
+    nlinarith
+  · rw [← ofReal_norm, Complex.norm_real, Real.norm_eq_abs, ← ENNReal.ofReal_pow (abs_nonneg ρ),
+      sq_abs, ← ENNReal.ofReal_mul (hp.le.trans hpq), mul_comm]
+    exact ENNReal.ofReal_le_ofReal h
 
 end TauCeti.Probability

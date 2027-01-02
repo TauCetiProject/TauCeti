@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Shimura.AnalyticPoints.DoubleCosetFiber
 public import TauCeti.Geometry.Shimura.AnalyticPoints.RightTranslation
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.Torus
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.MultiplicativeType
 
 /-!
 # Analytic points of a Shimura datum with one point
@@ -106,7 +106,7 @@ theorem finite_of_torus (hD : torusCommHopfAlgProperty ℚ D.G.obj)
     Finite (AnalyticPoints D K) :=
   have := hD.isCocomm
   have : Finite (DoubleCosets D K) :=
-    AdelicPoints.finite_doubleCosetQuotient_finiteDiagonal ℤ hD hK
+    AdelicPoints.finite_doubleCosetQuotient_finiteDiagonal ℤ (hD.multiplicativeType _ _) hK
   .of_equiv _ (equivDoubleCosets K).symm
 
 /-- The Shimura variety of a torus datum is finite at every level. -/
