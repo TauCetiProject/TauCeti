@@ -227,6 +227,17 @@ theorem chartComponent_zero (v : F) :
   ext φ
   simp
 
+/-- The component along the zero vector of the model fibre vanishes. -/
+@[simp]
+theorem chartComponent_zero_right (T : BundleTest I F V →L_c[ℝ] 𝕜) :
+    t.chartComponent c hc hct T 0 = 0 := by
+  ext φ
+  have hφ : TestFunction.postcompCLM (𝕜 := ℝ) (toSpanSingleton ℝ (0 : F)) φ = 0 := by
+    ext
+    simp
+  rw [chartComponent_apply, hφ]
+  simp
+
 @[simp]
 theorem chartComponent_add (T T' : BundleTest I F V →L_c[ℝ] 𝕜) (v : F) :
     t.chartComponent c hc hct (T + T') v =

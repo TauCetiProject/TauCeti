@@ -245,6 +245,13 @@ theorem localization_apply (v : F) (T : BundleTest I F V →L_c[ℝ] ℝ) :
       C.source_subset T v).cutoffTempered C.cutoff :=
   (rfl)
 
+/-- The localization along the zero vector of the model fibre vanishes. -/
+@[simp]
+theorem localization_zero : C.localization 0 = 0 := by
+  ext T : 1
+  rw [localization_apply, Bundle.Trivialization.chartComponent_zero_right, cutoffTempered_zero,
+    LinearMap.zero_apply]
+
 /-- The localization `ψ T_v`, paired with a Schwartz function `f`, is the value of `T` on the
 extension through the chart and the frame of `τ • v`, for any real test function `τ` on the chart
 target equal to `ψ f`. -/

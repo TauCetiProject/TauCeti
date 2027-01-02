@@ -29,6 +29,9 @@ canonical continuous bidual embedding.
 `TauCeti.Complexification.conjFunctional` is the conjugation `ℓ ↦ (w ↦ conj (ℓ (conj w)))` of
 complex functionals on a complexification, a continuous conjugate-linear involution.
 
+`Module.Basis.complexificationDual` turns a basis `(bⱼ)` of the real dual of `X` into the basis
+`(bⱼ ∘ Re, bⱼ ∘ Im)` of the real dual of its complexification.
+
 The construction reuses Mathlib's norm-preserving `StrongDual.extendRCLike`.
 
 ## References
@@ -239,3 +242,44 @@ theorem conjFunctional_symm : (conjFunctional X).symm = conjFunctional X :=
     rw [ContinuousLinearEquiv.symm_apply_eq, conjFunctional_conjFunctional]
 
 end TauCeti.Complexification
+
+namespace Module.Basis
+
+open TauCeti
+
+variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X] {κ : Type*}
+  (b : Module.Basis κ ℝ (X →L[ℝ] ℝ))
+
+/-- A basis `(bⱼ)` of the real dual of `X` gives the basis `(bⱼ ∘ Re, bⱼ ∘ Im)` of the real dual
+of the complexification of `X`, indexed by `κ ⊕ κ`. -/
+def complexificationDual : Module.Basis (κ ⊕ κ) ℝ (Complexification X →L[ℝ] ℝ) :=
+  (b.prod b).map ((ContinuousLinearMap.coprodEquivL ℝ).trans
+    ((Complexification.equivProd X).symm.arrowCongr (.refl ℝ ℝ))).toLinearEquiv
+
+@[simp]
+theorem complexificationDual_inl (j : κ) :
+    b.complexificationDual (.inl j) = b j ∘L Complexification.reCLM X := by
+  ext z
+  simp [complexificationDual]
+
+@[simp]
+theorem complexificationDual_inr (j : κ) :
+    b.complexificationDual (.inr j) = b j ∘L Complexification.imCLM X := by
+  ext z
+  simp [complexificationDual]
+
+/-- The restriction of `bⱼ ∘ Re` to `X` is `bⱼ`. -/
+theorem complexificationDual_inl_comp_ofRealLI (j : κ) :
+    b.complexificationDual (.inl j) ∘L (Complexification.ofRealLI X).toContinuousLinearMap =
+      b j := by
+  rw [complexificationDual_inl, ContinuousLinearMap.comp_assoc,
+    Complexification.reCLM_comp_ofRealLI, ContinuousLinearMap.comp_id]
+
+/-- The restriction of `bⱼ ∘ Im` to `X` vanishes. -/
+theorem complexificationDual_inr_comp_ofRealLI (j : κ) :
+    b.complexificationDual (.inr j) ∘L (Complexification.ofRealLI X).toContinuousLinearMap =
+      0 := by
+  ext x
+  simp
+
+end Module.Basis
