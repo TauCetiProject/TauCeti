@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.Mul
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -41,6 +42,12 @@ for `log g`: the energy density `‖∇g‖² / g` is integrable
 The integration-by-parts identities below also give the weighted energy identity
 `∫ ρ ‖∇u‖² = (∫ u² Δρ) / 2 - ∫ ρ u Δu` for a compactly supported `C²` function `u` and a weight
 `ρ` that is `C²` near its support (`TauCeti.integral_mul_norm_gradient_sq_eq`).
+
+For a compactly supported `C¹` function `f` and a function `u` that is `C²` near its support, the
+ground-state identity `∫ ‖∇(u f)‖² = ∫ u² ‖∇f‖² - ∫ u f² Δu`
+(`TauCeti.integral_norm_gradient_fun_mul_sq`) integrates the pointwise identity
+`‖∇(u f)‖² = u² ‖∇f‖² + ⟪∇u, ∇(u f²)⟫` (`TauCeti.norm_gradient_fun_mul_sq`, in
+`TauCeti.Analysis.Calculus.Gradient.Mul`).
 
 The file also provides compactly supported integration-by-parts identities for divergences and
 Laplacians: `TauCeti.integral_mul_finrank_add_inner_gradient` for `∇·(x u)`,
@@ -114,6 +121,45 @@ theorem integral_inner_gradient_eq_neg_integral_mul_laplacian {u v : E → ℝ}
     (ContinuousLinearMap.mul ℝ ℝ) hu hv hvc
   simp only [ContinuousLinearMap.mul_apply'] at h
   simp_rw [hinner, mul_comm (v _), h, neg_neg]
+
+/-- The **ground-state identity**: for a compactly supported `C¹` function `f` and a function `u`
+that is `C²` at every point of the support of `f`,
+`∫ ‖∇(u f)‖² = ∫ u² ‖∇f‖² - ∫ u f² Δu`. Nothing is assumed about `u` away from the support
+of `f`. -/
+theorem integral_norm_gradient_fun_mul_sq {u f : E → ℝ}
+    (hu : ∀ x ∈ tsupport f, ContDiffAt ℝ 2 u x) (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) :
+    ∫ x, ‖∇ (fun y ↦ u y * f y) x‖ ^ 2 ∂μ =
+      ∫ x, u x ^ 2 * ‖∇ f x‖ ^ 2 ∂μ - ∫ x, u x * f x ^ 2 * Δ u x ∂μ := by
+  -- Replace `u` by a globally `C²` function `u₁` agreeing with it near the support of `f`.
+  obtain ⟨u₁, hu₁, -, hu₁u⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 2 hu
+  have huf : (fun y ↦ u y * f y) = fun y ↦ u₁ y * f y := by
+    ext y
+    by_cases hy : y ∈ tsupport f
+    · rw [(hu₁u y hy).eq_of_nhds]
+    · simp [image_eq_zero_of_notMem_tsupport hy]
+  have hgrad (x : E) : u x ^ 2 * ‖∇ f x‖ ^ 2 = u₁ x ^ 2 * ‖∇ f x‖ ^ 2 := by
+    by_cases hx : x ∈ tsupport f
+    · rw [(hu₁u x hx).eq_of_nhds]
+    · simp [gradient_of_notMem_tsupport hx]
+  have hΔ (x : E) : u x * f x ^ 2 * Δ u x = u₁ x * f x ^ 2 * Δ u₁ x := by
+    by_cases hx : x ∈ tsupport f
+    · rw [(hu₁u x hx).eq_of_nhds,
+        (InnerProductSpace.laplacian_congr_nhds (hu₁u x hx)).self_of_nhds]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  have hu₁' : ContDiff ℝ 1 u₁ := hu₁.of_le one_le_two
+  have hv : ContDiff ℝ 1 (fun y ↦ u₁ y * f y ^ 2) := hu₁'.mul (hf.pow 2)
+  have hvc : HasCompactSupport (fun y ↦ u₁ y * f y ^ 2) :=
+    hfc.mono fun x hx h0 ↦ hx (by simp [h0])
+  have hi₁ : Integrable (fun x ↦ u₁ x ^ 2 * ‖∇ f x‖ ^ 2) μ :=
+    ((hu₁.continuous.pow 2).mul ((hf.continuous_gradient one_ne_zero).norm.pow 2))
+      |>.integrable_of_hasCompactSupport (hfc.gradient.mono fun x hx h0 ↦ hx (by simp [h0]))
+  have hi₂ : Integrable (fun x ↦ ⟪∇ u₁ x, ∇ (fun y ↦ u₁ y * f y ^ 2) x⟫_ℝ) μ :=
+    (hu₁'.continuous_gradient one_ne_zero).integrable_inner_of_hasCompactSupport_right
+      (hv.continuous_gradient one_ne_zero) hvc.gradient
+  simp_rw [huf, hgrad, hΔ, norm_gradient_fun_mul_sq (hu₁'.differentiable one_ne_zero _)
+    (hf.differentiable one_ne_zero _)]
+  rw [integral_add hi₁ hi₂, integral_inner_gradient_eq_neg_integral_mul_laplacian
+    (fun x _ ↦ hu₁.contDiffAt) hv hvc, sub_eq_add_neg]
 
 /-- Closing step of the coordinatewise integration-by-parts arguments below: if two integrands
 are finite sums of integrable terms whose integrals are pairwise negatives, then so are their
