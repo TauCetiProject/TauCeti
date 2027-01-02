@@ -55,7 +55,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeMap_injective`: flat base change preserves injectivity.
 * `CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap`: faithful flatness of a
   morphism descends along a faithfully flat extension of the base ring.
-* `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
+* `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras. It is
+  faithful along a faithfully flat map (`CommHopfAlgCat.faithful_baseChangeFunctor`).
 * `CommHopfAlgCat.baseChangeAction`: the action of a monoid on the base change that extends an
   action on the Hopf algebra.
 * `CommHopfAlgCat.baseChangeAction_congr`: elements that act in the same way on the Hopf algebra act
@@ -249,6 +250,15 @@ lemma baseChangeFunctor_obj (H : _root_.CommHopfAlgCat.{v} k) :
 lemma baseChangeFunctor_map {H L : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) :
     (baseChangeFunctor (K := K)).map φ = baseChangeMap (K := K) φ :=
   (rfl)
+
+/-- Faithfully flat base change is faithful: it distinguishes morphisms and isomorphisms. In
+particular this applies to field extensions. -/
+instance faithful_baseChangeFunctor [Module.FaithfullyFlat k K] :
+    (baseChangeFunctor (K := K) : _root_.CommHopfAlgCat.{v} k ⥤ _).Faithful where
+  map_injective {_ L} _ _ h :=
+    baseChangeMap_injective_hom_of_injective_includeRight
+      (Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) L) <| by
+        simpa only [baseChangeFunctor_map] using h
 
 section Action
 

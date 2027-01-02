@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.Algebra.Hom
 
 /-!
@@ -45,8 +46,14 @@ is a pinning whose simple root vectors are permuted by every `σ`; see
   reindexing and with transport along isomorphisms.
 * `TauCeti.Pinning.smul_rootVector_of_scalarConj_eq_reindex`: if a pinning is stable under `σ`, then
   `σ` permutes its simple root vectors.
+* `TauCeti.Pinning.comapOfIso_scalarConjIso_eq_reindex`: the conjugate of an isomorphism which
+  matches two stable pinnings matches them too, and `TauCeti.Pinning.scalarConjIso_eq_self_iff` says
+  when it is the same isomorphism.
 * `TauCeti.Pinning.comapOfIso_symm_trans_scalarConjIso_eq_reindex`: if a pinning is stable under
   `σ`, then the automorphism of the split group which describes the action of `σ` is pinned.
+* `TauCeti.Pinning.existsUnique_comapOfIso_mapIso_eq_reindex_iff`: over a field of characteristic
+  zero, an isomorphism which matches two pinnings descends to the ground field, by a unique
+  isomorphism, exactly when conjugation fixes it.
 
 ## References
 
@@ -384,6 +391,39 @@ theorem smul_rootVector_of_scalarConj_eq_reindex (hP : P.scalarConj σ = P.reind
 
 end ScalarConjEqReindex
 
+/-- **The conjugate of an isomorphism which matches two stable pinnings matches them too.** Let `e`
+match the pinnings `P` and `Q`, acting on the characters by `ψ`. If the conjugates of `P` and `Q` by
+`σ` are their reindexings by `φ` and `φ'`, then the conjugate of `e` by `σ` matches `P` and `Q` and
+acts on the characters by `ψ` composed with the two actions of `σ`. -/
+theorem comapOfIso_scalarConjIso_eq_reindex {H' : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+    [Algebra.Smooth k H'] {σ : L ≃ₐ[k] L}
+    {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
+    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H') r}
+    {e : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H'} {φ φ' ψ}
+    (he : Q.comapOfIso e = P.reindex ψ) (hP : P.scalarConj σ = P.reindex φ)
+    (hQ : Q.scalarConj σ = Q.reindex φ') :
+    Q.comapOfIso (CommHopfAlgCat.scalarConjIso σ e) =
+      P.reindex (φ.trans (ψ.trans φ'.symm)) := by
+  have h := congrArg (fun U ↦ U.reindex φ'.symm) (Q.scalarConj_comapOfIso σ e)
+  rw [he, scalarConj_reindex, hP, hQ, comapOfIso_reindex] at h
+  rw [reindex_reindex, reindex_reindex, reindex_reindex, AddEquiv.self_trans_symm,
+    reindex_refl] at h
+  exact h.symm
+
+/-- **When an isomorphism which matches two stable pinnings is fixed by conjugation.** Over a domain
+of characteristic zero, an isomorphism which matches the pinnings `P` and `Q` and acts on the
+characters by `ψ` is its own conjugate by `σ` exactly when `ψ` intertwines the actions of `σ`. -/
+theorem scalarConjIso_eq_self_iff [IsDomain L] [CharZero L] {H' : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H'] [Algebra.Smooth k H'] {σ : L ≃ₐ[k] L}
+    {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
+    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H') r}
+    {e : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H'} {φ φ' ψ}
+    (he : Q.comapOfIso e = P.reindex ψ) (hP : P.scalarConj σ = P.reindex φ)
+    (hQ : Q.scalarConj σ = Q.reindex φ') :
+    CommHopfAlgCat.scalarConjIso σ e = e ↔ φ.trans ψ = ψ.trans φ' := by
+  rw [← Q.comapOfIso_inj, comapOfIso_scalarConjIso_eq_reindex he hP hQ, he, reindex_inj]
+  simp only [AddEquiv.ext_iff, AddEquiv.trans_apply, AddEquiv.symm_apply_eq]
+
 /-- **The twisting automorphism of a stable pinning is pinned.** Let `e` be an isomorphism of
 coordinate algebras over `L` which matches a pinning `Q`, fixed by `σ`, with a pinning `P`, up to
 the lattice automorphism `ψ`. If the conjugate of `P` by `σ` is the reindexing of `P` by `φ`, then
@@ -401,9 +441,29 @@ theorem comapOfIso_symm_trans_scalarConjIso_eq_reindex {H' : CommHopfAlgCat.{u} 
     (hP : P.scalarConj σ = P.reindex φ) :
     Q.comapOfIso (e.symm ≪≫ CommHopfAlgCat.scalarConjIso σ e) =
       Q.reindex (ψ.symm.trans (φ.trans ψ)) := by
-  refine comapOfIso_trans_eq_reindex ?_ (comapOfIso_symm_eq_reindex he)
-  have h := Q.scalarConj_comapOfIso σ e
-  rwa [hQ, he, scalarConj_reindex, hP, reindex_reindex, eq_comm] at h
+  exact comapOfIso_trans_eq_reindex (comapOfIso_scalarConjIso_eq_reindex he hP
+    (hQ.trans Q.reindex_refl.symm)) (comapOfIso_symm_eq_reindex he)
+
+section GaloisDescent
+
+variable {k L : Type u} [Field k] [Field L] [CharZero L] [Algebra k L]
+  [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [Algebra.Smooth k H]
+
+/-- **Descent of an isomorphism which matches pinnings.** Let `e` be an isomorphism over `L` which
+matches two pinnings and acts on the characters by `ψ`. There is a unique isomorphism over `k` with
+these properties exactly when `e` is fixed by conjugation. -/
+theorem existsUnique_comapOfIso_mapIso_eq_reindex_iff {H' : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H'] [Algebra.Smooth k H']
+    {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r}
+    {Q : Pinning L (CommHopfAlgCat.baseChange (K := L) H') r}
+    {e : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H'} {ψ}
+    (he : Q.comapOfIso e = P.reindex ψ) :
+    (∃! f : H ≅ H', Q.comapOfIso ((CommHopfAlgCat.baseChangeFunctor (K := L)).mapIso f) =
+      P.reindex ψ) ↔ ∀ σ : L ≃ₐ[k] L, CommHopfAlgCat.scalarConjIso σ e = e := by
+  simp only [← he, Q.comapOfIso_inj, CommHopfAlgCat.existsUnique_mapIso_eq_iff]
+
+end GaloisDescent
 
 end Pinning
 

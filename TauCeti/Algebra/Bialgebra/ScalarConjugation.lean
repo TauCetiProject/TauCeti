@@ -118,4 +118,15 @@ theorem scalarConj_baseChange (σ : K ≃ₐ[k] K) (f : A →ₐc[k] B) :
     Bialgebra.TensorProduct.map_toAlgHom, id_toAlgHom]
   exact (congrArg (σ • ·) (baseChangeMap_smul f.toAlgHom σ⁻¹ x)).trans (smul_inv_smul σ _)
 
+/-- The scalar conjugate of a morphism `f` by `σ` is the composite of `f` with the scalar extension
+of an endomorphism `γ` over the base ring exactly when, through `f`, the action of `σ` on the scalar
+factor is `γ` on the elements of the original algebra. -/
+theorem scalarConj_eq_comp_map_iff {σ : K ≃ₐ[k] K} {f : K ⊗[k] A →ₐc[K] K ⊗[k] B}
+    {γ : A →ₐc[k] A} :
+    f.scalarConj σ = f.comp (Bialgebra.TensorProduct.map (BialgHom.id K K) γ) ↔
+      ∀ a, f (1 ⊗ₜ γ a) = σ • f (1 ⊗ₜ a) := by
+  rw [← coe_toAlgHom_injective.eq_iff, ← (AlgHom.liftEquiv k K A _).symm.injective.eq_iff,
+    AlgHom.ext_iff]
+  exact forall_congr' fun a ↦ by simp [eq_comm]
+
 end BialgHom
