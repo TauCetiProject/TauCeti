@@ -149,14 +149,21 @@ theorem IsIntGraded.add (hf : f.IsIntGraded 𝒜 ℳ ℳ') (hf' : f'.IsIntGraded
   rw [add_map, _root_.add_apply, LinearMap.add_apply]
   exact add_mem (hf.map_mem ha hx) (hf'.map_mem ha hx)
 
-/-- The identity morphism is integer graded. -/
-theorem isIntGraded_id [CharP R 2] : (id Mm).IsIntGraded 𝒜 ℳ ℳ := by
+/-- A morphism with no components beyond `f₁`, such as a strict morphism
+`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`, is integer graded when `f₁` preserves the
+degree. -/
+theorem isIntGraded_of_map_add_one_eq_zero (hf : ∀ n, f.map (n + 1) = 0)
+    (hf₀ : ∀ (a : Fin 0 → A) (p : ℤ), ∀ x ∈ ℳ p, f.map 0 a x ∈ ℳ' p) : f.IsIntGraded 𝒜 ℳ ℳ' := by
   intro n e a p x ha hx
   match n with
-  | 0 => simpa using hx
+  | 0 => simpa using hf₀ a p x hx
   | n + 1 =>
-    rw [id_map_add_one]
+    rw [hf]
     exact zero_mem _
+
+/-- The identity morphism is integer graded. -/
+theorem isIntGraded_id [CharP R 2] : (id Mm).IsIntGraded 𝒜 ℳ ℳ :=
+  isIntGraded_of_map_add_one_eq_zero id_map_add_one fun a _ x hx ↦ by rwa [id_map_zero]
 
 /-- The composite of integer graded morphisms is integer graded: the component `(g ∘ f)_{n+1}` is a
 sum of terms `g_{j+1}(f_{i+1}(x, a₁, …, aᵢ), aᵢ₊₁, …, aₙ)` of degree

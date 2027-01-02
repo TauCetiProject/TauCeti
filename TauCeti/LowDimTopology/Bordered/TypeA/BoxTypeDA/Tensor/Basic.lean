@@ -61,6 +61,8 @@ of `ι s`, the elementary tensors that vanish over the idempotents.
 ## Main definitions
 
 * `TauCeti.TypeDAStructure.typeABoxTensor`: the row vectors of `M ⊠_I P`.
+* `TauCeti.TypeDAStructure.typeABoxTensorProj`: the projection of the row vectors onto `M ⊠_I P`,
+  when the units of `B` are idempotent cycles.
 * `TauCeti.TypeDAStructure.typeABoxTensorModule`: the `A∞` module `M ⊠_I P`.
 * `TauCeti.TypeDAStructure.typeABoxTensorIdentityEquiv`: the identification `M ⊠_I [I] ≃ M`.
 
@@ -127,6 +129,30 @@ those of `M ⊠_I P`. -/
 theorem toTypeD_typeABoxTensor : P.toTypeD.typeABoxTensor Mm = P.typeABoxTensor Mm := by
   ext ψ
   rw [mem_typeABoxTensor_iff, TypeDStructure.mem_typeABoxTensor_iff, toTypeD_idem]
+
+/-- The **projection onto the box tensor product** `M ⊠_I P` of the row vectors `Y → M`, for a
+strictly unital module `M` whose units `ιB s` are idempotent cycles, over a ring of characteristic
+two: `ψ ↦ (y ↦ m₂(ψ y, ιB (idem y)))`. It exhibits `M ⊠_I P` as a direct summand of `Y → M`. -/
+noncomputable def typeABoxTensorProj [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB)
+    (hι : ∀ s, dB (ιB s) = 0) (hidem : ∀ s, IsIdempotentElem (ιB s)) :
+    (Y → M) →ₗ[R] P.typeABoxTensor Mm :=
+  (LinearMap.pi fun y => Mm.act 1 (fun _ => ιB (P.idem y)) ∘ₗ LinearMap.proj y).codRestrict _
+    fun ψ y => hMm.act_one_act_one (hι _) (hidem _) (ψ y)
+
+/-- The projection onto `M ⊠_I P` acts on the component at `y` by `m₂(·, ιB (idem y))`. -/
+@[simp]
+theorem coe_typeABoxTensorProj_apply [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB)
+    (hι : ∀ s, dB (ιB s) = 0) (hidem : ∀ s, IsIdempotentElem (ιB s)) (ψ : Y → M) :
+    (P.typeABoxTensorProj Mm hMm hι hidem ψ : Y → M) =
+      fun y => Mm.act 1 (fun _ => ιB (P.idem y)) (ψ y) :=
+  (rfl)
+
+/-- The projection restricts to the identity on `M ⊠_I P`. -/
+@[simp]
+theorem typeABoxTensorProj_coe [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB)
+    (hι : ∀ s, dB (ιB s) = 0) (hidem : ∀ s, IsIdempotentElem (ιB s)) (ψ : P.typeABoxTensor Mm) :
+    P.typeABoxTensorProj Mm hMm hι hidem ψ = ψ :=
+  Subtype.ext <| funext ψ.property
 
 variable [DecidableEq Y] {P Mm}
 
@@ -374,6 +400,20 @@ theorem coe_typeABoxTensorIdentityEquiv_symm_apply (hMm : Mm.IsStrictlyUnital ι
     ((typeABoxTensorIdentityEquiv hd hι hιι hsum hMm hιo hM1).symm m : S → M) s =
       Mm.act 1 (fun _ => ι s) m :=
   (rfl)
+
+/-- `M ⊠_I [I] ≃ M` identifies the row vectors with entries in a submodule `N` of `M` preserved by
+the idempotents with the elements of `N`. -/
+theorem typeABoxTensorIdentityEquiv_mem_iff (hMm : Mm.IsStrictlyUnital ι)
+    (hιo : ∀ s t, s ≠ t → ι s * ι t = 0) (hM1 : ∀ m, Mm.act 1 (fun _ => 1) m = m)
+    {N : Submodule R M} (hN : ∀ s, ∀ m ∈ N, Mm.act 1 (fun _ => ι s) m ∈ N)
+    {ψ : (identity ι hd hι hιι hsum).typeABoxTensor Mm} :
+    typeABoxTensorIdentityEquiv hd hι hιι hsum hMm hιo hM1 ψ ∈ N ↔ ∀ s, (ψ : S → M) s ∈ N := by
+  refine ⟨fun h s => ?_, fun h => ?_⟩
+  · rw [← (typeABoxTensorIdentityEquiv hd hι hιι hsum hMm hιo hM1).symm_apply_apply ψ,
+      coe_typeABoxTensorIdentityEquiv_symm_apply]
+    exact hN s _ h
+  · rw [typeABoxTensorIdentityEquiv_apply]
+    exact N.sum_mem fun s _ => h s
 
 /-- **`M ⊠_I [I] ≃ M` intertwines the operations**, so that it is a strict isomorphism of `A∞`
 modules (`TauCeti.UngradedAInfinityRightModuleHom.ofLinearMap`). -/

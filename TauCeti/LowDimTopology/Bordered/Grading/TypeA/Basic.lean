@@ -157,6 +157,17 @@ theorem act_one_mem (hMm : Mm.IsGraded Ag Mg l) {a : Fin 1 → A} {g : G} (ha : 
     {s : S} {m : M} (hm : m ∈ Mg s) : Mm.act 1 a m ∈ Mg (g⁻¹ • s) := by
   simpa using hMm.act_mem (n := 1) (g := fun _ ↦ g) (fun i ↦ by rwa [Subsingleton.elim i 0]) hm
 
+/-- Let a submodule `P` of a graded `A∞` module `M` carry an `A∞` module structure whose operations
+are those of `M`, such as the restriction `TauCeti.UngradedAInfinityRightModule.restrict`. Then `P`
+is graded by the traces of the pieces of `M`. -/
+theorem submoduleOf (hMm : Mm.IsGraded Ag Mg l) {P : Submodule R M}
+    {Pm : UngradedAInfinityRightModule d P}
+    (hPm : ∀ n (a : Fin n → A) (m : P), (Pm.act n a m : M) = Mm.act n a m) :
+    Pm.IsGraded Ag (fun s ↦ (Mg s).submoduleOf P) l := fun _ _ _ _ _ ha hm ↦ by
+  rw [Submodule.mem_submoduleOf] at hm ⊢
+  rw [hPm]
+  exact hMm.act_mem ha hm
+
 end IsGraded
 
 end UngradedAInfinityRightModule
