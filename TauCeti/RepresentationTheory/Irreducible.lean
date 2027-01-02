@@ -115,6 +115,8 @@ an algebra are those of the whole algebra.
   contains an atom, so the atom criterion always has something to apply to.
 * `Representation.exists_isAtom`: in particular a nonzero finite-dimensional
   representation has an atom.
+* `Representation.exists_isAtom_of_finite`: a nonzero representation of a finite monoid, of any
+  dimension, has an atom.
 * `Representation.exists_isIrreducible_subrepresentation_of_isGFinite`: consequently a
   representation with a nonzero `G`-finite vector contains an irreducible subrepresentation.
 * `Representation.exists_isIrreducible_subrepresentation`: in particular every nonzero
@@ -509,7 +511,7 @@ theorem exists_ne_zero_forall_tmul_mem
   obtain ⟨r, hrv⟩ := hm' v
   exact hrv ▸ hr r
 
-/-! ### Atoms exist in finite dimensions -/
+/-! ### Existence of atoms -/
 
 section DivisionRing
 
@@ -551,6 +553,19 @@ theorem exists_isAtom [FiniteDimensional k V] [Nontrivial V] (ρ : Representatio
     ∃ σ : Subrepresentation ρ, IsAtom σ :=
   let ⟨σ, _, hσ⟩ := exists_isAtom_le top_ne_bot
   ⟨σ, hσ⟩
+
+/-- **A nonzero representation of a finite monoid has a minimal nonzero subrepresentation.**  The
+representation may be infinite-dimensional, and the scalars need only be a division ring. -/
+theorem exists_isAtom_of_finite [Finite G] [Nontrivial V] (ρ : Representation k G V) :
+    ∃ σ : Subrepresentation ρ, IsAtom σ := by
+  -- The finitely many translates of a nonzero vector span a finite-dimensional subrepresentation.
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have : FiniteDimensional k (cyclicSubrepresentation ρ v).toSubmodule :=
+    .of_fg (fg_cyclicSubrepresentation (Set.finite_range _))
+  have hbot : cyclicSubrepresentation ρ v ≠ ⊥ := fun h ↦
+    hv (by simpa [h] using mem_cyclicSubrepresentation_self (ρ := ρ) v)
+  obtain ⟨σ, -, hσ⟩ := exists_isAtom_le hbot
+  exact ⟨σ, hσ⟩
 
 end DivisionRing
 
