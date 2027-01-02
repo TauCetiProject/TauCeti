@@ -60,7 +60,7 @@ more than `n` points. Hence `q` cannot have degree less than `n`, and `monic μ 
 * `zeros_mem_of_le_encard`: if the support has at least `n` points, the zeros lie in every
   order-connected set carrying `μ`, such as an interval or a half-line.
 * `mem_roots_monic_iff_mem_support`: if the support has exactly `n` points, the roots of
-  `monic μ n` are the points of the support.
+  `monic μ n` are the points of the support; `zeros_eq_of_support_eq_range` lists them in order.
 * `IsOrthogonalityMeasure.card_roots_monic`, `IsOrthogonalityMeasure.nodup_roots_monic`:
   `monic μ n` has `n` real roots, all simple.
 * `IsOrthogonalityMeasure.exists_lt_and_exists_gt_of_mem_roots_monic`: if `μ` is concentrated on
@@ -333,6 +333,19 @@ theorem mem_roots_monic_iff_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.sup
   rw [mem_roots (monic_ne_zero μ n), IsRoot.def, ← coe_aeval_eq_eval]
   simpa only [Algebra.algebraMap_self_apply] using
     aeval_monic_eq_zero_iff_of_le_encard (K := ℝ) hint hn
+
+/-- **The zeros at the size of a finite support, in order.** If `μ` has finite moments and its
+support consists of the points `v 0 < ⋯ < v (n - 1)`, then the zeros of `monic μ n` are the `v i`,
+in this order. -/
+theorem zeros_eq_of_support_eq_range {n : ℕ} {v : Fin n → ℝ} (hv : StrictMono v)
+    (h : μ.support = Set.range v) : zeros μ n = v := by
+  have hn : μ.support.encard = n := by
+    rw [h, ← Set.image_univ, hv.injective.encard_image, Set.encard_univ]
+    simp
+  refine ((zeros_strictMono_of_le_encard hint hn.ge).range_inj_of_wellFoundedLT hv).1 ?_
+  ext x
+  rw [← h, ← mem_roots_monic_iff_mem_support hint hn, mem_roots_monic_iff_of_le_encard hint hn.ge,
+    Set.mem_range]
 
 /-- If `μ` has finite moments and its support has at least `n` points, `p_n /ₘ (X − x_i)` is the
 nodal polynomial `∏_{j ≠ i} (X − x_j)` of the other zeros. -/
