@@ -27,6 +27,8 @@ to two fibre metrics are compared.
 
 * `Submodule.equivOfIsCompl`: the linear equivalence `p₁ ≃ₗ[R] p₂` between two complements of a
   common submodule `q`, projecting along `q`.
+* `Submodule.isComplEquivLinearMap`: for a fixed splitting `E = q ⊕ p`, the complements of `p`
+  correspond to linear maps `q →ₗ[R] p` by taking graphs.
 * `Submodule.splittingEquiv`: the automorphism of `E` carrying the splitting `p₁ ⊕ q₁` onto
   `p₂ ⊕ q₂` by projecting each summand along the other summand of the second splitting.
 
@@ -88,6 +90,37 @@ theorem equivOfIsCompl_apply_sub_mem (p₁ p₂ q : Submodule R E) (h₁ : IsCom
     (h₂ : IsCompl p₂ q) (x : p₁) : (equivOfIsCompl p₁ p₂ q h₁ h₂ x : E) - x ∈ q := by
   rw [← neg_mem_iff, neg_sub, equivOfIsCompl_apply, ← projection_apply]
   exact sub_projection_mem h₂ x
+
+section
+
+variable (p q : Submodule R E) (h : IsCompl p q)
+
+/-- Given a complement `q` of `p`, every complement of `p` is uniquely the graph of a linear
+map `q →ₗ[R] p` in the splitting `E = q ⊕ p`. -/
+noncomputable def isComplEquivLinearMap :
+    {W : Submodule R E // IsCompl p W} ≃ (q →ₗ[R] p) :=
+  p.isComplEquivProj.trans
+    { toFun π := -π.val.domRestrict q
+      invFun f := ⟨LinearMap.ofIsCompl h.symm (-f) .id, fun x ↦ by simp⟩
+      left_inv π := Subtype.ext (LinearMap.ofIsCompl_eq h.symm (by simp) (by simp [π.property]))
+      right_inv f := by ext; simp }
+
+/-- The graph map of `W` is minus the projection onto `p` along `W`, restricted to `q`. -/
+@[simp]
+theorem isComplEquivLinearMap_apply (W : {W : Submodule R E // IsCompl p W}) :
+    p.isComplEquivLinearMap q h W = -(p.projectionOnto W W.property).domRestrict q := by
+  simp [isComplEquivLinearMap]
+
+/-- The inverse sends `f` to the image of its graph under addition `q × p → E`. -/
+@[simp]
+theorem coe_isComplEquivLinearMap_symm_apply (f : q →ₗ[R] p) :
+    ((p.isComplEquivLinearMap q h).symm f : Submodule R E) =
+      f.graph.map (q.prodEquivOfIsCompl p h.symm).toLinearMap := by
+  simp only [isComplEquivLinearMap, Equiv.symm_trans_apply, Equiv.coe_fn_symm_mk,
+    coe_isComplEquivProj_symm_apply, LinearMap.ofIsCompl]
+  rw [LinearMap.ker_comp, LinearMap.graph_eq_ker_coprod, map_equiv_eq_comap_symm]
+
+end
 
 variable {p₁ q₁ p₂ q₂ : Submodule R E}
 
