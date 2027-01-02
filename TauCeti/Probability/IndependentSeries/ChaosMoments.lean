@@ -10,8 +10,8 @@ public import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.Realization
+import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
 import TauCeti.Probability.Distributions.Rademacher.Realization
-import TauCeti.Probability.IndependentSeries.MomentConvergence
 
 /-!
 # Moment convergence of sign and Gaussian series
@@ -27,9 +27,10 @@ terminal index gives convergence of the remaining tails in every moment. A gener
 finite-subsum comparison criterion isolates this step for other coefficient laws.
 
 For a coefficient law whose moment of some larger order is controlled by the given one,
-convergence in probability already implies convergence in the given moment. The argument follows
-`memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw` in
-`GaussianExpSquare/Bound.lean`.
+convergence in probability already implies convergence in the given moment. This is the criterion
+`MeasureTheory.TendstoInMeasure.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul` for the partial
+sums; `memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw` in
+`GaussianExpSquare/Bound.lean` is the Gaussian case.
 
 ## References
 
@@ -40,7 +41,8 @@ convergence in probability already implies convergence in the given moment. The 
 public section
 
 open MeasureTheory ProbabilityTheory Filter
-open TauCeti.Probability (partialSum partialSum_apply aestronglyMeasurable_partialSum)
+open TauCeti.Probability (partialSum partialSum_apply aestronglyMeasurable_partialSum
+  memLp_partialSum)
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Probability
@@ -117,16 +119,17 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeas
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) :
     MemLp S p μ ∧ Tendsto (fun n ↦ eLpNorm
       (partialSum (fun i ω ↦ a i ω • x i) n - S) p μ) atTop (𝓝 0) := by
-  borelize E
-  have hx (i : ℕ) : Measurable fun z : 𝕜 ↦ z • x i := by fun_prop
-  have hind : iIndepFun (fun i ω ↦ a i ω • x i) μ := hi.comp (fun i z ↦ z • x i) hx
+  have := hi.isProbabilityMeasure
   have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) p μ := by
     simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
       (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
-  refine hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_eLpNorm_le_mul (K := K) hZ hc
-    hpq fun n ↦ ?_
-  rw [funext (partialSum_apply (fun i ω ↦ a i ω • x i) n)]
-  exact hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.range n)
+  have hK (n : ℕ) : eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) q μ ≤
+      K * eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) p μ := by
+    rw [funext (partialSum_apply (fun i ω ↦ a i ω • x i) n)]
+    exact hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.range n)
+  exact (hc.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul hpq
+    (.of_forall fun n ↦ memLp_partialSum fun i _ ↦ hZ i) (.of_forall hK)).imp_left
+      (·.mono_exponent hpq.le)
 
 end MomentBound
 

@@ -12,7 +12,6 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
-import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.RandomSums.Expansion
 import TauCeti.Probability.RandomSums.LpC0
 import TauCeti.Probability.RandomSums.MomentBound.Complex
@@ -81,7 +80,7 @@ theorem summable_chaosTerm_iff_ae_exists_tendsto_of_eLpNorm_le_mul
       ((firstChaos.hasSum_coe_iff a x F).2 hF).tendsto_sum_nat
     exact ht.mono fun ω hω ↦ ⟨_, hω⟩
   · intro h
-    -- Realize the pointwise limits by a measurable function before applying Vitali.
+    -- Realize the pointwise limits by a measurable function, which is a limit in measure.
     let f (n : ℕ) (ω : Ω) := ∑ i ∈ Finset.range n, a i ω • x i
     have hf (n : ℕ) : MemLp (f n) p μ :=
       memLp_finsetSum (Finset.range n) (f := fun i ω ↦ a i ω • x i)
@@ -90,22 +89,12 @@ theorem summable_chaosTerm_iff_ae_exists_tendsto_of_eLpNorm_le_mul
             (toSpanSingleton 𝕜 (x i)).comp_memLp' (Lp.memLp (a i))
     have hm := fun n ↦ (hf n).aestronglyMeasurable
     obtain ⟨S, -, hS⟩ := exists_stronglyMeasurable_limit_of_tendsto_ae hm h
-    have hbd : (⨆ n, eLpNorm (f n) p μ) < ∞ := by
-      refine iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded hpq hf hK ?_
-      filter_upwards [hS] with ω hω
-      obtain ⟨M, hM⟩ := hω.norm.bddAbove_range
-      exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
-    have hp₀ : 0 < p := zero_lt_one.trans_le (Fact.out : 1 ≤ p)
-    have hui : UniformIntegrable f p μ := by
-      refine uniformIntegrable_of_eLpNorm_le hpq (ENNReal.mul_ne_top
-        (ENNReal.coe_ne_top (r := K)) hbd.ne) fun n ↦ (hK n).trans ?_
-      exact mul_le_mul' le_rfl (le_iSup (fun k ↦ eLpNorm (f k) p μ) n)
-    have hmem := hui.memLp_of_ae_tendsto hS hp₀.ne'
-    have hsum := (hi.hasSum_compLp_toSpanSingleton_iff hmean x (hmem.toLp S)).2 (by
-      refine tendsto_Lp_finite_of_tendsto_ae Fact.out (hpq.trans_le le_top).ne
-        hm (Lp.memLp _) hui.unifIntegrable ?_
-      filter_upwards [hS, hmem.coeFn_toLp] with ω hω heq
-      rwa [heq])
+    obtain ⟨hSq, ht⟩ := (tendstoInMeasure_of_tendsto_ae hm
+      hS).memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul hpq (.of_forall hf) (.of_forall hK)
+    have hmem := hSq.mono_exponent hpq.le
+    have hsum := (hi.hasSum_compLp_toSpanSingleton_iff hmean x (hmem.toLp S)).2
+      (ht.congr fun n ↦ eLpNorm_congr_ae (hmem.coeFn_toLp.mono fun ω hω ↦ by
+        simp only [f, Pi.sub_apply, hω]))
     have hchaos := (mem_firstChaos_iff a _).2
       (Metric.mem_closure_range_iff.1 (Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum hsum))
     exact ⟨⟨_, hchaos⟩, (firstChaos.hasSum_coe_iff a x _).1 hsum⟩

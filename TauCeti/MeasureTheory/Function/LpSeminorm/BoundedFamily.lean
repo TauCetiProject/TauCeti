@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.MeasureTheory.Function.UniformIntegrable
@@ -16,6 +17,11 @@ On a finite measure space, a uniform comparison of two moments makes almost ever
 pointwise boundedness imply boundedness in the smaller moment. For a series of random
 vectors this gives moment bounds on the partial sums from almost sure convergence, even
 when the limit is not known to have finite moments.
+
+Under the same comparison, convergence in measure implies convergence in the smaller moment,
+and the limit has the larger one. Convergence in probability of a random series with
+comparable moments is the main example, as in
+`ProbabilityTheory.iIndepFun.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw`.
 -/
 
 public section
@@ -105,3 +111,46 @@ theorem MeasureTheory.iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded
   have hl := tendsto_eLpNorm_zero_of_eLpNorm_le_of_ae_tendsto hpq ENNReal.coe_ne_top hq hz
   simp only [hone] at hl
   exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hl)
+
+/-- On a finite measure space, suppose `f i` converges in measure to `g` along a countably
+generated filter and, eventually, the finite `Lᵖ` norms of `f i` control the `Lᵠ` norms uniformly
+for some `q > p`. Then `g` belongs to `Lᵠ` and `f i` converges to `g` in `Lᵖ`, including in the
+quasi-norm range `0 < p < 1`. -/
+theorem MeasureTheory.TendstoInMeasure.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul
+    {α E ι : Type*} [MeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α}
+    [IsFiniteMeasure μ] {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {f : ι → α → E}
+    {g : α → E} {p q : ℝ≥0∞} (hfg : TendstoInMeasure μ f l g) (hpq : p < q)
+    (hf : ∀ᶠ i in l, MemLp (f i) p μ) {K : ℝ≥0}
+    (hK : ∀ᶠ i in l, eLpNorm (f i) q μ ≤ K * eLpNorm (f i) p μ) :
+    MemLp g q μ ∧ Tendsto (fun i ↦ eLpNorm (f i - g) p μ) l (𝓝 0) := by
+  -- A sequence converging almost everywhere is pointwise bounded, hence bounded in both moments.
+  have hae {u : ℕ → α → E} (hu : ∀ n, MemLp (u n) p μ)
+      (huK : ∀ n, eLpNorm (u n) q μ ≤ K * eLpNorm (u n) p μ)
+      (hug : ∀ᵐ x ∂μ, Tendsto (fun n ↦ u n x) atTop (𝓝 (g x))) :
+      MemLp g q μ ∧ Tendsto (fun n ↦ eLpNorm (u n - g) p μ) atTop (𝓝 0) := by
+    have hbd := iSup_eLpNorm_lt_top_of_eLpNorm_le_mul_of_ae_bounded hpq hu huK (by
+      filter_upwards [hug] with x hx
+      obtain ⟨M, hM⟩ := hx.norm.bddAbove_range
+      exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩)
+    let C : ℝ≥0∞ := K * ⨆ n, eLpNorm (u n) p μ
+    have hC : C ≠ ∞ := ENNReal.mul_ne_top ENNReal.coe_ne_top hbd.ne
+    have hq (n : ℕ) : eLpNorm (u n) q μ ≤ C :=
+      (huK n).trans (mul_le_mul' le_rfl (le_iSup (fun k ↦ eLpNorm (u k) p μ) n))
+    have hum (n : ℕ) := (hu n).aestronglyMeasurable
+    have hg : eLpNorm g q μ ≤ C := Lp.eLpNorm_le_of_ae_tendsto (.of_forall hq) hum
+      (aestronglyMeasurable_of_tendsto_ae atTop hum hug) hug
+    refine ⟨(memLp_iff_eLpNorm_of_ne_zero (bot_le.trans_lt hpq).ne').2 (hg.trans_lt hC.lt_top),
+      tendsto_eLpNorm_zero_of_eLpNorm_le_of_ae_tendsto hpq
+        (ENNReal.mul_ne_top (ENNReal.LpAddConst_lt_top q).ne (ENNReal.add_ne_top.2 ⟨hC, hC⟩))
+        (fun n ↦ (eLpNorm_sub_le' q).trans (mul_le_mul' le_rfl (add_le_add (hq n) hg))) ?_⟩
+    filter_upwards [hug] with x hx
+    simpa only [Pi.sub_apply, sub_self] using hx.sub_const (g x)
+  -- Every sequence tending to `l` has such a subsequence.
+  have hsub (u : ℕ → ι) (hu : Tendsto u atTop l) : ∃ v : ℕ → ℕ,
+      MemLp g q μ ∧ Tendsto (fun n ↦ eLpNorm (f (u (v n)) - g) p μ) atTop (𝓝 0) := by
+    obtain ⟨φ, hφ, hP⟩ := extraction_of_eventually_atTop (hu.eventually (hf.and hK))
+    obtain ⟨ψ, -, hψ⟩ := (hfg.comp (hu.comp hφ.tendsto_atTop)).exists_seq_tendsto_ae
+    exact ⟨φ ∘ ψ, hae (fun n ↦ (hP (ψ n)).1) (fun n ↦ (hP (ψ n)).2) hψ⟩
+  obtain ⟨u, hu⟩ := l.exists_seq_tendsto
+  obtain ⟨-, hg, -⟩ := hsub u hu
+  exact ⟨hg, tendsto_of_subseq_tendsto fun u hu ↦ (hsub u hu).imp fun _ h ↦ h.2⟩

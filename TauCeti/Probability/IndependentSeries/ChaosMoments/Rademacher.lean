@@ -17,14 +17,10 @@ In particular, one can recover second moments of scalar tests without assuming a
 integrability of their limits. The ambient normed space need not be complete or separable.
 
 This is the case of fair signs in the criterion for coefficient laws,
-`memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure`.
-Lévy's equivalence theorem gives almost sure boundedness of the partial sums. Kahane's inequality
-compares their moments of orders `p` and `p + 1`, giving uniform bounds at both orders.
-The higher bound gives convergence in `Lᵖ` by uniform integrability.
-
-This argument adapts the Gaussian series proofs in `GaussianExpSquare/Bound.lean`,
-`iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw` and
-`memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw`.
+`memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure`, with Kahane's
+inequality comparing the moments of orders `p` and `p + 1`. The corresponding result for
+Gaussian series is `memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw` in
+`GaussianExpSquare/Bound.lean`.
 
 ## References
 
