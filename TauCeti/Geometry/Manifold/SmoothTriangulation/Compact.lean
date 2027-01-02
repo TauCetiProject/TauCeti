@@ -116,7 +116,7 @@ theorem exists_isStarMImmersion_subset_interior_range_of_range_eq [FiniteDimensi
   have hpoly (x : M) : ∃ P : Geometry.SimplicialComplex ℝ E, P.faces.Finite ∧
       P.space ⊆ (extChartAt I x).target ∧ (extChartAt I x).symm '' P.space ∈ 𝓝 x := by
     obtain ⟨P, U, δ, hP, -, -, hPU, hUt, -, -, hx⟩ :=
-      exists_chartPolyhedron_thickening_subset hI (x := x) (O := univ) Filter.univ_mem
+      exists_chartPolyhedron_thickening_subset_of_range_eq hI (x := x) (O := univ) Filter.univ_mem
     exact ⟨P, hP, fun y hy => hUt ⟨subset_closure (hPU hy).1, (hPU hy).2⟩, hx⟩
   choose P hP hPt hPx using hpoly
   -- Compact neighbourhoods `A x` of the points `x`, inside the interiors of the polyhedra.

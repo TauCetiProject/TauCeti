@@ -46,31 +46,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
   {ℓ : E →L[ℝ] ℝ} {c : ℝ}
 
-/-- Every neighbourhood of a point in a manifold modelled on a closed half-space contains
-a chart polyhedron around that point, together with a bounded open coordinate neighbourhood
-whose closure stays in the chart target relative to the model range. A positive thickening of
-the coordinate neighbourhood still pulls back into the prescribed open set. -/
-theorem exists_chartPolyhedron_thickening_subset (hI : range I = {y | c ≤ ℓ y})
+/-- Every neighbourhood of a point in a manifold modelled on a closed half-space of a
+finite-dimensional real normed space contains a chart polyhedron around that point, together
+with a bounded open coordinate neighbourhood whose closure stays in the chart target relative
+to the model range. A positive thickening of the coordinate neighbourhood still pulls back,
+within the chart source, into the prescribed neighbourhood. -/
+theorem exists_chartPolyhedron_thickening_subset_of_range_eq (hI : range I = {y | c ≤ ℓ y})
     {O : Set M} {x : M} (hO : O ∈ 𝓝 x) :
     ∃ (P : Geometry.SimplicialComplex ℝ E) (U : Set E) (δ : ℝ),
       P.faces.Finite ∧ IsOpen U ∧ Bornology.IsBounded U ∧
       P.space ⊆ U ∩ range I ∧ closure U ∩ range I ⊆ (extChartAt I x).target ∧
       0 < δ ∧ (extChartAt I x).source ∩ extChartAt I x ⁻¹' thickening δ U ⊆ O ∧
       (extChartAt I x).symm '' P.space ∈ 𝓝 x := by
-  obtain ⟨V, hVO, hV, hxV⟩ := mem_nhds_iff.mp hO
   set φ := extChartAt I x
-  -- Read the prescribed neighbourhood as the trace of an ambient open set on the model range.
-  set W := I.symm ⁻¹' ((chartAt H x).target ∩ (chartAt H x).symm ⁻¹' V)
-  have hW : IsOpen W := ((chartAt H x).isOpen_inter_preimage_symm hV).preimage I.continuous_symm
-  have hWt : W ∩ range I = φ.target ∩ φ.symm ⁻¹' V := by
-    ext y
-    simp only [W, φ, extChartAt_target, extChartAt_coe_symm, mem_inter_iff, mem_preimage,
-      comp_apply]
-    tauto
-  have hxWt : φ x ∈ φ.target ∩ φ.symm ⁻¹' V :=
-    ⟨mem_extChartAt_target x, by simpa [φ] using hxV⟩
-  have hxW : φ x ∈ W := (hWt.symm ▸ hxWt).1
-  obtain ⟨r, hr, hrW⟩ := Metric.mem_nhds_iff.mp (hW.mem_nhds hxW)
+  obtain ⟨r, hr, hrW⟩ := Metric.mem_nhdsWithin_iff.mp
+    (inter_mem (extChartAt_target_mem_nhdsWithin (I := I) x)
+      (by rwa [← map_extChartAt_symm_nhdsWithin_range (I := I) x] at hO))
   obtain ⟨P, hP, hPx, hPr⟩ :=
     Geometry.SimplicialComplex.exists_finite_space_mem_nhdsWithin_subset
       (hI ▸ extChartAt_target_subset_range x (mem_extChartAt_target x))
@@ -81,12 +72,12 @@ theorem exists_chartPolyhedron_thickening_subset (hI : range I = {y | c ≤ ℓ 
   · intro y hy
     have hyball : y ∈ ball (φ x) r :=
       lt_of_le_of_lt (mem_closedBall.mp (closure_ball_subset_closedBall hy.1)) (by linarith)
-    exact ((hWt.subset) ⟨hrW hyball, hy.2⟩).1
+    exact (hrW ⟨hyball, hy.2⟩).1
   · rintro y ⟨hys, hyU⟩
     have hyball := thickening_ball (φ x) (r / 2 / 2) (r / 2 / 2) hyU
-    have hyW := hrW (Metric.ball_subset_ball (by linarith) hyball)
-    have hyO := (hWt.subset ⟨hyW, extChartAt_target_subset_range x (φ.map_source hys)⟩).2
-    exact hVO (by simpa only [mem_preimage, φ.left_inv hys] using hyO)
+    have hyO : φ.symm (φ y) ∈ O := (hrW ⟨Metric.ball_subset_ball (by linarith) hyball,
+      extChartAt_target_subset_range x (φ.map_source hys)⟩).2
+    simpa only [φ.left_inv hys] using hyO
   · rw [← map_extChartAt_symm_nhdsWithin_range (I := I) x]
     exact Filter.image_mem_map hPx
 
@@ -127,7 +118,7 @@ theorem exists_locallyFinite_chartPolyhedron_cover_of_range_eq [T2Space M] [Sigm
     (hO i).2.2.of_isClosed_subset isClosed_closure ((hVO i).trans subset_closure)
   -- Cover each compact shrinking by finitely many polyhedra, with all perturbations inside `O i`.
   choose P U δ hP hU hUb hPU hUt hδ hsub hPx using fun (i : β) (x : closure (V i)) =>
-    exists_chartPolyhedron_thickening_subset hI ((hO i).2.1.mem_nhds (hVO i x.property))
+    exists_chartPolyhedron_thickening_subset_of_range_eq hI ((hO i).2.1.mem_nhds (hVO i x.property))
   choose t ht using fun i => (hVcompact i).elim_nhds_subcover'
     (fun x hx => interior ((extChartAt I x).symm '' (P i ⟨x, hx⟩).space))
     (fun x hx => isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.mpr (hPx i ⟨x, hx⟩)))
