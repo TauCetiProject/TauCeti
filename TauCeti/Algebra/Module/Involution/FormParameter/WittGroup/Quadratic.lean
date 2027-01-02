@@ -28,6 +28,8 @@ In the namespace `TauCeti.ModuleWithInvolution.FormParameter.NonsingularHermitia
 
 * `toQuadraticMap`: the quadratic map of a nonsingular hermitian form.
 * `ofQuadraticMap`: the nonsingular hermitian form of a quadratic map with bijective polar form.
+* `ofQuadraticForm`: the nonsingular hermitian form of a quadratic form with nondegenerate polar
+  form on a finite-dimensional vector space.
 
 ## Main results
 
@@ -159,10 +161,52 @@ theorem equivalent_toQuadraticMap_ofQuadraticMap (q : QuadraticMap S P N)
 
 end OfQuadraticMap
 
+section OfQuadraticForm
+
+variable {k : Type u} [Field k] {V : Type u} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+
+/-- The nonsingular hermitian form of a quadratic form with nondegenerate polar form on a
+finite-dimensional vector space. -/
+-- The body is exposed because the type of `form` depends on `carrier`.
+@[expose, implicit_reducible] def ofQuadraticForm (q : QuadraticForm k V)
+    (hq : q.polarBilin.Nondegenerate) :
+    (quadratic (trivial k k)).NonsingularHermitianForm :=
+  ofQuadraticMap q <| by
+    have h : q.polarBilin = (LinearMap.BilinForm.toDual _ hq).toLinearMap := by
+      ext; simp [LinearMap.BilinForm.toDual_def]
+    rw [h]
+    exact LinearEquiv.bijective _
+
+/-- The underlying module of the form of a quadratic form. -/
+@[simp]
+theorem ofQuadraticForm_carrier (q : QuadraticForm k V) (hq : q.polarBilin.Nondegenerate) :
+    (ofQuadraticForm q hq).carrier = .of k V :=
+  rfl
+
+/-- The hermitian form of a quadratic form. -/
+@[simp]
+theorem ofQuadraticForm_form (q : QuadraticForm k V) (hq : q.polarBilin.Nondegenerate) :
+    (ofQuadraticForm q hq).form = HermitianForm.quadraticMapEquiv.symm q :=
+  rfl
+
+/-- The quadratic map of the form of a quadratic form `q` is `q`. -/
+@[simp]
+theorem toQuadraticMap_ofQuadraticForm (q : QuadraticForm k V)
+    (hq : q.polarBilin.Nondegenerate) : (ofQuadraticForm q hq).toQuadraticMap = q :=
+  toQuadraticMap_ofQuadraticMap q _
+
+/-- The quadratic map of the form of a quadratic form `q` is isometric to `q`. -/
+theorem equivalent_toQuadraticMap_ofQuadraticForm (q : QuadraticForm k V)
+    (hq : q.polarBilin.Nondegenerate) :
+    (ofQuadraticForm q hq).toQuadraticMap.Equivalent q :=
+  equivalent_toQuadraticMap_ofQuadraticMap q _
+
+end OfQuadraticForm
+
 /-- Every form is the form of its quadratic map. -/
 @[simp]
 theorem ofQuadraticMap_toQuadraticMap (X : (quadratic (trivial S N)).NonsingularHermitianForm) :
-    ofQuadraticMap X.toQuadraticMap X.bijective_polarBilin_toQuadraticMap = X := by
-  simp [ofQuadraticMap, toQuadraticMap_def]
+    ofQuadraticMap X.toQuadraticMap X.bijective_polarBilin_toQuadraticMap = X :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| by simp [toQuadraticMap_def]
 
 end TauCeti.ModuleWithInvolution.FormParameter.NonsingularHermitianForm

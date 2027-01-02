@@ -71,6 +71,7 @@ variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
 variable (Λ) in
 /-- A **nonsingular hermitian form** with values in a form parameter `Λ`: a hermitian form on a
 finitely generated projective module whose underlying pairing is bijective. -/
+@[ext]
 structure NonsingularHermitianForm where
   /-- The underlying module. -/
   carrier : ModuleCat.{v} R
@@ -163,20 +164,18 @@ theorem map_form (f : Λ.Hom Λ') : (X.map f).form = HermitianForm.map f X.form 
 /-- The change of form parameter of an orthogonal sum. -/
 @[simp]
 theorem map_orthogonalSum (f : Λ.Hom Λ') :
-    (X.orthogonalSum Y).map f = (X.map f).orthogonalSum (Y.map f) := by
-  simp only [map, orthogonalSum]
-  congr 1
-  ext <;> simp
+    (X.orthogonalSum Y).map f = (X.map f).orthogonalSum (Y.map f) :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| by ext <;> simp
 
 /-- The change of form parameter along the identity. -/
 @[simp]
-theorem map_id : X.map (Hom.id Λ) = X := by
-  simp [map]
+theorem map_id : X.map (Hom.id Λ) = X :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| by simp
 
 /-- The change of form parameter along a composite. -/
 @[simp]
-theorem map_map (g : Λ'.Hom Λ'') (f : Λ.Hom Λ') : (X.map f).map g = X.map (g.comp f) := by
-  simp [map]
+theorem map_map (g : Λ'.Hom Λ'') (f : Λ.Hom Λ') : (X.map f).map g = X.map (g.comp f) :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| by simp
 
 /-- The nonsingular symmetric form underlying a nonsingular hermitian form. -/
 -- The body is exposed because the type of `form` depends on `carrier`.
@@ -211,8 +210,8 @@ theorem toNonsingularSymmetricForm_orthogonalSum :
 /-- A change of form parameter does not change the underlying symmetric form. -/
 @[simp]
 theorem toNonsingularSymmetricForm_map (f : Λ.Hom Λ') :
-    (X.map f).toNonsingularSymmetricForm = X.toNonsingularSymmetricForm := by
-  simp [toNonsingularSymmetricForm]
+    (X.map f).toNonsingularSymmetricForm = X.toNonsingularSymmetricForm :=
+  NonsingularSymmetricForm.ext rfl <| heq_of_eq <| by ext; simp
 
 /-! ### Isometries -/
 
@@ -349,7 +348,8 @@ theorem isMetabolic_toNonsingularSymmetricForm_iff (hΛ : Function.Injective Λ.
     exists_congr fun _ ↦ (HermitianForm.isLagrangian_iff_of_injective hΛ).symm
 
 /-- The hermitian form of a symmetric form, for the symmetric form parameter. -/
-def ofNonsingularSymmetricForm (X : J.NonsingularSymmetricForm) :
+-- The body is exposed because the type of `form` depends on `carrier`.
+@[expose, implicit_reducible] def ofNonsingularSymmetricForm (X : J.NonsingularSymmetricForm) :
     (symmetric J).NonsingularHermitianForm where
   carrier := X.carrier
   finite := X.finite
@@ -358,12 +358,33 @@ def ofNonsingularSymmetricForm (X : J.NonsingularSymmetricForm) :
     ⟨X.form.toLinearMap, J.mem_symmetricPairings.2 X.formTranspose_form⟩
   bijective_pairing := by simpa using X.form.bijective
 
+/-- The underlying module of the hermitian form of a symmetric form. -/
+@[simp]
+theorem ofNonsingularSymmetricForm_carrier (X : J.NonsingularSymmetricForm) :
+    (ofNonsingularSymmetricForm X).carrier = X.carrier :=
+  rfl
+
+/-- The pairing of the hermitian form of a symmetric form is the symmetric form. -/
+@[simp]
+theorem pairing_ofNonsingularSymmetricForm (X : J.NonsingularSymmetricForm) :
+    (ofNonsingularSymmetricForm X).form.pairing = X.form.toLinearMap :=
+  HermitianForm.pairing_symmetricEquiv_symm _
+
 /-- The symmetric form underlying the hermitian form of `X` is `X`. -/
 @[simp]
 theorem toNonsingularSymmetricForm_ofNonsingularSymmetricForm (X : J.NonsingularSymmetricForm) :
     (ofNonsingularSymmetricForm X).toNonsingularSymmetricForm = X :=
   NonsingularSymmetricForm.ext rfl <| heq_of_eq <| LinearEquiv.toLinearMap_injective <|
-    HermitianForm.pairing_symmetricEquiv_symm _
+    pairing_ofNonsingularSymmetricForm X
+
+/-- Every form for the symmetric form parameter is the hermitian form of its underlying symmetric
+form. -/
+@[simp]
+theorem ofNonsingularSymmetricForm_toNonsingularSymmetricForm
+    (X : (symmetric J).NonsingularHermitianForm) :
+    ofNonsingularSymmetricForm X.toNonsingularSymmetricForm = X :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| HermitianForm.pairing_injective (by simp) <|
+    pairing_ofNonsingularSymmetricForm _
 
 /-! ### Isometry classes -/
 
@@ -614,9 +635,7 @@ def symmetricEquiv : (symmetric J).WittGroup ≃+ J.SymmetricWittGroup :=
           (isIsometric_toNonsingularSymmetricForm_iff hJ).1 <| by simpa using .refl _)
       fun X h ↦ mk_eq_zero_of_isMetabolic <|
         (isMetabolic_toNonsingularSymmetricForm_iff hJ).1 <| by simpa using h)
-    (hom_ext fun X ↦ by
-      simpa using mk_eq_mk_of_isIsometric <|
-        (isIsometric_toNonsingularSymmetricForm_iff hJ).1 <| by simpa using .refl _)
+    (by ext; simp)
     (by ext; simp)
 
 /-- The comparison with the symmetric Witt group forgets the refinement. -/
@@ -624,6 +643,12 @@ def symmetricEquiv : (symmetric J).WittGroup ≃+ J.SymmetricWittGroup :=
 theorem symmetricEquiv_mk (X : (symmetric J).NonsingularHermitianForm) :
     symmetricEquiv J (mk X) = .mk X.toNonsingularSymmetricForm :=
   toSymmetricWittGroup_mk X
+
+/-- The inverse of the comparison, on classes of symmetric forms. -/
+@[simp]
+theorem symmetricEquiv_symm_mk (X : J.NonsingularSymmetricForm) :
+    (symmetricEquiv J).symm (.mk X) = mk (ofNonsingularSymmetricForm X) := by
+  simp [AddEquiv.symm_apply_eq]
 
 end WittGroup
 

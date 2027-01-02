@@ -56,27 +56,7 @@ namespace TauCeti.ModuleWithInvolution.FormParameter
 
 namespace NonsingularHermitianForm
 
-variable {k : Type u} [Field k]
-
-/-- The nonsingular hermitian form of a quadratic form with nondegenerate polar form on a
-finite-dimensional vector space. -/
--- The body is exposed because the type of `form` depends on `carrier`.
-@[expose, implicit_reducible] def ofQuadraticForm {V : Type u} [AddCommGroup V] [Module k V]
-    [FiniteDimensional k V] (q : QuadraticForm k V) (hq : q.polarBilin.Nondegenerate) :
-    (quadratic (trivial k k)).NonsingularHermitianForm :=
-  ofQuadraticMap q <| by
-    have h : q.polarBilin = (LinearMap.BilinForm.toDual _ hq).toLinearMap := by
-      ext; simp [LinearMap.BilinForm.toDual_def]
-    rw [h]
-    exact LinearEquiv.bijective _
-
-/-- The quadratic map of the form of a quadratic form `q` is isometric to `q`. -/
-theorem equivalent_toQuadraticMap_ofQuadraticForm {V : Type u} [AddCommGroup V] [Module k V]
-    [FiniteDimensional k V] (q : QuadraticForm k V) (hq : q.polarBilin.Nondegenerate) :
-    (ofQuadraticForm q hq).toQuadraticMap.Equivalent q :=
-  equivalent_toQuadraticMap_ofQuadraticMap q _
-
-variable [Finite k] [Algebra (ZMod 2) k]
+variable {k : Type u} [Field k] [Finite k] [Algebra (ZMod 2) k]
 
 /-- Over a finite field of characteristic two, a nonsingular quadratic form is **metabolic** if and
 only if its Arf invariant vanishes. -/
