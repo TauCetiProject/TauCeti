@@ -48,6 +48,8 @@ its numerator and its denominator.
 * `TauCeti.FreySymbol.isElliptic_curve_iff`: the curve is elliptic exactly when `2 ≠ 0` and
   `u ≠ 0, 1, -1`.
 * `TauCeti.FreySymbol.coe_freyW_eq_div`: `w = (u - x v) / (u + x v)`.
+* `TauCeti.FreySymbol.freyV_sq_sub_one_mul_freyW_sq_sub_one`: the relation
+  `(v² - 1) (w² - 1) = -4 u v w`.
 * `TauCeti.FreySymbol.principal_freyV`, `TauCeti.FreySymbol.principal_freyW`,
   `TauCeti.FreySymbol.principal_freyH`: the divisors
   `(v) = ((-u², 0)) - ((0, 0)) - ((-1, 0)) + (O)`,
@@ -62,6 +64,7 @@ its numerator and its denominator.
 * `TauCeti.FreySymbol.ord_infinity_freyV`,
   `TauCeti.FreySymbol.valuation_infinity_freyW_add_one_lt_one`: at the origin `O`, whether or not
   the curve is elliptic, `v` has a simple zero and `w` takes the value `-1`.
+* `TauCeti.FreySymbol.transcendental_freyW`: `w` is transcendental over `F` if `2 ≠ 0` and `u ≠ 0`.
 * `TauCeti.FreySymbol.map_freyV`, `TauCeti.FreySymbol.map_freyW`, `TauCeti.FreySymbol.map_freyH`: an
   extension of the base field carries the three functions to the same expressions.
 
@@ -159,6 +162,19 @@ theorem coe_freyW_eq_div : (freyW u : (curve u).FunctionField) =
     linear_combination -genericY_sq_curve u
   rw [hxv, coe_freyW, sub_div' hx, add_div' _ _ _ hx, div_div_div_cancel_right₀ hx]
 
+/-- **The relation `(v² - 1) (w² - 1) = -4 u v w`** between the functions `v` and `w` on
+`y² = x (x + 1) (x + u²)`. -/
+theorem freyV_sq_sub_one_mul_freyW_sq_sub_one :
+    ((freyV u : (curve u).FunctionField) ^ 2 - 1) * ((freyW u : (curve u).FunctionField) ^ 2 - 1) =
+      algebraMap F _ (-(4 * u)) * freyV u * freyW u := by
+  have hy := genericY_ne_zero (curve u)
+  have hd := left_ne_zero_of_mul (line_mul_line_ne_zero u)
+  have h := genericY_sq_curve u
+  rw [coe_freyW, coe_freyV]
+  simp only [map_neg, map_mul, map_pow, map_ofNat]
+  field_simp
+  grind
+
 /-- The function `v` has a simple zero at the origin. -/
 @[simp]
 theorem ord_infinity_freyV :
@@ -182,6 +198,20 @@ theorem valuation_infinity_freyW_add_one_lt_one :
     div_add_one (left_ne_zero_of_mul (line_mul_line_ne_zero u)), sub_add_add_cancel, ← add_mul,
     ← map_add, map_div₀, Valuation.map_add_eq_of_lt_right _ (hx u)]
   exact (div_lt_one₀ (zero_le.trans_lt (hx 0))).2 (hx _)
+
+/-- **The function `w` is transcendental over the base field**: it takes the value `-1` at the
+origin without being constant. In characteristic two, and for `u = 0`, it is the constant `-1`. -/
+theorem transcendental_freyW (h2 : (2 : F) ≠ 0) (hu : u ≠ 0) :
+    Transcendental F (freyW u : (curve u).FunctionField) := by
+  have hc : Transcendental F ((freyW u : (curve u).FunctionField) + 1) := fun h ↦ by
+    refine (valuation_infinity_freyW_add_one_lt_one u).ne
+      ((Place.infinity (curve u)).valuation_eq_one_of_isAlgebraic h ?_)
+    have hd := left_ne_zero_of_mul (line_mul_line_ne_zero u)
+    have hx : (curve u).genericX + 1 ≠ 0 := by
+      simpa using genericX_add_algebraMap_ne_zero (curve u) 1
+    rw [coe_freyW, div_add_one hd, sub_add_add_cancel, ← two_mul, ← map_ofNat (algebraMap F _) 2]
+    exact div_ne_zero (mul_ne_zero (by simpa using h2) (mul_ne_zero (by simpa using hu) hx)) hd
+  exact fun h ↦ hc (h.add isAlgebraic_one)
 
 /-- **The curve `y² = x (x + 1) (x + u²)` is elliptic** exactly when the characteristic is not `2`
 and `u ≠ 0, 1, -1`. -/

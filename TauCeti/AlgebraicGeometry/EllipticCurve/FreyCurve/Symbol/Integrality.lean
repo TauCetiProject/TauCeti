@@ -37,9 +37,9 @@ certificate over `ℚ`.
 The first statement follows from the computation in the local rings of `M`, which is
 `TauCeti.FreySymbol.two_nsmul_tameHom_degreeMap_toK2_candidate_eq_zero`. For the second,
 `TauCeti.FreySymbol.exists_not_isOfFinAddOrder_tameHom_toK2_candidate` gives a discrete valuation
-ring over `O` at which the tame symbol of `α` has infinite order. If a multiple of `α` were
-integral, the tame symbols of `α` on `M` would have finite order, and then so would that at every
-discrete valuation ring of the function field which contains `O`.
+ring over `O` at which the tame symbol of `α` has infinite order. If a nonzero multiple of `α`
+were integral, the tame symbols of `α` on `M` would have finite order, and then so would that at
+every discrete valuation ring of the function field which contains `O`.
 
 ## Main definitions
 
@@ -54,9 +54,9 @@ discrete valuation ring of the function field which contains `O`.
 * `TauCeti.FreySymbol.nonempty_integralCertificate_two_nsmul_projCandidate` and
   `TauCeti.FreySymbol.isEmpty_integralCertificate_zsmul_projCandidate`: the same for integral
   certificates.
-* `TauCeti.FreySymbol.nonempty_integralCertificate_projCandidate_four`,
-  `TauCeti.FreySymbol.isEmpty_integralCertificate_projCandidate_one_third`: the cases `u = 4` and
-  `u = 1 / 3` over `ℤ`.
+* `TauCeti.FreySymbol.nonempty_integralCertificate_two_nsmul_projCandidate_four` and
+  `TauCeti.FreySymbol.isEmpty_integralCertificate_zsmul_projCandidate_one_third`: the cases `u = 4`
+  and `u = 1 / 3` over `ℤ`.
 
 ## References
 
@@ -191,7 +191,7 @@ theorem isEmpty_integralCertificate_zsmul_projCandidate [(curve u).IsElliptic]
 
 /-- **The case `u = 4`**: on `y² = x (x + 1) (x + 16)` the candidate `2 α` has an integral
 certificate relative to every regular proper model over `ℤ`. -/
-theorem nonempty_integralCertificate_projCandidate_four
+theorem nonempty_integralCertificate_two_nsmul_projCandidate_four
     (M : RegularProperModel ℤ ℚ (curve (4 : ℚ)).projModel
       ((curve (4 : ℚ)).projModel ↘ Spec (.of ℚ))) :
     Nonempty (IntegralCertificate M (2 • projCandidate (4 : ℚ))) :=
@@ -200,7 +200,7 @@ theorem nonempty_integralCertificate_projCandidate_four
 /-- **The case `u = 1 / 3`**: on `y² = x (x + 1) (x + 1 / 9)` the candidate `α` has a certificate
 over `ℚ`, `TauCeti.FreySymbol.projCertificate`, but no nonzero multiple of it has an integral
 certificate, relative to any regular proper model over `ℤ`. -/
-theorem isEmpty_integralCertificate_projCandidate_one_third
+theorem isEmpty_integralCertificate_zsmul_projCandidate_one_third
     (M : RegularProperModel ℤ ℚ (curve (1 / 3 : ℚ)).projModel
       ((curve (1 / 3 : ℚ)).projModel ↘ Spec (.of ℚ))) {m : ℤ} (hm : m ≠ 0) :
     IsEmpty (IntegralCertificate M (m • projCandidate (1 / 3 : ℚ))) := by

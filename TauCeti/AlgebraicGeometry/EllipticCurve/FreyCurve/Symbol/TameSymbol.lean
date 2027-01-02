@@ -25,26 +25,26 @@ function field, or of any field containing it, which need not contain `F`, such 
 of a model of `E_u` over a Dedekind domain at the generic points of its closed fibres. What happens
 there is governed by the constant `4 u`, through the relation
 
-`(v² - 1) (w² - 1) = -4 u v w`.
+`(v² - 1) (w² - 1) = -4 u v w`
+
+(`TauCeti.FreySymbol.freyV_sq_sub_one_mul_freyW_sq_sub_one`).
 
 * If `4 u` is integral, the tame symbol of `2 α` is trivial. Indeed if `v`, say, is not a unit,
   the relation forces `w² ≡ 1`, and the tame symbol of `{v, w}` is a power of the residue of `w`.
-* If `4 u` is not integral and no power `w ^ n` with `n ≠ 0` has residue one, the tame symbol of `α`
-  has infinite order. Indeed `v` is then not a unit, and the tame symbol of `{v, w}` is a nonzero
-  power of the residue of `w`.
+* If `4 u` is not integral and `w` is a unit whose residue has infinite order, the tame symbol of
+  `α` has infinite order. Indeed `v` is then not a unit, and the tame symbol of `{v, w}` is a
+  nonzero power of the residue of `w`.
 
 For every prime `p` of a Dedekind domain with fraction field `F` at which `4 u` is not integral
 there is a discrete valuation ring of the second kind over `p`, because `w` is transcendental
-over `F`.
+over `F` (`TauCeti.FreySymbol.transcendental_freyW`).
 
 ## Main results
 
-* `TauCeti.FreySymbol.freyV_sq_sub_one_mul_freyW_sq_sub_one`: the relation.
-* `TauCeti.FreySymbol.transcendental_freyW`: `w` is transcendental over `F`.
 * `TauCeti.FreySymbol.two_nsmul_tameHom_degreeMap_toK2_candidate_eq_zero`: the tame symbol of
   `2 α` is trivial where `4 u` is integral.
 * `TauCeti.FreySymbol.not_isOfFinAddOrder_tameHom_degreeMap_toK2_candidate`: the tame symbol of `α`
-  has infinite order where `4 u` is not integral and `w` has residue of infinite order.
+  has infinite order where `4 u` is not integral and `w` is a unit whose residue has infinite order.
 * `TauCeti.FreySymbol.exists_not_isOfFinAddOrder_tameHom_toK2_candidate`: such a discrete valuation
   ring exists over every prime at which `4 u` is not integral.
 * `TauCeti.FreySymbol.exists_not_isOfFinAddOrder_tameHom_toK2_candidate_one_third`: for `u = 1 / 3`,
@@ -137,38 +137,9 @@ private theorem not_isOfFinOrder_tameSymbol
 
 end Relation
 
-/-! ### The functions `v` and `w` -/
+/-! ### The tame symbols of the candidate -/
 
 variable {F : Type*} [Field F] (u : F)
-
-/-- **The relation `(v² - 1) (w² - 1) = -4 u v w`** between the functions `v` and `w` on
-`y² = x (x + 1) (x + u²)`. -/
-theorem freyV_sq_sub_one_mul_freyW_sq_sub_one :
-    ((freyV u : (curve u).FunctionField) ^ 2 - 1) * ((freyW u : (curve u).FunctionField) ^ 2 - 1) =
-      algebraMap F _ (-(4 * u)) * freyV u * freyW u := by
-  have hy := genericY_ne_zero (curve u)
-  have hd := (div_ne_zero_iff.1 (coe_freyW u ▸ (freyW u).ne_zero)).2
-  have h := genericY_sq_curve u
-  rw [coe_freyW, coe_freyV]
-  simp only [map_neg, map_mul, map_pow, map_ofNat]
-  field_simp
-  grind
-
-/-- **The function `w` is transcendental over the base field**: it takes the value `-1` at the
-origin without being constant. In characteristic two, and for `u = 0`, it is the constant `-1`. -/
-theorem transcendental_freyW (h2 : (2 : F) ≠ 0) (hu : u ≠ 0) :
-    Transcendental F (freyW u : (curve u).FunctionField) := by
-  have hc : Transcendental F ((freyW u : (curve u).FunctionField) + 1) := fun h ↦ by
-    refine (valuation_infinity_freyW_add_one_lt_one u).ne
-      ((Place.infinity (curve u)).valuation_eq_one_of_isAlgebraic h ?_)
-    have hd := (div_ne_zero_iff.1 (coe_freyW u ▸ (freyW u).ne_zero)).2
-    have hx : (curve u).genericX + 1 ≠ 0 := by
-      simpa using genericX_add_algebraMap_ne_zero (curve u) 1
-    rw [coe_freyW, div_add_one hd, sub_add_add_cancel, ← two_mul, ← map_ofNat (algebraMap F _) 2]
-    exact div_ne_zero (mul_ne_zero (by simpa using h2) (mul_ne_zero (by simpa using hu) hx)) hd
-  exact fun h ↦ hc (h.add isAlgebraic_one)
-
-/-! ### The tame symbols of the candidate -/
 
 section DVR
 
