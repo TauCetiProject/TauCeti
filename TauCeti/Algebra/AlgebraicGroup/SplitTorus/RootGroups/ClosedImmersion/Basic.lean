@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.IntegralValues
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Lie
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Lie.Basic
 
 /-!
 # Homomorphisms that are closed immersions on a split maximal torus

@@ -47,6 +47,8 @@ character `χ` gives `c χ = β χ`.
 
 * `BialgHom.mem_range_tangentVector_iff`: these vectors form the image of the
   differential of `D(X) → G`.
+* `BialgHom.range_tangentVector`: the same, as an equality of submodules of the dual of the
+  cotangent space.
 * `BialgHom.tangentVector_injective`: for a closed subgroup, the vector
   determines the additive map.
 * `BialgHom.dualCotangentMap_tangentVector` and
@@ -106,6 +108,15 @@ theorem mem_range_tangentVector_iff {x : Dual R (Bialgebra.CotangentSpace R H)} 
       ∃ d, derivationComp (B := R) π d = Derivation.cotangentLinearEquiv (B := R) x := by
   simp only [LinearMap.mem_range, (tangentLinearEquiv R X R).symm.surjective.exists,
     ← cotangentLinearEquiv_tangentVector, EmbeddingLike.apply_eq_iff_eq]
+
+/-- The vectors `tangentVector π c` form the image of the differential of `π`. -/
+theorem range_tangentVector : LinearMap.range (tangentVector π) =
+    LinearMap.range (Derivation.dualCotangentMap π) := by
+  ext x
+  rw [mem_range_tangentVector_iff, LinearMap.mem_range,
+    ← (Derivation.cotangentLinearEquiv (R := R) (B := R)).toEquiv.exists_congr_right]
+  simp_rw [LinearEquiv.coe_toEquiv, ← Derivation.cotangentLinearEquiv_dualCotangentMap,
+    EmbeddingLike.apply_eq_iff_eq]
 
 /-- For a closed subgroup `D(X)` of `G`, the vector `tangentVector π c` of `Lie G` determines the
 additive map `c` of derivatives of the characters. -/

@@ -34,7 +34,9 @@ dimension `n`, such as the ring of an affine open in a scheme smooth of relative
 rank `n` at every prime
 (`RingHom.Locally.rankAtStalk_kaehlerDifferential_of_isStandardSmoothOfRelativeDimension`).
 This reduces to a standard smooth algebra, since such an algebra is standard smooth on a basic open
-around every prime (`RingHom.Locally.exists_isStandardSmoothOfRelativeDimension_away`).
+around every prime (`RingHom.Locally.exists_isStandardSmoothOfRelativeDimension_away`). Conversely,
+a smooth algebra whose differentials have rank `n` at every prime is locally standard smooth of
+relative dimension `n` (`RingHom.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff`).
 
 ## References
 
@@ -172,5 +174,41 @@ theorem RingHom.Locally.rankAtStalk_kaehlerDifferential_of_isStandardSmoothOfRel
       (KaehlerDifferential.map R R S Sₜ)) q, Module.rankAtStalk_eq_finrank_of_free]
   exact Module.finrank_eq_of_rank_eq
     (Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential (R := R) (S := Sₜ) n)
+
+/-- The zero algebra is standard smooth of every relative dimension. -/
+theorem Algebra.IsStandardSmoothOfRelativeDimension.of_subsingleton (n : ℕ) (R S : Type*)
+    [CommRing R] [CommRing S] [Algebra R S] [Subsingleton S] :
+    Algebra.IsStandardSmoothOfRelativeDimension n R S := by
+  let f : MvPolynomial (Fin n) R →ₐ[R] S := MvPolynomial.aeval 0
+  algebraize [f.toRingHom]
+  have : IsScalarTower R (MvPolynomial (Fin n) R) S := .of_algebraMap_eq' f.comp_algebraMap.symm
+  simpa using Algebra.IsStandardSmoothOfRelativeDimension.trans (n := n) (m := 0) R
+    (MvPolynomial (Fin n) R) S
+
+/-- **The relative dimension of a smooth algebra is the rank of its differentials.** An algebra `S`
+over `R` is locally standard smooth of relative dimension `n` if and only if it is smooth and
+`Ω[S⁄R]` has rank `n` at every prime of `S`. -/
+theorem RingHom.locally_isStandardSmoothOfRelativeDimension_algebraMap_iff
+    {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {n : ℕ} :
+    RingHom.Locally (RingHom.IsStandardSmoothOfRelativeDimension n) (algebraMap R S) ↔
+      Algebra.Smooth R S ∧ ∀ p : PrimeSpectrum S, Module.rankAtStalk (R := S) Ω[S⁄R] p = n := by
+  refine ⟨fun h ↦ ⟨RingHom.smooth_algebraMap.1 h.smooth_of_isStandardSmoothOfRelativeDimension,
+    h.rankAtStalk_kaehlerDifferential_of_isStandardSmoothOfRelativeDimension⟩, fun ⟨_, h⟩ ↦ ?_⟩
+  obtain ⟨s, hs, hst⟩ := Algebra.Smooth.exists_span_eq_top_isStandardSmooth R S
+  refine ⟨s, hs, fun t ht ↦ ?_⟩
+  have := hst t ht
+  rw [← IsScalarTower.algebraMap_eq]
+  beta_reduce
+  rw [RingHom.isStandardSmoothOfRelativeDimension_algebraMap]
+  cases subsingleton_or_nontrivial (Localization.Away t)
+  · exact .of_subsingleton n R _
+  -- The relative dimension of `S[1/t]` is the rank of its free module of differentials, which is
+  -- the rank of `Ω[S⁄R]` at the image of any prime of `S[1/t]`.
+  obtain ⟨q⟩ : Nonempty (PrimeSpectrum (Localization.Away t)) := inferInstance
+  rw [Algebra.IsStandardSmoothOfRelativeDimension.iff_of_isStandardSmooth,
+    ← Module.finrank_eq_rank, ← h (q.comap (algebraMap S (Localization.Away t))),
+    ← Module.rankAtStalk_isBaseChange (IsLocalizedModule.isBaseChange (.powers t)
+      (Localization.Away t) (KaehlerDifferential.map R R S (Localization.Away t))) q,
+    Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id]
 
 end Rank
