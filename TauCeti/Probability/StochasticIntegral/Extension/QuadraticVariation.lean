@@ -8,7 +8,7 @@ module
 public import TauCeti.Order.LeftStep
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
-import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
 import TauCeti.Probability.Process.MonotoneAE
 import TauCeti.Probability.StochasticIntegral.Extension.Path
 import TauCeti.Probability.StochasticIntegral.Extension.RiemannSum
@@ -114,8 +114,8 @@ theorem ae_forall_summable_norm_sub_leftLimProcess_sq
   obtain ⟨φ, hφ, h⟩ := exists_subseq_ae_tendsto_sum_leftStep hJ hS' hJ hS' hX hXc
     continuous_id hD
   filter_upwards [h] with ω hω t
-  obtain ⟨N, u, hu, huJ, -, -, hfine, hsum, -⟩ :=
-    exists_monotone_grid_sum_insert_filter_leftStep_eq (M := ℝ) (M' := ℝ) (D := fun k ↦ D (φ k))
+  obtain ⟨N, u, hu, huJ, -, -, hfine, hus, himg⟩ :=
+    exists_monotone_grid_image_Iic_eq_insert_filter (D := fun k ↦ D (φ k))
       t (fun b _ a ha ↦ hφ.tendsto_atTop.eventually (hD b a ha))
   refine IsRightContinuous.summable_norm_sub_sq_of_frequently_sum_le (f := fun s ↦ X s ω)
     (g := fun s ↦ leftLimProcess X s ω) (hXc ω).isRightContinuous
@@ -123,7 +123,8 @@ theorem ae_forall_summable_norm_sub_leftLimProcess_sq
     (fun k ↦ (hu k).monotoneOn _) (fun k i _ ↦ huJ k i) hfine
     (C := ‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * J (leftLimProcess X) t ω + 1) ?_
   refine (((hω t).2.congr fun k ↦ ?_).eventually_le_const (lt_add_one _)).frequently
-  exact hsum k (fun p q ↦ ‖X q ω - X p ω‖ ^ 2) (by simp)
+  exact (D (φ k)).sum_insert_filter_leftStep_eq_sum_range t (hus k) (himg k)
+    (φ := fun p q ↦ ‖X q ω - X p ω‖ ^ 2) (by simp)
 
 /-- **Paths of the quadratic variation.** Almost surely, the quadratic variation
 `‖X t‖² - ‖X ⊥‖² - 2 ∫_{(⊥, t]} ⟪X₋, dX⟫` is nondecreasing and right-continuous in `t`, and

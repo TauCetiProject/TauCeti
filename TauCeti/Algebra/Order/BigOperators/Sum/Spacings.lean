@@ -25,7 +25,9 @@ giving a total length of zero.
 More generally, in a linear order with a bottom element, let `φ` be a function of two points with
 `φ ⊥ ⊥ = 0`. The sum over the points `d` of a finite set `s` of the terms `φ (s.leftStep d) d`,
 where `s.leftStep d` is the previous point, is the sum of `φ` over the consecutive pairs of the
-increasing enumeration of `insert ⊥ s` (`Finset.sum_leftStep_eq_sum_range`).
+increasing enumeration of `insert ⊥ s` (`Finset.sum_leftStep_eq_sum_range`). The same holds for
+the partition of `[⊥, t]` cut out by `s`, whose points are those of `s` strictly before `t`,
+followed by `t` itself (`Finset.sum_insert_filter_leftStep_eq_sum_range`).
 
 In an additive commutative group the increments of any function between the consecutive points of a
 finite set telescope in the same way. `Finset.sum_sub_leftStep` states this for the points strictly
@@ -74,6 +76,22 @@ theorem sum_leftStep_eq_sum_range {ι M : Type*} [LinearOrder ι] [OrderBot ι] 
     _ = ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
       rw [sum_range_succ', hu0, leftStep_bot, hφ, add_zero]
       exact sum_congr rfl fun i hi ↦ by rw [s.leftStep_eq_of_strictMonoOn hu hus (mem_range.1 hi)]
+
+/-- **Sums along a finite set stopped at `t`.** Let `u 0 < u 1 < ⋯ < u n` be the points of `⊥`, of
+`s` strictly below `t`, and `t`, and let `φ` be a function of two points with `φ ⊥ ⊥ = 0`. The
+sum of `φ` at the left step along `s` of `d` and at `d`, over the points `d` of the partition of
+`[⊥, t]` cut out by `s`, is the sum of `φ` over the consecutive points `u i` and `u (i + 1)`. -/
+theorem sum_insert_filter_leftStep_eq_sum_range {ι M : Type*} [LinearOrder ι] [OrderBot ι]
+    [AddCommMonoid M] (s : Finset ι) (t : ι) {u : ℕ → ι} {n : ℕ} (hu : StrictMonoOn u (Set.Iic n))
+    (hus : u '' Set.Iic n = insert ⊥ ((insert t (s.filter (· < t)) : Finset ι) : Set ι))
+    {φ : ι → ι → M} (hφ : φ ⊥ ⊥ = 0) :
+    ∑ d ∈ insert t (s.filter (· < t)), φ (s.leftStep d) d =
+      ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
+  refine (sum_congr rfl fun d hd ↦ ?_).trans
+    ((insert t (s.filter (· < t))).sum_leftStep_eq_sum_range hu hus hφ)
+  rw [s.leftStep_insert_filter_lt]
+  obtain rfl | h := mem_insert.1 hd
+  exacts [le_rfl, (mem_filter.1 h).2.le]
 
 /-- **Telescoping along a finite set stopped at `t`.** The increments of `f` between each point of
 `s` strictly below `t` and its strict predecessor in `insert ⊥ s`, together with the last increment

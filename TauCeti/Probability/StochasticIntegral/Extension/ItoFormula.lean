@@ -11,7 +11,7 @@ public import TauCeti.Order.LeftStep
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 public import TauCeti.Probability.StochasticIntegral.Extension.QuadraticVariation
-import TauCeti.Topology.Order.Cadlag.PartitionSum
+import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
 import TauCeti.Topology.Order.FineGrid
 import TauCeti.Topology.Order.LeftStep.Basic
 
@@ -186,9 +186,13 @@ theorem tendstoInMeasure_sum_fderiv_fderiv_leftStep [CompleteSpace G] [IsFiniteM
     (hf.continuous_fderiv two_ne_zero) hD'
   refine ⟨φ, hφ, ?_⟩
   filter_upwards [h] with ω hω
-  obtain ⟨N, u, hu, -, hu0, huN, hfine, hsumℝ, hsumG⟩ :=
-    exists_monotone_grid_sum_insert_filter_leftStep_eq (M := ℝ) (M' := G)
+  obtain ⟨N, u, hu, -, hu0, huN, hfine, hus, himg⟩ :=
+    exists_monotone_grid_image_Iic_eq_insert_filter
       (D := fun k ↦ D (ns (φ k))) t (fun b _ a ha ↦ hφ.tendsto_atTop.eventually (hD' b a ha))
+  have hsumℝ (k : ℕ) (χ : ι → ι → ℝ) (hχ : χ ⊥ ⊥ = 0) :=
+    (D (ns (φ k))).sum_insert_filter_leftStep_eq_sum_range t (hus k) (himg k) hχ
+  have hsumG (k : ℕ) (χ : ι → ι → G) (hχ : χ ⊥ ⊥ = 0) :=
+    (D (ns (φ k))).sum_insert_filter_leftStep_eq_sum_range t (hus k) (himg k) hχ
   -- The squared increments are bounded along the grids, since they converge.
   have hC : ∀ᶠ k in atTop, ∑ i ∈ Finset.range (N k), ‖X (u k (i + 1)) ω - X (u k i) ω‖ ^ 2 ≤
       ‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * J (leftLimProcess X) t ω + 1 :=
@@ -252,9 +256,13 @@ theorem ae_itoFormula [MeasurableSpace ι] [BorelSpace ι] [CompleteSpace G] {X 
   have hν (s : ι) : (stieltjesMeasureOfMono q).real (Ioc ⊥ s) = q s := by
     rw [Measure.real, hqmono.stieltjesMeasureOfMono_Ioc hqrc, hqbot, sub_zero,
       ENNReal.toReal_ofReal (hqbot ▸ hqmono bot_le)]
-  obtain ⟨N, u, hu, -, hu0, huN, hfine, hsumℝ, hsumG⟩ :=
-    exists_monotone_grid_sum_insert_filter_leftStep_eq (M := ℝ) (M' := G) (D := fun k ↦ D (φ k))
+  obtain ⟨N, u, hu, -, hu0, huN, hfine, hus, himg⟩ :=
+    exists_monotone_grid_image_Iic_eq_insert_filter (D := fun k ↦ D (φ k))
       t (fun b _ a ha ↦ hφ.tendsto_atTop.eventually (hD b a ha))
+  have hsumℝ (k : ℕ) (χ : ι → ι → ℝ) (hχ : χ ⊥ ⊥ = 0) :=
+    (D (φ k)).sum_insert_filter_leftStep_eq_sum_range t (hus k) (himg k) hχ
+  have hsumG (k : ℕ) (χ : ι → ι → G) (hχ : χ ⊥ ⊥ = 0) :=
+    (D (φ k)).sum_insert_filter_leftStep_eq_sum_range t (hus k) (himg k) hχ
   -- The sums of squared increments stopped at `s` are the sums over the partitions of `[⊥, s]`.
   have hquad : ∀ s ∈ Ioc ⊥ t, Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k),
       (X (min (u k (i + 1)) s) ω - X (min (u k i) s) ω) ^ 2) atTop
