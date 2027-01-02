@@ -180,6 +180,13 @@ def externalTensorOfComplexCLM :
       BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) :=
   mapCLM (externalTensorOfComplex V W) contMDiff_externalTensorOfComplex
 
+/-- The defining formula of `TauCeti.BundleTest.externalTensorOfComplexCLM`. -/
+theorem externalTensorOfComplexCLM_eq_mapCLM :
+    (externalTensorOfComplexCLM :
+      BundleTest (I.prod J) (ProjectiveTensor ℂ F F') (ExternalTensor ℂ V W) →L[ℝ] _) =
+      mapCLM (externalTensorOfComplex V W) contMDiff_externalTensorOfComplex :=
+  (rfl)
+
 /-- The right inverse of the quotient map acts on bundle tests fibrewise. -/
 @[simp]
 theorem externalTensorOfComplexCLM_apply
