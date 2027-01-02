@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
 public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
 import TauCeti.RepresentationTheory.Smooth.Induction.Admissible
+import TauCeti.RepresentationTheory.Smooth.Twist.Res
 
 /-!
 # Invariants of normalized parabolic induction
@@ -18,7 +19,8 @@ Let `P` be a closed subgroup of a topological group `G` with compact quotient `G
 induction `Ind_P^G(δ ⊗ σ)` of a smooth representation `σ` of `M` under the compact open subgroups of
 `G`, over an arbitrary commutative coefficient ring, for a smooth character `δ` of `P` that is
 trivial on the compact subgroups of `P`. Such a character does not change the invariants that occur.
-For a square root `δ` of the modulus character, this is normalized parabolic induction `i_P^G(σ)`.
+Normalized parabolic induction `i_P^G(σ)` is the case where `δ` is the square root of the modulus
+character constructed by `Subgroup.modulusChar` from a chosen square root of `q`.
 
 ## Main results
 
@@ -48,23 +50,9 @@ universe u v v' w
 section Twisted
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
-  [SeparatelyContinuousMul G] {P : Subgroup G} {M : Type v'} [Group M] [TopologicalSpace M]
-  (φ : P →ₜ* M) {δ : P →* Aˣ} (hδ : IsSmoothCharacter δ)
+  [SeparatelyContinuousMul G] {P : Subgroup G} [CompactSpace (G ⧸ P)] {M : Type v'} [Group M]
+  [TopologicalSpace M] (φ : P →ₜ* M) {δ : P →* Aˣ} (hδ : IsSmoothCharacter δ)
   (hδ' : generatedByCompactSubgroups P ≤ δ.ker) (W : SmoothRep.{max v w} A M)
-
-include hδ' in
-/-- The representation from which `Ind_P^G(δ ⊗ W)` is induced has the same invariants under a
-compact subgroup `U` of `P` as the inflation of `W`, since `δ` is trivial on `U`. They are the
-invariants of `W` under `φ(U)`. -/
-private theorem invariants_twist_resFunctor_obj {U : Subgroup P} (hU : IsCompact (U : Set P)) :
-    invariants (((twist δ hδ).obj ((resFunctor A φ).obj W)).obj.ρ.comp U.subtype) =
-      invariants (W.obj.ρ.comp (U.map (φ : P →* M)).subtype) :=
-  -- On the underlying representations the two functors are, by definition, the character twist and
-  -- the composition with `φ`.
-  (congrArg invariants <| charTwist_comp_subtype_of_le_ker _ (W.obj.ρ.comp (φ : P →* M)) <|
-    (U.le_generatedByCompactSubgroups hU).trans hδ').trans (invariants_comp_comp_subtype ..)
-
-variable [CompactSpace (G ⧸ P)]
 
 include hδ' in
 /-- **Twisted parabolic induction preserves admissibility**, for a closed subgroup `P` with compact
@@ -77,7 +65,8 @@ theorem isAdmissible_twistedParabolicInd_obj [IsAdmissible W.obj.ρ] (hφ : IsOp
   have : IsAdmissible X.obj.ρ :=
     { toIsSmooth := X.property
       finite_invariants U hU := by
-        rw [invariants_twist_resFunctor_obj φ hδ hδ' W hU]
+        rw [invariants_twist_obj_resFunctor_obj hδ φ W
+          (((U : Subgroup P).le_generatedByCompactSubgroups hU).trans hδ')]
         exact IsAdmissible.finite_invariants (ρ := W.obj.ρ)
           ⟨(U : Subgroup P).map (φ : P →* M), hφ _ U.isOpen⟩ (hU.image φ.continuous) }
   exact isAdmissible_indFunctor_obj X hP
@@ -95,7 +84,8 @@ theorem free_invariants_twistedParabolicInd_obj (hφ : IsOpenMap φ) (hP : IsClo
       (((twistedParabolicInd.{u, v, v', w} A P φ hδ).obj W).obj.ρ.comp
         (K : Subgroup G).subtype)) := by
   refine free_invariants_indFunctor_obj _ hP (fun U hU ↦ ?_) K hK
-  rw [invariants_twist_resFunctor_obj φ hδ hδ' W hU]
+  rw [invariants_twist_obj_resFunctor_obj hδ φ W
+          (((U : Subgroup P).le_generatedByCompactSubgroups hU).trans hδ')]
   exact hW ⟨(U : Subgroup P).map (φ : P →* M), hφ _ U.isOpen⟩ (hU.image φ.continuous)
 
 end Twisted

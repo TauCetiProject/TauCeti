@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
+public import TauCeti.Algebra.MonoidAlgebra.TautologicalCharacter
 public import TauCeti.Topology.Algebra.Group.Generation.CompactSubgroups
-public import TauCeti.Topology.Algebra.Group.TautologicalCharacter
 
 /-!
 # Unramified characters as points of a diagonalizable group

@@ -70,6 +70,7 @@ theorem compactInductionKerEquivUniversalTwist_compactInductionUnit (v : V) :
 
 /-- The inverse of the equivalence with the universal twist sends `a [κ g] ⊗ v` to the translate by
 `g` of the identity-coset vector of `a ρ(g⁻¹) v`. -/
+@[simp]
 theorem compactInductionKerEquivUniversalTwist_symm_apply_single_tmul (g : G) (a : A) (v : V) :
     (compactInductionKerEquivUniversalTwist ρ hκ hκ').symm
         (MonoidAlgebra.single (κ g) a ⊗ₜ[A] v) =
