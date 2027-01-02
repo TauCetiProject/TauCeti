@@ -8,12 +8,12 @@ module
 public import Mathlib.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.GroupTheory.Perm.FinThree.Basic
-public import TauCeti.RepresentationTheory.CharacterTable.Determined
 public import TauCeti.RepresentationTheory.Induction.LinearCharacter
 public import TauCeti.RepresentationTheory.Induction.Mackey.LinearCharacter
 public import TauCeti.RepresentationTheory.Induction.Mackey.Reducible
 public import TauCeti.RepresentationTheory.Induction.PointStabilizer
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
+import TauCeti.RepresentationTheory.Symmetric.Three.SignTwist
 
 /-!
 # Mackey on `S₃`: the point stabilizer against the alternating subgroup
@@ -28,15 +28,13 @@ proves that for *every* representation of `H`, not only for a linear character: 
 non-normal subgroup of prime order, so `TauCeti.not_simple_indFDRep_of_prime_card_of_not_normal`
 applies with no information about the representation at all.
 
-For the sign character of `H` the two constituents can be named. Over any field, the character of
-`Ind_H^{S₃} (sgn|_H)` is `sgn + χ_standard`, where `sgn` is the sign character of `S₃` and
-`χ_standard` is the character of `TauCeti.standardRepresentation` -- the two-dimensional
-constituent that the permutation representation of three points splits off. Over an algebraically
-closed field of characteristic zero, the remaining results below produce the faithful character
-needed for the `A₃` example. For the point-stabilizer example, characteristic zero alone ensures
-that representations are determined by their characters, so the identity is a decomposition
-`Ind_H^{S₃} (sgn|_H) ≅ sgn ⊕ standard`, exhibiting the reducibility that the Mackey criterion
-detects without naming the pieces.
+Over any field, `TauCeti.indFDRepLinearCharacterStabilizerEquiv` identifies `Ind_H^{S₃} (sgn|_H)`
+with the sign twist of the permutation representation on the three points. Its character is
+`sgn + χ_standard`, where `χ_standard` is the character of the sum-zero plane
+`TauCeti.standardRepresentation`. When `3 ≠ 0` the constant line splits off and
+`TauCeti.nonempty_equiv_charTwist_sign_standardRepresentation_fin_three` identifies the sign
+twist of the plane with the plane itself. This gives `Ind_H^{S₃} (sgn|_H) ≅ sgn ⊕ standard`
+even in characteristic two.
 
 From the *normal* subgroup `A₃`, on the other hand, every **faithful** linear character induces
 irreducibly, producing the two-dimensional irreducible of `S₃`. Here the normal-subgroup Mackey
@@ -64,8 +62,8 @@ which is what makes it a *worked* example rather than a further piece of theory.
   stabilizer is nontrivial, in characteristic other than two.
 * `TauCeti.character_indFDRep_sign_stabilizer_perm_fin_three`: **the character of
   `Ind_{C₂}^{S₃} (sgn)` is `sgn + χ_standard`**, over any field.
-* `TauCeti.nonempty_equiv_indFDRep_sign_stabilizer_perm_fin_three`: **hence
-  `Ind_{C₂}^{S₃} (sgn) ≅ sgn ⊕ standard`** over a field of characteristic zero.
+* `TauCeti.nonempty_equiv_indFDRep_sign_stabilizer_perm_fin_three`:
+  **`Ind_{C₂}^{S₃} (sgn) ≅ sgn ⊕ standard`** over a field in which `3 ≠ 0`.
 * `TauCeti.simple_indFDRep_ofLinearCharacter_alternatingGroup_fin_three`: **a faithful linear
   character of `A₃` induces irreducibly to `S₃`**.
 * `TauCeti.finrank_indFDRep_ofLinearCharacter_alternatingGroup_fin_three`: what it induces to is
@@ -83,6 +81,8 @@ public section
 open CategoryTheory
 
 namespace TauCeti
+
+section PointStabilizer
 
 variable {k : Type} [Field k] [IsAlgClosed k] [CharZero k]
 
@@ -142,27 +142,37 @@ theorem character_indFDRep_sign_stabilizer_perm_fin_three (a : Fin 3) (σ : Equi
     char_standardRepresentation, char_ofMulAction, coe_signLinearCharacter_apply]
   linear_combination sign_mul_card_fixedPoints_fin_three (k := k) σ
 
-omit [IsAlgClosed k] in
-/-- **`Ind_{C₂}^{S₃}(sign) ≅ sgn ⊕ standard`**, over a field of characteristic zero: the sign
-character of a point stabilizer of `S₃` induces to the direct sum of
-the sign character of `S₃` and the two-dimensional standard representation. The two summands are a
-line and an irreducible plane, so this names the constituents whose existence
-`TauCeti.not_simple_indFDRep_stabilizer_perm_fin_three` asserts. The hypotheses on `k` are those
-under which characters determine representations; the underlying identity of characters,
-`TauCeti.character_indFDRep_sign_stabilizer_perm_fin_three`, needs neither. -/
+end PointStabilizer
+
+section Decomposition
+
+variable {k : Type*} [Field k] [NeZero (3 : k)]
+
+/-- **`Ind_{C₂}^{S₃}(sign) ≅ sgn ⊕ standard`** when `3 ≠ 0`. In characteristic three the
+standard plane contains the constant vectors, whereas the signed permutation representation
+has no nonzero fixed vector: the transposition fixing each point negates its coefficient. -/
 theorem nonempty_equiv_indFDRep_sign_stabilizer_perm_fin_three (a : Fin 3) :
     Nonempty (Representation.Equiv
       (indFDRep (FDRep.ofLinearCharacter ((signLinearCharacter k (Fin 3)).comp
         (MulAction.stabilizer (Equiv.Perm (Fin 3)) a).subtype))).ρ
       ((Representation.ofLinearCharacter (signLinearCharacter k (Fin 3))).prod
         (standardRepresentation k (Fin 3)))) := by
-  have _ : Module.Finite k (MonoidAlgebra k (Fin 3)) :=
-    Module.Finite.of_basis (MonoidAlgebra.basis (Fin 3) k)
-  refine Representation.nonempty_equiv_of_character_eq _ _ (funext fun σ => ?_)
-  rw [Representation.char_prod, Representation.char_ofLinearCharacter]
-  exact character_indFDRep_sign_stabilizer_perm_fin_three a σ
+  rw [FDRep.ofLinearCharacter_def]
+  let ε := signLinearCharacter k (Fin 3)
+  obtain ⟨d⟩ := nonempty_equiv_charTwist_sign_standardRepresentation_fin_three (k := k)
+  have e := ofMulActionEquivProdAugmentation k (Equiv.Perm (Fin 3)) (Fin 3)
+    (isUnit_iff_ne_zero.mpr (by simpa using NeZero.ne (3 : k)))
+  rw [toRepresentation_augmentationSubrepresentation] at e
+  let t := (indFDRepLinearCharacterStabilizerEquiv a ε).trans (e.charTwist ε)
+  refine ⟨(t.trans (.ofEq ?_)).trans
+    ((Representation.Equiv.refl (Representation.ofLinearCharacter ε)).prodCongr d)⟩
+  exact MonoidHom.ext fun _ => LinearMap.ext fun _ => by simp [ε, smul_eq_mul]
+
+end Decomposition
 
 /-! ### The alternating subgroup -/
+
+variable {k : Type} [Field k] [IsAlgClosed k] [CharZero k]
 
 /-- **A faithful linear character of `A₃` induces irreducibly to `S₃`.** `A₃` is normal, so the
 Mackey criterion for an induced linear character asks only that nothing outside `A₃` centralize
