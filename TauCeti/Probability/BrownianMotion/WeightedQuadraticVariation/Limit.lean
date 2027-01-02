@@ -31,10 +31,9 @@ pathwise by continuity. These are the quadratic terms in the partition proof of 
 no stochastic integral or bracket is assumed here.
 
 When B has almost surely continuous paths, the weights `g (B tᵢ)` for any continuous `g : ℝ → ℝ`
-need no moment bound (`tendstoInMeasure_sum_comp_mul_sq_sub`): the theorem is applied to the
-truncations of `g` to `[-R, R]`, and the sums localize to the events on which the path stays in
-`[-R, R]`. In the same way the centered sums with weights `cᵢ g (B tᵢ)`, for uniformly bounded
-deterministic coefficients `cᵢ`, vanish in probability
+need no moment bound: the theorem is applied to the truncations of `g` to `[-R, R]`, and the sums
+localize to the events on which the path stays in `[-R, R]`. In this way the centered sums with
+weights `cᵢ g (B tᵢ)`, for uniformly bounded deterministic coefficients `cᵢ`, vanish in probability
 (`tendstoInMeasure_sum_mul_comp_mul_sq_sub_sub`); alternating signs compare the weighted
 quadratic sums over the left and right halves of the cells of a grid.
 
@@ -204,47 +203,6 @@ theorem tendstoInMeasure_sum_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
       ((hH _ (hmem (ks k) i (mem_range.mp hi).le)).mono (ℱ.le _) le_rfl).mul
         (((hBm (t (ks k) (i + 1))).sub
           (hBm (t (ks k) i))).pow_const 2)).aestronglyMeasurable
-
-/-- Left-weighted Brownian quadratic sums with weights `g (B tᵢ)` converge in probability to the
-samplewise time integral of `g ∘ B`, for every continuous `g : ℝ → ℝ`, when `B` has almost
-surely continuous paths. No moment of `g ∘ B` is assumed: on the event that the path stays in
-`[-R, R]` up to the horizon, the weights agree with those of the bounded function `g` composed
-with the truncation to `[-R, R]`, and these events exhaust almost every path. -/
-theorem tendstoInMeasure_sum_comp_mul_sq_sub (hB : IsFilteredPreBrownianReal ℱ B P)
-    (hcont : ∀ᵐ ω ∂P, Continuous (B · ω)) {g : ℝ → ℝ} (hg : Continuous g) {a b : ℝ≥0}
-    {ι : Type*} {l : Filter ι} {n : ι → ℕ} {t : ι → ℕ → ℝ≥0}
-    (ht : ∀ k, MonotoneOn (t k) (Iic (n k)))
-    (ha : ∀ k, t k 0 = a) (hb : ∀ k, t k (n k) = b)
-    {δ : ι → ℝ}
-    (hmesh : ∀ k i, i < n k → (t k (i + 1) : ℝ) - t k i ≤ δ k)
-    (hlim : Tendsto δ l (𝓝 0)) :
-    TendstoInMeasure P (fun k ω ↦ ∑ i ∈ range (n k),
-      g (B (t k i) ω) * (B (t k (i + 1)) ω - B (t k i) ω) ^ 2) l
-      (fun ω ↦ ∫ u in (a : ℝ)..b, g (B u.toNNReal ω)) := by
-  have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hBm (u : ℝ≥0) : Measurable (B u) := (hB.adapted u).mono (ℱ.le _) le_rfl
-  have hmem k i (hi : i ≤ n k) : t k i ∈ Iic (max a b) := by
-    have : t k i ≤ b := by simpa [hb k] using ht k hi self_mem_Iic hi
-    exact this.trans (le_max_right a b)
-  refine TauCeti.tendstoInMeasure_of_forall_bounded_continuous
-    (f := fun g k ω ↦ ∑ i ∈ range (n k), g (B (t k i) ω) * (B (t k (i + 1)) ω - B (t k i) ω) ^ 2)
-    (f' := fun g ω ↦ ∫ u in (a : ℝ)..b, g (B u.toNNReal ω)) hBm hcont (max a b)
-    (fun g₁ g₂ ω hω ↦ ⟨fun k ↦ sum_congr rfl fun i hi ↦ by
-      rw [hω _ (hmem k i (mem_range.mp hi).le)],
-      intervalIntegral.integral_congr fun u hu ↦ hω _ (by
-        rw [mem_Iic, Real.toNNReal_le_iff_le_coe, NNReal.coe_max]
-        exact (Set.mem_uIcc.1 hu).elim (fun h ↦ h.2.trans (le_max_right _ _))
-          fun h ↦ h.2.trans (le_max_left _ _))⟩) (fun g' hg' ⟨C, hC⟩ ↦ ?_) hg
-  exact hB.tendstoInMeasure_sum_mul_sq_sub (H := fun u ω ↦ g' (B u ω)) (M := C ^ 2)
-    (fun u _ ↦ hg'.measurable.comp (hB.adapted u))
-    (hcont.mono fun ω hω ↦ (hg'.comp hω).continuousOn)
-    (fun u _ ↦ MemLp.of_bound (hg'.measurable.comp (hBm u)).aestronglyMeasurable C
-      (ae_of_all _ fun ω ↦ hC (B u ω)))
-    (fun u _ ↦ by
-      simpa only [Real.norm_eq_abs, sq_abs, probReal_univ, mul_one] using
-        TauCeti.integral_norm_sq_le_of_ae_bound (f := fun ω ↦ g' (B u ω))
-          (ae_of_all P fun ω ↦ by simpa only [Real.norm_eq_abs] using hC (B u ω)))
-    ht ha hb hmesh hlim
 
 /-- Centered Brownian quadratic sums weighted by `cᵢ g (B tᵢ)` vanish in probability along
 vanishing-mesh deterministic grids up to a fixed horizon, for every continuous `g : ℝ → ℝ` and

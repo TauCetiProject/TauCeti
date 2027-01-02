@@ -12,10 +12,13 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
+import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -36,7 +39,11 @@ is interval integrability (`TauCeti.Probability.integrable_timeMeasure_iff`). A 
 `c` has integral at most `c T` (`TauCeti.Probability.lintegral_timeMeasure_le`). The time integral
 `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is continuous
 (`TauCeti.Probability.continuous_integral_timeMeasure`; on one horizon,
-`TauCeti.Probability.continuousOn_integral_timeMeasure`), and continuous functions lie
+`TauCeti.Probability.continuousOn_integral_timeMeasure`) and has bounded variation on each of them
+(`TauCeti.Probability.boundedVariationOn_integral_timeMeasure`). Riemann sums of continuous linear
+maps, depending continuously on time, at the increments of a time integral converge to a time
+integral (`TauCeti.Probability.tendsto_sum_clm_apply_integral_timeMeasure_sub`). Continuous
+functions lie
 in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`). A function in `Lᵖ` on one
 horizon, cut off after it, is in `Lᵖ` on every horizon
 (`MeasureTheory.MemLp.indicator_Iic_timeMeasure`). The `L²` inner product with the indicator of an
@@ -68,8 +75,8 @@ Counting times from `t₀` identifies `(t₀, t₀ + T] × E`, with Lebesgue mea
 
 public section
 
-open MeasureTheory Set
-open scoped NNReal ENNReal InnerProductSpace
+open Filter MeasureTheory Set
+open scoped NNReal ENNReal InnerProductSpace Topology
 
 namespace TauCeti.Probability
 
@@ -283,6 +290,49 @@ theorem continuousOn_integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [No
     ContinuousOn (fun t ↦ ∫ s, g s ∂timeMeasure t) (Iic T) := by
   simp only [timeMeasure_eq_nnvolume_restrict] at hg ⊢
   exact IntegrableOn.continuousOn_integral_Ioc hg
+
+/-- The time integral `t ↦ ∫_(0,t] g s ds` of a function integrable on the horizon `T` has bounded
+variation on `t ≤ T`. -/
+theorem boundedVariationOn_integral_timeMeasure {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : ℝ≥0 → E} {T : ℝ≥0} (hg : Integrable g (timeMeasure T)) :
+    BoundedVariationOn (fun t ↦ ∫ s, g s ∂timeMeasure t) (Iic T) := by
+  simp only [timeMeasure_eq_nnvolume_restrict] at hg ⊢
+  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (IntegrableOn.eVariationOn_integral_Ioc_le hg)
+
+/-- Continuous linear maps depending continuously on time, applied to a function integrable on a
+finite horizon, give a function integrable on that horizon. -/
+theorem integrable_clm_apply_timeMeasure {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {T : ℝ≥0}
+    {φ : ℝ≥0 → E →L[𝕜] F} (hφ : Continuous φ) {g : ℝ≥0 → E} (hg : Integrable g (timeMeasure T)) :
+    Integrable (fun s ↦ φ s (g s)) (timeMeasure T) := by
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 T) hφ.continuousOn
+  exact (ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).integrable_of_bilin_of_bdd_left C
+    hφ.aestronglyMeasurable
+    ((ae_mem_Ioc_timeMeasure T).mono fun s hs ↦ hC s ⟨zero_le, hs.2⟩) hg
+
+/-- **Riemann sums against a time integral.** Along grids of `[0, t]` whose mesh tends to zero, the
+sums of continuous linear maps `φ`, depending continuously on time and taken at tags in the cells,
+applied to the increments of the time integral of `g`, converge to the time integral of `φ s (g s)`
+on `(0, t]`. The grids are nondecreasing because each cell contains its tag. -/
+theorem tendsto_sum_clm_apply_integral_timeMeasure_sub {κ E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {l : Filter κ} {N : κ → ℕ} {u ξ : κ → ℕ → ℝ≥0} {t : ℝ≥0} {δ : κ → ℝ} {φ : ℝ≥0 → E →L[ℝ] F}
+    (hφ : ContinuousOn φ (Icc 0 t)) {g : ℝ≥0 → E} (hg : Integrable g (timeMeasure t))
+    (hu0 : ∀ k, u k 0 = 0) (huN : ∀ k, u k (N k) = t)
+    (hξ : ∀ k m, m < N k → ξ k m ∈ Icc (u k m) (u k (m + 1)))
+    (hmesh : ∀ k m, m < N k → (u k (m + 1) : ℝ) - u k m ≤ δ k) (hδ : Tendsto δ l (𝓝 0)) :
+    Tendsto (fun k ↦ ∑ m ∈ Finset.range (N k), φ (ξ k m)
+      ((∫ r, g r ∂timeMeasure (u k (m + 1))) - ∫ r, g r ∂timeMeasure (u k m))) l
+      (𝓝 (∫ s, φ s (g s) ∂timeMeasure t)) := by
+  have hφ' : ContinuousOn (fun r : ℝ ↦ φ r.toNNReal) (Icc 0 t) :=
+    hφ.comp continuous_real_toNNReal.continuousOn
+      fun r hr ↦ ⟨zero_le, Real.toNNReal_le_iff_le_coe.2 hr.2⟩
+  simpa only [integral_timeMeasure, Real.toNNReal_coe, ContinuousLinearMap.id_apply] using
+    hφ'.tendsto_sum_tagged_apply_sub_of_eq_add_integral
+      (ContinuousLinearMap.id ℝ (E →L[ℝ] F)) (g := fun x ↦ ∫ r in (0 : ℝ)..x, g r.toNNReal)
+      (integrable_timeMeasure_iff.1 hg) (fun x _ ↦ by simp)
+      (τ := fun k m ↦ (u k m : ℝ)) (ξ := fun k m ↦ (ξ k m : ℝ)) (fun k ↦ by simp [hu0])
+      (fun k ↦ by simp [huN]) (fun k m hm ↦ by exact_mod_cast hξ k m hm) hmesh hδ
 
 /-- Almost every time-outcome pair has its time coordinate in the finite horizon, excluding the
 origin. -/
