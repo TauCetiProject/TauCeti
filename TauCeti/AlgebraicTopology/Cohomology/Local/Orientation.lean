@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Basic
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
 # Local cohomology dual to an orientation
@@ -87,6 +88,21 @@ theorem cohomologyEquiv_apply (N : ModuleCat.{w} ℤ)
         (finrank ℝ E) α).hom o.val := by
   -- The equivalence is built from this evaluation map by `AddEquiv.ofBijective`.
   rfl
+
+include φ hx in
+/-- A class of top-degree integral local cohomology, indexed by a number `n` equal to the
+dimension, generates it exactly when its pairing with a local orientation is a unit. -/
+theorem span_singleton_eq_top_iff_isUnit {n : ℕ} (hn : finrank ℝ E = n)
+    (o : LocalOrientation M x n)
+    (α : (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{w} ℤ)) n) :
+    Submodule.span ℤ {α} = ⊤ ↔
+      IsUnit (((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularKronecker ℤ n α).hom
+        o.val).down := by
+  subst hn
+  have h := ((cohomologyEquiv o φ hx (ModuleCat.of ℤ (ULift.{w} ℤ))).trans
+    (ULift.moduleEquiv (R := ℤ) (M := ℤ))).span_singleton_eq_top_iff_isUnit (x := α)
+  rwa [LinearEquiv.trans_apply, cohomologyEquiv_apply, ULift.moduleEquiv_apply] at h
 
 include φ hx in
 /-- A local cohomology class is determined by its pairing with one local orientation. -/
@@ -290,18 +306,10 @@ theorem localCohomology_ext (ω : Orientation ℝ F (Fin (n + 1))) (hF : finrank
         (ω.localOrientation hF).val) :
     α = β := by
   have := FiniteDimensional.of_finrank_eq_succ hF
-  -- In the degree `finrank ℝ F`, this is `TauCeti.LocalOrientation.cohomology_ext` in the identity
-  -- chart.
-  have key {d : ℕ} (hd : finrank ℝ F = d) (o : LocalOrientation F 0 d)
-      {α β : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularCohomology
-        (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{w} ℤ)) d}
-      (h : ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularKronecker ℤ d α).hom o.val =
-        ((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularKronecker ℤ d β).hom o.val) :
-      α = β := by
-    subst hd
-    exact LocalOrientation.cohomology_ext o (OpenPartialHomeomorph.refl F)
-      (OpenPartialHomeomorph.mem_refl_source 0) _ h
-  exact key hF (ω.localOrientation hF) h
+  exact (bijective_singularKronecker_apply_of_span_eq_top_of_finrank_eq (k := ℤ)
+    (ModuleCat.of ℤ (ULift.{w} ℤ)) (ModuleCat.of ℤ (ULift.{w} ℤ)) (OpenPartialHomeomorph.refl F)
+    (OpenPartialHomeomorph.mem_refl_source 0) hF ULift.moduleEquiv
+    ((isLocalOrientation_iff_span_eq_top _ _ _).1 (ω.localOrientation hF).property)).injective h
 
 /-- Distinct orientations select distinct local cohomology generators. -/
 theorem localCohomologyClass_injective (hF : finrank ℝ F = n + 1) :

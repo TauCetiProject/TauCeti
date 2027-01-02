@@ -228,12 +228,9 @@ theorem IsThomClass.nonempty_vectorBundleOrientation
     {u : (thomPair F E).singularCohomology (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ
       (ModuleCat.of ℤ (ULift.{w} ℤ)) (finrank ℝ F)}
     (hu : IsThomClass F E u) : Nonempty (VectorBundleOrientation F E (Fin (n + 1))) := by
-  -- Transport along `finrank ℝ F = n + 1` commutes with the fibre restrictions.
-  have key {d : ℕ} (hd : finrank ℝ F = d) (b : B) : Submodule.span ℤ
-      {TopPair.singularCohomologyMap (fiberThomPairMap F E b) d (hd ▸ u)} = ⊤ := by
-    subst hd
-    exact (isThomClass_iff.1 hu).2 b
-  obtain ⟨o, -⟩ := exists_vectorBundleOrientation_thomClass_eq hF _ (key hF)
+  have key := IsThomClass.span_singularCohomologyMap_eq_top_of_finrank_eq hF (u := hF ▸ u)
+    (by simpa [eqRec_eq_cast] using hu)
+  obtain ⟨o, -⟩ := exists_vectorBundleOrientation_thomClass_eq hF _ key
   exact ⟨o⟩
 
 include hF in

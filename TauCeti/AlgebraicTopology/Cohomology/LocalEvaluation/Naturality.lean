@@ -16,10 +16,11 @@ import TauCeti.Topology.ContinuousOn.PuncturedNhds
 Let `N` be a manifold of dimension `n` with an orientation `o`, let `c ∈ Hⁿ(X, A; V)` be a relative
 class and `g : N → X` a map. The local evaluation `o.localEval V c g z`
 (`TauCeti.HomologicalOrientation.localEval`) of `c` along `g` at `z` is defined when `g` sends a
-punctured neighbourhood of `z` into `A`. This file proves its three basic functorial properties: it
-can be computed after restriction along an open embedding, it is unchanged by a homotopy keeping the
-points other than `z` in `A`, and precomposition with a map of oriented manifolds multiplies it by
-the local index (`TauCeti.HomologicalOrientation.localIndex`).
+punctured neighbourhood of `z` into `A`. This file proves its basic functorial properties: it
+is natural in the class, it can be computed after restriction along an open embedding, it is
+unchanged by a homotopy keeping the points other than `z` in `A`, and precomposition with a map of
+oriented manifolds multiplies it by the local index
+(`TauCeti.HomologicalOrientation.localIndex`).
 
 They give the local evaluations of a class `c ∈ Hⁿ(X × X, X × X ∖ Δ; V)` supported on the diagonal
 of an oriented `n`-manifold `X`, such as the Thom class of a tube around the diagonal. Along a pair
@@ -34,6 +35,7 @@ by definition the local index of `d` (`TauCeti.HomologicalOrientation.intersecti
 
 ## Main results
 
+* `TauCeti.HomologicalOrientation.localEval_singularCohomologyMap`: naturality in the class.
 * `TauCeti.HomologicalOrientation.localEval_eq_of_isOpenEmbedding`: the local evaluation computed
   along an open embedding.
 * `TauCeti.HomologicalOrientation.localEval_comap`: the local evaluation is natural under open
@@ -43,6 +45,11 @@ by definition the local index of `d` (`TauCeti.HomologicalOrientation.intersecti
 * `TauCeti.HomologicalOrientation.localEval_prodMk`: the local evaluations of a class of the
   diagonal are the intersection indices, up to a factor which depends only on the common value
   `f p`, the local evaluation of the class on the slice through that point.
+* `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyπ_prodMk_const`: the
+  value of a class of the diagonal on a slice is its local evaluation.
+* `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyπ_prodMk_eq_sum_smul`:
+  a class of the diagonal with constant value on the slices counts the coincidences of two maps of a
+  closed manifold.
 
 ## References
 
@@ -199,6 +206,26 @@ theorem localEval_comp (f : C(N, M)) (s : C(M, X)) {z : N}
   -- `s ∘ f` restricted to `U₀ ∩ f⁻¹ V₀` is by definition the restriction of `s` to `V₀` after `φ`.
   rfl
 
+/-- **The local evaluation is natural in the class.** For `t : X' → X` with `t⁻¹ A = A'`, the
+local evaluation of `t^* c` along `g` is that of `c` along `t ∘ g`. -/
+theorem localEval_singularCohomologyMap {X' : Type} [TopologicalSpace X'] {A' : Set X'}
+    (t : C(X', X)) (h : MapsTo (TopCat.ofHom t) (A' : Set (TopCat.of X')) (A : Set (TopCat.of X)))
+    (ht : ∀ x, t x ∈ A → x ∈ A') (g' : C(N, X')) (z : N) :
+    o.localEval V (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom t) h) n c)
+      g' z = o.localEval V c (t.comp g') z := by
+  have key (U : Set N) :
+      (∀ x ∈ U, g' x ∉ A' → x = z) ↔ ∀ x ∈ U, t.comp g' x ∉ A → x = z :=
+    forall₂_congr fun x _ ↦ imp_congr_left (not_congr ⟨fun hx ↦ h hx, ht _⟩)
+  by_cases hU : ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, g' x ∉ A' → x = z
+  · obtain ⟨U, hU, hz, hUz⟩ := hU
+    rw [localEval_eq o V _ g' hU hz hUz, localEval_eq o V c (t.comp g') hU hz ((key U).1 hUz),
+      ← TopPair.singularCohomologyMap_comp_apply,
+      TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _
+        ((t.comp g').mapsTo_restrict_compl_singleton hz ((key U).1 hUz))
+          (TopCat.ofHom_comp _ _).symm]
+  · rw [o.localEval_of_not_isolated _ _ _ hU, o.localEval_of_not_isolated]
+    exact fun ⟨U, hU', hz, hUz⟩ ↦ hU ⟨U, hU', hz, (key U).2 hUz⟩
+
 end Naturality
 
 section Diagonal
@@ -246,12 +273,51 @@ theorem localEval_prodMk (hF : finrank ℝ F = n) (V : ModuleCat.{0} ℤ)
     hV q q.property (fun h ↦ hq (Subtype.ext (Subtype.ext h))) ((hHeq t q).1 hG)
   have h₂ := (o.comap hj).localEval_comp V c oX κ s (z := p') (by
     rw [hκ]
-    exact eventually_nhdsWithin_of_forall fun x hx ↦ hx)
+    exact eventually_nhdsWithin_of_forall fun x hx ↦ by simpa [s] using hx)
   rw [hκ, o.localIndex_comap_opens oX hF hj (i := i) (fun _ ↦ rfl)
     (f := (chartAt F (f p)).chartDifference f g (f p)) (f' := κ) fun _ ↦ rfl] at h₂
   rw [o.localEval_comap V c (f.prodMk g) hj (fun _ ↦ rfl) p'] at h₁
   exact h₁.trans (h₂.trans (congrArg (· • _)
     (o.intersectionIndex_eq_localIndex_chartDifference oX f g hF hφ h).symm))
+
+/-- **The evaluation of a class of the diagonal on a slice.** For compact `X`, the value on the
+slice `x ↦ (x, x₀)` of the fundamental class of `X` of a class of `Hⁿ(X × X, X × X ∖ Δ; V)` is the
+local evaluation of the class along the slice at `x₀`. -/
+theorem evalFundamentalClass_singularCohomologyπ_prodMk_const [CompactSpace X]
+    (hF : finrank ℝ F = n) (V : ModuleCat.{0} ℤ)
+    (c : (TopPair.ofSubset (X := TopCat.of (X × X)) (diagonal X)ᶜ).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n) (x₀ : X) :
+    oX.evalFundamentalClass hF V ((ContinuousMap.id X).prodMk (.const X x₀))
+      ((TopPair.ofSubset (X := TopCat.of (X × X)) (diagonal X)ᶜ).singularCohomologyπ
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n c) =
+      oX.localEval V c ((ContinuousMap.id X).prodMk (.const X x₀)) x₀ := by
+  have h₀ : ((ContinuousMap.id X).prodMk (.const X x₀)) ⁻¹' (diagonal X)ᶜᶜ = {x₀} := by
+    ext; simp
+  rw [oX.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval V c _ hF
+    (h₀ ▸ finite_singleton x₀)]
+  simp only [h₀, Finite.toFinset_singleton, Finset.sum_singleton]
+
+/-- **A class of the diagonal counts coincidences.** Let `P` be a closed oriented `n`-manifold and
+`c ∈ Hⁿ(X × X, X × X ∖ Δ; V)` a class whose local evaluation along every slice `x ↦ (x, x₀)` at
+`x₀` is `ε`. If `f, g : P → X` have only finitely many coincidences, then the value of `c` on
+`(f, g)_*[P]` is the sum of the intersection indices of `f` and `g` times `ε`. -/
+theorem evalFundamentalClass_singularCohomologyπ_prodMk_eq_sum_smul [CompactSpace P]
+    (hE : finrank ℝ E = n) (hF : finrank ℝ F = n) (V : ModuleCat.{0} ℤ)
+    (c : (TopPair.ofSubset (X := TopCat.of (X × X)) (diagonal X)ᶜ).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n) {ε : V}
+    (hε : ∀ x₀ : X, oX.localEval V c ((ContinuousMap.id X).prodMk (.const X x₀)) x₀ = ε)
+    (hfin : {q | f q = g q}.Finite) :
+    o.evalFundamentalClass hE V (f.prodMk g)
+      ((TopPair.ofSubset (X := TopCat.of (X × X)) (diagonal X)ᶜ).singularCohomologyπ
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n c) =
+      (∑ q ∈ hfin.toFinset, o.intersectionIndex oX f g q) • ε := by
+  have hpre : (f.prodMk g) ⁻¹' (diagonal X)ᶜᶜ = {q | f q = g q} := by
+    ext; simp
+  rw [o.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval V c _ hE (hpre ▸ hfin)]
+  simp only [hpre]
+  rw [← zmultiplesHom_apply V ε, map_sum]
+  exact Finset.sum_congr rfl fun q _ ↦ by
+    rw [o.localEval_prodMk oX f g hF V c q, hε, zmultiplesHom_apply]
 
 end Diagonal
 

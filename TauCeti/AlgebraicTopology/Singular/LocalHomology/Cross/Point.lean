@@ -260,11 +260,11 @@ private lemma localHomologyMap_singularHomologyπ_uliftIntHomologyIso_inv (f : C
       (TopPair.ofSubset ({y}ᶜ : Set (TopCat.of N))).singularHomologyπ
         (ModuleCat.of ℤ (ULift.{0} ℤ)) d ((uliftIntHomologyIso (TopCat.of N) d).inv
           (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom f)) (ModuleCat.of ℤ ℤ) d c)) := by
-  have hu := homologyMap_comp_uliftIntHomologyIso_hom (TopCat.ofHom f) d
-  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at hu
-  rw [← ConcreteCategory.comp_apply (SSet.homologyMap _ _ _), ← hu]
-  exact (ConcreteCategory.congr_hom (homologyMap_comp_singularHomologyπ_ofSubset
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf d) ((uliftIntHomologyIso (TopCat.of M) d).inv c)).symm
+  refine (ConcreteCategory.congr_hom (homologyMap_comp_singularHomologyπ_ofSubset
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) f hf d)
+      ((uliftIntHomologyIso (TopCat.of M) d).inv c)).symm.trans
+    ((ConcreteCategory.comp_apply _ _ _).trans (congrArg _ ?_))
+  rw [← ModuleCat.comp_apply, uliftIntHomologyIso_inv_comp_homologyMap, ModuleCat.comp_apply]
 
 /-- Graded commutativity for the images of absolute classes. -/
 private lemma localHomologyMap_prodSwap_singularHomologyπ (h : p + q = d) (h' : q + p = d)

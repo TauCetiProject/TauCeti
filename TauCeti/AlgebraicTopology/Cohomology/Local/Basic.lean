@@ -49,6 +49,8 @@ mirroring `TauCeti.isIso_singularHomologyMap_compl_of_starConvex`.
   `Hᵈ(M, M ∖ {x}; R, N) ≃ₗ[k] (R ⟶ N)`.
 * `TauCeti.bijective_singularKronecker_apply_of_span_eq_top`: for `R` free of rank one, pairing
   with a generator of `H_d(M, M ∖ {x}; R)` is a bijection `Hᵈ(M, M ∖ {x}; R, N) → N`.
+* `TauCeti.bijective_singularKronecker_apply_of_span_eq_top_of_finrank_eq`: the same in the degree
+  `n = d`.
 * `TauCeti.singularCohomologyComplSingletonFinrankEquivSelf`:
   `Hᵈ(M, M ∖ {x}; k, N) ≃ₗ[k] N`.
 * `TauCeti.exists_span_singularCohomology_complSingleton_eq_top`: `Hᵈ(M, M ∖ {x}; k, k)` is
@@ -166,6 +168,22 @@ theorem bijective_singularKronecker_apply_of_span_eq_top [Linear k (ModuleCat.{w
   funext α
   exact congrArg (fun f ↦ f.hom g)
     (singularCohomologyComplSingletonKroneckerEquiv_apply R N φ hx (finrank ℝ E) α).symm
+
+omit [Module.Projective k R] in
+include hx in
+/-- The Kronecker pairing with a generator of local homology is a bijection in the degree `n`, for
+`n` the dimension of the model space
+(`TauCeti.bijective_singularKronecker_apply_of_span_eq_top`). -/
+theorem bijective_singularKronecker_apply_of_span_eq_top_of_finrank_eq {n : ℕ}
+    (hn : finrank ℝ E = n) [Linear k (ModuleCat.{w} k)] [ModuleCat.IsStandardLinear.{w} k]
+    (e : R ≃ₗ[k] k)
+    {g : (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomology (C := ModuleCat.{w} k) R n}
+    (hg : Submodule.span k {g} = ⊤) :
+    Function.Bijective fun α : (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularCohomology
+        R k N n ↦
+      ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularKronecker k n α).hom g := by
+  subst hn
+  exact bijective_singularKronecker_apply_of_span_eq_top R N φ hx e hg
 
 include hx in
 /-- **Local cohomology vanishes outside the dimension**: at a point with a chart to a real normed

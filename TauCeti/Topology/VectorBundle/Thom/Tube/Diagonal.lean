@@ -16,10 +16,9 @@ Let `X` be a closed connected topological manifold of dimension `n` with an orie
 let `Φ` be a tube around the diagonal `δ : X → X × X`: an open embedding of the total space of a
 vector bundle over `X` restricting to `δ` on the zero section. A Thom class of the bundle extends by
 zero to a class `D ∈ Hⁿ(X × X; ℤ)` (`TauCeti.tubeExtension`), the **diagonal class**. This file
-proves that `D` computes intersection numbers up to sign: for maps `f : M → X` and `g : N → X` from
-closed oriented `p`-manifolds, with `n = 2p`,
+proves that `D` computes intersection numbers up to sign: for `a, b ∈ Hₚ(X; ℤ)`, with `n = 2p`,
 
-`f_*[M] · g_*[N] = ε (-1)ᵖᵖ ⟨D, (f × g)_*[M × N]⟩`,
+`a · b = ε (-1)ᵖᵖ ⟨D, a × b⟩`,
 
 where the sign `ε = ±1` is the evaluation of `D` on any slice `X × {x₀}`
 (`TauCeti.exists_evalFundamentalClass_tubeExtension_diagonal`). The sign compares the orientation of
@@ -46,8 +45,7 @@ Poincaré dual of `α`, and `⟨α, b⟩` is an intersection number.
 * `TauCeti.intersectionPairing_eq_singularKronecker_tubeExtension`: a normalised integral diagonal
   class computes the intersection pairing.
 * `TauCeti.exists_evalFundamentalClass_tubeExtension_diagonal`: for an arbitrary Thom class, the
-  intersection number `f_*[M] · g_*[N]` is an evaluation on the fundamental class of `M × N`, up to
-  the sign of the evaluation on a slice.
+  intersection pairing is `(-1)ᵖᵖ ⟨D, a × b⟩`, up to the sign `ε` of the evaluation on a slice.
 
 ## Implementation notes
 
@@ -221,6 +219,47 @@ variable {B Y G : Type} [TopologicalSpace B] [T2Space B] [CompactSpace B] [Topol
   {Φ : C(TotalSpace F E, Y)} (hΦ : IsOpenEmbedding Φ)
   (hΦδ : ∀ b, Φ (zeroSection F E b) = δ b) (hδ : IsClosed (range δ)) {n : ℕ}
 
+/-- Reading an integral class with coefficients `ULift ℤ` and back is the identity. The class is
+stated with the unit coefficients, which agree with `ℤ` only by unfolding. -/
+private theorem uliftIntHomologyIso_inv_hom_apply_unit {Z : TopCat.{0}} {m : ℕ}
+    (y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (𝟙_ (ModuleCat.{0} ℤ))).obj Z) :
+    (uliftIntHomologyIso Z m).hom.hom ((uliftIntHomologyIso Z m).inv.hom y) = y :=
+  (uliftIntHomologyIso Z m).inv_hom_id_apply y
+
+/-- The image of the integral fundamental class is the image of the fundamental class with
+coefficients `ULift ℤ`, in the presentation with unit coefficients. -/
+private theorem map_intFundamentalClass_eq_uliftIntHomologyIso_hom
+    (o : HomologicalOrientation B G n) (hn : finrank ℝ G = n) (g : C(B, Y)) :
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom g)).hom (o.intFundamentalClass hn) =
+      (uliftIntHomologyIso (TopCat.of Y) n).hom.hom (o.mapFundamentalClass hn g) := by
+  rw [uliftIntHomologyIso_hom]
+  exact (o.map_uliftIntIso_mapFundamentalClass hn g).symm
+
+/-- The Kronecker pairing of the extension of a class with coefficients `ULift ℤ` with an integral
+class, computed with coefficients `ℤ`. The hypothesis `hL` compares the two `ℤ`-linear structures in
+use. -/
+private theorem singularKronecker_tubeExtension_eqToHom_uliftInt_apply
+    (u : (thomPair F E).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) n)
+    (hL : (Linear.preadditiveIntLinear : Linear ℤ (ModuleCat.{0} ℤ)) = ModuleCat.instLinear)
+    (y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+      (TopCat.of Y)) :
+    (letI : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear;
+      ((TopCat.of Y).singularKronecker ℤ n
+        (tubeExtension (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E hΦ hΦδ hδ n
+          (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦ letI := L
+            (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n)
+              hL) ((thomPair F E).uliftIntCoeffMap n u)))).hom y) =
+      (((TopCat.of Y).singularKronecker ℤ n
+        (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ hΦδ
+          hδ n u)).hom ((uliftIntHomologyIso (TopCat.of Y) n).inv.hom y)).down := by
+  have h := TopCat.singularKronecker_uliftIntegralCohomologyEquiv (TopCat.of Y) n
+    (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ hΦδ
+      hδ n u) ((uliftIntHomologyIso (TopCat.of Y) n).inv.hom y)
+  rwa [uliftIntegralCohomologyEquiv_tubeExtension hΦ hΦδ hδ n u,
+    uliftIntHomologyIso_inv_hom_apply_unit] at h
+
 /-- The evaluation on `g_*[B]` of the extension of a class with coefficients `ULift ℤ`, computed
 with coefficients `ℤ`. The hypothesis `hL` compares the two `ℤ`-linear structures in use. -/
 private theorem singularKronecker_tubeExtension_eqToHom_uliftInt
@@ -239,11 +278,11 @@ private theorem singularKronecker_tubeExtension_eqToHom_uliftInt
       (o.evalFundamentalClass hn (ModuleCat.of ℤ (ULift.{0} ℤ)) g
         (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ hΦδ
           hδ n u)).down := by
-  refine (singularKronecker_tubeExtension_eqToHom hΦ hΦδ hδ _ _ hL _ _).trans ?_
-  refine Eq.trans ?_ (singularKronecker_tubeExtension_uliftIntCoeffMap hΦ hΦδ hδ o hn g u)
-  refine congrArg _ ?_
-  rw [uliftIntHomologyIso_hom]
-  exact (o.map_uliftIntIso_mapFundamentalClass hn g).symm
+  refine (singularKronecker_tubeExtension_eqToHom_uliftInt_apply hΦ hΦδ hδ u hL _).trans ?_
+  rw [map_intFundamentalClass_eq_uliftIntHomologyIso_hom, o.evalFundamentalClass_apply]
+  exact congrArg (ULift.down ∘ ((TopCat.of Y).singularKronecker ℤ n
+    (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ hΦδ hδ
+      n u)).hom) ((uliftIntHomologyIso (TopCat.of Y) n).hom_inv_id_apply _)
 
 end ULift
 
@@ -276,25 +315,17 @@ private theorem evalFundamentalClass_tubeExtension_diagonal_of_tubeShriek_eq
     (∀ x₀ : X, (oX.evalFundamentalClass hn (ModuleCat.of ℤ (ULift.{0} ℤ))
         ⟨fun x ↦ (x, x₀), by fun_prop⟩ (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
           (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ hΦδ hδ (p + p) u)).down = 1) ∧
-      ∀ {M N EM EN : Type} [TopologicalSpace M] [T2Space M]
-        [CompactSpace M] [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
-        [ChartedSpace EM M] [TopologicalSpace N] [T2Space N] [CompactSpace N]
-        [NormedAddCommGroup EN] [NormedSpace ℝ EN] [FiniteDimensional ℝ EN] [ChartedSpace EN N]
-        [ChartedSpace (EM × EN) (M × N)] (oM : HomologicalOrientation M EM p)
-        (oN : HomologicalOrientation N EN p) (hM : finrank ℝ EM = p) (hN : finrank ℝ EN = p)
-        (f : C(M, X)) (g : C(N, X)),
-        oX.intersectionPairing hn rfl
-            ((((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-              (TopCat.ofHom f)).hom (oM.intFundamentalClass hM))
-            ((((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-              (TopCat.ofHom g)).hom (oN.intFundamentalClass hN)) =
-          (-1) ^ (p * p) * ((oM.prod hM oN).evalFundamentalClass
-              (by rw [finrank_prod, hM, hN]) (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g)
+      (∀ a b : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+          (TopCat.of X),
+        oX.intersectionPairing hn rfl a b =
+          ((-1) ^ (p * p) * (((TopCat.of (X × X)).singularKronecker ℤ (p + p)
               (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ
-                hΦδ hδ (p + p) u)).down := by
+                hΦδ hδ (p + p) u)).hom ((uliftIntHomologyIso (TopCat.of (X × X)) (p + p)).inv.hom
+              (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of X) (TopCat.of X) p p (p + p) rfl
+                a b))).down)) := by
   have : LocallyPathConnectedSpace X := ChartedSpace.locallyPathConnectedSpace EX X
   have : PathConnectedSpace X := pathConnectedSpace_iff_connectedSpace.2 inferInstance
-  refine ⟨fun x₀ ↦ ?_, fun oM oN hM hN f g ↦ ?_⟩
+  refine ⟨fun x₀ ↦ ?_, fun a b ↦ ?_⟩
   · refine (singularKronecker_tubeExtension_eqToHom_uliftInt hΦ hΦδ hδ oX hn u _ hL).symm.trans ?_
     rw [HomologicalOrientation.intFundamentalClass_prod hn hn] at hsh
     let : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
@@ -303,23 +334,23 @@ private theorem evalFundamentalClass_tubeExtension_diagonal_of_tubeShriek_eq
     -- (`ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`).
     exact singularKronecker_tubeExtension_diagonal_slice hΦ hΦδ hδ _ hδx _
       (oX.exists_singularKronecker_intFundamentalClass_eq_one hn) hsh x₀
-  · refine (intersectionPairing_eq_singularKronecker_tubeExtension oX hn hΦ hΦδ hδ hδx rfl hsh
-      _ _).trans (congrArg _ ?_)
-    refine Eq.trans ?_
-      (singularKronecker_tubeExtension_eqToHom_uliftInt hΦ hΦδ hδ (oM.prod hM oN) _ u _ hL)
-    refine congrArg _ ?_
-    -- The product `TopCat.of X ⊗ TopCat.of X` of the lemma is `TopCat.of (X × X)` by definition,
-    -- so the lemma is applied with `exact` and explicit `X` and `Y`.
-    exact (HomologicalOrientation.map_prodMap_intFundamentalClass_prod hM hN oM oN
-      (X := TopCat.of X) (Y := TopCat.of X) f g).symm
+  · exact (intersectionPairing_eq_singularKronecker_tubeExtension oX hn hΦ hΦδ hδ hδx rfl hsh
+      a b).trans (congrArg _ (singularKronecker_tubeExtension_eqToHom_uliftInt_apply hΦ hΦδ hδ u
+      hL _))
+
+/-- The Kronecker evaluation of the negative of a class with coefficients `ULift ℤ`. -/
+private theorem singularKronecker_neg_apply_down {Y : TopCat.{0}} {n : ℕ}
+    (c : Y.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) n)
+    (z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj Y) :
+    ((Y.singularKronecker ℤ n (-c)).hom z).down = -((Y.singularKronecker ℤ n c).hom z).down := by
+  rw [map_neg, ModuleCat.hom_neg, LinearMap.neg_apply, ULift.neg_down]
 
 include hn hF in
 /-- **A diagonal class computes intersection numbers.** Let `X` be a closed connected oriented
 manifold of dimension `2p`, with a tube around its diagonal. The extension `D` to `X × X` of a Thom
-class has the same value `ε = ±1` on all slices `X × {x₀}`, and for all maps `f : M → X` and
-`g : N → X` from closed oriented `p`-manifolds,
-
-`f_*[M] · g_*[N] = ε (-1)ᵖᵖ ⟨D, (f × g)_*[M × N]⟩`. -/
+class has the same value `ε = ±1` on all slices `X × {x₀}`, and the intersection pairing is
+`a · b = ε (-1)ᵖᵖ ⟨D, a × b⟩`. -/
 theorem exists_evalFundamentalClass_tubeExtension_diagonal (hδx : ∀ x, δ x = (x, x))
     {u : (thomPair F E).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (p + p)} (hu : IsThomClass F E (hF ▸ u)) :
@@ -327,22 +358,14 @@ theorem exists_evalFundamentalClass_tubeExtension_diagonal (hδx : ∀ x, δ x =
       (∀ x₀ : X, (oX.evalFundamentalClass hn (ModuleCat.of ℤ (ULift.{0} ℤ))
         ⟨fun x ↦ (x, x₀), by fun_prop⟩ (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
           (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ hΦδ hδ (p + p) u)).down = ε) ∧
-      ∀ {M N EM EN : Type} [TopologicalSpace M] [T2Space M]
-        [CompactSpace M] [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
-        [ChartedSpace EM M] [TopologicalSpace N] [T2Space N] [CompactSpace N]
-        [NormedAddCommGroup EN] [NormedSpace ℝ EN] [FiniteDimensional ℝ EN] [ChartedSpace EN N]
-        [ChartedSpace (EM × EN) (M × N)] (oM : HomologicalOrientation M EM p)
-        (oN : HomologicalOrientation N EN p) (hM : finrank ℝ EM = p) (hN : finrank ℝ EN = p)
-        (f : C(M, X)) (g : C(N, X)),
-        oX.intersectionPairing hn rfl
-            ((((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-              (TopCat.ofHom f)).hom (oM.intFundamentalClass hM))
-            ((((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-              (TopCat.ofHom g)).hom (oN.intFundamentalClass hN)) =
-          ε * ((-1) ^ (p * p) * ((oM.prod hM oN).evalFundamentalClass
-              (by rw [finrank_prod, hM, hN]) (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g)
+      (∀ a b : ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+          (TopCat.of X),
+        oX.intersectionPairing hn rfl a b =
+          ε * (((-1) ^ (p * p) * (((TopCat.of (X × X)).singularKronecker ℤ (p + p)
               (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ
-                hΦδ hδ (p + p) u)).down) := by
+                hΦδ hδ (p + p) u)).hom ((uliftIntHomologyIso (TopCat.of (X × X)) (p + p)).inv.hom
+              (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of X) (TopCat.of X) p p (p + p) rfl
+                a b))).down))) := by
   have hL : (Linear.preadditiveIntLinear : Linear ℤ (ModuleCat.{0} ℤ)) = ModuleCat.instLinear :=
     Subsingleton.elim _ _
   have ht := isThomClass_eqToHom _ _ hL hF _
@@ -350,19 +373,20 @@ theorem exists_evalFundamentalClass_tubeExtension_diagonal (hδx : ∀ x, δ x =
   let : ChartedSpace (EX × EX) (X × X) := prodChartedSpace EX X EX X
   rcases tubeShriek_intFundamentalClass_eq_or_eq_neg (oX.prod hn oX) (by rw [finrank_prod, hn])
     hΦ hΦδ hδ hF oX hn rfl ht with hsh | hsh
-  · obtain ⟨h₁, h₂⟩ := evalFundamentalClass_tubeExtension_diagonal_of_tubeShriek_eq oX hn hΦ hΦδ hδ
-      hδx hL hsh
-    exact ⟨1, Or.inl rfl, h₁, fun oM oN hM hN f g ↦ (h₂ oM oN hM hN f g).trans (one_mul _).symm⟩
-  · obtain ⟨h₁, h₂⟩ := evalFundamentalClass_tubeExtension_diagonal_of_tubeShriek_eq (u := -u) oX hn
-      hΦ hΦδ hδ hδx hL (by
+  · obtain ⟨h₁, h₂⟩ := evalFundamentalClass_tubeExtension_diagonal_of_tubeShriek_eq oX hn hΦ
+      hΦδ hδ hδx hL hsh
+    exact ⟨1, Or.inl rfl, h₁, fun a b ↦ (h₂ a b).trans (one_mul _).symm⟩
+  · obtain ⟨h₁, h₂⟩ := evalFundamentalClass_tubeExtension_diagonal_of_tubeShriek_eq (u := -u)
+      oX hn hΦ hΦδ hδ hδx hL (by
         simp only [map_neg]
         exact (congrArg Neg.neg hsh).trans (neg_neg _))
-    refine ⟨-1, Or.inr rfl, fun x₀ ↦ ?_, fun oM oN hM hN f g ↦ (h₂ oM oN hM hN f g).trans ?_⟩
+    refine ⟨-1, Or.inr rfl, fun x₀ ↦ ?_, fun a b ↦ (h₂ a b).trans ?_⟩
     · have := h₁ x₀
       simp only [map_neg, ULift.neg_down] at this
       omega
-    · simp only [map_neg, ULift.neg_down]
-      ring
+    · rw [map_neg]
+      refine (congrArg ((-1 : ℤ) ^ (p * p) * ·) (singularKronecker_neg_apply_down _ _)).trans ?_
+      rw [mul_neg, neg_one_mul]
 
 end Manifold
 

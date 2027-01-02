@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.Topology.Algebra.ConstMulAction.HomeomorphHom
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.BaseChange
 public import TauCeti.AlgebraicTopology.Singular.Contractible
 
@@ -47,6 +49,8 @@ trivially on integral homology without torsion exactly when it acts trivially on
 ## Main results
 
 * `Homeomorph.singularHomologyAction_apply`: the action of `φ` is the map induced by `φ`.
+* `Homeomorph.singularHomologyAction_smul_map`: a group element acts on the image of a class under
+  `f` by the image under `g • f`.
 * `Homeomorph.singularHomologyAction_eq_of_homotopic`: homotopic homeomorphisms act in the same
   way.
 * `Homeomorph.singularHomologyAction_eq_one_of_homotopic`: homeomorphisms homotopic to the identity
@@ -107,6 +111,20 @@ theorem singularHomologyAction_apply (φ : X ≃ₜ X)
       (((singularHomologyFunctor (ModuleCat.{u} k) m).obj R).map
         (TopCat.ofHom φ.toContinuousMap)).hom x :=
   (rfl)
+
+/-- The action of the homeomorphism `MulAction.toHomeomorphHom G X g` on the image of a class
+under `f : A → X` is the image of the class under `g • f`. -/
+theorem singularHomologyAction_smul_map {G : Type*} [Group G] [MulAction G X]
+    [ContinuousConstSMul G X] {A : Type u} [TopologicalSpace A] (g : G) (f : C(A, X))
+    (a : ((singularHomologyFunctor (ModuleCat.{u} k) m).obj R).obj (TopCat.of A)) :
+    singularHomologyAction R m (MulAction.toHomeomorphHom G X g)
+        ((((singularHomologyFunctor (ModuleCat.{u} k) m).obj R).map (TopCat.ofHom f)).hom a) =
+      (((singularHomologyFunctor (ModuleCat.{u} k) m).obj R).map
+        (TopCat.ofHom (g • f : C(A, X)))).hom a := by
+  have h : (MulAction.toHomeomorphHom G X g).toContinuousMap.comp f = g • f :=
+    ContinuousMap.ext fun x ↦ MulAction.toHomeomorphHom_apply g (f x)
+  rw [singularHomologyAction_apply, ← h, TopCat.ofHom_comp, Functor.map_comp,
+    ModuleCat.comp_apply]
 
 variable {R m} in
 /-- **Homotopic homeomorphisms act in the same way on singular homology.** -/

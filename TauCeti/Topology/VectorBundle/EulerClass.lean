@@ -594,6 +594,15 @@ theorem isThomClass_iff {u : (thomPair F E).singularCohomology R k M (finrank �
   Iff.rfl
 
 variable {F E} in
+/-- A Thom class read in degree `d`, where `d` is the dimension of the model fibre, restricts to a
+generator on every fibre. -/
+theorem IsThomClass.span_singularCohomologyMap_eq_top_of_finrank_eq {d : ℕ} (hd : finrank ℝ F = d)
+    {u : (thomPair F E).singularCohomology R k M d} (hu : IsThomClass F E (hd ▸ u)) (b : B) :
+    Submodule.span k {TopPair.singularCohomologyMap (fiberThomPairMap F E b) d u} = ⊤ := by
+  subst hd
+  exact hu.2 b
+
+variable {F E} in
 /-- Negation preserves the fibrewise generator condition, so the negative of a Thom class is a
 Thom class. -/
 theorem IsThomClass.neg {u : (thomPair F E).singularCohomology R k M (finrank ℝ F)}
