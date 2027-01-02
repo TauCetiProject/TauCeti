@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
+import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Simple
@@ -27,6 +28,7 @@ are `⊥` and `⊤`. If `A` is a field, these are the irreducible semilinear rep
 
 ## Main results
 
+* The forgetful functor to `A`-modules preserves all `v`-small limits and colimits.
 * `TauCeti.EquivariantModuleCat.simple_iff`: simple objects in terms of stable submodules.
 * `TauCeti.EquivariantModuleCat.mono_iff_injective`,
   `TauCeti.EquivariantModuleCat.epi_iff_surjective` and
@@ -158,6 +160,27 @@ instance : Abelian (EquivariantModuleCat.{v} A Γ) :=
   have : Limits.HasFiniteProducts (EquivariantModuleCat.{v} A Γ) :=
     ⟨fun _ ↦ Adjunction.hasLimitsOfShape_of_equivalence (toModuleSkewMonoidAlgebra.{v} A Γ)⟩
   abelianOfEquivalence (toModuleSkewMonoidAlgebra.{v} A Γ)
+
+/-! ### Limits and colimits under the forgetful functor -/
+
+/-- Forgetting the action preserves all `v`-small limits. -/
+instance : Limits.PreservesLimitsOfSize.{v, v} (forget.{v} A Γ) :=
+  -- The underlying additive group is the same as for the module over `A ⋊ Γ`.
+  have : Limits.PreservesLimitsOfSize.{v, v}
+      (forget.{v} A Γ ⋙ forget₂ (ModuleCat A) AddCommGrpCat) :=
+    inferInstanceAs (Limits.PreservesLimitsOfSize.{v, v} (toModuleSkewMonoidAlgebra.{v} A Γ ⋙
+      forget₂ (ModuleCat (SkewMonoidAlgebra A Γ)) AddCommGrpCat))
+  Limits.preservesLimits_of_reflects_of_preserves _ (forget₂ (ModuleCat A) AddCommGrpCat)
+
+/-- Forgetting the action preserves all `v`-small colimits. -/
+instance : Limits.PreservesColimitsOfSize.{v, v} (forget.{v} A Γ) where
+  preservesColimitsOfShape {J} _ :=
+    have : Limits.PreservesColimitsOfShape J
+        (forget.{v} A Γ ⋙ forget₂ (ModuleCat A) AddCommGrpCat) :=
+      inferInstanceAs (Limits.PreservesColimitsOfShape J (toModuleSkewMonoidAlgebra.{v} A Γ ⋙
+        forget₂ (ModuleCat (SkewMonoidAlgebra A Γ)) AddCommGrpCat))
+    Limits.preservesColimitsOfShape_of_reflects_of_preserves (forget A Γ)
+      (forget₂ (ModuleCat A) AddCommGrpCat)
 
 /-! ### Injective and surjective maps -/
 
