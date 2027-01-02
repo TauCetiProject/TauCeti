@@ -11,7 +11,7 @@ import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.SubgroupSum
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.PGroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 import TauCeti.NumberTheory.HeckeRing.Commensurated
@@ -85,25 +85,6 @@ private theorem permutationGL_swap_mem_normalizer (i j : m) :
   simp [iwahoriOneInfConj, -mem_upperUnitriangularCongruenceSubgroup_iff, MulAut.conj_apply, h,
     and_comm]
 
-/-- For `i ⋖ j`, every element of the pro-`p` Iwahori subgroup is the product of an element of
-`iwahoriOneInfConj R i j` and a transvection at `(i, j)`. -/
-private theorem exists_eq_mul_transvectionUnit_of_mem_iwahoriOne (hij : i ⋖ j) {g : GL m R}
-    (hg : g ∈ iwahoriOne m R) :
-    ∃ y ∈ iwahoriOneInfConj R i j, ∃ c, g = y * transvectionUnit hij.1.ne c := by
-  obtain ⟨y, -, hys, c, rfl⟩ :=
-    exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup_of_covBy hij
-      (iwahoriOne_le_iwahori hg)
-  have hy₁ : y ∈ iwahoriOne m R := (Subgroup.mul_mem_cancel_right _
-    ((transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff _ c).2 (.inl hij.1))).1 hg
-  refine ⟨y, ⟨hy₁, ?_⟩, c, rfl⟩
-  refine mem_upperUnitriangularCongruenceSubgroup_iff.2
-    ⟨fun a b hba ↦ ?_, fun a ↦ ?_⟩
-  · simpa [MulAut.conj_apply] using mem_upperTriangularCongruenceSubgroup_iff.1 hys hba
-  · have h := coe_permutationGL_inv_mul_mul_permutationGL_apply (Equiv.swap i j) y a a
-    rw [permutationGL_swap_inv] at h
-    rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, permutationGL_swap_inv, h]
-    exact (mem_upperUnitriangularCongruenceSubgroup_iff.1 hy₁).2 _
-
 end Decomposition
 
 section Action
@@ -125,8 +106,11 @@ private theorem actionSum_swap_smul
       (iwahoriOne (Fin n) R).actionSum f x := by
   refine Subgroup.actionSum_smul_eq_of_forall_exists_eq_mul (J := iwahoriOneInfConj R i j)
     inf_le_left (permutationGL_swap_mem_normalizer i j) (fun h hh ↦ ?_) hswap
-  obtain ⟨y, hy, c, rfl⟩ := exists_eq_mul_transvectionUnit_of_mem_iwahoriOne hij hh
-  exact ⟨y, hy, _, rfl, hx c, hfu _ (transvectionUnit_mem_upperUnitriangularGroup hij.1 c)⟩
+  obtain ⟨y, hy, hys, c, rfl⟩ :=
+    exists_eq_mul_transvectionUnit_of_mem_upperUnitriangularCongruenceSubgroup_of_covBy hij hh
+  have hys' : MulAut.conj (permutationGL (Equiv.swap i j)) y ∈ iwahoriOne (Fin n) R := by
+    rwa [MulAut.conj_apply, permutationGL_swap_inv]
+  exact ⟨y, ⟨hy, hys'⟩, _, rfl, hx c, hfu _ (transvectionUnit_mem_upperUnitriangularGroup hij.1 c)⟩
 
 /-- Let `f` be a function on a finite `GL_n(R)`-set, invariant under the upper unitriangular
 matrices, whose translates by the permutation matrices of adjacent transpositions have the same sums
@@ -194,7 +178,7 @@ variable {R K V : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [
 
 omit [IsDomain R] [IsDiscreteValuationRing R] in
 /-- For a decreasing `λ`, the lower triangular matrices satisfy the divisibility condition of
-`diagonal_inv_mul_map_mul_diagonal_mem`. -/
+`HeckeRing.GLn.diagGL_zpow_inv_mul_map_mul_mem_integralGL`. -/
 private theorem pow_dvd_of_isLowerTriangular {lam : Fin n → ℤ} (hlam : Antitone lam)
     {l : Matrix (Fin n) (Fin n) R} (hl : l.IsLowerTriangular) (a b : Fin n) (hab : lam b ≤ lam a) :
     ϖ ^ (lam a - lam b).toNat ∣ l a b := by
@@ -203,37 +187,6 @@ private theorem pow_dvd_of_isLowerTriangular {lam : Fin n → ℤ} (hlam : Antit
     exact dvd_zero _
   · rw [le_antisymm (hlam h) hab, sub_self, Int.toNat_zero, pow_zero]
     exact one_dvd _
-
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-/-- Conjugation by `ϖ ^ λ` keeps an element `l` of `GL_n(R)` integral if `ϖ ^ (λ_a - λ_b)` divides
-the entry `l_{ab}` whenever `λ_b ≤ λ_a`. -/
-private theorem diagonal_inv_mul_map_mul_diagonal_mem (hπ : algebraMap R K ϖ = π)
-    {lam : Fin n → ℤ} {l : GL (Fin n) R}
-    (hl : ∀ a b, lam b ≤ lam a → ϖ ^ (lam a - lam b).toNat ∣ (l : Matrix (Fin n) (Fin n) R) a b) :
-    (GeneralLinearGroup.diagonal fun i ↦ π ^ lam i)⁻¹ * GeneralLinearGroup.map (algebraMap R K) l *
-      GeneralLinearGroup.diagonal (fun i ↦ π ^ lam i) ∈ integralGL R K (Fin n) := by
-  have hent (a b : Fin n) : ∃ r : R, algebraMap R K r =
-      (((GeneralLinearGroup.diagonal fun i ↦ π ^ lam i)⁻¹ *
-        GeneralLinearGroup.map (algebraMap R K) l *
-          GeneralLinearGroup.diagonal (fun i ↦ π ^ lam i) : GL (Fin n) K) :
-            Matrix (Fin n) (Fin n) K) a b := by
-    rw [diagGL_inv_mul_mul_apply, GeneralLinearGroup.map_apply]
-    rcases le_total (lam b) (lam a) with h | h
-    · obtain ⟨c, hc⟩ := hl a b h
-      obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 h)
-      refine ⟨c, ?_⟩
-      rw [hc, hd, Int.toNat_natCast, map_mul, map_pow, hπ,
-        show lam a = lam b + d by omega, _root_.zpow_add, zpow_natCast]
-      simp
-      field_simp
-    · obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 h)
-      refine ⟨ϖ ^ d * (l : Matrix (Fin n) (Fin n) R) a b, ?_⟩
-      rw [map_mul, map_pow, hπ, show lam b = lam a + d by omega, _root_.zpow_add, zpow_natCast]
-      simp
-      field_simp
-  choose A hA using hent
-  exact inv_mul_map_mul_mem_integralGL_of_map_eq (IsFractionRing.injective R K)
-    (A := Matrix.of A) (by ext a b; exact hA a b)
 
 /-- If `N` is large, then `ϖ ^ (λ_a - λ_b)` divides the entry `g_{ab}` of every matrix `g` which is
 congruent to `1` modulo `ϖ ^ (N + 1)`, whenever `λ_b ≤ λ_a`. -/
@@ -251,8 +204,9 @@ private theorem exists_forall_pow_dvd_of_mem_ker (hϖ : Irreducible ϖ) (lam : F
 
 /-- Let `GL_n(R)` act transitively on a finite set `X`, and let a point `x₀` be fixed by a principal
 congruence subgroup. This subgroup is normal, so it acts trivially on `X`, and the permutations of
-`X` which come from the pro-`p` Iwahori subgroup form a `p`-group, where `p` is the characteristic of the residue field. So the order of this group is not zero in a field in which
-the number of elements of the residue field is not zero. -/
+`X` which come from the pro-`p` Iwahori subgroup form a `p`-group, where `p` is the characteristic
+of the residue field. So the order of this group is not zero in a field in which the number of
+elements of the residue field is not zero. -/
 private theorem natCast_card_map_toPermHom_ne_zero [Field V]
     (hq : (Nat.card (ResidueField R) : V) ≠ 0) {X : Type*} [Finite X] [MulAction (GL (Fin n) R) X]
     [MulAction.IsPretransitive (GL (Fin n) R) X] {x₀ : X} {N : ℕ}
@@ -282,8 +236,8 @@ private theorem natCast_card_map_toPermHom_ne_zero [Field V]
     obtain ⟨h, rfl⟩ := MulAction.exists_smul_eq (GL (Fin n) R) x₀ x
     have key := hN _ ((MonoidHom.normal_ker _).conj_mem _ hker h⁻¹)
     rw [inv_inv, mul_smul, mul_smul, inv_smul_eq_iff] at key
-    rw [Subgroup.coe_pow, ← map_pow]
-    exact key
+    rw [Subgroup.coe_pow, ← map_pow, MulAction.toPermHom_apply, MulAction.toPerm_apply,
+      OneMemClass.coe_one, Equiv.Perm.one_apply, key]
   obtain ⟨e, he⟩ := hpg.exists_card_eq
   rw [he, Nat.cast_pow]
   exact pow_ne_zero _ hpV
@@ -387,7 +341,7 @@ theorem finsum_mem_apply_out_eq_card_nsmul [Field V] (hq : (Nat.card (ResidueFie
       ϖ ^ (lam a - lam b).toNat ∣ (l : Matrix (Fin n) (Fin n) R) a b) : l • y₀ = y₀ := by
     refine Subtype.ext ?_
     rw [MulAction.orbit.coe_smul, hsmul, eq_comm, QuotientGroup.eq, ← mul_assoc]
-    exact diagonal_inv_mul_map_mul_diagonal_mem hπ hl
+    exact diagGL_zpow_inv_mul_map_mul_mem_integralGL (IsFractionRing.injective R K) hπ hl
   have hlow (l : GL (Fin n) R) (hl : (l : Matrix (Fin n) (Fin n) R).IsLowerTriangular) :
       l • y₀ = y₀ := hfix l (pow_dvd_of_isLowerTriangular hlam hl)
   obtain ⟨N, hker⟩ := exists_forall_pow_dvd_of_mem_ker (R := R) hϖ lam

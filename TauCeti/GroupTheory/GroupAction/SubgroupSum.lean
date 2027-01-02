@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Perm.Finite
-import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Finsum
 
 /-!
 # Sums over subgroups acting on a finite set
@@ -18,9 +18,9 @@ finite group of permutations of `X`. This file studies the sum of `f (σ x)` ove
 `σ` of `X` which come from `H` (`Subgroup.actionSum`), an unnormalized average of `f` over the orbit
 `H x`.
 
-The main result is a criterion to evaluate `∑ x, f x`. If `f` is constant on the orbit `H x₀` and the
-sums of `f` over `H` do not depend on the point, then `∑ x, f x = |X| f x₀`, provided that the order
-of the group of permutations which come from `H` can be cancelled in `V`.
+The main result is a criterion to evaluate `∑ x, f x`. If `f` is constant on the orbit `H x₀` and
+the sums of `f` over `H` do not depend on the point, then `∑ x, f x = |X| f x₀`, provided that the
+order of the group of permutations which come from `H` can be cancelled in `V`.
 
 To see that the sums at `x` and at `s x` agree, for an element `s` of `G` outside `H`, one can
 proceed in two steps.
@@ -44,7 +44,8 @@ them.
 
 * `Subgroup.actionSum_smul`, `Subgroup.actionSum_comp_smul`: invariance under `H`, in the point and
   in the function.
-* `Subgroup.actionSum_smul_of_mem_normalizer`: the sum at `s x`, for `s` in the normalizer of `H`.
+* `Subgroup.actionSum_smul_eq_actionSum_comp_smul`: the sum at `s x`, for `s` in the normalizer
+  of `H`.
 * `Subgroup.actionSum_eq_relIndex_nsmul_of_actionSum_smul`,
   `Subgroup.actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul`: for `H ≤ P`, two criteria for the
   sum over `P` to be a multiple of the sum over `H`.
@@ -89,7 +90,19 @@ theorem actionSum_comp_smul (H : Subgroup G) (f : X → V) {h : G} (hh : h ∈ H
   simp only [actionSum_apply]
   exact Fintype.sum_equiv (Equiv.mulLeft ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ (by simp)
 
+/-- The sums over `H` of the zero function are zero. -/
+@[simp]
+theorem actionSum_zero (H : Subgroup G) (x : X) : H.actionSum (0 : X → V) x = 0 := by
+  have := Fintype.ofFinite (H.map (toPermHom G X))
+  simp [actionSum_apply]
+
 /-- The sums over `H` are additive in the function. -/
+theorem actionSum_add (H : Subgroup G) (f g : X → V) (x : X) :
+    H.actionSum (f + g) x = H.actionSum f x + H.actionSum g x := by
+  have := Fintype.ofFinite (H.map (toPermHom G X))
+  simp [actionSum_apply, sum_add_distrib]
+
+/-- The sums over `H` of a finite sum of functions are the sums of those of the functions. -/
 theorem actionSum_sum (H : Subgroup G) {ι : Type*} (s : Finset ι) (f : ι → X → V) (x : X) :
     H.actionSum (fun y ↦ ∑ i ∈ s, f i y) x = ∑ i ∈ s, H.actionSum (f i) x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
@@ -104,7 +117,7 @@ theorem actionSum_eq_card_nsmul_of_forall_smul_eq (H : Subgroup G) {f : X → V}
   rw [actionSum_apply, Nat.card_eq_fintype_card, ← Finset.card_univ]
   refine sum_eq_card_nsmul fun σ _ ↦ ?_
   obtain ⟨_, g, hg, rfl⟩ := σ
-  exact h g hg
+  simpa only [toPermHom_apply, toPerm_apply] using h g hg
 
 /-- The sum over `X` of the sums over `H` is a multiple of the sum of `f`. -/
 theorem sum_actionSum [Fintype X] (H : Subgroup G) (f : X → V) :
@@ -116,32 +129,18 @@ theorem sum_actionSum [Fintype X] (H : Subgroup G) (f : X → V) :
 
 /-- If `s` normalizes `H`, then the sum of `f` over `H` at `s x` is the sum at `x` of the translate
 of `f` by `s`. -/
-theorem actionSum_smul_of_mem_normalizer {H : Subgroup G} {s : G} (hs : s ∈ normalizer (H : Set G))
-    (f : X → V) (x : X) : H.actionSum f (s • x) = H.actionSum (fun y ↦ f (s • y)) x := by
+theorem actionSum_smul_eq_actionSum_comp_smul {H : Subgroup G} {s : G}
+    (hs : s ∈ normalizer (H : Set G)) (f : X → V) (x : X) :
+    H.actionSum f (s • x) = H.actionSum (fun y ↦ f (s • y)) x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
   simp only [actionSum_apply]
   have hs' := mem_normalizer_iff.1 (H.le_normalizer_map (toPermHom G X) (mem_map_of_mem _ hs))
   exact (Fintype.sum_equiv ((MulAut.conj (toPermHom G X s)).toEquiv.subtypeEquiv hs') _ _
     (by simp)).symm
 
-omit [Finite X] in
-/-- A sum over the permutations which come from `P`, by the left cosets of those which come from a
-subgroup `H` of `P`. -/
-private theorem sum_eq_sum_sum_out_mul {H P : Subgroup G} (hHP : H ≤ P)
-    [Fintype (H.map (toPermHom G X))] [Fintype (P.map (toPermHom G X))]
-    [Fintype (P.map (toPermHom G X) ⧸ (H.map (toPermHom G X)).subgroupOf (P.map (toPermHom G X)))]
-    (F : Equiv.Perm X → V) :
-    ∑ σ : P.map (toPermHom G X), F σ =
-      ∑ q : P.map (toPermHom G X) ⧸ (H.map (toPermHom G X)).subgroupOf (P.map (toPermHom G X)),
-        ∑ τ : H.map (toPermHom G X), F (q.out * τ) := by
-  rw [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv (groupEquivQuotientProdSubgroup.trans
-    ((Equiv.refl _).prodCongr (subgroupOfEquivOfLe (map_mono hHP)).toEquiv)) _ _
-    fun σ ↦ by simp [groupEquivQuotientProdSubgroup_apply]
-
 /-- If `H ≤ P` and the sum of `f` over `H` at `x` does not change when `f` is translated by `P`,
-then the sum of `f` over `P` at `x` is a multiple of the one over `H`. The factor is the index in the
-groups of permutations. -/
+then the sum of `f` over `P` at `x` is a multiple of the one over `H`. The factor is the index in
+the groups of permutations. -/
 theorem actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul {H P : Subgroup G} (hHP : H ≤ P)
     {f : X → V} {x : X} (hf : ∀ p ∈ P, H.actionSum (fun y ↦ f (p • y)) x = H.actionSum f x) :
     P.actionSum f x =
@@ -150,15 +149,15 @@ theorem actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul {H P : Subgroup G} (h
   have := Fintype.ofFinite (P.map (toPermHom G X))
   have := Fintype.ofFinite
     (P.map (toPermHom G X) ⧸ (H.map (toPermHom G X)).subgroupOf (P.map (toPermHom G X)))
-  rw [actionSum_apply, sum_eq_sum_sum_out_mul hHP fun σ ↦ f (σ x), relIndex, index,
-    Nat.card_eq_fintype_card, ← Finset.card_univ]
+  rw [actionSum_apply, relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    sum_eq_sum_quotient_sum_out_mul (map_mono hHP) fun σ : Equiv.Perm X ↦ f (σ x)]
   refine sum_eq_card_nsmul fun q _ ↦ ?_
   obtain ⟨p, hp, hq⟩ := q.out.property
   rw [← hf p hp, actionSum_apply, ← hq]
   simp
 
-/-- If `H ≤ P` and the sums of `f` over `H` are constant on the orbit `P x`, then the sum of `f` over
-`P` at `x` is a multiple of the one over `H`. The factor is the index in the groups of
+/-- If `H ≤ P` and the sums of `f` over `H` are constant on the orbit `P x`, then the sum of `f`
+over `P` at `x` is a multiple of the one over `H`. The factor is the index in the groups of
 permutations. -/
 theorem actionSum_eq_relIndex_nsmul_of_actionSum_smul {H P : Subgroup G} (hHP : H ≤ P) {f : X → V}
     {x : X} (hf : ∀ p ∈ P, H.actionSum f (p • x) = H.actionSum f x) :
@@ -171,8 +170,8 @@ theorem actionSum_eq_relIndex_nsmul_of_actionSum_smul {H P : Subgroup G} (hHP : 
   -- pass to the inverses, which exchanges left and right cosets
   rw [actionSum_apply, ← Equiv.sum_comp (Equiv.inv _)]
   simp only [Equiv.inv_apply, InvMemClass.coe_inv]
-  rw [sum_eq_sum_sum_out_mul hHP fun σ ↦ f (σ⁻¹ x), relIndex, index, Nat.card_eq_fintype_card,
-    ← Finset.card_univ]
+  rw [relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    sum_eq_sum_quotient_sum_out_mul (map_mono hHP) fun σ : Equiv.Perm X ↦ f (σ⁻¹ x)]
   refine sum_eq_card_nsmul fun q _ ↦ ?_
   obtain ⟨p, hp, hq⟩ := q.out.property
   rw [← hf p⁻¹ (inv_mem hp), actionSum_apply, ← Equiv.sum_comp (Equiv.inv _), ← hq]
@@ -209,7 +208,8 @@ theorem actionSum_smul_eq_of_forall_exists_eq_mul {J H : Subgroup G} (hJH : J �
     (hf : H.actionSum (fun y ↦ f (s • y)) x = H.actionSum f x) :
     H.actionSum f (s • x) = H.actionSum f x := by
   rw [← hf, actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul hJH fun h hh ↦ ?_,
-    actionSum_eq_relIndex_nsmul_of_actionSum_smul hJH fun h hh ↦ ?_, actionSum_smul_of_mem_normalizer hs]
+    actionSum_eq_relIndex_nsmul_of_actionSum_smul hJH fun h hh ↦ ?_,
+    actionSum_smul_eq_actionSum_comp_smul hs]
   · obtain ⟨j, hj, u, rfl, hu, -⟩ := hH h hh
     rw [mul_smul, hu, J.actionSum_smul _ hj]
   · -- `h = u⁻¹ j⁻¹`, where `h⁻¹ = j u`

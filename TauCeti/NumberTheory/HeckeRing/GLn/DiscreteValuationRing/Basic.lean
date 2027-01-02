@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Diagon
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 
 /-!
 # Integral points of `GL_ι` over a discrete valuation ring and diagonal matrices
@@ -29,7 +30,9 @@ kind lie in the maximal ideal (`HeckeRing.GLn.diagGL_inv_mul_map_mul_mem_integra
 minuscule double cosets (`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule`) and
 the stabiliser of a line
 (`TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Basic`) use this
-integrality step.
+integrality step. More generally, `diag(π ^ λ)⁻¹ γ diag(π ^ λ)` is integral for an integer vector
+`λ` if `ϖ ^ (λ_a - λ_b)` divides `γ_{ab}` whenever `λ_b ≤ λ_a`
+(`HeckeRing.GLn.diagGL_zpow_inv_mul_map_mul_mem_integralGL`).
 
 If `K` is the fraction field of `R` and `ι` is linearly ordered, then every element of `GL_ι(K)` is
 the product of an upper unitriangular matrix, a diagonal matrix of powers of `π` and an element of
@@ -39,6 +42,8 @@ right multiplication by integral ones (`HeckeRing.GLn.bijective_mk_diagGL_zpow_m
 
 ## Main results
 
+* `HeckeRing.GLn.diagGL_zpow_inv_mul_map_mul_mem_integralGL`: `diag(π ^ λ)⁻¹ γ diag(π ^ λ)` is
+  integral when `ϖ ^ (λ_a - λ_b)` divides `γ_{ab}` for all `a`, `b` with `λ_b ≤ λ_a`.
 * `HeckeRing.GLn.diagGL_inv_mul_map_mul_mem_integralGL`: for `d` equal to `π` on a set of indices
   and to `1` off it, `diag(d)⁻¹ γ diag(d)` is integral when the entries `γ_{ab}` with `a` in the
   set and `b` outside it lie in the maximal ideal.
@@ -60,6 +65,37 @@ namespace HeckeRing.GLn
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ}
 
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- **Integral conjugates by a diagonal matrix of powers.** Conjugation by `π ^ λ` keeps an element
+`γ` of `GL_ι(R)` integral if `ϖ ^ (λ_a - λ_b)` divides the entry `γ_{ab}` whenever `λ_b ≤ λ_a`. -/
+theorem diagGL_zpow_inv_mul_map_mul_mem_integralGL {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hinj : Function.Injective (algebraMap R K)) (hπ : algebraMap R K ϖ = π) {lam : ι → ℤ}
+    {γ : GL ι R}
+    (h : ∀ a b, lam b ≤ lam a → ϖ ^ (lam a - lam b).toNat ∣ (γ : Matrix ι ι R) a b) :
+    (GeneralLinearGroup.diagonal fun a ↦ π ^ lam a)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
+      GeneralLinearGroup.diagonal (fun a ↦ π ^ lam a) ∈ integralGL R K ι := by
+  -- every entry `π ^ (λ_b - λ_a) γ_{ab}` of the conjugate lies in `R`
+  have hent (a b : ι) : ∃ r : R, algebraMap R K r =
+      (((GeneralLinearGroup.diagonal fun a ↦ π ^ lam a)⁻¹ *
+        GeneralLinearGroup.map (algebraMap R K) γ *
+          GeneralLinearGroup.diagonal (fun a ↦ π ^ lam a) : GL ι K) : Matrix ι ι K) a b := by
+    rw [diagGL_inv_mul_mul_apply, GeneralLinearGroup.map_apply]
+    rcases le_total (lam b) (lam a) with hab | hab
+    · obtain ⟨c, hc⟩ := h a b hab
+      obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hab)
+      refine ⟨c, ?_⟩
+      rw [hc, hd, Int.toNat_natCast, map_mul, map_pow, hπ,
+        show lam a = lam b + d by omega, _root_.zpow_add, zpow_natCast]
+      simp
+      field_simp
+    · obtain ⟨d, hd⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hab)
+      refine ⟨ϖ ^ d * (γ : Matrix ι ι R) a b, ?_⟩
+      rw [map_mul, map_pow, hπ, show lam b = lam a + d by omega, _root_.zpow_add, zpow_natCast]
+      simp
+      field_simp
+  choose A hA using hent
+  exact inv_mul_map_mul_mem_integralGL_of_map_eq hinj (A := Matrix.of A) (by ext a b; exact hA a b)
+
 /-- **Integral conjugates by a diagonal matrix.** Let `d` be `π` at the indices satisfying `p` and
 `1` at the others. Conjugation `γ ↦ diag(d)⁻¹ γ diag(d)` divides the entries `γ_{ab}` with `p a`
 and `¬ p b` by `π`, multiplies those with `¬ p a` and `p b` by `π` and fixes the others, so for
@@ -70,26 +106,13 @@ theorem diagGL_inv_mul_map_mul_mem_integralGL {ι : Type*} [Fintype ι] [Decidab
     (GeneralLinearGroup.diagonal fun a ↦ if p a then π else 1)⁻¹ *
         GeneralLinearGroup.map (algebraMap R K) γ *
           GeneralLinearGroup.diagonal (fun a ↦ if p a then π else 1) ∈ integralGL R K ι := by
-  set d : ι → Kˣ := fun a ↦ if p a then π else 1
-  -- every entry `(d a)⁻¹ γ_{ab} (d b)` of the conjugate lies in `R`
-  have hent (a b : ι) : ∃ r : R, algebraMap R K r =
-      (((GeneralLinearGroup.diagonal d)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
-        GeneralLinearGroup.diagonal d : GL ι K) : Matrix ι ι K) a b := by
-    rw [diagGL_inv_mul_mul_apply, GeneralLinearGroup.val_map_apply, map_apply]
-    by_cases ha : p a <;> by_cases hb : p b <;>
-      simp only [d, ha, hb, ite_true, ite_false, Units.val_inv_eq_inv_val, Units.val_one, inv_one,
-        one_mul, mul_one]
-    · exact ⟨(γ : Matrix ι ι R) a b, by field_simp [π.ne_zero]⟩
-    · obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp (hϖ.maximalIdeal_eq ▸ h a b ha hb)
-      refine ⟨x, ?_⟩
-      rw [← hx, map_mul, hπ]
-      field_simp [π.ne_zero]
-    · exact ⟨(γ : Matrix ι ι R) a b * ϖ, by rw [map_mul, hπ]⟩
-    · exact ⟨(γ : Matrix ι ι R) a b, rfl⟩
-  choose A hA using hent
-  exact inv_mul_map_mul_mem_integralGL_of_map_eq
-    (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ)
-    (A := Matrix.of A) (by ext a b; exact hA a b)
+  have key := diagGL_zpow_inv_mul_map_mul_mem_integralGL (lam := fun a ↦ if p a then 1 else 0)
+    (γ := γ) (IsDiscreteValuationRing.injective_algebraMap_of_irreducible hϖ hπ) hπ fun a b _ ↦ by
+      by_cases ha : p a <;> by_cases hb : p b <;> simp only [ha, hb, ite_true, ite_false]
+      case neg => simpa [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton] using h a b ha hb
+      all_goals simp
+  have hlam (a : ι) : π ^ (if p a then 1 else 0 : ℤ) = if p a then π else 1 := by split <;> simp
+  simpa only [hlam] using key
 
 /-- Every invertible diagonal matrix over the fraction field is the product of a diagonal matrix of
 powers of the uniformizer and an element of `GL_ι(R)`. -/
@@ -97,13 +120,11 @@ theorem exists_diagonal_eq_diagonal_zpow_mul [IsFractionRing R K] {ι : Type*} [
     [DecidableEq ι] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (t : ι → Kˣ) :
     ∃ l : ι → ℤ, ∃ κ ∈ integralGL R K ι,
       GeneralLinearGroup.diagonal t = GeneralLinearGroup.diagonal (fun i ↦ π ^ l i) * κ := by
-  choose l w hwl using fun i ↦ IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible
-    (K := K) hϖ (t i).ne_zero
+  choose l w hwl using fun i ↦
+    IsDiscreteValuationRing.exists_eq_zpow_mul_unitsMap_algebraMap hϖ hπ.symm (t i)
   refine ⟨l, _, ⟨GeneralLinearGroup.diagonal w, rfl⟩, ?_⟩
   rw [map_diagGL, ← map_mul]
-  congr 1
-  ext i
-  simp [hwl, hπ, mul_comm, Units.smul_def, Algebra.smul_def]
+  exact congrArg _ (funext hwl)
 
 omit [IsDiscreteValuationRing R] in
 variable (R) in

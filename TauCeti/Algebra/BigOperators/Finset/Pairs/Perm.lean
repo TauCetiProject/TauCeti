@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Tactic.Abel
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Reindexing sums and products over increasing pairs
@@ -27,8 +26,6 @@ changes by an even integer.
   strictly decreasing equivalence exchanges the entries of the pairs.
 * `TauCeti.sum_filter_lt_sub_comp_perm_sub`: the difference for `a p.1 - a p.2` is
   `2 • ∑ (a (σ p.1) - a p.1)`.
-* `TauCeti.sum_filter_lt_add_smul_single_sub_single`: the change of the sum of `a p.1` when a
-  multiple of `e_j - e_i` is added to `a`, for `i ⋖ j`.
 -/
 
 public section
@@ -73,30 +70,5 @@ theorem sum_filter_lt_sub_comp_perm_sub {M : Type*} [AddCommGroup M] (a : ι →
   rw [← eq_sub_iff_add_eq] at h
   rw [h]
   abel
-
-/-- For a covering pair `i ⋖ j`, adding `k (e_j - e_i)` to `a` lowers the sum of `a p.1` over the
-pairs `p.1 < p.2` by `k`, since there is one more index above `i` than above `j`. -/
-theorem sum_filter_lt_add_smul_single_sub_single {A : Type*} [Ring A] {i j : ι} (hij : i ⋖ j)
-    (a : ι → A) (k : A) :
-    ∑ p : ι × ι with p.1 < p.2, (a + k • (Pi.single j 1 - Pi.single i 1) : ι → A) p.1 =
-      (∑ p : ι × ι with p.1 < p.2, a p.1) - k := by
-  classical
-  have h (l : ι) : ∑ p : ι × ι with p.1 < p.2, (Pi.single l 1 : ι → A) p.1 =
-      (#{x | l < x} : A) := by
-    rw [sum_finset_product' _ univ (fun a ↦ {x | a < x}) (by simp)
-      (f := fun a _ ↦ (Pi.single l 1 : ι → A) a)]
-    simp [Pi.single_apply]
-  have hcard : #{x | i < x} = #{x | j < x} + 1 := by
-    rw [← card_insert_of_notMem (a := j) (by simp)]
-    congr 1
-    ext x
-    have h₁ := hij.1
-    have h₂ := hij.2 (c := x)
-    simp only [mem_filter_univ, mem_insert]
-    grind
-  simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sum_add_distrib, ← mul_sum,
-    sum_sub_distrib, h, hcard]
-  push_cast
-  noncomm_ring
 
 end TauCeti

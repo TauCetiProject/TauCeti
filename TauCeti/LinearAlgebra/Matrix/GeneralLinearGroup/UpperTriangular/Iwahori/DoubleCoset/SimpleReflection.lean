@@ -37,6 +37,8 @@ contained in `I ∪ I m_s I` if `u` is the image of a generator of `J`.
 * `TauCeti.exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup_of_covBy`: a
   matrix that is upper triangular modulo `J` is `y x`, where `y` and `s y s` are upper triangular
   modulo `J` and `x` is a transvection for the simple root of `s`.
+  `TauCeti.exists_eq_mul_transvectionUnit_of_mem_upperUnitriangularCongruenceSubgroup_of_covBy` is
+  the same for the matrices that are upper unitriangular modulo `J`.
 * `TauCeti.permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap_mem_doubleCoset`: for
   `c` a unit modulo `J`, the conjugate by `s` of the transvection with entry `c` lies in `I s I`.
 * `TauCeti.permutationGL_swap_mul_mul_iwahoriWeylLift_mem_doubleCoset_of_ite_le`: the rule for
@@ -93,6 +95,26 @@ theorem exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup_
   · rw [← map_mem_upperTriangularGroup_iff, map_mul, map_mul, map_permutationGL, hgy]
     exact UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero hab hy hy0
   · rw [← transvectionUnit_inv, inv_mul_cancel_right]
+
+/-- For adjacent indices `a ⋖ b` with transposition `s`, every invertible matrix which is upper
+unitriangular modulo an ideal `J` is the product of a matrix `y` such that `y` and `s y s` are upper
+unitriangular modulo `J` and of a transvection `1 + c E_ab`. -/
+theorem exists_eq_mul_transvectionUnit_of_mem_upperUnitriangularCongruenceSubgroup_of_covBy
+    {a b : ι} (hab : a ⋖ b) {g : GL ι O} (hg : g ∈ upperUnitriangularCongruenceSubgroup ι J) :
+    ∃ y ∈ upperUnitriangularCongruenceSubgroup ι J, permutationGL (swap a b) * y *
+      permutationGL (swap a b) ∈ upperUnitriangularCongruenceSubgroup ι J ∧
+        ∃ c, g = y * transvectionUnit hab.ne c := by
+  obtain ⟨y, -, hys, c, rfl⟩ :=
+    exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup_of_covBy hab
+      (upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup hg)
+  have hy : y ∈ upperUnitriangularCongruenceSubgroup ι J := (Subgroup.mul_mem_cancel_right _
+    ((transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff _ c).2 (.inl hab.1))).1 hg
+  refine ⟨y, hy, mem_upperUnitriangularCongruenceSubgroup_iff.2
+    ⟨fun _ _ h ↦ mem_upperTriangularCongruenceSubgroup_iff.1 hys h, fun i ↦ ?_⟩, c, rfl⟩
+  have h := coe_permutationGL_inv_mul_mul_permutationGL_apply (swap a b) y i i
+  rw [permutationGL_swap_inv] at h
+  rw [h]
+  exact (mem_upperUnitriangularCongruenceSubgroup_iff.1 hy).2 _
 
 /-- For `a < b` with transposition `s` and `c` a unit modulo an ideal `J`, the conjugate
 `1 + c E_ba` of the transvection `1 + c E_ab` by `s` lies in the double coset `I s I`, for the

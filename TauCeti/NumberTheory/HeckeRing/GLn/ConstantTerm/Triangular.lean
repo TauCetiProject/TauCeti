@@ -57,8 +57,6 @@ field with `q` elements, the constant terms of the indicator function of
   monotone exponents, over any commutative semiring with cancellative addition.
 * `HeckeRing.GLn.constantTerm_indicatorDoubleCoset_comp_sort`: the constant term of the indicator
   function of `GL_n(R) ϖ ^ b GL_n(R)` at the increasing rearrangement of `b` is `1`.
-* `HeckeRing.GLn.constantTerm_indicatorDoubleCoset_add_const`: the constant terms of these indicator
-  functions do not change when the same integer is added to all the entries of both exponents.
 
 ## References
 
@@ -168,19 +166,6 @@ theorem eq_of_constantTerm_eq [IsCancelAdd A] (hϖ : Irreducible ϖ) (hπ : alge
 
 section Indicator
 
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-/-- The constant terms of the indicator function of a double coset are compatible with homomorphisms
-of the coefficients. -/
-theorem map_constantTerm_indicatorDoubleCoset {B m : Type*} [CommSemiring B] [Fintype m]
-    [LinearOrder m] (f : A →+* B) (π : Kˣ) (g : GL m K)
-    [(ConjAct.toConjAct g • integralGL R K m).IsFiniteRelIndex (integralGL R K m)] (a : m → ℤ) :
-    f (constantTerm π (indicatorDoubleCoset (integralGL R K m) A g) a) =
-      constantTerm π (indicatorDoubleCoset (integralGL R K m) B g) a := by
-  classical
-  rw [constantTerm_apply, constantTerm_apply, ← AddMonoidHom.coe_ofClass, AddMonoidHom.map_finsum _
-    ((indicatorDoubleCoset (integralGL R K m) A g).finite_support_apply_mul_out _ _)]
-  simp [Set.indicator_apply, apply_ite f]
-
 variable {b : Fin n → ℤ} [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) •
   integralGL R K (Fin n)).IsFiniteRelIndex (integralGL R K (Fin n))]
 
@@ -206,27 +191,6 @@ theorem constantTerm_indicatorDoubleCoset_comp_sort (hϖ : Irreducible ϖ)
   rw [inv_inv] at h
   exact DoubleCoset.mem_doubleCoset.2 ⟨_, permutationGL_mem_integralGL _, _,
     inv_mem (permutationGL_mem_integralGL (Tuple.sort b)⁻¹), h.symm⟩
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] in
-/-- The constant term of the indicator function of `GL_m(R) ϖ ^ b GL_m(R)` at `a` does not change
-when the same integer is added to all the entries of `a` and `b`. -/
-theorem constantTerm_indicatorDoubleCoset_add_const {m : Type*} [Fintype m] [LinearOrder m]
-    (a b : m → ℤ) (c : ℤ)
-    [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) •
-      integralGL R K m).IsFiniteRelIndex (integralGL R K m)]
-    [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c)) •
-      integralGL R K m).IsFiniteRelIndex (integralGL R K m)] :
-    constantTerm π (indicatorDoubleCoset (integralGL R K m) A
-        (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c))) (fun i ↦ a i + c) =
-      constantTerm π (indicatorDoubleCoset (integralGL R K m) A
-        (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)) a := by
-  classical
-  rw [constantTerm_apply, constantTerm_apply]
-  refine finsum_congr fun u ↦ ?_
-  simp only [coe_indicatorDoubleCoset, Set.indicator_apply]
-  refine if_congr ?_ rfl rfl
-  rw [diagGL_zpow_add_const, diagGL_zpow_add_const, mul_assoc,
-    DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_center (scalar_mem_center _)]
 
 /-- For monotone `b`, the constant term of the indicator function of `GL_n(R) ϖ ^ b GL_n(R)` at `b`
 itself is `1`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood
+import TauCeti.Algebra.BigOperators.Finset.Pairs.Covering
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Perm
 import TauCeti.GroupTheory.Perm.Basic
 
@@ -40,8 +41,8 @@ cardinality `q`.
 
 ## Main results
 
-* `TauCeti.hallLittlewoodAlternant_comp_perm`: a permutation of the `x_i` multiplies the sum by its
-  sign.
+* `TauCeti.hallLittlewoodAlternant_comp_perm_left`: a permutation of the `x_i` multiplies the sum
+  by its sign.
 * `TauCeti.hallLittlewoodAlternant_add_const`: adding a constant `c` to the exponents multiplies the
   sum by `(∏ i, x_i) ^ c`, at nonzero `x_i`.
 * `TauCeti.mul_hallLittlewoodAlternant_add_eq`: the relation for a covering pair `i ⋖ j`, at nonzero
@@ -81,7 +82,7 @@ theorem hallLittlewoodAlternant_def (t : R) (x : Fin n → L) (a : Fin n → ℤ
 /-- The alternating sum is alternating: permuting the points `x_i` multiplies it by the sign of the
 permutation. -/
 @[simp]
-theorem hallLittlewoodAlternant_comp_perm (t : R) (x : Fin n → L) (a : Fin n → ℤ)
+theorem hallLittlewoodAlternant_comp_perm_left (t : R) (x : Fin n → L) (a : Fin n → ℤ)
     (σ : Perm (Fin n)) :
     hallLittlewoodAlternant t (x ∘ σ) a = Perm.sign σ • hallLittlewoodAlternant t x a := by
   simp only [hallLittlewoodAlternant_def, smul_sum]

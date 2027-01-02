@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Opposite
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.DiscreteValuationRing.Sphere
 
 /-!
@@ -364,8 +365,9 @@ private theorem exists_eq_mul_transvectionUnit_mul_diagonal_mul [IsFractionRing 
   rw [hun]
   rcases eq_or_ne z 0 with hz | hz
   · exact ⟨μ, κ, hκ, 0, .inl (by simp [hz])⟩
-  obtain ⟨k, v, hk⟩ := _root_.IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ hz
-  rw [Units.smul_def, Algebra.smul_def, mul_comm, hπ, ← Units.val_zpow_eq_zpow_val] at hk
+  obtain ⟨k, v, hk⟩ := _root_.IsDiscreteValuationRing.exists_eq_zpow_mul_unitsMap_algebraMap hϖ
+    hπ.symm (Units.mk0 z hz)
+  replace hk : z = ((π ^ k : Kˣ) : K) * algebraMap R K v := congrArg Units.val hk
   by_cases h₀ : 0 ≤ k
   · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le h₀
     refine ⟨μ, κ, hκ, ϖ ^ k * v, .inl ?_⟩
@@ -486,9 +488,10 @@ private theorem apply_swap_mul_transvectionUnit_mul_transvectionUnit_symm (hϖ :
 
 end Opposite
 
-/-- **The rank one step.** Let the residue field be finite, and let `Ψ` be left invariant under the upper unitriangular matrices, right
-invariant under `GL_m(R)`, and suppose that its values at the matrices `ϖ ^ μ` satisfy the rank one
-relation `hrel` for the covering pair `i ⋖ j`. For every `y`, the sums of `Ψ (s u(e) y)` and of
+/-- **The rank one step.** Let the residue field be finite, and let `Ψ` be left
+invariant under the upper unitriangular matrices, right invariant under `GL_m(R)`, and suppose that
+its values at the matrices `ϖ ^ μ` satisfy the rank one relation `hrel` for the covering pair
+`i ⋖ j`. For every `y`, the sums of `Ψ (s u(e) y)` and of
 `Ψ (v(ϖ e) y)` over the classes `e` modulo `ϖ ^ M` agree if `M` is large. Here `s` is the
 permutation matrix of the transposition of `i` and `j`, and `u` and `v` are the transvections at
 `(i, j)` and `(j, i)`. -/
