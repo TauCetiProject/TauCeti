@@ -24,10 +24,10 @@ This is the condition on `τ` in Gelfand's trick. Unlike the opposition by the l
 
 Let `φ` be an endomorphism of `O` that extends to `K`, and `σ` a symmetry of the Dynkin diagram with
 graph automorphism `γ_σ`. For the simply connected group, `τ` commutes with the maps
-`F = γ_σ ∘ 𝒢(φ)`. Suppose that `φ` fixes a uniformizer and that, for some `n` with `σ ^ n = 1`, every
-element of `O` has the form `x - φⁿ x` and every unit has the form `x / φⁿ x` for a unit `x`. Then
-the Cartan decomposition of `TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Unramified` gives
-the same condition for the fixed points of `F` in `𝒢(K)` and in `𝒢(O)`.
+`F = γ_σ ∘ 𝒢(φ)`. Suppose that `φ` fixes a uniformizer and that, for some `n` with `σ ^ n = 1`,
+every element of `O` has the form `x - φⁿ x` and every unit has the form `x / φⁿ x` for a unit `x`.
+Then the Cartan decomposition of `TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Unramified`
+gives the same condition for the fixed points of `F` in `𝒢(K)` and in `𝒢(O)`.
 
 ## Main results
 
@@ -54,14 +54,19 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 local notation "φ" => GeneralLinear.IntegralPointsPresentation.map (pointsPresentation D O)
   (pointsPresentation D K) (algebraMap O K)
 
-/-- The Chevalley involution sends the inverse of `a T(s) b` into the double coset of `a T(s) b`,
-because it inverts `T(s)`. -/
-private theorem chevalleyInvolution_inv_mul_torusPoints_mul {A : Type*} [CommRing A]
-    (a b : D.points A) (s : Fin t.rank → Aˣ) :
-    D.chevalleyInvolution A (a * D.torusPoints A s * b)⁻¹ =
-      D.chevalleyInvolution A b⁻¹ * a⁻¹ * (a * D.torusPoints A s * b) *
-        (b⁻¹ * D.chevalleyInvolution A a⁻¹) := by
-  simp only [mul_inv_rev, map_mul, map_inv, chevalleyInvolution_torusPoints, inv_inv]
+/-- Let `g = f(a) T(s) f(b)`, for the map `f : D.points A → D.points B` of a change of value rings.
+The Chevalley involution sends `g⁻¹` into the double coset of `g` for the image of `f`, because it
+inverts `T(s)` and commutes with `f`. -/
+private theorem chevalleyInvolution_inv_map_mul_torusPoints_mul_map {A B : Type*} [CommRing A]
+    [CommRing B] (f : A →+* B) (a b : D.points A) (s : Fin t.rank → Bˣ) :
+    let F := (D.pointsPresentation A).map (D.pointsPresentation B) f
+    D.chevalleyInvolution B (F a * D.torusPoints B s * F b)⁻¹ =
+      F (D.chevalleyInvolution A b⁻¹ * a⁻¹) * (F a * D.torusPoints B s * F b) *
+        F (b⁻¹ * D.chevalleyInvolution A a⁻¹) := by
+  intro F
+  have h (k : D.points A) : D.chevalleyInvolution B (F k) = F (D.chevalleyInvolution A k) :=
+    D.chevalleyInvolution_map f k
+  simp only [mul_inv_rev, map_mul, map_inv, h, chevalleyInvolution_torusPoints, inv_inv]
   group
 
 /-- **Gelfand's double coset condition for a split Chevalley group.** Let `O` be a discrete
@@ -73,10 +78,9 @@ theorem exists_chevalleyInvolution_inv_eq_mul_mul (g : D.points K) :
   have hp0 : algebraMap O K p ≠ 0 := by simpa using hp.ne_zero
   obtain ⟨l, -, k, k', rfl⟩ :=
     D.exists_eq_map_mul_torusPoints_zpow_mul_map hp (Units.val_mk0 hp0) g
-  refine ⟨φ (D.chevalleyInvolution O k'⁻¹ * k⁻¹), ⟨_, rfl⟩,
-    φ (k'⁻¹ * D.chevalleyInvolution O k⁻¹), ⟨_, rfl⟩, ?_⟩
-  rw [chevalleyInvolution_inv_mul_torusPoints_mul, map_mul φ, map_mul φ,
-    ← D.chevalleyInvolution_map, ← D.chevalleyInvolution_map, map_inv φ, map_inv φ]
+  exact ⟨φ (D.chevalleyInvolution O k'⁻¹ * k⁻¹), ⟨_, rfl⟩,
+    φ (k'⁻¹ * D.chevalleyInvolution O k⁻¹), ⟨_, rfl⟩,
+    D.chevalleyInvolution_inv_map_mul_torusPoints_mul_map _ k k' _⟩
 
 end TauCeti.DynkinType.ChevalleyDatum
 
@@ -121,10 +125,8 @@ theorem exists_chevalleyInvolution_inv_eq_mul_mul_of_chevalleyGraphAut_map_eq
     rw [mem_fixedSubgroup] at hx ⊢
     rw [← t.chevalleyInvolution_chevalleyGraphAut_comp_map ht hσ, hx]
   rw [← mem_fixedSubgroup] at hk hk'
-  refine ⟨_, ⟨D.chevalleyInvolution O k'⁻¹ * k⁻¹, mul_mem (hτ (inv_mem hk')) (inv_mem hk), rfl⟩,
-    _, ⟨k'⁻¹ * D.chevalleyInvolution O k⁻¹, mul_mem (inv_mem hk') (hτ (inv_mem hk)), rfl⟩, ?_⟩
-  rw [ChevalleyDatum.chevalleyInvolution_inv_mul_torusPoints_mul, map_mul ι, map_mul ι,
-    ← ChevalleyDatum.chevalleyInvolution_map, ← ChevalleyDatum.chevalleyInvolution_map, map_inv ι,
-    map_inv ι]
+  exact ⟨_, ⟨D.chevalleyInvolution O k'⁻¹ * k⁻¹, mul_mem (hτ (inv_mem hk')) (inv_mem hk), rfl⟩,
+    _, ⟨k'⁻¹ * D.chevalleyInvolution O k⁻¹, mul_mem (inv_mem hk') (hτ (inv_mem hk)), rfl⟩,
+    D.chevalleyInvolution_inv_map_mul_torusPoints_mul_map _ k k' _⟩
 
 end TauCeti.DynkinType

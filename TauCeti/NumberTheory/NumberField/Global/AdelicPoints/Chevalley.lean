@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Graph.Comorphism
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.FrobeniusFixedPoints
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Topology
+import TauCeti.NumberTheory.LocalField.Unramified.Chevalley
 import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Unramified
 import TauCeti.Topology.Algebra.Group.FixedSubgroup
 
@@ -141,12 +142,6 @@ theorem baseChangePointsMulEquiv_mem_range_pointsMap_chevalley_iff {A B : Type*}
   rintro hg _ ⟨a, -, rfl⟩
   exact (h a).symm ▸ (hC _).mpr (hg a)
 
-/-- The image of a subring in the ring is the subring. -/
-private theorem mem_iff_mem_range_algebraMap {B C : Type*} [CommRing B] [SetLike C B]
-    [SubringClass C B] {O : C} (b : B) : b ∈ O ↔ b ∈ (algebraMap O B).range :=
-  ⟨fun h ↦ ⟨⟨b, h⟩, Algebra.algebraMap_ofSubsemiring_apply _ _⟩,
-    fun ⟨a, ha⟩ ↦ by rw [← ha, Algebra.algebraMap_ofSubsemiring_apply]; exact a.property⟩
-
 /-- The integral points of the Chevalley model at a place `v ∉ S` are the matrix points over
 `𝒪_v`. -/
 theorem baseChangePointsMulEquiv_mem_localPoints_chevalley_iff {v : HeightOneSpectrum R}
@@ -157,8 +152,8 @@ theorem baseChangePointsMulEquiv_mem_localPoints_chevalley_iff {v : HeightOneSpe
           (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))).range := by
   rw [localPoints_def]
   exact baseChangePointsMulEquiv_mem_range_pointsMap_chevalley_iff
-    (FaithfulSMul.algebraMap_injective _ _) fun b ↦
-      (v.mem_adicCompletionIntegersSubalgebra K hv).trans (mem_iff_mem_range_algebraMap b)
+    (FaithfulSMul.algebraMap_injective _ _) fun b ↦ by
+      simp [Algebra.algebraMap_ofSubsemiring_apply]
 
 /-- The points of the Chevalley model with values in `𝒪[Breve K_v]`, at a place `v ∉ S`, are the
 matrix points over `𝒪[Breve K_v]`. -/
@@ -171,8 +166,8 @@ theorem baseChangePointsMulEquiv_mem_brevePoints_chevalley_iff [Ring.HasFiniteQu
           (algebraMap 𝒪[Breve (v.adicCompletion K)] (Breve (v.adicCompletion K)))).range := by
   rw [brevePoints_def]
   exact baseChangePointsMulEquiv_mem_range_pointsMap_chevalley_iff
-    (IsFractionRing.injective 𝒪[Breve (v.adicCompletion K)] (Breve (v.adicCompletion K))) fun b ↦
-      (v.mem_breveIntegersSubalgebra (K := K) hv).trans (mem_iff_mem_range_algebraMap b)
+    (IsFractionRing.injective 𝒪[Breve (v.adicCompletion K)] (Breve (v.adicCompletion K))) fun b ↦ by
+      simp [Algebra.algebraMap_ofSubsemiring_apply]
 
 end Model
 
