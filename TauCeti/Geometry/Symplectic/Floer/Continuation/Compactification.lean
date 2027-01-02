@@ -96,10 +96,9 @@ In the same namespace:
   countably many levels.
 * `IsTiltedFloerHomotopy.isOpenEmbedding_continuationCylinderRecord`: the space of continuation
   cylinders is an open subspace, the complement of the boundary, under all of these conditions.
-* `IsFloerHomotopy.finite_setOf_mem_periodicSolutions_of_isFloerEnd`: an end has finitely many
-  one-periodic orbits in `Q` if these are nondegenerate.
-  In the results of `IsTiltedFloerHomotopy` with the suffix `_of_isNondegenerateFixedPt`,
-  nondegeneracy of the orbits in `Q` at both ends therefore replaces the finiteness hypothesis:
+* In the results of `IsTiltedFloerHomotopy` with the suffix `_of_isNondegenerateFixedPt`,
+  nondegeneracy of the orbits in `Q` at both ends replaces the finiteness hypothesis, by
+  `IsFloerHomotopy.finite_setOf_mem_periodicSolutions_of_isFloerEnd`:
   * `isCompact_brokenContinuationSpace_of_isNondegenerateFixedPt`,
     `isClosedEmbedding_brokenContinuationSpaceSourceComp_of_isNondegenerateFixedPt`,
     `isClosedEmbedding_brokenContinuationSpaceTargetComp_of_isNondegenerateFixedPt`: compactness
@@ -246,19 +245,6 @@ theorem IsNondegenerate.IsFloerHomotopy.tiltedAction_endCylinder (h : hω.IsFloe
     tiltedAction α r G m (h.endCylinder hE u).val =
       exactLoopAction α.val H' (fun t ↦ u.val (0, t)) - m * EReal.tanh σ := by
   rw [tiltedAction_def, h.shiftedAction_endCylinder hE, h.coe_endCylinder]
-
-/-- **An end has finitely many one-periodic orbits in a compact set** `Q` if these are
-nondegenerate. -/
-theorem IsNondegenerate.IsFloerHomotopy.finite_setOf_mem_periodicSolutions_of_isFloerEnd
-    [T2Space M] (h : hω.IsFloerHomotopy r G J) {σ : EReal} {H' : ℝ → M → ℝ}
-    {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hE : IsFloerEnd r G J σ H' J') (hQ : IsCompact Q)
-    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1, (∀ t, x t ∈ Q) →
-      IsNondegenerateFixedPt I
-        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H' t)) 0 1) (x 0)) :
-    {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1 | ∀ t, x t ∈ Q}.Finite :=
-  hω.finite_setOf_mem_periodicSolutions_hamiltonianVectorField_of_isCompact
-    ((h.contMDiff_of_isFloerEnd hE).of_le (by simp)) hQ hnd
 
 namespace IsNondegenerate.IsTiltedFloerHomotopy
 

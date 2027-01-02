@@ -41,6 +41,8 @@ homotopy, and different homotopies with the same end share it.
 * `IsFloerHomotopy.finite_setOf_forall_shiftedCylinderFlow_eq`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`: so there are finitely many of them if both ends have
   finitely many one-periodic orbits in `Q`.
+* `IsFloerHomotopy.finite_setOf_mem_periodicSolutions_of_isFloerEnd`, in the same namespace: an end
+  has finitely many one-periodic orbits in a compact set `Q` if these are nondegenerate.
 
 ## References
 
@@ -87,6 +89,17 @@ theorem contMDiff_of_isFloerEnd (h : hω.IsFloerHomotopy r G J) (hE : IsFloerEnd
     ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H') := by
   obtain rfl := funext hE.hamiltonian_eq
   exact h.contMDiff_shiftPoint_zero_prodMk σ
+
+/-- **An end has finitely many one-periodic orbits in a compact set** `Q` if these are
+nondegenerate. -/
+theorem finite_setOf_mem_periodicSolutions_of_isFloerEnd [I.Boundaryless] [T2Space M]
+    (h : hω.IsFloerHomotopy r G J) (hE : IsFloerEnd r G J σ H' J') (hQ : IsCompact Q)
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1, (∀ t, x t ∈ Q) →
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H' t)) 0 1) (x 0)) :
+    {x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H' t)) 1 | ∀ t, x t ∈ Q}.Finite :=
+  hω.finite_setOf_mem_periodicSolutions_hamiltonianVectorField_of_isCompact
+    ((h.contMDiff_of_isFloerEnd hE).of_le (by simp)) hQ hnd
 
 variable [I.Boundaryless] (h : hω.IsFloerHomotopy r G J) (hE : IsFloerEnd r G J σ H' J')
 
