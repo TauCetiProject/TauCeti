@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Polynomial.Map.Multiplicity
 
 /-!
 # Simple roots and separability
@@ -56,6 +57,9 @@ nontrivial commutative `K`-algebra, have the same multiplicity: for `p` irreduci
   has multiplicity `deg p / deg_s p`.
 * `TauCeti.rootMultiplicity_map_minpoly_eq_finInsepDegree`: every root of the minimal polynomial of
   `a` over `K` has multiplicity `[K(a) : K]_i`.
+* `TauCeti.multiplicity_minpoly_mul_finInsepDegree`: for a field extension `F' / F`, the minimal
+  polynomial over `F'` of a root `b` of the minimal polynomial of `a` over `F` divides the latter
+  with multiplicity `[F(a) : F]_i / [F'(b) : F']_i`.
 -/
 
 public section
@@ -245,5 +249,33 @@ theorem rootMultiplicity_map_minpoly_eq_finInsepDegree {K E L : Type*} [Field K]
     refine (Module.finrank_of_infinite_dimensional fun _ ↦ ha ?_).symm
     have := Algebra.IsAlgebraic.trans K (separableClosure K K⟮a⟯) K⟮a⟯
     exact (IntermediateField.AdjoinSimple.isIntegral_gen K a).1 (Algebra.IsIntegral.isIntegral _)
+
+/-- **The multiplicity of a factor of a minimal polynomial after a base change.** Let `F' / F` be a
+field extension, and `b` a root of the minimal polynomial `π` of `a` over `F` in an extension of
+`F'`. The minimal polynomial of `b` over `F'` divides `π` exactly `m` times, where
+`m · [F'⟮b⟯ : F']_i = [F⟮a⟯ : F]_i`. If `a` is not integral over `F`, both sides are zero. -/
+theorem multiplicity_minpoly_mul_finInsepDegree {F F' E K : Type*} [Field F] [Field F']
+    [Field E] [Field K] [Algebra F F'] [Algebra F E] [Algebra F' K] {a : E} {b : K}
+    (hb : aeval b ((minpoly F a).map (algebraMap F F')) = 0) :
+    multiplicity (minpoly F' b) ((minpoly F a).map (algebraMap F F')) *
+      Field.finInsepDegree F' F'⟮b⟯ = Field.finInsepDegree F F⟮a⟯ := by
+  classical
+  let := ((algebraMap F' K).comp (algebraMap F F')).toAlgebra
+  have : IsScalarTower F F' K := .of_algebraMap_eq' rfl
+  rw [← rootMultiplicity_map_minpoly_eq_finInsepDegree (minpoly.aeval F' b),
+    ← rootMultiplicity_map_minpoly_eq_finInsepDegree (K := F) (a := a) (x := b)
+      (by rwa [aeval_map_algebraMap] at hb)]
+  by_cases ha : IsIntegral F a
+  swap
+  · simp [minpoly.eq_zero ha]
+  have hbi : IsIntegral F' b := ⟨_, (minpoly.monic ha).map _, by simpa [aeval_def] using hb⟩
+  have hdvd : X - C b ∣ (minpoly F' b).map (algebraMap F' K) := by
+    rw [dvd_iff_isRoot, IsRoot.def, eval_map_algebraMap, minpoly.aeval]
+  rw [rootMultiplicity_eq_multiplicity, rootMultiplicity_eq_multiplicity,
+    ite_eq_right (map_ne_zero (minpoly.ne_zero hbi)),
+    ite_eq_right (map_ne_zero (minpoly.ne_zero ha)),
+    IsScalarTower.algebraMap_eq F F' K, ← Polynomial.map_map,
+    multiplicity_map_of_dvd_map _ (minpoly.irreducible hbi) (prime_X_sub_C b) hdvd
+      ((minpoly F a).map (algebraMap F F'))]
 
 end TauCeti
