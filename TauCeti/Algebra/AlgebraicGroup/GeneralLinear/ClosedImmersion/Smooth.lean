@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
+public import TauCeti.Analysis.Matrix.Normed
 import Mathlib.Geometry.Manifold.Algebra.Monoid
+import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 
 /-!
 # Testing smoothness on matrix entries
@@ -15,7 +17,8 @@ import Mathlib.Geometry.Manifold.Algebra.Monoid
 For a family of points of an affine monoid with a closed immersion into a general linear group,
 it suffices to test regular functions on the entries of the matrix and of its inverse. The
 coefficient map allows one to evaluate in a chosen embedding of the field of definition.
-The inverse is taken in the matrix group, so the target bialgebra needs no antipode.
+For a complete normed target algebra, testing the matrix alone suffices. The inverse
+is taken in the matrix group, so the target bialgebra needs no antipode.
 -/
 
 public section
@@ -59,5 +62,46 @@ theorem contMDiff_eval_iff (σ : R →+* S) (p : M → WithConv (H →ₐ[k] R))
   | mul a b _ _ ha hb =>
     simp only [map_mul]
     exact contDiff_mul.contMDiff.comp (ha.prodMk_space hb)
+
+open scoped Matrix.Norms.Operator
+
+attribute [local instance] Matrix.linftyOpTopologicalSpace
+
+/-- Let `φ` be a coefficient map into a complete normed algebra. The evaluation of every
+regular function on the family `p`, followed by `φ`, is `C^n` if and only if the matrix
+of the family with `φ` applied entrywise is `C^n`. -/
+theorem contMDiff_eval_iff_contMDiff_matrix [CompleteSpace S]
+    (φ : R →+* S) (p : M → WithConv (H →ₐ[k] R)) :
+    (∀ a : H, ContMDiff I 𝓘(𝕜, S) n fun x ↦ φ ((p x).ofConv a)) ↔
+      ContMDiff I 𝓘(𝕜, Matrix (Fin e.dim) (Fin e.dim) S) n
+        fun x ↦ φ.mapMatrix (e.onPoints R (p x)).val := by
+  rw [e.contMDiff_eval_iff]
+  let pack : (Fin e.dim → Fin e.dim → S) ≃L[𝕜] Matrix (Fin e.dim) (Fin e.dim) S :=
+    Matrix.ofContinuousLinearEquiv 𝕜
+  constructor
+  · intro h
+    have entries : ContMDiff I 𝓘(𝕜, Fin e.dim → Fin e.dim → S) n
+        (fun x i j ↦ φ ((e.onPoints R (p x)).val i j)) :=
+      contMDiff_pi_module_iff.mpr fun i ↦ contMDiff_pi_module_iff.mpr fun j ↦ (h i j).1
+    refine (pack.contDiff.contMDiff.comp entries).congr fun x ↦ ?_
+    ext i j
+    simp [pack]
+  intro h
+  let u := Units.map (φ.mapMatrix (m := Fin e.dim)).toMonoidHom
+  have hu : ContMDiff I 𝓘(𝕜, Matrix (Fin e.dim) (Fin e.dim) S) n
+      (fun x ↦ u (e.onPoints R (p x))) := by
+    apply ContMDiff.of_comp_isOpenEmbedding Units.isOpenEmbedding_val
+    simpa [u, Function.comp_def] using h
+  have entry (q : M → (Matrix (Fin e.dim) (Fin e.dim) R)ˣ)
+      (hq : ContMDiff I 𝓘(𝕜, Matrix (Fin e.dim) (Fin e.dim) S) n fun x ↦ u (q x))
+      (i j : Fin e.dim) : ContMDiff I 𝓘(𝕜, S) n fun x ↦ φ ((q x).val i j) := by
+    have hm := pack.symm.contDiff.contMDiff.comp (Units.contMDiff_val.comp hq)
+    simpa [pack, u, Function.comp_def] using
+      (contMDiff_pi_module_iff.mp (contMDiff_pi_module_iff.mp hm i) j)
+  intro i j
+  refine ⟨entry (fun x ↦ e.onPoints R (p x)) hu i j,
+    entry (fun x ↦ (e.onPoints R (p x))⁻¹) ?_ i j⟩
+  simp_rw [map_inv]
+  exact hu.inv
 
 end TauCeti.GeneralLinear.ClosedImmersion

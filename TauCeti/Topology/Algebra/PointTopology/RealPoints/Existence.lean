@@ -59,13 +59,9 @@ theorem _root_.IsCompact.exists_realPointsModel_le {K : Subgroup (points H)}
             K := L
             maximal := hL
             smooth := ?_ }, hKL⟩
-  refine (e.contMDiff_eval_iff (RingHom.id ℝ) (fun x : points H ↦ x)).mpr ?_
-  intro i j
-  have hentry := (Matrix.entryLinearMap ℝ ℝ i j).toContinuousLinearMap.contDiff.contMDiff.comp
-    hc.contMDiff
-  refine ⟨hentry, ?_⟩
-  simp_rw [← map_inv]
-  exact hentry.comp (contMDiff_inv _ ∞)
+  refine (e.contMDiff_eval_iff_contMDiff_matrix (RingHom.id ℝ)
+    (fun x : points H ↦ x)).mpr ?_
+  simpa only [RingHom.mapMatrix_id, RingHom.id_apply] using hc.contMDiff
 
 instance : Nonempty (Model.{0} H) := by
   obtain ⟨m, _⟩ := IsCompact.exists_realPointsModel_le (H := H) (K := ⊥) (by simp)

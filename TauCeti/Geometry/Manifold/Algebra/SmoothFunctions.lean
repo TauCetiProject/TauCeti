@@ -24,6 +24,8 @@ on a neighbourhood of a given set.
 
 ## Main definitions
 
+* `ContMDiffMap.ringHomOfFamily`: a pointwise differentiable family of ring homomorphisms,
+  bundled as a ring homomorphism into differentiable functions.
 * `Module.Basis.smoothCoord`: the `i`-th coordinate function of a basis, as a smooth function.
 * `ContMDiffMap.nhdsOneSubgroup`, `ContMDiffMap.nhdsZeroAddSubgroup`: the `C^n` maps into a Lie
   group equal to `1` (or, additively, vanishing) on a neighbourhood of a set, as a subgroup.
@@ -167,6 +169,26 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 E'' H''}
   {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P] {n : ℕ∞ω}
   (A : Type*) [NormedRing A] [NormedAlgebra 𝕜 A] [ContMDiffRing 𝓘(𝕜, A) n A]
+
+section RingHom
+
+variable {R S : Type*} [Semiring R] [Semiring S] [TopologicalSpace S] [ChartedSpace H' S]
+  [ContMDiffRing J n S] (f : M → R →+* S) (hf : ∀ a, ContMDiff I J n fun x ↦ f x a)
+
+/-- A family of ring homomorphisms whose values vary differentiably in the parameter gives a
+ring homomorphism into the semiring of differentiable functions. -/
+def ringHomOfFamily : R →+* C^n⟮I, M; J, S⟯ where
+  toFun a := ⟨fun x ↦ f x a, hf a⟩
+  map_zero' := ContMDiffMap.ext fun x ↦ map_zero (f x)
+  map_one' := ContMDiffMap.ext fun x ↦ map_one (f x)
+  map_add' a b := ContMDiffMap.ext fun x ↦ map_add (f x) a b
+  map_mul' a b := ContMDiffMap.ext fun x ↦ map_mul (f x) a b
+
+@[simp]
+theorem ringHomOfFamily_apply (a : R) (x : M) : ringHomOfFamily f hf a x = f x a :=
+  (rfl)
+
+end RingHom
 
 variable (𝕜) in
 /-- Precomposition with a `C^n` map `φ : N → M`, as an algebra homomorphism from the `C^n`

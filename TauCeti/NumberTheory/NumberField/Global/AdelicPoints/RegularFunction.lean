@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.Normed
+public import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Archimedean
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Embedding
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion.Smooth
+import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+
+/-!
+# Regular functions at an infinite place
+
+Let a family of local points have a differentiable matrix of coordinates
+in a closed immersion into a general linear group. Every regular function
+then has the same differentiability in each embedding inducing the place.
+For each such embedding, `smoothEval` sends regular functions to complex-valued
+`C^n` functions on the parameter space by a ring homomorphism. This lets us
+differentiate regular functions along the family. The parameter space need
+not be a group.
+-/
+
+public section
+
+noncomputable section
+
+open NumberField NumberField.InfinitePlace.Completion
+open scoped ContDiff Manifold Matrix.Norms.Operator
+
+namespace TauCeti.GeneralLinear.ClosedImmersion
+
+attribute [local instance] Matrix.linftyOpTopologicalSpace
+
+variable {K H : Type*} [Field K] [Semiring H] [Bialgebra K H]
+  (e : ClosedImmersion K H) {w : InfinitePlace K} (σ : w.EmbeddingAt)
+  {E B M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace B]
+  {I : ModelWithCorners ℝ E B} [TopologicalSpace M] [ChartedSpace B M] {n : ℕ∞ω}
+  (p : M → WithConv (H →ₐ[K] w.Completion))
+  (hp : ContMDiff I 𝓘(ℝ, Matrix (Fin e.dim) (Fin e.dim) ℂ) n fun x ↦
+    (e.complexMatrix w (p x)).val)
+
+include hp in
+/-- Regular functions on a family of local points have the differentiability of
+the complex matrix of that family, in either embedding inducing the place. -/
+theorem contMDiff_eval_of_complexMatrix (a : H) :
+    ContMDiff I 𝓘(ℝ, ℂ) n fun x ↦ extensionEmbeddingOf w σ.val ((p x).ofConv a) := by
+  have h : ContMDiff I 𝓘(ℝ, ℂ) n fun x ↦ extensionEmbedding w ((p x).ofConv a) := by
+    refine (e.contMDiff_eval_iff_contMDiff_matrix (extensionEmbedding w) p).mpr ?_ a
+    refine hp.congr fun x ↦ ?_
+    ext i j
+    simp
+  simp_rw [σ.extensionEmbeddingOf_apply]
+  exact σ.continuousAlgEquiv.toContinuousLinearEquiv.toContinuousLinearMap.contDiff.contMDiff.comp h
+
+/-- Pull regular functions back to the parameter space in the chosen embedding. -/
+def smoothEval : H →+* C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  ContMDiffMap.ringHomOfFamily
+    (fun x ↦ (extensionEmbeddingOf w σ.val).comp (p x).ofConv.toRingHom)
+    (e.contMDiff_eval_of_complexMatrix σ p hp)
+
+@[simp]
+theorem smoothEval_apply (a : H) (x : M) :
+    e.smoothEval σ p hp a x = extensionEmbeddingOf w σ.val ((p x).ofConv a) :=
+  ContMDiffMap.ringHomOfFamily_apply
+    (fun x ↦ (extensionEmbeddingOf w σ.val).comp (p x).ofConv.toRingHom)
+    (e.contMDiff_eval_of_complexMatrix σ p hp) a x
+
+@[simp↓]
+theorem smoothEval_algebraMap (a : K) (x : M) :
+    e.smoothEval σ p hp (algebraMap K H a) x = σ.val a := by
+  rw [smoothEval_apply, AlgHom.commutes, extensionEmbeddingOf_algebraMap σ.property]
+
+end TauCeti.GeneralLinear.ClosedImmersion
