@@ -89,7 +89,7 @@ private theorem bigCell_mk (a d : Fˣ) (v : V) (x : F) :
   have : GL2WeylElement F * upperRightHom x * GL2Borel.mk a d 0 =
       GL2Borel.mk d a 0 * (GL2WeylElement F * upperRightHom ((a⁻¹ * d : Fˣ) * x)) :=
     GeneralLinearGroup.ext fun i j ↦ by
-      fin_cases i <;> fin_cases j <;> 
+      fin_cases i <;> fin_cases j <;>
         simp [Matrix.mul_apply, Fin.sum_univ_two, mul_comm x, ← mul_assoc]
   rw [bigCell_apply, bigCell_apply, ← hl d a 0, ← mul_apply_eq_comp, ← map_mul, this, map_mul,
     mul_apply_eq_comp]

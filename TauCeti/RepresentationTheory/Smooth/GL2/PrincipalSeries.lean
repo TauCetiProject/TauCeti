@@ -165,14 +165,6 @@ private theorem exists_toFun_eq
     rw [coe_coind_apply]
     simp [hk]
 
-private theorem mul_eq_mul_inv_iff {G : Type*} [CommGroup G] {a b m : G} :
-    a * m = b * m⁻¹ ↔ a / b = (m ^ 2)⁻¹ := by
-  rw [eq_mul_inv_iff_mul_eq, eq_inv_iff_mul_eq_one, div_mul_eq_mul_div, div_eq_one, sq, mul_assoc]
-
-private theorem div_eq_sq_of_mul_eq {G : Type*} [CommGroup G] {a b m : G}
-    (h : a * m = b * m⁻¹ * (m ^ 2) ^ 2) : a / b = m ^ 2 :=
-  div_eq_iff_eq_mul'.2 (mul_right_cancel (b := m) (h.trans (by group)))
-
 /-- The criterion for the irreducibility of a space of functions on `GL₂(F)` with the covariance of
 `I(χ₁, χ₂)`, for a square root `μ` of `|·|`. -/
 private theorem isIrreducible_of_model {V : Type*} [AddCommGroup V] [Module ℂ V] [Nontrivial V]
@@ -184,10 +176,16 @@ private theorem isIrreducible_of_model {V : Type*} [AddCommGroup V] [Module ℂ 
     (h₂ : χ₁ / χ₂ ≠ (normalizedAbsCpowCharacter F 1 : Fˣ →* ℂˣ)⁻¹) : ρ.IsIrreducible := by
   refine ρ.isIrreducible_of_borelEigenfunctional (l := LinearMap.proj 1 ∘ₗ Φ) (η₁ := χ₁ * μ)
     (η₂ := χ₂ * μ⁻¹) (fun a d b v ↦ ?_) (fun v hv ↦ hΦ (funext fun g ↦ ?_))
-    (fun he ↦ h₂ (hμ ▸ (mul_eq_mul_inv_iff (G := Fˣ →* ℂˣ)).1 he))
-    fun he ↦ h₁ (hμ ▸ div_eq_sq_of_mul_eq (G := Fˣ →* ℂˣ) (hμ ▸ he))
+    (fun he ↦ h₂ ?_) fun he ↦ h₁ ?_
   · simpa [hρ] using hΦm v a d b 1
   · simpa [hρ] using hv g
+  -- Solve `he`, an equality of characters, for `χ₁ / χ₂`.
+  all_goals
+    ext1 x
+    have h := DFunLike.congr_fun he x
+    simp only [← hμ, mul_apply, div_apply, inv_apply, pow_apply] at h ⊢
+    rw [div_eq_iff_eq_mul', eq_mul_inv_of_mul_eq h]
+    group
 
 /-- The space of `I(χ₁, χ₂)` has dimension at least two, since its Jacquet module has. -/
 private theorem two_le_finrank (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F]) [Module.Finite ℂ
@@ -228,9 +226,11 @@ private theorem not_isIrreducible_of_div_eq_inv (hr : (r : ℂ) ^ 2 = Nat.card �
     ¬ ((normalizedParabolicIndGL.{0, 0, 0, 0} ℂ id r).obj hχ.smoothRep).obj.ρ.IsIrreducible := by
   intro hirr
   let μ : Fˣ →* ℂˣ := unramifiedCharacter F r⁻¹
-  have hμ : χ₁ * μ = χ₂ * μ⁻¹ :=
-    (mul_eq_mul_inv_iff (G := Fˣ →* ℂˣ)).2
-      (unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr ▸ h')
+  have hμ : χ₁ * μ = χ₂ * μ⁻¹ := by
+    rw [← div_mul_cancel χ₁ χ₂, h',
+      ← unramifiedCharacter_inv_sq_eq_normalizedAbsCpowCharacter_one hr, mul_comm _ χ₂, mul_assoc]
+    ext1 x
+    simp [μ, sq]
   -- The character `ψ = (χ₁ |·|^{1/2}) ∘ det` spans a stable line.
   let ψ : GL (Fin 2) F →* ℂˣ := (χ₁ * μ).comp GeneralLinearGroup.det
   have hψ : IsSmoothCharacter ψ :=
