@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
 /-!
@@ -18,7 +19,7 @@ integrability of their limits. The ambient normed space need not be complete or 
 
 This is the case of fair signs in the criterion for coefficient laws,
 `memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure`, with Kahane's
-inequality comparing the moments of orders `p` and `p + 1`. The corresponding result for
+inequality comparing the moments of orders `1` and `max 2 p`. The corresponding result for
 Gaussian series is `memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw` in
 `GaussianExpSquare/Bound.lean`.
 
@@ -45,14 +46,17 @@ to it in each of these spaces, including for exponents below one. -/
 theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher
     (hi : iIndepFun ε μ) (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ)
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ ε i ω • x i) atTop S)
-    {p : ℝ≥0∞} (hp : p ≠ 0) (hp' : p ≠ ∞) :
+    {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp S p μ ∧ Tendsto
       (fun n ↦ eLpNorm (partialSum (fun i ω ↦ ε i ω • x i) n - S) p μ) atTop (𝓝 0) := by
-  have hr := ENNReal.toReal_pos hp hp'
-  have hb := TauCeti.momentBound_rademacherMeasure (E := E) hr (add_pos hr one_pos)
-  rw [ENNReal.ofReal_toReal hp'] at hb
-  exact hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure hε
-    (HasLaw.id.memLp_rademacherMeasure p) hb
-    ((ENNReal.lt_ofReal_iff_toReal_lt hp').2 (lt_add_one _)) hc
+  have := hi.isProbabilityMeasure
+  obtain ⟨K, hK⟩ := TauCeti.exists_momentBound_of_forall_ofReal (E := E)
+    (fun hp hq ↦ ⟨_, TauCeti.momentBound_rademacherMeasure hp hq⟩) one_ne_zero
+    (max_lt ENNReal.ofNat_lt_top hp.lt_top : max 2 p < ∞).ne
+  obtain ⟨hS, ht⟩ :=
+    hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure hε
+      (HasLaw.id.memLp_rademacherMeasure 1) hK (lt_max_of_lt_left ENNReal.one_lt_two) hc
+  exact ⟨hS.mono_exponent (le_max_right 2 p),
+    tendsto_eLpNorm_zero_of_exponent_le (le_max_right 2 p) ht⟩
 
 end ProbabilityTheory.iIndepFun

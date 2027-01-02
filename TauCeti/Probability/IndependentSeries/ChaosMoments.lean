@@ -27,9 +27,9 @@ terminal index gives convergence of the remaining tails in every moment. A gener
 finite-subsum comparison criterion isolates this step for other coefficient laws.
 
 For a coefficient law whose moment of some larger order is controlled by the given one,
-convergence in probability already implies convergence in the given moment. This is the criterion
-`MeasureTheory.TendstoInMeasure.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul` for the partial
-sums; `memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw` in
+convergence in probability already implies convergence in the larger moment. This follows from the
+criterion `MeasureTheory.TendstoInMeasure.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul` for the
+partial sums; `memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw` in
 `GaussianExpSquare/Bound.lean` is the Gaussian case.
 
 ## References
@@ -109,27 +109,37 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound
     hZ hp hq K (hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x) h
 
 /-- Suppose a coefficient law with a finite moment of order `p` has a uniform
-multiplier from this moment to a larger one. If an independent series with these coefficients
-converges in probability, then its specified limit belongs to `Lᵖ` and the series converges to
-it in `Lᵖ`. The normed target need not be complete. -/
+multiplier from this moment to a larger one, of order `q`. If an independent series with these
+coefficients converges in probability, then its specified limit belongs to `Lᵠ` and the series
+converges to it in `Lᵠ`. The normed target need not be complete. -/
 theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound_of_tendstoInMeasure
     (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ)
     (hm : MemLp (id : 𝕜 → 𝕜) p ν) (hb : TauCeti.MomentBound ν E q p K)
     (hpq : p < q) {x : ℕ → E}
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) :
-    MemLp S p μ ∧ Tendsto (fun n ↦ eLpNorm
-      (partialSum (fun i ω ↦ a i ω • x i) n - S) p μ) atTop (𝓝 0) := by
+    MemLp S q μ ∧ Tendsto (fun n ↦ eLpNorm
+      (partialSum (fun i ω ↦ a i ω • x i) n - S) q μ) atTop (𝓝 0) := by
   have := hi.isProbabilityMeasure
-  have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) p μ := by
-    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-      (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
-  have hK (n : ℕ) : eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) q μ ≤
-      K * eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) p μ := by
-    rw [funext (partialSum_apply (fun i ω ↦ a i ω • x i) n)]
-    exact hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x (Finset.range n)
-  exact (hc.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul hpq
-    (.of_forall fun n ↦ memLp_partialSum fun i _ ↦ hZ i) (.of_forall hK)).imp_left
-      (·.mono_exponent hpq.le)
+  have hq : q ≠ 0 := (bot_le.trans_lt hpq).ne'
+  -- An intermediate exponent is nonzero, and the finite sums have a moment of order `q`.
+  obtain ⟨r, hpr, hrq⟩ := exists_between hpq
+  have hK (s : Finset ℕ) : eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) q μ ≤
+      K * eLpNorm (fun ω ↦ ∑ i ∈ s, a i ω • x i) r μ :=
+    (hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x s).trans
+      (mul_le_mul' le_rfl (eLpNorm_le_eLpNorm_of_exponent_le hpr.le))
+  have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) q μ := by
+    have h : MemLp (fun ω ↦ a i ω • x i) p μ := ((ha i).memLp hm).smul (memLp_top_const (x i))
+    refine (memLp_iff_eLpNorm_of_ne_zero hq).2 (lt_of_le_of_lt ?_
+      (ENNReal.mul_lt_top (ENNReal.coe_lt_top (r := K)) h.eLpNorm_lt_top))
+    simpa only [Finset.sum_singleton] using
+      hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x {i}
+  have hS (n : ℕ) : eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) q μ ≤
+      K * eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) r μ := by
+    simpa only [funext (partialSum_apply (fun i ω ↦ a i ω • x i) n)] using hK (Finset.range n)
+  exact TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
+    hZ (bot_le.trans_lt hpr).ne' hq K hK (hc.memLp_and_tendsto_eLpNorm_sub_of_eLpNorm_le_mul hrq
+      (.of_forall fun n ↦ (memLp_partialSum fun i _ ↦ hZ i).mono_exponent hrq.le)
+      (.of_forall hS)).2
 
 end MomentBound
 

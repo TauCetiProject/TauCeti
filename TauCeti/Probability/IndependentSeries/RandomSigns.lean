@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.IndependentSeries.ChaosMoments.Rademacher
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import TauCeti.Probability.IndependentSeries.PartialSum
 import Mathlib.Analysis.PSeries
-import Mathlib.Probability.Independence.Integration
-import TauCeti.MeasureTheory.Function.L2Space.OrthogonalSeries
-import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Probability.Distributions.Rademacher.SecondMoment
-import TauCeti.Probability.IndependentSeries.LevyEquivalence
+import TauCeti.Probability.IndependentSeries.Hilbert
+import TauCeti.Probability.RandomSums.CoefficientLaw
+import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
 /-!
 # Series with random signs in a Hilbert space
@@ -26,6 +25,10 @@ second moment of the limit equals the sum of the squared norms. Conversely, in a
 inner product space, square summability gives a limit in mean square even when the signs
 are only pairwise independent.
 
+These are the cases of fair signs in the criteria of
+`TauCeti.Probability.IndependentSeries.Hilbert` for coefficient laws with comparable moments,
+with Kahane's inequality as the comparison.
+
 ## References
 
 * N. Moshayedi, *Lectures on Probability Theory*, arXiv:2010.16280, Example 8.12.
@@ -37,12 +40,18 @@ are only pairwise independent.
 public section
 
 open MeasureTheory ProbabilityTheory Filter Finset Topology
-open TauCeti.Probability (partialSum partialSum_apply memLp_partialSum
-  aestronglyMeasurable_partialSum rademacherMeasure integral_norm_sum_smul_sq_eq_sum_norm_sq)
+open MeasureTheory.Measure (isUnitLaw_rademacherMeasure)
+open TauCeti.Probability (partialSum rademacherMeasure)
 open scoped ENNReal
 
 variable {Ω H : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ε : ℕ → Ω → ℝ} {x : ℕ → H}
+
+/-- Every finite moment of a finite sign sum in a Hilbert space is controlled by the second one. -/
+private theorem exists_momentBound_two {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    ∃ K, TauCeti.MomentBound rademacherMeasure H p 2 K :=
+  TauCeti.exists_momentBound_of_forall_ofReal
+    (fun hp hq ↦ ⟨_, TauCeti.momentBound_rademacherMeasure hp hq⟩) two_ne_zero hp
 
 /-- **Second moment of a sign series.** For independent signs, convergence in probability
 forces square summability of the coefficients, with sum equal to the second moment of
@@ -51,17 +60,10 @@ theorem ProbabilityTheory.iIndepFun.hasSum_norm_sq_of_tendstoInMeasure_rademache
     (hi : iIndepFun ε μ) (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) {S : Ω → H}
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ ε i ω • x i) atTop S) :
     HasSum (fun i ↦ ‖x i‖ ^ 2) (∫ ω, ‖S ω‖ ^ 2 ∂μ) := by
-  obtain ⟨hS, ht⟩ := hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher
-    hε hc two_ne_zero ENNReal.ofNat_ne_top
-  have hm (n : ℕ) : MemLp (partialSum (fun i ω ↦ ε i ω • x i) n) 2 μ :=
-    memLp_partialSum fun i _ ↦ by
-      simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-        (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp' ((hε i).memLp_rademacherMeasure 2)
-  refine (hasSum_iff_tendsto_nat_of_nonneg (fun _ ↦ sq_nonneg _) _).2
-    ((tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub hS hm ht).congr fun n ↦ ?_)
-  simp only [partialSum_apply]
-  exact integral_norm_sum_smul_sq_eq_sum_norm_sq
-    (fun _ _ _ _ hij ↦ hi.indepFun hij) (fun i _ ↦ hε i) x
+  obtain ⟨K, hK⟩ := exists_momentBound_two (H := H) ENNReal.ofNat_ne_top (p := 3)
+  simpa only [isUnitLaw_rademacherMeasure.integral_norm_sq, one_mul] using
+    hi.hasSum_norm_sq_of_tendstoInMeasure_smul hε (HasLaw.id.memLp_rademacherMeasure 2)
+      isUnitLaw_rademacherMeasure.integral_id (by norm_num) hK hc
 
 variable [CompleteSpace H]
 
@@ -72,18 +74,9 @@ theorem Pairwise.exists_tendsto_eLpNorm_finsetSum_rademacher_smul_sub
     (hr : ∀ i, HasLaw (r i) rademacherMeasure μ) {v : ι → H}
     (hv : Summable fun i ↦ ‖v i‖ ^ 2) :
     ∃ S : Ω → H, MemLp S 2 μ ∧ Tendsto
-      (fun s : Finset ι ↦ eLpNorm ((fun ω ↦ ∑ i ∈ s, r i ω • v i) - S) 2 μ) atTop (𝓝 0) := by
-  refine Pairwise.exists_tendsto_eLpNorm_finsetSum_sub_of_summable_integral_norm_sq (𝕜 := ℝ)
-    (fun i j hij ↦ ?_) (fun i ↦ ?_) (hv.congr fun i ↦ ?_)
-  · simp only [real_inner_smul_left, real_inner_smul_right, ← mul_assoc, integral_mul_const]
-    rw [(hi hij.symm).integral_fun_mul_eq_mul_integral (hr j).aemeasurable.aestronglyMeasurable
-      (hr i).aemeasurable.aestronglyMeasurable, (hr j).integral_rademacherMeasure, zero_mul,
-      zero_mul]
-  · simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-      (ContinuousLinearMap.toSpanSingleton ℝ (v i)).comp_memLp' ((hr i).memLp_rademacherMeasure 2)
-  · simpa only [sum_singleton] using
-      (integral_norm_sum_smul_sq_eq_sum_norm_sq (s := {i})
-        (fun _ _ _ _ hij ↦ hi hij) (fun j _ ↦ hr j) v).symm
+      (fun s : Finset ι ↦ eLpNorm ((fun ω ↦ ∑ i ∈ s, r i ω • v i) - S) 2 μ) atTop (𝓝 0) :=
+  hi.exists_tendsto_eLpNorm_finsetSum_smul_sub_of_summable_norm_sq hr
+    (HasLaw.id.memLp_rademacherMeasure 2) isUnitLaw_rademacherMeasure.integral_id hv
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -93,15 +86,10 @@ theorem exists_tendstoInMeasure_rademacher_smul_iff (hi : iIndepFun ε μ)
     (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) :
     (∃ S, TendstoInMeasure μ (partialSum fun i ω ↦ ε i ω • x i) atTop S) ↔
       Summable fun i ↦ ‖x i‖ ^ 2 := by
-  refine ⟨fun ⟨_, hc⟩ ↦ (hi.hasSum_norm_sq_of_tendstoInMeasure_rademacher_smul hε hc).summable,
-    fun hx ↦ ?_⟩
-  obtain ⟨S, -, ht⟩ := Pairwise.exists_tendsto_eLpNorm_finsetSum_rademacher_smul_sub
-    (fun _ _ hij ↦ hi.indepFun hij) hε hx
-  refine ⟨S, tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero ?_⟩
-  apply (ht.comp tendsto_finset_range).congr
-  intro n
-  rw [funext (partialSum_apply _ n)]
-  rfl
+  obtain ⟨K, hK⟩ := exists_momentBound_two (H := H) ENNReal.ofNat_ne_top (p := 3)
+  exact hi.exists_tendstoInMeasure_smul_iff_summable_norm_sq hε
+    isUnitLaw_rademacherMeasure.integral_id
+    (isUnitLaw_rademacherMeasure.integral_norm_sq.trans_ne one_ne_zero) (by norm_num) hK
 
 /-- For any positive finite exponent, including two, the existence of a limit in that
 moment is equivalent to square summability of the Hilbert coefficients. -/
@@ -110,9 +98,12 @@ theorem exists_tendsto_eLpNorm_rademacher_smul_sub_iff (hi : iIndepFun ε μ)
     (∃ S : Ω → H, Tendsto (fun n ↦ eLpNorm
       (partialSum (fun i ω ↦ ε i ω • x i) n - S) p μ) atTop (𝓝 0)) ↔
       Summable fun i ↦ ‖x i‖ ^ 2 := by
-  rw [← hi.exists_tendstoInMeasure_rademacher_smul_iff hε]
-  exact exists_congr fun S ↦ ⟨tendstoInMeasure_of_tendsto_eLpNorm hp, fun hc ↦
-    (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher hε hc hp hp').2⟩
+  obtain ⟨K, hK⟩ := exists_momentBound_two (H := H)
+    (max_lt ENNReal.ofNat_lt_top hp'.lt_top : max 3 p < ∞).ne
+  exact hi.exists_tendsto_eLpNorm_smul_sub_iff_summable_norm_sq hε
+    isUnitLaw_rademacherMeasure.integral_id
+    (isUnitLaw_rademacherMeasure.integral_norm_sq.trans_ne one_ne_zero)
+    (lt_max_of_lt_left (by norm_num)) hK hp (le_max_right 3 p)
 
 /-- **Almost sure convergence of a sign series in a Hilbert space.** Independent
 Rademacher signs give almost sure convergence exactly for square-summable coefficients. -/
@@ -120,22 +111,10 @@ theorem ae_exists_tendsto_rademacher_smul_iff (hi : iIndepFun ε μ)
     (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) :
     (∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ ∑ i ∈ range n, ε i ω • x i) atTop (𝓝 l)) ↔
       Summable fun i ↦ ‖x i‖ ^ 2 := by
-  have := hi.isProbabilityMeasure
-  borelize H
-  let X (i : ℕ) (ω : Ω) := ε i ω • x i
-  have hm (i : ℕ) : AEStronglyMeasurable (X i) μ :=
-    (hε i).aemeasurable.aestronglyMeasurable.smul_const (x i)
-  rw [← hi.exists_tendstoInMeasure_rademacher_smul_iff hε]
-  constructor
-  · intro h
-    have hs (n : ℕ) := aestronglyMeasurable_partialSum (n := n) fun i _ ↦ hm i
-    simp only [← partialSum_apply (fun i ω ↦ ε i ω • x i)] at h
-    obtain ⟨S, -, hS⟩ := exists_stronglyMeasurable_limit_of_tendsto_ae hs h
-    exact ⟨S, tendstoInMeasure_of_tendsto_ae hs hS⟩
-  · rintro ⟨S, hS⟩
-    have hind : iIndepFun X μ := hi.comp (fun i z ↦ z • x i) fun i ↦ by fun_prop
-    exact (hind.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable hm hS).mono
-      fun ω hω ↦ ⟨S ω, by simpa only [partialSum_apply, X] using hω⟩
+  obtain ⟨K, hK⟩ := exists_momentBound_two (H := H) ENNReal.ofNat_ne_top (p := 3)
+  exact hi.ae_exists_tendsto_smul_iff_summable_norm_sq hε
+    isUnitLaw_rademacherMeasure.integral_id
+    (isUnitLaw_rademacherMeasure.integral_norm_sq.trans_ne one_ne_zero) (by norm_num) hK
 
 end ProbabilityTheory.iIndepFun
 
