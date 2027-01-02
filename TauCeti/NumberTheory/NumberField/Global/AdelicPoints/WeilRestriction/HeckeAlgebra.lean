@@ -302,7 +302,7 @@ theorem hasSphericalCharacter_piSphericalCharacter (hS : S.Finite) (hT : T.Finit
     · rw [MonoidHom.comp_assoc, hj]
       exact hχ w
     · rw [mem_weightSpace_comp_subgroup_subtype_one_iff, MonoidHom.comp_assoc, hj]
-      exact hfix w
+      simpa using hfix w
   have := (hasSphericalCharacter_comp_iff (π.comp j)
     (localPointsContinuousMulEquiv F E H v).surjective
       (comap_pi_eq_localLevel.trans hv.symm)).2 hsph
@@ -391,7 +391,8 @@ theorem IsIrreducible.eventually_hasSphericalCharacter_weilRestriction
   choose χ hχ _ using fun w ↦ (hw w).1
   simp only [CommutingAction.comp_ρ] at hχ ⊢
   refine ⟨χ, piSphericalCharacter hv χ, hχ, ?_, fun Φ f hΦ ↦ ?_⟩
-  · exact hasSphericalCharacter_piSphericalCharacter hS hT hv A.ρ hχ hx fun w ↦ (hw w).2
+  · exact hasSphericalCharacter_piSphericalCharacter hS hT hv A.ρ hχ hx fun w ↦ by
+      simpa [τ, e] using (hw w).2
   · rw [finprod_eq_prod_of_fintype]
     exact piSphericalCharacter_apply_of_forall_apply_eq_prod hv χ f fun x ↦
       (hΦ x).trans (finprod_eq_prod_of_fintype _)

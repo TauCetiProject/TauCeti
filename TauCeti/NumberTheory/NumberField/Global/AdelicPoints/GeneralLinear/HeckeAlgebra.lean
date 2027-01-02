@@ -49,7 +49,7 @@ theorem isMulCommutative_heckeFunctionAlgebra_level_generalLinear {R F : Type*} 
     (K := (Matrix.GeneralLinearGroup.map (n := Fin n) (v.adicCompletionIntegers F).subtype).range)
     (GeneralLinear.pointsMulEquiv n).surjective (Subgroup.ext fun g ↦ ?_)).2 ?_
   · rw [level_of_notMem _ hv]
-    exact (mem_localPoints_generalLinear_iff hv).symm
+    simpa using (mem_localPoints_generalLinear_iff hv).symm
   · rw [← ValuationSubring.map_algebraMap_eq_map_subtype]
     exact ⟨⟨mul_comm⟩⟩
 
