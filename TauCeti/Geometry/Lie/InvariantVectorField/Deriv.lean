@@ -46,7 +46,10 @@ reorder iterated derivatives, such as that for inversion, are stated over `ℝ` 
 * `TauCeti.frameDeriv_mulInvariantVectorField_eq_sum_basis`,
   `TauCeti.frameDeriv_mulRightInvariantVectorField_eq_sum_basis`: `R_X f` and `L_X f` are linear in
   `X`, and expand in a basis of the Lie algebra.
-* `TauCeti.frameDeriv_mulInvariantVectorField_apply_eq_adjoint`: `R_X f (g) = L_{Ad(g) X} f (g)`.
+* `TauCeti.frameDeriv_mulInvariantVectorField_apply_eq_mulRightInvariantVectorField_adjoint`:
+  `R_X f (g) = L_{Ad(g) X} f (g)`, and
+  `frameDeriv_frameDeriv_mulInvariantVectorField_apply_eq_mulRightInvariantVectorField_adjoint`:
+  `R_X (R_Y f) (g) = L_{Ad(g) Y} (L_{Ad(g) X} f) (g)`.
 * `TauCeti.frameDeriv_mulInvariantVectorField_comp_inv`,
   `TauCeti.frameDeriv_mulRightInvariantVectorField_comp_inv`: `R_X (f (·⁻¹)) = -(L_X f) (·⁻¹)` and
   `L_X (f (·⁻¹)) = -(R_X f) (·⁻¹)` for differentiable `f`.
@@ -150,8 +153,8 @@ variable [LieGroup I 1 G]
 
 /-- **Right differentiation through the adjoint action**: at each point `g`, the right derivative
 along `X` is the left derivative along `Ad(g) X`, for every function `f`. -/
-theorem frameDeriv_mulInvariantVectorField_apply_eq_adjoint (X : GroupLieAlgebra I G) (f : G → F)
-    (g : G) :
+theorem frameDeriv_mulInvariantVectorField_apply_eq_mulRightInvariantVectorField_adjoint
+    (X : GroupLieAlgebra I G) (f : G → F) (g : G) :
     frameDeriv I mulInvariantVectorField X f g =
       frameDeriv I mulRightInvariantVectorField (adjointContinuousLinearMap (I := I) g X) f g := by
   rw [frameDeriv_apply, frameDeriv_apply,
@@ -180,6 +183,20 @@ theorem frameDeriv_mulRightInvariantVectorField_comp_inv {f : G → F}
         mulInvariantVectorField_neg, Pi.neg_apply]
   rw [frameDeriv_mulInvariantVectorField_smul, neg_one_smul] at h
   simpa only [comp_def, Pi.neg_apply] using h
+
+/-- **Second right derivatives through the adjoint action**: at each point `g`, the right derivative
+along `X` of the right derivative along `Y` is the left derivative along `Ad(g) Y` of the left
+derivative along `Ad(g) X`. The order is reversed because left and right derivatives commute. -/
+theorem frameDeriv_frameDeriv_mulInvariantVectorField_apply_eq_mulRightInvariantVectorField_adjoint
+    [LieGroup I (minSmoothness 𝕜 3) G] [CompleteSpace E] {f : G → F}
+    (hf : ContMDiff I 𝓘(𝕜, F) (minSmoothness 𝕜 2) f) (X Y : GroupLieAlgebra I G) (g : G) :
+    frameDeriv I mulInvariantVectorField X (frameDeriv I mulInvariantVectorField Y f) g =
+      frameDeriv I mulRightInvariantVectorField (adjointContinuousLinearMap (I := I) g Y)
+        (frameDeriv I mulRightInvariantVectorField
+          (adjointContinuousLinearMap (I := I) g X) f) g := by
+  rw [frameDeriv_mulInvariantVectorField_apply_eq_mulRightInvariantVectorField_adjoint,
+    frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm _ _ hf,
+    frameDeriv_mulInvariantVectorField_apply_eq_mulRightInvariantVectorField_adjoint]
 
 end Exchange
 

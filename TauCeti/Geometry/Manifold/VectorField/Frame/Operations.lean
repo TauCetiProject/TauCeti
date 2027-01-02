@@ -28,9 +28,10 @@ operations on the function `f`.
 * `TauCeti.frameDeriv_zero`, `TauCeti.frameDerivWord_zero`: derivatives of the zero function.
 * `TauCeti.frameDeriv_add`, `TauCeti.frameDerivWord_add`: derivatives of a sum.
 * `TauCeti.frameDeriv_sub`, `TauCeti.frameDerivWord_sub`: derivatives of a difference.
+* `TauCeti.frameDeriv_neg`: the derivative of the negative of a function.
 * `TauCeti.frameDeriv_clm_comp`, `TauCeti.frameDerivWord_clm_comp`: derivatives commute with
   postcomposition with a continuous linear map.
-* `TauCeti.frameDeriv_clm_comp₂`, `TauCeti.frameDeriv_mul`: the product rule, for a continuous
+* `TauCeti.frameDeriv_of_bilinear`, `TauCeti.frameDeriv_mul`: the product rule, for a continuous
   bilinear map and for the product of a normed algebra.
 * `TauCeti.frameDeriv_const_smul`, `TauCeti.frameDerivWord_const_smul`: derivatives commute with
   multiplication by a constant; `TauCeti.frameDeriv_const_smul_field` needs no differentiability
@@ -154,7 +155,7 @@ theorem frameDeriv_clm_comp (V : ι → Π x : M, TangentSpace I x) (j : ι) (L 
 
 /-- **The product rule** for the derivative along a vector field of a continuous bilinear map `L`
 applied to two functions: `L_j (L(f, g)) = L(f, L_j g) + L(L_j f, g)`. -/
-theorem frameDeriv_clm_comp₂ {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace 𝕜 F'']
+theorem frameDeriv_of_bilinear {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace 𝕜 F'']
     (V : ι → Π x : M, TangentSpace I x) (j : ι) (L : F →L[𝕜] F' →L[𝕜] F'') {f : M → F}
     {g : M → F'} (hf : MDifferentiable I 𝓘(𝕜, F) f) (hg : MDifferentiable I 𝓘(𝕜, F') g) :
     frameDeriv I V j (fun x ↦ L (f x) (g x)) =
@@ -195,6 +196,12 @@ theorem frameDeriv_const_smul_field {R : Type*} [DivisionSemiring R] [Module R F
     frameDeriv I V j (c • f) = c • frameDeriv I V j f :=
   funext fun x ↦ by
     rw [Pi.smul_apply, frameDeriv_apply, frameDeriv_apply, mvfderiv_const_smul_field, smul_apply]
+
+/-- The derivative along a vector field commutes with negation, for every function `f`. -/
+@[simp]
+theorem frameDeriv_neg (V : ι → Π x : M, TangentSpace I x) (j : ι) (f : M → F) :
+    frameDeriv I V j (-f) = -frameDeriv I V j f :=
+  funext fun x ↦ by rw [Pi.neg_apply, frameDeriv_apply, frameDeriv_apply, mvfderiv_neg, neg_apply]
 
 section Word
 

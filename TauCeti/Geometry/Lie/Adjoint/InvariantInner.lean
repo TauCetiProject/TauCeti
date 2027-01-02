@@ -87,15 +87,15 @@ theorem nondegenerate_toBilinForm : B.form.toBilinForm.Nondegenerate :=
     ((LinearMap.BilinForm.anisotropic_toQuadraticMap_iff _).2 fun X h ↦ by_contra fun hX ↦
       (B.pos X hX).ne' (by rwa [ContinuousLinearMap.toBilinForm_apply] at h))
 
-/-- **An invariant inner product has an orthonormal basis.** -/
-theorem exists_basis_orthonormal [FiniteDimensional ℝ (GroupLieAlgebra I G)] :
-    ∃ b : Module.Basis (Fin (Module.finrank ℝ (GroupLieAlgebra I G))) ℝ (GroupLieAlgebra I G),
+/-- **An invariant inner product has an orthonormal basis**, indexed by any finite type of the right
+cardinality. -/
+theorem exists_basis_orthonormal [FiniteDimensional ℝ (GroupLieAlgebra I G)] {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (hι : Fintype.card ι = Module.finrank ℝ (GroupLieAlgebra I G)) :
+    ∃ b : Module.Basis ι ℝ (GroupLieAlgebra I G),
       ∀ i j, B.form (b i) (b j) = if i = j then 1 else 0 := by
-  -- Every basis consists of eigenvectors of the zero endomorphism.
-  obtain ⟨b, -, hb, -⟩ := LinearMap.IsSelfAdjoint.exists_orthonormal_eigenbasis
-    (B := B.form.toBilinForm) (f := 0) (fun X Y ↦ by simp) B.isSymm_toBilinForm
-    (fun X hX ↦ by simpa using B.pos X hX) (Fintype.card_fin _)
-  exact ⟨b, fun i j ↦ by simpa only [ContinuousLinearMap.toBilinForm_apply] using hb i j⟩
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    LinearMap.BilinForm.exists_basis_orthonormal_of_posDef B.isSymm_toBilinForm
+      (fun X hX ↦ by simpa using B.pos X hX) hι
 
 end AdInvariantInner
 

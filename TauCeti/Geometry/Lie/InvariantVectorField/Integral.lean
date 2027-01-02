@@ -78,7 +78,7 @@ theorem integral_bilinear_frameDeriv_mulInvariantVectorField_right_eq_neg_left
   have hL : MDifferentiable I 𝓘(ℝ, F'') fun g ↦ L (f g) (h g) := fun g ↦
     (L.differentiableAt.comp_mdifferentiableAt (hf g)).clm_apply (hh g)
   have h0 := integral_frameDeriv_mulInvariantVectorField_eq_zero hL hfh X
-  rw [frameDeriv_clm_comp₂ _ X L hf hh, integral_add' hfh' hf'h] at h0
+  rw [frameDeriv_of_bilinear _ X L hf hh, integral_add' hfh' hf'h] at h0
   exact eq_neg_of_add_eq_zero_left h0
 
 end TauCeti

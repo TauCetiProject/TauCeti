@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.InvariantVectorField.Constancy
 import TauCeti.Geometry.Lie.InvariantVectorField.Integral
+import TauCeti.MeasureTheory.Group.FiniteMeasure
 import TauCeti.RepresentationTheory.Compact.Haar
 import Mathlib.Analysis.Normed.Module.HahnBanach
 
@@ -54,7 +55,7 @@ public section
 noncomputable section
 
 open MeasureTheory Module
-open scoped ComplexConjugate ContDiff InnerProductSpace Manifold Pointwise
+open scoped ComplexConjugate ContDiff InnerProductSpace Manifold
 
 namespace TauCeti
 
@@ -70,27 +71,6 @@ section Integral
 variable [MeasurableSpace G] [BorelSpace G] {μ : Measure G} [μ.IsMulRightInvariant]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
   (b : Basis ι ℝ (GroupLieAlgebra I G)) (hb : ∀ i j, B.form (b i) (b j) = if i = j then 1 else 0)
-
-/-- For an infinite right-invariant measure on a compact group, no continuous function other than
-zero is integrable, so the Bochner integral of every continuous function is zero. -/
-private theorem integral_eq_zero_of_not_isFiniteMeasure [IsTopologicalGroup G] {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] (hμ : ¬IsFiniteMeasure μ) {u : G → F}
-    (hu : Continuous u) : ∫ g, u g ∂μ = 0 := by
-  by_contra h
-  have hui : Integrable u μ := .of_integral_ne_zero h
-  obtain ⟨x, hx⟩ : ∃ x, u x ≠ 0 := by
-    by_contra! h0
-    exact h (by simp [h0])
-  have hx' : 0 < ‖u x‖ / 2 := half_pos (norm_pos_iff.2 hx)
-  let V : Set G := {y | ‖u x‖ / 2 < ‖u y‖}
-  have hV : IsOpen V := isOpen_lt continuous_const hu.norm
-  have hVμ : μ.inv V⁻¹ ≠ ⊤ := by
-    rw [Measure.inv_apply, inv_inv]
-    exact (hui.measure_norm_gt_lt_top hx').ne
-  have htop := measure_lt_top_of_isCompact_of_isMulLeftInvariant V⁻¹ hV.inv
-    ⟨x⁻¹, Set.inv_mem_inv.2 (half_lt_self (norm_pos_iff.2 hx))⟩ hVμ isCompact_univ
-  rw [Measure.inv_apply, Set.inv_univ] at htop
-  exact hμ ⟨htop⟩
 
 section Bilinear
 
@@ -126,7 +106,8 @@ theorem integral_bilinear_laplacian_right (hf : ContMDiff I 𝓘(ℝ, F) 1 f)
   swap
   · have hzero {u : G → F} {v : G → F'} (hu : Continuous u) (hv : Continuous v) :
         ∫ g, L (u g) (v g) ∂μ = 0 :=
-      integral_eq_zero_of_not_isFiniteMeasure hμ ((L.continuous.comp hu).clm_apply hv)
+      Continuous.integral_eq_zero_of_isMulRightInvariant_of_not_isFiniteMeasure
+        ((L.continuous.comp hu).clm_apply hv) hμ
     have hΔh := (B.contMDiff_laplacian hh (m := 0) (by simp) (by simp)).continuous
     simp only [hzero hf.continuous hΔh, hzero (hf' _) (hh' _).continuous,
       Finset.sum_const_zero, neg_zero]
@@ -146,7 +127,7 @@ theorem integral_bilinear_laplacian_right (hf : ContMDiff I 𝓘(ℝ, F) 1 f)
 theorem integral_bilinear_laplacian_left_eq_right (hf : ContMDiff I 𝓘(ℝ, F) 2 f)
     (hh : ContMDiff I 𝓘(ℝ, F') 2 h) :
     ∫ g, L (B.laplacian f g) (h g) ∂μ = ∫ g, L (f g) (B.laplacian h g) ∂μ := by
-  obtain ⟨b, hb⟩ := B.exists_basis_orthonormal
+  obtain ⟨b, hb⟩ := B.exists_basis_orthonormal (Fintype.card_fin _)
   have hflip := B.integral_bilinear_laplacian_right (μ := μ) b hb L.flip
     (hh.of_le one_le_two) hf
   simp only [ContinuousLinearMap.flip_apply] at hflip
@@ -194,7 +175,7 @@ theorem integral_inner_laplacian_self (hf : ContMDiff I 𝓘(ℝ, F) 2 f) :
 with values in a real or complex inner product space. -/
 theorem re_integral_inner_laplacian_self_nonpos (hf : ContMDiff I 𝓘(ℝ, F) 2 f) :
     RCLike.re (∫ g, ⟪f g, B.laplacian f g⟫_𝕜 ∂μ) ≤ 0 := by
-  obtain ⟨b, hb⟩ := B.exists_basis_orthonormal
+  obtain ⟨b, hb⟩ := B.exists_basis_orthonormal (Fintype.card_fin _)
   rw [B.integral_inner_laplacian_self b hb hf, map_neg, RCLike.ofReal_re, neg_nonpos]
   exact Finset.sum_nonneg fun i _ ↦ integral_nonneg fun g ↦ sq_nonneg _
 
@@ -227,7 +208,7 @@ private theorem frameDeriv_eq_zero_of_laplacian_eq_zero {f : G → ℝ}
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   let _ : MeasurableSpace G := borel G
   have : BorelSpace G := ⟨rfl⟩
-  obtain ⟨b, hb⟩ := B.exists_basis_orthonormal
+  obtain ⟨b, hb⟩ := B.exists_basis_orthonormal (Fintype.card_fin _)
   have hcont (i) : Continuous (frameDeriv I mulInvariantVectorField (b i) f) :=
     (hf.frameDeriv_of_add_one_le (m := 0)
       ((contMDiff_mulInvariantVectorField_infty (b i)).of_le (by simp)) (by simp)).continuous

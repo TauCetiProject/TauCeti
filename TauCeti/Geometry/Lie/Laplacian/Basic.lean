@@ -66,7 +66,7 @@ inversion.
   `TauCeti.AdInvariantInner.laplacian_eq_sum_right`: `Δ f = ∑ᵢ L_{Xᵢ} (L_{X'ᵢ} f)`, and
   `Δ f = ∑ᵢ L_{Xᵢ} (L_{Xᵢ} f)` for a `B`-orthonormal basis, for `C²` functions `f`.
 * `TauCeti.AdInvariantInner.laplacian_comp_inv`: `Δ` commutes with inversion on `C²` functions.
-* `TauCeti.AdInvariantInner.laplacian_clm_comp₂`, `TauCeti.AdInvariantInner.laplacian_mul`: the
+* `TauCeti.AdInvariantInner.laplacian_of_bilinear`, `TauCeti.AdInvariantInner.laplacian_mul`: the
   Leibniz rule `Δ (f h) = f Δ h + 2 ∑ᵢ (R_{Xᵢ} f) (R_{Xᵢ} h) + (Δ f) h` for `C²` functions.
 * `TauCeti.AdInvariantInner.laplacian_eq_zero_of_isLocallyConstant`: locally constant functions are
   harmonic.
@@ -319,7 +319,7 @@ include hb
 /-- **The Leibniz rule for the Laplacian** of a continuous bilinear map `L` applied to two `C²`
 functions: `Δ (L(f, h)) = L(f, Δ h) + 2 ∑ᵢ L(R_{Xᵢ} f, R_{Xᵢ} h) + L(Δ f, h)` for a `B`-orthonormal
 basis `(Xᵢ)`. -/
-theorem laplacian_clm_comp₂ {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F'']
+theorem laplacian_of_bilinear {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F'']
     (L : F →L[ℝ] F' →L[ℝ] F'') {h : G → F'} (hf : ContMDiff I 𝓘(ℝ, F) 2 f)
     (hh : ContMDiff I 𝓘(ℝ, F') 2 h) :
     B.laplacian (fun g ↦ L (f g) (h g)) = fun g ↦ L (f g) (B.laplacian h g) +
@@ -339,8 +339,8 @@ theorem laplacian_clm_comp₂ {F'' : Type*} [NormedAddCommGroup F''] [NormedSpac
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hfi := mdifferentiable_frameDeriv hf (b i)
   have hhi := mdifferentiable_frameDeriv hh (b i)
-  rw [frameDeriv_clm_comp₂ _ _ L hfd hhd, frameDeriv_add _ _ (hL hfd hhi) (hL hfi hhd),
-    frameDeriv_clm_comp₂ _ _ L hfd hhi, frameDeriv_clm_comp₂ _ _ L hfi hhd]
+  rw [frameDeriv_of_bilinear _ _ L hfd hhd, frameDeriv_add _ _ (hL hfd hhi) (hL hfi hhd),
+    frameDeriv_of_bilinear _ _ L hfd hhi, frameDeriv_of_bilinear _ _ L hfi hhd]
   simp only [Pi.add_apply]
   abel
 
@@ -352,7 +352,7 @@ theorem laplacian_mul {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] {f h : G 
     B.laplacian (f * h) = f * B.laplacian h +
       2 • ∑ i, frameDeriv I mulInvariantVectorField (b i) f *
         frameDeriv I mulInvariantVectorField (b i) h + B.laplacian f * h := by
-  have hL := B.laplacian_clm_comp₂ b hb (ContinuousLinearMap.mul ℝ A) hf hh
+  have hL := B.laplacian_of_bilinear b hb (ContinuousLinearMap.mul ℝ A) hf hh
   simp only [ContinuousLinearMap.mul_apply'] at hL
   rw [Pi.mul_def f h, hL]
   funext g
@@ -404,22 +404,6 @@ theorem laplacian_comp_mul_right (hf : ContMDiff I 𝓘(ℝ, F) 2 f) (a : G) :
 
 /-! ### Right-invariant vector fields and inversion -/
 
-omit [FiniteDimensional ℝ E] in
-/-- The second derivative of a `C²` function along two left-invariant vector fields, in terms of
-right-invariant ones: `R_X (R_Y f) (g) = L_{Ad(g) Y} (L_{Ad(g) X} f) (g)`. -/
-private theorem frameDeriv_frameDeriv_apply_eq_adjoint [CompleteSpace E]
-    (hf : ContMDiff I 𝓘(ℝ, F) 2 f) (X Y : GroupLieAlgebra I G) (g : G) :
-    frameDeriv I mulInvariantVectorField X (frameDeriv I mulInvariantVectorField Y f) g =
-      frameDeriv I mulRightInvariantVectorField (Lie.adjointContinuousLinearMap (I := I) g Y)
-        (frameDeriv I mulRightInvariantVectorField
-          (Lie.adjointContinuousLinearMap (I := I) g X) f) g := by
-  have : LieGroup I (minSmoothness ℝ 3) G :=
-    LieGroup.minSmoothness_of_isRCLikeNormedField
-  rw [frameDeriv_mulInvariantVectorField_apply_eq_adjoint,
-    frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm _ _
-      (by simpa only [minSmoothness_of_isRCLikeNormedField] using hf),
-    frameDeriv_mulInvariantVectorField_apply_eq_adjoint]
-
 /-- **The Laplacian through right-invariant vector fields**: for every finite basis `(Xᵢ)` of the
 Lie algebra with `B`-dual basis `(X'ᵢ)`, the Laplacian of a `C²` function is
 `∑ᵢ L_{Xᵢ} (L_{X'ᵢ} f)`, where `L_X` is differentiation along the right-invariant vector field of
@@ -429,29 +413,32 @@ theorem laplacian_eq_sum_dualBasis_right {ι : Type*} [Fintype ι] [DecidableEq 
     B.laplacian f = ∑ i, frameDeriv I mulRightInvariantVectorField (b i)
       (frameDeriv I mulRightInvariantVectorField
         (B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b i) f) := by
+  have : LieGroup I (minSmoothness ℝ 3) G := LieGroup.minSmoothness_of_isRCLikeNormedField
   funext g
   let Ad := (Lie.adjointContinuousLinearEquiv (I := I) g).toLinearEquiv
   have hAd (X : GroupLieAlgebra I G) : Ad X = Lie.adjointContinuousLinearMap (I := I) g X := by
     rw [Lie.adjointContinuousLinearMap_eq_coe, ContinuousLinearEquiv.coe_coe,
       ContinuousLinearEquiv.coe_toLinearEquiv]
-  have hB (X Y : GroupLieAlgebra I G) : B.form (Ad X) (Ad Y) = B.form X Y := by
-    rw [hAd, hAd, B.ad_invariant]
-  -- Use the basis `c` which `Ad g` carries to the dual basis of `b`; its dual basis is carried
-  -- to `b`.
-  let c := (B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b).map Ad.symm
-  have hc (i : ι) : Ad (c i) =
-      B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b i := by
-    rw [Basis.map_apply, LinearEquiv.apply_symm_apply]
-  have hc' : ⇑(B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm c) =
-      fun i ↦ Ad.symm (b i) := by
-    refine (LinearMap.BilinForm.dualBasis_eq_iff _ _ _).2 fun i j ↦ ?_
-    rw [ContinuousLinearMap.toBilinForm_apply, ← hB, hc, LinearEquiv.apply_symm_apply, B.symm,
-      ← ContinuousLinearMap.toBilinForm_apply, LinearMap.BilinForm.apply_dualBasis_left]
-    simp only [eq_comm]
-  rw [B.laplacian_eq_sum_dualBasis c hf, Finset.sum_apply, Finset.sum_apply]
+  -- `Ad g` preserves `B`, and carries the second derivative of `f` at `g` along left-invariant
+  -- fields to the one along right-invariant fields, so the two traces agree.
+  rw [B.laplacian_apply_eq_traceOf hf g, ← LinearMap.BilinForm.traceOf_eq_of_linearEquiv
+      (B := B.form.toBilinForm) Ad B.nondegenerate_toBilinForm B.nondegenerate_toBilinForm
+      (fun X Y ↦ by
+        rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply, hAd, hAd,
+          B.ad_invariant])
+      (C' := ((secondDeriv hf g).compl₁₂ Ad.symm.toLinearMap Ad.symm.toLinearMap).flip)
+      (fun X Y ↦ by
+        simp only [LinearMap.flip_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.symm_apply_apply]),
+    LinearMap.BilinForm.traceOf_eq_sum_dualBasis _ _ _
+      (B.form.toBilinForm.dualBasis B.nondegenerate_toBilinForm b),
+    LinearMap.BilinForm.dualBasis_dualBasis _ B.isSymm_toBilinForm, Finset.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [frameDeriv_frameDeriv_apply_eq_adjoint hf, ← hAd, ← hAd, hc, hc',
-    LinearEquiv.apply_symm_apply]
+  simp only [LinearMap.flip_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+    secondDeriv, LinearMap.mk₂_apply]
+  rw [frameDeriv_frameDeriv_mulInvariantVectorField_apply_eq_mulRightInvariantVectorField_adjoint
+      (by simpa only [minSmoothness_of_isRCLikeNormedField] using hf),
+    ← hAd, ← hAd, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
 /-- **The Laplacian is the sum of squares of the right-invariant vector fields of an orthonormal
 basis**: `Δ f = ∑ᵢ L_{Xᵢ} (L_{Xᵢ} f)` for every `B`-orthonormal basis `(Xᵢ)` of the Lie algebra and
@@ -482,9 +469,9 @@ theorem laplacian_comp_inv (hf : ContMDiff I 𝓘(ℝ, F) 2 f) :
   funext x
   simp only [Finset.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [frameDeriv_mulInvariantVectorField_comp_inv (hf.mdifferentiable two_ne_zero),
-    ← Pi.neg_def, ← neg_one_smul ℝ, frameDeriv_const_smul_field,
-    frameDeriv_mulInvariantVectorField_comp_inv (hright _), Pi.smul_apply, neg_one_smul, neg_neg]
+  simp only [frameDeriv_mulInvariantVectorField_comp_inv (hf.mdifferentiable two_ne_zero),
+    ← Pi.neg_def, frameDeriv_neg, frameDeriv_mulInvariantVectorField_comp_inv (hright _),
+    Pi.neg_apply, neg_neg]
 
 end AdInvariantInner
 

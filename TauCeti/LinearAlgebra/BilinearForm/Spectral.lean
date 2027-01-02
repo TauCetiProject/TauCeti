@@ -20,7 +20,8 @@ import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 A self-adjoint endomorphism for a positive definite symmetric bilinear form has an
 orthonormal eigenbasis. This gives orthogonal diagonalization of symmetric matrices even
-over nonarchimedean real closed fields.
+over nonarchimedean real closed fields. In particular the form has an orthonormal basis
+(`LinearMap.BilinForm.exists_basis_orthonormal_of_posDef`).
 
 The eigenvalue argument uses `Polynomial.exists_sq_add_C_sq_dvd_of_forall_not_isRoot` and
 `Module.End.exists_ne_zero_aeval_apply_eq_zero_of_dvd_minpoly`. A rootless minimal
@@ -125,3 +126,16 @@ theorem exists_orthonormal_eigenbasis (hf : B.IsSelfAdjoint f) (hs : B.IsSymm)
   exact ⟨hg, fun i ↦ hd (e i)⟩
 
 end LinearMap.IsSelfAdjoint
+
+/-- **A positive definite symmetric bilinear form over a real closed field has an orthonormal
+basis**, indexed by any finite type of the right cardinality. -/
+theorem LinearMap.BilinForm.exists_basis_orthonormal_of_posDef {R V : Type*} [Field R]
+    [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R] [AddCommGroup V] [Module R V]
+    [FiniteDimensional R V] {B : LinearMap.BilinForm R V} (hs : B.IsSymm)
+    (hp : B.toQuadraticMap.PosDef) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (hι : Fintype.card ι = finrank R V) :
+    ∃ b : Basis ι R V, ∀ i j, B (b i) (b j) = if i = j then 1 else 0 :=
+  -- Every basis consists of eigenvectors of the zero endomorphism.
+  let ⟨b, _, hb, _⟩ := LinearMap.IsSelfAdjoint.exists_orthonormal_eigenbasis (f := 0)
+    (fun x y ↦ by simp) hs hp hι
+  ⟨b, hb⟩
