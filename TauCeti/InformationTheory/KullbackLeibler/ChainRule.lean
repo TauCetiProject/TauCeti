@@ -16,6 +16,7 @@ import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Projection
 import TauCeti.Probability.Kernel.Composition.LebesgueDecomposition
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -296,10 +297,7 @@ theorem _root_.MeasureTheory.Measure.klDiv_prod_left [IsFiniteMeasure μ] [IsFin
   · simp
   -- Write `ρ` as a multiple of a probability measure, for which this is Mathlib's
   -- `klDiv_compProd_left` with a constant kernel.
-  obtain ⟨c, ρ₁, _, rfl⟩ : ∃ (c : ℝ≥0) (ρ₁ : Measure β), IsProbabilityMeasure ρ₁ ∧ ρ = c • ρ₁ :=
-    ⟨(ρ univ).toNNReal, (ρ univ)⁻¹ • ρ, inferInstance, by
-      rw [← smul_assoc, ENNReal.smul_def, smul_eq_mul, ENNReal.coe_toNNReal (measure_ne_top ρ univ),
-        ENNReal.mul_inv_cancel (NeZero.ne (ρ univ)) (measure_ne_top ρ univ), one_smul]⟩
+  obtain ⟨c, ρ₁, _, rfl, -⟩ := ρ.exists_isProbabilityMeasure_eq_smul
   rw [Measure.prod_smul_right, Measure.prod_smul_right, klDiv_smul_same, ← Measure.compProd_const,
     ← Measure.compProd_const, klDiv_compProd_left]
   simp
