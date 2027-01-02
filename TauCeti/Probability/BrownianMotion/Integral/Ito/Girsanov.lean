@@ -5,45 +5,72 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.BrownianMotion.Horizon
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponential
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Novikov
-import TauCeti.Probability.BrownianMotion.Integral.Ito.Stopping
 import TauCeti.Probability.BrownianMotion.Predictable
+import TauCeti.Probability.Independence.ConvergingDensities
 import TauCeti.Probability.Independence.ExponentialMoments
+import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.TimeIntegral
+import TauCeti.Probability.StrongLaw
 
 /-!
-# Girsanov's theorem for a bounded integrand
+# Girsanov's theorem
 
 Let `W` be a real pre-Brownian motion for a filtration, and let `I` be an Itô integral against `W`
-of a predictable process `H` which is bounded on `(0, T]`. Under the probability measure with
-density `exp (I T - 1/2 ∫ s in (0, T], H s ^ 2)` the process `W t - ∫ s in (0, min t T], H s` is
-again a pre-Brownian motion for the same filtration, and its paths are almost surely continuous if
-those of `W` are. The drift stops at `T`, so that the statement concerns all times. For a constant
-`H` see `TauCeti.Probability.IsFilteredPreBrownianReal.sub_mul_min_tilted_mul_eval`.
+of a predictable process `H`. Suppose that the stochastic exponential
+`exp (I T - 1/2 ∫ s in (0, T], H s ^ 2)` has expectation one. Then under the probability measure
+with this density the process `W t - ∫ s in (0, min t T], H s` is again a pre-Brownian motion for
+the same filtration, and its paths are almost surely continuous if those of `W` are. The drift stops
+at `T`, so that the statement concerns all times; without stopping it, the process is a Brownian
+motion on `[0, T]` if the paths of `W` are almost surely continuous there. For a constant `H` see
+`TauCeti.Probability.IsFilteredPreBrownianReal.sub_mul_min_tilted_mul_eval`.
 
-For the proof cut `H` off after `T`, which stops `I` at `T`, and then add a constant `a` on an
-interval `(s, t]`. The conditional expectations given the past of `s` of the exponentials of the
-integrals with and without this addition, taken at the time `max t T`, are the values at `s`, where
-the two exponentials agree. The quotient of the exponentials at the time `max t T` is
+The expectation is one under Novikov's condition, that `exp (1/2 ∫ s in (0, T], H s ^ 2)` is
+integrable (`TauCeti.Probability.IsItoIntegral.integral_stochasticExponential_of_integrable_exp`).
+It holds if `H` is bounded on `(0, T]`, and this case of the theorem is proved first.
+Cut `H` off after `T`, which stops `I` at `T`, and then add a constant `a` on an interval `(s, t]`.
+The conditional expectations given the past of `s` of the exponentials of the integrals with and
+without this addition, taken at the time `max t T`, are the values at `s`, where the two
+exponentials agree. The quotient of the exponentials at the time `max t T` is
 `exp (a (X t - X s) - a ^ 2 (t - s) / 2)`, where `X` is the new process. This gives the exponential
 moments of `X t - X s` on every event known at time `s`, and hence its law and its independence of
 the past. No continuity of `W` is needed, because `W` has a continuous modification which is adapted
 to the same filtration.
 
+In general replace `H` by `0` unless `-A < H ≤ A`. As `A → ∞` the Itô integrals of the truncated
+processes converge in probability
+(`TauCeti.Probability.IsItoIntegral.exists_isItoIntegral_truncation`), so the densities converge
+almost surely along a sequence of levels. Since the limit is again a probability density, the laws
+of the increments and their independence of the past pass to the limit
+(`ProbabilityTheory.hasLaw_and_indep_withDensity_of_tendsto`).
+
 ## Main results
 
-* `TauCeti.Probability.IsItoIntegral.isFilteredPreBrownianReal_sub_integral`: under the new measure
+* `TauCeti.Probability.IsItoIntegral.isFilteredPreBrownianReal_sub_integral_of_integral_eq_one`: if
+  the stochastic exponential at `T` has expectation one, then under the new measure
   `W t - ∫ s in (0, min t T], H s` has the Gaussian increments of a Brownian motion, independent of
   the past.
-* `TauCeti.Probability.IsItoIntegral.isBrownianReal_sub_integral`: if the paths of `W` are almost
-  surely continuous, then under the new measure this process is a Brownian motion, also with almost
-  surely continuous paths.
+* `TauCeti.Probability.IsItoIntegral.isBrownianReal_sub_integral_of_integral_eq_one`: if moreover
+  the paths of `W` are almost surely continuous, then under the new measure this process is a
+  Brownian motion, also with almost surely continuous paths.
+* `TauCeti.Probability.IsItoIntegral.isBrownianOn_sub_integral`: if the paths of `W` are
+  almost surely continuous on `[0, T]`, then under the same measure `W t - ∫ s in (0, t], H s` is a
+  Brownian motion on the horizon `[0, T]`.
+* `TauCeti.Probability.IsItoIntegral.isFilteredPreBrownianReal_sub_integral` and
+  `TauCeti.Probability.IsItoIntegral.isBrownianReal_sub_integral`: the case of an `H` which is
+  bounded on `(0, T]`.
 
 ## References
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, Theorem 3.5.1.
+* R. van Handel, *Probability in High Dimension*, version of December 2016, Problem 4.11 (b).
+
+The extension to unbounded integrands is ported from the
+[LeanMachineLearning library](https://github.com/anhhuyalex/LML/blob/9ef17aed65194fcd133f8731f96b019ca778ea80/LeanMachineLearning/ForMathlib/Probability/BrownianMotion/Ito/Girsanov.lean).
 -/
 
 public section
@@ -160,6 +187,26 @@ private theorem setIntegral_mul_exp (hI : IsItoIntegral ℱ P W H I)
   rw [stochasticExponential_ite_add_indicator B H I hst htU (le_max_right _ _) a (h _), hs, ht,
     mul_assoc, ← exp_add, neg_add_cancel, exp_zero, mul_one]
 
+/-- Let `Q` be absolutely continuous with respect to `P`. If under `Q` the increments of the
+corrected process `W t - ∫ r in (0, min t T], H r` have the laws of Brownian increments and are
+independent of the past, then this process is a pre-Brownian motion under `Q`: it is adapted and
+starts at `0`. -/
+private theorem isFilteredPreBrownianReal_sub_integral_of_increments (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) {Q : Measure Ω} (hQP : Q ≪ P)
+    (h : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
+      HasLaw ((fun ω ↦ W t ω - ∫ r, H r ω ∂timeMeasure (min t T)) -
+        fun ω ↦ W s ω - ∫ r, H r ω ∂timeMeasure (min s T)) (gaussianReal 0 (t - s)) Q ∧
+      Indep (.comap ((fun ω ↦ W t ω - ∫ r, H r ω ∂timeMeasure (min t T)) -
+        fun ω ↦ W s ω - ∫ r, H r ω ∂timeMeasure (min s T)) inferInstance) (ℱ s) Q) :
+    IsFilteredPreBrownianReal ℱ (fun t ω ↦ W t ω - ∫ r, H r ω ∂timeMeasure (min t T)) Q := by
+  have hA := hI.isStronglyPredictable.isStronglyProgressive.integral_timeMeasure
+    |>.stronglyAdapted_stoppedProcess (isStoppingTime_const ℱ T)
+  refine Adapted.isFilteredPreBrownianReal_of_hasLaw_sub (fun t ↦ (hW.adapted t).sub ?_) ?_
+    (fun t ↦ by simpa only [tsub_zero] using (h (zero_le (a := t))).1) fun s t hst ↦ (h hst).2
+  · simpa only [stoppedProcess_const_coe] using (hA t).measurable
+  · filter_upwards [hQP.ae_le hW.eval_zero_ae_eq_zero] with ω hω
+    simp [hω]
+
 /-- **Girsanov's theorem for a bounded integrand.** Let `W` be a real pre-Brownian motion for the
 filtration `ℱ`, and let `I` be an Itô integral against `W` of a predictable process `H` which is
 bounded on `(0, T]`. Under the measure with density `exp (I T - 1/2 ∫ s in (0, T], H s ^ 2)` the
@@ -186,25 +233,94 @@ theorem isFilteredPreBrownianReal_sub_integral (hI : IsItoIntegral ℱ P W H I)
       Q.real A = ∫ ω in A, stochasticExponential I H T ω ∂P :=
     measureReal_withDensity_ofReal (ae_restrict_of_ae hZ0) hA.nullMeasurableSet
       hZ.aemeasurable.restrict
+  refine hI.isFilteredPreBrownianReal_sub_integral_of_increments hW hQP fun s t hst ↦ ?_
+  refine hasLaw_and_indep_of_setIntegral_exp_eq
+    (by simp [integrableExpSet_id_gaussianReal]) fun A hA ↦ .of_forall fun a ↦ ?_
+  simp only [Pi.sub_apply]
+  rw [hQi A (ℱ.le s A hA), hI.setIntegral_mul_exp hW hK hst hA, hQr A (ℱ.le s A hA),
+    mgf_id_gaussianReal]
+  simp only [zero_mul, zero_add, NNReal.coe_sub hst]
+  ring_nf
+
+/-- **Girsanov's theorem.** Let `W` be a real pre-Brownian motion for the filtration `ℱ`, and let
+`I` be an Itô integral of `H` against `W`. If `exp (I T - 1/2 ∫ s in (0, T], H s ^ 2)` has
+expectation one, then under the measure with this density the process
+`W t - ∫ s in (0, min t T], H s` has the Gaussian increments of a Brownian motion, independent of
+the past in `ℱ`. No bound on `H` is assumed, and the paths of `W` need not be continuous. -/
+theorem isFilteredPreBrownianReal_sub_integral_of_integral_eq_one (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (h1 : ∫ ω, stochasticExponential I H T ω ∂P = 1) :
+    IsFilteredPreBrownianReal ℱ (fun t ω ↦ W t ω - ∫ s, H s ω ∂timeMeasure (min t T))
+      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)) := by
+  obtain ⟨J, hJ, hJT⟩ := hI.exists_isItoIntegral_truncation hW
+  -- levels `a n → ∞` along which the integrals at time `T` converge almost surely
+  obtain ⟨a, ha, hJT⟩ := (hJT T).exists_seq_tendsto_ae'
+  have hpath := hI.locallyBrownianIntegrable.ae_memLp_timeMeasure.mono fun ω h ↦ h T
   let X (t : ℝ≥0) (ω : Ω) : ℝ := W t ω - ∫ s, H s ω ∂timeMeasure (min t T)
-  have hX : Adapted ℱ X := fun t ↦ by
-    refine (hW.adapted t).sub ?_
-    simp only [timeMeasure_eq_nnvolume_restrict]
-    exact ((hI.isStronglyPredictable.isStronglyProgressive.integral_Ioc TauCeti.nnvolume
-      0).stronglyAdapted (min t T)).measurable.mono (ℱ.mono (min_le_left _ _)) le_rfl
-  have key {s t : ℝ≥0} (hst : s ≤ t) : HasLaw (X t - X s) (gaussianReal 0 (t - s)) Q ∧
-      Indep (.comap (X t - X s) inferInstance) (ℱ s) Q := by
-    refine hasLaw_and_indep_of_setIntegral_exp_eq
-      (by simp [integrableExpSet_id_gaussianReal]) fun A hA ↦ .of_forall fun a ↦ ?_
-    simp only [Pi.sub_apply, X]
-    rw [hQi A (ℱ.le s A hA), hI.setIntegral_mul_exp hW hK hst hA, hQr A (ℱ.le s A hA),
-      mgf_id_gaussianReal]
-    simp only [zero_mul, zero_add, NNReal.coe_sub hst]
-    ring_nf
-  refine hX.isFilteredPreBrownianReal (fun t ↦ ?_) fun s t hst ↦ (key hst).2
-  refine (tsub_zero t ▸ (key (zero_le (a := t))).1).congr ?_
-  filter_upwards [hQP.ae_le hW.eval_zero_ae_eq_zero] with ω hω
-  simp [X, hω]
+  let Y (n : ℕ) (t : ℝ≥0) (ω : Ω) : ℝ :=
+    W t ω - ∫ s, truncation (H · ω) (a n) s ∂timeMeasure (min t T)
+  -- the theorem for the bounded integrands
+  have hY (n : ℕ) := (hJ (a n)).isFilteredPreBrownianReal_sub_integral (T := T) hW
+    (.of_forall fun p ↦ abs_truncation_le_bound (H · p.2) (a n) p.1)
+  have hYX (t : ℝ≥0) : ∀ᵐ ω ∂P, Tendsto (Y · t ω) atTop (𝓝 (X t ω)) := hpath.mono fun ω h ↦
+    ((tendsto_integral_truncation ((h.mono_measure (timeMeasure_mono (min_le_right t T))).integrable
+      one_le_two)).comp ha).const_sub _
+  have hZ : ∀ᵐ ω ∂P, Tendsto (fun n ↦ ENNReal.ofReal
+      (stochasticExponential (J (a n)) (fun s ω ↦ truncation (H · ω) (a n) s) T ω)) atTop
+      (𝓝 (ENNReal.ofReal (stochasticExponential I H T ω))) := by
+    filter_upwards [hJT, hpath] with ω hJT h
+    simp only [stochasticExponential_def]
+    exact ENNReal.tendsto_ofReal ((continuous_exp.tendsto _).comp (hJT.sub
+      (((tendsto_integral_truncation_pow h).comp ha).div_const 2)))
+  refine hI.isFilteredPreBrownianReal_sub_integral_of_increments hW
+    (withDensity_absolutelyContinuous _ _) fun s t hst ↦ ?_
+  exact hasLaw_and_indep_withDensity_of_tendsto (l := atTop) (Y := fun n ↦ Y n t - Y n s)
+    (ν := fun _ ↦ ⟨gaussianReal 0 (t - s), inferInstance⟩)
+    (ν₀ := ⟨gaussianReal 0 (t - s), inferInstance⟩) tendsto_const_nhds
+    (.of_forall fun n ↦ ((hJ (a n)).aestronglyMeasurable_stochasticExponential hW.adapted
+      T).aemeasurable.ennreal_ofReal)
+    hZ (by filter_upwards [hYX t, hYX s] with ω ht hs _ using ht.sub hs)
+    (by rw [← ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero (h1 ▸ one_ne_zero))
+      (.of_forall fun ω ↦ (stochasticExponential_pos I H T ω).le), h1, ENNReal.ofReal_one])
+    (.of_forall fun n ↦ (hY n).hasLaw_sub_of_le hst) (.of_forall fun n ↦ (hY n).indep_sub hst)
+
+/-- **Girsanov's theorem**, with continuous paths. Let `W` be a real Brownian motion for the
+filtration `ℱ` with almost surely continuous paths, and let `I` be an Itô integral of `H` against
+`W`. If `exp (I T - 1/2 ∫ s in (0, T], H s ^ 2)` has expectation one, then under the measure with
+this density the process `W t - ∫ s in (0, min t T], H s` is a Brownian motion, almost all of whose
+paths are continuous. -/
+theorem isBrownianReal_sub_integral_of_integral_eq_one (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hWc : ∀ᵐ ω ∂P, Continuous (W · ω))
+    (h1 : ∫ ω, stochasticExponential I H T ω ∂P = 1) :
+    IsBrownianReal (fun t ω ↦ W t ω - ∫ s, H s ω ∂timeMeasure (min t T))
+      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)) where
+  toIsPreBrownianReal :=
+    (hI.isFilteredPreBrownianReal_sub_integral_of_integral_eq_one hW h1).toIsPreBrownianReal
+  cont := by
+    filter_upwards [(withDensity_absolutelyContinuous _ _).ae_le hWc,
+      (withDensity_absolutelyContinuous _ _).ae_le
+        hI.locallyBrownianIntegrable.ae_continuous_integral_timeMeasure] with ω hω hH
+    exact hω.sub (hH.comp (continuous_id.min continuous_const))
+
+/-- **Girsanov's theorem on a finite horizon.** Let `W` be a real pre-Brownian motion for the
+filtration `ℱ` whose paths are almost surely continuous on `[0, T]`, and let `I` be an Itô integral
+of `H` against `W`. If `exp (I T - 1/2 ∫ s in (0, T], H s ^ 2)` has expectation one, then
+`W t - ∫ s in (0, t], H s` is a Brownian motion on `[0, T]` under the measure with this density. -/
+theorem isBrownianOn_sub_integral (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hWc : ∀ᵐ ω ∂P, ContinuousOn (W · ω) (Iic T))
+    (h1 : ∫ ω, stochasticExponential I H T ω ∂P = 1) :
+    IsBrownianOn ℱ (fun t ω ↦ W t ω - ∫ s, H s ω ∂timeMeasure t) T
+      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)) := by
+  have hstop {ω : Ω} : EqOn (fun t ↦ W t ω - ∫ s, H s ω ∂timeMeasure (min t T))
+      (fun t ↦ W t ω - ∫ s, H s ω ∂timeMeasure t) (Iic T) := fun t ht ↦ by
+    simp only [min_eq_left (mem_Iic.1 ht)]
+  refine ((hI.isFilteredPreBrownianReal_sub_integral_of_integral_eq_one hW h1).isBrownianOn
+    ?_).congr (fun t ↦ ?_) (.of_forall fun ω ↦ hstop)
+  · filter_upwards [(withDensity_absolutelyContinuous _ _).ae_le hWc,
+      (withDensity_absolutelyContinuous _ _).ae_le
+        hI.locallyBrownianIntegrable.ae_continuous_integral_timeMeasure] with ω hω hH
+    exact (hω.sub hH.continuousOn).congr hstop
+  · exact (hW.adapted t).stronglyMeasurable.sub
+      (hI.isStronglyPredictable.isStronglyProgressive.integral_timeMeasure.stronglyAdapted t)
 
 /-- **Girsanov's theorem for a bounded integrand**, with continuous paths. Let `W` be a real
 Brownian motion for the filtration `ℱ` with almost surely continuous paths, and let `I` be an Itô
@@ -215,14 +331,7 @@ theorem isBrownianReal_sub_integral (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hWc : ∀ᵐ ω ∂P, Continuous (W · ω))
     (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
     IsBrownianReal (fun t ω ↦ W t ω - ∫ s, H s ω ∂timeMeasure (min t T))
-      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)) where
-  toIsPreBrownianReal :=
-    (hI.isFilteredPreBrownianReal_sub_integral hW hK).toIsPreBrownianReal
-  cont := by
-    filter_upwards [(withDensity_absolutelyContinuous _ _).ae_le hWc,
-      (withDensity_absolutelyContinuous _ _).ae_le
-        hI.locallyBrownianIntegrable.ae_memLp_timeMeasure] with ω hω hH
-    exact hω.sub ((continuousOn_integral_timeMeasure ((hH T).integrable one_le_two)).comp_continuous
-      (by fun_prop) fun t ↦ min_le_right t T)
+      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)) :=
+  hI.isBrownianReal_sub_integral_of_integral_eq_one hW hWc (hI.integral_stochasticExponential hW hK)
 
 end TauCeti.Probability.IsItoIntegral

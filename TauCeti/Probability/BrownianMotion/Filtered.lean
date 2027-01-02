@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.Probability.Process.FiniteDimensionalLaws
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -60,7 +61,9 @@ produce a new Brownian motion.
   `ProbabilityTheory.IsPreBrownianReal.integral_sq_sq_sub_sub`: for `s ≤ t`, the centered square
   has mean zero and second moment `2 (t - s)²`.
 * `MeasureTheory.Adapted.isFilteredPreBrownianReal`: the characterization by Gaussian marginals
-  and increments independent of the past.
+  and increments independent of the past; in
+  `MeasureTheory.Adapted.isFilteredPreBrownianReal_of_hasLaw_sub` the laws of the increments from
+  time `0` are prescribed, for a process which starts at `0` almost surely.
 
 ## References
 
@@ -343,6 +346,15 @@ theorem isFilteredPreBrownianReal (hX : Adapted ℱ X)
     IsFilteredPreBrownianReal ℱ X P := by
   have := (hlaw 0).isProbabilityMeasure
   exact ⟨(hX.hasIndepIncrements hindep).isPreBrownianReal_of_hasLaw hlaw, hX, hindep⟩
+
+/-- An adapted process which starts at `0` almost surely, whose increments `X t - X 0` from the
+start have law `N(0, t)`, and whose increments `X t - X s`, `s ≤ t`, are independent of `ℱ s` is a
+pre-Brownian motion relative to `ℱ`. -/
+theorem isFilteredPreBrownianReal_of_hasLaw_sub (hX : Adapted ℱ X) (h0 : X 0 =ᵐ[P] 0)
+    (hlaw : ∀ t, HasLaw (X t - X 0) (gaussianReal 0 t) P)
+    (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P) :
+    IsFilteredPreBrownianReal ℱ X P :=
+  hX.isFilteredPreBrownianReal (fun t ↦ (hlaw t).of_sub_of_ae_eq_zero h0) hindep
 
 end MeasureTheory.Adapted
 

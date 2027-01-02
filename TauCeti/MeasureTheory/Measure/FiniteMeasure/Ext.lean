@@ -36,11 +36,19 @@ On a pseudoemetric Borel space, finite measures are also determined by the integ
 `MeasureTheory.ext_of_forall_lintegral_eq_of_IsFiniteMeasure`, rescaling its thickened indicators
 to be `1`-Lipschitz.
 
+On a Borel space whose closed sets have outer approximations by continuous functions, for example a
+pseudometrizable one, let `ν` be a finite measure. If `ν` gives every nonnegative bounded continuous
+function at least the integral which another measure gives it, but not a larger total mass, then the
+two measures are equal.
+
 ## Main results
 
 * `MeasureTheory.ext_of_forall_integral_eq_of_lipschitzWith` — finite Borel measures on a
   pseudoemetric space with the same integrals of all `1`-Lipschitz functions bounded by `1`
   are equal.
+* `MeasureTheory.eq_of_forall_lintegral_le_of_measure_univ_le` — on a Borel space whose closed sets
+  have outer approximations, if `∫⁻ g ∂μ ≤ ∫⁻ g ∂ν` for all bounded continuous `g ≥ 0`, `ν` is
+  finite and `ν univ ≤ μ univ`, then `μ = ν`.
 * `TauCeti.MeasureTheory.ext_of_forall_mem_submonoid_integral_eq_of_polish` — two finite Borel
   measures on a Polish space with the same integrals on a point-separating submonoid of
   `E →ᵇ ℝ` are equal.
@@ -291,6 +299,30 @@ end TauCeti
 namespace MeasureTheory
 
 open scoped ENNReal
+
+/-- **Measures of equal mass with ordered integrals are equal.** Let `ν` be a finite Borel measure
+on a space with outer approximations of closed sets, for example a pseudometrizable one. If
+`∫⁻ g ∂μ ≤ ∫⁻ g ∂ν` for every bounded continuous function `g ≥ 0`, and the total mass of `ν` is at
+most that of `μ`, then `μ = ν`. -/
+theorem eq_of_forall_lintegral_le_of_measure_univ_le {E : Type*} [TopologicalSpace E]
+    [HasOuterApproxClosed E] [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E}
+    [IsFiniteMeasure ν] (hmass : ν univ ≤ μ univ)
+    (h : ∀ g : E →ᵇ ℝ≥0, ∫⁻ x, g x ∂μ ≤ ∫⁻ x, g x ∂ν) : μ = ν := by
+  have hle : μ univ ≤ ν univ := by simpa using h 1
+  have : IsFiniteMeasure μ := ⟨hle.trans_lt (measure_lt_top ν univ)⟩
+  refine ext_of_forall_lintegral_eq_of_IsFiniteMeasure fun g ↦ (h g).antisymm ?_
+  -- apply the bound to `c - g`, where `c` is an upper bound of `g`
+  obtain ⟨c, hc⟩ : ∃ c : ℝ≥0, ∀ x, g x ≤ c := ⟨_, BoundedContinuousFunction.NNReal.upper_bound g⟩
+  let g' : E →ᵇ ℝ≥0 := BoundedContinuousFunction.const E c - g
+  have hadd (κ : Measure E) : ∫⁻ x, g x ∂κ + ∫⁻ x, g' x ∂κ = c * κ univ := by
+    rw [← lintegral_add_left g.continuous.measurable.coe_nnreal_ennreal, ← lintegral_const]
+    exact lintegral_congr fun x ↦ by
+      rw [sub_apply, BoundedContinuousFunction.const_apply,
+        ← ENNReal.coe_add, add_tsub_cancel_of_le (hc x)]
+  have hfin : ∫⁻ x, g' x ∂ν ≠ ∞ := (g'.lintegral_lt_top_of_nnreal ν).ne
+  refine ENNReal.le_of_add_le_add_right hfin ?_
+  rw [hadd ν, hle.antisymm' hmass, ← hadd μ]
+  exact add_le_add le_rfl (h g')
 
 variable {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
 

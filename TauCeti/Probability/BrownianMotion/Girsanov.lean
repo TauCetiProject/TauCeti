@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Tilted
 public import TauCeti.Probability.BrownianMotion.WienerMeasure
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.Tilted
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.WithDensity
 
@@ -31,6 +34,8 @@ almost surely continuous paths of `W^Q`, which is then a Brownian motion under `
 * `TauCeti.Probability.IsFilteredPreBrownianReal.hasLaw_sub_tilted_mul_eval_of_horizon_le` and
   `TauCeti.Probability.IsFilteredPreBrownianReal.indep_sub_tilted_mul_eval_of_horizon_le`:
   increments starting at or after the tilting horizon.
+* `ProbabilityTheory.IsPreBrownianReal.integral_eval_tilted_mul_eval`: the mean of `W t` under `Q`
+  is `θ min(t, T)`.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.sub_mul_min_tilted_mul_eval`: **Girsanov's
   theorem** for a constant drift.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.isBrownianReal_sub_mul_min_tilted_mul_eval`:
@@ -49,6 +54,18 @@ public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped NNReal ENNReal
+
+/-- Let `W` be a real pre-Brownian motion under `P`. Under the measure with density
+`exp (θ W_T - θ² T / 2)` the mean of `W t` is `θ min(t, T)`. No filtration and no path regularity
+are involved. -/
+theorem ProbabilityTheory.IsPreBrownianReal.integral_eval_tilted_mul_eval {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : ℝ≥0 → Ω → ℝ} (hW : IsPreBrownianReal W P) (θ : ℝ)
+    (T t : ℝ≥0) : ∫ ω, W t ω ∂P.tilted (fun ω ↦ θ * W T ω) = θ * (min t T : ℝ≥0) := by
+  have h : HasGaussianLaw (fun ω ↦ (W t ω, θ * W T ω)) P :=
+    (hW.isGaussianProcess.hasGaussianLaw_prodMk (s := t) (t := T)).map_fun
+      ((ContinuousLinearMap.id ℝ ℝ).prodMap (θ • ContinuousLinearMap.id ℝ ℝ))
+  rw [h.integral_tilted, covariance_const_mul_right, hW.covariance_eval]
+  simp [hW.integral_eval]
 
 namespace TauCeti.Probability.IsFilteredPreBrownianReal
 

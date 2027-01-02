@@ -125,6 +125,8 @@ characterizations pass to other representations.
   that does not charge both of two disjoint closed sets carrying it;
 * `ProbabilityTheory.hasLaw_pi_iff_forall_finset_restrict` — finite-dimensional marginal
   characterization of path-space laws on finite measure spaces;
+* `ProbabilityTheory.HasLaw.of_sub_of_ae_eq_zero` — a random variable whose difference with
+  an almost surely vanishing one has a given law has this law itself;
 * `ProbabilityTheory.HasLaw.of_ae_tendsto` and
   `ProbabilityTheory.HasLaw.of_ae_tendsto_metrizable` — almost-sure limits along countably
   generated nontrivial filters preserve a common law on a finite measure space.
@@ -637,6 +639,14 @@ theorem _root_.ProbabilityTheory.hasLaw_pi_iff_forall_finset_restrict
   exact ⟨hX, hlim.unique fun _ ↦ rfl⟩
 
 end Projective
+
+/-- A random variable whose difference with an almost surely vanishing one has the law `ν` has the
+law `ν` itself. For example, the increment of a process from a start at zero has the law of its
+value. -/
+theorem _root_.ProbabilityTheory.HasLaw.of_sub_of_ae_eq_zero {Ω E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace E] [SubNegZeroMonoid E] {P : Measure Ω} {ν : Measure E} {U V : Ω → E}
+    (h : HasLaw (U - V) ν P) (hV : V =ᵐ[P] 0) : HasLaw U ν P :=
+  h.congr (hV.mono fun ω hω ↦ by simp [hω])
 
 section Limit
 
