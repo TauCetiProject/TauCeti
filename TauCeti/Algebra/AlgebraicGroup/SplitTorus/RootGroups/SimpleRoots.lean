@@ -14,6 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.SchematicDensity
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -77,6 +78,12 @@ Homomorphisms are written contravariantly on coordinate Hopf algebras.
   simple root by a rational point in `simpleRootTorusSubgroup`.
 * `TauCeti.SplitMaximalTorus.RootGroups.vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot`: the
   group `simpleRootTorusSubgroup` is Zariski dense over every infinite field.
+* `TauCeti.SplitMaximalTorus.RootGroups.simpleRootTorusSubgroup_eq_top`: for a connected group
+  over an algebraically closed field, `simpleRootTorusSubgroup` is the group of all rational points.
+* `TauCeti.SplitMaximalTorus.RootGroups.sup_iSup_range_rootPoints_reflectionPerm_eq_top`: for a
+  connected group over an algebraically closed field, a subgroup which contains the torus and the
+  root groups of the simple roots generates the whole group together with the root groups of their
+  negatives.
 * `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_baseChange_of_base` and
   `TauCeti.SplitMaximalTorus.RootGroups.bialgHom_ext_of_base`: **homomorphisms are determined on the
   torus and the simple root groups**, with and without base change.
@@ -243,6 +250,58 @@ theorem vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot (E : Type*) [Field E] 
     refine mul_mem (mul_mem hmem ?_) (inv_mem hmem)
     obtain ⟨a, ha⟩ := (D.range_rootPoints (A := E) (j i)).ge ⟨t, rfl⟩
     exact ha ▸ D.rootPoints_mem_simpleRootTorusSubgroup (.inl (hj i)) a
+
+section Field
+
+variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+  [ConnectedSpace (PrimeSpectrum H)] {T : SplitMaximalTorus k H r}
+  {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P) (b : P.Base)
+
+/-- For a connected group over an infinite field `k`, the rational points of the torus and of the
+root groups of the simple roots and their negatives generate a Zariski dense subgroup. -/
+theorem vanishingIdeal_simpleRootTorusSubgroup_eq_bot [Infinite k] :
+    vanishingIdeal (D.simpleRootTorusSubgroup b k) = ⊥ := by
+  have : ConnectedSpace (PrimeSpectrum (k ⊗[k] H)) :=
+    (PrimeSpectrum.homeomorphOfRingEquiv
+      (Algebra.TensorProduct.lid k H).symm.toRingEquiv).surjective.connectedSpace
+        (by fun_prop)
+  have h := vanishingIdeal_eq_bot_iff.mp (D.vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot b k)
+  refine vanishingIdeal_eq_bot_iff.mpr fun x hx ↦ ?_
+  have hx' : (1 : k) ⊗ₜ[k] x = 0 := h _ fun g hg ↦ by
+    obtain ⟨g₀, hg₀, rfl⟩ := Subgroup.mem_map.mp hg
+    exact (AlgHom.baseChangePointsMulEquiv_apply_tmul g₀ 1 x).trans (by rw [hx g₀ hg₀, smul_zero])
+  simpa using congrArg (Algebra.TensorProduct.lid k H) hx'
+
+/-- **The rational points of the torus and of the root groups of the simple roots and their
+negatives generate `G(k)`**, for a connected group over an algebraically closed field `k`. -/
+@[simp]
+theorem simpleRootTorusSubgroup_eq_top [IsAlgClosed k] :
+    D.simpleRootTorusSubgroup b k = ⊤ := by
+  have : Infinite k := IsAlgClosed.instInfinite
+  have hs := D.simpleRootTorusSubgroup_def b k
+  rw [iSup_subtype] at hs
+  have hclosed := D.quotientPointsSubgroup_vanishingIdeal_range_sup_iSup_range
+    {i | i ∈ b.support ∨ P.reflectionPerm i i ∈ b.support}
+  simp only [Set.mem_ofPred_eq] at hclosed
+  rw [← hs, D.vanishingIdeal_simpleRootTorusSubgroup_eq_bot b,
+    CommHopfAlgCat.quotientPointsSubgroup_bot] at hclosed
+  exact hclosed.symm
+
+/-- For a connected group `G` over an algebraically closed field `k`, a subgroup of `G(k)` which
+contains `T(k)` and the root groups `x_i(k)` of the simple roots generates `G(k)` together with the
+root groups `x_{-i}(k)` of the negatives of the simple roots. -/
+theorem sup_iSup_range_rootPoints_reflectionPerm_eq_top [IsAlgClosed k]
+    {K : Subgroup (WithConv (H →ₐ[k] k))} (hT : (T.coordinateMap.hom.mapDomain (A := k)).range ≤ K)
+    (hK : ∀ i ∈ b.support, (D.rootPoints (A := k) i).range ≤ K) :
+    K ⊔ ⨆ i ∈ b.support, (D.rootPoints (A := k) (P.reflectionPerm i i)).range = ⊤ := by
+  rw [eq_top_iff, ← D.simpleRootTorusSubgroup_eq_top b, simpleRootTorusSubgroup_def]
+  refine sup_le (le_sup_of_le_left hT) (iSup_le ?_)
+  rintro ⟨i, hi | hi⟩
+  · exact le_sup_of_le_left (hK i hi)
+  · refine le_sup_of_le_right (le_iSup₂_of_le _ hi ?_)
+    rw [P.reflectionPerm_reflectionPerm_self]
+
+end Field
 
 end Generation
 

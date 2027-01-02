@@ -41,6 +41,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
   points.
 * `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_range_mapValue_iff`: the point `x_i(b)` comes
   from a homomorphism of rings exactly when `b` does.
+* `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mem_map_mapValue_iff`: the points of a root group
+  in the image of a subgroup under an injective homomorphism of rings.
 * `TauCeti.SplitMaximalTorus.RootGroups.pointsHom_cocharacter_mul_rootPoints`: the cocharacter of a
   coweight acts on a root group through the pairing of the root with the coweight.
 * `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints` and
@@ -215,6 +217,18 @@ theorem rootPoints_mem_range_mapValue_iff {B : Type*} [CommRing B] [Algebra R B]
     have := congrArg (fun x ↦ x.ofConv h) hg
     simpa [rootPoints_ofAdd, hh, AlgHom.mapValue_apply] using this
   · exact congrArg _ (congrArg _ ha)
+
+/-- Let `φ : A → B` be an injective homomorphism of `R`-algebras and let `K` be a subgroup of
+`G(A)`. The point `x_i(b)` of `G(B)` comes from `K` exactly when `b = φ(a)` with `x_i(a) ∈ K`. -/
+theorem rootPoints_mem_map_mapValue_iff {B : Type*} [CommRing B] [Algebra R B] {φ : A →ₐ[R] B}
+    (hφ : Function.Injective φ) (i : ι) {K : Subgroup (WithConv (H →ₐ[R] A))} {b : B} :
+    D.rootPoints i (.ofAdd b) ∈ K.map (AlgHom.mapValue φ) ↔
+      ∃ a, φ a = b ∧ D.rootPoints i (.ofAdd a) ∈ K := by
+  refine ⟨fun h ↦ ?_, fun ⟨a, ha, hK⟩ ↦ ha ▸ ⟨_, hK, D.mapValue_rootPoints φ i a⟩⟩
+  obtain ⟨a, rfl⟩ := (AlgHom.mem_range _).mp
+    ((D.rootPoints_mem_range_mapValue_iff φ i).mp (Subgroup.map_le_range _ _ h))
+  rw [← mapValue_rootPoints, Subgroup.mem_map_iff_mem (AlgHom.mapValue_injective hφ)] at h
+  exact ⟨a, rfl, h⟩
 
 /-- **Opposite root groups satisfy the relation of `SL₂`** for points with values in every
 commutative `R`-algebra, with the coroot `α_i^∨` as cocharacter. Use

@@ -62,6 +62,8 @@ every closed subgroup containing the torus.
   `TauCeti.SplitMaximalTorus.conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal`:
   conjugation by a point of the torus fixes the parametrized torus and every closed subgroup
   containing it.
+* `TauCeti.SplitMaximalTorus.range_mapDomain_coordinateMap_le_quotientPointsSubgroup`: a closed
+  subgroup contains the points of the torus if its ideal lies in the defining ideal of the torus.
 * `TauCeti.SplitMaximalTorus.baseChange`: base change along `R → S`.
 * `TauCeti.SplitMaximalTorus.baseChange_coordinateMap_hom_one_tmul`: the base-changed torus
   restricts `1 ⊗ h` to the coefficient image of the restriction of `h`, so its coordinate map is
@@ -393,17 +395,25 @@ theorem comapOfIso_innerConjugationIso :
     CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
   exact T.coordinateMap.hom.comp_pointConjugationAlgHom_mapDomain_of_isCocomm t
 
+/-- A closed subgroup contains the points of a split maximal torus `T` if its ideal is contained in
+the defining ideal of `T`. -/
+theorem range_mapDomain_coordinateMap_le_quotientPointsSubgroup {I : HopfIdeal R H}
+    (hI : I ≤ T.definingIdeal) {A : Type*} [CommRing A] [Algebra R A] :
+    (T.coordinateMap.hom.mapDomain (A := A)).range ≤
+      CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R A) := by
+  rintro _ ⟨t, rfl⟩
+  refine (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun x hx ↦ ?_
+  rw [BialgHom.mapDomain_apply_apply, (T.mem_definingIdeal x).mp (hI hx), map_zero]
+
 /-- Conjugation by a rational point of the torus fixes every closed subgroup containing the torus.
 Inclusions of defining ideals reverse inclusions of subgroups. -/
 -- Match the point before `simp` rewrites `BialgHom.mapDomain` to a composite of algebra maps.
 @[simp↓]
 theorem conjugate_mapDomain_coordinateMap_eq_self_of_le_definingIdeal
     {I : HopfIdeal R H} (hI : I ≤ T.definingIdeal) :
-    I.conjugate (BialgHom.mapDomain T.coordinateMap.hom t) = I := by
-  refine I.conjugate_eq_self_of_mem_quotientPointsSubgroup ?_
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  intro x hx
-  rw [BialgHom.mapDomain_apply_apply, (T.mem_definingIdeal x).mp (hI hx), map_zero]
+    I.conjugate (BialgHom.mapDomain T.coordinateMap.hom t) = I :=
+  I.conjugate_eq_self_of_mem_quotientPointsSubgroup
+    (T.range_mapDomain_coordinateMap_le_quotientPointsSubgroup hI ⟨t, rfl⟩)
 
 end PointConjugation
 

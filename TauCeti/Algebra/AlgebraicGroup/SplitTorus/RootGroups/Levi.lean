@@ -14,10 +14,10 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Intersection
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.CommonKernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 
 /-!
@@ -160,30 +160,11 @@ theorem levi_cocharacter_eq_range_sup_iSup_range [IsAlgClosed k] :
   have : Infinite k := IsAlgClosed.instInfinite
   refine le_antisymm ?_ (D.range_sup_iSup_range_le_levi_cocharacter k ψ)
   have hdense := D.vanishingIdeal_range_sup_iSup_range_eq_leviDefiningHopfIdeal ψ
-  -- The torus and the root groups killed by `ψ` are the images of irreducible groups, so the
-  -- subgroup they generate consists of the rational points of a closed subgroup.
-  let s := {i // DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0}
-  let K : Option s → _root_.CommHopfAlgCat.{u} k := fun o ↦ o.elim
-    (DiagonalizableGroup.coordinateRing k (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj
-    fun _ ↦ AdditiveGroup.coordinateHopfAlgebra k
-  let f : ∀ o, H ⟶ K o := Option.rec T.coordinateMap fun i ↦ D.rootHom i
-  -- By definition, the coordinate ring of the torus is the group algebra of its character lattice,
-  -- and that of `𝔾ₐ` is the symmetric algebra on `k`.
-  have hdom (o : Option s) : IsDomain (K o) := by
-    cases o
-    exacts [inferInstanceAs (IsDomain (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)))),
-      inferInstanceAs (IsDomain (SymmetricAlgebra k k))]
-  have hfin (o : Option s) : Algebra.FiniteType k (K o) := by
-    cases o
-    exacts [inferInstanceAs
-        (Algebra.FiniteType k (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)))),
-      inferInstanceAs (Algebra.FiniteType k (SymmetricAlgebra k k))]
-  have hclosed := CommHopfAlgCat.quotientPointsSubgroup_commonKernelHopfIdeal_eq_iSup f
-  rw [iSup_option, iSup_subtype] at hclosed
-  simp_rw [D.range_rootPoints] at hdense ⊢
-  have hle := (le_vanishingIdeal_iff _ _).mpr hclosed.ge
-  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal _ (CommAlgCat.of k k)]
-  exact (CommHopfAlgCat.quotientPointsSubgroup_antitone H _ (hle.trans hdense.le)).trans hclosed.le
+  have hclosed := D.quotientPointsSubgroup_vanishingIdeal_range_sup_iSup_range
+    {i | DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0}
+  simp only [Set.mem_ofPred_eq] at hclosed
+  rw [hdense, quotientPointsSubgroup_leviDefiningHopfIdeal] at hclosed
+  exact hclosed.le
 
 end Field
 
