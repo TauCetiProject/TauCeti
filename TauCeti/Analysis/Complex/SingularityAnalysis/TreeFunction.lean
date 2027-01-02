@@ -9,12 +9,13 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Analytic.OfScalars.Nonneg
+import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -51,14 +52,16 @@ they are nonnegative by Lagrange inversion. Write `S_N` for the partial sum of d
 coefficients of degree at most `N + 1` of `X φ(S_N)` are those of `y`, and all of its
 coefficients are nonnegative, so `S_{N+1}(r) ≤ r φ(S_N(r))` for `r ≥ 0`. Since `ρ φ(τ) = τ` and
 `φ` increases on `[0, R_φ)`, induction gives `S_N(ρ) ≤ τ`, hence convergence on the closed disc of
-radius `ρ`. If the partial sums are bounded by `T < R_φ` at some `r' > |z|`, the excess of
-`z φ(S_N(z))` over `S_{N+1}(z)` is at most a multiple of `(|z| / r')^(N + 1)` plus a tail of the
-series of `φ(T)`, and letting `N → ∞` gives `y(z) = z φ(y(z))`.
+radius `ρ`. If the partial sums are bounded by `T < R_φ` at some `r' > |z|`, the series of `y`
+converges absolutely at `z` with sum of norms at most `T`, so evaluating the formal identity
+`y = X φ(y)` at `z` (`PowerSeries.hasSum_coeff_subst_smul_pow`) gives `y(z) = z φ(y(z))`.
 
 The radius is not larger than `ρ`: by convexity of `φ` and the characteristic equation the tangent
 line `u ↦ u / ρ` of `φ` at `τ` lies below `φ`, so `u ≤ ρ φ(u)` on `[0, R_φ)`, while a convergent
-series at some `r > ρ` would give `y(r) = r φ(y(r)) > ρ φ(y(r))`. Uniqueness holds because `φ` is
-Lipschitz near `0`, so two small solutions of `w = z φ(w)` coincide for small `z`.
+series at some `r > ρ` would give `y(r) = r φ(y(r)) > ρ φ(y(r))`. For uniqueness, the Taylor
+series at `0` of a solution `w` of `w = z φ(w)` solves `w = X φ(w)` formally
+(`TauCeti.taylorSeries_comp`), so it is `PowerSeries.lagrangeSolution` by
+`PowerSeries.eq_lagrangeSolution`.
 
 ## References
 
@@ -81,6 +84,10 @@ noncomputable def treeKernel (c : ℕ → ℝ) (u : ℂ) : ℂ :=
 
 /-- `φ` is the sum of its series, or `0` where the series does not converge. -/
 theorem treeKernel_apply (c : ℕ → ℝ) (u : ℂ) : treeKernel c u = ∑' n, (c n : ℂ) * u ^ n := (rfl)
+
+/-- `φ` as a function is the sum of its series. -/
+private theorem treeKernel_eq_tsum (c : ℕ → ℝ) : treeKernel c = fun u ↦ ∑' n, (c n : ℂ) * u ^ n :=
+  funext (treeKernel_apply c)
 
 /-- On the real axis `φ` is the real series `∑ cₙ xⁿ`. -/
 theorem treeKernel_ofReal (c : ℕ → ℝ) (x : ℝ) :
@@ -132,6 +139,7 @@ theorem analyticOnNhd_treeKernel
   have hR : 0 < ENNReal.ofReal Rφ := ENNReal.ofReal_pos.2 ((norm_nonneg u).trans_lt hu)
   have h := hasFPowerSeriesOnBall_tsum_mul_pow (fun n ↦ (c n : ℂ)) hR
     (ofReal_le_radius_treeKernel hsum)
+  rw [treeKernel_eq_tsum]
   exact h.analyticAt_of_mem (mem_eball_zero_iff.2 (eNorm_lt_ofReal_iff.2 hu))
 
 /-- The derivative of `φ` on the disc of radius `R_φ` is the termwise derivative
@@ -141,7 +149,7 @@ theorem hasDerivAt_treeKernel
     HasDerivAt (treeKernel c) (∑' n : ℕ, (n : ℂ) * c n * u ^ (n - 1)) u := by
   have h := hasDerivAt_tsum_mul_pow (fun n ↦ (c n : ℂ))
     ((eNorm_lt_ofReal_iff.2 hu).trans_le (ofReal_le_radius_treeKernel hsum))
-  rw [show treeKernel c = fun v ↦ ∑' n, (c n : ℂ) * v ^ n from funext (treeKernel_apply c)]
+  rw [treeKernel_eq_tsum]
   convert h using 1
   exact tsum_congr fun n ↦ by ring
 
@@ -178,7 +186,7 @@ end Kernel
 
 section Formal
 
-open PowerSeries
+open _root_.PowerSeries
 
 /-- The formal solution of `y = X φ(y)`. -/
 private noncomputable def treeSeries (c : ℕ → ℝ) : ℝ⟦X⟧ :=
@@ -193,17 +201,11 @@ variable {c : ℕ → ℝ}
 private theorem coeff_zero_treeSeries (c : ℕ → ℝ) : coeff 0 (treeSeries c) = 0 := by
   rw [coeff_zero_eq_constantCoeff_apply, treeSeries, constantCoeff_lagrangeSolution]
 
-/-- The coefficients of the formal solution are nonnegative, by Lagrange inversion
-`n [Xⁿ] y = [Xⁿ⁻¹] φⁿ`. -/
+/-- The coefficients of the formal solution are nonnegative. -/
 private theorem coeff_treeSeries_nonneg (hc : ∀ n, 0 ≤ c n) (n : ℕ) :
     0 ≤ coeff n (treeSeries c) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · rw [coeff_zero_treeSeries]
-  have h := natCast_mul_coeff_lagrangeSolution_pow (PowerSeries.mk c) (k := 1) hn
-  rw [pow_one, Nat.cast_one, one_mul] at h
-  have h' : 0 ≤ (n : ℝ) * coeff n (treeSeries c) :=
-    h ▸ coeff_pow_nonneg n (n - 1) fun i _ ↦ by simpa using hc i
-  exact (mul_nonneg_iff_of_pos_left (by exact_mod_cast hn)).1 h'
+  rw [treeSeries]
+  exact coeff_lagrangeSolution_nonneg n fun i _ ↦ by rw [coeff_mk]; exact hc i
 
 private theorem coeff_treeTrunc (c : ℕ → ℝ) (N n : ℕ) :
     (treeTrunc c N).coeff n = if n < N + 1 then coeff n (treeSeries c) else 0 :=
@@ -237,37 +239,36 @@ private theorem coeff_succ_treeSeries (c : ℕ → ℝ) {N m : ℕ} (hm : m ≤ 
   simp only [coeff_trunc, Nat.lt_succ_of_le hm, ite_true] at h
   rw [← h, treeTrunc, ← Polynomial.coe_pow, Polynomial.coeff_coe]
 
-variable {A : Type*} [CommRing A] [Algebra ℝ A]
-
-private theorem aeval_treeTrunc (c : ℕ → ℝ) (N : ℕ) (z : A) :
-    Polynomial.aeval z (treeTrunc c N) = ∑ n ∈ range (N + 1), coeff n (treeSeries c) • z ^ n := by
+private theorem aeval_treeTrunc (c : ℕ → ℝ) (N : ℕ) (r : ℝ) :
+    Polynomial.aeval r (treeTrunc c N) = ∑ n ∈ range (N + 1), coeff n (treeSeries c) * r ^ n := by
   rw [Polynomial.aeval_eq_sum_range' (p := treeTrunc c N) (natDegree_trunc_lt _ _)]
   refine sum_congr rfl fun n hn ↦ ?_
   simp [coeff_treeTrunc, mem_range.1 hn]
 
 /-- The powers `S_Nᵏ` with `k ≤ N` have degree less than `(N + 1)²`. -/
-private theorem aeval_treeTrunc_pow (c : ℕ → ℝ) {N k : ℕ} (hk : k ≤ N) (z : A) :
-    Polynomial.aeval z (treeTrunc c N) ^ k =
-      ∑ m ∈ range ((N + 1) ^ 2), ((treeTrunc c N) ^ k).coeff m • z ^ m := by
-  rw [← map_pow, Polynomial.aeval_eq_sum_range']
+private theorem aeval_treeTrunc_pow (c : ℕ → ℝ) {N k : ℕ} (hk : k ≤ N) (r : ℝ) :
+    Polynomial.aeval r (treeTrunc c N) ^ k =
+      ∑ m ∈ range ((N + 1) ^ 2), ((treeTrunc c N) ^ k).coeff m * r ^ m := by
   have hdeg := Nat.lt_succ_iff.1 (natDegree_trunc_lt (treeSeries c) N)
-  calc ((treeTrunc c N) ^ k).natDegree ≤ k * (treeTrunc c N).natDegree :=
-        Polynomial.natDegree_pow_le
-    _ ≤ N * N := Nat.mul_le_mul hk hdeg
-    _ < (N + 1) ^ 2 := by nlinarith
+  have hlt : ((treeTrunc c N) ^ k).natDegree < (N + 1) ^ 2 :=
+    calc ((treeTrunc c N) ^ k).natDegree ≤ k * (treeTrunc c N).natDegree :=
+          Polynomial.natDegree_pow_le
+      _ ≤ N * N := Nat.mul_le_mul hk hdeg
+      _ < (N + 1) ^ 2 := by nlinarith
+  rw [← map_pow, Polynomial.aeval_eq_sum_range' hlt]
+  simp only [smul_eq_mul]
 
-/-- `S_{N+1}(z) = z ∑_{k ≤ N} cₖ ∑_{m ≤ N} [Xᵐ] S_Nᵏ zᵐ`, by the recursion for the coefficients. -/
-private theorem aeval_treeTrunc_succ (c : ℕ → ℝ) (N : ℕ) (z : A) :
-    Polynomial.aeval z (treeTrunc c (N + 1)) =
-      z * ∑ k ∈ range (N + 1),
-        c k • ∑ m ∈ range (N + 1), ((treeTrunc c N) ^ k).coeff m • z ^ m := by
-  rw [aeval_treeTrunc, sum_range_succ', coeff_zero_treeSeries, zero_smul, add_zero, mul_sum]
-  simp_rw [smul_sum, mul_sum]
+/-- `S_{N+1}(r) = r ∑_{k ≤ N} cₖ ∑_{m ≤ N} [Xᵐ] S_Nᵏ rᵐ`, by the recursion for the coefficients. -/
+private theorem aeval_treeTrunc_succ (c : ℕ → ℝ) (N : ℕ) (r : ℝ) :
+    Polynomial.aeval r (treeTrunc c (N + 1)) =
+      r * ∑ k ∈ range (N + 1),
+        c k * ∑ m ∈ range (N + 1), ((treeTrunc c N) ^ k).coeff m * r ^ m := by
+  rw [aeval_treeTrunc, sum_range_succ', coeff_zero_treeSeries, zero_mul, add_zero, mul_sum]
+  simp_rw [mul_sum]
   rw [sum_comm]
   refine sum_congr rfl fun m hm ↦ ?_
-  rw [coeff_succ_treeSeries c (Nat.lt_succ_iff.1 (mem_range.1 hm)), sum_smul]
+  rw [coeff_succ_treeSeries c (Nat.lt_succ_iff.1 (mem_range.1 hm)), sum_mul]
   refine sum_congr rfl fun k _ ↦ ?_
-  simp only [Algebra.smul_def, map_mul]
   ring
 
 end Formal
@@ -276,26 +277,20 @@ end Formal
 
 section Analytic
 
-open PowerSeries Polynomial
+open _root_.PowerSeries Polynomial
 
 variable {c : ℕ → ℝ} {Rφ : ℝ}
 
 private theorem aeval_treeTrunc_nonneg (hc : ∀ n, 0 ≤ c n) (N : ℕ) {r : ℝ} (hr : 0 ≤ r) :
     0 ≤ aeval r (treeTrunc c N) := by
   rw [aeval_treeTrunc]
-  exact sum_nonneg fun n _ ↦ smul_nonneg (coeff_treeSeries_nonneg hc n) (pow_nonneg hr n)
+  exact sum_nonneg fun n _ ↦ mul_nonneg (coeff_treeSeries_nonneg hc n) (pow_nonneg hr n)
 
 private theorem aeval_treeTrunc_mono (hc : ∀ n, 0 ≤ c n) (N : ℕ) {r s : ℝ} (hr : 0 ≤ r)
     (hrs : r ≤ s) : aeval r (treeTrunc c N) ≤ aeval s (treeTrunc c N) := by
   rw [aeval_treeTrunc, aeval_treeTrunc]
   exact sum_le_sum fun n _ ↦
-    smul_le_smul_of_nonneg_left (pow_le_pow_left₀ hr hrs n) (coeff_treeSeries_nonneg hc n)
-
-private theorem norm_aeval_treeTrunc_le (hc : ∀ n, 0 ≤ c n) (N : ℕ) (z : ℂ) :
-    ‖aeval z (treeTrunc c N)‖ ≤ aeval ‖z‖ (treeTrunc c N) := by
-  rw [aeval_treeTrunc, aeval_treeTrunc]
-  refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun n _ ↦ ?_))
-  rw [norm_smul, norm_pow, Real.norm_of_nonneg (coeff_treeSeries_nonneg hc n), smul_eq_mul]
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hr hrs n) (coeff_treeSeries_nonneg hc n)
 
 /-- `S_{N+1}(r) ≤ r φ(S_N(r))` for `r ≥ 0`: the series `X φ(S_N)` has nonnegative coefficients,
 and those of degree at most `N + 1` are the coefficients of `S_{N+1}`. -/
@@ -308,110 +303,10 @@ private theorem aeval_treeTrunc_succ_le (hc : ∀ n, 0 ≤ c n)
   refine mul_le_mul_of_nonneg_left (le_trans ?_ ((hsum _ hu hS).sum_le_tsum (range (N + 1))
     fun k _ ↦ mul_nonneg (hc k) (pow_nonneg hu k))) hr
   refine sum_le_sum fun k hk ↦ ?_
-  rw [smul_eq_mul, aeval_treeTrunc_pow c (Nat.lt_succ_iff.1 (mem_range.1 hk))]
+  rw [aeval_treeTrunc_pow c (Nat.lt_succ_iff.1 (mem_range.1 hk))]
   refine mul_le_mul_of_nonneg_left (sum_le_sum_of_subset_of_nonneg
     (range_subset_range.2 (by nlinarith)) fun m _ _ ↦ ?_) (hc k)
-  exact smul_nonneg (coeff_treeTrunc_pow_nonneg hc N k m) (pow_nonneg hr m)
-
-/-- The excess of `z φ(S_N(z))` over `S_{N+1}(z)`: the terms of degree above `N` of `S_Nᵏ` for
-`k ≤ N`, and the tail `k > N` of the series of `φ(S_N(z))`. -/
-private theorem mul_treeKernel_sub_aeval_treeTrunc_succ
-    (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) {N : ℕ} {z : ℂ}
-    (hu : ‖aeval z (treeTrunc c N)‖ < Rφ) :
-    z * treeKernel c (aeval z (treeTrunc c N)) - aeval z (treeTrunc c (N + 1)) =
-      z * (∑ k ∈ range (N + 1), (c k : ℂ) *
-          ∑ m ∈ Ico (N + 1) ((N + 1) ^ 2), (((treeTrunc c N) ^ k).coeff m : ℂ) * z ^ m +
-        ∑' k, (c (k + (N + 1)) : ℂ) * aeval z (treeTrunc c N) ^ (k + (N + 1))) := by
-  have hpow : ∀ k ∈ range (N + 1), (c k : ℂ) * aeval z (treeTrunc c N) ^ k =
-      (c k : ℂ) * ∑ m ∈ range (N + 1), (((treeTrunc c N) ^ k).coeff m : ℂ) * z ^ m +
-        (c k : ℂ) *
-          ∑ m ∈ Ico (N + 1) ((N + 1) ^ 2), (((treeTrunc c N) ^ k).coeff m : ℂ) * z ^ m := by
-    intro k hk
-    rw [aeval_treeTrunc_pow c (Nat.lt_succ_iff.1 (mem_range.1 hk)),
-      ← sum_range_add_sum_Ico _ (by nlinarith : N + 1 ≤ (N + 1) ^ 2), mul_add]
-    simp only [Complex.real_smul]
-  rw [treeKernel_apply,
-    ← (hasSum_treeKernel hsum hu).summable.sum_add_tsum_nat_add (N + 1),
-    sum_congr rfl hpow, sum_add_distrib, aeval_treeTrunc_succ]
-  simp only [Complex.real_smul]
-  ring
-
-/-- The terms of degree above `N` of `S_Nᵏ`, evaluated at `0 ≤ r < r'`, are at most
-`(r / r')^(N + 1) Tᵏ` when `S_N(r') ≤ T`. -/
-private theorem sum_Ico_coeff_treeTrunc_pow_le (hc : ∀ n, 0 ≤ c n) {N k : ℕ} (hk : k ≤ N)
-    {r r' T : ℝ} (hr : 0 ≤ r) (hrr' : r < r') (hT : aeval r' (treeTrunc c N) ≤ T) :
-    ∑ m ∈ Ico (N + 1) ((N + 1) ^ 2), ((treeTrunc c N) ^ k).coeff m * r ^ m ≤
-      (r / r') ^ (N + 1) * T ^ k := by
-  have hr' : 0 < r' := hr.trans_lt hrr'
-  have hq := coeff_treeTrunc_pow_nonneg hc N k
-  have hρ : 0 ≤ (r / r') ^ (N + 1) := by positivity
-  calc ∑ m ∈ Ico (N + 1) ((N + 1) ^ 2), ((treeTrunc c N) ^ k).coeff m * r ^ m
-      ≤ ∑ m ∈ Ico (N + 1) ((N + 1) ^ 2),
-          (r / r') ^ (N + 1) * (((treeTrunc c N) ^ k).coeff m * r' ^ m) := by
-        refine sum_le_sum fun m hm ↦ ?_
-        have hpow : r ^ m ≤ (r / r') ^ (N + 1) * r' ^ m := by
-          calc r ^ m = (r / r') ^ m * r' ^ m := by
-                rw [div_pow, div_mul_cancel₀ _ (pow_pos hr' m).ne']
-            _ ≤ (r / r') ^ (N + 1) * r' ^ m :=
-                mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (by positivity)
-                  ((div_le_one hr').2 hrr'.le) (mem_Ico.1 hm).1) (pow_nonneg hr'.le m)
-        calc ((treeTrunc c N) ^ k).coeff m * r ^ m
-            ≤ ((treeTrunc c N) ^ k).coeff m * ((r / r') ^ (N + 1) * r' ^ m) :=
-              mul_le_mul_of_nonneg_left hpow (hq m)
-          _ = _ := by ring
-    _ = (r / r') ^ (N + 1) *
-          ∑ m ∈ Ico (N + 1) ((N + 1) ^ 2), ((treeTrunc c N) ^ k).coeff m * r' ^ m :=
-        (mul_sum _ _ _).symm
-    _ ≤ (r / r') ^ (N + 1) * aeval r' (treeTrunc c N) ^ k := by
-        refine mul_le_mul_of_nonneg_left ?_ hρ
-        rw [aeval_treeTrunc_pow c hk]
-        simp only [smul_eq_mul]
-        exact sum_le_sum_of_subset_of_nonneg
-          (by rw [range_eq_Ico]; exact Ico_subset_Ico_left (Nat.zero_le _))
-          fun m _ _ ↦ mul_nonneg (hq m) (pow_nonneg hr'.le m)
-    _ ≤ (r / r') ^ (N + 1) * T ^ k :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (aeval_treeTrunc_nonneg hc N hr'.le) hT k) hρ
-
-/-- **The key estimate.** If `|z| < r'` and `S_N(r') ≤ T < R_φ`, then the excess of
-`z φ(S_N(z))` over `S_{N+1}(z)` is at most `|z| ((|z| / r')^(N + 1) φ(T) + ∑_{k > N} cₖ Tᵏ)`. -/
-private theorem norm_mul_treeKernel_sub_le (hc : ∀ n, 0 ≤ c n)
-    (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) {N : ℕ} {z : ℂ} {r' T : ℝ}
-    (hzr : ‖z‖ < r') (hT : aeval r' (treeTrunc c N) ≤ T) (hTR : T < Rφ) :
-    ‖z * treeKernel c (aeval z (treeTrunc c N)) - aeval z (treeTrunc c (N + 1))‖ ≤
-      ‖z‖ * ((‖z‖ / r') ^ (N + 1) * ∑' k, c k * T ^ k +
-        ∑' k, c (k + (N + 1)) * T ^ (k + (N + 1))) := by
-  have hr := norm_nonneg z
-  have hr' : 0 < r' := hr.trans_lt hzr
-  have hT0 : 0 ≤ T := (aeval_treeTrunc_nonneg hc N hr'.le).trans hT
-  have hu : ‖aeval z (treeTrunc c N)‖ ≤ T :=
-    (norm_aeval_treeTrunc_le hc N z).trans ((aeval_treeTrunc_mono hc N hr hzr.le).trans hT)
-  rw [mul_treeKernel_sub_aeval_treeTrunc_succ hsum (hu.trans_lt hTR), norm_mul]
-  refine mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add ?_ ?_)) hr
-  · -- the terms of degree above `N`
-    calc _ ≤ ∑ k ∈ range (N + 1), c k *
-          ∑ m ∈ Ico (N + 1) ((N + 1) ^ 2), ((treeTrunc c N) ^ k).coeff m * ‖z‖ ^ m := by
-          refine (norm_sum_le _ _).trans (sum_le_sum fun k _ ↦ ?_)
-          rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hc k)]
-          refine mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans
-            (le_of_eq (sum_congr rfl fun m _ ↦ ?_))) (hc k)
-          rw [norm_mul, norm_pow, Complex.norm_real,
-            Real.norm_of_nonneg (coeff_treeTrunc_pow_nonneg hc N k m)]
-      _ ≤ ∑ k ∈ range (N + 1), (‖z‖ / r') ^ (N + 1) * (c k * T ^ k) := by
-          refine sum_le_sum fun k hk ↦ ?_
-          rw [mul_left_comm]
-          exact mul_le_mul_of_nonneg_left (sum_Ico_coeff_treeTrunc_pow_le hc
-            (Nat.lt_succ_iff.1 (mem_range.1 hk)) hr hzr hT) (hc k)
-      _ ≤ (‖z‖ / r') ^ (N + 1) * ∑' k, c k * T ^ k := by
-          rw [← mul_sum]
-          exact mul_le_mul_of_nonneg_left ((hsum T hT0 hTR).sum_le_tsum _
-            fun k _ ↦ mul_nonneg (hc k) (pow_nonneg hT0 k)) (by positivity)
-  · -- the tail of the series of `φ`
-    have hs := (summable_norm_treeKernel hsum (hu.trans_lt hTR)).comp_injective
-      (add_left_injective (N + 1))
-    refine (norm_tsum_le_tsum_norm hs).trans (hs.tsum_le_tsum (fun k ↦ ?_)
-      ((hsum T hT0 hTR).comp_injective (add_left_injective (N + 1))))
-    simp only [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg (hc _)]
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hu _) (hc _)
+  exact mul_nonneg (coeff_treeTrunc_pow_nonneg hc N k m) (pow_nonneg hr m)
 
 /-- Bounds on the partial sums `S_N(r)` bound the partial sums over `range N`. -/
 private theorem sum_range_le_of_forall_aeval_le (hc : ∀ n, 0 ≤ c n) {r T : ℝ} (hr : 0 ≤ r)
@@ -419,99 +314,87 @@ private theorem sum_range_le_of_forall_aeval_le (hc : ∀ n, 0 ≤ c n) {r T : �
     ∑ n ∈ range N, PowerSeries.coeff n (treeSeries c) * r ^ n ≤ T := by
   refine (sum_le_sum_of_subset_of_nonneg (range_subset_range.2 N.le_succ) fun n _ _ ↦
     mul_nonneg (coeff_treeSeries_nonneg hc n) (pow_nonneg hr n)).trans ?_
-  have h := hT N
-  rwa [aeval_treeTrunc] at h
+  rw [← aeval_treeTrunc]
+  exact hT N
 
 /-- **The functional equation from bounded partial sums.** If `S_N(r') ≤ T < R_φ` for every `N`,
 then for `|z| < r'` the series `y(z) = ∑ aₙ zⁿ` converges, `|y(z)| ≤ T`, and its sum is
-`z φ(y(z))`. -/
+`z φ(y(z))`: the series converges absolutely with sum of norms at most `T`, so the formal identity
+`y = X φ(y)` can be evaluated at `z`. -/
 private theorem hasSum_treeSeries (hc : ∀ n, 0 ≤ c n)
     (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) {r' T : ℝ}
     (hT : ∀ N, aeval r' (treeTrunc c N) ≤ T) (hTR : T < Rφ) {z : ℂ} (hz : ‖z‖ < r') :
     ‖∑' n, ((PowerSeries.coeff n (treeSeries c) : ℝ) : ℂ) * z ^ n‖ ≤ T ∧
       HasSum (fun n ↦ ((PowerSeries.coeff n (treeSeries c) : ℝ) : ℂ) * z ^ n)
         (z * treeKernel c (∑' n, ((PowerSeries.coeff n (treeSeries c) : ℝ) : ℂ) * z ^ n)) := by
-  set a := fun n ↦ PowerSeries.coeff n (treeSeries c)
   have ha := coeff_treeSeries_nonneg hc
-  have hnn : ∀ n, 0 ≤ a n * ‖z‖ ^ n := fun n ↦ mul_nonneg (ha n) (pow_nonneg (norm_nonneg z) n)
+  have hnn : ∀ n, 0 ≤ PowerSeries.coeff n (treeSeries c) * ‖z‖ ^ n := fun n ↦
+    mul_nonneg (ha n) (pow_nonneg (norm_nonneg z) n)
   have hpart := sum_range_le_of_forall_aeval_le hc (norm_nonneg z)
     fun N ↦ (aeval_treeTrunc_mono hc N (norm_nonneg z) hz.le).trans (hT N)
-  have hnorm : ∀ n, ‖(a n : ℂ) * z ^ n‖ = a n * ‖z‖ ^ n := fun n ↦ by
-    rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg (ha n)]
-  have hsz : Summable fun n ↦ ‖(a n : ℂ) * z ^ n‖ :=
+  have hnorm : ∀ n, ‖PowerSeries.coeff n (treeSeries c) • z ^ n‖ =
+      PowerSeries.coeff n (treeSeries c) * ‖z‖ ^ n := fun n ↦ by
+    rw [norm_smul, norm_pow, Real.norm_of_nonneg (ha n)]
+  have hg : Summable fun n ↦ ‖PowerSeries.coeff n (treeSeries c) • z ^ n‖ :=
     (summable_of_sum_range_le hnn hpart).congr fun n ↦ (hnorm n).symm
-  set Y := ∑' n, (a n : ℂ) * z ^ n
-  have hY : ‖Y‖ ≤ T := (norm_tsum_le_tsum_norm hsz).trans
-    ((tsum_congr hnorm).le.trans (Real.tsum_le_of_sum_range_le hnn hpart))
-  refine ⟨hY, ?_⟩
-  -- the partial sums `S_N(z)` converge to `y(z)`, and `φ` is continuous at `y(z)`
-  have hS : Tendsto (fun N ↦ aeval z (treeTrunc c N)) atTop (𝓝 Y) := by
-    have h := hsz.of_norm.hasSum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)
-    refine h.congr fun N ↦ ?_
-    simp only [Function.comp_apply, aeval_treeTrunc, Complex.real_smul, a]
-  have hφ : ContinuousAt (treeKernel c) Y :=
-    (analyticOnNhd_treeKernel hsum Y (mem_ball_zero_iff.2 (hY.trans_lt hTR))).continuousAt
-  have hlim : Tendsto (fun N ↦ z * treeKernel c (aeval z (treeTrunc c N)) -
-      aeval z (treeTrunc c (N + 1))) atTop (𝓝 (z * treeKernel c Y - Y)) :=
-    ((hφ.tendsto.comp hS).const_mul z).sub (hS.comp (tendsto_add_atTop_nat 1))
-  -- the excess tends to `0` by the key estimate
-  have hbound : Tendsto (fun N : ℕ ↦ ‖z‖ * ((‖z‖ / r') ^ (N + 1) * ∑' k, c k * T ^ k +
-      ∑' k, c (k + (N + 1)) * T ^ (k + (N + 1)))) atTop (𝓝 0) := by
-    have hr' : 0 < r' := (norm_nonneg z).trans_lt hz
-    have h1 : Tendsto (fun N : ℕ ↦ (‖z‖ / r') ^ (N + 1)) atTop (𝓝 0) :=
-      (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) ((div_lt_one hr').2 hz)).comp
-        (tendsto_add_atTop_nat 1)
-    have h2 := (tendsto_sum_nat_add fun k ↦ c k * T ^ k).comp (tendsto_add_atTop_nat 1)
-    simpa using ((h1.mul_const (∑' k, c k * T ^ k)).add h2).const_mul ‖z‖
-  have hzero := squeeze_zero_norm (fun N ↦ norm_mul_treeKernel_sub_le hc hsum hz (hT N) hTR)
-    hbound
-  rw [sub_eq_zero.1 (tendsto_nhds_unique hlim hzero)]
-  exact hsz.of_norm.hasSum
+  have hsT : ∑' n, ‖PowerSeries.coeff n (treeSeries c) • z ^ n‖ ≤ T :=
+    (tsum_congr hnorm).le.trans (Real.tsum_le_of_sum_range_le hnn hpart)
+  refine ⟨?_, ?_⟩
+  · simpa only [← Complex.real_smul] using (norm_tsum_le_tsum_norm hg).trans hsT
+  -- evaluate `y = X φ(y)` at `z`
+  have hS : PowerSeries.HasSubst (treeSeries c) := by
+    rw [treeSeries]
+    exact .lagrangeSolution _
+  have hfix : PowerSeries.X * (PowerSeries.mk c).subst (treeSeries c) = treeSeries c := by
+    rw [treeSeries, ← lagrangeSolution_eq]
+  have hf : Summable fun k ↦ ‖PowerSeries.coeff k (PowerSeries.mk c)‖ *
+      (∑' n, ‖PowerSeries.coeff n (treeSeries c) • z ^ n‖) ^ k :=
+    (hsum _ (tsum_nonneg fun _ ↦ norm_nonneg _) (hsT.trans_lt hTR)).congr fun k ↦ by
+      rw [PowerSeries.coeff_mk, Real.norm_of_nonneg (hc k)]
+  have h := hasSum_coeff_X_mul_smul_pow (hasSum_coeff_subst_smul_pow hS hg hf).summable
+  rw [evalAt_subst hS hg hf, hfix] at h
+  simp only [PowerSeries.evalAt_def, PowerSeries.coeff_mk, Complex.real_smul] at h
+  rwa [treeKernel_apply]
 
-/-- **Uniqueness near `0`.** Two coefficient sequences with vanishing constant term whose series
-converge near `0` to solutions of `w = z φ(w)` coincide, because `φ` is Lipschitz near `0`. -/
-private theorem eq_of_eventually_hasSum_mul_treeKernel
-    (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) (hR : 0 < Rφ)
-    {a b : ℕ → ℂ} (ha0 : a 0 = 0) (hb0 : b 0 = 0)
-    (ha : ∀ᶠ z in 𝓝 (0 : ℂ), HasSum (fun n ↦ a n * z ^ n) (z * treeKernel c (∑' n, a n * z ^ n)))
-    (hb : ∀ᶠ z in 𝓝 (0 : ℂ), HasSum (fun n ↦ b n * z ^ n) (z * treeKernel c (∑' n, b n * z ^ n))) :
-    a = b := by
-  -- both sums are continuous at `0`, where they vanish
-  have hcont : ∀ d : ℕ → ℂ, (∀ᶠ z in 𝓝 (0 : ℂ), Summable fun n ↦ d n * z ^ n) → d 0 = 0 →
-      ∀ s ∈ 𝓝 (0 : ℂ), ∀ᶠ z in 𝓝 (0 : ℂ), ∑' n, d n * z ^ n ∈ s := by
-    intro d hd hd0 s hs
-    obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 hd
-    have h0 : ∑' n, d n * (0 : ℂ) ^ n = 0 := by
-      rw [tsum_eq_single 0 fun n hn ↦ by simp [hn], pow_zero, mul_one, hd0]
-    have hd' := continuousAt_tsum_mul_pow_zero hε d fun q _ hq ↦ hball (by simpa using hq)
-    simp only [ContinuousAt, h0] at hd'
-    exact hd'.eventually_mem hs
-  obtain ⟨K, s, hs, hK⟩ := (analyticOnNhd_treeKernel hsum 0
-    (Metric.mem_ball_self hR)).hasStrictFDerivAt.exists_lipschitzOnWith
-  have hsmall : ∀ᶠ z in 𝓝 (0 : ℂ), ‖z‖ * K < 1 := by
-    filter_upwards [Metric.ball_mem_nhds (0 : ℂ) (by positivity : (0 : ℝ) < 1 / (K + 1))]
-      with z hz
-    rw [mem_ball_zero_iff, lt_div_iff₀ (by positivity)] at hz
-    nlinarith [norm_nonneg z]
-  have hAB : ∀ᶠ z in 𝓝 (0 : ℂ), ∑' n, a n * z ^ n = ∑' n, b n * z ^ n := by
-    filter_upwards [ha, hb, hcont a (ha.mono fun _ h ↦ h.summable) ha0 s hs,
-      hcont b (hb.mono fun _ h ↦ h.summable) hb0 s hs, hsmall] with z hza hzb hzA hzB hz
-    set A := ∑' n, a n * z ^ n
-    set B := ∑' n, b n * z ^ n
-    have hlip := hK.dist_le_mul A hzA B hzB
-    rw [dist_eq_norm, dist_eq_norm] at hlip
-    have hle : ‖A - B‖ ≤ ‖z‖ * K * ‖A - B‖ := by
-      calc ‖A - B‖ = ‖z‖ * ‖treeKernel c A - treeKernel c B‖ := by
-            rw [← norm_mul, mul_sub, ← hza.tsum_eq, ← hzb.tsum_eq]
-        _ ≤ ‖z‖ * (K * ‖A - B‖) := mul_le_mul_of_nonneg_left hlip (norm_nonneg z)
-        _ = ‖z‖ * K * ‖A - B‖ := by ring
-    have h0 : ‖A - B‖ = 0 := by nlinarith [norm_nonneg (A - B)]
-    exact sub_eq_zero.1 (norm_eq_zero.1 h0)
-  refine FormalMultilinearSeries.ofScalars_coeff_eq_of_hasSum_nhdsNE
-    (f := fun z ↦ ∑' n, a n * z ^ n) (nhdsWithin_le_nhds (ha.mono fun _ h ↦ h.summable.hasSum))
-    (nhdsWithin_le_nhds ((hb.and hAB).mono fun z h ↦ ?_))
-  rw [h.2]
-  exact h.1.summable.hasSum
+/-- **Uniqueness.** If the series `w(z) = ∑ bₙ zⁿ` converges near `0` to a solution of
+`w = z φ(w)`, then the `bₙ` are the coefficients of the formal solution: the Taylor series of `w`
+at `0` solves `w = X φ(w)` formally, and `PowerSeries.lagrangeSolution` is its only solution. -/
+private theorem eq_coeff_treeSeries_of_eventually_hasSum
+    (hsum : ∀ r : ℝ, 0 ≤ r → r < Rφ → Summable fun n ↦ c n * r ^ n) (hR : 0 < Rφ) {b : ℕ → ℂ}
+    (hb : ∀ᶠ z in 𝓝 (0 : ℂ), HasSum (fun n ↦ b n * z ^ n) (z * treeKernel c (∑' n, b n * z ^ n)))
+    (n : ℕ) : b n = PowerSeries.coeff n (treeSeries c) := by
+  set w : ℂ → ℂ := fun z ↦ ∑' n, b n * z ^ n
+  have hw := hasFPowerSeriesAt_tsum_mul_pow (nhdsWithin_le_nhds (hb.mono fun _ h ↦ h.summable))
+  have hTw : taylorSeries w 0 = PowerSeries.mk b := by
+    ext m
+    rw [hw.coeff_taylorSeries, FormalMultilinearSeries.coeff_ofScalars, PowerSeries.coeff_mk]
+  have hTφ : taylorSeries (treeKernel c) 0 = PowerSeries.mk fun m ↦ (c m : ℂ) := by
+    ext m
+    rw [treeKernel_eq_tsum, (hasFPowerSeriesOnBall_tsum_mul_pow _ (ENNReal.ofReal_pos.2 hR)
+        (ofReal_le_radius_treeKernel hsum)).hasFPowerSeriesAt.coeff_taylorSeries,
+      FormalMultilinearSeries.coeff_ofScalars, PowerSeries.coeff_mk]
+  have hw0 : w 0 = 0 := hb.self_of_nhds.tsum_eq.trans (zero_mul _)
+  have hφ : AnalyticAt ℂ (treeKernel c) (w 0) := by
+    rw [hw0]
+    exact analyticOnNhd_treeKernel hsum 0 (Metric.mem_ball_self hR)
+  have heq : w =ᶠ[𝓝 0] (fun z ↦ z) * (treeKernel c ∘ w) :=
+    hb.mono fun z h ↦ by
+      rw [Pi.mul_apply, Function.comp_apply]
+      exact h.tsum_eq
+  -- the Taylor series at `0` of both sides of `w = z φ(w)`
+  have hformal := taylorSeries_congr heq
+  rw [taylorSeries_mul (f := fun z : ℂ ↦ z) analyticAt_id (hφ.comp hw.analyticAt),
+    taylorSeries_id, taylorSeries_comp hφ hw.analyticAt, hw0, map_zero, sub_zero, hTw, hTφ]
+    at hformal
+  have hmk : (PowerSeries.mk fun m ↦ (c m : ℂ)) =
+      PowerSeries.map Complex.ofRealHom (PowerSeries.mk c) := by
+    ext m
+    rw [PowerSeries.coeff_mk, PowerSeries.coeff_map, PowerSeries.coeff_mk,
+      Complex.ofRealHom_eq_coe]
+  have h := eq_lagrangeSolution hformal
+  rw [hmk, ← map_lagrangeSolution, ← treeSeries] at h
+  simpa only [PowerSeries.coeff_mk, PowerSeries.coeff_map, Complex.ofRealHom_eq_coe] using
+    congrArg (PowerSeries.coeff n) h
 
 /-- For `r > ρ = τ / φ(τ)` the equation `v = r φ(v)` has no solution `v ∈ [0, R_φ)`: the tangent
 line inequality gives `v ≤ ρ φ(v) < r φ(v)`. -/
@@ -620,16 +503,12 @@ theorem treeFunction_exists {c : ℕ → ℝ} (hc : ∀ n, 0 ≤ c n) (hc0 : c 0
         _ = τ := div_mul_cancel₀ _ hφτ.ne'
   refine ⟨a, ha, coeff_zero_treeSeries c,
     le_antisymm (radius_treeSeries_le hc hc0 hsum hτ hτR hchar' hbound) ?_, fun z hz ↦ ?_,
-    fun b hb0 hb n ↦ ?_⟩
+    fun b _ hb n ↦ ?_⟩
   · exact ofReal_le_radius_ofScalars_of_summable (summable_of_sum_range_le
       (fun n ↦ mul_nonneg (ha n) (pow_nonneg hρ.le n))
       (sum_range_le_of_forall_aeval_le hc hρ.le hbound))
   · obtain ⟨h1, h2⟩ := hasSum_treeSeries hc hsum hbound hτR (mem_ball_zero_iff.1 hz)
     exact ⟨h1.trans_lt hτR, h2.tsum_eq⟩
-  · have hab := eq_of_eventually_hasSum_mul_treeKernel hsum (hτ.trans hτR)
-      (a := fun n ↦ (a n : ℂ)) (by simp [a, coeff_zero_treeSeries]) hb0
-      (Filter.eventually_of_mem (Metric.ball_mem_nhds (0 : ℂ) hρ) fun z hz ↦
-        (hasSum_treeSeries hc hsum hbound hτR (mem_ball_zero_iff.1 hz)).2) hb
-    exact (congrFun hab n).symm
+  · exact eq_coeff_treeSeries_of_eventually_hasSum hsum (hτ.trans hτR) hb n
 
 end TauCeti

@@ -14,16 +14,20 @@ import TauCeti.Analysis.Normed.Group.Basic
 # Real power series with nonnegative coefficients
 
 For a real power series `∑ cₙ xⁿ` with nonnegative coefficients, this file proves elementary
-facts about its sum on the nonnegative real axis: it is monotone, it is at least `c₀`, and it lies
-above its tangent lines. It also shows that a power series converging at `r₁` whose sum at some
-`|ρ| < r₁` is below a bound stays below that bound slightly beyond `ρ`.
+facts about its sum at the points of the nonnegative real axis where it converges: it is
+monotone, it is at least `c₀`, and it lies above its tangent lines. It also shows that a power
+series converging at `r₁` whose sum at some `|ρ| < r₁` is below a bound stays below that bound
+slightly beyond `ρ`.
 
 ## Main results
 
-* `TauCeti.tsum_mul_pow_le_tsum_mul_pow_of_nonneg`: the sum is monotone on `[0, ∞)`.
-* `TauCeti.le_tsum_mul_pow_of_nonneg`: the sum is at least `c₀` on `[0, ∞)`.
-* `TauCeti.tangent_le_mul_tsum_mul_pow_of_nonneg`: the tangent line at a point `τ > 0` lies below
-  the sum on `[0, ∞)`.
+* `TauCeti.tsum_mul_pow_le_tsum_mul_pow_of_nonneg`: the sum is monotone on the part of `[0, ∞)`
+  where the series converges.
+* `TauCeti.le_tsum_mul_pow_of_nonneg`: the sum is at least `c₀` at every point of `[0, ∞)` where
+  the series converges.
+* `TauCeti.tangent_le_mul_tsum_mul_pow_of_nonneg`: if `∑ n cₙ τⁿ` converges at a point `τ > 0`,
+  the tangent line at `τ` lies below the sum at every point of `[0, ∞)` where the series
+  converges.
 * `TauCeti.exists_gt_tsum_mul_pow_lt_of_summable`: a bound on the sum at `ρ` persists slightly
   beyond `ρ`.
 -/
@@ -34,8 +38,8 @@ namespace TauCeti
 
 variable {c : ℕ → ℝ}
 
-/-- **Monotonicity.** A real power series with nonnegative coefficients that converges at `y`
-converges on `[0, y]`, and its sum is monotone there. -/
+/-- **Monotonicity.** If a real power series with nonnegative coefficients converges at `y`,
+then its sum at any `x ∈ [0, y]` is at most its sum at `y`. -/
 theorem tsum_mul_pow_le_tsum_mul_pow_of_nonneg (hc : ∀ n, 0 ≤ c n) {x y : ℝ} (hx : 0 ≤ x)
     (hxy : x ≤ y) (hy : Summable fun n ↦ c n * y ^ n) :
     ∑' n, c n * x ^ n ≤ ∑' n, c n * y ^ n := by
