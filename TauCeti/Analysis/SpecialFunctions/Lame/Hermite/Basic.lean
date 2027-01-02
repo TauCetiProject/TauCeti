@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Analysis.SpecialFunctions.Lame.Weierstrass.Form
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Order
@@ -55,6 +56,10 @@ polynomial `PeriodPair.lameInvariantPoly` evaluated at `℘`, and its derivative
 
 ## Main results
 
+* `PeriodPair.lameInvariant_congr`: the invariant depends only on the germ at the point.
+* `PeriodPair.lameInvariant_sq`: the invariant of the square of an analytic function.
+* `PeriodPair.coeff_zero_lameInvariantPoly`: the constant term in terms of the first three
+  coefficients of `F`.
 * `PeriodPair.IsLameWeierstrassSolution.isLameProductSolutionOn_mul`: the product of two solutions
   of Lamé's equation solves the product equation.
 * `PeriodPair.IsLameWeierstrassSolution.lameInvariant_mul`: its invariant is the square of the
@@ -311,6 +316,22 @@ theorem isLameProductSolution_eval_weierstrassP_iff (F : ℂ[X]) :
 
 /-! ### The invariant -/
 
+/-- The invariant at `u` depends only on the germ of the function at `u`. -/
+theorem lameInvariant_congr {X Y : ℂ → ℂ} {u : ℂ} (h : X =ᶠ[𝓝 u] Y) :
+    L.lameInvariant n B X u = L.lameInvariant n B Y u := by
+  rw [lameInvariant_def, lameInvariant_def, h.deriv.deriv_eq, h.deriv_eq, h.eq_of_nhds]
+
+/-- **The invariant of a square**: for `Λ` analytic at `u`, the invariant
+`X′² - 2XX′′ + 4(n(n + 1)℘ + B)X²` of `X = Λ²` is `4Λ³((n(n + 1)℘ + B)Λ - Λ′′)` at `u`. -/
+theorem lameInvariant_sq {Λ : ℂ → ℂ} {u : ℂ} (hΛ : AnalyticAt ℂ Λ u) :
+    L.lameInvariant n B (fun v ↦ Λ v ^ 2) u =
+      4 * Λ u ^ 3 * (((n * (n + 1) : ℂ) * ℘[L] u + B) * Λ u - deriv (deriv Λ) u) := by
+  have h₂ := TauCeti.iteratedDeriv_two_fun_mul hΛ.contDiffAt hΛ.contDiffAt
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero] at h₂
+  simp only [sq]
+  rw [lameInvariant_def, h₂, deriv_fun_mul hΛ.differentiableAt hΛ.differentiableAt]
+  ring
+
 /-- The invariant `X′² - 2XX′′ + 4(n(n + 1)℘ + B)X²` of `X = F(℘)`, written as a polynomial in `℘`:
 
 `(4X³ - g₂X - g₃)F′² - 2F((4X³ - g₂X - g₃)F′′ + (6X² - g₂/2)F′) + 4(n(n + 1)X + B)F²`. -/
@@ -326,6 +347,24 @@ theorem lameInvariantPoly_def (F : ℂ[X]) :
         2 * F * ((C 4 * X ^ 3 - C L.g₂ * X - C L.g₃) * derivative (derivative F) +
           (C 6 * X ^ 2 - C (L.g₂ / 2)) * derivative F) +
         4 * (C (n * (n + 1) : ℂ) * X + C B) * F ^ 2 := (rfl)
+
+/-- The constant term of the invariant polynomial of `F` is
+`4B f₀² + 4g₃ f₀f₂ + g₂ f₀f₁ - g₃ f₁²`, where `f₀, f₁, f₂` are the lowest coefficients of `F`. -/
+theorem coeff_zero_lameInvariantPoly (F : ℂ[X]) :
+    (L.lameInvariantPoly n B F).coeff 0 = 4 * (B * F.coeff 0 ^ 2) +
+      (4 * L.g₃ * (F.coeff 0 * F.coeff 2) + L.g₂ * (F.coeff 0 * F.coeff 1) -
+        L.g₃ * F.coeff 1 ^ 2) := by
+  have h₀ : F.eval 0 = F.coeff 0 := (coeff_zero_eq_eval_zero F).symm
+  have h₁ : (derivative F).eval 0 = F.coeff 1 := by
+    rw [← coeff_zero_eq_eval_zero, coeff_derivative]
+    norm_num
+  have h₂ : (derivative (derivative F)).eval 0 = 2 * F.coeff 2 := by
+    rw [← coeff_zero_eq_eval_zero, coeff_derivative, coeff_derivative]
+    norm_num
+    ring
+  rw [coeff_zero_eq_eval_zero, lameInvariantPoly_def]
+  simp only [eval_add, eval_sub, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat, h₀, h₁, h₂]
+  ring
 
 private theorem lameInvariantPoly_eq (F : ℂ[X]) :
     L.lameInvariantPoly n B F = L.cubic * derivative F ^ 2 - 2 * F * L.secondDeriv F +
