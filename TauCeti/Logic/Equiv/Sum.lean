@@ -50,6 +50,9 @@ into the part `α` and the rest `β ⊕ γ`.
 `Equiv.sumRightComm` swaps the last two summands of `(α ⊕ β) ⊕ γ`, the right-handed analogue of
 Mathlib's `Equiv.sumAssoc` and `Equiv.sumComm`; it is its own inverse up to swapping `β` and `γ`.
 
+`Equiv.sumProdNat α : α ⊕ α × ℕ ≃ α × ℕ` inserts a copy of `α` as the layer `α × {0}`, moving the
+layer `n` to the layer `n + 1`.
+
 `Equiv.sumInterleave` regroups four pairs of summands into the sum of their left and right
 components, using Mathlib’s four-way commutations. Its application lemmas compute the image of
 each summand.
@@ -265,6 +268,38 @@ variable (α β γ : Type*)
 @[simp] theorem sumRightComm_symm : (sumRightComm α β γ).symm = sumRightComm α γ β := (rfl)
 
 end SumRightComm
+
+section SumProdNat
+
+/-- The bijection `α ⊕ α × ℕ ≃ α × ℕ` that inserts the first summand as the layer `α × {0}` and
+moves each layer of the second summand up by one. -/
+def sumProdNat (α : Type*) : α ⊕ α × ℕ ≃ α × ℕ where
+  toFun := Sum.elim (·, 0) fun x ↦ (x.1, x.2 + 1)
+  invFun
+    | (a, 0) => .inl a
+    | (a, n + 1) => .inr (a, n)
+  left_inv := by rintro (a | ⟨a, n⟩) <;> rfl
+  right_inv := by rintro ⟨a, _ | n⟩ <;> rfl
+
+variable {α : Type*}
+
+/-- `Equiv.sumProdNat` sends the first summand to the layer `0`. -/
+@[simp] theorem sumProdNat_apply_inl (a : α) : sumProdNat α (.inl a) = (a, 0) := (rfl)
+
+/-- `Equiv.sumProdNat` moves the layer `n` of the second summand to the layer `n + 1`. -/
+@[simp] theorem sumProdNat_apply_inr (x : α × ℕ) :
+    sumProdNat α (.inr x) = (x.1, x.2 + 1) := (rfl)
+
+/-- The inverse of `Equiv.sumProdNat` sends the layer `0` to the first summand. -/
+@[simp] theorem sumProdNat_symm_apply_zero (a : α) :
+    (sumProdNat α).symm (a, 0) = .inl a := (rfl)
+
+/-- The inverse of `Equiv.sumProdNat` moves the layer `n + 1` to the layer `n` of the second
+summand. -/
+@[simp] theorem sumProdNat_symm_apply_succ (a : α) (n : ℕ) :
+    (sumProdNat α).symm (a, n + 1) = .inr (a, n) := (rfl)
+
+end SumProdNat
 
 section SumInterleave
 
