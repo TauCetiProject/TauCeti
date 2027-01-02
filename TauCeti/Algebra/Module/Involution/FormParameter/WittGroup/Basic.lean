@@ -157,6 +157,11 @@ theorem orthogonalSum_carrier :
 theorem orthogonalSum_form : (X.orthogonalSum Y).form = X.form.prod Y.form :=
   rfl
 
+/-- The negative of an orthogonal sum is the orthogonal sum of the negatives. -/
+@[simp]
+theorem neg_orthogonalSum : -X.orthogonalSum Y = (-X).orthogonalSum (-Y) :=
+  NonsingularHermitianForm.ext rfl <| heq_of_eq <| HermitianForm.neg_prod X.form Y.form
+
 /-- The change of form parameter of a nonsingular form along a morphism. -/
 -- The body is exposed because the type of `form` depends on `carrier`.
 @[expose, implicit_reducible] def map (f : Λ.Hom Λ') : Λ'.NonsingularHermitianForm where
@@ -296,7 +301,9 @@ theorem IsIsometric.orthogonalSum (h : IsIsometric X X') (h' : IsIsometric Y Y')
     IsIsometric (X.orthogonalSum Y) (X'.orthogonalSum Y') := by
   obtain ⟨g, hg⟩ := h
   obtain ⟨g', hg'⟩ := h'
-  exact ⟨g.prodCongr g', by rw [orthogonalSum_form, orthogonalSum_form, ← hg, ← hg']; ext <;> simp⟩
+  exact ⟨g.prodCongr g', by
+    rw [orthogonalSum_form, orthogonalSum_form, LinearEquiv.coe_prodCongr,
+      HermitianForm.comap_prodMap_prod, hg, hg']⟩
 
 /-- Orthogonal sums are commutative up to isometry. -/
 theorem isIsometric_orthogonalSum_comm (X Y : Λ.NonsingularHermitianForm) :
@@ -323,6 +330,12 @@ theorem isIsometric_zero_orthogonalSum (X : Λ.NonsingularHermitianForm) :
 theorem IsIsometric.map (h : IsIsometric X Y) (f : Λ.Hom Λ') : IsIsometric (X.map f) (Y.map f) := by
   obtain ⟨g, hg⟩ := h
   exact ⟨g, by rw [map_form, map_form, HermitianForm.comap_map_comm, hg]⟩
+
+/-- The symmetric forms underlying isometric forms are isometric. -/
+theorem IsIsometric.toNonsingularSymmetricForm (h : IsIsometric X Y) :
+    X.toNonsingularSymmetricForm.IsIsometric Y.toNonsingularSymmetricForm := by
+  obtain ⟨g, hg⟩ := h
+  exact NonsingularSymmetricForm.isIsometric_iff.2 ⟨g, fun x y ↦ by simp [← hg]⟩
 
 /-! ### Metabolic forms -/
 
@@ -660,8 +673,13 @@ theorem coe_symmetricEquiv :
       toSymmetricWittGroup (symmetric J) :=
   (rfl)
 
-/-- The comparison with the symmetric Witt group forgets the refinement. -/
+/-- The comparison with the symmetric Witt group forgets the refinement, on elements. -/
 @[simp]
+theorem symmetricEquiv_apply (x : (symmetric J).WittGroup) :
+    symmetricEquiv J x = toSymmetricWittGroup (symmetric J) x :=
+  (rfl)
+
+/-- The comparison with the symmetric Witt group forgets the refinement, on classes of forms. -/
 theorem symmetricEquiv_mk (X : (symmetric J).NonsingularHermitianForm) :
     symmetricEquiv J (mk X) = .mk X.toNonsingularSymmetricForm :=
   toSymmetricWittGroup_mk X

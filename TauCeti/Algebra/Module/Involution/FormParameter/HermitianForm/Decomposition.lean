@@ -280,6 +280,22 @@ protected theorem map_prod {Q' : Type*} [AddCommMonoid Q'] {Λ' : J.FormParamete
     map f (h.prod h') = (map f h).prod (map f h') := by
   ext <;> simp
 
+/-- The pullback of an orthogonal sum along a product of linear maps is the orthogonal sum of the
+pullbacks. -/
+@[simp]
+theorem comap_prodMap_prod {P₁ P₁' : Type*} [AddCommMonoid P₁] [Module R P₁] [AddCommMonoid P₁']
+    [Module R P₁'] (u : P₁ →ₗ[R] P) (u' : P₁' →ₗ[R] P') (h : Λ.HermitianForm P)
+    (h' : Λ.HermitianForm P') :
+    comap (u.prodMap u') (h.prod h') = (comap u h).prod (comap u' h') := by
+  ext <;> simp
+
+/-- The negative of an orthogonal sum is the orthogonal sum of the negatives. -/
+@[simp]
+theorem neg_prod {Q : Type*} [AddCommGroup Q] {M : Type*} [AddCommGroup M] [Module R M]
+    {J : ModuleWithInvolution R M} {Λ : J.FormParameter Q} (h : Λ.HermitianForm P)
+    (h' : Λ.HermitianForm P') : -h.prod h' = (-h).prod (-h') := by
+  ext <;> simp [add_comm]
+
 /-- The orthogonal sum of two forms with bijective pairings has a bijective pairing. -/
 theorem bijective_pairing_prod {h : Λ.HermitianForm P} {h' : Λ.HermitianForm P'}
     (hh : Function.Bijective h.pairing) (hh' : Function.Bijective h'.pairing) :

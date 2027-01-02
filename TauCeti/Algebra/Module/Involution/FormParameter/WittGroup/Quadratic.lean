@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Module.Involution.FormParameter.HermitianForm.Quad
 public import TauCeti.Algebra.Module.Involution.FormParameter.WittGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Lagrangian.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
 # The Witt group of quadratic maps
@@ -191,9 +193,7 @@ variable {P' : Type v} [AddCommGroup P'] [Module S P'] [Module.Finite S P']
 @[simp]
 theorem ofQuadraticMap_prod (q : QuadraticMap S P N) (q' : QuadraticMap S P' N)
     (hq : Function.Bijective q.polarBilin) (hq' : Function.Bijective q'.polarBilin) :
-    ofQuadraticMap (q.prod q') (by
-      simpa using ((ofQuadraticMap q hq).orthogonalSum
-        (ofQuadraticMap q' hq')).bijective_polarBilin_toQuadraticMap) =
+    ofQuadraticMap (q.prod q') (QuadraticMap.bijective_polarBilin_prod_iff.2 ⟨hq, hq'⟩) =
       (ofQuadraticMap q hq).orthogonalSum (ofQuadraticMap q' hq') :=
   NonsingularHermitianForm.ext rfl <| heq_of_eq <|
     HermitianForm.quadraticMapEquiv.injective <| by simp
@@ -201,9 +201,7 @@ theorem ofQuadraticMap_prod (q : QuadraticMap S P N) (q' : QuadraticMap S P' N)
 /-- The form of the negative of a quadratic map is the negative of its form. -/
 @[simp]
 theorem ofQuadraticMap_neg (q : QuadraticMap S P N) (hq : Function.Bijective q.polarBilin) :
-    ofQuadraticMap (-q) (by
-      simpa using (-ofQuadraticMap q hq).bijective_polarBilin_toQuadraticMap) =
-      -ofQuadraticMap q hq :=
+    ofQuadraticMap (-q) (QuadraticMap.bijective_polarBilin_neg_iff.2 hq) = -ofQuadraticMap q hq :=
   NonsingularHermitianForm.ext rfl <| heq_of_eq <| map_neg HermitianForm.quadraticMapEquiv.symm q
 
 /-- The forms of two quadratic maps are isometric if and only if the quadratic maps are. -/
@@ -272,17 +270,14 @@ variable {V' : Type u} [AddCommGroup V'] [Module k V'] [FiniteDimensional k V']
 @[simp]
 theorem ofQuadraticForm_prod (q : QuadraticForm k V) (q' : QuadraticForm k V')
     (hq : q.polarBilin.Nondegenerate) (hq' : q'.polarBilin.Nondegenerate) :
-    ofQuadraticForm (q.prod q') (by
-      simpa using ((ofQuadraticForm q hq).orthogonalSum
-        (ofQuadraticForm q' hq')).nondegenerate_polarBilin_toQuadraticMap) =
+    ofQuadraticForm (q.prod q') (QuadraticMap.nondegenerate_polarBilin_prod_iff.2 ⟨hq, hq'⟩) =
       (ofQuadraticForm q hq).orthogonalSum (ofQuadraticForm q' hq') :=
   ofQuadraticMap_prod q q' _ _
 
 /-- The form of the negative of a quadratic form is the negative of its form. -/
 @[simp]
 theorem ofQuadraticForm_neg (q : QuadraticForm k V) (hq : q.polarBilin.Nondegenerate) :
-    ofQuadraticForm (-q) (by
-      simpa using (-ofQuadraticForm q hq).nondegenerate_polarBilin_toQuadraticMap) =
+    ofQuadraticForm (-q) (QuadraticMap.nondegenerate_polarBilin_neg_iff.2 hq) =
       -ofQuadraticForm q hq :=
   ofQuadraticMap_neg q _
 

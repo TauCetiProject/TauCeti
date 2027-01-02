@@ -36,6 +36,12 @@ namespace TauCeti.ModuleWithInvolution.FormParameter.HermitianForm
 variable {S N P P' : Type*} [CommRing S] [AddCommGroup N] [Module S N] [AddCommGroup P] [Module S P]
   [AddCommGroup P'] [Module S P']
 
+/-- The polar form of the refinement of a hermitian form, with the coinvariants identified with `N`,
+is the underlying pairing. -/
+private lemma polar_trivialEquiv_apply (h : (quadratic (trivial S N)).HermitianForm P) (v w : P) :
+    QuadraticMap.polar (fun v ↦ Coinvariants.trivialEquiv S N (h v)) v w = h.pairing v w := by
+  simp [QuadraticMap.polar, apply_add, add_assoc]
+
 /-- Hermitian forms for the quadratic form parameter of a module `N` over a commutative ring, with
 the identity involution, are quadratic maps with values in `N`. -/
 def quadraticMapEquiv : (quadratic (trivial S N)).HermitianForm P ≃+ QuadraticMap S P N where
@@ -57,10 +63,7 @@ def quadraticMapEquiv : (quadratic (trivial S N)).HermitianForm P ≃+ Quadratic
       restriction_toFun' v := by simp [norm_apply, two_smul] }
   left_inv h := by
     ext v
-    · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, formDualTrivialEquiv_symm_apply,
-        QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar, QuadraticMap.coe_mk, apply_add,
-        quadratic_transfer, map_add, Coinvariants.trivialEquiv_mk]
-      abel
+    · simpa using polar_trivialEquiv_apply h v _
     · exact Coinvariants.mk_trivialEquiv (h v)
   right_inv q := by ext; simp
   map_add' h h' := by ext; simp
@@ -81,9 +84,7 @@ theorem quadraticMapEquiv_symm_apply (q : QuadraticMap S P N) (v : P) :
 @[simp]
 theorem polar_quadraticMapEquiv (h : (quadratic (trivial S N)).HermitianForm P) (v w : P) :
     QuadraticMap.polar (quadraticMapEquiv h) v w = h.pairing v w := by
-  simp only [QuadraticMap.polar, quadraticMapEquiv_apply, apply_add, quadratic_transfer, map_add,
-    Coinvariants.trivialEquiv_mk]
-  abel
+  rw [funext (quadraticMapEquiv_apply h), polar_trivialEquiv_apply]
 
 /-- The pairing of the hermitian form of a quadratic map is its polar form. -/
 @[simp]
