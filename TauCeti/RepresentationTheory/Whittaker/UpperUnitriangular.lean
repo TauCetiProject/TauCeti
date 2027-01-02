@@ -32,8 +32,8 @@ by the values of the simple roots on the upper-triangular elements of `H`.
 ## Main declarations
 
 * `TauCeti.WhittakerDatum.OfHom`: the Whittaker data of `H`, for a homomorphism `H → GLₙ₊₁(F)`.
-* `TauCeti.WhittakerDatum.isGeneric_coeff`: characters with invertible coefficients are
-  generic.
+* `TauCeti.SubgroupCharacter.isGeneric_adjacentContinuousChar_comp_subgroupComap`: characters with
+  invertible coefficients are generic.
 * `TauCeti.SubgroupCharacter.smul_mk_eq_self_iff_mem_center`: an element of `H` that is diagonal in
   `GLₙ₊₁(F)` fixes a generic character exactly when it is central in `H`.
 * `TauCeti.WhittakerDatum.equivOfIsInducing`: the Whittaker data of `H`.
@@ -51,22 +51,14 @@ open Matrix Topology
 
 namespace TauCeti
 
-namespace WhittakerDatum
+namespace SubgroupCharacter
 
 open UpperUnitriangularGroup
 
 section Ring
 
 variable {R : Type*} [Ring R] [TopologicalSpace R] {n : ℕ} {H : Type*} [Group H]
-  [TopologicalSpace H] (φ : H →ₜ* GL (Fin (n + 1)) R)
-
-/-- The Whittaker data of `H`, for a homomorphism `φ : H → GLₙ₊₁(R)`, with respect to the preimages
-of the upper-unitriangular group and of its simple root subgroups. -/
-abbrev OfHom [IsTopologicalGroup H] : Type _ :=
-  WhittakerDatum ((upperUnitriangularGroup (Fin (n + 1)) R).comap (φ : H →* _))
-    fun i : Fin n ↦ (simpleRootSubgroup R i).comap (φ : H →* _)
-
-variable {φ}
+  [TopologicalSpace H] {φ : H →ₜ* GL (Fin (n + 1)) R}
 
 /-- The pullback of a character of `Uₙ₊₁(R)` is generic exactly when the character is regular. -/
 theorem isGeneric_comp_subgroupComap_iff
@@ -74,26 +66,24 @@ theorem isGeneric_comp_subgroupComap_iff
     {χ : upperUnitriangularGroup (Fin (n + 1)) R →ₜ* Circle} :
     (SubgroupCharacter.mk _ (χ.comp (φ.subgroupComap _))).IsGeneric
       (fun i : Fin n ↦ (simpleRootSubgroup R i).comap (φ : H →* _)) ↔
-      IsRegularChar χ.toMonoidHom := by
+      IsRegularChar (χ : upperUnitriangularGroup (Fin (n + 1)) R →* Circle) := by
   have hmem (i : Fin n) (x : (upperUnitriangularGroup (Fin (n + 1)) R).comap (φ : H →* _)) :
       (x : H) ∈ (simpleRootSubgroup R i).comap (φ : H →* _) ↔
         ∃ c, UpperUnitriangularGroup.transvection i.castSucc_lt_succ c = φ.subgroupComap _ x := by
     simp only [Subgroup.mem_comap, mem_simpleRootSubgroup_iff, Subtype.ext_iff, coe_transvection,
       ContinuousMonoidHom.subgroupComap_apply_coe, MonoidHom.coe_ofClass]
   rw [SubgroupCharacter.isGeneric_def, isRegularChar_def]
-  simp only [hmem, ContinuousMonoidHom.coe_comp, Function.comp_apply,
-    ContinuousMonoidHom.coe_toMonoidHom]
+  simp only [hmem, ContinuousMonoidHom.coe_comp, Function.comp_apply]
   have hsurj := ContinuousMonoidHom.subgroupComap_surjective_iff.2 hU
   refine forall_congr' fun i ↦ ?_
   rw [← hsurj.exists (p := fun u ↦ (∃ c, UpperUnitriangularGroup.transvection
     i.castSucc_lt_succ c = u) ∧ χ u ≠ 1), exists_exists_eq_and]
   simp only [MonoidHom.coe_ofClass]
 
-variable [IsTopologicalRing R] {ψ : AddChar R Circle}
-
 /-- The pullback to `H` of the character `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)` with invertible coefficients `a` is
 generic. -/
-theorem isGeneric_coeff (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+theorem isGeneric_adjacentContinuousChar_comp_subgroupComap [IsTopologicalRing R]
+    {ψ : AddChar R Circle} (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hU : upperUnitriangularGroup (Fin (n + 1)) R ≤ (φ : H →* GL (Fin (n + 1)) R).range)
     (a : Fin n → Rˣ) :
     (SubgroupCharacter.mk _ ((adjacentContinuousChar hψ fun i ↦ (a i : R)).comp
@@ -103,36 +93,21 @@ theorem isGeneric_coeff (hψ : Continuous ψ) (h1 : ψ ≠ 1)
   rw [isGeneric_comp_subgroupComap_iff hU, toMonoidHom_adjacentContinuousChar, isRegularChar_def]
   exact fun i ↦ ⟨(a i)⁻¹ * c, by rwa [adjacentChar_transvection, Units.mul_inv_cancel_left]⟩
 
-variable [IsTopologicalGroup H]
-
-/-- The Whittaker datum of `H` given by the character `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)` with invertible
-coefficients `a`. -/
-noncomputable def ofCoeff (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-    (hU : upperUnitriangularGroup (Fin (n + 1)) R ≤ (φ : H →* GL (Fin (n + 1)) R).range)
-    (a : Fin n → Rˣ) : OfHom φ :=
-  mk _ (isGeneric_coeff hψ h1 hU a)
-
-theorem ofCoeff_def (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-    (hU : upperUnitriangularGroup (Fin (n + 1)) R ≤ (φ : H →* GL (Fin (n + 1)) R).range)
-    (a : Fin n → Rˣ) : ofCoeff hψ h1 hU a = mk _ (isGeneric_coeff hψ h1 hU a) :=
-  (rfl)
-
 end Ring
 
-variable {F : Type*} [Field F] [TopologicalSpace F] {n : ℕ} {H : Type*} [Group H]
-  [TopologicalSpace H] {φ : H →ₜ* GL (Fin (n + 1)) F}
+variable {F : Type*} [Field F] {n : ℕ} {H : Type*} [Group H] [TopologicalSpace H]
+  [IsTopologicalGroup H] {φ : H →* GL (Fin (n + 1)) F}
 
 /-- **The diagonal elements of `H` that fix a generic character are the central ones.** Let
-`H → GLₙ₊₁(F)` be an injective continuous homomorphism with range containing `Uₙ₊₁(F)`. An element
-of `H` that is diagonal in `GLₙ₊₁(F)` fixes a generic character of the unitriangular subgroup
-exactly when it is central. So the stabilizer of the character in the preimage of the diagonal
-subgroup is the intersection of this preimage with the centre of `H`. -/
-theorem _root_.TauCeti.SubgroupCharacter.smul_mk_eq_self_iff_mem_center [IsTopologicalGroup H]
-    (hφ : Function.Injective φ)
-    (hU : upperUnitriangularGroup (Fin (n + 1)) F ≤ (φ : H →* GL (Fin (n + 1)) F).range)
-    {ϑ : (upperUnitriangularGroup (Fin (n + 1)) F).comap (φ : H →* _) →ₜ* Circle}
+`H → GLₙ₊₁(F)` be an injective homomorphism with range containing `Uₙ₊₁(F)`. An element of `H`
+that is diagonal in `GLₙ₊₁(F)` fixes a generic character of the unitriangular subgroup exactly when
+it is central. So the stabilizer of the character in the preimage of the diagonal subgroup is the
+intersection of this preimage with the centre of `H`. -/
+theorem smul_mk_eq_self_iff_mem_center (hφ : Function.Injective φ)
+    (hU : upperUnitriangularGroup (Fin (n + 1)) F ≤ φ.range)
+    {ϑ : (upperUnitriangularGroup (Fin (n + 1)) F).comap φ →ₜ* Circle}
     (hϑ : (SubgroupCharacter.mk _ ϑ).IsGeneric
-      (fun i : Fin n ↦ (simpleRootSubgroup F i).comap (φ : H →* _)))
+      (fun i : Fin n ↦ (simpleRootSubgroup F i).comap φ))
     {g : H} {t : Fin (n + 1) → Fˣ} (hg : φ g = GeneralLinearGroup.diagonal t) :
     g • SubgroupCharacter.mk _ ϑ = SubgroupCharacter.mk _ ϑ ↔ g ∈ Subgroup.center H := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -141,7 +116,6 @@ theorem _root_.TauCeti.SubgroupCharacter.smul_mk_eq_self_iff_mem_center [IsTopol
       by_contra hne
       obtain ⟨x, hx, hx1⟩ := SubgroupCharacter.isGeneric_def.1 hϑ i
       obtain ⟨c, hc⟩ := mem_simpleRootSubgroup_iff.1 (Subgroup.mem_comap.1 hx)
-      simp only [MonoidHom.coe_ofClass] at hc
       -- `x` is the commutator of `g` with an element `y` of the same root subgroup
       set r : F := t i.castSucc * ((t i.succ)⁻¹ : Fˣ) with hr
       have hr1 : r - 1 ≠ 0 := fun h0 ↦ hne <| Units.ext <| by
@@ -149,11 +123,10 @@ theorem _root_.TauCeti.SubgroupCharacter.smul_mk_eq_self_iff_mem_center [IsTopol
         exact h0.symm
       have hmem := transvectionUnit_mem_upperUnitriangularGroup i.castSucc_lt_succ (c / (r - 1))
       obtain ⟨y, hy⟩ := hU hmem
-      simp only [MonoidHom.coe_ofClass] at hy
-      let y' : (upperUnitriangularGroup (Fin (n + 1)) F).comap (φ : H →* _) :=
-        ⟨y, Subgroup.mem_comap.2 (by rwa [MonoidHom.coe_ofClass, hy])⟩
+      let y' : (upperUnitriangularGroup (Fin (n + 1)) F).comap φ :=
+        ⟨y, Subgroup.mem_comap.2 (hy ▸ hmem)⟩
       have hxy : (⟨g * y' * g⁻¹, (Subgroup.mem_normalizer_iff.1 hn y').1 y'.property⟩ :
-          (upperUnitriangularGroup (Fin (n + 1)) F).comap (φ : H →* _)) = x * y' := by
+          (upperUnitriangularGroup (Fin (n + 1)) F).comap φ) = x * y' := by
         refine Subtype.ext (hφ ?_)
         simp only [Subgroup.coe_mul, map_mul, map_inv, hg, y', hy]
         rw [diagGL_mul_transvectionUnit_mul_inv, ← hc, ← transvectionUnit_add]
@@ -172,6 +145,41 @@ theorem _root_.TauCeti.SubgroupCharacter.smul_mk_eq_self_iff_mem_center [IsTopol
     exact Subgroup.comap_center_le_center hφ (Subgroup.mem_comap.2 hcenter)
   · refine SubgroupCharacter.smul_mk_eq_mk_iff.2 ⟨Subgroup.center_le_normalizer _ h, fun x ↦ ?_⟩
     exact congrArg ϑ (Subtype.ext (mul_inv_eq_of_eq_mul (Subgroup.mem_center_iff.1 h x).symm))
+
+end SubgroupCharacter
+
+namespace WhittakerDatum
+
+open UpperUnitriangularGroup
+
+section Ring
+
+variable {R : Type*} [Ring R] {n : ℕ} {H : Type*} [Group H] [TopologicalSpace H]
+  [IsTopologicalGroup H]
+
+/-- The Whittaker data of `H`, for a homomorphism `φ : H → GLₙ₊₁(R)`, with respect to the preimages
+of the upper-unitriangular group and of its simple root subgroups. -/
+abbrev OfHom (φ : H →* GL (Fin (n + 1)) R) : Type _ :=
+  WhittakerDatum ((upperUnitriangularGroup (Fin (n + 1)) R).comap φ)
+    fun i : Fin n ↦ (simpleRootSubgroup R i).comap φ
+
+variable [TopologicalSpace R] [IsTopologicalRing R] {φ : H →ₜ* GL (Fin (n + 1)) R}
+  {ψ : AddChar R Circle}
+
+/-- The Whittaker datum of `H` given by the character `u ↦ ψ (∑ᵢ aᵢ uᵢ,ᵢ₊₁)` with invertible
+coefficients `a`. -/
+noncomputable def ofCoeff (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hU : upperUnitriangularGroup (Fin (n + 1)) R ≤ (φ : H →* GL (Fin (n + 1)) R).range)
+    (a : Fin n → Rˣ) : OfHom (φ : H →* GL (Fin (n + 1)) R) :=
+  mk _ (SubgroupCharacter.isGeneric_adjacentContinuousChar_comp_subgroupComap hψ h1 hU a)
+
+theorem ofCoeff_def (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hU : upperUnitriangularGroup (Fin (n + 1)) R ≤ (φ : H →* GL (Fin (n + 1)) R).range)
+    (a : Fin n → Rˣ) : ofCoeff hψ h1 hU a =
+      mk _ (SubgroupCharacter.isGeneric_adjacentContinuousChar_comp_subgroupComap hψ h1 hU a) :=
+  (rfl)
+
+end Ring
 
 section CommRing
 
@@ -235,7 +243,8 @@ theorem ofCoeff_eq_ofCoeff_iff [IsTopologicalGroup H] (hψ : Continuous ψ) (h1 
 
 end CommRing
 
-variable [IsTopologicalRing F] [IsTopologicalGroup H]
+variable {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F] {n : ℕ} {H : Type*}
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H] {φ : H →ₜ* GL (Fin (n + 1)) F}
 
 /-- If every continuous unitary character of `D` is a shift of `ψ`, every Whittaker datum of `H`
 is given by coefficients. -/
@@ -249,7 +258,7 @@ theorem ofCoeff_surjective {D : Type*} [DivisionRing D] [TopologicalSpace D] [Is
   obtain ⟨ϑ, hϑ, rfl⟩ := exists_eq_mk w
   obtain ⟨χ, rfl⟩ := ContinuousMonoidHom.exists_eq_comp_subgroupComap hφ hU ϑ
   obtain ⟨a, rfl⟩ := exists_eq_adjacentContinuousChar hψ hsurj χ
-  have ha := (isGeneric_comp_subgroupComap_iff hU).1 hϑ
+  have ha := (SubgroupCharacter.isGeneric_comp_subgroupComap_iff hU).1 hϑ
   rw [toMonoidHom_adjacentContinuousChar, isRegularChar_def] at ha
   have ha0 (i : Fin n) : a i ≠ 0 := by
     intro h0
@@ -269,7 +278,8 @@ noncomputable def equivOfIsInducing (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hsurj : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a)
     (hφ : IsInducing φ)
     (hU : upperUnitriangularGroup (Fin (n + 1)) F ≤ (φ : H →* GL (Fin (n + 1)) F).range) :
-    ((Fin n → Fˣ) ⧸ (φ : H →* GL (Fin (n + 1)) F).range.simpleRootValues) ≃ OfHom φ :=
+    ((Fin n → Fˣ) ⧸ (φ : H →* GL (Fin (n + 1)) F).range.simpleRootValues) ≃
+      OfHom (φ : H →* GL (Fin (n + 1)) F) :=
   (Quotient.congrRight (r' := Setoid.ker (ofCoeff hψ h1 hU)) fun a b ↦ by
     rw [QuotientGroup.leftRel_apply, Setoid.ker_def,
       ofCoeff_eq_ofCoeff_iff hψ h1 (.of_ne_one h1),

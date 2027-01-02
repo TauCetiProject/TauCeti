@@ -14,10 +14,11 @@ public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 -- `UpperTriangularGroup.simpleRootHom` occurs in the statement of `adjacentChar_conj`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.SimpleRoot
--- Non-public: the generation of `Uₙ₊₁(R)` by transvections in the proof of
--- `MonoidHom.simpleRootChar_injective`, and `map_superdiagonalSubgroup_two_eq_one` (every character
--- is trivial on `U²`, the commutator subgroup) in the proof of
+-- Non-public: `MonoidHom.mem_eqLocus` and the generation of `Uₙ₊₁(R)` by transvections in the
+-- proof of `MonoidHom.simpleRootChar_injective`, and `map_superdiagonalSubgroup_two_eq_one` (every
+-- character is trivial on `U²`, the commutator subgroup) in the proof of
 -- `exists_comp_diagGLConj_eq_of_isRegularChar`.
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Commutator
 
 /-!
@@ -180,9 +181,8 @@ theorem _root_.MonoidHom.simpleRootChar_injective :
     | zero => exact fun i hij ↦ absurd hij (Fin.not_lt_zero i)
     | succ k ih =>
       have hk (c : R) : transvection k.castSucc_lt_succ c ∈ χ.eqLocus χ' := by
-        -- membership in the equalizer is the equation between the values
-        change χ _ = χ' _
-        simpa only [MonoidHom.simpleRootChar_apply] using DFunLike.congr_fun (congrFun h k) c
+        simpa only [MonoidHom.mem_eqLocus, MonoidHom.simpleRootChar_apply] using
+          DFunLike.congr_fun (congrFun h k) c
       intro i hij c
       obtain rfl | hik := (Fin.le_castSucc_iff.2 hij).eq_or_lt
       · exact hk c
@@ -193,7 +193,7 @@ theorem _root_.MonoidHom.simpleRootChar_injective :
   · rw [← superdiagonalSubgroup_eq_closure, superdiagonalSubgroup_one]
   · intro g hg
     obtain ⟨i, j, hij, -, c, rfl⟩ := mem_superdiagonalTransvections_iff.1 hg
-    exact key j i hij c
+    exact MonoidHom.mem_eqLocus.1 (key j i hij c)
 
 end Ring
 

@@ -215,9 +215,11 @@ def adjacentContinuousChar {M : Type*} [Monoid M] [TopologicalSpace M] {ψ : Add
   ⟨adjacentChar ψ a, continuous_adjacentChar hψ a⟩
 
 /-- The homomorphism underlying `adjacentContinuousChar hψ a` is `adjacentChar ψ a`. -/
+@[simp]
 theorem toMonoidHom_adjacentContinuousChar {M : Type*} [Monoid M] [TopologicalSpace M]
     {ψ : AddChar R M} (hψ : Continuous ψ) (a : Fin n → R) :
-    (adjacentContinuousChar hψ a).toMonoidHom = adjacentChar ψ a :=
+    ((adjacentContinuousChar hψ a : _ →ₜ* M) : upperUnitriangularGroup (Fin (n + 1)) R →* M) =
+      adjacentChar ψ a :=
   (rfl)
 
 @[simp]

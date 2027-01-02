@@ -58,8 +58,9 @@ character of `F` is a shift of the nontrivial continuous character `ψ`. The cla
 noncomputable def specialLinearGroupEquiv (hψ : Continuous ψ) (h1 : ψ ≠ 1)
     (hsurj : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a) :
     Fˣ ⧸ (powMonoidHom (n + 1) : Fˣ →* Fˣ).range ≃
-      OfHom (SpecialLinearGroup.toGLContinuousMonoidHom :
-        SpecialLinearGroup (Fin (n + 1)) F →ₜ* GL (Fin (n + 1)) F) :=
+      OfHom ((SpecialLinearGroup.toGLContinuousMonoidHom :
+        SpecialLinearGroup (Fin (n + 1)) F →ₜ* GL (Fin (n + 1)) F) :
+          SpecialLinearGroup (Fin (n + 1)) F →* GL (Fin (n + 1)) F) :=
   ((SpecialLinearGroup.quotientSimpleRootValuesEquiv F n).symm.trans
     (QuotientGroup.quotientMulEquivOfEq
       (by rw [SpecialLinearGroup.toMonoidHom_toGLContinuousMonoidHom]))).toEquiv.trans
@@ -90,37 +91,40 @@ theorem specialLinearGroupEquiv_two_mk (hψ : Continuous ψ) (h1 : ψ ≠ 1)
 local field `K`. -/
 theorem natCard_specialLinearGroup_localField (K : Type*) [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] (n : ℕ) :
-    Nat.card (OfHom (SpecialLinearGroup.toGLContinuousMonoidHom :
-      SpecialLinearGroup (Fin (n + 1)) K →ₜ* GL (Fin (n + 1)) K)) =
-      Nat.card (Kˣ ⧸ (powMonoidHom (n + 1) : Kˣ →* Kˣ).range) :=
-  let ⟨_, hψ, h1⟩ := AddChar.exists_continuous_ne_one_of_nonarchimedean K
-  (Nat.card_congr (specialLinearGroupEquiv hψ h1
-    fun _ ↦ AddChar.exists_eq_mulShift_of_continuous hψ h1)).symm
+    Nat.card (OfHom (SpecialLinearGroup.toGL :
+      SpecialLinearGroup (Fin (n + 1)) K →* GL (Fin (n + 1)) K)) =
+      Nat.card (Kˣ ⧸ (powMonoidHom (n + 1) : Kˣ →* Kˣ).range) := by
+  obtain ⟨_, hψ, h1⟩ := AddChar.exists_continuous_ne_one_of_nonarchimedean K
+  rw [← SpecialLinearGroup.toMonoidHom_toGLContinuousMonoidHom,
+    Nat.card_congr (specialLinearGroupEquiv hψ h1
+      fun _ ↦ AddChar.exists_eq_mulShift_of_continuous hψ h1)]
 
 /-- **`SL₂(K)` has four Whittaker data** for a nonarchimedean local field `K` in which `2` is a unit
 of the ring of integers, such as `ℚ_p` for odd `p`. -/
 theorem natCard_specialLinearGroup_two_localField (K : Type*) [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] (h2 : IsUnit (2 : 𝒪[K])) :
-    Nat.card (OfHom (SpecialLinearGroup.toGLContinuousMonoidHom :
-      SpecialLinearGroup (Fin 2) K →ₜ* GL (Fin 2) K)) = 4 :=
+    Nat.card (OfHom (SpecialLinearGroup.toGL :
+      SpecialLinearGroup (Fin 2) K →* GL (Fin 2) K)) = 4 :=
   (natCard_specialLinearGroup_localField K 1).trans (card_squareClasses_of_isUnit h2)
 
 /-- **`SL₂(ℝ)` has two Whittaker data.** -/
 theorem natCard_specialLinearGroup_two_real :
-    Nat.card (OfHom (SpecialLinearGroup.toGLContinuousMonoidHom :
-      SpecialLinearGroup (Fin 2) ℝ →ₜ* GL (Fin 2) ℝ)) = 2 := by
-  rw [← Nat.card_congr (specialLinearGroupEquiv (n := 1) Real.continuous_fourierChar
-    Real.fourierChar_ne_one fun _ ↦ Real.exists_eq_mulShift_fourierChar),
+    Nat.card (OfHom (SpecialLinearGroup.toGL :
+      SpecialLinearGroup (Fin 2) ℝ →* GL (Fin 2) ℝ)) = 2 := by
+  rw [← SpecialLinearGroup.toMonoidHom_toGLContinuousMonoidHom,
+    ← Nat.card_congr (specialLinearGroupEquiv (n := 1) Real.continuous_fourierChar
+      Real.fourierChar_ne_one fun _ ↦ Real.exists_eq_mulShift_fourierChar),
     ← natCard_units_quotient_square_real, square_eq_range_powMonoidHom]
 
 /-- `SLₙ₊₁(ℂ)` has exactly one Whittaker datum. -/
 theorem natCard_specialLinearGroup_complex (n : ℕ) :
-    Nat.card (OfHom (SpecialLinearGroup.toGLContinuousMonoidHom :
-      SpecialLinearGroup (Fin (n + 1)) ℂ →ₜ* GL (Fin (n + 1)) ℂ)) = 1 := by
-  rw [← Nat.card_congr (specialLinearGroupEquiv continuous_complexTraceChar
-    complexTraceChar_ne_one fun _ hχ ↦ (existsUnique_eq_mulShift_complexTraceChar hχ).exists)]
-  exact Subgroup.index_eq_one.2
-    (MonoidHom.range_eq_top.2 (IsRootableBy.surjective_pow ℂˣ ℕ n.succ_ne_zero))
+    Nat.card (OfHom (SpecialLinearGroup.toGL :
+      SpecialLinearGroup (Fin (n + 1)) ℂ →* GL (Fin (n + 1)) ℂ)) = 1 := by
+  rw [← SpecialLinearGroup.toMonoidHom_toGLContinuousMonoidHom,
+    ← Nat.card_congr (specialLinearGroupEquiv continuous_complexTraceChar
+      complexTraceChar_ne_one fun _ hχ ↦ (existsUnique_eq_mulShift_complexTraceChar hχ).exists),
+    ← Subgroup.index_eq_card, Subgroup.index_eq_one]
+  exact MonoidHom.range_eq_top.2 (IsRootableBy.surjective_pow ℂˣ ℕ n.succ_ne_zero)
 
 end WhittakerDatum
 

@@ -101,6 +101,7 @@ theorem mem_smul_toSubgroup_iff {g x : G} {p : SubgroupCharacter G} :
   rw [smul_toSubgroup, mem_conj_smul]
 
 /-- The value of the conjugate character at `x` is the value of the character at `g⁻¹xg`. -/
+@[simp]
 theorem smul_char_apply (g : G) (p : SubgroupCharacter G) (x : (g • p).toSubgroup) :
     (g • p).char x = p.char ⟨g⁻¹ * x * g, mem_smul_toSubgroup_iff.1 x.property⟩ :=
   (rfl)

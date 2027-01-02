@@ -48,13 +48,12 @@ theorem natCard_generalLinearGroup {F : Type*} [Field F] [TopologicalSpace F]
     (hsurj : ∀ χ : AddChar F Circle, Continuous χ → ∃ a, χ = ψ.mulShift a) :
     Nat.card (WhittakerDatum (upperUnitriangularGroup (Fin (n + 1)) F) (simpleRootSubgroup F)) =
       1 := by
-  let φ := ContinuousMonoidHom.id (GL (Fin (n + 1)) F)
-  have hφ : (φ : GL (Fin (n + 1)) F →* _).range = ⊤ :=
-    MonoidHom.range_eq_top.2 fun g ↦ ⟨g, rfl⟩
-  have htop : (φ : GL (Fin (n + 1)) F →* GL (Fin (n + 1)) F).range.simpleRootValues = ⊤ := by
-    rw [hφ, Subgroup.simpleRootValues_top]
-  have h := Nat.card_congr (equivOfIsInducing (φ := φ) hψ h1 hsurj .id (hφ ▸ le_top))
-  exact h.symm.trans (Subgroup.index_eq_one.2 htop)
+  have hid : (MonoidHom.id (GL (Fin (n + 1)) F)).range = ⊤ :=
+    MonoidHom.range_eq_top.2 fun g ↦ ⟨g, MonoidHom.id_apply _ g⟩
+  have h := Nat.card_congr (equivOfIsInducing (φ := .id (GL (Fin (n + 1)) F)) hψ h1 hsurj .id
+    (by simp only [ContinuousMonoidHom.toMonoidHom_id, hid, le_top]))
+  simpa only [ContinuousMonoidHom.toMonoidHom_id, hid, Subgroup.simpleRootValues_top,
+    ← Subgroup.index_eq_card, Subgroup.index_top, OfHom, Subgroup.comap_id] using h.symm
 
 /-- **`GLₙ₊₁(K)` has exactly one Whittaker datum** for a nonarchimedean local field `K`. -/
 theorem natCard_generalLinearGroup_localField (K : Type*) [Field K] [ValuativeRel K]
