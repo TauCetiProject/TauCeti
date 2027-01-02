@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.CategoryTheory.Conj
 public import Mathlib.GroupTheory.GroupAction.Defs
 
@@ -37,6 +38,8 @@ consists of the automorphisms commuting with `θ` (`CategoryTheory.Aut.mem_stabi
 * `CategoryTheory.Aut.autMulEquivOfIso_eq_conjAut`: agreement with Mathlib's `Iso.conjAut`.
 * `CategoryTheory.Aut.autMulEquivOfIso_trans`, `CategoryTheory.Aut.autMulEquivOfIso_refl`:
   composition and identity, from the corresponding facts for `Iso.conjAut`.
+* `CategoryTheory.Aut.ker_eq_of_iso`: two actions of a group that an isomorphism intertwines have
+  the same kernel.
 * `CategoryTheory.Functor.mapAut_autMulEquivOfIso`: compatibility with a functor.
 * `CategoryTheory.Functor.mapAut_eq_autMulEquivOfIso_app`: a natural isomorphism of functors
   conjugates their actions on automorphisms.
@@ -88,6 +91,14 @@ theorem autMulEquivOfIso_eq_iff (e : x ≅ y) (a : Aut x) (b : Aut y) :
   rw [Aut.ext_iff, Iso.ext_iff]
   simp only [autMulEquivOfIso_apply_asIso, Iso.trans_hom, Iso.symm_hom]
   exact e.inv_comp_eq
+
+/-- If an isomorphism intertwines the actions of a group on two objects, then the same elements of
+the group act trivially. -/
+theorem ker_eq_of_iso {G : Type*} [Group G] {ρ : G →* Aut x} {ρ' : G →* Aut y} (e : x ≅ y)
+    (h : ∀ g, (ρ g).asIso.hom ≫ e.hom = e.hom ≫ (ρ' g).asIso.hom) : ρ.ker = ρ'.ker := by
+  ext g
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← (autMulEquivOfIso_eq_iff e _ _).2 (h g),
+    map_eq_one_iff _ (autMulEquivOfIso e).injective]
 
 /-- **Conjugation does not depend on the isomorphism** when `Aut x` is commutative: two
 isomorphisms `e e' : x ≅ y` conjugate `Aut x` onto `Aut y` in the same way (the first part of

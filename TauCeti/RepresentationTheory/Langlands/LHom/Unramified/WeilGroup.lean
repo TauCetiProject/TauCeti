@@ -34,8 +34,9 @@ is how `(f, a)` acts on the Satake parameters at `v`.
 
 * `TauCeti.Langlands.LHom.exists_eventually_comap_relativeLocalWeilInertia_le_ker_cocycle`: the
   first statement.
-* `TauCeti.Langlands.LHom.eventually_range_inertiaToWeil_le_ker_cocycle_comap_localWeilMap`: the
-  second statement.
+* `TauCeti.Langlands.LHom.eventually_range_inertiaToWeil_le_ker_cocycle_comap_localWeilMap` and
+  `TauCeti.Langlands.LHom.eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap`: the second
+  statement, for the two descriptions of the inertia group.
 
 ## References
 
@@ -96,5 +97,20 @@ theorem eventually_range_inertiaToWeil_le_ker_cocycle_comap_localWeilMap {F : Ty
     with v hv j g hg
   rw [CrossedCocycle.mem_ker, comap_cocycle_apply, ← CrossedCocycle.mem_ker]
   exact (φ.isUnramifiedOn_pointHom_iff.1 (hv j)) ⟨g, hg, rfl⟩
+
+/-- **The restrictions of an L-homomorphism to almost all places are unramified**, with the inertia
+group given as the kernel of the degree of the local Weil group. The coefficients are a normed ring
+`E` such as `ℂ` (`NormSMulClass ℤ E`), the target is of finite type, and a neighbourhood of `1` in
+the global Weil group acts trivially on it. -/
+theorem eventually_ker_weilDegree_le_ker_cocycle_comap_localWeilMap {F : Type} [Field F]
+    [NumberField F] {E : Type u} [NormedCommRing E] [NormSMulClass ℤ E]
+    {A B : _root_.CommHopfAlgCat.{u} E} [Algebra.FiniteType E B] {σ : GlobalWeilGroup F →* Aut A}
+    {τ : GlobalWeilGroup F →* Aut B} (φ : LHom σ τ)
+    (hτ : (τ.ker : Set (GlobalWeilGroup F)) ∈ 𝓝 1) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 F) in cofinite,
+      ∀ j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F),
+        (weilDegree (v.adicCompletion F)).ker ≤ (φ.comap j.localWeilMap).cocycle.ker := by
+  simpa only [range_inertiaToWeil, ker_weilDegree] using
+    φ.eventually_range_inertiaToWeil_le_ker_cocycle_comap_localWeilMap hτ
 
 end TauCeti.Langlands.LHom

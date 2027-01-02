@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.AtPlace
-public import TauCeti.RepresentationTheory.Langlands.LHom.ConjClass
+public import TauCeti.RepresentationTheory.Langlands.LHom.Congr
 public import TauCeti.RepresentationTheory.Langlands.LHom.Descend
 
 /-!
@@ -26,7 +26,9 @@ to the parameter at `v` of its lift.
 
 The map depends only on the equivalence class of `φ`. If `ι` is replaced by its conjugate by
 `u ∈ W`, then the action of `u` identifies the classes for the two maps, and this identification is
-compatible with the maps induced by `φ`.
+compatible with the maps induced by `φ`. If `G₁` and `G₂` are replaced by isomorphic groups with the
+corresponding actions of `W`, then the identification of the classes is also compatible with these
+maps.
 
 ## Main definitions
 
@@ -40,6 +42,9 @@ compatible with the maps induced by `φ`.
   on the equivalence class of the L-homomorphism.
 * `TauCeti.Langlands.LHom.mapConjClass_atPlace_unramifiedConjEquiv`: independence of `ι` in its
   conjugacy class.
+* `TauCeti.Langlands.LHom.atPlace_congr`, `TauCeti.Langlands.LHom.mapConjClass_atPlace_congr`: the
+  restriction of the transport of an L-homomorphism along equivariant isomorphisms, and its map on
+  classes.
 * `TauCeti.Langlands.LHom.map_mapConjClass_atPlace`: if `ι` is trivial on `I`, then the map on
   classes over `W' ⧸ I` is compatible with the map on classes over `W`. If `W` is the Galois group
   of a finite extension that is unramified at `v`, this computes the restriction to `v` of an
@@ -73,8 +78,8 @@ variable {E : Type u} [CommRing E] [TopologicalSpace E] {A B C : _root_.CommHopf
   (hσ : I ≤ (σ.comp (ι : W' →* W)).ker) (hτ : I ≤ (τ.comp (ι : W' →* W)).ker)
   (hυ : I ≤ (υ.comp (ι : W' →* W)).ker)
 
-open LGroup (unramifiedAction)
-open LGroup.ConjClass (unramifiedConjEquiv unramifiedComapEquiv)
+open LGroup (unramifiedAction unramifiedAction_comp_iso)
+open LGroup.ConjClass (unramifiedConjEquiv unramifiedComapEquiv unramifiedCongr)
 
 /-- **The restriction of an L-homomorphism to an unramified place.** Let the normal subgroup `I` of
 `W'` act trivially on the source and the target through `ι : W' → W`, and let the pull-back of `φ`
@@ -105,6 +110,47 @@ theorem atPlace_id (h : I ≤ ((LHom.id σ).comap ι).cocycle.ker) :
     (LHom.id σ).atPlace hσ hσ h = LHom.id (unramifiedAction σ (ι : W' →* W) I hσ) :=
   LHom.ext (by simp) <| CrossedCocycle.ext fun q ↦ by
     induction q using QuotientGroup.induction_on with | H w => simp
+
+section Congr
+
+variable {A' B' : _root_.CommHopfAlgCat.{u} E} {σ' : W →* Aut A'} {τ' : W →* Aut B'} (e : A ≅ A')
+  (he : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' w).asIso.hom) (d : B ≅ B')
+  (hd : ∀ w, (τ w).asIso.hom ≫ d.hom = d.hom ≫ (τ' w).asIso.hom)
+
+omit [I.Normal] in
+/-- The transport of `φ` along equivariant isomorphisms is unramified at the place exactly when `φ`
+is. -/
+theorem le_ker_comap_cocycle_congr_iff :
+    I ≤ ((congr e he d hd φ).comap ι).cocycle.ker ↔ I ≤ (φ.comap ι).cocycle.ker := by
+  rw [comap_congr, ker_congr_cocycle]
+
+variable (hσ' : I ≤ (σ'.comp (ι : W' →* W)).ker) (hτ' : I ≤ (τ'.comp (ι : W' →* W)).ker)
+  (h' : I ≤ ((congr e he d hd φ).comap ι).cocycle.ker)
+
+/-- **The restriction of the transport** of an L-homomorphism along equivariant isomorphisms is the
+transport of the restriction. -/
+theorem atPlace_congr :
+    (congr e he d hd φ).atPlace hσ' hτ' h' =
+      congr e (unramifiedAction_comp_iso e (fun w ↦ he (ι w)) hσ hσ') d
+        (unramifiedAction_comp_iso d (fun w ↦ hd (ι w)) hτ hτ') (φ.atPlace hσ hτ h) :=
+  LHom.ext (by simp) <| CrossedCocycle.ext fun q ↦ by
+    induction q using QuotientGroup.induction_on with
+    | H w => rw [atPlace_cocycle_mk, congr_cocycle_apply, congr_cocycle_apply, atPlace_cocycle_mk]
+
+/-- **The map on classes at a place and transport.** The map induced by the transport of `φ` along
+equivariant isomorphisms corresponds to the map induced by `φ` under the identifications of classes.
+-/
+theorem mapConjClass_atPlace_congr [IsTopologicalSemiring E]
+    (c : LGroup.ConjClass (unramifiedAction σ (ι : W' →* W) I hσ) E) :
+    ((congr e he d hd φ).atPlace hσ' hτ' h').mapConjClass
+        (unramifiedCongr e (fun w ↦ he (ι w)) hσ hσ' E c) =
+      unramifiedCongr d (fun w ↦ hd (ι w)) hτ hτ' E ((φ.atPlace hσ hτ h).mapConjClass c) := by
+  induction c using InlConjClasses.ind with | h x =>
+  rw [atPlace_congr hσ hτ φ h e he d hd, LGroup.ConjClass.unramifiedCongr_eq_congr,
+    LGroup.ConjClass.unramifiedCongr_eq_congr, LGroup.ConjClass.congr_mk, mapConjClass_mk,
+    mapConjClass_mk, LGroup.ConjClass.congr_mk, pointHom_congr_apply]
+
+end Congr
 
 section Semiring
 
