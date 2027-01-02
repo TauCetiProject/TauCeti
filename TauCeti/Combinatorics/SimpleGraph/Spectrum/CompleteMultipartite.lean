@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+public import TauCeti.Combinatorics.SimpleGraph.Star
 public import TauCeti.LinearAlgebra.Matrix.Averaging
 
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
@@ -41,6 +42,7 @@ and `0`; the rank of each product is the product of the ranks
 * `SimpleGraph.adjSpectrum_completeBipartiteGraph`: the spectrum of `K_{a,b}`.
 * `SimpleGraph.largestEigenvalue_completeBipartiteGraph`: the largest adjacency eigenvalue of
   `K_{a,b}` is `√(ab)`.
+* `SimpleGraph.adjSpectrum_starGraph`: the spectrum of the star `K_{1,n-1}` on `n ≥ 2` vertices.
 * `SimpleGraph.isRamanujan_completeBipartiteGraph`: `K_{q+1,q+1}` is Ramanujan for `q`.
 * `SimpleGraph.adjSpectrum_completeEquipartiteGraph`: the spectrum of `K_{r × t}`.
 
@@ -163,6 +165,21 @@ theorem largestEigenvalue_completeBipartiteGraph [Nonempty V] [Nonempty W] :
   rw [hspec] at hmem
   simp only [Multiset.mem_cons, Multiset.mem_replicate] at hmem
   rcases hmem with h | h | ⟨-, h⟩ <;> linarith
+
+/-- **The star.** On `n ≥ 2` vertices, the adjacency spectrum of the star `K_{1,n-1}` centred
+at `c` is `√(n - 1)`, `-√(n - 1)` and `0` with multiplicity `n - 2`. -/
+theorem adjSpectrum_starGraph [Nontrivial V] (c : V) :
+    (starGraph c).adjSpectrum =
+      √((Fintype.card V : ℝ) - 1) ::ₘ -√((Fintype.card V : ℝ) - 1) ::ₘ
+        Multiset.replicate (Fintype.card V - 2) 0 := by
+  have h2 : 2 ≤ Fintype.card V := Fintype.one_lt_card
+  have : Nonempty (Fin (Fintype.card V - 1)) := ⟨⟨0, by omega⟩⟩
+  -- Transport the spectrum of `completeBipartiteGraph Unit (Fin (n - 1))` along an isomorphism.
+  obtain ⟨e⟩ := (nonempty_iso_completeBipartiteGraph_unit_iff_exists_eq_starGraph
+    (W := Fin (Fintype.card V - 1)) (by rw [Fintype.card_fin]; omega)).2 ⟨c, rfl⟩
+  rw [e.adjSpectrum_eq, adjSpectrum_completeBipartiteGraph, Fintype.card_unit, Fintype.card_fin,
+    Nat.cast_sub (by omega : 1 ≤ Fintype.card V), Nat.cast_one, one_mul,
+    show 1 + (Fintype.card V - 1) - 2 = Fintype.card V - 2 by omega]
 
 /-- `K_{q+1,q+1}` is a Ramanujan graph for the parameter `q`: its adjacency eigenvalues are
 `±(q + 1)` and `0`. -/

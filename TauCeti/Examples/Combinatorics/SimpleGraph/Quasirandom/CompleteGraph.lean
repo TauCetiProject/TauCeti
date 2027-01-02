@@ -159,8 +159,12 @@ homomorphisms) would give `4! = 24` instead. -/
 theorem card_hom_cycleGraph_four_top_fin_four :
     Nat.card (cycleGraph 4 →g (⊤ : SimpleGraph (Fin 4))) = 84 := by
   have h := card_hom_cycleGraph_eq_sum_pow (⊤ : SimpleGraph (Fin 4)) (k := 4) (by norm_num)
-  rw [Finset.sum_eq_multiset_sum, ← Function.comp_def (· ^ 4), ← Multiset.map_map,
-    ← adjSpectrum_def, adjSpectrum_top] at h
+  -- the sum over the sorted eigenvalues is the sum over the spectrum
+  have hs : ∑ i, (⊤ : SimpleGraph (Fin 4)).adjEigenvalues i ^ 4 =
+      ((⊤ : SimpleGraph (Fin 4)).adjSpectrum.map (· ^ 4)).sum := by
+    rw [adjSpectrum_def, Multiset.map_map]
+    rfl
+  rw [hs, adjSpectrum_top] at h
   exact_mod_cast (h.trans (by norm_num) :
     (Nat.card (cycleGraph 4 →g (⊤ : SimpleGraph (Fin 4))) : ℝ) = 84)
 
@@ -276,8 +280,9 @@ theorem smallestEigenvalue_top_sum_bot [NeZero m] (hm : 2 ≤ m) :
     ((⊤ : SimpleGraph (Fin m)) ⊕g (⊥ : SimpleGraph (Fin m))).smallestEigenvalue = -1 := by
   have hm' : (1 : ℝ) ≤ m := by exact_mod_cast NeZero.one_le
   refine le_antisymm (smallestEigenvalue_le_of_mem_adjSpectrum _ ?_) ?_
-  · simp [adjSpectrum_top_sum_bot, Multiset.mem_replicate]
-    omega
+  · rw [adjSpectrum_top_sum_bot]
+    exact Multiset.mem_add.2 (.inl (Multiset.mem_cons_of_mem (Multiset.mem_replicate.2
+      ⟨by omega, rfl⟩)))
   · rcases eq_or_eq_or_eq_of_mem_adjSpectrum_top_sum_bot (m := m)
       (smallestEigenvalue_mem_adjSpectrum _)
       with h | h | h <;> rw [h] <;> linarith
@@ -293,7 +298,9 @@ theorem two_mul_card_edgeFinset_top_sum_bot :
     simp [Finset.eq_empty_of_isEmpty]
   | succ m =>
     rw [← sum_map_sq_adjSpectrum, adjSpectrum_top_sum_bot]
-    simp
+    simp only [Multiset.map_add, Multiset.map_cons, Multiset.map_replicate, Multiset.sum_add,
+      Multiset.sum_cons, Multiset.sum_replicate, nsmul_eq_mul, Nat.add_sub_cancel]
+    push_cast
     ring
 
 /-- The edge density of the clique `K_m` with `m` isolated vertices is
@@ -314,29 +321,14 @@ theorem homDensityFin_top_top_sum_bot :
 theorem nontrivialSpectralRadius_top_sum_bot (hm : 2 ≤ m) :
     ((⊤ : SimpleGraph (Fin m)) ⊕g (⊥ : SimpleGraph (Fin m))).nontrivialSpectralRadius = 1 := by
   have : NeZero m := ⟨by omega⟩
-  set G := (⊤ : SimpleGraph (Fin m)) ⊕g (⊥ : SimpleGraph (Fin m))
-  have hm' : (2 : ℝ) ≤ m := by exact_mod_cast hm
-  refine le_antisymm ((G.nontrivialSpectralRadius_le_iff zero_le_one).2 fun i hi ↦ ?_) ?_
-  · have hmem : G.adjEigenvalues i ∈ G.adjSpectrum := by
-      rw [adjSpectrum_def]
-      exact Multiset.mem_map_of_mem _ (mem_univ_val i)
-    rcases eq_or_eq_or_eq_of_mem_adjSpectrum_top_sum_bot hmem with h | h | h
-    · -- a second eigenvalue `m - 1` would make the squares sum to more than `m (m - 1)`
-      let i₀ : Fin (Fintype.card (Fin m ⊕ Fin m)) := ⟨0, Fintype.card_pos⟩
-      have h₀ : G.adjEigenvalues i₀ = m - 1 := by
-        rw [← largestEigenvalue_def, largestEigenvalue_top_sum_bot]
-      have hne : i₀ ≠ i := fun h ↦ hi (by rw [← h])
-      have hsq : G.adjEigenvalues i₀ ^ 2 + G.adjEigenvalues i ^ 2 ≤ m * (m - 1) := by
-        rw [← sum_pair hne (f := fun j ↦ G.adjEigenvalues j ^ 2),
-          ← two_mul_card_edgeFinset_top_sum_bot, ← sum_adjEigenvalues_sq]
-        exact sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _
-      rw [h₀, h] at hsq
-      rw [h, abs_of_nonneg (by linarith)]
-      nlinarith
-    · simp [h]
-    · simp [h]
-  · rw [nontrivialSpectralRadius_eq_max, smallestEigenvalue_top_sum_bot hm]
-    simp
+  -- the second eigenvalue lies in the spectrum with one copy of `λ₁ = m - 1` removed
+  have h := secondAdjEigenvalue_mem_erase_adjSpectrum
+    ((⊤ : SimpleGraph (Fin m)) ⊕g (⊥ : SimpleGraph (Fin m)))
+    (by rw [Fintype.card_sum, Fintype.card_fin]; omega)
+  rw [largestEigenvalue_top_sum_bot, adjSpectrum_top_sum_bot, Multiset.cons_add,
+    Multiset.erase_cons_head, Multiset.mem_add, Multiset.mem_replicate, Multiset.mem_replicate] at h
+  rw [nontrivialSpectralRadius_eq_max, smallestEigenvalue_top_sum_bot hm, abs_neg, abs_one]
+  rcases h with ⟨-, h⟩ | ⟨-, h⟩ <;> rw [h] <;> norm_num
 
 /-- The clique `K_m` with `m ≥ 2` isolated vertices, at `p = (m - 1) / (2m)`, satisfies EIG
 exactly for the tolerances `ε ≥ 1 / (2m)`, although its edge density is `p / 2`

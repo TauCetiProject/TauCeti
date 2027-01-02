@@ -20,8 +20,8 @@ other vertices. It is not regular, so it tests the spectral quasirandom properti
 the regular case, where the largest eigenvalue is the degree.
 
 * Its sorted adjacency eigenvalues are `√3, 0, 0, -√3`
-  (`TauCeti.QuasirandomStarExample.ofFn_adjEigenvalues_starGraph_fin_four`), through its
-  isomorphism with the complete bipartite graph `K_(1,3)`.
+  (`TauCeti.QuasirandomStarExample.ofFn_adjEigenvalues_starGraph_fin_four`), from the spectrum
+  of every star (`SimpleGraph.adjSpectrum_starGraph`).
 * Its edge density is `t(K₂, K_(1,3)) = 6/16 = 3/8`, and at the density `p = 3/8` (indeed at
   every `p ≤ √3/2`) it satisfies EIG exactly for the tolerances `ε ≥ √3/4`
   (`TauCeti.QuasirandomStarExample.isEig_starGraph_fin_four_iff`). The least tolerance comes from
@@ -54,11 +54,8 @@ namespace TauCeti.QuasirandomStarExample
 /-- The adjacency spectrum of the star `K_(1,3)` is `√3, -√3, 0, 0`. -/
 theorem adjSpectrum_starGraph_fin_four :
     (starGraph (0 : Fin 4)).adjSpectrum = √3 ::ₘ -√3 ::ₘ Multiset.replicate 2 0 := by
-  -- Transport the spectrum of `completeBipartiteGraph Unit (Fin 3)` along an isomorphism.
-  obtain ⟨e⟩ := (nonempty_iso_completeBipartiteGraph_unit_iff_exists_eq_starGraph
-    (V := Fin 4) (W := Fin 3) (by simp)).2 ⟨0, rfl⟩
-  rw [e.adjSpectrum_eq, adjSpectrum_completeBipartiteGraph]
-  simp
+  rw [adjSpectrum_starGraph, Fintype.card_fin]
+  norm_num
 
 /-- The sorted adjacency eigenvalues of the star `K_(1,3)` are `√3, 0, 0, -√3`. -/
 theorem ofFn_adjEigenvalues_starGraph_fin_four :
@@ -67,8 +64,9 @@ theorem ofFn_adjEigenvalues_starGraph_fin_four :
   have h3 : (0 : ℝ) ≤ √3 := Real.sqrt_nonneg 3
   refine List.Perm.eq_of_sortedGE (starGraph 0).adjEigenvalues_antitone.sortedGE_ofFn
     (by simp [List.sortedGE_iff_pairwise, h3]) (Multiset.coe_eq_coe.1 ?_)
-  rw [← Fin.univ_val_map, ← adjSpectrum_def, adjSpectrum_starGraph_fin_four]
-  exact Multiset.coe_eq_coe.2 (.cons √3 (List.perm_middle (l₁ := [0, 0]) (l₂ := [])).symm)
+  rw [← Fin.univ_val_map, ← adjSpectrum_def, adjSpectrum_starGraph_fin_four,
+    ← Multiset.coe_replicate, Multiset.cons_coe, Multiset.cons_coe, Multiset.coe_eq_coe]
+  exact .cons √3 (List.perm_middle (l₁ := [0, 0]) (l₂ := [])).symm
 
 /-- The sorted adjacency eigenvalues of the star `K_(1,3)`, index by index: `√3` at index `0`,
 `-√3` at index `3` and `0` in between. -/

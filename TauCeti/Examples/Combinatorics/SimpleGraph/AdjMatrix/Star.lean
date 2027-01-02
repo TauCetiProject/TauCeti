@@ -18,7 +18,7 @@ import TauCeti.Combinatorics.SimpleGraph.Spectrum.CompleteMultipartite
 The star `K_(1,4)` is Mathlib's `starGraph (0 : Fin 5)`: the centre `0` is adjacent to the four
 other vertices, and there are no other edges. It is isomorphic to the complete bipartite graph
 `completeBipartiteGraph Unit (Fin 4)`, so its adjacency spectrum is `±√(1 · 4) = ±2` together
-with `0` three times (`SimpleGraph.adjSpectrum_completeBipartiteGraph`). Sorted, the eigenvalues
+with `0` three times (`SimpleGraph.adjSpectrum_starGraph`). Sorted, the eigenvalues
 are `2, 0, 0, 0, -2`: the value at index `0` is `2`, while a nondecreasing listing would put `-2`
 there. This file evaluates the spectral bounds on the star, which is not regular and so separates
 several of them from their equality cases.
@@ -55,13 +55,9 @@ namespace TauCeti.StarExample
 /-- The adjacency spectrum of the star `K_(1,4)` is `2, -2, 0, 0, 0`. -/
 theorem adjSpectrum_starGraph_fin_five :
     (starGraph (0 : Fin 5)).adjSpectrum = 2 ::ₘ -2 ::ₘ Multiset.replicate 3 0 := by
-  -- Transport the spectrum of `completeBipartiteGraph Unit (Fin 4)` along an isomorphism.
-  obtain ⟨e⟩ := (nonempty_iso_completeBipartiteGraph_unit_iff_exists_eq_starGraph
-    (V := Fin 5) (W := Fin 4) (by simp)).2 ⟨0, rfl⟩
-  have h : √((Fintype.card Unit : ℝ) * Fintype.card (Fin 4)) = 2 := by
+  have h : √((Fintype.card (Fin 5) : ℝ) - 1) = 2 := by
     rw [Real.sqrt_eq_iff_mul_self_eq] <;> norm_num
-  rw [e.adjSpectrum_eq, adjSpectrum_completeBipartiteGraph, h]
-  simp
+  rw [adjSpectrum_starGraph, h, Fintype.card_fin]
 
 /-- The sorted adjacency eigenvalues of the star `K_(1,4)` are `2, 0, 0, 0, -2`. -/
 theorem ofFn_adjEigenvalues_starGraph_fin_five :
@@ -69,8 +65,9 @@ theorem ofFn_adjEigenvalues_starGraph_fin_five :
   -- Both lists are nonincreasing and have the same entries, so they are equal.
   refine List.Perm.eq_of_sortedGE (starGraph 0).adjEigenvalues_antitone.sortedGE_ofFn
     (by simp [List.sortedGE_iff_pairwise]) (Multiset.coe_eq_coe.1 ?_)
-  rw [← Fin.univ_val_map, ← adjSpectrum_def, adjSpectrum_starGraph_fin_five]
-  exact Multiset.coe_eq_coe.2 (.cons 2 (List.perm_middle (l₁ := [0, 0, 0]) (l₂ := [])).symm)
+  rw [← Fin.univ_val_map, ← adjSpectrum_def, adjSpectrum_starGraph_fin_five,
+    ← Multiset.coe_replicate, Multiset.cons_coe, Multiset.cons_coe, Multiset.coe_eq_coe]
+  exact .cons 2 (List.perm_middle (l₁ := [0, 0, 0]) (l₂ := [])).symm
 
 /-- The sorted adjacency eigenvalues of the star `K_(1,4)`, index by index: `2` at index `0`,
 `-2` at index `4` and `0` in between. -/
