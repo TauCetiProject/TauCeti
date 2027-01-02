@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Flat
-public import TauCeti.Probability.PointProcess.Poisson.Mecke
+public import TauCeti.Probability.PointProcess.Poisson.TupleNullSet
 import Mathlib.Analysis.Matrix.MeasurableSpace
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -32,7 +32,7 @@ general position almost surely, in two senses proved here:
   flats are translates of each other.
 
 In both cases the exceptional pairs of parameters form a null set for the square of the intensity
-measure, and a Poisson random measure has almost surely no two distinct atoms in such a set
+measure. The tuple theorem for two distinct atoms therefore excludes them almost surely
 (`TauCeti.Probability.IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero`). For `2k < d` the flats
 meeting a fixed flat have offsets of Lebesgue measure zero, whatever their rotation; for the second
 statement, translates have the same direction, and pairs of rotations with the same direction are

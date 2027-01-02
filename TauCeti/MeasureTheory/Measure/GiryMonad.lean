@@ -48,6 +48,14 @@ section RandomMeasures
 
 variable {X : Type*} [MeasurableSpace X]
 
+/-- Restricting a measure to a measurable set and scaling by the inverse mass of the set
+depends measurably on the measure, including at zero and infinite mass. -/
+theorem measurable_inv_smul_restrict {A : Set X} (hA : MeasurableSet A) :
+    Measurable fun μ : Measure X ↦ (μ A)⁻¹ • μ.restrict A := by
+  refine measurable_of_measurable_coe _ fun s hs ↦ ?_
+  simp only [smul_apply, smul_eq_mul, restrict_apply hs]
+  exact (measurable_coe hA).inv.mul (measurable_coe (hs.inter hA))
+
 /-- The measurable space on measures is induced by the joint evaluation map on all
 measurable sets. -/
 theorem measurableSpace_eq_comap_eval :

@@ -14,6 +14,7 @@ import Mathlib.Probability.Kernel.CompProdEqIff
 import Mathlib.Probability.Kernel.Composition.Lemmas
 import Mathlib.Probability.Kernel.Composition.WithDensity
 import Mathlib.Probability.Kernel.WithDensity
+import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
 
 /-!
@@ -72,10 +73,9 @@ private lemma measurable_normalizedPiece {e : X → unitInterval} (he : Measurab
     (hA : MeasurableSet A) : Measurable (normalizedPiece e A) := by
   have hm : Measurable fun μ : Measure X ↦ μ A := Measure.measurable_coe hA
   refine Measurable.ite ((hm (measurableSet_singleton 0)).union (hm (measurableSet_singleton ∞)))
-    measurable_const (Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_)
-  simp only [smul_apply, smul_eq_mul, Measure.map_apply he hs,
-    Measure.restrict_apply (he hs)]
-  exact hm.inv.mul (Measure.measurable_coe ((he hs).inter hA))
+    measurable_const ?_
+  simpa only [Function.comp_def, Measure.map_smul _ he.aemeasurable] using
+    (Measure.measurable_map e he).comp (Measure.measurable_inv_smul_restrict hA)
 
 /-- **Coding measures finite on a countable partition.** For a countable measurable partition
 `(C n)` of a standard Borel space `X` there are a nonempty standard Borel space `Y`, a measurable

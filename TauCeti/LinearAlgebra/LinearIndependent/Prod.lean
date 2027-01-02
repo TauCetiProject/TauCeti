@@ -62,3 +62,24 @@ theorem LinearIndependent.option_prod {K V W J : Type*} [Semiring K] [AddCancelC
   ext (_ | i)
   · exact hnone'
   · simpa using congrArg (· i) hsome'
+
+/-- If the first coordinates of a family are linearly independent, then for any fixed first
+coordinate `u` at most one second coordinate makes the extended family dependent. -/
+theorem LinearIndependent.subsingleton_setOf_not_linearIndependent_cons
+    {K V W : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+    {m : ℕ} {q : Fin m → V × W}
+    (hq : LinearIndependent K fun i ↦ (q i).1) (u : V) :
+    {τ : W | ¬ LinearIndependent K (Fin.cons (u, τ) q : Fin (m + 1) → V × W)}.Subsingleton := by
+  have hq' : LinearIndependent K q := LinearIndependent.of_comp (LinearMap.fst K V W) hq
+  intro s hs t ht
+  simp only [Set.mem_ofPred_eq, linearIndependent_finCons, hq', true_and, not_not] at hs ht
+  -- The difference `(0, s - t)` is in the span of `q`, on which the first projection is injective.
+  have hd := Submodule.sub_mem _ hs ht
+  rw [Submodule.mem_span_range_iff_exists_fun] at hd
+  obtain ⟨c, hc⟩ := hd
+  have hc0 : ∀ i, c i = 0 := by
+    refine Fintype.linearIndependent_iff.1 hq c ?_
+    simpa [Prod.fst_sum] using congrArg Prod.fst hc
+  have := congrArg Prod.snd hc
+  simp only [hc0, zero_smul, Finset.sum_const_zero, Prod.snd_zero, Prod.snd_sub] at this
+  exact sub_eq_zero.1 this.symm
