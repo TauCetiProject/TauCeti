@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Panel
+public import TauCeti.RingTheory.WittVector.Units
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Minors
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -146,18 +146,24 @@ private theorem exists_smul_standardChain_le_of_forall_perfectField (hS : (p : S
   have hab := affineSimpleRootIndex_fst_ne_snd hn t
   have hpK (K : Type u) [Field K] :=
     IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
-  have hlow : ProjectiveLattice.diagonal _ hp ≤ Λ (affineSimpleRootIndex n t).1 :=
+  have hlow : ProjectiveLattice.diagonal
+      (fun k ↦ if (affineSimpleRootIndex n t).1 ≤ k then 1 else 0) hp ≤
+        Λ (affineSimpleRootIndex n t).1 :=
     (le_iff_forall_perfectField hS).2 fun K _ _ _ φ ↦ by
       rw [awayNatCastBaseChange_diagonal _ _ hp (hpK K)]
       exact (h φ).diagonal_le_apply_and_apply_le_diagonal.1
-  have hup : Λ (affineSimpleRootIndex n t).1 ≤ ProjectiveLattice.diagonal _ hp :=
+  have hup : Λ (affineSimpleRootIndex n t).1 ≤ ProjectiveLattice.diagonal
+      (fun k ↦ (if (affineSimpleRootIndex n t).1 < k then 1 else 0) -
+        if k = (affineSimpleRootIndex n t).2 then 1 else 0) hp :=
     (le_iff_forall_perfectField hS).2 fun K _ _ _ φ ↦ by
       rw [awayNatCastBaseChange_diagonal _ _ hp (hpK K)]
       exact (h φ).diagonal_le_apply_and_apply_le_diagonal.2
   obtain ⟨v, hv, hvb⟩ := exists_mem_apply_eq_zpow_of_forall_perfectField hS
     (b := (affineSimpleRootIndex n t).2)
+    (m := (if (affineSimpleRootIndex n t).1 < (affineSimpleRootIndex n t).2 then 1 else 0) - 1)
     (fun v hv ↦ by
       obtain ⟨y, hy⟩ := mem_diagonal.1 (hup hv) (affineSimpleRootIndex n t).2
+      rw [ite_eq_left rfl] at hy
       exact Submodule.mem_span_singleton.2 ⟨y, by rw [hy, Algebra.smul_def, mul_comm]⟩)
     fun K _ _ _ φ ↦ by
       -- Otherwise the base change of `Λ a` is contained in the standard lattice `L a`.
@@ -171,7 +177,7 @@ private theorem exists_smul_standardChain_le_of_forall_perfectField (hS : (p : S
       · simpa [hi] using mem_diagonal.1 ((h φ).diagonal_le_apply_and_apply_le_diagonal.2 hv) i
   obtain ⟨z, hz⟩ := mem_diagonal.1 (hup hv) (affineSimpleRootIndex n t).1
   refine ⟨z.coeff 0, affineSimpleTransvection_mul_smul_standardChain_le hlow hv (hup hv)
-    (c := z) (by simpa using hvb) (by simpa [hab] using hz)
+    (c := z) hvb (by simpa [hab] using hz)
     ((WittVector.coeff_zero_eq_zero_iff_p_dvd p (surjective_frobenius S p) _).1 ?_)⟩
   rw [WittVector.sub_coeff_zero, WittVector.teichmuller_coeff_zero, sub_self]
 
