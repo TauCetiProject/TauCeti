@@ -36,6 +36,8 @@ none, as for the group of the matrices `((cosh t, sinh t), (sinh t, cosh t))`, t
 
 * `Subgroup.linearLieSubalgebra_dynamicUnipotent`: the Lie algebra of `N` is the sum of the `𝔤_μ`
   with `μ H₀ > 0`.
+* `Subgroup.dynamicUnipotent_le_of_forall_restrictedRootSpace_le`: for closed `G`, a subgroup whose
+  Lie algebra contains the `𝔤_μ` with `μ H₀ > 0` contains `N`.
 * `Subgroup.dynamicUnipotent_le_iff`, `Subgroup.dynamicUnipotent_eq_iff`: for closed `G`, comparison
   of the groups `N` of two elements of `𝔞` through the positive restricted roots.
 * `Subgroup.IsMaximalAbelianSymmetric.minimalParabolic_le_iff`,
@@ -113,6 +115,25 @@ theorem linearLieSubalgebra_dynamicUnipotent (hs : ∀ H ∈ 𝔞, H.IsSymm)
     rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff]
     exact (mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0 (hZμ H₀)).2 hμ
 
+/-- **A criterion for a subgroup to contain the unipotent subgroup**: for closed `G` and a space `𝔞`
+of commuting symmetric matrices in its Lie algebra, a subgroup `Q` whose Lie algebra contains every
+restricted root space `𝔤_μ` with `μ H₀ > 0` contains the dynamic unipotent subgroup of `H₀ ∈ 𝔞`.
+Neither `Q ≤ G` nor closedness of `Q` is assumed. -/
+theorem dynamicUnipotent_le_of_forall_restrictedRootSpace_le (hs : ∀ H ∈ 𝔞, H.IsSymm)
+    (hc : ∀ H ∈ 𝔞, ∀ H' ∈ 𝔞, Commute H H') (hle : ∀ H ∈ 𝔞, H ∈ G.linearLieAlgebra)
+    (hG : IsClosed (G : Set (GL m ℝ))) {H₀ : 𝔞} {Q : Subgroup (GL m ℝ)}
+    (h : ∀ μ : Dual ℝ 𝔞, 0 < μ H₀ →
+      G.restrictedRootSpace 𝔞 μ ≤ Q.linearLieSubalgebra.toSubmodule) :
+    G.dynamicUnipotent (H₀ : Matrix m m ℝ) ≤ Q := by
+  intro u hu
+  obtain ⟨Z, hZ, rfl⟩ := (mem_dynamicUnipotent_iff_exists_expUnit hG
+    (mem_linearLieAlgebra_iff.2 fun t ↦
+      le_normalizer (mem_linearLieAlgebra_iff.1 (hle H₀ H₀.property) t))).1 hu
+  have hZQ := ((linearLieSubalgebra_dynamicUnipotent hs hc hle H₀).le.trans (iSup₂_le h))
+    ((LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hZ))
+  rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff] at hZQ
+  exact expUnit_mem_of_mem_linearLieAlgebra hZQ
+
 /-- **Comparison of the unipotent subgroups of two elements of `𝔞`**: for closed `G` and a space `𝔞`
 of commuting symmetric matrices in its Lie algebra, the dynamic unipotent subgroup of `H₀` lies in
 that of `H₁` if and only if every restricted root that is positive at `H₀` is positive at `H₁`. -/
@@ -129,22 +150,12 @@ theorem dynamicUnipotent_le_iff (hs : ∀ H ∈ 𝔞, H.IsSymm)
       (hZμ H₀)).2 h0
     exact (mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZG hZ0 (hZμ H₁)).1
       (mem_linearLieAlgebra_iff.2 fun t ↦ hN (mem_linearLieAlgebra_iff.1 h t))
-  · intro h u hu
-    obtain ⟨Z, hZ, rfl⟩ := (mem_dynamicUnipotent_iff_exists_expUnit hG
-      (mem_linearLieAlgebra_iff.2 fun t ↦
-        le_normalizer (mem_linearLieAlgebra_iff.1 (hle H₀ H₀.property) t))).1 hu
-    have hN : (G.dynamicUnipotent (H₀ : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule ≤
-        (G.dynamicUnipotent (H₁ : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule := by
-      rw [linearLieSubalgebra_dynamicUnipotent hs hc hle,
-        linearLieSubalgebra_dynamicUnipotent hs hc hle]
-      refine iSup₂_le fun μ hμ ↦ ?_
-      by_cases hbot : G.restrictedRootSpace 𝔞 μ = ⊥
-      · exact hbot.le.trans bot_le
-      · exact le_iSup₂_of_le μ (h μ
-          (mem_restrictedRoots.2 ⟨fun h0 ↦ by simp [h0] at hμ, hbot⟩) hμ) le_rfl
-    have hZ₁ := hN ((LieSubalgebra.mem_toSubmodule _).2 (mem_linearLieSubalgebra_iff.2 hZ))
-    rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff] at hZ₁
-    simpa using mem_linearLieAlgebra_iff.1 hZ₁ 1
+  · refine fun h ↦ dynamicUnipotent_le_of_forall_restrictedRootSpace_le hs hc hle hG fun μ hμ ↦ ?_
+    rw [linearLieSubalgebra_dynamicUnipotent hs hc hle]
+    by_cases hbot : G.restrictedRootSpace 𝔞 μ = ⊥
+    · exact hbot.le.trans bot_le
+    · exact le_iSup₂_of_le μ (h μ
+        (mem_restrictedRoots.2 ⟨fun h0 ↦ by simp [h0] at hμ, hbot⟩) hμ) le_rfl
 
 /-- For closed `G` and a space `𝔞` of commuting symmetric matrices in its Lie algebra, two elements
 of `𝔞` have the same dynamic unipotent subgroup if and only if the same restricted roots are

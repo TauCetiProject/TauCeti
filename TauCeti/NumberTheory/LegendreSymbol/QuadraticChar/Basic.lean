@@ -31,6 +31,8 @@ character also sums to zero against any dilation or translation, since it is non
   `χ(-1) (q - 1)` at `c = 0` and `-χ(-1)` otherwise.
 * `TauCeti.sum_quadraticChar_add_mul_add`: the autocorrelation `∑ᵤ χ(u + b) χ(u + c)` is `q - 1`
   for `b = c` and `-1` otherwise.
+* `TauCeti.sum_prod_quadraticChar_sub_of_card_eq_two`: `∑ₓ ∏_{a ∈ T} χ(x - a) = -1` for a set `T` of
+  two shifts.
 * `TauCeti.sum_sq_quadraticChar_mul_quadraticChar_add`: `∑ᵤ (χ(u) χ(u + c))² = q - 2` for
   `c ≠ 0`.
 * `TauCeti.sum_quadraticChar_sub_sq`: `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0`.
@@ -109,6 +111,13 @@ theorem sum_quadraticChar_add_mul_add (hF : ringChar F ≠ 2) (b c : F) :
   -- The quadratic character is its own inverse.
   have h := MulChar.sum_apply_add_mul_inv_apply_add (quadraticChar_ne_one hF) b c
   rwa [(quadraticChar_isQuadratic F).inv] at h
+
+/-- In odd characteristic, the sum of products over two distinct shifts of the quadratic character
+is exactly `-1`, while Weil's bound only gives `√q`. -/
+theorem sum_prod_quadraticChar_sub_of_card_eq_two (hF : ringChar F ≠ 2) {T : Finset F}
+    (hT : #T = 2) : ∑ x : F, ∏ a ∈ T, quadraticChar F (x - a) = -1 := by
+  obtain ⟨a, b, hab, rfl⟩ := card_eq_two.mp hT
+  simpa [prod_pair hab, sub_eq_add_neg, hab] using sum_quadraticChar_add_mul_add hF (-a) (-b)
 
 /-- **Counting the `s ∉ {0, -c}`**: `∑ₛ (χ(s) χ(s + c))² = q - 2` for `c ≠ 0`, in every
 characteristic, since `(χ(s) χ(s + c))²` is `0` at `s = 0` and `s = -c` and `1` elsewhere. -/

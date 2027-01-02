@@ -170,16 +170,6 @@ theorem mem_range_mapDomain_sup_unipotent_cocharacter_iff {A : Type*} [CommRing 
     exact Subgroup.mul_mem_sup ⟨t, rfl⟩ hu
 
 open AdditiveGroup Cocharacter LaurentPolynomial in
-/-- The constant Laurent family at the point `x(a)` of a homomorphism `x` from `𝔾ₐ` is the point of
-`x` with constant parameter `a`. -/
-theorem constPoint_mapDomain_gaPointsMulEquiv_symm {R H A : Type*} [CommSemiring R] [Semiring H]
-    [Bialgebra R H] [CommSemiring A] [Algebra R A] (x : H →ₐc[R] SymmetricAlgebra R R) (a : A) :
-    constPoint A (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) =
-      x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (C a))) := by
-  rw [constPoint_apply, ← AlgHom.mapValue_apply, mapValue_mapDomain_gaPointsMulEquiv_symm,
-    IsScalarTower.coe_toAlgHom', ← LaurentPolynomial.C_eq_algebraMap]
-
-open AdditiveGroup Cocharacter LaurentPolynomial in
 /-- **A subgroup `𝔾ₐ` in the centralizer of a cocharacter.** Let `x : 𝔾ₐ → G` be a closed subgroup
 that `D(X)` normalizes through the character `α`, and let `ψ` be a cocharacter of `D(X)`. The point
 `x(a)` lies in the centralizer of the cocharacter of `ψ` exactly when `⟨α, ψ⟩ = 0` or `a = 0`. -/
@@ -190,12 +180,10 @@ theorem HasConjugationWeight.mapDomain_mem_levi_cocharacter_iff {R H X A : Type*
     (ψ : X →* Multiplicative ℤ) (a : A) :
     x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) ∈ levi A (π.cocharacter ψ) ↔
       DiagonalizableGroup.pairing α ψ = 0 ∨ a = 0 := by
-  have hmul := h.pointsHom_mul_mapDomain ψ (genericUnit A) (C a)
   have hT (n : ℤ) : C a * T n = C a ↔ n = 0 ∨ a = 0 := by
     rw [← single_eq_C_mul_T, ← single_eq_C, AddMonoidAlgebra.single_inj]
     tauto
-  rw [mem_levi_iff, conjugate_apply, constPoint_mapDomain_gaPointsMulEquiv_symm,
-    genericPoint_eq_pointsHom, hmul, mul_inv_cancel_right,
+  rw [mem_levi_iff, h.conjugate_mapDomain, constPoint_mapDomain_gaPointsMulEquiv_symm,
     (mapDomain_injective_of_surjective x hx).eq_iff]
   simp [hT]
 
@@ -294,11 +282,10 @@ theorem HasConjugationWeight.mapDomain_mem_unipotent_cocharacter
       conjugate A (π.cocharacter ψ) (x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a))) := by
     -- Both sides are points of `x`, with parameters `a T ^ n` and `T ^ n a`.
     have hparam : Polynomial.toLaurent (Polynomial.C a * Polynomial.X ^ n) =
-        C a * T (DiagonalizableGroup.pairing α ψ) := by
-      simp [hn]
-    rw [conjugate_apply, constPoint_mapDomain_gaPointsMulEquiv_symm, genericPoint_eq_pointsHom,
-      h.pointsHom_mul_mapDomain, mul_inv_cancel_right, ofPolyPoint_def,
-      mapValue_mapDomain_gaPointsMulEquiv_symm]
+        T (DiagonalizableGroup.pairing α ψ) * C a := by
+      rw [mul_comm, hn]
+      simp
+    rw [h.conjugate_mapDomain, ofPolyPoint_def, mapValue_mapDomain_gaPointsMulEquiv_symm]
     simp [hparam]
   have hzero : Polynomial.aeval (0 : A) (Polynomial.C a * Polynomial.X ^ n) = 0 := by simp [hn0]
   refine mem_unipotent_iff.mpr ⟨mem_parabolic_of_eq hF, ?_⟩
