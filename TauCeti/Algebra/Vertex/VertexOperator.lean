@@ -67,6 +67,8 @@ and both inverse laws.
   `v` and `A` is local with `B`, then they kill every `B₍ₘ₎ v`.
 * `VertexOperator.isLocalOfOrder_idField`: the identity field is local of order `0` with every
   field.
+* `VertexOperator.isLocalOfOrder_idField_comp`: the constant field of an endomorphism is local of
+  order `0` with every field whose modes commute with it.
 * `VertexOperator.eq_of_ncoeff_apply_vacuum_eq`: for a creating family `F`, fields `A` and `B`
   that are each local with every `F a` and agree in all integer vacuum coefficients are equal;
   no preassembled formal vertex algebra or translation premise is required.
@@ -292,6 +294,14 @@ theorem isLocalOfOrder_zero_iff {A B : VertexOperator R V} :
     A.IsLocalOfOrder B 0 ↔ ∀ m n : ℤ, Commute (A[[m]]) (B[[n]]) := by
   simp [isLocalOfOrder_iff, commute_iff_eq, sub_eq_zero]
 
+/-- The modes of a vertex operator precomposed with an endomorphism `f` are `A₍ₙ₎ ∘ f`. -/
+@[simp]
+theorem ncoeff_comp (A : VertexOperator R V) (f : Module.End R V) (n : ℤ) :
+    ncoeff (A ∘ₗ f) n = A[[n]] * f := by
+  ext v
+  rw [mul_apply_eq_comp, ncoeff_apply, ncoeff_apply, HVertexOperator.coeff_apply_apply,
+    HVertexOperator.coeff_apply_apply, LinearMap.comp_apply]
+
 /-- The identity field `Y(|0⟩, z) = id`, with `id₍₋₁₎ = 1` and all other modes zero. -/
 def idField : VertexOperator R V :=
   of_coeff (fun m ↦ if m = 0 then 1 else 0) fun _ ↦
@@ -306,13 +316,27 @@ theorem ncoeff_idField (n : ℤ) :
   rw [idField, ncoeff_of_coeff]
   exact if_congr (by omega) rfl rfl
 
+-- Not a simp lemma: simp proves it from `ncoeff_comp` and `ncoeff_idField`.
+/-- The only nonzero mode of the constant field of an endomorphism `f` is its mode `f` of index
+`-1`. -/
+theorem ncoeff_idField_comp (f : Module.End R V) (n : ℤ) :
+    ncoeff (idField ∘ₗ f) n = if n = -1 then f else 0 := by
+  rw [ncoeff_comp, ncoeff_idField, ite_mul, one_mul, zero_mul]
+
+/-- The constant field of an endomorphism `f` is local of order `0` with every field whose modes
+commute with `f`. -/
+theorem isLocalOfOrder_idField_comp {f : Module.End R V} {B : VertexOperator R V}
+    (hB : ∀ n, Commute f (B[[n]])) : IsLocalOfOrder (idField ∘ₗ f) B 0 :=
+  isLocalOfOrder_zero_iff.2 fun m n ↦ by
+    rw [ncoeff_idField_comp]
+    split_ifs
+    exacts [hB n, Commute.zero_left _]
+
 /-- The identity field is local of order `0` with every field. -/
 theorem isLocalOfOrder_idField (B : VertexOperator R V) :
-    (idField : VertexOperator R V).IsLocalOfOrder B 0 :=
-  isLocalOfOrder_zero_iff.2 fun m n ↦ by
-    rw [ncoeff_idField]
-    split_ifs
-    exacts [Commute.one_left _, Commute.zero_left _]
+    (idField : VertexOperator R V).IsLocalOfOrder B 0 := by
+  simpa only [Module.End.one_eq_id, LinearMap.comp_id] using
+    isLocalOfOrder_idField_comp (f := 1) (B := B) fun _ ↦ Commute.one_left _
 
 /-- If every field of `s` is local, of some order, with every field of `t`, then so is every field
 in the span of `s` with every field in the span of `t`. -/

@@ -36,6 +36,8 @@ stated in this division-free form over a torsion-free module, as well as in the 
   symmetry `a₍ₙ₎ b = ∑_s (-1)^{n+s+1} (b₍ₙ₊ₛ₎ a)₍₋ₛ₋₁₎|0⟩`.
 * `TauCeti.FormalVertexAxioms.ncoeff_field_apply_eq_sum_translation_pow`: finite-sum `e^{zT}` form
   over `ℚ`.
+* `TauCeti.FormalVertexAxioms.ncoeff_field_map_eq_mul`: `(f a)₍ₙ₎ = f ∘ a₍ₙ₎` for an endomorphism
+  `f` commuting with the modes and with translation.
 * `TauCeti.FormalVertexAxioms.ncoeff_zero_field_apply_add_mem_range_translation`:
   `a₍₀₎ b + b₍₀₎ a ∈ LinearMap.range A.translation`.
 
@@ -236,6 +238,27 @@ theorem ncoeff_field_apply_eq_sum_translation_pow [Module ℚ V] (a b : V) (n : 
     exact hba (k - n).toNat (by omega)]
   refine sum_congr rfl fun j _ ↦ ?_
   rw [A.ncoeff_field_apply_vacuum_neg]
+
+/-- **Endomorphisms commuting with the modes act on the state of a field.** If an endomorphism `f`
+commutes with every mode and with translation, then `(f a)₍ₙ₎ = f ∘ a₍ₙ₎`. -/
+theorem ncoeff_field_map_eq_mul [HasUniqueDiv V] {f : Module.End R V}
+    (hT : Commute f A.translation) (hf : ∀ (a : V) (n : ℤ), Commute f ((A.field a)[[n]]))
+    (a : V) (n : ℤ) : (A.field (f a))[[n]] = f * (A.field a)[[n]] := by
+  have hcomm (u v : V) (k : ℤ) : ((A.field u)[[k]]) (f v) = f (((A.field u)[[k]]) v) :=
+    (LinearMap.congr_fun (hf u k).eq v).symm
+  -- `f` commutes with the divided powers of translation.
+  have hvac (u : V) (k : ℕ) :
+      ((A.field (f u))[[-k - 1]]) A.vacuum = f (((A.field u)[[-k - 1]]) A.vacuum) := by
+    refine nsmul_right_injective k.factorial_ne_zero ?_
+    simp only [← map_nsmul, A.factorial_smul_ncoeff_field_apply_vacuum]
+    exact (LinearMap.congr_fun (hT.pow_right k).eq u).symm
+  ext b
+  obtain ⟨N, hN⟩ := (A.field b).exists_forall_ncoeff_apply_eq_zero a
+  have hM (k : ℤ) (hk : n + (N - n).toNat ≤ k) : ((A.field b)[[k]]) a = 0 := hN k (by omega)
+  rw [mul_apply_eq_comp, A.ncoeff_field_apply_eq_sum_ncoeff_field_apply_vacuum a b n _ hM,
+    A.ncoeff_field_apply_eq_sum_ncoeff_field_apply_vacuum (f a) b n (N - n).toNat
+      fun k hk ↦ by rw [hcomm, hM k hk, map_zero], map_sum]
+  simp only [hcomm, hvac, Units.smul_def, map_zsmul]
 
 /-- Over a `ℚ`-module, the `0`-th product is skew-symmetric modulo `T(V)`:
 `a₍₀₎ b + b₍₀₎ a ∈ LinearMap.range A.translation`. Together with `ncoeff_zero_field_ncoeff_apply`,
