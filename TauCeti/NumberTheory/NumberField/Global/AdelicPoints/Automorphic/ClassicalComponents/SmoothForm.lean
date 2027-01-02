@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.ClassicalComponents.GeneralLinear
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.ClassicalComponents.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.SmoothForm.Basic
 public import TauCeti.RepresentationTheory.Automorphic.ClassicalComponents.SmoothForm
 
@@ -19,9 +19,8 @@ Let `G = Spec H` be a smooth affine group over a number field `K` and let `U` be
 `Γ_i\∏_{w | ∞} G(K_w)`.
 
 As for automorphic forms, the comparison needs a finite class set and polynomial reduction
-(`TauCeti.HasPolynomialReduction`). For `GL_n` both hold at every open level, by
-`TauCeti.AdelicPoints.finite_classSet_generalLinear` and
-`TauCeti.AdelicPoints.AutomorphicData.hasPolynomialReduction_generalLinear`.
+(`TauCeti.HasPolynomialReduction`). For `GL_n` both hold at every open level, see the file
+`GeneralLinear.lean` in this directory.
 
 ## Main definitions
 
@@ -35,8 +34,6 @@ As for automorphic forms, the comparison needs a finite class set and polynomial
   of a smooth automorphic form are classical smooth automorphic forms.
 * `TauCeti.AdelicPoints.AutomorphicData.mem_smoothAutomorphicForms_iff_forall_slice`: the converse,
   under polynomial reduction for one compact level.
-* `TauCeti.AdelicPoints.AutomorphicData.mem_smoothAutomorphicForms_generalLinear_iff`: the
-  comparison for `GL_n`, without further hypotheses.
 
 ## References
 
@@ -57,8 +54,6 @@ namespace TauCeti.AdelicPoints.AutomorphicData
 open PointTopology
 
 universe u
-
-section Smooth
 
 variable {K H : Type u} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [Algebra.Smooth K H] {d : AutomorphicData K H} {U : Subgroup (FiniteAdelicPoints (𝓞 K) K H)}
@@ -139,31 +134,5 @@ theorem slice_classicalSmoothAutomorphicEquiv_symm
     adelicSmoothFunctions.slice _ _ (t i)
         ((d.classicalSmoothAutomorphicEquiv hU ht hd).symm m).val = (m i).val := by
   rw [← d.coe_classicalSmoothAutomorphicEquiv_apply hU ht hd, LinearEquiv.apply_symm_apply]
-
-end Smooth
-
-/-- **Classical and adelic smooth automorphic forms on `GL_n`.** A smooth function on
-`GL_n(K)\GL_n(𝔸_K)` that is right invariant under a subgroup `U` of `GL_n(𝔸_{K,f})` is a smooth
-automorphic form exactly when its component at each `t i` is a classical smooth automorphic form for
-the arithmetic group of `t i`. Here the family `t` meets every class of
-`GL_n(K)\GL_n(𝔸_{K,f})/U`, and `U` need not be open. -/
-theorem mem_smoothAutomorphicForms_generalLinear_iff {K : Type u} [Field K] [NumberField K] {n : ℕ}
-    {d : AutomorphicData K (GeneralLinear.coordinateHopfAlgebra K n)} {ι : Type*}
-    {U : Subgroup (FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n))}
-    {t : ι → FiniteAdelicPoints (𝓞 K) K (GeneralLinear.coordinateHopfAlgebra K n)}
-    (ht : ∀ x, ∃ i, ∃ γ ∈ rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K
-      (GeneralLinear.coordinateHopfAlgebra K n), ∃ u ∈ U, γ.2 * t i * u = x)
-    {f : smoothFunctions K (GeneralLinear.coordinateHopfAlgebra K n)}
-    (hf : f ∈ adelicSmoothFunctions.leftInvariantLevel
-      (infinitePointsModel K (GeneralLinear.coordinateHopfAlgebra K n))
-      (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K
-        (GeneralLinear.coordinateHopfAlgebra K n)) U) :
-    f ∈ d.smoothAutomorphicForms ↔ ∀ i, adelicSmoothFunctions.slice _ _ (t i) f ∈
-      classicalSmoothAutomorphicForms
-        (infinitePointsModel K (GeneralLinear.coordinateHopfAlgebra K n))
-        (componentSubgroup (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K
-          (GeneralLinear.coordinateHopfAlgebra K n)) U (t i)) d.groupHeight.restrictFst := by
-  obtain ⟨J, hJ, _, hJt⟩ := d.exists_isCompact_hasPolynomialReduction_generalLinear
-  exact mem_smoothAutomorphicForms_iff_forall_slice (ι := ClassSet J) hJ hJt ht hf
 
 end TauCeti.AdelicPoints.AutomorphicData

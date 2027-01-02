@@ -230,25 +230,23 @@ compact subgroup `K_∞`. The equivalence does not change the underlying functio
 def kFiniteEquiv :
     Representation.gFiniteSubmodule (d.smoothAutomorphicFormsSubrepresentation.toRepresentation.comp
       ((MonoidHom.inl _ _).comp d.compactSubgroupAtInfinity.subtype)) ≃ₗ[ℂ] d.automorphicForms :=
-  (LinearEquiv.ofEq _ (d.automorphicForms.comap
-      d.smoothAutomorphicFormsSubrepresentation.toSubmodule.subtype) <| by
-    rw [automorphicForms_eq_groupHeight]
-    -- `smoothAutomorphicFormsSubrepresentation_def` identifies the two representations. It cannot
-    -- be used in a rewrite, since the type of the additive group structure depends on the
-    -- representation, so the definition is unfolded here.
-    exact adelicSmoothFunctions.gFiniteSubmodule_smoothAutomorphicFormsSubrepresentation
-      d.groupHeight _ _).trans
-    (Submodule.comapSubtypeEquivOfLe <| (automorphicForms_le_smoothAutomorphicForms C hC).trans_eq
-      smoothAutomorphicFormsSubrepresentation_toSubmodule.symm)
+  -- `smoothAutomorphicFormsSubrepresentation_def` identifies the two representations. It cannot be
+  -- used in a rewrite, since the type of the additive group structure depends on the
+  -- representation, so `rfl` unfolds the definition here.
+  (LinearEquiv.ofEq _ _ (by rw [hC]; rfl)).trans <|
+    (adelicSmoothFunctions.kFiniteEquiv d.groupHeight
+      (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) C).trans <|
+        LinearEquiv.ofEq _ _ (by rw [automorphicForms_eq_groupHeight, hC])
 
 @[simp]
 theorem coe_kFiniteEquiv (f) : (kFiniteEquiv C hC f : smoothFunctions K H) = f.val.val :=
-  (rfl)
+  -- As in the definition, the representations are identified by unfolding.
+  adelicSmoothFunctions.coe_kFiniteEquiv C _
 
 @[simp]
 theorem coe_kFiniteEquiv_symm (f : d.automorphicForms) :
-    (((kFiniteEquiv C hC).symm f).val.val : smoothFunctions K H) = f :=
-  (rfl)
+    (((kFiniteEquiv C hC).symm f).val.val : smoothFunctions K H) = f := by
+  rw [← coe_kFiniteEquiv C hC, LinearEquiv.apply_symm_apply]
 
 end KFinite
 
