@@ -25,6 +25,8 @@ group `π₁(G) = Y ⧸ ℤΦ^∨` is finite. This holds in every characteristic
   `X ⧸ ℤΦ` is finite.
 * `TauCeti.AbsoluteRootData.semisimple_iff_finite_fundamentalGroup`: `G` is semisimple exactly when
   `π₁(G)` is finite.
+* `TauCeti.AbsoluteRootData.semisimple_of_subsingleton_fundamentalGroup`: `G` is semisimple if
+  `π₁(G)` is trivial.
 
 ## References
 
@@ -56,5 +58,11 @@ theorem semisimple_iff_finite_fundamentalGroup :
   have := D.finite_index
   D.semisimple_iff_finite_quotient_rootSpan.trans
     D.rootDatum.finite_quotient_rootSpan_iff_finite_quotient_corootSpan
+
+/-- **A reductive group with trivial algebraic fundamental group is semisimple**, in every
+characteristic. -/
+theorem semisimple_of_subsingleton_fundamentalGroup [Subsingleton D.fundamentalGroup] :
+    semisimpleCommHopfAlgProperty k H :=
+  D.semisimple_iff_finite_fundamentalGroup.mpr inferInstance
 
 end TauCeti.AbsoluteRootData

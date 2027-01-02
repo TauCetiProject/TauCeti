@@ -22,8 +22,8 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
 /-!
 # Simply connected split semisimple groups in terms of root data
 
-Let `G` be a semisimple group over a field of characteristic zero, with a split maximal torus and a
-root model for a root datum `P`. This file proves that `G` is simply connected if and only if the
+Let `G` be a semisimple group over a field of characteristic zero, with a split maximal torus and
+its root datum `P`. This file proves that `G` is simply connected if and only if the
 coroots of `P` span the cocharacter lattice of the torus.
 
 If the coroots span, then every central isogeny onto `G` from a semisimple group is an isomorphism
@@ -34,7 +34,9 @@ are isomorphic, so they have isomorphic root data, and the coroots of the cover 
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.simplyConnected_iff_corootSpan_eq_top`: the criterion.
+* `TauCeti.SplitMaximalTorus.simplyConnected_iff_corootSpan_eq_top`: the criterion.
+* `TauCeti.SplitMaximalTorus.RootModel.simplyConnected_iff_corootSpan_eq_top`: the criterion for a
+  root model.
 
 ## References
 
@@ -46,13 +48,15 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.SplitMaximalTorus.RootModel
+namespace TauCeti.SplitMaximalTorus
 
 universe u
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base}
   {k : Type u} [Field k] [CharZero k] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {r : ℕ}
+
+namespace RootModel
 
 /-- If a pinned semisimple group is simply connected, then its coroots span the cocharacter lattice
 of the torus. -/
@@ -93,23 +97,37 @@ private theorem corootSpan_eq_top_of_simplyConnected [Algebra.Smooth k H] {p : P
     Submodule.Quotient.subsingleton_iff.mpr b.corootSpan_simplyConnectedCover
   exact Submodule.Quotient.subsingleton_iff.mp e.fundamentalGroupEquiv.toEquiv.subsingleton
 
+end RootModel
+
 /-- **A semisimple group is simply connected exactly when its coroots span the cocharacter
-lattice** of the torus, for a group over a field of characteristic zero with a split maximal torus
-and a root model. -/
-theorem simplyConnected_iff_corootSpan_eq_top {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
-    (M : T.RootModel B b)
-    (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
+lattice** of a split maximal torus `T`, over a field of characteristic zero. Here `P` is a root
+datum whose weight lattice is identified with the characters of `T` by `e`, such that the roots are
+the nontrivial adjoint weights of `T`, and the simple reflections are induced by rational points
+normalizing `T`. -/
+theorem simplyConnected_iff_corootSpan_eq_top (b : P.Base)
+    (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) (e : X ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ))
+    (hroot : Set.range (fun i ↦ Multiplicative.ofAdd (e (P.root i))) =
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom)
+    (hrefl : ∀ i ∈ b.support, ∃ w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective,
+      ∀ x, w (.ofAdd (e x)) = .ofAdd (e (P.reflection i x))) :
     simplyConnectedSemisimpleCommHopfAlgProperty k ⟨FiniteTypeCommHopfAlgCat.of k H, hH⟩ ↔
       P.corootSpan ℤ = ⊤ := by
-  have hrefl (i : ι) : ∃ w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective,
-      ∀ x, w (.ofAdd (M.characterEquiv x)) = .ofAdd (M.characterEquiv (P.reflection i x)) := by
-    obtain ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
-    exact ⟨_, (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mpr ⟨g, rfl⟩, hg⟩
-  refine ⟨fun h ↦ ?_, T.simplyConnected_of_corootSpan_eq_top b hH M.characterEquiv
-    (fun i _ ↦ M.root_mem_nontrivialAdjointWeights i) fun i _ ↦ hrefl i⟩
+  refine ⟨fun h ↦ ?_, T.simplyConnected_of_corootSpan_eq_top b hH e
+    (fun i _ ↦ hroot.le (Set.mem_range_self i)) hrefl⟩
   have : Algebra.Smooth k H := hH.smooth
-  obtain ⟨p, -, ⟨N⟩⟩ :=
-    T.exists_pinning_rootModel b hH.reductive M.characterEquiv M.range_root_eq fun i _ ↦ hrefl i
-  exact N.corootSpan_eq_top_of_simplyConnected hH h
+  obtain ⟨p, -, ⟨M⟩⟩ := T.exists_pinning_rootModel b hH.reductive e hroot hrefl
+  exact M.corootSpan_eq_top_of_simplyConnected hH h
 
-end TauCeti.SplitMaximalTorus.RootModel
+/-- **A semisimple group with a root model is simply connected exactly when its coroots span the
+cocharacter lattice** of the torus, over a field of characteristic zero. -/
+theorem RootModel.simplyConnected_iff_corootSpan_eq_top {T : SplitMaximalTorus k H r}
+    {B : HopfIdeal k H} (M : T.RootModel B b)
+    (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
+    simplyConnectedSemisimpleCommHopfAlgProperty k ⟨FiniteTypeCommHopfAlgCat.of k H, hH⟩ ↔
+      P.corootSpan ℤ = ⊤ :=
+  T.simplyConnected_iff_corootSpan_eq_top b hH M.characterEquiv M.range_root_eq fun i _ ↦
+    have ⟨g, hg⟩ := M.exists_normalizerCharacterHom_apply_eq_reflection i
+    ⟨_, (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mpr ⟨g, rfl⟩, hg⟩
+
+end TauCeti.SplitMaximalTorus

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CommutingCocharacters
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.FiniteKernel
-import TauCeti.RingTheory.LocalRing.Card
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 
 /-!
 # Lifting cocharacters and split tori through homomorphisms with finite kernel

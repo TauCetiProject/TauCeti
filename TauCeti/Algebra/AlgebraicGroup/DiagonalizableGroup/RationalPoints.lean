@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 import TauCeti.Algebra.Group.FreeAbelianCharacter.Separation
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 import TauCeti.Algebra.Polynomial.Laurent.Detection
-import TauCeti.RingTheory.LocalRing.Card
 
 /-!
 # Rational points of diagonalizable groups

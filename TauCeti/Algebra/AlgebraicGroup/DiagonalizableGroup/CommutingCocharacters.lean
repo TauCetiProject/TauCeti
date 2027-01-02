@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RationalPoints
-import TauCeti.RingTheory.LocalRing.Card
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 
 /-!
 # Homomorphisms from split tori and commuting cocharacters
