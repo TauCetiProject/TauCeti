@@ -32,11 +32,6 @@ smaller module over it.
 
 * `TauCeti.EquivariantCohomology.basisOfLerayHirsch`: the basis given by the classes `e d i`.
 
-## Main results
-
-* `TauCeti.EquivariantCohomology.of_smul_equivBorel_symm_of`: the action of a homogeneous class of
-  `BG` on a homogeneous class of `EG ×_G X` is the cup product with its pullback.
-
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Theorem 4D.1.
@@ -57,25 +52,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {k : Type u} [CommRing k] {κ : ℕ → Type v} [∀ d, DecidableEq (κ d)]
   (e : ∀ d, κ d → (TopCat.of (BorelConstruction G X)).singularCohomology
     (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) d)
-
-/-- The product of a homogeneous class of `BG` with a homogeneous class of the Borel construction is
-the cup product with the pullback along `EG ×_G X → BG`. -/
-theorem of_smul_equivBorel_symm_of {i d : ℕ}
-    (a : (TopCat.of (MilnorClassifyingSpace G)).singularCohomology
-      (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) (2 * i))
-    (y : (TopCat.of (BorelConstruction G X)).singularCohomology
-      (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) d) :
-    (DirectSum.of (fun i ↦ ((TopCat.of (MilnorClassifyingSpace G)).singularCohomology
-        (𝟙_ (ModuleCat.{u} k)) k (𝟙_ (ModuleCat.{u} k)) (2 * i) : Type u)) i a :
-        EvenClassifyingCohomology G k) • (equivBorel G X k).symm (DirectSum.of _ d y) =
-      (equivBorel G X k).symm (DirectSum.of _ (2 * i + d)
-        ((TopCat.of (BorelConstruction G X)).singularCup k (λ_ _).inv (λ_ _).hom (2 * i) d
-          (2 * i + d) rfl
-          (TopCat.singularCohomologyMap (projHom G (MilnorBundleFiber G) X) (2 * i) a) y)) := by
-  refine (equivBorel G X k).injective ?_
-  rw [Algebra.smul_def, map_mul, equivBorel_algebraMap, AlgEquiv.apply_symm_apply,
-    AlgEquiv.apply_symm_apply, TopCat.evenSingularCohomologyInclusion_of,
-    TopCat.singularCohomologyAlgHom_of, TopCat.of_mul_of_singularCohomology]
 
 /-- The source of the Leray–Hirsch map in degree `m`. -/
 private abbrev Source (G : Type u) [Group G] [TopologicalSpace G] (k : Type u) [CommRing k]

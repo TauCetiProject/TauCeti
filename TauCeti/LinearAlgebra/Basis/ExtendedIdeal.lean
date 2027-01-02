@@ -42,9 +42,12 @@ basis is Mathlib's `IsLocalRing.basisQuotient`.
 
 If `B` is an algebra over `A` with a basis over `A`, and `σ : A →ₐ[R] R` is a point, the quotient
 of `B` by the extension of `ker σ` is free over `R` on the classes of the basis vectors
-(`Module.Basis.quotientMapKer`). Conversely, a homomorphism out of `A` that sends `R` to scalars
-and a basis of `A` to linearly independent elements has for kernel such an extended ideal
-(`Module.Basis.ker_eq_map_algebraMap`).
+(`Module.Basis.quotientMapKer`).
+
+Let `A` be an `R`-algebra with a basis `b`, not necessarily finite, and let `C` be a `K`-algebra. A
+ring homomorphism `f : A → C` that sends each `r ∈ R` to a scalar `ε r ∈ K`, and sends `b` to a
+family linearly independent over `K`, has kernel `J A`, where `J` is the ideal of the `r ∈ R` with
+`ε r = 0` (`Module.Basis.ker_eq_map_algebraMap`).
 
 The coordinate map `A → ι → R` is not a ring homomorphism, so none of this computes the
 determinant of an `A`-valued matrix coordinatewise.
