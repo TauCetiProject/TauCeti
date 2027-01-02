@@ -66,15 +66,9 @@ local integers `ι.integers`. -/
 instance isFullLattice_restrictIntegers {V : Type*} [AddCommGroup V] [Module ℂ V]
     (ι : PrimePadicIso) (L : Submodule (RingHom.integralScalarSubring ι.iso.toRingHom) V)
     [L.IsFullLattice ℂ] : (ι.restrictIntegers L).IsFullLattice ℂ := by
-  let : Algebra ι.integers (RingHom.integralScalarSubring ι.iso.toRingHom) :=
-    (Subring.inclusion ι.integers_eq_integralScalarSubring.le).toAlgebra
-  have : IsScalarTower ι.integers (RingHom.integralScalarSubring ι.iso.toRingHom) V :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  have h : ι.restrictIntegers L = L.restrictScalars ι.integers := by
-    ext x
-    rw [mem_restrictIntegers, Submodule.restrictScalars_mem]
-  rw [h]
-  exact Submodule.IsFullLattice.restrictScalars_of_surjective (A := ι.integers)
-    (fun ⟨z, hz⟩ ↦ ⟨⟨z, ι.integers_eq_integralScalarSubring.ge hz⟩, rfl⟩) L
+  obtain ⟨L', hL', hfull⟩ := Submodule.exists_coe_eq_of_ringEquiv (E := ℂ)
+    (RingEquiv.subringCongr ι.integers_eq_integralScalarSubring) (fun _ ↦ rfl) L
+  have h : ι.restrictIntegers L = L' := SetLike.coe_injective hL'.symm
+  exact h ▸ hfull inferInstance
 
 end TauCeti.PrimePadicIso
