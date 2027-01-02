@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Gauss
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.ImaginaryAxis
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.ReImTopology
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Hypergeometric
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits
 
@@ -26,7 +28,8 @@ is `1`, and Gauss's formula `K(k) = π / (2 M(1, k′))` gives **Jacobi's formul
 
 Consequently every `k ∈ (0, 1)` is `k(it)` for exactly one `t > 0` (**Jacobi's inversion** on the
 imaginary axis): existence by the intermediate value theorem, uniqueness because `t = K(k′)/K(k)`
-with `k′ = √(1 - k²)`.
+with `k′ = √(1 - k²)`. So the squared moduli `k(it)²` fill the interval `(0, 1)`, and a function
+holomorphic on the plane cut along `(-∞, 0]` and `[1, ∞)` is determined by its values there.
 
 ## Prerequisites
 
@@ -46,6 +49,8 @@ supplies the limit and differentiability of the complementary modulus.
   `₂F₁(1/2, 1/2; 1; k²) = θ₃²(0|it)` of Jacobi's formula.
 * `TauCeti.existsUnique_thetaModulus_eq`: Jacobi's inversion, every `k ∈ (0, 1)` is
   `thetaModulus (it)` for exactly one `t > 0`.
+* `DifferentiableOn.eqOn_of_forall_thetaModulus_I_mul_sq`: two functions holomorphic on the doubly
+  cut plane that agree at `k(it)²` for all `t > 0` agree.
 
 ## References
 
@@ -215,5 +220,22 @@ theorem existsUnique_thetaModulus_eq {k : ℝ} (hk₀ : 0 < k) (hk₁ : k < 1) :
     exact congrArg _ hgu
   exact ⟨u⁻¹, ⟨inv_pos.2 hu₀, hku⟩, fun t ⟨ht, hkt⟩ ↦ by
     rw [key t ht hkt, key _ (inv_pos.2 hu₀) hku]⟩
+
+/-- **The identity theorem on the doubly cut plane, from the squared moduli on the imaginary axis**:
+two functions holomorphic on the plane cut along `(-∞, 0]` and `[1, ∞)` that agree at `k(it)²` for
+all `t > 0` agree on the whole doubly cut plane, because these values fill the interval `(0, 1)`. -/
+theorem _root_.DifferentiableOn.eqOn_of_forall_thetaModulus_I_mul_sq {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℂ → E}
+    (hf : DifferentiableOn ℂ f (slitPlane ∩ {y | 1 - y ∈ slitPlane}))
+    (hg : DifferentiableOn ℂ g (slitPlane ∩ {y | 1 - y ∈ slitPlane}))
+    (h : ∀ t : ℝ, 0 < t → f (thetaModulus (I * t) ^ 2) = g (thetaModulus (I * t) ^ 2)) :
+    EqOn f g (slitPlane ∩ {y | 1 - y ∈ slitPlane}) := by
+  refine hf.eqOn_of_frequently_ofReal_eq hg isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane
+    isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane (t₀ := 1 / 2)
+    ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩ (Eventually.frequently ?_)
+  filter_upwards [nhdsWithin_le_nhds (Ioo_mem_nhds one_half_pos one_half_lt_one)] with x hx
+  obtain ⟨t, ⟨ht, hk⟩, -⟩ := existsUnique_thetaModulus_eq (Real.sqrt_pos.2 hx.1)
+    ((Real.sqrt_lt' one_pos).2 (by simpa using hx.2))
+  simpa only [hk, ← ofReal_pow, Real.sq_sqrt hx.1.le] using h t ht
 
 end TauCeti

@@ -28,7 +28,9 @@ records that the indicator function of a
 bounded interval `[a, b)` is integrable against a locally finite measure, that the integral of
 `|f|` over a set splits along the sign of `f`, that an integral over a set splits along finitely
 many disjoint measurable subsets, that an almost everywhere positive function has positive
-integral, as does a nonnegative function continuous on a set and positive at a point adherent to
+integral, that the integral of a function whose values almost everywhere make an acute angle with
+`a` makes an acute angle with `a`, that a nonnegative function has positive integral if it is
+continuous on a set and positive at a point adherent to
 its interior, bounds for the integral of the reciprocal of a function bounded below by a positive
 constant, the bound `∫_s ψ² ≤ K² |B|` for a function bounded by `K` and supported in a closed
 ball `B`, the bound `∫ ‖f‖ ≤ K |s|` for a function bounded by `K` on a set `s` of finite measure
@@ -64,6 +66,8 @@ their `L¹` distance.
   part of `s` where `f ≥ 0` minus its integral over the rest of `s`.
 * `TauCeti.setIntegral_pos_of_ae_pos`: an integrable function that is almost everywhere positive
   on a set of positive measure has positive integral over it.
+* `TauCeti.re_mul_conj_setIntegral_pos_of_ae_pos`: if `Re (a * conj (f x)) > 0` for almost every `x`
+  in a set of positive measure, then `Re (a * conj (∫ f)) > 0` over it.
 * `TauCeti.div_le_setIntegral_inv`, `TauCeti.setIntegral_inv_le_div` and
   `TauCeti.setIntegral_inv_pos`: if `λ ≤ a ≤ M` almost everywhere on a set `s` of finite measure,
   with `λ > 0`, then `μ(s) / M ≤ ∫_s a⁻¹ ≤ μ(s) / λ`; the lower bound `a ≥ λ` alone gives the
@@ -135,7 +139,7 @@ their `L¹` distance.
 public section
 
 open MeasureTheory Function Set
-open scoped ENNReal
+open scoped ComplexConjugate ENNReal
 
 /-- An integrable nonnegative function majorizing one on a set bounds its real measure. -/
 theorem MeasureTheory.Integrable.measureReal_le_integral {α : Type*} [MeasurableSpace α]
@@ -325,6 +329,17 @@ theorem setIntegral_pos_of_ae_pos {f : α → ℝ} (hs₀ : μ s ≠ 0) (hf : In
     (hpos.and ((integral_eq_zero_iff_of_nonneg_ae hnn hf).1 h.symm)).mono fun _ ht =>
       ht.1.ne' ht.2
   rwa [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero] at hF
+
+/-- If almost every value on a set `s` of positive measure of a function integrable there makes an
+acute angle with `a`, then so does its integral over `s`. -/
+theorem re_mul_conj_setIntegral_pos_of_ae_pos {𝕜 : Type*} [RCLike 𝕜] {f : α → 𝕜} {a : 𝕜}
+    (hs₀ : μ s ≠ 0) (hf : IntegrableOn f s μ)
+    (hpos : ∀ᵐ t ∂μ.restrict s, 0 < RCLike.re (a * conj (f t))) :
+    0 < RCLike.re (a * conj (∫ t in s, f t ∂μ)) := by
+  have hg : IntegrableOn (fun t ↦ a * conj (f t)) s μ :=
+    (RCLike.conjCLE.toContinuousLinearMap.integrable_comp hf).const_mul a
+  rw [← integral_conj, ← integral_const_mul, ← integral_re hg]
+  exact setIntegral_pos_of_ae_pos hs₀ hg.re hpos
 
 /-- If `λ ≤ a ≤ M` almost everywhere on a set `s` of finite measure, with `λ > 0`, then
 `∫_s a⁻¹ ≥ μ(s) / M`. -/

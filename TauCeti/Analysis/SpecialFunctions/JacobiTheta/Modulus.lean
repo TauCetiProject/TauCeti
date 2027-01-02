@@ -36,6 +36,7 @@ For `0 < τ.im`, under the doubling `τ ↦ 2τ` the moduli change by Landen's r
 ## Main results
 
 * `TauCeti.thetaModulus_sq_add_thetaComplModulus_sq`: `k² + k′² = 1`.
+* `TauCeti.one_sub_thetaModulus_sq`: `1 - k² = k′²`.
 * `TauCeti.one_add_thetaModulus_ne_zero`, `TauCeti.one_add_thetaComplModulus_ne_zero`: `1 + k ≠ 0`
   and `1 + k′ ≠ 0` for every `τ`.
 * `TauCeti.thetaModulus_ne_zero`, `TauCeti.thetaComplModulus_ne_zero`: `k ≠ 0` and `k′ ≠ 0` for
@@ -106,6 +107,11 @@ theorem thetaModulus_sq_add_thetaComplModulus_sq {τ : ℂ} (hτ : 0 < τ.im) :
   rw [thetaModulus_def, thetaComplModulus_def]
   field_simp
   linear_combination -(jacobiThetaThree_zero_pow_four τ)
+
+/-- `1 - k² = k′²`, the form of `k² + k′² = 1` solved for the complementary modulus. -/
+theorem one_sub_thetaModulus_sq {τ : ℂ} (hτ : 0 < τ.im) :
+    1 - thetaModulus τ ^ 2 = thetaComplModulus τ ^ 2 := by
+  rw [← thetaModulus_sq_add_thetaComplModulus_sq hτ, add_sub_cancel_left]
 
 /-- `1 + k′ ≠ 0` for every `τ`: for `0 < τ.im`, `k′ = -1` would give `k² = 1 - k′² = 0`, and for
 `τ.im ≤ 0` one has `k′ = 0`. -/

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.CarlsonParameter
+public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Carlson.Parameter
 public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Epsilon
-public import Mathlib.Analysis.Complex.Trigonometric
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Modulus
 
@@ -19,37 +18,45 @@ half-plane depend on `τ` only through the squared modulus `k² = λ(τ)`
 (`TauCeti.jacobiGlaisherTau_eq_of_modularLambda_eq`). This file turns them into functions
 `pq(u, k)` of a complex argument `u` and a complex modulus `k`.
 
-* For `k² ≠ 0, 1`, `pq(u, k) = pq(u|τ)` at a chosen `τ` with `λ(τ) = k²`, called `jacobiTau k`.
-  The choice does not matter: `pq(u, k) = pq(u|τ)` for every such `τ`
-  (`TauCeti.Complex.jacobiGlaisher_eq_jacobiGlaisherTau`). If `k²` avoids the cuts `(-∞, 0]` and
-  `[1, ∞)`, Carlson's parameter is one
-  (`TauCeti.Complex.jacobiGlaisher_eq_jacobiGlaisherTau_carlsonTau`).
-* No `τ` has `λ(τ) = 0` or `λ(τ) = 1`. At `k = 0` and `k = ±1` the functions are defined as their
-  classical limits, in which the four theta functions become `sin, cos, 1, 1` and
+* For `k² ≠ 0, 1`, `pq(u, k)` is defined as `pq(u|τ)` at `τ = jacobiTau k`. This is a chosen `τ`
+  with `λ(τ) = k²` if there is one, and the junk value `i` otherwise. The choice does not matter: if
+  `λ(τ) = k²` for a given `τ` in the upper half-plane, then `pq(u, k) = pq(u|τ)`
+  (`TauCeti.jacobiGlaisher_eq_jacobiGlaisherTau`).
+* If `k²` avoids the cuts `(-∞, 0]` and `[1, ∞)`, such a `τ` exists: Carlson's parameter is one
+  (`TauCeti.jacobiGlaisher_eq_jacobiGlaisherTau_carlsonTau`). For the other `k² ≠ 0, 1` this file
+  does not prove existence, and the agreement is conditional on a given `τ`.
+* No `τ` has `λ(τ) = 0` or `λ(τ) = 1`. At `k = 0` and `k = ±1` the functions are defined by the
+  classical limiting formulas, in which the four theta functions become `sin, cos, 1, 1` and
   `sinh, 1, 1, cosh`. So `sn, cn, dn` are `sin, cos, 1` at `k = 0` and `tanh, sech, sech` at
-  `k = 1`.
+  `k = 1`. Convergence to these formulas, which is not proved here, is to be understood away from
+  the zeros of the limiting denominator, where the quotient has the junk value `0`.
 
-Jacobi's epsilon function `ℰ(u, k)` is treated in the same way, with `ℰ(u, 0) = u` and
-`ℰ(u, 1) = tanh u`.
+Jacobi's epsilon function `ℰ(u, k)` is `ℰ(u|τ)` at the same `τ = jacobiTau k` for `k² ≠ 0, 1`, with
+`ℰ(u, 0) = u` and `ℰ(u, ±1) = tanh u`. Here the choice matters at the poles: if `λ(τ) = k²`, then
+`ℰ(u, k) = ℰ(u|τ)` is proved only where `θ_n(u|τ) ≠ 0`, since the junk value at a zero of `θ_n`
+depends on `τ`.
 
 ## Main definitions
 
-* `TauCeti.Complex.jacobiTau`: a parameter of the modulus `k`.
-* `TauCeti.Complex.nevilleThetaCircular`, `TauCeti.Complex.nevilleThetaHyperbolic`: the theta
-  functions at the moduli `0` and `1`.
-* `TauCeti.Complex.jacobiGlaisher`: the functions `pq(u, k)`, with the abbreviations
-  `TauCeti.Complex.jacobiSn`, `TauCeti.Complex.jacobiCn` and `TauCeti.Complex.jacobiDn`.
-* `TauCeti.Complex.jacobiEpsilon`: Jacobi's epsilon function of a complex modulus.
+* `Complex.jacobiTau`: a chosen parameter of the modulus `k`.
+* `TauCeti.nevilleThetaCircular`, `TauCeti.nevilleThetaHyperbolic`: the theta functions at the
+  moduli `0` and `1`.
+* `TauCeti.jacobiGlaisher`: the functions `pq(u, k)`, with the abbreviations
+  `Complex.jacobiSn`, `Complex.jacobiCn` and `Complex.jacobiDn`.
+* `Complex.jacobiEpsilon`: Jacobi's epsilon function of a complex modulus.
 
 ## Main results
 
-* `TauCeti.Complex.jacobiGlaisher_eq_jacobiGlaisherTau`,
-  `TauCeti.Complex.jacobiEpsilon_eq_jacobiEpsilonTau`: agreement with the functions of `τ`.
-* `TauCeti.Complex.jacobiGlaisher_zero_modulus`, `TauCeti.Complex.jacobiGlaisher_one_modulus` and
-  their cases for `sn`, `cn`, `dn`.
-* `TauCeti.Complex.jacobiGlaisher_neg_modulus`: the functions are even in the modulus.
-* `TauCeti.Complex.jacobiGlaisher_neg`: their parity in the argument.
-* `TauCeti.Complex.meromorphic_jacobiGlaisher`: they are meromorphic in the argument.
+* `TauCeti.jacobiGlaisher_eq_jacobiGlaisherTau`: agreement with `pq(·|τ)` for every `τ` in the upper
+  half-plane with `λ(τ) = k²`, including at the poles.
+* `Complex.jacobiEpsilon_eq_jacobiEpsilonTau`: agreement with `ℰ(u|τ)` for such `τ`, where
+  `θ_n(u|τ) ≠ 0`.
+* `TauCeti.jacobiGlaisher_zero_modulus`, `TauCeti.jacobiGlaisher_one_modulus` and their cases for
+  `sn`, `cn`, `dn`.
+* `TauCeti.jacobiGlaisher_zero`: the values at the origin.
+* `TauCeti.jacobiGlaisher_neg_modulus`: the functions are even in the modulus.
+* `TauCeti.jacobiGlaisher_neg`: their parity in the argument.
+* `TauCeti.meromorphic_jacobiGlaisher`: they are meromorphic in the argument.
 
 ## References
 
@@ -61,10 +68,10 @@ Jacobi's epsilon function `ℰ(u, k)` is treated in the same way, with `ℰ(u, 0
 
 public section
 
-open Complex
+open Complex TauCeti
 open TauCeti.ModularForm (modularLambda)
 
-namespace TauCeti.Complex
+namespace Complex
 
 /-! ### A parameter of the modulus -/
 
@@ -74,6 +81,12 @@ otherwise, in particular for `k² = 0` and `k² = 1`. Quantities that depend on 
 the quarter period `K(jacobiTau k)`, have no meaning as functions of `k`. -/
 noncomputable def jacobiTau (k : ℂ) : ℂ :=
   if h : ∃ τ : ℂ, 0 < τ.im ∧ modularLambda τ = k ^ 2 then h.choose else I
+
+open scoped Classical in
+/-- The defining formula of the chosen parameter. -/
+theorem jacobiTau_def (k : ℂ) :
+    jacobiTau k = if h : ∃ τ : ℂ, 0 < τ.im ∧ modularLambda τ = k ^ 2 then h.choose else I :=
+  (rfl)
 
 /-- The chosen parameter always lies in the upper half-plane. -/
 theorem im_jacobiTau_pos (k : ℂ) : 0 < (jacobiTau k).im := by
@@ -108,6 +121,10 @@ theorem jacobiTau_one : jacobiTau 1 = I :=
 @[simp]
 theorem jacobiTau_neg (k : ℂ) : jacobiTau (-k) = jacobiTau k := by
   rw [jacobiTau, neg_sq, jacobiTau]
+
+end Complex
+
+namespace TauCeti
 
 /-! ### The theta functions at the moduli `0` and `1` -/
 
@@ -158,22 +175,23 @@ theorem differentiable_nevilleThetaHyperbolic (p : JacobiLetter) :
 /-! ### The functions `pq(u, k)` -/
 
 /-- **The Jacobian elliptic functions `pq(u, k)` of a complex modulus** in Glaisher's notation:
-`pq(u|τ)` at a parameter `τ` with `λ(τ) = k²` for `k² ≠ 0, 1`, and the quotients of the circular
-and the hyperbolic theta functions at `k² = 0` and `k² = 1` (DLMF 22.2.10 and Tables
-22.5.3–22.5.4). The value is the junk value `0` at the zeros of the denominator. -/
+`pq(u|τ)` at `τ = jacobiTau k` for `k² ≠ 0, 1`, and the quotients of the circular and the hyperbolic
+theta functions at `k² = 0` and `k² = 1` (DLMF 22.2.10 and Tables 22.5.3–22.5.4). If some `τ` in the
+upper half-plane has `λ(τ) = k²`, then the value is `pq(u|τ)` for every such `τ`
+(`TauCeti.jacobiGlaisher_eq_jacobiGlaisherTau`). The value is the junk value `0` at the
+zeros of the denominator. -/
 noncomputable def jacobiGlaisher (p q : JacobiLetter) (k u : ℂ) : ℂ :=
   if k ^ 2 = 0 then nevilleThetaCircular p u / nevilleThetaCircular q u
   else if k ^ 2 = 1 then nevilleThetaHyperbolic p u / nevilleThetaHyperbolic q u
   else jacobiGlaisherTau p q (jacobiTau k) u
 
-/-- The Jacobian elliptic function `sn(u, k)` of a complex modulus. -/
-noncomputable abbrev jacobiSn (k u : ℂ) : ℂ := jacobiGlaisher .s .n k u
-
-/-- The Jacobian elliptic function `cn(u, k)` of a complex modulus. -/
-noncomputable abbrev jacobiCn (k u : ℂ) : ℂ := jacobiGlaisher .c .n k u
-
-/-- The Jacobian elliptic function `dn(u, k)` of a complex modulus. -/
-noncomputable abbrev jacobiDn (k u : ℂ) : ℂ := jacobiGlaisher .d .n k u
+/-- The defining formula of the functions `pq(u, k)`. -/
+theorem jacobiGlaisher_def (p q : JacobiLetter) (k u : ℂ) :
+    jacobiGlaisher p q k u =
+      if k ^ 2 = 0 then nevilleThetaCircular p u / nevilleThetaCircular q u
+      else if k ^ 2 = 1 then nevilleThetaHyperbolic p u / nevilleThetaHyperbolic q u
+      else jacobiGlaisherTau p q (jacobiTau k) u :=
+  (rfl)
 
 /-- At `k = 0` the functions are the quotients of the circular theta functions. -/
 theorem jacobiGlaisher_zero_modulus (p q : JacobiLetter) (u : ℂ) :
@@ -204,7 +222,7 @@ theorem jacobiGlaisher_eq_jacobiGlaisherTau {k τ : ℂ} (hτ : 0 < τ.im)
 
 /-- If `k²` avoids the cuts `(-∞, 0]` and `[1, ∞)`, the functions of the modulus `k` are those of
 Carlson's parameter, for which the quarter periods are `R_F(0, 1 - k², 1)` and `R_F(0, k², 1)`
-(`TauCeti.Complex.jacobiK_carlsonTau`, `TauCeti.Complex.jacobiK_neg_one_div_carlsonTau`). -/
+(`Complex.jacobiK_carlsonTau`, `Complex.jacobiK_neg_one_div_carlsonTau`). -/
 theorem jacobiGlaisher_eq_jacobiGlaisherTau_carlsonTau {k : ℂ} (h₁ : k ^ 2 ∈ slitPlane)
     (h₂ : 1 - k ^ 2 ∈ slitPlane) (p q : JacobiLetter) :
     jacobiGlaisher p q k = jacobiGlaisherTau p q (carlsonTau k) :=
@@ -258,6 +276,29 @@ theorem jacobiGlaisher_neg (p q : JacobiLetter) (k u : ℂ) :
   rw [h, h, hn, hn]
   by_cases hp : p = .s <;> by_cases hq : q = .s <;> simp [hp, hq, neg_div, div_neg]
 
+/-- The values at the origin: `pq(0, k)` is `0` if one of the letters is `s`, and `1` otherwise. For
+`q = s` the origin is a zero of the denominator and the value is the junk value `0`. -/
+theorem jacobiGlaisher_zero (p q : JacobiLetter) (k : ℂ) :
+    jacobiGlaisher p q k 0 = if p = .s ∨ q = .s then 0 else 1 := by
+  obtain ⟨θ, h, -, -, h0⟩ := exists_jacobiGlaisher_eq_div k
+  rw [h, h0, h0]
+  by_cases hp : p = .s <;> by_cases hq : q = .s <;> simp [hp, hq]
+
+end TauCeti
+
+namespace Complex
+
+/-! ### The functions `sn`, `cn` and `dn` -/
+
+/-- The Jacobian elliptic function `sn(u, k)` of a complex modulus. -/
+noncomputable abbrev jacobiSn (k u : ℂ) : ℂ := jacobiGlaisher .s .n k u
+
+/-- The Jacobian elliptic function `cn(u, k)` of a complex modulus. -/
+noncomputable abbrev jacobiCn (k u : ℂ) : ℂ := jacobiGlaisher .c .n k u
+
+/-- The Jacobian elliptic function `dn(u, k)` of a complex modulus. -/
+noncomputable abbrev jacobiDn (k u : ℂ) : ℂ := jacobiGlaisher .d .n k u
+
 /-- `sn(·, k)` is odd. -/
 @[simp]
 theorem jacobiSn_neg (k u : ℂ) : jacobiSn k (-u) = -jacobiSn k u := by
@@ -276,20 +317,17 @@ theorem jacobiDn_neg (k u : ℂ) : jacobiDn k (-u) = jacobiDn k u := by
 /-- `sn(0, k) = 0`. -/
 @[simp]
 theorem jacobiSn_zero (k : ℂ) : jacobiSn k 0 = 0 := by
-  obtain ⟨θ, h, -, -, h0⟩ := exists_jacobiGlaisher_eq_div k
-  simp [h, h0]
+  simp [jacobiGlaisher_zero]
 
 /-- `cn(0, k) = 1`. -/
 @[simp]
 theorem jacobiCn_zero (k : ℂ) : jacobiCn k 0 = 1 := by
-  obtain ⟨θ, h, -, -, h0⟩ := exists_jacobiGlaisher_eq_div k
-  simp [h, h0]
+  simp [jacobiGlaisher_zero]
 
 /-- `dn(0, k) = 1`. -/
 @[simp]
 theorem jacobiDn_zero (k : ℂ) : jacobiDn k 0 = 1 := by
-  obtain ⟨θ, h, -, -, h0⟩ := exists_jacobiGlaisher_eq_div k
-  simp [h, h0]
+  simp [jacobiGlaisher_zero]
 
 /-! ### The moduli `0` and `1` -/
 
@@ -325,10 +363,19 @@ theorem jacobiDn_one_modulus (u : ℂ) : jacobiDn 1 u = (cosh u)⁻¹ := by
 
 /-! ### Jacobi's epsilon function -/
 
-/-- **Jacobi's epsilon function `ℰ(u, k)` of a complex modulus**: `ℰ(u|τ)` at a parameter `τ` with
-`λ(τ) = k²` for `k² ≠ 0, 1`, with `ℰ(u, 0) = u` and `ℰ(u, ±1) = tanh u` (Lawden (3.5.15)). -/
+/-- **Jacobi's epsilon function `ℰ(u, k)` of a complex modulus**: `ℰ(u|τ)` at
+`τ = jacobiTau k` for `k² ≠ 0, 1`, with `ℰ(u, 0) = u` and `ℰ(u, ±1) = tanh u` (Lawden (3.5.15)). If
+`λ(τ) = k²`, then the value is `ℰ(u|τ)` where `θ_n(u|τ) ≠ 0`
+(`Complex.jacobiEpsilon_eq_jacobiEpsilonTau`); at a zero of `θ_n` it is a junk value that depends on
+the choice of `jacobiTau k`. -/
 noncomputable def jacobiEpsilon (k u : ℂ) : ℂ :=
   if k ^ 2 = 0 then u else if k ^ 2 = 1 then tanh u else jacobiEpsilonTau (jacobiTau k) u
+
+/-- The defining formula of Jacobi's epsilon function of a complex modulus. -/
+theorem jacobiEpsilon_def (k u : ℂ) :
+    jacobiEpsilon k u =
+      if k ^ 2 = 0 then u else if k ^ 2 = 1 then tanh u else jacobiEpsilonTau (jacobiTau k) u :=
+  (rfl)
 
 /-- `ℰ(u, 0) = u`. -/
 @[simp]
@@ -375,4 +422,4 @@ theorem jacobiEpsilon_neg (k u : ℂ) : jacobiEpsilon k (-u) = -jacobiEpsilon k 
   unfold jacobiEpsilon
   split_ifs <;> simp
 
-end TauCeti.Complex
+end Complex
