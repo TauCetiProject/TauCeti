@@ -191,25 +191,27 @@ theorem integral_add_mul_sq [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) (a b :
     integral_add (h1.const_mul _) (h2.const_mul _), integral_const, integral_const_mul,
     probReal_univ, smul_eq_mul, one_mul, add_assoc]
 
+/-- The moment-generating function of an almost surely nonnegative variable that is positive
+on a set of positive measure has a strictly larger value at any argument with integrable
+exponential than at every smaller argument. -/
+theorem _root_.Filter.EventuallyLE.mgf_lt_mgf_of_nonneg
+    (hX0 : 0 ≤ᵐ[μ] X) (hpos : μ {ω | 0 < X ω} ≠ 0) {s t : ℝ}
+    (ht : Integrable (fun ω ↦ Real.exp (t * X ω)) μ) (hst : s < t) : mgf X μ s < mgf X μ t := by
+  by_cases hs : Integrable (fun ω ↦ Real.exp (s * X ω)) μ
+  · have hle : ∀ᵐ ω ∂μ, Real.exp (s * X ω) ≤ Real.exp (t * X ω) :=
+      hX0.mono fun ω hω ↦ Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hst.le hω)
+    have hlt : ∃ᵐ ω ∂μ, Real.exp (s * X ω) < Real.exp (t * X ω) :=
+      (frequently_ae_iff.2 hpos).mono fun ω hω ↦ Real.exp_lt_exp.2 (mul_lt_mul_of_pos_right hst hω)
+    exact integral_strict_mono_of_ae_le_of_frequently_ae_lt hs ht hle hlt
+  · rw [mgf, integral_undef hs]
+    exact mgf_pos' (fun h ↦ hpos (by simp [h])) ht
+
 /-- Under a finite measure, the moment-generating function of an almost surely nonnegative random
 variable that is positive on a set of positive measure is, at every negative argument, strictly
 less than its value `μ.real Set.univ` at zero. -/
 theorem mgf_lt_measureReal_univ_of_nonneg_of_neg [IsFiniteMeasure μ] (hX0 : 0 ≤ᵐ[μ] X)
     (hpos : μ {ω | 0 < X ω} ≠ 0) {t : ℝ} (ht : t < 0) : mgf X μ t < μ.real Set.univ := by
-  by_cases hint : Integrable (fun ω ↦ Real.exp (t * X ω)) μ
-  swap
-  · -- A divergent `mgf` is `0`, below the positive total mass.
-    rw [mgf, integral_undef hint, measureReal_def]
-    exact ENNReal.toReal_pos (fun h ↦ hpos (measure_mono_null (Set.subset_univ _) h))
-      (measure_ne_top _ _)
-  have hle : ∀ᵐ ω ∂μ, Real.exp (t * X ω) ≤ 1 := by
-    filter_upwards [hX0] with ω hω
-    exact Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg ht.le hω)
-  -- The bound is strict where `X` is positive.
-  have hlt : ∃ᵐ ω ∂μ, Real.exp (t * X ω) < 1 := (frequently_ae_iff.2 hpos).mono fun ω hω ↦
-    Real.exp_lt_one_iff.2 (mul_neg_of_neg_of_pos ht hω)
-  simpa [mgf] using
-    integral_strict_mono_of_ae_le_of_frequently_ae_lt hint (integrable_const 1) hle hlt
+  simpa only [mgf_zero'] using hX0.mgf_lt_mgf_of_nonneg hpos (by simp) ht
 
 /-- **The moment-generating function of a convolution is the product of the two
 moment-generating functions.** This is the transform companion of `MeasureTheory.charFun_conv`.

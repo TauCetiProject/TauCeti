@@ -127,17 +127,12 @@ theorem IsContinuousCompletelyMonotoneOnIoi.posDef_sq_norm {V : Type*} [NormedAd
   have := hμ.isFiniteMeasure
   let M (r : ℝ≥0) : Matrix V V ℝ := fun x y ↦ Real.exp (-(r * ‖x - y‖ ^ 2))
   have hpos : μ {r | (M r).PosDef} ≠ 0 := fun h0 ↦ by
-    -- otherwise `μ` is concentrated at `0`, and `f` is constant
+    have hz : μ ({0} : Set ℝ≥0)ᶜ = 0 := measure_mono_null (fun r hr ↦
+      posDef_exp_neg_mul_sq_norm (V := V) (NNReal.coe_pos.2 (pos_of_ne_zero hr))) h0
     obtain ⟨t, ht, hft⟩ := hne
     refine hft ?_
-    rw [hμ.eq_laplaceTransform ht, hμ.eq_laplaceTransform le_rfl, laplaceTransform_apply,
-      laplaceTransform_apply]
-    refine integral_congr_ae ?_
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with r hr
-    have hr0 : r = 0 := by
-      by_contra hr0
-      exact hr (posDef_exp_neg_mul_sq_norm (V := V) (NNReal.coe_pos.2 (pos_of_ne_zero hr0)))
-    simp [hr0]
+    rw [hμ.eq_laplaceTransform ht, hμ.eq_laplaceTransform le_rfl,
+      laplaceTransform_eq_measureReal_univ_of_compl_zero hz, laplaceTransform_zero]
   have h := posDef_integral (M := M)
     (ae_of_all _ fun r ↦ posSemidef_exp_neg_mul_sq_norm (V := V) r.coe_nonneg)
     (fun x y ↦ by
