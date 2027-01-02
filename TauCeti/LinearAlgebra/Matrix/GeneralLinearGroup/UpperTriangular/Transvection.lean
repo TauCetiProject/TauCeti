@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection.Conjugation
+import TauCeti.LinearAlgebra.Matrix.LDU
 
 /-!
 # Upper transvections
@@ -65,17 +66,10 @@ theorem UpperTriangularGroup.coe_inv_mul_transvectionUnit_mul_apply_same [CommRi
 /-- A transvection `e_ij(c) = 1 + c Eᵢⱼ` with `i < j` is upper unitriangular. -/
 theorem transvectionUnit_mem_upperUnitriangularGroup [Ring R] {i j : m} (hij : i < j) (c : R) :
     transvectionUnit hij.ne c ∈ upperUnitriangularGroup m R := by
+  have h := blockUnitriangular_one_add_single (b := id) hij c
   rw [UpperUnitriangularGroup.mem_iff, coe_transvectionUnit_eq_one_add_single,
-    isUpperUnitriangular_iff]
-  refine ⟨fun a b hba ↦ ?_, fun k ↦ ?_⟩
-  · have hab : ¬ (i = a ∧ j = b) := by
-      rintro ⟨rfl, rfl⟩
-      exact lt_asymm hij hba
-    rw [Matrix.add_apply, Matrix.one_apply_ne hba.ne', Matrix.single_apply_of_ne (h := hab),
-      add_zero]
-  · rw [Matrix.add_apply, Matrix.one_apply_eq,
-      Matrix.single_apply_of_ne
-        (h := fun h : i = k ∧ j = k ↦ hij.ne (h.1.trans h.2.symm)), add_zero]
+    isUpperUnitriangular_def]
+  exact ⟨h.blockTriangular, fun k ↦ (h.apply_of_eq rfl).trans (one_apply_eq k)⟩
 
 /-- A transvection `x_{ij}(a)` (`i ≠ j`) over a commutative ring lies in the upper-unitriangular
 congruence subgroup modulo `I` iff `i < j` or `a ∈ I`. -/

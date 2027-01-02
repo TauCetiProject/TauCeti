@@ -286,9 +286,7 @@ theorem fracPowLE_pow (f g : A) (q : ℚ≥0) {n : ℕ} (hn : n ≠ 0) :
     fracPowLE (f ^ n) g (n * q) = fracPowLE f g q := by
   ext v
   rw [mem_fracPowLE_iff q.den_ne_zero (q.natCast_mul_eq_div n), mem_fracPowLE,
-    pow_right_comm, pow_mul', ← valuation_le_iff, ← valuation_le_iff,
-    map_pow v.valuation (f ^ q.den), map_pow v.valuation (g ^ q.num)]
-  exact pow_le_pow_iff_left₀ zero_le zero_le hn
+    pow_right_comm, pow_mul', vle_pow_pow_iff _ _ _ hn]
 
 /-- **The power rule for lower bounds**: for `n ≠ 0`, `|f ^ n| ≥ |g| ^ (n q)` exactly when
 `|f| ≥ |g| ^ q`. -/
@@ -296,9 +294,7 @@ theorem fracPowGE_pow (f g : A) (q : ℚ≥0) {n : ℕ} (hn : n ≠ 0) :
     fracPowGE (f ^ n) g (n * q) = fracPowGE f g q := by
   ext v
   rw [mem_fracPowGE_iff q.den_ne_zero (q.natCast_mul_eq_div n), mem_fracPowGE,
-    pow_right_comm, pow_mul', ← valuation_le_iff, ← valuation_le_iff,
-    map_pow v.valuation (f ^ q.den), map_pow v.valuation (g ^ q.num)]
-  exact pow_le_pow_iff_left₀ zero_le zero_le hn
+    pow_right_comm, pow_mul', vle_pow_pow_iff _ _ _ hn]
 
 /-- **The product rule for upper bounds**: `|f| ≤ |g| ^ q` and `|f'| ≤ |g| ^ q'` imply
 `|f f'| ≤ |g| ^ (q + q')`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
-import TauCeti.Geometry.Manifold.VectorField.Immersion
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -77,8 +77,8 @@ theorem contMDiff_tangentBundle_sphere_iff {m : ℕ∞ω}
     exact ((contMDiff_coe_sphere (E := E) (n := n) (m := ω)).contMDiff_mvfderiv_apply
       (m := m) le_top).comp hv
   · intro hpush x₀
-    refine (contMDiff_coe_sphere (E := E) (n := n) (m := ω) x₀).vectorField_of_mfderiv
-      (m := m) le_top (hasLeftInverse_mfderiv_coe_sphere x₀) ?_
+    refine (contMDiff_coe_sphere (E := E) (n := n) (m := ω) x₀).sectionAlong_of_mfderiv
+      (n := m) contMDiffAt_id le_top (hasLeftInverse_mfderiv_coe_sphere x₀) ?_
     refine Bundle.contMDiffAt_totalSpace_iff.mpr ⟨contMDiff_coe_sphere x₀, ?_⟩
     simpa only [trivializationAt_model_space_apply,
       mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,

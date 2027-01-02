@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Relative
-public import TauCeti.Topology.Homeomorph.FinitePunctures
+public import TauCeti.Topology.Homeomorph.FinitePunctures.Basic
 public import Mathlib.GroupTheory.Index
+import TauCeti.Data.Set.Function
 import TauCeti.Topology.Homotopy.Isotopy.Restrict
 import TauCeti.GroupTheory.Index.Ker
 
@@ -100,6 +101,40 @@ theorem punctureMappingClassPerm_mk (hP : P.Finite) (hloc : HasConnectedPuncture
     punctureMappingClassPerm hP hloc (QuotientGroup.mk f) = puncturePerm hP hloc f := by
   rw [punctureMappingClassPerm, QuotientGroup.lift_mk']
 
+/-- An isotopy to a homeomorphism of the punctured complement fixing an additional subset
+corresponds to an ambient isotopy fixing the marks and the image of that subset. -/
+theorem exists_ambientIsotopy_restrictComplHomeomorph_iff (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) (e : homeomorphPreservingSet P) (C : Set (Pᶜ : Set X)) :
+    (∃ Φ : AmbientIsotopy (Pᶜ : Set X), Φ.finalHomeomorph = restrictComplHomeomorph P e ∧
+      ∀ t, EqOn (fun y ↦ Φ.toContinuousMap (t, y)) id C) ↔
+    ∃ Ψ : AmbientIsotopy X, Ψ.finalHomeomorph = e.val ∧
+      ∀ t, EqOn (fun x ↦ Ψ.toContinuousMap (t, x)) id (P ∪ Subtype.val '' C) := by
+  constructor
+  · rintro ⟨Φ, hΦ, hΦC⟩
+    obtain ⟨Ψ, ⟨hΨ, hΨP⟩, -⟩ := existsUnique_ambientIsotopy_extension hP hloc Φ
+    refine ⟨Ψ, ?_, fun t x hx ↦ ?_⟩
+    · refine (existsUnique_homeomorph_extension hP hloc Φ.finalHomeomorph).unique ?_ ?_
+      · simpa only [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply] using hΨ 1
+      · intro y
+        rw [hΦ, coe_restrictComplHomeomorph_apply]
+    · rcases hx with hx | ⟨y, hy, rfl⟩
+      · exact hΨP t x hx
+      · exact (hΨ t y).trans (congrArg Subtype.val (hΦC t hy))
+  · rintro ⟨Ψ, hΨ, hfix⟩
+    have hkeep (t : unitInterval) :=
+      (Ψ.isHomeomorph_apply t).injective.apply_mem_iff_of_eq_self (K := Pᶜ)
+        (fun x hx ↦ hfix t (mem_union_left _ (not_notMem.mp hx))) Subset.rfl
+    refine ⟨Ψ.restrict Pᶜ hkeep, ?_, fun t y hy ↦ ?_⟩
+    · apply DFunLike.ext
+      intro y
+      apply Subtype.ext
+      rw [coe_restrictComplHomeomorph_apply, ← hΨ]
+      simp only [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply,
+        AmbientIsotopy.coe_restrict_apply]
+    · apply Subtype.ext
+      simpa only [AmbientIsotopy.coe_restrict_apply, id_eq] using
+        hfix t (mem_union_right _ (mem_image_of_mem _ hy))
+
 /-- A marked homeomorphism lies in the relative isotopy subgroup exactly when it is joined to
 the identity by an ambient isotopy fixing the marked set pointwise. -/
 theorem mem_ambientIsotopicToIdRelSubgroup_iff (hP : P.Finite)
@@ -108,32 +143,9 @@ theorem mem_ambientIsotopicToIdRelSubgroup_iff (hP : P.Finite)
       ∃ Ψ : AmbientIsotopy X, Ψ.finalHomeomorph = e.val ∧
         ∀ (t : unitInterval) (p : X), p ∈ P → Ψ.toContinuousMap (t, p) = p := by
   rw [mem_ambientIsotopicToIdRelSubgroup, mem_ambientIsotopicToIdSubgroup]
-  constructor
-  · rintro ⟨Φ, hΦ⟩
-    obtain ⟨Ψ, ⟨hΨ, hfix⟩, -⟩ := existsUnique_ambientIsotopy_extension hP hloc Φ
-    refine ⟨Ψ, DFunLike.ext' ?_, hfix⟩
-    apply (hloc.dense_compl hP).denseRange_subtypeVal.equalizer Ψ.finalHomeomorph.continuous
-      e.val.continuous
-    funext y
-    have hy := hΨ 1 y
-    rw [← AmbientIsotopy.final_apply, ← AmbientIsotopy.finalHomeomorph_apply,
-      ← AmbientIsotopy.final_apply, ← AmbientIsotopy.finalHomeomorph_apply, hΦ,
-      coe_restrictComplHomeomorph_apply] at hy
-    exact hy
-  · rintro ⟨Ψ, hΨ, hfix⟩
-    have hkeep (t : unitInterval) (x : X) :
-        Ψ.toContinuousMap (t, x) ∈ Pᶜ ↔ x ∈ Pᶜ := by
-      apply not_congr
-      constructor
-      · intro hx
-        have hh := (Ψ.isHomeomorph_apply t).injective (hfix t _ hx)
-        exact hh ▸ hx
-      · intro hx
-        rwa [hfix t x hx]
-    refine ⟨Ψ.restrict Pᶜ hkeep, DFunLike.ext _ _ fun y ↦ Subtype.ext ?_⟩
-    rw [coe_restrictComplHomeomorph_apply, ← hΨ]
-    simp only [AmbientIsotopy.finalHomeomorph_apply, AmbientIsotopy.final_apply,
-      AmbientIsotopy.coe_restrict_apply]
+  simpa only [EqOn, id_eq, mem_empty_iff_false, false_implies, implies_true, and_true, image_empty,
+    union_empty] using
+    exists_ambientIsotopy_restrictComplHomeomorph_iff hP hloc e ∅
 
 /-- Restriction identifies isotopy classes relative to the marks with ambient isotopy classes of
 homeomorphisms of the punctured complement. -/
