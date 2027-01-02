@@ -47,7 +47,9 @@ case follows by the central shift `(m, μ) ↦ (m + n h, μ + (n, …, n))`.
   `TauCeti.ADLV.exists_dimension_wittSphericalLocus_wittSuperbasicElement_eq_of_monotone` is the
   formula with `⟨ρ, μ - ν⟩`, for increasing `μ`.
 * `TauCeti.ADLV.dimension_wittSphericalLocus_wittSuperbasicElement_eq_bot_iff`: the dimension is
-  `⊥`, that is, `X_μ(b)` has no points over perfect fields, exactly when `∑ᵢ μᵢ ≠ m`.
+  `⊥`, that is, `X_μ(b)` has no points over perfect fields, exactly when `∑ᵢ μᵢ ≠ m`; the
+  emptiness `TauCeti.ADLV.dimension_wittSphericalLocus_wittSuperbasicElement_eq_bot` holds for
+  any `m`.
 * `TauCeti.ADLV.dimension_wittSphericalLocus_wittSuperbasicElement_inf_degree`: all determinant
   components of `X_μ(b)` have the dimension of `X_μ(b)`.
 * `TauCeti.ADLV.dimension_wittBoundedSphericalLocus_wittSuperbasicElement`: `X_{≤μ}(b)` and
@@ -179,6 +181,18 @@ theorem exists_dimension_wittSphericalLocus_wittSuperbasicElement_eq (hmh : m.Co
   rw [hd', ← hν', sub_add_cancel, Equiv.sum_comp σ fun i ↦ ∑ j, max (μ (σ j) - μ i) 0]
   exact Finset.sum_congr rfl fun i _ ↦ Equiv.sum_comp σ fun j ↦ max (μ j - μ i) 0
 
+omit [CharP k p] in
+/-- **Emptiness of the superbasic locus.** Let `b` be the superbasic element of slope `m / h`, for
+any `m`. If `∑ i, μ i ≠ m`, then `X_μ(b)` has no points over perfect fields, so its dimension is
+`⊥`. -/
+theorem dimension_wittSphericalLocus_wittSuperbasicElement_eq_bot {μ : Fin h → ℤ}
+    (hμ : ∑ i, μ i ≠ m) :
+    dimension (wittSphericalLocus.{w, u} r (wittSuperbasicElement p h m k) μ).toFunctor = ⊥ := by
+  refine dimension_eq_bot_iff.2 fun K hK ↦ ⟨fun Λ ↦ hμ ?_⟩
+  obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
+  exact sum_eq_of_mem_wittBoundedSphericalLocus_wittSuperbasicElement
+    (wittSphericalLocus_le_wittBoundedSphericalLocus _ Λ.property)
+
 /-- **Nonemptiness of the superbasic locus.** Let `m` be coprime to `h` and let `b` be the
 superbasic element of slope `m / h`. The dimension of `X_μ(b)` is `⊥`, that is, `X_μ(b)` has no
 points over perfect fields, exactly when `∑ i, μ i ≠ m`. -/
@@ -186,13 +200,10 @@ theorem dimension_wittSphericalLocus_wittSuperbasicElement_eq_bot_iff (hmh : m.C
     {μ : Fin h → ℤ} :
     dimension (wittSphericalLocus.{u, u} r (wittSuperbasicElement p h m k) μ).toFunctor = ⊥ ↔
       ∑ i, μ i ≠ m := by
-  refine ⟨fun h₀ hμ ↦ ?_, fun hμ ↦ dimension_eq_bot_iff.2 fun K hK ↦ ⟨fun Λ ↦ hμ ?_⟩⟩
-  · obtain ⟨d, hd, -⟩ := exists_dimension_wittSphericalLocus_wittSuperbasicElement_eq (k := k)
-      (p := p) (r := r) hmh hμ
-    exact WithBot.coe_ne_bot (hd.symm.trans h₀)
-  · obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
-    exact sum_eq_of_mem_wittBoundedSphericalLocus_wittSuperbasicElement
-      (wittSphericalLocus_le_wittBoundedSphericalLocus _ Λ.property)
+  refine ⟨fun h₀ hμ ↦ ?_, dimension_wittSphericalLocus_wittSuperbasicElement_eq_bot⟩
+  obtain ⟨d, hd, -⟩ := exists_dimension_wittSphericalLocus_wittSuperbasicElement_eq (k := k)
+    (p := p) (r := r) hmh hμ
+  exact WithBot.coe_ne_bot (hd.symm.trans h₀)
 
 /-- **The dimension formula for increasing tuples.** Let `m` be coprime to `h` and let `b` be the
 superbasic element of slope `m / h`. If `μ` is increasing with `∑ i, μ i = m`, then

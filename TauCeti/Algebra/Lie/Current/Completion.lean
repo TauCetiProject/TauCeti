@@ -104,6 +104,8 @@ completion of `U(ĝ_κ₀) / (K - k)`.
   `b ∈ U` acts as `b`.
 * `TauCeti.CurrentAlgebra.completedEnveloping_ext_limSmul`: elements of `Û` are determined by
   their action on the smooth modules `U / I_n`.
+* `TauCeti.CurrentAlgebra.eq_of_forall_sub_mem_completedOrderLeftIdeal`: `Û` is separated for the
+  kernels of the projections `Û → U / I_n`.
 * `TauCeti.CurrentAlgebra.limπ_one`, `TauCeti.CurrentAlgebra.coe_one_apply`: the coordinates of
   the unit are the classes of `1`.
 * `TauCeti.CurrentAlgebra.limπ_toCompletedEnveloping`: the coordinates of the image of `b ∈ U` are
@@ -334,6 +336,12 @@ variable {Φ hΦ hΦs a}
 theorem mem_completedOrderLeftIdeal {n : ℕ} {x : CompletedEnveloping Φ hΦ hΦs a} :
     x ∈ completedOrderLeftIdeal Φ hΦ hΦs a n ↔ (orderQuotientTower Φ hΦ hΦs a).limπ n x = 0 :=
   ModuleTower.mem_limLeftIdeal _
+
+/-- **The completed enveloping algebra is separated**: two elements of `Û` are equal if they agree
+modulo the kernel of `Û → U / I_n`, for all `n`. -/
+theorem eq_of_forall_sub_mem_completedOrderLeftIdeal {x y : CompletedEnveloping Φ hΦ hΦs a}
+    (h : ∀ n : ℕ, x - y ∈ completedOrderLeftIdeal Φ hΦ hΦs a n) : x = y :=
+  ModuleTower.eq_of_forall_sub_mem_limLeftIdeal _ h
 
 /-- The canonical image lies in a stage kernel exactly when the original element lies in
 that stage's current-order left ideal. -/

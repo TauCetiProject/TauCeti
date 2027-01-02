@@ -97,6 +97,9 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
   right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
+* `MeasureTheory.MemLp.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero`: the second-order expansion
+  `mgf X μ t = μ(Ω) + t E X + t² E X² / 2 + o(t²)` as `t → 0⁺`, under the same condition for a
+  square-integrable `X`.
 -/
 
 public section
@@ -581,6 +584,65 @@ theorem tendsto_cgf_div_nhdsGT_zero [IsProbabilityMeasure μ] (hX : Integrable X
   · rw [le_div_iff₀ ht.1, cgf, mul_comm, ← log_exp (t * _)]
     exact log_le_log (exp_pos _) (exp_mul_integral_le_mgf hX (hint t ht))
   · exact div_le_div_of_nonneg_right (log_le_sub_one_of_pos (mgf_pos (hint t ht))) ht.1.le
+
+/-- **Second-order expansion of the moment generating function at `0` from the right.** For a
+square-integrable `X` with `exp (t₀ X)` integrable for some `t₀ > 0`,
+`(mgf X μ t - μ(Ω) - t E X) / t² → E X² / 2` as `t → 0⁺`. Nothing is assumed for `t < 0`, so `0`
+need not lie in the interior of `integrableExpSet X μ`. The hypotheses force `μ` to be finite. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_mgf_sub_sub_div_sq_nhdsGT_zero (hX : MemLp X 2 μ)
+    {t₀ : ℝ} (ht₀ : 0 < t₀) (hexp : Integrable (fun ω ↦ exp (t₀ * X ω)) μ) :
+    Tendsto (fun t ↦ (mgf X μ t - μ.real univ - t * ∫ ω, X ω ∂μ) / t ^ 2) (𝓝[>] 0)
+      (𝓝 ((∫ ω, X ω ^ 2 ∂μ) / 2)) := by
+  -- The measure is finite, as `1 ≤ 2 exp y + y ^ 2` for every `y`.
+  have : IsFiniteMeasure μ := by
+    refine (integrable_const_iff_isFiniteMeasure (one_ne_zero (α := ℝ))).1 <|
+      ((hexp.const_mul 2).add (hX.const_mul t₀).integrable_sq).mono' (by fun_prop)
+        (.of_forall fun ω ↦ ?_)
+    simp only [norm_one, Pi.add_apply]
+    nlinarith [add_one_le_exp (t₀ * X ω), sq_nonneg (1 + t₀ * X ω)]
+  have hX1 : Integrable X μ := hX.integrable one_le_two
+  have hint (t : ℝ) (ht : t ∈ Ioc 0 t₀) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
+    integrable_exp_mul_of_nonneg_of_le hexp ht.1.le ht.2
+  -- Write the quotient as the integral of `(exp (t X) - t X - 1) / t ^ 2`.
+  have hquot : ∀ᶠ t in 𝓝[>] (0 : ℝ), (mgf X μ t - μ.real univ - t * ∫ ω, X ω ∂μ) / t ^ 2 =
+      ∫ ω, (exp (t * X ω) - t * X ω - 1) / t ^ 2 ∂μ := by
+    filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    rw [integral_div, integral_sub (f := fun ω ↦ exp (t * X ω) - t * X ω)
+      ((hint t ht).sub (hX1.const_mul t)) (integrable_const 1),
+      integral_sub (hint t ht) (hX1.const_mul t), integral_const_mul]
+    simp [mgf, sub_right_comm]
+  rw [← integral_div]
+  refine (tendsto_congr' hquot).2 <| tendsto_integral_filter_of_dominated_convergence
+    (fun ω ↦ X ω ^ 2 / 2 + (exp (t₀ * X ω) - t₀ * X ω - 1) / t₀ ^ 2) ?_ ?_
+    ((hX.integrable_sq.div_const 2).add
+      (((hexp.sub (hX1.const_mul t₀)).sub (integrable_const 1)).div_const _)) ?_
+  · have hXm := hX1.aemeasurable
+    exact .of_forall fun t ↦ AEMeasurable.aestronglyMeasurable (by fun_prop)
+  · filter_upwards [Ioc_mem_nhdsGT ht₀] with t ht
+    refine .of_forall fun ω ↦ ?_
+    have hpos (s : ℝ) : 0 ≤ (exp (s * X ω) - s * X ω - 1) / s ^ 2 :=
+      div_nonneg (by linarith [add_one_le_exp (s * X ω)]) (sq_nonneg _)
+    rw [norm_of_nonneg (hpos t)]
+    rcases le_or_gt (X ω) 0 with hω | hω
+    · refine le_add_of_le_of_nonneg ((div_le_iff₀ (pow_pos ht.1 2)).2 ?_) (hpos t₀)
+      linarith [exp_le_one_add_add_sq_div_two_of_nonpos
+        (mul_nonpos_of_nonneg_of_nonpos ht.1.le hω), mul_pow t (X ω) 2]
+    · -- For `x > 0` the quotient `(exp (t x) - t x - 1) / t ^ 2` increases with `t`.
+      refine le_add_of_nonneg_of_le (by positivity) ((div_le_iff₀ (pow_pos ht.1 2)).2 ?_)
+      have h := exp_sub_sub_one_le_div_sq_mul (mul_le_mul_of_nonneg_right ht.2 hω.le)
+        (mul_pos ht₀ hω).ne'
+      rw [mul_div_mul_right _ _ hω.ne'] at h
+      exact h.trans_eq (by ring)
+  · refine .of_forall fun ω ↦ ?_
+    rcases eq_or_ne (X ω) 0 with hω | hω
+    · simp [hω]
+    have hmul : Tendsto (fun t ↦ t * X ω) (𝓝[>] 0) (𝓝[≠] 0) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨((continuous_mul_const (X ω)).tendsto' 0 0
+        (zero_mul _)).mono_left nhdsWithin_le_nhds, ?_⟩
+      filter_upwards [self_mem_nhdsWithin] with t ht using mul_ne_zero (mem_Ioi.1 ht).ne' hω
+    convert (tendsto_exp_sub_sub_one_div_sq.comp hmul).mul_const (X ω ^ 2) using 2 with t
+    · simp [mul_pow, div_mul_eq_mul_div, mul_div_mul_right, hω]
+    · ring
 
 end RightDerivative
 

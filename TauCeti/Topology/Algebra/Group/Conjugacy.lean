@@ -8,9 +8,12 @@ module
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.GroupTheory.Coset.Conjugacy.Orbit
 public import TauCeti.GroupTheory.Subgroup.NormalizerOrbit
+import TauCeti.Topology.Algebra.Group.Quotient.RightRel
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Conjugacy in topological groups
@@ -19,7 +22,9 @@ For a compact Hausdorff topological group, conjugacy is a closed relation on the
 The binary form allows both elements to vary, as needed when imposing conjugacy conditions
 on a family of group elements. It makes the conjugation orbit space Hausdorff, which is the target
 of the continuous map from the normalizer orbits on a subgroup. For a subgroup `H` centralizing
-`γ`, the orbit map `H x ↦ x⁻¹ γ x` from right cosets into the group is continuous.
+`γ`, the orbit map `H x ↦ x⁻¹ γ x` from right cosets into the group is continuous. So if the group
+is Hausdorff and conjugation by `t i` contracts some `γ ≠ 1` to `1`, then the classes of `t i`
+modulo `H` leave every compact set (`QuotientGroup.tendsto_mk_cocompact_of_tendsto_conj`).
 
 Conjugation by an element of the normalizer of a subgroup `H` is a continuous automorphism of `H`
 (`Subgroup.normalizerConj`), for any group whose multiplication is separately continuous.
@@ -62,6 +67,8 @@ theorem Subgroup.continuous_normalizerOrbitMap {G : Type*} [Group G] [Topologica
     continuous_quot_mk.comp continuous_subtypeVal
   exact h.congr fun t ↦ (H.normalizerOrbitMap_mk t).symm
 
+open Filter Function Topology
+
 namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
@@ -73,6 +80,24 @@ theorem continuous_conjugacyOrbitMap [ContinuousMul G] [ContinuousInv G]
   apply isQuotientMap_quotient_mk'.continuous_iff.mpr
   simp only [Function.comp_def, Quotient.mk', conjugacyOrbitMap_mk]
   fun_prop
+
+/-- **Elements that contract a nontrivial element leave every compact set modulo its centralizer.**
+Let `G` be a Hausdorff topological group, `u ≠ 1` and `Z` a subgroup of the centralizer of `u`, for
+instance the centre of `G`. If `t i * u * (t i)⁻¹` tends to `1`, then the classes of `t i` in
+`G ⧸ Z` leave every compact set. -/
+theorem _root_.QuotientGroup.tendsto_mk_cocompact_of_tendsto_conj {ι : Type*} [IsTopologicalGroup G]
+    [T2Space G] {Z : Subgroup G} {u : G} (hZ : Z ≤ centralizer {u}) (hu : u ≠ 1) {f : Filter ι}
+    {t : ι → G} (ht : Tendsto (fun i ↦ t i * u * (t i)⁻¹) f (𝓝 1)) :
+    Tendsto (fun i ↦ (t i : G ⧸ Z)) f (cocompact (G ⧸ Z)) := by
+  -- Conjugating `u` is a continuous function on `G ⧸ Z`, and it does not take the value `1`.
+  let φ : G ⧸ Z → G :=
+    Z.conjugacyOrbitMap hZ ∘ (QuotientGroup.quotientRightRelHomeomorphQuotientLeftRel Z).symm
+  have hφ : Continuous φ := (continuous_conjugacyOrbitMap hZ).comp (Homeomorph.continuous _)
+  have hφ_mk (g : G) : φ g = g * u * g⁻¹ := by simp [φ]
+  refine hφ.tendsto_cocompact_of_tendsto_comp (y := 1) ?_ (by simpa only [comp_def, hφ_mk] using ht)
+  rintro ⟨x, hx⟩
+  induction x using QuotientGroup.induction_on with | _ g
+  exact hu (conj_eq_one_iff.1 ((hφ_mk g).symm.trans hx))
 
 /-- A continuous family of conjugations acts continuously on each element of a normal subgroup. -/
 theorem continuous_conjNormal_comp {E X : Type*} [Group E] [TopologicalSpace E]

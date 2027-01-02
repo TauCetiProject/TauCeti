@@ -27,8 +27,8 @@ If the kernel of `χ` is not open, there are no nonzero equivariant distribution
 (`TauCeti.eigendistributionKer_eq_top_of_not_isSmoothCharacter`). So this statement and its two
 consequences recorded here need no hypothesis on `χ`. There are no nonzero equivariant
 distributions if `χ` is nontrivial on a compact element of the stabilizer of a point. And if an
-involution `τ` of `X`, compatible with a self-map of `H` which preserves `χ`, fixes a point, then
-every equivariant distribution is invariant under `τ`.
+involution `τ` of `X`, compatible with a self-map of `H` which preserves `χ`, maps a point `x` to
+`s • x` with `χ s = 1`, then every equivariant distribution is invariant under `τ`.
 
 ## Main results
 
@@ -37,7 +37,7 @@ every equivariant distribution is invariant under `τ`.
 * `TauCeti.eigendistributionKer_eq_top_of_smul_eq_of_ne_one`: the eigendistribution kernel is
   everything if `χ` is nontrivial on a compact element of a stabilizer.
 * `TauCeti.sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive`: `f - f ∘ τ` lies in the
-  eigendistribution kernel if `τ` has a fixed point.
+  eigendistribution kernel if `τ x = s • x` for a point `x` and an element `s` with `χ s = 1`.
 
 ## References
 
@@ -51,6 +51,62 @@ open Function LocallyConstant MulAction Representation Set TopologicalSpace
 open scoped Pointwise
 
 namespace TauCeti
+
+section Commensurate
+
+variable {k H X : Type*} [CommRing k] [Group H] [TopologicalSpace X] [MulAction H X]
+  [ContinuousConstSMul H X]
+
+/-- Two test functions are *commensurate* if, modulo the eigendistribution kernel, they are positive
+rational multiples of each other. -/
+private def Commensurate (χ : H →* kˣ) (e₁ e₂ : compactlySupported k X k) : Prop :=
+  ∃ a b : ℕ, a ≠ 0 ∧ b ≠ 0 ∧ (b : k) • e₁ - (a : k) • e₂ ∈ eigendistributionKer X χ
+
+variable {χ : H →* kˣ} {e₁ e₂ e₃ : compactlySupported k X k}
+
+private theorem Commensurate.symm (h : Commensurate χ e₁ e₂) : Commensurate χ e₂ e₁ := by
+  obtain ⟨a, b, ha, hb, h⟩ := h
+  exact ⟨b, a, hb, ha, by simpa using neg_mem h⟩
+
+private theorem Commensurate.trans (h₁ : Commensurate χ e₁ e₂) (h₂ : Commensurate χ e₂ e₃) :
+    Commensurate χ e₁ e₃ := by
+  obtain ⟨a, b, ha, hb, h₁⟩ := h₁
+  obtain ⟨c, d, hc, hd, h₂⟩ := h₂
+  refine ⟨a * c, d * b, mul_ne_zero ha hc, mul_ne_zero hd hb, ?_⟩
+  convert add_mem (Submodule.smul_mem _ (d : k) h₁) (Submodule.smul_mem _ (a : k) h₂) using 1
+  push_cast
+  module
+
+/-- A function is commensurate to its translate by an element of the kernel of `χ`. -/
+private theorem commensurate_compactlySupportedRep {h : H} (hχ : χ h = 1)
+    (e : compactlySupported k X k) : Commensurate χ (compactlySupportedRep k H X k h e) e :=
+  ⟨1, 1, one_ne_zero, one_ne_zero, by
+    simpa [hχ] using apply_sub_smul_mem_eigendistributionKer (χ := χ) h e⟩
+
+/-- If a linear involution `T` preserves the eigendistribution kernel and `T e` is commensurate to
+`e`, then `T` fixes `e` modulo the eigendistribution kernel: the positive rational factor squares
+to one. -/
+private theorem Commensurate.sub_mem {k : Type*} [Field k] [CharZero k] {χ : H →* kˣ}
+    {T : compactlySupported k X k →ₗ[k] compactlySupported k X k} (hTT : ∀ f, T (T f) = f)
+    (hT : ∀ f ∈ eigendistributionKer X χ, T f ∈ eigendistributionKer X χ)
+    {e : compactlySupported k X k} (h : Commensurate χ (T e) e) :
+    e - T e ∈ eigendistributionKer X χ := by
+  obtain ⟨a, b, ha, -, h⟩ := h
+  have hab : ((b : k) ^ 2 - (a : k) ^ 2) • e ∈ eigendistributionKer X χ := by
+    convert add_mem (Submodule.smul_mem _ (b : k) (hT _ h)) (Submodule.smul_mem _ (a : k) h) using 1
+    rw [map_sub, map_smul, map_smul, hTT]
+    module
+  rcases eq_or_ne a b with rfl | hne
+  · have ha' : (a : k) ≠ 0 := Nat.cast_ne_zero.2 ha
+    refine (Submodule.smul_mem_iff _ ha').1 ?_
+    convert neg_mem h using 1
+    module
+  · have hab' : (b : k) ^ 2 - (a : k) ^ 2 ≠ 0 := sub_ne_zero.2 fun h' ↦ hne <|
+      Nat.pow_left_injective two_ne_zero (by exact_mod_cast h'.symm)
+    have he := (Submodule.smul_mem_iff _ hab').1 hab
+    exact _root_.sub_mem he (hT e he)
+
+end Commensurate
 
 section RelativeNorm
 
@@ -134,13 +190,12 @@ private theorem compactlySupportedRep_orbitIndicator (K : CompactOpenSubgroup H)
         fun ⟨g, hg, h'⟩ ↦ ⟨h⁻¹ * g * h, hg, by simp [mul_smul, h']⟩⟩
 
 /-- Let `K` be a compact open subgroup in the kernel of `χ`, and let `C` be a compact open set with
-`x ∈ C ⊆ K • x`. Modulo the eigendistribution kernel, the indicators of `K • x` and `C` are nonzero
-multiples of each other. -/
-private theorem exists_smul_orbitIndicator_sub_mem [CharZero k] {K : CompactOpenSubgroup H}
+`x ∈ C ⊆ K • x`. Modulo the eigendistribution kernel, the indicators of `K • x` and `C` are positive
+rational multiples of each other. -/
+private theorem commensurate_orbitIndicator [CharZero k] {K : CompactOpenSubgroup H}
     (hχ : ∀ h ∈ K, χ h = 1) {x : X} {C : CompactOpens X}
     (hx : x ∈ C) (hC : ∀ y ∈ C, ∃ g ∈ K, g • x = y) :
-    ∃ a b : k, a ≠ 0 ∧ b ≠ 0 ∧ b • orbitIndicator k K x -
-      a • openIndicator k C ∈ eigendistributionKer X χ := by
+    Commensurate χ (orbitIndicator k K x) (openIndicator k C) := by
   classical
   let e' := openIndicator k C
   have he (y : X) : e'.val y = if y ∈ C then 1 else 0 := openIndicator_apply k C y
@@ -158,14 +213,13 @@ private theorem exists_smul_orbitIndicator_sub_mem [CharZero k] {K : CompactOpen
     have := congrArg (fun f ↦ f.val ((h : H) • y)) (relNorm_apply_eq_self σ hL h)
     rw [MonoidHom.comp_apply, Subgroup.subtype_apply, compactlySupportedRep_apply_smul] at this
     exact this.symm
-  have hs (y : X) : s.val y =
-      (Finset.univ.filter fun q : K.toSubgroup ⧸ L ↦ (q.out : H)⁻¹ • y ∈ C).card := by
+  let c (y : X) : Finset (K.toSubgroup ⧸ L) := {q | (q.out : H)⁻¹ • y ∈ C}
+  have hs (y : X) : s.val y = (c y).card := by
     have : s.val y = ∑ q : K.toSubgroup ⧸ L, e'.val ((q.out : H)⁻¹ • y) := by
       simp [s, σ, relNorm_apply, sum_apply]
-    simp [this, he]
-  refine ⟨Fintype.card (K.toSubgroup ⧸ L), s.val x, Nat.cast_ne_zero.2 Fintype.card_ne_zero,
-    ?_, ?_⟩
-  · rw [hs, Nat.cast_ne_zero, Finset.card_ne_zero]
+    simp [this, he, c]
+  refine ⟨Fintype.card (K.toSubgroup ⧸ L), (c x).card, Fintype.card_ne_zero, ?_, ?_⟩
+  · rw [Finset.card_ne_zero]
     let q : K.toSubgroup ⧸ L := ((1 : K.toSubgroup) : K.toSubgroup ⧸ L)
     refine ⟨q, Finset.mem_filter.2 ⟨Finset.mem_univ _, ?_⟩⟩
     have h₁ : (1 : K.toSubgroup)⁻¹ * q.out ∈ L :=
@@ -176,7 +230,8 @@ private theorem exists_smul_orbitIndicator_sub_mem [CharZero k] {K : CompactOpen
     simp only [compactlySupportedRep_apply_coe, he, ite_eq_left hx] at h₂
     by_contra h
     simp [h] at h₂
-  · have h₁ : s.val x • orbitIndicator k K x = s := compactlySupported.ext fun y ↦ by
+  · rw [← hs]
+    have h₁ : s.val x • orbitIndicator k K x = s := compactlySupported.ext fun y ↦ by
       rw [Submodule.coe_smul, _root_.smul_apply, orbitIndicator_apply]
       split_ifs with h
       · obtain ⟨g, hg, rfl⟩ := h
@@ -195,8 +250,10 @@ private theorem orbitIndicator_mem_iff [CharZero k] {K : CompactOpenSubgroup H}
     (hχ : ∀ h ∈ K, χ h = 1) {x : X} {C : CompactOpens X} (hx : x ∈ C)
     (hC : ∀ y ∈ C, ∃ g ∈ K, g • x = y) {M : Submodule k (compactlySupported k X k)}
     (hM : eigendistributionKer X χ ≤ M) : orbitIndicator k K x ∈ M ↔ openIndicator k C ∈ M := by
-  obtain ⟨a, b, ha, hb, h⟩ := exists_smul_orbitIndicator_sub_mem hχ hx hC
-  rw [← M.smul_mem_iff hb, ← M.smul_mem_iff (x := openIndicator k C) ha]
+  obtain ⟨a, b, ha, hb, h⟩ := commensurate_orbitIndicator hχ hx hC
+  have ha' : (a : k) ≠ 0 := Nat.cast_ne_zero.2 ha
+  have hb' : (b : k) ≠ 0 := Nat.cast_ne_zero.2 hb
+  rw [← M.smul_mem_iff hb', ← M.smul_mem_iff (x := openIndicator k C) ha']
   exact ⟨fun h' ↦ (M.sub_mem_iff_right h').1 (hM h), fun h' ↦ (M.sub_mem_iff_left h').1 (hM h)⟩
 
 /-- Modulo the eigendistribution kernel, the indicator of `K₁ • y` is a multiple of the indicator
@@ -313,12 +370,13 @@ theorem eigendistributionKer_eq_top_of_smul_eq_of_ne_one {L : CompactOpenSubgrou
   rwa [sup_eq_right.2 ((Submodule.span_singleton_le_iff_mem _ _).2 h₂)] at this
 
 /-- Let `H` act transitively on `X`, and let `τ` be an involution of `X` with
-`τ (h • x) = θ h • τ x`, where `θ` preserves `χ`. If `τ` has a fixed point, then `f - f ∘ τ` lies in
-the eigendistribution kernel for every test function `f`, so that every `χ`-equivariant distribution
-on `X` is invariant under `τ`. -/
+`τ (h • x) = θ h • τ x`, where `θ` preserves `χ`. If `τ x = s • x` for a point `x` and an element
+`s` of the kernel of `χ`, for instance if `τ` has a fixed point or if `χ` is trivial, then
+`f - f ∘ τ` lies in the eigendistribution kernel for every test function `f`, so that every
+`χ`-equivariant distribution on `X` is invariant under `τ`. -/
 theorem sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive {τ : X ≃ₜ X} {θ : H → H}
     (hττ : ∀ x, τ (τ x) = x) (hτ : ∀ h x, τ (h • x) = θ h • τ x) (hθ : ∀ h, χ (θ h) = χ h) {x : X}
-    (hx : τ x = x) (f : compactlySupported k X k) :
+    {s : H} (hs : χ s = 1) (hx : s • x = τ x) (f : compactlySupported k X k) :
     f - compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
   classical
   by_cases hχ : IsSmoothCharacter χ
@@ -327,30 +385,41 @@ theorem sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive {τ : X ≃
     exact Submodule.mem_top
   obtain ⟨K, -, hKχ⟩ := CompactOpenSubgroup.nhds_one_hasBasis.mem_iff.1
     ((isSmoothCharacter_iff.1 hχ).mem_nhds (one_mem _))
-  -- `C = K • x ∩ τ (K • x)` is stable under `τ`, and its indicator spans the quotient
-  let O := orbitOpens K x
-  let C : CompactOpens X :=
-    { carrier := O ∩ τ ⁻¹' O
-      isCompact' := O.isCompact.inter_right (O.isCompact.isClosed.preimage τ.continuous)
-      isOpen' := O.isOpen.inter (O.isOpen.preimage τ.continuous) }
-  have hC (y : X) : y ∈ C ↔ y ∈ O ∧ τ y ∈ O := Iff.rfl
-  have hxO : x ∈ O := self_mem_orbitOpens K x
-  let e := openIndicator k C
-  have he : compactlySupported.congrLeftₗ k k τ e = e := compactlySupported.ext fun z ↦ by
-    have hz : τ.symm z = τ z := by rw [τ.symm_apply_eq, hττ]
-    have hzC : τ z ∈ C ↔ z ∈ C := by
-      rw [hC, hC, hττ, and_comm]
-    simp only [compactlySupported.congrLeftₗ_apply, hz, e, openIndicator_apply, hzC]
-  -- the functions `f` with `f - f ∘ τ` in the kernel form a subspace containing `e` and the kernel
-  let S : Submodule k (compactlySupported k X k) := (eigendistributionKer X χ).comap
-    (LinearMap.id - (compactlySupported.congrLeftₗ k k τ).toLinearMap)
-  have hS : eigendistributionKer X χ ≤ S := fun d hd ↦
-    sub_mem hd (congrLeftₗ_mem_eigendistributionKer hτ hθ hd)
-  have heS : e ∈ S := by simp [S, he]
-  have hOS : orbitIndicator k K x ∈ S :=
-    (orbitIndicator_mem_iff (fun h hh ↦ hKχ hh) ((hC x).2 ⟨hxO, by rwa [hx]⟩)
-      (fun y hy ↦ mem_orbitOpens.1 ((hC y).1 hy).1) hS).2 heS
-  exact sup_le ((Submodule.span_singleton_le_iff_mem _ _).2 hOS) hS
-    (mem_span_orbitIndicator_sup hχ (fun h hh ↦ hKχ hh) x f)
+  have hsymm (z : X) : τ.symm z = τ z := by rw [τ.symm_apply_eq, hττ]
+  let T := compactlySupported.congrLeftₗ (X := X) k k τ
+  have hTT (f : compactlySupported k X k) : T (T f) = f :=
+    compactlySupported.ext fun z ↦ by simp [T, hsymm, hττ]
+  have hT : ∀ f ∈ eigendistributionKer X χ, T f ∈ eigendistributionKer X χ :=
+    fun d hd ↦ congrLeftₗ_mem_eigendistributionKer hτ hθ hd
+  -- compare `K • x` and `K' • τ x` with `C = K • x ∩ τ (K' • τ x)` and `τ C`, for `K' = s K s⁻¹`
+  let K' : CompactOpenSubgroup H := ContinuousAut.conj s • K
+  have hK'χ : ∀ h ∈ K', χ h = 1 := fun h hh ↦ by
+    simpa [hs] using hKχ (ContinuousAut.mem_conj_smul_compactOpenSubgroup_iff.1 hh)
+  let C : CompactOpens X := orbitOpens K x ⊓ (orbitOpens K' (τ x)).map τ τ.continuous τ.isOpenMap
+  let C' : CompactOpens X := C.map τ τ.continuous τ.isOpenMap
+  have hC' (y : X) : y ∈ C' ↔ τ y ∈ C := by
+    simp only [C', ← SetLike.mem_coe, CompactOpens.coe_map, ← τ.preimage_symm, mem_preimage, hsymm]
+  have hC (y : X) : y ∈ C ↔ y ∈ orbitOpens K x ∧ τ y ∈ orbitOpens K' (τ x) := by
+    simp only [C, ← SetLike.mem_coe, CompactOpens.coe_inf, CompactOpens.coe_map,
+      ← τ.preimage_symm, mem_inter_iff, mem_preimage, hsymm]
+  have hxC : x ∈ C := (hC x).2 ⟨self_mem_orbitOpens K x, self_mem_orbitOpens K' (τ x)⟩
+  have hTC : T (openIndicator k C) = openIndicator k C' := compactlySupported.ext fun z ↦ by
+    simp only [T, compactlySupported.congrLeftₗ_apply, hsymm, openIndicator_apply, hC']
+  have h₁ : Commensurate χ (T (orbitIndicator k K x)) (openIndicator k C') := by
+    obtain ⟨a, b, ha, hb, h⟩ := commensurate_orbitIndicator (k := k) (fun h hh ↦ hKχ hh) hxC
+      fun y hy ↦ mem_orbitOpens.1 ((hC y).1 hy).1
+    exact ⟨a, b, ha, hb, by simpa [hTC] using hT _ h⟩
+  have h₂ : Commensurate χ (orbitIndicator k K' (τ x)) (openIndicator k C') :=
+    commensurate_orbitIndicator hK'χ ((hC' _).2 (by rwa [hττ])) fun y hy ↦
+      mem_orbitOpens.1 <| by simpa [hττ] using ((hC _).1 ((hC' y).1 hy)).2
+  have h₃ : Commensurate χ (orbitIndicator k K' (τ x)) (orbitIndicator k K x) := by
+    simpa only [compactlySupportedRep_orbitIndicator, hx] using
+      commensurate_compactlySupportedRep hs (orbitIndicator k K x)
+  -- the functions `f` with `f - f ∘ τ` in the kernel form a subspace containing that of `K • x`
+  let S : Submodule k (compactlySupported k X k) :=
+    (eigendistributionKer X χ).comap (LinearMap.id - T.toLinearMap)
+  have hOS : orbitIndicator k K x ∈ S := (h₁.trans (h₂.symm.trans h₃)).sub_mem hTT hT
+  exact sup_le ((Submodule.span_singleton_le_iff_mem _ _).2 hOS)
+    (fun d hd ↦ sub_mem hd (hT d hd)) (mem_span_orbitIndicator_sup hχ (fun h hh ↦ hKχ hh) x f)
 
 end TauCeti

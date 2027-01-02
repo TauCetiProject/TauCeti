@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Simulation
 public import TauCeti.MeasureTheory.Group.Convolution.Power
+public import TauCeti.MeasureTheory.Group.Convolution.SMul
 public import TauCeti.Probability.MarkovChain.Mixing
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
@@ -137,6 +138,36 @@ def multiplicativeWalk (μ : Measure α) : Kernel α α :=
 theorem multiplicativeWalk_apply (μ : Measure α) [SFinite μ] (a : α) :
     multiplicativeWalk μ a = μ.map (fun b => a * b) :=
   Kernel.map_id_prod_const_apply μ (fun p : α × α => p.1 * p.2) (by fun_prop) a
+
+omit [MeasurableMul₂ α] in
+/-- Right multiplication by an increment is the action of its image in the opposite magma. -/
+@[to_additive additiveWalk_eq_vaddKernel
+  /-- Right addition of an increment is the action of its image in the opposite magma. -/]
+theorem multiplicativeWalk_eq_smulKernel (μ : Measure α) :
+    multiplicativeWalk μ = (μ.map MulOpposite.op).smulKernel := by
+  by_cases hm : Measurable (fun p : α × α ↦ p.1 * p.2)
+  · have : MeasurableMul₂ α := ⟨hm⟩
+    ext1 a
+    by_cases hμ : SFinite μ
+    · rw [multiplicativeWalk_apply, smulKernel_apply, Measure.map_map
+        (measurable_smul_const a) measurable_mul_op]
+      simp only [Function.comp_def, op_smul_eq_mul]
+    · have : Nonempty α := ⟨a⟩
+      have hop : ¬ SFinite (μ.map MulOpposite.op) := by
+        intro h
+        apply hμ
+        simpa only [Measure.map_map measurable_mul_unop measurable_mul_op,
+          MulOpposite.unop_comp_op, Measure.map_id] using
+          (inferInstance : SFinite ((μ.map MulOpposite.op).map MulOpposite.unop))
+      rw [smulKernel_eq_zero_of_not_sfinite hop, multiplicativeWalk,
+        Kernel.prod_of_not_isSFiniteKernel_right _ (mt Kernel.isSFiniteKernel_const.mp hμ),
+        Kernel.map_zero]
+  · have hop : ¬ Measurable (fun p : α × αᵐᵒᵖ ↦ p.2 • p.1) :=
+      fun h ↦ hm (by
+        simpa only [Function.comp_def, op_smul_eq_mul] using
+          h.comp (measurable_fst.prodMk (measurable_mul_op.comp measurable_snd)))
+    rw [multiplicativeWalk, smulKernel_def, Kernel.map_of_not_measurable _ hm,
+      Kernel.map_of_not_measurable _ hop]
 
 @[to_additive isSFiniteKernel_additiveWalk]
 instance isSFiniteKernel_multiplicativeWalk (μ : Measure α) :
