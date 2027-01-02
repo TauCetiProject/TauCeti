@@ -464,24 +464,12 @@ affineness rather than a roundabout way of saying it. -/
 piecewise linear. -/
 theorem isPLOn_of_eqOn_Iic_of_eqOn_Ici {h : ℝ → ℝ} {A B : ℝ →ᴬ[ℝ] ℝ} (hA : EqOn h A (Iic 0))
     (hB : EqOn h B (Ici 0)) (s : Set ℝ) : IsPLOn h s := by
-  have hIic : IsConvexPolyhedron (Iic (0 : ℝ)) := by
-    have hset : Iic (0 : ℝ) = {x : ℝ | (ContinuousAffineMap.id ℝ ℝ) x ≤ 0} := by
-      ext x
-      simp
-    rw [hset]
-    exact isConvexPolyhedron_setOf_le (ContinuousAffineMap.id ℝ ℝ)
-  have hIci : IsConvexPolyhedron (Ici (0 : ℝ)) := by
-    have hset : Ici (0 : ℝ) = {x : ℝ | (-(ContinuousAffineMap.id ℝ ℝ)) x ≤ 0} := by
-      ext x
-      simp
-    rw [hset]
-    exact isConvexPolyhedron_setOf_le (-(ContinuousAffineMap.id ℝ ℝ))
   refine (isPiecewiseAffineOn_of_finite (ι := Bool) (f := h) (V := univ)
     (C := fun b => cond b (Iic (0 : ℝ)) (Ici (0 : ℝ))) (A := fun b => cond b A B)
     ?_ ?_ ?_).isPLOn.mono (subset_univ s)
   · rintro (_ | _)
-    · exact hIci
-    · exact hIic
+    · exact isConvexPolyhedron_Ici 0
+    · exact isConvexPolyhedron_Iic 0
   · intro x _
     rcases le_total x 0 with hx | hx
     · exact mem_iUnion.2 ⟨true, hx⟩

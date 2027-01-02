@@ -35,8 +35,6 @@ loop group.
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.baseChangeFirstOrderLoopCompletedEnvelopingRingAut`: the action of the
-  infinitesimal loops on `S ⊗[K] Û`.
 * `TauCeti.CurrentAlgebra.leftLinearRestrictScalarsOperFirstOrderLoop`: the equivariant structure on
   `F_ξ` for the infinitesimal loops.
 
@@ -105,7 +103,7 @@ local notation "ιS" => LinearMap.baseChange S (LinearMap.comp
     (envelopingι (twoCocycleOfBilinear K 𝔤 Φ hΦ hΦs) a))
 -- The infinitesimal loops `1 + f z`, and their action on `S ⊗[K] Û`.
 local notation "γ" => baseChangeFirstOrderLoopHom f hf hΦ
-local notation "ρ" => baseChangeLoopCompletedEnvelopingRingAut S hΦ hΦs a
+local notation "ργ" => baseChangeFirstOrderLoopCompletedEnvelopingRingAut S hΦ hΦs a hf
 
 /-- **The correction at an infinitesimal loop**: `b (1 + f z, ξ) = -f (S ⊗ D_ξ) (ι z)`. -/
 @[simp]
@@ -115,30 +113,6 @@ theorem baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom (ξ : Completed
       -(f • ((DS ξ : derivationLieAlgebra S (S ⊗[K] Û)) : Module.End S (S ⊗[K] Û))
         (ιS z.toAdd)) :=
   baseChangeLoopOperCorrection_of_logDeriv_eq_smul h ξ hf (by simp)
-
-variable (S hΦ hΦs a) in
-/-- The action of the infinitesimal loops `1 + f z` on `S ⊗[K] Û`: the restriction of the loop
-action `TauCeti.CurrentAlgebra.baseChangeLoopCompletedEnvelopingRingAut` along
-`TauCeti.CurrentAlgebra.baseChangeFirstOrderLoopHom`. -/
-def baseChangeFirstOrderLoopCompletedEnvelopingRingAut :
-    Multiplicative (S ⊗[K] currentAlgebra K 𝔤) →* RingAut (S ⊗[K] Û) :=
-  (ρ).comp γ
-
-local notation "ργ" => baseChangeFirstOrderLoopCompletedEnvelopingRingAut S hΦ hΦs a hf
-
-omit [LieAlgebra.IsKilling K (Module.Dual K (Bialgebra.CotangentSpace K H))] in
-@[simp]
-theorem baseChangeFirstOrderLoopCompletedEnvelopingRingAut_apply
-    (z : Multiplicative (S ⊗[K] currentAlgebra K 𝔤)) : ργ z = (ρ) (γ z) :=
-  (rfl)
-
-omit [LieAlgebra.IsKilling K (Module.Dual K (Bialgebra.CotangentSpace K H))] in
-/-- The infinitesimal loop `1 + f z` acts on `S ⊗[K] Û` by `1 + f • ad (ι z)`. -/
-theorem baseChangeFirstOrderLoopCompletedEnvelopingRingAut_eq_firstOrderAlgEquiv
-    (z : Multiplicative (S ⊗[K] currentAlgebra K 𝔤)) (x : S ⊗[K] Û) :
-    ργ z x = derivationLieAlgebra.firstOrderAlgEquiv f hf
-      (innerDerivation S (ιS z.toAdd)) x :=
-  baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom f hf hΦ hΦs a z x
 
 /-- **Infinitesimal loops correct `D_ξ` for every group.** Conjugating the extension of `D_ξ` to
 `S ⊗[K] Û` by the loop `1 + f z` adds the inner derivation of `b (1 + f z, ξ)`, and
@@ -151,7 +125,7 @@ theorem isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOpe
   simp only [baseChangeLoopOperCorrection_baseChangeFirstOrderLoopHom]
   exact derivationLieAlgebra.isInnerCorrection_neg_smul_apply hf
     (y := fun z : Multiplicative (S ⊗[K] currentAlgebra K 𝔤) ↦ ιS z.toAdd)
-    (baseChangeLoopCompletedEnvelopingRingAut_baseChangeFirstOrderLoopHom f hf hΦ hΦs a)
+    (baseChangeFirstOrderLoopCompletedEnvelopingRingAut_eq_firstOrderAlgEquiv hf)
     (fun z w ↦ by rw [toAdd_mul, map_add]) _
 
 /-- **Restriction of scalars along `1 + e (S ⊗ D_ξ)` is equivariant for infinitesimal loops.** At
@@ -164,7 +138,7 @@ def leftLinearRestrictScalarsOperFirstOrderLoop (ξ : CompletedDifferential Unit
       (DS ξ)).toRingHom).LeftLinear
         (Discrete (Multiplicative (S ⊗[K] currentAlgebra K 𝔤))) :=
   derivationLieAlgebra.leftLinearRestrictScalarsFirstOrder he (a := ργ)
-    (fun z ↦ baseChangeLoopCompletedEnvelopingRingAut_algebraMap (γ z))
+    (baseChangeFirstOrderLoopCompletedEnvelopingRingAut_algebraMap hf)
     (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_firstOrderLoop
       h hf ξ)
 

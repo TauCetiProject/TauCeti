@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 public import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
 public import TauCeti.RingTheory.Etale.Normal
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.IntegrallyClosed
 
 /-!
 # Normal local rings under étale morphisms
@@ -23,7 +24,8 @@ only at the distinguished point.
 
 The ascent uses the localizations of an étale map on affine sections, via
 `TauCeti.Algebra.Etale.isDomain_localization_atPrime_of_localization_under` and its
-integral-closedness counterpart. Descent uses faithful flatness of a flat local map.
+integral-closedness counterpart. Descent needs only flatness of `f`
+(`AlgebraicGeometry.Scheme.Hom.isDomain_and_isIntegrallyClosed_stalk_of_flat`).
 
 ## References
 
@@ -75,10 +77,6 @@ theorem isDomain_and_isIntegrallyClosed_stalk_iff_of_etale (f : X ⟶ Y) [Etale 
     exact (hV.isDomain_and_isIntegrallyClosed_stalk_iff ⟨x, hxV⟩).mpr
       ⟨inferInstance, inferInstance⟩
   · rintro ⟨_, _⟩
-    let := (f.stalkMap x).hom.toAlgebra
-    have : Module.FaithfullyFlat (Y.presheaf.stalk (f x)) (X.presheaf.stalk x) :=
-      f.faithfullyFlat_stalkMap x (Flat.stalkMap f x)
-    exact ⟨IsDomain.of_faithfulSMul _ (X.presheaf.stalk x),
-      TauCeti.IsIntegrallyClosed.of_faithfullyFlat _ (X.presheaf.stalk x)⟩
+    exact f.isDomain_and_isIntegrallyClosed_stalk_of_flat x
 
 end AlgebraicGeometry.Scheme.Hom

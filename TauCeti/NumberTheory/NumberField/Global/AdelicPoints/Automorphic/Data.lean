@@ -22,7 +22,8 @@ model and maximal compact subgroups at infinity.
 The height is evaluated on the adelic group after reassembling its coordinates; it is
 also a `TauCeti.GroupHeight` (`TauCeti.AdelicPoints.AutomorphicData.groupHeight`).
 Changing the embedding changes the height by at most a polynomial in either
-direction and hence gives the same moderate growth condition.
+direction and hence gives the same moderate growth condition. The height is also a
+`TauCeti.GroupHeight` (`TauCeti.AdelicPoints.AutomorphicData.groupHeight`).
 -/
 
 public section
@@ -137,11 +138,15 @@ theorem height_mul_le : d.height (g * h) ≤ d.height g * d.height h := by
   rw [height, map_mul]
   exact AdelicPoints.height_mul_le d.embedding.coord _ _
 
-/-- A right translate of the height has moderate growth in the height. -/
-theorem hasModerateGrowth_height_mul_right :
-    HasModerateGrowth d.height fun x ↦ d.height (x * h) :=
-  have h₀ x := zero_le_one.trans (d.one_le_height x)
-  (HasModerateGrowth.height h₀).comp_mul_right h₀ d.height_mul_le h
+/-- The height of the infinite component of a point is at most the height of the point. -/
+theorem height_mk_one_le (x : ∀ w, InfiniteLocalPoints K H w) (u : FiniteAdelicPoints (𝓞 K) K H) :
+    d.height (x, 1) ≤ d.height (x, u) := by
+  refine AdelicPoints.height_le_of_finiteProjection_eq_one _
+    (WithConv.ofConv_injective (AlgHom.ext fun a ↦ funext fun w ↦ ?_)) (by simp)
+  have h (u) : ((infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm (x, u) a).1 w = x w a := by
+    rw [← infinitePlaceProjection_apply_apply,
+      infinitePlaceProjection_infinitePlacesFiniteContinuousMulEquiv_symm]
+  rw [infiniteProjection_apply_apply, infiniteProjection_apply_apply, h, h]
 
 /-- The height of the data as a height on the topological group `∏_w G(K_w) × G(𝔸_{K,f})`. -/
 def groupHeight :

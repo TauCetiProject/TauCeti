@@ -15,6 +15,7 @@ import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.Data.List.Finite
+import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
 # Coefficients of finite products of power series
@@ -140,14 +141,11 @@ linear coefficients of the `f i`. -/
 theorem coeff_card_mul_prod_of_constantCoeff_eq_zero (s : Finset ι) {f : ι → R⟦X⟧}
     (hf : ∀ i ∈ s, constantCoeff (f i) = 0) (g : R⟦X⟧) :
     coeff s.card (g * ∏ i ∈ s, f i) = constantCoeff g * ∏ i ∈ s, coeff 1 (f i) := by
-  -- Each factor is `f i = X * q i`, so the product is `X ^ |s| * (g * ∏ q i)`.
-  choose! q hq using fun i hi ↦ X_dvd_iff.mpr (hf i hi)
-  rw [prod_congr rfl hq, prod_mul_distrib, prod_const, mul_left_comm, coeff_X_pow_mul']
-  simp only [le_rfl, ↓reduceIte, Nat.sub_self, coeff_zero_eq_constantCoeff_apply, map_mul,
-    map_prod]
-  -- The linear coefficient of `f i = X * q i` is the constant coefficient of `q i`.
-  exact congrArg _ <| prod_congr rfl fun i hi ↦ by
-    rw [hq i hi, coeff_succ_X_mul, coeff_zero_eq_constantCoeff_apply]
+  -- The factor `g` has order at least `0`, and each `f i` has order at least `1`.
+  have h := coeff_sum_prod_of_le_order (s := insertNone s) (f := fun o ↦ o.elim g f)
+    (n := fun o ↦ o.elim 0 fun _ ↦ 1) (forall_mem_insertNone.mpr
+      ⟨by simp, fun i hi ↦ by simpa [one_le_order_iff_constCoeff_eq_zero] using hf i hi⟩)
+  simpa [sum_insertNone, prod_insertNone] using h
 
 /-- **The linear coefficient of a finite product.** The coefficient of `X` in `∏_{i ∈ s} f i` is
 the sum over `i ∈ s` of the linear coefficient of `f i` times the constant coefficients of the

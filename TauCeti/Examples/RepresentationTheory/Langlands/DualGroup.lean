@@ -57,7 +57,7 @@ variable {k : Type v} [Field k] {G : FiniteTypeCommHopfAlgCat.{v, v} k}
 /-- The L-group of `G` is a topological group, for every continuous `f : W → Γ_k`. -/
 example {W : Type*} [Group W] [TopologicalSpace W] [IsTopologicalGroup W]
     {f : W →* Field.absoluteGaloisGroup k} (hf : Continuous f)
-    (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f)) (E : Type*)
+    (L : N.PinnedAction (D.base.dualGaloisAction (D.basedGaloisAction.comp f))) (E : Type*)
     [CommRing E] [TopologicalSpace E] [IsTopologicalSemiring E] :
     IsTopologicalGroup (LGroup L.coordinate E) :=
   LGroup.isTopologicalGroup (D.isOpen_ker_pinnedAction_coordinate L hf) E
@@ -81,7 +81,7 @@ example {k : Type} [Field k] {G : FiniteTypeCommHopfAlgCat.{0, 0} k} {ι X Y : T
     [Algebra.FiniteType ℤ H] [Algebra.Smooth ℤ H] {r : ℕ} {p : Pinning ℤ H r}
     {N : p.torus.RootModel p.borel D.base.flip} {W : Type*} [Group W] [TopologicalSpace W]
     {f : W →* Field.absoluteGaloisGroup k} (hf : DenseRange f)
-    (L : N.PinnedAction ((D.base.dualGaloisAction D.basedGaloisAction).comp f)) (E : Type)
+    (L : N.PinnedAction (D.base.dualGaloisAction (D.basedGaloisAction.comp f))) (E : Type)
     [CommRing E] :
     ∃ (ρ : Gal(D.splittingField/k) →* Aut H)
       (F : LGroup L.coordinate E →*
