@@ -12,6 +12,7 @@ public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Taylor.Basic
 
@@ -24,6 +25,9 @@ A linear `k`-step method `m` with coefficients `α` and `β` satisfies the *orde
 most `p` (`LinearMultistepMethod.orderConditions_iff_forall_natDegree_le`). The method is
 *consistent* (`LinearMultistepMethod.IsConsistent`) when `ρ(1) = 0` and `ρ'(1) = σ(1)`, which is
 the order conditions up to `1` (`LinearMultistepMethod.isConsistent_iff_orderConditions_one`).
+If two methods satisfy the order conditions up to `p`, then `(X - 1)^(p+1)` divides the difference
+of their `ρ` if and only if `(X - 1)^p` divides the difference of their `σ`
+(`LinearMultistepMethod.OrderConditions.X_sub_one_pow_dvd_rho_sub_rho_iff`).
 Prefixing a zero coefficient to `α` and to `β` (`LinearMultistepMethod.shift`) shifts the
 generated sequences by one index and does not change the order conditions.
 
@@ -137,6 +141,46 @@ theorem orderConditions_iff_forall_natDegree_le {p : ℕ} :
     simp only [eval_pow, eval_X, derivative_X_pow, eval_mul, eval_C] at hq'
     rw [hq', Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+variable {m} in
+/-- Let two methods, possibly with different numbers of steps, satisfy the order conditions
+up to `p`. Their first characteristic polynomials agree to order `p + 1` at `1`, that is
+`(X - 1) ^ (p + 1)` divides the difference, if and only if their second characteristic polynomials
+agree there to order `p`. -/
+theorem OrderConditions.X_sub_one_pow_dvd_rho_sub_rho_iff {k' : ℕ}
+    {m' : LinearMultistepMethod k'} {p : ℕ} (h : m.OrderConditions p) (h' : m'.OrderConditions p) :
+    (X - 1) ^ (p + 1) ∣ m.rho - m'.rho ↔ (X - 1) ^ p ∣ m.sigma - m'.sigma := by
+  -- the moments of the coefficients of `ρ` and `σ`, for a method with any number of steps
+  have hdeg {n : ℕ} {P : ℝ[X]} (hP : P.natDegree ≤ n) : P.degree < ((n + 1 : ℕ) : WithBot ℕ) :=
+    (degree_le_of_natDegree_le hP).trans_lt (by exact_mod_cast n.lt_succ_self)
+  have hρ {n : ℕ} (m : LinearMultistepMethod n) (q : ℕ) :
+      m.rho.sum (fun j a ↦ a * (j : ℝ) ^ q) = ∑ j, m.α j * ((j : ℕ) : ℝ) ^ q := by
+    rw [← sum_fin _ (by simp) (hdeg m.natDegree_rho_le)]
+    simp only [coeff_rho]
+  have hσ {n : ℕ} (m : LinearMultistepMethod n) (q : ℕ) :
+      m.sigma.sum (fun j a ↦ a * (j : ℝ) ^ q) = ∑ j, m.β j * ((j : ℕ) : ℝ) ^ q := by
+    rw [← sum_fin _ (by simp) (hdeg m.natDegree_sigma_le)]
+    simp only [coeff_sigma]
+  have hsub (P Q : ℝ[X]) (q : ℕ) : (P - Q).sum (fun j a ↦ a * (j : ℝ) ^ q) =
+      P.sum (fun j a ↦ a * (j : ℝ) ^ q) - Q.sum (fun j a ↦ a * (j : ℝ) ^ q) := by
+    simpa only [lsum_apply, LinearMap.mulRight_apply] using
+      map_sub (lsum fun j ↦ LinearMap.mulRight ℝ ((j : ℝ) ^ q)) P Q
+  -- divisibility by a power of `X - 1` means that moments of the coefficients vanish
+  have hdvd (P : ℝ[X]) (n : ℕ) :
+      (X - 1) ^ n ∣ P ↔ ∀ q < n, P.sum (fun j a ↦ a * (j : ℝ) ^ q) = 0 := by
+    simpa only [C_1, one_pow, mul_one] using
+      X_sub_C_pow_dvd_iff_forall_sum_mul_pow_mul_pow_eq_zero (p := P) (n := n)
+        (isRegular_one (R := ℝ)).left fun i _ ↦
+          (IsRegular.of_ne_zero (Nat.cast_ne_zero.2 i.factorial_ne_zero)).left
+  simp only [hdvd, hsub, hρ, hσ]
+  refine ⟨fun H q hq ↦ ?_, fun H q hq ↦ ?_⟩
+  · have := H (q + 1) (by lia)
+    rw [h (q + 1) hq, h' (q + 1) hq, ← mul_sub, Nat.add_sub_cancel] at this
+    exact (mul_eq_zero.1 this).resolve_left (by positivity)
+  · rw [h q (by lia), h' q (by lia), ← mul_sub]
+    rcases q with _ | q
+    · simp
+    · rw [Nat.add_sub_cancel, H q (by lia), mul_zero]
 
 /-- Consistency is the order conditions up to `1`. -/
 theorem isConsistent_iff_orderConditions_one : m.IsConsistent ↔ m.OrderConditions 1 := by

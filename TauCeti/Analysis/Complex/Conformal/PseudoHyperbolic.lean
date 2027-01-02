@@ -31,7 +31,9 @@ bijection onto `ℝ` — and that it is jointly continuous there
 The Poincaré defect identity `TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub` compares the
 numerator and the denominator, and yields
 `TauCeti.norm_sub_eq_of_pseudoHyperbolicExpr_eq`: between points of prescribed norms, the
-pseudo-hyperbolic expression determines the Euclidean distance. It also gives the
+pseudo-hyperbolic expression determines the Euclidean distance. For `|z| ≤ 1 ≤ |w|` it gives
+`|1 - conj z w| ≤ |w - z|`
+(`TauCeti.norm_one_sub_conj_mul_le_norm_sub_of_norm_le_one_of_one_le_norm`). It also gives the
 **pseudo-hyperbolic identity**
 `1 - p(z, w)² = (1 - |z|²)(1 - |w|²) / |1 - conj w z|²`
 (`TauCeti.one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero`), assuming only that the denominator is
@@ -307,6 +309,15 @@ lemma norm_sub_lt_norm_one_sub_conj_mul_of_norm_lt_one {z w : ℂ}
   have := norm_sq_one_sub_conj_mul_sub_norm_sq_sub z w
   have := mul_pos (one_sub_sq_norm_pos_of_norm_lt_one hz) (one_sub_sq_norm_pos_of_norm_lt_one hw)
   linarith
+
+/-- For `‖z‖ ≤ 1 ≤ ‖w‖` the Moebius denominator is at most the distance:
+`‖1 - conj z * w‖ ≤ ‖w - z‖`. -/
+lemma norm_one_sub_conj_mul_le_norm_sub_of_norm_le_one_of_one_le_norm {z w : ℂ}
+    (hz : ‖z‖ ≤ 1) (hw : 1 ≤ ‖w‖) : ‖1 - (starRingEnd ℂ) z * w‖ ≤ ‖w - z‖ := by
+  refine le_of_sq_le_sq (sub_nonpos.1 ?_) (norm_nonneg _)
+  rw [norm_sq_one_sub_conj_mul_sub_norm_sq_sub]
+  exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 (one_le_pow₀ hw))
+    (sub_nonneg.2 (pow_le_one₀ (norm_nonneg z) hz))
 
 /-- The pseudo-hyperbolic expression of two points of norm less than one is strictly less
 than one. -/
