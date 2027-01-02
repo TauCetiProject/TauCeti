@@ -59,10 +59,10 @@ isomorphism.
 * `Representation.isComplemented_invariants_of_projective`,
   `Representation.invariantsBaseChangeMap_bijective_of_projective`: the invariants of a projective
   representation are a direct summand and commute with every scalar extension.
-* `Representation.moduleProjective_invariants_of_projective`,
-  `Representation.moduleProjective_coinvariants_of_projective`: the invariants and the
-  coinvariants of a projective representation are projective `k`-modules, and
-  `Representation.moduleFinite_invariants_of_projective`: the invariants are finitely generated
+* `Representation.moduleProjective_invariants_of_projective`: the invariants of a projective
+  representation are projective over `k`. The corresponding result for coinvariants,
+  `Representation.moduleProjective_coinvariants_of_projective`, holds for any monoid.
+* `Representation.moduleFinite_invariants_of_projective`: the invariants are finitely generated
   when `V` is (the coinvariants, a quotient of `V`, always are).
 * `Representation.relNormInvariants_surjective_of_invariants_le_range_norm`,
   `Representation.relNormInvariants_surjective_of_projective`: the relative norm maps the
@@ -257,12 +257,6 @@ instance moduleProjective_invariants_of_projective : Module.Projective k ρ.inva
   have := ρ.moduleProjective_of_asModule
   obtain ⟨q, hq⟩ := isComplemented_invariants_of_projective ρ
   exact .of_isCompl hq
-
-/-- **The coinvariants of a projective representation are a projective `k`-module**, being
-isomorphic to the invariants through the norm. -/
-instance moduleProjective_coinvariants_of_projective : Module.Projective k ρ.Coinvariants :=
-  let _ := Fintype.ofFinite G
-  .of_equiv ρ.normCoinvariantsEquiv.symm
 
 /-- **The invariants of a finite projective representation are a finitely generated `k`-module**,
 being a direct summand of `V`. -/
