@@ -114,6 +114,8 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
 
 * `TauCeti.UngradedAInfinityBimoduleHom.relationLHS_zero_left`: the relations with no left input
   are the relations of the right-module components.
+* `TauCeti.UngradedAInfinityBimoduleHom.relationLHS_zero_right`: the relations with no right input
+  are the relations of a morphism of left modules for the components with no right input.
 * `TauCeti.UngradedAInfinityBimoduleHom.relationLHS_apply_of_semiconj`: naturality of the relations
   for linear maps commuting strictly with the operations.
 * `TauCeti.UngradedAInfinityBimoduleHom.comp_map_apply`: the components of a composite.
@@ -388,6 +390,24 @@ theorem relationLHS_zero_left
     ungradedStasheffDiff_apply (ungradedBimoduleLeftFamily F j a), Fin.sum_univ_zero,
     ungradedStasheffMul_zero_apply, add_zero, add_zero, Subsingleton.elim b Fin.elim0]
   simp only [UngradedAInfinityBimodule.toRightModule_act]
+
+variable (Mm Mm') in
+/-- With no right input, the relation of a family of bimodule components is the relation of a
+morphism of left modules for its components with no right input. -/
+theorem relationLHS_zero_right
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (i : ℕ) (b : Fin i → B) (a : Fin 0 → A) (m : M) :
+    relationLHS Mm Mm' F i 0 b a m =
+      ∑ p : Fin (i + 1), F p 0 (fun l => b ⟨l, by omega⟩) a
+          (Mm.act (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) +
+        ∑ p : Fin (i + 1), Mm'.act p 0 (fun l => b ⟨l, by omega⟩) a
+          (F (i - p) 0 (fun l => b ⟨p + l, by omega⟩) a m) +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily F 0 a) dB i b m +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily F 0 a) i b m := by
+  rw [relationLHS_def, ungradedBimoduleComp_zero_right, ungradedBimoduleComp_zero_right,
+    ungradedStasheffDiff_apply (fun n => F i n b), Fin.sum_univ_zero,
+    ungradedStasheffMul_zero_apply, add_zero, add_zero]
 
 /-- **Naturality of the bimodule relations.** Let `p` and `q` be linear maps which commute strictly
 with the operations of the sources and of the targets of two families `F` and `G`, with

@@ -191,6 +191,12 @@ theorem IsStrictlyUnital.map_eq_zero_of_right (hf : f.IsStrictlyUnital ιB ιA) 
     (b : Fin i → B) {a : Fin j → A} {l : Fin j} {t : T} (hl : a l = ιA t) : f.map i j b a = 0 :=
   hf i j b a (Or.inr ⟨l, t, hl⟩)
 
+/-- The morphism of right modules underlying a strictly unital morphism is strictly unital. -/
+theorem IsStrictlyUnital.toRightModuleHom (hf : f.IsStrictlyUnital ιB ιA) :
+    f.toRightModuleHom.IsStrictlyUnital ιA :=
+  UngradedAInfinityRightModuleHom.isStrictlyUnital_iff.mpr fun n a l t hl => by
+    rw [toRightModuleHom_map, hf.map_eq_zero_of_right Fin.elim0 hl]
+
 variable (Mm) in
 /-- The identity morphism is strictly unital: its components with an algebra input vanish. -/
 theorem isStrictlyUnital_id [CharP R 2] : (id Mm).IsStrictlyUnital ιB ιA := by

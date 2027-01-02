@@ -43,8 +43,8 @@ unit before its coefficient to a sum of such words, so it descends to the normal
 
 ## Main results
 
-* `TauCeti.UngradedBarCarrier.mapFamily_add` and `TauCeti.UngradedBarCarrier.mapFamily_smul`: the
-  induced map is linear in the family.
+* `TauCeti.UngradedBarCarrier.mapFamily_add`, `TauCeti.UngradedBarCarrier.mapFamily_sum` and
+  `TauCeti.UngradedBarCarrier.mapFamily_smul`: the induced map is linear in the family.
 * `TauCeti.UngradedBarCarrier.mapFamily_compMap`,
   `TauCeti.UngradedBarCarrier.mapFamily_barDifferential_add` and
   `TauCeti.UngradedBarCarrier.extend_compMap`: the maps induced by families are compatible with
@@ -151,6 +151,16 @@ theorem mapFamily_add
     mapFamily (fun n => φ n + ψ n) = mapFamily φ + mapFamily ψ :=
   LinearMap.restrictScalars_injective R
     (hom_ext fun n a m => by simp [compMap_apply, sum_add_distrib])
+
+/-- The map induced by a finite sum of families is the sum of the induced maps. -/
+@[simp]
+theorem mapFamily_sum {I : Type*} (t : Finset I)
+    (ψ : I → (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M')) :
+    mapFamily (fun n => ∑ i ∈ t, ψ i n) = ∑ i ∈ t, mapFamily (ψ i) :=
+  LinearMap.restrictScalars_injective R <| hom_ext fun n a m => by
+    simp only [LinearMap.coe_restrictScalars, LinearMap.sum_apply, mapFamily_gen, compMap_apply,
+      _root_.sum_apply, map_sum]
+    exact sum_comm
 
 /-- The map induced by a scalar multiple of a family is the scalar multiple of the induced map. -/
 @[simp]
