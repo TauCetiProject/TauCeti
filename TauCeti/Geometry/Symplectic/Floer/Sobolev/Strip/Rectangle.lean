@@ -142,8 +142,7 @@ private theorem strip_subset {ε ε' : ℝ} (h : ε' ≤ ε) : 𝕊 ε' ⊆ 𝕊
 /-- Let `m > 0`, and let `f` be continuous on a preconnected set `H`, with
 `‖f z ^ 2 - m ^ 2‖ ≤ K exp (-π |Re z|)` on `H`, where this bound is at most `m ^ 2 / 2` everywhere
 on `H`. Then there is a real constant `κ` with `‖f z - κ‖ ≤ K / m * exp (-π |Re z|)` and
-`m / 2 ≤ ‖f z‖` on `H`. In the proof the constant is one of `±m`, which the statement does not
-record. -/
+`m / 2 ≤ ‖f z‖` on `H`. -/
 private theorem exists_forall_norm_sub_le_of_sq {f : ℂ → ℂ} {H : Set ℂ} {m K : ℝ} (hm : 0 < m)
     (hH : IsPreconnected H) (hf : ContinuousOn f H)
     (h : ∀ z ∈ H, ‖f z ^ 2 - (m : ℂ) ^ 2‖ ≤ K * rexp (-(π * |z.re|)))
@@ -643,8 +642,7 @@ end IsHolomorphicRectangle
 /-- **The frame near `-∞`.** Let `θ 0 ≤ θ 1`, and let `g` be continuous on the strip with
 `(g (x - y))²` equal to the model function, where `x` and `y` are the points of the pair. Then there
 are `R'` and a real number `κ` such that, for every real constant `κ'` in `k = κ + κ' exp (π z)`,
-the frame has the expected size on the part of the strip with `Re z < -R'`. In the proof `κ` is the
-limit of `g (p 0 - p 1)`; the statement only gives the bounds. -/
+the frame has the expected size on the part of the strip with `Re z < -R'`. -/
 private theorem IsCornerEnd.exists_frame_bounds_atBot {v : ℂ → Sym ℂ 2} {ε R : ℝ}
     {p : Fin 2 → ℂ → ℂ} {θ : Fin 2 → ℝ} (h : IsCornerEnd v {z ∈ 𝕊 ε | z.re < -R} p θ)
     (hθ : θ 0 ≤ θ 1) {g : ℂ → ℂ} {ζ : ℂ} (hg : ContinuousOn g (𝕊 ε))
@@ -743,9 +741,7 @@ private theorem IsCornerEnd.exists_limit_atTop {v : ℂ → Sym ℂ 2} {ε R : �
 /-- **The frame near `∞`.** Let `θ 0 ≤ θ 1`, and let `g` be continuous on the strip with
 `(g (x - y))²` equal to the model function, where `x` and `y` are the points of the pair. Then there
 are `R'` and a real number `κ'` such that, for every real constant `κ` in `k = κ + κ' exp (π z)`,
-the frame has the expected size on the part of the strip with `R' < Re z`. In the proof `κ'` is the
-limit of `g (p 0 - p 1) exp (-π z)` from `TauCeti.StripSobolev.IsCornerEnd.exists_limit_atTop`; the
-statement only gives the bounds. -/
+the frame has the expected size on the part of the strip with `R' < Re z`. -/
 private theorem IsCornerEnd.exists_frame_bounds_atTop {v : ℂ → Sym ℂ 2} {ε R : ℝ}
     {p : Fin 2 → ℂ → ℂ} {θ : Fin 2 → ℝ} (h : IsCornerEnd v {z ∈ 𝕊 ε | R < z.re} p θ)
     (hθ : θ 0 ≤ θ 1) {g : ℂ → ℂ} {ζ : ℂ} (hg : ContinuousOn g (𝕊 ε))
