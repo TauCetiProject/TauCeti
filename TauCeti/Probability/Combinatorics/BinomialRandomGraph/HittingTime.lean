@@ -25,9 +25,10 @@ There are two steps.
 
 * From time `s` on, the graph keeps at most one component containing edges, at all later times at
   once, as soon as `a log n ≤ n s` for some fixed `a > 1 / 2`. At time `s` itself this fails with
-  probability at most the cut sum `TauCeti.RandomGraph.cutSum n s`, and it can fail later only if
-  some pair of isolated vertices is joined by an edge before either of them receives another one,
-  which has probability at most `C(n, 2) (1 - s) ^ (2 n - 3) / (2 n - 3)`
+  probability at most the cut sum `TauCeti.RandomGraph.cutSum n s`. If it holds at time `s`, then
+  almost surely it can fail later only if some pair of vertices isolated at time `s` is joined by
+  an edge before either of them receives another one, which has probability at most
+  `C(n, 2) (1 - s) ^ (2 n - 3) / (2 n - 3)`
   (`TauCeti.RandomGraph.clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le`). Both bounds
   tend to `0`
   (`TauCeti.RandomGraph.tendsto_clocks_real_setOf_exists_not_atMostOneNontrivialComponent_nhds_zero`).

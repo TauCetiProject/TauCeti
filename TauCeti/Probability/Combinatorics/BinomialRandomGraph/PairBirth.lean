@@ -257,7 +257,7 @@ private theorem tendsto_choose_two_mul_one_sub_pow_div_nhds_zero {n : ι → ℕ
 
 variable {V : ι → Type*} [∀ i, Fintype (V i)] {p : ι → I}
 
-/-- **Failure of a single nontrivial component at some late time.** If `n → ∞` and eventually
+/-- **Failure of the at-most-one condition at some late time.** If `n → ∞` and eventually
 `a log n ≤ n p` for some fixed `a > 1 / 2`, then the probability that the edge-clock graph on `n`
 vertices has two components containing edges at some time `t ≥ p` tends to `0`. -/
 theorem tendsto_clocks_real_setOf_exists_not_atMostOneNontrivialComponent_nhds_zero {a : ℝ}
@@ -272,9 +272,10 @@ theorem tendsto_clocks_real_setOf_exists_not_atMostOneNontrivialComponent_nhds_z
   simpa only [Nat.card_eq_fintype_card] using
     clocks_real_setOf_exists_not_atMostOneNontrivialComponent_le (V := V i) (p i)
 
-/-- **A single nontrivial component at all late times.** If `n → ∞` and eventually `a log n ≤ n p`
-for some fixed `a > 1 / 2`, then with probability tending to `1` the edge-clock graph on `n`
-vertices has at most one component containing edges at every time `t ≥ p` simultaneously. -/
+/-- **At most one nontrivial component at all late times.** If `n → ∞` and eventually
+`a log n ≤ n p` for some fixed `a > 1 / 2`, then with probability tending to `1` the edge-clock
+graph on `n` vertices has at most one component containing edges at every time `t ≥ p`
+simultaneously. -/
 theorem tendsto_clocks_real_setOf_forall_atMostOneNontrivialComponent_nhds_one {a : ℝ}
     (ha : 1 / 2 < a) (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
     (h : ∀ᶠ i in l, a * log (Fintype.card (V i)) ≤ Fintype.card (V i) * p i) :
