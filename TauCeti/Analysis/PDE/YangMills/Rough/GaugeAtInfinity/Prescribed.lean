@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Connection.TopologicalClass
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.BallExtension
 import TauCeti.Analysis.Sobolev.VectorD1p.Hardy
 import TauCeti.Data.ENNReal.Holder
@@ -85,10 +85,13 @@ private theorem exists_norm_mul_norm_fderiv_AdMatrixCLM_le [NormedSpace ℝ E]
     (hG : ∀ x, P x ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group)
     (hV : S.group.IsSmoothHomogeneous V) {a : ℝ} (hPV : ∀ x, a < ‖x‖ → P x = V x) :
     ∃ C, ∀ x, ‖x‖ * ‖fderiv ℝ (fun y ↦ S.AdMatrixCLM (P y)) x‖ ≤ C :=
-  exists_norm_mul_norm_fderiv_le_of_eq_of_smul_eq ((contDiff_AdMatrixCLM hP hG).of_le (by simp))
+  ((isSymbolAtInfinity_of_homogeneous (k := 1) (ℓ := 0)
     ((S.contDiffOn_AdMatrixCLM hV.contDiffOn fun x hx ↦
       ClosedSubgroup.isUnit_of_mem_image_coe_matrix (hV.mem x hx)).of_le (by simp))
-    (fun t ht x hx ↦ congrArg _ (hV.smul_eq t ht x hx)) fun x hx ↦ congrArg _ (hPV x hx)
+    fun t ht x hx ↦ by rw [hV.smul_eq t ht x hx, Real.rpow_zero, one_smul]).congr <|
+      (tendsto_norm_cobounded_atTop.eventually_gt_atTop a).mono fun x hx ↦
+        congrArg _ (hPV x hx).symm).exists_norm_mul_norm_fderiv_le
+    ((contDiff_AdMatrixCLM hP hG).of_le (by simp))
 
 /-- If `P O = O'` near `x`, then `P;x = O';x - Ad(P) (O;x)`. -/
 private theorem rightLieMaurerCartan_eq_sub [NormedSpace ℝ E] {x : E}

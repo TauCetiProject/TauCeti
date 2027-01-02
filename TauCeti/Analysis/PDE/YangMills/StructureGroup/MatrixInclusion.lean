@@ -16,7 +16,8 @@ Let `S` be a compact matrix structure group with Lie algebra `𝔤` (`S.NormedLi
 gives the inclusion of `𝔤` in the matrices as a continuous linear map, and a continuous linear
 projection of the matrices onto `𝔤`. They carry `𝔤`-valued forms to matrix-valued ones and back:
 the matrix-valued one-form underlying `A : E → E →L[ℝ] S.NormedLieAlgebra` is
-`fun x => S.toMatrixCLM ∘L A x`.
+`fun x => S.toMatrixCLM ∘L A x`. Through these two maps the adjoint action of `G` on `𝔤` extends to
+an operator `Ad(Y)` for every matrix `Y`.
 
 The matrices carry the topology of the Frobenius norm.
 
@@ -26,6 +27,9 @@ The matrices carry the topology of the Frobenius norm.
 * `TauCeti.CompactMatrixStructureGroup.ofMatrixCLM`: a projection onto the Lie algebra, with
   `TauCeti.CompactMatrixStructureGroup.ofMatrixCLM_coe` and
   `TauCeti.CompactMatrixStructureGroup.coe_ofMatrixCLM`.
+* `TauCeti.CompactMatrixStructureGroup.AdMatrixCLM`: the operator `Ad(Y)` on `𝔤` for a matrix `Y`,
+  equal to `S.Ad` on `G` (`TauCeti.CompactMatrixStructureGroup.AdMatrixCLM_coe`), with its norm
+  bound `TauCeti.CompactMatrixStructureGroup.norm_AdMatrixCLM_le`.
 -/
 
 public section
@@ -34,7 +38,7 @@ noncomputable section
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-open scoped Matrix.Norms.Frobenius
+open scoped Matrix.Norms.Frobenius Ring
 
 namespace TauCeti.CompactMatrixStructureGroup
 
@@ -77,5 +81,49 @@ theorem ofMatrixCLM_coe (X : S.NormedLieAlgebra) : S.ofMatrixCLM (X : Matrix n n
 theorem coe_ofMatrixCLM {M : Matrix n n ℂ} (hM : M ∈ S.group.matrixLieAlgebra) :
     (S.ofMatrixCLM M : Matrix n n ℂ) = M :=
   congrArg (fun X : S.NormedLieAlgebra => (X : Matrix n n ℂ)) (S.ofMatrixCLM_coe ⟨⟨M, hM⟩⟩)
+
+/-! ### The adjoint action of a matrix -/
+
+/-- **The adjoint action in terms of matrices.** The map `X ↦ Y X Y⁻¹` followed by the projection
+`S.ofMatrixCLM` of the matrices onto `𝔤`. For `Y ∈ G` it is `Ad(Y)`
+(`TauCeti.CompactMatrixStructureGroup.AdMatrixCLM_coe`). It is defined for all matrices `Y`, so that
+`Ad(P)` can be differentiated for a matrix-valued map `P`. -/
+def AdMatrixCLM (Y : Matrix n n ℂ) : S.NormedLieAlgebra →L[ℝ] S.NormedLieAlgebra :=
+  S.ofMatrixCLM ∘L ContinuousLinearMap.mulLeftRight ℝ (Matrix n n ℂ) Y Y⁻¹ʳ ∘L S.toMatrixCLM
+
+/-- `S.AdMatrixCLM Y X` is the projection of the matrix `Y X Y⁻¹` onto `𝔤`. -/
+theorem AdMatrixCLM_apply (Y : Matrix n n ℂ) (X : S.NormedLieAlgebra) :
+    S.AdMatrixCLM Y X = S.ofMatrixCLM (Y * (X : Matrix n n ℂ) * Y⁻¹) := by
+  rw [Matrix.nonsing_inv_eq_ringInverse]
+  simp [AdMatrixCLM]
+
+/-- On the structure group, `S.AdMatrixCLM` is the adjoint action `S.Ad`. -/
+@[simp]
+theorem AdMatrixCLM_coe (g : S.group) :
+    S.AdMatrixCLM ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) =
+      (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap := by
+  have hAd (X : S.NormedLieAlgebra) : (S.Ad g X : Matrix n n ℂ) =
+      ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * (X : Matrix n n ℂ) *
+        ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)⁻¹ := by
+    simp [Matrix.UnitaryGroup.coe_nonsing_inv]
+  ext1 X
+  rw [AdMatrixCLM_apply, ← hAd]
+  exact S.ofMatrixCLM_coe (S.Ad g X)
+
+/-- For `Y ∈ G`, the matrix underlying `S.AdMatrixCLM Y X` is `Y X Y⁻¹`. -/
+theorem coe_AdMatrixCLM_apply {Y : Matrix n n ℂ}
+    (hY : Y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) (X : S.NormedLieAlgebra) :
+    (S.AdMatrixCLM Y X : Matrix n n ℂ) = Y * (X : Matrix n n ℂ) * Y⁻¹ := by
+  obtain ⟨g, hg, rfl⟩ := hY
+  rw [S.AdMatrixCLM_coe ⟨g, hg⟩]
+  simp [Matrix.UnitaryGroup.coe_nonsing_inv]
+
+/-- For `Y ∈ G`, the operator `S.AdMatrixCLM Y` has norm at most one. -/
+theorem norm_AdMatrixCLM_le {Y : Matrix n n ℂ}
+    (hY : Y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
+    ‖S.AdMatrixCLM Y‖ ≤ 1 := by
+  obtain ⟨g, hg, rfl⟩ := hY
+  rw [S.AdMatrixCLM_coe ⟨g, hg⟩]
+  exact (S.Ad ⟨g, hg⟩).toLinearIsometry.norm_toContinuousLinearMap_le
 
 end TauCeti.CompactMatrixStructureGroup

@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Measure.Restrict
 # Hardy's inequality and multipliers on `\dot W^{1,p}(E; V)`
 
 Let `n` be the dimension of `E`, let `1/p⋆ + 1/n = 1/p` with `p⋆ ≠ ∞`, so that `1 ≤ p < n`, and let
-`V` be a real Banach space, of finite dimension where stated. Hardy's inequality
+`V` be a finite-dimensional real normed space. Hardy's inequality
 
 `‖ |x|⁻¹ u ‖_p ≤ p / (n - p) ‖∇u‖_p`
 
@@ -26,7 +26,7 @@ all `u` in `\dot W^{1,p}(E; V) = {u ∈ L^{p⋆} : ∇u ∈ Lᵖ}` by density an
 It follows that multiplication by a bounded `C¹` function `T` with `|x| |∇T(x)| ≤ C` preserves
 these spaces: in `∇(T u) = (∇T) u + T ∇u` the first term is at most `C |x|⁻¹ |u|`. Smooth functions
 that are homogeneous of degree zero outside a ball have this property
-(`TauCeti.exists_norm_mul_norm_fderiv_le_of_eq_of_smul_eq`). Their gradient is in general not in
+(`TauCeti.IsSymbolAtInfinity.exists_norm_mul_norm_fderiv_le`). Their gradient is in general not in
 `Lⁿ`, so Hölder's inequality does not suffice for the first term.
 
 ## Main results

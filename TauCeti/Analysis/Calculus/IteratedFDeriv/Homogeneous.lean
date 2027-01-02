@@ -63,9 +63,6 @@ agrees with such a homogeneous map outside a ball has bounded derivatives of eve
   homogeneous of degree `0`.
 * `TauCeti.exists_norm_iteratedFDeriv_le_of_eq_of_smul_eq`: bounded derivatives for maps that are
   homogeneous of degree `d ≤ 0` outside a ball.
-* `TauCeti.exists_norm_pow_mul_norm_iteratedFDeriv_le_of_eq_of_smul_eq`: the bound
-  `‖ξ‖ ^ k ‖D^k f ξ‖ ≤ C` for maps that are homogeneous of degree `0` outside a ball, and
-  `TauCeti.exists_norm_mul_norm_fderiv_le_of_eq_of_smul_eq` its first-order case.
 
 ## References
 
@@ -384,48 +381,5 @@ theorem exists_norm_iteratedFDeriv_le_of_eq_of_smul_eq {W G : Type*} [NormedAddC
   have hξ0 : ξ ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans ((le_max_right R 1).trans_lt hξ))
   refine (hA k hk ξ hξ0).trans (mul_le_of_le_one_right A.val_nonneg ?_)
   exact zpow_le_one_of_nonpos₀ ((le_max_right R 1).trans hξ.le) (by omega)
-
-/-- **Mihlin's condition from homogeneity at infinity.** A `C^N` map `f` on a proper real normed
-space that agrees outside a ball with a map `m` which is `C^N` away from the origin and homogeneous
-of degree `0` there satisfies `‖ξ‖ ^ k * ‖D^k f ξ‖ ≤ C` for every order `k ≤ N`. -/
-theorem exists_norm_pow_mul_norm_iteratedFDeriv_le_of_eq_of_smul_eq {W G : Type*}
-    [NormedAddCommGroup W] [NormedSpace ℝ W] [ProperSpace W] [NormedAddCommGroup G]
-    [NormedSpace ℝ G] {f m : W → G} {N : ℕ} (hf : ContDiff ℝ N f) (hm : ContDiffOn ℝ N m {0}ᶜ)
-    (hhom : ∀ t : ℝ, 0 < t → ∀ ξ ≠ 0, m (t • ξ) = m ξ) {R : ℝ}
-    (hfm : ∀ ξ, R < ‖ξ‖ → f ξ = m ξ) :
-    ∀ k ≤ N, ∃ C, ∀ ξ, ‖ξ‖ ^ k * ‖iteratedFDeriv ℝ k f ξ‖ ≤ C := by
-  obtain ⟨A, hA⟩ := exists_norm_iteratedFDeriv_le_mul_zpow_of_smul_eq (d := 0) hm
-    fun t ht ξ hξ ↦ by rw [hhom t ht ξ hξ, zpow_zero, one_smul]
-  intro k hk
-  obtain ⟨C, hC⟩ := (isCompact_closedBall (0 : W) (max R 0)).exists_bound_of_continuousOn
-    ((continuous_norm.pow k).mul
-      (hf.continuous_iteratedFDeriv (m := k) (mod_cast hk)).norm).continuousOn
-  refine ⟨max A C, fun ξ ↦ ?_⟩
-  rcases le_or_gt ‖ξ‖ (max R 0) with hξ | hξ
-  · exact (Real.le_norm_self _).trans
-      ((hC ξ (mem_closedBall_zero_iff.2 hξ)).trans (le_max_right _ _))
-  have hξ0 : 0 < ‖ξ‖ := (le_max_right _ _).trans_lt hξ
-  have hnear : f =ᶠ[𝓝 ξ] m :=
-    ((isOpen_lt continuous_const continuous_norm).eventually_mem
-      ((le_max_left _ _).trans_lt hξ)).mono hfm
-  have h := hA k hk ξ (norm_pos_iff.1 hξ0)
-  rw [zero_sub, zpow_neg, zpow_natCast] at h
-  rw [(hnear.iteratedFDeriv ℝ k).eq_of_nhds]
-  calc _ ≤ ‖ξ‖ ^ k * (A * (‖ξ‖ ^ k)⁻¹) := by gcongr
-    _ = A := by field_simp
-    _ ≤ _ := le_max_left _ _
-
-/-- A `C¹` map `f` on a proper real normed space that agrees outside a ball with a map which is `C¹`
-away from the origin and homogeneous of degree `0` there satisfies `‖ξ‖ * ‖Df ξ‖ ≤ C`. This is the
-case `k = 1` of `TauCeti.exists_norm_pow_mul_norm_iteratedFDeriv_le_of_eq_of_smul_eq`. -/
-theorem exists_norm_mul_norm_fderiv_le_of_eq_of_smul_eq {W G : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] [ProperSpace W] [NormedAddCommGroup G] [NormedSpace ℝ G] {f m : W → G}
-    (hf : ContDiff ℝ 1 f) (hm : ContDiffOn ℝ 1 m {0}ᶜ)
-    (hhom : ∀ t : ℝ, 0 < t → ∀ ξ ≠ 0, m (t • ξ) = m ξ) {R : ℝ}
-    (hfm : ∀ ξ, R < ‖ξ‖ → f ξ = m ξ) :
-    ∃ C, ∀ ξ, ‖ξ‖ * ‖fderiv ℝ f ξ‖ ≤ C := by
-  simpa only [pow_one, norm_iteratedFDeriv_one] using
-    exists_norm_pow_mul_norm_iteratedFDeriv_le_of_eq_of_smul_eq (N := 1) (mod_cast hf)
-      (mod_cast hm) hhom hfm 1 le_rfl
 
 end TauCeti

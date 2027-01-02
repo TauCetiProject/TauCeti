@@ -22,8 +22,8 @@ the form `O;x = (∂O) O⁻¹` takes values in `𝔤`. This file gives `O;x` as 
 homogeneous of degree zero, its size at infinity is computed in
 `TauCeti.Analysis.PDE.YangMills.SobolevGauge.Homogeneous`.
 
-The form of a product is `(PO);x = P;x + Ad(P)(O;x)`. To state this for maps `P` with values in the
-matrices, the file also defines `Ad(Y)` for every matrix `Y`.
+The form of a product is `(PO);x = P;x + Ad(P)(O;x)`, where `Ad(P)` is
+`TauCeti.CompactMatrixStructureGroup.AdMatrixCLM` applied to the values of `P`.
 
 ## Main declarations
 
@@ -35,10 +35,7 @@ matrices, the file also defines `Ad(Y)` for every matrix `Y`.
   invertible constant matrix `c`.
 * `TauCeti.CompactMatrixStructureGroup.rightLieMaurerCartan_mul`: the product rule.
 * `TauCeti.CompactMatrixStructureGroup.contDiffOn_rightLieMaurerCartan`: the regularity of `O;x`.
-* `TauCeti.CompactMatrixStructureGroup.AdMatrixCLM`: the operator `Ad(Y)` on `𝔤` for a matrix `Y`,
-  equal to `S.Ad` on `G` (`TauCeti.CompactMatrixStructureGroup.AdMatrixCLM_coe`), with its norm
-  bound `TauCeti.CompactMatrixStructureGroup.norm_AdMatrixCLM_le` and its regularity
-  `TauCeti.CompactMatrixStructureGroup.contDiffOn_AdMatrixCLM`.
+* `TauCeti.CompactMatrixStructureGroup.contDiffOn_AdMatrixCLM`: the regularity of `Ad(P)`.
 
 ## References
 
@@ -60,49 +57,7 @@ namespace TauCeti.CompactMatrixStructureGroup
 variable {n E : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
   [NormedAddCommGroup E] [NormedSpace ℝ E] {O : E → Matrix n n ℂ} {x : E}
 
-/-! ### The adjoint action of a matrix -/
-
-/-- **The adjoint action in terms of matrices.** The map `X ↦ Y X Y⁻¹` followed by the projection
-`S.ofMatrixCLM` of the matrices onto `𝔤`. For `Y ∈ G` it is `Ad(Y)`
-(`TauCeti.CompactMatrixStructureGroup.AdMatrixCLM_coe`). It is defined for all matrices `Y`, so that
-`Ad(P)` can be differentiated for a matrix-valued map `P`. -/
-def AdMatrixCLM (Y : Matrix n n ℂ) : S.NormedLieAlgebra →L[ℝ] S.NormedLieAlgebra :=
-  S.ofMatrixCLM ∘L ContinuousLinearMap.mulLeftRight ℝ (Matrix n n ℂ) Y Y⁻¹ʳ ∘L S.toMatrixCLM
-
-/-- `S.AdMatrixCLM Y X` is the projection of the matrix `Y X Y⁻¹` onto `𝔤`. -/
-theorem AdMatrixCLM_apply (Y : Matrix n n ℂ) (X : S.NormedLieAlgebra) :
-    S.AdMatrixCLM Y X = S.ofMatrixCLM (Y * (X : Matrix n n ℂ) * Y⁻¹) := by
-  rw [Matrix.nonsing_inv_eq_ringInverse]
-  simp [AdMatrixCLM]
-
-/-- On the structure group, `S.AdMatrixCLM` is the adjoint action `S.Ad`. -/
-@[simp]
-theorem AdMatrixCLM_coe (g : S.group) :
-    S.AdMatrixCLM ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) =
-      (S.Ad g).toContinuousLinearEquiv.toContinuousLinearMap := by
-  have hAd (X : S.NormedLieAlgebra) : (S.Ad g X : Matrix n n ℂ) =
-      ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ) * (X : Matrix n n ℂ) *
-        ((g : Matrix.unitaryGroup n ℂ) : Matrix n n ℂ)⁻¹ := by
-    simp [Matrix.UnitaryGroup.coe_nonsing_inv]
-  ext1 X
-  rw [AdMatrixCLM_apply, ← hAd]
-  exact S.ofMatrixCLM_coe (S.Ad g X)
-
-/-- For `Y ∈ G`, the matrix underlying `S.AdMatrixCLM Y X` is `Y X Y⁻¹`. -/
-theorem coe_AdMatrixCLM_apply {Y : Matrix n n ℂ}
-    (hY : Y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) (X : S.NormedLieAlgebra) :
-    (S.AdMatrixCLM Y X : Matrix n n ℂ) = Y * (X : Matrix n n ℂ) * Y⁻¹ := by
-  obtain ⟨g, hg, rfl⟩ := hY
-  rw [S.AdMatrixCLM_coe ⟨g, hg⟩]
-  simp [Matrix.UnitaryGroup.coe_nonsing_inv]
-
-/-- For `Y ∈ G`, the operator `S.AdMatrixCLM Y` has norm at most one. -/
-theorem norm_AdMatrixCLM_le {Y : Matrix n n ℂ}
-    (hY : Y ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' S.group) :
-    ‖S.AdMatrixCLM Y‖ ≤ 1 := by
-  obtain ⟨g, hg, rfl⟩ := hY
-  rw [S.AdMatrixCLM_coe ⟨g, hg⟩]
-  exact (S.Ad ⟨g, hg⟩).toLinearIsometry.norm_toContinuousLinearMap_le
+/-! ### Regularity of the adjoint action -/
 
 /-- If `P` is `C^m` with invertible values on a set, then so is `x ↦ S.AdMatrixCLM (P x)`. -/
 theorem contDiffOn_AdMatrixCLM {m : ℕ∞ω} {P : E → Matrix n n ℂ} {s : Set E}
