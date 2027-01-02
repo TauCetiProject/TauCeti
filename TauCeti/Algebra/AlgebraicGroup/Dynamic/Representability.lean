@@ -480,6 +480,10 @@ open TauCeti TauCeti.Cocharacter
 
 variable {R : Type*} {H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 
+/-- The affine group representing the dynamic parabolic of a cocharacter. -/
+noncomputable abbrev parabolicGroup (l : H →ₐc[R] LaurentPolynomial R) :=
+  CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal l)
+
 /-- A cocharacter factors through its dynamic parabolic, so it kills every function vanishing
 there. -/
 theorem parabolicDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPolynomial R) :
