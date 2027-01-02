@@ -18,7 +18,9 @@ orthonormal family sum to at most the real part of its trace, provided the real 
 quadratic form is nonnegative. Symmetry is not required. The real part of the quadratic form
 is bounded by the real part of the trace times the squared vector norm. For a positive
 endomorphism, which also satisfies symmetry, the operator norm is at most the real part of the
-trace, that is, the sum of the diagonal entries in an orthonormal basis.
+trace, that is, the sum of the diagonal entries in an orthonormal basis. For positive `A`, an
+upper bound `re ⟪v, B v⟫ ≤ c ‖v‖²` gives `re tr (A ∘ B) ≤ c re tr A`
+(`LinearMap.IsPositive.re_trace_comp_le_mul_re_trace`).
 
 Nonnegativity of the real part of the trace also holds without finite dimension, since the
 algebraic trace is totalized as zero there.
@@ -109,6 +111,28 @@ theorem IsPositive.norm_toContinuousLinearMap_le_re_trace [FiniteDimensional �
   simp only [LinearMap.coe_toContinuousLinearMap']
   rw [inner_re_symm (A x) x, abs_of_nonneg (hA.re_inner_nonneg_right x)]
   simpa only [hx, one_pow, mul_one] using hquad
+
+/-- **A positive weight preserves an upper bound on a quadratic form under the trace.** If `A` is
+positive and `re ⟪v, B v⟫ ≤ c ‖v‖²` for every `v`, then `re tr (A ∘ B) ≤ c re tr A`. Neither
+symmetry of `B` nor a lower bound on it is required. Both traces vanish outside finite
+dimension. -/
+theorem IsPositive.re_trace_comp_le_mul_re_trace {A B : E →ₗ[𝕜] E}
+    (hA : A.IsPositive) {c : ℝ} (hB : ∀ v, RCLike.re ⟪v, B v⟫_𝕜 ≤ c * ‖v‖ ^ 2) :
+    RCLike.re ((A ∘ₗ B).trace 𝕜 E) ≤ c * RCLike.re (A.trace 𝕜 E) := by
+  classical
+  by_cases hfinite : FiniteDimensional 𝕜 E
+  swap
+  · simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hfinite]
+  have : FiniteDimensional 𝕜 E := hfinite
+  set b := hA.isSymmetric.eigenvectorBasis rfl
+  rw [hA.isSymmetric.re_trace_eq_sum_eigenvalues rfl, trace_eq_sum_inner _ b, map_sum,
+    Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  have hBi := hB (b i)
+  rw [b.norm_eq_one, one_pow, mul_one] at hBi
+  rw [comp_apply, ← hA.isSymmetric, hA.isSymmetric.apply_eigenvectorBasis, inner_smul_left,
+    RCLike.conj_ofReal, RCLike.re_ofReal_mul, mul_comm c]
+  exact mul_le_mul_of_nonneg_left hBi (hA.nonneg_eigenvalues rfl i)
 
 end LinearMap
 

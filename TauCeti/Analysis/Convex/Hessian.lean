@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Calculus.Gradient
 public import TauCeti.Analysis.Calculus.Morse.Linearization
 public import TauCeti.Analysis.Convex.Differentiability
 public import TauCeti.Analysis.Convex.Strong
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
+import TauCeti.Analysis.InnerProductSpace.Positive.Trace
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 
@@ -48,6 +52,8 @@ the positivity criterion and `ConvexOn.isPositive_of_hasFDerivAt_gradient` are c
   `m` on a convex set is `m`-strongly convex there;
 * `Convex.convexOn_of_hasFDerivAt_gradient` — a function with positive Hessian on a convex set is
   convex there.
+* `ConvexOn.trace_fderiv_gradient_comp_le` — in finite dimension, `tr (D²F(x) ∘ A) ≤ c ΔF(x)`
+  for convex `F` whenever `⟪v, A v⟫ ≤ c ‖v‖²` for every `v`.
 
 ## References
 
@@ -169,5 +175,25 @@ theorem _root_.Convex.convexOn_of_hasFDerivAt_gradient {s : Set E} (hs : Convex 
     ConvexOn ℝ s F :=
   strongConvexOn_zero.1 <| hs.strongConvexOn_of_hasFDerivAt_gradient hF hH fun x hx v ↦ by
     simpa using hpos x hx v
+
+section FiniteDimensional
+
+variable [FiniteDimensional ℝ E]
+
+open Laplacian in
+/-- **A trace bound for the Hessian of a convex function.** Let `F : E → ℝ` be convex on a
+neighbourhood `s` of `x` and differentiable near `x`, with `∇ F` differentiable at `x`. If
+`⟪v, A v⟫ ≤ c ‖v‖²` for every `v`, then `tr (D²F(x) ∘ A) ≤ c ΔF(x)`. Neither symmetry of `A` nor
+a lower bound on it is needed. -/
+theorem _root_.ConvexOn.trace_fderiv_gradient_comp_le {s : Set E} {F : E → ℝ}
+    (hF : ConvexOn ℝ s F) {x : E} (hx : s ∈ 𝓝 x) (hd : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ F y)
+    (hH : DifferentiableAt ℝ (∇ F) x) {A : E →L[ℝ] E} {c : ℝ}
+    (hA : ∀ v, ⟪v, A v⟫_ℝ ≤ c * ‖v‖ ^ 2) :
+    LinearMap.trace ℝ E ((fderiv ℝ (∇ F) x ∘L A : E →L[ℝ] E) : E →ₗ[ℝ] E) ≤ c * Δ F x := by
+  simpa [laplacian_eq_trace_fderiv_gradient] using
+    (hF.isPositive_of_hasFDerivAt_gradient hx hd hH.hasFDerivAt).re_trace_comp_le_mul_re_trace
+      (B := (A : E →ₗ[ℝ] E)) (c := c) (by simpa using hA)
+
+end FiniteDimensional
 
 end TauCeti
