@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -61,6 +62,8 @@ Gibbs kernels `exp (-c / ε)` are required to be positive definite and universal
   `⟪Φ x, m μ - m ν⟫` is `∫ k x y dμ - ∫ k x y dν`.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature`: on a compact space the feature map of a
   continuous kernel is integrable for every finite measure.
+* `Matrix.PosSemidef.aestronglyMeasurable_kolmogorovFeature_of_sum_inner`: the feature map of a
+  finite sum of Gram kernels of a.e. strongly measurable maps is a.e. strongly measurable.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature_iff`: an a.e. strongly measurable feature map
   is integrable exactly when `x ↦ √(re (k x x))` is.
 * `Matrix.PosSemidef.integrable_kolmogorovFeature_of_le`: on a second-countable space the feature
@@ -137,6 +140,24 @@ theorem integrable_kolmogorovFeature {𝕜 : Type*} [RCLike 𝕜] [TopologicalSp
     (hkc : Continuous (uncurry k)) (μ : Measure X) [IsFiniteMeasure μ] :
     Integrable hk.kolmogorovFeature μ :=
   ContinuousMap.integrable ⟨_, hk.continuous_kolmogorovFeature hkc⟩ μ
+
+/-- If a kernel is the sum over `i` of the Gram kernels of maps `ξ i` into an inner product space
+that are almost everywhere strongly measurable, then so is its canonical feature map: it is the map
+`x ↦ (ξ i x)ᵢ` up to an isometry. -/
+theorem aestronglyMeasurable_kolmogorovFeature_of_sum_inner {𝕜 H ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [Fintype ι] {k : X → X → 𝕜}
+    (hk : Matrix.PosSemidef k) {ξ : ι → X → H} (hξ : ∀ x y, ∑ i, ⟪ξ i x, ξ i y⟫_𝕜 = k x y)
+    {μ : Measure X} (hm : ∀ i, AEStronglyMeasurable (ξ i) μ) :
+    AEStronglyMeasurable hk.kolmogorovFeature μ := by
+  -- The comparison isometry needs a complete space, so take the values in the completion of `H`.
+  let φ (x : X) : PiLp 2 fun _ : ι ↦ UniformSpace.Completion H :=
+    WithLp.toLp 2 fun i ↦ (ξ i x : UniformSpace.Completion H)
+  have hφ (x y : X) : ⟪φ x, φ y⟫_𝕜 = k x y := by
+    simp only [φ, PiLp.inner_apply, UniformSpace.Completion.inner_coe, hξ]
+  rw [← (hk.kolmogorovIsometry φ hφ).isometry.isEmbedding.aestronglyMeasurable_comp_iff]
+  simp only [kolmogorovIsometry_apply]
+  exact .of_eval_piLp fun i ↦
+    (UniformSpace.Completion.continuous_coe H).comp_aestronglyMeasurable (hm i)
 
 /-- **Integrability criterion for the feature map.** An almost everywhere strongly measurable
 feature map is integrable exactly when the square root of the diagonal of the kernel is, since

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Curve
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # The continuation field along a line
@@ -93,11 +94,6 @@ variable (hD : D ≠ 0)
   (hW : ∀ x (t : ℝ), (W (x, P + t • D) : E × F).2 = (C * t * (1 - t ^ 2)) • D)
 include hD hW
 
-omit hD hW in
-/-- The line is a curve with constant velocity `D`. -/
-private theorem hasDerivAt_add_smul (t : ℝ) : HasDerivAt (fun t : ℝ ↦ P + t • D) D t := by
-  simpa using ((hasDerivAt_id t).smul_const D).const_add P
-
 omit hW in
 /-- A linear form `ℓ` with `ℓ D = 1` reads the parameter off the line. -/
 private theorem exists_apply_add_smul_sub_eq :
@@ -113,7 +109,7 @@ theorem isMIntegralCurve_lineContinuationField_iff {δ : ℝ → M × ℝ} :
     IsMIntegralCurve δ (lineContinuationField C W P D) ↔
       IsMIntegralCurve (fun s ↦ ((δ s).1, P + (δ s).2 • D)) W :=
   have ⟨_, hℓ⟩ := exists_apply_add_smul_sub_eq hD
-  isMIntegralCurve_curveContinuationField_iff (hasDerivAt_add_smul (P := P)) hW hℓ
+  isMIntegralCurve_curveContinuationField_iff (hasDerivAt_add_smul P D) hW hℓ
 
 /-- **Continuation slices along a line.** When the base component of `W` along the line
 `t ↦ P + t • D`, `D ≠ 0`, is `C t (1 - t²) • D` and every trajectory of `W` through the middle point
@@ -127,7 +123,7 @@ theorem morseContinuationSlice_lineContinuationField_eq
       {x | ∃ γ : ℝ → M × F, IsMIntegralCurve γ W ∧ γ 0 = (x, P + (1 / 2 : ℝ) • D) ∧
         Tendsto γ atBot (𝓝 (p, P)) ∧ Tendsto γ atTop (𝓝 (q, P + D))} := by
   obtain ⟨_, hℓ⟩ := exists_apply_add_smul_sub_eq hD
-  have h := morseContinuationSlice_curveContinuationField_eq (hasDerivAt_add_smul (P := P)) hW hℓ
+  have h := morseContinuationSlice_curveContinuationField_eq (hasDerivAt_add_smul P D) hW hℓ
     hinv p q
   simp only [zero_smul, add_zero, one_smul] at h
   exact h

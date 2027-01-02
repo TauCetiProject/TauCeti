@@ -14,6 +14,8 @@ import TauCeti.Analysis.Bochner.Gaussian.Measure
 import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Topology.ContinuousMap.StoneWeierstrass.ExpInner
 
@@ -175,6 +177,29 @@ theorem continuous_gaussianKernel (σ : ℝ) :
       gaussianKernel σ p.1 p.2 := by
   simp only [gaussianKernel_def]
   fun_prop
+
+/-- The Gaussian kernel is smooth as a function of both variables. -/
+theorem contDiff_gaussianKernel (σ : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (Function.uncurry (gaussianKernel (d := d) σ)) := by
+  simp only [Function.uncurry_def, gaussianKernel_def]
+  exact (((contDiff_fst.sub contDiff_snd).norm_sq ℝ).neg.div_const _).exp
+
+/-- The derivative of the Gaussian kernel in the first variable. -/
+theorem hasFDerivAt_gaussianKernel_left (σ : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
+    HasFDerivAt (fun x' ↦ gaussianKernel σ x' y)
+      ((gaussianKernel σ x y * (σ ^ 2)⁻¹) • innerSL ℝ (y - x)) x := by
+  have h := hasFDerivAt_exp_neg_mul_norm_sub_sq (2 * σ ^ 2)⁻¹ y x
+  simp only [neg_mul, ← gaussianKernel_eq_exp_neg_mul] at h
+  refine h.congr_fderiv ?_
+  rw [← neg_sub x y, map_neg, smul_neg, ← neg_smul]
+  congr 1
+  ring
+
+/-- The derivative of the Gaussian kernel in the second variable. -/
+theorem hasFDerivAt_gaussianKernel_right (σ : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
+    HasFDerivAt (gaussianKernel σ x)
+      ((gaussianKernel σ x y * (σ ^ 2)⁻¹) • innerSL ℝ (x - y)) y := by
+  simpa only [gaussianKernel_comm σ _ x] using hasFDerivAt_gaussianKernel_left σ y x
 
 /-- **The Gaussian kernel is positive semidefinite** (Wendland, Theorem 6.10). For `σ = 0` it is
 the constant kernel `1`. -/

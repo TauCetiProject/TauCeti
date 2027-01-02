@@ -151,6 +151,10 @@ section LineDeriv
 
 variable {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
+/-- The line `t ↦ x + t • v` has the derivative `v` at every point. -/
+theorem hasDerivAt_add_smul (x v : F) (t : 𝕜) : HasDerivAt (fun t : 𝕜 ↦ x + t • v) v t := by
+  simpa using ((hasDerivAt_id t).smul_const v).const_add x
+
 /-- The directional derivative of a function of one variable in the direction `1` is its
 derivative. No differentiability hypothesis is needed. -/
 @[simp]
