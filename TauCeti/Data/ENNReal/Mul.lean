@@ -58,6 +58,8 @@ how a strict inequality between two ratios is separated by a rational number.
 * `ENNReal.add_le_add_one_mul`: if `k ≠ 0`, `A` is at most the share `1 / (k + 1)` of a finite
   `A + B`, and `B ≤ k P`, then `A + B ≤ (k + 1) P`.
 * `ENNReal.ofReal_mul_div_le_of_le`: a comparison of real scaled ratios transfers to `ℝ≥0∞`.
+* `ENNReal.ofReal_mul_le_of_le_div_toReal`: a real quotient bound gives a product bound
+  even when the denominator is zero or infinite.
 * `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
   nonnegative `x`, `y` and `z`.
 * `ENNReal.ofReal_le_coe_mul_ofReal_iff`: a real bound `a ≤ C b` with `C : ℝ≥0` and `0 ≤ b`,
@@ -335,6 +337,15 @@ theorem mul_ofReal_mul_add_ofReal_mul_le_ofReal {k A B : ℝ≥0∞} {c₁ c₂ 
   rw [← toReal_ofReal_mul_add_ofReal_mul hA hB hc₁ hc₂, ← toReal_mul] at h
   exact (le_ofReal_iff_toReal_le (mul_ne_top hk (add_ne_top.2
     ⟨mul_ne_top ofReal_ne_top hA, mul_ne_top ofReal_ne_top hB⟩)) (toReal_nonneg.trans h)).2 h
+
+/-- Clear an extended real denominator in a real inequality. If `c` is zero or infinite,
+the hypothesis forces `ofReal a` to vanish. -/
+theorem ofReal_mul_le_of_le_div_toReal {a b : ℝ} {c : ℝ≥0∞} (h : a ≤ b / c.toReal) :
+    ENNReal.ofReal a * c ≤ ENNReal.ofReal b := by
+  apply mul_le_of_le_div
+  refine (ofReal_le_ofReal h).trans ?_
+  rw [div_eq_mul_inv, ← toReal_inv, ofReal_mul' toReal_nonneg, div_eq_mul_inv]
+  exact mul_le_mul_right ofReal_toReal_le _
 
 /-- A real inequality between two scaled ratios gives the extended nonnegative real inequality
 when the scales are nonnegative and the denominators are positive. -/

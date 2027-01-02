@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Integral.Lebesgue.Doubling
 
 /-!
@@ -79,13 +80,7 @@ theorem setLIntegral_enorm_sub_le_of_norm_sub_le_div_measureReal
   · simp [hy]
   refine hD.setLIntegral_compl_ball_le_of_mul_measure_ball_le (dist_pos.2 hy) hδ fun x hx ↦ ?_
   have hxy := dist_pos.1 ((mul_pos two_pos (dist_pos.2 hy)).trans_le hx)
-  have h := hK x hxy hx
-  rcases measureReal_nonneg (μ := μ) (s := ball x (dist x y')) |>.eq_or_lt with ht | ht
-  · rw [← ht, div_zero] at h
-    simp [← ofReal_norm, ENNReal.ofReal_of_nonpos h]
-  rw [← ofReal_norm, ← ofReal_measureReal (ENNReal.toReal_pos_iff.mp ht).2.ne,
-    ← ENNReal.ofReal_mul (norm_nonneg _), ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul C.coe_nonneg]
-  exact ENNReal.ofReal_le_ofReal ((le_div_iff₀ ht).1 h)
+  simpa only [ofReal_norm, ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal] using
+    ENNReal.ofReal_mul_le_of_le_div_toReal (hK x hxy hx)
 
 end TauCeti.IsDoubling

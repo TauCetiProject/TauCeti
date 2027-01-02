@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Doubling
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -80,8 +81,7 @@ theorem setLIntegral_compl_ball_le_of_mul_measure_ball_le (hD : IsDoubling μ D)
     nlinarith [dist_comm x y, dist_nonneg (x := x) (y := y)]
   have hdecay : (r / dist x y) ^ δ ≤ q ^ (k + 1) := by
     unfold q
-    rw [Real.rpow_neg zero_le_two, inv_pow, Real.rpow_pow_comm zero_le_two,
-      ← Real.inv_rpow (by positivity)]
+    rw [← Real.inv_pow_rpow zero_le_two]
     exact Real.rpow_le_rpow (by positivity) ((div_le_iff₀ (hr'.trans_le hx)).2
       ((le_inv_mul_iff₀ (by positivity)).2 hlow)) hδ.le
   calc

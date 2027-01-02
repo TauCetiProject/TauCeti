@@ -56,6 +56,19 @@ variable [SeminormedAddGroup G]
 
 namespace IsMeasureStandardKernel
 
+/-- Changing the diagonal of a kernel preserves both standard kernel estimates. -/
+theorem congr (h : IsMeasureStandardKernel K μ C δ) {K' : X → X → G}
+    (hK : ∀ x y, x ≠ y → K x y = K' x y) : IsMeasureStandardKernel K' μ C δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := by rw [← hK x y hxy]; exact h.norm_le x y hxy
+  norm_sub_add_norm_sub_le x y y' hxy hy := by
+    have hxy' : x ≠ y' := by
+      rintro rfl
+      rw [dist_comm y x] at hy
+      linarith [dist_pos.2 hxy]
+    simpa only [hK x y hxy, hK x y' hxy', hK y x hxy.symm, hK y' x hxy'.symm] using
+      h.norm_sub_add_norm_sub_le x y y' hxy hy
+
 /-- The zero kernel is a standard kernel for any measure and any positive exponent. -/
 theorem zero (μ : Measure X) (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
     IsMeasureStandardKernel (0 : X → X → G) μ C δ where

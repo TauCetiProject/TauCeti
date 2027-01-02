@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.Operator
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StandardKernel.Haar
+import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.Adjoint
 
 /-!
@@ -78,6 +79,20 @@ theorem hasMeasureStandardKernel_zero (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (h
 namespace HasMeasureStandardKernel
 
 variable {T : Lp F 2 μ →L[ℂ] Lp F 2 μ} {K : X → X → ℂ} {C : ℝ≥0} {δ : ℝ}
+
+/-- Changing the diagonal of the kernel preserves the operator representation, even when
+the measure has atoms. -/
+theorem congr (h : HasMeasureStandardKernel T K C δ) {K' : X → X → ℂ}
+    (hK : ∀ x y, x ≠ y → K x y = K' x y) : HasMeasureStandardKernel T K' C δ where
+  toIsMeasureStandardKernel := h.toIsMeasureStandardKernel.congr hK
+  exponent_le_one := h.exponent_le_one
+  ae_apply_eq_integral f s hs hc hf := by
+    filter_upwards [h.ae_apply_eq_integral f s hs hc hf] with x hx hxs
+    refine (hx hxs).trans (integral_congr_ae ?_)
+    filter_upwards [hf] with y hy
+    rcases eq_or_ne x y with rfl | hxy
+    · simp [hy hxs]
+    · rw [hK x y hxy]
 
 /-- Increase the kernel constant while retaining the same representation. -/
 theorem mono (h : HasMeasureStandardKernel T K C δ) {C' : ℝ≥0} (hC : C ≤ C') :
@@ -151,37 +166,31 @@ theorem HasMeasureStandardKernel.adjoint {X F : Type*} [MetricSpace X] [Measurab
     have := secondCountableTopology_of_isDoubling hD
     let U := {p : X × X | p.1 ≠ p.2}
     have hU : MeasurableSet U := (isOpen_ne_fun continuous_fst continuous_snd).measurableSet
-    let k (x y : X) := U.indicator (Function.uncurry K) (x, y) • ContinuousLinearMap.id ℂ F
+    let K₀ (x y : X) := U.indicator (Function.uncurry K) (x, y)
+    have h₀ : HasMeasureStandardKernel T K₀ C δ := h.congr fun x y hxy ↦ by simp [K₀, U, hxy]
+    let k (x y : X) := K₀ x y • ContinuousLinearMap.id ℂ F
     have hkm : AEStronglyMeasurable (Function.uncurry k) (μ.prod μ) :=
       ((aestronglyMeasurable_indicator_iff hU).2
         ((h.continuousOn_uncurry hD.isOpenPosMeasure).aestronglyMeasurable hU)).smul
           aestronglyMeasurable_const
     have hk (x y : X) (hxy : 0 < dist x y) : ‖k x y‖ₑ * μ (ball x (dist x y)) ≤ C := by
-      have hp := ENNReal.toReal_pos (measure_ball_pos μ x hxy).ne' (hD.measure_ball_ne_top x _)
-      rw [← ofReal_norm, ← ofReal_measureReal (hD.measure_ball_ne_top x _),
-        ← ENNReal.ofReal_mul (norm_nonneg _), ← ENNReal.ofReal_coe_nnreal]
-      refine ENNReal.ofReal_le_ofReal ((le_div_iff₀ hp).1 ?_)
-      have hmem : (x, y) ∈ U := dist_pos.1 hxy
-      simp only [k, Set.indicator_of_mem hmem, Function.uncurry_apply_pair]
+      rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+      apply ENNReal.ofReal_mul_le_of_le_div_toReal
+      refine le_trans ?_ (h₀.norm_le x y (dist_pos.1 hxy))
       rw [norm_smul]
-      refine le_trans ?_ (h.norm_le x y (dist_pos.1 hxy))
       exact mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le
     have hrep (f : Lp F 2 μ) (t : Set X) (hc : IsClosed t) (ht : Bornology.IsBounded t)
         (hf : ∀ᵐ x ∂μ, x ∉ t → f x = 0) :
         ∀ᵐ x ∂μ, x ∉ t → T f x = ∫ y, k x y (f y) ∂μ := by
-      filter_upwards [h.ae_apply_eq_integral f t ht hc hf] with x hx hxt
-      refine (hx hxt).trans (integral_congr_ae ?_)
-      filter_upwards [hf] with y hy
-      by_cases hxy : x = y
-      · subst y; simp [hy hxt]
-      · simp [k, U, hxy]
+      simpa only [k, smul_apply, ContinuousLinearMap.id_apply] using
+        h₀.ae_apply_eq_integral f t ht hc hf
     filter_upwards [T.ae_adjoint_apply_eq_integral_of_isDoubling hD hkm hk hrep g hs hb hg]
       with x hx hxs
     refine (hx hxs).trans (integral_congr_ae ?_)
     filter_upwards [hg] with y hy
     by_cases hyx : y = x
     · subst y; simp [hy hxs]
-    · simp [k, U, hyx, map_smulₛₗ, ContinuousLinearMap.adjoint_id]
+    · simp [k, K₀, U, hyx, map_smulₛₗ, ContinuousLinearMap.adjoint_id]
 
 variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
