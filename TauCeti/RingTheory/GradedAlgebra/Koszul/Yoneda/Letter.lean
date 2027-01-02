@@ -60,7 +60,7 @@ private theorem comparison_unit (hn : ∀ i < 0, G.piece i = ⊥)
 private theorem comparison_letter (hn : ∀ i < 0, G.piece i = ⊥)
     (l : R ⟶ U) (hl : l.τ₃ = 𝟙 H) (v : V) :
     l.τ₁.hom (G.firstPresentationMap.hom (atUnit G V 1 v)) =
-      ((oneGenerator G hn).symm v).val := by
+      ((oneGeneratorEquivLetter G hn).symm v).val := by
   let x : (R).X₂ := ⟨1, by simp⟩
   let y := G.firstPresentationMap.hom (atUnit G V 1 v)
   have hy : y.val = op v.val • x := by
@@ -75,14 +75,15 @@ private theorem comparison_letter (hn : ∀ i < 0, G.piece i = ⊥)
   refine he.trans ?_
   rw [hy, map_smul, comparison_unit G hn l hl, smul_tmul_right,
     MulOpposite.smul_eq_mul_unop, unop_op, one_mul]
-  have h := inclusion_kernelStrandEquiv_symm G H 0 1 ((oneGenerator G hn).symm v)
-  rw [kernelStrandEquiv_symm_oneGenerator_symm, inclusion_tmul] at h
+  have h := inclusion_kernelStrandEquiv_symm G H 0 1 ((oneGeneratorEquivLetter G hn).symm v)
+  rw [kernelStrandEquiv_symm_oneGeneratorEquivLetter_symm, inclusion_tmul] at h
   exact h
 
 private theorem comparison_representative (hn : ∀ i < 0, G.piece i = ⊥)
     (l : R ⟶ U) (hl : l.τ₃ = 𝟙 H) (ψ : BimoduleRightDual S₀ V)
     (f : (U).X₁ ⟶ (H).shiftObj 1)
-    (hf : ∀ v : V, f.hom ((oneGenerator G hn).symm v).val = G.rightHeadCoordinate hn (ψ v)) :
+    (hf : ∀ v : V, f.hom ((oneGeneratorEquivLetter G hn).symm v).val =
+      G.rightHeadCoordinate hn (ψ v)) :
     l.τ₁ ≫ f = G.letterRepresentative hn ψ := by
   apply (G.firstPresentationHomEquiv hn _
     (G.rightAugmentationModule_shiftObj_piece_eq_bot hn 1)).injective
@@ -98,10 +99,11 @@ variable (h : G.IsRightKoszul) [IsSemisimpleRing (G.piece 0)]
 local notation "T" => tower G h
 
 private theorem representative_one_apply (ψ : BimoduleRightDual S₀ V) (v : V) :
-    (representativeEquiv G h 1 (ψ.comp (oneGenerator G h.piece_eq_bot_of_neg).toLinearMap)).hom
-      ((oneGenerator G h.piece_eq_bot_of_neg).symm v).val =
+    (representativeEquiv G h 1
+        (ψ.comp (oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).toLinearMap)).hom
+      ((oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).symm v).val =
         G.rightHeadCoordinate h.piece_eq_bot_of_neg (ψ v) := by
-  let e := oneGenerator G h.piece_eq_bot_of_neg
+  let e := oneGeneratorEquivLetter G h.piece_eq_bot_of_neg
   let w : (T 1).generators G := e.symm v
   let φ : generatorDual G h 1 := ψ.comp e.toLinearMap
   have he : φ w = ψ v := congrArg ψ (e.apply_symm_apply v)
@@ -112,11 +114,11 @@ private theorem representative_one_apply (ψ : BimoduleRightDual S₀ V) (v : V)
 same coefficient and the same internal shift. -/
 theorem dualEquivExt_one [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
     (ψ : BimoduleRightDual S₀ V) :
-    dualEquivExt G h 1 (ψ.comp (oneGenerator G h.piece_eq_bot_of_neg).toLinearMap) =
+    dualEquivExt G h 1 (ψ.comp (oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).toLinearMap) =
       G.degreeOneRightDualEquivExt h.piece_eq_bot_of_neg ψ := by
   let hn := h.piece_eq_bot_of_neg
   let f : (U).X₁ ⟶ (H).shiftObj 1 :=
-    representativeEquiv G h 1 (ψ.comp (oneGenerator G hn).toLinearMap)
+    representativeEquiv G h 1 (ψ.comp (oneGeneratorEquivLetter G hn).toLinearMap)
   have hs : (U).ShortExact := (T 0).shortExact G
   -- Lift the regular presentation to the induced cover over the identity of the head.
   obtain ⟨l, hl⟩ : ∃ l : R ⟶ U, l.τ₃ = 𝟙 H := by
@@ -131,7 +133,7 @@ theorem dualEquivExt_one [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)]
     (Ext.mk₀ f)
   rw [hl, Ext.mk₀_id_comp, Ext.mk₀_comp_mk₀] at he
   rw [comparison_representative G hn l hl ψ f (representative_one_apply G h ψ)] at he
-  refine (dualEquivExt_apply G h 1 (ψ.comp (oneGenerator G hn).toLinearMap)).trans ?_
+  refine (dualEquivExt_apply G h 1 (ψ.comp (oneGeneratorEquivLetter G hn).toLinearMap)).trans ?_
   -- The first chain is the head followed by its induced presentation.
   refine (ProjectivePresentationChain.boundary_snoc_nil hs ((T 0).projective_induced G) f).trans ?_
   rw [G.degreeOneRightDualEquivExt_apply, rightAugmentationBoundary, homBoundary_apply]

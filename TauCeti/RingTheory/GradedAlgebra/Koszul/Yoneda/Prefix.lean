@@ -96,25 +96,28 @@ theorem functionalProduct_word (q : ℕ) (ψ : Dₙ q) (φ : Dₙ p)
 inclusion. On a tensor `w ⊗ v`, the value is `ψ (φ w • v)`. -/
 theorem functionalProduct_letter (ψ : BimoduleRightDual S₀ V) (φ : generatorDual G h p)
     (x : (T (p + 1)).generators G) :
-    functionalProduct G h p 1 (ψ.comp (oneGenerator G h.piece_eq_bot_of_neg).toLinearMap) φ x =
+    functionalProduct G h p 1
+        (ψ.comp (oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).toLinearMap) φ x =
       BimoduleRightDual.tensorMap k S₀ ((T p).generators G) V (tmul k S₀ ψ φ)
         (lastLetter G h p x) := by
   let hn := h.piece_eq_bot_of_neg
   have hg (w : (T 1).generators G) :
-      ψ (oneWord G hn (wordInclusion G h 1 w)) =
-        ψ.comp (oneGenerator G hn).toLinearMap w :=
-    congrArg ψ (oneWord_wordInclusion_one G h w)
+      ψ (oneWordEquivLetter G hn (wordInclusion G h 1 w)) =
+        ψ.comp (oneGeneratorEquivLetter G hn).toLinearMap w :=
+    congrArg ψ (oneWordEquivLetter_wordInclusion_one G h w)
   refine (functionalProduct_word G h p 1
-    (ψ.comp (oneGenerator G hn).toLinearMap) φ (fun w => ψ (oneWord G hn w)) hg x).trans ?_
+    (ψ.comp (oneGeneratorEquivLetter G hn).toLinearMap) φ
+    (fun w => ψ (oneWordEquivLetter G hn w)) hg x).trans ?_
   rw [splitPrefix_one]
+  -- Stage zero is the augmentation head, and the source index `p + 0` reduces to `p`.
   let a : (T p).generators G →ₗ[S₀ᵐᵒᵖ] rightPiece G G.rightAugmentationModule 0 :=
     liftGenerators G h p 0 φ
   have hz : wordMap G (B := P) (D := B₀) a 0 = a :=
     LinearMap.ext (wordMap_zero G (B := P) (D := B₀) a)
   have hw := wordMap_succ G (B := P) (D := B₀) a 0 (lastLetter G h p x)
   rw [hz] at hw
-  refine (congrArg (fun z => ψ (oneWord G hn z)) hw).trans ?_
-  refine (congrArg ψ (oneWord_apply G hn (rTensor k V a (lastLetter G h p x)))).trans ?_
+  refine (congrArg (fun z => ψ (oneWordEquivLetter G hn z)) hw).trans ?_
+  refine (congrArg ψ (oneWordEquivLetter_apply G hn (rTensor k V a (lastLetter G h p x)))).trans ?_
   have ha : (baseGenerator G hn).symm.toLinearMap.comp a = φ := by
     refine LinearMap.ext fun w => ?_
     exact (congrArg (baseGenerator G hn).symm

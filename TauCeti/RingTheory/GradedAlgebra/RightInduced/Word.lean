@@ -8,10 +8,13 @@ module
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Basic
 
 /-!
-# Changing the initial coefficient of a tensor word
+# Tensor words with an initial coefficient
 
-A right-linear map of coefficients acts on a word by retaining the letters on the right.
-This is the one-step calculation used when restricting iterated lifts to syzygies.
+A word of length `q` is a tensor product `B ⊗ V ⊗ ⋯ ⊗ V` over the degree-zero ring
+`A₀`, with initial right module `B` and `q` copies of the degree-one piece `V = A₁`.
+Appending letters gives the concatenation formula `word_add`. A right-linear map on
+coefficients acts functorially on words of every length, leaving the letters fixed.
+This action is `k`-linear in the coefficient map and computes iterated lifts on prefixes.
 
 Adapted from the unpublished KoszulInducedWords and KoszulInducedPrefix by
 The Tau Ceti contributors.

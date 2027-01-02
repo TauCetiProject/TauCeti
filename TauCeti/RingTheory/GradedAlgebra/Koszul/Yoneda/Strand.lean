@@ -131,14 +131,17 @@ def generatorsEquivStrand : (T n).generators G ≃ₗ[S₀ᵐᵒᵖ] rightStrand
 
 /-- On the tower the intrinsic first-kernel coordinate is precisely the strand equivalence
 followed by absorption of the head coefficient. -/
-theorem oneGenerator_eq_generatorsEquivStrand :
-    oneGenerator G h.piece_eq_bot_of_neg =
+theorem oneGeneratorEquivLetter_eq_generatorsEquivStrand :
+    oneGeneratorEquivLetter G h.piece_eq_bot_of_neg =
       (generatorsEquivStrand G h 1).trans
-        ((LinearEquiv.ofTop _ (by ext x; simp)).trans (oneWord G h.piece_eq_bot_of_neg)) := by
+        ((LinearEquiv.ofTop _ (by ext x; simp)).trans
+          (oneWordEquivLetter G h.piece_eq_bot_of_neg)) := by
   apply LinearEquiv.ext
   intro w
-  exact ((congrArg (oneWord G h.piece_eq_bot_of_neg)
-    (generatorsEquivStrand_val G h 1 w)).trans (oneWord_wordInclusion_one G h w)).symm
+  -- A word of length one reduces to the balanced tensor with the head coefficient.
+  erw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.ofTop_apply,
+    generatorsEquivStrand_val]
+  exact (oneWordEquivLetter_wordInclusion_one G h w).symm
 
 /-- Restrict a functional to the image of the syzygy generators. -/
 def strandDualEquiv : strandDual G B₀ n ≃ₗ[k] generatorDual G h n :=

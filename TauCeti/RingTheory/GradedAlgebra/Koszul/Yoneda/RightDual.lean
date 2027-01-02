@@ -16,6 +16,12 @@ Evaluation at letters with unit suffix identifies maps from the induced degree-o
 to the shifted regular head with right-linear functionals on the letters. The augmentation
 boundary sends these functionals to actual first extensions.
 
+For a nonnegatively graded algebra, the degree-zero ring `A₀` is right-linearly
+equivalent to the augmentation head. Write `W₀` for its degree-zero piece.
+Absorbing the coefficient identifies `W₀ ⊗ A₁` with `A₁`, and hence the degree-one
+generators of the first syzygy with `A₁`. These coordinates let us read words and
+dual letters in the syzygy tower.
+
 This module is adapted from earlier unpublished formalizations by The Tau Ceti contributors,
 including KoszulInducedUnits for the head and first-letter coordinates.
 
@@ -128,7 +134,8 @@ local notation "H" => G.rightAugmentationModule
 local notation "W₀" => rightPiece G H 0
 
 -- The shift in rightHeadCoordinate preserves the underlying module and its scalar action.
-/-- The regular right module in degree zero gives the initial coefficient of a word. -/
+/-- The right-linear equivalence from `A₀` to the degree-zero piece of the right augmentation
+module, sending each element to its class. -/
 def baseGenerator : S₀ ≃ₗ[S₀ᵐᵒᵖ] W₀ := by
   have htop : W₀ = ⊤ := by
     apply top_unique
@@ -145,7 +152,7 @@ def baseGenerator : S₀ ≃ₗ[S₀ᵐᵒᵖ] W₀ := by
     (baseGenerator G hn).symm x = (G.rightHeadCoordinate hn).symm x.val := (rfl)
 
 /-- Absorb the initial coefficient into a single letter, preserving the right action. -/
-def oneWord : BalancedTensorProduct k S₀ W₀ V ≃ₗ[S₀ᵐᵒᵖ] V := by
+def oneWordEquivLetter : BalancedTensorProduct k S₀ W₀ V ≃ₗ[S₀ᵐᵒᵖ] V := by
   let f := (baseGenerator G hn).symm.restrictScalars k
   let g := LinearEquiv.refl k V
   have hf : ∀ (s : S₀) x, f (op s • x) = op s • f x :=
@@ -157,8 +164,9 @@ def oneWord : BalancedTensorProduct k S₀ W₀ V ≃ₗ[S₀ᵐᵒᵖ] V := by
       (lid_smul_right k S₀ V S₀ᵐᵒᵖ b (e z))
 
 /-- Absorbing the coefficient first changes to the regular module and then uses the left unit. -/
-theorem oneWord_apply (z : BalancedTensorProduct k S₀ W₀ V) :
-    oneWord G hn z = lid k S₀ V (rTensor k V (baseGenerator G hn).symm.toLinearMap z) := by
+theorem oneWordEquivLetter_apply (z : BalancedTensorProduct k S₀ W₀ V) :
+    oneWordEquivLetter G hn z =
+      lid k S₀ V (rTensor k V (baseGenerator G hn).symm.toLinearMap z) := by
   -- The second factor in the tensor congruence is the identity.
   rw [rTensor_eq_map]
   exact congrArg (lid k S₀ V) (BalancedTensorProduct.congr_apply (A := S₀) (M := W₀) (M' := S₀)
@@ -166,14 +174,14 @@ theorem oneWord_apply (z : BalancedTensorProduct k S₀ W₀ V) :
     (fun s y => (baseGenerator G hn).symm.map_smul (op s) y) (fun _ _ => rfl) z)
 
 /-- The coefficient acts on the left of the first letter. -/
-@[simp] theorem oneWord_tmul (x : W₀) (v : V) :
-    oneWord G hn (tmul k S₀ x v) = (baseGenerator G hn).symm x • v := by
-  rw [oneWord_apply, rTensor_tmul, lid_tmul, LinearEquiv.coe_toLinearMap]
+@[simp] theorem oneWordEquivLetter_tmul (x : W₀) (v : V) :
+    oneWordEquivLetter G hn (tmul k S₀ x v) = (baseGenerator G hn).symm x • v := by
+  rw [oneWordEquivLetter_apply, rTensor_tmul, lid_tmul, LinearEquiv.coe_toLinearMap]
 
 /-- A bare letter corresponds to the unit coefficient tensored with that letter. -/
-@[simp] theorem oneWord_symm_apply (v : V) :
-    (oneWord G hn).symm v = tmul k S₀ (baseGenerator G hn 1) v := by
-  rw [LinearEquiv.symm_apply_eq, oneWord_tmul, LinearEquiv.symm_apply_apply, one_smul]
+@[simp] theorem oneWordEquivLetter_symm_apply (v : V) :
+    (oneWordEquivLetter G hn).symm v = tmul k S₀ (baseGenerator G hn 1) v := by
+  rw [LinearEquiv.symm_apply_eq, oneWordEquivLetter_tmul, LinearEquiv.symm_apply_apply, one_smul]
 
 local notation "K" => kernelObj (cover G H 0)
 
@@ -188,21 +196,23 @@ theorem ker_strandAction_head {t : ℤ} (ht : 0 < t) : (strandAction G H 0 t).ke
   simpa only [mul_one] using mul_mem_gradedPositiveMulIdeal G.opposite.piece (e := 1) ht hx
 
 /-- Identify the degree-one generators of the first augmentation kernel with the letters. -/
-def oneGenerator : rightPiece G K 1 ≃ₗ[S₀ᵐᵒᵖ] V :=
+def oneGeneratorEquivLetter : rightPiece G K 1 ≃ₗ[S₀ᵐᵒᵖ] V :=
   (kernelStrandEquiv G H 0 1).symm.trans
-    ((LinearEquiv.ofTop _ (ker_strandAction_head G (t := 1) zero_lt_one)).trans (oneWord G hn))
+    ((LinearEquiv.ofTop _ (ker_strandAction_head G (t := 1) zero_lt_one)).trans
+      (oneWordEquivLetter G hn))
 
-/-- The generating tensor is read in the unit coordinate of its coefficient. -/
-theorem oneGenerator_apply (x : rightPiece G K 1) :
-    oneGenerator G hn x = oneWord G hn ((kernelStrandEquiv G H 0 1).symm x).val := (rfl)
+/-- Read a kernel element as a tensor in `W₀ ⊗ A₁` and absorb its coefficient into the letter. -/
+theorem oneGeneratorEquivLetter_apply (x : rightPiece G K 1) :
+    oneGeneratorEquivLetter G hn x =
+      oneWordEquivLetter G hn ((kernelStrandEquiv G H 0 1).symm x).val := (rfl)
 
 /-- A bare generator has the regular unit as coefficient. -/
-@[simp] theorem kernelStrandEquiv_symm_oneGenerator_symm (v : V) :
-    ((kernelStrandEquiv G H 0 1).symm ((oneGenerator G hn).symm v)).val =
+@[simp] theorem kernelStrandEquiv_symm_oneGeneratorEquivLetter_symm (v : V) :
+    ((kernelStrandEquiv G H 0 1).symm ((oneGeneratorEquivLetter G hn).symm v)).val =
       tmul k S₀ (baseGenerator G hn 1) v := by
-  rw [← oneWord_symm_apply]
-  apply (oneWord G hn).injective
-  rw [← oneGenerator_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+  rw [← oneWordEquivLetter_symm_apply]
+  apply (oneWordEquivLetter G hn).injective
+  rw [← oneGeneratorEquivLetter_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
 end RightInduced
 

@@ -123,8 +123,11 @@ theorem wordInclusion_succ (n : ℕ) (x : (T (n + 1)).generators G) :
 
 /-- The full word of length one is the last-letter inclusion at the initial stage. -/
 theorem wordInclusion_one (x : (T 1).generators G) :
-    wordInclusion G h 1 x = lastLetter G h 0 x :=
-  splitPrefix_one G h 0 x
+    wordInclusion G h 1 x = lastLetter G h 0 x := by
+  -- At length one, `0 + 1` reduces to `1`. Remove the stage cast before splitting the prefix.
+  erw [wordInclusion, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  erw [LinearEquiv.cast_apply, cast_eq]
+  exact splitPrefix_one G h 0 x
 
 /-- Splitting off successive last letters gives a faithful tensor coordinate system. -/
 theorem wordInclusion_injective (n : ℕ) : Function.Injective (wordInclusion G h n) := by
@@ -170,19 +173,19 @@ theorem splitPrefix_injective (p q : ℕ) : Function.Injective (splitPrefix G h 
   apply wordInclusion_injective G h (p + q)
   rw [← wordMap_splitPrefix G h p q x, ← wordMap_splitPrefix G h p q y, he]
 
-/-- Absorb the left coefficient of a one-letter word to recover its generator. -/
-theorem oneWord_wordInclusion_one (x : (T 1).generators G) :
-    oneWord G h.piece_eq_bot_of_neg (wordInclusion G h 1 x) =
-      oneGenerator G h.piece_eq_bot_of_neg x := by
-  exact (congrArg (oneWord G h.piece_eq_bot_of_neg)
+/-- Absorbing the coefficient of a one-letter word gives the letter of its generator. -/
+theorem oneWordEquivLetter_wordInclusion_one (x : (T 1).generators G) :
+    oneWordEquivLetter G h.piece_eq_bot_of_neg (wordInclusion G h 1 x) =
+      oneGeneratorEquivLetter G h.piece_eq_bot_of_neg x := by
+  exact (congrArg (oneWordEquivLetter G h.piece_eq_bot_of_neg)
     ((wordInclusion_one G h x).trans (lastLetter_apply G h 0 x))).trans
-      (oneGenerator_apply G h.piece_eq_bot_of_neg x).symm
+      (oneGeneratorEquivLetter_apply G h.piece_eq_bot_of_neg x).symm
 
 /-- The first syzygy on a letter splits into the regular unit and that letter. -/
-@[simp] theorem lastLetter_oneGenerator_symm (v : V) :
-    lastLetter G h 0 ((oneGenerator G h.piece_eq_bot_of_neg).symm v) =
+@[simp] theorem lastLetter_oneGeneratorEquivLetter_symm (v : V) :
+    lastLetter G h 0 ((oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).symm v) =
       tmul k S₀ (baseGenerator G h.piece_eq_bot_of_neg 1) v := by
-  exact (lastLetter_apply G h 0 ((oneGenerator G h.piece_eq_bot_of_neg).symm v)).trans
-    (kernelStrandEquiv_symm_oneGenerator_symm G h.piece_eq_bot_of_neg v)
+  exact (lastLetter_apply G h 0 ((oneGeneratorEquivLetter G h.piece_eq_bot_of_neg).symm v)).trans
+    (kernelStrandEquiv_symm_oneGeneratorEquivLetter_symm G h.piece_eq_bot_of_neg v)
 
 end TauCeti.InternalGrading.RightInduced
