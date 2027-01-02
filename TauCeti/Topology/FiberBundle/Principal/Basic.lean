@@ -72,8 +72,9 @@ the fibre `G` of the trivial bundle cannot also be a torsor for the right action
 * `TauCeti.PrincipalBundle.inCoordinates`: an equivariant map between fibres, read in the preferred
   trivializations as an element of `G`, with
   `TauCeti.PrincipalBundle.trivializationAt_apply_eq_inCoordinates_mul`: it acts by left
-  multiplication, `TauCeti.PrincipalBundle.inCoordinates_id` and
-  `TauCeti.PrincipalBundle.inCoordinates_comp`.
+  multiplication, `TauCeti.PrincipalBundle.inCoordinates_id`,
+  `TauCeti.PrincipalBundle.inCoordinates_comp`, and its value on the trivial bundle,
+  `TauCeti.PrincipalBundle.inCoordinates_trivial`.
 * `Bundle.Trivialization.coordChange_eq_mul`: transition maps are left multiplications.
 * `Bundle.Trivialization.coordChange_one_mul_coordChange_one`: the transition functions form a
   cocycle, and `Bundle.Trivialization.coordChange_one_inv`: they invert each other.
@@ -386,6 +387,18 @@ theorem PrincipalBundle.division_trivial {B G : Type*} [TopologicalSpace B] [Gro
     [TopologicalSpace G] {b : B} (p q : Bundle.Trivial B G b) :
     PrincipalBundle.division G p q = p⁻¹ * q :=
   PrincipalBundle.division_eq_iff.2 (by rw [op_smul_eq_mul, mul_inv_cancel_left])
+
+/-- On the trivial principal bundle the coordinate of an equivariant map between fibres is its
+value at `1`. -/
+@[simp]
+theorem PrincipalBundle.inCoordinates_trivial {B G : Type*} [TopologicalSpace B] [Group G]
+    [TopologicalSpace G] (x₀ y₀ : B) {x y : B}
+    (φ : Bundle.Trivial B G x →[Gᵐᵒᵖ] Bundle.Trivial B G y) :
+    PrincipalBundle.inCoordinates x₀ y₀ φ = φ (1 : G) := by
+  have h := PrincipalBundle.trivializationAt_apply_eq_inCoordinates_mul (x₀ := x₀) (y₀ := y₀)
+    (mem_univ x) (mem_univ y) φ (1 : G)
+  simpa only [Trivial.fiberBundle_trivializationAt', Trivial.trivialization_apply, mul_one]
+    using h.symm
 
 end TauCeti
 

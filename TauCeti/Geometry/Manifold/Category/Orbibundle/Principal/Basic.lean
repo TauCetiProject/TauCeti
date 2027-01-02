@@ -442,17 +442,9 @@ def toPrincipalOrbibundle : PrincipalOrbibundle J IG n G (Trivial C G) where
     rw [F.map_comp, SingleObj.comp_as_mul]
     exact map_mul MulActionHom.End.mulOppositeEquiv.symm _ _
   contMDiffAt_inCoordinates_act a₀ := by
-    have : ∀ x, Nonempty (Trivial C G x) := fun _ ↦ inferInstanceAs (Nonempty G)
     refine (hF a₀).congr_of_eventuallyEq (.of_forall fun a ↦ ?_)
-    -- The point over the source with coordinate `1` is `1`, in the only trivialization.
-    have hsymm : (Trivial.trivialization C G).symm a.left 1 = (1 : G) := by
-      simpa only [Trivial.trivialization_apply] using congrArg _root_.Prod.snd
-        ((Trivial.trivialization C G).apply_mk_symm
-          (by rw [Trivial.trivialization_baseSet]; exact Set.mem_univ a.left) (1 : G))
     beta_reduce
-    rw [inCoordinates_def, Trivial.eq_trivialization C G (trivializationAt G _ a₀.left),
-      Trivial.eq_trivialization C G (trivializationAt G _ a₀.right), Trivial.trivialization_apply,
-      hsymm]
+    rw [inCoordinates_trivial]
     exact (MulActionHom.End.mulOppositeEquiv_symm_apply_apply (F.map a.hom : G) 1).trans (mul_one _)
 
 @[simp]
