@@ -11,11 +11,11 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat.BraidedFunctor
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Tannaka.FiberFunctor.BaseChange
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.JointlyFaithful
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.FpqcStack
 import TauCeti.CategoryTheory.Functor.ReflectsIso.Additive
 import TauCeti.CategoryTheory.Functor.ReflectsIso.Exact
 import TauCeti.CategoryTheory.Sites.Descent.BraidedFunctor
-import TauCeti.CategoryTheory.Sites.Descent.DescentData
 import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
@@ -145,6 +145,9 @@ private theorem forgetToBraided_map_mapId (S : LocallyDiscrete ((CommAlgCat.{u} 
         ω.toBraidedFunctor =
       (forgetToBraided k C S.as.unop.unop).map (((family k C).mapId S).hom.toNatTrans.app ω) := by
   refine BraidedFunctor.hom_ext <| NatTrans.ext <| funext fun X ↦ ?_
+  -- On the value `ω.obj X`, the left side is `extendScalarsId` by definition of `moduleFamily`, and
+  -- the right side is the comparison of `baseChangeId` by definition of `family`. `rw` cannot be
+  -- used: `ω` is an object of the fibres of these pseudofunctors only after unfolding them.
   refine Eq.trans ?_ (baseChangeId_hom_app_hom_hom_app ω X).symm
   exact (congrArg (fun e ↦ e.hom.app (ω.obj X)) (extendScalarsId'_rfl (R₂ := S.as.unop.unop))).symm
 
@@ -154,6 +157,8 @@ private theorem forgetToBraided_map_mapComp {S T U : LocallyDiscrete ((CommAlgCa
       (((CommAlgCat.moduleFamily k).braidedFunctor C).mapComp f g).hom.toNatTrans.app
         ω.toBraidedFunctor := by
   refine BraidedFunctor.hom_ext <| NatTrans.ext <| funext fun X ↦ ?_
+  -- As for the unit isomorphisms, the two sides are the comparisons `baseChangeComp` and
+  -- `extendScalarsComp` on `ω.obj X` by definition of `family` and `moduleFamily`.
   refine (baseChangeComp_hom_app_hom_hom_app f.as.unop.unop.hom g.as.unop.unop.hom ω X).trans ?_
   exact congrArg (fun e ↦ e.hom.app (ω.obj X)) (extendScalarsComp'_rfl
     f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)
@@ -163,6 +168,9 @@ private theorem forgetToBraided_map_mapComp {S T U : LocallyDiscrete ((CommAlgCa
 fully faithful functors `TauCeti.FiberFunctor.forgetToBraided`, and it commutes with pullback
 strictly. -/
 -- Exposed so that the components of its naturality isomorphisms are, by definition, endomorphisms.
+-- The two coherences are those of the lemmas above up to identities, since the naturality
+-- isomorphisms have identity components by definition. They are proved by `by exact` because an
+-- exposed body cannot mention private lemmas outside a tactic block.
 @[expose]
 noncomputable def familyForgetToBraided :
     family k C ⟶ (CommAlgCat.moduleFamily.{u} k).braidedFunctor C :=
@@ -200,42 +208,37 @@ theorem familyForgetToBraided_naturality_inv_app {S T : LocallyDiscrete ((CommAl
       𝟙 ((baseChange C f.as.unop.unop.hom).obj ω).toBraidedFunctor :=
   (rfl)
 
-section Fpqc
+/-! ### Recognition of fiber functors on a faithfully flat family -/
 
-/-! ### Descent
+section FaithfullyFlat
 
-The fpqc topology on `(CommAlgCat k)ᵒᵖ` is defined for `k`-algebras in the universe of `k`. -/
+variable {k C} {ι : Type*} [Finite ι] {A : Type u} [CommRing A] [Algebra k A] {B : ι → Type u}
+  [∀ i, CommRing (B i)] [∀ i, Algebra k (B i)]
 
-variable {k : Type u} [Field k] {C : Type u₁} [Category.{v₁} C] [Abelian C] [Linear k C]
-  [MonoidalCategory C] [BraidedCategory C]
-
-/-- Let `fᵢ : A ⟶ Bᵢ` be a finite family of morphisms of `k`-algebras with `A → ∏ Bᵢ` faithfully
+/-- Let `fᵢ : A → Bᵢ` be a finite family of morphisms of `k`-algebras with `A → ∏ Bᵢ` faithfully
 flat. A tensor functor from `C` to `A`-modules is a fiber functor if its base changes along the `fᵢ`
 are: `k`-linearity, exactness and finite projectivity of the values can be checked on the `Bᵢ`. -/
-theorem exists_toBraidedFunctor_eq_of_faithfullyFlat_pi {ι : Type*} [Finite ι]
-    {A : CommAlgCat.{u} k} {B : ι → CommAlgCat.{u} k} (f : ∀ i, A ⟶ B i)
-    (hf : (RingHom.pi fun i ↦ (f i).hom.toRingHom).FaithfullyFlat)
+theorem exists_toBraidedFunctor_eq_of_faithfullyFlat_pi (f : ∀ i, A →ₐ[k] B i)
+    (hf : (RingHom.pi fun i ↦ (f i : A →+* B i)).FaithfullyFlat)
     (ω : BraidedFunctor C (ModuleCat.{u} A))
     (h : ∀ i, ∃ ω' : FiberFunctor k C (B i),
-      Nonempty (ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom ≅ ω'.toFunctor)) :
+      Nonempty (ω.toFunctor ⋙ extendScalars.{u, u, u} (f i : A →+* B i) ≅ ω'.toFunctor)) :
     ∃ ω' : FiberFunctor k C A, ω'.toBraidedFunctor = ω := by
   choose ω' e using h
   replace e (i) := (e i).some
   have hfin (X : C) := finite_and_projective_of_extendScalars_of_faithfullyFlat_pi hf (M := ω.obj X)
     fun i ↦ ⟨.equiv ((e i).app X).symm.toLinearEquiv, .of_equiv ((e i).app X).symm.toLinearEquiv⟩
-  have hjoint : JointlyFaithful fun i ↦ extendScalars.{u, u, u} (f i).hom.toRingHom :=
-    ((CommAlgCat.moduleFamily k).faithful_toDescentData_iff fun i ↦ (f i).op).1
-      ((CommAlgCat.moduleFamily k).fullyFaithfulToDescentData _
-        (CommAlgCat.generate_ofArrows_mem_fpqcTopology f hf)).faithful
+  have hjoint : JointlyFaithful fun i ↦ extendScalars.{u, u, u} (f i : A →+* B i) :=
+    hf.jointlyFaithful_extendScalars
   have hadd : ω.toFunctor.Additive :=
-    have (i : ι) : (ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom).Additive :=
+    have (i : ι) : (ω.toFunctor ⋙ extendScalars.{u, u, u} (f i : A →+* B i)).Additive :=
       Functor.additive_of_iso (e i).symm
     hjoint.additive_of_comp ω.toFunctor
   have hlin : ω.toFunctor.Linear k := ⟨fun {X Y} a c ↦ hjoint.map_injective fun i ↦ by
     have := Functor.linear_of_iso k (e i).symm
-    have : (extendScalars.{u, u, u} (f i).hom.toRingHom).Linear k := linear_extendScalars (f i).hom
-    exact ((ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom).map_smul c a).trans
-      ((extendScalars.{u, u, u} (f i).hom.toRingHom).map_smul c (ω.map a)).symm⟩
+    have : (extendScalars.{u, u, u} (f i : A →+* B i)).Linear k := linear_extendScalars (f i)
+    exact ((ω.toFunctor ⋙ extendScalars.{u, u, u} (f i : A →+* B i)).map_smul c a).trans
+      ((extendScalars.{u, u, u} (f i : A →+* B i)).map_smul c (ω.map a)).symm⟩
   have hex : ∀ T : ShortComplex C, T.Exact → (T.map ω.toFunctor).Exact := fun T hT ↦
     hjoint.exact fun i ↦ by
       exact (ShortComplex.exact_iff_of_iso (T.mapNatIso (e i))).2 (hT.map (ω' i).toFunctor)
@@ -247,6 +250,17 @@ theorem exists_toBraidedFunctor_eq_of_faithfullyFlat_pi {ι : Type*} [Finite ι]
     finite X := (hfin X).1
     projective X := (hfin X).2 }, rfl⟩
 
+end FaithfullyFlat
+
+section Fpqc
+
+/-! ### Descent
+
+The fpqc topology on `(CommAlgCat k)ᵒᵖ` is defined for `k`-algebras in the universe of `k`. -/
+
+variable {k : Type u} [Field k] {C : Type u₁} [Category.{v₁} C] [Abelian C] [Linear k C]
+  [MonoidalCategory C] [BraidedCategory C]
+
 /-- A tensor functor from `C` to `A`-modules is a fiber functor if its base changes along the arrows
 of an fpqc covering of `A` are fiber functors. -/
 theorem exists_toBraidedFunctor_eq_of_covering {A : CommAlgCat.{u} k} {R : Sieve (op A)}
@@ -255,7 +269,8 @@ theorem exists_toBraidedFunctor_eq_of_covering {A : CommAlgCat.{u} k} {R : Sieve
       Nonempty (ω.toFunctor ⋙ extendScalars.{u, u, u} f.hom.toRingHom ≅ ω'.toFunctor)) :
     ∃ ω' : FiberFunctor k C A, ω'.toBraidedFunctor = ω := by
   obtain ⟨n, B, f, hf, hRf⟩ := CommAlgCat.mem_fpqcTopology_iff.1 hR
-  exact exists_toBraidedFunctor_eq_of_faithfullyFlat_pi f hf ω fun i ↦ h (f i) (hRf i)
+  exact exists_toBraidedFunctor_eq_of_faithfullyFlat_pi (fun i ↦ (f i).hom) hf ω fun i ↦
+    h (f i) (hRf i)
 
 /-- **Fiber functors form a stack for the fpqc topology.** -/
 instance isStack_family : (family k C).IsStack (CommAlgCat.fpqcTopology k) :=

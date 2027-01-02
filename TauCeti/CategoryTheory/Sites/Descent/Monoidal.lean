@@ -175,7 +175,7 @@ instance monoidalCategoryStruct : MonoidalCategoryStruct (F.DescentData f) where
   whiskerLeft D _ _ ψ :=
     { hom i := D.obj i ◁ ψ.hom i
       comm _ q _ _ f₁ f₂ h₁ h₂ := by
-        exact (Functor.tensorObjHom_comp_map_whiskerLeft _ (ψ.comm q f₁ f₂ h₁ h₂).symm).symm }
+        rw [Functor.tensorObjHom_comp_map_whiskerLeft _ (ψ.comm q f₁ f₂ h₁ h₂).symm] }
   whiskerRight φ E :=
     { hom i := φ.hom i ▷ E.obj i
       comm _ q _ _ f₁ f₂ h₁ h₂ := by
@@ -184,13 +184,13 @@ instance monoidalCategoryStruct : MonoidalCategoryStruct (F.DescentData f) where
         simp }
   associator D E G := isoMk (fun i ↦ α_ (D.obj i) (E.obj i) (G.obj i))
     fun _ _ _ _ _ _ _ _ ↦ by
-      exact (Functor.tensorObjHom_tensorObjHom_comp_map_associator _ _ _).symm
+      simp [Functor.tensorObjHom_tensorObjHom_comp_map_associator]
   leftUnitor D := isoMk (fun i ↦ λ_ (D.obj i))
     fun _ _ _ _ _ _ _ _ ↦ by
-      exact (Functor.tensorObjHom_η_comp_ε_comp_map_leftUnitor _).symm
+      simp [Functor.tensorObjHom_η_comp_ε_comp_map_leftUnitor]
   rightUnitor D := isoMk (fun i ↦ ρ_ (D.obj i))
     fun _ _ _ _ _ _ _ _ ↦ by
-      exact (Functor.tensorObjHom_η_comp_ε_right_comp_map_rightUnitor _).symm
+      simp [Functor.tensorObjHom_η_comp_ε_right_comp_map_rightUnitor]
 
 /-- **Descent data for a monoidal pseudofunctor form a monoidal category**, with the tensor product
 computed over each member of the family. -/
@@ -221,7 +221,7 @@ category, with the braiding computed over each member of the family. -/
 instance braidedCategory : BraidedCategory (F.DescentData f) where
   braiding D E := isoMk (fun i ↦ β_ (D.obj i) (E.obj i))
     fun _ _ _ _ _ _ _ _ ↦ by
-      exact (Functor.tensorObjHom_comp_map_braiding _ _).symm
+      simp only [monoidalCategoryStruct_tensorObj_hom, Functor.tensorObjHom_comp_map_braiding]
   braiding_naturality_right _ _ _ _ := hom_ext fun _ ↦ BraidedCategory.braiding_naturality_right _ _
   braiding_naturality_left _ _ := hom_ext fun _ ↦ BraidedCategory.braiding_naturality_left _ _
   hexagon_forward _ _ _ := hom_ext fun _ ↦ BraidedCategory.hexagon_forward _ _ _
@@ -242,12 +242,17 @@ variable [∀ {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y), (F.map f).toFunctor
 
 /-- Sending an object to its canonical descent datum is a strong monoidal functor: its comparisons
 are those of the pullback functors along the members of the family. -/
+-- In `εIso` and `μIso`, the transition morphisms of `(F.toDescentData f).obj M` are composites of
+-- comparisons `mapComp'` by definition of `DescentData.ofObj`. They are left folded: rewriting with
+-- `toDescentData_obj` fails because their type depends on the object that it replaces.
 instance toDescentDataMonoidal : (F.toDescentData f).Monoidal := Functor.CoreMonoidal.toMonoidal
   { εIso := (DescentData.isoMk (fun i ↦ (εIso (F.map (f i).op.toLoc).toFunctor).symm)
       fun _ q _ _ f₁ f₂ _ _ ↦ by
+        simp only [DescentData.monoidalCategoryStruct_tensorUnit_hom, Iso.symm_hom, εIso_inv]
         exact map_η_comp_η_comp_ε_eq_mapComp'_inv_app_comp_hom_app _ _ q.op.toLoc _ _ _ _).symm
     μIso M N := (DescentData.isoMk (fun i ↦ (μIso (F.map (f i).op.toLoc).toFunctor M N).symm)
       fun _ q _ _ f₁ f₂ _ _ ↦ by
+        simp only [DescentData.monoidalCategoryStruct_tensorObj_hom, Iso.symm_hom, μIso_inv]
         exact map_δ_comp_tensorObjHom_mapComp'_inv_app_comp_hom_app _ _ q.op.toLoc _ _ _ _ M N).symm
     μIso_hom_natural_left _ _ := DescentData.hom_ext fun _ ↦ μ_natural_left _ _ _
     μIso_hom_natural_right _ _ := DescentData.hom_ext fun _ ↦ μ_natural_right _ _ _

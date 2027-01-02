@@ -66,9 +66,13 @@ theorem braidedFunctor_pullHom_hom_app {X₁ X₂ Y Y' : C}
     (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (h₁ : g ≫ f₁ = gf₁) (h₂ : g ≫ f₂ = gf₂) (a : A) :
     (pullHom φ g gf₁ gf₂ h₁ h₂).hom.app a =
       pullHom (F := F) (M₁ := (braidedFunctor.val ω₁).obj a)
-        (M₂ := (braidedFunctor.val ω₂).obj a) (φ.hom.app a) g gf₁ gf₂ h₁ h₂ :=
-  congrArg₂ (· ≫ ·) (braidedFunctor_mapComp'_hom_app_hom_app _ _ _ _ ω₁ a)
-    (congrArg (_ ≫ ·) (braidedFunctor_mapComp'_inv_app_hom_app _ _ _ _ ω₂ a))
+        (M₂ := (braidedFunctor.val ω₂).obj a) (φ.hom.app a) g gf₁ gf₂ h₁ h₂ := by
+  simp only [pullHom, braidedFunctor_comp_hom_app, braidedFunctor_mapComp'_hom_app_hom_app,
+    braidedFunctor_map_map_hom_app, braidedFunctor_mapComp'_inv_app_hom_app]
+  -- The two sides are now the same composite. They differ only in the implicit intermediate
+  -- objects, which are values of a pullback in `F.braidedFunctor A` on the left and pullbacks in
+  -- `F` of values on the right. These are equal by definition of `F.braidedFunctor A`.
+  rfl
 
 variable {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S}
 
@@ -84,9 +88,12 @@ def evalBraidedFunctor (D : (F.braidedFunctor A).DescentData f) : A ⥤ F.Descen
       pullHom_hom _ _ g q q' hq _ _ f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂ := by
         rw [← D.pullHom_hom g q q' hq f₁ f₂ hf₁ hf₂ gf₁ gf₂ hgf₁ hgf₂]
         exact (braidedFunctor_pullHom_hom_app _ _ _ _ _ _ a).symm
-      hom_self _ q _ g hg := by rw [D.hom_self q g hg]; rfl
+      hom_self _ q _ g hg := by
+        rw [D.hom_self q g hg]
+        exact braidedFunctor_id_hom_app _ a
       hom_comp _ q _ _ _ f₁ f₂ f₃ hf₁ hf₂ hf₃ := by
-        rw [← D.hom_comp q f₁ f₂ f₃ hf₁ hf₂ hf₃]; rfl }
+        rw [← D.hom_comp q f₁ f₂ f₃ hf₁ hf₂ hf₃]
+        exact (braidedFunctor_comp_hom_app _ _ a).symm }
   map u :=
     { hom i := (braidedFunctor.val (D.obj i)).map u
       comm _ q _ _ f₁ f₂ h₁ h₂ := (D.hom q f₁ f₂ h₁ h₂).hom.naturality u }
@@ -109,6 +116,8 @@ instance (D : (F.braidedFunctor A).DescentData f) : D.evalBraidedFunctor.Monoida
       (fun i ↦ (Functor.Monoidal.εIso (braidedFunctor.val (D.obj i)).toFunctor).symm)
       fun _ q i₁ i₂ f₁ f₂ h₁ h₂ ↦ by
         have := isMonoidal_hom D q f₁ f₂ h₁ h₂
+        simp only [evalBraidedFunctor_obj_hom, monoidalCategoryStruct_tensorUnit_hom,
+          Iso.symm_hom, Functor.Monoidal.εIso_inv]
         exact Functor.map_η_comp_η_comp_ε (H := (braidedFunctor.val (D.obj i₁)).toFunctor)
           (K := (braidedFunctor.val (D.obj i₂)).toFunctor) (F := (F.map f₁.op.toLoc).toFunctor)
           (G := (F.map f₂.op.toLoc).toFunctor) (D.hom q f₁ f₂ h₁ h₂).hom).symm
@@ -117,6 +126,8 @@ instance (D : (F.braidedFunctor A).DescentData f) : D.evalBraidedFunctor.Monoida
       (fun i ↦ (Functor.Monoidal.μIso (braidedFunctor.val (D.obj i)).toFunctor a b).symm)
       fun _ q i₁ i₂ f₁ f₂ h₁ h₂ ↦ by
         have := isMonoidal_hom D q f₁ f₂ h₁ h₂
+        simp only [evalBraidedFunctor_obj_hom, monoidalCategoryStruct_tensorObj_hom,
+          Iso.symm_hom, Functor.Monoidal.μIso_inv]
         exact Functor.map_δ_comp_tensorObjHom_app (H := (braidedFunctor.val (D.obj i₁)).toFunctor)
           (K := (braidedFunctor.val (D.obj i₂)).toFunctor) (F := (F.map f₁.op.toLoc).toFunctor)
           (G := (F.map f₂.op.toLoc).toFunctor) (D.hom q f₁ f₂ h₁ h₂).hom a b).symm
@@ -208,18 +219,24 @@ def fullyFaithfulDescentDataToBraidedFunctor :
       comm _ q _ _ f₁ f₂ h₁ h₂ := BraidedFunctor.hom_ext <| NatTrans.ext <| funext fun a ↦
         (α.hom.app a).comm q f₁ f₂ h₁ h₂ }
 
-private theorem toDescentDataComp_comm (ω : (F.braidedFunctor A).obj (.mk (op S))) {Y : C}
+/-- The transition morphisms of the canonical descent datum of a braided functor `ω` have as
+components those of the canonical descent data of the values of `ω`. -/
+private theorem ofObj_hom_hom_app (ω : (F.braidedFunctor A).obj (.mk (op S))) {Y : C}
     (q : Y ⟶ S) {i₁ i₂ : ι} (f₁ : Y ⟶ X i₁) (f₂ : Y ⟶ X i₂) (h₁ : f₁ ≫ f i₁ = q)
     (h₂ : f₂ ≫ f i₂ = q) (a : A) :
-    (F.map f₁.op.toLoc).toFunctor.map (𝟙 ((F.map (f i₁).op.toLoc).toFunctor.obj (ω.obj a))) ≫
-        (DescentData.ofObj (f := f) (ω.obj a)).hom q f₁ f₂ h₁ h₂ =
-      ((DescentData.ofObj (f := f) ω).hom q f₁ f₂ h₁ h₂).hom.app a ≫
-        (F.map f₂.op.toLoc).toFunctor.map
-          (𝟙 ((F.map (f i₂).op.toLoc).toFunctor.obj (ω.obj a))) := by
-  refine ((congrArg (· ≫ _) (Functor.map_id _ _)).trans (Category.id_comp _)).trans (Eq.trans ?_
-    ((congrArg (_ ≫ ·) (Functor.map_id _ _)).trans (Category.comp_id _)).symm)
-  exact (congrArg₂ (· ≫ ·) (braidedFunctor_mapComp'_inv_app_hom_app _ _ _ _ ω a)
-    (braidedFunctor_mapComp'_hom_app_hom_app _ _ _ _ ω a)).symm
+    ((DescentData.ofObj (f := f) ω).hom q f₁ f₂ h₁ h₂).hom.app a =
+      (DescentData.ofObj (f := f) ((braidedFunctor.val ω).obj a)).hom q f₁ f₂ h₁ h₂ := by
+  rw [DescentData.ofObj_hom, DescentData.ofObj_hom, braidedFunctor_comp_hom_app,
+    braidedFunctor_mapComp'_hom_app_hom_app, braidedFunctor_mapComp'_inv_app_hom_app]
+  -- As in `braidedFunctor_pullHom_hom_app`, the two sides are now the same composite, with
+  -- intermediate objects that are equal by definition of `F.braidedFunctor A`.
+  rfl
+
+/-- The compatibility of identity components with equal transition morphisms. -/
+private theorem map_id_comp_eq_comp_map_id {D₁ D₂ E : Type*} [Category* D₁] [Category* D₂]
+    [Category* E] (G : D₁ ⥤ E) (H : D₂ ⥤ E) {M : D₁} {N : D₂} {u v : G.obj M ⟶ H.obj N}
+    (h : u = v) : G.map (𝟙 M) ≫ v = u ≫ H.map (𝟙 N) := by
+  simp [h]
 
 variable (F A f) in
 /-- The canonical descent datum of a braided functor `ω : A ⥤ F.obj S` corresponds to the composite
@@ -231,7 +248,11 @@ def toDescentDataCompDescentDataToBraidedFunctorIso :
       (F := .of ((F.braidedFunctor A).toDescentData f |>.obj ω).evalBraidedFunctor)
       (G := BraidedFunctor.comp ω (.of (F.toDescentData f)))
       (fun a ↦ DescentData.isoMk (fun i ↦ Iso.refl _) fun _ q _ _ f₁ f₂ h₁ h₂ ↦ by
-        exact toDescentDataComp_comm ω q f₁ f₂ h₁ h₂ a)
+        -- The components are identities by definition of `Iso.refl`, and the transition morphisms
+        -- of the two descent data are those of `ofObj_hom_hom_app` by definition of
+        -- `toDescentData` and `evalBraidedFunctor`. Rewriting fails, since their types depend on
+        -- these objects.
+        exact map_id_comp_eq_comp_map_id _ _ (ofObj_hom_hom_app ω q f₁ f₂ h₁ h₂ a))
       (fun u ↦ DescentData.hom_ext fun i ↦ (Category.comp_id _).trans (Category.id_comp _).symm)
       (DescentData.hom_ext fun i ↦ Category.comp_id _)
       (fun a b ↦ DescentData.hom_ext fun i ↦ (Category.comp_id _).trans <|
