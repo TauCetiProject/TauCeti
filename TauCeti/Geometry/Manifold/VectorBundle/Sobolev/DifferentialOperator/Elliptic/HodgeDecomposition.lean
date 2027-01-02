@@ -27,10 +27,9 @@ There are two forms of the result. If `D' ∘ D` is elliptic for a formal adjoin
 finite-dimensional space of smooth harmonic sections, and the range of `Q'`. Hence the cohomology of
 the complex is the same for `H^{s,p}` as for smooth sections.
 
-The second form is stated for a Hodge complex `LinearMap.IsHodgeComplex P Q P' Q'`, a purely
-algebraic condition on the operators on smooth sections, which holds for formal adjoints
-(`TauCeti.IsSectionElliptic.isHodgeComplex`). No metric on the bundles enters the theorems
-about Hodge complexes.
+The second form is stated under `LinearMap.HasHodgeDecomposition P Q P' Q'`, a purely algebraic
+condition on the operators on smooth sections, which holds for formal adjoints
+(`TauCeti.IsSectionElliptic.hasHodgeDecomposition`). No metric on the bundles enters these theorems.
 
 The proofs combine two facts. An inclusion between ranges of operators on smooth sections extends to
 `H^{s,p}` when the larger range is that of an elliptic operator, because smooth sections are dense
@@ -48,11 +47,12 @@ The declarations below are in the namespace `TauCeti.IsSectionElliptic`.
 ## Main results
 
 * `ker_besselPotentialDifferentialOperatorCLM_of_comp`: the kernel of `D`
-  on `H^{s,p}` is smooth if `D' ∘ D` is elliptic.
+  on `H^{s,p}` is smooth if `D' ∘ D` is elliptic. It is finite-dimensional
+  (`finiteDimensional_ker_besselPotentialDifferentialOperatorCLM_of_comp`).
 * `isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isFormalAdjoint`:
   the splitting `H^{s,p}(W) = D H^{r,p}(V) ⊕ ker D'` for a formal adjoint `D'` with `D' ∘ D`
   elliptic.
-* `isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeComplex`:
+* `isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_hasHodgeDecomposition`:
   the splitting `H^{s,p}(W) = P H^{r,p}(V) ⊕ ker P'` for an elliptic complex.
 * `isTopCompl_range_sup_map_ker_inf_ker_range_besselPotentialDifferentialOperatorCLM`:
   the Hodge decomposition of `H^{s,p}(W)`.
@@ -132,6 +132,21 @@ theorem ker_besselPotentialDifferentialOperatorCLM_of_comp
     exact ⟨v, B.besselPotentialOfContMDiffSection_injective t hp hp_top (by simpa using hu), rfl⟩
   · rintro ⟨v, hv, rfl⟩
     simp [hv]
+
+/-- **Finite-dimensionality of the kernel when `D' ∘ D` is elliptic.** Let `1 < p < ∞`. If `D' ∘ D`
+is elliptic for some differential operator `D'`, then the solutions of `D u = 0` in any space
+`H^{s,p}` form a finite-dimensional space, although `D` need not be elliptic. -/
+theorem finiteDimensional_ker_besselPotentialDifferentialOperatorCLM_of_comp
+    (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m)
+    (hD' : D' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ m')
+    {hL : D' ∘ₗ D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ k}
+    (hLe : IsSectionElliptic ⟨D' ∘ₗ D, hL⟩) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (h : t + m ≤ s) :
+    FiniteDimensional ℝ (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h).ker := by
+  have := finiteDimensional_ker hL hLe
+  have := Submodule.finiteDimensional_of_le (LinearMap.ker_le_ker_comp D D')
+  rw [hLe.ker_besselPotentialDifferentialOperatorCLM_of_comp A B hD hD' hp hp_top h]
+  infer_instance
 
 /-- **Ranges contained in an elliptic range.** Let `1 < p < ∞`, let `D` be elliptic of order at most
 `m` and let `R` be a differential operator of order at most `k` into the same bundle. If the range
@@ -297,15 +312,16 @@ variable {Z : Type*} [AddCommGroup Z] [Module ℝ Z]
 
 /-- **The splitting `H^{s,p}(W) = P H^{r,p}(V) ⊕ ker P'` by an elliptic complex.** Let `1 < p < ∞`,
 and let `P : Γ(V) → Γ(W)` and `P' : Γ(W) → Γ(V)` be differential operators of orders at most `a` and
-`a'` that are part of a Hodge complex whose Laplacian `Δ = P P' + Q' Q` is an elliptic differential
-operator of order at most `k`. Then `H^{s,p}(W)` is the topological direct sum of the range of `P`
-on `H^{r,p}(V)` and the kernel of `P' : H^{s,p}(W) → H^{t,p}(V)`, for `s + a ≤ r ≤ s + k - a'`.
+`a'` that are part of a complex with a Hodge decomposition whose Laplacian `Δ = P P' + Q' Q` is an
+elliptic differential operator of order at most `k`. Then `H^{s,p}(W)` is the topological direct sum
+of the range of `P` on `H^{r,p}(V)` and the kernel of `P' : H^{s,p}(W) → H^{t,p}(V)`, for
+`s + a ≤ r ≤ s + k - a'`.
 Neither `Q` nor `Q'` has to be a differential operator, so the theorem also applies at the ends of a
 complex, where they vanish. -/
-theorem isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeComplex
+theorem isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_hasHodgeDecomposition
     (hP : P ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ a)
     (hP' : P' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ a')
-    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.IsHodgeComplex Q P' Q') (hp : 1 < p)
+    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.HasHodgeDecomposition Q P' Q') (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + a ≤ r) (hrk : r + a' ≤ s + k) (ht : t + a' ≤ s) :
     (A.besselPotentialDifferentialOperatorCLM B hp hp_top hP hr).range.IsTopCompl
       (B.besselPotentialDifferentialOperatorCLM A hp hp_top hP' ht).ker := by
@@ -357,14 +373,14 @@ theorem isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeCo
 theorem disjoint_range_besselPotentialDifferentialOperatorCLM_map_ker_inf_ker
     (hP : P ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ a)
     (hP' : P' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ a')
-    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.IsHodgeComplex Q P' Q') (hp : 1 < p)
+    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.HasHodgeDecomposition Q P' Q') (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + a ≤ r) (hrk : r + a' ≤ s + k) :
     Disjoint (A.besselPotentialDifferentialOperatorCLM B hp hp_top hP hr).range
       ((LinearMap.ker P' ⊓ LinearMap.ker Q).map
         (B.besselPotentialOfContMDiffSection s hp hp_top)) := by
   have ht : s - a' + a' ≤ s := (sub_add_cancel _ _).le
-  refine (hΔe.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeComplex A B
-    hP hP' hH hp hp_top hr hrk ht).isCompl.disjoint.mono_right ?_
+  refine (hΔe.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_hasHodgeDecomposition
+    A B hP hP' hH hp hp_top hr hrk ht).isCompl.disjoint.mono_right ?_
   rintro _ ⟨v, hv, rfl⟩
   simp [LinearMap.mem_ker.1 hv.1]
 
@@ -424,15 +440,16 @@ theorem ker_besselPotentialDifferentialOperatorCLM_eq_range_sup
     (hP' : P' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ a')
     (hQ : Q ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; L, U⟯ b)
     (hQ' : Q' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; L, U⟯ Cₛ^∞⟮I₀; G, W⟯ b')
-    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.IsHodgeComplex Q P' Q') (hp : 1 < p)
+    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.HasHodgeDecomposition Q P' Q') (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + a ≤ r) (hrk : r + a' ≤ s + k) (hq : q + b ≤ s) :
     (B.besselPotentialDifferentialOperatorCLM C hp hp_top hQ hq).ker =
       (A.besselPotentialDifferentialOperatorCLM B hp hp_top hP hr).range ⊔
         (LinearMap.ker P' ⊓ LinearMap.ker Q).map
           (B.besselPotentialOfContMDiffSection s hp hp_top) := by
   have ht : s - a' + a' ≤ s := (sub_add_cancel _ _).le
-  have hc := (hΔe.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeComplex A B
-    hP hP' hH hp hp_top hr hrk ht).isCompl
+  have hc :=
+    (hΔe.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_hasHodgeDecomposition
+      A B hP hP' hH hp hp_top hr hrk ht).isCompl
   have hQP (v) : Q (P v) = 0 := LinearMap.congr_fun hH.comp_eq_zero v
   have hle : (A.besselPotentialDifferentialOperatorCLM B hp hp_top hP hr).range ≤
       (B.besselPotentialDifferentialOperatorCLM C hp hp_top hQ hq).ker := by
@@ -454,7 +471,7 @@ theorem isTopCompl_range_sup_map_ker_inf_ker_range_besselPotentialDifferentialOp
     (hP' : P' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ a')
     (hQ : Q ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; L, U⟯ b)
     (hQ' : Q' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; L, U⟯ Cₛ^∞⟮I₀; G, W⟯ b')
-    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.IsHodgeComplex Q P' Q') (hp : 1 < p)
+    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.HasHodgeDecomposition Q P' Q') (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + a ≤ r) (hrk : r + a' ≤ s + k) (hq' : s + b' ≤ q')
     (hqk : q' + b ≤ s + k) :
     ((A.besselPotentialDifferentialOperatorCLM B hp hp_top hP hr).range ⊔
@@ -470,8 +487,8 @@ theorem isTopCompl_range_sup_map_ker_inf_ker_range_besselPotentialDifferentialOp
     exact add_comm _ _
   rw [← hΔe.ker_besselPotentialDifferentialOperatorCLM_eq_range_sup A B C hP hP' hQ hQ' hH hp hp_top
     hr hrk hq]
-  exact (hΔe'.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeComplex C B
-    hQ' hQ hH.symm hp hp_top hq' hqk hq).symm
+  exact (hΔe'.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_hasHodgeDecomposition
+    C B hQ' hQ hH.symm hp hp_top hq' hqk hq).symm
 
 /-- **The cohomology of an elliptic complex does not depend on the Sobolev class**: for
 `1 < p < ∞` the inclusion of the smooth sections into `H^{s,p}(W)` induces an isomorphism from the
@@ -482,17 +499,15 @@ def besselPotentialCohomologyEquiv
     (hP' : P' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ a')
     (hQ : Q ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; L, U⟯ b)
     (hQ' : Q' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; L, U⟯ Cₛ^∞⟮I₀; G, W⟯ b')
-    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.IsHodgeComplex Q P' Q') (hp : 1 < p)
+    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.HasHodgeDecomposition Q P' Q') (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + a ≤ r) (hrk : r + a' ≤ s + k) (hq : q + b ≤ s) :
-    (LinearMap.ker Q ⧸ (LinearMap.range P).comap (LinearMap.ker Q).subtype) ≃ₗ[ℝ]
-      ((B.besselPotentialDifferentialOperatorCLM C hp hp_top hQ hq).ker ⧸
-        (A.besselPotentialDifferentialOperatorCLM B hp hp_top hP hr).range.comap
-          (B.besselPotentialDifferentialOperatorCLM C hp hp_top hQ hq).ker.subtype) :=
+    (LinearMap.ker Q).Subquotient (LinearMap.range P) ≃ₗ[ℝ]
+      (B.besselPotentialDifferentialOperatorCLM C hp hp_top hQ hq).ker.Subquotient
+        (A.besselPotentialDifferentialOperatorCLM B hp hp_top hP hr).range :=
   LinearMap.kerQuotientRangeEquivOfMap
     (i₁ := A.besselPotentialOfContMDiffSection r hp hp_top)
     (i₂ := B.besselPotentialOfContMDiffSection s hp hp_top)
-    (i₃ := C.besselPotentialOfContMDiffSection q hp hp_top)
-    (LinearMap.ext fun v ↦ by simp) (LinearMap.ext fun v ↦ by simp)
+    (LinearMap.ext fun v ↦ by simp)
     (B.besselPotentialOfContMDiffSection_injective s hp hp_top) hH.ker_eq_range_sup_ker_inf_ker
     (hΔe.ker_besselPotentialDifferentialOperatorCLM_eq_range_sup A B C hP hP' hQ hQ' hH hp hp_top
       hr hrk hq)
@@ -507,14 +522,14 @@ theorem besselPotentialCohomologyEquiv_mk
     (hP' : P' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ a')
     (hQ : Q ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; L, U⟯ b)
     (hQ' : Q' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; L, U⟯ Cₛ^∞⟮I₀; G, W⟯ b')
-    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.IsHodgeComplex Q P' Q') (hp : 1 < p)
+    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.HasHodgeDecomposition Q P' Q') (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + a ≤ r) (hrk : r + a' ≤ s + k) (hq : q + b ≤ s)
     (f : LinearMap.ker Q) :
     hΔe.besselPotentialCohomologyEquiv A B C hP hP' hQ hQ' hH hp hp_top hr hrk hq
         (Submodule.Quotient.mk f) =
       Submodule.Quotient.mk ⟨B.besselPotentialOfContMDiffSection s hp hp_top f,
         by simp [LinearMap.mem_ker.1 f.property]⟩ :=
-  LinearMap.kerQuotientRangeEquivOfMap_mk _ _ _ _ _ _ _
+  LinearMap.kerQuotientRangeEquivOfMap_mk _ _ _ _ _ _
 
 /-- **The cohomology of an elliptic complex on `H^{s,p}` is finite-dimensional.** -/
 theorem finiteDimensional_ker_quotient_range_besselPotentialDifferentialOperatorCLM
@@ -522,11 +537,11 @@ theorem finiteDimensional_ker_quotient_range_besselPotentialDifferentialOperator
     (hP' : P' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ a')
     (hQ : Q ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; L, U⟯ b)
     (hQ' : Q' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; L, U⟯ Cₛ^∞⟮I₀; G, W⟯ b')
-    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.IsHodgeComplex Q P' Q') (hp : 1 < p)
+    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hH : P.HasHodgeDecomposition Q P' Q') (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + a ≤ r) (hrk : r + a' ≤ s + k) (hq : q + b ≤ s) :
-    FiniteDimensional ℝ ((B.besselPotentialDifferentialOperatorCLM C hp hp_top hQ hq).ker ⧸
-      (A.besselPotentialDifferentialOperatorCLM B hp hp_top hP hr).range.comap
-        (B.besselPotentialDifferentialOperatorCLM C hp hp_top hQ hq).ker.subtype) := by
+    FiniteDimensional ℝ
+      ((B.besselPotentialDifferentialOperatorCLM C hp hp_top hQ hq).ker.Subquotient
+        (A.besselPotentialDifferentialOperatorCLM B hp hp_top hP hr).range) := by
   have := finiteDimensional_ker hΔ hΔe
   rw [hH.ker_comp_add_comp] at this
   exact ((LinearMap.kerQuotientRangeEquivOfCodisjoint hH.codisjoint_range_ker_inf_ker

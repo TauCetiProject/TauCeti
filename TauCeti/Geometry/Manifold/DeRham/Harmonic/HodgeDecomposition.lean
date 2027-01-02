@@ -9,24 +9,25 @@ public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Function
 public import TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition
 
 /-!
-# The de Rham complex of smooth sections is a Hodge complex
+# The Hodge decomposition of the de Rham complex of smooth sections
 
 Let `M` be a compact oriented Riemannian manifold of dimension `m`. The exterior derivative `d` and
-the codifferential `d*` on the smooth sections of the bundles `Λᵏ T*M` form a Hodge complex in the
-algebraic sense of `LinearMap.IsHodgeComplex`: `d ∘ d = 0` and `d* ∘ d* = 0`, exact and coclosed
-sections vanish, as do coexact and closed ones, and the smooth sections split into the range and
-the kernel of the Hodge Laplacian `Δ = d d* + d* d`. Results about Hodge complexes, such as their
-splittings in Sobolev spaces, therefore apply to the de Rham complex.
+the codifferential `d*` on the smooth sections of the bundles `Λᵏ T*M` have a Hodge decomposition
+in the algebraic sense of `LinearMap.HasHodgeDecomposition`: `d ∘ d = 0` and `d* ∘ d* = 0`, exact
+and coclosed sections vanish, as do coexact and closed ones, and the smooth sections split into the
+range and the kernel of the Hodge Laplacian `Δ = d d* + d* d`. Results about complexes with a Hodge
+decomposition, such as their splittings in Sobolev spaces, therefore apply to the de Rham complex.
 
 ## Main results
 
-* `TauCeti.isHodgeComplex_mextDerivSection`, `TauCeti.isHodgeComplex_mextDerivSection_top`,
-  `TauCeti.isHodgeComplex_codifferentialSection_zero`: the de Rham complex of smooth sections is a
-  Hodge complex in the middle degrees, in the top degree and in degree zero.
+* `TauCeti.hasHodgeDecomposition_mextDerivSection`,
+  `TauCeti.hasHodgeDecomposition_mextDerivSection_top`,
+  `TauCeti.hasHodgeDecomposition_codifferentialSection_zero`: the de Rham complex of smooth sections
+  has a Hodge decomposition in the middle degrees, in the top degree and in degree zero.
 * `TauCeti.mextDerivSection_comp_add_comp_eq_hodgeLaplacianSection`,
   `TauCeti.mextDerivSection_comp_add_zero_eq_hodgeLaplacianSection`,
   `TauCeti.codifferentialSection_comp_add_zero_eq_hodgeLaplacianSection`: the Laplacians of these
-  Hodge complexes are the Hodge Laplacian.
+  complexes are the Hodge Laplacian.
 
 ## References
 
@@ -111,12 +112,13 @@ theorem disjoint_range_codifferentialSection_ker_mextDerivSection (hkl : k + 1 +
   simpa only [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
     LinearEquiv.map_eq_zero_iff] using h
 
-/-- **The de Rham complex is a Hodge complex in the middle degrees**: on a compact oriented
+/-- **The Hodge decomposition of the de Rham complex in the middle degrees**: on a compact oriented
 Riemannian manifold of dimension `m = k + 2 + l`, the exterior derivatives
-`Γ(Λᵏ T*M) → Γ(Λᵏ⁺¹ T*M) → Γ(Λᵏ⁺² T*M)` and the codifferentials in the other direction form a Hodge
-complex. -/
-theorem isHodgeComplex_mextDerivSection (hkl : k + 1 + 1 + l = m) (hkl' : k + 1 + (l + 1) = m) :
-    (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k).IsHodgeComplex
+`Γ(Λᵏ T*M) → Γ(Λᵏ⁺¹ T*M) → Γ(Λᵏ⁺² T*M)` have a Hodge decomposition with respect to the
+codifferentials in the other direction. -/
+theorem hasHodgeDecomposition_mextDerivSection (hkl : k + 1 + 1 + l = m)
+    (hkl' : k + 1 + (l + 1) = m) :
+    (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k).HasHodgeDecomposition
       (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M (k + 1)) (codifferentialSection o hkl')
       (codifferentialSection o hkl) where
   comp_eq_zero := mextDerivSection_comp_mextDerivSection
@@ -136,11 +138,11 @@ theorem isHodgeComplex_mextDerivSection (hkl : k + 1 + 1 + l = m) (hkl' : k + 1 
       ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
     exact (isCompl_range_ker_hodgeLaplacianSection o hkl').codisjoint
 
-/-- **The de Rham complex is a Hodge complex in the top degree**: if `m = k + 1`, then
-`d : Γ(Λᵏ T*M) → Γ(Λᵐ T*M)` and the zero map out of `Γ(Λᵐ T*M)` form a Hodge complex, with the
-codifferential and the zero map in the other direction. -/
-theorem isHodgeComplex_mextDerivSection_top (hkl : k + 1 + 0 = m) :
-    (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k).IsHodgeComplex
+/-- **The Hodge decomposition of the de Rham complex in the top degree**: if `m = k + 1`, then
+`d : Γ(Λᵏ T*M) → Γ(Λᵐ T*M)` and the zero map out of `Γ(Λᵐ T*M)` have a Hodge decomposition
+with respect to the codifferential and the zero map in the other direction. -/
+theorem hasHodgeDecomposition_mextDerivSection_top (hkl : k + 1 + 0 = m) :
+    (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k).HasHodgeDecomposition
       (0 : _ →ₗ[ℝ] Z) (codifferentialSection o hkl) 0 where
   comp_eq_zero := LinearMap.zero_comp _
   adjoint_comp_eq_zero := LinearMap.comp_zero _
@@ -154,11 +156,11 @@ theorem isHodgeComplex_mextDerivSection_top (hkl : k + 1 + 0 = m) :
       inf_top_eq, ← ker_hodgeLaplacianSection_top o hkl]
     exact (isCompl_range_ker_hodgeLaplacianSection_top o hkl).codisjoint
 
-/-- **The de Rham complex is a Hodge complex in degree zero**: if `m = 1 + l`, then
-`d* : Γ(Λ¹ T*M) → Γ(Λ⁰ T*M)` and the zero map out of `Γ(Λ⁰ T*M)` form a Hodge complex, with the
-exterior derivative and the zero map in the other direction. -/
-theorem isHodgeComplex_codifferentialSection_zero (hkl : 0 + 1 + l = m) :
-    (codifferentialSection o hkl).IsHodgeComplex
+/-- **The Hodge decomposition of the de Rham complex in degree zero**: if `m = 1 + l`, then
+`d* : Γ(Λ¹ T*M) → Γ(Λ⁰ T*M)` and the zero map out of `Γ(Λ⁰ T*M)` have a Hodge decomposition
+with respect to the exterior derivative and the zero map in the other direction. -/
+theorem hasHodgeDecomposition_codifferentialSection_zero (hkl : 0 + 1 + l = m) :
+    (codifferentialSection o hkl).HasHodgeDecomposition
       (0 : _ →ₗ[ℝ] Z) (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M 0) 0 where
   comp_eq_zero := LinearMap.zero_comp _
   adjoint_comp_eq_zero := LinearMap.comp_zero _

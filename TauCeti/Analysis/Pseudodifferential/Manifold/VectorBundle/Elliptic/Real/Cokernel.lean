@@ -97,7 +97,7 @@ common order of `P` and `Q` and no condition on them beyond the ellipticity of `
 instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition`
 (`LinearMap.ker_eq_range_sup_ker_inf_ker_of_codisjoint`,
 `LinearMap.kerQuotientRangeEquivOfCodisjoint`). In its terms, the operators `P`, `Q`, `P'` and `Q'`
-form a Hodge complex (`TauCeti.IsSectionElliptic.isHodgeComplex`).
+have a Hodge decomposition (`TauCeti.IsSectionElliptic.hasHodgeDecomposition`).
 
 ## Main results
 
@@ -130,8 +130,8 @@ form a Hodge complex (`TauCeti.IsSectionElliptic.isHodgeComplex`).
   `TauCeti.IsSectionElliptic.finiteDimensional_ker_quotient_range`,
   `TauCeti.IsSectionElliptic.finrank_ker_quotient_range`: the smooth cohomology is
   finite-dimensional and represented by the harmonic sections.
-* `TauCeti.IsSectionElliptic.isHodgeComplex`: a real elliptic complex with formal adjoints is a
-  Hodge complex in the sense of `LinearMap.IsHodgeComplex`.
+* `TauCeti.IsSectionElliptic.hasHodgeDecomposition`: a real elliptic complex with formal adjoints
+  has a Hodge decomposition in the sense of `LinearMap.HasHodgeDecomposition`.
 
 ## References
 
@@ -581,13 +581,13 @@ theorem finrank_ker_quotient_range (hΔe : IsSectionElliptic ⟨_, hΔ⟩)
   (kerQuotientRangeEquiv hμ hΔ hΔe hPP' hQQ' hQP).finrank_eq
 
 include hμ in
-/-- **Elliptic complexes are Hodge complexes.** Let `P : Γ(V) → Γ(W)` and `Q : Γ(W) → Γ(U)` be
-operators with `Q ∘ P = 0` between the smooth sections of bundles with Riemannian metrics over a
-compact manifold, with formal adjoints `P'` and `Q'` for a smooth positive density. If the Laplacian
-`P P' + Q' Q` is an elliptic differential operator, then `P`, `Q`, `P'` and `Q'` form a Hodge
-complex (`LinearMap.IsHodgeComplex`). -/
-theorem isHodgeComplex (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hPP' : P.IsFormalAdjoint P' μ)
-    (hQQ' : Q.IsFormalAdjoint Q' μ) (hQP : Q ∘ₗ P = 0) : P.IsHodgeComplex Q P' Q' := by
+/-- **Elliptic complexes have a Hodge decomposition.** Let `P : Γ(V) → Γ(W)` and
+`Q : Γ(W) → Γ(U)` be operators with `Q ∘ P = 0` between the smooth sections of bundles with
+Riemannian metrics over a compact manifold, with formal adjoints `P'` and `Q'` for a smooth positive
+density. If the Laplacian `P P' + Q' Q` is an elliptic differential operator, then `P` and `Q` have
+a Hodge decomposition with respect to `P'` and `Q'` (`LinearMap.HasHodgeDecomposition`). -/
+theorem hasHodgeDecomposition (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hPP' : P.IsFormalAdjoint P' μ)
+    (hQQ' : Q.IsFormalAdjoint Q' μ) (hQP : Q ∘ₗ P = 0) : P.HasHodgeDecomposition Q P' Q' := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := G)
     (V := W)
