@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Homogeneous
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
-import TauCeti.Analysis.SpecificLimits.ZPow
 
 /-!
 # Smooth homogeneous dyadic partitions acting on Schwartz functions
@@ -32,6 +31,7 @@ terms. For `j ≥ 0` it holds because `ψⱼ` vanishes on a ball of radius compa
 ## Main declarations
 
 * `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth`: the pieces have temperate growth.
+* `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth_ofReal`: the pieces are Fourier multipliers.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_seminorm_smulLeftCLM_le`: the bound on the seminorms of
   the terms.
 * `TauCeti.IsHomogeneousDyadicPartition.tendsto_seminorm_sum_smulLeftCLM_sub`: convergence in the
@@ -64,6 +64,12 @@ theorem hasTemperateGrowth (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
     have ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
     ⟨B / (2 ^ j) ^ k, hB j⟩
 
+/-- The pieces of a homogeneous dyadic family, as complex-valued functions, have temperate growth,
+so they are Fourier multipliers. -/
+theorem hasTemperateGrowth_ofReal (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) :
+    (fun ξ ↦ (ψ j ξ : ℂ)).HasTemperateGrowth :=
+  Complex.hasTemperateGrowth_ofReal.comp (hψ.hasTemperateGrowth j)
+
 /-- The term `ψⱼ f` as a function. -/
 private theorem coe_smulLeftCLM (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) (f : 𝓢(E, F)) :
     ⇑(SchwartzMap.smulLeftCLM F (ψ j) f) = fun y ↦ ψ j y • f y :=
@@ -88,7 +94,7 @@ private theorem exists_seminorm_smulLeftCLM_le_of_nonneg (hψ : IsHomogeneousDya
       (div_le_self (abs_nonneg _) (one_le_pow₀ h1))
   · by_contra h
     exact hy.not_ge (by simpa using (hab j y h).2)
-  · change K / _ = _
+  · simp only [K]
     rw [Int.natAbs_natCast, inv_pow]
     field_simp
 
@@ -160,30 +166,6 @@ theorem exists_seminorm_smulLeftCLM_le (hψ : IsHomogeneousDyadicFamily ψ) {f :
   rcases le_total 0 j with hj | hj
   · exact (hC₁ j hj).trans (by gcongr; exact le_max_left _ _)
   · exact (hC₂ j hj).trans (by gcongr; exact le_max_right _ _)
-
-/-- Away from the origin only finitely many pieces of a homogeneous dyadic family are active: a
-point `ξ ≠ 0` has a neighbourhood on which all but finitely many of them vanish. -/
-private theorem exists_finset_eventually_eq_zero (hψ : IsHomogeneousDyadicFamily ψ) {ξ : E}
-    (hξ : ξ ≠ 0) : ∃ s : Finset ℤ, ∀ᶠ y in 𝓝 ξ, ∀ j ∉ s, ψ j y = 0 := by
-  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
-  have hξ0 : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
-  have hlow : ∀ᶠ j : ℤ in atBot, (2 : ℝ) ^ j * b < ‖ξ‖ / 2 :=
-    ((tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two).mul_const b).eventually
-      (gt_mem_nhds (by rw [zero_mul]; positivity))
-  have hhigh : ∀ᶠ j : ℤ in atTop, 2 * ‖ξ‖ < (2 : ℝ) ^ j * a :=
-    ((tendsto_zpow_atTop_atTop_of_one_lt one_lt_two).atTop_mul_const ha).eventually_gt_atTop _
-  have hfin : ∀ᶠ j : ℤ in cofinite, (2 : ℝ) ^ j * b < ‖ξ‖ / 2 ∨ 2 * ‖ξ‖ < (2 : ℝ) ^ j * a := by
-    rw [Int.cofinite_eq]
-    exact eventually_sup.2 ⟨hlow.mono fun _ ↦ .inl, hhigh.mono fun _ ↦ .inr⟩
-  refine ⟨(eventually_cofinite.1 hfin).toFinset, ?_⟩
-  filter_upwards [continuous_norm.continuousAt.eventually (lt_mem_nhds (half_lt_self hξ0)),
-    continuous_norm.continuousAt.eventually (gt_mem_nhds (by linarith : ‖ξ‖ < 2 * ‖ξ‖))]
-    with y hy₁ hy₂ j hj
-  have hj' : (2 : ℝ) ^ j * b < ‖ξ‖ / 2 ∨ 2 * ‖ξ‖ < (2 : ℝ) ^ j * a := by
-    simpa [-not_or, -not_lt] using hj
-  by_contra h
-  obtain ⟨h₁, h₂⟩ := hab j y h
-  rcases hj' with hj' | hj' <;> linarith
 
 end IsHomogeneousDyadicFamily
 

@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Homogeneous
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Polynomial
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dyadic.HomogeneousPartition
-import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley.HomogeneousDyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
@@ -123,7 +122,7 @@ private theorem hasSum_fourierMultiplierCLM_of_eventuallyEq_zero
       filter_upwards [hg0] with y hy
       simp [h, SchwartzMap.smulLeftCLM_apply_apply hg, hy]
     rw [(h0.iteratedFDeriv ℝ i).eq_of_nhds, iteratedFDeriv_zero, Pi.zero_apply]
-  have hsum := (hψ.hasSum_smulLeftCLM hflat).mapL (𝓕 u : 𝓢'(E, F))
+  have hsum := (hψ.hasSum_smulLeftCLM hflat).map (𝓕 u : 𝓢'(E, F)) (map_continuous _)
   have hu : fourierMultiplierCLM F g u f = (𝓕 u : 𝓢'(E, F)) h := by
     rw [fourierMultiplierCLM_apply_apply, TemperedDistribution.fourier_apply]
   rw [hu]
@@ -131,8 +130,7 @@ private theorem hasSum_fourierMultiplierCLM_of_eventuallyEq_zero
   rw [_root_.sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [fourierMultiplierCLM_fourierMultiplierCLM_comm, fourierMultiplierCLM_apply_apply,
-    hψ.fourierMultiplierCLM_apply_eq]
-  rfl
+    hψ.fourierMultiplierCLM_apply_eq, Function.comp_apply]
 
 /-- **Distributions without low frequencies are the sums of their blocks.** If the Fourier transform
 of `u` vanishes on a ball about the origin, then `u = ∑_{j ∈ ℤ} ψⱼ(D) u`, unconditionally in

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -39,6 +40,8 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_mul_eq_zero`: finite overlap, between two families.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_eq_sum_Ico_mul`: a piece of a family is the sum of its
   products with the nearby pieces of a partition.
+* `TauCeti.IsHomogeneousDyadicFamily.exists_finset_eventually_eq_zero`: near a point `ξ ≠ 0` only
+  finitely many pieces are nonzero.
 * `TauCeti.isHomogeneousDyadicFamily_comp_two_zpow_inv_smul`: the family of dilates of a function
   supported in an annulus.
 * `TauCeti.isHomogeneousDyadicPartition_telescope`: the partition of a cutoff function.
@@ -54,7 +57,7 @@ of a bump function (`ContDiffBump.littlewoodPaley`) is of this form.
 public section
 
 open Filter Metric
-open scoped ContDiff
+open scoped ContDiff Topology
 
 namespace TauCeti
 
@@ -142,6 +145,31 @@ theorem exists_eq_sum_Ico_mul (hψ : IsHomogeneousDyadicFamily ψ)
   refine h.unique (hasSum_sum_of_ne_finset_zero fun k hk ↦ hL j k ?_ ξ)
   rw [Finset.mem_Ico, not_and_or, not_le, not_lt] at hk
   omega
+
+/-- **Local finiteness away from the origin.** Only finitely many pieces of a homogeneous dyadic
+family are active near a point `ξ ≠ 0`: it has a neighbourhood on which all but finitely many of
+them vanish. -/
+theorem exists_finset_eventually_eq_zero (hψ : IsHomogeneousDyadicFamily ψ) {ξ : E}
+    (hξ : ξ ≠ 0) : ∃ s : Finset ℤ, ∀ᶠ y in 𝓝 ξ, ∀ j ∉ s, ψ j y = 0 := by
+  obtain ⟨a, b, ha, hab⟩ := hψ.exists_norm_le_and_le_norm
+  have hξ0 : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
+  have hlow : ∀ᶠ j : ℤ in atBot, (2 : ℝ) ^ j * b < ‖ξ‖ / 2 :=
+    ((tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two).mul_const b).eventually
+      (gt_mem_nhds (by rw [zero_mul]; positivity))
+  have hhigh : ∀ᶠ j : ℤ in atTop, 2 * ‖ξ‖ < (2 : ℝ) ^ j * a :=
+    ((tendsto_zpow_atTop_atTop_of_one_lt one_lt_two).atTop_mul_const ha).eventually_gt_atTop _
+  have hfin : ∀ᶠ j : ℤ in cofinite, (2 : ℝ) ^ j * b < ‖ξ‖ / 2 ∨ 2 * ‖ξ‖ < (2 : ℝ) ^ j * a := by
+    rw [Int.cofinite_eq]
+    exact eventually_sup.2 ⟨hlow.mono fun _ ↦ .inl, hhigh.mono fun _ ↦ .inr⟩
+  refine ⟨(eventually_cofinite.1 hfin).toFinset, ?_⟩
+  filter_upwards [continuous_norm.continuousAt.eventually (lt_mem_nhds (half_lt_self hξ0)),
+    continuous_norm.continuousAt.eventually (gt_mem_nhds (by linarith : ‖ξ‖ < 2 * ‖ξ‖))]
+    with y hy₁ hy₂ j hj
+  have hj' : (2 : ℝ) ^ j * b < ‖ξ‖ / 2 ∨ 2 * ‖ξ‖ < (2 : ℝ) ^ j * a := by
+    simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_not] using hj
+  by_contra h
+  obtain ⟨h₁, h₂⟩ := hab j y h
+  rcases hj' with hj' | hj' <;> linarith
 
 end IsHomogeneousDyadicFamily
 

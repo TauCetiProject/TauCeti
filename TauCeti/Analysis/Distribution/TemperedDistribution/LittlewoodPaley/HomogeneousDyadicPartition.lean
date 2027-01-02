@@ -45,7 +45,6 @@ The homogeneous Littlewood–Paley blocks of a bump function
 
 ## Main declarations
 
-* `TauCeti.IsHomogeneousDyadicFamily.hasTemperateGrowth_ofReal`: the pieces are Fourier multipliers.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_integral_norm_fourierInv_le`: the `L¹` kernel bound.
 * `TauCeti.IsHomogeneousDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`: the `Lᵖ` bound.
 * `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`: the blocks of a
@@ -71,12 +70,6 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E]
 
 namespace IsHomogeneousDyadicFamily
-
-/-- The pieces of a homogeneous dyadic family, as complex-valued functions, have temperate growth,
-so they are Fourier multipliers. -/
-theorem hasTemperateGrowth_ofReal [NormedSpace ℝ E] {ψ : ℤ → E → ℝ}
-    (hψ : IsHomogeneousDyadicFamily ψ) (j : ℤ) : (fun ξ ↦ (ψ j ξ : ℂ)).HasTemperateGrowth :=
-  Complex.hasTemperateGrowth_ofReal.comp (hψ.hasTemperateGrowth j)
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {ψ : ℤ → E → ℝ}
