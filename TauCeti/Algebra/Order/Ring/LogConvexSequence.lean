@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Defs
+import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Order.SuccPred.Nat
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.GroupWithZero.CovBy
 
 /-!
 # Log-convex sequences in an ordered ring
@@ -69,12 +72,9 @@ theorem mul_succ_le_succ_mul_of_sq_le_mul (ha : ∀ n, 0 ≤ a n)
 theorem mul_succ_lt_succ_mul_of_sq_lt_mul (ha : ∀ n, 0 ≤ a n)
     (hlog : ∀ n, a (n + 1) ^ 2 < a n * a (n + 2)) {i n : ℕ} (hin : i < n) :
     a n * a (i + 1) < a (n + 1) * a i := by
-  have hi : 0 < a i := pos_of_mul_pos_left ((sq_nonneg _).trans_lt (hlog i)) (ha (i + 2))
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hin)
-  refine lt_of_mul_lt_mul_left ?_ (ha n)
-  have h₁ := mul_le_mul_of_nonneg_left (mul_succ_le_succ_mul_of_sq_le_mul ha
-    (fun n ↦ (hlog n).le) (Nat.lt_succ_iff.1 hin)) (ha (n + 1))
-  have h₂ := mul_lt_mul_of_pos_right (hlog n) hi
-  linarith
+  rw [mul_comm, mul_comm (a (n + 1))]
+  refine (forall_mul_lt_mul_iff_forall_covBy ha fun n ↦ ha (n + 1)).2 (fun m k hmk ↦ ?_) hin
+  obtain rfl := Nat.covBy_iff_add_one_eq.1 hmk
+  simpa only [sq] using hlog m
 
 end TauCeti
