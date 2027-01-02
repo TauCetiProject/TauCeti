@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.MeasureTheory.Function.L2Space.HalfLineTranslate
-public import TauCeti.Probability.Determinantal.Count
+public import TauCeti.Probability.Determinantal.Count.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import Mathlib.Data.Nat.Factorial.SuperFactorial
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Tail

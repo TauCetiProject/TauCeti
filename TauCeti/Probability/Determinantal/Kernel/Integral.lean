@@ -58,14 +58,15 @@ variable {S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace S]
 /-- With one index the integral of the kernel determinant over a window is the integral of the
 diagonal `K x x` over it. -/
 theorem setLIntegral_ofReal_re_det_fin_one (K : S → S → 𝕜) (μ : Measure S)
-    [SigmaFinite μ] (s : Fin 1 → Set S) :
+    (s : Fin 1 → Set S) :
     ∫⁻ x in univ.pi s,
       ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) ∂(Measure.pi fun _ ↦ μ) =
       ∫⁻ y in s 0, ENNReal.ofReal (RCLike.re (K y y)) ∂μ := by
-  rw [Measure.restrict_pi_pi]
-  have he := (measurePreserving_piUnique fun i : Fin 1 ↦ μ.restrict (s i)).symm
-  rw [← he.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)]
-  simp [det_unique]
+  have he := (measurePreserving_funUnique μ (Fin 1)).symm.restrict_preimage_emb
+    (MeasurableEquiv.measurableEmbedding _) (univ.pi s)
+  refine (he.lintegral_comp_emb (MeasurableEquiv.measurableEmbedding _)
+    (fun x ↦ ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det))).symm.trans ?_
+  simp [det_unique, Set.preimage, Set.mem_pi, Fin.forall_fin_one]
 
 /-- The integral of the two-point kernel determinant over `s 0 × s 1` is the iterated integral of
 `K x x K y y - K x y K y x`. -/

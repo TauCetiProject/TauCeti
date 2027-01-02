@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.Distributions.PoissonBinomial.Moments
+import Mathlib.Analysis.Normed.Ring.InfiniteProd
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -23,6 +24,7 @@ the exponential-integrability domain is all of `ℝ` because the law has finite 
 * `mgf_id_map_cast_poissonBinomialMeasure` gives the moment-generating function;
 * `cgf_id_map_cast_poissonBinomialMeasure` gives the cumulant-generating function;
 * `charFun_map_cast_poissonBinomialMeasure` gives the characteristic function.
+* `tendsto_prod_one_sub_add_mul_exp` extends the product limit to converging frequencies.
 
 ## References
 
@@ -91,5 +93,41 @@ theorem charFun_map_cast_poissonBinomialMeasure (p : ι → unitInterval) (t : �
   have hcast : HasLaw (X i) Ber((1 : ℝ), 0, p i) P := by
     simpa [P, X] using hasLaw_cast_eval_bernoulliMeasure p i
   rw [hcast.map_eq, charFun_bernoulliMeasure]
+
+open Complex Filter Topology
+
+omit [Fintype ι] in
+/-- The finite products of Bernoulli characteristic functions converge to the infinite product, also
+along converging arguments. -/
+theorem tendsto_prod_one_sub_add_mul_exp {p : ι → unitInterval}
+    (hs : Summable fun i ↦ (p i : ℝ))
+    {u : Finset ι → ℝ} {t : ℝ} (hu : Tendsto u atTop (𝓝 t)) :
+    Tendsto (fun s ↦ ∏ i ∈ s, (1 - (p i : ℂ) + p i * cexp (Complex.I * u s))) atTop
+      (𝓝 (∏' i, (1 - (p i : ℂ) + p i * cexp (Complex.I * t)))) := by
+  classical
+  let g (x : ℝ) (i : ι) := (p i : ℂ) * (cexp (Complex.I * x) - 1)
+  let f (s : Finset ι) (i : ι) := if i ∈ s then g (u s) i else 0
+  have hlim (i : ι) : Tendsto (f · i) atTop (𝓝 (g t i)) := by
+    refine (((by fun_prop : Continuous fun x ↦ g x i).tendsto t).comp hu).congr' ?_
+    filter_upwards [eventually_ge_atTop ({i} : Finset ι)] with s hs'
+    exact (ite_eq_left (hs' (Finset.mem_singleton_self i))).symm
+  have hb (s : Finset ι) (i : ι) : ‖f s i‖ ≤ (p i : ℝ) * 2 := by
+    unfold f
+    split
+    · unfold g
+      rw [norm_mul, norm_real, Real.norm_of_nonneg (unitInterval.nonneg _)]
+      refine mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans ?_) (unitInterval.nonneg _)
+      rw [mul_comm, norm_exp_ofReal_mul_I, norm_one, one_add_one_eq_two]
+    · rw [norm_zero]
+      exact mul_nonneg (unitInterval.nonneg _) zero_le_two
+  have h := tendsto_tprod_one_add_of_dominated_convergence (hs.mul_right 2) hlim
+    (Eventually.of_forall hb)
+  have heq (x : ℝ) (i : ι) : 1 + g x i = 1 - (p i : ℂ) + p i * cexp (Complex.I * x) := by
+    unfold g
+    ring
+  simp only [heq] at h
+  refine h.congr fun s ↦ ?_
+  rw [tprod_eq_prod (s := s) (fun i hi ↦ by simp [f, hi])]
+  exact Finset.prod_congr rfl fun i hi ↦ by simp only [f, ite_eq_left hi, heq]
 
 end TauCeti.Probability

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Probability.Determinantal.Kernel.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -41,6 +42,10 @@ spectral kernels on which the moment theory of determinantal point processes res
 The squared L² norm of a row is `∑ₖ λₖ² ‖φₖ(x)‖²`
 (`TauCeti.SpectralForm.setIntegral_norm_apply_sq`). Integrating over the window gives the
 Hilbert–Schmidt identity `TauCeti.SpectralForm.setIntegral_setIntegral_norm_sq`.
+
+A spectral form on a window restricts, with the same eigenvalues, to every part of the window
+outside which the diagonal vanishes almost everywhere
+(`TauCeti.SpectralForm.exists_eigenvalue_eq_of_subset_of_ae_re_apply_self_eq_zero`).
 
 The rank-one kernels `φ(x) conj (φ(y))` of measurable `φ`, square-integrable on bounded windows,
 are spectral kernels (`TauCeti.isSpectralKernel_mul_conj`).
@@ -90,6 +95,36 @@ structure SpectralForm (K : S → S → 𝕜) (μ : Measure S) (W : Set S) where
 namespace SpectralForm
 
 variable {K : S → S → 𝕜} {μ : Measure S} {W : Set S} (F : SpectralForm K μ W)
+
+/-- Embed a spectral expansion into the complex numbers, keeping the same eigenvalues. -/
+theorem exists_toComplex :
+    ∃ G : SpectralForm (fun x y ↦ toComplexStarAlgHom 𝕜 (K x y)) μ W,
+      G.eigenvalue = F.eigenvalue := by
+  exact ⟨{
+    eigenvalue := F.eigenvalue
+    eigenfunction k x := toComplexStarAlgHom 𝕜 (F.eigenfunction k x)
+    eigenvalue_nonneg := F.eigenvalue_nonneg
+    summable_eigenvalue := F.summable_eigenvalue
+    measurable_eigenfunction k :=
+      (continuous_toComplexStarAlgHom 𝕜).measurable.comp (F.measurable_eigenfunction k)
+    memLp_eigenfunction k := (isometry_toComplexStarAlgHom 𝕜).lipschitzWith.comp_memLp
+      (map_zero _) (F.memLp_eigenfunction k)
+    orthonormal i j hi hj := by
+      let e := (toComplexStarAlgHom 𝕜).toAlgHom.toLinearMap.toLinearIsometry
+        (isometry_toComplexStarAlgHom 𝕜)
+      have he (z : 𝕜) : e z = toComplexStarAlgHom 𝕜 z := rfl
+      have hint := e.integral_comp_comm (μ := μ.restrict W)
+        (fun x ↦ conj (F.eigenfunction i x) * F.eigenfunction j x)
+      rw [F.orthonormal i j hi hj] at hint
+      simpa only [he, map_mul, starRingEnd_apply, map_star, apply_ite, map_one, map_zero] using hint
+    carrier := F.carrier
+    carrier_subset := F.carrier_subset
+    measure_diff_carrier := F.measure_diff_carrier
+    hasSum x hx y hy := by
+      have hs := (F.hasSum x hx y hy).map (toComplexStarAlgHom 𝕜) (continuous_toComplexStarAlgHom 𝕜)
+      have hr (a : ℝ) : toComplexStarAlgHom 𝕜 (a : 𝕜) = (a : ℂ) :=
+        (toComplexStarAlgHom 𝕜).commutes a
+      simpa only [Function.comp_def, map_mul, hr, starRingEnd_apply, map_star] using! hs }, rfl⟩
 
 /-- Almost every point of the window lies in the carrier. -/
 theorem ae_mem_carrier_of_mem : ∀ᵐ x ∂μ, x ∈ W → x ∈ F.carrier := by
@@ -321,6 +356,42 @@ theorem isAEPSDKernel_restrict (F : SpectralForm K μ W) (hW : MeasurableSet W) 
   filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : Fin n ↦ μ.restrict W)
     fun _ ↦ F.ae_mem_carrier hW] with x hx
   exact F.posSemidef_submatrix x hx
+
+/-- **Restriction of a spectral form**: a spectral form on `W` gives one with the same eigenvalues
+on every part `W'` of `W` such that the diagonal of the kernel vanishes almost everywhere on
+`W \ W'`. The sets need not be measurable. -/
+theorem exists_eigenvalue_eq_of_subset_of_ae_re_apply_self_eq_zero {W' : Set S}
+    (hW' : W' ⊆ W)
+    (h0 : ∀ᵐ x ∂μ, x ∈ W \ W' → RCLike.re (K x x) = 0) :
+    ∃ F' : SpectralForm K μ W', F'.eigenvalue = F.eigenvalue := by
+  have hφ (k : ℕ) (hk : F.eigenvalue k ≠ 0) : ∀ᵐ x ∂μ, x ∈ W \ W' → F.eigenfunction k x = 0 := by
+    filter_upwards [h0, F.ae_mem_carrier_of_mem] with x hx hxF hxW
+    have hsum := F.hasSum_re_apply_self (hxF hxW.1)
+    rw [hx hxW, hasSum_zero_iff_of_nonneg
+      fun k ↦ mul_nonneg (F.eigenvalue_nonneg k) (sq_nonneg _)] at hsum
+    simpa [hk] using congrFun hsum k
+  exact ⟨{
+    eigenvalue := F.eigenvalue
+    eigenfunction := F.eigenfunction
+    eigenvalue_nonneg := F.eigenvalue_nonneg
+    summable_eigenvalue := F.summable_eigenvalue
+    measurable_eigenfunction := F.measurable_eigenfunction
+    memLp_eigenfunction := fun k ↦
+      (F.memLp_eigenfunction k).mono_measure (Measure.restrict_mono_set _ hW')
+    orthonormal := fun i j hi hj ↦ by
+      rw [← F.orthonormal i j hi hj]
+      symm
+      refine setIntegral_eq_of_subset_of_ae_sdiff_eq_zero_aux hW' ?_ ?_
+        ((F.memLp_eigenfunction i).star.integrable_mul (F.memLp_eigenfunction j))
+      · filter_upwards [hφ i hi] with x hx hxW
+        simp [hx hxW]
+      · exact (F.measurable_eigenfunction i).stronglyMeasurable.star.mul
+          (F.measurable_eigenfunction j).stronglyMeasurable
+    carrier := F.carrier ∩ W'
+    carrier_subset := Set.inter_subset_right
+    measure_diff_carrier := measure_mono_null (t := W \ F.carrier)
+      (fun x hx ↦ ⟨hW' hx.1, fun h ↦ hx.2 ⟨h, hx.1⟩⟩) F.measure_diff_carrier
+    hasSum := fun x hx y hy ↦ F.hasSum x hx.1 y hy.1 }, rfl⟩
 
 end SpectralForm
 

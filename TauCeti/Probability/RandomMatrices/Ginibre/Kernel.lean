@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Determinantal.Count
+public import TauCeti.Probability.Determinantal.Count.Basic
 public import TauCeti.Probability.Determinantal.Kernel.Matrix
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Probability.Distributions.Gamma.Cdf

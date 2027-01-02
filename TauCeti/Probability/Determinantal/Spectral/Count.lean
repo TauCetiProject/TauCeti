@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.Determinantal.GeneratingFunction
 public import TauCeti.Probability.Determinantal.Restrict
 public import TauCeti.Probability.Determinantal.SecondMoment
 public import TauCeti.Probability.Determinantal.Spectral.Fredholm
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
-import TauCeti.Probability.GeneratingFunction
+import TauCeti.Probability.GeneratingFunction.Complex
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -23,6 +24,9 @@ Hilbert–Schmidt identity give the law of the count `N(W)`
 of a determinantal point process `N` with kernel `K` for a window `W` with compact closure.
 
 ## Main results
+
+* `TauCeti.IsDeterminantal.exists_subset_sigmaFinite`: a σ-finite subwindow preserves both
+  the eigenvalues and the count almost surely. Hence the formulas below need no σ-finiteness.
 
 * `TauCeti.IsDeterminantal.integral_pow_count_eq_tprod`: the generating function
   `𝔼 z ^ N(W) = ∏ₖ (1 - (1 - z) λₖ)`, for every `z` in `𝕜`.
@@ -57,7 +61,30 @@ namespace IsDeterminantal
 
 variable {Ω S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K : S → S → 𝕜} {μ : Measure S} {W : Set S}
-  [SigmaFinite (μ.restrict W)]
+
+/-- A bounded window with a spectral form has a part on which `μ` is σ-finite, which has a spectral
+form with the same eigenvalues and almost surely contains every point in the window. -/
+theorem exists_subset_sigmaFinite (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
+    (hWc : IsCompact (closure W)) (F : SpectralForm K μ W) :
+    ∃ W' ⊆ W, MeasurableSet W' ∧ IsCompact (closure W') ∧ SigmaFinite (μ.restrict W') ∧
+      (∃ F' : SpectralForm K μ W', F'.eigenvalue = F.eigenvalue) ∧
+      ∀ᵐ ω ∂P, (N ω).count W' = (N ω).count W := by
+  -- the diagonal is integrable over `W`, so it vanishes outside a σ-finite part
+  obtain ⟨T, hT, hT0, hσ⟩ :=
+    (F.integrable_re_apply_self hW).aefinStronglyMeasurable.exists_set_sigmaFinite
+  rw [Filter.EventuallyEq, Measure.restrict_restrict hT.compl, ae_restrict_iff' (hT.compl.inter hW)]
+    at hT0
+  have h0 : ∀ᵐ x ∂μ, x ∈ W \ T → RCLike.re (K x x) = 0 :=
+    hT0.mono fun x hx hxW ↦ hx ⟨hxW.2, hxW.1⟩
+  rw [Measure.restrict_restrict hT, inter_comm] at hσ
+  have hF := F.exists_eigenvalue_eq_of_subset_of_ae_re_apply_self_eq_zero
+    (inter_subset_left (t := T)) (by simpa using h0)
+  refine ⟨W ∩ T, inter_subset_left, hW.inter hT,
+    hWc.of_isClosed_subset isClosed_closure (closure_mono inter_subset_left), hσ, hF, ?_⟩
+  filter_upwards [h.ae_count_eq_zero_of_ae_re_apply_self_eq_zero (hW.diff hT)
+    (hWc.of_isClosed_subset isClosed_closure (closure_mono sdiff_subset)) h0] with ω hω
+  rw [← inter_union_sdiff W T, (N ω).count_union disjoint_sdiff_inter.symm (hW.diff hT), hω,
+    add_zero, inter_union_sdiff]
 
 /-- **The generating function of the count of a window with a spectral form**: for a
 determinantal point process with kernel `K` and a spectral form of `K` on a measurable window `W`
@@ -65,12 +92,34 @@ with compact closure, `𝔼 z ^ N(W) = ∏ₖ (1 - (1 - z) λₖ)` for every `z`
 theorem integral_pow_count_eq_tprod (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
     (hWc : IsCompact (closure W)) (F : SpectralForm K μ W) (z : 𝕜) :
     ∫ ω, z ^ ((N ω).count W).toNat ∂P = ∏' k, (1 - (1 - z) * F.eigenvalue k) := by
-  have hWW : (μ.restrict W).restrict W = μ.restrict W :=
+  obtain ⟨W', _, hm, hc, hσ, ⟨F', he⟩, ha⟩ := h.exists_subset_sigmaFinite hW hWc F
+  have heq : (fun ω ↦ z ^ ((N ω).count W).toNat) =ᵐ[P]
+      fun ω ↦ z ^ ((N ω).count W').toNat := ha.mono fun ω hω ↦ by simp only [hω]
+  rw [integral_congr_ae heq, ← he]
+  have hWW : (μ.restrict W').restrict W' = μ.restrict W' :=
     Measure.restrict_restrict_of_subset subset_rfl
-  have := (h.restrict hW).integral_pow_count_eq_fredholmDet (F.isAEPSDKernel_restrict hW) hW hWc
-    (by rw [hWW]; exact (F.lintegral_re_apply_self_lt_top hW).ne) z
+  have := (h.restrict hm).integral_pow_count_eq_fredholmDet (F'.isAEPSDKernel_restrict hm) hm hc
+    (by rw [hWW]; exact (F'.lintegral_re_apply_self_lt_top hm).ne) z
   simp only [PointMeasure.count_restrict_self, hWW] at this
-  rw [this, F.fredholmDet_mul_eq_tprod hW]
+  rw [this, F'.fredholmDet_mul_eq_tprod hm]
+
+/-- The characteristic function of the count is the product of the Bernoulli characteristic
+functions with parameters given by the eigenvalues, even for a real kernel. -/
+theorem charFun_count_eq_tprod (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
+    (hWc : IsCompact (closure W)) (F : SpectralForm K μ W) (t : ℝ) :
+    charFun (P.map fun ω ↦ (((N ω).count W).toNat : ℝ)) t =
+      ∏' k, (1 - (F.eigenvalue k : ℂ) + F.eigenvalue k * Complex.exp (Complex.I * t)) := by
+  obtain ⟨G, he⟩ := F.exists_toComplex
+  have hm : Measurable fun ω ↦ ((N ω).count W).toNat :=
+    (PointMeasure.measurable_comp_toNat_count hW id).comp h.measurable
+  have hmap : (P.map fun ω ↦ ((N ω).count W).toNat).map (Nat.cast : ℕ → ℝ) =
+      P.map fun ω ↦ (((N ω).count W).toNat : ℝ) := Measure.map_map measurable_from_nat hm
+  rw [← hmap, Measure.charFun_map_natCast, integral_map hm.aemeasurable (by fun_prop),
+    h.toComplex.integral_pow_count_eq_tprod hW hWc G, he]
+  refine tprod_congr fun k ↦ ?_
+  simp only [RCLike.ofReal_eq_complex_ofReal]
+  rw [mul_comm (t : ℂ)]
+  ring
 
 /-- **The generating function of the count of a window with a spectral form, real form**: for
 every real `z`, `𝔼 z ^ N(W) = ∏ₖ (1 - λₖ + λₖ z)`, the generating function of a sum of
@@ -120,24 +169,30 @@ theorem eigenvalue_le_one (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
 theorem lintegral_count_eq_tsum (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
     (hWc : IsCompact (closure W)) (F : SpectralForm K μ W) :
     ∫⁻ ω, (((N ω).count W).toNat : ℝ≥0∞) ∂P = ∑' k, ENNReal.ofReal (F.eigenvalue k) := by
-  have hWW : (μ.restrict W).restrict W = μ.restrict W :=
-    Measure.restrict_restrict_of_subset subset_rfl
-  have := (h.restrict hW).lintegral_count hW hWc
-  simp only [PointMeasure.count_restrict_self, hWW] at this
-  simp_rw [(N _).natCast_toNat_count hWc, this, F.lintegral_re_apply_self hW]
+  simp_rw [(N _).natCast_toNat_count hWc, h.lintegral_count hW hWc, F.lintegral_re_apply_self hW]
+
+/-- The expected real-valued count is the sum of the eigenvalues of the spectral form. -/
+theorem integral_count_eq_tsum (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
+    (hWc : IsCompact (closure W)) (F : SpectralForm K μ W) :
+    ∫ ω, (((N ω).count W).toNat : ℝ) ∂P = ∑' k, F.eigenvalue k := by
+  rw [h.integral_count hW hWc, F.setIntegral_re_apply_self hW]
 
 /-- **The variance of the count of a window with a spectral form** is `∑ₖ λₖ (1 - λₖ)`. -/
 theorem variance_count_eq_tsum (h : IsDeterminantal P N K μ) (hW : MeasurableSet W)
     (hWc : IsCompact (closure W)) (F : SpectralForm K μ W) :
     variance (fun ω ↦ (((N ω).count W).toNat : ℝ)) P =
       ∑' k, F.eigenvalue k * (1 - F.eigenvalue k) := by
-  have hWW : (μ.restrict W).restrict W = μ.restrict W :=
+  obtain ⟨W', _, hm, hc, hσ, ⟨F', he⟩, ha⟩ := h.exists_subset_sigmaFinite hW hWc F
+  have heq : (fun ω ↦ (((N ω).count W).toNat : ℝ)) =ᵐ[P]
+      fun ω ↦ (((N ω).count W').toNat : ℝ) := ha.mono fun ω hω ↦ by simp only [hω]
+  rw [variance_congr heq, ← he]
+  have hWW : (μ.restrict W').restrict W' = μ.restrict W' :=
     Measure.restrict_restrict_of_subset subset_rfl
-  have := (h.restrict hW).variance_count (F.isAEPSDKernel_restrict hW) hW hWc
-    (by rw [IntegrableOn, hWW]; exact F.integrable_re_apply_self hW)
+  have := (h.restrict hm).variance_count (F'.isAEPSDKernel_restrict hm) hm hc
+    (by rw [IntegrableOn, hWW]; exact F'.integrable_re_apply_self hm)
   simp only [PointMeasure.count_restrict_self, hWW] at this
-  rw [this, F.setIntegral_re_apply_self hW, F.setIntegral_setIntegral_norm_sq hW,
-    ← F.summable_eigenvalue.tsum_sub F.summable_eigenvalue.sq]
+  rw [this, F'.setIntegral_re_apply_self hm, F'.setIntegral_setIntegral_norm_sq hm,
+    ← F'.summable_eigenvalue.tsum_sub F'.summable_eigenvalue.sq]
   exact tsum_congr fun k ↦ by ring
 
 /-- **The void probability of a window with a spectral form** is `∏ₖ (1 - λₖ)`. -/
