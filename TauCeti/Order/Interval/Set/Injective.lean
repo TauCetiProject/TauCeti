@@ -23,17 +23,20 @@ is injective.
 If a function is injective on `Ico a b` and has equal endpoint values, its value at a point
 of `Ioo a b` is attained nowhere else on `Icc a b`.
 
-If a function is injective on `Iic a` and has equal values at `a` and at the greatest element `⊤`,
-it takes equal values at two distinct points of `Iic a ∪ {⊤}` exactly when no point of this set lies
-strictly between them. So the set is a maximal loop cancellation of the function in the sense of
-`TauCeti.Topology.Order.LoopCancellation`.
+On a densely ordered partial order with a greatest element `⊤`, if a function is injective on
+`Iic a` and has equal values at `a` and `⊤`, it takes equal values at two points `s < t` of
+`Iic a ∪ {⊤}` exactly when no point of this set lies strictly between `s` and `t`. If the order is
+moreover a complete linear order with the order topology, the set is a maximal loop cancellation of
+the function in the sense of `TauCeti.Topology.Order.LoopCancellation`. Density is needed: the
+function on `{0, 1, 2}` with `0 ↦ 0`, `1 ↦ 1` and `2 ↦ 1` satisfies the other hypotheses for
+`a = 1`, but it has different values at `0` and `1`, and no point lies between these.
 
 ## Main results
 
 * `Set.InjOn.eq_of_mem_Ioo_of_mem_Icc`: uniqueness of values at points of an open interval.
 * `Set.InjOn.eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty` and its dual
-  `Set.InjOn.eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty`: equal values on an initial segment
-  together with `⊤`, or on a final segment together with `⊥`.
+  `Set.InjOn.eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty`: on a densely ordered partial order,
+  equal values on an initial segment together with `⊤`, or on a final segment together with `⊥`.
 * `TauCeti.injective_of_injOn_Iic_Icc_Ici`: injectivity from the three injective pieces.
 * `TauCeti.eq_or_eq_endpoints_of_notMem_of_forall_mem_Ioo`: repetitions only between the
   endpoints.
@@ -56,8 +59,10 @@ theorem Set.InjOn.eq_of_mem_Ioo_of_mem_Icc {ι α : Type*} [PartialOrder ι]
 
 namespace Set.InjOn
 
-/-- If `f` is injective up to `a` and takes the same value at `a` and at the greatest element, the
-whole part of `f` after `a` can be cut out. -/
+/-- In a densely ordered partial order with a greatest element `⊤`, if `f` is injective on `Iic a`
+and `f a = f ⊤`, then for `s < t` in `Iic a ∪ {⊤}` we have `f s = f t` exactly when no point of
+`Iic a ∪ {⊤}` lies strictly between `s` and `t`. In this sense the whole part of `f` after `a` can
+be cut out as a loop. -/
 theorem eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty {α X : Type*} [PartialOrder α]
     [DenselyOrdered α] [OrderTop α] {f : α → X} {a s t : α} (hf : InjOn f (Iic a))
     (ha : f a = f ⊤) (hs : s ∈ Iic a ∪ {⊤}) (ht : t ∈ Iic a ∪ {⊤}) (hst : s < t) :
@@ -74,8 +79,10 @@ theorem eq_iff_Ioo_inter_Iic_union_singleton_top_eq_empty {α X : Type*} [Partia
   rintro rfl
   exact eq_empty_iff_forall_notMem.2 fun z hz ↦ hz.2.elim hz.1.1.not_ge hz.1.2.ne
 
-/-- If `f` is injective from `a` on and takes the same value at `a` and at the least element, the
-whole part of `f` before `a` can be cut out. -/
+/-- In a densely ordered partial order with a least element `⊥`, if `f` is injective on `Ici a` and
+`f ⊥ = f a`, then for `s < t` in `{⊥} ∪ Ici a` we have `f s = f t` exactly when no point of
+`{⊥} ∪ Ici a` lies strictly between `s` and `t`. In this sense the whole part of `f` before `a` can
+be cut out as a loop. -/
 theorem eq_iff_Ioo_inter_singleton_bot_union_Ici_eq_empty {α X : Type*} [PartialOrder α]
     [DenselyOrdered α] [OrderBot α] {f : α → X} {a s t : α} (hf : InjOn f (Ici a))
     (ha : f ⊥ = f a) (hs : s ∈ {⊥} ∪ Ici a) (ht : t ∈ {⊥} ∪ Ici a) (hst : s < t) :

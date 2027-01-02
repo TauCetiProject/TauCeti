@@ -9,11 +9,11 @@ public import Mathlib.Topology.UnitInterval
 import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.MeasureTheory.Constructions.UnitInterval.IntervalComplement
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
+import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Order.Interval.Set.OrdConnected
-import TauCeti.Topology.Order.Interval.Basic
 import TauCeti.Topology.Order.Interval.Gap
 import TauCeti.Topology.Order.LoopCancellation
-import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Loop cancellation for paths that repeat periodically
@@ -86,10 +86,9 @@ private theorem exists_finset_of_forall_eq_iff (hp : 0 < p)
   ext x
   simp only [Finite.mem_toFinset, mem_compl_iff, mem_iUnion₂, not_exists]
   refine ⟨fun hx q hq hxq ↦ hq.2.2.2.subset ⟨hxq, hx⟩, fun hx ↦ by_contra fun hxA ↦ ?_⟩
-  obtain ⟨l, hl, r, hr, -, -, hxlr, hz⟩ := hA.exists_gap_of_mem_Icc h0 h1 ⟨nonneg', le_one'⟩
-  have hx' := mem_Ioo_of_mem_Icc_of_not (· ∈ A) hl hr hxlr hxA
-  exact hx (l, r) ⟨hl, hr, hx'.1.trans hx'.2, eq_empty_iff_forall_notMem.2 fun z hz' ↦
-    (hz z hz'.2).elim hz'.1.1.not_ge hz'.1.2.not_ge⟩ hx'
+  obtain ⟨l, hl, r, hr, hxlr, hgap⟩ :=
+    hA.exists_gap_of_mem_Icc_of_notMem h0 h1 ⟨nonneg', le_one'⟩ hxA
+  exact hx (l, r) ⟨hl, hr, hxlr.1.trans hxlr.2, hgap⟩ hxlr
 
 /-- An interval lasting a positive number of periods lasts at least one period. -/
 private theorem le_sub_of_eq_mul {q : unitInterval × unitInterval} (hp : 0 < p)
@@ -115,17 +114,25 @@ private theorem exists_nat_sub_eq_volume_real_add {S : Finset (unitInterval × u
   exact hd'.exists_nat_sub_eq_volume_real_Ioo_sdiff_biUnion_Ioo_add
     (fun q hq ↦ (hlen q hq).imp fun _ ↦ And.right) hst hs ht
 
+/-- Every length from `0` to that of a nonempty closed set is the length of its part strictly
+between `0` and one of its points. -/
+private theorem exists_mem_volume_real_Ioo_zero_inter_eq (hA : IsClosed A) (hne : A.Nonempty)
+    {u : ℝ} (hu : 0 ≤ u) (huA : u ≤ volume.real A) :
+    ∃ t ∈ A, volume.real (Ioo 0 t ∩ A) = u := by
+  obtain ⟨t, ht, htu⟩ := hA.isCompact.exists_mem_measureReal_Iio_inter_eq hne hu huA
+  refine ⟨t, ht, (measureReal_congr (Ioo_ae_eq_Ico.inter .rfl)).trans ?_⟩
+  rwa [← bot_eq_zero, Ico_bot]
+
 /-- The gaps of a maximal loop cancellation remove as many whole periods as possible. -/
 private theorem sum_eq_floor_mul_of_forall_eq_iff {S : Finset (unitInterval × unitInterval)}
     (hp : 0 < p) (hf : ∀ s t : unitInterval, f s = f t ↔ ∃ n : ℤ, (t : ℝ) - s = n * p)
     (hlen : ∀ q ∈ S, ∃ n : ℕ, 0 < n ∧ (q.2 : ℝ) - q.1 = n * p)
     (hd : (S : Set (unitInterval × unitInterval)).PairwiseDisjoint fun q ↦ Icc q.1 q.2)
+    (hA : IsClosed (⋃ q ∈ S, Ioo q.1 q.2)ᶜ) (h0 : 0 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ)
+    (h1 : 1 ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ)
     (hloop : ∀ s ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ, ∀ t ∈ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ, s < t →
       (f s = f t ↔ Ioo s t ∩ (⋃ q ∈ S, Ioo q.1 q.2)ᶜ = ∅)) :
     ∑ q ∈ S, ((q.2 : ℝ) - q.1) = ⌊1 / p⌋₊ * p := by
-  obtain ⟨hA, h0, h1⟩ := by
-    simpa only [Finset.mem_coe] using
-      isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo (S : Set _)
   have hvol := volume_real_compl_biUnion_Ioo (fun q hq ↦ (fst_lt_snd_of_eq_mul hp (hlen q hq)).le)
     (hd.mono fun _ ↦ Ioo_subset_Icc_self)
   have hmem : ∑ q ∈ S, ((q.2 : ℝ) - q.1) ∈ AddSubmonoid.multiples p := sum_mem fun q hq ↦ by
@@ -137,7 +144,7 @@ private theorem sum_eq_floor_mul_of_forall_eq_iff {S : Finset (unitInterval × u
   -- Then `f 0 = f t`, so nothing is left between `0` and `t`.
   have hlast : volume.real (⋃ q ∈ S, Ioo q.1 q.2)ᶜ < p := by
     by_contra! hpA
-    obtain ⟨t, htA, ht⟩ := hA.exists_mem_measureReal_Ioo_inter_eq ⟨1, h1⟩ hp.le hpA
+    obtain ⟨t, htA, ht⟩ := exists_mem_volume_real_Ioo_zero_inter_eq hA ⟨1, h1⟩ hp.le hpA
     obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd nonneg' h0 htA
     rw [ht] at hn
     have ht0 : 0 < t := by
@@ -199,12 +206,10 @@ theorem isClosed_and_forall_eq_iff_iff_exists_finset (hp : 0 < p)
   constructor
   · rintro ⟨hA, h0, h1, hloop⟩
     obtain ⟨S, hlen, hd, rfl⟩ := exists_finset_of_forall_eq_iff hp hf hA h0 h1 hloop
-    exact ⟨S, hlen, hd, sum_eq_floor_mul_of_forall_eq_iff hp hf hlen hd hloop, rfl⟩
+    exact ⟨S, hlen, hd, sum_eq_floor_mul_of_forall_eq_iff hp hf hlen hd hA h0 h1 hloop, rfl⟩
   · rintro ⟨S, hlen, hd, hsum, rfl⟩
-    obtain ⟨hA, h0, h1⟩ := by
-      simpa only [Finset.mem_coe] using
-        isClosed_and_zero_mem_and_one_mem_compl_biUnion_Ioo (S : Set _)
-    exact ⟨hA, h0, h1, fun s hs t ht hst ↦
+    exact ⟨(isOpen_biUnion fun _ _ ↦ isOpen_Ioo).isClosed_compl, by simp,
+      by simp [not_lt_of_ge le_one'], fun s hs t ht hst ↦
       eq_iff_of_sum_eq_floor_mul hp hf hlen hd hsum hst hs ht⟩
 
 /-- Suppose that `f s = f t` exactly when `s` and `t` differ by an integer multiple of `p > 0`. Then
@@ -231,8 +236,8 @@ theorem image_eq_image_setOf_le_of_forall_eq_iff (hp : 0 < p)
     push_cast
     linarith
   · rintro _ ⟨u, hu, rfl⟩
-    obtain ⟨t, ht, htu⟩ := hA.exists_mem_measureReal_Ioo_inter_eq ⟨1, h1⟩ u.property.1
-      (hvol ▸ hu)
+    obtain ⟨t, ht, htu⟩ := exists_mem_volume_real_Ioo_zero_inter_eq hA ⟨1, h1⟩
+      u.property.1 (hvol ▸ hu)
     obtain ⟨n, hn⟩ := exists_nat_sub_eq_volume_real_add hlen hd nonneg' h0 ht
     refine ⟨t, ht, ((hf u t).2 ⟨n, ?_⟩).symm⟩
     rw [htu, Icc.coe_zero, sub_zero] at hn

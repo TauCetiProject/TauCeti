@@ -15,6 +15,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Topology.Order.LeftRight
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Measures of intervals
@@ -49,8 +50,12 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
   measure to points with finite original cumulative mass makes its extended-valued cumulative
   function continuous, even in the presence of immediate right-hand explosion.
+* `MeasureTheory.Measure.continuous_measure_Iic`: the cumulative function of a finite atomless
+  measure is continuous.
 * `MeasureTheory.continuousOn_measure_Ico`: if `μ [a, b)` is finite and no point of `[a, b)` has
   positive mass, then `t ↦ μ [a, t)` is continuous on `[a, b]`.
+* `IsCompact.exists_mem_measureReal_Iio_inter_eq`: for an atomless measure, the real mass of a
+  nonempty compact set before one of its points takes all values from `0` to that of the set.
 * `MeasureTheory.Measure.tendsto_measureReal_Icc_neg_mul_atTop`: the real mass of symmetric
   intervals with endpoints `±δx` tends to the total mass of a finite real measure when `δ > 0`.
 * `MeasureTheory.tendsto_measureReal_Ioi_atBot`: the real mass of the ray `(x, ∞)` tends to
@@ -399,6 +404,12 @@ theorem continuous_cumulative_restrict_lt_top (μ : Measure α) [NullSingletonCl
       · exact fun ⟨hyt, hy⟩ ↦ ⟨hyt.trans hx.le, hy⟩
     exact continuousWithinAt_const.congr (fun x hx ↦ heq x hx) rfl
 
+/-- The cumulative function `t ↦ μ (-∞, t]` of a finite atomless measure is continuous. -/
+theorem continuous_measure_Iic (μ : Measure α) [IsFiniteMeasure μ] [NullSingletonClass μ] :
+    Continuous fun t ↦ μ (Iic t) := by
+  simpa only [measure_lt_top, ofPred_true, Measure.restrict_univ] using
+    μ.continuous_cumulative_restrict_lt_top
+
 end Measure
 
 /-- If `μ [a, b)` is finite and no point of `[a, b)` has positive mass, then the measure of
@@ -414,13 +425,48 @@ theorem continuousOn_measure_Ico {b : α} (hfin : μ (Ico a b) ≠ ∞)
     by_cases ht : t ∈ Ico a b
     · exact measure_mono_null inter_subset_left (hatom t ht)
     · rw [singleton_inter_eq_empty.2 ht, measure_empty]⟩
-  have hcont : Continuous fun t ↦ ν (Iic t) := by
-    simpa only [measure_lt_top, ofPred_true, Measure.restrict_univ] using
-      ν.continuous_cumulative_restrict_lt_top
-  refine hcont.continuousOn.congr fun t ht ↦ ?_
+  refine ν.continuous_measure_Iic.continuousOn.congr fun t ht ↦ ?_
   dsimp only
   rw [← measure_congr (Iio_ae_eq_Iic (μ := ν)), Measure.restrict_apply measurableSet_Iio,
     inter_comm, Ico_inter_Iio, min_eq_right ht.2]
+
+/-- **Intermediate values of an atomless measure along a compact set.** For a measure that vanishes
+on singletons, every value from `0` to the real-valued measure of a nonempty compact set `A` is
+attained by the part of `A` before some point of `A`. The order need not be dense or complete. If
+`A` has infinite measure, its real-valued measure is `0` by convention, and the least point of `A`
+has the property. -/
+theorem _root_.IsCompact.exists_mem_measureReal_Iio_inter_eq [NullSingletonClass μ] {A : Set α}
+    (hA : IsCompact A) (hne : A.Nonempty) {u : ℝ} (hu : 0 ≤ u) (huA : u ≤ μ.real A) :
+    ∃ t ∈ A, μ.real (Iio t ∩ A) = u := by
+  obtain ⟨m, hm, hmin⟩ := hA.exists_isLeast hne
+  have hm0 : Iio m ∩ A = ∅ := eq_empty_iff_forall_notMem.2 fun x hx ↦ (hmin hx.2).not_gt hx.1
+  by_cases hfin : μ A = ⊤
+  · refine ⟨m, hm, ?_⟩
+    rw [hm0, measureReal_empty]
+    exact hu.antisymm (huA.trans_eq (by rw [measureReal_def, hfin, ENNReal.toReal_top]))
+  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hfin
+  have hg (t : α) : μ.real (Iic t ∩ A) = μ.real (Iio t ∩ A) :=
+    measureReal_congr (Iio_ae_eq_Iic.symm.inter .rfl)
+  have hcont : Continuous fun t ↦ μ.real (Iio t ∩ A) := by
+    simp only [← hg, ← measureReal_restrict_apply measurableSet_Iic, measureReal_def]
+    exact (μ.restrict A).continuous_measure_Iic.ennreal_toReal fun t ↦
+      MeasureTheory.measure_ne_top _ _
+  obtain ⟨M, hM, hmax⟩ := hA.exists_isGreatest hne
+  -- `l` is the last point of `A` with at most `u` before it, `r` the first with at least `u`.
+  obtain ⟨l, ⟨hl, hlu⟩, hlmax⟩ := (hA.inter_right (isClosed_Iic.preimage hcont)).exists_isGreatest
+    ⟨m, hm, by simpa [hm0] using hu⟩
+  obtain ⟨r, ⟨-, hru⟩, hrmin⟩ := (hA.inter_right (isClosed_Ici.preimage hcont)).exists_isLeast
+    ⟨M, hM, huA.trans_eq (by
+      dsimp only
+      rw [← hg, inter_eq_right.2 fun _ hx ↦ mem_Iic.2 (hmax hx)])⟩
+  refine ⟨l, hl, le_antisymm hlu (le_trans hru ?_)⟩
+  -- No point of `A` lies strictly between `l` and `r`, and `l` itself has measure zero.
+  dsimp only
+  rw [← hg l]
+  refine measureReal_mono (fun x hx ↦ ⟨le_of_not_gt fun hlx ↦ ?_, hx.2⟩)
+    (measure_inter_ne_top_of_right_ne_top hfin)
+  exact (le_total (μ.real (Iio x ∩ A)) u).elim (fun h ↦ (hlmax ⟨hx.2, h⟩).not_gt hlx)
+    fun h ↦ (hrmin ⟨hx.2, h⟩).not_gt hx.1
 
 end LinearOrder
 

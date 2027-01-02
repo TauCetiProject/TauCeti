@@ -156,12 +156,10 @@ theorem eq_univ_of_forall_eq {α X : Type*} [CompleteLinearOrder α] [Topologica
     [OrderTopology α] {f : α → X} {A : Set α} (hf : InjOn f A) (hA : IsClosed A) (hbot : ⊥ ∈ A)
     (htop : ⊤ ∈ A) (hloop : ∀ s ∈ A, ∀ t ∈ A, s < t → Ioo s t ∩ A = ∅ → f s = f t) :
     A = univ := by
-  refine eq_univ_of_forall fun x ↦ ?_
-  obtain ⟨l, hl, r, hr, -, -, hx, hz⟩ := hA.exists_gap_of_mem_Icc hbot htop ⟨bot_le, le_top⟩
-  rcases (hx.1.trans hx.2).eq_or_lt with hlr | hlr
-  · rwa [hx.1.antisymm (hlr ▸ hx.2)] at hl
-  · refine (hlr.ne (hf hl hr (hloop l hl r hr hlr ?_))).elim
-    exact eq_empty_iff_forall_notMem.2 fun z hz' ↦
-      (hz z hz'.2).elim hz'.1.1.not_ge hz'.1.2.not_ge
+  refine eq_univ_of_forall fun x ↦ by_contra fun hxA ↦ ?_
+  obtain ⟨l, hl, r, hr, hx, hgap⟩ :=
+    hA.exists_gap_of_mem_Icc_of_notMem hbot htop ⟨bot_le, le_top⟩ hxA
+  have hlr := hx.1.trans hx.2
+  exact hlr.ne (hf hl hr (hloop l hl r hr hlr hgap))
 
 end Set.InjOn
