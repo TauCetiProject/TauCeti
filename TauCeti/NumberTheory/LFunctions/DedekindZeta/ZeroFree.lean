@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Primitive
 
 /-!
 # Zero-free half-planes for cyclotomic Dedekind zeta functions
@@ -21,6 +22,9 @@ factor has a pole, at `1`, where none of the other factors vanishes. Thus the ze
 union of those of the factors. In the open right half-plane one can test the ambient level-`n`
 characters instead: the deleted Euler factors are nonvanishing there. At threshold `1 / 2`,
 this gives the zero-free half-plane equivalence between cyclotomic zeta and Dirichlet L-functions.
+
+For levels eventually nonzero and eventually divisible by each fixed positive integer,
+eventual vanishing at a point detects a zero of a primitive Dirichlet L-function there.
 
 The factorization used here is Washington, *Introduction to Cyclotomic Fields*, Theorem 4.3,
 in the punctured-germ form `dedekindZetaC_eventuallyEq_prod_LFunction_primitiveCharacter`.
@@ -89,5 +93,36 @@ theorem zeroFreeRightOf_dedekindZetaC_iff_forall_LFunction {σ : ℝ} (hσ : 0 �
   refine forall_congr' fun χ ↦ forall₂_congr fun s hs ↦ ?_
   conv_rhs => rw [← χ.changeLevel_primitiveCharacter,
     meromorphicOrderAt_LFunction_changeLevel _ _ (hσ.trans_lt hs).ne']
+
+open Filter
+
+/-- The Dedekind zeta functions of the `u i`-th cyclotomic fields eventually vanish at `s`
+if and only if some primitive Dirichlet L-function vanishes at `s`. The levels are eventually
+nonzero and eventually divisible by each fixed positive integer. Signed orders distinguish
+zeros from the pole at one. -/
+theorem eventually_meromorphicOrderAt_dedekindZetaC_pos_iff
+    {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → ℕ} (hne : ∀ᶠ i in l, u i ≠ 0)
+    (hu : ∀ m : ℕ, 0 < m → ∀ᶠ i in l, m ∣ u i) (s : ℂ) :
+    (∀ᶠ i in l, 0 < meromorphicOrderAt (dedekindZetaC (CyclotomicField (u i) ℚ)) s) ↔
+      ∃ (m : ℕ) (_ : NeZero m) (χ : DirichletCharacter ℂ m),
+        χ.IsPrimitive ∧ 0 < meromorphicOrderAt χ.LFunction s := by
+  have hz (i : ι) [NeZero (u i)] :
+      0 < meromorphicOrderAt (dedekindZetaC (CyclotomicField (u i) ℚ)) s ↔
+        ∃ χ : DirichletCharacter ℂ (u i),
+          0 < meromorphicOrderAt χ.primitiveCharacter.LFunction s := by
+    have : IsCyclotomicExtension {u i} ℚ (CyclotomicField (u i) ℚ) :=
+      CyclotomicField.isCyclotomicExtension (u i) ℚ
+    exact meromorphicOrderAt_dedekindZetaC_pos_iff_exists_primitiveCharacter (u i) s
+  constructor
+  · intro h
+    obtain ⟨i, hi, hn⟩ := (h.and hne).exists
+    have : NeZero (u i) := ⟨hn⟩
+    obtain ⟨χ, hχ⟩ := (hz i).mp hi
+    exact ⟨_, inferInstance, χ.primitiveCharacter, χ.primitiveCharacter_isPrimitive, hχ⟩
+  · rintro ⟨m, hm, χ, hp, hχ⟩
+    filter_upwards [hu m (NeZero.pos m), hne] with i hd hn
+    have : NeZero (u i) := ⟨hn⟩
+    refine (hz i).mpr ⟨changeLevel hd χ, ?_⟩
+    rwa [LFunction_primitiveCharacter_changeLevel, hp.LFunction_primitiveCharacter]
 
 end TauCeti.LFunctions
