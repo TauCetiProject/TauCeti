@@ -99,18 +99,22 @@ theorem ofMul_coe_toKerFst (hI : I ≤ Ring.jacobson R)
   (rfl)
 
 /-- The generator map of the split pair `(R ⊕ I, 0 ⊕ I)` sends `⟨a, b⟩` to the Dennis–Stein symbol
-`⟨a, b⟩`. -/
+`⟨a, b⟩`, for `a` or `b` in the kernel of the projection, that is, with first coordinate `0` in the
+fibre product. -/
+@[simp]
 theorem toKerFst_symbol (hI : I ≤ Ring.jacobson R) {a b : I.toTwoSided.double}
-    (h : a ∈ RingHom.ker I.toTwoSided.doubleFst ∨ b ∈ RingHom.ker I.toTwoSided.doubleFst) :
+    (h : (a : R × R).1 = 0 ∨ (b : R × R).1 = 0) :
     toKerFst hI (symbol _ a b) =
       .ofMul ⟨_, idealAlgebraicK2.dennisSteinSymbol_mem_kerFst (.all a b)
         (Ideal.isUnit_one_sub_mul_of_le_jacobson
-          (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)) h)
-        (by simpa only [RingHom.mem_ker] using h)⟩ := by
+          (I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)) (by simpa using h))
+        (by simpa using h)⟩ := by
+  have h' : a ∈ RingHom.ker I.toTwoSided.doubleFst ∨ b ∈ RingHom.ker I.toTwoSided.doubleFst := by
+    simpa using h
   have hJ := I.toTwoSided.ker_doubleFst_le_jacobson (by simpa using hI)
   refine Additive.toMul.injective (Subtype.ext (Additive.ofMul.injective ?_))
-  rw [ofMul_coe_toKerFst hI, toDennisSteinGroup_symbol hJ h,
-    DennisSteinGroup.toAlgebraicK2_symbol (Ideal.isUnit_one_sub_mul_of_le_jacobson hJ h),
+  rw [ofMul_coe_toKerFst hI, toDennisSteinGroup_symbol hJ h',
+    DennisSteinGroup.toAlgebraicK2_symbol (Ideal.isUnit_one_sub_mul_of_le_jacobson hJ h'),
     toMul_ofMul]
 
 /-- **The generator maps of `(R ⊕ I, 0 ⊕ I)` and `(R, I)` are compatible**: the square formed by
@@ -123,8 +127,9 @@ theorem toIdealAlgebraicK2_ofDouble (hI : I ≤ Ring.jacobson R)
       (idealAlgebraicK2.ofKerFst I.toTwoSided).toAdditive.comp (toKerFst hI) from
     DFunLike.congr_fun h x
   refine hom_ext fun a b h ↦ ?_
-  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, ofDouble_symbol h,
-    toIdealAlgebraicK2_symbol hI (doubleSnd_mem_or_doubleSnd_mem h), toKerFst_symbol hI h,
+  have h' : (a : R × R).1 = 0 ∨ (b : R × R).1 = 0 := by simpa using h
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, ofDouble_symbol h',
+    toIdealAlgebraicK2_symbol hI (doubleSnd_mem_or_doubleSnd_mem h), toKerFst_symbol hI h',
     MonoidHom.toAdditive_apply_apply,
     toMul_ofMul, idealAlgebraicK2.ofKerFst_dennisSteinSymbol]
   simpa only [RingHom.mem_ker] using h
@@ -135,14 +140,14 @@ theorem map_toKerFst_cross (hI : I ≤ Ring.jacobson R) :
     (cross I).map (toKerFst hI) =
       (idealAlgebraicK2.ofKerFst I.toTwoSided).ker.toAddSubgroup := by
   refine le_antisymm (AddSubgroup.map_le_iff_le_comap.2 (cross_le_iff.2 fun u v hu hv ↦ ?_)) ?_
-  · rw [AddSubgroup.mem_comap, toKerFst_symbol hI (.inl (doubleFst_doubleInr hu)),
+  · rw [AddSubgroup.mem_comap, toKerFst_symbol hI (by simp),
       Additive.mem_toAddSubgroup, toMul_ofMul, MonoidHom.mem_ker]
     exact idealAlgebraicK2.ofKerFst_dennisSteinSymbol_doubleInr_doubleInl_eq_one hu hv _ _
   · rw [idealAlgebraicK2.ker_ofKerFst_eq_closure_dennisSteinSymbol, Subgroup.toAddSubgroup_closure,
       AddSubgroup.closure_le]
     rintro z ⟨u, v, hu, hv, hz⟩
     refine ⟨_, symbol_doubleInr_doubleInl_mem_cross hu hv, ?_⟩
-    rw [toKerFst_symbol hI (.inl (doubleFst_doubleInr hu)), hz, ofMul_toMul]
+    rw [toKerFst_symbol hI (by simp), hz, ofMul_toMul]
 
 /-- **The kernel of the relative generator map.** For an ideal `I` in the Jacobson radical of a
 commutative ring `R`, the kernel of `D(R, I) →+ K₂(R, I)` is the image of the kernel of the

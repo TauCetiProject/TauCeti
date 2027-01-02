@@ -91,11 +91,11 @@ noncomputable def cross :
 variable {I}
 
 /-- The value of `TauCeti.RelativeDennisSteinGroup.ofDouble` on a symbol `⟨a, b⟩` with `a` or `b` in
-the kernel of the projection. -/
-theorem ofDouble_symbol {a b : I.toTwoSided.double}
-    (h : a ∈ RingHom.ker I.toTwoSided.doubleFst ∨ b ∈ RingHom.ker I.toTwoSided.doubleFst) :
+the kernel of the projection, that is, with first coordinate `0` in the fibre product. -/
+@[simp]
+theorem ofDouble_symbol {a b : I.toTwoSided.double} (h : (a : R × R).1 = 0 ∨ (b : R × R).1 = 0) :
     ofDouble I (symbol _ a b) = symbol I (I.toTwoSided.doubleSnd a) (I.toTwoSided.doubleSnd b) :=
-  map_symbol _ _ h
+  map_symbol _ _ (by simpa using h)
 
 /-- A cross symbol `⟨(0, u), (v, -v)⟩` lies in the cross subgroup. -/
 theorem symbol_doubleInr_doubleInl_mem_cross {u v : R} (hu : u ∈ I.toTwoSided)
@@ -167,9 +167,8 @@ theorem symbol_sub_symbol_mem_cross {a b a' b' : I.toTwoSided.double}
 theorem map_ofDouble {S : Type*} [CommRing S] {J : Ideal S} (f : R →+* S) (hf : I ≤ J.comap f)
     (x : RelativeDennisSteinGroup (RingHom.ker I.toTwoSided.doubleFst)) :
     map f hf (ofDouble I x) =
-      ofDouble J (map (doubleMap f (Ideal.toTwoSided_le_comap_toTwoSided_iff.2 hf)) (fun p hp ↦ by
-        rw [Ideal.mem_comap, RingHom.mem_ker, ← RingHom.comp_apply, doubleFst_comp_doubleMap,
-          RingHom.comp_apply, RingHom.mem_ker.1 hp, map_zero]) x) := by
+      ofDouble J (map (doubleMap f (Ideal.toTwoSided_le_comap_toTwoSided_iff.2 hf))
+        (ker_doubleFst_le_comap_doubleMap f _) x) := by
   rw [ofDouble, ofDouble, map_map, map_map]
   simp only [doubleSnd_comp_doubleMap]
 
@@ -192,7 +191,7 @@ theorem ofDouble_surjective : Function.Surjective (ofDouble I) := by
   | zero => exact ⟨0, map_zero _⟩
   | symbol r s h =>
     obtain ⟨a, b, hab, rfl, rfl⟩ := exists_lift h
-    exact ⟨_, ofDouble_symbol hab⟩
+    exact ⟨_, ofDouble_symbol (by simpa using hab)⟩
   | add x y hx hy =>
     obtain ⟨a, rfl⟩ := hx
     obtain ⟨b, rfl⟩ := hy
@@ -221,8 +220,11 @@ private theorem liftSymbol_doubleSnd {a b : I.toTwoSided.double}
   rw [liftSymbol, dite_eq_left h', QuotientAddGroup.eq_iff_sub_mem]
   exact symbol_sub_symbol_mem_cross hl h ha hb
 
-private theorem liftSymbol_add_liftSymbol_swap {r s : R} (h : r ∈ I ∨ s ∈ I) :
+private theorem liftSymbol_add_liftSymbol_swap (r s : R) :
     liftSymbol (I := I) r s + liftSymbol s r = 0 := by
+  by_cases h : r ∈ I ∨ s ∈ I
+  swap
+  · rw [liftSymbol, liftSymbol, dite_eq_right h, dite_eq_right (mt Or.symm h), add_zero]
   obtain ⟨a, b, hab, rfl, rfl⟩ := exists_lift h
   rw [liftSymbol_doubleSnd hab, liftSymbol_doubleSnd hab.symm, ← QuotientAddGroup.mk_add,
     symbol_add_symbol_swap, QuotientAddGroup.mk_zero]
@@ -231,19 +233,23 @@ private theorem liftSymbol_add_liftSymbol {r s t : R} (h : r ∈ I ∨ s ∈ I �
     liftSymbol (I := I) r s + liftSymbol r t = liftSymbol r (s + t - r * s * t) := by
   have key {a b c : I.toTwoSided.double} (h : a ∈ RingHom.ker I.toTwoSided.doubleFst ∨
       b ∈ RingHom.ker I.toTwoSided.doubleFst ∧ c ∈ RingHom.ker I.toTwoSided.doubleFst) :
-      QuotientAddGroup.mk (s := cross I) (symbol _ a b) + QuotientAddGroup.mk (symbol _ a c) =
-        liftSymbol (I.toTwoSided.doubleSnd a) (I.toTwoSided.doubleSnd (b + c - a * b * c)) := by
-    rw [liftSymbol_doubleSnd (h.imp_right fun h ↦
+      liftSymbol (I := I) (I.toTwoSided.doubleSnd a) (I.toTwoSided.doubleSnd b) +
+          liftSymbol (I.toTwoSided.doubleSnd a) (I.toTwoSided.doubleSnd c) =
+        liftSymbol (I.toTwoSided.doubleSnd a) (I.toTwoSided.doubleSnd b +
+          I.toTwoSided.doubleSnd c -
+            I.toTwoSided.doubleSnd a * I.toTwoSided.doubleSnd b * I.toTwoSided.doubleSnd c) := by
+    simp only [← map_mul, ← map_add, ← map_sub]
+    rw [liftSymbol_doubleSnd (h.imp_right And.left), liftSymbol_doubleSnd (h.imp_right And.right),
+      liftSymbol_doubleSnd (h.imp_right fun h ↦
         sub_mem (add_mem h.1 h.2) (Ideal.mul_mem_left _ _ h.2)),
       ← QuotientAddGroup.mk_add, symbol_add_symbol h]
   rcases h with h | ⟨hs, ht⟩
-  · have ha : doubleInr (Ideal.mem_toTwoSided.2 h) ∈ RingHom.ker I.toTwoSided.doubleFst := by simp
-    simpa [← liftSymbol_doubleSnd (.inl ha)] using
-      key (b := I.toTwoSided.doubleDiag s) (c := I.toTwoSided.doubleDiag t) (.inl ha)
-  · have hb : doubleInr (Ideal.mem_toTwoSided.2 hs) ∈ RingHom.ker I.toTwoSided.doubleFst := by simp
-    have hc : doubleInr (Ideal.mem_toTwoSided.2 ht) ∈ RingHom.ker I.toTwoSided.doubleFst := by simp
-    simpa [← liftSymbol_doubleSnd (.inr hb), ← liftSymbol_doubleSnd (.inr hc)] using
-      key (a := I.toTwoSided.doubleDiag r) (.inr ⟨hb, hc⟩)
+  · simpa only [doubleSnd_doubleInr, doubleSnd_doubleDiag] using
+      key (b := I.toTwoSided.doubleDiag s) (c := I.toTwoSided.doubleDiag t)
+        (.inl (doubleFst_doubleInr (Ideal.mem_toTwoSided.2 h)))
+  · simpa only [doubleSnd_doubleInr, doubleSnd_doubleDiag] using
+      key (a := I.toTwoSided.doubleDiag r) (.inr ⟨doubleFst_doubleInr (Ideal.mem_toTwoSided.2 hs),
+        doubleFst_doubleInr (Ideal.mem_toTwoSided.2 ht)⟩)
 
 private theorem liftSymbol_mul_right {r : R} (h : r ∈ I) (s t : R) :
     liftSymbol (I := I) r (s * t) = liftSymbol (r * s) t + liftSymbol (r * t) s := by
@@ -260,13 +266,13 @@ private theorem liftSymbol_mul_right {r : R} (h : r ∈ I) (s t : R) :
 private noncomputable def liftHom :
     RelativeDennisSteinGroup I →+
       RelativeDennisSteinGroup (RingHom.ker I.toTwoSided.doubleFst) ⧸ cross I :=
-  lift liftSymbol (fun _ _ ↦ liftSymbol_add_liftSymbol_swap)
+  lift liftSymbol (fun r s _ ↦ liftSymbol_add_liftSymbol_swap r s)
     (fun _ _ _ ↦ liftSymbol_add_liftSymbol) fun _ s t h ↦ liftSymbol_mul_right h s t
 
 private theorem liftHom_comp_ofDouble :
     liftHom.comp (ofDouble I) = QuotientAddGroup.mk' (cross I) := by
   ext a b h
-  rw [AddMonoidHom.comp_apply, ofDouble_symbol h, liftHom,
+  rw [AddMonoidHom.comp_apply, ofDouble_symbol (by simpa using h), liftHom,
     lift_symbol _ _ _ _ (doubleSnd_mem_or_doubleSnd_mem h), liftSymbol_doubleSnd h,
     QuotientAddGroup.mk'_apply]
 
@@ -281,8 +287,7 @@ theorem ker_ofDouble : (ofDouble I).ker = cross I := by
   · have := DFunLike.congr_fun (liftHom_comp_ofDouble (I := I)) x
     rwa [AddMonoidHom.comp_apply, AddMonoidHom.mem_ker.1 hx, map_zero, QuotientAddGroup.mk'_apply,
       eq_comm, QuotientAddGroup.eq_zero_iff] at this
-  · rw [AddMonoidHom.mem_ker, ofDouble_symbol (.inl (doubleFst_doubleInr hu)),
-      doubleSnd_doubleInl, symbol_zero_right]
+  · rw [AddMonoidHom.mem_ker, ofDouble_symbol (by simp), doubleSnd_doubleInl, symbol_zero_right]
 
 /-- **The relative Dennis–Stein group through the double**: the addition map `R ⊕ I → R` identifies
 `D(R, I)` with the quotient of `D(R ⊕ I, 0 ⊕ I)` by the subgroup generated by the cross symbols

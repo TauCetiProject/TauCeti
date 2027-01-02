@@ -180,7 +180,7 @@ theorem ker_ofKerFst_eq_closure_dennisSteinSymbol :
     rw [ker_ofKerFst] at hz
     refine (Subgroup.mem_map_iff_mem hφ).1 ((IdealSteinbergGroup.cross_le_iff I).2 ?_ hz)
     intro i j k l hij hkl u v hu hv
-    by_cases h : k = j ∧ l = i
+    by_cases h : j = k ∧ l = i
     · obtain ⟨rfl, rfl⟩ := h
       -- `⁅x_{ij}(0, u), x_{ji}(v, -v)⁆` is the inverse of `⟨(0, -u), (-v, v)⟩`.
       have hu' := I.neg_mem hu
@@ -567,7 +567,7 @@ theorem toAlgebraicK2_comp_toIdealAlgebraicK2 (hI : I ≤ Ring.jacobson R) :
     Ideal.isUnit_one_sub_mul_of_le_jacobson hI h]
 
 /-- The relative generator maps are natural in morphisms of pairs. -/
-theorem map_toIdealAlgebraicK2 {S : Type u} [CommRing S] {J : Ideal S} (f : R →+* S)
+theorem map_toIdealAlgebraicK2 {S : Type*} [CommRing S] {J : Ideal S} (f : R →+* S)
     (hf : I ≤ J.comap f) (hI : I ≤ Ring.jacobson R) (hJ : J ≤ Ring.jacobson S)
     (x : RelativeDennisSteinGroup I) :
     Additive.ofMul (idealAlgebraicK2.map f (Ideal.toTwoSided_le_comap_toTwoSided_iff.2 hf)

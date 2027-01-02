@@ -128,6 +128,12 @@ theorem doubleFst_comp_doubleDiag : I.doubleFst.comp I.doubleDiag = RingHom.id R
 theorem doubleSnd_comp_doubleDiag : I.doubleSnd.comp I.doubleDiag = RingHom.id R :=
   (rfl)
 
+theorem doubleFst_doubleDiag (r : R) : I.doubleFst (I.doubleDiag r) = r :=
+  RingHom.congr_fun I.doubleFst_comp_doubleDiag r
+
+theorem doubleSnd_doubleDiag (r : R) : I.doubleSnd (I.doubleDiag r) = r :=
+  RingHom.congr_fun I.doubleSnd_comp_doubleDiag r
+
 theorem doubleFst_surjective : Function.Surjective I.doubleFst :=
   fun r ↦ ⟨I.doubleDiag r, rfl⟩
 
@@ -331,6 +337,13 @@ theorem doubleFst_comp_doubleMap (f : R →+* S) (h : I ≤ comap f J) :
 theorem doubleSnd_comp_doubleMap (f : R →+* S) (h : I ≤ comap f J) :
     J.doubleSnd.comp (doubleMap f h) = f.comp I.doubleSnd :=
   (rfl)
+
+/-- The homomorphism of doubles induced by a morphism of pairs carries the kernel `0 ⊕ I` of the
+projection into the kernel `0 ⊕ J`. -/
+theorem ker_doubleFst_le_comap_doubleMap (f : R →+* S) (h : I ≤ comap f J) :
+    RingHom.ker I.doubleFst ≤ (RingHom.ker J.doubleFst).comap (doubleMap f h) := by
+  rw [RingHom.comap_ker, doubleFst_comp_doubleMap, ← RingHom.comap_ker]
+  exact Ideal.ker_le_comap _
 
 @[simp]
 theorem doubleMap_doubleInl (f : R →+* S) (h : I ≤ comap f J) {v : R} (hv : v ∈ I) :

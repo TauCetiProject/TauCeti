@@ -269,7 +269,7 @@ theorem commutatorElement_x_reverse {i j k : ι} (hij : i ≠ j) (hki : k ≠ i)
 /-- Generators `x_{ij}(a)` and `x_{kl}(b)` with `a b = b a = 0` commute, unless
 `(k, l) = (j, i)`. -/
 theorem commute_x_of_mul_eq_zero {i j k l : ι} (hij : i ≠ j) (hkl : k ≠ l)
-    (h : ¬(k = j ∧ l = i)) {a b : R} (hab : a * b = 0) (hba : b * a = 0) :
+    (h : ¬(j = k ∧ l = i)) {a b : R} (hab : a * b = 0) (hba : b * a = 0) :
     Commute (x hij a) (x hkl b) := by
   rw [← commutatorElement_eq_one_iff_commute]
   by_cases hjk : j = k
