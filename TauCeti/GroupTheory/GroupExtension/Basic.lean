@@ -639,6 +639,17 @@ theorem InducesAction.inl_smul [MulDistribMulAction G M] (hact : InducesAction S
     (e : E) (m : M) : S.inl (S.rightHom e • m) = e * S.inl m * e⁻¹ := by
   rw [← inducesAction_iff.1 hact, inl_conjAct_comm]
 
+/-- An extension that is equivalent to an extension inducing the ambient action induces this action
+too. -/
+theorem InducesAction.of_equiv [MulDistribMulAction G M] (hact : InducesAction S) {E' : Type*}
+    [Group E'] {S' : GroupExtension M E' G} (e : S.Equiv S') : InducesAction S' := by
+  rw [inducesAction_iff]
+  intro x m
+  obtain ⟨y, rfl⟩ := EquivLike.surjective e x
+  apply S'.inl_injective
+  rw [inl_conjAct_comm, e.rightHom_map, ← e.map_inl (S.rightHom y • m), hact.inl_smul, map_mul,
+    map_mul, map_inv, e.map_inl]
+
 /-- When `S` induces the ambient action, conjugating `S.inl m` by the value of a section `σ` at `g`
 gives `S.inl (g • m)`. -/
 theorem Section.inl_smul [MulDistribMulAction G M] (σ : S.Section) (hact : InducesAction S)
