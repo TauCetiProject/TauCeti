@@ -42,14 +42,18 @@ it.
   (`TauCeti.basedConstContractibleMoorePathsHomotopyEquiv`). So the kernel is isomorphic to
   `H~ₙ(Ω²Q)` (`TauCeti.kernelBasedConstContractibleMoorePathsInclusionIso`), and `H~ₙ(Ω²Q)` embeds
   in `Hₙ(P_{⋆→Q} 𝓛₀Q)` inside the kernel
-  (`TauCeti.exists_injective_singularHomology_basedConstContractibleMoorePaths`).
+  (`TauCeti.exists_injective_singularHomology_basedConstContractibleMoorePaths`). The kernel
+  vanishes exactly when `H~ₙ(Ω²Q)` does
+  (`TauCeti.injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff`).
 * If `π₂(Q, x)` is nontrivial, the kernel in degree zero contains a copy of the coefficient ring,
   an infinite cyclic subgroup over `ℤ`
   (`TauCeti.exists_injective_singularHomology_basedConstContractibleMoorePaths_zero`).
 * If `πⱼ(Q, x)` vanishes for `2 ≤ j < k`, with `k ≥ 3`, the kernel in degree `k - 2` is all of
   `H_{k-2}(P_{⋆→Q} 𝓛₀Q; ℤ)`, which is isomorphic to `π_k(Q, x)` by the Hurewicz theorem for the
   double loop space (`TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv`,
-  `TauCeti.singularHomologyMap_basedConstContractibleMoorePathsInclusion_succ_eq_zero`).
+  `TauCeti.singularHomologyMap_basedConstContractibleMoorePathsInclusion_succ_eq_zero`). In terms
+  of `Ω²Q`, this is `π_k(Q, x) ≅ H~_{k-2}(Ω²Q; ℤ)`
+  (`TauCeti.doubleLoopSpaceReducedHomologyAddEquiv`).
 * A path-connected `Q` is aspherical exactly when the kernel vanishes in every degree with
   integral coefficients, through Lemma 3.41 of Barraud–Damian–Humilière–Oancea:
   `isAspherical_iff_forall_injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion`
@@ -172,6 +176,16 @@ theorem exists_injective_singularHomology_basedConstContractibleMoorePaths (n : 
   exact ⟨e.hom, (ModuleCat.mono_iff_injective e).1 inferInstance,
     fun w ↦ by simpa using ConcreteCategory.congr_hom he w⟩
 
+/-- **The inclusion of the constant loops on path spaces is injective on homology exactly when the
+reduced homology of `Ω²Q` vanishes**, in each degree: the latter is the kernel. -/
+theorem injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff (n : ℕ) :
+    Function.Injective (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map
+        (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom ↔
+      IsZero ((reducedSingularHomologyFunctor (ModuleCat.of R R) n).obj
+        (TopCat.of (Ω (Ω Q x) (Path.refl x)))) := by
+  rw [← (kernelBasedConstContractibleMoorePathsInclusionIso (ModuleCat.of R R) Q x n).isZero_iff,
+    ← Preadditive.mono_iff_isZero_kernel, ModuleCat.mono_iff_injective]
+
 /-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea, case `k = 2`, on path spaces.** If
 `π₂(Q, x)` is nontrivial, the kernel of the map induced on `H₀(-; R)` by the inclusion
 `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` contains a copy of `R`; for `R = ℤ` this is an infinite cyclic
@@ -201,22 +215,30 @@ variable {Q : Type} [TopologicalSpace Q] (x : Q)
 group is the kernel of the inclusion `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` in degree `n + 1`. It is the
 Hurewicz isomorphism of the double loop space, through
 `TauCeti.basedConstContractibleMoorePathsHomotopyEquiv`. -/
-def basedConstContractibleMoorePathsHomologyAddEquiv :
-    (n : ℕ) → (∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) →
-      (Additive (π_ (n + 3) Q x) ≃+
-        ((singularChains ℤ).obj (TopCat.of (BasedConstContractibleMoorePaths Q x))).homology
-          (n + 1))
-  | 0, hQ =>
-    have : PathConnectedSpace (Ω (Ω Q x) (Path.refl x)) :=
-      (pathConnectedSpace_doubleLoopSpace_iff x).2 (hQ 0 le_rfl)
-    ((pathLoopSpaceMulEquiv (X := Q) (x := x) 1).symm.toAdditive.trans
-        (pathLoopSpaceFirstHomologyAddEquiv (Path.refl x))).trans
-      ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso
-        (ModuleCat.of ℤ ℤ) 1).symm.toLinearEquiv.toAddEquiv
-  | m + 1, hQ =>
-    (doubleLoopSpaceHomologyAddEquiv x m fun j hj ↦ hQ j (by omega)).trans
-      ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso
-        (ModuleCat.of ℤ ℤ) (m + 2)).symm.toLinearEquiv.toAddEquiv
+def basedConstContractibleMoorePathsHomologyAddEquiv (n : ℕ)
+    (hQ : ∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) :
+    Additive (π_ (n + 3) Q x) ≃+
+      ((singularChains ℤ).obj (TopCat.of (BasedConstContractibleMoorePaths Q x))).homology
+        (n + 1) :=
+  (doubleLoopSpaceReducedHomologyAddEquiv x n hQ).trans
+    ((reducedSingularHomologySuccIso (ModuleCat.of ℤ ℤ) n).app _ ≪≫
+      ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso (ModuleCat.of ℤ ℤ)
+        (n + 1)).symm).toLinearEquiv.toAddEquiv
+
+/-- `TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv` is the isomorphism
+`TauCeti.doubleLoopSpaceReducedHomologyAddEquiv`, read in ordinary homology and pushed forward along
+the homotopy inverse `Ω²Q → P_{⋆→Q} 𝓛₀Q`. -/
+private theorem basedConstContractibleMoorePathsHomologyAddEquiv_apply (n : ℕ)
+    (hQ : ∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) (a : Additive (π_ (n + 3) Q x)) :
+    basedConstContractibleMoorePathsHomologyAddEquiv x n hQ a =
+      ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso (ModuleCat.of ℤ ℤ)
+        (n + 1)).inv ((reducedSingularHomologyι (ModuleCat.of ℤ ℤ) (n + 1)).app
+          (TopCat.of (Ω (Ω Q x) (Path.refl x)))
+          (doubleLoopSpaceReducedHomologyAddEquiv x n hQ a)) := by
+  rw [← reducedSingularHomologySuccIso_hom]
+  -- The homology of the singular chains is singular homology by definition only, so
+  -- `AddEquiv.trans_apply` does not rewrite, and the composite is unfolded by `rfl`.
+  rfl
 
 /-- In the case `n = 0`, `TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv` sends a class
 in `π₃(Q, x)` to its image under the loop-space shift and the Hurewicz isomorphism
@@ -230,8 +252,9 @@ theorem basedConstContractibleMoorePathsHomologyAddEquiv_zero_apply
         (TopCat.ofHom (basedConstContractibleMoorePathsHomotopyEquiv Q x).invFun)).hom
           (pathLoopSpaceFirstHomologyAddEquiv (Path.refl x)
             (Additive.ofMul ((pathLoopSpaceMulEquiv (X := Q) (x := x) 1).symm a.toMul))) := by
-  rw [← ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
-  rfl
+  rw [basedConstContractibleMoorePathsHomologyAddEquiv_apply,
+    reducedSingularHomologyι_doubleLoopSpaceReducedHomologyAddEquiv_zero_apply,
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
 
 /-- In the case `n = m + 1`, `TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv` is the
 Hurewicz isomorphism `TauCeti.doubleLoopSpaceHomologyAddEquiv` of the double loop space, pushed
@@ -242,8 +265,20 @@ theorem basedConstContractibleMoorePathsHomologyAddEquiv_succ_apply (m : ℕ)
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) (m + 2)).obj (ModuleCat.of ℤ ℤ)).map
         (TopCat.ofHom (basedConstContractibleMoorePathsHomotopyEquiv Q x).invFun)).hom
           (doubleLoopSpaceHomologyAddEquiv x m (fun j hj ↦ hQ j (by omega)) a) := by
-  rw [← ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
-  rfl
+  rw [basedConstContractibleMoorePathsHomologyAddEquiv_apply,
+    reducedSingularHomologyι_doubleLoopSpaceReducedHomologyAddEquiv_succ_apply,
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv]
+
+/-- Read in ordinary homology, `TauCeti.doubleLoopSpaceReducedHomologyAddEquiv` is the isomorphism
+`TauCeti.basedConstContractibleMoorePathsHomologyAddEquiv`, pushed forward along the homotopy
+equivalence `P_{⋆→Q} 𝓛₀Q → Ω²Q`. -/
+theorem reducedSingularHomologyι_doubleLoopSpaceReducedHomologyAddEquiv_apply (n : ℕ)
+    (hQ : ∀ j ≤ n, Subsingleton (π_ (j + 2) Q x)) (a : Additive (π_ (n + 3) Q x)) :
+    (reducedSingularHomologyι (ModuleCat.of ℤ ℤ) (n + 1)).app
+        (TopCat.of (Ω (Ω Q x) (Path.refl x))) (doubleLoopSpaceReducedHomologyAddEquiv x n hQ a) =
+      ((basedConstContractibleMoorePathsHomotopyEquiv Q x).singularHomologyIso (ModuleCat.of ℤ ℤ)
+        (n + 1)).hom (basedConstContractibleMoorePathsHomologyAddEquiv x n hQ a) := by
+  rw [basedConstContractibleMoorePathsHomologyAddEquiv_apply, Iso.inv_hom_id_apply]
 
 end Integral
 
@@ -269,32 +304,23 @@ theorem IsAspherical.isIso_singularHomologyMap_constContractibleLoop {R : Type*}
 /-- **For an aspherical space, the inclusion of the constant loops on path spaces is injective on
 homology.** If `Q` is aspherical, the map induced on `Hₙ(-; R)` by the inclusion
 `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` is injective in every degree: its kernel is the reduced homology
-of the double loop space (`TauCeti.kernelBasedConstContractibleMoorePathsInclusionIso`), which is
-path connected with vanishing positive-degree homology. -/
+of the double loop space (`TauCeti.kernelBasedConstContractibleMoorePathsInclusionIso`), which
+vanishes (`TauCeti.IsAspherical.isZero_reducedSingularHomology_doubleLoopSpace`). -/
 theorem IsAspherical.injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion
     {R : Type u} [Ring R] {Q : Type u} [TopologicalSpace Q] {x : Q} (h : IsAspherical Q x)
     (n : ℕ) :
     Function.Injective (((singularHomologyFunctor (ModuleCat.{u} R) n).obj (ModuleCat.of R R)).map
-      (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom := by
-  rw [← ModuleCat.mono_iff_injective]
-  refine Preadditive.mono_of_isZero_kernel _
-    ((kernelBasedConstContractibleMoorePathsInclusionIso (ModuleCat.of R R) Q x n).isZero_iff.2 ?_)
-  cases n with
-  | zero =>
-    have := (pathConnectedSpace_doubleLoopSpace_iff x).2 (h.subsingleton_homotopyGroup 0)
-    exact isZero_reducedSingularHomologyFunctor_zero _ _
-  | succ m =>
-    refine ((reducedSingularHomologySuccIso _ m).app _).isZero_iff.2 ?_
-    rw [singularHomologyFunctor_obj_obj]
-    exact isZero_homology_singularChains_doubleLoopSpace R h.subsingleton_homotopyGroup
-      m.succ_ne_zero
+      (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom :=
+  (injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff x n).2
+    (h.isZero_reducedSingularHomology_doubleLoopSpace R n)
 
 /-- **A path-connected space is aspherical exactly when the inclusion of the constant loops on path
 spaces is injective on integral homology in every degree.** Equivalently, `Q` fails to be
 aspherical exactly when the kernel of the map induced on some `Hₙ(-; ℤ)` by the inclusion
 `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` is nonzero. This is Lemma 3.41 of
-Barraud–Damian–Humilière–Oancea (`TauCeti.isAspherical_iff_doubleLoopSpace_singularHomology`)
-read through the identification of the kernel with `H~ₙ(Ω²Q)`
+Barraud–Damian–Humilière–Oancea
+(`TauCeti.isAspherical_iff_forall_isZero_reducedSingularHomology_doubleLoopSpace`) read through
+the identification of the kernel with `H~ₙ(Ω²Q)`
 (`TauCeti.kernelBasedConstContractibleMoorePathsInclusionIso`). It is the form of Proposition 5.11
 used for maps of degree `±1`, where every nonzero element of the kernel serves. -/
 theorem
@@ -302,20 +328,10 @@ theorem
     {Q : Type} [TopologicalSpace Q] [PathConnectedSpace Q] (x : Q) :
     IsAspherical Q x ↔ ∀ n, Function.Injective
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map
-        (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom := by
-  refine ⟨fun h n ↦ h.injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion n,
-    fun h ↦ ?_⟩
-  have hZ (n : ℕ) : IsZero ((reducedSingularHomologyFunctor (ModuleCat.of ℤ ℤ) n).obj
-      (TopCat.of (Ω (Ω Q x) (Path.refl x)))) := by
-    have := (ModuleCat.mono_iff_injective _).2 (h n)
-    exact (kernelBasedConstContractibleMoorePathsInclusionIso (ModuleCat.of ℤ ℤ) Q x n).isZero_iff.1
-      (isZero_kernel_of_mono _)
-  have : Nonempty (TopCat.of (Ω (Ω Q x) (Path.refl x))) := ⟨Path.refl (Path.refl x)⟩
-  rw [isAspherical_iff_doubleLoopSpace_singularHomology]
-  refine ⟨pathConnectedSpace_of_isZero_reducedSingularHomologyFunctor_zero (hZ 0), fun m hm ↦ ?_⟩
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  rw [← singularHomologyFunctor_obj_obj]
-  exact ((reducedSingularHomologySuccIso _ m).app _).isZero_iff.1 (hZ (m + 1))
+        (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))).hom :=
+  (isAspherical_iff_forall_isZero_reducedSingularHomology_doubleLoopSpace x).trans
+    (forall_congr' fun n ↦
+      (injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion_iff x n).symm)
 
 end Aspherical
 
