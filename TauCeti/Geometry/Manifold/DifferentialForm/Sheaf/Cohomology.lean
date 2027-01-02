@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Sheaf.Functoriality
 public import TauCeti.Geometry.Manifold.DifferentialForm.Sheaf.Module
 public import TauCeti.Topology.Sheaves.Cohomology.Comap
-import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
@@ -127,11 +126,7 @@ theorem equiv₀_sheafClass_ofFunction_const (c : F) :
   refine (smoothFormSheaf.ofConstantSheaf_hom_app_toSheafify_app I M F (op ⊤) c).trans ?_
   rw [smoothDeRhamSheafComplex.globalSectionsEquiv_symm_eq,
     smoothFormSheaf.globalSectionsEquiv_symm_apply]
-  have h : mpullback (Subtype.val : (⊤ : Opens M) → M) contMDiff_subtypeVal
-      (ofFunction (I := I) (ContMDiffMap.const c)) = ofFunction (ContMDiffMap.const c) := by
-    ext x v
-    simp
-  exact h.symm
+  exact (mpullback_ofFunction_const _ contMDiff_subtypeVal c).symm
 
 /-- A closed `0`-form has zero class in `H⁰(M, F)` exactly when it is zero. -/
 @[simp]
@@ -243,6 +238,7 @@ variable {E : Type} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fini
 /-- The terms of the de Rham complex of sheaves have no cohomology in positive degrees. -/
 private theorem subsingleton_H'_smoothDeRhamSheafComplex_X (j k : ℕ) :
     Subsingleton (((smoothDeRhamSheafComplex I M F).X j).H' (k + 1) (⊤ : Opens (TopCat.of M))) :=
+  -- The terms are the sheaves of forms by definition (`smoothDeRhamSheafComplex_X`).
   TopCat.Sheaf.IsFine.subsingleton_H'_top_of_pos (F := smoothFormSheaf I M F j) (k + 1) k.succ_pos
 
 variable [CompleteSpace F]

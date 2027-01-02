@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 
 /-!
@@ -26,6 +28,8 @@ and smooth sections of `V`. For the trivial bundle, smooth zero-forms with value
   smooth sections.
 * `TauCeti.SmoothForm.ofFunctionEquiv`: the linear equivalence between smooth functions and smooth
   zero-forms with fixed coefficients.
+* `TauCeti.SmoothForm.mpullback_ofFunction`: the pullback of the zero-form of a function is the
+  zero-form of the composite.
 * `TauCeti.mextDerivₗ_zero_eq_zero_iff`: the exterior derivative of a smooth zero-form vanishes
   exactly when its function is locally constant.
 * `TauCeti.mextDerivₗ_ofFunction_const`: the differential of a constant function vanishes.
@@ -147,6 +151,30 @@ theorem ofFunctionEquiv_symm_ofFunction (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) :
 theorem ofFunction_ofFunctionEquiv_symm (φ : SmoothForm I M F 0) :
     ofFunction (ofFunctionEquiv.symm φ) = φ := by
   rw [← ofFunctionEquiv_apply, LinearEquiv.apply_symm_apply]
+
+section Pullback
+
+variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' 1 M']
+
+/-- The pullback of the smooth `0`-form of a function `g` along `f` is the `0`-form of `g ∘ f`. -/
+@[simp]
+theorem mpullback_ofFunction (f : M → M') (hf : ContMDiff I I' ∞ f)
+    (g : C^∞⟮I', M'; 𝓘(ℝ, F), F⟯) :
+    mpullback f hf (ofFunction g) = ofFunction (g.comp ⟨f, hf⟩) :=
+  Subtype.ext <| by
+    rw [coe_mpullback, coe_ofFunction, coe_ofFunction, TauCeti.mpullback_ofFunction]
+    exact congrArg _ (ContMDiffMap.coe_comp g ⟨f, hf⟩).symm
+
+/-- The pullback of the constant `0`-form `c` is the constant `0`-form `c`. Not `@[simp]`:
+`TauCeti.SmoothForm.mpullback_ofFunction` rewrites the left-hand side first. -/
+theorem mpullback_ofFunction_const (f : M → M') (hf : ContMDiff I I' ∞ f) (c : F) :
+    mpullback f hf (ofFunction (ContMDiffMap.const c)) = ofFunction (ContMDiffMap.const c) := by
+  rw [mpullback_ofFunction]
+  exact congrArg _ (ContMDiffMap.ext fun x ↦ (ContMDiffMap.comp_apply _ ⟨f, hf⟩ x).trans <|
+    (ContMDiffMap.const_apply c (f x)).trans (ContMDiffMap.const_apply c x).symm)
+
+end Pullback
 
 end SmoothForm
 

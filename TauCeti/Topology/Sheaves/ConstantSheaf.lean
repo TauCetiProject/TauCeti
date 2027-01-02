@@ -119,6 +119,7 @@ theorem constantSheafComap_id (A : C) :
     (𝟙 X : X ⟶ X).constantSheafComap A =
       𝟙 ((constantSheaf (Opens.grothendieckTopology X) C).obj A) := by
   refine constantSheaf_hom_ext _ ?_
+  -- Whiskering with `Opens.map (𝟙 X)` is the identity, by definition.
   exact (toSheafify_comp_constantSheafComap_hom (𝟙 X) A).trans (Category.comp_id _).symm
 
 /-- **Functoriality of the pullback of constants: composition.** Pulling constants back along
@@ -130,6 +131,9 @@ theorem constantSheafComap_comp {Z : TopCat.{w}} (g : Y ⟶ Z) (A : C) :
   refine constantSheaf_hom_ext _ <|
     (toSheafify_comp_constantSheafComap_hom (f ≫ g) A).trans (Eq.trans ?_
       (g.toSheafify_comp_constantSheafComap_hom_assoc A _).symm)
+  -- The direct image along `g` of a morphism is its whiskering with `Opens.map g`
+  -- (`TopCat.Sheaf.pushforward_map`), and whiskering with `Opens.map (f ≫ g)` is whiskering with
+  -- `Opens.map f` and then with `Opens.map g`, both by definition.
   exact congrArg (Functor.whiskerLeft (Opens.map g).op)
     (f.toSheafify_comp_constantSheafComap_hom A).symm
 

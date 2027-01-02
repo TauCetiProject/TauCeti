@@ -222,6 +222,8 @@ instance mono_augmentation : Mono (augmentation I M F) :=
 @[reassoc]
 theorem augmentation_comp_d : augmentation I M F ≫ (smoothDeRhamSheafComplex I M F).d 0 1 = 0 := by
   rw [smoothDeRhamSheafComplex_d]
+  -- As in `exactAt_smoothDeRhamSheafComplex_succ`, the terms agree by definition
+  -- (`smoothDeRhamSheafComplex_X`).
   exact smoothFormSheaf.ofConstantSheaf_comp_d I M F
 
 /-- The constant sheaf is the kernel of the first differential of the de Rham complex of sheaves:
