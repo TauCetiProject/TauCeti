@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StronglySheafy
-public import TauCeti.RingTheory.Huber.StandardEtale.Basic
+public import TauCeti.RingTheory.Huber.StandardEtale.FiniteEtale
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StronglySheafy.RationalLocalization
 import TauCeti.RingTheory.Huber.LocalizationTopology.Restriction
-import TauCeti.RingTheory.Huber.StandardEtale.FiniteEtale
 import TauCeti.RingTheory.Huber.StandardEtale.Retract
 
 /-!
