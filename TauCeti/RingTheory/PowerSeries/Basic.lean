@@ -62,6 +62,8 @@ coefficients `map f` acts on the constant coefficient.
   algebra homomorphisms respects identities and composition.
 * `PowerSeries.map_map_algebraMap`: extending the coefficients to an `A`-algebra `S` and then
   mapping along `S →ₐ[A] T` is extending them to `T`.
+* `PowerSeries.X_mul_mk_sub_succ` expresses the series of successive differences of a sequence
+  in terms of the original series and its constant term.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -115,6 +117,12 @@ coefficients `map f` acts on the constant coefficient.
   is a nonzerodivisor in the power series ring.
 * `Polynomial.eval_zero_eq_constantCoeff_of_eval₂_eq`: a polynomial in `X⁻¹` which is a power series
   in `X` has the same constant coefficient as that power series.
+
+## Source
+
+`PowerSeries.X_mul_mk_sub_succ` adapts the tail identity `Quintic.Counting.distributionSeries_eq`
+from the Igusa formalization (`Quintic/Counting/FiniteTail.lean`) to unshifted series over
+arbitrary rings.
 -/
 
 public section
@@ -388,6 +396,22 @@ theorem mk_mul_one_sub_X_eq {a b c : ℤ → R} {d₀ : ℤ}
     linear_combination hn
 
 end OneSubX
+
+section FirstDifference
+
+variable {R : Type*} [Ring R]
+
+/-- Relate the generating function of successive differences to the original
+series, retaining the constant term even for an unnormalized sequence. -/
+theorem X_mul_mk_sub_succ (a : ℕ → R) :
+    X * mk (fun n ↦ a n - a (n + 1)) = C (a 0) + (X - 1) * mk a := by
+  rw [sub_mul, one_mul]
+  ext n
+  cases n with
+  | zero => simp [coeff_zero_eq_constantCoeff]
+  | succ n => simp [coeff_succ_X_mul]
+
+end FirstDifference
 
 section Coeff
 
