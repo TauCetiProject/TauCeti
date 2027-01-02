@@ -110,8 +110,8 @@ theorem addMonoidAlgebraComm_hom_evalPolynomial :
     Iso.symm_hom, Iso.inv_hom_id_assoc]
 
 variable {N} in
-/-- Exchanging variables is natural in the monoids. In particular it turns the charts for
-`R ↦ F(R[M])` into those for `F`. -/
+/-- The exchange of variables `F(R[N][M]) ≅ F(R[M][N])` is natural in the inner monoid `N`. In
+particular it turns the charts for `R ↦ F(R[M])` into those for `F`. -/
 @[reassoc]
 theorem whiskerRight_addMonoidAlgebraMap_addMonoidAlgebraComm_hom {N' : Type} [AddMonoid N']
     (g : N →+ N') :

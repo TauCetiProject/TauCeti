@@ -19,8 +19,8 @@ and `X ↦ T⁻¹` are natural maps
 `R → R[X] ⇉ R[T;T⁻¹]`.
 
 Two monoid algebra extensions can be exchanged: `R[M][N] ≅ R[N][M]`. This is natural in `R` and in
-the monoids, and compatible with the inclusions of the constants. So adjoining a central variable
-commutes with the formation of monoid algebras, compatibly with the maps above.
+the inner monoid `M`, and compatible with the inclusions of the constants. So adjoining a central
+variable commutes with the formation of monoid algebras, compatibly with the maps above.
 
 ## Main definitions
 
@@ -67,6 +67,16 @@ theorem addMonoidAlgebraFunctor_obj (R : RingCat.{u}) :
     (addMonoidAlgebraFunctor M).obj R = .of (AddMonoidAlgebra R M) :=
   rfl
 
+variable {M} in
+/-- The map `R[M] → S[M]` of a ring homomorphism `f : R → S` is `f` on the coefficients. -/
+@[simp]
+theorem addMonoidAlgebraFunctor_map_single {R S : RingCat.{u}} (f : R ⟶ S) (m : M) (r : R) :
+    (addMonoidAlgebraFunctor M).map f (AddMonoidAlgebra.single m r : AddMonoidAlgebra R M) =
+      (AddMonoidAlgebra.single m (f r) : AddMonoidAlgebra S M) := by
+  -- `+instances`, because the values of the functors also occur in the coercion to functions.
+  simp +instances only [addMonoidAlgebraFunctor_map, addMonoidAlgebraFunctor_obj]
+  simp
+
 /-- The inclusion `R → R[M]` of the constants, as a natural transformation. -/
 def addMonoidAlgebraC : 𝟭 RingCat.{u} ⟶ addMonoidAlgebraFunctor M where
   app _ := ofHom AddMonoidAlgebra.singleZeroRingHom
@@ -80,6 +90,16 @@ theorem addMonoidAlgebraC_app (R : RingCat.{u}) :
     (addMonoidAlgebraC M).app R = ofHom AddMonoidAlgebra.singleZeroRingHom :=
   (rfl)
 
+/-- The inclusion of the constants sends `r` to the element `r` of `R[M]` supported at zero. -/
+@[simp]
+theorem addMonoidAlgebraC_app_apply (R : RingCat.{u}) (r : R) :
+    dsimp% (addMonoidAlgebraC M).app R r =
+      (AddMonoidAlgebra.single 0 r : AddMonoidAlgebra R M) := by
+  -- In the statement, `dsimp%` simplifies the values of identity and composite functors, so that
+  -- the left side is in simp normal form.
+  simp +instances only [addMonoidAlgebraC_app, addMonoidAlgebraFunctor_obj, Functor.id_obj]
+  simp
+
 variable {M N} in
 /-- The map `R[M] → R[N]` of an additive homomorphism `M → N`, as a natural transformation. -/
 def addMonoidAlgebraMap (g : M →+ N) :
@@ -91,6 +111,15 @@ variable {M N} in
 theorem addMonoidAlgebraMap_app (g : M →+ N) (R : RingCat.{u}) :
     (addMonoidAlgebraMap g).app R = ofHom (AddMonoidAlgebra.mapDomainRingHom R g) :=
   (rfl)
+
+variable {M N} in
+/-- The map `R[M] → R[N]` of a homomorphism `g : M → N` is `g` on the exponents. -/
+@[simp]
+theorem addMonoidAlgebraMap_app_single (g : M →+ N) (R : RingCat.{u}) (m : M) (r : R) :
+    (addMonoidAlgebraMap g).app R (AddMonoidAlgebra.single m r : AddMonoidAlgebra R M) =
+      (AddMonoidAlgebra.single (g m) r : AddMonoidAlgebra R N) := by
+  simp +instances only [addMonoidAlgebraMap_app, addMonoidAlgebraFunctor_obj]
+  simp
 
 /-- The identity of `M` induces the identity of `R[M]`. -/
 @[simp]
@@ -149,6 +178,31 @@ theorem addMonoidAlgebraComm_symm :
   rw [Iso.symm_hom, addMonoidAlgebraComm_inv_app, addMonoidAlgebraComm_hom_app,
     AddMonoidAlgebra.symm_commRingEquiv]
 
+variable {M N} in
+/-- The exchange `R[M][N] ≅ R[N][M]` exchanges the two exponents. -/
+@[simp]
+theorem addMonoidAlgebraComm_hom_app_single_single (R : RingCat.{u}) (m : M) (n : N) (r : R) :
+    dsimp% (addMonoidAlgebraComm M N).hom.app R
+        (AddMonoidAlgebra.single n (AddMonoidAlgebra.single m r) :
+          AddMonoidAlgebra (AddMonoidAlgebra R M) N) =
+      (AddMonoidAlgebra.single m (AddMonoidAlgebra.single n r) :
+        AddMonoidAlgebra (AddMonoidAlgebra R N) M) := by
+  simp +instances only [addMonoidAlgebraComm_hom_app, addMonoidAlgebraFunctor_obj,
+    Functor.comp_obj]
+  simp
+
+variable {M N} in
+/-- The inverse of the exchange `R[M][N] ≅ R[N][M]` exchanges the two exponents. -/
+@[simp]
+theorem addMonoidAlgebraComm_inv_app_single_single (R : RingCat.{u}) (m : M) (n : N) (r : R) :
+    dsimp% (addMonoidAlgebraComm M N).inv.app R
+        (AddMonoidAlgebra.single m (AddMonoidAlgebra.single n r) :
+          AddMonoidAlgebra (AddMonoidAlgebra R N) M) =
+      (AddMonoidAlgebra.single n (AddMonoidAlgebra.single m r) :
+        AddMonoidAlgebra (AddMonoidAlgebra R M) N) := by
+  rw [← Iso.symm_hom, addMonoidAlgebraComm_symm]
+  exact addMonoidAlgebraComm_hom_app_single_single R n m r
+
 /-- Exchanging two monoid algebra extensions carries the constants of the inner extension, taken
 coefficientwise, to those of the outer one: `R[M] → R[N][M] ≅ R[M][N]` is the inclusion of the
 constants. -/
@@ -163,7 +217,8 @@ theorem map_addMonoidAlgebraC_app_comp_addMonoidAlgebraComm_hom_app (R : RingCat
   refine AddMonoidAlgebra.ringHom_ext' ?_ ?_ <;> ext <;> simp
 
 variable {N} in
-/-- Exchanging two monoid algebra extensions is natural in the monoids. -/
+/-- The exchange `R[N][M] ≅ R[M][N]` of two monoid algebra extensions is natural in the inner
+monoid `N`. -/
 @[reassoc]
 theorem map_addMonoidAlgebraMap_app_comp_addMonoidAlgebraComm_hom_app {N' : Type}
     [AddMonoid N'] (g : N →+ N') (R : RingCat.{u}) :
@@ -208,6 +263,13 @@ theorem polynomialConstantCoeff_app (R : RingCat.{u}) :
     polynomialConstantCoeff.app R = ofHom Polynomial.constantCoeff :=
   (rfl)
 
+/-- Evaluation at zero sends a polynomial to its constant coefficient. -/
+@[simp]
+theorem polynomialConstantCoeff_app_apply (R : RingCat.{u}) (p : Polynomial R) :
+    dsimp% polynomialConstantCoeff.app R p = p.coeff 0 := by
+  simp +instances only [polynomialConstantCoeff_app, addMonoidAlgebraFunctor_obj, Functor.id_obj]
+  simp
+
 /-- Evaluation at zero fixes the constants. -/
 @[reassoc (attr := simp)]
 theorem addMonoidAlgebraC_comp_polynomialConstantCoeff :
@@ -244,7 +306,6 @@ theorem polynomialToLaurent_app (R : RingCat.{u}) :
 @[simp]
 theorem polynomialToLaurent_app_C (R : RingCat.{u}) (r : R) :
     polynomialToLaurent.app R (Polynomial.C r) = LaurentPolynomial.C r := by
-  -- `+instances`, because the values of the functors also occur in the coercion to functions.
   simp +instances only [polynomialToLaurent_app, addMonoidAlgebraFunctor_obj]
   simp
 
