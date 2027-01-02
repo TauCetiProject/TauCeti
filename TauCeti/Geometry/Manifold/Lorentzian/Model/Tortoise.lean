@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Calculus.Deriv.Blowup
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -75,5 +76,37 @@ theorem hasDerivAt_extremalReissnerNordstromTortoise {M r : ℝ} (hr : r ≠ 0) 
   rw [one_sub_div hr, div_pow, inv_div]
   field_simp
   ring
+
+open Filter Set Topology
+
+/-- If `D` vanishes at an upper horizon, is differentiable from the left there and is
+positive immediately to its left, every tortoise coordinate tends to positive infinity. -/
+theorem tendsto_tortoise_atTop {D f : ℝ → ℝ} {a : ℝ} (ha : D a = 0)
+    (hd : DifferentiableWithinAt ℝ D (Iio a) a) (hp : ∀ᶠ x in 𝓝[<] a, 0 < D x)
+    (hf : ∀ᶠ x in 𝓝[<] a, HasDerivAt f (D x)⁻¹ x) :
+    Tendsto f (𝓝[<] a) atTop := by
+  obtain ⟨C, hC, hbound⟩ := hd.isBigO_sub.exists_pos
+  refine tendsto_atTop_of_div_sub_le_deriv (f' := fun x => (D x)⁻¹) (inv_pos.mpr hC) hf ?_
+  filter_upwards [hp, hbound.bound, self_mem_nhdsWithin] with x hx hb hxa
+  rw [div_eq_mul_inv, ← mul_inv]
+  apply inv_anti₀ hx
+  simpa only [ha, sub_zero, Real.norm_eq_abs, abs_of_pos hx, abs_sub_comm x a,
+    abs_of_pos (sub_pos.mpr (mem_Iio.mp hxa))] using hb
+
+/-- If `D` vanishes at a lower horizon, is differentiable from the right there and is
+positive immediately to its right, every tortoise coordinate tends to negative infinity. -/
+theorem tendsto_tortoise_atBot {D f : ℝ → ℝ} {a : ℝ} (ha : D a = 0)
+    (hd : DifferentiableWithinAt ℝ D (Ioi a) a) (hp : ∀ᶠ x in 𝓝[>] a, 0 < D x)
+    (hf : ∀ᶠ x in 𝓝[>] a, HasDerivAt f (D x)⁻¹ x) :
+    Tendsto f (𝓝[>] a) atBot := by
+  have ht : Tendsto (fun x => -f (-x)) (𝓝[<] (-a)) atTop := by
+    refine tendsto_tortoise_atTop (D := fun x => D (-x)) (by simpa) ?_
+      (tendsto_neg_nhdsLT_neg.eventually hp) ?_
+    · exact DifferentiableWithinAt.comp (-a) (t := Ioi a) (by simpa using hd)
+        differentiableAt_id.neg.differentiableWithinAt
+        (fun x hx => mem_Ioi.mpr (by simpa using neg_lt_neg (mem_Iio.mp hx)))
+    filter_upwards [tendsto_neg_nhdsLT_neg.eventually hf] with x hx
+    simpa [Function.comp_def, Pi.neg_def] using (hx.comp x (hasDerivAt_id' x).neg).neg
+  simpa [Function.comp_def] using (tendsto_neg_atTop_iff.mp ht).comp tendsto_neg_nhdsGT
 
 end TauCeti.Manifold
