@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
@@ -260,6 +261,19 @@ theorem integrableOn_Ioi_pow_mul_exp_neg_sq_mul_log_add (x : ℝ) (n : ℕ) :
     rw [Real.norm_of_nonneg (by positivity)]
     refine (mul_le_mul_of_nonneg_left hl (by positivity)).trans_eq ?_
     ring
+
+open Complex in
+/-- The Gaussian divided by any natural power of a slit-plane translate is integrable on
+the positive half-line. -/
+theorem integrableOn_Ioi_cexp_neg_sq_div_add_pow {z : ℂ} (hz : z ∈ slitPlane) (n : ℕ) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t + z) ^ n) (Ioi 0) := by
+  have hg : IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2)) (Ioi 0) := by
+    simpa [ofReal_exp] using
+      ((integrable_exp_neg_mul_sq one_pos).ofReal (𝕜 := ℂ)).integrableOn (s := Ioi 0)
+  have h := integrableOn_mul_ofReal_add_cpow_of_re_le
+    (g := fun t ↦ cexp (-(t : ℂ) ^ 2)) (s₁ := 0) (s₂ := -(n : ℂ)) hz hz
+    (by simp) (μ := volume) (by simpa using hg)
+  simpa only [cpow_neg, cpow_natCast, div_eq_mul_inv] using h
 
 open scoped Real in
 /-- The complex Gaussian integral over the positive real axis. -/

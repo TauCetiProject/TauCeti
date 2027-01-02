@@ -6,11 +6,11 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
@@ -133,21 +133,23 @@ theorem rpow_mul_one_add_abs_log_pow_le {x σ : ℝ} (hx : 0 < x) (hx1 : x ≤ 1
     _ = exp σ * k.factorial := by
       rw [show log x * σ + σ * -log x = 0 by ring, exp_zero, mul_one]
 
+/-- A differentiable factor vanishing at zero cancels the logarithmic singularity. -/
+theorem _root_.DifferentiableAt.tendsto_mul_log_zero {f : ℝ → ℝ}
+    (hf : DifferentiableAt ℝ f 0) (h₀ : f 0 = 0) :
+    Tendsto (fun x ↦ f x * Real.log x) (𝓝 0) (𝓝 0) := by
+  have h := hf.hasDerivAt.isBigO_sub
+  simp only [h₀, sub_zero] at h
+  refine (h.mul (Asymptotics.isBigO_refl Real.log _)).trans_tendsto ?_
+  simpa using continuous_mul_log.tendsto 0
+
 /-- `log x · log (1 - x) → 0` as `x → 0+`. This fixes the constant in Euler's reflection formula
 for the dilogarithm. -/
 theorem tendsto_log_mul_log_one_sub_nhdsGT_zero :
     Tendsto (fun x : ℝ ↦ log x * log (1 - x)) (𝓝[>] 0) (𝓝 0) := by
-  have h := ((tendsto_log_mul_rpow_nhdsGT_zero zero_lt_one).const_mul 2).abs
-  rw [mul_zero, abs_zero] at h
-  refine squeeze_zero_norm' ?_ h
-  filter_upwards [Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)] with x hx
-  have h1 : |log (1 - x)| ≤ 2 * x := by
-    rw [abs_of_nonpos (log_nonpos (by linarith [hx.2]) (by linarith [hx.1]))]
-    exact neg_log_one_sub_le_two_mul hx.1.le hx.2.le
-  simp only [norm_mul, Real.norm_eq_abs, rpow_one, abs_mul, abs_two, abs_of_pos hx.1]
-  calc |log x| * |log (1 - x)| ≤ |log x| * (2 * x) :=
-        mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
-    _ = 2 * (|log x| * x) := by ring
+  have hf : DifferentiableAt ℝ (fun x ↦ log (1 - x)) 0 :=
+    (differentiableAt_id.const_sub 1).log (by simp)
+  simpa only [mul_comm] using
+    (hf.tendsto_mul_log_zero (by simp)).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
 
 /-- As `t → 0+`, `log (1 - exp (-t))` tends to `-∞`. This is the derivative of
 `t ↦ Li₂(exp (-t))`, whose slope is therefore unbounded below at `t = 0`. -/
@@ -159,22 +161,6 @@ theorem tendsto_log_one_sub_exp_neg_nhdsGT_zero :
     simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
   · filter_upwards [self_mem_nhdsWithin] with t ht
     exact one_sub_exp_neg_pos ht
-
-/-- The factor `1 - exp (x²)` cancels the logarithmic singularity at zero. -/
-theorem tendsto_one_sub_exp_sq_mul_log :
-    Tendsto (fun x : ℝ ↦ (1 - exp (x ^ 2)) * Real.log x) (𝓝[>] 0) (𝓝 0) := by
-  have h₁ : HasDerivAt (fun x : ℝ ↦ 1 - exp (x ^ 2)) 0 0 := by
-    simpa using (hasDerivAt_pow 2 (0 : ℝ)).exp.const_sub 1
-  have h₂ := h₁.tendsto_slope_zero_right
-  have h₃ := tendsto_log_mul_rpow_nhdsGT_zero one_pos
-  have h := h₂.mul h₃
-  rw [mul_zero] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_mem_nhdsWithin] with x hx
-  have : x ≠ 0 := (mem_Ioi.1 hx).ne'
-  simp only [zero_add, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Real.exp_zero,
-    sub_self, sub_zero, smul_eq_mul, Real.rpow_one]
-  field_simp
 
 end Real
 

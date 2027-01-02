@@ -13,6 +13,8 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.NumberTheory.Harmonic.GammaDeriv
 
 /-!
@@ -80,20 +82,10 @@ theorem goodwinStaton_def (z : ℂ) :
 
 /-! ### Convergence, derivative and conjugation -/
 
-private theorem integrableOn_goodwinStaton_integrand_pow {z : ℂ} (hz : z ∈ slitPlane) (n : ℕ) :
-    IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t + z) ^ n) (Ioi 0) := by
-  have hg : IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2)) (Ioi 0) := by
-    simpa [ofReal_exp] using
-      ((integrable_exp_neg_mul_sq one_pos).ofReal (𝕜 := ℂ)).integrableOn (s := Ioi 0)
-  have h := integrableOn_mul_ofReal_add_cpow_of_re_le
-    (g := fun t ↦ cexp (-(t : ℂ) ^ 2)) (s₁ := 0) (s₂ := -(n : ℂ)) hz hz
-    (by simp) (μ := volume) (by simpa using hg)
-  simpa only [cpow_neg, cpow_natCast, div_eq_mul_inv] using h
-
 /-- The integral defining `G(z)` converges absolutely for `z` in the slit plane. -/
 theorem integrableOn_goodwinStaton_integrand {z : ℂ} (hz : z ∈ slitPlane) :
     IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t + z)) (Ioi 0) := by
-  simpa only [pow_one] using integrableOn_goodwinStaton_integrand_pow hz 1
+  simpa only [pow_one] using integrableOn_Ioi_cexp_neg_sq_div_add_pow hz 1
 
 -- Differentiation under the integral sign.
 private theorem hasDerivAt_goodwinStaton_integral {z : ℂ} (hz : z ∈ slitPlane) :
@@ -109,9 +101,9 @@ theorem hasDerivAt_goodwinStaton {z : ℂ} (hz : z ∈ slitPlane) :
   have hne (t : ℝ) (ht : 0 ≤ t) : (t : ℂ) + z ≠ 0 :=
     slitPlane_ne_zero (ofReal_add_mem_slitPlane hz ht)
   have hgauss : IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2)) (Ioi 0) := by
-    simpa only [pow_zero, div_one] using integrableOn_goodwinStaton_integrand_pow hz 0
+    simpa only [pow_zero, div_one] using integrableOn_Ioi_cexp_neg_sq_div_add_pow hz 0
   have h₁ := integrableOn_goodwinStaton_integrand hz
-  have h₂ := integrableOn_goodwinStaton_integrand_pow hz 2
+  have h₂ := integrableOn_Ioi_cexp_neg_sq_div_add_pow hz 2
   -- integrate the derivative of `e^{-t²} / (t + z)` over `(0, ∞)`
   have hderiv (t : ℝ) (ht : t ∈ Ici (0 : ℝ)) :
       HasDerivAt (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t + z))
@@ -127,9 +119,9 @@ theorem hasDerivAt_goodwinStaton {z : ℂ} (hz : z ∈ slitPlane) :
   have h₃ : IntegrableOn (fun t : ℝ ↦ 2 * cexp (-(t : ℂ) ^ 2) -
       2 * z * (cexp (-(t : ℂ) ^ 2) / (t + z))) (Ioi 0) :=
     (hgauss.const_mul 2).sub (h₁.const_mul (2 * z))
-  have hint := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (h₂'.sub h₃)
-    (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (fun t ht ↦ hderiv t (le_of_lt ht))
-      (h₂'.sub h₃) h₁)
+  have hint := integral_Ioi_of_hasDerivAt_of_integrableOn
+    (hderiv 0 le_rfl).continuousAt.continuousWithinAt
+    (fun t ht ↦ hderiv t (le_of_lt ht)) (h₂'.sub h₃) h₁
   rw [integral_sub h₂' h₃, integral_sub (hgauss.const_mul 2) (h₁.const_mul (2 * z)),
     integral_const_mul, integral_const_mul, integral_cexp_neg_sq_Ioi, ← goodwinStaton_def] at hint
   convert hasDerivAt_goodwinStaton_integral hz using 1
@@ -182,7 +174,8 @@ private theorem integrableOn_bound :
     IntegrableOn (fun t : ℝ ↦ ‖2 * t * rexp (-t ^ 2) * Real.log t‖ + 2 * (t ^ 2 * rexp (-t ^ 2)))
       (Ioi 0) := by
   have h : IntegrableOn (fun t : ℝ ↦ 2 * t * rexp (-t ^ 2) * Real.log t) (Ioi 0) := by
-    simpa only [mul_assoc, IntegrableOn] using integrableOn_mul_exp_neg_sq_mul_log.const_mul 2
+    simpa only [add_zero, pow_one, mul_assoc, IntegrableOn] using
+      (integrableOn_Ioi_pow_mul_exp_neg_sq_mul_log_add 0 1).const_mul 2
   exact h.norm.add
     (by simpa using ((integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff 2).2 one_pos).const_mul 2)
 
@@ -199,20 +192,20 @@ private theorem goodwinStaton_ofReal_add_log {x : ℝ} (hx : 0 < x) :
     ring
   have h₁ : IntegrableOn (fun t : ℝ ↦ rexp (-t ^ 2) / (t + x)) (Ioi 0) := by
     apply (IntegrableOn.iff_ofReal (𝕜 := ℂ)).mpr
-    change IntegrableOn (fun t : ℝ ↦ ((rexp (-t ^ 2) / (t + x) : ℝ) : ℂ)) (Ioi 0)
-    simp only [ofReal_div, ofReal_exp, ofReal_neg, ofReal_pow, ofReal_add]
+    simp only [RCLike.ofReal_eq_complex_ofReal, ofReal_div, ofReal_exp, ofReal_neg, ofReal_pow,
+      ofReal_add]
     exact integrableOn_goodwinStaton_integrand (ofReal_mem_slitPlane.2 hx)
   have hlog := integrableOn_Ioi_pow_mul_exp_neg_sq_mul_log_add x
   have h₂ : IntegrableOn (fun t : ℝ ↦ 2 * t * rexp (-t ^ 2) * Real.log (t + x)) (Ioi 0) := by
     simpa only [IntegrableOn, pow_one, mul_assoc] using (hlog 1).const_mul 2
   have h₃ : IntegrableOn (fun t : ℝ ↦ rexp (-t ^ 2) * Real.log (t + x)) (Ioi 0) := by
     simpa only [pow_zero, one_mul] using hlog 0
-  have hint := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (h₁.sub h₂)
-    (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (fun t ht ↦ hderiv t (le_of_lt ht))
-      (h₁.sub h₂) h₃)
+  have hint := integral_Ioi_of_hasDerivAt_of_integrableOn
+    (hderiv 0 le_rfl).continuousAt.continuousWithinAt
+    (fun t ht ↦ hderiv t (le_of_lt ht)) (h₁.sub h₂) h₃
   rw [integral_sub h₁ h₂] at hint
   simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, Real.exp_zero,
-    zero_add, one_mul, zero_sub] at hint
+    zero_add, one_mul] at hint
   rw [goodwinStaton_ofReal, ← ofReal_add]
   congr 1
   linarith
@@ -277,8 +270,10 @@ private theorem tendsto_goodwinStatonDiff :
   have hEin := hc (f := fun z ↦ (Real.eulerMascheroniConstant - expIntegralEin (-z ^ 2)) / 2)
     ((continuous_const.sub (differentiable_expIntegralEin.continuous.comp
       (by fun_prop))).div_const 2)
+  have hf : DifferentiableAt ℝ (fun x ↦ 1 - rexp (x ^ 2)) 0 := by fun_prop
   have h := (((hexp.mul tendsto_goodwinStaton_add_log).sub hdaw).add hEin).add
-    ((continuous_ofReal.tendsto _).comp Real.tendsto_one_sub_exp_sq_mul_log)
+    ((continuous_ofReal.tendsto _).comp
+      ((hf.tendsto_mul_log_zero (by simp)).mono_left nhdsWithin_le_nhds))
   refine (h.congr' ?_).trans_eq ?_
   · filter_upwards [eventually_mem_nhdsWithin] with x hx
     rw [goodwinStatonDiff, ← ofReal_log (le_of_lt hx), Function.comp_apply]
@@ -323,25 +318,23 @@ theorem tendsto_mul_goodwinStaton_atTop :
     Tendsto (fun x : ℝ ↦ x * goodwinStaton x) atTop (𝓝 (√π / 2)) := by
   rw [← integral_cexp_neg_sq_Ioi]
   simp only [goodwinStaton_def, ← integral_const_mul]
-  refine tendsto_integral_filter_of_dominated_convergence (fun t ↦ rexp (-t ^ 2))
-    (.of_forall fun x ↦ Measurable.aestronglyMeasurable (by fun_prop)) ?_
-    (by simpa only [IntegrableOn, neg_mul, one_mul] using
-      (integrable_exp_neg_mul_sq one_pos).integrableOn (s := Ioi 0))
-    (.of_forall fun t ↦ ?_)
-  · filter_upwards [eventually_gt_atTop 0] with x hx
-    refine (ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_)
+  have hg : IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2)) (Ioi 0) := by
+    simpa only [pow_zero, div_one] using
+      integrableOn_Ioi_cexp_neg_sq_div_add_pow one_mem_slitPlane 0
+  have hK : ∀ᶠ x : ℝ in atTop, ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖x / (t + x)‖ ≤ 1 := by
+    filter_upwards [eventually_gt_atTop 0] with x hx
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     have ht' := mem_Ioi.1 ht
-    rw [mul_div_left_comm, norm_mul, ← ofReal_pow, ← ofReal_neg, ← ofReal_exp, norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le, ← ofReal_add, ← ofReal_div, norm_real,
-      Real.norm_of_nonneg (by positivity)]
-    exact mul_le_of_le_one_right (Real.exp_pos _).le ((div_le_one (by positivity)).2 (by linarith))
-  · have h : Tendsto (fun x : ℝ ↦ x / (t + x)) atTop (𝓝 1) := by
-      simpa only [add_zero, add_comm t] using tendsto_add_div_add_atTop (0 : ℝ) t
-    have h' := ((continuous_ofReal.tendsto _).comp h).const_mul (cexp (-(t : ℂ) ^ 2))
-    rw [ofReal_one, mul_one] at h'
-    refine h'.congr fun x ↦ ?_
-    rw [Function.comp_apply]
-    push_cast
-    ring
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact (div_le_one (by positivity)).2 (le_add_of_nonneg_left ht'.le)
+  have h := tendsto_integral_smul_of_tendsto_ae (c := fun x t ↦ x / (t + x))
+    (d := fun _ ↦ (1 : ℝ)) hg
+    (.of_forall fun x ↦ Measurable.aestronglyMeasurable (by fun_prop)) hK
+    (.of_forall fun t ↦ by
+      simpa only [add_zero, add_comm t] using tendsto_add_div_add_atTop (0 : ℝ) t)
+  simp only [one_smul, Complex.real_smul, ofReal_div, ofReal_add] at h
+  refine h.congr fun x ↦ ?_
+  apply integral_congr_ae
+  exact .of_forall fun t ↦ by ring
 
 end TauCeti

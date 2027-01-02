@@ -40,9 +40,8 @@ derived from it. The substitution `t ↦ t ^ 2` in Mathlib's integral gives the 
 * `TauCeti.integrableOn_one_div_one_add_sub_exp_neg_div`,
   `TauCeti.eulerMascheroniConstant_eq_integral_one_div_one_add_sub_exp_neg_div`:
   `γ = ∫ t in Ioi 0, (1 / (1 + t) - exp (-t)) / t`, the integrand being integrable.
-* `TauCeti.integrableOn_mul_exp_neg_sq_mul_log`,
-  `TauCeti.eulerMascheroniConstant_eq_neg_integral_mul_exp_neg_sq_mul_log`:
-  `γ = -4 * ∫ t in Ioi 0, t * exp (-t ^ 2) * log t`, the integrand being integrable.
+* `TauCeti.eulerMascheroniConstant_eq_neg_integral_mul_exp_neg_sq_mul_log`:
+  `γ = -4 * ∫ t in Ioi 0, t * exp (-t ^ 2) * log t`.
 
 ## References
 
@@ -166,14 +165,6 @@ private theorem eqOn_comp_sq_log_mul_exp_neg :
   simp only [h, rpow_one, rpow_two, log_pow, smul_eq_mul]
   push_cast
   ring
-
-/-- `t ↦ t * exp (-t ^ 2) * log t` is integrable on `(0, ∞)`. -/
-theorem integrableOn_mul_exp_neg_sq_mul_log :
-    IntegrableOn (fun t : ℝ ↦ t * exp (-t ^ 2) * log t) (Ioi 0) := by
-  have h := (integrableOn_Ioi_comp_rpow_iff (fun s ↦ log s * exp (-s)) (two_ne_zero' ℝ)).2
-    integrableOn_log_mul_exp_neg_Ioi
-  rw [abs_two, integrableOn_congr_fun eqOn_comp_sq_log_mul_exp_neg measurableSet_Ioi] at h
-  simpa [IntegrableOn] using h.const_mul 4⁻¹
 
 /-- **Gaussian integral representation of the Euler–Mascheroni constant**:
 `γ = -4 * ∫ t in Ioi 0, t * exp (-t ^ 2) * log t`. -/
