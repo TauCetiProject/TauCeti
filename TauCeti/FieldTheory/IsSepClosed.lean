@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.IsSepClosed
 -- Proof-only: the quadratic formula, which solves the equation once the discriminant is a square.
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.FieldTheory.Separable.AlgHom
 
 /-!
 # Separably closed fields
@@ -42,7 +45,10 @@ solution.
 ## Separable elements and embeddings of separably closed fields
 
 The elements of a field `Ω` over `k` separable over `k` lie in the image of every embedding over
-`k` of a separably closed field (`AlgHom.separableClosure_le_fieldRange`).
+`k` of a separably closed field (`AlgHom.separableClosure_le_fieldRange`). So such an embedding is
+bijective when `Ω` is separable over `k` (`AlgHom.bijective_of_isSepClosed_of_isSeparable`), and
+every homomorphism to `Ω` from a separable algebra over `k` factors through it
+(`AlgHom.exists_comp_eq_of_isSepClosed_of_isSeparable`).
 
 ## Separable closures in a tower
 
@@ -56,6 +62,8 @@ its conclusion, so instance search could not find it.
 
 ## Main results
 
+* `algebraicClosure.isSepClosed`: the relative algebraic closure of a field in a separably closed
+  field is separably closed.
 * `IsSeparable.mem_bot_of_isSepClosed`: a separable element of a domain algebra belongs to the
   bottom subalgebra.
 * `TauCeti.exists_quadratic_eq_zero_of_isSepClosed`: a quadratic `a X² + b X + c` with `a ≠ 0`
@@ -70,6 +78,10 @@ its conclusion, so instance search could not find it.
 * `IsSepClosed.prod_units_pow_eq_sub`: `∏ (c - x) = c ^ n - a` over the `n`-th roots `x` of a unit
   `a`, for `n` invertible in a separably closed field.
 * `IsSepClosed.of_ringEquiv`: separable closedness transfers along ring isomorphisms.
+* `IsSepClosed.exists_comp_eq_of_isSeparable`: a homomorphism into a separably closed field extends
+  along an embedding of its source in a separable extension.
+* `IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable`: the restriction to `L` of an
+  embedding of an extension of `L` extends along an embedding of `L` in a separable extension.
 * `IsSepClosed.pow_sub_self_surjective`: the Artin–Schreier map `x ↦ x ^ p - x` is onto a
   separably closed field of characteristic `p`.
 -/
@@ -84,6 +96,12 @@ instance IsSepClosed.infinite (K : Type*) [Field K] [IsSepClosed K] : Infinite K
     (1 : K) (-1) (-1) (Nat.cast_card_eq_zero K)
     (Fintype.one_lt_card (α := K)) (by simp)
   simp [FiniteField.pow_card] at root_eq
+
+/-- The relative algebraic closure of a field in a separably closed field is separably closed. -/
+instance algebraicClosure.isSepClosed (F E : Type*) [Field F] [Field E] [Algebra F E]
+    [IsSepClosed E] : IsSepClosed (algebraicClosure F E) :=
+  (IsSepClosed.separableClosure_eq_bot_iff _ E).1 <| eq_bot_iff.2 <|
+    (le_algebraicClosure _ E _).trans (algebraicClosure.algebraicClosure_eq_bot F E).le
 
 /-- A separable element of a domain algebra over a separably closed field belongs to the image
 of the base field. -/
@@ -106,6 +124,31 @@ theorem IsSepClosed.of_ringEquiv {k K : Type*} [Field k] [Field K] [IsSepClosed 
   splits_of_separable p hp := by
     simpa [Polynomial.map_map] using
       IsSepClosed.splits_domain (f := (e : k →+* K)) _ (hp.map (f := (e.symm : K →+* k)))
+
+/-- **Extension along an embedding**: a `K`-homomorphism `f : L → M` into a separably closed field
+extends along a `K`-embedding `ι : L → E` if `E` is separable over the image of `L`. -/
+theorem IsSepClosed.exists_comp_eq_of_isSeparable {K L E M : Type*} [Field K] [Field L] [Field E]
+    [Field M] [Algebra K L] [Algebra K E] [Algebra K M] [IsSepClosed M] (ι : L →ₐ[K] E)
+    [Algebra.IsSeparable ι.fieldRange E] (f : L →ₐ[K] M) : ∃ τ : E →ₐ[K] M, τ.comp ι = f := by
+  obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (E := E) ι.fieldRange
+    (f.comp (ι.equivFieldRange.symm : ι.fieldRange →ₐ[K] L))
+  refine ⟨τ, AlgHom.ext fun x ↦ ?_⟩
+  simpa [AlgHom.domRestrict] using DFunLike.congr_fun hτ (ι.equivFieldRange x)
+
+/-- **Extension of an embedding of a larger field**: let `ι : L → E` be a `K`-embedding with `E`
+separable over the image of `L`, and let `τ'` be an embedding of an extension `M` of `L` into a
+separably closed field, over an extension `F` of `K`. Then the restriction of `τ'` to `L` extends
+along `ι` to `E`. For the completions `F = K_v` and `M = L_w`, this extends an embedding of `L_w` to
+the separable closure of `K`. -/
+theorem IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable {K L E F M Ω : Type*} [Field K]
+    [Field L] [Field E] [Field F] [Field M] [Field Ω] [Algebra K L] [Algebra K E] [Algebra K F]
+    [Algebra K M] [Algebra F M] [IsScalarTower K F M] [Algebra L M] [IsScalarTower K L M]
+    [Algebra K Ω] [Algebra F Ω] [IsScalarTower K F Ω] [IsSepClosed Ω] (ι : L →ₐ[K] E)
+    [Algebra.IsSeparable ι.fieldRange E] (τ' : M →ₐ[F] Ω) :
+    ∃ τ : E →ₐ[K] Ω, ∀ x, τ (ι x) = τ' (algebraMap L M x) := by
+  obtain ⟨τ, hτ⟩ := IsSepClosed.exists_comp_eq_of_isSeparable ι
+    ((τ'.restrictScalars K).comp (IsScalarTower.toAlgHom K L M))
+  exact ⟨τ, fun x ↦ by simpa using DFunLike.congr_fun hτ x⟩
 
 /-- **The product over the `n`-th roots of a unit `a`**: if `n` is invertible in a separably closed
 field, then `∏ (c - x) = c ^ n - a`, where `x` runs through the units with `x ^ n = a`. -/
@@ -152,6 +195,26 @@ theorem AlgHom.separableClosure_le_fieldRange {k Ω Kbar : Type*} [Field k] [Fie
   have hy : IsSeparable k y := mem_separableClosure_iff.mp hy
   AlgHom.mem_fieldRange.mpr <| (AlgHom.mem_range ι).mp <|
     hy.isIntegral.mem_range_algHom_of_minpoly_splits (IsSepClosed.splits_codomain _ hy) ι
+
+/-- An embedding over `k` of a separably closed field in a separable extension of `k` is bijective.
+Without separability this can fail: the separable closure of an imperfect field `k` is not all of
+the algebraic closure of `k`. -/
+theorem AlgHom.bijective_of_isSepClosed_of_isSeparable {k Ω Kbar : Type*} [Field k] [Field Ω]
+    [Algebra k Ω] [Field Kbar] [Algebra k Kbar] [IsSepClosed Kbar] [Algebra.IsSeparable k Ω]
+    (ι : Kbar →ₐ[k] Ω) : Function.Bijective ι :=
+  ⟨ι.injective, fun y ↦ ι.separableClosure_le_fieldRange <|
+    mem_separableClosure_iff.2 (Algebra.IsSeparable.isSeparable k y)⟩
+
+/-- **Homomorphisms from a separable algebra factor through any separably closed field.** If `M` is
+separable over `k`, every homomorphism over `k` from `M` to a field `Ω` factors through any
+embedding over `k` of a separably closed field in `Ω`. -/
+theorem AlgHom.exists_comp_eq_of_isSepClosed_of_isSeparable {k Ω Kbar M : Type*} [Field k]
+    [Field Ω] [Algebra k Ω] [Field Kbar] [Algebra k Kbar] [IsSepClosed Kbar] [Ring M] [Algebra k M]
+    [Algebra.IsSeparable k M] (ι : Kbar →ₐ[k] Ω) (κ : M →ₐ[k] Ω) :
+    ∃ j : M →ₐ[k] Kbar, ι.comp j = κ :=
+  (AlgHom.range_comp_left_of_injective ι ι.injective).ge fun x ↦
+    ι.separableClosure_le_fieldRange <| mem_separableClosure_iff.2 <|
+      (Algebra.IsSeparable.isSeparable k x).algHom κ
 
 namespace TauCeti
 

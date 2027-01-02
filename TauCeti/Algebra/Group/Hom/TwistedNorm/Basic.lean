@@ -44,8 +44,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
 * `MonoidHom.map_mul_pow_eq_map_twistedNorm_mul_pow`: `(f x * d) ^ n = f (N_n(x)) * d ^ n` when
-  conjugation by `d` implements `τ` through `f`.
-* `MonoidHom.map_twistedNorm_eq_pow`: a multiplicative map `f` with `f ∘ τ = f` takes
+  `d * f x = f (τ x) * d` for all `x`.
+* `MonoidHom.map_twistedNorm_eq_pow`: a monoid homomorphism `f` with `f ∘ τ = f` takes
   `twistedNorm τ r x` to `f x ^ r`.
 * `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
 * `MonoidHom.twistedNorm_succ'`: the recurrence `N_{p+1}(δ) = N_p(δ) * τ^p δ` at the last factor.
@@ -54,8 +54,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.iterate_twistedNorm`: the iterates of `τ` commute with its twisted norms.
 * `MonoidHom.twistedNorm_mul_eq_pow_of_iterate_twistedNorm_eq`: `N_{m * r}(δ) = N_m(δ) ^ r` when
   `τ^m` fixes `N_m(δ)`, in particular (`MonoidHom.twistedNorm_mul_eq_pow`) when `τ^m` fixes `δ`.
-* `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to
-  `N_n δ`.
+* `MonoidHom.semiconjBy_twistedNorm`: if `τ^n` fixes `δ`, then `δ * τ (N_n δ) = N_n δ * δ`, that is,
+  `δ` semiconjugates `τ (N_n δ)` to `N_n δ`.
 * `MonoidHom.iterate_eq_of_twistedNorm_eq_one`: `τ^n` fixes the elements with `N_n(δ) = 1`.
 * `MonoidHom.twistedNorm_mul_iterate_of_mul_apply_eq`: if `δ' * τ y = y * δ`, then
   `N_n(δ') * τ^n y = y * N_n(δ)`.
@@ -175,7 +175,7 @@ theorem map_mul_pow_eq_map_twistedNorm_mul_pow {τ : M →* M} {f : M →* N} {d
     simp only [mul_assoc]
     rw [← mul_assoc d, hd, mul_assoc]
 
-/-- A multiplicative map `f` with `f (τ x) = f x` for all `x` takes the `r`-th twisted norm of `x`
+/-- A monoid homomorphism `f` with `f (τ x) = f x` for all `x` takes the `r`-th twisted norm of `x`
 under `τ` to `f x ^ r`. -/
 theorem map_twistedNorm_eq_pow {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F)
     {τ : M →* M} (h : ∀ x, f (τ x) = f x) (r : ℕ) (x : M) :
@@ -260,8 +260,8 @@ theorem twistedNorm_eq_pow_of_apply_eq_self (τ : M →* M) {δ : M} (hδ : τ �
   simpa only [one_mul, twistedNorm_succ, twistedNorm_zero, map_one, mul_one] using
     τ.twistedNorm_mul_eq_pow (m := 1) (by rwa [Function.iterate_one]) n
 
-/-- If `τ^n` fixes `δ`, then `δ` conjugates `τ (N_n δ)` to `N_n δ`, for the twisted norm `N_n` of
-length `n`. -/
+/-- If `τ^n` fixes `δ`, then `δ * τ (N_n δ) = N_n δ * δ` for the twisted norm `N_n` of length `n`:
+`δ` semiconjugates `τ (N_n δ)` to `N_n δ`. -/
 theorem semiconjBy_twistedNorm (τ : M →* M) {n : ℕ} {δ : M} (hδ : (⇑τ)^[n] δ = δ) :
     SemiconjBy δ (τ (τ.twistedNorm n δ)) (τ.twistedNorm n δ) := by
   rw [SemiconjBy, ← twistedNorm_succ, twistedNorm_succ', hδ]

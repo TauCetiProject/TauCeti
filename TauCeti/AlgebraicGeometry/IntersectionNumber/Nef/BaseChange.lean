@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.Curves.Degree.Criterion
 import TauCeti.AlgebraicGeometry.Curves.Projectivity
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Ample
 import TauCeti.AlgebraicGeometry.Limits.Affine.Integral
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
@@ -25,9 +26,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 
 On a separated scheme locally of finite type over a field, nefness can be tested
 by asking whether every proper scheme on which the inverse class becomes ample is finite
-over the field. A curve of negative degree is itself a counterexample. This test behaves
-well under extension of the ground field even when a test curve becomes reducible or
-nonreduced.
+over the field. A curve of negative degree is itself a counterexample. In particular a proper
+scheme carrying a class that is both ample and numerically trivial is finite over the field
+(`NumericallyTrivial.isFinite_of_isAmple`). The test behaves well under extension of the
+ground field even when a test curve becomes reducible or nonreduced.
 
 For ascent, spread a proper test scheme, its map to the ambient scheme and ampleness of
 the inverse class out to a finitely generated subalgebra. A nonfinite proper morphism
@@ -36,7 +38,9 @@ nefness rules it out. Applying the result to both a class and its inverse gives 
 of numerical triviality. The induced map `numericalPullback` on integral
 numerical classes respects field towers and is injective for cartesian squares.
 On the fibres of a proper morphism this gives
-tests for relative numerical triviality and nefness after base change.
+tests for relative numerical triviality and nefness after base change, and compares the fibre at a
+field-valued point of the base with the fibre at its image
+(`CategoryTheory.IsPullback.isNef_pullback_iff_isNef_pullback_fiberι`).
 
 The proof uses the curve ampleness criterion (`isAmple_of_eulerDegree_pos` and
 `IsAmple.intersectionNumber_pos`, Stacks Project, §33.44) and the limit theorems
@@ -87,6 +91,13 @@ theorem IsNef.isFinite_of_isAmple_pullback_inv [IsSeparated x] [LocallyOfFiniteT
   rw [intersectionNumber_pullback, intersectionNumber_inv_of_isIntegral] at hpos
   exact (not_lt_of_ge (ha.intersectionNumber_nonneg_of_isCurveOver (j ≫ g) rfl))
     (neg_pos.mp hpos)
+
+/-- A proper scheme over a field carrying a class that is both numerically trivial and ample is
+finite over the field: a curve in it would have positive degree. -/
+theorem NumericallyTrivial.isFinite_of_isAmple [IsProper x] (ha : NumericallyTrivial k x a)
+    (h : a.IsAmple) : IsFinite x := by
+  refine ha.inv.isNef.isFinite_of_isAmple_pullback_inv (𝟙 _) x (𝟙 X) (by simp) ?_
+  rwa [inv_inv, pullback_id]
 
 /-- A class is nef if all proper test schemes on which its inverse is ample are finite
 over the ground field. A negative degree integral curve would violate this condition. -/
@@ -369,3 +380,50 @@ theorem relNumericallyTrivial_iff_forall_numericallyTrivial_fiber_baseChange [Is
 end Relative
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.LineBundleClass
+
+universe u
+
+variable {K : Type u} [Field K] {X Y S : Scheme.{u}} {f : X ⟶ S} {π : Y ⟶ X}
+  {y : Y ⟶ Spec (.of K)} {u : Spec (.of K) ⟶ S} {s : S} {a : LineBundleClass X}
+
+/-- **Nefness at a field-valued point.** Let `Y` be the base change of `f : X ⟶ S` along a point
+`u : Spec K ⟶ S` with values in a field and with image `s`, and suppose that the fibre of `f` over
+`s` is separated and locally of finite type over `κ(s)`, for instance that `f` is separated and
+locally of finite type. A class on `X` is nef on `Y` exactly when it is nef on the fibre of `f`
+over `s`. -/
+theorem isNef_pullback_iff_isNef_pullback_fiberι [IsSeparated (f.fiberToSpecResidueField s)]
+    [LocallyOfFiniteType (f.fiberToSpecResidueField s)] (sq : IsPullback π y f u)
+    (hs : u (IsLocalRing.closedPoint K) = s) :
+    IsNef K y (a.pullback π) ↔
+      IsNef (S.residueField s) (f.fiberToSpecResidueField s) (a.pullback (f.fiberι s)) := by
+  subst hs
+  obtain ⟨l, rfl, hl⟩ := sq.exists_isPullback_fiberToSpecResidueField
+  let _ : Algebra (S.residueField (u (IsLocalRing.closedPoint K))) K :=
+    (S.descResidueField (Scheme.stalkClosedPointTo u)).hom.toAlgebra
+  rw [← pullback_comp]
+  exact isNef_pullback_iff_of_isPullback
+    (k := S.residueField (u (IsLocalRing.closedPoint K))) hl
+
+/-- **Numerical triviality at a field-valued point.** Let `Y` be the base change of `f : X ⟶ S`
+along a point `u : Spec K ⟶ S` with values in a field and with image `s`, and suppose that the fibre
+of `f` over `s` is proper over `κ(s)`, for instance that `f` is proper. A class on `X` is
+numerically trivial on `Y` exactly when it is numerically trivial on the fibre of `f` over `s`. -/
+theorem numericallyTrivial_pullback_iff_numericallyTrivial_pullback_fiberι
+    [IsProper (f.fiberToSpecResidueField s)] (sq : IsPullback π y f u)
+    (hs : u (IsLocalRing.closedPoint K) = s) :
+    NumericallyTrivial K y (a.pullback π) ↔
+      NumericallyTrivial (S.residueField s) (f.fiberToSpecResidueField s)
+        (a.pullback (f.fiberι s)) := by
+  have : IsProper y := by
+    subst hs
+    obtain ⟨_, -, hl⟩ := sq.exists_isPullback_fiberToSpecResidueField
+    exact MorphismProperty.of_isPullback hl inferInstance
+  rw [numericallyTrivial_iff_isNef_and_isNef_inv, numericallyTrivial_iff_isNef_and_isNef_inv,
+    ← pullback_inv, ← pullback_inv, sq.isNef_pullback_iff_isNef_pullback_fiberι hs,
+    sq.isNef_pullback_iff_isNef_pullback_fiberι hs]
+
+end CategoryTheory.IsPullback

@@ -21,8 +21,6 @@ equivalence sends
 
 This Hopf-module calculation is the structural input for proving that the conjugation module
 `Hom_k(P, S)` is projective when `P` is finitely generated projective over a finite group algebra.
-That projectivity, in turn, is needed in Swan's rational detection theorem for projective
-`\mathbb Z_p[G]`-lattices.
 
 For a finite group the regular representation is self-dual: a functional `f` on `k[G]`
 corresponds to the element whose coefficient at `g` is `f g`. So is every free representation on

@@ -27,7 +27,8 @@ See Lyons and Peres, *Probability on Trees and Networks*, Propositions 5.9 and 5
 * `LocallyFiniteTree.keptTree_congr`: the kept tree only depends on which non-root vertices are
   kept.
 * `LocallyFiniteTree.measurable_keptTree` gives joint measurability in the tree and the set of
-  addresses to keep.
+  addresses to keep, and `LocallyFiniteTree.measurable_keptTree_foldl_child` measurability in the
+  tree when the kept vertices are those whose subtree lies in a given measurable set.
 -/
 
 public section
@@ -49,6 +50,16 @@ theorem keptChildren_def [DecidablePred (· ∈ keep)] (x : List ℕ) :
     T.keptChildren keep x = (List.range' 1 (T.val x)).filter (x ++ [·] ∈ keep) := by
   simp only [keptChildren, List.Ico, Nat.add_sub_cancel]
   congr!
+
+/-- The kept children of the root are the letters `1, …, d` for `d` the number of children of the
+root, filtered by membership of the child in `keep`. -/
+theorem keptChildren_nil_eq_filter_ofFn [DecidablePred (· ∈ keep)] :
+    T.keptChildren keep [] =
+      (List.ofFn fun i : Fin T.rootDegree ↦ (i : ℕ) + 1).filter ([·] ∈ keep) := by
+  have hrange : List.range' 1 (T.val []) = List.ofFn fun i : Fin T.rootDegree ↦ (i : ℕ) + 1 := by
+    rw [← rootDegree_eq]
+    exact List.ext_getElem (by simp) fun i _ _ ↦ by simp [add_comm]
+  simp [keptChildren_def, hrange]
 
 /-- A child index is listed exactly when the child lies in the prescribed set. -/
 @[simp] theorem mem_keptChildren {x : List ℕ} {j : ℕ} :
@@ -360,5 +371,12 @@ theorem measurable_keptTree :
   exact Measurable.eval_index (g := fun p x ↦ (p.1.keptChildren p.2 x).length)
     (Measurable.of_eval fun x ↦ measurable_list_length.comp (measurable_keptChildren x))
     (measurable_keptAddress u)
+
+/-- For a measurable set `A` of trees, the tree of the vertices whose subtree is in `A` depends
+measurably on the tree. -/
+theorem measurable_keptTree_foldl_child {A : Set LocallyFiniteTree} (hA : MeasurableSet A) :
+    Measurable fun T : LocallyFiniteTree ↦ T.keptTree {x | x.foldl child T ∈ A} :=
+  measurable_keptTree.comp <| measurable_id.prodMk <| measurable_set_iff.2 fun x ↦
+    measurableSet_setOfPred.1 (x.measurable_foldl_child hA)
 
 end TauCeti.LocallyFiniteTree

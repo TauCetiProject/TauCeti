@@ -192,7 +192,7 @@ theorem maxDivisible_eq_normResidueKernel :
     AddCommGroup.maxDivisible (SymbolGroup K) = normResidueKernel K := by
   have h := isDivisible_normResidueKernel K
   rw [normResidueKernel_def] at h ⊢
-  exact AddMonoidHom.maxDivisible_eq_ker _ AddCommGroup.maxDivisible_eq_bot_of_finite h
+  exact AddMonoidHom.maxDivisible_eq_ker _ AddCommGroup.maxDivisible_eq_bot_of_residuallyFinite h
 
 variable (K) in
 /-- **The norm-residue kernel is the subgroup `⋂_{m ≥ 1} m K₂(K)`** of infinitely divisible

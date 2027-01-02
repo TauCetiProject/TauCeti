@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.QInteger
-public import TauCeti.Combinatorics.Young.ContentPolynomial
+public import TauCeti.Combinatorics.Young.Content.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.RingTheory.Polynomial.Basic

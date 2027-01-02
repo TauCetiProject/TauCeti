@@ -68,6 +68,8 @@ they are local for.
   satisfying the property, have isomorphic targets.
 * `CategoryTheory.ObjectProperty.isLocal_biproduct_π`: the projection of a biproduct to one summand
   is local if the other summands are left orthogonal.
+* `CategoryTheory.Adjunction.isColocal_essImage_iff`: a right adjoint inverts exactly the
+  morphisms colocal for the essential image of its left adjoint.
 * `CategoryTheory.Adjunction.isLocal_map`: left adjoints preserve local morphisms.
 
 ## References
@@ -81,6 +83,21 @@ they are local for.
 public section
 
 namespace CategoryTheory
+
+-- The right adjoint is not determined by the left side, so this is not a simp lemma.
+/-- A right adjoint inverts a morphism if and only if postcomposition with that morphism
+induces bijections on morphisms from every object in the essential image of its left adjoint. -/
+theorem Adjunction.isColocal_essImage_iff {C D : Type*} [Category* C] [Category* D]
+    {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G) {X Y : D} (f : X ⟶ Y) :
+    F.essImage.isColocal f ↔ IsIso (G.map f) := by
+  rw [← F.isoClosure_eq_essImage, ObjectProperty.isoClosure_isColocal]
+  constructor
+  · intro hf
+    exact isIso_of_yoneda_map_bijective _ fun A ↦
+      (adj.comp_map_bijective_iff f A).2 (hf _ ⟨A, rfl⟩)
+  · rintro hf _ ⟨A, rfl⟩
+    exact (adj.comp_map_bijective_iff f A).1
+      (ObjectProperty.isColocal_of_isIso ⊤ (G.map f) A trivial)
 
 /-- If the right adjoint `G` of `F` sends the objects satisfying `Q` to objects satisfying `P`, then
 `F` sends the maps inducing bijections into the objects satisfying `P` to maps inducing bijections

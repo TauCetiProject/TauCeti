@@ -55,6 +55,9 @@ that `ν = 0`.
 * `TauCeti.DiagonalizableGroup.HasRealPart.forall_norm_eq_one_iff` and
   `TauCeti.DiagonalizableGroup.HasRealPart.forall_norm_eq_one_iff_eq_zero`: the criterion for
   absolute value `1`.
+* `TauCeti.DiagonalizableGroup.HasRealPart.forall_hasEigenvalue_iff`: over an algebraically closed
+  field, a property holds for `log_q |ι μ|` at all eigenvalues `μ` exactly when it holds for `ν` at
+  the weights of `V`.
 * `TauCeti.DiagonalizableGroup.HasRealPart.forall_isIotaPure_zero_iff_eq_zero`: the same criterion
   as `ι`-purity of weight `0`.
 
@@ -273,6 +276,17 @@ theorem forall_norm_eq_one_iff_eq_zero (hq₀ : 0 < q) (hq₁ : q ≠ 1) (h : Ha
       ν = 0 := by
   rw [h.forall_norm_eq_one_iff hq₀ hq₁, forall_apply_eq_zero_iff_eq_zero hV]
 
+/-- Over an algebraically closed field, a property holds for `log_q |ι μ|`, for all eigenvalues `μ`
+of a point with real part `ν`, exactly when it holds for the values of `ν` at the weights of the
+representation. -/
+theorem forall_hasEigenvalue_iff [IsAlgClosed k] (h : HasRealPart ι q π s ν) (P : ℝ → Prop) :
+    (∀ μ, (Comodule.basePointsRepresentation (H := H) V s).HasEigenvalue μ → P (logb q ‖ι μ‖)) ↔
+      ∀ x, weightSpace V π.toCoalgHom x ≠ ⊥ → P (ν (.ofMul x)) := by
+  rw [← h.forall_mem_roots_charpoly_iff, (IsAlgClosed.splits _).roots_map,
+    Multiset.forall_mem_map_iff]
+  simp only [Polynomial.mem_roots (LinearMap.charpoly_monic _).ne_zero,
+    Module.End.hasEigenvalue_iff_isRoot_charpoly]
+
 /-- Over an algebraically closed field, when the weights of the representation generate the
 character group, all eigenvalues of a point with real part `ν` are `ι`-pure of weight `0` exactly
 when `ν = 0`. -/
@@ -280,12 +294,8 @@ theorem forall_isIotaPure_zero_iff_eq_zero [IsAlgClosed k] (h : HasRealPart ι q
     (hV : Subgroup.closure {x | weightSpace V π.toCoalgHom x ≠ ⊥} = ⊤) :
     (∀ μ, (Comodule.basePointsRepresentation (H := H) V s).HasEigenvalue μ → IsIotaPure ι q 0 μ) ↔
       ν = 0 := by
-  rw [← forall_apply_eq_zero_iff_eq_zero hV, ← h.forall_mem_roots_charpoly_iff fun c ↦ c = 0,
-    (IsAlgClosed.splits _).roots_map, Multiset.forall_mem_map_iff]
-  refine forall_congr' fun μ ↦ ?_
-  rw [Polynomial.mem_roots (LinearMap.charpoly_monic _).ne_zero,
-    ← Module.End.hasEigenvalue_iff_isRoot_charpoly]
-  refine forall_congr' fun hμ ↦ ?_
+  rw [← forall_apply_eq_zero_iff_eq_zero hV, ← h.forall_hasEigenvalue_iff fun c ↦ c = 0]
+  refine forall₂_congr fun μ hμ ↦ ?_
   rw [isIotaPure_iff, iotaWeight_def, mul_eq_zero_iff_left two_ne_zero,
     and_iff_right (Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hμ)]
 

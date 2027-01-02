@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Differential
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Ordinary
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.PowTrace
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Supersingular
+import TauCeti.FieldTheory.Finite.Card
 
 /-!
 # Worked examples: Frobenius on `y² = x³ - x` over `𝔽₃` and `y² = x³ + x` over `𝔽₅`
@@ -114,10 +115,8 @@ variable (K : Type*) [Field K] [Finite K] [Algebra (ZMod 3) K]
 `a_9 = a_3 · a_3 - 3 · 2 = -6`. -/
 theorem frobeniusTrace_baseChange_curveX3SubX (hK : Nat.card K = 9) :
     ((CurveX3SubX.curve (ZMod 3))⁄K).frobeniusTrace = -6 := by
-  have hfin : Module.finrank (ZMod 3) K = 2 := by
-    have h := Module.natCard_eq_pow_finrank (K := ZMod 3) (V := K)
-    rw [hK, Nat.card_zmod] at h
-    exact Nat.pow_right_injective (by norm_num : 2 ≤ 3) (h.symm.trans (by norm_num : 9 = 3 ^ 2))
+  have hfin : Module.finrank (ZMod 3) K = 2 :=
+    FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
   rw [← frobeniusPowTrace_finrank, hfin, frobeniusPowTrace_add_two, zero_add,
     frobeniusPowTrace_one, frobeniusPowTrace_zero, frobeniusTrace_curveX3SubX, Nat.card_zmod]
   norm_num

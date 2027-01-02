@@ -37,6 +37,8 @@ integrals, as in the definition of the modulus of a path family.
   length; it determines the measure.
 * `TauCeti.arcLengthMeasure_Ioc`: for a continuous path, the arc-length measure gives a
   subinterval `(s, t]` of `[0, 1]` the length of `γ` on `[s, t]`.
+* `TauCeti.eVariationOn_le_arcLengthMeasure`: the variation of a continuous path on an interval
+  contained in `[0, 1]` is at most the arc-length measure of the interval.
 * `TauCeti.lineIntegral_const`: `∫_γ c ds = c · length(γ)`.
 * `TauCeti.sq_lineIntegral_le_mul_lineIntegral_sq`: the Cauchy–Schwarz inequality
   `(∫_γ ρ ds)² ≤ length(γ) ∫_γ ρ² ds`.
@@ -200,6 +202,22 @@ theorem arcLengthMeasure_Ioc {F : Type*} [PseudoEMetricSpace F] {η : ℝ → F}
     stieltjesFunction_arcLength_of_mem_Icc h hη ⟨hs, hst.trans ht⟩,
     ← arcLength_add_arcLength η hs hst, ENNReal.toReal_add (hfin le_rfl (hst.trans ht))
       (hfin hs ht), add_sub_cancel_left, ENNReal.ofReal_toReal (hfin hs ht)]
+
+/-- The variation of a continuous path of finite length on an interval contained in `[0, 1]`, open
+or closed at either end, is at most the arc-length measure of that interval. -/
+theorem eVariationOn_le_arcLengthMeasure {F : Type*} [PseudoEMetricSpace F] {η : ℝ → F} {I : Set ℝ}
+    (h : arcLength η 0 1 ≠ ∞) (hη : ContinuousOn η (Icc 0 1)) (hI : I.OrdConnected)
+    (hI01 : I ⊆ Icc 0 1) : eVariationOn η I ≤ arcLengthMeasure η I := by
+  refine iSup_le fun p => ?_
+  obtain ⟨n, u, hu, huI⟩ := p
+  calc ∑ i ∈ Finset.range n, edist (η (u (i + 1))) (η (u i))
+      ≤ eVariationOn η (Icc (u 0) (u n)) :=
+        eVariationOn.sum_le_of_monotoneOn_Iic (hu.monotoneOn _) fun i hi =>
+          ⟨hu (Nat.zero_le i), hu hi⟩
+    _ = arcLengthMeasure η (Ioc (u 0) (u n)) :=
+        (arcLengthMeasure_Ioc h hη (hI01 (huI 0)).1 (hI01 (huI n)).2).symm
+    _ ≤ arcLengthMeasure η I :=
+        measure_mono (Ioc_subset_Icc_self.trans (hI.out (huI 0) (huI n)))
 
 /-- The arc-length measure of a path depends only on the values of the path on `[0, 1]`. -/
 theorem arcLengthMeasure_congr (h : EqOn γ γ' (Icc 0 1)) :

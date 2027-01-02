@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cocharacter
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import Mathlib.GroupTheory.GroupExtension.Defs
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 import TauCeti.GroupTheory.GroupExtension.Basic
 
@@ -151,9 +151,8 @@ variable [Subsingleton (L ≃ₐ[k] L)]
 the algebraic 1-cocycle `(ν, x)` with `x(z) = ν(z)`. -/
 protected noncomputable def ofCocharacter (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) :
     AlgebraicCocycle S H :=
-  let e : Lˣ ≃* W := MulEquiv.ofBijective S.inl ⟨S.inl_injective, S.inl_surjective⟩
-  have he (z : Lˣ) : e.symm (S.inl z) = z :=
-    e.symm_apply_eq.mpr (MulEquiv.ofBijective_apply S.inl _ z).symm
+  let e := S.inlEquivOfSubsingleton
+  have he (z : Lˣ) : e.symm (S.inl z) = z := S.inlEquivOfSubsingleton_symm_inl z
   have h₁ (w : W) : S.rightHom w = 1 := Subsingleton.elim _ _
   have hν (v w : W) : ((MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp
       S.rightHom) v (((ofCocharacter ν).comp e.symm.toMonoidHom) w) =
@@ -219,7 +218,7 @@ noncomputable def map (φ : H' →ₐc[k] H) (b : AlgebraicCocycle S H) : Algebr
   apply_inl z := by simp
   apply_smul_scalarConjCocharacter w := by
     rw [BialgHom.scalarConjCocharacter_comp, BialgHom.scalarConj_baseChange]
-    simp [← smul_cocharacter_comp]
+    simp [← smul_bialgHom_comp]
 
 @[simp]
 theorem newtonPoint_map (φ : H' →ₐc[k] H) (b : AlgebraicCocycle S H) :
@@ -247,7 +246,7 @@ theorem map_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H''] (φ : H' �
 @[simp]
 theorem map_smul (φ : H' →ₐc[k] H) (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) :
     (g • b).map φ = GaloisPoints.map L φ g • b.map φ :=
-  AlgebraicCocycle.ext (by simp [smul_cocharacter_comp]) (CrossedCocycle.ext fun w ↦ by simp)
+  AlgebraicCocycle.ext (by simp) (CrossedCocycle.ext fun w ↦ by simp)
 
 /-! ### Inflation from the Galois group -/
 

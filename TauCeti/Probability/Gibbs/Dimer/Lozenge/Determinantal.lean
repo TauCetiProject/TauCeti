@@ -58,6 +58,8 @@ determinant.
   `TauCeti.lozengeLiquidMeasure_real_setOf_forall_eq_re`: the correlations of `μ^w`.
 * `TauCeti.eq_lozengeLiquidMeasure`,
   `TauCeti.IsLiquidWeights.existsUnique_probabilityMeasure`: these correlations determine `μ^w`.
+* `TauCeti.lozengeLiquidMeasure_const_mul`: `μ^w` does not change when `w` is multiplied by a
+  positive constant.
 * `TauCeti.localConvergence_lozengeLiquidMeasure`, `TauCeti.tendsto_lozengeLiquidMeasure`: `μ^w` is
   the local limit, equivalently the weak limit, of the torus Boltzmann measures `μ^w_{n₁,n₂}` as
   `n₁ → ∞` in the good torus sizes of the zero angle with `n₁ / n₂` bounded.
@@ -265,6 +267,22 @@ theorem IsLiquidWeights.existsUnique_probabilityMeasure
             lozengeKernel (w 0) (w 1) (w 2) ((e i).blackFace.v - (e j).whiteFace.v)).det :=
   ⟨lozengeLiquidMeasure w hw, fun _ _ he => lozengeLiquidMeasure_real_setOf_forall_eq hw he,
     fun _ hμ => ProbabilityMeasure.toMeasure_injective (eq_lozengeLiquidMeasure hw hμ)⟩
+
+/-- **`μ^w` depends only on the ratios of the weights**: multiplying `w` by a positive constant does
+not change it, because each edge contributes the constant once to `∏ w(e i)` and its inverse once
+to the determinant. -/
+theorem lozengeLiquidMeasure_const_mul (hw : IsLiquidWeights (w 0) (w 1) (w 2)) {c : ℝ}
+    (hc : 0 < c) :
+    lozengeLiquidMeasure (fun k => c * w k) (hw.const_mul hc) = lozengeLiquidMeasure w hw := by
+  refine ProbabilityMeasure.toMeasure_injective (eq_lozengeLiquidMeasure hw fun n e he => ?_)
+  rw [lozengeLiquidMeasure_real_setOf_forall_eq (hw.const_mul hc) he]
+  simp only [lozengeKernel_const_mul, Complex.ofReal_mul, Finset.prod_mul_distrib,
+    Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  have hdet := Matrix.det_mul_column (fun _ => (c : ℂ)⁻¹) (Matrix.of fun i j =>
+    lozengeKernel (w 0) (w 1) (w 2) ((e i).blackFace.v - (e j).whiteFace.v))
+  simp only [Matrix.of_apply, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at hdet
+  rw [hdet, inv_pow]
+  field_simp
 
 /-! ### The torus limit -/
 

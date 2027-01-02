@@ -51,6 +51,7 @@ the principal idele `2` of `ℚ` shows (`TauCeti.AdelicNormOne.norm_diagonal_two
 * `TauCeti.AdelicPoints.rationalSubgroupOfNormOneEquiv` identifies the rational points with
   their image `TauCeti.AdelicPoints.rationalSubgroupOfNormOne` in the norm-one subgroup.
 * `TauCeti.AdelicPoints.le_normOne_of_isCompact`: it contains every compact subgroup.
+* `TauCeti.AdelicPoints.mapDomain_mem_normOne`: homomorphisms of groups preserve it.
 * `TauCeti.AdelicPoints.commutator_le_normOne`: it contains the commutator subgroup.
 * `TauCeti.AdelicPoints.normOne_eq_top`: it is everything when there is no nontrivial rational
   character.
@@ -167,6 +168,16 @@ theorem le_normOne_of_isCompact {U : Subgroup (AdelicPoints (𝓞 K) K H)}
   exact ((Units.coeHom ℝ≥0).comp (ideleNorm.comp (χ.characterValue _))).eq_one_of_mem_of_isCompact
     (Units.continuous_val.comp (continuous_ideleNorm.comp χ.continuous_characterValue)) hU hx
 
+/-- **Functoriality of the norm-one subgroup.** A homomorphism `G → G'` with coordinate map
+`φ : H' → H` maps `G(𝔸_K)^1` into `G'(𝔸_K)^1`, since the rational characters of `G'` pull back to
+rational characters of `G`. -/
+theorem mapDomain_mem_normOne {H' : Type*} [Semiring H'] [HopfAlgebra K H'] (φ : H' →ₐc[K] H)
+    {y : AdelicPoints (𝓞 K) K H} (hy : y ∈ normOne K H) :
+    BialgHom.mapDomain φ y ∈ normOne K H' :=
+  mem_normOne_iff.2 fun χ ↦ by
+    rw [GroupLike.characterValue_mapDomain]
+    exact mem_normOne_iff.1 hy _
+
 variable (K H)
 
 /-- The norm-one subgroup contains the commutator subgroup, since each idele norm `‖χ(x)‖` is a
@@ -189,12 +200,8 @@ theorem normOne_laurentPolynomial :
       (ideleNorm (K := K)).ker.comap
         (MultiplicativeGroup.pointsMulEquiv (A := AdeleRing (𝓞 K) K)).toMonoidHom := by
   ext x
-  rw [mem_normOne_iff, Subgroup.mem_comap, MonoidHom.mem_ker]
-  -- The value of the coordinate character `T` is the idele attached to `x`.
-  refine ⟨fun h ↦ by simpa using h (MultiplicativeGroup.groupLikeT K), fun h χ ↦ ?_⟩
-  -- Every other rational character is a power `T ^ n`, with value the `n`-th power.
-  obtain ⟨n, rfl⟩ := MultiplicativeGroup.exists_eq_groupLikeT_zpow χ
-  rw [GroupLike.characterValue_zpow, MultiplicativeGroup.characterValue_groupLikeT, map_zpow]
-  exact (congrArg (· ^ n) h).trans (one_zpow n)
+  simp only [mem_normOne_iff, Subgroup.mem_comap, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, ← MonoidHom.mem_ker]
+  exact MultiplicativeGroup.forall_characterValue_mem_iff
 
 end TauCeti.AdelicPoints

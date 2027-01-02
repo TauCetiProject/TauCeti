@@ -35,7 +35,7 @@ triangle count is asymptotically normal when `n ^ α p` tends to a positive cons
 
 The count is the sum over the three-element sets `α` of vertices of the indicator `Y_α` that `α` is
 a triangle. Each `Y_α` reads the three edge indicators of `α`, and the edge indicators of `G(V, p)`
-are independent, so the variable model `TauCeti.Probability.isDependencyGraph_of_measurable` gives
+are independent, so the variable model `TauCeti.Probability.isDependencyGraph_of_ae_eq_comp` gives
 the centred indicators `Y_α - q` a dependency graph: `α` is joined to the `β` sharing an edge with
 it. These are `α` itself and the `3 (n - 3)` sets sharing two vertices with it, so every
 neighbourhood has `3n - 8` elements. The centred indicators take the value `1 - q` with probability
@@ -110,25 +110,15 @@ private theorem isDependencyGraph_centredTriangle [DecidableEq V] :
       (fun α : Triple V ↦
         insert α (univ.filter fun β ↦ ¬ Disjoint (pairs α.val) (pairs β.val))) := by
   classical
-  refine isDependencyGraph_of_measurable (fun (e : Sym2 V) (G : SimpleGraph V) ↦ e ∈ G.edgeSet)
-    measurable_mem_edgeSet_apply (iIndepFun_mem_edgeSet_binomialRandom p)
-    (fun α : Triple V ↦ pairs α.val) _ fun α ↦ ?_
-  -- the σ-algebra of the edge indicators of `α` is pulled back along their restriction to `α`
-  have hσ := blockSigma_coe_eq_comap_finset_restrict
-    (fun (e : Sym2 V) (G : SimpleGraph V) ↦ e ∈ G.edgeSet) (pairs α.val)
-  rw [blockSigma_def] at hσ
-  simp only [Finset.mem_coe] at hσ
-  rw [hσ]
-  have heq : centredTriangle p α = (fun z : pairs α.val → Prop ↦
-      (if ∀ e, z e then (1 : ℝ) else 0) - (p : ℝ) ^ 3) ∘
-        fun G ↦ (pairs α.val).restrict fun e ↦ e ∈ G.edgeSet := by
-    funext G
-    simp only [centredTriangle, Function.comp_apply, Set.indicator_apply, Set.mem_ofPred_eq,
-      isClique_iff_filter_sym2_subset_edgeSet, Pi.one_apply, Finset.restrict]
-    congr 2
-    exact propext ⟨fun h e ↦ h e.property, fun h e he ↦ h ⟨e, he⟩⟩
-  rw [heq]
-  exact (measurable_of_finite _).comp (comap_measurable _)
+  refine isDependencyGraph_of_ae_eq_comp (Y := fun (e : Sym2 V) (G : SimpleGraph V) ↦ e ∈ G.edgeSet)
+    (fun e ↦ (measurable_mem_edgeSet_apply e).aemeasurable) (iIndepFun_mem_edgeSet_binomialRandom p)
+    (fun α : Triple V ↦ pairs α.val)
+    (f := fun _ z ↦ (if ∀ e, z e then (1 : ℝ) else 0) - (p : ℝ) ^ 3)
+    (fun _ ↦ measurable_of_finite _) fun α ↦ .of_forall fun G ↦ ?_
+  simp only [centredTriangle, Set.indicator_apply, Set.mem_ofPred_eq,
+    isClique_iff_filter_sym2_subset_edgeSet, Pi.one_apply]
+  congr 2
+  exact propext ⟨fun h e ↦ h e.property, fun h e he ↦ h ⟨e, he⟩⟩
 
 /-- Every three-element set shares an edge with at most `3n - 8` three-element sets, itself
 included: the other ones share two of its vertices and contain one of the `n - 3` others. -/

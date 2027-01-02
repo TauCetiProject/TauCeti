@@ -146,28 +146,28 @@ variable [DecidableRel tiling.smithNetwork.graph.Adj]
 
 /-- The total weight of the spanning trees of the Smith network is `130`, twice the width of the
 rectangle. -/
-theorem sum_prod_edgeCond_smithNetwork :
-    ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, ∏ e ∈ T, tiling.smithNetwork.edgeCond e =
+theorem sum_forestWeight_edgeCond_smithNetwork :
+    ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, forestWeight tiling.smithNetwork.edgeCond T =
       130 := by
-  rw [tiling.sum_prod_edgeCond_smithNetwork_eq_intCast_det (fun i => by simp) segmentEquiv
+  rw [tiling.sum_forestWeight_edgeCond_smithNetwork_eq_intCast_det (fun i => by simp) segmentEquiv
     (Fin.succ_injective 5) (Fin.range_succ 5)]
   simp only [submatrix_tileIncMatrix_symm, segmentEquiv_topOf, segmentEquiv_bottomOf]
   exact_mod_cast (by decide +kernel : _ = (130 : ℤ))
 
 /-- The Smith network has `130` spanning trees. -/
 theorem numSpanningTrees_smithNetwork : tiling.smithNetwork.graph.numSpanningTrees = 130 := by
-  have h := tiling.sum_prod_edgeCond_smithNetwork_eq_numSpanningTrees (fun i => by simp)
+  have h := tiling.sum_forestWeight_edgeCond_smithNetwork_eq_numSpanningTrees (fun i => by simp)
     injective_tiling_a
-  rw [sum_prod_edgeCond_smithNetwork] at h
+  rw [sum_forestWeight_edgeCond_smithNetwork] at h
   exact_mod_cast h.symm
 
 /-- The spanning forests of the Smith network rooted at the top and the bottom edge have total
 weight `94`, twice the height of the rectangle. -/
 theorem sum_rootedForests_smithNetwork :
     ∑ F ∈ tiling.smithNetwork.graph.rootedForests {tiling.topOf 9, tiling.bottomOf 0},
-      ∏ e ∈ F, tiling.smithNetwork.edgeCond e = 94 := by
+      forestWeight tiling.smithNetwork.edgeCond F = 94 := by
   rw [tiling.sum_rootedForests_smithNetwork (by norm_num) (by simp),
-    sum_prod_edgeCond_smithNetwork, tiling_W, tiling_H]
+    sum_forestWeight_edgeCond_smithNetwork, tiling_W, tiling_H]
   norm_num
 
 /-- **Full sides.** Add up over the spanning trees of the Smith network the signed crossings of the

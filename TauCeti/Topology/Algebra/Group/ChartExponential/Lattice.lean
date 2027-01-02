@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Topology.Algebra.Group.ChartExponential
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-import TauCeti.Analysis.Normed.Module.FiniteDimension.LocallyCompact
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Topology.Algebra.Group.ChartExponential.FiniteDimension
 import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Topology.Algebra.Module.CompactQuotient
 
@@ -19,24 +19,23 @@ import TauCeti.Topology.Algebra.Module.CompactQuotient
 Let `G` be a compact commutative topological group and `V` a real normed space, with a chart
 `φ : G → V`, `ψ : V → G` at `0` as in `TauCeti.tendsto_nsmul_chartExp`: `φ 0 = 0`, `ψ ∘ φ` is the
 identity near `0`, `φ` is continuous near `0`, `ψ` is continuous at `0`, and addition read in the
-chart satisfies `‖φ (ψ p + ψ q) - p - q‖ ≤ C ‖p‖ ‖q‖` near `0`. This file shows that `V` is
-finite-dimensional and that the exponential `e = chartExp ψ : V →+ G` is an open map onto the
-identity component of `G`, which has finite index, with kernel a full lattice `Λ` in `V`: a
-discrete subgroup that spans `V` over `ℝ`. So the identity component of `G` is the image of `V`
-under a continuous open homomorphism with kernel `Λ`; when `G` is connected this describes all of
-`G`, and `AddMonoidHom.surjective_of_isOpenMap` applied to `isOpenMap_chartExp` gives the
-surjectivity of `e`. No Lie group structure on `G` is assumed.
+chart satisfies `‖φ (ψ p + ψ q) - p - q‖ ≤ C ‖p‖ ‖q‖` near `0`. This file shows that the
+exponential `e = chartExp ψ : V →+ G` is an open map onto the identity component of `G`, which has
+finite index, with kernel a full lattice `Λ` in `V`: a discrete subgroup that spans `V` over `ℝ`.
+So the identity component of `G` is the image of `V` under a continuous open homomorphism with
+kernel `Λ`; when `G` is connected this describes all of `G`, and
+`AddMonoidHom.surjective_of_isOpenMap` applied to `isOpenMap_chartExp` gives the surjectivity of
+`e`. No Lie group structure on `G` is assumed.
 
-The space `V` is finite-dimensional by `finiteDimensional_of_eventually_leftInverse`. The map
-`φ ∘ e` has strict derivative the identity at `0` (`hasStrictFDerivAt_φ_chartExp`), so by the
-inverse function theorem it maps the neighbourhood filter of `0` onto itself; as `ψ ∘ φ ∘ e = e`
-near `0` and `ψ ∘ φ` is the identity near `0` in `G`, so does `e`, which is therefore an open map.
+The space `V` is finite-dimensional by `finiteDimensional_of_chart`. The map `φ ∘ e` has strict
+derivative the identity at `0` (`hasStrictFDerivAt_φ_chartExp`), so by the inverse function theorem
+it maps the neighbourhood filter of `0` onto itself; as `ψ ∘ φ ∘ e = e` near `0` and `ψ ∘ φ` is the
+identity near `0` in `G`, so does `e`, which is therefore an open map.
 
 ## Main results
 
 For a chart `(φ, ψ)` of a compact commutative topological group `G` as above:
 
-* `finiteDimensional_of_chart`: `V` is finite-dimensional.
 * `isOpenMap_chartExp`: `chartExp ψ` is an open map.
 * `range_chartExp`: the image of `chartExp ψ` is the identity component of `G`;
   `finiteIndex_range_chartExp`: it has finite index in `G`.
@@ -87,17 +86,11 @@ variable [IsTopologicalAddGroup G] [CompactSpace G] {φ : G → V} {ψ : V → G
   (hm : ∃ C : ℝ, ∀ᶠ x : V × V in 𝓝 0, ‖φ (ψ x.1 + ψ x.2) - x.1 - x.2‖ ≤ C * ‖x.1‖ * ‖x.2‖)
 include hφ0 hψφ hφ hψ hm
 
-/-- **A real normed space carrying a chart of a compact commutative topological group is
-finite-dimensional**, for a chart `(φ, ψ)` as in `tendsto_nsmul_chartExp`. -/
-theorem finiteDimensional_of_chart : FiniteDimensional ℝ V := by
-  have hψ0 : ψ 0 = 0 := by simpa only [hφ0] using hψφ.self_of_nhds
-  exact finiteDimensional_of_eventually_leftInverse hψ (by rwa [hψ0])
-    (ChartExponential.eventually_φ_ψ hψ0 hm)
-
 /-- **The exponential of a compact commutative group with one chart is an open map**, for a chart
 as in `tendsto_nsmul_chartExp`. -/
 theorem isOpenMap_chartExp : IsOpenMap (chartExp ψ) := by
-  have := finiteDimensional_of_chart hφ0 hψφ hφ hψ hm
+  have hψ0 : ψ 0 = 0 := by simpa only [hφ0] using hψφ.self_of_nhds
+  have := finiteDimensional_of_chart ℝ hψ0 hφ hψ hm
   have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
   have hs : HasStrictFDerivAt (fun v ↦ φ (chartExp ψ v))
       ((ContinuousLinearEquiv.refl ℝ V : V ≃L[ℝ] V) : V →L[ℝ] V) 0 := by
@@ -159,7 +152,8 @@ theorem compactSpace_quotient_ker_chartExp : CompactSpace (V ⧸ (chartExp ψ).k
 /-- **The kernel of the exponential of a compact commutative group with one chart spans the
 space** `V` over `ℝ`, for a chart as in `tendsto_nsmul_chartExp`. -/
 theorem span_ker_chartExp_eq_top : Submodule.span ℝ ((chartExp ψ).ker : Set V) = ⊤ := by
-  have := finiteDimensional_of_chart hφ0 hψφ hφ hψ hm
+  have hψ0 : ψ 0 = 0 := by simpa only [hφ0] using hψφ.self_of_nhds
+  have := finiteDimensional_of_chart ℝ hψ0 hφ hψ hm
   have := compactSpace_quotient_ker_chartExp hφ0 hψφ hφ hψ hm
   exact AddSubgroup.span_eq_top_of_compactSpace_quotient _
 

@@ -118,15 +118,13 @@ lemma pullbackMapActions_comparisonNaturality_hom_app (l : Λ)
       (L.transport (α.hom.app l)).map (((L.pullback ψ).comparisonNaturality l a).hom.app Y) ≫
         (L.transportCommIso (α.hom.app l) a).hom.app
           ((L.fiberEquivalence (ψ.obj l)).functor.obj Y) := by
-  have h := Pseudofunctor.StrongTrans.comp_naturality_hom_app ((L.pullback ψ).comparison l)
-    (L.normalizedTransport.transportStrongTrans (α.hom.app l)) a.toLoc Y
+  have h := (L.pullback ψ).mapActions_comparisonNaturality_hom_app
+    (fun l ↦ L.normalizedTransport.transportStrongTrans (α.hom.app l)) (fun _ ↦ inferInstance) l a Y
   rw [NormalizedTransport.transportStrongTrans_naturality_hom_app,
     normalizedTransport_transportCommIso] at h
-  -- The comparison of `L.pullbackMapActions α` is by definition that of `L.pullback ψ` followed by
-  -- the transport strong transformation, whose component functor is `L.transport (α.hom.app l)`.
-  exact ((L.pullbackMapActions α).comparisonNaturality_hom_app l a Y).trans (h.trans
-    (congrArg (· ≫ _) (congrArg (L.transport (α.hom.app l)).map
-      ((L.pullback ψ).comparisonNaturality_hom_app l a Y).symm)))
+  -- `L.pullbackMapActions α` is by definition `mapActions` for the transport strong
+  -- transformations, whose component functors are the functors `L.transport (α.hom.app l)`.
+  exact h
 
 /-- The inverses of the naturality isomorphisms of the fiber comparisons of
 `L.pullbackMapActions α` are the inverses of the isomorphisms commuting transport along
@@ -141,7 +139,8 @@ lemma pullbackMapActions_comparisonNaturality_inv_app (l : Λ)
     (L.normalizedTransport.transportStrongTrans (α.hom.app l)) a.toLoc Y
   rw [NormalizedTransport.transportStrongTrans_naturality_inv_app,
     normalizedTransport_transportCommIso] at h
-  -- As in `pullbackMapActions_comparisonNaturality_hom_app`.
+  -- The comparison of `L.pullbackMapActions α` is by definition that of `L.pullback ψ` followed by
+  -- the transport strong transformation, whose component functor is `L.transport (α.hom.app l)`.
   exact ((L.pullbackMapActions α).comparisonNaturality_inv_app l a Y).trans (h.trans
     (congrArg (_ ≫ ·) (congrArg (L.transport (α.hom.app l)).map
       ((L.pullback ψ).comparisonNaturality_inv_app l a Y).symm)))

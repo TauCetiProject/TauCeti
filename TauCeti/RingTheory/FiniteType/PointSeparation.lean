@@ -38,6 +38,8 @@ some `k`-point of `C`, provided the special fibre is reduced and of finite type 
   Nullstellensatz for finite-type algebras.
 * `TauCeti.exists_algHom_apply_ne_zero_of_not_isNilpotent`: a non-nilpotent element is nonzero at
   some algebraically closed point.
+* `TauCeti.nonempty_algHom`: every nontrivial finite-type algebra has a point valued in
+  any algebraically closed extension of the ground field.
 * `TauCeti.forall_algHom_apply_eq_zero_iff_isNilpotent`: the common kernel of all algebraically
   closed points is the nilradical.
 * `TauCeti.eq_of_isIdempotentElem_of_forall_algHom_apply_eq`: two idempotents that agree at every
@@ -103,6 +105,13 @@ theorem exists_algHom_apply_ne_zero_of_not_isNilpotent {x : A} (hx : ¬ IsNilpot
     ∃ f : A →ₐ[k] K, f x ≠ 0 :=
   (exists_algHom_apply_ne_zero_of_notMem_radical ⊥ (mt mem_nilradical.mp hx)).imp
     fun _ ↦ And.right
+
+/-- A nontrivial finite-type commutative algebra over a field has a point valued
+in any algebraically closed extension of the ground field. -/
+theorem nonempty_algHom [Nontrivial A] : Nonempty (A →ₐ[k] K) := by
+  obtain ⟨f, _⟩ := exists_algHom_apply_ne_zero_of_not_isNilpotent
+    (k := k) (K := K) (x := (1 : A)) not_isNilpotent_one
+  exact ⟨f⟩
 
 /-- An element of a finite-type algebra over a field vanishes at every point valued in an
 algebraically closed extension exactly when it is nilpotent. Equivalently, the common kernel of

@@ -11,7 +11,9 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Units of normed rings
@@ -52,6 +54,9 @@ For `‖u - 1‖ < 1 / 2`, right multiplication by the inverse at most doubles t
 If also `‖g - 1‖ < 1 / 16`, then `Units.norm_commutator_sub_one_le_half` bounds the left
 side by `‖h - 1‖ / 2`. This contraction gives small centralizing elements in discrete
 linear groups.
+
+In a proper normed ring, `‖x‖ ^ 2 + ‖x⁻¹‖ ^ 2` attains its minimum on every nonempty closed set of
+units (`Units.exists_forall_norm_sq_add_norm_inv_sq_le`).
 
 The perturbation factorization is adapted from [Axiom Math's `AreaLaw2D`](https://github.com/AxiomMath/AreaLaw2D/blob/7768136b2e90d736e5de25a6d857b2ea4fdea7b2/AreaLawForMathlib/Analysis/Normed/Ring/NeumannInverse.lean#L45-L86), credited there to the TNLean contributors and LionSR/QICLean.
 
@@ -315,22 +320,14 @@ theorem norm_commutator_sub_one_le {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 2⁻¹)
     ‖(↑⁅g, h⁆ : R) - 1‖ ≤ 8 * ‖(g : R) - 1‖ * ‖(h : R) - 1‖ := by
   -- This adapts Mathlib's `norm_commutator_units_sub_one_le`. The estimate
   -- `Units.norm_mul_inv_le_two_mul` replaces the two inverse norm factors.
-  set a := (g : R) - 1 with ha
-  set b := (h : R) - 1 with hb
-  have hc : a * b - b * a = (g : R) * (h : R) - (h : R) * (g : R) := by
-    simp only [ha, hb, sub_one_mul, mul_sub_one]
-    abel
-  have he : (↑⁅g, h⁆ : R) - 1 =
-      (a * b - b * a) * (↑g⁻¹ : R) * (↑h⁻¹ : R) := by
-    rw [hc]
-    simp only [commutatorElement_def, Units.val_mul, sub_mul]
-    rw [mul_assoc (h : R) (g : R), Units.mul_inv, mul_one, Units.mul_inv]
+  set a := (g : R) - 1
+  set b := (h : R) - 1
   have hab := (norm_sub_le (a * b) (b * a)).trans
     (add_le_add (norm_mul_le a b) (norm_mul_le b a))
   rw [mul_comm ‖b‖ ‖a‖] at hab
   have hg' := g.norm_mul_inv_le_two_mul hg (a * b - b * a)
   have hh' := h.norm_mul_inv_le_two_mul hh ((a * b - b * a) * (↑g⁻¹ : R))
-  rw [he]
+  rw [Units.val_commutatorElement_sub_one_eq_mul_sub_mul]
   linarith only [hh', hg', hab]
 
 /-- A commutator with a first element within distance `1 / 16` of `1` contracts
@@ -340,6 +337,26 @@ theorem norm_commutator_sub_one_le_half {g h : Rˣ} (hg : ‖(g : R) - 1‖ < 1 
     ‖(↑⁅g, h⁆ : R) - 1‖ ≤ ‖(h : R) - 1‖ / 2 := by
   refine (norm_commutator_sub_one_le (g := g) (h := h) (hg.trans (by norm_num)) hh).trans ?_
   linarith only [mul_le_mul_of_nonneg_right hg.le (norm_nonneg ((h : R) - 1))]
+
+/-- In a proper normed ring, a nonempty closed set of units contains a unit `x` for which
+`‖x‖ ^ 2 + ‖x⁻¹‖ ^ 2` is least. -/
+theorem exists_forall_norm_sq_add_norm_inv_sq_le {A : Type*} [NormedRing A] [ProperSpace A]
+    {S : Set Aˣ} (hS : IsClosed S) (hne : S.Nonempty) :
+    ∃ x ∈ S, ∀ y ∈ S, ‖(x : A)‖ ^ 2 + ‖(↑x⁻¹ : A)‖ ^ 2 ≤ ‖(y : A)‖ ^ 2 + ‖(↑y⁻¹ : A)‖ ^ 2 := by
+  let f : Aˣ → ℝ := fun x ↦ ‖(x : A)‖ ^ 2 + ‖(↑x⁻¹ : A)‖ ^ 2
+  have hf : Continuous f := (continuous_val.norm.pow 2).add (continuous_coe_inv.norm.pow 2)
+  obtain ⟨x₀, hx₀⟩ := hne
+  -- outside the compact set of the `x` with `‖x‖, ‖x⁻¹‖ ≤ √(f x₀)`, the value is at least `f x₀`
+  have hB := isCompact_closedBall (0 : A) √(f x₀)
+  refine hf.continuousOn.exists_isMinOn' hS hx₀ (Filter.Eventually.filter_mono inf_le_left
+    (mem_cocompact.2 ⟨_, isClosedEmbedding_embedProduct.isCompact_preimage
+      (hB.prod (hB.image MulOpposite.continuous_op)), fun x hx ↦ le_of_not_ge fun h ↦ hx ?_⟩))
+  rw [Set.mem_preimage, embedProduct_apply]
+  refine Set.mk_mem_prod ?_ (Set.mem_image_of_mem _ ?_)
+  · exact mem_closedBall_zero_iff.2
+      (Real.le_sqrt_of_sq_le ((le_add_of_nonneg_right (sq_nonneg _)).trans h))
+  · exact mem_closedBall_zero_iff.2
+      (Real.le_sqrt_of_sq_le ((le_add_of_nonneg_left (sq_nonneg _)).trans h))
 
 end Units
 

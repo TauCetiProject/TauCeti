@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
+import TauCeti.LinearAlgebra.Basis.Rotation
 
 /-!
 # Stabilizer elements are determined by the characters of their tangent rotations
@@ -54,10 +55,10 @@ theorem eq_of_forall_apply_eq_of_tangentRepresentation [FaithfulSMul G M] {x : M
     {g g' : MulAction.stabilizer G x} (h : ∀ k, χ k g = χ k g') : g = g' := by
   -- The two elements have the same differential at `x`.
   let T : MulAction.stabilizer G x → E' →L[ℝ] E' := fun g ↦ tangentRepresentation hd g
-  have key : (T g : E' →ₗ[ℝ] E') = T g' := b.ext fun ⟨k, i⟩ ↦ by
-    rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
-    · exact ((hrot g k).1.trans (by rw [h k])).trans (hrot g' k).1.symm
-    · exact ((hrot g k).2.trans (by rw [h k])).trans (hrot g' k).2.symm
+  have key : (T g : E' →ₗ[ℝ] E') = T g' :=
+    b.ext_of_rotation (fun k ↦ (χ k g : ℂ)) (hrot g) fun k ↦ by
+      rw [h k]
+      exact hrot g' k
   have hρ : tangentRepresentation hd g = tangentRepresentation hd g' :=
     ContinuousLinearMap.coe_injective key
   -- So `g'⁻¹ g` fixes `x` with derivative the identity, and it is `1`.

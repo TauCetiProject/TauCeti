@@ -83,6 +83,13 @@ the spanning vertex set. -/
 theorem mem_simplexBoundary : σ ∈ simplexBoundary V ↔ σ.Nonempty ∧ σ ⊂ V :=
   Iff.rfl
 
+/-- Over a finite vertex type, a set of vertices is a boundary face exactly when its size
+is positive and strictly below the number of vertices. -/
+theorem mem_simplexBoundary_univ [Fintype ι] :
+    σ ∈ simplexBoundary (Finset.univ : Finset ι) ↔ 0 < σ.card ∧ σ.card < Fintype.card ι := by
+  rw [mem_simplexBoundary, Finset.card_pos, Finset.ssubset_univ_iff,
+    Finset.card_lt_iff_ne_univ]
+
 /-- The spanning vertex set is a face of its simplex exactly when it is nonempty. -/
 theorem self_mem_simplex : V ∈ simplex V ↔ V.Nonempty := by
   simp
@@ -129,6 +136,13 @@ theorem faces_simplexBoundary_pair [DecidableEq ι] {v w : ι} (hne : v ≠ w) :
       intro he
       have hc := congrArg Finset.card he
       simp [Finset.card_pair hne] at hc
+
+/-- The vertices of the boundary of an edge are its two endpoints. -/
+theorem setOf_singleton_mem_simplexBoundary_pair [DecidableEq ι] {v w : ι} (hvw : v ≠ w) :
+    {x | ({x} : Finset ι) ∈ simplexBoundary {v, w}} = {v, w} := by
+  ext x
+  rw [Set.mem_ofPred_eq, ← mem_faces, faces_simplexBoundary_pair hvw]
+  simp
 
 /-- An abstract simplex has finitely many faces: they are subsets of the spanning set. -/
 theorem finite_faces_simplex (V : Finset ι) : (simplex V).faces.Finite :=
@@ -205,6 +219,14 @@ theorem simplex_empty : simplex (∅ : Finset ι) = ⊥ := by
     exact hσ.1.ne_empty (Finset.subset_empty.mp hσ.2)
   · exact False.elim
 
+/-- A simplex is void exactly when its spanning set is empty. -/
+@[simp]
+theorem simplex_eq_bot_iff : simplex V = ⊥ ↔ V = ∅ := by
+  refine ⟨fun h => Finset.not_nonempty_iff_eq_empty.mp fun hV => ?_, ?_⟩
+  · exact notMem_bot (h.le (self_mem_simplex.mpr hV))
+  · rintro rfl
+    exact simplex_empty
+
 /-- The boundary of the empty simplex has no faces. -/
 @[simp]
 theorem simplexBoundary_empty : simplexBoundary (∅ : Finset ι) = ⊥ := by
@@ -223,6 +245,19 @@ theorem simplexBoundary_singleton (v : ι) : simplexBoundary {v} = ⊥ := by
     exact hσ.1.ne_empty (Finset.ssubset_singleton_iff.mp hσ.2)
   · exact False.elim
 
+/-- The boundary of a simplex is void exactly when the simplex has at most one vertex. -/
+@[simp]
+theorem simplexBoundary_eq_bot_iff : simplexBoundary V = ⊥ ↔ V.card ≤ 1 := by
+  refine ⟨fun h => ?_, fun h => eq_bot_iff.mpr fun σ hσ => ?_⟩
+  · by_contra! hlt
+    obtain ⟨v, hv, w, hw, hvw⟩ := Finset.one_lt_card.mp hlt
+    refine notMem_bot (h.le (singleton_mem_simplexBoundary.mpr ⟨hv, fun hV => hvw ?_⟩))
+    exact (Finset.mem_singleton.mp (hV ▸ hw)).symm
+  · obtain ⟨hne, hsub⟩ := mem_simplexBoundary.mp hσ
+    have hpos := hne.card_pos
+    have hlt := Finset.card_lt_card hsub
+    omega
+
 /-- The simplex on all vertices is the top pre-abstract simplicial complex. -/
 @[simp]
 theorem simplex_univ [Fintype ι] : simplex (Finset.univ : Finset ι) = ⊤ := by
@@ -236,23 +271,10 @@ the underlying precomplex of the bottom abstract simplicial complex on `Fin 2`. 
 theorem simplexBoundary_univ_fin_two :
     simplexBoundary (Finset.univ : Finset (Fin 2)) =
       (⊥ : AbstractSimplicialComplex (Fin 2)).toPreAbstractSimplicialComplex := by
-  ext σ
-  constructor
-  · rintro ⟨hσ, hproper⟩
-    have hcard : σ.card = 1 := by
-      have hpos : 0 < σ.card := Finset.card_pos.mpr hσ
-      have hlt : σ.card < (Finset.univ : Finset (Fin 2)).card :=
-        Finset.card_lt_card hproper
-      simp only [Finset.card_fin] at hlt
-      omega
-    have hsingleton : ∃ v, σ = {v} := Finset.card_eq_one.mp hcard
-    exact hsingleton
-  · rintro ⟨v, rfl⟩
-    refine ⟨Finset.singleton_nonempty v, Finset.ssubset_iff_subset_ne.mpr
-      ⟨Finset.subset_univ _, ?_⟩⟩
-    intro h
-    have := congrArg Finset.card h
-    simp at this
+  refine SetLike.ext fun σ => ?_
+  rw [mem_simplexBoundary_univ, AbstractSimplicialComplex.mem_toPreAbstractSimplicialComplex,
+    TauCeti.AbstractSimplicialComplex.mem_bot, ← Finset.card_eq_one, Fintype.card_fin]
+  omega
 
 /-- The simplex on `V` is contained in a complex exactly when `V` is a face of the complex
 whenever `V` is nonempty.  For `V = ∅` the simplex is `⊥`, so it is contained in every complex. -/

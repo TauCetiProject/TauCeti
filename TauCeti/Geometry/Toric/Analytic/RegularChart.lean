@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Units.Hom
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Group.ZPow
-public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 public import TauCeti.Algebra.Group.FreeCommMonoidCharacter
 public import TauCeti.Geometry.Toric.Analytic.AffinePoint.Product
 

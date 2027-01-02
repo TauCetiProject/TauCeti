@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.EndOrder
+public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.MapAlgHom
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.StandardHom
 
 /-!
@@ -32,7 +33,10 @@ form the algebra `R ⊗ E`, and the automorphisms are its units.
 
 ## Main results
 
-* `TauCeti.ELDatum.autPointsEquiv_mapValue`: the description of the points is natural in `R`.
+* `TauCeti.ELDatum.standardEndOrderEquiv_map_hom_one_tmul`: the identification of `R ⊗ E` with the
+  endomorphisms of the standard chain is natural in `R`.
+* `TauCeti.ELDatum.autPointsEquiv_mapValue` and `TauCeti.ELDatum.mapAlgHom_autPointsEquiv`: the
+  description of the points is natural in `R`.
 
 The group scheme is a unit group, so the general results on unit groups apply to it:
 `TauCeti.UnitGroup.smooth_coordinateHopfAlgebra` says that it is smooth over `O`, and
@@ -128,6 +132,36 @@ theorem standardEndOrderEquiv_tmul_hom_one_tmul (r : R) (f : D.endOrder) (Λ : D
   -- `1 ⊗ₜ v` lies in `(D.standard R).obj Λ` by definition (`baseChange_obj`)
   exact Hom.tensorProduct_tmul_hom_one_tmul R r _ Λ v
 
+variable {R}
+
+/-- The identification of `R ⊗ E` with the endomorphisms of the standard chain is natural in `R`,
+where `E` is the order of endomorphisms preserving the lattices: for a homomorphism `g : R → S` of
+`O`-algebras, the endomorphism over `S` given by the image of `z ∈ R ⊗ E` is the extension of
+scalars along `g` of the endomorphism given by `z`. -/
+theorem standardEndOrderEquiv_map_hom_one_tmul {S : Type*} [CommRing S] [Algebra O S]
+    (g : R →ₐ[O] S) (z : R ⊗[O] D.endOrder) (Λ : D.Lattice) (v : D.latticeSystem.obj Λ) :
+    (standardEndOrderEquiv hϖ S (Algebra.TensorProduct.map g (.id O D.endOrder) z)).hom Λ
+        (1 ⊗ₜ[O] v) =
+      g.toLinearMap.rTensor (D.latticeSystem.obj Λ)
+        ((standardEndOrderEquiv hϖ R z).hom Λ (1 ⊗ₜ[O] v)) := by
+  -- The modules of the standard systems are tensor products by definition. Name the vectors
+  -- `1 ⊗ₜ v` and the map `g ⊗ id` in terms of the standard systems, so that additivity can be
+  -- rewritten.
+  obtain ⟨w, hw⟩ : ∃ w : (D.standard R).obj Λ, w = 1 ⊗ₜ[O] v := ⟨_, rfl⟩
+  obtain ⟨w', hw'⟩ : ∃ w' : (D.standard S).obj Λ, w' = 1 ⊗ₜ[O] v := ⟨_, rfl⟩
+  obtain ⟨T, hT⟩ : ∃ T : (D.standard R).obj Λ →+ (D.standard S).obj Λ,
+      ∀ x, T x = g.toLinearMap.rTensor (D.latticeSystem.obj Λ) x :=
+    ⟨(g.toLinearMap.rTensor (D.latticeSystem.obj Λ)).toAddMonoidHom, fun _ ↦ rfl⟩
+  suffices h : (standardEndOrderEquiv hϖ S (Algebra.TensorProduct.map g (.id O D.endOrder) z)).hom Λ
+      w' = T ((standardEndOrderEquiv hϖ R z).hom Λ w) from hw' ▸ hw ▸ h.trans (hT _)
+  induction z with
+  | add z z' hz hz' => simp [hz, hz']
+  | tmul r f =>
+    rw [Algebra.TensorProduct.map_tmul, hT, hw, hw']
+    exact (standardEndOrderEquiv_tmul_hom_one_tmul hϖ S (g r) f Λ v).trans
+      (congrArg (g.toLinearMap.rTensor (D.latticeSystem.obj Λ))
+        (standardEndOrderEquiv_tmul_hom_one_tmul hϖ R r f Λ v)).symm
+
 end End
 
 section Points
@@ -164,34 +198,6 @@ theorem val_pointsMulEquiv_autPointsEquiv_symm (e : (D.standard R).Iso (D.standa
 
 variable {R}
 
-private theorem standardEndOrderEquiv_comm_map {S : Type u} [CommRing S] [Algebra O S]
-    (g : R →ₐ[O] S) (z : D.endOrder ⊗[O] R) (Λ : D.Lattice) (v : D.latticeSystem.obj Λ) :
-    (standardEndOrderEquiv hϖ S (Algebra.TensorProduct.comm O D.endOrder S
-        (Algebra.TensorProduct.map (.id O D.endOrder) g z))).hom Λ (1 ⊗ₜ[O] v) =
-      g.toLinearMap.rTensor (D.latticeSystem.obj Λ)
-        ((standardEndOrderEquiv hϖ R (Algebra.TensorProduct.comm O D.endOrder R z)).hom Λ
-          (1 ⊗ₜ[O] v)) := by
-  -- The modules of the standard systems are tensor products by definition. Name the vectors
-  -- `1 ⊗ₜ v` and the map `g ⊗ id` in terms of the standard systems, so that additivity can be
-  -- rewritten.
-  obtain ⟨w, hw⟩ : ∃ w : (D.standard R).obj Λ, w = 1 ⊗ₜ[O] v := ⟨_, rfl⟩
-  obtain ⟨w', hw'⟩ : ∃ w' : (D.standard S).obj Λ, w' = 1 ⊗ₜ[O] v := ⟨_, rfl⟩
-  obtain ⟨T, hT⟩ : ∃ T : (D.standard R).obj Λ →+ (D.standard S).obj Λ,
-      ∀ x, T x = g.toLinearMap.rTensor (D.latticeSystem.obj Λ) x :=
-    ⟨(g.toLinearMap.rTensor (D.latticeSystem.obj Λ)).toAddMonoidHom, fun _ ↦ rfl⟩
-  suffices h : (standardEndOrderEquiv hϖ S (Algebra.TensorProduct.comm O D.endOrder S
-      (Algebra.TensorProduct.map (.id O D.endOrder) g z))).hom Λ w' =
-        T ((standardEndOrderEquiv hϖ R (Algebra.TensorProduct.comm O D.endOrder R z)).hom Λ w) from
-    hw' ▸ hw ▸ h.trans (hT _)
-  induction z with
-  | add z z' hz hz' => simp [hz, hz']
-  | tmul f r =>
-    rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.comm_tmul,
-      Algebra.TensorProduct.comm_tmul, hT, hw, hw']
-    exact (standardEndOrderEquiv_tmul_hom_one_tmul hϖ S (g r) f Λ v).trans
-      (congrArg (g.toLinearMap.rTensor (D.latticeSystem.obj Λ))
-        (standardEndOrderEquiv_tmul_hom_one_tmul hϖ R r f Λ v)).symm
-
 /-- The description of the points of the group scheme is natural: for a homomorphism `g : R → S` of
 `O`-algebras, the automorphism over `S` given by the image of a point `f` over `R` is the extension
 of scalars along `g` of the automorphism given by `f`. -/
@@ -204,8 +210,22 @@ theorem autPointsEquiv_mapValue {S : Type u} [CommRing S] [Algebra O S] (g : R �
   refine (autPointsEquiv_equiv_apply hϖ S _ Λ _).trans (Eq.trans ?_ <|
     congrArg (g.toLinearMap.rTensor (D.latticeSystem.obj Λ))
       (autPointsEquiv_equiv_apply hϖ R f Λ _).symm)
-  rw [UnitGroup.pointsMulEquiv_mapValue, Units.coe_map, MonoidHom.coe_ofClass]
-  exact standardEndOrderEquiv_comm_map hϖ g _ Λ v
+  rw [UnitGroup.pointsMulEquiv_mapValue, Units.coe_map, MonoidHom.coe_ofClass,
+    Algebra.TensorProduct.comm_comp_map_apply]
+  exact standardEndOrderEquiv_map_hom_one_tmul hϖ g _ Λ v
+
+/-- The automorphism of the standard chain given by the image of a point `f` under `g : R → S` is
+the extension of scalars along `g` of the automorphism given by `f`. -/
+theorem mapAlgHom_autPointsEquiv {S : Type u} [CommRing S] [Algebra O S] (g : R →ₐ[O] S)
+    (f : WithConv (D.autHopfAlgebra →ₐ[O] R)) :
+    (autPointsEquiv hϖ R f).mapAlgHom g = autPointsEquiv hϖ S (AlgHom.mapValue g f) :=
+  Iso.ext_baseChange fun Λ v ↦ by
+    rw [Iso.mapAlgHom_equiv_toBaseChange]
+    -- The vectors lie in the tensor products `S ⊗[O] Λ` by definition of the standard systems
+    -- (`baseChange_obj`), so the equations are composed, not rewritten.
+    refine (D.latticeSystem.baseChangeMap_apply g Λ _).trans ?_
+    rw [toBaseChange_apply, toBaseChange_apply]
+    exact (autPointsEquiv_mapValue hϖ g f Λ v).symm
 
 /-- The automorphism of the standard chain over `O` given by an automorphism `u` of `V` mapping
 every lattice onto itself is `1 ⊗ v ↦ 1 ⊗ u v`. -/

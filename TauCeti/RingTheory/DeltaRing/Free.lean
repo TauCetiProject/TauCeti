@@ -109,6 +109,10 @@ instance instCharZero : CharZero (FreeDeltaRing p S) :=
 noncomputable def equivMvPolynomial : FreeDeltaRing p S ≃+* MvPolynomial (S × ℕ) ℤ :=
   RingEquiv.refl _
 
+/-- The free `δ`-ring is a free `ℤ`-module, on the monomials. -/
+instance instFree : Module.Free ℤ (FreeDeltaRing p S) :=
+  .of_equiv (equivMvPolynomial p S).symm.toAddEquiv.toIntLinearEquiv
+
 variable {p S}
 
 /-- The generator `x_{s,n}` of the free `δ`-ring, equal to `δ^[n] x_{s,0}`

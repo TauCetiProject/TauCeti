@@ -45,8 +45,10 @@ the comparison followed by the projection `W ×_Y Z' → Z'` is the fibration co
 Morse complex of `M` (`TauCeti.IsAdaptedPseudoGradient.morseFibrationComparison`) on the critical
 points in `W`. Over the whole of a closed manifold and for a weak homotopy equivalence `θ`, the
 fibration theorem of Barraud, Damian, Humilière and Oancea says that the latter is a
-quasi-isomorphism for chains representing the fundamental classes of the cells. No such statement
-is proved here for a region.
+quasi-isomorphism for chains representing the fundamental classes of the cells. The corresponding
+statement for a union `W` of path components of a strict sublevel `{f < b}`, where `θ` is any map
+sending the critical points in `W` to `y₀`, is proved in
+`TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration.QuasiIso`.
 
 Such regions occur for the finite-dimensional approximations of a free loop space `𝓛M`: the
 broken geodesic through a tuple of points is defined on an energy sublevel of a power of `M` only.
@@ -269,6 +271,19 @@ def dgMorseRegionFibrationHom (p : C(Z, Y)) :
       (hX.linearCombination_evaluatedChain_regionCellEvaluation hf hdense hW hc h hθ Unit Γ)
       (MooreReplacementPullback.appendFromMap_op_smul (p := p))
 
+/-- The fibration comparison of a saturated region on complexes is the identification of the DG
+Morse complex with the complex of finitely supported coefficient vectors, followed by the pairing
+with the evaluated Latour cells. -/
+theorem dgMorseRegionFibrationHom_def (p : C(Z, Y)) :
+    hX.dgMorseRegionFibrationHom hf hdense hW hc h hθ Γ p =
+      ((hX.regionBarraudCorneaCocycle hf hdense hW hc hθ S).twistedCochainComplexIsoToRowFinite
+          (fibrationLocalSystem R p y₀).isDGRightModule).hom ≫
+        coefficientPairingCochainMap (K := Unit) _
+          ((hX.regionCellChainSystem hf hdense hW hc Γ).evaluatedChain_mem)
+          (hX.linearCombination_evaluatedChain_regionCellEvaluation hf hdense hW hc h hθ Unit Γ)
+          (MooreReplacementPullback.appendFromMap_op_smul (p := p)) :=
+  (rfl)
+
 /-- The cochain map `TauCeti.IsAdaptedPseudoGradient.dgMorseRegionFibrationHom` sends a coefficient
 vector of total degree `-n`, a function on the critical points in `W`, to its image under
 `TauCeti.IsAdaptedPseudoGradient.regionFibrationComparison`, a chain of dimension `n`. -/
@@ -342,6 +357,14 @@ theorem dgMorseRegionFibrationHomologyMap_def (p : C(Z, Y)) (n : ℕ) :
           (TopCat.of (MooreReplacementPullback p θ))).extendHomologyIso
             ComplexShape.embeddingDownNat rfl).hom :=
   (rfl)
+
+/-- When the fibration comparison of a saturated region is a quasi-isomorphism, it is an isomorphism
+on homology. -/
+theorem isIso_dgMorseRegionFibrationHomologyMap_of_quasiIso {p : C(Z, Y)}
+    (hq : QuasiIso (hX.dgMorseRegionFibrationHom hf hdense hW hc h hθ Γ p)) (n : ℕ) :
+    IsIso (hX.dgMorseRegionFibrationHomologyMap hf hdense hW hc h hθ Γ p n) := by
+  rw [dgMorseRegionFibrationHomologyMap_def]
+  infer_instance
 
 /-- **Naturality of the fibration comparison of a saturated region in maps over `Y`**, on homology:
 for a map `l : Z → Z''` over `Y`, the map of DG Morse homology induced by the morphism of DG local

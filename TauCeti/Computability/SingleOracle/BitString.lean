@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Comparable
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.SingleOracle.Agreement
 public import TauCeti.Computability.SingleOracle.Primrec
-import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.List.Infix
@@ -51,10 +52,15 @@ This file develops the three components of that finite-extension machinery:
 
 ## Main definitions
 
+* `TauCeti.joinBitsList`: primitive recursive interleaving of a finite oracle-bit list and a binary
+  string, parameterized by which side occupies even indices.
 * `Set.ExtendsBits`: a set `A ⊆ ℕ` agrees with a finite binary string `σ : List Bool` below
   `σ.length`.
 * `Set.joinBits`: the finite binary string interleaving a word `w : List Bool` at even indices with
   the characteristic bits of an oracle `X : Set ℕ` at odd indices.
+* `Set.oracleJoinBits`: the parity-reversed counterpart of `Set.joinBits`, interleaving the
+  characteristic bits of an oracle `C : Set ℕ` at even indices with a word `w : List Bool` at odd
+  indices (matching `C.join G` when `G` extends `w`).
 * `TauCeti.Oracle.Single.Code.bitAnswers`: partial `0`/`1` oracle answers of a `List Bool`,
   answering `none` beyond `σ.length`.
 * `TauCeti.Oracle.Single.Code.prefixJoinAnswers`: partial oracle answers for the parity join of
@@ -63,25 +69,37 @@ This file develops the three components of that finite-extension machinery:
   which `c` halts at `x`.
 * `TauCeti.Oracle.Single.Code.findConvergentExt`: partial recursive search returning a convergent
   extension `δ` together with its `Halt` record.
+* `List.evenBits`: even-index projection of complete pairs from a bit string.
 * `TauCeti.bitLimit`: the limit set `{x | ∃ s, (σs s)[x]? = some true}` of a chain of bit strings.
 * `TauCeti.bitChainOracle`: the partial oracle `fun x => Nat.rfindOpt fun s => bitAnswers (σs s) x`
   formed by taking the first stage defining coordinate `x`.
 
 ## Main results
 
-* `Set.ExtendsBits.prefix_of_length_le`, `Set.joinBits`, `Set.length_joinBits`,
-  `Set.getElem_joinBits`, `Set.getElem_joinBits_two_mul`,
+* `Set.ExtendsBits.prefix_of_length_le`, `Set.ExtendsBits.not_incompRel_prefix`,
+  `TauCeti.getElem_joinBitsList`, `TauCeti.primrec₂_joinBitsList`, `Set.joinBits`,
+  `Set.length_joinBits`, `Set.getElem_joinBits`, `Set.getElem_joinBits_two_mul`,
   `Set.getElem_joinBits_two_mul_add_one_eq_true_iff`, `Set.joinBits_prefix_joinBits`,
-  `Set.ExtendsBits.join_joinBits`, `Set.computableIn_joinBits`: prefix compatibility of binary
-  extensions and finite interleaved join strings with their length, indexing, prefix, extension,
+  `Set.computableIn_joinBits_of_indicator`, `Set.joinBitsList_false_range_map_indicator`,
+  `Set.ExtendsBits.join_joinBits`, `Set.computableIn_joinBits`, `Set.oracleJoinBits`,
+  `Set.length_oracleJoinBits`, `Set.getElem_oracleJoinBits`,
+  `Set.getElem_oracleJoinBits_two_mul_eq_true_iff`,
+  `Set.getElem_oracleJoinBits_two_mul_add_one`, `Set.ExtendsBits.join_oracleJoinBits`,
+  `Set.oracleJoinBits_prefix_oracleJoinBits`, `Set.computableIn_oracleJoinBits_of_indicator`,
+  `Set.computableIn_oracleJoinBits`: prefix compatibility of binary extensions and both parity
+  orientations of finite interleaved join strings with their length, indexing, prefix, extension,
   and relative computability laws.
 * `TauCeti.Oracle.Single.Code.evaln_bitAnswers_use_le_length`,
   `TauCeti.Oracle.Single.Code.evaln_bitAnswers_of_prefix`,
   `TauCeti.Oracle.Single.Code.agreesAt_bitAnswers_of_prefix_of_le`,
   `TauCeti.Oracle.Single.Code.mem_eval_oracle_of_evaln_bitAnswers`,
-  `TauCeti.Oracle.Single.Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle`: use bound,
-  persistence of evaluation and agreement, soundness, and completeness of bounded evaluation on
-  binary oracle strings.
+  `TauCeti.Oracle.Single.Code.exists_append_evaln_bitAnswers_of_mem_eval_oracle`,
+  `Set.ExtendsBits.notMem_eval_indicator_of_agreesAt_compl`,
+  `TauCeti.Oracle.Single.Code.exists_le_forall_agreesAt_joinBits_of_mem_eval`,
+  `TauCeti.Oracle.Single.Code.computableIn_evaln_bitAnswers_oracleJoinBits`: use bound,
+  persistence of evaluation and agreement, soundness, completeness, join-prefix indicator
+  disagreement/extraction, and oracle-relative computability of bounded evaluation on binary
+  oracle strings.
 * `TauCeti.Oracle.Single.Code.prefixJoinAnswers_two_mul`,
   `TauCeti.Oracle.Single.Code.prefixJoinAnswers_two_mul_add_one`,
   `TauCeti.Oracle.Single.Code.prefixJoinAnswers_of_prefix`,
@@ -93,8 +111,16 @@ This file develops the three components of that finite-extension machinery:
   **extension-or-permanent-divergence alternative**.
 * `TauCeti.Oracle.Single.Code.partrec_findConvergentExt`,
   `TauCeti.Oracle.Single.Code.rePred_hasConvergentExt`,
-  `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`: effectivity of
-  convergent-extension search and of halting against a fixed string.
+  `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`,
+  `ComputableIn.cond_evaln_bitAnswers_output`: effectivity of
+  convergent-extension search, halting against a fixed string, and filtered bounded evaluation of
+  one encoded candidate extension.
+* `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_prefix`,
+  `TauCeti.Oracle.Single.Code.evaln_setAnswers_join_of_evaln_prefixJoinAnswers`,
+  `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join`: bounded-run
+  persistence and transfer between `prefixJoinAnswers` and `setAnswers (A.join X)`.
+* `List.length_evenBits`, `List.getElem_evenBits`, `List.evenBits_prefix_of_prefix`,
+  `List.primrec_evenBits`, `Set.evenBits_joinBits`: laws for `List.evenBits`.
 * `TauCeti.dom_bitChainOracle_iff`, `TauCeti.dom_bitChainOracle_eq_univ_iff`,
   `TauCeti.bitChainOracle_eq_oracle_bitLimit`, `TauCeti.forall_extendsBits_iff_eq_bitLimit`,
   `TauCeti.recursiveIn_bitChainOracle`, `TauCeti.turingReducible_bitLimit_of_computableIn`:
@@ -110,6 +136,90 @@ This file develops the three components of that finite-extension machinery:
 public section
 
 open Encodable Primrec
+
+/-! ### Finite interleaved join strings -/
+
+namespace TauCeti
+
+/-- Primitive recursive interleaving of a finite oracle-bit list `l` and a binary string `w` to
+length `2 * w.length`. When `oracleFirst = true`, oracle bits occupy even indices and `w` occupies
+odd indices; when `oracleFirst = false`, `w` occupies even indices and oracle bits occupy odd
+indices. -/
+def joinBitsList (oracleFirst : Bool) (l : List ℕ) (w : List Bool) : List Bool :=
+  if oracleFirst then
+    (l.map (· == 1)).interleaveGetD w (2 * w.length) false
+  else
+    w.interleaveGetD (l.map (· == 1)) (2 * w.length) false
+
+/-- The length of `joinBitsList oracleFirst l w` is `2 * w.length`. -/
+@[simp]
+theorem length_joinBitsList (oracleFirst : Bool) (l : List ℕ) (w : List Bool) :
+    (joinBitsList oracleFirst l w).length = 2 * w.length := by
+  cases oracleFirst <;> simp [joinBitsList]
+
+/-- Coordinatewise characterization of `joinBitsList`. -/
+theorem getElem_joinBitsList (oracleFirst : Bool) (l : List ℕ) (w : List Bool) {z : ℕ}
+    (hz : z < (joinBitsList oracleFirst l w).length) :
+    (joinBitsList oracleFirst l w)[z] =
+      if z % 2 = 0 then
+        if oracleFirst then l.getD (z / 2) 0 == 1
+        else w[z / 2]'(by rw [length_joinBitsList] at hz; omega)
+      else
+        if oracleFirst then w[z / 2]'(by rw [length_joinBitsList] at hz; omega)
+        else l.getD (z / 2) 0 == 1 := by
+  have hw : z / 2 < w.length := by rw [length_joinBitsList] at hz; omega
+  have hmap : (l.map (· == 1)).getD (z / 2) false = (l.getD (z / 2) 0 == 1) := by
+    simpa using List.getD_map (l := l) (n := z / 2) (d := 0) (f := (· == 1))
+  cases oracleFirst
+  · simp only [joinBitsList, Bool.false_eq_true, ↓reduceIte] at hz ⊢
+    rw [List.getElem_interleaveGetD _ _ _ _ hz, hmap, List.getD_eq_getElem _ _ hw]
+  · simp only [joinBitsList, ↓reduceIte] at hz ⊢
+    rw [List.getElem_interleaveGetD _ _ _ _ hz, hmap, List.getD_eq_getElem _ _ hw]
+
+/-- `joinBitsList oracleFirst` is primitive recursive in the oracle-bit prefix and word. -/
+theorem primrec₂_joinBitsList (oracleFirst : Bool) : Primrec₂ (joinBitsList oracleFirst) := by
+  have horacle : Primrec fun p : List ℕ × List Bool => p.1.map (· == 1) :=
+    list_map fst (Primrec.beq.comp snd (const 1)).to₂
+  have hlen : Primrec fun p : List ℕ × List Bool => 2 * p.2.length :=
+    nat_mul.comp (const 2) (list_length.comp snd)
+  cases oracleFirst
+  · exact (list_interleaveGetD.comp (pair snd (pair horacle (pair hlen (const false))))).to₂.of_eq
+      fun _ _ => by simp [joinBitsList]
+  · exact (list_interleaveGetD.comp (pair horacle (pair snd (pair hlen (const false))))).to₂.of_eq
+      fun _ _ => by simp [joinBitsList]
+
+/-- Supplying a prefix of any length `m ≥ w.length` gives the same interleaved string
+as supplying the prefix of length `w.length`. -/
+theorem joinBitsList_range_map_of_le (oracleFirst : Bool) {f : ℕ → ℕ} {m : ℕ}
+    {w : List Bool} (hw : w.length ≤ m) :
+    joinBitsList oracleFirst ((List.range m).map f) w =
+      joinBitsList oracleFirst ((List.range w.length).map f) w := by
+  refine List.ext_getElem (by simp) fun z hz₁ hz₂ => ?_
+  have hwz : z / 2 < w.length := by rw [length_joinBitsList] at hz₁; omega
+  have hmz : z / 2 < m := hwz.trans_le hw
+  rw [getElem_joinBitsList oracleFirst _ w hz₁, getElem_joinBitsList oracleFirst _ w hz₂]
+  cases oracleFirst <;> split_ifs <;> simp [List.getD, hwz, hmz]
+
+/-- Relative computability of `joinBitsList oracleFirst` applied to the indicator prefix of
+length `w.length`, in any oracle computing `X.indicator 1`. -/
+private theorem computableIn_joinBitsList_indicator (oracleFirst : Bool) {X : Set ℕ}
+    {O : Set (ℕ →. ℕ)} (hX : ComputableIn O (X.indicator 1 : ℕ → ℕ)) :
+    ComputableIn O fun w : List Bool =>
+      joinBitsList oracleFirst ((List.range w.length).map (X.indicator 1)) w := by
+  have hpref : ComputableIn O fun w : List Bool =>
+      (List.range w.length).map (X.indicator (1 : ℕ → ℕ)) := by
+    have hX' : ComputableIn₂ O fun (_ : ℕ) (z : ℕ) => X.indicator (1 : ℕ → ℕ) z :=
+      hX.comp ComputableIn.snd
+    have hrange : ComputableIn O fun n : ℕ => (List.range n).map (X.indicator (1 : ℕ → ℕ)) :=
+      hX'.list_range_map.comp ((ComputableIn.const 0).pair ComputableIn.id)
+    exact hrange.comp (Primrec.list_length (α := Bool)).computableIn
+  have hres := ComputableIn.comp
+    (f := fun p : List ℕ × List Bool => joinBitsList oracleFirst p.1 p.2)
+    (g := fun w : List Bool => ((List.range w.length).map (X.indicator (1 : ℕ → ℕ)), w))
+    (primrec₂_joinBitsList oracleFirst).computableIn (hpref.pair ComputableIn.id)
+  exact hres
+
+end TauCeti
 
 /-! ### Sets extending finite binary strings -/
 
@@ -238,11 +348,18 @@ theorem ExtendsBits.prefix_of_length_le {A : Set ℕ} {σ τ : List Bool}
   exact List.prefix_of_prefix_length_le (hσ.prefix_map_range hlen)
     (hτ.prefix_map_range le_rfl) hlen
 
+/-- Two strings extended by the same set are never prefix-incomparable. -/
+theorem ExtendsBits.not_incompRel_prefix {A : Set ℕ} {σ τ : List Bool}
+    (hσ : A.ExtendsBits σ) (hτ : A.ExtendsBits τ) :
+    ¬IncompRel (· <+: ·) σ τ := fun h => by
+  rcases le_total σ.length τ.length with hl | hl
+  · exact h.1 (hσ.prefix_of_length_le hτ hl)
+  · exact h.2 (hτ.prefix_of_length_le hσ hl)
+
 /-- The finite binary string of length `2 * w.length` interleaving `w` at even indices with the
 characteristic bits of `X` at odd indices. -/
 noncomputable def joinBits (X : Set ℕ) (w : List Bool) : List Bool :=
-  (List.range (2 * w.length)).map fun z =>
-    if z % 2 = 0 then w.getD (z / 2) false else X.indicator 1 (z / 2) == 1
+  TauCeti.joinBitsList false ((List.range w.length).map (X.indicator 1)) w
 
 /-- The length of `X.joinBits w` is `2 * w.length`. -/
 @[simp]
@@ -255,10 +372,9 @@ theorem getElem_joinBits {X : Set ℕ} {w : List Bool} {z : ℕ} (hz : z < (X.jo
       if z % 2 = 0 then w[z / 2]'(by rw [length_joinBits] at hz; omega)
       else X.indicator 1 (z / 2) == 1 := by
   have hw : z / 2 < w.length := by rw [length_joinBits] at hz; omega
-  simp only [joinBits, List.getElem_map, List.getElem_range]
-  split_ifs
-  · simp [List.getD, hw]
-  · rfl
+  refine (TauCeti.getElem_joinBitsList false
+    ((List.range w.length).map (X.indicator 1)) w hz).trans ?_
+  by_cases hp : z % 2 = 0 <;> simp [hp, List.getD, hw]
 
 /-- Even entries of `X.joinBits w` recover the bits of `w`. -/
 @[simp]
@@ -296,30 +412,98 @@ theorem joinBits_prefix_joinBits {X : Set ℕ} {u v : List Bool} (huv : u <+: v)
   exact (hv.of_prefix huv).join_joinBits.prefix_of_length_le hv.join_joinBits
     (by simpa using huv.length_le)
 
+/-- `Set.joinBits X` is computable in any oracle computing `X.indicator 1`. -/
+theorem computableIn_joinBits_of_indicator {X : Set ℕ} {O : Set (ℕ →. ℕ)}
+    (hX : ComputableIn O (X.indicator 1 : ℕ → ℕ)) :
+    ComputableIn O X.joinBits :=
+  TauCeti.computableIn_joinBitsList_indicator false hX
+
 /-- `Set.joinBits X` is computable relative to `{X.oracle}`. -/
-theorem computableIn_joinBits (X : Set ℕ) : ComputableIn {X.oracle} X.joinBits := by
-  have heven : ComputableIn {X.oracle} fun p : List Bool × ℕ => p.1.getD (p.2 / 2) false :=
-    (Primrec.list_getD false).computableIn.comp
-      (ComputableIn.fst.pair
-        ((Primrec.nat_div.comp Primrec.id (Primrec.const 2)).computableIn.comp ComputableIn.snd))
-  have hodd : ComputableIn {X.oracle} fun p : List Bool × ℕ => X.indicator 1 (p.2 / 2) == 1 :=
-    (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp
-      (X.computableIn_indicator.comp
-        ((Primrec.nat_div.comp Primrec.id (Primrec.const 2)).computableIn.comp ComputableIn.snd))
-  have hguard : ComputableIn {X.oracle} fun p : List Bool × ℕ => p.2 % 2 == 0 :=
-    (Primrec.beq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
-      (Primrec.const 0)).computableIn.comp ComputableIn.snd
-  have hbit : ComputableIn₂ {X.oracle} fun (w : List Bool) (z : ℕ) =>
-      if z % 2 = 0 then w.getD (z / 2) false else X.indicator 1 (z / 2) == 1 := by
-    refine RecursiveIn.of_eq
-      ((Primrec.cond Primrec.fst (Primrec.fst.comp Primrec.snd)
-        (Primrec.snd.comp Primrec.snd)).computableIn.comp (hguard.pair (heven.pair hodd))) ?_
-    intro p
-    simp only [Part.some_inj]
-    split_ifs with h <;> simp [h]
-  have hlen : ComputableIn {X.oracle} fun w : List Bool => 2 * w.length :=
-    (Primrec.nat_mul.comp (Primrec.const 2) Primrec.list_length).computableIn
-  exact hbit.list_range_map.comp (ComputableIn.id.pair hlen)
+theorem computableIn_joinBits (X : Set ℕ) : ComputableIn {X.oracle} X.joinBits :=
+  computableIn_joinBits_of_indicator X.computableIn_indicator
+
+/-- Supplying an indicator prefix of length `m ≥ w.length` to `joinBitsList false` gives
+`X.joinBits w`. -/
+theorem joinBitsList_false_range_map_indicator {X : Set ℕ} {m : ℕ} {w : List Bool}
+    (hw : w.length ≤ m) :
+    TauCeti.joinBitsList false ((List.range m).map (X.indicator 1)) w = X.joinBits w :=
+  TauCeti.joinBitsList_range_map_of_le false hw
+
+/-- The finite binary string of length `2 * w.length` interleaving the characteristic bits of `C`
+at even indices with `w` at odd indices. This is the parity-reversed counterpart of `Set.joinBits`,
+matching the parity join `C.join G` when `G` extends `w`. -/
+noncomputable def oracleJoinBits (C : Set ℕ) (w : List Bool) : List Bool :=
+  TauCeti.joinBitsList true ((List.range w.length).map (C.indicator 1)) w
+
+/-- The length of `C.oracleJoinBits w` is `2 * w.length`. -/
+@[simp]
+theorem length_oracleJoinBits (C : Set ℕ) (w : List Bool) :
+    (C.oracleJoinBits w).length = 2 * w.length := by
+  simp [oracleJoinBits]
+
+/-- Coordinatewise characterization of `Set.oracleJoinBits`. -/
+theorem getElem_oracleJoinBits {C : Set ℕ} {w : List Bool} {z : ℕ}
+    (hz : z < (C.oracleJoinBits w).length) :
+    (C.oracleJoinBits w)[z] =
+      if z % 2 = 0 then C.indicator 1 (z / 2) == 1
+      else w[z / 2]'(by rw [length_oracleJoinBits] at hz; omega) := by
+  have hw : z / 2 < w.length := by rw [length_oracleJoinBits] at hz; omega
+  refine (TauCeti.getElem_joinBitsList true
+    ((List.range w.length).map (C.indicator 1)) w hz).trans ?_
+  by_cases hp : z % 2 = 0 <;> simp [hp, List.getD, hw]
+
+/-- Even entries of `C.oracleJoinBits w` record membership in `C`. -/
+@[simp]
+theorem getElem_oracleJoinBits_two_mul_eq_true_iff {C : Set ℕ} {w : List Bool} {i : ℕ}
+    (hi : 2 * i < (C.oracleJoinBits w).length) :
+    (C.oracleJoinBits w)[2 * i] = true ↔ i ∈ C := by
+  rw [getElem_oracleJoinBits hi]
+  by_cases hC : i ∈ C <;> simp [hC]
+
+/-- Odd entries of `C.oracleJoinBits w` recover the bits of `w`. -/
+@[simp]
+theorem getElem_oracleJoinBits_two_mul_add_one {C : Set ℕ} {w : List Bool} {i : ℕ}
+    (hi : 2 * i + 1 < (C.oracleJoinBits w).length) :
+    (C.oracleJoinBits w)[2 * i + 1] = w[i]'(by rw [length_oracleJoinBits] at hi; omega) := by
+  rw [getElem_oracleJoinBits hi]
+  have hdiv : (2 * i + 1) / 2 = i := by omega
+  simp [hdiv]
+
+/-- If `G` extends `w`, then the parity join `C.join G` extends `C.oracleJoinBits w`. -/
+theorem ExtendsBits.join_oracleJoinBits {C G : Set ℕ} {w : List Bool} (hG : G.ExtendsBits w) :
+    (C.join G).ExtendsBits (C.oracleJoinBits w) := by
+  rw [extendsBits_iff_getElem]
+  intro z hz
+  rw [getElem_oracleJoinBits hz, Set.mem_join]
+  split_ifs with h
+  · by_cases hC : z / 2 ∈ C <;> simp [h, hC]
+  · have hhalf : z / 2 < w.length := by rw [length_oracleJoinBits] at hz; omega
+    have hodd : z % 2 = 1 := by omega
+    simp [hodd, hG.mem_iff_getElem hhalf]
+
+/-- `Set.oracleJoinBits` preserves prefixes. -/
+theorem oracleJoinBits_prefix_oracleJoinBits {C : Set ℕ} {u v : List Bool} (huv : u <+: v) :
+    C.oracleJoinBits u <+: C.oracleJoinBits v := by
+  have hv : {z : ℕ | v[z]? = some true}.ExtendsBits v := extendsBits_setOf_getElem?_eq_some_true
+  exact (hv.of_prefix huv).join_oracleJoinBits.prefix_of_length_le hv.join_oracleJoinBits
+    (by simpa using huv.length_le)
+
+/-- `Set.oracleJoinBits C` is computable in any oracle computing `C.indicator 1`. -/
+theorem computableIn_oracleJoinBits_of_indicator {C : Set ℕ} {O : Set (ℕ →. ℕ)}
+    (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) :
+    ComputableIn O C.oracleJoinBits :=
+  TauCeti.computableIn_joinBitsList_indicator true hC
+
+/-- `Set.oracleJoinBits C` is computable relative to `{C.oracle}`. -/
+theorem computableIn_oracleJoinBits (C : Set ℕ) : ComputableIn {C.oracle} C.oracleJoinBits :=
+  computableIn_oracleJoinBits_of_indicator C.computableIn_indicator
+
+/-- Supplying an indicator prefix of length `m ≥ w.length` to `joinBitsList true` gives
+`C.oracleJoinBits w`. -/
+theorem joinBitsList_true_range_map_indicator {C : Set ℕ} {m : ℕ} {w : List Bool}
+    (hw : w.length ≤ m) :
+    TauCeti.joinBitsList true ((List.range m).map (C.indicator 1)) w = C.oracleJoinBits w :=
+  TauCeti.joinBitsList_range_map_of_le true hw
 
 end Set
 
@@ -397,6 +581,15 @@ and the input. -/
 theorem primrec_evaln_bitAnswers :
     Primrec fun p : List Bool × ℕ × Code × ℕ => evaln (bitAnswers p.1) p.2.1 p.2.2.1 p.2.2.2 :=
   primrec_evaln primrec₂_bitAnswers
+
+/-- Bounded evaluation against `bitAnswers (C.oracleJoinBits ρ)` is computable in any oracle
+computing `C.indicator 1`, uniformly in `ρ`, fuel, program, and input. -/
+theorem computableIn_evaln_bitAnswers_oracleJoinBits {C : Set ℕ} {O : Set (ℕ →. ℕ)}
+    (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) :
+    ComputableIn O fun p : List Bool × ℕ × Code × ℕ =>
+      evaln (bitAnswers (C.oracleJoinBits p.1)) p.2.1 p.2.2.1 p.2.2.2 :=
+  primrec_evaln_bitAnswers.computableIn.comp <|
+    ((Set.computableIn_oracleJoinBits_of_indicator hC).comp ComputableIn.fst).pair ComputableIn.snd
 
 /-- Partial oracle answers for the parity join of a finite binary prefix `σ` (even addresses) with
 a set oracle `X` (odd addresses). Addresses `2 * i` with `i ≥ σ.length` supply `none`. -/
@@ -497,6 +690,48 @@ theorem evaln_setAnswers_of_evaln_bitAnswers {A : Set ℕ} {σ : List Bool} (hA 
     (setAnswers_eq_bitAnswers_of_extendsBits hA
       ((Set.mem_Iio.1 hz).trans_le (evaln_bitAnswers_use_le_length h))).symm
 
+/-- **Persistence along binary extensions for parity joins.** A successful bounded run against
+`prefixJoinAnswers X σ` succeeds with the same output and use against `prefixJoinAnswers X τ`
+whenever `σ <+: τ`. -/
+theorem evaln_prefixJoinAnswers_of_prefix {X : Set ℕ} {σ τ : List Bool} (hστ : σ <+: τ)
+    {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln (prefixJoinAnswers X σ) k c n = some d) :
+    evaln (prefixJoinAnswers X τ) k c n = some d := by
+  refine evaln_eq_some_of_forall_eq_some h fun z _ y hy => ?_
+  rw [prefixJoinAnswers_def] at hy ⊢
+  by_cases heven : z % 2 = 0
+  · rw [ite_eq_left heven] at hy ⊢
+    obtain ⟨b, hb, rfl⟩ := bitAnswers_eq_some_iff.1 hy
+    exact (bitAnswers_of_prefix hστ (List.getElem?_eq_some_iff.1 hb).1).trans hy
+  · rw [ite_eq_right heven] at hy ⊢
+    exact hy
+
+/-- A successful bounded run against `prefixJoinAnswers X σ` succeeds with the same output and use
+against `setAnswers (A.join X)` for every set `A` extending `σ`. -/
+theorem evaln_setAnswers_join_of_evaln_prefixJoinAnswers {A X : Set ℕ} {σ : List Bool}
+    (hA : A.ExtendsBits σ) {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln (prefixJoinAnswers X σ) k c n = some d) :
+    evaln (setAnswers (A.join X)) k c n = some d := by
+  classical
+  let m := max σ.length d.use
+  refine evaln_eq_some_of_eqOn
+    (evaln_prefixJoinAnswers_of_prefix (hA.prefix_map_range (le_max_left σ.length d.use)) h)
+    fun z hz => (setAnswers_join_eq_prefixJoinAnswers_of_extendsBits
+      (A.extendsBits_map_range m) ?_).symm
+  have hz' : z < d.use := Set.mem_Iio.1 hz
+  have hm : d.use ≤ m := le_max_right _ _
+  simp only [List.length_map, List.length_range]
+  omega
+
+/-- A successful bounded run against `setAnswers (A.join X)` with use at most `2 * σ.length`
+succeeds with the same output and use against `prefixJoinAnswers X σ` whenever `A` extends `σ`. -/
+theorem evaln_prefixJoinAnswers_of_evaln_setAnswers_join {A X : Set ℕ} {σ : List Bool}
+    (hA : A.ExtendsBits σ) {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln (setAnswers (A.join X)) k c n = some d) (huse : d.use ≤ 2 * σ.length) :
+    evaln (prefixJoinAnswers X σ) k c n = some d :=
+  evaln_eq_some_of_eqOn h fun _ hz =>
+    setAnswers_join_eq_prefixJoinAnswers_of_extendsBits hA ((Set.mem_Iio.1 hz).trans_le huse)
+
 /-- **Soundness on all set extensions.** If `evaln (bitAnswers σ) k c n = some d`, then `d.output`
 belongs to `eval A.oracle c n` for every set `A` extending `σ`. -/
 theorem mem_eval_oracle_of_evaln_bitAnswers {A : Set ℕ} {σ : List Bool} (hA : A.ExtendsBits σ)
@@ -524,6 +759,37 @@ theorem exists_append_evaln_bitAnswers_of_mem_eval_oracle {A : Set ℕ} {σ : Li
     have hlen : (σ ++ δ).length = m := by simp [hδ, τ]
     exact (Set.mem_Iio.1 hz).trans_le (huse.trans ((le_max_right _ _).trans_eq hlen.symm))
   exact setAnswers_eq_bitAnswers_of_extendsBits hAτ hzlen
+
+/-- If `e` agrees with `1 - C.indicator 1 k` on `k` against `A.joinBits w`, then it cannot output
+`C.indicator 1 k` on `k` relative to `G ⊕ A` for any `G` extending `w`. -/
+theorem _root_.Set.ExtendsBits.notMem_eval_indicator_of_agreesAt_compl {A C G : Set ℕ}
+    {w : List Bool} {e : Code} {k fuel : ℕ} (hbits : G.ExtendsBits w)
+    (hag : AgreesAt (bitAnswers (A.joinBits w)) fuel e (fun _ => 1 - C.indicator 1 k) k) :
+    C.indicator 1 k ∉ eval (G.join A).oracle e k := by
+  intro hmem
+  obtain ⟨dH, hdH, hout⟩ := agreesAt_iff.1 hag
+  have hwrong : 1 - C.indicator 1 k ∈ eval (G.join A).oracle e k :=
+    hout ▸ mem_eval_oracle_of_evaln_bitAnswers hbits.join_joinBits hdH
+  have heq := Part.mem_unique hwrong hmem
+  by_cases hk : k ∈ C <;> simp [hk] at heq
+
+/-- From a convergent run of `e` on `G ⊕ A` outputting `v` at `k`, extract a length bound `M ≥ m`
+such that every length-`M` prefix `w` extended by `G` witnesses agreement against `A.joinBits w`
+with fuel `M`. -/
+theorem exists_le_forall_agreesAt_joinBits_of_mem_eval {A G : Set ℕ} {e : Code} {k v : ℕ}
+    (hmem : v ∈ eval (G.join A).oracle e k) (m : ℕ) :
+    ∃ M ≥ m, ∀ w : List Bool, w.length = M → G.ExtendsBits w →
+      AgreesAt (bitAnswers (A.joinBits w)) M e (fun _ => v) k := by
+  obtain ⟨δ, fuel, dH, hδ, hdH, hout⟩ :=
+    exists_append_evaln_bitAnswers_of_mem_eval_oracle (Set.extendsBits_nil _) hmem
+  rw [List.nil_append] at hδ hdH
+  refine ⟨max (max m fuel) δ.length, (le_max_left m fuel).trans (le_max_left _ _),
+    fun w hlen hbits => ?_⟩
+  have hpre : δ <+: A.joinBits w :=
+    hδ.prefix_of_length_le hbits.join_joinBits (by simp [hlen]; omega)
+  exact agreesAt_bitAnswers_of_prefix_of_le hpre
+    ((le_max_right m fuel).trans (le_max_left _ _))
+    ((agreesAt_iff_of_evaln_eq_some hdH).2 hout)
 
 /-- `HasConvergentExt c x β` holds when some finite binary extension `β ++ δ` makes bounded
 evaluation of `c` at `x` succeed at some fuel `k`. -/
@@ -709,7 +975,91 @@ theorem mem_eval_oracle_of_mem_findConvergentExt {c : Code} {x : ℕ} {β : List
   obtain ⟨k, hk⟩ := exists_evaln_of_mem_findConvergentExt hw
   exact mem_eval_oracle_of_evaln_bitAnswers hY hk
 
+/-- Given an oracle-computable Boolean test `f` on finite binary suffixes, decoding a single
+candidate `(τ, k)` from `m`, testing `f τ`, and running bounded evaluation `evaln` of `c` at `x`
+against `bitAnswers (σ ++ τ)` with fuel `k` to return its optional output is binary computable
+in the same oracle set `O`. -/
+theorem _root_.ComputableIn.cond_evaln_bitAnswers_output {O : Set (ℕ →. ℕ)} {f : List Bool → Bool}
+    (hf : ComputableIn O f) (σ : List Bool) (c : Code) :
+    ComputableIn₂ O fun (x m : ℕ) =>
+      (decode (α := List Bool × ℕ) m).bind fun p =>
+        _root_.cond (f p.1) ((evaln (bitAnswers (σ ++ p.1)) p.2 c x).map Halt.output) none := by
+  have hdec : ComputableIn O fun q : ℕ × ℕ => decode (α := List Bool × ℕ) q.2 :=
+    (Primrec.decode.comp Primrec.snd).computableIn
+  have hchk : ComputableIn O fun r : (ℕ × ℕ) × (List Bool × ℕ) => f r.2.1 :=
+    hf.comp (Primrec.fst.comp Primrec.snd).computableIn
+  have hev_prim : Primrec fun r : (ℕ × ℕ) × (List Bool × ℕ) =>
+      (evaln (bitAnswers (σ ++ r.2.1)) r.2.2 c r.1.1).map Halt.output :=
+    Primrec.option_map
+      (primrec_evaln_bitAnswers.comp <|
+        (Primrec.list_append.comp (Primrec.const σ) (Primrec.fst.comp Primrec.snd)).pair <|
+          (Primrec.snd.comp Primrec.snd).pair <|
+            (Primrec.const c).pair (Primrec.fst.comp Primrec.fst))
+      (Halt.primrec_output.comp Primrec.snd).to₂
+  have hcond_prim : Primrec fun p : Bool × Option ℕ => _root_.cond p.1 p.2 none :=
+    Primrec.cond Primrec.fst Primrec.snd (Primrec.const none)
+  have hcond_body : ComputableIn O fun r : (ℕ × ℕ) × (List Bool × ℕ) =>
+      _root_.cond (f r.2.1)
+        ((evaln (bitAnswers (σ ++ r.2.1)) r.2.2 c r.1.1).map Halt.output) none :=
+    hcond_prim.computableIn.comp (hchk.pair hev_prim.computableIn)
+  exact hdec.option_bind hcond_body
+
 end TauCeti.Oracle.Single.Code
+
+/-! ### Even-index projection -/
+
+namespace List
+
+/-- Extract the even-indexed entries of complete pairs `(2 * i, 2 * i + 1)` from a binary string
+`w`, retaining indices `i < w.length / 2` and dropping any trailing unpaired even bit when
+`w.length` is odd. -/
+def evenBits (w : List Bool) : List Bool :=
+  (List.range (w.length / 2)).map fun i => w.getD (2 * i) false
+
+/-- The length of `w.evenBits` is `w.length / 2`. -/
+@[simp]
+theorem length_evenBits (w : List Bool) : w.evenBits.length = w.length / 2 := by
+  simp [evenBits]
+
+/-- Indexing into `w.evenBits` reads the bit at index `2 * i` in `w`. -/
+@[simp]
+theorem getElem_evenBits {w : List Bool} {i : ℕ} (hi : i < w.evenBits.length) :
+    w.evenBits[i] = w[2 * i]'(by rw [length_evenBits] at hi; omega) := by
+  have h2i : 2 * i < w.length := by rw [length_evenBits] at hi; omega
+  simp [evenBits, List.getD_eq_getElem?_getD, h2i]
+
+/-- `List.evenBits` preserves prefixes. -/
+theorem evenBits_prefix_of_prefix {u v : List Bool} (huv : u <+: v) :
+    u.evenBits <+: v.evenBits := by
+  refine List.prefix_iff_getElem?.2 fun i hi => ?_
+  have hi' : i < u.length / 2 := by simpa [length_evenBits] using hi
+  have hiv : i < v.length / 2 := hi'.trans_le (Nat.div_le_div_right huv.length_le)
+  have h2i : 2 * i < u.length := by omega
+  rw [List.getElem?_eq_getElem (by simpa [length_evenBits] using hiv),
+    getElem_evenBits (by simpa [length_evenBits] using hiv),
+    getElem_evenBits hi]
+  exact congrArg some (huv.getElem h2i).symm
+
+/-- `List.evenBits` is primitive recursive. -/
+theorem primrec_evenBits : Primrec List.evenBits :=
+  Primrec.list_map
+    (Primrec.list_range.comp (Primrec.nat_div.comp Primrec.list_length (Primrec.const 2)))
+    (((Primrec.list_getD false).comp Primrec.fst
+      (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd)).to₂)
+
+end List
+
+namespace Set
+
+/-- `List.evenBits` recovers `w` from `X.joinBits w`. -/
+@[simp]
+theorem evenBits_joinBits (X : Set ℕ) (w : List Bool) : (X.joinBits w).evenBits = w := by
+  apply List.ext_getElem
+  · simp
+  · intro i hi₁ hi₂
+    simp
+
+end Set
 
 /-! ### Coherent growing chains of binary strings -/
 

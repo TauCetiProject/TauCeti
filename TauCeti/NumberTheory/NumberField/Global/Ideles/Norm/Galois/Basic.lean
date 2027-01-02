@@ -83,13 +83,12 @@ theorem ideleExtension_ideleNormMap (x : IdeleGroup (𝓞 L) L) :
   simp only [Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The idele-class norm of a Galois extension is the product of the Galois conjugates**:
-extended back to `L`, the norm of the class of an idele `x` of `L` is the class of `∏_σ σ x`. -/
-theorem ideleClassExtension_ideleClassNormMap (x : IdeleGroup (𝓞 L) L) :
-    ideleClassExtension K L (ideleClassNormMap K L x) =
-      ∏ σ : L ≃ₐ[K] L, ((Units.map (adeleGaloisAction K L σ) x : IdeleGroup (𝓞 L) L) :
-        IdeleClassGroup (𝓞 L) L) := by
-  rw [ideleClassNormMap_mk, ideleClassExtension_mk, ideleExtension_ideleNormMap,
-    QuotientGroup.mk_prod]
+extended back to `L`, the norm of an idele class `c` of `L` is `∏_σ σ c`. -/
+theorem ideleClassExtension_ideleClassNormMap (c : IdeleClassGroup (𝓞 L) L) :
+    ideleClassExtension K L (ideleClassNormMap K L c) = ∏ σ : L ≃ₐ[K] L, σ • c := by
+  induction c using QuotientGroup.induction_on with | H x => ?_
+  simp only [ideleClassNormMap_mk, ideleClassExtension_mk, ideleExtension_ideleNormMap,
+    QuotientGroup.mk_prod, ideleClass_smul_mk, idele_smul_def]
 
 /-- **The idele norm of a quadratic extension**: if `g` is the nontrivial automorphism of the
 quadratic extension `L / K`, then, extended back to `L`, the norm of an idele `x` of `L` is
