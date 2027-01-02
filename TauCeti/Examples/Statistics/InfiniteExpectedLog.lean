@@ -78,6 +78,11 @@ theorem ratio_ne_zero {x : ℝ} (hx : x ∈ Ioo 0 1) : ratio x ≠ 0 := by
   have h : 0 < x * (1 - Real.log x) ^ 2 := mul_pos hx.1 (pow_pos (by linarith) 2)
   exact (ENNReal.ofReal_pos.2 (inv_pos.2 h)).ne'
 
+/-- The likelihood ratio at `x = exp (1 - u)`. -/
+private theorem ratio_exp_one_sub (u : ℝ) :
+    ratio (Real.exp (1 - u)) = ENNReal.ofReal (Real.exp (1 - u) * u ^ 2)⁻¹ := by
+  rw [ratio, Real.log_exp, sub_sub_cancel]
+
 /-- The change of variables `x = exp (1 - u)` in an integral for the alternative. -/
 theorem lintegral_alternative (F : ℝ → ℝ≥0∞) :
     ∫⁻ x, F x ∂alternative =
@@ -96,9 +101,8 @@ theorem lintegral_alternative (F : ℝ → ℝ≥0∞) :
     lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi
       (fun u _ ↦ (hderiv u).hasDerivWithinAt) fun u _ v _ h ↦ by simpa using h]
   refine lintegral_congr fun u ↦ ?_
-  rw [Pi.mul_apply, ← mul_assoc, ratio, ← ENNReal.ofReal_mul (abs_nonneg _), Real.log_exp,
-    abs_neg, abs_of_pos (Real.exp_pos _), sub_sub_cancel, mul_inv,
-    mul_inv_cancel_left₀ (Real.exp_ne_zero _)]
+  rw [Pi.mul_apply, ← mul_assoc, ratio_exp_one_sub, ← ENNReal.ofReal_mul (abs_nonneg _),
+    abs_neg, abs_of_pos (Real.exp_pos _), mul_inv, mul_inv_cancel_left₀ (Real.exp_ne_zero _)]
 
 instance : IsProbabilityMeasure alternative := by
   constructor
@@ -111,20 +115,20 @@ instance : IsProbabilityMeasure alternative := by
 /-- The likelihood ratio is an e-variable for the null `{nullLaw}`. -/
 theorem isEVar_ratio : IsEVar ratio {nullLaw} := by
   refine isEVar_singleton_iff.2 ⟨measurable_ratio, ?_⟩
-  rw [← setLIntegral_univ, ← withDensity_apply _ .univ]
-  exact (measure_univ (μ := alternative)).le
+  rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← alternative_def, measure_univ]
 
 /-- The integral of `Y / ratio` for the alternative is the integral of `Y` for the null law. -/
 theorem lintegral_div_ratio (Y : ℝ → ℝ≥0∞) :
     ∫⁻ x, Y x / ratio x ∂alternative = ∫⁻ x, Y x ∂nullLaw := by
   rw [alternative, lintegral_withDensity_eq_lintegral_mul_non_measurable _ measurable_ratio
-    (ae_of_all _ fun x ↦ (ratio_ne_top x).lt_top)]
+    (ae_of_all _ fun x ↦ (ratio_ne_top x).lt_top), nullLaw_def]
   refine setLIntegral_congr_fun measurableSet_Ioo fun x hx ↦ ?_
   exact ENNReal.mul_div_cancel (ratio_ne_zero hx) (ratio_ne_top x)
 
 /-- The likelihood ratio is positive and finite almost everywhere for the alternative. -/
-theorem ae_ratio_ne : ∀ᵐ x ∂alternative, ratio x ≠ 0 ∧ ratio x ≠ ∞ :=
-  (ae_withDensity_iff measurable_ratio).2 (ae_of_all _ fun x hx ↦ ⟨hx, ratio_ne_top x⟩)
+theorem ae_ratio_ne : ∀ᵐ x ∂alternative, ratio x ≠ 0 ∧ ratio x ≠ ∞ := by
+  rw [alternative_def]
+  exact (ae_withDensity_iff measurable_ratio).2 (ae_of_all _ fun x hx ↦ ⟨hx, ratio_ne_top x⟩)
 
 /-- The likelihood ratio is a numeraire for the null `{nullLaw}`: the integral of `Y / ratio` for
 the alternative is at most `alternative {ratio ≠ 0 ∧ ratio ≠ ∞}` for every e-variable `Y`. -/
@@ -136,20 +140,26 @@ theorem lintegral_div_ratio_le {Y : ℝ → ℝ≥0∞} (hY : IsEVar Y {nullLaw}
 
 /-! ### Its expected logarithm is infinite -/
 
+/-- The logarithm of a positive multiple of the likelihood ratio, in the variable `u` for which
+`x = exp (1 - u)`. -/
+private theorem log_mul_ratio_exp_one_sub {c u : ℝ} (hc : 0 < c) (hu : u ≠ 0) :
+    ENNReal.log (ENNReal.ofReal c * ratio (Real.exp (1 - u))) =
+      ((u - 1 - 2 * Real.log u + Real.log c : ℝ) : EReal) := by
+  have hpos : 0 < (Real.exp (1 - u) * u ^ 2)⁻¹ := by positivity
+  rw [ratio_exp_one_sub, ← ENNReal.ofReal_mul hc.le, ENNReal.log_ofReal_of_pos (mul_pos hc hpos),
+    EReal.coe_eq_coe_iff, Real.log_mul hc.ne' hpos.ne', Real.log_inv,
+    Real.log_mul (Real.exp_ne_zero _) (by positivity), Real.log_exp, Real.log_pow]
+  push_cast
+  ring
+
 /-- A lower bound for the logarithm of a multiple of the likelihood ratio, in the variable `u` for
 which `x = exp (1 - u)`. -/
-private theorem le_log_mul_ratio {c u : ℝ} (hc : 0 < c) (hu : 1 < u) :
+private theorem le_log_mul_ratio {c u : ℝ} (hc : 0 < c) (hu : 0 < u) :
     ((u / 2 - (2 * Real.log 4 - 1 - Real.log c) : ℝ) : EReal) ≤
       ENNReal.log (ENNReal.ofReal c * ratio (Real.exp (1 - u))) := by
-  have hu0 : 0 < u := one_pos.trans hu
-  have hpos : 0 < (Real.exp (1 - u) * u ^ 2)⁻¹ := by positivity
-  rw [ratio, Real.log_exp, sub_sub_cancel, ← ENNReal.ofReal_mul hc.le,
-    ENNReal.log_ofReal_of_pos (mul_pos hc hpos), EReal.coe_le_coe_iff,
-    Real.log_mul hc.ne' hpos.ne', Real.log_inv, Real.log_mul (Real.exp_ne_zero _) (by positivity),
-    Real.log_exp, Real.log_pow]
+  rw [log_mul_ratio_exp_one_sub hc hu.ne', EReal.coe_le_coe_iff]
   have h := Real.log_le_sub_one_of_pos (show 0 < u / 4 by positivity)
-  rw [Real.log_div hu0.ne' (by norm_num)] at h
-  push_cast
+  rw [Real.log_div hu.ne' (by norm_num)] at h
   linarith
 
 /-- The expected logarithm of every positive multiple of the likelihood ratio is infinite for the
@@ -178,13 +188,13 @@ theorem erealIntegral_log_mul_ratio {c : ℝ} (hc : 0 < c) :
     refine ENNReal.ofReal_add_le.trans ?_
     gcongr
     rw [← EReal.real_coe_toENNReal (u / 2 - K)]
-    exact EReal.toENNReal_le_toENNReal (le_log_mul_ratio hc hu)
+    exact EReal.toENNReal_le_toENNReal (le_log_mul_ratio hc this)
   · refine ne_top_of_le_ne_top hconst (setLIntegral_mono' measurableSet_Ioi fun u hu ↦ ?_)
+    have : (0 : ℝ) < u := one_pos.trans hu
     gcongr
     rw [← EReal.real_coe_toENNReal K]
     refine EReal.toENNReal_le_toENNReal ?_
-    refine (EReal.neg_le_neg_iff.2 (le_log_mul_ratio hc hu)).trans ?_
-    have : (0 : ℝ) < u := one_pos.trans hu
+    refine (EReal.neg_le_neg_iff.2 (le_log_mul_ratio hc this)).trans ?_
     rw [← EReal.coe_neg, EReal.coe_le_coe_iff]
     linarith
 
@@ -197,8 +207,9 @@ theorem erealIntegral_log_ratio :
 /-- The relative entropy of the alternative with respect to the null law is infinite. -/
 theorem klDiv_alternative_nullLaw : klDiv alternative nullLaw = ∞ := by
   refine klDiv_of_not_integrable fun h ↦ ?_
-  have hrn : ∀ᵐ x ∂alternative, alternative.rnDeriv nullLaw x = ratio x :=
-    (withDensity_absolutelyContinuous nullLaw ratio).ae_le
+  have hrn : ∀ᵐ x ∂alternative, alternative.rnDeriv nullLaw x = ratio x := by
+    rw [alternative_def]
+    exact (withDensity_absolutelyContinuous nullLaw ratio).ae_le
       (nullLaw.rnDeriv_withDensity measurable_ratio)
   have hlog : (fun x ↦ ((llr alternative nullLaw x : ℝ) : EReal)) =ᵐ[alternative]
       fun x ↦ ENNReal.log (ratio x) := by
