@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.FunLeft
-import TauCeti.GroupTheory.Coset.Sum
+import TauCeti.GroupTheory.Coset.Finsum
 
 /-!
 # Sums over subgroups acting through finitely many permutations

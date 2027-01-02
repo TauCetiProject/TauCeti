@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import Mathlib.GroupTheory.DoubleCoset
+import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # The relative position of a diagonal matrix times a transvection
@@ -139,7 +139,8 @@ theorem diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub (hπ : algebraMap R
       (a - m • (Pi.single i 1 - Pi.single j 1)) ∘ Equiv.swap i j := by
     rw [show a - m • (Pi.single i 1 - Pi.single j 1) =
         a + (m : ℤ) • (Pi.single j 1 - Pi.single i 1) by module,
-      add_smul_single_sub_single_comp_swap, show a i - a j - m = -n by omega]
+      ← robinHood_eq_add_smul, ← robinHood_eq_add_smul,
+      robinHood_eq_robinHood_sub_comp_swap a i j (-n), show a i - a j - -n = m by omega]
   rw [← doubleCoset_diagGL_comp_perm (algebraMap R K) _ (Equiv.swap i j)]
   refine mem_doubleCoset.mpr ⟨GeneralLinearGroup.map (algebraMap R K)
       ((permutationGL (Equiv.swap i j))⁻¹ * transvectionUnit hij (ϖ ^ n * (u⁻¹ : Rˣ)) *

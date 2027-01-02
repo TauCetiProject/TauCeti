@@ -12,7 +12,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Data.Finset.Inversions
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.PGroup
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence.PGroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection

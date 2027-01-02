@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Ring.Pi
 public import Mathlib.Logic.Equiv.Basic
 import Mathlib.Algebra.Group.Action.Defs
-import Mathlib.Tactic.Abel
 
 /-!
 # Coordinate transpositions
@@ -16,8 +15,7 @@ import Mathlib.Tactic.Abel
 A transposition fixes the families with equal entries at the two indices. In general it moves the
 difference of the two entries from one index to the other. Over a ring, the displacement is a
 multiple of the difference of the corresponding coordinate vectors. This identifies the direction
-that occurs in divided differences across a reflecting hyperplane. On a line in this direction the
-transposition is a reflection.
+that occurs in divided differences across a reflecting hyperplane.
 -/
 
 public section
@@ -52,22 +50,5 @@ theorem sub_comp_swap {ι R : Type*} [DecidableEq ι] [NonAssocRing R] (x : ι �
   rw [sub_comp_swap_eq_single_sub_single]
   ext l
   simp [mul_sub, Pi.single_apply]
-
-/-- The transposition of `i` and `j` reflects the line through `x` in the direction `eⱼ - eᵢ`: it
-exchanges the points with the parameters `k` and `xᵢ - xⱼ - k`. -/
-theorem add_smul_single_sub_single_comp_swap {ι R : Type*} [DecidableEq ι] [NonAssocRing R]
-    (x : ι → R) (k : R) (i j : ι) :
-    (x + k • (Pi.single j 1 - Pi.single i 1)) ∘ Equiv.swap i j =
-      x + (x i - x j - k) • (Pi.single j 1 - Pi.single i 1) := by
-  funext l
-  rcases eq_or_ne i j with rfl | hij
-  · simp
-  rcases eq_or_ne l i with rfl | hli
-  · simp [hij]
-    abel
-  rcases eq_or_ne l j with rfl | hlj
-  · simp [hli]
-    abel
-  · simp [hli, hlj, Equiv.swap_apply_of_ne_of_ne]
 
 end TauCeti

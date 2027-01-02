@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
+public import Mathlib.GroupTheory.PGroup
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.RingTheory.Noetherian.Nilpotent
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Block
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
-import TauCeti.RingTheory.Ideal.Quotient.Radical
 
 /-!
 # The kernel of reduction on `GL_n` is a `p`-group
@@ -22,12 +22,6 @@ elements, and let `p` be nilpotent in `R`; examples are the reductions `ℤ/pᵃ
 `p`. Then the kernel of `GL_n(R) → GL_n(S)` is a `p`-group
 (`Matrix.GeneralLinearGroup.isPGroup_ker_map`). So an element of `GL_n(S)` of order prime to `p` in
 the image of a subgroup of `GL_n(R)` lifts to an element of that subgroup of the same order.
-
-For an ideal `J` of `R` whose radical contains `p`, and an ideal `I` contained in this radical, it
-follows that the image in `GL_n(R ⧸ J)` of the matrices which are upper unitriangular modulo `I` is
-a `p`-group (`TauCeti.isPGroup_map_quotientMk_upperUnitriangularCongruenceSubgroup`). For example,
-`R` may be a local ring with residue field of characteristic `p`, `I` its maximal ideal and `J` a
-power of `I`.
 -/
 
 public section
@@ -54,33 +48,3 @@ theorem isPGroup_ker_map {p : ℕ} (f : R →+* S) (hf : RingHom.ker f ≤ nilra
   exact isNilpotent_of_forall_apply_mem hI fun i k ↦ Ideal.subset_span ⟨(i, k), rfl⟩
 
 end Matrix.GeneralLinearGroup
-
-namespace TauCeti
-
-open Matrix
-
-/-- If the ideal `I` and the natural number `p` lie in the radical of the ideal `J`, then the image
-in `GL_m(R ⧸ J)` of the upper-unitriangular congruence subgroup modulo `I` is a `p`-group. -/
-theorem isPGroup_map_quotientMk_upperUnitriangularCongruenceSubgroup {m R : Type*} [Fintype m]
-    [LinearOrder m] [CommRing R] {I J : Ideal R} {p : ℕ} (hIJ : I ≤ J.radical)
-    (hp : (p : R) ∈ J.radical) :
-    IsPGroup p ((upperUnitriangularCongruenceSubgroup m I).map
-      (GeneralLinearGroup.map (Ideal.Quotient.mk J))) := by
-  have hker : IsPGroup p
-      (GeneralLinearGroup.map (n := m) (Ideal.Quotient.factor J.le_radical)).ker := by
-    have h := (Ideal.Quotient.factor_ker_radical J).le
-    refine GeneralLinearGroup.isPGroup_ker_map _ h (mem_nilradical.1 (h ?_))
-    rw [RingHom.mem_ker, map_natCast, ← map_natCast (Ideal.Quotient.mk _),
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact hp
-  have hU : IsPGroup p (upperUnitriangularGroup m (R ⧸ J.radical)) := by
-    rw [upperUnitriangularGroup_eq_unitriangularSubgroup_id]
-    refine isPGroup_unitriangularSubgroup _ ?_
-    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem.2 hp]
-    exact .zero
-  refine (hU.comap_of_ker_isPGroup _ hker).to_le (Subgroup.map_le_iff_le_comap.2 fun g hg ↦ ?_)
-  rw [Subgroup.mem_comap, Subgroup.mem_comap, ← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp,
-    Ideal.Quotient.factor_comp_mk, map_mem_upperUnitriangularGroup_iff]
-  exact upperUnitriangularCongruenceSubgroup_mono hIJ hg
-
-end TauCeti

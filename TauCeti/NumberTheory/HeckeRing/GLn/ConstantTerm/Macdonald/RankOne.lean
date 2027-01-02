@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
+import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
-import TauCeti.LinearAlgebra.Pi.Swap
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.RelativeIwasawa
 import TauCeti.RingTheory.DiscreteValuationRing.Sphere
 
@@ -163,7 +163,7 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_eq_add_sum [AddCom
   · rw [apply_permutationGL_swap_mul_transvectionUnit_of_dvd hπ hK hij.ne hd.le hc,
       hsum d (fun k hk ↦ iff_of_true ((pow_dvd_pow ϖ hk).trans hc) hk) le_rfl]
     have hs : μ ∘ Equiv.swap i j = μ + (d : ℤ) • (Pi.single j 1 - Pi.single i 1) := by
-      simpa [hd] using add_smul_single_sub_single_comp_swap μ 0 i j
+      rw [← robinHood_eq_add_smul, ← robinHood_sub_eq_comp_swap, show μ i - μ j = d by omega]
     simp only [G, ← hs, Function.comp_def]
   · have hc0 : c ≠ 0 := fun h ↦ hc (h ▸ dvd_zero _)
     obtain ⟨r, v, rfl⟩ := _root_.IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hc0 hϖ
@@ -361,10 +361,12 @@ theorem exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_e
   have hν' : ν = μ ∘ Equiv.swap i j ∨ ν = (μ ∘ Equiv.swap i j) ∘ Equiv.swap i j := by
     rw [show (μ ∘ Equiv.swap i j) ∘ Equiv.swap i j = μ by ext l; simp]
     exact hν.symm
+  have hM' : ((μ ∘ Equiv.swap i j) i - (μ ∘ Equiv.swap i j) j).natAbs < M := by
+    simpa [Int.natAbs_sub_comm (μ j)] using hM
   have hL (c : R) := sum_apply_permutationGL_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel hν hνij
     hM zero_le_one c
   have hR (c : R) := sum_apply_permutationGL_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel hν' hνij
-    (M := M) (by simpa using by omega) le_rfl c
+    hM' le_rfl c
   simp only [pow_zero, one_mul, pow_one] at hL hR
   rcases hz with rfl | rfl
   · calc _ = ∑ e : R ⧸ maximalIdeal R ^ M,
