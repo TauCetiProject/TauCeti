@@ -77,9 +77,10 @@ theorem baseChangeMap_mkQuotient_eq_val_characterEquivOfComapEq
       χ.val) :
     (CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H' T')).hom f =
       (characterEquivOfComapEq e h χ).val := by
-  rw [val_characterEquivOfComapEq, ← hf, ← BialgHom.comp_apply, ← CommHopfAlgCat.hom_comp,
-    ← BialgHom.comp_apply, ← CommHopfAlgCat.hom_comp,
-    CommHopfAlgCat.baseChangeMap_mkQuotient_comp_baseChangeQuotientIsoOfComapEq_inv,
-    Iso.hom_inv_id_assoc]
+  have hi : CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H' T') =
+      e.hom ≫ CommHopfAlgCat.baseChangeMap (CommHopfAlgCat.mkQuotient H T) ≫
+        (CommHopfAlgCat.baseChangeQuotientIsoOfComapEq e h).inv := by simp
+  rw [val_characterEquivOfComapEq, ← hf, hi]
+  simp only [CommHopfAlgCat.hom_comp, BialgHom.comp_apply]
 
 end TauCeti.HopfIdeal

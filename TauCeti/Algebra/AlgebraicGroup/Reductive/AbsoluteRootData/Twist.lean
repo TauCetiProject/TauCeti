@@ -243,13 +243,12 @@ theorem autCongr_comparison_ofSplit {ι' X' Y' : Type*} [AddCommGroup X'] [AddCo
   -- The root datum of the split group is `Ψ` and its base is `b` by definition
   -- (`rootDatum_ofSplit`, `base_ofSplit`), so `φ σ` is an automorphism of it which preserves the
   -- base.
-  let θ : (ofSplit hH T Ψ b hroot hrefl).rootDatum.Aut := φ σ
-  have h1 : θ * (ofSplit hH T Ψ b hroot hrefl).torusGaloisAction σ = θ := by
-    rw [torusGaloisAction_ofSplit]
-    exact mul_one _
-  have h := (isConjugation_ofSplit_mapIso hH T Ψ b hroot hrefl (ρ σ).asIso (φ σ)
-    (hρ σ)).autCongr_comparison_mul_torusGaloisAction D hσ (h1 ▸ hφ)
-  exact (congrArg _ h1).symm.trans h
+  let D₀ := ofSplit hH T Ψ b hroot hrefl
+  let θ : D₀.rootDatum.Aut := φ σ
+  have h := (D₀.isConjugation_comparison D e).torusGaloisAction_mul_inv_autCongr_mul_mem_weylGroup
+    (isConjugation_ofSplit_mapIso hH T Ψ b hroot hrefl (ρ σ).asIso θ (hρ σ)) hσ
+  rw [torusGaloisAction_ofSplit, one_apply, mul_one] at h
+  exact D₀.autCongr_comparison_eq_galoisAction D e h hφ (mul_inv_cancel θ ▸ one_mem _)
 
 /-- The absolute Galois group acts on the based root datum of a twist through `φ`, if the values of
 `φ` preserve the base. In general it acts through the based parts of these values. -/

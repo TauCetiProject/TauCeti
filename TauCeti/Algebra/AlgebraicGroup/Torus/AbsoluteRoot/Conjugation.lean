@@ -259,8 +259,8 @@ theorem isCharacterConjugation_characterEquivOfComapEq
   refine isCharacterConjugation_iff.mpr <|
     (BialgHom.isConjugationEquiv_characterRestriction_iff _ _).mpr
       ⟨1, i.inv.hom, fun χ ↦ (val_characterEquivOfComapEq e h χ).symm, fun f ↦ ?_⟩
-  rw [HopfAlgebra.pointConjugationAlgHom_one, AlgHom.id_apply, ← CommHopfAlgCat.hom_baseChangeMap,
-    ← CommHopfAlgCat.hom_baseChangeMap, hi, CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_comp,
-    BialgHom.comp_apply, BialgHom.comp_apply]
+  rw [HopfAlgebra.pointConjugationAlgHom_one, AlgHom.id_apply]
+  simpa only [CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    CommHopfAlgCat.hom_baseChangeMap] using congr($(hi).hom f)
 
 end TauCeti.HopfIdeal
