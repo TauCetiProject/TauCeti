@@ -88,6 +88,11 @@ theorem getElem_initialSegment (x : ℕ → A) (n : ℕ) {i : ℕ} (h : i < (ini
     (initialSegment x n)[i] = x i := by
   simp [initialSegment]
 
+/-- An initial segment of `x` is the image of `List.range n` under `x`. -/
+theorem initialSegment_eq_range_map (x : ℕ → A) (n : ℕ) :
+    initialSegment x n = (List.range n).map x :=
+  List.ext_getElem (by simp) fun i _ _ => by simp
+
 /-- Passing from length `n` to length `n + 1` appends the next coordinate. -/
 lemma initialSegment_succ (x : ℕ → A) (n : ℕ) :
     initialSegment x (n + 1) = initialSegment x n ++ [x n] := by
@@ -115,6 +120,15 @@ theorem initialSegment_prefix_initialSegment (x : ℕ → A) {m n : ℕ} (h : m 
 theorem initialSegment_eq_initialSegment_iff {x y : ℕ → A} {n : ℕ} :
     initialSegment x n = initialSegment y n ↔ ∀ i < n, x i = y i := by
   simp only [initialSegment, List.ofFn_inj, funext_iff, Fin.forall_iff]
+
+/-- Taking a window of length `k` starting at `m` from an initial segment of length at least
+`m + k` returns the shifted entries of the sequence. -/
+theorem take_drop_initialSegment (x : ℕ → A) {m k n : ℕ} (h : m + k ≤ n) :
+    ((initialSegment x n).drop m).take k = List.ofFn fun i : Fin k ↦ x (m + i) := by
+  apply List.ext_getElem
+  · simp; omega
+  · intro t ht1 ht2
+    simp [initialSegment_def]
 
 /-- An infinite sequence is a branch when every finite initial segment belongs to the tree. -/
 def IsBranch (T : tree A) (x : ℕ → A) : Prop :=

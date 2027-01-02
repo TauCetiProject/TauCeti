@@ -16,6 +16,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.RingTheory.KrullDimension.Fiber
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
@@ -406,11 +407,9 @@ theorem topologicalKrullDim_le_add_of_relativeDimensionLE [IsLocallyNoetherian X
       = ringKrullDim Γ(X, V x) := PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim _
     _ ≤ ringKrullDim Γ(Y, U x) + d :=
       ringKrullDim_le_add_of_relativeDimensionLE (f.appLE (U x) (V x) (hVU x))
-    _ = topologicalKrullDim (Spec Γ(Y, U x)) + d :=
-      congrArg (· + (d : WithBot ℕ∞)) (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim _).symm
     _ ≤ topologicalKrullDim Y + d := by
       gcongr
-      exact (hU x).fromSpec.isEmbedding.isInducing.topologicalKrullDim_le
+      exact (hU x).ringKrullDim_le_topologicalKrullDim
 
 /-- If `f : X ⟶ Y` and `g : Y ⟶ Z` are locally of finite type of relative dimensions at most `d`
 and `e`, then `f ≫ g` has relative dimension at most `d + e`. -/

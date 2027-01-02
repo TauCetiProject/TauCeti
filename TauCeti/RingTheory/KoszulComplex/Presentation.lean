@@ -96,6 +96,17 @@ theorem koszulRelations_le_ker (φ : Module.Dual R M) : koszulRelations φ ≤ L
   intro u v
   simp [mul_comm]
 
+/-- **Koszul relations are functorial.** A semilinear map `g : M → N` over a ring homomorphism `a`
+which carries the functional `φ` to `ψ` maps the Koszul relations of `φ` into those of `ψ`. -/
+theorem map_mem_koszulRelations {S N : Type*} [CommRing S] [AddCommGroup N] [Module S N]
+    {a : R →+* S} {φ : Module.Dual R M} {ψ : Module.Dual S N} (g : M →ₛₗ[a] N)
+    (h : ∀ m, ψ (g m) = a (φ m)) {m : M} (hm : m ∈ koszulRelations φ) :
+    g m ∈ koszulRelations ψ := by
+  suffices koszulRelations φ ≤ (koszulRelations ψ).comap g from this hm
+  rw [koszulRelations_eq_span, Submodule.span_le]
+  rintro _ ⟨u, v, rfl⟩
+  simpa [h] using smul_sub_smul_mem_koszulRelations ψ (g u) (g v)
+
 /-- The quotient of `M` by the Koszul relations. It surjects onto `φ(M)` via
 `koszulPresentation.toRange`, with kernel annihilated by `φ(M)` (Stacks 05ED). -/
 abbrev koszulPresentation (φ : Module.Dual R M) := M ⧸ koszulRelations φ
