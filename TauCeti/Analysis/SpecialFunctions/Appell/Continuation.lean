@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Uniqueness
 public import TauCeti.Analysis.SpecialFunctions.Appell.PrincipalDomains
+import Mathlib.Analysis.Analytic.Constructions
 
 /-!
 # Analytic continuations of the Appell series
@@ -30,6 +31,8 @@ principal branches well defined, independently of the continuation chosen.
   which both continuations equal `s`.
 * `Complex.IsAppellContinuation.eqOn_appellDomain1`,
   `Complex.IsAppellContinuation.eqOn_appellDomain2`: uniqueness on the two principal domains.
+* `Complex.exists_analyticOnNhd_eqOn_of_three_terms`: a linear combination of three functions with
+  analytic coefficients extends analytically when the three functions do.
 
 ## References
 
@@ -89,5 +92,21 @@ theorem eqOn_appellDomain2 (hf : IsAppellContinuation appellDomain2 s f)
   hf.eqOn isConnected_appellDomain2.isPreconnected zero_mem_appellDomain2 hg
 
 end IsAppellContinuation
+
+/-- A linear combination of three functions on `S`, with coefficients analytic on `D`, extends
+analytically to `D` when the three functions do. This carries analytic continuations along a
+contiguous relation. -/
+theorem exists_analyticOnNhd_eqOn_of_three_terms {D S : Set (ℂ × ℂ)}
+    {u v w s s₀ s₁ s₂ : ℂ × ℂ → ℂ} (hu : AnalyticOnNhd ℂ u D) (hv : AnalyticOnNhd ℂ v D)
+    (hw : AnalyticOnNhd ℂ w D) (h₀ : ∃ f, AnalyticOnNhd ℂ f D ∧ EqOn f s₀ S)
+    (h₁ : ∃ f, AnalyticOnNhd ℂ f D ∧ EqOn f s₁ S) (h₂ : ∃ f, AnalyticOnNhd ℂ f D ∧ EqOn f s₂ S)
+    (hs : EqOn s (fun p => u p * s₀ p + v p * s₁ p + w p * s₂ p) S) :
+    ∃ f, AnalyticOnNhd ℂ f D ∧ EqOn f s S := by
+  obtain ⟨f, hf, ef⟩ := h₀
+  obtain ⟨g, hg, eg⟩ := h₁
+  obtain ⟨k, hk, ek⟩ := h₂
+  refine ⟨fun p => u p * f p + v p * g p + w p * k p,
+    ((hu.mul hf).add (hv.mul hg)).add (hw.mul hk), fun p hp => ?_⟩
+  simpa only [ef hp, eg hp, ek hp] using (hs hp).symm
 
 end Complex

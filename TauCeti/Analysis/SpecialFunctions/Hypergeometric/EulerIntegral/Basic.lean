@@ -54,6 +54,8 @@ value can vanish when a Gamma factor has a pole.
 * `Complex.eulerIntegral_neg_natCast` — Euler-integral representation of the regularized
   terminating polynomial `regularizedGaussHGFun (-n) b c z` (regularized form of DLMF 15.2.4) at
   every complex `z` when `0 < b.re < c.re`.
+* `Complex.eulerIntegral_add_natCast_right` — `eulerIntegral a b (c + n) z` as the integral for `c`
+  with the additional factor `(1 - t)ⁿ`, for all parameters.
 * `Complex.hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow` — termwise integration of a series
   in powers of `z t`, over any countable index type, against the normalized Beta weight; shared
   with Kummer's integral and Euler's integral for Appell's `F₁`.
@@ -109,6 +111,20 @@ theorem continuousOn_eulerKernel (a : ℂ) {z : ℂ} (hz : 1 - z ∈ slitPlane) 
   refine continuousOn_of_forall_continuousAt fun t ht => ?_
   apply ContinuousAt.cpow (by fun_prop) (by fun_prop)
   exact one_sub_mul_ofReal_mem_slitPlane hz ht
+
+/-- Raising the last parameter of Euler's integral by `n` multiplies the integrand by
+`(1 - t)ⁿ`, at all parameters and arguments. -/
+theorem eulerIntegral_add_natCast_right (a b c z : ℂ) (n : ℕ) :
+    eulerIntegral a b (c + n) z =
+      (Gamma b * Gamma (c - b + n))⁻¹ *
+        ∫ t : ℝ in 0..1, (t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1) *
+          (1 - z * t) ^ (-a) * (1 - (t : ℂ)) ^ n := by
+  rw [eulerIntegral_def, sub_add_eq_add_sub]
+  congr 1
+  refine intervalIntegral.integral_congr_Ioo_of_le zero_le_one fun t ht => ?_
+  have ht1 : 1 - (t : ℂ) ≠ 0 := by exact_mod_cast (sub_pos.2 ht.2).ne'
+  rw [show c + n - b - 1 = c - b - 1 + n by ring, cpow_add _ _ ht1, cpow_natCast]
+  ring
 
 /-- Euler's integrand is interval integrable throughout its classical parameter
 region, for every argument off the cut `[1, ∞)`. -/
