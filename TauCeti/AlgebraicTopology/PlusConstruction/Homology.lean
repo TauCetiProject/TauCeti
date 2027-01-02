@@ -68,7 +68,8 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A] (R : A)
   {X ι : Type w} [TopologicalSpace X] {x : X} (γ : ι → Path x x)
   [Group.IsPerfect (TwoCellAttachment.loopNormalClosure γ)]
 
-/-- **The 3-cells cancel the 2-cells**: the connecting morphism `H₃(X⁺, Y; R) ⟶ H₂(Y, X; R)` of the
+/-- **The 3-cells cancel the 2-cells**: if `X` is Hausdorff and coproducts indexed by the loops are
+exact in the coefficient category, the connecting morphism `H₃(X⁺, Y; R) ⟶ H₂(Y, X; R)` of the
 triple is an isomorphism, as it matches the bases given by the 3-cells and the 2-cells. -/
 theorem isIso_singularHomologyδ_triple [T2Space X] [HasExactColimitsOfShape (Discrete ι) A] :
     IsIso ((triple γ).singularHomologyδ R 3 2 rfl) := by
@@ -85,8 +86,9 @@ theorem isIso_singularHomologyδ_triple [T2Space X] [HasExactColimitsOfShape (Di
   · rw [attachCells_cell, ← attachingMap_comp_twoCellIncl, attachingMap_def]
     rfl
 
-/-- **The relative homology `Hₙ(X⁺, X; R)` of the plus construction vanishes** in every degree,
-since the 3-cells cancel the 2-cells. -/
+/-- **The relative homology `Hₙ(X⁺, X; R)` of the plus construction vanishes** in every degree, if
+`X` is Hausdorff and coproducts indexed by the loops are exact in the coefficient category, since
+the 3-cells cancel the 2-cells. -/
 theorem isZero_singularHomology_topPairOf_incl [T2Space X]
     [HasExactColimitsOfShape (Discrete ι) A] (n : ℕ) :
     IsZero ((TopPair.of (TopCat.ofHom (incl γ))

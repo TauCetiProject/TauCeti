@@ -55,8 +55,13 @@ homology with coefficients in the local system `L_D` of every representation `D`
 follows from the case `D = ℤ[G]`. Every local system on `Y` is isomorphic to some `L_D`.
 
 Both sides are invariant under weak homotopy equivalences, so the general case follows by pulling
-the endpoint fibration of `f` back along a CW approximation of `Y`; no hypothesis that the spaces
-have CW type is needed.
+the endpoint fibration of `f` back along a CW approximation of `Y`. So the characterization by local
+coefficients needs no hypothesis that the spaces have CW type.
+
+The criterion by simply connected coverings follows from the case of a simply connected target,
+since base change along a covering does not change the homotopy fibres. It does assume that `Y` has
+CW type, which ensures that every point of `Y` is in the image of a simply connected covering
+(`TauCeti.CWType.exists_isCoveringMap_simplyConnectedSpace`).
 
 All spaces and the fibres of all local systems lie in a single universe `u`; the ring `R` may lie in
 any universe. Integral homology is taken with coefficients in `ULift ℤ`, as for

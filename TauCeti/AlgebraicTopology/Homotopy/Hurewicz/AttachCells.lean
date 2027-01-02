@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.HasExactLimitsOfShape
+public import Mathlib.Topology.CWComplex.Abstract.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Sphere
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Hurewicz
 public import TauCeti.AlgebraicTopology.Singular.Triple
-public import TauCeti.Topology.CWComplex.Abstract.ClosedEmbedding
 import TauCeti.AlgebraicTopology.Cellular.AttachCells
 
 /-!
