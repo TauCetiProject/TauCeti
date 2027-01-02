@@ -221,20 +221,18 @@ theorem iteratedTensorProductPointsMulEquiv_torusPoints_pi {A : Type*} [CommRing
         (t.comp (AddMonoidHom.toMultiplicative (AddMonoidHom.single X k))) := by
   rw [torusPoints_eq_mapDomain, torusPoints_eq_mapDomain,
     iteratedTensorProductPointsMulEquiv_mapDomain_pi_coordinateMap]
-  refine congrArg _ (WithConv.ofConv_injective (MonoidAlgebra.algHom_ext (fun χ ↦ ?_)
-    (Subsingleton.elim _ _)))
+  refine congrArg _ (DiagonalizableGroup.pointsMulEquiv.injective (MonoidHom.ext fun χ ↦ ?_))
   obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective (α := _ →₀ ℤ) χ
   obtain ⟨x, rfl⟩ := (M k).characterEquiv.surjective χ
-  rw [torusPointsMulEquiv_apply_single, LinearEquiv.symm_apply_apply,
-    DiagonalizableGroup.pointsMap_apply]
-  have hx := (SplitTorus.piInclusion_ofAdd φ k ((M k).characterEquiv x)).trans
-    (congrArg Multiplicative.ofAdd (pi_characterEquiv_single M φ k x).symm)
-  refine (congrArg ((RootModel.pi M φ).torusPointsMulEquiv t).ofConv
-    ((MonoidAlgebra.mapDomainBialgHom_single _ _ _).trans
-      (congrArg (MonoidAlgebra.single · 1) hx))).trans ?_
-  refine (torusPointsMulEquiv_apply_single _ _ _).trans ?_
-  rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-    AddMonoidHom.single_apply, LinearEquiv.symm_apply_apply]
+  rw [pointsMulEquiv_torusPointsMulEquiv, LinearEquiv.symm_apply_apply, MonoidHom.comp_apply,
+    AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, AddMonoidHom.single_apply,
+    DiagonalizableGroup.pointsMulEquiv_pointsMap, MonoidHom.comp_apply]
+  -- The characters are typed by the carrier of the bundled character group here, so `rw` does not
+  -- find `SplitTorus.piInclusion_ofAdd`.
+  refine (congrArg (DiagonalizableGroup.pointsMulEquiv _) ((SplitTorus.piInclusion_ofAdd φ k _).trans
+    (congrArg Multiplicative.ofAdd (pi_characterEquiv_single M φ k x).symm))).trans ?_
+  exact (pointsMulEquiv_torusPointsMulEquiv _ _ _).trans
+    (congrArg (fun x ↦ t (.ofAdd x)) (LinearEquiv.symm_apply_apply _ _))
 
 end Torus
 

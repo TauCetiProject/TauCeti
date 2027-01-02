@@ -415,27 +415,32 @@ theorem piEquivOfIso_symm_right (y : piFiberProduct fun i ↦ pointsAction (σ i
 variable [TopologicalSpace K] [TopologicalSpace W] [IsTopologicalSemiring K]
 
 /-- The isomorphism of `LGroup.piEquivOfIso` is one of topological groups. -/
-def piContinuousMulEquivOfIso : LGroup τ K ≃ₜ* piFiberProduct fun i ↦ pointsAction (σ i) K :=
-  ContinuousMulEquiv.trans
-    { toMulEquiv := (congrOfIso K e h).symm
-      continuous_toFun := (continuous_map e.hom (.id W) (fun w ↦ h w) K continuous_id).congr
-        fun x ↦ SemidirectProduct.ext
-          ((map_left ..).trans (congrOfIso_symm_left K e h x).symm)
-          ((map_right ..).trans (congrOfIso_symm_right K e h x).symm)
-      continuous_invFun := continuous_congr _ _ _ K continuous_id }
-    (piContinuousMulEquiv σ K)
+def piContinuousMulEquivOfIso : LGroup τ K ≃ₜ* piFiberProduct fun i ↦ pointsAction (σ i) K where
+  toMulEquiv := piEquivOfIso K e h
+  continuous_toFun := by
+    have hc : Continuous (piEquivOfIso K e h) := by
+      rw [piEquivOfIso, MulEquiv.coe_trans, ← coe_piContinuousMulEquiv, congrOfIso, congr_symm]
+      exact (map_continuous _).comp (continuous_congr _ _ _ K continuous_id)
+    -- The field `toFun` of an equivalence is its function by definition.
+    exact hc
+  continuous_invFun := by
+    have hc : Continuous (piEquivOfIso K e h).symm := by
+      rw [piEquivOfIso, MulEquiv.symm_trans, MulEquiv.symm_symm, MulEquiv.coe_trans,
+        ← coe_piContinuousMulEquiv_symm]
+      exact (continuous_congr _ _ _ K continuous_id).comp (map_continuous _)
+    -- The field `invFun` of an equivalence is the function of its inverse by definition.
+    exact hc
 
 /-- The isomorphism of topological groups is `piEquivOfIso` as a function. -/
 @[simp]
 theorem coe_piContinuousMulEquivOfIso :
     ⇑(piContinuousMulEquivOfIso K e h) = piEquivOfIso K e h :=
-  funext fun x ↦ congrFun (coe_piContinuousMulEquiv (σ := σ) (K := K)) ((congrOfIso K e h).symm x)
+  (rfl)
 
 @[simp]
 theorem coe_piContinuousMulEquivOfIso_symm :
     ⇑(piContinuousMulEquivOfIso K e h).symm = (piEquivOfIso K e h).symm :=
-  funext fun y ↦ (piContinuousMulEquivOfIso K e h).symm_apply_eq.2 <| by
-    rw [coe_piContinuousMulEquivOfIso, MulEquiv.apply_symm_apply]
+  (rfl)
 
 end OfIso
 

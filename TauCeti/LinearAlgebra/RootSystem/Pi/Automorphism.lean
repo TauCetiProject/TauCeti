@@ -240,8 +240,9 @@ noncomputable def piBasedAut : (∀ k, (b k).basedAut) →* (Base.pi b).basedAut
 
 @[simp]
 theorem coe_piBasedAut_apply (f : ∀ k, (b k).basedAut) :
-    (piBasedAut b f : (RootPairing.pi P).Aut) = Equiv.piAut P fun k ↦ (f k : (P k).Aut) :=
-  congrArg Subtype.val (MonoidHom.codRestrict_apply _ _ _ f)
+    (piBasedAut b f : (RootPairing.pi P).Aut) = Equiv.piAut P fun k ↦ (f k : (P k).Aut) := by
+  simp only [piBasedAut, MonoidHom.codRestrict_apply, MonoidHom.comp_apply]
+  exact congrArg _ (funext fun k ↦ MonoidHom.piMap_apply _ _ k)
 
 /-- The product of the groups of based automorphisms of the factors acts faithfully on the
 orthogonal sum. -/

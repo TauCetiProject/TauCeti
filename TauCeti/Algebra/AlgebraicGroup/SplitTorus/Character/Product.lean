@@ -124,6 +124,8 @@ theorem piProjection_comp_piInclusion (k : κ) :
       .id (Multiplicative (ULift.{u} (Fin (r k)) →₀ ℤ)) := by
   refine MonoidHom.ext fun χ ↦ ?_
   obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective (α := _ →₀ ℤ) χ
+  -- The characters are typed by the carrier of the bundled character group here, so `rw` does not
+  -- find `piInclusion_ofAdd` and `piProjection_ofAdd`.
   refine (congrArg (piProjection φ k).hom.hom (piInclusion_ofAdd φ k χ)).trans
     ((piProjection_ofAdd φ k _).trans ?_)
   exact congrArg Multiplicative.ofAdd (by rw [AddEquiv.symm_apply_apply, Pi.single_eq_same])

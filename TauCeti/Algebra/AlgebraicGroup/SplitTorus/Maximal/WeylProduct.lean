@@ -58,11 +58,16 @@ private theorem comp_piInclusion_eq_iff {k : κ}
     w.comp (SplitTorus.piInclusion φ k).hom.hom =
         (SplitTorus.piInclusion φ k).hom.hom.comp v ↔
       ∀ χ, w (.ofAdd (φ (Pi.single k χ))) = .ofAdd (φ (Pi.single k (v (.ofAdd χ)).toAdd)) := by
-  have hl (χ : ULift.{u} (Fin (r k)) →₀ ℤ) := SplitTorus.piInclusion_ofAdd φ k χ
+  have hl (ψ : Multiplicative (ULift.{u} (Fin (r k)) →₀ ℤ)) :
+      (SplitTorus.piInclusion φ k).hom.hom ψ = .ofAdd (φ (Pi.single k ψ.toAdd)) := by
+    obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective ψ
+    rw [toAdd_ofAdd]
+    exact SplitTorus.piInclusion_ofAdd φ k χ
+  -- The characters are typed by the carrier of the bundled character group here, so `rw` does not
+  -- find `hl`.
   refine ⟨fun h χ ↦ ?_, fun h ↦ MonoidHom.ext fun χ ↦ ?_⟩
-  · exact (congrArg w (hl χ)).symm.trans ((DFunLike.congr_fun h (.ofAdd χ)).trans (hl _))
-  · obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective (α := _ →₀ ℤ) χ
-    exact (congrArg w (hl χ)).trans ((h χ).trans (hl _).symm)
+  · exact (congrArg w (hl (.ofAdd χ))).symm.trans ((DFunLike.congr_fun h (.ofAdd χ)).trans (hl _))
+  · exact (congrArg w (hl χ)).trans ((h _).trans (hl _).symm)
 
 omit [Finite κ] in
 /-- If `w` maps the characters of the factor `k` to themselves, then a left inverse of `w` induces a

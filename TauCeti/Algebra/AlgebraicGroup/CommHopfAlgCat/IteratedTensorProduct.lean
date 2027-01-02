@@ -500,17 +500,21 @@ noncomputable def piPointsEquivOfIso : WithConv (G →ₐ[R] A) ≃* ∀ i, With
 @[simp]
 theorem piPointsEquivOfIso_apply (x : WithConv (G →ₐ[R] A)) (i : ι) :
     piPointsEquivOfIso A e x i =
-      BialgHom.mapDomain (includeFactor R H i).hom (BialgHom.mapDomain e.hom.hom x) :=
-  (iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain R (CommAlgCat.of R A) H _ i).trans
-    (congrArg _ (BialgEquiv.mapDomainMulEquiv_apply _ x))
+      BialgHom.mapDomain (includeFactor R H i).hom (BialgHom.mapDomain e.hom.hom x) := by
+  rw [piPointsEquivOfIso, MulEquiv.trans_apply, BialgEquiv.mapDomainMulEquiv_apply,
+    iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, TauCeti.CommHopfAlgCat.coe_ofIso]
 
 /-- The point of `G` with the components `y i` is the image of the point of the product with these
 components. This is not a simp lemma: it would rewrite the inverse before
 `MulEquiv.apply_symm_apply` applies. -/
 theorem piPointsEquivOfIso_symm_apply (y : ∀ i, WithConv (H i →ₐ[R] A)) :
     (piPointsEquivOfIso A e).symm y = BialgHom.mapDomain e.inv.hom
-      ((iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H).symm y) :=
-  BialgEquiv.mapDomainMulEquiv_symm_apply _ _
+      ((iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) H).symm y) := by
+  refine (MulEquiv.symm_apply_eq _).2 (funext fun i ↦ ?_)
+  rw [piPointsEquivOfIso_apply, ← MonoidHom.comp_apply (BialgHom.mapDomain e.hom.hom),
+    ← BialgHom.mapDomain_comp, ← hom_comp, e.hom_inv_id,
+    TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
+  exact (mapDomain_iteratedTensorProductPointsMulEquiv_symm R (CommAlgCat.of R A) H y i).symm
 
 end OfIso
 
