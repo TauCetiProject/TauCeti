@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Abs
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Tactic.GCongr
 
 /-!
-# A Cauchy bound for roots of monic quadratics
+# Bounds for quadratic expressions
 
 In a linearly ordered ring, a root `y` of `Y² + bY - c` satisfies `|y| < max |b| |c| + 1`: the
 Cauchy bound for this quadratic. Over `ℤ` this bounds `|y|` by `max |b| |c|`, which makes searches
@@ -19,6 +20,20 @@ for integer solutions of equations quadratic in one coordinate finite.
 public section
 
 namespace TauCeti
+
+/-- For positive `xy` and `-1 < u < 1`, the quadratic lies strictly between the squares
+of the difference and the sum. -/
+theorem sq_add_sq_add_two_mul_mem_Ioo {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {x y u : R} (hxy : 0 < x * y) (hu : u ∈ Set.Ioo (-1 : R) 1) :
+    x ^ 2 + y ^ 2 + 2 * x * y * u ∈ Set.Ioo ((x - y) ^ 2) ((x + y) ^ 2) := by
+  have h : 0 < 2 * x * y := by rw [mul_assoc]; exact mul_pos two_pos hxy
+  have hl := mul_lt_mul_of_pos_left hu.1 h
+  have hr := mul_lt_mul_of_pos_left hu.2 h
+  rw [mul_neg_one] at hl
+  rw [mul_one] at hr
+  rw [Set.mem_Ioo, sub_sq, add_sq, sub_add_eq_add_sub, sub_eq_add_neg, add_right_comm (x ^ 2)
+    (2 * x * y)]
+  exact ⟨add_lt_add_right hl _, add_lt_add_right hr _⟩
 
 /-- The Cauchy bound for a root of `Y² + bY = c`: `|y| < max |b| |c| + 1`. -/
 theorem abs_lt_max_add_one_of_sq_add_mul_eq {R : Type*} [Ring R] [LinearOrder R]

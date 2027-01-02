@@ -6,6 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Beta.Square
+public import Mathlib.RingTheory.Polynomial.Pochhammer
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Beta.Reflection
 import TauCeti.Probability.Distributions.Affine
@@ -41,6 +44,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real
+open scoped Nat
 
 namespace TauCeti.Probability
 
@@ -137,6 +141,48 @@ theorem integral_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure (ha : 0 < a) (
         (by have := Nat.cast_nonneg (α := ℝ) n; linarith : (-1 : ℝ) < (n : ℝ)) hr
   · exact integral_eq_zero_of_odd (Filter.Eventually.of_forall fun z ↦ by
       simp [(Nat.not_even_iff_odd.1 hn).neg_pow, neg_mul])
+
+/-- Even moments of a centered symmetric Beta variable in factorial form. -/
+theorem integral_pow_two_mul_map_centered_betaMeasure (ha : 0 < a) (i : ℕ) :
+    ∫ u, u ^ (2 * i) ∂((betaMeasure a a).map fun x ↦ -1 + 2 * x) =
+      ((2 * i)! : ℝ) / (4 ^ i * i ! * (ascPochhammer ℝ i).eval (a + 1 / 2)) := by
+  have h := integral_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure (r := 0) ha
+    (by simpa) (2 * i)
+  simp only [Real.rpow_zero, mul_one, even_two_mul, ↓reduceIte, add_zero] at h
+  have := Real.Gamma_pos_of_pos (show 0 < a + 1 / 2 by positivity)
+  have := Real.Gamma_pos_of_pos ha
+  have := ascPochhammer_pos i (a + 1 / 2) (by positivity)
+  have hg := Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul (x := a + 1 / 2)
+    (fun m h ↦ by linarith [m.cast_nonneg (α := ℝ)]) i
+  have hi : (((2 * i : ℕ) : ℝ) + 1) / 2 = i + 1 / 2 := by push_cast; ring
+  rw [h, hi]
+  simp only [beta, show (i : ℝ) + 1 / 2 + a = a + 1 / 2 + i by ring,
+    add_comm (1 / 2 : ℝ) a, hg, Real.Gamma_nat_add_half_eq_factorial, Real.Gamma_one_half_eq]
+  field_simp
+
+/-- Affine moments of a centered symmetric Beta variable, summed over even indices. -/
+theorem integral_add_mul_pow_map_centered_betaMeasure (ha : 0 < a) (P Q : ℝ) (k : ℕ) :
+    ∫ u, (P + Q * u) ^ k ∂((betaMeasure a a).map fun x ↦ -1 + 2 * x) =
+      ∑ i ∈ Finset.range (k / 2 + 1), Q ^ (2 * i) * P ^ (k - 2 * i) * k.choose (2 * i) *
+        ((2 * i)! / (4 ^ i * i ! * (ascPochhammer ℝ i).eval (a + 1 / 2))) := by
+  let μ := (betaMeasure a a).map fun x ↦ -1 + 2 * x
+  have : IsProbabilityMeasure μ :=
+    (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 (isProbabilityMeasureBeta ha ha)
+  have hint : Integrable (fun u ↦ |u| ^ k) μ := by
+    have h := (integrable_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure_iff
+      (r := 0) ha k).2 (by simpa)
+    simpa only [Real.rpow_zero, mul_one, ← abs_pow] using h.abs
+  have h := moment_id_map_affine (a := P) (b := Q) hint
+  simp only [moment_def, Pi.pow_apply, id_eq] at h
+  rw [integral_map (f := fun x ↦ x ^ k) (by fun_prop) (by fun_prop)] at h
+  rw [h, Finset.sum_range_succ_eq_sum_two_mul fun m _ ↦ ?_]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [integral_pow_two_mul_map_centered_betaMeasure ha]
+    ring
+  · have hodd := integral_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure
+      (r := 0) ha (by simpa) (2 * m + 1)
+    simp only [Real.rpow_zero, mul_one, ite_eq_right (Nat.not_even_two_mul_add_one m)] at hodd
+    rw [hodd, mul_zero]
 
 /-- Products of weighted natural powers of independent centered symmetric Beta variables
 are integrable when every residual exponent is above its endpoint threshold. -/

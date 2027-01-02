@@ -130,6 +130,7 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `Sₙ = ∑_{k<n} (a + k + 1)_{n−k−1} zᵏ` satisfy `S_{n+1} = (a + n) Sₙ + zⁿ`.
 * `TauCeti.ascPochhammer_eval_sub_natCast_add_add_one`: the reindexing
   `(a − n + k + 1)_{n−k−1} = (a − (n − 1 − k))_{n−1−k}`.
+* `Nat.sum_choose_mul_descPochhammer_eval_div`: Chu–Vandermonde with falling factorials.
 * `TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer`: the Chu–Vandermonde identity
   `∑ₖ (−1)ᵏ C(n, k) (b)ₖ (c + k)ₙ₋ₖ = (c − b)ₙ`, from Mathlib's `Ring.descPochhammer_smeval_add`.
 * `TauCeti.ascPochhammer_eval_neg_div`: over a field of characteristic zero, the expansion
@@ -942,6 +943,22 @@ theorem sum_neg_one_pow_mul_choose_ascPochhammer [CommRing R] (n : ℕ) (b c : R
   have hck : c + (n : R) - 1 - ((n : R) - k) + 1 = c + k := by ring
   rw [ascPochhammer_eval_neg_sub_add_one, Nat.cast_sub hk', hck]
   ring
+
+open Finset in
+/-- **Chu–Vandermonde** with falling factorials: the sum of
+`C(n, i) x (x − 1) ⋯ (x − i + 1) / (c)ᵢ` over `i ≤ n` is `(c + x)ₙ / (c)ₙ` when `(c)ₙ ≠ 0`. -/
+theorem _root_.Nat.sum_choose_mul_descPochhammer_eval_div {K : Type*} [Field K]
+    (n : ℕ) (x : K) {c : K}
+    (hc : (ascPochhammer K n).eval c ≠ 0) :
+    ∑ i ∈ range (n + 1), n.choose i * (descPochhammer K i).eval x / (ascPochhammer K i).eval c =
+      (ascPochhammer K n).eval (c + x) / (ascPochhammer K n).eval c := by
+  rw [eq_div_iff hc, sum_mul, ← sub_neg_eq_add, ← sum_neg_one_pow_mul_choose_ascPochhammer]
+  refine sum_congr rfl fun i hi ↦ ?_
+  have hin : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
+  have hci := ascPochhammer_eval_ne_zero_of_le hin hc
+  rw [ascPochhammer_eval_eq_mul_of_le c hin, ascPochhammer_eval_neg_eq_descPochhammer]
+  field_simp
+  rw [← pow_mul, mul_comm i 2, pow_mul, neg_one_sq, one_pow, mul_one]
 
 /-- The expansion of `(−x)ₖ / (−N)ₖ` in the basis `(x − N)ⱼ / (−N)ⱼ`, for natural numbers
 `k ≤ N` in a field of characteristic zero:

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
 
 /-!
@@ -68,6 +69,26 @@ theorem hasSum_besselJNormalized (ν z : ℂ) :
   refine ((hasSum_regularizedHGFun (a := 0) (b := {ν + 1}) (by simp) _).mul_left _).congr_fun
     fun k ↦ ?_
   rw [regularizedHGFunCoeff_zero_singleton, div_eq_mul_inv, mul_assoc]
+
+/-- The power series of `𝔧_ν` at a real argument, with real coefficients. -/
+theorem hasSum_besselJNormalized_ofReal {ν : ℝ} (hν : Real.Gamma (ν + 1) ≠ 0) (w : ℝ) :
+    HasSum (fun k : ℕ ↦
+      (((-(w / 2) ^ 2) ^ k / (k ! * (ascPochhammer ℝ k).eval (ν + 1)) : ℝ) : ℂ))
+      (besselJNormalized ν w) := by
+  refine (hasSum_besselJNormalized ν w).congr_fun fun k ↦ ?_
+  have hg := Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul (x := ν + 1)
+    (fun m h ↦ hν ((Real.Gamma_eq_zero_iff _).2 ⟨m, h⟩)) k
+  have hc : Real.Gamma (ν + 1) / (k ! * Real.Gamma (ν + 1 + k)) =
+      1 / (k ! * (ascPochhammer ℝ k).eval (ν + 1)) := by
+    rw [hg]
+    field_simp
+  have hcoeff : Gamma ((ν : ℂ) + 1) / (k ! * Gamma (ν + 1 + k)) =
+      ((1 / (k ! * (ascPochhammer ℝ k).eval (ν + 1)) : ℝ) : ℂ) := by
+    rw [← hc]
+    simp only [ofReal_div, ofReal_mul, ofReal_natCast, ofReal_add, ofReal_one, ← Gamma_ofReal]
+  rw [hcoeff]
+  push_cast
+  ring
 
 /-- `𝔧_ν(0) = 1` when `Γ(ν + 1) ≠ 0`, that is when `ν` is not a negative integer. -/
 theorem besselJNormalized_zero_right {ν : ℂ} (hν : Gamma (ν + 1) ≠ 0) :
