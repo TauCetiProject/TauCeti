@@ -54,19 +54,13 @@ theorem eq_one_of_forall_monoidHom_apply_map_eq_one {K M U : Type*}
     [CommRing K] [NoZeroDivisors K] [CommGroup M] [Module.Projective ℤ (Additive M)]
     [Group U] (σ : U →* Kˣ) (hσ : Set.Infinite (Set.range σ)) {α : M}
     (h : ∀ χ : M →* U, σ (χ α) = 1) : α = 1 := by
-  have : Nontrivial K := by
-    obtain ⟨a, _, b, _, hab⟩ := hσ.nontrivial
-    exact ⟨a, b, Units.val_injective.ne hab⟩
   apply Additive.ofMul.injective
   apply Module.eval_apply_injective ℤ
   refine LinearMap.ext fun f ↦ ?_
-  suffices (LaurentPolynomial.T (f (.ofMul α)) : LaurentPolynomial K) =
-      LaurentPolynomial.T (f (.ofMul (1 : M))) from
-    AddMonoidAlgebra.single_left_injective one_ne_zero this
-  apply RingHom.laurent_eval₂_family_injective (RingHom.id K) Function.injective_id σ hσ
+  apply Units.val_zpow_injective_of_infinite_range σ hσ
   refine funext fun u ↦ ?_
   have hu := h ((zpowersHom U u).comp f.toAddMonoidHom.toMultiplicativeRight)
-  simpa [LaurentPolynomial.eval₂_T] using congrArg Units.val hu
+  simpa using congrArg Units.val hu
 
 /-- **The points of a split torus separate characters.** Let `K` be a domain with infinitely many
 units, for instance an infinite field, and let `M` be projective over `ℤ`. A character `α` in `M`

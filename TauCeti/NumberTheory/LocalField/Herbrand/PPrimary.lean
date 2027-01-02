@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 public import TauCeti.NumberTheory.LocalField.Herbrand.UpperQuotient
 import TauCeti.GroupTheory.Elementary
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.CoprimePart
-import TauCeti.NumberTheory.LocalField.UnitFiltration.RamificationGroup
+import TauCeti.NumberTheory.LocalField.WildInertia.Finite
 
 /-!
 # The p-primary part of upper ramification
@@ -71,14 +71,9 @@ theorem upperRamificationGroup_le_lowerRamificationGroup_one {u : RamificationIn
 This is the upper-numbering form of the fact that `G₁` is wild inertia. -/
 theorem isPGroup_upperRamificationGroup_of_pos {u : RamificationIndexDomain}
     (p : ℕ) [CharP 𝓀[L] p] (hu : 0 < (u : ℝ)) :
-    IsPGroup p (upperRamificationGroup K L u) := by
-  have hle := upperRamificationGroup_le_lowerRamificationGroup_one K L hu
-  have hp := TauCeti.isPGroup_ramificationGroup (L ≃ₐ[K] L) p (L := L) (i := 1) (by omega)
-  rw [← lowerRamificationGroup_def K L] at hp
-  intro σ
-  obtain ⟨n, hn⟩ := hp ⟨σ, hle σ.property⟩
-  refine ⟨n, Subtype.ext ?_⟩
-  exact congrArg (fun x : lowerRamificationGroup K L 1 ↦ (x : L ≃ₐ[K] L)) hn
+    IsPGroup p (upperRamificationGroup K L u) :=
+  (isPGroup_lowerRamificationGroup K L p one_pos).to_le
+    (upperRamificationGroup_le_lowerRamificationGroup_one K L hu)
 
 variable {K L} in
 /-- The only nonpositive upper ramification breaks are `-1` and `0`. Between these two indices

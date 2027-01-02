@@ -81,12 +81,12 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 section Slice
 
 /-- Functions in the ideal of regular coordinate tuples restrict to functions vanishing on the
-regular tuples `q` of the slice `d + (f + ∑ j, q j ⊗ p j) dt`. No condition on `κ` is needed. If `κ`
-identifies `𝔤` with its dual, the regular coordinate tuples are the coordinates of the regular
-connections. -/
-theorem restrictSlice_mem_regularIdeal {ι ν K 𝔤 : Type*} [CommRing K] [LieRing 𝔤]
-    [LieAlgebra K 𝔤] [Fintype ν] (c : Basis ι K 𝔤) (κ : LinearMap.BilinForm K 𝔤) (f : 𝔤)
-    (p : ν → 𝔤) {g : LaurentCoordinateAlgebra ι K} (hg : g ∈ regularIdeal ι K) :
+regular tuples `q` of the slice `d + (f + ∑ j, q j ⊗ p j) dt`. No condition on `κ` or on the family
+`c` is needed. If `κ` identifies `V` with its dual and `c` is a basis, the regular coordinate tuples
+are the coordinates of the regular connections. -/
+theorem restrictSlice_mem_regularIdeal {ι ν K V : Type*} [CommRing K] [AddCommGroup V]
+    [Module K V] [Fintype ν] (c : ι → V) (κ : LinearMap.BilinForm K V) (f : V)
+    (p : ν → V) {g : LaurentCoordinateAlgebra ι K} (hg : g ∈ regularIdeal ι K) :
     restrictSlice c κ f p g ∈ regularIdeal ν K := by
   -- The preimage of the ideal is closed, so it suffices to consider the coordinates.
   have hc : IsClosed (((regularIdeal ν K).comap (restrictSlice c κ f p) :
