@@ -14,21 +14,25 @@ import TauCeti.Analysis.SpecialFunctions.Legendre.SchlafliLaplace
 /-!
 # The exterior multipole expansion in Legendre polynomials
 
-Let `ρ` be an integrable density on `ℝ³` vanishing outside the closed ball of radius `a`. At every
-point `x` with `‖x‖ > a` its Newtonian potential is the sum of the **multipole expansion**
+Let `ρ` be a density on `ℝ³`, integrable for a measure `μ` and vanishing outside the closed ball of
+radius `a`. At every point `x` with `‖x‖ > a` its Newtonian potential is the sum of the **multipole
+expansion**
 
-`∫ ρ(y) / (4π‖x - y‖) dy = ∑ₗ (4π)⁻¹ ‖x‖^(-(l + 1)) ∫ ρ(y) ‖y‖ˡ Pₗ(⟪x, y⟫ / (‖x‖ ‖y‖)) dy`,
+`∫ ρ(y) / (4π‖x - y‖) dμ(y) = ∑ₗ (4π)⁻¹ ‖x‖^(-(l + 1)) ∫ ρ(y) ‖y‖ˡ Pₗ(⟪x, y⟫ / (‖x‖ ‖y‖)) dμ(y)`,
 
 with `Pₗ` the Legendre polynomial, Mathlib's `Polynomial.shiftedLegendre l` evaluated at
 `(1 - t)/2`. At `y = 0` the argument of `Pₗ` is the junk value `0`, which is harmless: it
-multiplies `‖y‖ˡ = 0` for `l ≥ 1`, and `P₀ = 1`.
+multiplies `‖y‖ˡ = 0` for `l ≥ 1`, and `P₀ = 1`. The measure `μ` is arbitrary: Lebesgue measure
+gives a mass density, and a sum of point masses a discrete distribution such as a dipole.
 
 ## Main results
 
 * `TauCeti.hasSum_inv_norm_sub_legP`: the expansion of the inverse distance,
   `‖x - y‖⁻¹ = ∑ₗ ‖x‖^(-(l + 1)) ‖y‖ˡ Pₗ(⟪x, y⟫ / (‖x‖ ‖y‖))` for `‖y‖ < ‖x‖`, in every real inner
   product space.
-* `TauCeti.hasSum_multipole`: the exterior multipole expansion of the Newtonian potential.
+* `TauCeti.norm_multipole_integrand_le`: the geometric bound on the integrand of the `l`-th term.
+* `MeasureTheory.Integrable.hasSum_multipole`: the exterior multipole expansion of the Newtonian
+  potential.
 
 ## Method
 
@@ -36,7 +40,7 @@ With `t = ⟪x, y⟫ / (‖x‖ ‖y‖) ∈ [-1, 1]` and `h = ‖y‖ / ‖x‖
 `‖x - y‖ = ‖x‖ (1 - 2th + h²)^(1/2)`, and the generating function of the Legendre polynomials
 (`Real.hasSum_legP_mul_pow_of_abs_le_one`) expands the inverse distance. The bound `|Pₗ| ≤ 1` on
 `[-1, 1]` (`Real.abs_legP_le_one`) dominates the `l`-th term by
-`|ρ(y)| (a / ‖x‖)ˡ / (4π‖x‖)`, and the
+`|ρ(y)| (a / ‖x‖)ˡ / (4π‖x‖)` (`TauCeti.norm_multipole_integrand_le`), and the
 series is integrated termwise (`MeasureTheory.hasSum_integral_of_dominated_convergence`).
 
 ## References
@@ -90,19 +94,44 @@ theorem hasSum_inv_norm_sub_legP {E : Type*} [NormedAddCommGroup E] [InnerProduc
     rw [show ((2 : ℕ) : ℝ) * (-1 / 2) = -1 by norm_num, Real.rpow_neg_one, inv_div]
     field_simp
 
-/-- **The exterior multipole expansion** (Kellogg, Ch. V, §§2 and 7): let `ρ` be integrable on
-`ℝ³` and vanish where `‖y‖ > a`. At every `x` with `‖x‖ > a` the Newtonian potential
-`∫ ρ(y) / (4π‖x - y‖) dy` is the sum over `l` of
-`(4π)⁻¹ ‖x‖^(-(l + 1)) ∫ ρ(y) ‖y‖ˡ Pₗ(⟪x, y⟫ / (‖x‖ ‖y‖)) dy`, with `Pₗ` the Legendre
+/-- **The geometric bound on the multipole terms.** In a real inner product space, if `m = 0` or
+`‖y‖ ≤ a`, then `(4π)⁻¹ ‖x‖^(-(l + 1)) m ‖y‖ˡ Pₗ(⟪x, y⟫ / (‖x‖ ‖y‖))` is at most
+`(4π)⁻¹ ‖x‖⁻¹ (a / ‖x‖)ˡ |m|` in absolute value. -/
+theorem norm_multipole_integrand_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x : E) {y : E} {a m : ℝ} (hm : a < ‖y‖ → m = 0) (l : ℕ) :
+    ‖(4 * Real.pi)⁻¹ * (‖x‖ ^ (l + 1))⁻¹ * (m * ‖y‖ ^ l *
+        ((shiftedLegendre l).map (Int.castRingHom ℝ)).eval ((1 - ⟪x, y⟫ / (‖x‖ * ‖y‖)) / 2))‖ ≤
+      (4 * Real.pi)⁻¹ * ‖x‖⁻¹ * (a / ‖x‖) ^ l * |m| := by
+  by_cases hm0 : m = 0
+  · simp [hm0]
+  have hya : ‖y‖ ≤ a := not_lt.1 (mt hm hm0)
+  have ha : 0 ≤ a := (norm_nonneg y).trans hya
+  obtain ⟨ht₀, ht₁⟩ := abs_le.1 (abs_real_inner_div_norm_mul_norm_le_one x y)
+  simp only [Real.norm_eq_abs, abs_mul, abs_inv, abs_pow, abs_norm,
+    abs_of_pos Real.pi_pos, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4)]
+  calc _ = (4 * Real.pi)⁻¹ * ‖x‖⁻¹ * (‖y‖ / ‖x‖) ^ l * |m| *
+        |((shiftedLegendre l).map (Int.castRingHom ℝ)).eval
+          ((1 - ⟪x, y⟫ / (‖x‖ * ‖y‖)) / 2)| := by
+        rw [div_pow, pow_succ, mul_inv]
+        ring
+    _ ≤ (4 * Real.pi)⁻¹ * ‖x‖⁻¹ * (a / ‖x‖) ^ l * |m| * 1 := by
+        gcongr
+        exact Real.abs_legP_le_one l ht₀ ht₁
+    _ = _ := mul_one _
+
+/-- **The exterior multipole expansion** (Kellogg, Ch. V, §§2 and 7): let `ρ` be integrable for a
+measure `μ` on `ℝ³` and vanish where `‖y‖ > a`. At every `x` with `‖x‖ > a` the Newtonian potential
+`∫ ρ(y) / (4π‖x - y‖) dμ(y)` is the sum over `l` of
+`(4π)⁻¹ ‖x‖^(-(l + 1)) ∫ ρ(y) ‖y‖ˡ Pₗ(⟪x, y⟫ / (‖x‖ ‖y‖)) dμ(y)`, with `Pₗ` the Legendre
 polynomial. -/
-theorem hasSum_multipole {ρ : EuclideanSpace ℝ (Fin 3) → ℝ} (hρ : Integrable ρ) {a : ℝ}
-    (hsupp : ∀ y, a < ‖y‖ → ρ y = 0) {x : EuclideanSpace ℝ (Fin 3)} (hx : a < ‖x‖) :
+theorem _root_.MeasureTheory.Integrable.hasSum_multipole
+    {μ : Measure (EuclideanSpace ℝ (Fin 3))} {ρ : EuclideanSpace ℝ (Fin 3) → ℝ}
+    (hρ : Integrable ρ μ) {a : ℝ} (hsupp : ∀ y, a < ‖y‖ → ρ y = 0)
+    {x : EuclideanSpace ℝ (Fin 3)} (hx : a < ‖x‖) :
     HasSum (fun l : ℕ ↦ (4 * Real.pi)⁻¹ * (‖x‖ ^ (l + 1))⁻¹ *
         ∫ y, ρ y * ‖y‖ ^ l * ((shiftedLegendre l).map (Int.castRingHom ℝ)).eval
-          ((1 - ⟪x, y⟫ / (‖x‖ * ‖y‖)) / 2))
-      (∫ y, newtonianKernel 3 (x - y) * ρ y) := by
-  -- where the density does not vanish, `‖y‖ ≤ a < ‖x‖`
-  have hρa (y) (hy : ρ y ≠ 0) : ‖y‖ ≤ a := not_lt.1 (mt (hsupp y) hy)
+          ((1 - ⟪x, y⟫ / (‖x‖ * ‖y‖)) / 2) ∂μ)
+      (∫ y, newtonianKernel 3 (x - y) * ρ y ∂μ) := by
   set q := max a 0 / ‖x‖
   have hq0 : 0 ≤ q := by positivity
   have hq1 : q < 1 := by
@@ -111,31 +140,14 @@ theorem hasSum_multipole {ρ : EuclideanSpace ℝ (Fin 3) → ℝ} (hρ : Integr
     · exact (div_lt_one h).2 (max_lt hx h)
   set c := (4 * Real.pi)⁻¹ * ‖x‖⁻¹
   refine (hasSum_integral_of_dominated_convergence (fun l y ↦ c * q ^ l * |ρ y|)
-    (fun l ↦ ?_) (fun l ↦ .of_forall fun y ↦ ?_)
+    (fun l ↦ ?_) (fun l ↦ .of_forall fun y ↦
+      norm_multipole_integrand_le x (fun h ↦ hsupp y ((le_max_left a 0).trans_lt h)) l)
     (.of_forall fun y ↦ ((summable_geometric_of_lt_one hq0 hq1).mul_left c).mul_right _) ?_
     (.of_forall fun y ↦ ?_)).congr_fun fun l ↦ (integral_const_mul _ _).symm
   · refine ((hρ.1.mul (continuous_norm.pow l).aestronglyMeasurable).mul
       (Measurable.aestronglyMeasurable ?_)).const_mul _
     exact (Polynomial.continuous (map (Int.castRingHom ℝ) (shiftedLegendre l))).measurable.comp
       (by fun_prop)
-  · by_cases hρ0 : ρ y = 0
-    · simp [hρ0]
-    have hya := hρa y hρ0
-    have hx0 : 0 < ‖x‖ := (norm_nonneg y).trans_lt (hya.trans_lt hx)
-    obtain ⟨ht₀, ht₁⟩ := abs_le.1 (abs_real_inner_div_norm_mul_norm_le_one x y)
-    have hw : (‖x‖ ^ (l + 1))⁻¹ * ‖y‖ ^ l ≤ ‖x‖⁻¹ * q ^ l := by
-      simp only [q, div_pow, pow_succ, mul_inv]
-      calc (‖x‖ ^ l)⁻¹ * ‖x‖⁻¹ * ‖y‖ ^ l = ‖x‖⁻¹ * (‖y‖ ^ l / ‖x‖ ^ l) := by ring
-        _ ≤ _ := by gcongr; exact hya.trans (le_max_left _ _)
-    simp only [Real.norm_eq_abs, abs_mul, abs_inv, abs_pow, abs_norm,
-      abs_of_pos Real.pi_pos, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4)]
-    calc _ = (4 * Real.pi)⁻¹ * ((‖x‖ ^ (l + 1))⁻¹ * ‖y‖ ^ l) * |ρ y| *
-          |((shiftedLegendre l).map (Int.castRingHom ℝ)).eval
-            ((1 - ⟪x, y⟫ / (‖x‖ * ‖y‖)) / 2)| := by ring
-      _ ≤ (4 * Real.pi)⁻¹ * (‖x‖⁻¹ * q ^ l) * |ρ y| * 1 := by
-          gcongr
-          exact Real.abs_legP_le_one l ht₀ ht₁
-      _ = c * q ^ l * |ρ y| := by ring
   · simp_rw [tsum_mul_right]
     exact hρ.abs.const_mul _
   · by_cases hy : ‖y‖ < ‖x‖
