@@ -54,6 +54,8 @@ weight-space vectors.
   which the source root pairing takes values. `RootPairing.Hom.isValuedIn_source` is the converse.
 * `RootPairing.Hom.pairingIn_indexEquiv`: the index bijection preserves pairings valued in a
   coefficient ring.
+* `RootPairing.Base.cartanMatrixIn_apply_eq_of_indexEquiv_eq`: a homomorphism which carries simple
+  roots to simple roots preserves the entries of the Cartan matrix.
 * `RootPairing.Base.map_equiv_cartanMatrixIn`: pushing a base forward along an equivalence of root
   pairings reindexes its `S`-valued Cartan matrix (defined via Mathlib's chosen `S`-valued lifts)
   without requiring `S → R` to be injective.
@@ -314,6 +316,14 @@ theorem Equiv.coweightEquiv_symm_coroot (e : P.Equiv P₂) (i : ι) :
   rw [LinearEquiv.symm_apply_eq, coweightEquiv_apply, Hom.coroot_coweightMap_apply,
     _root_.Equiv.symm_apply_apply]
 
+/-- A homomorphism of root pairings which carries simple roots to simple roots preserves the entries
+of the `S`-valued Cartan matrix. -/
+theorem Base.cartanMatrixIn_apply_eq_of_indexEquiv_eq (S : Type*) [CommRing S] [Algebra S R]
+    [P.IsValuedIn S] [P₂.IsValuedIn S] (b : P.Base) (c : P₂.Base) (f : P.Hom P₂)
+    {e : b.support → c.support} (hf : ∀ i : b.support, f.indexEquiv i = e i) (i j : b.support) :
+    c.cartanMatrixIn S (e i) (e j) = b.cartanMatrixIn S i j := by
+  rw [Base.cartanMatrixIn_def, Base.cartanMatrixIn_def, ← hf, ← hf, f.pairingIn_indexEquiv S]
+
 /-- Pushing a base forward along an equivalence of root pairings reindexes its `S`-valued Cartan
 matrix, without requiring `S → R` to be injective: `RootPairing.pairingIn` is chosen solely from
 the pairing in `R`, which `e` preserves (`RootPairing.Hom.pairingIn_indexEquiv`). When `S → R` is
@@ -324,9 +334,10 @@ theorem Base.map_equiv_cartanMatrixIn (S : Type*) [CommRing S] [Algebra S R]
     (b.map e).cartanMatrixIn S =
       (b.cartanMatrixIn S).reindex (b.supportMapEquiv e) (b.supportMapEquiv e) := by
   ext i j
-  simp only [Base.cartanMatrixIn_def, Matrix.reindex_apply, Matrix.submatrix_apply,
-    Base.supportMapEquiv_symm_apply_coe]
-  simpa using e.toHom.pairingIn_indexEquiv S (e.indexEquiv.symm i) (e.indexEquiv.symm j)
+  rw [Matrix.reindex_apply, Matrix.submatrix_apply,
+    ← b.cartanMatrixIn_apply_eq_of_indexEquiv_eq S (b.map e) e.toHom
+      fun i ↦ (b.supportMapEquiv_apply_coe e i).symm,
+    _root_.Equiv.apply_symm_apply, _root_.Equiv.apply_symm_apply]
 
 end Equiv
 

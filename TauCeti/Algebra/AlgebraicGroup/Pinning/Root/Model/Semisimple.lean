@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.AbsoluteRoot
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Criterion
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.AbsoluteRoot
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 
 /-!
 # Semisimplicity of a split reductive group in terms of its root datum
@@ -28,6 +29,8 @@ centre.
   semisimple exactly when `X ⧸ ℤΦ` is finite.
 * `TauCeti.SplitMaximalTorus.RootModel.moduleFinite_centerCoordinate_iff_of_reductive`: the centre
   is finite exactly when `X ⧸ ℤΦ` is.
+* `TauCeti.SplitMaximalTorus.RootModel.corootKer_eq_bot_of_semisimple`: if the group is semisimple,
+  no nonzero character of the torus is killed by every coroot.
 
 ## References
 
@@ -72,5 +75,18 @@ theorem moduleFinite_centerCoordinate_iff_of_reductive :
       Finite (X ⧸ P.rootSpan ℤ) :=
   Iff.trans ⟨hH.semisimple_of_moduleFinite_centerCoordinate,
     fun h ↦ h.moduleFinite_centerCoordinate⟩ (M.semisimple_iff_finite_quotient_rootSpan hH)
+
+omit hH in
+/-- **No nonzero character of a split maximal torus of a semisimple group is killed by every
+coroot**, in every characteristic. -/
+theorem corootKer_eq_bot_of_semisimple
+    (hs : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
+    P.corootKer = ⊥ := by
+  have := M.finite_index
+  have := (M.semisimple_iff_finite_quotient_rootSpan
+    (semisimpleCommHopfAlgProperty_le_reductiveCommHopfAlgProperty k _ hs)).mp hs
+  have : Module.IsReflexive ℤ X := .of_isPerfPair P.toLinearMap
+  have : HasUniqueDiv X := .of_isTorsionFree ℤ X
+  exact P.corootKer_eq_bot_of_finite_quotient_rootSpan
 
 end TauCeti.SplitMaximalTorus.RootModel

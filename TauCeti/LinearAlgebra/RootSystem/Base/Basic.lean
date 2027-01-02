@@ -19,6 +19,7 @@ automorphisms of root pairings.
 
 ## Main definitions
 
+* `RootPairing.Base.simpleCorootEval`: the values of a weight on the simple coroots.
 * `RootPairing.Base.supportPerm` is the permutation of `b.support` induced by an automorphism
   stabilizing `b.support`.
 * `RootPairing.Hom.supportEquiv` is the bijection of simple roots induced by a homomorphism of root
@@ -31,6 +32,8 @@ automorphisms of root pairings.
   killed by every coroot.
 * `RootPairing.Base.iInf_ker_coroot'_support_eq_corootKer`: the common kernel of the simple coroot
   functionals equals `P.corootKer`.
+* `RootPairing.Base.simpleCorootEval_injective_iff`: a weight is determined by its values on the
+  simple coroots exactly when no nonzero weight is killed by every coroot.
 * `RootPairing.Base.existsUnique_monoidHom_apply_ofAdd_root`: when the coefficient ring has
   characteristic zero and the roots span the lattice, a homomorphism out of it is freely determined
   by its values on the simple roots.
@@ -85,6 +88,30 @@ theorem Base.iInf_ker_coroot'_support_eq_corootKer {P : RootPairing ι R M N} (b
 namespace Base
 
 variable {P : RootPairing ι R M N}
+
+/-! ### The values of a weight on the simple coroots -/
+
+/-- The values of a weight on the simple coroots, as a linear map. For a semisimple root datum it
+embeds the weights in the lattice spanned by the fundamental weights. -/
+def simpleCorootEval (b : P.Base) : M →ₗ[R] b.support → R :=
+  LinearMap.pi fun i ↦ P.coroot' i
+
+/-- The coordinate of a weight at a simple root is its value on the simple coroot. -/
+@[simp]
+theorem simpleCorootEval_apply (b : P.Base) (x : M) (i : b.support) :
+    b.simpleCorootEval x i = P.coroot' i x := by
+  rw [simpleCorootEval, LinearMap.pi_apply]
+
+/-- The weights on which every simple coroot vanishes are those on which every coroot does. -/
+@[simp]
+theorem ker_simpleCorootEval (b : P.Base) : LinearMap.ker b.simpleCorootEval = P.corootKer := by
+  rw [← b.iInf_ker_coroot'_support_eq_corootKer, simpleCorootEval, LinearMap.ker_pi, iInf_subtype]
+
+/-- A weight is determined by its values on the simple coroots exactly when no nonzero weight is
+killed by every coroot. -/
+theorem simpleCorootEval_injective_iff (b : P.Base) :
+    Function.Injective b.simpleCorootEval ↔ P.corootKer = ⊥ := by
+  rw [← LinearMap.ker_eq_bot, ker_simpleCorootEval]
 
 /-! ### Transport along equivalences and automorphisms -/
 

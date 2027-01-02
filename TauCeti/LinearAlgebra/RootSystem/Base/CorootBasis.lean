@@ -33,6 +33,11 @@ normal spaces used in determinant splitting. The vanishing and face realization 
 adapt the weight-space proofs of `TauCeti.coroot'_eq_zero_iff_coroot_mem_span_wallIndices`
 and `TauCeti.exists_mem_dominantChamber_wallIndices_eq` in
 `TauCeti.LinearAlgebra.RootSystem.Weyl.Face` to functionals on the coroot span.
+
+If the coroots span the coweights, the simple coroots take all families of values on the weights
+(`RootPairing.Base.range_simpleCorootEval_eq_top`). If the roots span the weights, these values are
+the combinations of the rows of the Cartan matrix
+(`RootPairing.Base.range_simpleCorootEval_eq_span`).
 -/
 
 public noncomputable section
@@ -82,6 +87,29 @@ theorem mem_corootSpan_int_iff_exists {y : N} :
 theorem root_coroot'_eq_cartanMatrix [P.IsCrystallographic] (i j : b.support) :
     P.coroot' j (P.root i) = (b.cartanMatrix i j : R) := by
   rw [root_coroot'_eq_pairing, ← b.algebraMap_cartanMatrixIn_apply ℤ, eq_intCast]
+
+/-- If the coroots span the coweights, as for a simply connected root datum, the simple coroots take
+all families of values on the weights. -/
+theorem range_simpleCorootEval_eq_top (h : P.corootSpan R = ⊤) :
+    LinearMap.range b.simpleCorootEval = ⊤ := by
+  refine LinearMap.range_eq_top.mpr fun φ ↦ ?_
+  let B : Basis b.support R N := b.corootSpanBasis.map (LinearEquiv.ofTop _ h)
+  have hB (i : b.support) : B i = P.coroot i := by simp [B]
+  obtain ⟨x, hx⟩ := (LinearMap.IsPerfPair.bijective_left P.toLinearMap).surjective
+    (B.constr R φ)
+  refine ⟨x, funext fun i ↦ ?_⟩
+  rw [b.simpleCorootEval_apply, LinearMap.flip_apply, hx, ← hB, Basis.constr_basis]
+
+/-- If the roots span the weights, as for an adjoint root datum, the values of the weights on the
+simple coroots are the combinations of the rows of the Cartan matrix. -/
+theorem range_simpleCorootEval_eq_span [P.IsCrystallographic] (h : P.rootSpan R = ⊤) :
+    LinearMap.range b.simpleCorootEval =
+      span R (range fun i j : b.support ↦ (b.cartanMatrix i j : R)) := by
+  have hrow (i : b.support) :
+      b.simpleCorootEval (P.root i) = fun j ↦ (b.cartanMatrix i j : R) :=
+    funext fun j ↦ (b.simpleCorootEval_apply _ j).trans (b.root_coroot'_eq_cartanMatrix i j)
+  rw [LinearMap.range_eq_map, ← h, ← b.span_root_support, image_eq_range, map_span, ← range_comp]
+  exact congrArg (fun v ↦ span R (range v)) (funext hrow)
 
 /-- A simple root pairs with an integral combination of the simple coroots by the corresponding row
 of the Cartan matrix. -/
