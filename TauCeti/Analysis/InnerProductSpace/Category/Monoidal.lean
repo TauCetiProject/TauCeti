@@ -36,6 +36,8 @@ C*-tensor category, the target category `Hilb_f` of unitary fiber functors.
 * `TauCeti.FDHilbertCat.forgetToModule_ε`, `TauCeti.FDHilbertCat.forgetToModule_μ`: the forgetful
   functor to `ModuleCat 𝕜` is monoidal with identity comparison morphisms.
 * `TauCeti.FDHilbertCat.instDaggerMonoidalCategory`: dagger compatibility of the tensor product.
+* `TauCeti.FDHilbertCat.tensorUnitHomLinearEquiv`: arrows `𝟙_ ⟶ W` are the vectors of `W`,
+  naturally in `W` by `TauCeti.FDHilbertCat.tensorUnitHomLinearEquiv_comp_rightComp`.
 
 ## References
 
@@ -197,5 +199,48 @@ instance instDaggerMonoidalCategory : DaggerMonoidalCategory (FDHilbertCat.{u, u
   isUnitary_associator X Y Z := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
   isUnitary_leftUnitor X := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
   isUnitary_rightUnitor X := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
+
+/-! ### Arrows out of the tensor unit
+
+The definitions, statements and proofs of this section are adapted from those for finitely generated
+modules in `TauCeti.Algebra.Category.FGModuleCat.Basic`: `FGModuleCat.tensorUnitHomLinearEquiv`, its
+naturality `FGModuleCat.tensorUnitHomLinearEquiv_comp_rightComp` and the conjugation formula
+`FGModuleCat.conj_tensorUnitHomLinearEquiv_rightComp`. -/
+
+/-- Arrows `𝟙_ ⟶ W` are the vectors of `W`, through their value at `1`. -/
+def tensorUnitHomLinearEquiv (W : FDHilbertCat.{u, u} 𝕜) :
+    (𝟙_ (FDHilbertCat.{u, u} 𝕜) ⟶ W) ≃ₗ[𝕜] W :=
+  InducedCategory.homLinearEquiv ≪≫ₗ (ContinuousLinearMap.toSpanSingletonLE 𝕜 𝕜 W).symm
+
+/-- `tensorUnitHomLinearEquiv` evaluates an arrow at `1`. -/
+@[simp] theorem tensorUnitHomLinearEquiv_apply {W : FDHilbertCat.{u, u} 𝕜}
+    (f : 𝟙_ (FDHilbertCat.{u, u} 𝕜) ⟶ W) :
+    tensorUnitHomLinearEquiv W f = (f.hom : 𝕜 →L[𝕜] W) 1 := (rfl)
+
+/-- The arrow of a vector `w` is `c ↦ c • w`. -/
+@[simp] theorem tensorUnitHomLinearEquiv_symm_apply_hom {W : FDHilbertCat.{u, u} 𝕜} (w : W) :
+    ((tensorUnitHomLinearEquiv W).symm w).hom = ContinuousLinearMap.toSpanSingleton 𝕜 w := (rfl)
+
+/-- `tensorUnitHomLinearEquiv` is natural: postcomposition with `f : V ⟶ W` on the arrows out of
+`𝟙_` is the underlying linear map of `f` on vectors. -/
+theorem tensorUnitHomLinearEquiv_comp_rightComp {V W : FDHilbertCat.{u, u} 𝕜} (f : V ⟶ W) :
+    (tensorUnitHomLinearEquiv W).toLinearMap ∘ₗ
+        Linear.rightComp 𝕜 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) f =
+      (f.hom : V →L[𝕜] W).toLinearMap ∘ₗ (tensorUnitHomLinearEquiv V).toLinearMap := by
+  refine LinearMap.ext fun g ↦ ?_
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Linear.rightComp_apply,
+    tensorUnitHomLinearEquiv_apply, ObjectProperty.FullSubcategory.comp_hom,
+    HilbertCat.comp_eq_comp]
+  -- `simp` and `rw` do not apply here, because the source of `g.hom` is the carrier of `𝟙_`, which
+  -- is `𝕜` only after unfolding.
+  exact ContinuousLinearMap.comp_apply (f.hom : V →L[𝕜] W) (g.hom : 𝕜 →L[𝕜] V) 1
+
+/-- Through `tensorUnitHomLinearEquiv`, postcomposition with an endomorphism of `W` on the arrows
+`𝟙_ ⟶ W` is the underlying linear map of the endomorphism. -/
+theorem conj_tensorUnitHomLinearEquiv_rightComp {W : FDHilbertCat.{u, u} 𝕜} (f : W ⟶ W) :
+    (tensorUnitHomLinearEquiv W).conj (Linear.rightComp 𝕜 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) f) =
+      (f.hom : W →L[𝕜] W).toLinearMap := by
+  rw [LinearEquiv.conj_apply, tensorUnitHomLinearEquiv_comp_rightComp,
+    LinearEquiv.comp_symm_cancel_right]
 
 end TauCeti.FDHilbertCat

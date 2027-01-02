@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Category.Monoidal
+public import TauCeti.Analysis.InnerProductSpace.Conjugation
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Antilinear
 public import TauCeti.CategoryTheory.Dagger.SignedCup
 public import TauCeti.CategoryTheory.Dagger.Standard
@@ -38,6 +39,8 @@ for the other closure, and the pairing is standard.
   endomorphism, with value at `1` given by
   `LinearMap.cup_comp_comp_dagger_cup_hom_apply_one`.
 * `LinearMap.isSignedCup_cup_iff`: the zigzag sign of the cup of `J` is the sign of `J²`.
+* `OrthonormalBasis.isSignedCup_cup_conjugation`: conjugating the coordinates in an orthonormal
+  basis gives a cup of sign `1`.
 * `LinearEquiv.exactPairingFDHilbertCat`: the pairing of an invertible conjugate-linear map, with
   `LinearEquiv.dagger_exactPairingFDHilbertCat`. Its values are given by
   `LinearEquiv.exactPairingFDHilbertCat_coevaluation_hom_apply_one` and
@@ -229,6 +232,14 @@ end LinearMap
 open TauCeti FDHilbertCat
 
 variable {𝕜 : Type u} [RCLike 𝕜] {X Y : FDHilbertCat.{u, u} 𝕜}
+
+/-- Conjugation of the coordinates in an orthonormal basis of `X` is an involution, so its cup is a
+self-duality of `X` with sign `1`. In `ℂ²`, the standard basis gives `(a, b) ↦ (conj a, conj b)`,
+and the basis `(1, 1) / √2`, `(i, -i) / √2` gives `(a, b) ↦ (conj b, conj a)`. -/
+theorem OrthonormalBasis.isSignedCup_cup_conjugation {ι : Type*} [Fintype ι]
+    (e : OrthonormalBasis ι 𝕜 X) :
+    IsSignedCup 1 (LinearMap.cup (X := X) (Y := X) e.conjugation.toLinearEquiv.toLinearMap) :=
+  (LinearMap.isSignedCup_cup_iff _).2 fun x ↦ by simp
 
 namespace LinearEquiv
 
