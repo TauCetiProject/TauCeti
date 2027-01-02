@@ -29,7 +29,8 @@ commutative monoid with zero the empty matrix. No cancellation is assumed.
   `InvariantBasisNumber`.
 * `of_mk_eq_of_mk_iff`: `[e] = [f]` in the group completion of `V(A)` exactly when
   `e ⊕ r ∼ f ⊕ r` for some `r`; `V(A)` need not be cancellative.
-* Functoriality (`map`, `congr`), the flattening homomorphism
+* Functoriality (`map`, `congr`), surjectivity of `map` when idempotent matrices lift
+  (`map_surjective_of_surjOn`), the flattening homomorphism
   `flatten : IdempotentMonoid (Matrix n n R) →+ IdempotentMonoid R`, the product decomposition
   `prodEquiv : IdempotentMonoid (A × B) ≃+ IdempotentMonoid A × IdempotentMonoid B` (with
   `prodEquiv_mk` and `prodEquiv_symm_mk_mk`) and its version
@@ -335,6 +336,16 @@ theorem map_toNonUnitalRingHom_mk {R S : Type*} [Semiring R] [Semiring S] {ι : 
     map f.toNonUnitalRingHom (mk e he) = mk (e.map f) (he.matrix_map f) :=
   -- `RingHom.toNonUnitalRingHom` does not change the underlying function.
   map_mk f.toNonUnitalRingHom e he
+
+/-- **`V(R) → V(S)` is surjective when idempotent matrices lift** along `f : R →+* S`. -/
+theorem map_surjective_of_surjOn {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
+    (hlift : ∀ n : ℕ, Set.SurjOn (f.mapMatrix : Matrix (Fin n) (Fin n) R →+* _)
+      {e | IsIdempotentElem e} {e | IsIdempotentElem e}) :
+    Function.Surjective (map f.toNonUnitalRingHom) := by
+  intro y
+  induction y using ind with | mk n g hg =>
+  obtain ⟨e, he, rfl⟩ := hlift n hg
+  exact ⟨mk e he, map_toNonUnitalRingHom_mk f e he⟩
 
 @[simp]
 theorem map_id : map (NonUnitalRingHom.id R) = AddMonoidHom.id (IdempotentMonoid R) := by

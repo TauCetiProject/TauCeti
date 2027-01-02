@@ -16,7 +16,7 @@ import Mathlib.Tactic.NoncommRing
 Let `A` be a ring, not necessarily commutative, with a decreasing multiplicative filtration `F` by
 two-sided ideals (`TauCeti.AlgFiltration`) that is complete and separated
 (`TauCeti.IsCompleteFiltration`). The ideal `F¹` lies in the Jacobson radical, and an element which
-is idempotent modulo `Fᵐ`, for some `m ≠ 0`, is congruent modulo `Fᵐ` to an idempotent of `A`. So
+is idempotent modulo `Fᵐ`, for some `m`, is congruent modulo `Fᵐ` to an idempotent of `A`. So
 idempotents lift along every surjective ring homomorphism with kernel `Fᵐ`.
 
 The main examples are the powers of a two-sided ideal `I` for which `A` is `I`-adically complete.
@@ -37,10 +37,10 @@ element of `cAd` can be chosen in `cAd`.
 
 * `TauCeti.AlgFiltration.ideal_le_jacobson`: `Fᵐ` lies in the Jacobson radical for `m ≠ 0`.
 * `TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem_of_mul_eq`: lifting of an element
-  idempotent modulo `Fᵐ`, `m ≠ 0`, to an idempotent, inside a given corner.
+  idempotent modulo `Fᵐ` to an idempotent, inside a given corner.
 * `TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem`: the same without the corner.
 * `TauCeti.AlgFiltration.surjOn_isIdempotentElem`: idempotents lift along a surjective ring
-  homomorphism with kernel `Fᵐ`, for `m ≠ 0`.
+  homomorphism with kernel `Fᵐ`.
 
 ## References
 
@@ -117,14 +117,16 @@ private theorem iterate_newtonIdempotent_defect_mem {m : ℕ} (hm : m ≠ 0) {x�
 end Newton
 
 /-- **Idempotents lift in a complete filtered ring, inside a corner.** Let `A` be complete and
-separated for the filtration `F`, and let `m ≠ 0`. An element `x₀` idempotent modulo `Fᵐ` is
-congruent modulo `Fᵐ` to an idempotent `e`, which for given `c` and `d` with `c * x₀ = x₀` and
-`x₀ * d = x₀` satisfies `c * e = e` and `e * d = e`. For an idempotent `c = d` these equations say
-that `x₀` and `e` lie in the corner ring `cAc`. -/
+separated for the filtration `F`. An element `x₀` idempotent modulo `Fᵐ` is congruent modulo `Fᵐ`
+to an idempotent `e`, which for given `c` and `d` with `c * x₀ = x₀` and `x₀ * d = x₀` satisfies
+`c * e = e` and `e * d = e`. For an idempotent `c = d` these equations say that `x₀` and `e` lie in
+the corner ring `cAc`. -/
 theorem exists_isIdempotentElem_sub_mem_of_mul_eq (hF : IsCompleteFiltration F.ideal) {m : ℕ}
-    (hm : m ≠ 0) {x₀ c d : A} (hx₀ : x₀ * x₀ - x₀ ∈ F.ideal m) (hc : c * x₀ = x₀)
-    (hd : x₀ * d = x₀) :
+    {x₀ c d : A} (hx₀ : x₀ * x₀ - x₀ ∈ F.ideal m) (hc : c * x₀ = x₀) (hd : x₀ * d = x₀) :
     ∃ e : A, IsIdempotentElem e ∧ e - x₀ ∈ F.ideal m ∧ c * e = e ∧ e * d = e := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · -- `F⁰` is the whole ring, so the idempotent `0` will do.
+    exact ⟨0, .zero, by simp [F.ideal_zero], mul_zero c, zero_mul d⟩
   have hdefect := iterate_newtonIdempotent_defect_mem hm hx₀
   -- The iterates converge for the filtration `n ↦ Fⁿ⁺ᵐ`, and the limit is the idempotent.
   obtain ⟨L, hL⟩ := (hF.comp_add_right m).exists_limit (fun n ↦ newtonIdempotent^[n] x₀) fun n ↦ by
@@ -148,25 +150,24 @@ theorem exists_isIdempotentElem_sub_mem_of_mul_eq (hF : IsCompleteFiltration F.i
     simpa [sub_mul, hxd] using sub_mem (Ideal.mul_mem_right d _ (hL n)) (hL n)
 
 /-- **Idempotents lift in a complete filtered ring.** If `A` is complete and separated for the
-filtration `F` and `m ≠ 0`, an element idempotent modulo `Fᵐ` is congruent modulo `Fᵐ` to an
-idempotent of `A`. -/
-theorem exists_isIdempotentElem_sub_mem (hF : IsCompleteFiltration F.ideal) {m : ℕ} (hm : m ≠ 0)
+filtration `F`, an element idempotent modulo `Fᵐ` is congruent modulo `Fᵐ` to an idempotent of
+`A`. -/
+theorem exists_isIdempotentElem_sub_mem (hF : IsCompleteFiltration F.ideal) {m : ℕ}
     {x₀ : A} (hx₀ : x₀ * x₀ - x₀ ∈ F.ideal m) :
     ∃ e : A, IsIdempotentElem e ∧ e - x₀ ∈ F.ideal m :=
-  (exists_isIdempotentElem_sub_mem_of_mul_eq hF hm hx₀ (one_mul x₀) (mul_one x₀)).imp
+  (exists_isIdempotentElem_sub_mem_of_mul_eq hF hx₀ (one_mul x₀) (mul_one x₀)).imp
     fun _ h ↦ ⟨h.1, h.2.1⟩
 
 /-- **Idempotents lift along a surjection with kernel a step of a complete filtration.** If `A` is
 complete and separated for the filtration `F`, and `f` is a surjective ring homomorphism out of `A`
-with kernel `Fᵐ`, `m ≠ 0`, then every idempotent of the target is the image of an idempotent of
-`A`. -/
-theorem surjOn_isIdempotentElem (hF : IsCompleteFiltration F.ideal) {m : ℕ} (hm : m ≠ 0)
+with kernel `Fᵐ`, then every idempotent of the target is the image of an idempotent of `A`. -/
+theorem surjOn_isIdempotentElem (hF : IsCompleteFiltration F.ideal) {m : ℕ}
     {B : Type*} [Ring B] {f : A →+* B} (hf : Function.Surjective f)
     (hker : RingHom.ker f = F.ideal m) :
     Set.SurjOn f {e | IsIdempotentElem e} {e | IsIdempotentElem e} := by
   intro e he
   obtain ⟨x, rfl⟩ := hf e
-  obtain ⟨e', he', hx⟩ := exists_isIdempotentElem_sub_mem hF hm (x₀ := x) (by
+  obtain ⟨e', he', hx⟩ := exists_isIdempotentElem_sub_mem hF (x₀ := x) (by
     rw [← hker, RingHom.sub_mem_ker_iff, map_mul, he.eq])
   exact ⟨e', he', (RingHom.sub_mem_ker_iff f).1 (hker ▸ hx)⟩
 

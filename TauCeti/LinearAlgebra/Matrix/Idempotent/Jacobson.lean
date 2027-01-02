@@ -8,12 +8,12 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Elementary
 import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 import TauCeti.RingTheory.FilteredAlgebra.Idempotent
 import TauCeti.RingTheory.FilteredAlgebra.Matrix
 import TauCeti.RingTheory.Idempotents.Lifting.Jacobson
-import TauCeti.RingTheory.LocalRing.RingHom.Matrix
 
 /-!
 # Idempotent matrices modulo an ideal in the Jacobson radical
@@ -39,9 +39,8 @@ semilocal principal ideal domain `R = {a / b ∈ ℚ : 2 ∤ b, 3 ∤ b}`, whose
 * `Matrix.idempotentEquivalent_map_iff_of_ker_le_jacobson`: idempotent matrices over `R` are
   equivalent exactly when their images over `S` are.
 * `TauCeti.IdempotentMonoid.map_injective_of_ker_le_jacobson`: `V(R) → V(S)` is injective.
-* `TauCeti.IdempotentMonoid.map_surjective_of_surjOn`,
-  `TauCeti.IdempotentMonoid.map_bijective_of_surjOn`: `V(R) → V(S)` is surjective, and
-  then bijective, when idempotent matrices lift.
+* `TauCeti.IdempotentMonoid.map_bijective_of_surjOn`: `V(R) → V(S)` is bijective when idempotent
+  matrices lift.
 * `TauCeti.IdempotentMonoid.map_bijective_of_isCompleteFiltration`: `V(R) → V(S)` is bijective when
   the kernel is a step `Fᵐ`, `m ≠ 0`, of a complete filtration of `R`.
 * `TauCeti.IdempotentMonoid.map_bijective_of_isNilpotent_ker`: `V(R) → V(S)` is bijective when the
@@ -105,16 +104,6 @@ theorem map_injective_of_ker_le_jacobson (hf : Function.Surjective f)
   rw [map_toNonUnitalRingHom_mk, map_toNonUnitalRingHom_mk, mk_eq_mk_iff] at h
   exact mk_eq_mk ((idempotentEquivalent_map_iff_of_ker_le_jacobson hf hJ he hg).1 h)
 
-/-- **`V(R) → V(S)` is surjective when idempotent matrices lift** along `f : R →+* S`. -/
-theorem map_surjective_of_surjOn {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
-    (hlift : ∀ n : ℕ, Set.SurjOn (f.mapMatrix : Matrix (Fin n) (Fin n) R →+* _)
-      {e | IsIdempotentElem e} {e | IsIdempotentElem e}) :
-    Function.Surjective (map f.toNonUnitalRingHom) := by
-  intro y
-  induction y using ind with | mk n g hg =>
-  obtain ⟨e, he, rfl⟩ := hlift n hg
-  exact ⟨mk e he, map_toNonUnitalRingHom_mk f e he⟩
-
 /-- **`V(R) → V(S)` is bijective when idempotent matrices lift modulo the radical.** Here
 `f : R →+* S` is surjective, its kernel lies in the Jacobson radical of `R`, and every idempotent
 matrix over `S` is the image of one over `R`. -/
@@ -132,7 +121,7 @@ theorem map_bijective_of_isCompleteFiltration {F : AlgFiltration R}
     (hF : IsCompleteFiltration F.ideal) {m : ℕ} (hm : m ≠ 0) (hf : Function.Surjective f)
     (hker : RingHom.ker f = F.ideal m) : Function.Bijective (map f.toNonUnitalRingHom) :=
   map_bijective_of_surjOn hf (hker.trans_le (AlgFiltration.ideal_le_jacobson hF hm)) fun n ↦
-    AlgFiltration.surjOn_isIdempotentElem_mapMatrix (Fin n) hF hm hf hker
+    AlgFiltration.surjOn_isIdempotentElem_mapMatrix (Fin n) hF hf hker
 
 /-- **`V(R)` is insensitive to nilpotent ideals.** If `f : R →+* S` is surjective with nilpotent
 kernel, then `V(R) → V(S)` is bijective. -/

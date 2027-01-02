@@ -98,7 +98,7 @@ theorem exists_isIdempotentElem_sub_mem_of_mul_eq [IsAdicComplete I S] {x₀ c d
       x ∈ I • (⊤ : Submodule R S) := by
     rw [Ideal.algFiltration_ideal, Submodule.pow_one, Ideal.mem_map_algebraMap_iff]
   simpa only [hmem] using TauCeti.AlgFiltration.exists_isIdempotentElem_sub_mem_of_mul_eq
-    (Ideal.isCompleteFiltration_algFiltration_map (A := S) I) one_ne_zero ((hmem _).2 hx₀) hc hd
+    (Ideal.isCompleteFiltration_algFiltration_map (A := S) I) ((hmem _).2 hx₀) hc hd
 
 /-- An element of an `I`-adically complete, possibly noncommutative `R`-algebra that is
 idempotent modulo `I • S` is congruent modulo `I • S` to an idempotent. -/

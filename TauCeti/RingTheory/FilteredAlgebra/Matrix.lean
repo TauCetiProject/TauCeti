@@ -17,8 +17,8 @@ import TauCeti.RingTheory.FilteredAlgebra.Idempotent
 
 A decreasing multiplicative filtration `F` of a semiring `A` by two-sided ideals induces one of the
 matrix semiring `Matrix n n A`, whose step `k` consists of the matrices with all entries in `Fᵏ`. It
-is complete and separated when `F` is. So idempotent matrices lift from `A ⧸ Fᵐ` to `A`, for
-`m ≠ 0`, when `A` is complete and separated for `F`.
+is complete and separated when `F` is. So idempotent matrices lift from `A ⧸ Fᵐ` to `A` when
+`A` is complete and separated for `F`.
 
 ## Main definitions
 
@@ -29,7 +29,7 @@ is complete and separated when `F` is. So idempotent matrices lift from `A ⧸ F
 * `TauCeti.AlgFiltration.isCompleteFiltration_matrix`: the matrix filtration of a complete
   separated filtration is complete and separated.
 * `TauCeti.AlgFiltration.surjOn_isIdempotentElem_mapMatrix`: idempotent matrices lift along a
-  surjective ring homomorphism whose kernel is a step `Fᵐ`, `m ≠ 0`, of a complete filtration.
+  surjective ring homomorphism whose kernel is a step of a complete filtration.
 -/
 
 public section
@@ -73,14 +73,15 @@ theorem isCompleteFiltration_matrix (hF : IsCompleteFiltration F.ideal) :
     exact ⟨Matrix.of L, fun k ↦ by simpa using fun i j ↦ hL i j k⟩
 
 /-- **Idempotent matrices lift over a complete filtered ring.** If `A` is complete and separated for
-the filtration `F`, and `f` is a surjective ring homomorphism out of `A` with kernel `Fᵐ`, `m ≠ 0`,
-then every idempotent matrix over the target is the image of an idempotent matrix over `A`. -/
-theorem surjOn_isIdempotentElem_mapMatrix (hF : IsCompleteFiltration F.ideal) {m : ℕ} (hm : m ≠ 0)
+the filtration `F`, and `f` is a surjective ring homomorphism out of `A` with kernel `Fᵐ`, then
+every idempotent matrix over the target is the image of an idempotent matrix over `A`. -/
+theorem surjOn_isIdempotentElem_mapMatrix (hF : IsCompleteFiltration F.ideal) {m : ℕ}
     {B : Type*} [Ring B] {f : A →+* B} (hf : Function.Surjective f)
     (hker : RingHom.ker f = F.ideal m) :
     Set.SurjOn (f.mapMatrix : Matrix n n A →+* Matrix n n B) {e | IsIdempotentElem e}
       {e | IsIdempotentElem e} := by
-  refine surjOn_isIdempotentElem (isCompleteFiltration_matrix n hF) hm (Matrix.map_surjective hf) ?_
+  refine surjOn_isIdempotentElem (isCompleteFiltration_matrix n hF) (m := m)
+    (Matrix.map_surjective hf) ?_
   ext M
   rw [matrix_ideal, Ideal.mem_matrix, ← hker, RingHom.mem_ker, RingHom.mapMatrix_apply]
   exact (Matrix.forall_mem_ker_iff_map_eq_zero (f := f) (D := M)).symm
