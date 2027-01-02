@@ -62,6 +62,9 @@ complex from `K` to `L` itself (`TauCeti.derivedHomQObjIsoOfIsKProjective`).
 * `TauCeti.derivedHomHomologyLinearEquiv_naturality_left` and
   `TauCeti.derivedHomHomologyLinearEquiv_naturality_right`: the identification is natural in
   both variables.
+* `TauCeti.derivedHom_map_app_comp_derivedHomObjIsoOfQuasiIso_hom_app`: the computation of
+  `RHom(L, -)` by a complex with a quasi-isomorphism to the K-injective replacement of `L` is
+  natural in `L`.
 * `TauCeti.derivedHomQObjIsoOfIsKProjective_hom_naturality_left` and
   `TauCeti.derivedHomQObjIsoOfIsKProjective_hom_naturality_right`: the comparison of `RHom(K, L)`
   with the linear Hom complex is natural in both variables.
@@ -382,6 +385,39 @@ lemma derivedHomObjIsoOfQuasiIso_hom_app (L : DerivedCategory C) {P : CochainCom
   -- The two sides differ only in writing the K-injective replacement of `M` as the class of its
   -- underlying complex.
   rfl
+
+/-- The isomorphisms `derivedHomObjIsoOfQuasiIso` are natural in `L`. Let `p : P ⟶ I(L)` and
+`p' : P' ⟶ I(L')` be quasi-isomorphisms to the K-injective replacements. If a chain map
+`q : P' ⟶ P` represents `f : L' ⟶ L` up to homotopy, then `RHom(f, M)` is computed by
+precomposition with `q`. -/
+@[reassoc]
+lemma derivedHom_map_app_comp_derivedHomObjIsoOfQuasiIso_hom_app {L L' : DerivedCategory C}
+    (f : L' ⟶ L) {P P' : CochainComplex C ℤ} (p : P ⟶ ((kInjectiveReplacement C).obj L).as)
+    [QuasiIso p] (p' : P' ⟶ ((kInjectiveReplacement C).obj L').as) [QuasiIso p'] (q : P' ⟶ P)
+    (h : (HomotopyCategory.quotient _ _).map p' ≫ (kInjectiveReplacement C).map f =
+      (HomotopyCategory.quotient _ _).map (q ≫ p)) (M : DerivedCategory C) :
+    ((derivedHom R C).map f.op).app M ≫ (derivedHomObjIsoOfQuasiIso R L' p').hom.app M =
+      (derivedHomObjIsoOfQuasiIso R L p).hom.app M ≫
+        Qh.map (((linearHomComplexHomotopyFunctor R C).map
+          ((HomotopyCategory.quotient _ _).map q).op).app ((kInjectiveReplacement C).obj M)) := by
+  let H {a b : HomotopyCategory C (.up ℤ)} (x : a ⟶ b) :=
+    Qh.map (((linearHomComplexHomotopyFunctor R C).map x.op).app ((kInjectiveReplacement C).obj M))
+  have H_comp {a b d : HomotopyCategory C (.up ℤ)} (x : a ⟶ b) (y : b ⟶ d) :
+      H (x ≫ y) = H y ≫ H x := by
+    simp only [H, op_comp, Functor.map_comp, NatTrans.comp_app]
+  -- The K-injective replacements of `L`, `L'` and `M` are identified with the classes of their
+  -- underlying complexes. These are equal by definition, but not syntactically.
+  have hi {L : DerivedCategory C} {P : CochainComplex C ℤ}
+      (p : P ⟶ ((kInjectiveReplacement C).obj L).as) [QuasiIso p] :
+      (derivedHomObjIsoOfQuasiIso R L p).hom.app M = H ((HomotopyCategory.quotient _ _).map p) :=
+    (derivedHomObjIsoOfQuasiIso_hom_app ..).trans
+      (congrArg (Qh.map ·) (linearHomComplexHomotopyFunctor_map_app R p _).symm)
+  calc
+    _ = H ((kInjectiveReplacement C).map f) ≫ H ((HomotopyCategory.quotient _ _).map p') :=
+      congrArg₂ (· ≫ ·) (derivedHom_map_app ..) (hi p')
+    _ = H ((HomotopyCategory.quotient _ _).map p) ≫ H ((HomotopyCategory.quotient _ _).map q) := by
+      rw [← H_comp, ← H_comp, h, Functor.map_comp]
+    _ = _ := (hi p).symm =≫ _
 
 section IsKProjective
 

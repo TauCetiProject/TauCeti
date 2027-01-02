@@ -30,7 +30,10 @@ adjoint of the triangulated functor `DerivedCategory.Qh`, it commutes with shift
 triangulated. Thus morphisms into an object of the derived category are computed as homotopy classes
 of chain maps into its replacement, which is how unbounded right derived functors and derived `Hom`
 are constructed. The isomorphism `DerivedCategory.QObjKInjectiveReplacementIso` identifies
-the localization of the chosen replacement with the original object, and
+the localization of the chosen replacement with the original object
+(`DerivedCategory.Qh_map_quotient_map_comp_counit` expresses the counit through it, and
+`DerivedCategory.quotient_map_comp_kInjectiveReplacement_map_eq_iff` detects commutative triangles
+over a morphism of the derived category), and
 `DerivedCategory.shiftKInjectiveReplacementIso` identifies the class of the shifted replacement
 `I(M)[n]` with `M⟦n⟧`, naturally in `M`
 (`DerivedCategory.shiftKInjectiveReplacementIso_naturality`); in degree `0` it is the counit
@@ -332,6 +335,43 @@ lemma QObjKInjectiveReplacementIso_hom (X : DerivedCategory C) :
       (quotientCompQhIso C).inv.app ((kInjectiveReplacement C).obj X).as ≫
         (kInjectiveReplacementAdjunction C).counit.app X := by
   simp [QObjKInjectiveReplacementIso]
+
+/-- Let `I(L)` be the K-injective replacement of `L`. For a chain map `x : Z ⟶ I(L)`, the image
+under `Qh` of the homotopy class of `x`, followed by the counit `I(L) ⟶ L`, is `Q.map x` followed by
+`QObjKInjectiveReplacementIso L`, up to the identification `quotientCompQhIso` at `Z`. -/
+lemma Qh_map_quotient_map_comp_counit (L : DerivedCategory C) {Z : CochainComplex C ℤ}
+    (x : Z ⟶ ((kInjectiveReplacement C).obj L).as) :
+    Qh.map ((HomotopyCategory.quotient _ _).map x) ≫
+        (kInjectiveReplacementAdjunction C).counit.app L =
+      (quotientCompQhIso C).hom.app Z ≫ Q.map x ≫ (QObjKInjectiveReplacementIso L).hom := by
+  rw [QObjKInjectiveReplacementIso_hom]
+  -- The naturality square is stated for `(quotient _ _ ⋙ Qh).map x`, which is
+  -- `Qh.map ((quotient _ _).map x)` by `Functor.comp_map`. The counit starts at `Qh.obj I(L)`,
+  -- where `I(L)` is identified with the class `(quotient _ _).obj I(L).as` of its underlying
+  -- complex. The two are equal by definition, but not syntactically.
+  exact (NatIso.naturality_2_assoc (quotientCompQhIso C) x _).symm
+
+/-- Let `f : L' ⟶ L` be a morphism of the derived category, and let `x' : Z ⟶ I(L')` and
+`x : Z ⟶ I(L)` be chain maps to the K-injective replacements. The triangle formed by `x'`, `x` and
+`kInjectiveReplacement.map f` commutes up to homotopy if and only if the triangle formed by the
+induced morphisms `Q.obj Z ⟶ L'` and `Q.obj Z ⟶ L` and by `f` commutes in the derived category. -/
+lemma quotient_map_comp_kInjectiveReplacement_map_eq_iff {L L' : DerivedCategory C} (f : L' ⟶ L)
+    {Z : CochainComplex C ℤ} (x' : Z ⟶ ((kInjectiveReplacement C).obj L').as)
+    (x : Z ⟶ ((kInjectiveReplacement C).obj L).as) :
+    (HomotopyCategory.quotient _ _).map x' ≫ (kInjectiveReplacement C).map f =
+        (HomotopyCategory.quotient _ _).map x ↔
+      Q.map x' ≫ (QObjKInjectiveReplacementIso L').hom ≫ f =
+        Q.map x ≫ (QObjKInjectiveReplacementIso L).hom := by
+  -- The replacement `I(L)`, an object of the homotopy category, is identified with the class
+  -- `(quotient _ _).obj I(L).as` of its underlying complex, and the same for `L'`. The two are
+  -- equal by definition, but not syntactically.
+  refine ((kInjectiveReplacementAdjunction C).homEquiv _ _).symm.injective.eq_iff.symm.trans ?_
+  rw [Adjunction.homEquiv_naturality_right_symm, Adjunction.homEquiv_counit,
+    Adjunction.homEquiv_counit, Qh_map_quotient_map_comp_counit, Qh_map_quotient_map_comp_counit,
+    Category.assoc, Category.assoc]
+  -- `(quotientCompQhIso C).hom.app Z` starts at `(quotient _ _ ⋙ Qh).obj Z`, which is
+  -- `Qh.obj ((quotient _ _).obj Z)` by `Functor.comp_obj`.
+  exact cancel_epi ((quotientCompQhIso C).hom.app Z)
 
 /-- The inverse comparison first applies the inverse of the counit. -/
 @[simp, reassoc]
