@@ -115,37 +115,27 @@ private theorem linearAction_delta_mul
     hM.linearAction ⟨delta (I := I) (k : G) * (T : CompactlySupportedDistribution I G),
         delta_mul_mem_archimedeanHeckeAlgebra k.property T.property⟩ v =
       M.ρ k (hM.linearAction T v) := by
+  -- left multiplication by the point mass, as a linear map of the Hecke algebra
+  let D : archimedeanHeckeAlgebra I K →ₗ[ℂ] archimedeanHeckeAlgebra I K :=
+    { toFun S := ⟨delta (I := I) (k : G) * (S : CompactlySupportedDistribution I G),
+        delta_mul_mem_archimedeanHeckeAlgebra k.property S.property⟩
+      map_add' S S' := Subtype.ext <| by simp only [NonUnitalSubalgebra.coe_add, mul_add]
+      map_smul' c S := Subtype.ext <| by
+        simp only [NonUnitalSubalgebra.coe_smul, mul_smul_comm, RingHom.id_apply] }
+  suffices h : hM.linearAction (D T) v = M.ρ k (hM.linearAction T v) from h
   obtain ⟨t, rfl⟩ := (tensorEquiv I J K).surjective T
-  rw [tensorEquiv_apply, linearAction_ofHeckeTensor]
+  rw [tensorEquiv_apply]
   induction t using BalancedExtension.induction_on with
   | tmul u a =>
-    have h : (⟨delta (I := I) (k : G) *
-          (ofHeckeTensor I J K (.tmul _ u a) : CompactlySupportedDistribution I G),
-        delta_mul_mem_archimedeanHeckeAlgebra k.property (SetLike.coe_mem _)⟩ :
-          archimedeanHeckeAlgebra I K) = ofHeckeTensor I J K (.tmul _
+    have h : D (ofHeckeTensor I J K (.tmul _ u a)) = ofHeckeTensor I J K (.tmul _
         (UniversalEnvelopingAlgebra.map ℂ
           (Representation.toLieHom ((Lie.complexAd I G).comp K.subtype) k) u)
         (CompactHeckeAlgebra.leftTranslation ℂ K k a)) :=
       Subtype.ext (delta_mul_coe_ofHeckeTensor_tmul k u a)
-    rw [h, linearAction_ofHeckeTensor, heckeTensorAction_tmul, heckeTensorAction_tmul,
-      M.map_representation, hM.isContinuousGFinite.heckeAction_leftTranslation]
-  | add s t hs ht =>
-    have h : (⟨delta (I := I) (k : G) *
-          (ofHeckeTensor I J K (s + t) : CompactlySupportedDistribution I G),
-        delta_mul_mem_archimedeanHeckeAlgebra k.property (SetLike.coe_mem _)⟩ :
-          archimedeanHeckeAlgebra I K) =
-        ⟨delta (I := I) (k : G) * (ofHeckeTensor I J K s : CompactlySupportedDistribution I G),
-          delta_mul_mem_archimedeanHeckeAlgebra k.property (SetLike.coe_mem _)⟩ +
-        ⟨delta (I := I) (k : G) * (ofHeckeTensor I J K t : CompactlySupportedDistribution I G),
-          delta_mul_mem_archimedeanHeckeAlgebra k.property (SetLike.coe_mem _)⟩ :=
-      Subtype.ext (by
-        have h := congrArg Subtype.val (map_add (ofHeckeTensor I J K) s t)
-        exact (congrArg (delta (I := I) (k : G) * ·) h).trans (mul_add _ _ _))
-    have h' : hM.heckeTensorAction (s + t) v =
-        hM.heckeTensorAction s v + hM.heckeTensorAction t v :=
-      LinearMap.congr_fun (hM.heckeTensorAction.map_add s t) v
-    rw [h, hM.linearAction.map_add, LinearMap.add_apply, hs, ht]
-    exact ((M.ρ k).map_add _ _).symm.trans (congrArg (M.ρ k) h'.symm)
+    rw [h, linearAction_ofHeckeTensor, linearAction_ofHeckeTensor, heckeTensorAction_tmul,
+      heckeTensorAction_tmul, M.map_representation,
+      hM.isContinuousGFinite.heckeAction_leftTranslation]
+  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
 
 /-! To see that the action is multiplicative, let `R` be a nondegenerate `H(𝔤, K)`-module with a map
 `f` to `H(𝔤, K)` which commutes with left multiplication. Then `r ↦ f(r) v` is a morphism of
@@ -197,11 +187,18 @@ private def orbitHom
     have h := hM.linearAction_ofEnvelopingAlgebra_mul (UniversalEnvelopingAlgebra.ι ℂ x) (f r) v
     rw [← map_representation_eq hf, UniversalEnvelopingAlgebra.representation_ι_apply,
       UniversalEnvelopingAlgebra.representation_ι_apply] at h
-    exact h
+    simpa using h
   map_ρ k r := by
     have h := hM.linearAction_delta_mul k (f r) v
     rw [← map_gkModule_ρ_eq hf] at h
-    exact h
+    simpa using h
+
+private theorem orbitHom_apply
+    (hM : M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _))
+    (hf : ∀ (T : archimedeanHeckeAlgebra I K) (r : GKCarrier hR),
+      f ((T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • r) = T * f r)
+    (v : V) (r : GKCarrier hR) : hM.orbitHom hf v r = hM.linearAction (f r) v :=
+  rfl
 
 private theorem linearAction_mul_map
     (hM : M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _))
@@ -211,45 +208,35 @@ private theorem linearAction_mul_map
     hM.linearAction (S * f r) v = hM.linearAction S (hM.linearAction (f r) v) := by
   have h := map_heckeTensorAction (isCompatible_gkModule_complexLieSubtype hR J) hM
     (hM.orbitHom hf v) ((tensorEquiv I J K).symm S) r
-  rw [heckeTensorAction_gkModule, ofHeckeTensor_tensorEquiv_symm] at h
-  rw [← hf]
+  rw [heckeTensorAction_gkModule, ofHeckeTensor_tensorEquiv_symm, orbitHom_apply, orbitHom_apply,
+    hf, ← linearAction_ofHeckeTensor, ofHeckeTensor_tensorEquiv_symm] at h
   exact h
 
 end Orbit
 
-omit [I.Boundaryless] [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K] in
-/-- An element `T` of the unitization `ℂ ⊕ H(𝔤, K)` which lies in its nondegenerate part lies in
-`H(𝔤, K)`, so that `S T` is computed in `H(𝔤, K)`. -/
-private theorem snd_inr_smul_eq (S : archimedeanHeckeAlgebra I K)
-    {x : Unitization ℂ (archimedeanHeckeAlgebra I K)}
-    (hx : x ∈ nondegeneratePart ℂ (archimedeanHeckeAlgebra I K)
-      (Unitization ℂ (archimedeanHeckeAlgebra I K))) :
-    ((S : Unitization ℂ (archimedeanHeckeAlgebra I K)) • x).snd = S * x.snd := by
-  rw [← inr_snd_eq_of_mem_nondegeneratePart hx, smul_eq_mul, ← Unitization.inr_mul,
-    Unitization.snd_inr, Unitization.snd_inr]
-
-/-- The action is multiplicative: `(S * T) v = S (T v)`. The Hecke algebra is used as a module over
-itself, in the form of the nondegenerate part of its unitization. -/
+/-- The action is multiplicative: `(S * T) v = S (T v)`. -/
 private theorem linearAction_mul
     (hM : M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _))
     (S T : archimedeanHeckeAlgebra I K) :
     hM.linearAction (S * T) = hM.linearAction S * hM.linearAction T := by
+  -- the Hecke algebra as a module over itself, in the form of the nondegenerate part of its
+  -- unitization
   let R := nondegeneratePart ℂ (archimedeanHeckeAlgebra I K)
     (Unitization ℂ (archimedeanHeckeAlgebra I K))
   have hR : IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) R := isNondegenerate_nondegeneratePart
   let f : GKCarrier (M := R) hR →ₗ[ℂ] archimedeanHeckeAlgebra I K :=
     { toFun r := (r.val : Unitization ℂ (archimedeanHeckeAlgebra I K)).snd
-      map_add' r s := by rw [GKCarrier.val_add]; rfl
+      map_add' r s := by rw [GKCarrier.val_add, Submodule.coe_add, Unitization.snd_add]
       map_smul' c r := by
-        rw [← algebraMap_smul (Unitization ℂ (archimedeanHeckeAlgebra I K)) c r,
-          GKCarrier.val_smul, algebraMap_smul]
-        rfl }
+        rw [GKCarrier.val_complex_smul, Submodule.coe_smul_of_tower, Unitization.snd_smul,
+          RingHom.id_apply] }
   have hf_apply (r : GKCarrier (M := R) hR) :
       f r = (r.val : Unitization ℂ (archimedeanHeckeAlgebra I K)).snd := rfl
   have hf (T : archimedeanHeckeAlgebra I K) (r : GKCarrier hR) :
       f ((T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • r) = T * f r := by
-    rw [hf_apply, hf_apply, GKCarrier.val_smul, Submodule.coe_smul,
-      snd_inr_smul_eq T r.val.property]
+    rw [hf_apply, hf_apply, GKCarrier.val_smul, Submodule.coe_smul, smul_eq_mul]
+    nth_rw 1 [← inr_snd_eq_of_mem_nondegeneratePart r.val.property]
+    rw [← Unitization.inr_mul, Unitization.snd_inr]
   obtain ⟨r, rfl⟩ : ∃ r, f r = T := by
     obtain ⟨S, -, hS⟩ := IsIdempotented.exists_isIdempotentElem {T}
     have hT : (T : Unitization ℂ (archimedeanHeckeAlgebra I K)) ∈ R := by

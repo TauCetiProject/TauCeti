@@ -30,8 +30,8 @@ factorization of simple modules over a tensor product, apply to `(𝔤, K)`-modu
   unitization of `H(𝔤, K)`.
 * `TauCeti.GKModule.IsCompatible.homOfMapSMul`: an `H(𝔤, K)`-equivariant map from a nondegenerate
   module to a compatible `(𝔤, K)`-module, as a morphism of `(𝔤, K)`-modules.
-* `TauCeti.GKModule.IsCompatible.ofGKModuleHeckeModule`: the `(𝔤, K)`-module of this module is the
-  given one.
+* `TauCeti.GKModule.IsCompatible.ofGKModuleHeckeModule`: the identity map of a compatible
+  `(𝔤, K)`-module, as a morphism to it from the `(𝔤, K)`-module of its `H(𝔤, K)`-module.
 * `TauCeti.archimedeanHeckeAlgebra.gkModuleMapEquiv`: linear maps over `H(𝔤, K)` are the morphisms
   of `(𝔤, K)`-modules.
 * `TauCeti.archimedeanHeckeAlgebra.gkSubmoduleOrderIso`: submodules over `H(𝔤, K)` are the
@@ -42,6 +42,8 @@ factorization of simple modules over a tensor product, apply to `(𝔤, K)`-modu
 
 * `TauCeti.GKModule.IsCompatible.isNondegenerate_heckeModule`: a compatible `(𝔤, K)`-module is a
   nondegenerate `H(𝔤, K)`-module.
+* `TauCeti.GKModule.IsCompatible.ofGKModuleHeckeModule_bijective`: a compatible `(𝔤, K)`-module is
+  recovered, up to isomorphism, from its `H(𝔤, K)`-module.
 * `TauCeti.archimedeanHeckeAlgebra.heckeModule_gkModule`: a nondegenerate module is recovered from
   its `(𝔤, K)`-module.
 * `TauCeti.archimedeanHeckeAlgebra.isIrreducible_gkModule_iff`: a nondegenerate module is simple
@@ -106,8 +108,7 @@ theorem heckeModule_smul_def
     letI := hM.heckeModule
     r • v = r.fst • v + hM.heckeAlgebraAction r.snd v := by
   let _ := hM.heckeModule
-  change (Unitization.lift hM.heckeAlgebraAction :
-    Unitization ℂ (archimedeanHeckeAlgebra I K) →ₐ[ℂ] Module.End ℂ V) r v = _
+  rw [MulAction.compHom_smul_def]
   simp [Algebra.algebraMap_eq_smul_one]
 
 /-- The elements of the Hecke algebra act through
@@ -156,22 +157,25 @@ def homOfMapSMul (hM : M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra
         hM.heckeAlgebraAction T (f v.val) := by
     rw [GKCarrier.val_smul, hf]
   have hX' := isNondegenerate_iff.1 (isNondegenerate_gkCarrier hX)
-  { toFun v := f v.val
-    map_add' v w := by rw [GKCarrier.val_add, map_add]
-    map_smul' c v := by
-      obtain ⟨T, -, hT⟩ := hX' v
-      rw [← hT, ← smul_assoc, ← Unitization.inr_smul, hf', hf', map_smul, LinearMap.smul_apply,
-        RingHom.id_apply]
+  let g : GKCarrier hX →ₗ[ℂ] V :=
+    { toFun v := f v.val
+      map_add' v w := by rw [GKCarrier.val_add, map_add]
+      map_smul' c v := by
+        obtain ⟨T, -, hT⟩ := hX' v
+        rw [← hT, ← smul_assoc, ← Unitization.inr_smul, hf', hf', map_smul, LinearMap.smul_apply,
+          RingHom.id_apply] }
+  have hg (v : GKCarrier hX) : g v = f v.val := by simp [g]
+  { toLinearMap := g
     map_lie' {x v} := by
       obtain ⟨T, -, hT⟩ := hX' v
-      change f ⁅x, v⁆.val = ⁅x, f v.val⁆
-      rw [← UniversalEnvelopingAlgebra.representation_ι_apply ℂ,
+      rw [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, hg, hg,
+        ← UniversalEnvelopingAlgebra.representation_ι_apply ℂ,
         ← UniversalEnvelopingAlgebra.representation_ι_apply ℂ, ← hT, representation_smul, hf', hf',
         heckeAlgebraAction_ofEnvelopingAlgebra_mul]
     map_ρ k v := by
       obtain ⟨T, -, hT⟩ := hX' v
-      change f ((gkModule hX).ρ k v).val = M.ρ k (f v.val)
-      rw [← hT, gkModule_ρ_apply_smul, hf', hf', heckeAlgebraAction_delta_mul] }
+      rw [LieModuleHom.coe_mk, hg, hg, ← hT, gkModule_ρ_apply_smul, hf', hf',
+        heckeAlgebraAction_delta_mul] }
 
 @[simp]
 theorem homOfMapSMul_apply
@@ -182,6 +186,7 @@ theorem homOfMapSMul_apply
     (v : GKCarrier hX) : hM.homOfMapSMul hX f hf v = f v.val :=
   (rfl)
 
+/-- The morphism of `(𝔤, K)`-modules of a bijective `H(𝔤, K)`-equivariant map is bijective. -/
 theorem homOfMapSMul_bijective
     (hM : M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _))
     (hX : IsNondegenerate ℂ (archimedeanHeckeAlgebra I K) X) (f : X →+ V)
@@ -194,8 +199,9 @@ theorem homOfMapSMul_bijective
 
 end OfGKModule
 
-/-- **The `(𝔤, K)`-module of the `H(𝔤, K)`-module of a compatible `(𝔤, K)`-module is the given
-one**: the identity map, as a morphism of `(𝔤, K)`-modules. -/
+/-- The identity map of a compatible `(𝔤, K)`-module, as a morphism of `(𝔤, K)`-modules to it from
+the `(𝔤, K)`-module of its `H(𝔤, K)`-module. It is bijective by
+`TauCeti.GKModule.IsCompatible.ofGKModuleHeckeModule_bijective`. -/
 def ofGKModuleHeckeModule
     (hM : M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _)) :
     letI := hM.heckeModule
@@ -213,6 +219,8 @@ theorem ofGKModuleHeckeModule_apply
     ∀ v : GKCarrier hM.isNondegenerate_heckeModule, hM.ofGKModuleHeckeModule v = v.val :=
   fun _ ↦ (rfl)
 
+/-- **A compatible `(𝔤, K)`-module is recovered from its `H(𝔤, K)`-module**: the morphism
+`TauCeti.GKModule.IsCompatible.ofGKModuleHeckeModule` is bijective, hence an isomorphism. -/
 theorem ofGKModuleHeckeModule_bijective
     (hM : M.IsCompatible (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _)) :
     Function.Bijective hM.ofGKModuleHeckeModule :=
@@ -324,7 +332,7 @@ theorem ofTensor_tmul_smul [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpac
   exact Subtype.ext (by simp)
 
 /-- **A morphism of `(𝔤, K)`-modules between nondegenerate modules is linear over `H(𝔤, K)`.** -/
-theorem gkModuleHom_inr_smul (φ : (gkModule hM).Hom (gkModule hN)) (T : archimedeanHeckeAlgebra I K)
+theorem map_inr_smul (φ : (gkModule hM).Hom (gkModule hN)) (T : archimedeanHeckeAlgebra I K)
     (v : GKCarrier hM) :
     φ ((T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • v) =
       (T : Unitization ℂ (archimedeanHeckeAlgebra I K)) • φ v := by
@@ -373,7 +381,7 @@ def gkModuleMapEquiv : (M →ₗ[Unitization ℂ (archimedeanHeckeAlgebra I K)] 
     { toFun := φ
       map_add' := map_add φ
       map_smul' r v := by
-        simp only [r.smul_eq_fst_smul_add, map_add, map_smul, gkModuleHom_inr_smul,
+        simp only [r.smul_eq_fst_smul_add, map_add, map_smul, map_inr_smul,
           RingHom.id_apply] } ∘ₗ (toGKCarrier hM).toLinearMap
   left_inv f := by ext v; simp
   right_inv φ := by ext v; simp
@@ -454,6 +462,13 @@ theorem toCompatibleGKMod_map_hom {M N : NondegMod.{v} ℂ (archimedeanHeckeAlge
       gkModuleMap M.isNondegenerate N.isNondegenerate f.hom.hom :=
   (rfl)
 
+omit [I.Boundaryless] in
+/-- The functor sends a module to its `(𝔤, K)`-module. -/
+@[simp]
+theorem toCompatibleGKMod_obj_obj (M : NondegMod.{v} ℂ (archimedeanHeckeAlgebra I K)) :
+    ((toCompatibleGKMod I J K).obj M).obj = GKModuleCat.of (gkModule M.isNondegenerate) :=
+  (rfl)
+
 variable [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
 
 variable (I J K) in
@@ -487,10 +502,22 @@ theorem ofCompatibleGKMod_map_hom (f : N ⟶ N') :
       N.isCompatible.heckeModuleMap N'.isCompatible f.hom.hom :=
   (rfl)
 
+variable (N) in
+/-- The functor sends a `(𝔤, K)`-module to its underlying vector space with the action of `H(𝔤, K)`
+of `TauCeti.GKModule.IsCompatible.heckeModule`. -/
+@[simp]
+theorem ofCompatibleGKMod_obj_obj :
+    letI := N.isCompatible.heckeModule
+    ((ofCompatibleGKMod I J K).obj N).obj =
+      ModuleCat.of (Unitization ℂ (archimedeanHeckeAlgebra I K)) N.obj :=
+  (rfl)
+
 /-- The identity map from a nondegenerate module to the module of its `(𝔤, K)`-module. -/
 private def unitLinearEquiv (M : NondegMod.{v} ℂ (archimedeanHeckeAlgebra I K)) :
     M.obj ≃ₗ[Unitization ℂ (archimedeanHeckeAlgebra I K)]
       ((ofCompatibleGKMod I J K).obj ((toCompatibleGKMod I J K).obj M)).obj :=
+  -- the target carries by definition the structure `heckeModule`, which `heckeModule_gkModule`
+  -- identifies with that of the `GKCarrier`
   { (toGKCarrier M.isNondegenerate).toAddEquiv with
     map_smul' r m := ((toGKCarrier M.isNondegenerate).map_smul r m).trans
       congr(($(heckeModule_gkModule (J := J) M.isNondegenerate)).smul r
@@ -503,9 +530,15 @@ def moduleEquivUnitIso : 𝟭 (NondegMod.{v} ℂ (archimedeanHeckeAlgebra I K)) 
   NatIso.ofComponents (fun M ↦ ObjectProperty.isoMk _ (unitLinearEquiv M).toModuleIso)
     fun {M N} f ↦ by
       ext m
-      exact (((toCompatibleGKMod I J K).obj M).isCompatible.heckeModuleMap_apply
-        ((toCompatibleGKMod I J K).obj N).isCompatible _ _ |>.trans
-        (gkModuleMap_toGKCarrier f.hom.hom m)).symm
+      -- The carrier of a composite functor is a `GKCarrier` only after unfolding the functors, so
+      -- `simp` cannot match the lemmas on `gkModuleMap` and `heckeModuleMap`. They are applied as
+      -- terms, here and for the counit below.
+      have h : ((ofCompatibleGKMod I J K).map ((toCompatibleGKMod I J K).map f)).hom.hom
+          (toGKCarrier M.isNondegenerate m) =
+            gkModuleMap M.isNondegenerate N.isNondegenerate f.hom.hom (toGKCarrier _ m) :=
+        ((toCompatibleGKMod I J K).obj M).isCompatible.heckeModuleMap_apply
+          ((toCompatibleGKMod I J K).obj N).isCompatible _ _
+      exact (h.trans (gkModuleMap_toGKCarrier f.hom.hom m)).symm
 
 -- Here and for the counit, `simp` must apply the lemma before it rewrites the composite functor in
 -- the type of the component, hence `simp↓`.
@@ -517,7 +550,10 @@ theorem moduleEquivUnitIso_hom_app_apply (M : NondegMod.{v} ℂ (archimedeanHeck
   (rfl)
 
 variable (N) in
-/-- The identity map to a compatible `(𝔤, K)`-module from the `(𝔤, K)`-module of its module. -/
+/-- The identity map to a compatible `(𝔤, K)`-module from the `(𝔤, K)`-module of its module. This is
+not an instance of `TauCeti.GKModule.IsCompatible.ofGKModuleHeckeModule`: there the scalars `ℂ` act
+on the source as on `N`, while on an object of `NondegMod` they act through the unitization. The two
+`ℂ`-module structures are equal, but not by definition. -/
 private def counitHom :
     ((toCompatibleGKMod I J K).obj ((ofCompatibleGKMod I J K).obj N)).obj.gkModule.Hom
       N.obj.gkModule :=
@@ -536,7 +572,8 @@ private theorem counitObjIso_hom_apply
     (counitObjIso N).hom.hom.hom v = GKCarrier.val (M := ((ofCompatibleGKMod I J K).obj N).obj)
       (hM := ((ofCompatibleGKMod I J K).obj N).isNondegenerate) v :=
   (congrArg (fun φ ↦ GKModuleCat.Hom.hom φ v)
-    (GKModuleCat.isoOfBijective_hom (counitHom N) _)).trans <|
+    (GKModuleCat.isoOfBijective_hom (counitHom N)
+      (N.isCompatible.homOfMapSMul_bijective _ _ _ Function.bijective_id))).trans <|
     N.isCompatible.homOfMapSMul_apply ((ofCompatibleGKMod I J K).obj N).isNondegenerate
       (.id N.obj) N.isCompatible.heckeModule_inr_smul v
 
@@ -548,14 +585,13 @@ def moduleEquivCounitIso : ofCompatibleGKMod I J K ⋙ toCompatibleGKMod I J K �
       (complexLieSubtype I J K : GroupLieAlgebra J K →ₗ[ℝ] _)) :=
   NatIso.ofComponents counitObjIso fun {N N'} f ↦ by
     ext v
-    refine (GKModule.Hom.comp_apply _ _ v).trans
-      (Eq.trans ?_ (GKModule.Hom.comp_apply _ _ v).symm)
-    exact (counitObjIso_hom_apply N' _).trans <|
-      (val_gkModuleMap_apply (hM := ((ofCompatibleGKMod I J K).obj N).isNondegenerate)
-        (hN := ((ofCompatibleGKMod I J K).obj N').isNondegenerate)
-        ((ofCompatibleGKMod I J K).map f).hom.hom v).trans <|
-      (N.isCompatible.heckeModuleMap_apply N'.isCompatible f.hom.hom _).trans
-        (congrArg f.hom.hom (counitObjIso_hom_apply N v).symm)
+    have h : (((ofCompatibleGKMod I J K ⋙ toCompatibleGKMod I J K).map f).hom.hom v).val =
+        N.isCompatible.heckeModuleMap N'.isCompatible f.hom.hom v.val :=
+      val_gkModuleMap_apply ((ofCompatibleGKMod I J K).map f).hom.hom v
+    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, counitObjIso_hom_apply,
+      counitObjIso_hom_apply, h]
+    exact N.isCompatible.heckeModuleMap_apply N'.isCompatible f.hom.hom _
 
 variable (N) in
 /-- The counit is the identity map of the `(𝔤, K)`-module. -/
@@ -580,12 +616,13 @@ def moduleEquiv : NondegMod.{v} ℂ (archimedeanHeckeAlgebra I K) ≌
   counitIso := moduleEquivCounitIso I J K
   functor_unitIso_comp M := by
     ext v
-    refine (GKModule.Hom.comp_apply _ _ v).trans (Eq.trans ?_ (GKModule.Hom.id_apply v).symm)
-    exact (moduleEquivCounitIso_hom_app_apply ((toCompatibleGKMod I J K).obj M) _).trans
-      ((val_gkModuleMap_apply (hM := M.isNondegenerate)
-        (hN := ((ofCompatibleGKMod I J K).obj ((toCompatibleGKMod I J K).obj M)).isNondegenerate)
-        ((moduleEquivUnitIso I J K).hom.app M).hom.hom v).trans
-        (toGKCarrier_val M.isNondegenerate v))
+    have h :
+        (((toCompatibleGKMod I J K).map ((moduleEquivUnitIso I J K).hom.app M)).hom.hom v).val =
+          ((moduleEquivUnitIso I J K).hom.app M).hom.hom v.val :=
+      val_gkModuleMap_apply ((moduleEquivUnitIso I J K).hom.app M).hom.hom v
+    rw [ObjectProperty.FullSubcategory.comp_hom, ConcreteCategory.comp_apply,
+      moduleEquivCounitIso_hom_app_apply, h, moduleEquivUnitIso_hom_app_apply]
+    exact (toGKCarrier_val M.isNondegenerate v).trans (ConcreteCategory.id_apply v).symm
 
 /-- The functor of the equivalence sends a module to its `(𝔤, K)`-module. -/
 @[simp]
