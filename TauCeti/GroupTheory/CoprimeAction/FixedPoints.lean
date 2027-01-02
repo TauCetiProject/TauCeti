@@ -24,10 +24,10 @@ Let a group `S` act by automorphisms on a group `X` through `φ : S →* MulAut 
 `Nat.card S` and `Nat.card X` coprime (so both groups are finite unless one of them is trivial)
 and `S` or `X` solvable, and let `X ⋊[φ] S` act on a set `Ω`.
 **Glauberman's lemma** says that if the `X`-orbit of a point is `S`-invariant, it contains an
-`S`-fixed point, and that the `S`-fixed points of an `X`-orbit form a single orbit of the
-fixed-point subgroup `C_X(S)`. Writing the actions of `X` and `S` through `SemidirectProduct.inl`
-and `SemidirectProduct.inr` encodes the compatibility `s • (x • ω) = (φ s x) • (s • ω)` of the two
-actions.
+`S`-fixed point, and that the `S`-fixed points of an `X`-orbit, if there are any, form a single
+orbit of the fixed-point subgroup `C_X(S)`. Writing the actions of `X` and `S` through
+`SemidirectProduct.inl` and `SemidirectProduct.inr` encodes the compatibility
+`s • (x • ω) = (φ s x) • (s • ω)` of the two actions.
 
 The proof works in `G = X ⋊ S`, where `X` is a normal subgroup of order coprime to its index with
 complement `S`. If the `X`-orbit of `ω` is `S`-invariant, the stabilizer of `ω` supplements `X`,
@@ -59,17 +59,20 @@ the fixed points of `Γ ⧸ N`.
 
 ## Main results
 
+In the results on orbits and on conjugacy classes of elements, `S` and the group on which it acts
+have coprime orders and one of them is solvable.
+
 * `TauCeti.exists_forall_inr_smul_inl_smul_eq_of_coprime`: an `S`-invariant `X`-orbit contains an
   `S`-fixed point.
-* `TauCeti.exists_forall_apply_eq_and_inl_smul_eq_of_coprime`: the `S`-fixed points of an
-  `X`-orbit form one orbit of `C_X(S)`.
+* `TauCeti.exists_forall_apply_eq_and_inl_smul_eq_of_coprime`: two `S`-fixed points of an `X`-orbit
+  lie in one orbit of `C_X(S)`.
 * `TauCeti.isConj_coe_fixedPoints_subgroup_iff_of_coprime`: two elements of `C_Γ(S)` conjugate in
   `Γ` are conjugate in `C_Γ(S)`.
 * `TauCeti.exists_mem_fixedPoints_subgroup_isConj_of_coprime`: an `S`-invariant conjugacy class
   of `Γ` meets `C_Γ(S)`.
 * `TauCeti.exists_mem_fixedPoints_subgroup_inv_mul_mem_of_coprime`: a left coset `g H` of a
   subgroup of order coprime to `|S|` with `s • g ∈ g H` for all `s` (for `S`-invariant `H`, an
-  `S`-invariant coset) meets `C_Γ(S)`.
+  `S`-invariant coset) meets `C_Γ(S)` if `S` or `H` is solvable.
 * `TauCeti.exists_mem_centralizer_inv_mul_mem_of_coprime`: the same for a subgroup `K` acting by
   conjugation, whose fixed points are the centralizer of `K`.
 * `TauCeti.le_centralizer_of_commutator_le_frattini_of_coprime`: in a finite group, if
