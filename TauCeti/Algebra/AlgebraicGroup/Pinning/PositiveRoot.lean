@@ -54,6 +54,8 @@ by adding positive roots.
   maps the simple root spaces into the Lie algebra of `I`.
 * `TauCeti.SplitMaximalTorus.eq_top_of_adjointWeightSpace_le`: over a field of characteristic zero,
   the torus and the root spaces of the simple roots and of their negatives generate the Lie algebra.
+* `TauCeti.SplitMaximalTorus.lieSpan_eq_top_of_isSimpleRoot`: one nonzero vector of each of these
+  root spaces is enough.
 
 ## References
 
@@ -312,5 +314,31 @@ theorem eq_top_of_adjointWeightSpace_le {k : Type u} [Field k] [CharZero k]
   · exact (hpos hα).1
   · simpa only [neg_neg] using
       (hpos ((T.isPositiveRoot_neg_iff hH' hB hBT hχ).mpr hα)).2
+
+/-- **Generators of the Lie algebra of a reductive group**, over a field of characteristic zero. A
+set generates `Lie G` if it contains the vectors of weight zero, and for every simple root `α` a
+nonzero root vector of `α` and one of `-α`. -/
+theorem lieSpan_eq_top_of_isSimpleRoot {k : Type u} [Field k] [CharZero k]
+    {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {B : HopfIdeal k H} (hB : B.IsBorelOver k H)
+    (hBT : B ≤ T.definingIdeal) {s : Set (Dual k (Bialgebra.CotangentSpace k H))}
+    (htorus : (Derivation.adjointWeightSpace T.coordinateMap.hom 1 : Set _) ⊆ s)
+    (hsimple : ∀ α, T.IsSimpleRoot B α →
+      (∃ x ∈ s, x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) ∧
+        x ≠ 0) ∧
+      ∃ y ∈ s, y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)) ∧
+        y ≠ 0) : LieSubalgebra.lieSpan k _ s = ⊤ := by
+  have hspan {β : ULift.{u} (Fin r) →₀ ℤ} (hβ : β ≠ 0) (h : ∃ x ∈ s, x ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β) ∧ x ≠ 0) :
+      Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β) ≤
+        (LieSubalgebra.lieSpan k _ s).toSubmodule := fun z hz ↦ by
+    obtain ⟨x, hxs, hx, hx₀⟩ := h
+    obtain ⟨c, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH hβ hx hx₀ hz
+    exact LieSubalgebra.smul_mem _ c (LieSubalgebra.subset_lieSpan hxs)
+  exact T.eq_top_of_adjointWeightSpace_le hH hB hBT
+    (fun x hx ↦ LieSubalgebra.subset_lieSpan (htorus hx)) fun α hα ↦
+      ⟨hspan hα.isPositiveRoot.ne_zero (hsimple α hα).1,
+        hspan (neg_ne_zero.mpr hα.isPositiveRoot.ne_zero) (hsimple α hα).2⟩
 
 end TauCeti.SplitMaximalTorus

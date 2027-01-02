@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Involution
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan.Basic
-import TauCeti.GroupTheory.DoubleCoset.Inv
 
 /-!
 # The Chevalley involution and the Cartan decomposition
@@ -53,11 +52,11 @@ theorem exists_chevalleyInvolution_inv_eq_mul_mul (g : D.points K) :
   have hp0 : algebraMap O K p ≠ 0 := by simpa using hp.ne_zero
   obtain ⟨l, -, k, k', rfl⟩ :=
     D.exists_eq_map_mul_torusPoints_zpow_mul_map hp (Units.val_mk0 hp0) g
-  refine Subgroup.exists_map_inv_eq_mul_mul_of_mem_doubleCoset (K := (φ).range)
-    (τ := (D.chevalleyInvolution K : D.points K →* D.points K)) ?_
-    (D.chevalleyInvolution_torusPoints _ _)
-    (DoubleCoset.mem_doubleCoset.mpr ⟨_, ⟨k, rfl⟩, _, ⟨k', rfl⟩, rfl⟩)
-  rintro _ ⟨x, rfl⟩
-  exact ⟨D.chevalleyInvolution O x, (D.chevalleyInvolution_map _ x).symm⟩
+  refine ⟨φ (D.chevalleyInvolution O k'⁻¹ * k⁻¹), ⟨_, rfl⟩,
+    φ (k'⁻¹ * D.chevalleyInvolution O k⁻¹), ⟨_, rfl⟩, ?_⟩
+  have h (k : D.points O) : D.chevalleyInvolution K (φ k) = φ (D.chevalleyInvolution O k) :=
+    D.chevalleyInvolution_map _ k
+  simp only [mul_inv_rev, map_mul, map_inv, h, chevalleyInvolution_torusPoints, inv_inv]
+  group
 
 end TauCeti.DynkinType.ChevalleyDatum

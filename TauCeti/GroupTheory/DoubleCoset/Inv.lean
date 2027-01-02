@@ -39,8 +39,6 @@ indexed by right cosets is matched with one indexed by left cosets.
 * `DoubleCoset.indicator_doubleCoset_inv_map`: precomposing the indicator of `Γ₁ g Γ₂` with
   inversion and postcomposing with a zero- and one-preserving map yields the indicator of
   `Γ₂ g⁻¹ Γ₁`. The star specialization is `DoubleCoset.indicator_doubleCoset_star_inv`.
-* `Subgroup.exists_map_inv_eq_mul_mul_of_mem_doubleCoset`: if an endomorphism `τ` of `G` maps `K`
-  into `K` and inverts `t`, then `τ g⁻¹ ∈ K g K` for every `g ∈ K t K`.
 * `Subgroup.relIndex_conjAct_inv_eq_of_inv_mem_doubleCoset`: `K g⁻¹ K` and `K g K` contain
   equally many left cosets of `K` if an automorphism `τ` of `G` satisfies `τ g⁻¹ ∈ K g K` for all
   `g`.
@@ -144,19 +142,6 @@ theorem quotientInvEquiv_mk (Γ₁ Γ₂ : Subgroup G) (g : G) :
   (rfl)
 
 end DoubleCoset
-
-/-- **The double coset condition of Gelfand's trick from a Cartan decomposition.** If an
-endomorphism `τ` of `G` maps `K` into `K` and inverts `t`, then `τ g⁻¹ ∈ K g K` for every
-`g ∈ K t K`. So the condition holds for every `g` in `G` if `G = K T K` and `τ` inverts the elements
-of `T`. -/
-theorem Subgroup.exists_map_inv_eq_mul_mul_of_mem_doubleCoset {G : Type*} [Group G]
-    {K : Subgroup G} {τ : G →* G} (hK : ∀ k ∈ K, τ k ∈ K) {t : G} (ht : τ t = t⁻¹) {g : G}
-    (hg : g ∈ DoubleCoset.doubleCoset t (K : Set G) K) :
-    ∃ a ∈ K, ∃ b ∈ K, τ g⁻¹ = a * g * b := by
-  obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
-  refine ⟨τ y⁻¹ * x⁻¹, mul_mem (hK _ (inv_mem hy)) (inv_mem hx), y⁻¹ * τ x⁻¹,
-    mul_mem (inv_mem hy) (hK _ (inv_mem hx)), ?_⟩
-  simp [ht, mul_assoc]
 
 /-- If an automorphism `τ` of `G` satisfies `τ g⁻¹ ∈ K g K` for all `g`, as in Gelfand's trick, then
 `K g⁻¹ K` and `K g K` contain equally many left cosets of `K`:

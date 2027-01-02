@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
+import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
@@ -30,6 +33,10 @@ root `α`. The element `h_α` acts on the weight spaces of `T` by integers, so t
 of the root spaces. The invariance of `κ` gives `2 κ(h_α, h_β) = α(h_β) κ(h_α, h_α)`, and
 `α(h_β) ≤ 0` for distinct simple roots since `α - β` is not a root.
 
+The form also shows that the matrix of the integers `α(h_β)` is invertible over the fraction field.
+Hence the elements `h_α`, which are the simple coroots in the Lie algebra, are linearly independent
+too.
+
 For a closed subgroup `B` that is not a Borel subgroup the statement can fail: in `SL₂`, with `B`
 the whole group, the simple roots are `α` and `-α`.
 
@@ -37,6 +44,10 @@ the whole group, the simple roots are `α` and `-α`.
 
 * `TauCeti.SplitMaximalTorus.linearIndepOn_isSimpleRoot`: the simple roots of a Borel subgroup which
   contains a split maximal torus are linearly independent.
+* `TauCeti.SplitMaximalTorus.linearIndependent_of_isSl2Triple`: so are the simple coroots in
+  `Lie G`, over a field of characteristic zero.
+* `TauCeti.SplitMaximalTorus.IsSimpleRoot.adjointWeightSpace_sub_eq_bot`: the difference of two
+  simple roots is not a root.
 
 ## References
 
@@ -127,20 +138,33 @@ private structure RootTriple (T : SplitMaximalTorus k H r) (α : ULift.{u} (Fin 
   n : T.weights → ℤ
   c_eq : ∀ s, c (Multiplicative.toAdd s.val) = n s
 
-private theorem IsPositiveRoot.nonempty_rootTriple
+/-- Every `sl₂`-triple of root vectors of `α` and `-α` acts on the weight spaces by integers. -/
+private theorem exists_rootTriple_h_eq
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} {α : ULift.{u} (Fin r) →₀ ℤ}
-    (hα : T.IsPositiveRoot B α) : Nonempty (T.RootTriple α) := by
-  obtain ⟨x, hx, hx₀⟩ := hα.exists_mem_ne_zero
-  obtain ⟨h, hh, y, hy, t⟩ :=
-    T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα.ne_zero hx hx₀
+    {T : SplitMaximalTorus k H r} {α : ULift.{u} (Fin r) →₀ ℤ}
+    {h x y : Dual k (Bialgebra.CotangentSpace k H)} (t : IsSl2Triple h x y)
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
+    (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α))) :
+    ∃ d : T.RootTriple α, d.h = h := by
+  have hh : h ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
+    rw [← t.lie_e_f, ← ofAdd_zero]
+    exact Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
   obtain ⟨c, hc⟩ := T.exists_forall_lie_eq_smul hH hh
   have hn (s : T.weights) : ∃ n : ℤ, c (Multiplicative.toAdd s.val) = n := by
     obtain ⟨z, hz, hz₀⟩ := (Submodule.ne_bot_iff _).mp
       (Derivation.mem_nontrivialAdjointWeights.mp ((Set.Finite.mem_toFinset _).mp s.property)).2
     exact exists_int_of_lie_h_eq_smul t (hc _ z hz) hz₀
   choose n hn using hn
-  exact ⟨h, x, y, t, hx, hy, c, hc, n, hn⟩
+  exact ⟨⟨h, x, y, t, hx, hy, c, hc, n, hn⟩, rfl⟩
+
+private theorem IsPositiveRoot.nonempty_rootTriple
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} {α : ULift.{u} (Fin r) →₀ ℤ}
+    (hα : T.IsPositiveRoot B α) : Nonempty (T.RootTriple α) := by
+  obtain ⟨x, hx, hx₀⟩ := hα.exists_mem_ne_zero
+  obtain ⟨h, -, y, hy, t⟩ :=
+    T.exists_isSl2Triple_of_mem_adjointWeightSpace hH hα.ne_zero hx hx₀
+  exact ⟨(exists_rootTriple_h_eq hH t hx hy).choose⟩
 
 namespace RootTriple
 
@@ -176,6 +200,25 @@ private theorem two_mul_sum_eq (d : T.RootTriple α)
 
 end RootTriple
 
+/-- **The difference of two simple roots is not a root**: the corresponding weight space of `Lie G`
+is zero. -/
+theorem IsSimpleRoot.adjointWeightSpace_sub_eq_bot
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (hB : B.IsBorelOver k H)
+    (hBT : B ≤ T.definingIdeal) {α β : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsSimpleRoot B α)
+    (hβ : T.IsSimpleRoot B β) (hαβ : α ≠ β) :
+    Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (α - β)) = ⊥ := by
+  by_contra hne
+  have hw : Multiplicative.ofAdd (α - β) ∈
+      Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
+    Derivation.mem_nontrivialAdjointWeights.mpr
+      ⟨fun h ↦ hαβ (sub_eq_zero.mp (ofAdd_eq_one.mp h)), hne⟩
+  have hH' := reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH
+  by_cases hpos : T.IsPositiveRoot B (α - β)
+  · exact ((T.isSimpleRoot_iff B α).mp hα).2 _ _ hβ.isPositiveRoot hpos (by abel)
+  · exact ((T.isSimpleRoot_iff B β).mp hβ).2 _ _ hα.isPositiveRoot
+      ((T.isPositiveRoot_neg_iff hH' hB hBT hw).mpr hpos) (by abel)
+
 /-- The semisimple element of the `sl₂`-triple of a simple root acts on the root space of any other
 simple root by a nonpositive integer, since the difference of the two is not a root. -/
 private theorem IsSimpleRoot.exists_c_eq_neg_natCast
@@ -184,21 +227,10 @@ private theorem IsSimpleRoot.exists_c_eq_neg_natCast
     (hBT : B ≤ T.definingIdeal) {α β : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsSimpleRoot B α)
     (hβ : T.IsSimpleRoot B β) (hαβ : α ≠ β) (d : T.RootTriple β) : ∃ n : ℕ, d.c α = -n := by
   obtain ⟨z, hz, hz₀⟩ := hα.isPositiveRoot.exists_mem_ne_zero
-  have hbot : Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-β + α)) =
-      ⊥ := by
-    by_contra hne
-    have hw : Multiplicative.ofAdd (-β + α) ∈
-        Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
-      Derivation.mem_nontrivialAdjointWeights.mpr
-        ⟨fun h ↦ hαβ (neg_add_eq_zero.mp (ofAdd_eq_one.mp h)).symm, hne⟩
-    have hH' := reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mpr hH
-    by_cases hpos : T.IsPositiveRoot B (-β + α)
-    · exact ((T.isSimpleRoot_iff B α).mp hα).2 _ _ hβ.isPositiveRoot hpos (by abel)
-    · exact ((T.isSimpleRoot_iff B β).mp hβ).2 _ _ hα.isPositiveRoot
-        ((T.isPositiveRoot_neg_iff hH' hB hBT hw).mpr hpos) (by abel)
-  have hyz : ⁅d.y, z⁆ = 0 := by
-    have := Derivation.lie_mem_adjointWeightSpace_ofAdd (A := ULift.{u} (Fin r) →₀ ℤ) rfl d.y_mem hz
-    exact (Submodule.mem_bot k).mp (hbot.le this)
+  have hyz : ⁅d.y, z⁆ = 0 := (Submodule.mem_bot k).mp <|
+    (hα.adjointWeightSpace_sub_eq_bot hH hB hBT hβ hαβ).le <|
+      Derivation.lie_mem_adjointWeightSpace_ofAdd (A := ULift.{u} (Fin r) →₀ ℤ)
+        (neg_add_eq_sub β α) d.y_mem hz
   obtain ⟨n, hn⟩ := IsSl2Triple.HasPrimitiveVectorWith.exists_nat (t := d.isSl2Triple.symm)
     (μ := -d.c α) ⟨hz₀, by rw [neg_lie, d.lie_eq α z hz, neg_smul], hyz⟩
   exact ⟨n, by rw [← hn, neg_neg]⟩
@@ -236,16 +268,61 @@ private theorem linearIndependent_rootTriple_c
       rw [← hN, hm, Int.cast_neg, Int.cast_natCast]
     simp [this]
 
+omit [CharZero k] in
+/-- The semisimple element of the `sl₂`-triple of a simple root acts on the root space of every
+simple root by an integer. -/
+private theorem IsSimpleRoot.exists_c_eq_intCast {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
+    {α β : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsSimpleRoot B α) (d : T.RootTriple β) :
+    ∃ N : ℤ, d.c α = N :=
+  ⟨_, d.c_eq ⟨Multiplicative.ofAdd α, (Set.Finite.mem_toFinset _).mpr
+    ((T.isPositiveRoot_iff B α).mp hα.isPositiveRoot).1⟩⟩
+
+/-- **The simple coroots are linearly independent.** Let `G` be a reductive group over a field of
+characteristic zero, with a split maximal torus `T` and a Borel subgroup `B` containing `T`. For
+each simple root `α` let `(h_α, x_α, y_α)` be an `sl₂`-triple of root vectors of `α` and `-α`. Then
+the elements `h_α` of `Lie G` are linearly independent. -/
+theorem linearIndependent_of_isSl2Triple
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (hB : B.IsBorelOver k H)
+    (hBT : B ≤ T.definingIdeal)
+    {h x y : {α // T.IsSimpleRoot B α} → Dual k (Bialgebra.CotangentSpace k H)}
+    (t : ∀ α, IsSl2Triple (h α) (x α) (y α))
+    (hx : ∀ α, x α ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α.val))
+    (hy : ∀ α, y α ∈
+      Derivation.adjointWeightSpace T.coordinateMap.hom
+        (Multiplicative.ofAdd (-α.val : ULift.{u} (Fin r) →₀ ℤ))) :
+    LinearIndependent k h := by
+  classical
+  choose d hd using fun α ↦ exists_rootTriple_h_eq hH (t α) (hx α) (hy α)
+  choose N hN using fun α β : {α // T.IsSimpleRoot B α} ↦ α.property.exists_c_eq_intCast (d β)
+  have hli := linearIndependent_rootTriple_c hH hB hBT d hN
+  have hfin : {α | T.IsSimpleRoot B α}.Finite :=
+    ((Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom).preimage
+      Multiplicative.ofAdd.injective.injOn).subset fun α hα ↦
+        ((T.isPositiveRoot_iff B α).mp (IsSimpleRoot.isPositiveRoot hα)).1
+  have := hfin.to_subtype
+  have := Fintype.ofFinite {α // T.IsSimpleRoot B α}
+  -- The matrix of the integers `α(h_β)` is invertible over `k`, so its columns are independent.
+  have hrow : LinearIndependent k (Matrix.of fun α β ↦ (N α β : k)).row :=
+    (linearIndependent_algebraMap_comp_iff (S := k)).mpr hli
+  have hcol := Matrix.linearIndependent_col_iff_isUnit.mpr
+    (Matrix.linearIndependent_row_iff_isUnit.mp hrow)
+  refine Fintype.linearIndependent_iff.mpr fun g hg ↦
+    Fintype.linearIndependent_iff.mp hcol g <| funext fun α ↦ ?_
+  -- Let the relation `hg` act on the root vector `x_α`.
+  have h0 := congrArg (⁅·, x α⁆) hg
+  simp only [zero_lie, sum_lie, smul_lie, ← hd, (d _).lie_eq _ _ (hx α), smul_smul,
+    ← Finset.sum_smul] at h0
+  simpa [hN] using (smul_eq_zero.mp h0).resolve_right (t α).e_ne_zero
+
 private theorem linearIndepOn_isSimpleRoot_of_field
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {B : HopfIdeal k H} (hB : B.IsBorelOver k H)
     (hBT : B ≤ T.definingIdeal) : LinearIndepOn ℤ id {α | T.IsSimpleRoot B α} := by
   let d (α : {α // T.IsSimpleRoot B α}) : T.RootTriple α.val :=
     (α.property.isPositiveRoot.nonempty_rootTriple hH).some
-  have hd (α β : {α // T.IsSimpleRoot B α}) : ∃ N : ℤ, (d β).c α.val = N :=
-    ⟨_, (d β).c_eq ⟨Multiplicative.ofAdd α.val, (Set.Finite.mem_toFinset _).mpr
-      ((T.isPositiveRoot_iff B α.val).mp α.property.isPositiveRoot).1⟩⟩
-  choose N hN using hd
+  choose N hN using fun α β : {α // T.IsSimpleRoot B α} ↦ α.property.exists_c_eq_intCast (d β)
   refine linearIndependent_iff'.mpr fun I a ha ↦
     linearIndependent_iff'.mp (linearIndependent_rootTriple_c hH hB hBT d hN) I a <|
       funext fun β ↦ ?_

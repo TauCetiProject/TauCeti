@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.ChevalleyInvolution.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
+import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Pinning.QuasiSplit
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.ChevalleyInvolution
+import TauCeti.Algebra.AlgebraicGroup.Pinning.ChevalleyInvolution.Existence
 
 /-!
 # The Chevalley involution of a quasi-split group
@@ -21,7 +21,8 @@ A Borel subgroup over `k` that contains a maximal torus over `k` gives a stable 
 finite Galois extension that splits the torus
 (`TauCeti.HopfIdeal.IsBorel.exists_pinning_scalarConj_eq_reindex`).
 
-The Chevalley involution of `(G_L, P)` is unique, so for a stable pinning it is fixed by the
+The Chevalley involution of `(G_L, P)` exists and is unique
+(`TauCeti.Pinning.existsUnique_isChevalleyInvolution`), so for a stable pinning it is fixed by the
 automorphisms of `L` over `k`, and it is defined over `k`. The result is an involution `θ` of `G`
 over `k` with `θ(t) = t⁻¹` for every point `t` of the maximal torus. No assumption is made on the
 action of the Galois group on the simple roots, and `G` need not be semisimple. The
@@ -69,14 +70,17 @@ variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {H : _root_.Comm
   {θ : CommHopfAlgCat.baseChange (K := L) H ≅ CommHopfAlgCat.baseChange (K := L) H}
 
 /-- **The conjugate of a Chevalley involution** by an automorphism `σ` of the base is a Chevalley
-involution for the conjugate pinning. -/
-theorem scalarConj [ConnectedSpace (PrimeSpectrum L)] [NeZero (2 : L)]
+involution for the conjugate pinning, in every characteristic. -/
+theorem scalarConj [ConnectedSpace (PrimeSpectrum L)]
     {P : Pinning L (CommHopfAlgCat.baseChange (K := L) H) r} (hθ : P.IsChevalleyInvolution θ)
     (σ : L ≃ₐ[k] L) :
     (P.scalarConj σ).IsChevalleyInvolution (CommHopfAlgCat.scalarConjIso σ θ) := by
   let _ : Algebra L L := (σ : L →ₐ[k] L).toRingHom.toAlgebra
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
-  have h := (hθ.baseChange L).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k L H).symm
+  have hσ : (algebraMap L L).FaithfullyFlat := .of_bijective σ.bijective
+  have := RingHom.faithfullyFlat_algebraMap_iff.mp hσ
+  have h := (hθ.baseChange_of_faithfullyFlat L).comapOfIso
+    (CommHopfAlgCat.baseChangeTowerIso k L H).symm
   rwa [← scalarConj_eq_comapOfIso_baseChange, ← Iso.trans_assoc,
     CommHopfAlgCat.baseChangeTowerIso_symm_trans_mapIso, Iso.trans_assoc, Iso.self_symm_id,
     Iso.trans_refl] at h
@@ -173,26 +177,23 @@ end Pinning.IsChevalleyInvolution
 /-- **A quasi-split reductive group has an involution over `k` that inverts a maximal torus.** Let
 `G` be a reductive group over a field `k` of characteristic zero, with a Borel subgroup `B` over `k`
 containing a closed subgroup `S` over `k`, defined by `I`. Let `L` be a finite Galois extension of
-`k` over which `S` is the torus of a split maximal torus `T` of `G_L`, and suppose that a based root
-datum is realized on `(T, B_L)`. Then `G` has an automorphism `θ` over `k` with `θ⁻¹ = θ` and
-`θ(g) = g⁻¹` for all points `g` of `S` with values in `k`-algebras. -/
+`k` over which `S` is the torus of a split maximal torus `T` of `G_L`. Then `G` has an automorphism
+`θ` over `k` with `θ⁻¹ = θ` and `θ(g) = g⁻¹` for all points `g` of `S` with values in
+`k`-algebras. -/
 theorem HopfIdeal.IsBorel.exists_iso_symm_eq_and_mapDomain_eq_inv {k L : Type u} [Field k]
     [CharZero k] [Field L] [Algebra k L] [FiniteDimensional k L] [IsGalois k L]
     {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) {B I : HopfIdeal k H}
     (hB : B.IsBorel k H) (hBI : B ≤ I) {r : ℕ}
     (T : SplitMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H) r)
-    (hT : T.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := L) I)
-    {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {Ψ : RootDatum ι X Y} {b : Ψ.Base}
-    (M : T.RootModel (CommHopfAlgCat.baseChangeHopfIdeal (K := L) B) b) :
+    (hT : T.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := L) I) :
     ∃ θ : H ≅ H, θ.symm = θ ∧ ∀ (A : Type v) [CommRing A] [Algebra k A],
       ∀ g ∈ CommHopfAlgCat.quotientPointsSubgroup H I (.of k A),
         BialgHom.mapDomain θ.hom.hom g = g⁻¹ := by
   have := hH.smooth
   have : CharZero L := charZero_of_injective_algebraMap (algebraMap k L).injective
-  obtain ⟨P, rfl, hPB, hP⟩ := hB.exists_pinning_scalarConj_eq_reindex hH hBI T hT
-  rw [← hPB] at M
-  obtain ⟨θ, hθ, -⟩ := M.existsUnique_isChevalleyInvolution
+  obtain ⟨P, rfl, -, hP⟩ := hB.exists_pinning_scalarConj_eq_reindex hH hBI T hT
+  obtain ⟨θ, hθ, -⟩ := P.existsUnique_isChevalleyInvolution
   have hP' (σ : L ≃ₐ[k] L) : ∃ φ, P.scalarConj σ = P.reindex φ := ⟨_, hP σ⟩
   exact ⟨hθ.descend hP', hθ.symm_descend hP', fun A _ _ g hg ↦ hθ.mapDomain_descend hP' hT hg⟩
 

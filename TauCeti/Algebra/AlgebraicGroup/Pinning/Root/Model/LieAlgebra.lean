@@ -199,20 +199,15 @@ theorem exists_isPinning :
       rintro ⟨l, hl⟩
       exact b.sub_notMem_range_root i.property j.property
         ⟨l, M.characterEquiv.injective (Multiplicative.ofAdd.injective hl)⟩
-  · refine p.torus.eq_top_of_adjointWeightSpace_le hH p.isBorel p.borel_le_torus
+  · refine p.torus.lieSpan_eq_top_of_isSimpleRoot hH p.isBorel p.borel_le_torus
       (fun x hx ↦ ?_) fun α hα ↦ ?_
-    · rw [p.torus.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH,
+    · rw [SetLike.mem_coe, p.torus.mem_adjointWeightSpace_one_iff_mem_range_tangentVector hH,
         ← M.range_torusVector] at hx
-      exact LieSubalgebra.subset_lieSpan (.inl (.inl hx))
+      exact .inl (.inl hx)
     · obtain ⟨i, hi, rfl⟩ := (M.isSimpleRoot_iff α).mp hα
-      have hα₀ := hα.isPositiveRoot.ne_zero
-      constructor <;> intro x hx
-      · obtain ⟨c, rfl⟩ := p.torus.exists_smul_eq_of_mem_adjointWeightSpace hH hα₀
-          (M.simpleRootVector_mem ⟨i, hi⟩) (M.simpleRootVector_ne_zero ⟨i, hi⟩) hx
-        exact LieSubalgebra.smul_mem _ c (LieSubalgebra.subset_lieSpan (.inl (.inr ⟨_, rfl⟩)))
-      · obtain ⟨c, rfl⟩ := p.torus.exists_smul_eq_of_mem_adjointWeightSpace hH
-          (neg_ne_zero.mpr hα₀) (hF ⟨i, hi⟩) (t ⟨i, hi⟩).f_ne_zero hx
-        exact LieSubalgebra.smul_mem _ c (LieSubalgebra.subset_lieSpan (.inr ⟨_, rfl⟩))
+      exact ⟨⟨_, .inl (.inr ⟨⟨i, hi⟩, rfl⟩), M.simpleRootVector_mem ⟨i, hi⟩,
+        M.simpleRootVector_ne_zero ⟨i, hi⟩⟩, _, .inr ⟨⟨i, hi⟩, rfl⟩, hF ⟨i, hi⟩,
+          (t ⟨i, hi⟩).f_ne_zero⟩
 
 end Pinning
 
