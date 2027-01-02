@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.RationalResidue
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.Primary
 import Mathlib.RingTheory.Prime
-import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.CubicReciprocity
 
 /-!

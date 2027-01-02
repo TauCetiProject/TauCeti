@@ -10,7 +10,9 @@ public import Mathlib.Data.Int.GCD
 public import Mathlib.Data.Nat.Find
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Coprime.Basic
+import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Group.Pow
 
 /-!
 # Coprime exponents in monoids and groups
@@ -29,9 +31,9 @@ virtual characters induced from `p`-elementary subgroups.
 
 ## Main results
 
-* `TauCeti.eq_of_pow_eq_of_pow_eq_one` and its additive form
-  `TauCeti.eq_of_nsmul_eq_of_nsmul_eq_zero`: in any monoid, `x ^ n = 1` and `y ^ n = 1` with
-  `x ^ f = y ^ f` for `f` coprime to `n` imply `x = y`.
+* `TauCeti.eq_of_pow_eq_of_pow_succ_eq_self` and its additive form
+  `TauCeti.eq_of_nsmul_eq_of_succ_nsmul_eq_self`: in any monoid, `x ^ (n + 1) = x` and
+  `y ^ (n + 1) = y` with `x ^ f = y ^ f` for `f ≠ 0` coprime to `n` imply `x = y`.
 * `TauCeti.exists_zpow_mul_zpow_eq_of_coprime` and its additive form
   `TauCeti.exists_zsmul_add_zsmul_eq_of_coprime`: the factorization above, with coefficients
   independent of `y`.
@@ -67,20 +69,25 @@ public section
 
 namespace TauCeti
 
-/-- In a monoid, two elements of exponent dividing `n` are equal when their `f`-th powers agree for
-some `f` coprime to `n`. -/
-@[to_additive
-/-- In an additive monoid, two elements annihilated by `n` are equal when their `f`-th multiples
-agree for some `f` coprime to `n`. -/]
-theorem eq_of_pow_eq_of_pow_eq_one {M : Type*} [Monoid M] {x y : M} {f n : ℕ}
-    (hfn : f.Coprime n) (hxy : x ^ f = y ^ f) (hx : x ^ n = 1) (hy : y ^ n = 1) : x = y := by
+/-- In a monoid, two elements satisfying `x ^ (n + 1) = x` and `y ^ (n + 1) = y` are equal when
+their `f`-th powers agree for some `f ≠ 0` coprime to `n`. In a monoid with zero, this applies in
+particular whenever each element is either `0` or an `n`-th root of unity. -/
+@[to_additive eq_of_nsmul_eq_of_succ_nsmul_eq_self
+/-- In an additive monoid, two elements satisfying `(n + 1) • x = x` and `(n + 1) • y = y` are
+equal when their `f`-th multiples agree for some `f ≠ 0` coprime to `n`. -/]
+theorem eq_of_pow_eq_of_pow_succ_eq_self {M : Type*} [Monoid M] {x y : M} {f n : ℕ}
+    (hf0 : f ≠ 0) (hfn : f.Coprime n) (hxy : x ^ f = y ^ f)
+    (hx : x ^ (n + 1) = x) (hy : y ^ (n + 1) = y) : x = y := by
   obtain rfl | hn := eq_or_ne n 0
-  · rw [(Nat.coprime_zero_right f).mp hfn, pow_one, pow_one] at hxy
-    exact hxy
+  · rwa [(Nat.coprime_zero_right f).mp hfn, pow_one, pow_one] at hxy
   obtain ⟨m, -, hm⟩ := Nat.exists_mul_mod_eq_of_coprime 1 hfn hn
-  have hself {z : M} (hz : z ^ n = 1) : (z ^ f) ^ m = z := by
-    rw [← pow_mul, pow_eq_pow_mod _ hz, hm, ← pow_eq_pow_mod 1 hz, pow_one]
-  rw [← hself hx, hxy, hself hy]
+  -- Shifting the inverse `m` of `f` modulo `n` by `n` makes `f * m` positive, also for `n = 1`.
+  have hpos : 1 ≤ f * (m + n) := Nat.mul_pos (Nat.pos_of_ne_zero hf0) (by omega)
+  have hmod : f * (m + n) ≡ 1 [MOD n] := by simp [Nat.ModEq, mul_add, hm]
+  have hself {z : M} (hz : z ^ (n + 1) = z) : z ^ (f * (m + n)) = z := by
+    simpa only [pow_one] using
+      pow_eq_pow_of_modEq_of_pow_add_eq (by rwa [add_comm, pow_one]) hpos le_rfl hmod
+  rw [← hself hx, pow_mul, hxy, ← pow_mul, hself hy]
 
 /-- For coprime `n` and `m`, every element `y` of a group factors as a product of an integer power
 of `y ^ n` and an integer power of `y ^ m`, the exponents being the Bézout coefficients of `n` and
@@ -190,16 +197,11 @@ theorem pow_left_inj_of_pow_eq_one_of_coprime {M : Type*} [Monoid M] {x y : M} {
     (hx : x ^ m = 1) (hy : y ^ m = 1) (hmn : m.Coprime n) :
     x ^ n = y ^ n ↔ x = y := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  rcases eq_or_ne m 0 with rfl | hm
-  · rw [Nat.Coprime, Nat.gcd_zero_left] at hmn
-    simpa [hmn] using h
-  let ux : Mˣ := Units.ofPowEqOne x m hx hm
-  let uy : Mˣ := Units.ofPowEqOne y m hy hm
-  obtain ⟨i, j, hij⟩ := exists_zpow_mul_zpow_eq_of_coprime (G := Mˣ) hmn
-  have huxm : ux ^ m = 1 := Units.pow_ofPowEqOne hx hm
-  have huym : uy ^ m = 1 := Units.pow_ofPowEqOne hy hm
-  have huxyn : ux ^ n = uy ^ n := Units.ext h
-  exact congr_arg Units.val ((hij ux).symm.trans (by rw [huxm, huxyn, ← huym, hij uy]))
+  obtain rfl | hn := eq_or_ne n 0
+  · rw [(Nat.coprime_zero_right m).mp hmn, pow_one] at hx hy
+    rw [hx, hy]
+  · exact eq_of_pow_eq_of_pow_succ_eq_self hn hmn.symm h (by rw [pow_succ, hx, one_mul])
+      (by rw [pow_succ, hy, one_mul])
 
 /-- If `y ^ a = x ^ b` in a commutative monoid, with `a` and `b` coprime, then the value of the
 monomial `x ^ i * y ^ j` depends only on its weight `i * a + j * b`. -/

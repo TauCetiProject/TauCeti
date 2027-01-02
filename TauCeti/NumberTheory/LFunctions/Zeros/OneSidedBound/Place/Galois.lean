@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 
-import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Group.Pow
 
 /-!
 # Galois actions on cyclotomic places and frame forms

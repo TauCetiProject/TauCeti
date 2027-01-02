@@ -10,7 +10,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.Algebra.Algebra.Hom.RingHom
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Group.Pow
 
 /-!
 # Norms as products of embeddings

@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.FreePoisson.Basic
 public import TauCeti.Probability.Distributions.Semicircle.Basic
 public import TauCeti.Combinatorics.NoncrossingPartition.Basic
-import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Combinatorics.NoncrossingPartition.Catalan
 import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
 import TauCeti.Probability.Distributions.Semicircle.Moments
@@ -64,8 +63,9 @@ theorem integral_pow_card_freePoisson_eq_sum_prod {α : Type*} [LinearOrder α] 
   rw [← P.val.sum_card_parts, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
   -- A block of size `m ≥ 1` has the weight `(r c) ^ m (1 / r) ^ (m - 1) = r c ^ m`.
   refine prod_congr rfl fun B hB ↦ ?_
-  rw [NNReal.coe_inv, mul_pow, mul_right_comm,
-    pow_mul_inv_pow_sub_one _ (P.val.nonempty_of_mem_parts hB).card_ne_zero]
+  have hpos := (P.val.nonempty_of_mem_parts hB).card_pos
+  rw [NNReal.coe_inv, mul_pow, mul_right_comm, inv_pow,
+    ← pow_sub_of_lt _ (Nat.sub_lt hpos one_pos), Nat.sub_sub_self (m := 1) hpos, pow_one]
 
 /-- **Moments of the free Poisson law.** `∫ x ^ n dπ_{r, c} = c ^ n * ∑_{π ∈ NC(n)} r ^ |π|`,
 where `|π|` is the number of blocks of `π`. -/
@@ -87,8 +87,8 @@ theorem integral_sq_freePoisson (r : ℝ≥0) (c : ℝ) :
   rw [freePoisson_def, integral_map (by fun_prop) (by fun_prop)]
   simp_rw [mul_pow (_ * c)]
   rw [integral_const_mul, integral_sq_marchenkoPastur, NNReal.coe_inv]
-  have h := pow_mul_inv_pow_sub_one (r : ℝ) two_ne_zero
-  rw [Nat.add_one_sub_one, pow_one] at h
+  have h : (r : ℝ) ^ 2 * (r : ℝ)⁻¹ = r := by
+    simpa using (pow_sub_of_lt (r : ℝ) one_lt_two).symm
   linear_combination c ^ 2 * h
 
 /-- **The square of a semicircular variable is free Poisson.** The pushforward of the centred

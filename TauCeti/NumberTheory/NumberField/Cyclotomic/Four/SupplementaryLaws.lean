@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.GroupWithZero.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Primary
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Ideal
+import TauCeti.Algebra.Group.Pow
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.RationalResidue
 
 /-!

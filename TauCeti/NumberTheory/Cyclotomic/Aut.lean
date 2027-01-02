@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.FieldTheory.Galois.Infinite
-import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Basic

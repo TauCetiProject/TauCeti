@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Ring.Subring.Basic
 import Mathlib.Algebra.GroupWithZero.Conj
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
-import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.RingTheory.Commutativity.Kaplansky
 
 /-!
@@ -104,8 +103,9 @@ private theorem exists_commute_pow (hK : K ≠ ⊤) (h : ∀ x : D, ∃ n ≥ 1,
   -- `K` is closed under inverses.
   have hinv (a : D) (ha : a ∈ K) : a⁻¹ ∈ K := by
     obtain ⟨n, hn, hna⟩ := h a⁻¹
-    rw [← TauCeti.pow_mul_inv_pow_sub_one a⁻¹ (Nat.ne_of_gt hn), inv_inv]
-    exact K.mul_mem hna (K.pow_mem ha _)
+    have hsub := inv_pow_sub_of_lt a (Nat.sub_lt hn one_pos)
+    rw [Nat.sub_sub_self hn, pow_one, ← inv_pow] at hsub
+    exact hsub ▸ K.mul_mem hna (K.pow_mem ha _)
   by_cases hy : y ∈ K
   swap
   · exact exists_commute_pow_of_notMem h hinv hx hy

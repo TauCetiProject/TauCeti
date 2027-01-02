@@ -55,13 +55,14 @@ theorem Ideal.ringChar_quotient_dvd_iff {R : Type*} [Ring R] {I : Ideal R} [I.Is
   rw [← ringChar.spec (R ⧸ I) m, ← map_natCast (Ideal.Quotient.mk I),
     Ideal.Quotient.eq_zero_iff_mem]
 
-/-- In an additive monoid, if `k ^ r • x = 0` for `k` outside a prime ideal `P` with finite
-quotient `R ⧸ P`, and `ringChar (R ⧸ P) • x = 0`, then `x = 0`. -/
-theorem Ideal.eq_zero_of_pow_smul_eq_zero_of_ringChar_smul_eq_zero {R : Type*} [CommRing R]
-    {P : Ideal R} [P.IsPrime] [Finite (R ⧸ P)] {M : Type*} [AddMonoid M] {k r : ℕ}
+/-- In an additive monoid, if `k ^ r • x = 0` for `k` outside a two-sided prime ideal `P` with
+finite quotient `R ⧸ P`, and `ringChar (R ⧸ P) • x = 0`, then `x = 0`. -/
+theorem Ideal.eq_zero_of_pow_smul_eq_zero_of_ringChar_smul_eq_zero {R : Type*} [Ring R]
+    {P : Ideal R} [P.IsTwoSided] [P.IsPrime] [Finite (R ⧸ P)] {M : Type*} [AddMonoid M] {k r : ℕ}
     (hk : (k : R) ∉ P) {x : M} (hx : k ^ r • x = 0) (hpx : ringChar (R ⧸ P) • x = 0) :
     x = 0 := by
   have hp : (ringChar (R ⧸ P)).Prime := CharP.prime_ringChar (R ⧸ P)
   have hcop : Nat.Coprime (k ^ r) (ringChar (R ⧸ P)) :=
     (hp.coprime_iff_not_dvd.mpr ((Ideal.ringChar_quotient_dvd_iff k).not.mpr hk)).symm.pow_left r
-  exact TauCeti.eq_of_nsmul_eq_of_nsmul_eq_zero hcop (by simpa using hx) hpx (by simp)
+  exact (TauCeti.nsmul_right_inj_of_nsmul_eq_zero_of_coprime hpx (nsmul_zero _) hcop.symm).1
+    (by rw [hx, nsmul_zero])

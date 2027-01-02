@@ -9,7 +9,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Signed
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Tactic
-import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.QuantumGroups.QuantumInteger.Gaussian
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Lucas
