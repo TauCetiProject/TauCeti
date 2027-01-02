@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Lattice
 
 /-!
@@ -38,20 +39,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
 private abbrev CoordinateLattice (r : ℕ) := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)
 
--- Changing the coefficients and the values of the characters changes the evaluation by f.
-private theorem lift_mapRingHom_of_semilinear {G k k' R S : Type*} [Monoid G]
-    [CommSemiring k] [CommSemiring k'] [Semiring R] [Semiring S] [Algebra k R] [Algebra k' S]
-    (σ : k →+* k') (f : R →+* S) (hf : ∀ z : k, f (algebraMap k R z) = algebraMap k' S (σ z))
-    (χ : G →* R) (z : MonoidAlgebra k G) :
-    lift k' S G (f.toMonoidHom.comp χ) (mapRingHom G σ z) = f (lift k R G χ z) := by
-  induction z using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
-  | single g a =>
-    rw [mapRingHom_single, lift_single, lift_single, Algebra.smul_def, Algebra.smul_def,
-      map_mul, hf]
-    rfl
-
 private theorem lift_torusHom_of_semilinear [ConnectedSpace (PrimeSpectrum k)]
     (M : T.RootModel B b) (M' : T'.RootModel B' b') (e : X →ₗ[ℤ] X')
     (f : R →+* S) (t : Multiplicative X' →* Rˣ) (t' : Multiplicative X →* Sˣ)
@@ -67,11 +54,17 @@ private theorem lift_torusHom_of_semilinear [ConnectedSpace (PrimeSpectrum k)]
     rw [Equiv.symm_apply_apply]
     refine MonoidHom.ext fun i ↦ ?_
     obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective i
-    rw [lift_symm_apply, M'.torusPointsMulEquiv_apply_single, MonoidHom.comp_apply,
-      ← MonoidAlgebra.lift_of (R := k) χ, hχ, of_apply, M'.torusPointsMulEquiv_apply_single]
-    rfl
-  have hv' : v.comp e.toAddMonoidHom.toMultiplicative = t' :=
-    MonoidHom.ext fun i ↦ Units.ext (ht i.toAdd).symm
+    have hc : (lift k R _).symm (M'.torusPointsMulEquiv t).ofConv = χ := by
+      rw [← hχ, Equiv.symm_apply_apply]
+    rw [MonoidHom.comp_apply, ← hc]
+    simp only [lift_symm_apply, M'.torusPointsMulEquiv_apply_single, v, MonoidHom.comp_apply,
+      Units.coe_map]
+  have hv' : v.comp e.toAddMonoidHom.toMultiplicative = t' := by
+    refine MonoidHom.ext fun i ↦ Units.ext ?_
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective i
+    simpa only [v, MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply,
+      LinearMap.toAddMonoidHom_coe, toAdd_ofAdd, Units.coe_map,
+      RingHom.coe_toMonoidHom] using (ht x).symm
   rw [hv, M.torusPointsMulEquiv_apply_hom_torusHom M' e v, hv']
 
 variable [IsDomain k] (M : T.RootModel B b) (M' : T'.RootModel B' b')
@@ -92,8 +85,8 @@ theorem torusPoints_apply_of_semilinear
     f ((M'.torusPoints t).ofConv x) = (M.torusPoints t').ofConv y := by
   have he : mapRingHom _ σ (T'.coordinateMap.hom x) = (M.torusHom M' e).hom
       (T.coordinateMap.hom y) := by
-    refine eq_of_forall_lift_comp_eq_of_projective (X := ULift.{u} (Fin r') →₀ ℤ)
-      σ.toMonoidHom hσ fun χ ↦ ?_
+    refine σ.toMonoidHom.eq_of_forall_lift_comp_eq_of_projective
+      (X := ULift.{u} (Fin r') →₀ ℤ) hσ fun χ ↦ ?_
     obtain ⟨s, hs⟩ := M'.torusPointsMulEquiv.surjective (toConv (lift k k _ χ))
     have hχ : lift k k _ χ = (M'.torusPointsMulEquiv s).ofConv := congrArg ofConv hs.symm
     obtain ⟨s', ht', hxy⟩ := h s
