@@ -134,7 +134,7 @@ theorem dualGroupCongr_symm :
 data which correspond under `g`. Then the isomorphism commutes with the lifts of the dual actions to
 pinned automorphisms of the dual groups. So it induces an isomorphism of L-groups, by
 `TauCeti.Langlands.LGroup.congr`. -/
-theorem coordinate_hom_comp_dualGroupCongr_hom {Q : Type*} [Group Q] {a : Q →* D.base.basedAut}
+theorem coordinate_hom_comp_dualGroupCongr_hom {Q : Type*} [Monoid Q] {a : Q →* D.base.basedAut}
     {a' : Q →* D'.base.basedAut} (L : (D.dualRootModel K).PinnedAction (D.base.dualGaloisAction a))
     (L' : (D'.dualRootModel K).PinnedAction (D'.base.dualGaloisAction a')) {q : Q}
     (ha : (a' q : D'.rootDatum.Aut) = g.autCongr (a q : D.rootDatum.Aut)) :

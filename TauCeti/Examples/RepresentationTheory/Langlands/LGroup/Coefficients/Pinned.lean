@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Analysis.Complex.Basic
+import Mathlib.NumberTheory.Padics.Complex
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.GraphAutomorphism
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Dual.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.InnerTwist
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.IntermediateField
 import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Pinned
 import TauCeti.RepresentationTheory.Langlands.LGroup.Reductive
 

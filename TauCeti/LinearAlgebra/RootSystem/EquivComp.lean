@@ -26,8 +26,9 @@ coweight spaces; nothing here needs any finiteness, reducedness or crystallograp
 except the evaluation lemmas for Mathlib's constructor `RootPairing.Equiv.mk'`, whose own definition
 needs them.
 Laws about a single pairing are already available from the `Group (RootPairing.Equiv P P)`
-instance, so they are not restated here; only their translation into the weight maps and index
-permutations of products and powers of automorphisms is recorded.
+instance. Apart from `RootPairing.Equiv.symm_id`, which is `inv_one` in terms of `symm` and `id`,
+they are not restated here; only their translation into the weight maps and index permutations of
+products and powers of automorphisms is recorded.
 
 ## Main definitions
 

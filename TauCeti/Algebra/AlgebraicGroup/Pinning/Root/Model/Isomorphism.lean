@@ -302,16 +302,9 @@ theorem isPinnedIso_iff_forall :
         Derivation.dualCotangentMap e.hom.hom (M'.simpleRootVector j) = M.simpleRootVector i := by
   refine ⟨fun h ↦ ⟨h.mapDomain_torusPoints _, h.hom_mem_borel_iff,
     h.dualCotangentMap_simpleRootVector⟩, fun ⟨htorus, hborel, hroot⟩ ↦ ?_⟩
-  -- The coordinate maps of the tori agree after composition with the injective universal point.
-  have hc : e.hom ≫ p'.torus.coordinateMap = p.torus.coordinateMap ≫
-      (SplitTorus.characterCoordinateRingIso k (M.characterCongr M' g)).hom := by
-    refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun f ↦
-      M'.torusPointsMulEquiv_universal_injective ?_)
-    have hf := DFunLike.congr_fun (congrArg WithConv.ofConv htorus) f
-    rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
-      ← torusPointsMulEquiv_apply_characterCoordinateRingIso M M'] at hf
-    rw [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply]
-    exact hf
+  have hc := M.comp_coordinateMap_eq_of_mapDomain_torusPoints M'
+    (p := g.weightEquiv.toLinearMap) htorus
+  rw [torusHom_linearEquiv] at hc
   refine isPinnedIso_iff.mpr <|
     Pinning.ext_rootVector (SplitMaximalTorus.ext ?_) ?_ fun α hα hα' ↦ ?_
   · rwa [Pinning.comapOfIso_torus, Pinning.reindex_torus,

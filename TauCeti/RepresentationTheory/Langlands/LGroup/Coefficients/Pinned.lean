@@ -81,15 +81,6 @@ variable {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup 
   (L : M.PinnedAction a) (L' : M'.PinnedAction a')
   (ha : ∀ γ, (a' γ : P'.Aut) = g.autCongr (a γ : P.Aut))
 
-include he ha in
-/-- A pinned isomorphism of `G_S` with `G'` is equivariant for the lifts of the actions of `Γ` to
-`G` and to `G'`, in the form that `TauCeti.Langlands.LGroup.congr` takes. -/
-theorem baseChangeAction_coordinate_hom_comp (γ : Γ) :
-    (baseChangeAction S L.coordinate γ).asIso.hom ≫ e.hom =
-      e.hom ≫ (L'.coordinate (MulEquiv.refl Γ γ)).asIso.hom := by
-  rw [← PinnedAction.baseChange_coordinate S L, MulEquiv.refl_apply]
-  exact he.coordinate_hom_comp (L.baseChange S) L' (ha γ)
-
 section Algebra
 
 variable (A : Type*) [CommRing A] [Algebra R A] [Algebra S A] [IsScalarTower R S A]
@@ -100,14 +91,16 @@ an equivalence `g` of root data which matches the actions of `Γ`. This is the i
 `G(A) ⋊ Γ ≅ G'(A) ⋊ Γ` for an `S`-algebra `A`. -/
 def pinnedBaseChangeMulEquiv : LGroup L.coordinate A ≃* LGroup L'.coordinate A :=
   (baseChangeMulEquiv L.coordinate S A).trans
-    (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A)
+    (congr e (.refl Γ) (fun γ ↦ by
+      rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L' (ha γ)]) A)
 
 /-- The isomorphism is the one between the L-groups of `G` and `G_S`, followed by the one given by
 `G_S ≅ G'`. -/
 theorem pinnedBaseChangeMulEquiv_def :
     pinnedBaseChangeMulEquiv he L L' ha A =
       (baseChangeMulEquiv L.coordinate S A).trans
-        (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A) :=
+        (congr e (.refl Γ) (fun γ ↦ by
+          rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L' (ha γ)]) A) :=
   (rfl)
 
 @[simp]
@@ -222,7 +215,8 @@ theorem continuous_pinnedBaseChangeMulEquiv_symm :
     Continuous (pinnedBaseChangeMulEquiv he L L' ha A).symm := by
   have h : ⇑(pinnedBaseChangeMulEquiv he L L' ha A).symm =
       (baseChangeMulEquiv L.coordinate S A).symm ∘
-        (congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) A).symm :=
+        (congr e (.refl Γ) (fun γ ↦ by
+          rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L' (ha γ)]) A).symm :=
     funext fun y ↦ by
       rw [pinnedBaseChangeMulEquiv, MulEquiv.symm_trans_apply, Function.comp_apply]
   rw [h, congr_symm]
@@ -274,7 +268,8 @@ theorem pinnedBaseChange_apply (x : LGroup L.coordinate R) :
 isomorphism given by `G_S ≅ G'`. -/
 theorem pinnedBaseChange_eq_congr_comp_baseChange :
     ⇑(pinnedBaseChange he L L' ha) =
-      congr e (.refl Γ) (baseChangeAction_coordinate_hom_comp he L L' ha) S ∘
+      congr e (.refl Γ) (fun γ ↦ by
+        rw [MulEquiv.refl_apply, he.baseChangeAction_coordinate_hom_comp L L' (ha γ)]) S ∘
         baseChange L.coordinate S :=
   funext fun x ↦ by
     rw [pinnedBaseChange_apply, pinnedBaseChangeMulEquiv, MulEquiv.trans_apply,

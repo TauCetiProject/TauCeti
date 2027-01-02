@@ -67,6 +67,8 @@ already realized over `R`.
   `G_S ≅ G'` and `G'_{S'} ≅ G''` compose to a pinned isomorphism `G_{S'} ≅ G''`.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.baseChange`: the base change of a pinned
   homomorphism is pinned over the same morphism of root data.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.baseChangeAction_coordinate_hom_comp`: a pinned
+  isomorphism `G_S ≅ G'` is equivariant for the lifts of corresponding actions to `G` and to `G'`.
 
 ## References
 
@@ -363,29 +365,15 @@ theorem IsPinnedHom.baseChange [Algebra.FiniteType R H] [Algebra.FiniteType R H'
     (M.baseChange S).IsPinnedHom (N.baseChange S) f (CommHopfAlgCat.baseChangeMap (K := S) φ) where
   indexEquiv_mem_support_iff := h.indexEquiv_mem_support_iff
   hom_comp_coordinateMap := by
-    -- Compare the two sides after composition with the injective universal point of the torus.
-    refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
-      (N.baseChange S).torusPointsMulEquiv_universal_injective ?_)
-    have ht := h.mapDomain_torusPoints (MonoidAlgebra.of S (Multiplicative X')).toHomUnits
-    replace ht := congrArg (AlgHom.baseChangePointsMulEquiv (K := S)) ht
-    rw [BialgHom.baseChangePointsMulEquiv_mapDomain, ← N.baseChange_torusPoints S,
-      ← M.baseChange_torusPoints S, ← CommHopfAlgCat.hom_baseChangeMap] at ht
-    replace ht := DFunLike.congr_fun (congrArg WithConv.ofConv ht) x
-    rw [BialgHom.mapDomain_apply_apply, torusPoints_apply, torusPoints_apply,
-      ← (M.baseChange S).torusPointsMulEquiv_apply_hom_torusHom (N.baseChange S)] at ht
-    rw [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply]
-    exact ht
+    refine (M.baseChange S).comp_coordinateMap_eq_of_mapDomain_torusPoints (N.baseChange S) ?_
+    rw [N.baseChange_torusPoints S, M.baseChange_torusPoints S, CommHopfAlgCat.hom_baseChangeMap,
+      ← BialgHom.baseChangePointsMulEquiv_mapDomain, h.mapDomain_torusPoints]
   hom_mem_borel x hx := by
     rw [Pinning.baseChange_borel] at hx ⊢
-    have hle : (CommHopfAlgCat.baseChangeHopfIdeal (K := S) p.borel).toIdeal ≤
-        (CommHopfAlgCat.baseChangeHopfIdeal (K := S) q.borel).toIdeal.comap
-          (CommHopfAlgCat.baseChangeMap (K := S) φ).hom := by
-      rw [CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
-      intro y hy
-      have hy' := CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal (K := S) (h.hom_mem_borel y hy)
-      rw [← CommHopfAlgCat.baseChangeMap_apply_tmul] at hy'
-      exact Ideal.mem_comap.mpr hy'
-    exact hle hx
+    have hle := CommHopfAlgCat.baseChangeHopfIdeal_mono (K := S)
+      (HopfIdeal.map_le_iff.mpr fun y hy ↦ h.hom_mem_borel y hy)
+    rw [CommHopfAlgCat.baseChangeHopfIdeal_map] at hle
+    exact HopfIdeal.map_le_iff.mp hle hx
   dualCotangentMap_simpleRootVector i j hij := by
     rw [baseChange_simpleRootVector, baseChange_simpleRootVector, CommHopfAlgCat.hom_baseChangeMap,
       Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul,
@@ -407,5 +395,19 @@ def PinnedAction.baseChange (L : M.PinnedAction a) : (M.baseChange S).PinnedActi
 theorem PinnedAction.baseChange_coordinate (L : M.PinnedAction a) :
     (L.baseChange S).coordinate = CommHopfAlgCat.baseChangeAction S L.coordinate :=
   ofIsPinnedIso_coordinate _ _
+
+variable {S} in
+/-- **A pinned isomorphism `G_S ≅ G'` is equivariant** for the lifts to `G` and to `G'` of two
+actions which correspond under the equivalence of root data. -/
+theorem IsPinnedIso.baseChangeAction_coordinate_hom_comp [IsDomain S] [CharZero S]
+    {H₁ : _root_.CommHopfAlgCat.{u} S} [Algebra.FiniteType S H₁] [Algebra.Smooth S H₁]
+    {p₁ : Pinning S H₁ r} {M₁ : p₁.torus.RootModel p₁.borel b'}
+    {e : CommHopfAlgCat.baseChange (K := S) H ≅ H₁} (he : (M.baseChange S).IsPinnedIso M₁ g e)
+    (L : M.PinnedAction a) {a' : Q →* b'.basedAut} (L' : M₁.PinnedAction a') {q : Q}
+    (ha : (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) :
+    (CommHopfAlgCat.baseChangeAction S L.coordinate q).asIso.hom ≫ e.hom =
+      e.hom ≫ (L'.coordinate q).asIso.hom := by
+  rw [← PinnedAction.baseChange_coordinate S L]
+  exact he.coordinate_hom_comp (L.baseChange S) L' ha
 
 end TauCeti.SplitMaximalTorus.RootModel
