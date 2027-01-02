@@ -35,9 +35,10 @@ with the subspaces of `V = K ⊗ P`. The inverse sends a subspace `W` to `W ∩ 
 
 ## Main results
 
-* `TauCeti.FiniteProjectiveModules.isInflation_iff`: the inflations of `P(R)`.
-* `Submodule.projective_quotient_iff_isClosed_saturation`: over a Prüfer domain, the quotient of a
-  finitely generated module by a submodule is projective exactly when the submodule is saturated.
+* `TauCeti.FiniteProjectiveModules.admissibleSubobjectOrderIso_symm_apply`: the admissible subobject
+  of a submodule with projective quotient is represented by the inclusion `ofSubmoduleι`.
+* `TauCeti.FiniteProjectiveModules.admissibleSubobjectOrderIsoSubmodule_mk`: over a Prüfer domain,
+  an admissible subobject corresponds to the subspace which it spans.
 * `TauCeti.FiniteProjectiveModules.admissibleSubobjectOrderIsoSubmodule_mk_comp`: naturality of
   the identification with subspaces for inflations, in particular for isomorphisms.
 
@@ -61,37 +62,7 @@ namespace TauCeti.FiniteProjectiveModules
 
 section Ring
 
-variable (R : Type u) [Ring R]
-
-/-- A morphism of finitely generated projective modules is an inflation exactly when it is injective
-with projective cokernel. -/
-theorem isInflation_iff {X Y : (finiteProjectiveModules R).FullSubcategory} (i : X ⟶ Y) :
-    (finiteProjectiveModulesExactStructure R).IsInflation i ↔
-      Function.Injective i.hom.hom ∧ Module.Projective R (Y.obj ⧸ LinearMap.range i.hom.hom) := by
-  constructor
-  · intro hi
-    obtain ⟨Z, p, hp, h⟩ := (ConflationClass.isInflation_iff _ i).1 hi
-    have h' := (finiteProjectiveModulesExactStructure_conflation_iff R _).1 h
-    have : Module.Projective R (Y.obj ⧸ LinearMap.ker p.hom.hom) :=
-      .of_equiv (p.hom.hom.quotKerEquivOfSurjective h'.moduleCat_surjective_g).symm
-    exact ⟨h'.moduleCat_injective_f, h'.exact.moduleCat_range_eq_ker ▸ this⟩
-  · rintro ⟨hi, hp⟩
-    let p : Y ⟶ of R (Y.obj ⧸ LinearMap.range i.hom.hom) :=
-      ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.range i.hom.hom).mkQ)
-    have hip : i ≫ p = 0 := by
-      ext x
-      simp [p]
-    refine ConflationClass.isInflation_f _ (S := ShortComplex.mk i p hip)
-      ((finiteProjectiveModulesExactStructure_conflation_iff R _).2 ?_)
-    exact ModuleCat.shortComplex_shortExact _ i.hom.hom.exact_map_mkQ_range hi
-      (Submodule.mkQ_surjective _)
-
-/-- The inclusion of the finitely generated projective modules in all modules preserves
-monomorphisms. -/
-instance : (finiteProjectiveModules R).ι.PreservesMonomorphisms where
-  preserves f _ := (ModuleCat.mono_iff_injective _).2 (injective_hom_of_mono f)
-
-variable {R}
+variable {R : Type u} [Ring R]
 
 /-- The submodule of `P` attached to an admissible subobject, as an order embedding: the range of
 the inclusion. -/
@@ -107,6 +78,27 @@ private theorem submoduleEmbedding_mk {P X : (finiteProjectiveModules R).FullSub
   have := hi.mono
   simp [submoduleEmbedding, ModuleCat.subobjectModule_mk]
 
+/-- A submodule `N` of `P` with projective quotient `P ⧸ N`, as a finitely generated projective
+module: it is a direct summand of `P`. -/
+abbrev ofSubmodule {P : (finiteProjectiveModules R).FullSubcategory} (N : Submodule R P.obj)
+    (hN : Module.Projective R (P.obj ⧸ N)) : (finiteProjectiveModules R).FullSubcategory :=
+  ⟨.of R N, by
+    obtain ⟨N', hN'⟩ := N.isComplemented_of_projective_quotient
+    exact finiteProjectiveModules_iff.2 ⟨.of_isCompl hN', .of_isCompl hN'⟩⟩
+
+/-- The inclusion in `P` of a submodule with projective quotient, as a morphism of finitely
+generated projective modules. -/
+abbrev ofSubmoduleι {P : (finiteProjectiveModules R).FullSubcategory} (N : Submodule R P.obj)
+    (hN : Module.Projective R (P.obj ⧸ N)) : ofSubmodule N hN ⟶ P :=
+  ObjectProperty.homMk (ModuleCat.ofHom N.subtype)
+
+/-- The inclusion in `P` of a submodule with projective quotient is an inflation. -/
+theorem isInflation_ofSubmoduleι {P : (finiteProjectiveModules R).FullSubcategory}
+    (N : Submodule R P.obj) (hN : Module.Projective R (P.obj ⧸ N)) :
+    (finiteProjectiveModulesExactStructure R).IsInflation (ofSubmoduleι N hN) :=
+  (finiteProjectiveModulesExactStructure_isInflation_iff R _).2
+    ⟨N.injective_subtype, N.range_subtype.symm ▸ hN⟩
+
 /-- **The admissible subobjects of a finitely generated projective module `P`** are the submodules
 `N` of `P` with projective quotient `P ⧸ N`, that is, the direct summands of `P`. An admissible
 subobject goes to the range of its inclusion. -/
@@ -117,24 +109,11 @@ def admissibleSubobjectOrderIso (P : (finiteProjectiveModules R).FullSubcategory
     (OrderEmbedding.ofMapLEIff
       (fun S ↦ ⟨submoduleEmbedding P S, by
         obtain ⟨X, i, hi, rfl⟩ := S.exists_eq_mk
-        exact submoduleEmbedding_mk i hi ▸ ((isInflation_iff R i).1 hi).2⟩)
+        exact submoduleEmbedding_mk i hi ▸
+          ((finiteProjectiveModulesExactStructure_isInflation_iff R i).1 hi).2⟩)
       fun _ _ ↦ (submoduleEmbedding P).le_iff_le)
-    fun ⟨N, hN⟩ ↦ by
-      -- A section of `P ⟶ P ⧸ N` gives a retraction of `P` onto `N`.
-      obtain ⟨s, hs⟩ := Module.projective_lifting_property N.mkQ .id N.mkQ_surjective
-      let r : P.obj →ₗ[R] N := (.id - s ∘ₗ N.mkQ).codRestrict N fun x ↦
-        N.ker_mkQ.le <| LinearMap.mem_ker.2 <| by
-          simpa [sub_eq_zero] using (LinearMap.congr_fun hs (N.mkQ x)).symm
-      have hr : r ∘ₗ N.subtype = .id := by
-        ext x
-        simp [r, (Submodule.Quotient.mk_eq_zero N).2 x.property]
-      have : Module.Projective R N := .of_split _ _ hr
-      have : Module.Finite R N :=
-        .of_surjective r (LinearMap.surjective_of_comp_eq_id _ _ hr)
-      let i : of R N ⟶ P := ObjectProperty.homMk (ModuleCat.ofHom N.subtype)
-      have hi : LinearMap.range i.hom.hom = N := N.range_subtype
-      exact ⟨.mk i ((isInflation_iff R i).2 ⟨N.injective_subtype, hi.symm ▸ hN⟩),
-        Subtype.ext ((submoduleEmbedding_mk i _).trans hi)⟩
+    fun ⟨N, hN⟩ ↦ ⟨.mk (ofSubmoduleι N hN) (isInflation_ofSubmoduleι N hN),
+      Subtype.ext ((submoduleEmbedding_mk _ _).trans N.range_subtype)⟩
 
 /-- The submodule attached to the admissible subobject represented by an inflation is the range of
 the inflation. -/
@@ -144,19 +123,22 @@ theorem coe_admissibleSubobjectOrderIso_mk {P X : (finiteProjectiveModules R).Fu
     (admissibleSubobjectOrderIso P (.mk i hi) : Submodule R P.obj) = LinearMap.range i.hom.hom :=
   submoduleEmbedding_mk i hi
 
+/-- The admissible subobject attached to a submodule with projective quotient is represented by the
+inclusion of the submodule. -/
+@[simp]
+theorem admissibleSubobjectOrderIso_symm_apply {P : (finiteProjectiveModules R).FullSubcategory}
+    (N : {N : Submodule R P.obj // Module.Projective R (P.obj ⧸ N)}) :
+    (admissibleSubobjectOrderIso P).symm N =
+      .mk (ofSubmoduleι N.val N.property) (isInflation_ofSubmoduleι N.val N.property) := by
+  rw [OrderIso.symm_apply_eq]
+  ext1
+  simp
+
 end Ring
 
 section PruferDomain
 
 variable {R : Type u} [CommRing R] [IsDomain R] [IsPruferDomain R]
-
-/-- Over a Prüfer domain, the quotient of a finitely generated module by a submodule `N` is
-projective exactly when `N` is saturated, that is, `x ∈ N` if `r • x ∈ N` for some `r ≠ 0`. -/
-theorem _root_.Submodule.projective_quotient_iff_isClosed_saturation {M : Type*} [AddCommGroup M]
-    [Module R M] [Module.Finite R M] {N : Submodule R M} :
-    Module.Projective R (M ⧸ N) ↔ (Submodule.saturation R⁰).IsClosed N := by
-  rw [Submodule.isClosed_saturation_nonZeroDivisors_iff]
-  exact ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
 
 variable (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K]
 
@@ -175,7 +157,7 @@ def admissibleSubobjectOrderIsoSubmodule :
   (admissibleSubobjectOrderIso P).trans <|
     ((OrderIso.refl (Submodule R P.obj)).subtypeEquiv
       (p := fun N ↦ Module.Projective R (P.obj ⧸ N)) (q := (Submodule.saturation R⁰).IsClosed)
-      fun _ ↦ Submodule.projective_quotient_iff_isClosed_saturation).trans
+      fun _ ↦ Submodule.projective_quotient_iff_isClosed_saturation_nonZeroDivisors).trans
       (Submodule.saturatedOrderIso K R⁰ f).symm
 
 /-- The admissible subobject represented by an inflation goes to the localization of its range. -/
@@ -192,7 +174,8 @@ theorem admissibleSubobjectOrderIsoSubmodule_mk {X : (finiteProjectiveModules R)
 /-- The submodule of `P` given by the admissible subobject that corresponds to a subspace `W` of
 `K ⊗ P` is the intersection `W ∩ P`. -/
 @[simp]
-theorem coe_admissibleSubobjectOrderIso_symm_apply (W : Submodule K V) :
+theorem coe_admissibleSubobjectOrderIso_admissibleSubobjectOrderIsoSubmodule_symm_apply
+    (W : Submodule K V) :
     (admissibleSubobjectOrderIso P ((admissibleSubobjectOrderIsoSubmodule K f).symm W) :
       Submodule R P.obj) = (W.restrictScalars R).comap f := by
   simp only [admissibleSubobjectOrderIsoSubmodule, OrderIso.symm_trans_apply,

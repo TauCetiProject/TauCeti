@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Subobject.Lattice
 public import TauCeti.CategoryTheory.Exact.Split
+import TauCeti.CategoryTheory.Subobject.Basic
 
 /-!
 # Admissible subobjects in exact categories
@@ -94,8 +95,7 @@ theorem mk_le_mk_iff {i : X ⟶ Z} {hi : E.IsInflation i} {j : Y ⟶ Z} {hj : E.
     mk i hi ≤ mk j hj ↔ ∃ f : X ⟶ Y, f ≫ j = i := by
   have := hi.mono
   have := hj.mono
-  rw [← Subtype.coe_le_coe, coe_mk, coe_mk]
-  exact ⟨fun h ↦ ⟨_, Subobject.ofMkLEMk_comp h⟩, fun ⟨f, hf⟩ ↦ Subobject.mk_le_mk_of_comm f hf⟩
+  rw [← Subtype.coe_le_coe, coe_mk, coe_mk, Subobject.mk_le_mk_iff]
 
 /-- Two inflations represent the same admissible subobject exactly when they differ by an
 isomorphism of their sources. -/
@@ -103,9 +103,7 @@ theorem mk_eq_mk_iff {i : X ⟶ Z} {hi : E.IsInflation i} {j : Y ⟶ Z} {hj : E.
     mk i hi = mk j hj ↔ ∃ e : X ≅ Y, e.hom ≫ j = i := by
   have := hi.mono
   have := hj.mono
-  rw [← Subtype.coe_inj, coe_mk, coe_mk]
-  exact ⟨fun h ↦ ⟨Subobject.isoOfMkEqMk _ _ h, by simp⟩,
-    fun ⟨e, he⟩ ↦ Subobject.mk_eq_mk_of_comm _ _ e he⟩
+  rw [← Subtype.coe_inj, coe_mk, coe_mk, Subobject.mk_eq_mk_iff]
 
 noncomputable instance : BoundedOrder (E.AdmissibleSubobject X) :=
   Subtype.boundedOrder

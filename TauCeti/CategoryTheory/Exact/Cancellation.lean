@@ -56,12 +56,12 @@ namespace TauCeti.ExactStructure
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   (E : ExactStructure C)
 
-/-- If `f ≫ g` is an inflation, then so is the morphism `(f, 0) : X ⟶ Y ⊞ Z`: the shear
-`(y, z) ↦ (y, z + g y)` carries it to `(f, f ≫ g)`. -/
+/-- If `f ≫ g` is an inflation, then so is the morphism `(f, 0) : X ⟶ Y ⊞ Z`. -/
 private theorem isInflation_biprod_lift_zero {X Y Z : C} {f : X ⟶ Y} {g : Y ⟶ Z}
     (h : E.IsInflation (f ≫ g)) : E.IsInflation (biprod.lift f (0 : X ⟶ Z)) := by
   have h₁ := E.isInflation_of_split_isInflation (split_isInflation_biprod_lift_id_right f)
   have h₂ := E.isInflation_comp _ _ h₁ (E.isInflation_id_biprod h Y)
+  -- The shear `(y, z) ↦ (y, z - g y)` carries the inflation `(f, f ≫ g)` to `(f, 0)`.
   let e : Y ⊞ Z ≅ Y ⊞ Z :=
     { hom := biprod.lift biprod.fst (biprod.snd - biprod.fst ≫ g)
       inv := biprod.lift biprod.fst (biprod.snd + biprod.fst ≫ g)
@@ -112,11 +112,12 @@ instance [IsIdempotentComplete C] : E.inflations.HasOfPostcompProperty E.inflati
   .of_le _ ⊤ le_top
 
 /-- **Cancellation of deflations.** If inflations can be cancelled among inflations, then `q` is a
-deflation whenever `p ≫ q` and `p` are. The kernel of `p` is contained in that of `p ≫ q` through an
-inflation, and the quotient is the kernel of `q` by the Noether isomorphism. -/
+deflation whenever `p ≫ q` and `p` are. -/
 instance hasOfPrecompProperty_deflations [E.inflations.HasOfPostcompProperty E.inflations] :
     E.deflations.HasOfPrecompProperty E.deflations where
   of_precomp {X Y Z} p q hp hpq := by
+    -- The kernel of `p` is contained in that of `p ≫ q` through an inflation, and the quotient is
+    -- the kernel of `q` by the Noether isomorphism.
     obtain ⟨K, k, hk, hS⟩ := (E.isDeflation_iff _).1 hp
     obtain ⟨L, l, hl, hT⟩ := (E.isDeflation_iff _).1 hpq
     have hpair := E.isKernelCokernelPair _ hT
@@ -141,6 +142,7 @@ theorem hasOfPrecompProperty_deflations_iff :
     infer_instance
   have h := E.op.hasOfPrecompProperty_deflations
   rw [op_deflations] at h
-  exact inferInstanceAs (E.inflations.op.unop.HasOfPostcompProperty E.inflations.op.unop)
+  simpa only [MorphismProperty.unop_op] using
+    (inferInstance : E.inflations.op.unop.HasOfPostcompProperty E.inflations.op.unop)
 
 end TauCeti.ExactStructure

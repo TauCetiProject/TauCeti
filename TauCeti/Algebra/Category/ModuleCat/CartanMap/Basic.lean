@@ -93,6 +93,10 @@ Artinian ring, in the indecomposable-projective and simple bases.
   `TauCeti.finiteProjectiveModulesExactStructure_conflation_iff`, and
   `TauCeti.finiteProjectiveResolutionExactStructure_conflation_iff`: the conflations of the three
   structures are the short exact sequences of modules with terms in the subcategory.
+* `TauCeti.finiteProjectiveModulesExactStructure_isInflation_iff`: the inflations of finitely
+  generated projective modules are the injective maps with projective cokernel.
+* `TauCeti.finiteProjectiveModulesExactStructure_isDeflation_iff`: the deflations are the
+  surjective maps.
 * `TauCeti.finiteProjectiveModulesExactStructure_eq_split`: the exact structure of the finitely
   generated projectives is the split one, so the comparison from their split `K₀` is injective
   (`TauCeti.fromSplit_finiteProjectiveModules_injective`).
@@ -206,6 +210,11 @@ theorem injective_hom_of_mono {X Y : (finiteProjectiveModules R).FullSubcategory
     ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.toSpanSingleton R X.obj x))
   have hg : g = 0 := (cancel_mono f).1 (by ext; simp [g, hx])
   simpa [g] using congr(($hg).hom.hom (1 : R))
+
+/-- The inclusion of the finitely generated projective modules in all modules preserves
+monomorphisms. -/
+instance : (finiteProjectiveModules R).ι.PreservesMonomorphisms where
+  preserves f _ := (ModuleCat.mono_iff_injective _).2 (injective_hom_of_mono f)
 
 /-- Over a local ring `R`, the endomorphism ring of `R` in `proj R` is local: it is `Rᵐᵒᵖ`. -/
 instance isLocalRing_end_of_self [IsLocalRing R] :
@@ -455,6 +464,53 @@ theorem exactK0_add_add_eq_add_add_of_exact {M₁ M₂ M₃ M₄ M₅ M₆ : Typ
     (P := finiteProjectiveModules R) (ExactStructure.isExtensionClosed_of_le_isProjective
       (finiteProjectiveModules_le_isProjective R)) S).trans
     (ExactStructure.abelian_conflation _)
+
+/-- A morphism of finitely generated projective modules is an inflation exactly when it is injective
+with projective cokernel. -/
+theorem finiteProjectiveModulesExactStructure_isInflation_iff
+    {X Y : (finiteProjectiveModules R).FullSubcategory} (i : X ⟶ Y) :
+    (finiteProjectiveModulesExactStructure R).IsInflation i ↔
+      Function.Injective i.hom.hom ∧ Module.Projective R (Y.obj ⧸ LinearMap.range i.hom.hom) := by
+  constructor
+  · intro hi
+    obtain ⟨Z, p, hp, h⟩ := (ConflationClass.isInflation_iff _ i).1 hi
+    have h' := (finiteProjectiveModulesExactStructure_conflation_iff R _).1 h
+    have : Module.Projective R (Y.obj ⧸ LinearMap.ker p.hom.hom) :=
+      .of_equiv (p.hom.hom.quotKerEquivOfSurjective h'.moduleCat_surjective_g).symm
+    exact ⟨h'.moduleCat_injective_f, h'.exact.moduleCat_range_eq_ker ▸ this⟩
+  · rintro ⟨hi, hp⟩
+    let p : Y ⟶ FiniteProjectiveModules.of R (Y.obj ⧸ LinearMap.range i.hom.hom) :=
+      ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.range i.hom.hom).mkQ)
+    have hip : i ≫ p = 0 := by
+      ext x
+      simp [p]
+    refine ConflationClass.isInflation_f _ (S := ShortComplex.mk i p hip)
+      ((finiteProjectiveModulesExactStructure_conflation_iff R _).2 ?_)
+    exact ModuleCat.shortComplex_shortExact _ i.hom.hom.exact_map_mkQ_range hi
+      (Submodule.mkQ_surjective _)
+
+/-- A morphism of finitely generated projective modules is a deflation exactly when it is
+surjective. -/
+theorem finiteProjectiveModulesExactStructure_isDeflation_iff
+    {X Y : (finiteProjectiveModules R).FullSubcategory} (p : X ⟶ Y) :
+    (finiteProjectiveModulesExactStructure R).IsDeflation p ↔ Function.Surjective p.hom.hom := by
+  constructor
+  · intro hp
+    obtain ⟨K, k, hk, h⟩ := (ConflationClass.isDeflation_iff _ p).1 hp
+    exact ((finiteProjectiveModulesExactStructure_conflation_iff R _).1 h).moduleCat_surjective_g
+  · intro hp
+    obtain ⟨N, hN⟩ := p.hom.hom.isComplemented_ker_of_surjective hp
+    have := Module.Finite.of_isCompl hN
+    have := Module.Projective.of_isCompl hN
+    let k : FiniteProjectiveModules.of R (LinearMap.ker p.hom.hom) ⟶ X :=
+      ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.ker p.hom.hom).subtype)
+    have hkp : k ≫ p = 0 := by
+      ext x
+      simp [k]
+    refine ConflationClass.isDeflation_g _ (S := ShortComplex.mk k p hkp)
+      ((finiteProjectiveModulesExactStructure_conflation_iff R _).2 ?_)
+    exact ModuleCat.shortComplex_shortExact _ p.hom.hom.exact_subtype_ker_map
+      (Submodule.subtype_injective _) hp
 
 /-- The exact Grothendieck group defined using `finiteProjectiveModulesExactStructure` agrees with
 the one defined directly from the exact structure induced from all modules. This is the

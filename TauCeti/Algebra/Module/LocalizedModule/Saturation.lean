@@ -36,7 +36,6 @@ preserves the rank.
 
 * `Submodule.comap_localized'`: the preimage of the localization of `M'` is its saturation.
 * `Submodule.localized'_saturation`: a submodule and its saturation have the same localization.
-* `Submodule.localized'_map_of_commutes`: localization of submodules commutes with images.
 * `Submodule.comap_sup_eq_saturation_sup_comap`: the preimage of `V ⊔ W` is the saturation of the
   sum of the preimages.
 * `Submodule.lift_rank_localized'` and `Submodule.finrank_localized'`: for a localization at
@@ -112,16 +111,6 @@ theorem saturatedOrderIso_symm_apply
     (M' : (saturation p : ClosureOperator (Submodule R M)).Closeds) :
     (saturatedOrderIso S p f).symm M' = (M' : Submodule R M).localized' S p f := by
   simp [saturatedOrderIso]
-
-/-- The image of a submodule under a linear map commutes with localization, for any commuting square
-whose vertical arrows are localization maps. This is `Submodule.localized'_comap_of_commutes` for
-images instead of preimages. -/
-theorem localized'_map_of_commutes {M₂ N₂ : Type*} [AddCommMonoid M₂] [AddCommMonoid N₂]
-    [Module R M₂] [Module R N₂] [Module S N₂] [IsScalarTower R S N₂] (f₂ : M₂ →ₗ[R] N₂)
-    [IsLocalizedModule p f₂] (u : M →ₗ[R] M₂) (v : N →ₗ[S] N₂) (h : ∀ x, v (f x) = f₂ (u x))
-    (M' : Submodule R M) :
-    (M'.map u).localized' S p f₂ = (M'.localized' S p f).map v := by
-  simp only [localized'_eq_span, map_span, map_coe, Set.image_image, h]
 
 end CommSemiring
 

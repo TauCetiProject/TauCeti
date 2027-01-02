@@ -364,7 +364,7 @@ instance essSurj_properLayerFunctor [E.inflations.HasOfPostcompProperty E.inflat
     have hX : rankFiltration ρ m (mk E X) :=
       rankFiltration_iff.2 (Nat.lt_succ_iff.1 (((layer_ne_top_iff ρ f).1 hI).trans_eq hY))
     exact (properLayerFunctor ρ hY).obj_mem_essImage
-      (.mk (show (rankFiltration ρ m).ι.obj ⟨mk E X, hX⟩ ⟶ mk E Y from f))
+      (CostructuredArrow.mk (Y := (⟨mk E X, hX⟩ : (rankFiltration ρ m).FullSubcategory)) f)
 
 /-- **The comma category of the rank filtration is the partial order of proper layers.** Let `Y`
 have rank `m + 1`. If inflations can be cancelled, the comma category over `Y` of the objects of
