@@ -25,8 +25,9 @@ isomorphisms satisfy a cocycle condition and are compatible with restriction.
 If `p : X ⟶ Y` is invariant, a descent datum along `p` is in particular an equivariant object over
 `X`, since `x h` and `x` have the same image in `Y`. This is the functor
 `CategoryTheory.Pseudofunctor.DescentData.toEquivariantObject`. So pullback along `p` is a functor
-from `F(Y)` to equivariant objects over `X`. That it is an equivalence if `p` is a torsor is proved
-in `TauCeti.CategoryTheory.Sites.Descent.Equivariant.Torsor`.
+from `F(Y)` to equivariant objects over `X`. If `F` is a stack for a topology on `C` and `p` is a
+torsor for this topology, then this functor is an equivalence; this is proved in
+`TauCeti.CategoryTheory.Sites.Descent.Equivariant.Torsor`.
 
 ## Main definitions
 
@@ -233,6 +234,14 @@ lemma fiberIso_toEquivariantObject_obj (D : F.DescentData (fun _ : PUnit.{1} ↦
 lemma fiberHom_toEquivariantObject_map {D D' : F.DescentData (fun _ : PUnit.{1} ↦ p)}
     (f : D ⟶ D') : EquivariantObject.fiberHom ((toEquivariantObject hp).map f) = f.hom ⟨⟩ :=
   EquivariantObject.fiberHom_homOfFiber _ _
+
+/-- The isomorphism `h^* M ≅ M` given by a descent datum is the unit comparison of `F` if `h` is the
+unit. -/
+@[simp]
+lemma invariantIso_one_hom (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) :
+    (D.invariantIso hp 1).hom =
+      (F.mapId' (ρ 1).asHom.toLoc (by simp)).hom.toNatTrans.app (D.obj ⟨⟩) :=
+  ((toEquivariantObject hp).obj D).fiberIso_one_hom
 
 /-- The translations of the equivariant object of a descent datum are its transition morphisms. -/
 lemma translate_toEquivariantObject_obj (D : F.DescentData (fun _ : PUnit.{1} ↦ p)) (h : H)

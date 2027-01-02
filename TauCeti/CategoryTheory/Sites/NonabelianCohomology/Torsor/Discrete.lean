@@ -26,8 +26,11 @@ Torsors under a sheaf of groups, as sheaves with an action, are `CategoryTheory.
 ## Main definitions and results
 
 * `MonoidHom.translateSieve`: the sieve on which two points of `X` differ by an element of `H`.
-* `TauCeti.IsDiscretePseudoTorsor J ρ p` and `TauCeti.IsDiscreteTorsor J ρ p`: the conditions.
-* `TauCeti.IsDiscretePseudoTorsor.of_group`: a criterion for groups in terms of stabilisers.
+* `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor` and
+  `CategoryTheory.GrothendieckTopology.IsDiscreteTorsor`: the conditions, written
+  `J.IsDiscretePseudoTorsor ρ p` and `J.IsDiscreteTorsor ρ p`.
+* `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.of_group`: a criterion for groups in
+  terms of stabilisers.
 
 ## References
 
@@ -57,7 +60,7 @@ lemma MonoidHom.translateSieve_apply (ρ : H →* End (op X)) {T T' : C} (a b : 
     ρ.translateSieve a b g ↔ ∃ h, (g ≫ a) ≫ (ρ h).asHom.unop = g ≫ b :=
   .rfl
 
-namespace TauCeti
+namespace CategoryTheory.GrothendieckTopology
 
 /-- The morphism `p : X ⟶ Y` is a *pseudo-torsor* under the constant monoid `H`, which acts on the
 right on `X` by `ρ`: it is invariant, two points of `X` with the same image in `Y` differ locally by
@@ -77,8 +80,9 @@ structure IsDiscretePseudoTorsor (J : GrothendieckTopology C) (ρ : H →* End (
 /-- The morphism `p : X ⟶ Y` is a *torsor* under the constant monoid `H`, which acts on the right on
 `X` by `ρ`: it is a pseudo-torsor and a covering.
 
-The definition makes sense for a monoid, and descent along a torsor holds in this generality. Only
-the criterion `TauCeti.IsDiscretePseudoTorsor.of_group` uses inverses. -/
+The definition makes sense for a monoid, and stacks satisfy descent along a torsor in this
+generality. Only the criterion
+`CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.of_group` uses inverses. -/
 structure IsDiscreteTorsor (J : GrothendieckTopology C) (ρ : H →* End (op X)) (p : X ⟶ Y) : Prop
     extends IsDiscretePseudoTorsor J ρ p where
   /-- The morphism `p` is a covering. -/
@@ -99,4 +103,4 @@ lemma IsDiscretePseudoTorsor.of_group {G : Type w} [Group G] {ρ : G →* End (o
     rw [key, reassoc_of% e, ← unop_comp, ← End.mul_asHom, ← map_mul, mul_inv_cancel]
     simp
 
-end TauCeti
+end CategoryTheory.GrothendieckTopology
