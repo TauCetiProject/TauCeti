@@ -186,16 +186,9 @@ variable (R S : Type*) [CommRing R] [CommRing S] [Algebra R S] (μ : YoungDiagra
 /-- **The Specht module commutes with extension of scalars.** The scalar map
 `TauCeti.spechtScalarMap` exhibits `S^μ_S` as the base change `S ⊗[R] S^μ_R`, because it carries
 the standard basis to the standard basis. No flatness assumption is needed. -/
-theorem isBaseChange_spechtScalarMap : IsBaseChange S (spechtScalarMap R S μ) := by
-  classical
-  refine (IsBaseChange.iff_of_equiv_comm (standardPolytabloidBasis (R := R) μ).repr.symm
-    ((standardPolytabloidBasis (R := S) μ).repr.symm)
-    (Finsupp.lhom_ext fun T r => ?_)).mp
-      ((IsBaseChange.linearMap R S).finsuppPow (StandardYoungTableau μ))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.repr_symm_single,
-    LinearMap.map_smul, spechtScalarMap_standardPolytabloidBasis, Finsupp.mapRange.linearMap_apply,
-    Finsupp.mapRange_single, Algebra.linearMap_apply, LinearEquiv.restrictScalars_apply,
-    algebraMap_smul]
+theorem isBaseChange_spechtScalarMap : IsBaseChange S (spechtScalarMap R S μ) :=
+  (standardPolytabloidBasis (R := R) μ).isBaseChange_of_map_basis
+    (standardPolytabloidBasis (R := S) μ) _ (spechtScalarMap_standardPolytabloidBasis R S μ)
 
 /-- **The Specht module over `S` is the scalar extension of the Specht module over `R`**:
 `S ⊗[R] S^μ_R ≅ S^μ_S`, `a ⊗ v ↦ a • v`, as representations of the symmetric group, for every
@@ -337,10 +330,9 @@ theorem baseChangeSpechtModuleEquiv_one_tmul_spechtModuleStandardBasis
     baseChangeSpechtModuleEquiv R S μ ((1 : S) ⊗ₜ[R] spechtModuleStandardBasis (R := R) μ T) =
       spechtModuleStandardBasis (R := S) μ T := by
   rw [baseChangeSpechtModuleEquiv_tmul, one_smul]
-  exact Subtype.ext <|
-    (congrArg (monoidAlgebraScalarMap R S _) (coe_spechtModuleStandardBasis (R := R) μ T)).trans <|
-      (monoidAlgebraScalarMap_polytabloid T.toTableau).trans
-        (coe_spechtModuleStandardBasis (R := S) μ T).symm
+  exact Subtype.ext <| by
+    rw [coe_spechtScalarMap, coe_spechtModuleStandardBasis, coe_spechtModuleStandardBasis,
+      monoidAlgebraScalarMap_polytabloid]
 
 /-- The inverse of `TauCeti.baseChangeSpechtModuleEquiv` on the vectors with coefficients extended
 from `R`, which span its source over `S`. -/
