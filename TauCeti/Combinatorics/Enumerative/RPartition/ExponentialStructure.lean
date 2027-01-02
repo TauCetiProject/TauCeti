@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.ExponentialStructure
+public import TauCeti.Combinatorics.Enumerative.ExponentialStructure.Type
 public import TauCeti.Combinatorics.Enumerative.RPartition.Minimal
 
 import TauCeti.Order.Chain
@@ -27,7 +27,10 @@ the upper interval are precisely the slice sizes.
 
 `TauCeti.isExponentialStructure_rPartition` gives Stanley's exponential
 structure on the `r`-partitions of `Fin n`. Its denominator is `n! ^ (r - 1)`, so the
-normalizing factor `n! M(n)` in the exponential formula is `n! ^ r`.
+normalizing factor `n! M(n)` in the exponential formula is `n! ^ r`. The type of an `r`-partition
+consists of the block sizes of any one of its slice partitions
+(`TauCeti.RPartition.parts_type_rPartition`), so in that formula the weight of an `r`-partition is
+a product over its parts `B` of a function of the common size of the slices of `B`.
 
 ## References
 
@@ -37,10 +40,11 @@ normalizing factor `n! M(n)` in the exponential formula is `n! ^ r`.
 * Colin Defant, `EnumerativeCombinatorics/ExponentialFormula/RPartition.lean` and
   `RPartitionBasic.lean`, in Axiom Math's formalization of Stanley's book (Apache-2.0),
   <https://github.com/AxiomMath/EnumerativeCombinatorics>, commit
-  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The counterparts of the exponential structure
-  and denominator theorems are `EnumerativeCombinatorics.isExponentialStructure_rPartition`
-  and `EnumerativeCombinatorics.denomSeq_rPartition`. Here the chain count uses
-  `TauCeti.RPartition.slicePartitionOrderIso` to map the chain above its least element
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`. The counterparts of the exponential structure,
+  denominator and type theorems are `EnumerativeCombinatorics.isExponentialStructure_rPartition`,
+  `EnumerativeCombinatorics.denomSeq_rPartition` and
+  `EnumerativeCombinatorics.expType_rPartition`. Here the chain count and the type use
+  `TauCeti.RPartition.slicePartitionOrderIso` to map the `r`-partitions above a minimal one
   directly to partitions of `α`.
 * The proof of `TauCeti.isExponentialStructure_rPartition` follows
   `TauCeti.isExponentialStructure_finpartition`, using slice sizes in place of part sizes.
@@ -112,5 +116,27 @@ copies of `Fin n` with the first. For zero copies the count is also one. -/
 theorem ExponentialStructure.denom_rPartition (r n : ℕ) :
     denom (fun k => RPartition r (Fin k)) n = n.factorial ^ (r - 1) := by
   rw [denom_def, RPartition.natCard_isMin, Fintype.card_fin]
+
+namespace RPartition
+
+variable {r n : ℕ} [NeZero r]
+
+/-- **The type of an `r`-partition** consists of the block sizes of any one of its slice partitions.
+By `TauCeti.RPartition.map_card_parts_slicePartition` these are the sizes of the `j`-th slices of
+its parts. -/
+theorem parts_type_rPartition (π : RPartition r (Fin n)) (j : Fin r) :
+    ((isExponentialStructure_rPartition r).type π).parts =
+      (π.slicePartition j).parts.val.map card := by
+  obtain ⟨ρ, hρ, hρπ⟩ := (isExponentialStructure_rPartition r).exists_isMin_le π
+  rw [← (isExponentialStructure_rPartition r).map_card_parts_eq_type_parts hρπ
+    (slicePartitionOrderIso hρ j) (card_fin n), slicePartitionOrderIso_apply]
+
+/-- The type of an `r`-partition has as many parts as the `r`-partition. -/
+@[simp]
+theorem card_parts_type_rPartition (π : RPartition r (Fin n)) :
+    Multiset.card ((isExponentialStructure_rPartition r).type π).parts = #π.val.parts := by
+  rw [π.parts_type_rPartition 0, Multiset.card_map, card_val, card_parts_slicePartition]
+
+end RPartition
 
 end TauCeti

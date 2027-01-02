@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Smooth.CompactSupport.OpenClosed
 public import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Basic
 
 /-!
@@ -24,6 +25,9 @@ terms of distributions, it reduces questions on `X` to questions on the fibres.
   multiplication by invariant locally constant functions.
 * `TauCeti.mem_eigendistributionKer_of_forall_fiber`: a test function which agrees on each fibre of
   `q` with some element of the subspace belongs to it.
+* `TauCeti.mem_eigendistributionKer_of_forall_restrict`: if `X` is an l-space, then a test function
+  belongs to the subspace as soon as its restriction to each fibre of `q` belongs to the
+  corresponding subspace of the fibre.
 
 ## References
 
@@ -106,5 +110,25 @@ theorem mem_eigendistributionKer_of_forall_fiber {Y : Type*} [TopologicalSpace Y
   · have : q x ∈ (V : Set Y) := hV ⟨x, hx, rfl⟩
     simp [hc, this]
   · simp [image_eq_zero_of_notMem_tsupport hx]
+
+/-- **Localization along an invariant map**, on the fibres. Let `q : X → Y` be a continuous
+`H`-invariant map from an l-space to a zero-dimensional Hausdorff space. If the restriction of a
+test function `f` to each fibre `F` of `q` lies in the eigendistribution kernel of `F`, then `f`
+lies in that of `X`. The fibres are given as the `H`-stable subsets `F` with `x ∈ F ↔ q x = y`. -/
+theorem mem_eigendistributionKer_of_forall_restrict [T2Space X] [WeaklyLocallyCompactSpace X]
+    [TotallyDisconnectedSpace X] {Y : Type*} [TopologicalSpace Y] [T2Space Y]
+    [ZeroDimensionalSpace Y] {q : X → Y} (hq : Continuous q) (hqH : ∀ (h : H) x, q (h • x) = q x)
+    {f : compactlySupported k X k}
+    (hf : ∀ (y : Y) (F : SubMulAction H X) (hF : IsClosed (F : Set X)), (∀ x, x ∈ F ↔ q x = y) →
+      compactlySupportedRestrict F hF f ∈ eigendistributionKer F χ) :
+    f ∈ eigendistributionKer X χ := by
+  refine mem_eigendistributionKer_of_forall_fiber hq hqH fun y ↦ ?_
+  let F : SubMulAction H X := ⟨q ⁻¹' {y}, fun h x hx ↦ (hqH h x).trans hx⟩
+  have hF : IsClosed (F : Set X) := isClosed_singleton.preimage hq
+  obtain ⟨d, hd, h⟩ := (map_coinvariantsKer_charTwist_inv_eq_eigendistributionKer
+    (compactlySupportedRestrict_surjective F hF)).ge (hf y F hF fun x ↦ Iff.rfl)
+  refine ⟨d, eigendistributionKer_def X χ ▸ hd, fun x hx ↦ ?_⟩
+  simpa [compactlySupported.restrict_apply hF] using
+    congrArg (fun g ↦ g.val (⟨x, hx⟩ : F)) h.symm
 
 end TauCeti

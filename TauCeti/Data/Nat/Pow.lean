@@ -29,6 +29,10 @@ below powers of two stay below the next power of two: `a < 2 ^ m` and `b < 2 ^ n
 `n ^ 2 ≤ 2 ^ (n + 1)`. The powers of `q` are `1` and the multiples of `q` whose quotient by `q` is
 again a power of `q`.
 
+For `b > 1` and `n ≠ 0` the number `b ^ n - 1` is not zero (an instance, so that `ZMod (b ^ n - 1)`
+is finite), and `(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1` relates these moduli for the exponents
+`n` and `2 n`.
+
 ## Main results
 
 * `Nat.forall_ne_pow_or_exists_pos_eq_pow`: the dichotomy above. Its consumer is the case split
@@ -41,6 +45,8 @@ again a power of `q`.
   prime divisor distinct from `p` if and only if it is a power of `p`.
 * `Nat.pow_sub_pow_eq_pow_mul_pow_sub_one`: `q ^ n - q ^ i = q ^ i * (q ^ (n - i) - 1)` for
   `i ≤ n`.
+* `Nat.neZero_pow_sub_one`: the instance `NeZero (b ^ n - 1)` for `1 < b` and `n ≠ 0`.
+* `Nat.pow_sub_one_mul_pow_add_one`: `(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1`.
 * `Nat.pow_add_lt_pow_add`: for `a < b` and `b > 1`, raising both bases to the same power
   `k > 1` strictly increases their difference.
 * `Nat.add_mul_pow_sub_two_lt_pow_sub_pow`: the strict lower bound above.
@@ -109,6 +115,24 @@ theorem pow_add_lt_pow_add {a b k : ℕ} (hab : a < b) (hb : 1 < b) (hk : 1 < k)
   have := Nat.mul_le_mul_right a (Nat.pow_le_pow_left hab.le m)
   rw [pow_succ, pow_succ]
   omega
+
+/-- For a base `b > 1` and a positive exponent `n`, the number `b ^ n - 1` is not zero. This is
+the modulus of `ZMod (b ^ n - 1)`, the exponents of a character of order `b ^ n - 1`. -/
+instance neZero_pow_sub_one {b n : ℕ} [Fact (1 < b)] [NeZero n] : NeZero (b ^ n - 1) :=
+  ⟨by have := Nat.one_lt_pow (NeZero.ne n) (Fact.out : 1 < b); omega⟩
+
+/-- A base `b` with `b ^ n - 1 ≠ 0` is positive. -/
+theorem pos_of_neZero_pow_sub_one (n : ℕ) {b : ℕ} [NeZero (b ^ n - 1)] : 0 < b := by
+  rcases Nat.eq_zero_or_pos b with rfl | hb
+  · have := NeZero.ne (0 ^ n - 1)
+    rcases n with _ | n <;> simp at this
+  · exact hb
+
+/-- `(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1`: multiplication by `b ^ n + 1` maps `ZMod (b ^ n - 1)`
+into `ZMod (b ^ (2 n) - 1)` (`ZMod.mulCastHom`). -/
+theorem pow_sub_one_mul_pow_add_one (b n : ℕ) :
+    (b ^ n - 1) * (b ^ n + 1) = b ^ (2 * n) - 1 := by
+  rw [mul_comm, ← mul_self_tsub_one, ← pow_add, two_mul]
 
 /-- For positive bases `b < a` and `n ≥ 3`, `a ^ n - b ^ n` strictly exceeds
 `(a + b) * a ^ (n - 2) = a ^ (n - 1) + b * a ^ (n - 2)`. -/

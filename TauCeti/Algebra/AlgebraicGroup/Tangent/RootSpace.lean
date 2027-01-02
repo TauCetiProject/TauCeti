@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
@@ -65,6 +66,8 @@ which `Φ` is read off.
   algebra, hence finite projective.
 * `Derivation.finite_nontrivialAdjointWeights`: **the set of nontrivial adjoint weights is
   finite.**
+* `Derivation.adjointWeightSpace_ofAdd_map_root_pow_eq_bot`: proper multiples of a root are not
+  adjoint weights, if the nontrivial adjoint weights are roots of a reduced root datum.
 * `Derivation.endOfPoint_tmul_of_mem_adjointWeightSpace`: a point of `D(M)` acts on the
   `α`-weight submodule by the value of `α` at that point; for the adjoint action on derivations this
   is `Derivation.adDerivation_tmul_of_mem_adjointWeightSpace`.
@@ -291,6 +294,24 @@ theorem mem_nontrivialAdjointWeights {π : H →ₐc[R] MonoidAlgebra R M} {α :
     α ∈ nontrivialAdjointWeights π ↔ α ≠ 1 ∧ adjointWeightSpace π α ≠ ⊥ :=
   Iff.rfl
 
+/-- Relabelling the character group preserves membership in the nontrivial adjoint weights. -/
+@[simp↓]
+theorem _root_.MulEquiv.mem_nontrivialAdjointWeights_domCongr_iff {N : Type*} [CommGroup N]
+    (e : M ≃* N) (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
+    e α ∈ nontrivialAdjointWeights ((MonoidAlgebra.domCongrBialgEquiv R R e).toBialgHom.comp π) ↔
+      α ∈ nontrivialAdjointWeights π := by
+  rw [mem_nontrivialAdjointWeights, mem_nontrivialAdjointWeights, adjointWeightSpace_domCongr]
+  exact and_congr (not_congr e.map_eq_one_iff) Iff.rfl
+
+/-- A family of nonidentity characters with nontrivial weight spaces consists of nontrivial
+adjoint weights. -/
+theorem range_subset_nontrivialAdjointWeights {ι : Type*} {χ : ι → M}
+    {π : H →ₐc[R] MonoidAlgebra R M} (hne : ∀ i, χ i ≠ 1)
+    (hspace : ∀ i, Nontrivial (adjointWeightSpace π (χ i))) :
+    Set.range χ ⊆ nontrivialAdjointWeights π :=
+  Set.range_subset_iff.mpr fun i ↦ mem_nontrivialAdjointWeights.mpr
+    ⟨hne i, Submodule.nontrivial_iff_ne_bot.mp (hspace i)⟩
+
 /-- A rational point conjugating one homomorphism from a diagonalizable group to another, for
 instance a normalizing one, matches their nontrivial adjoint weights, by pullback along inverse
 conjugation. For a split reductive pair these are the roots. -/
@@ -354,6 +375,26 @@ theorem adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights
     (h : α ∉ nontrivialAdjointWeights π) : adjointWeightSpace π α = ⊥ := by
   by_contra hbot
   exact h ⟨hα, hbot⟩
+
+/-- **Proper multiples of a root are not weights.** Let `P` be a reduced root datum whose weight
+lattice is embedded into the characters of `D(L)` by `f`, such that the nontrivial adjoint weights
+are among the images of the roots. Then the image of `n α_i` with `n ≥ 2` is not an adjoint
+weight. -/
+theorem adjointWeightSpace_ofAdd_map_root_pow_eq_bot {ι X Y L : Type*} [AddCommGroup X]
+    [AddCommGroup Y] [AddCommGroup L] {π : H →ₐc[R] MonoidAlgebra R (Multiplicative L)}
+    {P : RootDatum ι X Y} [P.IsReduced] {f : X →+ L} (hf : Function.Injective f)
+    (hroot : nontrivialAdjointWeights π ⊆
+      Set.range fun i ↦ Multiplicative.ofAdd (f (P.root i))) (i : ι) {n : ℕ} (hn : 2 ≤ n) :
+    adjointWeightSpace π (.ofAdd (f (P.root i)) ^ n) = ⊥ := by
+  have : n.AtLeastTwo := ⟨hn⟩
+  have : Module.IsReflexive ℤ X := .of_isPerfPair P.toLinearMap
+  have : HasUniqueDiv X := Module.isTorsionFree_int_iff_hasUniqueDiv.mp inferInstance
+  rw [← ofAdd_nsmul, ← map_nsmul]
+  refine adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights (fun h ↦ ?_) fun h ↦ ?_
+  · rw [ofAdd_eq_one, map_eq_zero_iff f hf, smul_eq_zero_iff_right (by lia)] at h
+    exact P.ne_zero i h
+  · obtain ⟨j, hj⟩ := hroot h
+    exact P.nsmul_notMem_range_root (n := n) (i := i) ⟨j, hf (Multiplicative.ofAdd.injective hj)⟩
 
 /-- **The set of nontrivial adjoint weights is finite.** The Lie algebra is finitely generated, so
 only finitely many weight submodules are nonzero. -/
