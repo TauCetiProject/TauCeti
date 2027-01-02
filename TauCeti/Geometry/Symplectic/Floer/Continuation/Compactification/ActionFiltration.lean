@@ -146,11 +146,11 @@ theorem exactLoopAction_eq_add_of_eq_add {γ : ℝ → M} (hγ : Continuous γ) 
     exactLoopAction α.val H₁ γ = exactLoopAction α.val H₀ γ + (ε (-r) - ε r) := by
   have hH₀ : Continuous fun t ↦ H₀ t (γ t) :=
     (h.contMDiff_of_isFloerEnd h.left).continuous.comp (continuous_id.prodMk hγ)
-  have hH₁ (t : ℝ) : H₁ t (γ t) = H₀ t (γ t) + (ε r - ε (-r)) := by
+  have hH₁ : H₁ = fun t x ↦ H₀ t x + (ε r - ε (-r)) := by
+    funext t x
     rw [← h.left.hamiltonian_eq, ← h.right.hamiltonian_eq, shiftPoint_bot, shiftPoint_top, hG, hG]
     ring
-  simp only [exactLoopAction_def, hH₁]
-  rw [intervalIntegral.integral_add (hH₀.intervalIntegrable _ _) (by simp)]
+  rw [hH₁, exactLoopAction_add_const _ (hH₀.intervalIntegrable _ _) (by simp)]
   simp only [intervalIntegral.integral_const, sub_zero, one_smul]
   ring
 

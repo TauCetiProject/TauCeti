@@ -47,7 +47,7 @@ Action shift bounds, in the namespace `TauCeti.SmoothTwoForm`:
 * `isActionShiftBound_setIntegral`: the integral of a function `k(s) ≥ -∂ₛG(s, t, p)`, for instance
   `k(s) = max_{t, p} (-∂ₛG)(s, t, p)`.
 * `isActionShiftBound_zero_of_monotone`: the bound `0`, if `G` is nondecreasing in `s`.
-* `isActionShiftBound_of_eq_add`: the bound `ε(-r) - ε(r)`, if `G(s, t) = H(t) + ε(s)`.
+* `isActionShiftBound_of_eq_add`: the bound `ε(-r) - ε(r)`, if `G(s, t) = H(t) + ε(s)` on `Q`.
 * `isActionShiftBound_of_reparam`: the bound `∫₀¹ k(t) dt` for `G(s, t) = K(β(s), t)` with `β`
   nondecreasing, where `k(t) ≥ -∂_ϑK(ϑ, t, p)`.
 * `isActionShiftBound_of_reparam_of_sub_le`: the bound `∫₀¹ h(t) dt + ε` for the same homotopy, if
@@ -138,22 +138,23 @@ theorem isActionShiftBound_zero_of_monotone
     exact (hmono z.2 hz.2 _ (hu.mem z)).deriv_nonneg
   · simp [fderiv_zero_of_not_differentiableAt hd]
 
-/-- **Adding a function of `s`.** If `G(s, t) = H(t) + ε(s)`, then `ε(-r) - ε(r)` is an action shift
-bound. It is negative if `ε(-r) < ε(r)`, even if `ε` decreases in between. -/
+/-- **Adding a function of `s`.** If `G(s, t) = H(t) + ε(s)` at the points of `Q` for `t ∈ [0, 1]`,
+then `ε(-r) - ε(r)` is an action shift bound. It is negative if `ε(-r) < ε(r)`, even if `ε`
+decreases in between. -/
 theorem isActionShiftBound_of_eq_add
     (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G)) {H' : ℝ → M → ℝ} {ε : ℝ → ℝ}
-    (hGε : ∀ s t p, G (s, t) p = H' t p + ε s) :
+    (hGε : ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ Q, G (s, t) p = H' t p + ε s) :
     ω.IsActionShiftBound r G J Q (ε (-r) - ε r) := by
   intro u hu
-  -- The function `ε` is `C¹`, being `G(·, 0)` at a point of `M`, up to a constant.
+  -- The function `ε` is `C¹`, being `G(·, 0)` at a point of `Q`, up to a constant.
   have hε : ContDiff ℝ 1 ε := by
     have hG0 : ContDiff ℝ 1 fun s ↦ G (s, 0) (u 0) :=
       contMDiff_iff_contDiff.1 (hG.comp
         ((contDiff_id.prodMk contDiff_const).contMDiff.prodMk contMDiff_const))
-    simpa [hGε] using hG0.sub (contDiff_const (c := H' 0 (u 0)))
+    simpa [hGε _ 0 (by simp) _ (hu.mem 0)] using hG0.sub (contDiff_const (c := H' 0 (u 0)))
   have hε' := hε.continuous_deriv le_rfl
   refine (isActionShiftBound_setIntegral (k := fun s ↦ -deriv ε s) hG hε'.neg.integrableOn_Icc
-    (fun s _ t _ p _ ↦ by simp [hGε]) u hu).trans_eq ?_
+    (fun s _ t ht p hp ↦ by simp [hGε _ t ht p hp]) u hu).trans_eq ?_
   rw [integral_Icc_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (neg_le_self r.coe_nonneg), intervalIntegral.integral_neg,
     intervalIntegral.integral_deriv_eq_sub (fun s _ ↦ hε.differentiable one_ne_zero s)
