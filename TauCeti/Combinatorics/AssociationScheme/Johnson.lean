@@ -18,6 +18,7 @@ import TauCeti.Combinatorics.SetFamily.ConstantWeight
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Equiv
+import TauCeti.Data.Nat.Choose.Monotone
 import TauCeti.Data.Set.PowersetCard
 import TauCeti.LinearAlgebra.Charpoly.Filtration
 
@@ -65,6 +66,10 @@ multiplicities. This needs only `k ≤ n`, not that the relations form a scheme.
   `U_(j + 1) / U_j` as a scalar.
 * `TauCeti.eberlein`: the Eberlein values, with their values for the classes `0`, `1` and `k`
   and for `j = 0`.
+* `TauCeti.neg_choose_lt_eberlein`: for `2k < n`, the smallest Eberlein value of class `k` is that
+  of index `1`.
+* `TauCeti.mem_span_containsVec_of_adjMat_mulVec_eq_smul`: an eigenvector belongs to layer
+  `j` if its eigenvalue differs from all Eberlein values above that layer.
 * `TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`: that scalar on
   `U_(j + 1) / U_j` is `eberlein n k i (j + 1)`.
 * `TauCeti.isDesign_johnson_iff`: for `2k ≤ |α|`, `t ≤ k` and primitive idempotents in standard
@@ -390,6 +395,27 @@ theorem eberlein_self {n k j : ℕ} (hj : j ≤ k) :
       simp
     · rw [Nat.choose_eq_zero_of_lt hh]
       simp
+
+/-- Among the Eberlein values of class `k`, for `2k < n`, that of index `1`, which is
+`-C(n - k - 1, k - 1)`, is strictly the smallest. -/
+theorem neg_choose_lt_eberlein {n k m : ℕ} (hn : 2 * k < n) (hmk : m ≤ k) (hm : m ≠ 1) :
+    -((n - k - 1).choose (k - 1) : ℤ) < eberlein n k k m := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm0
+  · rw [eberlein_zero_right, Nat.choose_self, one_mul]
+    have h : 0 < (n - k).choose k := Nat.choose_pos (by omega)
+    omega
+  · have h : (n - k - m).choose (k - m) < (n - k - 1).choose (k - 1) := by
+      -- Complement both lower indices to fix the lower index at n - 2k.
+      rw [Nat.choose_symm_of_eq_add (a := k - m) (b := n - 2 * k)
+            (show n - k - m = k - m + (n - 2 * k) by omega),
+          Nat.choose_symm_of_eq_add (a := k - 1) (b := n - 2 * k)
+            (show n - k - 1 = k - 1 + (n - 2 * k) by omega)]
+      exact Nat.strictMonoOn_choose (k := n - 2 * k) (by omega)
+        (show n - 2 * k - 1 ≤ n - k - m by omega)
+        (show n - 2 * k - 1 ≤ n - k - 1 by omega) (by omega)
+    refine neg_lt_of_abs_lt ?_
+    rw [eberlein_self hmk, abs_mul, abs_neg_one_pow, one_mul, Nat.abs_cast]
+    exact Nat.cast_lt.2 h
 
 /-! ### The Johnson matrices act on the layers by the Eberlein values
 
@@ -883,5 +909,39 @@ theorem charpoly_adjMat_johnsonRel [Fintype α] (hk : k ≤ Fintype.card α) (i 
       rw [hsucc, Fin.val_succ] at hv
       rw [hcast, Fin.val_succ]
       exact adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec i hv
+
+end TauCeti
+
+/-! ### Eigenvectors in the containment filtration -/
+
+namespace TauCeti
+
+variable {α : Type*} [DecidableEq α] {k : ℕ}
+
+/-- An eigenvector in `U_(j + 1)` lies in `U_j` unless its eigenvalue is the Eberlein value of
+index `j + 1`. -/
+theorem mem_span_containsVec_of_mem_succ_of_adjMat_mulVec_eq_smul [Fintype α]
+    {i : Fin (k + 1)} {j : ℕ} {μ : ℝ}
+    {v : Set.powersetCard α k → ℝ} (hv : adjMat johnsonRel i *ᵥ v = μ • v)
+    (hμ : μ ≠ eberlein (Fintype.card α) k i (j + 1))
+    (hmem : v ∈ Submodule.span ℝ
+      (Set.range fun T : Set.powersetCard α (j + 1) => T.val.containsVec k)) :
+    v ∈ Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) := by
+  have h := adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec i hmem
+  rw [hv, ← sub_smul] at h
+  exact (Submodule.smul_mem_iff _ (sub_ne_zero.2 hμ)).1 h
+
+/-- An eigenvector lies in `U_j` when its eigenvalue is none of the Eberlein values of index
+`j + 1, …, k`. -/
+theorem mem_span_containsVec_of_adjMat_mulVec_eq_smul [Fintype α]
+    {i : Fin (k + 1)} {j : ℕ} (hj : j ≤ k) {μ : ℝ}
+    {v : Set.powersetCard α k → ℝ} (hv : adjMat johnsonRel i *ᵥ v = μ • v)
+    (hμ : ∀ m, j < m → m ≤ k → μ ≠ eberlein (Fintype.card α) k i m) :
+    v ∈ Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) := by
+  induction hj using Nat.decreasingInduction with
+  | self => exact (span_range_containsVec_self_eq_top (α := α) k).ge Submodule.mem_top
+  | of_succ m hm ih =>
+    exact mem_span_containsVec_of_mem_succ_of_adjMat_mulVec_eq_smul hv
+      (hμ _ (Nat.lt_succ_self m) hm) (ih fun l hl => hμ l (by omega))
 
 end TauCeti

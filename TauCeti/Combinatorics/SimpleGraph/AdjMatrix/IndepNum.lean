@@ -25,11 +25,12 @@ one positive eigenvalue. This is the adjacency-matrix case of the weighted inert
 Let `G` be a `d`-regular graph on `n` vertices with smallest adjacency eigenvalue `λₙ`
 (`SimpleGraph.smallestEigenvalue`). **Hoffman's ratio bound** says that the independence number
 `α` of `G` satisfies `α (d - λₙ) ≤ n (-λₙ)`; for `d ≥ 1` this is `α ≤ n (-λₙ) / (d - λₙ)`, and for
-`d = 0` both sides vanish. If an independent set `S` attains the bound, every vertex outside `S`
-has exactly `-λₙ` neighbours in `S`.
+`d = 0` both sides vanish. If an independent set `S` attains the bound, then `n 𝟙_S - |S| 𝟙` is an
+eigenvector for `λₙ` (or zero), and every vertex outside `S` has exactly `-λₙ` neighbours in `S`.
 
 These are the adjacency-matrix cases of the ratio bound for weighted adjacency matrices with
-constant row sums (`SimpleGraph.IsWeightedAdjMatrix.card_mul_le_of_rowSum` and
+constant row sums (`SimpleGraph.IsWeightedAdjMatrix.card_mul_le_of_rowSum`,
+`SimpleGraph.IsWeightedAdjMatrix.mulVec_eq_smul_of_card_mul_eq` and
 `SimpleGraph.IsWeightedAdjMatrix.sum_apply_eq_of_card_mul_eq`), with the row sums `d` and the
 lower Rayleigh bound `λₙ ‖x‖² ≤ xᵀ A x` (`SimpleGraph.le_dotProduct_mulVec_adjMatrix`). The bound
 is stated multiplied out, so that it needs no hypothesis on `d`. Combined with the spectrum of a
@@ -41,6 +42,8 @@ Paley graph of order `q`.
 * `SimpleGraph.indepNum_le_card_nonneg`, `SimpleGraph.indepNum_le_card_nonpos`: Cvetković's inertia
   bound `α ≤ #{i | 0 ≤ λᵢ}` and `α ≤ #{i | λᵢ ≤ 0}`.
 * `SimpleGraph.indepNum_mul_le`: Hoffman's ratio bound `α (d - λₙ) ≤ n (-λₙ)`.
+* `SimpleGraph.adjMatrix_mulVec_eq_smallestEigenvalue_smul_of_eq`: an independent set `S` attaining
+  the bound gives the eigenvector `n 𝟙_S - |S| 𝟙` for `λₙ`.
 * `SimpleGraph.card_neighbor_inter_eq_of_eq`: an independent set attaining the bound meets the
   neighbourhood of every vertex outside it in exactly `-λₙ` vertices.
 
@@ -81,6 +84,19 @@ theorem indepNum_mul_le [Nonempty V] {d : ℕ} (hd : G.IsRegularOfDegree d) :
   rw [← hs.card_eq]
   exact (isWeightedAdjMatrix_adjMatrix G).card_mul_le_of_rowSum hd.sum_adjMatrix_apply
     G.le_dotProduct_mulVec_adjMatrix hs.isIndepSet
+
+/-- **Eigenvector of an independent set attaining Hoffman's ratio bound.** If an independent set `S`
+of a `d`-regular graph on `n` vertices with smallest adjacency eigenvalue `λₙ` satisfies
+`|S| (d - λₙ) = n (-λₙ)`, then `n 𝟙_S - |S| 𝟙` is an eigenvector of the adjacency matrix for `λₙ`,
+or zero. -/
+theorem adjMatrix_mulVec_eq_smallestEigenvalue_smul_of_eq [Nonempty V] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) {S : Finset V} (hS : G.IsIndepSet (S : Set V))
+    (heq : (#S : ℝ) * (d - G.smallestEigenvalue) = Fintype.card V * -G.smallestEigenvalue) :
+    G.adjMatrix ℝ *ᵥ ((Fintype.card V : ℝ) • (S : Set V).indicator 1 - (#S : ℝ) • 1) =
+      G.smallestEigenvalue •
+        ((Fintype.card V : ℝ) • (S : Set V).indicator 1 - (#S : ℝ) • 1) :=
+  (isWeightedAdjMatrix_adjMatrix G).mulVec_eq_smul_of_card_mul_eq hd.sum_adjMatrix_apply
+    G.le_dotProduct_mulVec_adjMatrix hS heq
 
 /-- **Equality in Hoffman's ratio bound.** If an independent set `S` of a `d`-regular graph on `n`
 vertices with smallest adjacency eigenvalue `λₙ` satisfies `|S| (d - λₙ) = n (-λₙ)`, then every
