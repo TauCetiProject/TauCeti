@@ -8,16 +8,19 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 public import TauCeti.Probability.Distributions.Rademacher.Realization
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Data.ENNReal.Mul
+import TauCeti.Probability.Process.JohnNirenberg.UnitSum
 
 /-!
-# Changing the random moment of real-sign type and cotype constants
+# Changing the random moment of type and cotype constants
 
 The moment transport of `Basic.lean` moves optimal type and cotype constants along a
 uniform comparison of random moments, in opposite directions. For real signs, Kahane's
 inequality therefore compares any two positive finite random moments, without changing the
 sequence exponent. Finiteness of the uniform type or cotype constant is independent of that
-moment.
+moment. For any unit probability law, finiteness of the type constant at a nonzero moment,
+even infinity, implies finiteness at every finite moment.
 
 ## References
 
@@ -32,6 +35,23 @@ open TauCeti.Probability
 open scoped ENNReal NNReal
 
 namespace TauCeti.TypeCotype
+
+/-- For a unit probability law, finiteness of the type constant at any nonzero moment
+implies finiteness at every finite moment, with the same sequence exponent. -/
+theorem tau_lt_top_of_isUnitLaw_of_tau_lt_top {𝕜 E : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜]
+    [BorelSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
+    [IsProbabilityMeasure ν] {p s t : ℝ≥0∞} (hν : ν.IsUnitLaw) (hs : s ≠ 0)
+    (ht : t ≠ ∞) (hT : tau E ν p s < ∞) : tau E ν p t < ∞ := by
+  rcases le_or_gt t s with h | h
+  · exact (tau_mono_moment h).trans_lt hT
+  have hs' : s ≠ ∞ := (h.trans_le le_top).ne
+  rw [← ENNReal.ofReal_toReal ht]
+  refine (tau_le_mul_of_lawNorm_le fun _ x ↦
+    hν.lawNorm_le_LpAddConst_mul_johnNirenbergFactor_mul
+      (ENNReal.toReal_pos (pos_of_gt h).ne' ht) (ENNReal.toReal_pos hs hs') x).trans_lt ?_
+  rw [ENNReal.ofReal_toReal hs']
+  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (ENNReal.LpAddConst_lt_top _)
+    ENNReal.ofReal_lt_top) hT
 
 section Rademacher
 

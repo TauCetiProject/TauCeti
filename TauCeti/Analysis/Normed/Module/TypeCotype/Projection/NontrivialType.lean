@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.WalshResolvent
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
+import TauCeti.Analysis.Normed.Module.TypeCotype.Moment
 import TauCeti.Analysis.Normed.Module.TypeCotype.RademacherProjection
-import TauCeti.Probability.Process.JohnNirenberg.UnitSum
 import TauCeti.Probability.RandomSums.FirstChaos.ProjectionNorm.Sign
 import TauCeti.Probability.RandomSums.Norm.UnitLaw
 
@@ -124,21 +124,13 @@ theorem exists_forall_enorm_truncation_le_of_tau_lt_top {p q s : ℝ≥0∞}
     · exact h.enorm_truncation_empty.trans_le bot_le
     exact (hprob ((ha ⟨i, hi'⟩).isProbabilityMeasure_iff.1 hi.isProbabilityMeasure)).elim
   -- Take the first moment for `ν`, and then compare the type constants for real signs and for `ν`.
-  have hs₁ : min s 1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right s 1)
-  have hs₀ : 0 < (min s 1).toReal :=
-    ENNReal.toReal_pos (lt_min (pos_iff_ne_zero.2 hs) one_pos).ne' hs₁
-  have hT₁ : tau E ν p (.ofReal 1) < ∞ := by
-    refine (tau_le_mul_of_lawNorm_le fun _ x ↦
-      hν.lawNorm_le_LpAddConst_mul_johnNirenbergFactor_mul one_pos hs₀ x).trans_lt ?_
-    rw [ENNReal.ofReal_toReal hs₁]
-    exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (ENNReal.LpAddConst_lt_top _)
-      ENNReal.ofReal_lt_top) ((tau_mono_moment (min_le_left s 1)).trans_lt hT)
-  have hT' : tau E rademacherMeasure p (.ofReal 1) < ∞ :=
+  have hT₁ := tau_lt_top_of_isUnitLaw_of_tau_lt_top hν hs ENNReal.one_ne_top hT
+  have hT' : tau E rademacherMeasure p 1 < ∞ :=
     (tau_le_mul_of_lawNorm_le fun _ x ↦
-      hν.lawNorm_rademacherMeasure_le_pi_div_two_mul ENNReal.ofReal_one.ge x).trans_lt
+      hν.lawNorm_rademacherMeasure_le_pi_div_two_mul le_rfl x).trans_lt
         (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hT₁)
   obtain ⟨C, hC⟩ :=
-    exists_uniform_rademacherProjection_bound_of_tau_lt_top hp (by simp) hT' hq hq'
+    exists_uniform_rademacherProjection_bound_of_tau_lt_top hp one_ne_zero hT' hq hq'
   refine ⟨(π ^ 2 / 4).toNNReal * C, fun h t hi ha ↦ ?_⟩
   rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal]
   exact h.enorm_truncation_le_of_forall_rademacherProjection_le hi ha hν t.equivFin.symm (hC _)

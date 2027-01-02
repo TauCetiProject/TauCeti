@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
-public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.OfReal
+public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
 import Mathlib.Order.Filter.AtTopBot.Finset
