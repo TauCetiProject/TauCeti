@@ -114,18 +114,14 @@ theorem isMIntegralCurve_comp (hg : MDifferentiable J 𝓘(ℝ) g) {γ : ℝ →
   isMIntegralCurve_iff_isMIntegralCurveOn.2
     (h.isMIntegralCurveOn_comp hg (isMIntegralCurve_iff_isMIntegralCurveOn.1 hγ))
 
-/-- The maximal interval of existence of `-grad (g ∘ f)` at `z` is contained in that of `-grad g`
-at `f z` if `g` is differentiable at the points of `f ∘ γ` for every integral curve `γ` of
-`-grad (g ∘ f)` through `z`. -/
-theorem maximalIntegralCurveInterval_subset {z : M}
-    (hg : ∀ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ (-mgradient I (g ∘ f)) (Ioo a b) →
-      γ 0 = z → 0 ∈ Ioo a b → ∀ t ∈ Ioo a b, MDifferentiableAt J 𝓘(ℝ) g (f (γ t))) :
+/-- The maximal trajectory of `-grad (g ∘ f)` through `z` exists at most as long as the maximal
+trajectory of `-grad g` through `f z`. -/
+theorem maximalIntegralCurveInterval_subset (hg : MDifferentiable J 𝓘(ℝ) g) (z : M) :
     maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z ⊆
       maximalIntegralCurveInterval (-mgradient J g) (f z) :=
-  maximalIntegralCurveInterval_subset_of_comp fun γ a b hγ hγ0 h0 ↦
-    hγ.map_of_mfderiv_eq (W := -mgradient J g)
-      (fun _ _ ↦ h.isSubmersion.contMDiff.mdifferentiableAt (by simp))
-      fun t ht ↦ h.mfderiv_neg_mgradient_comp (hg γ a b hγ hγ0 h0 t ht)
+  (h.isSubmersion.contMDiff.mdifferentiable (by simp)).maximalIntegralCurveInterval_subset
+    (X := -mgradient I (g ∘ f)) (Y := -mgradient J g)
+    (fun _ ↦ h.mfderiv_neg_mgradient_comp (hg _)) z
 
 end Projection
 
@@ -222,7 +218,7 @@ theorem pathELength_maximalIntegralCurve
   refine MeasureTheory.setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
   have htV : t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z :=
     hab (Ioo_subset_Icc_self ht)
-  have htW := h.maximalIntegralCurveInterval_subset (fun _ _ _ _ _ _ _ _ ↦ hg1 _) htV
+  have htW := h.maximalIntegralCurveInterval_subset hg1 z htV
   simp only [curveVelocity_maximalIntegralCurve_neg_mgradient (h.contMDiff_comp hg) htV,
     curveVelocity_maximalIntegralCurve_neg_mgradient hg htW, ← ofReal_norm, norm_neg,
     h.norm_mgradient_comp (hg1 _)]

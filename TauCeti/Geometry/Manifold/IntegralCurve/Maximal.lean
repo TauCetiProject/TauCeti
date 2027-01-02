@@ -71,6 +71,9 @@ arbitrary initial time is recovered by translating the parameter with
   `IsMIntegralCurveOn.subset_maximalIntegralCurveInterval`: every integral curve through `x` on an
   open interval around `0` is a restriction of the maximal one. Their `Ioi` forms apply on
   open forward rays containing `0`, with regularity needed only along the prescribed curve.
+* `TauCeti.maximalIntegralCurveInterval_subset_of_comp`: if a map carries the integral curves of
+  `v` through `x` to integral curves of `w`, the maximal interval of `v` at `x` is contained in that
+  of `w` at the image of `x`. No regularity or uniqueness is needed.
 * `IsMIntegralCurveOn.Ioi_sub_subset_maximalIntegralCurveInterval` and
   `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_Ioi_sub` restart a solution on an open
   forward ray at any time in that ray. No solution at the excluded endpoint is needed.
@@ -146,6 +149,24 @@ theorem IsMIntegralCurveOn.subset_maximalIntegralCurveInterval
     (hγ : IsMIntegralCurveOn γ v (Ioo a b)) (h0 : (0 : ℝ) ∈ Ioo a b) (hx : γ 0 = x) :
     Ioo a b ⊆ maximalIntegralCurveInterval v x :=
   fun _ ht ↦ ⟨γ, a, b, hγ, hx, h0, ht⟩
+
+namespace TauCeti
+
+/-- If `f` carries every integral curve of `v` through `x` on an open interval around `0` to an
+integral curve of `w`, the maximal interval of existence of `v` at `x` is contained in that of `w`
+at `f x`. Nothing is assumed about `f`, `v` or `w` away from these curves. -/
+theorem maximalIntegralCurveInterval_subset_of_comp
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+    {f : M → N} {w : (y : N) → TangentSpace J y}
+    (h : ∀ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ v (Ioo a b) → γ 0 = x →
+      0 ∈ Ioo a b → IsMIntegralCurveOn (f ∘ γ) w (Ioo a b)) :
+    maximalIntegralCurveInterval v x ⊆ maximalIntegralCurveInterval w (f x) := by
+  rintro t ⟨γ, a, b, hγ, hx, h0, ht⟩
+  exact (h γ a b hγ hx h0).subset_maximalIntegralCurveInterval h0 (congrArg f hx) ht
+
+end TauCeti
 
 /-- Restart a solution at time `t`. If its domain contains a neighbourhood of the segment
 between `t` and `u`, the maximal interval through `γ t` contains the elapsed time `u - t`.

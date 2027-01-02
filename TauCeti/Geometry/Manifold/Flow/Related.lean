@@ -13,9 +13,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 A differentiable map `f` relating vector fields `X` and `Y` sends each integral curve of `X`
 to one of `Y`. Consequently the maximal interval through `x` is contained in the maximal
-interval through `f x`; for this inclusion it suffices that `f` carries the integral curves of `X`
-through `x` to integral curves of `Y` (`TauCeti.maximalIntegralCurveInterval_subset_of_comp`).
-If `Y` has unique integral curves, the maximal flows intertwine
+interval through `f x`. If `Y` has unique integral curves, the maximal flows intertwine
 on the source flow domain. Surjectivity of `f` therefore lets completeness descend from
 `X` to `Y`, without requiring an inverse or a submersion hypothesis.
 
@@ -57,7 +55,9 @@ public section
 open Function Set
 open scoped ContDiff Manifold
 
-section
+namespace MDifferentiable
+
+open TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -66,26 +66,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M' : Type*} [TopologicalSpace M'] [ChartedSpace H' M']
   {f : M → M'} {X : (x : M) → TangentSpace I x} {Y : (y : M') → TangentSpace I' y}
-
-namespace TauCeti
-
-/-- If `f` carries every integral curve of `X` through `x` on an open interval around `0` to an
-integral curve of `Y`, the maximal interval of existence of `X` at `x` is contained in that of `Y`
-at `f x`. Nothing is assumed about `f`, `X` or `Y` away from these curves. -/
-theorem maximalIntegralCurveInterval_subset_of_comp {x : M}
-    (h : ∀ (γ : ℝ → M) (a b : ℝ), IsMIntegralCurveOn γ X (Ioo a b) → γ 0 = x →
-      0 ∈ Ioo a b → IsMIntegralCurveOn (f ∘ γ) Y (Ioo a b)) :
-    maximalIntegralCurveInterval X x ⊆ maximalIntegralCurveInterval Y (f x) := by
-  intro t ht
-  obtain ⟨γ, a, b, hγ, hγ0, h0, hta, -⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-  exact (h γ a b hγ hγ0 h0).subset_maximalIntegralCurveInterval h0 (by rw [comp_apply, hγ0]) hta
-
-end TauCeti
-
-namespace MDifferentiable
-
-open TauCeti
 
 /-- A differentiable map relating two vector fields can only enlarge the maximal interval
 of existence. No uniqueness or regularity assumption on either field is needed. -/
@@ -215,8 +195,6 @@ theorem isCompleteVectorField_of_isProperMap (hf : MDifferentiable I I' f) (hfp 
     hYc.maximalIntegralCurveInterval_eq_univ]
 
 end MDifferentiable
-
-end
 
 namespace TauCeti
 
