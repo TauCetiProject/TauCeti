@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Sobolev.DifferentialForm.ClosedOperator
 import TauCeti.Analysis.Sobolev.DifferentialForm.Local
 import TauCeti.Analysis.Sobolev.DifferentialForm.MeyersSerrin
+import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
 # Lipschitz pullback of differential forms
@@ -312,6 +313,37 @@ theorem pullback_mem_wpForm0Submodule (hp : p ≠ ⊤)
   rw [value_pullback, value_ofTestFunctionL]
   exact (coeFn_pullbackFormL _ _ _ _ (TestFunction.coeFn_ambientToLp φ)).trans
     (indicator_ae_eq_restrict U.isOpen.nullMeasurableSet).symm
+
+/-- For `1 ≤ p < ∞`, the translates `x ↦ u (x + a)` of a whole-space Sobolev form
+depend continuously on `a` in the graph norm. -/
+theorem exists_continuous_translate {u : E → Covector E k} (hp : p ≠ ⊤) (v : WpForm μ ⊤ p k)
+    (hv : value v =ᵐ[μ.restrict (⊤ : Opens E)] u) :
+    ∃ T : E → WpForm μ ⊤ p k, Continuous T ∧ T 0 = v ∧
+      ∀ a, value (T a) =ᵐ[μ.restrict (⊤ : Opens E)] fun x ↦ u (x + a) := by
+  let ν := μ.restrict (⊤ : Opens E)
+  have hν : ν = μ := by simp [ν]
+  let : ν.IsAddHaarMeasure := hν.symm ▸ inferInstanceAs μ.IsAddHaarMeasure
+  let J (a : E) := ν.translateLp p a v.val
+  have hJ (a : E) : J a ∈ wpFormSubmodule μ ⊤ p k := by
+    have hmap : ν.map (· + a) ≤ (1 : ℝ≥0∞) • ν := by
+      rw [one_smul, (measurePreserving_add_right ν a).map_eq]
+    have h := ((mem_wpFormSubmodule_iff _).mp v.property).pullback
+      (isometry_add_right a).lipschitzWith.locallyLipschitz.locallyLipschitzOn
+      (U := ⊤) (μ := μ) (fun _ _ ↦ trivial) ENNReal.one_ne_top hmap
+    have he {j : ℕ} (g : E → Covector E j) : pullbackForm (· + a) g = fun x ↦ g (x + a) := by
+      ext x w
+      simp [fderiv_add_const]
+    rw [he, he] at h
+    apply (mem_wpFormSubmodule_iff _).mpr
+    exact (h.congr_ae ((Measure.coeFn_translateLp (mu := ν) a v.val).symm.fun_comp
+      WithLp.fst)).congr_ae_deriv ((Measure.coeFn_translateLp (mu := ν) a v.val).symm.fun_comp
+        WithLp.snd)
+  refine ⟨fun a ↦ ⟨J a, hJ a⟩, (Measure.continuous_translateLp (mu := ν) hp v.val).subtype_mk _,
+    Subtype.ext (Measure.translateLp_zero _), fun a ↦ ?_⟩
+  refine (coeFn_value _).trans ?_
+  exact ((Measure.coeFn_translateLp (mu := ν) a v.val).fun_comp WithLp.fst).trans
+    ((measurePreserving_add_right ν a).quasiMeasurePreserving.ae_eq_comp
+      ((coeFn_value v).symm.trans hv))
 
 end WpForm
 
