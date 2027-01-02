@@ -167,6 +167,7 @@ variable (R) in
 /-- A function on endomorphisms of finite projective `R`-modules with values in an abelian group,
 additive on short exact sequences of modules with compatible endomorphisms. Each induces an
 additive map out of `EndKZero R`: see `TauCeti.EndKZero.lift`. -/
+@[ext]
 structure AdditiveInvariant (A : Type*) [AddCommGroup A] where
   /-- The value of the invariant on an endomorphism. -/
   obj : ∀ {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M],
@@ -306,8 +307,8 @@ noncomputable def toSplitK0 :
 @[simp]
 theorem toSplitK0_of {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M]
     [Module.Projective R M] (f : Module.End R M) :
-    toSplitK0 (of f) = SplitK0.of.{u} (FiniteProjectiveModules.of R M) :=
-  lift_of _ f
+    toSplitK0 (of f) = SplitK0.of.{u} (FiniteProjectiveModules.of R M) := by
+  rw [toSplitK0, liftRingHom_of]
 
 /-- The additive map `[P] ↦ [P, r]` from `K₀(R)`, equipping every module with multiplication by a
 fixed scalar `r`. For `r = 0` and `r = 1` these are the classes of zero and identity
@@ -336,8 +337,7 @@ theorem toSplitK0_scalar (r : R) (x : SplitK0.{u} (finiteProjectiveModules R).Fu
     toSplitK0 (scalar r x) = x := by
   suffices h : (toSplitK0 : EndKZero R →+* _).toAddMonoidHom.comp (scalar r) = .id _ from
     DFunLike.congr_fun h x
-  -- `P` is `FiniteProjectiveModules.of R P.obj` by definition, so `scalar_of` applies to its class.
-  exact SplitK0.hom_ext fun P ↦ (congrArg toSplitK0 (scalar_of r P.obj)).trans (toSplitK0_of _)
+  exact SplitK0.finiteProjectiveModules_hom_ext fun M _ _ _ _ ↦ by simp
 
 /-- The element `scalar r 1` is the class `[R, r]`. -/
 theorem scalar_one_right (r : R) : scalar r 1 = of (r • (1 : Module.End R R)) := by
@@ -354,12 +354,11 @@ theorem scalar_mul_scalar (r s : R)
     scalar r x * scalar s y = scalar (r * s) (x * y) := by
   suffices h : (AddMonoidHom.mul.compl₂ (scalar s)).comp (scalar r) =
       AddMonoidHom.mul.compr₂ (scalar (r * s)) from DFunLike.congr_fun (DFunLike.congr_fun h x) y
-  refine SplitK0.hom_ext fun P ↦ SplitK0.hom_ext fun Q ↦ ?_
-  -- `P` and `Q` are given by `P.obj` and `Q.obj` by definition, so `scalar_of` applies.
-  refine (congrArg₂ (· * ·) (scalar_of r P.obj) (scalar_of s Q.obj)).trans <| (Eq.trans ?_
-    (scalar_of (r * s) (P.obj ⊗[R] Q.obj)).symm).trans
-      (congrArg _ (FiniteProjectiveModules.splitK0_of_tensorProduct P.obj Q.obj))
-  rw [of_mul_of]
+  refine SplitK0.finiteProjectiveModules_hom_ext fun M _ _ _ _ ↦
+    SplitK0.finiteProjectiveModules_hom_ext fun N _ _ _ _ ↦ ?_
+  simp only [AddMonoidHom.comp_apply, AddMonoidHom.compl₂_apply, AddMonoidHom.compr₂_apply,
+    AddMonoidHom.mul_apply, scalar_of, ← FiniteProjectiveModules.splitK0_of_tensorProduct,
+    of_mul_of]
   congr 1
   ext
   simp [smul_smul, TensorProduct.smul_tmul', mul_comm]
@@ -390,13 +389,12 @@ theorem map_scalar {S : Type u} [CommRing S] (φ : R →+* S) (r : R)
   suffices h : (map φ).toAddMonoidHom.comp (scalar r) =
       (scalar (φ r)).comp (SplitK0.map.{u, u} φ.finiteProjectiveModulesExtendScalars) from
     DFunLike.congr_fun h x
-  refine SplitK0.hom_ext fun P ↦ ?_
+  refine SplitK0.finiteProjectiveModules_hom_ext fun M _ _ _ _ ↦ ?_
   let := φ.toAlgebra
-  -- `P` is `FiniteProjectiveModules.of R P.obj` by definition, so `scalar_of` applies to its class.
-  refine (congrArg (map φ) (scalar_of r P.obj)).trans <| .trans ?_
-    (congrArg (scalar (φ r)) (SplitK0.map_extendScalars_of φ P.obj)).symm
-  rw [map_of, scalar_of, LinearMap.baseChange_smul, LinearMap.baseChange_one,
-    ← algebraMap_smul S r (1 : Module.End S (S ⊗[R] P.obj)), RingHom.algebraMap_toAlgebra]
+  simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+    scalar_of, map_of, SplitK0.map_extendScalars_of]
+  rw [LinearMap.baseChange_smul, LinearMap.baseChange_one,
+    ← algebraMap_smul S r (1 : Module.End S (S ⊗[R] M)), RingHom.algebraMap_toAlgebra]
 
 end ToSplitK0
 
@@ -416,8 +414,8 @@ variable {M : Type u} [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.
 
 /-- The `n`-th Frobenius sends `[M, f]` to `[M, fⁿ]`. -/
 @[simp]
-theorem frobenius_of (n : ℕ) (f : Module.End R M) : frobenius n (of f) = of (f ^ n) :=
-  lift_of _ f
+theorem frobenius_of (n : ℕ) (f : Module.End R M) : frobenius n (of f) = of (f ^ n) := by
+  simp [frobenius]
 
 /-- The first Frobenius is the identity. -/
 @[simp]
@@ -436,10 +434,15 @@ theorem frobenius_scalar (n : ℕ) (r : R)
     frobenius n (scalar r x) = scalar (r ^ n) x := by
   suffices h : (frobenius n).toAddMonoidHom.comp (scalar r) = scalar (r ^ n) from
     DFunLike.congr_fun h x
-  -- `P` is `FiniteProjectiveModules.of R P.obj` by definition, so `scalar_of` applies to its class.
-  refine SplitK0.hom_ext fun P ↦ (congrArg (frobenius n) (scalar_of r P.obj)).trans <|
-    (frobenius_of _ _).trans <| .trans ?_ (scalar_of (r ^ n) P.obj).symm
-  rw [smul_pow, one_pow]
+  exact SplitK0.finiteProjectiveModules_hom_ext fun M _ _ _ _ ↦ by simp [smul_pow]
+
+/-- The Frobenius endomorphisms do not change the underlying module class. -/
+@[simp]
+theorem toSplitK0_frobenius (n : ℕ) (x : EndKZero R) :
+    toSplitK0 (frobenius n x) = toSplitK0 x := by
+  suffices h : toSplitK0.comp (frobenius n) = (toSplitK0 : EndKZero R →+* _) from
+    DFunLike.congr_fun h x
+  exact ringHom_ext fun M _ _ _ _ f ↦ by simp
 
 /-- The Frobenius endomorphisms commute with base change. -/
 @[simp]
@@ -461,8 +464,8 @@ noncomputable def trace : EndKZero R →+* R :=
 
 /-- The trace sends `[M, f]` to the trace of `f`. -/
 @[simp]
-theorem trace_of (f : Module.End R M) : trace (of f) = LinearMap.projectiveTrace R M f :=
-  lift_of _ f
+theorem trace_of (f : Module.End R M) : trace (of f) = LinearMap.projectiveTrace R M f := by
+  simp [trace, LinearMap.projectiveTrace_tensorProduct_map]
 
 /-- The trace of `[R, r]` is `r`. -/
 @[simp]

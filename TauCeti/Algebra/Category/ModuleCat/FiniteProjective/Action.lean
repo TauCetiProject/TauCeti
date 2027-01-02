@@ -79,8 +79,7 @@ theorem finiteProjectiveActions_iff {A : Action (ModuleCat.{u} R) G} :
     finiteProjectiveActions R G A ↔ finiteProjectiveModules R A.V :=
   Iff.rfl
 
-/-- Actions on finite projective modules are closed under extensions: an extension of projective
-modules splits on underlying modules. -/
+/-- Actions on finite projective modules are closed under extensions. -/
 theorem isExtensionClosed_finiteProjectiveActions :
     (ExactStructure.abelian (Action (ModuleCat.{u} R) G)).IsExtensionClosed
       (finiteProjectiveActions R G) :=
@@ -277,8 +276,8 @@ instance : (finiteProjectiveActions R G).IsMonoidal :=
 
 noncomputable instance : (forget R G).Monoidal := inferInstanceAs (_ ⋙ _).Monoidal
 
-/-- The tensor product of actions on finite projective modules is biexact: conflations split on
-underlying modules, and tensoring preserves split sequences. -/
+-- Conflations split on underlying modules, and tensoring preserves split sequences.
+/-- The tensor product of actions on finite projective modules is biexact. -/
 instance : (finiteProjectiveActionsExactStructure R G).IsMonoidal where
   isConflationExact_tensorLeft X := ⟨fun {S} hS ↦ by
     rw [conflation_iff_nonempty_splitting] at hS ⊢
@@ -351,6 +350,21 @@ noncomputable def extendScalars : (finiteProjectiveActions R G).FullSubcategory 
         ⟨ModuleCat.finite_extendScalars_obj f X.obj.V,
           ModuleCat.projective_extendScalars_obj f X.obj.V⟩
 
+/-- The module underlying the extension of scalars of `X` is the extension of scalars of the module
+underlying `X`. -/
+@[simp]
+theorem extendScalars_obj_obj_V (X : (finiteProjectiveActions R G).FullSubcategory) :
+    ((extendScalars G f).obj X).obj.V = (ModuleCat.extendScalars f).obj X.obj.V :=
+  rfl
+
+/-- The linear map underlying the extension of scalars of a morphism is the extension of scalars of
+the underlying linear map. -/
+@[simp]
+theorem extendScalars_map_hom_hom {X Y : (finiteProjectiveActions R G).FullSubcategory}
+    (φ : X ⟶ Y) :
+    ((extendScalars G f).map φ).hom.hom = (ModuleCat.extendScalars f).map φ.hom.hom :=
+  rfl
+
 /-- An element `g` acts on the extension of scalars of `X` by the extension of scalars of its
 action on `X`. -/
 @[simp]
@@ -364,8 +378,8 @@ instance : (extendScalars G f).Additive := inferInstanceAs (ObjectProperty.lift 
 noncomputable instance : (extendScalars G f).Monoidal :=
   inferInstanceAs (ObjectProperty.lift _ _ _).Monoidal
 
-/-- Extension of scalars along any ring homomorphism is exact on actions on finite projective
-modules: no flatness is needed because conflations split on underlying modules. -/
+/-- Extension of scalars along any ring homomorphism, not necessarily flat, is exact on actions on
+finite projective modules. -/
 theorem isConflationExact_extendScalars :
     (finiteProjectiveActionsExactStructure R G).IsConflationExact
       (finiteProjectiveActionsExactStructure S G) (extendScalars G f) where

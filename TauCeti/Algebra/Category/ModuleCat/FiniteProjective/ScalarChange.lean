@@ -64,9 +64,10 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
 * `TauCeti.SplitK0.of_extendScalars_obj`: the split `K₀` class of an extended module agrees
   with the class of any module linearly isomorphic to its balanced extension; in particular
   `TauCeti.SplitK0.of_extendScalars_obj_finiteProjectiveModulesRegular`: `[S ⊗_R R] = [S]`.
-* `TauCeti.SplitK0.map_extendScalars_algebraMap_of`: over commutative rings, extension of scalars
-  to an `R`-algebra `S` sends `[M]` to `[S ⊗[R] M]`; `TauCeti.SplitK0.map_extendScalars_of` is
-  the same formula along a ring homomorphism.
+* `TauCeti.SplitK0.map_extendScalars_algebraMap_of`: for an algebra `S` over a commutative ring
+  `R`, extension of scalars to `S` sends `[M]` to `[S ⊗[R] M]`;
+  `TauCeti.SplitK0.map_extendScalars_of` is the same formula along a homomorphism of commutative
+  rings.
 * `TauCeti.BalancedExtension.finiteProjectiveModules_le_inverseImage_functor`: extension of
   scalars preserves finitely generated projective modules.
 * `RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_apply`: on every element, the
@@ -616,7 +617,7 @@ theorem of_extendScalars_obj {P : (finiteProjectiveModules R).FullSubcategory}
 
 /-- Extension of scalars along the structure map of an `R`-algebra `S` sends the class of `M` in
 projective `K₀(R)` to the class of `S ⊗[R] M` in projective `K₀(S)`. -/
-theorem map_extendScalars_algebraMap_of {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+theorem map_extendScalars_algebraMap_of {R S : Type u} [CommRing R] [Ring S] [Algebra R S]
     (M : Type u) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
     SplitK0.map.{u, u} (algebraMap R S).finiteProjectiveModulesExtendScalars
         (SplitK0.of.{u} (FiniteProjectiveModules.of R M)) =
