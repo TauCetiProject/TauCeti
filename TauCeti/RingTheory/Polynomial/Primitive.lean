@@ -47,6 +47,8 @@ divisors, specialization of relative primality, and irreducibility over fraction
   (`Polynomial.irreducible_map_algebraMap_iff_natDegree`). Irreducibility over the fraction field
   descends from any field containing the domain
   (`Polynomial.irreducible_map_algebraMap_of_irreducible_map`).
+- **Clearing denominators**: `Polynomial.exists_C_mul_eq_C_mul_prod_irreducible_map` factors a
+  nonzero constant multiple into a constant and polynomials irreducible over the fraction field.
 -/
 
 public section
@@ -257,6 +259,45 @@ theorem irreducible_map_algebraMap_iff_natDegree {R K : Type*} [CommRing R] [IsG
     rw [f.eq_C_content_mul_primPart, Polynomial.map_mul, map_C]
     exact (irreducible_isUnit_mul (isUnit_C.mpr (IsUnit.mk0 _ (by simpa using hc)))).mpr
       (f.isPrimitive_primPart.irreducible_iff_irreducible_map_fraction_map.mp hprim)
+
+/-- **Factorization over the fraction field, without denominators.** Over any domain `D` with
+fraction field `K`, every polynomial has a multiple by a nonzero constant that is a constant times a
+product of polynomials over `D` irreducible over `K`. The zero polynomial is included by taking the
+second constant zero. -/
+theorem exists_C_mul_eq_C_mul_prod_irreducible_map {D : Type*} [CommRing D]
+    (K : Type*) [Field K] [Algebra D K]
+    [IsFractionRing D K] (f : D[X]) :
+    ∃ (b c : D) (s : Multiset D[X]), b ≠ 0 ∧ (∀ q ∈ s, Irreducible (q.map (algebraMap D K))) ∧
+      C b * f = C c * s.prod := by
+  classical
+  have hinj : Function.Injective (algebraMap D K) := IsFractionRing.injective D K
+  have : IsDomain D := hinj.isDomain
+  have key (N : Multiset K[X]) (hN : ∀ p ∈ N, Irreducible p) : ∃ (b : D) (s : Multiset D[X]),
+      b ≠ 0 ∧ (∀ q ∈ s, Irreducible (q.map (algebraMap D K))) ∧
+        s.prod.map (algebraMap D K) = C (algebraMap D K b) * N.prod := by
+    induction N using Multiset.induction_on with
+    | empty => exact ⟨1, 0, one_ne_zero, by simp, by simp⟩
+    | cons p N ih =>
+      rw [Multiset.forall_mem_cons] at hN
+      obtain ⟨b, s, hb, hs, h⟩ := ih hN.2
+      obtain ⟨d, hd, hdp⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors D) p
+      have hd0 : d ≠ 0 := nonZeroDivisors.ne_zero hd
+      rw [algebra_compatible_smul K, smul_eq_C_mul] at hdp
+      refine ⟨d * b, IsLocalization.integerNormalization (nonZeroDivisors D) p ::ₘ s,
+        mul_ne_zero hd0 hb, Multiset.forall_mem_cons.mpr ⟨?_, hs⟩, ?_⟩
+      · rw [hdp]
+        exact (irreducible_isUnit_mul (isUnit_C.mpr ((map_ne_zero_iff _ hinj).mpr hd0).isUnit)).mpr
+          hN.1
+      · rw [Multiset.prod_cons, Multiset.prod_cons, Polynomial.map_mul, hdp, h, map_mul, C_mul,
+          mul_mul_mul_comm]
+  by_cases hf : f = 0
+  · exact ⟨1, 0, 0, one_ne_zero, by simp, by simp [hf]⟩
+  obtain ⟨b, s, hb, hs, h⟩ := key
+    (UniqueFactorizationMonoid.normalizedFactors (f.map (algebraMap D K)))
+    fun p hp ↦ UniqueFactorizationMonoid.irreducible_of_normalized_factor p hp
+  refine ⟨b, f.leadingCoeff, s, hb, hs, Polynomial.map_injective _ hinj ?_⟩
+  rw [Polynomial.map_mul, Polynomial.map_mul, map_C, map_C, h, mul_left_comm,
+    ← leadingCoeff_map_of_injective hinj, leadingCoeff_mul_prod_normalizedFactors]
 
 end FractionRing
 

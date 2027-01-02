@@ -63,6 +63,14 @@ theorem isUnit_iff_totalDegree_eq_zero {p : MvPolynomial σ k} (hp : p ≠ 0) :
     totalDegree_eq_zero_iff_eq_C]
   exact fun h h0 ↦ hp (by rw [h, h0, C_0])
 
+/-- Over a field, a nonzero nonunit has a nonzero coefficient at a nonzero exponent. -/
+theorem exists_ne_zero_coeff_ne_zero {P : MvPolynomial σ k} (h0 : P ≠ 0) (hu : ¬ IsUnit P) :
+    ∃ d, d ≠ 0 ∧ P.coeff d ≠ 0 := by
+  rw [isUnit_iff_totalDegree_eq_zero h0, totalDegree_eq_zero_iff] at hu
+  push Not at hu
+  obtain ⟨d, hd, i, hi⟩ := hu
+  exact ⟨d, fun h ↦ hi (DFunLike.congr_fun h i), mem_support_iff.mp hd⟩
+
 /-- **Changing the coefficients along an injective local homomorphism reflects units**: if
 `f : R →+* S` is an injective local homomorphism of commutative rings and `map f p` is a unit, so
 is `p`. -/
