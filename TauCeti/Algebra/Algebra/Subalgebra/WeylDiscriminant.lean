@@ -16,6 +16,7 @@ import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.Algebra.Subalgebra.Normalizer
 import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 import TauCeti.LinearAlgebra.Determinant.Quotient
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The Weyl discriminant of a torus in the units of an algebra
@@ -114,7 +115,7 @@ with `t` lies in `E`. -/
 theorem weylDiscriminant_ne_zero_iff [FiniteDimensional K (A ⧸ E.toSubmodule)] :
     E.weylDiscriminant t ≠ 0 ↔ ∀ a : A, (t : Aˣ).val * a - a * (t : Aˣ).val ∈ E → a ∈ E := by
   rw [weylDiscriminant_def, ← isUnit_iff_ne_zero, ← LinearMap.isUnit_iff_isUnit_det,
-    LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_eq_bot']
+    LinearMap.isUnit_iff_ker_eq_bot, LinearMap.ker_eq_bot, Submodule.mapQ_injective_iff]
   have key (a : A) : a - (t : Aˣ)⁻¹.val * a * (t : Aˣ).val ∈ E ↔
       (t : Aˣ).val * a - a * (t : Aˣ).val ∈ E := by
     have h : (t : Aˣ).val * a - a * (t : Aˣ).val =
@@ -123,14 +124,9 @@ theorem weylDiscriminant_ne_zero_iff [FiniteDimensional K (A ⧸ E.toSubmodule)]
     rw [h]
     refine ⟨fun ha ↦ E.mul_mem (E.val_mem_of_mem_units t.property) ha, fun ha ↦ ?_⟩
     simpa using E.mul_mem (E.inv_val_mem_of_mem_units t.property) ha
-  refine ⟨fun H a ha ↦ ?_, fun H a ha ↦ ?_⟩
-  · refine (Submodule.Quotient.mk_eq_zero _).1 (H (Submodule.Quotient.mk a) ?_)
-    rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero, LinearMap.sub_apply,
-      LinearMap.id_apply, LinearMap.mulLeftRight_apply, mem_toSubmodule]
-    exact (key a).2 ha
-  · induction a using Submodule.Quotient.induction_on with | _ a
-    rw [Submodule.mapQ_apply, Submodule.Quotient.mk_eq_zero] at ha
-    exact (Submodule.Quotient.mk_eq_zero _).2 (H a ((key a).1 (by simpa using ha)))
+  refine IsMemLE.le_iff_mem_imp_mem.trans (forall_congr' fun a ↦ ?_)
+  rw [Submodule.mem_comap, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.mulLeftRight_apply,
+    mem_toSubmodule, mem_toSubmodule, key]
 
 /-- If the Weyl discriminant of `t` is not zero, every element that commutes with `t` lies in
 `E`. -/
@@ -163,12 +159,13 @@ theorem exists_bimodule_projection [FiniteDimensional K (A ⧸ E.toSubmodule)] [
   -- The map that `δ` induces on `A ⧸ E` is injective, hence surjective.
   have hle : E.toSubmodule ≤ E.toSubmodule.comap δ := fun _ ha ↦
     Submodule.mem_comap.2 (hδE ha ▸ E.toSubmodule.zero_mem)
-  have hinj : LinearMap.ker (E.toSubmodule.mapQ E.toSubmodule δ hle) = ⊥ := by
-    rw [Submodule.ker_mapQ, ← LinearMap.le_ker_iff_map, Submodule.ker_mkQ]
-    exact fun a ha ↦ E.mem_toSubmodule.2 (hreg a (E.mem_toSubmodule.1 (Submodule.mem_comap.1 ha)))
+  have hinj : Function.Injective (E.toSubmodule.mapQ E.toSubmodule δ hle) :=
+    (Submodule.mapQ_injective_iff _ _ δ hle).2 fun a ha ↦
+      E.mem_toSubmodule.2 (hreg a (E.mem_toSubmodule.1 (Submodule.mem_comap.1 ha)))
   have h : IsCompl E.toSubmodule (LinearMap.range δ) := by
     refine ⟨hdisj, codisjoint_iff.2 ((Submodule.map_mkQ_eq_top _ _).1 ?_)⟩
-    rw [← Submodule.range_mapQ _ _ δ hle, ← LinearMap.ker_eq_bot_iff_range_eq_top, hinj]
+    rw [← Submodule.range_mapQ _ _ δ hle, LinearMap.range_eq_top]
+    exact LinearMap.injective_iff_surjective.1 hinj
   -- `E` and `E.toSubmodule` are the same module by definition, so this is a map to `E`.
   let P : A →ₗ[K] E := E.toSubmodule.projectionOnto _ h
   have hP (e : E) (a : A) : P (e + δ a) = e := by
@@ -277,12 +274,10 @@ theorem mem_conjStabilizer_of_weylDiscriminant_ne_zero (ht : E.weylDiscriminant 
   have hinv (a : A) : Units.conjLinear K n⁻¹ (Units.conjLinear K n a) = a := by
     simp [Units.conjLinear_apply, mul_assoc]
   -- The surjective map that conjugation by `n⁻¹` induces on `A ⧸ E` is injective.
-  have hker : LinearMap.ker (E.toSubmodule.mapQ E.toSubmodule _ hle) = ⊥ := by
-    rw [LinearMap.ker_eq_bot_iff_range_eq_top, Submodule.range_mapQ,
-      LinearMap.range_eq_top.2 fun a ↦ ⟨_, hinv a⟩, Submodule.map_top, Submodule.range_mkQ]
-  rw [Submodule.ker_mapQ, ← LinearMap.le_ker_iff_map, Submodule.ker_mkQ] at hker
+  have hcom := (Submodule.mapQ_injective_iff _ _ _ hle).1 <| LinearMap.injective_iff_surjective.2 <|
+    Submodule.mapQ_surjective _ _ _ hle fun a ↦ ⟨_, hinv a⟩
   exact Submodule.mem_conjStabilizer_iff.2
-    ⟨fun a ha ↦ hker (Submodule.mem_comap.2 ((hinv a).symm ▸ ha)), fun _ ha ↦ hle ha⟩
+    ⟨fun a ha ↦ hcom (Submodule.mem_comap.2 ((hinv a).symm ▸ ha)), fun _ ha ↦ hle ha⟩
 
 /-- If `E` is commutative and `n` conjugates an element of `T` with nonzero discriminant to an
 element of `T`, then `n` normalizes `T`. -/

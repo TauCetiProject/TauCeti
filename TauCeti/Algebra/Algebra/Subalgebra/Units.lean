@@ -65,6 +65,7 @@ of `E`, followed by the inclusion of the units in `E`. -/
 theorem val_unitsEquivUnitsType_eq_unitsHom {R A : Type*} [CommSemiring R] [Semiring A]
     [Algebra R A] (E : Subalgebra R A) (t : E.toSubmonoid.units) :
     (E.toSubmonoid.unitsEquivUnitsType t).val = E.unitsHom t :=
+  -- `E` and `E.toSubmonoid` are the same monoid by definition.
   Subtype.ext <| by
     rw [E.coe_unitsHom, Submonoid.val_unitsEquivUnitsType_apply_coe, Units.coeHom_apply]
 
@@ -81,6 +82,7 @@ theorem isUnit_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A
 together with their inverse. -/
 theorem isUnit_iff_exists_unitsHom_eq {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (E : Subalgebra R A) {e : E} : IsUnit e ↔ ∃ t, E.unitsHom t = e := by
+  -- `E` and `E.toSubmonoid` are the same monoid by definition, so `he.unit` is a unit of both.
   refine ⟨fun he ↦ ⟨E.unitsEquivUnitsType.symm he.unit, ?_⟩, ?_⟩
   · rw [← val_unitsEquivUnitsType_eq_unitsHom, MulEquiv.apply_symm_apply, he.unit_spec]
   · rintro ⟨t, rfl⟩
