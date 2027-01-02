@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
+public import Mathlib.Combinatorics.SimpleGraph.Metric
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
+import TauCeti.Combinatorics.SimpleGraph.Walk.Support
 
 /-!
 # Neighbours along a path and paths that cannot be extended
@@ -15,10 +18,17 @@ import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
 This file supplements `Mathlib/Combinatorics/SimpleGraph/Connectivity/Subgraph.lean` with facts
 about the neighbours of a vertex in the subgraph `p.toSubgraph` spanned by a path `p`, with the
 existence of paths that cannot be extended inside a subgraph of a finite graph, and with the
-connectedness of the image of a vertex set under a map that may collapse edges.
+connectedness of the image of a vertex set under a map that may collapse edges. It also enlarges
+finite sets of vertices to connected ones, and gives a degree condition for a set of vertices to
+stay connected after a deletion.
 
 ## Main results
 
+* `SimpleGraph.exists_finset_superset_connected_induce`: a nonempty finite set that induces `c`
+  components and whose members are at distance at most `D` from each other becomes connected after
+  adding at most `(c - 1) * (D - 1)` vertices.
+* `SimpleGraph.connected_induce_sdiff_of_card_add_card_lt`: a set of vertices of large inner degrees
+  stays connected after deleting a few vertices.
 * `SimpleGraph.Walk.IsPath.exists_ne_toSubgraph_adj`: a vertex of a path other than its ends has
   two distinct neighbours along the path, and
   `SimpleGraph.Walk.IsPath.exists_toSubgraph_adj_ne`: it has one other than any given vertex.
@@ -59,6 +69,83 @@ theorem Preconnected.exists_finite_induce_preconnected {X Y : Set V}
     t.finite_toSet.image _, ?_⟩
   · exact fun z hz ↦ ⟨⟨z, hYX hz⟩, ht (hf.mem_toFinset.mpr hz), rfl⟩
   · exact (((Embedding.induce X).isoInduceImage _).connected_iff.mp hc).preconnected
+
+open Finset in
+/-- Let `B` be a nonempty finite set of vertices any two of which are at extended distance at most
+`D` in `G`. If `B` induces `c` connected components, then it can be enlarged to a connected set by
+adding at most `(c - 1) * (D - 1)` vertices. -/
+theorem exists_finset_superset_connected_induce {D : ℕ} {B : Finset V}
+    (hD : ∀ x ∈ B, ∀ y ∈ B, G.edist x y ≤ D) (hB : B.Nonempty) :
+    ∃ B' : Finset V, B ⊆ B' ∧ (G.induce (B' : Set V)).Connected ∧
+      #B' ≤ #B + (Nat.card (G.induce (B : Set V)).ConnectedComponent - 1) * (D - 1) := by
+  classical
+  have := Fintype.ofFinite (G.induce (B : Set V)).ConnectedComponent
+  -- choose a vertex `f C` in every component `C`, and join that of `C₀` to all others by shortest
+  -- walks, whose inner vertices are added to `B`
+  let f (C : (G.induce (B : Set V)).ConnectedComponent) : (B : Set V) := C.out
+  have hf (C) : (G.induce (B : Set V)).connectedComponentMk (f C) = C := C.out_eq
+  let C₀ := (G.induce (B : Set V)).connectedComponentMk ⟨_, hB.choose_spec⟩
+  have hwalk (C) : ∃ p : G.Walk (f C₀ : V) (f C : V), p.length ≤ D := by
+    have h := hD _ (f C₀).property _ (f C).property
+    obtain ⟨p, hp⟩ := exists_walk_of_edist_ne_top (ne_top_of_le_ne_top (ENat.natCast_ne_top D) h)
+    exact ⟨p, by exact_mod_cast hp.trans_le h⟩
+  choose p hp using hwalk
+  let T := (univ.erase C₀).biUnion fun C ↦ (p C).support.toFinset \ B
+  have hT : #T ≤ (Nat.card (G.induce (B : Set V)).ConnectedComponent - 1) * (D - 1) := by
+    refine (card_biUnion_le_card_mul _ _ (D - 1) fun C _ ↦ ?_).trans (by simp)
+    exact ((p C).card_support_toFinset_sdiff_le (f C₀).property (f C).property).trans
+      (Nat.sub_le_sub_right (hp C) 1)
+  have hBT : (B : Set V) ⊆ ((B ∪ T : Finset V) : Set V) := by simp
+  have hpT (C) (hC : C ≠ C₀) : {v | v ∈ (p C).support} ⊆ ((B ∪ T : Finset V) : Set V) := by
+    intro v hv
+    by_cases hvB : v ∈ B
+    · exact hBT hvB
+    · exact mem_union_right _ (Finset.mem_biUnion.mpr ⟨C, by simpa using hC, by simp_all⟩)
+  refine ⟨B ∪ T, subset_union_left, ?_, (card_union_le _ _).trans (Nat.add_le_add_left hT _)⟩
+  have hin (v : V) (hv : v ∈ B) : (G.induce ((B ∪ T : Finset V) : Set V)).Reachable
+      ⟨f (connectedComponentMk _ ⟨v, hv⟩), hBT (f _).property⟩ ⟨v, hBT hv⟩ :=
+    (ConnectedComponent.exact (hf _)).map (induceHomOfLE G hBT).toHom
+  have hpath (C) (hC : C ≠ C₀) (v : V) (hv : v ∈ (p C).support) :
+      (G.induce ((B ∪ T : Finset V) : Set V)).Reachable
+        ⟨f C₀, hBT (f _).property⟩ ⟨v, hpT C hC hv⟩ :=
+    ((p C).connected_induce_support.preconnected ⟨_, (p C).start_mem_support⟩
+      ⟨v, hv⟩).map (induceHomOfLE G (hpT C hC)).toHom
+  refine (connected_iff_exists_forall_reachable _).mpr ⟨⟨f C₀, hBT (f _).property⟩, ?_⟩
+  rintro ⟨v, hv⟩
+  obtain hv | hv := mem_union.mp (mem_coe.mp hv)
+  · by_cases hC : connectedComponentMk (G.induce (B : Set V)) ⟨v, hv⟩ = C₀
+    · exact hC ▸ hin v hv
+    · exact (hpath _ hC _ (p _).end_mem_support).trans (hin v hv)
+  · obtain ⟨C, hC, hvC⟩ := Finset.mem_biUnion.mp hv
+    exact hpath C (ne_of_mem_erase hC) v (by simp_all)
+
+open Finset in
+/-- If every vertex of a nonempty set `A` has more than `(#A + #S) / 2` neighbours in `A`, then
+deleting `S` leaves the graph induced on `A` connected. -/
+theorem connected_induce_sdiff_of_card_add_card_lt [DecidableRel G.Adj] [DecidableEq V]
+    {A S : Finset V} (hA : A.Nonempty) (h : ∀ x ∈ A, #A + #S < 2 * #{y ∈ A | G.Adj x y}) :
+    (G.induce ((A \ S : Finset V) : Set V)).Connected := by
+  -- any two vertices of `A` have more than `#S` common neighbours in `A`
+  have hcommon (x : V) (hx : x ∈ A) (y : V) (hy : y ∈ A) :
+      ∃ z ∈ A \ S, G.Adj x z ∧ G.Adj y z := by
+    have h₁ := card_union_add_card_inter (A.filter (G.Adj x)) (A.filter (G.Adj y))
+    have h₂ : #(A.filter (G.Adj x) ∪ A.filter (G.Adj y)) ≤ #A :=
+      card_le_card (Finset.union_subset (filter_subset _ _) (filter_subset _ _))
+    have h₃ : #S < #(A.filter (G.Adj x) ∩ (A.filter (G.Adj y))) := by
+      have := h x hx
+      have := h y hy
+      lia
+    obtain ⟨z, hz, hzS⟩ := exists_mem_notMem_of_card_lt_card h₃
+    simp only [Finset.mem_inter, mem_filter] at hz
+    exact ⟨z, Finset.mem_sdiff.mpr ⟨hz.1.1, hzS⟩, hz.1.2, hz.2.2⟩
+  refine (connected_iff _).mpr ⟨fun ⟨x, hx⟩ ⟨y, hy⟩ ↦ ?_, ?_⟩
+  · obtain ⟨z, hz, hxz, hyz⟩ :=
+      hcommon x (Finset.mem_sdiff.mp hx).1 y (Finset.mem_sdiff.mp hy).1
+    exact (induce_adj (u := ⟨x, hx⟩) (v := ⟨z, hz⟩).mpr hxz).reachable.trans
+      (induce_adj (u := ⟨y, hy⟩) (v := ⟨z, hz⟩).mpr hyz).reachable.symm
+  · obtain ⟨a, ha⟩ := hA
+    obtain ⟨z, hz, -⟩ := hcommon a ha a ha
+    exact ⟨⟨z, hz⟩⟩
 
 namespace Walk
 

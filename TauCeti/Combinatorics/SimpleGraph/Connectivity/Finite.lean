@@ -9,6 +9,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Represents
 
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
@@ -33,6 +35,13 @@ through any given vertex, forms an independent set. A bound on the size of indep
 description of the largest ones, therefore controls the number of components, for instance of the
 graph left by deleting a set of vertices.
 
+Each component is at least as large as the closed neighbourhood of any of its vertices, so large
+degrees leave room for few components. This is stated for a family `u : ι → V` of vertices that may
+repeat, such as a random sample, with each vertex counted as often as it occurs.
+
+If deleting a finite set `S` of vertices disconnects a finite graph, then the smaller side of the
+separation has at most half of the remaining vertices, and its neighbours lie in it or in `S`.
+
 ## Main results
 
 * `SimpleGraph.ncard_oddComponents_bot`: an edgeless graph has as many odd components as vertices.
@@ -44,6 +53,11 @@ graph left by deleting a set of vertices.
   ones plus the vertices outside the support.
 * `SimpleGraph.exists_isIndepSet_mem_represents`: every vertex lies in an independent set with
   exactly one vertex in each component.
+* `SimpleGraph.natCard_connectedComponent_le_of_forall_card_lt`: if more than one in `m + 1` of the
+  members of a family covering the vertices are equal or adjacent to any given member, then there
+  are at most `m` components.
+* `SimpleGraph.exists_two_mul_card_add_card_le_of_not_preconnected_induce_compl`: the smaller side
+  of a separation by a finite set of vertices.
 -/
 
 public section
@@ -188,5 +202,68 @@ theorem exists_isIndepSet_mem_represents (v : V) : ∃ s : Set V, v ∈ s ∧ G.
   · rintro _ ⟨C, rfl⟩ _ ⟨D, rfl⟩ h
     rw [hf, hf] at h
     rw [h]
+
+/-! ### Few components from large degrees -/
+
+open Finset in
+/-- Let the family `u` cover the vertices of `G`, possibly with repetitions. If, for every index
+`i`, the indices `j` for which `u j` is equal or adjacent to `u i` make up more than one part in
+`m + 1` of all indices, then `G` has at most `m` connected components. -/
+theorem natCard_connectedComponent_le_of_forall_card_lt {ι : Type*} [Fintype ι] [DecidableEq V]
+    [DecidableRel G.Adj] {u : ι → V} (hu : Function.Surjective u) {m : ℕ}
+    (h : ∀ i, Fintype.card ι < (m + 1) * #{j | u j = u i ∨ G.Adj (u i) (u j)}) :
+    Nat.card G.ConnectedComponent ≤ m := by
+  classical
+  have := Finite.of_surjective u hu
+  have := Fintype.ofFinite G.ConnectedComponent
+  have hsum : ∑ C : G.ConnectedComponent, #{j | G.connectedComponentMk (u j) = C} =
+      Fintype.card ι := (card_eq_sum_card_fiberwise (by simp)).symm
+  have hC (C : G.ConnectedComponent) :
+      Fintype.card ι + 1 ≤ (m + 1) * #{j | G.connectedComponentMk (u j) = C} := by
+    induction C using ConnectedComponent.ind with | h v =>
+    obtain ⟨i, rfl⟩ := hu v
+    refine (h i).trans_le (Nat.mul_le_mul_left _ (card_le_card fun j hj ↦ ?_))
+    rw [mem_filter_univ] at hj ⊢
+    obtain hj | hj := hj
+    · rw [hj]
+    · exact (ConnectedComponent.connectedComponentMk_eq_of_adj hj).symm
+  rw [Nat.card_eq_fintype_card]
+  by_contra! hm
+  have h1 := card_nsmul_le_sum univ _ _ fun C _ ↦ hC C
+  rw [← mul_sum, hsum, smul_eq_mul, card_univ] at h1
+  have h2 := Nat.mul_le_mul_right (Fintype.card ι + 1) hm
+  lia
+
+/-! ### The smaller side of a separation -/
+
+open Finset in
+/-- If deleting `S` disconnects a finite graph, then some nonempty set `A` of at most half of the
+remaining vertices is disjoint from `S` and has no neighbours outside `A ∪ S`. -/
+theorem exists_two_mul_card_add_card_le_of_not_preconnected_induce_compl [Fintype V] {S : Finset V}
+    (hS : ¬(G.induce (S : Set V)ᶜ).Preconnected) :
+    ∃ A : Finset V, A.Nonempty ∧ Disjoint A S ∧ 2 * #A + #S ≤ Fintype.card V ∧
+      ∀ x ∈ A, ∀ y, G.Adj x y → y ∈ A ∨ y ∈ S := by
+  classical
+  obtain ⟨L, R, hL, hR, hLR, hc⟩ := not_preconnected_induce_iff_exists_split.mp hS
+  lift L to Finset V using Set.toFinite L
+  lift R to Finset V using Set.toFinite R
+  rw [← coe_compl, ← coe_union, coe_inj] at hLR
+  have hcard : #L + #R + #S = Fintype.card V := by
+    rw [← card_union_of_disjoint (disjoint_coe.mp hc.disjoint), ← hLR, card_compl_add_card]
+  have hmem (y : V) : y ∉ S ↔ y ∈ L ∨ y ∈ R := by rw [← Finset.mem_compl, hLR, Finset.mem_union]
+  -- either side is separated from the rest, so the smaller one will do
+  have key {A B : Finset V} (hA : (A : Set V).Nonempty) (hle : #A ≤ #B)
+      (hcard : #A + #B + #S = Fintype.card V) (hmem : ∀ y, y ∉ S ↔ y ∈ A ∨ y ∈ B)
+      (hc : Gᶜ.IsCompleteBetween (A : Set V) B) :
+      ∃ A : Finset V, A.Nonempty ∧ Disjoint A S ∧ 2 * #A + #S ≤ Fintype.card V ∧
+        ∀ x ∈ A, ∀ y, G.Adj x y → y ∈ A ∨ y ∈ S := by
+    refine ⟨A, by simpa using hA, Finset.disjoint_left.mpr fun y hy ↦ (hmem y).mpr (.inl hy),
+      by lia, fun x hx y hxy ↦ ?_⟩
+    have hy : y ∉ B := fun hy ↦ ((compl_adj ..).mp (hc (mem_coe.mpr hx) (mem_coe.mpr hy))).2 hxy
+    have := hmem y
+    tauto
+  obtain h | h := le_total #L #R
+  · exact key hL h hcard hmem hc
+  · exact key hR h (by lia) (fun y ↦ by rw [hmem, or_comm]) hc.symm
 
 end SimpleGraph
