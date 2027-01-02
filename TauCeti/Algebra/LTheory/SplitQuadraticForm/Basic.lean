@@ -36,6 +36,9 @@ it has a based lagrangian, and the sum of a form and its negative is hyperbolic.
 * `TauCeti.SplitQuadraticForm.isIsometry_one`, `TauCeti.SplitQuadraticForm.IsIsometry.mul`,
   `TauCeti.SplitQuadraticForm.IsIsometry.inv`: identities, composites and inverses of
   `X`-isometries.
+* `TauCeti.SplitQuadraticForm.IsIsometry.sum`, `TauCeti.SplitQuadraticForm.IsIsometry.neg`: the
+  block sum of `X`-isometries is an `X`-isometry of the block sums, and an `X`-isometry of forms is
+  one of their negatives.
 * `TauCeti.SplitQuadraticForm.isIsometry_iff_symmetrization_splitQuadraticRefinement`: the
   `X`-isometries are the `X`-simple matrices preserving the symmetrization `λ` and the quadratic
   refinement `μ`.
@@ -274,6 +277,33 @@ theorem IsIsometry.inv {F G : SplitQuadraticForm R ε X r} {A : GL (Fin r) R}
     (h : F.IsIsometry G A) : G.IsIsometry F A⁻¹ :=
   ⟨inv_mem h.mem_simpleGL, (quadraticRel_mul_mul_conjTranspose_iff.1 h.quadraticRel).symm⟩
 
+/-- An `X`-isometry from `F` to `G` is an `X`-isometry from `-F` to `-G`. -/
+theorem IsIsometry.neg {F G : SplitQuadraticForm R ε X r} {A : GL (Fin r) R}
+    (h : F.IsIsometry G A) : (-F).IsIsometry (-G) A := by
+  refine ⟨h.mem_simpleGL, ?_⟩
+  rw [neg_ψ, neg_ψ, Matrix.mul_neg, Matrix.neg_mul]
+  exact h.quadraticRel.neg
+
+/-- The block sum of `X`-isometries `A : F → F'` and `B : G → G'` is an `X`-isometry from
+`F ⊕ G` to `F' ⊕ G'`. -/
+theorem IsIsometry.sum {F F' : SplitQuadraticForm R ε X r} {G G' : SplitQuadraticForm R ε X s}
+    {A : GL (Fin r) R} {B : GL (Fin s) R} (h : F.IsIsometry F' A) (h' : G.IsIsometry G' B) :
+    (F.sum G).IsIsometry (F'.sum G') (blockSumGL R (A, B)) := by
+  refine ⟨?_, ?_⟩
+  · rw [X.mem_simpleGL_fin_iff, AlgebraicK1.mk_blockSumGL]
+    exact mul_mem (X.mem_simpleGL_fin_iff.1 h.mem_simpleGL)
+      (X.mem_simpleGL_fin_iff.1 h'.mem_simpleGL)
+  · have hM : (blockSumGL R (A, B) : Matrix (Fin (r + s)) (Fin (r + s)) R) * (F'.sum G').ψ *
+        (blockSumGL R (A, B) : Matrix (Fin (r + s)) (Fin (r + s)) R)ᴴ =
+        (fromBlocks ((A : Matrix (Fin r) (Fin r) R) * F'.ψ * (A : Matrix (Fin r) (Fin r) R)ᴴ) 0 0
+          ((B : Matrix (Fin s) (Fin s) R) * G'.ψ * (B : Matrix (Fin s) (Fin s) R)ᴴ)).submatrix
+          finSumFinEquiv.symm finSumFinEquiv.symm := by
+      rw [coe_blockSumGL, sum_ψ, reindex_apply, conjTranspose_submatrix, submatrix_mul_equiv,
+        submatrix_mul_equiv, fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply]
+      simp
+    rw [hM, sum_ψ]
+    exact (h.quadraticRel.fromBlocks h'.quadraticRel).submatrix _
+
 /-- Forms `F` and `G` of the same rank are **`X`-isometric** when there is an `X`-isometry from `F`
 to `G`. -/
 def IsIsometric (F G : SplitQuadraticForm R ε X r) : Prop :=
@@ -319,7 +349,8 @@ theorem isIsometric_equivalence :
 /-- Negation preserves `X`-isometry. -/
 theorem IsIsometric.neg {F G : SplitQuadraticForm R ε X r} (h : F.IsIsometric G) :
     (-F).IsIsometric (-G) :=
-  isIsometric_iff_isSimplyIsometric.2 (isIsometric_iff_isSimplyIsometric.1 h).neg
+  let ⟨A, hA⟩ := h
+  ⟨A, hA.neg⟩
 
 /-- The matrix of a relabelled form is simply isometric to the matrix of the form. -/
 theorem isSimplyIsometric_reindex (e : Fin r ≃ Fin s) (F : SplitQuadraticForm R ε X r) :
@@ -342,9 +373,9 @@ theorem isSimplyIsometric_sum (F : SplitQuadraticForm R ε X r)
 /-- Block sums preserve `X`-isometry. -/
 theorem IsIsometric.sum {F F' : SplitQuadraticForm R ε X r} {G G' : SplitQuadraticForm R ε X s}
     (h : F.IsIsometric F') (h' : G.IsIsometric G') : (F.sum G).IsIsometric (F'.sum G') :=
-  isIsometric_iff_isSimplyIsometric.2 <| (isSimplyIsometric_sum F G).trans <|
-    ((isIsometric_iff_isSimplyIsometric.1 h).fromBlocks
-      (isIsometric_iff_isSimplyIsometric.1 h')).trans (isSimplyIsometric_sum F' G').symm
+  let ⟨A, hA⟩ := h
+  let ⟨B, hB⟩ := h'
+  ⟨blockSumGL R (A, B), hA.sum hB⟩
 
 /-- The block sum is commutative up to simple isometry. -/
 theorem isSimplyIsometric_sum_comm (F : SplitQuadraticForm R ε X r)

@@ -124,6 +124,7 @@ theorem neg_mem_simpleGL_iff {u : GL ι R} : -u ∈ X.simpleGL ι ↔ u ∈ X.si
   ⟨fun h => neg_neg u ▸ X.neg_mem_simpleGL h, X.neg_mem_simpleGL⟩
 
 /-- The scalar matrix `ε I` of a sign `ε` is simple. -/
+@[simp]
 theorem scalar_intUnit_mem_simpleGL (ε : ℤˣ) :
     GeneralLinearGroup.scalar ι (Units.map (Int.castRingHom R : ℤ →* R) ε) ∈ X.simpleGL ι :=
   X.scalar_mem_simpleGL (X.ofUnits_intUnit_mem ε)
