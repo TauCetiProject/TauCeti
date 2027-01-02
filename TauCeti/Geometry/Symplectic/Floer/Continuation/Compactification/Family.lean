@@ -70,6 +70,10 @@ In the same namespace:
 * `IsTiltedFloerHomotopyFamily.range_brokenContinuationSpaceIncl`,
   `IsTiltedFloerHomotopyFamily.isClosedEmbedding_brokenContinuationSpaceIncl`: the moduli space of
   a parameter `p` is embedded as the fiber of the parameter map over `p`.
+* `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceIncl_mem_brokenContinuationSpaceBoundary_iff`:
+  the boundary of the moduli space of a parameter is the part of the boundary in this fiber.
+* `IsTiltedFloerHomotopyFamily.compl_brokenContinuationSpaceBoundary_eq_iUnion_range`: the
+  complement of the boundary consists of the continuation cylinders for the data of the parameters.
 * `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceIncl_sourceComp`,
   `IsTiltedFloerHomotopyFamily.brokenContinuationSpaceIncl_targetComp`: the inclusions of the
   fibers commute with the composition maps.
@@ -352,6 +356,20 @@ theorem coe_brokenContinuationSpaceIncl_apply (hp : p ∈ K)
           h.familyTiltedAction_endCylinder_eq_tiltedAction h.right hp] at hi⟩) :=
   (h.isLevelEmbedding_incl hp).coe_brokenOrbitSpaceMap_apply _ _ w (k := i) hi
 
+/-- **The boundary of the compactified moduli space of one parameter** `p` consists of its broken
+cylinders that lie in the boundary of the compactified parametrized moduli space. -/
+theorem brokenContinuationSpaceIncl_mem_brokenContinuationSpaceBoundary_iff (hp : p ∈ K)
+    {w : (h.isTiltedFloerHomotopy p hp).brokenContinuationSpace u v} :
+    h.brokenContinuationSpaceIncl hp u v w ∈ h.brokenContinuationSpaceBoundary u v ↔
+      w ∈ (h.isTiltedFloerHomotopy p hp).brokenContinuationSpaceBoundary u v :=
+  ((h.isLevelEmbedding_incl hp).brokenOrbitSpaceMap_mem_brokenOrbitSpaceBoundary_iff
+    (h.shiftedCylinderFamilyIncl_endCylinder h.left h.nonempty_parameters hp u)
+    (h.shiftedCylinderFamilyIncl_endCylinder h.right h.nonempty_parameters hp v)
+    ⟨.inr (.inl ()), by
+      simpa using (h.isTiltedFloerHomotopy p hp).zero_mem_Ioo_tiltedAction_endCylinder u v⟩).trans
+    (Flow.mem_brokenOrbitSpaceBoundary.trans
+      (h.isTiltedFloerHomotopy p hp).mem_brokenContinuationSpaceBoundary.symm)
+
 /-- **The level `0` lies between the tilted actions over the two ends**, so it indexes a point of
 every record in the compactified space. -/
 theorem zero_mem_Ioo_familyTiltedAction_endCylinder (u : floerCylinderSpace ω H₀ J₀ Q)
@@ -480,6 +498,28 @@ theorem isClosedEmbedding_brokenContinuationSpaceIncl (hp : p ∈ K) :
   ⟨(h.isLevelEmbedding_incl hp).isEmbedding_brokenOrbitSpaceMap _ _,
     h.range_brokenContinuationSpaceIncl hp ▸ isClosed_singleton.preimage (map_continuous _)⟩
 
+/-- **The unbroken points of the compactified parametrized moduli space are the pairs `(p, x)`** of
+a parameter `p ∈ K` and a continuation cylinder `x` for the data of `p`. Let `u` and `v` be rest
+points over `-∞` and `+∞`. The complement of the boundary is the union over `p ∈ K` of the images of
+the moduli spaces of continuation cylinders from the loop of `u` to the loop of `v`. -/
+theorem compl_brokenContinuationSpaceBoundary_eq_iUnion_range
+    (u : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z})
+    (v : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}) :
+    (h.brokenContinuationSpaceBoundary u.val v.val)ᶜ =
+      ⋃ p : K, range (h.brokenContinuationSpaceIncl p.property u.val v.val ∘
+        (h.isTiltedFloerHomotopy p p.property).continuationCylinderRecord u v) := by
+  simp only [range_comp, IsTiltedFloerHomotopy.range_continuationCylinderRecord]
+  refine subset_antisymm (fun w hw ↦ ?_) (iUnion_subset fun p ↦ ?_)
+  · obtain ⟨p, hp⟩ : ∃ p, h.brokenContinuationSpaceParameter u.val v.val w = p := ⟨_, rfl⟩
+    obtain ⟨w, rfl⟩ : w ∈ range (h.brokenContinuationSpaceIncl p.property u.val v.val) := by
+      rw [h.range_brokenContinuationSpaceIncl p.property]
+      exact hp
+    exact mem_iUnion.2 ⟨p, mem_image_of_mem _ fun hw' ↦
+      hw ((h.brokenContinuationSpaceIncl_mem_brokenContinuationSpaceBoundary_iff _).2 hw')⟩
+  · rintro _ ⟨w, hw, rfl⟩
+    exact fun hw' ↦
+      hw ((h.brokenContinuationSpaceIncl_mem_brokenContinuationSpaceBoundary_iff _).1 hw')
+
 end Fiber
 
 /-! ### The composition maps -/
@@ -551,9 +591,7 @@ theorem brokenContinuationSpaceIncl_sourceComp (hp : p ∈ K)
       h.brokenContinuationSpaceSourceComp u z v
         (a, h.brokenContinuationSpaceIncl hp z.val v b) := by
   have hm := h.isTiltedFloerHomotopy p hp
-  have hz := hm.isBrokenOrbitEmbedding_left.forall_flow_apply_eq_iff.2 z.property
-  rw [hm.brokenContinuationSpaceSourceComp_eq_concatLeft
-    (hm.continuous_tiltedAction hm.mextDeriv_eq hm.isCompact m) z (hm.tiltedLevels_ne _ hz)]
+  rw [hm.brokenContinuationSpaceSourceComp_eq_concatLeft]
   exact hm.isBrokenOrbitEmbedding_left.brokenOrbitSpaceMap_concatLeft
     (h.isLevelEmbedding_incl hp) h.isBrokenOrbitEmbedding_left
     (h.shiftedCylinderFamilyIncl_endCylinder h.left h.nonempty_parameters hp) (fun _ ↦ rfl) _ _ _ _
@@ -571,9 +609,7 @@ theorem brokenContinuationSpaceIncl_targetComp (hp : p ∈ K)
       h.brokenContinuationSpaceTargetComp u z v
         (h.brokenContinuationSpaceIncl hp u z.val a, b) := by
   have hm := h.isTiltedFloerHomotopy p hp
-  have hz := hm.isBrokenOrbitEmbedding_right.forall_flow_apply_eq_iff.2 z.property
-  rw [hm.brokenContinuationSpaceTargetComp_eq_concatRight
-    (hm.continuous_tiltedAction hm.mextDeriv_eq hm.isCompact m) z (hm.tiltedLevels_ne _ hz)]
+  rw [hm.brokenContinuationSpaceTargetComp_eq_concatRight]
   exact hm.isBrokenOrbitEmbedding_right.brokenOrbitSpaceMap_concatRight
     (h.isLevelEmbedding_incl hp) h.isBrokenOrbitEmbedding_right
     (h.shiftedCylinderFamilyIncl_endCylinder h.right h.nonempty_parameters hp) (fun _ ↦ rfl) _ _ _

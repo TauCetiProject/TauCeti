@@ -201,8 +201,11 @@ theorem IsNondegenerate.IsFloerHomotopyFamily.tendsto_shiftedAction [FiniteDimen
     (h : hω.IsFloerHomotopyFamily r G J) (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q)
     {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀)) {x : ℕ → EReal × C(ℝ × ℝ, M)}
     {y : EReal × C(ℝ × ℝ, M)} (hx : ∀ n, x n ∈ shiftedCylinderSpace ω r (G (p n)) (J (p n)) Q)
-    (hy : y ∈ shiftedCylinderSpace ω r (G p₀) (J p₀) Q) (hxy : Tendsto x atTop (𝓝 y)) :
+    (hxy : Tendsto x atTop (𝓝 y)) :
     Tendsto (fun n ↦ shiftedAction α r (G (p n)) (x n)) atTop (𝓝 (shiftedAction α r (G p₀) y)) := by
+  -- The limit is a shifted cylinder for the data at `p₀`.
+  obtain ⟨φ, y', hφ, hy, hy', -⟩ := h.exists_subseq_tendsto hα hQ hp hx
+  obtain rfl := tendsto_nhds_unique (hxy.comp hφ.tendsto_atTop) hy'
   have := I.locallyCompactSpace
   have := ChartedSpace.locallyCompactSpace H M
   refine .sub ?_ ?_
@@ -237,7 +240,7 @@ theorem continuous_shiftedAction [FiniteDimensional ℝ E] [I.Boundaryless] [T2S
   have := metrizableSpace_shiftedCylinderSpace (ω := ω) (r := r) (G := G) (J := J) hQ
   exact continuous_iff_seqContinuous.2 fun x y hxy ↦
     (h.isFloerHomotopyFamily (P := Unit)).tendsto_shiftedAction hα hQ (p := fun _ ↦ ())
-      tendsto_const_nhds (fun n ↦ (x n).property) y.property (tendsto_subtype_rng.1 hxy)
+      tendsto_const_nhds (fun n ↦ (x n).property) (tendsto_subtype_rng.1 hxy)
 
 /-- **The tilted action is continuous on the space of shifted cylinders.** -/
 theorem continuous_tiltedAction [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]

@@ -468,23 +468,23 @@ noncomputable def brokenContinuationSpaceTargetComp (p : floerCylinderSpace ω H
 /-- The composition maps breaking over `-∞` are the concatenation maps of the embedding of this
 end. -/
 theorem brokenContinuationSpaceSourceComp_eq_concatLeft
-    (hf : Continuous fun x : shiftedCylinderSpace ω r G J Q ↦ tiltedAction α r G m x.val)
-    (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z})
-    (hz : ∀ i, tiltedLevels c₀ c₁ m i ≠ tiltedAction α r G m (h.endCylinder h.left z.val).val) :
+    (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z}) :
     h.brokenContinuationSpaceSourceComp p z q =
-      h.isBrokenOrbitEmbedding_left.concatLeft h.tiltedAction_lt hf hz p
-        (h.endCylinder h.right q) :=
+      h.isBrokenOrbitEmbedding_left.concatLeft h.tiltedAction_lt
+        (h.continuous_tiltedAction h.mextDeriv_eq h.isCompact m)
+        (h.tiltedLevels_ne _ (h.isBrokenOrbitEmbedding_left.forall_flow_apply_eq_iff.2 z.property))
+        p (h.endCylinder h.right q) :=
   (rfl)
 
 /-- The composition maps breaking over `+∞` are the concatenation maps of the embedding of this
 end. -/
 theorem brokenContinuationSpaceTargetComp_eq_concatRight
-    (hf : Continuous fun x : shiftedCylinderSpace ω r G J Q ↦ tiltedAction α r G m x.val)
-    (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z})
-    (hz : ∀ i, tiltedLevels c₀ c₁ m i ≠ tiltedAction α r G m (h.endCylinder h.right z.val).val) :
+    (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}) :
     h.brokenContinuationSpaceTargetComp p z q =
-      h.isBrokenOrbitEmbedding_right.concatRight h.tiltedAction_lt hf hz (h.endCylinder h.left p)
-        q :=
+      h.isBrokenOrbitEmbedding_right.concatRight h.tiltedAction_lt
+        (h.continuous_tiltedAction h.mextDeriv_eq h.isCompact m)
+        (h.tiltedLevels_ne _ (h.isBrokenOrbitEmbedding_right.forall_flow_apply_eq_iff.2 z.property))
+        (h.endCylinder h.left p) q :=
   (rfl)
 
 /-- The record of a composite breaking over `-∞` is the concatenation of the two records, the first

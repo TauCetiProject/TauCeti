@@ -48,6 +48,8 @@ of the composition maps of a continuation chain system (`TauCeti.ContinuationCha
 * `Flow.IsLevelEmbedding.isEmbedding_brokenOrbitSpaceMap`,
   `Flow.IsLevelEmbedding.brokenOrbitSpaceMap_concat`: taking images is an embedding of the spaces of
   broken orbits, and compatible with concatenation.
+* `Flow.IsLevelEmbedding.brokenOrbitSpaceMap_mem_brokenOrbitSpaceBoundary_iff`: the image of a
+  broken orbit is unbroken exactly when the broken orbit is.
 * `Flow.IsBrokenOrbitEmbedding.brokenOrbitSpaceHomeomorph_concat`: the homeomorphisms are
   compatible with concatenation.
 * `Flow.IsBrokenOrbitEmbedding.isEmbedding_concatLeft`,
@@ -250,6 +252,38 @@ theorem mem_range_brokenOrbitSpaceMap (h : IsLevelEmbedding ψ g d φ f c e j a)
     obtain ⟨k, rfl⟩ := (h.levelEquiv hp hq).surjective i
     exact (congrArg (fun k ↦ e (ψ (t k) (z' (i k))))
       ((h.levelEquiv hp hq).symm_apply_apply k)).trans ((h.map_flow _ _).trans (ht k))
+
+/-- **The image of a broken orbit is unbroken exactly when the broken orbit is**, if there is a
+level between the values at its ends: an orbit of `φ` through a point of the image of `e` stays in
+this image. -/
+theorem brokenOrbitSpaceMap_mem_brokenOrbitSpaceBoundary_iff
+    (h : IsLevelEmbedding ψ g d φ f c e j a) (hp : e p = p') (hq : e q = q')
+    (hlev : (d ⁻¹' Ioo (g q) (g p)).Nonempty) {w : brokenOrbitSpace ψ g d p q} :
+    h.brokenOrbitSpaceMap hp hq w ∈ brokenOrbitSpaceBoundary φ f c p' q' ↔
+      w ∈ brokenOrbitSpaceBoundary ψ g d p q := by
+  have hval k : (h.brokenOrbitSpaceMap hp hq w).val (h.levelEquiv hp hq k) = e (w.val k) :=
+    congrArg (fun k ↦ e (w.val k)) ((h.levelEquiv hp hq).symm_apply_apply k)
+  obtain ⟨hpq, _, _, _, -, -, -, hw⟩ := mem_brokenOrbitSpace.1 w.property
+  obtain ⟨hpq', _, _, _, -, -, -, hw'⟩ :=
+    mem_brokenOrbitSpace.1 (h.brokenOrbitSpaceMap hp hq w).property
+  rw [mem_brokenOrbitSpaceBoundary, mem_brokenOrbitSpaceBoundary, not_iff_not, mem_orbitRecords,
+    mem_orbitRecords, and_iff_right hpq, and_iff_right hpq']
+  constructor
+  · rintro ⟨x, hx, hrec⟩
+    obtain ⟨k, hk⟩ := hlev
+    obtain ⟨-, t, ht⟩ := hrec (h.levelEquiv hp hq ⟨k, hk⟩)
+    obtain ⟨y, rfl⟩ : x ∈ range e :=
+      ⟨ψ (-t) (w.val ⟨k, hk⟩), by rw [h.map_flow, ← hval, ← ht, φ.map_neg_apply_map]⟩
+    refine ⟨y, h.apply_mem_unstableSet_inter_stableSet_iff.1 (hp ▸ hq ▸ hx), fun k ↦
+      ⟨(hw k).1, ?_⟩⟩
+    obtain ⟨-, t, ht⟩ := hrec (h.levelEquiv hp hq k)
+    exact ⟨t, h.isEmbedding.injective (by rw [h.map_flow, ht, hval])⟩
+  · rintro ⟨y, hy, hrec⟩
+    refine ⟨e y, hp ▸ hq ▸ h.apply_mem_unstableSet_inter_stableSet_iff.2 hy, fun i ↦
+      ⟨(hw' i).1, ?_⟩⟩
+    obtain ⟨k, rfl⟩ := (h.levelEquiv hp hq).surjective i
+    obtain ⟨-, t, ht⟩ := hrec k
+    exact ⟨t, by rw [← h.map_flow, ht, hval]⟩
 
 /-- **Taking images is compatible with concatenation** at a point `r` and at its image `r'`. -/
 theorem brokenOrbitSpaceMap_concat [T1Space X] [T1Space Y]

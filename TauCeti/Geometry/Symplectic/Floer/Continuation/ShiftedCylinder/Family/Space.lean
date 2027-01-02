@@ -536,7 +536,7 @@ theorem IsNondegenerate.IsFloerHomotopyFamily.continuous_familyTiltedAction
   refine ⟨φ, ?_⟩
   simp only [comp_def] at hz
   simp only [← hz, comp_def, familyTiltedAction_shiftedCylinderFamilyIncl h₀ h₁, tiltedAction_def]
-  exact (h.tendsto_shiftedAction hα hQ hlim (fun n ↦ (z (φ n)).property) z₀.property hzlim).sub
+  exact (h.tendsto_shiftedAction hα hQ hlim (fun n ↦ (z (φ n)).property) hzlim).sub
     (tendsto_const_nhds.mul (((EReal.continuous_tanh.comp continuous_fst).tendsto _).comp hzlim))
 
 end Action
