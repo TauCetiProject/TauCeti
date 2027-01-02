@@ -34,6 +34,8 @@ for generalized eigenspaces, the Noetherian property and flatness.
   elements of `G`.
 * `Representation.map_lid_biInf_genEigenspace_baseChange`: for `A = R`, the joint generalized
   eigenspaces of a set of elements of `G` on `R ⊗[R] V` correspond to those on `V`.
+* `Representation.asModuleBaseChangeEquiv`: extending `ρ.asModule` along `R[G] → A[G]`
+  gives the module of the representation `ρ.baseChange A`.
 * `Representation.flat_asModule_baseChange`: flatness over a commutative monoid algebra
   is preserved under extension of coefficients.
 * `Representation.isNoetherian_asModule_baseChange_iff`: `A ⊗[R] V` is Noetherian over `A[G]`
@@ -137,12 +139,20 @@ theorem isNoetherian_asModule_baseChange_iff (ρ : Representation R G V) :
     (σ := (σ : A ⊗[R] MonoidAlgebra R G →+* MonoidAlgebra A G))
     { toFun := e, map_add' := map_add e, map_smul' := he } e.bijective).symm
 
-open scoped MonoidAlgebra in
-/-- Flatness over the monoid algebra is preserved under extension of coefficients. -/
-theorem flat_asModule_baseChange {G : Type*} [CommMonoid G] (ρ : Representation R G V)
-    [Module.Flat R[G] ρ.asModule] (S : Type*) [CommSemiring S] [Algebra R S] :
-    Module.Flat S[G] (ρ.baseChange S).asModule := by
-  let : Algebra R[G] S[G] := (MonoidAlgebra.mapAlgHom G (Algebra.ofId R S)).toRingHom.toAlgebra
+open scoped MonoidAlgebra
+
+variable {G : Type*} [CommMonoid G] (ρ : Representation R G V)
+
+section
+
+variable (S : Type*) [CommSemiring S] [Algebra R S]
+
+/-- Extending the module of a representation along the coefficient map `R[G] → S[G]`
+gives the module of the base-changed representation. -/
+noncomputable def asModuleBaseChangeEquiv :
+    let _ : Algebra R[G] S[G] := (MonoidAlgebra.mapRingHom G (algebraMap R S)).toAlgebra
+    S[G] ⊗[R[G]] ρ.asModule ≃ₗ[S[G]] (ρ.baseChange S).asModule := by
+  intro
   -- Identify the coefficient pushout and cancel the middle copy of R[G].
   let σ : R[G] ⊗[R] S ≃ₐ[R[G]] S[G] :=
     AlgEquiv.ofCommutes (MonoidAlgebra.tensorAlgEquiv R S G).toRingEquiv fun a ↦
@@ -163,10 +173,44 @@ theorem flat_asModule_baseChange {G : Type*} [CommMonoid G] (ρ : Representation
       rw [asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply,
         asAlgebraHom_baseChange_single_tmul, mul_one]
       simp [e, LinearEquiv.coe_toAddEquiv, hσ, -single_smul, asModuleEquiv_map_smul]
-  refine (Module.Flat.equiv_iff (e.toLinearEquiv (R := S[G]) ?_)).mp inferInstance
+  refine e.toLinearEquiv ?_
   intro a x
   induction x with
   | tmul b v => rw [smul_tmul', smul_eq_mul, he, he, mul_smul]
   | add x y hx hy => rw [smul_add, map_add, hx, hy, map_add, smul_add]
+
+@[simp]
+theorem asModuleBaseChangeEquiv_tmul (a : S[G]) (v : ρ.asModule) :
+    let _ : Algebra R[G] S[G] := (MonoidAlgebra.mapRingHom G (algebraMap R S)).toAlgebra
+    ρ.asModuleBaseChangeEquiv S (a ⊗ₜ[R[G]] v) =
+      a • (ρ.baseChange S).asModuleEquiv.symm (1 ⊗ₜ[R] ρ.asModuleEquiv v) := by
+  intro
+  conv_lhs => rw [← mul_one a, ← smul_eq_mul, ← smul_tmul', map_smul]
+  unfold asModuleBaseChangeEquiv
+  rw [AddEquiv.coe_toLinearEquiv]
+  simp [LinearEquiv.coe_toAddEquiv, Algebra.TensorProduct.one_def]
+
+@[simp]
+theorem asModuleBaseChangeEquiv_symm_tmul (s : S) (v : V) :
+    let _ : Algebra R[G] S[G] := (MonoidAlgebra.mapRingHom G (algebraMap R S)).toAlgebra
+    (ρ.asModuleBaseChangeEquiv S).symm (s ⊗ₜ[R] v) =
+      MonoidAlgebra.single (1 : G) s ⊗ₜ[R[G]] ρ.asModuleEquiv.symm v := by
+  intro
+  -- The tensor in the statement is read in the type synonym for the extended module.
+  refine (LinearEquiv.symm_apply_eq (ρ.asModuleBaseChangeEquiv S)
+    (x := (ρ.baseChange S).asModuleEquiv.symm (s ⊗ₜ[R] v))).mpr ?_
+  rw [asModuleBaseChangeEquiv_tmul]
+  apply (ρ.baseChange S).asModuleEquiv.injective
+  simp only [asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply,
+    asAlgebraHom_baseChange_single_tmul, mul_one, map_one, one_apply_eq_self]
+
+end
+
+/-- Flatness over the monoid algebra is preserved under extension of coefficients. -/
+theorem flat_asModule_baseChange [Module.Flat R[G] ρ.asModule] (S : Type*) [CommSemiring S]
+    [Algebra R S] :
+    Module.Flat S[G] (ρ.baseChange S).asModule := by
+  let : Algebra R[G] S[G] := (MonoidAlgebra.mapRingHom G (algebraMap R S)).toAlgebra
+  exact (Module.Flat.equiv_iff (ρ.asModuleBaseChangeEquiv S)).mp inferInstance
 
 end Representation
