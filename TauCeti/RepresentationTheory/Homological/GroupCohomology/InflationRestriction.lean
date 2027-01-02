@@ -52,6 +52,8 @@ extensions `K ⊆ L ⊆ M`, where `Gal(M/L) → Gal(M/K) → Gal(L/K)` and the u
 * `TauCeti.groupCohomology.HInfRes_exact`: the inflation-restriction sequence is exact.
 * `TauCeti.groupCohomology.isIso_HInfRes_f`: inflation is an isomorphism when `Hⁱ(S, A) = 0` for
   `0 < i ≤ n + 1`.
+* `TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants`: under the same
+  hypothesis, `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(G, A)` have the same rank.
 * `TauCeti.groupCohomology.isIso_HInfRes_f_of_bijective_nsmul`: inflation is an isomorphism when
   multiplication by the order of `S` is bijective on `A`.
 * `TauCeti.groupCohomology.finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul`:
@@ -176,6 +178,15 @@ theorem isIso_HInfRes_f (n : ℕ)
   have := (HInfRes_exact A n fun i hi => hA i hi.le).epi_f ((hA n le_rfl).eq_of_tgt _ _)
   isIso_of_mono_of_epi _
 
+/-- `Hⁿ⁺¹(G ⧸ S, A^S)` and `Hⁿ⁺¹(G, A)` have the same rank over `k` when `Hⁱ(S, A) = 0` for
+`0 < i ≤ n + 1`. -/
+theorem finrank_groupCohomology_succ_quotientToInvariants (n : ℕ)
+    (hA : ∀ i ≤ n, IsZero (groupCohomology (res S.subtype A) (i + 1))) :
+    Module.finrank k (groupCohomology (A.quotientToInvariants S) (n + 1)) =
+      Module.finrank k (groupCohomology A (n + 1)) :=
+  have := isIso_HInfRes_f A n hA
+  (asIso (HInfRes A S (n + 1)).f).toLinearEquiv.finrank_eq
+
 /-- **Inflation is an isomorphism in positive degrees** when multiplication by the order of the
 normal subgroup `S` is bijective on `A`, for instance when `S` is finite and its order is a unit of
 `k`. -/
@@ -191,8 +202,8 @@ theorem finrank_groupCohomology_succ_quotientToInvariants_of_bijective_nsmul
     (h : Function.Bijective fun a : A ↦ Nat.card S • a) (n : ℕ) :
     Module.finrank k (groupCohomology (A.quotientToInvariants S) (n + 1)) =
       Module.finrank k (groupCohomology A (n + 1)) :=
-  have := isIso_HInfRes_f_of_bijective_nsmul (S := S) A h n
-  (asIso (HInfRes A S (n + 1)).f).toLinearEquiv.finrank_eq
+  finrank_groupCohomology_succ_quotientToInvariants A n fun i _ ↦
+    ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_bijective_nsmul (res S.subtype A) h i)
 
 /-- **Inflation is an isomorphism in positive degrees** when the order of the normal subgroup `S` is
 a unit of `k`. -/
@@ -208,8 +219,8 @@ theorem finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
     (h : IsUnit (Nat.card S : k)) (n : ℕ) :
     Module.finrank k (groupCohomology (A.quotientToInvariants S) (n + 1)) =
       Module.finrank k (groupCohomology A (n + 1)) :=
-  have := isIso_HInfRes_f_of_isUnit_natCard (S := S) A h n
-  (asIso (HInfRes A S (n + 1)).f).toLinearEquiv.finrank_eq
+  finrank_groupCohomology_succ_quotientToInvariants A n fun i _ ↦
+    ModuleCat.isZero_iff_subsingleton.2 (subsingleton_of_isUnit_natCard (res S.subtype A) h i)
 
 /-- Inflation of inhomogeneous cochains along `G → G ⧸ S`, from the cochains of `A^S` to the
 cochains of `A`, as a natural transformation. -/

@@ -9,6 +9,9 @@ public import TauCeti.RingTheory.Henselian.Strict
 import TauCeti.Algebra.Order.GroupWithZero.Pow
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Data.Nat.GCD
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -42,6 +45,8 @@ the units of `R`, and hence at most `1` on `R`.
   `R`.
 * `Valuation.irreducible_of_map_algebraMap_eq_exp_neg_one`: if `R` is moreover a discrete valuation
   ring, the elements at which such a valuation is `exp (-1)` are uniformizers.
+* `Valuation.integers_of_map_algebraMap_eq_exp_neg_one`: if `R` is a discrete valuation ring and the
+  algebra is its fraction field, then `R` is the ring of integers of such a valuation.
 
 ## References
 
@@ -186,5 +191,22 @@ theorem irreducible_of_map_algebraMap_eq_exp_neg_one [IsDomain R] [IsDiscreteVal
   have hm : m = 1 := by simpa using isUnit_of_dvd_one ((dvd_neg (α := ℤ)).1 ⟨_, h.symm⟩)
   rw [hm, pow_one]
   exact (irreducible_units_mul u).2 hϖ
+
+/-- Let `R` be a strictly henselian discrete valuation ring with fraction field `K`. If a valuation
+of `K` with values in `ℤᵐ⁰` takes the value `exp (-1)` at an element of `R`, then `R` is its ring of
+integers. -/
+theorem integers_of_map_algebraMap_eq_exp_neg_one [IsDomain R] [IsDiscreteValuationRing R]
+    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {v : Valuation K ℤᵐ⁰} {π : R}
+    (hπ : v (algebraMap R K π) = WithZero.exp (-1)) : v.Integers R := by
+  have h : (IsDiscreteValuationRing.maximalIdeal R).valuation K = v :=
+    eq_valuation_of_forall_mem_asIdeal_iff (v.surjective_of_map_eq_exp_neg_one hπ) fun r ↦ by
+      rw [IsDiscreteValuationRing.asIdeal_maximalIdeal]
+      refine ⟨fun hr ↦ ?_, fun hr hu ↦ hr.ne (v.map_algebraMap_eq_one_of_isUnit hu)⟩
+      rw [(irreducible_of_map_algebraMap_eq_exp_neg_one hπ).maximalIdeal_eq,
+        Ideal.mem_span_singleton] at hr
+      obtain ⟨c, rfl⟩ := hr
+      rw [map_mul, map_mul, hπ]
+      exact mul_lt_one_of_lt_of_le (WithZero.exp_lt_one_iff.2 (by simp)) (v.map_algebraMap_le_one c)
+  exact h ▸ IsDiscreteValuationRing.integers_valuation_maximalIdeal K
 
 end Valuation

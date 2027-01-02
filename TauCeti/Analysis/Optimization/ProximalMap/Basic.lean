@@ -51,6 +51,9 @@ maximal monotone.
   version `TauCeti.toReal_apply_prox_add_smul_add_le`.
 * `TauCeti.moreauYosidaResolvent_eq_prox`: the Moreau–Yosida resolvent `J_η x` of `g` is
   `{prox g η x}`.
+* `TauCeti.moreauYosida_eq_apply_prox_add`: the Moreau–Yosida approximation (Moreau envelope) of
+  `g` at `x` is the minimum value `g p + ‖p - x‖² / (2η)`, `p = prox g η x`, of the penalized
+  function.
 * `TauCeti.firmlyNonexpansiveOn_prox`, `TauCeti.lipschitzWith_prox`: firm nonexpansiveness.
 * `TauCeti.prox_constraintIndicator`: the proximal map of the indicator of a nonempty closed
   convex set is the metric projection onto it.
@@ -297,6 +300,17 @@ theorem moreauYosidaResolvent_eq_prox (hg : ClosedProperConvex g) (hη : 0 < η)
   obtain ⟨p, hp⟩ := existsUnique_prox hg hη x
   rw [prox_eq_of_existsUnique ⟨p, hp⟩ hp.1]
   simpa only [eq_singleton_iff_unique_mem, mem_moreauYosidaResolvent_toNNReal_iff hη] using hp
+
+/-- For closed proper convex `g` and `η > 0`, the Moreau–Yosida approximation (Moreau envelope) of
+`g` at `x` is the value `g p + ‖p - x‖² / (2η)` of the penalized function at `p = prox g η x`. -/
+theorem moreauYosida_eq_apply_prox_add (hg : ClosedProperConvex g) (hη : 0 < η) (x : E) :
+    moreauYosida g η.toNNReal x =
+      g (prox g η x) + ((‖prox g η x - x‖ ^ 2 / (2 * η) : ℝ) : EReal) := by
+  have h : prox g η x ∈ moreauYosidaResolvent g η.toNNReal x :=
+    (moreauYosidaResolvent_eq_prox hg hη x).ge (mem_singleton _)
+  rw [← (mem_moreauYosidaResolvent_iff_eq_moreauYosida.1 h).2,
+    coe_edist_sq_div_eq_coe_dist_sq_div (Real.toNNReal_pos.2 hη), Real.coe_toNNReal η hη.le,
+    dist_comm, dist_eq_norm]
 
 /-- **Proximal maps are resolvents** (Bauschke–Combettes, Example 23.3): for closed proper convex
 `g` and `η > 0`, the resolvent of the graph of the subdifferential of `g` is the proximal map. -/
