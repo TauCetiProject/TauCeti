@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
-public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Self
+public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Induced
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Matrix
+import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 
 /-!
 # The KSGNS module of a completely positive map into adjointable operators
@@ -19,22 +21,26 @@ C⋆-algebra `A`. The algebraic tensor product `A ⊗[ℂ] E` carries the `C`-va
 
 `⟨a ⊗ x, b ⊗ y⟩ = ⟨x, φ (a⋆ b) y⟩`,
 
-whose positivity is exactly where complete positivity of `φ` is used. Its separated completion
+which is positive because `φ` is completely positive. Its separated completion
 `φ.KSGNS` is a Hilbert `C`-module, on which `A` acts by adjointable operators through left
 multiplication of the first factor. This is the construction of Kasparov, Stinespring, Gelfand,
 Naimark and Segal. No strictness of `φ` is needed here. When `φ` is a `⋆`-homomorphism the form is
-that of the interior tensor product `A ⊗_A E`, and the form used here is the same
-`TauCeti.InteriorTensor.innerForm`, with `A` as a right Hilbert module over itself.
+that of the interior tensor product `A ⊗_A E`. The form used here is the same
+`TauCeti.InteriorTensor.innerForm`, with `A` as a right Hilbert module over itself, and its
+positivity and the bound for left multiplication are the general statements for that form.
 
 ## Main declarations
 
-* `CompletelyPositiveMap.innerForm_self_nonneg`: positivity of the form.
+* `CompletelyPositiveMap.toPreKSGNS`: the algebraic tensor product with the form, with
+  `inner_toPreKSGNS` and `smul_toPreKSGNS`.
 * `CompletelyPositiveMap.KSGNS`: the KSGNS module, a complete Hilbert `C`-module.
 * `CompletelyPositiveMap.toKSGNS`: the bounded bilinear map `(a, x) ↦ a ⊗ x` into it, with
   `inner_toKSGNS`, `smul_toKSGNS`, `norm_toKSGNS_le` and `dense_span_range_toKSGNS`.
 * `CompletelyPositiveMap.toKSGNSLinearMap`: the map `A ⊗[ℂ] E →ₗ[ℂ] φ.KSGNS`, with dense range.
 * `CompletelyPositiveMap.KSGNS.ext`, `CompletelyPositiveMap.KSGNS.adjointableMap_ext`,
   `CompletelyPositiveMap.KSGNS.induction_on`: extensionality and induction.
+* `CompletelyPositiveMap.KSGNS.unitaryOfInner`: a linear map from `A ⊗[ℂ] E` with dense range in a
+  complete Hilbert `C`-module that carries the form to the inner product extends to a unitary.
 * `CompletelyPositiveMap.ksgnsHom`: the representation `π c (a ⊗ x) = (c * a) ⊗ x`, which is
   nondegenerate (`isNondegenerateAction_ksgnsHom`).
 
@@ -43,13 +49,14 @@ that of the interior tensor product `A ⊗_A E`, and the form used here is the s
 * G. G. Kasparov, *Hilbert C⋆-modules: theorems of Stinespring and Voiculescu*, J. Operator
   Theory 4 (1980), 133–150.
 * E. Christopher Lance, *Hilbert C⋆-Modules: A Toolkit for Operator Algebraists*, Chapter 5.
-* The separated completion and the bound for left multiplication follow the Hilbert-space case in
-  `TauCeti.Analysis.CStarAlgebra.Stinespring.Basic`.
+* The separated completion follows the Hilbert-space case in
+  `TauCeti.Analysis.CStarAlgebra.Stinespring.Basic` and the interior tensor product in
+  `TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Basic`.
 -/
 
 public section
 
-open Filter TauCeti TauCeti.InteriorTensor TensorProduct Topology UniformSpace
+open TauCeti TauCeti.InteriorTensor TensorProduct UniformSpace
 open scoped CStarAlgebra
 
 namespace CompletelyPositiveMap
@@ -62,27 +69,11 @@ variable {A C E : Type*}
 
 /-! ### The algebraic tensor product with the KSGNS form -/
 
-/-- The form `⟨t, t⟩ = ∑ᵢⱼ ⟨xᵢ, φ (aᵢ⋆ aⱼ) xⱼ⟩` is positive. -/
-theorem innerForm_self_nonneg (t : A ⊗[ℂ] E) : 0 ≤ innerForm φ t t := by
-  obtain ⟨n, a, x, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
-  rw [innerForm_sum_tmul_sum_tmul]
-  simpa using
-    CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg.mp
-      (φ.map_cstarMatrix_nonneg _ (CStarMatrix.gram_nonneg (A := A) a)) x
-
-/-- Left multiplication by `c` on the first factor of `A ⊗[ℂ] E` is bounded by `‖c‖` for the form
-`⟨a ⊗ x, b ⊗ y⟩ = ⟨x, φ (a⋆ b) y⟩`, as an inequality in the coefficient algebra. -/
-theorem innerForm_mulLeft_rTensor_self_le (c : A) (t : A ⊗[ℂ] E) :
-    innerForm φ ((LinearMap.mulLeft ℂ c).rTensor E t) ((LinearMap.mulLeft ℂ c).rTensor E t) ≤
-      (‖c‖ ^ 2 : ℝ) • innerForm φ t t := by
-  obtain ⟨n, a, x, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
-  have h := CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg.mp
-    (φ.map_cstarMatrix_nonneg _ (CStarMatrix.norm_sq_smul_sub_mulLeft_nonneg c a)) x
-  have hc : (LinearMap.mulLeft ℂ c).rTensor E (∑ i, a i ⊗ₜ x i) = ∑ i, (c * a i) ⊗ₜ x i := by
-    simp
-  rw [hc, innerForm_sum_tmul_sum_tmul, innerForm_sum_tmul_sum_tmul, ← sub_nonneg]
-  simpa [CStarMatrix.map_apply, ← Complex.coe_smul, Finset.smul_sum, Finset.sum_sub_distrib,
-    -Complex.ofReal_pow] using h
+/-- A completely positive map into the adjointable operators is completely positive in the sense of
+quadratic forms, so `TauCeti.InteriorTensor.innerForm φ` is positive. -/
+instance : IsCompletelyPositive φ where
+  sum_inner_nonneg hM := CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg.mp
+    (φ.map_cstarMatrix_nonneg _ hM)
 
 /-- The algebraic tensor product `A ⊗[ℂ] E` equipped with the semi-inner product
 `⟨a ⊗ x, b ⊗ y⟩ = ⟨x, φ (a⋆ b) y⟩` of a completely positive map `φ : A →CP L(E)`. -/
@@ -103,7 +94,7 @@ noncomputable instance : SMul C φ.PreKSGNS :=
 noncomputable def preKSGNSCore : PosSemidefCStarModule.Core C φ.PreKSGNS where
   inner t t' := innerForm φ (φ.toPreKSGNS.symm t) (φ.toPreKSGNS.symm t')
   inner_add_right := by simp
-  inner_self_nonneg := φ.innerForm_self_nonneg _
+  inner_self_nonneg := innerForm_self_nonneg φ _
   inner_smul_right {a x y} :=
     innerForm_coeffAction_right φ a (φ.toPreKSGNS.symm x) (φ.toPreKSGNS.symm y)
   inner_smul_right_complex := by simp
@@ -117,6 +108,14 @@ noncomputable instance : NormedSpace ℂ φ.PreKSGNS :=
 
 noncomputable instance : PosSemidefCStarModule C φ.PreKSGNS :=
   φ.preKSGNSCore.toPosSemidefCStarModule
+
+/-- The semi-inner product of `φ.PreKSGNS` is `TauCeti.InteriorTensor.innerForm φ`. -/
+@[simp] theorem inner_toPreKSGNS (t t' : A ⊗[ℂ] E) :
+    inner C (φ.toPreKSGNS t) (φ.toPreKSGNS t') = innerForm φ t t' := (rfl)
+
+/-- The coefficient algebra acts on `φ.PreKSGNS` through the second factor. -/
+@[simp] theorem smul_toPreKSGNS (c : C) (t : A ⊗[ℂ] E) :
+    c • φ.toPreKSGNS t = φ.toPreKSGNS (coeffAction A c t) := (rfl)
 
 /-! ### The KSGNS module -/
 
@@ -161,15 +160,14 @@ theorem denseRange_toKSGNSLinearMap : DenseRange φ.toKSGNSLinearMap :=
 
 @[simp] theorem inner_toKSGNSLinearMap (t t' : A ⊗[ℂ] E) :
     inner C (φ.toKSGNSLinearMap t) (φ.toKSGNSLinearMap t') = innerForm φ t t' :=
-  -- `φ.KSGNS` carries the inner product of `Completion φ.PreKSGNS`, and that of `φ.PreKSGNS` is
-  -- `innerForm φ` by definition of `preKSGNSCore`.
-  PosSemidefCStarModule.inner_coe (A := C) (φ.toPreKSGNS t) (φ.toPreKSGNS t')
+  -- `φ.KSGNS` carries the inner product of `Completion φ.PreKSGNS`.
+  (PosSemidefCStarModule.inner_coe (A := C) _ _).trans (φ.inner_toPreKSGNS t t')
 
 @[simp] theorem smul_toKSGNSLinearMap (c : C) (t : A ⊗[ℂ] E) :
     c • φ.toKSGNSLinearMap t = φ.toKSGNSLinearMap (coeffAction A c t) :=
-  -- `φ.KSGNS` carries the `C`-action of `Completion φ.PreKSGNS`, which extends that of
-  -- `φ.PreKSGNS`, and the latter is `coeffAction A c` by definition.
-  (Completion.coe_smul c (φ.toPreKSGNS t)).symm
+  -- `φ.KSGNS` carries the `C`-action of `Completion φ.PreKSGNS`.
+  (Completion.coe_smul c (φ.toPreKSGNS t)).symm.trans
+    (congrArg ((↑) : φ.PreKSGNS → Completion φ.PreKSGNS) (φ.smul_toPreKSGNS c t))
 
 theorem norm_toKSGNSLinearMap_sq (t : A ⊗[ℂ] E) :
     ‖φ.toKSGNSLinearMap t‖ ^ 2 = ‖innerForm φ t t‖ := by
@@ -240,57 +238,76 @@ theorem KSGNS.induction_on {φ : A →CP AdjointableMap C E E} {p : φ.KSGNS →
     (hp : IsClosed {z | p z}) (h : ∀ t, p (φ.toKSGNSLinearMap t)) : p z :=
   φ.denseRange_toKSGNSLinearMap.induction_on z hp h
 
+/-- A linear map `f` from `A ⊗[ℂ] E` to a complete Hilbert `C`-module `G` that carries the form
+`⟨a ⊗ x, b ⊗ y⟩ = ⟨x, φ (a⋆ b) y⟩` to the inner product of `G` and has dense range extends to a
+module unitary `φ.KSGNS ≅ G`. -/
+noncomputable def KSGNS.unitaryOfInner {φ : A →CP AdjointableMap C E E} {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul C G] [CStarModule C G] [CompleteSpace G]
+    (f : A ⊗[ℂ] E →ₗ[ℂ] G) (hf : ∀ t t', inner C (f t) (f t') = innerForm φ t t')
+    (hd : DenseRange f) : CStarModuleUnitary C φ.KSGNS G :=
+  have hf' (s s' : φ.PreKSGNS) : inner C ((f ∘ₗ φ.toPreKSGNS.symm.toLinearMap) s)
+      ((f ∘ₗ φ.toPreKSGNS.symm.toLinearMap) s') = inner C s s' := by
+    obtain ⟨t, rfl⟩ := φ.toPreKSGNS.surjective s
+    obtain ⟨t', rfl⟩ := φ.toPreKSGNS.surjective s'
+    simp [hf]
+  have hd' : DenseRange (f ∘ₗ φ.toPreKSGNS.symm.toLinearMap) := by
+    simpa [DenseRange, φ.toPreKSGNS.symm.surjective.range_comp] using hd
+  -- `φ.KSGNS` is `Completion φ.PreKSGNS`, with its instances.
+  { toLinearIsometryEquiv :=
+      IsPosSemidefCStarModuleAlong.equivOfInner (NonUnitalStarAlgHom.id ℂ C) _ hf' hd'
+    inner_map_map' := IsPosSemidefCStarModuleAlong.inner_equivOfInner denseRange_id _ hf' hd' }
+
+@[simp] theorem KSGNS.unitaryOfInner_toKSGNSLinearMap {φ : A →CP AdjointableMap C E E} {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul C G] [CStarModule C G] [CompleteSpace G]
+    (f : A ⊗[ℂ] E →ₗ[ℂ] G) (hf : ∀ t t', inner C (f t) (f t') = innerForm φ t t')
+    (hd : DenseRange f) (t : A ⊗[ℂ] E) :
+    KSGNS.unitaryOfInner f hf hd (φ.toKSGNSLinearMap t) = f t := by
+  rw [toKSGNSLinearMap_apply]
+  exact (IsPosSemidefCStarModuleAlong.equivOfInner_coe ..).trans (by simp)
+
 /-! ### The representation by left multiplication -/
 
-private theorem norm_toKSGNSLinearMap_mulLeft_le (c : A) (t : A ⊗[ℂ] E) :
-    ‖(φ.toKSGNSLinearMap ∘ₗ (LinearMap.mulLeft ℂ c).rTensor E) t‖ ≤
+private theorem norm_toKSGNSLinearMap_rTensor_le (c : A) (t : A ⊗[ℂ] E) :
+    ‖(φ.toKSGNSLinearMap ∘ₗ rTensor E (AdjointableMap.mulLeft A c)) t‖ ≤
       ‖c‖ * ‖φ.toKSGNSLinearMap t‖ := by
   refine le_of_sq_le_sq ?_ (by positivity)
   rw [LinearMap.comp_apply, norm_toKSGNSLinearMap_sq, mul_pow, norm_toKSGNSLinearMap_sq]
   refine (CStarAlgebra.norm_le_norm_of_le_of_nonneg
-    (φ.innerForm_mulLeft_rTensor_self_le c t) (φ.innerForm_self_nonneg _)).trans_eq ?_
-  rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    (innerForm_rTensor_rTensor_le φ _ t) (innerForm_self_nonneg φ _)).trans_eq ?_
+  rw [norm_smul, Real.norm_of_nonneg (by positivity), AdjointableMap.norm_mulLeft]
 
 /-- Left multiplication by `c` on the KSGNS module, as a continuous linear map. -/
 private noncomputable def leftMulKSGNS (c : A) : φ.KSGNS →L[ℂ] φ.KSGNS :=
-  (φ.toKSGNSLinearMap ∘ₗ (LinearMap.mulLeft ℂ c).rTensor E).extendOfNorm φ.toKSGNSLinearMap
+  (φ.toKSGNSLinearMap ∘ₗ rTensor E (AdjointableMap.mulLeft A c)).extendOfNorm φ.toKSGNSLinearMap
 
 private theorem leftMulKSGNS_toKSGNSLinearMap (c : A) (t : A ⊗[ℂ] E) :
     φ.leftMulKSGNS c (φ.toKSGNSLinearMap t) =
-      φ.toKSGNSLinearMap ((LinearMap.mulLeft ℂ c).rTensor E t) :=
+      φ.toKSGNSLinearMap (rTensor E (AdjointableMap.mulLeft A c) t) :=
   LinearMap.extendOfNorm_eq φ.denseRange_toKSGNSLinearMap
-    ⟨‖c‖, φ.norm_toKSGNSLinearMap_mulLeft_le c⟩ t
+    ⟨‖c‖, φ.norm_toKSGNSLinearMap_rTensor_le c⟩ t
 
-private theorem leftMulKSGNS_toKSGNS (c a : A) (x : E) :
-    φ.leftMulKSGNS c (φ.toKSGNS a x) = φ.toKSGNS (c * a) x := by
-  rw [← toKSGNSLinearMap_tmul, leftMulKSGNS_toKSGNSLinearMap]
-  simp
-
-private theorem innerForm_mulLeft_rTensor_left (c : A) (t t' : A ⊗[ℂ] E) :
-    innerForm φ ((LinearMap.mulLeft ℂ c).rTensor E t) t' =
-      innerForm φ t ((LinearMap.mulLeft ℂ (star c)).rTensor E t') := by
-  induction t using TensorProduct.inductionOn with
-  | add t₁ t₂ h₁ h₂ => simp [h₁, h₂]
-  | tmul a x =>
-    induction t' using TensorProduct.inductionOn with
-    | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | tmul b y => simp [mul_assoc]
+private theorem inner_leftMulKSGNS_left (c : A) (u v : φ.KSGNS) :
+    inner C (φ.leftMulKSGNS c u) v = inner C u (φ.leftMulKSGNS (star c) v) := by
+  induction u using KSGNS.induction_on with
+  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+  | h t =>
+    induction v using KSGNS.induction_on with
+    | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+    | h t' => simp [leftMulKSGNS_toKSGNSLinearMap, innerForm_rTensor_left]
 
 /-- Left multiplication by `c` on the KSGNS module, as an adjointable map. -/
-private noncomputable def leftMulAdjointable (c : A) : AdjointableMap C φ.KSGNS φ.KSGNS where
-  toContinuousLinearMap := φ.leftMulKSGNS c
-  adjoint' := φ.leftMulKSGNS (star c)
-  inner_map_eq' u v := by
-    induction u using KSGNS.induction_on with
-    | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-    | h t =>
-      induction v using KSGNS.induction_on with
-      | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-      | h t' => simp [leftMulKSGNS_toKSGNSLinearMap, innerForm_mulLeft_rTensor_left]
+private noncomputable def leftMulAdjointable (c : A) : AdjointableMap C φ.KSGNS φ.KSGNS :=
+  .ofAdjointPair (φ.leftMulKSGNS c) (φ.leftMulKSGNS (star c)) (φ.inner_leftMulKSGNS_left c)
 
 private theorem leftMulAdjointable_toKSGNS (c a : A) (x : E) :
-    φ.leftMulAdjointable c (φ.toKSGNS a x) = φ.toKSGNS (c * a) x :=
-  φ.leftMulKSGNS_toKSGNS c a x
+    φ.leftMulAdjointable c (φ.toKSGNS a x) = φ.toKSGNS (c * a) x := by
+  rw [leftMulAdjointable, AdjointableMap.ofAdjointPair_apply, ← toKSGNSLinearMap_tmul,
+    leftMulKSGNS_toKSGNSLinearMap]
+  simp
+
+private theorem adjoint_leftMulAdjointable (c : A) :
+    (φ.leftMulAdjointable c).adjoint = φ.leftMulAdjointable (star c) :=
+  AdjointableMap.ext fun z ↦ by simp [leftMulAdjointable]
 
 /-- The representation `π` of `A` on the KSGNS module by adjointable operators: left
 multiplication on the first factor, `π c (a ⊗ x) = (c * a) ⊗ x` (`ksgnsHom_toKSGNS`). -/
@@ -303,26 +320,31 @@ noncomputable def ksgnsHom : A →⋆ₙₐ[ℂ] AdjointableMap C φ.KSGNS φ.KS
     simp [leftMulAdjointable_toKSGNS, add_mul]
   map_mul' a b := KSGNS.adjointableMap_ext fun c x ↦ by
     simp [leftMulAdjointable_toKSGNS, mul_assoc]
-  map_star' a := KSGNS.adjointableMap_ext fun c x ↦ by
-    rw [AdjointableMap.star_eq_adjoint, leftMulAdjointable_toKSGNS]
-    exact ((AdjointableMap.adjoint_mk_apply ..).trans (φ.leftMulKSGNS_toKSGNS ..)).symm
+  map_star' a := (φ.adjoint_leftMulAdjointable a).symm
+
+/-- The representation on the image of the algebraic tensor product. -/
+@[simp] theorem ksgnsHom_toKSGNSLinearMap (c : A) (t : A ⊗[ℂ] E) :
+    φ.ksgnsHom c (φ.toKSGNSLinearMap t) =
+      φ.toKSGNSLinearMap (rTensor E (AdjointableMap.mulLeft A c) t) :=
+  (AdjointableMap.ofAdjointPair_apply ..).trans (φ.leftMulKSGNS_toKSGNSLinearMap c t)
 
 @[simp] theorem ksgnsHom_toKSGNS (c a : A) (x : E) :
     φ.ksgnsHom c (φ.toKSGNS a x) = φ.toKSGNS (c * a) x :=
   φ.leftMulAdjointable_toKSGNS c a x
 
+/-- For a unital domain the KSGNS representation is unital. -/
+@[simp] theorem ksgnsHom_one {D : Type*} [CStarAlgebra D] [PartialOrder D] [StarOrderedRing D]
+    (ψ : D →CP AdjointableMap C E E) : ψ.ksgnsHom 1 = 1 :=
+  KSGNS.adjointableMap_ext fun a x ↦ by simp
+
 /-- The KSGNS representation is nondegenerate: the vectors `π a z` span a dense subspace. -/
 theorem isNondegenerateAction_ksgnsHom : φ.ksgnsHom.IsNondegenerateAction := by
-  have hl := CStarAlgebra.increasingApproximateUnit A
-  have := hl.neBot
-  refine NonUnitalStarAlgHom.isNondegenerateAction_iff_dense.mpr
-    (dense_closure.mp (φ.dense_span_range_toKSGNS.mono ?_))
-  rw [← Submodule.topologicalClosure_coe, SetLike.coe_subset_coe, Submodule.span_le]
-  rintro _ ⟨⟨a, x⟩, rfl⟩
-  have h : Tendsto (fun e ↦ φ.toKSGNS (e * a) x) (CStarAlgebra.approximateUnit A)
-      (𝓝 (φ.toKSGNS a x)) :=
-    ((φ.toKSGNS.flip x).continuous.tendsto a).comp (hl.tendsto_mul_right a)
-  exact mem_closure_of_tendsto h (.of_forall fun e ↦
-    Submodule.subset_span ⟨(e, φ.toKSGNS a x), φ.ksgnsHom_toKSGNS e a x⟩)
+  -- Write `a = c * b`. Then `a ⊗ x = π c (b ⊗ x)`.
+  choose b c _ _ _ hbc using fun a : A ↦
+    CStarModule.exists_norm_le_one_op_smul_eq (A := A) a one_pos
+  have hcb (a : A) : c a * b a = a := by simpa [MulOpposite.smul_eq_mul_unop] using hbc a
+  refine .of_dense_span_range (b := fun p : A × E ↦ c p.1)
+    (y := fun p ↦ φ.toKSGNS (b p.1) p.2) ?_
+  simpa [hcb] using φ.dense_span_range_toKSGNS
 
 end CompletelyPositiveMap

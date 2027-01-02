@@ -14,6 +14,7 @@ public import TauCeti.Analysis.CStarAlgebra.Representation.Nondegenerate
 import Mathlib.Analysis.InnerProductSpace.Positive
 import Mathlib.Analysis.Normed.Operator.Completeness
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 
 /-!
 # Stinespring's dilation theorem
@@ -363,33 +364,10 @@ private theorem cauchy_map_toStinespring (ξ : H) :
     Cauchy (Filter.map (fun e => φ.toStinespring e ξ) (CStarAlgebra.approximateUnit A)) := by
   have hl := CStarAlgebra.increasingApproximateUnit A
   have := hl.neBot
-  refine Metric.cauchy_iff.mpr ⟨inferInstance, fun ε hε => ?_⟩
-  let c : ℂ := ‖((diagFunctional φ ξ : A →P[ℂ] ℂ) : A →L[ℂ] ℂ)‖
-  obtain ⟨e₀, he₀, hball⟩ := (CStarAlgebra.hasBasis_approximateUnit A).tendsto_left_iff.mp
-    ((diagFunctional φ ξ).tendsto_nhds_opNorm hl)
-    (Metric.ball c (ε ^ 2 / 8)) (Metric.ball_mem_nhds _ (by positivity))
-  refine ⟨(fun e => φ.toStinespring e ξ) '' ({x : A | e₀ ≤ x} ∩ Metric.closedBall 0 1),
-    Filter.image_mem_map ((CStarAlgebra.hasBasis_approximateUnit A).mem_of_mem he₀), ?_⟩
-  have he₀_mem : e₀ ∈ {x : A | e₀ ≤ x} ∩ Metric.closedBall 0 1 := ⟨le_rfl, by simpa using he₀.2.le⟩
-  have hdist₀ : ∀ e ∈ {x : A | e₀ ≤ x} ∩ Metric.closedBall 0 1,
-      dist (φ.toStinespring e ξ) (φ.toStinespring e₀ ξ) < ε / 2 := by
-    rintro e ⟨hle, he_ball⟩
-    refine lt_of_pow_lt_pow_left₀ 2 (by positivity) ?_
-    have h₁ := norm_toStinespring_sub_sq_le φ ξ he₀.1 hle (by simpa using he_ball)
-    have h₂ : (diagFunctional φ ξ (e - e₀)).re ≤ dist (diagFunctional φ ξ e) c +
-        dist (diagFunctional φ ξ e₀) c := by
-      rw [map_sub]
-      refine (Complex.re_le_norm _).trans ?_
-      rw [← dist_eq_norm]
-      exact dist_triangle_right (diagFunctional φ ξ e) (diagFunctional φ ξ e₀) c
-    have h₃ := Metric.mem_ball.mp (hball ⟨hle, he_ball⟩)
-    have h₄ := Metric.mem_ball.mp (hball he₀_mem)
-    have hε_sq : ε ^ 2 / 8 + ε ^ 2 / 8 = (ε / 2) ^ 2 := by ring
-    rw [dist_eq_norm]
-    linarith [hε_sq]
-  rintro _ ⟨e₁, he₁, rfl⟩ _ ⟨e₂, he₂, rfl⟩
-  linarith [dist_triangle_right (φ.toStinespring e₁ ξ) (φ.toStinespring e₂ ξ)
-    (φ.toStinespring e₀ ξ), hdist₀ e₁ he₁, hdist₀ e₂ he₂]
+  refine TauCeti.CStarAlgebra.cauchy_map_approximateUnit (g := diagFunctional φ ξ) (K := 1)
+    ((diagFunctional φ ξ).tendsto_nhds_opNorm hl).cauchy_map fun e₀ e he₀ hle he => ?_
+  rw [one_mul, dist_eq_norm, dist_eq_norm, ← map_sub]
+  exact (norm_toStinespring_sub_sq_le φ ξ he₀ hle he).trans (Complex.re_le_norm _)
 
 private theorem exists_stinespringOp :
     ∃ V : H →L[ℂ] φ.Stinespring, ‖V‖ ≤ Real.sqrt ‖φ.toContinuousLinearMap‖ ∧

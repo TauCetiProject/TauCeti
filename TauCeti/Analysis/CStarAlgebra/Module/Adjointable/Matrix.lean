@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.FiniteProjective
 public import TauCeti.Analysis.CStarAlgebra.Module.Gram
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.Form
 
 /-!
 # Matrices as adjointable operators, and finitely generated modules as `pBⁿ`
@@ -248,18 +249,12 @@ theorem nonneg_iff_forall_sum_inner_adjointableMap_nonneg {A E n : Type*} [Finty
     [NormedSpace ℂ E] [SMul A E] [CStarModule A E] [CompleteSpace E]
     {M : CStarMatrix n n (AdjointableMap A E E)} :
     0 ≤ M ↔ ∀ x : n → E, 0 ≤ ∑ i, ∑ j, inner A (x i) (M i j (x j)) := by
-  refine ⟨fun hM x ↦ ?_, fun h ↦ nonneg_iff_forall_sum_nonneg.mpr fun T ↦
-    AdjointableMap.nonneg_iff_forall_inner_nonneg.mpr fun x ↦ ?_⟩
-  · obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
-    have h : ∑ i, ∑ j, inner A (x i) ((star R * R) i j (x j)) =
-        ∑ k, inner A (∑ i, R k i (x i)) (∑ j, R k j (x j)) := by
-      simp only [mul_apply, star_apply, _root_.sum_apply, CStarModule.inner_sum_left,
-        CStarModule.inner_sum_right, mul_apply_eq_comp, star_eq_adjoint, adjoint_inner_right]
-      exact Finset.sum_comm_cycle.trans (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm)
-    rw [h]
-    exact Finset.sum_nonneg fun _ _ ↦ CStarModule.inner_self_nonneg
-  · simpa only [_root_.sum_apply, CStarModule.inner_sum_right, mul_apply_eq_comp, star_eq_adjoint,
-      adjoint_inner_right] using h fun i ↦ T i x
+  refine ⟨fun hM ↦ InteriorTensor.sum_inner_map_nonneg 
+    (NonUnitalStarAlgHom.id ℂ (AdjointableMap A E E)) hM,
+    fun h ↦ nonneg_iff_forall_sum_nonneg.mpr fun T ↦
+      AdjointableMap.nonneg_iff_forall_inner_nonneg.mpr fun x ↦ ?_⟩
+  simpa only [_root_.sum_apply, CStarModule.inner_sum_right, mul_apply_eq_comp, star_eq_adjoint,
+    adjoint_inner_right] using h fun i ↦ T i x
 
 end AdjointableEntries
 

@@ -103,7 +103,8 @@ theorem rTensor_smul (c : ℂ) (T : AdjointableMap Bᵐᵒᵖ E E') :
     rTensor F (c • T) = c • rTensor F T :=
   TensorProduct.ext' fun _ _ => by simp [TensorProduct.smul_tmul']
 
-variable (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
+variable {Φ : Type*} [FunLike Φ B (AdjointableMap A F F)]
+  [LinearMapClass Φ ℂ B (AdjointableMap A F F)] (φ : Φ)
 
 /-- The adjoint identity `⟨(T ⊗ 1) t, t'⟩ = ⟨t, (T* ⊗ 1) t'⟩` on the algebraic tensor product. -/
 theorem innerForm_rTensor_left (T : AdjointableMap Bᵐᵒᵖ E E') (t : E ⊗[ℂ] F)
@@ -116,7 +117,7 @@ theorem innerForm_rTensor_left (T : AdjointableMap Bᵐᵒᵖ E E') (t : E ⊗[�
     | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul x' y' => simp [AdjointableMap.unop_adjoint_inner_right]
 
-variable [StarOrderedRing A] [StarOrderedRing B] [CompleteSpace E]
+variable [StarOrderedRing A] [StarOrderedRing B] [IsCompletelyPositive φ] [CompleteSpace E]
 
 /-- **The `‖T‖²` bound.** For an adjointable `T : E → E'`,
 `⟨(T ⊗ 1) t, (T ⊗ 1) t⟩ ≤ ‖T‖² ⟨t, t⟩` on the algebraic tensor product. -/

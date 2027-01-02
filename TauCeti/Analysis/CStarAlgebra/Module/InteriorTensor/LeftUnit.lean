@@ -48,21 +48,26 @@ variable {A B F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
 
 namespace InteriorTensor
 
-/-- The map `b ⊗ y ↦ φ b y` from the algebraic tensor product `B ⊗[ℂ] F` to `F`, for a linear map
-`φ : B → L_A(F)`. -/
-noncomputable def actionLift {Φ : Type*} [FunLike Φ B (AdjointableMap A F F)]
-    [LinearMapClass Φ ℂ B (AdjointableMap A F F)] (φ : Φ) : B ⊗[ℂ] F →ₗ[ℂ] F :=
-  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun b y => φ b y)
-    (fun b₁ b₂ y => by rw [map_add, add_apply])
-    (fun c b y => by rw [map_smul, smul_apply])
-    (fun b y₁ y₂ => map_add (φ b) y₁ y₂)
-    (fun c b y => map_smul (φ b) c y)
+section ActionLift
 
-omit [StarOrderedRing A] [PartialOrder B] [StarOrderedRing B] in
-@[simp] theorem actionLift_tmul {Φ : Type*} [FunLike Φ B (AdjointableMap A F F)]
-    [LinearMapClass Φ ℂ B (AdjointableMap A F F)] (φ : Φ) (b : B) (y : F) :
-    actionLift φ (b ⊗ₜ y) = φ b y := by
+variable {A M F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [AddCommMonoid M] [Module ℂ M]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+  {Φ : Type*} [FunLike Φ M (AdjointableMap A F F)] [LinearMapClass Φ ℂ M (AdjointableMap A F F)]
+  (φ : Φ)
+
+/-- The map `m ⊗ y ↦ φ m y` from the algebraic tensor product `M ⊗[ℂ] F` to `F`, for a linear map
+`φ : M → L_A(F)` from a complex module `M`. -/
+noncomputable def actionLift : M ⊗[ℂ] F →ₗ[ℂ] F :=
+  TensorProduct.lift <| LinearMap.mk₂ ℂ (fun m y => φ m y)
+    (fun m₁ m₂ y => by rw [map_add, add_apply])
+    (fun c m y => by rw [map_smul, smul_apply])
+    (fun m y₁ y₂ => map_add (φ m) y₁ y₂)
+    (fun c m y => map_smul (φ m) c y)
+
+@[simp] theorem actionLift_tmul (m : M) (y : F) : actionLift φ (m ⊗ₜ y) = φ m y := by
   simp [actionLift]
+
+end ActionLift
 
 omit [StarOrderedRing A] in
 /-- The form of `B ⊗_B F` is the inner product of `F` transported along `b ⊗ y ↦ φ b y`:

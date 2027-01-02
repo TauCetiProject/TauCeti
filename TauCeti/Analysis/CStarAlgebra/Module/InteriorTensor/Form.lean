@@ -16,20 +16,23 @@ import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 Let `E` be a right Hilbert `B`-module, written `CStarModule Bᵐᵒᵖ E`, let `F` be a Hilbert
 C⋆-module over `A`, written `CStarModule A F` (for a right Hilbert `C`-module take `A = Cᵐᵒᵖ`), and
-let `φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F` be a left action of `B` on `F` by adjointable operators,
-so that `(F, φ)` is a `B`–`C` correspondence. The interior tensor product `E ⊗_B F` is built from
-the complex algebraic tensor product `E ⊗[ℂ] F` with the `A`-valued form
+let `φ : B → AdjointableMap A F F` be a linear map. The main case is a left action of `B` on `F` by
+adjointable operators, `φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F`, so that `(F, φ)` is a `B`–`C`
+correspondence. The interior tensor product `E ⊗_B F` is built from the complex algebraic tensor
+product `E ⊗[ℂ] F` with the `A`-valued form
 
 `⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A`
 
-(Raeburn–Williams, Chapter 2). This file constructs the form and proves that it is a
-conjugate-symmetric positive `A`-valued sesquilinear form: conjugate-linear in the first variable,
-linear in the second, conjugate symmetric, and positive. Compatibility with a right `A`-action is
-not established in this file. Positivity is deduced from Gram-matrix positivity
+(Raeburn–Williams, Chapter 2). This file constructs the form, conjugate-linear in the first variable
+and linear in the second. It is conjugate symmetric when `φ` preserves `star`, and positive when `φ`
+is completely positive (`TauCeti.InteriorTensor.IsCompletelyPositive`). Compatibility with a right
+`A`-action is not established in this file. Positivity is deduced from Gram-matrix positivity
 (Raeburn–Williams, Lemma 2.65): for `t = ∑ᵢ xᵢ ⊗ yᵢ` the Gram matrix `(⟨xᵢ, xⱼ⟩_B)` is positive
-(`CStarMatrix.gram_nonneg`), so it is `R⋆R`, and then
-`⟨t, t⟩ = ∑ₖ ⟨zₖ, zₖ⟩_A` with `zₖ = ∑ⱼ φ (R k j) yⱼ`. The form also satisfies the balancing
-identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ b y` is a null vector.
+(`CStarMatrix.gram_nonneg`), and `⟨t, t⟩ = ∑ᵢ ∑ⱼ ⟨yᵢ, φ (⟨xᵢ, xⱼ⟩_B) yⱼ⟩_A`.
+
+A `⋆`-homomorphism is completely positive: a positive matrix is `R⋆R`, and its quadratic form is
+`∑ₖ ⟨zₖ, zₖ⟩_A` with `zₖ = ∑ⱼ φ (R k j) yⱼ`. For a `⋆`-homomorphism the form also satisfies the
+balancing identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ b y` is a null vector.
 
 ## Main declarations
 
@@ -37,6 +40,8 @@ identity `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`, so `x b ⊗ y - x ⊗ φ 
   sesquilinear map `E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A`, with `innerForm_tmul_tmul` and
   `innerForm_sum_tmul_sum_tmul`.
 * `TauCeti.InteriorTensor.star_innerForm`: conjugate symmetry.
+* `TauCeti.InteriorTensor.IsCompletelyPositive`: complete positivity of `φ`, by quadratic forms,
+  which every `⋆`-homomorphism satisfies (`TauCeti.InteriorTensor.sum_inner_map_nonneg`).
 * `TauCeti.InteriorTensor.innerForm_self_nonneg`: positivity.
 * `TauCeti.InteriorTensor.innerForm_smul_tmul_left`, `innerForm_smul_tmul_right`,
   `innerForm_smul_tmul_sub_tmul_apply_left`, `innerForm_smul_tmul_sub_tmul_apply_right`:
@@ -97,7 +102,7 @@ private theorem rightLift_smul_right (c : ℂ) (x : E) (y : F) :
 /-- The `A`-valued sesquilinear form `⟨x ⊗ y, x' ⊗ y'⟩ = ⟨y, φ (⟨x, x'⟩_B) y'⟩_A` on the algebraic
 tensor product `E ⊗[ℂ] F`, conjugate-linear in the first variable and linear in the second, for a
 linear map `φ : B → L_A(F)`. It is conjugate symmetric when `φ` preserves `star`
-(`star_innerForm`), and positive when `φ` is a `⋆`-homomorphism (`innerForm_self_nonneg`).
+(`star_innerForm`), and positive when `φ` is completely positive (`innerForm_self_nonneg`).
 Compatibility with a right `A`-action is not established here. -/
 noncomputable def innerForm : E ⊗[ℂ] F →ₗ⋆[ℂ] E ⊗[ℂ] F →ₗ[ℂ] A :=
   TensorProduct.lift <| LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (starRingEnd ℂ) (rightLift φ)
@@ -129,28 +134,47 @@ variable [StarHomClass Φ B (AdjointableMap A F F)] in
       -- `← unop_star` turns `star (unop ⟨x, x'⟩)` back into `unop ⟨x', x⟩` via `star_inner`.
       simp [CStarModule.star_inner, AdjointableMap.inner_map_apply_left, ← unop_star]
 
+variable [StarOrderedRing B] in
+/-- A map `φ : B → L_A(F)` is *completely positive* when, for every positive matrix `(bᵢⱼ)` over `B`
+and all `yᵢ : F`, the sum `∑ᵢ ∑ⱼ ⟨yᵢ, φ bᵢⱼ yⱼ⟩_A` is positive. For complete `F` this says that `φ`
+maps positive matrices to positive matrices
+(`CStarMatrix.nonneg_iff_forall_sum_inner_adjointableMap_nonneg`). In this form it makes sense for
+every `F`, and it holds for every `⋆`-homomorphism. -/
+class IsCompletelyPositive (φ : Φ) : Prop where
+  /-- The quadratic forms of the image of a positive matrix are positive. -/
+  sum_inner_nonneg (φ) {n : ℕ} {M : CStarMatrix (Fin n) (Fin n) B} (hM : 0 ≤ M) (y : Fin n → F) :
+    0 ≤ ∑ i, ∑ j, inner A (y i) (φ (M i j) (y j))
+
+variable [StarOrderedRing B] [IsCompletelyPositive φ] in
+/-- Positivity of the interior tensor product form of a completely positive map, deduced from
+Gram-matrix positivity (Raeburn–Williams, Lemma 2.65). -/
+theorem innerForm_self_nonneg (t : E ⊗[ℂ] F) : 0 ≤ innerForm φ t t := by
+  obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
+  simpa only [innerForm_sum_tmul_sum_tmul, CStarMatrix.gram_apply] using
+    IsCompletelyPositive.sum_inner_nonneg φ (CStarMatrix.gram_nonneg (A := B) x) y
+
 end LinearMapClass
 
 variable (φ : B →⋆ₙₐ[ℂ] AdjointableMap A F F)
 
 variable [StarOrderedRing A] [StarOrderedRing B] in
-/-- Positivity of the interior tensor product form, deduced from Gram-matrix positivity
-(Raeburn–Williams, Lemma 2.65). -/
-theorem innerForm_self_nonneg (t : E ⊗[ℂ] F) : 0 ≤ innerForm φ t t := by
-  obtain ⟨n, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq t
-  obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (CStarMatrix.gram_nonneg (A := B) x)
-  have hG (i j : Fin n) : unop (inner Bᵐᵒᵖ (x i) (x j)) = ∑ k, star (R k i) * R k j := by
-    rw [← CStarMatrix.gram_apply, hR, CStarMatrix.mul_apply]
-    exact Finset.sum_congr rfl fun k _ => by rw [CStarMatrix.star_apply]
-  have h : innerForm φ (∑ i, x i ⊗ₜ y i) (∑ j, x j ⊗ₜ y j) =
+/-- For a `⋆`-homomorphism `φ` into the adjointable operators, the quadratic form of the image of a
+positive matrix `R⋆R` is positive: it is `∑ₖ ⟨zₖ, zₖ⟩` with `zₖ = ∑ⱼ φ (R k j) yⱼ`. -/
+theorem sum_inner_map_nonneg {n : Type*} [Fintype n] {M : CStarMatrix n n B} (hM : 0 ≤ M)
+    (y : n → F) : 0 ≤ ∑ i, ∑ j, inner A (y i) (φ (M i j) (y j)) := by
+  obtain ⟨R, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hM
+  have h : ∑ i, ∑ j, inner A (y i) (φ ((star R * R) i j) (y j)) =
       ∑ k, inner A (∑ i, φ (R k i) (y i)) (∑ j, φ (R k j) (y j)) := by
-    rw [innerForm_sum_tmul_sum_tmul]
-    simp_rw [hG, map_sum, sum_apply, CStarModule.inner_sum_left, CStarModule.inner_sum_right,
-      map_mul, mul_apply_eq_comp]
-    simp_rw [← AdjointableMap.inner_map_apply_left]
+    simp_rw [CStarMatrix.mul_apply, CStarMatrix.star_apply, map_sum, sum_apply,
+      CStarModule.inner_sum_left, CStarModule.inner_sum_right, map_mul, mul_apply_eq_comp,
+      ← AdjointableMap.inner_map_apply_left]
     exact (Finset.sum_congr rfl fun _ _ => Finset.sum_comm).trans Finset.sum_comm
   rw [h]
   exact Finset.sum_nonneg fun k _ => CStarModule.inner_self_nonneg
+
+variable [StarOrderedRing A] [StarOrderedRing B] in
+instance : IsCompletelyPositive φ where
+  sum_inner_nonneg hM y := sum_inner_map_nonneg φ hM y
 
 /-- The balancing identity in the first variable: `⟨x b ⊗ y, t⟩ = ⟨x ⊗ φ b y, t⟩`. -/
 theorem innerForm_smul_tmul_left (b : B) (x : E) (y : F) (t : E ⊗[ℂ] F) :
