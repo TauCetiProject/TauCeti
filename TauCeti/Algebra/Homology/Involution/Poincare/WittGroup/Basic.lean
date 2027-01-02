@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Involution.Poincare.DimensionZero
 public import TauCeti.Algebra.Homology.Involution.Poincare.Even
 public import TauCeti.Algebra.Module.Involution.WittGroup.Even
+import TauCeti.Algebra.Module.Involution.WittGroup.Hyperbolic
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.AddCommGrpCat.HomotopyCofiber
@@ -555,13 +556,7 @@ theorem exists_isMetabolic_orthogonalSum (hJ : J.IsInvertible) (P : J.SymmetricP
   have hQ := J.formDualEval_bijective (P := (J.formDualComplex P.complex).X (-1))
     hJ.bijective_secondAction
   have hω' : J.formTranspose (-ω) = -ω := by rw [map_neg, hω]
-  let A : J.NonsingularSymmetricForm :=
-    { carrier := .of R ((J.formDualComplex P.complex).X (-1) ×
-        J.FormDual ((J.formDualComplex P.complex).X (-1)))
-      finite := inferInstance
-      projective := inferInstance
-      form := metabolicForm hQ (-ω)
-      formTranspose_form := formTranspose_metabolicForm hQ (-ω) hω' }
+  let A : J.NonsingularSymmetricForm := metabolic hJ hω'
   let Z : J.NonsingularSymmetricForm :=
     { carrier := (J.formDualComplex P.boundary.complex).X 0
       finite := inferInstance
@@ -572,7 +567,7 @@ theorem exists_isMetabolic_orthogonalSum (hJ : J.IsInvertible) (P : J.SymmetricP
   have hXZ : IsIsometric X Z := isIsometric_iff.2 ⟨g, hg hβ hd hβδ⟩
   have hZA : IsMetabolic (Z.orthogonalSum A) := isMetabolic_iff.2 <|
     exists_isLagrangian_prodForm hQ (.ofBijective β hβb) _ _ s ω h₀ h₁ h₂
-  refine ⟨A, isMetabolic_iff.2 ⟨_, isLagrangian_metabolicForm hQ (-ω)⟩,
+  refine ⟨A, isMetabolic_metabolic hJ hω',
     hZA.of_isIsometric (hXZ.symm.orthogonalSum (.refl A)), fun hPe ↦ isEven_iff.2 fun x ↦
       (exists_add_apply_eq_metabolicForm_apply_self_iff hQ (-ω) x).2 ?_⟩
   obtain ⟨a, ha⟩ := exists_add_apply_eq_of_isEven hPe z hz hωψ x.1

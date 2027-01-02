@@ -56,6 +56,10 @@ pair `(x, x)`.
   metabolic form.
 * `TauCeti.ModuleWithInvolution.exists_add_apply_eq_metabolicForm_apply_self_iff`: a diagonal value
   of the metabolic form of `ω` is a norm if and only if the corresponding one of `ω` is.
+* `TauCeti.ModuleWithInvolution.exists_metabolicForm_prodForm_apply_eq`: a metabolic form becomes
+  isometric to the hyperbolic form after adding a suitable form.
+* `TauCeti.ModuleWithInvolution.IsLagrangian.exists_metabolicForm_apply_eq`: a nonsingular symmetric
+  form with a Lagrangian is isometric to a metabolic form.
 
 ## References
 
@@ -239,5 +243,67 @@ theorem isLagrangian_metabolicForm :
       rw [← map_eq_zero_iff _ h.injective]
       simp [DFunLike.ext_iff]
     simpa [Prod.forall] using hx.symm
+
+/-- **Splitting off a hyperbolic form.** Let `b` be a nonsingular symmetric pairing on `P` and let
+`u : Q → P` be a map along which `b` pulls back to `-ω`. Then the sums of `b` with the metabolic
+form of `ω` and with the hyperbolic form on `Q ⊕ DQ` are isometric. -/
+theorem exists_metabolicForm_prodForm_apply_eq {ω} {b : P ≃ₗ[R] J.FormDual P}
+    (hb : J.formTranspose b.toLinearMap = b.toLinearMap) (u : Q →ₗ[R] P)
+    (hu : ∀ q q', b (u q) (u q') = -ω q q') :
+    ∃ g : ((Q × J.FormDual Q) × P) ≃ₗ[R] ((Q × J.FormDual Q) × P), ∀ x y,
+      J.prodForm (metabolicForm h ω) b (g x) (g y) = J.prodForm (metabolicForm h 0) b x y := by
+  -- The vectors `(q, u q)` span a second isotropic copy of `Q`, still dual to `DQ`; the elements of
+  -- `P` are corrected in `DQ` to become orthogonal to it.
+  let v : P →ₗ[R] J.FormDual Q := J.formDualMap u ∘ₗ b.toLinearMap
+  refine ⟨
+    { toFun x := ((x.1.1, x.1.2 - v x.2), x.2 + u x.1.1)
+      invFun x := ((x.1.1, x.1.2 + v (x.2 - u x.1.1)), x.2 - u x.1.1)
+      map_add' x y := by ext <;> simp <;> abel
+      map_smul' r x := by ext <;> simp [smul_sub]
+      left_inv x := by simp
+      right_inv x := by simp }, fun x y ↦ ?_⟩
+  have h₁ : J (b y.2 (u x.1.1)) = b (u x.1.1) y.2 := apply_eq_apply_swap_of_formTranspose_eq hb _ _
+  simp [v, hu, h₁]
+  abel
+
+/-- **Forms with a Lagrangian are metabolic forms.** Let `N` be a Lagrangian of a nonsingular
+symmetric pairing `b` on `P`, with complement `U`. Then `U` is reflexive, and `b` is isometric to
+the metabolic form on `U ⊕ DU` given by the restriction of `b` to `U`. -/
+theorem IsLagrangian.exists_metabolicForm_apply_eq {b : P ≃ₗ[R] J.FormDual P}
+    (hN : IsLagrangian b.toLinearMap N) (hb : J.formTranspose b.toLinearMap = b.toLinearMap)
+    {U : Submodule R P} (hU : IsCompl N U) :
+    ∃ (h : Function.Bijective (J.formDualEval U)) (g : (U × J.FormDual U) ≃ₗ[R] P), ∀ x y,
+      b (g x) (g y) =
+        metabolicForm h (J.formDualMap U.subtype ∘ₗ b.toLinearMap ∘ₗ U.subtype) x y := by
+  let π : P →ₗ[R] U := U.projectionOnto N hU.symm
+  have hπ (u : U) : π u = u := U.projectionOnto_apply_left hU.symm u
+  have hπN (x : P) : π x = 0 ↔ x ∈ N := U.projectionOnto_apply_eq_zero_iff hU.symm
+  have h : Function.Bijective (J.formDualEval U) := J.formDualEval_bijective_of_comp_eq_id _ _
+    (U.projectionOnto_comp_subtype hU.symm)
+    (J.formDualEval_bijective_of_formTranspose_eq hb b.bijective)
+  -- The Lagrangian is identified with `DU` by `f ↦ b⁻¹(f ∘ π)`.
+  let n : J.FormDual U →ₗ[R] P := b.symm.toLinearMap ∘ₗ J.formDualMap π
+  have hn (f : J.FormDual U) (x : P) : b (n f) x = f (π x) := by simp [n]
+  have hnN (f : J.FormDual U) : n f ∈ N :=
+    (hN.mem_iff _).2 fun y hy ↦ by simp [hn, (hπN y).2 hy]
+  let g : U × J.FormDual U →ₗ[R] P := U.subtype.coprod n
+  have hg (x y : U × J.FormDual U) : b (g x) (g y) =
+      metabolicForm h (J.formDualMap U.subtype ∘ₗ b.toLinearMap ∘ₗ U.subtype) x y := by
+    have h₁ : b x.1 (n y.2) = J (y.2 x.1) := by
+      simpa [hn, hπ] using (apply_eq_apply_swap_of_formTranspose_eq hb (n y.2) x.1).symm
+    simp [g, h₁, hn, hπ, (hπN _).2 (hnN y.2)]
+    abel
+  refine ⟨h, .ofBijective g ⟨(injective_iff_map_eq_zero g).2 fun x hx ↦ ?_, fun x ↦ ?_⟩, hg⟩
+  · refine (metabolicForm h (J.formDualMap U.subtype ∘ₗ b.toLinearMap ∘ₗ
+      U.subtype)).map_eq_zero_iff.1 (FormDual.ext fun y ↦ ?_)
+    rw [← hg, hx, map_zero, zero_apply, zero_apply]
+  · have hx (y : P) : y - π y ∈ N := (hπN _).1 (by rw [map_sub, hπ, sub_self])
+    refine ⟨(π x, J.formDualMap U.subtype (b (x - π x))), ?_⟩
+    have hnx : n (J.formDualMap U.subtype (b (x - π x))) = x - π x :=
+      b.injective <| FormDual.ext fun y ↦ by
+        rw [hn, formDualMap_apply, Submodule.subtype_apply, ← sub_eq_zero, ← map_sub, ← neg_sub y,
+          map_neg, neg_eq_zero]
+        exact hN.apply_eq_zero (hx x) (hx y)
+    simp only [g, LinearMap.coprod_apply, hnx, Submodule.subtype_apply, add_sub_cancel]
 
 end TauCeti.ModuleWithInvolution
