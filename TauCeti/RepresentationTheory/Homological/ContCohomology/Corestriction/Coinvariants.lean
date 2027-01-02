@@ -105,9 +105,10 @@ private theorem traceKerCover_comp_incl_eq_sum (hU : IsOpen (U : Set G)) :
   have h₂ (x : G ⧸ U) : E (coindEvalHom U M x ≫ conjCoind U M x.out⁻¹ - coindEvalHom U M x) =
       DiscreteCoind.conj U U M x.out⁻¹ (by
         rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq]) (φ x) - φ x :=
-    -- As above, the two morphisms evaluate as evaluation at `x` and conjugation, by `rfl`.
+    -- As above, `coindEvalHom U M x` evaluates as evaluation at `x`, by `rfl`.
     (map_sub E _ _).trans
-      (congrArg₂ (· - ·) (TopRep.comp_apply (coindEvalHom U M x) (conjCoind U M x.out⁻¹) φ) rfl)
+      (congrArg₂ (· - ·) ((TopRep.comp_apply (coindEvalHom U M x) (conjCoind U M x.out⁻¹) φ).trans
+        (conjCoind_hom_apply U M x.out⁻¹ (φ x))) rfl)
   exact h₁.trans ((DiscreteCoind.traceKerCover_apply U M φ).trans
     ((Finset.sum_congr rfl fun x _ => (h₂ x).symm).trans (map_sum E _ Finset.univ).symm))
 

@@ -27,7 +27,8 @@ The bijectivity holds for `M` a `p`-primary torsion module and `cd_p Gal(L/F) �
 
 ## Main definitions
 
-* `IntermediateField.galoisConjRepresentation`: the representation of `Gal(E/F)` on `Hⁿ(Gal(L/E), M)`.
+* `IntermediateField.galoisConjRepresentation`: the representation of `Gal(E/F)` on
+  `Hⁿ(Gal(L/E), M)`.
 * `TauCeti.galoisCorestrictionCoinvariantsEquiv`: the isomorphism
   `Hⁿ(Gal(L/E), M)_{Gal(E/F)} ≃+ Hⁿ(Gal(L/F), M)` induced by corestriction.
 

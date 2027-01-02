@@ -282,7 +282,7 @@ theorem conjNormalMap_comp (g h : G) (n : ℕ) :
 /-- The conjugation `f ↦ (x ↦ g • f (g⁻¹ x))` of `Coind_V^G M`, for normal `V`, as an endomorphism
 of its coefficient object. Shapiro's map carries its coefficient map to `(g)_*`
 (`shapiroMap_comp_conjNormalMap`). -/
-noncomputable abbrev conjCoind (g : G) :
+noncomputable def conjCoind (g : G) :
     ofDiscreteModule ℤ G (DiscreteCoind G V M) ⟶ ofDiscreteModule ℤ G (DiscreteCoind G V M) :=
   ofDiscreteModuleMap
     (DiscreteCoind.conj V V M g (by
@@ -290,13 +290,22 @@ noncomputable abbrev conjCoind (g : G) :
     fun h F => _root_.map_smul (DiscreteCoind.conj V V M g (by
       rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq])) h F
 
+omit [TopologicalSpace M] [DiscreteTopology M] in
+/-- The endomorphism `conjCoind V M g` is the conjugation `DiscreteCoind.conj` by `g`. -/
+@[simp]
+theorem conjCoind_hom_apply (g : G) (F : DiscreteCoind G V M) :
+    (conjCoind V M g).hom F = DiscreteCoind.conj V V M g (by
+      rw [MulEquiv.toMonoidHom_eq_coe, Subgroup.Normal.map_conj_eq]) F :=
+  ofDiscreteModuleMap_hom_apply _ _ F
+
 /-- **Shapiro's map intertwines conjugation**: for a normal subgroup `V`, Shapiro's map followed by
 `(g)_*` is the coefficient map of the conjugation of `Coind_V^G M` by `g`, followed by Shapiro's
 map. -/
 theorem shapiroMap_comp_conjNormalMap [LocallyCompactSpace G] (g : G) (n : ℕ) :
     shapiroMap V M n ≫ conjNormalMap V M g n =
-      (continuousCohomologyFunctor _ _ n).map (conjCoind V M g) ≫ shapiroMap V M n :=
-  shapiroMap_comp_map_of_conj V V M g _ (fun v => by simp)
+      (continuousCohomologyFunctor _ _ n).map (conjCoind V M g) ≫ shapiroMap V M n := by
+  rw [conjCoind]
+  exact shapiroMap_comp_map_of_conj V V M g _ (fun v => by simp)
     (conjNormalPair V M g) (conjNormalPair_hom_apply V M g) n
 
 /-- **Conjugation is natural in the coefficients**: for a `G`-equivariant map `f : M → N`, the
