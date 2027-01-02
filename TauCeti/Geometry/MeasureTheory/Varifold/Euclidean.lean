@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 public import TauCeti.Topology.Sets.Opens
 import Mathlib.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Prod.Marginal
 
 /-!
 # Varifolds on an open subset of a Euclidean space
@@ -49,7 +50,8 @@ determined by its restrictions to the sets of an open cover of `W`
 
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
 * `Euclidean.ae_of_ae_weight`: a property holding `‖V‖`-almost everywhere holds at the base point of
-  `V`-almost every pair.
+  `V`-almost every pair. `Euclidean.ae_weight_iff` compares the weight with the first marginal
+  `V.fst`, a measure on `W`.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
   set. Conversely a compact set of pairs lies over a ball (`Euclidean.exists_forall_norm_fst_lt`),
@@ -65,6 +67,8 @@ determined by its restrictions to the sets of an open cover of `W`
   `Euclidean.integrable_comp_coe_fst_of_hasCompactSupport`: continuous functions compactly
   supported in `W` are integrable against the weight and, after projection, against the varifold.
 * `Euclidean.ae_mem_support_weight`: `V` is carried by `π ⁻¹' spt ‖V‖`.
+* `Euclidean.fst_restrictOpens`: the first marginal of a restriction to an open subset. It is
+  σ-finite if that of the varifold is (`Euclidean.sigmaFinite_fst_restrictOpens`).
 * `Euclidean.weight_restrictOpens`, `Euclidean.support_weight_restrictOpens_inter`: the weight
   and the support of a restriction to an open subset.
 * `Euclidean.ext_of_restrictOpens`: a varifold is determined by its restrictions to an open cover.
@@ -229,6 +233,13 @@ theorem exists_forall_norm_fst_lt {K : Set (W × grassmannian ℝ E k)} (hK : Is
 
 variable [BorelSpace E]
 
+/-- A property holds at `‖V‖`-almost every point exactly when it holds at almost every point of
+`W` for the first marginal of `V`. -/
+theorem ae_weight_iff {p : E → Prop} : (∀ᵐ x ∂weight V, p x) ↔ ∀ᵐ x : W ∂V.fst, p x := by
+  have he : MeasurableEmbedding (Subtype.val : W → E) := .subtypeVal W.isOpen.measurableSet
+  -- `Measure.fst` is by definition the pushforward along `Prod.fst`.
+  rw [weight_eq_map_map_fst, he.ae_map_iff, Measure.fst]
+
 /-- The weight of a varifold is finite on the compact subsets of `W`. -/
 theorem weight_lt_top_of_isCompact [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts V]
     {K : Set E} (hK : IsCompact K) (hKW : K ⊆ W) : weight V K < ∞ := by
@@ -351,6 +362,21 @@ theorem restrictOpens_restrict (h : W' ≤ W) (A : Set E) :
     restrictOpens (V.restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' A))) h =
       (restrictOpens V h).restrict (Prod.fst ⁻¹' (Subtype.val ⁻¹' A)) :=
   (measurableEmbedding_inclusion_prodMap h).comap_restrict V _
+
+/-- The first marginal of the restriction of `V` to an open `W' ⊆ W` is the first marginal of `V`,
+pulled back to `W'`. -/
+@[simp]
+theorem fst_restrictOpens (h : W' ≤ W) :
+    (restrictOpens V h).fst = V.fst.comap (inclusion h) := by
+  rw [restrictOpens_def,
+    (W'.isOpen.measurableSet.measurableEmbedding_inclusion h).fst_comap_prodMap_id]
+
+/-- The first marginal of the restriction of a varifold to an open subset is σ-finite if that of the
+varifold is. -/
+instance sigmaFinite_fst_restrictOpens [SigmaFinite V.fst] (h : W' ≤ W) :
+    SigmaFinite (restrictOpens V h).fst := by
+  rw [fst_restrictOpens]
+  exact .comap _ (W'.isOpen.measurableSet.measurableEmbedding_inclusion h).measurable.nullMeasurable
 
 /-- The weight of the restriction of `V` to an open `W' ⊆ W` is the restriction `‖V‖⌞W'` of the
 weight of `V`. -/

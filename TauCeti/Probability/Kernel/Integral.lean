@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.Kernel.Finite
-import Mathlib.Probability.Kernel.MeasurableLIntegral
+import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Integration against kernels
@@ -17,6 +19,11 @@ normalization by multiplying by one plus the slice's total mass. Only the chosen
 to be finite; the kernel need not have uniformly bounded masses or even be s-finite.
 These identities let finite-kernel integration results apply to individually finite slices.
 
+For a finite kernel `κ`, the integral over any slice of a function bounded by `c` is bounded by
+`κ.bound * c`, uniformly in the slice (`ProbabilityTheory.Kernel.norm_integral_le_bound_mul`).
+Hence the fibre integrals of a continuous function on `X × Y`, with `Y` compact, are locally
+integrable for every locally finite measure on `X` (`Continuous.locallyIntegrable_integral_kernel`).
+
 For an s-finite kernel, the integrals of a jointly measurable function over the sections of a
 measurable set of the product depend measurably on the point
 (`Measurable.setLIntegral_kernel_prodMk_right`).
@@ -24,7 +31,7 @@ measurable set of the product depend measurably on the point
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory Set Filter Topology
 open scoped ENNReal
 
 namespace ProbabilityTheory.Kernel
@@ -46,6 +53,35 @@ theorem integral_eq_smul_normalize {F : Type*} [NormedAddCommGroup F] [NormedSpa
   have h0 : (1 + κ a univ).toReal ≠ 0 := (ENNReal.toReal_pos (by simp) (by simp [ha])).ne'
   rw [normalize_apply, integral_smul_measure, ENNReal.toReal_inv, smul_smul,
     mul_inv_cancel₀ h0, one_smul]
+
+/-- The integral against `κ a` of a function almost everywhere bounded by `c` is bounded by
+`κ.bound * c`, which does not depend on `a`. -/
+theorem norm_integral_le_bound_mul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (κ : Kernel α β) [IsFiniteKernel κ] {a : α} {f : β → F} {c : ℝ} (hc : 0 ≤ c)
+    (hf : ∀ᵐ x ∂κ a, ‖f x‖ ≤ c) : ‖∫ x, f x ∂κ a‖ ≤ κ.bound.toReal * c := by
+  refine (norm_integral_le_of_norm_le_const hf).trans ?_
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_right
+    (ENNReal.toReal_mono κ.bound_ne_top (κ.measure_le_bound a univ)) hc
+
+/-- Let `Y` be compact and `κ` a finite kernel from `X` to `Y`. The fibre integrals
+`x ↦ ∫ y, f (x, y) ∂κ x` of a continuous function `f` on `X × Y` are locally integrable for every
+locally finite measure on `X`. -/
+theorem _root_.Continuous.locallyIntegrable_integral_kernel {X Y F : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y] [CompactSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] [SecondCountableTopologyEither X Y]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [SecondCountableTopologyEither (X × Y) F]
+    {f : X × Y → F} (hf : Continuous f) (κ : Kernel X Y) [IsFiniteKernel κ] (μ : Measure X)
+    [IsLocallyFiniteMeasure μ] : LocallyIntegrable (fun x ↦ ∫ y, f (x, y) ∂κ x) μ := fun x ↦ by
+  obtain ⟨C, hC⟩ := exists_gt ‖ContinuousMap.curry ⟨f, hf⟩ x‖
+  have hbdd : ∀ᶠ z in 𝓝 x, ∀ y, ‖f (z, y)‖ < C :=
+    ContinuousMap.eventually_forall_norm_lt_of_norm_curry_lt ⟨f, hf⟩ hC
+  refine (μ.finiteAt_nhds x).integrableAtFilter
+    hf.stronglyMeasurable.integral_kernel_prod_right'.stronglyMeasurableAtFilter
+    (isBoundedUnder_of_eventually_le (a := κ.bound.toReal * C) ?_)
+  filter_upwards [hbdd] with z hz
+  exact κ.norm_integral_le_bound_mul ((norm_nonneg _).trans hC.le)
+    (Eventually.of_forall fun y ↦ (hz y).le)
 
 /-- The integrals of a jointly measurable function `f` over the sections of a measurable set `D`,
 against an s-finite kernel `κ`, depend measurably on the point `a`. Mathlib's

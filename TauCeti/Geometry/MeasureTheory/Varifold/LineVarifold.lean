@@ -54,6 +54,8 @@ Hence no bound `|δV(X)| ≤ C sup |X|` holds for the fields supported in any cl
   `Euclidean.halfLineVarifold a u P` is the half-line `TauCeti.halfLine a u`.
 * `Euclidean.weight_lineVarifold_eq_restrict`: for a unit vector `u` the weight of
   `Euclidean.lineVarifold a u P` is the one-dimensional Hausdorff measure on the line.
+* `Euclidean.lineVarifold_eq_prod`: the line varifold is the product of a measure that does not
+  depend on `P` with the Dirac mass at `P`.
 * `Euclidean.ae_snd_eq_lineVarifold`: almost every pair of the line varifold has the plane `P`.
 * `Euclidean.firstVariation_lineVarifold_apply`: `δV(X) = ∫ tr (P ∘ DX(a + t u)) dt`.
 * `Euclidean.firstVariation_verticalLift_verticalField`: `δV(X_n) = ∫ ψ(a + t u) dt`.
@@ -232,6 +234,15 @@ theorem weight_lineVarifold_eq_restrict {a u : E} (hu : ‖u‖ = 1) (P : grassm
       (IsometryEquiv.addLeft a).isometry.comp (LinearIsometry.toSpanSingleton ℝ E hu).isometry
   rw [weight_lineVarifold, ← hiso.map_euclideanHausdorffMeasure, euclideanHausdorffMeasure_one,
     hausdorffMeasure_real]
+
+/-- The varifold of a line carrying the plane `P` is the product of a measure that does not depend
+on `P` with the Dirac mass at `P`. -/
+theorem lineVarifold_eq_prod (a u : E) (P : grassmannian ℝ E k) :
+    lineVarifold a u P =
+      ((volume : Measure ℝ).map fun t ↦ (⟨a + t • u, by simp⟩ : (⊤ : Opens E))).prod
+        (Measure.dirac P) := by
+  rw [Measure.prod_dirac, Measure.map_map (by fun_prop) (by fun_prop), lineVarifold_def]
+  exact congrArg volume.map (funext (lineVarifoldParam_apply a u P))
 
 /-- Almost every pair of a line varifold has the constant plane. -/
 theorem ae_snd_eq_lineVarifold (a u : E) (P : grassmannian ℝ E k) :

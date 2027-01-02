@@ -44,6 +44,10 @@ in the kernel, and homogeneous in the base.
   from `c y` and `κ y` can be made in either order.
 * `MeasureTheory.Measure.compProd_restrict_left` — restricting the base to `s` restricts the
   composition-product to `s ×ˢ univ`.
+* `MeasurableEmbedding.comap_compProd` — pulling `μ ⊗ₘ κ` back along `Prod.map f id`, for a
+  measurable embedding `f` of the base, pulls back `μ` and the input of `κ`.
+* `MeasureTheory.Measure.sFinite_fst_of_compProd_fst_eq` — if some kernel `κ` satisfies
+  `ρ.fst ⊗ₘ κ = ρ`, then `ρ.fst` is s-finite.
 * `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
   `μ {a}` times the row `κ a` on the fibre over `a`.
 * `MeasureTheory.Measure.compProd_apply_preimage_fst_singleton_inter`: the part of any set `T`
@@ -61,6 +65,8 @@ in the kernel, and homogeneous in the base.
   integral against the image of `μ ⊗ₘ η` in the vectors indexed by `ι ⊕ κ` is an iterated integral.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
+* `MeasureTheory.Measure.lintegral_compProd₀` — the integral of an almost everywhere measurable
+  function against `μ ⊗ₘ κ` is an iterated integral.
 * `AEMeasurable.lintegral_compProd` — the inner integrals of the iterated integral of an almost
   everywhere measurable function against `μ ⊗ₘ κ` are almost everywhere measurable for `μ`.
 * `MeasureTheory.Measure.compProd_mono` — `μ ⊗ₘ κ` is monotone in `μ` and in `κ`.
@@ -153,6 +159,15 @@ theorem quasiMeasurePreserving_fst_compProd (μ : Measure W) (κ : Kernel W Z) :
   rw [map_apply measurable_fst hs, compProd_apply (measurable_fst hs)]
   exact (lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left (measurable_fst hs))).2
     ((measure_eq_zero_iff_ae_notMem.1 hμs).mono fun a ha ↦ by simp [Set.preimage, ha])
+
+/-- The integral of an almost everywhere measurable function against `μ ⊗ₘ κ` is an iterated
+integral. Mathlib's `MeasureTheory.Measure.lintegral_compProd` is the case of a measurable
+function. -/
+theorem lintegral_compProd₀ {μ : Measure W} [SFinite μ] {κ : Kernel W Z} [IsSFiniteKernel κ]
+    {f : W × Z → ℝ≥0∞} (hf : AEMeasurable f (μ ⊗ₘ κ)) :
+    ∫⁻ p, f p ∂(μ ⊗ₘ κ) = ∫⁻ x, ∫⁻ z, f (x, z) ∂κ x ∂μ := by
+  rw [compProd, Kernel.lintegral_compProd₀ _ _ _ hf]
+  simp
 
 /-- If `f` is almost everywhere measurable for `μ ⊗ₘ κ`, then its integral over the kernel fibre is
 almost everywhere measurable for `μ`. -/
@@ -313,6 +328,16 @@ theorem compProd_restrict_left (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
   rw [compProd, compProd, ← Kernel.restrict_const hs, ← Kernel.restrict_apply _ (hs.prod .univ),
     Kernel.compProd_restrict_left]
 
+/-- Pulling a composition-product back along a measurable embedding `f` of the base pulls back the
+base measure and the input of the kernel. -/
+theorem _root_.MeasurableEmbedding.comap_compProd {f : W → Y} (hf : MeasurableEmbedding f)
+    (μ : Measure Y) [SFinite μ] (κ : Kernel Y Z) [IsSFiniteKernel κ] :
+    (μ ⊗ₘ κ).comap (Prod.map f id) = μ.comap f ⊗ₘ κ.comap f hf.measurable := by
+  have hF : MeasurableEmbedding (Prod.map f (id : Z → Z)) := hf.prodMap .id
+  apply hF.map_injective
+  rw [hF.map_comap, map_prodMap_compProd_comap, hf.map_comap,
+    compProd_restrict_left _ _ hf.measurableSet_range, Set.range_prodMap, Set.range_id]
+
 /-- Restricting the base of a composition-product to a point `a` leaves the row `κ a` on the fibre
 over `a`, weighted by the mass `μ {a}`. -/
 theorem restrict_singleton_compProd (μ : Measure W) (a : W)
@@ -366,6 +391,14 @@ instance sigmaFinite_compProd (μ : Measure W) [SigmaFinite μ] (κ : Kernel W Z
   refine .of_map _ measurable_fst.aemeasurable ?_
   rw [← restrict_univ (μ := μ ⊗ₘ κ), map_fst_restrict_compProd_eq_withDensity μ κ .univ]
   exact .withDensity_of_ne_top' fun x ↦ measure_ne_top (κ x) _
+
+/-- The first marginal of a measure that is disintegrated over it by some kernel is s-finite. The
+kernel is not assumed to be s-finite. -/
+theorem sFinite_fst_of_compProd_fst_eq {ρ : Measure (W × Z)} {κ : Kernel W Z}
+    (hκ : ρ.fst ⊗ₘ κ = ρ) : SFinite ρ.fst := by
+  by_contra h
+  rw [compProd_of_not_sfinite _ _ h] at hκ
+  exact h (by rw [← hκ, fst_zero]; infer_instance)
 
 /-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
 theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
