@@ -9,7 +9,9 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 public import TauCeti.Topology.Algebra.PointTopology.Group
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.RationalPoints
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.IwahoriFactorization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.ClosedEmbedding
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.IwahoriFactorization
 import TauCeti.NumberTheory.LocalField.Topology
@@ -18,9 +20,9 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalCongruence
 /-!
 # Iwahori factorizations for cocharacters over a local field
 
-Let `E` be a nonarchimedean local field, `G` an affine group of finite type over `E` and `λ` a
-cocharacter of `G`. Every neighbourhood of `1` in `G(E)` contains a compact open subgroup `K` with
-an Iwahori factorization
+Let `E` be a nonarchimedean local field, `G` an affine group of finite type over a commutative ring
+`R` of which `E` is an algebra, for instance `R = E`, and `λ` a cocharacter of `G`. Every
+neighbourhood of `1` in `G(E)` contains a compact open subgroup `K` with an Iwahori factorization
 
 `K = (K ∩ U(λ)(E)) (K ∩ Z(λ)(E)) (K ∩ U(-λ)(E))`
 
@@ -32,13 +34,13 @@ Neither smoothness of `G` nor a model of `G` and `λ` over the valuation ring is
 groups over the valuation ring, the factorizations of the congruence subgroups are in
 `TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology`.
 
-The proof takes for `K` the preimage of a principal congruence subgroup of `GL_n(E)` under a closed
-embedding `ψ : G(E) → GL_n(E)` that sends `λ` to a diagonal cocharacter
-(`BialgHom.exists_isClosedEmbedding_generalLinearGroup`). A small element `x` of `G(E)` is a product
-of elements of `U(λ)(E)`, `Z(λ)(E)` and `U(-λ)(E)`, because the big cell is a neighbourhood of `1`
-(`BialgHom.exists_forall_exists_unipotent_mul_levi_mul_unipotent_eq`). The images of the factors
-under `ψ` are the factors of `ψ x` in the Iwahori factorization of the congruence subgroup, by the
-uniqueness of block `LDU` factorizations.
+By base change one can assume that `R = E`. The proof then takes for `K` the preimage of a principal
+congruence subgroup of `GL_n(E)` under a closed embedding `ψ : G(E) → GL_n(E)` that sends `λ` to a
+diagonal cocharacter (`BialgHom.exists_isClosedEmbedding_generalLinearGroup`). A small element `x`
+of `G(E)` is a product of elements of `U(λ)(E)`, `Z(λ)(E)` and `U(-λ)(E)`, because the big cell is a
+neighbourhood of `1` (`BialgHom.exists_forall_exists_unipotent_mul_levi_mul_unipotent_eq`). The
+images of the factors under `ψ` are the factors of `ψ x` in the Iwahori factorization of the
+congruence subgroup, by the uniqueness of block `LDU` factorizations.
 
 ## Main results
 
@@ -53,21 +55,19 @@ uniqueness of block `LDU` factorizations.
 public section
 
 open Matrix OrderDual Topology ValuativeRel WithConv TauCeti TauCeti.Cocharacter
-open scoped TauCeti.PointTopology
+open scoped TauCeti.PointTopology TensorProduct
 
-universe u
+universe u v
 
 namespace BialgHom
 
-variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H] [Algebra.FiniteType E H]
+variable {E : Type u} {H : Type v} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [CommRing H]
 
-/-- **Small compact open subgroups with Iwahori factorizations.** Let `λ` be a cocharacter of an
-affine group `G = Spec H` of finite type over a nonarchimedean local field `E`. Every neighbourhood
-of `1` in `G(E)` contains a compact open subgroup `K` with an Iwahori factorization with respect to
-`U(λ)(E)`, `Z(λ)(E)` and `U(-λ)(E)`, for which `λ(t)` is strictly positive for every `t ≠ 0` in the
-maximal ideal of the valuation ring. -/
-theorem exists_hasIwahoriFactorization_forall_isStrictlyPositive
+/-- The case of `BialgHom.exists_hasIwahoriFactorization_forall_isStrictlyPositive` in which the
+group and the cocharacter are defined over the local field itself. -/
+private theorem exists_hasIwahoriFactorization_forall_isStrictlyPositive_self
+    [HopfAlgebra E H] [Algebra.FiniteType E H]
     (l : H →ₐc[E] LaurentPolynomial E) {s : Set (WithConv (H →ₐ[E] E))} (hs : s ∈ 𝓝 1) :
     ∃ K : Subgroup (WithConv (H →ₐ[E] E)), (K : Set (WithConv (H →ₐ[E] E))) ⊆ s ∧
       IsCompact (K : Set (WithConv (H →ₐ[E] E))) ∧ IsOpen (K : Set (WithConv (H →ₐ[E] E))) ∧
@@ -105,5 +105,55 @@ theorem exists_hasIwahoriFactorization_forall_isStrictlyPositive
   · rw [hU, hU']
     exact (isStrictlyPositive_blockCocharacter hϖ hϖt
       (fun _ _ _ _ h ↦ ofDual_lt_ofDual.2 h) r).comap hψ.isInducing (ht t)
+
+/-- **Small compact open subgroups with Iwahori factorizations.** Let `λ` be a cocharacter of an
+affine group `G = Spec H` of finite type over a commutative ring `R`, and let `E` be a
+nonarchimedean local field that is an `R`-algebra, for instance `R = E` or `R = 𝒪[E]`. Every
+neighbourhood of `1` in `G(E)` contains a compact open subgroup `K` with an Iwahori factorization
+with respect to `U(λ)(E)`, `Z(λ)(E)` and `U(-λ)(E)`, for which `λ(t)` is strictly positive for every
+`t ≠ 0` in the maximal ideal of the valuation ring. -/
+theorem exists_hasIwahoriFactorization_forall_isStrictlyPositive {R : Type*} [CommRing R]
+    [HopfAlgebra R H] [Algebra.FiniteType R H] [Algebra R E]
+    (l : H →ₐc[R] LaurentPolynomial R) {s : Set (WithConv (H →ₐ[R] E))} (hs : s ∈ 𝓝 1) :
+    ∃ K : Subgroup (WithConv (H →ₐ[R] E)), (K : Set (WithConv (H →ₐ[R] E))) ⊆ s ∧
+      IsCompact (K : Set (WithConv (H →ₐ[R] E))) ∧ IsOpen (K : Set (WithConv (H →ₐ[R] E))) ∧
+      K.HasIwahoriFactorization (unipotent E l) (unipotent E l.oppositeCocharacter)
+        (levi E l).subtype ∧
+      ∀ (ϖ : 𝒪[E]) (t : Eˣ), ϖ ∈ 𝓂[E] → (ϖ : E) = t →
+        K.IsStrictlyPositive (unipotent E l) (unipotent E l.oppositeCocharacter)
+          (levi E l).subtype ⟨pointsHom E l t, pointsHom_mem_levi t⟩ := by
+  -- Pull back the subgroup for the base change of `G` to `E` along `G(E) ≃ G_E(E)`.
+  let e : WithConv (H →ₐ[R] E) ≃ₜ* WithConv (E ⊗[R] H →ₐ[E] E) :=
+    PointTopology.baseChangePointsContinuousMulEquiv
+  let ψ : WithConv (H →ₐ[R] E) →* WithConv (E ⊗[R] H →ₐ[E] E) := e.toMulEquiv.toMonoidHom
+  have hψ : IsClosedEmbedding ψ := e.toHomeomorph.isClosedEmbedding
+  have he (x) : ψ x = AlgHom.baseChangePointsMulEquiv x :=
+    PointTopology.baseChangePointsContinuousMulEquiv_apply x
+  have hU : unipotent E l = (unipotent E (l.baseChangeCocharacter E)).comap ψ := by
+    ext x
+    simp [he]
+  have hU' : unipotent E l.oppositeCocharacter =
+      (unipotent E (l.baseChangeCocharacter E).oppositeCocharacter).comap ψ := by
+    ext x
+    simp [he, oppositeCocharacter_baseChangeCocharacter]
+  obtain ⟨K, hKs, hKc, hKo, hf, ha⟩ :=
+    (l.baseChangeCocharacter E).exists_hasIwahoriFactorization_forall_isStrictlyPositive_self
+      ((map_continuous e.symm).continuousAt.preimage_mem_nhds (by rwa [map_one]) :
+        e.symm ⁻¹' s ∈ 𝓝 1)
+  refine ⟨K.comap ψ, fun x hx ↦ by simpa [ψ] using hKs hx,
+    hψ.isCompact_preimage hKc, hKo.preimage hψ.continuous, ?_,
+    fun ϖ t hϖ hϖt ↦ ?_⟩
+  · refine hasIwahoriFactorization_iff.2 fun c hc ↦ ?_
+    rw [hU, hU']
+    obtain ⟨u, hu, z, hz, v, hv, h⟩ := hf.exists_eq_mul _ hc
+    obtain ⟨u, rfl⟩ := e.surjective u
+    obtain ⟨z, hzl⟩ := z
+    obtain ⟨z, rfl⟩ := e.surjective z
+    obtain ⟨v, rfl⟩ := e.surjective v
+    exact ⟨u, hu, ⟨z, (baseChangePointsMulEquiv_mem_levi_iff l z).1 (he z ▸ hzl)⟩, hz, v, hv,
+      hψ.injective (by simpa [ψ] using h)⟩
+  · rw [hU, hU']
+    exact (ha ϖ t hϖ hϖt).comap hψ.isInducing
+      (by simp [he, baseChangePointsMulEquiv_pointsHom])
 
 end BialgHom

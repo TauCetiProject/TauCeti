@@ -12,6 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
+import TauCeti.LinearAlgebra.Determinant.Projective.Operations
+import TauCeti.LinearAlgebra.Projection.ProdEquiv
 import TauCeti.LinearAlgebra.Determinant.Projective.Semilinear
 
 /-!
@@ -49,6 +51,9 @@ conjugation scales Haar measure on the points of `N`; see
   conjugation on `N` corresponds to the adjoint action on `Lie N`.
 * `TauCeti.HopfIdeal.projectiveDet_dualCotangentMap_quotientConjugationEquiv`: the determinant of
   the differential of conjugation on `N` is the determinant of the adjoint action on `Lie N`.
+* `TauCeti.HopfIdeal.projectiveDet_adjointRepresentation_eq_mul_of_isCompl`: the determinant of
+  `Ad(g)` is the product of those on `Lie N` and `Lie N'`, if the Lie algebra of the ambient group
+  is their direct sum and `g` normalizes both subgroups.
 * `TauCeti.HopfIdeal.val_stabilizerAdjointDet_of_eq_comapOfSurjective`: for a normal subgroup `N` of
   a closed subgroup `P`, the determinant at a point of `P` is that of the adjoint action of `P`.
 * `TauCeti.HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint`: over a reduced
@@ -120,6 +125,41 @@ theorem val_stabilizerAdjointDet_apply (g : MulAction.stabilizer (WithConv (H �
   (rfl)
 
 end Det
+
+/-- **The adjoint determinant for two subgroups with complementary Lie algebras.** If the Lie
+algebra of the ambient group is the direct sum of those of two closed subgroups, and all three are
+finite projective, then the determinant of `Ad(g)` for a rational point `g` normalizing both
+subgroups is the product of the determinants of its actions on their Lie algebras. -/
+theorem projectiveDet_adjointRepresentation_eq_mul_of_isCompl {J : HopfIdeal R H}
+    [Module.Finite R (Derivation R H (Bialgebra.CounitAlgebra R H R))]
+    [Module.Projective R (Derivation R H (Bialgebra.CounitAlgebra R H R))]
+    [Module.Finite R (I.lieSubalgebra (B := R))] [Module.Projective R (I.lieSubalgebra (B := R))]
+    [Module.Finite R (J.lieSubalgebra (B := R))] [Module.Projective R (J.lieSubalgebra (B := R))]
+    (h : IsCompl (I.lieSubalgebra (B := R)).toSubmodule (J.lieSubalgebra (B := R)).toSubmodule)
+    {g : WithConv (H →ₐ[R] R)} (hI : g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I)
+    (hJ : g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) J) :
+    LinearMap.projectiveDet (Derivation.adjointRepresentation R H R g) =
+      I.stabilizerAdjointDet ⟨g, hI⟩ * J.stabilizerAdjointDet ⟨g, hJ⟩ := by
+  have hres {I : HopfIdeal R H} (hg : g ∈ MulAction.stabilizer (WithConv (H →ₐ[R] R)) I)
+      (d : I.lieSubalgebra (B := R)) : (I.stabilizerAdjointRepresentation ⟨g, hg⟩ d :
+        Derivation R H _) = Derivation.adjointRepresentation R H R g d := by
+    simp
+  have hp : (I.lieSubalgebra (B := R)).toSubmodule ∈
+      Module.End.invtSubmodule (Derivation.adjointRepresentation R H R g) := fun d hd ↦
+    Submodule.mem_comap.2 (hres hI ⟨d, hd⟩ ▸ Subtype.property _)
+  have hq : (J.lieSubalgebra (B := R)).toSubmodule ∈
+      Module.End.invtSubmodule (Derivation.adjointRepresentation R H R g) := fun d hd ↦
+    Submodule.mem_comap.2 (hres hJ ⟨d, hd⟩ ▸ Subtype.property _)
+  have hfp : (Derivation.adjointRepresentation R H R g).restrict hp =
+      I.stabilizerAdjointRepresentation (B := R) ⟨g, hI⟩ :=
+    LinearMap.ext fun d ↦ Subtype.ext (hres hI d).symm
+  have hfq : (Derivation.adjointRepresentation R H R g).restrict hq =
+      J.stabilizerAdjointRepresentation (B := R) ⟨g, hJ⟩ :=
+    LinearMap.ext fun d ↦ Subtype.ext (hres hJ d).symm
+  have he := Submodule.conj_prodEquivOfIsCompl_prodMap_restrict h hp hq
+  rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, hfp, hfq] at he
+  rw [val_stabilizerAdjointDet_apply, val_stabilizerAdjointDet_apply,
+    ← LinearMap.projectiveDet_prodMap, ← he, LinearMap.projectiveDet_conj]
 
 /-- **The differential of conjugation between closed subgroups is the adjoint action.** Let `N` be
 the closed subgroup cut out by `I`, and let `J` cut out `gNg⁻¹` for a rational point `g`. The

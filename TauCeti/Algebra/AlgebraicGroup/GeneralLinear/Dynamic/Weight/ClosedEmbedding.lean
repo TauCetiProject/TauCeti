@@ -43,11 +43,11 @@ public section
 open Matrix OrderDual Topology WithConv TauCeti TauCeti.Cocharacter
 open scoped TauCeti.PointTopology
 
-universe u
+universe u v
 
 namespace BialgHom
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
+variable {k : Type u} {H : Type v} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
   (A : Type*) [CommRing A] [Algebra k A] [TopologicalSpace A] [IsTopologicalRing A] [T1Space A]
 
 /-- **Diagonalizing a cocharacter in a closed embedding.** Let `λ` be a cocharacter of an affine
