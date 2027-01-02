@@ -35,16 +35,16 @@ matrices, that `A` is constant on the orbit of `x₀`.
 
 If the action is transitive and a point is fixed by a principal congruence subgroup of a level whose
 radical contains the maximal ideal, then the permutations which come from `I₁` form a `p`-group, for
-`p` the characteristic of the residue field.
+`p` the characteristic of the residue field
+(`TauCeti.isPGroup_map_toPermHom_upperUnitriangularCongruenceSubgroup`).
 
 ## Main results
 
-* `TauCeti.actionSum_iwahoriOne_permutationGL_swap_smul`: `A (s x) = A x`.
+* `TauCeti.actionSum_upperUnitriangularCongruenceSubgroup_permutationGL_swap_smul`:
+  `A (s x) = A x`, also for the upper-unitriangular congruence subgroup modulo any ideal.
 * `TauCeti.actionSum_iwahoriOne_smul_eq`: `A` is constant on the orbit of `x₀`.
-* `TauCeti.isPGroup_map_toPermHom_iwahoriOne`: the permutations which come from `I₁` form a
-  `p`-group.
-* `TauCeti.isUnit_natCast_card_map_toPermHom_iwahoriOne`: their number is a unit in every semiring
-  in which the residue cardinality is a unit.
+* `TauCeti.isUnit_natCast_card_map_toPermHom_iwahoriOne`: the number of the permutations which come
+  from `I₁` is a unit in every semiring in which the residue cardinality is a unit.
 -/
 
 public section
@@ -53,7 +53,7 @@ open Matrix IsLocalRing MulAction
 
 namespace TauCeti
 
-variable {R V X : Type*} [CommRing R] [IsLocalRing R]
+variable {R V X : Type*} [CommRing R]
 
 section General
 
@@ -61,21 +61,25 @@ variable {m : Type*} [Fintype m] [LinearOrder m] [MulAction (GL m R) X]
 
 /-- The step at an adjacent pair `i ⋖ j`. Let `f` be a function on a `GL_m(R)`-set, invariant under
 the transvections at `(i, j)`, and let `x` be fixed by these transvections. If the translate of `f`
-by the permutation matrix `s` of the transposition of `i` and `j` has the same sum over the pro-`p`
-Iwahori subgroup at `x` as `f`, then the sums of `f` at `s x` and at `x` agree. -/
-theorem actionSum_iwahoriOne_permutationGL_swap_smul [AddCommMonoid V]
-    [Finite ((iwahoriOne m R).map (toPermHom (GL m R) X))] {f : X → V} {i j : m}
-    (hij : i ⋖ j) (hf : ∀ (c : R) (x : X), f (transvectionUnit hij.1.ne c • x) = f x)
+by the permutation matrix `s` of the transposition of `i` and `j` has the same sum at `x` as `f`
+over the upper-unitriangular congruence subgroup modulo an ideal `I`, for example over the pro-`p`
+Iwahori subgroup of a local ring, then the sums of `f` at `s x` and at `x` agree. -/
+theorem actionSum_upperUnitriangularCongruenceSubgroup_permutationGL_swap_smul [AddCommMonoid V]
+    {I : Ideal R} [Finite ((upperUnitriangularCongruenceSubgroup m I).map (toPermHom (GL m R) X))]
+    {f : X → V} {i j : m} (hij : i ⋖ j)
+    (hf : ∀ (c : R) (x : X), f (transvectionUnit hij.1.ne c • x) = f x)
     {x : X} (hx : ∀ c : R, transvectionUnit hij.1.ne c • x = x)
-    (hswap : (iwahoriOne m R).actionSum
+    (hswap : (upperUnitriangularCongruenceSubgroup m I).actionSum
       (fun y ↦ f (permutationGL (k := R) (Equiv.swap i j) • y)) x =
-        (iwahoriOne m R).actionSum f x) :
-    (iwahoriOne m R).actionSum f (permutationGL (k := R) (Equiv.swap i j) • x) =
-      (iwahoriOne m R).actionSum f x := by
+        (upperUnitriangularCongruenceSubgroup m I).actionSum f x) :
+    (upperUnitriangularCongruenceSubgroup m I).actionSum f
+        (permutationGL (k := R) (Equiv.swap i j) • x) =
+      (upperUnitriangularCongruenceSubgroup m I).actionSum f x := by
   set s := permutationGL (k := R) (Equiv.swap i j)
   have hs : s⁻¹ = s := permutationGL_swap_inv
   refine Subgroup.actionSum_smul_eq_of_forall_exists_eq_mul
-    (J := mackeySubgroup s (iwahoriOne m R) (iwahoriOne m R)) mackeySubgroup_le_right
+    (J := mackeySubgroup s (upperUnitriangularCongruenceSubgroup m I)
+      (upperUnitriangularCongruenceSubgroup m I)) mackeySubgroup_le_right
       (Subgroup.mem_normalizer_iff.2 fun g ↦ ?_) (fun h hh ↦ ?_) hswap
   · -- conjugation by the involution `s` exchanges the two conditions
     have hg : s⁻¹ * (s * g * s⁻¹) * s = g := by group
@@ -86,29 +90,10 @@ theorem actionSum_iwahoriOne_permutationGL_swap_smul [AddCommMonoid V]
     exact ⟨y, mem_mackeySubgroup_iff.2 ⟨hy, by rwa [hs]⟩, _, rfl, hx c, hf c⟩
 
 /-- Let `GL_m(R)` act transitively on `X`, and let a point `x₀` be fixed by the principal congruence
-subgroup of a level `J` whose radical contains the maximal ideal. This subgroup is normal, so it
-acts trivially on `X`, and the permutations of `X` which come from the pro-`p` Iwahori subgroup form
-a `p`-group, for a natural number `p` in the maximal ideal. -/
-theorem isPGroup_map_toPermHom_iwahoriOne [IsPretransitive (GL m R) X] {p : ℕ}
-    (hp : (p : R) ∈ maximalIdeal R) {J : Ideal R} (hJ : maximalIdeal R ≤ J.radical) {x₀ : X}
-    (hx₀ : ∀ g ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk J)).ker, g • x₀ = x₀) :
-    IsPGroup p ((iwahoriOne m R).map (toPermHom (GL m R) X)) := by
-  rintro ⟨_, g, hg, rfl⟩
-  obtain ⟨e, he⟩ := isPGroup_map_quotientMk_upperUnitriangularCongruenceSubgroup hJ (hJ hp)
-    ⟨_, Subgroup.mem_map_of_mem _ hg⟩
-  refine ⟨e, Subtype.ext (Equiv.ext fun x ↦ ?_)⟩
-  have hker : g ^ p ^ e ∈ (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk J)).ker := by
-    simpa [MonoidHom.mem_ker, Subtype.ext_iff] using he
-  obtain ⟨h, rfl⟩ := exists_smul_eq (GL m R) x₀ x
-  have key := hx₀ _ ((MonoidHom.normal_ker _).conj_mem _ hker h⁻¹)
-  rw [inv_inv, mul_smul, mul_smul, inv_smul_eq_iff] at key
-  rw [Subgroup.coe_pow, ← map_pow]
-  simpa using key
-
-/-- In the situation of `TauCeti.isPGroup_map_toPermHom_iwahoriOne`, if the permutations which come
-from the pro-`p` Iwahori subgroup are finitely many, then their number is a unit in every semiring
-in which the number of elements of the residue field is a unit. -/
-theorem isUnit_natCast_card_map_toPermHom_iwahoriOne [Semiring V]
+subgroup of a level `J` whose radical contains the maximal ideal. If the permutations of `X` which
+come from the pro-`p` Iwahori subgroup are finitely many, then their number is a unit in every
+semiring in which the number of elements of the residue field is a unit. -/
+theorem isUnit_natCast_card_map_toPermHom_iwahoriOne [IsLocalRing R] [Semiring V]
     (hq : IsUnit (Nat.card (ResidueField R) : V)) [IsPretransitive (GL m R) X]
     [Finite ((iwahoriOne m R).map (toPermHom (GL m R) X))] {J : Ideal R}
     (hJ : maximalIdeal R ≤ J.radical) {x₀ : X}
@@ -127,13 +112,14 @@ theorem isUnit_natCast_card_map_toPermHom_iwahoriOne [Semiring V]
     have hpR : (p : R) ∈ maximalIdeal R := by
       rw [← residue_eq_zero_iff, map_natCast, CharP.cast_eq_zero]
     rw [Nat.card_eq_fintype_card, hk, Nat.cast_pow, isUnit_pow_iff k.ne_zero] at hq
-    exact (isPGroup_map_toPermHom_iwahoriOne hpR hJ hx₀).isUnit_natCard hq
+    have h := isPGroup_map_toPermHom_upperUnitriangularCongruenceSubgroup hJ (hJ hpR) hx₀
+    exact h.isUnit_natCard hq
 
 end General
 
 section Fin
 
-variable {n : ℕ} [AddCommMonoid V] [MulAction (GL (Fin n) R) X]
+variable [IsLocalRing R] {n : ℕ} [AddCommMonoid V] [MulAction (GL (Fin n) R) X]
 
 /-- Let `f` be a function on a `GL_n(R)`-set, invariant under the upper unitriangular matrices,
 whose translates by the permutation matrices of adjacent transpositions have the same sums over the
@@ -153,7 +139,7 @@ theorem actionSum_iwahoriOne_smul_eq
       (iwahoriOne (Fin n) R).actionSum f (permutationGL (k := R) (τ * Equiv.swap i j)⁻¹ • x₀) =
         (iwahoriOne (Fin n) R).actionSum f (permutationGL (k := R) τ⁻¹ • x₀) := by
     rw [_root_.mul_inv_rev, Equiv.swap_inv, map_mul, mul_smul]
-    refine actionSum_iwahoriOne_permutationGL_swap_smul hij
+    refine actionSum_upperUnitriangularCongruenceSubgroup_permutationGL_swap_smul hij
       (fun c ↦ hfu _ (transvectionUnit_mem_upperUnitriangularGroup hij.1 c)) (fun c ↦ ?_)
         (hswap i j hij _)
     rw [← mul_smul, transvectionUnit_mul_permutationGL_inv, mul_smul, hx₀]

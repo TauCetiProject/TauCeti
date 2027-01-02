@@ -362,7 +362,7 @@ theorem exists_forall_finsum_apply_permutationGL_swap_mul_transvectionUnit_mul_e
     rw [show (μ ∘ Equiv.swap i j) ∘ Equiv.swap i j = μ by ext l; simp]
     exact hν.symm
   have hM' : ((μ ∘ Equiv.swap i j) i - (μ ∘ Equiv.swap i j) j).natAbs < M := by
-    simpa [Int.natAbs_sub_comm (μ j)] using hM
+    grind [Equiv.swap_apply_left, Equiv.swap_apply_right]
   have hL (c : R) := sum_apply_permutationGL_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel hν hνij
     hM zero_le_one c
   have hR (c : R) := sum_apply_permutationGL_swap_mul_transvectionUnit hϖ hπ hN hK hlt hrel hν' hνij

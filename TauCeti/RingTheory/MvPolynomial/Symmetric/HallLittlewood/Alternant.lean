@@ -52,9 +52,9 @@ cardinality `q`.
 * `TauCeti.mul_hallLittlewoodAlternant_add_single_eq_of_apply_eq`: its half if `a_i = a_j`.
 * `TauCeti.sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant`: the relation for
   a string of exponents, at nonzero `x_i` and for `t` with nonzero image.
-* `TauCeti.hallLittlewoodAlternant_natCast_eq_alternant_mul_hallLittlewood`: for a decreasing vector
-  of natural numbers, the factorization into the alternant, a product of `t`-factorials and the
-  Hall–Littlewood polynomial `TauCeti.hallLittlewood`.
+* `TauCeti.hallLittlewoodAlternant_natCast_eq_alternant_mul_prod_qFactorial_mul_hallLittlewood`:
+  for a decreasing vector of natural numbers, the factorization into the alternant, a product of
+  `t`-factorials and the Hall–Littlewood polynomial `TauCeti.hallLittlewood`.
 
 ## References
 
@@ -246,8 +246,8 @@ theorem sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant {t 
 /-- At a decreasing vector `λ` of natural numbers, the alternating sum is the Vandermonde alternant
 times `v_λ(t) P_λ(x; t)`, where `v_λ(t)` is the product of the `t`-factorials of the multiplicities
 of `λ`. -/
-theorem hallLittlewoodAlternant_natCast_eq_alternant_mul_hallLittlewood {t : R} (x : Fin n → L)
-    {lam : Fin n → ℕ} (hlam : Antitone lam) :
+theorem hallLittlewoodAlternant_natCast_eq_alternant_mul_prod_qFactorial_mul_hallLittlewood
+    {t : R} (x : Fin n → L) {lam : Fin n → ℕ} (hlam : Antitone lam) :
     hallLittlewoodAlternant t x (fun i ↦ (lam i : ℤ)) =
       aeval x (alternant (Fin n) R fun i ↦ (Fin.rev i).val) *
         (algebraMap R L (∏ b ∈ univ.image lam, qFactorial t #{i | lam i = b}) *
