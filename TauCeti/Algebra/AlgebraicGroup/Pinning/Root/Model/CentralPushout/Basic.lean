@@ -62,7 +62,8 @@ The character `(y, j)` of the torus `(T × 𝔾ₘ) / μ₂` of `E` restricts to
   `[(g, z)] ↦ z²` from `E` to `𝔾ₘ` is the character `(0, 1)`.
 * `TauCeti.SplitMaximalTorus.RootModel.adjointWeightSpace_pushoutTorusMap`: the root spaces of `E`
   are the images of those of `G'`.
-* `TauCeti.SplitMaximalTorus.RootModel.range_extendCoroot_coroot_eq`: the roots of `E`.
+* `TauCeti.SplitMaximalTorus.RootModel.range_extendCoroot_coroot_eq_nontrivialAdjointWeights`: the
+  roots of `E`.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_conjugatesBy_extendCoroot_flip_reflection`: the
   reflections of `E` are conjugations by rational points.
 * `TauCeti.SplitMaximalTorus.RootModel.isBorel_pushoutBorel`: `pushoutBorel` is a Borel subgroup of
@@ -374,9 +375,9 @@ theorem adjointWeightSpace_pushoutTorusMap {x : Y} {j : ℤ} (hx : x ≠ 0)
   rw [pushoutTorusMap_def, CentralPushout.adjointWeightSpace_ofFiberProduct _ _ _ _ _ _
     (by rw [pushoutCharacterHom_apply]; simp [hj]), pushoutCharacterHom_apply]
   dsimp only
-  -- Here `h` cannot be used for rewriting: in the type of `T.coordinateMap.hom`, the character group
-  -- `Multiplicative (ULift (Fin r) →₀ ℤ)` is the carrier of `SplitTorus.characterGroup`, which is
-  -- equal to it only by definition.
+  -- Here `h` cannot be used for rewriting. In the type of `T.coordinateMap.hom`, the character
+  -- group `Multiplicative (ULift (Fin r) →₀ ℤ)` is the carrier of `SplitTorus.characterGroup`,
+  -- which is equal to it only by definition.
   exact h.symm
 
 /-- If `2 j ≠ ⟨μ, x⟩`, then `(x, j)` is not a weight of the torus on `Lie E`. -/
@@ -393,7 +394,7 @@ variable {d : ι → ℤ} (hd : ∀ i, 2 * d i = P.toLinearMap μ (P.coroot i))
 
 /-- **The roots of `E`** are the coroots `(αᵢ∨, dᵢ)` of the extension of `P`, where
 `2 dᵢ = ⟨μ, αᵢ∨⟩`. -/
-theorem range_extendCoroot_coroot_eq :
+theorem range_extendCoroot_coroot_eq_nontrivialAdjointWeights :
     Set.range (fun i ↦
         Multiplicative.ofAdd (N.extendCharacterEquiv ((P.extendCoroot _ d hd).coroot i))) =
       Derivation.nontrivialAdjointWeights (N.pushoutTorusMap hμ hε) := by
@@ -511,7 +512,7 @@ private theorem pairing_pushoutTwoWeylCocharacter_ne_zero :
     ∀ α ∈ Derivation.nontrivialAdjointWeights (N.pushoutTorusMap hμ hε),
       DiagonalizableGroup.pairing α (N.pushoutTwoWeylCocharacter (μ := μ)) ≠ 0 := by
   intro α hα
-  rw [← N.range_extendCoroot_coroot_eq hμ hε hd] at hα
+  rw [← N.range_extendCoroot_coroot_eq_nontrivialAdjointWeights hμ hε hd] at hα
   obtain ⟨i, rfl⟩ := hα
   rw [pairing_pushoutTwoWeylCocharacter]
   exact mul_ne_zero two_ne_zero (b.flip.height_ne_zero i)
@@ -528,8 +529,9 @@ theorem isPositiveRoot_pushoutBorel_iff (i : ι) :
       (α := N.extendCharacterEquiv ((P.extendCoroot _ d hd).coroot i))
   rw [pushoutTorus_coordinateMap, _root_.CommHopfAlgCat.hom_ofHom] at h
   rw [N.pushoutBorel_eq hμ hε, h, pairing_pushoutTwoWeylCocharacter,
-    and_iff_right ((N.range_extendCoroot_coroot_eq hμ hε hd).le ⟨i, rfl⟩), Base.isPos_iff',
-    Base.height_flip_extendCoroot]
+    and_iff_right
+      ((N.range_extendCoroot_coroot_eq_nontrivialAdjointWeights hμ hε hd).le ⟨i, rfl⟩),
+    Base.isPos_iff', Base.height_flip_extendCoroot]
   omega
 
 include hμ hH in
@@ -570,7 +572,7 @@ def pushoutRootModel : (N.pushoutTorus hμ hε hH).RootModel (N.pushoutBorel hε
   have := hE.geometricallyConnected.connectedSpace
   ofReflections N.extendCharacterEquiv
     (by rw [pushoutTorus_coordinateMap, _root_.CommHopfAlgCat.hom_ofHom]
-        exact N.range_extendCoroot_coroot_eq hμ hε hd)
+        exact N.range_extendCoroot_coroot_eq_nontrivialAdjointWeights hμ hε hd)
     (N.isPositiveRoot_pushoutBorel_iff hμ hε hd hH)
     (by rw [pushoutTorus_coordinateMap, _root_.CommHopfAlgCat.hom_ofHom]
         exact N.exists_conjugatesBy_extendCoroot_flip_reflection hμ hε hd)

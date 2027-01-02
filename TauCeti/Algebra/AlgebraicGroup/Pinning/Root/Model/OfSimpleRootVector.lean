@@ -26,7 +26,7 @@ by the members of the base.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.simpleRootVector_pinningOfSimpleRootVectorRootModel`: the
+* `TauCeti.SplitMaximalTorus.RootModel.pinningOfSimpleRootVectorRootModel_simpleRootVector`: the
   simple root vectors of the pinning are the given vectors.
 
 ## References
@@ -118,7 +118,7 @@ theorem pinningOfSimpleRootVectorRootModel_characterEquiv :
 
 /-- **The simple root vectors of the pinning are the given ones.** -/
 @[simp]
-theorem simpleRootVector_pinningOfSimpleRootVectorRootModel (i : b.support) :
+theorem pinningOfSimpleRootVectorRootModel_simpleRootVector (i : b.support) :
     (M.pinningOfSimpleRootVectorRootModel hH hB hBT x hx hx₀).simpleRootVector i = x i := by
   rw [simpleRootVector_eq_rootVector, pinningOfSimpleRootVector_rootVector]
   simp only [pinningOfSimpleRootVectorRootModel_characterEquiv]

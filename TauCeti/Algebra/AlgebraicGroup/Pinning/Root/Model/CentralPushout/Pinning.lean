@@ -36,7 +36,7 @@ group of that extension. Buzzard and Gee describe the cocharacters of the extens
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.simpleRootVector_pushoutPinningRootModel`: the simple root
+* `TauCeti.SplitMaximalTorus.RootModel.pushoutPinningRootModel_simpleRootVector`: the simple root
   vectors of `E` are the images of those of `G'`.
 
 ## References
@@ -139,9 +139,9 @@ theorem pushoutPinningRootModel_characterEquiv :
 
 /-- **The simple root vectors of `E` are the images of those of `G'`.** -/
 @[simp]
-theorem simpleRootVector_pushoutPinningRootModel (i : (b.extendCoroot _ d hd).flip.support) :
+theorem pushoutPinningRootModel_simpleRootVector (i : (b.extendCoroot _ d hd).flip.support) :
     (N.pushoutPinningRootModel hμ hε hd).simpleRootVector i = N.pushoutSimpleRootVector hε hd i :=
-  simpleRootVector_pinningOfSimpleRootVectorRootModel ..
+  pinningOfSimpleRootVectorRootModel_simpleRootVector ..
 
 /-! ### The dual group of the canonical extension -/
 
@@ -192,12 +192,12 @@ theorem dualCanonicalExtensionRootModel_characterEquiv :
 
 /-- The simple root vectors of `(G' × 𝔾ₘ) / μ₂` are the images of those of `G'`. -/
 @[simp]
-theorem simpleRootVector_dualCanonicalExtensionRootModel (i : (b.extendCoroot
+theorem dualCanonicalExtensionRootModel_simpleRootVector (i : (b.extendCoroot
     (P.toLinearMap (twoWeylVector P b)) b.flip.height
       b.two_mul_height_flip_eq_toLinearMap_twoWeylVector).flip.support) :
     N.dualCanonicalExtensionRootModel.simpleRootVector i =
       N.pushoutSimpleRootVector N.isCentralPoint_restrictTwoWeylVector_of_pinning
         b.two_mul_height_flip_eq_toLinearMap_twoWeylVector i :=
-  N.simpleRootVector_pushoutPinningRootModel ..
+  N.pushoutPinningRootModel_simpleRootVector ..
 
 end TauCeti.SplitMaximalTorus.RootModel
