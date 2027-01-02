@@ -30,13 +30,13 @@ orbit of a source cone `σ` with `f_ℝ σ ⊆ τ`, hence in the chart of `σ`, 
 
 For the sufficiency, every compact subset of the target realization is covered by finitely many
 parts of charts, of cones `τ`, where the generators of the dual semigroup of `τ` have absolute
-value less than some `R`. The torus points `t` mapped into such a part are those for which the
-point `w` of `V` with `⟨m, w⟩ = -log ‖t m‖` satisfies `-log R ≤ ⟨m, f_ℝ w⟩` for the generators
-`m`. By Hoffman's error bound (`TauCeti.exists_forall_abs_apply_sub_le_of_forall_neg_le`) such a
-`w` is within bounded distance of a point of `f_ℝ⁻¹ τ`, which by the support condition lies in a
-source cone `σ` mapped into `τ`. So `t` lies in a part of the chart of `σ` where the generators of
-the dual semigroup of `σ` are bounded by a constant depending only on `R`. These finitely many
-compact sets contain the torus points of the open preimage, hence its closure.
+value less than some `R`. For every torus point `t` mapped into such a part, the point `w` of `V`
+with `⟨m, w⟩ = -log ‖t m‖` satisfies `-log R ≤ ⟨m, f_ℝ w⟩` for the generators `m`. By Hoffman's
+error bound (`TauCeti.exists_forall_abs_apply_sub_le_of_forall_neg_le`) such a `w` is within bounded
+distance of a point of `f_ℝ⁻¹ τ`, which by the support condition lies in a source cone `σ` mapped
+into `τ`. So `t` lies in a part of the chart of `σ` where the generators of the dual semigroup of
+`σ` are bounded by a constant depending only on `R`. These finitely many compact sets contain the
+torus points of the open preimage, hence its closure.
 
 The nonemptiness hypothesis is necessary for the criterion: the empty subfan of a nonempty fan
 has a proper inclusion, but `0` lies in the inverse image of every ambient cone and in no cone of
@@ -119,8 +119,8 @@ theorem preimage_realMap_eq_iUnion_of_isProperMap (hΦ0 : Nonempty Φ.cones)
   obtain ⟨y, rfl⟩ := (Φ.mem_range_analyticAffineChartι_iff hΦ hpσ).2 le_rfl
   exact mem_iUnion₂.2 ⟨σ, hστ, Φ.mem_of_mapClusterPt_analyticTorusι hΦ hΦ0 ht hp⟩
 
-/-- Under the support condition, the part of the realization of the source fan that the analytic
-map sends into the part of the chart of a target cone `τ` where the generators of the dual
+/-- Under the support condition, for a nonempty source fan, the part of its realization that the
+analytic map sends into the part of the chart of a target cone `τ` where the generators of the dual
 semigroup of `τ` have absolute value less than `R` is contained in a compact set. -/
 private theorem exists_isCompact_preimage_analyticMap_subset (hΦ0 : Nonempty Φ.cones)
     (h : ∀ τ : Ψ.cones, f.realMap ⁻¹' (τ.val : Set V') ⊆
