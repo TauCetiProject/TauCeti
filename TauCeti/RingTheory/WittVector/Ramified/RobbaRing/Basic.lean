@@ -46,6 +46,8 @@ inductive limit topology is in
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.uniformizer`: the uniformizer `π` as a unit of `ℛ`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv`: the Frobenius automorphism.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.map`: functoriality in the coefficient algebra.
+* `TauCeti.RamifiedWittVector.toExtendedRobba`: the map `W(A⁺) → ℛ` for an `O`-algebra
+  `A⁺` whose image in `A` lies in `{f ≤ 1}`.
 
 ## Main results
 
@@ -472,6 +474,41 @@ theorem exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec {κ : Type*} [Fintype
       ⟨⟨hw₀, hw.2.trans hb.1.2⟩, mono hw₀ hw.2 hb.2⟩⟩ (q * r) ⟨hqr, le_rfl⟩
   exact ⟨z, hz⟩
 
+/-! ### Integral Witt vectors -/
+
+section ToExtendedRobba
+
+variable {S : Type*} [CommRing S] [Algebra O S] [Algebra S A]
+  [IsScalarTower O S A] {hS : ∀ a, f (algebraMap S A a) ≤ 1}
+
+variable (hpow hπ hc) in
+/-- The map `W(A⁺) → ℛ`, for an `O`-algebra `A⁺` over which `A` is an algebra, such that
+`f ≤ 1` on the image of `A⁺`. -/
+noncomputable def _root_.TauCeti.RamifiedWittVector.toExtendedRobba
+    (hS : ∀ a, f (algebraMap S A a) ≤ 1) :
+    RamifiedWittVector π S →ₐ[O] R :=
+  (IsScalarTower.toAlgHom O Wᵇ R).comp (mapBounded _ hπ hS)
+
+theorem _root_.TauCeti.RamifiedWittVector.toExtendedRobba_apply (x : RamifiedWittVector π S) :
+    toExtendedRobba hpow hπ hc hS x = algebraMap Wᵇ R (mapBounded _ hπ hS x) :=
+  (rfl)
+
+/-- The maps `W(A⁺) → B_(0,r]` and `W(A⁺) → ℛ` are compatible. -/
+@[simp]
+theorem of_toPuncturedDisc (hr : 0 < r) (x : RamifiedWittVector π S) :
+    of hpow hπ hc hr (toPuncturedDisc hpow hπ hc r hS x) = toExtendedRobba hpow hπ hc hS x := by
+  rw [toPuncturedDisc_apply, AlgHom.commutes, toExtendedRobba_apply]
+
+/-- On integral Witt vectors, the Frobenius is the Frobenius of ramified Witt vectors. -/
+@[simp]
+theorem frobeniusEquiv_toExtendedRobba (x : RamifiedWittVector π S) :
+    frobeniusEquiv hpow hπ hc (toExtendedRobba hpow hπ hc hS x) =
+      toExtendedRobba hpow hπ hc hS (frobenius x) := by
+  rw [toExtendedRobba_apply, frobeniusEquiv_algebraMap, toExtendedRobba_apply,
+    mapBounded_frobenius]
+
+end ToExtendedRobba
+
 /-! ### Functoriality in the coefficient algebra -/
 
 section Map
@@ -525,6 +562,17 @@ theorem map_algebraMap (x : Wᵇ) :
     map hpow hπ hc hpow' hπ' g hg (algebraMap Wᵇ R x) =
       algebraMap _ (ExtendedRobbaRing hpow' hπ' hc) (boundedMap _ _ hπ _ _ hπ' g hg x) :=
   (map_apply hg _).trans (mapRingHom_algebraMap hg x)
+
+/-- On integral Witt vectors, the map induced by `g` is the map of ramified Witt vectors induced by
+a compatible map `g₀` of `O`-algebras whose images lie in the unit balls of the seminorms. -/
+theorem map_toExtendedRobba {S S' : Type*} [CommRing S] [Algebra O S] [Algebra S A]
+    [IsScalarTower O S A] [CommRing S'] [Algebra O S'] [Algebra S' A'] [IsScalarTower O S' A']
+    {hS : ∀ a, f (algebraMap S A a) ≤ 1} {hS' : ∀ a, f' (algebraMap S' A' a) ≤ 1} (g₀ : S →ₐ[O] S')
+    (h : ∀ a, algebraMap S' A' (g₀ a) = g (algebraMap S A a)) (x : RamifiedWittVector π S) :
+    map hpow hπ hc hpow' hπ' g hg (toExtendedRobba hpow hπ hc hS x) =
+      toExtendedRobba hpow' hπ' hc hS' (RamifiedWittVector.map g₀ x) := by
+  rw [← of_toPuncturedDisc one_pos, map_of, puncturedDiscMap_toPuncturedDisc hg g₀ h,
+    of_toPuncturedDisc]
 
 @[simp]
 theorem map_id : map hpow hπ hc hpow hπ (.id O A)

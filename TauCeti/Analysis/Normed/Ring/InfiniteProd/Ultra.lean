@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Ultra
+import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
@@ -49,6 +50,11 @@ Over a commutative ultrametric seminormed ring `R`:
   `TauCeti.multipliable_iff_tendsto_cofinite_one_of_norm_sub_one_lt_one`: in a complete
   ultrametric seminormed commutative ring, any family tending to `1` cofinitely is unconditionally
   multipliable, and conversely when every factor satisfies `‖f i - 1‖ < 1`.
+* `IsUltrametricDist.isUnit_tprod_of_tendsto_cofinite_one` and
+  `IsUltrametricDist.associated_prod_tprod_of_tendsto_cofinite_one`: in the Hausdorff complete case,
+  let `f` be a family that tends to `1` cofinitely. Then `∏' i, f i` is a unit if all `f i` are, and
+  it is associated to the finite product over `s` if all `f i` for `i` outside the finite set `s`
+  are units.
 * `IsUltrametricDist.tprod_one_add_eq_tsum_prod_of_tendsto_cofinite_zero`: in the Hausdorff complete
   ultrametric case, factors `1 + f i` with `f → 0` cofinitely satisfy
   `∏' i, (1 + f i) = ∑' s : Finset ι, ∏ i ∈ s, f i`.
@@ -187,6 +193,32 @@ theorem multipliable_iff_tendsto_cofinite_one_of_norm_sub_one_lt_one
     (h : ∀ i, ‖f i - 1‖ < 1) : Multipliable f ↔ Tendsto f cofinite (𝓝 1) :=
   ⟨fun hf ↦ hf.hasProd.tendsto_cofinite_one_of_norm_sub_one_lt_one h,
     _root_.IsUltrametricDist.multipliable_of_tendsto_cofinite_one⟩
+
+/-- In a complete ultrametric normed commutative ring, a product of units that tend to `1` along the
+cofinite filter is a unit: its inverse is the product of the inverses. -/
+theorem _root_.IsUltrametricDist.isUnit_tprod_of_tendsto_cofinite_one {ι R : Type*}
+    [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R] {f : ι → R}
+    (hf : Tendsto f cofinite (𝓝 1)) (h : ∀ i, IsUnit (f i)) : IsUnit (∏' i, f i) := by
+  have hinv : Tendsto (fun i ↦ Ring.inverse (f i)) cofinite (𝓝 1) :=
+    ((NormedRing.inverse_continuousAt (1 : Rˣ)).tendsto.comp hf).trans_eq (by simp)
+  refine .of_mul_eq_one (∏' i, Ring.inverse (f i)) ?_
+  rw [← (_root_.IsUltrametricDist.multipliable_of_tendsto_cofinite_one hf).tprod_mul
+    (_root_.IsUltrametricDist.multipliable_of_tendsto_cofinite_one hinv)]
+  simp [Ring.mul_inverse_cancel _ (h _)]
+
+/-- In a complete ultrametric normed commutative ring, let `f` tend to `1` along the cofinite
+filter, and suppose that `f i` is a unit for all `i` outside of the finite set `s`. Then the
+infinite product `∏' i, f i` is associated to the finite product over `s`. -/
+theorem _root_.IsUltrametricDist.associated_prod_tprod_of_tendsto_cofinite_one {ι R : Type*}
+    [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R] {f : ι → R}
+    (hf : Tendsto f cofinite (𝓝 1)) (s : Finset ι) (h : ∀ i ∉ s, IsUnit (f i)) :
+    Associated (∏ i ∈ s, f i) (∏' i, f i) := by
+  have ht : Tendsto (fun i : ((s : Set ι)ᶜ : Set ι) ↦ f i) cofinite (𝓝 1) :=
+    hf.comp Subtype.coe_injective.tendsto_cofinite
+  obtain ⟨u, hu⟩ := _root_.IsUltrametricDist.isUnit_tprod_of_tendsto_cofinite_one ht
+    fun i ↦ h i i.property
+  exact ⟨u, hu ▸ ((s.hasProd f).mul_compl
+    (_root_.IsUltrametricDist.multipliable_of_tendsto_cofinite_one ht).hasProd).tprod_eq.symm⟩
 
 /-- In a complete Hausdorff ultrametric seminormed commutative ring, if `f → 0` along `cofinite`,
 then `∏' i, (1 + f i) = ∑' s : Finset ι, ∏ i ∈ s, f i`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.Algebra.Module.LinearMap.Iterate
 public import Mathlib.LinearAlgebra.Trace
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Scalar twists of Frobenius modules
@@ -18,6 +19,9 @@ multiplicatively and is compatible with tensor products and change of coefficien
 If the twist scalar is fixed by the coefficient Frobenius, its contribution to the
 `d`-fold Frobenius is its `d`-th power. In particular a chosen square root `c` of
 `q` gives the half Tate twist by `c⁻¹`, whose square is the twist by `q⁻¹`.
+
+Twists by `b` and `b'` are isomorphic if `e b = b' σ(e)` for a unit `e`
+(`TauCeti.FrobeniusModuleCat.twistIso`).
 
 ## References
 
@@ -106,6 +110,25 @@ theorem twist_inv_frobenius_apply_eq_self_iff (M : FrobeniusModuleCat σ) (b : R
 /-- The twist functor leaves the underlying module map unchanged. -/
 @[simp] theorem twistFunctor_map_hom_f (b : Rˣ) {M N : FrobeniusModuleCat σ} (f : M ⟶ N) :
     ((twistFunctor b).map f).hom.f = f.hom.f := homMkOfFrobenius_hom_f _ _
+
+/-- Twists by `b` and `b'` are isomorphic if `e b = b' σ(e)` for a unit `e`. The isomorphism is
+multiplication by `e`. -/
+def twistIso (M : FrobeniusModuleCat σ) {b b' : Rˣ} (e : Rˣ) (h : (e : R) * b = b' * σ e) :
+    M.twist b ≅ M.twist b' :=
+  isoMkOfFrobenius (LinearEquiv.smulOfUnit e).toModuleIso fun x ↦ by
+    simp [smul_smul, mul_comm (b : R), h, mul_comm (b' : R)]
+
+/-- The isomorphism of twists is multiplication by `e`. -/
+@[simp] theorem twistIso_hom_hom_f_apply (M : FrobeniusModuleCat σ) {b b' : Rˣ} (e : Rˣ)
+    (h : (e : R) * b = b' * σ e) (x : M.carrier) :
+    (M.twistIso e h).hom.hom.f x = (e : R) • x := by
+  simp [twistIso]
+
+/-- The inverse of the isomorphism of twists is multiplication by `e⁻¹`. -/
+@[simp] theorem twistIso_inv_hom_f_apply (M : FrobeniusModuleCat σ) {b b' : Rˣ} (e : Rˣ)
+    (h : (e : R) * b = b' * σ e) (x : M.carrier) :
+    (M.twistIso e h).inv.hom.f x = ((e⁻¹ : Rˣ) : R) • x := by
+  simp [twistIso]
 
 /-- The `d`-fold Frobenius of a scalar twist accumulates the twisted norm of the scalar. -/
 theorem twist_frobenius_iterate (M : FrobeniusModuleCat σ) (b : Rˣ) (d : ℕ) (x : M.carrier) :
@@ -247,6 +270,14 @@ theorem twist_frobenius_iterate_mul_of_fixed (M : FrobeniusModuleCat σ) (b : R�
     (σ : R →* R).twistedNorm_eq_pow_of_apply_eq_self hb]
 
 /-! ### Half Tate normalization -/
+
+/-- The Frobenius of the twisted unit line with scalar `b` is `x ↦ b σ(x)`. -/
+theorem twist_tensorUnit_frobenius_apply (b : Rˣ) (x : R) :
+    ((𝟙_ (FrobeniusModuleCat σ)).twist b).frobenius x = (b : R) * σ x :=
+  -- The carrier of the unit is `R` only after unfolding the monoidal structure, so `rw` and `simp`
+  -- do not apply to the scalar action on it.
+  (DFunLike.congr_fun (twist_frobenius (𝟙_ (FrobeniusModuleCat σ)) b) x).trans <|
+    congrArg (fun y : R ↦ (b : R) * y) (tensorUnit_frobenius_apply x)
 
 /-- On the twisted unit line the `d`-fold Frobenius takes the generator `1` to the
 twisted norm of the scalar. -/

@@ -54,6 +54,8 @@ the `p`-typical file, and the proofs of the Teichmüller form and of the product
 ## Main results
 
 * `TauCeti.RamifiedWittVector.isDistinguished_iff_exists_unit`: the form `ξ = [ξ_0] + π u`.
+* `TauCeti.RamifiedWittVector.IsDistinguished.exists_unit_teichmuller_dvd_inv_mul_sub`: a unit
+  multiple of `ξ` is congruent to `π` modulo `[ξ_0]`.
 * `TauCeti.RamifiedWittVector.isDistinguished_algebraMap_add_teichmuller_mul`: `π + [ϖ] α` is
   distinguished for `ϖ` in the Jacobson radical.
 * `TauCeti.RamifiedWittVector.isDistinguished_mul_iff_isUnit_ghostComponent_one`,
@@ -252,6 +254,15 @@ theorem isDistinguished_iff_exists_unit (hA : Function.Surjective fun a : A ↦ 
     exact ⟨h.unit, by rwa [h.unit_spec]⟩
   · rw [hu, isDistinguished_teichmuller_add_algebraMap_mul_iff hπ, ← hunit]
     exact u.isUnit
+
+/-- **Normalizing a distinguished element.** If `π` vanishes in `A`, the `q`-power map of `A` is
+surjective and `ξ` is distinguished, then `u⁻¹ ξ` is congruent to `π` modulo `[ξ_0]` for some unit
+`u` of `W(A)`. -/
+theorem IsDistinguished.exists_unit_teichmuller_dvd_inv_mul_sub
+    (hA : Function.Surjective fun a : A ↦ a ^ q) {ξ : W A} (h : ξ.IsDistinguished) :
+    ∃ u : (W A)ˣ, teichmuller (ξ.coeff 0) ∣ (↑u⁻¹ : W A) * ξ - algebraMap O (W A) π := by
+  obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit hπ hA).1 h
+  exact ⟨u, ↑u⁻¹, by linear_combination (↑u⁻¹ : W A) * hu + algebraMap O (W A) π * u.inv_mul⟩
 
 /-- **`[ξ_0]` and `π` are associated modulo a distinguished element `ξ`** if `π` vanishes in `A` and
 the `q`-power map of `A` is surjective. -/
