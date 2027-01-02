@@ -42,22 +42,23 @@ namespace TauCeti.Examples.Cauchy
 /-- The two-sided tail of the standard Cauchy law is `1 - (2 / π) arctan x`. -/
 example {x : ℝ} (hx : 0 ≤ x) :
     (cauchyMeasure 0 1).real {y | x ≤ |y|} = 1 - 2 / Real.pi * Real.arctan x := by
-  simpa using measureReal_le_abs_sub_cauchyMeasure 0 one_ne_zero hx
+  simpa using cauchyMeasure_real_setOf_le_abs_sub 0 one_ne_zero hx
 
 /-- The tail ratio of the standard Cauchy law under the dilation by `C > 0` tends to `1 / C`. -/
-theorem tendsto_measureReal_le_abs_mul_div {C : ℝ} (hC : 0 < C) :
+theorem tendsto_cauchyMeasure_real_setOf_le_abs_mul_div {C : ℝ} (hC : 0 < C) :
     Tendsto (fun x ↦ (cauchyMeasure 0 1).real {y | x * C ≤ |y|} /
       (cauchyMeasure 0 1).real {y | x ≤ |y|}) atTop (𝓝 C⁻¹) := by
   simpa [Real.rpow_neg_one] using
-    (isRegularlyVarying_measureReal_le_abs_sub_cauchyMeasure 0 one_ne_zero).tendsto_div C hC
+    (isRegularlyVarying_cauchyMeasure_real_setOf_le_abs_sub 0 one_ne_zero).tendsto_div C hC
 
 /-- For `q < 1 / C`, the tail of the standard Cauchy law satisfies `q N(x) < N(x C)` for all
 large `x`. -/
 example {C q : ℝ} (hC : 0 < C) (hq : q < C⁻¹) :
     ∀ᶠ x in atTop, q * (cauchyMeasure 0 1).real {y | x ≤ |y|} <
       (cauchyMeasure 0 1).real {y | x * C ≤ |y|} := by
-  filter_upwards [(tendsto_measureReal_le_abs_mul_div hC).eventually (lt_mem_nhds hq),
-    (isRegularlyVarying_measureReal_le_abs_sub_cauchyMeasure 0 one_ne_zero).eventually_pos]
+  filter_upwards
+    [(tendsto_cauchyMeasure_real_setOf_le_abs_mul_div hC).eventually (lt_mem_nhds hq),
+    (isRegularlyVarying_cauchyMeasure_real_setOf_le_abs_sub 0 one_ne_zero).eventually_pos]
     with x hx hpos
   simp only [sub_zero] at hpos
   exact (lt_div_iff₀ hpos).1 hx
@@ -86,6 +87,7 @@ example : ¬ DifferentiableAt ℝ (charFun (cauchyMeasure 0 1)) 0 := by
 /-- By `ContDiffAt.memLp_id_of_charFun`, the lack of a first moment, and hence of a second, rules
 out a characteristic function that is `C²` at `0`. -/
 example : ¬ ContDiffAt ℝ 2 (charFun (cauchyMeasure 0 1)) 0 := fun h ↦
-  not_memLp_id_one ((ContDiffAt.memLp_id_of_charFun (k := 1) h).mono_exponent (by norm_num))
+  not_memLp_id_one <| (ContDiffAt.memLp_id_of_charFun (k := 1) (by exact_mod_cast h)).mono_exponent
+    (by norm_num)
 
 end TauCeti.Examples.Cauchy
