@@ -41,14 +41,16 @@ For `p ≠ 0` and an integral lattice `i`, both quotients are tori. With the nor
 with integral cocharacters `N`, and `π` is the homomorphism of tori induced by `β`. For `p = 0`
 the quotients are the vector groups `ℝ^ι` and `V`, and `π` is `β_ℝ` itself.
 
+When `β_ℝ` is surjective, its kernel `𝔫 = ker β_ℝ` has dimension `#ι - dim V`
+(`TauCeti.Toric.finrank_ker_linearCombination_real_add_finrank`), and `π` is surjective
+(`TauCeti.Toric.surjective_facetTorusHom`).
+
 Suppose that `β` is surjective, which holds for the normals of a Delzant polytope
 (`TauCeti.Toric.IsDelzant.surjective_linearCombination`) since the normals at a vertex form a
 lattice basis. Then the lattice sequence `0 → ker β → ℤ^ι → N → 0` is exact, and:
 
 * when `i(N)` spans `V`, as it does for an integral lattice, `β_ℝ` is surjective
-  (`TauCeti.Toric.surjective_linearCombination_real`), so its kernel `𝔫 = ker β_ℝ` has
-  dimension `#ι - dim V` (`TauCeti.Toric.finrank_ker_linearCombination_real_add_finrank`), and
-  `π` is surjective (`TauCeti.Toric.surjective_facetTorusHom`);
+  (`TauCeti.Toric.surjective_linearCombination_real`);
 * the kernel of `π` is the image of `𝔫` in `(ℝ / pℤ)^ι`
   (`TauCeti.Toric.coe_ker_facetTorusHom`). An element `[t]` of the kernel has `β_ℝ t = p i(n)`
   for some `n ∈ N`; writing `n = β k` and replacing `t` by `t - p k` gives a representative in
@@ -164,16 +166,15 @@ theorem surjective_linearCombination_real (hi : Submodule.span ℝ (Set.range i)
   rw [← Fintype.linearCombination_intCast (R := ℝ), ← Fintype.range_linearCombination]
   exact LinearMap.mem_range_self _ _
 
-/-- If the normals generate the lattice and the lattice spans `V`, the kernel `𝔫` of `β_ℝ` has
-dimension `#ι - dim V`. -/
-theorem finrank_ker_linearCombination_real_add_finrank (hi : Submodule.span ℝ (Set.range i) = ⊤)
-    (hu : Function.Surjective (Fintype.linearCombination ℤ u)) :
+/-- If `β_ℝ` is surjective, that is, if the real normals span `V`, its kernel `𝔫` has dimension
+`#ι - dim V`. -/
+theorem finrank_ker_linearCombination_real_add_finrank
+    (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
     Module.finrank ℝ (LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))) +
       Module.finrank ℝ V = Fintype.card ι := by
   have h := LinearMap.finrank_range_add_finrank_ker
     (Fintype.linearCombination ℝ fun j ↦ i (u j))
-  rw [LinearMap.range_eq_top.2 (surjective_linearCombination_real hi hu), finrank_top,
-    Module.finrank_fintype_fun_eq_card] at h
+  rw [LinearMap.range_eq_top.2 hβ, finrank_top, Module.finrank_fintype_fun_eq_card] at h
   omega
 
 /-! ### The homomorphism of tori -/
@@ -274,14 +275,13 @@ theorem exists_facetTorusHom_eq (hu : Submodule.span ℝ (Set.range fun j ↦ i 
     exact Submodule.mem_top
   exact ⟨t, facetTorusHom_coe i u p t⟩
 
-/-- If the normals generate the lattice and the lattice spans `V`, the homomorphism
+/-- If `β_ℝ` is surjective, that is, if the real normals span `V`, the homomorphism
 `(ℝ / pℤ)^ι → V / p i(N)` is surjective. -/
-theorem surjective_facetTorusHom (hi : Submodule.span ℝ (Set.range i) = ⊤)
-    (hu : Function.Surjective (Fintype.linearCombination ℤ u)) :
+theorem surjective_facetTorusHom
+    (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
     Function.Surjective (facetTorusHom i u p) := by
   have hspan : Submodule.span ℝ (Set.range fun j ↦ i (u j)) = ⊤ := by
-    rw [← Fintype.range_linearCombination, LinearMap.range_eq_top]
-    exact surjective_linearCombination_real hi hu
+    rwa [← Fintype.range_linearCombination, LinearMap.range_eq_top]
   exact fun q ↦ let ⟨_, h⟩ := exists_facetTorusHom_eq hspan q; ⟨_, h⟩
 
 /-- **The kernel torus in lattice coordinates.** Let `b` be a basis of the integral lattice `N`,
@@ -1013,7 +1013,7 @@ end SmoothVertex
 
 section Delzant
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ}
 
 namespace IsDelzant
@@ -1034,17 +1034,17 @@ theorem isConnected_ker_facetTorusHom (p : ℝ) :
   Toric.isConnected_ker_facetTorusHom hΔ.surjective_linearCombination
 
 /-- The homomorphism `facetTorusHom` of a Delzant polytope is surjective. -/
-theorem surjective_facetTorusHom (hi : IsIntegralLattice i) (p : ℝ) :
-    Function.Surjective (facetTorusHom i u p) :=
-  Toric.surjective_facetTorusHom hi.span_range_eq_top hΔ.surjective_linearCombination
+theorem surjective_facetTorusHom (p : ℝ) : Function.Surjective (facetTorusHom i u p) :=
+  Toric.surjective_facetTorusHom
+    (surjective_linearCombination_real_of_isBounded hΔ.isBounded hΔ.nonempty)
 
 /-- The kernel `𝔫` of `β_ℝ` for a Delzant polytope with `d` facets in a space of dimension `n`
 has dimension `d - n`. -/
-theorem finrank_ker_linearCombination_real_add_finrank (hi : IsIntegralLattice i) :
+theorem finrank_ker_linearCombination_real_add_finrank :
     Module.finrank ℝ (LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))) +
       Module.finrank ℝ V = Fintype.card ι :=
-  Toric.finrank_ker_linearCombination_real_add_finrank hi.span_range_eq_top
-    hΔ.surjective_linearCombination
+  Toric.finrank_ker_linearCombination_real_add_finrank
+    (surjective_linearCombination_real_of_isBounded hΔ.isBounded hΔ.nonempty)
 
 end IsDelzant
 

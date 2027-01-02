@@ -528,7 +528,7 @@ theorem existsUnique_isDelzant_facetPolyhedron_eq (hi : IsIntegralLattice i) (hn
     (hc : IsCompact Δ) (hΔ : Convex ℝ Δ) (hfin : (Δ.extremePoints ℝ).Finite)
     (hs : ∀ v ∈ Δ.extremePoints ℝ, ∃ s : Set N, LinearIndepOn ℤ id s ∧
       Submodule.span ℤ s = ⊤ ∧ ∀ᶠ y in 𝓝 v, y ∈ Δ ↔ ∀ n ∈ s, v (i n) ≤ y (i n)) :
-    ∃! F : Set (N × ℝ), F.Finite ∧
+    ∃! F : Finset (N × ℝ),
       IsDelzant i (fun j : F ↦ (j : N × ℝ).1) (fun j : F ↦ (j : N × ℝ).2) ∧
       facetPolyhedron i (fun j : F ↦ (j : N × ℝ).1) (fun j : F ↦ (j : N × ℝ).2) = Δ := by
   have := hi.finiteDimensional
@@ -546,10 +546,13 @@ theorem existsUnique_isDelzant_facetPolyhedron_eq (hi : IsIntegralLattice i) (hn
       · have h := b'.linearIndependent
         rwa [hb'] at h
       · rw [image_eq_range, ← hb', b'.span_eq]
-  have := hF.to_subtype
-  refine ⟨F, ⟨hF, isDelzant_iff_isRationalSimple.2 ⟨hFΔ, fun x hx ↦ ?_⟩, hFP⟩,
-    fun F' ⟨hF', hFΔ', hFP'⟩ ↦ eq_of_isRationalSimple_of_facetPolyhedron_eq hi hF' hF
-      hFΔ'.isRationalSimple hFΔ (hFP'.trans hFP.symm)⟩
+  lift F to Finset (N × ℝ) using hF
+  -- Index the families by the finite set `F` itself rather than by its coercion to `Set (N × ℝ)`.
+  dsimp only [Finset.coe_sort_coe] at hFΔ hFP hact
+  refine ⟨F, ⟨isDelzant_iff_isRationalSimple.2 ⟨hFΔ, fun x hx ↦ ?_⟩, hFP⟩,
+    fun F' ⟨hFΔ', hFP'⟩ ↦ Finset.coe_injective <|
+      eq_of_isRationalSimple_of_facetPolyhedron_eq hi F'.finite_toSet F.finite_toSet
+        hFΔ'.isRationalSimple hFΔ (hFP'.trans hFP.symm)⟩
   rw [hFP] at hx
   rw [hact x hx]
   exact (hs x hx).2.1
@@ -560,7 +563,7 @@ it is nonempty, compact and convex with finitely many extreme points, and near e
 `v` it is cut out by the inequalities `⟨v, n⟩ ≤ ⟨y, n⟩` for the members `n` of a `ℤ`-basis of the
 lattice. -/
 theorem exists_isDelzant_facetPolyhedron_eq_iff (hi : IsIntegralLattice i) :
-    (∃ F : Set (N × ℝ), F.Finite ∧
+    (∃ F : Finset (N × ℝ),
       IsDelzant i (fun j : F ↦ (j : N × ℝ).1) (fun j : F ↦ (j : N × ℝ).2) ∧
       facetPolyhedron i (fun j : F ↦ (j : N × ℝ).1) (fun j : F ↦ (j : N × ℝ).2) = Δ) ↔
     Δ.Nonempty ∧ IsCompact Δ ∧ Convex ℝ Δ ∧ (Δ.extremePoints ℝ).Finite ∧
@@ -568,8 +571,7 @@ theorem exists_isDelzant_facetPolyhedron_eq_iff (hi : IsIntegralLattice i) :
         Submodule.span ℤ s = ⊤ ∧ ∀ᶠ y in 𝓝 v, y ∈ Δ ↔ ∀ n ∈ s, v (i n) ≤ y (i n) := by
   refine ⟨?_, fun ⟨hne, hc, hΔ, hfin, hs⟩ ↦
     (existsUnique_isDelzant_facetPolyhedron_eq hi hne hc hΔ hfin hs).exists⟩
-  rintro ⟨F, hF, hFΔ, rfl⟩
-  have := hF.to_subtype
+  rintro ⟨F, hFΔ, rfl⟩
   have := hi.finiteDimensional
   refine ⟨hFΔ.nonempty, hFΔ.isCompact, convex_facetPolyhedron,
     finite_extremePoints_facetPolyhedron, fun v hv ↦ ?_⟩

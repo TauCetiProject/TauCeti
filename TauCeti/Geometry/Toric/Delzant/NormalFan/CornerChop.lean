@@ -112,7 +112,7 @@ theorem normalCone_cornerChop_of_none_notMem
 /-- The ray generators of the star subdivision of the normal cone at `v` along all its rays are the
 normals of the polytope chopped at `v`: the normal `u j` of a facet `j` through `v` at its ray, and
 the new normal `∑ j ∈ s, u j` at `none`. -/
-private theorem starSubdivisionGenerator_normalCone (hi : IsIntegralLattice i)
+private theorem starSubdivisionGenerator_normalCone [Finite ι] (hi : IsIntegralLattice i)
     (hΔ : IsDelzant i u c) (hv : v ∈ facetPolyhedron i u c)
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
     (hσ : IsToricCone i (normalCone i u c v))
@@ -137,7 +137,7 @@ private theorem starSubdivisionGenerator_normalCone (hi : IsIntegralLattice i)
 subdivision of the normal cone at `v` along all its rays are the cones spanned by the normals of the
 polytope chopped at `v` indexed by the sets of facets that contain no old facet outside `s` and omit
 some facet in `s`. -/
-private theorem mem_starSubdivision_normalCone_cones_iff (hi : IsIntegralLattice i)
+private theorem mem_starSubdivision_normalCone_cones_iff [Finite ι] (hi : IsIntegralLattice i)
     (hΔ : IsDelzant i u c) (hv : v ∈ facetPolyhedron i u c)
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
     (hσ : IsRegularCone i (normalCone i u c v))
@@ -211,7 +211,7 @@ private theorem exists_normalCone_cornerChop_eq_normalCone [Finite ι] (hi : IsI
       normalCone i (cornerChopNormal u s) (cornerChopSupport c s ε) y = normalCone i u c x := by
   have := hi.finiteDimensional
   have hsv := hΔ.isSmoothVertex v hv
-  rw [hΔ.normalCone_le_normalCone_iff hi (extremePoints_subset hv) hx, ← hs] at hvx
+  rw [normalCone_le_normalCone_iff (extremePoints_subset hv) hx, ← hs] at hvx
   -- Some vertex of the chopped polytope lies on the facets through `x`.
   have hne : (facetFace i (cornerChopNormal u s) (cornerChopSupport c s ε)
       (some '' activeSet (facetPairing i u) c x)).Nonempty := by
@@ -287,7 +287,7 @@ theorem IsDelzant.normalFan_cornerChop [Finite ι] (hi : IsIntegralLattice i)
   -- Only `v` lies on all the facets through `v`.
   have hle {y : StrongDual ℝ V} (hy : y ∈ facetPolyhedron i u c) :
       normalCone i u c v ≤ normalCone i u c y ↔ y = v := by
-    rw [hΔ.normalCone_le_normalCone_iff hi hvP hy]
+    rw [normalCone_le_normalCone_iff hvP hy]
     refine ⟨fun h ↦ hsv.eq_of_forall_apply_eq hi fun j hj ↦ ?_, fun h ↦ h ▸ subset_rfl⟩
     have hj' : j ∈ activeSet (facetPairing i u) c y := h hj
     rwa [mem_activeSet, facetPairing_apply] at hj'

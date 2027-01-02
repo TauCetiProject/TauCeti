@@ -9,13 +9,13 @@ public import Mathlib.Analysis.Convex.KreinMilman
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Extreme
+import TauCeti.Analysis.Convex.Polyhedron.Bounded
 
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.FiniteType
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
-import TauCeti.Analysis.Convex.Recession.Basic
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
 /-!
@@ -71,9 +71,11 @@ constraints (`TauCeti.Toric.facetPolyhedron_nsmul`, `TauCeti.Toric.activeSet_nsm
 labelled polytopes of Lerman and Tolman, whose labels record the finite isotropy along the facets
 of a toric orbifold. A point is a smooth vertex of the labelled presentation exactly when it is
 one of `(u, c)` and every constraint active there has label one
-(`TauCeti.Toric.isSmoothVertex_nsmul_iff`), because a member of a lattice basis is primitive. So
-the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every label is one
-(`TauCeti.Toric.isDelzant_nsmul_iff`).
+(`TauCeti.Toric.isSmoothVertex_nsmul_iff`), because a member of a lattice basis is primitive.
+
+For arbitrary natural numbers `m j`, zero included, the labelled presentation is Delzant exactly
+when `(u, c)` is Delzant and every label is one (`TauCeti.Toric.isDelzant_nsmul_iff`), because the
+normals of a Delzant polytope are primitive.
 
 ## Main definitions
 
@@ -88,7 +90,8 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
   `TauCeti.Toric.finiteDimensional_of_isBounded_facetPolyhedron`: a nonempty bounded facet
   polyhedron contains no half-line, and with finitely many normals it lives in a finite-dimensional
   space.
-* `TauCeti.Toric.IsDelzant.isCompact`: a Delzant polytope is compact.
+* `TauCeti.Toric.IsDelzant.finiteDimensional`, `TauCeti.Toric.IsDelzant.isCompact`: a Delzant
+  polytope lives in a finite-dimensional space and is compact.
 * `TauCeti.Toric.IsDelzant.extremePoints_nonempty`: a Delzant polytope has a vertex.
 * `TauCeti.Toric.mem_extremePoints_facetPolyhedron_iff_span_eq_top`: in finite dimension, the
   vertices are the points of the polyhedron at which the active normals span `V`.
@@ -182,17 +185,20 @@ constraints active at `x` form a basis of the lattice `N`. -/
 def IsSmoothVertex (x : StrongDual ℝ V) : Prop :=
   ∃ b : Module.Basis (activeSet (facetPairing i u) c x) ℤ N, ∀ j, b j = u j
 
-/-- The facet presentation `(u, c)` in the integral lattice `i : N →+ V` describes a *Delzant
+/-- The finite facet presentation `(u, c)` in the integral lattice `i : N →+ V` describes a *Delzant
 polytope*: the polyhedron is bounded, the active normals at each vertex form a basis of `N`, and
 each constraint is the only active one at some point of the polyhedron, so that it contributes a
 facet.
+
+The family of constraints is finite, by the assumption `[Finite ι]`. The three conditions do not
+imply this: a compact convex set in `ℝ³` with infinitely many facets and vertices can satisfy them.
 
 The predicate does not include `IsIntegralLattice i`: results that need the lattice assume it
 separately. Without it a presentation can satisfy the predicate while the rank of `N` differs from
 the dimension of `V` (for example `i = 0 : ℤ →+ 0` with `u = 1`, `c = 0`), or describe a polytope
 that is not simple (the octahedron, via a non-injective map `ℤ⁴ →+ ℝ³`). -/
-structure IsDelzant : Prop where
-  /-- The polyhedron is bounded, hence a polytope. -/
+structure IsDelzant [Finite ι] : Prop where
+  /-- The polyhedron is bounded, hence a polytope since `ι` is finite. -/
   isBounded : Bornology.IsBounded (facetPolyhedron i u c)
   /-- At each vertex, the active normals form a basis of the lattice. -/
   isSmoothVertex : ∀ x ∈ (facetPolyhedron i u c).extremePoints ℝ, IsSmoothVertex i u c x
@@ -417,23 +423,19 @@ theorem eq_zero_of_isBounded_facetPolyhedron
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) {x : StrongDual ℝ V}
     (hx : x ∈ facetPolyhedron i u c) {f : StrongDual ℝ V} (hf : ∀ j, 0 ≤ f (i (u j))) :
     f = 0 := by
-  have h : f ∈ Set.recessionCone ℝ (facetPolyhedron i u c) :=
-    Set.mem_recessionCone.2 fun y hy t ht ↦ mem_facetPolyhedron.2 fun j ↦ by
-      simpa using le_add_of_le_of_nonneg (mem_facetPolyhedron.1 hy j) (mul_nonneg ht (hf j))
-  rw [(NormedSpace.isVonNBounded_of_isBounded ℝ hb).recessionCone_eq_bot ⟨x, hx⟩] at h
-  simpa using h
+  rw [facetPolyhedron_eq_polyhedron] at hb hx
+  exact eq_zero_of_isVonNBounded_polyhedron (NormedSpace.isVonNBounded_of_isBounded ℝ hb) hx
+    fun j ↦ by simpa using hf j
 
 /-- A nonempty bounded polyhedron cut out by finitely many facet normals lives in a
 finite-dimensional space. -/
 theorem finiteDimensional_of_isBounded_facetPolyhedron [Finite ι]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
     FiniteDimensional ℝ V := by
-  obtain ⟨x, hx⟩ := hne
-  -- A functional annihilating every normal vanishes, so `V*` embeds into `ℝ^ι`.
-  have hinj : Function.Injective (LinearMap.pi (facetPairing i u)) :=
-    LinearMap.ker_eq_bot.1 <| (Submodule.eq_bot_iff _).2 fun f hf ↦
-      eq_zero_of_isBounded_facetPolyhedron hb hx fun j ↦ (congrFun hf j).ge
-  exact SeparatingDual.finiteDimensional_strongDual_iff.1 (FiniteDimensional.of_injective _ hinj)
+  rw [facetPolyhedron_eq_polyhedron] at hb hne
+  have := finiteDimensional_of_isVonNBounded_polyhedron
+    (NormedSpace.isVonNBounded_of_isBounded ℝ hb) hne
+  exact SeparatingDual.finiteDimensional_strongDual_iff.1 this
 
 /-- A facet polyhedron is nonempty as soon as it is nonempty whenever there is a constraint,
 since with no constraints it is all of `V*`. -/
@@ -446,9 +448,10 @@ theorem nonempty_facetPolyhedron_of_nonempty_imp
 /-- **The real normals of a nonempty bounded facet polyhedron span `V`**: `β_ℝ : ℝ^ι → V`,
 `t ↦ Σ_j t_j i(u_j)`, is surjective, since the polyhedron is compact and so has a vertex, at
 which the active normals already span `V`. -/
-theorem surjective_linearCombination_real_of_isBounded [Fintype ι] [FiniteDimensional ℝ V]
+theorem surjective_linearCombination_real_of_isBounded [Fintype ι]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
     Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
+  have := finiteDimensional_of_isBounded_facetPolyhedron hb hne
   obtain ⟨v, hv⟩ := (isCompact_facetPolyhedron_of_isBounded hb).extremePoints_nonempty hne
   rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, eq_top_iff,
     ← (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2]
@@ -518,7 +521,7 @@ theorem exists_activeSet_eq_empty_of_irredundant
 
 namespace IsDelzant
 
-variable (hΔ : IsDelzant i u c)
+variable [Finite ι] (hΔ : IsDelzant i u c)
 include hΔ
 
 /-- A Delzant polytope is nonempty. -/
@@ -526,36 +529,43 @@ theorem nonempty : (facetPolyhedron i u c).Nonempty :=
   nonempty_facetPolyhedron_of_nonempty_imp fun ⟨j⟩ ↦
     let ⟨x, hx, _⟩ := hΔ.irredundant j; ⟨x, hx⟩
 
-/-- **The facet normals of a Delzant polytope are nonzero.** This holds without assuming that `V` is
-finite-dimensional; for finite-dimensional `V`, `IsDelzant.isPrimitive` gives more. -/
-theorem ne_zero (j : ι) : u j ≠ 0 := fun h0 ↦ by
-  obtain ⟨x, -, hxj⟩ := hΔ.irredundant j
-  have hcj : c j = 0 := by
-    have := (mem_activeSet.1 (hxj ▸ mem_singleton j) : facetPairing i u j x = c j)
-    simpa [h0] using this.symm
-  -- If `u j = 0`, the constraint `j` is active everywhere, so by irredundancy `j` is the only
-  -- facet.
-  have hall : ∀ k, k = j := fun k ↦ by
-    obtain ⟨y, -, hyk⟩ := hΔ.irredundant k
-    have hjy : j ∈ activeSet (facetPairing i u) c y := by simp [mem_activeSet, h0, hcj]
-    rw [hyk] at hjy
-    exact (mem_singleton_iff.1 hjy).symm
-  have : Subsingleton ι := ⟨fun a b ↦ (hall a).trans (hall b).symm⟩
-  -- Then the polyhedron is all of `V*`, which is bounded only if `V* = 0`.
-  have hP : facetPolyhedron i u c = univ := eq_univ_of_forall fun y ↦
-    mem_facetPolyhedron.2 fun k ↦ by simp [Subsingleton.elim k j, h0, hcj]
-  have hbd : Bornology.IsBounded (univ : Set (StrongDual ℝ V)) := hP ▸ hΔ.isBounded
-  have hsub : Subsingleton (StrongDual ℝ V) := by
-    classical
-    by_contra! h
-    exact NormedSpace.unbounded_univ ℝ (StrongDual ℝ V) hbd
-  -- The vertex `0` then has the active normal `u j = 0` in a basis of `N`, which is absurd.
-  have hext : (0 : StrongDual ℝ V) ∈ (facetPolyhedron i u c).extremePoints ℝ :=
-    mem_extremePoints.2
-      ⟨hP ▸ mem_univ _, fun _ _ _ _ _ ↦ ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩⟩
-  obtain ⟨b, hb⟩ := hΔ.isSmoothVertex 0 hext
-  have hj : j ∈ activeSet (facetPairing i u) c 0 := by simp [mem_activeSet, hcj]
-  exact b.ne_zero ⟨j, hj⟩ ((hb ⟨j, hj⟩).trans h0)
+/-- A Delzant polytope lives in a finite-dimensional space. -/
+theorem finiteDimensional : FiniteDimensional ℝ V :=
+  finiteDimensional_of_isBounded_facetPolyhedron hΔ.isBounded hΔ.nonempty
+
+/-- A Delzant polytope is compact. -/
+theorem isCompact : IsCompact (facetPolyhedron i u c) := by
+  have := hΔ.finiteDimensional
+  exact isCompact_facetPolyhedron_of_isBounded hΔ.isBounded
+
+/-- A Delzant polytope has a vertex. -/
+theorem extremePoints_nonempty : ((facetPolyhedron i u c).extremePoints ℝ).Nonempty :=
+  hΔ.isCompact.extremePoints_nonempty hΔ.nonempty
+
+/-- Every facet of a Delzant polytope contains a vertex. -/
+theorem exists_mem_extremePoints_mem_activeSet (j : ι) :
+    ∃ x ∈ (facetPolyhedron i u c).extremePoints ℝ, j ∈ activeSet (facetPairing i u) c x := by
+  obtain ⟨x, hx, hxj⟩ := hΔ.irredundant j
+  exact Toric.exists_mem_extremePoints_mem_activeSet hΔ.isCompact hx (hxj ▸ mem_singleton j)
+
+/-- The facets through a point of a Delzant polytope pass through a smooth vertex. In particular
+the active normals at every point are part of a lattice basis. -/
+theorem exists_isSmoothVertex_activeSet_subset {x : StrongDual ℝ V}
+    (hx : x ∈ facetPolyhedron i u c) :
+    ∃ v, IsSmoothVertex i u c v ∧
+      activeSet (facetPairing i u) c x ⊆ activeSet (facetPairing i u) c v := by
+  obtain ⟨v, hv, hsub⟩ := exists_mem_extremePoints_activeSet_subset hΔ.isCompact hx
+  exact ⟨v, hΔ.isSmoothVertex v hv, hsub⟩
+
+/-- The facet normals of a Delzant polytope are primitive lattice vectors. -/
+theorem isPrimitive (j : ι) : IsPrimitive (u j) := by
+  obtain ⟨x, hx, hj⟩ := hΔ.exists_mem_extremePoints_mem_activeSet j
+  obtain ⟨b, hb⟩ := hΔ.isSmoothVertex x hx
+  simpa only [hb] using b.isPrimitive ⟨j, hj⟩
+
+/-- The facet normals of a Delzant polytope are nonzero. -/
+theorem ne_zero (j : ι) : u j ≠ 0 :=
+  (hΔ.isPrimitive j).ne_zero
 
 /-- **Distinct facets of a Delzant polytope have distinct normals.** If two facets had the same
 normal, each would be active wherever the other is, contradicting irredundancy. -/
@@ -584,37 +594,6 @@ there). -/
 theorem exists_activeSet_eq_empty (hi : Function.Injective i) :
     ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = ∅ :=
   exists_activeSet_eq_empty_of_irredundant hΔ.irredundant (hΔ.facetPairing_ne_zero hi)
-
-variable [FiniteDimensional ℝ V]
-
-/-- A Delzant polytope is compact. -/
-theorem isCompact : IsCompact (facetPolyhedron i u c) :=
-  isCompact_facetPolyhedron_of_isBounded hΔ.isBounded
-
-/-- A Delzant polytope has a vertex. -/
-theorem extremePoints_nonempty : ((facetPolyhedron i u c).extremePoints ℝ).Nonempty :=
-  hΔ.isCompact.extremePoints_nonempty hΔ.nonempty
-
-/-- Every facet of a Delzant polytope contains a vertex. -/
-theorem exists_mem_extremePoints_mem_activeSet (j : ι) :
-    ∃ x ∈ (facetPolyhedron i u c).extremePoints ℝ, j ∈ activeSet (facetPairing i u) c x := by
-  obtain ⟨x, hx, hxj⟩ := hΔ.irredundant j
-  exact Toric.exists_mem_extremePoints_mem_activeSet hΔ.isCompact hx (hxj ▸ mem_singleton j)
-
-/-- The facets through a point of a Delzant polytope pass through a smooth vertex. In particular
-the active normals at every point are part of a lattice basis. -/
-theorem exists_isSmoothVertex_activeSet_subset {x : StrongDual ℝ V}
-    (hx : x ∈ facetPolyhedron i u c) :
-    ∃ v, IsSmoothVertex i u c v ∧
-      activeSet (facetPairing i u) c x ⊆ activeSet (facetPairing i u) c v := by
-  obtain ⟨v, hv, hsub⟩ := exists_mem_extremePoints_activeSet_subset hΔ.isCompact hx
-  exact ⟨v, hΔ.isSmoothVertex v hv, hsub⟩
-
-/-- The facet normals of a Delzant polytope are primitive lattice vectors. -/
-theorem isPrimitive (j : ι) : IsPrimitive (u j) := by
-  obtain ⟨x, hx, hj⟩ := hΔ.exists_mem_extremePoints_mem_activeSet j
-  obtain ⟨b, hb⟩ := hΔ.isSmoothVertex x hx
-  simpa only [hb] using b.isPrimitive ⟨j, hj⟩
 
 /-- Every facet normal of a Delzant polytope in a lattice of rank `n + 1` is the first vector of a
 lattice basis indexed by `Fin (n + 1)`: the normals of the facets through a vertex on that facet,
@@ -689,7 +668,7 @@ theorem exists_activeSet_facetPairing_add_eq_singleton {j : ι}
   exact vadd_mem_vadd_set hx
 
 /-- Translating a facet presentation preserves the Delzant property. -/
-theorem isDelzant_add_iff :
+theorem isDelzant_add_iff [Finite ι] :
     IsDelzant i u (fun j ↦ c j + y (i (u j))) ↔ IsDelzant i u c := by
   constructor
   · intro h
@@ -762,27 +741,12 @@ theorem isSmoothVertex_nsmul_iff (hm : ∀ j, m j ≠ 0) {y : StrongDual ℝ V} 
 
 /-- **Labelled Delzant presentations.** The labelled presentation with normals `m j • u j` and
 support constants `m j * c j` is Delzant exactly when every label is one and `(u, c)` is Delzant:
-each facet of a Delzant polytope contains a vertex, where its label must be one. -/
-theorem isDelzant_nsmul_iff [FiniteDimensional ℝ V] (hm : ∀ j, m j ≠ 0) :
+the normals of a Delzant polytope are primitive, so no label can be different from one. -/
+theorem isDelzant_nsmul_iff [Finite ι] :
     IsDelzant i (fun j ↦ m j • u j) (fun j ↦ m j * c j) ↔ (∀ j, m j = 1) ∧ IsDelzant i u c := by
-  have hP := facetPolyhedron_nsmul (i := i) (u := u) (c := c) hm
-  have hirr : (∀ j, ∃ y ∈ facetPolyhedron i (fun j ↦ m j • u j) (fun j ↦ m j * c j),
-      activeSet (facetPairing i (fun j ↦ m j • u j)) (fun j ↦ m j * c j) y = {j}) ↔
-      ∀ j, ∃ y ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c y = {j} := by
-    simp only [hP, activeSet_nsmul hm]
-  constructor
-  · rintro ⟨hb, hv, hj⟩
-    rw [hP] at hb hv
-    have hm1 (j : ι) : m j = 1 := by
-      -- The facet `j` is the only constraint active at some point, hence active at some vertex.
-      obtain ⟨y, hy, hjy⟩ := hirr.1 hj j
-      obtain ⟨v, hv', hjv⟩ := exists_mem_extremePoints_mem_activeSet
-        (isCompact_facetPolyhedron_of_isBounded hb) hy (hjy ▸ mem_singleton j)
-      exact ((isSmoothVertex_nsmul_iff hm).1 (hv v hv')).1 j hjv
-    exact ⟨hm1, hb, fun y hy ↦ ((isSmoothVertex_nsmul_iff hm).1 (hv y hy)).2, hirr.1 hj⟩
-  · rintro ⟨h1, hb, hv, hj⟩
-    exact ⟨hP ▸ hb, fun y hy ↦ (isSmoothVertex_nsmul_iff hm).2 ⟨fun j _ ↦ h1 j, hv y (hP ▸ hy)⟩,
-      hirr.2 hj⟩
+  refine ⟨fun h ↦ ?_, fun ⟨h1, h⟩ ↦ by simpa [h1] using h⟩
+  have h1 (j : ι) : m j = 1 := (h.isPrimitive j).eq_one_of_eq_nsmul rfl
+  exact ⟨h1, by simpa [h1] using h⟩
 
 end Label
 

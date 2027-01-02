@@ -267,41 +267,46 @@ end DelzantQuotient
 
 namespace IsDelzant
 
-variable [FiniteDimensional ℝ V] (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
-include hΔ hi
+variable (hΔ : IsDelzant i u c)
+include hΔ
 
 /-- **The residual torus acts effectively on the Delzant quotient.** An element of `V / 2π i(N)`
 fixing every point of `M_Δ` is zero. -/
 theorem faithfulVAdd_residualTorus :
-    letI := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom hi (2 * π))
+    letI := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom (2 * π))
     FaithfulVAdd (V ⧸ ((2 * π) • i).range) (DelzantQuotient i u c) := by
-  let _ := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom hi (2 * π))
-  have := hΔ.faithfulVAdd_delzantQuotient hi
+  let _ := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom (2 * π))
+  have := hΔ.faithfulVAdd_delzantQuotient
   refine ⟨fun {t t'} h ↦ ?_⟩
-  obtain ⟨θ, rfl⟩ := hΔ.surjective_facetTorusHom hi (2 * π) t
-  obtain ⟨θ', rfl⟩ := hΔ.surjective_facetTorusHom hi (2 * π) t'
+  obtain ⟨θ, rfl⟩ := hΔ.surjective_facetTorusHom (2 * π) t
+  obtain ⟨θ', rfl⟩ := hΔ.surjective_facetTorusHom (2 * π) t'
   -- The classes of `θ` and `θ'` in `(ℝ / 2πℤ)^ι / N_Δ` act alike, so they are equal.
   have h' (q : DelzantQuotient i u c) :
       (θ : (ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker) +ᵥ q =
         (θ' : (ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker) +ᵥ q := by
     rw [DelzantQuotient.coe_vadd, DelzantQuotient.coe_vadd,
-      ← DelzantQuotient.facetTorusHom_vadd (hΔ.surjective_facetTorusHom hi (2 * π)),
-      ← DelzantQuotient.facetTorusHom_vadd (hΔ.surjective_facetTorusHom hi (2 * π)), h]
+      ← DelzantQuotient.facetTorusHom_vadd (hΔ.surjective_facetTorusHom (2 * π)),
+      ← DelzantQuotient.facetTorusHom_vadd (hΔ.surjective_facetTorusHom (2 * π)), h]
   simpa only [QuotientAddGroup.kerLift_mk] using
     congrArg (QuotientAddGroup.kerLift _) (eq_of_vadd_eq_vadd h')
+
+variable (hi : IsIntegralLattice i)
+include hi
 
 /-- **The residual torus acts smoothly on the Delzant quotient**, for the Lie group structure of
 `V / 2π i(N)` modelled on `V` and the atlas `TauCeti.Toric.IsDelzant.delzantQuotientChartedSpace`.
 -/
 theorem contMDiffVAdd_residualTorus :
+    haveI := hΔ.finiteDimensional
     letI := hΔ.delzantQuotientChartedSpace hi
-    letI := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom hi (2 * π))
+    letI := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom (2 * π))
     haveI := hi.discreteTopology_range_smul (2 * π)
     ContMDiffVAdd 𝓘(ℝ, V) 𝓘(ℝ, ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
         (Fin (Fintype.card ι + finrank ℝ V) → ℝ)) ∞
       (V ⧸ ((2 * π) • i).range) (DelzantQuotient i u c) := by
+  have := hΔ.finiteDimensional
   let _ := hΔ.delzantQuotientChartedSpace hi
-  let _ := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom hi (2 * π))
+  let _ := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom (2 * π))
   have := hi.discreteTopology_range_smul (2 * π)
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffVAdd_delzantQuotient hi
@@ -334,18 +339,21 @@ theorem contMDiffVAdd_residualTorus :
 /-- **The Delzant quotient is a Hamiltonian manifold for its residual torus.** The torus
 `T = V / 2π i(N)`, whose Lie algebra is `V`, acts smoothly on `(M_Δ, ω_Δ)` by symplectomorphisms,
 with invariant moment map the reduced moment map `μ_Δ : M_Δ → V*` itself. -/
-theorem hamiltonianTorusData_residualTorus
-    (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
+theorem hamiltonianTorusData_residualTorus :
+    haveI := hΔ.finiteDimensional
+    haveI hβ := surjective_linearCombination_real_of_isBounded hΔ.isBounded hΔ.nonempty
     letI := hΔ.delzantQuotientChartedSpace hi
-    letI := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom hi (2 * π))
+    letI := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom (2 * π))
     haveI := hi.discreteTopology_range_smul (2 * π)
     haveI := hΔ.isManifold_delzantQuotient hi
     haveI := hΔ.contMDiffVAdd_residualTorus hi
     (hΔ.delzantQuotientSymplecticForm hi).HamiltonianTorusData (I := 𝓘(ℝ, V))
       (G := Multiplicative (V ⧸ ((2 * π) • i).range))
       fun q ↦ (DelzantQuotient.reducedMomentMap hβ q).toLinearMap := by
+  have := hΔ.finiteDimensional
+  have hβ := surjective_linearCombination_real_of_isBounded hΔ.isBounded hΔ.nonempty
   let _ := hΔ.delzantQuotientChartedSpace hi
-  let _ := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom hi (2 * π))
+  let _ := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom (2 * π))
   have := hi.discreteTopology_range_smul (2 * π)
   have := hΔ.isManifold_delzantQuotient hi
   have := hΔ.contMDiffVAdd_residualTorus hi
@@ -365,7 +373,7 @@ theorem hamiltonianTorusData_residualTorus
     rw [← toAdd_vadd, ← toAdd_vadd, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
       Function.comp_apply, toAdd_ofAdd, DelzantQuotient.facetTorusHom_vadd]
   have hφs : Function.Surjective φ := fun q ↦
-    let ⟨θ, hθ⟩ := hΔ.surjective_facetTorusHom hi (2 * π) q.toAdd
+    let ⟨θ, hθ⟩ := hΔ.surjective_facetTorusHom (2 * π) q.toAdd
     ⟨Multiplicative.ofAdd θ, by
       rw [AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Function.comp_apply, toAdd_ofAdd,
         hθ, ofAdd_toAdd]⟩

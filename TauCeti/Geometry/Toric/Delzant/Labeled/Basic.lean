@@ -66,10 +66,10 @@ Labels `m j` enter through the *labeled normals* `m j • u j`.
   (`TauCeti.Toric.labeledActiveLattice_eq_span_range_nsmul`); when the active set is finite,
   `Module.Basis.quotientSpanSMulEquiv` identifies the quotient with `Π j, ℤ ⧸ (m j)`.
 * **Delzant labeled presentations.** By `TauCeti.Toric.isDelzant_nsmul_iff` in
-  `TauCeti.Geometry.Toric.Delzant.Basic`, the labeled presentation is Delzant exactly when all
-  labels are one and the unlabeled presentation is Delzant. For a labeled rational simple polytope,
-  the labeled presentation `(m j • u j, m j * c j)` is therefore Delzant exactly when all labels
-  are one and every vertex cone is unimodular
+  `TauCeti.Geometry.Toric.Delzant.Basic`, for any natural-number labels `m j`, zero included, the
+  labeled presentation is Delzant exactly when all labels are one and the unlabeled presentation is
+  Delzant. For a rational simple polytope, the labeled presentation `(m j • u j, m j * c j)` is
+  therefore Delzant exactly when all labels are one and every vertex cone is unimodular
   (`TauCeti.Toric.IsRationalSimple.isDelzant_nsmul_iff`). This is the combinatorial shape of
   Lerman–Tolman's smoothness criterion; the statement concerns the presentation only, not the
   structure groups or the orbifold.
@@ -264,7 +264,7 @@ structure IsRationalSimple : Prop where
 variable {i u c}
 
 /-- A Delzant presentation is rational simple. -/
-theorem IsDelzant.isRationalSimple [FiniteDimensional ℝ V] (hΔ : IsDelzant i u c) :
+theorem IsDelzant.isRationalSimple [Finite ι] (hΔ : IsDelzant i u c) :
     IsRationalSimple i u c where
   isBounded := hΔ.isBounded
   ncard_activeSet x hx := (hΔ.isSmoothVertex x hx).ncard_activeSet
@@ -274,7 +274,7 @@ theorem IsDelzant.isRationalSimple [FiniteDimensional ℝ V] (hΔ : IsDelzant i 
 /-- **Delzant polytopes are the unimodular rational simple polytopes.** A facet presentation is
 Delzant exactly when it is rational simple and at each vertex the normals of the active constraints
 generate the lattice. -/
-theorem isDelzant_iff_isRationalSimple [Finite ι] [FiniteDimensional ℝ V] :
+theorem isDelzant_iff_isRationalSimple [Finite ι] :
     IsDelzant i u c ↔ IsRationalSimple i u c ∧ ∀ x ∈ (facetPolyhedron i u c).extremePoints ℝ,
       Submodule.span ℤ (u '' activeSet (facetPairing i u) c x) = ⊤ := by
   refine ⟨fun hΔ ↦ ⟨hΔ.isRationalSimple, fun x hx ↦
@@ -333,17 +333,16 @@ namespace IsRationalSimple
 variable (hΔ : IsRationalSimple i u c)
 include hΔ
 
-/-- **Delzant labeled presentations.** For a rational simple polytope with positive labels `m j`,
-the labeled presentation `(m j • u j, m j * c j)` is Delzant exactly when every label is one and
-every vertex cone is unimodular. This is the combinatorial shape of Lerman–Tolman's smoothness
+/-- **Delzant labeled presentations.** For a rational simple polytope and natural-number labels
+`m j`, the labeled presentation `(m j • u j, m j * c j)` is Delzant exactly when every label is one
+and every vertex cone is unimodular. This is the combinatorial shape of Lerman–Tolman's smoothness
 criterion: it concerns the presentation only, not the structure groups
 `N ⧸ labeledActiveLattice i u c m x`. -/
-theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] {m : ι → ℕ}
-    (hm : ∀ j, m j ≠ 0) :
+theorem isDelzant_nsmul_iff [Finite ι] {m : ι → ℕ} :
     IsDelzant i (fun j ↦ m j • u j) (fun j ↦ m j * c j) ↔ (∀ j, m j = 1) ∧
       ∀ x ∈ (facetPolyhedron i u c).extremePoints ℝ,
         Submodule.span ℤ (u '' activeSet (facetPairing i u) c x) = ⊤ := by
-  rw [TauCeti.Toric.isDelzant_nsmul_iff hm, isDelzant_iff_isRationalSimple, and_iff_right hΔ]
+  rw [TauCeti.Toric.isDelzant_nsmul_iff, isDelzant_iff_isRationalSimple, and_iff_right hΔ]
 
 /-- A rational simple polytope is nonempty. -/
 theorem nonempty : (facetPolyhedron i u c).Nonempty :=
@@ -363,7 +362,7 @@ theorem exists_activeSet_eq_empty (hi : Function.Injective i) :
 
 /-- **The real normals of a rational simple polytope span `V`**: `β_ℝ : ℝ^ι → V`,
 `t ↦ Σ_j t_j i(u_j)`, is surjective, since the normals active at any vertex already span `V`. -/
-theorem surjective_linearCombination_real [Fintype ι] [FiniteDimensional ℝ V] :
+theorem surjective_linearCombination_real [Fintype ι] :
     Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) :=
   surjective_linearCombination_real_of_isBounded hΔ.isBounded hΔ.nonempty
 

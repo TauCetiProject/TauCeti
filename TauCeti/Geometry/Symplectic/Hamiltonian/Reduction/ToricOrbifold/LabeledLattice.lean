@@ -682,11 +682,7 @@ theorem forall_stabilizer_ker_eq_bot_iff_isDelzant [Finite ι]
     obtain ⟨z, hz, hzj⟩ := hS.irredundant j
     obtain ⟨y, rfl⟩ := hΔ ▸ hz
     exact ⟨y, hm y j hzj⟩
-  have hm0 (j) : m j ≠ 0 := by
-    obtain ⟨y, hy⟩ := hfacet j
-    have := h.finite_stabilizer_ker y
-    exact hy ▸ Nat.card_pos.ne'
-  rw [hS.isDelzant_nsmul_iff hm0]
+  rw [hS.isDelzant_nsmul_iff]
   refine ⟨fun hbot ↦ ?_, fun ⟨hm1, hspan⟩ x ↦ ?_⟩
   · have hm1 (j) : m j = 1 := by
       obtain ⟨y, hy⟩ := hfacet j

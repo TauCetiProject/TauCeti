@@ -121,13 +121,11 @@ theorem activeMonomial_eq_prod [Finite ι] {x : StrongDual ℝ V} {F : Finset ι
 
 namespace IsDelzant
 
-variable (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
-include hΔ hi
-
 omit [Fintype ι] in
 /-- **Nonfaces along an edge.** A facet `l` through neither end of the edge leaving the vertex `v`
 off the facet `j` forms a nonface with the facets through `v` other than `j`. -/
 theorem isNonface_insert_of_notMem_activeSet [Finite ι] [DecidableEq ι]
+    (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
     {v : (facetPolyhedron i u c).extremePoints ℝ}
     {j : activeSet (facetPairing i u) c v} {l : ι} (hlv : l ∉ activeSet (facetPairing i u) c v)
     (hlw : l ∉ activeSet (facetPairing i u) c (hΔ.edgeEnd hi v j)) {S : Finset ι}
@@ -139,6 +137,9 @@ theorem isNonface_insert_of_notMem_activeSet [Finite ι] [DecidableEq ι]
       (hsub (Finset.mem_coe.2 (Finset.mem_insert_of_mem (Finset.mem_coe.1 (hS ▸ hl')))))⟩
   exact (hΔ.activeSet_subset_union_of_mem_facetFace hi hxF
     (hsub (Finset.mem_coe.2 (Finset.mem_insert_self _ _)))).elim hlv hlw
+
+variable (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
+include hΔ hi
 
 /-- **The two ends of an edge have the same monomial class.** The monomials of the facets through
 the two ends of an edge of a Delzant polytope have the same class in the facet ring. -/
