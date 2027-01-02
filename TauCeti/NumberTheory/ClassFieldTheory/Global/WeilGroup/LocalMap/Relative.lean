@@ -64,7 +64,8 @@ times the valuation of its component. This holds without any assumption on ramif
 
 ## Main results
 
-All in the namespace `TauCeti.ClassFieldTheory`, except for `AlgHom.exists_isLocalWeilMap`:
+All in the namespace `TauCeti.ClassFieldTheory`, except for those of `AlgHom`, such as
+`AlgHom.exists_isLocalWeilMap`:
 
 * `isLocalWeilMap_iff_exists`: the local Weil maps are the homomorphisms that factor through a
   homomorphism of extensions on `W_{K_v} / closure [W_{L_w}, W_{L_w}]`.
@@ -79,6 +80,8 @@ All in the namespace `TauCeti.ClassFieldTheory`, except for `AlgHom.exists_isLoc
 * `IsLocalWeilMap.conj`: conjugation by `e ∈ W_{L/K}` changes the place `w` and the embedding `κ` by
   the image of `e` in `Gal(L/K)`.
 * `IsLocalWeilMap.isArithFrobAt_rightHom`: the images of Frobenius elements in `Gal(L/K)`.
+* `AlgHom.relativeGlobalWeilTransition_mem_relativeGlobalWeilFrobeniusSet`: the transition maps send
+  Frobenius elements to Frobenius elements.
 * `IsLocalWeilMap.exists_relativeGlobalWeilToIdeleClass_eq`: the idele classes of the elements of
   `W_{L/E}` whose image in `W_{L/K}` comes from `W_{K_v}`.
 
@@ -494,6 +497,26 @@ theorem IsLocalWeilMap.apply_mem_relativeGlobalWeilFrobeniusSet (h : IsLocalWeil
     {g : WeilGroup (v.adicCompletion K)} (hg : weilDegree (v.adicCompletion K) g = .ofAdd 1) :
     φ g ∈ relativeGlobalWeilFrobeniusSet K L v :=
   ⟨w, inferInstance, κ, φ, g, h, hg, rfl⟩
+
+/-- The image in `Gal(L/K)` of a Frobenius element at `v` is an arithmetic Frobenius at some place of
+`L` above `v`. -/
+theorem exists_isArithFrobAt_rightHom_of_mem_relativeGlobalWeilFrobeniusSet
+    {r : RelativeGlobalWeilGroup K L} (hr : r ∈ relativeGlobalWeilFrobeniusSet K L v) :
+    ∃ w : HeightOneSpectrum (𝓞 L), w.asIdeal.LiesOver v.asIdeal ∧
+      IsArithFrobAt (𝓞 K) ((relativeGlobalWeilExtension K L).rightHom r) w.asIdeal := by
+  obtain ⟨w, hw, κ, φ, g, h, hg, rfl⟩ := hr
+  exact ⟨w, hw, h.isArithFrobAt_rightHom hg⟩
+
+/-- The transition map `W_{M/K} → W_{L/K}` of a `K`-embedding `j : L → M` sends Frobenius elements
+at `v` to Frobenius elements at `v`. -/
+theorem _root_.AlgHom.relativeGlobalWeilTransition_mem_relativeGlobalWeilFrobeniusSet {M : Type}
+    [Field M] [NumberField M] [Algebra K M] [IsGalois K M] (j : L →ₐ[K] M)
+    {r : RelativeGlobalWeilGroup K M} (hr : r ∈ relativeGlobalWeilFrobeniusSet K M v) :
+    j.relativeGlobalWeilTransition r ∈ relativeGlobalWeilFrobeniusSet K L v := by
+  obtain ⟨u, _, κ, φ, g, h, hg, rfl⟩ := hr
+  obtain ⟨w, _, κ', hκ'⟩ := exists_algHom_adicCompletion_eq L v
+    (((κ.restrictScalars K).comp (IsScalarTower.toAlgHom K M _)).comp j)
+  exact (h.algHom_transition j fun x ↦ (hκ' x).symm).apply_mem_relativeGlobalWeilFrobeniusSet hg
 
 variable (K L v) in
 /-- There are Frobenius elements at every finite place. -/

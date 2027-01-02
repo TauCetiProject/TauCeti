@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Induction
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Relative
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Quotient
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.Frobenius.CosetOrbits
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
@@ -135,9 +136,8 @@ theorem IsLocalWeilMap.charpoly_relativeGlobalWeilInd {A : Type*} [CommRing A] [
     rw [hp, map_inv, ← minimalPeriod_smul_mk_eq_inertiaDeg E hσ, hxq]
   have hmem (q : ι) : (x q)⁻¹ * (φ g ^ (p q).val.asIdeal.inertiaDeg (𝓞 K) * x q) ∈
       relativeGlobalWeilSubgroup K E L := by
-    rw [hH, Subgroup.mem_comap, map_mul, map_inv, map_mul, map_pow, ← QuotientGroup.eq, hxq, ← hd,
-      ← smul_eq_mul, ← MulAction.Quotient.smul_coe, hxq, eq_comm,
-      MulAction.pow_smul_eq_iff_minimalPeriod_dvd]
+    rw [hH, Subgroup.mem_comap, ← mul_assoc, ← hd]
+    simpa using Subgroup.conj_pow_minimalPeriod_mem H (S.rightHom (φ g)) (hxq q)
   choose r y hr hy hry using fun q ↦ h.exists_mul_eq_mul_inclusion hg (x q) (hp q) (hmem q)
   rw [ContinuousRep.charpoly_ind_apply_of_eq_comap _ _ (isOpen_relativeGlobalWeilSubgroup K E L)
     hH x hxq (fun q ↦ relativeGlobalWeilSubgroupEquiv K L (r q)) fun q ↦ by

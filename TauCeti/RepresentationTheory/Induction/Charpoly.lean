@@ -27,7 +27,8 @@ orbit indexing and return elements follow Mathlib's transfer formula
 `MonoidHom.transfer_eq_prod_quotient_orbitRel_zpowers_quot`. The version with a given
 enumeration of the cycles allows the index set to come from the application. If `H` is the
 preimage of a subgroup of a quotient of `G`, then the cycles can be computed in the quotient
-(`Representation.charpoly_coind_apply_of_eq_comap`).
+(`Representation.charpoly_coind_apply_of_eq_comap`,
+`Representation.charpoly_ind_apply_of_eq_comap`).
 
 ## References
 
@@ -189,5 +190,24 @@ theorem charpoly_ind_apply [H.FiniteIndex] [Module.Free R (IndV H.subtype ρ)]
   have := Module.Free.of_equiv (indCoindEquiv ρ).toLinearEquiv
   have := Module.Finite.equiv (indCoindEquiv ρ).toLinearEquiv
   rw [(indCoindEquiv ρ).charpoly_apply_eq, charpoly_coind_apply]
+
+/-- **Characteristic polynomial of induction along a quotient map**, in the tensor model: the
+statement of `Representation.charpoly_coind_apply_of_eq_comap` for `ind`. -/
+theorem charpoly_ind_apply_of_eq_comap [Module.Free R (IndV H.subtype ρ)]
+    [Module.Finite R (IndV H.subtype ρ)] {G' : Type*} [Group G'] {f : G →* G'}
+    {H' : Subgroup G'} [H'.FiniteIndex] (hH : H = H'.comap f)
+    [Fintype (orbitRel.Quotient (zpowers (f g)) (G' ⧸ H'))]
+    (x : orbitRel.Quotient (zpowers (f g)) (G' ⧸ H') → G)
+    (hx : ∀ q, (f (x q) : G' ⧸ H') = q.out)
+    (r : orbitRel.Quotient (zpowers (f g)) (G' ⧸ H') → H)
+    (hr : ∀ q, g ^ Function.minimalPeriod (f g • ·) q.out * x q = x q * r q) :
+    (ind H.subtype ρ g).charpoly =
+      ∏ q, expand R (Function.minimalPeriod (f g • ·) q.out) (ρ (r q)).charpoly := by
+  classical
+  have : H.FiniteIndex := hH ▸ inferInstance
+  have := Module.Free.of_equiv (indCoindEquiv ρ).toLinearEquiv
+  have := Module.Finite.equiv (indCoindEquiv ρ).toLinearEquiv
+  rw [(indCoindEquiv ρ).charpoly_apply_eq]
+  exact charpoly_coind_apply_of_eq_comap ρ g hH x hx r hr
 
 end Representation

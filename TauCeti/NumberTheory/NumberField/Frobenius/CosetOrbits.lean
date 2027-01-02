@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 public import TauCeti.RingTheory.Ideal.PrimesOver
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.NumberTheory.RamificationInertia.DoubleCoset.Invariant.DecompositionOrbits
+import TauCeti.RingTheory.Invariant.Etale
 import TauCeti.RingTheory.IsGaloisGroup.Dedekind
 
 /-!
@@ -73,17 +74,13 @@ theorem smul_mk_eq_of_mem_inertia [Q.IsPrime] (τ : Gal(L/K))
   let H := (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).range
   have hG : IsGaloisGroup H (𝓞 E) (𝓞 L) := isGaloisGroup_range_restrictScalarsHom E
   have := hG.commutes
-  obtain ⟨_, _, _, hL⟩ :=
-    TauCeti.IsIntegralClosure.isDomain_and_finite_and_flat_and_isGaloisGroup
-      (A := 𝓞 K) (K := K) (M := L) (B := 𝓞 L)
-  obtain rfl | hQ := eq_or_ne Q ⊥
-  · have := hL.faithful
-    have : ρ = 1 := FaithfulSMul.eq_of_smul_eq_smul fun x : 𝓞 L ↦ by
-      rw [one_smul]
-      simpa [sub_eq_zero] using hρ x
-    rw [this, one_smul]
-  have : Q.IsMaximal := ‹Q.IsPrime›.isMaximal hQ
-  exact Ideal.smul_mk_eq_of_mem_inertia Q H (𝓞 E) (Ideal.ramificationIdx_eq_one _ (𝓞 K)) hρ
+  have := hG.isInvariant
+  have hL : IsGaloisGroup Gal(L/K) (𝓞 K) (𝓞 L) := inferInstance
+  have := hL.faithful
+  have hle : (τ⁻¹ • Q).inertia Gal(L/K) ≤ H :=
+    Ideal.inertia_le_of_isUnramifiedAt_under (R := 𝓞 K) (S := 𝓞 E) H (τ⁻¹ • Q) inferInstance
+  rw [Ideal.inertia_smul] at hle
+  exact (TauCeti.smul_quotientGroup_mk_eq_self_iff ..).2 (hle ⟨ρ, hρ, by simp⟩)
 
 section Orbits
 

@@ -60,7 +60,6 @@ hypothesis below is found by instance search.
   sizes is the multiset of local degrees over the primes of `C` above `p`.
 * `Ideal.card_orbit_inertia_coset`: the orbit of a coset under the inertia subgroup has `e`
   elements.
-* `Ideal.smul_mk_eq_of_mem_inertia`: the inertia subgroup fixes the cosets with `e = 1`.
 * `Ideal.card_orbit_quotientInertia_coset`: the orbit of an inertia-orbit of cosets under `D / I`
   has `f` elements.
 * `Ideal.map_card_orbit_quotientInertia_eq_map_inertiaDeg`: the multiset of `(D / I)`-orbit sizes
@@ -201,18 +200,6 @@ theorem card_orbit_inertia_coset [Algebra.IsSeparable (A ⧸ Q.under A) (B ⧸ Q
   induction x using QuotientGroup.induction_on with | H τ =>
   rw [coe_primesOverOfCoset_mk, Q.ramificationIdx_under_smul_eq_relIndex_inertia H C τ⁻¹,
     Subgroup.card_orbit_quotientGroup_mk]
-
-omit [Finite G] in
-/-- **Inertia fixes the cosets of unramified primes.** When the residue extension at `Q` is
-separable and the prime `τ⁻¹ Q ∩ C` has ramification index one over `A`, the inertia subgroup of `Q`
-fixes the coset `τ H`. -/
-theorem smul_mk_eq_of_mem_inertia [Algebra.IsSeparable (A ⧸ Q.under A) (B ⧸ Q)] {τ : G}
-    (he : ((τ⁻¹ • Q).under C).ramificationIdx A = 1) {ρ : G} (hρ : ρ ∈ Q.inertia G) :
-    ρ • (τ : G ⧸ H) = τ := by
-  have hc := card_orbit_inertia_coset (Q.under A) Q H C (τ : G ⧸ H)
-  rw [coe_primesOverOfCoset_mk, he, orbit_inertia_stabilizer, Nat.card_eq_one_iff_unique] at hc
-  exact subsingleton_orbit_iff_mem_fixedPoints.1 (Set.subsingleton_coe _ |>.1 hc.1)
-    (⟨ρ, hρ⟩ : Q.inertia G)
 
 omit [Finite G] in
 /-- **Quotient-decomposition orbit sizes are residue degrees.** When the residue extension at `Q`

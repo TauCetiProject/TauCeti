@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Semisimplification
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
 import TauCeti.LinearAlgebra.Semisimple
 import TauCeti.RepresentationTheory.AsGroupHom
+import TauCeti.RepresentationTheory.FiniteIndex
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -55,7 +56,7 @@ and the equivariant retraction `Representation.IndV.retract` to one of `ρ` onto
 
 The corresponding statement for single operators is that `Ind_H^G ρ` acts by semisimple operators if
 `ρ` does and the index of the normal core of `H` is invertible in `k`
-(`Representation.isSemisimple_coind_apply`, for the coinduced model). It does not assume that `ρ` is
+(`Representation.isSemisimple_ind_apply`). It does not assume that `ρ` is
 semisimple as a representation.
 
 ## Main results
@@ -71,8 +72,9 @@ semisimple as a representation.
   the semisimplification of `ρ`.
 * `Representation.isSemisimpleRepresentation_of_ind`: conversely, along an injective
   homomorphism, a representation whose induction is semisimple is semisimple.
-* `Representation.isSemisimple_coind_apply`: if `ρ` acts by semisimple operators, then so does the
-  representation coinduced from `ρ`, if the index of the normal core of `H` is invertible in `k`.
+* `Representation.isSemisimple_coind_apply`, `Representation.isSemisimple_ind_apply`: if `ρ` acts by
+  semisimple operators, then so do the representations coinduced and induced from `ρ`, if the index
+  of the normal core of `H` is invertible in `k`.
 -/
 
 public section
@@ -229,5 +231,16 @@ theorem isSemisimple_coind_apply {ρ : Representation k H U} [FiniteDimensional 
       (LinearMap.ext fun f ↦ by simp [-map_pow]),
     coindVEquivPi_conj_coind_of_mem_normalCore _ _ (H.normalCore.pow_index_mem g)]
   exact .piMap fun _ ↦ hρ _
+
+/-- **Induction preserves semisimplicity of the operators**, in the tensor model: the statement of
+`Representation.isSemisimple_coind_apply` for `ind`. -/
+theorem isSemisimple_ind_apply {ρ : Representation k H U} [FiniteDimensional k U]
+    (hn : (H.normalCore.index : k) ≠ 0) (hρ : ∀ h, Module.End.IsSemisimple (ρ h)) (g : G) :
+    Module.End.IsSemisimple (ind H.subtype ρ g) := by
+  classical
+  have : H.normalCore.FiniteIndex := ⟨fun h ↦ hn (by rw [h, Nat.cast_zero])⟩
+  have : H.FiniteIndex := Subgroup.finiteIndex_of_le H.normalCore_le
+  exact ((indCoindEquiv ρ).toLinearEquiv.isSemisimple_iff _ _
+    ((indCoindEquiv ρ).isIntertwining' g)).2 (isSemisimple_coind_apply hn hρ g)
 
 end Representation
