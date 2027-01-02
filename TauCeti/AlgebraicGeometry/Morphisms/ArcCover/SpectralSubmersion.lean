@@ -70,10 +70,9 @@ theorem IsArcCover.exists_specializes_of_covBy (f : Y ⟶ X) [IsArcCover f]
   exact ⟨a, b, hab, ha.trans ((hmap _).trans ((congrArg i hφ).trans hp)),
     hb.trans ((hmap _).trans ((congrArg i hφ').trans hq))⟩
 
-/-- A quasi-compact arc-cover of a qcqs scheme is a spectral submersion. -/
-theorem IsArcCover.isSpectralSubmersion (f : Y ⟶ X) [IsArcCover f] [QuasiCompact f]
-    [CompactSpace X] [QuasiSeparatedSpace X] : IsSpectralSubmersion f := by
-  refine ⟨f.surjective, f.isSpectralMap, fun U ho hk ↦ ?_⟩
+private theorem IsArcCover.isOpen_of_compactSpace (f : Y ⟶ X) [IsArcCover f] [QuasiCompact f]
+    [CompactSpace X] [QuasiSeparatedSpace X] {U : Set X}
+    (ho : IsOpen (f ⁻¹' U)) (hk : IsCompact (f ⁻¹' U)) : IsOpen U := by
   have : SpectralSpace X := {}
   -- Present the compact open separately, since its pullback to an affine cover of Y
   -- need not be compact when Y is not quasi-separated.
@@ -94,6 +93,30 @@ theorem IsArcCover.isSpectralSubmersion (f : Y ⟶ X) [IsArcCover f] [QuasiCompa
   refine hcon.isOpen_iff_forall_covBy.mpr fun x y h hy ↦ ?_
   obtain ⟨a, b, hab, rfl, rfl⟩ := IsArcCover.exists_specializes_of_covBy f h
   exact hab.mem_open ho hy
+
+/-- A quasi-compact arc-cover of a quasi-separated scheme is a spectral submersion. -/
+theorem IsArcCover.isSpectralSubmersion (f : Y ⟶ X) [IsArcCover f] [QuasiCompact f]
+    [QuasiSeparatedSpace X] : IsSpectralSubmersion f := by
+  refine ⟨f.surjective, f.isSpectralMap, fun U ho hk ↦ ?_⟩
+  -- The image of the compact preimage fits inside a quasi-compact open.
+  have hU : IsCompact U := by
+    simpa only [Set.image_preimage_eq _ f.surjective] using hk.image f.continuous
+  obtain ⟨W, hW, hWo, hUW, -⟩ :=
+    PrespectralSpace.exists_isCompact_and_isOpen_between hU isOpen_univ (Set.subset_univ _)
+  let V : X.Opens := ⟨W, hWo⟩
+  have : CompactSpace V.toScheme := isCompact_iff_compactSpace.mp hW
+  have : QuasiSeparatedSpace V.toScheme := V.ι.isOpenEmbedding.quasiSeparatedSpace
+  have : IsArcCover (f ∣_ V) :=
+    IsArcCover.isStableUnderBaseChange.of_isPullback (isPullback_morphismRestrict f V).flip ‹_›
+  apply (V.ι.isOpenEmbedding.isOpen_iff_preimage_isOpen (by rw [V.range_ι]; exact hUW)).mpr
+  have he : (f ∣_ V) ⁻¹' (V.ι ⁻¹' U) = (f ⁻¹ᵁ V).ι ⁻¹' (f ⁻¹' U) := by
+    ext x
+    simp only [Set.mem_preimage, ← Scheme.Hom.comp_apply, morphismRestrict_ι]
+  apply IsArcCover.isOpen_of_compactSpace (f ∣_ V) <;> rw [he]
+  · exact ho.preimage (f ⁻¹ᵁ V).ι.continuous
+  · apply (f ⁻¹ᵁ V).ι.isEmbedding.isInducing.isCompact_preimage' hk
+    rw [Scheme.Opens.range_ι, Scheme.Hom.coe_preimage]
+    exact Set.preimage_mono hUW
 
 /-- A spectral submersion onto a valuation spectrum of rank at most one is an arc-cover. -/
 theorem IsArcCover.of_isSpectralSubmersion
