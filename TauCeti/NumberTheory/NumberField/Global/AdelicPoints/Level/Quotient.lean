@@ -118,6 +118,18 @@ theorem coe_levelSubgroup (U : Subgroup (FiniteAdelicPoints R K H))
   ext x
   simp
 
+variable (R Kinf) in
+/-- At the trivial finite level, `K_∞ × 1` is the image of `K_∞` under `G(K_∞) → G(𝔸_K)`. -/
+theorem levelSubgroup_bot_eq_map :
+    levelSubgroup ⊥ Kinf = Kinf.map (infiniteEmbed R K H) := by
+  ext x
+  rw [mem_levelSubgroup_iff, Subgroup.mem_bot, Subgroup.mem_map]
+  constructor
+  · rintro ⟨hx, hx'⟩
+    exact ⟨_, hx, ext_projection (by simp) (by simp [hx'])⟩
+  · rintro ⟨y, hy, rfl⟩
+    simpa using hy
+
 /-- `K_∞ × U` is closed when `K_∞` and `U` are. -/
 theorem isClosed_levelSubgroup (hU : IsClosed (U : Set (FiniteAdelicPoints R K H)))
     (hK : IsClosed (Kinf : Set (InfinitePoints K H))) :

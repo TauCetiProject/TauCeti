@@ -9,10 +9,12 @@ public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.Analysis.LocallyConvex.Bounded
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
+public import Mathlib.Topology.Algebra.Group.Quotient
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Von Neumann boundedness helpers
@@ -51,7 +53,9 @@ von Neumann bounded subgroup (`AddSubgroup.eq_bot_of_isVonNBounded`), in particu
 nontrivial compact subgroup, and every continuous homomorphism from a compact monoid to it is
 trivial (`AddMonoidHom.eq_zero_of_continuous_of_compactSpace`,
 `MonoidHom.eq_one_of_continuous_of_compactSpace`). For `E = ℝⁿ` this is the fact that a compact
-group has no nontrivial continuous homomorphism to a vector group.
+group has no nontrivial continuous homomorphism to a vector group. More generally, a continuous
+homomorphism which maps a cocompact subgroup into a closed subspace maps the whole group into it
+(`AddMonoidHom.mem_of_compactSpace_quotient`, `MonoidHom.toAdd_mem_of_compactSpace_quotient`).
 -/
 
 public section
@@ -188,6 +192,41 @@ theorem _root_.MonoidHom.eq_one_of_continuous_of_compactSpace [Monoid G]
 end Real
 
 end Bornology
+
+/-- **A homomorphism to a real topological vector space which maps a cocompact subgroup into a
+closed subspace maps the whole group into it.** Here the subgroup `A` of `G` is cocompact if `G ⧸ A`
+is compact; it need not be normal. For a compact group and the zero subspace this is
+`MonoidHom.eq_one_of_continuous_of_compactSpace`. The additive form is
+`AddMonoidHom.mem_of_compactSpace_quotient`. -/
+theorem MonoidHom.toAdd_mem_of_compactSpace_quotient {G E : Type*} [Group G] [TopologicalSpace G]
+    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] {A : Subgroup G} [CompactSpace (G ⧸ A)] {f : G →* Multiplicative E}
+    (hf : Continuous f) {W : Submodule ℝ E} (hW : IsClosed (W : Set E))
+    (hA : ∀ a ∈ A, (f a).toAdd ∈ W) (g : G) : (f g).toAdd ∈ W := by
+  -- The image of `G` in `E ⧸ W` is the image of the compact space `G ⧸ A`, so it is bounded.
+  let φ (x : G) : E ⧸ W := W.mkQ (f x).toAdd
+  have hφ : Continuous φ := W.continuous_mkQ.comp (continuous_toAdd.comp hf)
+  have hlift (x y : G) (h : QuotientGroup.leftRel A x y) : φ x = φ y := by
+    refine ((Submodule.Quotient.eq W).2 ?_).symm
+    simpa [sub_eq_neg_add] using hA _ (QuotientGroup.leftRel_apply.1 h)
+  have hb := (isCompact_range (hφ.quotient_lift hlift)).isVonNBounded (𝕜 := ℝ)
+  rw [← Submodule.Quotient.mk_eq_zero]
+  exact hb.eq_zero_of_forall_nsmul_mem fun n ↦ ⟨Quotient.mk _ (g ^ n), by simp [φ]⟩
+
+/-- **A homomorphism to a real topological vector space which maps a cocompact additive subgroup
+into a closed subspace maps the whole group into it.** This is the additive form of
+`MonoidHom.toAdd_mem_of_compactSpace_quotient`. For a compact group and the zero subspace it is
+`AddMonoidHom.eq_zero_of_continuous_of_compactSpace`. -/
+theorem AddMonoidHom.mem_of_compactSpace_quotient {G E : Type*} [AddGroup G] [TopologicalSpace G]
+    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] {A : AddSubgroup G} [CompactSpace (G ⧸ A)] {f : G →+ E}
+    (hf : Continuous f) {W : Submodule ℝ E} (hW : IsClosed (W : Set E))
+    (hA : ∀ a ∈ A, f a ∈ W) (g : G) : f g ∈ W := by
+  have : CompactSpace (Multiplicative G ⧸ AddSubgroup.toSubgroup A) :=
+    (Subgroup.compactSpace_quotient_toAddSubgroup'_iff _).1 ‹CompactSpace (G ⧸ A)›
+  exact MonoidHom.toAdd_mem_of_compactSpace_quotient (A := AddSubgroup.toSubgroup A)
+    (f := AddMonoidHom.toMultiplicative f) (continuous_ofAdd.comp (hf.comp continuous_toAdd)) hW
+    (fun a ha ↦ hA a.toAdd ((Multiplicative.mem_toSubgroup A a).1 ha)) (Multiplicative.ofAdd g)
 
 /-- A lower semicontinuous seminorm on a real topological vector space is bounded on every compact
 convex set. The seminorm need not be continuous: the norm of a normed space is lower

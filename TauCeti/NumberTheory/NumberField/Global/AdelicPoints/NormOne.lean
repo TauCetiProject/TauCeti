@@ -56,6 +56,7 @@ the principal idele `2` of `ℚ` shows (`TauCeti.AdelicNormOne.norm_diagonal_two
 * `TauCeti.AdelicPoints.normOne_eq_top`: it is everything when there is no nontrivial rational
   character.
 * `TauCeti.AdelicPoints.normOne_laurentPolynomial`: for `𝔾ₘ` it is the kernel of the idele norm.
+  `TauCeti.AdelicPoints.mem_normOne_laurentPolynomial_iff` is the criterion for membership.
 
 ## References
 
@@ -203,5 +204,13 @@ theorem normOne_laurentPolynomial :
   simp only [mem_normOne_iff, Subgroup.mem_comap, MulEquiv.toMonoidHom_eq_coe,
     MonoidHom.coe_ofClass, ← MonoidHom.mem_ker]
   exact MultiplicativeGroup.forall_characterValue_mem_iff
+
+/-- An adelic point of `𝔾ₘ` lies in the norm-one subgroup exactly when its idele has norm one.
+The `simp` priority is above that of the criterion `mem_normOne_iff` with all characters. -/
+@[simp high]
+theorem mem_normOne_laurentPolynomial_iff {x : AdelicPoints (𝓞 K) K K[T;T⁻¹]} :
+    x ∈ normOne K K[T;T⁻¹] ↔ ideleNorm (MultiplicativeGroup.pointsMulEquiv x) = 1 := by
+  rw [normOne_laurentPolynomial, Subgroup.mem_comap, MonoidHom.mem_ker,
+    MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 end TauCeti.AdelicPoints

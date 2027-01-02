@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithmetic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Quotient
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
@@ -42,7 +43,9 @@ Harish-Chandra map `H_G`. Let `K_∞` also denote the subgroup `K_∞ × 1` of `
   discontinuously.
 
 If `G` has no nontrivial rational character, for instance if `G` is connected and semisimple, then
-`G(𝔸_K)^1 = G(𝔸_K)`, and the conditions say that `K_∞` is compact.
+`G(𝔸_K)^1 = G(𝔸_K)`, and the conditions say that `K_∞` is compact. For `G` connected reductive they
+hold for every `K_∞` which contains `A_G(ℝ)^0` and is compact modulo it, as is shown in
+`TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.SplitComponent`.
 
 None of the three conditions on `K_∞` can be dropped for proper discontinuity. Let `G = 𝔾ₘ` over a
 real quadratic field `K`, and identify the identity component of `(K ⊗ ℝ)^×` with `ℝ²` by the
@@ -142,6 +145,23 @@ theorem isCompact_levelSubgroup_bot_inf_normOne
       Set (AdelicPoints (𝓞 K) K H)) := by
   have h := isCompact_levelSubgroup (R := 𝓞 K) (U := ⊥) (by simp) hK
   rwa [inf_of_le_left (le_normOne_of_isCompact h)]
+
+variable (Kinf) in
+/-- The subgroup `K_∞ ∩ G(𝔸_K)^1` of `G(𝔸_K)` is the image of the corresponding subgroup of
+`G(K_∞)`. -/
+theorem levelSubgroup_bot_inf_normOne :
+    levelSubgroup ⊥ Kinf ⊓ normOne K H =
+      (Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H)).map (infiniteEmbed (𝓞 K) K H) := by
+  rw [levelSubgroup_bot_eq_map, Subgroup.map_inf_comap]
+
+/-- The subgroup `K_∞ ∩ G(𝔸_K)^1` of `G(𝔸_K)` is compact exactly when the corresponding subgroup of
+`G(K_∞)` is. -/
+theorem isCompact_levelSubgroup_bot_inf_normOne_iff :
+    IsCompact ((levelSubgroup ⊥ Kinf ⊓ normOne K H : Subgroup (AdelicPoints (𝓞 K) K H)) :
+      Set (AdelicPoints (𝓞 K) K H)) ↔
+    IsCompact ((Kinf ⊓ (normOne K H).comap (infiniteEmbed (𝓞 K) K H) :
+      Subgroup (InfinitePoints K H)) : Set (InfinitePoints K H)) := by
+  rw [levelSubgroup_bot_inf_normOne, Subgroup.coe_map, ← isEmbedding_infiniteEmbed.isCompact_iff]
 
 /-- `K_∞` and `G(𝔸_K)^1` generate `G(𝔸_K)` exactly when `H_G(K_∞) = H_G(G(𝔸_K))`, that is, when
 the Harish-Chandra map takes all of its values on `K_∞`. -/
