@@ -121,10 +121,11 @@ theorem dualGroupBaseChangeIso_trans :
         (baseChangeFunctor (K := K'')).mapIso (D.dualGroupBaseChangeIso K K') ≪≫
           D.dualGroupBaseChangeIso K' K'' =
       D.dualGroupBaseChangeIso K K'' := by
-  have h := (D.isPinnedIso_dualGroupBaseChangeIso K K').baseChange_trans
-    (D.isPinnedIso_dualGroupBaseChangeIso K' K'')
-  rw [RootPairing.Equiv.id_comp] at h
-  exact eq_dualGroupBaseChangeIso h
+  have h := (D.isPinnedIso_dualGroupBaseChangeIso K K').isPinnedHom.baseChange_trans
+    (D.isPinnedIso_dualGroupBaseChangeIso K' K'').isPinnedHom
+  rw [← RootPairing.Equiv.toHom_comp, RootPairing.Equiv.id_comp] at h
+  refine Iso.ext (.trans ?_ (h.eq (D.isPinnedIso_dualGroupBaseChangeIso K K'').isPinnedHom))
+  rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, baseChangeFunctor_map]
 
 variable {D}
 

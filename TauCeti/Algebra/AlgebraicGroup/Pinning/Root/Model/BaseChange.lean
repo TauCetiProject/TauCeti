@@ -63,12 +63,12 @@ already realized over `R`.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.baseChange`: the base change of a pinned
   isomorphism is pinned over the same equivalence of root data. Along an injective map the converse
   holds too (`TauCeti.SplitMaximalTorus.RootModel.isPinnedIso_baseChange_iff`).
-* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.baseChange_trans`: pinned isomorphisms
-  `G_S ≅ G'` and `G'_{S'} ≅ G''` compose to a pinned isomorphism `G_{S'} ≅ G''`.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.baseChange`: the base change of a pinned
   homomorphism is pinned over the same morphism of root data.
-* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.baseChangeAction_coordinate_hom_comp`: a pinned
-  isomorphism `G_S ≅ G'` is equivariant for the lifts of corresponding actions to `G` and to `G'`.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.baseChange_trans`: pinned homomorphisms
+  `G' → G_S` and `G'' → G'_{S'}` compose to a pinned homomorphism `G'' → G_{S'}`.
+* `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.baseChangeAction_coordinate_hom_comp`: a pinned
+  homomorphism `G' → G_S` is equivariant for the lifts of corresponding actions to `G` and to `G'`.
 
 ## References
 
@@ -327,26 +327,6 @@ theorem IsPinnedIso.baseChange (h : M.IsPinnedIso M' g e) :
   rw [isPinnedIso_iff, ← Pinning.baseChange_comapOfIso, isPinnedIso_iff.mp h,
     Pinning.baseChange_reindex, baseChange_characterCongr]
 
-variable {S} in
-/-- **Pinned isomorphisms over a tower of base rings compose.** Let `R → S → S'` be a tower. If
-`G_S ≅ G'` is pinned over `g` and `G'_{S'} ≅ G''` is pinned over `g'`, then the composite
-`G_{S'} ≅ (G_S)_{S'} ≅ G'_{S'} ≅ G''` is pinned over `g' ∘ g`. -/
-theorem IsPinnedIso.baseChange_trans {S' : Type u} [CommRing S'] [Algebra R S'] [Algebra S S']
-    [IsScalarTower R S S'] [ConnectedSpace (PrimeSpectrum S')] {ι'' X'' Y'' : Type*}
-    [AddCommGroup X''] [AddCommGroup Y''] {P'' : RootDatum ι'' X'' Y''} {b'' : P''.Base}
-    {H₁ : _root_.CommHopfAlgCat.{u} S} [Algebra.Smooth S H₁] {p₁ : Pinning S H₁ r}
-    {M₁ : p₁.torus.RootModel p₁.borel b'} {H₂ : _root_.CommHopfAlgCat.{u} S'}
-    [Algebra.Smooth S' H₂] {p₂ : Pinning S' H₂ r} {M₂ : p₂.torus.RootModel p₂.borel b''}
-    {g' : P'.Equiv P''} {e : CommHopfAlgCat.baseChange (K := S) H ≅ H₁}
-    {e' : CommHopfAlgCat.baseChange (K := S') H₁ ≅ H₂} (he : (M.baseChange S).IsPinnedIso M₁ g e)
-    (he' : (M₁.baseChange S').IsPinnedIso M₂ g' e') :
-    (M.baseChange S').IsPinnedIso M₂ (RootPairing.Equiv.comp g' g)
-      ((CommHopfAlgCat.baseChangeTowerIso R S' H).symm ≪≫
-        (CommHopfAlgCat.baseChangeFunctor (K := S')).mapIso e ≪≫ e') := by
-  have h := (M.isPinnedIso_baseChange_baseChange S S').symm_of_id.trans
-    ((he.baseChange S').trans he')
-  rwa [RootPairing.Equiv.id_comp] at h
-
 /-- **An isomorphism is pinned if its base change along an injective map is pinned**, over the same
 equivalence of root data, and conversely. -/
 @[simp]
@@ -379,6 +359,30 @@ theorem IsPinnedHom.baseChange {r' : ℕ}
       Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul,
       h.dualCotangentMap_simpleRootVector i j hij]
 
+variable {S} in
+/-- **Pinned homomorphisms over a tower of base rings compose.** Let `R → S → S'` be a tower. If
+`G' → G_S` is pinned over `f` and `G'' → G'_{S'}` is pinned over `f'`, then the composite
+`G'' → G'_{S'} → (G_S)_{S'} ≅ G_{S'}` is pinned over `f' ∘ f`. The ranks of the three pinnings may
+differ. -/
+theorem IsPinnedHom.baseChange_trans {S' : Type u} [CommRing S'] [Algebra R S'] [Algebra S S']
+    [IsScalarTower R S S'] [ConnectedSpace (PrimeSpectrum S')] {ι'' X'' Y'' : Type*}
+    [AddCommGroup X''] [AddCommGroup Y''] {P'' : RootDatum ι'' X'' Y''} {b'' : P''.Base}
+    {H₁ : _root_.CommHopfAlgCat.{u} S} [Algebra.Smooth S H₁] {r₁ : ℕ} {p₁ : Pinning S H₁ r₁}
+    {M₁ : p₁.torus.RootModel p₁.borel b'} {H₂ : _root_.CommHopfAlgCat.{u} S'}
+    [Algebra.Smooth S' H₂] {r₂ : ℕ} {p₂ : Pinning S' H₂ r₂} {M₂ : p₂.torus.RootModel p₂.borel b''}
+    {f : P.Hom P'} {f' : P'.Hom P''} {φ : CommHopfAlgCat.baseChange (K := S) H ⟶ H₁}
+    {φ' : CommHopfAlgCat.baseChange (K := S') H₁ ⟶ H₂} (h : (M.baseChange S).IsPinnedHom M₁ f φ)
+    (h' : (M₁.baseChange S').IsPinnedHom M₂ f' φ') :
+    (M.baseChange S').IsPinnedHom M₂ (f'.comp f)
+      ((CommHopfAlgCat.baseChangeTowerIso R S' H).inv ≫
+        CommHopfAlgCat.baseChangeMap (K := S') φ ≫ φ') := by
+  -- The morphism of root data underlying the identity equivalence is the identity by definition.
+  have ht : (M.baseChange S').IsPinnedHom ((M.baseChange S).baseChange S') (.id P)
+      (CommHopfAlgCat.baseChangeTowerIso R S' H).inv :=
+    (M.isPinnedIso_baseChange_baseChange S S').symm_of_id.isPinnedHom
+  have hc := (h'.comp (h.baseChange S')).comp ht
+  rwa [RootPairing.Hom.id_comp] at hc
+
 variable {Q : Type*} [Monoid Q] {a : Q →* b.basedAut}
 
 /-- **Base change of a pinned action**: a lift of an action on the based root datum to pinned
@@ -397,17 +401,18 @@ theorem PinnedAction.baseChange_coordinate (L : M.PinnedAction a) :
   ofIsPinnedIso_coordinate _ _
 
 variable {S} in
-/-- **A pinned isomorphism `G_S ≅ G'` is equivariant** for the lifts to `G` and to `G'` of two
-actions which correspond under the equivalence of root data. -/
-theorem IsPinnedIso.baseChangeAction_coordinate_hom_comp [IsDomain S] [CharZero S]
-    {H₁ : _root_.CommHopfAlgCat.{u} S} [Algebra.Smooth S H₁]
-    {p₁ : Pinning S H₁ r} {M₁ : p₁.torus.RootModel p₁.borel b'}
-    {e : CommHopfAlgCat.baseChange (K := S) H ≅ H₁} (he : (M.baseChange S).IsPinnedIso M₁ g e)
+/-- **A pinned homomorphism `G' → G_S` is equivariant** for the lifts to `G` and to `G'` of two
+actions which are intertwined by the morphism of root data. The ranks of the two pinnings may
+differ. -/
+theorem IsPinnedHom.baseChangeAction_coordinate_hom_comp [IsDomain S] [CharZero S]
+    {H₁ : _root_.CommHopfAlgCat.{u} S} [Algebra.Smooth S H₁] {r₁ : ℕ}
+    {p₁ : Pinning S H₁ r₁} {M₁ : p₁.torus.RootModel p₁.borel b'} {f : P.Hom P'}
+    {φ : CommHopfAlgCat.baseChange (K := S) H ⟶ H₁} (h : (M.baseChange S).IsPinnedHom M₁ f φ)
     (L : M.PinnedAction a) {a' : Q →* b'.basedAut} (L' : M₁.PinnedAction a') {q : Q}
-    (ha : (a' q : P'.Aut) = g.autCongr (a q : P.Aut)) :
-    (CommHopfAlgCat.baseChangeAction S L.coordinate q).asIso.hom ≫ e.hom =
-      e.hom ≫ (L'.coordinate q).asIso.hom := by
+    (ha : (a' q : P'.Aut).toHom.comp f = f.comp (a q : P.Aut).toHom) :
+    (CommHopfAlgCat.baseChangeAction S L.coordinate q).asIso.hom ≫ φ =
+      φ ≫ (L'.coordinate q).asIso.hom := by
   rw [← PinnedAction.baseChange_coordinate S L]
-  exact he.coordinate_hom_comp (L.baseChange S) L' ha
+  exact h.coordinate_hom_comp (L.baseChange S) L' ha
 
 end TauCeti.SplitMaximalTorus.RootModel

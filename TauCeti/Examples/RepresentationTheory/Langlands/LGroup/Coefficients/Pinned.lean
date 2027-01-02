@@ -53,7 +53,7 @@ example {k : Type v} [Field k] {G : FiniteTypeCommHopfAlgCat.{v, v} k} {ι X Y :
       ∀ x, IsSemisimple (F x) ↔ IsSemisimple x := by
   algebraize [φ.toRingHom]
   refine ⟨pinnedBaseChangeMulEquivOfBijective
-    (D.isPinnedIso_dualGroupBaseChangeIso ℂ (PadicAlgCl ℓ)) (D.dualGroupAction _ f)
+    (D.isPinnedIso_dualGroupBaseChangeIso ℂ (PadicAlgCl ℓ)).isPinnedHom (D.dualGroupAction _ f)
     (D.dualGroupAction _ f) (fun _ ↦ by simp) φ.bijective,
     pinnedBaseChangeMulEquivOfBijective_right _ _ _ _ _,
     pinnedBaseChangeMulEquivOfBijective_inr _ _ _ _ _, fun t ↦ ?_,
@@ -91,7 +91,7 @@ example {R S : Type u} [CommRing R] [IsDomain R] [CommRing S] [IsDomain S] [Char
     [Algebra R S] (n : ℕ) {W : Type*} [Group W] (ε : W →* ℤˣ)
     (x : LGroup (GeneralLinear.unitaryDualPinnedAction R n ε).coordinate R) :
     GeneralLinear.pointsMulEquiv (n + 1)
-        (pinnedBaseChange (GeneralLinear.isPinnedIso_baseChange_dualRootModel R n S)
+        (pinnedBaseChange (GeneralLinear.isPinnedIso_baseChange_dualRootModel R n S).isPinnedHom
           (GeneralLinear.unitaryDualPinnedAction R n ε)
           (GeneralLinear.unitaryDualPinnedAction S n ε) (fun _ ↦ by simp) x).left =
       (GeneralLinear.pointsMulEquiv (n + 1) x.left).map (algebraMap R S) := by

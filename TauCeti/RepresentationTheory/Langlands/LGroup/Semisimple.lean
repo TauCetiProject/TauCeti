@@ -47,8 +47,9 @@ image of `w` in the finite group concerned is nonzero in `K`. This holds automat
 characteristic zero. If the order of `σ(W)` is nonzero in `K`, then this holds for
 the image of every `w` in `σ(W)`, by `isSemisimple_inr` and `isSemisimple_inr_iff`. Restriction of
 the action along a homomorphism `W → W'` (`isSemisimple_map_id_left_iff`) needs no such assumption,
-because semisimplicity on either side implies it. Isomorphisms of L-groups
-(`isSemisimple_congr_iff`) need none either, because they induce isomorphisms of the finite forms.
+because semisimplicity on either side implies it. The isomorphisms
+`LGroup.congr` of L-groups, which come from equivariant isomorphisms of affine groups, need none
+either (`isSemisimple_congr_iff`), because they induce isomorphisms of the finite forms.
 
 ## Main definitions
 
@@ -89,8 +90,9 @@ because semisimplicity on either side implies it. Isomorphisms of L-groups
   with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.isSemisimple_map_id_left_iff`: restriction of the action along a
   homomorphism `W → W'` preserves and detects semisimple elements, if `K` is perfect.
-* `TauCeti.Langlands.LGroup.isSemisimple_congr_iff`: isomorphisms of L-groups preserve and detect
-  semisimple elements, over every field.
+* `TauCeti.Langlands.LGroup.isSemisimple_congr_iff`: the isomorphism `LGroup.congr` of L-groups
+  given by an equivariant isomorphism of affine groups preserves and detects semisimple elements,
+  over every field.
 * `TauCeti.Langlands.LGroup.IsSemisimple.natCast_orderOf_apply_right_ne_zero`: if `(g, w)` is
   semisimple, then `w` acts on `G` with order nonzero in `K`.
 * `TauCeti.Langlands.LGroup.IsSemisimple.mapValue`: change of coefficients preserves semisimple
@@ -360,8 +362,8 @@ variable {σ : W →* Aut H} [Finite σ.range]
 
 section Congr
 
-/-- Isomorphisms of L-groups preserve semisimple elements. By `isSemisimple_congr_iff` they detect
-them too. -/
+/-- The isomorphism `LGroup.congr` of L-groups preserves semisimple elements. By
+`isSemisimple_congr_iff` it detects them too. -/
 private theorem IsSemisimple.congr {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
     {σ' : W' →* Aut H'} [Finite σ'.range] (e : H ≅ H') (f : W ≃* W')
     (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom) {x : LGroup σ K}
@@ -384,7 +386,9 @@ private theorem IsSemisimple.congr {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type
   convert hs using 2
   exact SemidirectProduct.ext (by simp) (by simp [hθ])
 
-/-- **Isomorphisms of L-groups preserve and detect semisimple elements**, over every field. -/
+/-- **Equivariant isomorphisms of affine groups preserve and detect semisimple elements of the
+L-groups**, over every field: this holds for the isomorphism `LGroup.congr` of L-groups induced by
+`G ≅ G'` and `f : W ≃* W'`. -/
 @[simp]
 theorem isSemisimple_congr_iff {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
     {σ' : W' →* Aut H'} [Finite σ'.range] (e : H ≅ H') (f : W ≃* W')
