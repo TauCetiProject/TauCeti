@@ -58,7 +58,11 @@ invariants of its conjugate through the resulting map in degree two.
 * `TauCeti.TateCohomology.map_comp_map`: composing the maps along `e₁` and `e₂` gives the map
   along `e₁.trans e₂` of any morphism whose linear part is the composite of the linear parts.
 * `TauCeti.TateCohomology.map_comp_isoGroupCohomology_hom`: in positive degrees the construction
-  is `groupCohomology.map` along `e.symm`.
+  is `groupCohomology.map` along `e.symm`. For a class of `Hⁿ(H, N)`, restricting it along `e` and
+  then applying the construction gives the class back
+  (`TauCeti.TateCohomology.map_isoGroupCohomology_inv_map`).
+* `TauCeti.TateCohomology.isoGroupCohomology_inv_map`: in positive degrees the comparison with
+  ordinary group cohomology is natural in the coefficients.
 * `TauCeti.TateCohomology.map_comp_isoGroupHomology_hom`: in degrees at most `-2` it is
   `groupHomology.map` along `e`; `TauCeti.TateCohomology.map_comp_negSuccIso_hom` restates this
   through `TauCeti.TateCohomology.negSuccIso`, which `TauCeti.TateCohomology.negSuccIso_hom`
@@ -416,6 +420,27 @@ theorem map_comp_isoGroupCohomology_hom {e : G ≃* H} (φ : M ⟶ Rep.res (e : 
   -- `rw`/`simp` cannot cross them, because their motives are ill-typed at `implicit` transparency.
   exact key
 
+/-- In positive degrees Tate cohomology along `e` undoes the ordinary restriction along `e`: a class
+`x ∈ Hⁿ(H, N)`, restricted to `G` and carried back to `H`, is `x`. -/
+theorem map_isoGroupCohomology_inv_map (e : G ≃* H) (N : Rep R H) (n : ℕ) [NeZero n]
+    (x : groupCohomology N n) :
+    _root_.TateCohomology.map e (Rep.isIntertwiningMap_res N (e : G →* H)).toRes n
+        (((_root_.TateCohomology.isoGroupCohomology n).app _).inv
+          (groupCohomology.map (e : G →* H) (𝟙 (Rep.res (e : G →* H) N)) n x)) =
+      ((_root_.TateCohomology.isoGroupCohomology n).app _).inv x := by
+  -- Restriction along `e` is the inverse of Mathlib's `groupCohomology.mapIso` for `(e, id)`.
+  let E := groupCohomology.mapIso (B := Rep.res (e : G →* H) N) (A := N) e
+    (LinearEquiv.refl R N.V) (fun _ ↦ rfl) n
+  have hE : groupCohomology.map (e : G →* H) (𝟙 (Rep.res (e : G →* H) N)) n = E.inv :=
+    groupCohomology.map_congr rfl rfl n
+  have key : groupCohomology.map (e : G →* H) (𝟙 (Rep.res (e : G →* H) N)) n ≫
+      ((_root_.TateCohomology.isoGroupCohomology n).app _).inv ≫
+        _root_.TateCohomology.map e (Rep.isIntertwiningMap_res N (e : G →* H)).toRes n =
+      ((_root_.TateCohomology.isoGroupCohomology n).app N).inv := by
+    rw [hE, Iso.inv_comp_eq, Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+    exact map_comp_isoGroupCohomology_hom _ _ (by simp) n
+  rw [← key, ModuleCat.comp_apply, ModuleCat.comp_apply]
+
 /-- **In degrees at most `-2` the construction is the ordinary homological change-of-group map**
 along `e`, read through Mathlib's comparison between Tate cohomology and group homology. -/
 theorem map_comp_isoGroupHomology_hom {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N)
@@ -697,6 +722,17 @@ theorem map_inner (g : G) (M : Rep R G) (n : ℤ) :
 
 end Inner
 
+/-- The comparison of ordinary with Tate cohomology in positive degrees is natural in the
+coefficients. -/
+theorem isoGroupCohomology_inv_map [Fintype G] {X Y : Rep R G} (f : X ⟶ Y) (n : ℕ) [NeZero n]
+    (x : groupCohomology X n) :
+    ((_root_.TateCohomology.isoGroupCohomology n).app Y).inv
+        (groupCohomology.map (MonoidHom.id G) f n x) =
+      (tateCohomologyFunctor (n : ℤ)).map f
+        (((_root_.TateCohomology.isoGroupCohomology n).app X).inv x) :=
+  -- `groupCohomology.functor R G n` acts on morphisms by `map (MonoidHom.id G)`, by definition.
+  NatTrans.naturality_apply (_root_.TateCohomology.isoGroupCohomology n).inv f x
+
 /-- A morphism `f` of representations of a finite group sends the Tate class of `x` to the
 Tate class of `c` exactly when it sends `x` to `c` in ordinary group cohomology. -/
 theorem map_isoGroupCohomology_inv_app_eq_iff [Fintype G] {X Y : Rep R G} (f : X ⟶ Y)
@@ -708,7 +744,7 @@ theorem map_isoGroupCohomology_inv_app_eq_iff [Fintype G] {X Y : Rep R G} (f : X
   let e := _root_.TateCohomology.isoGroupCohomology (R := R) (G := G) n
   have h : ((tateCohomologyFunctor (n : ℤ)).map f).hom (e.inv.app X x) =
       e.inv.app Y (groupCohomology.map (MonoidHom.id _) f n x) :=
-    (e.inv.naturality_apply f x).symm
+    (isoGroupCohomology_inv_map f n x).symm
   rw [h]
   exact (e.app Y).symm.toLinearEquiv.injective.eq_iff
 

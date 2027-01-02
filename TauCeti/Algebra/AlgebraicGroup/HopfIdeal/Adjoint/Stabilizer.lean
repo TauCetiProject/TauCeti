@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Cotangent
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
@@ -48,6 +49,8 @@ conjugation scales Haar measure on the points of `N`; see
   conjugation on `N` corresponds to the adjoint action on `Lie N`.
 * `TauCeti.HopfIdeal.projectiveDet_dualCotangentMap_quotientConjugationEquiv`: the determinant of
   the differential of conjugation on `N` is the determinant of the adjoint action on `Lie N`.
+* `TauCeti.HopfIdeal.val_stabilizerAdjointDet_of_eq_comapOfSurjective`: for a normal subgroup `N` of
+  a closed subgroup `P`, the determinant at a point of `P` is that of the adjoint action of `P`.
 * `TauCeti.HopfIdeal.stabilizerAdjointDet_eq_one_of_isUnipotentPoint`: over a reduced
   ring, if the cotangent space of `N` at the identity is finite projective, unipotent points of `N`
   act with determinant `1`.
@@ -168,6 +171,39 @@ theorem projectiveDet_dualCotangentMap_quotientConjugationEquiv
   simp only [LinearEquiv.trans_apply, LieEquiv.coe_toLinearEquiv,
     Derivation.cotangentLinearEquiv_dualCotangentMap,
     quotientLieEquiv_derivationComp_quotientConjugationEquiv]
+
+/-- **The adjoint determinant does not depend on the ambient group.** Let `P → G` be a closed
+immersion of affine groups, given by the surjective coordinate map `f`, and let `N` be a normal
+closed subgroup of `P`. A rational point `x` of `P` normalizes `N` as a closed subgroup of `G`, and
+the determinant of its action on `Lie N` through the adjoint representation of `G` is the one
+through the adjoint representation of `P`. -/
+theorem val_stabilizerAdjointDet_of_eq_comapOfSurjective {K : Type*} [CommRing K]
+    [_root_.HopfAlgebra R K] {J : HopfIdeal R H} {N : HopfIdeal R K} (hN : N.IsNormal)
+    (f : H →ₐc[R] K) (hf : Function.Surjective f) (hJ : J = N.comapOfSurjective f hf)
+    [Module.Finite R (N.lieSubalgebra (B := R))] [Module.Projective R (N.lieSubalgebra (B := R))]
+    [Module.Finite R (J.lieSubalgebra (B := R))] [Module.Projective R (J.lieSubalgebra (B := R))]
+    (x : WithConv (K →ₐ[R] R)) {g : MulAction.stabilizer (WithConv (H →ₐ[R] R)) J}
+    (hg : BialgHom.mapDomain f x = g) :
+    (J.stabilizerAdjointDet g : R) =
+      LinearMap.projectiveDet (hN.adjointRepresentation R x) := by
+  subst hJ
+  -- The differential of the closed immersion identifies the two Lie algebras of `N`.
+  let e : N.lieSubalgebra (B := R) ≃ₗ[R] (N.comapOfSurjective f hf).lieSubalgebra (B := R) :=
+    ((LieSubalgebra.equivMapOfInjective (derivationCompLieHom (B := R) f)
+        (N.lieSubalgebra (B := R)) (derivationCompLieHom_injective_of_surjective f hf)).trans
+      (LieEquiv.ofEq _ _ (congrArg SetLike.coe
+        (N.lieSubalgebra_comapOfSurjective f hf).symm))).toLinearEquiv
+  have he (d) : (e d : Derivation R H (Bialgebra.CounitAlgebra R H R)) =
+      derivationComp (B := R) f d := by
+    rw [LieEquiv.coe_toLinearEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply]
+    exact (LieSubalgebra.equivMapOfInjective_toFun_coe _ _ _ d).trans
+      (derivationCompLieHom_apply f _)
+  rw [val_stabilizerAdjointDet_apply]
+  refine LinearMap.projectiveDet_eq_map_of_comp_eq (σ := RingHom.id R) e _ _ fun d ↦
+    Subtype.ext ?_
+  rw [coe_stabilizerAdjointRepresentation_apply, he, he, hN.coe_adjointRepresentation_apply,
+    Derivation.derivationComp_adjointRepresentation, hg, Algebra.ofId_self, AlgHom.mapValue_id,
+    MonoidHom.id_apply]
 
 /-- **Unipotent points of a closed subgroup act with determinant `1`** on its Lie algebra, over a
 reduced ring, if its cotangent space at the identity is finite projective. The point `g` of the

@@ -150,6 +150,20 @@ theorem changeLevel_apply_unitsMap {R : Type*} [CommMonoidWithZero R] {M N : ℕ
     changeLevel hMN χ a = χ (ZMod.unitsMap hMN a) := by
   rw [changeLevel_eq_cast_of_dvd, ZMod.unitsMap_val]
 
+/-- Raising between positive powers of the same base evaluates by reduction on every residue. -/
+theorem changeLevel_apply_castHom {R : Type*} [CommMonoidWithZero R] {p m n : ℕ}
+    [NeZero m] (χ : DirichletCharacter R (p ^ m)) (h : m ≤ n) (b : ZMod (p ^ n)) :
+    χ.changeLevel (pow_dvd_pow p h) b = χ (ZMod.castHom (pow_dvd_pow p h) (ZMod (p ^ m)) b) := by
+  by_cases hb : IsUnit b
+  · obtain ⟨u, rfl⟩ := hb
+    rw [changeLevel_apply_unitsMap, ZMod.unitsMap_val, ZMod.castHom_apply]
+  · rw [MulChar.map_nonunit _ hb, MulChar.map_nonunit]
+    have hm := Nat.pos_of_ne_zero (NeZero.ne m)
+    obtain ⟨a, rfl⟩ := ZMod.intCast_surjective b
+    simp only [map_intCast, ZMod.isUnit_intCast_iff_isCoprime, Nat.cast_pow,
+      IsCoprime.pow_left_iff hm, IsCoprime.pow_left_iff (hm.trans_le h)] at hb ⊢
+    exact hb
+
 /-- At an even level, a Dirichlet character vanishes on even residue classes. -/
 theorem apply_eq_zero_of_even {R : Type*} [CommMonoidWithZero R] {N : ℕ}
     (χ : DirichletCharacter R N) (hN : _root_.Even N) {a : ZMod N} (ha : _root_.Even a) :
