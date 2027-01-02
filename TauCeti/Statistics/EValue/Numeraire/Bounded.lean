@@ -374,18 +374,9 @@ theorem lintegral_deriv_mul_self_ne_top_of_isMaxOn [IsFiniteMeasure P] (hU : U �
   simp only [Pi.one_apply] at hle hfin
   -- Both parts of `U'(X) (1 - X)` have a finite integral.
   refine U.lintegral_deriv_mul_self_ne_top (h_meas hX) ?_ ?_
-  · have h (x : ℝ≥0∞) : (-(U.deriv x * (((1 : ℝ≥0∞) : EReal) - x))).toENNReal =
-        (U.deriv x).toENNReal * (x - 1) := by
-      rw [← mul_neg, EReal.neg_coe_ennreal_sub_coe_ennreal (.inl ENNReal.one_ne_top),
-        EReal.toENNReal_mul (U.deriv_nonneg x), EReal.toENNReal_sub (EReal.coe_ennreal_nonneg _),
-        EReal.toENNReal_coe, EReal.toENNReal_coe]
-    simpa only [Ne, erealIntegral_eq_bot_iff, h]
-  · have h (x : ℝ≥0∞) : (U.deriv x * (((1 : ℝ≥0∞) : EReal) - x)).toENNReal =
-        (U.deriv x).toENNReal * (1 - x) := by
-      rw [EReal.toENNReal_mul (U.deriv_nonneg x),
-        EReal.toENNReal_sub (EReal.coe_ennreal_nonneg _), EReal.toENNReal_coe,
-        EReal.toENNReal_coe]
-    simp only [Ne, erealIntegral_eq_top_iff, h]
+  · simpa only [Ne, erealIntegral_eq_bot_iff,
+      U.toENNReal_neg_deriv_mul_sub (.inl ENNReal.one_ne_top)]
+  · simp only [Ne, erealIntegral_eq_top_iff, U.toENNReal_deriv_mul_sub]
     exact fun h ↦ ne_top_of_le_ne_top hfin hle h.1
 
 /-- The integrals of `U'(X) Y` and `U'(X) X` differ by the two parts of the first-order term. -/

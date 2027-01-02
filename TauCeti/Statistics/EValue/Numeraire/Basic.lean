@@ -54,6 +54,7 @@ of measures of mass at most `1`, this is the numeraire e-variable of Larsson, Ra
 * `TauCeti.IsNumeraireFor.ae_unique`: if the derivative of `U` is strictly antitone on `(0, ∞)`,
   two almost everywhere measurable numeraires are equal almost everywhere.
 * `TauCeti.IsNumeraireFor.ae_eq_zero_of_eq_zero`, `TauCeti.IsNumeraireFor.ae_ne_zero`,
+  `TauCeti.IsNumeraireFor.ae_ne_zero_of_measure_univ_le`,
   `TauCeti.IsNumeraireFor.ae_eq_top_of_eq_top`: the zeros and the infinite values of an almost
   everywhere measurable numeraire.
 * `TauCeti.EVarUtility.lintegral_deriv_mul_self_ne_top`: if `P` is finite, `X` is almost everywhere
@@ -301,6 +302,18 @@ theorem ae_ne_zero (hX : IsNumeraireFor U X 𝓔 P) (hU : U.deriv 0 = ⊤) (h�
   (hX.ae_eq_zero_of_eq_zero hU h𝓔 hX_meas aemeasurable_const).mono fun _ h h0 ↦
     one_ne_zero (h h0)
 
+/-- If `U'(0) = ∞` and the masses of the measures of `S` are bounded by a finite constant, a
+numeraire of the e-variables for `S` is almost everywhere positive. -/
+theorem ae_ne_zero_of_measure_univ_le (hX : IsNumeraireFor U X {Y | IsEVar Y S} P)
+    (hU : U.deriv 0 = ⊤) {C : ℝ≥0∞} (hC : C ≠ ∞) (hS : ∀ μ ∈ S, μ univ ≤ C) :
+    ∀ᵐ ω ∂P, X ω ≠ 0 := by
+  -- The constant `C⁻¹` is a positive e-variable.
+  have h : IsEVar (fun _ ↦ C⁻¹) S := ⟨measurable_const, fun μ hμ ↦ by
+    rw [lintegral_const]
+    exact (mul_le_mul_right (hS μ hμ) _).trans (ENNReal.inv_mul_le_one C)⟩
+  exact (hX.ae_eq_zero_of_eq_zero hU h hX.mem.measurable.aemeasurable aemeasurable_const).mono
+    fun _ hω h0 ↦ ENNReal.inv_ne_zero.2 hC (hω h0)
+
 /-- If `U' > 0` on `[0, ∞)`, an almost everywhere measurable numeraire is infinite almost everywhere
 where another almost everywhere measurable element of `𝓔` is. -/
 theorem ae_eq_top_of_eq_top (hX : IsNumeraireFor U X 𝓔 P) (hU : ∀ x ≠ ∞, 0 < U.deriv x)
@@ -469,13 +482,8 @@ theorem IsNumeraire.ae_unique (hX : IsNumeraire X S P) (hY : IsNumeraire Y S P) 
 /-- If the masses of the measures of `S` are bounded by a finite constant, a numeraire e-variable is
 almost everywhere positive. -/
 theorem IsNumeraire.ae_ne_zero (hX : IsNumeraire X S P) {C : ℝ≥0∞} (hC : C ≠ ∞)
-    (hS : ∀ μ ∈ S, μ univ ≤ C) : ∀ᵐ ω ∂P, X ω ≠ 0 := by
-  -- The constant `C⁻¹` is a positive e-variable.
-  have h : IsEVar (fun _ ↦ C⁻¹) S := ⟨measurable_const, fun μ hμ ↦ by
-    rw [lintegral_const]
-    exact (mul_le_mul_right (hS μ hμ) _).trans (ENNReal.inv_mul_le_one C)⟩
-  exact (IsNumeraireFor.ae_eq_zero_of_eq_zero hX (by simp) h hX.mem.measurable.aemeasurable
-    aemeasurable_const).mono fun _ hω h0 ↦ ENNReal.inv_ne_zero.2 hC (hω h0)
+    (hS : ∀ μ ∈ S, μ univ ≤ C) : ∀ᵐ ω ∂P, X ω ≠ 0 :=
+  IsNumeraireFor.ae_ne_zero_of_measure_univ_le hX (by simp) hC hS
 
 /-- If the alternative `P`, a probability measure or zero, is in the effective null of `S`, and the
 measures of `S` have mass at most `1`, then `1` is a numeraire of the e-variables for `S`, for
