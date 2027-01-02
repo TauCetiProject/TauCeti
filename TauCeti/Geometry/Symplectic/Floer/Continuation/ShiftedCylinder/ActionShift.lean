@@ -161,23 +161,23 @@ section Reparam
 variable {K : ℝ × ℝ → M → ℝ} {β : ℝ → ℝ}
 
 /-- **The action shift bound of a reparametrized path.** Let `G(s, t) = K(β(s), t)` for a `C¹` path
-`K(ϑ, ·)` of time-dependent Hamiltonians and a nondecreasing `C¹` function `β` with `β = 0` on
-`(-∞, -r]` and `β = 1` on `[r, ∞)`. If `-∂_ϑK(ϑ, t, p) ≤ k(t)` for `ϑ, t ∈ [0, 1]` and `p ∈ Q`, for
-an integrable function `k`, then `∫₀¹ k` is an action shift bound, whatever the profile `β`. For
-compact `Q` one may take `k(t) = max_{ϑ, p} (-∂_ϑK)(ϑ, t, p)`. -/
+`K(ϑ, ·)` of time-dependent Hamiltonians and a nondecreasing `C¹` function `β` with `β(-r) = 0` and
+`β(r) = 1`. If `-∂_ϑK(ϑ, t, p) ≤ k(t)` for `ϑ, t ∈ [0, 1]` and `p ∈ Q`, for an integrable function
+`k`, then `∫₀¹ k` is an action shift bound, whatever the profile `β`. For compact `Q` one may take
+`k(t) = max_{ϑ, p} (-∂_ϑK)(ϑ, t, p)`. -/
 theorem isActionShiftBound_of_reparam
     (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry K)) (hβ : ContDiff ℝ 1 β)
-    (hβm : Monotone β) (hβ₀ : ∀ s ≤ -(r : ℝ), β s = 0) (hβ₁ : ∀ s ≥ (r : ℝ), β s = 1)
-    {k : ℝ → ℝ} (hk : IntegrableOn k (Icc 0 1))
+    (hβm : Monotone β) (hβ₀ : β (-r) = 0) (hβ₁ : β r = 1) {k : ℝ → ℝ}
+    (hk : IntegrableOn k (Icc 0 1))
     (hKk : ∀ θ ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ Q,
       -deriv (fun θ ↦ K (θ, t) p) θ ≤ k t) :
     ω.IsActionShiftBound r (fun z ↦ K (β z.1, z.2)) J Q (∫ t in Icc 0 1, k t) := by
   intro u hu
   have hle := neg_setIntegral_fderiv_reparam_le hK hβ hβm (hu.contMDiff.of_le (by simp))
     (neg_le_self r.coe_nonneg) hk fun z hz ↦ hKk (β z.1)
-      ⟨(hβ₀ _ le_rfl).ge.trans (hβm hz.1.1), (hβm hz.1.2).trans (hβ₁ _ le_rfl).le⟩ z.2 hz.2 _
+      ⟨hβ₀.ge.trans (hβm hz.1.1), (hβm hz.1.2).trans hβ₁.le⟩ z.2 hz.2 _
       (hu.mem z)
-  rwa [hβ₀ _ le_rfl, hβ₁ _ le_rfl, sub_zero, one_mul] at hle
+  rwa [hβ₀, hβ₁, sub_zero, one_mul] at hle
 
 /-- **The action shift bound of a path close to the linear one.** Let `G(s, t) = K(β(s), t)` as in
 `isActionShiftBound_of_reparam`. If `∂_ϑK(ϑ, t, p) ≥ K(1, t, p) - K(0, t, p) - ε` and
@@ -186,16 +186,17 @@ then `∫₀¹ h + ε` is an action shift bound. The linear path satisfies the f
 `ε = 0`. -/
 theorem isActionShiftBound_of_reparam_of_sub_le
     (hK : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry K)) (hβ : ContDiff ℝ 1 β)
-    (hβm : Monotone β) (hβ₀ : ∀ s ≤ -(r : ℝ), β s = 0) (hβ₁ : ∀ s ≥ (r : ℝ), β s = 1) {ε : ℝ}
+    (hβm : Monotone β) (hβ₀ : β (-r) = 0) (hβ₁ : β r = 1) {ε : ℝ}
     (hε : ∀ θ ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ Q,
       K (1, t) p - K (0, t) p - ε ≤ deriv (fun θ ↦ K (θ, t) p) θ)
     {h : ℝ → ℝ} (hh : IntegrableOn h (Icc 0 1))
     (hKh : ∀ t ∈ Icc (0 : ℝ) 1, ∀ p ∈ Q, K (0, t) p - K (1, t) p ≤ h t) :
-    ω.IsActionShiftBound r (fun z ↦ K (β z.1, z.2)) J Q ((∫ t in Icc 0 1, h t) + ε) := by
-  have hε' : IntegrableOn (fun _ ↦ ε) (Icc (0 : ℝ) 1) := integrableOn_const measure_Icc_lt_top.ne
-  simpa [integral_add hh hε'] using isActionShiftBound_of_reparam (ω := ω) (J := J) (Q := Q) hK hβ
-    hβm hβ₀ hβ₁ (k := fun t ↦ h t + ε) (hh.add hε')
-    fun θ hθ t ht p hp ↦ by linarith [hε θ hθ t ht p hp, hKh t ht p hp]
+    ω.IsActionShiftBound r (fun z ↦ K (β z.1, z.2)) J Q ((∫ t in Icc 0 1, h t) + ε) :=
+  fun _ hu ↦ neg_setIntegral_fderiv_reparam_le_integral_add hK hβ hβm hβ₀ hβ₁
+    (hu.contMDiff.of_le (by simp)) (neg_le_self r.coe_nonneg)
+    (fun z hz ↦ hε (β z.1) ⟨hβ₀.ge.trans (hβm hz.1.1), (hβm hz.1.2).trans hβ₁.le⟩ z.2 hz.2 _
+      (hu.mem z))
+    hh fun z hz ↦ hKh z.2 hz.2 _ (hu.mem z)
 
 end Reparam
 
@@ -224,14 +225,6 @@ theorem exists_isActionShiftBound
 
 namespace IsNondegenerate.IsFloerHomotopy
 
-/-- A shifted cylinder at shift `0` solves the Floer equation of the homotopy. -/
-private theorem floer_eq {u : ℝ × ℝ → M} (hu : IsShiftedFloerCylinder ω r G J Q 0 u) (z : ℝ × ℝ) :
-    mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
-      J z (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
-        ω.hamiltonianVectorField (G z) (u z)) = 0 := by
-  simpa only [shiftPoint_zero] using
-    isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1 (hu.isComplexLinearMap z)
-
 /-- The action of the translate by `s` of a cylinder at shift `0` is the action of its loop at `s`,
 for the Hamiltonian `G(s, ·)`. -/
 private theorem shiftedAction_flow_of_fst_eq_zero {x : shiftedCylinderSpace ω r G J Q}
@@ -241,20 +234,7 @@ private theorem shiftedAction_flow_of_fst_eq_zero {x : shiftedCylinderSpace ω r
         ∫ t in 0..1, G (s, t) (x.val.2 (s, t)) := by
   simp only [shiftedAction_shiftedCylinderFlow, hx, shiftPoint_zero]
 
-/-- Every shifted cylinder at a finite shift is a translate of one at shift `0`. -/
-private theorem fst_flow_neg {x : shiftedCylinderSpace ω r G J Q} {a : ℝ} (hx : x.val.1 = a) :
-    (shiftedCylinderFlow ω r G J Q (-a) x).val.1 = 0 := by
-  rw [fst_shiftedCylinderFlow, hx, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero]
-
 variable [FiniteDimensional ℝ E] {hω : ω.IsNondegenerate}
-
-/-- The homotopy is the Hamiltonian of its end `-∞` for `s ≤ -r`, and that of its end `+∞` for
-`s ≥ r`. -/
-private theorem hamiltonian_eq_ends (h : hω.IsFloerHomotopy r G J) :
-    (∀ s ≤ -(r : ℝ), ∀ t, G (s, t) = G (-(r : ℝ), t)) ∧
-      ∀ s ≥ (r : ℝ), ∀ t, G (s, t) = G ((r : ℝ), t) :=
-  ⟨fun s hs t ↦ by rw [← h.hamiltonian_clamp, EReal.clamp_of_le_neg (EReal.coe_le_coe hs)],
-    fun s hs t ↦ by rw [← h.hamiltonian_clamp, EReal.clamp_of_coe_le (EReal.coe_le_coe hs)]⟩
 
 /-- **The corrected action does not increase along a cylinder.** Let `k` be integrable with
 `-∂ₛG(s, t, p) ≤ k(s)` for all `s`, all `t ∈ [0, 1]` and all `p ∈ Q`. Along a shifted cylinder at a
@@ -268,7 +248,7 @@ theorem antitone_shiftedAction_sub_integral (h : hω.IsFloerHomotopy r G J)
   -- It suffices to treat the translate of `x` at shift `0`.
   suffices h0 : ∀ y : shiftedCylinderSpace ω r G J Q, y.val.1 = 0 → Antitone fun s ↦
       shiftedAction α r G (shiftedCylinderFlow ω r G J Q s y).val - ∫ σ in Iic s, k σ by
-    have hcomp := (h0 _ (fst_flow_neg hx)).comp_monotone (monotone_id.const_add a)
+    have hcomp := (h0 _ (fst_shiftedCylinderFlow_neg hx)).comp_monotone (monotone_id.const_add a)
     simpa only [comp_def, id, ← Flow.map_add, add_neg_cancel_comm] using hcomp
   intro y hy s s' hs
   have hu := isShiftedFloerCylinder_val y
@@ -276,7 +256,7 @@ theorem antitone_shiftedAction_sub_integral (h : hω.IsFloerHomotopy r G J)
   have hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G) := h.contMDiff.of_le (by simp)
   have hle := hω.neg_pathIntegral_sub_integral_le_sub_integral_Icc_of_mextDeriv_eq hα hG
     (hu.contMDiff.of_le (by simp)) (fun z ↦ hu.apply_add_one z.1 z.2) hs
-    (fun z ↦ J z (y.val.2 z)) (fun z _ ↦ h.tames _ _) fun z _ ↦ floer_eq hu z
+    (fun z ↦ J z (y.val.2 z)) (fun z _ ↦ h.tames _ _) fun z _ ↦ hu.floer_eq_of_zero z
   have hcurv := neg_setIntegral_fderiv_le_setIntegral (a := s) (b := s') hG
     (hu.contMDiff.of_le (by simp)) hk.integrableOn fun z hz ↦ hGk z.1 z.2 hz.2 _ (hu.mem z)
   have hsub := intervalIntegral.integral_Iic_sub_Iic (μ := volume) (f := k) (a := s) (b := s')
@@ -299,18 +279,19 @@ theorem shiftedAction_le_add_of_mem_unstableSet_inter_stableSet (h : hω.IsFloer
   wlog h0 : x.val.1 = 0 generalizing x a
   · exact this (x := shiftedCylinderFlow ω r G J Q (-a) x) (a := 0)
       ⟨Flow.isInvariant_unstableSet _ y _ hx.1, Flow.isInvariant_stableSet _ y' _ hx.2⟩
-      ((fst_flow_neg ha).trans EReal.coe_zero.symm) (fst_flow_neg ha)
+      ((fst_shiftedCylinderFlow_neg ha).trans EReal.coe_zero.symm) (fst_shiftedCylinderFlow_neg ha)
   have hu := isShiftedFloerCylinder_val x
   rw [h0] at hu
   have hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G) := h.contMDiff.of_le (by simp)
-  obtain ⟨hG₀, hG₁⟩ := h.hamiltonian_eq_ends
+  have hG₀ (s : ℝ) (hs : s ≤ -r) := h.hamiltonian_eq_of_le_neg hs
+  have hG₁ (s : ℝ) (hs : s ≥ r) := h.hamiltonian_eq_of_ge hs
   have hA := h.continuous_shiftedAction (Q := Q) hα hQ
   have hbot := (hA.tendsto y).comp (Flow.mem_unstableSet.1 hx.1)
   have htop := (hA.tendsto y').comp (Flow.mem_stableSet.1 hx.2)
   simp only [comp_def, shiftedAction_flow_of_fst_eq_zero h0] at hbot htop
   have hle := hω.le_sub_of_tendsto_of_mextDeriv_eq hα hG (hu.contMDiff.of_le (by simp))
     (fun z ↦ hu.apply_add_one z.1 z.2) (fun z ↦ J z (x.val.2 z)) (fun z _ ↦ h.tames _ _)
-    (fun z _ ↦ floer_eq hu z)
+    (fun z _ ↦ hu.floer_eq_of_zero z)
     (integrableOn_univ_prod_fderiv hG (hu.contMDiff.of_le (by simp)) hG₀ hG₁) hbot htop
   rw [setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod hG₀ hG₁] at hle
   linarith [hδ _ hu]

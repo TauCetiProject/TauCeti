@@ -215,11 +215,10 @@ private theorem exists_forall_fderiv_nonneg [FiniteDimensional ℝ E] (hQ : IsCo
     rw [div_le_iff₀ (hpos z.1)] at hb
     linarith
   · rw [Floer.fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc (a := -(r : ℝ)) (b := r)
-      (H₀ := fun t ↦ G (-(r : ℝ), t)) (H₁ := fun t ↦ G ((r : ℝ), t)) (fun s hs t ↦ ?_)
-      (fun s hs t ↦ ?_) p hzr, zero_add]
-    · exact mul_nonneg ((le_max_right _ _).trans hm) (hpos _).le
-    · rw [← h.hamiltonian_clamp s, EReal.clamp_coe, projIcc_of_le_left _ hs]
-    · rw [← h.hamiltonian_clamp s, EReal.clamp_coe, projIcc_of_right_le _ hs]
+      (H₀ := fun t ↦ G (-(r : ℝ), t)) (H₁ := fun t ↦ G ((r : ℝ), t))
+      (fun _ hs ↦ h.hamiltonian_eq_of_le_neg hs) (fun _ hs ↦ h.hamiltonian_eq_of_ge hs) p hzr,
+      zero_add]
+    exact mul_nonneg ((le_max_right _ _).trans hm) (hpos _).le
 
 /-- The loops `u(c, ·)` of a cylinder have continuous Hamiltonian terms. -/
 private theorem continuous_apply_shiftPoint
