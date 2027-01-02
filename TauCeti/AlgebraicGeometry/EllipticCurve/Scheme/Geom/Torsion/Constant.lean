@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Discrete
 
 /-!
@@ -67,31 +66,6 @@ variable {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
     (hg : IsPullback g E'.structureMap E.structureMap f) (h0 : E'.zero ≫ g = f ≫ E.zero)
     (φ : A →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
     (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) _).ker)
-
-omit [Small.{u} A] in
-include hφ in
-/-- A homomorphism killed by `[n]` remains killed by `[n]` after base change. -/
-theorem range_le_ker_mulBy_pointsPullback :
-    ((pointsPullback hg h0).comp φ).range ≤
-      (IsMonHom.monoidHom (E'.mulBy n) _).ker := by
-  rintro _ ⟨a, rfl⟩
-  rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply, comp_mulBy, MonoidHom.comp_apply,
-    ← map_zpow]
-  have ha : φ a ^ n = 1 := (E.comp_mulBy (φ a) n).symm.trans (hφ ⟨a, rfl⟩)
-  rw [ha, map_one]
-
-omit [Small.{u} A] in
-/-- Lifted torsion sections commute with arbitrary base change. -/
-@[reassoc (attr := simp)]
-theorem torsionSections_pointsPullback_left_comp (a : A) :
-    (E'.torsionSections n _ ((pointsPullback hg h0).comp φ)
-      (range_le_ker_mulBy_pointsPullback hg h0 φ hφ) a).left ≫ torsionMap n hg h0 =
-      f ≫ (E.torsionSections n _ φ hφ a).left := by
-  rw [← cancel_mono (E.torsionι n).left]
-  rw [Category.assoc, torsionMap_torsionι, ← Category.assoc,
-    ← Over.comp_left, torsionSections_torsionι]
-  rw [Category.assoc, ← Over.comp_left, torsionSections_torsionι]
-  exact pointsPullback_left_comp hg h0 _
 
 /-- The induced morphism from the constant group scheme commutes with arbitrary base change. -/
 @[reassoc]

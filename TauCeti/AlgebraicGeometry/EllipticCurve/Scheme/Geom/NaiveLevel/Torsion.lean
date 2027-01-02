@@ -96,17 +96,19 @@ theorem IsFiberwiseInjective.isIso_torsionHom [NeZero N]
     IsIso (torsionHom φ (E.range_le_ker_mulBy φ)) :=
   (isIso_torsionHom_iff _ _).mpr hφ.isSplitBy_torsionSections
 
-/-- A full level homomorphism whose induced morphism `(ℤ/Nℤ)²_S ⟶ E[N]` is an
-isomorphism is injective on every fibre, including at level zero. -/
+/-- A homomorphism whose induced morphism `A_S ⟶ E[n]` is an isomorphism is injective
+on every fibre. The group and integer level are arbitrary. -/
 theorem isFiberwiseInjective_of_isIso_torsionHom
-    (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
-    [IsIso (torsionHom φ (E.range_le_ker_mulBy φ))] : E.IsFiberwiseInjective φ := by
-  have hsplit := (isIso_torsionHom_iff φ (E.range_le_ker_mulBy φ)).mp inferInstance
+    {A : Type*} [Group A] [Small.{u} A] {n : ℤ}
+    (φ : A →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap))
+    (hφ : φ.range ≤ (IsMonHom.monoidHom (E.mulBy n) _).ker)
+    [IsIso (torsionHom φ hφ)] : E.IsFiberwiseInjective φ := by
+  have hsplit := (isIso_torsionHom_iff φ hφ).mp inferInstance
   rw [isFiberwiseInjective_iff]
   intro a ha s hs
   apply ha
   apply hsplit.left_apply_injective s
-  apply (E.torsionι N).left.isClosedEmbedding.injective
+  apply (E.torsionι n).left.isClosedEmbedding.injective
   simp only [← Scheme.Hom.comp_apply, ← Over.comp_left, torsionSections_torsionι]
   simpa [hom_one_left] using hs
 
@@ -116,7 +118,8 @@ is an isomorphism exactly when the full level homomorphism is injective on every
 theorem isIso_torsionHom_iff_isFiberwiseInjective [NeZero N]
     (φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)) :
     IsIso (torsionHom φ (E.range_le_ker_mulBy φ)) ↔ E.IsFiberwiseInjective φ :=
-  ⟨fun _ ↦ isFiberwiseInjective_of_isIso_torsionHom φ, fun h ↦ h.isIso_torsionHom⟩
+  ⟨fun _ ↦ isFiberwiseInjective_of_isIso_torsionHom φ (E.range_le_ker_mulBy φ),
+    fun h ↦ h.isIso_torsionHom⟩
 
 /-- **A naive full level structure is a trivialization of the torsion group scheme.**
 The constant group scheme `(ℤ/Nℤ)²_S` maps isomorphically to `E[N]`, carrying each constant
