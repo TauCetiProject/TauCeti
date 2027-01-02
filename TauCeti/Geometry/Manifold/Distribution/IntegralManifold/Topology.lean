@@ -193,22 +193,9 @@ theorem isIntegralManifold_ofTopology [Nonempty M] (hcover : ∀ x, ∃ i y, f i
     isManifold_chartedSpaceOfIntegralManifolds hf hm hmr hinv hD hinj hcover
   have hlocal (i : ι) : IsLocalDiffeomorph J J m (φ i) :=
     isLocalDiffeomorph_chartedSpaceOfIntegralManifolds hf hm hmr hinv hD hinj hcover i
-  have hcov := integral_coinduced_cover hcover
-  have hcomp (i : ι) : WithTopology.ofTopology ∘ φ i = f i :=
-    funext fun y ↦ WithTopology.ofTopology_toTopology t (f i y)
-  rw [isIntegralManifold_iff]
-  refine ⟨inferInstance, ?_, ?_⟩
-  · apply isImmersion_iff_forall_isImmersionAt.2
-    intro x
-    obtain ⟨i, y, rfl⟩ := hcov x
-    exact (isImmersionAt_comp_isLocalDiffeomorphAt_iff (hlocal i y)).1
-      ((hcomp i).symm ▸ (hf i).isImmersion.isImmersionAt y)
-  · intro x
-    obtain ⟨i, y, rfl⟩ := hcov x
-    have hder := (hlocal i y).range_mfderiv_comp (I' := I)
-      (g := WithTopology.ofTopology (t := t))
-      (by exact_mod_cast (ne_of_gt (zero_lt_one.trans_le hm)))
-    rw [hcomp i] at hder
-    exact hder ▸ (hf i).range_mfderiv y
+  exact isIntegralManifold_of_forall_comp (by exact_mod_cast (zero_lt_one.trans_le hm).ne') hlocal
+    (integral_coinduced_cover hcover) fun i ↦
+      (show WithTopology.ofTopology ∘ φ i = f i from
+        funext fun y ↦ WithTopology.ofTopology_toTopology t (f i y)) ▸ hf i
 
 end TauCeti

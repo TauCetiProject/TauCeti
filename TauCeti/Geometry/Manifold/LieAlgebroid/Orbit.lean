@@ -13,8 +13,10 @@ import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Topology.DiscreteQuotient
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homogeneity
 import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.Flow.Locality
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.Flow.SpanningFamily
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
@@ -51,7 +53,8 @@ are the anchor distribution `ρ(A)`. In that setting the anchor distribution is 
 flows (`TauCeti.LieAlgebroid.map_mfderiv_flowOf_anchorField`, in
 `TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution`). Orbit charts, composite flows of
 anchors that are immersions tangent to the anchor distribution, are built in
-`TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Chart`.
+`TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Chart`, and the orbits are packaged as immersed
+submanifolds in `TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Manifold`.
 The two extreme cases of the theorem are proved directly:
 
 * if the anchor vanishes, every point is an orbit
@@ -85,6 +88,9 @@ The two extreme cases of the theorem are proved directly:
 * `TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`: on a Hausdorff manifold, the orbit of `x`
   consists of the points reached from `x` by piecewise flows.
 * `TauCeti.LieAlgebroid.isConnected_orbit`: on a Hausdorff manifold, orbits are connected.
+* `TauCeti.LieAlgebroid.exists_isCompact_tsupport_flowOf_anchorField_eq`: on a finite-dimensional
+  Hausdorff manifold, trajectory segments of anchors of sections are trajectory segments of anchors
+  of compactly supported sections.
 * `TauCeti.LieAlgebroid.orbit_mem_nhds_of_span_eq_top`: on a Hausdorff manifold without boundary,
   an orbit is a neighbourhood of each of its points at which the anchors of finitely many sections
   span the tangent space.
@@ -329,6 +335,35 @@ theorem isPreconnected_orbit (x : M) : IsPreconnected (A.orbit x) := by
 /-- **Orbits are connected.** -/
 theorem isConnected_orbit (x : M) : IsConnected (A.orbit x) :=
   ⟨⟨x, A.mem_orbit_self x⟩, A.isPreconnected_orbit x⟩
+
+/-- **Every trajectory segment of the anchor of a section is one of a compactly supported section.**
+If the flow of `ρ(a)` from `x` is defined at time `t`, there is a compactly supported section `b`
+for which the flow of `ρ(b)` from `x` agrees with that of `ρ(a)` at all times between `0` and
+`t`. -/
+theorem exists_isCompact_tsupport_flowOf_anchorField_eq [FiniteDimensional ℝ E]
+    (a : Cₛ^∞⟮I; F, V⟯) {t : ℝ} {x : M} (ht : (t, x) ∈ flowDomain (A.anchorField a)) :
+    ∃ b : Cₛ^∞⟮I; F, V⟯, IsCompact b.tsupport ∧
+      ∀ s ∈ uIcc 0 t, flowOf (A.anchorField b) s x = flowOf (A.anchorField a) s x := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have hv := (A.anchorField a).contMDiff.of_le (m := 1) (by simp)
+  have hK : IsCompact ((fun s ↦ flowOf (A.anchorField a) s x) '' uIcc 0 t) :=
+    isCompact_uIcc.image_of_continuousOn
+      ((isMIntegralCurveOn_flowOf hv x).continuousOn.mono (uIcc_subset_setOf_mem_flowDomain ht))
+  -- Multiply `a` by a cutoff function equal to `1` near the trajectory segment.
+  obtain ⟨χ, hχ, hχ1, hχc, -, -⟩ :=
+    hK.exists_contMDiff_one_nhds_tsupport_subset I isOpen_univ (subset_univ _)
+  obtain ⟨U, hU, hKU, hU1⟩ := mem_nhdsSet_iff_exists.1 hχ1
+  let g : C^∞⟮I, M; ℝ⟯ := ⟨χ, hχ⟩
+  have hga (z : M) (hz : z ∈ U) : A.anchorField (g • a) z = A.anchorField a z := by
+    have hgz : g z = 1 := hU1 hz
+    rw [anchorField_apply, anchorField_apply, ContMDiffSection.smul_apply, hgz, one_smul]
+  refine ⟨g • a, ContMDiffSection.mem_compactlySupported.1
+    (ContMDiffSection.smul_function_mem_compactlySupported_of_hasCompactSupport g hχc a),
+    fun s hs ↦ ?_⟩
+  have hsub : uIcc 0 s ⊆ uIcc 0 t := uIcc_subset_uIcc left_mem_uIcc hs
+  exact (hv.contMDiffOn.flowOf_eq_of_eqOn hU hga
+    (uIcc_subset_setOf_mem_flowDomain ht hs) fun r hr ↦ hKU ⟨r, hsub hr, rfl⟩).2
 
 variable [BoundarylessManifold I M]
 
