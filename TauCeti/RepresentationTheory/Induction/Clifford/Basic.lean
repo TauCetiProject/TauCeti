@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.RepresentationTheory.Semisimple
+public import TauCeti.Algebra.MonoidAlgebra.Conjugation
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Induction.Conjugate
+import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Restriction to a normal subgroup preserves semisimplicity
@@ -57,6 +59,8 @@ is proved from is also what **Clifford's theorem** runs on; its single-orbit for
 
 ## Main statements
 
+* `Representation.asAlgebraHom_conjSubrep_conjNormalAlgAut`: translation by `ρ g` conjugates the
+  action of `k[N]` on an `N`-subrepresentation.
 * `Representation.iSup_conjSubrep_eq_top`: the translates of a nonzero `N`-subrepresentation of an
   irreducible representation span.
 * `Representation.iSup_asSubmodule_conjSubrep_eq_top`: the same statement read in the lattice of
@@ -262,6 +266,35 @@ theorem coe_conjSubrepEquiv_symm_apply (g : G) (σ : Subrepresentation (ρ.comp 
   exact congrArg Subtype.val ((conjSubrepEquiv ρ g σ).apply_symm_apply v)
 
 end Translate
+
+section GroupAlgebra
+
+variable {k G V : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
+  {N : Subgroup G} [N.Normal] {ρ : Representation k G V}
+
+/-- **Translating by `g` conjugates the action of `k[N]`**: the conjugate of `x : k[N]` by `g` acts
+on the translate `conjSubrep ρ g σ` as `x` acts on `σ`, transported along
+`Representation.conjSubrepEquiv`. -/
+theorem asAlgebraHom_conjSubrep_conjNormalAlgAut (g : G)
+    (σ : Subrepresentation (ρ.comp N.subtype)) (x : k[N]) :
+    (conjSubrep ρ g σ).toRepresentation.asAlgebraHom (MonoidAlgebra.conjNormalAlgAut k k N g x) =
+      (conjSubrepEquiv ρ g σ).toLinearEquiv.conjAlgEquiv k (σ.toRepresentation.asAlgebraHom x) := by
+  rw [← Equiv.conjAlgEquiv_asAlgebraHom (conjSubrepEquiv ρ g σ),
+    MonoidAlgebra.conjNormalAlgAut_apply, asAlgebraHom_domCongr]
+  congr 3
+  ext n : 1
+  simp
+
+/-- The conjugate of `x : k[N]` by `g` acts as the identity on the translate of `σ` by `g` exactly
+when `x` acts as the identity on `σ`. -/
+@[simp]
+theorem asAlgebraHom_conjSubrep_conjNormalAlgAut_eq_one_iff {g : G}
+    {σ : Subrepresentation (ρ.comp N.subtype)} {x : k[N]} :
+    (conjSubrep ρ g σ).toRepresentation.asAlgebraHom
+      (MonoidAlgebra.conjNormalAlgAut k k N g x) = 1 ↔ σ.toRepresentation.asAlgebraHom x = 1 := by
+  rw [asAlgebraHom_conjSubrep_conjNormalAlgAut, EmbeddingLike.map_eq_one_iff]
+
+end GroupAlgebra
 
 section Clifford
 

@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -43,9 +44,10 @@ integral still has derivative `-f x` at every `x > a`
 integrable on every ray `(a, ∞)`, its tail integral is of class `C^(n + 1)`
 (`MeasureTheory.contDiff_integral_Ioi`).
 The tail integral of a function nonnegative on `(a, ∞)` is antitone there
-(`MeasureTheory.antitoneOn_integral_Ioi`). If `f` is continuous from the right at `a` and `f`
-and its derivative `f'` on `(a, ∞)` are both integrable on `(a, ∞)`, then
-`∫ x in Ioi a, f' x = -f a`
+(`MeasureTheory.antitoneOn_integral_Ioi`), and the tail integral of a strongly measurable function,
+integrable or not, is strongly measurable (`MeasureTheory.StronglyMeasurable.integral_Ioi`).
+If `f` is continuous from the right at `a` and `f` and its derivative `f'` on `(a, ∞)` are both
+integrable on `(a, ∞)`, then `∫ x in Ioi a, f' x = -f a`
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_integrableOn`). If `f` only has a limit `l` from the
 right at `a`, and a limit `m` at `∞`, the integral of `f'` is `m - l`
 (`MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto_nhdsGT`).
@@ -382,6 +384,21 @@ theorem antitoneOn_integral_Ioi {f : ℝ → ℝ} {a : ℝ} (hf : ∀ v ∈ Ioi 
     AntitoneOn (fun x ↦ ∫ v in Ioi x, f v) (Ioi a) := fun x (hx : a < x) _ _ hxy ↦
   setIntegral_mono_set (hint x hx) ((ae_restrict_iff' measurableSet_Ioi).2
     (ae_of_all _ fun v hv ↦ hf v (hx.trans hv))) (Ioi_subset_Ioi hxy).eventuallySubset
+
+/-- The tail integral `x ↦ ∫ y in Ioi x, f y ∂μ` of a strongly measurable function `f` is strongly
+measurable. Integrability is not needed: where `f` is not integrable on `(x, ∞)`, the integral is
+`0`. -/
+theorem StronglyMeasurable.integral_Ioi {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [SecondCountableTopology α] [MeasurableSpace α]
+    [OpensMeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} [SFinite μ]
+    {f : α → E} (hf : StronglyMeasurable f) :
+    StronglyMeasurable fun x ↦ ∫ y in Ioi x, f y ∂μ := by
+  -- the integrand on `(x, ∞)` is the slice at `x` of a function on the product
+  have h (x y : α) :
+      (Ioi x).indicator f y = {p : α × α | p.1 < p.2}.indicator (f ∘ Prod.snd) (x, y) := by
+    simp only [indicator_apply, mem_Ioi, mem_ofPred_eq, Function.comp_apply]
+  simp only [← integral_indicator measurableSet_Ioi, h]
+  exact ((hf.comp_measurable measurable_snd).indicator measurableSet_lt').integral_prod_right'
 
 /-- **Fundamental theorem of calculus on a half-line, with integrable primitive.** If `f` is
 continuous from the right at `a`, has derivative `f'` on `(a, ∞)`, and both `f` and `f'` are

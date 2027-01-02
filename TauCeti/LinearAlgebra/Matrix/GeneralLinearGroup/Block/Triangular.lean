@@ -53,8 +53,14 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup_of_surjective`: along a surjective ring
   homomorphism, the block upper unitriangular matrices map onto the block upper unitriangular
   matrices.
+* `TauCeti.unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono`: for a strictly
+  increasing ranking the block upper unitriangular matrices are the upper unitriangular ones.
+* `TauCeti.unitriangularSubgroup_le_ker_det`: block upper unitriangular matrices have determinant
+  one.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
+* `TauCeti.mem_unitriangularSubgroup_fin_two_iff`: the entries of the block upper unitriangular
+  matrices in `GL₂`.
 * `TauCeti.conj_mem_unitriangularSubgroup`,
   `TauCeti.blockTriangularGroup_le_normalizer_unitriangularSubgroup`: block upper triangular
   matrices normalize the block upper unitriangular subgroup.
@@ -77,13 +83,17 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.leviSubgroup_comp_of_injective`, `TauCeti.leviSubgroup_toDual`: the Levi subgroup only
   depends on which indices have the same label, and not on the order of the labels.
 * `TauCeti.map_mem_leviSubgroup`: a ring homomorphism maps block-diagonal matrices to block-diagonal
-  matrices.
+  matrices. `TauCeti.leviSubgroupMap` is the resulting homomorphism of Levi subgroups.
 * `TauCeti.comap_generalLinearGroupMap_leviSubgroup`: along an injective ring homomorphism, a matrix
   is block diagonal exactly when its image is.
 * `TauCeti.blockTriangularGroup_inf_leviSubgroup_le`: a block-diagonal block triangular element
   stays block triangular for any ranking `b'` whose strict inequalities between indices with the
   same label are strict inequalities of `b`.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
+* `TauCeti.leviSubgroup_eq_range_diagonal_of_injective`,
+  `TauCeti.leviSubgroup_eq_diagonalTorus_of_injective`,
+  `TauCeti.isMulCommutative_leviSubgroup_of_injective`: the Levi subgroup is the group of
+  invertible diagonal matrices if the labelling is injective, and so it is commutative.
 * `TauCeti.eq_of_unitriangular_mul_levi_mul_unitriangular_eq`: the factors of a product of a block
   upper unitriangular, a block diagonal and a block lower unitriangular matrix are unique.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
@@ -174,6 +184,30 @@ def unitriangularSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) where
 
 @[simp] theorem mem_unitriangularSubgroup {g : GL n R} :
     g ∈ unitriangularSubgroup lev R ↔ (g : Matrix n n R).BlockUnitriangular lev := .rfl
+
+/-- A matrix in `GL₂` is upper unitriangular exactly if its lower left entry is `0` and its diagonal
+entries are `1`. -/
+theorem mem_unitriangularSubgroup_fin_two_iff {g : GL (Fin 2) R} :
+    g ∈ unitriangularSubgroup (id : Fin 2 → Fin 2) R ↔ g 1 0 = 0 ∧ g 0 0 = 1 ∧ g 1 1 = 1 := by
+  rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
+  simp [BlockTriangular, Fin.forall_fin_two]
+
+/-- Strictly increasing rankings yield the upper-unitriangular group. -/
+@[simp]
+theorem unitriangularSubgroup_eq_upperUnitriangularGroup_of_strictMono {m β : Type*} [Fintype m]
+    [LinearOrder m] [LinearOrder β] {b : m → β} (hb : StrictMono b) :
+    unitriangularSubgroup b R = upperUnitriangularGroup m R := by
+  ext g
+  simp only [mem_unitriangularSubgroup, UpperUnitriangularGroup.mem_iff, blockUnitriangular_iff,
+    isUpperUnitriangular_iff, BlockTriangular, hb.lt_iff_lt, hb.injective.eq_iff]
+  exact and_congr_right fun _ ↦ ⟨fun h i ↦ by simpa using h (rfl : i = i), by
+    rintro h i _ rfl
+    simpa using h i⟩
+
+/-- Block upper unitriangular matrices have determinant one. -/
+theorem unitriangularSubgroup_le_ker_det :
+    unitriangularSubgroup lev R ≤ (GeneralLinearGroup.det : GL n R →* Rˣ).ker := fun _ hg ↦
+  MonoidHom.mem_ker.2 <| Units.ext ((mem_unitriangularSubgroup lev).1 hg).det_eq_one
 
 theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=
@@ -471,6 +505,27 @@ theorem leviSubgroup_comp_of_injective {β : Type*} {e : α → β} (he : Functi
   ext g
   simp [he.ne_iff]
 
+/-- If the labelling is injective, then the Levi subgroup is the group of invertible diagonal
+matrices. -/
+theorem leviSubgroup_eq_range_diagonal_of_injective {τ : n → α} (hτ : Function.Injective τ)
+    (R : Type*) [CommRing R] :
+    leviSubgroup τ R = (GeneralLinearGroup.diagonal : (n → Rˣ) →* GL n R).range :=
+  Subgroup.ext fun g ↦ by
+    rw [MonoidHom.mem_range, ← Set.mem_range, mem_range_diagGL_iff]
+    simp [IsDiag, Pairwise, hτ.ne_iff]
+
+/-- If the labelling of `Fin n` is injective, then the Levi subgroup is the diagonal torus. -/
+theorem leviSubgroup_eq_diagonalTorus_of_injective {n : ℕ} {τ : Fin n → α}
+    (hτ : Function.Injective τ) (R : Type*) [CommRing R] : leviSubgroup τ R = diagonalTorus R n :=
+  (leviSubgroup_eq_range_diagonal_of_injective hτ R).trans <| Subgroup.ext fun _ ↦
+    MonoidHom.mem_range.trans mem_diagonalTorus_iff_exists_diagGL.symm
+
+/-- If the labelling is injective, then the Levi subgroup is commutative. -/
+theorem isMulCommutative_leviSubgroup_of_injective {τ : n → α} (hτ : Function.Injective τ)
+    (R : Type*) [CommRing R] : IsMulCommutative (leviSubgroup τ R) := by
+  rw [leviSubgroup_eq_range_diagonal_of_injective hτ]
+  infer_instance
+
 /-- The Levi subgroup for the labels in the opposite order is the same. -/
 @[simp]
 theorem leviSubgroup_toDual (R : Type*) [CommRing R] :
@@ -490,6 +545,25 @@ variable {τ} in
 theorem map_mem_leviSubgroup {S : Type*} [CommRing S] (f : R →+* S) {g : GL n R}
     (hg : g ∈ leviSubgroup τ R) : GeneralLinearGroup.map f g ∈ leviSubgroup τ S :=
   (mem_leviSubgroup τ).2 fun i j hij ↦ by simp [(mem_leviSubgroup τ).1 hg i j hij]
+
+/-- The homomorphism of Levi subgroups which applies a ring homomorphism to the entries. -/
+def leviSubgroupMap {S : Type*} [CommRing S] (f : R →+* S) :
+    leviSubgroup τ R →* leviSubgroup τ S :=
+  ((GeneralLinearGroup.map f).comp (leviSubgroup τ R).subtype).codRestrict _ fun g ↦
+    map_mem_leviSubgroup f g.property
+
+/-- The homomorphism of Levi subgroups applies the ring homomorphism to the entries. -/
+@[simp]
+theorem coe_leviSubgroupMap {S : Type*} [CommRing S] (f : R →+* S) (g : leviSubgroup τ R) :
+    (leviSubgroupMap τ f g : GL n S) = GeneralLinearGroup.map f g :=
+  (rfl)
+
+/-- The homomorphism of Levi subgroups is compatible with the inclusions in the general linear
+groups. -/
+theorem subtype_comp_leviSubgroupMap {S : Type*} [CommRing S] (f : R →+* S) :
+    (leviSubgroup τ S).subtype.comp (leviSubgroupMap τ f) =
+      (GeneralLinearGroup.map f).comp (leviSubgroup τ R).subtype :=
+  (rfl)
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
 @[simp]

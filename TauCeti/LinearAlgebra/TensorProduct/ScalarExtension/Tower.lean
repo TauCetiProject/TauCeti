@@ -5,10 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Algebra.Module.BigOperators
 
 /-!
-# Extending an equivalence of scalar extensions along an algebra
+# Scalar extension along a tower of algebras
+
+For an extension of scalars in two steps, `cancelBaseChange` removes the intermediate
+algebra. Given a split system of coordinates on that algebra, one can compute the result
+as a finite sum of images of the coordinate projections. This also works for a projective
+algebra with a generating family that need not be a basis.
 
 Let `K` and `L` be commutative semirings, `Ω` a commutative semiring which is an algebra over both,
 and `B` an `Ω`-algebra. An `Ω`-linear equivalence `ε : Ω ⊗[K] D ≃ Ω ⊗[L] M` between the scalar
@@ -32,6 +40,8 @@ Its extension to `B = B_dR` is the period comparison along which the de Rham lat
 
 ## Main results
 
+* `TensorProduct.AlgebraTensorModule.eventually_cancelBaseChange_eq_sum` evaluates
+  cancellation of the intermediate algebra in a split system of coordinates.
 * `LinearEquiv.baseChangeOfTower_rTensor`: on the image of `Ω ⊗[K] D`, it is `ε`.
 * `LinearEquiv.baseChangeOfTower_tmul`: its value on a pure tensor `b ⊗ d`.
 * `LinearEquiv.baseChangeOfTower_symm`: its inverse is the extension of `ε.symm`.
@@ -41,6 +51,48 @@ Its extension to `B = B_dR` is the period comparison along which the de Rham lat
 public section
 
 open TensorProduct
+
+namespace TensorProduct.AlgebraTensorModule
+
+open Filter in
+/-- Suppose `s` gives finitely supported coordinates on `S` with respect to a family `b`.
+For `x : C ⊗[F] (S ⊗[R] V)`, project to `C ⊗[S] (S ⊗[R] V)` and cancel `S`.
+The resulting element of `C ⊗[R] V` is the sum over `i ∈ t` of `b i` times the image
+of the `i`-th coordinate of `x`, for every sufficiently large finite set `t`. -/
+theorem eventually_cancelBaseChange_eq_sum
+    {F R S V : Type*} [CommSemiring F] [CommSemiring R] [Algebra F R]
+    [CommSemiring S] [Algebra F S] [Algebra R S] [IsScalarTower F R S]
+    [AddCommMonoid V] [Module R V] [Module F V] [IsScalarTower F R V]
+    (C : Type*) [CommSemiring C] [Algebra F C] [Algebra R C] [Algebra S C]
+    [IsScalarTower F R C] [IsScalarTower F S C] [IsScalarTower R S C]
+    {ι : Type*} (b : ι → S) (s : S →ₗ[R] ι →₀ R)
+    (hs : Function.LeftInverse (Finsupp.linearCombination R b) s)
+    (x : C ⊗[F] (S ⊗[R] V)) :
+    let P := fun i ↦ (((TensorProduct.lid R V).toLinearMap.comp
+      (((FunLike.evalLinearMap R (ι →₀ R) i).comp s).rTensor V)).restrictScalars F).baseChange C
+    ∀ᶠ t : Finset ι in atTop,
+      cancelBaseChange R S C C V (mapOfCompatibleSMul S F C C (S ⊗[R] V) x) =
+        ∑ i ∈ t, b i • mapOfCompatibleSMul R F C C V (P i x) := by
+  intro P
+  induction x using TensorProduct.inductionOn with
+  | add _ _ hx hy =>
+    filter_upwards [hx, hy] with t ht hu
+    simp only [map_add, smul_add, Finset.sum_add_distrib, ht, hu]
+  | tmul c w =>
+    induction w using TensorProduct.inductionOn with
+    | add _ _ hx hy =>
+      filter_upwards [hx, hy] with t ht hu
+      simp only [tmul_add, map_add, smul_add, Finset.sum_add_distrib, ht, hu]
+    | tmul a v =>
+      filter_upwards [eventually_ge_atTop (s a).support] with t ht
+      have ha : ∑ i ∈ t, s a i • b i = a := by
+        simpa only [Finsupp.linearCombination_apply,
+          Finsupp.sum_of_support_subset (s a) ht (fun i r ↦ r • b i) (by simp)] using hs a
+      have hP (i : ι) : P i (c ⊗ₜ[F] (a ⊗ₜ[R] v)) = c ⊗ₜ[F] (s a i • v) := by simp [P]
+      simp only [hP, mapOfCompatibleSMul_tmul, cancelBaseChange_tmul, tmul_smul,
+        smul_comm _ (_ : R), ← smul_assoc, smul_tmul', ← sum_tmul, ← Finset.sum_smul, ha]
+
+end TensorProduct.AlgebraTensorModule
 
 namespace LinearEquiv
 
