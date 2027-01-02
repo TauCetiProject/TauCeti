@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.BinomialPoset.Segre
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Reduced
 public import Mathlib.Data.Sigma.Interval
+import TauCeti.Data.Finset.Powerset
 
 /-!
 # Counterexamples and examples for products of graded posets
@@ -207,23 +208,33 @@ theorem not_isBinomialPoset_prod_nat (B : ℕ → ℕ) :
   rw [hgrade] at hdiag
   omega
 
-/-- The square of the zeta function of `ℕ × ℕ` takes the value `4` on `[(0, 0), (1, 1)]`. -/
-theorem zeta_sq_prod_nat_diag :
-    ((zeta ℤ ^ 2 : IncidenceAlgebra ℤ (ℕ × ℕ)) (0, 0) (1, 1)) = 4 := by
-  rw [sq, zeta_mul_zeta, Finset.Icc_prod_def]
-  decide
+/-- Over any semiring `K`, the square of the zeta function of `ℕ × ℕ` takes the value `4` on
+`[(0, 0), (1, 1)]`. -/
+theorem zeta_sq_prod_nat_diag (K : Type*) [Semiring K] :
+    ((zeta K ^ 2 : IncidenceAlgebra K (ℕ × ℕ)) (0, 0) (1, 1)) = 4 := by
+  rw [sq, zeta_mul_zeta]
+  have h : #(Finset.Icc ((0, 0) : ℕ × ℕ) (1, 1)) = 4 := by
+    rw [Finset.Icc_prod_def]
+    decide
+  rw [h]
+  norm_num
 
-/-- The square of the zeta function of `ℕ × ℕ` takes the value `3` on `[(0, 0), (2, 0)]`. -/
-theorem zeta_sq_prod_nat_axis :
-    ((zeta ℤ ^ 2 : IncidenceAlgebra ℤ (ℕ × ℕ)) (0, 0) (2, 0)) = 3 := by
-  rw [sq, zeta_mul_zeta, Finset.Icc_prod_def]
-  decide
+/-- Over any semiring `K`, the square of the zeta function of `ℕ × ℕ` takes the value `3` on
+`[(0, 0), (2, 0)]`. -/
+theorem zeta_sq_prod_nat_axis (K : Type*) [Semiring K] :
+    ((zeta K ^ 2 : IncidenceAlgebra K (ℕ × ℕ)) (0, 0) (2, 0)) = 3 := by
+  rw [sq, zeta_mul_zeta]
+  have h : #(Finset.Icc ((0, 0) : ℕ × ℕ) (2, 0)) = 3 := by
+    rw [Finset.Icc_prod_def]
+    decide
+  rw [h]
+  norm_num
 
-/-- On `ℕ × ℕ` with the product order, `ζ ^ 2` is not a reduced incidence function. Since `ζ` is
-reduced (`IncidenceAlgebra.isReducedFun_zeta`), the reduced incidence functions of `ℕ × ℕ` are not
-closed under multiplication. -/
-theorem not_isReducedFun_zeta_sq_prod_nat :
-    ¬ (zeta ℤ ^ 2 : IncidenceAlgebra ℤ (ℕ × ℕ)).IsReducedFun := by
+/-- Over any nontrivial ring `K`, on `ℕ × ℕ` with the product order, `ζ ^ 2` is not a reduced
+incidence function. Since `ζ` is reduced (`IncidenceAlgebra.isReducedFun_zeta`), the reduced
+incidence functions of `ℕ × ℕ` are not closed under multiplication. -/
+theorem not_isReducedFun_zeta_sq_prod_nat (K : Type*) [Ring K] [Nontrivial K] :
+    ¬ (zeta K ^ 2 : IncidenceAlgebra K (ℕ × ℕ)).IsReducedFun := by
   intro h
   rw [IncidenceAlgebra.isReducedFun_def] at h
   have hgr : grade ℕ ((1, 1) : ℕ × ℕ) - grade ℕ (0, 0) =
@@ -232,7 +243,11 @@ theorem not_isReducedFun_zeta_sq_prod_nat :
   have heq := h (s := ((0, 0) : ℕ × ℕ)) (t := (1, 1)) (s' := ((0, 0) : ℕ × ℕ))
     (t' := (2, 0)) (by simp) (by simp) hgr
   rw [zeta_sq_prod_nat_diag, zeta_sq_prod_nat_axis] at heq
-  norm_num at heq
+  have h1 : (1 : K) = 0 := by
+    calc (1 : K) = (4 : K) - 3 := by norm_num
+      _ = (3 : K) - 3 := by rw [heq]
+      _ = 0 := by norm_num
+  exact one_ne_zero h1
 
 /-! ### Products and Segre products of finite subsets -/
 
@@ -289,18 +304,6 @@ theorem natCard_flag_Icc_prod_finset_singleton (α β : Type*) (a : α) (b : β)
   rw [hfilt, Finset.card_insert_of_notMem, Finset.card_singleton]
   simp
 
-private lemma card_filter_Icc_finset_succ {γ : Type*} [DecidableEq γ] {s t : Finset γ}
-    (hst : s ⊆ t) (ht : #t = #s + 2) :
-    #((Finset.Icc s t).filter fun U => #U = #s + 1) = 2 := by
-  have h : (Finset.Icc s t).filter (fun U => #U = #s + 1) =
-      (t.powersetCard (#s + 1)).filter (s ⊆ ·) := by
-    ext U
-    simp only [Finset.mem_filter, Finset.Icc_eq_filter_powerset, Finset.mem_powerset,
-      Finset.powersetCard_eq_filter]
-    tauto
-  rw [h, Finset.card_filter_powersetCard_subset _ _ _ hst (Nat.le_succ _), ht]
-  simp
-
 /-- Every interval of length two in the Segre product `Finset α ∗ Finset β` of two types has four
 maximal chains, one for each pair of a middle element in each component. -/
 theorem natCard_flag_Icc_segreProduct_finset_length_two (α β : Type*)
@@ -351,7 +354,11 @@ theorem natCard_flag_Icc_segreProduct_finset_length_two (α β : Type*)
     simpa only [Finset.grade_eq, SegreProduct.grade_eq_fst] using hgrade
   have hst2 : (s : P).2 ⊆ (t : P).2 := (SegreProduct.le_iff.1 hst).2
   have ht2 : #(t : P).2 = #(s : P).2 + 2 := by omega
-  rw [show #A = 2 from card_filter_Icc_finset_succ hst1 ht1,
-    show #B = 2 from card_filter_Icc_finset_succ hst2 ht2]
+  rw [show #A = 2 from by
+      rw [Finset.card_filter_Icc_card_eq hst1 (Nat.le_succ _), ht1]
+      simp,
+    show #B = 2 from by
+      rw [Finset.card_filter_Icc_card_eq hst2 (Nat.le_succ _), ht2]
+      simp]
 
 end TauCeti
