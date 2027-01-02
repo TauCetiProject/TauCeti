@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Functional
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
-import Mathlib.Algebra.Module.Projective
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Semilinear.Basic
-import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
@@ -66,6 +64,8 @@ theorem eq_of_tensorComponent_functional_eq [Module.Projective A P]
     (h : ∀ f : P →ₗ[A] A,
       LinearMap.tensorComponent (extendScalarsFunctional σ f) z =
         LinearMap.tensorComponent (extendScalarsFunctional σ f) z') : z = z' := by
+  -- For this algebra structure `algebraMap A B` is `σ` by definition, so `(extendScalars σ).obj P`
+  -- is `B ⊗[A] P`, and `1 ⊗ₜ[A,σ] x` is `1 ⊗ₜ[A] x`.
   let := σ.toAlgebra
   apply (TensorProduct.comm B N (B ⊗[A] P)).injective
   apply TauCeti.Module.Dual.eq_of_rTensor_baseChange_eq
@@ -74,6 +74,7 @@ theorem eq_of_tensorComponent_functional_eq [Module.Projective A P]
   have hf : extendScalarsFunctional σ f = Module.Dual.baseChange B f := by
     refine semilinearMap_ext (σ := RingHom.id B) fun x ↦ ?_
     rw [extendScalarsFunctional_oneTmul, oneTmul_apply]
+    -- `rw` cannot see that the pure tensor of `extendScalars σ` is one of `B ⊗[A] P`.
     change σ (f x) = Module.Dual.baseChange B f ((1 : B) ⊗ₜ[A] x)
     rw [Module.Dual.baseChange_apply_tmul, Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra]
   have key (w : N ⊗[B] (B ⊗[A] P)) :
@@ -81,6 +82,7 @@ theorem eq_of_tensorComponent_functional_eq [Module.Projective A P]
         (TensorProduct.comm B N _ w)) =
         LinearMap.tensorComponent (extendScalarsFunctional σ f) w := by
     rw [LinearMap.rTensor_comm, TensorProduct.lid_comm, LinearMap.tensorComponent_def, hf]
+    -- Both sides apply the same composite, the carriers being identified as above.
     rfl
   exact (key z).trans ((h f).trans (key z').symm)
 

@@ -56,6 +56,7 @@ variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] {N : ModuleCat.{w} 
 `b ⊗ n ↦ b * f (ε n)` on `B ⊗_A N`, bundled as an `f`-semilinear map in `ε`. -/
 noncomputable def extendScalarsFunctional :
     (N →ₗ[A] A) →ₛₗ[f] ((extendScalars f).obj N →ₗ[B] B) := by
+  -- For this algebra structure `(extendScalars f).obj N` is `B ⊗[A] N` by definition.
   letI := f.toAlgebra
   exact (Module.Dual.baseChange B).toSemilinearMapOfCompHom (σ := f)
     (fun a y ↦ (algebraMap_smul B a y).symm)
@@ -67,6 +68,8 @@ theorem extendScalarsFunctional_tmul (ε : N →ₗ[A] A) (b : B) (n : N) :
   have h := LinearMap.coe_toSemilinearMapOfCompHom (σ := f)
     (Module.Dual.baseChange B : Module.Dual A N →ₗ[A] Module.Dual B (B ⊗[A] N))
     (fun a y ↦ (algebraMap_smul B a y).symm)
+  -- `(extendScalars f).obj N` is `B ⊗[A] N`, and `extendScalarsFunctional f` is the semilinear
+  -- repackaging of `Module.Dual.baseChange B`, both by definition, so `h` applies to the goal.
   refine (LinearMap.congr_fun (congrFun h ε) (b ⊗ₜ[A] n)).trans ?_
   rw [Module.Dual.baseChange_apply_tmul, Algebra.smul_def, mul_comm, RingHom.algebraMap_toAlgebra]
 
