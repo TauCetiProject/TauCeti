@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+public import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # The law with a real-valued density
@@ -17,11 +16,7 @@ integral one. The definition is a reducible abbreviation: the lemmas on
 `ν.withDensity fun x ↦ ENNReal.ofReal (p x)` in `TauCeti.MeasureTheory.Integral.Bochner.WithDensity`
 (integrals, integrability, masses of sets) apply to it as they stand.
 
-## Main declarations
-
-* `TauCeti.densityLaw ν p`: the measure with real-valued density `p` with respect to `ν`.
-* `TauCeti.isProbabilityMeasure_densityLaw`: it is a probability measure if `p` is nonnegative
-  almost everywhere and `∫ p dν = 1`.
+In particular, see `TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal`.
 -/
 
 public section
@@ -30,17 +25,11 @@ open MeasureTheory
 
 namespace TauCeti
 
-variable {E : Type*} [MeasurableSpace E] {ν : Measure E} {p : E → ℝ}
+variable {E : Type*} [MeasurableSpace E]
 
 /-- The measure with real-valued density `p` with respect to `ν`. Where `p` is negative the density
 is `0`. -/
 noncomputable abbrev densityLaw (ν : Measure E) (p : E → ℝ) : Measure E :=
   ν.withDensity fun x ↦ ENNReal.ofReal (p x)
-
-/-- If `p` is nonnegative almost everywhere and `∫ p dν = 1`, the measure with density `p` is a
-probability measure. -/
-theorem isProbabilityMeasure_densityLaw (h0 : 0 ≤ᵐ[ν] p) (h1 : ∫ x, p x ∂ν = 1) :
-    IsProbabilityMeasure (densityLaw ν p) :=
-  MeasureTheory.isProbabilityMeasure_withDensity_ofReal h0 h1
 
 end TauCeti

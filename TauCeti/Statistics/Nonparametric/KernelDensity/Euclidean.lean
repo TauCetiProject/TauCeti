@@ -209,13 +209,6 @@ theorem lintegral_eNorm_kdeEuclidean_le {K : EuclideanSpace ℝ (Fin d) → ℝ}
 
 /-! ### The bias -/
 
-/-- The convolution of the dilated kernel with `f`, in the form with the kernel translated. -/
-private lemma convolution_eq_integral_mul (k f : EuclideanSpace ℝ (Fin d) → ℝ)
-    (t : EuclideanSpace ℝ (Fin d)) :
-    (k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] f) t = ∫ y, k (t - y) * f y := by
-  rw [convolution_def, ← integral_sub_left_eq_self _ volume t]
-  simp
-
 /-- The dilated convolution `K_h ⋆ f` of integrable functions is integrable. -/
 private lemma integrable_conv {K f : EuclideanSpace ℝ (Fin d) → ℝ} (hK : Integrable K)
     (hf : Integrable f) (h : ℝ) :
@@ -223,7 +216,7 @@ private lemma integrable_conv {K f : EuclideanSpace ℝ (Fin d) → ℝ} (hK : I
   have h1 := (hK.inv_pow_finrank_smul_comp_inv_smul h).integrable_convolution
     (ContinuousLinearMap.lsmul ℝ ℝ) hf
   rw [finrank_euclideanSpace_fin] at h1
-  exact h1.congr (ae_of_all _ fun t ↦ convolution_eq_integral_mul _ _ t)
+  exact h1.congr (ae_of_all _ fun _ ↦ convolution_lsmul_swap)
 
 /-- The dilated convolutions `K_h ⋆ f` converge to `(∫ K) f` in `L¹`, with extended integrals. -/
 private lemma tendsto_lintegral_eNorm_conv_sub {K f : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -235,7 +228,7 @@ private lemma tendsto_lintegral_eNorm_conv_sub {K f : EuclideanSpace ℝ (Fin d)
   have hk := hK.inv_pow_finrank_smul_comp_inv_smul h
   rw [eLpNorm_one_eq_lintegral_eNorm
     ((hk.integrable_convolution _ hf).sub (hf.smul _)).aestronglyMeasurable]
-  simp only [Pi.sub_apply, Pi.smul_apply, convolution_eq_integral_mul, finrank_euclideanSpace_fin,
+  simp only [Pi.sub_apply, Pi.smul_apply, convolution_lsmul_swap, finrank_euclideanSpace_fin,
     smul_eq_mul]
 
 /-- **The bias of the kernel density estimator tends to zero in `L¹`.** For a kernel `K` with
@@ -354,7 +347,8 @@ private lemma lintegral_lintegral_eNorm_kdeEuclidean_sub_conv_le (h : ℝ)
           ‖(∫ u, ‖g u‖) * f t‖ₑ) ^ (1 / 2 : ℝ))) +
       4 * ∫⁻ t, ‖(∫ y, (‖(h ^ d)⁻¹‖ • ‖g (h⁻¹ • (t - y))‖) * f y) - (∫ u, ‖g u‖) * f t‖ₑ := by
   have hf := integrable_of_integral_eq_one hf1
-  have hP := isProbabilityMeasure_densityLaw hf0 hf1
+  have hP : IsProbabilityMeasure (densityLaw volume f) :=
+    MeasureTheory.isProbabilityMeasure_withDensity_ofReal hf0 hf1
   set k : EuclideanSpace ℝ (Fin d) → ℝ := fun u ↦ (h ^ d)⁻¹ • g (h⁻¹ • u)
   have hk : Measurable k := by fun_prop
   have hkC (u) : ‖k u‖ ≤ ‖(h ^ d)⁻¹‖ * C := by
@@ -485,7 +479,8 @@ private lemma tendsto_lintegral_lintegral_eNorm_kdeEuclidean_sub_of_pos {α : Ty
       ∂(Measure.pi fun _ : Fin (N j) ↦ densityLaw volume f)) l (𝓝 0) := by
   have hK := integrable_of_integral_eq_one hK1
   have hf := integrable_of_integral_eq_one hf1
-  have hP := isProbabilityMeasure_densityLaw hf0 hf1
+  have hP : IsProbabilityMeasure (densityLaw volume f) :=
+    MeasureTheory.isProbabilityMeasure_withDensity_ofReal hf0 hf1
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
   have hε4 : 0 < ε / 4 := ENNReal.div_pos hε.ne' ENNReal.ofNat_ne_top
   -- approximate `K` in `L¹` by a continuous `g` of compact support
