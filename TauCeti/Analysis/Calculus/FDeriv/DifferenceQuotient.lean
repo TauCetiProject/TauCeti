@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Holder
+import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Operator.Holder
@@ -31,8 +32,14 @@ a pairing: `κ ‖G y‖² ≤ G y (U y)` near a common zero of `G` and `U`. The
 Hölder bounds: if the differences `f (· + h) - f` are `α`-Hölder with constant proportional to
 `‖h‖`, then the derivative is `α`-Hölder where it exists.
 
+For a function of a scalar and a vector variable that is strictly differentiable at a point, the
+difference quotients in the scalar variable converge to the partial derivative jointly in both
+variables, that is, also when the vector variable moves.
+
 ## Main results
 
+* `HasStrictFDerivAt.tendsto_inv_smul_sub_slice_left`: the joint convergence of difference quotients
+  in a scalar first variable to the partial derivative.
 * `LipschitzOnWith.norm_le_of_tendsto_natCast_add_one_smul_sub`: a limit of the difference
   quotients along `v` of a function `L`-Lipschitz near `x` has norm at most `L ‖v‖`.
 * `HasFDerivAt.mul_norm_sq_apply_le_apply_apply`: an inequality `κ ‖G y‖² ≤ G y (U y)` near a common
@@ -44,10 +51,36 @@ Hölder bounds: if the differences `f (· + h) - f` are `α`-Hölder with consta
 public section
 
 open Filter
-open scoped NNReal Topology
+open scoped Asymptotics NNReal Topology
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {f : E → F} {x : E}
+
+/-- **Joint convergence of difference quotients.** If `f` is strictly differentiable at `(r₀, y₀)`,
+then `(r - r₀)⁻¹ • (f (r, y) - f (r₀, y))` tends to the partial derivative of `f` in the first
+variable at `(r₀, y₀)` as `(r, y) → (r₀, y₀)` with `r ≠ r₀`. -/
+theorem HasStrictFDerivAt.tendsto_inv_smul_sub_slice_left {𝕜 F G : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] {f : 𝕜 × F → G}
+    {f' : 𝕜 × F →L[𝕜] G} {r₀ : 𝕜} {y₀ : F} (hf : HasStrictFDerivAt f f' (r₀, y₀)) :
+    Tendsto (fun p : 𝕜 × F ↦ (p.1 - r₀)⁻¹ • (f p - f (r₀, p.2)))
+      (𝓝[{p | p.1 ≠ r₀}] (r₀, y₀)) (𝓝 (f' (1, 0))) := by
+  have hT : Tendsto (fun p : 𝕜 × F ↦ (p, (r₀, p.2))) (𝓝 (r₀, y₀))
+      (𝓝 ((r₀, y₀), (r₀, y₀))) :=
+    Continuous.tendsto' (by fun_prop) _ _ rfl
+  have ho : (fun p : 𝕜 × F ↦ f p - f (r₀, p.2) - (p.1 - r₀) • f' (1, 0)) =o[𝓝 (r₀, y₀)]
+      fun p ↦ p.1 - r₀ := by
+    have hsub (p : 𝕜 × F) : p - (r₀, p.2) = (p.1 - r₀) • ((1 : 𝕜), (0 : F)) := by ext <;> simp
+    refine ((hf.isLittleO.comp_tendsto hT).congr_left fun p ↦ ?_).trans_le fun p ↦ ?_
+    · simp only [Function.comp_apply, hsub, map_smul]
+    · simp only [Function.comp_apply, hsub, norm_smul]
+      simp [Prod.norm_def]
+  have h := (ho.tendsto_inv_smul_nhds_zero.mono_left
+    (nhdsWithin_le_nhds (s := {p | p.1 ≠ r₀}))).add_const (f' (1, 0))
+  rw [zero_add] at h
+  refine h.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with p hp
+  rw [smul_sub, inv_smul_smul₀ (sub_ne_zero.2 hp), sub_add_cancel]
 
 /-- A limit of the difference quotients `(n + 1) • (f (x + v / (n + 1)) - f x)` along a vector
 `v`, of a function `f` that is `L`-Lipschitz on a neighbourhood `s` of `x`, has norm at most

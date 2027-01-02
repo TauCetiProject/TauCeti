@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.ContDiff.Comp
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Topology.MetricSpace.Thickening
@@ -18,8 +19,10 @@ import TauCeti.Topology.UniformSpace.HeineCantor
 # Differentiability on compact sets
 
 Local eventual `C^n` regularity admits a common eventual threshold on a compact set
-(`IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn`). A map that is `C^n`,
-`1 ≤ n`, at every point of a compact set has bounded derivative on it
+(`IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn`). In particular, a family of maps
+that is jointly `C^n`, `n ≠ ∞`, at the points `(x₀, y)`, `y` in a compact set, consists for `x` near
+`x₀` of maps that are `C^n` on this set (`IsCompact.eventually_forall_contDiffAt_apply`). A map that
+is `C^n`, `1 ≤ n`, at every point of a compact set has bounded derivative on it
 (`IsCompact.exists_norm_fderiv_le`). A map that is `C^n`, `2 ≤ n`, on an open set containing a
 compact set has its first two derivatives uniformly bounded on some thickening of the compact set
 inside the open set
@@ -39,8 +42,8 @@ estimates for compact families `IsCompact.exists_pos_forall_dist_lt` and
 
 public section
 
-open Set Filter Metric
-open scoped Topology NNReal
+open Set Filter Function Metric
+open scoped ContDiff Topology NNReal
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -65,6 +68,15 @@ theorem IsCompact.eventually_forall_contDiffAt_of_eventually_contDiffOn
     obtain ⟨V, hV, hxV, hVsmooth⟩ := hlocal x hx
     exact ⟨V, mem_nhdsWithin_of_mem_nhds (hV.mem_nhds hxV),
       hVsmooth.mono fun _ hk _ hy ↦ hk.contDiffAt (hV.mem_nhds hy)⟩
+
+/-- For `n ≠ ∞`, if a family `(x, y) ↦ f x y` is jointly `C^n` at `(x₀, y)` for every `y` in a
+compact set `K`, then for all `x` near `x₀` the map `f x` is `C^n` at every point of `K`. -/
+theorem IsCompact.eventually_forall_contDiffAt_apply {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] {K : Set F} (hK : IsCompact K) {f : E → F → G} {x₀ : E} (hn : n ≠ ∞)
+    (hf : ∀ y ∈ K, ContDiffAt 𝕜 n (uncurry f) (x₀, y)) :
+    ∀ᶠ x in 𝓝 x₀, ∀ y ∈ K, ContDiffAt 𝕜 n (f x) y :=
+  hK.eventually_forall_of_forall_eventually fun y hy ↦ ((hf y hy).eventually hn).mono fun p hp ↦
+    ContDiffAt.comp (g := uncurry f) p.2 hp (contDiff_prodMk_right p.1).contDiffAt
 
 /-- The derivative of a map that is `C^n`, with `1 ≤ n`, at every point of a compact set `K` is
 bounded on `K` by a single constant. -/

@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
@@ -95,8 +96,11 @@ For estimates on small coefficients see `TauCeti.Geometry.Lie.Evolution.Continui
   the right evolution.
 * `TauCeti.hasMFDerivAt_rightEvolution`, `TauCeti.eq_rightEvolution_mul_of_hasMFDerivAt`: the
   right evolution solves the group equation, and every solution is a right translate of it.
+* `TauCeti.rightEvolution_congr`: the right evolution from `s` to `t` only depends on the values of
+  its coefficient between `s` and `t`.
 * `TauCeti.rightEvolution_symm`: the inverse law, even over incomplete models.
 * `TauCeti.rightEvolution_mul_rightEvolution`: the cocycle law.
+* `TauCeti.rightEvolution_zero`: the right evolution of the zero curve is constant.
 * `TauCeti.contMDiff_rightEvolution`: smooth dependence on both times.
 * `TauCeti.contMDiff_rightEvolution_param`: smooth dependence on a parameter and both times.
 * `TauCeti.rightEvolution_const`: the right evolution of a constant curve is the exponential.
@@ -216,6 +220,18 @@ theorem rightEvolution_symm :
 
 end Comparison
 
+/-- The right evolution of the zero curve is constantly `1`. -/
+@[simp]
+theorem rightEvolution_zero [ContMDiffMul I 1 G] (s t : ℝ) :
+    rightEvolution I G (0 : ℝ → E) s t = 1 := by
+  have : T2Space G := I.t2Space_of_contMDiffMul 1
+  have : IsManifold I 1 G := ContMDiffMul.toIsManifold
+  have h₀ (x : G) : mulRightInvariantVectorField (0 : GroupLieAlgebra I G) x = 0 :=
+    (mulRightInvariantVectorField_apply _ x).trans (map_zero _)
+  exact timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (fun _ ↦ ((contMDiff_tangentBundle_mk_zero contMDiff_snd).congr
+      fun p ↦ congrArg (Bundle.TotalSpace.mk' E p.2) (h₀ p.2)).contMDiffAt) (fun _ ↦ h₀ 1) s t
+
 end TauCeti
 
 open TauCeti
@@ -316,6 +332,39 @@ theorem hasMFDerivAt_rightEvolution (ha : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 a
   obtain ⟨b, c, hbc, h⟩ := exists_Ioo_hasMFDerivAt_rightEvolution (I := I) (G := G)
     isCompact_uIcc isPreconnected_uIcc left_mem_uIcc ha
   exact h t (hbc right_mem_uIcc)
+
+/-- **The right evolution only depends on its coefficient between the two times.** If two curves in
+the Lie algebra are `C¹` at every point of the segment between `s` and `t` and agree on this
+segment, then their right evolutions from `s` to `t` are equal. -/
+theorem rightEvolution_congr {b : ℝ → E} (ha : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 a u)
+    (hb : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 b u) (h : EqOn a b (uIcc s t)) :
+    rightEvolution I G a s t = rightEvolution I G b s t := by
+  have : T2Space G := I.t2Space_of_contMDiffMul 2
+  have : IsManifold I 1 G := IsManifold.of_le (n := 2) (by norm_num)
+  let X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
+  -- Both solutions, with the time as first component, are integral curves of the suspension of
+  -- `(a u)^R` on the segment. Integral curves are unique there.
+  have hlift {c : ℝ → E} (hc : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 c u) (hca : EqOn c a (uIcc s t)) :
+      IsMIntegralCurveOn (fun u ↦ (u, rightEvolution I G c s u)) (timeDependentSuspensionField X)
+        (uIcc s t) := by
+    intro u hu
+    have hd := hasMFDerivAt_rightEvolution (I := I) (G := G) fun v hv ↦
+      hc v (uIcc_subset_uIcc_left hu hv)
+    rw [hca hu] at hd
+    have hd' : HasMFDerivAt 𝓘(ℝ, ℝ) (𝓘(ℝ, ℝ).prod I) (fun v ↦ (v, rightEvolution I G c s v)) u
+        ((1 : ℝ →L[ℝ] ℝ).smulRight
+          (timeDependentSuspensionField X (u, rightEvolution I G c s u))) := by
+      rw [timeDependentSuspensionField_def]
+      -- Both derivatives send `r` to `(r, r • X u (g u))`, read in `ℝ × E`. The time component on
+      -- the right is `r • 1 = r * 1`.
+      exact ((hasMFDerivAt_id u).prodMk hd).congr_mfderiv (ContinuousLinearMap.ext fun r ↦
+        Prod.ext (mul_one (M := ℝ) r).symm rfl)
+    exact hd'.hasMFDerivWithinAt
+  have heq := (hlift ha fun _ _ ↦ rfl).eqOn_of_isPreconnected (hlift hb h.symm) isPreconnected_uIcc
+    left_mem_uIcc (fun u hu ↦ contMDiffWithinAt_timeDependentSuspensionField
+      ((ha u hu).contMDiffAt_mulRightInvariantVectorField_comp (n := 2) (by norm_num) _))
+    (by simp only [rightEvolution_self])
+  exact congrArg Prod.snd (heq right_mem_uIcc)
 
 /-- **The cocycle law.** Evolving from time `s` to time `t` and then from `t` to `u` is evolving
 from `s` to `u`. It suffices that the coefficient be `C¹` near both segments, even when `t` is
