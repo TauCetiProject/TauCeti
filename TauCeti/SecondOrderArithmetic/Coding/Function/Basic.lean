@@ -100,6 +100,33 @@ theorem IsCodedFun.pair_mem_graph_iff (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma
   ⟨fun h => (hf.mem_dom_and_eq_of_pair_mem_graph hB hI h).2,
     fun h => hf.mem_graph.mpr ⟨x, hx, h ▸ rfl⟩⟩
 
+/-- A total coded function increasing at each successor grows by at least the increment
+of its argument, even for nonstandard increments. -/
+theorem IsCodedFun.add_le_apply_add (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {U : CodedSet M} {p : N → N} (hp : M.IsCodedFun U p) (hU : ∀ x : N, x ∈ U)
+    (hs : ∀ i, L2.lt (p i) (p (L2.add i L2.one))) (i k : N) :
+    L2.le (L2.add (p i) k) (p (L2.add i k)) := by
+  -- Test the lower bound by excluding smaller values from the graph.
+  let φ : BareFormula L2 3 1 := ∼(L2.exLtN (&1 + &2)
+    (.bdMem (L2.pairTerm (&0 + &2) (&3)) 0))
+  refine induction_of_models_sigma0kInd hI φ (.of_isSigma00 (by simp [φ])) ![i, p i]
+    ![hp.graph] (P := fun j => L2.le (L2.add (p i) j) (p (L2.add i j))) ?_ ?_ ?_ k
+  · intro j
+    simp [φ, -not_exists, hp.pair_mem_graph_iff hB hI (hU _), ← L2.not_lt hB hI]
+  · rw [L2.add_zero hB, L2.add_zero hB]
+    exact L2.le_refl _
+  · intro j hj
+    rw [L2.add_add_one hB, L2.add_add_one hB, L2.add_one_le_iff hB hI]
+    exact L2.lt_of_le_of_lt hB hI hj (hs _)
+
+/-- A total coded function increasing at successors dominates the identity. -/
+theorem IsCodedFun.le_apply_of_lt_succ (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {U : CodedSet M} {p : N → N} (hp : M.IsCodedFun U p) (hU : ∀ x : N, x ∈ U)
+    (hs : ∀ i, L2.lt (p i) (p (L2.add i L2.one))) (x : N) : L2.le x (p x) := by
+  have h := hp.add_le_apply_add hB hI hU hs L2.zero x
+  rw [L2.zero_add hB hI] at h
+  exact L2.le_trans hB hI (L2.le_add_left hB hI _ _) h
+
 /-- The coded graph set of a binary coded function. -/
 def IsCodedFun2.graph {dom₁ dom₂ : CodedSet M} {f : N → N → N}
     (hf : M.IsCodedFun2 dom₁ dom₂ f) : CodedSet M :=

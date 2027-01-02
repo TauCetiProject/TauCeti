@@ -54,8 +54,8 @@ detected by perfect fields, which detect the vanishing of the quotient
 * `TauCeti.AffineGrassmannian.wittIncidenceIdeal_eq_bot_iff`: over a perfect ring with `p = 0`, the
   ideal is zero exactly when `Λ ⊆ Λ'`.
 * `TauCeti.AffineGrassmannian.le_iff_forall_perfectField`: over a perfect ring with `p = 0`,
-  `Λ ⊆ Λ'` can be checked at the maps to perfect fields, and so can `Λ = Λ'`, by
-  `TauCeti.AffineGrassmannian.eq_iff_forall_perfectField`.
+  `Λ ⊆ Λ'` can be checked at the maps to perfect fields, and so can equality
+  (`TauCeti.AffineGrassmannian.eq_iff_forall_perfectField`).
 * `TauCeti.AffineGrassmannian.eq_of_le_of_forall_perfectField`: over any reduced ring
   with `p = 0`, two lattices `Λ ⊆ Λ'` which agree at the maps to perfect fields are equal.
 * `TauCeti.AffineGrassmannian.exists_coeff_zero_eq_one_of_forall_perfectField_not_le`: a lattice in
@@ -163,12 +163,11 @@ theorem le_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) :
   exact eq_zero_of_forall_map_perfectField_eq_zero p hA fun K _ _ _ φ ↦
     (wittIncidenceIdeal_le_ker_iff (CharP.cast_eq_zero K p) φ).mpr (h φ) ha
 
-/-- **Equality of Witt vector lattices over a perfect ring is detected by perfect fields.** For
-lattices `Λ ⊆ Λ'` the ring need not be perfect
-(`TauCeti.AffineGrassmannian.eq_of_le_of_forall_perfectField`). -/
+/-- **Equalities of Witt vector lattices over a perfect ring are detected by perfect fields.** -/
 theorem eq_iff_forall_perfectField [PerfectRing A p] (hA : (p : A) = 0) :
     Λ = Λ' ↔ ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : A →+* K),
-      Λ.awayNatCastBaseChange (WittVector.map φ) = Λ'.awayNatCastBaseChange (WittVector.map φ) := by
+      Λ.awayNatCastBaseChange (WittVector.map φ) =
+        Λ'.awayNatCastBaseChange (WittVector.map φ) := by
   simp only [le_antisymm_iff, le_iff_forall_perfectField hA, forall_and]
 
 section Coordinate

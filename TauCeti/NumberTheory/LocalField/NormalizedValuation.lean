@@ -81,6 +81,8 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
 * `TauCeti.valuation_eq_one_of_forall_exists_pow_eq`: a unit with `n`-th roots for arbitrarily
   large `n` has valuation one.
 * `TauCeti.normalizedAbsoluteValue_apply_ne_zero`: the formula `|x|_K = q ^ (-v_K(x))`.
+* `TauCeti.inv_normalizedAbsoluteValue_eq_zpow_mul_zpow`: for a square root `r` of `q` in a division
+  semiring, `|x|_K⁻¹ = r ^ v_K(x) * r ^ v_K(x)`.
 * `TauCeti.isNonarchimedean_normalizedAbsoluteValue`: the normalized absolute value satisfies the
   strong triangle inequality.
 * `TauCeti.normalizedAbsoluteValue_le_normalizedAbsoluteValue_iff` and
@@ -579,6 +581,25 @@ theorem coe_normalizedAbsoluteValue_eq_zpow (x : Kˣ) :
     ((normalizedAbsoluteValue K (x : K) : ℚ≥0) : ℝ) =
       (Nat.card 𝓀[K] : ℝ) ^ (-(normalizedValuation K x).toAdd) := by
   rw [normalizedAbsoluteValue_coe, NNRat.cast_zpow, NNRat.cast_natCast]
+
+/-- For a square root `r` of `q` in a division semiring, `|x|⁻¹ = r ^ v_K(x) * r ^ v_K(x)`. -/
+theorem inv_normalizedAbsoluteValue_eq_zpow_mul_zpow {A : Type*} [DivisionSemiring A] {r : A}
+    (hr : r ^ 2 = Nat.card 𝓀[K]) (x : Kˣ) :
+    ((normalizedAbsoluteValue K (x : K) : ℚ≥0) : A)⁻¹ =
+      r ^ (normalizedValuation K x).toAdd * r ^ (normalizedValuation K x).toAdd := by
+  rw [normalizedAbsoluteValue_coe, ← (Commute.refl r).mul_zpow, ← sq, hr]
+  obtain ⟨n, h | h⟩ := (normalizedValuation K x).toAdd.eq_nat_or_neg
+  · -- The characteristic of `A` may divide `q`, so compute the cast of `(q ^ n)⁻¹` from its
+    -- numerator and denominator.
+    have hq : 0 < Nat.card 𝓀[K] ^ n := pow_pos Nat.card_pos n
+    have hnum : ((Nat.card 𝓀[K] ^ n : ℕ) : ℚ≥0)⁻¹.num = 1 := by
+      rw [← NNRat.natAbs_num_coe, NNRat.coe_inv, NNRat.coe_natCast, Rat.inv_natCast_num_of_pos hq,
+        Int.natAbs_one]
+    have hden : ((Nat.card 𝓀[K] ^ n : ℕ) : ℚ≥0)⁻¹.den = Nat.card 𝓀[K] ^ n := by
+      rw [← NNRat.den_coe, NNRat.coe_inv, NNRat.coe_natCast, Rat.inv_natCast_den_of_pos hq]
+    rw [h, zpow_neg, zpow_natCast, zpow_natCast, ← Nat.cast_pow, NNRat.cast_def, hnum, hden,
+      Nat.cast_one, one_div, inv_inv, Nat.cast_pow]
+  · simp [h]
 
 /-- The normalized absolute value of a unit is a positive real number. -/
 theorem coe_normalizedAbsoluteValue_pos (x : Kˣ) :
