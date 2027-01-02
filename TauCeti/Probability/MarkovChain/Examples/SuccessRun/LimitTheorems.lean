@@ -7,12 +7,17 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.MarkovChain.Examples.SuccessRun.Basic
 public import TauCeti.Probability.MarkovChain.RegenerativeVariance
 import TauCeti.Probability.CentralLimitTheorem.Regenerative
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.MarkovChain.GeometricEntrance
 import TauCeti.Probability.MarkovChain.RatioLimit
+import TauCeti.Probability.MarkovChain.RegenerativeVariance.Autocovariance
+import TauCeti.Probability.MarkovChain.Stationary
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Limit theorems for the success-run chain
@@ -37,7 +42,11 @@ for countable Markov chains are explicit for it.
   number of visits to `0` before time `n`, converges in distribution to `N(0, p (1 - p))`
   (`tendstoInDistribution_sum_indicator_singleton_zero_successRunChain`). This is the limit for
   independent trials of success probability `1 - p`: whatever the past, the next state is `0` with
-  that probability.
+  that probability (`integral_mul_indicator_singleton_zero_successRunChain`).
+* **Autocovariances.** For the same `f` and the chain started from `π`, the covariance of `f (X 0)`
+  and `f (X k)` is `p (1 - p)` at `k = 0` and `0` at every positive lag
+  (`covariance_indicator_singleton_zero_successRunChain`). So the formula of the regenerative
+  variance as a sum of autocovariances gives `σ²_0(f) = Var_π f = p (1 - p)`.
 
 The last three rest on the cycle sum of the centred indicator, which is `f (X_0) - (1 - p) T` for
 the return time `T` to `0`, and on the geometric law of `T - 1`.
@@ -195,6 +204,29 @@ theorem regenerativeVariance_indicator_singleton_zero_successRunChain (h1 : p �
 
 /-! ### The central limit theorem -/
 
+/-- The mean of the indicator of `0` under the invariant law is `1 - p`. -/
+private theorem integral_indicator_singleton_zero_geometricMeasure (h1 : p ≠ 1) :
+    ∫ j, ({0} : Set ℕ).indicator (1 : ℕ → ℝ) j ∂geometricMeasure (σ p) = 1 - p := by
+  rw [integral_indicator_one (measurableSet_singleton 0),
+    geometricMeasure_real_singleton (by simpa using h1), pow_zero, one_mul,
+    unitInterval.coe_symm_eq]
+
+/-- The moment hypothesis of the central limit theorem for the indicator of `0`: its centred
+value is bounded by `1`, so its absolute cycle sum is square integrable. -/
+private theorem memLp_cycleSum_abs_indicator_singleton_zero_sub_integral (h1 : p ≠ 1) :
+    MemLp (cycleSum 0 fun z => |({0} : Set ℕ).indicator (1 : ℕ → ℝ) z -
+        ∫ j, ({0} : Set ℕ).indicator (1 : ℕ → ℝ) j ∂geometricMeasure (σ p)|) 2
+      (markovChainLaw (Measure.dirac 0) (successRunChain p)) := by
+  refine memLp_cycleSum_successRunChain h1 (C := 1) (fun j => ?_) 2
+  have hp0 := p.property.1
+  have hp1 := p.property.2
+  rw [integral_indicator_singleton_zero_geometricMeasure h1, Real.norm_eq_abs, abs_abs, abs_le]
+  by_cases hj : j ∈ ({0} : Set ℕ)
+  · rw [Set.indicator_of_mem hj, Pi.one_apply]
+    constructor <;> linarith
+  · rw [Set.indicator_of_notMem hj]
+    constructor <;> linarith
+
 /-- **The central limit theorem for visits to `0` of the success-run chain.** For `0 < p < 1` and
 from every initial probability, the centred and normalized number of visits to `0` before time `n`,
 `(√n)⁻¹ * ∑_{k < n} (1_{X_k = 0} - (1 - p))`, converges in distribution to a centred Gaussian
@@ -208,23 +240,105 @@ theorem tendstoInDistribution_sum_indicator_singleton_zero_successRunChain (h0 :
         (√n)⁻¹ * ∑ k ∈ range n, (({0} : Set ℕ).indicator (1 : ℕ → ℝ) (w k) - (1 - p)))
       atTop Z (fun _ => markovChainLaw ν (successRunChain p)) P' := by
   have := successRunChain_isIrreducible_iff.2 ⟨h0, h1⟩
-  have hmean : ∫ j, ({0} : Set ℕ).indicator (1 : ℕ → ℝ) j ∂geometricMeasure (σ p) = 1 - p := by
-    rw [integral_indicator_one (measurableSet_singleton 0),
-      geometricMeasure_real_singleton (by simpa using h1), pow_zero, one_mul,
-      unitInterval.coe_symm_eq]
   have h := (successRunChain_invariant_geometricMeasure h1)
     |>.tendstoInDistribution_markovChainLaw_of_memLp_cycleSum
-      (f := ({0} : Set ℕ).indicator (1 : ℕ → ℝ)) (x := 0) ?_ ν
+      (memLp_cycleSum_abs_indicator_singleton_zero_sub_integral h1) ν
       (hZ := by rwa [regenerativeVariance_indicator_singleton_zero_successRunChain h1])
-  · simpa only [hmean] using h
-  · refine memLp_cycleSum_successRunChain h1 (C := 1) (fun j => ?_) 2
-    have hp0 := p.property.1
-    have hp1 := p.property.2
-    rw [hmean, Real.norm_eq_abs, abs_abs, abs_le]
-    by_cases hj : j ∈ ({0} : Set ℕ)
-    · rw [Set.indicator_of_mem hj, Pi.one_apply]
-      constructor <;> linarith
-    · rw [Set.indicator_of_notMem hj]
-      constructor <;> linarith
+  simpa only [integral_indicator_singleton_zero_geometricMeasure h1] using h
+
+/-! ### The autocovariances -/
+
+/-- **Visits to `0` forget the past.** From every initial measure, the success-run chain moves to
+`0` with probability `1 - p` whatever its history: for every integrable function `H` of the
+history `X 0, …, X n`, `E[H (X 0, …, X n) 1_{X (n + 1) = 0}] = (1 - p) E[H (X 0, …, X n)]`. -/
+theorem integral_mul_indicator_singleton_zero_successRunChain (ν : Measure ℕ) (n : ℕ)
+    {H : (Fin (n + 1) → ℕ) → ℝ}
+    (hH : Integrable (fun w : ℕ → ℕ => H fun i => w i) (markovChainLaw ν (successRunChain p))) :
+    ∫ w, H (fun i => w i) * ({0} : Set ℕ).indicator (1 : ℕ → ℝ) (w (n + 1))
+        ∂markovChainLaw ν (successRunChain p) =
+      (1 - p) * ∫ w, H (fun i => w i) ∂markovChainLaw ν (successRunChain p) := by
+  have hrow (j : ℕ) :
+      ∫ y, ({0} : Set ℕ).indicator (1 : ℕ → ℝ) y ∂successRunChain p j = 1 - p := by
+    rw [integral_indicator_one (measurableSet_singleton 0), measureReal_def,
+      successRunChain_apply_zero, ENNReal.toReal_ofReal (sub_nonneg.2 p.property.2)]
+  have hbdd : ∀ y, ‖({0} : Set ℕ).indicator (1 : ℕ → ℝ) y‖ ≤ 1 := fun y =>
+    (norm_indicator_le_norm_self _ y).trans (by simp)
+  rw [Measure.integral_mul_comp_eval_succ_markovChainLaw ν (successRunChain p) n
+      (K := fun _ y => ({0} : Set ℕ).indicator (1 : ℕ → ℝ) y) Measurable.of_discrete
+      Measurable.of_discrete
+      (hH.mul_bdd ((Measurable.of_discrete (f := ({0} : Set ℕ).indicator (1 : ℕ → ℝ))).comp
+        (measurable_pi_apply (n + 1))).aestronglyMeasurable
+        (.of_forall fun w => hbdd (w (n + 1))))]
+  simp only [hrow]
+  rw [integral_mul_const, mul_comm]
+
+/-- **The autocovariances of the success-run chain.** For the chain started from the geometric law
+`π {j} = (1 - p) p ^ j`, its invariant law when `p ≠ 1`, and `f` the indicator of `0`, the
+covariance of `f (X 0)` and `f (X k)` is `p (1 - p)` at `k = 0`, the variance of a trial of success
+probability `1 - p`, and `0` at every positive lag. -/
+theorem covariance_indicator_singleton_zero_successRunChain (k : ℕ) :
+    cov[fun w : ℕ → ℕ => ({0} : Set ℕ).indicator (1 : ℕ → ℝ) (w 0),
+        fun w => ({0} : Set ℕ).indicator (1 : ℕ → ℝ) (w k);
+        markovChainLaw (geometricMeasure (σ p)) (successRunChain p)] =
+      if k = 0 then (p : ℝ) * (1 - p) else 0 := by
+  set f := ({0} : Set ℕ).indicator (1 : ℕ → ℝ) with hf_def
+  rcases eq_or_ne p 1 with rfl | h1
+  · -- For `p = 1` the chain starts at `0`, so `f (X 0)` is almost surely the constant `1`.
+    have hX : (fun w : ℕ → ℕ => f (w 0)) =ᵐ[markovChainLaw (Measure.dirac 0) (successRunChain 1)]
+        fun _ => 1 := by
+      filter_upwards [markovChainLaw_dirac_ae_apply_zero (successRunChain 1) 0] with w hw
+      simp [hf_def, hw]
+    rw [unitInterval.symm_one, geometricMeasure_zero,
+      covariance_congr_ae hX (ae_eq_refl (fun w : ℕ → ℕ => f (w k))), covariance_const_left]
+    simp
+  have hπ := successRunChain_invariant_geometricMeasure h1
+  have hf : MemLp f 2 (geometricMeasure (σ p)) :=
+    (memLp_const 1).indicator (measurableSet_singleton 0).nullMeasurableSet
+  have hmean (j : ℕ) :
+      ∫ w, f (w j) ∂markovChainLaw (geometricMeasure (σ p)) (successRunChain p) = 1 - p := by
+    rw [hπ.integral_comp_eval_markovChainLaw Measurable.of_discrete.aestronglyMeasurable j,
+      integral_indicator_singleton_zero_geometricMeasure h1]
+  rw [covariance_eq_sub (hπ.memLp_comp_eval_markovChainLaw hf 0)
+    (hπ.memLp_comp_eval_markovChainLaw hf k), hmean, hmean]
+  simp only [Pi.mul_apply]
+  rcases k with _ | n
+  · -- At lag `0`, `f (X 0) ^ 2 = f (X 0)`.
+    have hsq (w : ℕ → ℕ) : f (w 0) * f (w 0) = f (w 0) := by
+      by_cases h : w 0 = 0 <;> simp [hf_def, h]
+    simp only [hsq, hmean, ↓reduceIte]
+    ring
+  · -- At a positive lag, the visit to `0` at time `n + 1` is independent of `X 0`.
+    have h := integral_mul_indicator_singleton_zero_successRunChain (p := p)
+      (geometricMeasure (σ p)) n (H := fun q => f (q 0))
+      ((hπ.memLp_comp_eval_markovChainLaw hf 0).integrable one_le_two)
+    simp only [Fin.val_zero, ← hf_def] at h
+    rw [h, hmean]
+    simp only [Nat.add_one_ne_zero, ↓reduceIte]
+    ring
+
+-- The formula of the regenerative variance as a sum of autocovariances applies to `f` the
+-- indicator of `0`: the series over the positive lags sums to `0`, so `σ²_0(f) = Var_π f`.
+example (h0 : p ≠ 0) (h1 : p ≠ 1) :
+    (successRunChain p).regenerativeVariance (geometricMeasure (σ p))
+      (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) 0 =
+      Var[({0} : Set ℕ).indicator (1 : ℕ → ℝ); geometricMeasure (σ p)] + 2 * 0 := by
+  have := successRunChain_isIrreducible_iff.2 ⟨h0, h1⟩
+  have hg : MemLp ((successRunChain p).poissonSolution (geometricMeasure (σ p))
+      (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) 0) 2 (geometricMeasure (σ p)) := by
+    refine MemLp.of_bound Measurable.of_discrete.aestronglyMeasurable 1 (.of_forall fun y => ?_)
+    rw [poissonSolution_indicator_singleton_zero_successRunChain h1]
+    split_ifs <;> simp
+  exact (successRunChain_invariant_geometricMeasure h1).regenerativeVariance_eq_add_two_mul
+    (memLp_cycleSum_abs_indicator_singleton_zero_sub_integral h1) hg
+    (by simp only [covariance_indicator_singleton_zero_successRunChain, Nat.add_one_ne_zero,
+      ↓reduceIte, Finset.sum_const_zero, tendsto_const_nhds])
+
+-- Both sides are `p (1 - p)`: the variance of the indicator of a state of mass `1 - p`.
+example (h1 : p ≠ 1) :
+    Var[({0} : Set ℕ).indicator (1 : ℕ → ℝ); geometricMeasure (σ p)] = p * (1 - p) := by
+  rw [variance_indicator_one (measurableSet_singleton 0),
+    geometricMeasure_real_singleton (by simpa using h1), pow_zero, one_mul,
+    unitInterval.coe_symm_eq]
+  ring
 
 end TauCeti.Probability
