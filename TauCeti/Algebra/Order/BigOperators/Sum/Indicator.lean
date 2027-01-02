@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Group.Indicator
-public import Mathlib.Data.Set.Card
-import Mathlib.Data.Set.Finite.Lemmas
+public import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
+public import TauCeti.Order.Chain
 import Mathlib.Order.WellFoundedSet
-import TauCeti.Order.Chain
 
 /-!
 # Sums of indicators along a chain of sets
@@ -22,10 +21,12 @@ For a finite chain `𝓕` of sets and positive coefficients `c`, the function
 (`IsChain.sum_indicator_apply_le_iff`). In particular this order does not depend on the
 coefficients.
 
-Every nonnegative function with finite support is such a sum over a chain of nonempty sets
-(`Function.exists_isChain_sum_indicator_eq`), and the chain and its coefficients are unique
-(`IsChain.eq_of_sum_indicator_eq`, `IsChain.eqOn_of_sum_indicator_eq`). The members of the chain are
-the nonempty sets `{x | t ≤ w x}` for `t > 0`.
+Every nonnegative function with finite range is such a sum over a chain of nonempty sets
+(`Set.Finite.exists_sum_indicator_superlevel`). In particular this applies to functions with
+finite support (`Function.exists_isChain_sum_indicator_eq`). With cancellation, the chain and
+its coefficients are unique (`IsChain.eq_of_sum_indicator_eq`, `IsChain.eqOn_of_sum_indicator_eq`).
+The members of the chain are the superlevel sets at attained positive values
+(`IsChain.mem_iff_exists_pos_superlevel`).
 -/
 
 public section
@@ -86,6 +87,41 @@ theorem IsChain.forall_sum_indicator_apply_ne_zero_iff [IsOrderedAddMonoid R] {E
   obtain ⟨F, hF, hxF⟩ := h x hx
   exact hmax hF hxF
 
+open Set in
+/-- For a sum with strictly positive coefficients, the members of a chain of nonempty sets
+are precisely the superlevel sets at attained positive levels. -/
+theorem IsChain.mem_iff_exists_pos_superlevel [IsOrderedCancelAddMonoid R]
+    {w : α → R} {F : Set α}
+    (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hne : ∀ G ∈ 𝓕, G.Nonempty)
+    (hc : ∀ G ∈ 𝓕, 0 < c G) (hw : (∑ G ∈ 𝓕, G.indicator fun _ ↦ c G) = w) :
+    F ∈ 𝓕 ↔ ∃ e, 0 < w e ∧ F = {x | w e ≤ w x} := by
+  have hle (e x : α) : w e ≤ w x ↔ ∀ G ∈ 𝓕, e ∈ G → x ∈ G := by
+    rw [← hw, h𝓕.sum_indicator_apply_le_iff hc]
+  have hpos (e : α) : 0 < w e ↔ ∃ G ∈ 𝓕, e ∈ G := by
+    have hnonneg : 0 ≤ w e := by
+      rw [← hw, Finset.sum_apply]
+      exact Finset.sum_nonneg fun G hG ↦ indicator_nonneg (fun _ _ ↦ (hc G hG).le) e
+    rw [hnonneg.lt_iff_ne', ← hw, Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) hc]
+  constructor
+  · intro hF
+    obtain ⟨p, -, hp⟩ := h𝓕.exists_embedding_mem_iff_subset 𝓕.finite_toSet
+      (fun G hG ↦ (hne G hG).empty_ssubset)
+    let e := p ⟨F, hF⟩
+    have he : e ∈ F := (hp ⟨F, hF⟩ ⟨F, hF⟩).2 Subset.rfl
+    refine ⟨e, (hpos e).2 ⟨F, hF, he⟩, Set.ext fun x ↦ ?_⟩
+    simp only [mem_ofPred_eq, hle]
+    exact ⟨fun hx G hG heG ↦ (hp ⟨F, hF⟩ ⟨G, hG⟩).1 heG hx, fun h ↦ h F hF he⟩
+  · rintro ⟨e, he, rfl⟩
+    let S := {G ∈ (𝓕 : Set (Set α)) | e ∈ G}
+    have hS : IsChain (· ⊆ ·) S := h𝓕.mono fun _ hG ↦ hG.1
+    obtain ⟨G, ⟨hG, heG⟩, hmin⟩ := hS.exists_isLeast (𝓕.finite_toSet.sep _)
+      (by simpa [S, Set.nonempty_def] using (hpos e).1 he)
+    have heq : {x | w e ≤ w x} = G := by
+      ext x
+      simp only [mem_ofPred_eq, hle]
+      exact ⟨fun h ↦ h G hG heG, fun hx H hH heH ↦ hmin ⟨hH, heH⟩ hx⟩
+    rwa [heq]
+
 /-- **The chain of a sum of indicators is determined by the sum.** If
 `∑_{F ∈ 𝓕} c_F 1_F = ∑_{G ∈ 𝓖} d_G 1_G` for finite chains `𝓕` and `𝓖` of nonempty sets and positive
 coefficients, then `𝓕 = 𝓖`. -/
@@ -94,32 +130,9 @@ theorem IsChain.eq_of_sum_indicator_eq [IsOrderedCancelAddMonoid R]
     (hF : ∀ F ∈ 𝓕, F.Nonempty) (hG : ∀ G ∈ 𝓖, G.Nonempty)
     (hc : ∀ F ∈ 𝓕, 0 < c F) (hd : ∀ G ∈ 𝓖, 0 < d G)
     (h : ∑ F ∈ 𝓕, F.indicator (fun _ ↦ c F) = ∑ G ∈ 𝓖, G.indicator fun _ ↦ d G) : 𝓕 = 𝓖 := by
-  suffices key : ∀ {𝓕 𝓖 : Finset (Set α)} {c d : Set α → R},
-      IsChain (· ⊆ ·) (𝓕 : Set (Set α)) → IsChain (· ⊆ ·) (𝓖 : Set (Set α)) →
-      (∀ F ∈ 𝓕, F.Nonempty) → (∀ F ∈ 𝓕, 0 < c F) → (∀ G ∈ 𝓖, 0 < d G) →
-      ∑ F ∈ 𝓕, F.indicator (fun _ ↦ c F) = ∑ G ∈ 𝓖, G.indicator (fun _ ↦ d G) → 𝓕 ⊆ 𝓖 from
-    (key h𝓕 h𝓖 hF hc hd h).antisymm (key h𝓖 h𝓕 hG hd hc h.symm)
-  clear * -
-  intro 𝓕 𝓖 c d h𝓕 h𝓖 hne hc hd h F hF
-  -- Choose `e ∈ F` outside all smaller members, and the least member `G` of `𝓖` containing `e`.
-  obtain ⟨p, -, hp⟩ := h𝓕.exists_embedding_mem_iff_subset (I := ∅) 𝓕.finite_toSet
-    fun F hF ↦ (hne F hF).empty_ssubset
-  have he : ∀ G ∈ 𝓕, p ⟨F, hF⟩ ∈ G ↔ F ⊆ G := fun G hG ↦ hp ⟨F, hF⟩ ⟨G, hG⟩
-  set e := p ⟨F, hF⟩
-  obtain ⟨G₀, hG₀⟩ : ∃ G ∈ 𝓖, e ∈ G := by
-    rw [← Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) hd, ← h,
-      Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) hc]
-    exact ⟨F, hF, (he F hF).2 subset_rfl⟩
-  obtain ⟨G, ⟨hG, heG⟩, hleast⟩ := (h𝓖.mono fun _ h ↦ h.1 :
-    IsChain (· ≤ ·) {G | G ∈ 𝓖 ∧ e ∈ G}).exists_isLeast
-      (𝓖.finite_toSet.subset fun _ h ↦ h.1) ⟨G₀, hG₀⟩
-  -- Both `F` and `G` are the set of points where the common sum is at least its value at `e`.
-  suffices hFG : F = G by rwa [hFG]
-  ext x
-  have hx := h𝓕.sum_indicator_apply_le_iff hc (e := e) (f := x)
-  rw [h, h𝓖.sum_indicator_apply_le_iff hd] at hx
-  exact ⟨fun hxF ↦ hx.2 (fun F' hF' heF' ↦ (he F' hF').1 heF' hxF) G hG heG,
-    fun hxG ↦ hx.1 (fun G' hG' heG' ↦ hleast ⟨hG', heG'⟩ hxG) F hF ((he F hF).2 subset_rfl)⟩
+  apply Finset.ext
+  intro F
+  rw [h𝓕.mem_iff_exists_pos_superlevel hF hc h, h𝓖.mem_iff_exists_pos_superlevel hG hd rfl]
 
 end Unique
 
@@ -151,41 +164,74 @@ theorem IsChain.eqOn_of_sum_indicator_eq {α R : Type*} [AddCommMonoid R] [IsCan
     ih G (Finset.mem_filter.1 hG).1 (Finset.mem_filter.1 hG).2] at this
   exact add_right_cancel this
 
+open Set Function in
+/-- A nonnegative function with finite range is a sum of positive multiples of indicators
+along the chain of its superlevel sets at attained positive levels. -/
+theorem Set.Finite.exists_sum_indicator_superlevel {α R : Type*} [AddCommMonoid R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [ExistsAddOfLE R] {w : α → R}
+    (hfin : (w '' support w).Finite) (hw : 0 ≤ w) :
+    ∃ 𝓕 : Finset (Set α), IsChain (· ⊆ ·) (𝓕 : Set (Set α)) ∧
+      (∀ F, F ∈ 𝓕 ↔ ∃ e, 0 < w e ∧ F = {x | w e ≤ w x}) ∧
+      ∃ c : Set α → R, (∀ F ∈ 𝓕, 0 < c F) ∧ ∑ F ∈ 𝓕, F.indicator (fun _ ↦ c F) = w := by
+  classical
+  let s := hfin.toFinset
+  let L := fun t : R ↦ {x | t ≤ w x}
+  have hs (t) : t ∈ s ↔ ∃ e, 0 < w e ∧ w e = t := by
+    simp only [s, Finite.mem_toFinset, mem_image, mem_support]
+    exact exists_congr fun e ↦ and_congr_left' (hw e).lt_iff_ne'.symm
+  have hpos : ∀ t ∈ s, 0 < t := by
+    intro t ht
+    obtain ⟨e, he, rfl⟩ := (hs t).1 ht
+    exact he
+  have inj : InjOn L (s : Set R) := by
+    intro a ha b hb hab
+    obtain ⟨e, _, rfl⟩ := (hs a).1 ha
+    obtain ⟨f, _, rfl⟩ := (hs b).1 hb
+    have he : e ∈ L (w e) := le_rfl
+    have hf : f ∈ L (w f) := le_rfl
+    exact le_antisymm (hab.ge hf) (hab.le he)
+  obtain ⟨b, hb, hsum⟩ := s.exists_pos_sum_ite_le_eq hpos
+  refine ⟨s.image L, ?_, ?_, b ∘ invFunOn L s, ?_, ?_⟩
+  · rw [Finset.coe_image]
+    have hL : Antitone L := fun _ _ h _ hx ↦ h.trans hx
+    exact hL.isChain_image (isChain_of_trichotomous _)
+  · intro F
+    simp only [Finset.mem_image, hs, L]
+    grind
+  · intro F hF
+    obtain ⟨t, ht, rfl⟩ := Finset.mem_image.1 hF
+    rw [comp_apply, inj.leftInvOn_invFunOn ht]
+    exact hb t ht
+  · rw [Finset.sum_image inj]
+    funext x
+    rw [Finset.sum_apply]
+    calc
+      _ = ∑ t ∈ s, if t ≤ w x then b t else 0 := by
+        refine Finset.sum_congr rfl fun t ht ↦ ?_
+        rw [comp_apply, inj.leftInvOn_invFunOn ht]
+        simp [L, indicator]
+      _ = w x := by
+        rcases (hw x).eq_or_lt with h | h
+        · rw [← h]
+          exact Finset.sum_eq_zero fun t ht ↦ ite_eq_right (hpos t ht).not_ge
+        exact hsum _ ((hs _).2 ⟨x, h, rfl⟩)
+
 /-- **Every nonnegative function with finite support is a sum of indicators along a chain.** For a
-function `w` with finite support and values in a canonically linearly ordered monoid with
-subtraction, such as `ℕ` or `ℝ≥0`, there are a finite chain `𝓕` of nonempty subsets of the support
+function `w` with finite support and values in a canonically linearly ordered monoid
+such as `ℕ` or `ℝ≥0`, there are a finite chain `𝓕` of nonempty subsets of the support
 and positive coefficients `c` with `w = ∑_{F ∈ 𝓕} c_F 1_F`. -/
 theorem Function.exists_isChain_sum_indicator_eq {α R : Type*} [AddCommMonoid R] [LinearOrder R]
-    [CanonicallyOrderedAdd R] [Sub R] [OrderedSub R] (w : α → R) (hw : w.support.Finite) :
+    [CanonicallyOrderedAdd R] (w : α → R) (hw : w.support.Finite) :
     ∃ (𝓕 : Finset (Set α)) (c : Set α → R), IsChain (· ⊆ ·) (𝓕 : Set (Set α)) ∧
       (∀ F ∈ 𝓕, F.Nonempty) ∧ (∀ F ∈ 𝓕, F ⊆ w.support) ∧ (∀ F ∈ 𝓕, 0 < c F) ∧
       ∑ F ∈ 𝓕, F.indicator (fun _ ↦ c F) = w := by
-  classical
-  induction h : w.support.ncard using Nat.strong_induction_on generalizing w with
-  | _ n ih
-  rcases w.support.eq_empty_or_nonempty with h0 | hne
-  · exact ⟨∅, 0, by simp, by simp, by simp, by simp, by simp [Function.support_eq_empty_iff.1 h0]⟩
-  -- Subtract the least nonzero value `w e` on the support, and apply induction to the difference.
-  obtain ⟨e, he, hmin⟩ := Set.exists_min_image _ w hw hne
-  have hsub : (fun x ↦ w x - w e).support ⊂ w.support := by
-    refine (Set.ssubset_iff_of_subset fun x hx ↦ ?_).2 ⟨e, he, by simp⟩
-    rw [Function.mem_support] at hx ⊢
-    exact fun h0 ↦ hx (by simp [h0])
-  obtain ⟨𝓕, c, h𝓕, hF, hFw, hc, hsum⟩ :=
-    ih _ (h ▸ Set.ncard_lt_ncard hsub hw) (fun x ↦ w x - w e) (hw.subset hsub.subset) rfl
-  have hnot : w.support ∉ 𝓕 := fun hmem ↦ hsub.not_subset (hFw _ hmem)
-  have hupd : ∀ F ∈ 𝓕, Function.update c w.support (w e) F = c F := fun F hF ↦
-    Function.update_of_ne (fun h : F = w.support ↦ hnot (h ▸ hF)) _ _
-  refine ⟨insert w.support 𝓕, Function.update c w.support (w e), ?_, ?_, ?_, ?_, ?_⟩
-  · rw [Finset.coe_insert]
-    exact h𝓕.insert fun F hF _ ↦ Or.inr ((hFw F hF).trans hsub.subset)
-  · simpa [hne] using hF
-  · simpa using fun F hF ↦ (hFw F hF).trans hsub.subset
-  · simp only [Finset.forall_mem_insert, Function.update_self]
-    exact ⟨pos_iff_ne_zero.2 he, fun F hF ↦ (hupd F hF).symm ▸ hc F hF⟩
-  · rw [Finset.sum_insert hnot, Function.update_self,
-      Finset.sum_congr rfl fun F hF ↦ by rw [hupd F hF], hsum]
-    ext x
-    by_cases hx : x ∈ w.support
-    · simp [Set.indicator_of_mem hx, add_tsub_cancel_of_le (hmin x hx)]
-    · simp [Function.notMem_support.1 hx]
+  have : IsOrderedAddMonoid R := CanonicallyOrderedAdd.toIsOrderedAddMonoid
+  obtain ⟨𝓕, h𝓕, hmem, c, hc, hsum⟩ :=
+    (hw.image w).exists_sum_indicator_superlevel (fun _ ↦ zero_le)
+  refine ⟨𝓕, c, h𝓕, ?_, ?_, hc, hsum⟩
+  · intro F hF
+    obtain ⟨e, -, rfl⟩ := (hmem F).mp hF
+    exact ⟨e, le_rfl⟩
+  · intro F hF
+    obtain ⟨e, he, rfl⟩ := (hmem F).mp hF
+    exact fun x hx ↦ (he.trans_le hx).ne'

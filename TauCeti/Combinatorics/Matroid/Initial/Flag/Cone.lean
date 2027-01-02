@@ -21,18 +21,27 @@ cone is a sum of indicators along a chain of flats with positive coefficients, w
 `Matroid.flagInitial` is loopless.
 
 Let `M` be a loopless matroid with finite nonempty ground set `E`, and let the weights take values
-in a linearly ordered ring such as `ℤ`, `ℚ` or `ℝ`. A weight `w` supported in `E` lies in the
-nonnegative part of the Bergman fan, that is `M_w` is loopless and `w ≥ 0`, exactly when it lies in
-the flag cone of a chain of nonempty flats. The flag cones of the three families of flags indexing
-the flag expansions of the motivic zeta functions (`Matroid.flatFlags`) therefore have as their
-unions:
+in a linearly ordered semiring with additive differences, such as `ℕ`, `ℤ`, `ℚ` or `ℝ`.
+A weight `w` supported in `E` lies in the nonnegative part of the Bergman fan exactly when it
+lies in the flag cone of a chain of nonempty flats. The three families of flags used in the
+motivic zeta functions (`Matroid.flatFlags`) therefore give the following unions of cones.
 
 * for all flags, or only the flags containing `E`: the nonnegative Bergman fan;
 * for the flags omitting `E`: its minimum-zero boundary, the weights that vanish somewhere on `E`.
 
 The key step writes a nonnegative weight as a sum of indicators along a chain of nonempty sets with
-positive coefficients (`Function.exists_isChain_sum_indicator_eq`); when the initial matroid of
+positive coefficients (`Set.Finite.exists_sum_indicator_superlevel`). When the initial matroid of
 this weight is loopless, all members of the chain are flats (`Matroid.flagInitial_loopless_iff`).
+
+The positive expansion in
+`Matroid.mem_bergmanFan_and_nonneg_and_support_subset_iff_exists_sum_indicator`
+selects a unique flag even on intersections of cones
+(`Matroid.existsUnique_flag_sum_indicator_of_mem_bergmanFan`).
+Its members are the superlevel sets at attained positive values
+(`IsChain.mem_iff_exists_pos_superlevel`), and its coefficients are unique
+on this flag (`IsChain.eqOn_of_sum_indicator_eq`). This description applies also
+to the natural number weights indexing the motivic zeta functions. The initial matroid
+of such a weight is the flag initial matroid by `Matroid.initial_sum_indicator`.
 
 ## Main results
 
@@ -48,7 +57,7 @@ this weight is loopless, all members of the chain are flats (`Matroid.flagInitia
 ## References
 
 * D. Jensen, M. Kutler and J. Usatine, *The motivic zeta functions of a matroid*,
-  arXiv:1910.01291v1, Definitions 2.5–2.8 and Proposition 2.9.
+  arXiv:1910.01291v1, Definitions 2.5–2.8, Theorem 2.7 and Proposition 2.9.
 * F. Ardila and C. Klivans, *The Bergman complex of a matroid and phylogenetic trees*,
   J. Combin. Theory Ser. B 96 (2006): the fine subdivision of the Bergman fan into the cones of
   flags of flats.
@@ -56,73 +65,100 @@ this weight is loopless, all members of the chain are flats (`Matroid.flagInitia
 
 public section
 
-open Set TauCeti
+open Set Function TauCeti
 
 namespace Matroid
 
 variable {α R : Type*} {M : Matroid α} [M.Finite]
 
-section Semiring
+section Weights
 
-variable [Semiring R] [LinearOrder R] [IsStrictOrderedRing R] {𝓕 : Finset (Set α)}
+variable [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R] {w : α → R}
 
-/-- For a loopless matroid with finite ground set, the flag cone of a chain of flats lies in the
-Bergman fan: its initial matroids are loopless. -/
-theorem flagCone_subset_bergmanFan [M.Loopless] (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
-    (hflat : ∀ F ∈ 𝓕, M.IsFlat F) : (flagCone R 𝓕 : Set (α → R)) ⊆ M.bergmanFan R := by
-  classical
-  intro w hw
-  obtain ⟨c, hc, rfl⟩ := mem_flagCone_iff.1 hw
-  -- Drop the members with coefficient zero; the remaining coefficients are positive.
-  set 𝓖 := 𝓕.filter (0 < c ·)
-  have hsum : ∑ F ∈ 𝓖, F.indicator (fun _ ↦ c F) = ∑ F ∈ 𝓕, F.indicator (fun _ ↦ c F) :=
-    Finset.sum_filter_of_ne fun F hF hne ↦
-      (hc F hF).lt_of_ne fun h ↦ hne (by rw [← h]; exact indicator_zero' _)
-  have h𝓖 : IsChain (· ⊆ ·) (𝓖 : Set (Set α)) :=
-    h𝓕.mono (Finset.coe_subset.2 (Finset.filter_subset _ _))
-  have hflat𝓖 : ∀ F ∈ 𝓖, M.IsFlat F := fun F hF ↦ hflat F (Finset.mem_filter.1 hF).1
-  rw [bergmanFan_def, mem_ofPred_eq, ← hsum,
-    initial_sum_indicator h𝓖 fun F hF ↦ (Finset.mem_filter.1 hF).2,
-    flagInitial_loopless_iff h𝓖 fun F hF ↦ (hflat𝓖 F hF).subset_ground]
-  exact ⟨inferInstance, hflat𝓖⟩
+/-- A positive indicator sum along a chain of ground-set subsets lies in the Bergman fan
+exactly when the matroid is loopless and every member of the chain is a flat. -/
+theorem sum_indicator_mem_bergmanFan_iff {𝓕 : Finset (Set α)} {c : Set α → R}
+    (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hE : ∀ F ∈ 𝓕, F ⊆ M.E)
+    (hc : ∀ F ∈ 𝓕, 0 < c F) :
+    (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) ∈ M.bergmanFan R ↔
+      M.Loopless ∧ ∀ F ∈ 𝓕, M.IsFlat F := by
+  rw [bergmanFan_def, mem_ofPred_eq, initial_sum_indicator h𝓕 hc, flagInitial_loopless_iff h𝓕 hE]
 
-end Semiring
+/-- Nonnegative Bergman weights supported on the ground set have positive expansions on
+flags of nonempty flats. The empty flag represents zero. The expansion criterion also detects
+loops, since a matroid with a loop has no Bergman weights. -/
+theorem mem_bergmanFan_and_nonneg_and_support_subset_iff_exists_sum_indicator [ExistsAddOfLE R] :
+    w ∈ M.bergmanFan R ∧ 0 ≤ w ∧ support w ⊆ M.E ↔
+      M.Loopless ∧ ∃ 𝓕 : Finset (Set α), IsChain (· ⊆ ·) (𝓕 : Set (Set α)) ∧
+        (∀ F ∈ 𝓕, F.Nonempty ∧ M.IsFlat F) ∧
+        ∃ c : Set α → R, (∀ F ∈ 𝓕, 0 < c F) ∧ (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) = w := by
+  constructor
+  · rintro ⟨hw, hw₀, hs⟩
+    obtain ⟨𝓕, h𝓕, hmem, c, hc, heq⟩ :=
+      ((M.ground_finite.subset hs).image w).exists_sum_indicator_superlevel hw₀
+    have hF (F) (h : F ∈ 𝓕) : F.Nonempty ∧ F ⊆ M.E := by
+      obtain ⟨e, he, rfl⟩ := (hmem F).1 h
+      exact ⟨⟨e, le_rfl⟩, fun x hx ↦ hs (he.trans_le hx).ne'⟩
+    rw [← heq, sum_indicator_mem_bergmanFan_iff h𝓕 (fun F h ↦ (hF F h).2) hc] at hw
+    exact ⟨hw.1, 𝓕, h𝓕, fun F h ↦ ⟨(hF F h).1, hw.2 F h⟩, c, hc, heq⟩
+  · rintro ⟨hM, 𝓕, h𝓕, hF, c, hc, rfl⟩
+    have hE := fun F h ↦ (hF F h).2.subset_ground
+    refine ⟨(sum_indicator_mem_bergmanFan_iff h𝓕 hE hc).mpr ⟨hM, fun F h ↦ (hF F h).2⟩, ?_, ?_⟩
+    · intro e
+      rw [Finset.sum_apply]
+      exact Finset.sum_nonneg fun F h ↦ indicator_nonneg (fun _ _ ↦ (hc F h).le) e
+    · intro e he
+      obtain ⟨F, hF, heF⟩ := (Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) hc).mp he
+      exact hE F hF heF
 
-variable [Ring R] [LinearOrder R] [IsStrictOrderedRing R] {w : α → R}
+/-- A nonnegative Bergman weight supported on the ground set is a positive indicator sum
+on a unique flag of nonempty flats. This applies in particular to natural number weights. -/
+theorem existsUnique_flag_sum_indicator_of_mem_bergmanFan [ExistsAddOfLE R]
+    (hw : w ∈ M.bergmanFan R) (hw₀ : 0 ≤ w) (hs : support w ⊆ M.E) :
+    ∃! 𝓕 : Finset (Set α), IsChain (· ⊆ ·) (𝓕 : Set (Set α)) ∧
+      (∀ F ∈ 𝓕, F.Nonempty ∧ M.IsFlat F) ∧
+      ∃ c : Set α → R, (∀ F ∈ 𝓕, 0 < c F) ∧ (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) = w := by
+  obtain ⟨-, 𝓕, h𝓕, hF, c, hc, heq⟩ :=
+    mem_bergmanFan_and_nonneg_and_support_subset_iff_exists_sum_indicator.mp ⟨hw, hw₀, hs⟩
+  refine ⟨𝓕, ⟨h𝓕, hF, c, hc, heq⟩, ?_⟩
+  rintro 𝓖 ⟨h𝓖, hG, d, hd, hdw⟩
+  exact h𝓖.eq_of_sum_indicator_eq h𝓕 (fun G h ↦ (hG G h).1) (fun F h ↦ (hF F h).1)
+    hd hc (hdw.trans heq.symm)
 
 /-- **A nonnegative weight of the Bergman fan is a flag weight.** Let `M` have finite ground set
 `E`. A nonnegative weight `w` supported in `E` whose initial matroid is loopless is
 `∑_{F ∈ 𝓕} c_F 1_F` for a flag `𝓕` of flats of `M`, with members contained in the support of `w`,
 and positive coefficients `c_F`. -/
-theorem exists_mem_flatFlags_of_mem_bergmanFan (hw : w ∈ M.bergmanFan R) (h0 : 0 ≤ w)
+theorem exists_mem_flatFlags_of_mem_bergmanFan [ExistsAddOfLE R]
+    (hw : w ∈ M.bergmanFan R) (h0 : 0 ≤ w)
     (hE : w.support ⊆ M.E) :
     ∃ 𝓕 ∈ M.flatFlags, (∀ F ∈ 𝓕, F ⊆ w.support) ∧
       ∃ c : Set α → R, (∀ F ∈ 𝓕, 0 < c F) ∧ ∑ F ∈ 𝓕, F.indicator (fun _ ↦ c F) = w := by
-  -- Decompose `w`, viewed as a function to the nonnegative elements of `R`, along a chain.
-  let v : α → Nonneg R := fun x ↦ ⟨w x, h0 x⟩
-  have hv : v.support = w.support := by
-    ext x
-    simp [v, Function.mem_support, Nonneg.mk_eq_zero]
-  obtain ⟨𝓕, c, h𝓕, hne, hsupp, hc, hsum⟩ :=
-    Function.exists_isChain_sum_indicator_eq v (hv ▸ M.ground_finite.subset hE)
-  rw [hv] at hsupp
-  have hsum' : ∑ F ∈ 𝓕, F.indicator (fun _ ↦ (c F : R)) = w := by
-    ext x
-    have := congrArg Nonneg.coeAddMonoidHom (congrFun hsum x)
-    simp only [Finset.sum_apply, map_sum, v, Nonneg.coeAddMonoidHom_apply] at this ⊢
-    rw [← this]
-    exact Finset.sum_congr rfl fun F _ ↦ by by_cases hx : x ∈ F <;> simp [hx]
-  have hcR : ∀ F ∈ 𝓕, (0 : R) < c F := fun F hF ↦
-    (c F).val_nonneg.lt_of_ne fun h ↦ (hc F hF).ne' (Nonneg.ext h.symm)
-  have hFE : ∀ F ∈ 𝓕, F ⊆ M.E := fun F hF ↦ (hsupp F hF).trans hE
-  -- The initial matroid of `w` is the flag initial matroid of `𝓕`, so the members are flats.
-  have hloop : (M.flagInitial 𝓕).Loopless := by
-    rw [← initial_sum_indicator h𝓕 hcR, hsum']
-    rwa [bergmanFan_def] at hw
-  obtain ⟨hM, hflat⟩ := (flagInitial_loopless_iff h𝓕 hFE).1 hloop
-  refine ⟨𝓕, mem_flatFlags.2 ⟨h𝓕, fun F hF ↦ ⟨hflat F hF, ?_⟩⟩, hsupp, _, hcR, hsum'⟩
-  rw [M.loops_eq_empty]
-  exact (hne F hF).ne_empty
+  obtain ⟨hM, 𝓕, hchain, hflat, c, hc, hsum⟩ :=
+    mem_bergmanFan_and_nonneg_and_support_subset_iff_exists_sum_indicator.mp ⟨hw, h0, hE⟩
+  refine ⟨𝓕, mem_flatFlags.2 ⟨hchain, fun F hF ↦ ⟨(hflat F hF).2, ?_⟩⟩, ?_, c, hc, hsum⟩
+  · rw [M.loops_eq_empty]
+    exact (hflat F hF).1.ne_empty
+  · intro F hF e he
+    rw [← hsum, mem_support, Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) hc]
+    exact ⟨F, hF, he⟩
+
+end Weights
+
+variable [Semiring R] [LinearOrder R] [IsOrderedRing R] [IsOrderedCancelAddMonoid R]
+  {𝓕 : Finset (Set α)}
+
+/-- For a loopless matroid with finite ground set, the flag cone of a chain of flats lies in the
+Bergman fan: its initial matroids are loopless. -/
+theorem flagCone_subset_bergmanFan [M.Loopless] (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
+    (hflat : ∀ F ∈ 𝓕, M.IsFlat F) : (flagCone R 𝓕 : Set (α → R)) ⊆ M.bergmanFan R := by
+  intro w hw
+  obtain ⟨𝓖, hsub, c, hc, rfl⟩ := mem_flagCone_iff_exists_subset.1 hw
+  have h𝓖 := h𝓕.mono (Finset.coe_subset.2 hsub)
+  exact (sum_indicator_mem_bergmanFan_iff h𝓖 (fun F hF ↦ (hflat F (hsub hF)).subset_ground)
+    hc).2 ⟨inferInstance, fun F hF ↦ hflat F (hsub hF)⟩
+
+variable [ExistsAddOfLE R]
 
 /-- **The flag cones make up the nonnegative Bergman fan.** For a loopless matroid with finite
 ground set `E`, the union of the flag cones of all flags of flats is the set of nonnegative
@@ -174,14 +210,12 @@ theorem biUnion_flagCone_flatFlags_ground_notMem [M.Loopless] (hE : M.E.Nonempty
     have hU : ⋃ F ∈ 𝓕, F ⊆ M.E := iUnion₂_subset fun F hF ↦ (hflat F hF).1.subset_ground
     refine ⟨flagCone_subset_bergmanFan hchain (fun F hF ↦ (hflat F hF).1) hw,
       nonneg_of_mem_flagCone hw, (support_subset_of_mem_flagCone hw).trans hU, ?_⟩
-    -- Since `E` is not a member of the flag, some element of `E` lies in no member.
-    have h := mt (hchain.forall_sum_indicator_apply_ne_zero_iff (c := fun _ ↦ (1 : ℕ)) hE
-      (fun F hF ↦ (hflat F hF).1.subset_ground) fun _ _ ↦ Nat.one_pos).1 hE𝓕
-    push Not at h
-    obtain ⟨e, he, he0⟩ := h
-    refine ⟨e, he, Function.notMem_support.1 fun hwe ↦
-      (Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) fun _ _ ↦ Nat.one_pos).2 ?_ he0⟩
-    simpa using support_subset_of_mem_flagCone hw hwe
+    obtain ⟨𝓖, hsub, c, hc, rfl⟩ := mem_flagCone_iff_exists_subset.1 hw
+    have h𝓖 := hchain.mono (Finset.coe_subset.2 hsub)
+    have hz := mt (h𝓖.forall_sum_indicator_apply_ne_zero_iff hE
+      (fun G hG ↦ (hflat G (hsub hG)).1.subset_ground) hc).1 (fun h ↦ hE𝓕 (hsub h))
+    push Not at hz
+    exact hz
   · obtain ⟨𝓕, h𝓕, hF, c, hc, hsum⟩ := exists_mem_flatFlags_of_mem_bergmanFan hw h0 hsupp
     refine ⟨𝓕, ⟨h𝓕, fun hE𝓕 ↦ ?_⟩, mem_flagCone_iff.2 ⟨c, fun F hF ↦ (hc F hF).le, hsum⟩⟩
     exact hF _ hE𝓕 he hwe

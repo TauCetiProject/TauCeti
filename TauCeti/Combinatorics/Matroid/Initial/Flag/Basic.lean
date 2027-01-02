@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Matroid.Initial
 import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
-import TauCeti.Order.Chain
 
 /-!
 # Initial matroids of flags

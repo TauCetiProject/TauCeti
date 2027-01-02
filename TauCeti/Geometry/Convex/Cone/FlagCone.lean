@@ -96,6 +96,21 @@ theorem flagCone_le_iff {C : PointedCone R (α → R)} :
 theorem flagCone_mono (h : 𝓕 ⊆ 𝓖) : flagCone R 𝓕 ≤ flagCone R 𝓖 :=
   flagCone_le_iff.2 fun _ hF ↦ indicator_one_mem_flagCone (h hF)
 
+/-- A weight belongs to the flag cone exactly when it is a positive combination of the
+indicators of some subfamily, possibly empty. -/
+theorem mem_flagCone_iff_exists_subset :
+    w ∈ flagCone R 𝓕 ↔ ∃ 𝓖 ⊆ 𝓕, ∃ c : Set α → R,
+      (∀ G ∈ 𝓖, 0 < c G) ∧ ∑ G ∈ 𝓖, G.indicator (fun _ ↦ c G) = w := by
+  classical
+  constructor
+  · intro hw
+    obtain ⟨c, hc, rfl⟩ := mem_flagCone_iff.1 hw
+    refine ⟨𝓕.filter (0 < c ·), Finset.filter_subset _ _, c, fun _ h ↦ (Finset.mem_filter.1 h).2,
+      Finset.sum_filter_of_ne fun F hF hne ↦ ?_⟩
+    exact (hc F hF).lt_of_ne fun h ↦ hne (by rw [← h]; exact indicator_zero' _)
+  · rintro ⟨𝓖, hsub, c, hc, hsum⟩
+    exact flagCone_mono hsub (mem_flagCone_iff.2 ⟨c, fun G hG ↦ (hc G hG).le, hsum⟩)
+
 /-- The flag cone of the empty family is the zero cone. -/
 @[simp] theorem flagCone_empty : flagCone R (∅ : Finset (Set α)) = ⊥ := by
   simp [flagCone_def]
