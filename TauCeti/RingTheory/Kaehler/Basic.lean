@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Basic induction and presentation descent for Kähler differentials
@@ -21,6 +23,8 @@ along derivations of `S`):
 
 * `KaehlerDifferential.inductionOn`: `S`-linear span induction on `Ω[S⁄R]` with cases
   `D R S s`, `s • ω`, and `ω₁ + ω₂`.
+* `KaehlerDifferential.liftSemilinear`: the semilinear map induced by a derivation with values in a
+  module over another, possibly noncommutative, semiring.
 * `KaehlerDifferential.tensorInductionOn`: induction on `M ⊗[S] Ω[S⁄R]` with cases `x ⊗ₜ D R S s`
   and `t + u`.
 * `Derivation.liftKaehlerDifferential_zero`: the zero derivation induces the zero linear form on
@@ -56,6 +60,49 @@ theorem inductionOn {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
       ω ∈ Submodule.span S (Set.range (KaehlerDifferential.D R S)))
   rintro _ ⟨s, rfl⟩
   exact D s
+
+section LiftSemilinear
+
+variable {R S E Q : Type*} [CommRing R] [CommRing S] [Algebra R S] [Semiring E] [AddCommGroup Q]
+  [Module E Q] {g : S →+* E}
+
+private theorem exists_liftSemilinear (d : S →+ Q)
+    (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0) :
+    ∃ f : Ω[S⁄R] →ₛₗ[g] Q, ∀ s, f (D R S s) = d s := by
+  -- Under `Module.compHom Q g`, `s • y = g s • y` definitionally, so `S`-linear is `g`-semilinear.
+  let : Module S Q := Module.compHom Q g
+  let : Module R Q := Module.compHom Q (algebraMap R S)
+  have : IsScalarTower R S Q := .of_compHom R S Q
+  let L : Derivation R S Q := (Derivation.mk' d.toIntLinearMap d_mul).ofMapAlgebraMap d_algebraMap
+  exact ⟨L.liftKaehlerDifferential.toSemilinearMapOfCompHom (σ := g) fun _ _ ↦ rfl,
+    fun s ↦ by
+      rw [LinearMap.coe_toSemilinearMapOfCompHom, L.liftKaehlerDifferential_comp_D]
+      exact congrFun (Derivation.coe_ofMapAlgebraMap _ d_algebraMap) s⟩
+
+/-- **The universal property of Kähler differentials for semilinear maps.** Let `Q` be a module over
+a semiring `E`, not necessarily commutative, and `g : S →+* E` a ring homomorphism. An additive map
+`d : S → Q` which is an `R`-derivation for the action of `S` on `Q` through `g` induces a
+`g`-semilinear map `Ω[S⁄R] → Q` with `D s ↦ d s`. For `E = S` and the identity this is
+`Derivation.liftKaehlerDifferential`. -/
+noncomputable def liftSemilinear (d : S →+ Q) (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0) : Ω[S⁄R] →ₛₗ[g] Q :=
+  (exists_liftSemilinear d d_mul d_algebraMap).choose
+
+/-- `liftSemilinear d` sends the universal differential `D s` to `d s`. -/
+@[simp]
+theorem liftSemilinear_D (d : S →+ Q) (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0) (s : S) :
+    liftSemilinear d d_mul d_algebraMap (D R S s) = d s :=
+  (exists_liftSemilinear d d_mul d_algebraMap).choose_spec s
+
+/-- `liftSemilinear d` is the only semilinear map along `g` with `D s ↦ d s`. -/
+theorem liftSemilinear_unique (d : S →+ Q) (d_mul : ∀ s t, d (s * t) = g s • d t + g t • d s)
+    (d_algebraMap : ∀ r, d (algebraMap R S r) = 0) {f : Ω[S⁄R] →ₛₗ[g] Q}
+    (hD : ∀ s, f (D R S s) = d s) : f = liftSemilinear d d_mul d_algebraMap :=
+  LinearMap.ext_on_range (span_range_derivation R S) (by simp [hD])
+
+end LiftSemilinear
 
 open scoped TensorProduct in
 /-- To prove a predicate on module-valued one-forms `t : M ⊗[S] Ω[S⁄R]`, it suffices to verify it on

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Derivation.AddPow
 import TauCeti.RingTheory.Derivation.Basic
@@ -165,50 +166,20 @@ private theorem powSubOneClass_mul (b c : S) :
   rw [← pow_sub_one_mul hp.out.ne_zero b, ← pow_sub_one_mul hp.out.ne_zero c]
   congr 2 <;> ring
 
-/-- The additive map `S →₀ S → H(Ω•)` sending `single b c` to `[c ^ p b ^ (p - 1) db]`. -/
-private noncomputable def preOneFormClass : (S →₀ S) →+ (isDGAlgebra R S).Cohomology :=
-  Finsupp.liftAddHom fun b ↦
-    (AddMonoidHom.mulRight (powSubOneClass p R S b)).comp (frobeniusClass p R S).toAddMonoidHom
-
-private theorem preOneFormClass_single (b c : S) :
-    preOneFormClass p R S (Finsupp.single b c) = frobeniusClass p R S c * powSubOneClass p R S b :=
-  Finsupp.liftAddHom_apply_single _ _ _
-
-private theorem preOneFormClass_smul (s : S) (v : S →₀ S) :
-    preOneFormClass p R S (s • v) = frobeniusClass p R S s * preOneFormClass p R S v := by
-  induction v using Finsupp.induction_linear with
-  | zero => simp
-  | add v w hv hw => rw [smul_add, map_add, map_add, hv, hw, mul_add]
-  | single b c => rw [Finsupp.smul_single, smul_eq_mul, preOneFormClass_single,
-      preOneFormClass_single, map_mul, mul_assoc]
-
-/-- The additive map `Ω[S⁄R] → H(Ω•)`, `c db ↦ [c ^ p b ^ (p - 1) db]`. -/
-private noncomputable def oneFormClass : Ω[S⁄R] →ₗ[ℤ] (isDGAlgebra R S).Cohomology :=
-  TauCeti.KaehlerDifferential.liftOfKerTotal R (preOneFormClass p R S).toIntLinearMap
-    fun _ hv ↦ TauCeti.KaehlerDifferential.map_eq_zero_of_mem_kerTotal (preOneFormClass p R S)
-      (fun b c ↦ by
-        simp [preOneFormClass_single, powSubOneClass_add])
-      (fun b c ↦ by
-        simp [preOneFormClass_single, powSubOneClass_mul])
-      (fun r ↦ by
-        rw [preOneFormClass_single, map_one, one_mul, powSubOneClass]
-        exact quotientMk_eq_zero_of_coe_eq_zero (by simp))
-      (fun s v _ hv ↦ by rw [preOneFormClass_smul, hv, mul_zero])
-      hv
-
-private theorem oneFormClass_linearCombination (v : S →₀ S) :
-    oneFormClass p R S (Finsupp.linearCombination S (D R S) v) = preOneFormClass p R S v :=
-  TauCeti.KaehlerDifferential.liftOfKerTotal_linearCombination _ _ v
+/-- The map `Ω[S⁄R] → H(Ω•)`, `c db ↦ [c ^ p b ^ (p - 1) db]`, semilinear for the Frobenius action
+of `S`. -/
+private noncomputable def oneFormClass :
+    Ω[S⁄R] →ₛₗ[frobeniusClass p R S] (isDGAlgebra R S).Cohomology :=
+  _root_.KaehlerDifferential.liftSemilinear
+    (AddMonoidHom.mk' (powSubOneClass p R S) (powSubOneClass_add p R S))
+    (fun b c ↦ by simpa using powSubOneClass_mul p R S b c)
+    fun r ↦ by
+      rw [AddMonoidHom.mk'_apply, powSubOneClass]
+      exact quotientMk_eq_zero_of_coe_eq_zero (by simp)
 
 private theorem oneFormClass_D (b : S) :
     oneFormClass p R S (D R S b) = powSubOneClass p R S b := by
-  simpa [preOneFormClass_single] using oneFormClass_linearCombination p R S (Finsupp.single b 1)
-
-private theorem oneFormClass_smul (s : S) (ω : Ω[S⁄R]) :
-    oneFormClass p R S (s • ω) = frobeniusClass p R S s * oneFormClass p R S ω := by
-  obtain ⟨v, rfl⟩ := linearCombination_surjective R S ω
-  rw [← LinearMap.map_smul, oneFormClass_linearCombination, oneFormClass_linearCombination,
-    preOneFormClass_smul]
+  simp [oneFormClass]
 
 /-- Every value of `oneFormClass` is the class of a closed `1`-form. -/
 private theorem exists_oneFormClass_eq (ω : Ω[S⁄R]) :
@@ -223,7 +194,7 @@ private theorem exists_oneFormClass_eq (ω : Ω[S⁄R]) :
     refine ⟨⟨_, algebraMap_pow_mem_cycles (R := R) (CharP.cast_eq_zero S p) s⟩ * z,
       ⟨s ^ p • η, ?_⟩, ?_⟩
     · rw [LinearMap.map_smul, hη, Subalgebra.coe_mul, Algebra.smul_def]
-    · rw [oneFormClass_smul, h, frobeniusClass_apply, map_mul]
+    · rw [map_smulₛₗ, smul_eq_mul, h, frobeniusClass_apply, map_mul]
   | add ω₁ ω₂ ih₁ ih₂ =>
     obtain ⟨z₁, ⟨η₁, hη₁⟩, h₁⟩ := ih₁
     obtain ⟨z₂, ⟨η₂, hη₂⟩, h₂⟩ := ih₂
@@ -253,10 +224,9 @@ private noncomputable def inverseCartierAlgHom :
     letI := frobeniusAlgebra p R S
     ExteriorAlgebra S Ω[S⁄R] →ₐ[S] (isDGAlgebra R S).Cohomology :=
   letI := frobeniusAlgebra p R S
-  ExteriorAlgebra.lift S ⟨{ toFun := oneFormClass p R S
-                            map_add' := map_add _
-                            map_smul' := oneFormClass_smul p R S },
-    oneFormClass_mul_self p R S⟩
+  ExteriorAlgebra.lift S ⟨(oneFormClass p R S).toLinearMapOfCompHom fun a m ↦
+      (RingHom.smul_toAlgebra' _ _ a m).trans (smul_eq_mul _ _).symm,
+    fun ω ↦ by rw [LinearMap.coe_toLinearMapOfCompHom, oneFormClass_mul_self]⟩
 
 /-- The **inverse Cartier operator** `C⁻¹ : ⋀_S Ω[S⁄R] → H(⋀_S Ω[S⁄R])` of an `R`-algebra `S` of
 prime characteristic `p`: the ring homomorphism with `C⁻¹ a = [a ^ p]` for `a ∈ S` and
@@ -269,7 +239,7 @@ noncomputable def inverseCartier :
 private theorem inverseCartier_ι (ω : Ω[S⁄R]) :
     inverseCartier p R S (ExteriorAlgebra.ι S ω) = oneFormClass p R S ω :=
   letI := frobeniusAlgebra p R S
-  ExteriorAlgebra.lift_ι_apply _ _ _ _
+  (ExteriorAlgebra.lift_ι_apply _ _ _ _).trans <| by rw [LinearMap.coe_toLinearMapOfCompHom]
 
 private theorem inverseCartier_algebraMap_eq_frobeniusClass (a : S) :
     inverseCartier p R S (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a) = frobeniusClass p R S a :=

@@ -32,9 +32,8 @@ argument. The map `ω ↦ d ω`, from Kähler `1`-forms to universally finite `2
 `Ω¹_A`. The submodule `L ⊆ N` on which it vanishes therefore has `N ⧸ L` isomorphic to a
 submodule of the finite module `⋀²_A Ω¹_A`, so `Ω[A⁄K] ⧸ L` is finite when `A` is noetherian.
 As `N` is contained in every submodule with finite quotient, `L = N`. The degree-one map then
-extends to the whole exterior algebra as a twisted derivation
-(`ExteriorAlgebra.liftTwistedDerivation`), and the comparison with the algebraic exterior
-derivative transfers `d ∘ d = 0`.
+extends to the whole exterior algebra (`Derivation.extendOneForms`), and `d ∘ d = 0` because it
+kills the exact `1`-forms, which span `Ω¹_A` (`Derivation.isExtDeriv_extendOneForms`).
 
 For the Monsky–Washnitzer algebra in two or more variables the derivative is nonzero in degree
 one: `d (Xᵢ dXⱼ) = dXᵢ ∧ dXⱼ ≠ 0` for `i ≠ j`.
@@ -199,14 +198,23 @@ the `K`-linear map extending the universal derivation `d : A → Ω¹_A` in degr
 exact `1`-forms `d a`, and satisfying the graded Leibniz rule
 `d (x * y) = d x * y + involute x * d y`. -/
 noncomputable def extDeriv : ExteriorAlgebra A (Omega K A) →ₗ[K] ExteriorAlgebra A (Omega K A) :=
-  ExteriorAlgebra.liftTwistedDerivation (involute (Q := (0 : QuadraticForm A (Omega K A))))
-    ((ExteriorAlgebra.ι A).compDer (d K A))
-    (fun a ω ↦ by
-      simpa using ExteriorAlgebra.ι_mul_eq_involute_mul (d K A a) (ExteriorAlgebra.ι A ω))
-    (extDerivOne K A)
-    (fun a ω ↦ by simpa using extDerivOne_smul a ω)
-    (fun ω ↦ ExteriorAlgebra.mul_ι_add_involute_ι_mul_of_mem_exteriorPower even_two
-      (extDerivOne_mem ω) ω)
+  (d K A).extendOneForms (extDerivOne K A) extDerivOne_smul extDerivOne_mem
+
+private theorem extDerivOne_d (a : A) : extDerivOne K A (d K A a) = 0 := by
+  rw [← ofKaehler_D, extDerivOne_ofKaehler, preExtDerivOne_apply, KaehlerDeRham.extDeriv_ι_D,
+    map_zero]
+
+/-- The exterior derivative on universally finite differential forms is an exterior derivative
+extending the universal derivation `d K A`. -/
+theorem isExtDeriv_extDeriv : (d K A).IsExtDeriv (extDeriv K A) :=
+  (d K A).isExtDeriv_extendOneForms _ _ _ (extDerivOne_d K A) (span_range_d K A)
+    (extDerivOne_d K A)
+
+/-- **The overconvergent de Rham complex is a differential graded `K`-algebra**, graded by exterior
+degree. -/
+theorem isDGAlgebra :
+    IsDGAlgebra (ExteriorAlgebra.restrictScalarsIntegerGrading K A (Omega K A)) (extDeriv K A) :=
+  (isExtDeriv_extDeriv K A).toIsDGAlgebra
 
 variable {K A}
 
@@ -214,13 +222,13 @@ variable {K A}
 @[simp]
 theorem extDeriv_algebraMap (a : A) :
     extDeriv K A (algebraMap A (ExteriorAlgebra A (Omega K A)) a) =
-      ExteriorAlgebra.ι A (d K A a) := by
-  simp [extDeriv]
+      ExteriorAlgebra.ι A (d K A a) :=
+  (isExtDeriv_extDeriv K A).map_algebraMap_eq_ι a
 
 /-- The exterior derivative kills `1`. -/
 @[simp]
-theorem extDeriv_one : extDeriv K A 1 = 0 := by
-  simp [extDeriv]
+theorem extDeriv_one : extDeriv K A 1 = 0 :=
+  (isDGAlgebra K A).map_one_eq_zero
 
 /-- The exterior derivative kills the constants `K`. -/
 @[simp]
@@ -230,21 +238,20 @@ theorem extDeriv_algebraMap_base (r : K) :
 
 /-- The exterior derivative kills exact `1`-forms. -/
 @[simp]
-theorem extDeriv_ι_d (a : A) : extDeriv K A (ExteriorAlgebra.ι A (d K A a)) = 0 := by
-  rw [extDeriv, ExteriorAlgebra.liftTwistedDerivation_ι, ← ofKaehler_D, extDerivOne_ofKaehler,
-    preExtDerivOne_apply, KaehlerDeRham.extDeriv_ι_D, map_zero]
+theorem extDeriv_ι_d (a : A) : extDeriv K A (ExteriorAlgebra.ι A (d K A a)) = 0 :=
+  (isExtDeriv_extDeriv K A).map_ι_d a
 
 /-- **The graded Leibniz rule** for the exterior derivative, via the grade involution. -/
 theorem extDeriv_mul (x y : ExteriorAlgebra A (Omega K A)) :
     extDeriv K A (x * y) =
       extDeriv K A x * y + involute (Q := (0 : QuadraticForm A (Omega K A))) x * extDeriv K A y :=
-  ExteriorAlgebra.liftTwistedDerivation_mul _ _ _ _ _ _ x y
+  (isExtDeriv_extDeriv K A).leibniz_involute x y
 
 /-- The Leibniz rule for multiplication by a function: `d (a • x) = da ∧ x + a • d x`. -/
 @[simp]
 theorem extDeriv_smul (a : A) (x : ExteriorAlgebra A (Omega K A)) :
-    extDeriv K A (a • x) = ExteriorAlgebra.ι A (d K A a) * x + a • extDeriv K A x := by
-  simp [extDeriv]
+    extDeriv K A (a • x) = ExteriorAlgebra.ι A (d K A a) * x + a • extDeriv K A x :=
+  (isExtDeriv_extDeriv K A).leibniz_smul a x
 
 /-- The graded Leibniz rule for a left factor in the `n`-th exterior power. -/
 theorem extDeriv_mul_of_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra A (Omega K A)}
@@ -255,19 +262,13 @@ theorem extDeriv_mul_of_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra A (Omeg
 /-- The exterior derivative maps `⋀ⁿ_A Ω¹_A` into `⋀ⁿ⁺¹_A Ω¹_A`. -/
 theorem extDeriv_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra A (Omega K A)}
     (hx : x ∈ ⋀[A]^n (Omega K A)) : extDeriv K A x ∈ ⋀[A]^(n + 1) (Omega K A) :=
-  ExteriorAlgebra.liftTwistedDerivation_mem_exteriorPower _ _ _ _ _ _ (r := 1)
-    (fun ω ↦ by rw [involute_ι]; exact neg_mem (ExteriorAlgebra.ι_mem_exteriorPower_one ω))
-    (fun _ ↦ ExteriorAlgebra.ι_mem_exteriorPower_one _) extDerivOne_mem hx
+  (isExtDeriv_extDeriv K A).map_mem_exteriorPower hx
 
 /-- The exterior derivative kills products of exact `1`-forms `db₁ ∧ ⋯ ∧ dbₙ`. -/
 @[simp]
 theorem extDeriv_ιMulti_d {n : ℕ} (b : Fin n → A) :
-    extDeriv K A (ExteriorAlgebra.ιMulti A n fun i ↦ d K A (b i)) = 0 := by
-  induction n with
-  | zero => rw [ExteriorAlgebra.ιMulti_zero_apply, extDeriv_one]
-  | succ n ih =>
-    rw [ExteriorAlgebra.ιMulti_succ_apply, extDeriv_mul, extDeriv_ι_d, zero_mul, zero_add]
-    exact mul_eq_zero_of_right _ (ih (Fin.tail b))
+    extDeriv K A (ExteriorAlgebra.ιMulti A n fun i ↦ d K A (b i)) = 0 :=
+  (isExtDeriv_extDeriv K A).map_ιMulti_eq_zero _ fun i ↦ extDeriv_ι_d (b i)
 
 /-- **The exterior derivative of an elementary form**:
 `d (a • db₁ ∧ ⋯ ∧ dbₙ) = da ∧ db₁ ∧ ⋯ ∧ dbₙ`, in every degree `n`, including `n = 0`. -/
@@ -295,31 +296,13 @@ theorem map_ofKaehler_extDeriv (x : ExteriorAlgebra A Ω[A⁄K]) :
 /-- **The exterior derivative squares to zero.** -/
 @[simp]
 theorem extDeriv_extDeriv (x : ExteriorAlgebra A (Omega K A)) :
-    extDeriv K A (extDeriv K A x) = 0 := by
-  obtain ⟨x, rfl⟩ :=
-    ExteriorAlgebra.map_surjective_iff.mpr (ofKaehler_surjective K A) x
-  rw [← map_ofKaehler_extDeriv, ← map_ofKaehler_extDeriv, KaehlerDeRham.extDeriv_extDeriv,
-    map_zero]
+    extDeriv K A (extDeriv K A x) = 0 :=
+  (isDGAlgebra K A).sq_zero x
 
 /-- As a `K`-linear endomorphism, the exterior derivative composes with itself to zero. -/
 @[simp]
 theorem extDeriv_comp_extDeriv : (extDeriv K A).comp (extDeriv K A) = 0 :=
   LinearMap.ext extDeriv_extDeriv
-
-variable (K A) in
-/-- **The overconvergent de Rham complex is a differential graded `K`-algebra**, graded by exterior
-degree. -/
-theorem isDGAlgebra :
-    IsDGAlgebra (ExteriorAlgebra.restrictScalarsIntegerGrading K A (Omega K A)) (extDeriv K A) :=
-  ExteriorAlgebra.isDGAlgebra_restrictScalarsIntegerGrading extDeriv_mem_exteriorPower
-    extDeriv_extDeriv extDeriv_mul
-
-variable (K A) in
-/-- The exterior derivative on universally finite differential forms is an exterior derivative
-extending the universal derivation `d K A`. -/
-theorem isExtDeriv_extDeriv : (d K A).IsExtDeriv (extDeriv K A) where
-  toIsDGAlgebra := isDGAlgebra K A
-  map_algebraMap_eq_ι := extDeriv_algebraMap
 
 /-- **Uniqueness of the exterior derivative**: a `K`-linear endomorphism of `⋀_A Ω¹_A` that is
 the universal derivation in degree zero, kills `d (d a)`, and satisfies the graded Leibniz rule is
@@ -329,13 +312,9 @@ theorem extDeriv_unique {D : ExteriorAlgebra A (Omega K A) →ₗ[K] ExteriorAlg
     (h_sq : ∀ a : A, D (D (algebraMap A _ a)) = 0)
     (h_mul : ∀ x y : ExteriorAlgebra A (Omega K A),
       D (x * y) = D x * y + involute (Q := (0 : QuadraticForm A (Omega K A))) x * D y) :
-    D = extDeriv K A := by
-  ext x
-  induction x using exteriorAlgebra_inductionOn with
-  | algebraMap a => rw [h_alg, extDeriv_algebraMap]
-  | ι_d a => rw [← h_alg a, h_sq a, h_alg a, extDeriv_ι_d]
-  | mul x y ihx ihy => rw [h_mul, extDeriv_mul, ihx, ihy]
-  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+    D = extDeriv K A :=
+  ExteriorAlgebra.twistedDerivation_ext_of_span_eq_top (span_range_d K A) h_mul extDeriv_mul
+    (by simp [h_alg]) fun a ↦ by rw [← h_alg a, h_sq a, h_alg a, extDeriv_ι_d]
 
 /-! ### The exterior derivative in each degree -/
 

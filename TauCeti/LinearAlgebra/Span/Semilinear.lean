@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Module.Prod
 public import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.BilinearMap.Diagonal
 
 /-!
 # Semilinear maps and spans over smaller rings
@@ -24,6 +25,12 @@ over `ℤ[v, v⁻¹]` if it maps the set into this span.
 For two maps `f` and `f'` which are semilinear along the same `σ`, the pair `(f x, f' x)` lies in
 the span of the pairs `(f y, f' y)` for `y ∈ s` if `x` lies in the span of `s`
 (`LinearMap.prodMk_mem_span_image_of_mem_span`).
+
+Let `φ : M → B` be a map into a semiring which is semilinear along `f : S → B`. The values of `φ`
+commute with those of `f` as soon as they do on a family spanning `M`
+(`LinearMap.commute_of_span_range_eq_top`). They square to zero as soon as, on a family spanning
+`M`, they commute with the values of `f`, square to zero and pairwise anticommute
+(`LinearMap.mul_self_eq_zero_of_span_range_eq_top`).
 -/
 
 public section
@@ -59,3 +66,49 @@ theorem LinearMap.prodMk_mem_span_image_of_mem_span {R R₂ M N N' : Type*} [Sem
     { toFun y := (f y, f' y)
       map_add' y z := by simp
       map_smul' c y := by simp : M →ₛₗ[σ] N × N' } s ⟨x, hx, rfl⟩
+
+section Ring
+
+variable {S M B ι : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M] {v : ι → M}
+
+/-- The values of a semilinear map `φ : M →ₛₗ[f] B` into a semiring commute with the values of `f`
+as soon as they do on a family spanning `M`. -/
+theorem LinearMap.commute_of_span_range_eq_top [Semiring B] {f : S →+* B} (φ : M →ₛₗ[f] B)
+    (hv : Submodule.span S (Set.range v) = ⊤) (h : ∀ s i, Commute (f s) (φ (v i))) (s : S) (m : M) :
+    Commute (f s) (φ m) := by
+  induction (hv ▸ Submodule.mem_top : m ∈ Submodule.span S (Set.range v)) using
+    Submodule.span_induction with
+  | mem m hm =>
+    obtain ⟨i, rfl⟩ := hm
+    exact h s i
+  | zero => simp
+  | add x y _ _ hx hy => rw [map_add]; exact hx.add_right hy
+  | smul t x _ hx =>
+    rw [map_smulₛₗ, smul_eq_mul]
+    exact ((Commute.all s t).map f).mul_right hx
+
+/-- The values of a semilinear map `φ : M →ₛₗ[f] B` into a semiring square to zero as soon as
+those on a family spanning `M` commute with the values of `f`, square to zero and pairwise
+anticommute. -/
+theorem LinearMap.mul_self_eq_zero_of_span_range_eq_top [Semiring B] {f : S →+* B}
+    (φ : M →ₛₗ[f] B) (hv : Submodule.span S (Set.range v) = ⊤)
+    (hcomm : ∀ s i, Commute (f s) (φ (v i))) (hsq : ∀ i, φ (v i) * φ (v i) = 0)
+    (hanti : ∀ i j, i ≠ j → φ (v i) * φ (v j) + φ (v j) * φ (v i) = 0) (m : M) :
+    φ m * φ m = 0 := by
+  have hmul (s : S) (x y : M) : φ x * φ (s • y) = f s * (φ x * φ y) := by
+    rw [map_smulₛₗ, smul_eq_mul, ← mul_assoc, ← (φ.commute_of_span_range_eq_top hv hcomm s x).eq,
+      mul_assoc]
+  have hmul' (s : S) (x y : M) : φ (s • x) * φ y = f s * (φ x * φ y) := by
+    rw [map_smulₛₗ, smul_eq_mul, mul_assoc]
+  -- Under `Module.compHom B f`, `s • b = f s * b` definitionally, so `(x, y) ↦ φ x * φ y` is
+  -- `S`-bilinear, and its diagonal is compared with that of the zero map.
+  let : Module S B := Module.compHom B f
+  let P : M →ₗ[S] M →ₗ[S] B := LinearMap.mk₂ S (fun x y ↦ φ x * φ y)
+    (fun x y z ↦ by rw [map_add, add_mul]) hmul' (fun x y z ↦ by rw [map_add, mul_add]) hmul
+  refine LinearMap.apply_self_eq_of_span_range_eq_top P 0 hv (by simpa [P] using hsq)
+    (fun i j ↦ ?_) m
+  obtain rfl | hij := eq_or_ne i j
+  · simp [P, hsq]
+  · simpa [P] using hanti i j hij
+
+end Ring
