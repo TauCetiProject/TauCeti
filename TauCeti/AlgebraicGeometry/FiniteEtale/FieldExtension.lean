@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.SeparableClosure
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
+public import Mathlib.FieldTheory.PurelyInseparable.Basic
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.FieldTheory.IntermediateField.FilteredColimit
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
 import Mathlib.RingTheory.Etale.Field
 import TauCeti.AlgebraicGeometry.FiniteEtale.IterateFrobenius
 import TauCeti.AlgebraicGeometry.FiniteEtale.CofilteredLimit
+import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
+import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.PurelyInseparable
 
 /-!
 # Finite étale covers descend from algebraic to finite separable field extensions
@@ -31,6 +34,11 @@ subextensions `L` of `K`, the cover descends to some `L ×_k X`
 
 The finite étale `k`-scheme of the statement is `W = Spec E`, with the `K`-point given by the
 inclusion of `E` in `K`.
+
+If `K / k` is purely inseparable, there is no choice to make: every finite étale cover of `X_K` is
+the base change of a finite étale cover of `X`, for an arbitrary `k`-scheme `X`
+(`TauCeti.FiniteEtaleScheme.essSurj_pullback_of_isPurelyInseparable`). This follows from the
+topological invariance of the small étale site, because finiteness descends along `X_K ⟶ X`.
 
 ## References
 
@@ -151,5 +159,28 @@ theorem exists_isPullback_of_isAlgebraic (sq : IsPullback v u (Spec.algebraMap k
     apply pullback.hom_ext <;> simp [φ]
   · rw [Category.assoc, reassoc_of% hbj, pullback.lift_fst, haj]
   · rw [Category.assoc, pullback.condition, reassoc_of% hj']
+
+omit [Algebra.IsAlgebraic k K] [CompactSpace X] [QuasiSeparatedSpace X] in
+/-- **Finite étale covers and purely inseparable field extensions.** Let `X` be a scheme over a
+field `k` and `T` its base change to a purely inseparable extension `K` of `k`, for instance to an
+algebraic extension of a separably closed field. Every finite étale `T`-scheme is the base change of
+a finite étale `X`-scheme. -/
+theorem essSurj_pullback_of_isPurelyInseparable [IsPurelyInseparable k K]
+    (sq : IsPullback v u (Spec.algebraMap k K) p) : (pullback u).EssSurj := by
+  have := u.isEquivalence_smallEtaleBaseChange_of_isPurelyInseparable k K sq.flip
+  refine ⟨fun Y ↦ ?_⟩
+  obtain ⟨U, w, a, _, sqU⟩ :=
+    (u.mem_essImage_smallEtaleBaseChange_iff (Scheme.Etale.mk Y.obj.hom)).mp
+      (Functor.EssSurj.mem_essImage _ _)
+  -- Finiteness of `w` descends along `u`, which is a base change of `Spec K ⟶ Spec k`. The
+  -- structure morphism of `Scheme.Etale.mk Y.obj.hom` is `Y.obj.hom` by definition.
+  have : Surjective u := MorphismProperty.of_isPullback sq inferInstance
+  have : Flat u := MorphismProperty.of_isPullback sq inferInstance
+  have : QuasiCompact u := MorphismProperty.of_isPullback sq inferInstance
+  have : IsFinite w := MorphismProperty.of_isPullback_of_descendsAlong (P := @IsFinite)
+    (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) sqU.flip
+    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ (inferInstanceAs (IsFinite Y.obj.hom))
+  exact ⟨ofHom w, ⟨ObjectProperty.isoMk _
+    (Over.isoMk sqU.isoPullback.symm sqU.isoPullback_inv_snd)⟩⟩
 
 end TauCeti.FiniteEtaleScheme

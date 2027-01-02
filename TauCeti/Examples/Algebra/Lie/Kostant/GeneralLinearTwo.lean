@@ -67,7 +67,7 @@ example (c : (GeneralLinear.diagonalRootDatum 2).ChevalleyConstants) :
     fin_cases a <;> simp [glTwoRoots, glTwoCocharacters, Pi.basisFun_apply]
   have h := (_root_.UniversalEnvelopingAlgebra.ι ℚ).map_lie
     ((1 : ℚ) ⊗ₜ[ℤ] root c (glTwoRoots 1)) ((1 : ℚ) ⊗ₜ[ℤ] root c (glTwoRoots 0))
-  have hbracket := tmul_root_lie_tmul_root_reflectionPerm c (glTwoRoots 1)
+  have hbracket := tmul_root_lie_tmul_root_reflectionPerm (K := ℚ) c (glTwoRoots 1)
   rw [← (GeneralLinear.diagonalRootDatum 2).eq_reflectionPerm_self_of_equiv_fin_two glTwoRoots,
     hcoroot] at hbracket
   simp only [hbracket, map_sub, TensorProduct.tmul_sub,

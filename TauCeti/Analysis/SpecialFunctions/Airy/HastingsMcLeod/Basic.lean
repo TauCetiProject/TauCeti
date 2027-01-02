@@ -154,20 +154,11 @@ private theorem inner_airyMul_comm (x y : ℝ) : ⟪airyMul x, 𝐚 y⟫ = ⟪�
 
 /-- Differentiation is skew-symmetric up to the boundary value at `0`. -/
 private theorem inner_deriv_add (x y : ℝ) :
-    ⟪𝐛 x, 𝐚 y⟫ + ⟪𝐚 x, 𝐛 y⟫ = -(Real.airyAi x * Real.airyAi y) := by
-  have ha := superexponentialDecay_airyAi
-  have hb := superexponentialDecay_deriv_airyAi
-  have h1 : IntegrableOn (fun u ↦ deriv Real.airyAi (u + x) * Real.airyAi (u + y)) (Ioi 0) :=
-    ((hb.comp_add_const x).mul (ha.comp_add_const y)).integrableOn_Ioi 0
-  have h2 : IntegrableOn (fun u ↦ Real.airyAi (u + x) * deriv Real.airyAi (u + y)) (Ioi 0) :=
-    ((ha.comp_add_const x).mul (hb.comp_add_const y)).integrableOn_Ioi 0
-  rw [hb.inner_tailTranslate_tailTranslate ha, ha.inner_tailTranslate_tailTranslate hb,
-    ← integral_add h1 h2]
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := 0) (fun u _ ↦
-    ((Real.differentiable_airyAi (u + x)).hasDerivAt.comp_add_const u x).mul
-      ((Real.differentiable_airyAi (u + y)).hasDerivAt.comp_add_const u y)) (h1.add h2)
-    ((ha.comp_add_const x).tendsto_zero.mul (ha.comp_add_const y).tendsto_zero)
-  simpa using h
+    ⟪𝐛 x, 𝐚 y⟫ + ⟪𝐚 x, 𝐛 y⟫ = -(Real.airyAi x * Real.airyAi y) :=
+  superexponentialDecay_airyAi.inner_tailTranslate_add_inner_tailTranslate
+    superexponentialDecay_deriv_airyAi superexponentialDecay_airyAi
+    superexponentialDecay_deriv_airyAi (Real.differentiable_airyAi · |>.hasDerivAt)
+    (Real.differentiable_airyAi · |>.hasDerivAt) x y
 
 /-! ### The resolvent -/
 

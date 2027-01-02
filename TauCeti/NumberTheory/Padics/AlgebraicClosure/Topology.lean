@@ -6,27 +6,37 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
-import TauCeti.Analysis.Normed.Field.Approximation
+public import TauCeti.FieldTheory.SolvablyClosed
+import Mathlib.NumberTheory.Padics.LocalField
 import TauCeti.Analysis.Normed.Field.Basic
-import TauCeti.FieldTheory.IsAlgClosed.Factor
+import TauCeti.Analysis.Normed.Field.SolvablyClosed
+import TauCeti.NumberTheory.LocalField.Prosolvable
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Continuity of automorphisms of `ℚ_pᵃˡᵍ` and dense subfields of `ℚ_pᵃˡᵍ`
 
 The automorphisms of `ℚ_pᵃˡᵍ = PadicAlgCl p` over `ℚ_p` are continuous, being isometries. An
-embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has dense image.
+embedding in `ℚ_pᵃˡᵍ` of a solvably closed field, for instance an algebraically closed field or the
+maximal solvable extension of `ℚ`, has dense image: the closure of the image is a solvably closed
+field containing `ℚ_p`, and the Galois groups of the finite extensions of `ℚ_p` are solvable.
 
 ## Main results
 
 * `PadicAlgCl.denselyNormedField`: the algebraic closure is densely normed.
 * `AlgEquiv.continuous_padicAlgCl`: an automorphism of `ℚ_pᵃˡᵍ` over `ℚ_p` is continuous.
-* `RingHom.denseRange_padicAlgCl`: an embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has
-  dense image.
+* `RingHom.denseRange_padicAlgCl`: an embedding of a solvably closed field in `ℚ_pᵃˡᵍ` has dense
+  image.
+
+## References
+
+* J. Neukirch, *Kennzeichnung der endlich-algebraischen Zahlkörper durch die Galoisgruppe der
+  maximal auflösbaren Erweiterungen*, J. reine angew. Math. 238 (1969), 135–147, Lemma 5.
 
 ## Provenance
 
-`RingHom.denseRange_padicAlgCl` is the counterpart, for any algebraically closed field, of
+`RingHom.denseRange_padicAlgCl` is the counterpart, for any solvably closed field, of
 `New.denseRange_emb_padicAlgCl` in leanprover-community/riemann-hypothesis at commit bc0e48a9c6
 (`src/Lib/ClassField/Places/DecompositionCompletion.lean`), which descends from grh-lean
 (https://github.com/lsernau/grh-lean), Apache 2.0, Copyright 2026 Anthropic, PBC.
@@ -41,20 +51,22 @@ theorem AlgEquiv.continuous_padicAlgCl (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAl
     Continuous g :=
   (AddMonoidHomClass.isometry_of_norm g (AlgEquiv.norm_apply g)).continuous
 
-/-- **An embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has dense image.** The image
-contains every element of `ℚ_pᵃˡᵍ` algebraic over `ℚ`, and these are dense since `ℚ` is dense in
-`ℚ_p`. -/
-theorem RingHom.denseRange_padicAlgCl {Ω : Type*} [Field Ω] [IsAlgClosed Ω]
+/-- **An embedding of a solvably closed field in `ℚ_pᵃˡᵍ` has dense image.** In particular this
+holds for an algebraically closed field. -/
+theorem RingHom.denseRange_padicAlgCl {Ω : Type*} [Field Ω] [TauCeti.IsSolvablyClosed Ω]
     (e : Ω →+* PadicAlgCl p) : DenseRange e := by
-  have : CharZero Ω := (RingHom.charZero_iff e.injective).mpr inferInstance
-  let := e.toAlgebra
-  have : IsScalarTower ℚ Ω (PadicAlgCl p) := .of_algebraMap_eq fun q ↦ by
-    simp [RingHom.algebraMap_toAlgebra]
-  have h_range : {y : PadicAlgCl p | IsAlgebraic ℚ y} ⊆ Set.range e := fun y hy ↦
-    (TauCeti.IsAlgClosed.isIntegral_iff_mem_range (K := Ω)).mp hy.isIntegral.tower_top
+  have : TauCeti.IsSolvablyClosed e.fieldRange := .of_ringEquiv e.rangeRestrictFieldEquiv
+  have := e.fieldRange.isSolvablyClosed_topologicalClosure
+  -- the closure of the image is an intermediate field of `ℚ_pᵃˡᵍ / ℚ_p`, hence everything
+  have hS := e.fieldRange.algebraMap_padic_mem_topologicalClosure (p := p)
+  have := e.fieldRange.topologicalClosure.isSolvablyClosed_toIntermediateField hS
+  have hC : ⊤ ≤ e.fieldRange.topologicalClosure.toIntermediateField hS :=
+    (TauCeti.solvableClosure_eq_top_of_isNonarchimedeanLocalField ℚ_[p] (PadicAlgCl p)).ge.trans
+      TauCeti.solvableClosure_le
   intro x
-  exact closure_mono h_range ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[p]) x)
-    |>.mem_closure_setOf_isAlgebraic (Padic.denseRange_ratCast p))
+  have hx := hC (IntermediateField.mem_top (x := x))
+  rwa [← SetLike.mem_coe, Subfield.coe_toIntermediateField, Subfield.coe_topologicalClosure,
+    RingHom.coe_fieldRange] at hx
 
 namespace PadicAlgCl
 

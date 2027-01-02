@@ -34,8 +34,7 @@ Its hypotheses are supplied as follows.
   group-like elements of its coordinate algebra
   (`TauCeti.DiagonalizableGroup.groupLikeSpannedProperty.exists_kerOfSurjective_eq`).
 * The space `P` of primitive elements of the coordinate algebra of `N` is finite-dimensional,
-  since `N` is the vector group of `P` and of finite type
-  (`TauCeti.FiniteTypeCommHopfAlgCat.finite_skewPrimitive_unipotentRadicalCenter`).
+  since `N` is of finite type (`Bialgebra.finite_skewPrimitive_one_one`).
   The points `N(A)` are then the scalar extensions `A ⊗[k] P*` of the dual space `P*`
   (`TauCeti.AdditiveGroup.tensorPointsMulEquiv`), and the linear maps `P →ₗ[k] A` they induce are
   computed by the `A`-linear equivalence `TauCeti.Module.Dual.baseChangeLinearMapEquiv`.

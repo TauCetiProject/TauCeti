@@ -181,18 +181,22 @@ theorem unitriangularSubgroup_toDual_inf_le_blockCongruenceSubgroup (hKJ : K ≤
   rw [mem_blockCongruenceSubgroup_iff_of_le hKJ]
   exact ⟨hNK.1, fun i j h ↦ by simp [hN.apply_of_eq (congrArg OrderDual.toDual h)]⟩
 
-/-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
-finite: it contains the kernel of reduction modulo `K ⊓ J`. -/
-instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
-    (blockCongruenceSubgroup lev J K).FiniteIndex := by
-  refine Subgroup.finiteIndex_of_le (H := (GeneralLinearGroup.map (n := m)
-    (Ideal.Quotient.mk (K ⊓ J))).ker) fun g hg ↦ ?_
-  have hgij (i j : m) : (g : Matrix m m R) i j - (1 : Matrix m m R) i j ∈ K ⊓ J := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-    simpa [Matrix.one_apply, apply_ite] using congr($(MonoidHom.mem_ker.mp hg) i j)
+/-- The principal congruence subgroup modulo `K ⊓ J` is contained in the block congruence
+subgroup `P_lev(J, K)`. -/
+theorem ker_map_quotientMk_le_blockCongruenceSubgroup :
+    (GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk (K ⊓ J))).ker ≤
+      blockCongruenceSubgroup lev J K := by
+  intro g hg
+  have hgij := (GeneralLinearGroup.mem_ker_map_quotientMk_iff (K ⊓ J)).mp hg
   rw [mem_blockCongruenceSubgroup_iff]
   refine ⟨fun i j h ↦ ?_, fun i j _ ↦ (hgij i j).2⟩
-  simpa [Matrix.one_apply_ne (ne_of_apply_ne lev h.ne')] using hgij i j
+  exact GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (ne_of_apply_ne lev h.ne')
+
+/-- The block congruence subgroup `P_lev(J, K)` has finite index in `GL_m(R)` when `R ⧸ (K ⊓ J)` is
+finite. -/
+instance finiteIndex_blockCongruenceSubgroup [Finite (R ⧸ K ⊓ J)] :
+    (blockCongruenceSubgroup lev J K).FiniteIndex :=
+  Subgroup.finiteIndex_of_le ker_map_quotientMk_le_blockCongruenceSubgroup
 
 /-! ### The diagonal blocks modulo `J` -/
 
@@ -257,9 +261,8 @@ theorem normal_subgroupOf (hKJ : K ≤ J) :
 /-- If `J` lies in the Jacobson radical, the diagonal blocks modulo `J` are arbitrary: every
 element of the Levi factor over `R ⧸ J` is the diagonal blocks modulo `J` of some element of
 `P_lev(⊤, K)`. -/
-theorem diagBlocks_surjective [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R) :
+theorem diagBlocks_surjective (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R) :
     Function.Surjective (diagBlocks lev hKJ) := by
-  have := Fintype.ofFinite α
   have := isLocalHom_of_le_jacobson hJ
   intro h
   choose l hl using fun a ↦
@@ -277,7 +280,7 @@ theorem diagBlocks_surjective [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacob
 /-- If `K ≤ J` and `J` lies in the Jacobson radical, the diagonal blocks modulo `J` identify the
 quotient of `P_lev(⊤, K)` by `P_lev(J, K)` with the Levi factor `∏ₐ GL {i // lev i = a} (R ⧸ J)`.
 The normality of `P_lev(J, K)` is `TauCeti.BlockCongruenceSubgroup.normal_subgroupOf`. -/
-noncomputable def quotientEquiv [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R)
+noncomputable def quotientEquiv (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R)
     [((blockCongruenceSubgroup lev J K).subgroupOf (blockCongruenceSubgroup lev ⊤ K)).Normal] :
     blockCongruenceSubgroup lev ⊤ K ⧸
         (blockCongruenceSubgroup lev J K).subgroupOf (blockCongruenceSubgroup lev ⊤ K) ≃*
@@ -288,7 +291,7 @@ noncomputable def quotientEquiv [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jac
 /-- The identification of the quotient sends a class to the diagonal blocks modulo `J` of a
 representative. -/
 @[simp]
-theorem quotientEquiv_mk [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R)
+theorem quotientEquiv_mk (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R)
     [((blockCongruenceSubgroup lev J K).subgroupOf (blockCongruenceSubgroup lev ⊤ K)).Normal]
     (g : blockCongruenceSubgroup lev ⊤ K) :
     quotientEquiv hKJ hJ (g : blockCongruenceSubgroup lev ⊤ K ⧸
@@ -301,7 +304,7 @@ end BlockCongruenceSubgroup
 open BlockCongruenceSubgroup in
 /-- If `K ≤ J` and `J` lies in the Jacobson radical, the index of `P_lev(J, K)` in `P_lev(⊤, K)` is
 the order of the Levi factor `∏ₐ GL {i // lev i = a} (R ⧸ J)`. -/
-theorem relIndex_blockCongruenceSubgroup [Finite α] (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R) :
+theorem relIndex_blockCongruenceSubgroup (hKJ : K ≤ J) (hJ : J ≤ Ring.jacobson R) :
     (blockCongruenceSubgroup lev J K).relIndex (blockCongruenceSubgroup lev ⊤ K) =
       Nat.card ((a : α) → GL {i // lev i = a} (R ⧸ J)) := by
   rw [Subgroup.relIndex, ← ker_diagBlocks hKJ, Subgroup.index_ker,
