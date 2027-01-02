@@ -51,6 +51,8 @@ unit of a monoidal category commute.
 
 * `TauCeti.FSymbols.ext`, `TauCeti.PreRSymbols.ext` and `TauCeti.RSymbols.ext`: since a matrix has
   at most one two-sided inverse, F-symbols are determined by `F`, and R-symbols by `R`.
+* `TauCeti.RSymbols.sigma_ext`: pairs of F-symbols and R-symbols are equal when their F-symbols and
+  their R-matrices are.
 * `TauCeti.RSymbols.cast_eq_of_R_eq`: over equal F-symbols, equal R-matrices give equal
   R-symbols after transporting along the F-symbol equality.
 
@@ -220,6 +222,13 @@ theorem toPreRSymbols_injective :
 @[ext]
 theorem ext {Q Q' : RSymbols P} (h : Q.R = Q'.R) : Q = Q' :=
   toPreRSymbols_injective (PreRSymbols.ext h)
+
+/-- Pairs of F-symbols and R-symbols for them are equal when their F-symbols and their R-matrices
+are. -/
+theorem sigma_ext {P' : FSymbols K N} {Q : RSymbols P} {Q' : RSymbols P'} (h : P = P')
+    (hR : Q.R = Q'.R) : (⟨P, Q⟩ : Σ P : FSymbols K N, RSymbols P) = ⟨P', Q'⟩ := by
+  subst h
+  rw [show Q = Q' from RSymbols.ext hR]
 
 /-- Over equal F-symbols, equality of the `R` matrices implies equality after transport. -/
 theorem cast_eq_of_R_eq (Q : RSymbols P) {P' : FSymbols K N} {Q' : RSymbols P'}

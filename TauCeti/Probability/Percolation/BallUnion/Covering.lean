@@ -44,6 +44,9 @@ bounded below, to leave some `xₖ` uncovered by them. The remaining balls, thos
   that some ball of radius `ρ ∈ s` contains `x` within a given fraction of its radius;
   `IsPoissonRandomMeasure.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg_of_nontrivial`:
   the same probability in terms of a moment of the radius, in positive dimension.
+* `IsPoissonRandomMeasure.measure_mem_ballUnion_eq_one_sub_expNeg`,
+  `IsPoissonRandomMeasure.measure_mem_ballUnion_eq_one_sub_expNeg_of_nontrivial`: the probability
+  that the model covers a given point.
 * `IsPoissonRandomMeasure.measure_lt_radius_and_dist_lt_ne_zero_eq_one_sub_expNeg`:
   the probability that some ball of radius `ρ > a` contains `x` within half its radius.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_ballUnion_eq_univ`,
@@ -120,6 +123,24 @@ theorem IsPoissonRandomMeasure.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_ex
   rw [h.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg x hs t,
     ← prod_apply_setOf_mem_and_dist_lt_mul_eq_lintegral m ν s x t,
     prod_apply_setOf_mem_and_dist_lt_mul_of_nontrivial m ν s x ht]
+
+/-- **The probability that a point is covered.** The balls of a Poisson Boolean model cover the
+point `x` with probability `1 - exp (-γ ∫ m(B(0, ρ)) ν(dρ))`. -/
+theorem IsPoissonRandomMeasure.measure_mem_ballUnion_eq_one_sub_expNeg
+    (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (x : E) :
+    P {ω | x ∈ (N ω).ballUnion} = 1 - ENNReal.expNeg (γ * ∫⁻ ρ, m (ball 0 ρ) ∂ν) := by
+  simpa [mem_ballUnion_iff] using
+    h.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg x MeasurableSet.univ 1
+
+/-- In dimension `d ≥ 1` the balls of a Poisson Boolean model cover the point `x` with probability
+`1 - exp (-γ m(B(0, 1)) ∫ (max ρ 0) ^ d ν(dρ))`. -/
+theorem IsPoissonRandomMeasure.measure_mem_ballUnion_eq_one_sub_expNeg_of_nontrivial [Nontrivial E]
+    (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (x : E) :
+    P {ω | x ∈ (N ω).ballUnion} =
+      1 - ENNReal.expNeg (γ * (m (ball 0 1) * ∫⁻ ρ, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν)) := by
+  simpa [mem_ballUnion_iff] using
+    h.measure_mem_and_dist_lt_mul_ne_zero_eq_one_sub_expNeg_of_nontrivial x MeasurableSet.univ
+      zero_le_one
 
 /-- In a Poisson Boolean model on a space of dimension `d ≥ 1`, some ball contains `ball x r` with
 probability at least `1 - exp (-γ 2⁻ᵈ m(B(0, 1)) ∫_{[2r, ∞)} ρ ^ d ν(dρ))`: every ball of radius

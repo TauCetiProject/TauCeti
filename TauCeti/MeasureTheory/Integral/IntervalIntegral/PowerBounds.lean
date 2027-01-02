@@ -58,6 +58,10 @@ integral of the difference up to the split point plus bounds for the two tails.
 `TauCeti.intervalIntegrable_rpow_sub_smul_of_continuousOn` is the case of a function locally
 integrable on `[0, ∞)` and continuous on `(0, ∞)`. This is the absolute convergence of the
 Riemann–Liouville fractional integral `Γ(μ)⁻¹ ∫₀^x (x - t)^(μ - 1) g(t) dt`.
+
+For `f` integrable on `(a, b)` and `0 ≤ s`, the bounded weights `(b - u)^s` and `(u - a)^s` keep
+`f` integrable on `(a, b)` (`MeasureTheory.IntegrableOn.const_sub_rpow_smul`,
+`MeasureTheory.IntegrableOn.sub_const_rpow_smul`).
 -/
 
 public section
@@ -419,3 +423,28 @@ theorem intervalIntegrable_rpow_sub_smul_of_continuousOn {μ x : ℝ} (hμ : 0 <
 end Kernel
 
 end TauCeti
+
+namespace MeasureTheory.IntegrableOn
+
+open Set
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {f : ℝ → E} {a b s : ℝ} {μ : Measure ℝ}
+
+/-- For `f` integrable on `(a, b)` and `0 ≤ s`, the function `(b - u)^s • f(u)` is integrable on
+`(a, b)`, because the power is bounded there by `(b - a)^s`. -/
+theorem const_sub_rpow_smul (hf : IntegrableOn f (Ioo a b) μ) (hs : 0 ≤ s) :
+    IntegrableOn (fun u ↦ (b - u) ^ s • f u) (Ioo a b) μ := by
+  refine IntegrableOn.continuousOn_smul_of_subset ?_ hf isCompact_Icc
+    measurableSet_Ioo Ioo_subset_Icc_self
+  exact ((Real.continuous_rpow_const hs).comp (continuous_const.sub continuous_id)).continuousOn
+
+/-- For `f` integrable on `(a, b)` and `0 ≤ s`, the function `(u - a)^s • f(u)` is integrable on
+`(a, b)`, because the power is bounded there by `(b - a)^s`. -/
+theorem sub_const_rpow_smul (hf : IntegrableOn f (Ioo a b) μ) (hs : 0 ≤ s) :
+    IntegrableOn (fun u ↦ (u - a) ^ s • f u) (Ioo a b) μ := by
+  refine IntegrableOn.continuousOn_smul_of_subset ?_ hf isCompact_Icc
+    measurableSet_Ioo Ioo_subset_Icc_self
+  exact ((Real.continuous_rpow_const hs).comp (continuous_id.sub continuous_const)).continuousOn
+
+end MeasureTheory.IntegrableOn

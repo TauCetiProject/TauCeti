@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 
 /-!
 # The subgroups of the global Weil group attached to intermediate fields
@@ -29,6 +30,8 @@ inverse image of `C_L` under `W_K → W_{L/K}`.
 * `AlgHom.mem_globalWeilSubgroup_fieldRange_iff`: `W_L` consists of the elements whose image in
   `W_{L/K}` lies over `1 ∈ Gal(L/K)`.
 * `AlgHom.map_globalWeilToRelative_globalWeilSubgroup`: the image of `W_L` in `W_{M/K}`.
+* `AlgHom.comap_globalWeilToRelative_range_relativeGlobalWeilInclusion`: for `E ⊆ L`, the subgroup
+  `W_E` is the inverse image of `W_{L/E} ⊆ W_{L/K}`.
 
 ## References
 
@@ -159,5 +162,20 @@ theorem map_globalWeilToRelative_globalWeilSubgroup {L : Type*} {M : Type} [Fiel
   ext w
   -- An automorphism of `M` fixes `j x` exactly when it does so after applying `ι`.
   simp [← (ι.injective.eq_iff (b := j _))]
+
+/-- For an intermediate field `E` of `L/K`, the inverse image in `W_K` of the relative Weil group
+`W_{L/E} ⊆ W_{L/K}` is the subgroup `W_E`. -/
+theorem comap_globalWeilToRelative_range_relativeGlobalWeilInclusion {E L : Type} [Field E]
+    [NumberField E] [Field L] [NumberField L] [Algebra K E] [Algebra K L] [Algebra E L]
+    [IsScalarTower K E L] [IsGalois K L] [IsGalois E L] (ι : L →ₐ[K] SeparableClosure K) :
+    (relativeGlobalWeilInclusion K E L :
+        RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L).range.comap
+          (ι.globalWeilToRelative : GlobalWeilGroup K →* RelativeGlobalWeilGroup K L) =
+      (ι.comp (IsScalarTower.toAlgHom K E L)).fieldRange.globalWeilSubgroup := by
+  ext w
+  rw [Subgroup.mem_comap, range_relativeGlobalWeilInclusion, Subgroup.mem_comap,
+    range_restrictScalarsHom_eq_embeddingSubgroup, mem_embeddingSubgroup_iff]
+  -- An automorphism of `L` fixes `y : E` exactly when it does so after applying `ι`.
+  simp [← (ι.injective.eq_iff (b := algebraMap E L _))]
 
 end AlgHom
