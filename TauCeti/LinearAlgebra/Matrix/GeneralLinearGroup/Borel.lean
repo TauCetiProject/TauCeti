@@ -831,9 +831,9 @@ theorem torusToSubgroupOfTorus_conj_unipotentToSubgroupOfTorus
       unipotentToSubgroupOfTorus T ((((t.val.1 / t.val.2 : Fˣ) : F)) * x) := by
   apply Subtype.ext
   have h := congrArg (fun y : GL2Borel F => (y : GL (Fin 2) F))
-    (GL2Borel.unipotentHom_eq_conj t.val x)
+    (GL2Borel.unipotentHom_eq_conj (GL2Borel.torusHom t.val) x)
   simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_torusToSubgroupOfTorus,
-    coe_unipotentToSubgroupOfTorus, GL2Borel.coe_unipotentHom] at h ⊢
+    coe_unipotentToSubgroupOfTorus, GL2Borel.coe_unipotentHom, GL2Borel.diag_torusHom] at h ⊢
   exact h.symm
 
 /-- The subgroup attached to `T` is the product of `T` with the additive unipotent coordinate. -/
