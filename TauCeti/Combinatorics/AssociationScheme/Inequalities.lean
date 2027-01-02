@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.AssociationScheme.Eigenmatrices
 public import TauCeti.Combinatorics.AssociationScheme.InnerDistribution
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Delsarte's inequalities for association schemes
@@ -75,5 +76,19 @@ theorem sum_innerDistribution_mul_dualEigenmatrix_nonneg {rel : X → X → Fin 
     exact mul_nonneg (Nat.cast_nonneg _) (dotProduct_self_nonneg _)
   · rw [← mul_eq_zero_iff_left hcard.ne', hsum, mul_eq_zero_iff_left h.natCast_card_ne_zero,
       dotProduct_self_eq_zero]
+
+open scoped RealInnerProductSpace Matrix.Norms.Frobenius in
+/-- A positive semidefinite matrix has nonnegative dual transform of its class sums. -/
+theorem sum_inner_adjMat_mul_dualEigenmatrix_nonneg {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E)
+    {B : Matrix X X ℝ} (hBpsd : B.PosSemidef) (j : Fin (d + 1)) :
+    0 ≤ ∑ i, ⟪adjMat rel i, B⟫ * dualEigenmatrix rel E i j := by
+  have hp : 0 ≤ ⟪E j, B⟫ := by
+    rw [Matrix.frobenius_real_inner_eq_sum_mul]
+    exact (hE.posSemidef h j).sum_sum_mul_nonneg hBpsd
+  rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE j).2, real_inner_smul_left, sum_inner] at hp
+  simp_rw [real_inner_smul_left, mul_comm (dualEigenmatrix rel E _ j)] at hp
+  exact nonneg_of_mul_nonneg_right hp
+    (inv_pos.2 ((Nat.cast_nonneg _).lt_of_ne' h.natCast_card_ne_zero))
 
 end TauCeti

@@ -75,6 +75,12 @@ theorem inner_adjMat_adjMat (rel : X → X → Fin (d + 1)) (i j : Fin (d + 1)) 
     simp only [adjMat_apply, ite_zero_mul_ite_zero]
     exact ite_eq_right fun h ↦ hij (h.1.symm.trans h.2)
 
+/-- The coordinate of a matrix at the identity relation is its trace. -/
+theorem inner_adjMat_zero {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    (B : Matrix X X ℝ) : ⟪adjMat rel 0, B⟫ = B.trace := by
+  classical
+  rw [h.adjMat_zero, frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_one, one_mul]
+
 /-- The Frobenius projection onto `bmAlgebra rel` in adjacency coordinates
 (Godsil, *Association Schemes*, Theorem 3.2.1). This formula also holds for a class function
 with empty classes, whose adjacency matrices vanish. -/

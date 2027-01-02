@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-
-import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.Order.Compact
-import TauCeti.Analysis.Matrix.PosSemidef.Basic
+public import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.Matrix.PosSemidef.Compact
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
@@ -75,46 +74,40 @@ noncomputable def lovaszTheta (G : SimpleGraph V) : ℝ :=
   sSup {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
     (∀ i j, G.Adj i j → B i j = 0) ∧ ∑ i, ∑ j, B i j = s}
 
-/-- The matrices admissible in the definition of `lovaszTheta G`. -/
-private def admissible (G : SimpleGraph V) : Set (Matrix V V ℝ) :=
-  {B | B.PosSemidef ∧ B.trace = 1 ∧ ∀ i j, G.Adj i j → B i j = 0}
+omit [Fintype V] in
+/-- Vanishing on the edges of a fixed graph is a closed condition. -/
+theorem isClosed_setOf_forall_adj_eq_zero (G : SimpleGraph V) :
+    IsClosed {B : Matrix V V ℝ | ∀ i j, G.Adj i j → B i j = 0} := by
+  simp only [Set.ofPred_forall]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
+    isClosed_eq (continuous_id.matrix_elem i j) continuous_const
 
-private theorem values_eq_image (G : SimpleGraph V) :
-    {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
-      (∀ i j, G.Adj i j → B i j = 0) ∧ ∑ i, ∑ j, B i j = s} =
-      (fun B : Matrix V V ℝ ↦ ∑ i, ∑ j, B i j) '' admissible G := by
-  ext s
-  simp [admissible, and_assoc]
-
-/-- The admissible matrices form a compact set. -/
-private theorem isCompact_admissible (G : SimpleGraph V) : IsCompact (admissible G) := by
-  have hbox : IsCompact (Set.univ.pi fun _ : V ↦ Set.univ.pi fun _ : V ↦ Set.Icc (-1 : ℝ) 1) :=
-    isCompact_univ_pi fun _ ↦ isCompact_univ_pi fun _ ↦ isCompact_Icc
-  refine hbox.of_isClosed_subset ?_ fun B hB ↦ ?_
-  · rw [admissible, Set.ofPred_and, Set.ofPred_and]
-    refine isClosed_setOfPred_posSemidef.inter
-      ((isClosed_eq (continuous_id (X := Matrix V V ℝ)).matrix_trace continuous_const).inter ?_)
-    simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-      isClosed_eq (continuous_id.matrix_elem i j) continuous_const
-  · -- A positive-semidefinite matrix of trace `1` has diagonal, hence all entries, in `[-1, 1]`.
-    refine Set.mem_univ_pi.2 fun i ↦ Set.mem_univ_pi.2 fun j ↦
-      abs_le.mp (hB.1.norm_le_of_norm_apply_self_le (fun k ↦ ?_) i j)
-    rw [Real.norm_of_nonneg hB.1.diag_nonneg, ← hB.2.1]
-    exact Finset.single_le_sum (f := fun l ↦ B l l) (fun l _ ↦ hB.1.diag_nonneg)
-      (Finset.mem_univ k)
-
-/-- On a nonempty vertex type a diagonal matrix unit is admissible. -/
-private theorem admissible_nonempty [Nonempty V] (G : SimpleGraph V) :
-    (admissible G).Nonempty := by
+/-- A diagonal matrix unit gives a common witness for both theta programs. -/
+theorem exists_posSemidef_trace_eq_one_of_nonempty [Nonempty V] (G : SimpleGraph V) :
+    ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
+      (∀ i j, G.Adj i j → B i j = 0) ∧ ∀ i j, 0 ≤ B i j := by
   classical
   obtain ⟨i⟩ := ‹Nonempty V›
-  refine ⟨diagonal (Pi.single i 1), PosSemidef.diagonal fun j ↦ ?_, by simp [trace_diagonal],
-    fun j k hjk ↦ diagonal_apply_ne _ hjk.ne⟩
-  by_cases hj : j = i
-  · subst hj
-    simp
-  · simp [hj]
+  have h0 : (0 : V → ℝ) ≤ Pi.single i 1 := Pi.single_nonneg.2 zero_le_one
+  refine ⟨diagonal (Pi.single i 1), PosSemidef.diagonal h0, by simp [trace_diagonal],
+    fun j k hjk ↦ diagonal_apply_ne _ hjk.ne, fun j k ↦ ?_⟩
+  rw [diagonal_apply]
+  split_ifs
+  exacts [h0 j, le_rfl]
+
+/-- Relabelling preserves feasibility for the Lovász program and the entry sum if every
+edge in the target pulls back to an edge in the source. -/
+theorem posSemidef_trace_eq_one_submatrix_of_equiv (e : V ≃ W)
+    {G : SimpleGraph V} {G' : SimpleGraph W} (h : ∀ i j, G'.Adj (e i) (e j) → G.Adj i j)
+    {B : Matrix V V ℝ} (hB : B.PosSemidef) (htr : B.trace = 1)
+    (hG : ∀ i j, G.Adj i j → B i j = 0) :
+    (B.submatrix e.symm e.symm).PosSemidef ∧ (B.submatrix e.symm e.symm).trace = 1 ∧
+      (∀ i j, G'.Adj i j → B.submatrix e.symm e.symm i j = 0) ∧
+      ∑ i, ∑ j, B.submatrix e.symm e.symm i j = ∑ i, ∑ j, B i j := by
+  refine ⟨hB.submatrix e.symm, (trace_reindex_self e B).trans htr,
+    fun i j hij ↦ hG _ _ (h _ _ (by simpa using hij)), ?_⟩
+  simp only [submatrix_apply]
+  exact Fintype.sum_equiv e.symm _ _ fun i ↦ Fintype.sum_equiv e.symm _ _ fun j ↦ rfl
 
 /-- **The Lovász theta function is attained.** On a nonempty vertex type, `lovaszTheta G` is the
 greatest entry sum `∑ i, ∑ j, B i j` of a real positive-semidefinite matrix `B` of trace `1` with
@@ -122,11 +115,8 @@ greatest entry sum `∑ i, ∑ j, B i j` of a real positive-semidefinite matrix 
 theorem isGreatest_lovaszTheta [Nonempty V] (G : SimpleGraph V) :
     IsGreatest {s : ℝ | ∃ B : Matrix V V ℝ, B.PosSemidef ∧ B.trace = 1 ∧
       (∀ i j, G.Adj i j → B i j = 0) ∧ ∑ i, ∑ j, B i j = s} G.lovaszTheta := by
-  rw [lovaszTheta, values_eq_image]
-  have hf : Continuous fun B : Matrix V V ℝ ↦ ∑ i, ∑ j, B i j :=
-    continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
-      continuous_id.matrix_elem i j
-  exact ((isCompact_admissible G).image hf).isGreatest_sSup ((admissible_nonempty G).image _)
+  obtain ⟨B, hp, ht, he, -⟩ := G.exists_posSemidef_trace_eq_one_of_nonempty
+  exact isGreatest_sum_sum_of_isClosed G.isClosed_setOf_forall_adj_eq_zero ⟨B, hp, ht, he⟩
 
 /-- Every real positive-semidefinite matrix of trace `1` that vanishes on the edges of `G` has
 entry sum at most `lovaszTheta G`. -/
@@ -178,12 +168,8 @@ private theorem lovaszTheta_le_of_equiv (e : V ≃ W) {G : SimpleGraph V} {G' : 
   · have : IsEmpty W := e.symm.isEmpty
     simp
   obtain ⟨B, hB, htr, hG, hsum⟩ := (isGreatest_lovaszTheta G).1
-  have hle := sum_le_lovaszTheta (G := G') (hB.submatrix e.symm)
-    (by rw [← htr]; exact trace_reindex_self e B)
-    fun i j hij ↦ hG _ _ (h _ _ (by simpa using hij))
-  have hsum' : ∑ i, ∑ j, B.submatrix e.symm e.symm i j = ∑ i, ∑ j, B i j := by
-    simp only [submatrix_apply]
-    exact Fintype.sum_equiv e.symm _ _ fun i ↦ Fintype.sum_equiv e.symm _ _ fun j ↦ rfl
+  obtain ⟨hp, ht, he, hsum'⟩ := posSemidef_trace_eq_one_submatrix_of_equiv e h hB htr hG
+  have hle := sum_le_lovaszTheta (G := G') hp ht he
   rwa [hsum', hsum] at hle
 
 /-- **Monotonicity.** Adding edges can only decrease the Lovász theta function: if every edge of
