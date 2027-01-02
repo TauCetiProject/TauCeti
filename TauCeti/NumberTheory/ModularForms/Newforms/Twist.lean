@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
 import TauCeti.NumberTheory.ModularForms.Newforms.Decomposition
 import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
 import TauCeti.NumberTheory.ModularForms.Newforms.RingEigenvalue
-import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Basic
+import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Nebentypus
 import TauCeti.NumberTheory.ModularForms.Twist.Hecke
 
 /-!
@@ -467,6 +467,22 @@ theorem coe_primitiveTwist_primitiveTwist_inv [NeZero M] (f : Newform N k)
     (ψ : DirichletCharacter ℂ M) :
     ⇑((f.primitiveTwist ψ).primitiveTwist ψ⁻¹).toCuspForm = ⇑f.toCuspForm := by
   rw [coe_primitiveTwist_primitiveTwist, mul_inv_cancel, coe_primitiveTwist_one]
+
+/-- Twisting both newforms by the same character preserves and reflects equality
+of their underlying functions, even across levels. -/
+@[simp]
+theorem coe_primitiveTwist_inj [NeZero M] (f : Newform N k) (g : Newform M k)
+    {L : ℕ} [NeZero L] (ψ : DirichletCharacter ℂ L) :
+    ⇑(f.primitiveTwist ψ).toCuspForm = ⇑(g.primitiveTwist ψ).toCuspForm ↔
+      ⇑f.toCuspForm = ⇑g.toCuspForm := by
+  have twist {A B : ℕ} [NeZero A] [NeZero B] {a : Newform A k} {b : Newform B k}
+      (χ : DirichletCharacter ℂ L) (h : ⇑a.toCuspForm = ⇑b.toCuspForm) :
+      ⇑(a.primitiveTwist χ).toCuspForm = ⇑(b.primitiveTwist χ).toCuspForm := by
+    obtain rfl := (level_eq_and_coe_eq_of_forall_notMem_qExpansion_coeff_eq a b (S := ∅)
+      fun _ _ _ _ ↦ by rw [h]).1
+    rw [Newform.ext (DFunLike.coe_injective h)]
+  refine ⟨fun h ↦ ?_, twist ψ⟩
+  simpa only [coe_primitiveTwist_primitiveTwist_inv] using twist ψ⁻¹ h
 
 open TauCeti in
 /-- Twisting by a Dirichlet character is twisting by the primitive character inducing it. -/

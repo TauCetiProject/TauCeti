@@ -34,13 +34,21 @@ whose stackification is the quotient stack `[X/R]`.
 
 The basic example is the action groupoid `MulActionSheaf.actionGroupoid` of a sheaf of groups `G`
 acting on a sheaf of sets `X`: its presheaf of arrows is the sheaf `G × X`, with `(g, x)` an
-arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schemes).
+arrow from `x` to `g • x` (Stacks, Lemma 39.16.1 (0234), there for group schemes).
 
 ## Main declarations
 
 * `TauCeti.CategoryTheory.GroupoidObject C`: groupoid objects in presheaves of sets on `C`.
+* `TauCeti.CategoryTheory.GroupoidObject.isSplitEpi_s`: the source `s` is a split epimorphism, and
+  `TauCeti.CategoryTheory.GroupoidObject.isSplitEpi_t`: so is the target `t`.
 * `TauCeti.CategoryTheory.GroupoidObject.e_unique`, `TauCeti.CategoryTheory.GroupoidObject.i_i`: the
   identities are determined by the other data, and the inverse is an involution.
+* `TauCeti.CategoryTheory.GroupoidObject.i_app_c`: the inverse of a composite.
+* `TauCeti.CategoryTheory.GroupoidObject.c_i_c`, `TauCeti.CategoryTheory.GroupoidObject.i_c_c`,
+  `TauCeti.CategoryTheory.GroupoidObject.c_i_c_right`,
+  `TauCeti.CategoryTheory.GroupoidObject.c_c_i_right`: the cancellation laws of composition with an
+  inverse.
+* `TauCeti.CategoryTheory.GroupoidObject.isIso_i`: the inverse is an automorphism of `R`.
 * `TauCeti.CategoryTheory.GroupoidObject.isSeparated_X`: `X` is separated if `R` is.
 * `TauCeti.CategoryTheory.GroupoidObject.Fiber G U`: the groupoid of sections of `G` over `U`,
   with `Fiber.Hom.arr` the underlying section of `R` of a morphism.
@@ -60,7 +68,7 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 ## References
 
 * [Stacks Project, Definition 39.13.1](https://stacks.math.columbia.edu/tag/0231)
-* [Stacks Project, Section 39.15](https://stacks.math.columbia.edu/tag/0234)
+* [Stacks Project, Lemma 39.16.1](https://stacks.math.columbia.edu/tag/0234)
 -/
 
 public section
@@ -163,6 +171,16 @@ lemma e_unique {e' : G.X ⟶ G.R}
   have h₁ := h (G.e.app U x)
   rw [c_e'] at h₁
   rwa [G.s_e] at h₁
+
+/-- The source `s : R ⟶ X` is a split epimorphism, because the identities `e : X ⟶ R` are a section
+of it. -/
+instance isSplitEpi_s : IsSplitEpi G.s :=
+  .mk' ⟨G.e, by ext U x; simp⟩
+
+/-- The target `t : R ⟶ X` is a split epimorphism, because the identities `e : X ⟶ R` are a section
+of it. -/
+instance isSplitEpi_t : IsSplitEpi G.t :=
+  .mk' ⟨G.e, by ext U x; simp⟩
 
 variable {G} in
 /-- If the presheaf of arrows is separated, so is the presheaf of objects, since the identities
@@ -275,6 +293,89 @@ lemma i_i (G : GroupoidObject.{w} C) {U : Cᵒᵖ} (f : G.R.obj U) :
   have h := congrArg Fiber.Hom.arr (IsIso.inv_inv (f := φ))
   rwa [Fiber.inv_arr, Fiber.inv_arr] at h
 
+/-- The inverse of the composite of `f` and `g` is the composite of the inverses of `g` and `f`. -/
+@[simp]
+lemma i_app_c (G : GroupoidObject.{w} C) {U : Cᵒᵖ} (f g : G.R.obj U)
+    (h : G.t.app U f = G.s.app U g) :
+    G.i.app U (G.c f g h) = G.c (G.i.app U g) (G.i.app U f) (by simp [h]) := by
+  let φ : (⟨G.s.app U f⟩ : Fiber.{w} G U) ⟶ ⟨G.s.app U g⟩ := ⟨f, rfl, h⟩
+  let ψ : (⟨G.s.app U g⟩ : Fiber.{w} G U) ⟶ ⟨G.t.app U g⟩ := ⟨g, rfl, rfl⟩
+  have h' := congrArg Fiber.Hom.arr (IsIso.inv_comp (f := φ) (h := ψ))
+  rw [Fiber.inv_arr, Fiber.comp_arr, Fiber.comp_arr] at h'
+  exact h'.trans (G.c_congr (Fiber.inv_arr ψ) (Fiber.inv_arr φ) _)
+
+section Laws
+
+variable (G)
+
+/-- An arrow `f` followed by the composite of its inverse and `g` is `g`. -/
+@[simp]
+lemma c_i_c {U : Cᵒᵖ} (f g : G.R.obj U) (h : G.t.app U (G.i.app U f) = G.s.app U g)
+    (h' : G.t.app U f = G.s.app U (G.c (G.i.app U f) g h)) :
+    G.c f (G.c (G.i.app U f) g h) h' = g := by
+  rw [← G.c_assoc _ _ _ (G.s_i f).symm h]
+  exact (G.c_congr (G.c_i f) rfl _).trans (G.e_c' _ _ _)
+
+/-- The inverse of an arrow `f` followed by the composite of `f` and `g` is `g`. -/
+@[simp]
+lemma i_c_c {U : Cᵒᵖ} (f g : G.R.obj U) (h : G.t.app U f = G.s.app U g)
+    (h' : G.t.app U (G.i.app U f) = G.s.app U (G.c f g h)) :
+    G.c (G.i.app U f) (G.c f g h) h' = g := by
+  rw [← G.c_assoc _ _ _ (G.t_i f) h]
+  exact (G.c_congr (G.i_c f) rfl _).trans (G.e_c' _ _ _)
+
+/-- The composite of `f` and the inverse of `g`, followed by `g`, is `f`. -/
+@[simp]
+lemma c_i_c_right {U : Cᵒᵖ} (f g : G.R.obj U) (h : G.t.app U f = G.s.app U (G.i.app U g))
+    (h' : G.t.app U (G.c f (G.i.app U g) h) = G.s.app U g) :
+    G.c (G.c f (G.i.app U g) h) g h' = f := by
+  rw [G.c_assoc _ _ _ h (G.t_i g)]
+  exact (G.c_congr rfl (G.i_c g) _).trans (G.c_e' _ _ _)
+
+/-- The composite of `f` and `g`, followed by the inverse of `g`, is `f`. -/
+@[simp]
+lemma c_c_i_right {U : Cᵒᵖ} (f g : G.R.obj U) (h : G.t.app U f = G.s.app U g)
+    (h' : G.t.app U (G.c f g h) = G.s.app U (G.i.app U g)) :
+    G.c (G.c f g h) (G.i.app U g) h' = f := by
+  rw [G.c_assoc _ _ _ h (G.s_i g).symm]
+  exact (G.c_congr rfl (G.c_i g) _).trans (G.c_e' _ _ _)
+
+/-- The source of the identity of an object is the object. -/
+@[reassoc (attr := simp)]
+lemma e_comp_s : G.e ≫ G.s = 𝟙 G.X := by
+  ext U x
+  exact G.s_e x
+
+/-- The target of the identity of an object is the object. -/
+@[reassoc (attr := simp)]
+lemma e_comp_t : G.e ≫ G.t = 𝟙 G.X := by
+  ext U x
+  exact G.t_e x
+
+/-- The source of the inverse of an arrow is its target. -/
+@[reassoc (attr := simp)]
+lemma i_comp_s : G.i ≫ G.s = G.t := by
+  ext U a
+  exact G.s_i _
+
+/-- The target of the inverse of an arrow is its source. -/
+@[reassoc (attr := simp)]
+lemma i_comp_t : G.i ≫ G.t = G.s := by
+  ext U a
+  exact G.t_i _
+
+/-- Taking inverses twice is the identity. -/
+@[reassoc (attr := simp)]
+lemma i_comp_i : G.i ≫ G.i = 𝟙 G.R := by
+  ext U a
+  exact G.i_i a
+
+/-- Taking inverses is an automorphism of the presheaf of arrows. -/
+instance isIso_i : IsIso G.i :=
+  ⟨G.i, G.i_comp_i, G.i_comp_i⟩
+
+end Laws
+
 section Hom
 
 variable (G) (G' : GroupoidObject.{w} C)
@@ -366,7 +467,7 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {G : Sheaf J
 /-- The action groupoid of a sheaf of sets `X` with an action of a sheaf of groups `G`: the
 presheaf of objects is `X`, the presheaf of arrows is `G × X`, an arrow `(g, x)` goes from `x` to
 `g • x`, the composite of `(g, x)` followed by `(h, g • x)` is `(h * g, x)`, the identity of `x`
-is `(1, x)` and the inverse of `(g, x)` is `(g⁻¹, g • x)` (Stacks, Section 39.15 (0234)).
+is `(1, x)` and the inverse of `(g, x)` is `(g⁻¹, g • x)` (Stacks, Lemma 39.16.1 (0234)).
 
 It is an abbreviation because the sections of the presheaves of objects and of arrows are, by
 definition, the sections of `X` and the pairs of sections of `G` and `X`; statements about the
