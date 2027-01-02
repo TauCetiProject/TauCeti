@@ -64,6 +64,10 @@ functional (`TauCeti.PositiveTracialFunctional`) defines a trace
 * `TauCeti.PositiveTracialFunctional.isTrace_toTrace`,
   `TauCeti.PositiveTracialFunctional.toTrace_lt_top`: a positive tracial functional is a trace
   that is finite everywhere.
+* `TauCeti.mem_sqIntegrable_of_lt_top`,
+  `TauCeti.PositiveTracialFunctional.mem_sqIntegrableSubmodule_toTrace`: every element is
+  square-integrable for a trace that is finite on `B₊`, in particular for that of a positive tracial
+  functional.
 
 ## References
 
@@ -126,6 +130,11 @@ omit [PartialOrder B] [StarOrderedRing B] in
 @[simp]
 theorem mem_sqIntegrable {x : B} : x ∈ sqIntegrable τ ↔ τ (star x * x) < ∞ :=
   Iff.rfl
+
+/-- Every element is square-integrable for a map that is finite on `B₊`. -/
+theorem mem_sqIntegrable_of_lt_top (hfin : ∀ x : B, 0 ≤ x → τ x < ∞) (b : B) :
+    b ∈ sqIntegrable τ :=
+  mem_sqIntegrable.2 (hfin _ (star_mul_self_nonneg b))
 
 /-- `x⋆x ∈ 𝔪_τ⁺` if and only if `x ∈ 𝔫_τ`. -/
 theorem star_mul_self_mem_finitePart_iff {x : B} :
@@ -448,6 +457,19 @@ theorem isTrace_toTrace (ω : PositiveTracialFunctional B) : IsTrace ω.toTrace 
   map_nnreal_smul_of_nonneg c x _ := by
     simp [← Complex.coe_smul, ENNReal.ofReal_mul]
   map_star_mul_self x := by simp only [toTrace_apply, map_mul_comm]
+
+/-- If a trace `τ` agrees on `B₊` with the trace of a positive tracial functional, then every
+element is square-integrable for `τ`. -/
+theorem mem_sqIntegrableSubmodule_of_toTrace_eq (ω : PositiveTracialFunctional B) (hτ : IsTrace τ)
+    (hω : ∀ x : B, 0 ≤ x → ω.toTrace x = τ x) (b : B) : b ∈ hτ.sqIntegrableSubmodule :=
+  hτ.mem_sqIntegrableSubmodule.2 <|
+    mem_sqIntegrable_of_lt_top (fun x hx ↦ hω x hx ▸ ω.toTrace_lt_top x) b
+
+/-- Every element is square-integrable for the trace of a positive tracial functional. -/
+theorem mem_sqIntegrableSubmodule_toTrace (ω : PositiveTracialFunctional B) (b : B) :
+    b ∈ ω.isTrace_toTrace.sqIntegrableSubmodule :=
+  ω.isTrace_toTrace.mem_sqIntegrableSubmodule.2 <|
+    mem_sqIntegrable_of_lt_top (fun x _ ↦ ω.toTrace_lt_top x) b
 
 end PositiveTracialFunctional
 
