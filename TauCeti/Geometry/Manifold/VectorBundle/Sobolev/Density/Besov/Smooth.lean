@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ContMDiffSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Besov.DyadicPartition
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.LittleBesov
@@ -51,6 +52,9 @@ partition.
   `b^s_{p,∞}` of every order.
 * `TauCeti.SquareChartPartition.besovOfContMDiffSection`: the inclusion of smooth sections into
   the Besov space.
+* `TauCeti.SquareChartPartition.range_ofContMDiffSection_le_range_besovToDistribution`,
+  `TauCeti.SquareChartPartition.range_ofContMDiffSection_le_range_littleBesovToDistribution`: the
+  represented distributional sections include the smooth sections.
 * `TauCeti.SquareChartPartition.denseRange_besovOfContMDiffSection`: density for `p, q < ∞`.
 * `TauCeti.SquareChartPartition.closure_range_besovOfContMDiffSection`: the closure of the smooth
   sections in `B^s_{p,∞}` is `b^s_{p,∞}`.
@@ -131,6 +135,14 @@ theorem besovToDistribution_besovOfContMDiffSection (u : Cₛ^∞⟮I; G, W⟯) 
     A.besovToDistribution φ s p q (A.besovOfContMDiffSection φ s p q u) =
       BundleDistribution.ofSection I G u :=
   A.besovToDistribution_ofMemBesov φ (A.memBesov_ofSection φ s p q u)
+
+/-- The distributional sections represented by elements of `B^s_{p,q}` include the smooth
+sections. -/
+theorem range_ofContMDiffSection_le_range_besovToDistribution :
+    LinearMap.range (BundleDistribution.ofContMDiffSection I G W) ≤
+      LinearMap.range (A.besovToDistribution φ s p q) := by
+  rintro _ ⟨u, rfl⟩
+  exact ⟨A.besovOfContMDiffSection φ s p q u, by simp⟩
 
 /-- Distinct smooth sections give distinct elements of the Besov space. -/
 theorem besovOfContMDiffSection_injective :
@@ -220,6 +232,14 @@ theorem besovOfContMDiffSection_mem_littleBesovSpace (u : Cₛ^∞⟮I; G, W⟯)
     A.besovOfContMDiffSection φ s p ∞ u ∈ A.littleBesovSpace φ s p := by
   rw [mem_littleBesovSpace_iff_memLittleBesov, besovToDistribution_besovOfContMDiffSection]
   exact A.memLittleBesov_ofSection φ s p u
+
+/-- The distributional sections represented by elements of `b^s_{p,∞}` include the smooth
+sections. -/
+theorem range_ofContMDiffSection_le_range_littleBesovToDistribution :
+    LinearMap.range (BundleDistribution.ofContMDiffSection I G W) ≤
+      LinearMap.range (A.littleBesovToDistribution φ s p) := by
+  rintro _ ⟨u, rfl⟩
+  exact ⟨⟨_, A.besovOfContMDiffSection_mem_littleBesovSpace φ s p u⟩, by simp⟩
 
 /-- **The little Besov space is the closure of the smooth sections.** For every real `s` and every
 `1 ≤ p ≤ ∞`, the closure of the smooth sections in the Besov space `B^s_{p,∞}` of `A` is the little

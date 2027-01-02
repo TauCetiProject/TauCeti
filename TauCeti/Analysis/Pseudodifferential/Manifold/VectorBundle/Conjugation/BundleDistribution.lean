@@ -8,10 +8,13 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Conjugation
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.DensityTranspose
+public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DifferentialOperator
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Complexification
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.WaveFrontSet.BundleDistribution
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.DoubleDual
 
 /-!
 # Real pseudodifferential operators on distributional sections
@@ -47,6 +50,11 @@ and is the usual action when `D` is a differential operator. It does not enlarge
 since neither `D_ℂ` nor the passage between `v` and `1 ⊗ v` does, and microlocal elliptic
 regularity holds for it with the characteristic set of `D_ℂ`.
 
+**Formal adjoints.** If `M` and the bundles carry Riemannian metrics and `D'` is a formal adjoint of
+`D`, then for the Riemannian density `ρ` the density transpose of `D` sends the dual-density test
+`⟪w, ·⟫ ρ` of a smooth section `w` to `⟪D' w, ·⟫ ρ`
+(`TauCeti.BundleTest.densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE`).
+
 ## Main definitions
 
 * `TauCeti.BundleTest.realSectionPseudodifferentialCLM`: the action on bundle tests of a real
@@ -71,6 +79,10 @@ regularity holds for it with the characteristic set of `D_ℂ`.
   `sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionCLM_real_union`, in the
   namespace `TauCeti.BundleTest`: **microlocal elliptic regularity**,
   `WF(v) ⊆ WF(D v) ∪ Char(D_ℂ) ∪ -Char(D_ℂ)`, and its `H^s` form.
+* `densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE`,
+  `densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE_eq_zero_iff`, in the namespace
+  `TauCeti.BundleTest`: the density transpose of `D` through a formal adjoint `D'`, and its kernel
+  on the tests `⟪w, ·⟫ ρ`.
 
 ## References
 
@@ -586,5 +598,80 @@ theorem sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionC
       ((realSectionPseudodifferentialCLM D hD).extendBundleDistributionCLM v),
     ← extendBundleDistributionCLM_complexifyLinearMap_oneTmulCLM]
   exact sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionCLM_union hD s _
+
+end TauCeti.BundleTest
+
+/-! ### Formal adjoints -/
+
+open MeasureTheory
+open scoped RealInnerProductSpace
+
+namespace TauCeti.BundleTest
+
+-- A smooth Riemannian metric on `M` is continuous.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [MeasurableSpace M] [BorelSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
+  [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, NormedAddCommGroup (W x)]
+  [∀ x, InnerProductSpace ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] W x)] [∀ x, IsComplexificationTopology (W x)]
+  {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯}
+  {D' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
+  (gV : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ F V)
+  (hgV : ∀ x (v w : V x), gV.inner x v w = ⟪v, w⟫)
+  (gW : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ G W)
+  (hgW : ∀ x (v w : W x), gW.inner x v w = ⟪v, w⟫)
+  (hDD' : D.IsFormalAdjoint D' (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M))
+  {m : ℝ} (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+
+include hgV hgW hDD' in
+/-- **The density transpose of a real operator through a formal adjoint.** Let `D` be a real
+operator whose complexification is a classical pseudodifferential operator, and let `D'` be a formal
+adjoint of `D` for the Riemannian volume. For the Riemannian density `ρ`, the density transpose of
+`D` sends the dual-density test `⟪w, ·⟫ ρ` of a smooth section `w` of `W` to `⟪D' w, ·⟫ ρ`. Nothing
+is assumed of `D'` beyond being a formal adjoint. -/
+theorem densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE
+    (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯) :
+    (realSectionPseudodifferentialCLM D hD).densityTranspose
+        (dualDensityCLE gW riemannianDensitySection_ne_zero (ofCompactSpace _ G W w)) =
+      dualDensityCLE gV riemannianDensitySection_ne_zero (ofCompactSpace _ F V (D' w)) := by
+  -- Both sides pair with a smooth section `u` to `∫ ⟪w, D u⟫ dV = ∫ ⟪D' w, u⟫ dV`.
+  have hw : IsCompact w.tsupport := w.isClosed_tsupport.isCompact
+  have : IsContinuousRiemannianBundle F V :=
+    ⟨gV.inner, gV.contMDiff.continuous, fun x v w ↦ (hgV x v w).symm⟩
+  have : IsContinuousRiemannianBundle G W :=
+    ⟨gW.inner, gW.contMDiff.continuous, fun x v w ↦ (hgW x v w).symm⟩
+  refine ext_integralDensity fun t ↦ ?_
+  obtain ⟨u, rfl⟩ := (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) F V).surjective t
+  rw [ContinuousLinearMap.isDensityTranspose_iff.1
+      (isDensityTranspose_densityTranspose_realSectionPseudodifferentialCLM hD),
+    realSectionPseudodifferentialCLM_ofCompactSpace]
+  simp only [ofCompactSpace_apply]
+  rw [integralDensity_dualDensityCLE_riemannianDensitySection gW hgW,
+    integralDensity_dualDensityCLE_riemannianDensitySection gV hgV]
+  simpa only [ofCompactSpace_apply, real_inner_comm] using hDD'.integral_inner_eq (s := u) (.inr hw)
+
+include hgV hgW hDD' in
+/-- The dual-density test `⟪w, ·⟫ ρ` of a smooth section `w` is killed by the density transpose of
+`D` exactly when `D' w = 0`, for a formal adjoint `D'` of `D`. -/
+theorem densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE_eq_zero_iff
+    (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯) :
+    (realSectionPseudodifferentialCLM D hD).densityTranspose
+        (dualDensityCLE gW riemannianDensitySection_ne_zero (ofCompactSpace _ G W w)) = 0 ↔
+      D' w = 0 := by
+  rw [densityTranspose_realSectionPseudodifferentialCLM_dualDensityCLE gV hgV gW hgW hDD' hD]
+  simp
 
 end TauCeti.BundleTest
