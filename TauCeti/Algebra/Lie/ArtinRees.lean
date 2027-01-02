@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import TauCeti.Algebra.Lie.UniversalEnveloping.ArtinRees
 public import TauCeti.Algebra.Lie.LowerCentralSeries
-import TauCeti.Algebra.Lie.UniversalEnveloping.Module
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Noetherian.Basic
 
 /-!
 # The Artin–Rees lemma for Lie modules

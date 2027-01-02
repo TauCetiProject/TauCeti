@@ -115,6 +115,7 @@ private theorem coeff_mem_of_mem_span {ι : Type*} {G : ℕ → Submodule A (ι 
     rw [← Finset.mem_antidiagonal.1 hp]
     exact hG p.1 p.2 (Submodule.smul_mem_smul (mem_coeffSubalgebra_iff.1 s.property p.1) (hf p.2))
 
+variable (R) in
 /-- The Artin–Rees lemma for submodules of a free module of finite rank. -/
 private theorem exists_pow_smul_top_inf_le_pi {ι : Type*} [Finite ι]
     [IsNoetherianRing (coeffSubalgebra fun n : ℕ ↦ (J ^ n).restrictScalars R)]
@@ -163,6 +164,7 @@ private theorem exists_pow_smul_top_inf_le_pi {ι : Type*} [Finite ι]
   · rw [hk hg hm]
     exact zero_mem _
 
+variable (R) in
 /-- **The Artin–Rees lemma over a noncommutative ring.** Let `J` be a two-sided ideal of a ring `A`
 whose Rees algebra `⨁ₙ Jⁿ Xⁿ` is left Noetherian, `M` a finitely generated left `A`-module and `N` a
 submodule. Then there is `k` with `Jⁿ M ∩ N = Jⁿ⁻ᵏ (Jᵏ M ∩ N)` for all `n ≥ k`. -/
@@ -170,7 +172,7 @@ theorem exists_pow_smul_top_inf_eq_of_isNoetherianRing_coeffSubalgebra [Module.F
     [IsNoetherianRing (coeffSubalgebra fun n : ℕ ↦ (J ^ n).restrictScalars R)] :
     ∃ k : ℕ, ∀ n ≥ k, J ^ n • ⊤ ⊓ N = J ^ (n - k) • (J ^ k • ⊤ ⊓ N) := by
   obtain ⟨m, π, hπ⟩ := Module.Finite.exists_fin' A M
-  obtain ⟨k, hk⟩ := exists_pow_smul_top_inf_le_pi (R := R) J (N.comap π)
+  obtain ⟨k, hk⟩ := exists_pow_smul_top_inf_le_pi R J (N.comap π)
   have hmap (n : ℕ) : (J ^ n • (⊤ : Submodule A (Fin m → A))).map π = J ^ n • ⊤ := by
     rw [Submodule.map_smul'', Submodule.map_top, LinearMap.range_eq_top.2 hπ]
   refine ⟨k, fun n hn ↦ le_antisymm ?_ ?_⟩
@@ -187,12 +189,13 @@ theorem exists_pow_smul_top_inf_eq_of_isNoetherianRing_coeffSubalgebra [Module.F
 
 end ArtinRees
 
+variable (R) in
 /-- A two-sided ideal whose Rees algebra is left Noetherian has the Artin–Rees property. -/
 theorem isArtinRees_of_isNoetherianRing_coeffSubalgebra
     [IsNoetherianRing (coeffSubalgebra fun n : ℕ ↦ (J ^ n).restrictScalars R)] :
     J.IsArtinRees := by
   refine J.isArtinRees_iff.2 fun M _ _ _ N _ n ↦ ?_
-  obtain ⟨k, hk⟩ := exists_pow_smul_top_inf_eq_of_isNoetherianRing_coeffSubalgebra (R := R) J N
+  obtain ⟨k, hk⟩ := exists_pow_smul_top_inf_eq_of_isNoetherianRing_coeffSubalgebra R J N
   refine ⟨n + k, ?_⟩
   rw [hk (n + k) (Nat.le_add_left k n), Nat.add_sub_cancel]
   exact smul_mono_right _ inf_le_right
