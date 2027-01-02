@@ -123,6 +123,14 @@ theorem inner_add_smul_sq_lt_collisionDiscriminant {ε : ℝ} {a u : E} (hu : u 
   rw [norm_sq_sub_radius_sq_mul_velocity_sq] at hin
   exact sub_neg.mp hin
 
+/-- Where the squared radial inner product is larger than the reduced discriminant, the free flight
+is strictly outside the collision sphere. -/
+theorem lt_norm_add_smul_of_collisionDiscriminant_lt {ε : ℝ} {a u : E} {s : ℝ}
+    (hs : collisionDiscriminant ε a u < inner ℝ (a + s • u) u ^ 2) : ε < ‖a + s • u‖ := by
+  rw [← sub_pos, ← norm_sq_sub_radius_sq_mul_velocity_sq] at hs
+  exact lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _)
+    (sub_pos.1 (pos_of_mul_pos_right hs (sq_nonneg _)))
+
 /-- A free flight with nonzero velocity `u ≠ 0` that is strictly inside the collision sphere at
 some time has a positive reduced discriminant. -/
 theorem collisionDiscriminant_pos_of_norm_add_smul_lt {ε : ℝ} {a u : E} (hu : u ≠ 0)

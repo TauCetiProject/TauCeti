@@ -174,7 +174,7 @@ theorem finMarginal_gaussian_contactScatter {N s : ℕ} (hs : s ≤ N) (Z : Fin 
 def fastPair : Fin 2 → E × E := ![(e₀, witnessV), (0, witnessW)]
 
 theorem fastPair_fst (i : Fin 2) : (fastPair i).1 = (touching 0 i).1 := by
-  fin_cases i <;> simp [fastPair, touching_def]
+  fin_cases i <;> simp [fastPair]
 
 theorem fastPair_mem_hardCoreSet : fastPair ∈ hardCoreSet 1 2 :=
   (mem_hardCoreSet_congr fastPair_fst).2 (touching_mem_hardCoreSet 0)

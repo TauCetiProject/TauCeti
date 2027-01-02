@@ -196,6 +196,20 @@ open _root_.HardSphere
 
 variable {N : ℕ} {Y V : Type*}
 
+/-- Two spheres are weakly separated if and only if their displacement has norm at least `ε`. -/
+theorem mem_hardCoreSet_two_iff [SeminormedAddCommGroup Y] {ε : ℝ}
+    {Z : Fin 2 → Y × V} :
+    Z ∈ hardCoreSet ε 2 ↔ ε ≤ ‖(Z 0).1 - (Z 1).1‖ := by
+  rw [← dist_eq_norm]
+  simp [Pairwise, Fin.forall_fin_two, dist_comm (Z 1).1]
+
+/-- Two spheres are strictly separated if and only if their displacement has norm more than `ε`. -/
+theorem mem_openHardCoreSet_two_iff [SeminormedAddCommGroup Y] {ε : ℝ}
+    {Z : Fin 2 → Y × V} :
+    Z ∈ openHardCoreSet ε 2 ↔ ε < ‖(Z 0).1 - (Z 1).1‖ := by
+  rw [← dist_eq_norm]
+  simp [Pairwise, Fin.forall_fin_two, dist_comm (Z 1).1]
+
 /-- The velocity negation `(X, V) ↦ (X, −V)` of a phase point. -/
 def negVelocities [Neg V] (Z : Fin N → Y × V) : Fin N → Y × V :=
   fun i ↦ ((Z i).1, -(Z i).2)
