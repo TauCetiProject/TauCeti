@@ -23,7 +23,8 @@ import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 
 Let `G` be a reductive group over an algebraically closed field of any characteristic, `T` a
 maximal torus and `λ` a cocharacter of `T`. If `λ` is fixed by the Weyl group of `T`, then `λ` is
-central in `G`.
+central in `G`. Applied to a reductive closed subgroup `M` of an affine group, this says that a
+cocharacter of a maximal torus of `M` centralizes `M` if it is fixed by the Weyl group of `M`.
 
 The proof does not use roots. The dynamic parabolic `P(λ)` has a Borel subgroup containing `T`,
 which contains the normal unipotent subgroup `U(λ)`; so some Borel subgroup of `G` contains `T` and
@@ -41,6 +42,9 @@ a reductive group such a subgroup is central. A central subgroup of `U(λ)` lies
   if `U(λ)` and `U(-λ)` lie in one solvable subgroup of a reductive group, then `Z(λ) = G`.
 * `TauCeti.reductiveCommHopfAlgProperty.isCentralPoint_cocharacter_of_forall_comp_eq`:
   **Weyl-invariant cocharacters of a maximal torus are central.**
+* `TauCeti.reductiveCommHopfAlgProperty.leviDefiningHopfIdeal_cocharacter_le_of_forall_comp_eq`:
+  a cocharacter of a maximal torus of a reductive closed subgroup `M` centralizes `M` if it is fixed
+  by the Weyl group of the torus in `M`.
 
 ## References
 
@@ -149,6 +153,25 @@ theorem isCentralPoint_cocharacter_of_forall_comp_eq {X : Type w} [CommGroup X]
     ((isBorelOverAlgClosed_iff k H B).mp hB).2.prop.geometricallySolvable hBU ?_
   rw [← BialgHom.cocharacter_inv, ← hnU, ← hnC]
   exact conjugate_mono n hCU
+
+/-- **A cocharacter fixed by the Weyl group of a reductive subgroup `M` centralizes `M`.** Let `M`
+cut out a reductive closed subgroup of an affine group `G` over an algebraically closed field, and
+let `π` be the coordinate map of a maximal torus `D(X)` of `M`. If a cocharacter `ψ` of `D(X)` is
+fixed by the Weyl group of `D(X)` in `M`, then the centralizer in `G` of the cocharacter of `G` that
+it gives contains `M`. In terms of Hopf ideals, the inclusion is reversed. -/
+theorem leviDefiningHopfIdeal_cocharacter_le_of_forall_comp_eq {X : Type w} [CommGroup X]
+    {M : HopfIdeal k H}
+    (hM : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H M))
+    (π : CommHopfAlgCat.quotient H.obj M →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π)
+    (hT : IsMaximalTorus k (CommHopfAlgCat.quotient H.obj M) (kerOfSurjective π hπ))
+    {ψ : X →* Multiplicative ℤ}
+    (hψ : ∀ w ∈ BialgHom.weylGroup π hπ, ψ.comp w.toMonoidHom = ψ) :
+    leviDefiningHopfIdeal ((π.comp (CommHopfAlgCat.mkQuotient H.obj M).hom).cocharacter ψ) ≤ M := by
+  have hmk := CommHopfAlgCat.mkQuotient_surjective H.obj M
+  have h := hM.isCentralPoint_cocharacter_of_forall_comp_eq π hπ hT hψ
+  rw [← BialgHom.leviDefiningHopfIdeal_eq_bot_iff_isCentralPoint,
+    BialgHom.leviDefiningHopfIdeal_eq_map_of_surjective _ hmk, BialgHom.cocharacter_comp] at h
+  exact ((map_eq_bot_iff_le_ker _ _ hmk).mp h).trans_eq (kerOfSurjective_mkBialgHom M)
 
 end reductiveCommHopfAlgProperty
 

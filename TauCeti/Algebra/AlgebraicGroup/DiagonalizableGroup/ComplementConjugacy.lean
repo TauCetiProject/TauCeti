@@ -42,9 +42,8 @@ be assumed normal: conjugation by `T(A)` preserves `N(A)` by the linearity hypot
 all the proof uses. Over a commutative `ℚ`-algebra `R`, an action of an affine group on a vector
 group `V(M)` by group automorphisms acts on the points `M →ₗ[R] A` by `A`-linear automorphisms
 (`TauCeti.AdditiveGroup.linearAutOfNaturality`). That result provides no comodule `V` and no
-identifications `ν`; it is the starting point for constructing them. Over an
-algebraically closed field of arbitrary characteristic, a diagonalizable subgroup such as a torus
-meets a smooth unipotent subgroup trivially
+identifications `ν`; it is the starting point for constructing them. Over any field, a
+diagonalizable subgroup such as a split torus meets a smooth unipotent subgroup trivially
 (`TauCeti.FiniteTypeCommHopfAlgCat.sup_eq_augmentation_of_groupLikeSpanned_of_smoothUnipotent`),
 which supplies the trivial-intersection hypothesis on `T'`.
 
