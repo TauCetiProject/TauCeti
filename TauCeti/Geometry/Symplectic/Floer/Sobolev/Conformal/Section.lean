@@ -47,8 +47,8 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   (`TauCeti.SymplecticForm.floerConformalZerothOrder`). It is as regular as `G` where `ρ` is
   positive and equally regular
   (`TauCeti.SymplecticForm.contDiffOn_uncurry_floerConformalZerothOrder`), and like `G` it is
-  affine in the perturbation `K_s`: a variation `δK` changes it by `-ρ^(-1/2) X_{δK}`
-  (`TauCeti.SymplecticForm.floerConformalZerothOrder_add_apply`,
+  affine in the perturbation `K_s`, for functions differentiable in the value: a variation `δK`
+  changes it by `-ρ^(-1/2) X_{δK}` (`TauCeti.SymplecticForm.floerConformalZerothOrder_add_apply`,
   `TauCeti.SymplecticForm.floerConformalZerothOrder_add_sum_mul`). For Hamiltonians multiplied by a
   function `χ` of the target it vanishes off the support of `χ`
   (`TauCeti.SymplecticForm.floerConformalZerothOrder_mul_eq_zero`), and where both Hamiltonians are
@@ -116,10 +116,14 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
 * **Locality in the data.** Data that agree near the values of `u` have the same realization along
   `u` (`TauCeti.SymplecticForm.floerConformalW1pOperator_congr_data_of_eventuallyEq`).
 
-The coefficients here are asked to be continuous in `(z, y)` only on `U × V`, for a set `U`
+The coefficients here are asked to be jointly continuous in `(z, y)` only on `U × V`, for a set `U`
 carrying almost all of the measure, as in `TauCeti.quasilinearSection`. On `W^{1,p}_0(U, V)` the
 area measure is carried by the domain `U` of the weight
-(`TauCeti.ConformalSobolev.ae_areaMeasure_mem`), so there nothing is asked of the coefficients
+(`TauCeti.ConformalSobolev.ae_areaMeasure_mem`), so there no continuity in `z` is asked of the
+coefficients off `U`. Their uniform bounds and their regularity in the value `y` can still be
+required at every `z`, as in `TauCeti.SymplecticForm.hasStrictFDerivAt_floerConformalSection_zero`;
+coefficients given on `U` only have to be extended with these properties. In
+`TauCeti.SymplecticForm.contDiff_floerConformalSection_of_isUniformlyContDiffOn` nothing is asked
 off `U`. The zeroth-order term `ρ^(-1/2) G` is continuous on `U × V` whenever `G` is, since a
 weight is continuous and positive on `U`
 (`TauCeti.SymplecticForm.continuousOn_floerConformalZerothOrder`). This covers weights that are
@@ -310,8 +314,9 @@ theorem continuous_fderiv_structure_and_floerConformalZerothOrder (ω : Symplect
   rw [Set.univ_prod_univ] at h
   exact ⟨continuousOn_univ.1 h.1, continuousOn_univ.1 h.2.1, continuousOn_univ.1 h.2.2⟩
 
-/-- Adding a variation `δK` to `K_s` changes the zeroth-order term `ρ^(-1/2) G` of the Floer
-operator in the orthonormal frame by `-ρ^(-1/2) X_{δK}`. -/
+/-- Where `K_s(z)` and `δK(z)` are differentiable in the target point, adding the variation `δK` to
+`K_s` changes the zeroth-order term `ρ^(-1/2) G` of the Floer operator in the orthonormal frame by
+`-ρ^(-1/2) X_{δK}`. -/
 theorem floerConformalZerothOrder_add_apply (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
     (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ)
     {δK : ℝ × ℝ → V → ℝ} {z : ℝ × ℝ} {y : V} (hKs : DifferentiableAt ℝ (Ks z) y)
@@ -323,9 +328,9 @@ theorem floerConformalZerothOrder_add_apply (ω : SymplecticForm V) (ρ : ℝ ×
     ω.floerZerothOrder_add_apply J Kt hKs hδK, smul_sub]
 
 /-- **The zeroth-order term in the orthonormal frame is affine in the perturbation.** For
-variations `δKᵢ` of `K_s` and weights `cᵢ`, the zeroth-order term `ρ^(-1/2) G` of the data
-`(J, K_s + ∑ cᵢ δKᵢ, K_t)` is that of `(J, K_s, K_t)` plus `∑ cᵢ` times the changes caused by the
-single variations. -/
+variations `δKᵢ` of `K_s` and weights `cᵢ`, where `K_s(z)` and the `δKᵢ(z)` are differentiable in
+the target point, the zeroth-order term `ρ^(-1/2) G` of the data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` is that
+of `(J, K_s, K_t)` plus `∑ cᵢ` times the changes caused by the single variations. -/
 theorem floerConformalZerothOrder_add_sum_mul {ι : Type*} [Fintype ι] (ω : SymplecticForm V)
     (ρ : ℝ × ℝ → ℝ) (J : ℝ × ℝ → V → V →L[ℝ] V) {Ks : ℝ × ℝ → V → ℝ} (Kt : ℝ × ℝ → V → ℝ)
     {δK : ι → ℝ × ℝ → V → ℝ} (c : ι → ℝ) {z : ℝ × ℝ} {y : V}
@@ -1274,9 +1279,9 @@ theorem floerConformalW1pOperator_congr_data_of_eventuallyEq
       ((h z hz).mono fun _ hy ↦ hy.2.2)]
 
 /-- Let the Floer data on `U` be continuous for `J` and `C¹` for the Hamiltonians, and let `w` be a
-`C¹` map whose Floer operator vanishes on `U` off a compact subset of `U`. Then the Floer operator
-along `w`, in the orthonormal frame of the metric of a weight `ρ` on `U`, lies in every `Lᵖ` of the
-area measure. -/
+map which is `C¹` on `U` and whose Floer operator vanishes on `U` off a compact subset of `U`. Then
+the Floer operator along `w`, in the orthonormal frame of the metric of a weight `ρ` on `U`, lies in
+every `Lᵖ` of the area measure. -/
 theorem memLp_inv_sqrt_smul_floerOperator_of_eq_zero_of_notMem (ω : SymplecticForm V)
     {U Z : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hρ : IsWeight U ρ) (hZ : IsCompact Z) (hZU : Z ⊆ U)
     {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
