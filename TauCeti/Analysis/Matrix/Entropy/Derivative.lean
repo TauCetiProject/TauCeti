@@ -53,9 +53,9 @@ private theorem IsHermitian.hasDerivAt_sum_rpow_mul_rpow (hρ : ρ.IsHermitian)
       (∑ i, ∑ j with hσ.eigenvalues j ≠ 0, hρ.eigenvalues i *
         (Real.log (hσ.eigenvalues j) - Real.log (hρ.eigenvalues i)) *
           ‖⟪hρ.eigenvectorBasis i, hσ.eigenvectorBasis j⟫_𝕜‖ ^ 2) 0 :=
-  HasDerivAt.fun_sum fun i _ ↦ HasDerivAt.fun_sum fun _ hj ↦
-    (Real.hasDerivAt_rpow_one_sub_mul_rpow_zero (hρ.eigenvalues i)
-      (Finset.mem_filter.1 hj).2).mul_const _
+  HasDerivAt.fun_sum fun i _ ↦ HasDerivAt.fun_sum fun j hj ↦
+    (Real.hasDerivAt_rpow_one_sub_mul_rpow_zero (a := hρ.eigenvalues i)
+      (b := hσ.eigenvalues j) fun hj₀ ↦ ((Finset.mem_filter.1 hj).2 hj₀).elim).mul_const _
 
 /-- For `ε ≠ 0` the zero eigenvalues of `σ` do not contribute to `Re Tr (ρ ^ (1 - ε) σ ^ ε)`. -/
 private theorem IsHermitian.re_trace_cfc_rpow_mul_cfc_rpow_of_ne_zero (hρ : ρ.IsHermitian)
@@ -77,25 +77,14 @@ theorem IsHermitian.hasDerivAt_re_trace_cfc_rpow_mul_cfc_rpow (hρ : ρ.IsHermit
     HasDerivAt (fun ε : ℝ ↦
         RCLike.re (cfc (fun x : ℝ ↦ x ^ (1 - ε)) ρ * cfc (fun x : ℝ ↦ x ^ ε) σ).trace)
       (-RCLike.re (ρ * (cfc Real.log ρ - cfc Real.log σ)).trace) 0 := by
-  -- A zero eigenvalue of `σ` overlaps only with zero eigenvalues of `ρ`.
-  have hzero {i j : n} (hj : hσ.eigenvalues j = 0)
-      (hij : ‖⟪hρ.eigenvectorBasis i, hσ.eigenvectorBasis j⟫_𝕜‖ ^ 2 ≠ 0) :
-      hρ.eigenvalues i = 0 :=
-    hρ.eigenvalues_eq_zero_of_inner_ne_zero hσ h (by simpa using hij) hj
-  refine ((hρ.hasDerivAt_sum_rpow_mul_rpow hσ).congr_of_eventuallyEq
-    (Eventually.of_forall fun ε ↦ ?_)).congr_deriv ?_
-  · rcases eq_or_ne ε 0 with rfl | hε
-    · simp only [hρ.re_trace_cfc_mul_cfc hσ, sub_zero, Real.rpow_one, Real.rpow_zero, mul_one]
-      refine Finset.sum_congr rfl fun i _ ↦ (Finset.sum_filter_of_ne
-        (p := fun j ↦ hσ.eigenvalues j ≠ 0) fun j _ hne hj ↦ hne ?_).symm
-      rw [hzero hj (right_ne_zero_of_mul hne), zero_mul]
-    · exact hρ.re_trace_cfc_rpow_mul_cfc_rpow_of_ne_zero hσ hε
-  · rw [hρ.re_trace_mul_cfc_log_sub_eq_sum hσ, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.sum_filter_of_ne (p := fun j ↦ hσ.eigenvalues j ≠ 0) fun j _ hne hj ↦ hne ?_,
-      ← Finset.sum_neg_distrib]
-    · exact Finset.sum_congr rfl fun j _ ↦ by ring
-    · rw [hzero hj (right_ne_zero_of_mul hne), zero_mul, zero_mul]
+  simp_rw [hρ.re_trace_cfc_mul_cfc hσ, hρ.re_trace_mul_cfc_log_sub_eq_sum hσ,
+    ← Finset.sum_neg_distrib]
+  refine HasDerivAt.fun_sum fun i _ ↦ HasDerivAt.fun_sum fun j _ ↦ ?_
+  by_cases hij : ⟪hρ.eigenvectorBasis i, hσ.eigenvectorBasis j⟫_𝕜 = 0
+  · simpa [hij] using hasDerivAt_const (0 : ℝ) (0 : ℝ)
+  · refine ((Real.hasDerivAt_rpow_one_sub_mul_rpow_zero
+      (hρ.eigenvalues_eq_zero_of_inner_ne_zero hσ h hij)).mul_const _).congr_deriv ?_
+    ring
 
 /-- If the support condition fails, the nonzero eigenvalues of `σ` do not exhaust the trace of the
 positive semidefinite matrix `ρ`. -/

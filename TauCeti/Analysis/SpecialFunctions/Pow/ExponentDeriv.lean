@@ -20,7 +20,7 @@ geometric mean `x ↦ a ^ (1 - x) * b ^ x` at the endpoint `x = 0`.
 
 * `Real.hasDerivAt_const_rpow_intCast`: for `a ≠ 0`, the derivative of `x ↦ a ^ x` at an integer
   `n` is `a ^ n * log a`.
-* `Real.hasDerivAt_rpow_one_sub_mul_rpow_zero`: for `b ≠ 0`, the derivative of
+* `Real.hasDerivAt_rpow_one_sub_mul_rpow_zero`: assuming `b = 0 → a = 0`, the derivative of
   `x ↦ a ^ (1 - x) * b ^ x` at `0` is `a * (log b - log a)`.
 -/
 
@@ -36,10 +36,10 @@ theorem hasDerivAt_const_rpow_intCast {a : ℝ} (ha : a ≠ 0) (n : ℤ) :
   · simpa [sin_int_mul_pi] using (hasStrictDerivAt_const_rpow_of_neg (x := n) ha).hasDerivAt
   · simpa using (hasStrictDerivAt_const_rpow ha n).hasDerivAt
 
-/-- For real `a` and `b ≠ 0`, the derivative of `x ↦ a ^ (1 - x) * b ^ x` at `x = 0` is
+/-- If `b = 0 → a = 0`, the derivative of `x ↦ a ^ (1 - x) * b ^ x` at `x = 0` is
 `a * (log b - log a)`. For `a = 0` it is zero; for negative `a` or `b` the logarithm is that of the
 absolute value. -/
-theorem hasDerivAt_rpow_one_sub_mul_rpow_zero (a : ℝ) {b : ℝ} (hb : b ≠ 0) :
+theorem hasDerivAt_rpow_one_sub_mul_rpow_zero {a b : ℝ} (h : b = 0 → a = 0) :
     HasDerivAt (fun x : ℝ ↦ a ^ (1 - x) * b ^ x) (a * (log b - log a)) 0 := by
   rcases eq_or_ne a 0 with rfl | ha
   · -- Near `x = 0` the exponent `1 - x` is nonzero, so the function vanishes.
@@ -47,7 +47,8 @@ theorem hasDerivAt_rpow_one_sub_mul_rpow_zero (a : ℝ) {b : ℝ} (hb : b ≠ 0)
     refine (hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_of_eventuallyEq ?_
     filter_upwards [eventually_ne_nhds (zero_ne_one' ℝ)] with x hx
     rw [zero_rpow (sub_ne_zero.2 hx.symm), zero_mul]
-  · have hA : HasDerivAt (fun x : ℝ ↦ a ^ (1 - x)) (-(a * log a)) 0 := by
+  · have hb : b ≠ 0 := mt h ha
+    have hA : HasDerivAt (fun x : ℝ ↦ a ^ (1 - x)) (-(a * log a)) 0 := by
       have h := hasDerivAt_const_rpow_intCast ha 1
       rw [Int.cast_one, ← sub_zero (1 : ℝ)] at h
       simpa using h.comp_const_sub 1 0
