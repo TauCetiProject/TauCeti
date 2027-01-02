@@ -41,7 +41,8 @@ variable {Ω E 𝕜 : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {F : Filtration ℕ m} {p : ℝ≥0∞} {C : ℝ≥0} {n : ℕ}
   {d e : Fin n → Ω → E} {x : Ω → E} {a : Ω → 𝕜} {c : Fin n → Ω → 𝕜}
 
--- The two comparison theorems use the same path realizations and coefficient indexing.
+-- For two paths and predictable coefficients, we adapt the path construction and
+-- coefficient indexing from `CubeBound.eLpNorm_smul_add_sum_smul_le_of_lpDifferences`.
 private theorem transfer_comparison {K : ℝ≥0∞} (hd : LpDifferences μ F p d)
     (he : ∀ i, AEStronglyMeasurable[F (i.val + 1)] (e i) μ)
     (htan : ∀ i, CondIdentDistrib (F i.val) (d i) (e i) μ) (hp : 1 ≤ p)
