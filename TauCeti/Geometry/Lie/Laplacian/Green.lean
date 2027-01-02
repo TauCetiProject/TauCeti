@@ -200,8 +200,8 @@ theorem re_integral_inner_laplacian_self_nonpos (hf : ContMDiff I 𝓘(ℝ, F) 2
 
 include hb in
 /-- **Green's identity for scalar functions**:
-`∫ f̄ Δ h dμ = -∑ᵢ ∫ (R_{Xᵢ} f)‾ (R_{Xᵢ} h) dμ` for a `B`-orthonormal basis `(Xᵢ)`, a `C¹` function
-`f` and a `C²` function `h` on a compact Lie group. -/
+`∫ conj(f) Δ h dμ = -∑ᵢ ∫ conj(R_{Xᵢ} f) (R_{Xᵢ} h) dμ` for a `B`-orthonormal basis `(Xᵢ)`, a
+right-invariant measure `μ` on a compact Lie group, a `C¹` function `f` and a `C²` function `h`. -/
 theorem integral_conj_mul_laplacian {f h : G → 𝕜} (hf : ContMDiff I 𝓘(ℝ, 𝕜) 1 f)
     (hh : ContMDiff I 𝓘(ℝ, 𝕜) 2 h) :
     ∫ g, conj (f g) * B.laplacian h g ∂μ =
