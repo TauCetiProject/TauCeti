@@ -200,11 +200,13 @@ theorem isFutureTimelike_knadsTimeOrientation_iff {x : U} {v : EuclideanSpace �
     (knadsTimeOrientation U M a e Λ hΞ hU k).IsFutureTimelike (x := x) v ↔
       (knadsMetric M a e Λ x).toBilinForm.IsTimelike v ∧
         knadsMetric M a e Λ x (knadsTimeVector M a e Λ x) v < 0 := by
-  refine LorentzianMetric.TimeOrientation.isFutureTimelike_iff.trans <|
-    (and_congr_right fun _ ↦ isFutureCausal_knadsTimeOrientation_iff hΞ hU).trans ?_
-  rw [knadsLorentzianMetric_eq_knadsMetric]
+  rw [knadsTimeOrientation_eq_mk]
+  refine LorentzianMetric.TimeOrientation.isFutureTimelike_mk_iff.trans ?_
+  rw [(knadsLorentzianMetric U M a e Λ hΞ hU k).apply_comm x v
+      (knadsTimeField U M a e Λ hΞ hU k x), knadsTimeField_apply,
+    knadsLorentzianMetric_eq_knadsMetric]
   -- The tangent space at a point of `U` is the model space by definition.
-  exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, h.1.isCausal, h.2⟩⟩
+  exact Iff.rfl
 
 /-- **The future direction where `Δ_r > 0`.** The vector `(r² + a²) ∂_t + a ∂_φ` is future-directed
 timelike exactly where `Δ_r > 0`. -/
@@ -240,11 +242,10 @@ theorem isFutureTimelike_knadsTimeOrientation_neg_single_one_iff (x : U) :
       knadsRhoSq a ((x : EuclideanSpace ℝ (Fin 4)) 1) ((x : EuclideanSpace ℝ (Fin 4)) 2) /
         knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) *
           ((1 + knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) ^ 2) / knadsXi a Λ) := by
-    have h := (isSymm_toBilinForm_knadsMetric (M := M) (a := a) (e := e) (Λ := Λ) (x := x)).eq
-      (knadsTimeVector M a e Λ x) (EuclideanSpace.single 1 1)
-    simp only [ContinuousLinearMap.toBilinForm_apply] at h
-    rw [map_neg, h, knadsMetric_single_one_apply, knadsTimeVector_one]
-    ring
+    have hα : knadsAlpha a x (EuclideanSpace.single 1 1) = 0 := by simp
+    have h1 : (EuclideanSpace.single 1 1 : EuclideanSpace ℝ (Fin 4)) 1 = 1 := by simp
+    rw [map_neg, knadsMetric_knadsTimeVector_apply hρ hΔ, hα, h1]
+    field
   rw [isFutureTimelike_knadsTimeOrientation_iff, LinearMap.BilinForm.isTimelike_iff,
     ContinuousLinearMap.toBilinForm_apply, hself, hpair,
     and_iff_left_of_imp fun h ↦ mul_neg_of_neg_of_pos h (by positivity)]

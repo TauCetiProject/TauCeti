@@ -47,16 +47,17 @@ and in the extremal case `T(r) = r + 2M log |r - M| - (M² + a²)/(r - M)` and `
 * `TauCeti.Manifold.isKerrStarPrimitive_zero_cosmological_of_lt` and
   `TauCeti.Manifold.isKerrStarPrimitive_zero_cosmological_of_eq`: the change of coordinates in the
   subextremal and in the extremal case.
-* `TauCeti.Manifold.isExtension_kerrNewmanExteriorRadii` and
-  `TauCeti.Manifold.isExtension_kerrNewmanInteriorRadii`: the extensions above. The second one is
-  stated without `a² + e² < M²`; outside the subextremal case its source is empty.
-* `TauCeti.Manifold.frontier_range_kerrNewmanExteriorRadii`: the boundary of the exterior in its
-  extension is the level `{r = r_+}`, which is the event horizon for `a² + e² ≤ M²`.
-* `TauCeti.Manifold.frontier_range_kerrNewmanInteriorRadii`: in the subextremal case the boundary of
-  the interior in its extension is the inner horizon.
-* `TauCeti.Manifold.not_isInextendible_kerrNewmanExteriorRadii` and
-  `TauCeti.Manifold.not_isInextendible_kerrNewmanInteriorRadii`: neither region is inextendible. For
-  the interior this has content only in the subextremal case, where the interior is nonempty.
+* `TauCeti.Manifold.isExtension_kerrStarRegionMap_kerrNewmanExteriorRadii` and
+  `TauCeti.Manifold.isExtension_kerrStarRegionMap_kerrNewmanInteriorRadii`: the extensions above.
+  The second one is stated without `a² + e² < M²`; outside the subextremal case its source is empty.
+* `TauCeti.Manifold.frontier_range_kerrStarRegionMap_kerrNewmanExteriorRadii`: the boundary of the
+  exterior in its extension is the level `{r = r_+}`, which is the event horizon for `a² + e² ≤ M²`.
+* `TauCeti.Manifold.frontier_range_kerrStarRegionMap_kerrNewmanInteriorRadii`: in the subextremal
+  case the boundary of the interior in its extension is the inner horizon.
+* `TauCeti.Manifold.not_isInextendible_knadsLorentzianMetric_kerrNewmanExteriorRadii` and
+  `TauCeti.Manifold.not_isInextendible_knadsLorentzianMetric_kerrNewmanInteriorRadii`: neither
+  region is inextendible. For the interior this has content only in the subextremal case, where the
+  interior is nonempty.
 * `TauCeti.Manifold.isNullHypersurface_knadsLevelMap_kerrNewmanOuterRadius` and
   `TauCeti.Manifold.isNullHypersurface_knadsLevelMap_kerrNewmanInnerRadius`: the horizons are null.
 
@@ -208,7 +209,7 @@ the level set `{r = r_+}`. Kerr-star primitives exist by
 `exists_isKerrStarPrimitive_kerrNewmanExteriorRadii`. If `a² + e² ≤ M²` then this level set is the
 event horizon, a null hypersurface (`isNullHypersurface_knadsLevelMap_kerrNewmanOuterRadius`), in
 the extremal case too. -/
-theorem isExtension_kerrNewmanExteriorRadii (hM : 0 < M)
+theorem isExtension_kerrStarRegionMap_kerrNewmanExteriorRadii (hM : 0 < M)
     (h : IsKerrStarPrimitive M a e 0 (kerrNewmanExteriorRadii M a e) T P) :
     (knadsLorentzianMetric (knadsRegion a (kerrNewmanExteriorRadii M a e)) M a e 0 (by simp)
       h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion k).val.IsExtension
@@ -225,7 +226,7 @@ metric. In the subextremal case `a² + e² < M²` the larger region contains the
 `{r = r_-}`, a null hypersurface (`isNullHypersurface_knadsLevelMap_kerrNewmanInnerRadius`), and the
 extension is across it. Otherwise `r_- = r_+`, so the interior, the source of the embedding, is
 empty, and the larger region does not contain the level `{r = r_-}`. -/
-theorem isExtension_kerrNewmanInteriorRadii (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
+theorem isExtension_kerrStarRegionMap_kerrNewmanInteriorRadii (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
     (h : IsKerrStarPrimitive M a e 0 (kerrNewmanInteriorRadii M a e) T P) :
     (knadsLorentzianMetric (knadsRegion a (kerrNewmanInteriorRadii M a e)) M a e 0 (by simp)
       h.knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion k).val.IsExtension
@@ -243,7 +244,7 @@ theorem isExtension_kerrNewmanInteriorRadii (hM : 0 < M) (hae : a ≠ 0 ∨ e �
 /-- **The boundary of the exterior** in the extension to `r > 0` is the level `{r = r_+}`. For
 `a² + e² ≤ M²` this level is the event horizon; for `a² + e² > M²` it is the level `{r = M}`, which
 is not a horizon. -/
-theorem frontier_range_kerrNewmanExteriorRadii (hM : 0 < M) :
+theorem frontier_range_kerrStarRegionMap_kerrNewmanExteriorRadii (hM : 0 < M) :
     frontier (range (kerrStarRegionMap a T P (kerrNewmanExteriorRadii_le hM.le a e))) =
         range (knadsLevelMap a (J := ⟨Ioi 0, isOpen_Ioi⟩) (kerrNewmanOuterRadius_pos hM a e)) := by
   have hI : frontier (kerrNewmanExteriorRadii M a e : Set ℝ) = {kerrNewmanOuterRadius M a e} :=
@@ -253,7 +254,7 @@ theorem frontier_range_kerrNewmanExteriorRadii (hM : 0 < M) :
 
 /-- **The inner horizon is the boundary of the interior** in the extension to `0 < r < r_+`, for
 `a² + e² < M²` and `a`, `e` not both `0`. -/
-theorem frontier_range_kerrNewmanInteriorRadii (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
+theorem frontier_range_kerrStarRegionMap_kerrNewmanInteriorRadii (hM : 0 < M) (hae : a ≠ 0 ∨ e ≠ 0)
     (hsub : a ^ 2 + e ^ 2 < M ^ 2) :
     frontier (range (kerrStarRegionMap a T P (kerrNewmanInteriorRadii_le hM.le a e))) =
       range (knadsLevelMap a (r₀ := kerrNewmanInnerRadius M a e)
@@ -272,7 +273,7 @@ theorem frontier_range_kerrNewmanInteriorRadii (hM : 0 < M) (hae : a ≠ 0 ∨ e
 `M > 0`, and for every `M` if `a ≠ 0`. For `a² + e² ≤ M²` the exterior is the block beyond the
 larger zero `r_+` of `Δ_r`; for `a² + e² > M²` there is no horizon, and the exterior is the region
 `r > M`. -/
-theorem not_isInextendible_kerrNewmanExteriorRadii (h : a ≠ 0 ∨ 0 < M) :
+theorem not_isInextendible_knadsLorentzianMetric_kerrNewmanExteriorRadii (h : a ≠ 0 ∨ 0 < M) :
     ¬ (knadsLorentzianMetric (knadsRegion a (kerrNewmanExteriorRadii M a e)) M a e 0 (by simp)
       (knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion
         fun _ hr ↦ (knadsDeltaR_pos_of_mem_kerrNewmanExteriorRadii hr).ne')
@@ -290,7 +291,7 @@ theorem not_isInextendible_kerrNewmanExteriorRadii (h : a ≠ 0 ∨ 0 < M) :
 /-- **The interior is not inextendible**, in any class `C^l` including the analytic one. In the
 subextremal case `a² + e² < M²` the interior is nonempty. Otherwise it is empty, and the statement
 says only that the empty region has a proper extension. -/
-theorem not_isInextendible_kerrNewmanInteriorRadii (M a e : ℝ) :
+theorem not_isInextendible_knadsLorentzianMetric_kerrNewmanInteriorRadii (M a e : ℝ) :
     ¬ (knadsLorentzianMetric (knadsRegion a (kerrNewmanInteriorRadii M a e)) M a e 0 (by simp)
       (knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion
         fun _ hr ↦ (knadsDeltaR_neg_of_mem_kerrNewmanInteriorRadii hr).ne)

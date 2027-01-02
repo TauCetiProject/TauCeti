@@ -70,6 +70,12 @@ theorem mem_knadsRegion :
     x ∈ knadsRegion a I ↔ x 1 ∈ I ∧ x 2 ∈ Ioo 0 π ∧ knadsRhoSq a (x 1) (x 2) ≠ 0 :=
   Iff.rfl
 
+/-- The point with coordinates `t, r, θ, φ` is in the region exactly when `r ∈ I`,
+`0 < θ < π` and `ρ² ≠ 0`. -/
+theorem toLp_mem_knadsRegion {t r θ φ : ℝ} :
+    !₂[t, r, θ, φ] ∈ knadsRegion a I ↔ r ∈ I ∧ θ ∈ Ioo 0 π ∧ knadsRhoSq a r θ ≠ 0 := by
+  simp [mem_knadsRegion]
+
 /-- A larger set of radii gives a larger region. -/
 @[gcongr]
 theorem knadsRegion_mono (h : I ≤ J) : knadsRegion a I ≤ knadsRegion a J :=
@@ -92,7 +98,7 @@ theorem knadsRhoSq_knadsDeltaR_sin_ne_zero_of_mem_knadsRegion {M e Λ : ℝ}
 /-- Every radius `r`, with `r ≠ 0` when `a = 0`, occurs in the region over a set containing it. -/
 theorem exists_mem_knadsRegion {r : ℝ} (hr : r ∈ I) (h : a ≠ 0 ∨ r ≠ 0) :
     ∃ x ∈ knadsRegion a I, x 1 = r := by
-  refine ⟨!₂[0, r, π / 4, 0], ⟨hr, ?_, ?_⟩, rfl⟩
+  refine ⟨!₂[0, r, π / 4, 0], toLp_mem_knadsRegion.mpr ⟨hr, ?_, ?_⟩, by simp⟩
   · exact ⟨div_pos pi_pos four_pos, div_lt_self pi_pos (by norm_num)⟩
   have hcos : cos (π / 4) ≠ 0 := by rw [cos_pi_div_four]; positivity
   rw [Ne, knadsRhoSq_eq_zero_iff]
@@ -140,7 +146,7 @@ theorem isPreconnected_knadsRegion (hI : IsPreconnected (I : Set ℝ)) (h : a �
   constructor
   · exact fun hx ↦ ⟨((x 1, x 2), (x 0, x 3)), ⟨hx, mem_univ _⟩, by ext i; fin_cases i <;> simp⟩
   · rintro ⟨p, ⟨hp, -⟩, rfl⟩
-    exact hp
+    exact toLp_mem_knadsRegion.mpr hp
 
 /-- **The components of a region** are the regions over the components of its set of radii. When
 `a = 0` the radii must be nonzero. -/

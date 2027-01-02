@@ -66,11 +66,18 @@ theorem mem_knadsLevelDomain {y : EuclideanSpace ℝ (Fin 3)} :
     y ∈ knadsLevelDomain a r₀ ↔ y 1 ∈ Ioo 0 π ∧ knadsRhoSq a r₀ (y 1) ≠ 0 :=
   Iff.rfl
 
+/-- The point with coordinates `v, θ, φ` is in the domain exactly when `0 < θ < π` and
+`ρ²(r₀, θ) ≠ 0`. -/
+theorem toLp_mem_knadsLevelDomain {v θ φ : ℝ} :
+    !₂[v, θ, φ] ∈ knadsLevelDomain a r₀ ↔ θ ∈ Ioo 0 π ∧ knadsRhoSq a r₀ θ ≠ 0 := by
+  simp [mem_knadsLevelDomain]
+
 /-- The parametrization `(v, θ, φ_*) ↦ (v, r₀, θ, φ_*)` of the level set `{r = r₀}` in the region
 over an open set of radii that contains `r₀`. -/
 def knadsLevelMap (a : ℝ) (hr : r₀ ∈ J) (y : knadsLevelDomain a r₀) : knadsRegion a J :=
   ⟨!₂[(y : EuclideanSpace ℝ (Fin 3)) 0, r₀, (y : EuclideanSpace ℝ (Fin 3)) 1,
-    (y : EuclideanSpace ℝ (Fin 3)) 2], mem_knadsRegion.mpr ⟨hr, mem_knadsLevelDomain.mp y.property⟩⟩
+    (y : EuclideanSpace ℝ (Fin 3)) 2], toLp_mem_knadsRegion.mpr
+      ⟨hr, mem_knadsLevelDomain.mp y.property⟩⟩
 
 @[simp]
 theorem coe_knadsLevelMap (hr : r₀ ∈ J) (y : knadsLevelDomain a r₀) :
@@ -89,7 +96,7 @@ theorem range_knadsLevelMap (hr : r₀ ∈ J) :
   · have hx' : (x : EuclideanSpace ℝ (Fin 4)) 1 = r₀ := hx
     refine ⟨⟨!₂[(x : EuclideanSpace ℝ (Fin 4)) 0, (x : EuclideanSpace ℝ (Fin 4)) 2,
       (x : EuclideanSpace ℝ (Fin 4)) 3],
-      mem_knadsLevelDomain.mpr (hx' ▸ (mem_knadsRegion.mp x.property).2)⟩,
+      toLp_mem_knadsLevelDomain.mpr (hx' ▸ (mem_knadsRegion.mp x.property).2)⟩,
       Subtype.ext ?_⟩
     ext i
     fin_cases i <;> simp [hx']
@@ -97,7 +104,8 @@ theorem range_knadsLevelMap (hr : r₀ ∈ J) :
 /-- The level set is nonempty, except for `r₀ = 0` when `a = 0`. -/
 theorem nonempty_knadsLevelDomain (h : a ≠ 0 ∨ r₀ ≠ 0) : Nonempty (knadsLevelDomain a r₀) := by
   obtain ⟨x, hx, hr⟩ := exists_mem_knadsRegion (I := ⊤) (Opens.mem_top r₀) h
-  exact ⟨⟨!₂[x 0, x 2, x 3], mem_knadsLevelDomain.mpr (hr ▸ (mem_knadsRegion.mp hx).2)⟩⟩
+  exact ⟨⟨!₂[x 0, x 2, x 3],
+    toLp_mem_knadsLevelDomain.mpr (hr ▸ (mem_knadsRegion.mp hx).2)⟩⟩
 
 /-- **The level set `{r = r₀}` is smoothly embedded.** -/
 theorem isSmoothEmbedding_knadsLevelMap (hr : r₀ ∈ J) :
