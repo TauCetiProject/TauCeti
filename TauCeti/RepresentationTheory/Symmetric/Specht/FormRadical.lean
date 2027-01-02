@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.RepresentationTheory.InvariantForm.Radical
-public import TauCeti.RepresentationTheory.Symmetric.Specht.SelfDual
 public import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
 public import TauCeti.RepresentationTheory.Symmetric.Specht.SubmoduleTheorem
+public import TauCeti.RepresentationTheory.Symmetric.Specht.TabloidForm
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Rank
 import TauCeti.LinearAlgebra.Span.Basic
@@ -18,8 +19,9 @@ import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 # The form radical of a Specht module and the modules `D^μ`
 
 The tabloid form of the Young permutation module `M^μ` restricts to an invariant symmetric form on
-the Specht module `S^μ`. Its radical `S^μ ∩ (S^μ)^⊥` is a subrepresentation, which vanishes over an
-ordered field but not in general over a field of positive characteristic. The quotient
+the Specht module `S^μ`. Its radical `Nat.Partition.spechtFormRadical` is the subrepresentation
+`S^μ ∩ (S^μ)^⊥`. Over a field, the form identifies `S^μ` with its dual when the radical is zero
+(`TauCeti.spechtModuleEquivDual`). In all cases the quotient
 
 `D^μ = S^μ / (S^μ ∩ (S^μ)^⊥)`
 
@@ -36,25 +38,24 @@ polytabloids. The last statement holds over every commutative ring.
 
 ## Main definitions
 
-* `TauCeti.spechtFormRadical`: the radical of the form on `S^μ`, as a subrepresentation.
 * `TauCeti.jamesModule`: the quotient `D^μ` of `S^μ` by the radical of its form.
 * `TauCeti.jamesModuleForm`: the form on `D^μ`.
 * `TauCeti.jamesModuleEquivDual`: the equivalence between `D^μ` and its dual.
 
 ## Main results
 
-* `TauCeti.map_subtype_spechtFormRadical`: inside `M^μ` the radical is `S^μ ∩ (S^μ)^⊥`.
-* `TauCeti.le_spechtFormRadical_of_ne_top` and `TauCeti.isCoatom_iff_eq_spechtFormRadical`: every
-  proper subrepresentation of `S^μ` lies in the radical, which is the unique maximal one when it is
-  proper.
+* `Nat.Partition.map_subtype_spechtFormRadical`: inside `M^μ` the radical is `S^μ ∩ (S^μ)^⊥`.
+* `Nat.Partition.le_spechtFormRadical_of_ne_top` and
+  `Nat.Partition.isCoatom_iff_eq_spechtFormRadical`: every proper subrepresentation of `S^μ`
+  lies in the radical, which is the unique maximal one when it is proper.
 * `TauCeti.isIrreducible_jamesModule_iff`: `D^μ` is irreducible exactly when it is not zero.
 * `TauCeti.algebraMap_intertwiningMap_jamesModule_bijective` and
   `TauCeti.isAbsolutelyIrreducible_jamesModule`: a nonzero `D^μ` has only scalar equivariant
   endomorphisms and is absolutely irreducible.
 * `TauCeti.isIrreducible_spechtModule_iff_spechtFormRadical_eq_bot`: when `D^μ` is not zero, `S^μ`
   is irreducible exactly when the radical is zero.
-* `TauCeti.spechtFormRadical_eq_bot_of_natCast_factorial_ne_zero`: the form radical is zero over
-  every field in which `n!` is not zero.
+* `Nat.Partition.spechtFormRadical_eq_bot_of_natCast_factorial_ne_zero`: the form radical is zero
+  over every field in which `n!` is not zero.
 * `TauCeti.finrank_jamesModule`: over every commutative ring, the rank of `D^μ` is the rank of the
   Gram matrix of the standard polytabloids.
 
@@ -70,6 +71,8 @@ namespace TauCeti
 
 open YoungTableau
 open YoungDiagram (ofPartition card_ofPartition)
+open _root_.Nat.Partition (spechtFormRadical spechtFormRadical_def toSubmodule_spechtFormRadical
+  mem_spechtFormRadical_iff spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero)
 open _root_.LinearMap (BilinForm)
 open _root_.Representation (IntertwiningMap)
 
@@ -81,28 +84,10 @@ variable {R : Type*} [CommRing R]
 
 /-! ### The radical of the form -/
 
-/-- **The form radical** of the Specht module `S^μ`: the subrepresentation of the vectors orthogonal
-to all of `S^μ` for the tabloid form. -/
-noncomputable def spechtFormRadical (μ : n.Partition) :
-    Subrepresentation (spechtModule (R := R) μ).ρ :=
-  (isInvariantForm_spechtModuleForm μ).kerSubrepresentation
-
-/-- The form radical carries the kernel of the form on the Specht module. -/
-@[simp]
-theorem toSubmodule_spechtFormRadical (μ : n.Partition) :
-    (spechtFormRadical (R := R) μ).toSubmodule = LinearMap.ker (spechtModuleForm (R := R) μ) :=
-  Representation.IsInvariantForm.toSubmodule_kerSubrepresentation _
-
-/-- A vector of `S^μ` lies in the form radical exactly when it is orthogonal to every vector of
-`S^μ`. -/
-@[simp]
-theorem mem_spechtFormRadical_iff {μ : n.Partition} {v : spechtModule (R := R) μ} :
-    v ∈ spechtFormRadical μ ↔ ∀ w : spechtModule (R := R) μ, spechtModuleForm μ v w = 0 :=
-  (Representation.IsInvariantForm.mem_kerSubrepresentation _).trans LinearMap.ext_iff
-
 /-- A vector of `S^μ` lies in the form radical exactly when it is orthogonal to every
 polytabloid. -/
-theorem mem_spechtFormRadical_iff_polytabloid {μ : n.Partition} {v : spechtModule (R := R) μ} :
+theorem _root_.Nat.Partition.mem_spechtFormRadical_iff_polytabloid {μ : n.Partition}
+    {v : spechtModule (R := R) μ} :
     v ∈ spechtFormRadical μ ↔ ∀ t : YoungTableau (ofPartition μ),
       tabloidForm (R := R) (shapePartition (ofPartition μ)) v.val (polytabloid (R := R) t) = 0 := by
   rw [mem_spechtFormRadical_iff]
@@ -111,7 +96,7 @@ theorem mem_spechtFormRadical_iff_polytabloid {μ : n.Partition} {v : spechtModu
   exact (spechtModuleForm_apply μ v ⟨_, polytabloid_mem_spechtSubrepresentation t⟩).symm.trans (h _)
 
 /-- **Inside the Young permutation module the form radical is `S^μ ∩ (S^μ)^⊥`.** -/
-theorem map_subtype_spechtFormRadical (μ : n.Partition) :
+theorem _root_.Nat.Partition.map_subtype_spechtFormRadical (μ : n.Partition) :
     (spechtFormRadical (R := R) μ).toSubmodule.map
         (spechtSubrepresentation (R := R) (ofPartition μ)).toSubmodule.subtype =
       (spechtSubrepresentation (R := R) (ofPartition μ) ⊓
@@ -124,56 +109,52 @@ theorem map_subtype_spechtFormRadical (μ : n.Partition) :
     toSubmodule_orthogonalSubrepresentation]
   exact LinearMap.BilinForm.map_subtype_ker_restrict_eq_inf_orthogonal permutationForm_isRefl _
 
-/-- The form radical is all of `S^μ` exactly when the form on `S^μ` is zero. -/
-@[simp]
-theorem spechtFormRadical_eq_top_iff_spechtModuleForm_eq_zero {μ : n.Partition} :
-    spechtFormRadical (R := R) μ = ⊤ ↔ spechtModuleForm (R := R) μ = 0 :=
-  (isInvariantForm_spechtModuleForm μ).kerSubrepresentation_eq_top_iff
-
 /-- The form radical is all of `S^μ` exactly when any two polytabloids are orthogonal. -/
-theorem spechtFormRadical_eq_top_iff {μ : n.Partition} :
+theorem _root_.Nat.Partition.spechtFormRadical_eq_top_iff {μ : n.Partition} :
     spechtFormRadical (R := R) μ = ⊤ ↔ ∀ s t : YoungTableau (ofPartition μ),
       tabloidForm (R := R) (shapePartition (ofPartition μ)) (polytabloid (R := R) s)
         (polytabloid (R := R) t) = 0 := by
   constructor
   · intro h s
-    exact mem_spechtFormRadical_iff_polytabloid.mp
+    exact Nat.Partition.mem_spechtFormRadical_iff_polytabloid.mp
       (h ▸ Subrepresentation.mem_top :
         (⟨_, polytabloid_mem_spechtSubrepresentation s⟩ : spechtModule (R := R) μ) ∈
           spechtFormRadical μ)
   · intro h
-    refine eq_top_iff.mpr fun v _ ↦ mem_spechtFormRadical_iff_polytabloid.mpr fun t ↦ ?_
+    refine eq_top_iff.mpr fun v _ ↦
+      Nat.Partition.mem_spechtFormRadical_iff_polytabloid.mpr fun t ↦ ?_
     exact (permutationForm_comm _ _).trans <| LinearMap.mem_ker.mp <|
       spechtSubrepresentation_le_ker_iff.mpr (h t) v.property
 
 /-- **The form radical is proper when the order of the column group is not zero**: if the order of
 the column group of a tableau `t` of shape `μ` is not zero in the coefficient ring, then the form
 radical of `S^μ` is not all of `S^μ`. -/
-theorem spechtFormRadical_ne_top_of_natCard_colSubgroup_ne_zero {μ : n.Partition}
-    (t : YoungTableau (ofPartition μ)) (h : (Nat.card (colSubgroup t) : R) ≠ 0) :
+theorem _root_.Nat.Partition.spechtFormRadical_ne_top_of_natCard_colSubgroup_ne_zero
+    {μ : n.Partition} (t : YoungTableau (ofPartition μ)) (h : (Nat.card (colSubgroup t) : R) ≠ 0) :
     spechtFormRadical (R := R) μ ≠ ⊤ := fun htop ↦
   -- The order of the column group of `t` is the value of the form at `e_t` and itself.
-  h <| (tabloidForm_polytabloid_self t).symm.trans (spechtFormRadical_eq_top_iff.mp htop t t)
-
-/-- Over a linearly and strictly ordered commutative ring, such as `ℤ` or `ℚ`, the form radical is
-zero. -/
-@[simp]
-theorem spechtFormRadical_eq_bot [LinearOrder R] [IsStrictOrderedRing R] (μ : n.Partition) :
-    spechtFormRadical (R := R) μ = ⊥ :=
-  Subrepresentation.toSubmodule_injective <| (toSubmodule_spechtFormRadical μ).trans <|
-    LinearMap.separatingLeft_iff_ker_eq_bot.mp (nondegenerate_spechtModuleForm μ).1
+  h <| (tabloidForm_polytabloid_self t).symm.trans
+    (Nat.Partition.spechtFormRadical_eq_top_iff.mp htop t t)
 
 /-! ### The module `D^μ` -/
 
 /-- **James's module `D^μ`**: the quotient of the Specht module `S^μ` by the radical of its form,
-bundled as a finitely generated representation of `Sₙ`. -/
+bundled as a finitely generated representation of `Sₙ`. We use the kernel presentation of the
+radical so that `TauCeti.Representation.IsInvariantForm.quotientForm` applies directly. -/
 noncomputable abbrev jamesModule (μ : n.Partition) : FDRep R (Equiv.Perm (Fin n)) :=
-  FDRep.of (spechtFormRadical (R := R) μ).quotient
+  FDRep.of (isInvariantForm_spechtModuleForm (R := R) μ).kerSubrepresentation.quotient
+
+/-- James's module is the quotient by the Specht form radical. -/
+theorem _root_.Nat.Partition.jamesModule_eq_quotient (μ : n.Partition) :
+    jamesModule (R := R) μ = FDRep.of (μ.spechtFormRadical (R := R)).quotient :=
+  congrArg (fun U : Subrepresentation (spechtModule (R := R) μ).ρ ↦ FDRep.of U.quotient)
+    (μ.spechtFormRadical_def (R := R)).symm
 
 /-- `D^μ` is nonzero exactly when the form radical of `S^μ` is proper. -/
 theorem nontrivial_jamesModule_iff {μ : n.Partition} :
-    Nontrivial (jamesModule (R := R) μ) ↔ spechtFormRadical (R := R) μ ≠ ⊤ :=
-  Submodule.Quotient.nontrivial_iff.trans
+    Nontrivial (jamesModule (R := R) μ) ↔ spechtFormRadical (R := R) μ ≠ ⊤ := by
+  rw [μ.jamesModule_eq_quotient]
+  exact Submodule.Quotient.nontrivial_iff.trans
     (Subrepresentation.toSubmodule_inj (ρ₂ := ⊤)).not
 
 /-- **The form on `D^μ`** induced by the form on `S^μ`. -/
@@ -212,9 +193,10 @@ theorem finrank_jamesModule (μ : n.Partition) :
   -- nondegenerate form on `D^μ` is the Gram matrix of the standard polytabloids.
   let v (S : StandardYoungTableau (ofPartition μ)) : jamesModule (R := R) μ :=
     Submodule.Quotient.mk (spechtModuleStandardBasis (R := R) μ S)
+  let q := (isInvariantForm_spechtModuleForm (R := R) μ).kerSubrepresentation.toSubmodule.mkQ
   have hv : Submodule.span R (Set.range v) = ⊤ :=
-    (congrArg (Submodule.span R) (Set.range_comp (⇑(spechtFormRadical (R := R) μ).toSubmodule.mkQ)
-      (⇑(spechtModuleStandardBasis (R := R) μ)))).trans <|
+    (congrArg (Submodule.span R)
+      (Set.range_comp (⇑q) (⇑(spechtModuleStandardBasis (R := R) μ)))).trans <|
         Submodule.span_image_eq_top_of_surjective (spechtModuleStandardBasis (R := R) μ).span_eq
           (Submodule.mkQ_surjective _)
   refine (LinearMap.BilinForm.rank_toMatrixAux_eq_finrank
@@ -260,9 +242,9 @@ end CommRing
 
 /-! ### Simplicity over a field
 
-By definition `spechtFormRadical μ` is the radical of the invariant form `spechtModuleForm μ` and
-`jamesModule μ` is the quotient by it, so the results on an invariant form `B` for which an element
-of the group algebra acts by `v ↦ B(v, e) e` apply to them as they are stated. -/
+`Nat.Partition.spechtFormRadical_def` and `Nat.Partition.jamesModule_eq_quotient` let us apply
+the results on an invariant form `B` for which an element of the group algebra acts by
+`v ↦ B(v, e) e`. -/
 
 section Field
 
@@ -270,9 +252,10 @@ variable {k : Type*} [Field k]
 
 /-- **James's submodule theorem inside the Specht module.** Over any field, every proper
 subrepresentation of `S^μ` lies in the form radical. -/
-theorem le_spechtFormRadical_of_ne_top {μ : n.Partition}
+theorem _root_.Nat.Partition.le_spechtFormRadical_of_ne_top {μ : n.Partition}
     {U : Subrepresentation (spechtModule (R := k) μ).ρ} (hU : U ≠ ⊤) :
     U ≤ spechtFormRadical μ := by
+  rw [spechtFormRadical_def]
   obtain ⟨t⟩ := YoungTableau.nonempty (ofPartition μ)
   obtain ⟨a, ha⟩ := exists_asAlgebraHom_spechtModule_eq_smul (R := k) t
   exact (isInvariantForm_spechtModuleForm μ).le_kerSubrepresentation_of_ne_top ha
@@ -280,9 +263,10 @@ theorem le_spechtFormRadical_of_ne_top {μ : n.Partition}
 
 /-- **The form radical is the unique maximal subrepresentation of `S^μ`**, over any field over which
 it is proper. -/
-theorem isCoatom_iff_eq_spechtFormRadical {μ : n.Partition}
+theorem _root_.Nat.Partition.isCoatom_iff_eq_spechtFormRadical {μ : n.Partition}
     (h : spechtFormRadical (R := k) μ ≠ ⊤) {U : Subrepresentation (spechtModule (R := k) μ).ρ} :
     IsCoatom U ↔ U = spechtFormRadical μ := by
+  rw [spechtFormRadical_def]
   obtain ⟨t⟩ := YoungTableau.nonempty (ofPartition μ)
   obtain ⟨a, ha⟩ := exists_asAlgebraHom_spechtModule_eq_smul (R := k) t
   exact (isInvariantForm_spechtModuleForm μ).isCoatom_iff_eq_kerSubrepresentation ha
@@ -296,7 +280,8 @@ theorem isIrreducible_jamesModule_iff {μ : n.Partition} :
       spechtFormRadical (R := k) μ ≠ ⊤ := by
   refine ⟨fun h ↦ nontrivial_jamesModule_iff.mp h.nontrivial, fun h ↦ ?_⟩
   exact Subrepresentation.isSimpleOrder_quotient_iff_isCoatom.mpr
-    ((isCoatom_iff_eq_spechtFormRadical h).mpr rfl)
+    ((Nat.Partition.isCoatom_iff_eq_spechtFormRadical h).mpr
+      (μ.spechtFormRadical_def (R := k)).symm)
 
 /-- **The equivariant endomorphisms of a nonzero `D^μ` are the scalars**, over any field: this holds
 as soon as the form radical of `S^μ` is proper. -/
@@ -330,16 +315,17 @@ theorem isIrreducible_spechtModule_iff_spechtFormRadical_eq_bot {μ : n.Partitio
       spechtFormRadical (R := k) μ = ⊥ := by
   refine ⟨fun hirr ↦ (hirr.eq_bot_or_eq_top _).resolve_right h, fun hbot ↦ ?_⟩
   exact isSimpleOrder_iff_isCoatom_bot.mpr
-    ((isCoatom_iff_eq_spechtFormRadical h).mpr hbot.symm)
+    ((Nat.Partition.isCoatom_iff_eq_spechtFormRadical h).mpr hbot.symm)
 
-/-- **The form radical of `S^μ` is zero over every field in which `n!` is not zero.** -/
-theorem spechtFormRadical_eq_bot_of_natCast_factorial_ne_zero (μ : n.Partition)
-    (h : (n.factorial : k) ≠ 0) : spechtFormRadical (R := k) μ = ⊥ := by
+/-- **The form radical of `S^μ` is zero over every field in which `n!` is not zero.**
+This supplies the hypothesis of `TauCeti.spechtModuleEquivDual` in `Specht.SelfDual`. -/
+theorem _root_.Nat.Partition.spechtFormRadical_eq_bot_of_natCast_factorial_ne_zero
+    (μ : n.Partition) (h : (n.factorial : k) ≠ 0) : μ.spechtFormRadical (R := k) = ⊥ := by
   have hdisj := disjoint_orthogonalSubrepresentation_spechtSubrepresentation (k := k)
     (ofPartition μ) (by rwa [card_ofPartition])
   refine Subrepresentation.toSubmodule_injective <|
     Submodule.map_injective_of_injective (Submodule.injective_subtype _) ?_
-  rw [map_subtype_spechtFormRadical, hdisj.eq_bot, Subrepresentation.toSubmodule_bot,
+  rw [μ.map_subtype_spechtFormRadical (R := k), hdisj.eq_bot, Subrepresentation.toSubmodule_bot,
     Subrepresentation.toSubmodule_bot, Submodule.map_bot]
 
 /-- **`D^μ` is self-dual**, over any field: the form on `D^μ` identifies it with its dual
