@@ -12,11 +12,12 @@ import TauCeti.RingTheory.Localization.Reduced
 /-!
 # Normality of invariant rings
 
-If a ring is integrally closed in an algebra with a compatible monoid action, the same
-holds for their fixed rings (`TauCeti.FixedPoints.isIntegrallyClosedIn_subring`). When the
-ambient algebra is reduced and Artinian, every prime localization of the smaller fixed
-ring is an integrally closed domain. This applies in particular to group actions when the
-total ring of fractions is Artinian.
+If a ring is integrally closed in an algebra with a compatible monoid action, then its ring of
+invariants is integrally closed in every subring of invariant elements of the algebra
+(`TauCeti.isIntegrallyClosedIn_of_forall_smul_eq`), in particular in the fixed ring
+(`TauCeti.FixedPoints.isIntegrallyClosedIn_subring`). When the ambient algebra is reduced and
+Artinian, every prime localization of the smaller fixed ring is an integrally closed domain. This
+applies in particular to group actions when the total ring of fractions is Artinian.
 -/
 
 public section
@@ -24,6 +25,31 @@ public section
 open Algebra
 
 namespace TauCeti
+
+/-- **Integral closedness descends to invariants.** Let a monoid `G` act compatibly on `B` and on a
+`B`-algebra `C` in which `B` is integrally closed. If `A` is the ring of invariants of `G` in `B`,
+then `A` is integrally closed in every `A`-subalgebra `D` of `C` that `G` fixes pointwise. If `G` is
+a group, the hypothesis `hinv` is `Algebra.IsInvariant A B G`. -/
+theorem isIntegrallyClosedIn_of_forall_smul_eq {A : Type*} (B C G : Type*) {D : Type*}
+    [CommRing A] [CommRing B] [CommRing C] [CommRing D] [Algebra A B] [Algebra A C] [Algebra A D]
+    [Algebra B C] [Algebra D C] [IsScalarTower A B C] [IsScalarTower A D C] [FaithfulSMul A B]
+    [FaithfulSMul D C] [Monoid G] [MulSemiringAction G B] [MulSemiringAction G C]
+    [SMulDistribClass G B C] [SMulCommClass G D C] [IsIntegrallyClosedIn B C]
+    (hinv : ∀ b : B, (∀ g : G, g • b = b) → ∃ a : A, algebraMap A B a = b) :
+    IsIntegrallyClosedIn A D := by
+  have hBC := IsIntegralClosure.algebraMap_injective B B C
+  have hDC := FaithfulSMul.algebraMap_injective D C
+  have hcomp (a : A) : algebraMap D C (algebraMap A D a) = algebraMap B C (algebraMap A B a) := by
+    rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+  refine isIntegrallyClosedIn_iff.2 ⟨fun a a' h ↦ ?_, fun {x} hx ↦ ?_⟩
+  · refine FaithfulSMul.algebraMap_injective A B (hBC ?_)
+    rw [← hcomp, h, hcomp]
+  · -- The image of `x` in `C` is integral over `B`, so it lies in `B`, and there it is invariant.
+    obtain ⟨b, hb⟩ := IsIntegrallyClosedIn.isIntegral_iff.1
+      ((hx.map (IsScalarTower.toAlgHom A D C)).tower_top (A := B))
+    rw [IsScalarTower.coe_toAlgHom'] at hb
+    obtain ⟨a, rfl⟩ := hinv b fun g ↦ hBC (by rw [algebraMap.smul', hb, smul_algebraMap])
+    exact ⟨a, hDC ((hcomp a).trans hb)⟩
 
 namespace FixedPoints
 
@@ -44,17 +70,12 @@ theorem isIntegrallyClosedIn_subring (K : Type*) [CommRing K] [Algebra A K]
     letI := j.toAlgebra
     IsIntegrallyClosedIn (subring A G) (subring K G) := by
   let := j.toAlgebra
-  have hinj := IsIntegralClosure.algebraMap_injective A A K
-  refine isIntegrallyClosedIn_iff.mpr ⟨fun a b h ↦ Subtype.ext (hinj ?_), fun {x} hx ↦ ?_⟩
-  · rw [← hj a, ← hj b]
-    exact congrArg Subtype.val h
-  · have hx' : IsIntegral A (x : K) :=
-      hx.map_of_comp_eq (subring A G).subtype (subring K G).subtype
-        (RingHom.ext fun a ↦ (hj a).symm)
-    obtain ⟨a, ha⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hx'
-    have hfix : a ∈ subring A G := mem_subring.mpr fun g ↦ hinj (by
-      rw [← hsmul, ha, mem_subring.mp x.property g])
-    exact ⟨⟨a, hfix⟩, Subtype.ext ((hj _).trans ha)⟩
+  have : IsScalarTower (subring A G) (subring K G) K := .of_algebraMap_eq fun a ↦ (hj a).symm
+  have : SMulDistribClass G A K :=
+    ⟨fun g a x ↦ by rw [Algebra.smul_def, Algebra.smul_def, smul_mul', hsmul]⟩
+  have : SMulCommClass G (subring K G) K :=
+    ⟨fun g c x ↦ by simp_rw [Subring.smul_def, smul_eq_mul, smul_mul', mem_subring.mp c.property g]⟩
+  exact isIntegrallyClosedIn_of_forall_smul_eq A K G fun a ha ↦ ⟨⟨a, mem_subring.mpr ha⟩, rfl⟩
 
 /-- If the action extends to a reduced Artinian ring in which the original ring is integrally
 closed, every prime localization of the fixed ring is an integrally closed domain. -/

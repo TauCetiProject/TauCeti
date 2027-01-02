@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
+import TauCeti.RingTheory.Invariant.Normal.Basic
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -56,6 +57,8 @@ statements on the cyclic extension `E / F` to the case in which given units are 
   transcendental over `E` in the `z_{i,g}` with `g ≠ 1`.
 * `TauCeti.NormTorsor.liftAlgHom`: independent elements with the same relations in an extension `M`
   of `E` define an embedding of `L` into `M`.
+* `TauCeti.NormTorsor.algHom_ext`: an `E`-algebra homomorphism from `L` is determined by its values
+  on the coordinates.
 * `TauCeti.NormTorsor.exists_algEquiv`: these properties characterize `L` and its action.
 * `TauCeti.NormTorsor.functionField_def`: `K` is the fixed field of `G`.
 * `TauCeti.NormTorsor.norm_coord`: the norm of `z_{i,g}` from `L` to `K` is `b i`.
@@ -318,6 +321,16 @@ theorem adjoin_coord :
     IntermediateField.adjoin_le_iff]
   rintro _ ⟨_, ⟨p, rfl⟩, rfl⟩
   exact hmem p.1 p.2
+
+variable {G E b} in
+/-- Two `E`-algebra homomorphisms from the function field over `E` are equal if they agree on the
+coordinates `z_{i,g}`. -/
+@[ext]
+theorem algHom_ext {A : Type*} [Semiring A] [Algebra E A] {f f' : SplitFunctionField G E b →ₐ[E] A}
+    (h : ∀ i g, f (coord G E b i g) = f' (coord G E b i g)) : f = f' :=
+  IntermediateField.algHom_ext_of_adjoin_eq_top (adjoin_coord G E b) <| by
+    rintro _ ⟨p, rfl⟩
+    exact h p.1 p.2
 
 /-- The coordinates `z_{i,g}` with `g ≠ 1` are a transcendence basis of the function field
 over `E`. -/
@@ -595,18 +608,9 @@ theorem trdeg_functionField [Algebra.IsAlgebraic F E] :
 of `G` in `E`. The action on `E` need not be faithful. -/
 theorem isIntegrallyClosedIn_functionField [Algebra.IsInvariant F E G] :
     IsIntegrallyClosedIn F (FunctionField G E b) := by
-  refine isIntegrallyClosedIn_iff.2 ⟨(algebraMap F _).injective, fun {x} hx ↦ ?_⟩
   have := isIntegrallyClosedIn_splitFunctionField G E b
-  -- `x` is algebraic over `E`, so it lies in `E`, and there it is fixed by `G`.
-  obtain ⟨a, ha⟩ := IsIntegrallyClosedIn.isIntegral_iff.1
-    ((hx.map (FunctionField G E b).val).tower_top (A := E))
-  obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := F) (G := G) a fun g ↦
-    (algebraMap E (SplitFunctionField G E b)).injective <|
-      (algebraMap.coe_smul' g a _).trans <| (congrArg (g • ·) ha).trans <|
-        (x.property g).trans ha.symm
-  refine ⟨r, Subtype.ext ?_⟩
-  rw [← hr, ← IsScalarTower.algebraMap_apply] at ha
-  exact ha
+  exact isIntegrallyClosedIn_of_forall_smul_eq E (SplitFunctionField G E b) G
+    (Algebra.IsInvariant.isInvariant (A := F))
 
 end FunctionField
 
