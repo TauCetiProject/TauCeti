@@ -68,6 +68,7 @@ any nontrivial ring they are pairwise disjoint. So over a field every point of t
 
 * `TauCeti.unitriangularStabilizerGroup_eq_inf_stabilizer`: `U'_w` is the stabilizer in `U` of
   the point `P_w B`.
+* `TauCeti.unitriangularStabilizerGroup_eq_inf_unitriangularSubgroup`: `U'_w = U ∩ P_w U P_w⁻¹`.
 * `TauCeti.unitriangularInversionGroup_inf_unitriangularStabilizerGroup` and
   `TauCeti.coe_unitriangularInversionGroup_mul_coe_unitriangularStabilizerGroup`: `U_w ∩ U'_w = 1`
   and `U_w U'_w = U`.
@@ -179,6 +180,22 @@ theorem unitriangularStabilizerGroup_eq_inf_stabilizer (w : Equiv.Perm ι) :
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · simpa [mul_assoc] using (upperTriangularGroup ι R).inv_mem h
   · simpa [mul_assoc] using (upperTriangularGroup ι R).inv_mem h
+
+/-- `U'_w` is `U ∩ P_w U P_w⁻¹`. Here `P_w U P_w⁻¹` is the group of block upper unitriangular
+matrices for the ranking `w⁻¹` of the indices. -/
+theorem unitriangularStabilizerGroup_eq_inf_unitriangularSubgroup (w : Equiv.Perm ι) :
+    unitriangularStabilizerGroup R w =
+      unitriangularSubgroup id R ⊓ unitriangularSubgroup w.symm R := by
+  ext g
+  rw [mem_unitriangularStabilizerGroup_iff, Subgroup.mem_inf,
+    unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id, UpperUnitriangularGroup.mem_iff]
+  refine and_congr_right fun hg ↦ ?_
+  rw [mem_unitriangularSubgroup, blockUnitriangular_iff_forall_le]
+  refine ⟨fun h i j hij ↦ ?_, fun h i j hij hw ↦ (h i j hw.le).trans (one_apply_ne hij.ne)⟩
+  obtain hlt | rfl | hgt := lt_trichotomy i j
+  · rw [h i j hlt (hij.lt_of_ne (w.symm.injective.ne hlt.ne')), one_apply_ne hlt.ne]
+  · rw [((isUpperUnitriangular_iff _).1 hg).2, one_apply_eq]
+  · rw [hg.isUpperTriangular hgt, one_apply_ne hgt.ne']
 
 /-- `U_w` meets the conjugate `P_w B P_w⁻¹` of the upper-triangular group trivially: an element of
 both has no nonzero entry above the diagonal. -/

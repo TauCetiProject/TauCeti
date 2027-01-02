@@ -53,6 +53,9 @@ that space. All inductions are unnormalised.
   at `l`, in terms of the average of `f` over a compact open subgroup of `N` which is large enough.
 * `TauCeti.SmoothRep.exists_compactOpenSubgroup_forall_mul_inv_mem_of_cIndFunctor_obj`: there is
   such a subgroup.
+* `TauCeti.SmoothRep.nonempty_jacquetFunctor_cIndFunctor_obj_iso_of_forall_mem`: if `H` contains
+  `ι(L)` and `H ∩ N` acts trivially on `σ`, then the Jacquet module of `c-Ind_H^G σ` is the
+  restriction of `δ ⊗ σ` to `L`.
 
 ## References
 
@@ -866,5 +869,50 @@ theorem cIndFunctorJacquetIso_hom_app_hom_hom_apply_mk [WeaklyLocallyCompactSpac
   · exact congrArg (quotientVolume hH h₀ hU • ·) <|
       (fiberMk_apply _ (isSmoothCharacter_quotientConjModulus _ _ hH h₀) X _).trans <|
         congrArg (Coinvariants.mk _) (cIndEvalOne_hom_hom_apply.{u, v, max v' w} X _)
+
+include hι hN hex in
+/-- **The Jacquet module of a representation induced from a subgroup containing `ι(L)`.** Suppose
+that `H` contains `ι(L)`, so that `H` is the semidirect product of `L` and of `H ∩ N`, and that
+`H ∩ N` acts trivially on `X`. Let `W` be a smooth representation of `L` on the module of `X`, on
+which `l` acts by the action of `ι l` on `X` times the factor by which conjugation by `ι l` scales
+the volumes of `(H ∩ N) \ N`. Then the Jacquet module of `c-Ind_H^G X` is isomorphic to `W`. -/
+theorem nonempty_jacquetFunctor_cIndFunctor_obj_iso_of_forall_mem [WeaklyLocallyCompactSpace G]
+    (hιH : ∀ l, ι l ∈ H) (X : SmoothRep.{max v v' w} A H)
+    (W : SmoothRep.{max v v' w} A L) (T : X.obj ≃ₗ[A] W.obj)
+    (hXN : ∀ n ∈ N.subgroupOf H, X.obj.ρ n = 1)
+    (hT : ∀ l v, W.obj.ρ l (T v) =
+      quotientConjModulus le_normalizer_of_normal
+          ((le_inf Subgroup.le_normalizer le_normalizer_of_normal).trans
+            Subgroup.inf_normalizer_le_normalizer_inf) hH h₀ ⟨ι l, hιH l⟩ •
+        T (X.obj.ρ ⟨ι l, hιH l⟩ v)) :
+    Nonempty ((jacquetFunctor A N ι).obj ((cIndFunctor.{u, v, max v' w} A H).obj X) ≅ W) := by
+  have hδ := isSmoothCharacter_quotientConjModulus (A := A) (le_normalizer_of_normal (K := H))
+    ((le_inf Subgroup.le_normalizer le_normalizer_of_normal).trans
+      Subgroup.inf_normalizer_le_normalizer_inf) hH h₀
+  have hδN := subgroupOf_le_ker
+    (hHM := (le_inf Subgroup.le_normalizer le_normalizer_of_normal).trans
+      Subgroup.inf_normalizer_le_normalizer_inf) hex hH h₀
+  have htop : H.comap (ι : L →* G) = ⊤ := eq_top_iff.2 fun l _ ↦ hιH l
+  let R := (resFunctor A (⟨(H.comap (ι : L →* G)).subtype, continuous_subtypeVal⟩ :
+    H.comap (ι : L →* G) →ₜ* L)).obj W
+  -- The coinvariants of `H ∩ N` on `δ ⊗ X` are the restriction of `W` to `ι⁻¹(H) = L`.
+  let I := (N.subgroupOf H).jacquetObjIso (ι.subgroupComap H) (V := (twist _ hδ).obj X) (W := R)
+    T.toLinearMap
+    (fun n v ↦ by
+      refine congrArg T ((twist_obj_obj_ρ_apply _ hδ X _ v).trans ?_)
+      rw [hXN n n.property, MonoidHom.mem_ker.1 (hδN n.property), one_smul, one_apply_eq_self])
+    (fun v hv ↦ by
+      rw [show v = 0 from T.map_eq_zero_iff.1 hv]
+      exact zero_mem _)
+    T.surjective fun l v ↦ by
+      have hl : ι.subgroupComap H l = ⟨ι l, hιH l⟩ :=
+        Subtype.ext (ContinuousMonoidHom.subgroupComap_apply_coe _ _ _)
+      refine .trans ?_
+        ((LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply _ W l) (T v)).trans (hT l v)).symm
+      rw [← hl]
+      exact (congrArg T (twist_obj_obj_ρ_apply _ hδ X _ v)).trans (T.map_smul_of_tower _ _)
+  exact ⟨(cIndFunctorJacquetIso.{u, v, v', w} hι hN (fun _ _ ↦ hιH _) hex hH h₀).app X ≪≫
+    (cIndFunctor.{u, v', max v w} A (H.comap (ι : L →* G))).mapIso I ≪≫
+      cIndResIsoOfEqTop.{u, v', max v w} htop W⟩
 
 end TauCeti.SmoothRep

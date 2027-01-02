@@ -31,7 +31,8 @@ Mackey filtration of a compactly induced representation.
 
 * `TauCeti.range_mackeyCoset_eq_sdiff`: the orbit of `sᵢ H` is the difference of two consecutive
   unions.
-* `TauCeti.exists_isOpen_mackeyOrbitUnion`: the existence of a numbering with open unions.
+* `TauCeti.exists_isOpen_mackeyOrbitUnion`: the existence of a numbering with open unions, and
+  `TauCeti.exists_equiv_isOpen_mackeyOrbitUnion`, the same for given representatives.
 
 ## References
 
@@ -105,6 +106,24 @@ theorem range_mackeyCoset_eq_sdiff (hs : Injective fun i ↦ DoubleCoset.mk Q H 
 
 variable [TopologicalSpace G]
 
+/-- **Given orbits can be numbered with open initial unions.** If the elements `s i` of a finite
+family represent all double cosets in `Q \ G / H`, and if the orbits of the cosets `s i H` under `Q`
+are locally closed, then the family can be listed such that the union of the first `n` of these
+orbits is open for every `n`. -/
+theorem exists_equiv_isOpen_mackeyOrbitUnion [ContinuousConstSMul Q (G ⧸ H)] {ι : Type*} [Finite ι]
+    {s : ι → G} (hs : Surjective fun i ↦ DoubleCoset.mk Q H (s i))
+    (h : ∀ i, IsLocallyClosed (range (mackeyCoset (s i) H Q))) :
+    ∃ e : Fin (Nat.card ι) ≃ ι,
+      ∀ n, IsOpen (mackeyOrbitUnion H Q (fun i ↦ s (e i)) n : Set (G ⧸ H)) := by
+  choose i hi using hs
+  have hU : IsOpen (⋃ i, range (mackeyCoset (s i) H Q)) := by
+    convert isOpen_univ
+    exact univ_subset_iff.1 <| (iUnion_range_mackeyCoset H Q _ hi).ge.trans <|
+      iUnion_subset fun D ↦ subset_iUnion (fun i ↦ range (mackeyCoset (s i) H Q)) (i D)
+  obtain ⟨e, he⟩ := exists_equiv_fin_isOpen_biUnion_of_isLocallyClosed hU h
+    fun _ _ ↦ range_mackeyCoset_subset_closure
+  exact ⟨e, fun n ↦ by rw [coe_mackeyOrbitUnion]; exact he n⟩
+
 /-- **Orbits can be numbered with open initial unions.** If `Q` has finitely many orbits on `G ⧸ H`,
 all of them locally closed, there are representatives `s₀, …, sₖ₋₁` of the double cosets in
 `Q \ G / H` such that the union of the orbits of `s₀ H, …, sₙ₋₁ H` is open for every `n`. -/
@@ -116,14 +135,7 @@ theorem exists_isOpen_mackeyOrbitUnion [ContinuousConstSMul Q (G ⧸ H)]
         ∀ n, IsOpen (mackeyOrbitUnion H Q s n : Set (G ⧸ H)) := by
   have hr (D : DoubleCoset.Quotient (Q : Set G) (H : Set G)) : DoubleCoset.mk Q H D.out = D :=
     DoubleCoset.out_eq' D
-  have hU : IsOpen (⋃ D : DoubleCoset.Quotient (Q : Set G) (H : Set G),
-      range (mackeyCoset D.out H Q)) := by
-    rw [iUnion_range_mackeyCoset H Q _ hr]
-    exact isOpen_univ
-  obtain ⟨e, he⟩ := exists_equiv_fin_isOpen_biUnion_of_isLocallyClosed hU (fun D ↦ h D.out)
-    fun _ _ ↦ range_mackeyCoset_subset_closure
-  refine ⟨fun i ↦ (e i).out, by simpa only [hr] using e.bijective, fun n ↦ ?_⟩
-  rw [coe_mackeyOrbitUnion]
-  exact he n
+  obtain ⟨e, he⟩ := exists_equiv_isOpen_mackeyOrbitUnion (fun D ↦ ⟨D, hr D⟩) fun D ↦ h D.out
+  exact ⟨fun i ↦ (e i).out, by simpa only [hr] using e.bijective, he⟩
 
 end TauCeti
