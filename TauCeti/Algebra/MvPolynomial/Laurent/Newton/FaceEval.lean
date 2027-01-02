@@ -25,8 +25,10 @@ Let `l` be a linear functional which is at most `1` on the exponents of `φ`. It
 `σ = {x ∈ Δ | l x = 1}` of `Δ`, which does not contain the origin and may be empty, and `l ≤ h` on
 the cone over `Δ`, with equality exactly on the cone over `σ`. For a point `z` of the torus, the
 linear map with `x^m ↦ z^m` if `l(m) = h(m)` and `x^m ↦ 0` otherwise is multiplicative
-(`Module.Dual.faceEval`). On the symbol in degree one of a Laurent polynomial `f` it is the value at
-`z` of the face polynomial `f_σ` (`Module.Dual.faceEval_newtonSymbol_one`).
+(`Module.Dual.faceEval`). On the symbol in degree `a` of a Laurent polynomial `f` it is the value at
+`z` of the part of `f` supported on the points `x` of `a Δ` with `l x = a`
+(`Module.Dual.faceEval_newtonSymbol`). For `a = 1` this is the face polynomial `f_σ`
+(`Module.Dual.faceEval_newtonSymbol_one`).
 
 Every point of `gr` with values in a field arises in this way (`AlgHom.exists_eq_faceEval`).
 Geometrically, `Spec gr` is the union over the faces of `Δ` not containing the origin of the affine
@@ -55,6 +57,7 @@ the character extends to the lattice, that is, to a point `z` of the torus.
 public section
 
 open AddMonoidAlgebra Finset
+open scoped Pointwise
 
 namespace TauCeti.LaurentRing
 
@@ -125,17 +128,17 @@ theorem _root_.Module.Dual.faceEval_basis_ne_zero_iff [Nontrivial A] {m : newton
   rw [Module.Dual.faceEval_basis]
   split_ifs with h <;> simp [h]
 
-/-- **Evaluation of symbols of degree one.** Evaluation at a torus point `z` along the face
-`σ = {x ∈ Δ(φ) | l x = 1}` takes the symbol in degree one of `f` to the value `f_σ(z)` of the face
-polynomial. -/
+/-- **Evaluation of symbols.** Let `l` cut out the face `σ = {x ∈ Δ(φ) | l x = 1}`. Evaluation at a
+torus point `z` along `σ` takes the symbol in degree `a` of `f` to the value at `z` of the part of
+`f` supported on `{x ∈ a • Δ(φ) | l x = a}`, which is `a • σ` when `a ≠ 0`. -/
 @[simp]
-theorem _root_.Module.Dual.faceEval_newtonSymbol_one (f : newtonFiltration φ 1) :
-    l.faceEval hl z (newtonSymbol φ 1 f) =
-      aeval z (facePolynomial (f : LaurentRing R K) {x | x ∈ newtonPolytope φ ∧ l x = 1}) := by
+theorem _root_.Module.Dual.faceEval_newtonSymbol {a : ℝ} (f : newtonFiltration φ a) :
+    l.faceEval hl z (newtonSymbol φ a f) =
+      aeval z (facePolynomial (f : LaurentRing R K) {x | x ∈ a • newtonPolytope φ ∧ l x = a}) := by
   classical
   obtain ⟨f, hf⟩ := f
   have hf' := mem_newtonFiltration_iff.1 hf
-  have hsum : (⟨f, hf⟩ : newtonFiltration φ 1) = ∑ m ∈ f.coeff.support.attach,
+  have hsum : (⟨f, hf⟩ : newtonFiltration φ a) = ∑ m ∈ f.coeff.support.attach,
       ⟨single m (f.coeff m), single_mem_newtonFiltration _ (hf' m m.property).1
         (hf' m m.property).2⟩ := by
     refine Subtype.ext ?_
@@ -150,20 +153,26 @@ theorem _root_.Module.Dual.faceEval_newtonSymbol_one (f : newtonFiltration φ 1)
   refine sum_congr rfl fun ⟨m, hm⟩ _ ↦ ?_
   have hmC := mem_newtonConeMonoid.2 (hf' m hm).1
   have hle := apply_le_gauge_newtonPolytope hl (hf' m hm).1
-  have hiff : (latticePoint m ∈ {x | x ∈ newtonPolytope φ ∧ l x = 1}) ↔
-      gauge (newtonPolytope φ) (latticePoint m) = 1 ∧
-        l (latticePoint m) = gauge (newtonPolytope φ) (latticePoint m) := by
-    have hmem := (mem_newtonFiltration_iff_mem_smul.1 hf m hm).2
-    rw [Set.mem_smul_set] at hmem
-    simp only [one_smul, exists_eq_right] at hmem
-    exact ⟨fun h ↦ ⟨(hf' m hm).2.antisymm (h.2 ▸ hle), h.2.trans <|
-      ((hf' m hm).2.antisymm (h.2 ▸ hle)).symm⟩, fun h ↦ ⟨hmem, h.2.trans h.1⟩⟩
+  have hiff : (latticePoint m ∈ {x | x ∈ a • newtonPolytope φ ∧ l x = a}) ↔
+      gauge (newtonPolytope φ) (latticePoint m) = a ∧
+        l (latticePoint m) = gauge (newtonPolytope φ) (latticePoint m) :=
+    ⟨fun h ↦ ⟨(hf' m hm).2.antisymm (h.2 ▸ hle), h.2.trans <|
+      ((hf' m hm).2.antisymm (h.2 ▸ hle)).symm⟩,
+      fun h ↦ ⟨(mem_newtonFiltration_iff_mem_smul.1 hf m hm).2, h.2.trans h.1⟩⟩
   rw [newtonSymbol_single hmC (hf' m hm).2, facePolynomial_single, if_congr hiff rfl rfl, ite_and]
   split_ifs with h₁ h₂
   · rw [map_smul, Module.Dual.faceEval_basis, ite_eq_left h₂, ← map_smul, smul_single,
       smul_eq_mul, mul_one]
   · rw [map_smul, Module.Dual.faceEval_basis, ite_eq_right h₂, smul_zero, map_zero]
   · rw [map_zero, map_zero]
+
+/-- **Evaluation of symbols of degree one.** Evaluation at a torus point `z` along the face
+`σ = {x ∈ Δ(φ) | l x = 1}` takes the symbol in degree one of `f` to the value `f_σ(z)` of the face
+polynomial. -/
+theorem _root_.Module.Dual.faceEval_newtonSymbol_one (f : newtonFiltration φ 1) :
+    l.faceEval hl z (newtonSymbol φ 1 f) =
+      aeval z (facePolynomial (f : LaurentRing R K) {x | x ∈ newtonPolytope φ ∧ l x = 1}) := by
+  simpa only [one_smul] using l.faceEval_newtonSymbol hl z f
 
 end FaceEval
 
