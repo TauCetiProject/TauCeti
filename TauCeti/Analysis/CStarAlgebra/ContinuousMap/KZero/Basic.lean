@@ -41,8 +41,8 @@ the external product of operator `K₀` to the external product of bundles.
 * `TauCeti.ProjectionKZero.topologicalKZeroEquiv_map`: naturality in `X`.
 * `TauCeti.ProjectionKZero.topologicalKZeroEquiv_externalProduct`: for compact Hausdorff spaces,
   compatibility with external products, under `C(X, ℂ) ⊗min C(Y, ℂ) ≃ C(X × Y, ℂ)`.
-* `TauCeti.ProjectionKZero.topologicalKZeroEquiv_mul`: for a compact Hausdorff space, the product
-  of `K⁰(X)` in terms of the external product.
+* `TauCeti.ProjectionKZero.topologicalKZeroEquiv_mul_topologicalKZeroEquiv`: for a compact
+  Hausdorff space, the product of `K⁰(X)` in terms of the external product.
 * `TauCeti.ProjectionKZero.rankHom_topologicalKZeroEquiv`: compatibility with ranks.
 
 ## References
@@ -185,7 +185,7 @@ theorem topologicalKZeroEquiv_externalProduct {X : Type u} {Y : Type v} [Topolog
         pullback ℂ .snd (topologicalKZeroEquiv Y (GrothendieckAddGroup.of (.mk q hq))) := by
     rw [← topologicalKZeroEquiv_map, ← topologicalKZeroEquiv_map]
     simp only [externalProduct_of_mk, map_of_mk, topologicalKZeroEquiv_of_mk]
-    rw [kZeroEquiv_symm_toKZero_mk_mul]
+    rw [kZeroEquiv_symm_toKZero_mk_mul_kZeroEquiv_symm_toKZero_mk]
     congr 3
     ext ⟨i, i'⟩ ⟨j, j'⟩ z
     simp
@@ -195,8 +195,8 @@ theorem topologicalKZeroEquiv_externalProduct {X : Type u} {Y : Type v} [Topolog
 
 /-- **Products.** The product of two classes in the ring `K⁰(X)` corresponds to the external product
 of operator `K₀` classes, restricted along the diagonal of `X`. -/
-theorem topologicalKZeroEquiv_mul {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2Space X]
-    (a b : ProjectionKZero C(X, ℂ)) :
+theorem topologicalKZeroEquiv_mul_topologicalKZeroEquiv {X : Type u} [TopologicalSpace X]
+    [CompactSpace X] [T2Space X] (a b : ProjectionKZero C(X, ℂ)) :
     topologicalKZeroEquiv X a * topologicalKZeroEquiv X b =
       topologicalKZeroEquiv X (map (.ofClass (ContinuousMap.compStarAlgHom' ℂ ℂ
           ((ContinuousMap.id X).prodMk (.id X))))

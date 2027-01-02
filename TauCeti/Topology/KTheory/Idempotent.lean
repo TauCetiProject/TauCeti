@@ -33,8 +33,8 @@ product.
   matrix comes from a direct summand of a trivial bundle.
 * `TauCeti.TopologicalKZero.rankHom_kZeroEquiv_symm_toKZero_mk`: the rank of the class of an
   idempotent matrix.
-* `TauCeti.TopologicalKZero.kZeroEquiv_symm_toKZero_mk_mul`: products of classes of idempotent
-  matrices.
+* `TauCeti.TopologicalKZero.kZeroEquiv_symm_toKZero_mk_mul_kZeroEquiv_symm_toKZero_mk`:
+  products of classes of idempotent matrices.
 
 ## References
 
@@ -92,8 +92,8 @@ theorem rankHom_kZeroEquiv_symm_toKZero_mk {e : Matrix ι ι C(X, 𝕜)} (he : I
 
 /-- The product in `K⁰(X)` of the classes of two idempotent matrices of continuous functions is the
 class of their Kronecker product. -/
-theorem kZeroEquiv_symm_toKZero_mk_mul {e : Matrix ι ι C(X, 𝕜)} {f : Matrix κ κ C(X, 𝕜)}
-    (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
+theorem kZeroEquiv_symm_toKZero_mk_mul_kZeroEquiv_symm_toKZero_mk {e : Matrix ι ι C(X, 𝕜)}
+    {f : Matrix κ κ C(X, 𝕜)} (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
     (kZeroEquiv 𝕜 X).symm (IdempotentMonoid.toKZero _ (.mk e he)) *
         (kZeroEquiv 𝕜 X).symm (IdempotentMonoid.toKZero _ (.mk f hf)) =
       (kZeroEquiv 𝕜 X).symm (IdempotentMonoid.toKZero _ (.mk (e ⊗ₖ f) (he.kronecker hf))) := by
