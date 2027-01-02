@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Algebra
 public import TauCeti.NumberTheory.Quaternion.Adelic.Character
 import TauCeti.Algebra.Quaternion.MulMatrix
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AdeleTensor.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 import TauCeti.NumberTheory.NumberField.Global.DivisionAlgebra.Cocompact
+import TauCeti.Topology.Algebra.Algebra.Units
 
 /-!
 # The adelic quotients of a quaternion algebra
@@ -40,6 +42,8 @@ totally definite `D` (`TauCeti.QuaternionAlgebra.isDomain_of_isTotallyDefinite`)
   `Dˣ ≤ D(𝔸)¹`.
 * `TauCeti.QuaternionAlgebra.discreteTopology_range_adelicUnitEmbedding`: `Dˣ` is discrete in
   `D(𝔸)ˣ`, for every `D`.
+* `TauCeti.QuaternionAlgebra.isClosed_rationalUnitsMulIdeles`: `Dˣ 𝔸ˣ` is closed in `D(𝔸)ˣ`, for
+  every `D`.
 * `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsSubgroupOfNormOne`,
   `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsMulIdeles`:
   `Dˣ \ D(𝔸)¹` and `Dˣ 𝔸ˣ \ D(𝔸)ˣ` are compact if `D` is a division algebra.
@@ -115,6 +119,12 @@ instance discreteTopology_range_adelicUnitEmbedding :
   rw [← unitsMap_mapAlgHom]
   exact discreteTopology_range_unitsMap
     (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
+
+/-- **`Dˣ 𝔸ˣ` is closed in `D(𝔸)ˣ`**, for every quaternion algebra `D = ℍ[F,a,b]`. -/
+instance isClosed_rationalUnitsMulIdeles : IsClosed (rationalUnitsMulIdeles a b :
+    Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :=
+  (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _)
+    rfl).isClosed_range_unitsMap_sup_range_algebraMap (isClosed_principalSubgroup F)
 
 section Division
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Adelic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.ExternalTensor.Factorization
-import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
+import TauCeti.RepresentationTheory.Continuous.Unitary.ExternalTensor.Integrated
 
 /-!
 # The archimedean and finite components of an irreducible unitary representation
@@ -74,15 +74,9 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator
           ((π.restrict (.inr G Gf)).subrepresentation M.toSubmodule
             M.contRepresentation_apply_mem_toSubmodule)).UnitarilyEquivalent π := by
   rw [adelicIntegratedOperator_tmul, lieIntegratedOperator_eq_integratedOperatorCc,
-    locallyConstantIntegratedOperator_eq_integratedOperatorCc,
-    ← ContinuousLinearMap.mul_def] at hc h0
-  refine hirr.exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_mul hu
-    (integratedOperatorCc_mem_adjoin_range _ _ μ _) (fun g ↦ ?_) hc h0
-  -- The operator of `f` lies in the von Neumann algebra of `Gf`, which commutes with `G`.
-  refine (VonNeumannAlgebra.mem_commutant_iff.1
-    ((hu.restrict (.inr G Gf)).mem_commutant_adjoin_range_iff.2 fun h ↦ ?_) _
-    (integratedOperatorCc_mem_adjoin_range _ _ m _)).symm
-  simp [restrict_apply, ← map_mul]
+    locallyConstantIntegratedOperator_eq_integratedOperatorCc] at hc h0
+  exact hirr.exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator_comp hu _ _
+    μ m hc h0
 
 /-- **Factorization into archimedean and finite components.** Let `G` be a finite-dimensional Lie
 group and `Gf` a locally profinite group. An irreducible unitary representation `π` of `G × Gf` on

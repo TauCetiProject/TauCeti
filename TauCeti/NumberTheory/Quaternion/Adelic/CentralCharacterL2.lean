@@ -150,8 +150,6 @@ theorem mem_span_heckeCharacter_comp_normIdeleClass_iff {χ : HeckeCharacter F}
       ∀ x, EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
         (rationalUnitsMulIdelesCharacter a b hω) ρ x u =
         (χ (normIdeleClass a b x) : ℂ) • u := by
-  have := isClosed_unitsMulIdeles
-    (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
   -- Given explicitly, since the search for this instance times out on `rationalUnitsMulIdeles`.
   have : IsFiniteMeasureOnCompacts ρ := ⟨fun _ _ ↦ measure_lt_top ρ _⟩
   obtain ⟨ψ, hψ, hm, hψω⟩ := exists_unitary_eq_heckeCharacter_comp_normIdeleClass a b hω χ hχ
@@ -170,8 +168,6 @@ theorem existsUnique_heckeCharacter_comp_normIdeleClass_eq_span
     ∃! χ : HeckeCharacter F, ∃ hχ : ∀ z : 𝔸[F]ˣ, (χ (QuotientGroup.mk z) : ℂ) ^ 2 = ω z,
       W = Submodule.span ℂ
         {(isEquivariantL2_heckeCharacter_comp_normIdeleClass (ρ := ρ) hω hχ).toEquivariantL2} := by
-  have := isClosed_unitsMulIdeles
-    (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
   -- Given explicitly, since the search for this instance times out on `rationalUnitsMulIdeles`.
   have : IsFiniteMeasureOnCompacts ρ := ⟨fun _ _ ↦ measure_lt_top ρ _⟩
   obtain ⟨ψ, hc, hψω, hψ, hWψ⟩ :=
