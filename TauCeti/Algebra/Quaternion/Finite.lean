@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Quaternion.ModuleEquivalence.Basic
-import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.Algebra.Quaternion.SimpleModule
 
 /-!
 # Finite Hamilton modules and quaternionic spaces
@@ -96,9 +96,6 @@ theorem finrank_space (X : QuaternionicSpace.{u}) :
       have h' : (⟨(algebraMap ℝ ℍ r).re, (algebraMap ℝ ℍ r).imI⟩ : ℂ) = algebraMap ℝ ℂ r :=
         Complex.ext (by simp) (by simp)
       rw [h, h', zero_smul, add_zero]
-  have h := finrank_real_eq_two_mul_finrank_complex (V := X.space)
-  rw [e.finrank_eq, ← Module.finrank_mul_finrank ℝ ℍ X.toHamiltonModule,
-    Quaternion.finrank_eq_four] at h
-  omega
+  exact e.finrank_complex_eq_two_mul_finrank_quaternion
 
 end TauCeti.QuaternionicSpace
