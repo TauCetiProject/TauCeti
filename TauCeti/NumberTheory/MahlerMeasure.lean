@@ -155,12 +155,10 @@ theorem mahlerMeasure_map_prod_cyclotomic (s : Multiset ℕ) :
 disc, then all its complex roots lie on the unit circle. -/
 theorem norm_eq_one_of_mem_aroots_of_norm_le_one {f : ℤ[X]} (hf : f.Monic) (h0 : f.coeff 0 ≠ 0)
     (hroots : ∀ z ∈ f.aroots ℂ, ‖z‖ ≤ 1) : ∀ z ∈ f.aroots ℂ, ‖z‖ = 1 := by
-  -- The Mahler measure of `f` is the product of `max 1 ‖z‖` over the roots, that is `1`.
+  -- The Mahler measure of `f` is its leading coefficient `1`.
   have hM : (f.map (Int.castRingHom ℂ)).mahlerMeasure = 1 := by
-    rw [mahlerMeasure_eq_leadingCoeff_mul_prod_roots, (hf.map _).leadingCoeff, norm_one, one_mul]
-    refine Multiset.prod_eq_one fun x hx ↦ ?_
-    obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.mp hx
-    exact max_eq_left (hroots z (by rwa [aroots_def, algebraMap_int_eq]))
+    rw [mahlerMeasure_eq_norm_leadingCoeff_of_norm_le_one fun z hz ↦
+      hroots z (by rwa [aroots_def, algebraMap_int_eq]), (hf.map _).leadingCoeff, norm_one]
   intro z hz
   have hz0 : z ≠ 0 := by
     rintro rfl
