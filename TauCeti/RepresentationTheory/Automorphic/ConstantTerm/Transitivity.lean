@@ -93,7 +93,7 @@ private theorem measure_quotientMk_mul_mem_eq (hM : Λ ≤ normalizer (M : Set G
     exact integral_congr_ae (.of_forall fun m ↦
       indicator_const_eq_indicator_const (by simp only [mem_preimage, mem_ofPred_eq]))
   rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _), ← hfρ, ← hfρ]
-  exact constantTerm_mul_left_of_mem_normalizer Λ M hγ (hM hγ) hf (hfγ γ hγ)
+  exact constantTerm_mul_left_of_mem_normalizer Λ M (le_normalizer hγ) (hM hγ) hf (hfγ γ hγ)
     (fun δ hδ ↦ hfγ δ hδ.1) x
 
 /-- Transitivity of means for the whole group: if `Λ \ G` has finite volume, the mean of an
