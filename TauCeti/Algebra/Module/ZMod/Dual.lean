@@ -61,10 +61,10 @@ The case `n = p` prime is the linear algebra of the `𝔽_p`-vector space `M`.
   For finite `M` and values in the circle, bijectivity is Mathlib's
   `CommGroup.monoidHomMonoidHomEquiv`, written multiplicatively.
 
-`Function.Injective.internalHom_eval_injective` deduces from
-`Function.Injective.addMonoidHom_eval_injective` the injectivity of evaluation for internal homs
-with a group action. `TauCeti.InternalHom.eval_bijective_of_addEquiv_zmod` is the corresponding
-bijectivity for finite `M` and values in a group isomorphic to `ZMod n`.
+For internal homs with a group action, `TauCeti.InternalHom.eval_injective_iff` says that
+evaluation is injective exactly when evaluation without the action is, and
+`TauCeti.InternalHom.eval_bijective_of_addEquiv_zmod` is the bijectivity for finite `M` killed by
+`n ≠ 0` and values in a group isomorphic to `ZMod n`.
 
 ## References
 
@@ -97,6 +97,16 @@ theorem exists_addMonoidHom_zmod_apply_ne_zero (hM : ∀ x : M, n • x = 0) {a 
   have := DFunLike.congr_fun hf ⟨a, AddSubgroup.mem_zmultiples a⟩
   simpa [h, ← Units.val_eq_one, ← toAdd_eq_zero] using this.symm
 
+/-- Let `A` be an additive commutative monoid that contains a copy of `ZMod n` with `n ≠ 0`. Then
+evaluation from an additive commutative group killed by `n` to its double dual with values in `A` is
+injective. The group need not be finite. -/
+theorem _root_.Function.Injective.addMonoidHom_eval_injective {A : Type*} [AddCommMonoid A]
+    {i : ZMod n →+ A} (hi : Function.Injective i) (hM : ∀ x : M, n • x = 0) :
+    Function.Injective (AddMonoidHom.eval : M →+ (M →+ A) →+ A) := by
+  refine (injective_iff_map_eq_zero _).2 fun m hm ↦ by_contra fun hne ↦ ?_
+  obtain ⟨f, hf⟩ := exists_addMonoidHom_zmod_apply_ne_zero hM hne
+  exact hf ((map_eq_zero_iff i hi).1 (by simpa using DFunLike.congr_fun hm (i.comp f)))
+
 /-- On a `p`-torsion additive commutative group (`p` prime), every nonzero element is sent to any
 prescribed `p`-torsion element of any additive group by some additive homomorphism. -/
 theorem exists_addMonoidHom_apply_eq_of_nsmul_eq_zero {p : ℕ} [Fact p.Prime] {V W : Type*}
@@ -118,11 +128,9 @@ theorem natCard_addMonoidHom_zmod (hM : ∀ x : M, n • x = 0) :
       CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity, Nat.card_congr Multiplicative.toAdd]
   · have hinf : Infinite (M →+ ZMod n) := by
       refine ⟨fun h => ?_⟩
-      have : Finite M :=
-        Finite.of_injective (fun (a : M) (f : M →+ ZMod n) => f a) fun a b hab => by
-          by_contra hne
-          obtain ⟨f, hf⟩ := exists_addMonoidHom_zmod_apply_ne_zero hM (sub_ne_zero.2 hne)
-          exact hf (by rw [map_sub, sub_eq_zero]; exact congr_fun hab f)
+      have heval := Function.Injective.addMonoidHom_eval_injective
+        (i := AddMonoidHom.id (ZMod n)) Function.injective_id hM
+      have : Finite M := Finite.of_injective _ (DFunLike.coe_injective.comp heval)
       exact not_finite M
     rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite]
 
@@ -184,10 +192,12 @@ theorem forall_eq_zero_and_exists_eq_of_bijective_flip {M' : Type*} [AddCommGrou
     (hΦ : Function.Bijective Φ.flip) :
     (∀ x : M, (∀ y : M', Φ x y = 0) → x = 0) ∧
       ∀ φ : M' →+ ZMod n, ∃ x : M, ∀ y : M', Φ x y = φ y := by
-  have hsep : ∀ x : M, (∀ y : M', Φ x y = 0) → x = 0 := fun x hx => by_contra fun hne => by
-    obtain ⟨f, hf⟩ := exists_addMonoidHom_zmod_apply_ne_zero hM hne
-    obtain ⟨y, rfl⟩ := hΦ.2 f
-    exact hf (hx y)
+  have heval := Function.Injective.addMonoidHom_eval_injective
+    (i := AddMonoidHom.id (ZMod n)) Function.injective_id hM
+  have hsep : ∀ x : M, (∀ y : M', Φ x y = 0) → x = 0 := fun x hx =>
+    heval <| AddMonoidHom.ext fun f => by
+      obtain ⟨y, rfl⟩ := hΦ.2 f
+      simpa using hx y
   have hM' : ∀ y : M', n • y = 0 := fun y => hΦ.1 <| by
     ext x
     rw [map_nsmul, map_zero, smul_apply, nsmul_eq_mul, ZMod.natCast_self, zero_mul,
@@ -231,16 +241,6 @@ theorem AddEquiv.natCard_addMonoidHom_zmod {N : Type*} [AddCommGroup N] (e : N �
     (hM : ∀ x : M, n • x = 0) : Nat.card (M →+ N) = Nat.card M := by
   rw [Nat.card_congr (AddEquiv.addMonoidHomCongrRight (M := M) e).toEquiv,
     TauCeti.natCard_addMonoidHom_zmod hM]
-
-/-- Let `A` be an additive commutative monoid that contains a copy of `ZMod n` with `n ≠ 0`. Then
-evaluation from an additive commutative group killed by `n` to its double dual with values in `A` is
-injective. The group need not be finite. -/
-theorem Function.Injective.addMonoidHom_eval_injective {A : Type*} [AddCommMonoid A]
-    {i : ZMod n →+ A} (hi : Function.Injective i) (hM : ∀ x : M, n • x = 0) :
-    Function.Injective (AddMonoidHom.eval : M →+ (M →+ A) →+ A) := by
-  refine (injective_iff_map_eq_zero _).2 fun m hm ↦ by_contra fun hne ↦ ?_
-  obtain ⟨f, hf⟩ := TauCeti.exists_addMonoidHom_zmod_apply_ne_zero hM hne
-  exact hf ((map_eq_zero_iff i hi).1 (by simpa using DFunLike.congr_fun hm (i.comp f)))
 
 /-- For `e : N ≃+ ZMod n` with `n ≠ 0`, a `ℤ/n`-module has as many `ℤ/n`-linear maps to
 `N` as elements. -/

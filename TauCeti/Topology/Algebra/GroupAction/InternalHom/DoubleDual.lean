@@ -37,9 +37,10 @@ coefficient systems `ℤ/pⁱ` of a pro-`p` group are the case `n = pⁱ`.
 
 * `TauCeti.InternalHom.natCard_of_addEquiv_zmod`: `Nat.card (InternalHom G M N) = Nat.card M` for
   `M` killed by `n ≠ 0` and values in any additive group `N ≃+ ZMod n`.
-* `Function.Injective.internalHom_eval_injective`: evaluation into the double dual is injective on
-  a module killed by `n ≠ 0`, for values in any additive commutative monoid that contains a copy of
-  `ZMod n`, whatever the action of `G` on it.
+* `TauCeti.InternalHom.eval_injective_iff`: evaluation into the double internal dual is injective
+  exactly when the evaluation `AddMonoidHom.eval : M →+ (M →+ N) →+ N` without the actions is. For
+  `M` killed by `n ≠ 0` and `N` containing a copy of `ZMod n`, the latter is injective by
+  `Function.Injective.addMonoidHom_eval_injective`.
 * `TauCeti.InternalHom.eval_bijective_of_addEquiv_zmod`: evaluation into the double dual with
   values in any additive group `N ≃+ ZMod n`, whatever the action of `G` on `N`, is bijective on a
   finite module killed by `n ≠ 0`. The untwisted coefficients
@@ -92,21 +93,22 @@ theorem precomp_precomp_eval {M' : Type*} [AddMonoid M'] [DistribMulAction G M']
   ext φ
   simp
 
+/-- Evaluation into the double internal dual is injective if and only if evaluation into the double
+dual `(M →+ N) →+ N` of the underlying additive monoids is: the actions of `G` play no role. -/
+@[simp]
+theorem eval_injective_iff :
+    Function.Injective (eval G M N) ↔
+      Function.Injective (AddMonoidHom.eval : M →+ (M →+ N) →+ N) := by
+  have h (m m' : M) : eval G M N m = eval G M N m' ↔
+      (AddMonoidHom.eval m : (M →+ N) →+ N) = AddMonoidHom.eval m' := by
+    simp [InternalHom.ext_iff, DFunLike.ext_iff, (toAddMonoidHomEquiv G M N).forall_congr_left]
+  simp only [Function.Injective, h]
+
 end Eval
 
 section ZMod
 
 variable {G : Type*} {M : Type*} [AddCommGroup M] {n : ℕ} [NeZero n]
-
-/-- For a module `M` killed by `n ≠ 0`, evaluation into the double dual is injective, for values in
-any additive commutative monoid `N` with an action of `G` that contains a copy of `ZMod n`: the
-homomorphisms `M →+ N` separate the points of `M`. -/
-theorem _root_.Function.Injective.internalHom_eval_injective [Group G] [DistribMulAction G M]
-    {N : Type*} [AddCommMonoid N] [DistribMulAction G N] {i : ZMod n →+ N}
-    (hi : Function.Injective i) (hM : ∀ x : M, n • x = 0) :
-    Function.Injective (eval G M N) := fun m m' h ↦
-  hi.addMonoidHom_eval_injective hM <| AddMonoidHom.ext fun f ↦ by
-    simpa using congrArg (fun χ : InternalHom G (InternalHom G M N) N ↦ evalPairing G χ (of G f)) h
 
 section AddEquivZMod
 
@@ -131,7 +133,8 @@ theorem eval_bijective_of_addEquiv_zmod [Finite M] (hM : ∀ x : M, n • x = 0)
   have hN : ∀ y : N, n • y = 0 := fun y => by
     rw [← e.map_eq_zero_iff, map_nsmul, nsmul_eq_mul, ZMod.natCast_self, zero_mul]
   have hi : Function.Injective e.symm.toAddMonoidHom := e.symm.injective
-  refine (hi.internalHom_eval_injective hM).bijective_of_nat_card_le ?_
+  have heval := eval_injective_iff (G := G).2 (hi.addMonoidHom_eval_injective hM)
+  refine heval.bijective_of_nat_card_le ?_
   rw [natCard_of_addEquiv_zmod e (nsmul_eq_zero hN), natCard_of_addEquiv_zmod e hM]
 
 end AddEquivZMod
