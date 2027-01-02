@@ -21,13 +21,16 @@ import TauCeti.Analysis.Complex.SlitPlane
 # Stability regions, A-stability and L-stability of Runge–Kutta methods
 
 Applied to the linear test equation `y' = λ y` with step `h`, a Runge–Kutta method multiplies the
-current value by its stability function `R (h λ)` (`TauCeti.ButcherTableau.stabilityFunction`),
-as long as the stage equations are nonsingular, `det (1 - h λ A) ≠ 0`. The
-**stability region** of a tableau is the set of `z : ℂ` with `det (1 - z A) ≠ 0` and `‖R z‖ ≤ 1`:
-for `h λ` in it the numerical solution of the test equation stays bounded by its initial value,
-and for a constant step `h` with `‖R (h λ)‖ > 1` it grows geometrically from any nonzero initial
-value. The condition on the determinant excludes the points where the stage equations of the test
-equation are singular, at which `R` takes the junk value `1`.
+current value by its stability function `R (h λ)` (`TauCeti.ButcherTableau.stabilityFunction`).
+This holds for every `h λ`: where `det (1 - h λ A) = 0` the increment function is `0` and
+`R (h λ) = 1`, both by convention.
+
+The **stability region** of a tableau is the set of `z : ℂ` with `det (1 - z A) ≠ 0` and
+`‖R z‖ ≤ 1`: for `h λ` in it the numerical solution of the test equation stays bounded by its
+initial value, and for a constant step `h` with `‖R (h λ)‖ > 1` it grows geometrically from any
+nonzero initial value. The condition on the determinant excludes the points where the stage
+equations of the test equation are singular, at which the value `R z = 1` says nothing about the
+method.
 
 A tableau is **A-stable** if its stability region contains the closed left half-plane, that is, if
 for every test equation whose exact flow does not amplify solutions, and whatever the step, the
@@ -53,8 +56,9 @@ to `(1 + z/2) / (1 - z/2)` for `z ≠ 2`, tends to `-1` at infinity.
 
 ## Main results
 
-* `TauCeti.ButcherTableau.norm_oneStepSeq_increment_smul_le`: if every `h m λ` lies in the
-  stability region, then `‖Y n‖ ≤ ‖Y 0‖`.
+* `TauCeti.ButcherTableau.norm_oneStepSeq_increment_smul_le`: if `‖R (h m λ)‖ ≤ 1`
+  for every `m < n`, in particular if every `h m λ` lies in the stability region, then
+  `‖Y n‖ ≤ ‖Y 0‖`.
 * `TauCeti.ButcherTableau.tendsto_norm_oneStepSeq_increment_smul_atTop`: with a constant step
   `h` and `‖R (h λ)‖ > 1`, the numerical solution from `Y 0 ≠ 0` is unbounded.
 * `TauCeti.ButcherTableau.isBounded_stabilityRegion_iff_of_isExplicit`,
@@ -226,25 +230,23 @@ section TestEquation
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {lam : ℂ} {t₀ : ℝ} {y₀ : E}
 
-/-- **Bounded numerical solutions.** If `h m λ` lies in the stability region for every `m < n`,
-the `n`-th value of the numerical solution of `y' = λ y` is at most the initial value in norm. -/
+/-- **Bounded numerical solutions.** If `‖R (h m λ)‖ ≤ 1` for every `m < n`, the `n`-th value of
+the numerical solution of `y' = λ y` is at most the initial value in norm. This holds in particular
+if every `h m λ` lies in the stability region. -/
 theorem norm_oneStepSeq_increment_smul_le {h : ℕ → ℝ} {n : ℕ}
-    (hz : ∀ m < n, (h m : ℂ) * lam ∈ T.stabilityRegion) :
+    (hz : ∀ m < n, ‖T.stabilityFunction (h m * lam)‖ ≤ 1) :
     ‖oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ h y₀ n‖ ≤ ‖y₀‖ := by
-  rw [oneStepSeq_increment_smul_eq_prod_smul fun m hm ↦ (hz m hm).1, norm_smul, norm_prod]
+  rw [oneStepSeq_increment_smul_eq_prod_smul, norm_smul, norm_prod]
   exact mul_le_of_le_one_left (norm_nonneg _)
-    (prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun m hm ↦ (hz m (mem_range.mp hm)).2)
+    (prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun m hm ↦ hz m (mem_range.mp hm))
 
 /-- **Unbounded numerical solutions.** With a constant step `h` and `‖R (h λ)‖ > 1`, the
-numerical solution of `y' = λ y` from a nonzero initial value tends to infinity in norm. The
-stage equations are then nonsingular, `det (1 - h λ A) ≠ 0`, since otherwise `R (h λ) = 1`. -/
+numerical solution of `y' = λ y` from a nonzero initial value tends to infinity in norm. -/
 theorem tendsto_norm_oneStepSeq_increment_smul_atTop {h : ℝ}
     (hR : 1 < ‖T.stabilityFunction (h * lam)‖) (hy₀ : y₀ ≠ 0) :
     Tendsto (fun n ↦ ‖oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ (fun _ ↦ h) y₀ n‖)
       atTop atTop := by
-  have hdet : (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0 := fun hdet ↦ by
-    simp [stabilityFunction_of_det_eq_zero _ hdet] at hR
-  simp_rw [oneStepSeq_increment_smul_const_eq_pow_smul hdet, norm_smul, norm_pow]
+  simp_rw [oneStepSeq_increment_smul_const_eq_pow_smul, norm_smul, norm_pow]
   exact (tendsto_pow_atTop_atTop_of_one_lt hR).atTop_mul_const (norm_pos_iff.mpr hy₀)
 
 end TestEquation

@@ -26,8 +26,9 @@ These examples test `TauCeti.ButcherTableau.algStabMatrix`,
   `M = (1/16) (1, -1; -1, 1)` and is algebraically stable.
 * The two-stage Gauss tableau `TauCeti.Examples.ButcherTableau.gaussLegendre`,
   `A = (1/4, 1/4 - √3/6; 1/4 + √3/6, 1/4)`, `b = (1/2, 1/2)`, `c = (1/2 - √3/6, 1/2 + √3/6)`,
-  has `M = 0` and is algebraically stable. Its inverse and the uniqueness of its stage vectors
-  are in `TauCeti.Examples.Analysis.ODE.RungeKutta.StageUniqueness`.
+  has `M = 0` and is algebraically stable. Its absolute row sums are at most
+  `1/2 + √3/6`. Its inverse and the uniqueness of its stage vectors are in
+  `TauCeti.Examples.Analysis.ODE.RungeKutta.StageUniqueness`.
 * The two-stage Lobatto IIIC tableau `A = (1/2, -1/2; 1/2, 1/2)`, `b = (1/2, 1/2)`, `c = (0, 1)`
   has `M = (1/4) (1, -1; -1, 1)` and is algebraically stable.
 * The trapezoidal tableau `TauCeti.trapezoid`, `A = (0, 0; 1/2, 1/2)`, `b = (1/2, 1/2)`, has
@@ -134,6 +135,18 @@ theorem gaussLegendre_b : gaussLegendre.b = ![1 / 2, 1 / 2] := (rfl)
 /-- The nodes of the two-stage Gauss tableau. -/
 @[simp]
 theorem gaussLegendre_c : gaussLegendre.c = ![1 / 2 - √3 / 6, 1 / 2 + √3 / 6] := (rfl)
+
+/-- The absolute row sums of the two-stage Gauss matrix are at most `1/2 + √3/6`. -/
+theorem gaussLegendre_sum_abs_A_le (i : Fin 2) : ∑ j, |gaussLegendre.A i j| ≤ 1 / 2 + √3 / 6 := by
+  have h32 : 3 / 2 ≤ √3 := Real.le_sqrt_of_sq_le (by norm_num)
+  have h1 : |1 / 4 - √3 / 6| = √3 / 6 - 1 / 4 := by
+    rw [abs_of_nonpos (by linarith), neg_sub]
+  have h2 : |1 / 4 + √3 / 6| = 1 / 4 + √3 / 6 := abs_of_nonneg (by positivity)
+  revert i
+  refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
+  · norm_num [Fin.sum_univ_two, h1]
+  · norm_num [Fin.sum_univ_two, h2]
+    linarith
 
 /-- The algebraic stability matrix of the two-stage Gauss tableau vanishes: the entries of
 `A + Aᵀ` are all `1/2`. -/

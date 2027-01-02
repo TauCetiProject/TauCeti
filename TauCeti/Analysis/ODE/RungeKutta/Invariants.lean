@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearMap
+public import TauCeti.Analysis.ODE.OneStep.Basic
 public import TauCeti.Analysis.ODE.RungeKutta.NonlinearStability
 
 /-!
@@ -51,6 +52,9 @@ equation and its adjoint.
 * `TauCeti.ButcherTableau.map_add_smul_increment` and
   `TauCeti.ButcherTableau.bilin_add_smul_increment`: linear and quadratic invariants for the step
   `y + h • T.increment f t y h`.
+* `TauCeti.ButcherTableau.map_oneStepSeq_increment` and
+  `TauCeti.ButcherTableau.bilin_oneStepSeq_increment`: linear and quadratic invariants along the
+  numerical solution on any mesh.
 * `TauCeti.ButcherTableau.algStabMatrix_eq_zero_iff`: Cooper's condition entrywise,
   `b i * A i j + b j * A j i = b i * b j`.
 
@@ -151,5 +155,25 @@ theorem bilin_add_smul_increment (hT : T.algStabMatrix = 0) (B : E →ₗ[ℝ] E
   · rw [increment_def]
     exact bilin_add_smul_sum_eq_of_isStage hT B hB (isStage_stages hk)
   · simp [increment_def, stages_of_not_existsUnique hk]
+
+/-- Every linear invariant of the field is constant along the numerical solution, on every mesh.
+The steps may have any sign and size. -/
+theorem map_oneStepSeq_increment {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FunLike F E P] [LinearMapClass F ℝ E P] {f : ℝ → E → E} (ℓ : F) (hℓ : ∀ t u, ℓ (f t u) = 0)
+    (t₀ : ℝ) (h : ℕ → ℝ) (y₀ : E) (n : ℕ) :
+    ℓ (oneStepSeq (T.increment f) t₀ h y₀ n) = ℓ y₀ := by
+  induction n with
+  | zero => rw [oneStepSeq_zero]
+  | succ n ih => rw [oneStepSeq_succ, map_add_smul_increment ℓ hℓ, ih]
+
+/-- If the algebraic-stability matrix vanishes, every quadratic invariant of the field is constant
+along the numerical solution, on every mesh. The steps may have any sign and size. -/
+theorem bilin_oneStepSeq_increment {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : ℝ → E → E} (hT : T.algStabMatrix = 0) (B : E →ₗ[ℝ] E →ₗ[ℝ] P)
+    (hB : ∀ t u, B (f t u) u + B u (f t u) = 0) (t₀ : ℝ) (h : ℕ → ℝ) (y₀ : E) (n : ℕ) :
+    B (oneStepSeq (T.increment f) t₀ h y₀ n) (oneStepSeq (T.increment f) t₀ h y₀ n) = B y₀ y₀ := by
+  induction n with
+  | zero => rw [oneStepSeq_zero]
+  | succ n ih => rw [oneStepSeq_succ, bilin_add_smul_increment hT B hB, ih]
 
 end TauCeti.ButcherTableau

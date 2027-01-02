@@ -28,8 +28,9 @@ not a unit the matrix inverse is Mathlib's junk value `0`, and `R z = 1`.
 On the linear test equation `y' = λ y`, in any complex vector space, one step of size `h` of the
 Runge–Kutta method multiplies the initial value by `R (h λ)`: when `det (1 - h λ A) ≠ 0` the stage
 equations have exactly one solution, and every stage vector `k` gives
-`y + h • ∑ i, b i • k i = R (h λ) • y`. Linear stability of a method is therefore read off from
-`R`, which is what stability regions, A-stability and L-stability are built from.
+`y + h • ∑ i, b i • k i = R (h λ) • y`. Where the determinant vanishes the increment function has
+the junk value `0`, which agrees with `R (h λ) = 1`. Linear stability of a method is therefore read
+off from `R`, which is what stability regions, A-stability and L-stability are built from.
 
 Where `det (1 - z A) ≠ 0`, the stability function is the quotient of two determinants,
 `R z = det (1 - z A + z 𝟙 bᵀ) / det (1 - z A)`, a rational function of `z` with numerator and
@@ -51,17 +52,21 @@ at the constant vector `(z, …, z)`, that is, for an autonomous test equation.
 
 * `TauCeti.ButcherTableau.anStabilityFunction_const`: `R` is the AN-stability function at a
   constant vector.
+* `TauCeti.ButcherTableau.norm_stabilityFunction_eq_one_of_algStabMatrix_eq_zero`: `‖R z‖ = 1` on
+  the imaginary axis if the algebraic-stability matrix vanishes.
 * `TauCeti.ButcherTableau.stabilityFunction_eq_of_forall_eq`: `R z = 1 + z ∑ i, b i u i` for every
   solution `u` of `u = 𝟙 + z A u`, when `det (1 - z A) ≠ 0`.
 * `TauCeti.ButcherTableau.existsUnique_isStage_smul`: the stage equations of the test equation
-  have exactly one solution when `det (1 - h λ A) ≠ 0`.
+  have exactly one solution when `det (1 - h λ A) ≠ 0`, and by
+  `TauCeti.ButcherTableau.existsUnique_isStage_smul_iff` on a nonzero complex vector space only
+  then.
 * `TauCeti.ButcherTableau.add_smul_sum_eq_stabilityFunction_smul`,
   `TauCeti.ButcherTableau.add_smul_increment_eq_stabilityFunction_smul`: one step of the method on
   the test equation multiplies by `R (h λ)`;
   `TauCeti.ButcherTableau.add_smul_sum_eq_stabilityFunction_mul` is the form on `ℂ`.
 * `TauCeti.ButcherTableau.oneStepSeq_increment_smul_eq_prod_smul`,
-  `TauCeti.ButcherTableau.oneStepSeq_increment_smul_const_eq_pow_smul`: on the test equation, if
-  `det (1 - h m λ A) ≠ 0` for every `m < n`, the numerical solution on a mesh with steps `h m` is
+  `TauCeti.ButcherTableau.oneStepSeq_increment_smul_const_eq_pow_smul`: on the test equation the
+  numerical solution on a mesh with steps `h m` is
   `Y n = (∏ m < n, R (h m λ)) • Y 0`, and `Y n = R (h λ) ^ n • Y 0` for a constant step `h`.
 * `TauCeti.ButcherTableau.stabilityFunction_eq_det_div`: the determinant quotient.
 * `TauCeti.ButcherTableau.stabilityFunction_of_stages_one`: a one-stage tableau `A = (a)`,
@@ -132,6 +137,14 @@ theorem anStabilityFunction_const (z : ℂ) :
   exact congrArg _ (sum_congr rfl fun _ _ ↦ by ring)
 
 variable {T}
+
+/-- **Unit modulus on the imaginary axis.** If the algebraic-stability matrix of the tableau
+vanishes, its stability function satisfies `‖R z‖ = 1` for every `z` with real part `0`. Where
+`det (1 - z A) = 0`, `R z` is `1` by convention. -/
+theorem norm_stabilityFunction_eq_one_of_algStabMatrix_eq_zero (hT : T.algStabMatrix = 0) {z : ℂ}
+    (hz : z.re = 0) : ‖T.stabilityFunction z‖ = 1 := by
+  rw [← anStabilityFunction_const]
+  exact norm_anStabilityFunction_eq_one_of_algStabMatrix_eq_zero hT fun _ ↦ hz
 
 /-- The vector `u = (1 - z A)⁻¹ 𝟙` solves `u = 𝟙 + z A u` when `det (1 - z A) ≠ 0`. -/
 theorem one_sub_smul_inv_mulVec_apply {z : ℂ}
@@ -218,6 +231,28 @@ theorem existsUnique_isStage_smul
     rw [isStage_iff.mp hk' i]
     simp only [hsum', hsum, smul_smul]
 
+/-- On a nonzero complex vector space the stage equations of `y' = λ y` have exactly one solution
+if and only if `det (1 - h λ A) ≠ 0`. -/
+theorem existsUnique_isStage_smul_iff [Nontrivial E] :
+    (∃! k, T.IsStage (fun _ u ↦ lam • u) t y h k) ↔
+      (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0 := by
+  refine ⟨fun hk hdet ↦ ?_, existsUnique_isStage_smul⟩
+  obtain ⟨k, hk, huniq⟩ := hk
+  obtain ⟨v, hv0, hv⟩ := exists_mulVec_eq_zero_iff.2 hdet
+  obtain ⟨w, hw⟩ := exists_ne (0 : E)
+  rw [sub_mulVec, one_mulVec, smul_mulVec, sub_eq_zero] at hv
+  have hv' (i : Fin s) : v i = h * lam * ∑ j, (T.A i j : ℂ) * v j := by
+    simpa [mulVec, dotProduct] using congrFun hv i
+  -- Adding the null vector `v` to a stage vector gives another one.
+  refine hv0 (funext fun i ↦ (smul_eq_zero.1 ?_).resolve_right hw)
+  refine left_eq_add.1 (congrFun (huniq (fun i ↦ k i + v i • w) (isStage_iff.2 fun i ↦ ?_)) i).symm
+  have hsum : lam • h • ∑ j, T.A i j • v j • w = v i • w := by
+    conv_rhs => rw [hv' i]
+    simp only [mul_sum, sum_smul, smul_sum, ← Complex.coe_smul, smul_smul]
+    exact sum_congr rfl fun j _ ↦ congrArg (· • w) (by ring)
+  conv_lhs => rw [isStage_iff.1 hk i, ← hsum]
+  simp only [smul_add, sum_add_distrib, add_assoc]
+
 /-- **One step on the test equation.** If `k` is a stage vector of `y' = λ y` and
 `det (1 - h λ A) ≠ 0`, one step of the method multiplies the initial value by the stability
 function: `y + h • ∑ i, b i • k i = R (h λ) • y`. -/
@@ -232,14 +267,19 @@ theorem add_smul_sum_eq_stabilityFunction_smul
     rw [← Complex.coe_smul, smul_smul]
     exact congrArg (· • y) (by ring)
 
-/-- **One step on the test equation**, in terms of the increment function: if
-`det (1 - h λ A) ≠ 0`, then `y + h • T.increment (fun _ u ↦ λ • u) t y h = R (h λ) • y`. -/
-theorem add_smul_increment_eq_stabilityFunction_smul
-    (hdet : (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0) :
+/-- **One step on the test equation**, in terms of the increment function:
+`y + h • T.increment (fun _ u ↦ λ • u) t y h = R (h λ) • y`. Where `det (1 - h λ A) = 0` the
+increment is `0` and `R (h λ) = 1`, both by convention, so the formula holds there as well. -/
+theorem add_smul_increment_eq_stabilityFunction_smul :
     y + h • T.increment (fun _ u ↦ lam • u) t y h = T.stabilityFunction (h * lam) • y := by
-  rw [increment_def]
-  exact add_smul_sum_eq_stabilityFunction_smul hdet
-    (isStage_stages (existsUnique_isStage_smul hdet))
+  nontriviality E
+  by_cases hdet : (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det = 0
+  · rw [stabilityFunction_of_det_eq_zero _ hdet, increment_def,
+      stages_of_not_existsUnique fun hk ↦ existsUnique_isStage_smul_iff.1 hk hdet]
+    simp
+  · rw [increment_def]
+    exact add_smul_sum_eq_stabilityFunction_smul hdet
+      (isStage_stages (existsUnique_isStage_smul hdet))
 
 /-- **One step on the test equation on `ℂ`**: if `k` is a stage vector of `y' = λ y` on `ℂ` and
 `det (1 - h λ A) ≠ 0`, then `y + h • ∑ i, b i • k i = R (h λ) * y`. -/
@@ -257,26 +297,22 @@ section NumericalSolution
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {lam : ℂ} {t₀ : ℝ} {y₀ : E}
 
-/-- **The numerical solution of the test equation.** On `y' = λ y`, as long as the stage
-equations are nonsingular, the numerical solution of a Runge–Kutta method on a mesh with steps
-`h m` is `Y n = (∏ m < n, R (h m λ)) • Y 0`. -/
-theorem oneStepSeq_increment_smul_eq_prod_smul {h : ℕ → ℝ} {n : ℕ}
-    (hdet : ∀ m < n, (1 - ((h m : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0) :
+/-- **The numerical solution of the test equation.** On `y' = λ y` the numerical solution of a
+Runge–Kutta method on a mesh with steps `h m` is `Y n = (∏ m < n, R (h m λ)) • Y 0`. -/
+theorem oneStepSeq_increment_smul_eq_prod_smul (h : ℕ → ℝ) (n : ℕ) :
     oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ h y₀ n =
       (∏ m ∈ range n, T.stabilityFunction (h m * lam)) • y₀ := by
   induction n with
   | zero => simp [oneStepSeq_zero]
   | succ n ih =>
-    rw [oneStepSeq_succ, add_smul_increment_eq_stabilityFunction_smul (hdet n n.lt_succ_self),
-      ih fun m hm ↦ hdet m (hm.trans n.lt_succ_self), prod_range_succ, smul_smul, mul_comm]
+    rw [oneStepSeq_succ, add_smul_increment_eq_stabilityFunction_smul, ih, prod_range_succ,
+      smul_smul, mul_comm]
 
-/-- With a constant step `h` and `det (1 - h λ A) ≠ 0`, the numerical solution of `y' = λ y` is
-`Y n = R (h λ) ^ n • Y 0`. -/
-theorem oneStepSeq_increment_smul_const_eq_pow_smul {h : ℝ}
-    (hdet : (1 - ((h : ℂ) * lam) • T.A.map ((↑) : ℝ → ℂ)).det ≠ 0) (n : ℕ) :
+/-- With a constant step `h` the numerical solution of `y' = λ y` is `Y n = R (h λ) ^ n • Y 0`. -/
+theorem oneStepSeq_increment_smul_const_eq_pow_smul (h : ℝ) (n : ℕ) :
     oneStepSeq (T.increment fun _ u ↦ lam • u) t₀ (fun _ ↦ h) y₀ n =
       T.stabilityFunction (h * lam) ^ n • y₀ := by
-  rw [oneStepSeq_increment_smul_eq_prod_smul fun _ _ ↦ hdet, prod_const, card_range]
+  rw [oneStepSeq_increment_smul_eq_prod_smul, prod_const, card_range]
 
 end NumericalSolution
 

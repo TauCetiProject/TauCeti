@@ -51,6 +51,8 @@ stability.
 * `TauCeti.ButcherTableau.norm_one_add_sum_sq`: the identity for `‖K‖²` above.
 * `TauCeti.ButcherTableau.isANStable_of_isAlgebraicallyStable`: algebraic stability implies
   AN-stability.
+* `TauCeti.ButcherTableau.norm_anStabilityFunction_eq_one_of_algStabMatrix_eq_zero`: if the
+  algebraic-stability matrix vanishes, `‖K(Z)‖ = 1` whenever every `z i` is purely imaginary.
 * `TauCeti.ButcherTableau.isAlgebraicallyStable_of_eventually_anStabilityFunction_le`: if
   `‖K(ε ζ)‖ ≤ 1` for small `ε > 0` whenever `Re ζ ≤ 0`, the tableau is algebraically stable.
 * `TauCeti.ButcherTableau.isAlgebraicallyStable_of_isANStable`: for pairwise distinct nodes,
@@ -172,6 +174,18 @@ theorem isANStable_of_isAlgebraicallyStable (hT : T.IsAlgebraicallyStable) : T.I
       rw [one_add_one_smul_sum hu i, Complex.real_inner_mul_self_left]
       exact mul_nonpos_of_nonpos_of_nonneg (hz i) (sq_nonneg _)
   simpa only [one_smul, Complex.real_smul, norm_one, mul_assoc] using this
+
+/-- If the algebraic-stability matrix vanishes, `‖K(Z)‖ = 1` for every `z` with real parts `0`.
+Where `det (1 - A Z) = 0`, `K(Z)` is `1` by convention. -/
+theorem norm_anStabilityFunction_eq_one_of_algStabMatrix_eq_zero (hT : T.algStabMatrix = 0)
+    {z : Fin s → ℂ} (hz : ∀ i, (z i).re = 0) : ‖T.anStabilityFunction z‖ = 1 := by
+  by_cases hdet : (1 - T.A.map ((↑) : ℝ → ℂ) * diagonal z).det = 0
+  · rw [anStabilityFunction_def, nonsing_inv_apply_not_isUnit _ (by simp [hdet])]
+    simp
+  · have hu := one_sub_mul_diagonal_inv_mulVec_apply hdet
+    rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, anStabilityFunction_eq_of_forall_eq hdet hu,
+      norm_one_add_sum_sq hu, hT]
+    simp [hz]
 
 /-! ### The converse -/
 
