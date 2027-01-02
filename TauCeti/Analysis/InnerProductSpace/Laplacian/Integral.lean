@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.Mul
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -45,7 +46,8 @@ The integration-by-parts identities below also give the weighted energy identity
 For a compactly supported `C¹` function `f` and a function `u` that is `C²` near its support, the
 ground-state identity `∫ ‖∇(u f)‖² = ∫ u² ‖∇f‖² - ∫ u f² Δu`
 (`TauCeti.integral_norm_gradient_fun_mul_sq`) integrates the pointwise identity
-`‖∇(u f)‖² = u² ‖∇f‖² + ⟪∇u, ∇(u f²)⟫` (`TauCeti.norm_gradient_fun_mul_sq`).
+`‖∇(u f)‖² = u² ‖∇f‖² + ⟪∇u, ∇(u f²)⟫` (`TauCeti.norm_gradient_fun_mul_sq`, in
+`TauCeti.Analysis.Calculus.Gradient.Mul`).
 
 The file also provides compactly supported integration-by-parts identities for divergences and
 Laplacians: `TauCeti.integral_mul_finrank_add_inner_gradient` for `∇·(x u)`,
@@ -59,23 +61,6 @@ namespace TauCeti
 
 open MeasureTheory Filter Metric
 open scoped ContDiff Laplacian Gradient InnerProductSpace Topology
-
-/-- The pointwise **ground-state identity** `‖∇(u f)‖² = u² ‖∇f‖² + ⟪∇u, ∇(u f²)⟫`, at a point
-where `u` and `f` are differentiable. -/
-theorem norm_gradient_fun_mul_sq {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [CompleteSpace E] {u f : E → ℝ} {x : E} (hu : DifferentiableAt ℝ u x)
-    (hf : DifferentiableAt ℝ f x) :
-    ‖∇ (fun y ↦ u y * f y) x‖ ^ 2 =
-      u x ^ 2 * ‖∇ f x‖ ^ 2 + ⟪∇ u x, ∇ (fun y ↦ u y * f y ^ 2) x⟫_ℝ := by
-  have hsq : (fun y ↦ u y * f y ^ 2) = fun y ↦ (u y * f y) * f y := by
-    ext y; ring
-  rw [hsq, gradient_fun_mul (f := fun y ↦ u y * f y) (g := f) (hu.mul hf) hf,
-    gradient_fun_mul hu hf]
-  simp only [conj_trivial, norm_add_sq_real, norm_smul, inner_add_right, inner_smul_right,
-    real_inner_self_eq_norm_sq, Real.norm_eq_abs, mul_pow, sq_abs, smul_add, smul_smul,
-    inner_smul_left]
-  rw [real_inner_comm (∇ f x)]
-  ring
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
