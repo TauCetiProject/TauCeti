@@ -68,7 +68,7 @@ theorem Units.discreteTopology_zpowers_map_algebraMap {R : Type*} (A : Type*) [C
     [TopologicalSpace R] [Semiring A] [Nontrivial A] [Algebra R A] [TopologicalSpace A]
     [ContinuousMul A] [T1Space A] [ContinuousSMul R A] {t : Rˣ}
     (ht : IsTopologicallyNilpotent (t : R)) :
-    DiscreteTopology (Subgroup.zpowers (Units.map (algebraMap R A).toMonoidHom t)) :=
+    DiscreteTopology (Subgroup.zpowers (Units.map (algebraMap R A : R →* A) t)) :=
   Units.discreteTopology_zpowers (ht.map (φ := algebraMap R A) (continuous_algebraMap R A))
 
 namespace IsModuleTopology

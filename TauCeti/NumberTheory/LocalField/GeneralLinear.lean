@@ -53,7 +53,7 @@ theorem discreteTopology_zpowers_scalar (hϖ : IsUniformizer F ϖ) :
   cases isEmpty_or_nonempty ι
   · infer_instance
   have h := Units.discreteTopology_zpowers_map_algebraMap (Matrix ι ι F) hϖ.isTopologicallyNilpotent
-  have hs : Units.map (algebraMap F (Matrix ι ι F)).toMonoidHom ϖ = scalar ι ϖ :=
+  have hs : Units.map (algebraMap F (Matrix ι ι F) : F →* Matrix ι ι F) ϖ = scalar ι ϖ :=
     Units.ext (by simp [algebraMap_eq_diagonal, Pi.algebraMap_def])
   rwa [hs] at h
 

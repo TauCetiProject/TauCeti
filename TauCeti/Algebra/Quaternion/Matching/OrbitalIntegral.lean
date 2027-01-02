@@ -203,19 +203,20 @@ centralizer of `u`, and take the corresponding measure on the centralizer of `g`
 powers. -/
 theorem cutoffMeasure_zpowers_subgroupOf_centralizer_map_univ [T2Space F]
     [SecondCountableTopology F] [LocallyCompactSpace F] [BorelSpace ℍ[F,c₁,c₂,c₃]ˣ]
-    [BorelSpace (GL (Fin 2) F)]
-    {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
+    [BorelSpace (GL (Fin 2) F)] {u : ℍ[F,c₁,c₂,c₃]ˣ} {g : GL (Fin 2) F}
     (h : IsMatching (u : ℍ[F,c₁,c₂,c₃]) g.val) (hg : Irreducible g.val.charpoly) (ϖ : Fˣ)
-    [DiscreteTopology (Subgroup.zpowers (Units.map (algebraMap F ℍ[F,c₁,c₂,c₃]).toMonoidHom ϖ))]
+    [DiscreteTopology (Subgroup.zpowers
+      (Units.map (algebraMap F ℍ[F,c₁,c₂,c₃] : F →* ℍ[F,c₁,c₂,c₃]) ϖ))]
     (ν : Measure (Subgroup.centralizer {u})) [ν.IsHaarMeasure] :
     ((Subgroup.zpowers (GeneralLinearGroup.scalar (Fin 2) ϖ)).subgroupOf
         (Subgroup.centralizer {g})).cutoffMeasure
         (ν.map (h.centralizerContinuousMulEquiv hg)) Set.univ =
-      ((Subgroup.zpowers (Units.map (algebraMap F ℍ[F,c₁,c₂,c₃]).toMonoidHom ϖ)).subgroupOf
+      ((Subgroup.zpowers (Units.map (algebraMap F ℍ[F,c₁,c₂,c₃] : F →* ℍ[F,c₁,c₂,c₃]) ϖ)).subgroupOf
         (Subgroup.centralizer {u})).cutoffMeasure ν Set.univ := by
   let e := h.centralizerContinuousMulEquiv hg
-  let z : Subgroup.centralizer {u} := ⟨Units.map (algebraMap F ℍ[F,c₁,c₂,c₃]).toMonoidHom ϖ,
-    Subgroup.center_le_centralizer _ (Subgroup.range_unitsMap_algebraMap_le_center F _ ⟨ϖ, rfl⟩)⟩
+  let z : Subgroup.centralizer {u} :=
+    ⟨Units.map (algebraMap F ℍ[F,c₁,c₂,c₃] : F →* ℍ[F,c₁,c₂,c₃]) ϖ, Subgroup.center_le_centralizer _
+      (Subgroup.range_unitsMap_algebraMap_le_center F _ ⟨ϖ, rfl⟩)⟩
   have hez : (e z : GL (Fin 2) F) = GeneralLinearGroup.scalar (Fin 2) ϖ :=
     (congrArg Subtype.val (h.centralizerContinuousMulEquiv_apply hg z)).trans
       (h.coe_centralizerMulEquiv_algebraMap hg ϖ z.property)

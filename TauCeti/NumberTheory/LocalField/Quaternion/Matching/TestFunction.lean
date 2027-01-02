@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Quaternion.CentralSimple
 public import TauCeti.Algebra.Quaternion.Matching.OrbitalIntegral
 public import TauCeti.NumberTheory.LocalField.EulerPoincare
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
-import Mathlib.Topology.Algebra.TopologicallyNilpotent
 import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Degree
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.LocalField
@@ -23,7 +21,6 @@ import TauCeti.NumberTheory.LocalField.Quaternion.Matching.OrbitalIntegral
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Algebra.Units
 import TauCeti.Topology.Algebra.Group.Subgroup
-import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.Instances.RealVectorSpace
@@ -117,12 +114,12 @@ does not depend on `u` and `g`. -/
 private theorem integral_eulerPoincareFunction_smul_integral {u : ℍ[K,c₁,c₂,c₃]ˣ}
     {g : GL (Fin 2) K} (h : IsMatching (u : ℍ[K,c₁,c₂,c₃]) g.val) (hg : Irreducible g.val.charpoly)
     (ν : Measure (Subgroup.centralizer {u})) [ν.IsHaarMeasure]
-    (hZ : Subgroup.zpowers (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom ϖ) ≤
+    (hZ : Subgroup.zpowers (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) ϖ) ≤
       Subgroup.centralizer {u}) (f : ℍ[K,c₁,c₂,c₃]ˣ → E) :
     (∫ x, eulerPoincareFunction (glToGraphIso 𝒪[K] K (Fin 2)) v w x
         ∂μ'.orbitalMeasure (ν.map (h.centralizerContinuousMulEquiv hg)) le_rfl) •
       ∫ x, f x ∂μ.orbitalMeasure (count : Measure (Subgroup.zpowers
-        (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom ϖ))) hZ =
+        (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) ϖ))) hZ =
     ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ').real
         {x | glToGraphIso 𝒪[K] K (Fin 2) x v = v ∧ glToGraphIso 𝒪[K] K (Fin 2) x w = w} •
       ∫ x, f x ∂μ.orbitalMeasure ν le_rfl := by
@@ -173,8 +170,8 @@ matching orbital integrals. With `HasMatchingOrbitalIntegrals.twist`, this gives
 `GL₂(K)` which matches `χ ∘ Nrd`, for a character `χ` of `Kˣ`. -/
 theorem hasMatchingOrbitalIntegrals_const_eulerPoincareFunction (a : E) :
     HasMatchingOrbitalIntegrals μ μ' (fun _ ↦ a) fun g ↦
-      (-(((Subgroup.zpowers (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom ϖ)).cutoffMeasure
-            μ).real univ /
+      (-(((Subgroup.zpowers
+            (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) ϖ)).cutoffMeasure μ).real univ /
           ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ').real
             {x | glToGraphIso 𝒪[K] K (Fin 2) x v = v ∧ glToGraphIso 𝒪[K] K (Fin 2) x w = w}) *
         eulerPoincareFunction (glToGraphIso 𝒪[K] K (Fin 2)) v w g) • a := by
@@ -212,20 +209,20 @@ theorem exists_hasMatchingOrbitalIntegrals_of_adj (𝕜 : Type*) [RCLike 𝕜] [
       φ.support ⊆ (eulerPoincareFunction (glToGraphIso 𝒪[K] K (Fin 2)) v w).support ∧
       HasMatchingOrbitalIntegrals μ μ' f φ ∧
       (∀ z : Kˣ, φ (scalar (Fin 2) z) = ((Nat.card 𝓀[K] - 1) / 2 *
-        (((Subgroup.zpowers (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom ϖ)).cutoffMeasure
-            μ).real univ /
+        (((Subgroup.zpowers
+            (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) ϖ)).cutoffMeasure μ).real univ /
           ((Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ').real
             {x | glToGraphIso 𝒪[K] K (Fin 2) x v = v}) : ℝ) •
-          f (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom z)) ∧
+          f (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) z)) ∧
       (∀ (g : GL (Fin 2) K) (κ : Measure (GL (Fin 2) K)) {H : Subgroup (GL (Fin 2) K)}
         (ν : Measure H) (hH : H ≤ Subgroup.centralizer {g}),
           ∫ x, eulerPoincareFunction (glToGraphIso 𝒪[K] K (Fin 2)) v w x
             ∂κ.orbitalMeasure ν hH = 0 → ∫ x, φ x ∂κ.orbitalMeasure ν hH = 0) ∧
       ∀ (z : Kˣ) (c : 𝕜),
-        (∀ x, f (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom z * x) = c • f x) →
+        (∀ x, f (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) z * x) = c • f x) →
           ∀ g, φ (scalar (Fin 2) z * g) = c • φ g := by
   let ζ : GL (Fin 2) K → ℝ := eulerPoincareFunction (glToGraphIso 𝒪[K] K (Fin 2)) v w
-  let z₀ : ℍ[K,c₁,c₂,c₃]ˣ := Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom ϖ
+  let z₀ : ℍ[K,c₁,c₂,c₃]ˣ := Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) ϖ
   have hZ : Subgroup.zpowers z₀ ≤ Subgroup.center _ :=
     Subgroup.zpowers_le.2 (Subgroup.range_unitsMap_algebraMap_le_center K _ ⟨ϖ, rfl⟩)
   have : CompactSpace (ℍ[K,c₁,c₂,c₃]ˣ ⧸ Subgroup.zpowers z₀) :=
@@ -255,7 +252,8 @@ theorem exists_hasMatchingOrbitalIntegrals_of_adj (𝕜 : Type*) [RCLike 𝕜] [
       integral_eulerPoincareFunction_smul_integral μ μ' hϖ hvw h hg ν, smul_smul, neg_mul,
       inv_mul_cancel₀ hS0, neg_smul, one_smul]
   · -- integrate over the trivial subgroup, for the Dirac measure
-    have hz : IsMatching (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃]).toMonoidHom z : ℍ[K,c₁,c₂,c₃])
+    have hz : IsMatching
+        (Units.map (algebraMap K ℍ[K,c₁,c₂,c₃] : K →* ℍ[K,c₁,c₂,c₃]) z : ℍ[K,c₁,c₂,c₃])
         (scalar (Fin 2) z).val := by
       simpa using isMatching_coe_scalar (z : K)
     have h6 := h3 _ _ hz (dirac 1) (count : Measure (⊥ : Subgroup (GL (Fin 2) K))) bot_le
@@ -291,7 +289,8 @@ theorem exists_hasMatchingOrbitalIntegrals (𝕜 : Type*) [RCLike 𝕜] [NormedS
         φ.support ⊆ (Subgroup.center (GL (Fin 2) K) : Set (GL (Fin 2) K)) * C) ∧
       HasMatchingOrbitalIntegrals μ μ' f φ ∧
       ∀ (z : Kˣ) (c : 𝕜),
-        (∀ x, f (Units.map (algebraMap K ℍ[K,(a : K),(b : K)]).toMonoidHom z * x) = c • f x) →
+        (∀ x, f (Units.map (algebraMap K ℍ[K,(a : K),(b : K)] : K →* ℍ[K,(a : K),(b : K)]) z * x) =
+            c • f x) →
           ∀ g, φ (scalar (Fin 2) z * g) = c • φ g := by
   by_cases hE : CompleteSpace E; swap
   · exact ⟨0, .const 0, ⟨∅, isCompact_empty, by simp⟩, hasMatchingOrbitalIntegrals_iff.2
