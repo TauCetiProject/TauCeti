@@ -208,6 +208,14 @@ theorem UpperHalfPlane.cuspFunction_map_eventuallyEq (op : ℂ → ℂ) (f : ℍ
   eventually_nhdsWithin_of_forall fun q hq ↦ by
     simp only [cuspFunction_of_ne_zero (Set.mem_compl_singleton_iff.mp hq)]
 
+/-- On the punctured unit disc, taking the cusp function undoes pullback by the local parameter. -/
+theorem UpperHalfPlane.cuspFunction_comp_qParam (hh : 0 < h) (ψ : ℂ → ℂ)
+    {q : ℂ} (hq0 : q ≠ 0) (hq : ‖q‖ < 1) :
+    cuspFunction h (fun τ : ℍ ↦ ψ (Function.Periodic.qParam h τ)) q = ψ q := by
+  rw [cuspFunction_of_ne_zero hq0,
+    ofComplex_apply_of_im_pos (Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hq hq0),
+    Function.Periodic.qParam_right_inv hh.ne' hq0]
+
 /-- The cusp function of a pullback along the local parameter agrees with the original
 function on a punctured neighbourhood of zero. -/
 theorem UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq_nhdsNE (hh : 0 < h)
@@ -215,11 +223,8 @@ theorem UpperHalfPlane.cuspFunction_comp_qParam_eventuallyEq_nhdsNE (hh : 0 < h)
     cuspFunction h (fun τ : ℍ ↦ ψ (Function.Periodic.qParam h τ)) =ᶠ[𝓝[≠] 0] ψ := by
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq hqn
-  have hq0 : q ≠ 0 := Set.mem_compl_singleton_iff.mp hq
-  rw [cuspFunction_of_ne_zero hq0,
-    ofComplex_apply_of_im_pos (Function.Periodic.im_invQParam_pos_of_norm_lt_one hh
-      (mem_ball_zero_iff.mp hqn) hq0),
-    Function.Periodic.qParam_right_inv hh.ne' hq0]
+  exact cuspFunction_comp_qParam hh ψ (Set.mem_compl_singleton_iff.mp hq)
+    (mem_ball_zero_iff.mp hqn)
 
 /-- Off `q = 0` and inside the unit disc, the cusp function of `𝕢 ^ k * f` is `q ^ k` times the
 cusp function of `f`. -/
