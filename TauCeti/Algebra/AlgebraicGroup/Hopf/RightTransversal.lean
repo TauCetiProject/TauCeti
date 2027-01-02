@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.RestrictTranslation
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.RingTheory.Idempotents.Connected.Pi
 
 /-!
@@ -137,8 +138,8 @@ theorem apply_extendByZero {i : ι} (hi : s i = 1) (y : D) : f (hs.extendByZero 
   classical
   simpa [hi] using hs.restrictMulRight_extendByZero i i y
 
-/-- The function `extendByZero i 1` is the indicator function of the coset `N * s i`, and its product
-with `x` is the extension by zero of the restriction of `x`. -/
+/-- The function `extendByZero i 1` is the indicator function of the coset `N * s i`, and its
+product with `x` is the extension by zero of the restriction of `x`. -/
 theorem extendByZero_restrictMulRight (i : ι) (x : C) :
     hs.extendByZero i (f.restrictMulRight (s i) x) = x * hs.extendByZero i 1 := by
   classical
@@ -202,11 +203,10 @@ theorem rTensor_comp_comul_comp_extendByZero (i : ι) :
       (hs.extendByZero i).lTensor D ∘ₗ Coalgebra.comul := by
   classical
   refine LinearMap.ext fun y ↦ hs.tensor_ext fun j ↦ ?_
-  have hj := f.comul_restrictMulRight (s j) (hs.extendByZero i y)
   simp only [LinearMap.comp_apply]
-  rw [← LinearMap.lTensor_comp_apply, hs.restrictMulRight_comp_extendByZero]
-  refine hj.symm.trans ?_
-  rw [restrictMulRight_extendByZero]
+  rw [← LinearMap.lTensor_comp_apply, hs.restrictMulRight_comp_extendByZero,
+    ← CoalgHom.toLinearMap_eq_ofClass, toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap,
+    ← f.comul_restrictMulRight, restrictMulRight_extendByZero]
   split_ifs <;> simp
 
 /-- The indicator function `e` of `N`, which is `extendByZero i 1` if `s i = 1`, satisfies
