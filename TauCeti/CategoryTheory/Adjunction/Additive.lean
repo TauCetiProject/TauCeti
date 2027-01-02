@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Biproducts
 public import Mathlib.CategoryTheory.Adjunction.Additive
 public import Mathlib.CategoryTheory.Adjunction.Limits
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.Algebra.Category.Grp.ForgetCorepresentable
 
 /-!
 # Adjoint functors between preadditive categories are additive
@@ -34,6 +36,12 @@ For an additive adjunction `L ⊣ R` between preadditive categories with the sam
 universe, the additive Hom equivalence identifies `R ⋙ preadditiveCoyoneda.obj (op G)` with
 `preadditiveCoyoneda.obj (op (L.obj G))`, naturally in the target object. This is the covariant,
 single-object counterpart of Mathlib's `CategoryTheory.Adjunction.compPreadditiveYonedaIso`.
+
+For adjunctions from abelian groups, the image of the lifted integers corepresents the right
+adjoint after lifting its values from universe `w` to target Hom universe `max v w`. This
+comparison is adapted from
+Paul-Lez/HodgeConjecture, commit 2ead713179628a3c738197d5996f51c8a9c886ac,
+HodgeConjecture/Definitions/AlgebraicGeometry/Cohomology/GlobalSections.lean.
 -/
 
 public section
@@ -98,5 +106,74 @@ theorem compPreadditiveCoyonedaObjIso_inv_app_apply (adj : L ⊣ R) [L.Additive]
     DFunLike.coe (F := (L.obj G ⟶ X) →+ (G ⟶ R.obj X))
       ((adj.compPreadditiveCoyonedaObjIso G).inv.app X).hom f = adj.homEquiv G X f :=
   (rfl)
+
+end CategoryTheory.Adjunction
+
+namespace CategoryTheory.Adjunction
+
+open Opposite
+
+universe w v d
+
+variable {D : Type d} [Category.{max v w} D] [Preadditive D]
+  {L : AddCommGrpCat.{w} ⥤ D} {R : D ⥤ AddCommGrpCat.{w}}
+  (adj : L ⊣ R)
+
+/-- For an adjunction from abelian groups, the image of the integers corepresents
+the right adjoint, with a universe lift matching the target morphisms. -/
+def preadditiveCoyonedaObjULiftIntIso :
+    preadditiveCoyoneda.obj
+        (op (L.obj (AddCommGrpCat.of (ULift.{w} ℤ)))) ≅
+      R ⋙ AddCommGrpCat.uliftFunctor.{v} := by
+  let : L.IsLeftAdjoint := adj.isLeftAdjoint
+  let : Limits.PreservesBinaryBiproducts L :=
+    Limits.preservesBinaryBiproducts_of_preservesBinaryCoproducts L
+  let : L.Additive := L.additive_of_preservesBinaryBiproducts
+  let I := adj.compPreadditiveYonedaIso
+  let e (F : D) : (L.obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F) ≃+ ULift.{v} (R.obj F) :=
+    AddEquiv.ulift.symm.trans
+      ((CategoryTheory.Iso.addCommGroupIsoToAddEquiv
+        ((I.app F).symm.app (op (AddCommGrpCat.of (ULift.{w} ℤ))))).trans
+          (AddEquiv.ulift.trans
+            ((AddCommGrpCat.uliftZMultiplesAddEquiv _).trans AddEquiv.ulift.symm)))
+  exact NatIso.ofComponents (fun F ↦ (e F).toAddCommGrpIso)
+    (fun f ↦ by
+      apply AddCommGrpCat.hom_ext
+      ext g
+      apply ULift.ext
+      -- Naturality of I.inv says the adjoint of g ≫ f is the adjoint of g followed by
+      -- R.map f. The integer-multiples equivalence evaluates those morphisms at one and
+      -- converts that equation to the required pointwise equality.
+      have hnat := congrArg (fun k ↦ k (ULift.up g))
+        (NatTrans.congr_app (I.inv.naturality f)
+          (op (AddCommGrpCat.of (ULift.{w} ℤ))))
+      exact (congrArg (AddCommGrpCat.uliftZMultiplesAddEquiv _)
+        (congrArg ULift.down hnat)).trans
+        (AddCommGrpCat.uliftZMultiplesAddEquiv_comp _ _))
+
+/-- The comparison evaluates the adjoint morphism of abelian groups at the integer one. -/
+@[simp]
+lemma preadditiveCoyonedaObjULiftIntIso_hom_app_apply
+    (F : D)
+    (f : L.obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F) :
+    DFunLike.coe
+      (F := (L.obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F) →+
+        ULift.{v} (R.obj F))
+      ((preadditiveCoyonedaObjULiftIntIso adj).hom.app F).hom f =
+      ULift.up ((adj.homEquiv _ _ f) (ULift.up 1)) := by
+  exact congrArg ULift.up (AddCommGrpCat.uliftZMultiplesAddEquiv_apply_eq _)
+
+/-- The inverse comparison takes an element to its adjoint morphism. -/
+@[simp]
+lemma preadditiveCoyonedaObjULiftIntIso_inv_app_apply
+    (F : D)
+    (s : ULift.{v} (R.obj F)) :
+    DFunLike.coe
+      (F := ULift.{v} (R.obj F) →+
+        (L.obj (AddCommGrpCat.of (ULift.{w} ℤ)) ⟶ F))
+      ((preadditiveCoyonedaObjULiftIntIso adj).inv.app F).hom s =
+      (adj.homEquiv _ _).symm
+        ((AddCommGrpCat.uliftZMultiplesAddEquiv _).symm s.down) := by
+  rfl
 
 end CategoryTheory.Adjunction
