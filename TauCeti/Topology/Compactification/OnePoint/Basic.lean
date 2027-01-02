@@ -17,7 +17,9 @@ For a discrete space `X`, a map into `OnePoint X` is continuous exactly when its
 points of `X` are clopen (`OnePoint.continuous_iff_isClopen_preimage_coe`).
 
 The one-point compactification of a weakly locally compact `R₁` space is an `R₁` space
-(`OnePoint.instR1Space`). Mathlib records that it is normal, which does not imply this.
+(`OnePoint.instR1Space`). Mathlib records that it is normal, which does not imply this. The
+one-point compactification of `X` is Hausdorff if and only if `X` is Hausdorff and locally compact
+(`OnePoint.t2Space_iff`).
 -/
 
 public section
@@ -82,5 +84,12 @@ instance instR1Space {X : Type*} [TopologicalSpace X] [WeaklyLocallyCompactSpace
   · exact .inr (hinf _)
   · rw [nhds_coe_eq, nhds_coe_eq, disjoint_map coe_injective, specializes_coe]
     exact specializes_or_disjoint_nhds _ _
+
+/-- The one-point compactification of `X` is Hausdorff if and only if `X` is Hausdorff and locally
+compact. -/
+theorem t2Space_iff {X : Type*} [TopologicalSpace X] :
+    T2Space (OnePoint X) ↔ T2Space X ∧ LocallyCompactSpace X :=
+  ⟨fun _ ↦ ⟨isOpenEmbedding_coe.isEmbedding.t2Space, isOpenEmbedding_coe.locallyCompactSpace⟩,
+    fun ⟨_, _⟩ ↦ inferInstance⟩
 
 end OnePoint
