@@ -14,9 +14,9 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 
 For a `d`-dimensional `A`-valued determinant `D` on an `A`-algebra `R` and a commutative
 `A`-algebra `S`, the scalar extension `D ⊗_A S` is an `S`-valued `d`-dimensional determinant on
-`S ⊗[A] R`. Its polynomial law is the scalar extension of the law of `D`
-(`PolynomialLaw.baseChange`), followed by `S ⊗[A] A ≃ S`; after scalar extension to a
-commutative `S`-algebra `T` it is the law of `D` on `T ⊗[A] R`. On `1 ⊗ x` it takes the value
+`S ⊗[A] R`. The law of `D.baseChange S` is `D.toLaw.baseChangeScalar S`. After further
+scalar extension to a commutative `S`-algebra `T`, it is the law of `D` on `T ⊗[A] R`.
+On `1 ⊗ x` it takes the value
 `D x` read in `S`, and its characteristic coefficients, trace and characteristic polynomial at
 `1 ⊗ x` are the images of those of `D` at `x`.
 
@@ -70,22 +70,13 @@ variable {A : Type u} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R] {d
 `S`-valued determinant on `S ⊗[A] R` whose law is the scalar extension of the law of `D`,
 followed by `S ⊗[A] A ≃ S`. -/
 def baseChange : Determinant S (S ⊗[A] R) d where
-  toLaw := (Algebra.TensorProduct.rid A S S).toAlgHom.toLinearMap.toPolynomialLaw.comp
-    (D.toLaw.baseChange S)
-  isHomogeneousOfDegree := by
-    simpa using (LinearMap.isHomogeneousOfDegree_toPolynomialLaw
-      (Algebra.TensorProduct.rid A S S).toAlgHom.toLinearMap).comp
-        (D.isHomogeneousOfDegree.baseChange (S := S))
-  isMultiplicative :=
-    (Algebra.TensorProduct.rid A S S).toAlgHom.isMultiplicative_toPolynomialLaw.comp
-      (D.isMultiplicative.baseChange (S := S))
+  toLaw := D.toLaw.baseChangeScalar S
+  isHomogeneousOfDegree := D.isHomogeneousOfDegree.baseChangeScalar S
+  isMultiplicative := D.isMultiplicative.baseChangeScalar S
 
-/-- The law of `D ⊗_A S` is the scalar extension of the law of `D`, followed by
-`S ⊗[A] A ≃ S`. -/
+/-- The law of `D ⊗_A S` is the scalar-valued base change of the law of `D`. -/
 theorem toLaw_baseChange :
-    (D.baseChange S).toLaw =
-      (Algebra.TensorProduct.rid A S S).toAlgHom.toLinearMap.toPolynomialLaw.comp
-        (D.toLaw.baseChange S) :=
+    (D.baseChange S).toLaw = D.toLaw.baseChangeScalar S :=
   (rfl)
 
 variable {S}
@@ -98,22 +89,13 @@ theorem rid_toFun_baseChange {T : Type*} [CommSemiring T] [Algebra A T] [Algebra
     Algebra.TensorProduct.rid S S T ((D.baseChange S).toLaw.toFun T x) =
       Algebra.TensorProduct.rid A A T
         (D.toLaw.toFun T (AlgebraTensorModule.cancelBaseChange A S T T R x)) := by
-  rw [toLaw_baseChange, PolynomialLaw.toFun_comp_apply, LinearMap.toPolynomialLaw_toFun,
-    PolynomialLaw.toFun_baseChange]
-  induction D.toLaw.toFun T (AlgebraTensorModule.cancelBaseChange A S T T R x) using
-    TensorProduct.inductionOn with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul t a =>
-    simp [Algebra.smul_def, IsScalarTower.algebraMap_apply A S T, mul_comm]
+  rw [toLaw_baseChange]
+  exact D.toLaw.rid_toFun_baseChangeScalar S x
 
 /-- The value of `D ⊗_A S` on `S ⊗[A] R` is the scalar extension of `D` to `S`. -/
 theorem baseChange_apply (y : S ⊗[A] R) :
     D.baseChange S y = Algebra.TensorProduct.rid A A S (D.toLaw.toFun S y) := by
-  rw [← ground_toLaw, toLaw_baseChange, PolynomialLaw.ground_comp,
-    PolynomialLaw.ground_baseChange, LinearMap.ground_toPolynomialLaw]
-  induction D.toLaw.toFun S y using TensorProduct.inductionOn with
-  | add z w hz hw => simp only [map_add, hz, hw]
-  | tmul s a => simp
+  rw [← ground_toLaw, toLaw_baseChange, PolynomialLaw.ground_baseChangeScalar]
 
 /-- The value of `D ⊗_A S` on `1 ⊗ x` is the image of `D x` in `S`. -/
 @[simp]
@@ -167,8 +149,7 @@ theorem baseChange_comap {R' : Type*} [Semiring R'] [Algebra A R'] (φ : R' →�
     simp
   refine Determinant.ext ?_
   rw [toLaw_baseChange, toLaw_comap, toLaw_comap, toLaw_baseChange,
-    PolynomialLaw.baseChange_comp, LinearMap.toPolynomialLaw_baseChange, hφ,
-    PolynomialLaw.comp_assoc]
+    PolynomialLaw.baseChangeScalar_comp, LinearMap.toPolynomialLaw_baseChange, hφ]
 
 /-- Scalar extension in two steps `A → S → T` is scalar extension to `T`, under
 `T ⊗[S] (S ⊗[A] R) ≃ T ⊗[A] R`. -/
@@ -178,9 +159,9 @@ theorem baseChange_baseChange (T : Type*) [CommSemiring T] [Algebra A T] [Algebr
       (D.baseChange T).comap
         (TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A S R T).toAlgHom := by
   refine Determinant.ext ?_
-  rw [toLaw_baseChange, toLaw_baseChange, PolynomialLaw.baseChange_comp,
-    LinearMap.toPolynomialLaw_baseChange, PolynomialLaw.baseChange_baseChange, toLaw_comap,
-    toLaw_baseChange, PolynomialLaw.comp_assoc, PolynomialLaw.comp_assoc,
+  simp only [toLaw_baseChange, PolynomialLaw.baseChangeScalar_def, toLaw_comap]
+  rw [PolynomialLaw.baseChange_comp, LinearMap.toPolynomialLaw_baseChange,
+    PolynomialLaw.baseChange_baseChange, PolynomialLaw.comp_assoc, PolynomialLaw.comp_assoc,
     PolynomialLaw.comp_assoc, ← LinearMap.toPolynomialLaw_comp, ← LinearMap.toPolynomialLaw_comp]
   congr 2
   · congr 1

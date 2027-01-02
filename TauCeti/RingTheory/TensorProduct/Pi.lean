@@ -38,6 +38,10 @@ both legs, is computed in `A j ⊗[R] A j`.
 
 ## Main declarations
 
+* `Algebra.TensorProduct.prodRight_apply_fst`, `Algebra.TensorProduct.prodRight_apply_snd`:
+  the coordinates of the right product comparison are the extended projections.
+* `Algebra.TensorProduct.prodRight_map`: the comparison commutes with maps in the left factor.
+
 * `Algebra.TensorProduct.prodLeft`: the algebra equivalence above.
 * `Algebra.TensorProduct.piScalarRight_symm_single`: the inverse of Mathlib's
   `Algebra.TensorProduct.piScalarRight` on `Pi.single i x`.
@@ -71,6 +75,61 @@ public section
 open scoped TensorProduct
 
 namespace Algebra.TensorProduct
+
+section ProdRight
+
+variable {R S T B C U V : Type*} [CommSemiring R] [Semiring S] [Semiring T]
+  [Semiring B] [Semiring C] [Algebra R S] [Algebra R T] [Algebra R B] [Algebra R C]
+  [CommSemiring U] [Algebra R U] [Algebra U S] [IsScalarTower R U S]
+
+/-- The first coordinate of the right product comparison is the extended projection. -/
+@[simp]
+theorem prodRight_apply_fst (z : S ⊗[R] (B × C)) :
+    (prodRight R U S B C z).fst = map (AlgHom.id R S) (AlgHom.fst R B C) z := by
+  induction z using _root_.TensorProduct.inductionOn with
+  | tmul s b => simp
+  | add x y hx hy => simp [hx, hy]
+
+/-- The extended first projection of an inverse product comparison is its first coordinate. -/
+@[simp]
+theorem map_fst_prodRight_symm (z : (S ⊗[R] B) × (S ⊗[R] C)) :
+    map (AlgHom.id R S) (AlgHom.fst R B C) ((prodRight R U S B C).symm z) = z.fst := by
+  rw [← prodRight_apply_fst (U := U), AlgEquiv.apply_symm_apply]
+
+/-- The second coordinate of the right product comparison is the extended projection. -/
+@[simp]
+theorem prodRight_apply_snd (z : S ⊗[R] (B × C)) :
+    (prodRight R U S B C z).snd = map (AlgHom.id R S) (AlgHom.snd R B C) z := by
+  induction z using _root_.TensorProduct.inductionOn with
+  | tmul s b => simp
+  | add x y hx hy => simp [hx, hy]
+
+/-- The extended second projection of an inverse product comparison is its second coordinate. -/
+@[simp]
+theorem map_snd_prodRight_symm (z : (S ⊗[R] B) × (S ⊗[R] C)) :
+    map (AlgHom.id R S) (AlgHom.snd R B C) ((prodRight R U S B C).symm z) = z.snd := by
+  rw [← prodRight_apply_snd (U := U), AlgEquiv.apply_symm_apply]
+
+variable [CommSemiring V] [Algebra R V] [Algebra V T] [IsScalarTower R V T]
+
+/-- The right product comparison commutes with maps in the left tensor factor. -/
+theorem prodRight_map (φ : S →ₐ[R] T) (z : S ⊗[R] (B × C)) :
+    prodRight R V T B C (map φ (AlgHom.id R (B × C)) z) =
+      Prod.map (map φ (AlgHom.id R B)) (map φ (AlgHom.id R C)) (prodRight R U S B C z) := by
+  apply Prod.ext <;>
+    simp only [Prod.map_fst, Prod.map_snd, prodRight_apply_fst, prodRight_apply_snd,
+      ← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
+
+/-- The inverse right product comparison commutes with maps in the left tensor factor. -/
+@[simp]
+theorem map_prodRight_symm (φ : S →ₐ[R] T) (z : (S ⊗[R] B) × (S ⊗[R] C)) :
+    map φ (AlgHom.id R (B × C)) ((prodRight R R S B C).symm z) =
+      (prodRight R R T B C).symm
+        (Prod.map (map φ (AlgHom.id R B)) (map φ (AlgHom.id R C)) z) := by
+  apply (prodRight R R T B C).injective
+  simp only [prodRight_map (U := R), AlgEquiv.apply_symm_apply]
+
+end ProdRight
 
 variable (R S A₁ A₂ B : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A₁]
   [Semiring A₂] [Semiring B] [Algebra R A₁] [Algebra S A₁] [IsScalarTower R S A₁] [Algebra R A₂]
