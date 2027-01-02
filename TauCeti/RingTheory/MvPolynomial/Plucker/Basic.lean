@@ -326,11 +326,9 @@ theorem pluckerLift_comp_perm (R : Type*) [CommRing R] (r : Fin d → Fin n) (σ
   by_cases hr : Function.Injective r
   · have hrσ : Function.Injective (r ∘ σ) := hr.comp σ.injective
     have hcomp : (r ∘ σ) ∘ Tuple.sort (r ∘ σ) = r ∘ Tuple.sort r :=
-      Tuple.comp_sort_eq_comp_sort_of_range_eq hrσ (σ.surjective.range_comp r)
-    have hsort : Tuple.sort (r ∘ σ) = σ⁻¹ * Tuple.sort r :=
-      eq_inv_mul_iff_mul_eq.2 (Equiv.ext fun x ↦ hr (congrFun hcomp x))
+      Tuple.comp_perm_comp_sort_eq_comp_sort
     rw [pluckerLift_of_injective R hrσ, pluckerLift_of_injective R hr, smul_smul]
-    exact congrArg₂ (· • ·) (by rw [hsort, map_mul, Perm.sign_inv])
+    exact congrArg₂ (· • ·) (by rw [Tuple.sort_comp_perm hr, map_mul, Perm.sign_inv])
       (congrArg (fun J ↦ X (pluckerVar J)) (DFunLike.ext _ _ (congrFun hcomp)))
   · have hrσ : ¬ Function.Injective (r ∘ σ) :=
       fun h ↦ hr (by simpa [Function.comp_def] using h.comp σ.symm.injective)

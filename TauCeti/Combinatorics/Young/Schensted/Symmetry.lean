@@ -49,6 +49,12 @@ and symmetric two-line arrays correspond to single tableaux.
 * `Equiv.Perm.rsk_inv`: `rsk n σ⁻¹` exchanges the two tableaux of `rsk n σ`.
 * `Equiv.Perm.map_val_toRows_snd_snd_rsk_apply`: the recording tableau of `σ` is that of the
   two-line array `(k, σ k)`.
+* `Equiv.Perm.knuthEquiv_ofFn_rsk_symm_iff`: the Knuth class of a permutation consists of the
+  permutations with the same insertion tableau.
+* `TauCeti.robinsonSchensted_ofFn_snd_eq_iff`: two words have the same recording word exactly when
+  the permutations that sort them are Knuth equivalent.
+* `TauCeti.natCard_mem_and_inv_mem`: for sets `W₁` and `W₂` of permutations closed under equal
+  recording words, the number of `σ` in `W₁` with `σ⁻¹` in `W₂`.
 * `TauCeti.robinsonSchenstedKnuth_eq_swap_of_perm`: the transpose of a two-line array has the
   recording and insertion tableaux of the array as its insertion and recording tableaux.
 * `TauCeti.robinsonSchenstedKnuth_fst_eq_snd_iff`: a two-line array is symmetric exactly when its
@@ -65,6 +71,12 @@ and symmetric two-line arrays correspond to single tableaux.
 * S. Fomin, *Schensted algorithms for dual graded graphs*, J. Algebraic Combin. 4 (1995), 5--45.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
   Sections 7.11 and 7.13.
+* C. Defant, AxiomMath/EnumerativeCombinatorics,
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. `TauCeti.natCard_mem_and_inv_mem`
+  corresponds to its `EnumerativeCombinatorics.card_and_inv_eq_sum` and
+  `EnumerativeCombinatorics.card_isRecordingOf_eq` in
+  `EnumerativeCombinatorics/YoungTableau/LittlewoodRichardson/InverseReadingWords.lean`.
 -/
 
 public section
@@ -118,19 +130,98 @@ theorem rsk_inv (σ : Equiv.Perm (Fin n)) :
   obtain ⟨μ, P, Q⟩ := x
   obtain ⟨ν, R, S⟩ := y
   dsimp only at h₁ h₂ ⊢
-  obtain rfl : μ = ν := by
-    apply YoungDiagram.ofPartition_injective
-    ext ⟨i, j⟩
-    rw [YoungDiagram.mem_cells, YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen,
-      YoungDiagram.mem_iff_lt_rowLen, ← StandardYoungTableau.count_rowWord Q,
-      ← StandardYoungTableau.count_rowWord R, h₁]
+  obtain rfl : μ = ν := YoungDiagram.ofPartition_injective <| congrArg Sigma.fst <|
+    StandardYoungTableau.sigma_rowWord_injective (a₁ := ⟨_, Q⟩) (a₂ := ⟨_, R⟩) h₁.symm
   rw [StandardYoungTableau.rowWord_injective h₁, StandardYoungTableau.rowWord_injective h₂]
+
+/-- **The Knuth class of a permutation** consists of the permutations with the same insertion
+tableau: a permutation is Knuth equivalent to the one with the tableaux `P` and `Q` exactly when its
+tableaux are `P` and some tableau `Q'` of the same shape. -/
+theorem knuthEquiv_ofFn_rsk_symm_iff {σ : Equiv.Perm (Fin n)} {μ : n.Partition}
+    {P Q : StandardYoungTableau (YoungDiagram.ofPartition μ)} :
+    KnuthEquiv (ofFn σ) (ofFn ((rsk n).symm ⟨μ, P, Q⟩)) ↔
+      ∃ Q', (rsk n).symm ⟨μ, P, Q'⟩ = σ := by
+  have hval {m : ℕ} : Function.Injective (map (map (Fin.val (n := m)))) :=
+    map_injective_iff.mpr (map_injective_iff.mpr Fin.val_injective)
+  obtain ⟨⟨ν, R, S⟩, rfl⟩ := (rsk n).symm.surjective σ
+  have hiff : KnuthEquiv (ofFn ((rsk n).symm ⟨ν, R, S⟩)) (ofFn ((rsk n).symm ⟨μ, P, Q⟩)) ↔
+      R.toRows.map (map Fin.val) = P.toRows.map (map Fin.val) := by
+    rw [knuthEquiv_iff_robinsonSchensted_fst_eq, ← hval.eq_iff, ← map_val_toRows_rsk_apply,
+      ← map_val_toRows_rsk_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  constructor
+  · intro h
+    obtain rfl : ν = μ := YoungDiagram.ofPartition_injective <| by
+      simpa only [← ofPartition_rsk_apply, Equiv.apply_symm_apply] using h.wordShape_eq
+    obtain rfl : R = P := StandardYoungTableau.toRows_injective <| hval <| hiff.mp h
+    exact ⟨S, rfl⟩
+  · rintro ⟨Q', h⟩
+    rw [hiff, congrArg (fun x => x.2.1.toRows.map (map Fin.val)) ((rsk n).symm.injective h)]
 
 end Equiv.Perm
 
 namespace TauCeti
 
 open List
+
+/-! ### Words with the same recording word -/
+
+/-- **Two words have the same recording word exactly when the permutations that sort them are Knuth
+equivalent.** The words need not have letters in the same linear order. -/
+theorem robinsonSchensted_ofFn_snd_eq_iff {n : ℕ} {α β : Type*} [LinearOrder α] [LinearOrder β]
+    {v : Fin n → α} {w : Fin n → β} :
+    (robinsonSchensted (ofFn v)).2 = (robinsonSchensted (ofFn w)).2 ↔
+      KnuthEquiv (ofFn (Tuple.sort v)) (ofFn (Tuple.sort w)) := by
+  rw [robinsonSchensted_ofFn_eq_map_standardize v, robinsonSchensted_ofFn_eq_map_standardize w,
+    Tuple.standardize_def, Tuple.standardize_def]
+  generalize Tuple.sort v = σ
+  generalize Tuple.sort w = τ
+  rw [← Equiv.Perm.rowWord_snd_fst_rsk_apply, ← Equiv.Perm.rowWord_snd_fst_rsk_apply]
+  obtain ⟨⟨μ, P, Q⟩, rfl⟩ := (rsk n).symm.surjective σ
+  obtain ⟨⟨ν, R, S⟩, rfl⟩ := (rsk n).symm.surjective τ
+  rw [Equiv.Perm.knuthEquiv_ofFn_rsk_symm_iff, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  constructor
+  · intro h
+    dsimp only at h
+    obtain rfl : μ = ν := YoungDiagram.ofPartition_injective <| congrArg Sigma.fst <|
+      StandardYoungTableau.sigma_rowWord_injective (a₁ := ⟨_, P⟩) (a₂ := ⟨_, R⟩) h
+    exact ⟨Q, by rw [StandardYoungTableau.rowWord_injective h]⟩
+  · rintro ⟨Q', h⟩
+    exact (congrArg (fun x => x.2.1.rowWord) ((rsk n).symm.injective h)).symm
+
+/-- **Counting permutations `σ` with conditions on `σ` and on `σ⁻¹`**: let `W₁` and `W₂` be sets of
+permutations that contain with `σ` every permutation with the same recording word. Then the number
+of `σ` in `W₁` with `σ⁻¹` in `W₂` is the sum over the shapes `μ` of the products of the numbers of
+permutations in `W₁` and in `W₂` with insertion tableau `P μ`, for any choice of a tableau `P μ` of
+every shape `μ`. The permutations with insertion tableau `P μ` are listed by their recording
+tableaux `Q`. -/
+theorem natCard_mem_and_inv_mem {n : ℕ} {W₁ W₂ : Set (Equiv.Perm (Fin n))}
+    (h₁ : ∀ ⦃σ τ : Equiv.Perm (Fin n)⦄,
+      (robinsonSchensted (ofFn σ)).2 = (robinsonSchensted (ofFn τ)).2 → σ ∈ W₁ → τ ∈ W₁)
+    (h₂ : ∀ ⦃σ τ : Equiv.Perm (Fin n)⦄,
+      (robinsonSchensted (ofFn σ)).2 = (robinsonSchensted (ofFn τ)).2 → σ ∈ W₂ → τ ∈ W₂)
+    (P : ∀ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    Nat.card {σ : Equiv.Perm (Fin n) // σ ∈ W₁ ∧ σ⁻¹ ∈ W₂} =
+      ∑ μ : n.Partition, Nat.card {Q // (rsk n).symm ⟨μ, P μ, Q⟩ ∈ W₁} *
+        Nat.card {Q // (rsk n).symm ⟨μ, P μ, Q⟩ ∈ W₂} := by
+  classical
+  -- Membership depends only on the recording tableau.
+  have key {W : Set (Equiv.Perm (Fin n))} (h : ∀ ⦃σ τ : Equiv.Perm (Fin n)⦄,
+      (robinsonSchensted (ofFn σ)).2 = (robinsonSchensted (ofFn τ)).2 → σ ∈ W → τ ∈ W)
+      (μ : n.Partition) (R R' Q : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+      (rsk n).symm ⟨μ, R, Q⟩ ∈ W ↔ (rsk n).symm ⟨μ, R', Q⟩ ∈ W := by
+    have he : (robinsonSchensted (ofFn ((rsk n).symm ⟨μ, R, Q⟩))).2 =
+        (robinsonSchensted (ofFn ((rsk n).symm ⟨μ, R', Q⟩))).2 := by
+      rw [← Equiv.Perm.rowWord_rsk_apply, ← Equiv.Perm.rowWord_rsk_apply,
+        Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+    exact ⟨h he, h he.symm⟩
+  have hinv (μ : n.Partition) (R Q : StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+      ((rsk n).symm ⟨μ, R, Q⟩)⁻¹ = (rsk n).symm ⟨μ, Q, R⟩ := by
+    rw [Equiv.eq_symm_apply, Equiv.Perm.rsk_inv, Equiv.apply_symm_apply]
+  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+  rw [← (rsk n).symm.sum_comp, Fintype.sum_sigma]
+  refine Finset.sum_congr rfl fun μ _ => ?_
+  simp only [Fintype.sum_prod_type_right, Finset.sum_mul_sum, hinv, key h₁ μ _ (P μ),
+    key h₂ μ _ (P μ), ite_and, ite_mul, one_mul, zero_mul]
 
 /-! ### The symmetry of the Robinson--Schensted--Knuth correspondence -/
 

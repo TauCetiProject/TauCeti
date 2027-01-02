@@ -131,15 +131,9 @@ private theorem rskData_injective {n : ℕ} : Function.Injective
       StandardYoungTableau (YoungDiagram.ofPartition μ) ×
         StandardYoungTableau (YoungDiagram.ofPartition μ)) → List (List ℕ) × List ℕ) := by
   rintro ⟨μ, P, Q⟩ ⟨ν, R, S⟩ h
-  have hrowLens : (YoungDiagram.ofPartition μ).rowLens =
-      (YoungDiagram.ofPartition ν).rowLens := by
-    have := congrArg (map length) (congrArg Prod.fst h)
-    simpa [rskData, List.map_map, Function.comp_def] using this
-  have hdiagram : YoungDiagram.ofPartition μ = YoungDiagram.ofPartition ν := by
-    apply YoungDiagram.equivListRowLens.injective
-    exact Subtype.ext hrowLens
-  have hμ : μ = ν := YoungDiagram.ofPartition_injective hdiagram
-  subst ν
+  obtain rfl : μ = ν := YoungDiagram.ofPartition_injective <| congrArg Sigma.fst <|
+    StandardYoungTableau.sigma_rowWord_injective (a₁ := ⟨_, Q⟩) (a₂ := ⟨_, S⟩) <|
+      congrArg Prod.snd h
   have hP : P = R := by
     apply StandardYoungTableau.toRows_injective
     apply (List.map_injective_iff.mpr
