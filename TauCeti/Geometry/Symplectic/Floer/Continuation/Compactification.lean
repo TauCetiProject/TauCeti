@@ -96,6 +96,16 @@ In the same namespace:
   countably many levels.
 * `IsTiltedFloerHomotopy.isOpenEmbedding_continuationCylinderRecord`: the space of continuation
   cylinders is an open subspace, the complement of the boundary, under all of these conditions.
+* In the results of `IsTiltedFloerHomotopy` with the suffix `_of_isNondegenerateFixedPt`,
+  nondegeneracy of the orbits in `Q` at both ends replaces the finiteness hypothesis, by
+  `IsFloerHomotopy.finite_setOf_mem_periodicSolutions_of_isFloerEnd`:
+  * `isCompact_brokenContinuationSpace_of_isNondegenerateFixedPt`,
+    `isClosedEmbedding_brokenContinuationSpaceSourceComp_of_isNondegenerateFixedPt`,
+    `isClosedEmbedding_brokenContinuationSpaceTargetComp_of_isNondegenerateFixedPt`: compactness
+    and the closed embeddings, if there are countably many levels.
+  * `isClosed_brokenContinuationSpaceBoundary_of_isNondegenerateFixedPt`: the boundary is closed,
+    if there are countably many levels and the levels of each end separate the actions of its
+    orbits in `Q`.
 
 ## References
 
@@ -522,6 +532,14 @@ theorem brokenContinuationSpaceTargetComp_assoc
   h.isBrokenOrbitEmbedding_right.concatRight_concatRight h.tiltedAction_lt h.continuous_tilted
     (h.right_ne z) (h.right_ne z') a b d
 
+variable
+  (hnd₀ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 1, (∀ t, x t ∈ Q) →
+    IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H₀ t)) 0 1) (x 0))
+  (hnd₁ : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 1, (∀ t, x t ∈ Q) →
+    IsNondegenerateFixedPt I
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H₁ t)) 0 1) (x 0))
+
 /-! ### Compactness -/
 
 section Compact
@@ -566,6 +584,42 @@ theorem isClosedEmbedding_brokenContinuationSpaceTargetComp
     (h.right_ne z) _ q
 
 end Compact
+
+/-! ### Nondegenerate orbits -/
+
+section Nondegenerate
+
+variable [Countable ι₀] [Countable ι₁]
+
+include h hnd₀ hnd₁
+
+/-- **The compactified moduli space of continuation cylinders is compact**, if the one-periodic
+orbits in `Q` are nondegenerate at both ends and there are countably many levels. -/
+theorem isCompact_brokenContinuationSpace_of_isNondegenerateFixedPt :
+    IsCompact (h.brokenContinuationSpace p q) :=
+  h.isCompact_brokenContinuationSpace
+    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.left h.isCompact hnd₀)
+    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.right h.isCompact hnd₁)
+
+/-- **The composition maps breaking over `-∞` are closed embeddings**, if the one-periodic orbits in
+`Q` are nondegenerate at both ends and there are countably many levels. -/
+theorem isClosedEmbedding_brokenContinuationSpaceSourceComp_of_isNondegenerateFixedPt
+    (z : {z | ∀ c, floerCylinderFlow ω H₀ J₀ Q c z = z}) :
+    IsClosedEmbedding (h.brokenContinuationSpaceSourceComp p z q) :=
+  h.isClosedEmbedding_brokenContinuationSpaceSourceComp
+    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.left h.isCompact hnd₀)
+    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.right h.isCompact hnd₁) z
+
+/-- **The composition maps breaking over `+∞` are closed embeddings**, if the one-periodic orbits in
+`Q` are nondegenerate at both ends and there are countably many levels. -/
+theorem isClosedEmbedding_brokenContinuationSpaceTargetComp_of_isNondegenerateFixedPt
+    (z : {z | ∀ c, floerCylinderFlow ω H₁ J₁ Q c z = z}) :
+    IsClosedEmbedding (h.brokenContinuationSpaceTargetComp p z q) :=
+  h.isClosedEmbedding_brokenContinuationSpaceTargetComp
+    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.left h.isCompact hnd₀)
+    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.right h.isCompact hnd₁) z
+
+end Nondegenerate
 
 /-! ### The boundary -/
 
@@ -680,6 +734,16 @@ theorem isClosed_brokenContinuationSpaceBoundary [Countable ι₀] [Countable ι
   exact Flow.isClosed_brokenOrbitSpaceBoundary h.tiltedAction_lt h.continuous_tilted
     h.tiltedLevels_ne (h.exists_tiltedLevels_mem_Ioo hsep₀ hsep₁)
     (h.finite_setOf_forall_shiftedCylinderFlow_eq h.left h.right hfin₀ hfin₁)
+
+include hnd₀ hnd₁ in
+/-- **The boundary is closed** in the compactified space, if there are countably many levels, the
+one-periodic orbits in `Q` are nondegenerate at both ends, and the levels of each end separate the
+actions of its orbits in `Q`. -/
+theorem isClosed_brokenContinuationSpaceBoundary_of_isNondegenerateFixedPt [Countable ι₀]
+    [Countable ι₁] : IsClosed (h.brokenContinuationSpaceBoundary p q) :=
+  h.isClosed_brokenContinuationSpaceBoundary hsep₀ hsep₁
+    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.left h.isCompact hnd₀)
+    (h.finite_setOf_mem_periodicSolutions_of_isFloerEnd h.right h.isCompact hnd₁)
 
 end Boundary
 
