@@ -208,7 +208,7 @@ theorem sum_vonMangoldt_mul_one_sub_legendreSym_eq_sum_localPrimeSum (d : ℕ) [
     · have hN : N < n := lt_of_not_ge fun h ↦ hnN (mem_Icc.mpr ⟨(mem_Icc.mp hn).1, h⟩)
       simp [hf n hN hpow]
     · simp [vonMangoldt_eq_zero_iff.mpr hpow]
-  rw [← hcut, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log (fun n hn ↦
+  rw [← hcut, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log (fun n _ hn ↦
     by simp [vonMangoldt_eq_zero_iff.mpr hn])]
   refine sum_congr rfl fun p hp ↦ ?_
   have hp' := Nat.prime_of_mem_primesLE hp

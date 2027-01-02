@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Semisimple
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.RankNullity
@@ -37,6 +38,8 @@ quotient of `n → R` by this line has rank `card n - 1`
 * `Matrix.range_mulVecLin_transvection_sub_one`: the image of a transvection minus the identity.
 * `Matrix.finrank_quotient_range_mulVecLin_transvection_sub_one`: over a domain, the quotient by
   that image has rank `card n - 1` when `c ≠ 0`.
+* `Matrix.isSemisimple_mulVecLin_transvection_iff`: over a field a transvection is semisimple only
+  for `c = 0`.
 * `Matrix.eq_bot_or_eq_top_of_transvection_mulVec_mem`: opposite nontrivial transvections have no
   common invariant subspace in `K²` other than `0` and `K²`.
 -/
@@ -121,6 +124,20 @@ theorem eq_bot_or_eq_top_of_transvection_mulVec_mem {a b : K} (ha : a ≠ 0) (hb
     ext i; fin_cases i <;> simp
   rw [hw]
   exact W.add_mem (W.smul_mem _ he.1) (W.smul_mem _ he.2)
+
+/-- **A nontrivial transvection is not semisimple**: for `i ≠ j` the matrix `transvection i j c`
+acts semisimply on column vectors exactly when `c = 0`. -/
+@[simp]
+theorem isSemisimple_mulVecLin_transvection_iff {n : Type*} [Fintype n] [DecidableEq n] {i j : n}
+    (hij : i ≠ j) {c : K} :
+    Module.End.IsSemisimple (transvection i j c).mulVecLin ↔ c = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  -- `transvection i j c - 1 = single i j c` is semisimple, and its square is zero.
+  rw [← Module.End.isSemisimple_sub_algebraMap_iff (μ := 1), map_one, transvection, mulVecLin_add,
+    mulVecLin_one, ← Module.End.one_eq_id, add_sub_cancel_left] at h
+  have h0 := Module.End.eq_zero_of_isNilpotent_isSemisimple
+    ⟨2, by rw [pow_two, Module.End.mul_eq_comp, ← mulVecLin_mul]; simp [hij.symm]⟩ h
+  simpa using congrFun (LinearMap.congr_fun h0 (Pi.single j 1)) i
 
 end Field
 

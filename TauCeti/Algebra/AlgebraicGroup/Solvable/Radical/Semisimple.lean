@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
+import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.BaseChange
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The solvable radical and semisimplicity
@@ -21,6 +23,8 @@ and triviality of the solvable radical after base change to an algebraic closure
 * `semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_baseChange_eq_augmentation`:
   semisimplicity is equivalent to smoothness, geometric connectedness, and triviality of the
   geometric solvable radical.
+* `TauCeti.semisimpleCommHopfAlgProperty_of_moduleFinite_solvableRadical_baseChange`: a smooth
+  connected group whose geometric solvable radical is finite is semisimple.
 * `TauCeti.semisimpleCommHopfAlgProperty.solvableRadicalDefiningIdeal_eq_augmentation`: the
   solvable radical over the ground field of a semisimple group is trivial.
 
@@ -67,11 +71,32 @@ theorem semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_baseChang
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)).mp hradical I
         (HopfIdeal.IsSolvableRadicalCandidate.mk hnormal hIconnected hIsmooth hIsolvable)
 
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+
+/-- **A smooth connected group whose geometric solvable radical is finite is semisimple.** Being
+smooth and connected, a finite radical is trivial. -/
+theorem semisimpleCommHopfAlgProperty_of_moduleFinite_solvableRadical_baseChange
+    (hsmooth : Algebra.Smooth k H) (hconn : geometricallyConnectedCommHopfAlgProperty k H.obj)
+    (hfinite : Module.Finite (AlgebraicClosure k) (FiniteTypeCommHopfAlgCat.solvableRadical
+      (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H))) :
+    semisimpleCommHopfAlgProperty k H := by
+  rw [semisimpleCommHopfAlgProperty_iff_solvableRadicalDefiningIdeal_baseChange_eq_augmentation]
+  refine ⟨hsmooth, hconn, ?_⟩
+  let K := AlgebraicClosure k
+  let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
+  let R := FiniteTypeCommHopfAlgCat.solvableRadical G
+  let I := FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G
+  have hR := FiniteTypeCommHopfAlgCat.isSolvableRadicalCandidate_solvableRadicalDefiningIdeal G
+  let _ : Algebra.Smooth K R := hR.smooth
+  let _ : IsReduced R := isReduced_of_smooth K R
+  let _ : ConnectedSpace (PrimeSpectrum R) :=
+    hR.geometricallyConnected.connectedSpace
+  exact (HopfIdeal.augmentation_quotient_eq_bot_iff I).mp
+    HopfIdeal.augmentation_eq_bot_of_isIntegral
+
 namespace semisimpleCommHopfAlgProperty
 
 open FiniteTypeCommHopfAlgCat
-
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
 /-- The solvable radical of a semisimple finite-type affine group over its ground field is the
 identity subgroup. -/

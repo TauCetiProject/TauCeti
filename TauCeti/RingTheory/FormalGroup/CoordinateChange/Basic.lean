@@ -316,11 +316,9 @@ theorem map_smul (f : R →+* S) (φ : FormalCoordinate R) (F : FormalGroup R) :
   have hφ (i : Fin 2) := φ⁻¹.hasSubst_subst (hX i)
   rw [map_toPowerSeries, smul_toPowerSeries, smul_toPowerSeries, ← map_inv,
     PowerSeries.map_subst (F.hasSubst_subst_pair (hφ 0) (hφ 1)),
-    MvPowerSeries.map_subst (hasSubst_finTwo (hφ 0) (hφ 1)), map_toPowerSeries,
+    map_subst_finTwo f (hasSubst_finTwo (hφ 0) (hφ 1)), PowerSeries.map_subst (hX 0),
+    PowerSeries.map_subst (hX 1), map_X, map_X, map_toPowerSeries,
     FormalCoordinate.toPowerSeries_map, FormalCoordinate.toPowerSeries_map]
-  congr 2
-  funext s
-  fin_cases s <;> simp [PowerSeries.map_subst (hX _)]
 
 /-- The base change along `f : R →+* S` of the additive formal group law transported along the
 strict coordinate `X + ∑ bᵢ X^(i + 1)` is the additive law transported along

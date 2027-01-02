@@ -140,7 +140,7 @@ theorem exists_contMDiffSection_of_sobolevL_eq_ofContMDiffSection (hp : 1 < p)
   choose g hg hwg using
     exists_contDiffOn_ae_eq_chartValueL_of_sobolevL_eq_ofContMDiffSection A hD hDs hp hw
   obtain ⟨s, hws⟩ := SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL
-    A volume p 1 hg hwg
+    A volume p ENat.LEInfty.out hg hwg
   rw [hws] at hw
   exact ⟨s, hws, apply_eq_of_sobolevL_ofContMDiffSection_eq A hD hDs s.contMDiff hw⟩
 

@@ -26,7 +26,9 @@ proves the first half of the equivalence between smooth representations and nond
 
 * on a smooth representation `V`, `e_U` acts as the identity on `V^U` and its image is `V^U`, so
   `V^U = e_U · V` (`TauCeti.HaarMeasureWithValues.integratedAction_normalizedIndicator_eq_self_iff`,
-  `TauCeti.HaarMeasureWithValues.exists_integratedAction_normalizedIndicator_eq_iff`);
+  `TauCeti.HaarMeasureWithValues.exists_integratedAction_normalizedIndicator_eq_iff`), and for
+  every open subgroup `U` some element of `H(G, A)` acts as the identity on `V^U`
+  (`TauCeti.HaarMeasureWithValues.exists_forall_integratedAction_eq_self`);
 * the integrated action makes `V` a module over the unitization `A ⊕ H(G, A)`
   (`TauCeti.HaarMeasureWithValues.heckeModule`), which is nondegenerate
   (`TauCeti.HaarMeasureWithValues.isNondegenerate_heckeModule`), and intertwining maps commute
@@ -80,10 +82,8 @@ theorem integratedAction_normalizedIndicator_eq_self_of_forall {v : V}
 theorem le_stabilizer_integratedAction_normalizedIndicator (v : V) :
     (U : Subgroup G) ≤ ρ.stabilizer
       (integratedAction μ ρ (HeckeAlgebra.normalizedIndicator μ U hU h).toCompactlySupported v) :=
-  le_stabilizer_integratedAction μ ρ (fun u hu ↦ by
-    ext x
-    rw [compactlySupportedRep_apply_coe, smul_eq_mul,
-      HeckeAlgebra.normalizedIndicator_apply_mul_left h ((U : Subgroup G).inv_mem hu)]) v
+  le_stabilizer_integratedAction μ ρ (fun _ hu ↦
+    mem_stabilizer.1 (HeckeAlgebra.le_stabilizer_normalizedIndicator h hu)) v
 
 /-- A vector is fixed by `e_U` exactly when it is fixed by `U`. -/
 theorem integratedAction_normalizedIndicator_eq_self_iff {v : V} :
@@ -101,6 +101,18 @@ theorem exists_integratedAction_normalizedIndicator_eq_iff {w : V} :
   refine ⟨?_, fun hw ↦ ⟨w, integratedAction_normalizedIndicator_eq_self_of_forall μ ρ h hw⟩⟩
   rintro ⟨v, rfl⟩ g hg
   exact le_stabilizer_integratedAction_normalizedIndicator μ ρ h v hg
+
+/-- **Local units act as the identity.** Let `G` have a cofinal family of compact open subgroups of
+invertible pro-order in `A`, and let `μ` give a compact open subgroup a unit volume. For an open
+subgroup `U`, some element of the Hecke algebra acts as the identity on all vectors fixed by
+`U`. -/
+theorem exists_forall_integratedAction_eq_self (hG : HasCofinalUnitProOrder A G)
+    {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (h₀ : IsUnit (μ (U₀.toCompactOpens hU₀)))
+    (U : OpenSubgroup G) : ∃ e : HeckeAlgebra μ, ∀ v, (∀ g ∈ U, ρ g v = v) →
+      integratedAction μ ρ e.toCompactlySupported v = v := by
+  obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le U
+  exact ⟨_, fun v hv ↦ integratedAction_normalizedIndicator_eq_self_of_forall μ ρ
+    (μ.isUnit_apply_toCompactOpens_of_hasUnitProOrder hU₀ h₀ hKc hKu) fun g hg ↦ hv g (hK hg)⟩
 
 /-- The integrated action extended to a unital `A`-algebra map `A ⊕ H(G, A) → End_A(V)` on the
 unitization of the Hecke algebra. -/
@@ -172,12 +184,11 @@ theorem isNondegenerate_heckeModule (hG : HasCofinalUnitProOrder A G) {U₀ : Op
   -- The carrier of `heckeModule μ ρ` is `V` by definition (`heckeModule_carrier`), so its
   -- elements are introduced as vectors of `V` and viewed back in the module with `show`.
   intro (v : V) _
-  obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
-  have hunit := μ.isUnit_apply_toCompactOpens_of_hasUnitProOrder hU₀ h₀ hKc hKu
-  have hv : ((HeckeAlgebra.normalizedIndicator μ K hKc hunit : HeckeAlgebra μ) :
-      Unitization A (HeckeAlgebra μ)) • (show heckeModule μ ρ from v) = v := by
+  obtain ⟨e, he⟩ := exists_forall_integratedAction_eq_self μ ρ hG hU₀ h₀
+    ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
+  have hv : (e : Unitization A (HeckeAlgebra μ)) • (show heckeModule μ ρ from v) = v := by
     rw [heckeModule_smul, integratedActionAlgHom_inr]
-    exact integratedAction_normalizedIndicator_eq_self_of_forall μ ρ hunit fun g hg ↦ hK hg
+    exact he v fun g hg ↦ mem_stabilizer.1 hg
   rw [← hv]
   exact inr_smul_mem_nondegeneratePart _ _
 

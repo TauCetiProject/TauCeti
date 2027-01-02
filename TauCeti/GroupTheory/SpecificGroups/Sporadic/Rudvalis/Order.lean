@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Rudvalis.Transversal
-import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask
+import TauCeti.GroupTheory.Perm.InvariantRelation.BitMask.Rigidity
 
 /-!
 # The order of the Rudvalis permutation model
@@ -37,11 +37,8 @@ evaluation, are its input.
 
 So the model has at most `4060 * 1755 * 1024 * 20 = 145926144000` elements.
 
-The proof follows the plan of the order theorem `TauCeti.Sporadic.card_He` for the Held model,
-in `TauCeti/GroupTheory/SpecificGroups/Sporadic/Held/Order.lean`: a graph that the generators
-preserve, bounds for the basic orbits from sets that the members of the stabilizer chain preserve,
-and the order formula along a base. The lists of neighbours kept there are replaced here by bit
-masks, because a point has `1755` neighbours.
+The order theorem `TauCeti.Sporadic.card_He` for the Held model, in
+`TauCeti/GroupTheory/SpecificGroups/Sporadic/Held/Order.lean`, has a proof of the same form.
 
 The base points and the twenty points were found by a computer search. They are private
 computation data: only the kernel-checked facts about them enter the proofs, so nothing depends
@@ -58,9 +55,10 @@ that the network sends the bit of every point to the bit of its image and the ro
 to the row of its image, and the kernel checks this for each of the `4060` points.
 
 The rows are not stored. They are computed from the row of the point `0` by the walk
-`TauCeti.bitRowWalk` through the points, which applies one of the two networks at each step;
-`walkTable` and `posTable` describe the walk. No property of the walk is proved either: the
-invariance check is run on the rows it produces, whatever they are.
+`TauCeti.bitRowWalk` through the points, which applies one of the two networks at each forward
+step; a step `0` goes back to the previous point of the path, whose row is still at hand, and
+applies none. The tables `walkTable` and `posTable` describe the walk. No property of the walk is
+proved either: the invariance check is run on the rows it produces, whatever they are.
 
 The numbers of neighbours are counted modulo `64`, which is enough to tell the cells apart. The
 checks form one declaration, because the kernel computes the rows again for each declaration
@@ -871,22 +869,16 @@ private theorem row_lt (x : ℕ) : row x < 2 ^ 4060 :=
 private theorem testBit_row_apply_apply {g : Equiv.Perm (Fin 4060)} (hg : g ∈ Ru)
     (x y : Fin 4060) : (row (g x)).testBit (g y) = (row x).testBit y := by
   rw [Ru_def] at hg
-  refine testBit_bitRow_apply_apply_of_mem_closure ?_ hg x y
-  rintro _ (rfl | rfl)
-  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck (fun x ↦ row_lt x) certificate.1.1
-  · exact testBit_bitRow_apply_apply_of_all_bitRowCheck (fun x ↦ row_lt x) certificate.1.2
+  exact testBit_bitRow_apply_apply_of_mem_closure_pair (fun x ↦ row_lt x) certificate.1.1
+    certificate.1.2 hg x y
 
 /-- The four points form a base: only the identity of the model fixes all of them. -/
 private theorem eq_one_of_forall_mem_seeds {g : Equiv.Perm (Fin 4060)} (hg : g ∈ Ru)
-    (hB : ∀ s ∈ seeds, g s = s) : g = 1 := by
-  obtain ⟨-, -, hpts, hsep⟩ := certificate
-  -- Such an element fixes the twenty points that are alone in their cells,
-  have hfix : ∀ f ∈ fixedPts, g f = f := fun f hf ↦
-    apply_eq_of_bitRowCell_eq_two_pow (testBit_row_apply_apply hg) hB
-      (beq_iff_eq.mp (List.all_eq_true.mp hpts f hf))
-  -- so it preserves their rows, which tell all the points apart.
-  exact Equiv.ext fun z ↦ apply_eq_of_bitPlanesCell_map_eq_two_pow (testBit_row_apply_apply hg)
-    hfix (beq_iff_eq.mp (List.all_eq_true.mp hsep z (List.mem_range.mpr z.isLt)))
+    (hB : ∀ s ∈ seeds, g s = s) : g = 1 :=
+  -- Such an element fixes the twenty points that are alone in their cells, so it preserves their
+  -- rows, which tell all the points apart.
+  eq_one_of_bitRowCell_of_bitPlanesCell (testBit_row_apply_apply hg) hB certificate.2.2.1
+    certificate.2.2.2
 
 end Ru
 

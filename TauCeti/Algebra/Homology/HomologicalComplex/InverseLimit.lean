@@ -75,13 +75,13 @@ theorem surjective_sectionOfCone_homology (j : ι) : Function.Surjective
       ((homologyFunctor _ c j ⋙ CategoryTheory.forget AddCommGrpCat).mapCone s)) := by
   refine (Types.surjective_sectionOfCone_mapCone_iff (intModHomologyIso j) s).1 ?_
   intro y
-  obtain ⟨x, hx⟩ := ComplexTower.coneHomologyToLim_surjective
+  obtain ⟨x, hx⟩ := ComplexTower.coneHomologyToLim_surjective _
     (isLimitOfPreserves (intMod.{u}.mapHomologicalComplex c) hs)
     (shift_intMod_surjective hC) j
     ⟨fun n ↦ y.val (Opposite.op n), (ModuleTower.mem_lim _).2 fun n ↦ by
       rw [ComplexTower.homology_transition]
       exact y.property (homOfLE (Nat.le_succ n)).op⟩
-  exact ⟨x, Subtype.ext (funext fun k ↦ (ComplexTower.coe_coneHomologyToLim_apply
+  exact ⟨x, Subtype.ext (funext fun k ↦ (ComplexTower.coe_coneHomologyToLim_apply _
       ((intMod.{u}.mapHomologicalComplex c).mapCone s) j x _).symm.trans
     (congrFun (congrArg Subtype.val hx) k.unop))⟩
 
@@ -96,15 +96,15 @@ theorem injective_sectionOfCone_homology (j : ι)
         ((homologyFunctor _ c j ⋙ CategoryTheory.forget AddCommGrpCat).mapCone s)) := by
   refine (Types.injective_sectionOfCone_mapCone_iff (intModHomologyIso j) s).1 ?_
   intro x y hxy
-  refine (ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
+  refine (ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne _
     (isLimitOfPreserves (intMod.{u}.mapHomologicalComplex c) hs)
     (shift_intMod_surjective hC) j fun i hi ↦ ?_).1 (Subtype.ext (funext fun n ↦ ?_))
   · exact ModuleTower.subsingleton_limOne_of_isMittagLeffler _
       ((h i hi).of_iso (Functor.isoWhiskerLeft C (intModHomologyIso i)).symm)
-  · exact (ComplexTower.coe_coneHomologyToLim_apply
+  · exact (ComplexTower.coe_coneHomologyToLim_apply _
         ((intMod.{u}.mapHomologicalComplex c).mapCone s) j x n).trans
       ((congrFun (congrArg Subtype.val hxy) (Opposite.op n)).trans
-        (ComplexTower.coe_coneHomologyToLim_apply
+        (ComplexTower.coe_coneHomologyToLim_apply _
           ((intMod.{u}.mapHomologicalComplex c).mapCone s) j y n).symm)
 
 end CategoryTheory.Limits.IsLimit
