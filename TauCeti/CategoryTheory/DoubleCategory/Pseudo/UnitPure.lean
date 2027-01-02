@@ -22,7 +22,7 @@ every cell between loose identities has equal frames `f = g` and is the unit cel
 ## Main declarations
 
 * `TauCeti.eq_of_cell_looseId`, `TauCeti.cell_looseId_eq_unitCell` and the instances
-  `TauCeti.subsingleton_cell_looseId`, `TauCeti.subsingleton_cell_looseId_comp_looseId`: cells
+  `TauCeti.subsingleton_cell_looseId`, `TauCeti.subsingleton_cell_looseId_looseComp_looseId`: cells
   between loose identities in a unit-pure double category.
 * `TauCeti.full_unit_iff`, `TauCeti.full_unit_iff_of_isFlat`: elementary characterizations of
   unit-purity.
@@ -83,18 +83,10 @@ instance subsingleton_cell_looseId {a b : D} {f g : a ⟶ b} :
     rw [cell_looseId_eq_unitCell α, cell_looseId_eq_unitCell β]
 
 /-- In a unit-pure pseudo double category there is at most one cell from `looseId a ⊙ looseId a`
-to a loose identity with given frames: precomposition with the invertible left unitor
-`looseId a ⟶ looseId a ⊙ looseId a` is injective. -/
-instance subsingleton_cell_looseId_comp_looseId {a b : D} {f g : a ⟶ b} :
+to `looseId b` with given frames. -/
+instance subsingleton_cell_looseId_looseComp_looseId {a b : D} {f g : a ⟶ b} :
     Subsingleton (Cell (looseId a ⊙ looseId a) (looseId b) f g) where
-  allEq α β := by
-    have key (γ : Cell (looseId a ⊙ looseId a) (looseId b) f g) :
-        γ = vcomp (leftUnitor (looseId a))
-          (vcomp (leftUnitorInv (looseId a)) γ (Category.id_comp f) (Category.id_comp g))
-          (Category.id_comp f) (Category.id_comp g) := by
-      rw [PseudoDoubleCategory.vcomp_assoc_globular_left,
-        PseudoDoubleCategory.leftUnitor_vcomp_inv, PseudoDoubleCategory.id_vcomp]
-    rw [key α, key β, Subsingleton.elim (vcomp (leftUnitorInv (looseId a)) α _ _)]
+  allEq α β := (PseudoDoubleCategory.leftUnitorInv_vcomp_inj α β).mp (Subsingleton.elim _ _)
 
 end Cells
 
