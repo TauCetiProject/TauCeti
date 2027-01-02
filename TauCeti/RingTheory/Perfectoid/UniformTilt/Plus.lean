@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.Bounded.Subring
 public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Basic
+import TauCeti.Topology.DenseEmbedding
 
 /-!
 # The integral tilt of a complete uniform Tate ring
@@ -31,8 +32,8 @@ one; for `I = (p)` the target is Mathlib's `PreTilt B⁺ p = Perfection (ModP B�
 
 ## Main definitions
 
-* `TauCeti.Perfectoid.uniformTilt.coeffSubring p hA hAB`: the subring of the tilt of elements all of
-  whose coordinates lie in a closed subring `A ⊆ B°`.
+* `TauCeti.Perfectoid.uniformTilt.coeffSubring p hA`: the subring of the tilt of elements all of
+  whose coordinates lie in a closed subring `A ⊆ B`.
 * `TauCeti.Perfectoid.uniformTilt.plusSubring h`: the integral tilt `B♭⁺ = lim_{x ↦ x ^ p} B⁺` of a
   ring of integral elements `B⁺` (given by `h : IsRingOfIntegralElements B⁺`), as a subring of the
   tilt.
@@ -42,6 +43,8 @@ one; for `I = (p)` the target is Mathlib's `PreTilt B⁺ p = Perfection (ModP B�
 
 ## Main results
 
+* `TauCeti.Perfectoid.uniformTilt.isOpen_coeffSubring`: a criterion for the openness of
+  `coeffSubring p hA` on a dense subspace.
 * `TauCeti.Perfectoid.uniformTilt.mem_plusSubring_iff_coeff_zero`: `x ∈ B♭⁺` iff `x⁽⁰⁾ ∈ B⁺`.
 * `TauCeti.Perfectoid.uniformTilt.coeff_add_sub_mem_span`: `(x + y)⁽ⁿ⁾ - x⁽ⁿ⁾ - y⁽ⁿ⁾ ∈ p B⁺` on
   `B♭⁺`.
@@ -69,7 +72,7 @@ one; for `I = (p)` the target is Mathlib's `PreTilt B⁺ p = Perfection (ModP B�
 
 public section
 
-open Filter Pointwise TauCeti.Huber
+open Filter Pointwise TauCeti.Huber Topology
 
 namespace TauCeti.Perfectoid.uniformTilt
 
@@ -80,23 +83,17 @@ variable {p : ℕ} {B : Type*} [CommRing B] [hp : Fact p.Prime] [UniformSpace B]
 variable {Bplus : Subring B}
 
 variable (p) in
-/-- The subring of the tilt of elements all of whose coordinates lie in a closed subring `A ⊆ B°`.
+/-- The subring of the tilt of elements all of whose coordinates lie in a closed subring `A ⊆ B`.
 For a ring of integral elements `A = B⁺` this is the integral tilt `plusSubring`. -/
-noncomputable def coeffSubring {A : Subring B} (hA : IsClosed (A : Set B))
-    (hAB : A ≤ powerBoundedSubring B) : Subring (uniformTilt p B) :=
+noncomputable def coeffSubring {A : Subring B} (hA : IsClosed (A : Set B)) :
+    Subring (uniformTilt p B) :=
   let M : Subsemiring (uniformTilt p B) :=
     { carrier := {x | ∀ n, coeff p B n x ∈ A}
       mul_mem' := fun hx hy n ↦ by simpa only [map_mul] using mul_mem (hx n) (hy n)
       one_mem' := fun n ↦ by simpa only [map_one] using one_mem A
       zero_mem' := fun n ↦ by simpa only [coeff_zero] using zero_mem A
-      add_mem' := fun {x y} hx hy n ↦ by
-        obtain ⟨z, hz, he⟩ := Set.mem_smul_set.mp <|
-          coeff_add_sub_mem_of_forall_mem hA hAB hx hy n
-        have h : coeff p B n (x + y) = coeff p B n x + coeff p B n y + p * z := by
-          rw [smul_eq_mul] at he
-          linear_combination -he
-        rw [h]
-        exact add_mem (add_mem (hx n) (hy n)) (mul_mem (natCast_mem A p) hz) }
+      add_mem' := fun {x y} hx hy n ↦ hA.mem_of_tendsto (coeff_add x y n) <|
+        .of_forall fun m ↦ pow_mem (add_mem (hx (n + m)) (hy (n + m))) _ }
   { M with
     neg_mem' := fun {x} hx ↦ by
       -- the tilt has characteristic `p`, so `-x = (p - 1) • x`
@@ -110,27 +107,37 @@ noncomputable def coeffSubring {A : Subring B} (hA : IsClosed (A : Set B))
 
 /-- An element lies in `coeffSubring` iff all of its coordinates lie in `A`. -/
 @[simp]
-theorem mem_coeffSubring_iff {A : Subring B} {hA : IsClosed (A : Set B)}
-    {hAB : A ≤ powerBoundedSubring B} {x : uniformTilt p B} :
-    x ∈ coeffSubring p hA hAB ↔ ∀ n, coeff p B n x ∈ A := Iff.rfl
+theorem mem_coeffSubring_iff {A : Subring B} {hA : IsClosed (A : Set B)} {x : uniformTilt p B} :
+    x ∈ coeffSubring p hA ↔ ∀ n, coeff p B n x ∈ A := Iff.rfl
 
-/-- The elements of the tilt with all coordinates in a closed subring `A ⊆ B°` form a closed
-set. -/
-theorem isClosed_coeffSubring {A : Subring B} (hA : IsClosed (A : Set B))
-    (hAB : A ≤ powerBoundedSubring B) :
-    IsClosed (coeffSubring p hA hAB : Set (uniformTilt p B)) := by
-  have h : (coeffSubring p hA hAB : Set (uniformTilt p B)) = ⋂ n, coeff p B n ⁻¹' A := by
+/-- The elements of the tilt with all coordinates in a closed subring `A ⊆ B` form a closed set. -/
+theorem isClosed_coeffSubring {A : Subring B} (hA : IsClosed (A : Set B)) :
+    IsClosed (coeffSubring p hA : Set (uniformTilt p B)) := by
+  have h : (coeffSubring p hA : Set (uniformTilt p B)) = ⋂ n, coeff p B n ⁻¹' A := by
     ext x
     simp
   rw [h]
   exact isClosed_iInter fun n ↦ hA.preimage (continuous_coeff n)
+
+/-- Let `i : X → Y` be dense and inducing, and let `e : Y → B♭` be continuous and open. If `e ∘ i`
+maps a neighbourhood of a point to elements with all coordinates in a closed subring `A`, then the
+elements of the tilt with all coordinates in `A` form an open set. -/
+theorem isOpen_coeffSubring {A : Subring B} (hA : IsClosed (A : Set B)) {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {i : X → Y} (hi : IsDenseInducing i)
+    {e : Y → uniformTilt p B} (he : Continuous e) (heo : IsOpenMap e) {x : X}
+    (h : ∀ᶠ d in 𝓝 x, e (i d) ∈ coeffSubring p hA) :
+    IsOpen (coeffSubring p hA : Set (uniformTilt p B)) :=
+  (coeffSubring p hA).toAddSubgroup.isOpen_of_mem_nhds <|
+    mem_of_superset
+      (heo.image_mem_nhds (hi.preimage_mem_nhds_of_isClosed he (isClosed_coeffSubring hA) h))
+      (Set.image_preimage_subset _ _)
 
 variable (p) in
 /-- The *integral tilt* `B♭⁺ = lim_{x ↦ x ^ p} B⁺` of a ring of integral elements `B⁺ ⊆ B°`: the
 subring of the tilt of elements all of whose coordinates lie in `B⁺`. -/
 noncomputable def plusSubring (h : IsRingOfIntegralElements Bplus) :
     Subring (uniformTilt p B) :=
-  coeffSubring p (Bplus.toAddSubgroup.isClosed_of_isOpen h.isOpen) h.le_powerBoundedSubring
+  coeffSubring p (Bplus.toAddSubgroup.isClosed_of_isOpen h.isOpen)
 
 /-- An element lies in the integral tilt iff all of its coordinates lie in `B⁺`. -/
 theorem mem_plusSubring_iff {h : IsRingOfIntegralElements Bplus} {x : uniformTilt p B} :

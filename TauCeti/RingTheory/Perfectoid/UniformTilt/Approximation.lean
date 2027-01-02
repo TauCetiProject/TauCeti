@@ -25,7 +25,9 @@ within a common ball when the error factor dominates the gauge of `p` and contra
 
 Iterating the approximation shows that a closed additive subgroup which contains the sharps of all
 topologically nilpotent elements of the tilt contains all topologically nilpotent elements
-(`mem_of_forall_isTopologicallyNilpotent_coeff_zero_mem`).
+(`mem_of_forall_isTopologicallyNilpotent_coeff_zero_mem`). In particular, a closed subring contains
+all topologically nilpotent elements if the elements of the tilt with all coordinates in it form an
+open subring (`mem_of_isOpen_coeffSubring`).
 
 See K. S. Kedlaya, *Sheaves, stacks, and shtukas*, Arizona Winter School 2017, §§2.6–2.8,
 and K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory II*, Theorem 3.3.18.
@@ -173,5 +175,19 @@ theorem mem_of_forall_isTopologicallyNilpotent_coeff_zero_mem {H : AddSubgroup A
     rw [zero_mul] at h
     exact (h.eventually (gt_mem_nhds hε)).mono fun n hn ↦ (hxa n).trans_lt hn
   exact hH.mem_of_tendsto (by simpa using h0.const_sub x) (.of_forall ha)
+
+/-- Let `H` be a closed subring of a perfectoid Tate ring. If the elements of the tilt with all
+coordinates in `H` form an open subring, then `H` contains all topologically nilpotent elements. -/
+theorem mem_of_isOpen_coeffSubring {H : Subring A} {hH : IsClosed (H : Set A)}
+    (ho : IsOpen (coeffSubring p hH : Set (uniformTilt p A))) {x : A}
+    (hx : IsTopologicallyNilpotent x) : x ∈ H := by
+  refine mem_of_forall_isTopologicallyNilpotent_coeff_zero_mem (p := p) (H := H.toAddSubgroup) hH
+    (fun c hc ↦ ?_) hx
+  -- a power `c ^ p ^ n` has all coordinates in `H`, and its `n`-th coordinate is the sharp of `c`
+  obtain ⟨n, hn⟩ := eventually_atTop.mp (hc.eventually_mem (ho.mem_nhds (zero_mem _)))
+  have h := mem_coeffSubring_iff.mp (hn _ (Nat.lt_pow_self hp.out.one_lt).le) n
+  have hc0 := coeff_pow_p_pow c 0 n
+  rw [zero_add] at hc0
+  rwa [map_pow, hc0] at h
 
 end TauCeti.Perfectoid.uniformTilt
