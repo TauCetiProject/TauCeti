@@ -47,10 +47,12 @@ every central-isogeny coordinate map out of it is surjective.
 * J. S. Milne, *Algebraic Groups* (2017), §21.4.
 * T. A. Springer, *Linear Algebraic Groups*, §9.6.
 
-Simply connected covers are not constructed here. In characteristic zero, simple connectivity is
-characterized by the root datum in
-`TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.SimplyConnected` and by the algebraic fundamental
-group in `TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.SimplyConnected`.
+Simply connected covers are not constructed here. In characteristic zero, a semisimple group
+with a split maximal torus and a root model is simply connected exactly when its coroots span the
+coweight lattice (`TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.SimplyConnected`), and a
+reductive group has trivial algebraic fundamental group exactly when it is semisimple and simply
+connected over the algebraic closure
+(`TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.SimplyConnected`).
 -/
 
 public section

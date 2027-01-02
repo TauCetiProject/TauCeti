@@ -17,17 +17,19 @@ import TauCeti.RingTheory.LocalRing.Card
 
 Let `G' → G` be a homomorphism of affine groups over a field with finite kernel, for instance an
 isogeny. By `CommHopfAlgCat.Hom.eq_of_comp_eq_of_finite_kernel`, a cocharacter of `G` has at most
-one lift to `G'`. It follows that lifts of commuting cocharacters commute.
+one lift to `G'`. Over an infinite field it follows that two cocharacters of `G'` have commuting
+values at rational points if their images in `G` do.
 
 A lift need not exist: the identity of `𝔾ₘ` does not lift through the isogeny `z ↦ z²` of `𝔾ₘ`. But
-a homomorphism from a split torus to `G` lifts as soon as its composites with the cocharacters in
-one basis lift.
+over an infinite field, a homomorphism from a split torus to `G` lifts as soon as its composites with
+the cocharacters in one finite basis lift.
 
 ## Main results
 
-* `CommHopfAlgCat.Hom.commute_pointsHom_of_finite_kernel`: lifts of commuting cocharacters commute.
-* `CommHopfAlgCat.Hom.existsUnique_comp_eq_of_forall_cocharacter`: a homomorphism from a split torus
-  lifts if the cocharacters in a basis lift.
+* `CommHopfAlgCat.Hom.commute_pointsHom_of_finite_kernel`: over an infinite field, lifts of
+  cocharacters with commuting values have commuting values.
+* `CommHopfAlgCat.Hom.existsUnique_comp_eq_of_forall_cocharacter`: over an infinite field, a
+  homomorphism from a split torus lifts if the cocharacters in a finite basis lift.
 
 ## References
 
@@ -56,7 +58,6 @@ theorem commute_pointsHom_of_finite_kernel {l l' : K →ₐc[k] LaurentPolynomia
     (h : ∀ u v : kˣ, Commute (Cocharacter.pointsHom k (l.comp f.hom) u)
       (Cocharacter.pointsHom k (l'.comp f.hom) v)) (u v : kˣ) :
     Commute (Cocharacter.pointsHom k l u) (Cocharacter.pointsHom k l' v) := by
-  have : Infinite kˣ := inferInstance
   refine l'.commute_pointsHom_of_mem_levi ((BialgHom.conjCocharacter_eq_self_iff _ _).1
     (congrArg Hom.hom <| f.eq_of_comp_eq_of_finite_kernel (G := .of k (LaurentPolynomial k))
       (_root_.CommHopfAlgCat.ofHom _) (_root_.CommHopfAlgCat.ofHom _)

@@ -123,8 +123,8 @@ end TauCeti.SplitMaximalTorus.RootModel
 /-- **A based root datum of a split maximal torus comes from a pinning.** Let `T` be a split maximal
 torus of a reductive group over a field of characteristic zero, and let `P` be a root datum with a
 base `b`, whose weight lattice is identified with the characters of `T` by `e`. If the roots are the
-nontrivial adjoint weights of `T`, and the reflections are induced by rational points normalizing
-`T`, then `(P, b)` is the based root datum of a pinning with torus `T`. -/
+nontrivial adjoint weights of `T`, and the simple reflections are induced by rational points
+normalizing `T`, then `(P, b)` is the based root datum of a pinning with torus `T`. -/
 theorem TauCeti.SplitMaximalTorus.exists_pinning_rootModel {k : Type u} [Field k] [CharZero k]
     {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
     {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} (b : P.Base)
@@ -132,7 +132,7 @@ theorem TauCeti.SplitMaximalTorus.exists_pinning_rootModel {k : Type u} [Field k
     (T : SplitMaximalTorus k H r) (e : X ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ))
     (hroot : Set.range (fun i ↦ Multiplicative.ofAdd (e (P.root i))) =
       Derivation.nontrivialAdjointWeights T.coordinateMap.hom)
-    (hrefl : ∀ i, ∃ w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective,
+    (hrefl : ∀ i ∈ b.support, ∃ w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective,
       ∀ x, w (.ofAdd (e x)) = .ofAdd (e (P.reflection i x))) :
     ∃ p : Pinning k H r, p.torus = T ∧ Nonempty (p.torus.RootModel p.borel b) := by
   let f := P.equivMapDual (.refl ι) e
@@ -141,19 +141,24 @@ theorem TauCeti.SplitMaximalTorus.exists_pinning_rootModel {k : Type u} [Field k
     simpa only [RootPairing.mapDual_root_apply, Equiv.refl_symm, Equiv.refl_apply] using hroot.symm
   have : Finite ι :=
     BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroot'.ge
+  have hsimple : ∀ i ∈ (b.map f).support, ∃ w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective,
+      ∀ x, w (.ofAdd x) = .ofAdd ((P.mapDual (.refl ι) e).reflection i x) := fun i hi ↦ by
+    obtain ⟨w, hw, h⟩ := hrefl i (by classical simpa [f, RootPairing.Base.support_map_eq] using hi)
+    refine ⟨w, hw, fun x ↦ ?_⟩
+    obtain ⟨x, rfl⟩ := e.surjective x
+    have hx := RootPairing.Equiv.weightEquiv_reflection f i x
+    rw [RootPairing.equivMapDual_weightEquiv, RootPairing.equivMapDual_indexEquiv,
+      Equiv.refl_apply] at hx
+    rw [h, hx]
   obtain ⟨p, hp, ⟨M⟩⟩ := SplitMaximalTorus.RootModel.exists_pinning_rootModel_of_range_root_eq
     (b.map f) hH T hroot' fun i ↦ by
-      obtain ⟨w, hw, h⟩ := hrefl i
+      -- The simple reflections generate the Weyl group, which contains the reflection in `i`.
+      obtain ⟨w, hw, h⟩ := BialgHom.exists_mem_weylGroup_forall_ofAdd_smul
+        (M := ULift.{u} (Fin r) →₀ ℤ) T.coordinateMap.hom T.surjective (b.map f) hsimple (RootPairing.weylGroup.ofIdx _ i)
       convert hw
       ext1 χ
-      obtain ⟨x, rfl⟩ : ∃ x, Multiplicative.ofAdd (e x) = χ := ⟨e.symm χ.toAdd, by simp⟩
-      refine Eq.trans ?_ (h x).symm
-      have hx := RootPairing.Equiv.weightEquiv_reflection f i x
-      rw [RootPairing.equivMapDual_weightEquiv, RootPairing.equivMapDual_indexEquiv,
-        Equiv.refl_apply] at hx
-      rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
-        ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]
-      exact congrArg Multiplicative.ofAdd hx.symm
+      rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply, ← ofAdd_toAdd χ,
+        h, ← Multiplicative.ofAdd_smul, RootPairing.weylGroup.ofIdx_smul]
   exact ⟨p, hp, ⟨M.map f.symm (RootPairing.Base.ext (by classical ext; simp [f]))⟩⟩
 
 namespace RootPairing.Base

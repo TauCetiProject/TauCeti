@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
 public import TauCeti.LinearAlgebra.RootSystem.EquivComp
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Existence
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 
@@ -22,11 +23,16 @@ lattice `ℤʳ` of `T`.
 All maximal tori over the algebraic closure are conjugate, so the root datum `P` does not depend on
 `T`. No assumption on the characteristic is needed, and `T` need not lie in a Borel subgroup.
 
+Conversely, in characteristic zero every absolute root datum of a reductive group comes from a pinning
+over the algebraic closure.
+
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.RootModel.absoluteRootData`: the absolute root datum of a root model.
 * `TauCeti.SplitMaximalTorus.RootModel.nonempty_equiv_of_baseChange_iso`: reductive groups which are
   isomorphic over the algebraic closure have isomorphic root data.
+* `TauCeti.AbsoluteRootData.exists_pinning_rootModel_baseChange`: an absolute root datum comes from
+  a pinning over the algebraic closure.
 
 ## References
 
@@ -146,3 +152,29 @@ theorem nonempty_equiv_of_baseChange_iso {T' : SplitMaximalTorus k L r'} (M : T.
     (.comp f (P.equivMapDual (.refl ι) M.characterEquiv))⟩
 
 end TauCeti.SplitMaximalTorus.RootModel
+
+namespace TauCeti.AbsoluteRootData
+
+universe u
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+
+/-- **An absolute root datum comes from a pinning over the algebraic closure.** Let `G` be a
+reductive group over a field `k` of characteristic zero, with an absolute root datum `D`. Over the
+algebraic closure, `G` has a pinning whose torus is that of `D` and whose based root datum is that
+of `D`. -/
+theorem exists_pinning_rootModel_baseChange {k : Type u} [Field k] [CharZero k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (D : AbsoluteRootData H ι X Y)
+    [Algebra.Smooth (AlgebraicClosure k)
+      (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)] :
+    ∃ p : Pinning (AlgebraicClosure k)
+        (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj) (Module.finrank ℤ X),
+      p.torus.definingIdeal =
+          CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) D.torus ∧
+        Nonempty (p.torus.RootModel p.borel D.base) := by
+  obtain ⟨T, e, hT, hroot, hrefl⟩ := D.exists_splitMaximalTorus_baseChange
+  obtain ⟨p, rfl, hp⟩ := T.exists_pinning_rootModel D.base D.reductive.baseChange e hroot
+    fun i _ ↦ hrefl i
+  exact ⟨p, hT, hp⟩
+
+end TauCeti.AbsoluteRootData

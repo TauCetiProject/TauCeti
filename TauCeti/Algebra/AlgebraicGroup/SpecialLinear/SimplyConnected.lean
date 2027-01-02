@@ -21,7 +21,7 @@ isomorphism, because the coroots span the cocharacter lattice of the diagonal to
 
 ## Main results
 
-* `TauCeti.SpecialLinear.simplyConnected_finiteTypeCoordinateHopfAlgebra`: `SL_n` is simply
+* `TauCeti.SpecialLinear.simplyConnectedSemisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`: `SL_n` is simply
   connected.
 
 ## References
@@ -44,7 +44,7 @@ instance subsingleton_fundamentalGroup_absoluteRootData (k : Type u) [Field k] (
     rw [rootDatum_absoluteRootData, corootSpan_diagonalRootDatum_eq_top]
 
 /-- **The group `SL_n` is simply connected** over a field of characteristic zero. -/
-theorem simplyConnected_finiteTypeCoordinateHopfAlgebra (k : Type u) [Field k] [CharZero k]
+theorem simplyConnectedSemisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u) [Field k] [CharZero k]
     (n : ℕ) : simplyConnectedSemisimpleCommHopfAlgProperty k
       ⟨finiteTypeCoordinateHopfAlgebra k n,
         semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n⟩ := by

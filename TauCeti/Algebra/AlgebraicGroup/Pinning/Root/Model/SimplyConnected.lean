@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.Semisimple.Reductive
 import TauCeti.Algebra.AlgebraicGroup.SimplyConnected.Coroot
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.DualAction.FundamentalGroup
-import TauCeti.LinearAlgebra.RootSystem.RootSpan
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Cover
 
 /-!
@@ -107,7 +106,7 @@ theorem simplyConnected_iff_corootSpan_eq_top {T : SplitMaximalTorus k H r} {B :
     (fun i _ ↦ M.root_mem_nontrivialAdjointWeights i) fun i _ ↦ hrefl i⟩
   have : Algebra.Smooth k H := hH.smooth
   obtain ⟨p, -, ⟨N⟩⟩ :=
-    T.exists_pinning_rootModel b hH.reductive M.characterEquiv M.range_root_eq hrefl
+    T.exists_pinning_rootModel b hH.reductive M.characterEquiv M.range_root_eq fun i _ ↦ hrefl i
   exact N.corootSpan_eq_top_of_simplyConnected hH h
 
 end TauCeti.SplitMaximalTorus.RootModel
