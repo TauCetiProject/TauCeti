@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Intermediat
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ShafarevichWeil.Class
 import TauCeti.GroupTheory.Coset.Transport
+import TauCeti.NumberTheory.NumberField.LocalGlobal.Frobenius
 import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
@@ -43,10 +44,23 @@ values on `W_{L_w}`, and not only on the smaller group `W_{M_u}`. The restrictio
 local Weil map to `W_{M/L}`, on which the transition map is the reciprocity map `W_{M/L} → C_L`, so
 the first compatibility for the extension `M/L` gives these values.
 
+## Frobenius elements
+
+The images in `W_{L/K}` of the elements of degree one of `W_{K_v}`, under the local Weil maps at all
+places of `L` above `v`, are the *Frobenius elements at `v`*. They form a set that is stable under
+conjugation. The degree is normalized arithmetically, so the image in `Gal(L/K)` of a Frobenius
+element that comes from `w` is an arithmetic Frobenius at `w`.
+
+For an intermediate field `E` we describe the elements `r` of `W_{L/E}` whose image in `W_{L/K}` is
+`φ g` for some `g ∈ W_{K_v}`. If `u` is the place of `E` below `w`, then the image of `r` in `C_E`
+is the class of an idele concentrated at `u`, and the degree of `g` is the residue degree of `u`
+times the valuation of its component. This holds without any assumption on ramification.
+
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.IsLocalWeilMap κ φ`: the homomorphism `φ : W_{K_v} → W_{L/K}` is a local
   Weil map for the embedding `κ`.
+* `TauCeti.ClassFieldTheory.relativeGlobalWeilFrobeniusSet K L v`: the Frobenius elements at `v`.
 
 ## Main results
 
@@ -64,6 +78,9 @@ All in the namespace `TauCeti.ClassFieldTheory`, except for `AlgHom.exists_isLoc
   maps.
 * `IsLocalWeilMap.conj`: conjugation by `e ∈ W_{L/K}` changes the place `w` and the embedding `κ` by
   the image of `e` in `Gal(L/K)`.
+* `IsLocalWeilMap.isArithFrobAt_rightHom`: the images of Frobenius elements in `Gal(L/K)`.
+* `IsLocalWeilMap.exists_relativeGlobalWeilToIdeleClass_eq`: the idele classes of the elements of
+  `W_{L/E}` whose image in `W_{L/K}` comes from `W_{K_v}`.
 
 ## References
 
@@ -413,5 +430,135 @@ theorem IsLocalWeilMap.conj {w' : HeightOneSpectrum (𝓞 L)} [w'.asIdeal.LiesOv
   refine congrArg _ (congrArg _ (Units.ext (Eq.trans ?_ (hN x))))
   rw [HeightOneSpectrum.completionCongr_apply_eq_adicCompletionCongr, ← Algebra.coe_normUnits]
   simp
+
+/-- **Conjugates of a local Weil map.** Let `φ` be a local Weil map for an embedding of `L_w`, and
+let `w'` be the image of the place `w` under the image of `e ∈ W_{L/K}` in `Gal(L/K)`. The conjugate
+of `φ` by `e` is a local Weil map for some embedding of `L_{w'}`. -/
+theorem IsLocalWeilMap.exists_conj {w' : HeightOneSpectrum (𝓞 L)} [w'.asIdeal.LiesOver v.asIdeal]
+    (h : IsLocalWeilMap κ φ) (e : RelativeGlobalWeilGroup K L)
+    (hw' : w'.asIdeal = (relativeGlobalWeilExtension K L).rightHom e • w.asIdeal) :
+    ∃ κ' : w'.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K),
+      IsLocalWeilMap κ' ((MulAut.conj e).toMonoidHom.comp φ) :=
+  ⟨κ.comp (HeightOneSpectrum.completionCongr v _ hw').symm.toAlgHom, h.conj e fun x ↦ by
+    rw [AlgHom.comp_apply, ← HeightOneSpectrum.completionCongr_algebraMap (v := v) _ hw' x]
+    simp⟩
+
+/-! ### Frobenius elements -/
+
+section Frobenius
+
+variable {φ : WeilGroup (v.adicCompletion K) →* RelativeGlobalWeilGroup K L}
+
+/-- **Elements of degree one map to arithmetic Frobenius elements.** A local Weil map for an
+embedding of `L_w` sends an element of degree one of `W_{K_v}` to an element of `W_{L/K}` whose
+image in `Gal(L/K)` is an arithmetic Frobenius at `w`. The place `w` may be ramified over `K`. -/
+theorem IsLocalWeilMap.isArithFrobAt_rightHom (h : IsLocalWeilMap κ φ)
+    {g : WeilGroup (v.adicCompletion K)} (hg : weilDegree (v.adicCompletion K) g = .ofAdd 1) :
+    IsArithFrobAt (𝓞 K) ((relativeGlobalWeilExtension K L).rightHom (φ g)) w.asIdeal := by
+  obtain ⟨σ, hσ⟩ := HeightOneSpectrum.decompositionHom_surjective v w (weilRestrict _ _ κ g)
+  rw [h.rightHom_apply, ← hσ,
+    HeightOneSpectrum.restrictNormalHom_restrictScalarsHom_decompositionHom,
+    HeightOneSpectrum.isArithFrobAt_iff_decompositionHom_smul_residueField_eq_pow v w, hσ]
+  exact weilRestrict_smul_residueField_eq_pow κ hg
+
+variable (K L v) in
+/-- **The Frobenius elements at `v` of the relative Weil group `W_{L/K}`**: the images of the
+elements of degree one of the Weil group of `K_v` under the local Weil maps, for all places `w` of
+`L` above `v` and all embeddings of `L_w` in the separable closure of `K_v`. -/
+def relativeGlobalWeilFrobeniusSet : Set (RelativeGlobalWeilGroup K L) :=
+  {r | ∃ (w : HeightOneSpectrum (𝓞 L)) (_ : w.asIdeal.LiesOver v.asIdeal)
+    (κ : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K))
+    (φ : WeilGroup (v.adicCompletion K) →* RelativeGlobalWeilGroup K L)
+    (g : WeilGroup (v.adicCompletion K)),
+      IsLocalWeilMap κ φ ∧ weilDegree (v.adicCompletion K) g = .ofAdd 1 ∧ φ g = r}
+
+/-- The definition of the Frobenius elements at `v`. -/
+theorem mem_relativeGlobalWeilFrobeniusSet_iff {r : RelativeGlobalWeilGroup K L} :
+    r ∈ relativeGlobalWeilFrobeniusSet K L v ↔
+      ∃ (w : HeightOneSpectrum (𝓞 L)) (_ : w.asIdeal.LiesOver v.asIdeal)
+        (κ : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K))
+        (φ : WeilGroup (v.adicCompletion K) →* RelativeGlobalWeilGroup K L)
+        (g : WeilGroup (v.adicCompletion K)),
+          IsLocalWeilMap κ φ ∧ weilDegree (v.adicCompletion K) g = .ofAdd 1 ∧ φ g = r :=
+  .rfl
+
+/-- A local Weil map sends the elements of degree one to Frobenius elements. -/
+theorem IsLocalWeilMap.apply_mem_relativeGlobalWeilFrobeniusSet (h : IsLocalWeilMap κ φ)
+    {g : WeilGroup (v.adicCompletion K)} (hg : weilDegree (v.adicCompletion K) g = .ofAdd 1) :
+    φ g ∈ relativeGlobalWeilFrobeniusSet K L v :=
+  ⟨w, inferInstance, κ, φ, g, h, hg, rfl⟩
+
+variable (K L v) in
+/-- There are Frobenius elements at every finite place. -/
+theorem nonempty_relativeGlobalWeilFrobeniusSet :
+    (relativeGlobalWeilFrobeniusSet K L v).Nonempty := by
+  obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L) v
+  have : w.asIdeal.LiesOver v.asIdeal := hw ▸ inferInstance
+  let κ : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K) :=
+    have := finite_of_valuativeExtension (v.adicCompletion K) (w.adicCompletion L)
+    IsSepClosed.lift
+  obtain ⟨φ, hφ⟩ := κ.exists_isLocalWeilMap
+  obtain ⟨g, hg⟩ := surjective_weilDegree (v.adicCompletion K) (.ofAdd 1)
+  exact ⟨φ g, hφ.apply_mem_relativeGlobalWeilFrobeniusSet hg⟩
+
+/-- The conjugates of a Frobenius element at `v` are Frobenius elements at `v`. -/
+theorem conj_mem_relativeGlobalWeilFrobeniusSet {r : RelativeGlobalWeilGroup K L}
+    (hr : r ∈ relativeGlobalWeilFrobeniusSet K L v) (e : RelativeGlobalWeilGroup K L) :
+    e * r * e⁻¹ ∈ relativeGlobalWeilFrobeniusSet K L v := by
+  obtain ⟨w, _, κ, φ, g, h, hg, rfl⟩ := hr
+  have hw := HeightOneSpectrum.asIdeal_smul ((relativeGlobalWeilExtension K L).rightHom e) w
+  have : ((relativeGlobalWeilExtension K L).rightHom e • w).asIdeal.LiesOver v.asIdeal :=
+    hw ▸ inferInstance
+  obtain ⟨κ', h'⟩ := h.exists_conj e hw
+  generalize (relativeGlobalWeilExtension K L).rightHom e • w = w' at *
+  exact ⟨w', this, κ', _, g, h', hg, rfl⟩
+
+variable {E : Type} [Field E] [NumberField E] [Algebra K E] [Algebra E L] [IsScalarTower K E L]
+  [IsGalois E L]
+
+/-- **The idele classes of the elements of `W_{L/E}` in the image of `W_{K_v}`.** Let `w ∣ u ∣ v` be
+places of `L`, `E` and `K`, and let `φ` be a local Weil map for an embedding of `L_w`. If `φ g` is
+the image of `r ∈ W_{L/E}`, then the image of `r` in `C_E` is the class of the idele with some
+component `x` at `u` and `1` elsewhere, and the degree of `g` is the valuation of `x` times the
+residue degree of `u` over `K`. In the multiplicative notation for the degree this product is a
+power. -/
+theorem IsLocalWeilMap.exists_relativeGlobalWeilToIdeleClass_eq {u : HeightOneSpectrum (𝓞 E)}
+    [w.asIdeal.LiesOver u.asIdeal] (h : IsLocalWeilMap κ φ) {g : WeilGroup (v.adicCompletion K)}
+    {r : RelativeGlobalWeilGroup E L} (hr : relativeGlobalWeilInclusion K E L r = φ g) :
+    ∃ x : (u.adicCompletion E)ˣ,
+      relativeGlobalWeilToIdeleClass E L r = IdeleClassGroup.ofAdicCompletion (𝓞 E) E u x ∧
+        normalizedValuation (u.adicCompletion E) x ^ u.asIdeal.inertiaDeg (𝓞 K) =
+          weilDegree (v.adicCompletion K) g := by
+  have : u.asIdeal.LiesOver v.asIdeal := .tower_bot w.asIdeal u.asIdeal v.asIdeal
+  obtain ⟨j, φ', hφ', hincl⟩ := h.exists_relativeGlobalWeilInclusion_eq (w := u)
+  set ι := κ.comp (IsScalarTower.toAlgHom _ (u.adicCompletion E) _)
+  -- `g` fixes the image of `E`, and so that of `E_u`.
+  obtain ⟨t, rfl⟩ : g ∈ (weilTransfer _ _ ι).range := by
+    rw [range_weilTransfer, Subgroup.mem_comap, mem_range_absoluteGaloisGroupExtend_iff,
+      mem_galoisSubgroup_iff]
+    set τ := absoluteGaloisGroupRestrictEquiv _ (weilToAbsolute (v.adicCompletion K) g)
+    have hE (y : E) : ((τ : _ →ₐ[v.adicCompletion K] _).comp ι) (algebraMap E _ y) =
+        ι (algebraMap E _ y) := by
+      -- The image of `g` in `Gal(L/K)` is that of `r`, which fixes `E`.
+      have hy := congrArg (algebraMap L (w.adicCompletion L)) <| DFunLike.congr_fun
+        ((h.rightHom_apply g).symm.trans (hr ▸ rightHom_relativeGlobalWeilInclusion K E L r))
+        (algebraMap E L y)
+      rw [MonoidHom.comp_apply, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal,
+        AlgEquiv.restrictNormal_commutes, AlgEquiv.restrictScalarsHom_apply,
+        AlgEquiv.restrictScalars_apply, AlgEquiv.restrictScalars_apply, AlgEquiv.commutes] at hy
+      simp only [ι, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom',
+        HeightOneSpectrum.algebraMap_adicCompletionExtension_algebraMap]
+      exact (weilRestrict_commutes κ g _).symm.trans (congrArg κ hy)
+    obtain ⟨_, h⟩ := exists_eq_of_forall_algHom_adicCompletion_algebraMap_eq hE
+    simpa using h
+  obtain ⟨x, hx⟩ := surjective_weilArtinMap (u.adicCompletion E) t
+  refine ⟨x, ?_, ?_⟩
+  · rw [← hφ'.relativeGlobalWeilToIdeleClass_apply hx.symm]
+    exact congrArg _ (relativeGlobalWeilInclusion_injective K E L (hr.trans (hincl t).symm))
+  · rw [weilDegree_weilTransfer, ← weilDegreeAbelianization_weilArtinMap, hx,
+      weilDegreeAbelianization_mk, inertiaDegree_def,
+      HeightOneSpectrum.finrank_residueField_adicCompletion]
+
+end Frobenius
 
 end TauCeti.ClassFieldTheory

@@ -7,13 +7,16 @@ module
 
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Coinduced
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
+import TauCeti.RepresentationTheory.AsGroupHom
 import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 import TauCeti.RepresentationTheory.Irreducible.LowDimension
 import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
 
 /-!
-# Representations induced from linear characters of subgroups of index two and three
+# Representations induced from linear characters
 
 Let `S` be a subgroup of finite index of a group `G`, which may be infinite, and let `χ` be a linear
 character of `S` with values in a domain. By Frobenius reciprocity on either side, a character `ψ`
@@ -34,6 +37,9 @@ finiteness of `G`.
   subrepresentations, and those that are quotients, of a representation induced from a character.
 * `Representation.isIrreducible_coind_ofLinearCharacter_iff`: the irreducibility criterion for a
   subgroup of index two or three.
+* `Representation.isSemisimple_coind_ofLinearCharacter_apply`: the operators of a representation
+  induced from a character are semisimple, if the index of the normal core of the subgroup is
+  invertible in the field.
 
 ## References
 
@@ -81,5 +87,31 @@ theorem isIrreducible_coind_ofLinearCharacter_iff {k G : Type*} [Field k] [Group
   simp only [← not_nontrivial_iff_subsingleton,
     nontrivial_intertwiningMap_ofLinearCharacter_coind_iff,
     nontrivial_intertwiningMap_coind_ofLinearCharacter_iff, and_self, ne_eq]
+
+/-- **The operators of a representation induced from a character are semisimple.** Suppose that the
+index of the normal core `N` of `S` is invertible in `k`; in characteristic zero this says that `S`
+has finite index in `G`. Then every `g ∈ G` acts on the representation induced from a character `χ`
+of `S` by a semisimple operator. Indeed a power of `g` lies in `N`, and the elements of `N` act by
+diagonal matrices. -/
+theorem isSemisimple_coind_ofLinearCharacter_apply {k G : Type*} [Field k] [Group G]
+    {S : Subgroup G} (hn : (S.normalCore.index : k) ≠ 0) (χ : S →* kˣ) (g : G) :
+    Module.End.IsSemisimple ((ofLinearCharacter χ).coind S.subtype g) := by
+  have : S.normalCore.FiniteIndex := ⟨fun h ↦ hn (by rw [h, Nat.cast_zero])⟩
+  have : S.FiniteIndex := Subgroup.finiteIndex_of_le S.normalCore_le
+  let e := coindVEquivPi S (ofLinearCharacter χ)
+  have : Module.Finite k (coindV S.subtype (ofLinearCharacter χ)) := .equiv e.symm
+  have hdiag (s : G ⧸ S → S) :
+      Module.End.IsSemisimple (LinearMap.piMap fun q ↦ ofLinearCharacter χ (s q)) := by
+    convert TauCeti.isSemisimple_lmul fun q ↦ (χ (s q) : k)
+    ext
+    simp
+  -- It suffices to prove that a power of the operator is semisimple.
+  rw [← asGroupHom_apply, ← LinearMap.GeneralLinearGroup.isSemisimple_def,
+    ← LinearMap.GeneralLinearGroup.isSemisimple_pow_iff hn, ← map_pow,
+    LinearMap.GeneralLinearGroup.isSemisimple_def, asGroupHom_apply,
+    e.isSemisimple_iff _ (e.conj ((ofLinearCharacter χ).coind S.subtype (g ^ S.normalCore.index)))
+      (LinearMap.ext fun f ↦ by simp [-map_pow]),
+    coindVEquivPi_conj_coind_of_mem_normalCore _ _ (S.normalCore.pow_index_mem g)]
+  exact hdiag _
 
 end Representation

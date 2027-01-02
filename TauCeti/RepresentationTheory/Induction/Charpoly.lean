@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Data.ZMod.QuotientGroup
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.LeftCoset
 public import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Charpoly.Orbits
 
@@ -24,7 +25,9 @@ substitution by the residue degree in the unramified induction formula.
 The computation uses the coset coordinates of `Representation.coindVEquivPi`. The
 orbit indexing and return elements follow Mathlib's transfer formula
 `MonoidHom.transfer_eq_prod_quotient_orbitRel_zpowers_quot`. The version with a given
-enumeration of the cycles allows the index set to come from the application.
+enumeration of the cycles allows the index set to come from the application. If `H` is the
+preimage of a subgroup of a quotient of `G`, then the cycles can be computed in the quotient
+(`Representation.charpoly_coind_apply_of_eq_comap`).
 
 ## References
 
@@ -122,6 +125,39 @@ theorem charpoly_coind_apply [H.FiniteIndex]
     rw [QuotientGroup.out_eq', Equiv.symm_apply_eq, quotientEquivSigmaZMod_apply]
   · intro q
     simp [mul_assoc]
+
+/-- **Characteristic polynomial of coinduction along a quotient map.** Let `H` be the
+preimage of a subgroup `H'` of `G'` under `f : G → G'`. Suppose that each cycle `q` of `f g` on
+`G' ⧸ H'` has a representative that comes from an element `x q` of `G`, for instance that `f` is
+surjective. Then the cycles of `g` on `G ⧸ H` are those of `f g` on `G' ⧸ H'`. The element `r q` of
+`H` is the return element of the cycle at `x q`. -/
+theorem charpoly_coind_apply_of_eq_comap {G' : Type*} [Group G'] {f : G →* G'}
+    {H' : Subgroup G'} [H'.FiniteIndex] (hH : H = H'.comap f)
+    [Fintype (orbitRel.Quotient (zpowers (f g)) (G' ⧸ H'))]
+    (x : orbitRel.Quotient (zpowers (f g)) (G' ⧸ H') → G)
+    (hx : ∀ q, (f (x q) : G' ⧸ H') = q.out)
+    (r : orbitRel.Quotient (zpowers (f g)) (G' ⧸ H') → H)
+    (hr : ∀ q, g ^ Function.minimalPeriod (f g • ·) q.out * x q = x q * r q) :
+    (coind H.subtype ρ g).charpoly =
+      ∏ q, expand R (Function.minimalPeriod (f g • ·) q.out) (ρ (r q)).charpoly := by
+  subst hH
+  have hx' (q : orbitRel.Quotient (zpowers (f g)) (G' ⧸ H')) (j : ℤ) :
+      (f (g ^ j * x q) : G' ⧸ H') = f g ^ j • q.out := by
+    rw [map_mul, map_zpow, ← smul_eq_mul, ← MulAction.Quotient.smul_coe, hx]
+  -- Every coset in `G' ⧸ H'` is in a cycle, so it comes from some `g ^ j * x q`.
+  have hf : Function.Surjective fun a ↦ (f a : G' ⧸ H') := fun c ↦ by
+    obtain ⟨⟨_, j, rfl⟩, hj⟩ := orbitRel_apply.1 <|
+      (orbitRel (zpowers (f g)) (G' ⧸ H')).symm' (Quotient.mk_out (s := orbitRel _ _) c)
+    exact ⟨g ^ j * x (Quotient.mk'' c), (hx' _ j).trans hj⟩
+  let e := TauCeti.QuotientGroup.congrComapOfSurjectiveMk f H' hf
+  refine charpoly_coind_apply_of_equiv ρ g ((H'.quotientEquivSigmaZMod (f g)).symm.trans e.symm)
+    x (fun q j ↦ ?_) r hr
+  have he : e (g ^ j • (x q : G ⧸ H'.comap f)) = f g ^ j • q.out := by
+    rw [MulAction.Quotient.smul_coe, TauCeti.QuotientGroup.congrComapOfSurjectiveMk_mk, smul_eq_mul,
+      hx']
+  have hq : (H'.quotientEquivSigmaZMod (f g)).symm ⟨q, (j : ZMod _)⟩ = f g ^ j • q.out := by
+    rw [Equiv.symm_apply_eq, quotientEquivSigmaZMod_apply]
+  exact (Equiv.symm_apply_eq e).2 (hq.trans he.symm)
 
 end Coinduction
 

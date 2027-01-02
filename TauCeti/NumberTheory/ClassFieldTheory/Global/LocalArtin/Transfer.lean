@@ -8,17 +8,14 @@ module
 public import TauCeti.GroupTheory.Abelianization.Transfer
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.Reciprocity
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
-import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
-import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
+import TauCeti.NumberTheory.NumberField.Frobenius.CosetOrbits
 import TauCeti.NumberTheory.NumberField.Frobenius.Tower
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Open
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
-import TauCeti.NumberTheory.RamificationInertia.DoubleCoset.Invariant.DecompositionOrbits
+import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
-import TauCeti.RingTheory.Ideal.PrimesOver
-import TauCeti.RingTheory.IsGaloisGroup.Dedekind
 
 /-!
 # Transfer functoriality of the global Artin map in the ground field
@@ -47,12 +44,10 @@ class of a uniformizer `π ∈ K_vˣ` at a finite place `v` unramified in `L`.
 At such a place `v`, fix a prime `Q₀` of `𝓞 L` above `v` and an arithmetic Frobenius
 `σ ∈ Gal(L/K)` at `Q₀`. Extending `ofAdicCompletion v π` to `C_E` splits over the places `w` of `E`
 above `v` (`ideleClassExtension_ofAdicCompletion`), and at each `w` the image of `π` in `E_w`
-remains a uniformizer because `E_w / K_v` is unramified. On the Galois side, `⟨σ⟩` is the
-decomposition group of `Q₀` (`Ideal.zpowers_eq_stabilizer_of_isArithFrobAt`), so the `⟨σ⟩`-orbits
-on `Gal(L/K) ⧸ H` correspond to the primes `w` of `𝓞 E` above `v`
-(`Ideal.orbitQuotientEquivPrimesOver`), with orbit size `f(w | v)`
-(`Ideal.card_orbit_stabilizer_coset`). The transfer factor `g_q⁻¹ * σ ^ f(w | v) * g_q` is the
-relative arithmetic Frobenius in `Gal(L/E)` at `g_q⁻¹ • Q₀`
+remains a uniformizer because `E_w / K_v` is unramified. On the Galois side, the `⟨σ⟩`-orbits on
+`Gal(L/K) ⧸ H` correspond to the places `w` of `E` above `v` (`NumberField.frobeniusOrbitEquiv`),
+with orbit size `f(w | v)` (`NumberField.minimalPeriod_smul_mk_eq_inertiaDeg`). The transfer factor
+`g_q⁻¹ * σ ^ f(w | v) * g_q` is the relative arithmetic Frobenius in `Gal(L/E)` at `g_q⁻¹ • Q₀`
 (`NumberField.isArithFrobAt_iff_restrictScalars_eq_pow_inertiaDeg`), matching the `w`-factor on the
 idele side term by term.
 
@@ -79,47 +74,6 @@ open scoped AdicCompletionExtension Pointwise
 variable {K : Type} [Field K] [NumberField K] {E : Type} [Field E] [NumberField E] [Algebra K E]
   {L : Type} [Field L] [NumberField L] [Algebra K L] [Algebra E L] [IsScalarTower K E L]
   [IsGalois K L] [IsGalois E L]
-
-/-- At a finite place `v` of `K` unramified in `L`, with a prime `Q₀` of `𝓞 L` above `v` and an
-arithmetic Frobenius `σ ∈ Gal(L/K)` at `Q₀`, the minimal period of `σ • ·` on a coset
-`c ∈ Gal(L/K) ⧸ Gal(L/E)` equals the inertia degree over `𝓞 K` of the prime of `𝓞 E` below
-`c.out⁻¹ • Q₀`. -/
-private lemma minimalPeriod_smul_coset_eq_inertiaDeg
-    {v : HeightOneSpectrum (𝓞 K)} (hv_unram : v ∉ TauCeti.NumberField.ramifiedSupport K L)
-    (Q₀ : Ideal (𝓞 L)) [Q₀.IsMaximal] [Q₀.LiesOver v.asIdeal]
-    {σ : Gal(L/K)} (hσ : IsArithFrobAt (𝓞 K) σ Q₀)
-    (c : Gal(L/K) ⧸ (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).range) :
-    Function.minimalPeriod (σ • ·) c = ((c.out⁻¹ • Q₀).under (𝓞 E)).inertiaDeg (𝓞 K) := by
-  classical
-  let H : Subgroup Gal(L/K) := (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).range
-  have hG : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
-    IsGaloisGroup.of_isIntegralClosure_range_restrictScalarsHom K E L (𝓞 E) (𝓞 L)
-  have := hG.commutes
-  obtain ⟨_, _, _, _⟩ :=
-    TauCeti.IsIntegralClosure.isDomain_and_finite_and_flat_and_isGaloisGroup
-      (A := 𝓞 K) (K := K) (M := L) (B := 𝓞 L)
-  have : FaithfulSMul (𝓞 E) L := .trans (𝓞 E) E L
-  have : FaithfulSMul (𝓞 E) (𝓞 L) := .tower_bot (𝓞 E) (𝓞 L) L
-  have : Module.Finite (𝓞 K) (𝓞 E) := Module.Finite.of_restrictScalars_finite ℤ (𝓞 K) (𝓞 E)
-  have : Algebra.IsUnramifiedAt (𝓞 K) Q₀ :=
-    TauCeti.NumberField.isUnramifiedAway_ramifiedSupport v hv_unram Q₀
-  have : Algebra.IsUnramifiedAt (𝓞 K) (c.out⁻¹ • Q₀) :=
-    TauCeti.NumberField.isUnramifiedAway_ramifiedSupport v hv_unram (c.out⁻¹ • Q₀)
-  have : Algebra.IsUnramifiedAt (𝓞 K) ((c.out⁻¹ • Q₀).under (𝓞 E)) :=
-    .of_liesOver (𝓞 K) ((c.out⁻¹ • Q₀).under (𝓞 E)) (c.out⁻¹ • Q₀)
-  have hzpow : Subgroup.zpowers σ = stabilizer Gal(L/K) Q₀ :=
-    Ideal.zpowers_eq_stabilizer_of_isArithFrobAt Q₀ hσ
-  have hc := Ideal.card_orbit_stabilizer_coset v.asIdeal Q₀ H (𝓞 E) c
-  have hcoset :
-      (Ideal.primesOverOfCoset v.asIdeal Q₀ H (𝓞 E) c).val = (c.out⁻¹ • Q₀).under (𝓞 E) := by
-    conv_lhs => rw [← QuotientGroup.out_eq' c]
-    exact Ideal.coe_primesOverOfCoset_mk v.asIdeal Q₀ H (𝓞 E) c.out
-  rw [hcoset, Ideal.ramificationIdx_eq_one ((c.out⁻¹ • Q₀).under (𝓞 E)) (𝓞 K), one_mul] at hc
-  have horb : (orbit (Subgroup.zpowers σ) c : Set (Gal(L/K) ⧸ H)) =
-      orbit (stabilizer Gal(L/K) Q₀) c := by
-    ext y
-    simp only [mem_orbit_iff, Subtype.exists, Subgroup.mk_smul, hzpow]
-  rw [← natCard_orbit_zpowers, horb, hc]
 
 omit [NumberField K] [NumberField E] [IsGalois E L] in
 /-- Given an arithmetic Frobenius `σ ∈ Gal(L/K)` at `Q₀` and a coset `c ∈ Gal(L/K) ⧸ Gal(L/E)`
@@ -161,40 +115,19 @@ private lemma globalArtinMap_ideleClassExtension_ofAdicCompletion_of_isUniformiz
   let f : Gal(L/E) →* Gal(L/K) := AlgEquiv.restrictScalarsHom K
   have hf : Function.Injective f := AlgEquiv.restrictScalarsHom_injective K
   let H : Subgroup Gal(L/K) := f.range
-  have hG : IsGaloisGroup H (𝓞 E) (𝓞 L) :=
-    IsGaloisGroup.of_isIntegralClosure_range_restrictScalarsHom K E L (𝓞 E) (𝓞 L)
-  have := hG.commutes
-  obtain ⟨_, _, _, _⟩ :=
-    TauCeti.IsIntegralClosure.isDomain_and_finite_and_flat_and_isGaloisGroup
-      (A := 𝓞 K) (K := K) (M := L) (B := 𝓞 L)
-  obtain ⟨_, _, _, _⟩ :=
-    TauCeti.IsIntegralClosure.isDomain_and_finite_and_flat_and_isGaloisGroup
-      (A := 𝓞 E) (K := E) (M := L) (B := 𝓞 L)
-  have : FaithfulSMul (𝓞 K) E := .trans (𝓞 K) K E
-  have : FaithfulSMul (𝓞 K) (𝓞 E) := .tower_bot (𝓞 K) (𝓞 E) E
-  have : FaithfulSMul (𝓞 E) L := .trans (𝓞 E) E L
-  have : FaithfulSMul (𝓞 E) (𝓞 L) := .tower_bot (𝓞 E) (𝓞 L) L
-  have : Module.Finite (𝓞 K) (𝓞 E) := Module.Finite.of_restrictScalars_finite ℤ (𝓞 K) (𝓞 E)
   obtain ⟨wL₀, hwL₀⟩ := HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L) v
   let Q₀ : Ideal (𝓞 L) := wL₀.asIdeal
-  have : Q₀.IsPrime := wL₀.isPrime
   have : Q₀.IsMaximal := wL₀.isMaximal
   have : Q₀.LiesOver v.asIdeal := hwL₀ ▸ inferInstance
-  have : Algebra.IsUnramifiedAt (𝓞 K) Q₀ :=
-    TauCeti.NumberField.isUnramifiedAway_ramifiedSupport v hv_unram Q₀
+  have hL : Algebra.IsUnramifiedIn (𝓞 L) v.asIdeal := fun Q _ _ ↦
+    TauCeti.NumberField.isUnramifiedAway_ramifiedSupport v hv_unram Q
+  have hE : Algebra.IsUnramifiedIn (𝓞 E) v.asIdeal := fun 𝔮 _ _ ↦
+    TauCeti.RamificationInertia.isUnramifiedAt_of_isUnramifiedIn hL 𝔮
+  have : Algebra.IsUnramifiedAt (𝓞 K) Q₀ := hL Q₀ inferInstance inferInstance
   obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt K Q₀ wL₀.ne_bot
-  have hzpow : Subgroup.zpowers σ = stabilizer Gal(L/K) Q₀ :=
-    Ideal.zpowers_eq_stabilizer_of_isArithFrobAt Q₀ hσ
   -- Bijection between `⟨σ⟩`-orbits on `Gal(L/K) ⧸ H` and finite places of `E` above `v`.
-  let e₁ : Quotient (orbitRel (Subgroup.zpowers σ) (Gal(L/K) ⧸ H)) ≃
-      orbitRel.Quotient (stabilizer Gal(L/K) Q₀) (Gal(L/K) ⧸ H) :=
-    Quotient.congr (Equiv.refl _) fun _ _ ↦ by rw [Equiv.refl_apply, Equiv.refl_apply, hzpow]
-  let e₂ : orbitRel.Quotient (stabilizer Gal(L/K) Q₀) (Gal(L/K) ⧸ H) ≃
-      v.asIdeal.primesOver (𝓞 E) :=
-    Ideal.orbitQuotientEquivPrimesOver v.asIdeal Q₀ H (𝓞 E)
-  let e := (e₁.trans e₂).trans (HeightOneSpectrum.liesOverEquivPrimesOver (𝓞 E) v).symm
-  let _ : Fintype {w : HeightOneSpectrum (𝓞 E) // w.asIdeal.LiesOver v.asIdeal} :=
-    Fintype.ofEquiv _ e
+  let e := NumberField.frobeniusOrbitEquiv E hE hσ
+  have := Fintype.ofEquiv _ e
   let φ : IdeleClassGroup (𝓞 E) E →* Group.Abelianization Gal(L/E) :=
     MonoidHom.toAdditive.symm (globalArtinMap E L ι')
   have hφ : (globalArtinMap E L ι' (.ofMul (ideleClassExtension K E
@@ -209,25 +142,20 @@ private lemma globalArtinMap_ideleClassExtension_ofAdicCompletion_of_isUniformiz
   refine Finset.prod_congr rfl fun q _ ↦ ?_
   set g_q : Gal(L/K) := q.out.out
   set Q_q : Ideal (𝓞 L) := g_q⁻¹ • Q₀
-  have : Algebra.IsUnramifiedAt (𝓞 K) Q_q :=
-    TauCeti.NumberField.isUnramifiedAway_ramifiedSupport v hv_unram Q_q
+  have : Algebra.IsUnramifiedAt (𝓞 K) Q_q := hL Q_q inferInstance inferInstance
+  have : Algebra.IsUnramifiedAt (𝓞 K) (Q_q.under (𝓞 E)) := .of_liesOver (𝓞 K) _ Q_q
   have hw_q_ideal : (e q).val.asIdeal = Q_q.under (𝓞 E) := by
-    have hq : e₁ q = _root_.Quotient.mk'' (g_q : Gal(L/K) ⧸ H) := by
-      conv_lhs => rw [← Quotient.out_eq q, ← QuotientGroup.out_eq' q.out]
-      rw [Quotient.congr_mk, Equiv.refl_apply, ← Quotient.mk''_eq_mk]
-    rw [Equiv.trans_apply, Equiv.trans_apply,
-      HeightOneSpectrum.liesOverEquivPrimesOver_symm_apply, hq,
-      Ideal.orbitQuotientEquivPrimesOver_mk, Ideal.coe_primesOverOfCoset_mk]
+    rw [← NumberField.asIdeal_frobeniusOrbitEquiv_mk E hE hσ g_q, QuotientGroup.out_eq',
+      Quotient.out_eq']
   have : Q_q.LiesOver (e q).val.asIdeal := ⟨hw_q_ideal⟩
-  have : Algebra.IsUnramifiedAt (𝓞 K) (e q).val.asIdeal :=
-    .of_liesOver (𝓞 K) (e q).val.asIdeal Q_q
+  have : Algebra.IsUnramifiedAt (𝓞 K) (e q).val.asIdeal := hE _ (e q).val.isPrime (e q).property
   have : Algebra.IsUnramifiedAt (𝓞 E) Q_q := .of_restrictScalars (𝓞 K) Q_q
   set τ_q : Gal(L/E) := (MonoidHom.ofInjective hf).symm
     ⟨g_q⁻¹ * σ ^ Function.minimalPeriod (σ • ·) q.out * g_q,
       QuotientGroup.out_conj_pow_minimalPeriod_mem H σ q.out⟩
   have hτ_q : IsArithFrobAt (𝓞 E) τ_q Q_q :=
     isArithFrobAt_ofInjective_symm_out_conj_pow Q₀ hσ q.out
-      (minimalPeriod_smul_coset_eq_inertiaDeg hv_unram Q₀ hσ q.out)
+      (by rw [← NumberField.minimalPeriod_smul_mk_eq_inertiaDeg E hσ, QuotientGroup.out_eq'])
   simp only [φ, MonoidHom.toAdditive_symm_apply_apply]
   rw [globalArtinMap_ofAdicCompletion_eq_of_isArithFrobAt L ι' (e q).val Q_q hτ_q,
     HeightOneSpectrum.normalizedValuation_adicCompletionExtension_of_isUnramifiedAt v (e q).val,

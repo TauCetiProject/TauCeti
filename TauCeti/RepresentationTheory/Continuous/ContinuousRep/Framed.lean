@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Continuous.Determinant.Basic
 public import TauCeti.RepresentationTheory.OfGL
 public import Mathlib.LinearAlgebra.Matrix.Basis
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
@@ -61,6 +62,9 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 * `TauCeti.ContinuousRep.det_ofFramed`: `det (ofFramed ρ) = det ∘ ρ`.
 * `TauCeti.ContinuousRep.charpoly_ofFramed_apply`: the characteristic polynomial of
   `ofFramed ρ g` is that of the matrix `ρ g`.
+* `TauCeti.ContinuousRep.charpoly_frame_apply`,
+  `TauCeti.ContinuousRep.isSemisimple_mulVecLin_frame_apply_iff`: the matrix of `ρ g` in a basis has
+  the characteristic polynomial of `ρ g`, and it is semisimple exactly if `ρ g` is.
 
 ## References
 
@@ -206,6 +210,19 @@ def frame (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) : Γ →ₜ* GL n
 theorem coe_frame_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (g : Γ) :
     (frame b ρ g : Matrix n n A) = LinearMap.toMatrix b b (ρ g) :=
   ρ.toRepresentation.coe_matrixHom b g
+
+/-- The characteristic polynomial of the matrix of `ρ g` in the frame is that of `ρ g`. -/
+theorem charpoly_frame_apply [Module.Free A M] [Module.Finite A M] (b : Module.Basis n A M)
+    (ρ : ContinuousRep Γ A M) (g : Γ) :
+    (frame b ρ g : Matrix n n A).charpoly = LinearMap.charpoly (ρ g : M →ₗ[A] M) := by
+  rw [coe_frame_apply, LinearMap.charpoly_toMatrix]
+
+/-- The matrix of `ρ g` in the frame is semisimple exactly if `ρ g` is. -/
+theorem isSemisimple_mulVecLin_frame_apply_iff (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M)
+    (g : Γ) : Module.End.IsSemisimple (frame b ρ g : Matrix n n A).mulVecLin ↔
+      Module.End.IsSemisimple (ρ g : M →ₗ[A] M) := by
+  refine (LinearEquiv.isSemisimple_iff _ _ b.equivFun (LinearMap.ext fun x ↦ ?_)).symm
+  simp [LinearMap.toMatrix_mulVec_repr]
 
 /-- **A framed representation is the frame of its representation** in the standard basis. -/
 @[simp]
