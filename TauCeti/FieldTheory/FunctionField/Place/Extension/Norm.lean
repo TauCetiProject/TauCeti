@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.TameValue
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.Algebra.BigOperators.WithZero
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.FieldTheory.FunctionField.Place.Extension.TameValue
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Length.Norm.Basic
@@ -62,11 +63,8 @@ is the local step of Weil reciprocity
 * `TauCeti.Place.ord_norm_of_isFunctionField`: the order-of-a-norm formula for any finite extension
   of an algebraic function field, with no separability hypothesis.
 * `TauCeti.Place.normResidueOrOne_normUnits`: the residue-of-a-norm formula.
-* `TauCeti.Place.residueUnit_map_algebraMap_restrict`: the residue of a function of `F` at a place
-  above `P` is its residue at `P`.
-* `TauCeti.Place.normResidueOrOne_map_algebraMap_restrict`: hence its norm is raised to the relative
-  degree.
-* `TauCeti.Place.tameValue_map_algebraMap_restrict`: the ramification formula for tame values.
+* `TauCeti.Place.normResidueOrOne_map_algebraMap_restrict`: the norm of the residue of a function of
+  `F` at a place above `P` is the norm of its residue at `P`, raised to the relative degree.
 * `TauCeti.Place.normUnits_normUnits_map_algebraMap_restrict`: norms of residues are compatible
   with an enlargement of the constants inside `F`.
 * `TauCeti.Place.normUnits_tameValue_normUnits`: the projection formula for tame values.
@@ -343,44 +341,13 @@ theorem normResidueOrOne_normUnits (hF : IsFunctionField k F) (P : Place k F)
       (R := P.integers) k F P'.val hS, Equiv.trans_apply, ← h𝔮]
   exact congrArg (· ^ _) (norm_residue_eq_norm_algebraMap_residueField P P'.val hS _ h𝔮 y)
 
-omit [FiniteDimensional F F'] [Algebra.IsIntegral k k'] in
-/-- **The residue of a function of `F` at a place `P'` above `P`** is its residue at `P`, seen in
-the larger residue field: `u(P') = u(P)` for `u ∈ Fˣ` of order zero at `P = P' ∩ F`. -/
-theorem residueUnit_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' : Place k' F') {u : Fˣ}
-    (hu : (P'.restrict k F).ord (u : F) = 0) :
-    P'.residueUnit (Units.map (algebraMap F F' : F →* F') u)
-        (by simp [ord_algebraMap_restrict k F P', hu]) =
-      Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
-        (P'.restrict k F).ResidueField →* P'.ResidueField)
-          ((P'.restrict k F).residueUnit u hu) := by
-  ext
-  simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass]
-  exact (algebraMap_residueField_residue k F P' ⟨u, _⟩ _).symm
-
-omit [FiniteDimensional F F'] [Algebra.IsIntegral k k'] in
-/-- **The ramification formula for tame values**: the tame value at a place `P'` of `F'` of two
-functions of `F` is the `e(P' ∣ P)`-th power of their tame value at the place `P` below `P'`. -/
-theorem tameValue_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' : Place k' F')
-    (f g : Fˣ) :
-    P'.tameValue (Units.map (algebraMap F F' : F →* F') f)
-        (Units.map (algebraMap F F' : F →* F') g) =
-      Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
-        (P'.restrict k F).ResidueField →* P'.ResidueField)
-          ((P'.restrict k F).tameValue f g) ^ P'.ramificationIdx F := by
-  rw [tameValue_def, tameValue_def, (P'.restrict k F).valuation.tameSymbol_map_algebraMap
-    P'.valuation (e := P'.ramificationIdx F)
-      (fun r ↦ by simpa only [ord_valuation] using ord_algebraMap_restrict k F P' r),
-    zpow_natCast, map_pow]
-  congr 1
-  ext
-  simp only [Units.coe_map, MonoidHom.coe_ofClass]
-  exact residueFieldEquivValuationSubring_symm_algebraMap k F P' _
-
+omit [FiniteDimensional F F'] in
 /-- **The residue of a function of `F` at a place above `P`** is its residue at `P`, seen in the
 larger residue field, so its norm to `k` is raised to the relative degree: for `u ∈ Fˣ` and a
 place `P'` of `F'`, `N_{k(P')/k} (u(P')) = N_{k(P)/k} (u(P)) ^ f(P' ∣ P)`, both sides being `1`
 when `u` is not a unit at `P = P' ∩ F`. -/
-theorem normResidueOrOne_map_algebraMap_restrict (P' : Place k F') (u : Fˣ) :
+theorem normResidueOrOne_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' : Place k F')
+    (u : Fˣ) :
     P'.normResidueOrOne (Units.map (algebraMap F F' : F →* F') u) =
       (P'.restrict k F).normResidueOrOne u ^ relativeDegree k F P' := by
   have hord : P'.ord ((Units.map (algebraMap F F' : F →* F') u : F'ˣ) : F') =
@@ -390,12 +357,10 @@ theorem normResidueOrOne_map_algebraMap_restrict (P' : Place k F') (u : Fˣ) :
       rw [hord, hu, mul_zero]
     have : IsScalarTower k (P'.restrict k F).ResidueField P'.ResidueField :=
       .of_algebraMap_eq fun c ↦ (algebraMap_residueField_algebraMap (F := F) P' c).symm
-    ext
-    rw [normResidueOrOne_of_ord_eq_zero hu, normResidueOrOne_of_ord_eq_zero hu',
-      Units.val_pow_eq_pow_val, coe_normResidue, coe_normResidue,
-      ← Algebra.norm_norm (S := (P'.restrict k F).ResidueField),
-      residueUnit_map_algebraMap_restrict P' hu, Units.coe_map, MonoidHom.coe_ofClass,
-      Algebra.norm_algebraMap, map_pow, relativeDegree_def]
+    rw [← normUnits_residueUnit_eq_normResidueOrOne hu,
+      ← normUnits_residueUnit_eq_normResidueOrOne hu', residueUnit_map_algebraMap_restrict P' hu,
+      ← Algebra.normUnits_comp_normUnits (R := k) (A := (P'.restrict k F).ResidueField),
+      MonoidHom.comp_apply, Algebra.normUnits_unitsMap_algebraMap, map_pow, relativeDegree_def]
   · have hu' : P'.ord ((Units.map (algebraMap F F' : F →* F') u : F'ˣ) : F') ≠ 0 := by
       rw [hord]
       exact mul_ne_zero (by exact_mod_cast (ramificationIdx_pos F P').ne') hu

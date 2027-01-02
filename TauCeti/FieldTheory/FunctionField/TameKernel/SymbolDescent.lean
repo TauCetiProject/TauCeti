@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.ConstantExtension.ResidueNorm
+public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Residue.Norm
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Extension
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified.SeparableAlgebraic
@@ -14,17 +14,19 @@ import TauCeti.FieldTheory.FunctionField.Place.Extension.Inertia
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Norm
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Tower
 import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Reciprocity
+import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
 # Galois descent for families of tame symbols
 
-Let `F' / F` be a finite Galois extension of function fields with group `G`, and let
+Let `F' / F` be a Galois extension of fields with group `G`, finite or not, and let
 `v ∈ K₂ᴹ(F')`. The tame symbols of `v` form a family of units of the residue fields at the places of
 `F'`. This file shows when the family comes from `F`, that is, when there are units `t P` of the
 residue fields at the places `P` of `F` such that the tame symbol of `v` at every place `P'` is the
 image of `t P` for the place `P` below `P'`.
 
-If the residue extensions are separable, this holds exactly when `σ v - v` lies in the tame kernel
+If the tame symbols of `v` are separable over the residue fields below, for instance if the residue
+extensions are separable, this holds exactly when `σ v - v` lies in the tame kernel
 for every `σ ∈ G`. The tame symbols of `v` are then permuted by `G`; the one at `P'` is fixed by the
 decomposition group, which maps onto the Galois group of the residue extension at `P'`, so it lies
 in the residue field of `P`, and transitivity of `G` on the places over `P` makes the choice of `P'`
@@ -52,7 +54,7 @@ of tame symbols of a class `w` of `K₂ᴹ(F)`. Then `v - w` is unramified.
   an algebraic extension is trivial at all but finitely many places.
 * `TauCeti.finprod_normUnits_eq_one_of_forall_tameHom_eq`: Weil reciprocity for a family with the
   tame symbols of a class over a separable extension of the constants.
-* `TauCeti.exists_forall_tameHom_eq_and_finprod_normUnits_eq_one`: the descended family for a finite
+* `TauCeti.exists_forall_tameHom_eq_and_finprod_normUnits_eq_one`: the descended family for a
   Galois extension of the constants.
 
 ## References
@@ -145,6 +147,15 @@ private theorem hasTameResidue_restrict_iff {v : MilnorK.degree F' 2} {P' : Plac
       (algebraMap (P'.restrict k F').ResidueField P'.ResidueField).injective.eq_iff]
   exact ⟨fun ⟨hz, h⟩ ↦ ⟨hmem.1 hz, (hiff hz _).1 h⟩, fun ⟨hz, h⟩ ↦ ⟨hmem.2 hz, (hiff _ hz).2 h⟩⟩
 
+omit [Algebra k k'] [Algebra k' F'] [IsScalarTower k k' F'] in
+/-- `TauCeti.HasTameResidue.map` for the action of the automorphisms of `F' / F`. -/
+private theorem HasTameResidue.smul_degreeMap {v : MilnorK.degree F' 2} {Q : Place k F'} {z : F'}
+    (h : HasTameResidue v Q z) (σ : F' ≃ₐ[F] F') :
+    HasTameResidue (MilnorK.degreeMap (σ : F' →+* F') 2 v) (σ • Q) (σ z) := by
+  have hσ : ((σ.restrictScalars k : F' ≃ₐ[k] F') : F' →+* F') = σ := by ext; simp
+  rw [Place.smul_eq_map, ← hσ, ← AlgEquiv.restrictScalars_apply k σ z]
+  exact h.map (σ.restrictScalars k)
+
 /-- **A class with tame symbols from `F` is fixed modulo the tame kernel**: let `F' / k'` be an
 extension of `F / k` with `F' / F` and `k' / k` algebraic. If the tame symbols of a class `v` of
 `K₂ᴹ(F')` are the images of a family of units `t P` of the residue fields at the places `P` of
@@ -169,9 +180,7 @@ theorem degreeMap_sub_mem_tameKernel_of_forall_tameHom_eq [Algebra.IsIntegral F 
     exact (tameHom_eq_iff_hasTameResidue hf ((Place.restrict_restrict P').symm.trans hQ')).1 (ht P')
   refine mem_tameKernel_iff.2 fun Q ↦ ?_
   obtain ⟨f, hf⟩ := key Q
-  have h : HasTameResidue (MilnorK.degreeMap (σ : F' →+* F') 2 v) (σ • σ⁻¹ • Q)
-      (σ (algebraMap F F' f)) :=
-    (hf (σ⁻¹ • Q) (Place.restrict_smul _ _)).map (σ.restrictScalars k)
+  have h := (hf (σ⁻¹ • Q) (Place.restrict_smul _ _)).smul_degreeMap σ
   rw [smul_inv_smul, AlgEquiv.commutes] at h
   rw [map_sub, sub_eq_zero]
   exact h.tameHom_eq (hf Q rfl)
@@ -180,29 +189,28 @@ theorem degreeMap_sub_mem_tameKernel_of_forall_tameHom_eq [Algebra.IsIntegral F 
 
 section Galois
 
-variable [FiniteDimensional F F'] [IsGalois F F'] {v : MilnorK.degree F' 2}
+variable [IsGalois F F'] {v : MilnorK.degree F' 2}
 
-omit [FiniteDimensional F F'] [IsGalois F F'] in
+omit [IsGalois F F'] in
 /-- If `σ v - v` is tame, `σ` moves functions with the tame symbols of `v` as residues to such
 functions. -/
 private theorem HasTameResidue.smul {Q : Place k F'} {z : F'} (h : HasTameResidue v Q z)
     {σ : F' ≃ₐ[F] F'}
     (hσ : MilnorK.degreeMap (σ : F' →+* F') 2 v - v ∈ tameKernel k F') :
     HasTameResidue v (σ • Q) (σ z) :=
-  (h.map (σ.restrictScalars k)).of_sub_mem hσ
+  (h.smul_degreeMap σ).of_sub_mem hσ
 
-omit [FiniteDimensional F F'] in
 /-- **The tame symbol lies in the residue field below**: if `σ v - v` is tame for every `σ`, the
-tame symbol of `v` at a place `Q` with separable residue extension is the residue of a function of
-`F`. -/
+tame symbol of `v` at a place `Q`, if separable over the residue field below, is the residue of a
+function of `F`. -/
 private theorem exists_hasTameResidue_algebraMap
     (hv : ∀ σ : F' ≃ₐ[F] F', MilnorK.degreeMap (σ : F' →+* F') 2 v - v ∈ tameKernel k F')
-    (Q : Place k F') [Algebra.IsSeparable (Q.restrict k F).ResidueField Q.ResidueField] :
+    {Q : Place k F'}
+    (hsep : IsSeparable (Q.restrict k F).ResidueField ((Q.tameHom v).toMul : Q.ResidueField)) :
     ∃ f : (Q.restrict k F).integers, HasTameResidue v Q (algebraMap F F' f) := by
   obtain ⟨⟨z, hz⟩, hres⟩ := IsLocalRing.residue_surjective ((Q.tameHom v).toMul : Q.ResidueField)
   have hzQ : HasTameResidue v Q z := ⟨hz, hres⟩
   have := Place.normal_residueField F Q
-  have : IsGalois (Q.restrict k F).ResidueField Q.ResidueField := ⟨⟩
   -- The tame symbol is fixed by the decomposition group, hence by the Galois group of the residue
   -- extension.
   have hfix (τ : Q.ResidueField ≃ₐ[(Q.restrict k F).ResidueField] Q.ResidueField) :
@@ -214,19 +222,26 @@ private theorem exists_hasTameResidue_algebraMap
     obtain ⟨_, h⟩ := hg ▸ hzQ.smul (hv g)
     rw [Place.residueAut_residue, hres, ← h]
     exact congrArg _ (Subtype.ext (ValuationSubring.coe_decompositionSubgroup_smul _ g ⟨z, hz⟩))
-  obtain ⟨b, hb⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 hfix
+  obtain ⟨b, hb⟩ := mem_range_algebraMap_of_isSeparable_of_fixed (hres ▸ hsep) hfix
   obtain ⟨f, rfl⟩ := IsLocalRing.residue_surjective b
   have hf := (Place.mem_integers_restrict_iff k F Q _).1 f.property
   exact ⟨f, hf, by rw [← Place.algebraMap_residueField_residue k F Q f hf, hb, hres]⟩
 
 /-- **Galois descent for families of tame symbols.** Let `F' / k'` be an extension of `F / k` with
-`F' / F` finite Galois, `k' / k` algebraic and separable residue extensions, and let `v` be a class
-of `K₂ᴹ(F')`. Then there is a family of units `t P` of the residue fields at the places `P` of
-`F / k` whose image at every place `P'` of `F' / k'` is the tame symbol of `v`, if and only if
-`σ v - v` lies in the tame kernel for every automorphism `σ` of `F' / F`. -/
+`F' / F` Galois, finite or not, and `k' / k` algebraic. Let `v` be a class of `K₂ᴹ(F')` whose tame
+symbol at every place `Q` of `F' / k` is separable over the residue field of the place of `F / k`
+below `Q`; this holds if the residue extensions are separable. Then there is a family of units `t P`
+of the residue fields at the places `P` of `F / k` whose image at every place `P'` of `F' / k'` is
+the tame symbol of `v`, if and only if `σ v - v` lies in the tame kernel for every automorphism `σ`
+of `F' / F`.
+
+Separability cannot be dropped. In characteristic 2, let `c ∈ k` be a nonsquare, `F = k(x)`,
+`F' = F(y)` with `y² + x (x + 1) y = c`, and `v = {x / (x + 1), y}`. The tame symbols of `v` at the
+places over `x = 0` and `x = 1` are `√c` and its inverse, up to order, and the others are trivial,
+so `σ v - v` is tame; but `√c` does not lie in the residue field `k` below. -/
 theorem exists_forall_tameHom_eq_iff [Algebra.IsIntegral k k']
-    (hsep : ∀ P' : Place k' F',
-      Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField) :
+    (hsep : ∀ Q : Place k F',
+      IsSeparable (Q.restrict k F).ResidueField ((Q.tameHom v).toMul : Q.ResidueField)) :
     (∃ t : ∀ P : Place k F, P.ResidueFieldˣ, ∀ P' : Place k' F', P'.tameHom v =
         .ofMul (Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
           (P'.restrict k F).ResidueField →* P'.ResidueField) (t (P'.restrict k F)))) ↔
@@ -240,20 +255,15 @@ theorem exists_forall_tameHom_eq_iff [Algebra.IsIntegral k k']
     by_cases hP : ¬∃ Q : Place k F', Q.restrict k F = P
     · exact ⟨1, 1, by simp, fun Q hQ ↦ (hP ⟨Q, hQ⟩).elim⟩
     obtain ⟨Q, rfl⟩ := not_not.1 hP
-    obtain ⟨P', rfl⟩ : ∃ P' : Place k' F', P'.restrict k F' = Q :=
-      ⟨_, Place.restrict_constantsEquiv Q⟩
-    have := hsep P'
-    have := Place.isSeparable_residueField_restrict_bot (k₀ := k) (F₀ := F) (k₁ := k)
-      (F₁ := F') P'
-    obtain ⟨f, hf⟩ := exists_hasTameResidue_algebraMap hv (P'.restrict k F')
+    obtain ⟨f, hf⟩ := exists_hasTameResidue_algebraMap hv (hsep Q)
     have hne : IsLocalRing.residue _ f ≠ 0 := by
       intro h0
       obtain ⟨hz, h⟩ := hf
-      refine ((P'.restrict k F').tameHom v).toMul.ne_zero ?_
+      refine (Q.tameHom v).toMul.ne_zero ?_
       rw [← h, ← Place.algebraMap_residueField_residue k F _ f hz, h0, map_zero]
-    refine ⟨Units.mk0 _ hne, f, rfl, fun Q hQ ↦ ?_⟩
+    refine ⟨Units.mk0 _ hne, f, rfl, fun Q' hQ' ↦ ?_⟩
     -- The Galois group permutes the places over `P` transitively and fixes `f`.
-    obtain ⟨σ, rfl⟩ := Place.exists_smul_eq_of_restrict_eq hQ.symm
+    obtain ⟨σ, rfl⟩ := Place.exists_smul_eq_of_restrict_eq hQ'.symm
     simpa using hf.smul (hv σ)
   choose t f hft hf using key
   exact ⟨t, fun P' ↦ (tameHom_eq_iff_hasTameResidue (hft _) rfl).2 <|
@@ -305,9 +315,10 @@ private theorem finprod_normUnits_eq_one_of_isIntegrallyClosedIn [Algebra.IsSepa
   calc
     _ = ∏ᶠ P : Place k F, ∏ᶠ P' : {P' : Place k' F' // P'.restrict k F = P},
         Algebra.normUnits k' (P'.val.tameHom v).toMul := finprod_congr fun P ↦ by
-      rw [← Place.finprod_normUnits_map_algebraMap_restrict hF hex h t P,
-        ← finprod_set_coe_eq_finprod_mem]
-      exact finprod_congr fun P' ↦ by rw [ht, toMul_ofMul]
+      rw [← Place.finprod_normUnits_map_fibreResidueMap (F' := F') hF hex h P (t P)]
+      refine finprod_congr fun P' ↦ ?_
+      obtain ⟨P', rfl⟩ := P'
+      rw [ht, toMul_ofMul, Place.fibreResidueMap_mk_rfl]
     _ = ∏ᶠ P' : Place k' F', Algebra.normUnits k' (P'.tameHom v).toMul :=
       finprod_fiberwise _ _ hfin
     _ = 1 := by
@@ -354,24 +365,17 @@ theorem finprod_normUnits_eq_one_of_forall_tameHom_eq [Algebra.IsSeparable k k']
       .ofMul (Units.map (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
         (P'.restrict k F).ResidueField →* P'.ResidueField) (t (P'.restrict k F)))) :
     ∏ᶠ P, Algebra.normUnits k (t P) = 1 := by
-  -- Replace `k` and `k'` by the exact constant fields `k₀` of `F` and `L` of `F'`.
+  -- Replace `k` by the exact constant field `k₀` of `F` and `k'` by `L = k₀ · k'`.
   let k₀ := algebraicClosure k F
-  let L := algebraicClosure k' F'
+  let L := constantCompositum k₀ k' F'
   have : FiniteDimensional k k₀ := hF.finiteDimensional_algebraicClosure
   have hF₀ : IsFunctionField k₀ F := hF.algebraicClosure
-  have hmem (c : k₀) : algebraMap F F' c ∈ L :=
-    mem_algebraicClosure_iff.2 <|
-      ((mem_algebraicClosure_iff.1 c.property).algebraMap (A := F')).tower_top k'
-  let : Algebra k₀ L := (((algebraMap F F').comp (algebraMap k₀ F)).codRestrict L hmem).toAlgebra
-  have : IsScalarTower k₀ L F' := .of_algebraMap_eq fun _ ↦ rfl
+  let : Algebra k' L := constantCompositumAlgebra k₀ k' F'
+  have : IsScalarTower k' L F' := isScalarTower_constantCompositum k₀ k' F'
+  have : IsScalarTower k k' L := isScalarTower_base_constantCompositum k k₀ k' F'
   have hL : constantCompositum F L F' = ⊤ := constantCompositum_eq_top_of_isScalarTower h
-  have := isSeparable_of_constantCompositum_eq_top (k := k) (k' := k') h
-  have : IsScalarTower k k₀ L := .of_algebraMap_eq fun c ↦ Subtype.ext <|
-    (IsScalarTower.algebraMap_apply k F F' c)
-  have : Algebra.IsAlgebraic k L := .trans k k' L
-  have : Algebra.IsAlgebraic k₀ L := .tower_top (K := k) k₀
-  have : Algebra.IsSeparable k₀ L := isSeparable_base_of_isIntegrallyClosedIn (F' := F')
-    (isIntegrallyClosedIn_algebraicClosure (k := k) (F := F))
+  have : Algebra.IsSeparable k₀ L := isSeparable_of_constantCompositum_eq_top (k := k) <|
+    (constantCompositum_eq_top_iff k₀ k' F' L).2 rfl
   let t₀ (Q : Place k₀ F) : Q.ResidueFieldˣ := Units.map (algebraMap (Q.restrict k F).ResidueField
     Q.ResidueField : (Q.restrict k F).ResidueField →* Q.ResidueField) (t (Q.restrict k F))
   have ht₀ := forall_tameHom_eq_of_constants (k₀ := k₀) (L := L) ht
@@ -388,14 +392,14 @@ theorem finprod_normUnits_eq_one_of_forall_tameHom_eq [Algebra.IsSeparable k k']
   · exact hfin.subset fun Q hQ h0 ↦ hQ (by simp only [h0, map_one])
 
 /-- **Galois descent of tame symbols along an extension of the constants.** Let `F / k` be a
-function field, let `k' / k` be a finite Galois extension, and let `F' = F · k'`. Let `v ∈ K₂ᴹ(F')`
-be a class such that `σ v - v` lies in the tame kernel for every automorphism `σ` of `F' / F`; for
-instance, `σ v - v` can be the image of a class of `K₂ᴹ(k')`. Then there is a family of units `t P`
-of the residue fields at the places `P` of `F / k` whose image at every place of `F' / k'` is the
-tame symbol of `v`. It is trivial at all but finitely many places and satisfies
+function field, let `k' / k` be a Galois extension, finite or not, and let `F' = F · k'`. Let
+`v ∈ K₂ᴹ(F')` be a class such that `σ v - v` lies in the tame kernel for every automorphism `σ` of
+`F' / F`; for instance, `σ v - v` can be the image of a class of `K₂ᴹ(k')`. Then there is a family
+of units `t P` of the residue fields at the places `P` of `F / k` whose image at every place of
+`F' / k'` is the tame symbol of `v`. It is trivial at all but finitely many places and satisfies
 `∏_P N_{k(P)/k} (t P) = 1`. -/
-theorem exists_forall_tameHom_eq_and_finprod_normUnits_eq_one [FiniteDimensional k k']
-    [IsGalois k k'] (hF : IsFunctionField k F) (h : constantCompositum F k' F' = ⊤)
+theorem exists_forall_tameHom_eq_and_finprod_normUnits_eq_one [IsGalois k k']
+    (hF : IsFunctionField k F) (h : constantCompositum F k' F' = ⊤)
     (hv : ∀ σ : F' ≃ₐ[F] F', MilnorK.degreeMap (σ : F' →+* F') 2 v - v ∈ tameKernel k' F') :
     ∃ t : ∀ P : Place k F, P.ResidueFieldˣ,
       (∀ P' : Place k' F', P'.tameHom v =
@@ -403,10 +407,14 @@ theorem exists_forall_tameHom_eq_and_finprod_normUnits_eq_one [FiniteDimensional
           (P'.restrict k F).ResidueField →* P'.ResidueField) (t (P'.restrict k F)))) ∧
       {P | t P ≠ 1}.Finite ∧ ∏ᶠ P, Algebra.normUnits k (t P) = 1 := by
   have hF' : IsFunctionField k' F' := hF.of_constantCompositum_eq_top h
-  have := finiteDimensional_of_constantCompositum_eq_top (k := k) (k' := k') h
   have := isGalois_of_constantCompositum_eq_top (k := k) (k' := k') h
-  obtain ⟨t, ht⟩ := (exists_forall_tameHom_eq_iff (k := k) fun P' ↦
-    Place.isSeparable_residueField_of_constantCompositum_eq_top P' h).2 hv
+  obtain ⟨t, ht⟩ := (exists_forall_tameHom_eq_iff (k := k) fun Q ↦ by
+    obtain ⟨P', rfl⟩ : ∃ P' : Place k' F', P'.restrict k F' = Q :=
+      ⟨_, Place.restrict_constantsEquiv Q⟩
+    have := Place.isSeparable_residueField_of_constantCompositum_eq_top (k := k) (F := F) P' h
+    have := Place.isSeparable_residueField_restrict_bot (k₀ := k) (F₀ := F) (k₁ := k)
+      (F₁ := F') P'
+    exact Algebra.IsSeparable.isSeparable _ _).2 hv
   exact ⟨t, ht, finite_setOf_ne_one_of_forall_tameHom_eq hF' ht,
     finprod_normUnits_eq_one_of_forall_tameHom_eq hF h ht⟩
 

@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.MilnorK.Galois
 import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
 import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Norm
+import TauCeti.FieldTheory.FunctionField.Place.Extension.TameValue
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RepresentationTheory.Intertwining.Transport
@@ -121,9 +121,11 @@ theorem Place.tameHom_degreeMap_algebraMap (P' : Place k' F') (x : MilnorK.degre
   | zero => simp
   | add α β hα hβ => simp only [map_add, hα, hβ, nsmul_add]
   | single fg n =>
-    rw [degreeMap_toK2_single, Place.tameHom_toK2, Place.tameHom_toK2, tame_single, tame_single,
-      P'.tameValue_map_algebraMap_restrict (k := k), ← zpow_natCast, zpow_comm, zpow_natCast,
-      ← map_zpow, ofMul_pow, MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+    obtain ⟨f, g⟩ := fg
+    have hzpow (a : P'.ResidueFieldˣ) :
+        (a ^ P'.ramificationIdx F) ^ n = (a ^ n) ^ P'.ramificationIdx F := by
+      simpa only [zpow_natCast] using zpow_comm a (P'.ramificationIdx F : ℤ) n
+    simp [P'.tameValue_map_algebraMap_restrict (k := k), hzpow]
 
 /-- **Restriction preserves tame kernels.** -/
 theorem degreeMap_algebraMap_mem_tameKernel_of_mem {x : MilnorK.degree F 2}

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Differential.Residue
 public import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Derivative
-import TauCeti.FieldTheory.FunctionField.ConstantExtension.ResidueField
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.Residue.Field
 import TauCeti.FieldTheory.FunctionField.Differential.ConstantExtension
 import TauCeti.FieldTheory.FunctionField.Differential.LocalNonvanishing
 import TauCeti.FieldTheory.FunctionField.Differential.TraceResidue

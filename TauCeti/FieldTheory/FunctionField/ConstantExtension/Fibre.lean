@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Degree
-public import TauCeti.FieldTheory.FunctionField.ConstantExtension.ResidueField
+public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Residue.Field
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus

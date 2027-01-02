@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Basis
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.IntegralBasis.Basic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.FiniteDescent
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Constants form integral bases in a constant field extension
@@ -260,19 +261,13 @@ theorem integralClosureSubmodule_le_constantSpanIntegers [Algebra.IsSeparable k 
     integralClosureSubmodule k' F' P ≤ constantSpanIntegers k' F' P := fun g hg ↦ by
   -- Replace `k` by the exact constant field `k₀` of `F` and `k'` by `k₁ = k₀ · k'`.
   let k₀ := algebraicClosure k F
-  let k₁ := IntermediateField.adjoin k₀ (Set.range (algebraMap k' F'))
-  have hsep (c : k') : IsSeparable k₀ (algebraMap k' F' c) :=
-    ((Algebra.IsSeparable.isSeparable k c).map (IsScalarTower.toAlgHom k k' F')
-      (algebraMap k' F').injective).tower_top k₀
-  have : Algebra.IsSeparable k₀ k₁ :=
-      (IntermediateField.isSeparable_adjoin_iff_isSeparable _ _).2 <| by
-    rintro _ ⟨c, rfl⟩
-    exact hsep c
-  have h₁ : constantCompositum F k₁ F' = ⊤ := by
-    rw [eq_top_iff, ← h, constantCompositum_def, constantCompositum_def]
-    refine IntermediateField.adjoin.mono _ _ _ ?_
-    rintro _ ⟨c, rfl⟩
-    exact ⟨⟨_, IntermediateField.subset_adjoin _ _ ⟨c, rfl⟩⟩, rfl⟩
+  let k₁ := constantCompositum k₀ k' F'
+  let : Algebra k' k₁ := constantCompositumAlgebra k₀ k' F'
+  have : IsScalarTower k' k₁ F' := isScalarTower_constantCompositum k₀ k' F'
+  have : IsScalarTower k k' k₁ := isScalarTower_base_constantCompositum k k₀ k' F'
+  have hk₁ : constantCompositum k₀ k' k₁ = ⊤ := (constantCompositum_eq_top_iff k₀ k' F' k₁).2 rfl
+  have : Algebra.IsSeparable k₀ k₁ := isSeparable_of_constantCompositum_eq_top (k := k) hk₁
+  have h₁ : constantCompositum F k₁ F' = ⊤ := constantCompositum_eq_top_of_isScalarTower h
   let P₀ : Place k₀ F := constantsEquiv k k₀ F P
   have hP₀ : P₀.integers = P.integers := integers_constantsEquiv P
   have hg₀ : g ∈ constantSpanIntegers k₁ F' P₀ :=
@@ -280,31 +275,24 @@ theorem integralClosureSubmodule_le_constantSpanIntegers [Algebra.IsSeparable k 
       (isIntegrallyClosedIn_algebraicClosure (k := k) (F := F)) h₁ <| by
         rw [mem_integralClosureSubmodule_iff] at hg ⊢
         exact hP₀ ▸ hg
-  -- The span `𝒪_P · k'` is stable under `k₀ ⊆ 𝒪_P` and `k'`, hence under `k₁`.
-  have hk₁ {c x : F'} (hc : c ∈ k₁) (hx : x ∈ constantSpanIntegers k' F' P) :
-      c * x ∈ constantSpanIntegers k' F' P := by
-    rw [← IntermediateField.mem_toSubalgebra, IntermediateField.adjoin_toSubalgebra_of_isAlgebraic
-      (by rintro _ ⟨c, rfl⟩; exact (hsep c).isIntegral.isAlgebraic)] at hc
-    induction hc using Algebra.adjoin_induction generalizing x with
-    | mem y hy =>
-      obtain ⟨c, rfl⟩ := hy
-      rw [← Algebra.smul_def]
-      exact Submodule.smul_mem _ _ hx
-    | algebraMap c =>
-      rw [IsScalarTower.algebraMap_apply k₀ F F']
-      exact mul_mem_constantSpanIntegers k' F'
-        (algebraMap_mem_constantSpanIntegers k' F' (hP₀ ▸ P₀.algebraMap_mem_integers c)) hx
-    | add y z _ _ hy hz => rw [add_mul]; exact add_mem (hy hx) (hz hx)
-    | mul y z _ _ hy hz => rw [mul_assoc]; exact hy (hz hx)
-  clear hg
-  rw [constantSpanIntegers_def] at hg₀
-  induction hg₀ using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨f, hf, rfl⟩ := hx
-    exact algebraMap_mem_constantSpanIntegers k' F' (hP₀ ▸ hf)
-  | zero => exact zero_mem _
-  | add x y _ _ hx hy => exact add_mem hx hy
-  | smul c x _ hx => rw [Algebra.smul_def]; exact hk₁ c.property hx
+  -- `k₁` is spanned over `k'` by `k₀ ⊆ 𝒪_P`, so `𝒪_P · k₁` is spanned by products in `𝒪_P`.
+  have : Algebra.IsAlgebraic k k₁ := .trans k k₀ k₁
+  have : Algebra.IsAlgebraic k' k₁ := .tower_top (K := k) k'
+  have hspan : Submodule.span k' (Set.range (algebraMap k₀ k₁)) = ⊤ :=
+    IntermediateField.span_range_eq_top_of_adjoin_range_eq_top <|
+      (constantCompositum_eq_top_iff_adjoin_range_eq_top k₀ k' k₁).1 hk₁
+  rw [constantSpanIntegers_def, ← Submodule.restrictScalars_mem k',
+    ← Submodule.span_smul_of_span_eq_top hspan] at hg₀
+  refine Submodule.span_le.2 ?_ hg₀
+  rintro _ ⟨_, ⟨c, rfl⟩, _, ⟨f, hf, rfl⟩, rfl⟩
+  have hcf :
+      algebraMap k₀ k₁ c • algebraMap F F' f = algebraMap F F' (algebraMap k₀ F c * f) := by
+    rw [Algebra.smul_def, map_mul, ← IsScalarTower.algebraMap_apply k₀ k₁ F',
+      ← IsScalarTower.algebraMap_apply k₀ F F']
+  rw [SetLike.mem_coe]
+  simp only [hcf]
+  exact algebraMap_mem_constantSpanIntegers k' F'
+    (hP₀ ▸ mul_mem (P₀.algebraMap_mem_integers c) hf)
 
 end Place
 

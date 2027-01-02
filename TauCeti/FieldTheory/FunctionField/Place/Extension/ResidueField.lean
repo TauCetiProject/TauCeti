@@ -43,6 +43,8 @@ for finite `F' / F` are proved in
 * `TauCeti.Place.integersAlgebraBase`: the `k`-algebra structure on `𝒪_{P'}` through the constants
   `k'`, to be installed locally with `TauCeti.Place.isScalarTower_integersAlgebraBase` and
   `TauCeti.Place.isScalarTower_integers_restrict`.
+* `TauCeti.Place.fibreResidueMap`: the residue extension `F_P → F'_{P'}` at a place `P'` in the
+  fibre over a fixed place `P`.
 * `TauCeti.Place.residueFieldMulMap`: the multiplication map `F_P ⊗[k] k' → F'_{P'}`, surjective
   exactly when the constants span `F'_{P'}` over `F_P`
   (`TauCeti.Place.residueFieldMulMap_surjective_iff`) and injective for purely inseparable `k' / k`
@@ -478,6 +480,45 @@ theorem isSeparable_residueField_iff_of_degree_eq_one (P' : Place k' F') (h' : P
     algebraMap_residueField_algebraMap]
 
 end ResidueConstants
+
+section FibreResidueMap
+
+variable [Algebra.IsIntegral F F'] {P : Place k F}
+
+/-- **The residue field extension at a point of a fibre**: the map `F_P → F'_{P'}` for a place `P'`
+in the fibre over a fixed place `P`. It is the `algebraMap` of residue fields
+(`TauCeti.Place.fibreResidueMap_mk_rfl`), transported along the equality `P' ∩ F = P`, so that an
+element of the one field `F_P` has images at all places over `P`. -/
+noncomputable def fibreResidueMap (P' : {P' : Place k' F' // P'.restrict k F = P}) :
+    P.ResidueField →+* P'.val.ResidueField :=
+  P'.property.rec (motive := fun Q _ ↦ Q.ResidueField →+* P'.val.ResidueField)
+    (algebraMap (P'.val.restrict k F).ResidueField P'.val.ResidueField)
+
+/-- At a place `P'`, seen in the fibre over the place below it, `TauCeti.Place.fibreResidueMap` is
+the `algebraMap` of residue fields. -/
+@[simp]
+theorem fibreResidueMap_mk_rfl (P' : Place k' F') :
+    fibreResidueMap (P := P'.restrict k F) ⟨P', rfl⟩ =
+      algebraMap (P'.restrict k F).ResidueField P'.ResidueField :=
+  (rfl)
+
+/-- The residue field extension at a point of a fibre sends the residue of a function of `F` to its
+residue upstairs. -/
+theorem fibreResidueMap_residue (P' : {P' : Place k' F' // P'.restrict k F = P})
+    (f : P.integers) (hf : algebraMap F F' f ∈ P'.val.integers) :
+    fibreResidueMap P' (IsLocalRing.residue _ f) = IsLocalRing.residue P'.val.integers ⟨_, hf⟩ := by
+  obtain ⟨P', rfl⟩ := P'
+  rw [fibreResidueMap_mk_rfl, algebraMap_residueField_residue k F P' f hf]
+
+/-- The residue field extension at a point of a fibre is compatible with the constants. -/
+@[simp]
+theorem fibreResidueMap_algebraMap (P' : {P' : Place k' F' // P'.restrict k F = P}) (c : k) :
+    fibreResidueMap P' (algebraMap k P.ResidueField c) =
+      algebraMap k' P'.val.ResidueField (algebraMap k k' c) := by
+  obtain ⟨P', rfl⟩ := P'
+  exact algebraMap_residueField_algebraMap (F := F) P' c
+
+end FibreResidueMap
 
 section Self
 
