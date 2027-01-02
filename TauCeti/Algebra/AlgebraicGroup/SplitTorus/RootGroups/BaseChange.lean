@@ -142,8 +142,12 @@ theorem finite_index [Nontrivial R] : Finite ι := by
     (M := ULift.{u} (Fin r) →₀ ℤ) (P := P) (π := (T.baseChange (R ⧸ m)).coordinateMap.hom)
     (Derivation.range_subset_nontrivialAdjointWeights
       (fun i ↦ (ofAdd_eq_one (x := P.root i)).not.mpr (P.ne_zero i)) fun i ↦ ?_)
-  exact (D.hasConjugationWeight_baseChange (R ⧸ m) i).nontrivial_adjointWeightSpace
-    (BialgHom.dualCotangentMap_injective_of_surjective _ <| CommHopfAlgCat.comp_iso_hom_surjective
-      (CommHopfAlgCat.baseChangeMap_surjective _ (D.rootHom_surjective i)) _)
+  have := (AdditiveGroup.gaTangentLinearEquiv (R := R ⧸ m) (B := R ⧸ m)).symm.injective.nontrivial
+  have := (Derivation.cotangentLinearEquiv (R := R ⧸ m) (A := SymmetricAlgebra (R ⧸ m) (R ⧸ m))
+    (B := R ⧸ m)).symm.injective.nontrivial
+  exact (D.hasConjugationWeight_baseChange (R ⧸ m) i).nontrivial_adjointWeightSpace <|
+    LinearMap.ne_zero_of_injective <| BialgHom.dualCotangentMap_injective_of_surjective _ <|
+      CommHopfAlgCat.comp_iso_hom_surjective
+        (CommHopfAlgCat.baseChangeMap_surjective _ (D.rootHom_surjective i)) _
 
 end TauCeti.SplitMaximalTorus.RootGroups

@@ -266,8 +266,16 @@ theorem weylElement_mul_self (i : ι) (u : Aˣ) :
     nth_rw 1 [h]
     rw [mul_inv_cancel_right, ← map_inv, inv_neg_one]
   -- Then `n_i(u)² = α_i^∨(u) n_i(1) α_i^∨(u) n_i(1) = n_i(1)²`, as `n_i(1)` inverts the coroot.
-  rw [D.weylElement_eq_corootPoints_mul i u, mul_assoc, ← mul_assoc (D.weylElement i 1),
-    weylElement_mul_corootPoints, map_inv, mul_assoc, mul_inv_cancel_left, hone]
+  have hinv := D.weylElement_mul_corootPoints i 1 u
+  rw [map_inv] at hinv
+  calc D.weylElement i u * D.weylElement i u
+      = T.corootPoints P i u * (D.weylElement i 1 * T.corootPoints P i u) * D.weylElement i 1 := by
+        rw [D.weylElement_eq_corootPoints_mul i u]
+        simp only [mul_assoc]
+    _ = D.weylElement i 1 * D.weylElement i 1 := by
+        rw [hinv]
+        simp only [mul_inv_cancel_left]
+    _ = T.corootPoints P i (-1) := hone
 
 /-- The case of `weylElement_mul_rootPoints_self` in which `1 - a u⁻¹` is a unit `w`. -/
 private theorem weylElement_mul_rootPoints_self_of_eq (i : ι) (u w : Aˣ) (a : A)
@@ -429,13 +437,25 @@ theorem weylElement_mul_rootPoints_mul_weylElement (i : ι) (v u : Aˣ) :
   rw [P.pairing_same, even_two.neg_one_zpow, Units.val_one, one_mul] at hcomm
   have hsq : D.weylElement i w * T.corootPoints P i (-1) =
       T.corootPoints P i (-(v * u⁻¹)) * D.weylElement i v := by
-    have hc : -1⁻¹ * w = -(v * u⁻¹) * v := by
-      rw [hw, inv_one, neg_one_mul, neg_mul, pow_two, mul_right_comm]
-    rw [weylElement_mul_corootPoints, inv_neg, D.weylElement_eq_corootPoints_mul i w,
-      D.weylElement_eq_corootPoints_mul i v, ← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, hc]
-  rw [D.weylElement_mul_rootPoints_self, hwA, hwi, mul_assoc, D.weylElement_mul_self, hopp,
-    mul_assoc, ← hcomm, mul_assoc, ← mul_assoc _ _ (D.rootPoints i _), hsq]
-  simp only [mul_assoc]
+    have hc : -1 * w = -(v * u⁻¹) * v := by rw [hw]; simp [pow_two, mul_right_comm]
+    calc D.weylElement i w * T.corootPoints P i (-1)
+        = T.corootPoints P i (-1) * D.weylElement i w := by
+          rw [weylElement_mul_corootPoints, inv_neg, inv_one]
+      _ = T.corootPoints P i (-1 * w) * D.weylElement i 1 := by
+          rw [D.weylElement_eq_corootPoints_mul i w, map_mul, mul_assoc]
+      _ = T.corootPoints P i (-(v * u⁻¹)) * D.weylElement i v := by
+          rw [hc, D.weylElement_eq_corootPoints_mul i v, map_mul, mul_assoc]
+  have hconj := D.weylElement_mul_rootPoints_self i v (u : A)
+  rw [hwi, hopp] at hconj
+  rw [hwA]
+  calc D.weylElement i v * D.rootPoints i (.ofAdd (u : A)) * D.weylElement i v
+      = D.rootPoints i (.ofAdd (-(w : A))) * D.weylElement i w *
+          (D.rootPoints i (.ofAdd (-(w : A))) * (D.weylElement i v * D.weylElement i v)) := by
+        rw [hconj]; simp only [mul_assoc]
+    _ = D.rootPoints i (.ofAdd (-(w : A))) * (D.weylElement i w * T.corootPoints P i (-1)) *
+          D.rootPoints i (.ofAdd (-(w : A))) := by
+        rw [D.weylElement_mul_self, ← hcomm]; simp only [mul_assoc]
+    _ = _ := by rw [hsq]; simp only [mul_assoc]
 
 /-- The inverse of a Weyl element also acts on the torus through the reflection of its root, here
 written as an element of the Weyl group of `P`. -/

@@ -51,7 +51,7 @@ closed field, and let `ψ` be positive on the positive roots of a base of `P`.
   `P(ψ)` and by the `n_i(1)`, which generate `G(E)`.
 
 Any other cocharacter is nonnegative on the positive roots after composition with an element of the
-Weyl group (`RootPairing.exists_forall_mem_posRoots_pairing_comp_nonneg`), so a conjugate of its
+Weyl group (`RootPairing.Base.exists_forall_mem_posRoots_pairing_comp_nonneg`), so a conjugate of its
 cell contains the cell of `RootPairing.twoWeylCocharacter`. The points over an algebraically closed
 field in a larger universe come from algebraic closures of the residue fields of `H`.
 
@@ -152,19 +152,30 @@ theorem range_sup_range_sup_range_subset_mul_union_smul
   obtain ⟨g, hg, t, ht, rfl⟩ := hg
   obtain ⟨a, c, h⟩ | ⟨a, c, b, h⟩ := D.exists_weylElement_mul_eq hg
   · refine .inr (Set.mem_smul_set_iff_inv_smul_mem.mpr ?_)
+    have hinv : (D.weylElement i (1 : Kˣ))⁻¹ =
+        (T.corootPoints P i (-1))⁻¹ * D.weylElement i 1 := by
+      rw [eq_inv_mul_iff_mul_eq, ← D.weylElement_mul_self i 1, mul_inv_cancel_right]
     have hg' : (D.weylElement i 1)⁻¹ * (g * t) = (T.corootPoints P i (-1))⁻¹ *
         (D.rootPoints i (.ofAdd a) * T.corootPoints P i c) * t := by
-      rw [← h, ← D.weylElement_mul_self i 1]
-      simp only [mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+      rw [← h, hinv]
+      simp only [mul_assoc]
     rw [smul_eq_mul, hg']
     exact mul_mem (mul_mem (inv_mem (hh _)) (mul_mem (hi ⟨_, rfl⟩) (hh _))) (hT ht)
   · have hg' : g = D.rootPoints (P.reflectionPerm i i) (.ofAdd (-a)) *
         (T.corootPoints P i c⁻¹ * D.rootPoints i (.ofAdd b)) := by
+      -- The Weyl element carries `x_{-i}` to `x_i` and inverts the coroot.
+      have hx := D.weylElement_mul_rootPoints_reflectionPerm_self i 1 (-a)
+      have hc := D.weylElement_mul_corootPoints i 1 c⁻¹
+      simp only [Units.val_one, one_pow, one_mul, neg_neg] at hx
+      rw [inv_inv] at hc
       refine mul_left_cancel (a := D.weylElement i 1) ?_
-      rw [h, ← mul_assoc, D.weylElement_mul_rootPoints_reflectionPerm_self, Units.val_one, one_pow,
-        one_mul, neg_neg, ← mul_assoc, mul_assoc _ _ (T.corootPoints P i c⁻¹),
-        D.weylElement_mul_corootPoints, inv_inv]
-      simp only [mul_assoc]
+      calc D.weylElement i 1 * g
+          = D.rootPoints i (.ofAdd a) * (T.corootPoints P i c * D.weylElement i 1) *
+              D.rootPoints i (.ofAdd b) := by rw [h]; simp only [mul_assoc]
+        _ = D.rootPoints i (.ofAdd a) * D.weylElement i 1 *
+              (T.corootPoints P i c⁻¹ * D.rootPoints i (.ofAdd b)) := by
+            rw [← hc]; simp only [mul_assoc]
+        _ = _ := by rw [← hx]; simp only [mul_assoc]
     rw [hg', mul_assoc]
     exact .inl (Set.mul_mem_mul ⟨_, rfl⟩ (mul_mem (mul_mem (hh _) (hi ⟨_, rfl⟩)) (hT ht)))
 
@@ -269,7 +280,6 @@ private theorem exists_mul_weylElement_eq {i : ι} (hi : i ∈ b.support)
       ∃ q' ∈ parabolic E (T.coordinateMap.hom.cocharacter ψ),
         p * q * D.weylElement i 1 = p' * q' ∨
           p * q * D.weylElement i 1 = D.weylElement i 1 * (p' * q') := by
-  have := D.algebraSmooth_baseChange E
   obtain ⟨ψ', h0, hdom⟩ := P.exists_forall_pairing_ofAdd_root_eq_zero_iff_of_mem_support hi
   have hψs : ∀ j ∈ b.support, 0 < pairing (.ofAdd (P.root j)) ψ :=
     fun j hj ↦ hψ j (support_subset_posRoots P b hj)
@@ -289,12 +299,12 @@ private theorem exists_mul_weylElement_eq {i : ι} (hi : i ∈ b.support)
     exists_unipotent_mul_levi_mul_unipotent_eq_of_mem_parabolic hp' <|
       mul_mem (D.parabolic_cocharacter_le_parabolic_cocharacter E hnonneg hq) (levi_le_parabolic hn)
   rw [mul_assoc, ← h]
-  have hu' := D.unipotent_cocharacter_le_parabolic_cocharacter E (ψ' := ψ)
+  have hu' := D.unipotent_cocharacter_le_parabolic_cocharacter (A := E) (ψ' := ψ)
     (fun j hj ↦ not_lt.mp fun h ↦ (hnonpos j h.le).not_gt hj) hu
   have hle : unipotent E (T.coordinateMap.hom.cocharacter ψ').oppositeCocharacter ≤
       parabolic E (T.coordinateMap.hom.cocharacter ψ⁻¹) := by
     rw [← BialgHom.cocharacter_inv]
-    refine D.unipotent_cocharacter_le_parabolic_cocharacter E fun j hj ↦ ?_
+    refine D.unipotent_cocharacter_le_parabolic_cocharacter fun j hj ↦ ?_
     rw [pairing_inv_right, neg_pos] at hj
     rw [pairing_inv_right, neg_nonneg]
     exact not_lt.mp fun h ↦ (hnonneg j h.le).not_gt hj
@@ -404,7 +414,7 @@ private theorem exists_mapValue_mul_mul_eq_of_isAlgClosed_small [P.IsReduced]
   have := D.finite_index
   have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
   obtain ⟨b⟩ := P.nonempty_base_int
-  obtain ⟨w, hpos⟩ := P.exists_forall_mem_posRoots_pairing_comp_nonneg b ψ
+  obtain ⟨w, hpos⟩ := b.exists_forall_mem_posRoots_pairing_comp_nonneg ψ
   -- So the cell of `2ρ^∨` lies in the cell of `ψ ∘ w`, which is the conjugate by `n_w⁻¹` of the
   -- cell of `ψ`.
   let m := AlgHom.mapValue (Algebra.ofId R E) (rep w)

@@ -278,7 +278,7 @@ the `A`-points of `G` and of `G_K` carries the image of `D(X)(A)` under `π` to 
 base change of `π`. -/
 theorem _root_.BialgHom.range_mapDomain_monoidAlgebraBaseChange {k K A H X : Type*}
     [CommSemiring k] [CommSemiring K] [Algebra k K] [CommSemiring A] [Algebra k A] [Algebra K A]
-    [IsScalarTower k K A] [CommSemiring H] [HopfAlgebra k H] [CommGroup X]
+    [IsScalarTower k K A] [Semiring H] [HopfAlgebra k H] [CommGroup X]
     (π : H →ₐc[k] MonoidAlgebra k X) :
     ((π.monoidAlgebraBaseChange K).mapDomain (A := A)).range =
       (π.mapDomain (A := A)).range.map

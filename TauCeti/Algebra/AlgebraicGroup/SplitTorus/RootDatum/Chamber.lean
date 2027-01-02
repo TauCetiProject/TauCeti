@@ -28,7 +28,7 @@ those of the wall.
 
 * `RootPairing.exists_forall_pairing_ofAdd_root_eq_zero_iff_of_mem_support`: for a simple root `α_i`
   there is a dominant cocharacter that vanishes, among the roots, exactly on `±α_i`.
-* `RootPairing.exists_forall_mem_posRoots_pairing_comp_nonneg`: every cocharacter becomes dominant
+* `RootPairing.Base.exists_forall_mem_posRoots_pairing_comp_nonneg`: every cocharacter becomes dominant
   after composition with an element of the Weyl group.
 * `RootPairing.pairing_ofAdd_root_nonneg_of_forall_mem_posRoots` and
   `RootPairing.pairing_ofAdd_root_nonpos_of_forall_mem_posRoots`: if `ψ` is positive on the simple
@@ -81,7 +81,7 @@ theorem exists_forall_pairing_ofAdd_root_eq_zero_iff_of_mem_support {b : P.Base}
 /-- **Every cocharacter is dominant up to the Weyl group**: if `P` has finitely many roots, then for
 every cocharacter `ψ` there is some `w` in the Weyl group such that `ψ ∘ w` is nonnegative on the
 positive roots. -/
-theorem exists_forall_mem_posRoots_pairing_comp_nonneg (b : P.Base)
+theorem Base.exists_forall_mem_posRoots_pairing_comp_nonneg (b : P.Base)
     (ψ : Multiplicative M →* Multiplicative ℤ) :
     ∃ w : P.weylGroup, ∀ j ∈ posRoots P b, 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root j))
       (ψ.comp (MulDistribMulAction.toMulAut P.Aut (Multiplicative M) w).toMonoidHom) := by

@@ -93,7 +93,8 @@ theorem rootPoints_mem_levi_cocharacter_iff
     D.rootPoints i (.ofAdd a) ∈ levi A (T.coordinateMap.hom.cocharacter ψ) ↔
       DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ = 0 ∨ a = 0 := by
   rw [rootPoints_ofAdd]
-  exact (D.hasConjugationWeight i).mapDomain_mem_levi_cocharacter_iff (D.rootHom_surjective i) ψ a
+  exact (D.hasConjugationWeight i).mapDomain_mem_levi_cocharacter_iff
+    (BialgHom.mapDomain_injective_of_surjective _ (D.rootHom_surjective i)) ψ a
 
 variable (A) in
 /-- The torus and the root groups killed by `ψ` lie in the centralizer of the cocharacter of `ψ`. -/
