@@ -10,11 +10,11 @@ public import TauCeti.Probability.Distributions.Gaussian.Density
 /-!
 # Gaussian null sets under affine changes of variables
 
-The standard Gaussian and Lebesgue measure on a finite-dimensional real inner product space
-have the same null sets. In particular, translations and nonzero scalar dilations
-preserve Gaussian null sets. This allows almost-everywhere properties of a function to be
-transported to the integrands defining Gaussian smoothing, including in dimension zero.
-Nonzero dilations also preserve full Gaussian outer measure.
+The standard Gaussian and Lebesgue measure on a finite-dimensional real inner product space have
+the same null sets, hence the same null measurable sets. In particular, translations and nonzero
+scalar dilations preserve Gaussian null sets. This allows almost-everywhere properties of a
+function to be transported to the integrands defining Gaussian smoothing, including in dimension
+zero. Nonzero dilations also preserve full Gaussian outer measure.
 -/
 
 public section
@@ -37,6 +37,13 @@ theorem volume_absolutelyContinuous_stdGaussian : (volume : Measure E) ≪ stdGa
   rw [stdGaussian_eq_withDensity_norm E]
   exact absolutelyContinuous_withDensity_ofReal (by fun_prop)
     (Filter.Eventually.of_forall fun x => by positivity)
+
+/-- A set is null measurable for the standard Gaussian measure exactly when it is Lebesgue
+measurable. -/
+theorem nullMeasurableSet_stdGaussian_iff {s : Set E} :
+    NullMeasurableSet s (stdGaussian E) ↔ NullMeasurableSet s volume :=
+  ⟨fun h ↦ h.mono_ac volume_absolutelyContinuous_stdGaussian,
+    fun h ↦ h.mono_ac stdGaussian_absolutelyContinuous_volume⟩
 
 /-- An affine map with nonzero scalar linear part preserves Gaussian null sets. -/
 theorem quasiMeasurePreserving_add_smul_stdGaussian (x : E) {σ : ℝ} (hσ : σ ≠ 0) :
