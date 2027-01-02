@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Action
-public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Positivity of a left-invariant measure from a nontrivial Lᵖ space
 
 If `Lp E p μ` has a nonzero element for some `p ≠ ∞` and `μ` is a left-invariant measure that is
-inner regular on sets of finite measure, on a group with continuous left translations, then `μ` is
-positive on every nonempty open set.
+inner regular on sets of finite measure, on a group with continuous and measurable left
+translations, then `μ` is positive on every nonempty open set.
 -/
 
 public section

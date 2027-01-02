@@ -22,8 +22,9 @@ public section
 open MeasureTheory
 open scoped ENNReal
 
-/-- If `φ` is almost everywhere strongly measurable and nonzero on a set `s` of finite nonzero
-measure, then there is an integrable `f` with `∫ f φ ∂μ ≠ 0`. The set `s` need not be measurable. -/
+/-- If `φ` is almost everywhere strongly measurable on a set `s` of finite nonzero measure and
+nonzero at every point of `s`, then there is an integrable `f` with `∫ f φ ∂μ ≠ 0`. The set `s` need
+not be measurable. -/
 theorem MeasureTheory.AEStronglyMeasurable.exists_integrable_integral_mul_ne_zero
     {α 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α} [RCLike 𝕜] {φ : α → 𝕜} {s : Set α}
     (hφ : AEStronglyMeasurable φ (μ.restrict s)) (h0 : μ s ≠ 0) (hfin : μ s ≠ ∞)
