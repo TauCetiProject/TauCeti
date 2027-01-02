@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.Basic
 public import TauCeti.Order.LeftStep
 public import TauCeti.Probability.Process.AEStronglyAdapted
 public import TauCeti.Probability.Process.TendstoUcp
+import TauCeti.Algebra.Group.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Process.Stopping
@@ -132,11 +133,6 @@ theorem isCovariation_const_right (B : E →L[𝕜] F →L[𝕜] G) (X : ι → 
     (P : Measure Ω) : B.IsCovariation X (fun _ ↦ y) P 0 := fun D _ ↦
   (tendstoUcp_const 0).congr fun n ↦ ae_of_all _ fun ω t ↦ by simp
 
-/-- Two differences are equal if their terms have the same differences with a common term. -/
-private lemma sub_eq_sub_of_sub_eq_sub {A : Type*} [AddCommGroup A] {a b c a' b' c' : A}
-    (ha : a - c = a' - c') (hb : b - c = b' - c') : a - b = a' - b' := by
-  simpa only [sub_sub_sub_cancel_right] using congrArg₂ (· - ·) ha hb
-
 namespace IsCovariation
 
 /-! ### Dependence on the processes and on the measure -/
@@ -149,8 +145,8 @@ theorem congr_of_sub_bot (h : IsCovariation B X Y P V)
     IsCovariation B X' Y' P V := fun D hD ↦ (h D hD).congr fun n ↦ by
   filter_upwards [hX, hY] with ω hXω hYω t
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [sub_eq_sub_of_sub_eq_sub (hXω d) (hXω ((D n).leftStep d)),
-    sub_eq_sub_of_sub_eq_sub (hYω d) (hYω ((D n).leftStep d))]
+  rw [sub_eq_sub_of_sub_eq_sub_right (hXω d) (hXω ((D n).leftStep d)),
+    sub_eq_sub_of_sub_eq_sub_right (hYω d) (hYω ((D n).leftStep d))]
 
 /-- Replacing the two processes and their covariation by indistinguishable processes. -/
 protected theorem congr (h : IsCovariation B X Y P V) (hX : X ≡ᵐ[P] X') (hY : Y ≡ᵐ[P] Y')
@@ -284,8 +280,8 @@ theorem ae_forall_apply_eq (h : IsCovariation B X Y P V) (h' : IsCovariation B X
   refine hω t fun n ↦ Finset.sum_congr rfl fun d hd ↦ ?_
   have hd : d ≤ t := by grind
   have hd' := ((D n).leftStep_le d).trans hd
-  rw [sub_eq_sub_of_sub_eq_sub (hX d hd) (hX _ hd'),
-    sub_eq_sub_of_sub_eq_sub (hY d hd) (hY _ hd')]
+  rw [sub_eq_sub_of_sub_eq_sub_right (hX d hd) (hX _ hd'),
+    sub_eq_sub_of_sub_eq_sub_right (hY d hd) (hY _ hd')]
 
 /-- **Uniqueness of the covariation**, up to indistinguishability. -/
 protected theorem indist (h : IsCovariation B X Y P V) (h' : IsCovariation B X Y P V') :
