@@ -13,10 +13,9 @@ public import TauCeti.LinearAlgebra.End.GeomSum
 # Geometric sums of endomorphisms congruent to the identity
 
 The reduction of endomorphisms over the residue ring, `Ideal.endMapQuot`, agrees with Mathlib's
-reduction of linear maps, `LinearMap.reduceModIdeal`. The image of `f ^ n - 1` is the image of
-the geometric sum `∑ i < n, f ^ i` under `f - 1`. An endomorphism congruent to the identity modulo
-`IM` has geometric sum congruent to scalar multiplication, and taking a power whose exponent lies
-in `I` improves the congruence to `I²M`.
+reduction of linear maps, `LinearMap.reduceModIdeal`. An endomorphism congruent to the identity
+modulo `IM` has geometric sum congruent to scalar multiplication, and taking a power whose
+exponent lies in `I` improves the congruence to `I²M`.
 -/
 
 public section

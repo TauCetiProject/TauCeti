@@ -19,9 +19,9 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 At an odd prime `ℓ` invertible in a separably closed extension `M` of `K`, the existence
 of an automorphism of `M` over `K` in the cyclotomic kernel with free rank-one coinvariants
 on the integral Tate module of an elliptic curve is invariant under separable quadratic twist.
-For such an automorphism the action minus the identity is square-zero. When its quadratic
-character is nontrivial, squaring makes the character trivial and preserves the coinvariants
-condition because two is invertible. The integral twist equivalence intertwines these actions.
+For such an automorphism the action minus the identity is square-zero. Squaring fixes the
+quadratic extension and preserves the coinvariants condition because two is invertible.
+The integral twist equivalence intertwines the resulting actions.
 
 ## References
 
@@ -58,24 +58,18 @@ theorem exists_cyclotomicCharacter_eq_one_and_hasRankOneCoinvariants_quadraticTw
   have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun x ↦ (i.commutes x).symm
   let c : (M ≃ₐ[K] M) →* ℤ_[ℓ]ˣ :=
     (cyclotomicCharacter M ℓ).comp (MulSemiringAction.toRingAut (M ≃ₐ[K] M) M)
-  let q : (M ≃ₐ[K] M) →* ℤˣ :=
-    (Algebra.IsQuadraticExtension.quadraticCharacter K L).comp (AlgEquiv.restrictNormalHom L)
-  -- These formulas connect the two composed homomorphisms to the pointwise characters.
+  let r : (M ≃ₐ[K] M) →* (L ≃ₐ[K] L) := AlgEquiv.restrictNormalHom L
   have hc_apply (σ : M ≃ₐ[K] M) : c σ = cyclotomicCharacter M ℓ σ.toRingEquiv := by
     simp only [c, MonoidHom.comp_apply, MulSemiringAction.toRingAut_apply,
       MulSemiringAction.toRingEquiv_algEquiv]
-  have hq_apply (σ : M ≃ₐ[K] M) :
-      q σ = Algebra.IsQuadraticExtension.quadraticCharacter K L (σ.restrictNormal L) := by
-    simp only [q, MonoidHom.comp_apply, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
   have improve (V : WeierstrassCurve K) [V.IsElliptic] {σ : M ≃ₐ[K] M}
       (hc : c σ = 1)
       (hσ : Module.End.HasRankOneCoinvariants (V.tateModuleGaloisRepresentation ℓ σ)) :
-      ∃ τ : M ≃ₐ[K] M, c τ = 1 ∧ q τ = 1 ∧
-        Module.End.HasRankOneCoinvariants (V.tateModuleGaloisRepresentation ℓ τ) := by
-    by_cases hq : q σ = 1
-    · exact ⟨σ, hc, hq, hσ⟩
-    have hneg : q σ = -1 := (Int.units_eq_one_or (q σ)).resolve_left hq
-    refine ⟨σ ^ 2, by rw [map_pow, hc, one_pow], by rw [map_pow, hneg]; simp, ?_⟩
+      c (σ ^ 2) = 1 ∧ σ ^ 2 ∈ r.ker ∧
+        Module.End.HasRankOneCoinvariants (V.tateModuleGaloisRepresentation ℓ (σ ^ 2)) := by
+    refine ⟨by rw [map_pow, hc, one_pow], ?_, ?_⟩
+    · rw [MonoidHom.mem_ker, map_pow, pow_two]
+      exact Algebra.IsQuadraticExtension.algEquiv_mul_self K L (r σ)
     have := (V⁄M).free_tateModule hℓ
     rw [hc_apply] at hc
     have hd : LinearMap.det (V.tateModuleGaloisRepresentation ℓ σ) = 1 := by
@@ -85,22 +79,18 @@ theorem exists_cyclotomicCharacter_eq_one_and_hasRankOneCoinvariants_quadraticTw
       (V.tateModuleGaloisRepresentation ℓ σ) (n := 2)
       ⟨2, hσ.sub_one_sq_eq_zero ((V⁄M).finrank_tateModule hℓ) hd⟩
       (PadicInt.isUnit_two hodd)).2 hσ
-  have transfer {τ : M ≃ₐ[K] M} (hq : q τ = 1) :
+  let e := W.quadraticTwistTateModuleRepresentationEquiv ℓ r.ker fun σ hσ ↦ by
+    simpa only [r, MonoidHom.mem_ker, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal] using hσ
+  have transfer {τ : M ≃ₐ[K] M} (hτ : τ ∈ r.ker) :
       Module.End.HasRankOneCoinvariants ((W.quadraticTwist L).tateModuleGaloisRepresentation ℓ τ) ↔
-      Module.End.HasRankOneCoinvariants (W.tateModuleGaloisRepresentation ℓ τ) := by
-    apply Module.End.hasRankOneCoinvariants_congr_iff (W.quadraticTwistTateModuleEquiv L M ℓ)
-    apply LinearMap.ext
-    intro x
-    rw [hq_apply] at hq
-    simpa only [hq, Units.val_one, one_zsmul, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap] using
-      W.quadraticTwistTateModuleEquiv_galois L M ℓ τ x
+      Module.End.HasRankOneCoinvariants (W.tateModuleGaloisRepresentation ℓ τ) :=
+    Module.End.hasRankOneCoinvariants_congr_iff e.toLinearEquiv (e.isIntertwining' ⟨τ, hτ⟩)
   constructor
   · rintro ⟨σ, hχ, hσ⟩
-    obtain ⟨τ, hτ, hq, hτ'⟩ := improve (W.quadraticTwist L) (by rwa [hc_apply]) hσ
-    exact ⟨τ, hc_apply τ ▸ hτ, (transfer hq).mp hτ'⟩
+    obtain ⟨hc, hfix, hσ'⟩ := improve (W.quadraticTwist L) (by rwa [hc_apply]) hσ
+    exact ⟨σ ^ 2, hc_apply (σ ^ 2) ▸ hc, (transfer hfix).mp hσ'⟩
   · rintro ⟨σ, hχ, hσ⟩
-    obtain ⟨τ, hτ, hq, hτ'⟩ := improve W (by rwa [hc_apply]) hσ
-    exact ⟨τ, hc_apply τ ▸ hτ, (transfer hq).mpr hτ'⟩
+    obtain ⟨hc, hfix, hσ'⟩ := improve W (by rwa [hc_apply]) hσ
+    exact ⟨σ ^ 2, hc_apply (σ ^ 2) ▸ hc, (transfer hfix).mpr hσ'⟩
 
 end WeierstrassCurve

@@ -50,7 +50,7 @@ theorem HasRankOneCoinvariants.sub_one_sq_eq_zero [Module.Free O T]
     (hdet : LinearMap.det u = 1) : (u - 1) ^ 2 = 0 := by
   nontriviality T
   have := Module.nontrivial O T
-  have : Module.Finite O T := Module.finite_of_finrank_pos (by rw [hrank]; decide)
+  have : Module.Finite O T := Module.finite_of_finrank_eq_succ (n := 1) hrank
   exact u.sub_one_sq_eq_zero_of_det_eq_one_of_det_sub_one_eq_zero hrank hdet
     h.det_sub_one_eq_zero
 

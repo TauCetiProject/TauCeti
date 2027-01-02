@@ -17,6 +17,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.End.GeomSum
 import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -152,11 +153,7 @@ under taking the `n`th power if the endomorphism minus the identity is nilpotent
 unit in `O`. -/
 theorem hasRankOneCoinvariants_pow_iff (u : End O T) (hu : IsNilpotent (u - 1)) {n : ℕ}
     (hn : IsUnit (n : O)) : HasRankOneCoinvariants (u ^ n) ↔ HasRankOneCoinvariants u := by
-  have hn' : IsUnit (n : End O T) := (Module.End.isUnit_iff _).mpr <| by
-    have h : ⇑(n : End O T) = ((n : O) • ·) := by
-      ext v
-      rw [natCast_apply_eq_smul, Nat.cast_smul_eq_nsmul]
-    exact h ▸ hn.smul_bijective
+  have hn' : IsUnit (n : End O T) := isUnit_natCast_of_isUnit hn
   rw [hasRankOneCoinvariants_iff, hasRankOneCoinvariants_iff,
     u.range_pow_sub_one_of_isUnit_geom_sum (hu.isUnit_geom_sum hn')]
 

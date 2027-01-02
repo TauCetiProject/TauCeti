@@ -25,15 +25,15 @@ namespace Module.End
 
 variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
 
-/-- The image of `f ^ n - 1` is the image of the length-`n` geometric sum of `f` under
-`f - 1`. -/
+/-- For an endomorphism `f` of a module with additive inverses over a semiring, the image
+of `f ^ n - 1` is the image of the length-`n` geometric sum of `f` under `f - 1`. -/
 theorem range_pow_sub_one_eq_map_range_geom_sum (f : End R M) (n : ℕ) :
     LinearMap.range (f ^ n - 1) =
       (LinearMap.range (∑ i ∈ Finset.range n, f ^ i)).map (f - 1) := by
   rw [← mul_geom_sum, mul_eq_comp, LinearMap.range_comp]
 
-/-- If the geometric sum of an endomorphism over a semiring is a unit, subtracting the
-identity from the endomorphism and from the corresponding power gives the same range. -/
+/-- If the length-`n` geometric sum of an endomorphism `u` of a module with additive
+inverses over a semiring is a unit, then `u ^ n - 1` and `u - 1` have the same range. -/
 theorem range_pow_sub_one_of_isUnit_geom_sum (u : End R M) {n : ℕ}
     (h : IsUnit (∑ i ∈ Finset.range n, u ^ i)) :
     LinearMap.range (u ^ n - 1) = LinearMap.range (u - 1) := by
