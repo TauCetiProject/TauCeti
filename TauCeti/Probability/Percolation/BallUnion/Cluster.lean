@@ -344,17 +344,23 @@ theorem ball_half_subset_originCluster [NormedSpace ℝ E] {R : ℝ}
     linarith [hp.1, hp.2])) h
 
 /-- If the balls of radius `ρ ≥ R` centred in `ball 0 (ρ / 2)` have positive mass, then the cluster
-of the origin has diameter at least `R`. The space must be nontrivial: on a point the diameter is
-`0`. -/
-theorem ofReal_le_clusterDiam {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Nontrivial E]
-    [MeasurableSpace E] {μ : Measure (E × ℝ)} {R : ℝ}
+of the origin has diameter at least `R`. The topology must be nontrivial: if all norms vanish, the
+diameter is `0`. -/
+theorem ofReal_le_clusterDiam [NormedSpace ℝ E] [NontrivialTopology E] {R : ℝ}
     (h : μ {p | R ≤ p.2 ∧ ‖p.1‖ < p.2 / 2} ≠ 0) : ENNReal.ofReal R ≤ μ.clusterDiam := by
-  rcases le_or_gt R 0 with h0 | h0
-  · simp [ENNReal.ofReal_of_nonpos h0]
-  have hdiam := diam_ball_eq (0 : E) (half_pos h0).le
-  rw [mul_div_cancel₀ R two_ne_zero] at hdiam
-  rw [← hdiam, clusterDiam_def]
-  exact ENNReal.ofReal_toReal_le.trans (ediam_mono (ball_half_subset_originCluster h))
+  refine le_of_forall_lt fun c hc ↦ ?_
+  obtain ⟨r, hr, hcr, hrR⟩ := ENNReal.lt_iff_exists_real_btwn.1 hc
+  refine hcr.trans_le ?_
+  have hrR' : r < R := (ENNReal.ofReal_lt_ofReal_iff_of_nonneg hr).1 hrR
+  -- Two opposite points of norm `r / 2` lie in the cluster, at distance `r`.
+  obtain ⟨x, hx⟩ := exists_norm_eq E (div_nonneg hr zero_le_two)
+  have hball : ∀ y : E, ‖y‖ = r / 2 → y ∈ μ.originCluster := fun y hy ↦
+    ball_half_subset_originCluster h (mem_ball_zero_iff.2 (by linarith))
+  have hdist : dist x (-x) = r := by
+    rw [dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ x, norm_smul, hx, Real.norm_ofNat,
+      mul_div_cancel₀ r two_ne_zero]
+  rw [clusterDiam_def, ← hdist, ← edist_dist]
+  exact edist_le_ediam_of_mem (hball x hx) (hball (-x) (by rw [norm_neg, hx]))
 
 @[simp]
 theorem originCluster_zero : (0 : Measure (E × ℝ)).originCluster = ∅ := by simp

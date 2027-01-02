@@ -34,15 +34,13 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 open scoped Classical in
-/-- Integrate a function on a measurable set of radii for the equally weighted two-atom law. -/
-private theorem lintegral_two_atom (f : ℝ → ℝ≥0∞) {s : Set ℝ} (hs : MeasurableSet s) :
+/-- Integrate a function on a set of radii for the equally weighted two-atom law. -/
+private theorem lintegral_two_atom (f : ℝ → ℝ≥0∞) (s : Set ℝ) :
     ∫⁻ ρ in s, f ρ ∂((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4) =
       (2⁻¹ : ℝ≥0∞) * (if (1 : ℝ) ∈ s then f 1 else 0) +
         (2⁻¹ : ℝ≥0∞) * (if (4 : ℝ) ∈ s then f 4 else 0) := by
-  classical
-  rw [← lintegral_indicator hs]
-  simp [lintegral_add_measure, lintegral_smul_measure, lintegral_dirac, ENNReal.smul_def,
-    smul_eq_mul, Set.indicator_apply, mul_ite]
+  simp [Measure.restrict_add, Measure.restrict_smul, lintegral_add_measure, lintegral_smul_measure,
+    setLIntegral_dirac, ENNReal.smul_def]
 
 /-- The weighted area of a disc of radius `r` is half its area. -/
 private theorem half_mul_ofReal_pi_mul_sq (r : ℝ) (hr : 0 ≤ r) :
@@ -67,7 +65,7 @@ theorem booleanLaw_setOf_ball_subset_ball_ne_zero_fin_two (γ : ℝ≥0) :
   have h1 : ∫⁻ ρ, volume (closedBall (0 : EuclideanSpace ℝ (Fin 2)) (ρ - 1))
       ∂((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4) = ENNReal.ofReal (9 * Real.pi / 2) := by
     rw [← Measure.restrict_univ (μ := (2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4),
-      lintegral_two_atom _ MeasurableSet.univ]
+      lintegral_two_atom]
     simp only [mem_univ, ite_true, EuclideanSpace.volume_closedBall_fin_two, sub_self,
       ENNReal.ofReal_zero, zero_pow two_ne_zero, zero_mul, mul_zero, zero_add]
     rw [half_mul_ofReal_pi_mul_sq _ (by norm_num)]
@@ -76,7 +74,7 @@ theorem booleanLaw_setOf_ball_subset_ball_ne_zero_fin_two (γ : ℝ≥0) :
   have h2 : 2⁻¹ ^ 2 * volume (ball (0 : EuclideanSpace ℝ (Fin 2)) 1) *
       ((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4 : Measure ℝ).radiusTail 2 (2 * 1) =
         ENNReal.ofReal (2 * Real.pi) := by
-    rw [radiusTail_def, lintegral_two_atom _ measurableSet_Ici]
+    rw [radiusTail_def, lintegral_two_atom]
     have htail : (2⁻¹ : ℝ≥0∞) * (ENNReal.ofReal 4 ^ 2) = 8 := by
       rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
         ← ENNReal.ofReal_pow (by norm_num), ← ENNReal.ofReal_mul (by positivity),
@@ -105,7 +103,7 @@ theorem booleanLaw_setOf_two_lt_centralBallRadius (γ : ℝ≥0) :
   have h : ∫⁻ ρ in Ioi (2 : ℝ), volume (ball (0 : EuclideanSpace ℝ (Fin 2)) (ρ / 2))
       ∂((2⁻¹ : ℝ≥0) • dirac 1 + (2⁻¹ : ℝ≥0) • dirac 4) =
         ENNReal.ofReal (2 * Real.pi) := by
-    rw [lintegral_two_atom _ measurableSet_Ioi]
+    rw [lintegral_two_atom]
     rw [ite_eq_right (by norm_num [mem_Ioi]), ite_eq_left (by norm_num [mem_Ioi]),
       mul_zero, zero_add, EuclideanSpace.volume_ball_fin_two,
       half_mul_ofReal_pi_mul_sq _ (by positivity)]

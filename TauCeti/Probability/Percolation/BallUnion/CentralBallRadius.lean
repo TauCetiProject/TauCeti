@@ -24,8 +24,8 @@ about the origin in the cluster, since several balls together can cover a larger
 
 ## Main results
 
-* `MeasureTheory.Measure.ofReal_lt_centralBallRadius_iff`: `A` exceeds the real number `a` exactly
-  when the balls of radius `ρ > a` centred in `ball 0 (ρ / 2)` have positive mass.
+* `MeasureTheory.Measure.ofReal_lt_centralBallRadius_iff`: for a real number `a`, `A > max a 0`
+  exactly when the balls of radius `ρ > a` centred in `ball 0 (ρ / 2)` have positive mass.
 * `MeasureTheory.Measure.measurable_centralBallRadius`,
   `MeasureTheory.Measure.centralBallRadius_mono`: the radius is measurable and increases when the
   configuration grows.
@@ -33,7 +33,7 @@ about the origin in the cluster, since several balls together can cover a larger
   `MeasureTheory.Measure.centralBallRadius_le_clusterDiam`: the ball of radius `A / 2` about the
   origin lies in its cluster, whose diameter is at least `A`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_setOf_ofReal_lt_centralBallRadius`: in a
-  Poisson Boolean model, `A > a` has probability
+  Poisson Boolean model, for a real number `a`, the event `A > max a 0` has probability
   `1 - expNeg (γ ∫_{(a, ∞)} m (ball 0 (ρ / 2)) ν(dρ))`.
 
 ## References
@@ -69,9 +69,9 @@ theorem centralBallRadius_zero : (0 : Measure (E × ℝ)).centralBallRadius = 0 
 
 variable {μ : Measure (E × ℝ)}
 
-/-- For every real `a`, the radius `A` exceeds `a` exactly when the balls of radius `ρ > a` centred
-in `ball 0 (ρ / 2)` have positive mass. For `a < 0` these are all the balls of positive radius
-centred in `ball 0 (ρ / 2)`. -/
+/-- For every real `a`, the radius `A` exceeds `max a 0` exactly when the balls of radius `ρ > a`
+centred in `ball 0 (ρ / 2)` have positive mass. For `a ≥ 0` the left side says `A > a`. For `a < 0`
+it says `A > 0`, and the balls are all those of positive radius centred in `ball 0 (ρ / 2)`. -/
 theorem ofReal_lt_centralBallRadius_iff {a : ℝ} :
     ENNReal.ofReal a < μ.centralBallRadius ↔ μ {p | a < p.2 ∧ ‖p.1‖ < p.2 / 2} ≠ 0 := by
   have hset : {p : E × ℝ | a < p.2 ∧ ‖p.1‖ < p.2 / 2} = {p | ENNReal.ofReal a <
@@ -111,7 +111,8 @@ theorem measurable_centralBallRadius [OpensMeasurableSpace E] :
   simpa only [preimage, mem_Ioi, ofReal_lt_centralBallRadius_iff, mem_compl_iff,
     mem_singleton_iff] using measurable_coe hA (measurableSet_singleton 0).compl
 
-/-- If `R < A`, then the balls of radius `ρ ≥ R` centred in `ball 0 (ρ / 2)` have positive mass. -/
+/-- If `max R 0 < A`, then the balls of radius `ρ ≥ R` centred in `ball 0 (ρ / 2)` have positive
+mass. -/
 private theorem measure_ne_zero_of_ofReal_lt_centralBallRadius {R : ℝ}
     (h : ENNReal.ofReal R < μ.centralBallRadius) : μ {p | R ≤ p.2 ∧ ‖p.1‖ < p.2 / 2} ≠ 0 :=
   mt (measure_mono_null (ofPred_subset_ofPred.2 fun _ hp ↦ ⟨hp.1.le, hp.2⟩))
@@ -129,16 +130,15 @@ theorem eball_centralBallRadius_subset_originCluster [NormedSpace ℝ E] (μ : M
   exact ball_half_subset_originCluster (measure_ne_zero_of_ofReal_lt_centralBallRadius hR)
     (mem_ball_zero_iff.2 (by linarith))
 
-end CentralBallRadius
-
-/-- The diameter of the cluster of the origin is at least the radius `A`. The space must be
-nontrivial: on a point the diameter is `0`. -/
-theorem centralBallRadius_le_clusterDiam {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [Nontrivial E] [MeasurableSpace E] (μ : Measure (E × ℝ)) :
-    μ.centralBallRadius ≤ μ.clusterDiam := by
+/-- The diameter of the cluster of the origin is at least the radius `A`. The topology must be
+nontrivial: if all norms vanish, the diameter is `0`. -/
+theorem centralBallRadius_le_clusterDiam [NormedSpace ℝ E] [NontrivialTopology E]
+    (μ : Measure (E × ℝ)) : μ.centralBallRadius ≤ μ.clusterDiam := by
   refine le_of_forall_lt fun c hc ↦ ?_
   obtain ⟨R, -, hcR, hR⟩ := ENNReal.lt_iff_exists_real_btwn.1 hc
   exact hcR.trans_le (ofReal_le_clusterDiam (measure_ne_zero_of_ofReal_lt_centralBallRadius hR))
+
+end CentralBallRadius
 
 end MeasureTheory.Measure
 
@@ -147,7 +147,8 @@ end MeasureTheory.Measure
 namespace TauCeti.Probability
 
 /-- **The law of the radius `A`.** In a Poisson Boolean model, for every real `a`, the radius `A`
-exceeds `a` with probability `1 - exp (-γ ∫_{(a, ∞)} m(B(0, ρ / 2)) ν(dρ))`. -/
+exceeds `max a 0` with probability `1 - exp (-γ ∫_{(a, ∞)} m(B(0, ρ / 2)) ν(dρ))`. For `a ≥ 0` this
+is the event `A > a`, and for `a < 0` it is the event `A > 0`. -/
 theorem IsPoissonRandomMeasure.measure_setOf_ofReal_lt_centralBallRadius {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {m : Measure E}
