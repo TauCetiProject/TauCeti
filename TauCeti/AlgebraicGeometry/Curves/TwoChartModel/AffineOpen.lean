@@ -111,7 +111,7 @@ theorem isAffineOpen_of_ne_top (hxt : Transcendental k x) {W : (twoChartModel hF
       have : Nonempty (ιFinite hF hzt.ne_zero ''ᵁ ⊤) := by simpa using Set.Nonempty.of_subtype
       have hηz := Scheme.genericPoint_mem (ιFinite hF hzt.ne_zero ''ᵁ ⊤)
       rw [genericPoint_eq_of_isOpenImmersion e.hom]
-      exact iff_of_true hη (by simpa using hηz)
+      exact iff_of_true hη (by rcases hηz with ⟨y, _, hy⟩; exact ⟨y, hy⟩)
     · have hn1 : Order.coheight n = 1 :=
         (Scheme.coheight_eq_one_iff_ne_genericPoint topologicalKrullDim_le_one).mpr hn
       set P := equivPlace hzt ⟨n, hn1⟩
