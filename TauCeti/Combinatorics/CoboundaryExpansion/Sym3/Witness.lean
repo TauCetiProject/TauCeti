@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Combinatorics.CoboundaryExpansion.Sym3.Complete
 import TauCeti.Combinatorics.CoboundaryExpansion.Cochain.MovedNorm
-import TauCeti.GroupTheory.Perm.FinThree.Basic
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Combinatorics.Optimization.CostSearch
+import TauCeti.Data.FinEnum.Perm
 
 /-!
 # Explicit `Sym(3)` witnesses on five to eight vertices
@@ -223,45 +224,6 @@ without a value keeps, for every value it could take, the cost of its edges to t
 done. The least of these costs, summed over the vertices, is a lower bound for what is still to be
 paid, and a branch ends when it reaches what is left of the bound to be proved. -/
 
-/-- A branch-and-bound search. Each vertex in `Fin k` gets a value from `elems`: the value `a` at
-`i` costs `w i a`, and the values `a` at `i` and `b` at `j > i` cost `c i j a b` together. If the
-search returns `true`, every choice of values from `elems` costs at least `D`
-(`le_cost_of_costSearch`).
-
-A step ends the branch if the least costs `min_a w i a` of the vertices sum to at least `D`.
-Otherwise it tries every value at the vertex `0`, takes its cost off `D`, and adds the costs of the
-edges at `0` to the costs of the other vertices. -/
-private def costSearch {G : Type*} (elems : List G) :
-    (k D : ℕ) → (Fin k → G → ℕ) → (Fin k → Fin k → G → G → ℕ) → Bool
-  | 0, D, _, _ => D == 0
-  | k + 1, D, w, c =>
-    decide (D ≤ ∑ i, (elems.map (w i)).min?.getD 0) ||
-      elems.all fun a => costSearch elems k (D - w 0 a)
-        (fun j b => w j.succ b + c 0 j.succ a b) fun i j => c i.succ j.succ
-
-/-- `costSearch` is sound: if it returns `true`, each choice `β` of values from `elems` costs at
-least `D`. -/
-private theorem le_cost_of_costSearch {G : Type*} {elems : List G} :
-    ∀ {k D : ℕ} {w : Fin k → G → ℕ} {c : Fin k → Fin k → G → G → ℕ},
-      costSearch elems k D w c = true → ∀ β : Fin k → G, (∀ i, β i ∈ elems) →
-        D ≤ ∑ i, w i (β i) + ∑ i, ∑ j ∈ Ioi i, c i j (β i) (β j)
-  | 0, D, w, c, h, β, _ => by simpa [costSearch] using h
-  | k + 1, D, w, c, h, β, hβ => by
-    simp only [costSearch, Bool.or_eq_true, decide_eq_true_eq, List.all_eq_true] at h
-    rcases h with h | h
-    · exact h.trans <| le_add_right <| sum_le_sum fun i _ =>
-        List.min?_getD_le_of_mem (List.mem_map_of_mem (hβ i))
-    · have := le_cost_of_costSearch (h (β 0) (hβ 0)) (fun i => β i.succ) fun i => hβ i.succ
-      simp only [Fin.sum_univ_succ, Fin.sum_Ioi_zero, Fin.sum_Ioi_succ, sum_add_distrib] at this ⊢
-      omega
-
-/-- The six permutations of `Fin 3`. -/
-private def perms : List (Perm (Fin 3)) :=
-  [1, swap 0 1, swap 1 2, swap 0 2, finRotate 3, (finRotate 3)⁻¹]
-
-private theorem mem_perms (a : Perm (Fin 3)) : a ∈ perms := by
-  simpa [perms] using fin_three_cases a
-
 /-- The number of moved points of the edge `(u, v)` when the gauge is `a` at `u` and `b` at `v`. -/
 private def edgeMoved {k : ℕ} (α : Fin k → Fin k → Perm (Fin 3)) (u v : Fin k)
     (a b : Perm (Fin 3)) : ℕ :=
@@ -272,12 +234,12 @@ finds none that costs less, the gauge distance is `D`. -/
 private theorem gaugeDist_ofLt_eq_of_costSearch {m : ℕ}
     (α : Fin (m + 1) → Fin (m + 1) → Perm (Fin 3)) (D : ℕ)
     (hc : (Cochain.ofLt (complete _) α).cost (movedNorm (Fin 3)) (fun _ => 1) = D)
-    (hs : costSearch perms m D (fun j => edgeMoved α 0 j.succ 1)
+    (hs : costSearch (FinEnum.toList (Perm (Fin 3))) m D (fun j => edgeMoved α 0 j.succ 1)
       (fun i j => edgeMoved α i.succ j.succ) = true) :
     (Cochain.ofLt (complete _) α).gaugeDist (movedNorm (Fin 3)) = D := by
   refine le_antisymm (((Cochain.ofLt (complete _) α).gaugeDist_le_cost _ _).trans_eq hc) ?_
   refine (Cochain.le_gaugeDist_iff_apply_eq_one isConjInvariant_movedNorm _ 0).mpr fun β hβ => ?_
-  have h := le_cost_of_costSearch hs (fun i => β i.succ) fun _ => mem_perms _
+  have h := costSearch_eq_true_iff.mp hs (fun i => β i.succ) fun _ => FinEnum.mem_toList _
   rw [Cochain.cost_ofLt_complete_movedNorm, Nat.cast_le, ← univ_product_univ,
     sum_filter_product univ univ (· < ·)
       fun u v => ((β u)⁻¹ * α u v * β v).supportFinset.card]
