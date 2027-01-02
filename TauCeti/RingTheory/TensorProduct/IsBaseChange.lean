@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RingTheory.TensorProduct.Quotient
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.LinearAlgebra.LinearMap.Submodule
 
 /-!
 # Base change of a tensor product, and injectivity of base-change maps
@@ -88,6 +89,8 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   base-change map if and only if `TensorProduct.CompatibleSMul R S S N` holds.
 * `IsBaseChange.of_surjective_algebraMap`: along a surjective `algebraMap R S`, every bijective
   `R`-linear map to an `S`-module is a base-change map.
+* `LinearMap.existsUnique_comp_subtype_liftBaseChange_eq_iff`: the square with extended
+  inclusions characterizes restriction to submodules.
 * `LinearMap.liftBaseChange_comp_baseChange`: naturality of the induced map `S ⊗[R] M → N`.
 * `LinearMap.liftBaseChange_pi_injective_iff`: injectivity of the induced map on finite products.
 * `LinearMap.liftBaseChange_injective_iff_of_isLocalization`, `LinearMap.liftBaseChange_injective`:
@@ -327,6 +330,23 @@ theorem LinearMap.liftBaseChange_comp_baseChange {M₁ M₂ N₁ N₂ : Type*}
     (comm : h₂.comp f = (f'.restrictScalars R).comp h₁) :
     (h₂.liftBaseChange S).comp (f.baseChange S) = f'.comp (h₁.liftBaseChange S) := by
   rw [← liftBaseChange_comp, comm, ← comp_liftBaseChange]
+
+/-- The square with the scalar extensions of two submodule inclusions determines
+a unique map between the submodules exactly when the original map preserves them. -/
+theorem LinearMap.existsUnique_comp_subtype_liftBaseChange_eq_iff {M N : Type*}
+    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module R N] [Module S M] [Module S N]
+    [IsScalarTower R S M] [IsScalarTower R S N] (f : M →ₗ[S] N)
+    (P : Submodule R M) (Q : Submodule R N) :
+    (∃! g : P →ₗ[R] Q, f.comp (P.subtype.liftBaseChange S) =
+      (Q.subtype.liftBaseChange S).comp (g.baseChange S)) ↔ ∀ m ∈ P, f m ∈ Q := by
+  simp only [comp_liftBaseChange, ← liftBaseChange_comp,
+    (liftBaseChangeEquiv S).injective.eq_iff]
+  simp_rw [eq_comm (a := (f.restrictScalars R).comp P.subtype)]
+  rw [Q.subtype_injective.injective_linearMapComp_left.existsUnique_iff_exists]
+  simp_rw [← compRight_apply (S := R) Q.subtype]
+  rw [← mem_range, Submodule.mem_range_compRight_subtype, range_comp,
+    Submodule.range_subtype, Submodule.map_le_iff_le_comap]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_comap, restrictScalars_apply]
 
 /-- The map `S ⊗[R] (∀ i, M i) → ∀ i, N i` induced by a finite product of maps `f i : M i → N i` is
 injective if and only if each `S ⊗[R] M i → N i` is. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.PCurvature.Flat
 public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.LinearAlgebra.End.KatzProjector
 import TauCeti.RingTheory.Connection.Coordinates
 import Mathlib.Data.Nat.Factorial.NatCast
@@ -27,6 +28,12 @@ The coordinate covariant derivatives commute and each is `p`-nilpotent. For each
 successive Taylor projections in its finitely many nonhorizontal directions express it as a
 linear combination of horizontal sections. This proves surjectivity of the Cartier comparison
 map in exact coordinates.
+
+A linear map admits a unique map on horizontal sections over the Frobenius image making the
+Cartier comparison square commute exactly when it preserves horizontal sections
+(`TauCeti.ModuleConnection.existsUnique_comp_cartierComparison_eq_iff`). This map is
+`TauCeti.ModuleConnection.mapHorizontalSectionsOverFrobenius`.
+
 
 ## References
 
@@ -86,6 +93,60 @@ theorem range_cartierComparison :
     LinearMap.range (c.cartierComparison p) = Submodule.span A {m : M | c m = 0} := by
   rw [cartierComparison, LinearMap.range_liftBaseChange, Submodule.range_subtype]
   exact congrArg (Submodule.span A) (Set.ext fun m ↦ c.mem_horizontalSectionsOverFrobenius p m)
+
+variable {N : Type*} [AddCommMonoid N] [Module A N] (c' : ModuleConnection d N)
+  (f : M →ₗ[A] N) (hf : ∀ m, c m = 0 → c' (f m) = 0)
+
+/-- Restrict `f` to a linear map between the horizontal sections of the two connections
+over the Frobenius image. -/
+def mapHorizontalSectionsOverFrobenius :
+    c.horizontalSectionsOverFrobenius p →ₗ[frobeniusImage R A p]
+      c'.horizontalSectionsOverFrobenius p :=
+  (f.restrictScalars (frobeniusImage R A p)).restrict fun m hm ↦ by
+    rw [LinearMap.restrictScalars_apply, mem_horizontalSectionsOverFrobenius]
+    exact hf m ((c.mem_horizontalSectionsOverFrobenius p m).mp hm)
+
+/-- On underlying elements the induced map is the original linear map. -/
+@[simp]
+theorem coe_mapHorizontalSectionsOverFrobenius_apply (m : c.horizontalSectionsOverFrobenius p) :
+    (c.mapHorizontalSectionsOverFrobenius p c' f hf m : N) = f m := by
+  rw [mapHorizontalSectionsOverFrobenius, LinearMap.coe_restrict_apply,
+    LinearMap.restrictScalars_apply]
+
+/-- The identity induces the identity on horizontal sections. -/
+@[simp]
+theorem mapHorizontalSectionsOverFrobenius_id :
+    c.mapHorizontalSectionsOverFrobenius p c .id (fun _ hm ↦ hm) = .id :=
+  LinearMap.ext fun _ ↦ Subtype.ext (by simp)
+
+/-- A composite of maps preserving horizontal sections induces the composite of the induced maps. -/
+theorem mapHorizontalSectionsOverFrobenius_comp {P : Type*} [AddCommMonoid P] [Module A P]
+    (c'' : ModuleConnection d P) (g : N →ₗ[A] P) (hg : ∀ n, c' n = 0 → c'' (g n) = 0) :
+    c.mapHorizontalSectionsOverFrobenius p c'' (g ∘ₗ f) (fun m hm ↦ hg (f m) (hf m hm)) =
+      c'.mapHorizontalSectionsOverFrobenius p c'' g hg ∘ₗ
+        c.mapHorizontalSectionsOverFrobenius p c' f hf :=
+  LinearMap.ext fun _ ↦ Subtype.ext (by simp)
+
+/-- The induced map on horizontal sections commutes with the Cartier comparisons. -/
+theorem comp_cartierComparison_eq :
+    f.comp (c.cartierComparison p) = (c'.cartierComparison p).comp
+      ((c.mapHorizontalSectionsOverFrobenius p c' f hf).baseChange A) := by
+  rw [cartierComparison_def, cartierComparison_def]
+  apply Eq.symm
+  apply LinearMap.liftBaseChange_comp_baseChange
+  simp only [mapHorizontalSectionsOverFrobenius, LinearMap.subtype_comp_restrict,
+    LinearMap.domRestrict]
+
+/-- **Naturality of the Cartier comparison.** There is a unique map on horizontal sections
+making the Cartier comparison square commute if and only if `f` preserves horizontal sections.
+No bijectivity of the comparison maps is assumed. -/
+theorem existsUnique_comp_cartierComparison_eq_iff :
+    (∃! g : c.horizontalSectionsOverFrobenius p →ₗ[frobeniusImage R A p]
+        c'.horizontalSectionsOverFrobenius p,
+      f.comp (c.cartierComparison p) = (c'.cartierComparison p).comp (g.baseChange A)) ↔
+      ∀ m, c m = 0 → c' (f m) = 0 := by
+  simp only [cartierComparison_def, LinearMap.existsUnique_comp_subtype_liftBaseChange_eq_iff,
+    mem_horizontalSectionsOverFrobenius]
 
 end HorizontalSections
 
