@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Reversal
-import TauCeti.RepresentationTheory.Intertwining.Conj
 
 /-!
 # Whittaker functions and the inverse transpose
@@ -80,25 +79,13 @@ Whittaker functionals of `ρ` for `ψ` to those of `g ↦ ρ(ᵗg⁻¹)` for `ψ
 permutation matrix of `i ↦ n - i`. -/
 noncomputable def whittakerFunctionalsCompInverseTransposeEquiv :
     ρ.whittakerFunctionals ψ ≃ₗ[k] whittakerFunctionals (V := V) (ρ.comp θ) ψ⁻¹ :=
-  let N := (upperUnitriangularGroup (Fin (n + 1)) R).subtype
-  let τ := (reversal R (n + 1)).toMonoidHom
-  have hN : (MulAut.conj (permutationGL (k := R) Fin.revPerm)).toMonoidHom.comp
-      (MonoidHom.comp θ N) = N.comp τ := by
-    ext1 u
-    simp [N, τ, coe_reversal_eq_permutationGL_mul_mul_inv]
-  -- `ρ w` intertwines the restriction of `ρ ∘ θ` to `N` with that of `ρ`, composed with `τ`.
-  let e₁ := (ρ.compConjEquiv (MonoidHom.comp θ N) (permutationGL Fin.revPerm)).trans
-    (.ofEq (by rw [hN, ← MonoidHom.comp_assoc]))
-  let e₂ : Equiv (ofLinearCharacter (adjacentChar ψ⁻¹ 1))
-      ((ofLinearCharacter (adjacentChar ψ 1)).comp τ) :=
-    .ofEq (by
-      rw [ofLinearCharacter_comp]
-      exact congrArg _ (MonoidHom.ext fun u ↦ (adjacentChar_one_reversal ψ u).symm))
-  (whittakerFunctionalsIntertwiningMapEquiv ρ ψ).trans <|
-    (IntertwiningMap.resLinearEquivOfSurjective τ
-      (by simpa [τ] using (reversal R (n + 1)).surjective)).trans <|
-    (e₁.intertwiningMapCongr e₂).symm.trans <|
-    (whittakerFunctionalsIntertwiningMapEquiv (V := V) (ρ.comp θ) ψ⁻¹).symm
+  whittakerFunctionalsCongr (V' := V) (ρ' := ρ.comp θ)
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv k V
+      (ρ.toHomUnits (permutationGL Fin.revPerm)))
+    (reversal R (n + 1)).surjective
+    (fun u v ↦ by
+      simp [coe_reversal_eq_permutationGL_mul_mul_inv, ← mul_apply_eq_comp, ← map_mul])
+    (adjacentChar_one_reversal ψ)
 
 /-- The isomorphism from the Whittaker functionals of `ρ` to those of `g ↦ ρ(ᵗg⁻¹)` is
 `ℓ ↦ ℓ ∘ ρ(w)`. -/
@@ -106,11 +93,7 @@ noncomputable def whittakerFunctionalsCompInverseTransposeEquiv :
 theorem coe_whittakerFunctionalsCompInverseTransposeEquiv_apply (ℓ : ρ.whittakerFunctionals ψ)
     (v : V) : (whittakerFunctionalsCompInverseTransposeEquiv ρ ψ ℓ : Dual k V) v =
       (ℓ : Dual k V) (ρ (permutationGL Fin.revPerm) v) := by
-  -- Rewriting `toMonoidHom` to a coercion would change the types of the equivalences.
-  simp only [whittakerFunctionalsCompInverseTransposeEquiv, LinearEquiv.trans_apply]
-  refine (LinearMap.congr_fun (coe_whittakerFunctionalsIntertwiningMapEquiv_symm_apply
-    (V := V) (ρ := ρ.comp θ) _) v).trans ?_
-  simp [-MulEquiv.toMonoidHom_eq_coe]
+  simp [whittakerFunctionalsCompInverseTransposeEquiv]
 
 /-- The inverse of the isomorphism from the Whittaker functionals of `ρ` to those of `g ↦ ρ(ᵗg⁻¹)`
 is also `ℓ ↦ ℓ ∘ ρ(w)`, as `w` is an involution. -/

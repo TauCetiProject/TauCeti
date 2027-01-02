@@ -341,13 +341,12 @@ theorem localAddChar_ne_one_of_forall_algebraMap_eq_one {ψ : AddChar 𝔸[K] Ci
   obtain ⟨x, hx⟩ := AddChar.ne_one_iff.1 (adicCompletionAddChar_ne_one (K := K) (v := v))
   refine AddChar.ne_one_iff.2 ⟨(algebraMap K (v.adicCompletion K) a)⁻¹ * x, ?_⟩
   have ha' : algebraMap K (v.adicCompletion K) a ≠ 0 := by simpa using ha
-  have h : (algebraMap K 𝔸[K] a).2 * single K v ((algebraMap K (v.adicCompletion K) a)⁻¹ * x) =
-      single K v x := by
+  have h : algebraMap K (FiniteAdeleRing (𝓞 K) K) a *
+      single K v ((algebraMap K (v.adicCompletion K) a)⁻¹ * x) = single K v x := by
     rw [mul_comm, ← single_mul, mul_comm]
     exact congrArg _ (mul_inv_cancel_left₀ ha' x)
-  rwa [localAddChar_apply, AddChar.compAddMonoidHom_apply, AddMonoidHom.inr_apply, mulShift_apply,
-    adeleAddChar_apply, Prod.fst_mul, Prod.snd_mul, h, mul_zero, map_zero_eq_one, one_mul,
-    ← adicCompletionAddChar_apply]
+  rw [localAddChar_apply, AddChar.compAddMonoidHom_apply, AddMonoidHom.inr_apply]
+  simpa [adeleAddChar_apply, h, ← adicCompletionAddChar_apply] using hx
 
 /-- **Every continuous character of `𝔸` is `ψ' (a ·)`** for a nontrivial continuous character `ψ'`
 trivial on `K` in place of the standard character. -/
