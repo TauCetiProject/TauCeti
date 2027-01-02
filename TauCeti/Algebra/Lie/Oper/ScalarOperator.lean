@@ -99,15 +99,16 @@ theorem slScalarOperator_def (a : B ⊗[R] sl (Fin (m + 1)) R) :
 
 /-- The scalar operator of a connection has order at most `m + 1`. -/
 theorem natDegree_slScalarOperator_le (a : B ⊗[R] sl (Fin (m + 1)) R) :
-    (δ.slScalarOperator a).natDegree ≤ m + 1 :=
-  δ.natDegree_scalarOperator_le _
+    (δ.slScalarOperator a).natDegree ≤ m + 1 := by
+  rw [slScalarOperator_def]
+  exact δ.natDegree_scalarOperator_le _
 
 /-- The scalar operator of a connection is monic of order `m + 1`. -/
 -- As `simp↓`, this and the next lemma also apply before a scalar operator is written as a product.
 @[simp, simp↓]
 theorem coeff_slScalarOperator_succ (a : B ⊗[R] sl (Fin (m + 1)) R) :
-    coeff (δ.slScalarOperator a) (m + 1) = 1 :=
-  δ.coeff_scalarOperator_succ _
+    coeff (δ.slScalarOperator a) (m + 1) = 1 := by
+  rw [slScalarOperator_def, coeff_scalarOperator_succ]
 
 /-- The scalar operator of a connection for `sl (Fin (m + 1))` has no term of order `m`. -/
 @[simp, simp↓]

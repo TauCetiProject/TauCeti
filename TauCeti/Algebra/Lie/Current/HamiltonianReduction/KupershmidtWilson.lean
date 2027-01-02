@@ -155,6 +155,7 @@ theorem eval_scalarOperatorEquiv (q : ν → S⸨X⸩) (u : LaurentCoordinateAlg
     eval q (exists_isPoleBound q) (scalarOperatorEquiv t hf p u) =
       eval (t.slScalarOperatorEquiv hf (relativeLaurentSeriesDerivation K S) p q)
         (exists_isPoleBound _) u :=
+  -- by definition, `scalarOperatorEquiv` applies `scalarOperatorPullback`
   eval_scalarOperatorPullback t hf p q u
 
 /-- The value of the inverse image of `u` at the tuple `l` is the value of `u` at the coordinates of
@@ -164,6 +165,7 @@ theorem eval_scalarOperatorEquiv_symm (l : Fin m → S⸨X⸩) (u : LaurentCoord
     eval l (exists_isPoleBound l) ((scalarOperatorEquiv t hf p).symm u) =
       eval ((t.slScalarOperatorEquiv hf (relativeLaurentSeriesDerivation K S) p).symm l)
         (exists_isPoleBound _) u :=
+  -- by definition, the inverse of `scalarOperatorEquiv` applies `scalarOperatorPullbackInv`
   eval_scalarOperatorPullbackInv t hf p l u
 
 end ScalarOperator
@@ -192,8 +194,9 @@ def kupershmidtWilsonHom :
       simp [connectionCoordinates_genericConnection]
 
 /-- The Kupershmidt–Wilson homomorphism is continuous. -/
-theorem continuous_kupershmidtWilsonHom : Continuous (kupershmidtWilsonHom a hκb) :=
-  continuous_pullback _ _ _
+theorem continuous_kupershmidtWilsonHom : Continuous (kupershmidtWilsonHom a hκb) := by
+  rw [kupershmidtWilsonHom]
+  exact continuous_pullback _ _ _
 
 /-- **The values of the Kupershmidt–Wilson homomorphism**: the value of the image of `u` at
 `d + A dt`, over any commutative `K`-algebra, is the value of `u` at the coefficients of the product
@@ -247,16 +250,19 @@ theorem scalarOperatorPoisson_apply (u v : LaurentCoordinateAlgebra (Fin m) K) :
     scalarOperatorPoisson c hκ hκb t hf p u v =
       (scalarOperatorEquiv t hf p).symm
         (drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p
-          (scalarOperatorEquiv t hf p u) (scalarOperatorEquiv t hf p v)) :=
-  PoissonBracket.congr_apply (scalarOperatorEquiv t hf p).toAlgEquiv.symm _ u v
+          (scalarOperatorEquiv t hf p u) (scalarOperatorEquiv t hf p v)) := by
+  rw [scalarOperatorPoisson, PoissonBracket.congr_apply, AlgEquiv.symm_symm,
+    ← ContinuousAlgEquiv.symm_toAlgEquiv, ContinuousAlgEquiv.coe_toAlgEquiv,
+    ContinuousAlgEquiv.coe_toAlgEquiv]
 
 /-- The isomorphism of the functions of scalar operators with the functions on opers is a Poisson
 isomorphism. -/
 theorem isPoissonHom_scalarOperatorEquiv :
     PoissonBracket.IsPoissonHom (scalarOperatorPoisson c hκ hκb t hf p)
       (drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p)
-      (scalarOperatorEquiv t hf p).toAlgEquiv :=
-  (PoissonBracket.isPoissonHom_congr (scalarOperatorEquiv t hf p).toAlgEquiv.symm _).symm
+      (scalarOperatorEquiv t hf p).toAlgEquiv := by
+  simpa only [scalarOperatorPoisson, AlgEquiv.symm_symm] using
+    (PoissonBracket.isPoissonHom_congr (scalarOperatorEquiv t hf p).toAlgEquiv.symm _).symm
 
 /-- **The Kupershmidt–Wilson theorem**: multiplying out the product
 `(∂ + u₀) (∂ + u₁) ⋯ (∂ + uₘ)` is a Poisson map. The homomorphism
@@ -271,7 +277,9 @@ theorem isPoissonHom_kupershmidtWilsonHom :
       (kupershmidtWilsonHom a (hκ.bijective_compl₁₂_incl hκb)) := by
   have h : kupershmidtWilsonHom a (hκ.bijective_compl₁₂_incl hκb) =
       (miuraHom c a hκb t p).comp (scalarOperatorEquiv t hf p).toAlgEquiv :=
-    AlgHom.ext fun u ↦ (miuraHom_scalarOperatorEquiv c a hκ hκb t hf p u).symm
+    AlgHom.ext fun u ↦ by
+      rw [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ContinuousAlgEquiv.coe_toAlgEquiv,
+        miuraHom_scalarOperatorEquiv c a hκ hκb t hf p]
   rw [h]
   exact (isPoissonHom_miuraHom c a hκ hκ.isSymm_of_isKilling hκb t p).comp
     (isPoissonHom_scalarOperatorEquiv c hκ hκb t hf p)
