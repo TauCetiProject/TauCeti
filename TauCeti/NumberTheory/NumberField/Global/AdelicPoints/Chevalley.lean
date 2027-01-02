@@ -30,8 +30,9 @@ the pair `(G(K_v), 𝓗(𝒪_v))` is the unramified group with its hyperspecial 
 `TauCeti.NumberTheory.LocalField.Unramified.Cartan` studies. With `σ` the symmetry attached to a
 Frobenius element at `v`, `φ` the Frobenius of the completed maximal unramified extension
 `Breve K_v` and `F = γ_σ ∘ 𝒢(φ)`, it is the pair `(𝒢(Breve K_v)^F, 𝒢(𝒪[Breve K_v])^F)`. So at almost
-all places the Cartan decomposition holds, with the dominant cocharacters invariant under `σ` as
-indices, and the Hecke algebra of `(G(K_v), 𝓗(𝒪_v))` is commutative.
+all places the Cartan decomposition holds, with the points of `G(K_v)` that correspond to the torus
+points `T(π^l)` as representatives, for a uniformizer `π` of `K_v` and the dominant cocharacters `l`
+invariant under `σ`, and the Hecke algebra of `(G(K_v), 𝓗(𝒪_v))` is commutative.
 
 The excluded places depend on the model and on the isomorphism over `L`, but not on the ring of
 coefficients of the Hecke algebra.
@@ -249,47 +250,54 @@ theorem eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut
   refine ⟨w, s, Ψ, hw, hs, hΨ.trans ?_⟩
   rw [t.map_fixedSubgroup_chevalleyGraphAut_comp_map_integerFrobenius ht, inf_comm, hV]
 
-/-- **The Cartan decomposition of a quasi-split group at almost all places.** In the situation of
-`eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut`, for almost all finite
-places `v ∉ S` of `K` there are a place `w` of `L` above `v` and an arithmetic Frobenius element `s`
-at `w` such that `𝓗(𝒪_v) \ G(K_v) / 𝓗(𝒪_v)` has a system of representatives indexed by the dominant
-cocharacters of the torus of `𝒢` which are invariant under the symmetry `c s` of the Dynkin
-diagram. -/
+/-- **The Cartan decomposition of a quasi-split group at almost all places.** For almost all finite
+places `v ∉ S` of `K` there are a place `w` of `L` above `v`, an arithmetic Frobenius element `s` at
+`w`, and an isomorphism `Ψ` of `G(K_v)` with the fixed points of `F = γ_(c s) ∘ 𝒢(φ)` in
+`𝒢(Breve K_v)` as in `eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut`,
+such that the following holds for every uniformizer of `K_v`, with image `π` in `Breve K_v`. For
+each dominant cocharacter `l` of the torus of `𝒢` which is invariant under the symmetry `c s` of the
+Dynkin diagram, the torus point `T(π^l)` is the image under `Ψ` of a point `θ l` of `G(K_v)`, and
+every point of `G(K_v)` lies in the double coset `𝓗(𝒪_v) (θ l) 𝓗(𝒪_v)` of exactly one such `l`. -/
 theorem eventually_exists_existsUnique_mem_doubleCoset_localPoints
     (hc : ∀ s h, e.symm (1 ⊗ₜ t.chevalleyGraphBialgEquiv ht (c s).property K h) =
       s • e.symm (1 ⊗ₜ h)) :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ hv : v ∉ S,
       ∃ (w : HeightOneSpectrum (𝓞 L)) (s : L ≃ₐ[K] L)
-        (θ : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧
-          ∀ i, l ((c s : Equiv.Perm (Fin t.rank)) i) = l i} →
-            AdelicPoints.LocalPoints (𝓞 K) K H v),
+        (Ψ : AdelicPoints.LocalPoints (𝓞 K) K H v ≃ₜ* fixedSubgroup
+          Φ[(c s).property, Breve (v.adicCompletion K),
+            MaxUnramifiedCompletion.frobenius (v.adicCompletion K)]),
         w.asIdeal.LiesOver v.asIdeal ∧ IsArithFrobAt (𝓞 K) s w.asIdeal ∧
-          ∀ g, ∃! l, g ∈ DoubleCoset.doubleCoset (θ l)
-            (M.localPoints v hv : Set (AdelicPoints.LocalPoints (𝓞 K) K H v))
-            (M.localPoints v hv) := by
+          (M.localPoints v hv).map ((fixedSubgroup _).subtype.comp Ψ.toMonoidHom) =
+            (fixedSubgroup Φ[(c s).property, 𝒪[Breve (v.adicCompletion K)],
+              integerFrobenius (v.adicCompletion K)]).map ι[v.adicCompletion K] ∧
+          ∀ (p : 𝒪[v.adicCompletion K]) (π : (Breve (v.adicCompletion K))ˣ), Irreducible p →
+            (π : Breve (v.adicCompletion K)) =
+              algebraMap (v.adicCompletion K) (Breve (v.adicCompletion K)) p →
+            ∃ θ : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧
+                ∀ i, l ((c s : Equiv.Perm (Fin t.rank)) i) = l i} →
+                  AdelicPoints.LocalPoints (𝓞 K) K H v,
+              (∀ l, (Ψ (θ l) : (t.scChevalleyDatum ht).points (Breve (v.adicCompletion K))) =
+                (t.scChevalleyDatum ht).torusPoints _ fun i ↦ π ^ (l : Fin t.rank → ℤ) i) ∧
+              ∀ g, ∃! l, g ∈ DoubleCoset.doubleCoset (θ l)
+                (M.localPoints v hv : Set (AdelicPoints.LocalPoints (𝓞 K) K H v))
+                (M.localPoints v hv) := by
   filter_upwards [M.eventually_exists_map_localPoints_eq_map_fixedSubgroup_chevalleyGraphAut ht e
     hc] with v h hv
   obtain ⟨w, s, Ψ, hw, hs, hΨ⟩ := h hv
-  let E := v.adicCompletion K
-  obtain ⟨p, hp⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
-  have hp0 : algebraMap E (Breve E) p ≠ 0 := by simpa using hp.ne_zero
-  let T (l : Fin t.rank → ℤ) := (t.scChevalleyDatum ht).torusPoints (Breve E)
-    fun i ↦ Units.mk0 _ hp0 ^ l i
-  have hT {l : Fin t.rank → ℤ} (hl : ∀ i, l ((c s : Equiv.Perm (Fin t.rank)) i) = l i) :
-      T l ∈ fixedSubgroup
-        Φ[(c s).property, Breve E, MaxUnramifiedCompletion.frobenius E] :=
-    (t.chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff ht (c s).property hp
-      (Units.val_mk0 hp0) l).mpr hl
+  refine ⟨w, s, Ψ, hw, hs, hΨ, fun p π hp hπ ↦ ?_⟩
   let j := (fixedSubgroup _).subtype.comp Ψ.toMonoidHom
   have hj : Function.Injective j := Subtype.val_injective.comp Ψ.injective
-  refine ⟨w, s, fun l ↦ Ψ.symm ⟨T l, hT l.property.2⟩, hw, hs, fun g ↦ ?_⟩
-  refine (existsUnique_congr fun l ↦ ?_).mp
-    (t.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_frobenius_eq ht
-      (c s).property hp (Units.val_mk0 hp0) (g := j g) (Ψ g).property)
-  have hjl : j (Ψ.symm ⟨T l, hT l.property.2⟩) = T l :=
+  let θ (l : {l // l ∈ (t.scChevalleyDatum ht).dominantCocharacters ∧
+      ∀ i, l ((c s : Equiv.Perm (Fin t.rank)) i) = l i}) :=
+    Ψ.symm ⟨_, (t.chevalleyGraphAut_map_frobenius_torusPoints_zpow_eq_iff ht (c s).property hp hπ
+      l).mpr l.property.2⟩
+  have hθ (l) : j (θ l) = (t.scChevalleyDatum ht).torusPoints _ fun i ↦ π ^ (l : _ → ℤ) i :=
     congrArg Subtype.val (Ψ.apply_symm_apply _)
+  refine ⟨θ, hθ, fun g ↦ (existsUnique_congr fun l ↦ ?_).mp
+    (t.existsUnique_dominantCocharacters_mem_doubleCoset_of_chevalleyGraphAut_map_frobenius_eq ht
+      (c s).property hp hπ (g := j g) (Ψ g).property)⟩
   rw [← hΨ, ← DoubleCoset.map_mem_doubleCoset_map_iff (φ := j)
-    ((j.ker_eq_bot_iff.mpr hj).trans_le bot_le), hjl]
+    ((j.ker_eq_bot_iff.mpr hj).trans_le bot_le), hθ]
 
 /-- **The Hecke algebra of a quasi-split group is commutative at almost all places.** Let `G` be a
 form over a number field `K` of the simply connected Chevalley group `𝒢` of type `t`, split over a
