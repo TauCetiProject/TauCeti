@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
-import TauCeti.Analysis.Sobolev.Leibniz
 public import TauCeti.Analysis.Sobolev.Wkp.SmoothCoefficients
 public import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Transfer
@@ -107,33 +106,16 @@ theorem FiniteBundleAtlas.chartDerivL_ae_overlap (w : A.sectionChartData.sobolev
             (fderiv ℝ (A.transition i i') y)) +
         (fderiv ℝ (fun z ↦ ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm z) :
           F →L[ℝ] F)) y).flip
-          (A.sectionChartData.chartValueL μ p 1 i w (A.transition i i' y)) := by
-  let O : Opens E := ⟨A.overlap i i', A.isOpen_overlap i i'⟩
-  have hC := A.aeTransition_sectionChartData μ
-  have hτ := (A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i w).comp_contDiffOn_diffeo
-    (U := O) (A.contDiffOn_transition i i')
+          (A.sectionChartData.chartValueL μ p 1 i w (A.transition i i' y)) :=
+  SectionChartData.chartDerivL_ae_overlap (A.aeTransition_sectionChartData μ) w
+    (A.contDiffOn_transition i i') (fun _ hy ↦ A.sectionChartData_transition_of_mem hy)
     (fun y hy ↦ by
       rw [A.fderiv_transition hy]
       exact ContinuousLinearEquiv.toLinearEquiv _ |>.isUnit_det'.ne_zero)
-    fun y hy ↦ A.overlap_subset_image i' i (A.transition_mem_overlap hy)
-  have hcoord := (A.contDiffOn_coordChangeL_transferDomain (n := 1) i i').mono
-    (A.overlap_subset_transferDomain i i')
-  have hprod := hτ.contDiffOn_clm_apply_of_ne_zero hcoord one_ne_zero
-  have hcompat : ∀ᵐ y ∂μ.restrict O, ((A.triv i).coordChangeL ℝ (A.triv i')
-      ((A.chart i').symm y) : F →L[ℝ] F)
-        (A.sectionChartData.chartValueL μ p 1 i w (A.transition i i' y)) =
-      A.sectionChartData.chartValueL μ p 1 i' w y := by
-    filter_upwards [(A.sectionChartData.compatible_iff μ p 1).1
-      (SectionChartData.compatible_of_mem hC w.property i i'),
-      ae_restrict_mem (A.isOpen_overlap i i').measurableSet] with y h hy
-    rw [A.sectionChartData_coordChange_of_mem hy, A.sectionChartData_transition_of_mem hy] at h
-    exact h.symm
-  -- `O` is the overlap as an open set and `A.sectionChartData.image i'` is the image of chart `i'`
-  -- as an open set; the type ascription states the inclusion of overlap into image as one of
-  -- `Opens E`, which `A.overlap_subset_image` proves for the underlying sets.
-  have hO : O ≤ A.sectionChartData.image i' := A.overlap_subset_image i i'
-  exact ((A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i' w).mono hO).ae_eq
-      (hprod.congr_ae hcompat)
+    (fun _ hy ↦ A.overlap_subset_image i' i (A.transition_mem_overlap hy))
+    ((A.contDiffOn_coordChangeL_transferDomain (n := 1) i i').mono
+      (A.overlap_subset_transferDomain i i'))
+    fun _ hy ↦ A.sectionChartData_coordChange_of_mem hy
 
 end WeakOverlap
 
