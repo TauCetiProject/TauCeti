@@ -241,7 +241,6 @@ theorem pullback_wedge {m : ℕ} (α : Forms A B m) (β : Forms A B n) :
   Subtype.ext (map_mul (KaehlerDeRham.map f) α.val β.val)
 
 /-- Pullback preserves the bilinear wedge pairing on exterior powers. -/
-@[simp]
 theorem pullback_exteriorPower_wedge {m : ℕ} (α : Forms A B m) (β : Forms A B n) :
     pullback f (m + n) (exteriorPower.wedge B Ω[B⁄A] m n α β) =
       exteriorPower.wedge C Ω[C⁄A] m n (pullback f m α) (pullback f n β) := by
