@@ -12,9 +12,11 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.MeasureTheory.Integral.Gamma
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
@@ -234,6 +236,55 @@ theorem integral_pow_three_mul_exp_mul_sq {c : ℝ} (hc : c ≠ 0) (a b : ℝ) :
     ring
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd x)
     (Continuous.intervalIntegrable (by fun_prop) _ _), sub_div]
+
+/-- Gaussian moments with a shifted logarithm converge even when the logarithm has a
+singularity inside the interval of integration. -/
+theorem integrableOn_Ioi_pow_mul_exp_neg_sq_mul_log_add (x : ℝ) (n : ℕ) :
+    IntegrableOn (fun t : ℝ ↦ t ^ n * Real.exp (-t ^ 2) * Real.log (t + x)) (Ioi 0) := by
+  have ha : 0 ≤ |x| + 1 := by positivity
+  rw [← Ioc_union_Ioi_eq_Ioi ha]
+  refine IntegrableOn.union ?_ ?_
+  · have h : IntervalIntegrable (fun t ↦ Real.log (t + x)) volume 0 (|x| + 1) := by
+      simpa only [sub_self, add_sub_cancel_right] using
+        (intervalIntegral.intervalIntegrable_log' (a := x) (b := |x| + 1 + x)).comp_add_right x
+    exact (h.continuousOn_mul (g := fun t ↦ t ^ n * Real.exp (-t ^ 2)) (by fun_prop)).1
+  · have h : IntegrableOn (fun t : ℝ ↦ t ^ (n + 1) * Real.exp (-t ^ 2)) (Ioi 0) := by
+      simpa using (integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff (n + 1)).2 one_pos
+    refine ((h.mono_set (Ioi_subset_Ioi ha)).const_mul 2).mono' (by fun_prop)
+      ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun t ht ↦ ?_))
+    have ht' := mem_Ioi.1 ht
+    have ht₀ := ha.trans_lt ht'
+    have htx : 1 ≤ t + x := by linarith [neg_abs_le x]
+    have hl : Real.log (t + x) ≤ 2 * t := by
+      linarith [Real.log_le_sub_one_of_pos (zero_lt_one.trans_le htx), le_abs_self x]
+    have := Real.log_nonneg htx
+    rw [Real.norm_of_nonneg (by positivity)]
+    refine (mul_le_mul_of_nonneg_left hl (by positivity)).trans_eq ?_
+    ring
+
+open Complex in
+/-- The Gaussian divided by any natural power of a slit-plane translate is integrable on
+the positive half-line. -/
+theorem integrableOn_Ioi_cexp_neg_sq_div_add_pow {z : ℂ} (hz : z ∈ slitPlane) (n : ℕ) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t + z) ^ n) (Ioi 0) := by
+  have hg : IntegrableOn (fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2)) (Ioi 0) := by
+    simpa [ofReal_exp] using
+      ((integrable_exp_neg_mul_sq one_pos).ofReal (𝕜 := ℂ)).integrableOn (s := Ioi 0)
+  have h := integrableOn_mul_ofReal_add_cpow_of_re_le
+    (g := fun t ↦ cexp (-(t : ℂ) ^ 2)) (s₁ := 0) (s₂ := -(n : ℂ)) hz hz
+    (by simp) (μ := volume) (by simpa using hg)
+  simpa only [cpow_neg, cpow_natCast, div_eq_mul_inv] using h
+
+open scoped Real in
+/-- The complex Gaussian integral over the positive real axis. -/
+theorem integral_cexp_neg_sq_Ioi :
+    ∫ t in Ioi (0 : ℝ), Complex.exp (-(t : ℂ) ^ 2) = √π / 2 := by
+  have h := integral_gaussian_Ioi 1
+  simp only [neg_mul, one_mul, div_one] at h
+  have h' := congrArg ((↑) : ℝ → ℂ) h
+  rw [← integral_complex_ofReal] at h'
+  push_cast at h'
+  exact h'
 
 end TauCeti
 
