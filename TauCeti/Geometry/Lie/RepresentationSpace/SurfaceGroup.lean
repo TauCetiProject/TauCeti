@@ -60,6 +60,16 @@ subgroup. The proof uses the constant-rank theorem instead of the regular value 
 * The set of the points of `G^{2g}` at which the rank is at least `dim 𝔤 - dim 𝔷` is open. On it the
   rank is constant, and the regular locus is a fibre of the restriction of `R`.
 
+Connectedness of `G` enters only through the inequality `dim 𝔤^x ≥ dim 𝔷`. The argument is carried
+out for a Lie group `G` which may be disconnected, over an open subset `W` of `G^{2g}` on which
+`dim 𝔤^x ≥ d`: the `ρ` with values in `W` and with `dim 𝔤^ρ ≤ d` form a manifold of dimension
+`(2g - 1) dim 𝔤 + d` embedded in `G^{2g}` (`TauCeti.Lie.exists_isManifold_isSmoothEmbedding_eval`).
+For the regular locus of a connected group, `W = G^{2g}` and `d = dim 𝔷`. The good locus of a
+compact group (`TauCeti.Lie.homGoodLocusChartedSpace`) is another case. Smooth maps into such a
+locus are described for every manifold of representations embedded in `G^{2g}`
+(`TauCeti.Lie.contMDiff_iff_forall_contMDiff_eval`), and its tangent spaces for every manifold of
+representations immersed in `G^{2g}` (`TauCeti.Lie.tangentEquivCocycles`).
+
 The construction uses an isomorphism `e` of `Γ` with the standard presentation, and an invariant
 form. The smooth structure does not depend on them: a map into the regular locus is smooth exactly
 when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocus_iff`). The action of
@@ -69,12 +79,20 @@ when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocu
 
 ## Main definitions
 
+* `TauCeti.Lie.tangentToCocycles`: the one-cocycle of a tangent vector of a smooth family of
+  representations.
+* `TauCeti.Lie.tangentEquivCocycles`: the tangent spaces of an immersed family of representations as
+  spaces of one-cocycles.
 * `TauCeti.Lie.homRegularLocusDim`: the dimension of the regular locus.
 * `TauCeti.Lie.homRegularLocusChartedSpace`: the smooth atlas of the regular locus.
 * `TauCeti.Lie.homRegularLocusTangentEquiv`: the tangent spaces as spaces of one-cocycles.
 
 ## Main results
 
+* `TauCeti.Lie.exists_isManifold_isSmoothEmbedding_eval`: loci of representations on which the space
+  of the fixed vectors has constant dimension, as embedded submanifolds of `G^{2g}`.
+* `TauCeti.Lie.contMDiff_iff_forall_contMDiff_eval`: smooth maps into an embedded family of
+  representations.
 * `TauCeti.Lie.homRegularLocusDim_add_finrank`: the dimension without subtraction, for `g ≠ 0`.
 * `TauCeti.Lie.isManifold_homRegularLocus`: the regular locus is a smooth manifold.
 * `TauCeti.Lie.isSmoothEmbedding_eval_homRegularLocus`: it is embedded in `G^{2g}`.
@@ -111,10 +129,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- The product model with corners of `G^{2g}`. -/
 local notation "𝓙" => ModelWithCorners.pi fun _ : OrientableGenerator g 0 ↦ I
 
-/-- The generic rank `dim 𝔤 - dim 𝔷` of the surface relator. -/
-local notation "𝓻" =>
-  finrank ℝ E - finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G)))
-
 /-! ### The rank of the surface relator -/
 
 section Rank
@@ -128,20 +142,20 @@ omit [FiniteDimensional ℝ E] in
 private theorem contMDiff_relatorMap : ContMDiff 𝓙 I ∞ (relatorMap G g) :=
   FreeGroup.contMDiff_lift_apply _
 
-/-- For a connected group with a nondegenerate invariant form, the rank of the surface relator is at
-most `dim 𝔤 - dim 𝔷` everywhere, since the relator is a product of commutators. -/
-private theorem mfderivRank_relatorMap_le [PreconnectedSpace G]
+/-- If the Lie algebra has a nondegenerate invariant form, the rank of the surface relator at `x` is
+at most `dim 𝔤 - dim 𝔤^x`, since the relator is a product of commutators. -/
+private theorem mfderivRank_relatorMap_add_finrank_invariants_le
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hB' : B.Nondegenerate)
-    (x : OrientableGenerator g 0 → G) : mfderivRank 𝓙 I (relatorMap G g) x ≤ 𝓻 := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
+    (x : OrientableGenerator g 0 → G) :
+    mfderivRank 𝓙 I (relatorMap G g) x + finrank ℝ
+      (Representation.invariants ((adjointRepresentation ℝ I G).comp (FreeGroup.lift x))) ≤
+        finrank ℝ E := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hdim : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := rfl
+  have hdim : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := finrank_tangentSpace (1 : G)
   have h₁ := Submodule.finrank_mono (_root_.Representation.range_foxMap_le_coinvariantsKer
     ((adjointRepresentation ℝ I G).comp (FreeGroup.lift x)) (orientableRelator_mem_commutator g))
   have h₂ := (hB.comp (FreeGroup.lift x)).finrank_coinvariantsKer_add_finrank_invariants hB'
-  have h₃ := Submodule.finrank_mono
-    (center_le_invariants_adjointRepresentation_comp (I := I) (FreeGroup.lift x))
-  have h₄ := mfderivRank_freeGroupLift_apply (I := I) x (orientableRelator g 0)
+  have h₃ := mfderivRank_freeGroupLift_apply (I := I) x (orientableRelator g 0)
   unfold relatorMap
   omega
 
@@ -162,15 +176,15 @@ private theorem mfderivRank_relatorMap_add_finrank_invariants
   rw [h]
   exact (hB.comp ρ).finrank_coinvariantsKer_add_finrank_invariants hB'
 
-/-- The open subset of `G^{2g}` on which the surface relator has rank at least `r`. -/
-private def rankOpens (r : ℕ) : TopologicalSpace.Opens (OrientableGenerator g 0 → G) :=
-  ⟨{x | r ≤ mfderivRank 𝓙 I (relatorMap G g) x}, by
-    have : IsManifold I 1 G := .of_le (n := ∞) (by simp)
-    exact isOpen_setOf_le_mfderivRank contMDiff_relatorMap (by simp) r⟩
+/-- The set of the points of `G^{2g}` at which the surface relator has rank at least `r` is open. -/
+private theorem isOpen_setOf_le_mfderivRank_relatorMap (r : ℕ) :
+    IsOpen {x : OrientableGenerator g 0 → G | r ≤ mfderivRank 𝓙 I (relatorMap G g) x} :=
+  have : IsManifold I 1 G := .of_le (n := ∞) (by simp)
+  isOpen_setOf_le_mfderivRank contMDiff_relatorMap (by simp) r
 
 end Rank
 
-/-! ### The regular locus as a constant-rank fibre -/
+/-! ### Loci of representations as constant-rank fibres -/
 
 section Fibre
 
@@ -184,62 +198,253 @@ private theorem comp_equiv_apply (ρ : Γ →* G) :
   rfl
 
 omit [TopologicalSpace G] in
+/-- Lifting the values of a representation `ρ` at the standard generators evaluates a word `w` to
+the value of `ρ` at the class of `w`. -/
+private theorem freeGroupLift_eval_apply (ρ : Γ →* G) (w : FreeGroup (OrientableGenerator g 0)) :
+    FreeGroup.lift (fun x ↦ ρ (e (PresentedGroup.of x))) w =
+      ρ (e (PresentedGroup.mk {orientableRelator g 0} w)) := by
+  rw [comp_equiv_apply, PresentedGroup.freeGroupLift_comp_of, MonoidHom.comp_apply,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
+omit [TopologicalSpace G] in
 /-- The values of a representation at the standard generators satisfy the surface relation. -/
 private theorem relatorMap_eval (ρ : Γ →* G) :
     relatorMap G g (fun x ↦ ρ (e (PresentedGroup.of x))) = 1 := by
-  rw [relatorMap, comp_equiv_apply, PresentedGroup.freeGroupLift_comp_of, MonoidHom.comp_apply,
-    PresentedGroup.one_of_mem (mem_singleton _), map_one]
+  rw [relatorMap, freeGroupLift_eval_apply, PresentedGroup.one_of_mem (mem_singleton _), map_one,
+    map_one]
 
-variable [PreconnectedSpace G]
-  (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hB' : B.Nondegenerate)
+omit [TopologicalSpace G] in
+/-- Every solution of the surface relation consists of the values of a representation at the
+standard generators. -/
+private theorem exists_eval_eq {x : OrientableGenerator g 0 → G} (hx : relatorMap G g x = 1) :
+    ∃ ρ : Γ →* G, (fun i ↦ ρ (e (PresentedGroup.of i))) = x := by
+  refine ⟨(PresentedGroup.toGroup (f := x) (rels := {orientableRelator g 0})
+    (by rintro _ rfl; exact hx)).comp e.symm.toMonoidHom, funext fun i ↦ ?_⟩
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+    PresentedGroup.toGroup.of]
 
-include hB hB' in
-/-- A representation is in the regular locus exactly when the surface relator has the generic rank
-at its values. -/
-private theorem mem_homRegularLocus_iff_le_mfderivRank (ρ : Γ →* G) :
-    ρ ∈ homRegularLocus I G Γ ↔
-      𝓻 ≤ mfderivRank 𝓙 I (relatorMap G g) fun x ↦ ρ (e (PresentedGroup.of x)) := by
-  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hz : finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) ≤ finrank ℝ E :=
-    Submodule.finrank_le _
+/-- Evaluation at the standard generators embeds `Hom(Γ, G)` in `G^{2g}`. -/
+private theorem isEmbedding_eval [IsTopologicalGroup G] :
+    IsEmbedding fun (ρ : Γ →* G) (x : OrientableGenerator g 0) ↦ ρ (e (PresentedGroup.of x)) :=
+  PointwiseTopology.isEmbedding_eval_generators
+    ((e.closure_range_comp_eq_top_iff _).2 (PresentedGroup.closure_range_of _))
+
+/-- The rank of the surface relator at the values of `ρ` is at least `dim 𝔤 - d` exactly when the
+space of the vectors fixed by `Ad ∘ ρ` has dimension at most `d`. -/
+private theorem le_mfderivRank_relatorMap_eval_iff
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hB' : B.Nondegenerate)
+    (ρ : Γ →* G) {d : ℕ} (hd : d ≤ finrank ℝ E) :
+    finrank ℝ E - d ≤ mfderivRank 𝓙 I (relatorMap G g) (fun x ↦ ρ (e (PresentedGroup.of x))) ↔
+      finrank ℝ (Representation.invariants ((adjointRepresentation ℝ I G).comp ρ)) ≤ d := by
   have h := mfderivRank_relatorMap_add_finrank_invariants hB hB' (ρ.comp e.toMonoidHom)
-  rw [← comp_equiv_apply e ρ] at h
-  rw [← comp_mem_homRegularLocus_iff (α := e.toMonoidHom) e.surjective,
-    mem_homRegularLocus_iff_finrank_le]
+  rw [← comp_equiv_apply e ρ, ← MonoidHom.comp_assoc,
+    _root_.Representation.invariants_comp_of_surjective _ e.toMonoidHom e.surjective] at h
   omega
 
-/-- Evaluation at the standard generators, from the regular locus to the fibre over `1` of the
-surface relator on the open set where it has the generic rank. -/
-private def toFibre (ρ : homRegularLocus I G Γ) :
-    {y : rankOpens (I := I) (G := G) (g := g) 𝓻 // relatorMap G g y = 1} :=
-  ⟨⟨fun x ↦ ρ.val (e (PresentedGroup.of x)),
-    (mem_homRegularLocus_iff_le_mfderivRank e hB hB' ρ.val).1 ρ.property⟩, relatorMap_eval e ρ.val⟩
-
-private theorem isEmbedding_toFibre : IsEmbedding (toFibre e hB hB') := by
+/-- **Loci of representations of a closed surface group as constant-rank fibres.** Let `W` be an
+open subset of `G^{2g}` such that `dim 𝔤^x ≥ d` for every `x ∈ W`, where `𝔤^x` is the space of the
+vectors fixed by `Ad (x i)` for all `i`. Then the set of the representations `ρ` with values at the
+standard generators in `W` and with `dim 𝔤^ρ ≤ d` has a smooth atlas of dimension
+`(2g - 1) dim 𝔤 + d` for which evaluation at the standard generators is a smooth embedding in
+`G^{2g}`. On such a set `dim 𝔤^ρ = d`, and the surface relator has rank `dim 𝔤 - d`, the largest
+value on `W`. The group `G` may be disconnected. -/
+theorem exists_isManifold_isSmoothEmbedding_eval [I.Boundaryless]
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hB' : B.Nondegenerate)
+    {W : Set (OrientableGenerator g 0 → G)} (hW : IsOpen W) {d : ℕ} (hd : d ≤ finrank ℝ E)
+    (hWd : ∀ x ∈ W, d ≤ finrank ℝ
+      (Representation.invariants ((adjointRepresentation ℝ I G).comp (FreeGroup.lift x))))
+    {p : (Γ →* G) → Prop} (hp : ∀ ρ, p ρ ↔ (fun x ↦ ρ (e (PresentedGroup.of x))) ∈ W ∧
+      finrank ℝ (Representation.invariants ((adjointRepresentation ℝ I G).comp ρ)) ≤ d) :
+    ∃ a : ChartedSpace (Fin (2 * g * finrank ℝ E + d - finrank ℝ E) → ℝ) (Subtype p),
+      letI := a
+      IsManifold 𝓘(ℝ, Fin (2 * g * finrank ℝ E + d - finrank ℝ E) → ℝ) ∞ (Subtype p) ∧
+      Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin (2 * g * finrank ℝ E + d - finrank ℝ E) → ℝ) 𝓙 ∞
+        fun (ρ : Subtype p) x ↦ ρ.val (e (PresentedGroup.of x)) := by
+  have hdim : finrank ℝ (OrientableGenerator g 0 → E) - (finrank ℝ E - d) =
+      2 * g * finrank ℝ E + d - finrank ℝ E := by
+    rw [Module.finrank_pi_fintype]
+    simp only [Finset.sum_const, Finset.card_univ, card_orientableGenerator, add_zero, smul_eq_mul]
+    omega
+  rw [← hdim]
+  have : IsManifold I 1 G := .of_le (n := ∞) (by simp)
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  refine (IsEmbedding.of_comp_iff (IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal)).1 ?_
-  exact (PointwiseTopology.isEmbedding_eval_generators ((e.closure_range_comp_eq_top_iff _).2
-    (PresentedGroup.closure_range_of _))).comp IsEmbedding.subtypeVal
-
-private theorem surjective_toFibre : Surjective (toFibre e hB hB') := by
-  rintro ⟨⟨x, hx⟩, hx'⟩
-  let ρ : Γ →* G := (PresentedGroup.toGroup (f := x) (rels := {orientableRelator g 0})
-    (by rintro _ rfl; exact hx')).comp e.symm.toMonoidHom
-  have hρ (i) : ρ (e (PresentedGroup.of i)) = x i := by
-    simp only [ρ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
-      PresentedGroup.toGroup.of]
-  refine ⟨⟨ρ, (mem_homRegularLocus_iff_le_mfderivRank e hB hB' ρ).2 ?_⟩, ?_⟩
-  · rw [funext hρ]
-    exact hx
-  · exact Subtype.ext (Subtype.ext (funext hρ))
-
-/-- The regular locus is homeomorphic to the fibre over `1` of the surface relator on the open set
-where it has the generic rank. -/
-private def fibreHomeomorph : homRegularLocus I G Γ ≃ₜ
-    {y : rankOpens (I := I) (G := G) (g := g) 𝓻 // relatorMap G g y = 1} :=
-  (isEmbedding_toFibre e hB hB').toHomeomorphOfSurjective (surjective_toFibre e hB hB')
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  let U : TopologicalSpace.Opens (OrientableGenerator g 0 → G) :=
+    ⟨W ∩ {x | finrank ℝ E - d ≤ mfderivRank 𝓙 I (relatorMap G g) x},
+      hW.inter (isOpen_setOf_le_mfderivRank_relatorMap _)⟩
+  let f : U → G := fun y ↦ relatorMap G g y
+  have hf : ContMDiff 𝓙 I ∞ f := contMDiff_relatorMap.comp contMDiff_subtypeVal
+  have hrank (y : U) : mfderivRank 𝓙 I f y = finrank ℝ E - d := by
+    have h₁ := mfderivRank_relatorMap_add_finrank_invariants_le hB hB' y.val
+    have h₂ := hWd y.val y.property.1
+    exact (mfderivRank_comp_subtypeVal y).trans (le_antisymm (by omega) y.property.2)
+  have hlevel (y : U) : f y = 1 → y ∈ (univ : Set U) := fun _ ↦ mem_univ y
+  let := constantRankFiberChartedSpace hf.contMDiffOn isOpen_univ (by simp) hlevel
+    fun y _ ↦ hrank y
+  have := isManifold_constantRankFiber hf.contMDiffOn isOpen_univ (by simp) hlevel
+    fun y _ ↦ hrank y
+  have hemb := isSmoothEmbedding_coe_constantRankFiber hf.contMDiffOn isOpen_univ (by simp) hlevel
+    fun y _ ↦ hrank y
+  -- Evaluation at the standard generators is a homeomorphism to the fibre of `f` over `1`.
+  have hmem (ρ : Γ →* G) : p ρ ↔ (fun x ↦ ρ (e (PresentedGroup.of x))) ∈ U :=
+    (hp ρ).trans (and_congr_right' (le_mfderivRank_relatorMap_eval_iff e hB hB' ρ hd).symm)
+  let φ (ρ : Subtype p) : {y : U // f y = 1} :=
+    ⟨⟨_, (hmem ρ.val).1 ρ.property⟩, relatorMap_eval e _⟩
+  have hφ : IsEmbedding φ :=
+    (IsEmbedding.of_comp_iff (IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal)).1 <|
+      (isEmbedding_eval e).comp IsEmbedding.subtypeVal
+  have hφ' : Surjective φ := fun ⟨⟨x, hx⟩, hx'⟩ ↦ by
+    obtain ⟨ρ, rfl⟩ := exists_eval_eq e hx'
+    exact ⟨⟨ρ, (hmem ρ).2 hx⟩, rfl⟩
+  let Φ := hφ.toHomeomorphOfSurjective hφ'
+  let := Φ.pullbackChartedSpace
+    (H := Fin (finrank ℝ (OrientableGenerator g 0 → E) - (finrank ℝ E - d)) → ℝ)
+  have := Φ.pullback_isManifold
+    𝓘(ℝ, Fin (finrank ℝ (OrientableGenerator g 0 → E) - (finrank ℝ E - d)) → ℝ) ∞
+  refine ⟨inferInstance, inferInstance, ?_⟩
+  convert isSmoothEmbedding_isLocalDiffeomorphAt_comp (s := univ)
+    (fun ρ ↦ isLocalDiffeomorph_subtype_val (I := 𝓙) (n := ∞) (U := U) _) (subset_univ _)
+    (IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal)
+    (isSmoothEmbedding_comp_diffeomorph (Φ.pullbackDiffeomorph _ ∞) hemb) using 1
+  rw [Homeomorph.coe_pullbackDiffeomorph]
+  -- By construction `Φ` sends `ρ` to the tuple of its values, as a point of the fibre.
+  rfl
 
 end Fibre
+
+/-! ### Smooth families of representations -/
+
+section Family
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {K : Type*} [TopologicalSpace K]
+  {J : ModelWithCorners ℝ F K} {N : Type*} [TopologicalSpace N] [ChartedSpace K N]
+
+omit [FiniteDimensional ℝ E] in
+/-- **A family of representations is smooth as soon as its values at the standard generators are**:
+then the values at every element of `Γ` are smooth. -/
+theorem contMDiff_eval_of_contMDiff_eval_generators (e : Orientable g 0 ≃* Γ) {φ : N → Γ →* G}
+    (hφ : ContMDiff J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (γ : Γ) :
+    ContMDiff J I ∞ fun n ↦ φ n γ := by
+  obtain ⟨w, hw⟩ := PresentedGroup.mk_surjective {orientableRelator g 0} (e.symm γ)
+  refine ((FreeGroup.contMDiff_lift_apply w).comp hφ).congr fun n ↦ ?_
+  rw [comp_apply, freeGroupLift_eval_apply, hw, MulEquiv.apply_symm_apply]
+
+omit [FiniteDimensional ℝ E] in
+/-- **Smooth maps into an embedded family of representations**: if evaluation at the standard
+generators embeds the manifold `N` in `G^{2g}`, a map into `N` is smooth exactly when its
+evaluations at all elements of `Γ` are. -/
+theorem contMDiff_iff_forall_contMDiff_eval (e : Orientable g 0 ≃* Γ) {φ : N → Γ →* G}
+    (hφ : Manifold.IsSmoothEmbedding J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x)))
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {K' : Type*} [TopologicalSpace K']
+    {J' : ModelWithCorners ℝ F' K'} {M : Type*} [TopologicalSpace M] [ChartedSpace K' M]
+    {f : M → N} :
+    ContMDiff J' J ∞ f ↔ ∀ γ, ContMDiff J' I ∞ fun y ↦ φ (f y) γ :=
+  ⟨fun hf γ ↦ (contMDiff_eval_of_contMDiff_eval_generators e hφ.contMDiff γ).comp hf,
+    fun hf ↦ hφ.contMDiff_iff_comp.2 (contMDiff_pi_iff.2 fun _ ↦ hf _)⟩
+
+variable {Γ : Type} [Group Γ]
+
+/-- **The cocycle of a tangent vector of a smooth family of representations** (Weil). A tangent
+vector `v` at `n` of the parameter space of a smooth family `φ` defines the function
+`γ ↦ d(ev_γ ∘ φ)_n(v) · (φ n γ)⁻¹` from `Γ` to the Lie algebra, which is a one-cocycle for
+`Ad ∘ φ n`. -/
+def tangentToCocycles {φ : N → Γ →* G} (hφ : ∀ γ, ContMDiff J I ∞ fun n ↦ φ n γ) (n : N) :
+    TangentSpace J n →ₗ[ℝ]
+      groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp (φ n))) where
+  toFun v := ⟨fun γ ↦ (mulRightInvariantVectorFieldEquiv I (φ n γ)).symm
+      (mfderiv J I (fun m ↦ φ m γ) n v),
+    (groupCohomology.mem_cocycles₁_iff _).2 fun γ δ ↦ by
+      have hd (γ) := (hφ γ).mdifferentiableAt (x := n) (by simp)
+      have h := mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul (hd γ) (hd δ) v
+      have hmul : (fun m ↦ φ m (γ * δ)) = fun m ↦ φ m γ * φ m δ := funext fun m ↦ map_mul _ γ δ
+      have hact (X : GroupLieAlgebra I G) :
+          (Rep.of ((adjointRepresentation ℝ I G).comp (φ n))).ρ γ X =
+            adjointContinuousLinearMap (I := I) (φ n γ) X := by
+        rw [Rep.of_ρ, MonoidHom.comp_apply, adjointRepresentation_apply]
+      rw [hmul, map_mul, h, hact]
+      exact add_comm _ _⟩
+  -- The operations on cocycles are pointwise by definition.
+  map_add' v w := by
+    ext γ
+    simp only [map_add]
+    rfl
+  map_smul' c v := by
+    ext γ
+    simp only [map_smul]
+    rfl
+
+omit [FiniteDimensional ℝ E] in
+@[simp]
+theorem tangentToCocycles_apply {φ : N → Γ →* G} (hφ : ∀ γ, ContMDiff J I ∞ fun n ↦ φ n γ) (n : N)
+    (v : TangentSpace J n) (γ : Γ) :
+    tangentToCocycles hφ n v γ =
+      (mulRightInvariantVectorFieldEquiv I (φ n γ)).symm (mfderiv J I (fun m ↦ φ m γ) n v) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] in
+/-- If evaluation at the standard generators is an immersion, a tangent vector is determined by its
+cocycle. -/
+theorem tangentToCocycles_injective (e : Orientable g 0 ≃* Γ) {φ : N → Γ →* G}
+    (hφ : Manifold.IsImmersion J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (n : N) :
+    Injective (tangentToCocycles
+      (contMDiff_eval_of_contMDiff_eval_generators e hφ.contMDiff) n) := by
+  have hev := contMDiff_eval_of_contMDiff_eval_generators e hφ.contMDiff
+  rw [injective_iff_map_eq_zero]
+  intro v hv
+  refine (map_eq_zero_iff _ (hφ.mfderiv_injective (by simp) n)).1 ?_
+  rw [mfderiv_pi fun x ↦ (hev _).mdifferentiableAt (by simp)]
+  funext x
+  have h : (mulRightInvariantVectorFieldEquiv I (φ n (e (PresentedGroup.of x)))).symm
+      (mfderiv J I (fun m ↦ φ m (e (PresentedGroup.of x))) n v) = 0 := by
+    rw [← tangentToCocycles_apply hev, hv, groupCohomology.cocycles₁.coe_zero, Pi.zero_apply]
+  -- The tangent space of `G^{2g}` is by definition the product of the tangent spaces of the
+  -- factors, so the components at `x` of the derivative and of the zero vector are those of the
+  -- product. `ContinuousLinearMap.pi_apply` does not rewrite through the tangent-space wrapper.
+  exact (ContinuousLinearEquiv.map_eq_zero_iff _).1 h
+
+/-- **The tangent spaces of an immersed family of representations are the spaces of one-cocycles**
+(Weil), if the family has the dimension `(2g - 1) dim 𝔤 + dim 𝔤^ρ` of `Z¹(Γ; 𝔤_Ad ρ)` at `ρ = φ n`:
+every one-cocycle is the cocycle `TauCeti.Lie.tangentToCocycles` of exactly one tangent vector. -/
+def tangentEquivCocycles
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hB' : B.Nondegenerate)
+    (e : Orientable g 0 ≃* Γ) {φ : N → Γ →* G}
+    (hφ : Manifold.IsImmersion J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (n : N)
+    (hdim : finrank ℝ F = 2 * g * finrank ℝ E +
+      finrank ℝ (Representation.invariants ((adjointRepresentation ℝ I G).comp (φ n))) -
+        finrank ℝ E) :
+    TangentSpace J n ≃ₗ[ℝ]
+      groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp (φ n))) := by
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  have : Group.FG Γ := Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
+  -- The derivative of the immersion embeds the tangent space in that of `G^{2g}`.
+  have : FiniteDimensional ℝ (TangentSpace J n) :=
+    .of_injective (mfderiv J 𝓙 (fun n x ↦ φ n (e (PresentedGroup.of x))) n).toLinearMap
+      (hφ.mfderiv_injective (by simp) n)
+  have hdim' : finrank ℝ (TangentSpace J n) = finrank ℝ
+      (groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp (φ n)))) := by
+    set σ := (adjointRepresentation ℝ I G).comp (φ n)
+    have h := _root_.Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
+      (σ.comp (e : Orientable g 0 →* Γ)) ((hB.comp (φ n)).comp _) hB'
+    have hE : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := finrank_tangentSpace (1 : G)
+    rw [_root_.Representation.invariants_comp_of_surjective σ (e : Orientable g 0 →* Γ)
+      e.surjective, ← (groupCohomology.cocycles₁CompEquiv σ e).finrank_eq, hE] at h
+    rw [finrank_tangentSpace, hdim]
+    omega
+  exact .ofBijective (tangentToCocycles _ n) ⟨tangentToCocycles_injective e hφ n,
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim').1
+      (tangentToCocycles_injective e hφ n)⟩
+
+@[simp]
+theorem tangentEquivCocycles_apply
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hB' : B.Nondegenerate)
+    (e : Orientable g 0 ≃* Γ) {φ : N → Γ →* G}
+    (hφ : Manifold.IsImmersion J 𝓙 ∞ fun n x ↦ φ n (e (PresentedGroup.of x))) (n : N) (hdim)
+    (v : TangentSpace J n) :
+    tangentEquivCocycles hB hB' e hφ n hdim v =
+      tangentToCocycles (contMDiff_eval_of_contMDiff_eval_generators e hφ.contMDiff) n v :=
+  (rfl)
+
+end Family
 
 /-! ### The smooth structure -/
 
@@ -274,43 +479,15 @@ theorem exists_homRegularLocus_isSmoothEmbedding
       IsManifold 𝓘(ℝ, Fin (homRegularLocusDim I G g) → ℝ) ∞ (homRegularLocus I G Γ) ∧
       Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin (homRegularLocusDim I G g) → ℝ) 𝓙 ∞
         fun (ρ : homRegularLocus I G Γ) x ↦ ρ.val (e (PresentedGroup.of x)) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
   have hz : finrank ℝ (LieSubmodule.toSubmodule (center ℝ (GroupLieAlgebra I G))) ≤ finrank ℝ E :=
-    have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
     Submodule.finrank_le _
-  have hdim : finrank ℝ (OrientableGenerator g 0 → E) - 𝓻 = homRegularLocusDim I G g := by
-    rw [Module.finrank_pi_fintype, homRegularLocusDim]
-    simp only [Finset.sum_const, Finset.card_univ, card_orientableGenerator, add_zero, smul_eq_mul]
-    omega
-  rw [← hdim]
-  have : IsManifold I 1 G := .of_le (n := ∞) (by simp)
-  let U := rankOpens (I := I) (G := G) (g := g) 𝓻
-  let f : U → G := fun y ↦ relatorMap G g y
-  have hf : ContMDiff 𝓙 I ∞ f := contMDiff_relatorMap.comp contMDiff_subtypeVal
-  have hrank (y : U) : mfderivRank 𝓙 I f y = 𝓻 := by
-    have h := mfderivRank_comp_of_surjective (K := 𝓙) (J := I) (h := (Subtype.val : U → _)) (p := y)
-      (contMDiff_relatorMap.mdifferentiableAt (by simp))
-      (contMDiff_subtypeVal.mdifferentiableAt (n := ∞) (by simp))
-      ((isLocalDiffeomorph_subtype_val (I := 𝓙) (n := ∞) y).isInvertible_mfderiv
-        (by simp)).surjective
-    exact h.trans ((mfderivRank_relatorMap_le hB hB' _).antisymm y.property)
-  have hlevel (y : U) : f y = 1 → y ∈ (univ : Set U) := fun _ ↦ mem_univ y
-  let := constantRankFiberChartedSpace hf.contMDiffOn isOpen_univ (by simp) hlevel
-    fun y _ ↦ hrank y
-  have := isManifold_constantRankFiber hf.contMDiffOn isOpen_univ (by simp) hlevel
-    fun y _ ↦ hrank y
-  have hemb := isSmoothEmbedding_coe_constantRankFiber hf.contMDiffOn isOpen_univ (by simp) hlevel
-    fun y _ ↦ hrank y
-  let Φ := fibreHomeomorph e hB hB'
-  let := Φ.pullbackChartedSpace (H := Fin (finrank ℝ (OrientableGenerator g 0 → E) - 𝓻) → ℝ)
-  have := Φ.pullback_isManifold 𝓘(ℝ, Fin (finrank ℝ (OrientableGenerator g 0 → E) - 𝓻) → ℝ) ∞
-  refine ⟨inferInstance, inferInstance, ?_⟩
-  convert isSmoothEmbedding_isLocalDiffeomorphAt_comp (s := univ)
-    (fun ρ ↦ isLocalDiffeomorph_subtype_val (I := 𝓙) (n := ∞) (U := U) _) (subset_univ _)
-    (IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal)
-    (isSmoothEmbedding_comp_diffeomorph (Φ.pullbackDiffeomorph _ ∞) hemb) using 1
-  rw [Homeomorph.coe_pullbackDiffeomorph]
-  -- By construction `Φ` sends `ρ` to the tuple of its values, as a point of the fibre.
-  rfl
+  -- For connected `G` the centre `𝔷` is fixed by `Ad ∘ ρ` for every `ρ`.
+  exact exists_isManifold_isSmoothEmbedding_eval e hB hB' isOpen_univ hz
+    (fun x _ ↦ Submodule.finrank_mono
+      (center_le_invariants_adjointRepresentation_comp (FreeGroup.lift x)))
+    (fun ρ ↦ mem_homRegularLocus_iff_finrank_le.trans (and_iff_right (mem_univ _)).symm)
 
 /-- **The smooth atlas of the regular locus.** For a connected Lie group `G` whose Lie algebra has a
 nondegenerate invariant form, and a group `Γ` with an isomorphism `e` from the closed surface group
@@ -345,13 +522,10 @@ theorem isSmoothEmbedding_eval_homRegularLocus :
 /-- **Evaluation at every element of `Γ` is smooth on the regular locus.** -/
 theorem contMDiff_eval_homRegularLocus (γ : Γ) :
     letI := homRegularLocusChartedSpace hB hB' e
-    ContMDiff 𝓚 I ∞ fun ρ : homRegularLocus I G Γ ↦ ρ.val γ := by
-  let := homRegularLocusChartedSpace hB hB' e
-  obtain ⟨w, hw⟩ := PresentedGroup.mk_surjective {orientableRelator g 0} (e.symm γ)
-  refine ((FreeGroup.contMDiff_lift_apply w).comp
-    (isSmoothEmbedding_eval_homRegularLocus hB hB' e).contMDiff).congr fun ρ ↦ ?_
-  rw [comp_apply, comp_equiv_apply, PresentedGroup.freeGroupLift_comp_of, MonoidHom.comp_apply, hw]
-  simp
+    ContMDiff 𝓚 I ∞ fun ρ : homRegularLocus I G Γ ↦ ρ.val γ :=
+  letI := homRegularLocusChartedSpace hB hB' e
+  contMDiff_eval_of_contMDiff_eval_generators e
+    (isSmoothEmbedding_eval_homRegularLocus hB hB' e).contMDiff γ
 
 section Smooth
 
@@ -363,11 +537,9 @@ exactly when its evaluations at all elements of `Γ` are. In particular the smoo
 depend on the presentation of `Γ` or on the invariant form. -/
 theorem contMDiff_homRegularLocus_iff {f : M → homRegularLocus I G Γ} :
     letI := homRegularLocusChartedSpace hB hB' e
-    ContMDiff J 𝓚 ∞ f ↔ ∀ γ, ContMDiff J I ∞ fun y ↦ (f y).val γ := by
-  let := homRegularLocusChartedSpace hB hB' e
-  refine ⟨fun hf γ ↦ (contMDiff_eval_homRegularLocus hB hB' e γ).comp hf, fun hf ↦ ?_⟩
-  exact (isSmoothEmbedding_eval_homRegularLocus hB hB' e).contMDiff_iff_comp.2
-    (contMDiff_pi_iff.2 fun x ↦ hf _)
+    ContMDiff J 𝓚 ∞ f ↔ ∀ γ, ContMDiff J I ∞ fun y ↦ (f y).val γ :=
+  letI := homRegularLocusChartedSpace hB hB' e
+  contMDiff_iff_forall_contMDiff_eval e (isSmoothEmbedding_eval_homRegularLocus hB hB' e)
 
 end Smooth
 
@@ -400,57 +572,6 @@ section Tangent
 
 variable {Γ : Type} [Group Γ] (e : Orientable g 0 ≃* Γ) (ρ : homRegularLocus I G Γ)
 
-/-- The logarithmic derivative of the evaluations along a tangent vector, as a linear map to the
-one-cocycles. -/
-private def tangentToCocycles :
-    letI := homRegularLocusChartedSpace hB hB' e
-    TangentSpace 𝓚 ρ →ₗ[ℝ]
-      groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ.val)) :=
-  letI := homRegularLocusChartedSpace hB hB' e
-  { toFun v := ⟨fun γ ↦ (mulRightInvariantVectorFieldEquiv I (ρ.val γ)).symm
-        (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val γ) ρ v),
-      (groupCohomology.mem_cocycles₁_iff _).2 fun γ δ ↦ by
-        have hd (γ) := (contMDiff_eval_homRegularLocus hB hB' e γ).mdifferentiableAt (x := ρ)
-          (by simp)
-        have h := mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul (hd γ) (hd δ) v
-        have hmul : (fun σ : homRegularLocus I G Γ ↦ σ.val (γ * δ)) =
-            fun σ ↦ σ.val γ * σ.val δ := funext fun σ ↦ map_mul σ.val γ δ
-        rw [hmul, map_mul, h, add_comm, Rep.of_ρ, MonoidHom.comp_apply,
-          adjointRepresentation_apply]⟩
-    -- The operations on cocycles are pointwise by definition.
-    map_add' v w := by
-      ext γ
-      simp only [map_add]
-      rfl
-    map_smul' c v := by
-      ext γ
-      simp only [map_smul]
-      rfl }
-
-private theorem tangentToCocycles_apply (γ : Γ) :
-    letI := homRegularLocusChartedSpace hB hB' e
-    ∀ v : TangentSpace 𝓚 ρ, tangentToCocycles hB hB' e ρ v γ =
-      (mulRightInvariantVectorFieldEquiv I (ρ.val γ)).symm
-        (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val γ) ρ v) :=
-  -- This is the definition of `tangentToCocycles`.
-  fun _ ↦ rfl
-
-private theorem tangentToCocycles_injective : Injective (tangentToCocycles hB hB' e ρ) := by
-  let := homRegularLocusChartedSpace hB hB' e
-  have hemb := isSmoothEmbedding_eval_homRegularLocus hB hB' e
-  rw [injective_iff_map_eq_zero]
-  intro v hv
-  refine (map_eq_zero_iff _ (hemb.isImmersion.mfderiv_injective (by simp) ρ)).1 ?_
-  rw [mfderiv_pi fun x ↦ (contMDiff_eval_homRegularLocus hB hB' e _).mdifferentiableAt (by simp)]
-  funext x
-  have h : (mulRightInvariantVectorFieldEquiv I (ρ.val (e (PresentedGroup.of x)))).symm
-      (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val (e (PresentedGroup.of x))) ρ v) = 0 := by
-    rw [← tangentToCocycles_apply hB hB', hv, groupCohomology.cocycles₁.coe_zero, Pi.zero_apply]
-  -- The tangent space of `G^{2g}` is by definition the product of the tangent spaces of the
-  -- factors, so the components at `x` of the derivative and of the zero vector are those of the
-  -- product. `ContinuousLinearMap.pi_apply` does not rewrite through the tangent-space wrapper.
-  exact (ContinuousLinearEquiv.map_eq_zero_iff _).1 h
-
 /-- **The tangent spaces of the regular locus are the spaces of one-cocycles** (Weil). At a
 representation `ρ` in the regular locus, a tangent vector `v` defines the function
 `γ ↦ d(ev_γ)_ρ(v) · ρ(γ)⁻¹` from `Γ` to the Lie algebra. It is a one-cocycle for `Ad ∘ ρ`, and
@@ -458,34 +579,20 @@ every one-cocycle arises from exactly one tangent vector. -/
 def homRegularLocusTangentEquiv :
     letI := homRegularLocusChartedSpace hB hB' e
     TangentSpace 𝓚 ρ ≃ₗ[ℝ]
-      groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ.val)) := by
-  let := homRegularLocusChartedSpace hB hB' e
-  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have : Group.FG Γ := Group.fg_of_surjective (f := e.toMonoidHom) e.surjective
-  have hdim : finrank ℝ (TangentSpace 𝓚 ρ) = finrank ℝ
-      (groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ.val))) := by
-    set σ := (adjointRepresentation ℝ I G).comp ρ.val
-    have h := _root_.Representation.finrank_cocycles₁_orientable_add_finrank_of_isInvariantForm
-      (σ.comp (e : Orientable g 0 →* Γ)) ((hB.comp ρ.val).comp _) hB'
-    -- The Lie algebra is by definition the model space `E`.
-    have hE : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := rfl
-    rw [_root_.Representation.invariants_comp_of_surjective σ (e : Orientable g 0 →* Γ)
-        e.surjective,
-      mem_homRegularLocus_iff_invariants_eq.1 ρ.property,
-      ← (groupCohomology.cocycles₁CompEquiv σ e).finrank_eq, hE] at h
-    rw [finrank_tangentSpace, finrank_fin_fun, homRegularLocusDim]
-    omega
-  exact .ofBijective (tangentToCocycles hB hB' e ρ) ⟨tangentToCocycles_injective hB hB' e ρ,
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).1
-      (tangentToCocycles_injective hB hB' e ρ)⟩
+      groupCohomology.cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ.val)) :=
+  letI := homRegularLocusChartedSpace hB hB' e
+  tangentEquivCocycles hB hB' e (isSmoothEmbedding_eval_homRegularLocus hB hB' e).isImmersion ρ (by
+    rw [finrank_fin_fun, mem_homRegularLocus_iff_invariants_eq.1 ρ.property])
 
 /-- The cocycle of a tangent vector `v` at `ρ` takes at `γ` the value `d(ev_γ)_ρ(v) · ρ(γ)⁻¹`. -/
 theorem homRegularLocusTangentEquiv_apply (γ : Γ) :
     letI := homRegularLocusChartedSpace hB hB' e
     ∀ v : TangentSpace 𝓚 ρ, homRegularLocusTangentEquiv hB hB' e ρ v γ =
       (mulRightInvariantVectorFieldEquiv I (ρ.val γ)).symm
-        (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val γ) ρ v) :=
-  fun _ ↦ (rfl)
+        (mfderiv 𝓚 I (fun σ : homRegularLocus I G Γ ↦ σ.val γ) ρ v) := by
+  let := homRegularLocusChartedSpace hB hB' e
+  intro v
+  rw [homRegularLocusTangentEquiv, tangentEquivCocycles_apply, tangentToCocycles_apply]
 
 end Tangent
 

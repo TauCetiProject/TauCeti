@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.RepresentationSpace.GoodLocus.Quotient
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Homeomorph
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveKernel
+import TauCeti.AlgebraicTopology.UniversalCover.FiniteGeneration
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Finite
 import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 
@@ -15,7 +16,7 @@ import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 # The smooth moduli space of flat connections over a surface
 
 Let `P → B` be a smooth principal `G`-bundle over a compact connected manifold without boundary, let
-`𝔤` be the Lie algebra of `G`, with centre `𝔷`, and let `y₀` be a point of `P` over `b₀`. The moduli
+`𝔤` be the Lie algebra of `G`, and let `y₀` be a point of `P` over `b₀`. The moduli
 space `TauCeti.PrincipalBundle.flatModuli` of flat connections on `P` modulo gauge transformations
 is homeomorphic, by the holonomy, to an open subset of `Hom(π₁(B, b₀), G) / G`. Its **good locus**
 (`TauCeti.PrincipalBundle.flatGoodLocus`) is the set of the classes whose holonomy representation
@@ -28,16 +29,18 @@ the classes of the flat connections `A` which are fixed by no other gauge transf
 modulo the gauge transformations acting trivially, is trivial. In particular, over a base of
 positive dimension, the good locus does not depend on `y₀`.
 
-Let the fundamental group of `B` be that of the closed orientable surface of genus `g`, given by an
-isomorphism `TauCeti.SurfaceGroup.Orientable g 0 ≃* π₁(B, b₀)`, and let `G` be compact and
-connected. Then the good locus is open in the moduli space
-(`TauCeti.PrincipalBundle.isOpen_flatGoodLocus`) and is a smooth manifold
+Let `G` be compact, connected or not. Then the good locus is open in the moduli space
+(`TauCeti.PrincipalBundle.isOpen_flatGoodLocus`). Let moreover the fundamental group of `B` be that
+of the closed orientable surface of genus `g`, given by an isomorphism
+`TauCeti.SurfaceGroup.Orientable g 0 ≃* π₁(B, b₀)`. Then the good locus is a smooth manifold
 (`TauCeti.PrincipalBundle.flatGoodLocusChartedSpace`,
 `TauCeti.PrincipalBundle.isManifold_flatGoodLocus`). For `g ≠ 0` and a nonempty good locus its
 dimension is
 
-`(2g - 2) dim 𝔤 + 2 dim 𝔷`
+`(2g - 2) dim 𝔤 + 2 dim 𝔤^G`,
 
+where `𝔤^G` is the space of the vectors fixed by the adjoint action, which is the centre of `𝔤` if
+`G` is connected
 (`TauCeti.PrincipalBundle.finrank_homGoodModuliModelSpace_of_nonempty_flatGoodLocus`). Its tangent
 space at the class of a connection with holonomy `ρ` is the first cohomology `H¹(π₁(B, b₀); 𝔤_Ad ρ)`
 (`TauCeti.PrincipalBundle.flatGoodLocusTangentEquiv`). The smooth structure is that of the moduli
@@ -60,6 +63,7 @@ forms.
 
 * `TauCeti.PrincipalBundle.mk_mem_flatGoodLocus_iff`: over a base of positive dimension, the good
   locus in terms of stabilizers in the gauge group.
+* `TauCeti.PrincipalBundle.isOpen_flatGoodLocus`: the good locus is open in the moduli space.
 * `TauCeti.PrincipalBundle.isManifold_flatGoodLocus`: the good locus is a smooth manifold.
 * `TauCeti.PrincipalBundle.isLocalDiffeomorph_flatGoodLocusHolonomy`: the holonomy map is a local
   diffeomorphism.
@@ -170,30 +174,34 @@ theorem flatGoodLocusHolonomy_mk {A : flatConnectionForms G P IB IG hβ}
     rw [toConjugacyClass_flatGoodLocusHolonomy, flatModuliHolonomy_mk,
       SubMulAction.toConjugacyClass_mk]
 
-/-! ### The smooth structure over a surface -/
+/-! ### The good locus is open -/
 
 variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] [PathConnectedSpace B]
-  [T2Space B] [CompactSpace B] [PreconnectedSpace G] [CompactSpace G]
-  {g : ℕ} {Φ : LinearMap.BilinForm ℝ (GroupLieAlgebra IG G)}
-  (hΦ : Representation.IsInvariantForm (Lie.adjointRepresentation ℝ IG G) Φ)
-  (hΦ' : Φ.Nondegenerate) (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup B b₀)
+  [T2Space B] [CompactSpace B] [CompactSpace G]
 
-include hΦ hΦ' e in
-/-- **The good locus is open in the moduli space of flat connections** over a closed surface. -/
+/-- **The good locus is open in the moduli space of flat connections**, for a compact structure
+group, connected or not. -/
 theorem isOpen_flatGoodLocus : IsOpen (flatGoodLocus IB IG hβ y₀ hy₀) :=
-  (Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus hΦ hΦ' e).isOpen_range.preimage
+  have := UniversalCover.fg_fundamentalGroup_of_compactSpace b₀
+  (Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus IG G _).isOpen_range.preimage
     (isOpenEmbedding_flatModuliHolonomy hβ hy₀).continuous
 
-include hΦ hΦ' e in
 /-- **The holonomy map embeds the good locus of the moduli space of flat connections as an open
 subset of the moduli space of good representations.** -/
 theorem isOpenEmbedding_flatGoodLocusHolonomy :
     IsOpenEmbedding (flatGoodLocusHolonomy IB IG hβ y₀ hy₀) := by
-  have h := Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus hΦ hΦ' e
+  have := UniversalCover.fg_fundamentalGroup_of_compactSpace b₀
+  have h := Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus IG G (FundamentalGroup B b₀)
   rw [← IsOpenEmbedding.of_comp_iff _ h,
     funext (f := _ ∘ _) (toConjugacyClass_flatGoodLocusHolonomy hβ hy₀)]
   exact (isOpenEmbedding_flatModuliHolonomy hβ hy₀).comp
-    (isOpen_flatGoodLocus hβ hy₀ hΦ hΦ' e).isOpenEmbedding_subtypeVal
+    (isOpen_flatGoodLocus hβ hy₀).isOpenEmbedding_subtypeVal
+
+/-! ### The smooth structure over a surface -/
+
+variable {g : ℕ} {Φ : LinearMap.BilinForm ℝ (GroupLieAlgebra IG G)}
+  (hΦ : Representation.IsInvariantForm (Lie.adjointRepresentation ℝ IG G) Φ)
+  (hΦ' : Φ.Nondegenerate) (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup B b₀)
 
 variable (IB IG y₀) in
 /-- **The smooth atlas of the good locus of the moduli space of flat connections** over a closed
@@ -204,7 +212,7 @@ def flatGoodLocusChartedSpace :
     ChartedSpace (Lie.homGoodModuliModelSpace IG G (FundamentalGroup B b₀) g)
       (flatGoodLocus IB IG hβ y₀ hy₀) :=
   letI := Lie.homGoodModuliChartedSpace hΦ hΦ' e
-  (isOpenEmbedding_flatGoodLocusHolonomy hβ hy₀ hΦ hΦ' e).isLocalHomeomorph.chartedSpaceComap
+  (isOpenEmbedding_flatGoodLocusHolonomy hβ hy₀).isLocalHomeomorph.chartedSpaceComap
 
 /-- **The good locus of the moduli space of flat connections over a closed surface is a smooth
 manifold.** -/
@@ -214,7 +222,7 @@ theorem isManifold_flatGoodLocus :
       (flatGoodLocus IB IG hβ y₀ hy₀) :=
   letI := Lie.homGoodModuliChartedSpace hΦ hΦ' e
   haveI := Lie.isManifold_homGoodModuli hΦ hΦ' e
-  (isOpenEmbedding_flatGoodLocusHolonomy hβ hy₀ hΦ hΦ' e).isLocalHomeomorph
+  (isOpenEmbedding_flatGoodLocusHolonomy hβ hy₀).isLocalHomeomorph
     |>.isManifold_chartedSpaceComap
 
 /-- **The holonomy map is a local diffeomorphism** from the good locus of the moduli space of flat
@@ -226,7 +234,7 @@ theorem isLocalDiffeomorph_flatGoodLocusHolonomy :
       𝓘(ℝ, Lie.homGoodModuliModelSpace IG G (FundamentalGroup B b₀) g) ∞
       (flatGoodLocusHolonomy IB IG hβ y₀ hy₀) :=
   letI := Lie.homGoodModuliChartedSpace hΦ hΦ' e
-  (isOpenEmbedding_flatGoodLocusHolonomy hβ hy₀ hΦ hΦ' e).isLocalHomeomorph
+  (isOpenEmbedding_flatGoodLocusHolonomy hβ hy₀).isLocalHomeomorph
     |>.isLocalDiffeomorph_chartedSpaceComap
 
 /-- **Smooth maps into the good locus**: a map into the good locus is smooth exactly when its
@@ -241,24 +249,26 @@ theorem contMDiff_flatGoodLocus_iff {F : Type*} [NormedAddCommGroup F] [NormedSp
         (flatGoodLocusHolonomy IB IG hβ y₀ hy₀ ∘ f) := by
   let := Lie.homGoodModuliChartedSpace hΦ hΦ' e
   let := flatGoodLocusChartedSpace IB IG hβ y₀ hy₀ hΦ hΦ' e
-  have h := isOpenEmbedding_flatGoodLocusHolonomy (IB := IB) hβ hy₀ hΦ hΦ' e
+  have h := isOpenEmbedding_flatGoodLocusHolonomy (IB := IB) hβ hy₀
   exact h.isLocalHomeomorph.contMDiff_chartedSpaceComap_iff.trans
     ⟨And.right, fun hf ↦ ⟨h.isInducing.continuous_iff.2 hf.continuous, hf⟩⟩
 
 omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] [PathConnectedSpace B]
-  [T2Space B] [CompactSpace B] in
-include hy₀ hβ hΦ hΦ' e in
+  [T2Space B] [CompactSpace B] [CompactSpace G] in
+include hy₀ hβ in
 /-- **The dimension of the good locus of the moduli space of flat connections** over a closed
-surface of genus `g ≠ 0` is `(2g - 2) dim 𝔤 + 2 dim 𝔷`. -/
+surface of genus `g ≠ 0` is `(2g - 2) dim 𝔤 + 2 dim 𝔤^G`, where `𝔤^G` is the space of the vectors
+fixed by the adjoint action, which is the centre of `𝔤` if `G` is connected
+(`TauCeti.Lie.invariants_adjointRepresentation_eq_center`). -/
 theorem finrank_homGoodModuliModelSpace_of_nonempty_flatGoodLocus
     [hne : Nonempty (flatGoodLocus IB IG hβ y₀ hy₀)] (hg : g ≠ 0) :
     finrank ℝ (Lie.homGoodModuliModelSpace IG G (FundamentalGroup B b₀) g) =
-      (2 * g - 2) * finrank ℝ EG + 2 * finrank ℝ
-        (LieSubmodule.toSubmodule (LieAlgebra.center ℝ (GroupLieAlgebra IG G))) := by
+      (2 * g - 2) * finrank ℝ EG +
+        2 * finrank ℝ (Lie.adjointRepresentation ℝ IG G).invariants := by
   have : Nonempty (homGoodLocus G (FundamentalGroup B b₀)) :=
     let ⟨c⟩ := hne
     Quotient.inductionOn (flatGoodLocusHolonomy IB IG hβ y₀ hy₀ c) fun ρ ↦ ⟨ρ⟩
-  exact Lie.finrank_homGoodModuliModelSpace hΦ hΦ' e hg
+  exact Lie.finrank_homGoodModuliModelSpace hg
 
 /-! ### The tangent spaces -/
 
