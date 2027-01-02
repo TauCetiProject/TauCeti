@@ -155,8 +155,6 @@ theorem exists_countable_holonomyPseudogroup_iff (hι : F.IsTransversal J m ι) 
   have := hι.secondCountableTopology_germ_holonomyPseudogroup hm
   exact (F.holonomyPseudogroup hι.continuous).exists_countable_mem_iff
 
-variable [IsManifold J 1 N]
-
 /-- **A countable family representing the holonomy of paths.** In a Hausdorff σ-compact
 finite-dimensional manifold without boundary, the germs of the members of this family between
 interior points of a C¹ transversal are exactly the holonomy germs of leafwise paths.
@@ -170,7 +168,7 @@ theorem exists_countable_holonomyGerm_iff (hι : F.IsTransversal J 1 ι) :
   obtain ⟨S, hS, hc, hrep⟩ := hι.exists_countable_holonomyPseudogroup_iff one_ne_zero
   refine ⟨S, hS, hc, fun z w hz hw g ↦ ⟨?_, ?_⟩⟩
   · rintro ⟨γ, hγ, h₀, h₁, rfl⟩
-    obtain ⟨U, Γ, h, hs, rfl, heq⟩ := exists_isSliding_holonomyGerm_eq F.one_le hγ
+    obtain ⟨U, Γ, h, hs, rfl, heq⟩ := exists_isSliding_holonomyGerm_eq hγ
       (Eventually.of_forall fun _ ↦ hι.continuous.continuousAt) h₀ hι h₁ hw
     obtain ⟨hG, α, -, φ, hφ, -⟩ :=
       hι.exists_isGoodFoliationCover one_ne_zero z (r := 1) le_rfl (by simpa using F.one_le)
@@ -183,7 +181,7 @@ theorem exists_countable_holonomyGerm_iff (hι : F.IsTransversal J 1 ι) :
   · rintro ⟨e, he, hze, rfl, rfl⟩
     obtain ⟨γ, U, Γ, -, hs⟩ := mem_holonomyPseudogroup_iff.1 (hS he) z hze
     exact ⟨γ, hs.isLeafwisePath_path, hs.path_zero, hs.path_one,
-      hs.holonomyGerm_eq F.one_le hι one_ne_zero⟩
+      hs.holonomyGerm_eq hι one_ne_zero⟩
 
 /-- In a Hausdorff σ-compact finite-dimensional manifold without boundary, fix a starting
 map continuous near a given source point. Only countably many holonomy germs at that point
@@ -202,7 +200,7 @@ theorem countable_setOf_holonomyGerm {N₀ : Type*} [TopologicalSpace N₀] {ι�
   refine (hS.image fun f ↦ (f : Germ (𝓝 z₀) N)).mono ?_
   rintro _ ⟨y, hy, γ, hγ, hγ₀, hγ₁, rfl⟩
   obtain ⟨U, Γ, f, hs, rfl, heq⟩ :=
-    exists_isSliding_holonomyGerm_eq F.one_le hγ h₀ hγ₀ hι hγ₁ hy
+    exists_isSliding_holonomyGerm_eq hγ h₀ hγ₀ hι hγ₁ hy
   obtain ⟨g, hg, hfg⟩ := hrep hs
   exact ⟨g, hg, (Germ.coe_eq.2 hfg.symm).trans heq.symm⟩
 

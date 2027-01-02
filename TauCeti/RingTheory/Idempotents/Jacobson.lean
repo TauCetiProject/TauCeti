@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Idempotent.Pair
 import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -116,17 +117,9 @@ equal. -/
 theorem IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson {R : Type*} [Ring R] {e e' : R}
     (he : IsIdempotentElem e) (he' : IsIdempotentElem e') (hc : Commute e e')
     (h : e - e' ∈ Ring.jacobson R) : e = e' := by
-  -- For commuting idempotents `a`, `b` with `a - b` in the radical, `a (1 - b) = a (a - b)` is an
-  -- idempotent in the radical, hence zero, so `a = a b`.
-  have key {a b : R} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b) (hab : Commute a b)
-      (h : a - b ∈ Ring.jacobson R) : a = a * b := by
-    have hab' : a * (1 - b) = a * (a - b) := by simp only [mul_sub, mul_one, ha.eq]
-    have h0 := (ha.mul_of_commute ((Commute.one_right a).sub_right hab)
-      hb.one_sub).eq_zero_of_mem_jacobson (hab' ▸ Ideal.mul_mem_left _ a h)
-    rwa [mul_one_sub, sub_eq_zero] at h0
-  calc e = e * e' := key he he' hc h
-    _ = e' * e := hc.eq
-    _ = e' := (key he' he hc.symm (by rwa [← neg_mem_iff, neg_sub])).symm
+  exact (he.map_inj_of_commute (Ideal.Quotient.mk (Ring.jacobson R))
+    (fun _ hz h0 ↦ hz.eq_zero_of_mem_jacobson (Ideal.Quotient.eq_zero_iff_mem.mp h0))
+    he' hc).mp (Ideal.Quotient.eq.mpr h)
 
 /-- Modulo an ideal in the Jacobson radical of a commutative ring, the quotient map is injective
 on idempotents. -/

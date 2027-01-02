@@ -236,15 +236,9 @@ include D in
 /-- **Proper multiples of a root are not weights.** If the root datum `P` of a system of root groups
 is reduced, then `n α_i` with `n ≥ 2` is not a weight of `T` on `Lie G`. -/
 theorem adjointWeightSpace_ofAdd_root_pow_eq_bot [P.IsReduced] (i : ι) {n : ℕ} (hn : 2 ≤ n) :
-    Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i) ^ n) = ⊥ := by
-  have : n.AtLeastTwo := ⟨hn⟩
-  by_contra h
-  have hne : Multiplicative.ofAdd (P.root i) ^ n ≠ 1 := fun h₁ ↦ by
-    rw [← ofAdd_nsmul, ofAdd_eq_one, smul_eq_zero_iff_right (by lia)] at h₁
-    exact P.ne_zero i h₁
-  obtain ⟨j, hj⟩ := D.nontrivialAdjointWeights_subset_range_root
-    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨hne, h⟩)
-  rw [← ofAdd_nsmul] at hj
-  exact P.nsmul_notMem_range_root (n := n) (i := i) ⟨j, Multiplicative.ofAdd.injective hj⟩
+    Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i) ^ n) = ⊥ :=
+  Derivation.adjointWeightSpace_ofAdd_map_root_pow_eq_bot (L := ULift.{u} (Fin r) →₀ ℤ)
+    (π := T.coordinateMap.hom) (f := .id _) Function.injective_id
+    D.nontrivialAdjointWeights_subset_range_root i hn
 
 end TauCeti.SplitMaximalTorus.RootGroups
