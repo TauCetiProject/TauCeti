@@ -20,8 +20,15 @@ Let `R → R₁, R₂ → L` be a glueing square in which `R` is a Tate ring, `R
 Huber rings, `L` is a topological ring, and `R₁` and `L` are Hausdorff. Patching data with
 finite projective pieces on this square come from finite projective `R`-modules of sections.
 
+The surjectivity of the first comparison map needs neither exactness of the square nor the condition
+on maximal ideals: it holds as soon as the four maps are continuous, the difference map
+`R₁ × R₂ → L` is open and `R₂ → L` has dense range.
+
 ## Main results (under these hypotheses)
 
+* `TauCeti.PatchingData.surjective_compareLeft_of_isOpenMap_sub`: the surjectivity under the weaker
+  conditions on the square named above, for a patching datum with finite overlap module.
+* `TauCeti.Huber.universalPatching_of_isOpenMap_sub`: `UniversalPatching` under the same conditions.
 * `TauCeti.Huber.GlueingSquare.surjective_compareLeft`: if the overlap module of a patching
   datum is finite, then its sections generate its left piece.
 * `TauCeti.Huber.GlueingSquare.universalPatching`: the square satisfies `UniversalPatching`, the
@@ -49,16 +56,17 @@ variable {R R₁ R₂ L : Type u} [CommRing R] [CommRing R₁] [CommRing R₂] [
   [Algebra R R₁] [Algebra R R₂] [Algebra R₁ L] [Algebra R₂ L]
 
 /-- The differences of elements of two open additive subgroups of `R₁` and `R₂` form an open
-additive subgroup of the overlap ring of a glueing square. -/
-private theorem GlueingSquare.exists_isOpen_forall_mem_exists_sub_eq [TopologicalSpace R]
+additive subgroup of `L` if the difference map `R₁ × R₂ → L` is open. -/
+private theorem exists_isOpen_forall_mem_exists_sub_eq
     [TopologicalSpace R₁] [TopologicalSpace R₂] [TopologicalSpace L]
-    (h : GlueingSquare R R₁ R₂ L) {A₁ : AddSubgroup R₁} {A₂ : AddSubgroup R₂}
+    (ho : IsOpenMap fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2)
+    {A₁ : AddSubgroup R₁} {A₂ : AddSubgroup R₂}
     (h₁ : IsOpen (A₁ : Set R₁)) (h₂ : IsOpen (A₂ : Set R₂)) :
     ∃ H : AddSubgroup L, IsOpen (H : Set L) ∧
       ∀ z ∈ H, ∃ x ∈ A₁, ∃ y ∈ A₂, algebraMap R₁ L x - algebraMap R₂ L y = z := by
   refine ⟨(A₁.prod A₂).map (((algebraMap R₁ L : R₁ →+ L).comp (.fst R₁ R₂)) -
     ((algebraMap R₂ L : R₂ →+ L).comp (.snd R₁ R₂))), ?_, ?_⟩
-  · simpa [AddSubgroup.coe_prod] using h.isOpenMap_sub _ (h₁.prod h₂)
+  · simpa [AddSubgroup.coe_prod] using ho _ (h₁.prod h₂)
   · rintro _ ⟨⟨x, y⟩, hxy, rfl⟩
     exact ⟨x, hxy.1, y, hxy.2, by simp⟩
 
@@ -97,7 +105,9 @@ variable [Algebra R L] [IsScalarTower R R₁ L] [IsScalarTower R R₂ L]
 /-- Suppose that each element of `H` is a difference of elements of the rings of definition, and
 that `ϖ⁻¹ • (M * (T - 1))` has entries in `H` for each `M` over the image of the second one.
 Then each matrix over `H` is `X - Y * T` with `X` over the first ring of definition. -/
-private theorem GlueingSquare.exists_map_sub_map_mul_eq (h : GlueingSquare R R₁ R₂ L)
+private theorem exists_map_sub_map_mul_eq
+    (h₁ : Continuous (algebraMap R R₁)) (h₂ : Continuous (algebraMap R R₂))
+    (h₁L : Continuous (algebraMap R₁ L)) (h₂L : Continuous (algebraMap R₂ L))
     (P₁ : PairOfDefinition R₁) (P₂ : PairOfDefinition R₂) {ϖ : R}
     (hϖ : IsTopologicallyNilpotent ϖ) (hϖ₁ : algebraMap R R₁ ϖ ∈ P₁.ringOfDefinition)
     {v : L} (hv : algebraMap R L ϖ * v = 1)
@@ -121,9 +131,9 @@ private theorem GlueingSquare.exists_map_sub_map_mul_eq (h : GlueingSquare R R�
   have hφ₁ (X) : φ₁ X = X.map (algebraMap R₁ L) := by ext; simp [φ₁]
   have hφ₂ (Y) : φ₂ Y = Y.map (algebraMap R₂ L) := by ext; simp [φ₂]
   have hφ₁c : Continuous φ₁ :=
-    (continuous_id.matrix_map h.continuous_algebraMap_left_overlap).congr fun X ↦ (hφ₁ X).symm
+    (continuous_id.matrix_map h₁L).congr fun X ↦ (hφ₁ X).symm
   have hφ₂c : Continuous φ₂ :=
-    (continuous_id.matrix_map h.continuous_algebraMap_right_overlap).congr fun Y ↦ (hφ₂ Y).symm
+    (continuous_id.matrix_map h₂L).congr fun Y ↦ (hφ₂ Y).symm
   -- The map `(X, Y) ↦ X - Y * T` is the difference of `f (X, Y) = X - Y` and
   -- `ε (X, Y) = Y * (T - 1)`.
   let f := φ₁ ∘ₗ .fst R _ _ - φ₂ ∘ₗ .snd R _ _
@@ -140,9 +150,9 @@ private theorem GlueingSquare.exists_map_sub_map_mul_eq (h : GlueingSquare R R�
     ((hφ₂c.comp continuous_snd).mul continuous_const) (ϖ := ϖ) (S := S)
     (fun s hs ↦ (Prod.tendsto_iff _ _).mpr
       ⟨P₁.isBounded_ringOfDefinition.tendsto_pow_smul_matrix
-        (hϖ.map h.continuous_algebraMap_left) fun k ↦ (hs k).1,
+        (hϖ.map h₁) fun k ↦ (hs k).1,
       P₂.isBounded_ringOfDefinition.tendsto_pow_smul_matrix
-        (hϖ.map h.continuous_algebraMap_right) fun k ↦ (hs k).2⟩)
+        (hϖ.map h₂) fun k ↦ (hs k).2⟩)
     (fun m hm ↦ by
       let W := v • (φ₂ m.2 * (T - 1))
       have hW : ∀ i j, W i j ∈ H := fun i j ↦ by
@@ -162,11 +172,15 @@ private theorem GlueingSquare.exists_map_sub_map_mul_eq (h : GlueingSquare R R�
 
 variable [IsTopologicalRing R] [T2Space R₁] [IsTateRing R] [IsHuberRing R₁] [IsHuberRing R₂]
 
-/-- Matrices over the overlap ring near the identity factor through the two sides. This is a version
-of **Kedlaya–Liu, Lemma 2.7.2** with open subgroups in place of norms: `X - Y * T = T - 1` is solved
-by successive approximation, and then `1 + X = (1 + Y) * T`. -/
-private theorem GlueingSquare.eventually_exists_map_eq_map_mul
-    (h : GlueingSquare R R₁ R₂ L) (n : Type*) [Fintype n] [DecidableEq n] :
+/-- Matrices over `L` near the identity factor through the two sides if the difference map
+`R₁ × R₂ → L` is open. This is a version of **Kedlaya–Liu, Lemma 2.7.2** with open subgroups in
+place of norms: `X - Y * T = T - 1` is solved by successive approximation, and then
+`1 + X = (1 + Y) * T`. -/
+private theorem eventually_exists_map_eq_map_mul
+    (h₁ : Continuous (algebraMap R R₁)) (h₂ : Continuous (algebraMap R R₂))
+    (h₁L : Continuous (algebraMap R₁ L)) (h₂L : Continuous (algebraMap R₂ L))
+    (ho : IsOpenMap fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2)
+    (n : Type*) [Fintype n] [DecidableEq n] :
     ∀ᶠ T : Matrix n n L in 𝓝 1, ∃ (U : (Matrix n n R₁)ˣ) (V : Matrix n n R₂),
       U.val.map (algebraMap R₁ L) = V.map (algebraMap R₂ L) * T := by
   obtain ⟨P₁⟩ := IsHuberRing.nonempty_pairOfDefinition (A := R₁)
@@ -174,7 +188,7 @@ private theorem GlueingSquare.eventually_exists_map_eq_map_mul
   obtain ⟨ϖ₀, hϖ₀⟩ := IsTateRing.exists_isPseudoUniformizer (A := R)
   -- A positive power of the pseudouniformiser maps into the first ring of definition.
   have hpow : ∀ᶠ k in atTop, algebraMap R R₁ ϖ₀ ^ k ∈ P₁.ringOfDefinition :=
-    (hϖ₀.map h.continuous_algebraMap_left).isTopologicallyNilpotent.eventually
+    (hϖ₀.map h₁).isTopologicallyNilpotent.eventually
       (P₁.isOpen_ringOfDefinition.mem_nhds (zero_mem _))
   obtain ⟨N, hN, hN₀⟩ := (hpow.and (eventually_ne_atTop 0)).exists
   let ϖ := ϖ₀ ^ N
@@ -182,14 +196,15 @@ private theorem GlueingSquare.eventually_exists_map_eq_map_mul
     ⟨hϖ₀.isUnit.pow N, (isTopologicallyNilpotent_pow_iff hN₀).mpr hϖ₀.isTopologicallyNilpotent⟩
   have hϖ₁ : algebraMap R R₁ ϖ ∈ P₁.ringOfDefinition := by simpa [ϖ] using hN
   obtain ⟨v, hv⟩ := (hϖ.isUnit.map (algebraMap R L)).exists_right_inv
-  obtain ⟨H, hHo, hH⟩ := h.exists_isOpen_forall_mem_exists_sub_eq
+  obtain ⟨H, hHo, hH⟩ := exists_isOpen_forall_mem_exists_sub_eq ho
     (A₁ := P₁.ringOfDefinition.toAddSubgroup) (A₂ := P₂.ringOfDefinition.toAddSubgroup)
     P₁.isOpen_ringOfDefinition P₂.isOpen_ringOfDefinition
   have hbdd := P₂.isBounded_ringOfDefinition.image_of_isPseudoUniformizer
-    (hϖ.map h.continuous_algebraMap_right) h.continuous_algebraMap_right_overlap.continuousAt
+    (hϖ.map h₂) h₂L.continuousAt
   filter_upwards [eventually_forall_mul_mul_sub_one_mem hbdd hHo v] with T hT
-  obtain ⟨X, Y, hX, hXY⟩ := h.exists_map_sub_map_mul_eq P₁ P₂ hϖ.isTopologicallyNilpotent hϖ₁ hv
-    hH hT (v • (T - 1)) fun i j ↦ by
+  obtain ⟨X, Y, hX, hXY⟩ :=
+    exists_map_sub_map_mul_eq h₁ h₂ h₁L h₂L P₁ P₂ hϖ.isTopologicallyNilpotent hϖ₁ hv
+      hH hT (v • (T - 1)) fun i j ↦ by
       simpa using hT 1 (fun i j ↦ by
         rw [Matrix.one_apply]
         split_ifs
@@ -200,7 +215,7 @@ private theorem GlueingSquare.eventually_exists_map_eq_map_mul
       rw [Matrix.neg_apply, Matrix.smul_apply, smul_eq_mul, mul_comm]
       exact ((P₁.isBounded_ringOfDefinition.isPowerBounded_of_mem
         (hX i j)).isTopologicallyNilpotent_mul
-          (hϖ.map h.continuous_algebraMap_left).isTopologicallyNilpotent).neg
+          (hϖ.map h₁).isTopologicallyNilpotent).neg
   rw [sub_neg_eq_add] at hU
   refine ⟨U, 1 + algebraMap R R₂ ϖ • Y, ?_⟩
   ext i j
@@ -216,6 +231,31 @@ private theorem GlueingSquare.eventually_exists_map_eq_map_mul
     apply_ite (algebraMap R₁ L), map_one, map_zero] at hij ⊢
   linear_combination algebraMap R L ϖ * hij + (T i j - if i = j then 1 else 0) * hv
 
+/-- **Kedlaya–Liu, Lemma 2.7.4**, without exactness of the square. Let `R` be a Tate ring, `R₁` and
+`R₂` complete Huber rings and `L` a topological ring, with `R₁` and `L` Hausdorff. If the four maps
+are continuous, the difference map `R₁ × R₂ → L` is open and `R₂ → L` has dense range, then the
+first comparison map `R₁ ⊗[R] sections D → D.left` of a patching datum `D` is surjective as soon as
+the overlap module `L ⊗[R₂] D.right` is finite over `L`. -/
+theorem _root_.TauCeti.PatchingData.surjective_compareLeft_of_isOpenMap_sub
+    (D : PatchingData R R₁ R₂ L) [Module.Finite L (L ⊗[R₂] D.right)]
+    (h₁ : Continuous (algebraMap R R₁)) (h₂ : Continuous (algebraMap R R₂))
+    (h₁L : Continuous (algebraMap R₁ L)) (h₂L : Continuous (algebraMap R₂ L))
+    (ho : IsOpenMap fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2)
+    (hd : DenseRange (algebraMap R₂ L)) : Function.Surjective D.compareLeft :=
+  D.surjective_compareLeft_of_denseRange hd fun n ↦
+    eventually_exists_map_eq_map_mul h₁ h₂ h₁L h₂L ho n
+
+/-- Let `R` be a Tate ring, `R₁` and `R₂` complete Huber rings and `L` a topological ring, with `R₁`
+and `L` Hausdorff. If the four maps are continuous, the difference map `R₁ × R₂ → L` is open and
+`R₂ → L` has dense range, then the square satisfies `UniversalPatching`. -/
+theorem universalPatching_of_isOpenMap_sub
+    (h₁ : Continuous (algebraMap R R₁)) (h₂ : Continuous (algebraMap R R₂))
+    (h₁L : Continuous (algebraMap R₁ L)) (h₂L : Continuous (algebraMap R₂ L))
+    (ho : IsOpenMap fun x : R₁ × R₂ ↦ algebraMap R₁ L x.1 - algebraMap R₂ L x.2)
+    (hd : DenseRange (algebraMap R₂ L)) : UniversalPatching R R₁ R₂ L :=
+  universalPatching_iff.mpr fun D _ _ _ _ ↦
+    D.surjective_compareLeft_of_isOpenMap_sub h₁ h₂ h₁L h₂L ho hd
+
 /-- **Kedlaya–Liu, Lemma 2.7.4**: on a glueing square of a Tate ring `R`, two complete Huber rings
 `R₁` and `R₂` and a topological ring `L`, with `R₁` and `L` Hausdorff, the first comparison map `R₁
 ⊗[R] sections D → D.left` of a patching datum `D` is surjective if the overlap module
@@ -223,14 +263,18 @@ private theorem GlueingSquare.eventually_exists_map_eq_map_mul
 theorem GlueingSquare.surjective_compareLeft (h : GlueingSquare R R₁ R₂ L)
     (D : PatchingData R R₁ R₂ L) [Module.Finite L (L ⊗[R₂] D.right)] :
     Function.Surjective D.compareLeft :=
-  D.surjective_compareLeft_of_denseRange h.denseRange fun n ↦ h.eventually_exists_map_eq_map_mul n
+  D.surjective_compareLeft_of_isOpenMap_sub h.continuous_algebraMap_left
+    h.continuous_algebraMap_right h.continuous_algebraMap_left_overlap
+    h.continuous_algebraMap_right_overlap h.isOpenMap_sub h.denseRange
 
 /-- A glueing square of a Tate ring `R`, two complete Huber rings `R₁` and `R₂` and a topological
 ring `L`, with `R₁` and `L` Hausdorff, satisfies `UniversalPatching`: the first comparison map of
 every patching datum with finite projective pieces is surjective. -/
 theorem GlueingSquare.universalPatching (h : GlueingSquare R R₁ R₂ L) :
     UniversalPatching R R₁ R₂ L :=
-  universalPatching_iff.mpr fun D _ _ _ _ ↦ h.surjective_compareLeft D
+  universalPatching_of_isOpenMap_sub h.continuous_algebraMap_left h.continuous_algebraMap_right
+    h.continuous_algebraMap_left_overlap h.continuous_algebraMap_right_overlap h.isOpenMap_sub
+    h.denseRange
 
 /-- **Kedlaya–Liu, Proposition 2.7.5**: finite projective patching data on a glueing square are
 effective. If `R` is a Tate ring, `R₁` and `R₂` are complete Huber rings, `L` is a topological
