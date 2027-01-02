@@ -20,7 +20,9 @@ this test function against any vector-valued function is the integral in the ori
 coordinates. The integrand may be arbitrary.
 
 This is the local step that turns coordinate kernels in a chart, such as one given by ordered
-products of exponentials, into test functions on a Lie group.
+products of exponentials, into test functions on a Lie group. It is intended for the
+Dixmier–Malliavin factorization of smooth vectors, whose operators integrate against such
+test functions.
 
 ## References
 

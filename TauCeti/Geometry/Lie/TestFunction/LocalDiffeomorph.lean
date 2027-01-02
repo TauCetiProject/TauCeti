@@ -9,28 +9,31 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Geometry.Lie.Basic
-import TauCeti.Geometry.Lie.Haar.SmoothDensity
-import TauCeti.Geometry.Lie.TestFunction.Chart
-import TauCeti.Geometry.Manifold.Measure.SmoothDensity.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.Riemannian.LieGroup.Haar
+import TauCeti.Geometry.Manifold.Riemannian.LieGroup.LeftInvariant
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.TestFunction
 
 /-!
 # Test functions on a Lie group from test functions in coordinates
 
-Let `G` be a σ-compact real Lie group with a left Haar measure `μ`, and `Θ : F → G` a smooth map
-from a finite-dimensional vector space that is a local diffeomorphism at `x₀`, for instance the
+Let `G` be a σ-compact real Lie group with a left Haar measure `μ`, and `Θ : F → G` a map from a
+finite-dimensional vector space that is a local diffeomorphism at `x₀`, for instance the
 exponential map or a product of one-parameter subgroups at `0`. For a smooth function `φ` on `F`
 with compact support near `x₀` there is a test function `a` on `G` with
 
-`∫ a(g) f(g) dμ(g) = ∫ φ(t) f(Θ t) dt` for every continuous `f : G → ℂ`
+`∫ a(g) f(g) dμ(g) = ∫ φ(t) f(Θ t) dt` for every function `f` on `G`
 
-(`TauCeti.LieTestFunction.exists_forall_integral_mul_eq_of_isLocalDiffeomorphAt`), since Haar
-measure has a smooth positive density in the chart `Θ⁻¹`.
+(`TauCeti.LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt`). This is
+`PartialDiffeomorph.exists_lieTestFunction_integral_eq` for the volume of a left-invariant
+Riemannian metric, which is a multiple of `μ`.
 -/
 
 public section
 
-open MeasureTheory Set Topology
+open Bundle MeasureTheory Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -41,41 +44,60 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [SigmaCompactSpace G] [MeasurableSpace G] [BorelSpace G]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasureSpace F] [BorelSpace F] [(volume : Measure F).IsAddHaarMeasure]
-
-attribute [local instance] ContMDiffMul.boundarylessManifold BoundarylessModel.interiorChartedSpace
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 
 /-- **Test functions from coordinates.** Let `Θ : F → G` be a local diffeomorphism at `x₀` from a
 finite-dimensional vector space to a σ-compact Lie group with left Haar measure `μ`. There is a
 neighbourhood `W` of `x₀` such that for every smooth `φ` with compact support in `W` the image of
 `φ(t) dt` under `Θ` is `a μ` for a test function `a` on `G` supported in the image of the support of
 `φ`. -/
-theorem LieTestFunction.exists_forall_integral_mul_eq_of_isLocalDiffeomorphAt
+theorem LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt
     (μ : Measure G) [μ.IsHaarMeasure] {Θ : F → G} {x₀ : F}
     (hΘ : IsLocalDiffeomorphAt 𝓘(ℝ, F) I ∞ Θ x₀) :
     ∃ W ∈ 𝓝 x₀, ∀ φ : F → ℂ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ W →
       ∃ a : LieTestFunction I G, tsupport a ⊆ Θ '' tsupport φ ∧
-        ∀ f : G → ℂ, Continuous f → ∫ g, a g * f g ∂μ = ∫ t, φ t * f (Θ t) := by
+        ∀ f : G → V, ∫ g, a g • f g ∂μ = ∫ t, φ t • f (Θ t) := by
+  have : FiniteDimensional ℝ E :=
+    (hΘ.mfderivToContinuousLinearEquiv (by simp)).toLinearEquiv.finiteDimensional
+  have : IsManifold I 1 G := .of_le (n := ∞) (by simp)
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  -- Transport `G` to a manifold `N` modelled on `F`.
-  let e : E ≃L[ℝ] F := (hΘ.mfderivToContinuousLinearEquiv (by simp)).symm
-  let N := BoundarylessModel (I.transContinuousLinearEquiv e) G
-  let Φ : G ≃ₘ⟮I, 𝓘(ℝ, F)⟯ N := BoundarylessModel.interiorDiffeomorphOfContinuousLinearEquiv I e ∞
-  let _ : MeasurableSpace N := borel N
-  have : BorelSpace N := ⟨rfl⟩
-  have : T2Space N := Φ.toHomeomorph.t2Space
-  obtain ⟨W, hW, h⟩ := (hasSmoothPositiveDensity_map_interiorDiffeomorphOfContinuousLinearEquiv
-    I e μ).exists_forall_integral_mul_eq_of_isLocalDiffeomorphAt
-      (hΘ.comp _ _ (Φ.isLocalDiffeomorph _))
-  refine ⟨W, hW, fun φ hφ hφc hφs ↦ ?_⟩
-  obtain ⟨a, ha, hac, has, hint⟩ := h φ hφ hφc hφs
-  refine ⟨LieTestFunction.compDiffeomorph Φ ⟨a, ha, hac⟩, ?_, fun f hf ↦ ?_⟩
-  · rw [LieTestFunction.tsupport_compDiffeomorph]
-    intro g hg
-    obtain ⟨t, ht, htg⟩ := has hg
-    exact ⟨t, ht, Φ.injective htg⟩
-  · have hm : MeasurableEmbedding Φ := Φ.toHomeomorph.measurableEmbedding
-    have := hint (f ∘ Φ.symm) (hf.comp Φ.symm.continuous)
-    rw [hm.integral_map] at this
-    simpa using this
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace G := ChartedSpace.locallyCompactSpace H G
+  have : SecondCountableTopology H := I.secondCountableTopology
+  have : SecondCountableTopology G := ChartedSpace.secondCountable_of_sigmaCompact H G
+  -- The volume of a left-invariant metric is a Haar measure.
+  obtain ⟨g, hg⟩ := exists_leftInvariantMetric (I := I) (G := G) (m := ∞) (n := ∞) le_rfl
+  let : RiemannianBundle (fun x : G ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  let : IsContMDiffRiemannianBundle I ∞ E (fun x : G ↦ TangentSpace I x) :=
+    Bundle.instIsContMDiffRiemannianBundle g
+  have : IsContinuousRiemannianBundle E (fun x : G ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : (riemannianVolume I G).IsHaarMeasure :=
+    isHaarMeasure_riemannianVolume_of_inner_mfderiv_mul_left hg
+  let b := Module.finBasis ℝ F
+  set c := μ.haarScalarFactor (riemannianVolume I G) with hc
+  set c' := (volume : Measure F).addHaarScalarFactor b.addHaar with hc'
+  have hc0 : c ≠ 0 := (Measure.haarScalarFactor_pos_of_isHaarMeasure _ _).ne'
+  obtain ⟨Φ, hx₀, -, hΘΦ⟩ := hΘ.exists_partialDiffeomorph_eqOn Filter.univ_mem
+  refine ⟨Φ.source, Φ.open_source.mem_nhds hx₀, fun φ hφ hφc hφs ↦ ?_⟩
+  obtain ⟨a, ha, hint⟩ :=
+    Φ.exists_lieTestFunction_integral_eq (V := V) b hφ.contDiffOn hφc hφs
+  let k : ℂ := ((c' / c : ℝ) : ℂ)
+  refine ⟨k • a, ?_, fun f ↦ ?_⟩
+  · rw [(hΘΦ.mono hφs).image_eq]
+    exact (tsupport_smul_subset_right (fun _ ↦ k) a).trans ha
+  · have hφΘ : (fun t ↦ φ t • f (Θ t)) = fun t ↦ φ t • f (Φ t) := funext fun t ↦ by
+      by_cases ht : t ∈ tsupport φ
+      · rw [hΘΦ (hφs ht)]
+      · simp [image_eq_zero_of_notMem_tsupport ht]
+    rw [hφΘ, Measure.isMulLeftInvariant_eq_smul μ (riemannianVolume I G),
+      Measure.isAddLeftInvariant_eq_smul (volume : Measure F) b.addHaar, ← hc, ← hc',
+      integral_smul_nnreal_measure, integral_smul_nnreal_measure, ← hint]
+    have hk (g : G) : (k • a) g • f g = (c' / c : ℝ) • a g • f g := by
+      rw [← Complex.coe_smul, ← smul_assoc]
+      simp [k]
+    have hcc' : (c * (c' / c) : ℝ) = c' := mul_div_cancel₀ _ (NNReal.coe_ne_zero.2 hc0)
+    simp only [hk, integral_smul, NNReal.smul_def, smul_smul, hcc']
 
 end TauCeti

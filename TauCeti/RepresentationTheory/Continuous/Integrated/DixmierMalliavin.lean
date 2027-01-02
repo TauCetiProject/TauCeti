@@ -43,7 +43,7 @@ one after the other (`exists_forall_apply_eq_integral_mulInvariantExp_smul_sub`)
 `v` as a sum of integrals `∫ φ(t) π(exp (t₁ X₁) ⋯ exp (tₙ Xₙ)) w dt` with smooth `φ` supported in a
 small cube of `ℝⁿ`. The product of the exponentials is a local diffeomorphism at `0`, so the measure
 `φ(t) dt` is carried to `a μ` for a test function `a` on `G`
-(`TauCeti.LieTestFunction.exists_forall_integral_mul_eq_of_isLocalDiffeomorphAt`).
+(`TauCeti.LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt`).
 
 For a strongly continuous representation on a Banach space it follows that the Gårding space,
 spanned by the vectors `π(a) w`, is the space of smooth vectors.
@@ -215,7 +215,7 @@ theorem exists_eq_sum_compactSupportIntegral_smul (μ : Measure G) [μ.IsHaarMea
   have hΘ : IsLocalDiffeomorphAt _ I ∞ (curveProd c) 0 :=
     b.isLocalDiffeomorphAt_curveProd_mulInvariantExp_zero
   obtain ⟨W, hW, hpush⟩ :=
-    LieTestFunction.exists_forall_integral_mul_eq_of_isLocalDiffeomorphAt μ hΘ
+    LieTestFunction.exists_forall_integral_smul_eq_of_isLocalDiffeomorphAt (V := ℂ) μ hΘ
   -- A small cube is mapped into `U` and lies in the domain of the coordinates.
   have hUΘ : curveProd c ⁻¹' U ∈ 𝓝 0 :=
     hΘ.contMDiffAt.continuousAt.preimage_mem_nhds <| by
@@ -235,7 +235,7 @@ theorem exists_eq_sum_compactSupportIntegral_smul (μ : Measure G) [μ.IsHaarMea
       (hφs.trans (hcube.trans inter_subset_left))
     refine ⟨a, w, has.trans (image_subset_iff.2 (hφs.trans (hcube.trans inter_subset_right))),
       fun T ↦ ?_⟩
-    rw [hw, ha (fun g ↦ T (π g w)) (T.continuous.comp (hπ w))]
+    simpa only [smul_eq_mul, hw] using (ha fun g ↦ T (π g w)).symm
   choose a w ha hw using hx
   let f i : C(G, V) := ⟨fun g ↦ (z i • a i) g • π g (w i), by fun_prop⟩
   have hf i : HasCompactSupport (f i) := (z i • a i).hasCompactSupport.smul_right
