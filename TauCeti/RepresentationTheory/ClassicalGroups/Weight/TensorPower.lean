@@ -16,10 +16,10 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Combinatorics
 /-!
 # The weights of a tensor power of the standard representation
 
-The standard representation of `GL n k` is the internal direct sum of its weight spaces, the
-coordinate lines, with the `i`-th line carrying the weight `Pi.single i 1`
+Over an infinite field `k`, the standard representation of `GL n k` is the internal direct sum of
+its weight spaces, the coordinate lines, with the `i`-th line carrying the weight `Pi.single i 1`
 (`TauCeti.isInternal_weightSpace_stdRep`).  This file computes the weight spaces of its tensor
-powers, the representations `(kⁿ)^{⊗d}`.
+powers `(kⁿ)^{⊗d}` over more general rings.
 
 A pure tensor `e_{f 0} ⊗ ⋯ ⊗ e_{f (d-1)}` of standard basis vectors, for `f : Fin d → Fin n`, is
 again a weight vector: a diagonal matrix scales it by the product `t_{f 0} ⋯ t_{f (d-1)}` of the
@@ -30,35 +30,32 @@ tensors are the monomial basis `TauCeti.tensorPowerBasis` of `(kⁿ)^{⊗d}`, in
 `Fin d → Fin n`.
 
 The difference from the symmetric and exterior powers is that **the labelling is in general not
-injective**, and that is the whole point of this file: the tuples of a given content all carry the
-same weight, so they span a weight space of that many dimensions, which need not be a line (it is
-one exactly when the content admits a single tuple).  The weight-`l` space is therefore the
-coordinate *subspace* on the tuples of content `l`
-(`TauCeti.weightSpace_tensorPowerRep_eq_span_image`), and its dimension is the number of such
-tuples (`TauCeti.finrank_weightSpace_tensorPowerRep`).  That number is the multinomial coefficient
-`d!/∏ᵢ lᵢ!`, and the sum of the corresponding monomials is the multinomial expansion of
-`(t_0 + ⋯ + t_{n-1})^d`, which is the `d`-th power of the trace that
+injective**: the tuples of a given content all carry the same weight.  Under the cancellation and
+separation hypotheses below, the weight-`l` space is the coordinate *subspace* on the tuples of
+content `l` (`TauCeti.weightSpace_tensorPowerRep_eq_span_image`), which need not be a line.
+If `k` is also nontrivial, the rank is the number of such tuples
+(`TauCeti.finrank_weightSpace_tensorPowerRep`).  For a content `l` this is the multinomial
+coefficient `d!/∏ᵢ lᵢ!`, and the sum of the corresponding monomials is the multinomial expansion
+of `(t_0 + ⋯ + t_{n-1})^d`, which is the `d`-th power of the trace that
 `TauCeti.char_tensorPowerRep` gives for the character of the tensor power, read on a diagonal
-matrix; neither evaluation is carried out here, the dimension being stated as the count itself.
+matrix; neither evaluation is carried out here, the rank being stated as the count itself.
 
-As in `TauCeti/RepresentationTheory/ClassicalGroups/Weight/Basic.lean`, every statement below that
-pins a weight space down, rather than merely exhibiting vectors in it — the identification of the
-weight spaces with coordinate subspaces, the description of the set of weights, the dimension
-count and the internal direct sum — assumes that the coefficients separate weights, in the sense
-that `l ↦ weightChar k l` is injective.  This is not automatic: over `𝔽₂` the diagonal torus of
-`GL n 𝔽₂` is trivial, so every weight space of every representation is everything, and the
-statements are false.  `TauCeti.weightChar_injective` discharges the hypothesis over an infinite
-field.
+The diagonal action on basis tensors works over a commutative semiring.  Over a commutative ring
+the weight spaces span.  To identify them with coordinate subspaces and obtain the internal direct
+sum we assume cancellation of nonzero factors and separation of weights: `l ↦ weightChar k l` is
+injective.  `TauCeti.weightChar_injective` supplies separation over an infinite field.  An infinite
+ring need not suffice: over `ℤ` the units only detect the parity of each exponent, whereas over
+`ℤ[1/2]` evaluating at `2` in one coordinate at a time distinguishes all weights.
 
 Two features make these weight spaces the arena for the representations cut out of `(kⁿ)^{⊗d}` by
-the symmetric group.  The set of weights is the same as for `Symᵈ(kⁿ)` — the nonnegative integer
-vectors of total degree `d` — because every unordered tuple is the unordered tuple of an ordered
-one (`Sym.ofFn_surjective`).  And the symmetric group acts on each weight space separately
+the symmetric group.  For nontrivial `k` satisfying the hypotheses above, the weights are the
+same as for `Symᵈ(kⁿ)` — the nonnegative integer vectors of total degree `d` — because every
+unordered tuple comes from an ordered one (`Sym.ofFn_surjective`).  The symmetric group acts on
+each weight space separately
 (`TauCeti.map_weightSpace_tensorPowerRep_permTensorActionAlgHom_le`), because the two actions
 commute; so once `(kⁿ)^{⊗d}` is the internal direct sum of its weight spaces
-(`TauCeti.isInternal_weightSpace_tensorPowerRep`, over a field separating weights), a
-subrepresentation cut out by an element of `k[S_d]` — a Young symmetrizer, say — inherits that
-decomposition.
+(`TauCeti.isInternal_weightSpace_tensorPowerRep`), a subrepresentation cut out by an element of
+`k[S_d]` — a Young symmetrizer, say — inherits that decomposition.
 
 ## Main results
 
@@ -69,17 +66,17 @@ decomposition.
 * `TauCeti.iSup_weightSpace_tensorPowerRep_eq_top`: **the weight spaces of a tensor power of the
   standard representation span it**, over any commutative ring, and
   `TauCeti.isInternal_weightSpace_tensorPowerRep`: **the tensor power is their internal direct
-  sum**, over a field whose weight characters are distinct.
+  sum**, assuming cancellation of nonzero factors and separation of weights.
 * `TauCeti.weightSpace_tensorPowerRep_eq_span_image`: **the weight spaces are the coordinate
   subspaces of the tensor basis**, the weight-`l` space being spanned by the pure tensors whose
   indices have content `l`, with `TauCeti.weightSpace_tensorPowerRep_eq_bot` for the weights that
   are not contents.
-* `TauCeti.weightSpace_tensorPowerRep_ne_bot_iff_nonneg_sum_eq`: **the weights of `(kⁿ)^{⊗d}` are
-  the nonnegative integer vectors of total degree `d`**, the same weights as `Symᵈ(kⁿ)`.
+* `TauCeti.weightSpace_tensorPowerRep_ne_bot_iff_nonneg_sum_eq`: for nontrivial `k`, **the weights
+  of `(kⁿ)^{⊗d}` are the nonnegative integer vectors of total degree `d`**, as for `Symᵈ(kⁿ)`.
 * `TauCeti.nonneg_and_sum_eq_of_weightSpace_tensorPowerRep_subrepresentation_ne_bot`: every weight
   of a subrepresentation is also nonnegative of total degree `d`.
 * `TauCeti.finrank_weightSpace_tensorPowerRep`: **the multiplicity of a weight is the number of
-  tuples of that content.**
+  tuples of that content** when the ring is nontrivial.
 * `TauCeti.map_weightSpace_tensorPowerRep_permTensorActionAlgHom_le`: **the group algebra of the
   symmetric group preserves every weight space.**
 
@@ -87,8 +84,9 @@ Of these, `TauCeti.isInternal_weightSpace_tensorPowerRep`,
 `TauCeti.weightSpace_tensorPowerRep_eq_span_image`, `TauCeti.weightSpace_tensorPowerRep_eq_bot`,
 `TauCeti.weightSpace_tensorPowerRep_ne_bot_iff_nonneg_sum_eq`,
 `TauCeti.nonneg_and_sum_eq_of_weightSpace_tensorPowerRep_subrepresentation_ne_bot` and
-`TauCeti.finrank_weightSpace_tensorPowerRep` carry the weight-separation hypothesis described
-above; the rest hold over any commutative ring.
+`TauCeti.finrank_weightSpace_tensorPowerRep` assume cancellation and separation of weights.
+The description of the set of weights and the multiplicity count also require `k` to be
+nontrivial.  The remaining results hold over any commutative ring.
 
 ## References
 
@@ -104,12 +102,9 @@ universe u
 
 namespace TauCeti
 
-section CommRing
-
-variable {k : Type u} [CommRing k] {n d : ℕ}
-
 /-! ### The pure tensors of standard basis vectors are weight vectors -/
 
+variable {k : Type u} [CommSemiring k] {n d : ℕ} in
 /-- **A pure tensor of standard basis vectors is an eigenvector of every diagonal matrix**, with
 eigenvalue the product of the entries it lists, repetitions included.
 
@@ -124,6 +119,10 @@ theorem tensorPowerRep_diagGL_apply_basis (t : Fin n → kˣ) (f : Fin d → Fin
   simp only [Basis.piTensorProduct_apply, Representation.tensorPower_apply,
     PiTensorProduct.map_tprod, stdRep_diagGL_apply_basisFun]
   exact (PiTensorProduct.tprod k).map_smul_univ (fun j => (t (f j) : k)) _
+
+section CommRing
+
+variable {k : Type u} [CommRing k] {n d : ℕ}
 
 /-- The pure tensor of the standard basis vectors listed by `f` has weight the multiplicity vector
 of the unordered tuple of values of `f`. -/
@@ -149,8 +148,8 @@ the standard representation: it commutes with the general-linear action, hence w
 
 This is what lets a subrepresentation of `(kⁿ)^{⊗d}` cut out by an element of `k[S_d]` inherit a
 weight decomposition of the tensor power, once there is one to inherit:
-`TauCeti.isInternal_weightSpace_tensorPowerRep` supplies it over a field whose weight characters
-are distinct. -/
+`TauCeti.isInternal_weightSpace_tensorPowerRep` supplies it under cancellation of nonzero factors
+and separation of weights. -/
 theorem map_weightSpace_tensorPowerRep_permTensorActionAlgHom_le
     (a : MonoidAlgebra k (Equiv.Perm (Fin d))) (l : Fin n → ℤ) :
     (weightSpace (tensorPowerRep k n d) l).map (permTensorActionAlgHom k n d a) ≤
@@ -225,12 +224,6 @@ theorem nonneg_and_sum_eq_of_weightSpace_tensorPowerRep_subrepresentation_ne_bot
   refine (weightSpace_tensorPowerRep_ne_bot_iff_nonneg_sum_eq hchar l).mp fun hbot => hl ?_
   rw [Subrepresentation.weightSpace_toRepresentation_eq_bot_iff, hbot, inf_bot_eq]
 
-end IsCancelMulZero
-
-section Field
-
-variable {k : Type u} [Field k] {n d : ℕ}
-
 /-- **A tensor power of the standard representation is the internal direct sum of its weight
 spaces.** -/
 theorem isInternal_weightSpace_tensorPowerRep
@@ -240,8 +233,10 @@ theorem isInternal_weightSpace_tensorPowerRep
     basis_mem_weightSpace_tensorPowerRep hchar
 
 /-- **The multiplicity of a weight of `(kⁿ)^{⊗d}` is the number of tuples of that content**: the
-basis tensors of that content span the weight space and are part of a basis. -/
-theorem finrank_weightSpace_tensorPowerRep
+basis tensors of that content span the weight space and are part of a basis.  The ring must be
+nontrivial: for `n = 0` and `d > 0` there are no tuples, but over the zero ring every module has
+`finrank` one. -/
+theorem finrank_weightSpace_tensorPowerRep [Nontrivial k]
     (hchar : Function.Injective (weightChar k (κ := Fin n))) (l : Fin n → ℤ) :
     Module.finrank k (weightSpace (tensorPowerRep k n d) l) =
       Nat.card {f : Fin d → Fin n //
@@ -249,6 +244,6 @@ theorem finrank_weightSpace_tensorPowerRep
   (tensorPowerBasis k n d).finrank_weightSpace_eq_card
     basis_mem_weightSpace_tensorPowerRep hchar l
 
-end Field
+end IsCancelMulZero
 
 end TauCeti
