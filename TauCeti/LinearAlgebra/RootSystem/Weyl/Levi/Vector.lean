@@ -128,11 +128,13 @@ variable {P v} in
 /-- A root that vanishes on `v` is indivisible among the roots that vanish on `v` if and only if it
 is indivisible. -/
 @[simp]
-theorem isIndivisible_leviPairing_iff [NoZeroDivisors R] [NeZero (2 : R)]
-    {i : {i // P.root' i v = 0}} :
+theorem isIndivisible_leviPairing_iff [NoZeroDivisors R] {i : {i // P.root' i v = 0}} :
     (P.leviPairing v).IsIndivisible i ↔ P.IsIndivisible i := by
   rw [isIndivisible_iff, isIndivisible_iff]
-  refine ⟨fun hi j hj ↦ hi ⟨j, ?_⟩ (by simpa using hj), fun hi j hj ↦ hi j (by simpa using hj)⟩
-  simpa [root', hj, NeZero.ne (2 : R)] using i.property
+  refine ⟨fun hi j hj ↦ ?_, fun hi j hj ↦ hi j (by simpa using hj)⟩
+  by_cases h2 : (2 : R) = 0
+  · -- Here the root is zero, hence twice itself.
+    exact hi i (by simpa [h2] using hj)
+  · exact hi ⟨j, by simpa [root', hj, h2] using i.property⟩ (by simpa using hj)
 
 end RootPairing
