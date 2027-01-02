@@ -395,11 +395,7 @@ theorem eq_and_eventuallyEq_of_add_mul_norm_rpow_eq (hE : 3 ≤ finrank ℝ E) {
   have hbc : b = c := sub_eq_zero.1 (tendsto_nhds_unique tendsto_const_nhds hlim)
   subst hbc
   have hvw : v =ᶠ[𝓝[≠] a] w := h.mono fun x hx ↦ add_right_cancel hx
-  refine ⟨rfl, ?_⟩
-  have hva : v a = w a := tendsto_nhds_unique (hv'.congr' hvw) hw'
-  filter_upwards [eventually_nhdsWithin_iff.1 hvw] with x hx
-  rcases eq_or_ne x a with rfl | hxa
-  exacts [hva, hx hxa]
+  exact ⟨rfl, (hv.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hw).1 hvw⟩
 
 /-- **Nonnegative harmonic functions on the punctured space.** In dimension `n ≥ 3`, a nonnegative
 harmonic function on the complement of a point `a` is `α + β ‖x - a‖ ^ (2 - n)` with `α, β ≥ 0`. -/

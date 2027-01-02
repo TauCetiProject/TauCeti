@@ -54,15 +54,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 theorem not_tendsto_inner_cocompact {e : E} (he : e ≠ 0) (c : ℝ) :
     ¬Tendsto (fun x : E ↦ ⟪e, x⟫) (cocompact E) (𝓝 c) := by
   intro h
-  have he' : 0 < ‖e‖ := norm_pos_iff.2 he
-  have hray : Tendsto (fun t : ℝ ↦ t • e) atTop (cocompact E) := by
-    refine Tendsto.mono_right ?_ Metric.cobounded_le_cocompact
-    rw [← tendsto_norm_atTop_iff_cobounded]
-    refine (tendsto_id.atTop_mul_const he').congr' ?_
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    rw [norm_smul, Real.norm_of_nonneg ht, id]
-  refine not_tendsto_nhds_of_tendsto_atTop (tendsto_id.atTop_mul_const (pow_pos he' 2)) c
-    ((h.comp hray).congr fun t ↦ ?_)
+  have hray : Tendsto (fun t : ℝ ↦ t • e) atTop (cocompact E) :=
+    (isClosedEmbedding_smul_left he).tendsto_cocompact.mono_left atTop_le_cocompact
+  refine not_tendsto_nhds_of_tendsto_atTop
+    (tendsto_id.atTop_mul_const (pow_pos (norm_pos_iff.2 he) 2)) c ((h.comp hray).congr fun t ↦ ?_)
   simp [real_inner_smul_right]
 
 variable [FiniteDimensional ℝ E]

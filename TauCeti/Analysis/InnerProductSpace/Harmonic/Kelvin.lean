@@ -116,6 +116,7 @@ theorem kelvinTransform_const (c : F) :
 
 /-- Away from the origin, the Kelvin transform of the radial harmonic function `‖x‖ ^ (2 - n)` is
 the constant `1`. -/
+@[simp]
 theorem kelvinTransform_norm_rpow_two_sub_finrank {x : E} (hx : x ≠ 0) :
     kelvinTransform (fun y : E ↦ ‖y‖ ^ (2 - finrank ℝ E : ℝ)) x = 1 := by
   rw [kelvinTransform_apply, norm_inversion_zero_one, Real.inv_rpow (norm_nonneg x), smul_eq_mul,

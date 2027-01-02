@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Bocher
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # Isolated singularities of harmonic functions: poles and dipoles
@@ -104,22 +105,6 @@ theorem eq_one_and_eqOn_of_two_poles (hE : 3 ≤ finrank ℝ E) {s : Set E} (hs 
 
 /-! ### Dipoles -/
 
-/-- The points `t e` tend to the origin as `t → 0`, `t > 0`, without reaching it. -/
-private theorem tendsto_smul_nhdsGT_zero (he : e ≠ 0) :
-    Tendsto (fun t : ℝ ↦ t • e) (𝓝[>] 0) (𝓝[≠] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · exact ((continuous_id.smul continuous_const).tendsto' 0 0 (zero_smul ℝ e)).mono_left
-      nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with t ht using smul_ne_zero (ne_of_gt ht) he
-
-omit [InnerProductSpace ℝ E] in
-/-- The distance `t ‖e‖` of `t e` to the origin tends to `0` from above as `t → 0`, `t > 0`. -/
-private theorem tendsto_mul_norm_nhdsGT_zero (he : e ≠ 0) :
-    Tendsto (fun t : ℝ ↦ t * ‖e‖) (𝓝[>] 0) (𝓝[>] 0) := by
-  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-  · exact ((continuous_mul_const ‖e‖).tendsto' 0 0 (zero_mul _)).mono_left nhdsWithin_le_nhds
-  · filter_upwards [self_mem_nhdsWithin] with t ht using mul_pos ht (norm_pos_iff.2 he)
-
 /-- The value of `⟪e, x⟫ ‖x‖ ^ p` at `x = t e`, `t > 0`. -/
 private theorem inner_smul_mul_norm_smul_rpow (he : e ≠ 0) {t : ℝ} (ht : 0 < t) (p : ℝ) :
     ⟪e, t • e⟫ * ‖t • e‖ ^ p = ‖e‖ * (t * ‖e‖) ^ (1 + p) := by
@@ -139,16 +124,19 @@ theorem not_eventually_inner_mul_norm_rpow_eq [FiniteDimensional ℝ E] (he : e 
   have he' : 0 < ‖e‖ := norm_pos_iff.2 he
   have : Nontrivial E := ⟨⟨e, 0, he⟩⟩
   have hn : (1 : ℝ) ≤ finrank ℝ E := mod_cast finrank_pos (R := ℝ) (M := E)
-  have hp := tendsto_smul_nhdsGT_zero he
-  have hm := tendsto_smul_nhdsGT_zero (neg_ne_zero.2 he)
-  simp only [smul_neg] at hm
+  have hp : Tendsto (fun t : ℝ ↦ t • e) (𝓝[>] 0) (𝓝[≠] 0) := by
+    simpa using tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := (0 : E)) he
+  have hm : Tendsto (fun t : ℝ ↦ -(t • e)) (𝓝[>] 0) (𝓝[≠] 0) := by
+    simpa using tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := (0 : E)) (neg_ne_zero.2 he)
+  have hr : Tendsto (fun t : ℝ ↦ t * ‖e‖) (𝓝[>] 0) (𝓝[>] 0) := by
+    simpa using TendstoNhdsWithinIoi.mul_const (norm_pos_iff.2 he) (tendsto_id (x := 𝓝[>] (0 : ℝ)))
   have hv' := hv.tendsto.mono_left (nhdsWithin_le_nhds (s := {(0 : E)}ᶜ))
   have hlim : Tendsto (fun t : ℝ ↦ v (t • e) - v (-(t • e))) (𝓝[>] 0) (𝓝 0) := by
     simpa using (hv'.comp hp).sub (hv'.comp hm)
   refine absurd (ge_of_tendsto hlim ?_) (not_le.2 (by positivity : 0 < 2 * ‖e‖))
   filter_upwards [hp.eventually h, hm.eventually h, self_mem_nhdsWithin,
-    (tendsto_mul_norm_nhdsGT_zero he).eventually (Ioo_mem_nhdsGT one_pos)] with t h₁ h₂ ht hr
-  have hpow := Real.one_le_rpow_of_pos_of_le_one_of_nonpos hr.1 hr.2.le
+    hr.eventually (Ioo_mem_nhdsGT one_pos)] with t h₁ h₂ ht hte
+  have hpow := Real.one_le_rpow_of_pos_of_le_one_of_nonpos hte.1 hte.2.le
     (by linarith : 1 + -(finrank ℝ E : ℝ) ≤ 0)
   rw [inner_neg_right, norm_neg, neg_mul] at h₂
   rw [inner_smul_mul_norm_smul_rpow he ht] at h₁ h₂
@@ -160,13 +148,15 @@ theorem not_isBoundedUnder_ge_inner_mul_norm_rpow (hE : 2 ≤ finrank ℝ E) (he
     ¬IsBoundedUnder (· ≥ ·) (𝓝[≠] 0) fun x : E ↦ ⟪e, x⟫ * ‖x‖ ^ (-(finrank ℝ E : ℝ)) := by
   rintro ⟨m, hm⟩
   have hE' : (2 : ℝ) ≤ finrank ℝ E := mod_cast hE
-  have hneg := tendsto_smul_nhdsGT_zero (neg_ne_zero.2 he)
+  have hneg : Tendsto (fun t : ℝ ↦ -(t • e)) (𝓝[>] 0) (𝓝[≠] 0) := by
+    simpa using tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := (0 : E)) (neg_ne_zero.2 he)
+  have hr : Tendsto (fun t : ℝ ↦ t * ‖e‖) (𝓝[>] 0) (𝓝[>] 0) := by
+    simpa using TendstoNhdsWithinIoi.mul_const (norm_pos_iff.2 he) (tendsto_id (x := 𝓝[>] (0 : ℝ)))
   have htop : Tendsto (fun t : ℝ ↦ ‖e‖ * (t * ‖e‖) ^ (1 + -(finrank ℝ E : ℝ))) (𝓝[>] 0) atTop :=
-    ((tendsto_rpow_neg_nhdsGT_zero (by linarith)).comp
-      (tendsto_mul_norm_nhdsGT_zero he)).const_mul_atTop (norm_pos_iff.2 he)
+    ((tendsto_rpow_neg_nhdsGT_zero (by linarith)).comp hr).const_mul_atTop (norm_pos_iff.2 he)
   obtain ⟨t, hmt, hgt, ht⟩ := ((hneg.eventually (eventually_map.1 hm)).and
     ((htop.eventually_gt_atTop (-m)).and self_mem_nhdsWithin)).exists
-  rw [smul_neg, inner_neg_right, norm_neg, neg_mul, inner_smul_mul_norm_smul_rpow he ht] at hmt
+  rw [inner_neg_right, norm_neg, neg_mul, inner_smul_mul_norm_smul_rpow he ht] at hmt
   linarith
 
 /-- The dipole `u x = ⟪e, x⟫ ‖x‖ ^ (-n)`, `e ≠ 0`, violates the growth condition
@@ -175,16 +165,18 @@ theorem not_tendsto_norm_rpow_mul_inner_mul_norm_rpow (he : e ≠ 0) :
     ¬Tendsto (fun x : E ↦ ‖x‖ ^ (finrank ℝ E - 2 : ℝ) * (⟪e, x⟫ * ‖x‖ ^ (-(finrank ℝ E : ℝ))))
       (𝓝[≠] 0) (𝓝 0) := by
   intro h
+  have hp : Tendsto (fun t : ℝ ↦ t • e) (𝓝[>] 0) (𝓝[≠] 0) := by
+    simpa using tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := (0 : E)) he
+  have hr : Tendsto (fun t : ℝ ↦ t * ‖e‖) (𝓝[>] 0) (𝓝[>] 0) := by
+    simpa using TendstoNhdsWithinIoi.mul_const (norm_pos_iff.2 he) (tendsto_id (x := 𝓝[>] (0 : ℝ)))
   -- At `t e` the product is `‖e‖ (t ‖e‖)⁻¹`, which tends to `∞` as `t → 0`.
   have htop : Tendsto (fun t : ℝ ↦ ‖e‖ * (t * ‖e‖) ^ (-1 : ℝ)) (𝓝[>] 0) atTop :=
-    ((tendsto_rpow_neg_nhdsGT_zero (by norm_num)).comp
-      (tendsto_mul_norm_nhdsGT_zero he)).const_mul_atTop (norm_pos_iff.2 he)
-  refine not_tendsto_nhds_of_tendsto_atTop htop 0
-    ((h.comp (tendsto_smul_nhdsGT_zero he)).congr' ?_)
+    ((tendsto_rpow_neg_nhdsGT_zero (by norm_num)).comp hr).const_mul_atTop (norm_pos_iff.2 he)
+  refine not_tendsto_nhds_of_tendsto_atTop htop 0 ((h.comp hp).congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with t ht
-  have hr : 0 < t * ‖e‖ := mul_pos ht (norm_pos_iff.2 he)
+  have hte : 0 < t * ‖e‖ := mul_pos ht (norm_pos_iff.2 he)
   rw [Function.comp_apply, inner_smul_mul_norm_smul_rpow he ht, norm_smul,
-    Real.norm_of_nonneg (le_of_lt ht), mul_left_comm, ← Real.rpow_add hr]
+    Real.norm_of_nonneg (le_of_lt ht), mul_left_comm, ← Real.rpow_add hte]
   ring_nf
 
 end TauCeti.Examples.IsolatedSingularity
