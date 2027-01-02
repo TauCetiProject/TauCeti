@@ -65,7 +65,8 @@ whether its coefficient on the attaching cycle is a unit to the class of its swe
 * J.-P. Serre, *Homologie singulière des espaces fibrés. Applications*, Ann. of Math. 54 (1951),
   Chapter IV.
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (the path-loop fibration of the
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (DG local systems and Morse homology
+  with DG coefficients) and proof of Proposition 6.18, equation (61) (the path-loop fibration of the
   sphere).
 -/
 
