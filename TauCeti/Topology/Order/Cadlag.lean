@@ -103,8 +103,8 @@ path at the predecessor of `s` is one otherwise. In a Hausdorff space there is n
 unless there is no time before `s`.
 
 A function which is bounded above on `(-∞, t]` and near `t` on the right is bounded above on
-`(-∞, u]` for `u` near `t` on the right (`eventually_sup_mem_upperBounds_image_Iic`), so this holds
-for a right-continuous function which is bounded above on `(-∞, t]`
+`(-∞, u]` for `u` near `t` on the right (`TauCeti.eventually_sup_mem_upperBounds_image_Iic`), so
+this holds for a right-continuous function which is bounded above on `(-∞, t]`
 (`IsRightContinuous.eventually_bddAbove_image_Iic`). The running supremum of a right-continuous
 function is right-continuous (`IsRightContinuous.sSup_image_Iic`, and `IsRightContinuous.biSup_le`
 for complete linear orders).
@@ -160,7 +160,7 @@ end Monotone
 
 /-- If `f` is at most `b` on `Iic t` and at most `d` near `t` on the right, then `f` is at most
 `b ⊔ d` on `Iic u` for every `u` near `t` on the right. -/
-theorem eventually_sup_mem_upperBounds_image_Iic {α β : Type*} [LinearOrder α]
+theorem TauCeti.eventually_sup_mem_upperBounds_image_Iic {α β : Type*} [LinearOrder α]
     [TopologicalSpace α] [OrderTopology α] [SemilatticeSup β] {f : α → β} {t : α} {b d : β}
     (hb : b ∈ upperBounds (f '' Iic t)) (hd : ∀ᶠ s in 𝓝[≥] t, f s ≤ d) :
     ∀ᶠ u in 𝓝[≥] t, b ⊔ d ∈ upperBounds (f '' Iic u) := by
@@ -181,7 +181,7 @@ theorem IsRightContinuous.eventually_bddAbove_image_Iic {α β : Type*} [LinearO
   obtain ⟨d, hd⟩ := (isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).tendsto
     |>.isBoundedUnder_le.eventually_le
   obtain ⟨b, hb⟩ := hbdd
-  exact (eventually_sup_mem_upperBounds_image_Iic hb hd).mono fun _ h ↦ ⟨_, h⟩
+  exact (TauCeti.eventually_sup_mem_upperBounds_image_Iic hb hd).mono fun _ h ↦ ⟨_, h⟩
 
 /-- The running supremum `t ↦ sSup (f '' Iic t)` of a right-continuous function is
 right-continuous. No boundedness is needed: where `f` is unbounded above on `Iic t`, the supremum
@@ -210,7 +210,7 @@ theorem IsRightContinuous.sSup_image_Iic {α β : Type*} [LinearOrder α] [Topol
   have hdc : d < c := hsub (right_mem_Icc.2 (hft.1.trans hft.2))
   have hd : ∀ᶠ s in 𝓝[≥] t, f s ≤ d :=
     ((isRightContinuous_iff_continuousWithinAt_Ici.1 hf t).eventually hnhds).mono fun _ h ↦ h.2
-  filter_upwards [eventually_sup_mem_upperBounds_image_Iic
+  filter_upwards [TauCeti.eventually_sup_mem_upperBounds_image_Iic
     (fun _ h ↦ le_csSup hbdd h) hd] with u hu
   exact (csSup_le (nonempty_Iic.image _) hu).trans_lt (sup_lt_iff.2 ⟨hc, hdc⟩)
 

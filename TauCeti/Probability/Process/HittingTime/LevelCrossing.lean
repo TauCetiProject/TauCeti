@@ -38,11 +38,11 @@ the jumps is assumed: the value at `ρ` may exceed `K`.
 
 The first times at which the running supremum of the norm of a strongly adapted process with càdlàg
 paths reaches the levels `n` form a localizing sequence for every filtration
-(`MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_biSup_enorm`), and strictly before them
-the norm is less than `n` (`MeasureTheory.norm_lt_of_lt_leastGE_biSup_enorm`). When only the
+(`MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_biSup_eNorm`), and strictly before them
+the norm is less than `n` (`MeasureTheory.norm_lt_of_lt_leastGE_biSup_eNorm`). When only the
 processes stopped along a localizing sequence are adapted and càdlàg, stopping also at these times
 gives again a localizing sequence
-(`ProbabilityTheory.IsLocalizingSequence.inf_leastGE_biSup_enorm`).
+(`ProbabilityTheory.IsLocalizingSequence.inf_leastGE_biSup_eNorm`).
 
 When the jumps of an adapted right-continuous process are bounded by `c`, its norm is at most
 `a + c` up to and including the first time at which it exceeds `a`
@@ -67,9 +67,9 @@ not have a least element. An infimum need not be attained: the process may equal
   adapted process strictly above the levels, for a right-continuous filtration.
 * `MeasureTheory.StronglyAdapted.isLocalizingSequence_hittingAfter_norm_Ioi`: the same for the norm
   of a process.
-* `MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_biSup_enorm`: the levels of the
+* `MeasureTheory.StronglyAdapted.isLocalizingSequence_leastGE_biSup_eNorm`: the levels of the
   running supremum of the norm form a localizing sequence, for every filtration.
-* `ProbabilityTheory.IsLocalizingSequence.inf_leastGE_biSup_enorm`: the same along a localizing
+* `ProbabilityTheory.IsLocalizingSequence.inf_leastGE_biSup_eNorm`: the same along a localizing
   sequence on whose stages the process is adapted and càdlàg.
 * `MeasureTheory.biSup_eNorm_stoppedProcess_leastGE_le`: the bound on the supremum of the process
   stopped when its norm reaches a level.
@@ -249,7 +249,7 @@ section RunningSup
 omit [TopologicalSpace ι] [OrderTopology ι] [ℱ.IsRightContinuous] in
 /-- Strictly before the first time at which the running supremum of the norm of a process reaches
 the level `n`, the norm of the process is less than `n`. -/
-theorem norm_lt_of_lt_leastGE_biSup_enorm [SeminormedAddGroup E] {X : ι → Ω → E} {ω : Ω} {n : ℕ}
+theorem norm_lt_of_lt_leastGE_biSup_eNorm [SeminormedAddGroup E] {X : ι → Ω → E} {ω : Ω} {n : ℕ}
     {s : ι} (h : (s : WithTop ι) < leastGE (fun t ω ↦ ⨆ r ≤ t, ‖X r ω‖ₑ) n ω) : ‖X s ω‖ < n := by
   have hs : ¬ (n : ℝ≥0∞) ≤ ⨆ r ≤ s, ‖X r ω‖ₑ := Function.notMem_of_lt_hittingAfter bot_le h
   have hsup : ‖X s ω‖ₑ ≤ ⨆ r ≤ s, ‖X r ω‖ₑ := le_iSup₂_of_le s le_rfl le_rfl
@@ -264,7 +264,7 @@ omit [ℱ.IsRightContinuous] in
 /-- For a strongly adapted process with càdlàg paths, the first times at which the running supremum
 of its norm reaches the levels `n` form a localizing sequence. No condition on the filtration is
 needed. -/
-theorem StronglyAdapted.isLocalizingSequence_leastGE_biSup_enorm [SeminormedAddGroup E]
+theorem StronglyAdapted.isLocalizingSequence_leastGE_biSup_eNorm [SeminormedAddGroup E]
     {X : ι → Ω → E} (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsCadlag (X · ω)) (P : Measure Ω) :
     ProbabilityTheory.IsLocalizingSequence ℱ
       (fun n : ℕ ↦ leastGE (fun t ω ↦ ⨆ s ≤ t, ‖X s ω‖ₑ) n) P := by
@@ -287,14 +287,14 @@ omit [ℱ.IsRightContinuous] in
 /-- Let `σ` be a localizing sequence along which the stopped processes `X^{σ k}` are strongly
 adapted with càdlàg paths. Stopping also when the running supremum of the norm of `X^{σ k}` reaches
 `k` gives again a localizing sequence, although the paths of `X` itself need not be càdlàg. -/
-theorem _root_.ProbabilityTheory.IsLocalizingSequence.inf_leastGE_biSup_enorm
+theorem _root_.ProbabilityTheory.IsLocalizingSequence.inf_leastGE_biSup_eNorm
     [SeminormedAddGroup E] {X : ι → Ω → E} {σ : ℕ → Ω → WithTop ι}
     (hσ : ProbabilityTheory.IsLocalizingSequence ℱ σ P)
     (hYa : ∀ k, StronglyAdapted ℱ (stopIndicator (σ k) X))
     (hYc : ∀ k ω, IsCadlag (stopIndicator (σ k) X · ω)) :
     ProbabilityTheory.IsLocalizingSequence ℱ (fun k : ℕ ↦
       σ k ⊓ leastGE (fun t ω ↦ ⨆ s ≤ t, ‖stopIndicator (σ k) X s ω‖ₑ) k) P := by
-  have hloc (k : ℕ) := (hYa k).isLocalizingSequence_leastGE_biSup_enorm (hYc k) P
+  have hloc (k : ℕ) := (hYa k).isLocalizingSequence_leastGE_biSup_eNorm (hYc k) P
   have hhit (k n : ℕ) (ω : Ω) (t : ι) :
       leastGE (fun t ω ↦ ⨆ s ≤ t, ‖stopIndicator (σ k) X s ω‖ₑ) n ω ≤ t ↔
         (n : ℝ≥0∞) ≤ ⨆ s ≤ t, ‖stopIndicator (σ k) X s ω‖ₑ :=
