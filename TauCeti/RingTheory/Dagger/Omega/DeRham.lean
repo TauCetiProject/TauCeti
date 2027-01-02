@@ -313,7 +313,7 @@ theorem extDeriv_unique {D : ExteriorAlgebra A (Omega K A) →ₗ[K] ExteriorAlg
     (h_mul : ∀ x y : ExteriorAlgebra A (Omega K A),
       D (x * y) = D x * y + involute (Q := (0 : QuadraticForm A (Omega K A))) x * D y) :
     D = extDeriv K A :=
-  ExteriorAlgebra.linearMap_ext_of_span_eq_top (span_range_d K A) h_mul extDeriv_mul
+  ExteriorAlgebra.twistedDerivation_ext_of_span_eq_top (span_range_d K A) h_mul extDeriv_mul
     (by simp [h_alg]) fun a ↦ by rw [← h_alg a, h_sq a, h_alg a, extDeriv_ι_d]
 
 /-! ### The exterior derivative in each degree -/

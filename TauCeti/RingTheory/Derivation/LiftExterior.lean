@@ -188,7 +188,7 @@ theorem liftExterior_unique {L : ExteriorAlgebra S (S ⊗[R] Q) →ₗ[R] Exteri
     (hmul : ∀ x y,
       L (x * y) = L x * y + involute (Q := (0 : QuadraticForm S (S ⊗[R] Q))) x * L y) :
     L = D.liftExterior :=
-  ExteriorAlgebra.linearMap_ext_of_span_eq_top
+  ExteriorAlgebra.twistedDerivation_ext_of_span_eq_top
     (TauCeti.span_one_tmul_eq_top (R := R) (A := S) (X := (id : Q → Q)) (by simp))
     hmul D.liftExterior_mul (by simp [halg]) (by simp [hone])
 

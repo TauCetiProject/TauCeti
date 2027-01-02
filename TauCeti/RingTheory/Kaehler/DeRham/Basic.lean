@@ -309,7 +309,7 @@ theorem extDeriv_unique {d : ExteriorAlgebra S Ω[S⁄R] →ₗ[R] ExteriorAlgeb
     (h_mul : ∀ x y : ExteriorAlgebra S Ω[S⁄R],
       d (x * y) = d x * y + involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x * d y) :
     d = extDeriv R S :=
-  _root_.ExteriorAlgebra.linearMap_ext_of_span_eq_top
+  _root_.ExteriorAlgebra.twistedDerivation_ext_of_span_eq_top
     (KaehlerDifferential.span_range_derivation R S) h_mul extDeriv_mul (by simp [h_alg])
     fun s ↦ by rw [← h_alg s, h_sq s, h_alg s, extDeriv_ι_D]
 

@@ -51,6 +51,9 @@ the same as morphisms of differential graded algebras `ω* → B` (`LogDeRham.dg
 * `TauCeti.LogDeRham.extDeriv_unique`, `TauCeti.LogDeRham.extDeriv_unique_of_isExtDeriv`:
   uniqueness of the exterior derivative.
 * `TauCeti.LogDeRham.dgAlgHomEquiv`: the universal property.
+* `TauCeti.LogDeRham.map_eq_semilinearMap`, `TauCeti.LogDeRham.ofKaehlerDeRham_eq_map`: the
+  morphisms `map` and `ofKaehlerDeRham` are the maps of exterior algebras induced by the
+  corresponding maps of one-forms.
 * `TauCeti.LogDeRham.ofKaehlerDeRham_bijective_iff`: the logarithmic de Rham complex is the ordinary
   one if and only if this holds in degree one.
 * `TauCeti.LogDeRham.ofKaehlerDeRham_bijective`: this is the case for a prelog structure with values
@@ -230,7 +233,7 @@ theorem extDeriv_unique {d : LogDeRham R β T →ₗ[R] LogDeRham R β T}
     (h_mul : ∀ x y, d (x * y) = d x * y +
       involute (Q := (0 : QuadraticForm S (LogKaehlerDifferential R β T))) x * d y) :
     d = extDeriv R β T :=
-  _root_.ExteriorAlgebra.linearMap_ext_of_span_eq_top
+  _root_.ExteriorAlgebra.twistedDerivation_ext_of_span_eq_top
     (LogKaehlerDifferential.span_range_sumElim_D_dlog R β T) h_mul extDeriv_mul
     (by simp [h_algebraMap])
     (Sum.rec (fun s ↦ by simp [h_ι_D]) fun n ↦ by simp [h_ι_dlog])
@@ -565,26 +568,22 @@ theorem map_smul (s : S) (x : LogDeRham R β T) :
     map f φ hφ hT (s • x) = f s • map f φ hφ hT x := by
   simp [map, Algebra.smul_def]
 
+/-- The induced map is the map of exterior algebras attached to the semilinear map
+`TauCeti.LogKaehlerDifferential.mapSemilinear` of one-forms. -/
+theorem map_eq_semilinearMap (x : LogDeRham R β T) :
+    map f φ hφ hT x =
+      ExteriorAlgebra.semilinearMap (LogKaehlerDifferential.mapSemilinear f φ hφ hT) x := by
+  have h : (map f φ hφ hT : LogDeRham R β T →+* LogDeRham R β' T') =
+      ExteriorAlgebra.semilinearMap (LogKaehlerDifferential.mapSemilinear f φ hφ hT) :=
+    ringHom_ext (by simp) (by simp [map]) (by simp [map])
+  exact congr($h x)
+
 /-- On one-forms the induced map is `TauCeti.LogKaehlerDifferential.mapSemilinear`. -/
 @[simp]
 theorem map_ι (ω : LogKaehlerDifferential R β T) :
     map f φ hφ hT (ExteriorAlgebra.ι S ω) =
       ExteriorAlgebra.ι S' (LogKaehlerDifferential.mapSemilinear f φ hφ hT ω) := by
-  induction ω using LogKaehlerDifferential.inductionOn with
-  | D s => simp [map]
-  | dlog n => simp [map]
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | smul s x hx => simp [map_smul, hx]
-
-/-- The induced map sends `d s` to `d (f s)`. -/
-theorem map_ι_D (s : S) : map f φ hφ hT (ExteriorAlgebra.ι S (D R β T s)) =
-    ExteriorAlgebra.ι S' (D R β' T' (f s)) := by
-  simp
-
-/-- The induced map sends `dlog n` to `dlog (φ n)`. -/
-theorem map_ι_dlog (n : N) : map f φ hφ hT (ExteriorAlgebra.ι S (dlog R β T (.ofMul n))) =
-    ExteriorAlgebra.ι S' (dlog R β' T' (.ofMul (φ n))) := by
-  simp
+  rw [map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_ι]
 
 end Apply
 
@@ -592,8 +591,8 @@ end Apply
 @[simp]
 theorem map_id : map (AlgHom.id R S) (.id N) (fun _ ↦ by simp) T.comap_id.ge =
     DGAlgHom.id (isDGAlgebra R β T) :=
-  dgAlgHom_ext (fun s ↦ (map_algebraMap ..).trans (by simp)) fun n ↦
-    (map_ι_dlog ..).trans (by simp)
+  dgAlgHom_ext (fun s ↦ by simp) fun n ↦ by
+    rw [map_ι, LogKaehlerDifferential.mapSemilinear_id_apply, DGAlgHom.id_apply]
 
 /-- The map induced by a composite of maps of prelog rings is the composite of the induced maps. -/
 theorem map_comp (g : S' →ₐ[R] S'') (ψ : N' →* N'') (hψ : ∀ n, β'' (ψ n) = g (β' n))
@@ -616,7 +615,7 @@ variable (R β T) in
 /-- The canonical morphism from the ordinary to the logarithmic de Rham complex, `d s ↦ d s`. -/
 def ofKaehlerDeRham : DGAlgHom (KaehlerDeRham.isDGAlgebra R S) (isDGAlgebra R β T) :=
   KaehlerDeRham.liftDGAlgHom _ (universal R β T).toAlgHom (universal R β T).toAlgHom_mem
-    (fun s t ↦ (universal R β T).commute_d s t) (universal R β T).d_mul_self
+    (fun s t ↦ ((universal R β T).commute_d s t).eq) (universal R β T).d_mul_self
 
 /-- The canonical morphism is the identity on functions. -/
 @[simp]
@@ -630,18 +629,25 @@ theorem ofKaehlerDeRham_smul (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
     ofKaehlerDeRham R β T (s • x) = s • ofKaehlerDeRham R β T x := by
   simp [Algebra.smul_def]
 
+/-- The morphism from the ordinary to the logarithmic de Rham complex is the map of exterior
+algebras induced by `TauCeti.LogKaehlerDifferential.ofKaehlerDifferential`. -/
+theorem ofKaehlerDeRham_eq_map (x : ExteriorAlgebra S Ω[S⁄R]) :
+    ofKaehlerDeRham R β T x =
+      ExteriorAlgebra.map (LogKaehlerDifferential.ofKaehlerDifferential R β T) x := by
+  have h : (ofKaehlerDeRham R β T : ExteriorAlgebra S Ω[S⁄R] →+* LogDeRham R β T) =
+      ExteriorAlgebra.map (LogKaehlerDifferential.ofKaehlerDifferential R β T) :=
+    KaehlerDeRham.ringHom_ext (by simp) fun s ↦ by
+      rw [RingHom.coe_coe, ofKaehlerDeRham, KaehlerDeRham.liftDGAlgHom_ι_D]
+      simp
+  exact congr($h x)
+
 /-- On one-forms the canonical morphism is
 `TauCeti.LogKaehlerDifferential.ofKaehlerDifferential`. -/
 @[simp]
 theorem ofKaehlerDeRham_ι (ω : Ω[S⁄R]) :
     ofKaehlerDeRham R β T (ExteriorAlgebra.ι S ω) =
       ExteriorAlgebra.ι S (LogKaehlerDifferential.ofKaehlerDifferential R β T ω) := by
-  induction ω using KaehlerDifferential.inductionOn with
-  | D s =>
-    rw [← KaehlerDeRham.extDeriv_algebraMap, ← DGAlgHom.map_d, ofKaehlerDeRham_algebraMap,
-      extDeriv_algebraMap, LogKaehlerDifferential.ofKaehlerDifferential_D]
-  | smul s ω h => simp only [LinearMap.map_smul, ofKaehlerDeRham_smul, h]
-  | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
+  rw [ofKaehlerDeRham_eq_map, ExteriorAlgebra.map_apply_ι]
 
 /-- The morphism from the ordinary to the logarithmic de Rham complex is natural in the prelog
 ring. -/
@@ -651,17 +657,6 @@ theorem map_comp_ofKaehlerDeRham {S' N' : Type*} [CommRing S'] [Algebra R S'] [C
     (map f φ hφ hT).comp (ofKaehlerDeRham R β T) =
       (ofKaehlerDeRham R β' T').comp (KaehlerDeRham.map f) := by
   ext; simp
-
-/-- The morphism from the ordinary to the logarithmic de Rham complex is the map of exterior
-algebras induced by `TauCeti.LogKaehlerDifferential.ofKaehlerDifferential`. -/
-theorem ofKaehlerDeRham_eq_map (x : ExteriorAlgebra S Ω[S⁄R]) :
-    ofKaehlerDeRham R β T x =
-      ExteriorAlgebra.map (LogKaehlerDifferential.ofKaehlerDifferential R β T) x := by
-  induction x using KaehlerDeRham.inductionOn with
-  | algebraMap s => simp
-  | ι_D s => simp
-  | mul x y hx hy => rw [map_mul, map_mul, hx, hy]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- The morphism from the ordinary to the logarithmic de Rham complex is bijective if and only if it
 is bijective on one-forms. -/

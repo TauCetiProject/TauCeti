@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RingTheory.Derivation.Basic
 
 /-!
@@ -74,9 +75,10 @@ private theorem exists_liftSemilinear (d : S →+ Q)
   let : Module R Q := Module.compHom Q (algebraMap R S)
   have : IsScalarTower R S Q := .of_compHom R S Q
   let L : Derivation R S Q := (Derivation.mk' d.toIntLinearMap d_mul).ofMapAlgebraMap d_algebraMap
-  exact ⟨⟨L.liftKaehlerDifferential.toAddHom, L.liftKaehlerDifferential.map_smul'⟩,
-    fun s ↦ (L.liftKaehlerDifferential_comp_D s).trans
-      (congrFun (Derivation.coe_ofMapAlgebraMap _ d_algebraMap) s)⟩
+  exact ⟨L.liftKaehlerDifferential.toSemilinearMapOfCompHom (σ := g) fun _ _ ↦ rfl,
+    fun s ↦ by
+      rw [LinearMap.coe_toSemilinearMapOfCompHom, L.liftKaehlerDifferential_comp_D]
+      exact congrFun (Derivation.coe_ofMapAlgebraMap _ d_algebraMap) s⟩
 
 /-- **The universal property of Kähler differentials for semilinear maps.** Let `Q` be a module over
 a semiring `E`, not necessarily commutative, and `g : S →+* E` a ring homomorphism. An additive map

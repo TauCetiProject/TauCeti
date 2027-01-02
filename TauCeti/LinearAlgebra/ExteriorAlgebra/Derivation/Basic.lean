@@ -36,8 +36,8 @@ a `k`-linear map `d₁ : M →ₗ[k] ExteriorAlgebra S M` in degree one extends 
   `ExteriorAlgebra.liftTwistedDerivation_ι`: action on scalars from `S` and generators from `M`.
 * `ExteriorAlgebra.liftTwistedDerivation_mul`,
   `ExteriorAlgebra.liftTwistedDerivation_smul`: the `σ`-Leibniz and `S`-scalar Leibniz rules.
-* `ExteriorAlgebra.linearMap_ext_of_span_eq_top`: two `k`-linear endomorphisms satisfying the same
-  `σ`-Leibniz rule agree as soon as they do on `S` and on a family spanning `M`.
+* `ExteriorAlgebra.twistedDerivation_ext_of_span_eq_top`: two additive endomorphisms satisfying the
+  same `σ`-Leibniz rule agree as soon as they do on `S` and on a family spanning `M`.
 * `ExteriorAlgebra.liftTwistedDerivation_unique`: uniqueness of a `σ`-twisted derivation
   from its values on `S` and `M`.
 * `ExteriorAlgebra.liftTwistedDerivation_mem_integerGrading`,
@@ -68,17 +68,19 @@ open TauCeti.ExteriorAlgebra
 variable {k S M : Type*} [CommSemiring k] [CommRing S] [Algebra k S]
   [AddCommGroup M] [Module k M] [Module S M] [IsScalarTower k S M]
 
-/-- Two `k`-linear endomorphisms of `ExteriorAlgebra S M` satisfying the Leibniz rule
+/-- Two additive endomorphisms of `ExteriorAlgebra S M` satisfying the Leibniz rule
 `D (x * y) = D x * y + σ x * D y` for the same `σ`, for instance the grade involution, are equal as
 soon as they agree on `S` and on a family spanning `M`. -/
-theorem linearMap_ext_of_span_eq_top {ι : Type*} {v : ι → M}
+theorem twistedDerivation_ext_of_span_eq_top {F ι : Type*}
+    [FunLike F (ExteriorAlgebra S M) (ExteriorAlgebra S M)]
+    [AddMonoidHomClass F (ExteriorAlgebra S M) (ExteriorAlgebra S M)] {v : ι → M}
     (hv : Submodule.span S (Set.range v) = ⊤) {σ : ExteriorAlgebra S M → ExteriorAlgebra S M}
-    {D D' : ExteriorAlgebra S M →ₗ[k] ExteriorAlgebra S M}
+    {D D' : F}
     (leibniz : ∀ x y, D (x * y) = D x * y + σ x * D y)
     (leibniz' : ∀ x y, D' (x * y) = D' x * y + σ x * D' y)
     (h_algebraMap : ∀ s : S, D (algebraMap S _ s) = D' (algebraMap S _ s))
     (h_ι : ∀ i, D (ExteriorAlgebra.ι S (v i)) = D' (ExteriorAlgebra.ι S (v i))) : D = D' := by
-  ext x
+  refine DFunLike.ext _ _ fun x ↦ ?_
   induction x using ExteriorAlgebra.induction_of_span_eq_top hv with
   | algebraMap s => exact h_algebraMap s
   | ι i => exact h_ι i
@@ -390,8 +392,8 @@ theorem liftTwistedDerivation_unique (σ : ExteriorAlgebra S M →ₐ[S] Exterio
     (hι : ∀ m : M, D (ExteriorAlgebra.ι S m) = d₁ m)
     (hmul : ∀ x y : ExteriorAlgebra S M, D (x * y) = D x * y + σ x * D y) :
     D = liftTwistedDerivation σ d₀ hd₀ d₁ hsmul hsq :=
-  linearMap_ext_of_span_eq_top (v := id) (by simp) hmul (liftTwistedDerivation_mul _ _ _ _ _ _)
-    (by simp [halg]) (by simp [hι])
+  twistedDerivation_ext_of_span_eq_top (v := id) (by simp) hmul
+    (liftTwistedDerivation_mul _ _ _ _ _ _) (by simp [halg]) (by simp [hι])
 
 /-- **Integer grading shift of `liftTwistedDerivation`**: if `σ` sends generators into degree `1`,
 `d₀` lands in degree `r : ℤ`, and `d₁` lands in degree `r + 1`, then `liftTwistedDerivation` maps

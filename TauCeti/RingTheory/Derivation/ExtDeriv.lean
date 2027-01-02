@@ -284,15 +284,9 @@ theorem exists_isExtDeriv_of_semilinearMap {ι : Type*} {v : ι → Ω}
     (hd : ∀ a, G (d a) = (d a, 0)) :
     ∃ D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω,
       d.IsExtDeriv D ∧ ∀ i, D (ExteriorAlgebra.ι A (v i)) = 0 := by
-  have hfst (ω : Ω) : (G ω).1 = ω := by
-    induction (hv ▸ Submodule.mem_top : ω ∈ Submodule.span A (Set.range v)) using
-      Submodule.span_induction with
-    | mem ω hω =>
-      obtain ⟨i, rfl⟩ := hω
-      rw [hG]
-    | zero => simp
-    | add x y _ _ hx hy => simp [hx, hy]
-    | smul a ω _ hω => simp [hω]
+  let G₁ : Ω →ₗ[A] Ω := { toFun ω := (G ω).1, map_add' := by simp, map_smul' := by simp }
+  have hG₁ : G₁ = .id := LinearMap.ext_on_range hv fun i ↦ congrArg Prod.fst (hG i)
+  have hfst (ω : Ω) : (G ω).1 = ω := congr($hG₁ ω)
   have hsmul (a : A) (ω : Ω) :
       (G (a • ω)).2 = ExteriorAlgebra.ι A (d a) * ExteriorAlgebra.ι A ω + a • (G ω).2 := by
     simp [hfst]

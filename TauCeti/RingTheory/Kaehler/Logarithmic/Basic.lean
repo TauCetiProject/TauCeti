@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.LogDeriv
 import TauCeti.RingTheory.Kaehler.Basic
@@ -476,8 +477,11 @@ private theorem exists_liftSemilinear (d : S →+ Q) (δ : Additive N →+ Q)
       dlog := δ
       apply_eq_smul_dlog := fun n ↦ (hD₀ _).trans (d_apply n)
       dlog_of_mem := δ_of_mem _ }
-  exact ⟨⟨L.liftLogKaehlerDifferential.toAddHom, L.liftLogKaehlerDifferential.map_smul'⟩,
-    fun s ↦ (L.liftLogKaehlerDifferential_D s).trans (hD₀ s), L.liftLogKaehlerDifferential_dlog⟩
+  exact ⟨L.liftLogKaehlerDifferential.toSemilinearMapOfCompHom (σ := g) fun _ _ ↦ rfl,
+    fun s ↦ by
+      rw [LinearMap.coe_toSemilinearMapOfCompHom, L.liftLogKaehlerDifferential_D]
+      exact hD₀ s,
+    fun n ↦ by rw [LinearMap.coe_toSemilinearMapOfCompHom, L.liftLogKaehlerDifferential_dlog]⟩
 
 /-- **The universal property for semilinear maps.** Let `Q` be a module over a semiring `E`,
 not necessarily commutative, and `g : S →+* E` a ring homomorphism. A pair `(d, δ)` of additive maps
@@ -615,24 +619,19 @@ theorem mapSemilinear_dlog (n : N) :
     mapSemilinear f φ hφ hT (dlog R β T (.ofMul n)) = dlog R β' T' (.ofMul (φ n)) :=
   liftSemilinear_dlog ..
 
-/-- The semilinearity of `mapSemilinear`, stated with `f` itself as the coefficient. -/
-theorem mapSemilinear_smul (s : S) (ω : LogKaehlerDifferential R β T) :
-    mapSemilinear f φ hφ hT (s • ω) = f s • mapSemilinear f φ hφ hT ω :=
-  (mapSemilinear f φ hφ hT).map_smulₛₗ s ω
-
 /-- The semilinear maps induced on ordinary and on logarithmic differentials are compatible. -/
 @[simp]
 theorem mapSemilinear_ofKaehlerDifferential (ω : Ω[S⁄R]) :
     mapSemilinear f φ hφ hT (ofKaehlerDifferential R β T ω) =
       ofKaehlerDifferential R β' T' (KaehlerDifferential.mapSemilinear f ω) := by
-  induction ω using KaehlerDifferential.inductionOn with
-  | D s =>
-    rw [ofKaehlerDifferential_D, mapSemilinear_D, KaehlerDifferential.mapSemilinear_D,
-      ofKaehlerDifferential_D]
-  | smul s ω h =>
-    rw [LinearMap.map_smul, mapSemilinear_smul, h, KaehlerDifferential.mapSemilinear_smul,
-      LinearMap.map_smul]
-  | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
+  have h : mapSemilinear f φ hφ hT ∘ₛₗ ofKaehlerDifferential R β T =
+      ofKaehlerDifferential R β' T' ∘ₛₗ
+        (KaehlerDifferential.mapSemilinear f).changeRingHom (f : S →+* S')
+          fun _ _ ↦ by rw [AlgHom.toRingHom_eq_coe] :=
+    LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation R S) fun s ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.changeRingHom_apply, ofKaehlerDifferential_D,
+        mapSemilinear_D, KaehlerDifferential.mapSemilinear_D]
+  simpa only [LinearMap.comp_apply, LinearMap.changeRingHom_apply] using congr($h ω)
 
 end Apply
 
@@ -644,22 +643,21 @@ theorem mapSemilinear_toAlgHom_apply [Algebra S S'] [IsScalarTower R S S'] (φ :
     (ω : LogKaehlerDifferential R β T) :
     mapSemilinear (IsScalarTower.toAlgHom R S S') φ hφ hT ω =
       map R R φ (fun n ↦ (hφ n).trans (IsScalarTower.toAlgHom_apply R S S' (β n))) hT ω := by
-  induction ω using inductionOn with
-  | D s => simp
-  | dlog n => simp
-  | smul s ω h =>
-    rw [mapSemilinear_smul, h, LinearMap.map_smul, IsScalarTower.toAlgHom_apply, algebraMap_smul]
-  | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
+  have h : mapSemilinear (IsScalarTower.toAlgHom R S S') φ hφ hT =
+      (map R R φ (fun n ↦ (hφ n).trans (IsScalarTower.toAlgHom_apply R S S' (β n)))
+        hT).toSemilinearMapOfCompHom (by simp) :=
+    LinearMap.ext_on_range (span_range_sumElim_D_dlog R β T) <| by rintro (s | n) <;> simp
+  simpa using congr($h ω)
 
 /-- The identity of `(S, N)` induces the identity. -/
 @[simp]
 theorem mapSemilinear_id_apply (ω : LogKaehlerDifferential R β T) :
     mapSemilinear (AlgHom.id R S) (.id N) (fun _ ↦ by simp) T.comap_id.ge ω = ω := by
-  induction ω using inductionOn with
-  | D s => rw [mapSemilinear_D, AlgHom.id_apply]
-  | dlog n => rw [mapSemilinear_dlog, MonoidHom.id_apply]
-  | smul s ω h => rw [mapSemilinear_smul, h, AlgHom.id_apply]
-  | add _ _ h₁ h₂ => rw [map_add, h₁, h₂]
+  have h : (mapSemilinear (AlgHom.id R S) (.id N) (fun _ ↦ by simp) T.comap_id.ge :
+      LogKaehlerDifferential R β T →ₗ[S] LogKaehlerDifferential R β T) = .id :=
+    LinearMap.ext_on_range (span_range_sumElim_D_dlog R β T)
+      (Sum.rec (fun _ ↦ mapSemilinear_D ..) fun _ ↦ mapSemilinear_dlog ..)
+  exact congr($h ω)
 
 /-- The semilinear map induced by a composite of maps of prelog rings is the composite of the
 induced maps. -/
@@ -669,11 +667,13 @@ theorem mapSemilinear_mapSemilinear (g : S' →ₐ[R] S'') (ψ : N' →* N'')
     mapSemilinear g ψ hψ hT' (mapSemilinear f φ hφ hT ω) =
       mapSemilinear (β' := β'') (T' := T'') (g.comp f) (ψ.comp φ)
         (fun n ↦ (hψ (φ n)).trans (congrArg g (hφ n))) (hT.trans fun _ h ↦ hT' h) ω := by
-  induction ω using inductionOn with
-  | D s => simp
-  | dlog n => simp
-  | smul s ω h => simp [h]
-  | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
+  have : RingHomCompTriple (f : S →+* S') (g : S' →+* S'') (g.comp f : S →+* S'') :=
+    ⟨(AlgHom.comp_toRingHom g f).symm⟩
+  have h : mapSemilinear g ψ hψ hT' ∘ₛₗ mapSemilinear f φ hφ hT =
+      mapSemilinear (β' := β'') (T' := T'') (g.comp f) (ψ.comp φ)
+        (fun n ↦ (hψ (φ n)).trans (congrArg g (hφ n))) (hT.trans fun _ h ↦ hT' h) :=
+    LinearMap.ext_on_range (span_range_sumElim_D_dlog R β T) <| by rintro (s | n) <;> simp
+  exact congr($h ω)
 
 end MapSemilinear
 
