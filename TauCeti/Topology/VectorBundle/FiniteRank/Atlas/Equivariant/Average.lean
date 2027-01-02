@@ -18,9 +18,10 @@ import TauCeti.Topology.VectorBundle.LinearAction.HomAverage
 # Haar averages of bundle maps between equivariant variable-rank vector bundles
 
 Let a compact group `G` act on a space `X`, and let `A` and `D` be real or complex `G`-vector
-bundles over `X`, of finite, possibly varying rank. Averaging a bundle map `φ : A ⟶ D` that need
-not be equivariant over the normalized Haar measure of `G` gives an equivariant bundle map
-`TauCeti.EquivariantFiniteRankAtlas.averageHom φ`, with
+bundles over `X`, of finite, possibly varying rank. A morphism `A ⟶ D` is an equivariant
+bundle map, and a morphism `φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas` is a bundle map that need
+not be equivariant. Averaging such a `φ` over the normalized Haar measure of `G` gives an
+equivariant bundle map `TauCeti.EquivariantFiniteRankAtlas.averageHom φ : A ⟶ D`, with
 
 `(averageHom φ)_x v = ∫ g • φ_{g⁻¹ • x} (g⁻¹ • v) dg`.
 
@@ -71,7 +72,9 @@ private theorem continuous_averageHom [ContinuousInv G] [MeasurableSpace G]
   refine continuous_iff_continuousAt.2 fun p ↦
     FiniteRankAtlas.continuousAt_mk_iff.2 ⟨A.continuous_proj.continuousAt, ?_⟩
   have h := α.toLinearBundleAction.continuousOn_apply_averageHom β.toLinearBundleAction μ
-    φ.continuous_totalSpaceMk_fiberCLM D.isInducing_mk (D.continuousOn_chartCLM_apply p.proj)
+    φ.continuous_totalSpaceMk_fiberCLM (fun _ _ ↦ inferInstance)
+    (fun y _ ↦ LinearBundleAction.integrable_comp_symm _ _ μ φ.continuous_totalSpaceMk_fiberCLM
+      (D.isInducing_mk y)) (D.continuousOn_chartCLM_apply p.proj)
   exact h.continuousAt <|
     ((D.isOpen_chartBaseSet _).preimage A.continuous_proj).mem_nhds (D.mem_chartBaseSet_self _)
 
@@ -80,8 +83,9 @@ namespace EquivariantFiniteRankAtlas
 variable [IsTopologicalGroup G] {A D C : EquivariantFiniteRankAtlas 𝕜 G X}
 
 /-- **The Haar average of a bundle map.** For `G`-vector bundles `A` and `D` over `X` with `G` a
-compact group and a bundle map `φ : A ⟶ D`, not necessarily equivariant, the equivariant bundle map
-`v ↦ ∫ g • φ (g⁻¹ • v) dg`, the integral being over the normalized Haar measure
+compact group and a bundle map `φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas`, not necessarily
+equivariant, the equivariant bundle map `A ⟶ D` given by `v ↦ ∫ g • φ (g⁻¹ • v) dg`, the integral
+being over the normalized Haar measure
 (`TauCeti.EquivariantFiniteRankAtlas.fiberMap_averageHom_apply`). -/
 noncomputable def averageHom (φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) : A ⟶ D :=
   letI := borel G
@@ -113,8 +117,8 @@ theorem fiberMap_averageHom_apply [MeasurableSpace G] [BorelSpace G]
       ∫ g, fiberCast (R := 𝕜) (E := D.Fiber) (smul_inv_smul g x)
         (D.action.act g (g⁻¹ • x) (φ.fiberMap (g⁻¹ • x) (A.action.act g⁻¹ x v))) ∂haarProb G := by
   rw [← FiniteRankAtlas.Hom.fiberCLM_apply, fiberCLM_averageHom,
-    LinearBundleAction.averageHom_apply _ _ _ φ.continuous_totalSpaceMk_fiberCLM
-      (D.isInducing_mk _)]
+    LinearBundleAction.averageHom_apply _ _ _ (LinearBundleAction.integrable_comp_symm _ _ _
+      φ.continuous_totalSpaceMk_fiberCLM (D.isInducing_mk _))]
   refine integral_congr_ae (ae_of_all _ fun g ↦ ?_)
   beta_reduce
   rw [FiniteRankAtlas.LinearAction.toLinearBundleAction_symm_apply,
@@ -149,9 +153,10 @@ theorem averageHom_hom_comp (i : C ⟶ A) (φ : A.toFiniteRankAtlas ⟶ D.toFini
   refine hom_ext <| FiniteRankAtlas.hom_ext_fiberCLM fun x ↦ ?_
   rw [comp_hom, FiniteRankAtlas.fiberCLM_comp, fiberCLM_averageHom, fiberCLM_averageHom,
     LinearBundleAction.averageHom_comp C.action.toLinearBundleAction _ _ _
-      φ.continuous_totalSpaceMk_fiberCLM (fun g ↦
+      (LinearBundleAction.integrable_comp_symm _ _ _ φ.continuous_totalSpaceMk_fiberCLM
+        (D.isInducing_mk x)) (fun g ↦
         (FiniteRankAtlas.LinearAction.forall_apply_toLinearBundleAction_iff C.action A.action
-          (s := fun y ↦ i.hom.fiberCLM y)).2 fun v ↦ by simp) (D.isInducing_mk x)]
+          (s := fun y ↦ i.hom.fiberCLM y)).2 fun v ↦ by simp)]
   exact congrArg (fun s ↦ LinearBundleAction.averageHom _ _ _ s x)
     (funext fun y ↦ FiniteRankAtlas.fiberCLM_comp i.hom φ y)
 
@@ -164,9 +169,10 @@ theorem averageHom_comp_hom (φ : A.toFiniteRankAtlas ⟶ D.toFiniteRankAtlas) (
   refine hom_ext <| FiniteRankAtlas.hom_ext_fiberCLM fun x ↦ ?_
   rw [comp_hom, FiniteRankAtlas.fiberCLM_comp, fiberCLM_averageHom, fiberCLM_averageHom,
     LinearBundleAction.comp_averageHom _ _ C.action.toLinearBundleAction _
-      φ.continuous_totalSpaceMk_fiberCLM (fun g ↦
+      (LinearBundleAction.integrable_comp_symm _ _ _ φ.continuous_totalSpaceMk_fiberCLM
+        (D.isInducing_mk x)) (fun g ↦
         (FiniteRankAtlas.LinearAction.forall_apply_toLinearBundleAction_iff D.action C.action
-          (s := fun y ↦ p.hom.fiberCLM y)).2 fun v ↦ by simp) (D.isInducing_mk x)]
+          (s := fun y ↦ p.hom.fiberCLM y)).2 fun v ↦ by simp)]
   exact congrArg (fun s ↦ LinearBundleAction.averageHom _ _ _ s x)
     (funext fun y ↦ FiniteRankAtlas.fiberCLM_comp φ p.hom y)
 

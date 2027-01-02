@@ -14,7 +14,8 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Equivariant.Point
 
 For a monoid `G` with a topology acting on a space `X`, `TauCeti.EquivariantTopologicalKZero 𝕜 G X`
 is the Grothendieck group `K_G(X)` of `G`-vector bundles over `X` under Whitney sum: the split
-Grothendieck group `TauCeti.SplitK0` of the category `TauCeti.EquivariantFiniteRankAtlas 𝕜 G X`.
+Grothendieck group `TauCeti.SplitK0` of the category `TauCeti.EquivariantFiniteRankAtlas 𝕜 G X`. The
+action of `G` on the total space of a `G`-vector bundle is jointly continuous and linear on fibres.
 When the action of `G` on `X` is continuous (`ContinuousSMul G X`), which is assumed from here on,
 the tensor product makes it a commutative ring. For a compact group `G` and a compact Hausdorff
 `G`-space `X` this is Segal's `K_G(X)` when `𝕜 = ℂ`, and `KO_G(X)` when `𝕜 = ℝ`. The ring is defined
@@ -66,10 +67,12 @@ open CategoryTheory EquivariantFiniteRankAtlas
 universe u v w x y
 
 /-- The equivariant topological `K`-group `K_G(X)` with scalars `𝕜`: the split Grothendieck group of
-finite-rank `𝕜`-vector bundles over `X` with a fibrewise linear action of `G` covering the action
-on `X`. When the action on `X` is continuous (`ContinuousSMul G X`), it is a commutative ring under
-the tensor product, by the ring structure of `TauCeti.SplitK0`; without that assumption it is only
-an additive group. -/
+finite-rank `𝕜`-vector bundles over `X` with a fibrewise linear action of `G` on the total space
+that covers the action on `X` and is jointly continuous in the group element and the vector. When
+the action on `X` is continuous (`ContinuousSMul G X`), it is a commutative ring under the tensor
+product, by the ring structure of `TauCeti.SplitK0`. When the action on `X` is not continuous, there
+are no such bundles (`TauCeti.FiniteRankAtlas.LinearAction.continuousSMul`), and the group is
+trivial. -/
 abbrev EquivariantTopologicalKZero (𝕜 : Type v) [NontriviallyNormedField 𝕜] (G : Type w) [Monoid G]
     [TopologicalSpace G] (X : Type u) [TopologicalSpace X] [MulAction G X] : Type (max u v w) :=
   SplitK0.{max u v w} (EquivariantFiniteRankAtlas 𝕜 G X)

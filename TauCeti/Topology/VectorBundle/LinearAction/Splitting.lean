@@ -110,8 +110,9 @@ theorem exists_equivariant_continuous_clm_bundle_rightInverse
   have := FiniteDimensional.completeSpace 𝕜 (E₂ x)
   have := FiniteDimensional.completeSpace 𝕜 (E₃ x)
   -- Averaging commutes with `p`, and the average of the identity is the identity.
-  rw [Φ₃.comp_averageHom Φ₂ Φ₃ _ ((continuous_hom_bundle_iff s₀).1 hs₀) (hpΦ · x)
-    (FiberBundle.totalSpaceMk_isInducing F₂ E₂ x), funext hps₀,
+  rw [Φ₃.comp_averageHom Φ₂ Φ₃ _ (Φ₃.integrable_comp_symm Φ₂ _
+    ((continuous_hom_bundle_iff s₀).1 hs₀) (FiberBundle.totalSpaceMk_isInducing F₂ E₂ x))
+    (hpΦ · x), funext hps₀,
     Φ₃.averageHom_of_forall Φ₃ _ fun _ _ ↦ rfl]
 
 /-- **Equivariant left inverses.** Let a compact group `G` act on vector bundles `E₁` and `E₂` of
@@ -142,8 +143,9 @@ theorem exists_equivariant_continuous_clm_bundle_leftInverse
   have := VectorBundle.finiteDimensional 𝕜 F₂ E₂ x
   have := FiniteDimensional.completeSpace 𝕜 (E₁ x)
   -- Averaging commutes with `i`, and the average of the identity is the identity.
-  rw [averageHom_comp Φ₁ Φ₂ Φ₁ _ ((continuous_hom_bundle_iff t₀).1 ht₀) (hiΦ · x)
-    (FiberBundle.totalSpaceMk_isInducing F₁ E₁ x), funext ht₀i,
+  rw [averageHom_comp Φ₁ Φ₂ Φ₁ _ (Φ₂.integrable_comp_symm Φ₁ _
+    ((continuous_hom_bundle_iff t₀).1 ht₀) (FiberBundle.totalSpaceMk_isInducing F₁ E₁ x))
+    (hiΦ · x), funext ht₀i,
     Φ₁.averageHom_of_forall Φ₁ _ fun _ _ ↦ rfl]
 
 /-- **Exact sequences of `G`-vector bundles split equivariantly.** Let a compact group `G` act on
