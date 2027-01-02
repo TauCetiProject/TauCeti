@@ -103,7 +103,7 @@ theorem mem_normalizedInductionSpace_iff (P K : Subgroup G) [CompactSpace ↥K] 
 theorem toLp_mem_normalizedInductionSpace (P K : Subgroup G) [CompactSpace ↥K] [BorelSpace ↥K]
     (f : C(↥K, ℂ)) (hf : ∀ (m : P.subgroupOf K) (k : ↥K), f ((m : ↥K) * k) = f k) :
     ContinuousMap.toLp 2 (haarProb ↥K) ℂ f ∈ P.normalizedInductionSpace K :=
-  toLp_mem_invariants_restrict_leftRegular 2 _ f hf
+  (haarProb ↥K).toLp_mem_invariants_restrict_leftRegular 2 _ f hf
 
 /-- The classes of the continuous left `(P ∩ K)`-invariant functions on `K` are dense in
 `Subgroup.normalizedInductionSpace P K`. With

@@ -89,10 +89,8 @@ inverse.** -/
 @[simp]
 theorem leftRegularLp_toLp (F : C(G, 𝕜)) (g : G) :
     leftRegularLp 𝕜 G g (ContinuousMap.toLp 2 (haarProb G) 𝕜 F) =
-      ContinuousMap.toLp 2 (haarProb G) 𝕜 (F.comp (.mulLeft g⁻¹)) := by
-  rw [leftRegularLp_apply]
-  exact Lp.compMeasurePreserving_toLp 𝕜 F (.mulLeft g⁻¹)
-    (measurePreserving_mul_left (haarProb G) g⁻¹)
+      ContinuousMap.toLp 2 (haarProb G) 𝕜 (F.comp (.mulLeft g⁻¹)) :=
+  (haarProb G).leftRegular_toLp 2 F g
 
 variable (𝕜 G) in
 /-- **The left regular representation is unitary**, because left translation preserves normalized

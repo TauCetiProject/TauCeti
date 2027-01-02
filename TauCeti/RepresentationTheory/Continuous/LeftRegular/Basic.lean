@@ -36,6 +36,8 @@ C⋆-dynamical system. For a compact group with normalized Haar measure and scal
 
 * `MeasureTheory.Measure.leftRegular_apply` and `MeasureTheory.Measure.coeFn_leftRegular`:
   `λ g` is `Lp.compMeasurePreserving (g⁻¹ * ·)`, represented by `x ↦ f (g⁻¹ * x)`.
+* `MeasureTheory.Measure.leftRegular_toLp`: on a compact group, `λ g` sends the class of a
+  continuous function `f` to the class of `x ↦ f (g⁻¹ * x)`.
 * `MeasureTheory.Measure.isUnitary_leftRegular` and `MeasureTheory.Measure.star_leftRegular`: the
   action on `L²(G, E)` is unitary and `star (λ g) = λ g⁻¹`.
 * `MeasureTheory.Measure.continuous_leftRegular_apply`: the action is strongly continuous.
@@ -45,6 +47,9 @@ C⋆-dynamical system. For a compact group with normalized Haar measure and scal
 * `MeasureTheory.Measure.mem_invariants_restrict_leftRegular_iff`: for a homomorphism `φ : H →* G`
   from a monoid, an element `f` of `Lᵖ(G, E)` is fixed by left translation by every `φ h` if and
   only if, for every `h`, `f (φ h * x) = f x` for almost every `x`.
+* `MeasureTheory.Measure.toLp_mem_invariants_restrict_leftRegular`: on a compact group, if `f` is
+  continuous and `f (φ h * x) = f x` for every `h` and `x`, then the class of `f` is fixed by left
+  translation by every `φ h`.
 * `MeasureTheory.Measure.invariants_count_leftRegular`,
   `MeasureTheory.Measure.invariants_restrict_count_leftRegular`: for an infinite group (or the
   restriction along an injective homomorphism from an infinite group), counting-measure `Lᵖ`,
@@ -117,6 +122,15 @@ theorem continuous_leftRegular_apply [TopologicalSpace G] [IsTopologicalGroup G]
     Continuous fun g : G => μ.leftRegular 𝕜 E p g f :=
   TauCeti.continuous_lpKoopman_apply hp f
 
+/-- On a compact group, left translation by `g` sends the class of a continuous function `f` to the
+class of `x ↦ f (g⁻¹ * x)`. -/
+@[simp]
+theorem leftRegular_toLp [TopologicalSpace G] [ContinuousMul G] [BorelSpace G] [CompactSpace G]
+    [SecondCountableTopologyEither G E] [IsFiniteMeasure μ] (f : C(G, E)) (g : G) :
+    μ.leftRegular 𝕜 E p g (ContinuousMap.toLp p μ 𝕜 f) =
+      ContinuousMap.toLp p μ 𝕜 (f.comp (.mulLeft g⁻¹)) :=
+  TauCeti.lpKoopman_toLp f g
+
 /-- Left translation by `g` on `Lᵖ(G, E)` sends the singleton indicator at `h` to that at
 `g * h`. -/
 @[simp]
@@ -142,6 +156,16 @@ theorem mem_invariants_restrict_leftRegular_iff {H : Type*} [Monoid H] (φ : H �
       ∀ h : H, (fun x ↦ f (φ h * x)) =ᵐ[μ] f := by
   rw [leftRegular_eq_lpKoopman]
   exact TauCeti.mem_invariants_restrict_lpKoopman_iff φ
+
+/-- On a compact group, the class in `Lᵖ(G, E)` of a continuous function that is invariant under
+left multiplication by each `φ h`, for a homomorphism `φ : H →* G` from a monoid, is fixed by left
+translation by each `φ h`. -/
+theorem toLp_mem_invariants_restrict_leftRegular [TopologicalSpace G] [BorelSpace G]
+    [CompactSpace G] [SecondCountableTopologyEither G E] [IsFiniteMeasure μ] {H : Type*} [Monoid H]
+    (φ : H →* G) (f : C(G, E)) (hf : ∀ (h : H) (x : G), f (φ h * x) = f x) :
+    ContinuousMap.toLp p μ 𝕜 f ∈ ((μ.leftRegular 𝕜 E p).restrict φ).invariants := by
+  rw [leftRegular_eq_lpKoopman]
+  exact TauCeti.toLp_mem_invariants_restrict_lpKoopman φ f hf
 
 /-- Restricting the counting-measure regular representation on `Lᵖ` (`1 ≤ p < ∞`) along an
 injective homomorphism from an infinite group leaves only the zero invariant vector. -/
