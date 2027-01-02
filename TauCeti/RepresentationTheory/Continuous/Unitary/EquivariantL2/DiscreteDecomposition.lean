@@ -37,6 +37,8 @@ functions in this way is Hilbert–Schmidt. So the operators `R(φ)` are compact
 ## Main results
 
 * `TauCeti.EquivariantL2.coeFn_toLp_integral_smul_rightTranslation`: the function `R(φ) f`.
+* `TauCeti.EquivariantL2.exists_forall_ae_norm_toLp_integral_smul_rightTranslation_le`: the
+  functions `R(φ) f` are bounded by a multiple of `‖f‖₂`.
 * `TauCeti.EquivariantL2.isCompactOperator_integral_smul_rightTranslation`: `R(φ)` is compact.
 * `TauCeti.EquivariantL2.isDiscretelyDecomposable_rightTranslation`,
   `TauCeti.EquivariantL2.finiteDimensional_contIntertwiningMap_rightTranslation`: the discrete
@@ -88,6 +90,33 @@ theorem coeFn_toLp_integral_smul_rightTranslation [CompleteSpace E] [IsFiniteMea
       ((hf.comp_smul (MulOpposite.op g)).memLp hm).coeFn_toLp] with x h₁ h₂
     rw [h₁, Pi.smul_apply, h₂, op_smul_eq_mul]
 
+/-- **Right convolution operators have bounded image.** Let `H \ G` be compact, let `μ` be a left
+invariant measure on `G`, finite on compact sets, and let `φ` be continuous of compact support.
+Then there is a constant `C` such that for every `u` in `L²(H \ G, ω; ρ)` the function representing
+`∫ g, φ g • R(g) u ∂μ` is bounded by `C ‖u‖`, almost everywhere for any given s-finite measure `m`
+on `G` with image `ρ`. -/
+theorem exists_forall_ae_norm_toLp_integral_smul_rightTranslation_le [CompleteSpace E]
+    [CompactSpace (orbitRel.Quotient H G)] [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+    {m : Measure G} [SFinite m] (hm : MeasurePreserving (Quotient.mk (orbitRel H G)) m ρ)
+    (hφ : Continuous φ) (hc : HasCompactSupport φ) :
+    ∃ C : ℝ≥0, ∀ u : EquivariantL2 ω ρ E,
+      ∀ᵐ x ∂m, ‖toLp hm (∫ g, φ g • rightTranslation G E ω ρ g u ∂μ) x‖ ≤ C * ‖u‖ := by
+  obtain rfl | _ := eq_zero_or_neZero ρ
+  · refine ⟨0, fun u ↦ ?_⟩
+    rw [Subsingleton.elim (∫ g, φ g • rightTranslation G E ω 0 g u ∂μ) 0, map_zero]
+    filter_upwards [Lp.coeFn_zero E 2 m] with x hx
+    rw [hx, Pi.zero_apply, norm_zero]
+    positivity
+  obtain ⟨C, hC⟩ := H.exists_enorm_integral_smul_apply_mul_le (E := E) μ ρ one_le_two hφ hc
+    isCompact_univ
+  refine ⟨C, fun u ↦ ?_⟩
+  obtain ⟨f, hf, rfl⟩ := u.exists_toEquivariantL2_eq
+  filter_upwards [coeFn_toLp_integral_smul_rightTranslation (μ := μ) hm hφ hc hf] with x hx
+  have h := hC hf.stronglyMeasurable hf.norm_map_smul x (mem_univ _)
+  rw [← eNorm_toEquivariantL2 hf] at h
+  rw [hx]
+  simpa using ENNReal.toReal_mono (by finiteness) h
+
 /-- **Right convolution operators are compact.** Let `H \ G` be compact, and let `μ` be a left
 invariant measure on `G`, finite on compact sets. For `φ` continuous of compact support, the
 operator `∫ g, φ g • R(g) ∂μ` on `L²(H \ G, ω; ρ)` is compact. -/
@@ -96,26 +125,18 @@ theorem isCompactOperator_integral_smul_rightTranslation [CompactSpace (orbitRel
     (hφ : Continuous φ) (hc : HasCompactSupport φ) :
     IsCompactOperator fun u : EquivariantL2 ω ρ ℂ ↦
       ∫ g, φ g • rightTranslation G ℂ ω ρ g u ∂μ := by
-  obtain rfl | _ := eq_zero_or_neZero ρ
-  · exact ⟨{0}, isCompact_singleton, Filter.univ_mem' fun _ ↦ Subsingleton.elim _ _⟩
   have : IsFiniteMeasure ρ := ⟨isCompact_univ.measure_lt_top⟩
   obtain ⟨m, _, hm⟩ := H.exists_isFiniteMeasure_measurePreserving_quotient_mk ρ
-  -- The functions in the image of `R(φ)` are bounded.
-  obtain ⟨C, hC⟩ := H.exists_enorm_integral_smul_apply_mul_le (E := ℂ) μ ρ one_le_two hφ hc
-    isCompact_univ
+  obtain ⟨C, hC⟩ := exists_forall_ae_norm_toLp_integral_smul_rightTranslation_le (ω := ω) (E := ℂ)
+    (μ := μ) hm hφ hc
   let T := ContRepresentation.integratedOperatorCc (rightTranslation G ℂ ω ρ)
     continuous_rightTranslation_apply_of_isClosed μ ⟨⟨φ, hφ⟩, hc⟩
   have hT (u) : T u = ∫ g, φ g • rightTranslation G ℂ ω ρ g u ∂μ :=
     ContRepresentation.integratedOperatorCc_apply _ _ μ _ u
-  have hb (u : EquivariantL2 ω ρ ℂ) : ∀ᵐ x ∂m, ‖toLp hm (T u) x‖ ≤ C * ‖u‖ := by
-    obtain ⟨f, hf, rfl⟩ := u.exists_toEquivariantL2_eq
-    filter_upwards [coeFn_toLp_integral_smul_rightTranslation (μ := μ) hm hφ hc hf] with x hx
-    have h := hC hf.stronglyMeasurable hf.norm_map_smul x (mem_univ _)
-    rw [← eNorm_toEquivariantL2 hf] at h
-    rw [hT, hx]
-    simpa using ENNReal.toReal_mono (by finiteness) h
   have hS : IsCompactOperator ((toLp hm).toContinuousLinearMap.comp T) :=
-    ContinuousLinearMap.isCompactOperator_of_ae_norm_le hb
+    ContinuousLinearMap.isCompactOperator_of_ae_norm_le fun u ↦ by
+      simpa only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap, hT]
+        using hC u
   simp only [← hT]
   exact IsCompactOperator.of_norm_le_mul_norm (C := 1) hS fun u ↦ by simp
 

@@ -35,8 +35,9 @@ square integrable functions that transform under `ω` with ordinary `L²` spaces
 * `TauCeti.EquivariantL2.separableSpace`: separability, for separable `m` and `E`.
 * `TauCeti.isEquivariantL2_smul_measure_iff`,
   `TauCeti.EquivariantL2.norm_sq_toEquivariantL2_smul_measure`: rescaling the measure.
-* `TauCeti.IsEquivariantL2.locallyIntegrable`: for a closed subgroup `H` of a locally compact group
-  `X`, functions in the space are locally integrable on `X`.
+* `TauCeti.IsEquivariantL2.locallyIntegrable`: for a closed subgroup `H` of a second countable
+  locally compact Hausdorff group `X` and a nonzero right invariant measure `ρ` that is finite on
+  compact sets, functions in the space are locally integrable for every Haar measure on `X`.
 -/
 
 public noncomputable section
