@@ -17,6 +17,7 @@ import TauCeti.Geometry.Lie.FundamentalVectorField.Adjoint
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Exponential
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Lie.Algebra
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SobolevCoefficient
 
 /-!
 # The nonlinear Coulomb slice at a principal connection of Sobolev class
@@ -69,6 +70,10 @@ the slice `Θ + a₀ + ker d_{Θ + a₀}*` by `exp ξ` for a unique small `ξ �
   `TauCeti.AssociatedBundle`: the transform by such an `exp ξ` preserves the Coulomb condition.
 * `TauCeti.AssociatedBundle.exists_openPartialHomeomorph_sobolevGaugeExp`: the slice.
 * `TauCeti.AssociatedBundle.exists_contDiffAt_sobolevGaugeExp_sub_mem_ker`: Coulomb gauge.
+* `TauCeti.AssociatedBundle.hasFDerivAt_sobolevGaugeExp_ofContMDiffSection`: the derivative of
+  `(ξ, a) ↦ exp(ξ) · a` at `(0, η₀)` for a smooth `η₀` is `(ρ, b) ↦ d_{Θ + η₀} ρ + b`.
+* `TauCeti.AssociatedBundle.exists_contDiffAt_sobolevGaugeExp_sub_mem_ker'`: Coulomb gauge, without
+  a choice of complement.
 
 ## References
 
@@ -483,6 +488,29 @@ theorem sobolevGaugeExp_ofContMDiffSection_eq_expGaugeTransform (hΘ : IsConnect
   exact CovariantDerivative.sobolevGaugeExp_ofContMDiffSection_eq_of_hasSum
     (covariantDerivative (F := AdjointModule IG G) Θ) A B _ hs _ (hasSum_expGaugeTransform hΘ ξ η)
 
+omit [IG.Boundaryless] in
+/-- **The infinitesimal gauge action at a smooth connection.** For a smooth tensorial one-form `η₀`,
+the derivative of `(ξ, a) ↦ exp(ξ) · a` at `(0, η₀)` is `(ρ, b) ↦ d_{Θ + η₀} ρ + b`. -/
+theorem hasFDerivAt_sobolevGaugeExp_ofContMDiffSection (hΘ : IsConnectionForm Θ)
+    (hs : finrank ℝ E < 2 * s) (η₀ : adTensorialForms G P I₀ IG 1) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G)
+      (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η₀.property)) ⊤
+    HasFDerivAt (fun p : A.sobolevSpace (s + 1) × B.sobolevSpace s ↦
+        (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+          (oneFormAction I₀ IG P (AdjointModule IG G)) hs p.1 p.2)
+      (((covariantDerivative (F := AdjointModule IG G)
+        (Θ + (η₀ : SmoothForm _ _ EG 1))).sobolevCovariantDerivativeCLM A B
+          (le_refl (s + 1))).coprod (.id ℝ (B.sobolevSpace s)))
+      (0, B.ofContMDiffSection s (adTensorialOneFormsEquivSection η₀)) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  rw [← sobolevCovariantDerivativeAddCLM_eq_sobolevCovariantDerivativeCLM A B B hΘ
+    (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η₀.property)) _
+    (fun x X ↦ by rw [adTensorialOneFormsEquivSection_apply_apply, add_sub_cancel_left,
+      coe_adTensorialFormsEquivAdjointBundleForms]) (le_refl (s + 1)) hs (lt_add_one s).le le_rfl]
+  exact (covariantDerivative (F := AdjointModule IG G) Θ).hasFDerivAt_sobolevGaugeExp_zero
+    A B (oneFormAction I₀ IG P (AdjointModule IG G)) hs _
+
 end Fibre
 
 section Slice
@@ -560,6 +588,31 @@ theorem exists_contDiffAt_sobolevGaugeExp_sub_mem_ker (hΘ : IsConnectionForm Θ
   intro N hN
   exact (isMetricCompatible_covariantDerivative
     hΘ).exists_contDiffAt_sobolevGaugeExp_sub_mem_ker A B _ hs a₀ hN
+
+/-- **Coulomb gauge relative to a principal connection of class `H^s`, for some complement.** Every
+connection `Θ + a` close to `Θ + a₀` in `H^s` is moved by some `exp(ξ(a))` into Coulomb gauge
+relative to `Θ + a₀`, where `ξ(a) ∈ H^(s + 1)(ad P)` vanishes at `a₀` and depends analytically on
+`a` at `a₀`. This is `TauCeti.AssociatedBundle.exists_contDiffAt_sobolevGaugeExp_sub_mem_ker` for a
+chosen closed complement of the infinitesimal stabilizer. -/
+theorem exists_contDiffAt_sobolevGaugeExp_sub_mem_ker' (hΘ : IsConnectionForm Θ)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (a₀ : B.sobolevSpace s) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    ∃ ξ : B.sobolevSpace s → A.sobolevSpace (s + 1), ξ a₀ = 0 ∧ ContDiffAt ℝ ω ξ a₀ ∧
+      ∀ᶠ a in 𝓝 a₀, (covariantDerivative (F := AdjointModule IG G)
+        Θ).sobolevFormalAdjointAddCLM A B B (oneFormAction I₀ IG P (AdjointModule IG G))
+          (sub_add_cancel s 1).le hs le_rfl (sub_one_lt s).le a₀
+          ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
+            (oneFormAction I₀ IG P (AdjointModule IG G)) hs (ξ a) a - a₀) = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  obtain ⟨N, hN⟩ := (isMetricCompatible_covariantDerivative (F := AdjointModule IG G)
+    hΘ).exists_isTopCompl_ker_sobolevCovariantDerivativeAddCLM A B
+      (oneFormAction I₀ IG P (AdjointModule IG G)) hs a₀
+  obtain ⟨ξ, hξ₀, hξ, hslice, -⟩ := exists_contDiffAt_sobolevGaugeExp_sub_mem_ker A B hΘ hs a₀ hN
+  refine ⟨fun a ↦ (ξ a).val, (congrArg Subtype.val hξ₀).trans N.coe_zero, ?_, hslice⟩
+  -- The normed structure of `N` is read off from `hξ` by unification, `(_)`: instance search
+  -- does not find it here.
+  exact @ContDiffAt.continuousLinearMap_comp ℝ (B.sobolevSpace s) N (A.sobolevSpace (s + 1)) _ _ _
+    (_) (_) _ _ ξ a₀ ω N.subtypeL hξ
 
 end Slice
 

@@ -42,6 +42,8 @@ transformation `ξ` and `T a = [a, ξ]`.
 * `ContinuousLinearMap.hasDerivAt_affineExp_smul`,
   `ContinuousLinearMap.eq_affineExp_smul_of_hasDerivAt`: it is the flow of the affine vector field.
 * `ContinuousLinearMap.hasSum_affineExp_sub_self`: the power series of the displacement.
+* `ContinuousLinearMap.affineExp_eq_exp_add_affineExp_zero`: it is an affine map with linear part
+  `exp T`.
 * `ContinuousLinearMap.map_affineExp`: naturality under intertwining operators.
 * `ContinuousLinearMap.affineExp_add_zero_of_comm`: the exponential of a sum of commuting linear
   vector fields.
@@ -83,6 +85,12 @@ theorem affineExp_zero (b a : Y) : affineExp 0 b a = a + b := by
 @[simp]
 theorem affineExp_zero_right (T : Y →L[ℝ] Y) (a : Y) : affineExp T 0 a = exp T a := by
   simp [affineExp_def]
+
+/-- The exponential of an affine vector field is an affine map, whose linear part is the
+exponential of the linear part of the vector field. -/
+theorem affineExp_eq_exp_add_affineExp_zero (T : Y →L[ℝ] Y) (b a : Y) :
+    affineExp T b a = exp T a + affineExp T b 0 := by
+  rw [affineExp_def, affineExp_def, map_zero, zero_add]
 
 variable [CompleteSpace Y]
 
