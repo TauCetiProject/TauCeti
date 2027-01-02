@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Tree.Basic
 public import TauCeti.Combinatorics.Tree.BranchingNumber
 import TauCeti.Combinatorics.ElectricalNetwork.Infinite.NashWilliams
+import TauCeti.Data.List.DropLastEdge
 import TauCeti.Data.List.Infix
 
 /-!
@@ -39,6 +40,11 @@ not treated here.
   infinity.
 * `TauCeti.LocallyFiniteTree.resistanceToInfty_biasedNetwork_lt_top`: for `0 < λ < br T`, the
   resistance of the `λ`-biased network from the root to infinity is finite.
+* `TauCeti.LocallyFiniteTree.tsum_inv_tsum_le_resistanceToInfty_biasedNetwork`: on an infinite
+  tree, the Nash-Williams lower bound for the resistance to infinity by disjoint cutsets.
+* `TauCeti.LocallyFiniteTree.tsum_pow_div_generationSize_le_resistanceToInfty_biasedNetwork`: on an
+  infinite tree, the resistance to infinity is at least the sum of `λ ^ n` divided by the size of
+  the generation `n`, over `n ≥ 1`.
 * `TauCeti.LocallyFiniteTree.IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum`: on an infinite
   tree, the reciprocal of the resistance to infinity is at most the sum over a cutset.
 * `TauCeti.LocallyFiniteTree.resistanceToInfty_biasedNetwork_eq_top`: on an infinite tree, for
@@ -52,7 +58,7 @@ not treated here.
 
 public section
 
-open scoped ENNReal NNReal
+open scoped ENNReal Function NNReal
 
 namespace TauCeti.LocallyFiniteTree
 
@@ -164,6 +170,30 @@ theorem resistanceToInfty_biasedNetwork_lt_top (hlam : 0 < lam)
   exact (ElectricalNetwork.resistanceToInfty_le_flowEnergyToInfty
     (T.isLocallyFiniteNetwork_biasedNetwork lam) hΘ).trans_lt hE
 
+/-- The `0`-biased network has no edges, so its resistance to infinity is `0`, a junk value: all
+wired networks with at least two vertices are disconnected. -/
+@[simp]
+theorem resistanceToInfty_biasedNetwork_zero (x : {u : List ℕ // T.IsVertex u}) :
+    (T.biasedNetwork 0).resistanceToInfty x = 0 := by
+  classical
+  refine nonpos_iff_eq_zero.1 ((T.biasedNetwork 0).resistanceToInfty_le_iff.2 fun S ↦ ?_)
+  by_cases hx : x ∈ S
+  swap
+  · simp [hx]
+  have hcond (y z) : (T.biasedNetwork 0).cond y z = 0 := by
+    rw [biasedNetwork_cond, ite_eq_right_iff]
+    intro h
+    have hyz : max y.val.length z.val.length ≠ 0 := by
+      rcases h with ⟨h, -⟩ | ⟨h, -⟩ <;> have := List.length_pos_iff.2 h <;> omega
+    simp [hyz]
+  rw [ElectricalNetwork.wiredResistance_of_mem _ hx,
+    ElectricalNetwork.effResistance_eq_zero_of_not_connected, ENNReal.ofReal_zero]
+  intro h
+  have : Nonempty S := ⟨⟨x, hx⟩⟩
+  obtain ⟨y, hy⟩ := h.preconnected.exists_adj_of_nontrivial (some ⟨x, hx⟩)
+  rw [ElectricalNetwork.graph_adj] at hy
+  cases y <;> simp [hcond, -biasedNetwork_cond] at hy
+
 /-- For `0 < λ`, of two adjacent vertices of the `λ`-biased network, one is a child of the other. -/
 private theorem exists_eq_append_singleton_of_adj (hlam : 0 < lam) {x y : {u // T.IsVertex u}}
     (h : (T.biasedNetwork lam).graph.Adj x y) :
@@ -188,6 +218,57 @@ private theorem isRay_of_injective (hlam : 0 < lam) {p : ℕ → {u // T.IsVerte
     have := hinj (Subtype.ext (List.append_inj_left' (hi.symm.trans hj) rfl))
     omega
 
+/-- **The Nash-Williams inequality on a tree**: on an infinite locally finite tree, for every
+`λ ≥ 0` and all pairwise disjoint cutsets `C k`, finite or not, the resistance of the `λ`-biased
+network from the root to infinity is at least the sum over `k` of the reciprocals of
+`∑ λ ^ (-|x|)`, `x ∈ C k`, computed in `[0, ∞]`. -/
+theorem tsum_inv_tsum_le_resistanceToInfty_biasedNetwork {ι : Type*} {C : ι → Set (List ℕ)}
+    (hC : ∀ k, T.IsCutset (C k)) (hdisj : Pairwise (Disjoint on C)) (hT : ¬T.IsFinite)
+    (lam : ℝ≥0) :
+    ∑' k, (∑' x : C k, (lam : ℝ≥0∞)⁻¹ ^ (x : List ℕ).length)⁻¹ ≤
+      (T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩ := by
+  classical
+  obtain rfl | hlam := eq_zero_or_pos lam
+  · obtain ⟨r, hr⟩ := (exists_isRay_iff T).2 hT
+    refine (tsum_eq_zero_iff.2 fun k ↦ ENNReal.inv_eq_zero.2 ?_).trans_le zero_le
+    obtain ⟨n, hn⟩ := (hC k).exists_apply_mem hr
+    exact tsum_eq_top_of_eq_top ⟨⟨_, hn⟩, by simp [(hC k).ne_nil hn]⟩
+  have : Infinite {u // T.IsVertex u} := Set.infinite_coe_iff.2 (isFinite_iff.not.1 hT)
+  choose D hDC hDfin hD using fun k ↦ (hC k).exists_finite_subset
+  have hfin (k) : {y : {u // T.IsVertex u} | y.val ∈ D k}.Finite :=
+    (hDfin k).preimage Subtype.val_injective.injOn
+  -- The edge from the parent of `y` to `y`.
+  let e (y : {u // T.IsVertex u}) : Sym2 {u // T.IsVertex u} :=
+    s(⟨y.val.dropLast, y.property.dropLast⟩, y)
+  have he : Function.Injective e := fun y z h ↦ Subtype.ext <| List.sym2_dropLast_injective <| by
+    simpa [e, Sym2.eq_swap] using congrArg (Sym2.map Subtype.val) h
+  refine le_trans (tsum_le_tsum fun k ↦ ENNReal.inv_le_inv.2 ?_)
+    (ElectricalNetwork.tsum_inv_le_resistanceToInfty (T.isLocallyFiniteNetwork_biasedNetwork lam)
+      (connected_graph_biasedNetwork T hlam).preconnected (a := ⟨[], isVertex_nil⟩)
+      (fun k ↦ (hfin k).toFinset.image e) (fun i j hij ↦ ?_) fun k p hp0 hinj hadj ↦ ?_)
+  · let G : List ℕ → ℝ≥0∞ := (C k).indicator fun u ↦ (lam : ℝ≥0∞)⁻¹ ^ u.length
+    calc ∑ z ∈ (hfin k).toFinset.image e, ENNReal.ofReal ((T.biasedNetwork lam).edgeCond z)
+        = ∑ y ∈ (hfin k).toFinset, ENNReal.ofReal ((T.biasedNetwork lam).edgeCond (e y)) :=
+          Finset.sum_image he.injOn
+      _ = ∑ y ∈ (hfin k).toFinset, G y.val := Finset.sum_congr rfl fun y hy ↦ by
+          have hy : y.val ∈ D k := (hfin k).mem_toFinset.1 hy
+          have hc : (T.biasedNetwork lam).edgeCond (e y) = ((lam ^ y.val.length)⁻¹ : ℝ≥0) := by
+            simp [e, (hD k).ne_nil hy]
+          rw [hc, ENNReal.ofReal_coe_nnreal, ENNReal.coe_inv (pow_ne_zero _ hlam.ne')]
+          simp [G, hDC k hy, ENNReal.inv_pow]
+      _ ≤ ∑' y : {u // T.IsVertex u}, G y.val := sum_le_tsum _
+      _ ≤ ∑' u, G u := tsum_comp_le_tsum_of_injective Subtype.val_injective G
+      _ = _ := (tsum_subtype _ _).symm
+  · refine (Finset.disjoint_image he).2 (Finset.disjoint_left.2 fun y hi hj ↦ ?_)
+    exact Set.disjoint_left.1 (hdisj hij) (hDC i ((hfin i).mem_toFinset.1 hi))
+      (hDC j ((hfin j).mem_toFinset.1 hj))
+  · have hray := isRay_of_injective hlam (congrArg Subtype.val hp0) hinj hadj
+    obtain ⟨n, hn0, hn⟩ := (hD k).exists_pos_apply_mem hray
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one.2 hn0
+    exact ⟨n, Finset.mem_image.2 ⟨p (n + 1), (hfin k).mem_toFinset.2 hn, congrArg (s(·, p (n + 1)))
+      ((exists_eq_append_singleton_iff (x := p n) (y := p (n + 1)) ((hD k).ne_nil hn)).1
+        (hray.exists_apply_succ n)).symm⟩⟩
+
 /-- **The cutset bound**: on an infinite locally finite tree, for every `λ ≥ 0` and every cutset
 `C`, finite or not, the reciprocal of the resistance of the `λ`-biased network from the root to
 infinity is at most the sum of `λ ^ (-|x|)` over `x ∈ C`, computed in `[0, ∞]`. -/
@@ -195,44 +276,24 @@ theorem IsCutset.inv_resistanceToInfty_biasedNetwork_le_tsum {C : Set (List ℕ)
     (hC : T.IsCutset C) (hT : ¬T.IsFinite) (lam : ℝ≥0) :
     ((T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩)⁻¹ ≤
       ∑' x : C, (lam : ℝ≥0∞)⁻¹ ^ (x : List ℕ).length := by
-  classical
-  obtain rfl | hlam := eq_zero_or_pos lam
-  · obtain ⟨r, hr⟩ := (exists_isRay_iff T).2 hT
-    obtain ⟨n, hn⟩ := hC.exists_apply_mem hr
-    exact le_top.trans_eq (tsum_eq_top_of_eq_top ⟨⟨_, hn⟩, by simp [hC.ne_nil hn]⟩).symm
-  have : Infinite {u // T.IsVertex u} := Set.infinite_coe_iff.2 (isFinite_iff.not.1 hT)
-  obtain ⟨D, hDC, hDfin, hD⟩ := hC.exists_finite_subset
-  have hfin : {y : {u // T.IsVertex u} | y.val ∈ D}.Finite :=
-    hDfin.preimage Subtype.val_injective.injOn
-  -- The edge from the parent of `y` to `y`.
-  let e (y : {u // T.IsVertex u}) : Sym2 {u // T.IsVertex u} :=
-    s(⟨y.val.dropLast, y.property.dropLast⟩, y)
-  have hNW := ElectricalNetwork.tsum_inv_le_resistanceToInfty
-    (T.isLocallyFiniteNetwork_biasedNetwork lam) (connected_graph_biasedNetwork T hlam).preconnected
-    (a := ⟨[], isVertex_nil⟩) (fun _ : Unit ↦ hfin.toFinset.image e)
-    (fun _ _ h ↦ (h rfl).elim) fun _ p hp0 hinj hadj ↦ by
-      have hray := isRay_of_injective hlam (congrArg Subtype.val hp0) hinj hadj
-      obtain ⟨n, hn0, hn⟩ := hD.exists_pos_apply_mem hray
-      obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one.2 hn0
-      exact ⟨n, Finset.mem_image.2 ⟨p (n + 1), hfin.mem_toFinset.2 hn, congrArg (s(·, p (n + 1)))
-        ((exists_eq_append_singleton_iff (x := p n) (y := p (n + 1)) (hD.ne_nil hn)).1
-          (hray.exists_apply_succ n)).symm⟩⟩
-  rw [tsum_fintype, Fintype.sum_unique] at hNW
-  let G : List ℕ → ℝ≥0∞ := C.indicator fun u ↦ (lam : ℝ≥0∞)⁻¹ ^ u.length
-  calc ((T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩)⁻¹
-      ≤ ∑ z ∈ hfin.toFinset.image e, ENNReal.ofReal ((T.biasedNetwork lam).edgeCond z) :=
-        ENNReal.inv_le_iff_inv_le.1 hNW
-    _ ≤ ∑ y ∈ hfin.toFinset, ENNReal.ofReal ((T.biasedNetwork lam).edgeCond (e y)) :=
-        Finset.sum_image_le_of_nonneg fun _ _ ↦ zero_le
-    _ = ∑ y ∈ hfin.toFinset, G y.val := Finset.sum_congr rfl fun y hy ↦ by
-        have hy : y.val ∈ D := hfin.mem_toFinset.1 hy
-        have hc : (T.biasedNetwork lam).edgeCond (e y) = ((lam ^ y.val.length)⁻¹ : ℝ≥0) := by
-          simp [e, hD.ne_nil hy]
-        rw [hc, ENNReal.ofReal_coe_nnreal, ENNReal.coe_inv (pow_ne_zero _ hlam.ne')]
-        simp [G, hDC hy, ENNReal.inv_pow]
-    _ ≤ ∑' y : {u // T.IsVertex u}, G y.val := sum_le_tsum _
-    _ ≤ ∑' u, G u := tsum_comp_le_tsum_of_injective Subtype.val_injective G
-    _ = _ := (tsum_subtype _ _).symm
+  simpa [ENNReal.inv_le_iff_inv_le] using tsum_inv_tsum_le_resistanceToInfty_biasedNetwork
+    (fun _ : Unit ↦ hC) Subsingleton.pairwise hT lam
+
+/-- **The level bound**: on an infinite locally finite tree with generations `T_n`, the resistance
+of the `λ`-biased network from the root to infinity is at least `∑ λ ^ n / |T_n|` over `n ≥ 1`. -/
+theorem tsum_pow_div_generationSize_le_resistanceToInfty_biasedNetwork (hT : ¬T.IsFinite)
+    (lam : ℝ≥0) :
+    ∑' n : ℕ, (lam : ℝ≥0∞) ^ (n + 1) / T.generationSize (n + 1) ≤
+      (T.biasedNetwork lam).resistanceToInfty ⟨[], isVertex_nil⟩ := by
+  refine le_of_eq_of_le (tsum_congr fun n ↦ ?_) <| tsum_inv_tsum_le_resistanceToInfty_biasedNetwork
+    (C := fun n ↦ {x | T.IsVertex x ∧ x.length = n + 1})
+    (fun n ↦ T.isCutset_setOf_isVertex_length n.succ_ne_zero)
+    (fun i j hij ↦ Set.disjoint_left.2 fun x hi hj ↦
+      hij (Nat.succ_injective (hi.2.symm.trans hj.2))) hT lam
+  have hn : T.generationSize (n + 1) ≠ 0 := fun h ↦
+    hT (isFinite_iff_exists_generationSize_eq_zero.2 ⟨_, h⟩)
+  rw [tsum_setOf_isVertex_length_comp_length ((lam : ℝ≥0∞)⁻¹ ^ ·)]
+  simp [ENNReal.mul_inv, hn, ← ENNReal.inv_pow, div_eq_mul_inv, mul_comm]
 
 /-- **Infinite resistance above the branching number**: on an infinite locally finite tree, if
 `br T < λ`, then the resistance of the `λ`-biased network from the root to infinity is infinite. -/

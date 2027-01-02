@@ -62,10 +62,8 @@ theorem branchingNumber_le_lowerGrowth (T : LocallyFiniteTree) :
   calc
     _ ≤ ∑' x : {x | T.IsVertex x ∧ x.length = n}, t⁻¹ ^ (x : List ℕ).length :=
       iInf₂_le _ (T.isCutset_setOf_isVertex_length hn0.ne')
-    _ = ∑' _x : {x | T.IsVertex x ∧ x.length = n}, t⁻¹ ^ n :=
-      tsum_congr fun x ↦ by rw [x.property.2]
-    _ = (T.generationSize n : ℝ≥0∞) * t⁻¹ ^ n := by
-      rw [ENNReal.tsum_set_const, ← natCast_generationSize, ENat.toENNReal_coe]
+    _ = (T.generationSize n : ℝ≥0∞) * t⁻¹ ^ n :=
+      (tsum_setOf_isVertex_length_comp_length (t⁻¹ ^ ·) n).trans (nsmul_eq_mul _ _)
     _ ≤ (μ * t⁻¹) ^ n := by rw [mul_pow]; exact mul_le_mul_left hn.le _
 
 /-- On a finite tree the `n`th roots of the generation sizes tend to `0`. -/
@@ -157,9 +155,8 @@ theorem IsSphericallySymmetric.branchingNumber_eq_lowerGrowth (hs : T.IsSpherica
   obtain ⟨c, hc, hbound⟩ := exists_pos_mul_pow_le_generationSize htg
   have hflow := hs.isFlow_div_generationSize hinf c
   refine hbt.not_ge (hflow.le_branchingNumber ?_ fun x hx _ ↦ ?_)
-  · have hd : (T.rootDegree : ℝ≥0) ≠ 0 := Nat.cast_ne_zero.2 fun h ↦
-      hinf (isFinite_iff_exists_generationSize_eq_zero.2 ⟨1, by rwa [generationSize_one]⟩)
-    simpa [strength_eq, nsmul_eq_mul, mul_div_cancel₀ c hd] using hc
+  · rwa [strength_div_generationSize fun h ↦
+      hinf (isFinite_iff_exists_generationSize_eq_zero.2 ⟨1, by rwa [generationSize_one]⟩)]
   · have hn : T.generationSize x.length ≠ 0 := fun h ↦ generationSize_eq_zero_iff.1 h x hx rfl
     rw [← one_div, div_le_div_iff₀ (by positivity) (pow_pos ht _), one_mul]
     exact hbound _
