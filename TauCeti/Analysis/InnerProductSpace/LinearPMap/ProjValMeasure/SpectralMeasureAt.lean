@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 public import TauCeti.Probability.Moments.PolynomialDensity
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralIntegral
-import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
+import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Polynomial
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 
 /-!
@@ -101,75 +101,15 @@ theorem _root_.IsSelfAdjoint.isSpectralMeasureAt_iff (hA : IsSelfAdjoint A) :
     rw [← neg_sub, hu, _root_.map_neg] at hR
     rw [← hA.neg_inner_resolvent_apply_eq_resolventTransform (hres hz), ← inner_neg_right, hR]
 
-/-- A complex polynomial is Borel measurable on the real line. -/
-private theorem measurable_eval_ofReal (q : ℂ[X]) : Measurable fun x : ℝ ↦ q.eval (x : ℂ) :=
-  (q.continuous.comp Complex.continuous_ofReal).measurable
-
-/-- The spectral integral of the polynomial `q` against the spectral measure of `A`. -/
-private noncomputable def polyIntegral (hA : IsSelfAdjoint A) (q : ℂ[X]) : H →ₗ.[ℂ] H :=
-  (A.spectralPVM hA).spectralIntegral (fun x : ℝ ↦ q.eval (x : ℂ))
-    (measurable_eval_ofReal q)
-
-/-- `1(A) ξ = ξ`. -/
-private theorem mem_graph_polyIntegral_one (hA : IsSelfAdjoint A) (ξ : H) :
-    (ξ, ξ) ∈ (polyIntegral hA 1).graph := by
-  have e : (fun x : ℝ ↦ (1 : ℂ[X]).eval (x : ℂ)) = 1 := by ext; simp
-  simp only [polyIntegral, e, ProjValMeasure.spectralIntegral_one]
-  exact (exists_apply_eq_iff_mem_graph _).1 ⟨Submodule.mem_top, rfl⟩
-
-/-- If `q(A) ξ = u` and `A u = w`, then `(X q)(A) ξ = w`. -/
-private theorem mem_graph_polyIntegral_X_mul (hA : IsSelfAdjoint A) {u w : H} {q : ℂ[X]}
-    (hu : (ξ, u) ∈ (polyIntegral hA q).graph) (hw : (u, w) ∈ A.graph) :
-    (ξ, w) ∈ (polyIntegral hA (X * q)).graph := by
-  rw [← congrArg graph hA.spectralIntegral_ofReal_spectralPVM] at hw
-  obtain ⟨hξ, rfl⟩ := (exists_apply_eq_iff_mem_graph _).2 hu
-  obtain ⟨hd, rfl⟩ := (exists_apply_eq_iff_mem_graph _).2 hw
-  have e : (fun x : ℝ ↦ (X * q).eval (x : ℂ)) =
-      (fun x : ℝ ↦ (x : ℂ)) * fun x : ℝ ↦ q.eval (x : ℂ) := by ext; simp
-  simp only [polyIntegral, e]
-  exact (exists_apply_eq_iff_mem_graph _).1
-    ⟨_, (ProjValMeasure.spectralIntegral_apply_spectralIntegral_apply _ _ _ ⟨ξ, hξ⟩ hd).symm⟩
-
-/-- If `p(A) ξ = u` and `q(A) ξ = w`, then `(p + q)(A) ξ = u + w`. -/
-private theorem mem_graph_polyIntegral_add (hA : IsSelfAdjoint A) {u w : H} {p q : ℂ[X]}
-    (hu : (ξ, u) ∈ (polyIntegral hA p).graph) (hw : (ξ, w) ∈ (polyIntegral hA q).graph) :
-    (ξ, u + w) ∈ (polyIntegral hA (p + q)).graph := by
-  have e : (fun x : ℝ ↦ (p + q).eval (x : ℂ)) =
-      (fun x : ℝ ↦ p.eval (x : ℂ)) + fun x : ℝ ↦ q.eval (x : ℂ) := by ext; simp
-  simp only [polyIntegral, e]
-  exact le_graph_of_le (ProjValMeasure.add_le_spectralIntegral_add _ _ _)
-    ((mem_graph_add_iff _ _).2 ⟨_, _, hu, hw, rfl⟩)
-
-/-- If `q(A) ξ = u`, then `(c q)(A) ξ = c u`, also for `c = 0`. -/
-private theorem mem_graph_polyIntegral_smul (hA : IsSelfAdjoint A) {u : H} {q : ℂ[X]} (c : ℂ)
-    (hu : (ξ, u) ∈ (polyIntegral hA q).graph) :
-    (ξ, c • u) ∈ (polyIntegral hA (c • q)).graph := by
-  have e : (fun x : ℝ ↦ (c • q).eval (x : ℂ)) = c • fun x : ℝ ↦ q.eval (x : ℂ) := by ext; simp
-  simp only [polyIntegral, e]
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp only [zero_smul, ProjValMeasure.spectralIntegral_zero]
-    exact (exists_apply_eq_iff_mem_graph _).1 ⟨Submodule.mem_top, rfl⟩
-  · obtain ⟨hξ, rfl⟩ := (exists_apply_eq_iff_mem_graph _).2 hu
-    rw [ProjValMeasure.spectralIntegral_smul _ hc
-      (measurable_eval_ofReal q)]
-    exact (exists_apply_eq_iff_mem_graph _).1 ⟨hξ, rfl⟩
-
-/-- If `A (v k) = v (k + 1)` for all `k < n`, then `Xⁿ(A) (v 0) = v n`. -/
-private theorem mem_graph_polyIntegral_X_pow (hA : IsSelfAdjoint A) {v : ℕ → H} (n : ℕ)
-    (hv : ∀ k < n, (v k, v (k + 1)) ∈ A.graph) :
-    (v 0, v n) ∈ (polyIntegral hA (X ^ n)).graph := by
-  induction n with
-  | zero => simpa using mem_graph_polyIntegral_one hA (v 0)
-  | succ n ih =>
-    simpa only [pow_succ'] using mem_graph_polyIntegral_X_mul hA
-      (ih fun k hk ↦ hv k (hk.trans n.lt_succ_self)) (hv n n.lt_succ_self)
-
 /-- Let `A` be self-adjoint and let `v 0, …, v n` be vectors with `A (v k) = v (k + 1)` for `k < n`.
 Then the spectral measure of `A` at `v 0` has a finite `n`-th moment. -/
 theorem _root_.IsSelfAdjoint.integrable_pow_diag_spectralPVM (hA : IsSelfAdjoint A) {v : ℕ → H}
     (n : ℕ) (hv : ∀ k < n, (v k, v (k + 1)) ∈ A.graph) :
     Integrable (fun x : ℝ ↦ x ^ n) ((A.spectralPVM hA).diag (v 0)) := by
-  obtain ⟨hξ, -⟩ := (exists_apply_eq_iff_mem_graph _).2 (mem_graph_polyIntegral_X_pow hA n hv)
+  rw [← congrArg graph hA.spectralIntegral_ofReal_spectralPVM] at hv
+  obtain ⟨hξ, -⟩ := (exists_apply_eq_iff_mem_graph _).2
+    ((A.spectralPVM hA).mem_graph_spectralIntegral_eval_X_pow
+      Complex.continuous_ofReal.measurable n hv)
   have hi := ((ProjValMeasure.mem_spectralIntegral_domain_iff_memLp _ _ _).1 hξ).integrable
     one_le_two
   simp only [eval_pow, eval_X, ← Complex.ofReal_pow] at hi
@@ -181,9 +121,11 @@ Then the `n`-th moment of the spectral measure of `A` at `v 0` is
 theorem _root_.IsSelfAdjoint.integral_pow_diag_spectralPVM (hA : IsSelfAdjoint A) {v : ℕ → H}
     (n : ℕ) (hv : ∀ k < n, (v k, v (k + 1)) ∈ A.graph) :
     ((∫ x, x ^ n ∂(A.spectralPVM hA).diag (v 0) : ℝ) : ℂ) = ⟪v 0, v n⟫_ℂ := by
-  obtain ⟨hξ, h⟩ := (exists_apply_eq_iff_mem_graph _).2 (mem_graph_polyIntegral_X_pow hA n hv)
-  rw [← h]
-  refine Eq.trans ?_ (ProjValMeasure.inner_spectralIntegral_apply _ _ ⟨v 0, hξ⟩ (v 0)).symm
+  rw [← congrArg graph hA.spectralIntegral_ofReal_spectralPVM] at hv
+  obtain ⟨hξ, h⟩ := (exists_apply_eq_iff_mem_graph _).2
+    ((A.spectralPVM hA).mem_graph_spectralIntegral_eval_X_pow
+      Complex.continuous_ofReal.measurable n hv)
+  rw [← h, ProjValMeasure.inner_spectralIntegral_apply]
   rw [ProjValMeasure.integral_polarizedComplexMeasure_self, ← integral_complex_ofReal]
   simp
 
@@ -194,40 +136,35 @@ theorem _root_.IsSelfAdjoint.polynomialsDense_diag_spectralPVM (hA : IsSelfAdjoi
     (h : ∀ S : Submodule ℂ H, ξ ∈ S → (∀ p ∈ A.graph, p.1 ∈ S → p.2 ∈ S) →
       Dense (S : Set H)) :
     ((A.spectralPVM hA).diag ξ).PolynomialsDense := by
+  let P := A.spectralPVM hA
+  have hm := Complex.continuous_ofReal.measurable
   -- The vectors `q(A) ξ` form a subspace that contains `ξ` and is closed under `A`.
   let S : Submodule ℂ H :=
-    { carrier := {u | ∃ q : ℂ[X], (ξ, u) ∈ (polyIntegral hA q).graph}
-      add_mem' := fun ⟨_, hp⟩ ⟨_, hq⟩ ↦ ⟨_, mem_graph_polyIntegral_add hA hp hq⟩
+    { carrier := {u | ∃ q : ℂ[X], (ξ, u) ∈
+        (P.spectralIntegral (fun x : ℝ ↦ q.eval (x : ℂ)) (q.continuous.measurable.comp hm)).graph}
+      add_mem' := fun ⟨_, hp⟩ ⟨_, hq⟩ ↦ ⟨_, P.mem_graph_spectralIntegral_eval_add hm hp hq⟩
       zero_mem' := ⟨0, by simpa using
-        mem_graph_polyIntegral_smul hA 0 (mem_graph_polyIntegral_one hA ξ)⟩
-      smul_mem' := fun c _ ⟨_, hq⟩ ↦ ⟨_, mem_graph_polyIntegral_smul hA c hq⟩ }
-  have hS : Dense (S : Set H) := h S ⟨1, mem_graph_polyIntegral_one hA ξ⟩
-    fun p hp ⟨_, hq⟩ ↦ ⟨_, mem_graph_polyIntegral_X_mul hA hq hp⟩
+        P.mem_graph_spectralIntegral_eval_smul hm 0 (P.mem_graph_spectralIntegral_eval_one hm ξ)⟩
+      smul_mem' := fun c _ ⟨_, hq⟩ ↦ ⟨_, P.mem_graph_spectralIntegral_eval_smul hm c hq⟩ }
+  have hS : Dense (S : Set H) := h S ⟨1, P.mem_graph_spectralIntegral_eval_one hm ξ⟩
+    fun p hp ⟨_, hq⟩ ↦ by
+      rw [← congrArg graph hA.spectralIntegral_ofReal_spectralPVM] at hp
+      exact ⟨_, P.mem_graph_spectralIntegral_eval_X_mul hm hq hp⟩
   refine Measure.polynomialsDense_iff.2 fun f hf ε hε ↦ ?_
-  obtain ⟨δ, hδ, hδε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hε
   -- Approximate `f(A) ξ` by `q(A) ξ`, for a Borel representative `g` of `f`.
   have hfm := hf.aestronglyMeasurable
   let g := hfm.mk f
   have hgm : Measurable g := hfm.stronglyMeasurable_mk.measurable
   have hξ := (ProjValMeasure.mem_spectralIntegral_domain_iff_memLp _ hgm ξ).2
     (hf.ae_eq hfm.ae_eq_mk)
-  obtain ⟨_, ⟨q, hq⟩, hlt⟩ := hS.exists_dist_lt
-    ((A.spectralPVM hA).spectralIntegral g hgm ⟨ξ, hξ⟩) (NNReal.coe_pos.2 (ENNReal.coe_pos.1 hδ))
+  obtain ⟨_, ⟨q, hq⟩, hlt⟩ := EMetric.mem_closure_iff.1
+    (hS (P.spectralIntegral g hgm ⟨ξ, hξ⟩)) ε hε
   obtain ⟨hξq, rfl⟩ := (exists_apply_eq_iff_mem_graph _).2 hq
-  refine ⟨q, lt_trans ?_ hδε⟩
-  have hle : (A.spectralPVM hA).spectralIntegral g hgm - polyIntegral hA q ≤
-      (A.spectralPVM hA).spectralIntegral (g - fun x : ℝ ↦ q.eval (x : ℂ))
-        (hgm.sub (measurable_eval_ofReal q)) :=
-    ProjValMeasure.sub_le_spectralIntegral_sub _ _ _
-  obtain ⟨hd, hsub⟩ := hle
-  have hmem : ξ ∈ ((A.spectralPVM hA).spectralIntegral g hgm - polyIntegral hA q).domain :=
-    ⟨hξ, hξq⟩
-  have hfg : (fun x : ℝ ↦ f x - q.eval (x : ℂ)) =ᵐ[(A.spectralPVM hA).diag ξ]
+  refine ⟨q, ?_⟩
+  have hfg : (fun x : ℝ ↦ f x - q.eval (x : ℂ)) =ᵐ[P.diag ξ]
       g - fun x : ℝ ↦ q.eval (x : ℂ) := hfm.ae_eq_mk.sub (ae_eq_refl _)
-  rw [eLpNorm_congr_ae hfg,
-    ← ProjValMeasure.enorm_spectralIntegral_apply_eq_eLpNorm _ _ ⟨ξ, hd hmem⟩,
-    ← hsub (x := ⟨ξ, hmem⟩) rfl, sub_apply _ (polyIntegral hA q) ⟨ξ, hmem⟩, ← eDist_eq_eNorm_sub,
-    edist_lt_coe, ← NNReal.coe_lt_coe, coe_nnDist]
-  exact hlt
+  rw [eDist_eq_eNorm_sub, P.spectralIntegral_apply_sub_spectralIntegral_apply,
+    P.enorm_spectralIntegral_apply_eq_eLpNorm] at hlt
+  exact (eLpNorm_congr_ae hfg).trans_lt hlt
 
 end LinearPMap

@@ -13,9 +13,9 @@ import TauCeti.MeasureTheory.Function.Lp.UniformApproximation
 # Density of polynomials in `Lᵖ` of a measure on a compact interval
 
 Let `μ` be a finite measure on `ℝ` concentrated on a compact interval `[a, b]`, and let
-`p < ∞`. Then every function in `Lᵖ(μ)` is approximated by real polynomials in the `Lᵖ` seminorm:
-continuous functions approximate it because `μ` is weakly regular, and on `[a, b]` every continuous
-function is a uniform limit of polynomials by Weierstrass' theorem, while uniform convergence on
+`p < ∞`. Then every function in `Lᵖ(μ)` is approximated by polynomials in the `Lᵖ` seminorm.
+For real and complex scalars, continuous functions approximate it because `μ` is weakly regular.
+Weierstrass approximation applies to the real and imaginary parts, and uniform convergence on
 `[a, b]` implies convergence in `Lᵖ(μ)` because `μ` is finite and lives on `[a, b]`. For `1 ≤ p`
 this says that the classes of real polynomials are dense in `Lᵖ(μ)`.
 
@@ -45,20 +45,35 @@ namespace MeasureTheory
 
 /-- If `μ` is finite on `[a, b]`, every function in `Lᵖ([a, b], μ)`, `p < ∞`, is within every
 `ε > 0` of a polynomial in the `Lᵖ` seminorm. -/
-theorem MemLp.exists_polynomial_eLpNorm_sub_lt {μ : Measure ℝ} {a b : ℝ}
-    [IsFiniteMeasure (μ.restrict (Icc a b))] {p : ℝ≥0∞} (hp : p ≠ ∞) {f : ℝ → ℝ}
+theorem MemLp.exists_polynomial_eLpNorm_sub_lt {𝕜 : Type*} [RCLike 𝕜]
+    {μ : Measure ℝ} {a b : ℝ}
+    [IsFiniteMeasure (μ.restrict (Icc a b))] {p : ℝ≥0∞} (hp : p ≠ ∞) {f : ℝ → 𝕜}
     (hf : MemLp f p (μ.restrict (Icc a b))) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
-    ∃ P : ℝ[X], eLpNorm (fun x ↦ f x - P.eval x) p (μ.restrict (Icc a b)) < ε := by
+    ∃ P : 𝕜[X], eLpNorm (fun x ↦ f x - P.eval (x : 𝕜)) p (μ.restrict (Icc a b)) < ε := by
   obtain ⟨-, ⟨P, rfl⟩, hP⟩ := hf.exists_mem_eLpNorm_sub_lt_of_forall_ae_dist_lt
-    (S := Set.range fun (P : ℝ[X]) x ↦ P.eval x)
+    (S := Set.range fun (P : 𝕜[X]) (x : ℝ) ↦ P.eval (x : 𝕜))
     (by
       rintro - ⟨P, rfl⟩
-      exact P.continuous.aestronglyMeasurable)
+      exact (P.continuous.comp RCLike.continuous_ofReal).aestronglyMeasurable)
     (fun g δ hδ ↦ by
-      obtain ⟨P, hP⟩ := exists_polynomial_near_of_continuousOn a b g g.continuous.continuousOn δ hδ
-      refine ⟨_, ⟨P, rfl⟩, ae_restrict_of_forall_mem measurableSet_Icc fun x hx ↦ ?_⟩
-      rw [dist_comm, Real.dist_eq]
-      exact hP x hx) hp hε
+      obtain ⟨u, hu⟩ := exists_polynomial_near_of_continuousOn a b (fun x ↦ RCLike.re (g x))
+        (RCLike.continuous_re.comp g.continuous).continuousOn _ (half_pos hδ)
+      obtain ⟨v, hv⟩ := exists_polynomial_near_of_continuousOn a b (fun x ↦ RCLike.im (g x))
+        (RCLike.continuous_im.comp g.continuous).continuousOn _ (half_pos hδ)
+      let φ := algebraMap ℝ 𝕜
+      refine ⟨_, ⟨u.map φ + v.map φ * C RCLike.I, rfl⟩,
+        ae_restrict_of_forall_mem measurableSet_Icc fun x hx ↦ ?_⟩
+      have hev (r : ℝ[X]) : (r.map φ).eval (x : 𝕜) = ((r.eval x : ℝ) : 𝕜) := by
+        rw [← RCLike.algebraMap_eq_ofReal, eval_map, eval₂_at_apply]
+      dsimp only
+      rw [dist_comm, dist_eq_norm, eval_add, eval_mul, eval_C, hev, hev]
+      conv_lhs => arg 1; rhs; rw [← RCLike.re_add_im (g x)]
+      rw [add_sub_add_comm, ← sub_mul, ← RCLike.ofReal_sub, ← RCLike.ofReal_sub]
+      refine (norm_add_le _ _).trans_lt ?_
+      rw [norm_mul, RCLike.norm_ofReal, RCLike.norm_ofReal]
+      have hI : ‖(RCLike.I : 𝕜)‖ ≤ 1 := by rw [RCLike.norm_I]; split <;> simp
+      exact (add_lt_add (hu x hx) ((mul_le_of_le_one_right (abs_nonneg _) hI).trans_lt
+        (hv x hx))).trans_eq (add_halves δ)) hp hε
   exact ⟨P, hP⟩
 
 end MeasureTheory
@@ -76,7 +91,7 @@ theorem denseRange_polynomialEvalLp {μ : Measure ℝ} {a b : ℝ} (hμ : ∀ᵐ
     ⟨((memLp_const_iff hp).1 (by simpa using hmom 0)).resolve_left one_ne_zero⟩
   have hres : μ.restrict (Icc a b) = μ := Measure.restrict_eq_self_of_ae_mem hμ
   refine Metric.denseRange_iff.2 fun u ε hε ↦ ?_
-  obtain ⟨q, hq⟩ := MemLp.exists_polynomial_eLpNorm_sub_lt (a := a) (b := b) hp
+  obtain ⟨q, hq⟩ := MemLp.exists_polynomial_eLpNorm_sub_lt (𝕜 := ℝ) (a := a) (b := b) hp
     (by rw [hres]; exact Lp.memLp u) (ENNReal.ofReal_pos.2 hε).ne'
   refine ⟨q, ?_⟩
   rw [hres] at hq

@@ -200,19 +200,12 @@ private theorem norm_sq_slope_expGroup_apply_sub {x : H}
   let q : BoundedBorelFunction ℝ := ((t⁻¹ : ℝ) : ℂ) • (expSymbol t - 1)
   have hq (s : ℝ) : q s = ((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1) := by
     simp [q, -Complex.coe_smul]
-  have hle := P.sub_le_spectralIntegral_sub q.measurable hI
   have hxI : x ∈ (P.spectralIntegral (I • fun s : ℝ => (s : ℂ)) hI).domain := by
     rw [P.spectralIntegral_smul I_ne_zero]
     exact hx
   have hxq : x ∈ (P.spectralIntegral q q.measurable).domain := by
     simp [P.spectralIntegral_coe_boundedBorelFunction]
-  have hxd : x ∈ (P.spectralIntegral q q.measurable -
-      P.spectralIntegral (I • fun s : ℝ => (s : ℂ)) hI).domain := ⟨hxq, hxI⟩
-  have hval : P.spectralIntegral q q.measurable ⟨x, hxq⟩ -
-      P.spectralIntegral (I • fun s : ℝ => (s : ℂ)) hI ⟨x, hxI⟩ =
-      P.spectralIntegral (⇑q - I • fun s : ℝ => (s : ℂ)) (q.measurable.sub hI)
-        ⟨x, hle.1 hxd⟩ :=
-    (LinearPMap.sub_apply _ _ ⟨x, hxd⟩).symm.trans (hle.2 rfl)
+  have hval := P.spectralIntegral_apply_sub_spectralIntegral_apply q.measurable hI hxq hxI
   have h1 : P.spectralIntegral q q.measurable ⟨x, hxq⟩ =
       ((t⁻¹ : ℝ) : ℂ) • (P.expGroup t x - x) := by
     rw [P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction q.measurable

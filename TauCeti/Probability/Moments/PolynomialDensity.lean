@@ -87,31 +87,9 @@ theorem polynomialsDense_of_ae_mem_Icc {μ : Measure ℝ} [IsFiniteMeasure μ] {
     (hμ : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) : μ.PolynomialsDense := by
   refine polynomialsDense_iff.2 fun f hf ε hε ↦ ?_
   have hr : μ.restrict (Set.Icc a b) = μ := restrict_eq_self_of_ae_mem hμ
-  obtain ⟨η, hη, hadd⟩ := exists_Lp_half ℂ μ 2 hε.ne'
-  -- Approximate the real and the imaginary part by real polynomials.
-  obtain ⟨p, hp⟩ := MemLp.exists_polynomial_eLpNorm_sub_lt (μ := μ) (a := a) (b := b)
-    ENNReal.ofNat_ne_top (hr.symm ▸ hf.re) hη.ne'
-  obtain ⟨q, hq⟩ := MemLp.exists_polynomial_eLpNorm_sub_lt (μ := μ) (a := a) (b := b)
-    ENNReal.ofNat_ne_top (hr.symm ▸ hf.im) hη.ne'
-  rw [hr] at hp hq
-  refine ⟨p.map (algebraMap ℝ ℂ) + C Complex.I * q.map (algebraMap ℝ ℂ), ?_⟩
-  have hpm : AEStronglyMeasurable (fun x ↦ RCLike.re (f x) - p.eval x) μ :=
-    hf.re.aestronglyMeasurable.sub (by fun_prop)
-  have hqm : AEStronglyMeasurable (fun x ↦ RCLike.im (f x) - q.eval x) μ :=
-    hf.im.aestronglyMeasurable.sub (by fun_prop)
-  have hev (r : ℝ[X]) (x : ℝ) : (r.map (algebraMap ℝ ℂ)).eval (x : ℂ) = (r.eval x : ℝ) := by
-    rw [← Complex.coe_algebraMap, eval_map, eval₂_at_apply]
-  have h := hadd (fun x ↦ ((RCLike.re (f x) - p.eval x : ℝ) : ℂ))
-    (fun x ↦ Complex.I * ((RCLike.im (f x) - q.eval x : ℝ) : ℂ))
-    ((eLpNorm_congr_norm_ae (Complex.continuous_ofReal.comp_aestronglyMeasurable hpm) hpm
-      (.of_forall fun x ↦ Complex.norm_real _)).trans_le hp.le)
-    ((eLpNorm_congr_norm_ae
-      ((Complex.continuous_ofReal.comp_aestronglyMeasurable hqm).const_mul _) hqm
-      (.of_forall fun x ↦ by
-        rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real])).trans_le hq.le)
-  refine (congrArg (eLpNorm · 2 μ) (funext fun x ↦ ?_)).trans_lt h
-  simp only [Pi.add_apply, eval_add, eval_mul, eval_C, hev]
-  apply Complex.ext <;> simp
+  rw [← hr] at hf ⊢
+  exact hf.exists_polynomial_eLpNorm_sub_lt ENNReal.ofNat_ne_top hε.ne'
+
 end MeasureTheory.Measure
 
 namespace TauCeti

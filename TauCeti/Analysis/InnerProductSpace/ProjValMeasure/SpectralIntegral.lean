@@ -787,6 +787,16 @@ theorem sub_le_spectralIntegral_sub (P : ProjValMeasure X H) {f g : X → ℂ} (
   simpa only [sub_eq_add_neg, P.spectralIntegral_neg] using
     P.add_le_spectralIntegral_add hf hg.neg
 
+/-- On the common domain, subtracting two spectral integrals integrates the difference. -/
+theorem spectralIntegral_apply_sub_spectralIntegral_apply (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {x : H}
+    (hxf : x ∈ (P.spectralIntegral f hf).domain) (hxg : x ∈ (P.spectralIntegral g hg).domain) :
+    P.spectralIntegral f hf ⟨x, hxf⟩ - P.spectralIntegral g hg ⟨x, hxg⟩ =
+      P.spectralIntegral (f - g) (hf.sub hg)
+        ⟨x, (P.sub_le_spectralIntegral_sub hf hg).1 ⟨hxf, hxg⟩⟩ := by
+  have hx : x ∈ (P.spectralIntegral f hf - P.spectralIntegral g hg).domain := ⟨hxf, hxg⟩
+  exact (LinearPMap.sub_apply _ _ ⟨x, hx⟩).symm.trans ((P.sub_le_spectralIntegral_sub hf hg).2 rfl)
+
 /-- Measurable symbols that agree `P`-almost everywhere have equal unbounded spectral integrals. -/
 theorem spectralIntegral_congr_ae (P : ProjValMeasure X H) {f g : X → ℂ} (hf : Measurable f)
     (hg : Measurable g) (h : f =ᶠ[P.ae] g) :
