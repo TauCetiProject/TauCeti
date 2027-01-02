@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictedDual.Basic
+import TauCeti.Algebra.Module.GradedModule.Dual.Precomp
 
 /-!
 # Contravariant functoriality of the restricted graded dual
@@ -27,31 +28,25 @@ variable {k : Type u} {A B : Type*} [CommRing k] [Ring A] [Ring B] [Algebra k A]
     (hℬ : ⨆ i, ℬ i = ⊤)
     {M N : GradedModuleCat.{v} 𝒜}
 
-namespace TauCeti.GradedModuleCat
-
-/-- Precomposition by a graded map preserves finite degree support. -/
-theorem restrictedDual_precomp_mem (g : M ⟶ N) {f : Module.Dual k N}
-    (hf : f ∈ restrictedDualCarrier N) :
-    (g.hom.restrictScalars k).dualMap f ∈ restrictedDualCarrier M := by
-  rw [LinearMap.dualMap_apply']
-  obtain ⟨s, hs⟩ := (N.grading.mem_range_coeLinearMap_homPiece_iff k f).mp hf
-  exact (M.grading.mem_range_coeLinearMap_homPiece_iff k _).mpr
-    ⟨s, fun j x hx hj ↦ hs j _ (map_mem g hx) hj⟩
-
-end TauCeti.GradedModuleCat
-
 namespace AlgHom
 
 private def restrictedDualMapLinear (g : M ⟶ N) :
     restrictedDual e he hℬ N →ₗ[k] restrictedDual e he hℬ M :=
   (restrictedDualRealize e he hℬ M).symm.toLinearMap ∘ₗ
-    (g.hom.restrictScalars k).dualMap.restrict (fun _ hf ↦ restrictedDual_precomp_mem g hf) ∘ₗ
+    (g.hom.restrictScalars k).dualMap.restrict
+      (p := restrictedDualCarrier N) (q := restrictedDualCarrier M)
+      (fun φ hφ ↦ by
+        rw [LinearMap.dualMap_apply']
+        exact (g.isHomogeneous.restrictScalars k).comp_mem_range_coeLinearMap_homPiece
+          (φ := φ) hφ) ∘ₗ
       (restrictedDualRealize e he hℬ N).toLinearMap
 
 private theorem restrictedDualEval_mapLinear (g : M ⟶ N) (f : restrictedDual e he hℬ N) :
     restrictedDualEval e he hℬ M (restrictedDualMapLinear e he hℬ g f) =
-      (restrictedDualEval e he hℬ N f).comp (g.hom.restrictScalars k) :=
-  LinearMap.ext fun m ↦ by simp [restrictedDualMapLinear]
+      (restrictedDualEval e he hℬ N f).comp (g.hom.restrictScalars k) := by
+  simp only [restrictedDualMapLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    restrictedDualEval_realize_symm]
+  rw [LinearMap.coe_restrict_apply, restrictedDualRealize_apply, LinearMap.dualMap_apply']
 
 /-- The contravariant map given by precomposition. -/
 def restrictedDualMap (g : M ⟶ N) : restrictedDual e he hℬ N ⟶ restrictedDual e he hℬ M :=

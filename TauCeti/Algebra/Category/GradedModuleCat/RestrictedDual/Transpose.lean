@@ -86,6 +86,24 @@ theorem restrictedTranspose_comp {P : GradedModuleCat.{max u v} ℬ} (f : P ⟶ 
       restrictedTranspose e he hℬ d hd h𝒜 inv g ≫ restrictedDualMap d hd h𝒜 f :=
   hom_ext <| LinearMap.ext fun m ↦ restrictedDual_ext fun n ↦ by simp
 
+/-- Postcomposition by a dual map becomes precomposition by the original map. -/
+theorem restrictedTranspose_comp_restrictedDualMap {P : GradedModuleCat.{max u v} 𝒜}
+    (g : N ⟶ restrictedDual e he hℬ M) (f : P ⟶ M) :
+    restrictedTranspose e he hℬ d hd h𝒜 inv (g ≫ restrictedDualMap e he hℬ f) =
+      f ≫ restrictedTranspose e he hℬ d hd h𝒜 inv g :=
+  hom_ext <| LinearMap.ext fun m ↦ restrictedDual_ext fun n ↦ by simp
+
+/-- Transposing a sum of pairings gives the sum of their transposes. -/
+@[simp] theorem restrictedTranspose_add (g h : N ⟶ restrictedDual e he hℬ M) :
+    restrictedTranspose e he hℬ d hd h𝒜 inv (g + h) =
+      restrictedTranspose e he hℬ d hd h𝒜 inv g + restrictedTranspose e he hℬ d hd h𝒜 inv h :=
+  hom_ext <| LinearMap.ext fun m ↦ restrictedDual_ext fun n ↦ by simp
+
+/-- Transposing the zero pairing gives the zero pairing. -/
+@[simp] theorem restrictedTranspose_zero :
+    restrictedTranspose e he hℬ d hd h𝒜 inv (0 : N ⟶ restrictedDual e he hℬ M) = 0 :=
+  hom_ext <| LinearMap.ext fun m ↦ restrictedDual_ext fun n ↦ by simp
+
 /-- Transposing twice with mutually inverse actions recovers the original pairing. -/
 @[simp] theorem restrictedTranspose_restrictedTranspose
     (inv' : ∀ b, (d (e b).unop).unop = b) (g : N ⟶ restrictedDual e he hℬ M) :

@@ -12,8 +12,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Products
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 import TauCeti.Algebra.Category.ModuleCat.CoextendScalars
 import TauCeti.Algebra.DirectSum.Action
-import TauCeti.Algebra.Module.GradedModule.Dual.Basic
-import TauCeti.LinearAlgebra.Dual.RightAction
+import TauCeti.Algebra.Module.GradedModule.Dual.Action
 
 /-!
 # Graded coinduced modules and enough injectives
@@ -78,24 +77,6 @@ universe uk uA v
 
 section Single
 
-private theorem linearMapRightAction_mem_homPiece {k A : Type*} [CommSemiring k] [Semiring A]
-    [Module k A] [SMulCommClass Aᵐᵒᵖ k A] (𝒜 : ℤ → Submodule k A)
-    [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] (V : Type*) [AddCommMonoid V] [Module k V]
-    {r p : ℤ} {a : A} (ha : a ∈ 𝒜 r)
-    {ψ : A →ₗ[k] V} (hψ : ψ ∈ (InternalGrading.ofDecomposition 𝒜).homPiece V p) :
-    linearMapRightAction k A V a ψ ∈ (InternalGrading.ofDecomposition 𝒜).homPiece V (r + p) := by
-  let G := InternalGrading.ofDecomposition 𝒜
-  let T := DistribSMul.toLinearMap k A (MulOpposite.op a)
-  have hT : T.IsHomogeneous G.piece G.piece r := by
-    refine LinearMap.isHomogeneous_def.mpr fun q b hb ↦ ?_
-    simp only [T, DistribSMul.toLinearMap_apply, op_smul_eq_mul,
-      G, InternalGrading.ofDecomposition_piece] at hb ⊢
-    exact SetLike.GradedMul.mul_mem hb ha
-  have heq : linearMapRightAction k A V a ψ = ψ.comp T :=
-    LinearMap.ext fun b ↦ by simp [T]
-  rw [heq]
-  exact hT.comp_mem_homPiece hψ
-
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A) (V : Type v) [AddCommGroup V] [Module k V]
   [GradedAlgebra 𝒜]
@@ -129,7 +110,10 @@ private def coinducedSingleSubmodule :
     rw [Set.mem_ofPred_eq, h]
     exact (linearMapRightAction k A V (A := A)).toAddMonoidHom.apply_mem_range_coeLinearMap
       (ℬ := 𝒜) (P := (InternalGrading.ofDecomposition 𝒜).homPiece V)
-      (fun ha hψ ↦ linearMapRightAction_mem_homPiece 𝒜 V ha hψ)
+      (fun {r _ a _} ha hψ ↦
+        (InternalGrading.ofDecomposition 𝒜).linearMapRightAction_mem_homPiece (r := r) a
+          (by simpa only [InternalGrading.ofDecomposition_piece] using
+            DistribSMul.isHomogeneous_toLinearMap_op k 𝒜 ha) hψ)
       ((DirectSum.Decomposition.isInternal 𝒜).2 a) hψ
 
 private theorem mem_coinducedSingleSubmodule_iff
@@ -206,7 +190,9 @@ def coinducedSingle : GradedModuleCat.{max uA v} 𝒜 :=
         rw [InternalGrading.mem_homPiece_iff]
         simpa only [InternalGrading.ofDecomposition_piece] using hψ
       rw [coinducedSingleCarrierEquiv_smul]
-      have hact := linearMapRightAction_mem_homPiece 𝒜 V ha hψ'
+      have hact := (InternalGrading.ofDecomposition 𝒜).linearMapRightAction_mem_homPiece
+        (r := r) a (by simpa only [InternalGrading.ofDecomposition_piece] using
+          DistribSMul.isHomogeneous_toLinearMap_op k 𝒜 ha) hψ'
       rw [InternalGrading.mem_homPiece_iff] at hact
       simpa only [InternalGrading.ofDecomposition_piece, vadd_eq_add] using hact⟩
   { carrier := C, grading := G }

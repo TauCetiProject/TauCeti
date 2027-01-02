@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Basic
 public import TauCeti.Algebra.Module.GradedModule.Dual.Basic
 import TauCeti.Algebra.DirectSum.Action
-import TauCeti.LinearAlgebra.Dual.RightAction
+import TauCeti.Algebra.Module.GradedModule.Dual.Action
 
 /-!
 # The restricted graded dual over an opposite coefficient algebra
@@ -58,18 +58,11 @@ end TauCeti.GradedModuleCat
 namespace AlgHom
 
 include he in
-private theorem linearMapOpAction_mem_homPiece {j i : ℤ} {b : B} (hb : b ∈ ℬ j)
-    {f : Module.Dual k M} (hf : f ∈ M.grading.homPiece k i) :
-    linearMapOpAction k M k (e b) f ∈ M.grading.homPiece k (j + i) := by
-  let T := DistribSMul.toLinearMap k M (e b).unop
-  have hT : T.IsHomogeneous M.grading.piece M.grading.piece j := by
-    refine LinearMap.isHomogeneous_def.mpr fun l m hm ↦ ?_
-    simpa only [T, DistribSMul.toLinearMap_apply, vadd_eq_add, add_comm j] using
-      SetLike.GradedSMul.smul_mem (he j b hb) hm
-  have heq : linearMapOpAction k M k (e b) f = f.comp T :=
-    LinearMap.ext fun m ↦ by simp [T]
-  rw [heq]
-  exact hT.comp_mem_homPiece hf
+private theorem isHomogeneous_toLinearMap_unop {j : ℤ} {b : B} (hb : b ∈ ℬ j) :
+    (DistribSMul.toLinearMap k M (e b).unop).IsHomogeneous M.grading.piece M.grading.piece j := by
+  refine LinearMap.isHomogeneous_def.mpr fun l m hm ↦ ?_
+  simpa only [DistribSMul.toLinearMap_apply, vadd_eq_add, add_comm j] using
+    SetLike.GradedSMul.smul_mem (he j b hb) hm
 
 @[instance_reducible] private def dualModule : Module B (restrictedDualCarrier M) := by
   let ρ := (linearMapOpAction k M k).comp e.toRingHom
@@ -78,7 +71,8 @@ private theorem linearMapOpAction_mem_homPiece {j i : ℤ} {b : B} (hb : b ∈ �
     { toAddSubmonoid := (restrictedDualCarrier M).toAddSubmonoid
       smul_mem' b f hf := ρ.toAddMonoidHom.apply_mem_range_coeLinearMap
         (ℬ := ℬ) (P := M.grading.homPiece k)
-        (fun hb hf ↦ linearMapOpAction_mem_homPiece e he M hb hf)
+        (fun {_ _ b _} hb hf ↦ M.grading.linearMapOpAction_mem_homPiece (e b)
+          (isHomogeneous_toLinearMap_unop e he M hb) hf)
         (by rw [DirectSum.range_coeLinearMap, hℬ]; exact Submodule.mem_top) hf }
   exact D.module
 
@@ -94,7 +88,8 @@ def restrictedDual : GradedModuleCat.{max u v} ℬ := by
     grading := dualGrading M
     gradedSMul := ⟨fun {j i} b f hb hf => by
       rw [dualGrading, InternalGrading.mem_ofRangeCoe_piece_iff] at hf ⊢
-      exact linearMapOpAction_mem_homPiece e he M hb hf⟩ }
+      exact M.grading.linearMapOpAction_mem_homPiece (e b)
+        (isHomogeneous_toLinearMap_unop e he M hb) hf⟩ }
 
 /-- Realize the underlying module as the submodule of finite sums of homogeneous forms. -/
 def restrictedDualRealize : restrictedDual e he hℬ M ≃ₗ[k] restrictedDualCarrier M :=

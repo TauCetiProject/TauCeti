@@ -31,7 +31,8 @@ variable {k : Type u} {A B : Type*} [CommRing k] [Ring A] [Ring B] [Algebra k A]
     (h𝒜 : ⨆ i, 𝒜 i = ⊤)
     (hA : ∀ a, (e (d a).unop).unop = a) (hB : ∀ b, (d (e b).unop).unop = b)
 
-/-- Transposing a degree-preserving pairing twice recovers it on all vectors. -/
+/-- Transposition identifies maps into the two restricted duals. The left hom set is
+written in the opposite category, so its underlying maps have target the dual of `M`. -/
 def restrictedDualHomEquiv (M : GradedModuleCat.{max u v} 𝒜) (N : (GradedModuleCat.{max u v} ℬ)ᵒᵖ) :
     (Opposite.op (restrictedDual e he hℬ M) ⟶ N) ≃
       (M ⟶ restrictedDual d hd h𝒜 N.unop) where
@@ -84,5 +85,30 @@ def restrictedDualAdjunction :
     ((restrictedDualAdjunction e he hℬ d hd h𝒜 hA hB).homEquiv M N).symm g =
       (restrictedTranspose d hd h𝒜 e he hℬ hB g).op := by
   rw [restrictedDualAdjunction_homEquiv, restrictedDualHomEquiv_symm_apply]
+
+-- Match these evaluations before the simplifier reduces the functor projections in
+-- the component types of the unit and counit.
+/-- The unit of the restricted dual adjunction sends a vector to evaluation at that vector. -/
+@[simp↓] theorem restrictedDualEval_unit (X : GradedModuleCat.{max u v} 𝒜) (x : X)
+    (f : restrictedDual e he hℬ X) :
+    restrictedDualEval d hd h𝒜 (restrictedDual e he hℬ X)
+        (((restrictedDualAdjunction e he hℬ d hd h𝒜 hA hB).unit.app X).hom x) f =
+      restrictedDualEval e he hℬ X f x := by
+  rw [← Adjunction.homEquiv_id, restrictedDualAdjunction_homEquiv_apply, unop_id]
+  refine (restrictedDualEval_transpose e he hℬ d hd h𝒜 hA
+    (𝟙 (restrictedDual e he hℬ X)) x f).trans ?_
+  simp
+
+/-- The counit, read in the original category, is also evaluation at a vector. -/
+@[simp↓] theorem restrictedDualEval_counit (Y : GradedModuleCat.{max u v} ℬ) (y : Y)
+    (f : restrictedDual d hd h𝒜 Y) :
+    restrictedDualEval e he hℬ (restrictedDual d hd h𝒜 Y)
+        (((restrictedDualAdjunction e he hℬ d hd h𝒜 hA hB).counit.app (Opposite.op Y)).unop.hom y)
+        f = restrictedDualEval d hd h𝒜 Y f y := by
+  rw [← Adjunction.homEquiv_symm_id, restrictedDualAdjunction_homEquiv_symm_apply,
+    Quiver.Hom.unop_op]
+  refine (restrictedDualEval_transpose d hd h𝒜 e he hℬ hB
+    (𝟙 (restrictedDual d hd h𝒜 Y)) y f).trans ?_
+  simp
 
 end AlgHom

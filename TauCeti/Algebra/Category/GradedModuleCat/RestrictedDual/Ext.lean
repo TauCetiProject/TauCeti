@@ -14,8 +14,10 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Opposites
 /-!
 # Transposition of extensions into the restricted dual
 
-The exact adjunction transposes extensions in every degree. For graded augmentation
-modules, this permits transferring off-diagonal vanishing from right to left.
+Over a self-injective commutative ring the exact adjunction transposes extensions in every
+degree. To transfer off-diagonal vanishing from right to left for graded augmentation
+modules, one must also identify
+the restricted duals of their shifts. Those identifications are separate from this comparison.
 
 Adapted from the unpublished `RestrictedDualExt.lean` by The Tau Ceti contributors
 (Git tree `573d8309e28d3a0ca0d0391df45a313c71f59df3`).

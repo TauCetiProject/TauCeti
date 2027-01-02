@@ -9,8 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictedDual.Functor
 public import Mathlib.Algebra.Module.Injective
 import Mathlib.LinearAlgebra.LeftExact
-import TauCeti.Algebra.Module.Injective.Hom
-import TauCeti.Algebra.DirectSum.Supported
+import TauCeti.Algebra.Module.GradedModule.Dual.Precomp
 
 /-!
 # Left exactness and exactness of the restricted graded dual
@@ -36,60 +35,37 @@ variable {k : Type u} {A B : Type*} [CommRing k] [Ring A] [Ring B] [Algebra k A]
     (hℬ : ⨆ i, ℬ i = ⊤)
     {M N P : GradedModuleCat.{v} 𝒜}
 
-namespace TauCeti.GradedModuleCat
-
-/-- A restricted functional factors through a graded map by a restricted functional
-exactly when it factors through the underlying linear map. -/
-theorem exists_restrictedDual_comp_eq_iff (g : N ⟶ P) {a : Module.Dual k N}
-    (ha : a ∈ restrictedDualCarrier N) :
-    (∃ b ∈ restrictedDualCarrier P, b.comp (g.hom.restrictScalars k) = a) ↔
-      ∃ b : Module.Dual k P, b.comp (g.hom.restrictScalars k) = a := by
-  refine ⟨fun ⟨b, _, hb⟩ ↦ ⟨b, hb⟩, ?_⟩
-  rintro ⟨b, hb⟩
-  obtain ⟨s, hs⟩ := (N.grading.mem_range_coeLinearMap_homPiece_iff k a).mp ha
-  let π := DirectSum.supportedProj P.grading.piece (s : Set ℤ)
-  refine ⟨b.comp π, (P.grading.mem_range_coeLinearMap_homPiece_iff k _).mpr ⟨s, ?_⟩, ?_⟩
-  · intro j x hx hj
-    have hπ : π x = 0 := DirectSum.supportedProj_of_notMem hx hj
-    rw [LinearMap.comp_apply, hπ, map_zero]
-  · apply N.grading.linearMap_ext
-    intro j x hx
-    by_cases hj : j ∈ s
-    · have hπ : π (g.hom x) = g.hom x := DirectSum.supportedProj_of_mem (map_mem g hx) hj
-      exact (congrArg b hπ).trans (LinearMap.congr_fun hb x)
-    · have hπ : π (g.hom x) = 0 := DirectSum.supportedProj_of_notMem (map_mem g hx) hj
-      exact (congrArg b hπ).trans (b.map_zero.trans (hs j x hx hj).symm)
-
-/-- Over a self-injective base, a restricted functional vanishing on the kernel of a
-graded map factors through it by another restricted functional. -/
-theorem exists_restrictedDual_comp_eq [Module.Injective k k] (g : N ⟶ P) {a : Module.Dual k N}
-    (ha : a ∈ restrictedDualCarrier N) (hz : ∀ x, g.hom x = 0 → a x = 0) :
-    ∃ b ∈ restrictedDualCarrier P, b.comp (g.hom.restrictScalars k) = a :=
-  (exists_restrictedDual_comp_eq_iff g ha).mpr <|
-    (LinearMap.exists_comp_eq_iff_ker_le _ _).mpr fun x hx ↦ hz x hx
-
-end TauCeti.GradedModuleCat
-
 namespace AlgHom
+
+private theorem restrictedDualMap_hom_apply_eq_zero_iff (f : M ⟶ N)
+    (α : restrictedDual e he hℬ N) :
+    (restrictedDualMap e he hℬ f).hom α = 0 ↔
+      (f.hom.restrictScalars k).dualMap (restrictedDualEval e he hℬ N α) = 0 := by
+  rw [← (restrictedDualEval_injective e he hℬ M).eq_iff, map_zero,
+    restrictedDualEval_map_eq_dualMap]
+
+private theorem mem_range_restrictedDualMap_iff (g : N ⟶ P) (α : restrictedDual e he hℬ N) :
+    α ∈ Set.range (restrictedDualMap e he hℬ g).hom ↔
+      ∃ b ∈ restrictedDualCarrier P, b.comp (g.hom.restrictScalars k) =
+        restrictedDualEval e he hℬ N α := by
+  constructor
+  · rintro ⟨β, rfl⟩
+    exact ⟨_, restrictedDualEval_mem e he hℬ P β,
+      (restrictedDualEval_map_eq_dualMap e he hℬ g β).symm⟩
+  · rintro ⟨b, hb, heq⟩
+    refine ⟨(restrictedDualRealize e he hℬ P).symm ⟨b, hb⟩,
+      restrictedDualEval_injective e he hℬ N ?_⟩
+    rw [restrictedDualEval_map_eq_dualMap, restrictedDualEval_realize_symm,
+      LinearMap.dualMap_apply', heq]
 
 /-- If the full linear duals form an exact pair, so do the restricted graded duals. -/
 theorem restrictedDualMap_exact_of_dualMap_exact (f : M ⟶ N) (g : N ⟶ P)
     (h : Function.Exact (g.hom.restrictScalars k).dualMap (f.hom.restrictScalars k).dualMap) :
     Function.Exact (restrictedDualMap e he hℬ g).hom (restrictedDualMap e he hℬ f).hom := by
   intro α
-  rw [← (restrictedDualEval_injective e he hℬ M).eq_iff, map_zero,
-    restrictedDualEval_map_eq_dualMap, h]
-  constructor
-  · rintro ⟨b, hb⟩
-    rw [LinearMap.dualMap_apply'] at hb
-    obtain ⟨b', hb', heq⟩ :=
-      (exists_restrictedDual_comp_eq_iff g (restrictedDualEval_mem e he hℬ N α)).mpr ⟨b, hb⟩
-    refine ⟨(restrictedDualRealize e he hℬ P).symm ⟨b', hb'⟩,
-      restrictedDualEval_injective e he hℬ N ?_⟩
-    rw [restrictedDualEval_map_eq_dualMap, restrictedDualEval_realize_symm,
-      LinearMap.dualMap_apply', heq]
-  · rintro ⟨β, rfl⟩
-    exact ⟨restrictedDualEval e he hℬ P β, (restrictedDualEval_map_eq_dualMap e he hℬ g β).symm⟩
+  rw [restrictedDualMap_hom_apply_eq_zero_iff, h, mem_range_restrictedDualMap_iff]
+  exact ((g.isHomogeneous.restrictScalars k).exists_mem_range_coeLinearMap_homPiece_comp_eq_iff
+    (restrictedDualEval_mem e he hℬ N α)).symm
 
 /-- Pullback along a surjection is injective on restricted forms. -/
 theorem restrictedDualMap_injective_of_surjective (g : N ⟶ P) (hg : Function.Surjective g.hom) :
@@ -116,12 +92,13 @@ variable [Module.Injective k k]
 /-- Over a self-injective base, transposition reverses exact pairs of graded maps. -/
 theorem restrictedDualMap_exact (f : M ⟶ N) (g : N ⟶ P) (h : Function.Exact f.hom g.hom) :
     Function.Exact (restrictedDualMap e he hℬ g).hom (restrictedDualMap e he hℬ f).hom := by
-  apply restrictedDualMap_exact_of_dualMap_exact
-  -- Restricting scalars leaves the two underlying functions unchanged.
   have h' : Function.Exact (f.hom.restrictScalars k) (g.hom.restrictScalars k) := h
-  intro a
-  simp only [Set.mem_range, LinearMap.dualMap_apply', LinearMap.exists_comp_eq_iff_ker_le,
-    h'.linearMap_ker_eq, LinearMap.range_le_ker_iff]
+  intro α
+  rw [restrictedDualMap_hom_apply_eq_zero_iff, mem_range_restrictedDualMap_iff]
+  rw [LinearMap.IsHomogeneous.exists_mem_range_coeLinearMap_homPiece_comp_eq_iff_mem_and_ker_le
+      (g.isHomogeneous.restrictScalars k),
+    and_iff_right (restrictedDualEval_mem e he hℬ N α)]
+  rw [LinearMap.dualMap_apply', h'.linearMap_ker_eq, LinearMap.range_le_ker_iff]
 
 /-- The restricted-dual functor from the opposite category preserves finite limits and colimits. -/
 theorem restrictedDualFunctor_exact :

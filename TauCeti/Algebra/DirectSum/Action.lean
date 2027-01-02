@@ -10,8 +10,9 @@ public import Mathlib.Algebra.DirectSum.Module
 /-!
 # Actions on sums of homogeneous pieces
 
-An additive family of endomorphisms which shifts degrees on homogeneous vectors preserves
-the submodule of finite sums of such vectors. This is the scalar-stability argument for the
+Suppose the homogeneous parameters in an additive family of endomorphisms shift degrees.
+Each finite sum of homogeneous parameters then acts on the submodule of finite sums of
+homogeneous vectors. This is the scalar-stability argument for the
 graded coinduced module and the restricted graded dual. It follows
 `TauCeti.Algebra.Category.GradedModuleCat.Coinduced` and Wentao Li's
 `TauCeti.Algebra.Module.GradedModule.Product`.
