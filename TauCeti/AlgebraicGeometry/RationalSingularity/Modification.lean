@@ -113,12 +113,8 @@ theorem isRationalSingularity_stalk_of_forall_isZero_higherDirectImage {X : Sche
   -- isomorphism away from the closed point, that is, over the preimage of `U`.
   have : IsIso (h ∣_ X.fromSpecStalk x ⁻¹ᵁ U) := by
     refine h.disjoint_centre_iff.mp (Set.disjoint_left.mpr fun z hz hzc ↦ ?_)
-    have hdim' : topologicalKrullDim (Spec (X.presheaf.stalk x)) ≤ 2 :=
-      (topologicalKrullDim_Spec _).trans_le hdim.le
-    have hzm := (PrimeSpectrum.isClosed_singleton_iff_isMaximal z).mp
-      (h.centre_subset_closedPoints hdim' hzc)
     obtain rfl : z = IsLocalRing.closedPoint _ :=
-      PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal hzm)
+      h.centre_subset_singleton_closedPoint hdim.le hzc
     -- The closed point maps to `x`, which is not in `U`.
     have hxU := Scheme.Hom.mem_preimage (X.fromSpecStalk x) |>.mp (SetLike.mem_coe.mp hz)
     rw [Scheme.fromSpecStalk_closedPoint] at hxU

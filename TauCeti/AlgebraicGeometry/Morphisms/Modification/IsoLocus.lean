@@ -21,6 +21,7 @@ import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
@@ -241,6 +242,17 @@ theorem exists_specializes_ne_of_mem_preimage_centre [IsLocallyNoetherian Y]
     (h.map f.continuous).mem_closed (f.centre_subset_closedPoints hY hx) rfl⟩
 
 end Normal
+
+/-- The centre of a modification with reduced source of a normal Noetherian local scheme of
+dimension at most two is contained in its closed point. -/
+theorem centre_subset_singleton_closedPoint {A : Type u} [CommRing A] [IsLocalRing A]
+    [IsNoetherianRing A] [IsDomain A] [IsIntegrallyClosed A] {X : Scheme.{u}} [IsReduced X]
+    (f : X ⟶ Spec (.of A)) [IsModification f] (hA : ringKrullDim A ≤ 2) :
+    f.centre ⊆ {IsLocalRing.closedPoint A} := by
+  intro p hp
+  exact PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal
+    ((PrimeSpectrum.isClosed_singleton_iff_isMaximal p).mp
+      (f.centre_subset_closedPoints ((topologicalKrullDim_Spec (.of A)).trans_le hA) hp)))
 
 end AlgebraicGeometry.Scheme.Hom
 

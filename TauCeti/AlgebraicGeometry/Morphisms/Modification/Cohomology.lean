@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Length
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Leray
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
@@ -14,6 +15,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Contraction
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
@@ -53,6 +55,11 @@ vanishes as soon as `H⁰(X, R¹ g_* N)` does, and in particular as soon as `H¹
 the step of Stacks, Lemma 54.8.4 (0BG0), which deduces `R¹ g_* 𝒪_{X'} = 0` from
 `H¹(X', 𝒪_{X'}) = 0`.
 
+For a normal Noetherian local domain `A` of dimension at most two, a modification with reduced
+source is an isomorphism away from the closed point. Its positive coherent cohomology therefore
+has finite length over `A`, giving the finite numerical invariant used to maximize first
+cohomology in the reduction to rational singularities. This requires no projective embedding.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.IsModification.cohomologyPullback_unit_one_injective`: pullback is
@@ -72,6 +79,7 @@ the step of Stacks, Lemma 54.8.4 (0BG0), which deduces `R¹ g_* 𝒪_{X'} = 0` f
 ## References
 
 * [The Stacks Project, Lemma 54.8.1 (0AXF)](https://stacks.math.columbia.edu/tag/0AXF).
+* [The Stacks Project, Lemma 54.8.5 (0B4P)](https://stacks.math.columbia.edu/tag/0B4P).
 * J. Lipman, *Desingularization of two-dimensional schemes*, Ann. of Math. (2) 107 (1978),
   151–207.
 -/
@@ -174,5 +182,16 @@ theorem isZero_higherDirectImage_one_of_isAffineHom_to_proj {A : Type u}
   have := subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj p f
     ((Scheme.Modules.pushforward g).obj N) (q := 2) (by exact_mod_cast hA) two_ne_zero
   g.isZero_higherDirectImage_one_of_isAffineHom_morphismRestrict N hU
+
+/-- Positive coherent cohomology on a modification with reduced source of a normal Noetherian
+local scheme of dimension at most two has finite length over the base ring. -/
+theorem isFiniteLength_cohomology_succ_of_ringKrullDim_le_two {A : Type u} [CommRing A]
+    [IsLocalRing A] [IsNoetherianRing A] [IsDomain A] [IsIntegrallyClosed A]
+    {X : Scheme.{u}} [IsReduced X] [X.Over (Spec (.of A))]
+    [IsModification (X ↘ Spec (.of A))] (hA : ringKrullDim A ≤ 2)
+    (M : X.Modules) [M.IsFinitePresentation] (q : ℕ) :
+    IsFiniteLength A (Scheme.Modules.Cohomology M (q + 1)) :=
+  Scheme.Modules.isFiniteLength_cohomology_succ_of_isProper
+    ((X ↘ Spec (.of A)).centre_subset_singleton_closedPoint hA) M q
 
 end TauCeti.AlgebraicGeometry.IsModification

@@ -40,7 +40,8 @@ of `X` (`AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`): p
 * `AlgebraicGeometry.Scheme.Hom.lerayEdge_apply`: the Leray edge map is pullback followed by the
   counit `g^* g_* N ⟶ N`. In degree zero it is the identity of `Γ(Y, N)`
   (`AlgebraicGeometry.Scheme.Hom.cohomologyZeroEquiv_lerayEdge`), and it is semilinear over global
-  functions (`AlgebraicGeometry.Scheme.Hom.lerayEdge_smul`).
+  functions (`AlgebraicGeometry.Scheme.Hom.lerayEdge_smul`). Over `Spec R`, this is bundled as
+  `AlgebraicGeometry.Scheme.Hom.lerayEdgeBaseLinear`.
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_one_injective`: if `M ≅ g_* N`, pullback is
   injective on `H¹(X, M)`.
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_unit_one_injective`: if `𝒪_X ≅ g_* 𝒪_Y`,
@@ -144,6 +145,25 @@ lemma lerayEdge_smul (N : Y.Modules) (n : ℕ) (r : Γ(X, ⊤))
     g.lerayEdge N n (r • x) = g.appTop r • g.lerayEdge N n x := by
   rw [lerayEdge_apply, lerayEdge_apply, cohomologyPullback_smul, ← coe_cohomologyMapLinear,
     _root_.map_smul]
+
+/-- For a morphism over `Spec R`, the Leray edge map is `R`-linear. -/
+noncomputable def lerayEdgeBaseLinear (R : Type u) [CommRing R]
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [g.IsOver (Spec (.of R))]
+    (N : Y.Modules) (n : ℕ) :
+    Cohomology ((Scheme.Modules.pushforward g).obj N) n →ₗ[R] Cohomology N n where
+  toFun := g.lerayEdge N n
+  map_add' := map_add _
+  map_smul' r x := by
+    rw [base_smul_cohomology, base_smul_cohomology, g.lerayEdge_smul,
+      g.appTop_baseRingToGlobalSections, RingHom.id_apply]
+
+/-- The linear Leray edge map has the underlying additive edge map. -/
+@[simp]
+lemma lerayEdgeBaseLinear_apply (R : Type u) [CommRing R]
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [g.IsOver (Spec (.of R))]
+    (N : Y.Modules) (n : ℕ) (x : Cohomology ((Scheme.Modules.pushforward g).obj N) n) :
+    g.lerayEdgeBaseLinear R N n x = g.lerayEdge N n x :=
+  (rfl)
 
 /-- **Pullback on first cohomology is injective when `M ≅ g_* N`.** If some `α : M ⟶ g_* N` is an
 isomorphism, pullback `H¹(X, M) ⟶ H¹(Y, g^* M)` along `g` is injective: followed by the transpose

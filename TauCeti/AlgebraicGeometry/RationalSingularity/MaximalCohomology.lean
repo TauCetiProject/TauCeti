@@ -7,13 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.RationalSingularity.Modification
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
-public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Cohomology.Length
+public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Cohomology
 
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Cohomology.Affine
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import Mathlib.Data.Finset.Max
-import TauCeti.AlgebraicGeometry.Cohomology.Leray.Linear
+import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Leray
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Stalk
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Fiber.Dimension
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
@@ -86,7 +86,7 @@ theorem isRationalSingularity_stalk_of_forall_length_cohomology_le {A : Type u} 
   have hx : IsClosed {x} :=
     isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight (n := 2) (hXA.trans hA)
       (Scheme.coheight_eq_of_ringKrullDim_stalk_eq hdim).ge
-  have hfin := isFiniteLength_cohomology_of_ringKrullDim_le_two hA
+  have hfin := isFiniteLength_cohomology_succ_of_ringKrullDim_le_two hA
     (InvertibleSheaf.trivial X).obj 0
   refine TauCeti.isRationalSingularity_stalk_of_forall_isZero_higherDirectImage hx hdim
     fun Y _ q _ hq ↦ ?_
@@ -104,22 +104,13 @@ theorem isRationalSingularity_stalk_of_forall_length_cohomology_le {A : Type u} 
     (le_antisymm (Module.length_le_of_injective L hL) ((hmax Y q (by
       have hd := q.disjoint_centre_iff.mpr hq
       simpa using Set.disjoint_compl_left_iff_subset.mp hd)).trans E.length_eq.le))
-  have h0 : Subsingleton (Cohomology ((q.higherDirectImage 1).obj
-      (InvertibleSheaf.trivial Y).obj) 0) := by
-    apply subsingleton_of_forall_eq 0
-    intro z
-    have : Subsingleton (Cohomology ((pushforward q).obj
-        (InvertibleSheaf.trivial Y).obj) 2) :=
-      subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isProper A _
-        ((topologicalKrullDim_fiber_closedPoint_lt (X ↘ Spec (.of A)) hpos).trans_le hA)
-    obtain ⟨y, rfl⟩ := q.lerayFiveTermMap_surjective (InvertibleSheaf.trivial Y).obj z
-    obtain ⟨w, rfl⟩ := hs y
-    exact (q.exact_lerayEdge_one_lerayFiveTermMap _ _).mpr
-      ⟨w, (q.lerayEdgeBaseLinear_apply A _ 1 w).symm⟩
-  have : Subsingleton Γ((q.higherDirectImage 1).obj (InvertibleSheaf.trivial Y).obj, ⊤) :=
-    (cohomologyZeroEquiv _).symm.injective.subsingleton
-  exact q.isZero_higherDirectImage_succ_of_isAffineHom_morphismRestrict
-    (InvertibleSheaf.trivial Y).obj 0 (U := ⟨{x}ᶜ, hx.isOpen_compl⟩) (y := x) (by simp)
+  have : Subsingleton (Cohomology ((pushforward q).obj
+      (InvertibleSheaf.trivial Y).obj) 2) :=
+    subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isProper A _
+      ((topologicalKrullDim_fiber_closedPoint_lt (X ↘ Spec (.of A)) hpos).trans_le hA)
+  exact q.isZero_higherDirectImage_one_of_surjective_lerayEdge
+    (InvertibleSheaf.trivial Y).obj (U := ⟨{x}ᶜ, hx.isOpen_compl⟩) (x := x) (by simp)
+    (by simpa only [Function.Surjective, L, Scheme.Hom.lerayEdgeBaseLinear_apply] using hs)
 
 /-- A uniform bound on first-cohomology lengths gives a normal modification whose local rings
 of dimension two define rational singularities. This is the maximizing-modification step in
@@ -156,7 +147,7 @@ theorem exists_isModification_forall_isRationalSingularity_stalk_of_length_cohom
   let : Y.Over (Spec (.of A)) := ⟨q ≫ (X ↘ Spec (.of A))⟩
   have : IsModification (Y ↘ Spec (.of A)) := IsModification.comp q _
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (Module.length_ne_top_iff.mpr
-    (isFiniteLength_cohomology_of_ringKrullDim_le_two hA (InvertibleSheaf.trivial Y).obj 0))
+    (isFiniteLength_cohomology_succ_of_ringKrullDim_le_two hA (InvertibleSheaf.trivial Y).obj 0))
   have hnmem : n ∈ s := ⟨Y, inferInstance, inferInstance, inferInstance, hn.symm⟩
   dsimp only
   calc
