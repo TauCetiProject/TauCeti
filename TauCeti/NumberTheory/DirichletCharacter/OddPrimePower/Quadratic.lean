@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import Mathlib.Data.ZMod.Coprime
-import TauCeti.Data.ZMod.PrincipalUnits
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -20,7 +20,8 @@ principal character and, when `k ≥ 1`, the lift by `changeLevel` of the Legend
 
 The route avoids the primitive character. A character `χ` with `χ ^ 2 = 1` is trivial on squares
 of units, and for odd `p` every unit of `ZMod (p ^ (k + 1))` that reduces to `1` modulo `p` is a
-square (`ZMod.isSquare_of_unitsMap_eq_one`), so `χ` factors through `p`. At the prime level `p`, a
+square, so `χ` factors through `p`; this is the case `n = 2` of
+`DirichletCharacter.factorsThrough_of_pow_eq_one_of_primeFactors_subset`. At the prime level `p`, a
 nonprincipal quadratic character takes the value `-1` at some unit, which is then a nonsquare;
 since the product of two nonsquares is a square, it takes the value `-1` at every nonsquare, and
 so it is the Legendre character.
@@ -72,14 +73,10 @@ variable [CommMonoidWithZero R] {p k : ℕ}
 whose square is trivial factors through `p`: it is trivial on the units reducing to `1` modulo
 `p`, which are squares. -/
 theorem factorsThrough_of_odd_of_sq_eq_one (hp : _root_.Odd p) (hk : k ≠ 0)
-    (χ : DirichletCharacter R (p ^ k)) (hχ : χ ^ 2 = 1) : χ.FactorsThrough p := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  have : NeZero (p ^ (k + 1)) := ⟨pow_ne_zero _ hp.pos.ne'⟩
-  refine (factorsThrough_iff_ker_unitsMap (dvd_pow_self p k.succ_ne_zero)).mpr fun u hu ↦ ?_
-  obtain ⟨v, rfl⟩ := ZMod.isSquare_of_unitsMap_eq_one hp (MonoidHom.mem_ker.mp hu)
-  refine MonoidHom.mem_ker.mpr (Units.ext ?_)
-  rw [MulChar.coe_toUnitHom, Units.val_one, Units.val_mul, map_mul, ← sq,
-    ← MulChar.pow_apply' χ two_ne_zero, hχ, MulChar.one_apply_coe]
+    (χ : DirichletCharacter R (p ^ k)) (hχ : χ ^ 2 = 1) : χ.FactorsThrough p :=
+  have hd : p ∣ p ^ k := dvd_pow_self p hk
+  factorsThrough_of_pow_eq_one_of_primeFactors_subset hd (Nat.primeFactors_pow p hk).subset
+    (((Nat.coprime_two_left.2 hp).pow_right k).coprime_dvd_right (Nat.div_dvd_of_dvd hd)) hχ
 
 /-- The conductor of a character of order dividing two at level `p ^ k`, for an odd prime `p`,
 divides `p`. -/

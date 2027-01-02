@@ -69,6 +69,9 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   class of `a` modulo a divisor of `n`.
 * `ZMod.unitsMap_neg` — `ZMod.unitsMap` commutes with negation. Its consumer is the signed
   Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/Real/Subfield.lean`.
+* `ZMod.eq_one_of_unitsMap_eq_one_of_eq` — a unit whose reduction to a modulus equal to its own
+  is `1` is `1`. Its consumers are the cases of modulus `0` in
+  `TauCeti/Data/ZMod/PrincipalUnits.lean`.
 * `ZMod.unitOfCoprime_mem_ker_unitsMap_iff` — the class of `a` prime to `n` lies in the kernel
   of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
   group form of the Jacobi symbol on the class of `1` in
@@ -404,6 +407,13 @@ theorem ZMod.eq_of_cast_eq_of_coprime {a b : ℕ} (h : a.Coprime b) {x y : ZMod 
   refine (ZMod.chineseRemainder h).injective (Prod.ext ?_ ?_)
   · simpa [ZMod.chineseRemainder] using ha
   · simpa [ZMod.chineseRemainder] using hb
+
+/-- Reduction along `d ∣ N` with `d = N` is injective on units: a unit whose reduction is `1`
+is `1`. -/
+theorem ZMod.eq_one_of_unitsMap_eq_one_of_eq {d N : ℕ} (hd : d = N) {h : d ∣ N} {u : (ZMod N)ˣ}
+    (hu : ZMod.unitsMap h u = 1) : u = 1 := by
+  subst hd
+  simpa [ZMod.unitsMap_self] using hu
 
 /-- **Chinese remainder uniqueness for units.** If `a` and `b` are coprime, a unit of
 `ZMod (a * b)` whose reductions modulo `a` and modulo `b` are `1` is `1`. -/
