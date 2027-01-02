@@ -39,6 +39,11 @@ Risk averaged over the levels. Subadditivity comes from the Rockafellar–Uryase
 objective for `X + Y` at `VaR_t(X) + VaR_t(Y)` is at most the sum of the objectives for `X` and
 `Y` at their Values at Risk, because `(-x - y - a - b)⁺ ≤ (-x - a)⁺ + (-y - b)⁺`.
 
+For an integrable position and `0 < t ≤ 1`, Average Value at Risk is the maximum expected
+loss over probability measures `Q` with `t • Q ≤ P`. For `t < 1` interpolate between the strict
+and closed lower tails at the upper quantile to obtain mass `t`, then normalize. This gives
+the maximizing measure even when the quantile is an atom.
+
 ## Main definitions
 
 * `TauCeti.Finance.averageValueAtRisk μ t`: the Average Value at Risk at level `t`.
@@ -58,6 +63,9 @@ objective for `X + Y` at `VaR_t(X) + VaR_t(Y)` is at most the sum of the objecti
   `TauCeti.Finance.averageValueAtRisk_map_le_of_ae_le`,
   `TauCeti.Finance.averageValueAtRisk_map_add_const`, `TauCeti.Finance.averageValueAtRisk_map_smul`
   and `TauCeti.Finance.averageValueAtRisk_map_add_le`.
+* `TauCeti.Finance.isGreatest_integral_averageValueAtRisk` gives the dual representation.
+  `TauCeti.Finance.integral_neg_le_averageValueAtRisk` gives its upper bound and
+  `TauCeti.Finance.averageValueAtRisk_map_one` identifies the endpoint with expected loss.
 
 ## References
 
@@ -67,7 +75,7 @@ objective for `X + Y` at `VaR_t(X) + VaR_t(Y)` is at most the sum of the objecti
 * R. T. Rockafellar, S. Uryasev, *Conditional value-at-risk for general loss distributions*,
   J. Banking Finance 26 (2002), 1443–1471, Theorem 10 and Corollary 12.
 * H. Föllmer, A. Schied, *Convex and coherent risk measures*, in Encyclopedia of Quantitative
-  Finance, Wiley, 2010, equation (2.1), p. 3.
+  Finance, Wiley, 2010, equations (2.1), p. 3, and (5.5), p. 6.
 * R. Coelho, *formal-mathfin* (Lean 4), release v1.11.0, November 2026, states the coherence of
   expected shortfall for integrable losses in the loss convention; it is a prior formalization,
   and nothing here is taken from it.
@@ -395,5 +403,122 @@ theorem averageValueAtRisk_coherent (P : Measure Ω) [IsProbabilityMeasure P] (h
     fun _ hX hXi m ↦ averageValueAtRisk_map_add_const h0 h1 hX hXi m,
     fun _ hX _ hc ↦ averageValueAtRisk_map_smul hX hc,
     fun _ _ hX hY hXi hYi ↦ averageValueAtRisk_map_add_le h1 hX hY hXi hYi⟩
+
+/-! ### Dual representation -/
+
+/-- At level one Average Value at Risk is the expected loss. For a measurable position
+without a finite first moment both integrals take the default value zero. -/
+theorem averageValueAtRisk_map_one [IsZeroOrProbabilityMeasure P] (hX : AEMeasurable X P) :
+    averageValueAtRisk (P.map X) 1 = ∫ ω, -X ω ∂P := by
+  rw [averageValueAtRisk_one, integral_map hX (by fun_prop), integral_neg]
+
+/-- Under any probability measure dominated by `P` after scaling by `t > 0`, expected loss
+is at most Average Value at Risk. Domination forces `t ≤ 1`. -/
+theorem integral_neg_le_averageValueAtRisk [IsProbabilityMeasure P] {Q : Measure Ω}
+    [IsProbabilityMeasure Q] (hX : Integrable X P) (h0 : 0 < t)
+    (hQ : ENNReal.ofReal t • Q ≤ P) :
+    ∫ ω, -X ω ∂Q ≤ averageValueAtRisk (P.map X) t := by
+  have ht : t ≤ 1 := by simpa [smul_apply] using hQ univ
+  rcases ht.eq_or_lt with rfl | h1
+  · rw [ENNReal.ofReal_one, one_smul] at hQ
+    rw [Measure.eq_of_le_of_isProbabilityMeasure hQ, averageValueAtRisk_map_one hX.aemeasurable]
+  have hXQ : Integrable X Q :=
+    (integrable_smul_measure (ENNReal.ofReal_pos.mpr h0).ne' ENNReal.ofReal_ne_top).mp
+      (hX.mono_measure hQ)
+  let z := valueAtRisk (P.map X) t
+  have hpos : Integrable (fun ω ↦ max (-X ω - z) 0) P :=
+    (hX.neg.sub (integrable_const z)).sup (integrable_const 0)
+  have hle := integral_mono_measure hQ (ae_of_all _ fun _ ↦ le_max_right _ _) hpos
+  rw [integral_smul_measure, ENNReal.toReal_ofReal h0.le, smul_eq_mul] at hle
+  rw [averageValueAtRisk_eq_valueAtRisk_add _
+    (integrable_max_neg_map hX.aemeasurable (hX.neg.sup (integrable_const 0))) h0 h1,
+    integral_map hX.aemeasurable (by fun_prop), ← sub_le_iff_le_add', le_inv_mul_iff₀ h0]
+  have hsub := integral_sub (f := fun ω ↦ -X ω) hXQ.neg (integrable_const z)
+  simp only [integral_const, probReal_univ, one_smul] at hsub
+  refine le_trans (mul_le_mul_of_nonneg_left ?_ h0.le) hle
+  rw [← hsub]
+  exact integral_mono (hXQ.neg.sub (integrable_const z))
+    ((hXQ.neg.sub (integrable_const z)).sup (integrable_const 0)) fun _ ↦ le_max_left _ _
+
+/-- Interpolate the strict and closed lower tails at the upper quantile. Only the weight
+at the quantile varies, so multiplying the excess loss by the weight takes its positive part. -/
+private theorem exists_tail_weight (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    (h0 : 0 < t) (h1 : t < 1) :
+    ∃ f : ℝ → ℝ, Measurable f ∧ Integrable f μ ∧ (∫ x, f x ∂μ) = t ∧
+      ∀ x, f x ∈ Icc 0 1 ∧ f x * (-x - valueAtRisk μ t) = max (-x - valueAtRisk μ t) 0 := by
+  let q := μ.upperQuantile t
+  have hl := μ.measureReal_Iio_upperQuantile_le h0
+  have hu := μ.le_cdf_upperQuantile h1
+  rw [cdf_eq_real] at hu
+  have ht : t ∈ Icc (μ.real (Iio q)) (μ.real (Iic q)) := ⟨hl, hu⟩
+  rw [← segment_eq_Icc (hl.trans hu)] at ht
+  obtain ⟨a, b, ha, hb, hab, he⟩ := ht
+  let f := (Iio q).indicator (1 : ℝ → ℝ)
+  let g := (Iic q).indicator (1 : ℝ → ℝ)
+  have hf : Integrable f μ := (integrable_const 1).indicator measurableSet_Iio
+  have hg : Integrable g μ := (integrable_const 1).indicator measurableSet_Iic
+  refine ⟨fun x ↦ a * f x + b * g x, ?_, (hf.const_mul a).add (hg.const_mul b), ?_, ?_⟩
+  · exact (measurable_const.mul (measurable_const.indicator measurableSet_Iio)).add
+      (measurable_const.mul (measurable_const.indicator measurableSet_Iic))
+  · rw [integral_add (hf.const_mul a) (hg.const_mul b), integral_const_mul, integral_const_mul,
+      integral_indicator_one measurableSet_Iio, integral_indicator_one measurableSet_Iic]
+    exact he
+  · intro x
+    rw [valueAtRisk_def]
+    change _ ∧ _ * (-x - -q) = max (-x - -q) 0
+    rcases lt_trichotomy x q with h | rfl | h
+    · simp [f, g, h, h.le, hab]
+    · simp [f, g, hb, show b ≤ 1 by linarith]
+    · simp [f, g, h.not_ge, h.not_gt, h.le]
+
+/-- **Dual representation of Average Value at Risk** (Föllmer–Schied, (5.5), for bounded
+positions, with the sign of expected loss). For an integrable position the largest expected
+loss over probability measures `Q` with `t • Q ≤ P` is Average Value at Risk at level `t`. -/
+theorem isGreatest_integral_averageValueAtRisk (P : Measure Ω) [IsProbabilityMeasure P]
+    {X : Ω → ℝ} (hX : Integrable X P) {t : ℝ} (h0 : 0 < t) (h1 : t ≤ 1) :
+    IsGreatest ((fun Q : ProbabilityMeasure Ω ↦ ∫ ω, -X ω ∂(Q : Measure Ω)) ''
+        {Q | ENNReal.ofReal t • (Q : Measure Ω) ≤ P})
+      (averageValueAtRisk (P.map X) t) := by
+  refine ⟨?_, fun _ ⟨Q, hQ, hr⟩ ↦ hr ▸ integral_neg_le_averageValueAtRisk (Q := Q) hX h0 hQ⟩
+  rcases h1.eq_or_lt with rfl | h1
+  · exact ⟨⟨P, inferInstance⟩, by change ENNReal.ofReal 1 • P ≤ P; simp,
+      (averageValueAtRisk_map_one hX.aemeasurable).symm⟩
+  obtain ⟨f, hf, hfi, hmass, hw⟩ := exists_tail_weight (P.map X) h0 h1
+  let Y := hX.aemeasurable.mk X
+  have hY : Measurable Y := hX.aemeasurable.measurable_mk
+  have he : X =ᵐ[P] Y := hX.aemeasurable.ae_eq_mk
+  rw [Measure.map_congr he] at hfi hmass
+  let ρ := fun ω ↦ ENNReal.ofReal (t⁻¹ * f (Y ω))
+  have hρ : Measurable ρ := (measurable_const.mul (hf.comp hY)).ennreal_ofReal
+  have hn (ω) : 0 ≤ t⁻¹ * f (Y ω) := mul_nonneg (by positivity) (hw _).1.1
+  let Q := P.withDensity ρ
+  have : IsProbabilityMeasure Q := ⟨by
+    have hi : Integrable (fun ω ↦ t⁻¹ * f (Y ω)) P :=
+      ((integrable_map_measure hf.aestronglyMeasurable hY.aemeasurable).mp hfi).const_mul t⁻¹
+    rw [integral_map hY.aemeasurable hf.aestronglyMeasurable] at hmass
+    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+      ← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ hn)]
+    simp [integral_const_mul, hmass, h0.ne']⟩
+  have hQ : ENNReal.ofReal t • Q ≤ P := by
+    rw [← withDensity_smul _ hρ]
+    refine (withDensity_mono (ae_of_all _ fun ω ↦ ?_)).trans_eq withDensity_one
+    simpa [ρ, ← ENNReal.ofReal_mul h0.le, mul_inv_cancel_left₀ h0.ne'] using (hw _).1.2
+  refine ⟨⟨Q, inferInstance⟩, hQ, ?_⟩
+  let z := valueAtRisk (P.map X) t
+  have hi : Integrable X Q :=
+    (integrable_smul_measure (ENNReal.ofReal_pos.mpr h0).ne' ENNReal.ofReal_ne_top).mp
+      (hX.mono_measure hQ)
+  rw [averageValueAtRisk_eq_valueAtRisk_add _
+    (integrable_max_neg_map hX.aemeasurable (hX.neg.sup (integrable_const 0))) h0 h1,
+    integral_map hX.aemeasurable (by fun_prop), ← sub_eq_iff_eq_add', ← integral_const_mul]
+  have hsub := integral_sub (f := fun ω ↦ -X ω) hi.neg (integrable_const z)
+  rw [integral_const, probReal_univ, one_smul] at hsub
+  have heQ := (withDensity_absolutelyContinuous P ρ).ae_eq he
+  change (∫ ω, -X ω ∂Q) - z = _
+  rw [← hsub, show (∫ ω, -X ω - z ∂Q) = ∫ ω, -Y ω - z ∂Q from
+    integral_congr_ae (heQ.mono fun ω h ↦ by simp [h]),
+    integral_withDensity_eq_integral_toReal_smul hρ (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  refine integral_congr_ae (he.mono fun ω hω ↦ ?_)
+  simp only [ρ, ENNReal.toReal_ofReal (hn ω), smul_eq_mul, mul_assoc, hω, z, (hw _).2]
 
 end TauCeti.Finance
