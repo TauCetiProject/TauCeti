@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Int
-public import TauCeti.Algebra.Category.Ring.Presheaf.Apply
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Pseudofunctor.Basic
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 public import TauCeti.CategoryTheory.Sites.Descent.MapCompIso

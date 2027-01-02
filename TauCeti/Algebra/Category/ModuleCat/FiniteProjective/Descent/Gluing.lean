@@ -134,7 +134,7 @@ theorem IsInvariant.add {x y : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x)
 theorem IsInvariant.smul {x : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x) (a : R.obj (op S)) :
     IsInvariant D fun i ↦ (R.map (f i).op).hom a • x i := fun Y q i j u v hu hv ↦ by
   rw [(oneTmul u _).map_smulₛₗ, (oneTmul v _).map_smulₛₗ, map_smul, hx q u v hu hv,
-    Functor.map_map_apply_op R hu, Functor.map_map_apply_op R hv]
+    ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp, hu, hv]
 
 /-- For the descent datum of a finite projective module `M` over `S`, a family of elements is
 invariant if and only if it is compatible in the sense of

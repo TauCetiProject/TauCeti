@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.Algebra.Category.Ring.Presheaf.Gluing
-import TauCeti.Algebra.Category.Ring.Presheaf.Apply
 import TauCeti.RingTheory.AdicCompletion.SpanSingleton
 
 /-!
@@ -81,7 +80,7 @@ private theorem eq_zero_of_map_eq_zero (hρ : IsPadicLift ρ p)
       refine hf (funext fun i ↦ ?_)
       obtain ⟨z, hz⟩ := hk (X i) ((R.map (f i).op).hom b) (by
         simpa only [hb, map_mul, map_pow, map_natCast] using ha i)
-      simp only [← NatTrans.naturality_hom_apply_op, hz, map_mul, map_natCast,
+      simp only [← NatTrans.naturality_apply, hz, map_mul, map_natCast,
         hρ.natCast_eq_zero, zero_mul, map_zero]
     obtain ⟨z, hz⟩ := hρ.dvd S b h
     exact ⟨z, by rw [hb, hz, pow_succ, mul_assoc]⟩
@@ -104,13 +103,13 @@ private theorem exists_correction (hρ : IsPadicLift ρ p)
     obtain ⟨z, hz⟩ := hk Y ((R.map u.op).hom (y i) - (R.map v.op).hom (y j)) (by
       rw [mul_sub, sub_eq_zero]
       simpa only [hy, map_mul, map_pow, map_natCast] using h)
-    rw [← NatTrans.naturality_hom_apply_op, ← NatTrans.naturality_hom_apply_op,
+    rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply,
       ← sub_eq_zero, ← map_sub, hz,
       map_mul, map_natCast, hρ.natCast_eq_zero, zero_mul]
   obtain ⟨b, rfl⟩ := hρ.surjective S a
   refine ⟨b, fun i ↦ ?_⟩
   obtain ⟨z, hz⟩ := hρ.dvd (X i) (y i - (R.map (f i).op).hom b)
-    (by rw [map_sub, NatTrans.naturality_hom_apply_op, ha, sub_self])
+    (by rw [map_sub, NatTrans.naturality_apply, ha, sub_self])
   exact ⟨z, by rw [hy, map_mul, map_pow, map_natCast, ← mul_sub, hz, pow_succ, mul_assoc]⟩
 
 /-- The sheaf condition for a family passes to a `p`-adic lift. -/
@@ -130,7 +129,8 @@ theorem isSheafFor (hρ : IsPadicLift ρ p)
         (fun i j Y u v huv ↦ by
           -- The restriction maps of `R ⋙ forget CommRingCat` are those of `R`.
           change (R.map u.op).hom _ = (R.map v.op).hom _
-          rw [map_sub, map_sub, Functor.map_map_apply_op R rfl, Functor.map_map_apply_op R huv.symm]
+          rw [map_sub, map_sub, ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp,
+            ← op_comp, huv]
           exact congrArg (· - _) (hc i j Y u v huv)) ha
       refine ⟨fun _ ↦ b, fun i ↦ ?_⟩
       change ∃ z, c i - (R.map (f i).op).hom (a () + p ^ k • b) = _

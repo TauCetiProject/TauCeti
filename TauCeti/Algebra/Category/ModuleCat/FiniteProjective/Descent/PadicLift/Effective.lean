@@ -109,7 +109,7 @@ private theorem _root_.TauCeti.IsPadicLift.exists_isInvariant_family (hρ : IsPa
         fun i ↦ by simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, map_add, hx.2, hy.2]⟩
       smul_mem' a x hx := ⟨hx.1.smul a, fun i ↦ by
         rw [Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, hD, hN, (reduce ρ _).map_smulₛₗ,
-          map_smul, hx.2 i, NatTrans.naturality_hom_apply_op, (oneTmul (f i) N).map_smulₛₗ]⟩ }
+          map_smul, hx.2 i, NatTrans.naturality_apply, (oneTmul (f i) N).map_smulₛₗ]⟩ }
   let π : G →ₗ[R.obj (op S)] carrier N := LinearMap.snd _ _ _ ∘ₗ G.subtype
   have hπ : Function.Surjective π := fun n ↦ by
     obtain ⟨x, hx⟩ := hρ.exists_isInvariant e hf n
