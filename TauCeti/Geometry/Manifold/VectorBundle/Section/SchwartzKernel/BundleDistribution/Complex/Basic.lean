@@ -61,7 +61,8 @@ the same value when `A` is complex-linear.
   complex-linear map between bundle tests. It depends complex-linearly on the map
   (`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_add`,
   `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_sub`,
-  `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_smul`).
+  `ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_smul`) and determines it
+  (`ContinuousLinearMap.sectionSchwartzKernelDistributionComplex_injective`).
 
 ## References
 
@@ -459,5 +460,34 @@ theorem sectionKernelOperatorComplex_sectionSchwartzKernelDistributionComplex_ap
   ext φ
   rw [sectionKernelOperatorComplex_apply,
     sectionSchwartzKernelDistributionComplex_dualDensityProdComplex]
+
+section Injective
+
+variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [I.Boundaryless] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [T2Space M] [SigmaCompactSpace M]
+  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+  [ContMDiffVectorBundle ∞ F V I]
+
+/-- **The complex kernel determines the operator.** Two continuous complex-linear maps between
+bundle tests with the same complex Schwartz kernel are equal. -/
+theorem sectionSchwartzKernelDistributionComplex_injective :
+    Function.Injective fun B : BundleTest J G W →L[ℂ] BundleTest I F V ↦
+      B.sectionSchwartzKernelDistributionComplex := by
+  intro B B' (h : B.sectionSchwartzKernelDistributionComplex =
+    B'.sectionSchwartzKernelDistributionComplex)
+  refine ContinuousLinearMap.ext fun t ↦ BundleTest.ext <| congrFun <|
+    ofSection_injective_of_continuous (I := I) (B t).contMDiff.continuous
+      (B' t).contMDiff.continuous ?_
+  ext φ
+  refine (sectionSchwartzKernelDistributionComplex_dualDensityProdComplex B φ t).symm.trans ?_
+  rw [h]
+  exact sectionSchwartzKernelDistributionComplex_dualDensityProdComplex B' φ t
+
+end Injective
 
 end ContinuousLinearMap
