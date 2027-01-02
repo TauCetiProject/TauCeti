@@ -21,12 +21,14 @@ elementary inequalities behind moment bounds for sums of independent nonnegative
 `uᵢ` is factored out, the remaining mass is independent of it, so the expectation of each paired
 term splits into a product of lower moments. This is how the moments of the limit of a
 supercritical branching additive martingale, and of the sum of the jump sizes of a single cell of a
-growth-fragmentation, are controlled by induction on the exponent.
+growth-fragmentation, are controlled by induction on the exponent. For `0 < p ≤ 1` the power of a
+sum is at most the sum of the powers.
 
 * `ENNReal.rpow_tsum_le_ofReal_mul_tsum_rpow_tsum_Ici_mul`: for a family indexed by a linear
   order, `(∑ᵢ bᵢ) ^ p ≤ p ∑ⱼ (∑_{i ≥ j} bᵢ) ^ (p - 1) bⱼ`. Each term is weighted with the power of
   the reverse partial sum starting at it. This telescopes the reverse partial sums, and extends the
   finite inequality `ENNReal.min_sum_rpow_le`, applied to the reversed order, to series.
+* `ENNReal.rpow_tsum_le_tsum_rpow`: for `0 < p ≤ 1`, `(∑ᵢ uᵢ) ^ p ≤ ∑ᵢ uᵢ ^ p`.
 * `ENNReal.rpow_tsum_le_tsum_rpow_add_tsum_mul_rpow_tsum_compl` for `0 < p ≤ 2` and
   `ENNReal.rpow_tsum_le_tsum_rpow_add_mul_tsum_mul_add` for `2 ≤ p`: the power of the sum is the
   sum of the powers plus mixed terms `uᵢ Vᵢ ^ (p - 1)` (and, in the second, `uᵢ ^ (p - 1) Vᵢ`),
@@ -136,6 +138,12 @@ private lemma sum_erase_le_tsum_compl [DecidableEq ι] (s : Finset ι) (u : ι �
     (sum_subtype_eq_sum_filter u).symm.trans_le (_root_.sum_le_tsum _)
   simpa only [Set.mem_compl_singleton_iff, filter_ne'] using h
 
+/-- **Subadditivity of `x ↦ x ^ p` for series.** For `0 < p ≤ 1`, `(∑ᵢ uᵢ) ^ p ≤ ∑ᵢ uᵢ ^ p`. -/
+theorem rpow_tsum_le_tsum_rpow (u : ι → ℝ≥0∞) {p : ℝ} (hp₀ : 0 < p) (hp₁ : p ≤ 1) :
+    (∑' i, u i) ^ p ≤ ∑' i, u i ^ p := by
+  rw [_root_.tsum_eq_iSup_sum, iSup_rpow_of_pos hp₀]
+  exact iSup_le fun s ↦ (rpow_sum_le_sum_rpow s u hp₀ hp₁).trans (_root_.sum_le_tsum s)
+
 /-- **Splitting the power of a series, `0 < p ≤ 2`.** Pairing each term with the rest,
 `(∑ᵢ uᵢ) ^ p ≤ ∑ᵢ uᵢ ^ p + ∑ᵢ uᵢ (∑_{j ≠ i} uⱼ) ^ (p - 1)`. For `p ≤ 1` the mixed terms are not
 needed, by subadditivity of `x ↦ x ^ p`. -/
@@ -144,12 +152,11 @@ theorem rpow_tsum_le_tsum_rpow_add_tsum_mul_rpow_tsum_compl (u : ι → ℝ≥0�
     (∑' i, u i) ^ p ≤
       ∑' i, u i ^ p + ∑' i, u i * (∑' j : ({i}ᶜ : Set ι), u j) ^ (p - 1) := by
   classical
-  rw [_root_.tsum_eq_iSup_sum, iSup_rpow_of_pos hp₀]
   -- For `p < 1` the exponent `p - 1` is negative, so the mixed terms of the finite inequality
   -- cannot be enlarged to those of the series. They are dropped before passing to the series.
   rcases le_or_gt p 1 with hp₁ | hp₁
-  · exact iSup_le fun s ↦
-      ((rpow_sum_le_sum_rpow s u hp₀ hp₁).trans (_root_.sum_le_tsum s)).trans le_self_add
+  · exact (rpow_tsum_le_tsum_rpow u hp₀ hp₁).trans le_self_add
+  rw [_root_.tsum_eq_iSup_sum, iSup_rpow_of_pos hp₀]
   refine iSup_le fun s ↦ (rpow_sum_le_sum_rpow_add_sum_mul_rpow_sum_erase s u hp₀ hp₂).trans ?_
   gcongr
   · exact _root_.sum_le_tsum s
