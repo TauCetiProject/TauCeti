@@ -46,6 +46,9 @@ simple roots of `P` is a hypothesis too.
   its action on the characters of `T`.
 * `TauCeti.Pinning.baseChange_characterAction_injective_of_rootGroups`: the same for the base change
   of a pinning to a Noetherian ring with connected spectrum.
+* `TauCeti.Pinning.subsingleton_pinnedAut_baseChange_of_rootGroups`: for a pinning of rank one
+  with root groups and a nonempty base of simple roots, the base change to a Noetherian ring with
+  connected spectrum has no nontrivial pinned automorphisms.
 
 ## References
 
@@ -134,5 +137,23 @@ theorem baseChange_characterAction_injective_of_rootGroups (P : Pinning R L r)
   (P.baseChange S).characterAction_injective_of_rootGroups
     ((P.baseChange_torus S).symm ▸ D.baseChange S) b
     fun i hi ↦ (P.isSimpleRoot_baseChange_iff S _).mpr (hb i hi)
+
+omit [IsNoetherianRing R] in
+/-- **Pinnings of rank one have no nontrivial automorphisms after base change**, in every
+characteristic. Let `P` be a pinning of rank one whose torus has a system of root groups, for a root
+datum with a nonempty base `b` which gives the simple roots of `P`. Then the base change of `P` to a
+Noetherian ring with connected spectrum has no nontrivial pinned automorphisms. Examples are the
+standard pinnings of `SL₂` and `PGL₂`. -/
+theorem subsingleton_pinnedAut_baseChange_of_rootGroups (P : Pinning R L 1)
+    {Q : RootDatum ι (ULift.{u} (Fin 1) →₀ ℤ) Y} (D : P.torus.RootGroups Q) (b : Q.Base)
+    (hb : ∀ i, P.torus.IsSimpleRoot P.borel (Q.root i) ↔ i ∈ b.support) {i : ι}
+    (hi : i ∈ b.support) (S : Type u) [CommRing S] [Algebra R S] [ConnectedSpace (PrimeSpectrum S)]
+    [IsNoetherianRing S] : Subsingleton (P.baseChange S).pinnedAut := by
+  refine (P.baseChange S).subsingleton_pinnedAut_of_characterAction_injective
+    (P.baseChange_characterAction_injective_of_rootGroups D b (fun j ↦ (hb j).2) S)
+    ((P.isSimpleRoot_baseChange_iff S _).2 ((hb i).2 hi)) fun h ↦ ?_
+  rw [isSimpleRoot_baseChange_iff, ← Q.root_reflectionPerm_self, hb] at h
+  exact not_isPos_of_root_eq_neg (b.isPos_of_mem_support hi) (Q.root_reflectionPerm_self i)
+    (b.isPos_of_mem_support h)
 
 end TauCeti.Pinning

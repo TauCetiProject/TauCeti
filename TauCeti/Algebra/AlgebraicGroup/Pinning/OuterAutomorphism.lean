@@ -179,6 +179,10 @@ theorem toPinnedAut_apply (σ : Aut H) :
 theorem toPinnedAut_coe (σ : P.pinnedAut) : P.toPinnedAut σ = σ := by
   rw [toPinnedAut_apply, outerAutEquivPinnedAut_mk_coe]
 
+/-- An automorphism that preserves the pinning is its own pinned part. -/
+theorem toPinnedAut_eq_self {σ : Aut H} (hσ : σ ∈ P.pinnedAut) : (P.toPinnedAut σ : Aut H) = σ :=
+  congrArg Subtype.val (P.toPinnedAut_coe ⟨σ, hσ⟩)
+
 /-- The automorphisms with trivial pinned part are those given by the rational points of the adjoint
 group. Over an algebraically closed field these are the inner automorphisms
 (`CommHopfAlgCat.range_centerQuotientAut_eq`). -/

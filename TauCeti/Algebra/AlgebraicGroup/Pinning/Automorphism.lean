@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Automorphism
+import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Solvable
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
+import TauCeti.GroupTheory.Automorphism.InfiniteCyclic
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 
 /-!
@@ -50,6 +55,10 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
   faithful if automorphisms are determined by the pinning to which they transport `P`.
 * `TauCeti.Pinning.characterAction_injective`: over a domain of characteristic zero, a pinned
   automorphism is determined by its action on characters.
+* `TauCeti.Pinning.subsingleton_pinnedAut_of_isSimpleRoot`: over a domain of characteristic zero, a
+  pinned group of rank one with a simple root has no nontrivial pinned automorphisms.
+* `TauCeti.Pinning.pinnedAut_eq_top_of_isCocomm`: every automorphism of a commutative group over a
+  field with a pinning is pinned.
 * `TauCeti.Pinning.pinnedAutBaseChange`: base change of pinned automorphisms. It does not change the
   action on characters (`TauCeti.Pinning.characterAction_pinnedAutBaseChange`), is trivial along the
   identity (`TauCeti.Pinning.conjAut_pinnedAutBaseChange_self`) and composes in stages
@@ -210,6 +219,56 @@ torus**, over a domain of characteristic zero. -/
 theorem characterAction_injective [IsDomain R] [CharZero R] :
     Function.Injective P.characterAction :=
   P.characterAction_injective_of_comapOfIso_injective P.comapOfIso_injective
+
+/-- **A pinned group of rank one has no nontrivial pinned automorphisms**, if a pinned automorphism
+is determined by its action on characters, and there is a simple root `α` such that `-α` is not
+simple. -/
+theorem subsingleton_pinnedAut_of_characterAction_injective (P : Pinning R H 1)
+    (hP : Function.Injective P.characterAction) {α : ULift.{u} (Fin 1) →₀ ℤ}
+    (hα : P.torus.IsSimpleRoot P.borel α) (hneg : ¬ P.torus.IsSimpleRoot P.borel (-α)) :
+    Subsingleton P.pinnedAut := by
+  refine subsingleton_of_forall_eq 1 fun σ ↦ hP ?_
+  -- The characters form an infinite cyclic group, so `σ` acts on them by the identity or by the
+  -- negation, and the negation does not preserve the simple root `α`.
+  obtain h | h := MulAut.eq_one_or_apply_eq_inv_of_mulEquiv_int
+    (Finsupp.uniqueAddEquiv default).toMultiplicative
+    (AddEquiv.toMultiplicative (P.characterAction σ).toAdd)
+  · rw [map_one]
+    exact Multiplicative.toAdd.injective <| AddEquiv.ext fun x ↦ by
+      simpa using congrArg Multiplicative.toAdd (DFunLike.congr_fun h (.ofAdd x))
+  · have hσ : (P.characterAction σ).toAdd α = -α := by
+      simpa using congrArg Multiplicative.toAdd (h (.ofAdd α))
+    exact absurd (hσ ▸ (P.isSimpleRoot_characterAction_iff σ α).2 hα) hneg
+
+/-- **A pinned group of rank one with a simple root has no nontrivial pinned automorphisms**, over
+a domain of characteristic zero. For groups with root groups, the theorem
+`TauCeti.Pinning.subsingleton_pinnedAut_baseChange_of_rootGroups` holds in every characteristic. -/
+theorem subsingleton_pinnedAut_of_isSimpleRoot [IsDomain R] [CharZero R]
+    (P : Pinning R H 1) {α : ULift.{u} (Fin 1) →₀ ℤ} (hα : P.torus.IsSimpleRoot P.borel α) :
+    Subsingleton P.pinnedAut :=
+  P.subsingleton_pinnedAut_of_characterAction_injective P.characterAction_injective hα fun h ↦
+    (P.torus.isPositiveRoot_neg_iff P.reductive P.isBorel P.borel_le_torus
+      ((P.torus.isPositiveRoot_iff _ _).1 hα.isPositiveRoot).1).1 h.isPositiveRoot hα.isPositiveRoot
+
+/-- Every automorphism of a commutative group over a field with a pinning is pinned: such a group is
+equal to its split maximal torus, and it has no roots. -/
+@[simp]
+theorem pinnedAut_eq_top_of_isCocomm {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H] [Algebra.Smooth k H] [Coalgebra.IsCocomm k H] (P : Pinning k H r) :
+    P.pinnedAut = ⊤ := by
+  have hH : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H) :=
+    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.1
+      P.reductive).torus_of_geometricallySolvable
+        (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k H)
+  have htorus (Q : Pinning k H r) : Q.torus.definingIdeal = ⊥ :=
+    Q.torus.definingIdeal_eq_bot_of_torus hH
+  have hborel (Q : Pinning k H r) : Q.borel = ⊥ := le_bot_iff.1 (htorus Q ▸ Q.borel_le_torus)
+  refine (Subgroup.eq_top_iff' _).2 fun σ ↦ P.mem_pinnedAut_iff.2 ?_
+  obtain ⟨φ, hφ⟩ := P.torus.mem_stabilizerAut_iff_exists_eq_reindex.1 <|
+    P.torus.mem_stabilizerAut_iff.2 <| by
+      rw [← comapOfIso_torus P σ.asIso, htorus, htorus]
+  exact ⟨φ, ext_rootVector (by rw [comapOfIso_torus, hφ, reindex_torus]) (by rw [hborel, hborel])
+    fun α hα _ ↦ absurd hα (SplitMaximalTorus.not_isSimpleRoot_of_isCocomm _ _ α)⟩
 
 section BaseChange
 

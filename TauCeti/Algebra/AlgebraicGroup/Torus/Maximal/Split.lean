@@ -41,6 +41,8 @@ the group over an algebraic closure of `F` is given by finitely many coefficient
   of the character lattice of the torus.
 * `TauCeti.SplitMaximalTorus.isMaximalTorus_definingIdeal`: conversely, over any field, a chosen
   split maximal torus is a maximal torus.
+* `TauCeti.SplitMaximalTorus.definingIdeal_eq_bot_of_torus`: a chosen split maximal torus of a torus
+  over a field is the whole group.
 * `TauCeti.torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_exists_splitMaximalTorus`: a
   torus over a field is split exactly when it has a chosen split maximal torus.
 * `TauCeti.SplitMaximalTorus.exists_nonempty_of_isAlgClosed`: every affine group of finite type
@@ -123,6 +125,14 @@ theorem SplitMaximalTorus.isMaximalTorus_definingIdeal {r : ℕ} (T : SplitMaxim
     (T.isMaximalTorus_geometricFiber (AlgebraicClosure k))
 
 omit [IsAlgClosed k] in
+/-- A chosen split maximal torus of a torus over a field is the whole group. -/
+theorem SplitMaximalTorus.definingIdeal_eq_bot_of_torus {T : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hT : torusCommHopfAlgProperty k T) {r : ℕ} (S : SplitMaximalTorus k T.obj r) :
+    S.definingIdeal = ⊥ :=
+  le_bot_iff.mp (((HopfIdeal.isMaximalTorus_iff _ _ _).mp S.isMaximalTorus_definingIdeal).2 ⊥
+    (HopfIdeal.isMaximalTorus_bot hT).torus bot_le)
+
+omit [IsAlgClosed k] in
 /-- A torus over a field is split exactly when it has a chosen split maximal torus of some rank. -/
 theorem torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_exists_splitMaximalTorus
     {T : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T) :
@@ -136,11 +146,8 @@ theorem torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_exists_splitM
     rw [(HopfIdeal.kerOfSurjective_eq_bot_iff _ he.2).mpr he.1]
     exact HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_bot hT K
   · rintro ⟨r, ⟨S⟩⟩
-    have hbot : S.definingIdeal = ⊥ := le_bot_iff.mp
-      (((HopfIdeal.isMaximalTorus_iff _ _ _).mp S.isMaximalTorus_definingIdeal).2 ⊥
-        (HopfIdeal.isMaximalTorus_bot hT).torus bot_le)
     have hS := S.splitTorus_quotient
-    rw [hbot] at hS
+    rw [S.definingIdeal_eq_bot_of_torus hT] at hS
     exact (splitTorusCommHopfAlgProperty k).prop_of_iso
       (FiniteTypeCommHopfAlgCat.quotientBotIso T) hS
 
