@@ -21,8 +21,8 @@ on an object `d` of `D`. The equivariant objects for the action of `H` on the ca
 This file gives the constructors and projections in these terms, as statements in the category
 `F(d)` which do not mention the action of `Discrete H`. By definition `F.ActionFiber ρ` is `F(d)`,
 and `fiberObj`, `fiberIso` and `fiberHom` are the fields of an equivariant object and of a morphism.
-The proofs which pass from one form to the other use this, since `rw` does not see through the type
-synonym.
+The proofs in this file use this, since `rw` does not see through the type synonym. In other files
+`TauCeti.EquivariantObject.fiberHom_def` relates `fiberHom` to the general API.
 
 ## Main definitions
 
@@ -114,6 +114,10 @@ variable {A B : EquivariantObject H (F.ActionFiber ρ)}
 /-- The morphism of `F(d)` underlying a morphism of equivariant objects. -/
 def fiberHom (f : A ⟶ B) : A.fiberObj ⟶ B.fiberObj :=
   f.hom
+
+/-- The morphism `fiberHom f` of `F(d)` is the underlying morphism `f.hom` in `F.ActionFiber ρ`. -/
+lemma fiberHom_def (f : A ⟶ B) : fiberHom f = f.hom :=
+  (rfl)
 
 /-- Morphisms of equivariant objects are equal if the underlying morphisms of `F(d)` are. -/
 @[ext high]

@@ -56,7 +56,7 @@ that setting are not treated here.
   locally by an element of `H`.
 * `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.isEquivalence_toEquivariantObject`:
   for a prestack, descent data along a pseudo-torsor are equivariant objects. This follows from
-  `CategoryTheory.Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_eq`,
+  `CategoryTheory.Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_congr`,
   where the action need not be free.
 * `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.invariantPullbackEquivalence`: for a
   prestack with effective descent along a pseudo-torsor `p : X ⟶ Y`, the equivalence of `F(Y)` with
@@ -131,6 +131,7 @@ lemma full_toEquivariantObject_of_jointlyFaithful
               (by rw [← e, Category.assoc, hp]) rfl,
             D'.translate_toEquivariantObject_obj hp h a b e (a ≫ p)
               (by rw [← e, Category.assoc, hp]) rfl] at key
+          -- The underlying objects are `D.obj ⟨⟩` and `D'.obj ⟨⟩` by definition.
           exact key) q b a hb ha },
       EquivariantObject.fiberHom_ext (fiberHom_toEquivariantObject_map hp _)⟩
 
@@ -323,7 +324,7 @@ open TauCeti in
 invariant morphism such that two points of `X` with the same image in `Y` differ locally by an
 element of `H`. If the translations of every equivariant object over `X` depend only on the two
 points, then the functor from descent data along `p` to equivariant objects is an equivalence. -/
-theorem CategoryTheory.Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_eq
+theorem CategoryTheory.Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_congr
     [F.IsPrestack J] (hp : ∀ h, (ρ h).asHom.unop ≫ p = p)
     (htrans : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
     (hA : ∀ (A : EquivariantObject H (F.ActionFiber ρ)) {T : C} {a b : T ⟶ X} {h h' : H}
@@ -348,7 +349,7 @@ pseudo-torsor `p : X ⟶ Y` under `H`, the functor from descent data along `p` t
 objects over `X` is an equivalence. -/
 theorem isEquivalence_toEquivariantObject :
     (Pseudofunctor.DescentData.toEquivariantObject (F := F) hp.comp_eq).IsEquivalence :=
-  Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_eq hp.comp_eq
+  Pseudofunctor.DescentData.isEquivalence_toEquivariantObject_of_translate_congr hp.comp_eq
     hp.translateSieve_mem fun A _ a _ _ _ e e' ↦
       A.translate_congr (fun hne ↦ hp.bot_mem_of_ne_of_translate_eq a hne (e.trans e'.symm)) e e'
 

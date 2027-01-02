@@ -30,7 +30,7 @@ Torsors under a sheaf of groups, as sheaves with an action, are `CategoryTheory.
   `CategoryTheory.GrothendieckTopology.IsDiscreteTorsor`: the conditions, written
   `J.IsDiscretePseudoTorsor ρ p` and `J.IsDiscreteTorsor ρ p`.
 * `CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one`: a
-  criterion for groups in terms of stabilisers.
+  criterion in terms of stabilisers.
 
 ## References
 
@@ -103,28 +103,34 @@ structure IsDiscretePseudoTorsor (J : GrothendieckTopology C) (ρ : H →* End (
 `X` by `ρ`: it is a pseudo-torsor and a covering.
 
 The definition makes sense for a monoid, and stacks satisfy descent along a torsor in this
-generality. Only the criterion
-`CategoryTheory.GrothendieckTopology.IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one` uses
-inverses. -/
+generality. -/
 structure IsDiscreteTorsor (J : GrothendieckTopology C) (ρ : H →* End (op X)) (p : X ⟶ Y) : Prop
     extends IsDiscretePseudoTorsor J ρ p where
   /-- The morphism `p` is a covering. -/
   ofArrows_mem : Sieve.ofArrows (fun _ : PUnit.{1} ↦ X) (fun _ ↦ p) ∈ J Y
 
-/-- For a group it suffices for the uniqueness in `IsDiscretePseudoTorsor` that an element `h ≠ 1`
-fixes no point `T ⟶ X`, unless `T` is covered by the empty family. -/
-lemma IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one {G : Type w} [Group G]
-    {ρ : G →* End (op X)} {p : X ⟶ Y} {J : GrothendieckTopology C}
-    (comp_eq : ∀ h, (ρ h).asHom.unop ≫ p = p)
+/-- For the uniqueness in `IsDiscretePseudoTorsor` it suffices that an element `h ≠ 1` fixes no point
+`T ⟶ X`, unless `T` is covered by the empty family. If `a h = a h'`, then locally `a = (a h) k` for
+an element `k`, since `a h` and `a` have the same image in `Y`. So `h' k` fixes `a` and `k h` fixes
+`a h`, and `h = h'` if both products are `1`. -/
+lemma IsDiscretePseudoTorsor.of_bot_mem_of_fixed_by_ne_one {ρ : H →* End (op X)} {p : X ⟶ Y}
+    {J : GrothendieckTopology C} (comp_eq : ∀ h, (ρ h).asHom.unop ≫ p = p)
     (translateSieve_mem : ∀ {T : C} {a b : T ⟶ X}, a ≫ p = b ≫ p → ρ.translateSieve a b ∈ J T)
-    (bot_mem : ∀ {T : C} (a : T ⟶ X) {h : G}, h ≠ 1 → a ≫ (ρ h).asHom.unop = a → ⊥ ∈ J T) :
+    (bot_mem : ∀ {T : C} (a : T ⟶ X) {h : H}, h ≠ 1 → a ≫ (ρ h).asHom.unop = a → ⊥ ∈ J T) :
     IsDiscretePseudoTorsor J ρ p where
   comp_eq := comp_eq
   translateSieve_mem := translateSieve_mem
-  bot_mem_of_ne_of_translate_eq a h h' hne e := by
-    refine bot_mem a (h := h * h'⁻¹) (fun hh ↦ hne (mul_inv_eq_one.1 hh)) ?_
-    have key : (ρ (h * h'⁻¹)).asHom.unop = (ρ h).asHom.unop ≫ (ρ h'⁻¹).asHom.unop := by simp
-    rw [key, reassoc_of% e, ← unop_comp, ← End.mul_asHom, ← map_mul, mul_inv_cancel]
-    simp
+  bot_mem_of_ne_of_translate_eq {T} a h h' hne e := by
+    refine J.transitive (translateSieve_mem (a := a ≫ (ρ h).asHom.unop) (b := a)
+      (by rw [Category.assoc, comp_eq])) ⊥ fun S g hg ↦ ?_
+    obtain ⟨k, hk⟩ := (ρ.translateSieve_apply _ _ _).1 hg
+    rw [Sieve.pullback_bot]
+    by_cases h₁ : h' * k = 1
+    · refine bot_mem (g ≫ a ≫ (ρ h).asHom.unop) (h := k * h)
+        (fun h₂ ↦ hne (left_inv_eq_right_inv h₁ h₂).symm) ?_
+      simpa using congrArg (· ≫ (ρ h).asHom.unop) hk
+    · refine bot_mem (g ≫ a) h₁ ?_
+      rw [e] at hk
+      simpa using hk
 
 end CategoryTheory.GrothendieckTopology

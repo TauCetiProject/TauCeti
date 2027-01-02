@@ -479,8 +479,9 @@ lemma pullHom_comp_idIso_inv ⦃X Y Y' : C⦄ {M : F.obj (.mk (op X))} {N : F.ob
         (Quiver.Hom.op_toLoc_comp_op_toLoc hk)).hom.toNatTrans.app M ≫
           (F.map g.op.toLoc).toFunctor.map φ := by
   have h : (F.mapComp' (𝟙 Y).op.toLoc g.op.toLoc g.op.toLoc (by simp)).inv.toNatTrans.app N =
-      (F.map g.op.toLoc).toFunctor.map (F.idIso N).hom :=
-    F.mapComp'_id_comp_inv_app _ _
+      (F.map g.op.toLoc).toFunctor.map (F.idIso N).hom := by
+    simpa only [op_id, Quiver.Hom.id_toLoc, idIso_hom] using
+      F.mapComp'_id_comp_inv_app g.op.toLoc N
   rw [pullHom, Functor.map_comp, Category.assoc, h, ← Functor.map_comp, Iso.inv_hom_id,
     CategoryTheory.Functor.map_id, Category.comp_id]
 

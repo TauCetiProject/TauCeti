@@ -80,6 +80,8 @@ lemma actionFiber_actionAssocIso (c c' : Discrete H) (M : F.ActionFiber ρ) :
     αₗ c c' M =
       (Cat.Hom.toNatIso (F.mapComp' (ρ c'.as).asHom.toLoc (ρ c.as).asHom.toLoc
         (ρ (c ⊗ c').as).asHom.toLoc (by simp [← Quiver.Hom.comp_toLoc]))).app M :=
+  -- By definition `αₗ c c'` is given by `mapComp c' c` of the composite pseudofunctor, where the
+  -- composite of `c'` and `c` in `SingleObj H` is the tensor product `c ⊗ c'` in `Discrete H`.
   congrArg (fun e ↦ (Cat.Hom.toNatIso e).app M)
     ((SingleObj.functor ρ).toPseudofunctor.comp_mapComp_eq_mapComp' F
       (a := ⟨SingleObj.star H⟩) (b := ⟨SingleObj.star H⟩) (c := ⟨SingleObj.star H⟩) c' c)
@@ -88,6 +90,8 @@ lemma actionFiber_actionAssocIso (c c' : Discrete H) (M : F.ActionFiber ρ) :
 lemma actionFiber_actionUnitIso (M : F.ActionFiber ρ) :
     λₗ[Discrete H] M =
       (Cat.Hom.toNatIso (F.mapId' (ρ 1).asHom.toLoc (by simp))).app M :=
+  -- By definition `λₗ` is given by `mapId` of the composite pseudofunctor, where the identity of
+  -- `SingleObj H` is the tensor unit of `Discrete H`.
   congrArg (fun e ↦ (Cat.Hom.toNatIso e).app M)
     ((SingleObj.functor ρ).toPseudofunctor.comp_mapId_eq_mapId' F ⟨SingleObj.star H⟩)
 
