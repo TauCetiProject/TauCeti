@@ -7,11 +7,13 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.LinearAlgebra.DirectSum.Finite
+public import Mathlib.Order.RelSeries
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Intertwining.DirectSum
-public import TauCeti.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.Algebra.Module.FinitePresentation
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Algebra.DirectSum.Exact
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RepresentationTheory.AsModule
@@ -35,6 +37,8 @@ for any subgroups `U_i` fixing `v_i`.
 
 * `Representation.finite_asModule_of_surjective`: finite generation passes to quotients.
 * `Representation.finite_asModule_of_exact`: finite generation passes to extensions.
+* `Representation.finite_asModule_of_relSeries`: a representation with a finite filtration whose
+  graded pieces are finitely generated is finitely generated.
 * `Representation.IntertwiningMap.finite_asModule_ker_iff`: the kernel of an intertwiner is
   finitely generated exactly when the kernel of the associated `A[G]`-linear map is.
 * `Representation.IntertwiningMap.finite_asModule_ker_comp`,
@@ -52,6 +56,8 @@ for any subgroups `U_i` fixing `v_i`.
   restriction along `f : H →* G` if each orbit is covered by finitely many `f(H)`-orbits.
 * `Representation.finite_asModule_comp_of_finite_image`: finite generation passes to the restriction
   along `f : H →* G` if `G = f(H) C` and each vector has finitely many translates by `C`.
+* `Representation.finite_asModule_of_isSimpleOrder`: an irreducible representation is finitely
+  generated.
 * `Representation.finite_asModule_of_finite_asModule_comp`: finite generation ascends from the
   restriction along any `f : H →* G`.
 * `Representation.finite_asModule_comp_subtype_iff`,
@@ -112,6 +118,18 @@ theorem exists_span_range_apply_eq_top (ρ : Representation A G V) [Module.Finit
   congr 1
   ext w
   simp [exists_comm (α := G)]
+
+open scoped IsSimpleOrder in
+/-- **Irreducible representations are finitely generated**: a nonzero representation without proper
+nonzero subrepresentations is finitely generated over `A[G]`. Over a field the instance hypothesis
+is `ρ.IsIrreducible`. -/
+theorem finite_asModule_of_isSimpleOrder (ρ : Representation A G V)
+    [h : IsSimpleOrder (Subrepresentation ρ)] : Module.Finite A[G] ρ.asModule := by
+  have := Subrepresentation.subrepresentationSubmoduleOrderIso.isSimpleOrder_iff.1 h
+  -- `IsSimpleModule` needs a ring. Over a semiring, `ρ.asModule` is Noetherian since it has only
+  -- finitely many submodules.
+  have : IsNoetherian A[G] ρ.asModule := isNoetherian_iff.2 inferInstance
+  infer_instance
 
 /-- **Finite generation passes to quotients.** -/
 theorem finite_asModule_of_surjective [Module.Finite A[G] ρ.asModule] (f : IntertwiningMap ρ σ)
@@ -436,5 +454,57 @@ theorem finite_asModule_of_exact [Module.Finite A[G] ρ.asModule] [Module.Finite
   Module.Finite.of_exact (f := IntertwiningMap.equivLinearMapAsModule ρ σ f)
     (g := IntertwiningMap.equivLinearMapAsModule σ τ g) hfg
     ((IntertwiningMap.equivLinearMapAsModule_surjective_iff g).2 hg)
+
+/-- **Finite generation from a filtration.** If there is a finite chain of subrepresentations from
+`⊥` to `⊤` whose graded pieces are finitely generated over `A[G]`, then `ρ` is finitely generated
+over `A[G]`. Consecutive terms `S`, `T` of the chain need not be nested; the piece attached to them
+is `T ⧸ (S ⊓ T)`, which is `T ⧸ S` when `S ≤ T`. -/
+theorem finite_asModule_of_relSeries
+    (s : RelSeries {(S, T) : Subrepresentation ρ × Subrepresentation ρ |
+      Module.Finite A[G] (S.comap T.subtype).quotient.asModule})
+    (h0 : s.head = ⊥) (h1 : s.last = ⊤) : Module.Finite A[G] ρ.asModule := by
+  -- Each term lies in a finitely generated submodule, obtained by adding lifts of generators of
+  -- the next graded piece.
+  have key (i : Fin (s.length + 1)) :
+      ∃ N : Submodule A[G] ρ.asModule, N.FG ∧ ∀ v ∈ s i, ρ.asModuleEquiv.symm v ∈ N := by
+    induction i using Fin.induction with
+    | zero =>
+      refine ⟨⊥, Submodule.fg_bot, fun v hv ↦ ?_⟩
+      rw [s.apply_zero, h0, Subrepresentation.mem_bot] at hv
+      rw [hv, map_zero]
+      exact Submodule.zero_mem _
+    | succ i ih =>
+      obtain ⟨N, hN, hSN⟩ := ih
+      let S := s i.castSucc
+      let T := s i.succ
+      let q := IntertwiningMap.equivLinearMapAsModule _ _ (S.comap T.subtype).mkQ
+      let j := IntertwiningMap.equivLinearMapAsModule _ _ T.subtype
+      have hj (y) : j y = ρ.asModuleEquiv.symm (T.toRepresentation.asModuleEquiv y : V) :=
+        (IntertwiningMap.equivLinearMapAsModule_apply T.subtype y).trans <| by
+          rw [Subrepresentation.coe_subtype, asModuleEquiv_symm_apply, asModuleEquiv_apply]
+      have hq : Function.Surjective q :=
+        (IntertwiningMap.equivLinearMapAsModule_surjective_iff _).2
+          (S.comap T.subtype).mkQ_surjective
+      have : Module.Finite A[G] (S.comap T.subtype).quotient.asModule := s.step i
+      obtain ⟨P, hP, hPq⟩ := Module.Finite.fg_top.exists_fg_map_eq_of_le_range
+        (LinearMap.range_eq_top.2 hq).ge
+      refine ⟨N ⊔ P.map j, hN.sup (hP.map j), fun v hv ↦ ?_⟩
+      let x := T.toRepresentation.asModuleEquiv.symm ⟨v, hv⟩
+      obtain ⟨p, hp, hpx⟩ : q x ∈ P.map q := hPq ▸ Submodule.mem_top
+      -- `x` and its lift `p` have the same class, so they differ by an element of `S`.
+      have hxp : x - p ∈ LinearMap.ker q := by
+        rw [LinearMap.mem_ker, map_sub, hpx, sub_self]
+      have hjS : j (x - p) ∈ N := by
+        rw [hj]
+        exact hSN _ ((Subrepresentation.mkQ_comap_subtype_eq_zero_iff _).1
+          ((IntertwiningMap.mem_ker_equivLinearMapAsModule_iff _).1 hxp))
+      have hjx : j x = ρ.asModuleEquiv.symm v := by rw [hj, LinearEquiv.apply_symm_apply]
+      rw [← hjx, ← sub_add_cancel x p, map_add]
+      exact Submodule.add_mem_sup hjS (Submodule.mem_map_of_mem hp)
+  obtain ⟨N, hN, h⟩ := key (Fin.last _)
+  have hN' : N = ⊤ := eq_top_iff.2 fun v _ ↦ by
+    rw [← ρ.asModuleEquiv.symm_apply_apply v]
+    exact h _ ((s.apply_last.trans h1).symm ▸ Subrepresentation.mem_top)
+  exact ⟨hN' ▸ hN⟩
 
 end Representation

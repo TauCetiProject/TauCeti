@@ -53,6 +53,9 @@ root subgroups of `D` and by `T`. The proof uses the density of the big cell in 
 * `ToralExtension.ker_genericBigCellPoint`: the defining ideal of `G` is the kernel of evaluation at
   the generic point.
 * `ToralExtension.bigCellEval_injective`: the coordinate ring of `G` embeds in that of its big cell.
+* `ToralExtension.pointsInclusion_bigCellMul_mul_torusPoints_mem_range_bigCellMul` and
+  `ToralExtension.exists_pointsInclusion_mul_torusPoints_eq_bigCellMul`: the big cell of `G` is the
+  product of the big cell of `D` and `T`.
 * `ToralExtension.isDomain_coordinateHopfAlgebra`: the coordinate ring of `G` is an integral domain.
 
 ## References
@@ -192,7 +195,7 @@ private theorem eval_bigCellMul_eq_zero {A : Type v} [CommRing A] [Algebra ℤ A
   rw [hx, map_zero]
 
 /-- The product of a big-cell point of `D` and a point of the larger torus is in the big cell. -/
-private theorem pointsInclusion_bigCellMul_mul_torusPoints {A : Type v} [CommRing A]
+theorem pointsInclusion_bigCellMul_mul_torusPoints_mem_range_bigCellMul {A : Type v} [CommRing A]
     (y : D.negativePoints A × ((Fin t.rank → Aˣ) × D.positivePoints A)) (s : κ → Aˣ) :
     E.pointsInclusion A (D.bigCellMul A y) * E.torusPoints A s ∈ Set.range (E.bigCellMul A) := by
   classical
@@ -207,6 +210,17 @@ private theorem pointsInclusion_bigCellMul_mul_torusPoints {A : Type v} [CommRin
     simp only [torusCharacter_inv, Units.mul_inv_cancel_left]
   simp only [bigCellMul_apply, D.bigCellMul_apply, map_mul, pointsInclusion_torusPoints, mul_assoc,
     h]
+
+/-- A point of the big cell is the product of a point of the big cell of `D` and a point of the
+larger torus. -/
+theorem exists_pointsInclusion_mul_torusPoints_eq_bigCellMul {A : Type*} [CommRing A]
+    (x : D.negativePoints A × ((κ → Aˣ) × D.positivePoints A)) :
+    ∃ y, E.pointsInclusion A (D.bigCellMul A y) * E.torusPoints A x.2.1 = E.bigCellMul A x := by
+  obtain ⟨a, -, hp⟩ := D.exists_rootProd_eq x.1.property x.2.2.property
+  refine ⟨(x.1, 1, ⟨_, D.rootProd_mem_positivePoints A fun γ =>
+    (torusCharacter x.2.1 (E.root γ) : A) * a γ⟩), ?_⟩
+  simp only [D.bigCellMul_apply, bigCellMul_apply, map_one, mul_one, map_mul, mul_assoc,
+    ← torusPoints_mul_pointsInclusion_rootProd, hp]
 
 private theorem map_coe_torusPoints {A : Type v} {B : Type w} [CommRing A] [CommRing B]
     (f : A →+* B) (s : κ → Aˣ) :
@@ -251,7 +265,7 @@ private theorem eval_mul_torusPoints_eq_zero {A : Type} [CommRing A] [Algebra �
       (D.pointsPresentation _) (D.pointsPresentation _)]
     obtain ⟨y, hy⟩ := D.map_genericBigCellPoint_mem_range_bigCellMul (RingHomClass.toRingHom i)
     rw [← hy]
-    obtain ⟨z, hz⟩ := E.pointsInclusion_bigCellMul_mul_torusPoints y _
+    obtain ⟨z, hz⟩ := E.pointsInclusion_bigCellMul_mul_torusPoints_mem_range_bigCellMul y _
     have h := E.eval_bigCellMul_eq_zero z hx
     rwa [hz, Subgroup.coe_mul, coe_pointsInclusion] at h
 
@@ -385,6 +399,14 @@ theorem mulEquiv_bigCellEval :
     (E.pointsPresentation _).mulEquiv (A := CommAlgCat.of ℤ (t.BigCellCoordinateRing κ))
       (WithConv.toConv E.bigCellEval) = E.genericBigCellPoint := by
   rw [bigCellEval, WithConv.toConv_ofConv, MulEquiv.apply_symm_apply]
+
+/-- Evaluation at the generic point of the big cell, as a ring homomorphism, is `bigCellEval`. -/
+@[simp]
+theorem evalRingHom_genericBigCellPoint :
+    (E.pointsPresentation _).evalRingHom E.genericBigCellPoint =
+      (E.bigCellEval : E.coordinateHopfAlgebra →+* t.BigCellCoordinateRing κ) := by
+  rw [GeneralLinear.IntegralPointsPresentation.evalRingHom_eq_mulEquiv_symm,
+    AlgHom.toRingHom_eq_coe, bigCellEval]
 
 /-- On points, `U⁻ × T × U → G` sends a point `f` of `U⁻ × T × U` to the specialization of the
 generic point along `f`. -/

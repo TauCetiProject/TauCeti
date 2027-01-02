@@ -56,12 +56,6 @@ open MulAction
 
 /-! ### Reachability in the ATLAS generators -/
 
-/- The tables from which the words in the generators are evaluated
-(`Equiv.Perm.binaryWord_apply_eq_iff`). -/
-private instance : Equiv.Perm.HasTable 9 14 19 a⁻¹ := .ofPerm a⁻¹ (by decide)
-
-private instance : Equiv.Perm.HasTable 9 14 19 b⁻¹ := .ofPerm b⁻¹ (by decide)
-
 -- Encoded breadth-first paths from 0.
 private def orbitWords : Fin 266 → ℕ := fun i =>
   (![![1, 43, 14, 109, 7166806, 347, 88790, 710317, 11365227, 7170902, 7170906, 2841269, 177578,

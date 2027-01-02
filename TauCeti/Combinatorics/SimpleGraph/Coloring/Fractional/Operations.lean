@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.StrongProduct
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Fractional.Attainment
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # The fractional chromatic number of joins and of complements of strong products
@@ -29,6 +30,8 @@ programming duality.
 * `SimpleGraph.fractionalChromaticNumber_compl_sum`: `χ_f((G ⊕g H)ᶜ) = χ_f(Gᶜ) + χ_f(Hᶜ)`.
 * `SimpleGraph.fractionalChromaticNumber_compl_strongProd`:
   `χ_f((G ⊠ H)ᶜ) = χ_f(Gᶜ) χ_f(Hᶜ)`.
+* `SimpleGraph.fractionalChromaticNumber_compl_strongPow`:
+  `χ_f((G^⊠k)ᶜ) = χ_f(Gᶜ)^k`.
 * `SimpleGraph.IsFractionalClique.sumElim`: fractional cliques of `G` and `H` side by side form
   a fractional clique of `join G H`.
 * `SimpleGraph.IsFractionalClique.mul_compl_strongProd`: fractional cliques of `Gᶜ` and `Hᶜ`,
@@ -151,5 +154,20 @@ theorem fractionalChromaticNumber_compl_strongProd :
     obtain ⟨z, hz, hsz⟩ := Hᶜ.exists_isFractionalClique_sum_eq
     have h := (hy.mul_compl_strongProd hz).sum_le_fractionalChromaticNumber
     rwa [Fintype.sum_prod_type, ← Fintype.sum_mul_sum, hsy, hsz] at h
+
+/-- **The fractional clique cover number is multiplicative under strong powers**: for every
+natural number `k`, the strong power `G^⊠k` on `k`-tuples of vertices of `G` satisfies
+`χ_f((G^⊠k)ᶜ) = χ_f(Gᶜ)^k`. For `k = 0` the strong power is a single vertex and both sides are `1`,
+also when `G` is empty. -/
+@[simp]
+theorem fractionalChromaticNumber_compl_strongPow (k : ℕ) :
+    (G.strongPow k)ᶜ.fractionalChromaticNumber = Gᶜ.fractionalChromaticNumber ^ k := by
+  induction k with
+  | zero =>
+    rw [strongPow_zero, compl_bot, fractionalChromaticNumber_top, Fintype.card_unique,
+      Nat.cast_one, pow_zero]
+  | succ k ih =>
+    rw [fractionalChromaticNumber_congr (G.strongPowSuccIso k).compl,
+      fractionalChromaticNumber_compl_strongProd, ih, pow_succ]
 
 end SimpleGraph

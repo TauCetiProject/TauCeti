@@ -10,14 +10,12 @@ import TauCeti.Algebra.Module.Torsion.ScalarAction
 import TauCeti.GroupTheory.Coxeter.Matsumoto
 import TauCeti.GroupTheory.Coxeter.StrongExchange
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.QuantumGroups.HalfAlgebra.Rename
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ExtremalMonomial
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Twist
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ExtremalVector
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.TensorProduct
 
 /-!
 # The quantum Verma identities of types `B₂` and `G₂`
@@ -43,12 +41,9 @@ datum with simple roots `i` and `j` (`negativeHalf_smul_highestVector_eq_zero_if
 monomials have to be compared on `u_λ`.
 
 * Both send `u_λ` to a nonzero vector of the extremal weight space `V(λ)_(w₀λ)`
-  (`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ExtremalVector`). This space is a line,
-  by the twist of `V(λ)` by the braid operators
-  (`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.BraidOperator.Twist`), so the two
-  vectors are proportional.
-* The vectors for `λ + μ` are sent to the tensor products of those for `λ` and for `μ` by the map
-  `V(λ + μ) → V(λ) ⊗ V(μ)`. So the identity for `λ` and for `μ` implies the one for `λ + μ`.
+  (`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ExtremalVector`).
+* The embedding sends the vectors for `λ + μ` to the tensor products of those for `λ` and `μ`.
+  So the identity for `λ` and for `μ` implies the one for `λ + μ`.
 * If `a = 0` or `b = 0`, the two monomials are equal, because the first or last letter of each has
   exponent `0`. Every `λ` is a sum of two such weights.
 
@@ -169,11 +164,9 @@ private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxete
     exact quantumDividedPower_f_add_smul_tmul (quantumFactorial_ne_zero (hgen j) _)
       hF hF' hx' (Int.toNat_of_nonneg h0').symm
 
-open BialgebraModule in
 /-- **The Verma identity is additive in the highest weight**, for `q` generic and `λ`, `μ` dominant:
 if the two extremal vectors for the longest element agree in `V(λ)` and in `V(μ)`, they agree in
-`V(λ + μ)`. They are proportional, because their weight space is a line, and their images in
-`V(λ) ⊗ V(μ)` are equal and nonzero. -/
+`V(λ + μ)`. -/
 private theorem extremal_smul_highestVector_eq_add {i j : ι}
     (hl : negativeHalf D q
         (halfExtremalMonomial D q lam (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
@@ -193,49 +186,11 @@ private theorem extremal_smul_highestVector_eq_add {i j : ι}
       negativeHalf D q
         (halfExtremalMonomial D q (lam + mu) (alternatingWord j i (D.coxeterMatrix i j)).reverse) •
         highestVector D q (lam + mu) := by
-  have hgen (k : ι) := hq.pow (D.symmetrizer_pos k)
-  let g : IrreducibleIntegrable D q (lam + mu) →ₗ[QuantizedEnvelopingAlgebra D q]
-      Tensor K (QuantizedEnvelopingAlgebra D q) (IrreducibleIntegrable D q lam)
-        (IrreducibleIntegrable D q mu) :=
-    IrreducibleIntegrable.lift (tmul K _ (highestVector D q lam) (highestVector D q mu))
-      (mem_weightSpace.mp (tmul_mem_weightSpace highestVector_mem_weightSpace
-        highestVector_mem_weightSpace)) (fun k => by simp) fun k =>
-      f_pow_smul_tmul_eq_zero (f_pow_toNat_succ_smul_highestVector_eq_zero k)
-        (f_pow_toNat_succ_smul_highestVector_eq_zero k) (by
-          rw [D.coweight_add, Int.toNat_add (D.isDominant_iff.mp hlam k)
-            (D.isDominant_iff.mp hmu k)]
-          omega)
   have hij : D.coxeterMatrix i j ≤ D.coxeterMatrix j i := (D.coxeterMatrix.symmetric i j).le
-  obtain ⟨hx, hx0⟩ :=
-    extremal_smul_highestVector_mem_and_ne_zero hq (hlam.add hmu) (le_refl (D.coxeterMatrix i j))
-  obtain ⟨hy, -⟩ := extremal_smul_highestVector_mem_and_ne_zero hq (hlam.add hmu) hij
-  have h1 := extremal_add_smul_tmul hq hlam hmu (le_refl (D.coxeterMatrix i j))
-  have h2 := extremal_add_smul_tmul hq hlam hmu hij
-  have h1l := (extremal_smul_highestVector_mem_and_ne_zero hq hlam
-    (le_refl (D.coxeterMatrix i j))).2
-  have h1m := (extremal_smul_highestVector_mem_and_ne_zero hq hmu
-    (le_refl (D.coxeterMatrix i j))).2
-  rw [← hl, ← hm, ← h1] at h2
-  have hreverse :=
-    ArtinGroup.IsLiftable.prod_map_reverse_braidWord D.coxeterMatrix D.isLiftable_reflection i j
-  rw [CoxeterSystem.braidWord, CoxeterSystem.braidWord, D.coxeterMatrix.symmetric j i] at hreverse
-  rw [← hreverse] at hy
-  rw [IrreducibleIntegrable.weightSpace_list_prod_reflection_eq_span hgen (hlam.add hmu) _ hq]
-    at hx hy
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp hx
-  obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp hy
-  have hg (u : QuantizedEnvelopingAlgebra D q) : g (u • highestVector D q (lam + mu)) =
-      u • tmul K _ (highestVector D q lam) (highestVector D q mu) := by
-    rw [map_smul, IrreducibleIntegrable.lift_highestVector]
-  have hne : g (negativeHalf D q
-      (halfExtremalMonomial D q (lam + mu) (alternatingWord i j (D.coxeterMatrix i j)).reverse) •
-        highestVector D q (lam + mu)) ≠ 0 := by
-    rw [hg, h1, ← (tensorEquiv K _ _ _).map_ne_zero_iff, tensorEquiv_tmul]
-    exact tmul_ne_zero h1l h1m
-  have hgab := (hg _).trans (h2.symm.trans (hg _).symm)
-  rw [← ha, ← hb, g.map_smul_of_tower, g.map_smul_of_tower] at hgab
-  rw [← ha, g.map_smul_of_tower] at hne
-  rw [← ha, ← hb, smul_left_injective K (right_ne_zero_of_smul hne) hgab]
+  apply IrreducibleIntegrable.toTensor_injective hq hlam hmu
+  rw [map_smul, map_smul, IrreducibleIntegrable.toTensor_highestVector,
+    extremal_add_smul_tmul hq hlam hmu (le_refl (D.coxeterMatrix i j)),
+    extremal_add_smul_tmul hq hlam hmu hij, hl, hm]
 
 end Highest
 

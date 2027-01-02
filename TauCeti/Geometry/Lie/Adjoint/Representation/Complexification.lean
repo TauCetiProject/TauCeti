@@ -28,6 +28,7 @@ that appears in the definition of a `(𝔤, K)`-module (`TauCeti.GKModule`).
 * `TauCeti.Lie.toLieHom_complexAd`: `g` acts by the extension of scalars of the automorphism
   `tangentAd g` of `𝔤₀`.
 * `TauCeti.Lie.instIsTrivialComplexAd`: a commutative Lie group acts trivially.
+* `TauCeti.Lie.complexAd_apply_of_mem_center`: central elements act trivially.
 -/
 
 public section
@@ -52,6 +53,12 @@ extension of scalars of the adjoint representation. -/
 def complexAd : @Representation ℂ G (ℂ ⊗[ℝ] GroupLieAlgebra I G) _ _
     LieRing.toAddCommGroup.toAddCommMonoid LieAlgebra.toModule :=
   Representation.baseChange ℂ (adjointRepresentation ℝ I G)
+
+/-- The complexified adjoint representation is the extension of scalars of the adjoint
+representation. -/
+theorem complexAd_def :
+    complexAd I G = Representation.baseChange ℂ (adjointRepresentation ℝ I G) :=
+  (rfl)
 
 @[simp]
 theorem complexAd_tmul (g : G) (c : ℂ) (Y : GroupLieAlgebra I G) :
@@ -93,5 +100,14 @@ theorem toLieHom_complexAd_includeRight (g : G) (Y : GroupLieAlgebra I G) :
 /-- The complexified adjoint representation of a commutative Lie group is trivial. -/
 instance instIsTrivialComplexAd [IsMulCommutative G] : (complexAd I G).IsTrivial :=
   Representation.IsTrivial.baseChange (adjointRepresentation ℝ I G)
+
+/-- Central elements act trivially in the complexified adjoint representation. -/
+theorem complexAd_apply_of_mem_center {g : G} (hg : g ∈ Subgroup.center G)
+    (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) : complexAd I G g X = X := by
+  induction X with
+  | tmul c Y =>
+    rw [complexAd_tmul, tangentAd_apply, adjointContinuousLinearMap_eq_id_of_mem_center hg,
+      ContinuousLinearMap.id_apply]
+  | add X Y hX hY => rw [map_add, hX, hY]
 
 end TauCeti.Lie

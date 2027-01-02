@@ -57,6 +57,8 @@ characteristic `p` the derivation `d/dx` of `k[x]` preserves `(x ^ p)` but not `
 * `Derivation.logarithmic_inf_logarithmic_le_logarithmic_mul`,
   `Derivation.logarithmic_le_logarithmic_pow`, `Derivation.iInf_logarithmic_le_logarithmic_prod`:
   stability under products and powers.
+* `Derivation.iInf_logarithmic_le_logarithmic_iInf`,
+  `Derivation.bracket_mem_logarithmic`: stability under intersections and Lie brackets.
 * `Derivation.mem_logarithmic_span_singleton_prod_iff`,
   `Derivation.logarithmic_span_singleton_prod`: the normal crossings criterion.
 * `Derivation.extendOfIsLocalization_mem_logarithmic`,
@@ -204,9 +206,26 @@ theorem mem_logarithmic_span_singleton_prod_of_dvd {ι : Type*} {s : Finset ι} 
   simp only [Submodule.mem_iInf]
   exact fun i hi ↦ mem_logarithmic_span_singleton_iff.mpr (h i hi)
 
+/-- A derivation logarithmic along every ideal in a family is logarithmic along their
+intersection. -/
+theorem iInf_logarithmic_le_logarithmic_iInf {ι : Sort*} (I : ι → Ideal A) :
+    ⨅ i, logarithmic R (I i) ≤ logarithmic R (⨅ i, I i) := by
+  intro D hD a ha
+  rw [Submodule.mem_iInf] at hD
+  rw [Ideal.mem_iInf] at ha ⊢
+  exact fun i ↦ hD i a (ha i)
+
 end Semiring
 
 variable {R : Type*} {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+
+/-- The Lie bracket of two logarithmic derivations along `I` is again logarithmic along `I`. -/
+theorem bracket_mem_logarithmic {I : Ideal A} {D E : Derivation R A A}
+    (hD : D ∈ logarithmic R I) (hE : E ∈ logarithmic R I) :
+    ⁅D, E⁆ ∈ logarithmic R I := by
+  intro a ha
+  rw [Derivation.commutator_apply]
+  exact sub_mem (hD _ (hE a ha)) (hE _ (hD a ha))
 
 /-! ### Normal crossings -/
 

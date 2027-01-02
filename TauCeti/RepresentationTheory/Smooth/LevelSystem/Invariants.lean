@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Smooth.Invariants.CompactOpen
 public import TauCeti.RepresentationTheory.Smooth.LevelSystem.Trace
 import TauCeti.RepresentationTheory.Coset
 import TauCeti.RepresentationTheory.Invariants
@@ -18,6 +19,10 @@ adjoint to `F ↦ F_∞`. When `G` is locally profinite it loses no information:
 `colim_K V^K → V` is then an isomorphism for `V` smooth. The relative norms `V^K → V^L`,
 `v ↦ ∑_{γ ∈ L / K} γ v`, are a trace on this level system.
 
+For a fixed level `K`, the canonical maps `F(K) → (F_∞)^K` form a natural transformation of functors
+of the level system `F`, compatible with the passage from a level `L` to a smaller level `K`. When
+`F` has a trace and the pro-order of `K` is invertible, they are isomorphisms.
+
 ## Main definitions
 
 * `TauCeti.LevelSystem.invariantsFunctor A G`: the functor sending `V` to the level system
@@ -25,11 +30,16 @@ adjoint to `F ↦ F_∞`. When `G` is locally profinite it loses no information:
 * `TauCeti.LevelSystem.invariantsTrace V`: the trace on `K ↦ V^K` given by the relative norms.
 * `TauCeti.LevelSystem.colimitInvariantsAdjunction`: the functor `F ↦ F_∞` is left adjoint to
   `V ↦ (K ↦ V^K)`.
+* `TauCeti.LevelSystem.toColimitInvariantsNatTrans A K`: the natural maps `F(K) → (F_∞)^K`.
 
 ## Main results
 
 * `TauCeti.LevelSystem.isIso_colimitInvariantsAdjunction_counit`: for a locally profinite group, the
   canonical map `colim_K V^K → V` is an isomorphism for every smooth representation `V`.
+* `TauCeti.LevelSystem.Trace.isIso_toColimitInvariantsNatTrans_app`: descent for a level system
+  with a trace.
+* `TauCeti.LevelSystem.toColimitInvariantsNatTrans_comp_invariantsInclusion`: the pullback maps
+  of a level system correspond to the inclusions of invariants.
 
 ## References
 
@@ -315,6 +325,70 @@ instance isIso_colimitInvariantsAdjunction_counit {G : Type v} [Group G] [Topolo
   infer_instance
 
 end Adjunction
+
+section NatTrans
+
+variable [SeparatelyContinuousMul G]
+
+variable (A) in
+/-- The canonical maps `F(K) → (F_∞)^K`, as a natural transformation of functors of the level
+system `F`. -/
+def toColimitInvariantsNatTrans (K : CompactOpenSubgroup G) :
+    (evaluation _ (ModuleCat.{max v w} A)).obj (op ⟨K⟩) ⟶
+      colimitFunctor.{max v w} A G ⋙ SmoothRep.invariantsFunctor A K.toSubgroup where
+  app F := ModuleCat.ofHom (LevelSystem.toColimitInvariants F K)
+  naturality F F' η := by
+    refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ Subtype.ext ?_
+    rw [Functor.comp_map, ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+      LinearMap.comp_apply, SmoothRep.coe_invariantsFunctor_map_hom_apply,
+      colimitFunctor_map_hom_hom]
+    -- A term, because the evaluation of `F` at `K` is `F.level K` only by definition, which blocks
+    -- `rw` with `coe_toColimitInvariants`.
+    exact (coe_toColimitInvariants F' _).trans <| (colimitMap_toColimit η x).symm.trans <|
+      congrArg (colimitMap η) (coe_toColimitInvariants F x).symm
+
+/-- The component of `toColimitInvariantsNatTrans A K` at `F` is the canonical map
+`F(K) → (F_∞)^K`. -/
+@[simp]
+theorem toColimitInvariantsNatTrans_app (F : LevelSystem.{max v w} A G)
+    (K : CompactOpenSubgroup G) :
+    (toColimitInvariantsNatTrans.{w} A K).app F =
+      ModuleCat.ofHom (LevelSystem.toColimitInvariants F K) :=
+  (rfl)
+
+/-- The vector underlying the image of `x ∈ F(K)` under `toColimitInvariantsNatTrans A K` is the
+image of `x` in `F_∞`. -/
+theorem coe_toColimitInvariantsNatTrans_app_hom_apply (F : LevelSystem.{max v w} A G)
+    (K : CompactOpenSubgroup G) (x : F.level K) :
+    Subtype.val (((toColimitInvariantsNatTrans.{w} A K).app F).hom x) = F.toColimit K x :=
+  coe_toColimitInvariants F x
+
+/-- If `F` has a trace and the pro-order of `K` is invertible in `A`, the canonical map
+`F(K) → (F_∞)^K` is an isomorphism. -/
+theorem Trace.isIso_toColimitInvariantsNatTrans_app {F : LevelSystem.{max v w} A G} (T : F.Trace)
+    {K : CompactOpenSubgroup G} (hK : HasUnitProOrder A K.toSubgroup) :
+    IsIso ((toColimitInvariantsNatTrans.{w} A K).app F) :=
+  (ConcreteCategory.isIso_iff_bijective _).2 (T.toColimitInvariants_bijective hK)
+
+/-- The maps `F(K) → (F_∞)^K` turn the pullback maps of `F` into inclusions of invariants. -/
+@[reassoc]
+theorem toColimitInvariantsNatTrans_comp_invariantsInclusion {K L : CompactOpenSubgroup G}
+    (h : K ≤ L) :
+    toColimitInvariantsNatTrans.{w} A L ≫
+        Functor.whiskerLeft (colimitFunctor A G)
+          (SmoothRep.invariantsInclusion A (U := L.toSubgroup) (U' := K.toSubgroup) h) =
+      (evaluation _ _).map (CosetSpaceCat.homMk (K := ⟨K⟩) (L := ⟨L⟩) 1
+          fun k hk ↦ by simpa using h hk).op ≫
+        toColimitInvariantsNatTrans.{w} A K := by
+  ext F : 2
+  refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ Subtype.ext ?_
+  rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerLeft_app, ModuleCat.hom_comp,
+    ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply, evaluation_map_app,
+    map_homMk_op, coe_toColimitInvariantsNatTrans_app_hom_apply, toColimit_res_one]
+  exact (SmoothRep.coe_invariantsInclusion_app_apply A h ((colimitFunctor A G).obj F) _).trans
+    (coe_toColimitInvariantsNatTrans_app_hom_apply F L x)
+
+end NatTrans
 
 end LevelSystem
 
