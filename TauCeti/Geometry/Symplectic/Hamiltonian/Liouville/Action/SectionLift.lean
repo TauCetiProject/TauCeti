@@ -234,8 +234,9 @@ variable {U : Set (ι → ℝ)} {Λ : Type*} [AddCommGroup Λ] {P : U → Λ →
 include hσ hF hcomm hc hstab hcont hinj
 
 /-- **The move between two sections is unique up to a period.** Let `U` be a preconnected set
-of values, `s` a map from `U` to `M`, and `P` a continuous family of discrete lattices over `U`
-whose lattice at `c` contains every period of `s c`. If two continuous maps `h` and `h'` on `U` move
+of values, `s` a map from `U` to `M`, and `P` a continuous family of injective maps
+`P c : Λ →ₗ[ℤ] (ι → ℝ)` over `U` with discrete range, whose range at `c` contains every period of
+`s c`. If two continuous maps `h` and `h'` on `U` move
 `s` to the same map, `h'(c) • s c = h(c) • s c`, then they differ by a single lattice vector:
 `h' c = h c + P c l` for one `l : Λ` and every `c ∈ U`. -/
 theorem exists_eq_add_of_hamiltonianFlowAction_section_eq
