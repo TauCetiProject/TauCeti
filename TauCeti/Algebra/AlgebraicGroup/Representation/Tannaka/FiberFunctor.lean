@@ -22,7 +22,7 @@ describe the tensor automorphisms of the finite `H`-comodules:
   `A ⊗[R] M` of finite comodules with values in semimodules.
 
 This file identifies them. Both take values in `GrpCat.{max (u + 1) v}` for `R : Type u` and
-`H : Type v`, so no universe lift is needed. When `H` is a commutative Hopf algebra over a field,
+`H : Type v`, so no universe lift is needed. When `H` is a flat Hopf algebra over a noetherian ring,
 the known reconstruction of `H` from its finite comodules
 (`TauCeti.Tannaka.pointsFunctorIsoTensorAutFunctor`) then shows that `H` represents the tensor
 automorphisms of the fibre functor. The first functor is invariant under monoidal equivalences of
@@ -38,7 +38,7 @@ finite comodules of `H` and a monoidal isomorphism between the fibre functor and
 * `TauCeti.Tannaka.extendScalarsAlgebraMapIso_conj_fiberFunctorTensorAutEquiv_symm_apply`: the
   components of the automorphism of the fibre functor attached to a point of a Hopf algebra.
 * `TauCeti.Tannaka.pointsFunctorIsoFiberFunctorTensorAutFunctor`: the functor of points of a
-  commutative Hopf algebra over a field is the tensor-automorphism functor of its fibre functor.
+  flat Hopf algebra over a noetherian ring is the tensor-automorphism functor of its fibre functor.
 
 ## References
 
@@ -67,7 +67,7 @@ comodules are the tensor automorphisms of scalar extension of finite comodules t
 noncomputable def fiberFunctorTensorAutEquiv :
     Aut (LaxMonoidalFunctor.of ((FGComoduleCat.moduleFiberFunctor R H).scalarExtension A)) ≃*
       Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A) :=
-  (LaxMonoidalFunctor.whiskerRightAutEquiv _ ModuleCat.equivalenceSemimoduleCat.functor).trans
+  (Functor.whiskerRightAutEquiv _ ModuleCat.equivalenceSemimoduleCat.functor).trans
     (Aut.autMulEquivOfIso (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _
       (.of ((FGComoduleCat.moduleFiberFunctor R H).scalarExtension A ⋙
         ModuleCat.equivalenceSemimoduleCat.functor))
@@ -94,14 +94,16 @@ theorem scalarExtensionComponent_fiberFunctorTensorAutEquiv
     congrArg (fun τ ↦ (τ.app M).hom) (LaxMonoidalFunctor.forgetAut_apply_asIso_hom _ η)
   have hFα : (F : Module.End A (A ⊗[R] M)) = e.toLinearMap ∘ₗ α.toLinearMap ∘ₗ e.symm := by
     rw [← LinearEquiv.coe_trans, ← LinearEquiv.coe_trans]
-    exact LinearMap.ext (congrFun (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv _))
+    -- An element of the general linear group is applied through its endomorphism, by definition.
+    -- This is used again for `hF'`.
+    exact DFunLike.coe_injective (LinearMap.GeneralLinearGroup.coe_ofLinearEquiv _)
   have hF : (F : Module.End A (A ⊗[R] M)) =
       e.toLinearMap ∘ₗ (η.asIso.hom.hom.app M).hom ∘ₗ e.symm.toLinearMap :=
     hFα.trans (congrArg (fun g ↦ e.toLinearMap ∘ₗ g ∘ₗ e.symm.toLinearMap) hα)
   refine (scalarExtensionComponent_eq_of_hom_app R H A M F _ ?_).trans hF
   have hF' : F.toLinearEquiv.toModuleIsoₛ.hom.hom = (F : Module.End A (A ⊗[R] M)) := by
     rw [LinearEquiv.toModuleIsoₛ_hom, SemimoduleCat.hom_ofHom]
-    exact LinearMap.ext (congrFun (LinearMap.GeneralLinearGroup.coe_toLinearEquiv F))
+    exact DFunLike.coe_injective (LinearMap.GeneralLinearGroup.coe_toLinearEquiv F)
   have h : F.toLinearEquiv.toModuleIsoₛ.hom =
       (FGComoduleCat.scalarExtensionForgetObjIso R H A M).inv ≫
         ModuleCat.equivalenceSemimoduleCat.functor.map (η.asIso.hom.hom.app M) ≫
@@ -111,8 +113,8 @@ theorem scalarExtensionComponent_fiberFunctorTensorAutEquiv
   rw [h]
   simp only [fiberFunctorTensorAutEquiv, MulEquiv.trans_apply, Aut.autMulEquivOfIso_apply_asIso,
     Iso.trans_hom, Iso.symm_hom, LaxMonoidalFunctor.comp_hom, NatTrans.comp_app,
-    LaxMonoidalFunctor.whiskerRightAutEquiv_apply]
-  rw [LaxMonoidalFunctor.whiskerRightAut_apply_asIso_hom_hom_app]
+    Functor.whiskerRightAutEquiv_apply]
+  rw [Functor.whiskerRightAut_apply_asIso_hom_hom_app]
   -- Normalize the bundling constructors before applying the component API.
   dsimp only [LaxMonoidalFunctor.isoMk, LaxMonoidalFunctor.homMk, LaxMonoidalFunctor.of]
   rw [FGComoduleCat.scalarExtensionForgetIso_inv_app,
@@ -182,16 +184,38 @@ noncomputable def fiberFunctorTensorAutFunctorIso :
 theorem fiberFunctorTensorAutFunctorIso_hom_app (A : CommAlgCat.{u} R) :
     (fiberFunctorTensorAutFunctorIso R H).hom.app A =
       (fiberFunctorTensorAutEquiv R H A).toGrpIso.hom ≫
-        eqToHom (tensorAutFunctor_obj R H A).symm :=
-  (rfl)
+        eqToHom (tensorAutFunctor_obj R H A).symm := by
+  simp only [fiberFunctorTensorAutFunctorIso, NatIso.ofComponents_hom_app, Iso.trans_hom,
+    eqToIso.hom]
 
 /-- The components of the inverse of `fiberFunctorTensorAutFunctorIso` are the inverses of the
 isomorphisms `fiberFunctorTensorAutEquiv`. -/
 @[simp]
 theorem fiberFunctorTensorAutFunctorIso_inv_app (A : CommAlgCat.{u} R) :
     (fiberFunctorTensorAutFunctorIso R H).inv.app A =
-      eqToHom (tensorAutFunctor_obj R H A) ≫ (fiberFunctorTensorAutEquiv R H A).toGrpIso.inv :=
-  (rfl)
+      eqToHom (tensorAutFunctor_obj R H A) ≫ (fiberFunctorTensorAutEquiv R H A).toGrpIso.inv := by
+  simp only [fiberFunctorTensorAutFunctorIso, NatIso.ofComponents_inv_app, Iso.trans_inv,
+    eqToIso.inv]
+
+/-- On elements, the components of `fiberFunctorTensorAutFunctorIso` are the isomorphisms
+`fiberFunctorTensorAutEquiv`. -/
+theorem fiberFunctorTensorAutFunctorIso_hom_app_apply (A : CommAlgCat.{u} R)
+    (η : Aut (LaxMonoidalFunctor.of ((FGComoduleCat.moduleFiberFunctor R H).scalarExtension A))) :
+    eqToHom (tensorAutFunctor_obj R H A) ((fiberFunctorTensorAutFunctorIso R H).hom.app A η) =
+      fiberFunctorTensorAutEquiv R H A η := by
+  rw [fiberFunctorTensorAutFunctorIso_hom_app]
+  -- The object transports are reflexive by definition.
+  rfl
+
+/-- On elements, the components of the inverse of `fiberFunctorTensorAutFunctorIso` are the inverses
+of the isomorphisms `fiberFunctorTensorAutEquiv`. -/
+theorem fiberFunctorTensorAutFunctorIso_inv_app_apply (A : CommAlgCat.{u} R)
+    (η : (tensorAutFunctor R H).obj A) :
+    (fiberFunctorTensorAutFunctorIso R H).inv.app A η =
+      (fiberFunctorTensorAutEquiv R H A).symm (eqToHom (tensorAutFunctor_obj R H A) η) := by
+  rw [fiberFunctorTensorAutFunctorIso_inv_app]
+  -- The object transport is reflexive by definition.
+  rfl
 
 end Bialgebra
 
@@ -222,9 +246,10 @@ end HopfAlgebra
 
 section Reconstruction
 
-variable (k H : Type u) [Field k] [CommRing H] [HopfAlgebra k H]
+variable (k H : Type u) [CommRing k] [IsNoetherianRing k] [Semiring H] [HopfAlgebra k H]
+  [Module.Flat k H]
 
-/-- A commutative Hopf algebra `H` over a field represents the tensor automorphisms of the fibre
+/-- A flat Hopf algebra `H` over a noetherian ring represents the tensor automorphisms of the fibre
 functor of its finite comodules: the functor of points of `H`, after the universe lift that
 `pointsFunctorIsoTensorAutFunctor` needs, is the tensor-automorphism functor of the fibre
 functor. -/
@@ -251,9 +276,16 @@ theorem pointsFunctorIsoFiberFunctorTensorAutFunctor_inv_app_apply (A : CommAlgC
     (η : Aut (LaxMonoidalFunctor.of ((FGComoduleCat.moduleFiberFunctor k H).scalarExtension A))) :
     ((pointsFunctorIsoFiberFunctorTensorAutFunctor k H).inv.app A η).down =
       reconstructedPoint k H A (fiberFunctorTensorAutEquiv k H A η) := by
-  rw [← pointsFunctorIsoTensorAutFunctor_inv_app_apply]
-  -- The inverse component is the composite of the two maps on the right-hand side: this unfolds
-  -- `Iso.trans` and `Iso.symm`, and `fiberFunctorTensorAutFunctorIso_hom_app` holds by `rfl`.
+  rw [← pointsFunctorIsoTensorAutFunctor_inv_app_apply,
+    pointsFunctorIsoFiberFunctorTensorAutFunctor, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    fiberFunctorTensorAutFunctorIso_hom_app]
+  have h : (MulEquiv.toGrpIso (X := GrpCat.of _) (Y := GrpCat.of _)
+      (fiberFunctorTensorAutEquiv k H A)).hom η = fiberFunctorTensorAutEquiv k H A η := by
+    rw [MulEquiv.toGrpIso_hom, GrpCat.ofHom_apply, MulEquiv.coe_toMonoidHom]
+  rw [← h]
+  -- Both sides apply the same three group homomorphisms in turn. `GrpCat.comp_apply` does not
+  -- rewrite the left side, since `η` lies in the value at `A` of the tensor-automorphism functor
+  -- only by definition (`Functor.tensorAutFunctor_obj`).
   rfl
 
 end Reconstruction

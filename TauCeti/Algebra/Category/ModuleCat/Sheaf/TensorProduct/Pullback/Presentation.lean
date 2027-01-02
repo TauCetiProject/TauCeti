@@ -93,7 +93,8 @@ theorem isIso_pullback_δ :
   refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_left (pullback φ) _ _ P.isColimit N ?_
   rintro (_ | _) <;> exact isIso_pullback_δ_free φ _ N
 
-/-- The pullback tensor isomorphism for a globally presented left factor. -/
+/-- The pullback tensor isomorphism for a globally presented left factor, provided that the unit
+comparison `φ^*S ⟶ R` becomes invertible after tensoring on the right with `φ^*N`. -/
 def pullbackTensorIso :
     (pullback φ).obj (M ⊗ N) ≅ (pullback φ).obj M ⊗ (pullback φ).obj N :=
   have := P.isIso_pullback_δ φ N
@@ -104,6 +105,13 @@ def pullbackTensorIso :
 theorem pullbackTensorIso_hom :
     (P.pullbackTensorIso φ N).hom = Functor.OplaxMonoidal.δ (pullback φ) M N := by
   rw [pullbackTensorIso, asIso_hom]
+
+/-- The inverse map for a presented left factor is the inverse of the canonical oplax comparison. -/
+@[simp]
+theorem pullbackTensorIso_inv :
+    (P.pullbackTensorIso φ N).inv =
+      (haveI := P.isIso_pullback_δ φ N; inv (Functor.OplaxMonoidal.δ (pullback φ) M N)) := by
+  rw [pullbackTensorIso, asIso_inv]
 
 end Left
 
@@ -121,7 +129,8 @@ theorem isIso_pullback_δ_right :
   refine Functor.OplaxMonoidal.isIso_δ_of_isColimit_right (pullback φ) _ _ P.isColimit M ?_
   rintro (_ | _) <;> exact isIso_pullback_δ_free_right φ _ M
 
-/-- The pullback tensor isomorphism for a globally presented right factor. -/
+/-- The pullback tensor isomorphism for a globally presented right factor, provided that the unit
+comparison `φ^*S ⟶ R` becomes invertible after tensoring on the right with `φ^*M`. -/
 def pullbackTensorIsoRight :
     (pullback φ).obj (M ⊗ N) ≅ (pullback φ).obj M ⊗ (pullback φ).obj N :=
   have := P.isIso_pullback_δ_right φ M
@@ -132,6 +141,14 @@ def pullbackTensorIsoRight :
 theorem pullbackTensorIsoRight_hom :
     (P.pullbackTensorIsoRight φ M).hom = Functor.OplaxMonoidal.δ (pullback φ) M N := by
   rw [pullbackTensorIsoRight, asIso_hom]
+
+/-- The inverse map for a presented right factor is the inverse of the canonical oplax
+comparison. -/
+@[simp]
+theorem pullbackTensorIsoRight_inv :
+    (P.pullbackTensorIsoRight φ M).inv =
+      (haveI := P.isIso_pullback_δ_right φ M; inv (Functor.OplaxMonoidal.δ (pullback φ) M N)) := by
+  rw [pullbackTensorIsoRight, asIso_inv]
 
 end Right
 
