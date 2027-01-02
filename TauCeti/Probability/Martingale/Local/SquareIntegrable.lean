@@ -15,6 +15,7 @@ import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.LocalProperty.Path
+import TauCeti.Probability.Process.Patching
 import TauCeti.Probability.Process.StoppedProcessBefore
 
 /-!
@@ -25,8 +26,8 @@ surely nondecreasing and tending to `⊤`, such that every process `1_{τ n > �
 square-integrable martingale: a martingale with càdlàg paths, bounded in `L²`. These processes are
 the integrators of the `L²` theory of stochastic integration. The time index is a linear order with
 a least element and the order topology, so discrete time and compact intervals are allowed. Some
-statements below need more: stopping, sums, differences and indistinguishable processes need a
-second-countable time index, and the assumptions of the criteria are given with them.
+statements below need more: stopping, sums, differences, indistinguishable processes and gluing need
+a second-countable time index, and the assumptions of the criteria are given with them.
 
 The indicator of `{τ n > ⊥}` allows initial values which are not integrable: for a measure which is
 σ-finite on the filtration, a process constant in time with a strongly `ℱ ⊥`-measurable value is a
@@ -43,6 +44,10 @@ locally square-integrable martingale.
 * `TauCeti.IsLocallySquareIntegrable.add`, `.sub`, `.neg`, `.const_smul`,
   `.continuousLinearMap_comp`: sums, differences and images by linear maps.
 * `TauCeti.IsLocallySquareIntegrable.stopIndicator`, `.stoppedProcess`: stopping at a stopping time.
+* `TauCeti.exists_isLocallySquareIntegrable_of_indist_stopIndicator`: gluing. On a complete
+  filtration, a process null at `⊥` whose stopped processes along a localizing sequence are
+  indistinguishable from square-integrable martingales is indistinguishable from a locally
+  square-integrable martingale.
 * `TauCeti.IsLocallySquareIntegrable.isLocalSubmartingale_sq_norm`: `‖X‖²` is a local
   submartingale.
 * `MeasureTheory.StronglyMeasurable.isLocallySquareIntegrable_const_fun`: for a measure which is
@@ -74,7 +79,8 @@ bound on the jumps.
 
 ## References
 
-* M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982, §§16–17, 23.
+* M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982,
+  §§16–17 and 23–24.
 * S.-W. He, J.-G. Wang, J.-A. Yan, *Semimartingale Theory and Stochastic Calculus*, Science Press
   and CRC Press, 1992, Chapter VII.
 
@@ -245,6 +251,42 @@ end IsLocallySquareIntegrable
 theorem isLocallySquareIntegrable_neg_iff [CompleteSpace E] :
     IsLocallySquareIntegrable (-X) ℱ μ ↔ IsLocallySquareIntegrable X ℱ μ :=
   ⟨fun h ↦ by simpa only [neg_neg] using h.neg, .neg⟩
+
+/-- **Gluing square-integrable martingales** (Métivier 24.4 (4°)). On a complete filtration, let `σ`
+be a localizing sequence and `S` a process, null at `⊥` almost surely, such that each
+`1_{σ n > ⊥} S^{σ n}` is indistinguishable from a square-integrable martingale `M n`. Then `S` is
+indistinguishable from a locally square-integrable martingale `Y` which is strongly adapted, has
+càdlàg paths and vanishes at `⊥`. No measurability or path regularity of `S` is assumed, and the
+measure need not be finite. -/
+theorem exists_isLocallySquareIntegrable_of_indist_stopIndicator [CompleteSpace E]
+    [SecondCountableTopology ι] [ℱ.IsComplete μ] {S : ι → Ω → E} {σ : ℕ → Ω → WithTop ι}
+    (hσ : IsLocalizingSequence ℱ σ μ) {M : ℕ → ι → Ω → E}
+    (hM : ∀ n, IsSquareIntegrable (M n) ℱ μ) (hS : ∀ n, stopIndicator (σ n) S ≡ᵐ[μ] M n)
+    (h0 : S ⊥ =ᵐ[μ] 0) :
+    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ Y ⊥ = 0 ∧
+      IsLocallySquareIntegrable Y ℱ μ ∧ S ≡ᵐ[μ] Y := by
+  -- as `σ` is nondecreasing, every later `M m` stopped at `σ n` is `M n`
+  have hcompat (n m : ℕ) (hnm : n ≤ m) : stopIndicator (σ n) (M m) ≡ᵐ[μ] M n := by
+    filter_upwards [hS n, hS m, hσ.mono] with ω hn hm hmono t
+    rw [← hn t, ← stopIndicator_stopIndicator_apply_of_le (hmono hnm) S t]
+    exact stopIndicator_apply_congr rfl fun s _ ↦ (hm s).symm
+  obtain ⟨X, hX, hXc, -, hXM⟩ := exists_stronglyAdapted_patch_stopIndicator (ℱ := ℱ) hσ.tendsto_top
+    (fun n ↦ (hM n).martingale.stronglyAdapted) (fun n ↦ (hM n).isCadlag) hcompat
+  have hSX : S ≡ᵐ[μ] X :=
+    indist_of_stopIndicator hσ.tendsto_top fun n ↦ (hS n).trans (hXM n).symm
+  -- subtract the initial value, which is almost surely zero, to vanish at `⊥` everywhere
+  let Y : ι → Ω → E := fun t ω ↦ X t ω - X ⊥ ω
+  have hY : StronglyAdapted ℱ Y := fun t ↦ (hX t).sub ((hX ⊥).mono (ℱ.mono bot_le))
+  have hYc (ω : Ω) : IsCadlag (Y · ω) := (hXc ω).sub .const
+  have hSY : S ≡ᵐ[μ] Y := by
+    filter_upwards [hSX, h0] with ω hω hω0 t
+    simp [Y, ← hω, hω0]
+  refine ⟨Y, hY, hYc, funext fun ω ↦ sub_self _, locally_iff_stopIndicator.2 ⟨σ, hσ, fun n ↦ ?_⟩,
+    hSY⟩
+  have hστ := hσ.isStoppingTime n
+  exact (hM n).congr (hY.stopIndicator (fun ω ↦ (hYc ω).isRightContinuous) hστ)
+    (isStable_iff_stopIndicator.1 ℱ.isStable_isCadlag Y hYc _ hστ)
+    ((hS n).symm.trans (hSY.stopIndicator _)).ae_eq_eval
 
 end TauCeti
 
