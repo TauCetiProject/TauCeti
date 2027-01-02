@@ -43,6 +43,19 @@ variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
   (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ) [ExpChar A p]
 
+/-- Localization commutes with finite products of `p`-curvatures, along the extensions of the
+derivations to the localization. -/
+private theorem prod_pCurvature_baseChange_extendOfIsLocalization (B : Type*) [CommRing B]
+    [Algebra A B] [Algebra R B] [IsScalarTower R A B] [ExpChar B p] (S : Submonoid A)
+    [IsLocalization S B] (L : List (Derivation R A A)) :
+    (L.map fun D ↦ (c.baseChange (KaehlerDifferential.D R B)
+      ((KaehlerDifferential.map R R A B).liftBaseChange B) (fun a ↦ by simp)).pCurvature p
+        (((Algebra.linearMap A B).compDer D).extendOfIsLocalization S)).prod =
+      ((L.map (c.pCurvature p)).prod).baseChange B := by
+  simp only [pCurvature_baseChange_extendOfIsLocalization c p B S]
+  -- `Module.End.baseChangeHom A B M` is definitionally `LinearMap.baseChange B`.
+  exact List.prod_map_hom L (c.pCurvature p) (Module.End.baseChangeHom A B M)
+
 /-- A finite product of `p`-curvatures vanishes iff it vanishes at every maximal ideal, along the
 extensions of the derivations to any `IsLocalization.AtPrime` model of the local ring. -/
 theorem prod_pCurvature_eq_zero_iff_forall_isMaximal
