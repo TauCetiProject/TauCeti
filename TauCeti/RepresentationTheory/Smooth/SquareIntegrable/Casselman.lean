@@ -104,19 +104,27 @@ private theorem finiteDimensional_invariants_level [IsAdmissible ρ] (r : ℕ) :
 
 /-! ### Eigenvalues of the operators of the generators -/
 
+omit [Fintype m] [DecidableEq m] in
+/-- Products of powers of the generators lie in the negative cone. -/
+private theorem prod_stepTorus_pow_mem_blockNegativeCone (e : m ≃ Fin (n + 1)) {ϖ : 𝒪[F]}
+    {π : Fˣ} (hπ : algebraMap 𝒪[F] F ϖ = π) (c : Fin n → ℕ) :
+    ∏ j, stepTorus π j.succ ^ c j ∈ blockNegativeCone F e :=
+  dominantTorus_le_blockNegativeCone F e <| prod_mem fun j _ ↦ pow_mem
+    ((valuation F).stepTorus_mem_dominantTorus (hπ ▸ ϖ.property) j.succ) _
+
 /-- The criterion bounds the eigenvalues of the operator of a generator on the invariants of a
 principal congruence subgroup: they are `0` or values of exponents along the maximal parabolic
 subgroup of the generator. -/
 private theorem norm_sq_lt_of_hasEigenvalue (h : ρ.SatisfiesStrictCasselmanCriterion)
-    (e : m ≃ Fin (n + 1)) {ϖ : 𝒪[F]} (hϖ : Irreducible ϖ) {π : Fˣ}
+    (e : m ≃ Fin (n + 1)) {ϖ : 𝒪[F]} (hϖ : ¬IsUnit ϖ) {π : Fˣ}
     (hπ : algebraMap 𝒪[F] F ϖ = π) {r : ℕ} (hr : r ≠ 0) (j : Fin n) [IsSmooth ρ] {c : ℂ}
     (hc : (ρ.invariantsUOperator (level F m r) (hasUnitProOrder_level r)
       (blockScalar e (stepTorus π j.succ))).HasEigenvalue c) :
     ‖c‖ ^ 2 < (blockScalarModulus F e (stepTorus π j.succ) : ℝ) := by
   have := h.toIsAdmissible
-  have hπ0 : ϖ ∈ 𝓂[F] := (IsLocalRing.mem_maximalIdeal _).2 hϖ.not_isUnit
+  have hπ0 : ϖ ∈ 𝓂[F] := (IsLocalRing.mem_maximalIdeal _).2 hϖ
   have hπ1 : normalizedAbsoluteValue F (π : F) < 1 :=
-    hπ ▸ (normalizedAbsoluteValue_lt_one_iff _).2 (Valuation.integer.v_irreducible_lt_one hϖ)
+    hπ ▸ (normalizedAbsoluteValue_lt_one_iff _).2 (Valuation.Integer.not_isUnit_iff_valuation_lt_one.1 hϖ)
   -- The generator is the two-block element `(π, 1)` along the coarser ranking `b`.
   let b : m → Fin 2 := twoBlockPartition (n + 1) j.succ ∘ e
   have hgen : (blockScalar e (stepTorus π j.succ) : GL m F) = blockScalar b ![π, 1] := by
@@ -155,8 +163,7 @@ private theorem norm_sq_lt_of_hasEigenvalue (h : ρ.SatisfiesStrictCasselmanCrit
 of `t`, are summable over the products `t` of powers of the generators. -/
 private theorem summable_norm_sq_apply_invariantsUOperator
     (h : ρ.SatisfiesStrictCasselmanCriterion) (e : m ≃ Fin (n + 1)) {ϖ : 𝒪[F]}
-    (hϖ : Irreducible ϖ) {π : Fˣ} (hπ : algebraMap 𝒪[F] F ϖ = π)
-    (hcone : ∀ c : Fin n → ℕ, ∏ j, stepTorus π j.succ ^ c j ∈ blockNegativeCone F e) {r : ℕ}
+    (hϖ : ¬IsUnit ϖ) {π : Fˣ} (hπ : algebraMap 𝒪[F] F ϖ = π) {r : ℕ}
     (hr : r ≠ 0) [IsSmooth ρ] (l : Dual ℂ (invariants (ρ.comp (level F m r).subtype)))
     (v : invariants (ρ.comp (level F m r).subtype)) :
     Summable fun c : Fin n → ℕ ↦ (blockScalarModulus F e (∏ j, stepTorus π j.succ ^ c j) : ℝ)⁻¹ *
@@ -165,6 +172,7 @@ private theorem summable_norm_sq_apply_invariantsUOperator
   have := h.toIsAdmissible
   have := finiteDimensional_invariants_level (ρ := ρ) r
   have hf := hasIwahoriFactorization_map_ker_map_quotientMk_pow (F := F) e hr
+  have hcone := prod_stepTorus_pow_mem_blockNegativeCone e hπ
   let Φ : Multiplicative (Fin n → ℕ) →* End ℂ (invariants (ρ.comp (level F m r).subtype)) :=
     { toFun c := ρ.invariantsUOperator (level F m r) (hasUnitProOrder_level r)
         (blockScalar e (∏ j, stepTorus π j.succ ^ c.toAdd j))
@@ -272,21 +280,19 @@ private theorem measure_image_mk_doubleCoset_integralGL_le (e : m ≃ Fin (n + 1
 
 /-- The criterion implies that the matrix coefficients of smooth linear forms are square-integrable
 modulo the centre. -/
-private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod [Nonempty m]
+private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod
     (h : ρ.SatisfiesStrictCasselmanCriterion)
     (hω : HasIotaUnitaryCentralCharacter (RingHom.id ℂ) ρ (Subgroup.center (GL m F)).subtype)
     {l : Dual ℂ V} (hl : l ∈ ρ.dual.smoothVectors) (v : V) :
     MemLp (hω.normCoeffMod l v) 2 μ := by
   have := h.toIsAdmissible
+  rcases isEmpty_or_nonempty m with _ | _
+  · exact (isIotaSquareIntegrableMod_iff_of_compactSpace.2 ⟨‹_›, hω⟩).memLp hl v
   obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := m))
   let e : m ≃ Fin (n + 1) := Fintype.equivFinOfCardEq hn
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
   obtain ⟨π, hπ⟩ : ∃ π : Fˣ, algebraMap 𝒪[F] F ϖ = π :=
     ⟨Units.mk0 _ ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective 𝒪[F] F)).2 hϖ.ne_zero), rfl⟩
-  have hcone (c : Fin n → ℕ) : ∏ j, stepTorus π j.succ ^ c j ∈ blockNegativeCone F e :=
-    dominantTorus_le_blockNegativeCone F e <| prod_mem fun j _ ↦ pow_mem
-      ((valuation F).stepTorus_mem_dominantTorus
-        (hπ ▸ (Valuation.integer.v_irreducible_lt_one hϖ).le) j.succ) _
   obtain ⟨L, W, hL, hW, hLW⟩ := exists_finset_forall_mem_doubleCoset_matrixCoefficient_eq
     (HeckeRing.GLn.isCompact_integralGL_integer F m) hl (IsSmooth.mem_smoothVectors (ρ := ρ) v)
   obtain ⟨r, hr, hrU⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk m F).mem_iff.1
@@ -299,7 +305,8 @@ private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod [Nonempty m
     (S := fun c ↦ QuotientGroup.mk '' doubleCoset (t c) (HeckeRing.GLn.integralGL 𝒪[F] F m)
       (HeckeRing.GLn.integralGL 𝒪[F] F m))
     (B := fun c ↦ ∑ p ∈ L ×ˢ W, ‖ρ.matrixCoefficient p.1 p.2 (t c)‖ ^ 2)
-    ?_ (fun c ↦ ?_) (fun c ↦ measure_image_mk_doubleCoset_integralGL_le e hr (hcone c)) ?_
+    ?_ (fun c ↦ ?_) (fun c ↦ measure_image_mk_doubleCoset_integralGL_le e hr
+      (prod_stepTorus_pow_mem_blockNegativeCone e hπ c)) ?_
   · refine Set.eq_univ_of_forall fun x ↦ ?_
     induction x using QuotientGroup.induction_on with
     | H g =>
@@ -317,7 +324,7 @@ private theorem SatisfiesStrictCasselmanCriterion.memLp_normCoeffMod [Nonempty m
     have hv : p.2 ∈ invariants (ρ.comp (level F m r).subtype) :=
       mem_invariants_comp_subtype_iff.2 fun g hg ↦
         mem_stabilizer.2 ((hrU hg).2 _ hp2)
-    refine ((summable_norm_sq_apply_invariantsUOperator h e hϖ hπ hcone hr
+    refine ((summable_norm_sq_apply_invariantsUOperator h e hϖ.not_isUnit hπ hr
       (p.1 ∘ₗ Submodule.subtype _) ⟨p.2, hv⟩).mul_left
         ((level F m r).relIndex (HeckeRing.GLn.integralGL 𝒪[F] F m) *
           μ.real (QuotientGroup.mk ''
@@ -339,10 +346,7 @@ theorem isIotaSquareIntegrableMod_center_iff_satisfiesStrictCasselmanCriterion :
   refine ⟨fun h ↦ h.satisfiesStrictCasselmanCriterion, fun h ↦ ?_⟩
   have := h.toIsAdmissible
   have hω := hasIotaUnitaryCentralCharacter_center_iff.2 h.hasIotaUnitaryCentralCharacter
-  cases isEmpty_or_nonempty m with
-  | inl _ => exact isIotaSquareIntegrableMod_iff_of_compactSpace.2 ⟨‹_›, hω⟩
-  | inr _ =>
-    exact hω.isIotaSquareIntegrableMod_iff.2 fun l hl v ↦ h.memLp_normCoeffMod hω hl v
+  exact hω.isIotaSquareIntegrableMod_iff.2 fun l hl v ↦ h.memLp_normCoeffMod hω hl v
 
 section Embedding
 
