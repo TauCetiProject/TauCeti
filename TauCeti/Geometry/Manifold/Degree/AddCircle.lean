@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Degree.Continuous.RegularValue
 public import TauCeti.Geometry.Manifold.Degree.Global
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
+public import TauCeti.Geometry.Manifold.Instances.AddCircle.ZSMulAdd
 public import TauCeti.Geometry.Manifold.Orientation.AddCircle
 
 /-!
@@ -28,8 +30,16 @@ precomposed with the covering map of the period circles
 that `coverMap` carries the fundamental class of `ℝ / pℤ` to `k` times that of `ℝ / qℤ`, is
 `AddCircle.singularHomologyMap_coverMap_fundamentalClass`.
 
+The map `x ↦ k • x + c` of one circle (`AddCircle.zsmulAdd k c`) preserves, for `k > 0`, every
+orientation used on both sides (`AddCircle.orientationSign_zsmulAdd_of_pos`), reverses it for
+`k < 0` (`AddCircle.orientationSign_zsmulAdd_of_neg`), and has mapping degree `k`
+(`AddCircle.continuousDegree_zsmulAdd`).
+
 ## Main results
 
+* `AddCircle.orientationSign_zsmulAdd_of_pos`, `AddCircle.orientationSign_zsmulAdd_of_neg`: the
+  orientation sign of `x ↦ k • x + c` is the sign of `k`.
+* `AddCircle.continuousDegree_zsmulAdd`: the map `x ↦ k • x + c` has mapping degree `k`.
 * `AddCircle.degree_coverMap`: the covering map `ℝ / (k q)ℤ → ℝ / qℤ` has degree `k`.
 * `AddCircle.degree_prodMap_id_coverMap`: so does its product with the identity of a connected
   oriented manifold.
@@ -79,5 +89,65 @@ theorem degree_prodMap_id_coverMap (o : Manifold.Orientation I X (Fin m))
       (isOrientationPreservingAt_coverMap h z.2),
     ← singleton_prod_singleton, preimage_prod_map_prod, preimage_id, ncard_prod,
     ncard_singleton, one_mul, ncard_preimage_coverMap_singleton h hp]
+
+/-! ### The maps `x ↦ k • x + c` -/
+
+section ZSMulAdd
+
+variable {p : ℝ} [Fact (0 < p)] {n : ℕ} {k : ℤ}
+
+/-- For `k > 0`, the map `x ↦ k • x + c` preserves every orientation of the circle, used on both
+sides, at every point. -/
+theorem orientationSign_zsmulAdd_of_pos
+    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (hk : 0 < k) (c x : AddCircle p) :
+    Manifold.Orientation.orientationSign o o (zsmulAdd k c) x = 1 := by
+  obtain rfl : n = 1 := by simpa using o.card_eq
+  have h : Manifold.Orientation.orientationSign (AddCircle.orientation p)
+      (AddCircle.orientation p) (zsmulAdd k c) x = 1 :=
+    Manifold.Orientation.orientationSign_of_isOrientationPreservingAt
+      (isOrientationPreservingAt_of_mfderiv_eq_smul (Int.cast_pos.mpr hk) (mfderiv_zsmulAdd k c x))
+  exact (Manifold.Orientation.orientationSign_self_eq o (AddCircle.orientation p)).trans h
+
+/-- For `k < 0`, the map `x ↦ k • x + c` reverses every orientation of the circle, used on both
+sides, at every point. -/
+theorem orientationSign_zsmulAdd_of_neg
+    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (hk : k < 0) (c x : AddCircle p) :
+    Manifold.Orientation.orientationSign o o (zsmulAdd k c) x = -1 := by
+  obtain rfl : n = 1 := by simpa using o.card_eq
+  have h : Manifold.Orientation.orientationSign (AddCircle.orientation p)
+      (AddCircle.orientation p) (zsmulAdd k c) x = -1 :=
+    Manifold.Orientation.orientationSign_of_isOrientationReversingAt
+      (isOrientationReversingAt_of_mfderiv_eq_smul (Int.cast_lt_zero.mpr hk)
+        (mfderiv_zsmulAdd k c x))
+  exact (Manifold.Orientation.orientationSign_self_eq o (AddCircle.orientation p)).trans h
+
+/-- **The map `x ↦ k • x + c` of the circle has mapping degree `k`**, for every orientation `o` of
+the circle used on both sides. For `k ≠ 0` the point `c` is a regular value with `|k|` preimages,
+at each of which the orientation sign is the sign of `k`. -/
+@[simp]
+theorem continuousDegree_zsmulAdd
+    (o : Manifold.Orientation 𝓘(ℝ) (AddCircle p) (Fin n)) (k : ℤ) (c : AddCircle p) :
+    continuousDegree o o (zsmulAdd k c) = k := by
+  obtain rfl : n = 1 := by simpa using o.card_eq
+  have : NeZero p := ⟨(Fact.out : 0 < p).ne'⟩
+  rcases eq_or_ne k 0 with rfl | hk
+  · rw [show zsmulAdd 0 c = ContinuousMap.const (AddCircle p) c from
+      ContinuousMap.ext fun x ↦ by simp, continuousDegree_const]
+  have hcard := ncard_preimage_zsmulAdd_singleton k c
+  have hfin : (zsmulAdd k c ⁻¹' {c}).Finite :=
+    finite_of_ncard_ne_zero (hcard.trans_ne (Int.natAbs_ne_zero.mpr hk))
+  rw [continuousDegree_eq_degreeAtRegularValue_of_isRegularValue o o (y := c)
+      (isRegularValue_iff.2 fun x _ ↦
+        isRegularPoint_iff.2 (mfderiv_zsmulAdd_surjective hk c x)),
+    degreeAtRegularValue_eq_sum (s := hfin.toFinset) fun x ↦ hfin.mem_toFinset]
+  rcases lt_or_gt_of_ne hk with h | h
+  · rw [Finset.sum_eq_card_nsmul fun x _ ↦ orientationSign_zsmulAdd_of_neg o h c x,
+      ← ncard_eq_toFinset_card _ hfin, hcard, nsmul_eq_mul]
+    omega
+  · rw [Finset.sum_eq_card_nsmul fun x _ ↦ orientationSign_zsmulAdd_of_pos o h c x,
+      ← ncard_eq_toFinset_card _ hfin, hcard, nsmul_eq_mul]
+    omega
+
+end ZSMulAdd
 
 end AddCircle
