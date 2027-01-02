@@ -422,7 +422,8 @@ theorem eq_zero_of_isBounded_facetPolyhedron
     (hx : x ∈ facetPolyhedron i u c) {f : StrongDual ℝ V} (hf : ∀ j, 0 ≤ f (i (u j))) :
     f = 0 := by
   rw [facetPolyhedron_eq_polyhedron] at hb hx
-  exact eq_zero_of_isBounded_polyhedron hb hx fun j ↦ by simpa using hf j
+  exact eq_zero_of_isVonNBounded_polyhedron (NormedSpace.isVonNBounded_of_isBounded ℝ hb) hx
+    fun j ↦ by simpa using hf j
 
 /-- A nonempty bounded polyhedron cut out by finitely many facet normals lives in a
 finite-dimensional space. -/
@@ -430,7 +431,8 @@ theorem finiteDimensional_of_isBounded_facetPolyhedron [Finite ι]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
     FiniteDimensional ℝ V := by
   rw [facetPolyhedron_eq_polyhedron] at hb hne
-  have := finiteDimensional_of_isBounded_polyhedron hb hne
+  have := finiteDimensional_of_isVonNBounded_polyhedron
+    (NormedSpace.isVonNBounded_of_isBounded ℝ hb) hne
   exact SeparatingDual.finiteDimensional_strongDual_iff.1 this
 
 /-- A facet polyhedron is nonempty as soon as it is nonempty whenever there is a constraint,
