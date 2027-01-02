@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Cusps
+public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Conj
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Datum
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.ChangeScaling
-import TauCeti.Analysis.Complex.Fuchsian.Cusp.Conj
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
@@ -49,11 +50,14 @@ powers of `q` at a regular cusp and in odd powers of `q ^ (1 / 2)` at an irregul
 * `Subgroup.CuspOrbit.isRegular_of_neg_one_mem` and
   `Subgroup.CuspOrbit.isRegular_of_forall_trace_ne_neg_two`: if `-1 ∈ Γ'`, or if no element of
   `Γ'` has trace `-2`, every cusp is regular.
+* `Subgroup.CuspOrbit.isRegular_cuspOrbitConjEquiv_iff`: conjugating both groups by the same
+  matrix preserves regularity under `Subgroup.cuspOrbitConjEquiv`, hence preserves the regular
+  and irregular cusp counts separately.
 
 ## References
 
 * Fred Diamond and Jerry Shurman, *A First Course in Modular Forms*, Graduate Texts in
-  Mathematics 228, Springer, 2005, §3.8.
+  Mathematics 228, Springer, 2005, §§3.6, 3.8.
 -/
 
 public section
@@ -269,6 +273,56 @@ theorem card_isRegular_add_card_not_isRegular [Finite Γ.CuspOrbit] :
     Nat.card {C : Γ.CuspOrbit // C.IsRegular Γ'} + Nat.card {C : Γ.CuspOrbit // ¬C.IsRegular Γ'} =
       Nat.card Γ.CuspOrbit :=
   Set.ncard_add_ncard_compl {C : Γ.CuspOrbit | C.IsRegular Γ'}
+
+open scoped Pointwise
+
+variable {Δ : Subgroup PSL(2, ℝ)} {H : Subgroup SL(2, ℝ)} {g : SL(2, ℝ)}
+
+private theorem of_isRegular_cuspOrbitConjEquiv
+    (h : ConjAct.toConjAct (g : PSL(2, ℝ)) • Γ = Δ)
+    (hC : (cuspOrbitConjEquiv h C).IsRegular (ConjAct.toConjAct g • H)) :
+    C.IsRegular H := by
+  refine isRegular_iff.mpr fun D hD ↦ ?_
+  obtain ⟨x, hx, he, ht⟩ := isRegular_iff.mp hC (D.conj h) (by rw [D.cuspOrbit_conj, hD])
+  rw [Subgroup.mem_conjAct_smul_iff] at hx
+  refine ⟨g⁻¹ * x * g, hx, ?_, ?_⟩
+  · rw [CuspDatum.coe_conj_generator] at he
+    rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, he]
+    group
+  · simpa only [inv_inv] using (SpecialLinearGroup.trace_mul_mul_inv g⁻¹ x).trans ht
+
+/-- Conjugation preserves and reflects regularity when the subgroup of lifts is
+conjugated by the same matrix. -/
+@[simp]
+theorem isRegular_cuspOrbitConjEquiv_iff
+    (h : ConjAct.toConjAct (g : PSL(2, ℝ)) • Γ = Δ) (C : Γ.CuspOrbit) :
+    (cuspOrbitConjEquiv h C).IsRegular (ConjAct.toConjAct g • H) ↔ C.IsRegular H := by
+  refine ⟨of_isRegular_cuspOrbitConjEquiv h, fun hC ↦ ?_⟩
+  have hi : ConjAct.toConjAct (↑(g⁻¹) : PSL(2, ℝ)) • Δ = Γ := by
+    rw [QuotientGroup.mk_inv, ← h, map_inv, inv_smul_smul]
+  apply of_isRegular_cuspOrbitConjEquiv hi
+  have he : cuspOrbitConjEquiv hi = (cuspOrbitConjEquiv h).symm := by
+    simp only [cuspOrbitConjEquiv_symm, QuotientGroup.mk_inv]
+  rw [he, Equiv.symm_apply_apply, map_inv, inv_smul_smul]
+  exact hC
+
+variable (H) in
+/-- The regular cusp count is invariant under conjugation. -/
+theorem card_isRegular_eq_of_conjAct_smul_eq
+    (h : ConjAct.toConjAct (g : PSL(2, ℝ)) • Γ = Δ) :
+    Nat.card {C : Γ.CuspOrbit // C.IsRegular H} =
+      Nat.card {C : Δ.CuspOrbit // C.IsRegular (ConjAct.toConjAct g • H)} :=
+  Nat.card_congr ((cuspOrbitConjEquiv h).subtypeEquiv fun C ↦
+    (isRegular_cuspOrbitConjEquiv_iff h C).symm)
+
+variable (H) in
+/-- The irregular cusp count is invariant under conjugation. -/
+theorem card_not_isRegular_eq_of_conjAct_smul_eq
+    (h : ConjAct.toConjAct (g : PSL(2, ℝ)) • Γ = Δ) :
+    Nat.card {C : Γ.CuspOrbit // ¬C.IsRegular H} =
+      Nat.card {C : Δ.CuspOrbit // ¬C.IsRegular (ConjAct.toConjAct g • H)} :=
+  Nat.card_congr ((cuspOrbitConjEquiv h).subtypeEquiv fun C ↦
+    not_congr (isRegular_cuspOrbitConjEquiv_iff h C).symm)
 
 end CuspOrbit
 

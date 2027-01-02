@@ -97,7 +97,7 @@ theorem pullback_id_η :
       (pullbackId (ringCatSheaf R)).hom.app (𝟙_ _) := by
   have h := Adjunction.app_tensorUnit_comp_η_of_conjugateEquiv Adjunction.id
     (pullbackPushforwardAdjunction.{u} (pushforwardIdHom (ringCatSheaf R)))
-    (conjugateEquiv_pullbackId_hom (ringCatSheaf R))
+    (conjugateEquiv_pullbackId_hom (ringCatSheaf R)) NatTrans.IsMonoidal.unit
   simpa using h.symm
 
 /-- Through the canonical identity isomorphism, the tensor comparison for identity pullback
@@ -110,7 +110,7 @@ theorem pullback_id_δ (M N : SheafOfModules.{u} (ringCatSheaf R)) :
       (pullbackId (ringCatSheaf R)).hom.app (M ⊗ N) := by
   have h := Adjunction.app_tensor_comp_δ_of_conjugateEquiv Adjunction.id
     (pullbackPushforwardAdjunction.{u} (pushforwardIdHom (ringCatSheaf R)))
-    (conjugateEquiv_pullbackId_hom (ringCatSheaf R)) M N
+    (conjugateEquiv_pullbackId_hom (ringCatSheaf R)) M N (NatTrans.IsMonoidal.tensor _ _)
   simpa using h.symm
 
 end TauCeti.SheafOfModules

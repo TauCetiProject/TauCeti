@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
 # The hyperbolic form on a module and its dual
@@ -61,6 +62,14 @@ theorem polar_dualProd (p q : Module.Dual K M × M) :
   simp only [polar, QuadraticForm.dualProd_apply, Prod.fst_add, Prod.snd_add,
     LinearMap.add_apply, map_add]
   ring
+
+/-- When `2` is invertible, the associated bilinear form of the hyperbolic quadratic form
+`Q (f, m) = f m` is half its polar form. -/
+@[simp]
+theorem associated_dualProd [Invertible (2 : K)] (p q : Module.Dual K M × M) :
+    associated (QuadraticForm.dualProd K M) p q = ⅟2 * (p.1 q.2 + q.1 p.2) := by
+  rw [← polar_dualProd, polar_eq_two_nsmul_associated, two_nsmul, ← two_mul, ← mul_assoc,
+    invOf_mul_self, one_mul]
 
 /-- The hyperbolic form is nondegenerate whenever the functionals on `M` separate points. -/
 theorem nondegenerate_dualProd (hM : Function.Injective (Module.Dual.eval K M)) :

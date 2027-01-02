@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
-public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
+public import TauCeti.Analysis.Fredholm.LevelSet.Parametric.Basic
 
 import Mathlib.Topology.Baire.CompleteMetrizable
 

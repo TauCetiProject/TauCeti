@@ -26,6 +26,8 @@ policy exists.
   its value is at most its Bellman update (`MDP.value_le_bellman_value`).
 * `MDP.value_eq_optimalValue_of_isGreedy`: a deterministic policy greedy for `V⋆` attains `V⋆`,
   and `MDP.exists_value_ofDet_eq_optimalValue`: such a policy exists.
+* `MDP.value_zero_ofDet_eq_optimalValue_of_isGreedy`: at discount `0` a deterministic policy greedy
+  for any function on the states is optimal.
 * `MDP.value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue`,
   `MDP.value_ofDet_eq_optimalValue_iff_isGreedy_value`: a deterministic policy is optimal if and
   only if it is greedy for `V⋆`, and if and only if it is greedy for its own value.
@@ -70,6 +72,16 @@ theorem value_eq_optimalValue_of_isGreedy (hγ : γ < 1) {π : S → A}
     (hπ : M.IsGreedy γ (M.optimalValue γ) π) :
     M.value γ (ofDet π) = M.optimalValue γ :=
   (M.value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue hγ π).2 hπ
+
+omit [Countable S] [MeasurableSingletonClass S] in
+/-- At discount `0`, a deterministic stationary policy that is greedy for any function on the states
+attains the optimal value. The state space may be any measurable space. -/
+theorem value_zero_ofDet_eq_optimalValue_of_isGreedy {v : S → ℝ} {π : S → A}
+    (hπ : M.IsGreedy 0 v π) : M.value 0 (ofDet π) = M.optimalValue 0 := by
+  rw [← M.bellmanEval_zero_eq_value _ 0, ← M.bellman_zero_eq_optimalValue 0,
+    bellmanEval_ofDet_eq_bellman_iff, isGreedy_iff]
+  intro s a
+  simpa using (M.isGreedy_iff 0 v π).1 hπ s a
 
 /-- For `γ < 1`, some deterministic stationary policy attains the optimal value. -/
 theorem exists_value_ofDet_eq_optimalValue (hγ : γ < 1) :

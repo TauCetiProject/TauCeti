@@ -19,9 +19,9 @@ For a real `c`, the binary quadratic form `f_c = x² - c x y + y²` (`TauCeti.Po
 is written `a_{(2,0)} x² + a_{(1,1)} · 2 x y + a_{(0,2)} y²` with `a = (1, -c/2, 1)`, so `L = 1`
 bounds its coefficients in the sense of Powers and Reznick as soon as `|c| ≤ 2`
 (`TauCeti.PolyaChecks.abs_coeff_quadratic_le`). On the standard simplex `x + y = 1` it
-equals `1 - (2 + c) x y`, whose minimum is `λ = (2 - c) / 4`, attained at `(1/2, 1/2)`.
-The Powers–Reznick bound for `d = 2` asks `1 < λ (N + 2)`, that is, `4 < (2 - c) (N + 2)`, and
-then every coefficient of degree `N + 2` of `(x + y)^N f_c` is positive
+equals `1 - (2 + c) x y`. For `-2 ≤ c` its minimum is `λ = (2 - c) / 4`, attained at `(1/2, 1/2)`.
+The Powers–Reznick bound for `d = 2` then asks `1 < λ (N + 2)`, that is, `4 < (2 - c) (N + 2)`, and
+under this condition every coefficient of degree `N + 2` of `(x + y)^N f_c` is positive
 (`TauCeti.PolyaChecks.coeff_sum_X_pow_mul_quadratic_pos`).
 
 The coefficient of `x^a y^b`, `a + b = N + 2`, in `(x + y)^N f_c` is, times `a! b!`, equal to
@@ -98,16 +98,16 @@ theorem abs_coeff_quadratic_le {c : ℝ} (hc : |c| ≤ 2) (α : Fin 2 →₀ ℕ
     · simpa using hm
     · simp
 
-/-- On the line `x + y = 1`, hence on the standard simplex, `x² - c x y + y²` is at least
-`(2 - c) / 4`: there it equals `(2 - c) / 4 + (2 + c) (x - y)² / 4`. -/
+/-- For `-2 ≤ c`, on the line `x + y = 1`, hence on the standard simplex, `x² - c x y + y²` is at
+least `(2 - c) / 4`: there it equals `(2 - c) / 4 + (2 + c) (x - y)² / 4`. -/
 theorem le_eval_quadratic {c : ℝ} (hc : -2 ≤ c) (x : Fin 2 → ℝ) (hsum : ∑ i, x i = 1) :
     (2 - c) / 4 ≤ eval x (quadratic c) := by
   rw [Fin.sum_univ_two] at hsum
   rw [eval_quadratic, show x 1 = 1 - x 0 by linarith]
   nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 2 + c) (sq_nonneg (2 * x 0 - 1))]
 
-/-- The lower bound `(2 - c) / 4` is the minimum on the simplex: it is attained at
-`(1/2, 1/2)`. -/
+/-- The value of `x² - c x y + y²` at `(1/2, 1/2)` is `(2 - c) / 4`. For `-2 ≤ c` this is the
+minimum on the simplex, by `TauCeti.PolyaChecks.le_eval_quadratic`. -/
 theorem eval_quadratic_half (c : ℝ) : eval (fun _ ↦ 1 / 2) (quadratic c) = (2 - c) / 4 := by
   rw [eval_quadratic]
   ring

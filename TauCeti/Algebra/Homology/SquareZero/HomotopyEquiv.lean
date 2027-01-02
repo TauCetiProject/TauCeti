@@ -283,18 +283,9 @@ theorem isGraded_ofLinearEquiv {f : M ≃ₗ[R] N} (hf : f.toLinearMap ∘ₗ d 
 
 end Grading
 
-end LinearHomotopyEquiv
+section Trans
 
-end Semiring
-
-section Ring
-
-variable [Ring R] [Module R M] [Module R N] [Module R P]
-
-namespace LinearHomotopyEquiv
-
-variable {d : Module.End R M} {e : Module.End R N} {q : Module.End R P}
-  (E : LinearHomotopyEquiv d e) (E' : LinearHomotopyEquiv e q)
+variable [Module R P] {q : Module.End R P} (E' : LinearHomotopyEquiv e q)
 
 /-- The composite of two chain homotopy equivalences. -/
 def trans : LinearHomotopyEquiv d q where
@@ -336,6 +327,21 @@ theorem trans_homotopyInvHomId :
     (E.trans E').homotopyInvHomId =
       E'.homotopyInvHomId + E'.hom ∘ₗ E.homotopyInvHomId ∘ₗ E'.inv :=
   (rfl)
+
+end Trans
+
+end LinearHomotopyEquiv
+
+end Semiring
+
+section Ring
+
+variable [Ring R] [Module R M] [Module R N] [Module R P]
+
+namespace LinearHomotopyEquiv
+
+variable {d : Module.End R M} {e : Module.End R N} {q : Module.End R P}
+  (E : LinearHomotopyEquiv d e) (E' : LinearHomotopyEquiv e q)
 
 section Homology
 

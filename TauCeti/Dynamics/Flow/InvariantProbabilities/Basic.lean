@@ -13,7 +13,7 @@ public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.HasLaw
-import TauCeti.Dynamics.Flow.OrbitIntegral
+import TauCeti.Dynamics.Flow.Orbit.Integral
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -25,6 +25,9 @@ for a real flow is obtained by choosing a time uniformly in the unit interval an
 time map to a point with the original law. A time-one invariant input gives a flow-invariant
 output. The average fixes flow-invariant inputs, so every flow-invariant probability arises in
 this way.
+
+Two mutually singular measures preserved by the flow are separated by a flow-invariant measurable
+set (`Flow.exists_measurableSet_forall_preimage_eq_of_mutuallySingular`).
 -/
 
 public section
@@ -105,6 +108,52 @@ theorem coe_flowAverage (ν : ProbabilityMeasure X) :
         (Function.uncurry ϕ.toFun) := by
   unfold flowAverage
   rfl
+
+/-- **Mutually singular flow-invariant measures are separated by a flow-invariant set.** If two
+s-finite measures `μ` and `ν` are preserved by every time map of a continuous real flow and are
+mutually singular, then some measurable set invariant under every time map has `μ`-measure zero and
+a `ν`-null complement. -/
+theorem exists_measurableSet_forall_preimage_eq_of_mutuallySingular {μ ν : Measure X}
+    [SFinite μ] [SFinite ν] (hμ : ∀ t, MeasurePreserving (ϕ t) μ μ)
+    (hν : ∀ t, MeasurePreserving (ϕ t) ν ν) (h : μ ⟂ₘ ν) :
+    ∃ s, MeasurableSet s ∧ (∀ t, ϕ t ⁻¹' s = s) ∧ μ s = 0 ∧ ν sᶜ = 0 := by
+  obtain ⟨A, hA, hμA, hνA⟩ := h
+  -- By Fubini, a measure preserved by the flow for which `B` is null gives no mass to the pairs
+  -- `(x, u)` with `ϕ u x ∈ B`.
+  have hnull (ρ : Measure X) [SFinite ρ] (hρ : ∀ t, MeasurePreserving (ϕ t) ρ ρ) {B : Set X}
+      (hB : MeasurableSet B) (hρB : ρ B = 0) :
+      (ρ.prod volume) ((fun p : X × ℝ ↦ ϕ p.2 p.1) ⁻¹' B) = 0 := by
+    have hm := (ϕ.continuous continuous_snd continuous_fst).measurable hB
+    rw [Measure.prod_apply_symm hm, lintegral_eq_zero_iff (measurable_measure_prodMk_right hm)]
+    refine Eventually.of_forall fun u ↦ ?_
+    simp only [preimage_preimage]
+    rw [Pi.zero_apply, (hρ u).measure_preimage hB.nullMeasurableSet, hρB]
+  -- `E` is the set of pairs `(x, u)` with `ϕ u x ∈ A`, and `f x` the time that `x` spends in `A`.
+  set E : Set (X × ℝ) := (fun p : X × ℝ ↦ ϕ p.2 p.1) ⁻¹' A
+  have hEm : MeasurableSet E := (ϕ.continuous continuous_snd continuous_fst).measurable hA
+  set f : X → ℝ≥0∞ := fun x ↦ volume (Prod.mk x ⁻¹' E) with hf
+  have hfx (x : X) : Prod.mk x ⁻¹' E = {u | ϕ u x ∈ A} := rfl
+  refine ⟨{x | f x ≠ 0}, (measurable_measure_prodMk_left hEm) (measurableSet_singleton 0).compl,
+    fun t ↦ ?_, ?_, ?_⟩
+  · -- The time spent in `A` is invariant under translation of time.
+    ext x
+    have : {u | ϕ u (ϕ t x) ∈ A} = (· + t) ⁻¹' {u | ϕ u x ∈ A} := by
+      ext u
+      simp [ϕ.map_add]
+    simp only [mem_preimage, mem_ofPred_eq, hf, hfx, this, measure_preimage_add_right]
+  · -- `μ`-almost every point spends no time in `A`.
+    exact ae_iff.1 ((Measure.measure_prod_null hEm).1 (hnull μ hμ hA hμA))
+  · -- `ν`-almost every point spends almost all of the time in `A`.
+    have hprod : (ν.prod volume) Eᶜ = 0 := by
+      rw [← preimage_compl]
+      exact hnull ν hν hA.compl hνA
+    refine measure_mono_null (fun x hx ↦ ?_)
+      (ae_iff.1 ((Measure.measure_prod_null hEm.compl).1 hprod))
+    simp only [mem_compl_iff, mem_ofPred_eq, not_not, hf] at hx
+    intro hx'
+    have := measure_univ_le_add_compl (μ := volume) (Prod.mk x ⁻¹' E)
+    rw [Real.volume_univ, hx, zero_add, ← preimage_compl] at this
+    exact ENNReal.top_ne_zero (top_le_iff.1 (this.trans_eq hx')).symm
 
 variable [CompactSpace X]
 

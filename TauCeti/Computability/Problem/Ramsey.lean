@@ -9,6 +9,7 @@ public import Mathlib.Data.List.Sort
 public import TauCeti.Computability.Problem.Reducibility
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 import Mathlib.Data.Nat.Nth
+import Mathlib.Order.Interval.Finset.Defs
 import TauCeti.Combinatorics.Ramsey.Infinite
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Primrec.List
@@ -61,6 +62,8 @@ which the fiber `f ⁻¹' {i}` is infinite. The problem `Problem.rt1` has the sa
   `TauCeti.ReverseMathematics.Problem.rt1_unbounded_admitsComputableSolutions`: `RT¹_k`, `IPHP`,
   and `RT¹` admit computable solutions.
 * `TauCeti.ReverseMathematics.rt_strongWeihrauchReducible_of_le`: `RTⁿ_j ≤_sW RTⁿ_k` for `j ≤ k`.
+* `TauCeti.ReverseMathematics.srt2_strongWeihrauchReducible_of_le`: `SRT²_j ≤_sW SRT²_k` for
+  `j ≤ k`.
 * `TauCeti.ReverseMathematics.srt2_strongWeihrauchReducible_rt`: `SRT²_k ≤_sW RT²_k`.
 * `TauCeti.ReverseMathematics.rt_one_computableEquivalent_id`,
   `TauCeti.ReverseMathematics.iphp_computableEquivalent_id`,
@@ -416,6 +419,11 @@ theorem IsStableColoringSet.isColoringSet {k : ℕ} {C : Set ℕ} (h : IsStableC
     IsColoringSet 2 k C :=
   h.1
 
+/-- Enlarging the color bound preserves `IsStableColoringSet`. -/
+theorem IsStableColoringSet.mono {k₁ k₂ : ℕ} {C : Set ℕ} (hC : IsStableColoringSet k₁ C)
+    (h : k₁ ≤ k₂) : IsStableColoringSet k₂ C :=
+  ⟨hC.1.mono h, hC.2⟩
+
 @[simp]
 theorem not_isStableColoringSet_zero {C : Set ℕ} : ¬IsStableColoringSet 0 C :=
   fun h => not_isColoringSet_zero_right h.isColoringSet
@@ -469,6 +477,15 @@ theorem instances_rt_zero_left (k : ℕ) : (rt 0 k).instances = ∅ := by
 theorem instances_rt_zero_right (n : ℕ) : (rt n 0).instances = ∅ := by
   ext C; simp
 
+/-- `Problem.rt n k` has an instance iff `1 ≤ n` and `1 ≤ k`. -/
+@[simp]
+theorem instances_rt_nonempty_iff {n k : ℕ} :
+    (rt n k).instances.Nonempty ↔ 1 ≤ n ∧ 1 ≤ k :=
+  ⟨fun ⟨_, hC⟩ =>
+    ⟨(mem_instances_rt.1 hC).one_le_left, (mem_instances_rt.1 hC).one_le_right⟩,
+   fun ⟨hn, hk⟩ => ⟨encodeColoring n fun _ => 0,
+    mem_instances_rt.2 (isColoringSet_encodeColoring_iff.2 ⟨hn, fun _ _ _ => hk⟩)⟩⟩
+
 /-- Ramsey's theorem `RTⁿ_k` is total for all `n, k : ℕ`. -/
 theorem rt_isTotal (n k : ℕ) : (rt n k).IsTotal := by
   refine isTotal_iff.2 fun C hC => ?_
@@ -500,6 +517,14 @@ theorem mem_solutions_srt2 {k : ℕ} {C H : Set ℕ} :
 theorem instances_srt2_zero : (srt2 0).instances = ∅ := by
   ext C; simp
 
+/-- `Problem.srt2 k` has an instance iff `1 ≤ k`. -/
+@[simp]
+theorem instances_srt2_nonempty_iff {k : ℕ} :
+    (srt2 k).instances.Nonempty ↔ 1 ≤ k :=
+  ⟨fun ⟨_, hC⟩ => (mem_instances_srt2.1 hC).isColoringSet.one_le_right,
+   fun hk => ⟨encodeColoring 2 fun _ => 0,
+    mem_instances_srt2.2 (isStableColoringSet_encodeColoring_const hk)⟩⟩
+
 /-- The **infinitary pigeonhole principle** `IPHP` as a problem: instances are graphs
 `encodeNatPath f` of functions `f : ℕ → ℕ` with finite range (without fixing a bound as part of
 the input), and solutions are singletons `{i}` whose fiber `f ⁻¹' {i}` is infinite. -/
@@ -525,10 +550,24 @@ theorem encodeNatPath_mem_instances_iphp {f : ℕ → ℕ} :
     encodeNatPath f ∈ iphp.instances ↔ (Set.range f).Finite := by
   simp [mem_instances_iphp]
 
+/-- A coded function is an instance of `IPHP` iff its values are uniformly bounded. -/
+theorem encodeNatPath_mem_instances_iphp_iff_bounded {f : ℕ → ℕ} :
+    encodeNatPath f ∈ iphp.instances ↔ ∃ k : ℕ, ∀ n : ℕ, f n < k := by
+  rw [encodeNatPath_mem_instances_iphp, Set.finite_iff_bddAbove, bddAbove_def]
+  constructor
+  · rintro ⟨b, hb⟩
+    exact ⟨b + 1, fun n => Nat.lt_succ_of_le (hb (f n) ⟨n, rfl⟩)⟩
+  · rintro ⟨k, hk⟩
+    exact ⟨k, by rintro _ ⟨n, rfl⟩; exact (hk n).le⟩
+
 @[simp]
 theorem singleton_mem_solutions_iphp {f : ℕ → ℕ} {i : ℕ} :
     {i} ∈ iphp.solutions (encodeNatPath f) ↔ (Set.range f).Finite ∧ (f ⁻¹' {i}).Infinite := by
   simp [mem_solutions_iphp]
+
+/-- `Problem.iphp` has an instance (the constant-`0` function). -/
+theorem instances_iphp_nonempty : iphp.instances.Nonempty :=
+  ⟨encodeNatPath fun _ => 0, encodeNatPath_mem_instances_iphp.2 (by simp)⟩
 
 /-- The infinitary pigeonhole principle `IPHP` is total. -/
 theorem iphp_isTotal : iphp.IsTotal := by
@@ -622,12 +661,21 @@ theorem rt_strongWeihrauchReducible_of_le {n j k : ℕ} (hjk : j ≤ k) :
 
 /-- Stable Ramsey's theorem `SRT²_k` strongly Weihrauch-reduces to `RT²_k`. -/
 theorem srt2_strongWeihrauchReducible_rt (k : ℕ) : Problem.srt2 k ≤_sW Problem.rt 2 k :=
-  strongWeihrauchReducible_iff.2 ⟨.oracle, .oracle, fun C hC =>
-    ⟨C, Problem.mem_instances_rt.2 (Problem.mem_instances_srt2.1 hC).isColoringSet,
-      Oracle.Single.computesCharFun_oracle C, fun H hH =>
-        ⟨H, Problem.mem_solutions_srt2.2
-          ⟨Problem.mem_instances_srt2.1 hC, (Problem.mem_solutions_rt.1 hH).2⟩,
-          Oracle.Single.computesCharFun_oracle H⟩⟩⟩
+  strongWeihrauchReducible_of_subset
+    (fun _ hC => Problem.mem_instances_rt.2 (Problem.mem_instances_srt2.1 hC).isColoringSet)
+    fun _ hC _ hH =>
+      Problem.mem_solutions_srt2.2
+        ⟨Problem.mem_instances_srt2.1 hC, (Problem.mem_solutions_rt.1 hH).2⟩
+
+/-- Increasing the color bound yields a strong Weihrauch reduction
+`SRT²_{k₁} ≤_sW SRT²_{k₂}`. -/
+theorem srt2_strongWeihrauchReducible_of_le {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) :
+    Problem.srt2 k₁ ≤_sW Problem.srt2 k₂ :=
+  strongWeihrauchReducible_of_subset
+    (fun _ hC => Problem.mem_instances_srt2.2 ((Problem.mem_instances_srt2.1 hC).mono h))
+    fun _ hC _ hH =>
+      Problem.mem_solutions_srt2.2
+        ⟨Problem.mem_instances_srt2.1 hC, (Problem.mem_solutions_srt2.1 hH).2⟩
 
 /-- Stable Ramsey's theorem `SRT²_k` is total for all `k : ℕ`. -/
 theorem Problem.srt2_isTotal (k : ℕ) : (Problem.srt2 k).IsTotal :=

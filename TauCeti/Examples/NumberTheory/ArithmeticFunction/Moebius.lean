@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+public import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.NumberTheory.ArithmeticFunction.Misc

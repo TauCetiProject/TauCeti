@@ -9,10 +9,13 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.LinearAlgebra.QuadraticForm.Dual
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 
 /-!
-# The hyperbolic plane
+# Hyperbolic planes and hyperbolic frames
 
 The hyperbolic plane over a commutative ring in which two is invertible is the diagonal quadratic
 form `⟨1, -1⟩`. It is nondegenerate, represents every scalar, and is isometric to the `xy`-form
@@ -27,11 +30,30 @@ statement that such a form is universal is
 `QuadraticMap.represents_of_nondegenerate_of_not_anisotropic`, which needs no finiteness
 hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Representation.lean`.
 
+Several hyperbolic planes at once are handled by hyperbolic frames. A hyperbolic frame of rank `a`
+of an injective isometry `j : W → X` is a family of isotropic vectors `u₁, …, u_a`, `v₁, …, v_a`
+of `X`, with `uᵢ` and `vₖ` paired by the Kronecker delta under the associated bilinear form,
+orthogonal to the image of `j` and spanning `X` together with it. It presents `X` as the
+orthogonal sum `H^a ⊥ W`: the span of the frame is a complement of the image of `W`
+(`TauCeti.OrthogonalHyperbolicFrame.isCompl_span_range`), so that `dim X = dim W + 2a`
+(`TauCeti.OrthogonalHyperbolicFrame.finrank_eq`), and every `W` has such a frame in the model
+`(Dual (Fin a → R) × (Fin a → R)) × W` (`TauCeti.OrthogonalHyperbolicFrame.standard`). Hyperbolic
+frames are the ambient-space input for Bessel data: the ambient Bessel datum of a framed
+orthogonal relevant pair, `TauCeti.OrthogonalRelevantFrame.ambientFrame` in
+`TauCeti/LinearAlgebra/QuadraticForm/BesselDatum/Ambient.lean`, is built from one.
+
 ## Main definitions
 
 * `TauCeti.hyperbolicPlane`: the diagonal form `⟨1, -1⟩`, over a commutative ring in which two is
   invertible.
 * `TauCeti.hyperbolicClass`: the isometry class of the hyperbolic plane.
+* `TauCeti.OrthogonalHyperbolicFrame j a`: a presentation of `X` as the orthogonal sum `H^a ⊥ W`
+  of `a` hyperbolic planes and the image of an injective isometry `j : W → X`, by a hyperbolic
+  frame `u₁, …, u_a`, `v₁, …, v_a`.
+* `TauCeti.OrthogonalHyperbolicFrame.standard`: the standard hyperbolic frame of the model
+  `(Dual (Fin a → R) × (Fin a → R)) × W`.
+* `TauCeti.OrthogonalHyperbolicFrame.map`: transport of hyperbolic frames along isometric
+  equivalences intertwining the embeddings.
 
 ## Main results
 
@@ -74,6 +96,12 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
   exactly when `-ab` is a square.
 * `TauCeti.RegularFormClass.mk_rankOne_add_mk_rankOne_neg`: `⟨a⟩ ⊥ ⟨-a⟩` is the hyperbolic
   plane.
+* `TauCeti.OrthogonalHyperbolicFrame.isCompl_span_range`: a hyperbolic frame splits `X` as the
+  direct sum of the span of its vectors and the image of `W`.
+* `TauCeti.OrthogonalHyperbolicFrame.linearIndependent_u_v`,
+  `TauCeti.OrthogonalHyperbolicFrame.finrank_eq`: the vectors of a hyperbolic frame of rank `a`
+  are linearly independent, and over a ring satisfying rank-nullity (such as an integral domain)
+  `dim X = dim W + 2a`.
 
 ## References
 
@@ -565,5 +593,226 @@ theorem exists_hyperbolicPlane_prod_equivalent [FiniteDimensional K V] [Invertib
     (hQ.nondegenerate_restrict_orthogonal_span_pair hxQ hyQ hxy)
   exact ⟨p, (Q.equivalent_hyperbolicPlane_prod_restrict_orthogonal hxQ hyQ hxy).trans
     (QuadraticMap.Equivalent.prod (QuadraticMap.Equivalent.refl _) hp)⟩
+
+/-! ### Hyperbolic frames -/
+
+section HyperbolicFrame
+
+/-- A *hyperbolic frame of rank `a`* for an isometry `j : Q_W → Q_X`. Writing
+`B = QuadraticMap.associated Q_X`, it consists of vectors `u₁, …, u_a` and `v₁, …, v_a` with
+`B uᵢ uₖ = B vᵢ vₖ = 0` and `B uᵢ vₖ = δᵢₖ`, all orthogonal to `j W`, which together with `j W`
+span `X`; and `j` is injective. It presents `X` as the orthogonal sum `H^a ⊥ W` of `a`
+hyperbolic planes and `W` (`TauCeti.OrthogonalHyperbolicFrame.isCompl_span_range`). -/
+@[ext]
+structure OrthogonalHyperbolicFrame {R : Type u} {W X : Type*} [CommRing R] [Invertible (2 : R)]
+    [AddCommGroup W] [Module R W] [AddCommGroup X] [Module R X] {QW : QuadraticForm R W}
+    {QX : QuadraticForm R X} (j : QW →qᵢ QX) (a : ℕ) where
+  /-- The isotropic vectors `u₁, …, u_a`. -/
+  u : Fin a → X
+  /-- The dual isotropic vectors `v₁, …, v_a`. -/
+  v : Fin a → X
+  associated_u_u : ∀ i k, associated QX (u i) (u k) = 0
+  associated_v_v : ∀ i k, associated QX (v i) (v k) = 0
+  associated_u_v : ∀ i k, associated QX (u i) (v k) = if i = k then 1 else 0
+  associated_u_apply : ∀ k x, associated QX (u k) (j x) = 0
+  associated_v_apply : ∀ k x, associated QX (v k) (j x) = 0
+  /-- The embedding of `W` is injective. -/
+  injective : Function.Injective j
+  /-- The vectors `uᵢ`, `vᵢ` and the image of `j` span `X`. -/
+  span_sup_range :
+    Submodule.span R (Set.range u ∪ Set.range v) ⊔ LinearMap.range j.toLinearMap = ⊤
+
+namespace OrthogonalHyperbolicFrame
+
+variable {R : Type u} {X : Type v} {W W' X' W'' X'' : Type*} [CommRing R] [Invertible (2 : R)]
+  [AddCommGroup W] [Module R W] [AddCommGroup X] [Module R X]
+  [AddCommGroup W'] [Module R W'] [AddCommGroup X'] [Module R X']
+  [AddCommGroup W''] [Module R W''] [AddCommGroup X''] [Module R X'']
+  {QW : QuadraticForm R W} {QX : QuadraticForm R X} {QW' : QuadraticForm R W'}
+  {QX' : QuadraticForm R X'} {QW'' : QuadraticForm R W''} {QX'' : QuadraticForm R X''}
+  {j : QW →qᵢ QX} {j' : QW' →qᵢ QX'} {j'' : QW'' →qᵢ QX''} {a : ℕ}
+  (h : OrthogonalHyperbolicFrame j a)
+
+attribute [simp] associated_u_u associated_v_v associated_u_v associated_u_apply
+  associated_v_apply
+
+@[simp]
+theorem associated_v_u (i k : Fin a) :
+    associated QX (h.v i) (h.u k) = if i = k then 1 else 0 := by
+  rw [QuadraticMap.associated_isSymm, h.associated_u_v]
+  exact if_congr eq_comm rfl rfl
+
+@[simp]
+theorem associated_apply_u (x : W) (k : Fin a) : associated QX (j x) (h.u k) = 0 := by
+  rw [QuadraticMap.associated_isSymm, h.associated_u_apply]
+
+@[simp]
+theorem associated_apply_v (x : W) (k : Fin a) : associated QX (j x) (h.v k) = 0 := by
+  rw [QuadraticMap.associated_isSymm, h.associated_v_apply]
+
+@[simp]
+theorem apply_u (k : Fin a) : QX (h.u k) = 0 := by
+  rw [← associated_eq_self_apply R, h.associated_u_u]
+
+@[simp]
+theorem apply_v (k : Fin a) : QX (h.v k) = 0 := by
+  rw [← associated_eq_self_apply R, h.associated_v_v]
+
+/-- In the hyperbolic plane spanned by `uₓ, vₓ`, the vector `uₓ + c • vₓ` has value `2c`. -/
+@[simp]
+theorem apply_u_add_smul_v (x : Fin a) (c : R) : QX (h.u x + c • h.v x) = 2 * c := by
+  rw [← associated_eq_self_apply R]
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
+    h.associated_u_u, h.associated_v_v, h.associated_u_v, h.associated_v_u, smul_eq_mul]
+  simp only [ite_true, mul_one, mul_zero, add_zero, zero_add]
+  ring
+
+/-- In the hyperbolic plane spanned by `uₓ, vₓ`, the vector `uₓ - c • vₓ` has value `-2c`. -/
+@[simp]
+theorem apply_u_sub_smul_v (x : Fin a) (c : R) : QX (h.u x - c • h.v x) = -(2 * c) := by
+  rw [sub_eq_add_neg, ← neg_smul, h.apply_u_add_smul_v, mul_neg]
+
+/-- The vectors `uᵢ` and `vᵢ` of a hyperbolic frame are linearly independent. -/
+theorem linearIndependent_u_v : LinearIndependent R (Sum.elim h.u h.v) := by
+  refine LinearIndependent.of_pairwise_dual_eq_zero_one _
+    (Sum.elim (fun k ↦ associated QX (h.v k)) fun k ↦ associated QX (h.u k)) ?_ ?_
+  · rintro (i | i) (k | k) hik <;> simp_all
+  · rintro (i | i) <;> simp
+
+/-- **The orthogonal decomposition of a hyperbolic frame.** `X` is the direct sum of the span of
+the vectors `uᵢ`, `vᵢ` and the image of `j`. -/
+theorem isCompl_span_range :
+    IsCompl (Submodule.span R (Set.range h.u ∪ Set.range h.v))
+      (LinearMap.range j.toLinearMap) := by
+  classical
+  -- The pairings with `vₖ` and `uₖ` form a family of forms biorthogonal to the `uᵢ`, `vᵢ`.
+  have hc := Submodule.isCompl_span_range_iInf_ker_of_apply_eq_ite (v := Sum.elim h.u h.v)
+    (f := Sum.elim (fun k ↦ associated QX (h.v k)) fun k ↦ associated QX (h.u k))
+    (by rintro (i | i) (k | k) <;> simp [eq_comm])
+  rw [Set.Sum.elim_range] at hc
+  refine ⟨hc.disjoint.mono_right (le_iInf ?_), codisjoint_iff.mpr h.span_sup_range⟩
+  rintro (k | k) _ ⟨x, rfl⟩ <;> simp
+
+include h in
+/-- **Dimension of a hyperbolic frame.** Over a ring satisfying rank-nullity (for instance an
+integral domain), a hyperbolic frame of rank `a` has `dim X = dim W + 2a` when `X` has finite
+rank. -/
+theorem finrank_eq [HasRankNullity.{v} R] (hX : Module.rank R X < Cardinal.aleph0) :
+    Module.finrank R X = Module.finrank R W + 2 * a := by
+  have hS : Module.rank R (Submodule.span R (Set.range h.u ∪ Set.range h.v)) = ↑(2 * a) := by
+    have hc := Cardinal.mk_range_eq_of_injective h.linearIndependent_u_v.injective
+    rw [← Set.Sum.elim_range, rank_span h.linearIndependent_u_v]
+    simp only [Cardinal.mk_fintype, Cardinal.lift_natCast, Cardinal.lift_eq_natCast_iff] at hc
+    rw [hc, Fintype.card_sum, Fintype.card_fin, two_mul]
+  have hsum := Submodule.rank_sup_add_rank_inf_eq
+    (Submodule.span R (Set.range h.u ∪ Set.range h.v)) (LinearMap.range j.toLinearMap)
+  rw [h.isCompl_span_range.sup_eq_top, h.isCompl_span_range.inf_eq_bot, rank_bot, add_zero,
+    rank_top] at hsum
+  have hT := (Submodule.rank_le (LinearMap.range j.toLinearMap)).trans_lt hX
+  rw [← LinearMap.finrank_range_of_inj h.injective, Module.finrank, hsum,
+    Cardinal.toNat_add (hS ▸ Cardinal.natCast_lt_aleph0) hT, hS, Cardinal.toNat_natCast,
+    add_comm, Module.finrank]
+
+/-! #### Transport along isometric equivalences -/
+
+/-- **Transport of hyperbolic frames.** Isometric equivalences `φ : W ≅ W'` and `ψ : X ≅ X'` with
+`ψ ∘ j = j' ∘ φ` carry a hyperbolic frame of `j` to the hyperbolic frame of `j'` with vectors
+`ψ uᵢ` and `ψ vᵢ`. -/
+def map (φ : QW.IsometryEquiv QW') (ψ : QX.IsometryEquiv QX') (hj : ∀ x, ψ (j x) = j' (φ x)) :
+    OrthogonalHyperbolicFrame j' a where
+  u k := ψ (h.u k)
+  v k := ψ (h.v k)
+  associated_u_u i k := by rw [ψ.associated_apply, h.associated_u_u]
+  associated_v_v i k := by rw [ψ.associated_apply, h.associated_v_v]
+  associated_u_v i k := by rw [ψ.associated_apply, h.associated_u_v]
+  associated_u_apply k x := by
+    rw [← φ.apply_symm_apply x, ← hj, ψ.associated_apply, h.associated_u_apply]
+  associated_v_apply k x := by
+    rw [← φ.apply_symm_apply x, ← hj, ψ.associated_apply, h.associated_v_apply]
+  injective := by
+    have h' : ⇑j' = ψ ∘ j ∘ φ.symm := funext fun x ↦ by simp [hj]
+    rw [h']
+    exact ψ.injective.comp (h.injective.comp φ.symm.injective)
+  span_sup_range := by
+    have h' : j'.toLinearMap = (ψ.toLinearEquiv.toLinearMap ∘ₗ j.toLinearMap) ∘ₗ
+        φ.symm.toLinearEquiv.toLinearMap := LinearMap.ext fun x ↦ by simp [hj]
+    have hψ (w : Fin a → X) :
+        Set.range (fun k ↦ ψ (w k)) = ψ.toLinearEquiv.toLinearMap '' Set.range w := by
+      simp [← Set.range_comp, Function.comp_def]
+    rw [h', LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _), LinearMap.range_comp,
+      hψ, hψ, ← Set.image_union, ← Submodule.map_span, ← Submodule.map_sup, h.span_sup_range,
+      Submodule.map_top, LinearEquiv.range]
+
+@[simp]
+theorem map_u (φ : QW.IsometryEquiv QW') (ψ : QX.IsometryEquiv QX')
+    (hj : ∀ x, ψ (j x) = j' (φ x)) (k : Fin a) : (h.map φ ψ hj).u k = ψ (h.u k) :=
+  (rfl)
+
+@[simp]
+theorem map_v (φ : QW.IsometryEquiv QW') (ψ : QX.IsometryEquiv QX')
+    (hj : ∀ x, ψ (j x) = j' (φ x)) (k : Fin a) : (h.map φ ψ hj).v k = ψ (h.v k) :=
+  (rfl)
+
+/-- Transport along the identity isometries is the identity. -/
+@[simp]
+theorem map_refl :
+    h.map (IsometryEquiv.refl QW) (IsometryEquiv.refl QX)
+      (fun x ↦ by rw [IsometryEquiv.refl_apply, IsometryEquiv.refl_apply]) = h := by
+  ext <;> simp
+
+/-- Transport along a composite is the composite of the transports. -/
+theorem map_map (φ : QW.IsometryEquiv QW') (ψ : QX.IsometryEquiv QX')
+    (hj : ∀ x, ψ (j x) = j' (φ x)) (φ' : QW'.IsometryEquiv QW'') (ψ' : QX'.IsometryEquiv QX'')
+    (hj' : ∀ x, ψ' (j' x) = j'' (φ' x)) :
+    (h.map φ ψ hj).map φ' ψ' hj' =
+      h.map (φ.trans φ') (ψ.trans ψ') fun x ↦ by simp [IsometryEquiv.trans_apply, hj, hj'] := by
+  ext <;> simp [IsometryEquiv.trans_apply]
+
+section Standard
+
+variable (R) (QW) (a)
+
+/-- **The standard hyperbolic frame.** The space `H^a ⊥ W`, modelled on
+`(Dual (Fin a → R) × (Fin a → R)) × W` with the form `((φ, x), y) ↦ φ x + Q_W y`, has the
+hyperbolic frame `uᵢ = ((xᵢ, 0), 0)`, `vᵢ = ((0, 2 eᵢ), 0)` of rank `a` for the inclusion of `W`,
+where `xᵢ` is the `i`-th coordinate function and `eᵢ` the `i`-th standard basis vector. -/
+noncomputable def standard :
+    OrthogonalHyperbolicFrame (Isometry.inr (QuadraticForm.dualProd R (Fin a → R)) QW) a where
+  u i := ((LinearMap.proj i, 0), 0)
+  v i := ((0, Pi.single i 2), 0)
+  associated_u_u _ _ := by simp
+  associated_v_v _ _ := by simp
+  associated_u_v _ _ := by
+    simp [Pi.single_apply]
+  associated_u_apply _ _ := by simp
+  associated_v_apply _ _ := by simp
+  injective := LinearMap.inr_injective
+  span_sup_range := by
+    refine top_unique fun p _ ↦ ?_
+    -- `((φ, x), y) = ∑ φ(eᵢ) uᵢ + ∑ (xᵢ / 2) vᵢ + ((0, 0), y)`.
+    have hp : p = (∑ i, p.1.1 (Pi.single i 1) • ((LinearMap.proj i, 0), 0) +
+        ∑ i, (p.1.2 i * ⅟2) • ((0, Pi.single i 2), 0) :
+          (Module.Dual R (Fin a → R) × (Fin a → R)) × W) +
+        Isometry.inr (QuadraticForm.dualProd R (Fin a → R)) QW p.2 := by
+      obtain ⟨⟨φ, x⟩, y⟩ := p
+      ext k <;> simp [Prod.fst_sum, Prod.snd_sum, Finset.sum_apply, Pi.single_apply]
+    rw [hp]
+    refine Submodule.add_mem_sup (Submodule.add_mem _ ?_ ?_) (LinearMap.mem_range_self _ _) <;>
+      refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ?_)
+    exacts [Or.inl ⟨i, rfl⟩, Or.inr ⟨i, rfl⟩]
+
+@[simp]
+theorem standard_u (i : Fin a) : (standard R QW a).u i = ((LinearMap.proj i, 0), 0) :=
+  (rfl)
+
+@[simp]
+theorem standard_v (i : Fin a) : (standard R QW a).v i = ((0, Pi.single i 2), 0) :=
+  (rfl)
+
+end Standard
+
+end OrthogonalHyperbolicFrame
+
+end HyperbolicFrame
 
 end TauCeti

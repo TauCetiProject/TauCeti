@@ -40,6 +40,10 @@ a normic form of large degree and large `k` this violates the `C_i` bound.
 * `TauCeti.exists_anisotropic_isHomogeneous_of_not_isAlgClosed`: a field that is not algebraically
   closed has normic forms of arbitrarily large degree (EKM, Lemma 97.1).
 * `TauCeti.IsCi.exists_ne_zero_forall_eval_eq_zero`: the Lang–Nagata theorem (EKM, Theorem 97.2).
+* `TauCeti.IsCi.exists_ne_zero_forall_linearMap_eval_sum_smul_eq_zero`: the form of the
+  Lang–Nagata theorem used for extensions. Expand the variables of a form over an `F`-algebra `S`
+  in given elements of `S`, and take `r` linear forms of its value; these have a common nonzero
+  solution when there are enough variables.
 * `TauCeti.IsCi.of_isAlgebraic`: an algebraic extension of a `C_i` field is `C_i` (EKM,
   Corollary 97.5).
 
@@ -213,6 +217,36 @@ theorem IsCi.exists_ne_zero_forall_eval_eq_zero (hF : IsCi i F) {σ ι : Type*} 
   rw [Fintype.card_fin, mul_pow, ← pow_mul, mul_comm k i, pow_mul, mul_comm] at hle
   exact lt_irrefl _ (hk.trans_le hle)
 
+/-- **Expanding the variables of a form.** Let `F` be a `C_i` field, `S` an `F`-algebra, `f` a form
+of degree `d ≥ 1` over `S` in the variables `ι`, `b : κ → S` a family of elements of `S` and `φ` a
+family of `r` linear forms on `S`. If `r dⁱ < |ι| |κ|`, there is a nonzero `y : ι × κ → F` such
+that every `φ l` vanishes at the value of `f` at the point with coordinates `∑ₖ y (j, k) bₖ`: the
+`φ l` of this value are `r` forms of degree `d` in the variables `y (j, k)`. -/
+theorem IsCi.exists_ne_zero_forall_linearMap_eval_sum_smul_eq_zero (hF : IsCi i F) {S : Type*}
+    [CommSemiring S] [Algebra F S] {ι κ L : Type*} [Fintype ι] [Fintype κ] [Fintype L] {d : ℕ}
+    (hd : 0 < d) {f : MvPolynomial ι S} (hf : f.IsHomogeneous d) (b : κ → S)
+    (φ : L → S →ₗ[F] F) (hcard : Fintype.card L * d ^ i < Fintype.card (ι × κ)) :
+    ∃ y : ι × κ → F, y ≠ 0 ∧ ∀ l, φ l (eval (fun j ↦ ∑ k, y (j, k) • b k) f) = 0 := by
+  classical
+  -- The generic point `∑ₖ X (j, k) bₖ`; the `φ l` of the value of `f` there are forms `g l`.
+  let G : MvPolynomial (ι × κ) S := aeval (fun j ↦ ∑ k, C (b k) * X (j, k)) f
+  have hG : G.IsHomogeneous d := by
+    simpa using hf.aeval _ fun j ↦
+      IsHomogeneous.sum _ _ _ fun k _ ↦ isHomogeneous_C_mul_X (b k) (j, k)
+  let g (l : L) : MvPolynomial (ι × κ) F := AddMonoidAlgebra.map (φ l).toAddMonoidHom G
+  obtain ⟨y, hy0, hy⟩ := hF.exists_ne_zero_forall_eval_eq_zero hd
+    (fun l ↦ hG.addMonoidAlgebra_map (φ l).toAddMonoidHom : ∀ l, (g l).IsHomogeneous d) hcard
+  refine ⟨y, hy0, fun l ↦ ?_⟩
+  -- Specialize the generic point at `y`.
+  have hGy : eval (algebraMap F S ∘ y) G = eval (fun j ↦ ∑ k, y (j, k) • b k) f := by
+    rw [← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
+    refine congrArg (fun z ↦ eval z f) (funext fun j ↦ ?_)
+    simp [Algebra.smul_def, mul_comm]
+  have h := eval_addMonoidAlgebra_map (φ l) G y
+  rw [Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp, hGy] at h
+  rw [← h]
+  exact hy l
+
 /-- **Algebraic extensions of `C_i` fields are `C_i`** (EKM, Corollary 97.5). If `F` is `C_i` and
 `E/F` is algebraic, not necessarily finite, then `E` is `C_i`. -/
 theorem IsCi.of_isAlgebraic (hF : IsCi i F) (E : Type*) [Field E] [Algebra F E]
@@ -227,35 +261,17 @@ theorem IsCi.of_isAlgebraic (hF : IsCi i F) (E : Type*) [Field E] [Algebra F E]
     mem_range_map_iff_coeffs_subset.mpr fun c hc ↦
       ⟨⟨c, IntermediateField.subset_adjoin _ _ hc⟩, rfl⟩
   have hf₀ := (hf₀f ▸ hf).of_map (algebraMap K E).injective
-  -- Expand the variables in a basis `b` of `K`: the `l`-th coordinate of `f₀ (∑ₗ yₖₗ bₗ)` is a
-  -- form `g l` of degree `d` in the variables `yₖₗ`.
+  -- Expand the variables in a basis `b` of `K`: the point `x` with coordinates `xₖ = ∑ₗ yₖₗ bₗ` is
+  -- a nonzero zero of `f₀`.
   let b := Module.finBasis F K
-  let G : MvPolynomial (Fin N × Fin (finrank F K)) K :=
-    aeval (fun k ↦ ∑ l, C (b l) * X (k, l)) f₀
-  have hG : G.IsHomogeneous d := by
-    simpa using hf₀.aeval _ fun k ↦
-      IsHomogeneous.sum _ _ _ fun l _ ↦ isHomogeneous_C_mul_X (b l) (k, l)
-  let g (l : Fin (finrank F K)) : MvPolynomial (Fin N × Fin (finrank F K)) F :=
-    AddMonoidAlgebra.map (b.coord l).toAddMonoidHom G
-  have hg (l) : (g l).IsHomogeneous d := hG.addMonoidAlgebra_map _
   have hcard : Fintype.card (Fin (finrank F K)) * d ^ i <
       Fintype.card (Fin N × Fin (finrank F K)) := by
     rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin, mul_comm N]
     exact Nat.mul_lt_mul_of_pos_left hN finrank_pos
-  obtain ⟨y, hy0, hy⟩ := hF.exists_ne_zero_forall_eval_eq_zero hd hg hcard
-  -- The point `x` with coordinates `xₖ = ∑ₗ yₖₗ bₗ` is a nonzero zero of `f₀`.
+  obtain ⟨y, hy0, hy⟩ :=
+    hF.exists_ne_zero_forall_linearMap_eval_sum_smul_eq_zero hd hf₀ b b.coord hcard
   let x : Fin N → K := fun k ↦ ∑ l, y (k, l) • b l
-  have hGx : eval (algebraMap F K ∘ y) G = eval x f₀ := by
-    rw [← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
-    refine congrArg (fun z ↦ eval z f₀) (funext fun k ↦ ?_)
-    simp [x, Algebra.smul_def, mul_comm]
-  have hx : eval x f₀ = 0 := by
-    rw [← hGx, ← b.forall_coord_eq_zero_iff]
-    intro l
-    have h := eval_addMonoidAlgebra_map (b.coord l) G y
-    rw [Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp] at h
-    rw [← h]
-    exact hy l
+  have hx : eval x f₀ = 0 := b.forall_coord_eq_zero_iff.mp hy
   refine ⟨algebraMap K E ∘ x, fun h0 ↦ hy0 ?_, by rw [← hf₀f, ← map_eval, hx, map_zero]⟩
   ext ⟨k, l⟩
   have hk : x k = 0 := (algebraMap K E).injective (by simpa using congrFun h0 k)

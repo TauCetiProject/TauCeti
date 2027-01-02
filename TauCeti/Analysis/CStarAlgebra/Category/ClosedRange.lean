@@ -19,8 +19,8 @@ to categories of objects with structure whose morphisms are the arrows of `C` th
 structure.
 
 Closedness of the images is needed only for completeness of the Hom spaces and for positivity of
-`f†f`. For the latter, the image of `End X` is a closed star subalgebra of `End (F.obj X)`, so it
-contains the square roots of its positive elements.
+`f†f`. For the latter, the image of `End X` is a closed star subalgebra of `End (F.obj X)`, hence a
+C*-algebra with the induced order, in which a positive element is of the form `b†b`.
 
 ## Main declarations
 
@@ -47,11 +47,11 @@ section
 attribute [local instance] normedAddCommGroup
 
 omit [DaggerLinear ℂ D] [F.Faithful] in
-/-- If the image of `End X` under `F` is closed, then for `f : X ⟶ Y` the square root of
-`F (f ≫ dagger f)` lies in this image. -/
-private theorem exists_map_asHom_eq_sqrt {X Y : D} (f : X ⟶ Y)
+/-- If the image of `End X` under `F` is closed, then for `f : X ⟶ Y` the positive element
+`F (f ≫ dagger f)` is of the form `F (g ≫ dagger g)` with `g : X ⟶ X`. -/
+private theorem exists_map_comp_dagger_eq {X Y : D} (f : X ⟶ Y)
     (hF : IsClosed (Set.range (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)))) :
-    ∃ g : X ⟶ X, F.map g = (CFC.sqrt (End.of (F.map f ≫ dagger (F.map f)))).asHom := by
+    ∃ g : X ⟶ X, F.map f ≫ dagger (F.map f) = F.map g ≫ dagger (F.map g) := by
   let S : StarSubalgebra ℂ (End (F.obj X)) := (F.mapEndStarAlgHom ℂ X).range
   have hmem (a : End (F.obj X)) : a ∈ S ↔ ∃ g : X ⟶ X, F.map g = a.asHom := by
     refine ⟨?_, fun ⟨g, hg⟩ => ⟨End.of g, End.ext ((F.mapEndStarAlgHom_asHom X _).trans hg)⟩⟩
@@ -62,9 +62,15 @@ private theorem exists_map_asHom_eq_sqrt {X Y : D} (f : X ⟶ Y)
     ext a
     simpa using hmem a
   have ha : End.of (F.map f ≫ dagger (F.map f)) ∈ S := (hmem _).2 ⟨f ≫ dagger f, by simp⟩
-  refine (hmem _).1 ?_
-  rw [CFC.sqrt]
-  exact cfcₙ_nnreal_mem (𝕜 := ℂ) (hs := hS) _ ha
+  -- A closed star subalgebra is a C*-algebra with the induced order.
+  have := hS
+  have : StarOrderedRing S := Subtype.starOrderedRing (𝕜 := ℂ) S
+  obtain ⟨b, hb⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1
+    (show 0 ≤ (⟨_, ha⟩ : S) from End.self_comp_dagger_nonneg (F.map f))
+  obtain ⟨g, hg⟩ := (hmem b).1 b.property
+  refine ⟨g, ?_⟩
+  have h := congrArg (fun a : S ↦ (a : End (F.obj X)).asHom) hb
+  simpa [← hg] using h
 
 end
 
@@ -88,14 +94,7 @@ theorem cStarCategory_of_faithful_of_isClosed_range [∀ X Y : D, Norm (X ⟶ Y)
     exact (hF X Y).isComplete
   · simpa only [hn, F.map_comp] using norm_comp_le (F.map f) (F.map g)
   · simpa only [hn, F.map_comp, F.map_dagger] using norm_mul_self_le (F.map f)
-  · obtain ⟨g, hg⟩ := exists_map_asHom_eq_sqrt F f (hF X X)
-    have h := congrArg End.asHom <|
-      CFC.sqrt_mul_sqrt_self _ (End.self_comp_dagger_nonneg (F.map f))
-    have h' := congrArg End.asHom
-      (CFC.sqrt_nonneg (End.of (F.map f ≫ dagger (F.map f)))).isSelfAdjoint.star_eq
-    rw [End.mul_asHom, ← hg] at h
-    rw [End.star_asHom, ← hg] at h'
-    refine ⟨g, F.map_injective ?_⟩
-    rw [F.map_comp, F.map_comp, F.map_dagger, F.map_dagger, h', h]
+  · obtain ⟨g, hg⟩ := exists_map_comp_dagger_eq F f (hF X X)
+    exact ⟨g, F.map_injective (by simpa only [F.map_comp, F.map_dagger] using hg)⟩
 
 end CategoryTheory.Functor

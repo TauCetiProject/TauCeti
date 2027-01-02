@@ -55,8 +55,9 @@ Under these coordinates:
   `TauCeti.FramedHermitianSpace.mem_besselUnipotent_iff_splitCoords_mem_besselU`: membership in
   `R(𝔸)` and `U(𝔸)` via split-form coordinates.
 * `TauCeti.FramedHermitianSpace.infiniteSplitCoords_besselLeviSection`,
-  `TauCeti.FramedHermitianSpace.finiteSplitCoords_besselLeviSection`: the Levi section in
-  split-form coordinates.
+  `TauCeti.FramedHermitianSpace.finiteSplitCoords_besselLeviSection`,
+  `TauCeti.FramedHermitianSpace.map_frame_fst_mul_unitaryAt_besselLeviSection_mul_inv`: the Levi
+  section in split-form coordinates and at an infinite place read through a CM type.
 * `TauCeti.FramedHermitianSpace.besselSimpleRootSum_mul`,
   `TauCeti.FramedHermitianSpace.besselSimpleRootSum_inv`,
   `TauCeti.FramedHermitianSpace.besselSimpleRootSum_besselLeviSection`,
@@ -176,6 +177,36 @@ theorem finiteSplitCoords_besselLeviSection (a : adelicUnitaryGroup E (1 : X →
       splitInclusion ϱ (algebraMap E 𝔸ᶠ[E] N) (unitaryEquivOfEq rfl (finitePart E 1 a)) := by
   rw [finiteSplitCoords_apply, finiteGradedCoords_besselLeviSection,
     ← splitGramGrading_unitaryGroupEquiv_splitInclusion, MulEquiv.symm_apply_apply]
+
+/-- For a standardly indexed grading `Y` (`Y.indexEquiv = (gradedSplitEquiv X ϱ).symm`),
+conjugating the `Φ`-component at an infinite place `v` of `V.besselLeviSection Y a` by the
+archimedean frame yields `splitInclusion ϱ (Φ.embedding v N)` of the `v`-component of `a`. -/
+theorem map_frame_fst_mul_unitaryAt_besselLeviSection_mul_inv {ε : BesselIndex ϱ X → ℤˣ}
+    (V : FramedHermitianSpace E ε) (Y : V.gram.Grading X (2 * ϱ + 1) N c)
+    (hY : Y.indexEquiv = (gradedSplitEquiv X ϱ).symm) (Φ : CMType E)
+    (a : adelicUnitaryGroup E (1 : X → ℤˣ)) (v : InfinitePlace E) :
+    GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1 *
+        (Φ.unitaryAt v ε (infinitePart E ε (V.besselLeviSection Y a)) :
+          GL (BesselIndex ϱ X) ℂ) *
+        (GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1)⁻¹ =
+      (splitInclusion ϱ (Φ.embedding v N)
+        (unitaryEquivOfEq (by simp [diagonal_one, unitaryGroupOf_one])
+          (Φ.unitaryAt v 1 (infinitePart E 1 a))) :
+        GL (BesselIndex ϱ X) ℂ) := by
+  have h := congrArg (fun u : unitaryGroupOf _ ↦ u.val.val)
+    (V.infiniteSplitCoords_besselLeviSection Y a)
+  simp only [V.infiniteSplitCoords_apply, Matrix.Grading.coe_unitaryGroupEquiv_symm,
+    splitGramGrading_indexEquiv, V.coe_infiniteGradedCoords, hY, submatrix_submatrix,
+    Equiv.symm_comp_self, submatrix_id_id, coe_splitInclusion, coe_unitaryEquivOfEq] at h
+  apply Units.ext
+  have h' := congrArg (Matrix.map · (Φ.infiniteAdeleToComplex v)) h
+  simp only [fromBlocks_map, Matrix.map_zero _ (map_zero _),
+    Matrix.map_one _ (map_zero _) (map_one _), ← adelicUnitaryGroup.coe_infinitePart,
+    Units.val_mul, Matrix.map_mul] at h'
+  rw [← map_inv]
+  simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, Φ.coe_unitaryAt, coe_splitInclusion,
+    coe_unitaryEquivOfEq]
+  exact h'
 
 /-! ### The adelic Bessel simple-root sum -/
 

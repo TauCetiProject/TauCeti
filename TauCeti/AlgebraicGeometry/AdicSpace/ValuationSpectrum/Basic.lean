@@ -406,6 +406,13 @@ lemma valuation_le_iff (v : Spv A) (x y : A) :
   let := v.toValuativeRel
   ((ValuativeRel.valuation A).vle_iff_le (x := x) (y := y)).symm
 
+/-- Comparison at a point of the valuation spectrum is unchanged by taking equal positive powers. -/
+@[simp]
+lemma vle_pow_pow_iff (v : Spv A) (x y : A) {n : ℕ} (hn : n ≠ 0) :
+    v.toValuativeRel.vle (x ^ n) (y ^ n) ↔ v.toValuativeRel.vle x y := by
+  rw [← valuation_le_iff, ← valuation_le_iff, map_pow, map_pow,
+    pow_le_pow_iff_left₀ zero_le zero_le hn]
+
 /-- Strict comparison under the canonical valuation of a point is the point's strict valuative
 relation — the strict sibling of `valuation_le_iff`, and the direct bridge between strict
 valuation inequalities and `vlt` hypotheses. -/

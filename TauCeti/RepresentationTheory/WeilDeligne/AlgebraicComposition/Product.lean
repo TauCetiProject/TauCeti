@@ -86,9 +86,9 @@ variable (D : ∀ i, WeilDeligneParameter E W (V i) deg q)
 
 omit [SeparatelyContinuousMul W] [Finite ι] in
 private theorem matrixHom_eq_one_of_mem_iInf_ker {w : W} (hw : w ∈ ⨅ i, (D i).r.ker) :
-    (fun i ↦ (D i).matrixHom (b i) w) = 1 :=
+    (fun i ↦ (D i).r.matrixHom (b i) w) = 1 :=
   funext fun i ↦ MonoidHom.mem_ker.1
-    ((D i).ker_r_le_ker_matrixHom (b i) (Subgroup.mem_iInf.1 hw i))
+    (((D i).r.ker_matrixHom (b i)).ge (Subgroup.mem_iInf.1 hw i))
 
 variable (M : Type*) [AddCommGroup M] [Module E M] [Comodule E (coordinateHopfAlgebraPi E n) M]
   [FiniteDimensional E M]
@@ -98,7 +98,7 @@ with an algebraic representation `ρ : ∏ᵢ GLₙᵢ → GL(M)`, given by a co
 Hopf algebra of the product. The Weil actions and the monodromies are read as matrices in the bases
 `b i`. -/
 def algebraicCompPi : WeilDeligneParameter E W M deg q where
-  r := (matrixActionPi M).comp (MonoidHom.pi fun i ↦ (D i).matrixHom (b i))
+  r := (matrixActionPi M).comp (MonoidHom.pi fun i ↦ (D i).r.matrixHom (b i))
   isOpen_ker := by
     have h : IsOpen ((⨅ i, (D i).r.ker : Subgroup W) : Set W) := by
       rw [Subgroup.coe_iInf]
@@ -112,13 +112,14 @@ def algebraicCompPi : WeilDeligneParameter E W M deg q where
     rw [MonoidHom.comp_apply, MonoidHom.comp_apply, map_inv,
       matrixActionPi_mul_matrixDifferentialPi_mul, ← map_smul]
     refine congrArg _ (funext fun i ↦ ?_)
-    rw [MonoidHom.pi_apply, ← map_inv, coe_matrixHom, coe_matrixHom, ← LinearMap.toMatrix_mul,
+    rw [MonoidHom.pi_apply, ← map_inv, Representation.coe_matrixHom,
+      Representation.coe_matrixHom, ← LinearMap.toMatrix_mul,
       ← LinearMap.toMatrix_mul, (D i).conj_N, map_smul, Pi.smul_apply]
 
 /-- An element `w` acts on the composite by `ρ((rᵢ(w))ᵢ)`. -/
 @[simp]
 theorem algebraicCompPi_r (w : W) :
-    (algebraicCompPi D b M).r w = matrixActionPi M fun i ↦ (D i).matrixHom (b i) w :=
+    (algebraicCompPi D b M).r w = matrixActionPi M fun i ↦ (D i).r.matrixHom (b i) w :=
   (rfl)
 
 /-- The monodromy of the composite is `dρ((Nᵢ)ᵢ)`. -/
@@ -139,7 +140,7 @@ image. -/
 theorem finite_image_algebraicCompPi_r_ker
     (hI : ∀ i, ((D i).r '' (deg.ker : Set W)).Finite) :
     ((algebraicCompPi D b M).r '' (deg.ker : Set W)).Finite := by
-  refine ((Set.Finite.pi' fun i ↦ (D i).finite_image_matrixHom_ker (b i) (hI i)).image
+  refine ((Set.Finite.pi' fun i ↦ ((D i).r.finite_image_matrixHom_iff (b i)).2 (hI i)).image
     (matrixActionPi M)).subset ?_
   rintro _ ⟨w, hw, rfl⟩
   exact ⟨_, fun i ↦ ⟨w, hw, rfl⟩, (algebraicCompPi_r D b M w).symm⟩
@@ -166,10 +167,9 @@ theorem isFrobeniusSemisimple_algebraicCompPi [PerfectField E]
   (isFrobeniusSemisimple_def _).2 fun w hw ↦ by
     rw [algebraicCompPi_r]
     refine isSemisimple_matrixActionPi M fun i ↦
-      (LinearEquiv.isSemisimple_iff ((D i).r w) _ (b i).equivFun
-        (LinearMap.ext fun v ↦ ?_)).1 ((h i).isSemisimple hw)
-    rw [coe_matrixHom]
-    exact (LinearMap.toMatrix_mulVec_repr (b i) (b i) ((D i).r w) v).symm
+      (LinearEquiv.isSemisimple_iff ((D i).r w) _
+        ((D i).r.matrixHomEquiv (b i)).toLinearEquiv ?_).1 ((h i).isSemisimple hw)
+    simpa [Matrix.toLin'_apply'] using ((D i).r.matrixHomEquiv (b i)).isIntertwining' w
 
 end Composition
 
@@ -233,9 +233,9 @@ def Iso.algebraicCompPi (f : ∀ i, Iso (D i) (D' i)) :
       isIntertwining' w := by
         rw [algebraicCompPi_r, algebraicCompPi_r, ← Module.End.mul_eq_comp,
           ← Module.End.mul_eq_comp, ← map_mul, ← map_mul]
-        refine congrArg (matrixActionPi M) (funext fun i ↦ Units.ext ?_)
-        rw [Pi.mul_apply, Pi.mul_apply, Units.val_mul, Units.val_mul, coe_matrixHom, coe_matrixHom,
-          LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq (b i) (b' i) ((f i).comp_r w)]
+        refine congrArg (matrixActionPi M) (funext fun i ↦ (eq_mul_inv_iff_mul_eq.mp ?_).symm)
+        exact DFunLike.congr_fun
+          ((f i).toRepresentationEquiv.matrixHom_eq_conj_comp (b i) (b' i)) w
       comp_N := by
         rw [algebraicCompPi_N, algebraicCompPi_N, ← Module.End.mul_eq_comp,
           ← Module.End.mul_eq_comp]
@@ -334,8 +334,7 @@ theorem algebraicCompPi_algebraicCompPi :
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
   · rw [algebraicCompPi_r, algebraicCompPi_r, matrixActionPi_corestrict_desc c]
     refine congrArg _ (funext fun j ↦ Units.ext ?_)
-    rw [coe_matrixHom, algebraicCompPi_r, LinearMap.coe_unitsMap_toMatrixAlgEquiv,
-      MonoidHom.coe_toHomUnits]
+    rw [Representation.coe_matrixHom, algebraicCompPi_r, Representation.coe_matrixHom]
   · rw [algebraicCompPi_N, algebraicCompPi_N, matrixDifferentialPi_corestrict_desc c]
     simp only [algebraicCompPi_N]
 
@@ -377,8 +376,8 @@ theorem algebraicCompPi_dual :
     algebraicCompPi D b (Module.Dual E M) = (algebraicCompPi D b M).dual :=
   WeilDeligneParameter.ext
     (MonoidHom.ext fun w ↦ by
-      have h : (fun i ↦ (D i).matrixHom (b i) w)⁻¹ = fun i ↦ (D i).matrixHom (b i) w⁻¹ :=
-        funext fun i ↦ (map_inv ((D i).matrixHom (b i)) w).symm
+      have h : (fun i ↦ (D i).r.matrixHom (b i) w)⁻¹ = fun i ↦ (D i).r.matrixHom (b i) w⁻¹ :=
+        funext fun i ↦ (map_inv ((D i).r.matrixHom (b i)) w).symm
       rw [dual_r, algebraicCompPi_r, matrixActionPi_dual, h, ← algebraicCompPi_r,
         Representation.dual_apply, LinearMap.dualMap_def])
     (by rw [dual_N, algebraicCompPi_N, algebraicCompPi_N, matrixDifferentialPi_dual])

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
 
 /-!
@@ -22,7 +23,9 @@ morphism lands in the open subscheme. When `R` is local it suffices to test the 
 of the closed point of `Spec R`. On affine schemes the action agrees with
 precomposition of algebra homomorphisms under the equivalence `Spec.homEquivAlgHom`,
 as expressed by `map_homEquivAlgHom_symm` and, for the values of points,
-`homEquivAlgHom_map_apply`.
+`homEquivAlgHom_map_apply`. In terms of algebra homomorphisms, a map of algebras whose
+morphism of spectra is an open immersion induces an open embedding on points
+(`isOpenEmbedding_comap_of_isOpenImmersion`).
 
 ## References
 
@@ -96,7 +99,7 @@ under the native equivalence `Spec.homEquivAlgHom`. -/
 theorem map_homEquivAlgHom_symm {A B : Type u} [CommRing A] [CommRing B]
     [Algebra k A] [Algebra k B] (φ : A →ₐ[k] B) (x : B →ₐ[k] R) :
     map (Spec.map (CommRingCat.ofHom (φ : A →+* B)))
-      (by rw [← Spec.map_comp]; congr 1; ext a; exact φ.commutes a)
+      (Spec.map_algHom_comp_map_algebraMap φ)
       (Spec.homEquivAlgHom.symm x) = Spec.homEquivAlgHom.symm (x.comp φ) := by
   apply Subtype.ext
   simp only [map_val, Spec.homEquivAlgHom_symm_apply_val, AlgHom.toRingHom_eq_coe,
@@ -154,5 +157,21 @@ theorem isOpenEmbedding_of_isOpenImmersion (g : X ⟶ Y) (hg : g ≫ fY = fX)
   · exact (isOpenEmbedding_chartPoint fY A (i ≫ g) hj).isOpenMap _
       (hs.preimage (continuous_chartPoint fX A i hi))
   · exact ⟨z, hx, (map_chartPoint g hg A i hi z).symm⟩
+
+/-- A map of `k`-algebras whose morphism of spectra is an open immersion induces an open embedding
+on points. -/
+theorem isOpenEmbedding_comap_of_isOpenImmersion {A B : Type u} [CommRing A] [CommRing B]
+    [Algebra k A] [Algebra k B] (φ : A →ₐ[k] B)
+    [IsOpenImmersion (Spec.map (CommRingCat.ofHom (φ : A →+* B)))] :
+    IsOpenEmbedding fun x : B →ₐ[k] R ↦ x.comp φ := by
+  have hφ : Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ Spec.algebraMap k A =
+      Spec.algebraMap k B := Spec.map_algHom_comp_map_algebraMap φ
+  have h : (fun x : B →ₐ[k] R ↦ x.comp φ) = (affineHomeomorph A).symm ∘
+      map (Spec.map (CommRingCat.ofHom (φ : A →+* B))) hφ ∘ affineHomeomorph B := by
+    ext x a
+    simp
+  rw [h]
+  exact (affineHomeomorph A).symm.isOpenEmbedding.comp
+    ((isOpenEmbedding_of_isOpenImmersion _ hφ).comp (affineHomeomorph B).isOpenEmbedding)
 
 end TauCeti.SchemePointTopology

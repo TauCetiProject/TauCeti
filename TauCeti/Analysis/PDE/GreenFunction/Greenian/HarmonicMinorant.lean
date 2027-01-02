@@ -28,9 +28,10 @@ greatest one. Applied to `Φ(· - x)`, which is superharmonic for `n ≥ 2`
 ## The argument
 
 This is Perron's argument (Perron 1923; Gilbarg–Trudinger, Theorem 2.12). The argument and its
-split into lemmas adapt the proof of `TauCeti.harmonicOnNhd_perronSolution` in
-`TauCeti/Analysis/PDE/Perron/Basic.lean`, with the harmonic lifting used there replaced by the
-Poisson modification of an extended-real subharmonic function.
+split into lemmas adapt the proof of the abstract Perron theorem
+`TauCeti.harmonicOnNhd_sSup_of_forall_exists_harmonicOnNhd_ball` in
+`TauCeti/Analysis/PDE/Perron/Basic.lean`, with the abstract harmonic lifting used there replaced by
+the Poisson modification of an extended-real subharmonic function.
 
 Let `u` be the upper envelope of the family `M` of subharmonic minorants of `s` on `Ω`. The family
 is closed under pointwise maxima (`TauCeti.ESubharmonicOn.sup`) and contains `h`. If `w ∈ M` lies

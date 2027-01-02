@@ -24,6 +24,11 @@ For a homomorphism `p : M →* N` of commutative groups, the kernel of
 the quotient coordinate maps, so it identifies the kernel as a closed subgroup, rather
 than merely identifying its abstract coordinate algebra.
 
+More generally,
+`TauCeti.DiagonalizableGroup.kernelHopfIdeal_eq_kerOfSurjective_of_range_eq_ker` computes the kernel
+of a homomorphism of affine groups that restricts to `D(N) → D(M)` on closed diagonalizable
+subgroups, if `D(N)` contains this kernel.
+
 The construction works over any commutative ring and does not require finite generation
 of either character group. Over a nonzero base the kernel is finite exactly when the
 character cokernel is finite. This gives the kernel calculation for isogenies of
@@ -93,6 +98,33 @@ theorem kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker {Q : Type*} [Group Q]
     kernelHopfIdeal_mapDomainBialgHom_toIdeal_of_range_eq_ker R p q hpq]
   exact (HopfIdeal.mem_kerOfSurjective (MonoidAlgebra.mapDomainBialgHom R q)
     (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R hq)).symm
+
+/-- **A kernel inside a diagonalizable subgroup.** Let `φ : H ⟶ K` be the coordinate map of a
+homomorphism `Spec K → Spec H` that restricts to `D(p) : D(N) → D(M)` on closed diagonalizable
+subgroups, and suppose that `D(N)` contains the kernel. If `q : N →* Q` is surjective with
+`range p = ker q`, the kernel is the closed subgroup `D(Q)` of `D(N)`. -/
+theorem kernelHopfIdeal_eq_kerOfSurjective_of_range_eq_ker {H K : CommHopfAlgCat.{max u v} R}
+    {φ : H ⟶ K} {π : H →ₐc[R] MonoidAlgebra R M} {π' : K →ₐc[R] MonoidAlgebra R N}
+    (hπ : Function.Surjective π) (hπ' : Function.Surjective π')
+    (h : π'.comp φ.hom = (MonoidAlgebra.mapDomainBialgHom R p).comp π)
+    (hker : HopfIdeal.kerOfSurjective π' hπ' ≤ CommHopfAlgCat.kernelHopfIdeal φ) {Q : Type*}
+    [Group Q] (q : N →* Q) (hq : Function.Surjective q) (hpq : p.range = q.ker) :
+    CommHopfAlgCat.kernelHopfIdeal φ =
+      HopfIdeal.kerOfSurjective ((MonoidAlgebra.mapDomainBialgHom R q).comp π') (by
+        rw [BialgHom.coe_comp]
+        exact (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R hq).comp hπ') := by
+  have hφ : φ ≫ CommHopfAlgCat.ofHom π' =
+      CommHopfAlgCat.ofHom π ≫ CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p) :=
+    CommHopfAlgCat.hom_ext h
+  have hmap : (CommHopfAlgCat.kernelHopfIdeal φ).map π' =
+      HopfIdeal.kerOfSurjective (MonoidAlgebra.mapDomainBialgHom R q)
+        (MonoidAlgebra.mapDomainBialgHom_surjective_of_surjective R hq) := by
+    rw [← kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p q hq hpq,
+      ← CommHopfAlgCat.kernelHopfIdeal_comp_of_surjective (CommHopfAlgCat.ofHom π) hπ, ← hφ,
+      CommHopfAlgCat.kernelHopfIdeal_comp, CommHopfAlgCat.hom_ofHom]
+  rw [← sup_eq_left.mpr hker, ← HopfIdeal.comapOfSurjective_map, hmap]
+  ext x
+  simp only [HopfIdeal.mem_comapOfSurjective, HopfIdeal.mem_kerOfSurjective, BialgHom.comp_apply]
 
 /-- The coordinate Hopf algebra of the kernel of `D(N) → D(M)` is the group algebra
 of the cokernel of `M → N`. -/
@@ -254,9 +286,8 @@ theorem baseChangeHopfIdeal_diagonalizableKernel {R H X Y : Type*} [CommRing R] 
         (monoidAlgebraBaseChange_surjective S hπ) p := by
   have h : (π.diagonalizableKernelMap p).monoidAlgebraBaseChange S =
       (π.monoidAlgebraBaseChange S).diagonalizableKernelMap p := by
-    rw [diagonalizableKernelMap_def, diagonalizableKernelMap_def, monoidAlgebraBaseChange_comp,
-      monoidAlgebraBaseChange_def, monoidAlgebraBaseChange_def, ← comp_assoc,
-      MonoidAlgebra.mapDomainBialgHom_comp_scalarTensorBialgEquiv]
+    rw [diagonalizableKernelMap_def, diagonalizableKernelMap_def,
+      monoidAlgebraBaseChange_mapDomainBialgHom_comp]
   simp only [diagonalizableKernel_def, ← h]
   exact baseChangeHopfIdeal_kerOfSurjective_monoidAlgebraBaseChange _ _ S
 

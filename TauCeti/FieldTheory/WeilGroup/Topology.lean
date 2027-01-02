@@ -7,6 +7,8 @@ module
 
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import TauCeti.FieldTheory.WeilGroup.Basic
+public import TauCeti.Topology.Algebra.Group.CompactlyGenerated
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.Topology.Algebra.Group.Neighborhood
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -41,14 +43,16 @@ if `E` is separably closed.
 
 * `TauCeti.WeilGroup.isOpenEmbedding_ofGeometric` and `TauCeti.WeilGroup.topology_unique`: the
   characterization of the Weil topology.
-* `TauCeti.WeilGroup.continuous_toGal`: the inclusion in `Gal(E/F)` is continuous.
+* `TauCeti.WeilGroup.continuous_toGal`: the inclusion in `Gal(E/F)` is continuous. As a continuous
+  homomorphism it is `TauCeti.WeilGroup.continuousToGal`.
 * `TauCeti.WeilGroup.denseRange_toGal` and `TauCeti.WeilGroup.not_isInducing_toGal`: if `F` has
   finitely many constants and `E / F` is normal, then the inclusion has dense image, and it is not a
   topological embedding if `E` has infinitely many constants.
 * `TauCeti.WeilGroup.continuous_iff_continuous_comp_ofGeometric`: continuity of a homomorphism can
   be tested on the geometric subgroup.
 * The Weil group is Hausdorff and totally disconnected if `E / F` is algebraic, and locally compact
-  if `E / F` is normal.
+  if `E / F` is normal. In this case it is also compactly generated
+  (`TauCeti.WeilGroup.isCompactlyGeneratedGroup`).
 
 ## References
 
@@ -235,6 +239,16 @@ instance instIsTopologicalGroup : IsTopologicalGroup (WeilGroup k F E) :=
 theorem continuous_toGal : Continuous (toGal k F E) :=
   continuous_fst.comp (isEmbedding_toGal_prod_degree k F E).continuous
 
+/-- The inclusion in `Gal(E/F)` as a continuous homomorphism. -/
+def continuousToGal : WeilGroup k F E →ₜ* Gal(E/F) := ⟨toGal k F E, continuous_toGal k F E⟩
+
+@[simp]
+theorem coe_continuousToGal : ⇑(continuousToGal k F E) = toGal k F E := (rfl)
+
+@[simp]
+theorem toMonoidHom_continuousToGal :
+    (continuousToGal k F E : WeilGroup k F E →* Gal(E/F)) = toGal k F E := (rfl)
+
 /-- **The degree is continuous** for the discrete topology on `ℤ`. -/
 @[fun_prop]
 theorem continuous_degree : Continuous (degree k F E) :=
@@ -308,6 +322,11 @@ compact open neighbourhood of `1`. -/
 instance instLocallyCompactSpace [Normal F E] : LocallyCompactSpace (WeilGroup k F E) :=
   (isCompact_ker_degree k F E).locallyCompactSpace_of_mem_nhds_of_group
     ((isOpen_ker_degree k F E).mem_nhds (one_mem _))
+
+/-- **The Weil group is compactly generated** if `E / F` is normal: the kernel of the degree is
+compact, and the image of the degree is cyclic. -/
+theorem isCompactlyGeneratedGroup [Normal F E] : IsCompactlyGeneratedGroup (WeilGroup k F E) :=
+  .of_isCompact_ker (isCompact_ker_degree k F E)
 
 end Degree
 

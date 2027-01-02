@@ -17,18 +17,22 @@ Let `P` be a normal subgroup of a group `W` such that `W ⧸ P` is the tame grou
 group of a local field modulo an open subgroup of the wild inertia. There `P` is the finite image of
 the wild inertia.
 
-Let `A` be a representation of `W` over a commutative ring `k` in which the order of `P` is
-invertible. Then inflation is an isomorphism `RΓ(W ⧸ P, A^P) ≅ RΓ(W, A)`, and `A^P` is a direct
-summand of `A`. So the results for the tame group give the same results for `W`. The derived
-cohomology `RΓ(W, A)`
+Let `A` be a representation of `W` over a commutative ring `k`. If `Hⁱ(P, A) = 0` for all `i > 0`,
+inflation is an isomorphism `RΓ(W ⧸ P, A^P) ≅ RΓ(W, A)`. Thus for perfectness and Tor amplitude it
+suffices to impose the module hypotheses on `A^P`.
+
+If the order of `P` is invertible in `k`, this vanishing holds and `A^P` is a direct summand of
+`A`. In this case the derived cohomology `RΓ(W, A)`
 
 * is perfect if `A` is finite projective,
 * has Tor amplitude in `[0, 2]` if `A` is flat,
 * satisfies the analogue `RΓ(W, A)^∨ ≅ RΓ(W, A^∨(χ))[2]` of local Tate duality if `A` is finite
   projective and `W ⧸ P` has a character `χ` with values in `kˣ` such that `χ F = q` and `χ τ = 1`.
 
-If `k` is a field and `A` is finite-dimensional, then the Euler characteristic of the cohomology is
-zero, and the tame complex of `A^P` computes the dimension of `H¹(W, A)`.
+The dimension formulas over a field `k` do not require the order of `P` to be invertible. If `A^P`
+is finite-dimensional and `H¹(P, A) = 0`, the tame complex of `A^P` computes the dimension of
+`H¹(W, A)`. If also `H²(P, A) = 0`, the alternating sum of the dimensions in degrees zero to two
+vanishes.
 
 ## Main results
 
@@ -43,7 +47,8 @@ The hypotheses on `P`, `k` and `A` are those above.
 * `TauCeti.TameCohomology.derivedDualityIsoOfQuotient`,
   `TauCeti.TameCohomology.derivedDualityIsoOfQuotient_hom_naturality`: the natural isomorphism
   `RΓ(W, A)^∨ ≅ RΓ(W, A^∨(χ))[2]`.
-* `TauCeti.TameCohomology.finrank_H0_add_finrank_H2_of_quotient`: the Euler characteristic is zero.
+* `TauCeti.TameCohomology.finrank_H0_add_finrank_H2_of_quotient`: the Euler relation in degrees
+  zero to two.
 * `TauCeti.TameCohomology.finrank_H1_of_quotient`: the dimension of `H¹(W, A)`.
 * `TauCeti.TameCohomology.finrank_H1_eq_finrank_invariants_of_quotient`: it is the dimension of the
   invariants if `q` is not an eigenvalue of `F` on `A^P`.
@@ -92,26 +97,33 @@ theorem isZero_groupCohomology_add_three_of_quotient_of_bijective_nsmul (A : Rep
     have := subsingleton_of_bijective_nsmul (Rep.res P.subtype A) hA i
     ModuleCat.isZero_of_subsingleton _
 
-variable (hP : IsUnit (Nat.card P : k)) (A : Rep.{u} k W) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
+section Acyclic
 
-include e hP in
-/-- **The derived cohomology of an extension of the tame group is perfect** for representations on
-finite projective modules, if the order of the kernel `P` is invertible in `k`. -/
-theorem isPerfect_derivedCochains_of_quotient [Module.Finite k A] [Module.Projective k A] :
+variable (A : Rep.{u} k W) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
+  (hA : ∀ i, Limits.IsZero (groupCohomology (Rep.res P.subtype A) (i + 1)))
+
+include e hA
+
+/-- **The derived cohomology of an extension of the tame group is perfect** if `Hⁱ(P, A) = 0` for
+all `i > 0` and the invariants `A^P` are finite projective over `k`. -/
+theorem isPerfect_derivedCochains_of_quotient
+    [Module.Finite k (A.quotientToInvariants P)] [Module.Projective k (A.quotientToInvariants P)] :
     IsPerfect k ((derivedCochainsFunctor k W).obj A) :=
-  have := Representation.finite_invariants_of_isUnit hP (A.ρ.comp P.subtype)
-  have := Representation.projective_invariants_of_isUnit hP (A.ρ.comp P.subtype)
+  have := isIso_derivedInflation_app.{u, w} A hA
   (isPerfect_derivedCochains e (A.quotientToInvariants P)).of_iso
-    ((derivedInflationIso hP).app A)
+    (asIso ((derivedInflation k P).app A))
 
-include e hP in
-/-- **The derived cohomology of an extension of the tame group has Tor amplitude in `[0, 2]`** for
-representations on flat modules, if the order of the kernel `P` is invertible in `k`. -/
-theorem torAmplitude_derivedCochains_of_quotient [Module.Flat k A] :
+/-- **The derived cohomology of an extension of the tame group has Tor amplitude in `[0, 2]`** if
+`Hⁱ(P, A) = 0` for all `i > 0` and the invariants `A^P` are flat over `k`. -/
+theorem torAmplitude_derivedCochains_of_quotient [Module.Flat k (A.quotientToInvariants P)] :
     torAmplitude (ModuleCat.{u} k) 0 2 ((derivedCochainsFunctor k W).obj A) :=
-  have := Representation.flat_invariants_of_isUnit hP (A.ρ.comp P.subtype)
-  (torAmplitude _ 0 2).prop_of_iso ((derivedInflationIso hP).app A)
+  have := isIso_derivedInflation_app.{u, w} A hA
+  (torAmplitude _ 0 2).prop_of_iso (asIso ((derivedInflation k P).app A))
     (torAmplitude_derivedCochains e (A.quotientToInvariants P))
+
+end Acyclic
+
+variable (hP : IsUnit (Nat.card P : k)) (A : Rep.{u} k W) [HasDerivedCategory.{w} (ModuleCat.{u} k)]
 
 variable {χ : W ⧸ P →* kˣ} (hF : (χ (e (.of true)) : k) = q) (hτ : χ (e (.of false)) = 1)
 
@@ -193,42 +205,42 @@ open TauCeti.groupCohomology
 
 variable {k W : Type u} [Field k] [Group W] {q : ℕ} (P : Subgroup W) [P.Normal]
   (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P) (A : Rep.{u} k W)
+  [FiniteDimensional k (A.quotientToInvariants P)]
 
 include e in
-/-- **The Euler characteristic of the cohomology of an extension of the tame group is zero**, for a
-finite-dimensional representation over a field in which the order of `P` is not zero. -/
-theorem finrank_H0_add_finrank_H2_of_quotient [FiniteDimensional k A] (hP : (Nat.card P : k) ≠ 0) :
+/-- **The Euler relation in degrees zero to two for an extension of the tame group.** It holds over
+a field when `A^P` is finite-dimensional and `H¹(P, A) = H²(P, A) = 0`. -/
+theorem finrank_H0_add_finrank_H2_of_quotient
+    (hA : ∀ i ≤ 1, Limits.IsZero (groupCohomology (Rep.res P.subtype A) (i + 1))) :
     finrank k (H0 A) + finrank k (H2 A) = finrank k (H1 A) := by
-  have h := finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard (S := P)
-    A hP.isUnit
   -- `infNatTrans k P 0` goes from `H0 (A.quotientToInvariants P)` to `H0 A` by definition.
   have h₀ : finrank k (H0 (A.quotientToInvariants P)) = finrank k (H0 A) :=
     (asIso ((infNatTrans k P 0).app A)).toLinearEquiv.finrank_eq
-  rw [← h₀, ← h 0, ← h 1]
+  have h := finrank_groupCohomology_succ_quotientToInvariants (S := P) A
+  rw [← h₀, ← h 0 (fun i hi ↦ hA i (hi.trans zero_le_one)), ← h 1 hA]
   exact finrank_H0_add_finrank_H2 e (A.quotientToInvariants P)
 
-/-- **The dimension of `H¹` of an extension of the tame group.** It is the sum of the dimension of
-the invariants and of the dimension of the cokernel of the second differential of the tame complex
-of `A^P`, for a finite-dimensional representation `A` over a field in which the order of `P` is not
-zero. -/
-theorem finrank_H1_of_quotient [FiniteDimensional k A] (hP : (Nat.card P : k) ≠ 0) :
+/-- **The dimension of `H¹` of an extension of the tame group.** If `A^P` is finite-dimensional
+over a field and `H¹(P, A) = 0`, it is the sum of the dimension of the `W`-invariants and the
+dimension of the cokernel of the second differential of the tame complex of `A^P`. -/
+theorem finrank_H1_of_quotient (hA : Limits.IsZero (H1 (Rep.res P.subtype A))) :
     finrank k (H1 A) = finrank k A.ρ.invariants +
       finrank k (A.quotientToInvariants P ⧸ LinearMap.range
         (d₁ q ((A.quotientToInvariants P).ρ (e (.of true)))
           ((A.quotientToInvariants P).ρ (e (.of false))))) := by
-  rw [← finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
-      (S := P) A hP.isUnit 0, finrank_H1 e,
+  rw [← finrank_groupCohomology_succ_quotientToInvariants (S := P) A 0
+      (fun i hi ↦ Nat.eq_zero_of_le_zero hi ▸ hA), finrank_H1 e,
     ← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
 
-/-- Let `A` be a finite-dimensional representation over a field in which the order of `P` is not
-zero. If `q` is not an eigenvalue of the Frobenius generator on `A^P`, then `H¹(W, A)` has the
-dimension of the invariants. -/
-theorem finrank_H1_eq_finrank_invariants_of_quotient [FiniteDimensional k A]
-    (hP : (Nat.card P : k) ≠ 0)
+/-- Suppose `A^P` is finite-dimensional over a field and `H¹(P, A) = 0`. If `q` is not an
+eigenvalue of the Frobenius generator on `A^P`, then `H¹(W, A)` has the dimension of the
+`W`-invariants. -/
+theorem finrank_H1_eq_finrank_invariants_of_quotient
+    (hA : Limits.IsZero (H1 (Rep.res P.subtype A)))
     (h : ¬End.HasEigenvalue ((A.quotientToInvariants P).ρ (e (.of true))) (q : k)) :
     finrank k (H1 A) = finrank k A.ρ.invariants := by
-  rw [← finrank_groupCohomology_succ_quotientToInvariants_of_isUnit_natCard
-      (S := P) A hP.isUnit 0, finrank_H1_eq_finrank_invariants e _ h,
+  rw [← finrank_groupCohomology_succ_quotientToInvariants (S := P) A 0
+      (fun i hi ↦ Nat.eq_zero_of_le_zero hi ▸ hA), finrank_H1_eq_finrank_invariants e _ h,
     ← (A.ρ.quotientToInvariantsInvariantsEquiv P).finrank_eq]
 
 end Field

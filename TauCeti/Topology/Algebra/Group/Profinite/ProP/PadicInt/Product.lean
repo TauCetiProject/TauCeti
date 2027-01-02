@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Pi
 import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
@@ -392,6 +393,24 @@ theorem exists_padicIntPiCongruenceSubgroup_le
   obtain ⟨⟨s, m⟩, -, hsub⟩ := (hasBasis_nhds_one_padicIntPiCongruenceSubgroup p ι).mem_iff.mp
     (U.isOpen.mem_nhds U.one_mem)
   exact ⟨s, m, hsub⟩
+
+omit n in
+/-- An open subgroup is a product of an open subgroup on finitely many coordinates and
+the full product on the complementary coordinates. The membership formula uses the original
+coordinates, so in particular the unrestricted factors need no change of basis. -/
+theorem _root_.OpenSubgroup.exists_finset_mem_iff_padicIntPi
+    {p : ℕ} [Fact p.Prime] {ι : Type u}
+    (H : OpenSubgroup (Multiplicative (ι → ℤ_[p]))) :
+    ∃ (s : Finset ι) (U : OpenSubgroup (Multiplicative (s → ℤ_[p]))),
+      ∀ x : Multiplicative (ι → ℤ_[p]), x ∈ H ↔ ofAdd (fun i : s ↦ x.toAdd i) ∈ U := by
+  let e := ContinuousMulEquiv.piMultiplicative fun _ : ι ↦ ℤ_[p]
+  obtain ⟨s, U, hU⟩ := (H.comap e.symm.toMonoidHom e.symm.continuous).exists_finset_mem_iff_pi
+  let g := ContinuousMulEquiv.piMultiplicative fun _ : s ↦ ℤ_[p]
+  refine ⟨s, U.comap g.toMonoidHom g.continuous, fun x ↦ ?_⟩
+  have hg : g (ofAdd fun i : s ↦ x.toAdd i) = (fun i : s ↦ e x i) := by
+    funext i
+    simp [g, e]
+  simpa [OpenSubgroup.mem_comap, hg] using hU (e x)
 
 omit n in
 /-- A continuous homomorphism from `ℤ_[p] ^ ι` to a discrete monoid kills a congruence

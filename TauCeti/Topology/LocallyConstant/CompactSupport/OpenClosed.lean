@@ -44,6 +44,8 @@ of `X` (`TopologicalSpace.CompactOpens.exists_subset_preimage_subtypeVal_eq`), e
   l-space `X`.
 * `LocallyConstant.compactlySupported.restrict_extendByZero`: restricting an extension by zero to
   the complement gives `0`.
+* `LocallyConstant.compactlySupported.restrict_congrLeftₗ`: restriction to a closed subset commutes
+  with transport along a homeomorphism.
 * `LocallyConstant.compactlySupported.extendByZero_restrict_of_support_subset`: restricting to a
   clopen set and extending by zero fixes the functions supported in it.
 
@@ -149,6 +151,16 @@ def restrict : compactlySupported R X M →ₗ[R] compactlySupported R Z M :=
 theorem restrict_apply (f : compactlySupported R X M) (z : Z) :
     (restrict R M hZ f : LocallyConstant Z M) z = (f : LocallyConstant X M) z := by
   simp only [restrict, LinearMap.restrict_apply, comapₗ_apply_apply, ContinuousMap.coe_mk]
+
+/-- Restriction to closed subsets commutes with transport along a homeomorphism `τ : X ≃ₜ Y` which
+restricts to a homeomorphism `τZ : Z ≃ₜ W` between the closed subsets `Z` of `X` and `W` of `Y`. -/
+theorem restrict_congrLeftₗ {Y : Type*} [TopologicalSpace Y] {W : Set Y} (hW : IsClosed W)
+    {τ : X ≃ₜ Y} {τZ : Z ≃ₜ W} (hτZ : ∀ z, (τZ z : Y) = τ z) (f : compactlySupported R X M) :
+    restrict R M hW (congrLeftₗ R M τ f) = congrLeftₗ R M τZ (restrict R M hZ f) := by
+  refine compactlySupported.ext fun w ↦ ?_
+  have hw : (τZ.symm w : X) = τ.symm w := by
+    rw [τ.eq_symm_apply, ← hτZ, τZ.apply_symm_apply]
+  rw [restrict_apply, congrLeftₗ_apply, congrLeftₗ_apply, restrict_apply, hw]
 
 /-- In an l-space, restriction to a closed subset is surjective: the sequence is exact at
 `C_c^∞(Z, M)`. Every compact open subset of `Z` is cut out by a compact open subset of `X`, so the

@@ -17,16 +17,19 @@ Let `G` be the affine group over a commutative ring `k` with coordinate Hopf alg
 only in the identity, so the map `L⁻⁻G ⟶ Gr_G` sending a loop to its class is injective on points.
 Its image is the **big cell**, which contains the base point. A loop `x` over `k` moves it to a
 translate that contains the point `[x]`, the image of the orbit map `g ↦ g • [x]` on the conjugate
-group `x L⁻⁻G x⁻¹`. If the big cell is open, as for `GL_n` and `SL_n`, then it is a neighbourhood of
-the base point and its translate is a neighbourhood of `[x]`. For `x = t^λ`, where `λ` is a
-cocharacter of `G`, the orbit map is then the chart of `Gr_G` around the point `t^λ`.
+group `x L⁻⁻G x⁻¹`. If the big cell is open, as for flat groups of finite type over a Dedekind
+domain, then it is a neighbourhood of the base point and its translate is a neighbourhood of `[x]`.
+For `x = t^λ`, where `λ` is a cocharacter of `G`, the orbit map is then the chart of `Gr_G` around
+the point `t^λ`.
 
 This file defines the big cell and its translates, as subfunctors on all commutative `k`-algebras,
 and the maps onto them. It proves that these maps are injective, for every affine group `G`, and
 that they are all open immersions as soon as the big cell is an open subfunctor. That the big cell
 is open is proved over every commutative ring for `GL_n` in
 `TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.GeneralLinear` and for `SL_n` in
-`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.SpecialLinear`. It is not open for
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.SpecialLinear`, and for every flat
+affine group of finite type over a Dedekind domain in
+`TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.BigCell.FiniteType`. It is not open for
 every affine group: for an infinite product of copies of `𝔾ₘ`, it is the locus where the degrees of
 all components vanish, an infinite intersection of open subfunctors that is not open.
 
