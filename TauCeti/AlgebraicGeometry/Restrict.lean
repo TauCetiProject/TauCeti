@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
-public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 public import TauCeti.CategoryTheory.Comma.Over
-import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
@@ -34,6 +32,11 @@ For a source open contained in the preimage of a base open, `Scheme.Hom.resLEPul
 identifies the base-changed source inclusion as an open immersion. A slice object whose
 structure map lands in an open lifts to the slice over that open, and morphisms to objects
 over the open lift along the same inclusion.
+
+For a universally closed morphism, the largest target open pulling back to a given source open is
+the complement of the image of the omitted closed subset. For a morphism injective on points,
+the square over this open is cartesian. This construction is adapted from
+[HodgeConjecture, SourceOpen.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicGeometry/ClosedImmersion/SourceOpen.lean).
 
 ## Main results
 
@@ -291,6 +294,23 @@ theorem Scheme.Hom.isPullback_resLE_of_eq (U : Y.Opens) {V : X.Opens} (h : V = f
     IsPullback (f.resLE U V h.le) V.ι U.ι f := by
   subst h
   simpa [Scheme.Hom.resLE_eq_morphismRestrict] using isPullback_morphismRestrict f U
+
+
+/-- Restricting a universally closed morphism that is injective on points to an open of
+its source gives a cartesian square over the fibre-containment open. -/
+theorem Scheme.Hom.isPullback_resLE_fiberSubsetOpen [UniversallyClosed f]
+    (hf : Function.Injective f) (V : X.Opens) :
+    IsPullback (f.resLE (f.fiberSubsetOpen V) V
+      (f.preimage_fiberSubsetOpen_of_injective hf V).ge)
+      V.ι (f.fiberSubsetOpen V).ι f :=
+  f.isPullback_resLE_of_eq _ (f.preimage_fiberSubsetOpen_of_injective hf V).symm
+
+/-- The restriction of a closed immersion to the fibre-containment open is a closed immersion. -/
+instance Scheme.Hom.isClosedImmersion_resLE_fiberSubsetOpen [IsClosedImmersion f] (V : X.Opens) :
+    IsClosedImmersion (f.resLE (f.fiberSubsetOpen V) V
+      (f.preimage_fiberSubsetOpen_of_injective f.isClosedEmbedding.injective V).ge) :=
+  MorphismProperty.of_isPullback
+    (f.isPullback_resLE_fiberSubsetOpen f.isClosedEmbedding.injective V).flip inferInstance
 
 /-- Restricting the source of a commutative square to an open and its preimage gives
 another commutative square. -/
