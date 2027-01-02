@@ -58,6 +58,9 @@ measure; for `q = ∞` the weight of Pietsch's quasi-norm is `(n + 1)^s`, since 
 * `TauCeti.ApproximationScheme.add_one_rpow_mul_approxError_le_approxNorm` and
   `TauCeti.ApproximationScheme.two_rpow_mul_approxError_le_approxNormDyadic`: for `q ≠ 0`, each
   weighted error is at most the quasi-norm.
+* `TauCeti.ApproximationScheme.eLpNorm_two_rpow_mul_approxError_half_le`: the dyadic quasi-norm
+  bounds the `ℓ_q` quasi-norm of the weighted errors `2^{ks} E_n(f)` at the levels `n = 2^k / 2`,
+  that is `n = 0, 1, 2, 4, …`.
 * `TauCeti.ApproximationScheme.approxNorm_smul` and
   `TauCeti.ApproximationScheme.approxNormDyadic_smul`: homogeneity of both quasi-norms.
 * `TauCeti.ApproximationScheme.approxNormDyadic_add_le` and
@@ -249,6 +252,25 @@ theorem approxNorm_neg (s : ℝ) (q : ℝ≥0∞) (f : X) :
 theorem approxNormDyadic_neg (s : ℝ) (q : ℝ≥0∞) (f : X) :
     A.approxNormDyadic s q (-f) = A.approxNormDyadic s q f := by
   simp only [approxNormDyadic_def, approxError_neg, N.map_neg_eq_map]
+
+/-- The errors of best approximation at the levels `0, 1, 2, 4, …`, written as the natural number
+quotients `2 ^ k / 2`, with the weights `2^{ks}`, are bounded in `ℓ_q` by the dyadic approximation
+quasi-norm, with the constant `L (1 + 2^s)`, where `L = ENNReal.LpAddConst q`. -/
+theorem eLpNorm_two_rpow_mul_approxError_half_le (s : ℝ) (q : ℝ≥0∞) (f : X) :
+    eLpNorm (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ (s * k) * A.approxError (2 ^ k / 2) f) q count ≤
+      ENNReal.LpAddConst q * (1 + 2 ^ s) * A.approxNormDyadic s q f := by
+  have hsucc (k : ℕ) : (2 : ℝ≥0∞) ^ (s * (k + 1 : ℕ)) * A.approxError (2 ^ (k + 1) / 2) f =
+      2 ^ s * (2 ^ (s * k) * A.approxError (2 ^ k) f) := by
+    rw [pow_succ, Nat.mul_div_cancel _ two_pos, ← mul_assoc]
+    simp only [ENNReal.rpow_mul_natCast, pow_succ']
+  refine (eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ _ q).trans ?_
+  simp only [hsucc, eLpNorm_const_mul_ennreal .of_discrete, eNorm_eq_self, approxNormDyadic_def]
+  rw [mul_assoc]
+  gcongr
+  rw [add_mul, one_mul]
+  gcongr
+  · simp
+  · exact le_add_self
 
 /-- The dyadically weighted errors at the levels `2^{k+1}`, `k ≥ 0`, of `f + g` are controlled by
 those of `f` and `g` at the levels `2^k`, since the sum of two approximants of level `2^k` has level

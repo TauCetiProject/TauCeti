@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.Analysis.Approximation.ApproximationScheme.Basic
+import TauCeti.Analysis.Normed.MulAction
 
 /-!
 # The error of best approximation
@@ -146,17 +147,8 @@ private theorem approxError_smul_le (n : ℕ) (c : 𝕜) (f : X) :
 /-- Homogeneity of the error of best approximation. -/
 @[simp]
 theorem approxError_smul (n : ℕ) (c : 𝕜) (f : X) :
-    A.approxError n (c • f) = ‖c‖ₑ * A.approxError n f := by
-  refine le_antisymm (A.approxError_smul_le n c f) ?_
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  calc ‖c‖ₑ * A.approxError n f = ‖c‖ₑ * A.approxError n (c⁻¹ • c • f) := by
-        rw [inv_smul_smul₀ hc]
-    _ ≤ ‖c‖ₑ * (‖c⁻¹‖ₑ * A.approxError n (c • f)) := by
-        gcongr
-        exact A.approxError_smul_le n c⁻¹ (c • f)
-    _ = A.approxError n (c • f) := by
-        rw [← mul_assoc, ← eNorm_mul, mul_inv_cancel₀ hc, eNorm_one, one_mul]
+    A.approxError n (c • f) = ‖c‖ₑ * A.approxError n f :=
+  map_smul_eq_eNorm_mul_of_le (A.approxError_smul_le n) c f
 
 @[simp]
 theorem approxError_neg (n : ℕ) (f : X) : A.approxError n (-f) = A.approxError n f := by

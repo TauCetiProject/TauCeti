@@ -106,6 +106,13 @@ theorem kMethodConst_def (θ : ℝ) (q : ℝ≥0∞) :
     kMethodConst θ q = eLpNorm (fun t : ℝ => t ^ (-θ) * min 1 t) q multHaar :=
   (rfl)
 
+/-- The `ℝ≥0∞`-valued form of the function defining `c_{θ,q}` has the same `L^q(dt / t)` norm. -/
+theorem eLpNorm_ofReal_rpow_neg_mul_min_one (θ : ℝ) (q : ℝ≥0∞) :
+    eLpNorm (fun t : ℝ => ENNReal.ofReal (t ^ (-θ) * min 1 t)) q multHaar = kMethodConst θ q := by
+  refine eLpNorm_ofReal (fun t : ℝ => t ^ (-θ) * min 1 t) ?_
+  filter_upwards [ae_pos_multHaar] with t ht
+  positivity
+
 /-- `c_{θ,1}` is invariant under dilation: `∫ (t ρ) ^ (-θ) min 1 (t ρ) dt / t = c_{θ,1}` for
 `ρ > 0`. -/
 theorem lintegral_mul_rpow_neg_mul_min_one_mul (θ : ℝ) {ρ : ℝ} (hρ : 0 < ρ) :
