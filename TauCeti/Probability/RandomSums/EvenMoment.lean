@@ -9,7 +9,6 @@ public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.Symmetry
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
 # Even moments of random sums and word expansions
@@ -197,10 +196,9 @@ theorem SymmetricLaw.lawNorm_le_lawNorm_norm_of_forall_eq_sum (hν : SymmetricLa
     rw [memLp_iff_eLpNorm_of_ne_zero hp0, not_lt_top_iff] at hνn
     rcases eq_or_ne x 0 with rfl | hx0
     · simp
-    · have h1 : 1 ≤ ((2 * n : ℕ) : ℝ≥0∞) := by exact_mod_cast (by lia : 1 ≤ 2 * n)
-      have hx' : (fun i ↦ (‖x i‖ : 𝕜)) ≠ 0 := fun h ↦ hx0 (funext fun i ↦ by
+    · have hx' : (fun i ↦ (‖x i‖ : 𝕜)) ≠ 0 := fun h ↦ hx0 (funext fun i ↦ by
         simpa using congrFun h i)
-      rw [Measure.lawNorm_eq_top hν h1 hνn hx']
+      rw [Measure.lawNorm_eq_top hνn hx']
       exact le_top
 
 end TauCeti

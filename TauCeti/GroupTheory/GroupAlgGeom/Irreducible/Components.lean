@@ -9,7 +9,8 @@ public import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
 public import TauCeti.GroupTheory.GroupAlgGeom.EquationallyNoetherian
 public import TauCeti.GroupTheory.GroupAlgGeom.Zariski
 public import Mathlib.Topology.NoetherianSpace
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.Irreducible
+import TauCeti.Topology.NoetherianSpace.Basic
 
 /-!
 # Noetherian Zariski topologies and irreducible components
@@ -23,12 +24,14 @@ Every irreducible closed set is algebraic
 (`TauCeti.GroupAlgGeom.V_I_eq_of_isIrreducible_of_isClosed`), so over an equationally Noetherian
 group, every closed set `Y ⊆ H^X` is an irredundant finite union `Y₁ ∪ ⋯ ∪ Yₘ` of irreducible
 algebraic sets. The `Yᵢ` are the maximal irreducible subsets of `Y`, so the
-decomposition is unique (`TauCeti.eq_setOf_maximal_isIrreducible_of_isAntichain`). Each `Yᵢ` is
-the solution set of a finite system, and two irredundant families of systems for `Y` have the same
-solution sets up to a bijection of the indices (`TauCeti.exists_equiv_eq_of_iUnion_eq`, solution
-sets being closed). More generally, if the irreducible solution sets of finitely many systems
-cover `Y`, possibly with repetitions and with members contained in others, the components of `Y`
-are the inclusion-maximal members of the cover (`TauCeti.maximal_isIrreducible_subset_iUnion_iff`).
+decomposition is unique (`LocallyFinite.eq_setOf_maximal_isIrreducible_of_isAntichain`). Each `Yᵢ`
+is the solution set of a finite system, and any two finite families of systems whose solution sets
+form irredundant decompositions of `Y` into irreducible sets have the same solution sets up to a
+unique bijection of the indices (`LocallyFinite.existsUnique_equiv_eq_of_iUnion_eq`, solution sets
+being closed). More generally, if `Y` is the union of the irreducible solution sets of
+finitely many systems, possibly with repetitions and with members contained in others, the
+components of `Y` are the inclusion-maximal solution sets
+(`LocallyFinite.maximal_isIrreducible_subset_iUnion_iff`).
 
 If the solution set of `S` is covered by those of systems `Tᵢ`, contained in it, the coordinate
 group `G_{R(S)}` embeds in `∏ᵢ G_{R(Tᵢ)}` compatibly with the coefficients, because
@@ -132,8 +135,8 @@ theorem isEquationallyNoetherian_iff_noetherianSpace :
 
 /-- Over an equationally Noetherian group, every Zariski closed set in finitely many variables is
 an irredundant finite union of irreducible algebraic sets. By
-`TauCeti.eq_setOf_maximal_isIrreducible_of_isAntichain` these are the maximal irreducible subsets
-of `Y`, so the decomposition is unique. -/
+`LocallyFinite.eq_setOf_maximal_isIrreducible_of_isAntichain` these are the maximal irreducible
+subsets of `Y`, so the decomposition is unique. -/
 theorem IsEquationallyNoetherian.exists_irreducible_decomposition
     (h : IsEquationallyNoetherian ι) [Finite X] {Y : Set (X → H)}
     (hY : @IsClosed (X → H) (zariskiTopology ι X) Y) :
@@ -142,8 +145,8 @@ theorem IsEquationallyNoetherian.exists_irreducible_decomposition
       IsAntichain (· ⊆ ·) 𝒴 ∧ Y = ⋃₀ 𝒴 := by
   let := zariskiTopology ι X
   have := h.noetherianSpace (X := X)
-  obtain ⟨𝒴, hfin, hc, hi, hanti, rfl⟩ :=
-    exists_finite_isAntichain_irreducible_of_noetherianSpace hY
+  obtain ⟨𝒴, ⟨hfin, hc, hi, hanti, rfl⟩, -⟩ :=
+    IsClosed.existsUnique_finite_isAntichain_isIrreducible hY
   exact ⟨𝒴, hfin, fun Z hZ ↦ ⟨hi Z hZ, V_I_eq_of_isIrreducible_of_isClosed (hi Z hZ) (hc Z hZ)⟩,
     hanti, rfl⟩
 
@@ -177,7 +180,8 @@ theorem maximal_isIrreducible_subset_range_comp_iff {κ : Type*} [Finite κ] (g 
     Maximal (fun Z ↦ @IsIrreducible (X → H) (zariskiTopology ι X) Z ∧
       Z ⊆ Set.range fun k ↦ (ι ∘ g k : X → H)) Z ↔ ∃ k, Z = {(ι ∘ g k : X → H)} := by
   let := zariskiTopology ι X
-  rw [← Set.iUnion_singleton_eq_range, maximal_isIrreducible_subset_iUnion_iff
+  rw [← Set.iUnion_singleton_eq_range,
+    (locallyFinite_of_finite _).maximal_isIrreducible_subset_iUnion_iff
     (fun k ↦ isClosed_singleton_comp (g k)) fun _ ↦ isIrreducible_singleton]
   exact exists_congr fun k ↦ and_iff_left fun l hkl ↦ by
     rw [Set.singleton_subset_singleton.1 hkl]

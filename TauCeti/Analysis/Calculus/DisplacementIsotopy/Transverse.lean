@@ -52,6 +52,9 @@ it: only a smooth approximation of `b` is translated against `L`. This is the lo
 density of Morse–Smale fields by perturbations in slabs of regular levels, in which the trace of an
 unstable manifold on a level is made transverse to that of a stable manifold.
 
+For a field `v` which is only jointly `C^n`, with the traces of two `C^n` immersions and `C^m`-small
+changes for `m ≤ n`, see `TauCeti.Analysis.Calculus.DisplacementIsotopy.Steering`.
+
 ## Main results
 
 * `TauCeti.exists_range_id_prod_fderiv_sup_eq_top_and_apply_add_sub_eq_timeDependentFlow`: a

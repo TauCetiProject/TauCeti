@@ -22,6 +22,8 @@ numbers of diameter `600`.
   (`TauCeti.SieveMaynard.card_image_nth_prime`).
 * `TauCeti.SieveMaynard.isAdmissible_zero_two_six_eight_twelve`: `{0, 2, 6, 8, 12}` is
   admissible.
+* `Finset.isAdmissible_in_twelve_iff`: only two patterns fit five or more
+  elements in an interval of length twelve, up to translation.
 * `TauCeti.SieveMaynard.maynardTuple_def`, `TauCeti.SieveMaynard.zero_mem_maynardTuple`,
   `TauCeti.SieveMaynard.six_hundred_mem_maynardTuple`: the explicit set written out, and its two
   extreme elements.
@@ -119,6 +121,75 @@ admissible: it misses `1` modulo `2`, `1` modulo `3` and `4` modulo `5`. -/
 theorem isAdmissible_zero_two_six_eight_twelve : IsAdmissible {0, 2, 6, 8, 12} := by
   decide +kernel
 
+/-! ### Optimality and equality cases for five shifts -/
+
+/-- After normalization there are two possible patterns. Each choice of a missed residue
+modulo two and a missed residue modulo three leaves at most five candidates. -/
+theorem IsAdmissible.eq_or_eq_of_five_le_card_of_le_twelve {H : Finset ℕ} (hH : IsAdmissible H)
+    (hc : 5 ≤ #H) (hb : ∀ x ∈ H, x ≤ 12) :
+    H = {0, 2, 6, 8, 12} ∨ H = {0, 4, 6, 10, 12} := by
+  obtain ⟨u, hu⟩ := (isAdmissible_def H).mp hH 2 Nat.prime_two
+  obtain ⟨v, hv⟩ := (isAdmissible_def H).mp hH 3 Nat.prime_three
+  let C (i j : ℕ) := (range 13).filter fun n ↦ n % 2 ≠ i ∧ n % 3 ≠ j
+  have hs : H ⊆ C (u % 2) (v % 3) := fun x hx ↦
+    mem_filter.mpr ⟨mem_range.mpr (Nat.lt_succ_of_le (hb x hx)), hu x hx, hv x hx⟩
+  have h : ∀ i ∈ range 2, ∀ j ∈ range 3, 5 ≤ #(C i j) →
+      C i j = {0, 2, 6, 8, 12} ∨ C i j = {0, 4, 6, 10, 12} := by
+    decide +kernel
+  have he := h _ (mem_range.mpr (Nat.mod_lt u (by decide : 0 < 2))) _
+    (mem_range.mpr (Nat.mod_lt v (by decide : 0 < 3))) (hc.trans (card_le_card hs))
+  have hn : #(C (u % 2) (v % 3)) = 5 := by
+    rcases he with he | he <;> rw [he] <;> decide
+  rwa [eq_of_subset_of_card_le hs (hn.le.trans hc)]
+
+/-- The admissible sets of at least five elements in any interval of length twelve are
+exactly the translates of Maynard's five shifts and of their reflection. -/
+theorem _root_.Finset.isAdmissible_in_twelve_iff (H : Finset ℕ) (a : ℕ) :
+    IsAdmissible H ∧ 5 ≤ #H ∧ (∀ x ∈ H, a ≤ x ∧ x ≤ a + 12) ↔
+      H = ({0, 2, 6, 8, 12} : Finset ℕ).image (· + a) ∨
+      H = ({0, 4, 6, 10, 12} : Finset ℕ).image (· + a) := by
+  constructor
+  · rintro ⟨hH, hc, hb⟩
+    let G := H.image (· - a)
+    have hg : G.image (· + a) = H := by
+      simp only [G, image_image]
+      exact (image_congr (g := fun x ↦ x)
+        (fun x hx ↦ Nat.sub_add_cancel (hb x hx).1)).trans image_id'
+    have ha := (isAdmissible_image_add_right_iff (H := G) a).mp (hg.symm ▸ hH)
+    have hn : 5 ≤ #G := hc.trans (hg ▸ card_image_le (s := G) (f := (· + a)))
+    have hu : ∀ x ∈ G, x ≤ 12 := by
+      intro x hx
+      obtain ⟨y, hy, rfl⟩ := mem_image.mp hx
+      have := hb y hy
+      omega
+    rw [← hg]
+    exact (ha.eq_or_eq_of_five_le_card_of_le_twelve hn hu).imp
+      (fun h ↦ by rw [h]) (fun h ↦ by rw [h])
+  · have aux (G : Finset ℕ) (h : IsAdmissible G ∧ 5 ≤ #G ∧ ∀ x ∈ G, x ≤ 12) :
+        IsAdmissible (G.image (· + a)) ∧ 5 ≤ #(G.image (· + a)) ∧
+          ∀ x ∈ G.image (· + a), a ≤ x ∧ x ≤ a + 12 := by
+      rw [isAdmissible_image_add_right_iff, card_image_of_injective _ (add_left_injective a)]
+      refine ⟨h.1, h.2.1, fun x hx ↦ ?_⟩
+      obtain ⟨y, hy, rfl⟩ := mem_image.mp hx
+      have := h.2.2 y hy
+      omega
+    rintro (rfl | rfl)
+    · exact aux _ ⟨isAdmissible_zero_two_six_eight_twelve, by decide +kernel⟩
+    · exact aux _ (by decide +kernel)
+
+/-- An admissible set with at least five elements spans at least twelve units. -/
+theorem IsAdmissible.exists_add_twelve_le {H : Finset ℕ} (hH : IsAdmissible H)
+    (hc : 5 ≤ #H) : ∃ a ∈ H, ∃ b ∈ H, a + 12 ≤ b := by
+  have hn : H.Nonempty := card_pos.mp (by omega)
+  let a := H.min' hn
+  refine ⟨a, min'_mem _ _, ?_⟩
+  by_contra! h
+  have he := (H.isAdmissible_in_twelve_iff a).mp
+    ⟨hH, hc, fun x hx ↦ ⟨min'_le _ x hx, (h x hx).le⟩⟩
+  have hm : 12 + a ∈ H := by
+    rcases he with he | he <;> rw [he] <;> exact mem_image_of_mem _ (by decide)
+  exact (h _ hm).ne (Nat.add_comm _ _)
+
 /-! ### Examples -/
 
 /-- The residue classes missed by the `105`-element set at the first six primes: `1` modulo `2`,
@@ -131,14 +202,6 @@ example : ∀ h ∈ maynardTuple, h % 2 ≠ 1 ∧ h % 3 ≠ 2 ∧ h % 5 ≠ 1 �
 example : 12 ∈ maynardTuple ∧ 2 ∉ maynardTuple := by
   rw [maynardTuple_def]
   decide +kernel
-
-/-- No `5`-element subset of `{0, …, 11}` is admissible, so no admissible set of `5` numbers has
-diameter below `12` (admissibility is invariant under translation,
-`isAdmissible_image_add_right_iff`). -/
-example : ∀ H ∈ (range 12).powersetCard 5, ¬IsAdmissible H := by decide +kernel
-
-/-- `{0, 4, 6, 10, 12}` is the other admissible `5`-element set of diameter `12` containing `0`. -/
-example : IsAdmissible {0, 4, 6, 10, 12} := by decide +kernel
 
 /-- `{0, 2, 4, 6, 8}` has diameter `8` but is not admissible. -/
 example : ¬IsAdmissible {0, 2, 4, 6, 8} := by decide +kernel

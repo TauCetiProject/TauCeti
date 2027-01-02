@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.Algebra.Polynomial.AlgebraMap
@@ -37,6 +38,8 @@ conjugacy classes of `GL₂(𝔽_q)` are read off from.
 
 * `TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap`: the criterion above, with
   `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap` its `Nat.card` spelling.
+* `RingHom.exists_comp_ringEquiv_eq_of_finite`: two homomorphisms `K →+* L` to a ring with connected
+  prime spectrum, such as a domain, differ by an automorphism of `K`.
 * `TauCeti.FiniteField.add_div_mem_range_algebraMap_of_pow_natCard_add_one_eq`: if
   `u ^ (q + 1) = a` with `a` in the base field, then `u + a / u` lies in the base field.
 * `TauCeti.FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd`: `a ^ m` comes from the base field
@@ -170,6 +173,26 @@ theorem pow_card_eq_self_iff_mem_range_algebraMap {K L : Type*} [Field K] [Finty
     exact not_isUnit_zero hunit
   · rintro ⟨c, rfl⟩
     rw [← map_pow, _root_.FiniteField.pow_card]
+
+/-- **Two homomorphisms from a finite field differ by an automorphism of the field.** The target is
+a commutative ring with connected prime spectrum, for example a domain. All homomorphisms from `K`
+to it have the same image, the fixed points of the `#K`-power map. This fails for the target
+`K × K`, where the image can be the graph of any automorphism. -/
+theorem _root_.RingHom.exists_comp_ringEquiv_eq_of_finite {K L : Type*} [Field K] [Finite K]
+    [CommRing L] [PreconnectedSpace (PrimeSpectrum L)] (f g : K →+* L) :
+    ∃ σ : K ≃+* K, f.comp (σ : K →+* K) = g := by
+  cases subsingleton_or_nontrivial L
+  · exact ⟨.refl K, RingHom.ext fun _ ↦ Subsingleton.elim _ _⟩
+  let := Fintype.ofFinite K
+  have h (x : K) : g.toIntAlgHom x ∈ Set.range f.toIntAlgHom := by
+    let := f.toAlgebra
+    simpa [RingHom.algebraMap_toAlgebra] using
+      (pow_card_eq_self_iff_mem_range_algebraMap (K := K) (g x)).1
+        (by rw [← map_pow, _root_.FiniteField.pow_card])
+  -- So `g` lifts through the injective homomorphism `f`.
+  obtain ⟨σ, hσ⟩ := (AlgHom.range_comp_left_of_injective f.toIntAlgHom f.injective).ge h
+  exact ⟨.ofBijective (σ : K →+* K) (Finite.injective_iff_bijective.1 (σ : K →+* K).injective),
+    RingHom.ext fun x ↦ by simpa using DFunLike.congr_fun hσ x⟩
 
 /-- If `u ^ (q + 1) = a` in a field extension `L` of a field `K` with `q` elements, then
 `u + a / u` comes from `K`: the `q`-power map sends `u` to `a / u` and so fixes `u + a / u`. For

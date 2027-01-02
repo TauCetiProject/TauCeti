@@ -58,9 +58,12 @@ the Mumford–Tate ideal, lies in the centralizer ideal.
 
 ## References
 
+For Mumford–Tate groups in general:
+
 * J. S. Milne, *Shimura varieties and moduli*, §6, Propositions 6.3–6.4 and Corollary 6.5,
-  pp. 494–495, and the discussion of elliptic curves with complex multiplication there.
-* J. S. Milne, *Introduction to Shimura varieties*, §2, the aside after Definition 2.16, p. 31.
+  pp. 494–495.
+* J. S. Milne, *Introduction to Shimura varieties*, §2, the unnumbered aside on Mumford–Tate groups
+  after Aside 2.16, p. 31.
 -/
 
 public section

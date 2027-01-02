@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Algebra.Order.Ring.WithTop
-public import Mathlib.Data.Set.Finite.List
+public import Mathlib.Basic.Finite.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Int.Interval
 import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.List.Finite
 
 /-!
 # Numerical classes of coherent sheaves on a curve
@@ -48,7 +51,8 @@ side of slope theory and of the Euler form on these classes, independently of an
 
 ## Main declarations
 
-* `TauCeti.CurveSheafClass`: the classes `(rank, degree)`, an additive commutative monoid.
+* `TauCeti.CurveSheafClass`: the classes `(rank, degree)`, a cancellative additive
+  commutative monoid.
 * `TauCeti.CurveSheafClass.slope`: the slope, with values in `WithTop ℚ`.
 * `TauCeti.CurveSheafClass.slope_le_slope_iff`: comparison of slopes by cross-multiplication.
 * `TauCeti.CurveSheafClass.coe_le_slope_iff` and `TauCeti.CurveSheafClass.slope_le_coe_iff`:
@@ -113,8 +117,8 @@ theorem rank_nsmul (n : ℕ) (c : CurveSheafClass) : (n • c).rank = n * c.rank
 @[simp]
 theorem degree_nsmul (n : ℕ) (c : CurveSheafClass) : (n • c).degree = n * c.degree := rfl
 
-instance : AddCommMonoid CurveSheafClass :=
-  Function.Injective.addCommMonoid (fun c ↦ (c.rank, c.degree))
+instance : AddCancelCommMonoid CurveSheafClass :=
+  Function.Injective.addCancelCommMonoid (fun c ↦ (c.rank, c.degree))
     (fun c c' h ↦ by ext <;> simp_all [Prod.ext_iff]) rfl (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- The rank of a sum of classes is the sum of the ranks. -/
@@ -292,6 +296,16 @@ theorem coe_le_slope_iff {μ : ℚ} :
   · have : (0 : ℚ) < c.rank := by positivity
     rw [slope_of_rank_ne_zero h, WithTop.coe_le_coe, le_div_iff₀ this]
     simp [h]
+
+/-- A rational number `μ` is at most the slope of a nonzero effective class exactly when
+`μ rk c ≤ deg c`, also in rank zero. -/
+theorem IsNonzeroEffective.coe_le_slope_iff (hc : c.IsNonzeroEffective) {μ : ℚ} :
+    (μ : WithTop ℚ) ≤ c.slope ↔ μ * c.rank ≤ c.degree := by
+  rw [CurveSheafClass.coe_le_slope_iff]
+  refine ⟨fun h ↦ ?_, fun h _ ↦ h⟩
+  by_cases h0 : c.rank = 0
+  · simpa [h0] using (hc.degree_pos_of_rank_eq_zero h0).le
+  · exact h h0
 
 /-- The slope of a class is at most a rational number `μ` exactly when the class has nonzero rank
 and `deg c ≤ μ rk c`. -/
@@ -577,13 +591,10 @@ theorem finite_setOf_total_eq_and_slope_nonneg (c : CurveSheafClass) :
   have hS : S.Finite :=
     ((Set.finite_Iic c.rank).prod (Set.finite_Icc 0 c.degree)).preimage fun a _ b _ h ↦ by
       ext <;> simp_all [Prod.ext_iff]
-  let : Fintype S := hS.fintype
   -- A list of distinct elements of `S` has length at most `|S|`.
-  have hT : {l : List CurveSheafClass | l.Nodup ∧ ∀ a ∈ l, a ∈ S}.Finite := by
-    refine ((List.finite_length_le S (Fintype.card S)).image (List.map Subtype.val)).subset ?_
-    rintro l ⟨hnd, hl⟩
-    exact ⟨l.attachWith (· ∈ S) hl, (List.nodup_attachWith.2 hnd).length_le_card,
-      List.attachWith_map_subtype_val hl⟩
+  have hT : {l : List CurveSheafClass | l.Nodup ∧ ∀ a ∈ l, a ∈ S}.Finite :=
+    (hS.finite_setOf_length_le_and_forall_mem S.ncard).subset
+      fun _ ⟨hnd, hl⟩ ↦ ⟨hnd.length_le_ncard hS hl, hl⟩
   refine (hT.preimage classes_injective.injOn).subset ?_
   rintro τ ⟨rfl, hτ⟩
   refine ⟨τ.nodup_classes, fun a ha ↦ ?_⟩

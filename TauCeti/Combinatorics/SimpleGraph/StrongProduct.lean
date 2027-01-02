@@ -38,6 +38,9 @@ multiplicative.
 * `SimpleGraph.strongPow G k`: the `k`-th strong power, on `Fin k → V`.
 * `SimpleGraph.Iso.strongProdCongr`: isomorphisms of the factors give an isomorphism of strong
   products.
+* `SimpleGraph.strongProdComm`, `SimpleGraph.strongProdAssoc`, `SimpleGraph.uniqueStrongProd`,
+  `SimpleGraph.Iso.strongProdSumDistrib`: the strong product is commutative and associative up to
+  isomorphism, has the graph on a one-point type as a unit, and distributes over disjoint sums.
 * `SimpleGraph.Iso.strongPowCongr`: an isomorphism of graphs gives an isomorphism of their strong
   powers.
 * `SimpleGraph.strongPowAddIso`, `SimpleGraph.strongPowOneIso`, `SimpleGraph.strongPowSuccIso`:
@@ -49,6 +52,8 @@ multiplicative.
 * `SimpleGraph.eq_or_strongProd_adj_iff`: two pairs are equal or adjacent in `G ⊠ H` exactly when
   they are equal or adjacent in each coordinate.
 * `SimpleGraph.boxProd_le_strongProd`: the box product is a subgraph of the strong product.
+* `SimpleGraph.compl_strongProd_adj`: two pairs are adjacent in the complement of `G ⊠ H` exactly
+  when they are adjacent in the complement of `G` or of `H` in some coordinate.
 * `SimpleGraph.top_strongProd_top`, `SimpleGraph.bot_strongProd_bot`: the strong product of
   complete graphs is complete and that of edgeless graphs is edgeless.
 * `SimpleGraph.degree_strongProd`, `SimpleGraph.IsRegularOfDegree.strongProd`: a vertex `(a, b)`
@@ -158,6 +163,94 @@ theorem Iso.strongProdCongr_apply (e : G ≃g G') (f : H ≃g H') (x : V × W) :
 @[simp]
 theorem Iso.strongProdCongr_symm_apply (e : G ≃g G') (f : H ≃g H') (x : V' × W') :
     (e.strongProdCongr f).symm x = (e.symm x.1, f.symm x.2) :=
+  (rfl)
+
+/-- Two pairs are adjacent in the complement of `G ⊠ H` exactly when they are adjacent in the
+complement of `G` in the first coordinate or in the complement of `H` in the second: distinct
+nonadjacent pairs are those that are distinct and nonadjacent in some coordinate. -/
+theorem compl_strongProd_adj {x y : V × W} :
+    (G ⊠ H)ᶜ.Adj x y ↔ Gᶜ.Adj x.1 y.1 ∨ Hᶜ.Adj x.2 y.2 := by
+  have h := (eq_or_strongProd_adj_iff (G := G) (H := H) (x := x) (y := y)).not
+  simp only [not_or, not_and_or] at h
+  simp only [compl_adj, ne_eq]
+  tauto
+
+variable (G H) in
+/-- The strong product is commutative up to isomorphism: `Equiv.prodComm` as a graph
+isomorphism. -/
+def strongProdComm : G ⊠ H ≃g H ⊠ G where
+  toEquiv := Equiv.prodComm V W
+  map_rel_iff' {x y} := by
+    simp only [Equiv.prodComm_apply, strongProd_adj, ne_eq, Prod.ext_iff, Prod.fst_swap,
+      Prod.snd_swap]
+    tauto
+
+@[simp]
+theorem strongProdComm_apply (x : V × W) : strongProdComm G H x = x.swap :=
+  (rfl)
+
+@[simp]
+theorem strongProdComm_symm_apply (x : W × V) : (strongProdComm G H).symm x = x.swap :=
+  (rfl)
+
+variable (G H) in
+/-- The strong product is associative up to isomorphism: `Equiv.prodAssoc` as a graph
+isomorphism. -/
+def strongProdAssoc {U : Type*} (K : SimpleGraph U) : G ⊠ H ⊠ K ≃g G ⊠ (H ⊠ K) where
+  toEquiv := Equiv.prodAssoc V W U
+  map_rel_iff' {x y} := by
+    simp only [Equiv.prodAssoc_apply, strongProd_adj, ne_eq, Prod.ext_iff]
+    tauto
+
+@[simp]
+theorem strongProdAssoc_apply {U : Type*} (K : SimpleGraph U) (x : (V × W) × U) :
+    strongProdAssoc G H K x = (x.1.1, (x.1.2, x.2)) :=
+  (rfl)
+
+@[simp]
+theorem strongProdAssoc_symm_apply {U : Type*} (K : SimpleGraph U) (x : V × (W × U)) :
+    (strongProdAssoc G H K).symm x = ((x.1, x.2.1), x.2.2) :=
+  (rfl)
+
+/-- The strong product with a graph on a one-point type is isomorphic to the other factor:
+`Equiv.uniqueProd` as a graph isomorphism. -/
+def uniqueStrongProd {U : Type*} [Unique U] (K : SimpleGraph U) (G : SimpleGraph V) :
+    K ⊠ G ≃g G where
+  toEquiv := Equiv.uniqueProd V U
+  map_rel_iff' {x y} := by
+    have h₁ : x.1 = y.1 := Subsingleton.elim _ _
+    simp only [Equiv.uniqueProd_apply, strongProd_adj, ne_eq, Prod.ext_iff, h₁, true_and,
+      true_or]
+    exact ⟨fun h => ⟨h.ne, Or.inr h⟩, fun h => h.2.resolve_left h.1⟩
+
+@[simp]
+theorem uniqueStrongProd_apply {U : Type*} [Unique U] (K : SimpleGraph U) (G : SimpleGraph V)
+    (x : U × V) : uniqueStrongProd K G x = x.2 :=
+  (rfl)
+
+@[simp]
+theorem uniqueStrongProd_symm_apply {U : Type*} [Unique U] (K : SimpleGraph U)
+    (G : SimpleGraph V) (v : V) : (uniqueStrongProd K G).symm v = (default, v) :=
+  (rfl)
+
+/-- The strong product distributes over the disjoint sum of graphs: `Equiv.prodSumDistrib` as a
+graph isomorphism. -/
+def Iso.strongProdSumDistrib {W₁ W₂ : Type*} (G : SimpleGraph V) (H₁ : SimpleGraph W₁)
+    (H₂ : SimpleGraph W₂) : G ⊠ (H₁ ⊕g H₂) ≃g G ⊠ H₁ ⊕g G ⊠ H₂ where
+  toEquiv := Equiv.prodSumDistrib V W₁ W₂
+  map_rel_iff' {x y} := by
+    obtain ⟨a, b | b⟩ := x <;> obtain ⟨c, d | d⟩ := y <;> simp
+
+@[simp]
+theorem Iso.strongProdSumDistrib_apply {W₁ W₂ : Type*} (G : SimpleGraph V) (H₁ : SimpleGraph W₁)
+    (H₂ : SimpleGraph W₂) (x : V × (W₁ ⊕ W₂)) :
+    Iso.strongProdSumDistrib G H₁ H₂ x = Equiv.prodSumDistrib V W₁ W₂ x :=
+  (rfl)
+
+@[simp]
+theorem Iso.strongProdSumDistrib_symm_apply {W₁ W₂ : Type*} (G : SimpleGraph V)
+    (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) (x : V × W₁ ⊕ V × W₂) :
+    (Iso.strongProdSumDistrib G H₁ H₂).symm x = (Equiv.prodSumDistrib V W₁ W₂).symm x :=
   (rfl)
 
 /-! ### Neighbourhoods and degrees -/

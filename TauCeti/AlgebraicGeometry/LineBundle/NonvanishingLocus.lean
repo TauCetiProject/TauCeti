@@ -72,6 +72,7 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
 
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus`: the open set `X_s` of points at which the
   germ of `s` generates the stalk.
+* `AlgebraicGeometry.Scheme.Modules.vanishingSubmodule`: the sections vanishing at a point.
 
 ## Main results
 
@@ -284,21 +285,45 @@ theorem nonvanishingLocus_add_le {U : X.Opens} (s t : Γ(M, U)) :
   · exact Or.inl hs.2
   · exact Or.inr ht.2
 
+variable (M) in
+/-- The submodule of the sections of `M` over `U` which vanish at the point `x`. If `x` is not in
+`U`, these are all sections. -/
+def vanishingSubmodule (U : X.Opens) (x : X) : Submodule Γ(X, U) Γ(M, U) where
+  carrier := {s | x ∉ M.nonvanishingLocus s}
+  zero_mem' := by simp
+  add_mem' hs ht h := (nonvanishingLocus_add_le _ _ h).elim hs ht
+  smul_mem' r s hs h := hs (nonvanishingLocus_smul r s ▸ h).2
+
+@[simp]
+theorem mem_vanishingSubmodule_iff {U : X.Opens} {x : X} {s : Γ(M, U)} :
+    s ∈ M.vanishingSubmodule U x ↔ x ∉ M.nonvanishingLocus s :=
+  Iff.rfl
+
+theorem vanishingSubmodule_eq_top_of_notMem {U : X.Opens} {x : X} (hx : x ∉ U) :
+    M.vanishingSubmodule U x = ⊤ :=
+  top_unique fun s _ ↦ mem_vanishingSubmodule_iff.mpr (hx <| nonvanishingLocus_le s ·)
+
+/-- A finite sum of sections generates the stalk at `x` if exactly one of its members does. -/
+theorem mem_nonvanishingLocus_sum {U : X.Opens} {ι : Type*} {S : Finset ι} {s : ι → Γ(M, U)} {x : X}
+    {i : ι} (hi : i ∈ S) (hs : x ∈ M.nonvanishingLocus (s i))
+    (h : ∀ j ∈ S, j ≠ i → x ∉ M.nonvanishingLocus (s j)) :
+    x ∈ M.nonvanishingLocus (∑ j ∈ S, s j) := by
+  classical
+  by_contra hsum
+  rw [← Finset.add_sum_erase S s hi, ← mem_vanishingSubmodule_iff, Submodule.add_mem_iff_left _
+    (Submodule.sum_mem _ fun j hj ↦ mem_vanishingSubmodule_iff.mpr (h j (Finset.mem_of_mem_erase hj)
+      (Finset.ne_of_mem_erase hj))), mem_vanishingSubmodule_iff] at hsum
+  exact hsum hs
+
 /-- A section in the span of a family generates only on their combined nonvanishing locus. -/
 theorem nonvanishingLocus_le_iSup_of_mem_span {U : X.Opens} {ι : Type*}
     (s : ι → Γ(M, U)) (t : Γ(M, U)) (ht : t ∈ Submodule.span Γ(X, U) (Set.range s)) :
     M.nonvanishingLocus t ≤ ⨆ i, M.nonvanishingLocus (s i) := by
-  induction ht using Submodule.span_induction with
-  | mem t ht =>
-    obtain ⟨i, rfl⟩ := ht
-    exact le_iSup (fun i ↦ M.nonvanishingLocus (s i)) i
-  | zero =>
-    rw [nonvanishingLocus_zero]
-    exact bot_le
-  | add a b _ _ ha hb => exact (nonvanishingLocus_add_le a b).trans (sup_le ha hb)
-  | smul r a _ ha =>
-    rw [nonvanishingLocus_smul]
-    exact inf_le_right.trans ha
+  intro x hx
+  by_contra h
+  have hs : Set.range s ⊆ M.vanishingSubmodule U x := Set.range_subset_iff.mpr fun i ↦
+    mem_vanishingSubmodule_iff.mpr fun hi ↦ h (Opens.mem_iSup.mpr ⟨i, hi⟩)
+  exact mem_vanishingSubmodule_iff.mp (Submodule.span_le.mpr hs ht) hx
 
 /-- A spanning family and all sections have the same union of nonvanishing loci. -/
 theorem iSup_nonvanishingLocus_eq_of_span_eq_top {U : X.Opens} {ι : Type*}
@@ -358,20 +383,9 @@ theorem surjective_smul_of_le_nonvanishingLocus {U : X.Opens} {s : Γ(M, U)}
     have hs := (mem_nonvanishingLocus_iff_of_mem x.property).mp (h x.property)
     obtain ⟨a, ha⟩ := (Submodule.span_singleton_eq_top_iff _ _).mp hs
         (M.presheaf.germ U x x.property m)
-    obtain ⟨W, hxW, r, rfl⟩ := X.presheaf.exists_germ_eq a
-    let p : W ⊓ U ⟶ W := homOfLE inf_le_left
-    let q : W ⊓ U ⟶ U := homOfLE inf_le_right
-    have hxWU : (x : X) ∈ W ⊓ U := ⟨hxW, x.property⟩
-    have ha' : M.presheaf.germ (W ⊓ U) x hxWU
-        (X.presheaf.map p.op r • M.presheaf.map q.op s) =
-          M.presheaf.germ (W ⊓ U) x hxWU (M.presheaf.map q.op m) := by
-      rw [germ_smul, TopCat.Presheaf.germ_res_apply, TopCat.Presheaf.germ_res_apply,
-        TopCat.Presheaf.germ_res_apply]
-      exact ha
-    obtain ⟨N, hxN, k, k', hk⟩ := M.presheaf.germ_eq _ hxWU hxWU _ _ ha'
-    rw [Subsingleton.elim k' k] at hk
-    refine ⟨N, hxN, k ≫ q, X.presheaf.map (k ≫ p).op r, ?_⟩
-    simpa only [map_smul, op_comp, Functor.map_comp, ConcreteCategory.comp_apply] using hk
+    obtain ⟨N, hN, _, hxN, r, hr⟩ :=
+      M.exists_smul_map_eq_map_of_smul_germ_eq x.property x.property ha
+    exact ⟨N, hxN, homOfLE hN, r, hr⟩
   choose N hxN k r hr using hloc
   have hcover : U ≤ iSup N := fun x hx ↦ Opens.mem_iSup.mpr ⟨⟨x, hx⟩, hxN ⟨x, hx⟩⟩
   -- The local coefficients agree on overlaps, because `s` is a nonzerodivisor there.
@@ -865,6 +879,12 @@ theorem mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero {U : X.Opens} (s : 
   -- inherited from it, and Mathlib has no lemma rewriting one into the other.
   rfl
 
+/-- At a point of `U`, the vanishing sections are the kernel of the evaluation in the fibre. -/
+theorem vanishingSubmodule_eq_ker {U : X.Opens} {x : X} (hx : x ∈ U) :
+    M.vanishingSubmodule U x = LinearMap.ker (Scheme.Hom.pullbackSectionsLE
+      (X.fromSpecResidueField x) M U ⊤ (fromSpecResidueField_preimage_eq_top x hx).ge) :=
+  Submodule.ext fun s ↦ by simp [mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero s hx]
+
 /-- A line bundle has a section generating at all points of a finite discrete subset
 of an affine open. -/
 private theorem exists_subset_nonvanishingLocus_of_finite_of_isDiscrete
@@ -879,33 +899,16 @@ private theorem exists_subset_nonvanishingLocus_of_finite_of_isDiscrete
   have isolate (x : F) : ∃ a : Γ(X, U), x.val ∈ X.basicOpen a ∧
       ∀ y : F, y.val ∈ X.basicOpen a → y = x := by
     obtain ⟨W, hW, hWF⟩ := isDiscrete_iff_forall_mem_exists_isOpen.mp hD x.val x.property
-    have hxWF : x.val ∈ W ∩ F := by rw [hWF]; exact Set.mem_singleton _
-    obtain ⟨a, ha, hx⟩ := hU.exists_basicOpen_le (V := ⟨W, hW⟩) ⟨x.val, hxWF.1⟩
-      (hFU x.property)
-    refine ⟨a, hx, fun y hy ↦ Subtype.ext ?_⟩
-    have hy' : y.val ∈ W ∩ F := ⟨ha hy, y.property⟩
-    rw [hWF] at hy'
-    exact Set.mem_singleton_iff.mp hy'
+    obtain ⟨a, ha, hx⟩ := hU.exists_basicOpen_le (V := ⟨W, hW⟩)
+      ⟨x.val, (hWF.superset (Set.mem_singleton _)).1⟩ (hFU x.property)
+    exact ⟨a, hx, fun y hy ↦ Subtype.ext (hWF.subset ⟨ha hy, y.property⟩)⟩
   choose a ha hax using isolate
   choose b hb using fun x : F ↦ M.exists_mem_nonvanishingLocus_of_isAffineOpen hU
     (hFU x.property)
   refine ⟨∑ x : F, a x • b x, fun x hx ↦ ?_⟩
-  let p : F := ⟨x, hx⟩
-  let eval := (X.fromSpecResidueField x).pullbackSectionsLE M U ⊤
-    (fromSpecResidueField_preimage_eq_top x (hFU hx)).ge
-  have hnonzero (s : Γ(M, U)) :
-      x ∈ M.nonvanishingLocus s ↔ eval s ≠ 0 :=
-    M.mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero s (hFU hx)
-  apply (hnonzero _).2
-  rw [map_sum, Finset.sum_eq_single p]
-  · rw [← hnonzero, nonvanishingLocus_smul]
-    exact ⟨ha p, hb p⟩
-  · intro y _ hyp
-    by_contra he
-    have hm := (hnonzero _).mpr he
-    rw [nonvanishingLocus_smul] at hm
-    exact hyp (hax y p hm.1).symm
-  · simp
+  refine mem_nonvanishingLocus_sum (Finset.mem_univ ⟨x, hx⟩) ?_ fun y _ hyx hy ↦ ?_
+  · exact (nonvanishingLocus_smul _ _).ge ⟨ha _, hb _⟩
+  · exact hyx (hax y ⟨x, hx⟩ ((nonvanishingLocus_smul _ _).le hy).1).symm
 
 variable (M) in
 /-- A line bundle has a section generating at all points of a finite subset of an affine open. -/
@@ -932,10 +935,9 @@ stalk of an invertible sheaf at `x` and `t` does not, then `s - t` generates the
 theorem mem_nonvanishingLocus_sub {U : X.Opens} {s t : Γ(M, U)} {x : X}
     (hs : x ∈ M.nonvanishingLocus s) (ht : x ∉ M.nonvanishingLocus t) :
     x ∈ M.nonvanishingLocus (s - t) := by
-  have hx := nonvanishingLocus_le s hs
-  rw [mem_nonvanishingLocus_iff_pullbackSectionsLE_ne_zero _ hx] at hs ht ⊢
-  rw [map_sub, not_not.mp ht, sub_zero]
-  exact hs
+  by_contra hst
+  rw [← mem_vanishingSubmodule_iff] at ht hst
+  exact mem_vanishingSubmodule_iff.mp ((Submodule.sub_mem_iff_left _ ht).mp hst) hs
 
 variable (M) in
 /-- **Nilpotent multiples vanish at every point.** Let `X` be a scheme over `Spec S` and `J` an

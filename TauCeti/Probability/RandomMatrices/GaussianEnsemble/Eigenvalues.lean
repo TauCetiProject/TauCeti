@@ -13,6 +13,7 @@ public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalizat
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Density
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.RandomMatrix.Eigenvalues
 
 /-!
 # Eigenvalue laws of the Gaussian orthogonal and unitary ensembles
@@ -59,9 +60,15 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
 * `TauCeti.Probability.map_comp_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.map_comp_orderedEigenvalues_goeMeasure`: symmetric statistics of the
   eigenvalues have the law of the same statistic of the Hermite beta ensemble.
+* `lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble` in the
+  namespace `TauCeti.Probability`: sums of a function of `k` eigenvalues have the same expectation
+  as for the Hermite ensemble at `β = 1`.
 * `TauCeti.Probability.identDistrib_particleCount_orderedEigenvalues_goeMeasure`: the number of GOE
   eigenvalues in a window has the law of the number of particles of the Hermite ensemble at
-  `β = 1` in it.
+  `β = 1` in it. In particular both numbers have the same mean
+  (`lintegral_particleCount_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble`) and take each
+  value with the same probability
+  (`measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_hermiteBetaEnsemble`).
 * `TauCeti.Probability.map_comp_eigenvalues_gaussianEnsemble`,
   `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same, for `β = 1` and `β = 2`,
   for the matrices `TauCeti.Probability.gaussianEnsemble β n` built from independent standard
@@ -69,6 +76,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
 * `ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_mem`: the probability of
   a symmetric eigenvalue event of `TauCeti.Probability.gaussianEnsemble 2 n` under any law with
   independent standard Gaussian coordinates is its probability under the GUE measure.
+* `ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix`: the
+  probability of a symmetric eigenvalue event of `TauCeti.Probability.gaussianEnsemble 1 n` is its
+  probability under the GOE measure, when the matrix built from the coordinates has the GOE law.
 * `TauCeti.Probability.measurable_spectralMeasure_gaussianEnsemble`,
   `TauCeti.Probability.hasLaw_spectralMeasure_gaussianEnsemble`: the empirical spectral measure of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
@@ -77,6 +87,9 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.hasLaw_iSup_eigenvalues_gaussianEnsemble`: the largest eigenvalue of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
   `β = 1, 2` it has the law of the largest particle of the Gaussian beta gas.
+* `ProbabilityTheory.HasLaw.measureReal_iSup_eigenvalues_gaussianEnsemble_le`: for `β = 1, 2` the
+  largest eigenvalue is at most `t` with the probability that all particles of the Hermite ensemble
+  are at most `t`.
 * `TauCeti.Probability.measurable_eigenvalues₀_gaussianEnsemble`: every ordered eigenvalue of
   `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array.
 * `TauCeti.Probability.lipschitzWith_eigenvalues₀_gaussianEnsemble` and
@@ -248,6 +261,26 @@ theorem map_comp_orderedEigenvalues_goeMeasure {X : Type*} [MeasurableSpace X]
     map_orderedEigenvalues_goeMeasure, map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble _
       hF hFσ]
 
+/-- **Statistics of `k` of the GOE eigenvalues.** For the GOE of size `n` with eigenvalues `λ` and
+every measurable `f ≥ 0`, the expected sum of `f (λ ∘ a)` over the injective choices `a` of `k`
+indices is the expected sum of `f (x ∘ a)` for the particles `x` of the Hermite ensemble at
+`β = 1`. -/
+theorem lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble {k : ℕ}
+    {f : (Fin k → ℝ) → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ H, ∑ a : Fin k ↪ Fin n, f (orderedEigenvalues H ∘ a) ∂goeMeasure n =
+      ∫⁻ x, ∑ a : Fin k ↪ Fin n, f (x ∘ a) ∂hermiteBetaEnsemble 1 n := by
+  let F : (Fin n → ℝ) → ℝ≥0∞ := fun x ↦ ∑ a : Fin k ↪ Fin n, f (x ∘ a)
+  have hF : Measurable F := Finset.measurable_fun_sum _ fun a _ ↦ hf.comp (by fun_prop)
+  have hFσ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ) : F (x ∘ σ) = F x :=
+    -- Reindexing by `a ↦ σ ∘ a`: `(x ∘ σ) ∘ a = x ∘ (σ ∘ a)`.
+    Fintype.sum_equiv ((Equiv.refl _).embeddingCongr σ) _ _ fun a ↦ congrArg f <| by
+      ext i
+      simp
+  have h : IdentDistrib (F ∘ orderedEigenvalues) F (goeMeasure n) (hermiteBetaEnsemble 1 n) :=
+    ⟨(hF.comp continuous_orderedEigenvalues.measurable).aemeasurable, hF.aemeasurable,
+      map_comp_orderedEigenvalues_goeMeasure hF hFσ⟩
+  exact h.lintegral_eq
+
 /-- **Eigenvalue counts of the GOE.** The number of GOE eigenvalues, counted with multiplicity, in a
 measurable window has the law of the number of particles of the Hermite ensemble at `β = 1` in
 it. -/
@@ -260,6 +293,27 @@ theorem identDistrib_particleCount_orderedEigenvalues_goeMeasure {B : Set ℝ}
   aemeasurable_snd := (measurable_particleCount hB).aemeasurable
   map_eq := map_comp_orderedEigenvalues_goeMeasure (measurable_particleCount hB)
     fun σ x ↦ particleCount_comp_equiv σ x B
+
+/-- The expected number of GOE eigenvalues in a measurable window is the expected number of
+particles of the Hermite ensemble at `β = 1` in it. -/
+theorem lintegral_particleCount_orderedEigenvalues_goeMeasure_eq_hermiteBetaEnsemble {B : Set ℝ}
+    (hB : MeasurableSet B) :
+    ∫⁻ H, particleCount (orderedEigenvalues H) B ∂goeMeasure n =
+      ∫⁻ x, particleCount x B ∂hermiteBetaEnsemble 1 n := by
+  have hc : Measurable fun k : ℕ ↦ (k : ℝ≥0∞) := measurable_of_countable _
+  simpa only [Function.comp_def] using
+    ((identDistrib_particleCount_orderedEigenvalues_goeMeasure hB).comp hc).lintegral_eq
+
+/-- The probability that exactly `k` GOE eigenvalues lie in a measurable window is the probability
+that exactly `k` particles of the Hermite ensemble at `β = 1` do. -/
+theorem measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_hermiteBetaEnsemble {B : Set ℝ}
+    (hB : MeasurableSet B) (k : ℕ) :
+    (goeMeasure n).real {H | particleCount (orderedEigenvalues H) B = k} =
+      (hermiteBetaEnsemble 1 n).real {x | particleCount x B = k} := by
+  have h := (identDistrib_particleCount_orderedEigenvalues_goeMeasure (n := n) hB).measure_mem_eq
+    (measurableSet_singleton k)
+  simp only [Set.preimage, Set.mem_singleton_iff] at h
+  rw [measureReal_def, measureReal_def, h]
 
 /-! ### The matrices built from Gaussian coordinates -/
 
@@ -530,17 +584,43 @@ theorem measureReal_comp_eigenvalues_gaussianEnsemble_mem {Ω : Type*} [Measurab
     (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
     (hB : MeasurableSet B) :
     P.real {ω | F (isHermitian_gaussianEnsemble 2 n (G ω)).eigenvalues ∈ B} =
-      (gueMeasure n).real {H | F (orderedEigenvalues H) ∈ B} := by
-  have hlaw : HasLaw (fun ω ↦ gueMatrix n (G ω)) (gueMeasure n) P := by
-    rw [gueMeasure_def]
-    exact (hasLaw_map (measurable_gueMatrix n).aemeasurable).fun_comp hG
-  have hg (g : Fin n × Fin n → ℝ) :
-      F (isHermitian_gaussianEnsemble 2 n g).eigenvalues =
-        F (orderedEigenvalues (gueMatrix n g)) := by
-    rw [IsHermitian.apply_eigenvalues_eq hFσ,
-      eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix]
-  simp only [hg]
-  exact hlaw.measureReal_eq (p := fun H ↦ F (orderedEigenvalues H) ∈ B)
-    ((hF.comp continuous_orderedEigenvalues.measurable) hB)
+      (gueMeasure n).real {H | F (orderedEigenvalues H) ∈ B} :=
+  hG.gueMatrix_gueMeasure.measureReal_comp_eigenvalues_mem _
+    (.of_forall fun ω ↦ eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix (G ω))
+    hF hFσ hB
+
+/-- **Symmetric eigenvalue events of GOE matrices.** Let `G` be a random array for which
+`TauCeti.Probability.goeMatrix n G` has the GOE law. Only the entries of `G` on and above the
+diagonal enter this matrix, and the others are arbitrary; independent standard Gaussian entries on
+and above the diagonal suffice (`TauCeti.Probability.hasLaw_goeMatrix_of_upperTriangle`). For a
+measurable statistic `F` of the eigenvalues that does not depend on their order and a measurable
+set `B`, the probability that `F` of the eigenvalues of `TauCeti.Probability.gaussianEnsemble 1 n G`
+lies in `B` is the probability under the GOE measure that `F` of the ordered eigenvalues does. -/
+theorem measureReal_comp_eigenvalues_gaussianEnsemble_one_mem_of_goeMatrix {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw (fun ω ↦ goeMatrix n (G ω)) (goeMeasure n) P) {X : Type*} [MeasurableSpace X]
+    {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
+    (hB : MeasurableSet B) :
+    P.real {ω | F (isHermitian_gaussianEnsemble 1 n (G ω)).eigenvalues ∈ B} =
+      (goeMeasure n).real {H | F (orderedEigenvalues H) ∈ B} :=
+  hG.measureReal_comp_eigenvalues_mem _
+    (.of_forall fun ω ↦ eigenvalues₀_gaussianEnsemble_one_eq_orderedEigenvalues_goeMatrix (G ω))
+    hF hFσ hB
+
+/-- **The distribution function of the largest eigenvalue of the Gaussian ensembles.** For `β = 1`
+(GOE) and `β = 2` (GUE), if `G` has independent standard Gaussian coordinates, the largest
+eigenvalue of `TauCeti.Probability.gaussianEnsemble β n G`, `n ≠ 0`, is at most `t` with the
+probability that all particles of the Hermite ensemble with parameter `β` are at most `t`. -/
+theorem measureReal_iSup_eigenvalues_gaussianEnsemble_le [NeZero n] {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {β : ℕ} (hβ : β = 1 ∨ β = 2) (t : ℝ) :
+    P.real {ω | ⨆ i, (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i ≤ t} =
+      (hermiteBetaEnsemble β n).real {x | ∀ i, x i ≤ t} := by
+  have ht : MeasurableSet {x | x ≤ t} := measurableSet_Iic
+  have hS : Measurable fun x : Fin n → ℝ ↦ ⨆ i, x i := .iSup measurable_pi_apply
+  have h := (hasLaw_iSup_eigenvalues_gaussianEnsemble hβ hG).measureReal_eq ht
+  rw [betaGasMeasure_quadratic_eq_hermite, map_measureReal_apply hS ht] at h
+  exact h.trans (congrArg _ (Set.ext fun x ↦ ciSup_le_iff (Finite.bddAbove_range x)))
 
 end ProbabilityTheory.HasLaw

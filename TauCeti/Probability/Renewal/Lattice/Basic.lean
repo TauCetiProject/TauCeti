@@ -13,6 +13,8 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.NumberTheory.FrobeniusNumber
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Topology.Algebra.Order.Archimedean
+import TauCeti.Algebra.Order.ToIntervalMod
+import TauCeti.MeasureTheory.Measure.Multiples
 
 /-!
 # Lattice laws on the half-line and their maximal span
@@ -48,6 +50,8 @@ continuous part, such as an exponential law, is nonlattice, whatever atoms it ma
 
 * `MeasureTheory.Measure.IsLatticeSpan.measure_Ioc_mul_eq_measure_singleton`: an interval between
   consecutive lattice points carries only its right endpoint.
+* `MeasureTheory.Measure.IsLatticeSpan.measure_preimage_Ioc_sub_eq`: for a real `x`, the window
+  `(x - a, x]` carries only the lattice point `a ⌊x / a⌋`.
 * `MeasureTheory.Measure.IsLatticeSpan.measure_Iic_eq_of_mem_Ico`: cumulative mass is constant
   between consecutive lattice points.
 * `MeasureTheory.Measure.IsLattice.isLatticeSpan_iff`: for a lattice measure, `b` is a span
@@ -67,6 +71,9 @@ continuous part, such as an exponential law, is nonlattice, whatever atoms it ma
   the greatest span by positive integers.
 * `MeasureTheory.Measure.IsLatticeSpan.isGreatest_of_measure_singleton_pos`: a span carrying
   positive mass is the greatest span. For instance, `c` is the greatest span of `δ_c`.
+* `MeasureTheory.Measure.isLatticeSpan_map_natCast_mul`: the image of a measure on `ℕ` under
+  `k ↦ k a` has span `a`, and `MeasureTheory.Measure.isGreatest_setOf_isLatticeSpan_map_natCast_mul`
+  says that this is the greatest span when the measure charges `1`.
 * `MeasureTheory.Measure.IsLattice.mutuallySingular`: a lattice measure is mutually singular with
   every measure without atoms.
 * `MeasureTheory.Measure.not_isLattice_of_withDensity_rnDeriv_ne_zero`: a measure whose Lebesgue
@@ -141,6 +148,11 @@ theorem IsLatticeSpan.of_absolutelyContinuous (h : μ.IsLatticeSpan a) {ν : Mea
     (hν : ν ≪ μ) : ν.IsLatticeSpan a :=
   ⟨h.pos, hν.ae_le h.ae_mem_range⟩
 
+/-- The image of a measure on `ℕ` under `k ↦ k a`, for `a > 0`, has span `a`. -/
+theorem isLatticeSpan_map_natCast_mul (ν : Measure ℕ) (ha : 0 < a) :
+    (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).IsLatticeSpan a :=
+  ⟨ha, ae_map_mem_range (countable_range _).measurableSet (measurable_of_countable _).aemeasurable⟩
+
 /-- Conditioning on any event preserves a lattice span, including for null events. -/
 theorem IsLatticeSpan.cond (h : μ.IsLatticeSpan a) (s : Set ℝ≥0) :
     μ[|s].IsLatticeSpan a :=
@@ -151,25 +163,32 @@ theorem IsLatticeSpan.measure_compl_range (h : μ.IsLatticeSpan a) :
     μ (range fun n : ℕ ↦ (n : ℝ≥0) * a)ᶜ = 0 :=
   mem_ae_iff.1 h.ae_mem_range
 
+/-- For a measure with span `a`, the window `(x - a, x]` contains exactly one point of `aℤ`, namely
+`a ⌊x / a⌋`, and carries only that point. -/
+theorem IsLatticeSpan.measure_preimage_Ioc_sub_eq (h : μ.IsLatticeSpan a) (x : ℝ) :
+    μ ((↑) ⁻¹' Ioc (x - a) x) = μ ((↑) ⁻¹' {(a * ⌊x / a⌋ : ℝ)}) := by
+  have hpos : (0 : ℝ) < a := NNReal.coe_pos.2 h.pos
+  refine measure_congr (Filter.eventuallyEqSet_iff.2 ?_)
+  filter_upwards [h.ae_mem_range] with p ⟨k, hk⟩
+  have hp : (p : ℝ) = a * (k : ℤ) := by rw [← hk]; push_cast; ring
+  rw [mem_preimage, mem_preimage, mem_singleton_iff, hp, TauCeti.mul_intCast_mem_Ioc_sub_iff hpos,
+    mul_right_inj' hpos.ne', Int.cast_inj]
+
 /-- An interval between consecutive lattice points carries only its right endpoint.
 The left endpoint is excluded, even when the measure has an atom there. -/
 theorem IsLatticeSpan.measure_Ioc_mul_eq_measure_singleton (h : μ.IsLatticeSpan a) (n : ℕ) :
     μ (Ioc ((n : ℝ≥0) * a) ((n + 1 : ℕ) * a)) = μ {((n + 1 : ℕ) : ℝ≥0) * a} := by
-  apply measure_congr
-  filter_upwards [h.ae_mem_range] with x hx
-  obtain ⟨k, rfl⟩ := hx
-  simp only [mem_Ioc, mem_singleton_iff]
-  have hle : (k : ℝ≥0) * a ≤ ((n + 1 : ℕ) : ℝ≥0) * a ↔ k ≤ n + 1 := by
-    rw [mul_le_mul_iff_left₀ h.pos]
-    exact Nat.cast_le
-  have hlt : (n : ℝ≥0) * a < (k : ℝ≥0) * a ↔ n < k := by
-    rw [mul_lt_mul_iff_left₀ h.pos]
-    exact Nat.cast_lt
-  have heq : (k : ℝ≥0) * a = ((n + 1 : ℕ) : ℝ≥0) * a ↔ k = n + 1 := by
-    rw [mul_left_inj' h.pos.ne']
-    exact Nat.cast_inj
-  rw [hle, hlt, heq]
-  omega
+  have ha : (a : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 h.pos.ne'
+  convert h.measure_preimage_Ioc_sub_eq (((n + 1 : ℕ) : ℝ) * a) using 2
+  · ext x
+    rw [mem_preimage, mem_Ioc, mem_Ioc, ← NNReal.coe_lt_coe, ← NNReal.coe_le_coe]
+    push_cast
+    ring_nf
+  · ext x
+    rw [mem_preimage, mul_div_cancel_right₀ _ ha, Int.floor_natCast, mem_singleton_iff,
+      mem_singleton_iff, ← NNReal.coe_inj]
+    push_cast
+    ring_nf
 
 /-- The cumulative mass of a lattice measure is constant between consecutive lattice points. -/
 theorem IsLatticeSpan.measure_Iic_eq_of_mem_Ico (h : μ.IsLatticeSpan a) {t : ℝ≥0} {n : ℕ}
@@ -354,6 +373,17 @@ theorem IsLatticeSpan.isGreatest_of_measure_singleton_pos (ha : μ.IsLatticeSpan
     (hμa : 0 < μ {a}) : IsGreatest {b | μ.IsLatticeSpan b} a :=
   isGreatest_setOf_isLatticeSpan_iff.2
     ⟨ha, Nat.dvd_one.1 <| Nat.setGcd_dvd_of_mem ⟨one_pos, by simpa using hμa⟩⟩
+
+/-- If a measure on `ℕ` charges `1`, then for `a > 0` the greatest span of its image under
+`k ↦ k a` is `a`. -/
+theorem isGreatest_setOf_isLatticeSpan_map_natCast_mul {ν : Measure ℕ} (hν : 0 < ν {1})
+    (ha : 0 < a) : IsGreatest {b | (ν.map fun k : ℕ ↦ (k : ℝ≥0) * a).IsLatticeSpan b} a := by
+  refine (isLatticeSpan_map_natCast_mul ν ha).isGreatest_of_measure_singleton_pos ?_
+  have h : ν.map (fun k : ℕ ↦ k • a) {1 • a} = ν {1} :=
+    map_multiplesHom_apply_singleton_nsmul ν (measurableSet_singleton _)
+      fun m hm ↦ by simpa [ha.ne'] using hm
+  simp only [nsmul_eq_mul, Nat.cast_one, one_mul] at h
+  rwa [h]
 
 /-- If `g` is the greatest span of `μ`, the spans of `μ` are exactly the numbers `b` with
 `g = k * b` for a positive integer `k`. -/

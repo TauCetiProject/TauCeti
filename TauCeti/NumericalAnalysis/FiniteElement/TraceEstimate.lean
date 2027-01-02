@@ -162,4 +162,23 @@ theorem exists_norm_facetTrace_le (hp : p ≠ ⊤) (σ : ℝ) :
       rw [Real.mul_rpow hD (inv_nonneg.mpr hh), Real.inv_rpow hh, Real.rpow_neg hh]
       ring
 
+/-- Squared L² trace estimate on a shape-regular simplex. Multiplying the squared
+facet norm by the cell diameter gives a bound uniform in the cell and facet. -/
+theorem exists_cellDiam_mul_norm_facetTrace_sq_le (σ : ℝ) :
+    ∃ D : ℝ, 0 ≤ D ∧ ∀ K : Simplex ℝ 𝔼 (n + 1),
+      K.cellDiam ≤ σ * K.cellInball → ∀ (a : Fin (n + 2)) (v : W1p volume K.cellOpen 2),
+        K.cellDiam * ‖K.facetTrace finrank_euclideanSpace_fin ENNReal.ofNat_ne_top a v‖ ^ 2 ≤
+          (D * (‖W1p.value v‖ + K.cellDiam * ‖W1p.gradient v‖)) ^ 2 := by
+  obtain ⟨D, hD, htrace⟩ := exists_norm_facetTrace_le (n := n) (p := 2)
+    ENNReal.ofNat_ne_top σ
+  refine ⟨D, hD, fun K hK a v ↦ ?_⟩
+  have hh := K.cellDiam_pos
+  have h := htrace K hK a v
+  simp only [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat,
+    Real.rpow_neg hh.le, ← Real.sqrt_eq_rpow] at h
+  rw [← div_eq_mul_inv, div_mul_eq_mul_div] at h
+  conv_lhs => rw [← Real.sq_sqrt hh.le, ← mul_pow]
+  exact pow_le_pow_left₀ (by positivity) ((mul_comm _ _).trans_le
+    ((le_div_iff₀ (Real.sqrt_pos.2 hh)).1 h)) 2
+
 end TauCeti

@@ -303,10 +303,10 @@ theorem isotropyLinearization_apply_fundamentalVectorField [IsMulCommutative G]
   have hconst (t : ℝ) : (mfderiv I' I'
       (fun y : M ↦ mulInvariantExp (t • (ξ : GroupLieAlgebra I G)) • y) p : E' →L[ℝ] E')
         (fundamentalVectorField I' ζ p) = fundamentalVectorField I' ζ p := by
-    have := tangentRepresentation_fundamentalVectorField hd
-      ⟨_, mulInvariantExp_smul_mem_stabilizer ξ t⟩ ζ
-    simp only [tangentRepresentation_apply, Lie.adjointContinuousLinearMap_eq_id,
-      ContinuousLinearMap.id_apply] at this
+    have := tangentRepresentation_apply_of_mem_orbitTangent_fundamental hd
+      ⟨_, mulInvariantExp_smul_mem_stabilizer ξ t⟩
+      ((InfinitesimalAction.fundamental I G I' M).mem_orbitTangent p ζ)
+    simp only [tangentRepresentation_apply, InfinitesimalAction.fundamental_apply] at this
     exact this
   -- The constant curve is read in the model space `E'`, which is `T_p M` by definition.
   exact (hasDerivAt_mfderiv_mulInvariantExp_smul_smul_apply ξ _).unique

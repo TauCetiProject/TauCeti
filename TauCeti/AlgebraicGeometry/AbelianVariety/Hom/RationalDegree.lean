@@ -5,11 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
+import Mathlib.Algebra.Module.LocalizedModule.Int
+import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.LineBundle
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
+import TauCeti.AlgebraicGeometry.AbelianVariety.Projectivity
+import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Ample
+import TauCeti.LinearAlgebra.Multilinear.QuadraticMap
+import TauCeti.RingTheory.MvPolynomial.Evaluation.IntegerLattice
+import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
 # The degree of homomorphisms with rational coefficients
@@ -18,10 +27,10 @@ The degree `deg f` of a homomorphism `f : A ⟶ B` of abelian varieties (the ran
 isogeny, and zero otherwise) extends to homomorphisms with rational coefficients
 `q ∈ Hom⁰(A, B) = ℚ ⊗ Hom(A, B)`: if `n • q` is the image of an integral homomorphism `g` for a
 nonzero integer `n`, then `deg q = deg g / deg [n]`, where `[n]` is multiplication by `n` on `A`.
-Since `deg [n] = n ^ (2 dim A)` (Milne, Theorem 8.2), this is the classical formula
-`deg q = deg (n q) / n ^ (2 dim A)`; the definition uses `deg [n]` itself, which is nonzero because
-`[n]` is an isogeny. The value does not depend on the choice of `n` and `g`, because the degree is
-multiplicative and `Hom(A, B)` embeds into `Hom⁰(A, B)`.
+Since `deg [n] = n ^ (2 dim A)` (`AbelianVariety.deg_mulBy_of_dim_eq`), this is the classical
+formula `deg q = deg (n q) / n ^ (2 dim A)`; the definition uses `deg [n]` itself, which is nonzero
+because `[n]` is an isogeny. The value does not depend on the choice of `n` and `g`, because the
+degree is multiplicative and `Hom(A, B)` embeds into `Hom⁰(A, B)`.
 
 The rational degree `CoefficientHom.degRat` restricts to the degree on integral homomorphisms,
 scales by `deg [n]` under multiplication by an integer `n`, is unchanged by negation and by
@@ -30,17 +39,44 @@ extension of the ground field, and is multiplicative on composites `A ⟶ B ⟶ 
 multiplicative map `AbelianVariety.End.degRat A : End⁰(A) →* ℚ` whose nonzero values are exactly
 its values on units: an element of `End⁰(A)` is a unit if and only if its degree is nonzero.
 
+## The degree is a homogeneous polynomial function
+
+Let `A` have dimension `g`. For every finite family `q₁, …, q_n` in `Hom⁰(A, B)`, the degree of
+`x₁ q₁ + ⋯ + x_n q_n` is given by a homogeneous polynomial of degree `2g` in the rational numbers
+`xₖ`, with rational coefficients (`CoefficientHom.exists_isHomogeneous_eval_eq_degRat`). The same
+holds on `End⁰(A)` (`End.exists_isHomogeneous_eval_eq_degRat`), and for the integral combinations
+of a finite family in `Hom(A, B)` (`exists_isHomogeneous_eval_eq_deg`). The polynomial is unique,
+since a polynomial over `ℚ` is determined by its values at the integral points
+(`TauCeti.latticeEval_injective`). Because the degree is multiplicative, a polynomial which
+computes it on the integral combinations of a family in `Hom(A, B)` also computes it on the
+rational ones (`CoefficientHom.eval_eq_degRat_sum_smul_ofHom`).
+
+If `B` does not have dimension `g`, no homomorphism `A ⟶ B` is an isogeny and the degree is zero.
+Otherwise let `c` be a symmetric ample class on `B`. By the theorem of the cube, `f ↦ f^* c` is a
+quadratic map on `Hom(A, B)`, and the intersection number of `g` classes on `A` is multilinear. So
+on the integral combinations of a finite family the self-intersection number `((f^* c)^g)` is a
+homogeneous polynomial of degree `2g` with integer coefficients. By the projection formula it
+equals `deg f · (c^g)`, and `(c^g) > 0` because `c` is ample. Rational homomorphisms and
+coordinates follow by clearing denominators. This uses that the degree is multiplicative and that
+`deg [n]` is nonzero for `n ≠ 0`, but not the value of `deg [n]`.
+
+Milne deduces the statement from the formula for `deg [n]` and from polynomiality on lines, by his
+Lemma 10.12, whose homogeneous form is
+`TauCeti.exists_isHomogeneous_forall_eval_eq_of_line_of_smul_eq_pow_mul`. The quadratic map
+`f ↦ f^* c` gives the polynomial in all coordinates at once.
+
 ## References
 
 * J. S. Milne, [*Abelian Varieties*, course notes, §10](https://www.jmilne.org/math/CourseNotes/AV.pdf#page=52),
-  for the degree on `End⁰(A)`.
+  for the degree on `End⁰(A)`, and Proposition 10.13 there, for its polynomiality.
 * J. S. Milne, [*Abelian Varieties*, §8](https://www.jmilne.org/math/xnotes/AVs.pdf#page=12),
   Theorem 8.2, for `deg [n] = n ^ (2 dim A)`.
+* D. Mumford, *Abelian Varieties*, §19, Theorem 2, for the polynomiality of the degree.
 -/
 
 public section
 
-open CategoryTheory TensorProduct
+open CategoryTheory AlgebraicGeometry TensorProduct
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -49,6 +85,46 @@ universe u
 variable {K : Type u} [Field K] {A B C : AbelianVariety K}
 
 open scoped Hom
+
+open LineBundleClass in
+/-- **The degree is a homogeneous polynomial function on `Hom(A, B)`.** If `A` has dimension `g`,
+then for every finite family `f` of homomorphisms `A ⟶ B` there is a homogeneous polynomial `P` of
+degree `2g` with rational coefficients such that `deg (∑ₖ xₖ fₖ) = P(x)` for all integers `xₖ`,
+where the group of homomorphisms is written multiplicatively in the statement. -/
+theorem exists_isHomogeneous_eval_eq_deg {g : ℕ} {κ : Type*} [Fintype κ] (hg : A.dim = g)
+    (f : κ → (A ⟶ B)) :
+    ∃ P : MvPolynomial κ ℚ, P.IsHomogeneous (2 * g) ∧
+      ∀ x : κ → ℤ, P.eval (fun k ↦ (x k : ℚ)) = deg (∏ k, f k ^ x k) := by
+  by_cases hB : B.dim = g
+  swap
+  · refine ⟨0, MvPolynomial.isHomogeneous_zero _ _ _, fun x ↦ ?_⟩
+    rw [(deg_eq_zero_iff _).2 fun h : IsIsogeny _ ↦ hB (h.dim_eq.symm.trans hg), map_zero,
+      Nat.cast_zero]
+  obtain ⟨c, hample, hsym⟩ := B.exists_isAmple_and_pullback_inv_eq
+  let _ : A.toScheme.Over (Spec (.of K)) := ⟨A.toOver.hom⟩
+  let _ : B.toScheme.Over (Spec (.of K)) := ⟨B.toOver.hom⟩
+  have : IsProper (A.toScheme ↘ Spec (.of K)) := A.isProper
+  have : IsProper (B.toScheme ↘ Spec (.of K)) := B.isProper
+  have hcard : (Fintype.card (Fin g) : WithBot ℕ∞) = g := by rw [Fintype.card_fin]
+  have hpos : 0 < eulerIntersectionNumber K fun _ : Fin g ↦ c :=
+    hample.eulerIntersectionNumber_pos K (hB.trans hcard.symm)
+  -- The self-intersection number of `(∏ₖ fₖ ^ xₖ)^* c` is a polynomial in `x`.
+  obtain ⟨P, hP, hPx⟩ := (eulerIntersectionForm K (hg.trans hcard.symm).le)
+    |>.exists_isHomogeneous_eval_eq_apply_quadraticMap
+      (fun _ : Fin g ↦ pullbackQuadraticMap A hsym) fun _ k ↦ .ofMul (f k)
+  rw [Fintype.card_fin] at hP
+  refine ⟨.C (eulerIntersectionNumber K fun _ : Fin g ↦ c : ℚ)⁻¹ * P.map (Int.castRingHom ℚ),
+    (hP.map _).C_mul _, fun x ↦ ?_⟩
+  -- By the projection formula it is `deg (∏ₖ fₖ ^ xₖ)` times the self-intersection number of `c`.
+  have h := hPx x
+  simp only [← ofMul_zpow, ← ofMul_prod, pullbackQuadraticMap_apply, eulerIntersectionForm_apply,
+    toMul_ofMul] at h
+  rw [eulerIntersectionNumber_pullback_toSchemeHom _ (hg.trans hcard.symm).le
+    (hB.trans hcard.symm).le] at h
+  have hx : (P.map (Int.castRingHom ℚ)).eval (fun k ↦ (x k : ℚ)) = (P.eval x : ℤ) :=
+    (MvPolynomial.map_eval (Int.castRingHom ℚ) x P).symm
+  have hne : (eulerIntersectionNumber K fun _ : Fin g ↦ c : ℚ) ≠ 0 := by exact_mod_cast hpos.ne'
+  simp [hx, h, field]
 
 namespace CoefficientHom
 
@@ -146,6 +222,74 @@ theorem degRat_baseChange (q : CoefficientHom ℚ A B) (L : Type u) [Field L] [A
   rw [degRat_eq_of_zsmul_eq_ofHom hn h, degRat_eq_of_zsmul_eq_ofHom hn hg, deg_baseChange,
     ← baseChange_mulBy, deg_baseChange]
 
+section Polynomial
+
+open scoped nonZeroDivisors
+
+variable {g : ℕ} {κ : Type*} [Fintype κ]
+
+/-- If a polynomial `P` computes the degree on the integral combinations of the homomorphisms
+`fₖ`, then `P (n x) = deg [n] · P(x)` for all integers `n` and all rational points `x`: both sides
+are polynomials in `x`, and they agree at the integral points because the degree is
+multiplicative. -/
+private theorem eval_intCast_smul_eq {P : MvPolynomial κ ℚ} {f : κ → (A ⟶ B)}
+    (hP : ∀ x : κ → ℤ, P.eval (fun k ↦ (x k : ℚ)) = deg (∏ k, f k ^ x k)) (n : ℤ) (x : κ → ℚ) :
+    P.eval ((n : ℚ) • x) = deg (mulBy A n) * P.eval x := by
+  have he (y : κ → ℚ) : (P.rescale fun _ ↦ (n : ℚ)).eval y = P.eval ((n : ℚ) • y) := by
+    simp [MvPolynomial.eval_rescale, Pi.smul_def]
+  suffices h : P.rescale (fun _ ↦ (n : ℚ)) = .C (deg (mulBy A n) : ℚ) * P by
+    rw [← he, h, map_mul, MvPolynomial.eval_C]
+  refine latticeEval_injective (funext fun m ↦ ?_)
+  have hnm : (n : ℚ) • (fun k ↦ (m k : ℚ)) = fun k ↦ ((n * m k : ℤ) : ℚ) := by
+    ext k
+    simp
+  rw [latticeEval_apply, latticeEval_apply, he, hnm, hP, map_mul, MvPolynomial.eval_C, hP]
+  simp [zpow_mul', Finset.prod_zpow]
+
+/-- A polynomial which computes the degree on the integral combinations of the homomorphisms `fₖ`
+computes the rational degree on their rational combinations. -/
+theorem eval_eq_degRat_sum_smul_ofHom {P : MvPolynomial κ ℚ} {f : κ → (A ⟶ B)}
+    (hP : ∀ x : κ → ℤ, P.eval (fun k ↦ (x k : ℚ)) = deg (∏ k, f k ^ x k)) (x : κ → ℚ) :
+    P.eval x = degRat (∑ k, x k • ofHom ℚ (f k)) := by
+  -- Clear the denominators of the coordinates: `D xₖ` is an integer `mₖ`.
+  obtain ⟨D, hD⟩ := IsLocalization.exist_integer_multiples_of_finite ℤ⁰ x
+  choose m hm using hD
+  replace hm (k : κ) : (m k : ℚ) = (D : ℤ) * x k := by simpa using hm k
+  have hdeg : (deg (mulBy A D) : ℚ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (deg_pos (isIsogeny_mulBy A (nonZeroDivisors.ne_zero D.property))).ne'
+  have hsum : (D : ℤ) • ∑ k, x k • ofHom ℚ (f k) = ofHom ℚ (∏ k, f k ^ m k) := by
+    simp only [ofHom_finset_prod, ofHom_zpow, Finset.smul_sum, ← Int.cast_smul_eq_zsmul ℚ,
+      smul_smul, hm]
+  refine mul_left_cancel₀ hdeg ?_
+  rw [← eval_intCast_smul_eq hP, ← degRat_zsmul, hsum, degRat_ofHom, ← hP]
+  congr 2
+  ext k
+  simp [hm]
+
+/-- **The degree is a homogeneous polynomial function on `Hom⁰(A, B)`.** If `A` has dimension `g`,
+then for every finite family `q` of homomorphisms `A ⟶ B` with rational coefficients there is a
+homogeneous polynomial `P` of degree `2g` with rational coefficients such that
+`deg (∑ₖ xₖ qₖ) = P(x)` for all rational numbers `xₖ`. -/
+theorem exists_isHomogeneous_eval_eq_degRat (hg : A.dim = g) (q : κ → CoefficientHom ℚ A B) :
+    ∃ P : MvPolynomial κ ℚ, P.IsHomogeneous (2 * g) ∧
+      ∀ x : κ → ℚ, P.eval x = degRat (∑ k, x k • q k) := by
+  -- Clear the denominators of the `qₖ`: `N • qₖ` is the image of an integral homomorphism `fₖ`.
+  obtain ⟨N, hN⟩ := IsLocalizedModule.exist_integer_multiples_of_finite ℤ⁰
+    (TensorProduct.mk ℤ ℚ (Additive (A ⟶ B)) 1) q
+  choose f hf using hN
+  replace hf (k : κ) : (N : ℤ) • q k = ofHom ℚ (f k).toMul := by
+    simpa [ofHom_def, Submonoid.smul_def] using (hf k).symm
+  have hdeg : (deg (mulBy A N) : ℚ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (deg_pos (isIsogeny_mulBy A (nonZeroDivisors.ne_zero N.property))).ne'
+  obtain ⟨P, hP, hPx⟩ := exists_isHomogeneous_eval_eq_deg hg fun k ↦ (f k).toMul
+  refine ⟨.C (deg (mulBy A N) : ℚ)⁻¹ * P, hP.C_mul _, fun x ↦ ?_⟩
+  have hsum : (N : ℤ) • ∑ k, x k • q k = ∑ k, x k • ofHom ℚ (f k).toMul := by
+    simp only [← hf, Finset.smul_sum, smul_comm (N : ℤ)]
+  rw [map_mul, MvPolynomial.eval_C, inv_mul_eq_iff_eq_mul₀ hdeg, ← degRat_zsmul, hsum,
+    eval_eq_degRat_sum_smul_ofHom hPx]
+
+end Polynomial
+
 end CoefficientHom
 
 namespace End
@@ -223,15 +367,25 @@ theorem degRat_neg (x : End0 A) : degRat A (-x) = degRat A x := by
   rw [degRat_apply, degRat_apply, map_neg, CoefficientHom.degRat_neg]
 
 /-- The degree on `End⁰(A)` is unchanged by any extension `L` of the ground field, along the map
-`End⁰(A) → End⁰(A_L)` induced by base change of endomorphisms. -/
+`End⁰(A) → End⁰(A_L)` induced by base change of endomorphisms
+(`AbelianVariety.tensorEndBaseChange`). -/
 @[simp]
 theorem degRat_baseChange (x : End0 A) (L : Type u) [Field L] [Algebra K L] :
-    degRat (A.baseChange L)
-      (Algebra.TensorProduct.map (AlgHom.id ℚ ℚ) (End.baseChange A L).toIntAlgHom x) =
-        degRat A x := by
+    degRat (A.baseChange L) (tensorEndBaseChange ℚ A L x) = degRat A x := by
   obtain ⟨q, rfl⟩ := (CoefficientHom.endEquiv ℚ A).surjective x
   rw [← CoefficientHom.endEquiv_baseChange, degRat_apply, degRat_apply,
     LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, CoefficientHom.degRat_baseChange]
+
+/-- **The degree is a homogeneous polynomial function on `End⁰(A)`.** If `A` has dimension `g`, then
+for every finite family `e` in the rational endomorphism algebra of `A` there is a homogeneous
+polynomial `P` of degree `2g` with rational coefficients such that `deg (∑ₖ xₖ eₖ) = P(x)` for all
+rational numbers `xₖ`. -/
+theorem exists_isHomogeneous_eval_eq_degRat {g : ℕ} {κ : Type*} [Fintype κ] (hg : A.dim = g)
+    (e : κ → End0 A) :
+    ∃ P : MvPolynomial κ ℚ, P.IsHomogeneous (2 * g) ∧
+      ∀ x : κ → ℚ, P.eval x = degRat A (∑ k, x k • e k) := by
+  simpa [degRat_apply] using CoefficientHom.exists_isHomogeneous_eval_eq_degRat hg
+    fun k ↦ (CoefficientHom.endEquiv ℚ A).symm (e k)
 
 end End
 

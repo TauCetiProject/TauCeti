@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
@@ -15,6 +16,7 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.RingTheory.Algebraic.LinearIndependent
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.Orthogonality
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The fundamental inequality for an extension of valued fields
@@ -51,11 +53,17 @@ that `Γ_L / Γ_K` is torsion, `Valuation.isMulTorsion_quotient_valueGroup`, is 
 * `Valuation.HasExtension.linearIndependent_mul_of_linearIndependent_residue`: products of
   elements with values in distinct cosets of `Γ_K` with elements of `L₀` whose residues are
   linearly independent over the residue field of `K` are linearly independent.
+* `Valuation.HasExtension.exists_valuationIndependent_mul`: a standard valuation independent family,
+  of products of representatives of `Γ_L / Γ_K` with residually independent units.
+* `Valuation.HasExtension.exists_valuationIndependent_fin`: an extension with `Γ_L / Γ_K` finite
+  contains a valuation independent family of `[Γ_L : Γ_K] · finrank k_K k_L` nonzero elements.
 * `Valuation.HasExtension.ramificationIdx_mul_finrank_residueField_le_finrank`: the fundamental
   inequality `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]`.
 * `Valuation.HasExtension.isAlgebraic_residue` and the instance
   `Valuation.HasExtension.isAlgebraic_residueField`: for `L / K` algebraic, `k_L / k_K` is
   algebraic.
+* `ValuationSubring.perfectField_residueField_of_comap_eq`: hence a valuation subring of an
+  algebraic extension lying over one with perfect residue field has perfect residue field.
 
 ## References
 
@@ -162,23 +170,54 @@ theorem linearIndependent_mul_of_linearIndependent_residue {κ ι : Type*} {x : 
   rw [← vL.ne_zero_iff, map_mul, hx, map_eq_one_of_linearIndependent_residue vK vL hy, mul_one]
   exact Units.ne_zero _
 
+/-- **A standard valuation independent family.** An extension `L / K` of valued fields contains
+elements `x q` whose values represent the classes `q` of `Γ_L / Γ_K` and elements `y j` of the
+valuation ring whose residues are linearly independent over `k_K`. The number of the `y j` is
+`finrank k_K k_L`: it is `[k_L : k_K]` for a finite residue extension, and `0` for an infinite one,
+where the family is empty. The products `x q * y j` are nonzero and valuation independent over
+`K`. -/
+theorem exists_valuationIndependent_mul :
+    ∃ (x : vL.valueGroup ⧸ ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup → L)
+      (y : Fin (finrank (ResidueField K₀) (ResidueField L₀)) → L₀),
+      (∀ q, ∃ g : vL.valueGroup, vL (x q) = ((g : Γ₁ˣ) : Γ₁) ∧ QuotientGroup.mk g = q) ∧
+      LinearIndependent (ResidueField K₀) (fun j ↦ residue L₀ (y j)) ∧
+      (∀ q j, x q * (y j : L) ≠ 0) ∧
+      vL.ValuationIndependent K
+        fun p : _ × Fin (finrank (ResidueField K₀) (ResidueField L₀)) ↦ x p.1 * (y p.2 : L) := by
+  obtain ⟨x, -, hx⟩ := vL.exists_linearIndependent_quotient_valueGroup (K := K)
+  choose g hg hgq using hx
+  obtain ⟨B, hB⟩ := exists_linearIndependent_of_le_finrank
+    (le_refl (finrank (ResidueField K₀) (ResidueField L₀)))
+  choose y hy using fun j ↦ residue_surjective (B j)
+  have hinj : Function.Injective fun q ↦ QuotientGroup.mk
+      (s := ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup) (g q) :=
+    fun q₁ q₂ h ↦ by simpa only [hgq] using h
+  have hyli : LinearIndependent (ResidueField K₀) fun j ↦ residue L₀ (y j) := by
+    simpa only [hy] using hB
+  exact ⟨x, y, fun q ↦ ⟨g q, hg q, hgq q⟩, hyli,
+    fun q j ↦ (linearIndependent_mul_of_linearIndependent_residue vK vL hg hinj hyli).ne_zero
+      (q, j), valuationIndependent_mul_of_linearIndependent_residue vK vL hg hinj hyli⟩
+
+/-- **A valuation independent family with `e · f` members.** An extension `L / K` of valued fields
+with `Γ_L / Γ_K` finite contains a valuation independent family of `e · f` nonzero elements, where
+`e = [Γ_L : Γ_K]` and `f = finrank k_K k_L`, which is `0` for an infinite residue extension. A
+finite extension `L / K` satisfies the hypothesis. -/
+theorem exists_valuationIndependent_fin
+    [((vL.comap (algebraMap K L)).valueGroup).IsFiniteRelIndex vL.valueGroup] :
+    ∃ b : Fin (vL.ramificationIdx K * finrank (ResidueField K₀) (ResidueField L₀)) → L,
+      (∀ i, b i ≠ 0) ∧ vL.ValuationIndependent K b := by
+  obtain ⟨x, y, -, -, h0, hvi⟩ := exists_valuationIndependent_mul vK vL
+  let E := finProdFinEquiv.symm.trans <| Equiv.prodCongr
+    (Finite.equivFinOfCardEq (natCard_quotient_valueGroup_eq_ramificationIdx (K := K) vL)).symm
+    (.refl (Fin (finrank (ResidueField K₀) (ResidueField L₀))))
+  exact ⟨_, fun i ↦ h0 (E i).1 (E i).2, hvi.comp E E.injective⟩
+
 /-- **The fundamental inequality**: for a finite extension of valued fields,
 `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]`, where `[Γ_L : Γ_K]` is `vL.ramificationIdx K`. -/
 theorem ramificationIdx_mul_finrank_residueField_le_finrank [Module.Finite K L] :
     vL.ramificationIdx K * finrank (ResidueField K₀) (ResidueField L₀) ≤ finrank K L := by
-  obtain ⟨e, -, he⟩ := vL.exists_linearIndependent_quotient_valueGroup (K := K)
-  choose g hg hgq using he
-  let b := Module.finBasis (ResidueField K₀) (ResidueField L₀)
-  choose y hy using fun i ↦ residue_surjective (b i)
-  have hli := linearIndependent_mul_of_linearIndependent_residue vK vL hg
-    (fun q₁ q₂ h ↦ by simpa only [hgq] using h) (y := y)
-    (by simpa only [hy] using b.linearIndependent)
-  have := hli.finite
-  let _ := Fintype.ofFinite (vL.valueGroup ⧸
-    ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup)
-  rw [← natCard_quotient_valueGroup_eq_ramificationIdx, Nat.card_eq_fintype_card,
-    ← Fintype.card_fin (finrank _ _), ← Fintype.card_prod]
-  exact hli.fintype_card_le_finrank
+  obtain ⟨b, hb, hvi⟩ := exists_valuationIndependent_fin vK vL
+  simpa using (hvi.linearIndependent hb).fintype_card_le_finrank
 
 /-- **Residues of algebraic elements are algebraic.** If `y ∈ L₀` is algebraic over `K`, its
 residue is algebraic over the residue field of `K`. -/
@@ -201,3 +240,22 @@ instance isAlgebraic_residueField [Algebra.IsAlgebraic K L] :
     exact isAlgebraic_residue vK vL (Algebra.IsAlgebraic.isAlgebraic _)
 
 end Valuation.HasExtension
+
+namespace ValuationSubring
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
+  {A : ValuationSubring K} {B : ValuationSubring L}
+
+/-- **A perfect residue field stays perfect along an algebraic extension.** If `B` is a valuation
+subring of an algebraic extension `L` of `K` lying over `A`, and the residue field of `A` is
+perfect, then so is that of `B`: it is algebraic over the residue field of `A`. -/
+theorem perfectField_residueField_of_comap_eq [PerfectField (ResidueField A)]
+    (hB : B.comap (algebraMap K L) = A) : PerfectField (ResidueField B) := by
+  have := hasExtension_valuation_of_comap_eq hB
+  have : PerfectField (ResidueField A.valuation.valuationSubring) :=
+    .of_ringEquiv (ResidueField.mapEquiv A.valuationSubringValuationEquiv.symm)
+  have : PerfectField (ResidueField B.valuation.valuationSubring) :=
+    Algebra.IsAlgebraic.perfectField (ResidueField A.valuation.valuationSubring)
+  exact .of_ringEquiv (ResidueField.mapEquiv B.valuationSubringValuationEquiv)
+
+end ValuationSubring

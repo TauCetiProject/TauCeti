@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Pullback
-public import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange
+public import TauCeti.AlgebraicGeometry.RelativeSpec.BaseChange.Points
 
 /-!
 # The relative spectrum of a symmetric algebra
@@ -60,6 +60,8 @@ functional on `(q ≫ f)^* F ≅ q^* f^* F`
   (`relativeSpecSymmetricAlgebraHomEquiv_map_comp_relativeSpecSymmetricAlgebraPullbackFst`) and on
   linear functionals
   (`relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_relativeSpecSymmetricAlgebraPullbackFst`).
+  It is a base change on schemes (`isPullback_relativeSpecSymmetricAlgebraPullbackFst`) and on
+  points (`bijective_map_comp_relativeSpecSymmetricAlgebraPullbackFst`).
 
 ## References
 
@@ -69,7 +71,7 @@ functional on `(q ≫ f)^* F ≅ q^* f^* F`
 
 public section
 
-open CategoryTheory MonoidalCategory Opposite
+open CategoryTheory Limits MonoidalCategory Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -173,7 +175,7 @@ correspond to morphisms of `𝒪_X`-modules `F ⟶ q_* 𝒪_T`. Its components a
 `relativeSpecSymmetricAlgebraHomEquiv`. -/
 def relativeSpecSymmetricAlgebraHomIso :
     (symmetricAlgebra X).op ⋙ relativeSpec X ⋙ MorphismProperty.Over.forget _ _ X ⋙ yoneda ≅
-      (ObjectProperty.ι _ : QuasicoherentSheaf X ⥤ X.Modules).op ⋙ coyoneda ⋙
+      (QuasicoherentSheaf.toModules X).op ⋙ coyoneda ⋙
         (Functor.whiskeringLeft _ _ _).obj (overFunctions X ⋙ CommMon.forget X.Modules) :=
   NatIso.ofComponents (fun F ↦ NatIso.ofComponents (fun T ↦
     (relativeSpecSymmetricAlgebraHomEquiv F.unop T.unop).toIso)
@@ -323,10 +325,14 @@ def relativeSpecSymmetricAlgebraPullbackFst :
       (op ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback f).obj F))))) ⟶
       (MorphismProperty.Over.forget _ _ X).obj
         ((relativeSpec X).obj (op ((symmetricAlgebra X).obj F))) :=
-  Over.homMk (CommMon.relativeSpecMap (pullbackSymmetricAlgebraIso f F).hom.hom ≫
-    relativeSpecPullbackFst ((symmetricAlgebra X).obj F) f) <| (Category.assoc _ _ _).trans <|
-      (congrArg (_ ≫ ·) (relativeSpecPullbackFst_relativeSpecToBase _ f)).trans <|
-        CommMon.relativeSpecMap_relativeSpecToBase_assoc _ f
+  relativeSpecOverMap (pullbackSymmetricAlgebraIso f F).hom
+
+/-- The projection `relativeSpecSymmetricAlgebraPullbackFst` is the morphism of relative spectra
+over `f` given by the isomorphism `f^* (Sym F) ≅ Sym (f^* F)`. -/
+lemma relativeSpecSymmetricAlgebraPullbackFst_def :
+    relativeSpecSymmetricAlgebraPullbackFst f F =
+      relativeSpecOverMap (pullbackSymmetricAlgebraIso f F).hom :=
+  (rfl)
 
 /-- The underlying morphism of `relativeSpecSymmetricAlgebraPullbackFst` is relative Spec of
 `pullbackSymmetricAlgebraIso` followed by `relativeSpecPullbackFst`. -/
@@ -334,7 +340,24 @@ lemma relativeSpecSymmetricAlgebraPullbackFst_left :
     (relativeSpecSymmetricAlgebraPullbackFst f F).left =
       CommMon.relativeSpecMap (pullbackSymmetricAlgebraIso f F).hom.hom ≫
         relativeSpecPullbackFst ((symmetricAlgebra X).obj F) f :=
-  (rfl)
+  relativeSpecOverMap_left f _
+
+/-- `Spec_Y (Sym (f^* F))` is the base change of `Spec_X (Sym F)`. -/
+lemma isPullback_relativeSpecSymmetricAlgebraPullbackFst :
+    IsPullback (relativeSpecSymmetricAlgebraPullbackFst f F).left
+      ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback f).obj F)).obj.relativeSpecToBase
+      ((symmetricAlgebra X).obj F).obj.relativeSpecToBase f := by
+  rw [relativeSpecSymmetricAlgebraPullbackFst_def]
+  exact isPullback_relativeSpecOverMap f _
+
+/-- The points of `Spec_Y (Sym (f^* F))` over `T ⟶ Y` are the points of `Spec_X (Sym F)` over
+`T ⟶ Y ⟶ X`. -/
+lemma bijective_map_comp_relativeSpecSymmetricAlgebraPullbackFst (T : Over Y) :
+    Function.Bijective fun t : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj
+        (op ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback f).obj F)))) ↦
+      (Over.map f).map t ≫ relativeSpecSymmetricAlgebraPullbackFst f F := by
+  rw [relativeSpecSymmetricAlgebraPullbackFst_def]
+  exact bijective_map_comp_relativeSpecOverMap f _ T
 
 /-- The isomorphism `relativeSpecSymmetricAlgebraBaseChangeIso` followed by the first projection of
 the fibre product `Y ×_X Spec_X (Sym F)` is the projection
@@ -371,28 +394,13 @@ lemma relativeSpecSymmetricAlgebraHomEquiv_map_comp_relativeSpecSymmetricAlgebra
           (eqToHom (QuasicoherentSheaf.pullback_obj_obj f F).symm ≫
             relativeSpecSymmetricAlgebraHomEquiv ((QuasicoherentSheaf.pullback f).obj F) T t) ≫
         (Scheme.Modules.pushforwardComp T.hom f).hom.app _ := by
-  let A := (symmetricAlgebra X).obj F
-  let e := pullbackSymmetricAlgebraIso f F
-  have hpt : ((Over.map f).map t ≫ relativeSpecSymmetricAlgebraPullbackFst f F).left =
-      (t.left ≫ CommMon.relativeSpecMap e.hom.hom) ≫ relativeSpecPullbackFst A f := by
-    rw [Over.comp_left, Over.map_map_left, relativeSpecSymmetricAlgebraPullbackFst_left]
-    exact (Category.assoc _ _ _).symm
   -- The algebra map `Sym F ⟶ (q ≫ f)_* 𝒪_T` of the projected point is the transpose along `f` of
-  -- `f^* (Sym F) ≅ Sym (f^* F) ⟶ q_* 𝒪_T`, by naturality of the universal property of relative
-  -- Spec in the algebra and its compatibility with base change.
-  have halg := (relativeSpecHomEquiv_comp_relativeSpecPullbackFst A f
-    ⟨t.left ≫ CommMon.relativeSpecMap e.hom.hom, (Category.assoc _ _ _).trans
-      ((congrArg (t.left ≫ ·) (CommMon.relativeSpecMap_relativeSpecToBase _)).trans
-        (Over.w t))⟩).trans
-    (congrArg (fun φ ↦ QuasicoherentAlgebra.pullbackHomEquiv f A _ φ ≫
-        (Scheme.Hom.pushforwardStructureAlgebraCompIso T.hom f).hom)
-      (CommMon.relativeSpecHomEquiv_comp_relativeSpecMap e.hom.hom ⟨t.left, Over.w t⟩))
-  have hsub : (⟨((Over.map f).map t ≫ relativeSpecSymmetricAlgebraPullbackFst f F).left, Over.w _⟩ :
-      {s // s ≫ A.obj.relativeSpecToBase = ((Over.map f).obj T).hom}) =
-        ⟨(t.left ≫ CommMon.relativeSpecMap e.hom.hom) ≫ relativeSpecPullbackFst A f,
-          (congrArg (· ≫ A.obj.relativeSpecToBase) hpt).symm.trans (Over.w _)⟩ :=
-    Subtype.ext hpt
-  rw [relativeSpecSymmetricAlgebraHomEquiv_apply, relativeSpecSymmetricAlgebraHomEquiv_apply, hsub]
+  -- `f^* (Sym F) ≅ Sym (f^* F) ⟶ q_* 𝒪_T`.
+  have halg := relativeSpecHomIso_hom_app_app_map_comp_relativeSpecOverMap f
+    (pullbackSymmetricAlgebraIso f F).hom t
+  rw [relativeSpecHomIso_hom_app_app, relativeSpecHomIso_hom_app_app] at halg
+  rw [relativeSpecSymmetricAlgebraHomEquiv_apply, relativeSpecSymmetricAlgebraHomEquiv_apply,
+    relativeSpecSymmetricAlgebraPullbackFst_def]
   refine (congrArg (fun φ ↦ symmetricAlgebraι F ≫ φ.hom.hom) halg).trans ?_
   simp only [CommMon.comp_hom, QuasicoherentAlgebra.pullbackHomEquiv_apply_hom_hom,
     Scheme.Hom.pushforwardStructureAlgebraCompIso_hom_hom_hom]

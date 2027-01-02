@@ -7,7 +7,7 @@ module
 
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Monoidal
 public import TauCeti.CategoryTheory.Sites.Descent.Monoidal
-public import TauCeti.CategoryTheory.Sites.Descent.Representation.Basic
+public import TauCeti.CategoryTheory.Sites.Descent.Representation.Pullback
 
 /-!
 # Tensor products of representations
@@ -25,6 +25,11 @@ action is strong monoidal.
   action.
 * `CategoryTheory.Pseudofunctor.Representation.monoidalForget`: the functor forgetting the action is
   strong monoidal.
+* `CategoryTheory.Pseudofunctor.Representation.pullHom_δ_comp_tensorHom_comp_μ_comp_action_hom`: if
+  a section carries one pair of morphisms to another, then it carries the tensor product of the
+  first pair to that of the second.
+* `CategoryTheory.Pseudofunctor.Representation.monoidalPullback`: pullback along a base morphism
+  and a compatible homomorphism of presheaves of groups is strong monoidal.
 
 The diagonal action is adapted from Richard Eager's unpublished Lean formalization of
 Grassmannians. The equivariance proofs use the monoidal structure on categorical pullbacks,
@@ -41,6 +46,7 @@ universe v v' u u'
 
 open CategoryTheory Bicategory Opposite MonoidalCategory
 open Functor.LaxMonoidal Functor.OplaxMonoidal Functor.Monoidal
+open Pseudofunctor.LocallyDiscreteOpToCat
 
 namespace CategoryTheory.Pseudofunctor.Representation
 
@@ -140,6 +146,27 @@ actions on the pullbacks of `V` and `W`, transported along the pullback tensor c
     (𝟙_ (F.Representation G)).action q g = Iso.refl _ :=
   ofAction_action _ _ _ _ q g
 
+/-- **Tensor products of equivariant identifications.** Let `a₁` and `a₂` be morphisms from the
+pullbacks of `M` along `r₁` and `r₂` to those of `V` along `p₁` and `p₂`, and similarly `b₁` and
+`b₂` from `N` to `W`. If the action of `g` on `V` takes the restriction of `a₁` along `f₁` to that
+of `a₂` along `f₂`, and its action on `W` does the same for `b₁` and `b₂`, then its action on
+`V ⊗ W` takes the restriction of `a₁ ⊗ b₁` to that of `a₂ ⊗ b₂`. -/
+lemma pullHom_δ_comp_tensorHom_comp_μ_comp_action_hom {T Y X₁ X₂ : C} {r₁ : X₁ ⟶ T} {r₂ : X₂ ⟶ T}
+    {p₁ : X₁ ⟶ S} {p₂ : X₂ ⟶ S} (t : Y ⟶ T) (q : Y ⟶ S) (f₁ : Y ⟶ X₁) (f₂ : Y ⟶ X₂)
+    (hr₁ : f₁ ≫ r₁ = t) (hr₂ : f₂ ≫ r₂ = t) (hp₁ : f₁ ≫ p₁ = q) (hp₂ : f₂ ≫ p₂ = q)
+    (g : G.obj (op (Over.mk q))) {V W : F.Representation G} {M N : F.obj (.mk (op T))}
+    {a₁ : (F.map r₁.op.toLoc).toFunctor.obj M ⟶ (F.map p₁.op.toLoc).toFunctor.obj V.obj}
+    {a₂ : (F.map r₂.op.toLoc).toFunctor.obj M ⟶ (F.map p₂.op.toLoc).toFunctor.obj V.obj}
+    {b₁ : (F.map r₁.op.toLoc).toFunctor.obj N ⟶ (F.map p₁.op.toLoc).toFunctor.obj W.obj}
+    {b₂ : (F.map r₂.op.toLoc).toFunctor.obj N ⟶ (F.map p₂.op.toLoc).toFunctor.obj W.obj}
+    (ha : pullHom a₁ f₁ t q hr₁ hp₁ ≫ (V.action q g).hom = pullHom a₂ f₂ t q hr₂ hp₂)
+    (hb : pullHom b₁ f₁ t q hr₁ hp₁ ≫ (W.action q g).hom = pullHom b₂ f₂ t q hr₂ hp₂) :
+    pullHom (δ (F.map r₁.op.toLoc).toFunctor M N ≫ (a₁ ⊗ₘ b₁) ≫
+        μ (F.map p₁.op.toLoc).toFunctor V.obj W.obj) f₁ t q hr₁ hp₁ ≫ ((V ⊗ W).action q g).hom =
+      pullHom (δ (F.map r₂.op.toLoc).toFunctor M N ≫ (a₂ ⊗ₘ b₂) ≫
+        μ (F.map p₂.op.toLoc).toFunctor V.obj W.obj) f₂ t q hr₂ hp₂ := by
+  simp [tensorHom_comp_tensorHom_assoc, ha, hb]
+
 /-- The tensor product of morphisms is that of the underlying morphisms. -/
 @[simp] lemma tensorHom_hom {V V' W W' : F.Representation G} (φ : V ⟶ V') (ψ : W ⟶ W') :
     (φ ⊗ₘ ψ).hom = φ.hom ⊗ₘ ψ.hom := rfl
@@ -211,5 +238,116 @@ instance monoidalForget : (forget F G).Monoidal :=
 
 /-- The inverse tensor comparison of the functor forgetting the action is the identity. -/
 @[simp] lemma forget_δ (V W : F.Representation G) : δ (forget F G) V W = 𝟙 _ := (rfl)
+
+section ForgetComp
+
+variable {D : Type*} [Category* D] [MonoidalCategory D] (H : F.obj (.mk (op S)) ⥤ D)
+
+-- `simp` has to try the four lemmas below before `Functor.LaxMonoidal.comp_ε` and its analogues,
+-- which also rewrite their left-hand sides. In each proof the source and target of the comparison
+-- of `forget F G` agree by definition, so its image under `H` is an identity morphism.
+
+/-- The unit comparison of the functor forgetting the action, followed by `H`, is that of `H`. -/
+@[simp high] lemma forget_comp_ε [H.LaxMonoidal] : ε (forget F G ⋙ H) = ε H := by
+  rw [Functor.LaxMonoidal.comp_ε, forget_ε]
+  exact (congrArg (_ ≫ ·) (H.map_id _)).trans (Category.comp_id _)
+
+/-- The tensor comparison of the functor forgetting the action, followed by `H`, is that of `H`. -/
+@[simp high] lemma forget_comp_μ [H.LaxMonoidal] (V W : F.Representation G) :
+    μ (forget F G ⋙ H) V W = μ H V.obj W.obj := by
+  rw [Functor.LaxMonoidal.comp_μ, forget_μ]
+  exact (congrArg (_ ≫ ·) (H.map_id _)).trans (Category.comp_id _)
+
+/-- The oplax unit comparison of the functor forgetting the action, followed by `H`, is that of
+`H`. -/
+@[simp high] lemma forget_comp_η [H.OplaxMonoidal] : η (forget F G ⋙ H) = η H := by
+  rw [Functor.OplaxMonoidal.comp_η, forget_η]
+  exact (congrArg (· ≫ _) (H.map_id _)).trans (Category.id_comp _)
+
+/-- The oplax tensor comparison of the functor forgetting the action, followed by `H`, is that of
+`H`. -/
+@[simp high] lemma forget_comp_δ [H.OplaxMonoidal] (V W : F.Representation G) :
+    δ (forget F G ⋙ H) V W = δ H V.obj W.obj := by
+  rw [Functor.OplaxMonoidal.comp_δ, forget_δ]
+  exact (congrArg (· ≫ _) (H.map_id _)).trans (Category.id_comp _)
+
+end ForgetComp
+
+section Pullback
+
+variable {S' : C} {G' : (Over S')ᵒᵖ ⥤ GrpCat.{v'}} (p : S' ⟶ S)
+  (φ : G' ⟶ (Over.map p).op ⋙ G)
+
+/-- The unit representation of `G'` is the pullback of the unit representation of `G`. -/
+private def pullbackUnitIso :
+    𝟙_ (F.Representation G') ≅ (pullback p φ).obj (𝟙_ (F.Representation G)) :=
+  isoMk (εIso (F.map p.op.toLoc).toFunctor) fun Y q g ↦ by
+    simp only [pullback_obj_action_hom, overMapCompPresheafHomIso_hom_app_mk,
+      tensorUnit_action, Iso.refl_hom, Category.id_comp, Iso.inv_hom_id]
+    exact (Category.comp_id _).symm
+
+/-- The pullback of a tensor product of representations is the tensor product of the pullbacks. -/
+private def pullbackTensorIso (V W : F.Representation G) :
+    (pullback p φ).obj V ⊗ (pullback p φ).obj W ≅ (pullback p φ).obj (V ⊗ W) :=
+  isoMk (μIso (F.map p.op.toLoc).toFunctor V.obj W.obj) fun Y q g ↦ by
+    rw [tensorObj_action_hom, pullback_obj_action_hom, pullback_obj_action_hom,
+      pullback_obj_action_hom]
+    rw [overMapCompPresheafHomIso_hom_app_mk, overMapCompPresheafHomIso_hom_app_mk,
+      overMapCompPresheafHomIso_hom_app_mk, tensorObj_action_hom]
+    simp only [compIso_inv, compIso_hom, μIso_hom, tensorObj_obj, pullback_obj_obj, Category.assoc]
+    rw [map_μ_comp_mapComp'_inv_app_assoc, μ_δ_assoc, μ_comp_mapComp'_hom_app]
+    simp only [tensorHom_comp_tensorHom_assoc]
+
+@[simp]
+private lemma pullbackUnitIso_hom_hom : (pullbackUnitIso (F := F) p φ).hom.hom =
+    ε (F.map p.op.toLoc).toFunctor :=
+  isoMk_hom_hom _ _
+
+@[simp]
+private lemma pullbackTensorIso_hom_hom (V W : F.Representation G) :
+    (pullbackTensorIso p φ V W).hom.hom = μ (F.map p.op.toLoc).toFunctor V.obj W.obj :=
+  isoMk_hom_hom _ _
+
+/-- **Pullback of representations respects tensor products.** The functor `V ↦ p^* V` from
+representations of `G` to representations of `G'` is strong monoidal, with the comparison morphisms
+of `F.map p`. -/
+@[no_expose]
+instance monoidalPullback : (pullback p φ : F.Representation G ⥤ F.Representation G').Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := pullbackUnitIso p φ
+      μIso := pullbackTensorIso p φ
+      μIso_hom_natural_left _ _ := by ext; simp
+      μIso_hom_natural_right _ _ := by ext; simp
+      associativity _ _ _ := by ext; simp
+      left_unitality _ := by ext; simp
+      right_unitality _ := by ext; simp }
+
+/-- The unit comparison of the pullback of representations is that of the pullback of objects. -/
+@[simp]
+lemma pullback_ε_hom : (ε (pullback p φ : F.Representation G ⥤ _)).hom =
+    ε (F.map p.op.toLoc).toFunctor :=
+  pullbackUnitIso_hom_hom p φ
+
+/-- The tensor comparison of the pullback of representations is that of the pullback of objects. -/
+@[simp]
+lemma pullback_μ_hom (V W : F.Representation G) : (μ (pullback p φ) V W).hom =
+    μ (F.map p.op.toLoc).toFunctor V.obj W.obj :=
+  pullbackTensorIso_hom_hom p φ V W
+
+/-- The inverse unit comparison of the pullback of representations is that of the pullback of
+objects. -/
+@[simp]
+lemma pullback_η_hom : (η (pullback p φ : F.Representation G ⥤ _)).hom =
+    η (F.map p.op.toLoc).toFunctor :=
+  isoMk_inv_hom _ _
+
+/-- The inverse tensor comparison of the pullback of representations is that of the pullback of
+objects. -/
+@[simp]
+lemma pullback_δ_hom (V W : F.Representation G) : (δ (pullback p φ) V W).hom =
+    δ (F.map p.op.toLoc).toFunctor V.obj W.obj :=
+  isoMk_inv_hom _ _
+
+end Pullback
 
 end CategoryTheory.Pseudofunctor.Representation

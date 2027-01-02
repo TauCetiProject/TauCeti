@@ -40,8 +40,10 @@ The monomial coordinates of `ch_n(f)` are the pairings `⟨ψ^ν, f⟩` with the
 (`TauCeti.stablePsumPart_eq_sum_mergeCount_smul_stableMsymm`). This is the number `ψ^ν(π)` of
 `ν`-tabloids fixed by `π` (`TauCeti.mergeCount_eq_card_fixedPoints`). Collecting the terms in
 `m_ν` in the ungrouped average gives `(1 / n!) ∑_π f(π) ψ^ν(π) = ⟨ψ^ν, f⟩`, since `π` and `π⁻¹`
-fix the same cosets. When `f` is the permutation character of a finite `Sₙ`-set `Y`, the pairing
-is the number `o_ν` of orbits of `S_ν` on `Y`, so `ch_n(f) = ∑_ν o_ν m_ν`.
+fix the same cosets. For the permutation character `f` of an `Sₙ`-set `Y`, this gives
+`ch_n(f) = ∑_ν o_ν m_ν`, where `o_ν` is the `Nat.card` of the `S_ν`-orbit space of `Y`. If `Y`
+is infinite, the trace vanishes and each Young subgroup has infinitely many orbits, so every
+`o_ν` is zero.
 
 The Schur coordinates of `ch_n(f)` are the character pairings `⟨χ^μ, f⟩`, which are the
 multiplicities of the irreducible characters when `f` is a character. Hence `f` is a virtual
@@ -81,8 +83,8 @@ functions of degree `n` having integer Schur coordinates, the `ℤ`-span of the 
   `ch_n(f) = ∑_ν ⟨ψ^ν, f⟩ m_ν`, with the coordinate form
   `TauCeti.stableMsymmBasis_repr_stableFrobeniusCharacteristic`.
 * `TauCeti.stableFrobeniusCharacteristic_ofMulAction`: the characteristic of the permutation
-  character of a finite `Sₙ`-set `Y` is `∑_ν o_ν m_ν`, with `o_ν` the number of orbits of the
-  Young subgroup `S_ν` on `Y`.
+  character of any `Sₙ`-set `Y` is `∑_ν o_ν m_ν`, with `o_ν` the `Nat.card` of the orbit space
+  of the Young subgroup `S_ν` on `Y`.
 
 ## References
 
@@ -349,11 +351,11 @@ theorem stableMsymmBasis_repr_stableFrobeniusCharacteristic (f : ClassFunction �
   simp [stableFrobeniusCharacteristic_eq_sum_stableMsymm, ← stableMsymmBasis_apply,
     Finsupp.single_apply]
 
-/-- **The Frobenius characteristic of a permutation character**: for a finite set `Y` on which
-`Sₙ` acts, the characteristic of the permutation character `π ↦ #{y ∈ Y | π • y = y}` is
-`∑_ν o_ν m_ν`, where `o_ν` is the number of orbits of the Young subgroup `S_ν` on `Y`. -/
-theorem stableFrobeniusCharacteristic_ofMulAction (Y : Type*) [MulAction (Perm (Fin n)) Y]
-    [Finite Y] :
+/-- **The Frobenius characteristic of a permutation character**: for any `Sₙ`-set `Y`, the
+characteristic of the permutation character of `Y` is `∑_ν o_ν m_ν`, where `o_ν` is the `Nat.card`
+of the orbit space of the Young subgroup `S_ν` on `Y`. For finite `Y` the character counts fixed
+points; for infinite `Y` both the character and all the `o_ν` vanish. -/
+theorem stableFrobeniusCharacteristic_ofMulAction (Y : Type*) [MulAction (Perm (Fin n)) Y] :
     stableFrobeniusCharacteristic n
         (ClassFunction.ofCharacter (Representation.ofMulAction ℂ (Perm (Fin n)) Y)) =
       ∑ ν : n.Partition,

@@ -25,7 +25,9 @@ This construction uses the whiskering of strong transformations and modification
 `Pseudofunctor.precomp`, and the fiber comparison of `EquivariantGroupoidLift.pullback`.
 The unit and composition modifications have identity joint components; all five
 pseudofunctor coherence laws are inherited from native precomposition. Thus reindexing retains
-compatibility with the prescribed symmetry actions, not just the joint functors.
+compatibility with the prescribed symmetry actions, not just the joint functors. The
+identifications of transport functors given by the pullback of a morphism are those given by the
+morphism, along the images of arrows (`EquivariantGroupoidLift.Hom.pullback_transportIso_hom_app`).
 
 ## References
 
@@ -119,6 +121,33 @@ lemma pullback_fiberFunctorIso_inv_app (φ : L.Hom L') (ψ : Λ ⥤ Γ) (l : Λ)
     ((congrArg (fun m ↦ m.toNatTrans.app Y)
       (φ.pullback_fiberIso_inv_as_app ψ l ⟨SingleObj.star H⟩)).trans
         (φ.fiberFunctorIso_inv_app (ψ.obj l) Y).symm)
+
+/-- The mates of the fiber isomorphisms of `φ.pullback ψ` are those of `φ` along `ψ`. -/
+lemma pullback_inverseFiberIso_hom_app (φ : L.Hom L') (ψ : Λ ⥤ Γ) (l : Λ)
+    (X : fiber actions (ψ.obj l)) :
+    ((φ.pullback ψ).inverseFiberIso l).hom.app X = (φ.inverseFiberIso (ψ.obj l)).hom.app X := by
+  let e := L'.fiberEquivalence (ψ.obj l)
+  -- The fiber equivalences of the pullbacks at `l` are those at `ψ l` by definition. Both mates are
+  -- determined by their composites with the counit.
+  refine e.functor.map_injective ((cancel_mono (e.counit.app X)).1 ?_)
+  exact ((φ.pullback ψ).functor_map_inverseFiberIso_hom_app_comp_counit l X).trans
+    ((congrArg (· ≫ _) (φ.pullback_fiberFunctorIso_hom_app ψ l _)).trans
+      (φ.functor_map_inverseFiberIso_hom_app_comp_counit (ψ.obj l) X).symm)
+
+/-- **The identifications of transport functors given by `φ.pullback ψ`** are those given by `φ`,
+along the images of arrows by `ψ`. -/
+lemma pullback_transportIso_hom_app (φ : L.Hom L') (ψ : Λ ⥤ Γ) {l l' : Λ} (g : l ⟶ l')
+    (X : fiber actions (ψ.obj l)) :
+    ((φ.pullback ψ).transportIso g).hom.app X = (φ.transportIso (ψ.map g)).hom.app X := by
+  let E := (L'.fiberEquivalence (ψ.obj l')).functor
+  let T := L'.jointMap (ψ.map g)
+  -- The three factors of the transport isomorphisms have the same ends by definition.
+  refine ((φ.pullback ψ).transportIso_hom_app g X).trans
+    (Eq.trans ?_ (φ.transportIso_hom_app (ψ.map g) X).symm)
+  exact congrArg₂ (· ≫ ·) (φ.pullback_fiberFunctorIso_inv_app ψ l' _) (congrArg₂ (· ≫ ·)
+    (congrArg E.map (((φ.pullback ψ).jointMapIso_hom_app g _).trans
+      (φ.jointMapIso_hom_app (ψ.map g) _).symm))
+    (congrArg (fun t ↦ E.map (T.map t)) (φ.pullback_inverseFiberIso_hom_app ψ l X)))
 
 /-- Pull back a compatible modification by restricting its joint components. -/
 noncomputable def Hom₂.pullback {φ θ : L.Hom L'} (Θ : φ ⟶ θ) (ψ : Λ ⥤ Γ) :

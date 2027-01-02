@@ -36,6 +36,8 @@ and the section `g · s` depends smoothly on `g`.
   `g · (f s) = (f ∘ g⁻¹) (g · s)` for complex-valued functions `f`.
 * `TauCeti.IsometricBundleAction.IsContMDiff.contMDiff_sectionRepresentation_apply`:
   `(g, y) ↦ (g · s)(y)` is `C^n`.
+* `TauCeti.IsometricBundleAction.IsContMDiff.contMDiff_totalSpaceMk_representation_apply`: the
+  same for any representation given by the formula `(g · s)(y) = Φ g y (s (g⁻¹ • y))`.
 
 ## References
 
@@ -91,6 +93,16 @@ theorem contMDiff_sectionRepresentation_apply (h : Φ.IsContMDiff IG I n) (s : C
     ContMDiff (IG.prod I) (I.prod 𝓘(ℝ, F)) n
       fun z : G × M ↦ TotalSpace.mk' F z.2 (h.sectionRepresentation z.1 s z.2) :=
   h.contMDiff_apply_section (contMDiff_inv_smul IG I n) s.contMDiff
+
+/-- Any representation on smooth sections given by a smooth isometric action through the formula
+`(g · s)(y) = Φ g y (s (g⁻¹ • y))` is jointly smooth in the group element and the point. -/
+theorem contMDiff_totalSpaceMk_representation_apply (h : Φ.IsContMDiff IG I n)
+    {σ : Representation 𝕜 G Cₛ^n⟮I; F, E⟯} (hσ : ∀ g s y, σ g s y = Φ g y (s (g⁻¹ • y)))
+    (s : Cₛ^n⟮I; F, E⟯) :
+    ContMDiff (IG.prod I) (I.prod 𝓘(ℝ, F)) n
+      fun z : G × M ↦ TotalSpace.mk' F z.2 (σ z.1 s z.2) := by
+  simp only [hσ]
+  exact h.contMDiff_apply_section (contMDiff_inv_smul IG I n) s.contMDiff
 
 /-- A linear map between the smooth sections of two equivariant bundles intertwines the
 representations of `G` exactly when it maps every moved section to the moved image. -/

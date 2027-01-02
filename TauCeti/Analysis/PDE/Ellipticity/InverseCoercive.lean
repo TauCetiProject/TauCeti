@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Restrict
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Inverse-coercive ellipticity
@@ -21,9 +22,11 @@ ellipticity and converts it to the operator-bound convention used by the energy 
 The forward conversion keeps the upper constant; the reverse conversion changes an operator
 bound `M` to `M² / λ`, so a bound `ratio` for the ellipticity ratio becomes `ratio²`
 (`TauCeti.PDE.UniformlyEllipticOn.sq_div_le_sq_mul_of_le_mul`). Neither conversion requires
-symmetry or coefficient continuity. For symmetric coefficients both predicates are the Loewner
-bounds `λ I ≤ a(x) ≤ Λ I`, and a separate conversion keeps the constants
-(`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE_of_ae_isSymm`).
+symmetry or coefficient continuity. For coefficients that are continuous up to the boundary of an
+open set the almost-everywhere condition gives the operator bound at every point, with no change of
+the field (`TauCeti.PDE.IsUniformlyEllipticAE.uniformlyEllipticOn_of_continuousOn`). For symmetric
+coefficients both predicates are the Loewner bounds `λ I ≤ a(x) ≤ Λ I`, and a separate conversion
+keeps the constants (`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE_of_ae_isSymm`).
 
 The forward conversion changes the field on a null set. The new field is either elliptic everywhere,
 agreeing with the old one almost everywhere on the domain
@@ -303,6 +306,22 @@ theorem transpose (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
   refine ⟨h.pos, h.le, h.ae_bounds.mono fun x hx => ?_⟩
   simpa only [← transpose_nonsing_inv, dotProduct_transpose_mulVec] using hx
 
+/-- The symmetric part `(a + aᵀ) / 2` of an inverse-coercive coefficient field is inverse-coercive
+with the same constants: `a` and its symmetric part have the same quadratic form, which for a
+symmetric matrix controls the inverse. -/
+theorem coefficientSymmetricPart (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
+    IsUniformlyEllipticAE mu Ω (fun x => coefficientSymmetricPart (a x)) lam Lam := by
+  refine ⟨h.pos, h.le, ?_⟩
+  filter_upwards [h.ae_bounds, h.ae_upper_bound] with x hx hu
+  have hl (ξ : EuclideanSpace ℝ ι) :
+      lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (PDE.coefficientSymmetricPart (a x) *ᵥ ξ) := by
+    rw [dotProduct_coefficientSymmetricPart_mulVec]
+    exact hx.1 ξ
+  refine ⟨hl, inverse_quadratic_lower_bound_of_isSymm h.pos
+    (coefficientSymmetricPart_isSymm (a x)) hl fun ξ => ?_⟩
+  rw [dotProduct_coefficientSymmetricPart_mulVec, pow_two, ← mul_assoc]
+  exact (le_abs_self _).trans (hu ξ ξ)
+
 /-- The principal bilinear form is essentially bounded by the inverse-coercive upper
 constant, as required for boundedness of the energy form. -/
 theorem ae_opNorm_matrixBilinearForm_le (h : IsUniformlyEllipticAE mu Ω a lam Lam) :
@@ -328,6 +347,40 @@ theorem exists_ae_eq_uniformlyEllipticOn (h : IsUniformlyEllipticAE mu Ω a lam 
       UniformlyEllipticOn univ b lam Lam :=
   have ⟨b, hb, hab⟩ := exists_uniformlyEllipticOn_univ_and_forall_eq h.pos h.le a
   ⟨b, h.ae_uniformlyEllipticOn_singleton.mono fun x hx => (hab x hx).symm, hb⟩
+
+/-- **Continuous coefficients are elliptic at every point.** Let `Ω` be open, let `mu` be positive
+on nonempty open sets, and let `Ω ⊆ S ⊆ closure Ω`. If the bilinear forms of `a` are continuous on
+`S` and `a` is inverse-coercive almost everywhere on `Ω` with constants `λ, Λ`, then `a` satisfies
+the operator-bound predicate `TauCeti.PDE.UniformlyEllipticOn` at every point of `S`, with the same
+constants: the two bounds are closed conditions, and they hold on a dense subset of `Ω`.
+
+So the estimates for Hölder coefficients stated with the operator bound on `Ω` or on `closure Ω`
+apply to inverse-coercive coefficients, with no change of the field on a null set. -/
+theorem uniformlyEllipticOn_of_continuousOn [TopologicalSpace X] [OpensMeasurableSpace X]
+    [mu.IsOpenPosMeasure] {S : Set X} (h : IsUniformlyEllipticAE mu Ω a lam Lam) (hΩ : IsOpen Ω)
+    (hΩS : Ω ⊆ S) (hS : S ⊆ closure Ω)
+    (ha : ContinuousOn (fun x => matrixBilinearForm (a x)) S) :
+    UniformlyEllipticOn S a lam Lam := by
+  -- The points of `Ω` at which the operator bounds hold are dense in `S`.
+  set D : Set X := {x | x ∈ Ω ∧ ∀ ξ : EuclideanSpace ℝ ι,
+    lam * ‖ξ‖ ^ 2 ≤ matrixBilinearForm (a x) ξ ξ ∧
+      ∀ η : EuclideanSpace ℝ ι, |matrixBilinearForm (a x) η ξ| ≤ Lam * ‖η‖ * ‖ξ‖}
+  have hDΩ : Ω ≤ᵐ[mu] D := by
+    filter_upwards [(ae_restrict_iff' hΩ.measurableSet).1 h.ae_bounds,
+      (ae_restrict_iff' hΩ.measurableSet).1 h.ae_upper_bound] with x hl hu hx
+    refine ⟨hx, fun ξ => ⟨?_, fun η => ?_⟩⟩
+    · rw [matrixBilinearForm_apply]
+      exact (hl hx).1 ξ
+    · rw [matrixBilinearForm_apply]
+      exact hu hx η ξ
+  have hD : UniformlyEllipticOn D a lam Lam :=
+    uniformlyEllipticOn_iff.2 ⟨h.pos, h.le, fun x hx => ⟨fun ξ => by
+      rw [← matrixBilinearForm_self]
+      exact (hx.2 ξ).1, fun η ξ => by
+      rw [← matrixBilinearForm_apply]
+      exact (hx.2 ξ).2 η⟩⟩
+  exact hD.of_subset_closure_of_continuousOn (fun x hx => hΩS hx.1)
+    (hS.trans (closure_minimal (hΩ.subset_closure_of_ae_le hDΩ) isClosed_closure)) ha
 
 /-- An inverse-coercive field on a set `Ω` agrees almost everywhere, on `Ω` and off it, with a
 field satisfying the pointwise operator-bound predicate on `Ω`, with the same constants: the field

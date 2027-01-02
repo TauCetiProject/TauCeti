@@ -67,10 +67,8 @@ theorem le_span_string (h : IsCrystalBasis F E P L B)
 
 /-- The members of a string whose first vector lies in `L` all lie in `L`. -/
 theorem string_mem (h : IsCrystalBasis F E P L B) {v : ℕ → V} {N : ℕ}
-    (hv : IsOperatorString (F k) (E k) v N) (hv₀ : v 0 ∈ L) (n : ℕ) : v n ∈ L := by
-  induction n with
-  | zero => exact hv₀
-  | succ n ih => exact hv.left_apply_eq n ▸ h.F_mem k _ ih
+    (hv : IsOperatorString (F k) (E k) v N) (hv₀ : v 0 ∈ L) (n : ℕ) : v n ∈ L :=
+  hv.mem_of_mapsTo (S := (L : Set V)) (h.F_mem k) hv₀ n
 
 /-- **Members of `B` lie on strings.** If every `b ∈ B` is a sum of members of strings in the class
 `C`, then every `b ∈ B` is, modulo `𝔪 L`, equal to `v n` for a string `v` in `C` of a length

@@ -11,14 +11,12 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 import TauCeti.Analysis.Normed.Group.InfiniteSum
-import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
-import TauCeti.Analysis.Normed.Module.WeaklyUnconditionallyCauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.RandomSums.Expansion
 import TauCeti.Probability.RandomSums.LpC0
 import TauCeti.Probability.RandomSums.MomentBound.Complex
-import TauCeti.Probability.RandomSums.MomentBound.Rademacher
+import TauCeti.Probability.RandomSums.MomentBound.Real
 import TauCeti.Probability.RandomSums.Realization
 import TauCeti.Probability.RandomSums.Unconditional
 
@@ -29,8 +27,9 @@ For independent symmetric scalar coordinates and finite `p ≥ 1`, a series with
 `Lᵖ` limit converges almost surely to that limit exactly when it gives an unconditional
 expansion in `Lᵖ`. For independent centered coordinates, comparison with a higher moment
 makes the almost sure limit automatically `p`-integrable. This applies to unit and standard
-Gaussian coordinates. In a Banach space containing no copy of `c₀`, bounded truncation
-norms alone suffice for summability of independent centered series.
+Gaussian coordinates. For finite `p ≥ 1` and a Banach space containing no copy of `c₀`, an
+independent centered series is summable in the first chaos exactly when its initial sums are
+bounded (`ProbabilityTheory.iIndepFun.summable_chaosTerm_iff_bounded`).
 
 ## References
 
@@ -125,14 +124,10 @@ theorem summable_chaosTerm_iff_bounded [CompleteSpace E]
     obtain ⟨C, hC⟩ := (summable_iff_cauchySeq_finset.1 h).exists_norm_sum_le
     exact ⟨C, fun n ↦ hC (Finset.range n)⟩
   · rintro ⟨C, hC⟩
-    refine summable_of_forall_not_antilipschitzWith (𝕜 := 𝕜) ?_ ⟨C, fun s ↦ ?_⟩
-    · intro T K hT
-      -- Subtype inclusion preserves distances, hence the same lower bound.
-      exact Probability.forall_not_antilipschitzWith_Lp_of_forall_not_antilipschitzWith hp hE
-        ((firstChaos a E).subtypeL.comp T) K hT
-    · refine le_trans ?_ (hC (s.sup id).succ)
-      simp only [← Submodule.norm_coe, Submodule.coe_sum, coe_chaosTerm]
-      exact hi.monotone_norm_sum_compLp_toSpanSingleton hmean x s.subset_range_sup_succ
+    refine Lp.summable_of_bounded_subsums_of_forall_not_antilipschitzWith hp hE ⟨C, fun s ↦ ?_⟩
+    refine le_trans ?_ (hC (s.sup id).succ)
+    simp only [← Submodule.norm_coe, Submodule.coe_sum, coe_chaosTerm]
+    exact hi.monotone_norm_sum_compLp_toSpanSingleton hmean x s.subset_range_sup_succ
 
 private theorem summable_chaosTerm_iff_of_moment_comparison {ν : Measure 𝕜}
     (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (ha : ∀ i, HasLaw (a i) ν μ)
@@ -161,16 +156,8 @@ theorem summable_chaosTerm_iff_ae_exists_tendsto_real [NormedSpace ℝ E]
   have := hi.isProbabilityMeasure
   have := (ha 0).isProbabilityMeasure_iff.1 inferInstance
   refine hi.summable_chaosTerm_iff_of_moment_comparison ha hν hp ?_ x
-  intro hr
-  refine ⟨p.toReal + 1, lt_add_one _, kahaneConst p.toReal (p.toReal + 1), ?_⟩
-  rcases hν with hν | hν
-  · rw [Measure.isUnitLaw_iff_eq_rademacherMeasure.1 hν]
-    exact momentBound_rademacherMeasure hr (by positivity)
-  · rw [Measure.isStandardGaussianLaw_iff_eq_gaussianReal.1 hν]
-    refine momentBound_iff.2 fun n y ↦ ?_
-    rw [← Measure.lawNorm_def, ← Measure.lawNorm_def, Measure.lawNorm_gaussianReal,
-      Measure.lawNorm_gaussianReal]
-    exact eLpNorm_gaussianSumCLM_le_kahaneConst_mul hr y
+  exact fun hr ↦ ⟨p.toReal + 1, lt_add_one _, _,
+    momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real hν hr (by positivity)⟩
 
 /-- For independent uniform phases or standard circular Gaussians, the coefficient series
 is summable in the first chaos exactly when its ordered sums converge almost surely. -/

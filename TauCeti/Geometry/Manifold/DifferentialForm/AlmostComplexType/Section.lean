@@ -62,6 +62,15 @@ theorem covectorSectionComplexStructure_apply
         ((SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).symm s)) :=
   (rfl)
 
+/-- The one-form of the section `J₁ s` is `J₁` of the one-form of `s`. -/
+theorem ofContMDiffSection_covectorSectionComplexStructure
+    (s : Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection (J.covectorSectionComplexStructure s) =
+      J.covectorComplexStructure (SmoothBundleForm.ofContMDiffSection s) := by
+  rw [covectorSectionComplexStructure_apply, SmoothBundleForm.toContMDiffSectionEquiv_apply,
+    SmoothBundleForm.ofContMDiffSection_toContMDiffSection,
+    SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
+
 /-- `J₁` on sections acts at every point by `a ↦ -a ∘ J_x`. -/
 @[simp]
 theorem covectorSectionComplexStructure_apply_apply

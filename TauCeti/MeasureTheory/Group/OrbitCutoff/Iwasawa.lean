@@ -19,8 +19,9 @@ Let `G` be a unimodular second countable locally compact group, `N ⊂ G` a clos
 subgroup, `K ⊂ G` a compact subgroup and `i : M → G` a continuous homomorphism from a unimodular
 group `M`, with `G = N · i(M) · K`, and suppose that conjugation by `i(m)` multiplies the Haar
 measure of `N` by `w(m) > 0`. Then the measure `dn dm dk` in the coordinates `i(m) n k` is a
-multiple of the Haar measure of `G` (`MeasureTheory.exists_lintegral_iwasawa_eq_mul`); the constant
-is not computed, and may be infinite.
+multiple of the Haar measure of `G` (`MeasureTheory.exists_lintegral_iwasawa_eq_mul`). The constant
+may be infinite; it is computed for open `K` whose elements `i(m) n` have both factors in `K`
+(`MeasureTheory.lintegral_iwasawa_eq_of_isOpen`).
 
 Combined with a discrete subgroup `Γ` with `Γ ∩ N` cocompact in `N` and `Γ = (Γ ∩ N) · i(Δ)`, the
 integral over `Γ \ G` of a function `F` left invariant under `N` and `Γ` is
@@ -33,6 +34,10 @@ whose unfolding along `Δ` is the Haar measure of `M`.
 
 * `MeasureTheory.exists_lintegral_iwasawa_eq_mul`: the Iwasawa integration formula, up to a
   constant.
+* `MeasureTheory.lintegral_iwasawa_eq_of_isOpen`: the constant, if `K` is open and `i(m) n ∈ K`
+  implies `i(m) ∈ K`.
+* `MeasureTheory.measure_lt_top_of_iwasawa`: a criterion for a set to have finite Haar measure, such
+  as a Siegel set.
 * `MeasureTheory.exists_integral_cutoffMeasure_iwasawa`: integration over `Γ \ G` in Iwasawa
   coordinates.
 
@@ -187,6 +192,60 @@ theorem exists_lintegral_iwasawa_eq_mul (μ : Measure G) [μ.IsHaarMeasure]
       lintegral_mul_lintegral_translate μ (b := b) (by fun_prop) hg hf
     _ = d 1 * ∫⁻ x, f x ∂μ := by simp_rw [hd, lintegral_const_mul _ hf]
 
+/-- **Sets of finite measure in Iwasawa coordinates.** In the setting of
+`MeasureTheory.exists_lintegral_iwasawa_eq_mul`, let `S ⊂ G` be measurable and suppose that the
+coordinates of every `n i(m) k ∈ S` satisfy `n ∈ ω` and `m ∈ C`, where `ω` has finite measure and
+`w` has finite integral over `C`. Then `S` has finite Haar measure. The coordinates need not be
+unique, and `ω` and `C` need not be measurable. -/
+theorem measure_lt_top_of_iwasawa (μ : Measure G) [μ.IsHaarMeasure]
+    [μ.IsMulRightInvariant] [lam.IsMulRightInvariant] (hN : IsClosed (N : Set G))
+    (hi : Continuous i)
+    (h_dec : ∀ g : G, ∃ (n : N) (m : M) (k : K), g = n * i m * k)
+    (h_conj : ∀ m (f : G → ℝ≥0∞), Measurable f →
+      ∫⁻ n : N, f (i m * n * (i m)⁻¹) ∂lam = .ofReal (w m) * ∫⁻ n : N, f n ∂lam)
+    {S : Set G} (hS : MeasurableSet S) {ω : Set N} (hω : lam ω ≠ ∞) {C : Set M}
+    (hC : ∫⁻ m in C, .ofReal (w m) ∂ν ≠ ∞)
+    (hSωC : ∀ (n : N) (m : M) (k : K), n * i m * k ∈ S → n ∈ ω ∧ m ∈ C) : μ S < ∞ := by
+  have hw_pos (m : M) : 0 < w m := by
+    by_contra! hw
+    simpa [ENNReal.ofReal_of_nonpos hw, NeZero.ne lam] using h_conj m 1 measurable_one
+  let κ : Measure K := haar
+  obtain ⟨d, hd⟩ := exists_lintegral_iwasawa_eq_mul (ν := ν) (κ := κ) (lam := lam) μ hN hw_pos hi
+    h_dec h_conj
+  have hd₀ : d ≠ 0 := fun h ↦ by simpa [h, NeZero.ne] using hd 1 measurable_one
+  -- For fixed `m` and `k` the integral over `N` is at most `w(m) λ(ω)`, and it vanishes off `C`.
+  have h_le (k : K) (m : M) : ∫⁻ n : N, S.indicator 1 (i m * n * k) ∂lam ≤
+      C.indicator (fun m ↦ .ofReal (w m)) m * lam ω := by
+    have h (n : N) : S.indicator (1 : G → ℝ≥0∞) (n * i m * k) ≤
+        C.indicator 1 m * ω.indicator 1 n := by
+      by_cases hn : (n : G) * i m * k ∈ S
+      · simp [hn, hSωC n m k hn]
+      · simp [hn]
+    calc ∫⁻ n : N, S.indicator 1 (i m * n * k) ∂lam
+      _ = ∫⁻ n : N, S.indicator 1 (i m * n * (i m)⁻¹ * i m * k) ∂lam := by simp
+      _ = .ofReal (w m) * ∫⁻ n : N, S.indicator 1 (n * i m * k) ∂lam :=
+        h_conj m (fun x ↦ S.indicator 1 (x * i m * k))
+          ((measurable_one.indicator hS).comp (by fun_prop))
+      _ ≤ .ofReal (w m) * (C.indicator 1 m * lam ω) := by
+        gcongr
+        refine (lintegral_mono h).trans ?_
+        rw [lintegral_const_mul' _ _ (by by_cases hm : m ∈ C <;> simp [hm])]
+        gcongr
+        exact lintegral_indicator_one_le ω
+      _ = C.indicator (fun m ↦ .ofReal (w m)) m * lam ω := by
+        by_cases hm : m ∈ C <;> simp [hm]
+  have h_fin : d * μ S < ∞ := calc
+    d * μ S = ∫⁻ k : K, ∫⁻ m : M, ∫⁻ n : N, S.indicator 1 (i m * n * k) ∂lam ∂ν ∂κ := by
+      rw [hd _ (measurable_one.indicator hS), lintegral_indicator_one hS]
+    _ ≤ ∫⁻ _ : K, (∫⁻ m in C, .ofReal (w m) ∂ν) * lam ω ∂κ := by
+      refine lintegral_mono fun k ↦ (lintegral_mono (h_le k)).trans ?_
+      rw [lintegral_mul_const' _ _ hω]
+      exact mul_le_mul_left (lintegral_indicator_le _ _) _
+    _ < ∞ := by
+      rw [lintegral_const]
+      exact ENNReal.mul_lt_top (ENNReal.mul_lt_top hC.lt_top hω.lt_top) (measure_lt_top κ univ)
+  exact ENNReal.lt_top_of_mul_ne_top_right h_fin.ne hd₀
+
 omit [TopologicalSpace M] [IsTopologicalGroup M] [MeasurableSpace M] [BorelSpace M]
   [LocallyCompactSpace M] [SecondCountableTopology M] [ν.IsHaarMeasure] in
 /-- `w(m)` times the integral over `(Γ ∩ N) \ N` of a sum over `Γ` unfolds to a sum over `d` of
@@ -220,6 +279,48 @@ private theorem ofReal_mul_lintegral_cutoffMeasure_tsum {Γ : Subgroup G} [Discr
     _ = ∫⁻ n : N, f (i (δ d) * (i m * n * (i m)⁻¹) * i m * k) ∂lam :=
       (h_conj m (fun y ↦ f (i (δ d) * y * i m * k)) (by fun_prop)).symm
     _ = ∫⁻ n : N, f (i (δ d * m) * n * k) ∂lam := by simp [mul_assoc]
+
+/-- **The Iwasawa integration formula** for an open compact subgroup `K`, such as `GL_n` of the
+integers of a local field, with its constant. In the setting of
+`MeasureTheory.exists_lintegral_iwasawa_eq_mul`, suppose that `K` is open and that `i(m) n ∈ K` with
+`n ∈ N` implies `i(m) ∈ K`. Then `∫_K ∫_M ∫_N f(i(m) n k) dn dm dk` is `∫_G f dμ` times
+`κ(K) ν(i⁻¹(K)) λ(N ∩ K) / μ(K)`. -/
+theorem lintegral_iwasawa_eq_of_isOpen (μ : Measure G) [μ.IsHaarMeasure]
+    [μ.IsMulRightInvariant] [lam.IsMulRightInvariant] (hN : IsClosed (N : Set G))
+    (hK : IsOpen (K : Set G)) (hi : Continuous i)
+    (h_dec : ∀ g : G, ∃ (n : N) (m : M) (k : K), g = n * i m * k)
+    (h_conj : ∀ m (f : G → ℝ≥0∞), Measurable f →
+      ∫⁻ n : N, f (i m * n * (i m)⁻¹) ∂lam = .ofReal (w m) * ∫⁻ n : N, f n ∂lam)
+    (h_int : ∀ (m : M) (n : N), i m * n ∈ K → i m ∈ K) {f : G → ℝ≥0∞} (hf : Measurable f) :
+    ∫⁻ k : K, ∫⁻ m : M, ∫⁻ n : N, f (i m * n * k) ∂lam ∂ν ∂κ =
+      κ univ * ν (K.comap i) * lam (K.subgroupOf N) / μ K * ∫⁻ g, f g ∂μ := by
+  have hw_pos (m : M) : 0 < w m := by
+    by_contra! hw
+    simpa [ENNReal.ofReal_of_nonpos hw, NeZero.ne lam] using h_conj m 1 measurable_one
+  obtain ⟨d, hd⟩ := exists_lintegral_iwasawa_eq_mul (κ := κ) (ν := ν) (lam := lam) μ hN hw_pos hi
+    h_dec h_conj
+  have hμ₀ : μ K ≠ 0 := (hK.measure_pos μ ⟨1, K.one_mem⟩).ne'
+  have hμ₁ : μ K ≠ ∞ := (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top.ne
+  have hM : MeasurableSet (K.comap i : Set M) := (hK.preimage hi).measurableSet
+  have hN' : MeasurableSet (K.subgroupOf N : Set N) :=
+    (hK.preimage continuous_subtypeVal).measurableSet
+  -- Evaluate both sides at the indicator function of `K`.
+  have h_one : κ univ * ν (K.comap i) * lam (K.subgroupOf N) = d * μ K := by
+    have h (k : K) (m : M) (n : N) : (K : Set G).indicator (1 : G → ℝ≥0∞) (i m * n * k) =
+        (K.comap i : Set M).indicator 1 m * (K.subgroupOf N : Set N).indicator 1 n := by
+      have : i m * n * k ∈ K ↔ i m ∈ K ∧ (n : G) ∈ K := by
+        rw [K.mul_mem_cancel_right k.property]
+        exact ⟨fun h ↦ ⟨h_int m n h, (K.mul_mem_cancel_left (h_int m n h)).1 h⟩,
+          fun h ↦ K.mul_mem h.1 h.2⟩
+      by_cases hm : i m ∈ K <;> by_cases hn : (n : G) ∈ K <;>
+        simp [indicator, this, hm, hn, Subgroup.mem_subgroupOf]
+    rw [← lintegral_indicator_one hK.measurableSet,
+      ← hd _ (measurable_one.indicator hK.measurableSet)]
+    simp_rw [h, lintegral_const_mul _ (measurable_one.indicator hN'),
+      lintegral_indicator_one hN', lintegral_mul_const _ (measurable_one.indicator hM),
+      lintegral_indicator_one hM, lintegral_const]
+    ring
+  rw [hd f hf, h_one, ENNReal.mul_div_cancel_right hμ₀ hμ₁]
 
 /-- **Unfolding in Iwasawa coordinates.** In the setting of
 `MeasureTheory.exists_lintegral_iwasawa_eq_mul`, let moreover `i(a) ∈ N` only for `a = 1`, and let

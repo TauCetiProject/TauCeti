@@ -23,8 +23,9 @@ Mathlib's `isometry_mul_left` gives left invariance, and
 `dist_self_mul_right` with `norm_toWithWordMetric` computes the displacement of right
 multiplication.
 
-For finite families the spaces are proper and the change of generators is bi-Lipschitz
-(Drutu and Kapovich, *Geometric Group Theory*, §7.9 and Exercise 7.83).
+For finite families the spaces are proper, they are bounded only when the group is finite, and the
+change of generators is bi-Lipschitz (Drutu and Kapovich, *Geometric Group Theory*, §7.9 and
+Exercise 7.83).
 -/
 
 public section
@@ -100,6 +101,16 @@ theorem finite_closedBall [Finite ι] (x : P.WithWordMetric) (r : ℝ) :
   intro y hy
   rw [Metric.mem_closedBall, dist_comm, P.dist_eq_wordLength] at hy
   exact ⟨g⁻¹ * P.toWithWordMetric.symm y, Nat.cast_le.mp (hy.trans hn.le), by simp⟩
+
+/-- The word metric of a finite generating family is bounded exactly when the group is finite. -/
+@[to_additive /-- The additive word metric of a finite generating family is bounded exactly when
+the group is finite. -/]
+theorem boundedSpace_withWordMetric_iff [Finite ι] : BoundedSpace P.WithWordMetric ↔ Finite G := by
+  rw [P.toWithWordMetric.toEquiv.finite_iff]
+  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
+  obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall (1 : P.WithWordMetric)).1
+    (Bornology.isBounded_univ.2 ‹_›)
+  exact Set.finite_univ_iff.1 ((P.finite_closedBall 1 r).subset hr)
 
 /-- A word metric from a finite family is proper. -/
 @[to_additive /-- An additive word metric from a finite family is proper. -/]

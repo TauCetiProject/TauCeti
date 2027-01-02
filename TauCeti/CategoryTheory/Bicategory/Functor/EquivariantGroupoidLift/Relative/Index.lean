@@ -123,7 +123,9 @@ section MonoidComponent
 variable {Γ H}
 
 /-- The component in the monoid `H S` of an arrow `(R, p) ⟶ (S, q)` of the total index category. -/
-def monoidComponent {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) : H.obj Y.base :=
+-- The body is exposed so that the components of the images of arrows under `relativeParametersPre`
+-- unfold to those of the arrows.
+@[expose] def monoidComponent {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) : H.obj Y.base :=
   (monoidProj Y.base).map φ.fiber
 
 theorem monoidComponent_def {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) :
@@ -276,7 +278,9 @@ theorem monoidInclusion_comp_wideSubcategoryInclusion (R : A) (p : Γ.obj R) :
 
 /-- The transport arrow from `(R, p)` to `(S, q)` over `u : R ⟶ S`, for `u p = q`, as an arrow of
 the prescribed index category. -/
-def prescribedTransport {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
+-- The body is exposed so that the image of a transport arrow under `prescribedParametersPre K`
+-- unfolds to the transport arrow over the image of `u`.
+@[expose] def prescribedTransport {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.obj S}
     (h : (Γ.map u).toFunctor.obj p = q) :
     (monoidInclusion (H := H) R p).obj (SingleObj.star _) ⟶
       (monoidInclusion S q).obj (SingleObj.star _) :=

@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.DifferentialForm.WeakExtDeriv
-import TauCeti.Analysis.Distribution.Gluing
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Gluing
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Restrict.Basic
 
 /-!
 # Locality of the weak exterior derivative
@@ -21,17 +18,19 @@ patch, the local derivatives of a single form glue to a global weak exterior der
 (`TauCeti.exists_hasWeakExtDerivOn_iSup`). This allows different local representatives in
 coordinate calculations.
 
-For each tuple of vectors we localize the alternating sum of distributional derivatives as
-a whole using `Distribution.apply_eq_integral_of_locally`. Individual directional derivatives
-of coefficients need not be locally integrable functions. As in
-`TauCeti.exists_hasWeakFDerivOn_iSup`, gluing representatives uses almost-everywhere uniqueness
-and `TauCeti.exists_ae_eq_restrict_iSup_of_local`.
+Locality also controls support. If the support of a form lies in the domain, its weak exterior
+derivative extends by zero to a weak exterior derivative on the whole space
+(`TauCeti.HasWeakExtDerivOn.indicator_of_tsupport_subset`).
+
+Locality is that of the weak exterior derivative of vector-valued forms
+(`TauCeti.hasWeakExtDerivFormOn_iff_locally`). As in `TauCeti.exists_hasWeakFDerivOn_iSup`, gluing
+representatives uses almost-everywhere uniqueness and
+`TauCeti.exists_ae_eq_restrict_iSup_of_local`.
 -/
 
 public section
 
-open LineDeriv MeasureTheory TopologicalSpace
-open scoped Distributions
+open MeasureTheory TopologicalSpace
 
 namespace TauCeti
 
@@ -48,38 +47,14 @@ neighbourhood of each point of `Ω`. -/
 theorem hasWeakExtDerivOn_iff_locally :
     HasWeakExtDerivOn μ Ω u w ↔
       ∀ x ∈ Ω, ∃ U : Opens V, x ∈ U ∧ HasWeakExtDerivOn μ U u w := by
-  refine ⟨fun h _ hx ↦ ⟨Ω, hx, h⟩, fun h ↦ ?_⟩
-  have hloc {j : ℕ} {f : V → Covector V j}
-      (hf : ∀ {U : Opens V}, HasWeakExtDerivOn μ U u w → LocallyIntegrableOn f U μ) :
-      LocallyIntegrableOn f Ω μ := by
-    refine locallyIntegrableOn_of_forall_exists_mem_nhdsWithin fun x hx ↦ ?_
-    obtain ⟨U, hxU, hU⟩ := h x hx
-    exact ⟨U, mem_nhdsWithin_of_mem_nhds (U.isOpen.mem_nhds hxU), hf hU⟩
-  have hu := hloc (f := u) fun h ↦ h.locallyIntegrableOn
-  have hw := hloc (f := w) fun h ↦ h.locallyIntegrableOn_deriv
-  refine hasWeakExtDerivOn_iff_testFunction.2 ⟨hu, hw, fun φ v ↦ ?_⟩
-  let T : 𝓓'(Ω, ℝ) := ∑ i : Fin (k + 1), (-1 : ℝ) ^ (i : ℕ) •
-    ∂_{v i} (Distribution.ofFun Ω (fun x ↦ (u x).ofCovector (i.removeNth v)) μ ⊤)
-  have hT (ψ : 𝓓(Ω, ℝ)) : T ψ = -∑ i : Fin (k + 1), (-1 : ℝ) ^ (i : ℕ) •
-      ∫ x, lineDeriv ℝ (ψ : V → ℝ) x (v i) • (u x).ofCovector (i.removeNth v) ∂μ := by
-    simp only [T, sum_apply, smul_apply, Distribution.lineDerivOp_apply_apply, map_neg]
-    simp only [Distribution.ofFun_apply (hu.covector_coefficient _), TestFunction.lineDerivOp_apply,
-      smul_neg, Finset.sum_neg_distrib]
-  rw [← hT]
-  refine (Distribution.apply_eq_integral_of_locally (T := T) (hw.covector_coefficient v)
-    (fun x hx ↦ ?_) φ.tsupport_subset).symm
-  obtain ⟨U, hxU, hU⟩ := h x hx
-  refine ⟨U, U.isOpen, hxU, fun ψ hψ ↦ ?_⟩
-  rw [hT]
-  exact (hU.integral_testFunction ⟨ψ, ψ.contDiff, ψ.hasCompactSupport, hψ⟩ v).symm
+  simp only [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn]
+  exact hasWeakExtDerivFormOn_iff_locally
 
 /-- Weak exterior differentiation is local on arbitrary unions of open sets. -/
 theorem hasWeakExtDerivOn_iSup_iff {ι : Sort*} (U : ι → Opens V) :
     HasWeakExtDerivOn μ (⨆ i, U i) u w ↔ ∀ i, HasWeakExtDerivOn μ (U i) u w := by
-  refine ⟨fun h i ↦ h.mono (le_iSup U i), fun h ↦ ?_⟩
-  refine hasWeakExtDerivOn_iff_locally.2 fun x hx ↦ ?_
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.1 hx
-  exact ⟨U i, hi, h i⟩
+  simp only [hasWeakExtDerivOn_iff_hasWeakExtDerivFormOn]
+  exact hasWeakExtDerivFormOn_iSup_iff U
 
 end Locality
 
@@ -106,5 +81,35 @@ theorem exists_hasWeakExtDerivOn_iff_locally :
     choose U hxU W hW using fun x : Ω ↦ h x x.property
     obtain ⟨w, hw, -⟩ := exists_hasWeakExtDerivOn_iSup U W hW
     exact ⟨w, hw.mono fun x hx ↦ (le_iSup U ⟨x, hx⟩) (hxU ⟨x, hx⟩)⟩
+
+open Set
+
+/-- A weak exterior derivative vanishes almost everywhere outside the support of the form. -/
+theorem HasWeakExtDerivOn.ae_eq_zero_of_notMem_tsupport (h : HasWeakExtDerivOn μ Ω u w) :
+    ∀ᵐ x ∂μ.restrict Ω, x ∉ tsupport u → w x = 0 := by
+  let U : Opens V := ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl⟩
+  have hu : u =ᵐ[μ.restrict (↑(Ω ⊓ U) : Set V)] 0 :=
+    ae_restrict_of_ae_restrict_of_subset inter_subset_right
+      (ae_restrict_compl_eq_zero_of_tsupport_subset (f := u) subset_rfl)
+  have hw := ((h.mono inf_le_left).congr_ae hu).ae_eq hasWeakExtDerivOn_zero
+  rw [ae_restrict_iff' Ω.isOpen.measurableSet]
+  filter_upwards [ae_imp_of_ae_restrict hw] with x hx hxΩ hxu
+  exact hx ⟨hxΩ, hxu⟩
+
+/-- If the support of the form lies inside the domain, extending the weak exterior derivative
+by zero gives a weak exterior derivative on the whole space. -/
+theorem HasWeakExtDerivOn.indicator_of_tsupport_subset (h : HasWeakExtDerivOn μ Ω u w)
+    (hs : tsupport u ⊆ Ω) :
+    HasWeakExtDerivOn μ ⊤ u ((Ω : Set V).indicator w) := by
+  apply hasWeakExtDerivOn_iff_locally.mpr
+  intro x _
+  by_cases hx : x ∈ Ω
+  · exact ⟨Ω, hx, h.congr_ae_deriv (indicator_ae_eq_restrict Ω.isOpen.nullMeasurableSet).symm⟩
+  let U : Opens V := ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl⟩
+  refine ⟨U, fun hxu ↦ hx (hs hxu), (hasWeakExtDerivOn_zero.congr_ae ?_).congr_ae_deriv ?_⟩
+  · exact (ae_restrict_compl_eq_zero_of_tsupport_subset (f := u) subset_rfl).symm
+  · refine (indicator_ae_eq_zero_of_restrict_ae_eq_zero Ω.isOpen.measurableSet ?_).symm
+    rw [Measure.restrict_comm Ω.isOpen.measurableSet]
+    exact (ae_restrict_iff' U.isOpen.measurableSet).2 h.ae_eq_zero_of_notMem_tsupport
 
 end TauCeti

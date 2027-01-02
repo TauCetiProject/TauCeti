@@ -38,6 +38,8 @@ the Koszul complex of `Sym V`.
 * `TauCeti.FGComoduleCat.tensorThickHull_biproduct_exteriorPower_symmetricPower`: the symmetric
   powers of a finite projective comodule lie in the thick tensor hull of the sum of its exterior
   powers.
+* `TauCeti.FGComoduleCat.exists_forall_tensorThickHull_symmetricPower`: one finite projective
+  comodule generates all the symmetric powers of `V`.
 * `TauCeti.FGComoduleCat.exists_forall_tensorThickHull_baseChange_symmetricPower`: one finite
   projective comodule generates the symmetric powers of `V` over every coefficient ring.
 
@@ -116,6 +118,20 @@ theorem tensorThickHull_biproduct_exteriorPower_symmetricPower {n : ℕ}
       (tensorThickHull_self (⨁ E))
 
 variable (R H V) in
+/-- All the symmetric powers of a finite projective comodule `V` over a commutative bialgebra lie in
+the thick tensor hull of one finite projective comodule. -/
+theorem exists_forall_tensorThickHull_symmetricPower :
+    ∃ U : FGComoduleCat.{u, v, u} R H, isProjective R H U ∧
+      ∀ m : ℕ, tensorThickHull U (of (SymmetricAlgebra.homogeneousSubmodule R V m)) := by
+  obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin (R := R) (M := V)
+  have hE (k : ℕ) : isProjective R H (of (⋀[R]^k V)) :=
+    (isProjective_iff _).mpr (inferInstanceAs (Module.Projective R (⋀[R]^k V)))
+  exact ⟨_, (isProjective R H).prop_of_isLimit_fan (biproduct.isLimit _)
+      fun k : Fin (n + 1) ↦ hE k,
+    tensorThickHull_biproduct_exteriorPower_symmetricPower fun k hk ↦
+      exteriorPower.subsingleton_of_span_eq_top_of_card_lt g hg k (by simpa)⟩
+
+variable (R H V) in
 /-- **One representation generates all symmetric powers, after every coefficient change.** Let `V`
 be a finite projective comodule over a commutative bialgebra `H` over `R`. There is a finite
 projective comodule `U` over `R`, such that for every `R`-algebra `A` in the universe of `R` and
@@ -125,14 +141,8 @@ theorem exists_forall_tensorThickHull_baseChange_symmetricPower :
       ∀ (A : Type u) [CommRing A] [Algebra R A] (m : ℕ),
         tensorThickHull ((FGComoduleCat.baseChange R H A).obj U)
           ((FGComoduleCat.baseChange R H A).obj
-            (of (SymmetricAlgebra.homogeneousSubmodule R V m))) := by
-  obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin (R := R) (M := V)
-  have hE (k : ℕ) : isProjective R H (of (⋀[R]^k V)) :=
-    (isProjective_iff _).mpr (inferInstanceAs (Module.Projective R (⋀[R]^k V)))
-  exact ⟨_, (isProjective R H).prop_of_isLimit_fan (biproduct.isLimit _)
-      fun k : Fin (n + 1) ↦ hE k,
-    fun A _ _ m ↦ tensorThickHull_baseChange A <|
-      tensorThickHull_biproduct_exteriorPower_symmetricPower (fun k hk ↦
-        exteriorPower.subsingleton_of_span_eq_top_of_card_lt g hg k (by simpa)) m⟩
+            (of (SymmetricAlgebra.homogeneousSubmodule R V m))) :=
+  have ⟨U, hU, h⟩ := exists_forall_tensorThickHull_symmetricPower R H V
+  ⟨U, hU, fun A _ _ m ↦ tensorThickHull_baseChange A (h m)⟩
 
 end TauCeti.FGComoduleCat

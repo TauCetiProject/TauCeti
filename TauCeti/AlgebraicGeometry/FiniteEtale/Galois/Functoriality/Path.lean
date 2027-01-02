@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Functoriality
+import Mathlib.GroupTheory.GroupAction.Transitive
 import TauCeti.CategoryTheory.Aut.Torsor
 
 /-!
@@ -21,8 +22,13 @@ the homomorphism `mapAutFiber` induced by `f`, followed by conjugation by `γ`. 
 it by conjugation by an element of `π₁(S, y)` (`mapAutFiberPath_eq_conj`), and these homomorphisms
 compose, with the evident composite of paths (`mapAutFiberPath_mapAutFiberPath`).
 
+The image of `mapAutFiberPath f hx γ` acts transitively on the geometric fibre of a finite étale
+`S`-scheme `Y` exactly when `π₁(T, x)` does so on that of the base change `Y ×_S T`
+(`isPretransitive_range_mapAutFiberPath_iff`), for instance when `T` and `Y ×_S T` are connected.
+
 If `f` has a section `s`, an étale path `γ` in `T` from a point of `s` to `x` gives a section
-`mapAutFiberSection f s hs hf hx γ` of `π₁(T, x) → π₁(S, y)`. For a morphism `g` of schemes with
+`mapAutFiberSection f s hs hf hx γ` of `π₁(T, x) → π₁(S, y)`, with the same image as
+`mapAutFiberPath s hs γ` (`range_mapAutFiberSection`). For a morphism `g` of schemes with
 sections, the homomorphism `mapAutFiberPath g` carries the section for one path to the section for
 the composite path (`mapAutFiberPath_mapAutFiberSection`).
 
@@ -87,6 +93,22 @@ theorem mapAutFiberPath_eq_conj (γ γ' : fiber y₀ ≅ fiber y) (σ : Aut (fib
       .of (γ.symm ≪≫ γ') * mapAutFiberPath f hx γ σ * (.of (γ.symm ≪≫ γ'))⁻¹ := by
   rw [mapAutFiberPath_apply, mapAutFiberPath_apply, Iso.conjAut_eq_conj γ γ', Iso.sdiv_def]
 
+/-- Following the path `γ` by a loop `τ` at `y` conjugates `mapAutFiberPath` by `τ`. -/
+theorem mapAutFiberPath_trans_asIso (γ : fiber y₀ ≅ fiber y) (τ : Aut (fiber y))
+    (σ : Aut (fiber x)) :
+    mapAutFiberPath f hx (γ ≪≫ τ.asIso) σ = τ * mapAutFiberPath f hx γ σ * τ⁻¹ := by
+  rw [mapAutFiberPath_eq_conj f hx γ, Iso.symm_self_id_assoc]
+
+/-- **Dependence on the point of the source.** For an étale path `β` in `T` from `x` to `x₂`, the
+homomorphism of `f` with the path `γ` at `x₂`, preceded by conjugation by `β`, is the homomorphism
+at `x` with the path `f(β)` followed by `γ`. -/
+theorem mapAutFiberPath_conjAut {x₂ : Spec (.of Ω'') ⟶ T} {y₂ : Spec (.of Ω'') ⟶ S}
+    (hx₂ : x₂ ≫ f = y₂) (β : fiber x ≅ fiber x₂) (γ : fiber y₂ ≅ fiber y) (σ : Aut (fiber x)) :
+    mapAutFiberPath f hx₂ γ (β.conjAut σ) =
+      mapAutFiberPath f hx (mapFiberIso f hx hx₂ β ≪≫ γ) σ := by
+  rw [mapAutFiberPath_apply, mapAutFiberPath_apply, mapAutFiber_conjAut f hx hx₂,
+    Iso.trans_conjAut]
+
 /-- **Composition.** The homomorphisms of `f` with the path `γ` and of `g` with the path `δ` compose
 to the homomorphism of `f ≫ g` with the path `g(γ)` followed by `δ`. -/
 theorem mapAutFiberPath_mapAutFiberPath {g : S ⟶ U} {h : T ⟶ U} (hfg : f ≫ g = h)
@@ -105,6 +127,44 @@ theorem mapAutFiber_mapAutFiberPath {g : S ⟶ U} {h : T ⟶ U} (hfg : f ≫ g =
     mapAutFiber g hy (mapAutFiberPath f hx γ σ) =
       (mapFiberIso g hy₀ hy γ).conjAut (mapAutFiber h hxz σ) := by
   rw [mapAutFiberPath_apply, mapAutFiber_conjAut g hy₀ hy, mapAutFiber_mapAutFiber hfg hx hy₀ hxz]
+
+/-- The image of `π₁(T, x)` in `π₁(S, y)`, for any étale path from the image of `x` to `y`, acts
+transitively on the geometric fibre at `y` of a finite étale `S`-scheme `Y` if and only if
+`π₁(T, x)` acts transitively on the geometric fibre at `x` of the base change `Y ×_S T`. -/
+theorem isPretransitive_range_mapAutFiberPath_iff (γ : fiber y₀ ≅ fiber y)
+    (Y : FiniteEtaleScheme S) :
+    MulAction.IsPretransitive (mapAutFiberPath f hx γ).toMonoidHom.range ((fiber y).obj Y) ↔
+      MulAction.IsPretransitive (Aut (fiber x)) ((fiber x).obj ((pullback f).obj Y)) := by
+  subst hx
+  let e : (fiber x).obj ((pullback f).obj Y) ≅ (fiber y).obj Y :=
+    (pullbackCompFiberIso f x ≪≫ γ).app Y
+  -- The bijection `e` is equivariant along `mapAutFiberPath f _ γ`.
+  have he (σ : Aut (fiber x)) (w : (fiber x).obj ((pullback f).obj Y)) :
+      mapAutFiberPath f rfl γ σ • e.hom w = e.hom (σ • w) := by
+    rw [mapAutFiberPath_apply, mapAutFiber_eq_conjAut, eqToIso_refl, Iso.trans_refl,
+      ← Iso.trans_conjAut]
+    -- On the fibre of `(pullback f).obj Y` the restriction of `σ` along `pullback f` acts as `σ` by
+    -- definition of whiskering.
+    exact Iso.conjAut_smul_hom_app _
+      (((Functor.whiskeringLeft _ _ _).obj (pullback f)).mapAut (fiber x) σ) w
+  let e' : (fiber x).obj ((pullback f).obj Y)
+      →ₑ[(mapAutFiberPath f rfl γ).toMonoidHom.rangeRestrict] (fiber y).obj Y :=
+    ⟨e.hom, fun σ w ↦ (he σ w).symm⟩
+  exact (MulAction.isPretransitive_congr (f := e') (MonoidHom.rangeRestrict_surjective _)
+    (ConcreteCategory.bijective_of_isIso e.hom)).symm
+
+/-- For a section `s` of `f` and an étale path `γ` in `T` from a point of `s` to `x`, the section
+`π₁(S, y) →ₜ* π₁(T, x)` of `mapAutFiber f` given by `s` and `γ` has the same image as the
+homomorphism of `s` with the path `γ`. -/
+theorem range_mapAutFiberSection (s : S ⟶ T) {z₀ : Spec (.of Ω') ⟶ S} {x₀ : Spec (.of Ω') ⟶ T}
+    (hs : z₀ ≫ s = x₀) (hf : x₀ ≫ f = z₀) (γ : fiber x₀ ≅ fiber x) :
+    (mapAutFiberSection f s hs hf hx γ).toMonoidHom.range =
+      (mapAutFiberPath s hs γ).toMonoidHom.range := by
+  ext τ
+  rw [MonoidHom.mem_range, MonoidHom.mem_range]
+  -- The two homomorphisms differ by the conjugation along the image of `γ` in `S`.
+  exact (mapFiberIso f hf hx γ).symm.conjAut.toEquiv.exists_congr fun σ ↦ Eq.congr_left <|
+    (mapAutFiberSection_apply f s hs hf hx γ σ).trans (mapAutFiberPath_apply s hs γ _).symm
 
 end Path
 
