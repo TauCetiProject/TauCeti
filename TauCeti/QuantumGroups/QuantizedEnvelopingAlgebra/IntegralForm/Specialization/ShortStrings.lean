@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
-import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.QuantumGroups.QuantumInteger.Torsion
 
 /-!
@@ -37,6 +36,9 @@ In the namespace `TauCeti.QuantizedEnvelopingAlgebra`:
   `stringBound_eq_top_of_charZero`: the values of `rᵢ`.
 * `specializedDividedE_eq_inv_smul_pow`, `specializedDividedF_eq_inv_smul_pow`: below `rᵢ` the
   divided powers are `Eᵢⁿ / [n]ᵢ!` and `Fᵢⁿ / [n]ᵢ!`.
+* `specializedDividedE_smul_eq_zero_of_not_dvd`, `specializedDividedF_smul_eq_zero_of_not_dvd`: a
+  vector killed by `Eᵢ` or `Fᵢ` is killed by `Eᵢ^(n)` or `Fᵢ^(n)` for every `n` that is not a
+  multiple of `rᵢ`.
 * `HasShortStrings.of_injective`, `HasShortStrings.of_surjective`: short strings pass to submodules
   and quotients.
 * `HasShortStrings.dividedE_smul_eq_zero`, `HasShortStrings.dividedF_smul_eq_zero`: with short
@@ -128,21 +130,53 @@ theorem specializedDividedF_eq_inv_smul_pow {i : ι} {n : ℕ} (hn : n < stringB
 
 variable {M : Type*} [AddCommGroup M] [Module (IntegralFormBaseChange D k) M]
 
+omit [DecidableEq ι] in
+/-- `[n + 1]ᵢ`, as the binomial `[n + 1 choose n]ᵢ`, is nonzero in `k` if `rᵢ` does not divide
+`n + 1`. -/
+private theorem algebraMap_laurentQuantumBinomialAt_succ_self_ne_zero {i : ι} {n : ℕ}
+    (hn : ∀ r : ℕ, stringBound D k i = r → ¬ r ∣ n + 1) :
+    algebraMap ℤ[T;T⁻¹] k (laurentQuantumBinomialAt D i (n + 1) n) ≠ 0 := fun h0 => by
+  rw [laurentQuantumBinomialAt_def, algebraMap_laurentEval_T,
+    ← laurentQuantumBinomial_symm (Nat.le_add_right n 1), Nat.add_sub_cancel_left,
+    laurentQuantumBinomial_one_right, ← qInt_add_inv_eq_laurentEval] at h0
+  obtain ⟨r, hr⟩ := exists_quantumOrder_eq_of_qInt_eq_zero n.succ_pos h0
+  exact hn r ((stringBound_def D k i).trans hr) ((qInt_eq_zero_iff_of_quantumOrder_eq hr _).1 h0)
+
+/-- A vector killed by `Eᵢ` is killed by `Eᵢ^(n)`, `n ≠ 0`, unless `n` is a multiple of `rᵢ`. If
+`rᵢ = ∞` there is no exception. -/
+theorem specializedDividedE_smul_eq_zero_of_not_dvd {i : ι} {x : M}
+    (hx : specializedDividedE D k i 1 • x = 0) {n : ℕ} (hn₀ : n ≠ 0)
+    (hn : ∀ r : ℕ, stringBound D k i = r → ¬ r ∣ n) : specializedDividedE D k i n • x = 0 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn₀
+  have h1 := specializedDividedE_mul_specializedDividedE D k i n 1
+  rw [← inv_smul_eq_iff₀ (algebraMap_laurentQuantumBinomialAt_succ_self_ne_zero hn)] at h1
+  rw [← h1, ← smul_one_mul _ (specializedDividedE D k i n * _), mul_smul, mul_smul, hx,
+    smul_zero, smul_zero]
+
+/-- A vector killed by `Fᵢ` is killed by `Fᵢ^(n)`, `n ≠ 0`, unless `n` is a multiple of `rᵢ`. If
+`rᵢ = ∞` there is no exception. -/
+theorem specializedDividedF_smul_eq_zero_of_not_dvd {i : ι} {x : M}
+    (hx : specializedDividedF D k i 1 • x = 0) {n : ℕ} (hn₀ : n ≠ 0)
+    (hn : ∀ r : ℕ, stringBound D k i = r → ¬ r ∣ n) : specializedDividedF D k i n • x = 0 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn₀
+  have h1 := specializedDividedF_mul_specializedDividedF D k i n 1
+  rw [← inv_smul_eq_iff₀ (algebraMap_laurentQuantumBinomialAt_succ_self_ne_zero hn)] at h1
+  rw [← h1, ← smul_one_mul _ (specializedDividedF D k i n * _), mul_smul, mul_smul, hx,
+    smul_zero, smul_zero]
+
 /-- A vector killed by `Eᵢ` is killed by `Eᵢ^(n)` for `0 < n < rᵢ`. -/
 theorem specializedDividedE_smul_eq_zero_of_lt {i : ι} {x : M}
     (hx : specializedDividedE D k i 1 • x = 0) {n : ℕ} (hn₀ : n ≠ 0)
-    (hn : n < stringBound D k i) : specializedDividedE D k i n • x = 0 := by
-  rw [specializedDividedE_eq_inv_smul_pow hn,
-    ← smul_one_mul _ (specializedDividedE D k i 1 ^ n), mul_smul,
-    pow_smul_eq_zero_of_le (Nat.one_le_iff_ne_zero.mpr hn₀) (by rwa [pow_one]), smul_zero]
+    (hn : n < stringBound D k i) : specializedDividedE D k i n • x = 0 :=
+  specializedDividedE_smul_eq_zero_of_not_dvd hx hn₀ fun r hr hd =>
+    (Nat.le_of_dvd (Nat.pos_of_ne_zero hn₀) hd).not_gt (by rwa [hr, Nat.cast_lt] at hn)
 
 /-- A vector killed by `Fᵢ` is killed by `Fᵢ^(n)` for `0 < n < rᵢ`. -/
 theorem specializedDividedF_smul_eq_zero_of_lt {i : ι} {x : M}
     (hx : specializedDividedF D k i 1 • x = 0) {n : ℕ} (hn₀ : n ≠ 0)
-    (hn : n < stringBound D k i) : specializedDividedF D k i n • x = 0 := by
-  rw [specializedDividedF_eq_inv_smul_pow hn,
-    ← smul_one_mul _ (specializedDividedF D k i 1 ^ n), mul_smul,
-    pow_smul_eq_zero_of_le (Nat.one_le_iff_ne_zero.mpr hn₀) (by rwa [pow_one]), smul_zero]
+    (hn : n < stringBound D k i) : specializedDividedF D k i n • x = 0 :=
+  specializedDividedF_smul_eq_zero_of_not_dvd hx hn₀ fun r hr hd =>
+    (Nat.le_of_dvd (Nat.pos_of_ne_zero hn₀) hd).not_gt (by rwa [hr, Nat.cast_lt] at hn)
 
 section Subspace
 

@@ -23,6 +23,8 @@ the restrictions of the `U_R`-structures.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedK_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedE_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.specializedDividedF_smul_tmul`: the action of the generators.
+* `TauCeti.QuantizedEnvelopingAlgebra.tmul_specializedDividedF_smul_mem_of_forall`: for a submodule
+  `P` of `M ⊗ N`, the set of the `x` with `x ⊗ N ⊆ P` is stable under the `Fᵢ^(r)`.
 -/
 
 public section
@@ -87,5 +89,32 @@ theorem specializedDividedF_smul_tmul (i : ι) (r : ℕ) (m : M) (n : N) :
   simp only [← mul_smul]
   exact smul_tmul_of_comul_eq_sum
     (by simp only [comul_specializedDividedF, algebraMap_smul]) m n
+
+section Submodule
+
+variable {M N : Type*} [AddCommGroup M] [Module R M] [Module (IntegralFormBaseChange D R) M]
+  [IsScalarTower R (IntegralFormBaseChange D R) M]
+  [AddCommGroup N] [Module R N] [Module (IntegralFormBaseChange D R) N]
+  [IsScalarTower R (IntegralFormBaseChange D R) N]
+
+/-- Let `P` be a `U_R`-submodule of `M ⊗ N`. If `x ⊗ N ⊆ P`, then `Fᵢ^(r) x ⊗ N ⊆ P`. -/
+theorem tmul_specializedDividedF_smul_mem_of_forall {P : Submodule 𝒰 (Tensor R 𝒰 M N)} {x : M}
+    (hx : ∀ y : N, tmul R 𝒰 x y ∈ P) (i : ι) (r : ℕ) (y : N) :
+    tmul R 𝒰 (specializedDividedF D R i r • x) y ∈ P := by
+  induction r using Nat.strong_induction_on generalizing y with
+  | _ r ih =>
+  have h1 := P.smul_mem (specializedDividedF D R i r)
+    (hx (specializedK D R (D.simpleTorus i) ^ r • y))
+  have h2 : specializedK D R (-D.simpleTorus i) ^ r •
+      specializedK D R (D.simpleTorus i) ^ r • y = y := by
+    rw [← mul_smul, pow_mul_pow_eq_one r
+      (by rw [← specializedK_add, neg_add_cancel, specializedK_zero]), one_smul]
+  rw [specializedDividedF_smul_tmul, sum_range_succ] at h1
+  simp only [mul_zero, Nat.sub_self, Nat.cast_zero, T_zero, map_one, one_smul,
+    specializedDividedF_zero, h2] at h1
+  exact (Submodule.add_mem_iff_right P (sum_mem fun a ha =>
+    (P.restrictScalars R).smul_mem _ (ih a (mem_range.1 ha) _))).1 h1
+
+end Submodule
 
 end TauCeti.QuantizedEnvelopingAlgebra

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.HighestWeight
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Shift
 
@@ -29,6 +30,8 @@ for arbitrarily large `r` (`exists_algebraMap_laurentQuantumBinomial_ne_zero`), 
   the weight of a highest-weight vector killed by all large divided powers of the `Fᵢ` is dominant.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.isDominant`: the weight of a
   highest-weight vector is dominant, if the type-1 module has only finitely many weights.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.dividedF_smul_eq_zero_of_lt`: in a
+  simple type-1 module, `Fᵢ^(r) m = 0` for `r > ⟨λ, hᵢ⟩ ≥ 0`.
 
 ## References
 
@@ -83,6 +86,43 @@ theorem IsHighestWeightVector.isDominant (hm : IsHighestWeightVector D w lam m)
     (h : SatisfiesWeightLaws D M w) (hfin : {μ | w μ ≠ ⊥}.Finite) : D.IsDominant lam :=
   hm.isDominant_of_dividedF_smul_eq_zero h fun i =>
     h.exists_forall_dividedF_smul_eq_zero hfin i (Submodule.mem_iSup_of_mem lam hm.mem)
+
+/-- **`Fᵢ^(r) m = 0` for `r > ⟨λ, hᵢ⟩`**, if `⟨λ, hᵢ⟩ ≥ 0` and `m` is a highest-weight vector of
+weight `λ` in a simple type-1 module. The weight `λ` need not be dominant. -/
+theorem IsHighestWeightVector.dividedF_smul_eq_zero_of_lt [DecidableEq X]
+    [IsSimpleModule (IntegralFormBaseChange D k) M] {G : InternalGrading k M X}
+    (hm : IsHighestWeightVector D G.piece lam m) (h : SatisfiesWeightLaws D M G.piece) {i : ι}
+    (hlam : 0 ≤ D.coweight lam i) {r : ℕ} (hr : D.coweight lam i < r) :
+    specializedDividedF D k i r • m = 0 := by
+  induction r using Nat.strong_induction_on with
+  | _ r ih =>
+  by_contra hne
+  -- Otherwise `Fᵢ^(r) m` is a highest-weight vector of a weight other than `λ`.
+  have hx : IsHighestWeightVector D G.piece (lam - r • D.root i)
+      (specializedDividedF D k i r • m) := by
+    refine ⟨h.dividedF_smul_mem hm.mem i r, fun j a => ?_, hne⟩
+    by_cases hij : j = i
+    swap
+    · rw [← mul_smul, (commute_specializedDividedE_specializedDividedF hij _ _).eq, mul_smul,
+        hm.dividedE_succ_smul, smul_zero]
+    rw [hij, h.dividedE_smul_dividedF_smul hm.mem]
+    refine sum_eq_zero fun t ht => ?_
+    have ht' : t ≤ a + 1 ∧ t ≤ r := by
+      rw [mem_range] at ht
+      omega
+    obtain hlt | rfl := ht'.1.lt_or_eq
+    · obtain ⟨b, hb⟩ : ∃ b, a + 1 - t = b + 1 := ⟨a - t, by omega⟩
+      rw [hb, hm.dividedE_succ_smul, smul_zero, smul_zero]
+    by_cases h1 : D.coweight lam i < (r - (a + 1) : ℕ)
+    · rw [Nat.sub_self, specializedDividedE_zero, one_smul, ih _ (by omega) h1, smul_zero]
+    · obtain ⟨c, hc⟩ : ∃ c : ℕ, D.coweight lam i + (a + 1 : ℕ) - r = c :=
+        ⟨(D.coweight lam i + (a + 1 : ℕ) - r).toNat, by omega⟩
+      rw [← D.coweight_def, hc, signedLaurentQuantumBinomial_natCast,
+        laurentQuantumBinomial_eq_zero_of_lt (by omega), map_zero, zero_smul]
+  have hw := hm.weight_unique hx h hm.span_eq_top hx.span_eq_top
+  obtain ⟨s, rfl⟩ : ∃ s, r = s + 1 := ⟨r - 1, by omega⟩
+  exact D.add_succ_nsmul_root_ne_zero (zero_mem _) i s
+    (by rw [zero_add]; exact sub_eq_self.1 hw.symm)
 
 end QuantizedEnvelopingAlgebra
 

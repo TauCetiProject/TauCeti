@@ -15,7 +15,8 @@ Let `U_k = k ⊗_A U_A` be the specialized integral form of a quantized envelopi
 graded `U_k`-module, a vector of weight `μ` is *primitive* if every divided power `Eᵢ^(r)`, `r > 0`,
 kills it. At a root of unity this is stronger than being killed by every `Eᵢ`. This file defines
 the space of primitive vectors of weight `μ` and shows that `U_k`-linear maps between type-1 modules
-preserve it.
+preserve it. A vector of a type-1 module killed by every `Eᵢ^(r)`, `r > 0`, is a sum of primitive
+vectors.
 
 ## Main definitions
 
@@ -25,6 +26,9 @@ preserve it.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.map_mem_primitiveVectors`: a
   `U_k`-linear map between type-1 modules maps primitive vectors to primitive vectors.
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.mem_of_forall_dividedE_smul_eq_zero`: a
+  subspace that contains the primitive vectors contains every vector killed by all `Eᵢ^(r)` with
+  `r > 0`.
 
 ## References
 
@@ -58,6 +62,21 @@ def primitiveVectors (μ : X) : Submodule k M where
 theorem mem_primitiveVectors {μ : X} {m : M} : m ∈ primitiveVectors D G μ ↔
     m ∈ G.piece μ ∧ ∀ i r, specializedDividedE D k i (r + 1) • m = 0 :=
   Iff.rfl
+
+/-- A subspace of a type-1 module that contains every primitive vector contains every vector `x`
+killed by every `Eᵢ^(r)`, `r > 0`. The vector `x` need not be a weight vector. -/
+theorem SatisfiesWeightLaws.mem_of_forall_dividedE_smul_eq_zero
+    (h : SatisfiesWeightLaws D M G.piece) {S : Submodule k M}
+    (hS : ∀ μ, primitiveVectors D G μ ≤ S) {x : M}
+    (hx : ∀ i r, specializedDividedE D k i (r + 1) • x = 0) : x ∈ S := by
+  classical
+  rw [← DirectSum.sum_support_decompose G.piece x]
+  refine Submodule.sum_mem _ fun ν _ => hS ν (mem_primitiveVectors.2
+    ⟨SetLike.coe_mem _, fun i r => ?_⟩)
+  have hE : LinearMap.IsHomogeneous (Algebra.lsmul k k M (specializedDividedE D k i (r + 1)))
+      G.piece G.piece ((r + 1) • D.root i) :=
+    LinearMap.isHomogeneous_def.2 fun _ _ hy => h.dividedE_smul_mem hy i (r + 1)
+  simpa [hx] using hE.map_decompose ν x
 
 /-- A `U_k`-linear map between type-1 modules maps primitive vectors of weight `μ` to primitive
 vectors of weight `μ`. -/
