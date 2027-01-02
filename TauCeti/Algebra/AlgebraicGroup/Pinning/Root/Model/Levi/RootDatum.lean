@@ -91,6 +91,13 @@ theorem hom_standardLeviTorusCoordinateMap (J : Set b.support) :
       T.coordinateMap.hom (M.standardLeviHopfIdeal_le_ker J) :=
   hom_liftQuotient ..
 
+/-- The restriction to the torus of the class on `M_J` of a function `x` on `G` is that of `x`. -/
+@[simp↓]
+theorem standardLeviTorusCoordinateMap_mk (J : Set b.support) (x : H) :
+    (M.standardLeviTorusCoordinateMap J).hom
+        (Ideal.Quotient.mk (M.standardLeviHopfIdeal J).toIdeal x) = T.coordinateMap.hom x :=
+  liftQuotient_mk _ _ (M.standardLeviHopfIdeal_le_ker J) x
+
 /-- The inclusion of `T` in `M_J` followed by that of `M_J` in `G` is the inclusion of `T` in
 `G`. -/
 @[reassoc (attr := simp)]

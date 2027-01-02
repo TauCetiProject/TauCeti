@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
 import TauCeti.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Span.Independent
 
 /-!
 # Weight spaces of the adjoint representation
@@ -422,12 +423,8 @@ theorem iSup_adjointWeightSpace_eq_top_iff (π : H →ₐc[R] MonoidAlgebra R M)
 the property `p` exactly when `α` has this property. -/
 theorem mem_iSup_adjointWeightSpace_iff_of_mem {π : H →ₐc[R] MonoidAlgebra R M} {p : M → Prop}
     {α : M} {x : Module.Dual R (Bialgebra.CotangentSpace R H)} (hx : x ∈ adjointWeightSpace π α)
-    (hx₀ : x ≠ 0) : x ∈ ⨆ (χ) (_ : p χ), adjointWeightSpace π χ ↔ p α := by
-  refine ⟨fun h ↦ by_contra fun hα ↦ hx₀ ?_,
-    fun h ↦ Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem h hx)⟩
-  exact Submodule.disjoint_def.mp
-    ((isInternal_adjointWeightSpace π).submodule_iSupIndep.disjoint_biSup (y := {χ | p χ}) hα)
-      x hx h
+    (hx₀ : x ≠ 0) : x ∈ ⨆ (χ) (_ : p χ), adjointWeightSpace π χ ↔ p α :=
+  (isInternal_adjointWeightSpace π).submodule_iSupIndep.mem_biSup_iff_of_mem hx hx₀
 
 /-- **There are no nontrivial adjoint weights exactly when the trivial weight submodule is the
 whole Lie algebra**, that is, when `D(M)` acts trivially on the Lie algebra of `G`. -/

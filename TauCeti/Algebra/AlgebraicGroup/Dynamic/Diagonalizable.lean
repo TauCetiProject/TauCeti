@@ -215,10 +215,9 @@ theorem existsUnique_groupLike_liftBialgHom_eq_single (hπ : Function.Surjective
         χ.val = MonoidAlgebra.single x 1 := by
   -- Restriction to `D(X)` is an isomorphism from `Z_G(λ)`.
   let r := Bialgebra.Quotient.liftBialgHom _ π (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ)
-  have hr (h : H) : r (Ideal.Quotient.mk _ h) = π h := Bialgebra.Quotient.liftBialgHom_mk _ _ _ h
   have hinj : Function.Injective r := Bialgebra.Quotient.liftBialgHom_injective _ π _ fun h hh ↦
     HopfIdeal.mem_toIdeal.mpr (hψ h (BialgHom.mem_ker_toAlgHom_toRingHom.mp hh))
-  have hbij : Function.Bijective r := ⟨hinj, fun y ↦ (hπ y).imp' _ fun h hh ↦ (hr h).trans hh⟩
+  have hbij : Function.Bijective r := ⟨hinj, Bialgebra.Quotient.liftBialgHom_surjective _ π _ hπ⟩
   let e := BialgEquiv.ofBijective r hbij
   -- The characters of `P_G(λ)` are those of `Z_G(λ)`, compatibly with the restriction to `D(X)`.
   have hres (χ : GroupLike R

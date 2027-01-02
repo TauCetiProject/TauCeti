@@ -128,6 +128,20 @@ theorem mkQuotient_comp_quotientAction_inv (hI : I.IsStable σ) (w : W) :
     H.mkQuotient I ≫ (hI.quotientAction w).asIso.inv = (σ w).asIso.inv ≫ H.mkQuotient I :=
   mkQuotient_comp_quotientIsoOfComapEq_inv _ _ _
 
+/-- The restricted action sends the class of `x` to the class of `σ w x`. -/
+@[simp↓]
+theorem quotientAction_hom_mk (hI : I.IsStable σ) (w : W) (x : H) :
+    (hI.quotientAction w).asIso.hom.hom (Ideal.Quotient.mk I.toIdeal x) =
+      Ideal.Quotient.mk I.toIdeal ((σ w).asIso.hom.hom x) :=
+  quotientIsoOfComapEq_hom_mk _ _ _ x
+
+/-- The inverse of the restricted action sends the class of `x` to the class of `(σ w)⁻¹ x`. -/
+@[simp↓]
+theorem quotientAction_inv_mk (hI : I.IsStable σ) (w : W) (x : H) :
+    (hI.quotientAction w).asIso.inv.hom (Ideal.Quotient.mk I.toIdeal x) =
+      Ideal.Quotient.mk I.toIdeal ((σ w).asIso.inv.hom x) :=
+  quotientIsoOfComapEq_inv_mk _ _ _ x
+
 /-- **Uniqueness of the restricted action**: it is the only action on a stable closed subgroup for
 which the inclusion is equivariant. -/
 theorem eq_quotientAction (hI : I.IsStable σ) {τ : W →* Aut (H.quotient I)}
