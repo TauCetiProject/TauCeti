@@ -30,6 +30,10 @@ with the finiteness of the multiplicities.
 The enumeration sorts `ι` lexicographically by the value of `f` and, among indices with equal
 values, by an arbitrary well-ordering of `ι`; each index is then sent to the number of indices
 below it, which is finite.
+
+A set `S` that has exactly one point in each gap `(t n, t (n + 1))` of a sequence `t`, and no other
+points, is listed in strictly increasing order by these points
+(`exists_strictMono_range_eq_of_existsUnique_mem_Ioo`).
 -/
 
 public section
@@ -93,5 +97,23 @@ theorem tendsto_comp_atTop_of_finite_setOf_le {ι α : Type*} [LinearOrder α] {
   rw [← Nat.cofinite_eq_atTop]
   refine tendsto_atTop.2 fun a ↦ eventually_cofinite.2 ?_
   exact ((hf a).preimage he.injOn).subset fun k hk ↦ le_of_lt (not_le.1 hk)
+
+/-- **Enumeration by separating points.** Let `S` have exactly one point in each interval
+`(t n, t (n + 1))`, and suppose that no `t n` lies in `S`, that all points of `S` are larger than
+`t 0` and that each of them is smaller than some `t n`. Then a strictly increasing sequence lists
+`S`, and its term number `n` lies in `(t n, t (n + 1))`.
+
+Adapted from B. Braams, `lean-DLMF`, `DLMFMathlib/Topology/Order/ZeroEnumeration.lean`. -/
+theorem exists_strictMono_range_eq_of_existsUnique_mem_Ioo {α : Type*} [LinearOrder α] {S : Set α}
+    {t : ℕ → α} (h₀ : ∀ x ∈ S, t 0 < x) (ht : ∀ x ∈ S, ∃ n, x < t n) (hS : ∀ n, t n ∉ S)
+    (hu : ∀ n, ∃! x, x ∈ Ioo (t n) (t (n + 1)) ∧ x ∈ S) :
+    ∃ e : ℕ → α, StrictMono e ∧ (∀ n, e n ∈ Ioo (t n) (t (n + 1))) ∧ range e = S := by
+  choose e he heu using hu
+  refine ⟨e, strictMono_nat_of_lt_succ fun n ↦ (he n).1.2.trans (he (n + 1)).1.1,
+    fun n ↦ (he n).1, Subset.antisymm (range_subset_iff.2 fun n ↦ (he n).2) fun x hx ↦ ?_⟩
+  obtain ⟨n, hn, hn'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun n ↦ x < t n) (h₀ x hx).not_gt (ht x hx)
+  have hlt : t n < x := lt_of_le_of_ne (not_lt.mp hn) fun h ↦ hS n (h ▸ hx)
+  exact ⟨n, (heu n x ⟨⟨hlt, hn'⟩, hx⟩).symm⟩
 
 end TauCeti
