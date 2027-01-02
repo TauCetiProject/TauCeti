@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.TensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
+import TauCeti.LinearAlgebra.Trace.Submodule
 
 /-!
 # Adjoint weight vectors shift the weights of a representation
@@ -41,8 +41,8 @@ commutative group, and `V` any comodule, of any rank.
   of a diagonalizable group acts on an adjoint weight space through the differential of its weight.
 * `Derivation.exists_forall_lie_eq_apply_smul`: for every additive function `c` on the characters,
   some vector of `𝔤` acts on the weight space of each character `χ` by the scalar `c χ`.
-* `Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace`: for a homomorphism from a split torus,
-  adjoint weight spaces of weights that are not opposite are orthogonal for the Killing form.
+* `Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace`: adjoint weight spaces of weights that
+  are not opposite are orthogonal for the Killing form.
 
 ## References
 
@@ -161,30 +161,24 @@ theorem exists_forall_lie_eq_apply_smul {A : Type*} [AddCommGroup A]
   simp [f]
 
 /-- **Adjoint weight spaces are orthogonal for the Killing form** unless their weights are
-opposite. Let `π` be the coordinate morphism of a homomorphism from a split torus to `G`, over a
-domain of characteristic zero. The Killing form of the Lie algebra of `G` pairs the weight spaces of
-the characters `α` and `β` to zero when `α + β ≠ 0`. -/
-theorem killingForm_eq_zero_of_mem_adjointWeightSpace [IsDomain R] [CharZero R] {σ : Type*}
-    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative (σ →₀ ℤ))} {α β : σ →₀ ℤ} (hαβ : α + β ≠ 0)
-    {x y : Module.Dual R (Bialgebra.CotangentSpace R H)}
-    (hx : x ∈ adjointWeightSpace π (Multiplicative.ofAdd α))
-    (hy : y ∈ adjointWeightSpace π (Multiplicative.ofAdd β)) :
+opposite. Let `π` be the coordinate morphism of a homomorphism from a diagonalizable group to `G`.
+The Killing form of the Lie algebra of `G` pairs the weight spaces of the characters `α` and `β` to
+zero when `α * β ≠ 1`.
+
+Indeed `ad x ∘ ad y` maps the weight space of each character `χ` into that of `α * (β * χ) ≠ χ`, so
+its trace is zero. -/
+theorem killingForm_eq_zero_of_mem_adjointWeightSpace {π : H →ₐc[R] MonoidAlgebra R M} {α β : M}
+    (hαβ : α * β ≠ 1) {x y : Module.Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ adjointWeightSpace π α) (hy : y ∈ adjointWeightSpace π β) :
     killingForm R (Module.Dual R (Bialgebra.CotangentSpace R H)) x y = 0 := by
-  obtain ⟨j, hj⟩ := DFunLike.ne_iff.mp hαβ
-  -- Some vector `t` acts on the weight space of each character by its `j`-th exponent.
-  obtain ⟨t, ht⟩ := exists_forall_lie_eq_apply_smul π
-    ((Int.castAddHom R).comp (FunLike.evalAddMonoidHom (σ →₀ ℤ) j))
-  let κ := killingForm R (Module.Dual R (Bialgebra.CotangentSpace R H))
-  -- Invariance under the torus gives `(α j + β j) κ(x, y) = 0`.
-  have h : κ ⁅x, t⁆ y = κ x ⁅t, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ x t y
-  rw [← lie_skew, ht α x hx, ht β y hy] at h
-  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, map_neg, LinearMap.neg_apply,
-    LinearMap.map_smul₂, LinearMap.map_smul, smul_eq_mul, smul_eq_mul] at h
-  simp only [FunLike.evalAddMonoidHom_apply, Int.coe_castAddHom] at h
-  have hmul : ((α j + β j : ℤ) : R) * κ x y = 0 := by
-    push_cast
-    linear_combination -h
-  exact (mul_eq_zero.mp hmul).resolve_left (Int.cast_ne_zero.mpr hj)
+  classical
+  rw [killingForm_apply_apply]
+  refine LinearMap.trace_eq_zero_of_isInternal_of_le_comap_iSup_ne
+    (isInternal_adjointWeightSpace π) fun χ z hz ↦ ?_
+  rw [Submodule.mem_comap, LinearMap.comp_apply, LieAlgebra.ad_apply, LieAlgebra.ad_apply]
+  have hχ : α * (β * χ) ≠ χ := by rwa [← mul_assoc, Ne, mul_eq_right]
+  exact Submodule.mem_iSup_of_mem _ <| Submodule.mem_iSup_of_mem hχ <|
+    lie_mem_adjointWeightSpace_mul hx (lie_mem_adjointWeightSpace_mul hy hz)
 
 end Bracket
 

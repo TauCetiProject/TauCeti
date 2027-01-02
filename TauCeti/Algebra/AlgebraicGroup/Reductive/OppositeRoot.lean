@@ -101,8 +101,10 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
     exact (iSup_le fun β y hy ↦ h (Multiplicative.toAdd β) y hy :
       (⨆ β, Derivation.adjointWeightSpace T.coordinateMap.hom β) ≤ LinearMap.ker (κ.flip x)) hz
   -- The Killing form pairs the two weight spaces nontrivially, so the weights are opposite.
-  obtain rfl : β = -α := eq_neg_of_add_eq_zero_left <| by_contra fun h ↦
-    hyx (Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace h hy hx)
+  obtain rfl : β = -α := eq_neg_of_add_eq_zero_left <| by_contra fun h ↦ by
+    have hβα : Multiplicative.ofAdd β * Multiplicative.ofAdd α ≠ 1 := by
+      rwa [← ofAdd_add, Ne, ofAdd_eq_one]
+    exact hyx (Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace hβα hy hx)
   refine ⟨y, hy, fun h ↦ smul_ne_zero hi' hyx ?_⟩
   have h' : κ ⁅t, x⁆ y = κ t ⁅x, y⁆ := LieModule.traceForm_apply_lie_apply _ _ _ t x y
   rwa [ht hx, h, map_zero, map_smul, LinearMap.smul_apply, LieModule.traceForm_comm] at h'

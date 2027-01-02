@@ -165,8 +165,8 @@ theorem finrank_lieSubalgebra_add_finrank_inf_le (hH : reductiveCommHopfAlgPrope
   have hker : W ⊓ κ.orthogonal ⊤ = ⊥ := by
     refine eq_bot_iff.mpr (le_trans (inf_le_inf inf_le_left ?_)
       (hH.disjoint_lieSubalgebra_unipotentRadical_center B).le_bot)
-    rw [← killingCompl_top_eq_center]
-    exact le_rfl
+    rw [← killingCompl_top_eq_center, LieIdeal.toSubmodule_killingCompl,
+      LieSubmodule.top_toSubmodule]
   have h₁ := LinearMap.BilinForm.finrank_add_finrank_orthogonal hκ W
   rw [hker, finrank_bot] at h₁
   have h₂ := Submodule.finrank_mono horth

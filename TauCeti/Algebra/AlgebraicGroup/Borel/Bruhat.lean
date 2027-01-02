@@ -48,6 +48,8 @@ on Hopf ideals by conjugation, so the rational points of the normalizer of the s
 * `TauCeti.reductiveCommHopfAlgProperty.doubleCosetMk_eq_iff`: two points `n` and `n'` normalizing
   `T` have the same double coset exactly when `n⁻¹ * n' ∈ T(k)`.
 * `TauCeti.SplitMaximalTorus.weylGroupEquivDoubleCoset`: the bijection `W ≃ B(k) \\ G(k) / B(k)`.
+  `TauCeti.SplitMaximalTorus.weylGroupEquivDoubleCoset_symm_mk_eq_iff` describes its inverse: the
+  double coset of `g` corresponds to the class of `n` exactly when `g ∈ B(k) n B(k)`.
 * `TauCeti.reductiveCommHopfAlgProperty.finite_doubleCosetQuotient`: there are finitely many double
   cosets of `B(k)` in `G(k)`.
 
@@ -227,6 +229,40 @@ theorem weylGroupEquivDoubleCoset_normalizerCharacterHom (T : SplitMaximalTorus 
       (BialgHom.coe_normalizerQuotientCentralizerEquiv_mk _ T.surjective n).symm)
   rw [weylGroupEquivDoubleCoset, Equiv.trans_apply, h]
   exact Setoid.surjectiveKerEqEquiv_apply_mk ..
+
+/-- The inverse of the bijection of the Bruhat decomposition sends the double coset `B(k) n B(k)` of
+a point `n` of the normalizer of `T` to the class of `n` in the Weyl group. -/
+@[simp]
+theorem weylGroupEquivDoubleCoset_symm_mk (T : SplitMaximalTorus k H r)
+    (hH : reductiveCommHopfAlgProperty k (of k H)) {B : HopfIdeal k H}
+    (hB : IsBorelOverAlgClosed k (of k H) B) (hBT : B ≤ T.definingIdeal)
+    (n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective) :
+    (T.weylGroupEquivDoubleCoset hH hB hBT).symm
+        (DoubleCoset.mk (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
+          (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) n) =
+      ⟨BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n,
+        (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mpr ⟨n, rfl⟩⟩ :=
+  (Equiv.symm_apply_eq _).mpr
+    (T.weylGroupEquivDoubleCoset_normalizerCharacterHom hH hB hBT n _).symm
+
+/-- **The Bruhat cell of a rational point.** The inverse of the bijection of the Bruhat
+decomposition sends the double coset of `g` to the class of a point `n` of the normalizer of `T`
+exactly when `g` lies in `B(k) n B(k)`. -/
+theorem weylGroupEquivDoubleCoset_symm_mk_eq_iff (T : SplitMaximalTorus k H r)
+    (hH : reductiveCommHopfAlgProperty k (of k H)) {B : HopfIdeal k H}
+    (hB : IsBorelOverAlgClosed k (of k H) B) (hBT : B ≤ T.definingIdeal)
+    (g : WithConv (H →ₐ[k] k)) (n : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective)
+    (hn : BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective n ∈
+      BialgHom.weylGroup T.coordinateMap.hom T.surjective) :
+    (T.weylGroupEquivDoubleCoset hH hB hBT).symm
+        (DoubleCoset.mk (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
+          (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) g) = ⟨_, hn⟩ ↔
+      g ∈ DoubleCoset.doubleCoset (n : WithConv (H →ₐ[k] k))
+        (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k))
+        (CommHopfAlgCat.quotientPointsSubgroup H B (CommAlgCat.of k k)) := by
+  rw [Equiv.symm_apply_eq, weylGroupEquivDoubleCoset_normalizerCharacterHom, eq_comm,
+    DoubleCoset.eq, DoubleCoset.mem_doubleCoset]
+  simp only [SetLike.mem_coe]
 
 end SplitMaximalTorus
 

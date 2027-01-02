@@ -20,9 +20,9 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
-import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.NoCharacters
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Basic
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Character
 import TauCeti.Algebra.Lie.Basic
 
 /-!
@@ -122,20 +122,11 @@ theorem unipotentRadical_le_of_smoothUnipotent
     [IsReduced (quotient G B)] [ConnectedSpace (PrimeSpectrum (quotient G B))]
     [Group.IsSolvable (WithConv (quotient G B →ₐ[k] k))] (hBJ : B ≤ J)
     (hJ : smoothUnipotentCommHopfAlgProperty k (quotient G J)) : B.unipotentRadical ≤ J := by
-  have hJ' := (smoothUnipotentCommHopfAlgProperty_iff k _).mp hJ
-  let _ : Algebra.Smooth k (quotient G J) := hJ'.1
-  let _ : IsReduced (quotient G J) := isReduced_of_smooth k _
-  -- The characters of the subgroup cut out by `B` are trivial on the unipotent subgroup.
-  let φ := (CommHopfAlgCat.quotientMapOfLe G.obj hBJ).hom
-  have hφ (x : GroupLike k (quotient G B)) : φ x = 1 :=
-    congrArg GroupLike.val (groupLike_eq_one_of_forall_isUnipotentPoint hJ'.2
-      ⟨φ x, x.isGroupLikeElem_val.map φ⟩)
   intro x hx
   rw [mem_unipotentRadical, unipotentRadicalDefiningIdeal_eq_characterKernelIdeal] at hx
-  have h := (_root_.CommHopfAlgCat.characterKernelIdeal_toIdeal_le_ker_iff
-    (quotient G B).obj φ.toAlgHom).mpr hφ hx
+  have h := hJ.characterKernelIdeal_toIdeal_le_ker (CommHopfAlgCat.quotientMapOfLe G.obj hBJ) hx
   rw [← mem_toIdeal, ← CommHopfAlgCat.mkQuotient_ker G.obj J, RingHom.mem_ker]
-  simpa [φ] using h
+  simpa using h
 
 end HopfIdeal
 

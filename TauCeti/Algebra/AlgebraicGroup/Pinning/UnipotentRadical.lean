@@ -255,13 +255,15 @@ theorem killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical
       ∀ x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α),
         ∀ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd β),
           killingForm k (Dual k (Bialgebra.CotangentSpace k H)) x y = 0 := by
-    refine fun x hx y hy ↦
-      Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace (fun h ↦ ?_) hx hy
-    obtain rfl | hα := hα
-    · rw [zero_add] at h
-      exact ((Derivation.mem_nontrivialAdjointWeights ..).mp
-        ((T.isPositiveRoot_iff B β).mp hβ).1).1 (ofAdd_eq_one.mpr h)
-    · exact hα.not_neg hH hBT (eq_neg_of_add_eq_zero_right h ▸ hβ)
+    have hαβ : Multiplicative.ofAdd α * Multiplicative.ofAdd β ≠ 1 := by
+      intro h
+      rw [← ofAdd_add, ofAdd_eq_one] at h
+      obtain rfl | hα := hα
+      · rw [zero_add] at h
+        exact ((Derivation.mem_nontrivialAdjointWeights ..).mp
+          ((T.isPositiveRoot_iff B β).mp hβ).1).1 (ofAdd_eq_one.mpr h)
+      · exact hα.not_neg hH hBT (eq_neg_of_add_eq_zero_right h ▸ hβ)
+    exact fun x hx y hy ↦ Derivation.killingForm_eq_zero_of_mem_adjointWeightSpace hαβ hx hy
   rw [← LieSubalgebra.mem_toSubmodule, T.lieSubalgebra_unipotentRadical hH hBT] at hy
   obtain ⟨y, hy, rfl⟩ := hy
   rw [← LieSubalgebra.mem_toSubmodule, T.lieSubalgebra_eq_sup_iSup_isPositiveRoot hH hBT] at hx
@@ -272,10 +274,13 @@ theorem killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical
       ⨆ α, ⨆ _ : α = 0 ∨ T.IsPositiveRoot B α,
         Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) :=
     iSup₂_le fun α hα ↦ le_iSup₂_of_le α (.inr hα) le_rfl
+  have ht₀ : t ∈ Derivation.adjointWeightSpace T.coordinateMap.hom
+      (Multiplicative.ofAdd (0 : ULift.{u} (Fin r) →₀ ℤ)) := by
+    have h₀ : Multiplicative.ofAdd (0 : ULift.{u} (Fin r) →₀ ℤ) = 1 := ofAdd_zero
+    exact h₀.symm ▸ (T.mem_adjointWeightSpace_one_iff hH).mpr ht
   have hmem : t + x ∈ ⨆ α, ⨆ _ : α = 0 ∨ T.IsPositiveRoot B α,
       Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α) :=
-    add_mem (Submodule.mem_iSup_of_mem 0 (Submodule.mem_iSup_of_mem (.inl rfl)
-      ((T.mem_adjointWeightSpace_one_iff hH).mpr ht))) (hle hx')
+    add_mem (Submodule.mem_iSup_of_mem 0 (Submodule.mem_iSup_of_mem (.inl rfl) ht₀)) (hle hx')
   have h := LinearMap.BilinForm.apply_eq_zero_of_mem_biSup_of_forall _ hκ hmem hy
   rwa [← LieAlgebra.killingForm_of_equiv_apply Derivation.cotangentDualLieEquiv,
     Derivation.cotangentDualLieEquiv_apply, Derivation.cotangentDualLieEquiv_apply, map_add] at h
