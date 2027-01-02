@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Statistics.EValue.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 
