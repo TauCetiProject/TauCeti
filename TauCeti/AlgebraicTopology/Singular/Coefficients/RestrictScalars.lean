@@ -34,7 +34,6 @@ simplicial set of `X` and coefficients `k`, stated on singular homology.
 * `TopCat.restrictScalarsHomologyMap`: the comparison of homology.
 * `TopCat.restrictScalarsHomologyMap_eq_toSSet`: it is the comparison of simplicial homology for the
   singular simplicial set.
-* `TopCat.homologyπ_restrictScalarsHomologyMap`: the homology comparison on the class of a cycle.
 * `TopCat.restrictScalarsHomologyMap_naturality`: the homology comparison is natural in the space.
 * `TopCat.singularHomologyFunctor_map_app_comp_restrictScalarsHomologyMap`: the homology comparison
   is natural in the coefficients `T`.
@@ -75,19 +74,6 @@ simplicial homology for the singular simplicial set. -/
 lemma restrictScalarsHomologyMap_eq_toSSet (n : ℕ) :
     X.restrictScalarsHomologyMap f c n = (toSSet.obj X).restrictScalarsHomologyMap f c n :=
   (rfl)
-
-/-- The homology comparison on the class of a cycle `z` is the restriction of the class of the
-cycle `c_* z`. -/
-@[reassoc]
-lemma homologyπ_restrictScalarsHomologyMap (n : ℕ) :
-    ((toSSet.obj X).chainComplex T).homologyπ n ≫ X.restrictScalarsHomologyMap f c n =
-      cyclesMap ((toSSet.obj X).restrictScalarsChainMap f c) n ≫
-        ((((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).sc n).mapCyclesIso
-          (ModuleCat.restrictScalars f)).hom ≫
-        (ModuleCat.restrictScalars f).map
-          (((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).homologyπ n) := by
-  rw [← Category.assoc (cyclesMap _ _), ← SSet.restrictScalarsCyclesMap_eq]
-  exact (toSSet.obj X).homologyπ_restrictScalarsHomologyMap f c n
 
 /-- The homology comparison along an isomorphism of coefficients is an isomorphism. -/
 instance [IsIso c] (n : ℕ) : IsIso (X.restrictScalarsHomologyMap f c n) :=
