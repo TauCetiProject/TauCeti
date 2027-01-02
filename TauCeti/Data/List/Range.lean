@@ -36,6 +36,8 @@ concatenation `f 0 ++ ⋯ ++ f (n - 1)` of lists.
   `l₂`.
 * `List.getElem?_map_range_eq_of_le`: mapping a function along `List.range s₁` and `List.range s₂`
   with `s₁ ≤ s₂` gives the same entry at every index `z < s₁`.
+* `List.all_range'_dite_eq_true_iff`: a Boolean check on `Fin k`, run along an interval of natural
+  numbers, succeeds exactly when it holds at every element of `Fin k` in the interval.
 -/
 
 public section
@@ -109,5 +111,17 @@ theorem getElem?_map_range_eq_of_le {α : Type*} (f : ℕ → α) {s₁ s₂ z :
     (hs : s₁ ≤ s₂) (hz : z < s₁) :
     ((range s₁).map f)[z]? = ((range s₂).map f)[z]? := by
   simp [getElem?_map, getElem?_range hz, getElem?_range (hz.trans_le hs)]
+
+/-- A Boolean check `p` on `Fin k`, run along the natural numbers `lo, …, lo + len - 1` with those
+outside `Fin k` skipped, succeeds exactly when `p` holds at every element of `Fin k` in this
+interval. -/
+theorem all_range'_dite_eq_true_iff {k : ℕ} {p : Fin k → Bool} {lo len : ℕ} :
+    ((range' lo len).all fun n ↦ if h : n < k then p ⟨n, h⟩ else true) = true ↔
+      ∀ j : Fin k, lo ≤ j → j < lo + len → p j = true := by
+  simp only [all_eq_true, mem_range'_1, and_imp]
+  refine ⟨fun h j hlo hj ↦ by simpa using h j hlo hj, fun h n hlo hn ↦ ?_⟩
+  split
+  · next hk => exact h ⟨n, hk⟩ hlo hn
+  · rfl
 
 end List

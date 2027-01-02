@@ -13,6 +13,10 @@ public import Mathlib.Data.List.Basic
 Optional lookups realize position-wise choices in a bounded list when permission to leave a
 position blank propagates to each later position. Whenever a list has an entry at index `j`,
 it also has an entry at every index `i ≤ j` (`List.exists_getElem?_of_le`).
+
+A Boolean test of the entry at one index of two lists, the second continuing the first, succeeds
+exactly when the entry exists in one of the lists and passes the test of that list
+(`List.elim_getElem?_eq_true_iff`).
 -/
 
 public section
@@ -49,5 +53,17 @@ theorem exists_getElem?_of_padded_choices {A : Type*} (R : ℕ → Option A → 
       cases j
       · exact ha
       · exact hp _ (by omega)
+
+/-- A lookup at the index `n` in `l₁`, continued in `l₂` when `n` lies beyond `l₁` and `p` holds,
+succeeds exactly when the entry of `l₁` at `n` satisfies `f`, or `n` lies beyond `l₁`, `p` holds
+and the entry of `l₂` at `n - l₁.length` satisfies `g`. -/
+theorem elim_getElem?_eq_true_iff {α β : Type*} {l₁ : List α} {l₂ : List β} {n : ℕ} {p : Bool}
+    {f : α → Bool} {g : β → Bool} :
+    l₁[n]?.elim (p && l₂[n - l₁.length]?.any g) f = true ↔
+      (∃ a, l₁[n]? = some a ∧ f a = true) ∨
+        (l₁.length ≤ n ∧ p = true ∧ ∃ b, l₂[n - l₁.length]? = some b ∧ g b = true) := by
+  cases h : l₁[n]? with
+  | none => simp [getElem?_eq_none_iff.1 h, Option.any_eq_true]
+  | some a => simp [Nat.not_le.2 (getElem?_eq_some_iff.1 h).1]
 
 end List

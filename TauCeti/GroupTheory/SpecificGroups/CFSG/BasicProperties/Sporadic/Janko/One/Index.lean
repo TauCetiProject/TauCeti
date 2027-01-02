@@ -844,10 +844,10 @@ deduces every edge of `b⁻¹`. -/
 private theorem closes_table_one_and_two (j : Fin 9240) :
     (j.val % 3 = 2 → table.closes 1 j ([1, 1, 1].rotate (table.rot 1 j)) = true) ∧
       table.closes 2 j ([2, 1].rotate (table.rot 2 j)) = true := by
-  simp only [← RankedCosetTable.closesNat_eq_closes edge_eq]
+  simp only [← RankedCosetTable.rankedCosetCloses_eq_closes edge_eq]
   constructor <;>
     (simp only [table, edge, Nat.reducePow, Nat.reduceMul, Fin.ofNat_eq_cast, List.rotate_zero,
-      RankedCosetTable.closesNat_cons, RankedCosetTable.scanNat_cons, RankedCosetTable.scanNat_nil,
+      Nat.rankedCosetCloses_cons, Nat.rankedCosetScan_cons, Nat.rankedCosetScan_nil,
       decide_true, Nat.reduceDvd, Nat.mod_mod_of_dvd, Bool.true_and, Bool.and_eq_true,
       decide_eq_true_eq, beq_iff_eq]
      grind)
