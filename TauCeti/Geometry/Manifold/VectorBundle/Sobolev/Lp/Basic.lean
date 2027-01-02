@@ -278,6 +278,23 @@ theorem isClosed_besselPotentialSpace :
 instance : CompleteSpace (A.besselPotentialSpace s p) :=
   (A.isClosed_besselPotentialSpace s p).completeSpace_coe
 
+-- The space `H^{s,p}` is a subspace of a product of function spaces, and instance search does not
+-- find the quotient of a subspace of a subspace of a product, so the instances below spell it out.
+/-- The quotients of a subspace of `H^{s,p}` by its subspaces. -/
+instance instHasQuotientBesselPotentialSubspace (K : Submodule ℝ (A.besselPotentialSpace s p)) :
+    HasQuotient K (Submodule ℝ K) :=
+  Submodule.hasQuotient (R := ℝ) (M := K)
+
+/-- The additive group structure on a quotient of a subspace of `H^{s,p}`. -/
+instance instAddCommGroupBesselPotentialSubquotient
+    (K : Submodule ℝ (A.besselPotentialSpace s p)) (T : Submodule ℝ K) : AddCommGroup (K ⧸ T) :=
+  Submodule.Quotient.addCommGroup (R := ℝ) (M := K) T
+
+/-- The real vector space structure on a quotient of a subspace of `H^{s,p}`. -/
+instance instModuleBesselPotentialSubquotient
+    (K : Submodule ℝ (A.besselPotentialSpace s p)) (T : Submodule ℝ K) : Module ℝ (K ⧸ T) :=
+  Submodule.Quotient.module (R := ℝ) (M := K) T
+
 /-- The functional on bundle tests represented by an element of the Bessel-potential space
 `TauCeti.SquareChartPartition.besselPotentialSpace`: the reconstruction of its components. -/
 def besselPotentialToDistribution :

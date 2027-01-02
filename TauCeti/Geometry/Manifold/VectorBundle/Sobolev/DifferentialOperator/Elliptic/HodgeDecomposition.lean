@@ -60,8 +60,6 @@ The declarations below are in the namespace `TauCeti.IsSectionElliptic`.
   of `H^{s,p}(W)` are smooth.
 * `finiteDimensional_ker_quotient_range_besselPotentialDifferentialOperatorCLM`:
   the cohomology on `H^{s,p}` is finite-dimensional.
-* `isHodgeComplex`: an elliptic complex with formal adjoints is a Hodge
-  complex.
 
 ## References
 
@@ -78,44 +76,6 @@ open Bundle MeasureTheory
 open scoped Manifold ContDiff ENNReal
 
 namespace TauCeti
-
-namespace SquareChartPartition
-
-/-! ### Quotients of subspaces of `H^{s,p}`
-
-The space `H^{s,p}` is a subspace of a product of function spaces, and instance search does not find
-the quotient of a subspace of a subspace of a product. The instances below spell it out. -/
-
-section Subquotient
-
-variable {κ : Type*} [Fintype κ] {n : ℕ} {M : Type*} [TopologicalSpace M]
-  [ChartedSpace (CoordinateSpace n) M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M]
-  [CompactSpace M] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
-  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
-  [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)]
-  {B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (G →L[ℝ] ℝ)
-    (fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)}
-  {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- The quotients of a subspace of `H^{s,p}` by its subspaces. -/
-instance instHasQuotientBesselPotentialSubspace (K : Submodule ℝ (B.besselPotentialSpace s p)) :
-    HasQuotient K (Submodule ℝ K) :=
-  Submodule.hasQuotient (R := ℝ) (M := K)
-
-/-- The additive group structure on a quotient of a subspace of `H^{s,p}`. -/
-instance instAddCommGroupBesselPotentialSubquotient
-    (K : Submodule ℝ (B.besselPotentialSpace s p)) (T : Submodule ℝ K) : AddCommGroup (K ⧸ T) :=
-  Submodule.Quotient.addCommGroup (R := ℝ) (M := K) T
-
-/-- The real vector space structure on a quotient of a subspace of `H^{s,p}`. -/
-instance instModuleBesselPotentialSubquotient
-    (K : Submodule ℝ (B.besselPotentialSpace s p)) (T : Submodule ℝ K) : Module ℝ (K ⧸ T) :=
-  Submodule.Quotient.module (R := ℝ) (M := K) T
-
-end Subquotient
-
-end SquareChartPartition
 
 namespace IsSectionElliptic
 
@@ -209,12 +169,8 @@ section Splitting
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M]
-  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
-  [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
   {m m' k : ℕ} {r s t : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -223,13 +179,15 @@ local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 /-- **The splitting `H^{s,p}(W) = D H^{r,p}(V) ⊕ ker D'`.** Let `1 < p < ∞`, and let
 `D : Γ(V) → Γ(W)` and `D' : Γ(W) → Γ(V)` be differential operators such that `D' ∘ D` is elliptic of
-order at most `k` and formally self-adjoint. If the range of `D` meets the kernel of `D'` trivially
-and the range of `D'` meets the kernel of `D` trivially, on smooth sections, then `H^{s,p}(W)` is
-the topological direct sum of the range of `D` on `H^{r,p}(V)` and the kernel of
-`D' : H^{s,p}(W) → H^{t,p}(V)`, for `r = t + k`. The disjointness hypotheses hold when `D'` is a
+order at most `k`, and such that, on smooth sections, the range and the kernel of `D' ∘ D` span,
+the range of `D` meets the kernel of `D'` trivially and the range of `D'` meets the kernel of `D`
+trivially. Then `H^{s,p}(W)` is the topological direct sum of the range of `D` on `H^{r,p}(V)` and
+the kernel of `D' : H^{s,p}(W) → H^{t,p}(V)`, for `r = t + k`. These hypotheses hold when `D'` is a
 formal adjoint of `D`, see
 `isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isFormalAdjoint`. -/
 theorem isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_disjoint
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I₀]
     [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
     [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I₀]
     (A : SquareChartPartition ι I₀ (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I₀ M x))
@@ -238,8 +196,8 @@ theorem isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_disjoint
     (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m)
     (hD' : D' ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; G, W⟯ Cₛ^∞⟮I₀; F, V⟯ m')
     {hL : D' ∘ₗ D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ k}
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hLe : IsSectionElliptic ⟨D' ∘ₗ D, hL⟩)
-    (hLL : (D' ∘ₗ D).IsFormalAdjoint (D' ∘ₗ D) μ)
+    (hLe : IsSectionElliptic ⟨D' ∘ₗ D, hL⟩)
+    (hc : Codisjoint (LinearMap.range (D' ∘ₗ D)) (LinearMap.ker (D' ∘ₗ D)))
     (hDk : Disjoint (LinearMap.range D) (LinearMap.ker D'))
     (hD'k : Disjoint (LinearMap.range D') (LinearMap.ker D)) (hp : 1 < p)
     (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + m ≤ r) (ht : t + m' ≤ s) (h : t + k = r) :
@@ -256,7 +214,7 @@ theorem isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_disjoint
     rw [Submodule.disjoint_def]
     rintro _ ⟨u, rfl⟩ hu
     have hu' : u ∈ (A.besselPotentialDifferentialOperatorCLM A hp hp_top hL h.le).ker :=
-      hcomp ▸ hu
+      LinearMap.mem_ker.2 (by rw [← hcomp, LinearMap.comp_apply]; exact LinearMap.mem_ker.1 hu)
     rw [hLe.ker_besselPotentialDifferentialOperatorCLM A A hp hp_top h.le,
       LinearMap.ker_comp_eq_ker_of_disjoint hDk] at hu'
     obtain ⟨v, hv, rfl⟩ := hu'
@@ -264,8 +222,7 @@ theorem isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_disjoint
   · -- The inclusion `D' H^{s,p}(W) ⊆ D' D H^{r,p}(V)` holds since it does for smooth sections.
     rw [hcomp]
     exact hLe.range_besselPotentialDifferentialOperatorCLM_le_of_range_le A A hp hp_top h B hD'
-      (LinearMap.range_le_range_comp_of_codisjoint
-        (isCompl_range_ker_of_isFormalAdjoint hμ hL hLe hLL).codisjoint hDk hD'k) ht
+      (LinearMap.range_le_range_comp_of_codisjoint hc hDk hD'k) ht
 
 /-- **The splitting `H^{s,p}(W) = D H^{r,p}(V) ⊕ ker D'` for formal adjoints.** Let `1 < p < ∞`, let
 `D : Γ(V) → Γ(W)` be a differential operator between bundles with Riemannian metrics over a compact
@@ -273,6 +230,9 @@ manifold and `D'` a formal adjoint of `D`, such that `D' ∘ D` is elliptic of o
 `H^{s,p}(W)` is the topological direct sum of the range of `D` on `H^{r,p}(V)` and the kernel of
 `D' : H^{s,p}(W) → H^{t,p}(V)`, for `r = t + k`. The operator `D` itself need not be elliptic. -/
 theorem isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isFormalAdjoint
+    [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+    [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V]
+    [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I₀] [IsContMDiffRiemannianBundle I₀ ∞ F V]
     [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace ℝ (W x)] [FiberBundle G W]
     [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W I₀] [IsContinuousRiemannianBundle G W]
     (A : SquareChartPartition ι I₀ (F →L[ℝ] ℝ) (fun x ↦ V x →L[ℝ] DensityBundle I₀ M x))
@@ -290,9 +250,9 @@ theorem isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isFormalA
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := F)
     (V := V)
   have hDs := tsupport_differentialOperators_section_apply_subset hD
-  exact hLe.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_disjoint A B hD hD' hμ
-    (hDD'.symm.comp hDD' hDs hDs) hDD'.disjoint_range_ker hDD'.symm.disjoint_range_ker hp hp_top
-    hr ht h
+  exact hLe.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_disjoint A B hD hD'
+    (isCompl_range_ker_of_isFormalAdjoint hμ hL hLe (hDD'.symm.comp hDD' hDs hDs)).codisjoint
+    hDD'.disjoint_range_ker hDD'.symm.disjoint_range_ker hp hp_top hr ht h
 
 end Splitting
 
@@ -554,7 +514,7 @@ theorem besselPotentialCohomologyEquiv_mk
         (Submodule.Quotient.mk f) =
       Submodule.Quotient.mk ⟨B.besselPotentialOfContMDiffSection s hp hp_top f,
         by simp [LinearMap.mem_ker.1 f.property]⟩ :=
-  LinearMap.kerQuotientRangeEquivOfMap_mk _ _ _ _ _ _ _ _
+  LinearMap.kerQuotientRangeEquivOfMap_mk _ _ _ _ _ _ _
 
 /-- **The cohomology of an elliptic complex on `H^{s,p}` is finite-dimensional.** -/
 theorem finiteDimensional_ker_quotient_range_besselPotentialDifferentialOperatorCLM
@@ -575,59 +535,6 @@ theorem finiteDimensional_ker_quotient_range_besselPotentialDifferentialOperator
         hq)).finiteDimensional
 
 end Complex
-
-/-! ### Formal adjoints -/
-
-section FormalAdjoint
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M]
-  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
-  [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [IsContinuousRiemannianBundle F V]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, NormedAddCommGroup (W x)]
-  [∀ x, InnerProductSpace ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
-  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ G W]
-  {L : Type*} [NormedAddCommGroup L] [NormedSpace ℝ L]
-  {U : M → Type*} [TopologicalSpace (TotalSpace L U)] [∀ x, NormedAddCommGroup (U x)]
-  [∀ x, InnerProductSpace ℝ (U x)] [FiberBundle L U] [VectorBundle ℝ L U]
-  [IsContinuousRiemannianBundle L U]
-  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯}
-  {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
-  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); L, U⟯}
-  {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); L, U⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯} {k : ℕ}
-
-/-- **Elliptic complexes are Hodge complexes.** Let `P : Γ(V) → Γ(W)` and `Q : Γ(W) → Γ(U)` be
-operators with `Q ∘ P = 0` between the smooth sections of bundles with Riemannian metrics over a
-compact manifold, with formal adjoints `P'` and `Q'` for a smooth positive density. If the Laplacian
-`P P' + Q' Q` is an elliptic differential operator, then `P`, `Q`, `P'` and `Q'` form a Hodge
-complex, so the results of this file apply to it. -/
-theorem isHodgeComplex (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hΔ : P ∘ₗ P' + Q' ∘ₗ Q ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ k)
-    (hΔe : IsSectionElliptic ⟨_, hΔ⟩) (hPP' : P.IsFormalAdjoint P' μ)
-    (hQQ' : Q.IsFormalAdjoint Q' μ) (hQP : Q ∘ₗ P = 0) : P.IsHodgeComplex Q P' Q' := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := G) (V := W)
-  refine ⟨hQP, ?_, hPP'.disjoint_range_ker, hPP'.symm.disjoint_range_ker, hQQ'.disjoint_range_ker,
-    hQQ'.symm.disjoint_range_ker,
-    (isCompl_range_comp_add_comp_ker_inf_ker hμ hΔ hΔe hPP' hQQ').codisjoint⟩
-  -- `P' Q'` is a formal adjoint of `Q P = 0`.
-  have h0 : (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); L, U⟯).IsFormalAdjoint (P' ∘ₗ Q') μ := by
-    rw [← hQP, LinearMap.isFormalAdjoint_iff]
-    intro u w _
-    simp only [LinearMap.comp_apply]
-    rw [hQQ'.integral_inner_eq (.inr w.isClosed_tsupport.isCompact),
-      hPP'.integral_inner_eq (.inl u.isClosed_tsupport.isCompact)]
-  exact h0.unique .zero
-
-end FormalAdjoint
 
 end IsSectionElliptic
 

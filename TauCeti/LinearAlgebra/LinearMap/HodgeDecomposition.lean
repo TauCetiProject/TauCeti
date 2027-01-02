@@ -262,12 +262,14 @@ noncomputable def kerQuotientRangeEquivOfMap (hP : S ∘ₗ i₁ = i₂ ∘ₗ P
       exact ⟨i₁ u, (LinearMap.congr_fun hP u).trans (congrArg i₂ hu)⟩
 
 /-- The isomorphism `LinearMap.kerQuotientRangeEquivOfMap` sends the class of `x ∈ ker Q` to the
-class of `i₂ x`. -/
+class of `i₂ x`, which lies in `ker T` because `T ∘ i₂ = i₃ ∘ Q`. -/
+@[simp]
 theorem kerQuotientRangeEquivOfMap_mk (hP : S ∘ₗ i₁ = i₂ ∘ₗ P) (hQ : T ∘ₗ i₂ = i₃ ∘ₗ Q)
     (hi : Function.Injective i₂) (hM : ker Q = range P ⊔ H) (hN : ker T = range S ⊔ H.map i₂)
-    (hd : Disjoint (range S) (H.map i₂)) (x : ker Q) (hx : i₂ x ∈ ker T) :
+    (hd : Disjoint (range S) (H.map i₂)) (x : ker Q) :
     kerQuotientRangeEquivOfMap hP hQ hi hM hN hd (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨i₂ x, hx⟩ :=
+      Submodule.Quotient.mk ⟨i₂ x, by
+        rw [mem_ker, ← comp_apply, hQ, comp_apply, mem_ker.1 x.property, map_zero]⟩ :=
   (rfl)
 
 end Comparison

@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
+import Mathlib.Analysis.Normed.Module.Complemented
 import TauCeti.Analysis.Fredholm.Regularity
-import TauCeti.Analysis.Normed.Operator.ClosedRange.Complement
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
 import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Density.Elliptic
@@ -636,8 +636,7 @@ theorem isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint
     A.sobolevDifferentialOperatorCLM_comp B A hD' hD hL ht hr h.le
   have hcomp_apply (u : A.sobolevSpace r) :
       S' (S u) = A.sobolevDifferentialOperatorCLM A hL h.le u := DFunLike.congr_fun hcomp u
-  refine ContinuousLinearMap.isTopCompl_range_ker_of_isCompl
-    (LinearMap.isCompl_range_ker_of_range_le_range_comp ?_ ?_)
+  refine Submodule.isTopCompl_iff_isCompl_isClosed.2 ⟨⟨?_, ?_⟩, ?_, S'.isClosed_ker⟩
   · -- If `D' D u = 0`, then `u` is smooth, so `D u = 0`.
     rw [Submodule.disjoint_def]
     rintro _ ⟨u, rfl⟩ hu
@@ -648,11 +647,26 @@ theorem isTopCompl_range_ker_sobolevDifferentialOperatorCLM_of_disjoint
     obtain ⟨v, hv, rfl⟩ := hu'
     simp [S, LinearMap.mem_ker.1 hv]
   · -- The closed condition `D' w ∈ D' D H^r` holds for smooth `w`, hence for all `w`.
+    have hrange (w : B.sobolevSpace s) :
+        S' w ∈ (A.sobolevDifferentialOperatorCLM A hL h.le).range :=
+      hLe.sobolevDifferentialOperatorCLM_mem_range_of_range_le A A h B hD'
+        (LinearMap.range_le_range_comp_of_codisjoint
+          (isCompl_range_ker_of_isFormalAdjoint hμ hL hLe hLL).codisjoint hDk hD'k) ht w
+    -- So `D'` maps the range of `D` onto its range, that is the range of `D` and `ker D'` span.
+    refine Submodule.map_eq_range_iff.1 (le_antisymm LinearMap.map_le_range ?_)
     rintro _ ⟨w, rfl⟩
-    obtain ⟨u, hu⟩ := hLe.sobolevDifferentialOperatorCLM_mem_range_of_range_le A A h B hD'
-      (LinearMap.range_le_range_comp_of_codisjoint
-        (isCompl_range_ker_of_isFormalAdjoint hμ hL hLe hLL).codisjoint hDk hD'k) ht w
-    exact ⟨u, (hcomp_apply u).trans hu⟩
+    obtain ⟨u, hu⟩ := hrange w
+    exact ⟨S u, ⟨u, rfl⟩, (hcomp_apply u).trans hu⟩
+  · -- The elliptic estimate for `D' D` gives one for `D`.
+    obtain ⟨C, hC⟩ :=
+      hLe.exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add A A h (sub_one_lt r).le
+    obtain ⟨C', K, hK, hbound⟩ :=
+      ContinuousLinearMap.exists_compact_estimate_of_norm_le_mul_add_norm
+        (A.isCompactOperator_inclusion (sub_one_lt r)) hC
+    refine S.isClosed_range_of_compact_estimate (C := |C'| * ‖S'‖) hK fun u ↦
+      (hbound u).trans (add_le_add_left ?_ _)
+    rw [← hcomp_apply, mul_assoc]
+    exact mul_le_mul (le_abs_self C') (S'.le_opNorm _) (norm_nonneg _) (abs_nonneg C')
 
 end Splitting
 

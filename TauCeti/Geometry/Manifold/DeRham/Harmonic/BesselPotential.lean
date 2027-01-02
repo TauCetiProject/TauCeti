@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Function
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeComplex
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.HodgeDecomposition
 
 /-!
@@ -19,21 +19,24 @@ deduces the splittings of `H^{s,p}(Λᵏ T*M)` by `d` and `d*` from the general 
 complexes.
 
 The fibre metric of `Λᵏ T*M` does not appear in the statements: what is used of it is that `d` and
-`d*` form a Hodge complex in the algebraic sense of `LinearMap.IsHodgeComplex`.
+`d*` form a Hodge complex in the algebraic sense of `LinearMap.IsHodgeComplex`
+(`TauCeti.isHodgeComplex_mextDerivSection`).
 
 ## Main results
 
-* `TauCeti.isHodgeComplex_mextDerivSection`, `TauCeti.isHodgeComplex_mextDerivSection_top`,
-  `TauCeti.isHodgeComplex_codifferentialSection_zero`: the de Rham complex of smooth sections is a
-  Hodge complex in the middle degrees, in the top degree and in degree zero.
 * `TauCeti.isTopCompl_range_mextDeriv_ker_codifferential_besselPotential`:
   `H^{s,p}(Λᵏ⁺¹ T*M) = d H^{s+1,p}(Λᵏ T*M) ⊕ ker d*`.
 * `TauCeti.isTopCompl_range_codifferential_ker_mextDeriv_besselPotential`:
   `H^{s,p}(Λᵏ T*M) = d* H^{s+1,p}(Λᵏ⁺¹ T*M) ⊕ ker d`.
 * `TauCeti.isTopCompl_range_mextDeriv_sup_harmonic_range_codifferential_besselPotential`: the Hodge
-  decomposition of `H^{s,p}`-forms into exact, harmonic and coexact ones.
-* `TauCeti.finiteDimensional_besselPotential_deRhamCohomology`: the cohomology of the complex of
-  `H^{s,p}`-forms is finite-dimensional.
+  decomposition of `H^{s,p}`-forms into exact, harmonic and coexact ones, in the degrees `k + 1`
+  strictly between `0` and `m`.
+* `TauCeti.finiteDimensional_ker_mextDeriv_quotient_range_mextDeriv_besselPotential`: the cohomology
+  of the complex of `H^{s,p}`-forms is finite-dimensional in the degrees `k + 1` strictly between
+  `0` and `m`.
+* `TauCeti.finiteDimensional_ker_mextDeriv_besselPotential_zero`,
+  `TauCeti.finiteDimensional_quotient_range_mextDeriv_besselPotential_top`: it is finite-dimensional
+  in degree `0` and in the top degree `m` as well.
 
 ## References
 
@@ -56,153 +59,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {m k l : ℕ}
   (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m))
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- The zero section of `Λᵏ T*M` is the zero form. -/
-private theorem ofContMDiffSection_zero :
-    SmoothBundleForm.ofContMDiffSection (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n);
-      CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ,
-      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯) = 0 := by
-  rw [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, map_zero]
-
-/-- A section of `Λᵏ T*M` is killed by the Hodge Laplacian exactly when it is a harmonic form. -/
-private theorem mem_ker_hodgeLaplacianSection_iff (hkl : k + l = m) (s :
-    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ,
-      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯) :
-    s ∈ LinearMap.ker (hodgeLaplacianSection o hkl) ↔
-      SmoothBundleForm.ofContMDiffSection s ∈ harmonicForms o hkl := by
-  rw [mem_harmonicForms, ← ofContMDiffSection_hodgeLaplacianSection, LinearMap.mem_ker,
-    ← SmoothBundleForm.ofContMDiffSection_injective.eq_iff (b := 0), ofContMDiffSection_zero]
-
-/-- In the top degree the Hodge Laplacian is `d ∘ d*`. -/
-private theorem mextDerivSection_comp_add_zero (hkl : k + 1 + 0 = m) :
-    mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ codifferentialSection o hkl +
-        (0 : PUnit.{1} →ₗ[ℝ] _) ∘ₗ (0 : _ →ₗ[ℝ] PUnit.{1}) = hodgeLaplacianSection o hkl := by
-  rw [LinearMap.comp_zero, add_zero, hodgeLaplacianSection_add_one_zero_eq_comp o hkl]
-
-/-- In degree zero the Hodge Laplacian is `d* ∘ d`. -/
-private theorem codifferentialSection_comp_add_zero (hkl : 0 + 1 + l = m) (hl : 0 + (l + 1) = m) :
-    codifferentialSection o hkl ∘ₗ mextDerivSection 𝓘(ℝ, CoordinateSpace n) M 0 +
-        (0 : PUnit.{1} →ₗ[ℝ] _) ∘ₗ (0 : _ →ₗ[ℝ] PUnit.{1}) = hodgeLaplacianSection o hl := by
-  rw [LinearMap.comp_zero, add_zero, hodgeLaplacianSection_zero_add_one_eq_comp o hl hkl]
-
-/-- In the middle degrees the Hodge Laplacian is `d ∘ d* + d* ∘ d`. -/
-private theorem mextDerivSection_comp_add_comp (hkl : k + 1 + 1 + l = m)
-    (hkl' : k + 1 + (l + 1) = m) :
-    mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ codifferentialSection o hkl' +
-        codifferentialSection o hkl ∘ₗ mextDerivSection 𝓘(ℝ, CoordinateSpace n) M (k + 1) =
-      hodgeLaplacianSection o hkl' :=
-  (add_comm _ _).trans (hodgeLaplacianSection_add_one_add_one_eq_comp_add_comp o hkl' hkl).symm
-
 variable [T2Space M] [CompactSpace M]
-
-/-! ### The de Rham complex of smooth sections -/
-
-/-- **A coclosed exact section of `Λᵏ⁺¹ T*M` vanishes.** -/
-theorem disjoint_range_mextDerivSection_ker_codifferentialSection (hkl : k + 1 + l = m) :
-    Disjoint (LinearMap.range (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k))
-      (LinearMap.ker (codifferentialSection o hkl)) := by
-  rw [Submodule.disjoint_def]
-  rintro _ ⟨s, rfl⟩ hs
-  have h := eq_zero_of_mem_exactForms_of_codifferential_eq_zero o hkl
-    (φ := SmoothBundleForm.ofContMDiffSection (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k s))
-    (by
-      rw [exactForms_succ, ofContMDiffSection_mextDerivSection]
-      exact LinearMap.mem_range_self _ _)
-    (by rw [← ofContMDiffSection_codifferentialSection, LinearMap.mem_ker.1 hs,
-      ofContMDiffSection_zero])
-  exact SmoothBundleForm.ofContMDiffSection_injective (h.trans ofContMDiffSection_zero.symm)
-
-/-- **A closed coexact section of `Λᵏ T*M` vanishes.** -/
-theorem disjoint_range_codifferentialSection_ker_mextDerivSection (hkl : k + 1 + l = m) :
-    Disjoint (LinearMap.range (codifferentialSection o hkl))
-      (LinearMap.ker (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k)) := by
-  rw [Submodule.disjoint_def]
-  rintro _ ⟨s, rfl⟩ hs
-  have h := Submodule.disjoint_def.1
-    (disjoint_closedForms_coexactForms o (show k + (l + 1) = m by omega))
-    (SmoothBundleForm.ofContMDiffSection (codifferentialSection o hkl s))
-    (by rw [mem_closedForms_iff_mextDerivₗ_eq_zero, ← ofContMDiffSection_mextDerivSection,
-          LinearMap.mem_ker.1 hs, ofContMDiffSection_zero])
-    (by rw [mem_coexactForms_add_one, ofContMDiffSection_codifferentialSection]; exact ⟨_, rfl⟩)
-  exact SmoothBundleForm.ofContMDiffSection_injective (h.trans ofContMDiffSection_zero.symm)
-
-/-- **The de Rham complex is a Hodge complex in the middle degrees**: on a compact oriented
-Riemannian manifold of dimension `m = k + 2 + l`, the exterior derivatives
-`Γ(Λᵏ T*M) → Γ(Λᵏ⁺¹ T*M) → Γ(Λᵏ⁺² T*M)` and the codifferentials in the other direction form a Hodge
-complex. -/
-theorem isHodgeComplex_mextDerivSection (hkl : k + 1 + 1 + l = m) (hkl' : k + 1 + (l + 1) = m) :
-    (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k).IsHodgeComplex
-      (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M (k + 1)) (codifferentialSection o hkl')
-      (codifferentialSection o hkl) where
-  comp_eq_zero := mextDerivSection_comp_mextDerivSection
-  adjoint_comp_eq_zero := codifferentialSection_comp_codifferentialSection o hkl' hkl
-  disjoint_range_ker_left := disjoint_range_mextDerivSection_ker_codifferentialSection o hkl'
-  disjoint_range_adjoint_ker_left :=
-    disjoint_range_codifferentialSection_ker_mextDerivSection o hkl'
-  disjoint_range_ker_right := disjoint_range_mextDerivSection_ker_codifferentialSection o hkl
-  disjoint_range_adjoint_ker_right :=
-    disjoint_range_codifferentialSection_ker_mextDerivSection o hkl
-  codisjoint_range_ker_inf_ker := by
-    rw [show mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k ∘ₗ codifferentialSection o hkl' +
-        codifferentialSection o hkl ∘ₗ mextDerivSection 𝓘(ℝ, CoordinateSpace n) M (k + 1) =
-          hodgeLaplacianSection o hkl' from
-        (add_comm _ _).trans
-          (hodgeLaplacianSection_add_one_add_one_eq_comp_add_comp o hkl' hkl).symm,
-      ← show LinearMap.ker (hodgeLaplacianSection o hkl') = _ from
-        Submodule.ext fun s ↦ (mem_ker_hodgeLaplacianSection_iff o hkl' s).trans
-          (ofContMDiffSection_mem_harmonicForms_iff o hkl' s)]
-    let : MeasurableSpace M := borel M
-    have : BorelSpace M := ⟨rfl⟩
-    have : SecondCountableTopology M :=
-      ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-    exact (isCompl_range_ker_hodgeLaplacianSection o hkl').codisjoint
-
-variable (Z : Type*) [AddCommGroup Z] [Module ℝ Z]
-
-/-- **The de Rham complex is a Hodge complex in the top degree**: if `m = k + 1`, then
-`d : Γ(Λᵏ T*M) → Γ(Λᵐ T*M)` and the zero map out of `Γ(Λᵐ T*M)` form a Hodge complex, with the
-codifferential and the zero map in the other direction. -/
-theorem isHodgeComplex_mextDerivSection_top (hkl : k + 1 + 0 = m) :
-    (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M k).IsHodgeComplex
-      (0 : _ →ₗ[ℝ] Z) (codifferentialSection o hkl) 0 where
-  comp_eq_zero := LinearMap.zero_comp _
-  adjoint_comp_eq_zero := LinearMap.comp_zero _
-  disjoint_range_ker_left := disjoint_range_mextDerivSection_ker_codifferentialSection o hkl
-  disjoint_range_adjoint_ker_left :=
-    disjoint_range_codifferentialSection_ker_mextDerivSection o hkl
-  disjoint_range_ker_right := by simp
-  disjoint_range_adjoint_ker_right := by simp
-  codisjoint_range_ker_inf_ker := by
-    rw [LinearMap.comp_zero, add_zero, LinearMap.ker_zero, inf_top_eq,
-      ← hodgeLaplacianSection_add_one_zero_eq_comp o hkl,
-      ← show LinearMap.ker (hodgeLaplacianSection o hkl) = _ from
-        Submodule.ext fun s ↦ (mem_ker_hodgeLaplacianSection_iff o hkl s).trans
-          (ofContMDiffSection_mem_harmonicForms_top_iff o hkl s)]
-    exact (isCompl_range_ker_hodgeLaplacianSection_top o hkl).codisjoint
-
-/-- **The de Rham complex is a Hodge complex in degree zero**: if `m = 1 + l`, then
-`d* : Γ(Λ¹ T*M) → Γ(Λ⁰ T*M)` and the zero map out of `Γ(Λ⁰ T*M)` form a Hodge complex, with the
-exterior derivative and the zero map in the other direction. -/
-theorem isHodgeComplex_codifferentialSection_zero (hkl : 0 + 1 + l = m) :
-    (codifferentialSection o hkl).IsHodgeComplex
-      (0 : _ →ₗ[ℝ] Z) (mextDerivSection 𝓘(ℝ, CoordinateSpace n) M 0) 0 where
-  comp_eq_zero := LinearMap.zero_comp _
-  adjoint_comp_eq_zero := LinearMap.comp_zero _
-  disjoint_range_ker_left := disjoint_range_codifferentialSection_ker_mextDerivSection o hkl
-  disjoint_range_adjoint_ker_left :=
-    disjoint_range_mextDerivSection_ker_codifferentialSection o hkl
-  disjoint_range_ker_right := by simp
-  disjoint_range_adjoint_ker_right := by simp
-  codisjoint_range_ker_inf_ker := by
-    have hl : 0 + (l + 1) = m := by omega
-    rw [LinearMap.comp_zero, add_zero, LinearMap.ker_zero, inf_top_eq,
-      ← hodgeLaplacianSection_zero_add_one_eq_comp o hl hkl,
-      ← show LinearMap.ker (hodgeLaplacianSection o hl) = _ from
-        Submodule.ext fun s ↦ (mem_ker_hodgeLaplacianSection_iff o hl s).trans
-          (ofContMDiffSection_mem_harmonicForms_zero_iff o hl s)]
-    exact (isCompl_range_ker_hodgeLaplacianSection_zero o hl).codisjoint
 
 /-! ### The de Rham complex on `H^{s,p}` -/
 
@@ -249,12 +106,12 @@ theorem isTopCompl_range_mextDeriv_ker_codifferential_besselPotential (hkl : k +
   have hrk : r + (1 : ℕ) ≤ s + (2 : ℕ) := by subst hr; push_cast; linarith
   rcases l with _ | l
   · exact (isSectionElliptic_of_eq_hodgeLaplacianSection o hkl
-      (mextDerivSection_comp_add_zero o hkl))
+      (mextDerivSection_comp_add_zero_eq_hodgeLaplacianSection o PUnit.{1} hkl))
       |>.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeComplex A B _ _
         (isHodgeComplex_mextDerivSection_top o _ hkl) hp hp_top _ hrk _
   · have hkl' : k + 1 + 1 + l = m := by omega
     exact (isSectionElliptic_of_eq_hodgeLaplacianSection o hkl
-      (mextDerivSection_comp_add_comp o hkl' hkl))
+      (mextDerivSection_comp_add_comp_eq_hodgeLaplacianSection o hkl' hkl))
       |>.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeComplex A B _ _
         (isHodgeComplex_mextDerivSection o hkl' hkl) hp hp_top _ hrk _
 
@@ -270,12 +127,12 @@ theorem isTopCompl_range_codifferential_ker_mextDeriv_besselPotential (hkl : k +
   rcases k with _ | k
   · have hl : 0 + (l + 1) = m := by omega
     exact (isSectionElliptic_of_eq_hodgeLaplacianSection o hl
-      (codifferentialSection_comp_add_zero o hkl hl))
+      (codifferentialSection_comp_add_zero_eq_hodgeLaplacianSection o PUnit.{1} hkl hl))
       |>.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeComplex B A _ _
         (isHodgeComplex_codifferentialSection_zero o _ hkl) hp hp_top _ hrk _
   · have hkl' : k + 1 + (l + 1) = m := by omega
     exact (isSectionElliptic_of_eq_hodgeLaplacianSection o hkl' ((add_comm _ _).trans
-      (mextDerivSection_comp_add_comp o hkl hkl')))
+      (mextDerivSection_comp_add_comp_eq_hodgeLaplacianSection o hkl hkl')))
       |>.isTopCompl_range_ker_besselPotentialDifferentialOperatorCLM_of_isHodgeComplex B A _ _
         (isHodgeComplex_mextDerivSection o hkl hkl').symm hp hp_top _ hrk _
 
@@ -290,9 +147,8 @@ theorem disjoint_range_mextDeriv_harmonic_besselPotential (hkl : k + 1 + l = m)
   refine (isTopCompl_range_mextDeriv_ker_codifferential_besselPotential o A B hkl hp hp_top hr
     (sub_add_cancel s (1 : ℕ)).le).isCompl.disjoint.mono_right ?_
   rintro _ ⟨v, hv, rfl⟩
-  have hv' := ((ofContMDiffSection_mem_harmonicForms_iff o hkl v).1
-    ((mem_ker_hodgeLaplacianSection_iff o hkl v).1 hv)).1
-  simp [LinearMap.mem_ker.1 hv']
+  rw [ker_hodgeLaplacianSection] at hv
+  simp [LinearMap.mem_ker.1 hv.1]
 
 /-- **The Hodge decomposition of `H^{s,p}`-forms**: on a compact oriented Riemannian manifold of
 dimension `m = k + 2 + l`, for every real `s` and `1 < p < ∞`,
@@ -310,9 +166,9 @@ theorem isTopCompl_range_mextDeriv_sup_harmonic_range_codifferential_besselPoten
         (codifferentialSection_mem_differentialOperators_one o hkl) hr.le).range := by
   have hrk : r + (1 : ℕ) ≤ s + (2 : ℕ) := by subst hr; push_cast; linarith
   have hH := isHodgeComplex_mextDerivSection o hkl hkl'
-  rw [← mextDerivSection_comp_add_comp o hkl hkl', hH.ker_comp_add_comp]
+  rw [← mextDerivSection_comp_add_comp_eq_hodgeLaplacianSection o hkl hkl', hH.ker_comp_add_comp]
   exact (isSectionElliptic_of_eq_hodgeLaplacianSection o hkl'
-    (mextDerivSection_comp_add_comp o hkl hkl'))
+    (mextDerivSection_comp_add_comp_eq_hodgeLaplacianSection o hkl hkl'))
     |>.isTopCompl_range_sup_map_ker_inf_ker_range_besselPotentialDifferentialOperatorCLM A B C
       (mextDerivSection_mem_differentialOperators_one I₀ M k)
       (codifferentialSection_mem_differentialOperators_one o hkl')
@@ -326,7 +182,7 @@ Riemannian manifold of dimension `m = k + 2 + l`, the closed forms in `H^{s,p}(�
 `d H^{s+1,p}(Λᵏ T*M)` have finite dimension. By
 `TauCeti.IsSectionElliptic.besselPotentialCohomologyEquiv` the quotient is the cohomology of the
 smooth forms. -/
-theorem finiteDimensional_besselPotential_deRhamCohomology
+theorem finiteDimensional_ker_mextDeriv_quotient_range_mextDeriv_besselPotential
     (hkl : k + 1 + 1 + l = m) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + (1 : ℕ) = r)
     (hq : q + (1 : ℕ) ≤ s) :
     FiniteDimensional ℝ ((B.besselPotentialDifferentialOperatorCLM C hp hp_top
@@ -338,12 +194,67 @@ theorem finiteDimensional_besselPotential_deRhamCohomology
   have hkl' : k + 1 + (l + 1) = m := by omega
   have hrk : r + (1 : ℕ) ≤ s + (2 : ℕ) := by subst hr; push_cast; linarith
   exact (isSectionElliptic_of_eq_hodgeLaplacianSection o hkl'
-    (mextDerivSection_comp_add_comp o hkl hkl'))
+    (mextDerivSection_comp_add_comp_eq_hodgeLaplacianSection o hkl hkl'))
     |>.finiteDimensional_ker_quotient_range_besselPotentialDifferentialOperatorCLM A B C
       (mextDerivSection_mem_differentialOperators_one I₀ M k)
       (codifferentialSection_mem_differentialOperators_one o hkl')
       (mextDerivSection_mem_differentialOperators_one I₀ M (k + 1))
       (codifferentialSection_mem_differentialOperators_one o hkl)
       (isHodgeComplex_mextDerivSection o hkl hkl') hp hp_top _ hrk _
+
+include o in
+/-- **Closed `H^{s,p}`-functions form a finite-dimensional space**: on a compact oriented Riemannian
+manifold of dimension `m = 1 + l`, for every real `s` and `1 < p < ∞`, the kernel of
+`d : H^{s,p}(Λ⁰ T*M) → H^{q,p}(Λ¹ T*M)` is finite-dimensional. It is the de Rham cohomology of
+`H^{s,p}`-forms in degree zero. -/
+theorem finiteDimensional_ker_mextDeriv_besselPotential_zero
+    (A₀ : SquareChartPartition ι I₀ ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) →L[ℝ] ℝ)
+      (fun x : M ↦ (TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x) →L[ℝ] DensityBundle I₀ M x))
+    (B₁ : SquareChartPartition κ I₀ ((CoordinateSpace n [⋀^Fin (0 + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ)
+      (fun x : M ↦ (TangentSpace I₀ x [⋀^Fin (0 + 1)]→L[ℝ] Trivial M ℝ x) →L[ℝ]
+        DensityBundle I₀ M x))
+    (hkl : 0 + 1 + l = m) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hq : q + (1 : ℕ) ≤ s) :
+    FiniteDimensional ℝ (A₀.besselPotentialDifferentialOperatorCLM B₁ hp hp_top
+      (mextDerivSection_mem_differentialOperators_one I₀ M 0) hq).ker := by
+  have hl : 0 + (l + 1) = m := by omega
+  -- `d* ∘ d` is the Hodge Laplacian, so the kernel of `d` is smooth and finite-dimensional.
+  have hLe := isSectionElliptic_of_eq_hodgeLaplacianSection o hl
+    (hodgeLaplacianSection_zero_add_one_eq_comp o hl hkl).symm
+  have := IsSectionElliptic.finiteDimensional_ker _ hLe
+  have : FiniteDimensional ℝ (LinearMap.ker (mextDerivSection I₀ M 0)) :=
+    Submodule.finiteDimensional_of_le
+      (LinearMap.ker_le_ker_comp (mextDerivSection I₀ M 0) (codifferentialSection o hkl))
+  rw [hLe.ker_besselPotentialDifferentialOperatorCLM_of_comp A₀ B₁
+    (mextDerivSection_mem_differentialOperators_one I₀ M 0)
+    (codifferentialSection_mem_differentialOperators_one o hkl) hp hp_top hq]
+  infer_instance
+
+include o in
+/-- **The top-degree de Rham cohomology of `H^{s,p}`-forms is finite-dimensional**: on a compact
+oriented Riemannian manifold of dimension `m = k + 1`, for every real `s` and `1 < p < ∞`, the
+quotient of `H^{s,p}(Λᵐ T*M)` by `d H^{s+1,p}(Λᵏ T*M)` is finite-dimensional. -/
+theorem finiteDimensional_quotient_range_mextDeriv_besselPotential_top (hkl : k + 1 + 0 = m)
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hr : s + (1 : ℕ) = r) :
+    FiniteDimensional ℝ (B.besselPotentialSpace s p ⧸
+      (A.besselPotentialDifferentialOperatorCLM B hp hp_top
+        (mextDerivSection_mem_differentialOperators_one I₀ M k) hr.le).range) := by
+  have ht : s - (1 : ℕ) + (1 : ℕ) ≤ s := (sub_add_cancel _ _).le
+  -- `d ∘ d*` is the Hodge Laplacian, so the kernel of `d*` is smooth and finite-dimensional.
+  have hLe := isSectionElliptic_of_eq_hodgeLaplacianSection o hkl
+    (hodgeLaplacianSection_add_one_zero_eq_comp o hkl).symm
+  have := IsSectionElliptic.finiteDimensional_ker _ hLe
+  have : FiniteDimensional ℝ (LinearMap.ker (codifferentialSection o hkl)) :=
+    Submodule.finiteDimensional_of_le
+      (LinearMap.ker_le_ker_comp (codifferentialSection o hkl) (mextDerivSection I₀ M k))
+  have : FiniteDimensional ℝ (B.besselPotentialDifferentialOperatorCLM A hp hp_top
+      (codifferentialSection_mem_differentialOperators_one o hkl) ht).ker := by
+    rw [hLe.ker_besselPotentialDifferentialOperatorCLM_of_comp B A
+      (codifferentialSection_mem_differentialOperators_one o hkl)
+      (mextDerivSection_mem_differentialOperators_one I₀ M k) hp hp_top ht]
+    infer_instance
+  -- The quotient by the range of `d` is the kernel of `d*`.
+  exact Module.Finite.equiv (Submodule.quotientEquivOfIsCompl _ _
+    (isTopCompl_range_mextDeriv_ker_codifferential_besselPotential o A B hkl hp hp_top hr
+      ht).isCompl).symm
 
 end TauCeti
