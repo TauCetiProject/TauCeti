@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-public import Mathlib.Analysis.SpecialFunctions.Exp
+public import TauCeti.Analysis.SpecialFunctions.Coulomb.PowerSeries
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.RegularSolution
-import Mathlib.Analysis.SpecialFunctions.Exponential
+import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
 # The regular Coulomb function for large `ℓ`
@@ -24,12 +23,17 @@ The proof is a bound on the coefficients that is uniform in `ℓ`. With `c = 2 +
 then `|α_{k+1}| ≤ α₀ c^{k+1}/(k! (ℓ + 1))`, so that the terms after the first sum to at most
 `α₀ |r|^{ℓ+1} c|r| e^{c|r|}/(ℓ + 1)`.
 
+For the wave `F_ℓ(η, ρ) = C_ℓ(η) ρ^{ℓ+1} φ_ℓ(ρ)` with a fixed coupling `η`, the file shows that
+`φ_ℓ → 1` as `ℓ → ∞`, by dominated convergence of the power series (DLMF 33.6.1).
+
 ## Main results
 
 * `TauCeti.abs_coulombEnergyF_sub_le`: for all `ε`, `ℓ` and `r`,
   `|f(ε, ℓ; r) - (2r)^{ℓ+1}/(2ℓ + 1)!| ≤ (2|r|)^{ℓ+1}/(2ℓ + 1)! · c|r| e^{c|r|}/(ℓ + 1)` with
   `c = 2 + |ε|`.
 * `TauCeti.isEquivalent_coulombEnergyF_atTop`: `f(ε, ℓ; r) ∼ (2r)^{ℓ+1}/(2ℓ + 1)!` as `ℓ → ∞`.
+* `TauCeti.tendsto_coulombSeriesCoeff_atTop`, `TauCeti.tendsto_coulombFReduced_atTop`: for fixed
+  `η`, the coefficients of the power series of `φ_ℓ` and the function `φ_ℓ` itself as `ℓ → ∞`.
 
 ## References
 
@@ -174,5 +178,41 @@ theorem isEquivalent_coulombEnergyF_atTop (ε r : ℝ) :
     _ ≤ (2 * |r|) ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ) * c := by gcongr
     _ = c * ‖(2 * r) ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ)‖ := by
         rw [Real.norm_eq_abs, abs_div, abs_pow, abs_mul, abs_two, Nat.abs_cast, mul_comm]
+
+/-! ### The regular wave of real coupling -/
+
+/-- For fixed `η`, as `ℓ → ∞` the coefficients of the power series of `F_ℓ` tend to `1` for `j = 0`
+and to `0` for `j ≥ 1`. -/
+theorem tendsto_coulombSeriesCoeff_atTop (η : ℝ) (j : ℕ) :
+    Tendsto (fun ℓ : ℕ ↦ coulombSeriesCoeff ℓ η j) atTop (𝓝 (if j = 0 then 1 else 0)) := by
+  induction j using Nat.twoStepInduction with
+  | zero => simp
+  | one =>
+    simpa using (tendsto_const_nhds (x := η)).div_atTop
+      (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
+  | more j h₀ h₁ =>
+    simp only [coulombSeriesCoeff_add_two, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false,
+      ite_false]
+    refine ((h₁.const_mul (2 * η)).sub h₀).div_atTop (Tendsto.const_mul_atTop (by positivity) ?_)
+    exact tendsto_atTop_add_const_right _ 3 (tendsto_atTop_add_const_left _ (j : ℝ)
+      (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos))
+
+/-- For fixed real `η` and complex `z`, the reduced regular wave
+`φ_ℓ(z) = F_ℓ(η, z)/(C_ℓ(η) z^{ℓ+1})` tends to `1` as `ℓ → ∞`. -/
+theorem tendsto_coulombFReduced_atTop (η : ℝ) (z : ℂ) :
+    Tendsto (fun ℓ : ℕ ↦ coulombFReduced ℓ η z) atTop (𝓝 1) := by
+  have h := tendsto_tsum_of_dominated_convergence
+    (f := fun ℓ j ↦ (coulombSeriesCoeff ℓ η j : ℂ) * z ^ j)
+    (g := fun j ↦ ((if j = 0 then 1 else 0 : ℝ) : ℂ) * z ^ j)
+    (Real.summable_pow_div_factorial ((1 + |η|) * ‖z‖))
+    (fun j ↦ ((Complex.continuous_ofReal.tendsto _).comp
+      (tendsto_coulombSeriesCoeff_atTop η j)).mul_const (z ^ j))
+    (.of_forall fun ℓ j ↦ by
+      rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, mul_pow, mul_div_right_comm]
+      gcongr
+      exact abs_coulombSeriesCoeff_le ℓ η j)
+  rw [tsum_eq_single 0 fun j hj ↦ by simp [hj]] at h
+  simpa only [(hasSum_coulombFReduced _ η z).tsum_eq, ite_true, Complex.ofReal_one, pow_zero,
+    mul_one] using h
 
 end TauCeti
