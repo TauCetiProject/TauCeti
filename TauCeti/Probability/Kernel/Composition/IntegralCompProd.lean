@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import Mathlib.Probability.Kernel.Composition.WithDensity
@@ -28,6 +29,9 @@ function `f`, `∫ f d(ν ⊗ₘ κ) = ∫ (dν/dμ)(x) • f(x, y) d(μ ⊗ₘ 
 
 * `MeasureTheory.Integrable.integral_measure_compProd`: if `f : α × β → E` is integrable with
   respect to `μ ⊗ₘ κ`, then `a ↦ ∫ b, f (a, b) ∂κ a` is integrable with respect to `μ`.
+* `MeasureTheory.Measure.setAverage_preimage_fst`: if `κ` disintegrates `ρ` over its first marginal,
+  the average over `Prod.fst ⁻¹' s` of a function `f` integrable there, with `s` measurable, is the
+  average over `s` of its fibre integrals.
 * `MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_smul`,
   `MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`: the change of measure
   `∫ f d(ν ⊗ₘ κ) = ∫ (dν/dμ)(x) • f(x, y) d(μ ⊗ₘ κ)` for `ν ≪ μ`, for Banach-space-valued and
@@ -75,6 +79,25 @@ theorem integral_measure_compProd {α β E : Type*} [MeasurableSpace α] [Measur
 end MeasureTheory.Integrable
 
 namespace MeasureTheory.Measure
+
+/-- If `κ` disintegrates `ρ` over its first marginal, then for `f` integrable over the pairs with
+first coordinate in the measurable set `s`, the average of `f` over these pairs is the average over
+`s`, for the first marginal, of the fibre integrals of `f`. -/
+theorem setAverage_preimage_fst {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {ρ : Measure (α × β)} {κ : Kernel α β}
+    (hκ : ρ.fst ⊗ₘ κ = ρ) {s : Set α} (hs : MeasurableSet s) {f : α × β → E}
+    (hf : IntegrableOn f (Prod.fst ⁻¹' s) ρ) :
+    ⨍ p in Prod.fst ⁻¹' s, f p ∂ρ = ⨍ x in s, ∫ y, f (x, y) ∂κ x ∂ρ.fst := by
+  have := sFinite_fst_of_compProd_fst_eq hκ
+  by_cases hκs : IsSFiniteKernel κ
+  swap
+  · rw [compProd_of_not_isSFiniteKernel _ _ hκs] at hκ
+    simp [← hκ]
+  have h := setIntegral_compProd (μ := ρ.fst) (κ := κ) hs MeasurableSet.univ (f := f)
+    (by rwa [hκ, Set.prod_univ])
+  rw [hκ, Set.prod_univ] at h
+  simp only [Measure.restrict_univ] at h
+  rw [setAverage_eq, setAverage_eq, h, measureReal_def, measureReal_def, fst_apply hs]
 
 /-- **Change of measure in the first coordinate of a composition-product (covariate shift).** If
 an s-finite law `μ` and a σ-finite law `ν` of the first coordinate share the kernel `κ`, `ν` has a

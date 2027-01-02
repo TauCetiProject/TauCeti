@@ -23,6 +23,9 @@ Along an increasing sequence of sets `V n` covering a set `s` of finite measure,
 the pieces `s ∩ V n` converge to that of `s`, and so do the averages of an integrable function, as
 used when an inequality proved on each set of an exhaustion is passed to the whole domain.
 
+If the averages over the preimages of the closed balls about a point converge as the radius tends to
+zero, then so do those over the preimages of the open balls.
+
 Continuity at a point also makes the average norm of the deviation over shrinking balls tend to
 zero, for any measure. For an extended nonnegative function, upper semicontinuity at a point bounds
 the upper limit of the averages over sets shrinking to the point by the value there, for any
@@ -53,6 +56,8 @@ that is positive and finite on these sets.
 * `TauCeti.tendsto_measureReal_inter_of_monotone`, `TauCeti.tendsto_setAverage_inter_of_monotone`:
   along an increasing sequence of sets covering `s`, the measures of and averages over the pieces
   of `s` converge to those over `s`.
+* `TauCeti.tendsto_setAverage_preimage_ball_of_closedBall`: averages over the preimages of open
+  balls about a point converge when those over the preimages of closed balls do.
 -/
 
 public section
@@ -132,6 +137,43 @@ theorem tendsto_setAverage_inter_of_monotone (hV : Monotone V) (hsV : s ⊆ ⋃ 
     (fun m n hmn ↦ Set.inter_subset_inter_right s (hV hmn)) (by rwa [hunion])
 
 end Exhaustion
+
+open Metric Set in
+/-- Let `μ` be finite and `f` integrable on the preimage under `π` of some neighbourhood of `x`. If
+the averages of `f` over the preimages of the closed balls about `x` converge to `L` as the radius
+tends to `0`, then so do its averages over the preimages of the open balls about `x`. -/
+theorem tendsto_setAverage_preimage_ball_of_closedBall {X Z F : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [MeasurableSpace Z] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {μ : Measure Z} {π : Z → X} (hπ : Measurable π) {f : Z → F} {x : X} {L : F}
+    (hμ : μ.FiniteAtFilter ((𝓝 x).comap π)) (hf : IntegrableAtFilter f ((𝓝 x).comap π) μ)
+    (h : Tendsto (fun r ↦ ⨍ y in π ⁻¹' closedBall x r, f y ∂μ) (𝓝[>] 0) (𝓝 L)) :
+    Tendsto (fun r ↦ ⨍ y in π ⁻¹' ball x r, f y ∂μ) (𝓝[>] 0) (𝓝 L) := by
+  obtain ⟨s, hs, hfs⟩ := hf
+  obtain ⟨t, ht, htfin⟩ := hμ
+  obtain ⟨δ, hδ, hδst⟩ := (Metric.nhds_basis_ball.comap π).mem_iff.1 (inter_mem hs ht)
+  refine Metric.nhds_basis_closedBall.tendsto_right_iff.2 fun ε hε ↦ ?_
+  obtain ⟨η, hη, hηε⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    (h (Metric.closedBall_mem_nhds L hε))
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hδ hη)] with r ⟨hr0, hr⟩
+  have hball : π ⁻¹' ball x r ⊆ π ⁻¹' ball x δ :=
+    preimage_mono (ball_subset_ball (hr.trans_le (min_le_left _ _)).le)
+  have hfin : μ (π ⁻¹' ball x r) ≠ ∞ :=
+    ((measure_mono (hball.trans (hδst.trans inter_subset_right))).trans_lt htfin).ne
+  -- The open ball is the increasing union of the closed balls of smaller radii.
+  obtain ⟨u, hu, hur, hulim⟩ := exists_seq_strictMono_tendsto' hr0
+  have hsub (n : ℕ) : π ⁻¹' closedBall x (u n) ⊆ π ⁻¹' ball x r :=
+    preimage_mono (closedBall_subset_ball (hur n).2)
+  have hcover : π ⁻¹' ball x r ⊆ ⋃ n, π ⁻¹' closedBall x (u n) := fun y hy ↦ by
+    obtain ⟨n, hn⟩ := (hulim.eventually (lt_mem_nhds (mem_ball.1 hy))).exists
+    exact mem_iUnion.2 ⟨n, mem_closedBall.2 hn.le⟩
+  have havg := tendsto_setAverage_inter_of_monotone (μ := μ) (f := f)
+    (fun _ _ hmn ↦ preimage_mono (closedBall_subset_closedBall (hu.monotone hmn))) hcover
+    (fun n ↦ ((hπ measurableSet_ball).inter
+      (hπ isClosed_closedBall.measurableSet)).nullMeasurableSet) hfin
+    (hfs.mono_set (hball.trans (hδst.trans inter_subset_left)))
+  simp only [inter_eq_right.2 (hsub _)] at havg
+  exact isClosed_closedBall.mem_of_tendsto havg (Eventually.of_forall fun n ↦ hηε
+    ⟨(hur n).1, (hur n).2.trans (hr.trans_le (min_le_right _ _))⟩)
 
 end TauCeti
 
