@@ -455,17 +455,9 @@ private theorem eLpNorm_tsum_besselLittlewoodPaley_eq (φ : ContDiffBump (0 : V)
       eLpNorm (fun x ↦ (∑' j, ‖fourierMultiplierCLM F
         (fun ξ ↦ ((((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ : ℝ) : ℂ)) f x‖ₑ ^ 2) ^
           (2⁻¹ : ℝ)) p volume := by
-  refine eLpNorm_congr_ae ?_
-  have h : ∀ j, ∀ᵐ x ∂(volume : Measure V), Lp.fourierMultiplierCLM F
-      ((φ.memLp_besselLittlewoodPaley s j).toLp _)
-      ((fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) f).toLp 2) x =
-        fourierMultiplierCLM F
-          (fun ξ ↦ ((((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ : ℝ) : ℂ)) f x :=
-    fun j ↦ by
-      rw [fourierMultiplierCLM_besselLittlewoodPaley_toLp]
-      exact coeFn_toLp _ two_ne_zero volume
-  filter_upwards [ae_all_iff.2 h] with x hx
-  simp only [hx]
+  refine TauCeti.eLpNorm_tsum_enorm_sq_rpow_congr fun j ↦ ?_
+  rw [fourierMultiplierCLM_besselLittlewoodPaley_toLp]
+  exact coeFn_toLp _ two_ne_zero volume
 
 /-- **The weighted Littlewood–Paley square function is bounded by the Bessel-potential norm.** Let
 `φ` be a smooth bump function on `V`, with the blocks `Δⱼ` of its inhomogeneous Littlewood–Paley

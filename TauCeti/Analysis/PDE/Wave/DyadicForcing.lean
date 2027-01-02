@@ -95,7 +95,7 @@ These bounds are summable, and a series with summable mixed norms converges
 
 For the comparison with `L²` forcing terms, `Pⱼ` commutes with `D⁻¹ sin((t - s)D)` and with the
 integral, so the partial sums of the series are the partial sums `∑ⱼ Pⱼ u(t)`, which converge to
-`u(t)` in `L²` (`ContDiffBump.tendsto_sum_fourierMultiplierCLM_littlewoodPaley`). Limits in `L²`
+`u(t)` in `L²` (`TauCeti.IsHomogeneousDyadicPartition.hasSum_fourierMultiplierCLM`). Limits in `L²`
 and in `L^r` are both limits in measure, so they agree almost everywhere
 (`MeasureTheory.ae_eq_of_tendsto_eLpNorm_sub_sum_of_tendsto_sum`).
 
@@ -319,9 +319,11 @@ theorem ae_ae_eq_setIntegral_Iio_waveSinPropagator_sub_of_tendsto {r : ℝ≥0�
   -- Along the partial sums over `(-N, N]`, the series tends to `U(t)` in `L^r` and to `u(t)` in
   -- `L²`, since its partial sums are `∑ⱼ Pⱼ u(t)`.
   refine ae_eq_of_tendsto_eLpNorm_sub_sum_of_tendsto_sum ht (Finset.tendsto_Ioc_neg (R := ℤ))
-    ((φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm _).congr fun N ↦ ?_)
+    (((φ.isHomogeneousDyadicPartition_littlewoodPaley.hasSum_fourierMultiplierCLM hm _).comp
+      (Finset.tendsto_Ioc_neg (R := ℤ))).congr fun N ↦ ?_)
   -- `Pⱼ` commutes with the propagator and the integral.
   refine Finset.sum_congr rfl fun j _ ↦ ?_
+  beta_reduce
   rw [← ContinuousLinearMap.integral_comp_comm _ hft]
   simp only [fourierMultiplierCLM_waveSinPropagator_apply]
 

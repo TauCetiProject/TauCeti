@@ -343,9 +343,9 @@ private theorem exists_eLpNorm_le_mul_lintegral_tsum_sq_littlewoodPaleyFourierIn
   have hD0 : 0 < D := by positivity
   have hD1 : 1 < D := by rw [hD, lt_div_iff₀ hdm]; linarith
   have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨CL, hCL⟩ :=
-    exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow
-      (F := F) φ (p := ENNReal.ofReal D)
+  obtain ⟨CL, hCL⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+    |>.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow
+      (F := F) (p := ENNReal.ofReal D)
       (by simpa using (ENNReal.ofReal_lt_ofReal_iff hD0).2 hD1) ENNReal.ofReal_ne_top
   refine ⟨CL, fun f ↦ ?_⟩
   let m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun i ↦

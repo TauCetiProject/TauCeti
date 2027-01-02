@@ -155,7 +155,8 @@ theorem ae_ae_eq_apply_of_tendsto_eLpNorm_sub_sum_apply_block [Nontrivial V] {σ
     (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
     (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
-  have hL2 := φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm f
+  have hL2 := (φ.isHomogeneousDyadicPartition_littlewoodPaley.hasSum_fourierMultiplierCLM hm f).comp
+    (Finset.tendsto_Ioc_neg (R := ℤ))
   filter_upwards [hU] with b hb
   -- Along the partial sums over `(-N, N]`, the series tends to `U(b)` in `L^r` and to `T(b) f` in
   -- `L²`.

@@ -10,9 +10,9 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
 import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Projection
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
-import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.MeasureTheory.Function.Lp.SquareFunction
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
@@ -69,12 +69,12 @@ on the torus.
   Cauchy–Schwarz for the banded double sum and Hölder's inequality bound by a multiple of
   `‖(∑ⱼ |Δⱼ f|²)^{1/2}‖_p ‖g‖_q`.
 * **All of `Lᵖ(𝕋ᵈ)`.** The functions of `Lᵖ(𝕋ᵈ)` that also lie in `L²(𝕋ᵈ)` are dense in `Lᵖ(𝕋ᵈ)`
-  (`MeasureTheory.Lp.dense_setOf_memLp`). For `f ∈ Lᵖ(𝕋ᵈ)` and such a `g`, the truncated
-  square function of `f = g + (f - g)` is at most the square function of `g` plus
-  `∑_{j < J} |Δⱼ (f - g)|`, by Minkowski's inequality in `ℓ²`; each block is bounded on `Lᵖ(𝕋ᵈ)`
-  (`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le`), so letting
-  `g → f` gives the direct inequality for the truncations, and then for `f`. The reverse
-  inequality follows in the same way from `g = f + (g - f)` and the direct inequality for `g - f`.
+  (`MeasureTheory.Lp.dense_setOf_memLp`), and each block is bounded on `Lᵖ(𝕋ᵈ)`
+  (`TauCeti.UnitAddTorus.exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le`). For any countable
+  family of bounded operators into `Lᵖ`, the direct inequality extends from a dense subset to the
+  whole space (`TauCeti.eLpNorm_tsum_enorm_sq_rpow_le_of_dense`). Once the direct inequality holds
+  on the whole space, the reverse inequality extends from a dense subset as well
+  (`TauCeti.enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense`).
 
 As in `TauCeti.Analysis.Fourier.Torus.LittlewoodPaley`, `Lᵖ(𝕋ᵈ)` is taken for the product of the
 Haar probability measures on the circle factors.
@@ -597,95 +597,33 @@ section Lp
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Approximation by `L²` functions.** For `p < ∞`, every `f ∈ Lᵖ(𝕋ᵈ)` lies within any positive
-distance `δ` of some `g ∈ Lᵖ(𝕋ᵈ)` that is also a function `g₂ ∈ L²(𝕋ᵈ)`. -/
-private theorem exists_ae_eq_L2_eNorm_sub_le (hp_top : p ≠ ∞)
-    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) {δ : ℝ≥0∞} (hδ : 0 < δ) :
-    ∃ (g : Lp ℂ p (volume : Measure (UnitAddTorus d))) (g₂ : L²(UnitAddTorus d)),
-      g =ᵐ[volume] g₂ ∧ ‖f - g‖ₑ ≤ δ := by
-  obtain ⟨g, hg₂, hfg⟩ := EMetric.mem_closure_iff.1 (Lp.dense_setOf_memLp hp_top 2 f) δ hδ
-  exact ⟨g, hg₂.toLp g, hg₂.coeFn_toLp.symm, ((eDist_eq_eNorm_sub f g).symm.trans_lt hfg).le⟩
+/-- The periodic Littlewood–Paley block `f ↦ Δⱼ f` of the Fourier coefficients, as a bounded
+operator on `Lᵖ(𝕋ᵈ)`. -/
+private def littlewoodPaleyBlockLpCLM (j : ℕ) :
+    Lp ℂ p (volume : Measure (UnitAddTorus d)) →L[ℂ] Lp ℂ p (volume : Measure (UnitAddTorus d)) :=
+  LinearMap.mkContinuousOfExistsBound
+    (littlewoodPaleyBlockLp φ p j ∘ₗ mFourierCoeffLpₗ p)
+    (by
+      obtain ⟨C, -, hC⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
+      exact ⟨C, fun f ↦ by
+        simpa only [LinearMap.comp_apply, mFourierCoeffLpₗ_apply] using hC p j f⟩)
 
-/-- **The triangle inequality for the blocks.** At almost every point, every block of the Fourier
-coefficients of `f + g ∈ Lᵖ(𝕋ᵈ)` is at most the sum of those of `f` and of `g`. -/
-private theorem ae_forall_enorm_littlewoodPaleyBlockLp_add_le
-    (f g : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
-    ∀ᵐ z ∂volume, ∀ j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f + g)) z‖ₑ ≤
-      ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ +
-        ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff g) z‖ₑ := by
-  filter_upwards [ae_all_iff.2 fun j ↦ Lp.coeFn_add (littlewoodPaleyBlockLp φ p j (mFourierCoeff f))
-    (littlewoodPaleyBlockLp φ p j (mFourierCoeff g))] with z hz j
-  rw [littlewoodPaleyBlockLp_mFourierCoeff_add, hz j]
-  exact eNorm_add_le _ _
+private theorem littlewoodPaleyBlockLpCLM_apply (j : ℕ)
+    (f : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
+    littlewoodPaleyBlockLpCLM φ j f = littlewoodPaleyBlockLp φ p j (mFourierCoeff f) := by
+  rw [littlewoodPaleyBlockLpCLM, LinearMap.mkContinuousOfExistsBound_apply, LinearMap.comp_apply,
+    mFourierCoeffLpₗ_apply]
 
-/-- **Splitting off an `L²` part, truncated.** Write `f ∈ Lᵖ(𝕋ᵈ)` as `g + (f - g)` with `g` also a
-function `g₂ ∈ L²(𝕋ᵈ)`. Then the truncated square function of `f` is at most the square function of
-`g₂` plus the norms of the blocks of `f - g`: by Minkowski's inequality in `ℓ²` and since an `ℓ²`
-norm is at most the `ℓ¹` norm. -/
-private theorem eLpNorm_sum_littlewoodPaleyBlockLp_le (J : ℕ)
-    (f g : Lp ℂ p (volume : Measure (UnitAddTorus d))) {g₂ : L²(UnitAddTorus d)}
-    (hg : g =ᵐ[volume] g₂) :
-    eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
-        ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
-      eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j g₂ z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume +
-        ∑ j ∈ Finset.range J,
-          eLpNorm (littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f - g))) p volume := by
-  have hadd := ae_forall_enorm_littlewoodPaleyBlockLp_add_le φ g (f - g)
-  simp only [add_sub_cancel] at hadd
-  have hg₂ := ae_all_iff.2 fun j ↦ littlewoodPaleyBlockLp_mFourierCoeff_ae_eq (φ := φ) j hg
-  have hle : eLpNorm (fun z ↦ (∑ j ∈ Finset.range J,
-        ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
-      eLpNorm ((fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j g₂ z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) +
-        ∑ j ∈ Finset.range J, fun z ↦
-          ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f - g)) z‖ₑ) p volume := by
-    refine eLpNorm_mono_eNorm_ae ((Finset.aemeasurable_fun_sum _ fun j _ ↦
-      (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable ?_
-    filter_upwards [hadd, hg₂] with z hz hz₂
-    simp only [Pi.add_apply, Finset.sum_apply, eNorm_eq_self]
-    have key := ENNReal.Lp_add_le (Finset.range J)
-      (fun j ↦ ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff g) z‖ₑ)
-      (fun j ↦ ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(f - g)) z‖ₑ) one_le_two
-    simp only [ENNReal.rpow_two, one_div, hz₂] at key
-    refine le_trans ?_ (key.trans (add_le_add ?_ ?_))
-    · gcongr with j
-      rw [← hz₂ j]
-      exact hz j
-    · gcongr
-      exact sum_le_tsum _
-    · -- An `ℓ²` norm is at most the `ℓ¹` norm.
-      refine (ENNReal.rpow_sum_le_sum_rpow _ _ (by norm_num) (by norm_num)).trans_eq ?_
-      exact Finset.sum_congr rfl fun j _ ↦ by
-        exact_mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero _
-  refine hle.trans ((eLpNorm_add_le Fact.out).trans
-    (add_le_add le_rfl ((eLpNorm_sum_le Fact.out).trans_eq ?_)))
-  exact Finset.sum_congr rfl fun j _ ↦ eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)
-
-/-- **Splitting off an `L²` part.** Write `g ∈ Lᵖ(𝕋ᵈ)`, which is also a function `g₂ ∈ L²(𝕋ᵈ)`, as
-`f + (g - f)`. Then the square function of `g₂` is at most that of `f` plus that of `g - f`, by
-Minkowski's inequality in `ℓ²`. -/
-private theorem eLpNorm_tsum_littlewoodPaleyBlock_le
-    (f g : Lp ℂ p (volume : Measure (UnitAddTorus d))) {g₂ : L²(UnitAddTorus d)}
-    (hg : g =ᵐ[volume] g₂) :
-    eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j g₂ z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
-      eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^
-          (2⁻¹ : ℝ)) p volume +
-        eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(g - f)) z‖ₑ ^ 2) ^
-          (2⁻¹ : ℝ)) p volume := by
-  have hadd := ae_forall_enorm_littlewoodPaleyBlockLp_add_le φ f (g - f)
-  simp only [add_sub_cancel] at hadd
-  have hg₂ := ae_all_iff.2 fun j ↦ littlewoodPaleyBlockLp_mFourierCoeff_ae_eq (φ := φ) j hg
-  refine (eLpNorm_mono_eNorm_ae ((AEMeasurable.tsum fun j ↦
-    (Lp.aestronglyMeasurable _).eNorm.pow_const 2).pow_const _).aestronglyMeasurable ?_).trans
-      (eLpNorm_add_le Fact.out)
-  filter_upwards [hadd, hg₂] with z hz hz₂
-  simp only [Pi.add_apply, eNorm_eq_self]
-  have key := ENNReal.Lp_add_le_tsum (fun j ↦ ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ)
-    (fun j ↦ ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(g - f)) z‖ₑ) one_le_two
-  simp only [ENNReal.rpow_two, one_div] at key
-  refine le_trans ?_ key
-  gcongr with j
-  rw [← hz₂ j]
-  exact hz j
+/-- For `f ∈ Lᵖ(𝕋ᵈ)` which is also a function in `L²(𝕋ᵈ)`, the square functions of the blocks of
+`f` in `Lᵖ(𝕋ᵈ)` and in `L²(𝕋ᵈ)` have the same `Lᵖ` norm. -/
+private theorem eLpNorm_tsum_enorm_littlewoodPaleyBlockLpCLM_sq_rpow_eq
+    {f : Lp ℂ p (volume : Measure (UnitAddTorus d))} (hf : MemLp f 2 volume) :
+    eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLpCLM φ j f z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume =
+      eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlock φ j (hf.toLp f) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p
+        volume :=
+  eLpNorm_tsum_enorm_sq_rpow_congr fun j ↦ by
+    rw [littlewoodPaleyBlockLpCLM_apply]
+    exact littlewoodPaleyBlockLp_mFourierCoeff_ae_eq j hf.coeFn_toLp.symm
 
 /-- **The Littlewood–Paley square function inequality on `Lᵖ(𝕋ᵈ)`.** Let `φ` be a smooth bump
 function on `ℝᵈ` and `1 < p < ∞`. There is a constant `C` such that for every `f ∈ Lᵖ(𝕋ᵈ)`, with
@@ -702,33 +640,14 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
       eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^
         (2⁻¹ : ℝ)) p volume ≤ C * eLpNorm f p volume := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow_le φ hp hp_top
-  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_norm_littlewoodPaleyBlockLp_mFourierCoeff_le φ
-  -- The bound on single blocks, in `[0, ∞]`.
-  have hB (j : ℕ) (u : Lp ℂ p (volume : Measure (UnitAddTorus d))) :
-      eLpNorm (littlewoodPaleyBlockLp φ p j (mFourierCoeff u)) p volume ≤
-        ENNReal.ofReal C₁ * ‖u‖ₑ := by
-    have h := ENNReal.ofReal_le_ofReal (hC₁ p j u)
-    rwa [ENNReal.ofReal_mul hC₁0, ofReal_norm, ofReal_norm, Lp.eNorm_def] at h
   refine ⟨C, fun f ↦ ?_⟩
-  rw [eLpNorm_tsum_enorm_sq_rpow_eq_iSup fun j ↦ Lp.aestronglyMeasurable _, ← Lp.eNorm_def]
-  refine iSup_le fun J ↦ ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  -- Approximate `f` by `g`, which is also a function `g₂ ∈ L²(𝕋ᵈ)`, closely enough for the error
-  -- `(C + J C₁) ‖f - g‖_p` to be at most `ε`.
-  set K : ℝ≥0∞ := C + J * ENNReal.ofReal C₁
-  have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, g₂, hg, hfg⟩ := exists_ae_eq_L2_eNorm_sub_le hp_top f
-    (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hε.ne') hK)
-  calc _ ≤ C * eLpNorm g₂ p volume + J * (ENNReal.ofReal C₁ * ‖f - g‖ₑ) :=
-        (eLpNorm_sum_littlewoodPaleyBlockLp_le φ J f g hg).trans (add_le_add (hC g₂)
-          ((Finset.sum_le_sum fun j _ ↦ hB j (f - g)).trans_eq (by simp)))
-    _ ≤ C * (‖f‖ₑ + ε / K) + J * ENNReal.ofReal C₁ * (ε / K) := by
-        rw [eLpNorm_congr_ae hg.symm, ← Lp.eNorm_def, mul_assoc]
-        gcongr
-        calc ‖g‖ₑ = ‖f - (f - g)‖ₑ := by rw [sub_sub_cancel]
-          _ ≤ ‖f‖ₑ + ‖f - g‖ₑ := eNorm_sub_le
-          _ ≤ ‖f‖ₑ + ε / K := by gcongr
-    _ = C * ‖f‖ₑ + K * (ε / K) := by ring
-    _ ≤ C * ‖f‖ₑ + ε := by gcongr; exact ENNReal.mul_div_le
+  simp only [← littlewoodPaleyBlockLpCLM_apply, ← Lp.eNorm_def]
+  -- The inequality holds on the functions that also lie in `L²(𝕋ᵈ)`, which are dense.
+  refine eLpNorm_tsum_enorm_sq_rpow_le_of_dense (Lp.dense_setOf_memLp hp_top 2)
+    (fun g (hg : MemLp g 2 volume) ↦ ?_) f
+  rw [eLpNorm_tsum_enorm_littlewoodPaleyBlockLpCLM_sq_rpow_eq φ hg, Lp.eNorm_def,
+    eLpNorm_congr_ae hg.coeFn_toLp.symm]
+  exact hC _
 
 /-- **The reverse Littlewood–Paley inequality on `Lᵖ(𝕋ᵈ)`.** With the notation of
 `TauCeti.UnitAddTorus.exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le`, for
@@ -746,33 +665,16 @@ theorem exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow 
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_littlewoodPaleyBlock_sq_rpow φ hp hp_top
   obtain ⟨C', hC'⟩ := exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le φ hp hp_top
-  refine ⟨C, fun f ↦ ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_⟩
-  -- Approximate `f` by `g`, which is also a function `g₂ ∈ L²(𝕋ᵈ)`, closely enough for the error
-  -- `(C C' + 1) ‖f - g‖_p` to be at most `ε`.
-  set K : ℝ≥0∞ := C * C' + 1
-  have hK : K ≠ ∞ := by simp [K, ENNReal.mul_eq_top]
-  obtain ⟨g, g₂, hg, hfg⟩ := exists_ae_eq_L2_eNorm_sub_le hp_top f
-    (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hε.ne') hK)
-  -- The square function of `g₂` is at most that of `f` plus that of `g - f`, and the latter is at
-  -- most `C' ‖g - f‖_p ≤ C' ε / K`.
-  have hS₁ := eLpNorm_tsum_littlewoodPaleyBlock_le φ f g hg
-  have hgf : ‖g - f‖ₑ ≤ ε / K := by rwa [← eNorm_neg, neg_sub]
-  have hS₂ : eLpNorm (fun z ↦
-      (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff ⇑(g - f)) z‖ₑ ^ 2) ^ (2⁻¹ : ℝ)) p volume ≤
-        C' * (ε / K) :=
-    (hC' (g - f)).trans (mul_le_mul_right ((Lp.eNorm_def _).symm.trans_le hgf) _)
-  rw [← Lp.eNorm_def]
-  calc ‖f‖ₑ = ‖g + (f - g)‖ₑ := by rw [add_sub_cancel]
-    _ ≤ eLpNorm g₂ p volume + ε / K := by
-        refine (eNorm_add_le _ _).trans (add_le_add (le_of_eq ?_) hfg)
-        rw [Lp.eNorm_def, eLpNorm_congr_ae hg]
-    _ ≤ C * (eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^
-          (2⁻¹ : ℝ)) p volume + C' * (ε / K)) + ε / K := by
-        gcongr
-        exact (hC g₂).trans (mul_le_mul_right (hS₁.trans (add_le_add le_rfl hS₂)) _)
-    _ = C * eLpNorm (fun z ↦ (∑' j, ‖littlewoodPaleyBlockLp φ p j (mFourierCoeff f) z‖ₑ ^ 2) ^
-          (2⁻¹ : ℝ)) p volume + K * (ε / K) := by ring
-    _ ≤ _ := by gcongr; exact ENNReal.mul_div_le
+  refine ⟨C, fun f ↦ ?_⟩
+  simp only [← littlewoodPaleyBlockLpCLM_apply, ← Lp.eNorm_def]
+  -- The inequality holds on the functions that also lie in `L²(𝕋ᵈ)`, which are dense, and the
+  -- square function is bounded on `Lᵖ(𝕋ᵈ)`.
+  refine enorm_le_mul_eLpNorm_tsum_enorm_sq_rpow_of_dense (Lp.dense_setOf_memLp hp_top 2)
+    (fun g ↦ by simpa only [littlewoodPaleyBlockLpCLM_apply, Lp.eNorm_def] using hC' g)
+    (fun g (hg : MemLp g 2 volume) ↦ ?_) f
+  rw [eLpNorm_tsum_enorm_littlewoodPaleyBlockLpCLM_sq_rpow_eq φ hg, Lp.eNorm_def,
+    eLpNorm_congr_ae hg.coeFn_toLp.symm]
+  exact hC _
 
 end Lp
 

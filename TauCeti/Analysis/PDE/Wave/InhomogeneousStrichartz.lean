@@ -89,17 +89,20 @@ It is summed over the blocks as follows, along any time exponent `q ≥ 1`.
   `ψⱼ` with `|j - l| < L` meet the support of `ψₗ`, `Pₗ = ∑_{|j - l| < L} Pⱼ Pⱼ Qₗ Pₗ`
   (`ContDiffBump.sum_fourierMultiplierCLM_fourierMultiplierCLM_dyadicMultiplier_invSumSq`).
 * **Summation.** At each time, `‖u(t)‖_r ≤ ∑ₗ ‖Pₗ u(t)‖_r`
-  (`ContDiffBump.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM`), and `Pₗ u(t)` is the
+  (`TauCeti.IsHomogeneousDyadicPartition.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM`),
+  and `Pₗ u(t)` is the
   sum over `|j - l| < L` of the retarded integrals of `Pⱼ Pⱼ (Qₗ Pₗ F)`. Minkowski's inequality in
   `L^q_t`, the frequency-localized estimate and the bound for `Qₗ` give
   `‖u‖_{L^q_t L^r_x} ≤ C ∑ₗ ∑_{|j - l| < L} 2^{j(γ + γ₁ - 1)} ‖Pₗ F‖_{L^{p₁}_t L^{r₁'}_x}`, and
   `2^{j(γ + γ₁ - 1)}` is comparable to `2^{l(γ + γ₁ - 1)}` for `|j - l| < L`.
 * **Square sums.** For `2 ≤ r < ∞`, the reverse Littlewood–Paley inequality
-  (`TauCeti.exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_littlewoodPaley_sq_rpow`)
+  (`exists_eLpNorm_le_mul_eLpNorm_tsum_enorm_fourierMultiplierCLM_sq_rpow` in the namespace
+  `TauCeti.IsHomogeneousDyadicPartition`)
   bounds `‖u(t)‖_r` by the `L^r` norm of `(∑ₗ |Pₗ u(t)|²)^{1/2}`, and since `q, r ≥ 2`,
   Minkowski's inequality for square sums (`MeasureTheory.eLpNorm_tsum_sq_rpow_le`), first in
   `L^r_x` and then in `L^q_t`, leaves `(∑ₗ ‖Pₗ u‖²_{L^q_t L^r_x})^{1/2}`
-  (`ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow`).
+  (`exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow` in the
+  namespace `TauCeti.IsHomogeneousDyadicPartition`).
   Each block `Pₗ u` is bounded as above by `C 2^{l(γ + γ₁ - 1)} ‖Pₗ F‖_{L^{p₁}_t L^{r₁'}_x}`. No
   Littlewood–Paley inequality is needed on the side of the forcing, so `r₁ = ∞` is allowed there.
 
@@ -419,8 +422,9 @@ private theorem eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_tsum_sum {L : �
           (Lp.fourierMultiplierCLM ℂ (m (d + l))
             (φ.dyadicMultiplier ℂ φ.invSumSq l (Lp.fourierMultiplierCLM ℂ (m l) (F s))))) :
           Lp ℂ 2 (volume : Measure E))) r volume :=
-  (φ.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM hm (ContinuousLinearMap.id ℂ _) _
-    hr).trans (tsum_le_tsum fun l ↦
+  ((φ.isHomogeneousDyadicPartition_littlewoodPaley
+    |>.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM hm (ContinuousLinearMap.id ℂ _) _
+      hr)).trans (tsum_le_tsum fun l ↦
       φ.eLpNorm_fourierMultiplierCLM_setIntegral_Iio_waveSinPropagator_sub_le_sum hL hm hF hr l t)
 
 omit [Nontrivial E] in
@@ -652,8 +656,8 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
           C' * (∑' j : ℤ, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ σ) *
             eLpNorm (fun s ↦ eLpNorm (Lp.fourierMultiplierCLM ℂ (m j) (F s)) r₁' volume) p₁
               volume) ^ 2) ^ (2⁻¹ : ℝ) := by
-  obtain ⟨A, hA⟩ :=
-    φ.exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow
+  obtain ⟨A, hA⟩ := φ.isHomogeneousDyadicPartition_littlewoodPaley
+    |>.exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow
       (F := ℂ) (ρ := (volume : Measure ℝ)) hq hr hr_top
   obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
   have hK := ENNReal.coe_toNNReal (φ.eLpNorm_fourierInv_dyadicDilate_ne_top φ.invSumSq 0 1)

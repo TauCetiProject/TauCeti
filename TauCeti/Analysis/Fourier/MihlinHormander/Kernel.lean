@@ -565,8 +565,10 @@ private theorem tendsto_sum_fourierMultiplierCLM_littlewoodPaley_smul (hm : Cont
       atTop (𝓝 (Lp.fourierMultiplierCLM F m' f)) := by
   have hψ (j : ℤ) : MemLp (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) ∞ (volume : Measure V) :=
     φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero
-  refine (φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley (fun j ↦ (hψ j).coeFn_toLp)
-    (Lp.fourierMultiplierCLM F m' f)).congr fun n ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  refine ((φ.isHomogeneousDyadicPartition_littlewoodPaley.hasSum_fourierMultiplierCLM
+    (fun j ↦ (hψ j).coeFn_toLp) (Lp.fourierMultiplierCLM F m' f)).comp
+      (Finset.tendsto_Ioc_neg (R := ℤ))).congr fun n ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  beta_reduce
   rw [Lp.fourierMultiplierCLM_fourierMultiplierCLM_apply]
   congr 2
   refine Lp.ext ?_
