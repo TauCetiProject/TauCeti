@@ -166,12 +166,13 @@ private theorem exists_torus_of_isCentralPoint
     ∃ D : HopfIdeal k H, torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H D) ∧
       D ≤ I ∧ D ≤ HopfIdeal.ker (l.comp q) ∧
       I.centralizerPoints ⊓ levi k (l.comp q) ≤ D.centralizerPoints := by
-  have hc := commute_includeLeft_includeRight_of_isCentralPoint_left hf l
-  let F := (liftOfCommute f l hc).comp q
+  obtain ⟨φ, ⟨hφf, hφl⟩, -⟩ := existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq
+    (commute_includeLeft_includeRight_of_isCentralPoint_left hf l)
+  let F := φ.comp q
   have hF₁ : projectLeft.comp F = Bialgebra.Quotient.mkBialgHom I.toIdeal := by
-    rw [← BialgHom.comp_assoc, projectLeft_comp_liftOfCommute, hfq]
+    rw [← BialgHom.comp_assoc, hφf, hfq]
   have hF₂ : projectRight.comp F = l.comp q := by
-    rw [← BialgHom.comp_assoc, projectRight_comp_liftOfCommute]
+    rw [← BialgHom.comp_assoc, hφl]
   refine ⟨HopfIdeal.ker F, ?_, ?_, ?_, ?_⟩
   · exact (torusCommHopfAlgProperty.tensorProduct k _ _ hI
       (splitTorusCommHopfAlgProperty.torus k (FiniteTypeCommHopfAlgCat.of k (LaurentPolynomial k))
@@ -184,8 +185,8 @@ private theorem exists_torus_of_isCentralPoint
     have hF : toConv F.toAlgHom =
         toConv (includeLeft.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal)).toAlgHom *
           toConv (includeRight.comp (l.comp q)).toAlgHom := by
-      rw [← BialgHom.mapDomain_toConv_toAlgHom, toConv_toAlgHom_liftOfCommute, map_mul]
-      simp only [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.comp_assoc, hfq]
+      have h := mapDomain_projectLeft_mul_projectRight F (toConv (BialgHom.id k _).toAlgHom)
+      simpa only [hF₁, hF₂, BialgHom.mapDomain_toConv_toAlgHom, BialgHom.id_comp] using h.symm
     let j : H ⧸ I.toIdeal →ₐc[k] (H ⧸ I.toIdeal) ⊗[k] LaurentPolynomial k := includeLeft
     have h₁ : Commute (AlgHom.mapValue (Algebra.ofId k _) g)
         (toConv (j.comp (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).toAlgHom) :=

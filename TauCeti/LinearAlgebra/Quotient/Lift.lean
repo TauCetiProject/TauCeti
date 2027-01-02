@@ -24,6 +24,11 @@ single linear map `W → V` taking `B` into `A` (`Submodule.exists_restrict_eq_a
 the first map to `W` along a complement of `B`, lift the second through `V → V ⧸ A`, and
 add.
 
+If a semilinear map restricts to a bijection on a pair of submodules, each solution of an
+equation on their quotients lifts uniquely to a solution of the original equation
+(`Set.BijOn.mkQ_fiber`). For a difference operator, `Module.End.bijOn_mkQ_sub_one` expresses
+the quotient equation in terms of the induced endomorphism.
+
 Over a ring, a linear map factors through a surjection if and only if it vanishes on the kernel of
 the surjection, and then the factorization is unique (`LinearMap.existsUnique_comp_eq_iff_ker_le`).
 This is automatic for maps to a module with no nonzero submodule `Q` such that `Q ≤ I • Q`, when the
@@ -124,6 +129,47 @@ theorem Submodule.exists_restrict_eq_and_mapQ_eq {A : Submodule K V} {B : Submod
     simp [(Submodule.Quotient.mk_eq_zero B).2 w.prop]
   · ext w
     simp [(Submodule.Quotient.mk_eq_zero A).2 (c w).prop]
+
+section
+variable {R R₂ M N : Type*} [Ring R] [Ring R₂] [AddCommGroup M] [AddCommGroup N]
+  [Module R M] [Module R₂ N] {σ : R →+* R₂} {S : Submodule R M} {P : Submodule R₂ N}
+  {f : M →ₛₗ[σ] N}
+
+/-- If a semilinear map restricts to a bijection on the two submodules, each solution of
+the quotient equation lifts uniquely to a solution with the prescribed right hand side. -/
+theorem Set.BijOn.mkQ_fiber (h : Set.BijOn f S P) (y : N) :
+    Set.BijOn S.mkQ {x | f x = y} {x | S.mapQ P f h.mapsTo x = P.mkQ y} := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro x hx
+    rw [Set.mem_ofPred_eq] at hx ⊢
+    rw [S.mkQ_apply, Submodule.mapQ_apply S P f (h := h.mapsTo) x, P.mkQ_apply, hx]
+  · intro x hx z hz he
+    rw [S.mkQ_apply, S.mkQ_apply] at he
+    have hs : x - z ∈ S := (Submodule.Quotient.eq S).mp he
+    rw [Set.mem_ofPred_eq] at hx hz
+    exact sub_eq_zero.mp (h.injOn hs S.zero_mem (by rw [map_sub, hx, hz, sub_self, map_zero]))
+  · intro z hz
+    obtain ⟨x, rfl⟩ := S.mkQ_surjective z
+    rw [Set.mem_ofPred_eq, S.mkQ_apply, Submodule.mapQ_apply S P f (h := h.mapsTo) x,
+      P.mkQ_apply] at hz
+    have hp : f x - y ∈ P := (Submodule.Quotient.eq P).mp hz
+    obtain ⟨d, hd, he⟩ := h.surjOn hp
+    refine ⟨x - d, ?_, ?_⟩
+    · rw [Set.mem_ofPred_eq, map_sub, he, sub_sub_cancel]
+    · rw [map_sub, S.mkQ_apply, S.mkQ_apply, (Submodule.Quotient.mk_eq_zero S).mpr hd, sub_zero]
+
+/-- If `T - 1` is bijective on an invariant submodule, projection identifies its solution
+fibers with those of the induced endomorphism minus the identity on the quotient. -/
+theorem Module.End.bijOn_mkQ_sub_one (T : Module.End R M) (hS : S ≤ S.comap T)
+    (h : Set.BijOn ⇑(T - 1) (S : Set M) S) (y : M) :
+    Set.BijOn S.mkQ {x | (T - 1) x = y} {x | (S.mapQ S T hS - 1) x = S.mkQ y} := by
+  have he : S.mapQ S (T - 1) h.mapsTo = S.mapQ S T hS - 1 :=
+    Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
+      simp [Submodule.mapQ_apply S S (T - 1) (h := h.mapsTo) x]
+  rw [← he]
+  exact h.mkQ_fiber y
+
+end
 
 namespace LinearMap
 

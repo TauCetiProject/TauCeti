@@ -25,7 +25,8 @@ homomorphism maps `G₂` into the center.
 * `TauCeti.AffineGroup.Product.commute_includeLeft_includeRight_of_isCentralPoint_left` and
   `TauCeti.AffineGroup.Product.commute_includeLeft_includeRight_of_isCentralPoint_right`: a
   homomorphism with central image commutes with every other homomorphism, so the two give a
-  homomorphism out of the product by `TauCeti.AffineGroup.Product.liftOfCommute`.
+  homomorphism out of the product by
+  `TauCeti.AffineGroup.Product.existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`.
 
 ## References
 
@@ -94,21 +95,23 @@ variable {R H₁ H₂ Q : Type*} [CommRing R] [CommRing H₁] [CommRing H₂] [R
 variable [_root_.Bialgebra R H₁] [_root_.Bialgebra R H₂] [_root_.Bialgebra R Q]
 
 /-- A homomorphism `G₁ → G` with central image commutes with each homomorphism `G₂ → G`, in the form
-required by `liftOfCommute`. -/
+required by `existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`. -/
 theorem commute_includeLeft_includeRight_of_isCentralPoint_left {f₁ : Q →ₐc[R] H₁}
     (h : HopfAlgebra.IsCentralPoint (toConv f₁.toAlgHom)) (f₂ : Q →ₐc[R] H₂) :
-    Commute (toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom)
-      (toConv (includeRight (H₁ := H₁).comp f₂).toAlgHom) := by
-  rw [← BialgHom.mapDomain_toConv_toAlgHom f₁, BialgHom.mapDomain_toConv]
+    Commute
+      (BialgHom.mapDomain f₁ (toConv (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom))
+      (BialgHom.mapDomain f₂ (toConv (includeRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom)) := by
+  rw [BialgHom.mapDomain_toConv f₁]
   exact h.commute_mapValue _ _
 
 /-- A homomorphism `G₂ → G` with central image commutes with each homomorphism `G₁ → G`, in the form
-required by `liftOfCommute`. -/
+required by `existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq`. -/
 theorem commute_includeLeft_includeRight_of_isCentralPoint_right (f₁ : Q →ₐc[R] H₁)
     {f₂ : Q →ₐc[R] H₂} (h : HopfAlgebra.IsCentralPoint (toConv f₂.toAlgHom)) :
-    Commute (toConv (includeLeft (H₂ := H₂).comp f₁).toAlgHom)
-      (toConv (includeRight (H₁ := H₁).comp f₂).toAlgHom) := by
-  rw [← BialgHom.mapDomain_toConv_toAlgHom f₂, BialgHom.mapDomain_toConv]
+    Commute
+      (BialgHom.mapDomain f₁ (toConv (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom))
+      (BialgHom.mapDomain f₂ (toConv (includeRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom)) := by
+  rw [BialgHom.mapDomain_toConv f₂]
   exact (h.commute_mapValue _ _).symm
 
 end Lift

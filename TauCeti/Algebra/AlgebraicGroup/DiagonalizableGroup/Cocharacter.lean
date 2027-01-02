@@ -33,6 +33,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   `u` over two base rings correspond to each other.
 * `BialgHom.cocharacter`: the cocharacter `𝔾ₘ → D(X) → G` of a cocharacter of `D(X)`, with
   point formula `BialgHom.pointsHom_cocharacter`.
+* `BialgHom.cocharacter_eq_iff`: the cocharacters of `G` that come from `ψ`, in terms of group
+  algebras.
 * `BialgHom.cocharacter_id_single`: evaluation of a cocharacter on a group-algebra monomial.
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
 * `BialgHom.cocharacter_injective`: distinct cocharacters of a closed subgroup `D(X)` give distinct
@@ -136,6 +138,16 @@ theorem toMultiplicativeBialgEquiv_comp_cocharacter (ψ : X →* Multiplicative 
       (MonoidAlgebra.mapDomainBialgHom R ψ).comp π := by
   ext h
   simp [cocharacter]
+
+variable {π} in
+/-- A cocharacter `l` of `G` is the cocharacter of `ψ` through `D(X)` exactly when `π` followed by
+the map of group algebras induced by `ψ` is `l`, in the group-algebra presentation of `𝔾ₘ`. -/
+theorem cocharacter_eq_iff {ψ : X →* Multiplicative ℤ} {l : H →ₐc[R] LaurentPolynomial R} :
+    π.cocharacter ψ = l ↔ (MonoidAlgebra.mapDomainBialgHom R ψ).comp π =
+      (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l := by
+  rw [← π.toMultiplicativeBialgEquiv_comp_cocharacter]
+  refine ⟨fun h ↦ h ▸ rfl, fun h ↦ BialgHom.ext fun x ↦ ?_⟩
+  exact (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective (DFunLike.congr_fun h x)
 
 /-- A diagonalizable-group cocharacter sends a group-algebra monomial to the Laurent monomial
 with the same coefficient and the exponent specified by the cocharacter. -/
@@ -420,15 +432,19 @@ open TauCeti.Bialgebra.TensorProduct TauCeti.AffineGroup.Product in
 and `m` of `G` commute, then there is a homomorphism `D(X) → G` such that both come from
 cocharacters of `D(X)`. One can take the torus `𝔾ₘ × 𝔾ₘ` for `D(X)`. -/
 theorem exists_cocharacter_eq_of_commute (l m : H →ₐc[R] LaurentPolynomial R)
-    (h : Commute (toConv (includeLeft (H₂ := LaurentPolynomial R).comp l).toAlgHom)
-      (toConv (includeRight (H₁ := LaurentPolynomial R).comp m).toAlgHom)) :
+    (h : Commute
+      (mapDomain l (toConv (includeLeft (R := R) (H₁ := LaurentPolynomial R)
+        (H₂ := LaurentPolynomial R)).toAlgHom))
+      (mapDomain m (toConv (includeRight (R := R) (H₁ := LaurentPolynomial R)
+        (H₂ := LaurentPolynomial R)).toAlgHom))) :
     ∃ (X : Type x) (_ : CommGroup X) (π : H →ₐc[R] MonoidAlgebra R X)
       (ψ ψ' : X →* Multiplicative ℤ), π.cocharacter ψ = l ∧ π.cocharacter ψ' = m := by
   let Z := Multiplicative ℤ
   let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
-  have hc := commute_includeLeft_includeRight_comp h e.toBialgHom e.toBialgHom
-  let π := (MonoidAlgebra.prodTensorBialgEquiv (G := Z) (H := Z) R).symm.toBialgHom.comp
-    (liftOfCommute _ _ hc)
+  obtain ⟨φ, ⟨hφl, hφm⟩, -⟩ := existsUnique_projectLeft_comp_eq_and_projectRight_comp_eq
+    (f := e.toBialgHom.comp l) (g := e.toBialgHom.comp m) (by
+      simpa only [mapDomain_comp, MonoidHom.comp_apply] using commute_mapDomain_of_commute h _ _)
+  let π := (MonoidAlgebra.prodTensorBialgEquiv (G := Z) (H := Z) R).symm.toBialgHom.comp φ
   -- The character group `ℤ × ℤ` is lifted to the universe of `X`.
   let i : Z × Z ≃* ULift.{x} (Z × Z) := MulEquiv.ulift.symm
   have key (f : Z × Z →* Z) (n : H →ₐc[R] LaurentPolynomial R)
@@ -441,12 +457,11 @@ theorem exists_cocharacter_eq_of_commute (l m : H →ₐc[R] LaurentPolynomial R
         cocharacter_comp_of_comp_eq (σ := BialgHom.id R H) (BialgHom.comp_id _)
           (π := (MonoidAlgebra.mapDomainBialgHom R i.toMonoidHom).comp π)
           (f.comp i.symm.toMonoidHom)
-    refine hi.trans <| BialgHom.ext fun y ↦ e.injective ?_
-    exact DFunLike.congr_fun ((π.toMultiplicativeBialgEquiv_comp_cocharacter f).trans hn) y
+    exact hi.trans (cocharacter_eq_iff.mpr hn)
   refine ⟨_, _, _, _, _, key (MonoidHom.fst Z Z) l ?_, key (MonoidHom.snd Z Z) m ?_⟩
   · rw [← BialgHom.comp_assoc, MonoidAlgebra.mapDomainBialgHom_fst_comp_prodTensorBialgEquiv_symm,
-      projectLeft_comp_liftOfCommute]
+      hφl]
   · rw [← BialgHom.comp_assoc, MonoidAlgebra.mapDomainBialgHom_snd_comp_prodTensorBialgEquiv_symm,
-      projectRight_comp_liftOfCommute]
+      hφm]
 
 end BialgHom
