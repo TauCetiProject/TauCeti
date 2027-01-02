@@ -497,10 +497,11 @@ variable [IsManifold (𝓡∂ 1) ∞ S]
 
 instance : ContinuousConstSMul (↥FixCollar) (Tangle S c E) where
   continuous_const_smul g :=
-    continuous_map g.val
+    (continuous_map g.val
       (SmoothCollar.image_range_of_apply_collar (c.apply_collar_of_mem_fixingSubgroup g.property))
       (Set.EqOn.image_eq_self fun _ hx ↦
-        Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (image_subset_range _ _ hx))
+        Diffeomorph.apply_eq_of_mem_fixingSubgroup g.property (image_subset_range _ _ hx))).congr
+      fun T ↦ (smul_eq_map g T).symm
 
 end Tangle
 
