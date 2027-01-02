@@ -44,6 +44,13 @@ Consequences:
   locally finite `μHE[n - 1]` measure in `Ω`, `μHE[n - 1] (∂*s ∩ K) < ∞` for every compact
   `K ⊆ Ω`, which is the finiteness hypothesis of the density theorem for countably rectifiable
   sets, for the pieces `∂*s ∩ K`.
+  For `Ω` the whole space, this is the instance
+  `TauCeti.isFiniteMeasureOnCompacts_restrict_reducedBoundary_top`.
+* `Bornology.IsBounded.euclideanHausdorffMeasure_reducedBoundary_lt_top`: a bounded reduced
+  boundary whose closure lies in `Ω` has finite `μHE[n - 1]` measure.
+* `Bornology.IsBounded.integrableOn_reducedBoundary_inner_outerNormal_smul`: on such a boundary,
+  a component of the outer normal times a function continuous on the closure is integrable for
+  the surface measure.
 
 The comparison in the other direction, `|Dχ_s| (A) ≤ n ω_n μH[n - 1] (A)` for `A ⊆ ∂*s` with the
 raw Hausdorff measure and a nonsharp constant, is
@@ -146,4 +153,47 @@ theorem euclideanHausdorffMeasure_reducedBoundary_inter_lt_top {K : Set E} (hK :
   exact (euclideanHausdorffMeasure_le_variationMeasure_preimage inter_subset_left).trans_lt
     ((measure_mono (preimage_mono inter_subset_right)).trans_lt hK'.measure_lt_top)
 
+/-- **The surface measure on the reduced boundary in the whole space is finite on compact sets.** -/
+instance isFiniteMeasureOnCompacts_restrict_reducedBoundary_top :
+    IsFiniteMeasureOnCompacts
+      ((μHE[finrank ℝ E - 1] : Measure E).restrict (reducedBoundary volume ⊤ s)) where
+  lt_top_of_isCompact K hK := by
+    rw [Measure.restrict_apply' measurableSet_reducedBoundary, inter_comm]
+    exact euclideanHausdorffMeasure_reducedBoundary_inter_lt_top hK (subset_univ K)
+
 end TauCeti
+
+open MeasureTheory TopologicalSpace Set Module TauCeti
+open scoped ENNReal RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {s : Set E}
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+namespace Bornology.IsBounded
+
+/-- **A bounded reduced boundary has finite Hausdorff measure.** Let `E` have dimension `n`, with
+Lebesgue measure. If the reduced boundary of `s` in `Ω` is bounded and its closure lies in `Ω`, then
+its `(n - 1)`-dimensional measure is finite. -/
+theorem euclideanHausdorffMeasure_reducedBoundary_lt_top
+    (hb : Bornology.IsBounded (reducedBoundary volume Ω s))
+    (hΩ : closure (reducedBoundary volume Ω s) ⊆ Ω) :
+    μHE[finrank ℝ E - 1] (reducedBoundary volume Ω s) < ∞ := by
+  simpa only [inter_eq_left.2 subset_closure] using
+    euclideanHausdorffMeasure_reducedBoundary_inter_lt_top (s := s) hb.isCompact_closure hΩ
+
+/-- **Integrability of a component of the outer normal times a continuous function.** If the reduced
+boundary of `s` in `Ω` is bounded, its closure lies in `Ω`, and `g` is continuous on that closure,
+then `⟪v, ν⟫ g` is integrable over the reduced boundary for the surface measure, where `ν` is the
+outer normal of `s` in `Ω`. -/
+theorem integrableOn_reducedBoundary_inner_outerNormal_smul
+    (hb : Bornology.IsBounded (reducedBoundary volume Ω s))
+    (hΩ : closure (reducedBoundary volume Ω s) ⊆ Ω) {g : E → G}
+    (hg : ContinuousOn g (closure (reducedBoundary volume Ω s))) (v : E) :
+    IntegrableOn (fun x ↦ ⟪v, outerNormal volume Ω s x⟫ • g x) (reducedBoundary volume Ω s)
+      μHE[finrank ℝ E - 1] :=
+  (hg.integrableOn_of_subset_isCompact hb.isCompact_closure measurableSet_reducedBoundary
+    subset_closure (hb.euclideanHausdorffMeasure_reducedBoundary_lt_top hΩ).ne
+    ).inner_outerNormal_smul v
+
+end Bornology.IsBounded
