@@ -63,6 +63,8 @@ lifts an internal decomposition along a surjective algebra map via
 
 `DirectSum.IsInternal.iSup_inf_eq_of_component_mem` restricts an internal decomposition to any
 submodule that contains the canonical components of each of its elements,
+`DirectSum.SetLike.IsHomogeneous.iSup_inf_eq` states this for a homogeneous submodule and a chosen
+decomposition,
 `DirectSum.IsInternal.submodule_eq_top_of_forall_ne` and `DirectSum.mem_of_forall_ne_eq_bot` show
 that when all pieces outside one degree vanish, that piece is everything and every element lies in
 it, and over a ring `DirectSum.isInternal_submodule_comap_subtype` turns a
@@ -95,6 +97,8 @@ form an internal direct sum (`Module.Basis.isInternal_span_image_fiber`), and th
 one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
 
 For an internal direct sum `hV : DirectSum.IsInternal V` of submodules,
+`DirectSum.IsInternal.ofBijective_coeLinearMap_symm_apply` identifies the inverse equivalence with
+the decomposition map when a `Decomposition` is available.
 `DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof` evaluates the inverse equivalence on a
 summand `V i`, `DirectSum.IsInternal.induction` provides induction from summands, zero, and
 addition, and `DirectSum.isInternal_ne_bot_iff'` restricts an internal direct sum to its nonzero
@@ -738,6 +742,27 @@ theorem iSup_inf_eq_of_component_mem
   rw [hsum]
   exact Submodule.sum_mem _ fun i _ ↦
     Submodule.mem_iSup_of_mem i ⟨hp m hm i, (e.symm m i).property⟩
+
+/-- The components defined by the inverse of the canonical linear map are those of the
+decomposition. -/
+theorem ofBijective_coeLinearMap_symm_apply
+    {S V κ : Type*} [Semiring S] [AddCommMonoid V] [Module S V] [DecidableEq κ]
+    (A : κ → Submodule S V) [Decomposition A] (h : IsInternal A) (x : V) :
+    (LinearEquiv.ofBijective (coeLinearMap A) h).symm x =
+      decompose A x :=
+  -- As functions, `coeLinearMap A` and `(decompose A).symm` are both the canonical map, so that
+  -- `left_inv` says that `coeLinearMap A` sends `decompose A x` to `x`.
+  (LinearEquiv.symm_apply_eq _).2 (Decomposition.left_inv (ℳ := A) x).symm
+
+/-- **A homogeneous submodule is the sum of its homogeneous pieces**: if `p` is homogeneous for the
+decomposition `A`, then `p` is the supremum of the submodules `p ⊓ A i`. -/
+theorem _root_.DirectSum.SetLike.IsHomogeneous.iSup_inf_eq
+    {S V κ : Type*} [Semiring S] [AddCommMonoid V] [Module S V] [DecidableEq κ]
+    {A : κ → Submodule S V} [Decomposition A] {p : Submodule S V}
+    (hp : SetLike.IsHomogeneous A p) : ⨆ i, p ⊓ A i = p :=
+  iSup_inf_eq_of_component_mem (Decomposition.isInternal A) p fun m hm i ↦ by
+    rw [ofBijective_coeLinearMap_symm_apply]
+    exact hp i hm
 
 /-- Lifting an internal direct sum of `R`-submodules along a surjective algebra map `R → S`
 (via `Submodule.orderIsoOfAlgebraMapSurjective`) yields an internal direct sum of

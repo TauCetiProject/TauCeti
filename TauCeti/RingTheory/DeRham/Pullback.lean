@@ -44,7 +44,8 @@ de Rham complexes `TauCeti.DeRham.complexMap f : complex A B ⟶ complex A C`, f
 * `TauCeti.DeRham.isBaseChange_pullbackTowerLinear_of_bijective`: if `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is
   bijective, then `Ωⁿ_(S/R)` is the base change of `Ωⁿ_(A/R)` for every `n`.
 * `TauCeti.DeRham.exteriorPower_map_map_d`: for a tower `R → A → S`, the change-of-base map
-  `Ω•_(S/R) → Ω•_(S/A)` commutes with the de Rham differential.
+  `Ω•_(S/R) → Ω•_(S/A)` commutes with the de Rham differential, and
+  `TauCeti.KaehlerDeRham.map_extDeriv_eq_extDeriv_map` is the same on whole exterior algebras.
 * `TauCeti.DeRham.pullback_wedge`, `TauCeti.DeRham.pullback_wedgeLeft`: pullback preserves wedge
   products and left wedging with a `1`-form.
 * `TauCeti.DeRham.pullback_id`, `TauCeti.DeRham.pullback_comp`,
@@ -357,6 +358,18 @@ theorem exteriorPower_map_map_d {n : ℕ} (ω : Forms R S n) :
       ext i
       cases i using Fin.cases <;> simp
   exact LinearMap.congr_fun h ω
+
+/-- For a tower `R → A → S`, the map `Ω•_(S/R) → Ω•_(S/A)` of exterior algebras commutes with the
+exterior differentials. In each degree this is `TauCeti.DeRham.exteriorPower_map_map_d`. -/
+@[simp]
+theorem _root_.TauCeti.KaehlerDeRham.map_extDeriv_eq_extDeriv_map (x : ExteriorAlgebra S Ω[S⁄R]) :
+    ExteriorAlgebra.map (KaehlerDifferential.map R A S S) (KaehlerDeRham.extDeriv R S x) =
+      KaehlerDeRham.extDeriv A S (ExteriorAlgebra.map (KaehlerDifferential.map R A S S) x) := by
+  induction x using DirectSum.Decomposition.inductionOn (fun n ↦ ⋀[S]^n Ω[S⁄R]) with
+  | zero => simp only [map_zero]
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | homogeneous ω =>
+    rw [← coe_d, ← exteriorPower.coe_map, exteriorPower_map_map_d, coe_d, exteriorPower.coe_map]
 
 end
 
