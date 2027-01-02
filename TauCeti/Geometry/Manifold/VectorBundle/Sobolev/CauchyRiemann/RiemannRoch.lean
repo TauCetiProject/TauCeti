@@ -525,9 +525,9 @@ include hD hDs in
 /-- **The Riemann–Roch formula** (McDuff–Salamon, Theorem C.1.10 (ii)). On a compact connected
 Riemann surface `M`, the realization `D : W^{1,p}(M, E) → Lᵖ(M, Λ^{0,1} ⊗ E)`,
 `1 < p < ∞`, of a smooth real Cauchy–Riemann operator on a complex vector bundle `E` of complex
-rank `n` has index `n χ(M) + 2 c₁(E)[M]`: the bundle splits as `ℂⁿ⁻¹ ⊕ L'` with `L'` a line of the
-same first Chern class (`TauCeti.IsRealCauchyRiemannOperator.exists_lineSubbundle_index_sobolevL`).
--/
+rank `n` has index `n χ(M) + 2 c₁(E)[M]`. For `n = 0` both sides are zero. For `n ≥ 1` the bundle
+splits as `ℂⁿ⁻¹ ⊕ L'` with `L'` a line of the same first Chern class
+(`TauCeti.IsRealCauchyRiemannOperator.exists_lineSubbundle_index_sobolevL`). -/
 theorem index_sobolevL_eq_finrank_mul_eulerChar_add_two_mul (hp : 1 < p) (hp_top : p ≠ ⊤) :
     (hD.sobolevL A hDs volume p).index = finrank ℂ F * eulerChar M +
       2 * ((complexHomologicalOrientation M).evalFundamentalClass Complex.finrank_real_complex
