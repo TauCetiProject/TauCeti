@@ -91,11 +91,11 @@ every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_co
 ## Main results
 
 * `RootPairing.toDualRootSpan_injective`: if `M / Q` is torsion, the restriction map is injective.
-* `RootPairing.corootKer_eq_bot_of_isTorsion_quotient_corootSpan`: if `N / Q∨` is torsion, then only
-  `0` pairs to zero with every coroot.
 * `RootPairing.isTorsion_quotient_corootSpan_map`: if moreover `M` is finitely generated and
   `N / Q∨` is torsion, then the dual of the root span modulo the image of the coroot span is
   torsion.
+* `RootPairing.corootKer_eq_bot_of_isTorsion_quotient_corootSpan`: if `N / Q∨` is torsion, then only
+  `0` pairs to zero with every coroot.
 * `RootPairing.finite_quotient_corootSpan_map`: for a root datum with finitely generated character
   lattice whose roots and coroots span finite-index sublattices, the coroot lattice has finite
   index in the coweight lattice.
