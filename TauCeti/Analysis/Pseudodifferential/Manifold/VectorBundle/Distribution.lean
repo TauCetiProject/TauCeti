@@ -523,6 +523,15 @@ theorem sectionPseudodifferentialComplexCLM_apply
       P ((ofCompactlySupported _ V E).symm s).val x :=
   sectionPseudodifferentialCLM_apply hP s x
 
+/-- The complex-linear action on bundle tests does not depend on the order at which `P` is
+classical. -/
+theorem sectionPseudodifferentialComplexCLM_eq_of_mem {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P ∈ sectionClassicalPseudodifferentialOperators m') :
+    sectionPseudodifferentialComplexCLM P hP = sectionPseudodifferentialComplexCLM P hP' := by
+  ext
+  simp
+
 /-- The complex-linear action on bundle tests is additive in the operator, at any orders. -/
 theorem sectionPseudodifferentialComplexCLM_add {m' m'' : ℝ}
     {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
@@ -578,11 +587,10 @@ theorem sectionPseudodifferentialComplexCLM_comp {U : Type*} [NormedAddCommGroup
     (hRP : R ∘ₗ P ∈ sectionClassicalPseudodifferentialOperators m'') :
     sectionPseudodifferentialComplexCLM (R ∘ₗ P) hRP =
       (sectionPseudodifferentialComplexCLM R hR).comp (sectionPseudodifferentialComplexCLM P hP) :=
-  -- Both sides have the same underlying functions as in the real-linear statement.
-  ContinuousLinearMap.ext fun s ↦ DFunLike.congr_fun
-    ((sectionPseudodifferentialCLM_eq_of_mem hRP
-      (comp_mem_sectionClassicalPseudodifferentialOperators hR hP)).trans
-      (sectionPseudodifferentialCLM_comp hR hP)) s
+  (sectionPseudodifferentialComplexCLM_eq_of_mem hRP
+    (comp_mem_sectionClassicalPseudodifferentialOperators hR hP)).trans <|
+    -- Both sides have the same underlying functions as in the real-linear statement.
+    ContinuousLinearMap.ext fun s ↦ DFunLike.congr_fun (sectionPseudodifferentialCLM_comp hR hP) s
 
 /-- The identity, at any order, acts on bundle tests as the identity. -/
 @[simp]
