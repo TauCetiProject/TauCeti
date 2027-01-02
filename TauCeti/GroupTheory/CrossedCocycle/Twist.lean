@@ -28,12 +28,12 @@ values are fixed by the action `α`. It is a crossed cocycle (`TauCeti.CrossedCo
 whose twisted action is `γ ↦ α γ ∘ Ad (c γ)` (`TauCeti.CrossedCocycle.twistAction_ofMonoidHom`).
 For the dual group `H = G^∨` with its pinned Galois action `α`, a half Tate character `ε` with
 `ε² = cycl` and `c = (2ρ) ∘ ε`, the Galois action on `G^∨` obtained by Tannakian descent from the
-Satake category is `α γ ∘ Ad (c γ)` (Richarz, Proposition 5.6, where `Ad (c γ)` appears as
-`Ad χ(γ)` for the image `χ = ρ ∘ cycl` of `c` in the adjoint group), so the map
-`(g, γ) ↦ (g * (c γ)⁻¹, γ)` identifies the L-group for the pinned action with the L-group for the
-geometric action. The map `(g, γ) ↦ (Ad (c γ)⁻¹ g, γ)` of Richarz, Corollary 5.8, is not
-multiplicative in general: on `(g, γ) * (1, γ')`, its value and the product of its values differ
-by conjugation by `c γ'` in the first coordinate.
+Satake category is `α γ ∘ Ad (c γ)` (Richarz, Proposition 6.6, where `Ad (c γ)` appears as `Ad χ(γ)`
+for the image `χ = ρ ∘ cycl` of `c` in the adjoint group), so the map `(g, γ) ↦ (g * (c γ)⁻¹, γ)`
+identifies the L-group for the pinned action with the L-group for the geometric action. The map
+`(g, γ) ↦ (Ad (c γ)⁻¹ g, γ)` of Richarz, Corollary 6.8, is not multiplicative in general: on
+`(g, γ) * (1, γ')`, its value and the product of its values differ by conjugation by `c γ'` in the
+first coordinate.
 
 ## Main definitions
 
@@ -62,7 +62,7 @@ by conjugation by `c γ'` in the first coordinate.
 
 * J.-P. Serre, *Galois Cohomology*, Springer, 1997, I.5.3 (twisting by a cocycle).
 * T. Richarz, *A new approach to the geometric Satake equivalence*, Doc. Math. 19 (2014),
-  209–246, Proposition 5.6 and Corollary 5.8.
+  209–246, Proposition 6.6 and Corollary 6.8 (5.6 and 5.8 in arXiv:1207.5314).
 -/
 
 public section
