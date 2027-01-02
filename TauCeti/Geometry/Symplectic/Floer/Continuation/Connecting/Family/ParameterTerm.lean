@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.Superposition
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Family
 import TauCeti.MeasureTheory.Function.Lp.Deriv
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
@@ -31,6 +30,10 @@ continuous representative `TauCeti.CylinderSobolev.continuousValue q ξ`. The Fl
   `W^{1,q}(ℝ × S¹, V) × P → L^q(ℝ × S¹, V)`. It vanishes at `p = p₀`, and it is strictly
   differentiable at `(0, p₀)`. The derivative is zero on `W^{1,q}`, and on `P` it is the parameter
   derivative `TauCeti.SymplecticForm.floerParameterDeriv` of the family along `w`.
+* `TauCeti.SymplecticForm.floerParameterDeriv_eq_zero_of_notMem_Icc` and
+  `TauCeti.SymplecticForm.memLp_floerParameterDeriv_of_isCylindricalNearEnds`: the parameter
+  derivative of the family along a map vanishes on the ends, and along a `C¹` map it is in every
+  `Lʳ` of the cylinder.
 
 The theorem is stated with `continuousValue q ξ` for every exponent `q ≥ 1`; only for `2 < q < ∞` is
 this the continuous representative of `ξ`.
@@ -62,8 +65,46 @@ open StripSobolev (stripMeasure)
 variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : P → ℝ × ℝ → V → AlmostComplexStructure V} {H : P → ℝ × ℝ → V → ℝ}
+  {Ks Kt : P → ℝ × ℝ → V → ℝ}
   {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {B B₀ : Set V}
   {O : Set P} {p₀ : P} {u₀ w : ℝ × ℝ → V} {xm xp : ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+/-- **The parameter derivative vanishes on the ends.** For a family of data on an open set of
+parameters that is cylindrical near the ends, with radius `R` and end data independent of the
+parameter, the parameter derivative along any map is zero at the points `(s, t)` with `|s| > |R|`,
+since there the data do not depend on the parameter. -/
+theorem floerParameterDeriv_eq_zero_of_notMem_Icc (hO : IsOpen O)
+    (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (Ks p) (Kt p) Jm Jp Hm Hp R u₀) {p₀ : P}
+    (hp₀ : p₀ ∈ O) (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hz : z.1 ∉ Icc (-|R|) |R|) :
+    ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt u p₀ z =
+      0 :=
+  ω.floerParameterDeriv_eq_zero u (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ by
+    obtain ⟨hJq, hKsq, hKtq⟩ := (hcyl q hq).eq_of_notMem_Ioo (hcyl p₀ hp₀) fun h ↦
+      hz ⟨(neg_le_neg (le_abs_self R)).trans h.1.le, h.2.le.trans (le_abs_self R)⟩
+    exact ⟨by simp only [hJq], hKsq, hKtq⟩)
+
+/-- Let the Floer data `(J_p, K_{s,p}, K_{t,p})` be `C¹` (with `C²` Hamiltonians) in `(p, z, x)` for
+`p` in an open set `O` of parameters, and cylindrical near the ends, with end data and radius
+independent of `p`. Then the parameter derivative of the family at `p₀ ∈ O` along a `C¹` map `v` is
+in every `Lʳ` of the cylinder, since the data depend on the parameter over a compact part of the
+cylinder only. -/
+theorem memLp_floerParameterDeriv_of_isCylindricalNearEnds (hO : IsOpen O)
+    (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (Ks p) (Kt p) Jm Jp Hm Hp R u₀)
+    (hKs : ContDiffOn ℝ 2 (uncurry (uncurry Ks)) ((O ×ˢ univ) ×ˢ univ))
+    (hKt : ContDiffOn ℝ 2 (uncurry (uncurry Kt)) ((O ×ˢ univ) ×ˢ univ))
+    (hJ : ContDiffOn ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦
+      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) ((O ×ˢ univ) ×ˢ univ))
+    {p₀ : P} (hp₀ : p₀ ∈ O) {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) (r : ℝ≥0∞) :
+    MemLp (ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt v
+      p₀) r stripMeasure :=
+  ω.memLp_floerParameterDeriv (L := Icc (-|R|) |R| ×ˢ Icc 0 1)
+    (MeasurableSet.univ.prod measurableSet_Icc) (isCompact_Icc.prod isCompact_Icc)
+    (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ le_rfl)
+    (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ le_rfl)
+    (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ le_rfl)
+    (fun _ _ ↦ hv.contDiffAt)
+    (fun _ hz hzL ↦ floerParameterDeriv_eq_zero_of_notMem_Icc hO hcyl hp₀ v
+      fun h ↦ hzL ⟨h, hz.2⟩) r
 
 /-- **The part of Floer's equation that depends on the parameter.** Let the data `(J_p, H_p)` be
 `C¹` and `C²` in `(p, z, x)` for `p` in an open set `O` and cylindrical near the ends, with radius

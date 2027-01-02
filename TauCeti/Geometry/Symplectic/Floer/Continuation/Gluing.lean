@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Family
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.ParameterTerm
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Pregluing
@@ -75,10 +74,9 @@ that break at the negative end.
 The proofs apply `TauCeti.SymplecticForm.`
 `exists_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_add_comp_sub` to data
 truncated outside a neighbourhood of a compact set in which `u` and `v` lie, for an equation with a
-further term that depends on a parameter (`TauCeti.SymplecticForm.`
-`exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_add`). For a family
-of data this term is the difference of the equations at `p` and at `p₀`, and for one datum it is
-zero, as is the parameter derivative on the one-point space of parameters. The continuity and the
+further term that depends on a parameter. For a family of data this term is the difference of the
+equations at `p` and at `p₀`, and for one datum it is zero, as is the parameter derivative on the
+one-point space of parameters. The continuity and the
 convergence of the families for one datum are continued to families of data in
 `TauCeti.Geometry.Symplectic.Floer.Continuation.Gluing.Family`. The continuity follows from
 uniqueness: if `R_n → R`, a subsequence of the `G_{R_n}` converges in `C¹` on compact sets to a
@@ -431,7 +429,7 @@ Then there are data `(H', J')` that agree with `(H, J)` near `K₀`, such that, 
 one pair `(ξ, σ)` in a ball around `(0, σ₀)` that satisfies the constraint at `R` makes `w_R + ξ` a
 weak solution of the Floer equation of `(H', J')(s - R, t)` with the further term
 `Φ(ξ(s + R, t), σ)(s - R, t)`, and its distance to `(0, σ₀)` is exponentially small in `R`. -/
-theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_add
+private theorem exists_floerData_eventually_exists_pointConstraint_eq_zero_ae_floer_preglue_add_add
     (hq : 2 < q) (hqt : q ≠ ∞) (hK₀ : IsCompact K₀) (hJt : ∀ z, ∀ y ∈ K₀, ω.Tames (J z y))
     (hu : ω.IsConnectingTrajectory Hm Jm K₀ x₀ x u)
     (hv : v ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H K₀ x x₁)

@@ -18,6 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.En
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Family
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Family.ParameterTerm
 import TauCeti.MeasureTheory.Function.Lp.Indicator.NormBound
 
 /-!
@@ -181,20 +182,6 @@ theorem coeFn_floerCylinderExtendedOperator {p : P} {u : ℝ × ℝ → V}
     ω.coeFn_floerSobolevOperator hM ξ, ω.coeFn_floerParameterOperator hS μ] with z h₁ h₂ h₃
   rw [h₁, Pi.add_apply, h₂, h₃]
 
-/-- **The parameter derivative vanishes on the ends.** For a family of data on an open set of
-parameters that is cylindrical near the ends, with radius `R` and end data independent of the
-parameter, the parameter derivative along any map is zero at the points `(s, t)` with `|s| > |R|`,
-since there the data do not depend on the parameter. -/
-theorem floerParameterDeriv_eq_zero_of_notMem_Icc (hO : IsOpen O)
-    (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (Ks p) (Kt p) Jm Jp Hm Hp R u₀) {p₀ : P}
-    (hp₀ : p₀ ∈ O) (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hz : z.1 ∉ Icc (-|R|) |R|) :
-    ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt u p₀ z =
-      0 :=
-  ω.floerParameterDeriv_eq_zero u (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ by
-    obtain ⟨hJq, hKsq, hKtq⟩ := (hcyl q hq).eq_of_notMem_Ioo (hcyl p₀ hp₀) fun h ↦
-      hz ⟨(neg_le_neg (le_abs_self R)).trans h.1.le, h.2.le.trans (le_abs_self R)⟩
-    exact ⟨by simp only [hJq], hKsq, hKtq⟩)
-
 omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
 /-- On the ends a cylinder for the data at `p` solves the Floer equation of the data at `p'`. -/
 private theorem floerOperator_eq_zero_of_notMem_Icc
@@ -210,29 +197,6 @@ private theorem floerOperator_eq_zero_of_notMem_Icc
     (by simp only [hJz]) hKsz hKtz]
   exact (ω.floerOperator_eq_zero_iff (J p) _ _ w z).2
     (isComplexLinearMap_of_mem_floerCylinderSet hw z)
-
-/-- Let the Floer data `(J_p, K_{s,p}, K_{t,p})` be `C¹` (with `C²` Hamiltonians) in `(p, z, x)` for
-`p` in an open set `O` of parameters, and cylindrical near the ends, with end data and radius
-independent of `p`. Then the parameter derivative of the family at `p₀ ∈ O` along a `C¹` map `v` is
-in every `Lʳ` of the cylinder, since the data depend on the parameter over a compact part of the
-cylinder only. -/
-theorem memLp_floerParameterDeriv_of_isCylindricalNearEnds (hO : IsOpen O)
-    (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (Ks p) (Kt p) Jm Jp Hm Hp R u₀)
-    (hKs : ContDiffOn ℝ 2 (uncurry (uncurry Ks)) ((O ×ˢ univ) ×ˢ univ))
-    (hKt : ContDiffOn ℝ 2 (uncurry (uncurry Kt)) ((O ×ˢ univ) ×ˢ univ))
-    (hJ : ContDiffOn ℝ 1 (fun q : (P × (ℝ × ℝ)) × V ↦
-      (J q.1.1 q.1.2 q.2).toLinearMap.toContinuousLinearMap) ((O ×ˢ univ) ×ˢ univ))
-    {p₀ : P} (hp₀ : p₀ ∈ O) {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) (r : ℝ≥0∞) :
-    MemLp (ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt v
-      p₀) r stripMeasure :=
-  ω.memLp_floerParameterDeriv (L := Icc (-|R|) |R| ×ˢ Icc 0 1)
-    (MeasurableSet.univ.prod measurableSet_Icc) (isCompact_Icc.prod isCompact_Icc)
-    (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ le_rfl)
-    (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ le_rfl)
-    (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ le_rfl)
-    (fun _ _ ↦ hv.contDiffAt)
-    (fun _ hz hzL ↦ floerParameterDeriv_eq_zero_of_notMem_Icc hO hcyl hp₀ v
-      fun h ↦ hzL ⟨h, hz.2⟩) r
 
 section Data
 
