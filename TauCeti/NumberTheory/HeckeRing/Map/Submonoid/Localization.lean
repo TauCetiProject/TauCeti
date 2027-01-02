@@ -150,7 +150,7 @@ theorem nonempty_oreSet_powers_single :
     (hpow g hg).elim fun n hn ↦ ⟨_, pow_mem z.property n, hn⟩
   have hu := isUnit_mapSubmonoidRingHom_single R hΔ hz hzi
   nonempty_oreSet_of_injective (mapSubmonoidRingHom R hΔ) (mapSubmonoidRingHom_injective R hΔ)
-    (fun s ↦ ⟨hu.powersHom s, hu.coe_powersHom s⟩)
+    (fun s ↦ ⟨hu.liftRightPowers s, hu.coe_liftRightPowers s⟩)
     (exists_mem_powers_mul_mem_range R hΔ hz hpow)
 
 section Localization
@@ -165,8 +165,8 @@ noncomputable def oreLocalizationRingEquiv :
     OreLocalization (Submonoid.powers (single R (HeckeCoset.mk H H z) 1)) (𝕋 Δ₁ H R) ≃+*
       𝕋 Δ₂ H R :=
   universalHomRingEquiv (mapSubmonoidRingHom R hΔ)
-    (isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).powersHom
-    (fun s ↦ ((isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).coe_powersHom s).symm)
+    (isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).liftRightPowers
+    (fun s ↦ ((isUnit_mapSubmonoidRingHom_single R hΔ hz hzi).coe_liftRightPowers s).symm)
     (mapSubmonoidRingHom_injective R hΔ) (exists_mem_powers_mul_mem_range R hΔ hz hpow)
 
 /-- `oreLocalizationRingEquiv` extends the inclusion of Hecke rings. -/
@@ -191,7 +191,7 @@ the corresponding fractions with denominator one. -/
 theorem oreLocalizationRingEquiv_symm_mapSubmonoidRingHom (x : 𝕋 Δ₁ H R) :
     (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm (mapSubmonoidRingHom R hΔ x) =
       x /ₒ 1 := by
-  rw [oreLocalizationRingEquiv, universalHomRingEquiv_symm_apply]
+  rw [oreLocalizationRingEquiv, universalHomRingEquiv_symm_apply_apply]
 
 /-- The inverse of `oreLocalizationRingEquiv` sends the double coset of an element `g` of `Δ₁` to
 the fraction `[H g H] /ₒ 1`. -/
@@ -236,7 +236,7 @@ variable (f : 𝕋 Δ₁ H R →+* S) (hf : IsUnit (f (single R (HeckeCoset.mk H
 of `(Δ₁, H)` that sends `[H z H]` to a unit extends to the Hecke ring of `(Δ₂, H)`. -/
 noncomputable def mapSubmonoidLift : 𝕋 Δ₂ H R →+* S :=
   letI := (nonempty_oreSet_powers_single (H := H) R hΔ hz hzi hpow).some
-  (universalHom f hf.powersHom fun s ↦ (hf.coe_powersHom s).symm).comp
+  (universalHom f hf.liftRightPowers fun s ↦ (hf.coe_liftRightPowers s).symm).comp
     (oreLocalizationRingEquiv R hΔ hz hzi hpow).symm.toRingHom
 
 /-- `mapSubmonoidLift` extends the given homomorphism. -/
@@ -299,7 +299,7 @@ theorem mapSubmonoidLift_injective (hinj : Function.Injective f) :
     Function.Injective (mapSubmonoidLift R hΔ hz hzi hpow f hf) := by
   let := (nonempty_oreSet_powers_single (H := H) R hΔ hz hzi hpow).some
   rw [mapSubmonoidLift, RingHom.coe_comp, RingEquiv.coe_toRingHom]
-  exact (universalHom_injective f _ (fun s ↦ (hf.coe_powersHom s).symm) hinj).comp
+  exact (universalHom_injective f _ (fun s ↦ (hf.coe_liftRightPowers s).symm) hinj).comp
     (RingEquiv.injective _)
 
 end Lift
@@ -372,6 +372,15 @@ theorem oreLocalizationAlgEquiv_symm_single
       single R (HeckeCoset.mk H H g) r /ₒ 1 := by
   rw [coe_oreLocalizationAlgEquiv_symm, oreLocalizationRingEquiv_symm_single]
 
+/-- If `zⁿ g ∈ Δ₁`, the inverse of `oreLocalizationAlgEquiv` sends `[H g H]` to the fraction
+`[H zⁿ g H] /ₒ [H z H]ⁿ`. -/
+theorem oreLocalizationAlgEquiv_symm_single_eq_oreDiv
+    [OreSet (Submonoid.powers (single R (HeckeCoset.mk H H z) 1 : 𝕋 Δ₁ H R))] {g : Δ₂} {n : ℕ}
+    (hg : (z : G) ^ n * g ∈ Δ₁) (r : R) :
+    (oreLocalizationAlgEquiv R hΔ hz hzi hpow).symm (single R (HeckeCoset.mk H H g) r) =
+      single R (HeckeCoset.mk H H ⟨(z : G) ^ n * g, hg⟩) r /ₒ Submonoid.pow _ n := by
+  rw [coe_oreLocalizationAlgEquiv_symm, oreLocalizationRingEquiv_symm_single_eq_oreDiv]
+
 variable {A : Type*} [Semiring A] [Algebra R A] (f : 𝕋 Δ₁ H R →ₐ[R] A)
   (hf : IsUnit (f (single R (HeckeCoset.mk H H z) 1)))
 
@@ -403,6 +412,13 @@ theorem mapSubmonoidLiftAlgHom_mapSubmonoidRingHom (x : 𝕋 Δ₁ H R) :
     mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf (mapSubmonoidRingHom R hΔ x) = f x := by
   rw [coe_mapSubmonoidLiftAlgHom, mapSubmonoidLift_mapSubmonoidRingHom, AlgHom.coe_toRingHom]
 
+/-- `mapSubmonoidLiftAlgHom` restricts to the given homomorphism. -/
+@[simp]
+theorem mapSubmonoidLiftAlgHom_comp_mapSubmonoidRingHom :
+    (mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf : 𝕋 Δ₂ H R →+* A).comp
+      (mapSubmonoidRingHom R hΔ) = f := by
+  rw [toRingHom_mapSubmonoidLiftAlgHom, mapSubmonoidLift_comp_mapSubmonoidRingHom]
+
 /-- On the double coset of an element `g` of `Δ₁`, `mapSubmonoidLiftAlgHom` has the value
 `f([H g H])`. -/
 @[simp]
@@ -412,6 +428,16 @@ theorem mapSubmonoidLiftAlgHom_single (g : Δ₁) (r : R) :
       f (single R (HeckeCoset.mk H H g) r) := by
   rw [coe_mapSubmonoidLiftAlgHom, mapSubmonoidLift_single, AlgHom.coe_toRingHom]
 
+/-- If `zⁿ g ∈ Δ₁`, the value of `mapSubmonoidLiftAlgHom` at `[H g H]` is
+`f([H z H])⁻ⁿ f([H zⁿ g H])`. -/
+theorem pow_mul_mapSubmonoidLiftAlgHom_single {g : Δ₂} {n : ℕ} (hg : (z : G) ^ n * g ∈ Δ₁)
+    (r : R) :
+    f (single R (HeckeCoset.mk H H z) 1) ^ n *
+        mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf (single R (HeckeCoset.mk H H g) r) =
+      f (single R (HeckeCoset.mk H H ⟨(z : G) ^ n * g, hg⟩) r) := by
+  rw [coe_mapSubmonoidLiftAlgHom]
+  exact pow_mul_mapSubmonoidLift_single R hΔ hz hzi hpow (f : 𝕋 Δ₁ H R →+* A) hf hg r
+
 /-- `mapSubmonoidLiftAlgHom` sends `[H z⁻¹ H]` to the inverse of `f([H z H])`. -/
 @[simp]
 theorem mapSubmonoidLiftAlgHom_single_inv :
@@ -419,6 +445,12 @@ theorem mapSubmonoidLiftAlgHom_single_inv :
         (single R (HeckeCoset.mk H H ⟨(z : G)⁻¹, hzi⟩) 1) = ↑hf.unit⁻¹ := by
   rw [coe_mapSubmonoidLiftAlgHom, mapSubmonoidLift_single_inv]
   exact Units.inv_unique (by simp only [IsUnit.unit_spec, AlgHom.coe_toRingHom])
+
+/-- The extension of an injective algebra homomorphism is injective. -/
+theorem mapSubmonoidLiftAlgHom_injective (hinj : Function.Injective f) :
+    Function.Injective (mapSubmonoidLiftAlgHom R hΔ hz hzi hpow f hf) := by
+  rw [coe_mapSubmonoidLiftAlgHom]
+  exact mapSubmonoidLift_injective R hΔ hz hzi hpow (f : 𝕋 Δ₁ H R →+* A) hf hinj
 
 /-- `mapSubmonoidLiftAlgHom` is the only algebra homomorphism that extends the given one. -/
 theorem eq_mapSubmonoidLiftAlgHom_iff {φ : 𝕋 Δ₂ H R →ₐ[R] A} :

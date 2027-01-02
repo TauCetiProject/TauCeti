@@ -192,7 +192,7 @@ theorem universalHomRingEquiv_oreDiv_one (r : R) :
 
 /-- The inverse of `universalHomRingEquiv` sends `f r` to the fraction `r /ₒ 1`. -/
 @[simp]
-theorem universalHomRingEquiv_symm_apply (r : R) :
+theorem universalHomRingEquiv_symm_apply_apply (r : R) :
     (universalHomRingEquiv f fS hf hinj hT).symm (f r) = r /ₒ 1 := by
   rw [RingEquiv.symm_apply_eq, universalHomRingEquiv_oreDiv_one]
 

@@ -22,14 +22,14 @@ restricts to a homomorphism from the powers of `a` to the units of the target.
 
 ## Main definitions
 
-* `IsUnit.powersHom`: the homomorphism from the powers of `a` to units, for `f a` a unit.
+* `IsUnit.liftRightPowers`: the homomorphism from the powers of `a` to units, for `f a` a unit.
 
 ## Main results
 
 * `map_units_zpow`: `f ↑(u ^ n) = f u ^ n` for a unit `u` and an integer `n`.
 * `map_units_inv_eq_one_iff`: `f` sends `u⁻¹` to one exactly when it sends `u` to one.
 * `map_units_mul_inv_cancel_left`: cancellation of `f u` against `f u⁻¹` in a longer product.
-* `IsUnit.coe_powersHom`: the values of `IsUnit.powersHom`.
+* `IsUnit.coe_liftRightPowers`: the values of `IsUnit.liftRightPowers`.
 -/
 
 public section
@@ -56,15 +56,15 @@ theorem map_units_mul_inv_cancel_left (f : F) (u : Mˣ) (x : N) : f ↑u * (f �
 
 /-- The homomorphism from the powers of `a` to the units of `N` induced by a monoid homomorphism
 `f : M → N` with `f a` a unit. -/
-noncomputable def IsUnit.powersHom {f : F} {a : M} (ha : IsUnit (f a)) :
+noncomputable def IsUnit.liftRightPowers {f : F} {a : M} (ha : IsUnit (f a)) :
     Submonoid.powers a →* Nˣ :=
   IsUnit.liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) <| by
     rintro ⟨_, n, rfl⟩
     simpa only [MonoidHom.coe_comp, MonoidHom.coe_ofClass, Function.comp_apply,
       Submonoid.coe_subtype, map_pow] using ha.pow n
 
-/-- `IsUnit.powersHom` is the restriction of the given homomorphism to the powers of `a`. -/
+/-- `IsUnit.liftRightPowers` is the restriction of the given homomorphism to the powers of `a`. -/
 @[simp]
-theorem IsUnit.coe_powersHom {f : F} {a : M} (ha : IsUnit (f a)) (s : Submonoid.powers a) :
-    (ha.powersHom s : N) = f s :=
+theorem IsUnit.coe_liftRightPowers {f : F} {a : M} (ha : IsUnit (f a)) (s : Submonoid.powers a) :
+    (ha.liftRightPowers s : N) = f s :=
   IsUnit.coe_liftRight ((f : M →* N).comp (Submonoid.powers a).subtype) _ s
