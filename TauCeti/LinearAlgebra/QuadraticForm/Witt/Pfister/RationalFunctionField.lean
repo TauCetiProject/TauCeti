@@ -8,8 +8,8 @@ module
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Basic
 import TauCeti.Algebra.MvPolynomial.SumsOfSquares.Artin.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Sum.Squares
-import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Sum.TwoSquares
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Sum.TranscendenceDegree
+import TauCeti.RingTheory.AlgebraicIndependent.FractionRing
 import TauCeti.RingTheory.Localization.IsSumSq
 
 /-!
@@ -33,8 +33,9 @@ nonnegative where it is defined is a sum of `2 ^ n` squares in every semifield c
 
 * J. Bochnak, M. Coste, M.-F. Roy, *Real Algebraic Geometry*, Springer, 1998, Theorem 6.4.17
   (p. 120) and Corollary 6.4.19 (p. 121). Their Theorem 6.4.17 is for every field of transcendence
-  degree `n` over `R`; here `F` is the field of rational functions, and the number of variables may
-  be smaller than `n`. Their convention is `⟨⟨a⟩⟩ = ⟨1, a⟩`. Here `⟨⟨a⟩⟩ = ⟨1, -a⟩`.
+  degree `n` over `R`, as in `TauCeti.exists_eq_sum_sq_of_isSumSq_of_trdeg_le`; here `F` is the
+  field of rational functions, and the number of variables may be smaller than `n`. Their
+  convention is `⟨⟨a⟩⟩ = ⟨1, a⟩`. Here `⟨⟨a⟩⟩ = ⟨1, -a⟩`.
 -/
 
 public section
@@ -53,20 +54,20 @@ the `w i` are the `2 ^ n` weights of the Pfister form `⟨⟨a₁, …, aₙ⟩�
 theorem exists_sum_pfisterForm_mul_sq_eq_of_isFractionRing_of_isSumSq (hn : Nat.card σ ≤ n)
     (a : Fin n → Fˣ) {b : F} (hb : IsSumSq b) :
     ∃ v : Fin (2 ^ n) → F, ∑ i, (pfisterForm a i : F) * v i ^ 2 = b := by
-  obtain ⟨v, hv⟩ := (QuadraticMap.represents_iff _ _).mp
-    (represents_presentedForm_pfisterForm_of_forall_of_isSumSq
-      (represents_presentedForm_pfisterForm_sq_add_sq R σ hn) a hb)
-  rw [presentedForm_apply] at hv
-  exact ⟨v, by simpa only [_root_.sq] using hv⟩
+  let : Algebra R F := .compHom F (algebraMap R (MvPolynomial σ R))
+  have : IsScalarTower R (MvPolynomial σ R) F := .of_algebraMap_eq' rfl
+  exact exists_sum_pfisterForm_mul_sq_eq_of_isSumSq (R := R)
+    ((trdeg_eq_natCard_of_isFractionRing_mvPolynomial R σ).trans_le (Nat.cast_le.mpr hn)) a hb
 
 /-- **Pfister's bound**: let `R` be a real closed field, `σ` a finite type with at most `n` elements
 and `F` the field of fractions of `R[X_σ]`. Every sum of squares in `F` is a sum of `2 ^ n`
 squares. -/
 theorem exists_eq_sum_sq_of_isFractionRing_of_isSumSq (hn : Nat.card σ ≤ n) {b : F}
     (hb : IsSumSq b) : ∃ v : Fin (2 ^ n) → F, b = ∑ i, v i ^ 2 := by
-  obtain ⟨v, hv⟩ :=
-    exists_sum_pfisterForm_mul_sq_eq_of_isFractionRing_of_isSumSq R σ hn (fun _ ↦ -1) hb
-  exact ⟨v, by simpa only [pfisterForm_neg_one, Units.val_one, one_mul] using hv.symm⟩
+  let : Algebra R F := .compHom F (algebraMap R (MvPolynomial σ R))
+  have : IsScalarTower R (MvPolynomial σ R) F := .of_algebraMap_eq' rfl
+  exact exists_eq_sum_sq_of_isSumSq_of_trdeg_le (R := R)
+    ((trdeg_eq_natCard_of_isFractionRing_mvPolynomial R σ).trans_le (Nat.cast_le.mpr hn)) hb
 
 end TauCeti
 

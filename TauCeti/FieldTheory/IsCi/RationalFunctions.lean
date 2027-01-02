@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.QuadraticAlgebra.Defs
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.IsRealClosed.Basic
+public import TauCeti.RingTheory.MvPolynomial.DiagonalForm
 public import Mathlib.RingTheory.Localization.Defs
 public import Mathlib.Algebra.MvPolynomial.Basic
 import Mathlib.Algebra.QuadraticAlgebra.BaseChange
@@ -21,7 +22,6 @@ import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.MvPolynomial.Box
 import TauCeti.RingTheory.MvPolynomial.CommonZero
-import TauCeti.RingTheory.MvPolynomial.DiagonalForm
 
 /-!
 # Systems of polynomials over rational function fields over an algebraically closed field
@@ -45,8 +45,8 @@ The statement on systems holds more generally over every localization `F` of `K[
 submonoid of non-zero-divisors. If `R` is a real closed field and `F` is such a localization of
 `R[x₁, …, xₙ]`, for instance `R(x₁, …, xₙ)`, then `R(i)` is algebraically closed and `F ⊕ iF` is the
 localization of `R(i)[x₁, …, xₙ]` at the same elements, so the statement on systems holds over
-`F ⊕ iF`. For a diagonal quadratic form in more than `2 ^ n` variables, the zero is also written out
-in real and imaginary parts, which are elements of `F`.
+`F ⊕ iF`. We also express the vanishing of a diagonal quadratic form in real and imaginary
+parts.
 
 ## Main results
 
@@ -58,9 +58,8 @@ in real and imaginary parts, which are elements of `F`.
 * `TauCeti.exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra`: the statement on systems over
   `F ⊕ iF`, for `R` real closed and `F` a localization of `R[x₁, …, xₙ]` at a submonoid of
   non-zero-divisors.
-* `TauCeti.exists_ne_zero_sum_re_eq_zero_and_sum_im_eq_zero`: for the same `F`, a diagonal quadratic
-  form over `F ⊕ iF` in more than `2 ^ n` variables has a nonzero zero, written out in real and
-  imaginary parts.
+* `TauCeti.ne_zero_and_sum_re_eq_zero_and_sum_im_eq_zero_of_eval_diagonalForm_eq_zero`:
+  a zero of a diagonal quadratic form over `F ⊕ iF`, written out in real and imaginary parts.
 
 ## References
 
@@ -241,34 +240,30 @@ theorem exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra {F : Type*} [CommRin
   exact exists_ne_zero_forall_eval_eq_zero_of_isLocalization Ri
     (algebraMapSubmonoid_le_nonZeroDivisors_of_faithfulSMul (MvPolynomial σ Ri) hM) h0 h
 
-/-- Let `R` be a real closed field, `σ` a finite type with `n` elements and `F` a localization of
-`R[X_σ]` at a submonoid of non-zero-divisors. A diagonal quadratic form
-`∑ j, (a j + i b j) z j ^ 2` with coefficients in `F ⊕ iF`, where `i ^ 2 = -1`, in more than `2 ^ n`
-variables has a zero `z = u + i v` over `F ⊕ iF` other than the origin. The two equations say that
-the real and the imaginary part of the value of the form at `u + i v` vanish. -/
-theorem exists_ne_zero_sum_re_eq_zero_and_sum_im_eq_zero [Fintype ι] {F : Type*} [CommRing F]
-    [Algebra (MvPolynomial σ R) F] {M : Submonoid (MvPolynomial σ R)} [IsLocalization M F]
-    (hM : M ≤ nonZeroDivisors (MvPolynomial σ R)) (h : 2 ^ Nat.card σ < Fintype.card ι)
-    (a b : ι → F) :
-    ∃ u v : ι → F, (u ≠ 0 ∨ v ≠ 0) ∧
+omit [Finite σ] in
+/-- Let `F` be a commutative ring and let `z ≠ 0` be a zero of the diagonal quadratic form
+`∑ j, (a j + i b j) z j ^ 2` over the algebra `F ⊕ iF`, where `i ^ 2 = -1`. Then the real part `u`
+and the imaginary part `v` of `z` are not both zero, and they satisfy two equations over `F`, which
+say that the real and the imaginary part of the value of the form at `u + i v` vanish. -/
+theorem ne_zero_and_sum_re_eq_zero_and_sum_im_eq_zero_of_eval_diagonalForm_eq_zero
+    [Fintype ι] {F : Type*} [CommRing F] {a b : ι → F} {z : ι → QuadraticAlgebra F (-1) 0}
+    (hz : z ≠ 0)
+    (h0 : eval z (diagonalForm 2 fun j ↦ ⟨a j, b j⟩) = 0) :
+    let u := fun j ↦ (z j).re
+    let v := fun j ↦ (z j).im
+    (u ≠ 0 ∨ v ≠ 0) ∧
       ∑ j, (a j * (u j ^ 2 - v j ^ 2) - 2 * b j * u j * v j) = 0 ∧
       ∑ j, (b j * (u j ^ 2 - v j ^ 2) + 2 * a j * u j * v j) = 0 := by
-  let c (j : ι) : QuadraticAlgebra F (-1) 0 := ⟨a j, b j⟩
-  have hp := isHomogeneous_diagonalForm 2 c
-  obtain ⟨z, hz, h0⟩ := exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra R hM (S := {()})
-    (p := fun _ ↦ diagonalForm 2 c) (fun _ _ ↦ hp.constantCoeff_eq_zero two_ne_zero) (by
-      rw [Finset.sum_singleton, Nat.card_eq_fintype_card (α := ι)]
-      exact (Nat.pow_le_pow_left hp.totalDegree_le _).trans_lt h)
   -- Both coordinates of the value of the form at `z` vanish.
-  have hzero (f : QuadraticAlgebra F (-1) 0 →ₗ[F] F) : ∑ j, f (c j * z j ^ 2) = 0 := by
-    rw [← map_sum, ← eval_diagonalForm, h0 () (Finset.mem_singleton_self _), map_zero]
-  refine ⟨fun j ↦ (z j).re, fun j ↦ (z j).im, ?_,
+  have hzero (f : QuadraticAlgebra F (-1) 0 →ₗ[F] F) : ∑ j, f (⟨a j, b j⟩ * z j ^ 2) = 0 := by
+    rw [← map_sum, ← eval_diagonalForm, h0, map_zero]
+  refine ⟨?_,
     (Finset.sum_congr rfl fun j _ ↦ ?_).trans (hzero (QuadraticAlgebra.reₗ _ _)),
     (Finset.sum_congr rfl fun j _ ↦ ?_).trans (hzero (QuadraticAlgebra.imₗ _ _))⟩
   · by_contra! huv
     exact hz <| funext fun j ↦ QuadraticAlgebra.ext (congrFun huv.1 j) (congrFun huv.2 j)
   all_goals
-    simp [c, pow_two]
+    simp [pow_two]
     ring
 
 end RealClosed
