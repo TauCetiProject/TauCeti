@@ -56,9 +56,7 @@ theorem apply_eq_sum_mem_partition (μ : Measure X) {ι : Type*} [Fintype ι] [D
   simp
 
 /-- The masses of a finite measurable family are a fixed measurable function of the masses of
-finitely many pairwise disjoint measurable sets, simultaneously for all measures. The disjoint
-sets are the atoms of the Boolean partition of the family, and the function sums the masses of
-the atoms contained in each member. -/
+finitely many pairwise disjoint measurable sets, simultaneously for all measures. -/
 theorem exists_pairwise_disjoint_forall_eval_eq {ι : Type*} [Finite ι]
     {A : ι → Set X} (hA : ∀ i, MeasurableSet (A i)) :
     ∃ (n : ℕ) (C : Fin n → Set X) (Φ : (Fin n → ℝ≥0∞) → ι → ℝ≥0∞),
