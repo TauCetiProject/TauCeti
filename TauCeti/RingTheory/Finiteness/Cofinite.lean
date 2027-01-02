@@ -15,10 +15,10 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 For a submodule over a scalar tower, one can test cofiniteness over the base ring
 on the original quotient, without first changing the scalars on the submodule.
 
-Over a Noetherian base ring, the intersection of finitely many ideals with finite quotient has a
-finite quotient (`Ideal.finite_quotient_iInf`). If a group acts on an algebra over a Noetherian ring
-through a finite quotient, every ideal with finite quotient contains an invariant ideal with finite
-quotient (`Ideal.exists_le_finite_quotient_forall_map_eq`).
+Over a Noetherian base ring, the intersection of finitely many submodules with finite quotient has a
+finite quotient (`Submodule.finite_quotient_iInf`). If a group acts on an algebra over a
+Noetherian ring through a finite quotient, every ideal with finite quotient contains an invariant
+ideal with finite quotient (`Ideal.exists_le_finite_quotient_forall_map_eq`).
 -/
 
 public section
@@ -33,20 +33,20 @@ theorem cofg_restrictScalars_iff_finite_quotient (R : Type*) {A M : Type*}
     (S.restrictScalars R).CoFG ↔ Module.Finite R (M ⧸ S) :=
   Module.Finite.equiv_iff (Quotient.restrictScalarsEquiv R S)
 
-end Submodule
-
-/-- Over a Noetherian base ring `R`, the intersection of a family of ideals which takes finitely
+/-- Over a Noetherian base ring `R`, the intersection of a family of submodules which takes finitely
 many values has a finite quotient if every member has one. -/
-theorem Ideal.finite_quotient_iInf {ι : Sort*} {R A : Type*} [CommRing R] [IsNoetherianRing R]
-    [CommRing A] [Algebra R A] {𝔞 : ι → Ideal A} (h : (Set.range 𝔞).Finite)
-    (h𝔞 : ∀ i, Module.Finite R (A ⧸ 𝔞 i)) : Module.Finite R (A ⧸ ⨅ i, 𝔞 i) := by
-  rw [← Submodule.cofg_restrictScalars_iff_finite_quotient, Submodule.restrictScalars_iInf,
-    ← sInf_range]
-  refine Submodule.CoFG.sInf_of_finite ((h.image (Submodule.restrictScalars R)).subset ?_) ?_
+theorem finite_quotient_iInf {ι : Sort*} {R A M : Type*} [Ring R] [IsNoetherianRing R] [Ring A]
+    [SMul R A] [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+    {S : ι → Submodule A M} (h : (Set.range S).Finite) (hS : ∀ i, Module.Finite R (M ⧸ S i)) :
+    Module.Finite R (M ⧸ ⨅ i, S i) := by
+  rw [← cofg_restrictScalars_iff_finite_quotient, restrictScalars_iInf, ← sInf_range]
+  refine CoFG.sInf_of_finite ((h.image (restrictScalars R)).subset ?_) ?_
   · rintro _ ⟨i, rfl⟩
-    exact ⟨𝔞 i, ⟨i, rfl⟩, rfl⟩
+    exact ⟨S i, ⟨i, rfl⟩, rfl⟩
   · rintro _ ⟨i, rfl⟩
-    exact (Submodule.cofg_restrictScalars_iff_finite_quotient R (𝔞 i)).2 (h𝔞 i)
+    exact (cofg_restrictScalars_iff_finite_quotient R (S i)).2 (hS i)
+
+end Submodule
 
 /-- For finitely many automorphisms `e` of an algebra over a Noetherian ring and an ideal `𝔞` with
 finite quotient, the ideals `e 𝔞` have a common lower bound with finite quotient. -/
@@ -55,7 +55,7 @@ theorem Ideal.exists_finite_quotient_forall_le_map {R A : Type*} [CommRing R] [I
     [Module.Finite R (A ⧸ 𝔞)] :
     ∃ 𝔟 : Ideal A, Module.Finite R (A ⧸ 𝔟) ∧ ∀ e ∈ S, 𝔟 ≤ 𝔞.map (e : A →+* A) := by
   have := hS.to_subtype
-  refine ⟨⨅ e : S, 𝔞.map (e.val : A →+* A), Ideal.finite_quotient_iInf (Set.finite_range _)
+  refine ⟨⨅ e : S, 𝔞.map (e.val : A →+* A), Submodule.finite_quotient_iInf (Set.finite_range _)
     fun e ↦ ?_, fun e he ↦ iInf_le (fun e : S ↦ 𝔞.map (e.val : A →+* A)) ⟨e, he⟩⟩
   exact .equiv (Ideal.quotientEquivAlg 𝔞 (𝔞.map (e.val : A →+* A)) e.val rfl).toLinearEquiv
 
@@ -70,7 +70,7 @@ theorem Ideal.exists_le_finite_quotient_forall_map_eq {R A G : Type*} [CommRing 
   have : Finite φ.range := .of_equiv _ (QuotientGroup.quotientKerEquivRange φ).toEquiv
   refine ⟨⨅ g, 𝔞.comap (φ g : A →+* A), (iInf_le _ 1).trans_eq ?_, ?_, fun g ↦ ?_⟩
   · ext; simp
-  · refine Ideal.finite_quotient_iInf ((Set.finite_range fun e : φ.range ↦
+  · refine Submodule.finite_quotient_iInf ((Set.finite_range fun e : φ.range ↦
       𝔞.comap ((e : A ≃ₐ[R] A) : A →+* A)).subset ?_) fun g ↦ ?_
     · rintro _ ⟨g, rfl⟩
       exact ⟨⟨φ g, g, rfl⟩, rfl⟩

@@ -42,7 +42,7 @@ compact group with its normalized Haar measure it is
 * `ContRepresentation.locallyConvexIntegratedOperatorCc_apply_mem`: a closed subspace which contains
   the translates of `v` by the support of `f` contains `π(f) v`.
 * `ContRepresentation.locallyConvexIntegratedOperatorCc_eq_comp_of_mconvolution`: convolution acts
-  by composition.
+  by composition, for a left-invariant measure.
 * `ContRepresentation.tendsto_locallyConvexIntegratedOperatorCc`: along an approximate identity
   `f i` the vectors `π(f i) v` tend to `v`.
 
@@ -147,12 +147,8 @@ theorem eq_locallyConvexIntegratedOperatorCc_apply_iff {f : C_c(G, 𝕜)} {v w :
     w = locallyConvexIntegratedOperatorCc π hπ μ f v ↔
       ∀ ℓ : V →L[𝕜] 𝕜, ℓ w = ∫ g, f g * ℓ (π g v) ∂μ := by
   have : IsScalarTower ℝ 𝕜 V := inferInstance
-  refine ⟨fun h ℓ ↦ ?_, fun h ↦ (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun ℓ ↦ ?_⟩
-  · simpa [h] using ℓ.apply_locallyConvexIntegratedOperatorCc π hπ μ f v
-  · have h' := h (ℓ.extendRCLike (𝕜 := 𝕜))
-    simp only [← smul_eq_mul, ← ContinuousLinearMap.apply_locallyConvexIntegratedOperatorCc π hπ μ]
-      at h'
-    simpa using congr(RCLike.re $h')
+  rw [SeparatingDual.eq_iff_forall_dual_eq (R := 𝕜)]
+  simp only [ContinuousLinearMap.apply_locallyConvexIntegratedOperatorCc π hπ μ, smul_eq_mul]
 
 /-- **The seminorm estimate**: `p (π(f) v) ≤ ∫ ‖f g‖ * p (π g v) ∂μ` for a continuous seminorm
 `p`. -/
@@ -215,12 +211,13 @@ theorem _root_.Seminorm.apply_locallyConvexIntegratedOperatorCc_sub_le {p : Semi
   refine h.trans_eq ?_
   simp [weightedOrbit_apply, ← smul_sub, map_smul_eq_mul]
 
-/-- **Approximate identities.** If the integrals of the functions `f i` tend to `1` and the measures
-`‖f i‖ μ` tend to the unit mass at `1`, when tested on continuous functions, then `π(f i) v`
-tends to `v` for every vector `v`. -/
+/-- **Approximate identities.** If the integrals of the functions `f i` tend to `1` and the
+integrals `∫ ‖f i g‖ * φ g ∂μ` tend to `0` for every continuous function `φ` with `φ 1 = 0`, then
+`π(f i) v` tends to `v` for every vector `v`. -/
 theorem tendsto_locallyConvexIntegratedOperatorCc {ι : Type*} {l : Filter ι} {f : ι → C_c(G, 𝕜)}
     (h₁ : Tendsto (fun i ↦ ∫ g, f i g ∂μ) l (𝓝 1))
-    (h : ∀ φ : G → ℝ, Continuous φ → Tendsto (fun i ↦ ∫ g, ‖f i g‖ * φ g ∂μ) l (𝓝 (φ 1))) (v : V) :
+    (h : ∀ φ : G → ℝ, Continuous φ → φ 1 = 0 → Tendsto (fun i ↦ ∫ g, ‖f i g‖ * φ g ∂μ) l (𝓝 0))
+    (v : V) :
     Tendsto (fun i ↦ locallyConvexIntegratedOperatorCc π hπ μ (f i) v) l (𝓝 v) := by
   have : LocallyConvexSpace 𝕜 V := locallyConvexSpace_RCLike_iff.2 ‹_›
   suffices Tendsto (fun i ↦ locallyConvexIntegratedOperatorCc π hπ μ (f i) v -
@@ -229,7 +226,7 @@ theorem tendsto_locallyConvexIntegratedOperatorCc {ι : Type*} {l : Filter ι} {
   refine (PolynormableSpace.withSeminorms 𝕜 V).tendsto_nhds_iff_tendsto_zero.2 fun p ↦ ?_
   have hφ : Continuous fun g ↦ p.val (π g v - v) :=
     p.property.comp ((continuous_apply_of_continuous_apply_prod hπ v).sub continuous_const)
-  refine squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun i ↦ ?_) (by simpa using h _ hφ)
+  refine squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun i ↦ ?_) (h _ hφ (by simp))
   simpa using p.val.apply_locallyConvexIntegratedOperatorCc_sub_le π hπ μ p.property (f i) v
 
 end Monoid

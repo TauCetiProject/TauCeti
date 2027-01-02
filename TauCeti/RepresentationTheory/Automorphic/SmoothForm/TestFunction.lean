@@ -16,8 +16,9 @@ import TauCeti.Topology.LocallyConstant.Compact
 # Test functions on the archimedean group preserve finiteness under the centre
 
 Let `G` be a real Lie group, `D` a topological group, `H` a height on `G × D` and `Γ` a subgroup of
-`G × D`. A test function `a` on `G` acts on the functions of uniform moderate growth of fixed open
-level and exponent by the operator `R(a)` of `TauCeti.UniformGrowthStage.integratedOperator`.
+`G × D`. Let `μ` be a measure on `G` which is finite on compact sets. A test function `a` on `G`
+acts on the functions of uniform moderate growth of fixed open level and exponent by the operator
+`R(a)` of `TauCeti.UniformGrowthStage.integratedOperator`.
 
 The operator `R(a)` maps the functions annihilated by an ideal `𝔞` of finite codimension in the
 centre of the enveloping algebra to those annihilated by another such ideal, which depends only on
@@ -41,8 +42,6 @@ open MeasureTheory
 open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti
-
-open _root_.TauCeti.UniversalEnvelopingAlgebra
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M} [I.Boundaryless]

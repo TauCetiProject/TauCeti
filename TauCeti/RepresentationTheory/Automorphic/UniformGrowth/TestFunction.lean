@@ -19,8 +19,9 @@ import TauCeti.RepresentationTheory.Continuous.Integrated.Lie.LocallyConvex
 Let `G` be a real Lie group, `D` a topological group, `H` a height on `G × D` and `Γ` a subgroup of
 `G × D`. For an open subgroup `J` of `D` and a boundaryless model with corners, the functions of
 uniform moderate growth of level `J` and exponent `N` which are left invariant under `Γ` form a
-Fréchet space `UniformGrowthStage I H Γ J N`, on which `G` acts continuously by right translation. A
-test function `a` on `G` therefore acts on it by the integral of the orbits
+Fréchet space `UniformGrowthStage I H Γ J N`, on which `G` acts continuously by right translation.
+Let `μ` be a measure on `G` which is finite on compact sets. A test function `a` on `G` acts on this
+space by the integral of the orbits with respect to `μ`
 (`ContRepresentation.locallyConvexIntegratedOperatorCc`), a continuous operator `R(a)`. Since
 evaluation at a point is continuous, this is the convolution
 `(R(a) f) (x, t) = ∫ g, a g * f (x * g, t) ∂μ`.
@@ -33,9 +34,11 @@ evaluation at a point is continuous, this is the convolution
 
 * `TauCeti.UniformGrowthStage.val_toSmooth_integratedOperator`: the values of `R(a) f`.
 * `TauCeti.UniformGrowthStage.seminorm_integratedOperator_le`: the seminorms of `R(a) f`.
-* `TauCeti.UniformGrowthStage.integratedOperator_convolution`: `R(a ⋆ b) = R(a) ∘ R(b)`.
+* `TauCeti.UniformGrowthStage.integratedOperator_convolution`: `R(a ⋆ b) = R(a) ∘ R(b)` if
+  `μ` is left invariant.
 * `TauCeti.UniformGrowthStage.tendsto_integratedOperator_smoothApproximateIdentity`: `R(u_U) f`
-  tends to `f`, in the Fréchet topology, along the smooth approximate identities `u_U`.
+  tends to `f`, in the Fréchet topology, along the smooth approximate identities `u_U`, if `μ` is
+  positive on nonempty open sets.
 
 ## References
 
@@ -138,12 +141,12 @@ theorem integratedOperator_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]
       integratedOperator I H Γ J N μ a ∘L integratedOperator I H Γ J N μ b := by
   have := completeSpace (H := H) (Γ := Γ) (N := N) (I := I) J.isOpen
   simpa only [integratedOperator_eq_locallyConvexIntegratedOperatorCc] using
-    ContRepresentation.locallyConvexIntegratedOperatorCc_lieConvolution _
+    ContRepresentation.locallyConvexIntegratedOperatorCc_convolution _
       continuous_contRepresentation μ a b
 
 /-- **Approximate identities.** Along the smooth approximate identities `u_U`, the functions
 `R(u_U) f` tend to `f` together with all derivatives, uniformly with respect to the weight
-`H ^ N`. -/
+`H ^ N`, if `μ` is positive on nonempty open sets. -/
 theorem tendsto_integratedOperator_smoothApproximateIdentity [μ.IsOpenPosMeasure]
     (f : UniformGrowthStage I H Γ J.toSubgroup N) :
     Tendsto (fun U ↦ integratedOperator I H Γ J N μ

@@ -12,8 +12,6 @@ public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.TestFunction
 public import TauCeti.RepresentationTheory.Automorphic.Smoothing.Basic
 public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.TestFunction
 import TauCeti.MeasureTheory.Group.Arithmetic
-import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
-import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Adelic test functions acting on smooth automorphic forms
@@ -46,19 +44,23 @@ growth; on test functions and functions of uniform moderate growth the two opera
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.exists_openSubgroup_forall_exists_continuousLinearMap`: `R(F)` is
-  continuous between the Fréchet spaces of functions of fixed open level and exponent.
+* `TauCeti.adelicSmoothFunctions.integrable_toFunction_mul`: the integral defining `R(F) f`
+  converges absolutely.
+* `TauCeti.adelicSmoothFunctions.exists_openSubgroup_forall_exists_continuousLinearMap_eq_integral`:
+  `R(F)` is continuous between the Fréchet spaces of functions of fixed open level and exponent.
 * `TauCeti.adelicSmoothFunctions.testFunctionAction_mem_smoothAutomorphicForms`:
   `R(F)` preserves smooth automorphic forms.
 * `TauCeti.adelicSmoothFunctions.testFunctionAction_convolution`,
   `TauCeti.adelicSmoothFunctions.smoothAutomorphicFormsTestFunctionAction_convolution`:
-  `R(F ⋆ F') = R(F) R(F')`.
+  `R(F ⋆ F') = R(F) R(F')`, if `μ` is left invariant.
 * `TauCeti.adelicSmoothFunctions.coe_testFunctionAction_tmul_normalizedIndicator`:
   on functions of compact open level `J`, `R(a ⊗ e_J)` is the integrated operator of `a`.
   So `R(u_U ⊗ e_J) f` tends to `f` along the smooth approximate identities `u_U`, by
-  `TauCeti.UniformGrowthStage.tendsto_integratedOperator_smoothApproximateIdentity`.
+  `TauCeti.UniformGrowthStage.tendsto_integratedOperator_smoothApproximateIdentity`, if `μ` is
+  positive on nonempty open sets.
 * `TauCeti.adelicSmoothFunctions.eq_zero_of_forall_testFunctionAction_eq_zero`:
-  a function annihilated by all `R(F)` vanishes, if `D` has a compact open subgroup.
+  a function annihilated by all `R(F)` vanishes, if `μ` and `m` are positive on nonempty open sets
+  and `D` has a compact open subgroup.
 
 ## References
 
@@ -92,8 +94,9 @@ namespace adelicSmoothFunctions
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space D] [m.IsMulLeftInvariant] [SFinite μ]
   [SFinite m] in
-/-- The integrand of `R(F) f` is continuous with compact support, hence integrable. -/
-private theorem integrable_toFunction_mul (F : AdelicTestFunction I G D)
+/-- **The integral defining `R(F) f` converges absolutely**: the integrand is continuous with
+compact support. -/
+theorem integrable_toFunction_mul (F : AdelicTestFunction I G D)
     (f : adelicSmoothFunctions I G D) (x : G × D) :
     Integrable (fun p ↦ toFunction I G D F p * f.val (x * p)) (μ.prod m) := by
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
@@ -117,8 +120,8 @@ private theorem val_toSmooth_integratedOperator_finiteHecke {J J' : OpenSubgroup
 test function `F` and an open level `J` there is an open level `J'` such that `R(F)` is a continuous
 linear map from the functions of level `J` to those of level `J'`, for all heights, groups `Γ` and
 exponents. -/
-theorem exists_openSubgroup_forall_exists_continuousLinearMap (F : AdelicTestFunction I G D)
-    (J : OpenSubgroup D) :
+theorem exists_openSubgroup_forall_exists_continuousLinearMap_eq_integral
+    (F : AdelicTestFunction I G D) (J : OpenSubgroup D) :
     ∃ J' : OpenSubgroup D, ∀ (H : GroupHeight (G × D)) (Γ : Subgroup (G × D)) (N : ℝ),
       ∃ T : UniformGrowthStage I H Γ J.toSubgroup N →L[ℂ] UniformGrowthStage I H Γ J'.toSubgroup N,
         ∀ f x, (toSmooth I H Γ J'.toSubgroup N (T f)).val x = ∫ p, toFunction I G D F p *
@@ -147,7 +150,7 @@ private theorem exists_mem_uniformModerateGrowth (F : AdelicTestFunction I G D)
     ∃ h : (fun x ↦ ∫ p, toFunction I G D F p * f.val (x * p) ∂μ.prod m) ∈
       adelicSmoothFunctions I G D, ⟨_, h⟩ ∈ uniformModerateGrowth I H Γ := by
   obtain ⟨J, N, hf⟩ := (mem_uniformModerateGrowth_iff_exists_stage H.one_le).1 hf
-  obtain ⟨J', hJ'⟩ := exists_openSubgroup_forall_exists_continuousLinearMap μ m F J
+  obtain ⟨J', hJ'⟩ := exists_openSubgroup_forall_exists_continuousLinearMap_eq_integral μ m F J
   obtain ⟨T, hT⟩ := hJ' H Γ N
   have h := funext (hT (.mk f hf))
   simp only [toSmooth_mk] at h
@@ -249,7 +252,7 @@ section Invariant
 variable [MeasurableMul G] [μ.IsMulLeftInvariant]
 
 /-- **Convolution acts by composition** on the functions of uniform moderate growth:
-`R(F ⋆ F') = R(F) R(F')`. -/
+`R(F ⋆ F') = R(F) R(F')` for a left-invariant measure `μ`. -/
 theorem testFunctionAction_convolution (F F' : AdelicTestFunction I G D) :
     testFunctionAction μ m H Γ (convolution μ (.ofMeasureRCLike ℂ m) F F') =
       testFunctionAction μ m H Γ F * testFunctionAction μ m H Γ F' :=
@@ -262,7 +265,7 @@ theorem testFunctionAction_convolution (F F' : AdelicTestFunction I G D) :
     simpa [toFunction_convolution_ofMeasureRCLike, mconvolution_def, mul_assoc] using h
 
 /-- **Convolution acts by composition** on the smooth automorphic forms:
-`R(F ⋆ F') = R(F) R(F')`. -/
+`R(F ⋆ F') = R(F) R(F')` for a left-invariant measure `μ`. -/
 theorem smoothAutomorphicFormsTestFunctionAction_convolution (F F' : AdelicTestFunction I G D) :
     smoothAutomorphicFormsTestFunctionAction μ m H Γ (convolution μ (.ofMeasureRCLike ℂ m) F F') =
       smoothAutomorphicFormsTestFunctionAction μ m H Γ F *
@@ -271,7 +274,7 @@ theorem smoothAutomorphicFormsTestFunctionAction_convolution (F F' : AdelicTestF
     simpa using congr(($(testFunctionAction_convolution (H := H) (Γ := Γ) μ m F F')
       ⟨f.val, smoothAutomorphicForms_le_uniformModerateGrowth f.property⟩).val.val x)
 
-/-- **Translation**: `R(y) (R(F) f) = R(F (y⁻¹ ·)) f`. -/
+/-- **Translation**: `R(y) (R(F) f) = R(F (y⁻¹ ·)) f` for a left-invariant measure `μ`. -/
 theorem rightTranslate_testFunctionAction (y : G × D)
     (F : AdelicTestFunction I G D) (f : uniformModerateGrowth I H Γ) :
     rightTranslate I G D y (testFunctionAction μ m H Γ F f).val =
@@ -300,8 +303,9 @@ theorem coe_testFunctionAction_tmul_normalizedIndicator {J : OpenSubgroup D}
   rw [toSmooth_finiteHecke, integratedAction_normalizedIndicator_eq_self_iff_mem_level]
   exact (mem_uniformGrowthStage.1 (toSmooth_mem g)).1
 
-/-- **Only zero is annihilated by all test functions**: if `D` has a compact open subgroup, then a
-function `f` of uniform moderate growth with `R(F) f = 0` for all `F` is zero. -/
+/-- **Only zero is annihilated by all test functions**: if `μ` and `m` are positive on nonempty open
+sets and `D` has a compact open subgroup, then a function `f` of uniform moderate growth with
+`R(F) f = 0` for all `F` is zero. -/
 theorem eq_zero_of_forall_testFunctionAction_eq_zero
     [μ.IsOpenPosMeasure] [m.IsOpenPosMeasure] (hD : ∃ K : OpenSubgroup D, IsCompact (K : Set D))
     {f : uniformModerateGrowth I H Γ}

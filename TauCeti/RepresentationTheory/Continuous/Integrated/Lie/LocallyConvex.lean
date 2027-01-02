@@ -22,9 +22,11 @@ identities `u_U`. For Banach spaces these are
 
 ## Main results
 
-* `ContRepresentation.locallyConvexIntegratedOperatorCc_lieConvolution`: `π(a ⋆ b) = π(a) ∘ π(b)`.
+* `ContRepresentation.locallyConvexIntegratedOperatorCc_convolution`: `π(a ⋆ b) = π(a) ∘ π(b)` for
+  a left-invariant measure.
 * `ContRepresentation.tendsto_locallyConvexIntegratedOperatorCc_smoothApproximateIdentity`:
-  `π(u_U) v` tends to `v` as `U` shrinks to the identity.
+  `π(u_U) v` tends to `v` as `U` shrinks to the identity, if the measure is positive on nonempty
+  open sets.
 
 ## References
 
@@ -49,7 +51,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Convolution of test functions acts by composition**: `π(a ⋆ b) = π(a) ∘ π(b)` for a
 left-invariant measure. -/
-theorem locallyConvexIntegratedOperatorCc_lieConvolution [MeasurableMul G] [μ.IsMulLeftInvariant]
+theorem locallyConvexIntegratedOperatorCc_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]
     (a b : LieTestFunction I G) :
     locallyConvexIntegratedOperatorCc π hπ μ (LieTestFunction.toCompactlySupportedContinuousMap I G
         (LieTestFunction.convolution μ a b)) =
@@ -63,14 +65,15 @@ theorem locallyConvexIntegratedOperatorCc_lieConvolution [MeasurableMul G] [μ.I
 
 variable (I) in
 /-- **Smooth approximate identities act as an approximate identity**: `π(u_U) v` tends to `v` as `U`
-shrinks to the identity, for every vector `v` of a complete Hausdorff locally convex
-representation. -/
+shrinks to the identity, for every vector `v` of a complete Hausdorff locally convex representation,
+if the measure is positive on nonempty open sets. -/
 theorem tendsto_locallyConvexIntegratedOperatorCc_smoothApproximateIdentity [FiniteDimensional ℝ E]
     [μ.IsOpenPosMeasure] (v : V) :
     Tendsto (fun U ↦ locallyConvexIntegratedOperatorCc π hπ μ
       (LieTestFunction.toCompactlySupportedContinuousMap I G
         (LieTestFunction.smoothApproximateIdentity I μ U)) v) atBot (𝓝 v) := by
-  refine tendsto_locallyConvexIntegratedOperatorCc π hπ μ (by simp) (fun φ hφ ↦ ?_) v
+  refine tendsto_locallyConvexIntegratedOperatorCc π hπ μ (by simp) (fun φ hφ hφ₁ ↦ ?_) v
+  rw [← Complex.ofReal_re 0, ← hφ₁]
   have h := LieTestFunction.tendsto_integral_smoothApproximateIdentity_smul I μ
     (Complex.continuous_ofReal.comp hφ)
   refine (Complex.continuous_re.tendsto _).comp h |>.congr fun U ↦ ?_
