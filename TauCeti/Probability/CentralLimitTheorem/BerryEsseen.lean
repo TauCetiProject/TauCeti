@@ -36,7 +36,7 @@ characteristic function `f` of the sum satisfies
 `(4 / √π + 36 / (π √(2 π))) L ≤ 7 L`.
 
 The constant `7` is not optimal. For random signs the bound `C ρ / (σ³ √n)` is false for
-`C < 1 / √(2 π)` (`TauCeti.kolmogorovDist_rademacher_sum_ge`).
+`C < 1 / √(2 π)` (`TauCeti.Probability.kolmogorovDist_rademacher_sum_ge`).
 
 ## Main results
 
