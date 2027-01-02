@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.MarkovChain.Examples.Cycle
 public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.MarkovChain.KemenyConstant.Lumping
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.Probability.MarkovChain.Examples.LazyCycle.Spectrum
 
 /-!
 # Examples: Kemeny's constant before and after lumping
@@ -15,7 +17,7 @@ public import TauCeti.Probability.MarkovChain.KemenyConstant.Lumping
 Lumping an irreducible chain on `n` states along a surjective map onto `m` blocks lowers the trace
 of its fundamental matrix by at least `(n - m) / 2`
 (`ProbabilityTheory.Kernel.IsLumping.trace_fundamentalMatrix_add_le`). This file works out two
-examples.
+examples, and the constant of a walk on a triangle.
 
 * The rotation `x ↦ x + 1` of `ℤ/n` has Kemeny constant `(n - 1) / 2`, and for `m ∣ n` it lumps
   by reduction modulo `m` onto the rotation of `ℤ/m`. The drop is exactly `(n - m) / 2`, so the
@@ -24,13 +26,15 @@ examples.
   `-1` with probability `1 / 3` has period `2` and is not reversible. It lumps by parity onto the
   exchange chain on two states. The constants are `23 / 10` and `1 / 2`, so the drop `9 / 5` is
   larger than the guaranteed `1`.
+* The same walk on the triangle `ℤ/3` is not reversible either. Its eigenvalues other than `1` are a
+  pair of complex conjugates, and its constant is `9 / 7`, above Hunter's lower bound `1`.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
+open MeasureTheory Polynomial ProbabilityTheory TauCeti.Probability
 open scoped NNReal
 
 namespace TauCeti.Examples.KemenyConstant
@@ -131,5 +135,55 @@ example : ((cycleStep 4 ⟨2 / 3, by norm_num, by norm_num⟩).fundamentalMatrix
     ((cycleKernel 2).fundamentalMatrix (uniformOn Set.univ)).trace = 9 / 5 := by
   rw [trace_fundamentalMatrix_cycleStep_four_two_thirds, trace_fundamentalMatrix_cycleKernel]
   norm_num
+
+/-! ### A biased walk on a triangle -/
+
+/-- The walk on the triangle that steps `+1` with probability `2 / 3` and `-1` with probability
+`1 / 3` has Kemeny constant `9 / 7`, for any probability measure `π`. Its eigenvalues other than `1`
+are `-1/2 ± i √3/6`. -/
+theorem trace_fundamentalMatrix_cycleStep_three_two_thirds (π : Measure (ZMod 3))
+    [IsProbabilityMeasure π] :
+    ((cycleStep 3 ⟨2 / 3, by norm_num, by norm_num⟩).fundamentalMatrix π).trace = 9 / 7 := by
+  have hc₁ : Real.cos (2 * Real.pi / 3) = -1 / 2 := by
+    rw [show 2 * Real.pi / 3 = Real.pi - Real.pi / 3 by ring, Real.cos_pi_sub,
+      Real.cos_pi_div_three]
+    ring
+  have hs₁ : Real.sin (2 * Real.pi / 3) = √3 / 2 := by
+    rw [show 2 * Real.pi / 3 = Real.pi - Real.pi / 3 by ring, Real.sin_pi_sub,
+      Real.sin_pi_div_three]
+  have hc₂ : Real.cos (2 * Real.pi * 2 / 3) = -1 / 2 := by
+    rw [show 2 * Real.pi * 2 / 3 = Real.pi / 3 + Real.pi by ring, Real.cos_add_pi,
+      Real.cos_pi_div_three]
+    ring
+  have hs₂ : Real.sin (2 * Real.pi * 2 / 3) = -(√3 / 2) := by
+    rw [show 2 * Real.pi * 2 / 3 = Real.pi / 3 + Real.pi by ring, Real.sin_add_pi,
+      Real.sin_pi_div_three]
+  have hroots : (cycleStep 3 ⟨2 / 3, by norm_num, by norm_num⟩).transitionMatrix.charpoly.aroots ℂ =
+      {1, -1 / 2 + (√3 / 6 : ℝ) * Complex.I, -1 / 2 - (√3 / 6 : ℝ) * Complex.I} := by
+    have hprod : ((cycleStep 3 ⟨2 / 3, by norm_num, by norm_num⟩).transitionMatrix.map
+        (algebraMap ℝ ℂ)).charpoly = (Multiset.map (fun a ↦ X - C a)
+          {1, -1 / 2 + (√3 / 6 : ℝ) * Complex.I, -1 / 2 - (√3 / 6 : ℝ) * Complex.I}).prod := by
+      rw [charpoly_map_transitionMatrix_cycleStep]
+      simp only [Finset.prod_range_succ, Finset.prod_range_zero, one_mul, Nat.cast_zero, mul_zero,
+        zero_div, Real.cos_zero, Real.sin_zero, Nat.cast_one, mul_one, Nat.cast_ofNat, hc₁, hs₁,
+        hc₂, hs₂, Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
+        Multiset.prod_cons, Multiset.prod_singleton, ← mul_assoc]
+      congr 4 <;> push_cast <;> ring
+    rw [← Matrix.roots_charpoly_map_eq_aroots, hprod, roots_multiset_prod_X_sub_C]
+  -- The two numbers `1 - λ` are complex conjugates with product `9/4 + 1/12 = 7/3`.
+  have hmul : (1 - (-1 / 2 + (√3 / 6 : ℝ) * Complex.I)) *
+      (1 - (-1 / 2 - (√3 / 6 : ℝ) * Complex.I)) = 7 / 3 := by
+    have h3 : ((√3 : ℝ) : ℂ) ^ 2 = 3 := by
+      rw [← Complex.ofReal_pow, Real.sq_sqrt zero_le_three, Complex.ofReal_ofNat]
+    push_cast
+    linear_combination (1 / 36 : ℂ) * h3 - (√3 : ℂ) ^ 2 / 36 * Complex.I_sq
+  have hne := hmul.trans_ne (by norm_num : (7 / 3 : ℂ) ≠ 0)
+  refine Complex.ofReal_injective ?_
+  rw [Kernel.trace_fundamentalMatrix_eq_sum_roots, hroots]
+  simp only [Multiset.insert_eq_cons, Multiset.erase_cons_head, Multiset.map_cons,
+    Multiset.map_singleton, Multiset.sum_cons, Multiset.sum_singleton]
+  rw [inv_add_inv (left_ne_zero_of_mul hne) (right_ne_zero_of_mul hne), hmul]
+  push_cast
+  ring
 
 end TauCeti.Examples.KemenyConstant
