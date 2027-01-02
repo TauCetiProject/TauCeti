@@ -310,10 +310,8 @@ private theorem two_mul_eq_sub_of_chain (hϖ : Irreducible ϖ)
     induction j, hij using Nat.le_induction with
     | base => rw [sub_self, add_zero]
     | succ j hij ih =>
-      obtain ⟨g, hg, hg'⟩ := hasRelativePosition_iff.1 (hM j ⟨hij, j.lt_succ_self⟩)
-      rw [← hg', degree_GL_smul (nonZeroDivisors R), hg, degree_diagonal hϖ,
-        ih fun k hk ↦ hM k ⟨hk.1, hk.2.trans j.lt_succ_self⟩, Finset.sum_pi_single',
-        ite_eq_left (Finset.mem_univ _)]
+      rw [(hM j ⟨hij, j.lt_succ_self⟩).degree_eq hϖ,
+        ih fun k hk ↦ hM k ⟨hk.1, hk.2.trans j.lt_succ_self⟩, Fintype.sum_pi_single']
       push_cast
       ring
   rw [hm, degree_GL_smul (nonZeroDivisors R), ← diagonal_const, degree_diagonal hϖ,
