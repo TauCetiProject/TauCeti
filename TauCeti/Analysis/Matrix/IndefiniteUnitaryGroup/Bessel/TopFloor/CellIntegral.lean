@@ -117,14 +117,6 @@ private theorem exists_entry_bound_of_isCompact
     unitaryGroupOf.continuous_val.continuousOn
   exact ⟨R, fun x hx a b ↦ (norm_apply_le_l2_opNorm _ a b).trans (hR x hx)⟩
 
-/-- A sequence `r` is a head of length `j` for `complexGramSize L hL` iff its inverse partial
-products up to `j` have modulus at most `L`. -/
-private theorem isHead_complexGramSize_iff {L : ℝ}
-    {hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L} {j : ℕ} {r : ℕ → ℂˣ} :
-    (complexGramSize L hL).IsHead j r ↔
-      ∀ i ≤ j, ‖(((∏ a ∈ Finset.range i, r a)⁻¹ : ℂˣ) : ℂ)‖ ≤ L := by
-  simp [GramSize.isHead_iff]
-
 /-- The inverse partial products of a sequence `r : ℕ → ℂˣ` up to `ϱ` are bounded. -/
 private theorem exists_bound_inv_prod (ϱ : ℕ) (r : ℕ → ℂˣ) :
     ∃ R : ℝ, ∀ i ≤ ϱ, ‖(((∏ a ∈ Finset.range i, r a)⁻¹ : ℂˣ) : ℂ)‖ ≤ R := by
@@ -158,36 +150,6 @@ private theorem exists_scale_isHead
     grind
   · have := hRq i hi
     grind
-
-/-- The set of group elements whose matrix has size `j` for `TauCeti.complexGramSize` is
-compact. -/
-private theorem isCompact_mem_matsOfSize {L : ℝ}
-    (hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L) (j : ℕ) :
-    IsCompact {y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) |
-      ((y : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) ∈
-        (complexGramSize L hL).matsOfSize j} :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    (isUnit_splitGram ϱ (isUnit_middleGram (κ := κ) isUnit_one))).isCompact_preimage
-    isCompact_complexGramSize_matsOfSize
-
-/-- If the inverse partial products of `p` up to `ϱ` have norm strictly below `L`, then every
-sequence in a neighborhood of `p` is a head of length `ϱ` for `complexGramSize L hL`. -/
-private theorem eventually_isHead_complexGramSize {L : ℝ}
-    (hL : (Fintype.card (BesselIndex ϱ κ) : ℝ) + 1 ≤ L) {p : ℕ → ℂˣ}
-    (hp_lt : ∀ i ≤ ϱ, ‖(((∏ a ∈ Finset.range i, p a)⁻¹ : ℂˣ) : ℂ)‖ < L) :
-    ∀ᶠ c in 𝓝 p, (complexGramSize L hL).IsHead ϱ c := by
-  simp_rw [isHead_complexGramSize_iff]
-  refine (Set.finite_Iic ϱ).eventually_all.2 fun i hi ↦ ?_
-  have h_val : Continuous fun c : ℕ → ℂˣ ↦ (((∏ a ∈ Finset.range i, c a)⁻¹ : ℂˣ) : ℂ) := by
-    simp_rw [Units.val_inv_eq_inv_val]
-    refine Continuous.inv₀ ?_ fun c ↦ (∏ a ∈ Finset.range i, c a).ne_zero
-    have h_prod : (fun c : ℕ → ℂˣ ↦ ((∏ a ∈ Finset.range i, c a : ℂˣ) : ℂ)) =
-        fun c ↦ ∏ a ∈ Finset.range i, (c a : ℂ) := funext fun c ↦ by
-      simp
-    rw [h_prod]
-    fun_prop
-  exact (h_val.norm.continuousAt.eventually_lt continuousAt_const (hp_lt i hi)).mono
-    fun c hc ↦ hc.le
 
 /-- Left multiplication by `ι(h)` commutes with the Weyl element `w_r`, so translating by `ι(h)`
 cancels the left factor of a Cartan decomposition `ι(h) τ ι(h')`. -/
@@ -268,7 +230,8 @@ private theorem continuousOn_besselOrbitalIntegral_floorChart [Finite I] (k₀ :
   rw [h_orb_eq]
   refine (PiLp.continuous_toLp 2 (fun _ : I × I ↦ ℂ)).comp_continuousOn (continuousOn_pi.2
     fun i ↦ continuousOn_integral_of_compact_support
-      (isCompact_mem_matsOfSize hL (60 * (ϱ + 1) ^ 2)) ?_ fun c y hc hy_large ↦ ?_)
+      (isCompact_mem_complexGramSize_matsOfSize (hL := hL) (j := 60 * (ϱ + 1) ^ 2))
+      ?_ fun c y hc hy_large ↦ ?_)
   · exact (((PiLp.continuous_apply 2 _ i.1).comp hW).comp continuous_snd).mul
       (Complex.continuous_conj.comp (((PiLp.continuous_apply 2 _ i.2).comp hW).comp h_mul))
     |>.continuousOn
@@ -294,7 +257,7 @@ theorem continuous_besselNormalizedCellIntegral (k₀ : κ)
     Continuous (besselNormalizedCellIntegral ϱ k₀ μ W) := by
   refine continuous_iff_continuousAt.2 fun p ↦ ?_
   obtain ⟨L, hL, hK_size, hp_lt, -⟩ := exists_scale_isHead hK p p
-  have h_heads := eventually_isHead_complexGramSize hL hp_lt
+  have h_heads := eventually_isHead_complexGramSize (hL := hL) hp_lt
   have h_orb := continuousOn_besselOrbitalIntegral_floorChart k₀ (μ := μ) hW hK_size hsupp
   have h_factor : Continuous fun c : ℕ → ℂˣ ↦
       √(besselOpenCellConstant ϱ (Fintype.card κ)) *
@@ -348,7 +311,8 @@ private theorem inner_besselOrbitalIntegral_splitWeylElement_mul
       (splitWeylElement ϱ (fun a : Fin ϱ ↦ r a) (middleGram 1) * σ)⁻¹
     hW.integrable_apply_mul_conj_apply (hW.comp_measurePreserving h_mp) hC
       (h_mp.quasiMeasurePreserving.ae hC)
-      (isCompact_mem_matsOfSize hL (60 * (ϱ + 1) ^ 2)).measure_lt_top.ne
+      (isCompact_mem_complexGramSize_matsOfSize (hL := hL)
+        (j := 60 * (ϱ + 1) ^ 2)).measure_lt_top.ne
       (fun _ hy hy' ↦ hr.mem_matsOfSize_of_besselU_mul_mem _
         (isHermitian_middleGram (star_one ℂ)) (isUnit_middleGram isUnit_one) hK_size hσ
         (hsupp _ hy) (hsupp _ hy')) i.1 i.2

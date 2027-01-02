@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.LinearAlgebra.Matrix.GramSize.Basic
+public import TauCeti.LinearAlgebra.Matrix.GramSize.Lengths
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SplitGram
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # The size of scale `L` for the split form over `ℂ`
@@ -25,10 +26,13 @@ inverse, so its entries and those of its inverse have modulus at most `1`.
 ## Main results
 
 * `TauCeti.mem_complexGramSize_ofSize`, `TauCeti.mem_complexGramSize_vecsOfSize`,
-  `TauCeti.mem_complexGramSize_matsOfSize`: numbers, vectors and matrices of size `j` are those with
-  entries of modulus at most `L ^ j`.
-* `TauCeti.isCompact_complexGramSize_ofSize`, `TauCeti.isCompact_complexGramSize_matsOfSize`: the
-  numbers and matrices of size `j` form compact sets.
+  `TauCeti.mem_complexGramSize_matsOfSize`, `TauCeti.isHead_complexGramSize_iff`: numbers, vectors,
+  matrices and heads for `complexGramSize L hL` characterized by entrywise modulus bounds.
+* `TauCeti.isCompact_complexGramSize_ofSize`, `TauCeti.isCompact_complexGramSize_matsOfSize`,
+  `TauCeti.isCompact_mem_complexGramSize_matsOfSize`: the numbers, matrices and unitary group
+  elements of size `j` form compact sets.
+* `TauCeti.eventually_isHead_complexGramSize`: strict modulus bounds up to `j` make every nearby
+  sequence a head of length `j`.
 
 ## Attribution
 
@@ -39,7 +43,7 @@ The size at the complex place follows leanprover-community/riemann-hypothesis at
 
 public section
 
-open Matrix
+open Matrix Topology
 
 namespace TauCeti
 
@@ -85,5 +89,41 @@ theorem isCompact_complexGramSize_ofSize : IsCompact ((complexGramSize L hL).ofS
 theorem isCompact_complexGramSize_matsOfSize {ν ν' : Type*} :
     IsCompact ((complexGramSize L hL).matsOfSize j : Set (Matrix ν ν' ℂ)) :=
   (complexGramSize L hL).isCompact_matsOfSize isCompact_complexGramSize_ofSize
+
+/-- A sequence `r` is a head of length `j` for `TauCeti.complexGramSize L hL` iff its inverse
+partial products up to `j` have modulus at most `L`. -/
+@[simp]
+theorem isHead_complexGramSize_iff {r : ℕ → ℂˣ} :
+    (complexGramSize L hL).IsHead j r ↔
+      ∀ i ≤ j, ‖(((∏ a ∈ Finset.range i, r a)⁻¹ : ℂˣ) : ℂ)‖ ≤ L := by
+  simp [GramSize.isHead_iff]
+
+/-- The set of unitary group elements whose matrix has size `j` for `TauCeti.complexGramSize` is
+compact. -/
+theorem isCompact_mem_complexGramSize_matsOfSize :
+    IsCompact {y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) |
+      ((y : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) ∈
+        (complexGramSize L hL).matsOfSize j} :=
+  (unitaryGroupOf.isClosedEmbedding_val
+    (isUnit_splitGram ϱ (isUnit_middleGram (κ := κ) isUnit_one))).isCompact_preimage
+    isCompact_complexGramSize_matsOfSize
+
+/-- If the inverse partial products of `p` up to `j` have modulus strictly below `L`, then every
+sequence in a neighborhood of `p` is a head of length `j` for `TauCeti.complexGramSize L hL`. -/
+theorem eventually_isHead_complexGramSize {p : ℕ → ℂˣ}
+    (hp_lt : ∀ i ≤ j, ‖(((∏ a ∈ Finset.range i, p a)⁻¹ : ℂˣ) : ℂ)‖ < L) :
+    ∀ᶠ c in 𝓝 p, (complexGramSize L hL).IsHead j c := by
+  simp_rw [isHead_complexGramSize_iff]
+  refine (Set.finite_Iic j).eventually_all.2 fun i hi ↦ ?_
+  have h_val : Continuous fun c : ℕ → ℂˣ ↦ (((∏ a ∈ Finset.range i, c a)⁻¹ : ℂˣ) : ℂ) := by
+    simp_rw [Units.val_inv_eq_inv_val]
+    refine Continuous.inv₀ ?_ fun c ↦ (∏ a ∈ Finset.range i, c a).ne_zero
+    have h_prod : (fun c : ℕ → ℂˣ ↦ ((∏ a ∈ Finset.range i, c a : ℂˣ) : ℂ)) =
+        fun c ↦ ∏ a ∈ Finset.range i, (c a : ℂ) := funext fun c ↦ by
+      simp
+    rw [h_prod]
+    fun_prop
+  exact (h_val.norm.continuousAt.eventually_lt continuousAt_const (hp_lt i hi)).mono
+    fun c hc ↦ hc.le
 
 end TauCeti
