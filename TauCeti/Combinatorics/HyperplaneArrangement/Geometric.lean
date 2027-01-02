@@ -38,9 +38,8 @@ semimodular, hence geometric.
 ## Main definitions
 
 * `TauCeti.Arrangement.normalDual`: the linear form `x ↦ a i ⬝ᵥ x` of a normal.
-* `TauCeti.Arrangement.indicesContaining`: for finite `ι`, the indices of the hyperplanes
+* `TauCeti.Arrangement.normalSpan`: for finite `ι`, the span of the normals of the hyperplanes
   containing a set.
-* `TauCeti.Arrangement.normalSpan`: for finite `ι`, the span of the normals of those hyperplanes.
 * `TauCeti.Arrangement.IntersectionPoset.codim`: the codimension of a flat.
 * `TauCeti.Arrangement.hyperplaneFlat`: a hyperplane as an element of the intersection poset.
 * `TauCeti.Arrangement.latticeOfIsCentral`: for finite `ι` and a central arrangement, the lattice
@@ -116,23 +115,7 @@ theorem normal_mem_span_iff_normalDual_mem (A : Arrangement K ι d) {s : Set ι}
   rw [span_normalDual_eq_map, normalDual_def, Submodule.mem_map_equiv,
     LinearEquiv.symm_apply_apply]
 
-/-! ### Hyperplanes containing a set -/
-
-open Classical in
-/-- The indices of the hyperplanes of `A` that contain the set `s`. -/
-noncomputable def indicesContaining [Finite ι] (A : Arrangement K ι d) (s : Set (d → K)) :
-    Finset ι :=
-  have := Fintype.ofFinite ι
-  {i | s ⊆ A.hyperplane i}
-
-open Classical in
-/-- An index belongs to the indices containing a set s exactly when s lies in the hyperplane
-of the arrangement with that index. -/
-@[simp]
-theorem mem_indicesContaining [Finite ι] {A : Arrangement K ι d} {s : Set (d → K)} {i : ι} :
-    i ∈ A.indicesContaining s ↔ s ⊆ A.hyperplane i := by
-  have := Fintype.ofFinite ι
-  simp [indicesContaining]
+/-! ### The span of the normals of the hyperplanes containing a set -/
 
 /-- The span of the normals of the hyperplanes containing `s`. -/
 noncomputable def normalSpan [Finite ι] (A : Arrangement K ι d) (s : Set (d → K)) :
@@ -143,12 +126,6 @@ noncomputable def normalSpan [Finite ι] (A : Arrangement K ι d) (s : Set (d �
 theorem normalSpan_def [Finite ι] (A : Arrangement K ι d) (s : Set (d → K)) :
     A.normalSpan s = span K (A.normal '' (A.indicesContaining s : Set ι)) :=
   (rfl)
-
-/-- A larger set is contained in fewer hyperplanes of the arrangement. -/
-theorem indicesContaining_antitone [Finite ι] (A : Arrangement K ι d) :
-    Antitone A.indicesContaining := by
-  intro s t h i hi
-  exact mem_indicesContaining.2 (h.trans (mem_indicesContaining.1 hi))
 
 /-- The span of the normals of the hyperplanes containing a set decreases as the set grows. -/
 theorem normalSpan_antitone [Finite ι] (A : Arrangement K ι d) :
@@ -256,6 +233,16 @@ theorem subset_hyperplane_of_dotProduct_eq_zero {s : Set (d → K)} {i : ι} {p 
   simp only [dotProduct_sub, sub_eq_zero] at this
   exact mem_hyperplane.2 (this.trans (mem_hyperplane.1 hpi))
 
+/-- If the hyperplane `H_i` meets the flat of `B`, then it contains that flat exactly when its
+normal is in the span of the normals of the hyperplanes indexed by `B`. -/
+theorem flat_subset_hyperplane_iff_normal_mem_span {B : Finset ι} {i : ι}
+    (h : (A.flat B ∩ A.hyperplane i).Nonempty) :
+    A.flat B ⊆ A.hyperplane i ↔ A.normal i ∈ span K (A.normal '' B) := by
+  obtain ⟨p, hpB, hpi⟩ := h
+  refine ⟨normal_mem_span_of_flat_subset ⟨p, hpB⟩, fun hi ↦ ?_⟩
+  exact subset_hyperplane_of_dotProduct_eq_zero hpB hpi
+    ((normal_mem_span_iff_forall_dotProduct_eq_zero ⟨p, hpB⟩).1 hi)
+
 /-- If two flats meet, the direction of their intersection is the intersection of their
 directions. -/
 theorem vectorSpan_inter_eq_inf_of_nonempty {X Y : A.IntersectionPoset}
@@ -280,34 +267,11 @@ theorem vectorSpan_inter_eq_inf_of_nonempty {X Y : A.IntersectionPoset}
     · exact h₁ i hi
     · exact h₂ i hi
 
-/-! ### Flats as intersections of containing hyperplanes -/
+/-! ### The span of the normals of the hyperplanes containing a flat -/
 
 section FiniteIndices
 
 variable [Finite ι]
-
-open Classical in
-/-- A nonempty flat is the intersection of the hyperplanes that contain it. -/
-@[simp]
-theorem flat_indicesContaining (X : A.IntersectionPoset) :
-    A.flat (A.indicesContaining (ofDual X.val)) = ofDual X.val := by
-  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
-  refine subset_antisymm ?_ (subset_flat_iff.2 fun i hi ↦ mem_indicesContaining.1 hi)
-  rw [← hB]
-  exact flat_antitone A fun i hi ↦
-    mem_indicesContaining.2 (hB ▸ subset_flat_iff.1 le_rfl i hi)
-
-/-- One flat is below another exactly when every hyperplane containing the first also contains
-the second. -/
-theorem indicesContaining_subset_indicesContaining_iff {X Y : A.IntersectionPoset} :
-    A.indicesContaining (ofDual X.val) ⊆ A.indicesContaining (ofDual Y.val) ↔ X ≤ Y := by
-  constructor
-  · intro h
-    apply IntersectionPoset.le_iff.2
-    rw [← flat_indicesContaining X, ← flat_indicesContaining Y]
-    exact flat_antitone A h
-  · intro h
-    exact A.indicesContaining_antitone (IntersectionPoset.le_iff.1 h)
 
 open Classical in
 /-- The span `N(X)` is the span of the normals of any set of hyperplanes cutting out `X`. -/
@@ -344,10 +308,10 @@ theorem normal_mem_normalSpan_iff (X : A.IntersectionPoset) {i : ι} :
 theorem normal_notMem_normalSpan_of_not_subset {X : A.IntersectionPoset} {i : ι}
     (hsub : ¬ ofDual X.val ⊆ A.hyperplane i) (hne : (ofDual X.val ∩ A.hyperplane i).Nonempty) :
     A.normal i ∉ A.normalSpan (ofDual X.val) := by
-  intro h
-  obtain ⟨p, hpX, hpH⟩ := hne
-  exact hsub (subset_hyperplane_of_dotProduct_eq_zero hpX hpH
-    ((normal_mem_normalSpan_iff X).1 h))
+  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
+  rw [normalSpan_eq_span_of_flat_eq hB]
+  rw [← hB] at hsub hne
+  exact mt (flat_subset_hyperplane_iff_normal_mem_span hne).2 hsub
 
 /-! ### Codimension and covers -/
 
@@ -384,18 +348,6 @@ theorem finrank_vectorSpan_inter_hyperplane_add_one {X : A.IntersectionPoset} {i
       simpa using h v hv)
   rw [vectorSpan_inter_hyperplane hne]
   exact LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero (A.normalDual i) hv hφ
-
-omit [Finite ι] in
-/-- If `X < Y` in the intersection poset, some hyperplane contains `Y` but not `X`. -/
-theorem exists_hyperplane_of_lt {X Y : A.IntersectionPoset} (h : X < Y) :
-    ∃ i, ofDual Y.val ⊆ A.hyperplane i ∧ ¬ ofDual X.val ⊆ A.hyperplane i := by
-  by_contra! hnone
-  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq Y
-  apply h.ne
-  refine le_antisymm h.le (IntersectionPoset.le_iff.2 ?_)
-  rw [← hB, subset_flat_iff]
-  intro i hi
-  exact hnone i (hB ▸ subset_flat_iff.1 le_rfl i hi)
 
 omit [Finite ι] in
 /-- If a hyperplane meets the flat `X` defined by `B`, adding its index to `B` gives a nonempty
@@ -651,13 +603,10 @@ omit [Finite ι] in
 the whole space below the flat. -/
 theorem isLUB_space_covBy (X : A.IntersectionPoset) :
     IsLUB {H | IntersectionPoset.space A ⋖ H ∧ H ≤ X} X := by
-  refine ⟨fun H hH ↦ hH.2, fun Y hY ↦ IntersectionPoset.le_iff.2 ?_⟩
-  obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
-  rw [← hB, subset_flat_iff]
-  intro i hi
-  have hHX : hyperplaneFlat A i ≤ X :=
-    hyperplaneFlat_le_iff.2 (hB ▸ subset_flat_iff.1 le_rfl i hi)
-  exact hyperplaneFlat_le_iff.1 (hY ⟨space_covBy_hyperplaneFlat (A := A) i, hHX⟩)
+  refine ⟨fun H hH ↦ hH.2, fun Y hY ↦
+    IntersectionPoset.le_iff_forall_subset_hyperplane.2 fun i hi ↦ ?_⟩
+  exact hyperplaneFlat_le_iff.1
+    (hY ⟨space_covBy_hyperplaneFlat (A := A) i, hyperplaneFlat_le_iff.2 hi⟩)
 
 /-! ### Characteristic polynomials of isomorphic intersection posets -/
 

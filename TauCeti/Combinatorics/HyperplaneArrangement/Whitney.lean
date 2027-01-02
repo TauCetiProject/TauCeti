@@ -65,13 +65,8 @@ private lemma filter_subset_hyperplane_eq_empty_iff (X : A.IntersectionPoset) :
     ({i | ofDual X.val ⊆ A.hyperplane i} : Finset ι) = ∅ ↔ IntersectionPoset.space A = X := by
   rw [filter_eq_empty_iff]
   constructor
-  · intro h
-    obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
-    have hB' : B = ∅ := eq_empty_of_forall_notMem fun i hi ↦
-      h (mem_univ i) (hB ▸ subset_flat_iff.1 le_rfl i hi)
-    subst hB'
-    ext1
-    rw [← hB, IntersectionPoset.val_space, flat_empty, ofDual_toDual]
+  · exact fun h ↦ (IntersectionPoset.space_le X).antisymm
+      (IntersectionPoset.le_iff_forall_subset_hyperplane.2 fun i hi ↦ (h (mem_univ i) hi).elim)
   · rintro rfl i - h
     exact A.hyperplane_ne_univ i (Set.univ_subset_iff.1 (by simpa using h))
 

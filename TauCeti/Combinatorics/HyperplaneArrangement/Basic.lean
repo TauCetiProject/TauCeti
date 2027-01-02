@@ -40,6 +40,8 @@ other indices, with the same equations; its flats are flats of `A`
 * `TauCeti.Arrangement.complement`: the set of points on no hyperplane.
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
   `TauCeti.Arrangement.IntersectionPoset.space`, which is `⊥` for its `OrderBot` instance.
+* `TauCeti.Arrangement.indicesContaining`: for finite `ι`, the indices of the hyperplanes
+  containing a set.
 * `TauCeti.Arrangement.IsCentral`: all the hyperplanes have a common point.
 * `TauCeti.Arrangement.charPoly`: the characteristic polynomial.
 * `TauCeti.Arrangement.mem_vectorSpan_flat_iff`: the direction of a nonempty flat is the common
@@ -260,6 +262,24 @@ theorem ofFlat_le_ofFlat {B C : Finset ι} (hB : (A.flat B).Nonempty) (hC : (A.f
     ofFlat A B hB ≤ ofFlat A C hC ↔ A.flat C ⊆ A.flat B := by
   simp [le_iff]
 
+/-- Every element of the intersection poset is the intersection of the hyperplanes that contain
+it. -/
+@[simp]
+theorem iInter_hyperplane_eq (X : A.IntersectionPoset) :
+    ⋂ (i) (_ : ofDual X.val ⊆ A.hyperplane i), A.hyperplane i = ofDual X.val := by
+  refine subset_antisymm ?_ (Set.subset_iInter₂ fun _ hi ↦ hi)
+  obtain ⟨B, hB⟩ := exists_flat_eq X
+  conv_rhs => rw [← hB]
+  exact subset_flat_iff.2 fun i hi ↦
+    Set.iInter₂_subset i (hB ▸ subset_flat_iff.1 le_rfl i hi)
+
+/-- One element of the intersection poset is below another exactly when every hyperplane containing
+the first also contains the second. -/
+theorem le_iff_forall_subset_hyperplane {X Y : A.IntersectionPoset} :
+    X ≤ Y ↔ ∀ i, ofDual X.val ⊆ A.hyperplane i → ofDual Y.val ⊆ A.hyperplane i :=
+  ⟨fun h _ hi ↦ (le_iff.1 h).trans hi, fun h ↦
+    le_iff.2 ((Set.subset_iInter₂ h).trans_eq (iInter_hyperplane_eq X))⟩
+
 variable (A) in
 /-- The whole space, the flat of the empty set of indices, as an element of the intersection
 poset. -/
@@ -296,6 +316,50 @@ noncomputable instance [Finite ι] : Fintype A.IntersectionPoset :=
 noncomputable instance [Finite ι] : LocallyFiniteOrder A.IntersectionPoset := by
   classical
   exact Fintype.toLocallyFiniteOrder
+
+/-! ### Hyperplanes containing a set -/
+
+open Classical in
+/-- The indices of the hyperplanes of `A` that contain the set `s`. -/
+noncomputable def indicesContaining [Finite ι] (A : Arrangement K ι d) (s : Set (d → K)) :
+    Finset ι :=
+  have := Fintype.ofFinite ι
+  {i | s ⊆ A.hyperplane i}
+
+open Classical in
+/-- An index belongs to the indices containing a set s exactly when s lies in the hyperplane
+of the arrangement with that index. -/
+@[simp]
+theorem mem_indicesContaining [Finite ι] {A : Arrangement K ι d} {s : Set (d → K)} {i : ι} :
+    i ∈ A.indicesContaining s ↔ s ⊆ A.hyperplane i := by
+  have := Fintype.ofFinite ι
+  simp [indicesContaining]
+
+/-- A larger set is contained in fewer hyperplanes of the arrangement. -/
+theorem indicesContaining_antitone [Finite ι] (A : Arrangement K ι d) :
+    Antitone A.indicesContaining := by
+  intro s t h i hi
+  exact mem_indicesContaining.2 (h.trans (mem_indicesContaining.1 hi))
+
+open Classical in
+/-- A nonempty flat is the intersection of the hyperplanes that contain it. -/
+@[simp]
+theorem flat_indicesContaining [Finite ι] (X : A.IntersectionPoset) :
+    A.flat (A.indicesContaining (ofDual X.val)) = ofDual X.val := by
+  conv_rhs => rw [← IntersectionPoset.iInter_hyperplane_eq X]
+  ext x
+  simp only [mem_flat, mem_indicesContaining, Set.mem_iInter, mem_hyperplane]
+
+/-- One flat is below another exactly when every hyperplane containing the first also contains
+the second. -/
+theorem indicesContaining_subset_indicesContaining_iff [Finite ι] {X Y : A.IntersectionPoset} :
+    A.indicesContaining (ofDual X.val) ⊆ A.indicesContaining (ofDual Y.val) ↔ X ≤ Y := by
+  simp [IntersectionPoset.le_iff_forall_subset_hyperplane, Finset.subset_iff]
+
+/-- If `X < Y` in the intersection poset, some hyperplane contains `Y` but not `X`. -/
+theorem exists_hyperplane_of_lt {X Y : A.IntersectionPoset} (h : X < Y) :
+    ∃ i, ofDual Y.val ⊆ A.hyperplane i ∧ ¬ ofDual X.val ⊆ A.hyperplane i := by
+  simpa [IntersectionPoset.le_iff_forall_subset_hyperplane] using h.not_ge
 
 /-! ### Central arrangements -/
 
