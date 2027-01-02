@@ -16,6 +16,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Density
+import Mathlib.Data.Finset.Max
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Rat.Cast.Order
 
@@ -109,6 +110,10 @@ import Mathlib.Data.Rat.Cast.Order
 * `TauCeti.mem_compl_map_univ_iff` and `TauCeti.card_compl_map_univ`: for an embedding
   `I : α ↪ β` of finite types, the complement of the image of `I` consists of the
   `Fintype.card β - Fintype.card α` elements off the range of `I`.
+* `Finset.card_nsmul_le_add_of_le_sub` and `Finset.cast_card_le_div_add_one_of_le_sub`: if a map
+  on a finite subset `s` of a linear order increases by at least `A` across strict steps and has
+  ordered differences at most `D` (with `-A ≤ D`), then `#s • A ≤ D + A`, and when `A > 0` in a
+  strictly ordered division ring, `(#s : K) ≤ D / A + 1`.
 
 ## References
 
@@ -757,5 +762,54 @@ theorem card_le_card_sdiff_add_card_inter {α : Type*} [DecidableEq α]
     subset_sdiff.2 ⟨sdiff_le_iff'.2 (union_comm t u ▸ hsub), hdisj.mono_left sdiff_subset⟩
   rw [← card_sdiff_add_card_inter s u]
   exact Nat.add_le_add_right (card_le_card hsdiff) _
+
+/-- If `f` on a finset `s` of a linear order increases by at least `A` across every strict step and
+every ordered difference is at most `D`, where `-A ≤ D` (which only matters when `s` is empty),
+then `#s • A ≤ D + A`. -/
+theorem card_nsmul_le_add_of_le_sub {α G : Type*} [LinearOrder α] [AddGroup G] [Preorder G]
+    [AddLeftMono G] [AddRightMono G] (s : Finset α) (f : α → G) {A D : G} (hD : -A ≤ D)
+    (hsep : ∀ m ∈ s, ∀ n ∈ s, m < n → A ≤ f n - f m)
+    (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → f n - f m ≤ D) : #s • A ≤ D + A := by
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · simpa only [card_empty, zero_nsmul, neg_add_cancel] using add_le_add_left hD A
+  suffices htele : ∀ (t : Finset α) (ht : t.Nonempty),
+      (∀ m ∈ t, ∀ n ∈ t, m < n → A ≤ f n - f m) →
+      (#t - 1) • A ≤ f (t.max' ht) - f (t.min' ht) by
+    have h1 := (htele s hs hsep).trans
+      (h _ (min'_mem s hs) _ (max'_mem s hs) (min'_le _ _ (max'_mem s hs)))
+    have h2 := add_le_add_left h1 A
+    rwa [← succ_nsmul, Nat.sub_add_cancel hs.card_pos] at h2
+  intro t
+  induction t using Finset.induction_on_max with
+  | empty => intro ht; exact (not_nonempty_empty ht).elim
+  | insert a t ha ih =>
+    intro hne hsep'
+    obtain rfl | ht := t.eq_empty_or_nonempty
+    · simp
+    have hnot : a ∉ t := fun hmem ↦ (ha a hmem).false
+    have hmax : (insert a t).max' hne = a := by
+      rw [max'_insert _ _ ht, max_eq_left (ha _ (max'_mem t ht)).le]
+    have hmin : (insert a t).min' hne = t.min' ht := by
+      rw [min'_insert _ _ ht, min_eq_right (ha _ (min'_mem t ht)).le]
+    rw [hmax, hmin, card_insert_of_notMem hnot, Nat.add_sub_cancel]
+    have hih := ih ht fun m hm n hn ↦ hsep' m (mem_insert_of_mem hm) n (mem_insert_of_mem hn)
+    have hstep := hsep' (t.max' ht) (mem_insert_of_mem (max'_mem t ht)) a (mem_insert_self a t)
+      (ha _ (max'_mem t ht))
+    calc #t • A = A + (#t - 1) • A := by rw [← succ_nsmul', Nat.sub_add_cancel ht.card_pos]
+      _ ≤ (f a - f (t.max' ht)) + (f (t.max' ht) - f (t.min' ht)) := add_le_add hstep hih
+      _ = f a - f (t.min' ht) := sub_add_sub_cancel ..
+
+/-- If `f` on a finset `s` of a linear order increases by at least `A > 0` across every strict step
+and every ordered difference is at most `D`, where `-A ≤ D` (automatic when `s` is nonempty), then
+`(#s : K) ≤ D / A + 1`. -/
+theorem cast_card_le_div_add_one_of_le_sub {α K : Type*} [LinearOrder α]
+    [DivisionRing K] [LinearOrder K] [IsStrictOrderedRing K] (s : Finset α) (f : α → K)
+    {A D : K} (hA : 0 < A) (hD : -A ≤ D)
+    (hsep : ∀ m ∈ s, ∀ n ∈ s, m < n → A ≤ f n - f m)
+    (h : ∀ m ∈ s, ∀ n ∈ s, m ≤ n → f n - f m ≤ D) : (#s : K) ≤ D / A + 1 := by
+  have hmul : (#s : K) * A ≤ D + A := by
+    simpa only [nsmul_eq_mul] using card_nsmul_le_add_of_le_sub s f hD hsep h
+  rw [← div_self hA.ne', ← add_div, le_div_iff₀ hA]
+  exact hmul
 
 end Finset

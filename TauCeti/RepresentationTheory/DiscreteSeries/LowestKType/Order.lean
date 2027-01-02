@@ -7,8 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
-import Mathlib.Data.Rat.Floor
-import TauCeti.Data.Int.Interval
+import TauCeti.Data.Finset.Card
 
 /-!
 # Order preservation and `K`-dominance for `paramAddRho` and `lowestKType`
@@ -82,20 +81,17 @@ theorem isKDominant_lowestKType {n α : Type*} [Fintype n] [DecidableEq α] (s :
       Nat.sub_add_cancel (card_pos.mpr ⟨b, by simp [B, hab]⟩)]
   -- Same-parity `l`-values in `[l b, l a)` are at least `2` apart and lie in `[l b, l a - 2]`.
   have h2B : 2 * (B.card : ℤ) ≤ l a - l b := by
-    have hq := Finset.cast_card_le_div_add_one_of_le_sub (K := ℚ) (B.image l) (A := 2)
-      (D := ((l a - l b - 2 : ℤ) : ℚ)) (by norm_num)
-      (by exact_mod_cast (by omega : -2 ≤ l a - l b - 2))
+    have h := Finset.card_nsmul_le_add_of_le_sub (B.image l) (fun x ↦ x) (A := (2 : ℤ))
+      (D := l a - l b - 2) (by omega)
       (fun m hm n hn hmn ↦ by
         rcases mem_image.mp hm with ⟨c₁, _, rfl⟩; rcases mem_image.mp hn with ⟨c₂, _, rfl⟩
-        obtain ⟨_, _⟩ := hpar c₂ c₁; exact_mod_cast (by omega : (2 : ℤ) ≤ l c₂ - l c₁))
+        obtain ⟨_, _⟩ := hpar c₂ c₁; omega)
       (fun m hm n hn _ ↦ by
         rcases mem_image.mp hm with ⟨c₁, hc₁, rfl⟩; rcases mem_image.mp hn with ⟨c₂, hc₂, rfl⟩
         obtain ⟨_, _⟩ := hpar a c₂; simp only [B, mem_filter, mem_univ, true_and] at hc₁ hc₂
-        exact_mod_cast (by omega : l c₂ - l c₁ ≤ l a - l b - 2))
-    rw [card_image_of_injective _ hl] at hq
-    have hq' : ((2 * (B.card : ℤ) : ℤ) : ℚ) ≤ ((l a - l b : ℤ) : ℚ) := by
-      push_cast at hq ⊢; linarith
-    exact_mod_cast hq'
+        omega)
+    rw [card_image_of_injective _ hl, nsmul_eq_mul] at h
+    omega
   have htop : twoRhoOn l (fun _ _ ↦ True) a - twoRhoOn l (fun _ _ ↦ True) b =
       (B.card : ℤ) + B'.card := by
     simpa [B, B'] using twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hab.le

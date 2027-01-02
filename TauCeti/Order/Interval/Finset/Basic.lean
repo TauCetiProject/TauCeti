@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.SuccPred
 public import Mathlib.Order.Interval.Finset.Basic
 public import Mathlib.Order.Interval.Finset.SuccPred
 public import Mathlib.Order.Interval.Set.OrdConnected
+import Mathlib.Data.Finset.Max
 
 /-!
 # Finite interval partitions and cardinalities
@@ -44,6 +45,8 @@ and records that a locally finite order with a top and a bottom element is finit
   finite set forms of `OrderEmbedding.image_Ioo` and `OrderEmbedding.image_Ico`.
 * `Finite.of_locallyFiniteOrder_of_boundedOrder`: a locally finite order with a top and a bottom
   element is finite.
+* `Finset.exists_forall_Ico_and_not`: for `k ≤ n` in a locally finite preorder and a predicate
+  `P`, some `m ∈ [k, n]` satisfies `P` on `[k, m)` and fails `P` whenever `m < n`.
 -/
 
 public section
@@ -146,6 +149,24 @@ theorem _root_.OrderEmbedding.map_Ico {β : Type*} [Preorder β] [LocallyFiniteO
 /-- A locally finite order with a top and a bottom element is finite. -/
 theorem _root_.Finite.of_locallyFiniteOrder_of_boundedOrder [BoundedOrder α] : Finite α :=
   Set.finite_univ_iff.1 (Set.Icc_bot_top (α := α) ▸ Set.finite_Icc ⊥ ⊤)
+
+/-- Some `m ∈ [k, n]` satisfies `P` on `[k, m)` and fails `P` whenever `m < n`. -/
+theorem exists_forall_Ico_and_not (P : α → Prop) {k n : α} (hkn : k ≤ n) :
+    ∃ m ∈ Icc k n, (∀ i ∈ Ico k m, P i) ∧ (m < n → ¬ P m) := by
+  classical
+  by_cases h : ((Ico k n).filter fun i ↦ ¬ P i).Nonempty
+  · obtain ⟨m, hm, hmin⟩ := ((Ico k n).filter fun i ↦ ¬ P i).exists_minimal h
+    have hm' := mem_filter.1 hm
+    have hmIco := mem_Ico.1 hm'.1
+    refine ⟨m, mem_Icc.2 ⟨hmIco.1, hmIco.2.le⟩, fun i hi ↦ ?_, fun _ ↦ hm'.2⟩
+    by_contra hPi
+    have hiIco := mem_Ico.1 hi
+    have hi' : i ∈ (Ico k n).filter fun i ↦ ¬ P i :=
+      mem_filter.2 ⟨mem_Ico.2 ⟨hiIco.1, hiIco.2.trans hmIco.2⟩, hPi⟩
+    exact hiIco.2.not_ge (hmin hi' hiIco.2.le)
+  · rw [not_nonempty_iff_eq_empty, filter_eq_empty_iff] at h
+    exact ⟨n, mem_Icc.2 ⟨hkn, le_rfl⟩, fun i hi ↦ not_not.1 (h hi),
+      fun hlt ↦ (lt_irrefl n hlt).elim⟩
 
 end Preorder
 

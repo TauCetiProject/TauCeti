@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Transform.StartedDistribution
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.Data.Int.Interval
+import TauCeti.Order.Interval.Finset.Basic
 import TauCeti.Probability.Martingale.OnCover.OperatorField
 
 /-!
@@ -285,7 +285,7 @@ private theorem eLpNorm_startedStopped_le {f : ℤ → Ω → E} {A : Set Ω}
   refine eLpNormEssSup_le_of_ae_bound ?_
   filter_upwards [hW] with ω hω
   by_cases hωA : ω ∈ A
-  · obtain ⟨m, hm, hPm, hmb⟩ := Int.exists_forall_Ico_and_not (P · ω) hkb
+  · obtain ⟨m, hm, hPm, hmb⟩ := Finset.exists_forall_Ico_and_not (P · ω) hkb
     rw [startedStopped_eq_sub hωA hm hPm hmb]
     exact norm_sub_le_three_mul (W := (W · ω)) (mem_Icc.1 hm).1 (hA ω hωA)
       (fun i hi ↦ hP i ω (hPm i hi)) fun hkm ↦ hω m (mem_Ioc.2 ⟨hkm, (mem_Icc.1 hm).2⟩)
@@ -342,7 +342,7 @@ private theorem measure_inter_firstCrossing_le [CompleteSpace E] {η : ℝ≥0�
   filter_upwards [hgood] with ω hω ⟨hωS, hωA⟩
   refine ⟨hωA, ?_⟩
   obtain ⟨hcross, hfS, hwS⟩ := hS ω hωS
-  obtain ⟨m, hm, hPm, hmb⟩ := Int.exists_forall_Ico_and_not (P · ω) hk'.2
+  obtain ⟨m, hm, hPm, hmb⟩ := Finset.exists_forall_Ico_and_not (P · ω) hk'.2
   -- The transform of the started process telescopes to `g m - g k`.
   have hsum : ∑ j ∈ Ioc k b, v j ω (startedStopped f A P k b j ω -
       startedStopped f A P k b (j - 1) ω) = g m ω - g k ω := by
@@ -398,7 +398,7 @@ theorem StartedDistributionBound.goodLambda {η : ℝ≥0∞} {α δ θ L t : �
     intro ω hω
     obtain ⟨⟨j, hj, hgj⟩, hfS, -⟩ := hS ω hω
     rw [mem_Icc] at hj
-    obtain ⟨k, hk, hPk, hkj⟩ := Int.exists_forall_Ico_and_not (fun i ↦ ‖g i ω‖ ≤ t) hj.1
+    obtain ⟨k, hk, hPk, hkj⟩ := Finset.exists_forall_Ico_and_not (fun i ↦ ‖g i ω‖ ≤ t) hj.1
     rw [mem_Icc] at hk
     have hkab : k ∈ Icc a b := mem_Icc.2 ⟨hk.1, hk.2.trans hj.2⟩
     refine Set.mem_iUnion₂.2 ⟨k, hkab, hω, ?_, hPk, hfS k hkab⟩
