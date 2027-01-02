@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicGeometry.AffineSpace.Simplex.Functions
 public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.PrincipalCycle
-public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Complex
+public import TauCeti.AlgebraicGeometry.Chow.Simplicial.HigherChowGroup
 import TauCeti.AlgebraicGeometry.AffineSpace.Functions
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 import TauCeti.AlgebraicGeometry.Scheme.SectionValue
@@ -52,7 +52,9 @@ facts.
 * `Chow.simplicialCycleComplexHomologyOneEquiv`: the homology in degree one is `kˣ`, by the vertex
   ratio (`Chow.simplicialCycleComplexHomologyOneEquiv_moduleCatKerHomologyClass`). The unit `c` is
   the class of the principal cycle of `t_0 + c t_1`
-  (`Chow.simplicialCycleComplexHomologyOneEquiv_symm_ofMul`).
+  (`Chow.simplicialCycleComplexHomologyOneEquiv_symm_ofMul`);
+* `Chow.higherChowGroupNegOneOneEquiv`, `Chow.isZero_higherChowGroup_neg_one_of_ne_one`: the same
+  results for the higher Chow groups, `CH¹(k, 1) = kˣ` and `CH¹(k, n) = 0` for all integers `n ≠ 1`.
 
 ## References
 
@@ -64,7 +66,7 @@ facts.
 public section
 noncomputable section
 
-open AlgebraicGeometry CategoryTheory Order
+open AlgebraicGeometry CategoryTheory Limits Order
 open AlgebraicGeometry.AffineSpace
 open AlgebraicGeometry.Scheme.Modules (baseRingToGlobalSections baseRingToGlobalSections_apply)
 
@@ -120,6 +122,7 @@ lemma coe_simplexDiv (f : Additive (simplexVertexUnits k n)) :
   (rfl)
 
 /-- The faces of a principal cycle are the principal cycles of the restrictions to the faces. -/
+@[simp]
 lemma simplicialFace_simplexDiv (i : Fin (n + 2)) (f : simplexVertexUnits k (n + 1)) :
     simplicialFace k (-1) i (simplexDiv k (n + 1) (.ofMul f)) =
       simplexDiv k n (.ofMul ⟨(simplexMap _ i.succAbove).appTop f.val,
@@ -211,27 +214,24 @@ theorem simplexDiv_ofMul_eq_iff {f g : simplexVertexUnits k n} :
 private lemma ker_simplexDivLift_le (i j : Fin (n + 1)) :
     (simplexDivLift (k := k) (n := n)).ker ≤
       (Algebra.GrothendieckAddGroup.lift (simplexVertexRatio k i j).toAdditive).ker := by
+  -- Functions with the same principal cycle have the same vertex ratio.
+  have key (f g : Additive (simplexVertexUnits k n)) (hfg : simplexDiv k n f = simplexDiv k n g) :
+      (simplexVertexRatio k i j).toAdditive f = (simplexVertexRatio k i j).toAdditive g := by
+    obtain ⟨f, rfl⟩ := Additive.ofMul.surjective f
+    obtain ⟨g, rfl⟩ := Additive.ofMul.surjective g
+    obtain ⟨c, hc, h⟩ := simplexDiv_ofMul_eq_iff.mp hfg
+    apply Additive.toMul.injective
+    ext
+    simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, simplexVertexRatio_apply,
+      Units.val_div_eq_div_val, coe_simplexVertexValue, ← h, map_mul,
+      simplexVertexEval_baseRingToGlobalSections]
+    exact mul_div_mul_left _ _ hc
+  -- Both lifts at `x` are the differences of the values at the same two functions.
   intro x hx
-  rw [AddMonoidHom.mem_ker, simplexDivLift] at hx
-  rw [AddMonoidHom.mem_ker]
-  -- Write `x` as the difference of two functions `f` and `g`.
-  obtain ⟨f, g, hfg⟩ := Algebra.GrothendieckAddGroup.exists_add_of_eq_of x
-  obtain ⟨f, rfl⟩ := Additive.ofMul.surjective f
-  obtain ⟨g, rfl⟩ := Additive.ofMul.surjective g
-  have hdiv := congrArg (Algebra.GrothendieckAddGroup.lift (simplexDiv k n)) hfg
-  rw [map_add, hx, zero_add, Algebra.GrothendieckAddGroup.lift_of,
-    Algebra.GrothendieckAddGroup.lift_of] at hdiv
-  obtain ⟨c, hc, h⟩ := simplexDiv_ofMul_eq_iff.mp hdiv.symm
-  have hratio :=
-    congrArg (Algebra.GrothendieckAddGroup.lift (simplexVertexRatio k i j).toAdditive) hfg
-  rw [map_add, Algebra.GrothendieckAddGroup.lift_of, Algebra.GrothendieckAddGroup.lift_of] at hratio
-  refine add_eq_right.mp (hratio.trans ?_)
-  apply Additive.toMul.injective
-  ext
-  simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, simplexVertexRatio_apply,
-    Units.val_div_eq_div_val, coe_simplexVertexValue, ← h, map_mul,
-    simplexVertexEval_baseRingToGlobalSections]
-  exact mul_div_mul_left _ _ hc
+  rw [AddMonoidHom.mem_ker, simplexDivLift, Algebra.GrothendieckAddGroup.lift_apply,
+    sub_eq_zero] at hx
+  rw [AddMonoidHom.mem_ker, Algebra.GrothendieckAddGroup.lift_apply, sub_eq_zero]
+  exact key _ _ hx
 
 variable (k) in
 /-- The **vertex ratio** of a face-admissible cycle of codimension one on the algebraic simplex over
@@ -272,6 +272,7 @@ lemma simplicialCyclesVertexRatio_self (i : Fin (n + 1))
 
 /-- The vertex ratios of a face of a cycle are the vertex ratios of the cycle at the vertices of the
 face. -/
+@[simp]
 theorem simplicialCyclesVertexRatio_simplicialFace (i j : Fin (n + 1)) (l : Fin (n + 2))
     (α : simplicialCycles (Spec (.of k)) (-1) (n + 1)) :
     simplicialCyclesVertexRatio k i j (simplicialFace k (-1) l α) =
@@ -487,5 +488,51 @@ theorem simplicialCycleComplexHomologyOneEquiv_symm_ofMul
           exact LinearMap.mem_ker.mpr (simplicialCycles_neg_one_zero_eq_zero _)⟩ := by
   rw [LinearEquiv.symm_apply_eq, simplicialCycleComplexHomologyOneEquiv_moduleCatKerHomologyClass]
   exact (simplicialCyclesVertexRatio_simplexUnitFunction c).symm
+
+/-! ### The higher Chow groups -/
+
+variable (k) in
+/-- **`CH¹(k, 1) = kˣ`.** The higher Chow group of a field `k` in codimension one, that is, in
+dimension grading `-1`, and in degree one is the group of units: the class of the principal cycle of
+`f` corresponds to the quotient `f(1) / f(0)` of the values of `f` at the vertices. -/
+def higherChowGroupNegOneOneEquiv :
+    higherChowGroup k (Spec (.of k)) (-1) 1 ≃ₗ[ℤ] Additive kˣ :=
+  (higherChowGroupIso k (Spec (.of k)) (-1) Nat.cast_one).toLinearEquiv ≪≫ₗ
+    simplicialCycleComplexHomologyOneEquiv k
+
+/-- The equivalence `Chow.higherChowGroupNegOneOneEquiv` sends the class of a cycle to its vertex
+ratio. -/
+theorem higherChowGroupNegOneOneEquiv_moduleCatKerHomologyClass
+    {i : ℕ} (hi : (ComplexShape.down ℕ).next 1 = i)
+    (z : LinearMap.ker ((simplicialCycleComplex k (Spec (.of k)) (-1)).d 1 i).hom) :
+    higherChowGroupNegOneOneEquiv k ((higherChowGroupIso k (Spec (.of k)) (-1) Nat.cast_one).inv
+      ((simplicialCycleComplex k (Spec (.of k)) (-1)).moduleCatKerHomologyClass hi z)) =
+        simplicialCyclesVertexRatio k 0 1 z.val := by
+  rw [higherChowGroupNegOneOneEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply,
+    Iso.inv_hom_id_apply, simplicialCycleComplexHomologyOneEquiv_moduleCatKerHomologyClass]
+
+/-- The class in `CH¹(k, 1)` corresponding to a unit `c` is the class of the principal cycle of
+`t_0 + c t_1`. -/
+theorem higherChowGroupNegOneOneEquiv_symm_ofMul
+    {i : ℕ} (hi : (ComplexShape.down ℕ).next 1 = i) (c : kˣ) :
+    (higherChowGroupNegOneOneEquiv k).symm (.ofMul c) =
+      (higherChowGroupIso k (Spec (.of k)) (-1) Nat.cast_one).inv
+        ((simplicialCycleComplex k (Spec (.of k)) (-1)).moduleCatKerHomologyClass hi
+          ⟨simplexDiv k 1 (.ofMul (simplexUnitFunction k c)), by
+            obtain rfl : i = 0 := hi.symm.trans (by simp)
+            exact LinearMap.mem_ker.mpr (simplicialCycles_neg_one_zero_eq_zero _)⟩) := by
+  rw [LinearEquiv.symm_apply_eq, higherChowGroupNegOneOneEquiv_moduleCatKerHomologyClass]
+  exact (simplicialCyclesVertexRatio_simplexUnitFunction c).symm
+
+variable (k) in
+/-- **`CH¹(k, n) = 0` for `n ≠ 1`.** The higher Chow groups of a field in codimension one vanish in
+all degrees other than one. -/
+theorem isZero_higherChowGroup_neg_one_of_ne_one {n : ℤ} (hn : n ≠ 1) :
+    IsZero (higherChowGroup k (Spec (.of k)) (-1) n) := by
+  obtain hn | hn := hn.lt_or_gt
+  · exact isZero_higherChowGroup_of_add_neg k (by omega)
+  · obtain ⟨m, rfl⟩ := Int.le.dest (show 2 ≤ n by omega)
+    exact (simplicialCycleComplex_exactAt_add_two k m).isZero_homology.of_iso
+      (higherChowGroupIso k _ (-1) (by push_cast; ring))
 
 end TauCeti.AlgebraicGeometry.Chow

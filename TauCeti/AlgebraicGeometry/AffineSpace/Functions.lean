@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.Algebra.Category.Ring.IsoToRingEquiv
 import TauCeti.RingTheory.MvPolynomial.IntegrallyClosed
 
 /-!
@@ -52,16 +53,8 @@ variable {σ R}
 lemma functionsEquiv_apply (p : MvPolynomial σ R) : functionsEquiv σ R p =
     MvPolynomial.eval₂Hom ((Scheme.ΓSpecIso (.of R)).inv ≫
       (𝔸(σ; Spec (.of R)) ↘ Spec (.of R)).appTop).hom (coord (Spec (.of R))) p := by
-  have h : (Scheme.ΓSpecIso (.of (MvPolynomial σ R))).inv ≫ (SpecIso σ (.of R)).hom.appTop =
-      CommRingCat.ofHom (MvPolynomial.eval₂Hom ((Scheme.ΓSpecIso (.of R)).inv ≫
-        (𝔸(σ; Spec (.of R)) ↘ Spec (.of R)).appTop).hom (coord (Spec (.of R)))) := by
-    rw [SpecIso_hom_appTop, Iso.inv_hom_id_assoc]
-  have h' : (functionsEquiv σ R : MvPolynomial σ R →+* Γ(𝔸(σ; Spec (.of R)), ⊤)) =
-      MvPolynomial.eval₂Hom ((Scheme.ΓSpecIso (.of R)).inv ≫
-        (𝔸(σ; Spec (.of R)) ↘ Spec (.of R)).appTop).hom (coord (Spec (.of R))) := by
-    rw [functionsEquiv, Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.trans_hom, Iso.symm_hom,
-      asIso_hom, h, CommRingCat.hom_ofHom]
-  rw [← h', RingHom.coe_coe]
+  rw [functionsEquiv, Iso.commRingCatIsoToRingEquiv_apply, Iso.trans_hom, Iso.symm_hom, asIso_hom,
+    SpecIso_hom_appTop, Iso.inv_hom_id_assoc, CommRingCat.ofHom_apply]
 
 /-- The variables correspond to the coordinates. -/
 @[simp]
@@ -104,12 +97,12 @@ private lemma isNormalScheme_spec (σ : Type u) (R : CommRingCat.{u}) [IsNormalS
 instance isNormalScheme (σ : Type u) (S : Scheme.{u}) [IsNormalScheme S] :
     IsNormalScheme 𝔸(σ; S) := by
   -- Cover `𝔸(σ; S)` by the affine spaces over an affine open cover of `S`.
-  refine .of_forall_exists_isOpenImmersion fun x ↦ ?_
-  obtain ⟨y, hy⟩ := S.affineCover.covers ((𝔸(σ; S) ↘ S) x)
-  have h := isPullback_map (n := σ) (S.affineCover.f (S.affineCover.idx ((𝔸(σ; S) ↘ S) x)))
-  obtain ⟨z, hz, -⟩ := Scheme.exists_preimage_of_isPullback h x y hy.symm
-  have : IsNormalScheme (S.affineCover.X (S.affineCover.idx ((𝔸(σ; S) ↘ S) x))) := inferInstance
-  exact ⟨_, map σ (S.affineCover.f _), MorphismProperty.of_isPullback h.flip inferInstance,
-    @isNormalScheme_spec σ _ this, z, hz⟩
+  refine (isNormalScheme_iff_openCover (S.affineCover.pullback₁ (𝔸(σ; S) ↘ S))).mpr
+    fun (i : S.affineCover.I₀) ↦ ?_
+  have : IsNormalScheme (S.affineCover.X i) := inferInstance
+  have : IsNormalScheme 𝔸(σ; S.affineCover.X i) := @isNormalScheme_spec σ _ this
+  -- The chart of the pulled-back cover is by definition this pullback.
+  change IsNormalScheme (Limits.pullback (𝔸(σ; S) ↘ S) (S.affineCover.f i))
+  exact .of_isOpenImmersion (isPullback_map (S.affineCover.f i)).isoPullback.inv
 
 end AlgebraicGeometry.AffineSpace
