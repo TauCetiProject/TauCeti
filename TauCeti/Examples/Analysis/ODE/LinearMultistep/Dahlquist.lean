@@ -58,7 +58,8 @@ normed space. -/
 @[simp]
 theorem isConvergentOfOrder_bdf_one_iff [Nontrivial E] {q : ℕ} :
     (bdf 1).IsConvergentOfOrder E q ↔ q ≤ 1 := by
-  refine isConvergentOfOrder_iff_le (by simp [bdf_one]) (rootCondition_of_rho_eq_X_sub_one ?_)
+  refine isConvergentOfOrder_iff_le (by simp [bdf_one])
+    (rootCondition_of_rho_eq_X_sub_C (r := 1) ?_ (by simp))
     (bdf_orderConditions 1).1 (bdf_orderConditions 1).2
   simp [bdf_one, rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left, monomial_one_one_eq_X]
   ring
@@ -110,7 +111,7 @@ theorem isConsistent_paddedEuler : paddedEuler.IsConsistent := by
 
 /-- The method `paddedEuler` satisfies the root condition. -/
 theorem rootCondition_paddedEuler : paddedEuler.RootCondition := by
-  refine rootCondition_of_rho_eq_X_sub_one ?_
+  refine rootCondition_of_rho_eq_X_sub_C (r := 1) ?_ (by simp)
   simp [rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left,
     monomial_one_one_eq_X]
   ring
@@ -135,7 +136,7 @@ theorem doubledEuler_β : doubledEuler.β = ![2, 0] := (rfl)
 
 /-- The method `doubledEuler` satisfies the root condition. -/
 theorem rootCondition_doubledEuler : doubledEuler.RootCondition := by
-  refine rootCondition_of_rho_eq_X_sub_one ?_
+  refine rootCondition_of_rho_eq_X_sub_C (r := 1) ?_ (by simp)
   simp [rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left,
     monomial_one_one_eq_X]
   ring
@@ -168,12 +169,9 @@ theorem alternating_β : alternating.β = 0 := (rfl)
 
 /-- The method `alternating` satisfies the root condition: the only root of `ρ = X + 1` is `-1`. -/
 theorem rootCondition_alternating : alternating.RootCondition := by
-  have hρ : alternating.rho = X + 1 := by
-    simp [rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left, monomial_one_one_eq_X,
-      add_comm]
-  refine alternating.rootCondition_iff.2 fun z hz ↦ ?_
-  have hz₁ : z = -1 := by simpa [hρ, add_eq_zero_iff_eq_neg] using hz
-  exact ⟨by simp [hz₁], fun _ ↦ (rootMultiplicity_rho_map_eq_one_iff hz).2 (by simp [hρ])⟩
+  refine rootCondition_of_rho_eq_X_sub_C (r := -1) ?_ (by simp)
+  simp [rho_eq_sum_monomial, Fin.sum_univ_succ, monomial_zero_left, monomial_one_one_eq_X,
+    add_comm]
 
 /-- The method `alternating` does not satisfy the order conditions up to `0`, since `ρ(1) = 2`. -/
 theorem not_orderConditions_zero_alternating : ¬ alternating.OrderConditions 0 := fun h ↦ by

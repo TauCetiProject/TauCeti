@@ -72,10 +72,10 @@ theorem rootCondition_iff_isZeroStable : m.RootCondition ↔ m.IsZeroStable :=
 -- The two-step presentation of y (n + 1) = y n has a vanishing newest coefficient.
 example (β : Fin 3 → ℝ) : (⟨![-1, 1, 0], β⟩ : LinearMultistepMethod 2).IsZeroStable := by
   let u : LinearMultistepMethod 2 := ⟨![-1, 1, 0], β⟩
-  have hρ : u.rho = X - 1 := by
+  have hρ : u.rho = X - C 1 := by
     simp [rho_eq_sum_monomial, u, Fin.sum_univ_succ, ← C_mul_X_pow_eq_monomial]
     ring
   apply u.rootCondition_iff_isZeroStable.mp
-  exact rootCondition_of_rho_eq_X_sub_one hρ
+  exact rootCondition_of_rho_eq_X_sub_C hρ (by simp)
 
 end TauCeti.LinearMultistepMethod

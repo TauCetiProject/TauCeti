@@ -314,21 +314,22 @@ private theorem exists_norm_le {f : ℝ → E → E} {L : ℝ≥0} {a b F : ℝ}
     simpa [hα'_def, hB_def] using norm_le_of_zero_steps hα hf hF hh.le (hh₀.trans (min_le_left _ _))
       ((le_mul_of_one_le_right (by positivity) hK1).trans (hsmall hh₀)) hN hY hn
   set D := (b - a) * (B * F) / α' with hD_def
-  set G := Real.exp (2 * K * L * B * (b - a) / α') with hG_def
+  set G := Real.exp (2 * K * L * B * (b - a) / α')
   refine ⟨2 * K * (1 + D) * G, fun h hh hh₀ N hN Y hY n hn ↦ ?_⟩
   have hab : a ≤ b := (le_add_of_nonneg_right (by positivity)).trans hN
   have hF₀ : 0 ≤ F := (norm_nonneg _).trans (hF a (left_mem_Icc.2 hab))
-  have hnh : n * h ≤ b - a := le_trans (by gcongr) (le_sub_iff_add_le'.2 hN)
-  have hD : n * h * (B * F) / α' ≤ D := by rw [hD_def]; gcongr
-  have hG : Real.exp (2 * K * L * B * (n * h) / α') ≤ G := by rw [hG_def]; gcongr
+  have : 0 ≤ b - a := sub_nonneg.2 hab
   have hS : 0 ≤ ∑ s ∈ range k, ‖Y s‖ := sum_nonneg fun _ _ ↦ norm_nonneg _
-  have hD₀ : 0 ≤ D := le_trans (by positivity) hD
-  have hle := norm_sub_le_of_isZeroStable hk hα hK hf hh.le (hsmall hh₀) (by positivity)
-    (norm_residual_sub_residual_zero_le hF hh.le hN hY) hn
-  simp only [Pi.zero_apply, sub_zero, ← hα'_def, ← hB_def] at hle
-  calc ‖Y n‖ ≤ _ := hle
-    _ = (2 * K * ∑ s ∈ range k, ‖Y s‖ + 2 * K * (n * h * (B * F) / α')) *
-        Real.exp (2 * K * L * B * (n * h) / α') := by ring_nf
+  have hD₀ : 0 ≤ D := by positivity
+  -- the defects of the zero curve are the residuals of the zero sequence
+  have hdef (i : ℕ) (hi : i + k ≤ N) : ‖m.defect f (fun _ ↦ 0) (a + i * h) h‖ ≤ B * F * h := by
+    have := norm_residual_sub_residual_zero_le hF hh.le hN hY i hi
+    rwa [hY i hi, zero_sub, norm_neg, Pi.zero_def, residual_eq_defect (y := fun _ ↦ 0)] at this
+  have hle := norm_sub_le_of_norm_defect_le hk hα hK hf hh.le (hsmall hh₀)
+    (le_sub_iff_add_le'.2 hN) (by positivity) hY hdef hn
+  simp only [sub_zero] at hle
+  calc ‖Y n‖ ≤ (2 * K * ∑ s ∈ range k, ‖Y s‖ + 2 * K * (b - a) * (B * F) / α') * G := hle
+    _ = (2 * K * ∑ s ∈ range k, ‖Y s‖ + 2 * K * D) * G := by rw [hD_def]; ring
     _ ≤ (2 * K * (1 + D) * (∑ s ∈ range k, ‖Y s‖ + 1)) * G := by
       gcongr
       nlinarith [mul_nonneg hD₀ hS]
