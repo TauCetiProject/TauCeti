@@ -9,14 +9,11 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.NumberTheory.LSeries.Basic
 import Mathlib.Analysis.Calculus.Deriv.ZPow
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Linearity
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex.OfReal
 import TauCeti.Analysis.SpecificLimits.WeightedGeometric
+import TauCeti.NumberTheory.EulerProduct.Logarithm
 import TauCeti.NumberTheory.LSeries.WienerIkehara.Smoothed
 
 /-!
@@ -68,10 +65,11 @@ finiteness of each set `{i | N i ≤ x}`, all follow from the hypothesis on the 
 ## Implementation notes
 
 The identification of the Euler product with the exponential of a Dirichlet series
-(`hasProd_exp_LSeries`) follows Mathlib's `DirichletCharacter.eulerProduct_log_eq_LSeries`: the
-Taylor series of `-log (1 - z)` at each local root, regrouped over the indices and exponentiated.
-Here each factor has the `#ι` local roots `α i j N i ^ (-s)` in place of a single character value,
-and the norms `N i` are arbitrary integers rather than the primes.
+(`TauCeti.EulerProduct.hasProd_exp_LSeries_normFiberSum`) follows Mathlib's
+`DirichletCharacter.eulerProduct_log_eq_LSeries`: the Taylor series of `-log (1 - z)` at each local
+root, regrouped over the indices and exponentiated. Here each factor has the `#ι` local roots `α i j
+N i ^ (-s)` in place of a single character value, and the norms `N i` are arbitrary integers rather
+than the primes.
 
 ## References
 
@@ -85,6 +83,8 @@ open Filter Finset Complex
 open scoped Topology
 
 namespace TauCeti
+
+open EulerProduct
 
 variable {I : Type*} {N : I → ℕ}
 
@@ -136,37 +136,7 @@ private lemma finite_setOf_pow_le (hN : ∀ i, 2 ≤ N i) (hfin : ∀ n : ℕ, {
   simp only [Set.mem_prod, Set.mem_ofPred_eq, Set.mem_Iic]
   omega
 
-/-- The coefficient at `n` of the Dirichlet series `∑_{(i, k)} b (i, k) (N i ^ (k + 1)) ^ (-s)`:
-the sum of `b` over the indices `(i, k)` with `N i ^ (k + 1) = n`. -/
-private noncomputable def fiberSum {R : Type*} [AddCommMonoid R] [TopologicalSpace R]
-    (N : I → ℕ) (b : I × ℕ → R) (n : ℕ) : R :=
-  ∑' p : (fun p : I × ℕ ↦ N p.1 ^ (p.2 + 1)) ⁻¹' {n}, b p
-
-private lemma preimage_zero_eq_empty (hN : ∀ i, 2 ≤ N i) :
-    (fun p : I × ℕ ↦ N p.1 ^ (p.2 + 1)) ⁻¹' {0} = ∅ := by
-  ext p
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
-  exact pow_ne_zero _ (by have := hN p.1; omega)
-
-/-- A double series `∑_{(i, k)} b (i, k) (N i ^ (-s)) ^ (k + 1)` is the Dirichlet series of the
-fibre sums `fiberSum N b`. -/
-private lemma LSeriesHasSum_fiberSum (hN : ∀ i, 2 ≤ N i) {b : I × ℕ → ℂ} {s L : ℂ}
-    (h : HasSum (fun p : I × ℕ ↦ b p * ((N p.1 : ℂ) ^ (-s)) ^ (p.2 + 1)) L) :
-    LSeriesHasSum (fiberSum N b) s L := by
-  refine (h.tsum_fiberwise (fun p : I × ℕ ↦ N p.1 ^ (p.2 + 1))).congr_fun fun n ↦ ?_
-  rcases eq_or_ne n 0 with rfl | hn
-  · rw [LSeries.term_zero, preimage_zero_eq_empty hN, tsum_empty]
-  · rw [LSeries.term_of_ne_zero hn, fiberSum, ← tsum_div_const]
-    refine tsum_congr fun ⟨p, hp⟩ ↦ ?_
-    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hp
-    rw [natCast_cpow_neg_pow, hp, div_eq_mul_inv]
-
 variable {ι : Type*} [Fintype ι] {α : I → ι → ℂ}
-
-/-- The coefficients of the logarithm of the Euler product `∏ᵢ ∏ⱼ (1 - α i j N i ^ (-s))⁻¹`:
-`(∑ j, α i j ^ (k + 1)) / (k + 1)` at `(i, k)`, the index of `N i ^ (k + 1)`. -/
-private noncomputable def logCoeff (α : I → ι → ℂ) (p : I × ℕ) : ℂ :=
-  (∑ j, α p.1 j ^ (p.2 + 1)) / ((p.2 + 1 : ℕ) : ℂ)
 
 /-- The coefficients of the negative logarithmic derivative of the Euler product:
 `log (N i) · ∑ j, α i j ^ (k + 1)` at `(i, k)`. -/
@@ -181,120 +151,63 @@ private lemma norm_sum_pow_le (hα : ∀ i j, ‖α i j‖ ≤ 1) (i : I) (k : �
       exact pow_le_one₀ (norm_nonneg _) (hα i j)
     _ = Fintype.card ι := by simp
 
-private lemma norm_logCoeff_le (hα : ∀ i j, ‖α i j‖ ≤ 1) (p : I × ℕ) :
-    ‖logCoeff α p‖ ≤ Fintype.card ι := by
-  rw [logCoeff, norm_div, Complex.norm_natCast]
-  refine div_le_of_le_mul₀ (Nat.cast_nonneg _) (Nat.cast_nonneg _) ?_
-  exact (norm_sum_pow_le hα p.1 _).trans
-    (le_mul_of_one_le_right (Nat.cast_nonneg _) (by exact_mod_cast p.2.succ_pos))
-
-/-- On `Re s > 1` the double series of the logarithm of the Euler product converges absolutely. -/
-private lemma summable_logCoeff_mul (hN : ∀ i, 2 ≤ N i)
+/-- On `Re s > 1` the logarithm of the Euler product converges absolutely. -/
+private lemma summable_logCoeff_mul_cpow (hN : ∀ i, 2 ≤ N i)
     (hsum : ∀ σ : ℝ, 1 < σ → Summable fun i ↦ (N i : ℝ) ^ (-σ)) (hα : ∀ i j, ‖α i j‖ ≤ 1)
     {s : ℂ} (hs : 1 < s.re) :
-    Summable fun p : I × ℕ ↦ logCoeff α p * ((N p.1 : ℂ) ^ (-s)) ^ (p.2 + 1) := by
-  have hnorm (i : I) : ‖(N i : ℂ) ^ (-s)‖ = (N i : ℝ) ^ (-s.re) := by
-    rw [norm_natCast_cpow_of_pos (by have := hN i; omega), neg_re]
-  have hle (i : I) : ‖(N i : ℂ) ^ (-s)‖ ≤ 1 - 1 / 2 :=
-    (hnorm i).trans_le
-      ((Real.rpow_neg_le_half (by exact_mod_cast hN i) hs.le).trans_eq (by norm_num))
-  refine Summable.of_norm_bounded (summable_mul_norm_pow_succ (w := fun _ ↦ (Fintype.card ι : ℝ))
-    (r := fun i ↦ (N i : ℂ) ^ (-s)) ⟨1 / 2, one_half_pos, .of_forall fun i _ ↦ hle i⟩
-    (by simpa only [hnorm] using (hsum _ hs).mul_left (Fintype.card ι : ℝ))
-    fun i _ ↦ (hle i).trans_lt (by norm_num)) fun p ↦ ?_
-  rw [norm_mul, norm_pow]
-  exact mul_le_mul_of_nonneg_right (norm_logCoeff_le hα p) (by positivity)
+    Summable (logCoeff fun i j ↦ α i j * (N i : ℂ) ^ (-s)) := by
+  refine summable_logCoeff_of_norm_le_rpow hN (θ := 0) (by simpa using hα) (by linarith) ?_
+  simpa using hsum _ hs
 
-private lemma LSeriesHasSum_fiberSum_logCoeff (hN : ∀ i, 2 ≤ N i)
-    (hsum : ∀ σ : ℝ, 1 < σ → Summable fun i ↦ (N i : ℝ) ^ (-σ)) (hα : ∀ i j, ‖α i j‖ ≤ 1)
-    {s : ℂ} (hs : 1 < s.re) :
-    LSeriesHasSum (fiberSum N (logCoeff α)) s
-      (∑' p : I × ℕ, logCoeff α p * ((N p.1 : ℂ) ^ (-s)) ^ (p.2 + 1)) :=
-  LSeriesHasSum_fiberSum hN (summable_logCoeff_mul hN hsum hα hs).hasSum
-
-private lemma abscissaOfAbsConv_fiberSum_logCoeff_le (hN : ∀ i, 2 ≤ N i)
+private lemma abscissaOfAbsConv_normFiberSum_logCoeff_le (hN : ∀ i, 2 ≤ N i)
     (hsum : ∀ σ : ℝ, 1 < σ → Summable fun i ↦ (N i : ℝ) ^ (-σ)) (hα : ∀ i j, ‖α i j‖ ≤ 1) :
-    LSeries.abscissaOfAbsConv (fiberSum N (logCoeff α)) ≤ 1 :=
+    LSeries.abscissaOfAbsConv (normFiberSum N (logCoeff α)) ≤ 1 :=
   LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable fun y hy ↦
-    (LSeriesHasSum_fiberSum_logCoeff hN hsum hα (s := y) (by simpa using hy)).LSeriesSummable
+    LSeriesSummable_normFiberSum_logCoeff
+      (summable_logCoeff_mul_cpow hN hsum hα (s := y) (by simpa using hy))
 
-/-- On `Re s > 1` the Euler product is the exponential of the Dirichlet series of the fibre sums
-of `logCoeff α`. -/
-private lemma hasProd_exp_LSeries (hN : ∀ i, 2 ≤ N i)
-    (hsum : ∀ σ : ℝ, 1 < σ → Summable fun i ↦ (N i : ℝ) ^ (-σ)) (hα : ∀ i j, ‖α i j‖ ≤ 1)
-    {s : ℂ} (hs : 1 < s.re) :
-    HasProd (fun i ↦ (∏ j, (1 - α i j * (N i : ℂ) ^ (-s)))⁻¹)
-      (exp (LSeries (fiberSum N (logCoeff α)) s)) := by
-  have hz (i : I) (j : ι) : ‖α i j * (N i : ℂ) ^ (-s)‖ < 1 := by
-    have hN0 : 0 < N i := by have := hN i; omega
-    rw [norm_mul, norm_natCast_cpow_of_pos hN0, neg_re]
-    calc ‖α i j‖ * (N i : ℝ) ^ (-s.re) ≤ 1 * (1 / 2) :=
-          mul_le_mul (hα i j) (Real.rpow_neg_le_half (by exact_mod_cast hN i) hs.le) (by positivity)
-            zero_le_one
-      _ < 1 := by norm_num
-  have hF := LSeriesHasSum_fiberSum_logCoeff hN hsum hα hs
-  rw [hF.LSeries_eq]
-  -- at each `i`, the sum over `k` is the sum of the logarithms of the local factors
-  have hfib (i : I) : HasSum (fun k : ℕ ↦ logCoeff α (i, k) * ((N i : ℂ) ^ (-s)) ^ (k + 1))
-      (∑ j, -log (1 - α i j * (N i : ℂ) ^ (-s))) := by
-    refine (hasSum_sum fun j _ ↦ hasSum_taylorSeries_neg_log' (hz i j)).congr_fun fun k ↦ ?_
-    rw [logCoeff, Finset.sum_div, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [mul_pow]
-    push_cast
-    ring
-  refine (((summable_logCoeff_mul hN hsum hα hs).hasSum.prod_fiberwise hfib).cexp).congr_fun
-    fun i ↦ ?_
-  rw [Function.comp_apply, Complex.exp_sum, ← Finset.prod_inv_distrib]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have hne : 1 - α i j * (N i : ℂ) ^ (-s) ≠ 0 := by
-    refine sub_ne_zero.mpr fun h ↦ ?_
-    have := hz i j
-    rw [← h, norm_one] at this
-    exact lt_irrefl _ this
-  rw [Complex.exp_neg, Complex.exp_log hne]
-
-private lemma logMul_fiberSum_logCoeff :
-    LSeries.logMul (fiberSum N (logCoeff α)) = fiberSum N (logDerivCoeff N α) := by
+private lemma logMul_normFiberSum_logCoeff :
+    LSeries.logMul (normFiberSum N (logCoeff α)) = normFiberSum N (logDerivCoeff N α) := by
   ext n
-  rw [LSeries.logMul, fiberSum, fiberSum, ← tsum_mul_left]
+  rw [LSeries.logMul, normFiberSum_def, normFiberSum_def, ← tsum_mul_left]
   refine tsum_congr fun ⟨⟨i, k⟩, hp⟩ ↦ ?_
   simp only [Set.mem_preimage, Set.mem_singleton_iff] at hp
   subst hp
   have : ((k + 1 : ℕ) : ℂ) ≠ 0 := by exact_mod_cast k.succ_ne_zero
-  rw [logCoeff, logDerivCoeff, ← Complex.natCast_log, Nat.cast_pow, Real.log_pow]
+  rw [logCoeff_def, logDerivCoeff, ← Complex.natCast_log, Nat.cast_pow, Real.log_pow]
   push_cast
   field_simp
 
 /-- If the Euler product is `(s - 1) ^ (-c) M(s)` on `Re s > 1`, then the Dirichlet series of the
 fibre sums of `logDerivCoeff N α`, less the polar part `c / (s - 1)`, is `-M'(s) / M(s)`. -/
-private lemma LSeries_fiberSum_logDerivCoeff_sub_eq (hN : ∀ i, 2 ≤ N i)
+private lemma LSeries_normFiberSum_logDerivCoeff_sub_eq (hN : ∀ i, 2 ≤ N i)
     (hsum : ∀ σ : ℝ, 1 < σ → Summable fun i ↦ (N i : ℝ) ^ (-σ)) (hα : ∀ i j, ‖α i j‖ ≤ 1)
     {M : ℂ → ℂ} {c : ℤ}
     (hM : ∀ s : ℂ, 1 ≤ s.re → AnalyticAt ℂ M s) (hM0 : ∀ s : ℂ, 1 ≤ s.re → M s ≠ 0)
     (hprod : ∀ s : ℂ, 1 < s.re →
       HasProd (fun i ↦ (∏ j, (1 - α i j * (N i : ℂ) ^ (-s)))⁻¹) ((s - 1) ^ (-c) * M s))
     {s : ℂ} (hs : 1 < s.re) :
-    LSeries (fiberSum N (logDerivCoeff N α)) s - c / (s - 1) = -deriv M s / M s := by
+    LSeries (normFiberSum N (logDerivCoeff N α)) s - c / (s - 1) = -deriv M s / M s := by
   have hs1 : s - 1 ≠ 0 := fun h ↦ by simp [sub_eq_zero.mp h] at hs
-  have heq : (fun z ↦ exp (LSeries (fiberSum N (logCoeff α)) z)) =ᶠ[𝓝 s]
+  have heq : (fun z ↦ exp (LSeries (normFiberSum N (logCoeff α)) z)) =ᶠ[𝓝 s]
       fun z ↦ (z - 1) ^ (-c) * M z := by
     filter_upwards [(isOpen_lt continuous_const continuous_re).mem_nhds hs] with z hz
-    exact (hasProd_exp_LSeries hN hsum hα hz).unique (hprod z hz)
-  have h1 := ((LSeries_hasDerivAt ((abscissaOfAbsConv_fiberSum_logCoeff_le hN hsum hα).trans_lt
+    exact (hasProd_exp_LSeries_normFiberSum (fun i ↦ by have := hN i; omega)
+      (summable_logCoeff_mul_cpow hN hsum hα hz)).unique (hprod z hz)
+  have h1 := ((LSeries_hasDerivAt ((abscissaOfAbsConv_normFiberSum_logCoeff_le hN hsum hα).trans_lt
     (by exact_mod_cast hs))).cexp).congr_of_eventuallyEq heq.symm
   have h2 := (((hasDerivAt_zpow (-c) (s - 1) (.inl hs1)).comp s
     ((hasDerivAt_id s).sub_const 1)).mul (hM s hs.le).differentiableAt.hasDerivAt)
   have hd := h2.unique h1
-  have he : exp (LSeries (fiberSum N (logCoeff α)) s) = (s - 1) ^ (-c) * M s := heq.self_of_nhds
-  simp only [Function.comp_apply, id_eq, mul_one, logMul_fiberSum_logCoeff] at hd
+  have he : exp (LSeries (normFiberSum N (logCoeff α)) s) = (s - 1) ^ (-c) * M s := heq.self_of_nhds
+  simp only [Function.comp_apply, id_eq, mul_one, logMul_normFiberSum_logCoeff] at hd
   rw [he] at hd
   have hw : (s - 1) ^ (-c) ≠ 0 := zpow_ne_zero _ hs1
   have hM' := hM0 s hs.le
   rw [zpow_sub_one₀ hs1] at hd
   push_cast at hd
   have hd' : -(c : ℂ) * (s - 1)⁻¹ * M s + deriv M s =
-      M s * -LSeries (fiberSum N (logDerivCoeff N α)) s := by
+      M s * -LSeries (normFiberSum N (logDerivCoeff N α)) s := by
     apply mul_left_cancel₀ hw
     linear_combination hd
   rw [eq_div_iff hM']
@@ -312,19 +225,19 @@ private lemma norm_logDerivCoeff_le (hN : ∀ i, 2 ≤ N i) (hα : ∀ i j, ‖�
   exact mul_le_mul_of_nonneg_right (norm_sum_pow_le hα _ _) hlog
 
 /-- The fibre sums of `logDerivCoeff N α` are dominated by `#ι` times those of `log (N i)`. -/
-private lemma norm_fiberSum_logDerivCoeff_le (hN : ∀ i, 2 ≤ N i)
+private lemma norm_normFiberSum_logDerivCoeff_le (hN : ∀ i, 2 ≤ N i)
     (hfin : ∀ n : ℕ, {i | N i ≤ n}.Finite) (hα : ∀ i j, ‖α i j‖ ≤ 1) (n : ℕ) :
-    ‖fiberSum N (logDerivCoeff N α) n‖ ≤
-      Fintype.card ι * fiberSum N (fun p ↦ Real.log (N p.1)) n := by
+    ‖normFiberSum N (logDerivCoeff N α) n‖ ≤
+      Fintype.card ι * normFiberSum N (fun p ↦ Real.log (N p.1)) n := by
   have := (finite_preimage_singleton hN hfin n).to_subtype
-  rw [fiberSum, fiberSum, ← tsum_mul_left]
+  rw [normFiberSum_def, normFiberSum_def, ← tsum_mul_left]
   exact (norm_tsum_le_tsum_norm (Summable.of_finite)).trans
     (Summable.of_finite.tsum_le_tsum (fun p ↦ norm_logDerivCoeff_le hN hα p) Summable.of_finite)
 
 /-- The Wiener–Ikehara step: the coefficients `log (N i) · ∑ j, α i j ^ (k + 1)` of `-L'/L` at
 `N i ^ (k + 1)` have partial sums `c x + o(x)`. The majorant is `#ι` times the coefficients of
 `-L₀'/L₀` for the scalar Euler product `L₀`. -/
-private lemma tendsto_sum_Icc_fiberSum_logDerivCoeff_div (hN : ∀ i, 2 ≤ N i)
+private lemma tendsto_sum_Icc_normFiberSum_logDerivCoeff_div (hN : ∀ i, 2 ≤ N i)
     (hsum : ∀ σ : ℝ, 1 < σ → Summable fun i ↦ (N i : ℝ) ^ (-σ)) (hα : ∀ i j, ‖α i j‖ ≤ 1)
     {M₀ : ℂ → ℂ} (hM₀ : ∀ s : ℂ, 1 ≤ s.re → AnalyticAt ℂ M₀ s)
     (hM₀0 : ∀ s : ℂ, 1 ≤ s.re → M₀ s ≠ 0)
@@ -334,7 +247,7 @@ private lemma tendsto_sum_Icc_fiberSum_logDerivCoeff_div (hN : ∀ i, 2 ≤ N i)
     (hM : ∀ s : ℂ, 1 ≤ s.re → AnalyticAt ℂ M s) (hM0 : ∀ s : ℂ, 1 ≤ s.re → M s ≠ 0)
     (hprod : ∀ s : ℂ, 1 < s.re →
       HasProd (fun i ↦ (∏ j, (1 - α i j * (N i : ℂ) ^ (-s)))⁻¹) ((s - 1) ^ (-c) * M s)) :
-    Tendsto (fun x : ℝ ↦ (∑ n ∈ Icc 1 ⌊x⌋₊, fiberSum N (logDerivCoeff N α) n) / x) atTop
+    Tendsto (fun x : ℝ ↦ (∑ n ∈ Icc 1 ⌊x⌋₊, normFiberSum N (logDerivCoeff N α) n) / x) atTop
       (𝓝 (c : ℂ)) := by
   have hfin := finite_setOf_le hN (hsum 2 one_lt_two)
   set d : ℝ := (Fintype.card ι : ℝ)
@@ -344,27 +257,28 @@ private lemma tendsto_sum_Icc_fiberSum_logDerivCoeff_div (hN : ∀ i, 2 ≤ N i)
   have hprod₁ (s : ℂ) (hs : 1 < s.re) :
       HasProd (fun i ↦ (∏ j, (1 - α₁ i j * (N i : ℂ) ^ (-s)))⁻¹) ((s - 1) ^ (-(1 : ℤ)) * M₀ s) := by
     simpa [α₁] using hprod₀ s hs
-  set Λ₁ : ℕ → ℝ := fiberSum N (fun p ↦ Real.log (N p.1)) with hΛ₁
-  have hcast : (fun n ↦ (Λ₁ n : ℂ)) = LSeries.logMul (fiberSum N (logCoeff α₁)) := by
+  set Λ₁ : ℕ → ℝ := normFiberSum N (fun p ↦ Real.log (N p.1)) with hΛ₁
+  have hcast : (fun n ↦ (Λ₁ n : ℂ)) = LSeries.logMul (normFiberSum N (logCoeff α₁)) := by
     ext n
-    rw [logMul_fiberSum_logCoeff, hΛ₁, fiberSum, fiberSum, Complex.ofReal_tsum]
+    rw [logMul_normFiberSum_logCoeff, hΛ₁, normFiberSum_def, normFiberSum_def, Complex.ofReal_tsum]
     simp [logDerivCoeff, α₁]
   have hg : (fun n ↦ ((d * Λ₁ n : ℝ) : ℂ)) =
-      (d : ℂ) • LSeries.logMul (fiberSum N (logCoeff α₁)) := by
+      (d : ℂ) • LSeries.logMul (normFiberSum N (logCoeff α₁)) := by
     rw [← hcast]
     ext n
     simp
   refine LSeries.wienerIkehara_of_norm_le (g := fun n ↦ d * Λ₁ n)
     (H := fun s ↦ d * (-deriv M₀ s / M₀ s)) (B := d) (G := fun s ↦ -deriv M s / M s)
-    (fun n _ ↦ norm_fiberSum_logDerivCoeff_le hN hfin hα n) (fun σ hσ ↦ ?_) ?_ (fun s hs ↦ ?_) ?_
-    (fun s hs ↦ (LSeries_fiberSum_logDerivCoeff_sub_eq hN hsum hα hM hM0 hprod hs).symm)
+    (fun n _ ↦ norm_normFiberSum_logDerivCoeff_le hN hfin hα n) (fun σ hσ ↦ ?_) ?_
+    (fun s hs ↦ ?_) ?_
+    (fun s hs ↦ (LSeries_normFiberSum_logDerivCoeff_sub_eq hN hsum hα hM hM0 hprod hs).symm)
   · rw [hg]
-    exact (LSeriesSummable_logMul_of_lt_re
-      ((abscissaOfAbsConv_fiberSum_logCoeff_le hN hsum hα₁).trans_lt (by exact_mod_cast hσ))).smul _
+    exact (LSeriesSummable_logMul_of_lt_re ((abscissaOfAbsConv_normFiberSum_logCoeff_le hN hsum
+      hα₁).trans_lt (by exact_mod_cast hσ))).smul _
   · exact continuousOn_const.mul fun s hs ↦ (((hM₀ s hs).deriv.continuousAt.neg).div
       (hM₀ s hs).continuousAt (hM₀0 s hs)).continuousWithinAt
-  · have h := LSeries_fiberSum_logDerivCoeff_sub_eq hN hsum hα₁ hM₀ hM₀0 hprod₁ hs
-    rw [← logMul_fiberSum_logCoeff] at h
+  · have h := LSeries_normFiberSum_logDerivCoeff_sub_eq hN hsum hα₁ hM₀ hM₀0 hprod₁ hs
+    rw [← logMul_normFiberSum_logCoeff] at h
     rw [hg, LSeries_smul, ← h]
     push_cast
     ring
@@ -373,10 +287,10 @@ private lemma tendsto_sum_Icc_fiberSum_logDerivCoeff_div (hN : ∀ i, 2 ≤ N i)
 
 /-- The partial sums of the fibre sums are the finite sums over the indices `(i, k)` with
 `N i ^ (k + 1) ≤ X`. -/
-private lemma sum_Icc_fiberSum (hN : ∀ i, 2 ≤ N i) (hfin : ∀ n : ℕ, {i | N i ≤ n}.Finite)
+private lemma sum_Icc_normFiberSum (hN : ∀ i, 2 ≤ N i) (hfin : ∀ n : ℕ, {i | N i ≤ n}.Finite)
     (b : I × ℕ → ℂ) (X : ℕ) :
-    ∑ n ∈ Icc 1 X, fiberSum N b n = ∑ p ∈ (finite_setOf_pow_le hN hfin X).toFinset, b p := by
-  have hfib (n : ℕ) (hn : n ∈ Icc 1 X) : fiberSum N b n =
+    ∑ n ∈ Icc 1 X, normFiberSum N b n = ∑ p ∈ (finite_setOf_pow_le hN hfin X).toFinset, b p := by
+  have hfib (n : ℕ) (hn : n ∈ Icc 1 X) : normFiberSum N b n =
       ∑ p ∈ (finite_setOf_pow_le hN hfin X).toFinset with N p.1 ^ (p.2 + 1) = n, b p := by
     have hset : (fun p : I × ℕ ↦ N p.1 ^ (p.2 + 1)) ⁻¹' {n} =
         ↑({p ∈ (finite_setOf_pow_le hN hfin X).toFinset | N p.1 ^ (p.2 + 1) = n}) := by
@@ -384,7 +298,7 @@ private lemma sum_Icc_fiberSum (hN : ∀ i, 2 ≤ N i) (hfin : ∀ n : ℕ, {i |
       simp only [Set.mem_preimage, Set.mem_singleton_iff, coe_filter, Set.Finite.mem_toFinset]
       have := (mem_Icc.1 hn).2
       exact ⟨fun h ↦ ⟨h.le.trans this, h⟩, fun h ↦ h.2⟩
-    rw [fiberSum, hset, Finset.tsum_subtype']
+    rw [normFiberSum_def, hset, Finset.tsum_subtype']
   rw [sum_congr rfl hfib]
   refine sum_fiberwise_of_maps_to (fun p hp ↦ ?_) b
   rw [Set.Finite.mem_toFinset] at hp
@@ -662,11 +576,11 @@ private lemma tendsto_sum_log_mul_sum_div (hN : ∀ i, 2 ≤ N i)
       HasProd (fun i ↦ (∏ j, (1 - α i j * (N i : ℂ) ^ (-s)))⁻¹) ((s - 1) ^ (-c) * M s)) :
     Tendsto (fun x : ℝ ↦
       (∑ i ∈ (hfin ⌊x⌋₊).toFinset, (Real.log (N i) : ℂ) * ∑ j, α i j) / x) atTop (𝓝 (c : ℂ)) := by
-  have h := tendsto_sum_Icc_fiberSum_logDerivCoeff_div hN hsum hα hM₀ hM₀0 hprod₀ hM hM0 hprod
+  have h := tendsto_sum_Icc_normFiberSum_logDerivCoeff_div hN hsum hα hM₀ hM₀0 hprod₀ hM hM0 hprod
   have hrest := tendsto_sum_filter_ne_zero_div hN hsum hfin (Nat.cast_nonneg (Fintype.card ι))
     (norm_logDerivCoeff_le hN hα)
   refine (sub_zero (c : ℂ) ▸ h.sub hrest).congr fun x ↦ ?_
-  rw [sum_Icc_fiberSum hN hfin, sum_toFinset_pow_le hN hfin, ← sub_div, add_sub_cancel_right]
+  rw [sum_Icc_normFiberSum hN hfin, sum_toFinset_pow_le hN hfin, ← sub_div, add_sub_cancel_right]
   simp [logDerivCoeff]
 
 /-- A member with `N i = 1` would make the scalar Euler product vanish, so `N i ≠ 0` and the
