@@ -78,8 +78,10 @@ theorem relativePropertyT_of_relativePropertyT_groupVonNeumannAlgebra
   -- The multiplier moves the unit vector `[u_h]` by `‖φ i h - 1‖`.
   set u : (groupVonNeumannAlgebra Γ).toStarSubalgebra :=
     ⟨_, leftRegular_mem_groupVonNeumannAlgebra h⟩
-  have hnorm : ‖u‖ ≤ 1 := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
-    simp [u, Measure.norm_leftRegular_apply]
+  have hnorm : ‖u‖ ≤ 1 := by
+    rw [AddSubgroupClass.coe_norm]
+    exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
+      simp [u, Measure.norm_leftRegular_apply]
   have hunit := (groupVonNeumannGNSHilbertBasis Γ).orthonormal.1 h
   rw [groupVonNeumannGNSHilbertBasis_apply] at hunit
   have hdist := hi u ⟨hΛB h hh, hnorm⟩
@@ -111,7 +113,8 @@ theorem relativePropertyT_top_of_relativePropertyT_top_groupVonNeumannAlgebra
     (hΓ : (groupVonNeumannAlgebra Γ).RelativePropertyT
       (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap ⊤) :
     (⊤ : Subgroup Γ).RelativePropertyT.{u} :=
-  relativePropertyT_of_relativePropertyT_groupVonNeumannAlgebra (fun _ _ ↦ trivial) hΓ
+  relativePropertyT_of_relativePropertyT_groupVonNeumannAlgebra
+    (fun _ _ ↦ StarSubalgebra.mem_top) hΓ
 
 end Subgroup
 
