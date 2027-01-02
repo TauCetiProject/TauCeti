@@ -71,12 +71,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 of existence. No uniqueness or regularity assumption on either field is needed. -/
 theorem maximalIntegralCurveInterval_subset (hf : MDifferentiable I I' f)
     (hXY : ∀ x, mfderiv I I' f x (X x) = Y (f x)) (x : M) :
-    maximalIntegralCurveInterval X x ⊆ maximalIntegralCurveInterval Y (f x) := by
-  intro t ht
-  obtain ⟨γ, a, b, hγ, hγ0, h0, hta, -⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-  exact (hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
-    ).subset_maximalIntegralCurveInterval h0 (by rw [comp_apply, hγ0]) hta
+    maximalIntegralCurveInterval X x ⊆ maximalIntegralCurveInterval Y (f x) :=
+  maximalIntegralCurveInterval_subset_of_comp fun γ _ _ hγ _ _ ↦
+    hγ.map_of_mfderiv_eq (fun s _ ↦ hf (γ s)) (fun s _ ↦ hXY (γ s))
 
 /-- Completeness descends through any surjective differentiable map relating the fields.
 The map need not be injective, proper, or a submersion. -/
