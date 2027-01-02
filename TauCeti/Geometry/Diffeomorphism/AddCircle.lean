@@ -73,8 +73,8 @@ of the circle deformation retracts onto its isometry group, a copy of `O(2)`.
 
 ## References
 
-* B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 2.1, for lifts of circle
-  maps and the straightening of circle diffeomorphisms.
+* B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 5.5.2, for the lifts to `ℝ` of
+  orientation-preserving homeomorphisms of the circle.
 * M. Hirsch, *Differential Topology*, GTM 33, Chapter 2, §1, for the weak Whitney topology.
 -/
 

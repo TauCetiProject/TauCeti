@@ -73,8 +73,8 @@ If `g` vanishes near a preconnected set containing `x₀`, so does its angle lif
 
 ## References
 
-* B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 2.1, for lifts of circle
-  homeomorphisms.
+* B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 5.5.2, for the lifts to `ℝ` of
+  orientation-preserving homeomorphisms of the circle.
 * A. Hatcher, *Algebraic Topology*, Proposition 1.30, for the homotopy lifting property of
   covering maps, and Proposition 1.33, for the lifting criterion.
 -/

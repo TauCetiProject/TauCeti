@@ -77,8 +77,8 @@ treated in `TauCeti.Analysis.Calculus.Deriv.AddCircle`.
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Proposition 1.33 (the lifting criterion).
-* B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 2.1 (homeomorphisms of the
-  circle and their lifts).
+* B. Farb, D. Margalit, *A Primer on Mapping Class Groups*, Section 5.5.2 (orientation-preserving
+  homeomorphisms of the circle and their lifts to `ℝ`).
 -/
 
 public section
