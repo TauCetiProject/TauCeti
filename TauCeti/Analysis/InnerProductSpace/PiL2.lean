@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.MeasurableSpace
@@ -355,6 +356,16 @@ theorem sq_add_sq_add_sq_of_mem_sphere {x : EuclideanSpace ℝ (Fin 3)}
     x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 = 1 := by
   have h : ‖x‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 hx, one_pow]
   rwa [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three] at h
+
+/-- On the unit sphere in `ℂ²`, the squared moduli of the two coordinates sum to one. -/
+theorem _root_.TauCeti.normSq_add_normSq_sphere
+    (z : Metric.sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
+    Complex.normSq ((z : EuclideanSpace ℂ (Fin 2)) 0) +
+      Complex.normSq ((z : EuclideanSpace ℂ (Fin 2)) 1) = 1 := by
+  have h2 : ‖(z : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = 1 := by
+    rw [mem_sphere_zero_iff_norm.1 z.property, one_pow]
+  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] at h2
+  simpa [Complex.normSq_eq_norm_sq] using h2
 
 /-- A point of the unit sphere of `ℝ³` lies on the first coordinate axis, `x₁ = x₂ = 0`, exactly
 when its first coordinate is `±1`. -/

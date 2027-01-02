@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
-public import Mathlib.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Induced
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -62,7 +62,7 @@ Thurston's eight model geometries.
 
 public section
 
-open Bundle Metric Module
+open Bundle Metric Module Matrix
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -200,6 +200,17 @@ theorem inner_coe_mvfderiv_subtypeVal_sphere (x : sphere (0 : E) 1)
   have h := (sphereTangentEquiv x v).property
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right, coe_sphereTangentEquiv_apply] at h
   rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+
+attribute [local instance] finrank_euclideanSpace_fin_succ_fact in
+/-- Tangent vectors of the unit sphere, read in its ambient Euclidean space, are orthogonal to the
+radius. -/
+theorem dotProduct_mvfderiv_eq_zero {n : ℕ} (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
+    (v : TangentSpace (𝓡 n) x) :
+    WithLp.ofLp (mvfderiv (𝓡 n) ((↑) : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 →
+      EuclideanSpace ℝ (Fin (n + 1))) x v) ⬝ᵥ WithLp.ofLp (x : EuclideanSpace ℝ (Fin (n + 1))) =
+      0 := by
+  have h := inner_coe_mvfderiv_subtypeVal_sphere x v
+  rwa [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] at h
 
 /-- Tangential projection of an ambient vector in `E` into the native tangent space
 `TangentSpace (𝓡 n) x` at `x : sphere (0 : E) 1`, as a continuous linear map. -/

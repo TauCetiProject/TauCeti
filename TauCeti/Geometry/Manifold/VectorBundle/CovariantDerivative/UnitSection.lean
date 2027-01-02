@@ -11,8 +11,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # The connection adapted to a unit section of a Hermitian bundle
@@ -51,6 +53,9 @@ multiplication on an irreducible module. The construction has the following prop
   (`CovariantDerivative.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection`).
 * **Rescaling.** Multiplying `u` by a function `g` multiplies its phase form by `g²`, where `J` is
   skew-adjoint (`CovariantDerivative.phaseForm_smul`), since `∇ (g u) - g ∇u` is a multiple of `u`.
+* **Gauge law.** On complex fibres, with `J` the multiplication by `i` and `∇ (i u) = i ∇u`,
+  multiplying a unit `u` by a unit complex function `g` adds `Im (g⁻¹ dg)` to its phase form
+  (`CovariantDerivative.phaseForm_sub_eq_logDeriv`).
 * **Independence of `∇`.** Twisting `∇` by any scalar one-form `φ ⊗ J` before adapting it to `u`
   does not change the result
   (`CovariantDerivative.unitSectionConnection_addOneForm_smulRightOneForm`). So all connections
@@ -148,6 +153,31 @@ theorem phaseForm_smul {g : M → ℝ} {x : M}
     inner_smul_right]
   rw [Pi.smul_apply', map_smul, real_inner_smul_left, real_inner_smul_left, hJu, phaseForm_apply]
   ring
+
+/-- **The gauge law of the phase form.** Let the fibres be complex inner product spaces, with `J`
+the multiplication by `i` at `x`, and let `u' = g u` near `x`, where `‖g x‖ = 1` and `‖u x‖ = 1`.
+If `∇` commutes with multiplication by `i` on `u` at `x`, then `θ' - θ = Im (g⁻¹ dg)` there, for the
+phase forms `θ` of `u` and `θ'` of `u'`. -/
+theorem phaseForm_sub_eq_logDeriv [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [∀ x, InnerProductSpace ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+    [VectorBundle ℝ F V] [VectorBundle ℂ F V]
+    {u u' : Π x : M, V x} {g : M → ℂ} {x : M} (hJ : ∀ a : V x, J x a = Complex.I • a)
+    (hI : cov (Complex.I • u) x = Complex.I • cov u x) (hu : MDiffAt (T% u) x)
+    (hg : MDifferentiableAt I 𝓘(ℝ, ℂ) g x) (hev : ∀ᶠ y in 𝓝 x, u' y = (g • u) y)
+    (hg₁ : ‖g x‖ = 1) (hu₁ : ‖u x‖ = 1) (v : TangentSpace I x) :
+    cov.phaseForm J u' x v - cov.phaseForm J u x v = ((g x)⁻¹ * mvfderiv I g x v).im := by
+  have hgu : MDiffAt (T% (g • u)) x := hg.smul_totalSpace hu
+  have hc := cov.isCovariantDerivativeOnUniv
+  have hd : cov u' x v = g x • cov u x v + mvfderiv I g x v • u x := by
+    rw [← hc.congr_of_eventuallyEq_of_mem hgu (hev.mono fun y hy ↦ hy.symm),
+      hc.leibniz_complex hu hg hI]
+    simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.smulRight_apply]
+  have hx : u' x = g x • u x := hev.self_of_nhds
+  have huu : inner ℂ (u x) (u x) = 1 := inner_self_eq_one_of_norm_eq_one hu₁
+  rw [phaseForm_apply, phaseForm_apply, hJ, hJ, ← im_inner_eq_real_inner_I_smul,
+    ← im_inner_eq_real_inner_I_smul, hd, hx, inner_add_right,
+    inner_smul_smul_of_norm_eq_one hg₁, inner_smul_left, inner_smul_right, huu, mul_one,
+    Complex.inv_eq_conj hg₁, Complex.add_im, add_sub_cancel_left]
 
 /-- The **connection adapted to a section** `u`: the twist `∇'_v σ = ∇_v σ - θ(v) J σ` of `∇` by
 the phase form `θ` of `u` (`CovariantDerivative.phaseForm`). Wherever `‖J u‖ = 1`,

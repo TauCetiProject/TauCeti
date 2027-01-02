@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Sphere
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import TauCeti.Geometry.Symplectic.Manifold.Surface
 
 /-!
@@ -161,13 +162,6 @@ private theorem mvfderiv_height (ξ : Fin 3 → ℝ) (x : S²) (v : TangentSpace
   rw [height_eq, ContinuousLinearMap.mvfderiv_comp_apply _
     ((contMDiff_coe_sphere x).mdifferentiableAt one_ne_zero), innerSL_apply_apply,
     EuclideanSpace.inner_eq_star_dotProduct, star_trivial, ofLp_toLp]
-
-/-- Tangent vectors of `S²` at `x`, read in `ℝ³`, are orthogonal to `x`. -/
-private theorem dotProduct_mvfderiv_eq_zero (x : S²) (v : TangentSpace (𝓡 2) x) :
-    ofLp (mvfderiv (𝓡 2) ι x v) ⬝ᵥ ofLp (x : ℝ³) = 0 := by
-  have h := Submodule.inner_right_of_mem_orthogonal (Submodule.mem_span_singleton_self (x : ℝ³))
-    (range_mvfderiv_subtypeVal (n := 2) x ▸ LinearMap.mem_range_self _ v)
-  rwa [EuclideanSpace.inner_eq_star_dotProduct, star_trivial] at h
 
 /-- The rotation field `x ↦ ξ × x` is a Hamiltonian vector field of the height `x ↦ x ⬝ ξ`. -/
 private theorem isHamiltonianVectorField_rotationTangent (ξ : Fin 3 → ℝ) :

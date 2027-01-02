@@ -217,6 +217,25 @@ theorem phaseForm_apply_eq_add (hL : cov.IsHermitianLine J) {e u : Π x : M, V x
     hJee, heJe, hde, hJeJde, heJde, RCLike.conj_to_real, phaseForm_apply]
   linear_combination (inner ℝ (J x (e x)) (cov e x v)) * hz
 
+/-- For a complex Hermitian line, changing the section by a differentiable unit phase changes
+the phase form by the imaginary part of the logarithmic derivative of that phase. This is
+`CovariantDerivative.phaseForm_sub_eq_logDeriv`, since the connection commutes with `i`. -/
+theorem phaseForm_sub_eq_logDeriv [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+    [∀ x, InnerProductSpace ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)] [VectorBundle ℂ F V]
+    (hL : cov.IsHermitianLine J) (hJ : ∀ x a, J x a = Complex.I • a)
+    {s s' : Π y, V y} {g : M → ℂ} {x : M} (hs : MDiffAt (T% s) x)
+    (hg : MDifferentiableAt I 𝓘(ℝ, ℂ) g x) (hev : ∀ᶠ y in 𝓝 x, s' y = (g • s) y)
+    (hg₁ : ‖g x‖ = 1) (hs₁ : ‖s x‖ = 1) (v : TangentSpace I x) :
+    cov.phaseForm J s' x v - cov.phaseForm J s x v =
+      ((g x)⁻¹ * mvfderiv I g x v).im := by
+  have hsJ : (fun y ↦ J y (s y)) = Complex.I • s := funext fun y ↦ hJ y (s y)
+  have hI : cov (Complex.I • s) x = Complex.I • cov s x := by
+    rw [← hsJ]
+    apply ContinuousLinearMap.ext
+    intro w
+    rw [hL.apply_comm hs, hJ, _root_.smul_apply]
+  exact cov.phaseForm_sub_eq_logDeriv J (hJ x) hI hs hg hev hg₁ hs₁ v
+
 end IsHermitianLine
 
 end Structure

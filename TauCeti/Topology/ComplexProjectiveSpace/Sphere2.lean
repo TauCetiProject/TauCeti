@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
 public import TauCeti.Topology.Sphere.Suspension
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # The Hopf map `S³ → S²` and `CP¹ = S²`
@@ -63,18 +64,12 @@ private theorem norm_hopfVector {a b : ℂ} (h : ‖a‖ ^ 2 + ‖b‖ ^ 2 = 1) 
     Matrix.tail_cons, Matrix.head_cons]
   linear_combination (‖a‖ ^ 2 + ‖b‖ ^ 2 + 1) * h + 4 * hz
 
-/-- The two coordinates of a unit vector of `ℂ²` have square norms summing to `1`. -/
-private theorem norm_sq_add_norm_sq (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
-    ‖(v : EuclideanSpace ℂ (Fin 2)) 0‖ ^ 2 + ‖(v : EuclideanSpace ℂ (Fin 2)) 1‖ ^ 2 = 1 := by
-  have h := EuclideanSpace.norm_sq_eq (v : EuclideanSpace ℂ (Fin 2))
-  rw [norm_eq_of_mem_sphere v, Fin.sum_univ_two] at h
-  linarith
-
 /-- **The Hopf map** `S³ → S²`, `(a, b) ↦ (|a|² - |b|², 2 Re (a conj b), 2 Im (a conj b))`, from
 the unit sphere of `ℂ²` to the unit sphere of `ℝ³`. -/
 def hopfSphere2 : C(sphere (0 : EuclideanSpace ℂ (Fin 2)) 1, Sphere2) where
   toFun v := ⟨hopfVector ((v : EuclideanSpace ℂ (Fin 2)) 0) ((v : EuclideanSpace ℂ (Fin 2)) 1),
-    mem_sphere_zero_iff_norm.2 (norm_hopfVector (norm_sq_add_norm_sq v))⟩
+    mem_sphere_zero_iff_norm.2 (norm_hopfVector (by
+      simpa only [Complex.normSq_eq_norm_sq] using TauCeti.normSq_add_normSq_sphere v))⟩
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
     exact continuous_hopfVector.comp (f := fun v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1 ↦
@@ -146,8 +141,9 @@ theorem hopfSphere2_eq_hopfSphere2_iff {v w : sphere (0 : EuclideanSpace ℂ (Fi
   have h1 := hcoord 1
   have h2 := hcoord 2
   simp only [coe_hopfSphere2_apply] at h1 h2
-  obtain ⟨c, hc, hca, hcb⟩ := exists_norm_eq_one_mul_eq (norm_sq_add_norm_sq v)
-    (norm_sq_add_norm_sq w) (by simpa [coe_hopfSphere2_apply] using hcoord 0)
+  obtain ⟨c, hc, hca, hcb⟩ := exists_norm_eq_one_mul_eq
+    (by simpa only [Complex.normSq_eq_norm_sq] using TauCeti.normSq_add_normSq_sphere v)
+    (by simpa only [Complex.normSq_eq_norm_sq] using TauCeti.normSq_add_normSq_sphere w) (by simpa [coe_hopfSphere2_apply] using hcoord 0)
     (Complex.ext (by simpa using h1) (by simpa using h2))
   refine ⟨⟨c, mem_sphere_zero_iff_norm.2 hc⟩, Subtype.ext ?_⟩
   ext i
