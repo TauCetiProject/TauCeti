@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
-public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
@@ -38,7 +37,7 @@ many constant terms of `f` are nonzero.
 
 * `HeckeRing.GLn.finite_support_constantTerm`: if `R` embeds in `K` and `π` is the image of a
   non-unit of `R`, only finitely many constant terms are nonzero.
-* `HeckeRing.GLn.map_constantTerm_indicatorDoubleCoset`: the constant terms of the indicator
+* `RingHom.map_constantTerm_indicatorDoubleCoset`: the constant terms of the indicator
   function of a double coset are compatible with homomorphisms of the coefficients.
 * `HeckeRing.GLn.constantTerm_indicatorDoubleCoset_add_const`: the constant terms of the indicator
   function of `GL_m(R) π ^ b GL_m(R)` do not change when the same integer is added to all the
@@ -100,8 +99,9 @@ theorem finite_support_constantTerm [FaithfulSMul R K] {ϖ : R} {π : Kˣ} (hϖ 
 
 /-- The constant terms of the indicator function of a double coset are compatible with homomorphisms
 of the coefficients. -/
-theorem map_constantTerm_indicatorDoubleCoset {B : Type*} [CommSemiring B] (f : A →+* B) (π : Kˣ)
-    (g : GL m K) [(ConjAct.toConjAct g • integralGL R K m).IsFiniteRelIndex (integralGL R K m)]
+theorem _root_.RingHom.map_constantTerm_indicatorDoubleCoset {B : Type*} [CommSemiring B]
+    (f : A →+* B) (π : Kˣ) (g : GL m K)
+    [(ConjAct.toConjAct g • integralGL R K m).IsFiniteRelIndex (integralGL R K m)]
     (a : m → ℤ) :
     f (constantTerm π (indicatorDoubleCoset (integralGL R K m) A g) a) =
       constantTerm π (indicatorDoubleCoset (integralGL R K m) B g) a := by
@@ -110,24 +110,16 @@ theorem map_constantTerm_indicatorDoubleCoset {B : Type*} [CommSemiring B] (f : 
     ((indicatorDoubleCoset (integralGL R K m) A g).finite_support_apply_mul_out _ _)]
   simp [Set.indicator_apply, apply_ite f]
 
-/-- The conjugate of `GL_m(R)` by `π ^ b` does not change when the same integer is added to all the
-entries of `b`. So the finiteness of its relative index, which the indicator function of
-`GL_m(R) π ^ b GL_m(R)` assumes, does not change either. -/
-theorem toConjAct_diagGL_zpow_add_const_smul_integralGL {π : Kˣ} (b : m → ℤ) (c : ℤ) :
-    ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c)) • integralGL R K m =
-      ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) • integralGL R K m := by
-  have hz := scalar_mem_center (ι := m) (π ^ c)
-  rw [diagGL_zpow_add_const, ← Subgroup.mem_center_iff.1 hz, map_mul, mul_smul,
-    Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.center_le_normalizer _ hz)]
-
 /-- The constant term of the indicator function of `GL_m(R) π ^ b GL_m(R)` at `a` does not change
-when the same integer is added to all the entries of `a` and `b`. The two finiteness assumptions
-are equivalent by `HeckeRing.GLn.toConjAct_diagGL_zpow_add_const_smul_integralGL`. -/
+when the same integer is added to all the entries of `a` and `b`. The finiteness assumption on
+`π ^ b` follows from the one on `π ^ (b + c)`, by
+`HeckeRing.GLn.toConjAct_diagGL_zpow_add_const_smul_integralGL`. -/
 theorem constantTerm_indicatorDoubleCoset_add_const {π : Kˣ} (a b : m → ℤ) (c : ℤ)
-    [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) •
-      integralGL R K m).IsFiniteRelIndex (integralGL R K m)]
-    [(ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c)) •
+    [h : (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c)) •
       integralGL R K m).IsFiniteRelIndex (integralGL R K m)] :
+    letI : (ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) •
+        integralGL R K m).IsFiniteRelIndex (integralGL R K m) :=
+      toConjAct_diagGL_zpow_add_const_smul_integralGL (R := R) (K := K) b c ▸ h
     constantTerm π (indicatorDoubleCoset (integralGL R K m) A
         (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c))) (fun i ↦ a i + c) =
       constantTerm π (indicatorDoubleCoset (integralGL R K m) A

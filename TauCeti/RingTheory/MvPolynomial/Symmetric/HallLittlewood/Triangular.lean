@@ -307,6 +307,7 @@ theorem exists_hallLittlewood_eq_sum_smul_msymm (t : R) {lam : n.Partition}
 
 /-- **Hall–Littlewood polynomials are monic**: for a decreasing weight `λ`, the coefficient of `x^λ`
 in `P_λ(x; t)` is `1`, over every commutative ring. -/
+@[simp]
 theorem coeff_hallLittlewood_self (t : R) {lam : Fin N → ℕ} (hlam : Antitone lam) :
     (hallLittlewood t lam).coeff (Finsupp.equivFunOnFinite.symm lam) = 1 := by
   set ν := (YoungDiagram.ofRowLensFin lam hlam).toPartition rfl
@@ -326,6 +327,7 @@ theorem coeff_hallLittlewood_self (t : R) {lam : Fin N → ℕ} (hlam : Antitone
 
 /-- For a decreasing weight `λ`, the coefficient of `x^(λ ∘ σ)` in `P_λ(x; t)` is `1` for every
 permutation `σ`, since `P_λ` is symmetric. -/
+@[simp]
 theorem coeff_hallLittlewood_comp_perm (t : R) {lam : Fin N → ℕ} (hlam : Antitone lam)
     (σ : Equiv.Perm (Fin N)) :
     (hallLittlewood t lam).coeff (Finsupp.equivFunOnFinite.symm (lam ∘ σ)) = 1 := by

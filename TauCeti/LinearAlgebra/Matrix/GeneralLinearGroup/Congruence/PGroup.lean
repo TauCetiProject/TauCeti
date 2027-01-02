@@ -5,15 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.PGroup
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 import Mathlib.RingTheory.Noetherian.Nilpotent
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Block
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.RingTheory.Ideal.Quotient.Radical
 
 /-!
 # The kernel of reduction on `GL_n` is a `p`-group
@@ -68,14 +66,13 @@ theorem isPGroup_map_quotientMk_upperUnitriangularCongruenceSubgroup {m R : Type
     (hp : (p : R) ∈ J.radical) :
     IsPGroup p ((upperUnitriangularCongruenceSubgroup m I).map
       (GeneralLinearGroup.map (Ideal.Quotient.mk J))) := by
-  have hnil {a : R} (ha : a ∈ J.radical) : IsNilpotent (Ideal.Quotient.mk J a) := by
-    obtain ⟨k, hk⟩ := ha
-    exact ⟨k, by rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem.2 hk]⟩
   have hker : IsPGroup p
       (GeneralLinearGroup.map (n := m) (Ideal.Quotient.factor J.le_radical)).ker := by
-    refine GeneralLinearGroup.isPGroup_ker_map _ (fun a ha ↦ ?_) (by simpa using hnil hp)
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    exact hnil (Ideal.Quotient.eq_zero_iff_mem.1 ha)
+    have h := (Ideal.Quotient.factor_ker_radical J).le
+    refine GeneralLinearGroup.isPGroup_ker_map _ h (mem_nilradical.1 (h ?_))
+    rw [RingHom.mem_ker, map_natCast, ← map_natCast (Ideal.Quotient.mk _),
+      Ideal.Quotient.eq_zero_iff_mem]
+    exact hp
   have hU : IsPGroup p (upperUnitriangularGroup m (R ⧸ J.radical)) := by
     rw [upperUnitriangularGroup_eq_unitriangularSubgroup_id]
     refine isPGroup_unitriangularSubgroup _ ?_

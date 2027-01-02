@@ -81,22 +81,15 @@ theorem card_filter_pow_dvd_out_add {ϖ : A} (hϖ : Irreducible ϖ) {s r : ℕ} 
       Ideal.Quotient.subsingleton_iff.2 (by rw [pow_zero, Ideal.one_eq_top])
     simp
   have : Finite (ResidueField A) := Nat.finite_of_card_ne_zero (ne_zero_pow hr0 hr)
-  have hmem (a : A) : ϖ ^ s ∣ a ↔ a ∈ maximalIdeal A ^ s := by
-    rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.mem_span_singleton]
-  rw [← ncard_image_quotient_mk_maximalIdeal_pow hsr, ← Set.ncard_coe_finset,
-    ← Set.ncard_image_of_injective _ (add_left_injective (Ideal.Quotient.mk _ c))]
-  congr 1
-  ext z
-  simp only [Finset.coe_filter_univ, Set.mem_image, Set.mem_ofPred_eq, hmem, SetLike.mem_coe]
-  constructor
-  · rintro ⟨e, he, rfl⟩
-    exact ⟨_, he, by rw [map_add, Ideal.Quotient.mk_out]⟩
-  · rintro ⟨a, ha, rfl⟩
-    refine ⟨Ideal.Quotient.mk _ (a - c), ?_, by rw [← map_add, sub_add_cancel]⟩
-    have h := Ideal.pow_le_pow_right (I := maximalIdeal A) hsr
-      (Ideal.Quotient.eq.1 (Ideal.Quotient.mk_out (Ideal.Quotient.mk (maximalIdeal A ^ r) (a - c))))
-    convert add_mem h ha using 1
-    ring
+  rw [← ncard_image_quotient_mk_maximalIdeal_pow hsr, ← Set.ncard_coe_finset]
+  refine Set.ncard_congr' ((Equiv.addRight (Ideal.Quotient.mk _ c)).subtypeEquiv fun e ↦ ?_)
+  rw [← Ideal.map_eq_image_of_surjective _ Ideal.Quotient.mk_surjective]
+  have he : e + Ideal.Quotient.mk _ c = Ideal.Quotient.mk _ (e.out + c) := by
+    rw [map_add, Ideal.Quotient.mk_out]
+  simp only [Equiv.coe_addRight]
+  rw [Finset.mem_coe, Finset.mem_filter_univ, he, SetLike.mem_coe,
+    Ideal.mem_quotient_iff_mem (Ideal.pow_le_pow_right hsr), ← Ideal.mem_span_singleton,
+    hϖ.span_pow_eq_maximalIdeal_pow]
 
 /-- There are `q ^ (r - s) - q ^ (r - (s + 1))` classes of valuation exactly `s` modulo
 `𝓂 ^ r`. The assumption `s < r` makes valuation `s` independent of the representative. -/

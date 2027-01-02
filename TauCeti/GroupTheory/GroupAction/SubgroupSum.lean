@@ -5,22 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Perm.Finite
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.RepresentationTheory.FunLeft
 
 /-!
-# Sums over subgroups acting on a finite set
+# Sums over subgroups acting through finitely many permutations
 
-Let a group `G` act on a finite set `X`, let `H` be a subgroup of `G` and `f : X → V` a function
-with values in a commutative additive monoid. The group `H` may be infinite, but it acts through a
-finite group of permutations of `X`. This file studies the sum of `f (σ x)` over the permutations
-`σ` of `X` which come from `H` (`Subgroup.actionSum`), an unnormalized average of `f` over the orbit
-`H x`.
+Let a group `G` act on a set `X`, let `H` be a subgroup of `G` which acts through a finite group of
+permutations of `X`, for example because `X` is finite, and let `f : X → V` be a function with
+values in a commutative additive monoid. The group `H` may be infinite. This file studies the sum of
+`f (σ x)` over the permutations `σ` of `X` which come from `H` (`Subgroup.actionSum`), an
+unnormalized average of `f` over the orbit `H x`.
 
-The main result is a criterion to evaluate `∑ x, f x`. If `f` is constant on the orbit `H x₀` and
-the sums of `f` over `H` do not depend on the point, then `∑ x, f x = |X| f x₀`, provided that the
-order of the group of permutations which come from `H` can be cancelled in `V`.
+The main result is a criterion to evaluate `∑ x, f x` for a finite `X`. If `f` is constant on the
+orbit `H x₀` and the sums of `f` over `H` do not depend on the point, then `∑ x, f x = |X| f x₀`,
+provided that the order of the group of permutations which come from `H` can be cancelled in `V`.
 
 To see that the sums at `x` and at `s x` agree, for an element `s` of `G` outside `H`, one can
 proceed in two steps.
@@ -62,11 +62,12 @@ open MulAction Finset
 
 namespace Subgroup
 
-variable {G X V : Type*} [Group G] [MulAction G X] [Finite X] [AddCommMonoid V]
+variable {G X V : Type*} [Group G] [MulAction G X] [AddCommMonoid V]
 
-/-- The sum of `f (σ x)` over the permutations `σ` of the finite set `X` which come from the
-subgroup `H` of the acting group. -/
-noncomputable def actionSum (H : Subgroup G) (f : X → V) (x : X) : V :=
+/-- The sum of `f (σ x)` over the permutations `σ` of `X` which come from the subgroup `H` of the
+acting group, if there are finitely many of them. -/
+noncomputable def actionSum (H : Subgroup G) [Finite (H.map (toPermHom G X))] (f : X → V)
+    (x : X) : V :=
   have := Fintype.ofFinite (H.map (toPermHom G X))
   ∑ σ : H.map (toPermHom G X), f ((σ : Equiv.Perm X) x)
 
@@ -76,41 +77,60 @@ theorem actionSum_apply (H : Subgroup G) [Fintype (H.map (toPermHom G X))] (f : 
   rw [actionSum]
   convert rfl
 
+/-- The sums over `H` are the norm of `f` for the action of the permutations which come from `H` on
+the functions on `X`. -/
+private theorem actionSum_eq_norm (H : Subgroup G) [Fintype (H.map (toPermHom G X))] (f : X → V) :
+    H.actionSum f =
+      ((Representation.trivial ℕ (H.map (toPermHom G X)) V).funLeft X).norm f := by
+  ext x
+  rw [actionSum_apply, Representation.norm, LinearMap.sum_apply, Finset.sum_apply]
+  exact Fintype.sum_equiv (Equiv.inv _) _ _ fun σ ↦ by simp [Subgroup.smul_def]
+
+section Finite
+
+variable (H : Subgroup G) [Finite (H.map (toPermHom G X))]
+
 /-- The sums over `H` are constant on the orbits of `H`. -/
-theorem actionSum_smul (H : Subgroup G) (f : X → V) {h : G} (hh : h ∈ H) (x : X) :
+@[simp]
+theorem actionSum_smul (f : X → V) {h : G} (hh : h ∈ H) (x : X) :
     H.actionSum f (h • x) = H.actionSum f x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
-  simp only [actionSum_apply]
-  exact Fintype.sum_equiv (Equiv.mulRight ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ (by simp)
+  rw [actionSum_eq_norm]
+  simpa [Subgroup.smul_def] using congrFun (Representation.self_norm_apply
+    ((Representation.trivial ℕ (H.map (toPermHom G X)) V).funLeft X)
+      ⟨_, mem_map_of_mem (toPermHom G X) hh⟩⁻¹ f) x
 
 /-- The sums over `H` do not change when the function is translated by an element of `H`. -/
-theorem actionSum_comp_smul (H : Subgroup G) (f : X → V) {h : G} (hh : h ∈ H) (x : X) :
+@[simp]
+theorem actionSum_comp_smul (f : X → V) {h : G} (hh : h ∈ H) (x : X) :
     H.actionSum (fun y ↦ f (h • y)) x = H.actionSum f x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
-  simp only [actionSum_apply]
-  exact Fintype.sum_equiv (Equiv.mulLeft ⟨_, mem_map_of_mem (toPermHom G X) hh⟩) _ _ (by simp)
+  have hf : (fun y ↦ f (h • y)) = (Representation.trivial ℕ (H.map (toPermHom G X)) V).funLeft X
+      ⟨_, mem_map_of_mem (toPermHom G X) hh⟩⁻¹ f := by
+    ext y
+    simp [Subgroup.smul_def]
+  rw [actionSum_eq_norm, actionSum_eq_norm, hf, Representation.norm_self_apply]
 
 /-- The sums over `H` of the zero function are zero. -/
 @[simp]
-theorem actionSum_zero (H : Subgroup G) (x : X) : H.actionSum (0 : X → V) x = 0 := by
+theorem actionSum_zero (x : X) : H.actionSum (0 : X → V) x = 0 := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
-  simp [actionSum_apply]
+  rw [actionSum_eq_norm, map_zero, Pi.zero_apply]
 
 /-- The sums over `H` are additive in the function. -/
-theorem actionSum_add (H : Subgroup G) (f g : X → V) (x : X) :
+theorem actionSum_add (f g : X → V) (x : X) :
     H.actionSum (f + g) x = H.actionSum f x + H.actionSum g x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
-  simp [actionSum_apply, sum_add_distrib]
+  simp only [actionSum_eq_norm, map_add, Pi.add_apply]
 
 /-- The sums over `H` of a finite sum of functions are the sums of those of the functions. -/
-theorem actionSum_sum (H : Subgroup G) {ι : Type*} (s : Finset ι) (f : ι → X → V) (x : X) :
+theorem actionSum_sum {ι : Type*} (s : Finset ι) (f : ι → X → V) (x : X) :
     H.actionSum (fun y ↦ ∑ i ∈ s, f i y) x = ∑ i ∈ s, H.actionSum (f i) x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
-  simp only [actionSum_apply]
-  exact sum_comm
+  simp only [actionSum_eq_norm, ← Finset.sum_fn, map_sum, Finset.sum_apply]
 
 /-- If `f` is constant on the orbit `H x`, then its sum over `H` at `x` is a multiple of `f x`. -/
-theorem actionSum_eq_card_nsmul_of_forall_smul_eq (H : Subgroup G) {f : X → V} {x : X}
+theorem actionSum_eq_card_nsmul_of_forall_smul_eq {f : X → V} {x : X}
     (h : ∀ g ∈ H, f (g • x) = f x) :
     H.actionSum f x = Nat.card (H.map (toPermHom G X)) • f x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
@@ -118,6 +138,8 @@ theorem actionSum_eq_card_nsmul_of_forall_smul_eq (H : Subgroup G) {f : X → V}
   refine sum_eq_card_nsmul fun σ _ ↦ ?_
   obtain ⟨_, g, hg, rfl⟩ := σ
   simpa only [toPermHom_apply, toPerm_apply] using h g hg
+
+end Finite
 
 /-- The sum over `X` of the sums over `H` is a multiple of the sum of `f`. -/
 theorem sum_actionSum [Fintype X] (H : Subgroup G) (f : X → V) :
@@ -129,8 +151,8 @@ theorem sum_actionSum [Fintype X] (H : Subgroup G) (f : X → V) :
 
 /-- If `s` normalizes `H`, then the sum of `f` over `H` at `s x` is the sum at `x` of the translate
 of `f` by `s`. -/
-theorem actionSum_smul_eq_actionSum_comp_smul {H : Subgroup G} {s : G}
-    (hs : s ∈ normalizer (H : Set G)) (f : X → V) (x : X) :
+theorem actionSum_smul_eq_actionSum_comp_smul {H : Subgroup G} [Finite (H.map (toPermHom G X))]
+    {s : G} (hs : s ∈ normalizer (H : Set G)) (f : X → V) (x : X) :
     H.actionSum f (s • x) = H.actionSum (fun y ↦ f (s • y)) x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
   simp only [actionSum_apply]
@@ -142,37 +164,54 @@ section RelIndex
 
 attribute [local instance] Subgroup.fintypeOfFinite Subgroup.fintypeQuotientOfFiniteIndex
 
+/-- Let `A ≤ B` be finite subgroups and let `F` have the same sum over `b A` as over `A` for every
+`b` in `B`. Then its sum over `B` is the index of `A` times its sum over `A`. -/
+private theorem sum_eq_relIndex_nsmul {P : Type*} [Group P] {A B : Subgroup P} [Fintype A]
+    [Fintype B] (hAB : A ≤ B) {F : P → V}
+    (hF : ∀ b ∈ B, ∑ a : A, F (b * a) = ∑ a : A, F a) :
+    ∑ b : B, F b = A.relIndex B • ∑ a : A, F a := by
+  rw [relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
+    (A.subgroupOf B).sum_eq_sum_leftCosets fun b : B ↦ F b]
+  refine sum_eq_card_nsmul fun q _ ↦ ?_
+  rw [← hF q.out q.out.property]
+  exact Fintype.sum_equiv (subgroupOfEquivOfLe hAB).toEquiv _ _ fun a ↦ by simp
+
+variable {H P : Subgroup G} [Finite (H.map (toPermHom G X))] [Finite (P.map (toPermHom G X))]
+
 /-- If `H ≤ P` and the sum of `f` over `H` at `x` does not change when `f` is translated by `P`,
 then the sum of `f` over `P` at `x` is a multiple of the one over `H`. The factor is the index in
 the groups of permutations. -/
-theorem actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul {H P : Subgroup G} (hHP : H ≤ P)
-    {f : X → V} {x : X} (hf : ∀ p ∈ P, H.actionSum (fun y ↦ f (p • y)) x = H.actionSum f x) :
+theorem actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul (hHP : H ≤ P) {f : X → V} {x : X}
+    (hf : ∀ p ∈ P, H.actionSum (fun y ↦ f (p • y)) x = H.actionSum f x) :
     P.actionSum f x =
       (H.map (toPermHom G X)).relIndex (P.map (toPermHom G X)) • H.actionSum f x := by
-  rw [actionSum_apply, relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
-    ((H.map (toPermHom G X)).subgroupOf (P.map (toPermHom G X))).sum_eq_sum_leftCosets
-      fun σ : P.map (toPermHom G X) ↦ f ((σ : Equiv.Perm X) x)]
-  refine sum_eq_card_nsmul fun q _ ↦ ?_
-  obtain ⟨p, hp, hq⟩ := q.out.property
-  rw [← hf p hp, actionSum_apply]
-  exact Fintype.sum_equiv (subgroupOfEquivOfLe (map_mono hHP)).toEquiv _ _
-    fun τ ↦ by simp [← hq]
+  have := Fintype.ofFinite (H.map (toPermHom G X))
+  have := Fintype.ofFinite (P.map (toPermHom G X))
+  simp only [actionSum_apply] at hf ⊢
+  refine sum_eq_relIndex_nsmul (map_mono hHP) (F := fun σ : Equiv.Perm X ↦ f (σ x)) ?_
+  rintro _ ⟨p, hp, rfl⟩
+  simpa using hf p hp
 
 /-- If `H ≤ P` and the sums of `f` over `H` are constant on the orbit `P x`, then the sum of `f`
 over `P` at `x` is a multiple of the one over `H`. The factor is the index in the groups of
 permutations. -/
-theorem actionSum_eq_relIndex_nsmul_of_actionSum_smul {H P : Subgroup G} (hHP : H ≤ P) {f : X → V}
-    {x : X} (hf : ∀ p ∈ P, H.actionSum f (p • x) = H.actionSum f x) :
+theorem actionSum_eq_relIndex_nsmul_of_actionSum_smul (hHP : H ≤ P) {f : X → V} {x : X}
+    (hf : ∀ p ∈ P, H.actionSum f (p • x) = H.actionSum f x) :
     P.actionSum f x =
       (H.map (toPermHom G X)).relIndex (P.map (toPermHom G X)) • H.actionSum f x := by
-  rw [actionSum_apply, relIndex, index, Nat.card_eq_fintype_card, ← Finset.card_univ,
-    ((H.map (toPermHom G X)).subgroupOf (P.map (toPermHom G X))).sum_eq_sum_rightCosets
-      fun σ : P.map (toPermHom G X) ↦ f ((σ : Equiv.Perm X) x)]
-  refine sum_eq_card_nsmul fun q _ ↦ ?_
-  obtain ⟨p, hp, hq⟩ := q.out.property
-  rw [← hf p⁻¹ (inv_mem hp), actionSum_apply]
-  exact Fintype.sum_equiv (subgroupOfEquivOfLe (map_mono hHP)).toEquiv _ _
-    fun τ ↦ by simp [← hq]
+  have := Fintype.ofFinite (H.map (toPermHom G X))
+  have := Fintype.ofFinite (P.map (toPermHom G X))
+  -- sum over the inverses, which exchanges left and right cosets
+  have hinv (A : Subgroup G) [Fintype (A.map (toPermHom G X))] (y : X) :
+      A.actionSum f y = ∑ σ : A.map (toPermHom G X), f ((σ : Equiv.Perm X)⁻¹ y) := by
+    rw [actionSum_apply]
+    exact Fintype.sum_equiv (Equiv.inv _) _ _ fun σ ↦ by simp
+  rw [hinv P, hinv H]
+  refine sum_eq_relIndex_nsmul (map_mono hHP) (F := fun σ : Equiv.Perm X ↦ f (σ⁻¹ x)) ?_
+  rintro _ ⟨p, hp, rfl⟩
+  have h := hf p⁻¹ (inv_mem hp)
+  rw [hinv H, hinv H] at h
+  simpa [← map_inv] using h
 
 end RelIndex
 
@@ -180,9 +219,10 @@ end RelIndex
 `f (s (u i) x)` and of `f ((v i) x)` over `i` agree for all `x`. If multiplication by the number of
 elements of `ι` is injective on `V`, then the translate of `f` by `s` has the same sums over `H` as
 `f`. -/
-theorem actionSum_comp_smul_of_sum_eq (H : Subgroup G) {ι : Type*} [Fintype ι]
-    (hι : IsSMulRegular V (Fintype.card ι)) {f : X → V} {s : G} {u v : ι → G} (hu : ∀ i, u i ∈ H)
-    (hv : ∀ i, v i ∈ H) (h : ∀ x, ∑ i, f (s • u i • x) = ∑ i, f (v i • x)) (x : X) :
+theorem actionSum_comp_smul_of_sum_eq (H : Subgroup G) [Finite (H.map (toPermHom G X))]
+    {ι : Type*} [Fintype ι] (hι : IsSMulRegular V (Fintype.card ι)) {f : X → V} {s : G}
+    {u v : ι → G} (hu : ∀ i, u i ∈ H) (hv : ∀ i, v i ∈ H)
+    (h : ∀ x, ∑ i, f (s • u i • x) = ∑ i, f (v i • x)) (x : X) :
     H.actionSum (fun y ↦ f (s • y)) x = H.actionSum f x := by
   refine hι ?_
   dsimp only
@@ -201,11 +241,14 @@ theorem actionSum_comp_smul_of_sum_eq (H : Subgroup G) {ι : Type*} [Fintype ι]
 /-- Let `J ≤ H`, let `s` normalize `J`, and suppose that every element of `H` is a product `j u`
 with `j ∈ J` such that `u` fixes `x` and `f` is invariant under `u`. If the translate of `f` by `s`
 has the same sum over `H` at `x` as `f`, then the sums of `f` over `H` at `s x` and at `x` agree. -/
-theorem actionSum_smul_eq_of_forall_exists_eq_mul {J H : Subgroup G} (hJH : J ≤ H) {s : G}
-    (hs : s ∈ normalizer (J : Set G)) {f : X → V} {x : X}
+theorem actionSum_smul_eq_of_forall_exists_eq_mul {J H : Subgroup G}
+    [Finite (H.map (toPermHom G X))] (hJH : J ≤ H) {s : G} (hs : s ∈ normalizer (J : Set G))
+    {f : X → V} {x : X}
     (hH : ∀ h ∈ H, ∃ j ∈ J, ∃ u, h = j * u ∧ u • x = x ∧ ∀ y, f (u • y) = f y)
     (hf : H.actionSum (fun y ↦ f (s • y)) x = H.actionSum f x) :
     H.actionSum f (s • x) = H.actionSum f x := by
+  have : Finite (J.map (toPermHom G X)) :=
+    .of_injective _ (inclusion_injective (map_mono hJH))
   rw [← hf, actionSum_eq_relIndex_nsmul_of_actionSum_comp_smul hJH fun h hh ↦ ?_,
     actionSum_eq_relIndex_nsmul_of_actionSum_smul hJH fun h hh ↦ ?_,
     actionSum_smul_eq_actionSum_comp_smul hs]

@@ -68,6 +68,14 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
   `γ ∈ GL_ι(R)` with integral entries lies in `GL_ι(R)`, since its determinant is that of `γ`
   (`HeckeRing.GLn.det_inv_mul_map_mul`).
+* `HeckeRing.GLn.diagGL_zpow_inv_mul_map_mul_mem_integralGL`: for `ϖ ∈ R` with image a unit `π` of
+  `K`, the conjugate `diag(π ^ λ)⁻¹ γ diag(π ^ λ)` is integral when `ϖ ^ (λ_a - λ_b)` divides
+  `γ_{ab}` for all `a`, `b` with `λ_b ≤ λ_a`. This applies to lower triangular `γ` if `λ` is
+  decreasing (`HeckeRing.GLn.diagGL_zpow_inv_mul_map_mul_mem_integralGL_of_isLowerTriangular`), and
+  to `γ` congruent to `1` modulo a large power of `ϖ`
+  (`HeckeRing.GLn.exists_forall_mem_ker_diagGL_zpow_inv_mul_map_mul_mem_integralGL`).
+* `HeckeRing.GLn.toConjAct_diagGL_zpow_add_const_smul_integralGL`: the conjugate of `GL_ι(R)` by
+  `π ^ b` does not change when the same integer is added to all the entries of `b`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul`: the conjugation step of the
   congruence argument: if `b g` and `c g⁻¹` are integral, the conjugate of `γ = 1 + b c C` is the
   integral matrix `g⁻¹ γ g = 1 + (c g⁻¹) C (b g)`, so it lies in `GL_ι(R)`.
@@ -254,6 +262,87 @@ theorem inv_mul_map_mul_mem_integralGL_of_map_eq (hinj : Function.Injective (alg
     (hA : A.map (algebraMap R K) = ↑(g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g)) :
     g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι :=
   mem_integralGL_of_map_eq hinj hA (det_inv_mul_map_mul g γ)
+
+/-- The conjugate of `GL_ι(R)` by `π ^ b` does not change when the same integer is added to all the
+entries of `b`. -/
+theorem toConjAct_diagGL_zpow_add_const_smul_integralGL {π : Kˣ} (b : ι → ℤ) (c : ℤ) :
+    ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ (b i + c)) • integralGL R K ι =
+      ConjAct.toConjAct (GeneralLinearGroup.diagonal fun i ↦ π ^ b i) • integralGL R K ι := by
+  have hz := TauCeti.scalar_mem_center (ι := ι) (π ^ c)
+  rw [TauCeti.diagGL_zpow_add_const, ← mem_center_iff.1 hz, map_mul, mul_smul,
+    conjAct_pointwise_smul_eq_self (center_le_normalizer _ hz)]
+
+section DiagonalConjugates
+
+variable {ϖ : R} {π : Kˣ}
+
+/-- **Integral conjugates by a diagonal matrix of powers.** Conjugation by `π ^ λ` keeps an element
+`γ` of `GL_ι(R)` integral if `ϖ ^ (λ_a - λ_b)` divides the entry `γ_{ab}` whenever `λ_b ≤ λ_a`. -/
+theorem diagGL_zpow_inv_mul_map_mul_mem_integralGL (hπ : algebraMap R K ϖ = π) {lam : ι → ℤ}
+    {γ : GL ι R}
+    (h : ∀ a b, lam b ≤ lam a → ϖ ^ (lam a - lam b).toNat ∣ (γ : Matrix ι ι R) a b) :
+    (GeneralLinearGroup.diagonal fun a ↦ π ^ lam a)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
+      GeneralLinearGroup.diagonal (fun a ↦ π ^ lam a) ∈ integralGL R K ι := by
+  have h' (a b : ι) : ϖ ^ (lam a - lam b).toNat ∣ (γ : Matrix ι ι R) a b := by
+    rcases le_total (lam b) (lam a) with hab | hab
+    · exact h a b hab
+    · rw [Int.toNat_eq_zero.2 (sub_nonpos.2 hab), pow_zero]
+      exact one_dvd _
+  choose c hc using h'
+  refine mem_integralGL_iff.2 ⟨of fun a b ↦ ϖ ^ (lam b - lam a).toNat * c a b, ?_, ?_⟩
+  · -- the determinant is that of `γ`, since the exponents have the same sum along a permutation
+    have hσ (σ : Equiv.Perm ι) :
+        ∑ a, (lam a - lam (σ a)).toNat = ∑ a, (lam (σ a) - lam a).toNat := by
+      zify
+      rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
+      calc ∑ a, (((lam a - lam (σ a)).toNat : ℤ) - (lam (σ a) - lam a).toNat)
+          = ∑ a, (lam a - lam (σ a)) := Finset.sum_congr rfl fun a _ ↦ by omega
+        _ = 0 := by rw [Finset.sum_sub_distrib, Equiv.sum_comp σ lam, sub_self]
+    convert isUnits_det_units γ using 1
+    simp only [det_apply, of_apply, hc, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, hσ]
+  · ext a b
+    have hpow : (π ^ (lam b - lam a).toNat : Kˣ) =
+        (π ^ lam a)⁻¹ * π ^ (lam a - lam b).toNat * π ^ lam b := by
+      rw [← zpow_natCast, ← zpow_natCast, ← _root_.zpow_neg, ← _root_.zpow_add, ← _root_.zpow_add]
+      congr 1
+      omega
+    rw [TauCeti.diagGL_inv_mul_mul_apply, GeneralLinearGroup.map_apply, map_apply, of_apply, hc,
+      map_mul, map_mul, map_pow, map_pow, hπ, ← Units.val_pow_eq_pow_val, hpow]
+    push_cast
+    ring
+
+/-- For a decreasing `λ`, conjugation by `π ^ λ` keeps the lower triangular elements of `GL_ι(R)`
+integral. -/
+theorem diagGL_zpow_inv_mul_map_mul_mem_integralGL_of_isLowerTriangular {m : Type*} [Fintype m]
+    [LinearOrder m] (hπ : algebraMap R K ϖ = π) {lam : m → ℤ} (hlam : Antitone lam) {γ : GL m R}
+    (hγ : (γ : Matrix m m R).IsLowerTriangular) :
+    (GeneralLinearGroup.diagonal fun a ↦ π ^ lam a)⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ *
+      GeneralLinearGroup.diagonal (fun a ↦ π ^ lam a) ∈ integralGL R K m := by
+  refine diagGL_zpow_inv_mul_map_mul_mem_integralGL hπ fun a b hab ↦ ?_
+  rcases lt_or_ge a b with h | h
+  · rw [hγ h]
+    exact dvd_zero _
+  · rw [le_antisymm (hlam h) hab, sub_self, Int.toNat_zero, pow_zero]
+    exact one_dvd _
+
+/-- If `N` is large, then conjugation by `π ^ λ` keeps the elements of `GL_ι(R)` which are congruent
+to `1` modulo `ϖ ^ N` integral. -/
+theorem exists_forall_mem_ker_diagGL_zpow_inv_mul_map_mul_mem_integralGL
+    (hπ : algebraMap R K ϖ = π) (lam : ι → ℤ) :
+    ∃ N : ℕ, ∀ γ ∈ (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk (Ideal.span {ϖ} ^ N))).ker,
+      (GeneralLinearGroup.diagonal fun a ↦ π ^ lam a)⁻¹ *
+        GeneralLinearGroup.map (algebraMap R K) γ *
+          GeneralLinearGroup.diagonal (fun a ↦ π ^ lam a) ∈ integralGL R K ι := by
+  refine ⟨Finset.univ.sup fun e : ι × ι ↦ (lam e.1 - lam e.2).toNat, fun γ hγ ↦
+    diagGL_zpow_inv_mul_map_mul_mem_integralGL hπ fun a b _ ↦ ?_⟩
+  rcases eq_or_ne a b with rfl | hne
+  · simp
+  have h := GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hγ hne
+  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
+  exact (pow_dvd_pow _ (Finset.le_sup (f := fun e : ι × ι ↦ (lam e.1 - lam e.2).toNat)
+    (Finset.mem_univ (a, b)))).trans h
+
+end DiagonalConjugates
 
 /-- **The conjugation step of the congruence argument.** Let `algebraMap R K` be injective. If
 `b g = A` and `c g⁻¹ = B` are integral and `γ = 1 + b c C` for a matrix `C` over `R`, then the

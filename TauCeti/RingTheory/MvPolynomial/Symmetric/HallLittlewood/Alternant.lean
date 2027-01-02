@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood
 import TauCeti.Algebra.BigOperators.Finset.Pairs.Covering
-import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
@@ -27,10 +26,12 @@ transposition, the values of `R` satisfy the linear relation
 
 `t (R_{a + e_i} + R_{s a + e_i}) = R_{a + e_j} + R_{s a + e_j}`,
 
-since the factor `x_{w i} - t x_{w j}` is all that distinguishes `i` from `j`. If moreover the image
-of `t` in the field is nonzero, then summing the relation over a string `a, a + α, …, a + d α` with
-`α = e_j - e_i` and `a_i - a_j = d ≥ 0` gives the vanishing of
-`∑_{k < d} t ^ k (F (a + (k + 1) α) - F (a + k α))` for the twist `F a = t ^ (∑_{i < j} a_i) R_a`.
+since the factor `x_{w i} - t x_{w j}` is all that distinguishes `i` from `j`. If `a_i = a_j`, then
+`t R_{a + e_i} = R_{a + e_j}`, which in characteristic two does not follow from this relation. If
+moreover the image of `t` in the field is nonzero, then the two identities give the vanishing of
+`∑_{k < d} t ^ k (F (a + (k + 1) α) - F (a + k α))` for `α = e_j - e_i`, `a_i - a_j = d ≥ 0` and the
+twist `F a = t ^ (∑_{i < j} a_i) R_a`: the relation cancels the terms of this sum in pairs, and the
+identity at a fixed point accounts for the middle term if `d` is odd.
 For `t = q⁻¹` this is a sufficient condition on the values `F a` at the matrices `ϖ ^ a` for the
 averaging argument in the proof of Macdonald's formula for `GL_n` over a field with residue
 cardinality `q`.
@@ -100,13 +101,15 @@ theorem hallLittlewoodAlternant_add_const (t : R) {x : Fin n → L} (hx : ∀ i,
   simp_rw [zpow_add₀ (hx _), prod_mul_distrib, prod_zpow, Equiv.prod_comp w x]
   ring
 
-/-- The difference of the two sides of the rank one relation is an alternating sum of monomials with
-coefficients `Q w` which do not change when `w` is multiplied by the transposition. -/
+/-- The expansion of `t R_{a + e_i} - R_{a + e_j}` as an alternating sum over `w` of terms `M a w`,
+where the monomial in `M a w` has the exponents `a`. Multiplying `w` by the transposition of `i` and
+`j` exchanges the entries `a_i` and `a_j` and changes nothing else. -/
 private theorem exists_mul_sub_eq_sum {t : R} {x : Fin n → L} (hx : ∀ i, x i ≠ 0) {i j : Fin n}
-    (hij : i ⋖ j) : ∃ Q : Perm (Fin n) → L, (∀ w, Q (w * swap i j) = Q w) ∧ ∀ a : Fin n → ℤ,
+    (hij : i ⋖ j) : ∃ M : (Fin n → ℤ) → Perm (Fin n) → L,
+      (∀ a w, M a (w * swap i j) = M (a ∘ swap i j) w) ∧ ∀ a : Fin n → ℤ,
       algebraMap R L t * hallLittlewoodAlternant t x (a + Pi.single i 1) -
           hallLittlewoodAlternant t x (a + Pi.single j 1) =
-        ∑ w : Perm (Fin n), Perm.sign w • ((∏ l, x (w l) ^ a l) * Q w) := by
+        ∑ w : Perm (Fin n), Perm.sign w • M a w := by
   have hmon (w : Perm (Fin n)) (a : Fin n → ℤ) (k : Fin n) :
       ∏ l, x (w l) ^ (a + Pi.single k 1 : Fin n → ℤ) l = (∏ l, x (w l) ^ a l) * x (w k) := by
     simp_rw [Pi.add_apply, zpow_add₀ (hx _), prod_mul_distrib]
@@ -115,21 +118,19 @@ private theorem exists_mul_sub_eq_sum {t : R} {x : Fin n → L} (hx : ∀ i, x i
     simp
   let E (w : Perm (Fin n)) : L :=
     ∏ p : Fin n × Fin n with p.1 < p.2, (x (w p.1) - algebraMap R L t * x (w p.2))
-  refine ⟨fun w ↦ (algebraMap R L t * x (w i) - x (w j)) * E w, fun w ↦ ?_, fun a ↦ ?_⟩
-  · obtain ⟨r, h₁, h₂⟩ :=
+  refine ⟨fun a w ↦ (∏ l, x (w l) ^ a l) * ((algebraMap R L t * x (w i) - x (w j)) * E w),
+    fun a w ↦ ?_, fun a ↦ ?_⟩
+  · have hprod : ∏ l, x (w (swap i j l)) ^ a l = ∏ l, x (w l) ^ a (swap i j l) := by
+      simpa using Equiv.Perm.prod_comp' (swap i j) univ (fun k l ↦ x (w k) ^ a l) (by simp)
+    obtain ⟨r, h₁, h₂⟩ :=
       exists_prod_lt_comp_swap (fun k l ↦ x (w k) - algebraMap R L t * x (w l)) hij
     simp only [E, prod_filter, Perm.coe_mul, Function.comp_apply, h₁, h₂, swap_apply_left,
-      swap_apply_right]
+      swap_apply_right, hprod]
     ring
   · simp only [hallLittlewoodAlternant_def, mul_sum, ← sum_sub_distrib, mul_smul_comm, ← smul_sub,
       hmon, E]
     refine sum_congr rfl fun w _ ↦ congrArg _ ?_
     ring
-
-private theorem prod_zpow_mul_swap (x : Fin n → L) (a : Fin n → ℤ) (i j : Fin n)
-    (w : Perm (Fin n)) :
-    ∏ l, x ((w * swap i j) l) ^ a l = ∏ l, x (w l) ^ (a ∘ swap i j) l :=
-  Fintype.prod_equiv (swap i j) _ _ fun l ↦ by simp
 
 /-- **The rank one relation.** Let all the `x_i` be nonzero. For a covering pair `i ⋖ j`, the
 alternating sums at `a + e_i`, `a + e_j` and at the vectors obtained from them by exchanging the
@@ -140,13 +141,11 @@ theorem mul_hallLittlewoodAlternant_add_eq {t : R} {x : Fin n → L} (hx : ∀ i
         hallLittlewoodAlternant t x (a ∘ swap i j + Pi.single i 1)) =
       hallLittlewoodAlternant t x (a + Pi.single j 1) +
         hallLittlewoodAlternant t x (a ∘ swap i j + Pi.single j 1) := by
-  obtain ⟨Q, hQ, h⟩ := exists_mul_sub_eq_sum (t := t) hx hij
-  have key : ∑ w : Perm (Fin n), Perm.sign w • ((∏ l, x (w l) ^ a l) * Q w +
-      (∏ l, x (w l) ^ (a ∘ swap i j) l) * Q w) = 0 := by
+  obtain ⟨M, hM, h⟩ := exists_mul_sub_eq_sum (t := t) hx hij
+  have key : ∑ w : Perm (Fin n), Perm.sign w • (M a w + M (a ∘ swap i j) w) = 0 := by
     refine sum_sign_smul_eq_zero_of_mul_swap _ i j hij.1.ne fun w ↦ ?_
     have hcomp : (a ∘ swap i j) ∘ swap i j = a := by ext l; simp
-    simp only [hQ, prod_zpow_mul_swap, hcomp]
-    exact add_comm _ _
+    rw [hM, hM, hcomp, add_comm]
   simp only [smul_add, sum_add_distrib, ← h] at key
   linear_combination key
 
@@ -158,11 +157,10 @@ theorem mul_hallLittlewoodAlternant_add_single_eq_of_apply_eq {t : R} {x : Fin n
     (hx : ∀ i, x i ≠ 0) {i j : Fin n} (hij : i ⋖ j) {a : Fin n → ℤ} (ha : a i = a j) :
     algebraMap R L t * hallLittlewoodAlternant t x (a + Pi.single i 1) =
       hallLittlewoodAlternant t x (a + Pi.single j 1) := by
-  obtain ⟨Q, hQ, h⟩ := exists_mul_sub_eq_sum (t := t) hx hij
+  obtain ⟨M, hM, h⟩ := exists_mul_sub_eq_sum (t := t) hx hij
   rw [← sub_eq_zero, h]
-  refine sum_sign_smul_eq_zero_of_mul_swap _ i j hij.1.ne fun w ↦ ?_
-  have hcomp : a ∘ swap i j = a := funext fun l ↦ apply_swap_eq_self ha l
-  rw [hQ, prod_zpow_mul_swap, hcomp]
+  exact sum_sign_smul_eq_zero_of_mul_swap _ i j hij.1.ne fun w ↦ by
+    rw [hM, comp_swap_eq_self_iff.2 ha]
 
 /-- **The rank one relation along a string.** Let all the `x_i` and the image of `t` be nonzero, and
 let `F a = t ^ (∑_{k < l} a_k) R_a(x)` be the twisted alternating sums. For a covering pair `i ⋖ j`
@@ -210,7 +208,12 @@ theorem sum_range_pow_mul_sub_eq_zero_of_eq_zpow_mul_hallLittlewoodAlternant {t 
   have hterm (k : ℕ) : c ^ k * (F (a + ((k : ℤ) + 1) • (Pi.single j 1 - Pi.single i 1)) -
       F (a + (k : ℤ) • (Pi.single j 1 - Pi.single i 1))) =
       c ^ (∑ p : Fin n × Fin n with p.1 < p.2, a p.1 - 1) * (H (k + 1) - c * H k) := by
-    simp only [hF, sum_filter_lt_add_smul_single_sub_single hij, H]
+    have hsum (k : ℤ) : ∑ p : Fin n × Fin n with p.1 < p.2,
+        (a + k • (Pi.single j 1 - Pi.single i 1) : Fin n → ℤ) p.1 =
+          (∑ p : Fin n × Fin n with p.1 < p.2, a p.1) - k := by
+      rw [← sum_filter_lt_add_single_sub_single hij, smul_sub, ← Pi.single_smul, ← Pi.single_smul,
+        smul_eq_mul, mul_one]
+    simp only [hF, hsum, H]
     rw [zpow_sub₀ ht, zpow_sub₀ ht, zpow_sub₀ ht, zpow_add₀ ht, zpow_natCast, zpow_one]
     field_simp
   simp only [hterm, ← mul_sum]
