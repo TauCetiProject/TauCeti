@@ -356,7 +356,7 @@ theorem isMulLeftInvariant_comap_of_map_mul_left_eq_self {G M F : Type*} [Group 
     [FunLike F G M] [MonoidHomClass F G M] {μ : Measure M} {f : F}
     (h : ∀ g, μ.map (f g * ·) = μ) : (μ.comap f).IsMulLeftInvariant := by
   refine ⟨fun g ↦ map_comap_eq_self_of_image_preimage (measurable_const_mul g)
-    (measurable_const_mul (f g)) (h g) fun s ↦ ?_⟩
+    (measurable_const_mul (f g)).aemeasurable (h g) fun s _ ↦ ?_⟩
   refine Subset.antisymm (image_subset_iff.2 fun y hy ↦ ⟨g * y, hy, map_mul f g y⟩) ?_
   rintro x ⟨y, hy, hyx⟩
   exact ⟨g⁻¹ * y, by simpa using hy, by simp [hyx, ← mul_assoc, ← map_mul f]⟩
@@ -385,7 +385,7 @@ theorem isMulRightInvariant_comap_of_map_mul_right_eq_self {G M F : Type*} [Grou
     [FunLike F G M] [MonoidHomClass F G M] {μ : Measure M} {f : F}
     (h : ∀ g, μ.map (· * f g) = μ) : (μ.comap f).IsMulRightInvariant := by
   refine ⟨fun g ↦ map_comap_eq_self_of_image_preimage (measurable_mul_const g)
-    (measurable_mul_const (f g)) (h g) fun s ↦ ?_⟩
+    (measurable_mul_const (f g)).aemeasurable (h g) fun s _ ↦ ?_⟩
   refine Subset.antisymm (image_subset_iff.2 fun y hy ↦ ⟨y * g, hy, map_mul f y g⟩) ?_
   rintro x ⟨y, hy, hyx⟩
   exact ⟨y * g⁻¹, by simpa using hy, by simp [hyx, mul_assoc, ← map_mul f]⟩

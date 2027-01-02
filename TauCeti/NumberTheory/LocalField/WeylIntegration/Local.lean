@@ -315,7 +315,7 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
   have hδ : Measurable fun p : Aˣ × E.toSubmonoid.units ↦
       (normalizedAbsoluteValue K (E.weylDiscriminant p.2) : ℝ≥0) :=
     (E.continuous_normalizedAbsoluteValue_weylDiscriminant.comp continuous_snd).measurable
-  refine setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt
+  refine setLIntegral_mul_eq_lintegral_tsum_fiber_of_normalizedAbsoluteValue_det_mul_algebraNorm_eq
     isOpenEmbedding_unitsProdHom μ hU hΘθ hθ hδ (fun p ↦ ?_) hG
   have h := normalizedAbsoluteValue_det_conjProjDeriv hPl p.property.1 p.val.2
   rwa [← hΘ p, ← hθ' p p.property.1 p.property.2] at h

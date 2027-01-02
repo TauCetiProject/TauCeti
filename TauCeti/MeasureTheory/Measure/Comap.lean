@@ -152,12 +152,13 @@ instance isFiniteMeasure_comap_subtypeVal {s : Set α} [CompactSpace s] :
     exact (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top)⟩
 
 /-- Let `f : α → β` intertwine `e : α → α` with a map `φ : β → β` that preserves `μ`, in the sense
-that `f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)` for every set `s`. Then `e` preserves the pullback of `μ`
-along `f`. No hypothesis on `f` is needed for the pullback to be defined: otherwise it is the zero
-measure. -/
+that `f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)` for every measurable set `s`. Then `e` preserves the pullback
+of `μ` along `f`. No hypothesis on `f` is needed for the pullback to be defined: otherwise it is the
+zero measure. -/
 theorem map_comap_eq_self_of_image_preimage {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure β} {f : α → β} {e : α → α} {φ : β → β} (he : Measurable e) (hφ : Measurable φ)
-    (hμ : μ.map φ = μ) (h : ∀ s, f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)) :
+    {μ : Measure β} {f : α → β} {e : α → α} {φ : β → β} (he : Measurable e)
+    (hφ : AEMeasurable φ μ) (hμ : μ.map φ = μ)
+    (h : ∀ s, MeasurableSet s → f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)) :
     (μ.comap f).map e = μ.comap f := by
   -- Adapted from Mathlib's `Measure.IsMulLeftInvariant.comap`; the new case is the undefined
   -- pullback.
@@ -165,8 +166,8 @@ theorem map_comap_eq_self_of_image_preimage {α β : Type*} [MeasurableSpace α]
   · ext s hs
     rw [Measure.map_apply he hs,
       Measure.comap_apply₀ _ _ hc.1 hc.2 (hs.preimage he).nullMeasurableSet,
-      Measure.comap_apply₀ _ _ hc.1 hc.2 hs.nullMeasurableSet, h,
-      ← Measure.map_apply₀ hφ.aemeasurable (hμ.symm ▸ hc.2 s hs), hμ]
+      Measure.comap_apply₀ _ _ hc.1 hc.2 hs.nullMeasurableSet, h s hs,
+      ← Measure.map_apply₀ hφ (hμ.symm ▸ hc.2 s hs), hμ]
   · rw [Measure.comap_undef hc, Measure.map_zero]
 
 end MeasureTheory.Measure

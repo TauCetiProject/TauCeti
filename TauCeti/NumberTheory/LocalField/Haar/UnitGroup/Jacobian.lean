@@ -21,9 +21,10 @@ import TauCeti.NumberTheory.LocalField.Haar.UnitGroup.Basic
 Let `B` be a finite-dimensional algebra over a nonarchimedean local field `K`, with norm
 `N : B → K`, and let `H` be a topological group with a multiplicative open embedding `H → B`, for
 instance `H = Bˣ`. A left Haar measure on `H` is `|N(b)|⁻¹ db` for an additive Haar measure `db` on
-`B` (`MeasureTheory.Measure.exists_isAddHaarMeasure_eq_comap_withDensity`), so the change of
-variables for `db` becomes one for the Haar measure of `H`. Here the topologies of `K` and `B` are
-given by norms, and that of `B` is ultrametric.
+`B`, by
+`Measure.exists_isAddHaarMeasure_eq_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm`,
+so the change of variables for `db` becomes one for the Haar measure of `H`. Here the topologies of
+`K` and `B` are given by norms, and that of `B` is ultrametric.
 
 Let `Θ : U → H` be defined on an open subset of `H` and given in the coordinates of `B` by a
 function `θ` with invertible strict derivatives. Then `Θ` is a local homeomorphism, by
@@ -33,10 +34,10 @@ the integral over `H` of the sums of `g` over the fibres of `Θ`. The map `Θ` n
 
 ## Main results
 
-* `MeasureTheory.haar_image_eq_setLIntegral_of_hasStrictFDerivAt`: change of variables where `Θ` is
-  injective.
-* `MeasureTheory.setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt`: change of variables
-  along the fibres of `Θ`.
+* `haar_image_eq_setLIntegral_of_normalizedAbsoluteValue_det_mul_algebraNorm_eq`:
+  change of variables where `Θ` is injective.
+* `setLIntegral_mul_eq_lintegral_tsum_fiber_of_normalizedAbsoluteValue_det_mul_algebraNorm_eq`:
+  change of variables along the fibres of `Θ`.
 -/
 
 public section
@@ -58,8 +59,9 @@ ultrametric norm over a normed local field. Let `Θ` be a map from a
 measurable subset `U` of `H` to `H`, given in the coordinates `ι : H → B` by a function `θ` with
 invertible strict derivatives, and let `δ` be its Jacobian for the Haar measure, so that
 `|det θ'(p)| |N(p)| = δ(p) |N(Θ(p))|`. If `Θ` is injective on `s`, then `μ (Θ '' s) = ∫_s δ dμ`. -/
-theorem haar_image_eq_setLIntegral_of_hasStrictFDerivAt (hι : IsOpenEmbedding ι)
-    (μ : Measure H) [μ.IsHaarMeasure] (hU : MeasurableSet U) (hΘ : ∀ p, ι (Θ p) = θ (ι p))
+theorem haar_image_eq_setLIntegral_of_normalizedAbsoluteValue_det_mul_algebraNorm_eq
+    (hι : IsOpenEmbedding ι) (μ : Measure H) [μ.IsHaarMeasure] (hU : MeasurableSet U)
+    (hΘ : ∀ p, ι (Θ p) = θ (ι p))
     (hθ : ∀ p ∈ U, HasStrictFDerivAt θ (θ' p : B →L[K] B) (ι p)) {δ : H → ℝ≥0}
     (hδ : Measurable δ)
     (hdet : ∀ p : U, (normalizedAbsoluteValue K (LinearMap.det (θ' p : B →ₗ[K] B)) : ℝ≥0) *
@@ -76,7 +78,9 @@ theorem haar_image_eq_setLIntegral_of_hasStrictFDerivAt (hι : IsOpenEmbedding �
   have hN (h : H) : ((normalizedAbsoluteValue K (Algebra.norm K (ι h)) : ℝ≥0) : ℝ≥0∞) ≠ 0 :=
     ENNReal.coe_ne_zero.2 (coe_normalizedAbsoluteValue_ne_zero
       (((Group.isUnit h).map ι).map (Algebra.norm K)).ne_zero)
-  obtain ⟨lam, _, hlam⟩ := Measure.exists_isAddHaarMeasure_eq_comap_withDensity (K := K) hι μ
+  obtain ⟨lam, _, hlam⟩ :=
+    Measure.exists_isAddHaarMeasure_eq_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm
+      (K := K) hι μ
   have himage : ι '' (Θ '' s) = θ '' (ι '' (Subtype.val '' s)) := by
     simp only [image_image, hΘ]
   have hinv (p : H) : Function.invFun ι (ι p) = p := Function.leftInverse_invFun hι.injective p
@@ -113,11 +117,12 @@ theorem haar_image_eq_setLIntegral_of_hasStrictFDerivAt (hι : IsOpenEmbedding �
     ((mul_comm _ _).trans (hd.trans (mul_comm _ _)))
 
 /-- **Change of variables along the fibres of a map between open groups of units.** In the situation
-of `MeasureTheory.haar_image_eq_setLIntegral_of_hasStrictFDerivAt`, but with `U` open and `Θ` not
-necessarily injective, the integral of `δ g` over `U`, for a measurable function `g ≥ 0`, is the
-integral over `H` of the sums of `g` over the fibres of `Θ`. -/
-theorem setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt (hι : IsOpenEmbedding ι)
-    (μ : Measure H) [μ.IsHaarMeasure] (hU : IsOpen U) (hΘ : ∀ p, ι (Θ p) = θ (ι p))
+of `haar_image_eq_setLIntegral_of_normalizedAbsoluteValue_det_mul_algebraNorm_eq`, but with
+`U` open and `Θ` not necessarily injective, the integral of `δ g` over `U`, for a measurable
+function `g ≥ 0`, is the integral over `H` of the sums of `g` over the fibres of `Θ`. -/
+theorem setLIntegral_mul_eq_lintegral_tsum_fiber_of_normalizedAbsoluteValue_det_mul_algebraNorm_eq
+    (hι : IsOpenEmbedding ι) (μ : Measure H) [μ.IsHaarMeasure] (hU : IsOpen U)
+    (hΘ : ∀ p, ι (Θ p) = θ (ι p))
     (hθ : ∀ p ∈ U, HasStrictFDerivAt θ (θ' p : B →L[K] B) (ι p)) {δ : H → ℝ≥0}
     (hδ : Measurable δ)
     (hdet : ∀ p : U, (normalizedAbsoluteValue K (LinearMap.det (θ' p : B →ₗ[K] B)) : ℝ≥0) *
@@ -140,6 +145,7 @@ theorem setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt (hι : IsO
   obtain ⟨V, hV, hpV, hinj⟩ := hloc.isLocallyInjective p
   refine ⟨V, hV.mem_nhds hpV, fun s hsV hs ↦ ?_⟩
   rw [hme.comap_apply, withDensity_apply _ (hme.measurableSet_image.2 hs),
-    haar_image_eq_setLIntegral_of_hasStrictFDerivAt hι μ hUm hΘ hθ hδ hdet hs (hinj.mono hsV)]
+    haar_image_eq_setLIntegral_of_normalizedAbsoluteValue_det_mul_algebraNorm_eq hι μ hUm hΘ
+      hθ hδ hdet hs (hinj.mono hsV)]
 
 end MeasureTheory

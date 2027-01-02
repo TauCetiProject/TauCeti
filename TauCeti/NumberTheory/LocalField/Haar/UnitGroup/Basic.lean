@@ -27,10 +27,10 @@ covers the group of the units of a larger algebra that lie in `B`.
 
 ## Main results
 
-* `MeasureTheory.Measure.isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm`:
+* `Measure.isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm`:
   `|N(b)|⁻¹ db` is a left Haar measure on `H`.
-* `MeasureTheory.Measure.exists_isAddHaarMeasure_eq_comap_withDensity`: every left Haar measure on
-  `H` is `|N(b)|⁻¹ db` for some `db`.
+* `Measure.exists_isAddHaarMeasure_eq_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm`:
+  every left Haar measure on `H` is `|N(b)|⁻¹ db` for some `db`.
 -/
 
 public section
@@ -43,7 +43,7 @@ namespace TauCeti
 /-- The density `|N(b)|⁻¹` is measurable. -/
 theorem measurable_inv_normalizedAbsoluteValue_algebraNorm {K B : Type*} [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Ring B] [Algebra K B] [TopologicalSpace B]
-    [IsModuleTopology K B] [MeasurableSpace B] [BorelSpace B] :
+    [IsModuleTopology K B] [MeasurableSpace B] [OpensMeasurableSpace B] :
     Measurable fun b : B ↦
       ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) : ℝ≥0∞)⁻¹ := by
   have h := ((continuous_normalizedAbsoluteValue_rpow (K := K) 1).comp
@@ -142,8 +142,8 @@ theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm 
 a multiplicative open embedding `ι` into the finite-dimensional algebra `B`, for instance the group
 `Bˣ`. Every left Haar measure on `H` is the pullback of `|N(b)|⁻¹ db` for some additive Haar measure
 `db` on `B`. -/
-theorem exists_isAddHaarMeasure_eq_comap_withDensity {ι : H →* B} (hι : IsOpenEmbedding ι)
-    (μ : Measure H) [μ.IsHaarMeasure] :
+theorem exists_isAddHaarMeasure_eq_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm
+    {ι : H →* B} (hι : IsOpenEmbedding ι) (μ : Measure H) [μ.IsHaarMeasure] :
     ∃ lam : Measure B, lam.IsAddHaarMeasure ∧ μ = (lam.withDensity fun b ↦
       ((normalizedAbsoluteValue K (Algebra.norm K b) : ℝ≥0) : ℝ≥0∞)⁻¹).comap ι := by
   have : IsTopologicalAddGroup B := IsModuleTopology.isTopologicalAddGroup K B
