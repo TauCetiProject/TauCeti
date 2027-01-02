@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.Algebra.Group.Subgroup
-public import TauCeti.Topology.Algebra.GroupAction.Stabilizer.Neighbourhood
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -15,10 +14,6 @@ import TauCeti.Topology.Algebra.Group.Subgroup
 
 Discreteness of the stabilizer passes to each point of the same orbit.
 This applies in particular to the action on the quotient by a discrete subgroup.
-
-If only elements of the stabilizer of `x` can translate a neighbourhood of `x` to meet itself,
-nearby stabilizers lie in the stabilizer of `x`
-(`TauCeti.MulAction.eventually_stabilizer_le_of_mem_nhds`).
 
 For a continuous action on a compact Hausdorff space, the union of all stabilizers is closed
 (`TauCeti.isClosed_setOf_exists_smul_eq_self`): the elements without fixed points form an open set.
