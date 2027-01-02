@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.Hayman.Basic
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Laurent.Darboux
 import TauCeti.Analysis.Complex.Laurent.Expansion
+import TauCeti.Analysis.Normed.Group.RelativeApproximation
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 
@@ -320,17 +321,16 @@ theorem norm_mul_exp (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < 
   conv_lhs => arg 1; lhs; rw [← hG.re_eq_self hr hrρ]
   exact norm_ofReal_mul_exp_ofReal_mul_I_sub_sq_mul_div_two (hG.pos r hr hrρ).2.le _ _ _
 
-/-- Where an admissible function is close to its Gaussian approximation, it is at most twice as
-large. -/
-theorem norm_le_two_mul_exp (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
-    (hrρ : ENNReal.ofReal r < ρ) {θ δ : ℝ} (hδ : δ ≤ 1) {u : ℂ}
+/-- A relative error of at most `δ` in the Gaussian approximation gives an upper bound
+of `1 + δ` times its modulus. -/
+theorem norm_le_one_add_mul_exp (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
+    (hrρ : ENNReal.ofReal r < ρ) {θ δ : ℝ} {u : ℂ}
     (hu : ‖u - G r * exp (θ * haymanA G r * I - θ ^ 2 * haymanB G r / 2)‖ ≤
       δ * (G r).re * Real.exp (-(θ ^ 2 * haymanB G r / 2))) :
-    ‖u‖ ≤ 2 * (G r).re * Real.exp (-(θ ^ 2 * haymanB G r / 2)) := by
-  have hg := (hG.pos r hr hrρ).2
-  refine (norm_le_norm_add_norm_sub' u _).trans ((add_le_add (hG.norm_mul_exp hr hrρ θ).le
-    (hu.trans (by gcongr : _ ≤ 1 * (G r).re * Real.exp (-(θ ^ 2 * haymanB G r / 2))))).trans_eq ?_)
-  ring
+    ‖u‖ ≤ (1 + δ) * (G r).re * Real.exp (-(θ ^ 2 * haymanB G r / 2)) := by
+  rw [mul_assoc δ, ← hG.norm_mul_exp hr hrρ θ] at hu
+  rw [mul_assoc, ← hG.norm_mul_exp hr hrρ θ]
+  exact (one_sub_mul_norm_le_and_norm_le_one_add_mul_norm hu).2
 
 /-- For an admissible function there is an angle `θ₀` with locality and decay for which
 `θ₀(r)² b(r) → ∞`: the arc `|θ| ≤ θ₀(r)` on which `G` is close to a Gaussian of standard deviation

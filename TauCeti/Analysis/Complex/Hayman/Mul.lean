@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Hayman.Admissible
-import TauCeti.Analysis.Normed.Ring.Sqrt
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 
@@ -83,39 +82,6 @@ private theorem norm_mul_sub_gaussian_le (hg : 0 ≤ g) (hh : 0 ≤ h) (hδ : δ
     (by rwa [hn₂, ← mul_assoc])).trans_eq ?_
   rw [hn₁, hn₂, hexp]
   ring
-
-/-- **Decay of the product off the smaller of two arcs.** Let `u` and `v` each be bounded by a
-Gaussian envelope inside their arcs `|θ| ≤ t₁` and `|θ| ≤ t₂`, and decay outside them, with
-`t₁² B₁, t₂² B₂ ≥ 1`. Then `u v` decays wherever `|θ| ≥ min t₁ t₂`. -/
-private theorem norm_mul_le_of_min_le_abs {t₁ t₂ : ℝ} (hh : 0 ≤ h)
-    (hδ : δ ≤ 1) (hB₁ : 1 ≤ B₁) (hB₂ : 1 ≤ B₂) (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂)
-    (htB₁ : 1 ≤ t₁ ^ 2 * B₁) (htB₂ : 1 ≤ t₂ ^ 2 * B₂) (hθ : min t₁ t₂ ≤ |θ|)
-    (hu₁ : |θ| ≤ t₁ → ‖u‖ ≤ 2 * g * Real.exp (-(θ ^ 2 * B₁ / 2)))
-    (hu₂ : t₁ ≤ |θ| → ‖u‖ ≤ δ * g / √B₁)
-    (hv₁ : |θ| ≤ t₂ → ‖v‖ ≤ 2 * h * Real.exp (-(θ ^ 2 * B₂ / 2)))
-    (hv₂ : t₂ ≤ |θ| → ‖v‖ ≤ δ * h / √B₂) :
-    ‖u * v‖ ≤ 2 * δ * (g * h) / √(B₁ + B₂) := by
-  -- Beyond an angle `t` with `t² B ≥ 1`, also `θ² B ≥ 1`.
-  have hsq {t B : ℝ} (ht : 0 ≤ t) (htB : 1 ≤ t ^ 2 * B) (hB : 0 ≤ B) (htθ : t ≤ |θ|) :
-      1 ≤ θ ^ 2 * B := by
-    have : t ^ 2 ≤ θ ^ 2 := by simpa using pow_le_pow_left₀ ht htθ 2
-    nlinarith
-  rcases le_or_gt t₁ |θ| with h₁ | h₁
-  · rcases le_total t₂ |θ| with h₂ | h₂
-    · refine (norm_mul_le_of_norm_le_div_sqrt hB₁ hB₂ (hu₂ h₁) (hv₂ h₂)).trans ?_
-      have hδg : 0 ≤ δ * g := by
-        simpa using (le_div_iff₀ (by positivity : 0 < √B₁)).mp ((norm_nonneg u).trans (hu₂ h₁))
-      apply div_le_div_of_nonneg_right _ (Real.sqrt_nonneg _)
-      calc δ * g * (2 * (δ * h)) ≤ δ * g * (2 * (1 * h)) := by gcongr
-        _ = 2 * δ * (g * h) := by ring
-    · refine (norm_mul_le_of_norm_le_exp (zero_le_one.trans hB₂)
-        (hsq ht₁ htB₁ (by linarith) h₁) (hu₂ h₁) (hv₁ h₂)).trans_eq ?_
-      ring
-  · have h₂ := (min_le_iff.mp hθ).resolve_left h₁.not_ge
-    rw [mul_comm u, add_comm B₁]
-    refine (norm_mul_le_of_norm_le_exp (zero_le_one.trans hB₁)
-      (hsq ht₂ htB₂ (by linarith) h₂) (hv₂ h₂) (hu₁ h₁.le)).trans_eq ?_
-    ring
 
 end Circle
 
@@ -230,8 +196,10 @@ private theorem eventually_decay_mul (hG : IsHaymanAdmissible G R₀ ρ)
   rw [(haymanA_mul_and_haymanB_mul hG hH hr.1 hr.2).2, hG.mul_eq_ofReal hH hr.1 hr.2, ofReal_re]
   refine (norm_mul_le_of_min_le_abs hh (min_le_left _ _) hb₁ hb₂ (hθG r hr₀ hr.2).le
     (hθH r hr₁ hr.2).le ht₁ ht₂ hθ
-    (fun h ↦ hG.norm_le_two_mul_exp hr₀ hr.2 le_rfl (hl₁ θ h)) (fun h ↦ hd₁ θ h hθπ)
-    (fun h ↦ hH.norm_le_two_mul_exp hr₁ hr.2 le_rfl (hl₂ θ h)) (fun h ↦ hd₂ θ h hθπ)).trans ?_
+    (fun h ↦ by simpa only [one_add_one_eq_two] using hG.norm_le_one_add_mul_exp hr₀ hr.2 (hl₁ θ h))
+    (fun h ↦ hd₁ θ h hθπ)
+    (fun h ↦ by simpa only [one_add_one_eq_two] using hH.norm_le_one_add_mul_exp hr₁ hr.2 (hl₂ θ h))
+    (fun h ↦ hd₂ θ h hθπ)).trans ?_
   gcongr
   linarith [min_le_right 1 (ε / 2)]
 
