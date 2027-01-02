@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Free.Basic
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Monoidal.Free.ProjectObj
+import TauCeti.CategoryTheory.NatTrans
 
 /-!
 # The free monoidal category on a tensor signature
@@ -41,8 +42,9 @@ additional constructor for coupons.
 * `FreeMonoidal.monoidalNatIso`: two strong monoidal functors that agree up to isomorphism on
   the generating objects, compatibly with the coupons, are monoidally naturally isomorphic. Taking
   one of them to be `lift fo fc`, this is the uniqueness of the lift.
-* `FreeMonoidal.natTrans_ext`: monoidal natural transformations out of the free monoidal
-  category are determined by their components at the generating objects.
+* `FreeMonoidal.natTrans_ext`: monoidal natural transformations between lax monoidal functors
+  are determined on generators if the source's unit comparison and tensorators with a generator
+  on the right are epimorphisms.
 * `FreeMonoidal.mapWordIso F X`: the comparison between the image of a tensor word under a
   strong monoidal functor `F` and the word interpreted on the images of the generators, built
   from the tensorators and the unit comparison of `F`.
@@ -670,23 +672,27 @@ open Functor.LaxMonoidal Functor.OplaxMonoidal
 
 variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
 
-/-- A monoidal natural transformation from a strong monoidal functor out of the free monoidal
-category on `S` to a lax monoidal one is determined by its components at the generating
-objects. -/
-theorem natTrans_ext {F G : S.FreeMonoidal ⥤ D} [F.Monoidal] [G.LaxMonoidal] {α β : F ⟶ G}
+/-- A monoidal natural transformation between lax monoidal functors out of `S.FreeMonoidal` is
+determined by its components on the generating objects if the unit comparison `ε F` and the
+tensorators `μ F X (of a)` of its source are epimorphisms, as for a strong monoidal functor. -/
+theorem natTrans_ext {F G : S.FreeMonoidal ⥤ D} [F.LaxMonoidal] [hε : Epi (ε F)]
+    [hμ : ∀ X a, Epi (μ F X (of a))] [G.LaxMonoidal] {α β : F ⟶ G}
     [NatTrans.IsMonoidal α] [NatTrans.IsMonoidal β] (h : ∀ a, α.app (of a) = β.app (of a)) :
     α = β := by
-  ext ⟨X⟩
-  induction X with
-  | of a => exact h a
-  | unit =>
-    rw [← cancel_epi (ε F)]
-    exact (NatTrans.IsMonoidal.unit (τ := α)).trans (NatTrans.IsMonoidal.unit (τ := β)).symm
-  | tensor X Y hX hY =>
-    rw [← cancel_epi (μ F ⟨X⟩ ⟨Y⟩)]
-    refine (NatTrans.IsMonoidal.tensor (τ := α) ⟨X⟩ ⟨Y⟩).trans ?_
-    refine Eq.trans ?_ (NatTrans.IsMonoidal.tensor (τ := β) ⟨X⟩ ⟨Y⟩).symm
-    rw [hX, hY]
+  -- Vary the prefix `X` so that reassociation lets us append one generator at a time.
+  have append (Y : FreeMonoidalCategory S.Obj) (X : S.FreeMonoidal) (hX : α.app X = β.app X) :
+      α.app (X ⊗ ⟨Y⟩) = β.app (X ⊗ ⟨Y⟩) := by
+    induction Y generalizing X with
+    | of a =>
+      -- Induction gives `⟨.of a⟩`; fold it back to `of a` so `rw` can cancel `μ F X (of a)`.
+      change α.app (X ⊗ of a) = β.app (X ⊗ of a)
+      rw [← cancel_epi (μ F X (of a)), NatTrans.IsMonoidal.tensor,
+        NatTrans.IsMonoidal.tensor, hX, h a]
+    | unit => exact α.app_eq_of_iso β (ρ_ X).symm hX
+    | tensor Y Z ihY ihZ => exact α.app_eq_of_iso β (α_ X ⟨Y⟩ ⟨Z⟩) (ihZ _ (ihY X hX))
+  ext X
+  refine α.app_eq_of_iso β (λ_ X) (append X.as (𝟙_ _) ?_)
+  rw [← cancel_epi (ε F), NatTrans.IsMonoidal.unit, NatTrans.IsMonoidal.unit]
 
 variable (F G : S.FreeMonoidal ⥤ D) [F.Monoidal] [G.Monoidal] (e : ∀ a, F.obj (of a) ≅ G.obj (of a))
 

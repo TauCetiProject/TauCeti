@@ -36,9 +36,12 @@ of `R` to an equation holding in `T.PresentedBraided R'`.
   `S.FreeBraided`.
 * `PresentedBraided.lift` and `PresentedBraided.exists_braided_quotientFunctor_comp_iso_lift_iff`:
   universal property for strong braided functors into arbitrary braided monoidal targets.
-* `PresentedBraided.natTrans_ext` and `PresentedBraided.monoidalNatIso`: uniqueness of strong
-  braided functors out of `S.PresentedBraided R` up to a unique monoidal natural isomorphism
-  extending given isomorphisms on the generating objects.
+* `PresentedBraided.monoidalNatIso`: uniqueness of strong braided functors out of
+  `S.PresentedBraided R` up to a monoidal natural isomorphism extending compatible isomorphisms
+  on the generating objects.
+* `PresentedBraided.natTrans_ext`: monoidal natural transformations between lax monoidal functors
+  are determined on generators if the source's unit comparison and tensorators with a generator
+  on the right are epimorphisms.
 * `PresentedBraided.mapSubst`: descent of a `BraidedSubstitution` to a strong braided functor
   between presented braided monoidal categories.
 
@@ -260,13 +263,18 @@ section Monoidal
 
 variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
 
-/-- A monoidal natural transformation from a strong monoidal functor out of `S.PresentedBraided R`
-to a lax monoidal one is determined by its components at the generating objects. -/
-theorem natTrans_ext {F G : S.PresentedBraided R ⥤ D} [F.Monoidal] [G.LaxMonoidal] {α β : F ⟶ G}
+open Functor.LaxMonoidal in
+/-- A monoidal natural transformation between lax monoidal functors out of `S.PresentedBraided R`
+is determined on generating objects if the unit comparison of `F` and its tensorators with a
+generating object on the right are epimorphisms. -/
+theorem natTrans_ext {F G : S.PresentedBraided R ⥤ D} [F.LaxMonoidal] [Epi (ε F)]
+    [∀ X a, Epi (μ F X ((quotientFunctor R).obj (.of a)))] [G.LaxMonoidal] {α β : F ⟶ G}
     [NatTrans.IsMonoidal α] [NatTrans.IsMonoidal β]
     (h : ∀ a, α.app ((quotientFunctor R).obj (.of a)) = β.app ((quotientFunctor R).obj (.of a))) :
     α = β :=
-  CategoryTheory.Quotient.natTrans_ext _ _ (FreeBraided.natTrans_ext h)
+  CategoryTheory.Quotient.natTrans_ext _ _
+    (FreeBraided.natTrans_ext (hε := by rw [comp_ε]; infer_instance)
+      (hμ := fun _ _ ↦ by rw [comp_μ]; infer_instance) h)
 
 end Monoidal
 
