@@ -258,6 +258,29 @@ theorem twistedCochainComplexNatIsoOfEquiv_app (e : P ≃ Q)
       twistedCochainComplexIsoOfEquiv e hind hm M.isDGRightModule :=
   (rfl)
 
+/-- The natural isomorphism of a relabelling `e` of the generators is the natural transformation of
+the continuation cocycle of `e`. -/
+@[simp]
+theorem twistedCochainComplexNatIsoOfEquiv_hom (e : P ≃ Q)
+    (hind : ∀ x, indQ (e x) = ind x) (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y) :
+    (twistedCochainComplexNatIsoOfEquiv.{uR, uA, uM} h e hind hm).hom =
+      (ContinuationCocycle.ofEquiv h.map_one_eq_zero e hind hm).continuationNatTrans h := by
+  ext M : 2
+  exact twistedCochainComplexIsoOfEquiv_hom e hind hm M.isDGRightModule
+
+/-- The inverse of the natural isomorphism of a relabelling `e` of the generators is the natural
+transformation of the continuation cocycle of `e⁻¹`. -/
+@[simp]
+theorem twistedCochainComplexNatIsoOfEquiv_inv (e : P ≃ Q)
+    (hind : ∀ x, indQ (e x) = ind x) (hm : ∀ x y, mQ.m (e x) (e y) = mP.m x y) :
+    (twistedCochainComplexNatIsoOfEquiv.{uR, uA, uM} h e hind hm).inv =
+      (ContinuationCocycle.ofEquiv h.map_one_eq_zero e.symm
+        (fun y ↦ by rw [← hind, e.apply_symm_apply])
+        (fun x y ↦ by rw [← hm, e.apply_symm_apply, e.apply_symm_apply])).continuationNatTrans
+          h := by
+  ext M : 2
+  exact twistedCochainComplexIsoOfEquiv_inv e hind hm M.isDGRightModule
+
 end TwistingCocycle
 
 end TauCeti

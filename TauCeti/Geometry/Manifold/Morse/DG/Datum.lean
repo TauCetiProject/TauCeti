@@ -269,6 +269,15 @@ theorem barraudCorneaCocycle_m (x y : criticalPoints 𝓘(ℝ, E) D.morseFunctio
         (D.chainSystem.chain x y) :=
   D.isAdapted.barraudCorneaCocycle_m _ _ _ _ _ x y
 
+/-- The cocycle of a DG Morse datum of a closed manifold, as a datum of the region `univ`, has the
+entries of its Barraud–Cornea cocycle. -/
+theorem cocycle_m_eq_barraudCorneaCocycle_m [DecidablePred (· ∈ (univ : Set M))]
+    (x y : criticalPointsIn 𝓘(ℝ, E) D.morseFunction univ) :
+    D.cocycle.m x y = D.barraudCorneaCocycle.m x y := by
+  rw [DGMorseRegionDatum.cocycle_def, D.isAdapted.regionBarraudCorneaCocycle_eq_restrict _ _ _ _ _ _
+    D.evalMap_eq fun m ↦ (D.evalMap_apply m).symm, TwistingCocycle.restrict_m,
+    barraudCorneaCocycle_def]
+
 /-- The Barraud–Cornea cocycle of the opposite datum is the Barraud–Cornea cocycle of `-f` for the
 backward chain system. -/
 theorem barraudCorneaCocycle_neg :

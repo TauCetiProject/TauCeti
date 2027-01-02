@@ -461,6 +461,22 @@ theorem twistedCochainComplexRegradeNatIso_app :
       m.twistedCochainComplexRegradeIso M c hc :=
   (rfl)
 
+/-- The forward map of `twistedCochainComplexRegradeNatIso` at `M` is that of
+`twistedCochainComplexRegradeIso`. -/
+@[simp]
+theorem twistedCochainComplexRegradeNatIso_hom_app :
+    (m.twistedCochainComplexRegradeNatIso h c hc).hom.app M =
+      (m.twistedCochainComplexRegradeIso M c hc).hom :=
+  (rfl)
+
+/-- The inverse map of `twistedCochainComplexRegradeNatIso` at `M` is that of
+`twistedCochainComplexRegradeIso`. -/
+@[simp]
+theorem twistedCochainComplexRegradeNatIso_inv_app :
+    (m.twistedCochainComplexRegradeNatIso h c hc).inv.app M =
+      (m.twistedCochainComplexRegradeIso M c hc).inv :=
+  (rfl)
+
 end Regrade
 
 end TwistingCocycle

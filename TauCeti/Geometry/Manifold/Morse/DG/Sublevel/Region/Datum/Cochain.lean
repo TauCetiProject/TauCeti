@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.LoopAlgebra.Reversal
 public import TauCeti.Algebra.Homology.DG.Twisted.Map
 public import TauCeti.Algebra.Homology.DG.Twisted.Shift
 public import TauCeti.Algebra.Homology.DG.Twisted.Transpose
-public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum
 
 /-!
 # DG Morse cochains and relative chains of a region
@@ -34,7 +34,7 @@ is a generator of cohomological degree `i`.
 `n - i` instead of `-i`, where `n` is always the dimension of `M`. Its twisted complexes are the
 relative complexes of `D` (`TauCeti.DGMorseRegionDatum.relativeComplexFunctor`). For the region
 `univ` they are the DG Morse complexes of the opposite datum, whose chain system is read backwards
-in the same way (`TauCeti.DGMorseDatum.relativeComplexFunctorIsoNeg`, in
+in the same way (`TauCeti.DGMorseDatum.negDGMorseComplexFunctorIsoRelative`, in
 `TauCeti.Geometry.Manifold.Morse.DG.Datum.Relative`).
 
 **Duality.** The two complexes differ only by the grading of their generators, so the relative
@@ -158,6 +158,7 @@ theorem cochainCocycle_def :
 /-- **The entries of the cochain cocycle**: the entry from `y` to `x` is
 `-(-1) ^ ((ind x - ind y) choose 2)` times the reversal of the entry of the Barraud–Cornea cocycle
 from `x` to `y`. -/
+@[simp]
 theorem cochainCocycle_m (y x : criticalPointsIn 𝓘(ℝ, E) D.morseFunction W) :
     D.cochainCocycle.m y x =
       -((InternalGrading.quadraticExponent ((manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction (x : M) : ℤ)
@@ -277,6 +278,22 @@ theorem relativeComplexFunctorIso_app (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
       D.cochainCocycle.twistedCochainComplexRegradeIso 𝓕 (Module.finrank ℝ E) fun _ ↦ rfl :=
   D.cochainCocycle.twistedCochainComplexRegradeNatIso_app 𝓕 _ _
 
+/-- At a DG local system, the forward map of the duality of complexes is that of the isomorphism of
+a regrading of the generators. -/
+@[simp]
+theorem relativeComplexFunctorIso_hom_app (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
+    D.relativeComplexFunctorIso.hom.app 𝓕 =
+      (D.cochainCocycle.twistedCochainComplexRegradeIso 𝓕 (Module.finrank ℝ E) fun _ ↦ rfl).hom :=
+  D.cochainCocycle.twistedCochainComplexRegradeNatIso_hom_app 𝓕 _ _
+
+/-- At a DG local system, the inverse map of the duality of complexes is that of the isomorphism of
+a regrading of the generators. -/
+@[simp]
+theorem relativeComplexFunctorIso_inv_app (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
+    D.relativeComplexFunctorIso.inv.app 𝓕 =
+      (D.cochainCocycle.twistedCochainComplexRegradeIso 𝓕 (Module.finrank ℝ E) fun _ ↦ rfl).inv :=
+  D.cochainCocycle.twistedCochainComplexRegradeNatIso_inv_app 𝓕 _ _
+
 /-- **The algebraic form of Lefschetz duality in DG Morse homology**: for a DG Morse datum on a
 manifold of dimension `n`, the homology of the relative complex in degree `i` is that of the DG
 Morse cochains in degree `l = n + i`, naturally in the DG local system. The module docstring says
@@ -296,7 +313,16 @@ theorem lefschetzDualityIso_hom_app (i l : ℤ) (h : Module.finrank ℝ E + i = 
       HomologicalComplex.homologyMap (D.relativeComplexFunctorIso.hom.app 𝓕) i ≫
         (CochainComplex.ShiftSequence.shiftIso _ _ i l h).hom.app
           (D.cochainComplexFunctor.obj 𝓕) := by
-  simp [lefschetzDualityIso]
+  simp [lefschetzDualityIso, -relativeComplexFunctorIso_hom_app]
+
+/-- At a DG local system, the inverse of the duality in homology is the identification of the
+homology of a shifted complex followed by the inverse of the duality of complexes. -/
+theorem lefschetzDualityIso_inv_app (i l : ℤ) (h : Module.finrank ℝ E + i = l)
+    (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
+    (D.lefschetzDualityIso i l h).inv.app 𝓕 =
+      (CochainComplex.ShiftSequence.shiftIso _ _ i l h).inv.app (D.cochainComplexFunctor.obj 𝓕) ≫
+        HomologicalComplex.homologyMap (D.relativeComplexFunctorIso.inv.app 𝓕) i := by
+  simp [lefschetzDualityIso, -relativeComplexFunctorIso_inv_app]
 
 end Cochain
 
@@ -361,6 +387,8 @@ theorem homologyMap_cochainCocycleHom_app_eq {ν ν' : ContinuationCocycle D₀.
     HomologicalComplex.homologyMap ((cochainCocycleHom ν).app 𝓕) l =
       HomologicalComplex.homologyMap ((cochainCocycleHom ν').app 𝓕) l := by
   rw [cochainCocycleHom_app, cochainCocycleHom_app]
+  -- The complexes of DG Morse cochains are the twisted complexes of the transposed cocycles, by
+  -- `cochainComplexFunctor_obj` and `cochainCocycle_def`, both proved by `rfl`.
   exact (((η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y y₀) k)).map
     (loopChainOpReversal Y y₀ k)).homotopy 𝓕.isDGRightModule).homologyMap_eq l |>.symm
 

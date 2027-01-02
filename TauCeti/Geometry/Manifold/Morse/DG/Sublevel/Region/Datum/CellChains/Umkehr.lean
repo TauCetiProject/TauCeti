@@ -93,7 +93,8 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 
 In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 
-* `IsDirectCocycle.pullbackCohomologyMap_eq`: every direct cocycle computes the pullback.
+* `IsDirectCocycle.pullbackCohomologyMap_eq`, `IsDirectCocycle.pullbackCohomologyMap_app`: every
+  direct cocycle computes the pullback.
 * `pullbackCohomologyMap_eq_of_homotopic`, `umkehrHomologyMap_eq_of_homotopic`: homotopy
   invariance.
 * `pullbackCohomologyMap_id`, `pullbackCohomologyMap_comp`, `umkehrHomologyMap_id`,
@@ -171,6 +172,16 @@ theorem IsDirectCocycle.pullbackCohomologyMap_eq
   rw [pullbackCohomologyMap, Functor.whiskerRight_app, Functor.whiskerRight_app,
     HomologicalComplex.homologyFunctor_map, HomologicalComplex.homologyFunctor_map]
   exact homologyMap_cochainCocycleHom_app_eq η 𝓕 l
+
+/-- At a DG local system, the pullback is the map in cohomology of the morphism of DG Morse cochains
+induced by any direct cocycle. -/
+theorem IsDirectCocycle.pullbackCohomologyMap_app
+    (h : Γ₀.IsDirectCocycle Γ₁ (evalOverMap D₀ D₁ j) ν) (h₁ : D₁.IsSublevelRegion) (l : ℤ)
+    (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
+    (Γ₀.pullbackCohomologyMap Γ₁ h₁ j l).app 𝓕 =
+      HomologicalComplex.homologyMap ((cochainCocycleHom ν).app 𝓕) l := by
+  rw [h.pullbackCohomologyMap_eq h₁, Functor.whiskerRight_app,
+    HomologicalComplex.homologyFunctor_map]
 
 /-- **Homotopy invariance**: homotopic maps over `Y` have the same pullback in cohomology. -/
 theorem pullbackCohomologyMap_eq_of_homotopic (h₁ : D₁.IsSublevelRegion) (hj : j.Homotopic j')

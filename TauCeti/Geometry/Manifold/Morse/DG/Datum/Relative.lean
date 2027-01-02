@@ -15,8 +15,8 @@ import TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Duality
 Let `D` be a DG Morse datum of a closed manifold `M` of dimension `n`, that is, of the region `univ`
 of `M`. Its relative complex (`TauCeti.DGMorseRegionDatum.relativeComplexFunctor`) is the DG Morse
 complex of the opposite datum `D.neg`: the Morse function is `-f`, and the trajectory spaces of `f`
-are read backwards (`TauCeti.DGMorseDatum.relativeComplexFunctorIsoNeg`). The isomorphism relabels
-the critical points of `-f` as those of `f`, without signs. So the duality
+are read backwards (`TauCeti.DGMorseDatum.negDGMorseComplexFunctorIsoRelative`). The isomorphism
+relabels the critical points of `-f` as those of `f`, without signs. So the duality
 `TauCeti.DGMorseRegionDatum.lefschetzDualityIso` for the region `univ` is a duality between the DG
 Morse homology of `D.neg` and the DG Morse cohomology of `D`. This holds for every datum `D`.
 
@@ -29,8 +29,8 @@ identifications are not formalised here, and they fail for general chain systems
 
 ## Main definitions
 
-* `TauCeti.DGMorseDatum.relativeComplexFunctorIsoNeg`: the DG Morse complex of the opposite datum is
-  the relative complex of the datum.
+* `TauCeti.DGMorseDatum.negDGMorseComplexFunctorIsoRelative`: the DG Morse complex of the opposite
+  datum is the relative complex of the datum.
 
 ## References
 
@@ -67,16 +67,23 @@ theorem coe_criticalPointsNegEquiv (x : criticalPoints 𝓘(ℝ, E) (-D.morseFun
       Set.equivOfEq criticalPoints_neg x :=
   (rfl)
 
-variable [DecidablePred (· ∈ (univ : Set M))]
+/-- The inverse of the equivalence between the critical points of `-f` and of `f` is the identity of
+points. -/
+@[simp]
+theorem coe_criticalPointsNegEquiv_symm (x : criticalPointsIn 𝓘(ℝ, E) D.morseFunction univ) :
+    ((D.criticalPointsNegEquiv.symm x : criticalPoints 𝓘(ℝ, E) (-D.morseFunction)) : M) = x :=
+  (rfl)
 
-/-- The cocycle of a DG Morse datum of a closed manifold, as a datum of the region `univ`, has the
-entries of its Barraud–Cornea cocycle. -/
-theorem cocycle_m_eq_barraudCorneaCocycle_m
-    (x y : criticalPointsIn 𝓘(ℝ, E) D.morseFunction univ) :
-    D.cocycle.m x y = D.barraudCorneaCocycle.m x y := by
-  rw [DGMorseRegionDatum.cocycle_def, D.isAdapted.regionBarraudCorneaCocycle_eq_restrict _ _ _ _ _ _
-    D.evalMap_eq fun m ↦ (D.evalMap_apply m).symm, TwistingCocycle.restrict_m,
-    barraudCorneaCocycle_def]
+/-- The degree of a critical point of `f` as a generator of the relative complex is its Morse index
+for `-f`. -/
+private theorem neg_manifoldMorseIndex_criticalPointsNegEquiv_add_finrank
+    (x : criticalPoints 𝓘(ℝ, E) (-D.morseFunction)) :
+    -(manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction (D.criticalPointsNegEquiv x : M) : ℤ) +
+        Module.finrank ℝ E =
+      manifoldMorseIndex 𝓘(ℝ, E) (-D.morseFunction) x := by
+  rw [coe_criticalPointsNegEquiv, D.isMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank]
+
+variable [DecidablePred (· ∈ (univ : Set M))]
 
 /-- **The relative cocycle of a closed manifold is the cocycle of the opposite datum**, at the same
 critical points. -/
@@ -94,34 +101,58 @@ theorem relativeCocycle_m_criticalPointsNegEquiv
 
 /-- **The DG Morse complex of the opposite datum is the relative complex** of a DG Morse datum of a
 closed manifold, naturally in the DG local system, by relabelling the critical points. -/
-def relativeComplexFunctorIsoNeg :
+def negDGMorseComplexFunctorIsoRelative :
     D.neg.dgMorseComplexFunctor.{uM} ≅ D.relativeComplexFunctor := by
   classical
+  -- The two functors are the twisted complex functors of the two cocycles, by
+  -- `dgMorseComplexFunctor_eq_twistedCochainComplexFunctor` and
+  -- `DGMorseRegionDatum.relativeComplexFunctor_def`, both proved by `rfl`.
   exact TwistingCocycle.twistedCochainComplexNatIsoOfEquiv (loopChain_isDGAlgebra Y y₀ k)
-    D.criticalPointsNegEquiv
-    (fun x ↦ (D.isMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank x).symm)
+    D.criticalPointsNegEquiv D.neg_manifoldMorseIndex_criticalPointsNegEquiv_add_finrank
     D.relativeCocycle_m_criticalPointsNegEquiv
+
+open Classical in
+/-- At a DG local system, `negDGMorseComplexFunctorIsoRelative` is the isomorphism of twisted
+complexes of the relabelling of the critical points. -/
+private theorem negDGMorseComplexFunctorIsoRelative_app (𝓕 : DGLocalSystem.{uM} Y y₀ k) :
+    D.negDGMorseComplexFunctorIsoRelative.app 𝓕 =
+      TwistingCocycle.twistedCochainComplexIsoOfEquiv D.criticalPointsNegEquiv
+        D.neg_manifoldMorseIndex_criticalPointsNegEquiv_add_finrank
+        D.relativeCocycle_m_criticalPointsNegEquiv 𝓕.isDGRightModule :=
+  -- The two sides are written with the functors and with the twisted complexes which are their
+  -- values, as in the definition of `negDGMorseComplexFunctorIsoRelative`.
+  TwistingCocycle.twistedCochainComplexNatIsoOfEquiv_app _ _ _ 𝓕
 
 /-- The isomorphism from the DG Morse complex of the opposite datum to the relative complex sends a
 family of coefficients on the critical points of `-f` to the same family on those of `f`. -/
-theorem twistedCochainComplexXEquiv_relativeComplexFunctorIsoNeg_hom_app_f
+theorem twistedCochainComplexXEquiv_negDGMorseComplexFunctorIsoRelative_hom_app_f
     (𝓕 : DGLocalSystem.{uM} Y y₀ k) (i : ℤ) (g : (D.neg.dgMorseComplexFunctor.obj 𝓕).X i) :
     (twistedCochainComplexXEquiv D.relativeCocycle.mem_graded D.relativeCocycle.twisting
-        𝓕.isDGRightModule i (((D.relativeComplexFunctorIsoNeg.hom.app 𝓕).f i).hom g) :
+        𝓕.isDGRightModule i (((D.negDGMorseComplexFunctorIsoRelative.hom.app 𝓕).f i).hom g) :
           criticalPointsIn 𝓘(ℝ, E) D.morseFunction univ → 𝓕) =
       (twistedCochainComplexXEquiv D.neg.barraudCorneaCocycle.mem_graded
         D.neg.barraudCorneaCocycle.twisting 𝓕.isDGRightModule i g :
           criticalPoints 𝓘(ℝ, E) (-D.morseFunction) → 𝓕) ∘ D.criticalPointsNegEquiv.symm := by
   classical
-  have hind (x : criticalPoints 𝓘(ℝ, E) (-D.morseFunction)) :=
-    (D.isMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank x).symm
-  have h : D.relativeComplexFunctorIsoNeg.hom.app 𝓕 =
-      (TwistingCocycle.twistedCochainComplexIsoOfEquiv D.criticalPointsNegEquiv hind
-        D.relativeCocycle_m_criticalPointsNegEquiv 𝓕.isDGRightModule).hom :=
-    congrArg Iso.hom (TwistingCocycle.twistedCochainComplexNatIsoOfEquiv_app
-      D.criticalPointsNegEquiv hind D.relativeCocycle_m_criticalPointsNegEquiv 𝓕)
-  rw [h]
+  rw [← Iso.app_hom, negDGMorseComplexFunctorIsoRelative_app]
   exact TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_hom_f_apply
-    D.criticalPointsNegEquiv hind D.relativeCocycle_m_criticalPointsNegEquiv 𝓕.isDGRightModule i g
+    _ _ _ 𝓕.isDGRightModule i g
+
+/-- The inverse isomorphism, from the relative complex to the DG Morse complex of the opposite
+datum, sends a family of coefficients on the critical points of `f` to the same family on those of
+`-f`. -/
+theorem twistedCochainComplexXEquiv_negDGMorseComplexFunctorIsoRelative_inv_app_f
+    (𝓕 : DGLocalSystem.{uM} Y y₀ k) (i : ℤ) (g : (D.relativeComplexFunctor.obj 𝓕).X i) :
+    (twistedCochainComplexXEquiv D.neg.barraudCorneaCocycle.mem_graded
+        D.neg.barraudCorneaCocycle.twisting 𝓕.isDGRightModule i
+        (((D.negDGMorseComplexFunctorIsoRelative.inv.app 𝓕).f i).hom g) :
+          criticalPoints 𝓘(ℝ, E) (-D.morseFunction) → 𝓕) =
+      (twistedCochainComplexXEquiv D.relativeCocycle.mem_graded D.relativeCocycle.twisting
+        𝓕.isDGRightModule i g :
+          criticalPointsIn 𝓘(ℝ, E) D.morseFunction univ → 𝓕) ∘ D.criticalPointsNegEquiv := by
+  classical
+  rw [← Iso.app_inv, negDGMorseComplexFunctorIsoRelative_app]
+  exact TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfEquiv_inv_f_apply
+    _ _ _ 𝓕.isDGRightModule i g
 
 end TauCeti.DGMorseDatum
