@@ -40,7 +40,9 @@ by a form from the base, and it is a connection form
 * **Curvature.** The Lie algebra of the circle is abelian, so the curvature of `a` is `da`. When
   `dθ = -σ` it is `π^* (σ / ℏ) ξ` (`TauCeti.gaugeCurvature_exactPrequantumConnectionForm`), and
   the real curvature form on the base, read with a functional taking the value `1` on `ξ`, is
-  `σ / ℏ` (`TauCeti.curvaturePairing_exactPrequantumConnectionForm`). This is `da = π^* (σ / ℏ)`.
+  `σ / ℏ` (`TauCeti.curvaturePairing_exactPrequantumConnectionForm`). On the total space, the
+  real connection form read through the same coordinate satisfies `da = π^* (σ / ℏ)`
+  (`TauCeti.mextDerivₗ_mapCoeff_exactPrequantumConnectionForm`).
 * **Change of primitive.** Replacing `θ` by `θ + β` translates `a` by `-π^* β / ℏ`
   (`TauCeti.exactPrequantumConnectionForm_add`).
 * **Parallel transport and holonomy.** The horizontal lift of a `C¹` path `γ` through
@@ -69,7 +71,8 @@ line convention and curvature scale `1/ℏ` of `TauCeti.exactPrequantumConnectio
 * `TauCeti.isConnectionForm_exactPrequantumConnectionForm`: it is a connection form.
 * `TauCeti.mpullback_graph_exactPrequantumConnectionForm`: its local potentials.
 * `TauCeti.gaugeCurvature_exactPrequantumConnectionForm`,
-  `TauCeti.curvaturePairing_exactPrequantumConnectionForm`: its curvature is `σ / ℏ`.
+  `TauCeti.curvaturePairing_exactPrequantumConnectionForm`,
+  `TauCeti.mextDerivₗ_mapCoeff_exactPrequantumConnectionForm`: its curvature is `σ / ℏ`.
 * `TauCeti.horizontalLift_exactPrequantumConnectionForm`: its horizontal lifts of `C¹` paths.
 * `TauCeti.holonomy_exactPrequantumConnectionForm`: on a `C¹` loop, its holonomy based over the
   starting point is the inverse of the transport phase of the exact prequantum line.
@@ -217,6 +220,29 @@ theorem curvaturePairing_exactPrequantumConnectionForm [I.Boundaryless]
   have hL' : L.comp ι₁ = ContinuousLinearMap.id ℝ ℝ := ContinuousLinearMap.ext_ring <|
     (congrArg L circleGroupLieAlgebraEquiv_symm_one).trans hL
   rw [hL', SmoothForm.mapCoeff_id, LinearMap.id_apply]
+
+variable {θ ℏ} in
+/-- **The real curvature on the total space.** If `dθ = -σ`, the real connection form `a`, read
+through the coordinate of the Lie algebra of the circle sending the generator of `t ↦ exp (i t)`
+to `1`, satisfies `da = π^* (σ / ℏ)`. -/
+theorem mextDerivₗ_mapCoeff_exactPrequantumConnectionForm {σ : SmoothForm I M ℝ 2}
+    (hθ : mextDerivₗ I 1 θ = -σ) :
+    mextDerivₗ (I.prod (𝓡 1)) 1
+        (SmoothForm.mapCoeff (circleGroupLieAlgebraEquiv : 𝔲₁ →L[ℝ] ℝ)
+          (exactPrequantumConnectionForm θ ℏ)) =
+      SmoothForm.mpullback (ManifoldTotalSpace.proj Circle (Bundle.Trivial M Circle))
+        (ManifoldTotalSpace.contMDiff_proj ∞ Circle (Bundle.Trivial M Circle) I (𝓡 1))
+        (ℏ⁻¹ • σ) := by
+  -- The Lie algebra of the circle is abelian, so the curvature is `da`.
+  have hβ : ∀ a b : GroupLieAlgebra (𝓡 1) Circle,
+      (0 : 𝔲₁ →L[ℝ] 𝔲₁ →L[ℝ] 𝔲₁) a b = ⁅a, b⁆ :=
+    fun a b ↦ (trivial_lie_zero _ _ a b).symm
+  rw [SmoothForm.mextDerivₗ_mapCoeff, ← gaugeCurvature_zero_bracket,
+    gaugeCurvature_exactPrequantumConnectionForm hβ hθ, SmoothForm.mpullback_mapCoeff,
+    SmoothForm.mapCoeff_mapCoeff]
+  have hid : (circleGroupLieAlgebraEquiv : 𝔲₁ →L[ℝ] ℝ).comp ι₁ = ContinuousLinearMap.id ℝ ℝ :=
+    circleGroupLieAlgebraEquiv.coe_comp_coe_symm
+  rw [hid, SmoothForm.mapCoeff_id, LinearMap.id_apply]
 
 /-! ### Horizontal lifts and holonomy -/
 
