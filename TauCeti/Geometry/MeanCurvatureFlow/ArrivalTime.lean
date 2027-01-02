@@ -13,10 +13,16 @@ import Mathlib.Tactic.Positivity
 /-!
 # Arrival time of a spacetime track
 
-Following the last-contact convention of Lee–Zhu (§2.1), we take initial time zero.
-Shrinking sphere tests bound arrival times even after closing the track. Passing the
-inequality to the limit before varying the centre avoids any compactness requirement
-on the initial set. The explicit shrinking solid ball realizes the quadratic profile.
+The arrival time of a spacetime track at a point is the supremum of the nonnegative times at
+which the track contains the point, with initial time zero. A track passing the shrinking
+sphere tests from a bounded initial set has its arrival time bounded by that of a shrinking
+ball, even after closing the track, without any compactness or closedness of the initial set.
+The explicit shrinking solid ball realizes the quadratic profile.
+
+## References
+
+The last-contact convention is that of T.-K. Lee, J. Zhu, *Arnold–Thom conjecture for the
+arrival time of surfaces*, Duke Math. J. 175 (2026), arXiv:2405.19064v2, §2.1.
 -/
 
 public noncomputable section
@@ -53,6 +59,17 @@ theorem arrivalTime_le_iff {a : ℝ≥0∞} :
   · simp [ENNReal.ofReal_of_nonpos h']
   exact h t ht h'
 
+/-- Arrival time strictly exceeds a bound exactly when some contact does. -/
+theorem lt_arrivalTime_iff {a : ℝ≥0∞} :
+    a < W.arrivalTime x ↔ ∃ t : ℝ, (x, t) ∈ W ∧ a < ENNReal.ofReal t := by
+  simp only [arrivalTime_def, lt_iSup_iff, exists_prop]
+
+/-- Enlarging the track can only delay arrival. -/
+@[gcongr]
+theorem arrivalTime_mono {W' : Set (E × ℝ)} (h : W ⊆ W') (x : E) :
+    W.arrivalTime x ≤ W'.arrivalTime x :=
+  arrivalTime_le_iff.mpr fun _ ht _ => ofReal_le_arrivalTime_of_mem (h ht)
+
 /-- The shrinking solid ball has the quadratic arrival profile truncated at zero.
 In a metric space its value at the centre is the extinction time. -/
 theorem arrivalTime_shrinkingBall [Dist E] (c x : E) (R : ℝ) {n : ℕ} (hn : 0 < n) :
@@ -74,47 +91,27 @@ namespace Set.AvoidsShrinkingSpheres
 
 variable {E : Type*} [PseudoMetricSpace E] {W : Set (E × ℝ)} {K : Set E} {n : ℕ}
 
-/-- If the initial set lies in a closed ball, the closed track arrives no later than
-the corresponding shrinking ball at each non-isolated point.
-
-This adapts the two-stage limit and the treatment of inseparable centres from
-`Set.AvoidsShrinkingSpheres.closure` and `Set.AvoidsShrinkingSpheres.exists_dist_sq`.
-Passing inequalities to the limit removes the need for compactness to extract witnesses. -/
+/-- Let `W` pass the shrinking sphere tests of dimension `n > 0` against an initial set `K`
+contained in the closed ball of radius `R` about `c`. At each non-isolated point `x`, the
+arrival time of the closure of `W` is at most `(R ^ 2 - dist x c ^ 2) / (2 * n)`, truncated at
+zero. No compactness or closedness of `K` is assumed. -/
 theorem arrivalTime_closure_le (h : W.AvoidsShrinkingSpheres K n) (hn : 0 < n)
     {c : E} {R : ℝ} (hK : K ⊆ Metric.closedBall c R) (x : E) [Filter.NeBot (𝓝[≠] x)] :
     (_root_.closure W).arrivalTime x ≤ ENNReal.ofReal ((R ^ 2 - dist x c ^ 2) / (2 * n)) := by
   refine arrivalTime_le_iff.mpr fun t hx ht => ENNReal.ofReal_le_ofReal ?_
   rw [le_div_iff₀ (by positivity : 0 < (2 : ℝ) * n), mul_comm t, le_sub_iff_add_le']
-  let B (d : E) := {p : E × ℝ | dist p.1 d ^ 2 + 2 * n * p.2 ≤ (R + dist c d) ^ 2}
-  have closed (d : E) : IsClosed (B d) := isClosed_le (by fun_prop) continuous_const
-  have test (d : E) (hd : x ≠ d) : (x, t) ∈ B d := by
-    -- At d use x as a second test centre. The second alternative is closed and
-    -- survives at the limit only if both centres give identical distances.
-    have hu : IsOpen {p : E × ℝ | 0 < p.2} := isOpen_lt continuous_const continuous_snd
-    have hz : IsClosed {p : E × ℝ | dist p.1 d = 0} :=
-      isClosed_eq (continuous_fst.dist continuous_const) continuous_const
-    suffices (x, t) ∈ B d ∪ ({p : E × ℝ | dist p.1 d = 0} ∩ B x) by
-      rcases this with h' | ⟨he, h'⟩
-      · exact h'
-      have eq (y : E) : dist y x = dist y d := dist_congr_left he
-      simpa only [B, mem_ofPred_eq, eq] using h'
-    refine closure_minimal ?_ ((closed d).union (hz.inter (closed x)))
-      (hu.inter_closure (t := W) ⟨ht, hx⟩)
-    rintro ⟨z, s⟩ ⟨hs, hw⟩
-    have bound (a : E) (ha : z ≠ a) : (z, s) ∈ B a := by
-      obtain ⟨y, hy, he⟩ := avoidsShrinkingSpheres_iff.mp h hw hs a ha
-      simp only [B, mem_ofPred_eq]
-      rw [← he]
-      exact pow_le_pow_left₀ dist_nonneg
-        ((dist_triangle y c a).trans (add_le_add_left (Metric.mem_closedBall.mp (hK hy)) _)) 2
-    by_cases hzd : z = d
-    · subst z
-      exact Or.inr ⟨dist_self d, bound x hd.symm⟩
-    exact Or.inl (bound d hzd)
-  have hc := closure_minimal (s := {x}ᶜ)
-    (t := {d : E | dist x d ^ 2 + 2 * n * t ≤ (R + dist c d) ^ 2})
-    (fun d hd => test d (Ne.symm hd)) (isClosed_le (by fun_prop) (by fun_prop))
-    (dense_compl_singleton x c)
+  -- As in `Set.AvoidsShrinkingSpheres.closure` and `Set.AvoidsShrinkingSpheres.exists_dist_sq`,
+  -- pass a closed condition to the limit in the track point and the centre. Here the condition is
+  -- an inequality, so no compactness is needed to extract a limiting initial contact.
+  have hc := closure_minimal
+    (t := {q : (E × ℝ) × E | dist q.1.1 q.2 ^ 2 + 2 * n * q.1.2 ≤ (R + dist c q.2) ^ 2})
+    (fun ⟨⟨z, s⟩, d⟩ ⟨hw, hs, hne⟩ => by
+      obtain ⟨y, hy, he⟩ := avoidsShrinkingSpheres_iff.mp h hw hs d hne
+      rw [mem_ofPred_eq, ← he]
+      gcongr
+      exact (dist_triangle y c d).trans (by gcongr; exact hK hy))
+    (isClosed_le (by fun_prop) (by fun_prop))
+    (mem_closure_pos_ne_of_mem_closure hx ht (dense_compl_singleton x c))
   simpa using hc
 
 end Set.AvoidsShrinkingSpheres
