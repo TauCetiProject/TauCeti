@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Perm.Finite
+public import TauCeti.RepresentationTheory.FunLeft
 import TauCeti.GroupTheory.Coset.Sum
-import TauCeti.RepresentationTheory.FunLeft
 
 /-!
 # Sums over subgroups acting through finitely many permutations
@@ -42,6 +41,8 @@ them.
 
 ## Main results
 
+* `Subgroup.actionSum_eq_norm_funLeft`: the sums over `H` are the norm of `f` for the action of the
+  permutations on the functions on `X` (`Representation.norm`, `Representation.funLeft`).
 * `Subgroup.actionSum_smul`, `Subgroup.actionSum_comp_smul`: invariance under `H`, in the point and
   in the function.
 * `Subgroup.actionSum_smul_eq_actionSum_comp_smul`: the sum at `s x`, for `s` in the normalizer
@@ -79,7 +80,7 @@ theorem actionSum_apply (H : Subgroup G) [Fintype (H.map (toPermHom G X))] (f : 
 
 /-- The sums over `H` are the norm of `f` for the action of the permutations which come from `H` on
 the functions on `X`. -/
-private theorem actionSum_eq_norm (H : Subgroup G) [Fintype (H.map (toPermHom G X))] (f : X → V) :
+theorem actionSum_eq_norm_funLeft (H : Subgroup G) [Fintype (H.map (toPermHom G X))] (f : X → V) :
     H.actionSum f =
       ((Representation.trivial ℕ (H.map (toPermHom G X)) V).funLeft X).norm f := by
   ext x
@@ -95,7 +96,7 @@ variable (H : Subgroup G) [Finite (H.map (toPermHom G X))]
 theorem actionSum_smul (f : X → V) {h : G} (hh : h ∈ H) (x : X) :
     H.actionSum f (h • x) = H.actionSum f x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
-  rw [actionSum_eq_norm]
+  rw [actionSum_eq_norm_funLeft]
   simpa [Subgroup.smul_def] using congrFun (Representation.self_norm_apply
     ((Representation.trivial ℕ (H.map (toPermHom G X)) V).funLeft X)
       ⟨_, mem_map_of_mem (toPermHom G X) hh⟩⁻¹ f) x
@@ -109,25 +110,25 @@ theorem actionSum_comp_smul (f : X → V) {h : G} (hh : h ∈ H) (x : X) :
       ⟨_, mem_map_of_mem (toPermHom G X) hh⟩⁻¹ f := by
     ext y
     simp [Subgroup.smul_def]
-  rw [actionSum_eq_norm, actionSum_eq_norm, hf, Representation.norm_self_apply]
+  rw [actionSum_eq_norm_funLeft, actionSum_eq_norm_funLeft, hf, Representation.norm_self_apply]
 
 /-- The sums over `H` of the zero function are zero. -/
 @[simp]
 theorem actionSum_zero (x : X) : H.actionSum (0 : X → V) x = 0 := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
-  rw [actionSum_eq_norm, map_zero, Pi.zero_apply]
+  rw [actionSum_eq_norm_funLeft, map_zero, Pi.zero_apply]
 
 /-- The sums over `H` are additive in the function. -/
 theorem actionSum_add (f g : X → V) (x : X) :
     H.actionSum (f + g) x = H.actionSum f x + H.actionSum g x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
-  simp only [actionSum_eq_norm, map_add, Pi.add_apply]
+  simp only [actionSum_eq_norm_funLeft, map_add, Pi.add_apply]
 
 /-- The sums over `H` of a finite sum of functions are the sums of those of the functions. -/
 theorem actionSum_sum {ι : Type*} (s : Finset ι) (f : ι → X → V) (x : X) :
     H.actionSum (fun y ↦ ∑ i ∈ s, f i y) x = ∑ i ∈ s, H.actionSum (f i) x := by
   have := Fintype.ofFinite (H.map (toPermHom G X))
-  simp only [actionSum_eq_norm, ← Finset.sum_fn, map_sum, Finset.sum_apply]
+  simp only [actionSum_eq_norm_funLeft, ← Finset.sum_fn, map_sum, Finset.sum_apply]
 
 /-- If `f` is constant on the orbit `H x`, then its sum over `H` at `x` is a multiple of `f x`. -/
 theorem actionSum_eq_card_nsmul_of_forall_smul_eq {f : X → V} {x : X}

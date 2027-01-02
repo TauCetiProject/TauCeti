@@ -89,7 +89,7 @@ theorem exists_permutationGL_swap_mul_transvectionUnit_mul_diagonal_eq
 /-- Let `x = π ^ k w` with `k < 0` for a unit `w` of `R`. Then `u(x) π ^ μ` is a product
 `v(ϖ c) π ^ ν κ` with `c ∈ R` and `κ` in `GL_m(R)`, for the transvections `u` at `(i, j)` and `v` at
 `(j, i)`. -/
-theorem exists_transvectionUnit_mul_diagonal_eq (hπ : algebraMap R K ϖ = π) (hij : i ≠ j)
+private theorem exists_transvectionUnit_mul_diagonal_eq (hπ : algebraMap R K ϖ = π) (hij : i ≠ j)
     (μ : m → ℤ) {k : ℤ} (hk : k < 0) (v : Rˣ) :
     ∃ ν : m → ℤ, ∃ κ ∈ integralGL R K m, ∃ c : R,
       transvectionUnit hij (((π ^ k : Kˣ) : K) * algebraMap R K v) *

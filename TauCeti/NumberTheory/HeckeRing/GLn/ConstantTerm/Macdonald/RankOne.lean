@@ -112,10 +112,6 @@ private theorem permutationGL_swap_mul_diagonal (μ : m → ℤ) :
   rw [permutationGL_mul_diagGL]
   simp
 
-/-- The permutation matrix of a transposition is its own inverse. -/
-private theorem permutationGL_swap_mul_permutationGL_swap_mul (g : GL m K) : 𝐬 * (𝐬 * g) = g := by
-  rw [← mul_assoc, permutationGL_swap_mul_self, one_mul]
-
 variable {Ψ : GL m K → V}
 
 omit [IsDomain R] [IsDiscreteValuationRing R] in
@@ -253,7 +249,8 @@ private theorem apply_permutationGL_swap_mul_transvectionUnit_mul_mul
       ring)
   rw [← hN _ h (𝐬 * transvectionUnit hij.1.ne x * g)]
   congr 1
-  simp only [mul_assoc, permutationGL_swap_mul_permutationGL_swap_mul, inv_mul_cancel_left]
+  simp only [← mul_assoc]
+  rw [mul_assoc _ 𝐬 𝐬, permutationGL_swap_mul_self, mul_one, inv_mul_cancel_right]
 
 omit [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] in
 /-- An upper unitriangular matrix with vanishing entry at `(i, j)` can be dropped after `v(x)`. -/
@@ -269,7 +266,8 @@ private theorem apply_transvectionUnit_symm_mul_mul
     exact (UpperUnitriangularGroup.mem_iff.1 hn).isUpperTriangular hij.1
   have key := apply_permutationGL_swap_mul_transvectionUnit_mul_mul hij hN h h0 x (𝐬 * g)
   rw [← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap hij.1.ne]
-  simpa only [mul_assoc, permutationGL_swap_mul_permutationGL_swap_mul] using key
+  simp only [← mul_assoc] at key ⊢
+  rwa [mul_assoc _ 𝐬 𝐬, permutationGL_swap_mul_self, mul_one] at key
 
 end Adjacent
 

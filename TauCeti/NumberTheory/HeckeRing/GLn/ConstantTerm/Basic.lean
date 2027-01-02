@@ -99,6 +99,7 @@ theorem finite_support_constantTerm [FaithfulSMul R K] {ϖ : R} {π : Kˣ} (hϖ 
 
 /-- The constant terms of the indicator function of a double coset are compatible with homomorphisms
 of the coefficients. -/
+@[simp]
 theorem _root_.RingHom.map_constantTerm_indicatorDoubleCoset {B : Type*} [CommSemiring B]
     (f : A →+* B) (π : Kˣ) (g : GL m K)
     [(ConjAct.toConjAct g • integralGL R K m).IsFiniteRelIndex (integralGL R K m)]
