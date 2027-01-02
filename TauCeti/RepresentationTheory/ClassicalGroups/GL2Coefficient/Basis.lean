@@ -30,6 +30,8 @@ weight space of weight `(b + i, a - i)` is the line through `x^i y^{a-b-i} ⊗ 1
 * `TauCeti.gl2CoefficientBasis_mem_weightSpace`: it has weight `(b + i, a - i)`.
 * `TauCeti.gl2CoefficientRep_diagGL_apply_basis`: `diag(t₁, t₂)` acts on it by
   `t₁^{b+i} t₂^{a-i}`.
+* `TauCeti.gl2CoefficientRep_permutationGL_swap_apply_basis`: the permutation matrix
+  `[[0, 1], [1, 0]]` sends the basis vector `i` to `(-1)^b` times the basis vector `a - b - i`.
 * `TauCeti.weightSpace_gl2CoefficientRep_eq_span`: the weight space of weight `(b + i, a - i)` is
   the line through it, when weights are separated by their characters.
 -/
@@ -88,6 +90,24 @@ theorem gl2CoefficientRep_diagGL_apply_basis (hab : b ≤ a) (t : Fin 2 → kˣ)
     (gl2CoefficientBasis_mem_weightSpace hab i)]
   rw [weightChar_apply, torusCharacter_def, Fin.prod_univ_two]
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+
+/-- **The permutation matrix `[[0, 1], [1, 0]]` reverses the monomial basis**, up to the sign
+`det^b = (-1)^b`: it sends `x^i y^{a-b-i} ⊗ 1` to `(-1)^b x^{a-b-i} y^i ⊗ 1`. -/
+theorem gl2CoefficientRep_permutationGL_swap_apply_basis (i : Fin ((a - b).toNat + 1)) :
+    gl2CoefficientRep k a b (permutationGL (Equiv.swap 0 1))
+        (gl2CoefficientBasis k a b i : GL2CoefficientSpace k a b) =
+      (((-1 : kˣ) ^ b : kˣ) : k) • gl2CoefficientBasis k a b i.rev := by
+  have hdet : GeneralLinearGroup.det (permutationGL (Equiv.swap (0 : Fin 2) 1)) = (-1 : kˣ) :=
+    Units.ext (by simp)
+  have hswap : ⇑(Equiv.swap (0 : Fin 2) 1) = Fin.rev := by decide
+  have hsym := symPowerRep_permutationGL_apply_basis (k := k) (Equiv.swap 0 1)
+    ((symFinTwoEquiv (a - b).toNat).symm i)
+  rw [hswap, map_rev_symFinTwoEquiv_symm] at hsym
+  have hone : detPowerRep k 2 b (permutationGL (Equiv.swap 0 1)) 1 =
+      (((-1 : kˣ) ^ b : kˣ) : k) • 1 := by
+    rw [detPowerRep_apply, hdet, smul_eq_mul]
+  simp only [gl2CoefficientBasis_apply, Representation.tprod_apply, TensorProduct.map_tmul, hsym,
+    hone, TensorProduct.tmul_smul]
 
 /-- **The weight space of weight `(b + i, a - i)` is the line through `x^i y^{a-b-i} ⊗ 1`**,
 when the weight characters of `k` separate weights (for instance over an infinite field,

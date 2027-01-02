@@ -629,6 +629,17 @@ theorem genericUnit_zpow_val (n : ℤ) :
         ← LaurentPolynomial.T_add]
 
 variable {A} in
+/-- Substitution of `Tⁿ` for `T` sends the generic unit to its `n`th power. -/
+@[simp]
+theorem units_map_mapDomainAlgHom_mulRight_genericUnit {R : Type*} [CommSemiring R]
+    [Algebra R A] (n : ℤ) :
+    Units.map (AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n) : _ →* _)
+      (genericUnit A) = genericUnit A ^ n := by
+  apply Units.ext
+  simp only [Units.coe_map, genericUnit_val, genericUnit_zpow_val, MonoidHom.coe_ofClass,
+    mapDomainAlgHom_mulRight_T, one_mul]
+
+variable {A} in
 /-- A map of coefficient rings sends the generic unit to the generic unit. -/
 @[simp]
 theorem units_map_mapRingHom_genericUnit {B : Type*} [Semiring B] (f : A →+* B) :

@@ -63,11 +63,7 @@ theorem dbarSection_tangentSpace_apply {a : Π x : S, TangentSpace 𝓘(ℂ, ℂ
       (fun y ↦ TangentSpace.complexToRealEquiv y (a y)) hy
     rw [(extChartAt 𝓘(ℝ, ℂ) x).right_inv hz] at h
     rw [h, Function.comp_apply]
-    have h' := TangentBundle.trivializationAt_restrictScalarsHomeomorph ℝ S x
-      ⟨(extChartAt 𝓘(ℝ, ℂ) x).symm z, a _⟩ (by simpa using hy)
-    rw [TangentBundle.restrictScalarsHomeomorph_apply,
-      ← TangentSpace.complexToRealEquiv_apply] at h'
-    exact congrArg Prod.snd h'
+    exact TangentSpace.trivializationAt_complexToRealEquiv_snd (by simpa using hy) (a _)
   have hv := (ofComplexManifold ℂ S).dbarFunction_apply (fun y ↦ (e ⟨y, a y⟩).2) x v
   rw [mvfderiv_eq_fderiv_comp_extChartAt_symm] at hv
   -- The trivialization at `x` is the identity on the fibre over `x`.

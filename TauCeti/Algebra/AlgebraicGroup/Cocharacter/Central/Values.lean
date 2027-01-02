@@ -58,12 +58,8 @@ theorem isCentralPoint_powCocharacter_iff {n : ℤ} (hn : n ≠ 0) :
     AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n)
   have hψ : Function.Injective ψ := LaurentPolynomial.mapDomainAlgHom_mulRight_injective hn
   have hu : Units.map ψ.toMonoidHom (LaurentPolynomial.genericUnit A) =
-      LaurentPolynomial.genericUnit A ^ n := by
-    apply Units.ext
-    simp only [Units.coe_map, LaurentPolynomial.genericUnit_val,
-      LaurentPolynomial.genericUnit_zpow_val, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
-      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ψ,
-      LaurentPolynomial.mapDomainAlgHom_mulRight_T, one_mul]
+      LaurentPolynomial.genericUnit A ^ n :=
+    LaurentPolynomial.units_map_mapDomainAlgHom_mulRight_genericUnit (R := R) n
   have hc : Commute (genericPoint A a) (constPoint A g) := by
     refine (commute_map_iff (AlgHom.mapValue_injective (H := H) hψ)).mp ?_
     rw [genericPoint_eq_pointsHom, mapValue_pointsHom, hu, ← BialgHom.pointsHom_powCocharacter]

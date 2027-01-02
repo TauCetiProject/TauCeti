@@ -10,7 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Vertex.Connectivity
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Data.List.Chain
-import TauCeti.Data.List.Rotate
+import TauCeti.Data.List.Rotate.Basic
 
 /-!
 # The Chvátal-Erdős theorem
