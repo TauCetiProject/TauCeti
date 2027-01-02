@@ -9,6 +9,8 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Tight
+import TauCeti.MeasureTheory.Integral.Lebesgue.MeasurableMinorant
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The Donsker–Varadhan variational formula for relative entropy
@@ -37,8 +39,12 @@ both the coupling and the reference measure move.
 * `TauCeti.ofReal_integral_sub_integral_exp_sub_one_le_klDiv` and
   `TauCeti.ofReal_integral_sub_log_integral_exp_le_klDiv`: the variational lower bounds, for
   every integrable `f` with integrable `exp ∘ f`.
+* `TauCeti.neg_log_lintegral_le_neg_integral_log_add_klDiv` and
+  `TauCeti.neg_log_lintegral_eq_neg_integral_log_add_klDiv_iff`: for a weight `h ≥ 0`, possibly
+  with zeros or not measurable for `ν`, `-log ∫ h dν ≤ -∫ log h dμ + klDiv μ ν`, with equality
+  exactly at the normalised measure `μ = (h / ∫ h dν) · ν`.
 * `TauCeti.integrable_of_integrable_exp_of_klDiv_ne_top`: a nonnegative function with an
-  exponential moment under `μ` is integrable under every probability measure of finite relative
+  exponential moment under `μ` is integrable under every σ-finite measure of finite relative
   entropy with respect to `μ`.
 * `TauCeti.integral_sub_integral_indicator_exp_sub_one_eq` and
   `TauCeti.ae_mul_sub_indicator_exp_sub_one_le_klFun`: for `μ ≪ ν`, the truncated objective as a
@@ -70,7 +76,7 @@ both the coupling and the reference measure move.
 public section
 
 open MeasureTheory Real InformationTheory Filter Set Topology
-open scoped ENNReal BoundedContinuousFunction
+open scoped ENNReal NNReal BoundedContinuousFunction
 
 namespace TauCeti
 
@@ -217,49 +223,172 @@ theorem ofReal_integral_sub_log_integral_exp_le_klDiv [IsProbabilityMeasure μ]
     integral_div, div_self hZ.ne']
   simp
 
+section Weight
+
+variable [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {h : α → ℝ≥0}
+
+/-- A weight `h` with `0 < ∫ h dν < ∞`, divided by its integral, is the exponential of
+`log h - log ∫ h dν` truncated to `{h ≠ 0}`; it is integrable, and its mass correction vanishes. -/
+private lemma weight_div_lintegral (hh : AEMeasurable h ν) (hZ0 : ∫⁻ x, h x ∂ν ≠ 0)
+    (hZ : ∫⁻ x, h x ∂ν ≠ ∞) :
+    let d := {x | h x ≠ 0}.indicator fun x ↦ exp (log (h x) - log (∫⁻ y, h y ∂ν).toReal)
+    (∀ x, ENNReal.ofReal (d x) = h x / ∫⁻ y, h y ∂ν) ∧ Integrable d ν ∧ ∫ x, (d x - 1) ∂ν = 0 := by
+  intro d
+  set Z := ∫⁻ y, h y ∂ν with hZdef
+  have hZpos : 0 < Z.toReal := ENNReal.toReal_pos hZ0 hZ
+  have hd : d = fun x ↦ (h x : ℝ) / Z.toReal := by
+    ext x
+    by_cases hx : h x = 0
+    · simp [d, hx]
+    · have hx' : (0 : ℝ) < h x := by positivity
+      simp [d, hx, exp_sub, exp_log hx', ← hZdef, exp_log hZpos]
+  have hhi : Integrable (fun x ↦ (h x : ℝ)) ν :=
+    (integrable_toReal_of_lintegral_ne_top hh.coe_nnreal_ennreal hZ)
+  have hint : ∫ x, (h x : ℝ) ∂ν = Z.toReal :=
+    integral_toReal hh.coe_nnreal_ennreal (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top)
+  refine ⟨fun x ↦ ?_, hd ▸ hhi.div_const _, ?_⟩
+  · simp [hd, ENNReal.ofReal_div_of_pos hZpos, ENNReal.ofReal_toReal hZ]
+  · simp_rw [hd]
+    rw [integral_sub (hhi.div_const _) (integrable_const 1), integral_div, hint,
+      div_self hZpos.ne']
+    simp
+
+omit [IsProbabilityMeasure ν] in
+/-- A probability measure that charges only `{h ≠ 0}` is not absolutely continuous with respect
+to a measure under which `h` has integral zero. -/
+private lemma not_absolutelyContinuous_of_lintegral_eq_zero (hh : AEMeasurable h ν)
+    (hh0 : ∀ᵐ x ∂μ, h x ≠ 0) (hZ0 : ∫⁻ x, h x ∂ν = 0) : ¬ μ ≪ ν := fun hac ↦ by
+  have h0 := hac.ae_le ((lintegral_eq_zero_iff' hh.coe_nnreal_ennreal).1 hZ0)
+  obtain ⟨x, hx, hx'⟩ := (hh0.and h0).exists
+  exact hx (by simpa using hx')
+
+omit [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] in
+/-- A weight that is nonzero `μ`-almost everywhere, with `log h` `μ`-integrable, can be replaced by
+a measurable one that is equal to it `μ`-almost everywhere and has the same integrals for `ν`. -/
+private lemma exists_measurable_weight [SFinite ν] (hh0 : ∀ᵐ x ∂μ, h x ≠ 0)
+    (hlog : Integrable (fun x ↦ log (h x)) μ) :
+    ∃ g : α → ℝ≥0, Measurable g ∧ g =ᵐ[μ] h ∧ ∀ s, ∫⁻ x in s, h x ∂ν = ∫⁻ x in s, g x ∂ν := by
+  have hh : AEMeasurable h μ := hlog.aemeasurable.exp.real_toNNReal.congr <| hh0.mono fun x hx ↦ by
+    simp [exp_log (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hx))]
+  obtain ⟨g, hg, hgh, hgμ, hgs⟩ :=
+    hh.coe_nnreal_ennreal.exists_measurable_le_ae_eq_forall_setLIntegral_eq ν
+  lift g to α → ℝ≥0 using fun x ↦ ne_top_of_le_ne_top ENNReal.coe_ne_top (hgh x)
+  exact ⟨g, measurable_coe_nnreal_ennreal_iff.1 hg, hgμ.mono fun x hx ↦ ENNReal.coe_injective hx,
+    hgs⟩
+
+/-- **The Gibbs variational inequality for a weight.** For probability measures `μ` and `ν` and a
+weight `h ≥ 0` with `Z = ∫ h dν < ∞`, nonzero `μ`-almost everywhere and with `log h`
+`μ`-integrable, the free energy `-∫ log h dμ + klDiv μ ν` is at least `-log Z`. The weight may
+vanish on a set that `μ` does not charge, and it need not be measurable for `ν`: then `∫ h dν` is
+the lower integral. For the equality case see
+`TauCeti.neg_log_lintegral_eq_neg_integral_log_add_klDiv_iff`. -/
+theorem neg_log_lintegral_le_neg_integral_log_add_klDiv
+    (hh0 : ∀ᵐ x ∂μ, h x ≠ 0) (hlog : Integrable (fun x ↦ log (h x)) μ)
+    (hZ : ∫⁻ x, h x ∂ν ≠ ∞) :
+    ((-log (∫⁻ x, h x ∂ν).toReal : ℝ) : EReal) ≤
+      ((-∫ x, log (h x) ∂μ : ℝ) : EReal) + klDiv μ ν := by
+  by_cases hkl : klDiv μ ν = ∞
+  · simp [hkl]
+  wlog hh : Measurable h generalizing h
+  · obtain ⟨g, hg, hgh, hgs⟩ := exists_measurable_weight (ν := ν) hh0 hlog
+    have hlog' : (fun x ↦ log (g x)) =ᵐ[μ] fun x ↦ log (h x) :=
+      hgh.mono fun x hx ↦ by simp only [hx]
+    have hgZ : ∫⁻ x, h x ∂ν = ∫⁻ x, g x ∂ν := by simpa using hgs univ
+    rw [hgZ] at hZ ⊢
+    rw [← integral_congr_ae hlog']
+    exact this (hgh.symm.rw (fun _ y ↦ y ≠ 0) hh0) (hlog.congr hlog'.symm) hZ hg
+  have hZ0 : ∫⁻ x, h x ∂ν ≠ 0 := fun hZ0 ↦
+    not_absolutelyContinuous_of_lintegral_eq_zero hh.aemeasurable hh0 hZ0 (klDiv_ne_top_iff.1 hkl).1
+  obtain ⟨-, hdi, hd1⟩ := weight_div_lintegral hh.aemeasurable hZ0 hZ
+  have hle := ofReal_integral_sub_integral_indicator_exp_sub_one_le_klDiv hh0
+    (hlog.sub (integrable_const (log (∫⁻ y, h y ∂ν).toReal))) hdi
+  simp only [Pi.sub_apply] at hle
+  rw [hd1, sub_zero, integral_sub hlog (integrable_const _), integral_const, probReal_univ,
+    one_smul, ENNReal.ofReal_le_iff_le_toReal hkl] at hle
+  rw [← EReal.coe_ennreal_toReal hkl, ← EReal.coe_add, EReal.coe_le_coe_iff]
+  linarith
+
+/-- **The equality case of the Gibbs variational inequality for a weight.** For probability
+measures `μ` and `ν` and a weight `h ≥ 0` with `Z = ∫ h dν < ∞`, nonzero `μ`-almost everywhere and
+with `log h` `μ`-integrable, the free energy `-∫ log h dμ + klDiv μ ν` takes its minimum `-log Z`
+exactly at `μ = (h / Z) · ν`. -/
+theorem neg_log_lintegral_eq_neg_integral_log_add_klDiv_iff
+    (hh0 : ∀ᵐ x ∂μ, h x ≠ 0) (hlog : Integrable (fun x ↦ log (h x)) μ)
+    (hZ : ∫⁻ x, h x ∂ν ≠ ∞) :
+    ((-log (∫⁻ x, h x ∂ν).toReal : ℝ) : EReal) =
+        ((-∫ x, log (h x) ∂μ : ℝ) : EReal) + klDiv μ ν ↔
+      μ = ν.withDensity fun x ↦ h x / ∫⁻ y, h y ∂ν := by
+  by_cases hac : μ ≪ ν
+  swap
+  · rw [klDiv_of_not_ac hac, EReal.coe_ennreal_top, EReal.coe_add_top]
+    exact iff_of_false (EReal.coe_ne_top _) fun hμ ↦ hac (hμ ▸ withDensity_absolutelyContinuous _ _)
+  wlog hh : Measurable h generalizing h
+  · obtain ⟨g, hg, hgh, hgs⟩ := exists_measurable_weight (ν := ν) hh0 hlog
+    have hlog' : (fun x ↦ log (g x)) =ᵐ[μ] fun x ↦ log (h x) :=
+      hgh.mono fun x hx ↦ by simp only [hx]
+    have hgZ : ∫⁻ x, h x ∂ν = ∫⁻ x, g x ∂ν := by simpa using hgs univ
+    have hh0' : ∀ᵐ x ∂μ, g x ≠ 0 := hgh.symm.rw (fun _ y ↦ y ≠ 0) hh0
+    have hZ0 : ∫⁻ x, h x ∂ν ≠ 0 := fun hZ0 ↦
+      not_absolutelyContinuous_of_lintegral_eq_zero hg.aemeasurable hh0' (hgZ ▸ hZ0) hac
+    have hd : (ν.withDensity fun x ↦ h x / ∫⁻ y, h y ∂ν) =
+        ν.withDensity fun x ↦ g x / ∫⁻ y, g y ∂ν := by
+      ext s hs
+      simp_rw [withDensity_apply _ hs, div_eq_mul_inv]
+      rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 hZ0), hgs, hgZ,
+        lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (hgZ ▸ hZ0))]
+    rw [hd]
+    rw [hgZ] at hZ ⊢
+    rw [← integral_congr_ae hlog']
+    exact this hh0' (hlog.congr hlog'.symm) hZ hg
+  have hZ0 : ∫⁻ x, h x ∂ν ≠ 0 := fun hZ0 ↦
+    not_absolutelyContinuous_of_lintegral_eq_zero hh.aemeasurable hh0 hZ0 hac
+  obtain ⟨hd, hdi, hd1⟩ := weight_div_lintegral hh.aemeasurable hZ0 hZ
+  have hf := hlog.sub (integrable_const (log (∫⁻ y, h y ∂ν).toReal))
+  by_cases hkl : klDiv μ ν = ∞
+  · rw [hkl, EReal.coe_ennreal_top, EReal.coe_add_top]
+    refine iff_of_false (EReal.coe_ne_top _) fun hμ ↦ absurd hkl ?_
+    -- the log-likelihood ratio of `(h / Z) · ν` is `log h - log Z`
+    refine klDiv_ne_top hac (hf.congr ?_)
+    have hrn : μ.rnDeriv ν =ᵐ[ν] fun x ↦ h x / ∫⁻ y, h y ∂ν := by
+      conv_lhs => rw [hμ]
+      exact Measure.rnDeriv_withDensity ν (hh.coe_nnreal_ennreal.div_const _)
+    filter_upwards [hh0, hac.ae_le hrn] with x hx hxr
+    have hZpos := ENNReal.toReal_pos hZ0 hZ
+    simp only [llr_def, Pi.sub_apply, hxr, ENNReal.toReal_div, ENNReal.coe_toReal]
+    rw [log_div (by exact_mod_cast hx) hZpos.ne']
+  have h := integral_sub_integral_indicator_exp_sub_one_eq_toReal_klDiv_iff hh0 hf hdi hkl
+  simp only [Pi.sub_apply] at h
+  rw [hd1, sub_zero, integral_sub hlog (integrable_const _), integral_const, probReal_univ,
+    one_smul, funext hd] at h
+  rw [← h, ← EReal.coe_ennreal_toReal hkl, ← EReal.coe_add, EReal.coe_eq_coe_iff]
+  constructor <;> intro h' <;> linarith
+
+end Weight
+
 /-- **Finite relative entropy preserves integrability under an exponential moment.** If
-`exp f` is integrable with respect to a probability measure `μ`, then a function `f` that is
-almost everywhere nonnegative for a probability measure `ν` of finite relative entropy with
-respect to `μ` is `ν`-integrable. -/
-theorem integrable_of_integrable_exp_of_klDiv_ne_top [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] {f : α → ℝ} (hf : 0 ≤ᵐ[ν] f)
+`exp f` is integrable with respect to a measure `μ`, then a function `f` that is almost everywhere
+nonnegative for a σ-finite measure `ν` of finite relative entropy with respect to `μ` is
+`ν`-integrable. -/
+theorem integrable_of_integrable_exp_of_klDiv_ne_top [SigmaFinite ν] {f : α → ℝ} (hf : 0 ≤ᵐ[ν] f)
     (hef : Integrable (fun x ↦ exp (f x)) μ) (hν : klDiv ν μ ≠ ∞) : Integrable f ν := by
-  have hac : ν ≪ μ := (klDiv_ne_top_iff.1 hν).1
+  obtain ⟨hac, hllr⟩ := klDiv_ne_top_iff.1 hν
+  have : SigmaFinite μ := Measure.sigmaFinite_of_integrable_exp hef
   have hfμ : AEMeasurable f μ := by
     simpa only [log_exp] using hef.aemeasurable.log
-  have hfν : AEMeasurable f ν := hfμ.mono_ac hac
-  -- By the Donsker–Varadhan inequality the truncations `min f n` have `ν`-integral at most
-  -- `B = D(ν ‖ μ) + log ∫ exp f ∂μ`; monotone convergence then bounds `∫⁻ f ∂ν`.
-  set B := (klDiv ν μ).toReal + log (∫ x, exp (f x) ∂μ)
-  have hin (n : ℕ) : Integrable (fun x ↦ min (f x) n) ν :=
-    .of_mem_Icc 0 n (hfν.min aemeasurable_const) <| by
-      filter_upwards [hf] with x hx using ⟨le_min hx n.cast_nonneg, min_le_right _ _⟩
-  have hbound (n : ℕ) : ∫ x, min (f x) n ∂ν ≤ B := by
-    have hen : Integrable (fun x ↦ exp (min (f x) n)) μ :=
-      hef.mono' (hfμ.min aemeasurable_const).exp.aestronglyMeasurable <| ae_of_all _ fun x ↦ by
-        rw [norm_of_nonneg (exp_nonneg _)]
-        exact exp_le_exp.2 (min_le_left _ _)
-    have h := (ENNReal.ofReal_le_iff_le_toReal hν).1
-      (ofReal_integral_sub_log_integral_exp_le_klDiv (hin n) hen)
-    have := log_le_log (integral_exp_pos hen)
-      (integral_mono hen hef fun x ↦ exp_le_exp.2 (min_le_left _ _))
-    linarith
-  have hconv := lintegral_tendsto_of_tendsto_of_monotone
-    (fun n ↦ (hin n).aemeasurable.ennreal_ofReal)
-    (ae_of_all _ fun x n m hnm ↦ ENNReal.ofReal_le_ofReal
-      (min_le_min_left _ (Nat.cast_le.2 hnm)))
-    (ae_of_all _ fun x ↦ ENNReal.continuous_ofReal.continuousAt.tendsto.comp <|
-      tendsto_const_nhds.congr' <| by
-        filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually
-          (eventually_ge_atTop (f x))] with n hn using (min_eq_left hn).symm)
-  have hb : ∫⁻ x, ENNReal.ofReal (f x) ∂ν ≤ ENNReal.ofReal B :=
-    le_of_tendsto hconv (Eventually.of_forall fun n ↦ by
-      rw [← ofReal_integral_eq_lintegral_ofReal (hin n) (by
-        filter_upwards [hf] with x hx using le_min hx n.cast_nonneg)]
-      exact ENNReal.ofReal_le_ofReal (hbound n))
-  exact ⟨hfν.aestronglyMeasurable,
-    (hasFiniteIntegral_iff_ofReal hf).2 (hb.trans_lt ENNReal.ofReal_lt_top)⟩
-
+  -- with `ρ = dν/dμ`, `f = log (exp f / ρ) + log ρ ≤ exp f / ρ + |log ρ|`
+  have hint : Integrable (fun x ↦ (ν.rnDeriv μ x).toReal⁻¹ * exp (f x)) ν := by
+    refine (integrable_toReal_rnDeriv_mul_iff hac).1 (hef.mono' ?_ (ae_of_all _ fun x ↦ ?_))
+    · have hρ := (ν.measurable_rnDeriv μ).ennreal_toReal.aemeasurable (μ := μ)
+      exact (hρ.mul (hρ.inv.mul hfμ.exp)).aestronglyMeasurable
+    rw [← mul_assoc, norm_of_nonneg (by positivity)]
+    exact mul_le_of_le_one_left (exp_pos _).le mul_inv_le_one
+  refine (hint.add hllr.abs).mono' (hfμ.mono_ac hac).aestronglyMeasurable ?_
+  filter_upwards [hf, Measure.rnDeriv_pos hac, hac.ae_le (ν.rnDeriv_lt_top μ)] with x hx h0 ht
+  have hρ := ENNReal.toReal_pos h0.ne' ht.ne
+  have h := log_le_self (x := (ν.rnDeriv μ x).toReal⁻¹ * exp (f x)) (by positivity)
+  rw [log_mul (inv_pos.2 hρ).ne' (exp_pos _).ne', log_inv, log_exp] at h
+  rw [norm_of_nonneg hx, Pi.add_apply, llr_def]
+  linarith [le_abs_self (log (ν.rnDeriv μ x).toReal)]
 /-- The **entropy inequality** for a set `s`: for finite measures and every real `t`,
 `t μ(s) - (exp t - 1) ν(s) ≤ klDiv μ ν`. A set of small `ν`-measure therefore has small
 `μ`-measure, uniformly over a sublevel set of `klDiv · ν`. -/

@@ -32,6 +32,7 @@ The normalised law `TauCeti.configLaw` and its normalisation theorem
 
 * `TauCeti.lintegral_poissonConfigLaw_lt_top_of_isRuelleStable`: a Ruelle stable function with
   integrable bound has finite integral.
+* `TauCeti.lintegral_pow_card_poissonConfigLaw_ne_top`: `∫ t^{n(x)} < ∞` for every `t ≥ 0`.
 * `TauCeti.lintegral_poissonConfigLaw_le_of_isLocallyStable_const`: for a constant bound `β` and
   an intensity without atoms in `W`, `∫ h ≤ h(∅) e^{(β - 1) μ(W)}`.
 * `TauCeti.normalisable_of_isLocallyStable`: a locally stable `h` with `h ∅ ≠ 0` and integrable
@@ -161,6 +162,19 @@ theorem lintegral_poissonConfigLaw_le_of_isLocallyStable_const {S : Type*} [Meas
   have hx' : h x ≤ h ∅ * β ^ x.card := by
     simpa only [Finset.prod_const] using hls.le_mul_prod hx
   exact_mod_cast hx'
+
+/-- The number of points of a configuration of the Poisson reference law has exponential moments
+of every order. Neither a measurable diagonal nor an intensity without atoms is needed, and on a
+window of infinite mass the Poisson law is `0`. -/
+theorem lintegral_pow_card_poissonConfigLaw_ne_top {S : Type*} [MeasurableSpace S] (μ : Measure S)
+    (W : Set S) (t : ℝ≥0) : ∫⁻ x, (t : ℝ≥0∞) ^ x.card ∂poissonConfigLaw μ W ≠ ∞ := by
+  rcases eq_or_ne (μ W) ∞ with hW | hW
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
+  have h := lintegral_poissonConfigLaw_lt_top_of_isRuelleStable (φ := fun _ ↦ t)
+    (h := fun x ↦ t ^ x.card) (measurableSet_toMeasurable μ W).nullMeasurableSet
+    (by rw [setLIntegral_const, measure_toMeasurable]; exact ENNReal.mul_lt_top (by simp) hW.lt_top)
+    (Probability.isRuelleStable_def.2 ⟨1, fun x _ ↦ by simp⟩)
+  simpa using h.ne
 
 variable {S : Type*} [MeasurableSpace S] {μ : Measure S} {W : Set S} {h : Finset S → ℝ≥0}
 
