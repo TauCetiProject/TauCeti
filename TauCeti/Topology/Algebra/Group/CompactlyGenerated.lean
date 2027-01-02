@@ -64,6 +64,8 @@ compactly generated subgroups form a directed family whose union is the whole gr
 * `TauCeti.IsCompactlyGeneratedGroup.of_surjective`, `TauCeti.IsCompactlyGeneratedGroup.quotient`,
   `TauCeti.IsCompactlyGeneratedGroup.prod`, `TauCeti.IsCompactlyGeneratedGroup.pi`: stability
   under continuous surjections, quotients and finite products.
+* `TauCeti.IsCompactlyGeneratedGroup.fg_quotient`: the quotient of a compactly generated group by
+  an open normal subgroup is finitely generated.
 * `TauCeti.IsCompactlyGeneratedGroup.of_quotient`: an extension of compactly generated groups,
   with locally compact total group, is compactly generated.
 * `TauCeti.IsCompactlyGeneratedGroup.of_ker`: a group with a homomorphism that has compactly
@@ -229,6 +231,15 @@ subgroup, closed or not, is compactly generated. -/]
 theorem quotient (h : IsCompactlyGeneratedGroup G) (N : Subgroup G) [N.Normal] :
     IsCompactlyGeneratedGroup (G ⧸ N) :=
   h.of_surjective QuotientGroup.continuous_mk (QuotientGroup.mk'_surjective N)
+
+/-- The quotient of a compactly generated group by an open normal subgroup is finitely
+generated. -/
+@[to_additive /-- The quotient of a compactly generated additive group by an open normal additive
+subgroup is finitely generated. -/]
+theorem fg_quotient [SeparatelyContinuousMul G] (h : IsCompactlyGeneratedGroup G) {N : Subgroup G}
+    [N.Normal] (hN : IsOpen (N : Set G)) : Group.FG (G ⧸ N) :=
+  have := QuotientGroup.discreteTopology hN
+  isCompactlyGeneratedGroup_iff_fg.1 (h.quotient N)
 
 /-- A product of two compactly generated groups is compactly generated. -/
 @[to_additive /-- A product of two compactly generated additive groups is compactly

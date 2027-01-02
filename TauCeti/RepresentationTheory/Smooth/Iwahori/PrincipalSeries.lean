@@ -1,0 +1,261 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
+public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+public import TauCeti.NumberTheory.LocalField.Unramified.Character
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.UnramifiedPrincipalSeries
+public import TauCeti.RepresentationTheory.Jacquet
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
+import TauCeti.RepresentationTheory.FinitelyGenerated
+import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
+import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
+import TauCeti.RepresentationTheory.Smooth.Iwahori.Jacquet
+import TauCeti.RepresentationTheory.Smooth.Jacquet
+import TauCeti.RepresentationTheory.Smooth.Jacquet.PrincipalSeries
+import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.RepresentationTheory.Subrepresentation.Cyclic
+
+/-!
+# Iwahori invariants and the unramified principal series
+
+Let `F` be a nonarchimedean local field of residue characteristic `p`, let `Iw` be the Iwahori
+subgroup of `GL_n(F)`, and let `k` be an algebraically closed field in which `p` is invertible. This
+file proves the theorem of Borel and Casselman that the irreducible smooth representations of
+`GL_n(F)` over `k` with a nonzero `Iw`-fixed vector are those that embed into an unramified
+principal series. As a consequence every character of the spherical Hecke algebra of `GL_n(F)` that
+occurs in some representation, irreducible or not and smooth or not, is the spherical character of
+an unramified principal series. That every unramified principal series has a spherical character is
+`Representation.hasSphericalCharacter_unramifiedPrincipalSeries`.
+
+The unramified principal series attached to `a : Fin n → kˣ`
+(`Representation.unramifiedPrincipalSeries`) is the coinduction to `GL_n(F)` of the character
+`∏ j, a j ^ v_F(b j j)` of an upper triangular matrix `b` (`TauCeti.unramifiedTorusCharacter`). The
+coinduction is not normalised by a square root of the modulus character of the group of upper
+triangular matrices. Such a square root, which depends on the choice of a square root in `k` of the
+order of the residue field, is itself an unramified character, so the normalisation only changes the
+parameter `a`. The functions in the coinduction are arbitrary, but the image of a smooth
+representation under an intertwining map consists of smooth vectors. So nothing changes if the
+coinduction is replaced by its subspace of smooth vectors, which is the usual principal series.
+
+The assumption that `p` is invertible in `k` is made in the form that the pro-`p` Iwahori subgroup
+`I₁` has invertible pro-order (`TauCeti.HasUnitProOrder`), which follows from it by
+`HeckeRing.GLn.hasUnitProOrder_map_iwahoriOne_integer`. The pro-order of `Iw` itself need not be
+invertible.
+
+## The argument
+
+Frobenius reciprocity (`Representation.jacquetRepCoindHomEquiv`) identifies the intertwining maps
+from `V` to the principal series of a character `χ` of the diagonal torus `T` with the equivariant
+linear forms on the Jacquet module `V_N` with values in the line of `χ`. If `V` is finitely
+generated, then a nonzero vector `s` of `V_N` gives a nonzero form of this kind, for some `χ` that
+is trivial on the stabilizer of `s`
+(`Representation.exists_linearCharacter_intertwiningMap_coind_ne_zero`). The projection
+`V → V_N` is injective on the `Iw`-fixed vectors, and for the image `s` of an `Iw`-fixed vector this
+stabilizer contains the group `T(𝒪)` of integral points, so that `χ` is unramified. Conversely, a
+nonzero equivariant linear form for an unramified character `χ` gives a nonzero vector of `V_N`
+fixed by the compact group `T(𝒪)`, which lifts to an `Iw`-fixed vector of `V`.
+
+## Main results
+
+These theorems are in the namespace `Representation`.
+
+* `invariants_iwahori_ne_bot_iff_exists_intertwiningMap_unramifiedPrincipalSeries_ne_zero`: a
+  finitely generated smooth representation has a nonzero `Iw`-fixed vector exactly when it has a
+  nonzero intertwining map to an unramified principal series.
+* `IsIrreducible.invariants_iwahori_ne_bot_iff_exists_injective_unramifiedPrincipalSeries`:
+  for an irreducible representation, this map is an embedding.
+* `HasSphericalCharacter.exists_unramifiedPrincipalSeries`: a spherical character of a
+  representation is that of an unramified principal series.
+* `exists_hasSphericalCharacter_unramifiedPrincipalSeries`: if the pro-order of `GL_n(𝒪[F])` is
+  invertible in `k`, then every character of the spherical Hecke algebra is the spherical character
+  of an unramified principal series.
+
+## References
+
+* A. Borel, *Admissible representations of a semi-simple group over a local field with vectors fixed
+  under an Iwahori subgroup*, Invent. Math. **35** (1976), 233–259, §4.
+* W. Casselman, *The unramified principal series of `p`-adic groups I. The spherical function*,
+  Compositio Math. **40** (1980), 387–406, Propositions 2.4–2.6.
+* W. Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive
+  groups* (unpublished notes, 1995), §3.3.
+-/
+
+public section
+
+open HeckeRing.GLn Matrix TauCeti ValuativeRel
+open scoped MonoidAlgebra
+
+namespace Representation
+
+variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+
+section Iwahori
+
+variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] {n : ℕ}
+  (ρ : Representation k (GL (Fin n) F) V) [IsSmooth ρ]
+
+/-- **Iwahori-fixed vectors give maps to the unramified principal series.** Let `k` be an
+algebraically closed field in which the pro-order of the pro-`p` Iwahori subgroup is invertible. A
+finitely generated smooth representation of `GL_n(F)` over `k` with a nonzero vector fixed by the
+Iwahori subgroup has a nonzero intertwining map to an unramified principal series. -/
+theorem exists_intertwiningMap_unramifiedPrincipalSeries_ne_zero_of_mem_invariants_iwahori
+    [IsAlgClosed k] [Module.Finite k[GL (Fin n) F] ρ.asModule]
+    (hI : HasUnitProOrder k
+      ((iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))) {v : V}
+    (hv : v ∈ invariants (ρ.comp
+      ((iwahori (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype))
+    (hv0 : v ≠ 0) :
+    ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (unramifiedPrincipalSeries F a)), Φ ≠ 0 := by
+  have hbij := ρ.bijOn_coinvariantsMk_invariants_iwahori_integer hI
+  obtain ⟨χ, -, hχ, hΦ⟩ := ρ.exists_linearCharacter_intertwiningMap_coind_ne_zero
+    fun h ↦ hv0 <| hbij.injOn hv (zero_mem _) (h.trans (map_zero _).symm)
+  obtain ⟨a, rfl⟩ := exists_eq_unramifiedTorusCharacter_iff.2 fun t ht ↦
+    hχ t <| mem_stabilizer.1 <| mem_invariants_comp_subtype_iff.1 (hbij.mapsTo hv) <|
+      (valuation F).diagGL_mem_map_iwahori_integer_iff.2 ht
+  exact ⟨a, hΦ⟩
+
+/-- **Maps to the unramified principal series give Iwahori-fixed vectors.** Let `k` be a field in
+which the pro-order of the pro-`p` Iwahori subgroup is invertible. A smooth representation of
+`GL_n(F)` over `k` with a nonzero intertwining map to an unramified principal series has a nonzero
+vector fixed by the Iwahori subgroup. The field `k` need not be algebraically closed, and the
+representation need not be finitely generated. -/
+theorem invariants_iwahori_ne_bot_of_intertwiningMap_unramifiedPrincipalSeries_ne_zero
+    (hI : HasUnitProOrder k
+      ((iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))))
+    {a : Fin n → kˣ} {Φ : IntertwiningMap ρ (unramifiedPrincipalSeries F a)} (hΦ : Φ ≠ 0) :
+    invariants (ρ.comp ((iwahori (Fin n) 𝒪[F]).map
+      (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype) ≠ ⊥ := by
+  obtain ⟨y, hy⟩ : ∃ y, (ρ.jacquetRepCoindHomEquiv _).symm Φ y ≠ 0 := by
+    by_contra! h
+    exact hΦ ((LinearEquiv.map_eq_zero_iff _).1 (IntertwiningMap.ext (LinearMap.ext h)))
+  -- The group `C` of integral points of the torus is compact, so the orbit of `y` under it is
+  -- finite, and the unramified character is trivial on it.
+  set C := ((iwahori (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).comap
+    (GeneralLinearGroup.diagonal (R := F) (n := Fin n))
+  let σ : Representation k C _ := ρ.jacquetRep.comp C.subtype
+  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : IntertwiningMap σ
+      (ofLinearCharacter ((unramifiedTorusCharacter F a).comp C.subtype)), ℓ y ≠ 0 := by
+    rw [← ofLinearCharacter_comp]
+    exact ⟨((ρ.jacquetRepCoindHomEquiv _).symm Φ).res C.subtype, by rwa [IntertwiningMap.coe_res]⟩
+  have hfin : σ.IsGFinite y := (σ.isGFinite_iff y).2 <|
+    FiniteDimensional.span_of_finite k (σ.isLocallyConstant_orbit y).range_finite
+  obtain ⟨w, hw0, hw⟩ := ℓ.exists_ne_zero_forall_apply_eq_smul hfin hℓ
+  have hwC : w ∈ invariants σ := (mem_invariants _ _).2 fun t ↦ by
+    have ht := unramifiedTorusCharacter_apply_of_valuation_eq_one a
+      ((valuation F).diagGL_mem_map_iwahori_integer_iff.1 t.property)
+    simpa only [MonoidHom.comp_apply, Subgroup.subtype_apply, ht, Units.val_one, one_smul]
+      using hw t
+  obtain ⟨x, hx, hxw⟩ := (ρ.bijOn_coinvariantsMk_invariants_iwahori_integer hI).surjOn hwC
+  exact (Submodule.ne_bot_iff _).2 ⟨x, hx, fun h ↦ hw0 (by rw [← hxw, h, map_zero])⟩
+
+/-- **The theorem of Borel and Casselman for finitely generated representations.** Let `k` be an
+algebraically closed field in which the pro-order of the pro-`p` Iwahori subgroup is invertible. A
+finitely generated smooth representation of `GL_n(F)` over `k` has a nonzero vector fixed by the
+Iwahori subgroup exactly when it has a nonzero intertwining map to an unramified principal
+series. -/
+theorem invariants_iwahori_ne_bot_iff_exists_intertwiningMap_unramifiedPrincipalSeries_ne_zero
+    [IsAlgClosed k] [Module.Finite k[GL (Fin n) F] ρ.asModule]
+    (hI : HasUnitProOrder k
+      ((iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))) :
+    invariants (ρ.comp ((iwahori (Fin n) 𝒪[F]).map
+        (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype) ≠ ⊥ ↔
+      ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (unramifiedPrincipalSeries F a)), Φ ≠ 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨a, Φ, hΦ⟩ ↦
+    ρ.invariants_iwahori_ne_bot_of_intertwiningMap_unramifiedPrincipalSeries_ne_zero hI hΦ⟩
+  obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 h
+  exact ρ.exists_intertwiningMap_unramifiedPrincipalSeries_ne_zero_of_mem_invariants_iwahori hI
+    hv hv0
+
+/-- **The theorem of Borel and Casselman.** Let `k` be an algebraically closed field in which the
+pro-order of the pro-`p` Iwahori subgroup is invertible. An irreducible smooth representation of
+`GL_n(F)` over `k` has a nonzero vector fixed by the Iwahori subgroup exactly when it embeds into an
+unramified principal series. -/
+theorem IsIrreducible.invariants_iwahori_ne_bot_iff_exists_injective_unramifiedPrincipalSeries
+    [IsAlgClosed k] [hρ : ρ.IsIrreducible]
+    (hI : HasUnitProOrder k
+      ((iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F)))) :
+    invariants (ρ.comp ((iwahori (Fin n) 𝒪[F]).map
+        (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).subtype) ≠ ⊥ ↔
+      ∃ (a : Fin n → kˣ) (Φ : IntertwiningMap ρ (unramifiedPrincipalSeries F a)),
+        Function.Injective Φ := by
+  have := hρ.nontrivial
+  rw [ρ.invariants_iwahori_ne_bot_iff_exists_intertwiningMap_unramifiedPrincipalSeries_ne_zero hI]
+  refine exists_congr fun a ↦ exists_congr fun Φ ↦
+    ⟨(IsIrreducible.injective_or_eq_zero Φ).resolve_right, ?_⟩
+  rintro h rfl
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  exact hv (h (by simp))
+
+end Iwahori
+
+section Spherical
+
+variable {k : Type*} [Field k] [IsAlgClosed k] {n : ℕ}
+
+/-- **Spherical characters come from the unramified principal series.** Let `k` be an algebraically
+closed field in which the pro-order of the pro-`p` Iwahori subgroup is invertible, and `ρ` a
+representation of `GL_n(F)` over `k`, not necessarily smooth. If the space of `GL_n(𝒪[F])`-fixed
+vectors of `ρ` is nonzero and the spherical Hecke algebra acts on it through a character `θ`, then
+`θ` is the spherical character of an unramified principal series. -/
+theorem HasSphericalCharacter.exists_unramifiedPrincipalSeries {V : Type*} [AddCommGroup V]
+    [Module k V] {ρ : Representation k (GL (Fin n) F) V}
+    (hI : HasUnitProOrder k
+      ((iwahoriOne (Fin n) 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))))
+    {θ : (integralGL 𝒪[F] F (Fin n)).HeckeFunctionAlgebra k →ₐ[k] k}
+    (h : ρ.HasSphericalCharacter (integralGL 𝒪[F] F (Fin n)) θ) :
+    ∃ a : Fin n → kˣ, (unramifiedPrincipalSeries F a).HasSphericalCharacter
+      (integralGL 𝒪[F] F (Fin n)) θ := by
+  have hnt := h.nontrivial
+  obtain ⟨⟨v, hv⟩, hv0⟩ :=
+    exists_ne (0 : weightSpace (ρ.comp (integralGL 𝒪[F] F (Fin n)).subtype) 1)
+  have hvK := mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv
+  -- The subrepresentation generated by a spherical vector `v` has the same spherical character. It
+  -- is smooth, as `v` is fixed by the open subgroup `GL_n(𝒪[F])`.
+  let σ := (ρ.cyclicSubrepresentation v).toRepresentation
+  have : IsSmooth σ := le_smoothVectors_iff.1 <| cyclicSubrepresentation_le_iff.2 <|
+    invariants_le_toSubmodule_smoothVectors (isOpen_integralGL_integer F (Fin n)) <|
+      mem_invariants_comp_subtype_iff.2 fun g hg ↦ mem_stabilizer.2 (hvK g hg)
+  let w : (ρ.cyclicSubrepresentation v).toSubmodule := ⟨v, mem_cyclicSubrepresentation_self v⟩
+  have hw0 : w ≠ 0 := fun h ↦ hv0 (Subtype.ext congr(($h).val))
+  have hw : w ∈ weightSpace (σ.comp (integralGL 𝒪[F] F (Fin n)).subtype) 1 :=
+    mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun g hg ↦ Subtype.ext (hvK g hg)
+  have hσ : σ.HasSphericalCharacter (integralGL 𝒪[F] F (Fin n)) θ :=
+    h.of_injective (nontrivial_of_ne ⟨w, hw⟩ 0 fun h ↦ hw0 congr(($h).val))
+      _ (ρ.cyclicSubrepresentation v).subtype_injective
+  obtain ⟨a, Φ, hΦ⟩ :=
+    σ.exists_intertwiningMap_unramifiedPrincipalSeries_ne_zero_of_mem_invariants_iwahori hI (v := w)
+      (mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 <|
+        Subtype.ext (hvK u (Subgroup.map_le_range _ _ hu))) hw0
+  have hcoind := hasSphericalCharacter_unramifiedPrincipalSeries (F := F) a
+  -- The image of `v` is nonzero, as `v` generates the source of `Φ`.
+  have hΦw : Φ w ≠ 0 := fun h0 ↦ hΦ <| IntertwiningMap.ext <|
+    LinearMap.ext_on_range (span_range_toRepresentation_cyclicSubrepresentation_eq_top v)
+      fun g ↦ by simpa [w, h0] using Φ.isIntertwining _ _ g w
+  exact ⟨a, hσ.eq_of_apply_ne_zero hcoind Φ hw hΦw ▸ hcoind⟩
+
+/-- **Every character of the spherical Hecke algebra comes from an unramified principal series.**
+Let `k` be an algebraically closed field in which the pro-order of `GL_n(𝒪[F])` is invertible, for
+instance of characteristic zero. Every character of the spherical Hecke algebra of `GL_n(F)` over
+`k` is the spherical character of the unramified principal series of some `a : Fin n → kˣ`. -/
+theorem exists_hasSphericalCharacter_unramifiedPrincipalSeries
+    (hK : HasUnitProOrder k (integralGL 𝒪[F] F (Fin n)))
+    (θ : (integralGL 𝒪[F] F (Fin n)).HeckeFunctionAlgebra k →ₐ[k] k) :
+    ∃ a : Fin n → kˣ, (unramifiedPrincipalSeries F a).HasSphericalCharacter
+      (integralGL 𝒪[F] F (Fin n)) θ := by
+  obtain ⟨W, _, _, σ, -, -, h⟩ := exists_isIrreducible_hasSphericalCharacter
+    (isOpen_integralGL_integer F (Fin n)) hK θ
+  exact h.exists_unramifiedPrincipalSeries hK.map_iwahori_integer.map_iwahoriOne_integer
+
+end Spherical
+
+end Representation
