@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.BundleDistribution
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Real.Cokernel
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Duality
 import TauCeti.LinearAlgebra.LinearMap.DomRestrict
 
@@ -286,21 +287,13 @@ operator `D` of order `m` is bijective as an operator `H^{t + m,p}(V) → H^{t,p
 is bijective on smooth sections. -/
 theorem bijective_besselPotentialRealSectionPseudodifferentialCLM_iff (h : t + m = s) :
     Function.Bijective (A.besselPotentialRealSectionPseudodifferentialCLM B hp hp_top hD h.le) ↔
-      Function.Bijective D := by
-  have hker := hDe.ker_besselPotentialRealSectionPseudodifferentialCLM A B hD hp hp_top h.le
-  have hcomap :=
-    hDe.comap_range_besselPotentialRealSectionPseudodifferentialCLM A B hD hp hp_top h.le
-  have hsup := hDe.range_besselPotentialRealSectionPseudodifferentialCLM_sup_range_eq_top A B hD hp
-    hp_top h
-  refine and_congr ?_ ?_
-  · rw [← LinearMap.ker_eq_bot (f := D), ← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
-      hker]
-    exact (Submodule.map_injective_of_injective
-      (A.besselPotentialOfContMDiffSection_injective s hp hp_top)).eq_iff' (Submodule.map_bot _)
-  · rw [← LinearMap.range_eq_top (f := D), ← ContinuousLinearMap.coe_coe, ← LinearMap.range_eq_top,
-      ← hcomap]
-    refine ⟨fun hT ↦ by rw [hT, Submodule.comap_top], fun hT ↦ ?_⟩
-    rwa [sup_eq_left.2 (LinearMap.range_le_iff_comap.2 hT)] at hsup
+      Function.Bijective D :=
+  LinearMap.bijective_iff_of_regularity
+    (f := (A.besselPotentialRealSectionPseudodifferentialCLM B hp hp_top hD h.le).toLinearMap)
+    (fun u ↦ by simp) (A.besselPotentialOfContMDiffSection_injective s hp hp_top)
+    (B.besselPotentialOfContMDiffSection_injective t hp hp_top)
+    (hDe.forall_exists_besselPotentialOfContMDiffSection_eq A B hD hp hp_top h.le)
+    (hDe.range_besselPotentialRealSectionPseudodifferentialCLM_sup_range_eq_top A B hD hp hp_top h)
 
 /-! ### Estimates -/
 
@@ -519,31 +512,7 @@ theorem existsUnique_besselPotentialRealSectionPseudodifferentialCLM_eq (h : t +
 
 variable [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ G W]
 
-include hD hDe hDD' in
-/-- For a real elliptic pseudodifferential operator `D`, the smooth solutions of `D' w = 0`, for a
-formal adjoint `D'`, form a finite-dimensional space: it meets the range of `D` only in `0`. -/
-private theorem finiteDimensional_ker_formalAdjoint :
-    FiniteDimensional ℝ (LinearMap.ker D') := by
-  let gW := ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, CoordinateSpace n) ∞ G W
-  obtain ⟨_, ⟨A⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n)) (F := F →L[ℝ] ℝ)
-    (V := fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  obtain ⟨_, ⟨B⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n)) (F := G →L[ℝ] ℝ)
-    (V := fun x ↦ W x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  have hp := ENNReal.one_lt_two
-  have hp_top := ENNReal.ofNat_ne_top (n := 2)
-  -- The kernel of `D'` embeds in the cokernel of `D : H^{m,2}(V) → H^{0,2}(W)`.
-  have := (hDe.isFredholm_besselPotentialRealSectionPseudodifferentialCLM A B hD hp hp_top
-    (zero_add m)).finite_coker
-  refine Module.Finite.of_injective (Submodule.mkQ
-    (A.besselPotentialRealSectionPseudodifferentialCLM B hp hp_top hD (zero_add m).le).range ∘ₗ
-    B.besselPotentialOfContMDiffSection 0 hp hp_top ∘ₗ (LinearMap.ker D').subtype)
-    ((injective_iff_map_eq_zero _).2 fun w hw ↦ Subtype.ext ?_)
-  have hrange := (mem_range_besselPotentialRealSectionPseudodifferentialCLM_iff_of_isFormalAdjoint A
-    B gW ContMDiffRiemannianMetric.ofInnerProductSpace_inner hD hDe hDD' hp hp_top (zero_add m)).1
-      ((Submodule.Quotient.mk_eq_zero _).1 hw) w w.property
-  exact (B.besselPotentialMetricPairing_self_eq_zero_iff gW hp hp_top).1 hrange
-
-include hgW hDe hDD' in
+include hDe hDD' in
 /-- **The Fredholm alternative on `H^{s,p}`.** Let `D : Γ(V) → Γ(W)` be a real elliptic
 pseudodifferential operator of order `m` with formal adjoint `D'`. Then
 `H^{t,p}(W) = D H^{t + m,p}(V) ⊕ ker D'` topologically, for `1 < p < ∞` and every real `t`, where
@@ -551,21 +520,24 @@ pseudodifferential operator of order `m` with formal adjoint `D'`. Then
 theorem isTopCompl_range_besselPotentialRealSectionPseudodifferentialCLM (h : t + m = s) :
     (A.besselPotentialRealSectionPseudodifferentialCLM B hp hp_top hD h.le).range.IsTopCompl
       ((LinearMap.ker D').map (B.besselPotentialOfContMDiffSection t hp hp_top)) := by
-  have := hDe.finiteDimensional_ker_formalAdjoint hD hDD'
-  rw [hDe.range_besselPotentialRealSectionPseudodifferentialCLM_eq_iInf_ker A B gW hgW hD hDD' hp
-    hp_top h]
+  let gW := ContMDiffRiemannianMetric.ofInnerProductSpace 𝓘(ℝ, CoordinateSpace n) ∞ G W
+  have := hDe.finiteDimensional_ker_of_isFormalAdjoint_of_complexifyLinearMap hD hDD'
+  rw [hDe.range_besselPotentialRealSectionPseudodifferentialCLM_eq_iInf_ker A B gW
+    ContMDiffRiemannianMetric.ofInnerProductSpace_inner hD hDD' hp hp_top h]
   exact (isTopCompl_map_iInf_ker
     fun _ _ hv ↦ (B.besselPotentialMetricPairing_self_eq_zero_iff gW hp hp_top).1 hv).symm
 
-include hgW hDe hDD' in
+include hDe hDD' in
 /-- **The index of a real elliptic operator on `H^{s,p}`** is `dim ker D - dim ker D'`, for the
-kernels on smooth sections and a formal adjoint `D'` of `D`. -/
+kernels on smooth sections and a formal adjoint `D'` of `D`. Both kernels are finite-dimensional
+(`finiteDimensional_ker_of_complexifyLinearMap`,
+`finiteDimensional_ker_of_isFormalAdjoint_of_complexifyLinearMap`). -/
 theorem index_besselPotentialRealSectionPseudodifferentialCLM_eq_finrank_sub (h : t + m = s) :
     (A.besselPotentialRealSectionPseudodifferentialCLM B hp hp_top hD h.le).index =
       (Module.finrank ℝ (LinearMap.ker D) : ℤ) - Module.finrank ℝ (LinearMap.ker D') := by
   rw [ContinuousLinearMap.index_def, LinearMap.index_eq_finrank_sub_of_isCompl _
-    (hDe.isTopCompl_range_besselPotentialRealSectionPseudodifferentialCLM A B gW hgW hD hDD' hp
-      hp_top h).isCompl,
+    (hDe.isTopCompl_range_besselPotentialRealSectionPseudodifferentialCLM A B hD hDD' hp hp_top
+      h).isCompl,
     hDe.ker_besselPotentialRealSectionPseudodifferentialCLM A B hD hp hp_top h.le,
     ← (Submodule.equivMapOfInjective _
       (A.besselPotentialOfContMDiffSection_injective s hp hp_top) _).finrank_eq,

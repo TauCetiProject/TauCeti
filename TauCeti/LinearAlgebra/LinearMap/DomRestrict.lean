@@ -46,7 +46,7 @@ theorem existsUnique_apply_eq_and_mem_of_isCompl {R M N : Type*} [Ring R] [AddCo
     [Module R M] [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) {K : Submodule R M}
     (hK : IsCompl (ker f) K) {y : N} (hy : y ∈ range f) : ∃! x, f x = y ∧ x ∈ K := by
   obtain ⟨x, hx, huniq⟩ := (f.kerComplementEquivRange hK.symm).bijective.existsUnique ⟨y, hy⟩
-  exact ⟨x, ⟨congrArg Subtype.val hx, x.property⟩, fun x' ⟨hx'y, hx'⟩ ↦
-    congrArg Subtype.val (huniq ⟨x', hx'⟩ (Subtype.ext hx'y))⟩
+  refine ⟨x, ⟨by simpa [Subtype.ext_iff] using hx, x.property⟩, fun x' ⟨hx'y, hx'⟩ ↦ ?_⟩
+  exact congrArg Subtype.val (huniq ⟨x', hx'⟩ (by simpa [Subtype.ext_iff] using hx'y))
 
 end LinearMap

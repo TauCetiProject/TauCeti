@@ -343,11 +343,11 @@ theorem exists_norm_le_mul_norm_sobolevDifferentialOperatorCLM_add_norm
 `H^s` exactly when it is injective on smooth sections. -/
 theorem injective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
     (h : t + m ≤ s) :
-    Function.Injective (A.sobolevDifferentialOperatorCLM B hD h) ↔ Function.Injective D := by
-  rw [← LinearMap.ker_eq_bot (f := D), ← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
-    hDe.ker_sobolevDifferentialOperatorCLM A B h]
-  exact (Submodule.map_injective_of_injective (A.ofContMDiffSection_injective s)).eq_iff'
-    (Submodule.map_bot _)
+    Function.Injective (A.sobolevDifferentialOperatorCLM B hD h) ↔ Function.Injective D :=
+  LinearMap.injective_iff_of_regularity
+    (f := (A.sobolevDifferentialOperatorCLM B hD h).toLinearMap) (fun u ↦ by simp)
+    (A.ofContMDiffSection_injective s) (B.ofContMDiffSection_injective t)
+    (forall_exists_ofContMDiffSection_eq A B hDe h)
 
 /-- **Ranges contained in an elliptic range.** Let `D` be elliptic of order at most `m` and let `R`
 be a differential operator of order at most `k` into the same bundle. If the range of `R` on smooth

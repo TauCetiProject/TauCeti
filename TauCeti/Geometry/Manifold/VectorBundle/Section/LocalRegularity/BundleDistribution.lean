@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Complexification
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalRegularity.BundleMap
 
 /-!
@@ -22,15 +22,16 @@ This applies to the real part `u ↦ Re u` (`TauCeti.BundleDistribution.realPart
 inclusion `v ↦ 1 ⊗ v` (`TauCeti.BundleDistribution.oneTmulCLM`), which relate the distributional
 sections of `V` and of its complexification `ℂ ⊗ V`. Since `Re (1 ⊗ v) = v`, the distributional
 section `1 ⊗ v` is exactly as regular as `v` near every point. This is how local regularity theorems
-for complex bundles are applied to real ones; the corresponding statements for wave front sets are
-in `TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Complexification`.
+for complex bundles are applied to real ones. The case of `H^{s,p}` regularity is in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Complexification`, and the
+corresponding statements for wave front sets are in
+`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Complexification`.
 
 ## Main results
 
 * `TauCeti.BundleTest.IsLocallyAt.mapCLM`: smooth bundle maps acting on distributional sections
   preserve invariant notions of local regularity.
-* `TauCeti.BundleDistribution.isLocallyAt_oneTmulCLM_iff`,
-  `TauCeti.BundleDistribution.isLocallyMemSobolevAt_oneTmulCLM_iff`: `1 ⊗ v` is as regular as `v`.
+* `TauCeti.BundleDistribution.isLocallyAt_oneTmulCLM_iff`: `1 ⊗ v` is as regular as `v`.
 
 ## References
 
@@ -44,7 +45,7 @@ public section
 noncomputable section
 
 open Bundle Distribution TopologicalSpace TauCeti.BundleTest
-open scoped ContDiff Manifold TensorProduct ENNReal Distributions
+open scoped ContDiff Manifold TensorProduct Distributions
 
 namespace TauCeti
 
@@ -97,15 +98,6 @@ theorem isLocallyAt_oneTmulCLM_iff (hQ : IsInvariantLocalRegularity Q)
   · simpa using isLocallyAt_realPartCLM hQ h
   · rw [oneTmulCLM_eq_mapCLM]
     exact h.mapCLM _ hQ
-
-/-- Let `1 < p < ∞`. The distributional section `1 ⊗ v` of `ℂ ⊗ V` is `H^{s,p}` near a point exactly
-when `v` is. -/
-theorem isLocallyMemSobolevAt_oneTmulCLM_iff [MeasurableSpace E] [BorelSpace E] {s : ℝ}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
-    {v : BundleDistribution I M F V 𝕜} :
-    IsLocallyMemSobolevAt s p (oneTmulCLM v) x ↔ IsLocallyMemSobolevAt s p v x := by
-  simp only [isLocallyMemSobolevAt_def]
-  exact isLocallyAt_oneTmulCLM_iff (isInvariantLocalRegularity_isLocallyMemSobolevAt s hp hp_top)
 
 end BundleDistribution
 

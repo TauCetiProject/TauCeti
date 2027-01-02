@@ -460,11 +460,12 @@ operator `D` is injective on `H^{s,p}` exactly when it is injective on smooth se
 theorem injective_besselPotentialDifferentialOperatorCLM_iff (hDe : IsSectionElliptic ⟨D, hD⟩)
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (h : t + m ≤ s) :
     Function.Injective (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h) ↔
-      Function.Injective D := by
-  rw [← LinearMap.ker_eq_bot (f := D), ← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
-    hDe.ker_besselPotentialDifferentialOperatorCLM A B hp hp_top h]
-  exact (Submodule.map_injective_of_injective
-    (A.besselPotentialOfContMDiffSection_injective s hp hp_top)).eq_iff' (Submodule.map_bot _)
+      Function.Injective D :=
+  LinearMap.injective_iff_of_regularity
+    (f := (A.besselPotentialDifferentialOperatorCLM B hp hp_top hD h).toLinearMap)
+    (fun u ↦ by simp) (A.besselPotentialOfContMDiffSection_injective s hp hp_top)
+    (B.besselPotentialOfContMDiffSection_injective t hp hp_top)
+    (forall_exists_besselPotentialOfContMDiffSection_eq A B hDe hp hp_top h)
 
 /-- **Surjectivity depends neither on the order nor on the exponent.** For `1 < p < ∞`, an elliptic
 operator `D` of order at most `m` is surjective as an operator `H^{t + m,p}(V) → H^{t,p}(W)` exactly
