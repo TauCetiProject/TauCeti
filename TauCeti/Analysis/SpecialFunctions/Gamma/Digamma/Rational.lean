@@ -47,6 +47,9 @@ circle away from `1` these converge to `-log (1 - ωᵏ)`
   `ψ(p / q) = -γ - ∑_{k=1}^{q-1} (1 - ω^{-kp}) log (1 - ωᵏ)` for `0 < p ≤ q`.
 * `Real.digamma_natCast_div_natCast`: Gauss's digamma theorem for real digamma, `0 < p ≤ q`.
 * `Real.digamma_one_quarter`: the instance `ψ(1 / 4) = -γ - π / 2 - 3 log 2`.
+* `Real.digamma_five_quarters`: the recurrence instance `ψ(5 / 4) = 4 - γ - 3 log 2 - π / 2`.
+* `Real.digamma_two_sub_digamma_five_quarters`: `ψ(2) - ψ(5 / 4) = π / 2 + 3 log 2 - 3`, the
+  endpoint value used for the uniform digamma bound in `ZeroBalanced/Bounds.lean`.
 
 The logarithms `log (2 sin (πk / q))` sum to `log q` by the product formula
 `Real.sum_log_two_mul_sin_pi_mul_div`.
@@ -290,6 +293,24 @@ theorem digamma_one_quarter : digamma (1 / 4) = -eulerMascheroniConstant - π / 
   norm_num only [h1, h2, h3, hl, hcot] at h
   rw [h, show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
   push_cast
+  ring
+
+/-- `ψ(5/4) = ψ(1/4) + 4 = 4 - γ - 3 log 2 - π/2`. -/
+theorem digamma_five_quarters :
+    digamma (5 / 4) = 4 - eulerMascheroniConstant - 3 * log 2 - π / 2 := by
+  have h := digamma_apply_add_one (x := (1 / 4 : ℝ))
+    (ne_neg_natCast_of_pos (by norm_num : (0 : ℝ) < 1 / 4))
+  rw [show (1 / 4 : ℝ) + 1 = 5 / 4 by norm_num] at h
+  rw [h, digamma_one_quarter]
+  ring
+
+/-- `ψ(2) - ψ(5/4) = π/2 + 3 log 2 - 3`. -/
+theorem digamma_two_sub_digamma_five_quarters :
+    digamma 2 - digamma (5 / 4) = π / 2 + 3 * log 2 - 3 := by
+  have h2 := digamma_apply_add_one (x := (1 : ℝ))
+    (ne_neg_natCast_of_pos (by norm_num : (0 : ℝ) < 1))
+  rw [show (1 : ℝ) + 1 = 2 by norm_num, digamma_one] at h2
+  rw [h2, digamma_five_quarters]
   ring
 
 end Real
