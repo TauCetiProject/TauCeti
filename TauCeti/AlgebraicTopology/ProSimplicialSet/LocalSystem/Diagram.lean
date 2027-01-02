@@ -604,11 +604,15 @@ private def isoOfCanonicalStages (A B : OnDiagram G D ⥤ Pro.TwoColimit (levelL
     (hA : ∀ {i j : Jᵒᵖ} (a : i ⟶ j) L, IsCanonical (A.map
       ((ιCompIso (F := diagram G D) a).hom.app L)))
     (hB : ∀ {i j : Jᵒᵖ} (a : i ⟶ j) L, IsCanonical (B.map
-      ((ιCompIso (F := diagram G D) a).hom.app L))) : A ≅ B :=
-  isoOfStages (fun L ↦ (e L.stage.unop).val.app L.obj)
+      ((ιCompIso (F := diagram G D) a).hom.app L))) :
+    { c : A ≅ B // ∀ L, IsCanonical (c.hom.app L) } := by
+  refine ⟨isoOfStages (fun L ↦ (e L.stage.unop).val.app L.obj)
     (fun i _ _ φ ↦ (e i.unop).val.hom.naturality φ)
     (fun {i j} a L ↦ IsCanonical.eq
-      ((hA a L).comp ((e i.unop).property L)) (((e j.unop).property _).comp (hB a L)))
+      ((hA a L).comp ((e i.unop).property L)) (((e j.unop).property _).comp (hB a L))), ?_⟩
+  intro L
+  rw [isoOfStages_hom_app]
+  exact (e L.stage.unop).property L.obj
 
 private def presentationComparison (p : Pro.mk F ⟶ Pro.mk G)
     (T : OnDiagram G D ⥤ OnDiagram F D)
@@ -618,25 +622,43 @@ private def presentationComparison (p : Pro.mk F ⟶ Pro.mk G)
       Pro.TwoColimit.stageMapFunctor (Ψ := levelLocalSystems D) (g j))
     (hT : ∀ {i j : Jᵒᵖ} (a : i ⟶ j) L, IsCanonical ((T ⋙ transport D F).map
       ((ιCompIso (F := diagram G D) a).hom.app L))) :
-    transport D G ⋙ Pro.TwoColimit.pullback _ p ≅ T ⋙ transport D F := by
+    { c : transport D G ⋙ Pro.TwoColimit.pullback _ p ≅ T ⋙ transport D F //
+      ∀ L, IsCanonical (c.hom.app L) } := by
   refine isoOfCanonicalStages D _ _ (fun j ↦ ?_) (fun a L ↦ ?_) hT
   · exact stageComparison D p (g j) (hg j)
       (congrArg (· ⋙ Pro.TwoColimit.pullback _ p) (ofStage_comp_transport D G j)) (hs j)
   · exact Pro.TwoColimit.isCanonical_pullback_map p (isCanonical_transport_map D G a L)
 
 -- Pass from the given presentations to the chosen presentations of the pro-objects.
-private def toProComparison (p : Pro.mk F ⟶ Pro.mk G)
+-- Existence suffices since parallel canonical maps are equal. This also keeps the
+-- component proofs independent of reductions through the presentation equalities.
+private theorem exists_toProComparison (p : Pro.mk F ⟶ Pro.mk G)
     (T : OnDiagram G D ⥤ OnDiagram F D)
-    (c : transport D G ⋙ Pro.TwoColimit.pullback _ p ≅ T ⋙ transport D F) :
-    T ⋙ (presentationEquiv D F).functor ≅
-      (presentationEquiv D G).functor ⋙ LocalSystem.pullback p := by
+    (c : { e : transport D G ⋙ Pro.TwoColimit.pullback _ p ≅ T ⋙ transport D F //
+      ∀ L, IsCanonical (e.hom.app L) }) :
+    ∃ e : T ⋙ (presentationEquiv D F).functor ≅
+        (presentationEquiv D G).functor ⋙ LocalSystem.pullback p,
+      ∀ L, IsCanonical (e.hom.app L) := by
   rw [presentationEquiv_functor, presentationEquiv_functor, mkEquiv_functor, mkEquiv_functor,
     LocalSystem.pullback_eq]
-  refine Functor.isoWhiskerRight c.symm _ ≪≫ Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft (transport D G) ?_ ≪≫ (Functor.associator _ _ _).symm
-  exact (Pro.TwoColimit.pullbackComp (Pro.mk F).mkDiagramIso.hom p).symm ≪≫
-    Pro.TwoColimit.pullbackCongr (by simp) ≪≫ Pro.TwoColimit.pullbackComp
-      ((Pro.mk F).mkDiagramIso.hom ≫ p ≫ (Pro.mk G).mkDiagramIso.inv) (Pro.mk G).mkDiagramIso.hom
+  refine ⟨Functor.isoWhiskerRight c.val.symm _ ≪≫ Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (transport D G)
+      ((Pro.TwoColimit.pullbackComp (Pro.mk F).mkDiagramIso.hom p).symm ≪≫
+        Pro.TwoColimit.pullbackCongr (by simp) ≪≫ Pro.TwoColimit.pullbackComp
+          ((Pro.mk F).mkDiagramIso.hom ≫ p ≫ (Pro.mk G).mkDiagramIso.inv)
+          (Pro.mk G).mkDiagramIso.hom) ≪≫ (Functor.associator _ _ _).symm, ?_⟩
+  intro L
+  have hc := IsCanonical.inv (e := c.val.app L) (c.property L)
+  have hp := IsCanonical.inv (e := (Pro.TwoColimit.pullbackComp (Ψ := levelLocalSystems D)
+    (Pro.mk F).mkDiagramIso.hom p).app ((transport D G).obj L))
+    (Pro.TwoColimit.isCanonical_pullbackComp_hom_app _ _ _)
+  simp only [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.associator_hom_app, Iso.symm_hom, Functor.associator_inv_app,
+    Category.id_comp, Category.comp_id]
+  exact (Pro.TwoColimit.isCanonical_pullback_map _ hc).comp (hp.comp
+    ((Pro.TwoColimit.isCanonical_pullbackCongr_hom_app _ _).comp
+      (Pro.TwoColimit.isCanonical_pullbackComp_hom_app _ _ _)))
 
 private theorem isCanonical_transport_map_ofStage_comp {i : I}
     {L M : FundamentalGroupoid |F.obj i| ⥤ D} {X : OnDiagram F D} (h : L = M)
@@ -656,12 +678,11 @@ private theorem isCanonical_transport_map_pullback {G : I ⥤ SSet.{u}} (f : F �
     (isCanonical_transport_map D F a
       (FundamentalGroupoid.map (SSet.toTop.map (f.app i.unop)).hom ⋙ L))
 
-/-- Pullback along a level map agrees under the presentation equivalences with pullback
-along the induced pro-morphism. -/
-def pullbackCompPresentationEquivIso {G : I ⥤ SSet.{u}} (f : F ⟶ G) :
-    pullback D f ⋙ (presentationEquiv D F).functor ≅
-      (presentationEquiv D G).functor ⋙ LocalSystem.pullback (Pro.lim.map f) := by
-  apply toProComparison
+private theorem exists_pullbackCompPresentationEquivIso {G : I ⥤ SSet.{u}} (f : F ⟶ G) :
+    ∃ e : pullback D f ⋙ (presentationEquiv D F).functor ≅
+      (presentationEquiv D G).functor ⋙ LocalSystem.pullback (Pro.lim.map f),
+      ∀ L, IsCanonical (e.hom.app L) := by
+  apply exists_toProComparison
   refine presentationComparison D (Pro.lim.map f) (pullback D f) id f.app
     (fun i ↦ (Pro.lim_map_π f i).symm) ?_ ?_
   · intro i
@@ -675,12 +696,25 @@ def pullbackCompPresentationEquivIso {G : I ⥤ SSet.{u}} (f : F ⟶ G) :
     rfl
   · exact fun a L ↦ isCanonical_transport_map_pullback D f a L
 
-/-- Returning from a restriction agrees under the presentation equivalences with
-pullback along the reindexing morphism of pro-objects. -/
-def fromReindexCompPresentationEquivIso (F : I ⥤ SSet.{u}) (H : J ⥤ I) :
-    fromReindex F D H ⋙ (presentationEquiv D F).functor ≅
-      (presentationEquiv D (H ⋙ F)).functor ⋙ LocalSystem.pullback (Pro.reindex H F) := by
-  apply toProComparison
+/-- Pullback along a level map agrees under the presentation equivalences with pullback
+along the induced pro-morphism. -/
+def pullbackCompPresentationEquivIso {G : I ⥤ SSet.{u}} (f : F ⟶ G) :
+    pullback D f ⋙ (presentationEquiv D F).functor ≅
+      (presentationEquiv D G).functor ⋙ LocalSystem.pullback (Pro.lim.map f) :=
+  (exists_pullbackCompPresentationEquivIso D f).choose
+
+/-- The presentation comparison for pullback along a level map has canonical components. -/
+@[simp, grind ←]
+theorem isCanonical_pullbackCompPresentationEquivIso_hom_app {G : I ⥤ SSet.{u}} (f : F ⟶ G)
+    (L : OnDiagram G D) :
+    IsCanonical ((pullbackCompPresentationEquivIso D f).hom.app L) :=
+  (exists_pullbackCompPresentationEquivIso D f).choose_spec L
+
+private theorem exists_fromReindexCompPresentationEquivIso (F : I ⥤ SSet.{u}) (H : J ⥤ I) :
+    ∃ e : fromReindex F D H ⋙ (presentationEquiv D F).functor ≅
+      (presentationEquiv D (H ⋙ F)).functor ⋙ LocalSystem.pullback (Pro.reindex H F),
+      ∀ L, IsCanonical (e.hom.app L) := by
+  apply exists_toProComparison
   refine presentationComparison D (Pro.reindex H F) (fromReindex F D H) H.obj (fun _ ↦ 𝟙 _)
     (fun j ↦ by rw [Pro.const.map_id, Category.comp_id, Pro.reindex_π]) ?_ ?_
   · intro j
@@ -696,6 +730,20 @@ def fromReindexCompPresentationEquivIso (F : I ⥤ SSet.{u}) (H : J ⥤ I) :
   · intro i j a L
     erw [Functor.comp_map, fromReindex_map_ιCompIso_hom_app F D H a L]
     exact isCanonical_transport_map D F _ _
+
+/-- Returning from a restriction agrees under the presentation equivalences with
+pullback along the reindexing morphism of pro-objects. -/
+def fromReindexCompPresentationEquivIso (F : I ⥤ SSet.{u}) (H : J ⥤ I) :
+    fromReindex F D H ⋙ (presentationEquiv D F).functor ≅
+      (presentationEquiv D (H ⋙ F)).functor ⋙ LocalSystem.pullback (Pro.reindex H F) :=
+  (exists_fromReindexCompPresentationEquivIso D F H).choose
+
+/-- The presentation comparison for reindexing has canonical components. -/
+@[simp, grind ←]
+theorem isCanonical_fromReindexCompPresentationEquivIso_hom_app (F : I ⥤ SSet.{u}) (H : J ⥤ I)
+    (L : OnDiagram (H ⋙ F) D) :
+    IsCanonical ((fromReindexCompPresentationEquivIso D F H).hom.app L) :=
+  (exists_fromReindexCompPresentationEquivIso D F H).choose_spec L
 
 end Presentation
 
