@@ -64,6 +64,9 @@ treated in `TauCeti.Analysis.Calculus.Morse.MetricGradient.GlobalChart`.
 
 ## Main declarations
 
+The characterization, the zeros and the regularity are for invertible `G y`. The results at a
+nondegenerate critical point `x` are for a coercive quadratic form of `G x`.
+
 * `TauCeti.metricGradient`: the gradient `(G y)⁻¹ (∇ f y)` of `f` for the metric
   `g_y(u, v) = ⟪G y u, v⟫`.
 * `TauCeti.eq_metricGradient_iff` and `TauCeti.inner_apply_metricGradient`: its characterization
@@ -98,8 +101,7 @@ treated in `TauCeti.Analysis.Calculus.Morse.MetricGradient.GlobalChart`.
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 2 (stable and unstable manifolds of a pseudo-gradient field).
 * C. Chicone, *Ordinary Differential Equations with Applications*, 2nd ed., Springer, 2006,
-  §4.3 (the stable-manifold theorem and the dependence of invariant manifolds on the vector
-  field).
+  §4.1 (the stable-manifold theorem).
 * A. Ostrowski and H. Schneider, *Some theorems on the inertia of general matrices*, J. Math. Anal.
   Appl. **4** (1962), 72–84.
 -/
