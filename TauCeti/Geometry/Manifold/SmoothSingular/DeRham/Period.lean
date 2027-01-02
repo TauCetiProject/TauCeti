@@ -57,35 +57,6 @@ namespace TauCeti
 variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- Integrating a form over a smooth integral chain with its coefficients cast to `ℝ` is
-integrating it over the integral chain. -/
-private theorem integrationCochain_restrictScalarsChainMap_f {p : ℕ} (φ : RoughForm I M ℝ p)
-    (x : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).X p) :
-    (integrationCochain (R := ℝ) φ).hom
-        (((smoothSingularSubcomplex I M : SSet).restrictScalarsChainMap (Int.castRingHom ℝ)
-          (ModuleCat.unitToRestrictScalars (Int.castRingHom ℝ))).f p x) =
-      (integrationCochain (R := ℤ) φ).hom x := by
-  obtain ⟨f, rfl⟩ :=
-    ((smoothSingularSubcomplex I M : SSet).chainsLinearEquivFinsupp ℤ p).symm.surjective x
-  induction f using Finsupp.induction_linear with
-  -- In the first two cases, `exact` reads the zero and the sum of the restriction of scalars of the
-  -- real chains as those of the real chains, which are the same by definition; `rw` does not see
-  -- this, as the two modules have different types.
-  | zero =>
-    rw [map_zero, map_zero, map_zero]
-    exact map_zero (integrationCochain (R := ℝ) φ).hom
-  | add f g hf hg =>
-    rw [map_add, map_add, map_add, ← hf, ← hg]
-    exact map_add (integrationCochain (R := ℝ) φ).hom _ _
-  | single σ v =>
-    rw [SSet.chainsLinearEquivFinsupp_symm_single, ← ConcreteCategory.comp_apply,
-      SSet.ιChainComplex_restrictScalarsChainMap_f, ConcreteCategory.comp_apply,
-      ModuleCat.unitToRestrictScalars_apply]
-    -- Restriction of scalars does not change the underlying function of `ιChainComplex σ`, so
-    -- the left side is the integral of the real chain of `σ` with coefficient `v`.
-    refine (integrationCochain_ιChainComplex (R := ℝ) φ σ _).trans ?_
-    rw [integrationCochain_ιChainComplex, eq_intCast, Int.cast_smul_eq_zsmul]
-
 /-- Changing the coefficients of the integral class of a smooth cycle `w` to `ℝ` gives the class of
 the smooth real cycle obtained by casting the coefficients of `w`. -/
 private theorem restrictScalarsHomologyMap_homologyMap_ι_homologyπ {p : ℕ}

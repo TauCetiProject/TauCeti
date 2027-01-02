@@ -24,7 +24,8 @@ coefficient `c t`. It induces maps on cycles and on homology
 `Zₙ(X; T) ⟶ G Zₙ(X; N)` and `Hₙ(X; T) ⟶ G Hₙ(X; N)`.
 
 For the singular simplicial set of a space these are the comparisons of singular chains and of
-singular homology of `TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars`.
+singular homology; `TauCeti.AlgebraicTopology.Singular.Coefficients.RestrictScalars` states the
+homology comparison on singular homology.
 
 ## Main definitions and results
 
@@ -164,6 +165,7 @@ lemma homologyπ_restrictScalarsHomologyMap (n : ℕ) :
 
 /-- The homology comparison sends the class of a cycle to the class of its image under the
 comparison of cycles. This is `SSet.homologyπ_restrictScalarsHomologyMap` on elements. -/
+@[simp]
 lemma restrictScalarsHomologyMap_homologyπ_apply (n : ℕ) (z : (X.chainComplex T).cycles n) :
     X.restrictScalarsHomologyMap f c n ((X.chainComplex T).homologyπ n z) =
       (X.chainComplex N).homologyπ n (X.restrictScalarsCyclesMap f c n z) :=

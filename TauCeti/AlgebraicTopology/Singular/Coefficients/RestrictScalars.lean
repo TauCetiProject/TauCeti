@@ -21,19 +21,17 @@ Let `f : R →+* k` be a homomorphism of commutative rings and write `G` for res
 `ModuleCat k ⥤ ModuleCat R` along `f`. Singular chains of a space `X` over `R` with coefficients
 in an `R`-module `T` map to the singular chains over `k` with coefficients in `k`, viewed as
 `R`-modules, once a map `c : T ⟶ G k` is chosen: the chain map
-`TopCat.restrictScalarsChainMap` sends the simplex `σ` with coefficient `t` to `σ` with
-coefficient `c t`. On homology this gives
+`SSet.restrictScalarsChainMap` of the singular simplicial set `toSSet.obj X` sends the simplex `σ`
+with coefficient `t` to `σ` with coefficient `c t`. On homology this gives
 
 `TopCat.restrictScalarsHomologyMap : Hₙ(X; T) ⟶ G Hₙ(X; k)`.
 
-Both are the comparisons `SSet.restrictScalarsChainMap` and `SSet.restrictScalarsHomologyMap` of
-simplicial chains and homology, for the singular simplicial set of `X` and coefficients `k`.
+This is the comparison `SSet.restrictScalarsHomologyMap` of simplicial homology, for the singular
+simplicial set of `X` and coefficients `k`, stated on singular homology.
 
 ## Main definitions and results
 
-* `TopCat.restrictScalarsChainMap`, `TopCat.restrictScalarsHomologyMap`: the comparison of chains
-  and of homology.
-* `TopCat.restrictScalarsChainMap_naturality`: the chain comparison is natural in the space.
+* `TopCat.restrictScalarsHomologyMap`: the comparison of homology.
 * `TopCat.restrictScalarsHomologyMap_eq`: the homology comparison is the map induced by the chain
   comparison.
 * `TopCat.homologyπ_restrictScalarsHomologyMap`: the homology comparison on the class of a cycle.
@@ -63,43 +61,6 @@ namespace TopCat
 variable (X : TopCat.{w}) {R k : Type w} [CommRing R] [CommRing k] (f : R →+* k)
   {T : ModuleCat.{w} R} (c : T ⟶ (ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))
 
-/-- The chain map from singular chains over `R` with coefficients in `T` to the restriction of
-scalars of singular chains over `k`, applying `c` to the coefficient of each simplex. It is
-`SSet.restrictScalarsChainMap` for the singular simplicial set of `X`. -/
-def restrictScalarsChainMap :
-    (toSSet.obj X).chainComplex T ⟶
-      ((ModuleCat.restrictScalars f).mapHomologicalComplex _).obj
-        ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))) :=
-  (toSSet.obj X).restrictScalarsChainMap f c
-
-/-- The comparison of singular chains is the comparison `SSet.restrictScalarsChainMap` of
-simplicial chains for the singular simplicial set. -/
-lemma restrictScalarsChainMap_eq :
-    X.restrictScalarsChainMap f c = (toSSet.obj X).restrictScalarsChainMap f c :=
-  (rfl)
-
-/-- The chain comparison applies `c` to the coefficient of a simplex. -/
-@[reassoc (attr := simp)]
-lemma ιChainComplex_restrictScalarsChainMap_f {n : ℕ} (σ : (toSSet.obj X) _⦋n⦌) :
-    (toSSet.obj X).ιChainComplex σ ≫ (X.restrictScalarsChainMap f c).f n =
-      c ≫ (ModuleCat.restrictScalars f).map ((toSSet.obj X).ιChainComplex σ) :=
-  (toSSet.obj X).ιChainComplex_restrictScalarsChainMap_f f c σ
-
-variable {X} in
-/-- **The chain comparison is natural in the space**: for a continuous map `g : X ⟶ Y`, the
-comparison of chains commutes with the chain maps induced by `g` on both sides. -/
-@[reassoc]
-lemma restrictScalarsChainMap_naturality {Y : TopCat.{w}} (g : X ⟶ Y) :
-    SSet.chainComplexMap (toSSet.map g) T ≫ Y.restrictScalarsChainMap f c =
-      X.restrictScalarsChainMap f c ≫ ((ModuleCat.restrictScalars f).mapHomologicalComplex _).map
-        (SSet.chainComplexMap (toSSet.map g) (𝟙_ (ModuleCat.{w} k))) :=
-  SSet.restrictScalarsChainMap_naturality f c (toSSet.map g)
-
-/-- The chain comparison along an isomorphism of coefficients is an isomorphism. -/
-instance [IsIso c] : IsIso (X.restrictScalarsChainMap f c) := by
-  rw [restrictScalarsChainMap_eq]
-  infer_instance
-
 /-- The comparison `Hₙ(X; T) ⟶ G Hₙ(X; k)` induced by `c`. It is
 `SSet.restrictScalarsHomologyMap` for the singular simplicial set of `X`. -/
 def restrictScalarsHomologyMap (n : ℕ) :
@@ -115,11 +76,11 @@ lemma restrictScalarsHomologyMap_eq_toSSet (n : ℕ) :
     X.restrictScalarsHomologyMap f c n = (toSSet.obj X).restrictScalarsHomologyMap f c n :=
   (rfl)
 
-/-- The homology comparison is the map induced by `TopCat.restrictScalarsChainMap`, followed by the
+/-- The homology comparison is the map induced by `SSet.restrictScalarsChainMap`, followed by the
 identification of the homology of the restricted complex with the restriction of its homology. -/
 lemma restrictScalarsHomologyMap_eq (n : ℕ) :
     X.restrictScalarsHomologyMap f c n =
-      homologyMap (X.restrictScalarsChainMap f c) n ≫
+      homologyMap ((toSSet.obj X).restrictScalarsChainMap f c) n ≫
         ((ModuleCat.restrictScalars f).mapHomologicalComplexCompHomologyFunctorIso _ n).hom.app
           ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))) :=
   (toSSet.obj X).restrictScalarsHomologyMap_eq f c n
@@ -129,13 +90,12 @@ cycle `c_* z`. -/
 @[reassoc]
 lemma homologyπ_restrictScalarsHomologyMap (n : ℕ) :
     ((toSSet.obj X).chainComplex T).homologyπ n ≫ X.restrictScalarsHomologyMap f c n =
-      cyclesMap (X.restrictScalarsChainMap f c) n ≫
+      cyclesMap ((toSSet.obj X).restrictScalarsChainMap f c) n ≫
         ((((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).sc n).mapCyclesIso
           (ModuleCat.restrictScalars f)).hom ≫
         (ModuleCat.restrictScalars f).map
           (((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).homologyπ n) := by
-  rw [restrictScalarsChainMap_eq, ← Category.assoc (cyclesMap _ _),
-    ← SSet.restrictScalarsCyclesMap_eq]
+  rw [← Category.assoc (cyclesMap _ _), ← SSet.restrictScalarsCyclesMap_eq]
   exact (toSSet.obj X).homologyπ_restrictScalarsHomologyMap f c n
 
 /-- The homology comparison along an isomorphism of coefficients is an isomorphism. -/
