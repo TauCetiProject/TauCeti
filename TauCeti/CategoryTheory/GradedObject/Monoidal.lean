@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import Mathlib.Algebra.Order.Antidiag.Prod
 import Mathlib.SetTheory.Cardinal.Arithmetic
 import TauCeti.CategoryTheory.Functor.ReflectsIso.Evaluation
+import TauCeti.CategoryTheory.GradedObject.Projection
 
 /-!
 # Exactness and reindexing for tensor products of graded objects
@@ -258,9 +259,10 @@ degree `i₁ + i₂` is a split monomorphism in a category with zero morphisms, 
 into a coproduct. -/
 instance isSplitMono_ιTensorObj [AddMonoid I] [MonoidalCategory C] [HasZeroMorphisms C]
     (X₁ X₂ : GradedObject I C) [HasTensor X₁ X₂] (i₁ i₂ i₁₂ : I) (h : i₁ + i₂ = i₁₂) :
-    IsSplitMono (ιTensorObj X₁ X₂ i₁ i₂ i₁₂ h) := by
-  unfold ιTensorObj ιMapBifunctorMapObj GradedObject.ιMapObj
-  exact isSplitMono_sigma_ι _ _
+    IsSplitMono (ιTensorObj X₁ X₂ i₁ i₂ i₁₂ h) :=
+  -- `ιTensorObj` is the inclusion `ιMapObj` of the graded object `(i, j) ↦ X₁ i ⊗ X₂ j` by
+  -- definition.
+  isSplitMono_ιMapObj _ _ (i₁, i₂) i₁₂ h
 
 /-- If `Y` vanishes outside degree `j`, the summand `X i ⊗ Y j` is all of the tensor product of
 graded objects in degree `i + j`. -/
@@ -496,14 +498,14 @@ coproduct of the `(F.obj (X i)).obj (Y j)` with `i + j = n` is the biproduct of 
 indexed by `Finset.antidiagonal n`. -/
 noncomputable def mapBifunctorMapObjIsoBiproduct :
     mapBifunctorMapObj F (fun x ↦ x.1 + x.2) X Y n ≅
-      ⨁ fun x : Finset.antidiagonal n ↦ (F.obj (X x.val.1)).obj (Y x.val.2) where
-  hom := mapBifunctorMapObjDesc fun i j h ↦
-    biproduct.ι (fun x : Finset.antidiagonal n ↦ (F.obj (X x.val.1)).obj (Y x.val.2))
-      ⟨(i, j), Finset.mem_antidiagonal.2 h⟩
-  inv := biproduct.desc fun x ↦
-    ιMapBifunctorMapObj F _ X Y x.val.1 x.val.2 n (Finset.mem_antidiagonal.1 x.property)
-  hom_inv_id := mapBifunctorMapObj_ext F _ fun i j h ↦ by simp
-  inv_hom_id := biproduct.hom_ext' _ _ fun x ↦ by simp
+      ⨁ fun x : Finset.antidiagonal n ↦ (F.obj (X x.val.1)).obj (Y x.val.2) :=
+  -- By definition, `((mapBifunctor F I I).obj X).obj Y` has the value `(F.obj (X i)).obj (Y j)` at
+  -- `(i, j)`, and `mapBifunctorMapObj` is its `mapObj`.
+  haveI : HasBiproduct fun x : Finset.antidiagonal n ↦ ((mapBifunctor F I I).obj X).obj Y x.val :=
+    ‹HasBiproduct fun x : Finset.antidiagonal n ↦ (F.obj (X x.val.1)).obj (Y x.val.2)›
+  (((mapBifunctor F I I).obj X).obj Y).mapObjIsoBiproduct (s := Subtype.val) Subtype.val_injective
+    (fun x ↦ Finset.mem_antidiagonal.1 x.property)
+    fun i hi hi' ↦ (hi' ⟨⟨i, Finset.mem_antidiagonal.2 hi⟩, rfl⟩).elim
 
 /-- `mapBifunctorMapObjIsoBiproduct` sends the summand `(F.obj (X i)).obj (Y j)` to the
 corresponding summand of the biproduct. -/
@@ -512,8 +514,13 @@ lemma ι_mapBifunctorMapObjIsoBiproduct_hom (i j : I) (h : i + j = n) :
     ιMapBifunctorMapObj F (fun x ↦ x.1 + x.2) X Y i j n h ≫
         (mapBifunctorMapObjIsoBiproduct F X Y n).hom =
       biproduct.ι (fun x : Finset.antidiagonal n ↦ (F.obj (X x.val.1)).obj (Y x.val.2))
-        ⟨(i, j), Finset.mem_antidiagonal.2 h⟩ := by
-  simp [mapBifunctorMapObjIsoBiproduct]
+        ⟨(i, j), Finset.mem_antidiagonal.2 h⟩ :=
+  -- As in the definition, and `ιMapBifunctorMapObj` is `ιMapObj` by definition.
+  haveI : HasBiproduct fun x : Finset.antidiagonal n ↦ ((mapBifunctor F I I).obj X).obj Y x.val :=
+    ‹HasBiproduct fun x : Finset.antidiagonal n ↦ (F.obj (X x.val.1)).obj (Y x.val.2)›
+  (((mapBifunctor F I I).obj X).obj Y).ιMapObj_mapObjIsoBiproduct_hom (p := fun x ↦ x.1 + x.2)
+    (j := n) Subtype.val_injective (fun x ↦ Finset.mem_antidiagonal.1 x.property) _
+    ⟨(i, j), Finset.mem_antidiagonal.2 h⟩
 
 /-- The inverse of `mapBifunctorMapObjIsoBiproduct` sends each summand of the biproduct to the
 corresponding summand of `mapBifunctorMapObj`. -/
@@ -522,7 +529,7 @@ lemma ι_mapBifunctorMapObjIsoBiproduct_inv (x : Finset.antidiagonal n) :
     biproduct.ι (fun x : Finset.antidiagonal n ↦ (F.obj (X x.val.1)).obj (Y x.val.2)) x ≫
         (mapBifunctorMapObjIsoBiproduct F X Y n).inv =
       ιMapBifunctorMapObj F _ X Y x.val.1 x.val.2 n (Finset.mem_antidiagonal.1 x.property) := by
-  simp [mapBifunctorMapObjIsoBiproduct]
+  rw [Iso.comp_inv_eq, ι_mapBifunctorMapObjIsoBiproduct_hom]
 
 end Antidiagonal
 

@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Homology.ComplexShape.Signs
 public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.CategoryTheory.GradedObject.Projection
 
 /-!
 # Total complexes of first-quadrant bicomplexes
@@ -42,8 +43,8 @@ compares the homology sequences of these short exact sequences.
 ## Main definitions and results
 
 * `HomologicalComplex₂.verticalHomology`: the complex of vertical homology objects.
-* `HomologicalComplex₂.mono_ιTotal`: the inclusion of a summand into a total complex is a
-  monomorphism.
+* `HomologicalComplex₂.isSplitMono_ιTotal`: the inclusion of a summand into a total complex is a
+  split monomorphism.
 * `HomologicalComplex₂.ιTotal_total_d_of_rel`: the differential of a total complex on a summand,
   for bicomplexes of any shape, and `HomologicalComplex₂.ιTotal_total_d_down` for those of chain
   complexes indexed by `ℤ`.
@@ -125,15 +126,14 @@ lemma verticalHomology_d {C : Type*} [Category* C] [Limits.HasZeroMorphisms C]
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
-/-- The inclusion of a summand into a total complex is a monomorphism, split by the coproduct
-projection onto that summand. -/
-instance mono_ιTotal {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
+/-- The inclusion of a summand into a total complex is a split monomorphism. -/
+instance isSplitMono_ιTotal {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
     (K : HomologicalComplex₂ C c₁ c₂) (c₁₂ : ComplexShape I₁₂) [TotalComplexShape c₁ c₂ c₁₂]
     [DecidableEq I₁₂] [K.HasTotal c₁₂] (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
-    (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = i₁₂) : Mono (K.ιTotal c₁₂ i₁ i₂ i₁₂ h) := by
-  classical
-  exact SplitMono.mono ⟨Sigma.π (K.toGradedObject.mapObjFun (ComplexShape.π c₁ c₂ c₁₂) i₁₂)
-    ⟨(i₁, i₂), h⟩, Sigma.ι_π_eq_id _ _⟩
+    (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = i₁₂) :
+    IsSplitMono (K.ιTotal c₁₂ i₁ i₂ i₁₂ h) :=
+  -- `ιTotal` is the inclusion `ιMapObj` of the underlying graded object by definition.
+  K.toGradedObject.isSplitMono_ιMapObj _ (i₁, i₂) i₁₂ h
 
 /-- If all columns of a bicomplex outside the family `e` vanish, then morphisms out of a term of its
 total complex agree as soon as they agree on the summands in the columns `e i`. -/

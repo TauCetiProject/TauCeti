@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
 # Complexes with a block triangular differential
@@ -29,6 +32,9 @@ piece at a time without reindexing biproducts. The degreewise biproduct exists b
 * `HomologicalComplex.TriangularDecomposition`: triangular decompositions of a complex.
 * `HomologicalComplex.TriangularDecomposition.XIso`: the terms are biproducts of the terms of the
   pieces.
+* `HomologicalComplex.TriangularDecomposition.d_eq_sum`: the differential is the sum of its blocks.
+* `HomologicalComplex.TriangularDecomposition.projective_X`: the terms are projective if those of
+  the pieces are.
 * `HomologicalComplex.TriangularDecomposition.single`: a complex as its own only piece.
 * `HomologicalComplex.TriangularDecomposition.ofIsEmpty`: a zero complex with no pieces.
 -/
@@ -118,6 +124,21 @@ lemma inc_XIso_hom (n : ι) [HasBiproduct fun p ↦ (G p).X n] (p : J) :
 lemma XIso_inv_proj (n : ι) [HasBiproduct fun p ↦ (G p).X n] (p : J) :
     (D.XIso n).inv ≫ D.proj p n = biproduct.π (fun p ↦ (G p).X n) p := by
   rw [← D.XIso_hom_π n p, Iso.inv_hom_id_assoc]
+
+/-- The differential is the sum of its blocks. -/
+lemma d_eq_sum (i j : ι) :
+    F.d i j = ∑ p, ∑ q, D.proj p i ≫ (D.inc p i ≫ F.d i j ≫ D.proj q j) ≫ D.inc q j := by
+  have := congr($(D.sum_proj_inc i) ≫ F.d i j ≫ $(D.sum_proj_inc j))
+  rw [Finset.sum_comm]
+  simpa only [Preadditive.sum_comp, Preadditive.comp_sum, Category.assoc, Category.id_comp,
+    Category.comp_id] using this.symm
+
+include D in
+/-- If the terms of the pieces in a degree are projective, so is the term of the complex. -/
+lemma projective_X (n : ι) [∀ p, Projective ((G p).X n)] : Projective (F.X n) :=
+  have := D.hasBiproduct n
+  -- The point of the cofan in `biproduct.isColimit _` is `⨁ fun p ↦ (G p).X n` by definition.
+  Projective.of_iso (D.XIso n).symm (Projective.of_isColimit_cofan (biproduct.isColimit _))
 
 end
 

@@ -91,9 +91,12 @@ from a cochain complex `K` to an object `A` placed in degree `i`: the map given 
 null-homotopic if and only if `φ` factors through the differential `Kⁱ ⟶ Kⁱ⁺¹`. It is Mathlib's
 criterion `CochainComplex.HomComplex.Cocycle.toSingleMk_mem_coboundaries_iff`, translated from
 coboundaries to homotopies.
-Dually, `CochainComplex.nonempty_homotopy_zero_iff_of_single` characterizes null-homotopic chain
-maps from an object `X` placed in degree `p` to a cochain complex `K`: such a map is null-homotopic
-if and only if its component `X ⟶ Kᵖ` factors through the differential `Kᵖ⁻¹ ⟶ Kᵖ`.
+`HomologicalComplex.nonempty_homotopy_zero_iff_of_d_eq_zero` says that a chain map from a complex
+with zero differential is null-homotopic if and only if its components factor through the
+differential of the target, for every complex shape.
+In particular, `CochainComplex.nonempty_homotopy_zero_iff_of_single` characterizes null-homotopic
+chain maps from an object `X` placed in degree `p` to a cochain complex `K`: such a map is
+null-homotopic if and only if its component `X ⟶ Kᵖ` factors through the differential `Kᵖ⁻¹ ⟶ Kᵖ`.
 `CochainComplex.exists_homotopy_of_comp_d_eq` removes the top component of a chain map up to
 homotopy, if that component lifts along the differential of the target.
 
@@ -699,6 +702,35 @@ end Homotopy
 
 end ModuleCat
 
+section ZeroDifferential
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] {ι : Type*} {c : ComplexShape ι}
+
+/-- **Null-homotopic chain maps from a complex with zero differential**: such a chain map is
+null-homotopic if and only if each of its components factors through the differential of the
+target. -/
+lemma HomologicalComplex.nonempty_homotopy_zero_iff_of_d_eq_zero {K L : HomologicalComplex C c}
+    (hd : ∀ i j, K.d i j = 0) (f : K ⟶ L) :
+    Nonempty (Homotopy f 0) ↔
+      ∀ i, ∃ l : K.X i ⟶ L.X (c.prev i), l ≫ L.d (c.prev i) i = f.f i := by
+  have hnext (i : ι) (g : ∀ i j, K.X i ⟶ L.X j) : dNext i g = 0 := by simp [dNext, hd]
+  refine ⟨fun ⟨ho⟩ i ↦ ⟨ho.hom i (c.prev i), ?_⟩, fun hl ↦ ?_⟩
+  · rw [ho.comm i, hnext, zero_add, zero_f, add_zero]
+    by_cases hi : c.Rel (c.prev i) i
+    · rw [prevD_eq _ hi]
+    · rw [prevD_eq_zero _ _ hi, L.shape _ _ hi, comp_zero]
+  · choose h hh using hl
+    classical
+    refine ⟨⟨fun i j ↦ if hij : c.Rel j i then h i ≫ (L.XIsoOfEq (c.prev_eq' hij)).hom else 0,
+      fun i j hij ↦ dite_eq_right hij, fun i ↦ ?_⟩⟩
+    by_cases hi : c.Rel (c.prev i) i
+    · rw [hnext, prevD_eq _ hi, dite_eq_left hi]
+      simp [hh]
+    · rw [hnext, prevD_eq_zero _ _ hi, ← hh, L.shape _ _ hi]
+      simp
+
+end ZeroDifferential
+
 namespace CochainComplex
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
@@ -747,7 +779,6 @@ lemma nonempty_homotopy_mkHomToSingle_zero_iff (K : CochainComplex C ℤ) {i j :
   exact ⟨fun ⟨ho⟩ ↦ ⟨Cochain.ofHomotopy ho, by simp [δ_ofHomotopy]⟩,
     fun ⟨z, hz⟩ ↦ ⟨(Cochain.equivHomotopy _ _).symm ⟨z, by simpa using hz.symm⟩⟩⟩
 
-open HomComplex in
 /-- **Null-homotopic chain maps from an object in one degree**: a chain map `χ` from `X` placed
 in degree `p` to `K` is null-homotopic if and only if its component `X ⟶ K^p` factors through the
 differential `K^q ⟶ K^p`, where `q + 1 = p`. -/
@@ -756,18 +787,14 @@ lemma nonempty_homotopy_zero_iff_of_single (K : CochainComplex C ℤ) {X : C} {p
     Nonempty (Homotopy χ 0) ↔
       ∃ g : X ⟶ K.X q, g ≫ K.d q p =
         (HomologicalComplex.singleObjXSelf (.up ℤ) p X).inv ≫ χ.f p := by
-  have hf : ((HomologicalComplex.singleObjXSelf (.up ℤ) p X).inv ≫ χ.f p) ≫ K.d p (p + 1) = 0 := by
-    rw [Category.assoc, χ.comm]
-    simp
-  rw [← Cocycle.fromSingleMk_mem_coboundaries_iff _ (add_zero p) (p + 1) rfl hf q hqp,
-    mem_coboundaries_iff _ (-1) (by simp)]
-  -- The cocycle of `Cocycle.fromSingleMk` is the zero-cochain of `χ`.
-  have h : (Cocycle.fromSingleMk _ (add_zero p) (p + 1) rfl hf : Cochain _ _ 0) =
-      Cochain.ofHom χ :=
-    (Cochain.fromSingleEquiv (add_zero p)).injective (by simp [Cochain.fromSingleEquiv_apply])
-  rw [h]
-  exact ⟨fun ⟨ho⟩ ↦ ⟨Cochain.ofHomotopy ho, by simp [δ_ofHomotopy]⟩,
-    fun ⟨z, hz⟩ ↦ ⟨(Cochain.equivHomotopy _ _).symm ⟨z, by simpa using hz.symm⟩⟩⟩
+  obtain rfl : (ComplexShape.up ℤ).prev p = q := (ComplexShape.up ℤ).prev_eq' hqp
+  rw [HomologicalComplex.nonempty_homotopy_zero_iff_of_d_eq_zero (fun i j ↦ by simp)]
+  refine ⟨fun h ↦ ?_, fun ⟨g, hg⟩ i ↦ ?_⟩
+  · obtain ⟨l, hl⟩ := h p
+    exact ⟨(HomologicalComplex.singleObjXSelf (.up ℤ) p X).inv ≫ l, by rw [Category.assoc, hl]⟩
+  · obtain rfl | hi := eq_or_ne i p
+    · exact ⟨(HomologicalComplex.singleObjXSelf (.up ℤ) i X).hom ≫ g, by simp [hg]⟩
+    · exact ⟨0, (HomologicalComplex.isZero_single_obj_X (.up ℤ) p X i hi).eq_of_src _ _⟩
 
 end CochainComplex
 

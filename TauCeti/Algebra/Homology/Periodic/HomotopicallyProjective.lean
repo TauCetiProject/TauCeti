@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.Periodic.Derived
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
+import TauCeti.Algebra.Homology.HomologicalComplex.Projective.ZeroDifferential
 
 /-!
 # Homotopically projective periodic complexes
@@ -145,19 +146,8 @@ theorem isHomotopicallyProjective_and_acyclic_iff (K : CochainComplex C (ZMod n)
 /-- A periodic complex with projective terms and zero differential is homotopically projective. -/
 theorem isHomotopicallyProjective_of_d_eq_zero {K : CochainComplex C (ZMod n)}
     [∀ i, Projective (K.X i)] (hd : ∀ i j, K.d i j = 0) : IsHomotopicallyProjective K where
-  nonempty_homotopy_zero {L} f hL := by
-    have hex (j i : ZMod n) (hji : j + 1 = i) : (L.sc' j i (i + 1)).Exact :=
-      (L.exactAt_iff' j i (i + 1) ((ComplexShape.up (ZMod n)).prev_eq' hji)
-        ((ComplexShape.up (ZMod n)).next_eq' rfl)).mp (hL i)
-    have hf (i : ZMod n) : f.f i ≫ L.d i (i + 1) = 0 := by
-      rw [f.comm, hd, zero_comp]
-    let h : ∀ i j, (ComplexShape.up (ZMod n)).Rel j i → (K.X i ⟶ L.X j) :=
-      fun i j hji ↦ (hex j i hji).liftFromProjective (f.f i) (hf i)
-    refine ⟨(Homotopy.ofEq ?_).trans (Homotopy.nullHomotopy' h)⟩
-    ext i
-    rw [Homotopy.nullHomotopicMap'_f (k₂ := i - 1) (k₀ := i + 1) (sub_add_cancel i 1) rfl, hd,
-      zero_comp, zero_add]
-    exact ((hex (i - 1) i (sub_add_cancel i 1)).liftFromProjective_comp (f.f i) (hf i)).symm
+  -- `L.Acyclic` is `∀ i, L.ExactAt i` by definition.
+  nonempty_homotopy_zero f hL := HomologicalComplex.nonempty_homotopy_zero_of_d_eq_zero hd f hL
 
 /-- Homotopically projective periodic complexes are closed under extensions that split in every
 degree. The splittings need not be compatible with the differentials. -/
