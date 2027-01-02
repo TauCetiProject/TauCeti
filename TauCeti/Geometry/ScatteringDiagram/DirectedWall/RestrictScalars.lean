@@ -106,6 +106,14 @@ theorem projection_restrictScalars_label_eq_one_iff (k : ℕ) :
   simp only [incoming_iff, restrictScalars_ray, restrictScalars_support]
 @[simp] theorem outgoing_restrictScalars_iff : (W.restrictScalars K).Outgoing ↔ W.Outgoing := by
   simp only [outgoing_iff, restrictScalars_ray, restrictScalars_support]
+/-- Restriction of scalars preserves and reflects full hyperplanes. -/
+@[simp] theorem isFullHyperplane_restrictScalars_iff :
+    (W.restrictScalars K).IsFullHyperplane ↔ W.IsFullHyperplane := by
+  simp only [isFullHyperplane_iff, restrictScalars_normal, restrictScalars_support]
+/-- Undoing a restriction of scalars preserves and reflects full hyperplanes. -/
+@[simp] theorem isFullHyperplane_ofRestrictScalars_iff :
+    W'.ofRestrictScalars.IsFullHyperplane ↔ W'.IsFullHyperplane := by
+  simp only [isFullHyperplane_iff, ofRestrictScalars_normal, ofRestrictScalars_support]
 
 end Restrict
 
@@ -173,6 +181,10 @@ theorem mapRestrictScalars_label_eq :
 @[simp] theorem outgoing_mapRestrictScalars_iff :
     (W.mapRestrictScalars f hf).Outgoing ↔ W.Outgoing := by
   simp only [outgoing_iff, mapRestrictScalars_ray, mapRestrictScalars_support]
+/-- Changing the coefficient ring preserves and reflects full hyperplanes. -/
+@[simp] theorem isFullHyperplane_mapRestrictScalars_iff :
+    (W.mapRestrictScalars f hf).IsFullHyperplane ↔ W.IsFullHyperplane := by
+  simp only [isFullHyperplane_iff, mapRestrictScalars_normal, mapRestrictScalars_support]
 
 end Map
 

@@ -10,7 +10,8 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
-import Mathlib.LinearAlgebra.Charpoly.Basic
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.FieldTheory.Minpoly.TorsionFree
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
@@ -58,12 +59,23 @@ image of a suitable power of a Frobenius element, which commutes with the whole 
   `μ`-eigenspace of `F` into the generalized `c μ`-eigenspace.
 * `Module.End.pow_finrank_eq_zero_of_mul_eq_smul_mul`: `N` is nilpotent when no `c ^ k` with
   `1 ≤ k ≤ dim V` is `1`.
+* `Module.End.exists_det_pow_sub_one_eq_zero_of_mul_eq_mul_mul`: if `F` and `N` are injective,
+  `F * N = T * (N * F)` and `T` commutes with both, then `T ^ k - 1` is singular for some
+  `1 ≤ k ≤ dim V`.
 * `Module.End.exists_mul_eq_smul_mul_of_mul_eq_smul_mul`: the automorphism `g`.
 
 ## References
 
 * P. Deligne, *Les constantes des équations fonctionnelles des fonctions L*, in *Modular functions
-  of one variable II*, Lecture Notes in Math. 349 (1973), proof of §8.4.3, p. 569.
+  of one variable II*, Lecture Notes in Math. 349 (1973), proof of §8.4.3, p. 569, for the
+  results on `F * N = c • (N * F)`.
+* H. Zassenhaus, *Beweis eines Satzes über diskrete Gruppen*, Abh. Math. Sem. Univ. Hamburg 12
+  (1938), 289–312.
+* M. S. Raghunathan, *Discrete Subgroups of Lie Groups*, Ergebnisse der Mathematik 68, Springer,
+  1972, Chapter VIII.
+
+The last two treat the theorem of Zassenhaus on discrete subgroups, the setting of
+`Module.End.exists_det_pow_sub_one_eq_zero_of_mul_eq_mul_mul`.
 -/
 
 public section
@@ -71,6 +83,7 @@ public section
 namespace Module.End
 
 open Function
+open scoped TensorProduct
 
 section CommRing
 
@@ -132,6 +145,59 @@ theorem pow_finrank_eq_zero_of_mul_eq_smul_mul [FiniteDimensional K V] {F N : En
     have h := minpoly.aeval K N
     rwa [show minpoly K N = Polynomial.X ^ P.natDegree from hX, Polynomial.aeval_X_pow] at h
   exact pow_eq_zero_of_le hdeg hzero
+
+/-- The case of `exists_det_pow_sub_one_eq_zero_of_mul_eq_mul_mul` over an algebraically closed
+field: `F` and `N` preserve the eigenspaces of `T`, and on one of them `T` is a scalar. -/
+private theorem exists_det_pow_sub_one_eq_zero_of_isAlgClosed [IsAlgClosed K]
+    [FiniteDimensional K V] [Nontrivial V] {F N T : End K V} (hF : Injective F) (hN : Injective N)
+    (hTF : Commute T F) (hTN : Commute T N) (hFN : F * N = T * (N * F)) :
+    ∃ k, 0 < k ∧ k ≤ Module.finrank K V ∧ LinearMap.det (T ^ k - 1) = 0 := by
+  obtain ⟨μ, hμ⟩ := exists_eigenvalue T
+  let W := T.eigenspace μ
+  have : Nontrivial W := Submodule.nontrivial_iff_ne_bot.2 hμ
+  have hFW : ∀ v ∈ W, F v ∈ W := fun v hv ↦ mapsTo_genEigenspace_of_comm hTF μ 1 hv
+  have hNW : ∀ v ∈ W, N v ∈ W := fun v hv ↦ mapsTo_genEigenspace_of_comm hTN μ 1 hv
+  let F' : End K W := F.restrict hFW
+  let N' : End K W := N.restrict hNW
+  have hF' : Injective F' := LinearMap.injective_restrict_iff hFW |>.2 <| by
+    simp [LinearMap.ker_eq_bot.2 hF]
+  have hN' : Injective N' := LinearMap.injective_restrict_iff hNW |>.2 <| by
+    simp [LinearMap.ker_eq_bot.2 hN]
+  have hFN' : F' * N' = μ • (N' * F') := LinearMap.ext fun v ↦ Subtype.ext <|
+    (LinearMap.congr_fun hFN v).trans (mem_eigenspace_iff.1 (hNW _ (hFW v v.property)))
+  -- some power `μ ^ k` is `1`, for otherwise `N` would be nilpotent on `W`
+  obtain ⟨k, hk, hkW, hμk⟩ : ∃ k, 0 < k ∧ k ≤ Module.finrank K W ∧ μ ^ k = 1 := by
+    by_contra! h
+    have hpow : Injective (N' ^ Module.finrank K W) := by
+      rw [FunLike.coe_pow_eq_iterate]
+      exact hN'.iterate _
+    rw [pow_finrank_eq_zero_of_mul_eq_smul_mul hF' hFN' h] at hpow
+    obtain ⟨v, hv⟩ := exists_ne (0 : W)
+    exact hv (hpow (by simp))
+  refine ⟨k, hk, hkW.trans (Submodule.finrank_le W), LinearMap.det_eq_zero_iff_ker_ne_bot.2 ?_⟩
+  obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
+  exact (Submodule.ne_bot_iff _).2 ⟨v, by simp [hv.pow_apply, hμk], hv.2⟩
+
+/-- **A commutator of automorphisms that commutes with them has a power with eigenvalue `1`.**
+Let `F` and `N` be injective endomorphisms of a nonzero finite-dimensional vector space `V` and
+`F * N = T * (N * F)`, where `T` commutes with `F` and with `N`. Then `T ^ k - 1` is singular for
+some `1 ≤ k ≤ dim V`. -/
+theorem exists_det_pow_sub_one_eq_zero_of_mul_eq_mul_mul [FiniteDimensional K V] [Nontrivial V]
+    {F N T : End K V} (hF : Injective F) (hN : Injective N) (hTF : Commute T F)
+    (hTN : Commute T N) (hFN : F * N = T * (N * F)) :
+    ∃ k, 0 < k ∧ k ≤ Module.finrank K V ∧ LinearMap.det (T ^ k - 1) = 0 := by
+  let ψ := Module.End.baseChangeHom K (AlgebraicClosure K) V
+  have hinj {f : End K V} (hf : Injective f) : Injective (ψ f) :=
+    (LinearMap.baseChange_injective_iff K V).2 hf
+  have : FiniteDimensional (AlgebraicClosure K) (AlgebraicClosure K ⊗[K] V) :=
+    Module.Finite.base_change K (AlgebraicClosure K) V
+  obtain ⟨k, hk, hkV, h⟩ := exists_det_pow_sub_one_eq_zero_of_isAlgClosed (hinj hF) (hinj hN)
+    (hTF.map ψ) (hTN.map ψ) (by simpa only [map_mul] using congrArg ψ hFN)
+  refine ⟨k, hk, by simpa using hkV, ?_⟩
+  rw [← map_pow, ← map_one ψ, ← map_sub ψ] at h
+  exact (algebraMap K (AlgebraicClosure K)).injective
+    ((LinearMap.det_baseChange (A := AlgebraicClosure K) (T ^ k - 1)).symm.trans
+      (h.trans (map_zero _).symm))
 
 section IsAlgClosed
 

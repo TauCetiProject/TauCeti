@@ -11,6 +11,8 @@ public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
+import TauCeti.MeasureTheory.Group.Convolution.Nat
+import TauCeti.MeasureTheory.Integral.Bochner.StrictMono
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.NumberTheory.FrobeniusNumber
 
@@ -79,6 +81,9 @@ the moments and the extinction of the process.
 * `MeasureTheory.Measure.ae_mul_le_gwKernel`, `MeasureTheory.Measure.ae_pow_mul_le_gwKernel_pow`: if
   every individual has at least `b` children, then `j` individuals have at least `b * j` children,
   and at least `b ^ n * j` descendants after `n` generations.
+* `MeasureTheory.Measure.bind_convolutionPower_real_singleton`: the masses of the sum of a random
+  number of independent offspring numbers, as a finite sum if every individual has at least `b > 0`
+  children.
 * `MeasureTheory.Measure.markovChainLaw_conv_gwKernel`,
   `MeasureTheory.Measure.markovChainLaw_dirac_add_gwKernel`: the branching property of the path
   law, the chain started from `j + k` individuals being the sum of independent chains started from
@@ -336,23 +341,17 @@ theorem _root_.TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero [IsProbab
     pgf id ν s < 1 := by
   have hint : Integrable (fun k : ℕ ↦ s ^ k) ν :=
     integrable_pow_of_abs_le_one (μ := ν) (X := id) aemeasurable_id hs.le
-  have hmass : 0 < ν {k | k ≠ 0} :=
-    pos_iff_ne_zero.2 (mt offspringMean_eq_zero_iff.2 hm)
+  have hmass : ν {k | k ≠ 0} ≠ 0 := mt offspringMean_eq_zero_iff.2 hm
   have hsNorm : ‖s‖ < 1 := by simpa only [Real.norm_eq_abs] using hs
   have hsBall : s ∈ Metric.closedBall (0 : ℝ) 1 := mem_closedBall_zero_iff.mpr hsNorm.le
-  have hn : 0 ≤ (fun k : ℕ ↦ 1 - s ^ k) := fun k ↦
-    sub_nonneg.mpr <|
-      (Real.le_norm_self _).trans ((TauCeti.norm_pow_le_of_mem_closedBall hsBall k).trans_eq
-        (one_pow k))
-  have hint' : Integrable (fun k : ℕ ↦ 1 - s ^ k) ν := (integrable_const 1).sub hint
-  have hsubset : {k : ℕ | k ≠ 0} ⊆ Function.support (fun k : ℕ ↦ 1 - s ^ k) := by
-    intro k hk
-    exact (sub_pos.mpr ((Real.le_norm_self _).trans_lt (TauCeti.norm_pow_lt_one hsNorm hk))).ne'
-  have h := (integral_pos_iff_support_of_nonneg hn hint').mpr
-    (hmass.trans_le (measure_mono hsubset))
-  rw [integral_sub (integrable_const 1) hint, ← pgf_def, integral_const, probReal_univ,
-    smul_eq_mul, one_mul] at h
-  exact sub_pos.mp h
+  have hle (k : ℕ) : s ^ k ≤ 1 :=
+    (Real.le_norm_self _).trans ((TauCeti.norm_pow_le_of_mem_closedBall hsBall k).trans_eq
+      (one_pow k))
+  have hlt : ∃ᵐ k ∂ν, s ^ k < 1 := (frequently_ae_iff.2 hmass).mono fun k hk ↦
+    (Real.le_norm_self _).trans_lt (TauCeti.norm_pow_lt_one hsNorm hk)
+  have h := integral_strict_mono_of_ae_le_of_frequently_ae_lt hint (integrable_const 1)
+    (.of_forall hle) hlt
+  rwa [← pgf_def, integral_const, probReal_univ, one_smul] at h
 
 /-- For an offspring law of nonzero mean, the iterates `f^[n] 0` of its generating function lie in
 `[0, 1)`. -/
@@ -426,6 +425,13 @@ theorem gwKernel_pow_apply (n j : ℕ) :
   | zero => simp
   | succ j ih => rw [gwKernel_pow_apply_add, ih, convolutionPower_succ]
 
+/-- One more generation: summing as many independent offspring numbers of law `ν` as there are
+descendants of `j` individuals in generation `n` gives their descendants in generation `n + 1`. -/
+theorem gwKernel_pow_apply_bind_convolutionPower (n j : ℕ) :
+    ((ν.gwKernel ^ n) j).bind ν.convolutionPower = (ν.gwKernel ^ (n + 1)) j := by
+  rw [Nat.add_comm, Kernel.pow_add, pow_one, Kernel.comp_apply]
+  exact bind_congr_right (.of_forall fun k ↦ (gwKernel_apply ν k).symm)
+
 /-- If every individual has at least `b` children, then `j` individuals have at least `b * j`
 children. -/
 theorem ae_mul_le_gwKernel {b : ℕ} (h : ∀ᵐ k ∂ν, b ≤ k) (j : ℕ) :
@@ -438,6 +444,32 @@ theorem ae_mul_le_gwKernel {b : ℕ} (h : ∀ᵐ k ∂ν, b ≤ k) (j : ℕ) :
     refine ae_mem_conv_of_ae_mem (S := Set.Ici (b * j)) (T := Set.Ici b)
       (C := Set.Ici (b * (j + 1))) .of_discrete ?_ ih h
     exact Set.add_subset_iff.2 fun x hx y hy ↦ (mul_add_one b j).trans_le (add_le_add hx hy)
+
+/-- **The masses of a random sum.** Let `N` have law `ρ` and be independent of a sequence of
+independent variables of law `ν`. The mass at `t` of the law of the sum of the first `N` of them is
+a sum over the values `c` of `N`. If the variables are at least `b > 0`, then only the `c` with
+`c ≤ t / b` contribute. -/
+theorem bind_convolutionPower_real_singleton [SigmaFinite ν] {b : ℕ} (hb : 0 < b)
+    (h : ∀ᵐ k ∂ν, b ≤ k) (ρ : Measure ℕ) [SigmaFinite ρ] (t : ℕ) :
+    (ρ.bind ν.convolutionPower).real {t} =
+      ∑ c ∈ Finset.range (t / b + 1), ρ.real {c} * (ν.gwKernel c).real {t} := by
+  have hzero (c : ℕ) (hc : c ∉ Finset.range (t / b + 1)) : ν.convolutionPower c {t} = 0 := by
+    refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 (ae_mul_le_gwKernel h c))
+    obtain rfl : x = t := hx
+    rw [Finset.mem_range, Nat.lt_succ_iff, Nat.le_div_iff_mul_le hb, mul_comm] at hc
+    exact hc
+  have hfin (c : ℕ) (x : ℕ) : ν.convolutionPower c {x} ≠ ∞ := by
+    induction c generalizing x with
+    | zero => rw [convolutionPower_zero]; exact measure_ne_top _ _
+    | succ c ih =>
+      rw [convolutionPower_succ, conv_apply_singleton_nat]
+      exact ENNReal.sum_ne_top.2 fun j _ ↦
+        ENNReal.mul_ne_top (ih j) measure_singleton_lt_top.ne
+  rw [measureReal_def, bind_apply (measurableSet_singleton _)
+    (measurable_of_countable _).aemeasurable, lintegral_countable',
+    tsum_eq_sum (s := Finset.range (t / b + 1)) fun c hc ↦ by rw [hzero c hc, zero_mul],
+    ENNReal.toReal_sum fun c _ ↦ ENNReal.mul_ne_top (hfin c t) measure_singleton_lt_top.ne]
+  simp only [ENNReal.toReal_mul, measureReal_def, gwKernel_apply, mul_comm]
 
 /-- If every individual has at least `b` children, then `j` individuals have at least `b ^ n * j`
 descendants after `n` generations. -/

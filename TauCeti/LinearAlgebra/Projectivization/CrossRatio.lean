@@ -151,6 +151,18 @@ theorem crossRatio_swap_third_fourth (a b c d : ℙ K (Fin 2 → K)) :
   classical
   rw [crossRatio_def, crossRatio_def, OnePoint.crossRatioSphere_swap_third_fourth]
 
+/-- Swapping the two points within each pair preserves the cross-ratio. -/
+theorem crossRatio_swap_within_pairs (a b c d : ℙ K (Fin 2 → K)) :
+    crossRatio b a d c = crossRatio a b c d := by
+  classical
+  rw [crossRatio_def, crossRatio_def, OnePoint.crossRatioSphere_swap_within_pairs]
+
+/-- Exchanging the two pairs of points preserves the cross-ratio. -/
+theorem crossRatio_swap_pairs (a b c d : ℙ K (Fin 2 → K)) :
+    crossRatio c d a b = crossRatio a b c d := by
+  classical
+  rw [crossRatio_def, crossRatio_def, OnePoint.crossRatioSphere_swap_pairs]
+
 /-- The cross-ratio is not `1` when `a ≠ b` and `c ≠ d`. -/
 theorem crossRatio_ne_one {a b c d : ℙ K (Fin 2 → K)} (hab : a ≠ b) (hcd : c ≠ d) :
     crossRatio a b c d ≠ 1 := by

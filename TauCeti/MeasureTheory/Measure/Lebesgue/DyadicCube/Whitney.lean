@@ -443,6 +443,38 @@ theorem eq_and_eq_of_mem_dyadicCube_whitneyPosition {s s' : ι → Fin 4}
     (y₁ := (j, s)) (y₂ := (k, s')) ⟨hs, hj⟩ ⟨hs', hk⟩
   exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩
 
+/-- Groups of Whitney cubes, each in a single shell, are disjoint if each shape occurs
+at most once at each scale. -/
+theorem pairwise_disjoint_biUnion_dyadicWhitney {α : Type*} {k : α → ℤ}
+    {S : α → Finset (ι → Fin 4)} (hS : ∀ i, S i ⊆ dyadicWhitneyShapes)
+    (hk : ∀ s ∈ dyadicWhitneyShapes, InjOn k {i | s ∈ S i}) :
+    Pairwise fun i j ↦ Disjoint (⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s))
+      (⋃ s ∈ S j, dyadicCube (k j) (dyadicWhitneyPosition s)) := by
+  intro i j hij
+  refine disjoint_left.mpr fun _ hi hj ↦ hij ?_
+  obtain ⟨s, hsi, hξ⟩ := mem_iUnion₂.mp hi
+  obtain ⟨r, hrj, hξ'⟩ := mem_iUnion₂.mp hj
+  obtain ⟨he, rfl⟩ := eq_and_eq_of_mem_dyadicCube_whitneyPosition
+    (hS i hsi) (hS j hrj) hξ hξ'
+  exact hk s (hS i hsi) hsi hrj he
+
+open Function in
+/-- A central frequency cube is disjoint from groups at or above its cutoff scale.
+Each shape may occur only once per scale among the groups. -/
+theorem pairwise_disjoint_cube_biUnion_dyadicWhitney
+    {n : ℕ} {l : ℤ} {k : Fin n → ℤ} {S : Fin n → Finset (ι → Fin 4)}
+    (hS : ∀ i, S i ⊆ dyadicWhitneyShapes)
+    (hk : ∀ s ∈ dyadicWhitneyShapes, InjOn k {i | s ∈ S i}) (hl : ∀ i, l ≤ k i) :
+    Pairwise (Disjoint on Fin.cons (dyadicFrequencyCube (ι := ι) l)
+      (fun i ↦ ⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s))) := by
+  have hd (i : Fin n) : Disjoint (dyadicFrequencyCube l)
+      (⋃ s ∈ S i, dyadicCube (k i) (dyadicWhitneyPosition s)) := by
+    refine disjoint_left.mpr fun _ h₀ hi ↦ ?_
+    obtain ⟨s, hs, hξ⟩ := mem_iUnion₂.mp hi
+    exact (mem_frequencyCube_iff_of_mem_dyadicCube_whitneyPosition hξ).mp
+      (dyadicFrequencyCube_mono (hl i) h₀) (hS i hs)
+  simp only [pairwise_fin_succ_iff]
+  exact ⟨fun i ↦ (hd i).symm, hd, pairwise_disjoint_biUnion_dyadicWhitney hS hk⟩
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- A frequency off the faces `ξᵢ = ±2 ^ k` is not on the frontier of the central cube of

@@ -68,6 +68,13 @@ theorem leviDefiningHopfIdeal_oppositeCocharacter (l : H →ₐc[R] LaurentPolyn
   simp only [leviDefiningHopfIdeal_def, BialgHom.oppositeCocharacter_oppositeCocharacter,
     sup_comm]
 
+/-- In a commutative group the dynamic Levi subgroup of every cocharacter is the whole group. -/
+@[simp]
+theorem _root_.BialgHom.leviDefiningHopfIdeal_eq_bot [Coalgebra.IsCocomm R H]
+    (l : H →ₐc[R] LaurentPolynomial R) : leviDefiningHopfIdeal l = ⊥ := by
+  rw [leviDefiningHopfIdeal_def, l.parabolicDefiningHopfIdeal_eq_bot,
+    l.oppositeCocharacter.parabolicDefiningHopfIdeal_eq_bot, sup_idem]
+
 /-- The subgroup cut out by the Levi ideal is exactly the dynamic Levi, over every value
 algebra. -/
 @[simp]
@@ -92,6 +99,24 @@ theorem _root_.BialgHom.leviDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPo
     (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
   have h : genericPoint R l ∈ levi (LaurentPolynomial R) l := genericPoint_mem_levi l
   rwa [BialgHom.mem_levi_iff_toIdeal_le_ker, l.genericPoint_self, ofConv_toConv] at h
+
+/-- If one cocharacter factors through the Levi of another, the converse holds too. -/
+theorem leviDefiningHopfIdeal_le_ker_symm {l m : H →ₐc[R] LaurentPolynomial R}
+    (h : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom) :
+    (leviDefiningHopfIdeal m).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
+  have hm₀ : genericPoint R m ∈ levi (LaurentPolynomial R) l := by
+    rwa [BialgHom.mem_levi_iff_toIdeal_le_ker, m.genericPoint_self, ofConv_toConv]
+  have hm := levi_le_comap
+    (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R (LaurentPolynomial R))) hm₀
+  rw [Subgroup.mem_comap, mapValue_genericPoint] at hm
+  apply (m.mem_levi_iff_toIdeal_le_ker (toConv l.toAlgHom)).mp
+  rw [← l.genericPoint_self, mem_levi_iff, conjugate_apply, mul_inv_eq_iff_eq_mul]
+  have hc : constPoint (LaurentPolynomial R) (genericPoint R l) =
+      AlgHom.mapValue (IsScalarTower.toAlgHom R (LaurentPolynomial R)
+        (LaurentPolynomial (LaurentPolynomial R))) (genericPoint R l) := by
+    rw [constPoint_apply, AlgHom.mapValue_apply]
+  rw [hc, genericPoint_eq_pointsHom l, mapValue_pointsHom]
+  exact (l.commute_pointsHom_of_mem_levi hm _).eq
 
 /-- The universal point of the closed subgroup defined by the Levi ideal lies in the dynamic
 Levi. -/

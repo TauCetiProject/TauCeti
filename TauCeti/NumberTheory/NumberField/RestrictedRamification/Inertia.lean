@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.RestrictedRamification.Restrictio
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.NormalClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
@@ -69,6 +70,8 @@ inertia groups.
 * `TauCeti.RestrictedRamification.inertiaGroup_le_fixingSubgroup_maxUnramifiedOutside` and
   `TauCeti.RestrictedRamification.fixingSubgroup_maxUnramifiedOutside_le`: the inclusion
   criteria in the algebraic-closure model.
+* `TauCeti.RestrictedRamification.inertiaGroup_le_fixingSubgroup_of_notMem_ramifiedPrimes`: the
+  inertia groups at a place that is unramified in a finite extension `L/F` fix `L`.
 * `TauCeti.RestrictedRamification.smul_eq_self_of_restrictionS_eq_one` and
   `TauCeti.RestrictedRamification.apply_eq_zero_of_restrictionS_eq_one`: the kernel of
   `G_F → G_{F,S}` acts trivially on a module, and a continuous cocycle vanishes on it, when the
@@ -243,15 +246,9 @@ private theorem ramificationIdx_eq_one_of_inertia_le_fixingSubgroup
   have := HeightOneSpectrum.isSeparable_adicCompletion_of_isSeparable (K := K) (L := L) v w
   let τ' : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K) :=
     IsSepClosed.lift
-  let j : L →ₐ[K] SeparableClosure (v.adicCompletion K) :=
-    (τ'.restrictScalars K).comp (IsScalarTower.toAlgHom K L (w.adicCompletion L))
-  obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (K := K) L
-    (E := SeparableClosure K) (M := SeparableClosure (v.adicCompletion K)) j
-  -- `hτ : τ.domRestrict L = j`; evaluating both sides at `a`, the left side is `τ a` and the
-  -- right side is `τ' (algebraMap L _ a)` by unfolding `domRestrict`, `comp`, `restrictScalars`
-  -- and `toAlgHom`, all of which are definitional.
-  have hτL (a : L) : τ a = τ' (algebraMap L (w.adicCompletion L) a) :=
-    congrArg (fun φ : L →ₐ[K] _ ↦ φ a) hτ
+  obtain ⟨τ, hτL⟩ : ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
+      ∀ a : L, τ a = τ' (algebraMap L (w.adicCompletion L) a) :=
+    IsSepClosed.exists_apply_eq_apply_algebraMap_of_isSeparable L.val τ'
   have hfix : separableClosureInertiaSubgroup (v.adicCompletion K) ≤
       τ'.fieldRange.fixingSubgroup := fun g hg ↦
     τ'.mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap w fun a ↦ by
@@ -431,6 +428,20 @@ theorem inertiaGroup_le_fixingSubgroup_maxUnramifiedOutside {S : Set (HeightOneS
       (le_maxUnramifiedOutside_iff.1 hE'S v hv)
   exact (IntermediateField.mem_fixingSubgroup_iff E' σ).1
     (GaloisRep.inertiaGroup_le_fixingSubgroup E' hQv hv' hσ) x (hEE' hxE)
+
+/-- **Inertia at an unramified place fixes the extension.** If a finite place `v` of `F` is
+unramified in a finite extension `L/F`, then the inertia group of every prime `Q` above `v` fixes
+`L` pointwise. This is `TauCeti.GaloisRep.inertiaGroup_le_fixingSubgroup` for an extension that need
+not be normal. -/
+theorem inertiaGroup_le_fixingSubgroup_of_notMem_ramifiedPrimes
+    (L : IntermediateField F (AlgebraicClosure F)) [NumberField L]
+    {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime]
+    {v : HeightOneSpectrum (𝓞 F)} (hQv : Q.under (𝓞 F) = v.asIdeal)
+    (hv : v ∉ Chebotarev.ramifiedPrimes F L) : GaloisRep.inertiaGroup F Q ≤ L.fixingSubgroup :=
+  -- `L` lies in the maximal extension that is unramified outside the places that ramify in `L`.
+  (inertiaGroup_le_fixingSubgroup_maxUnramifiedOutside (Finset.mem_coe.not.mpr hv) Q hQv).trans <|
+    IntermediateField.fixingSubgroup_le <| le_maxUnramifiedOutside fun v hv ↦
+      (Chebotarev.notMem_ramifiedPrimes_iff_isUnramifiedIn v).mp hv
 
 /-- **`H_S` is the smallest closed subgroup containing the inertia outside `S`.** If a closed
 subgroup `H` of `G_F` contains the inertia group `I_Q` at every maximal ideal `Q` above every

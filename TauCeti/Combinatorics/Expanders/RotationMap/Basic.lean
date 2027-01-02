@@ -22,6 +22,7 @@ port type, the rows of `TauCeti.normAdj` sum to one, and for an involution it be
 to Mathlib’s `doublyStochastic` submonoid.
 `TauCeti.adjCount_mulVec` expresses adjacency multiplication as a sum over ports, and
 `TauCeti.normAdj_eq_inv_card_smul_map_adjCount` expresses normalization as scalar multiplication,
+`TauCeti.normAdj_mulVec_apply` writes the normalized action as an average over ports,
 and `TauCeti.normAdj_eq_of_adjCount_eq` shows that the normalized matrix depends only on the
 counts. With a port, the normalized matrix fixes the constant vectors
 (`TauCeti.normAdj_mulVec_one`, `TauCeti.normAdj_mulVec_const`), and for an involution it
@@ -157,6 +158,13 @@ theorem normAdj_eq_inv_card_smul_map_adjCount (R : V × P → V × P) :
   ext v w
   simp only [Matrix.smul_apply, Matrix.map_apply, smul_eq_mul]
   rw [normAdj_apply, div_eq_inv_mul]
+
+/-- Multiplying by the normalized adjacency matrix averages a vector over the destinations of the
+ports at each vertex. If there are no ports, both sides are zero. -/
+theorem normAdj_mulVec_apply [Fintype V] (R : V × P → V × P) (x : V → ℝ) (v : V) :
+    (normAdj R *ᵥ x) v = (∑ i, x (R (v, i)).1) / Fintype.card P := by
+  rw [normAdj_eq_inv_card_smul_map_adjCount, Matrix.smul_mulVec, adjCount_mulVec, Pi.smul_apply,
+    smul_eq_mul, div_eq_inv_mul]
 
 /-- With an empty port type `P`, the normalized adjacency matrix is zero. -/
 @[simp] theorem normAdj_eq_zero_of_isEmpty [IsEmpty P] (R : V × P → V × P) : normAdj R = 0 := by

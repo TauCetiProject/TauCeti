@@ -85,6 +85,10 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
   `F * (X * η) + X * η * F = (F * X - X * F) * η`.
 * `Finset.sum_smul_smul_eq_smul_smul`: if the sum of a pairwise commuting family scales `x` by
   `μ`, it scales `p a • x` by `μ` for each member `p a`. The vector `p a • x` may be zero.
+
+`Commute.pow_mul_eq_zero_of_recurrence` propagates a zero tail to earlier terms.
+`TauCeti.exists_pow_mul_one_sub_pow_eq_zero_of_recurrence` applies it in both directions
+to a finitely supported recurrence over a ring.
 -/
 
 public section
@@ -209,9 +213,49 @@ theorem mul_add_pow_of_mul_eq_zero {A : Type*} [Semiring A] {e a b : A}
       _ = a * (e * (a + b) ^ k) := by rw [hb, add_zero, ha.eq, mul_assoc]
       _ = e * a ^ (k + 1) := by rw [ih, ← mul_assoc, ← ha.eq, mul_assoc, ← pow_succ']
 
+/-- Propagate a zero tail back through a homogeneous recurrence with commuting coefficients. -/
+theorem pow_mul_eq_zero_of_recurrence {S : Type*} [Ring S] {b c : S}
+    (hbc : Commute b c) (γ : ℕ → S) (B : ℕ) (hB : ∀ i, B < i → γ i = 0)
+    (hγ : ∀ i, c * γ (i + 1) + b * γ i = 0) (k i : ℕ) (h : B < i + k) :
+    b ^ k * γ i = 0 := by
+  induction k generalizing i with
+  | zero => rw [hB i (by omega), mul_zero]
+  | succ k ih =>
+    rw [pow_succ, mul_assoc, eq_neg_of_add_eq_zero_right (hγ i), mul_neg, ← mul_assoc,
+      (hbc.pow_left k).eq, mul_assoc, ih (i + 1) (by omega), mul_zero, neg_zero]
+
 end Commute
 
 namespace TauCeti
+
+/-- A finitely supported solution of `(1 - b) γᵢ + b γᵢ₋₁ = δᵢ₀` forces
+`b ^ N (1 - b) ^ N = 0`. -/
+theorem exists_pow_mul_one_sub_pow_eq_zero_of_recurrence {S : Type*} [Ring S] (b : S)
+    (γ : ℤ → S) (B : ℕ) (hB : ∀ i : ℤ, B < i.natAbs → γ i = 0)
+    (heq : ∀ i, (1 - b) * γ i + b * γ (i - 1) = if i = 0 then 1 else 0) :
+    ∃ N ≠ 0, b ^ N * (1 - b) ^ N = 0 := by
+  have hcomm : Commute b (1 - b) := (Commute.one_right b).sub_right (Commute.refl b)
+  refine ⟨B + 1, Nat.succ_ne_zero B, ?_⟩
+  have h0 := heq 0
+  rw [ite_eq_left rfl, zero_sub] at h0
+  have a1 : b ^ (B + 1) * γ 0 = 0 := by
+    simpa using hcomm.pow_mul_eq_zero_of_recurrence (fun i : ℕ => γ i) B
+      (fun i hi => hB _ (by omega)) (fun i => by
+        simpa [show (i : ℤ) + 1 ≠ 0 by omega] using heq (i + 1)) (B + 1) 0 (by omega)
+  have a2 : (1 - b) ^ (B + 1) * γ (-1) = 0 := by
+    simpa using hcomm.symm.pow_mul_eq_zero_of_recurrence (fun i : ℕ => γ (-1 - i)) B
+      (fun i hi => hB _ (by omega)) (fun i => by
+        rw [add_comm, Nat.cast_add, Nat.cast_one, ← sub_sub]
+        exact (heq (-1 - i)).trans (ite_eq_right (by omega))) (B + 1) 0 (by omega)
+  have c1 : b ^ (B + 1) * (1 - b) ^ (B + 1) * ((1 - b) * γ 0) = 0 := by
+    rw [(hcomm.pow_pow _ _).eq, mul_assoc, ← mul_assoc (b ^ (B + 1)), (hcomm.pow_left _).eq,
+      mul_assoc (1 - b), a1, mul_zero, mul_zero]
+  have c2 : b ^ (B + 1) * (1 - b) ^ (B + 1) * (b * γ (-1)) = 0 := by
+    rw [mul_assoc, ← mul_assoc ((1 - b) ^ (B + 1)), (hcomm.symm.pow_left _).eq, mul_assoc b, a2,
+      mul_zero, mul_zero]
+  calc b ^ (B + 1) * (1 - b) ^ (B + 1)
+      = b ^ (B + 1) * (1 - b) ^ (B + 1) * ((1 - b) * γ 0 + b * γ (-1)) := by rw [h0, mul_one]
+    _ = 0 := by rw [mul_add, c1, c2, add_zero]
 
 /-- Elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. -/
 theorem commute_of_add_eq_one {α : Type*} [NonAssocRing α] {r s : α} (h : r + s = 1) :

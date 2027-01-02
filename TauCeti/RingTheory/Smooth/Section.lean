@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.RingHom.StandardSmooth
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.Unramified.Section.Basic
 
-import TauCeti.RingTheory.Etale.Coordinates
+import TauCeti.RingTheory.Etale.Coordinates.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Ideal

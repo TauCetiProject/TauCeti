@@ -36,6 +36,10 @@ For an absolutely summable sequence `r`, the sum of any injective subfamily `l �
 at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 (`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
 
+For an absolutely summable subfamily `l ↦ f (g l)`, with `g` injective, the error of the partial sum
+over a finite set `S` is bounded in norm by the sum of `‖f n‖` over the image of the complement of
+`S` under `g` (`TauCeti.norm_tsum_comp_sub_sum_le`).
+
 For real weights `w` and families `a`, `b` in a seminormed group, convergence of `∑ ‖a‖² w` and
 `∑ ‖b‖² w` gives convergence of `∑ ‖a - b‖² w` (`Summable.norm_sub_sq_mul`).
 
@@ -45,10 +49,6 @@ norms of its increments (`TauCeti.eNorm_le_add_tsum_eNorm_sub`).
 If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
 series, then the series of suprema over `K` of these norms is summable
 (`TauCeti.summable_iSup_norm_of_le`). This is the comparison test behind normal convergence.
-
-If `r (x, y) = O(‖y - x‖ ^ 2)` uniformly on a set `K`, then `r` is absolutely summable along every
-family of pairs of points of `K` whose differences are square-summable
-(`TauCeti.summable_norm_of_forall_norm_le_mul_sq`).
 
 A family whose finite partial sums are not Cauchy, for instance a non-summable family in a complete
 space, has pairwise disjoint finite blocks whose sums all have norm at least some fixed `ε > 0`
@@ -212,6 +212,18 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
     (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
 
+/-- The error of a partial sum of an absolutely summable injective subfamily of `f` is bounded in
+norm by the sum of the norms of the remaining terms, as a sum over their indices in `f`. -/
+theorem norm_tsum_comp_sub_sum_le {α β E : Type*} [SeminormedAddCommGroup E] [CompleteSpace E]
+    {f : α → E} {g : β → α} (hg : Function.Injective g) (hf : Summable fun l ↦ ‖f (g l)‖)
+    (S : Finset β) :
+    ‖∑' l, f (g l) - ∑ l ∈ S, f (g l)‖ ≤ ∑' n : g '' (S : Set β)ᶜ, ‖f n‖ := by
+  have hs : HasSum (fun l : ((S : Set β)ᶜ : Set β) ↦ f (g l))
+      (∑' l, f (g l) - ∑ l ∈ S, f (g l)) :=
+    (S.hasSum_compl_iff (f := fun l ↦ f (g l))).2 (by simpa using hf.of_norm.hasSum)
+  rw [tsum_image (fun n ↦ ‖f n‖) hg.injOn]
+  exact hs.norm_le_of_bounded (hf.comp_injective Subtype.val_injective).hasSum fun _ ↦ le_rfl
+
 /-- If `∑ ‖a‖² w` and `∑ ‖b‖² w` converge, then so does `∑ ‖a - b‖² w`. -/
 theorem _root_.Summable.norm_sub_sq_mul {ι E : Type*}
     [SeminormedAddCommGroup E] {w : ι → ℝ} {a b : ι → E}
@@ -247,19 +259,6 @@ theorem summable_iSup_norm_of_le {ι α E : Type*} [SeminormedAddGroup E] {u : �
   · simp
   exact hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
     fun i ↦ Real.iSup_le (fun x ↦ hu i x x.property) ((norm_nonneg _).trans (hu i w hw))
-
-/-- Let `r (x, y) = O(‖y - x‖ ^ 2)` as `‖y - x‖ → 0`, uniformly on a set `K`. Then `r` is absolutely
-summable along every family of pairs of points of `K` whose differences are square-summable. -/
-theorem summable_norm_of_forall_norm_le_mul_sq {ι E G : Type*} [SeminormedAddCommGroup E]
-    [SeminormedAddCommGroup G] {r : E × E → G} {K : Set E}
-    (hr : ∃ δ > 0, ∃ c, ∀ x ∈ K, ∀ y ∈ K, ‖y - x‖ < δ → ‖r (x, y)‖ ≤ c * ‖y - x‖ ^ 2)
-    {x y : ι → E} (hx : ∀ i, x i ∈ K) (hy : ∀ i, y i ∈ K)
-    (hxy : Summable fun i ↦ ‖y i - x i‖ ^ 2) :
-    Summable fun i ↦ ‖r (x i, y i)‖ := by
-  obtain ⟨δ, hδ, c, h⟩ := hr
-  refine .of_norm_bounded_eventually (hxy.mul_left c) ?_
-  filter_upwards [hxy.tendsto_cofinite_zero.eventually_lt_const (sq_pos_of_pos hδ)] with i hi
-  simpa using h _ (hx i) _ (hy i) (lt_of_pow_lt_pow_left₀ 2 hδ.le hi)
 
 open Function in
 /-- A family whose finite partial sums are not Cauchy has pairwise disjoint finite blocks whose

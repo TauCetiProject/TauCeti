@@ -7,10 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
+public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -31,12 +32,21 @@ dual.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.eq_gradient_iff`: the gradient is the only vector
   whose pairing is the differential.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.inverse_mvfderiv`: the gradient is the image of the
+  differential under the inverse of the flat map.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient_eq_of_forall_apply_eq`: the gradient
   depends only on the values of the metric, not on its regularity class.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffAt_gradient`: the gradient of a
   `C^(n+1)` function is `C^n` when the metric is.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.mdifferentiableAt_inverse_mvfderiv`: for a
+  strong metric on a Banach manifold, the sharp of the differential of a function is differentiable
+  where the function is `C²`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.continuousAt_gradient`: the gradient of a `C¹`
   function is continuous, whatever the regularity of the metric.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.dualForm_eq_apply_sharp_sharp` and
+  `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNull_dualForm_iff_isNull_sharp`: the inverse
+  metric on covectors is the metric on their sharps, so a covector is null exactly when its sharp
+  is.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.dualForm_mvfderiv`: the inverse metric on
   differentials is the metric on gradients.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.orthogonal_span_gradient_pair`: the orthogonal
@@ -52,10 +62,22 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ∞ω}
   (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+
+variable {g} in
+/-- The sharp of the differential of a function which is `C²` at `x`, for a strong metric of class
+`C^k` with `1 ≤ k` on a manifold modelled on a Banach space, is differentiable at `x`. -/
+theorem IsStrong.mdifferentiableAt_inverse_mvfderiv [CompleteSpace E] (hg : g.IsStrong)
+    (hk : 1 ≤ k) {u : M → ℝ} {x : M} (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) :
+    MDiffAt (T% (fun y ↦ (g y).inverse (mvfderiv I u y))) x := by
+  have hu' : ContMDiffAt I 𝓘(ℝ) (1 + 1) u x := by rwa [one_add_one_eq_two]
+  exact (hg.contMDiffAt_inverse_apply hk
+    hu'.contMDiffAt_totalSpaceMk_mvfderiv).mdifferentiableAt one_ne_zero
+
+variable [FiniteDimensional ℝ E]
 
 /-- The *metric gradient* of a function `u` for a nondegenerate metric `g`: the vector
 `grad u = (du)^♯` with `g(grad u, v) = du(v)`. In terms of it, `g⁻¹(du, dw) = g(grad u, grad w)`. -/
@@ -66,6 +88,13 @@ def gradient (u : M → ℝ) (x : M) : TangentSpace I x :=
 theorem gradient_def (u : M → ℝ) (x : M) :
     g.gradient u x = g.sharp x (mvfderiv I u x : TangentSpace I x →ₗ[ℝ] ℝ) :=
   (rfl)
+
+/-- The metric gradient is the image of the differential under the inverse of the flat map. This is
+the form which also makes sense for strong metrics in infinite dimensions. It has priority over
+`inverse_apply`, so that `simp` writes the sharp of a differential as a gradient. -/
+@[simp high]
+theorem inverse_mvfderiv (u : M → ℝ) (x : M) : (g x).inverse (mvfderiv I u x) = g.gradient u x := by
+  rw [inverse_apply, gradient_def]
 
 /-- Pairing with the metric gradient is the differential. -/
 @[simp]
@@ -165,13 +194,27 @@ theorem continuousAt_gradient {u : M → ℝ} {x : M} (hu : ContMDiffAt I 𝓘(�
     ContinuousAt (fun x ↦ TotalSpace.mk' E (E := TangentSpace I) x (g.gradient u x)) x :=
   (g.contMDiffAt_gradient (n := 0) bot_le (by simpa using hu)).continuousAt
 
+/-- The inverse metric on two covectors is the metric on their sharps:
+`g⁻¹(ξ, η) = g(ξ^♯, η^♯)`. -/
+theorem dualForm_eq_apply_sharp_sharp (x : M) (ξ η : Module.Dual ℝ (TangentSpace I x)) :
+    (g x).toBilinForm.dualForm (g.nondegenerate x) ξ η = g x (g.sharp x ξ) (g.sharp x η) := by
+  rw [LinearMap.BilinForm.dualForm_apply, ← flat_eq_toDual, flat_symm,
+    ContinuousLinearMap.toBilinForm_apply]
+
+/-- A covector is null for the inverse metric exactly when its sharp is a null vector. -/
+theorem isNull_dualForm_iff_isNull_sharp (x : M) (ξ : Module.Dual ℝ (TangentSpace I x)) :
+    ((g x).toBilinForm.dualForm (g.nondegenerate x)).IsNull ξ ↔
+      (g x).toBilinForm.IsNull (g.sharp x ξ) := by
+  rw [LinearMap.BilinForm.isNull_iff, LinearMap.BilinForm.isNull_iff,
+    dualForm_eq_apply_sharp_sharp, ContinuousLinearMap.toBilinForm_apply, ne_eq, ne_eq,
+    map_eq_zero_iff _ (g.sharp x).injective]
+
 /-- The inverse metric on two differentials is the metric on the two gradients:
 `g⁻¹(du, dw) = g(grad u, grad w)`. -/
 theorem dualForm_mvfderiv (u w : M → ℝ) (x : M) :
     (g x).toBilinForm.dualForm (g.nondegenerate x) (mvfderiv I u x : TangentSpace I x →ₗ[ℝ] ℝ)
       (mvfderiv I w x : TangentSpace I x →ₗ[ℝ] ℝ) = g x (g.gradient u x) (g.gradient w x) := by
-  rw [LinearMap.BilinForm.dualForm_apply, ← flat_eq_toDual, flat_symm, ← gradient_def,
-    ← gradient_def, ContinuousLinearMap.toBilinForm_apply]
+  rw [dualForm_eq_apply_sharp_sharp, ← gradient_def, ← gradient_def]
 
 /-- The orthogonal complement of two gradients is the common kernel of the differentials. -/
 theorem orthogonal_span_gradient_pair (u w : M → ℝ) (x : M) :

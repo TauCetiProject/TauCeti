@@ -83,7 +83,7 @@ theorem measureReal_orthant_multivariateGaussian_fin_three {C : Matrix (Fin 3) (
   have hsymm : (multivariateGaussian 0 C).real {x | ∀ i, x i < 0} =
       (multivariateGaussian 0 C).real {x | ∀ i, 0 < x i} := by
     have h := map_measureReal_apply (μ := multivariateGaussian 0 C) measurable_neg hpos
-    rw [IsGaussian.map_neg_eq_self _ (by simp [integral_id_multivariateGaussian])] at h
+    rw [Measure.map_neg_eq_self] at h
     rw [h]
     congr 1
     ext x

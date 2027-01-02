@@ -21,12 +21,18 @@ unit under a surjective homomorphism is an increasing approximate unit of the ta
 norm of a positive functional, from a C⋆-algebra to its quotients.
 
 Since an increasing approximate unit eventually lies in the closed unit ball, two-sided
-compressions `e * a * e` converge to `a` (`Filter.IsIncreasingApproximateUnit.tendsto_mul_self`),
+compressions `e * a * e` converge to `a` (`Filter.IsIncreasingApproximateUnit.tendsto_mul_self`,
+and `Filter.IsIncreasingApproximateUnit.tendsto_star_mul_mul` for `star e * a * e`; also
+`Filter.IsIncreasingApproximateUnit.tendsto_star_mul` for `star e * a`),
 the convergence `e * a → a` is uniform for `a` in a compact set
 (`Filter.IsIncreasingApproximateUnit.tendstoUniformlyOn_mul_right`), and so is the convergence
 `a * e → a` (`Filter.IsIncreasingApproximateUnit.tendstoUniformlyOn_mul_left`). This controls
 `e * α_r(b) → α_r(b)` uniformly along a compact set of group elements `r` for a continuous action
 `α`, as needed for approximate units of twisted convolution algebras.
+
+`IsClosed.mem_of_forall_mem_mul_mul_mem` tests membership in a closed subspace on
+two-sided products with factors from sets of dense span, applying
+`IsClosed.mem_of_forall_mem_mul_mul_mem_of_isApproximateUnit` to the increasing approximate unit.
 
 `TauCeti.CStarAlgebra.norm_mul_star_sub_star_sq_le` is the estimate for a positive contraction `e`
 that drives the approximate-unit argument showing that closed two-sided ideals are self-adjoint and
@@ -89,6 +95,19 @@ theorem tendsto_mul_self {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (a 
     Tendsto (fun e => e * a * e) l (𝓝 a) :=
   TauCeti.tendsto_mul_mul_of_isBoundedUnder ⟨1, eventually_map.mpr hl.eventually_norm⟩
     (hl.tendsto_mul_right a) (hl.tendsto_mul_left a)
+
+/-- Along an increasing approximate unit, `star e * a` tends to `a`, the adjoint of
+`star a * e → star a`. -/
+theorem tendsto_star_mul {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (a : A) :
+    Tendsto (fun e => star e * a) l (𝓝 a) := by
+  simpa only [star_mul, star_star] using (hl.tendsto_mul_left (star a)).star
+
+/-- Along an increasing approximate unit, the compression `star e * a * e` tends to `a`. -/
+theorem tendsto_star_mul_mul {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (a : A) :
+    Tendsto (fun e => star e * a * e) l (𝓝 a) :=
+  TauCeti.tendsto_mul_mul_of_isBoundedUnder
+    ⟨1, eventually_map.mpr (hl.eventually_norm.mono fun _ he => (norm_star _).trans_le he)⟩
+    (hl.tendsto_star_mul a) (hl.tendsto_mul_left a)
 
 /-- Along an increasing approximate unit, `e * a → a` uniformly for `a` in a compact set. -/
 theorem tendstoUniformlyOn_mul_right {l : Filter A} (hl : l.IsIncreasingApproximateUnit)
@@ -158,6 +177,18 @@ theorem map {l : Filter A} (hl : l.IsIncreasingApproximateUnit) (f : F)
 end Map
 
 end Filter.IsIncreasingApproximateUnit
+
+variable {A : Type*} [NonUnitalCStarAlgebra A] in
+/-- In a C⋆-algebra, testing two-sided products on sets of dense linear span suffices
+to detect membership in a closed subspace. -/
+theorem IsClosed.mem_of_forall_mem_mul_mul_mem {K : Submodule ℂ A} (hK : IsClosed (K : Set A))
+    {s t : Set A} (hs : Dense (Submodule.span ℂ s : Set A))
+    (ht : Dense (Submodule.span ℂ t : Set A)) {a : A}
+    (h : ∀ c ∈ s, ∀ d ∈ t, c * a * d ∈ K) : a ∈ K := by
+  let := CStarAlgebra.spectralOrder A
+  have := CStarAlgebra.spectralOrderedRing A
+  exact hK.mem_of_forall_mem_mul_mul_mem_of_isApproximateUnit
+    (CStarAlgebra.increasingApproximateUnit A).toIsApproximateUnit hs ht h
 
 namespace TauCeti.CStarAlgebra
 

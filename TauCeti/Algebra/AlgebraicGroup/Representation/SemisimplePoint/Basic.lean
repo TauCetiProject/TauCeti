@@ -12,10 +12,10 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
-import TauCeti.Algebra.Coalgebra.Comodule.LocallyFinite
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
@@ -54,11 +54,16 @@ invariant under conjugation.
   preserves semisimple points.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.mapValue`: postcomposition into a larger field preserves
   semisimple points when the source field is perfect.
+* `TauCeti.HopfAlgebra.IsSemisimplePoint.of_mapValue`: a point is semisimple if it is so after
+  postcomposition into a larger field.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_mapValue_iff`: so postcomposition into a larger field
+  preserves and detects semisimple points when the source field is perfect.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_mapDomain_iff`: invariance of point semisimplicity under
   bialgebra isomorphisms.
 * `TauCeti.HopfAlgebra.isSemisimplePoint_pointsMulEquiv_iff`: over a perfect field, a point of a
   product affine group is semisimple if and only if both component points are semisimple.
-* `TauCeti.HopfAlgebra.isSemisimplePoint_conj_iff`: invariance under conjugation.
+* `TauCeti.HopfAlgebra.isSemisimplePoint_conj_iff`,
+  `TauCeti.HopfAlgebra.isSemisimplePoint_iff_of_isConj`: invariance under conjugation.
 
 ## References
 
@@ -160,8 +165,8 @@ theorem IsSemisimplePoint.mapValue {g : WithConv (H →ₐ[k] K)}
             Module.End L (L ⊗[k] M)) =
           Comodule.endOfPoint M (AlgHom.mapValue (H := H) f g).ofConv :=
         Comodule.pointsAction_toLinearMap M _
-      _ = Module.End.mapValue f (Comodule.endOfPoint M g.ofConv) := by
-        apply Module.End.eq_mapValue
+      _ = LinearMap.mapValue f (Comodule.endOfPoint M g.ofConv) := by
+        apply LinearMap.eq_mapValue
         simpa only [AlgHom.mapValue_apply, WithConv.ofConv_toConv] using
           (Comodule.rTensor_comp_endOfPoint (M : Type u) f g.ofConv).symm
       _ = (Module.End.mapValueGL f
@@ -202,6 +207,44 @@ theorem isSemisimplePoint_iff_forall_isSemisimple_endOfPoint
     exact (isSemisimple_pointAction_iff_endOfPoint g M).mp (h M)
   · intro h M
     exact (isSemisimple_pointAction_iff_endOfPoint g M).mpr (h M)
+
+section ValueField
+
+variable {L : Type w} [Field L] [Algebra k L]
+
+/-- **Semisimplicity descends along an extension of value fields**: a point with values in `K` is
+semisimple if it is semisimple as a point with values in an extension `L` of `K`. -/
+theorem IsSemisimplePoint.of_mapValue {g : WithConv (H →ₐ[k] K)} (f : K →ₐ[k] L)
+    (hg : IsSemisimplePoint (AlgHom.mapValue f g)) : IsSemisimplePoint g := by
+  let := f.toRingHom.toAlgebra
+  have : IsScalarTower k K L := .of_algebraMap_eq' f.comp_algebraMap.symm
+  rw [isSemisimplePoint_iff_forall_isSemisimple_endOfPoint] at hg ⊢
+  intro M
+  refine Module.End.IsSemisimple.of_baseChange L ?_
+  refine (LinearEquiv.isSemisimple_iff _ (Comodule.endOfPoint M (AlgHom.mapValue f g).ofConv)
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange k K L L M) ?_).mpr (hg M)
+  -- The structure map of the algebra structure given by `f` is `f`.
+  have hf : IsScalarTower.toAlgHom k K L = f := AlgHom.ext fun _ ↦ rfl
+  exact LinearMap.ext fun z ↦ by
+    simpa [hf] using Comodule.cancelBaseChange_baseChange_endOfPoint (A' := L) (V := M) g.ofConv z
+
+/-- Over a perfect value field, a point is semisimple exactly when it is semisimple as a point with
+values in an extension field. -/
+-- Not `@[simp]`: `AlgHom.mapValue_apply` rewrites the left-hand side. The simp form is
+-- `isSemisimplePoint_toConv_comp_iff`.
+theorem isSemisimplePoint_mapValue_iff [PerfectField K] (f : K →ₐ[k] L)
+    (g : WithConv (H →ₐ[k] K)) :
+    IsSemisimplePoint (AlgHom.mapValue f g) ↔ IsSemisimplePoint g :=
+  ⟨.of_mapValue f, fun hg ↦ hg.mapValue f⟩
+
+/-- The simp form of `isSemisimplePoint_mapValue_iff`: over a perfect value field, composition with
+a homomorphism to an extension field preserves and reflects semisimplicity of a point. -/
+@[simp]
+theorem isSemisimplePoint_toConv_comp_iff [PerfectField K] (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
+    IsSemisimplePoint (toConv (f.comp g)) ↔ IsSemisimplePoint (toConv g) := by
+  rw [← isSemisimplePoint_mapValue_iff f, AlgHom.mapValue_apply, ofConv_toConv]
+
+end ValueField
 
 /-- A semisimple point acts semisimply on the scalar extension of every finitely generated
 comodule, in any universe. This needs no hypothesis on the Hopf algebra;
@@ -311,6 +354,12 @@ theorem isSemisimplePoint_conj_iff (g h : WithConv (H →ₐ[k] K)) :
     LinearMap.GeneralLinearGroup.ofLinearEquiv_inv,
     GeneralLinearGroup.isSemisimple_conj_iff]
 
+/-- Semisimplicity of a point only depends on its conjugacy class. -/
+theorem isSemisimplePoint_iff_of_isConj {g h : WithConv (H →ₐ[k] K)} (hc : IsConj g h) :
+    IsSemisimplePoint g ↔ IsSemisimplePoint h := by
+  obtain ⟨c, rfl⟩ := isConj_iff.1 hc
+  exact (isSemisimplePoint_conj_iff g c).symm
+
 section PerfectField
 
 variable [PerfectField K]
@@ -380,13 +429,10 @@ theorem isSemisimple_basePointsRepresentation {g : WithConv (H →ₐ[k] k)}
 comodule. -/
 theorem iSup_eigenspace_basePointsRepresentation_eq_top [IsAlgClosed k]
     {g : WithConv (H →ₐ[k] k)} (hg : IsSemisimplePoint g) :
-    ⨆ μ : k, (Comodule.basePointsRepresentation M g).eigenspace μ = ⊤ := by
-  have hlocal : LinearMap.IsLocallyFinite (Comodule.basePointsRepresentation M g) :=
-    (Module.End.isLocallyFinite_bot_iff_linearMapIsLocallyFinite.mp
-      (Comodule.isLocallyFinite_endOfPoint g.ofConv)).of_surjective
-        (TensorProduct.lid k M).surjective (Comodule.lid_endOfPoint g)
-  exact (Module.End.IsSemisimple.iSup_maxGenEigenspace_eq_top_iff
-    (hg.isSemisimple_basePointsRepresentation (M := M))).mp hlocal.iSup_maxGenEigenspace_eq_top
+    ⨆ μ : k, (Comodule.basePointsRepresentation M g).eigenspace μ = ⊤ :=
+  (Module.End.IsSemisimple.iSup_maxGenEigenspace_eq_top_iff
+    (hg.isSemisimple_basePointsRepresentation (M := M))).mp
+      (Comodule.isLocallyFinite_basePointsRepresentation g).iSup_maxGenEigenspace_eq_top
 
 end HopfAlgebra.IsSemisimplePoint
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.CurveDifference
 import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # The Abel–Jacobi morphism normalized by a global class of degree `d`
@@ -36,7 +37,9 @@ The file proves the following properties. The identities between morphisms over 
   `i_β = i_α · (α - β)` (`abelJacobiOfClass_eq_mul`);
 * in degree zero the morphism is the constant section `-α` (`abelJacobiOfClass_of_degree_zero`);
 * in degree one it is the torsor difference `δ(α, a₁(x))` in `Pic¹_{X/S}` of `α` and the
-  section-free Abel morphism `a₁` (`lift_toUnit_comp_diff_abelMorphismToPicardComponent`);
+  section-free Abel morphism `a₁` (`lift_toUnit_comp_diff_abelMorphismToPicardComponent`), that
+  is, the translate of `a₁` to degree zero by `α`
+  (`abelMorphismToPicardComponent_comp_picardComponentIsoOfSection_hom`);
 * its difference `(x, y) ↦ i_α(y) - i_α(x)` is `d` times the curve difference
   `j(x, y) = [y] - [x]` (`difference_abelJacobiOfClass`), so it is the curve difference itself
   for `d = 1` (`difference_abelJacobiOfClass_of_degree_one`);
@@ -239,6 +242,26 @@ theorem lift_toUnit_comp_diff_abelMorphismToPicardComponent [HasPicardComponent 
       abelJacobiOfClass f ((picardComponentRepresentableBy f 1).homEquiv α) := by
   refine (picardComponentRepresentableBy f 0).homEquiv.injective (Subtype.ext ?_)
   rw [picardComponentRepresentableBy_homEquiv_diff_val,
+    picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val,
+    picardComponentRepresentableBy_homEquiv_abelJacobiOfClass_val, one_smul,
+    picardComponentRepresentableBy_homEquiv_toUnit_comp_val]
+
+/-- **In degree one the normalized Abel–Jacobi morphism is a translate of the Abel morphism**: for a
+global point `x` of `Pic¹_{X/S}`, translation to degree zero by `x` (`picardComponentIsoOfSection`)
+carries the section-free Abel morphism `a₁` to the Abel–Jacobi morphism normalized by `x`. The
+target is an arbitrary scheme `J` representing the degree-zero Picard sheaf. -/
+theorem abelMorphismToPicardComponent_comp_picardComponentIsoOfSection_hom
+    [HasPicardComponent f 1] (x : 𝟙_ (Over S) ⟶ picardComponent f 1) {J : Over S}
+    (hPic : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙
+      forget AddCommGrpCat).RepresentableBy J) :
+    abelMorphismToPicardComponent f ≫ (picardComponentIsoOfSection x hPic).hom =
+      abelJacobiOfClass f ((picardComponentRepresentableBy f 1).homEquiv x) ≫
+        ((picardComponentZeroRepresentableBy f).uniqueUpToIso hPic).hom := by
+  rw [← Iso.comp_inv_eq, Category.assoc]
+  refine (picardComponentRepresentableBy f 0).homEquiv.injective (Subtype.ext ?_)
+  rw [← relativePicardDegreeZeroFppfSheafι_hom_app_picardComponentZeroRepresentableBy_homEquiv,
+    ← Category.assoc, Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv,
+    relativePicardDegreeZeroFppfSheafι_hom_app_homEquiv_comp_picardComponentIsoOfSection_hom,
     picardComponentRepresentableBy_homEquiv_abelMorphismToPicardComponent_val,
     picardComponentRepresentableBy_homEquiv_abelJacobiOfClass_val, one_smul,
     picardComponentRepresentableBy_homEquiv_toUnit_comp_val]

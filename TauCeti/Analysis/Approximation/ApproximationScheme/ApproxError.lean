@@ -34,6 +34,8 @@ a seminormed space says that `f` lies in the closure of `⋃ n, A.level n`.
 
 * `TauCeti.ApproximationScheme.approxError_zero_left`: `E_0(f) = N f`.
 * `TauCeti.ApproximationScheme.approxError_antitone`: `n ↦ E_n(f)` is antitone.
+* `TauCeti.ApproximationScheme.approxError_map_le`: a bounded additive map sending level `m` into
+  level `n` controls the target error at `n` by the source error at `m`.
 * `TauCeti.ApproximationScheme.approxError_smul`: `E_n(c • f) = ‖c‖ₑ * E_n(f)`.
 * `TauCeti.ApproximationScheme.approxError_add_le`: `E_{m+n}(f + g) ≤ K (E_m(f) + E_n(g))`.
 * `TauCeti.ApproximationScheme.approxError_add_rpow_le`: for a `ρ`-norm,
@@ -55,7 +57,7 @@ public section
 noncomputable section
 
 open Filter Topology
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -116,6 +118,21 @@ theorem approxError_lt_top_iff : A.approxError n f < ∞ ↔ N f < ∞ := by
   refine ⟨fun h ↦ ?_, fun h ↦ (A.approxError_le_self n f).trans_lt h⟩
   obtain ⟨a, ha, hfa⟩ := approxError_lt_iff.1 h
   simpa using N.add_lt_top hfa (N.mem_finiteSubmodule.1 (A.level_subset_finiteSubmodule n ha))
+
+/-- If `T` sends level `m` into level `n`, its ambient bound controls the error at level `n`
+by the original error at level `m`. -/
+theorem approxError_map_le {𝕝 Y : Type*} [NormedField 𝕝] [AddCommGroup Y] [Module 𝕝 Y]
+    {P : QuasiENorm 𝕝 Y} (B : ApproximationScheme P)
+    {F : Type*} [FunLike F X Y] [AddMonoidHomClass F X Y] {T : F} {M : ℝ≥0}
+    (hT : ∀ x, P (T x) ≤ M * N x) {m n : ℕ}
+    (h : Set.MapsTo T (A.level m) (B.level n)) (f : X) :
+    B.approxError n (T f) ≤ M * A.approxError m f := by
+  have : Nonempty (A.level m) := ⟨⟨0, A.zero_mem_level m⟩⟩
+  rw [A.approxError_def, ← iInf_subtype'' (A.level m),
+    ENNReal.mul_iInf fun e ↦ (ENNReal.coe_ne_top e).elim]
+  refine le_iInf fun a ↦ (approxError_le_of_mem (h a.property)).trans ?_
+  rw [← map_sub]
+  exact hT _
 
 private theorem approxError_smul_le (n : ℕ) (c : 𝕜) (f : X) :
     A.approxError n (c • f) ≤ ‖c‖ₑ * A.approxError n f := by

@@ -203,7 +203,7 @@ theorem isLocalHomeomorphOn_pontryaginThomCollapse_comp [TopologicalSpace V] {X 
 
 /-- The **normal coordinate** of a tube `τ : S × V → M`, read on `M`: the point `τ (x, v)` goes to
 `v` (`TauCeti.tubeCoord_apply`) and every point outside the tube goes to `0`. It is the `V`-valued
-counterpart of `TauCeti.pontryaginThomCollapse`, and is continuous on the tube when `τ` is an open
+counterpart of `TauCeti.pontryaginThomCollapse`, and is continuous on the tube when `τ` is an
 embedding (`TauCeti.continuousOn_tubeCoord`). -/
 noncomputable def tubeCoord [Zero V] (τ : S × V → M) : M → V :=
   Function.extend τ Prod.snd 0
@@ -217,21 +217,20 @@ theorem tubeCoord_of_notMem_range [Zero V] {m : M} (hm : m ∉ range τ) : tubeC
   Function.extend_apply' _ _ _ hm
 
 theorem continuousOn_tubeCoord [Zero V] [TopologicalSpace S] [TopologicalSpace V]
-    [TopologicalSpace M] (hτ : IsOpenEmbedding τ) : ContinuousOn (tubeCoord τ) (range τ) := by
-  rintro _ ⟨p, rfl⟩
-  refine ContinuousAt.continuousWithinAt ?_
-  rw [← hτ.continuousAt_iff, tubeCoord, Function.extend_comp hτ.injective]
-  exact continuous_snd.continuousAt
+    [TopologicalSpace M] (hτ : IsEmbedding τ) : ContinuousOn (tubeCoord τ) (range τ) := by
+  rw [← image_univ, hτ.isInducing.continuousOn_image_iff, tubeCoord,
+    Function.extend_comp hτ.injective]
+  exact continuous_snd.continuousOn
 
 /-- The normal coordinate `TauCeti.tubeCoord` of a tube `τ`, as a continuous map on the image of
 the tube. -/
 noncomputable def tubeCoordOn [Zero V] [TopologicalSpace S] [TopologicalSpace V]
-    [TopologicalSpace M] (hτ : IsOpenEmbedding τ) : C(range τ, V) :=
+    [TopologicalSpace M] (hτ : IsEmbedding τ) : C(range τ, V) :=
   ⟨fun b ↦ tubeCoord τ b, (continuousOn_tubeCoord hτ).domRestrict⟩
 
 @[simp]
 theorem tubeCoordOn_apply [Zero V] [TopologicalSpace S] [TopologicalSpace V]
-    [TopologicalSpace M] (hτ : IsOpenEmbedding τ) (b : range τ) :
+    [TopologicalSpace M] (hτ : IsEmbedding τ) (b : range τ) :
     tubeCoordOn hτ b = tubeCoord τ b :=
   (rfl)
 
@@ -241,7 +240,7 @@ composite of `TauCeti.tubeCoordOn` with the restriction of `φ`. -/
 noncomputable def tubeCoordAlong [Zero V] [TopologicalSpace S] [TopologicalSpace V]
     [TopologicalSpace M] {P : Type*} [TopologicalSpace P] (hτ : IsOpenEmbedding τ)
     (φ : C(P, M)) : C(TopologicalSpace.Opens.comap φ ⟨range τ, hτ.isOpen_range⟩, V) :=
-  (tubeCoordOn hτ).comp (φ.restrictPreimage (range τ))
+  (tubeCoordOn hτ.isEmbedding).comp (φ.restrictPreimage (range τ))
 
 @[simp]
 theorem tubeCoordAlong_apply [Zero V] [TopologicalSpace S] [TopologicalSpace V]
@@ -278,7 +277,7 @@ theorem tubeCoord_eq_zero_iff (h : IsFramedTube f τ) {m : M} (hm : m ∈ range 
 /-- On a framed tube, the normal coordinate `TauCeti.tubeCoordOn` on the image of the tube
 vanishes exactly on the core. -/
 theorem tubeCoordOn_eq_zero_iff (h : IsFramedTube f τ) (b : range τ) :
-    tubeCoordOn h.isOpenEmbedding b = 0 ↔ (b : M) ∈ range f := by
+    tubeCoordOn h.isOpenEmbedding.isEmbedding b = 0 ↔ (b : M) ∈ range f := by
   rw [tubeCoordOn_apply]
   exact h.tubeCoord_eq_zero_iff b.property
 
@@ -287,7 +286,7 @@ incidences of `φ` with the core. -/
 theorem tubeCoordAlong_eq_zero_iff (h : IsFramedTube f τ) {P : Type*} [TopologicalSpace P]
     (φ : C(P, M)) (x : TopologicalSpace.Opens.comap φ ⟨range τ, h.isOpenEmbedding.isOpen_range⟩) :
     tubeCoordAlong h.isOpenEmbedding φ x = 0 ↔ φ x ∈ range f := by
-  rw [tubeCoordAlong_apply, ← tubeCoordOn_apply h.isOpenEmbedding ⟨φ x, x.property⟩,
+  rw [tubeCoordAlong_apply, ← tubeCoordOn_apply h.isOpenEmbedding.isEmbedding ⟨φ x, x.property⟩,
     h.tubeCoordOn_eq_zero_iff]
 
 /-- The core of a framed tube lies in the tube. -/

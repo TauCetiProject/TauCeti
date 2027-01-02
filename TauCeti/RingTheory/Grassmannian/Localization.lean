@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Order
-public import Mathlib.RingTheory.Flat.EquationalCriterion
-public import Mathlib.RingTheory.Flat.Localization
-public import Mathlib.RingTheory.LocalProperties.FinitePresentation
 public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.RingTheory.Grassmannian.Basic
+import TauCeti.RingTheory.Finiteness.Projective
 
 /-!
 # Points of the Grassmannian are Zariski-local
@@ -323,23 +321,12 @@ theorem finite_projective_quotient_glueSubmodule (hs : Ideal.span s = ⊤) (hN :
     Module.Finite A ((A ⊗[R] M) ⧸ glueSubmodule N) ∧
       Module.Projective A ((A ⊗[R] M) ⧸ glueSubmodule N) := by
   let Q := (A ⊗[R] M) ⧸ glueSubmodule N
-  have hfin (r : s) : Module.Finite (B r) (B r ⊗[A] Q) :=
-    Module.Finite.equiv (glueSubmoduleQuotientEquiv N hs hN r)
-  have hproj (r : s) : Module.Projective (B r) (B r ⊗[A] Q) :=
-    Module.Projective.of_equiv (glueSubmoduleQuotientEquiv N hs hN r)
-  have : Module.FinitePresentation A Q :=
-    Module.FinitePresentation.of_localizationSpan' s hs (Rₚ := B)
-      (fun r ↦ TensorProduct.mk A (B r) Q 1) fun r ↦
-        have := hfin r
-        have := hproj r
-        Module.finitePresentation_of_projective _ _
-  have : Module.Flat A Q := by
-    refine Module.flat_of_isLocalized_span A Q s hs (fun r ↦ B r ⊗[A] Q)
-      (fun r ↦ TensorProduct.mk A (B r) Q 1) fun r ↦ ?_
-    have := hproj r
-    have : Module.Flat A (B r) := IsLocalization.flat (B r) (.powers r.val)
-    exact Module.Flat.trans A (B r) (B r ⊗[A] Q)
-  exact ⟨inferInstance, Module.Flat.projective_of_finitePresentation⟩
+  have (r : s) : Module.Finite (B r) (B r ⊗[A] Q) :=
+    .equiv (glueSubmoduleQuotientEquiv N hs hN r)
+  have (r : s) : Module.Projective (B r) (B r ⊗[A] Q) :=
+    .of_equiv (glueSubmoduleQuotientEquiv N hs hN r)
+  exact Module.finite_and_projective_of_isLocalized_span s hs (Rₚ := B)
+    fun r ↦ TensorProduct.mk A (B r) Q 1
 
 variable (N : ∀ r : s, G(k, B r ⊗[R] M; B r))
 

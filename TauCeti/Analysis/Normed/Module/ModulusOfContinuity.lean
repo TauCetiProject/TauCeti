@@ -41,6 +41,9 @@ The weighted variant bounds `‖c • g a - g b‖` for a real scalar `|c| ≤ H
   property for a continuous map on a compact space.
 * `TauCeti.modulusOfContinuity_natCast_mul_le`, `TauCeti.modulusOfContinuity_mul_le`: the bounds
   `ω(f, m δ) ≤ m ω(f, δ)` and `ω(f, l δ) ≤ (1 + l) ω(f, δ)` on a compact convex domain.
+* `Convex.dist_le_one_add_sq_mul_modulusOfContinuity`: the quadratic bound
+  `dist (f x) (f y) ≤ (1 + (d / δ)²) ω(f, δ)` for `δ > 0` and `dist x y ≤ d` on a compact
+  convex domain.
 * `TauCeti.tendsto_modulusOfContinuity`: `ω(f, δ) → 0` as `δ → 0` on a compact space.
 * `TauCeti.norm_sub_le_add_mul_min_dist_div`: the oscillation bound from a uniform-continuity
   pair `δ`, `η`.
@@ -224,6 +227,23 @@ theorem modulusOfContinuity_mul_le (hs : Convex ℝ s) [CompactSpace s] (f : C(s
     _ ≤ ((⌊l⌋₊ + 1 : ℕ) : ℝ) * modulusOfContinuity f δ :=
         modulusOfContinuity_natCast_mul_le hs f _ δ
     _ ≤ (1 + l) * modulusOfContinuity f δ := mul_le_mul_of_nonneg_right hm1 hω
+
+/-- On a compact convex domain, `dist (f x) (f y) ≤ (1 + (d / δ)²) ω(f, δ)` for every `δ > 0` and
+every bound `d` of `dist x y`. -/
+theorem _root_.Convex.dist_le_one_add_sq_mul_modulusOfContinuity
+    (hs : Convex ℝ s) [CompactSpace s] (f : C(s, Y))
+    {δ d : ℝ} (hδ : 0 < δ) {x y : s} (h : dist x y ≤ d) :
+    dist (f x) (f y) ≤ (1 + (d / δ) ^ 2) * modulusOfContinuity f δ := by
+  have hω := modulusOfContinuity_nonneg f δ
+  rcases le_total d δ with hd | hd
+  · exact (dist_le_modulusOfContinuity f (h.trans hd)).trans
+      (le_mul_of_one_le_left hω (le_add_of_nonneg_right (sq_nonneg _)))
+  · -- Use `ω(f, l δ) ≤ (1 + l) ω(f, δ)` with `l = d / δ ≥ 1`.
+    have hl := le_self_pow₀ ((one_le_div hδ).2 hd) two_ne_zero
+    rw [← div_mul_cancel₀ d hδ.ne'] at h
+    have hd0 : 0 ≤ d := hδ.le.trans hd
+    exact ((dist_le_modulusOfContinuity f h).trans
+      (modulusOfContinuity_mul_le hs f (by positivity) δ)).trans (by gcongr)
 
 end Modulus
 

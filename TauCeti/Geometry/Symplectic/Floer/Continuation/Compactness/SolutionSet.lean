@@ -28,9 +28,11 @@ at most `E` over the fundamental strip `ℝ × [0, 1]`, form the set
 Hamiltonians, whose data are cylindrical outside a compact part of the cylinder
 (`TauCeti.Floer.isCylindricalNearEnds_continuationHomotopy`). If `K_s = 0` and `J` is tamed by `ω`
 on `B`, a solution of energy zero is stationary, `u(s, t) = u(0, t)`, also when `K_t` depends on `s`
-(`TauCeti.SymplecticForm.apply_eq_apply_zero_of_mem_floerCylinderSet_zero`). The translate of a
-solution by `a` solves the Floer equations of the ends beyond `a ± R`, if the data are cylindrical
-outside `[-R, R] × ℝ`
+(`TauCeti.SymplecticForm.apply_eq_apply_zero_of_mem_floerCylinderSet_zero`). The translates in `s`
+of solutions are solutions for the translated data
+(`TauCeti.SymplecticForm.comp_add_right_mem_floerCylinderSet`). The translate of a solution by `a`
+solves the Floer equations of the ends beyond `a ± R`, if the data are cylindrical outside
+`[-R, R] × ℝ`
 (`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_sub_of_mem_floerCylinderSet`).
 
 Let `B` be compact, with `J` tamed by `ω` on `B`. A symplectic vector space contains no holomorphic
@@ -171,6 +173,22 @@ theorem floerCylinderSet_mono {B' : Set V} {E' : ℝ} (hB : B ⊆ B') (hE : E �
     isComplexLinearMap_of_mem_floerCylinderSet hu,
     (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu).trans
       (ENNReal.ofReal_le_ofReal hE)⟩
+
+/-- **Translates of Floer cylinders.** If `u` is a Floer cylinder for `(J, K_s, K_t)` with values in
+`B` and energy at most `E`, its translate `(s, t) ↦ u (s + a, t)` is one for the translated data. -/
+theorem comp_add_right_mem_floerCylinderSet (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) (a : ℝ) :
+    (fun z ↦ u (z + (a, 0))) ∈ ω.floerCylinderSet (fun z ↦ J (z + (a, 0)))
+      (fun z ↦ Ks (z + (a, 0))) (fun z ↦ Kt (z + (a, 0))) B E := by
+  obtain ⟨hs, hper, hB, hF, hE⟩ := mem_floerCylinderSet.1 hu
+  refine mem_floerCylinderSet.2 ⟨hs.comp (by fun_prop), fun s t ↦ by simpa using hper (s + a) t,
+    fun z ↦ hB _, fun z ↦ ?_, ?_⟩
+  · rw [ω.perturbedFDeriv_comp_add_right]
+    exact hF _
+  · have hpre : (· + ((a, 0) : ℝ × ℝ)) ⁻¹' (univ ×ˢ Icc (0 : ℝ) 1) = univ ×ˢ Icc 0 1 := by ext; simp
+    have h := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right Ks Kt u (a, 0)
+      (univ ×ˢ Icc 0 1)
+    simp only [floerEnergyDensity_constSmooth, hpre] at h
+    exact h.trans_le hE
 
 /-- **Floer cylinders of zero energy are stationary.** Let `K_{(s, t)}` be a `C¹` family of
 Hamiltonians, which may depend on `s`, and let `J` be tamed by `ω` on `B`. A Floer cylinder `u` in

@@ -125,6 +125,7 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
   `0 < t` and `0 < r ≤ ρ`.
 * `TauCeti.min_one_mul_max_one_inv`: `min 1 y * max 1 y⁻¹ = 1` for `0 < y`.
 * `TauCeti.mul_le_one_of_le_inv_one_add`: `a * b ≤ 1` for `0 ≤ b` and `a ≤ (1 + b)⁻¹`.
+* `TauCeti.abs_mul_le_of_abs_le_mul_inv`: `|s * a| ≤ C` for `|a| ≤ C * (1 + |s|)⁻¹`.
 * `TauCeti.pow_five_lt_of_mul_div_le`: `ε ^ 5 < g` from `0 < ε`, `ε * n ^ 2 < M`,
   `0 < D ≤ n ^ 2` and `ε ^ 2 * ε ^ 2 * (M / D) ≤ g`.
 * `TauCeti.sub_mul_mul_one_add_sq_neg_of_lt`: the strict inequality
@@ -135,6 +136,8 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
 * `TauCeti.one_add_sum_inv_pos`, `TauCeti.inv_le_one_add_sum_inv`: for nonnegative `x i`,
   `0 < 1 + ∑ i ∈ s, (x i)⁻¹` and `(x j)⁻¹ ≤ 1 + ∑ i ∈ s, (x i)⁻¹` for `j ∈ s`.
 * `TauCeti.nonneg_of_le_div_pow`: `0 ≤ A` from `0 ≤ a` and `a ≤ A / t ^ k` with `0 < t`.
+* `TauCeti.div_two_le_mul_one_sub_mul_div_two`: for a nonnegative step with `η * K ≤ 1`,
+  the sufficient decrease coefficient is at least `η / 2`.
 * `TauCeti.div_mul_add_mul_div_le_half`: `ε / (2 K) * a + b * (ε / (2 K)) ≤ ε / 2` when
   `0 ≤ ε`, `0 < K` and `a + b ≤ K`.
 * `TauCeti.mul_le_half_of_le_div`: `a * x ≤ r / 2` for `0 ≤ a`, `0 ≤ r` and
@@ -164,6 +167,9 @@ An entrywise bound `|A| ≤ C` gives the weighted Young bound `|A * u * v| ≤ C
   admits `δ ∈ (0, 1)` such that `r - δ` is not an integer.
 * `TauCeti.ne_intCast_of_mem_Ioo_zero_one`, `TauCeti.neg_ne_intCast_of_mem_Ioo_zero_one`: neither
   an element of `(0, 1)` nor its negation is an integer.
+* `TauCeti.ne_intCast_of_mem_Ioo_sub_one_intCast`: no integer lies in `(m - 1, m)` for integer `m`.
+* `TauCeti.lt_of_eq_imp_intCast_of_mem_Ioo`: a nondecreasing step that fixes only integers
+  strictly increases every value in this interval.
 * `TauCeti.ne_intCast_of_mem_Ioo_neg_one_zero`: an element of `(-1, 0)` is never an integer.
 * `TauCeti.ne_mul_intCast_of_mem_Ioo`: for `0 < p`, an element of `(p m, p (m + 1))` is not an
   integer multiple of `p`.
@@ -184,16 +190,46 @@ It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
 (`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`), and that `|a| ≤ b` gives `|a / b| ≤ 1`
 (`TauCeti.abs_div_le_one_of_abs_le`).
 
+It records that a family `u` between positive multiples of a positive family `w` has quotients
+`u i / w i` in one interval `[C⁻¹, C]` (`TauCeti.exists_forall_div_mem_Icc_inv`).
+
 It records the averaging inequality `a / b ≤ (a + a') / (b + b')` for `a ≤ c b` and `c b' ≤ a'`
 (`TauCeti.div_le_add_div_add`).
 
 It records that distinct numbers `1 / (m + 1)` and `1 / (n + 1)`, for natural `m` and `n`, are at
 least `1 / ((n + 1) (n + 2))` apart (`TauCeti.one_div_mul_le_abs_one_div_sub_one_div`).
+
+It records the product bound `a t / (r + 1) * (b r / (t + 1)) ≤ a b` for nonnegative `a, b, r, t`
+in a linearly ordered semifield, strict when `a` and `b` are positive
+(`TauCeti.mul_div_add_one_mul_mul_div_add_one_le_mul`,
+`TauCeti.mul_div_add_one_mul_mul_div_add_one_lt_mul`); for natural numbers it bounds the product of
+the two occupancy ratios of an Eulerian exterior power at the weight one above the least.
+
+It records that `K * (ε / (K + 1)) ≤ ε` for nonnegative `ε` and `K` (`TauCeti.mul_div_add_one_le`).
+
+It records that `n (1 / ((n + 1) c)) c < 1` for a natural number `n` and any `c`
+(`TauCeti.mul_one_div_mul_lt_one`).
+
+It also records that in a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with integer
+denominators satisfy `1/(q q') ≤ |a/q - a'/q'|` (`TauCeti.one_div_mul_le_abs_div_sub_div`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- For `0 < x` there is `e > 0` with `e * p ≤ x` and, if `0 < y`, also `e * q ≤ y`.
+The factors `p` and `q` may have either sign. -/
+theorem exists_pos_mul_le {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K]
+    {x y p q : K} (hx : 0 < x) : ∃ e > 0, e * p ≤ x ∧ (0 < y → e * q ≤ y) := by
+  obtain ⟨r, hr, hrx, hry⟩ : ∃ r > 0, r ≤ x ∧ (0 < y → r ≤ y) := by
+    by_cases hy : 0 < y
+    · exact ⟨min x y, lt_min hx hy, min_le_left _ _, fun _ ↦ min_le_right _ _⟩
+    · exact ⟨x, hx, le_rfl, fun h ↦ absurd h hy⟩
+  obtain ⟨e, he, h⟩ := exists_pos_mul_lt hr (max p q)
+  rw [mul_comm] at h
+  exact ⟨e, he, (mul_le_mul_of_nonneg_left (le_max_left _ _) he.le).trans (h.le.trans hrx),
+    fun hy ↦ (mul_le_mul_of_nonneg_left (le_max_right _ _) he.le).trans (h.le.trans (hry hy))⟩
 
 /-- Translating by `a⁻¹ - 1` and scaling by a positive `a` preserves the strict unit bound. -/
 theorem mul_add_inv_sub_one_lt_one_iff {R : Type*} [Field R] [LinearOrder R]
@@ -218,6 +254,13 @@ theorem abs_mul_mul_le_half_mul_add_sq_of_abs_le {R : Type*} [Field R] [LinearOr
     _ ≤ C * ((u ^ 2 + v ^ 2) / 2) :=
       mul_le_mul_of_nonneg_left hquad ((abs_nonneg A).trans hA)
     _ = _ := by ring
+
+/-- For a nonnegative step size `η` with `η * K ≤ 1`, the sufficient decrease coefficient
+`η * (1 - η * K / 2)` is at least half the step size. -/
+theorem div_two_le_mul_one_sub_mul_div_two {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] {η K : 𝕜} (hη : 0 ≤ η) (hηK : η * K ≤ 1) :
+    η / 2 ≤ η * (1 - η * K / 2) := by
+  linarith only [mul_le_mul_of_nonneg_left hηK hη]
 
 /-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
 theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -425,6 +468,16 @@ theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α
   refine (mul_le_mul_of_nonneg_right ha hb).trans ?_
   rw [inv_mul_eq_div, div_le_one (add_pos_of_pos_of_nonneg zero_lt_one hb)]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- If `|a| ≤ C * (1 + |s|)⁻¹`, then `|s * a| ≤ C`. -/
+theorem abs_mul_le_of_abs_le_mul_inv {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] {a s C : α} (h : |a| ≤ C * (1 + |s|)⁻¹) : |s * a| ≤ C := by
+  have hp : 0 < 1 + |s| := add_pos_of_pos_of_nonneg zero_lt_one (abs_nonneg s)
+  calc |s * a| = |s| * |a| := abs_mul _ _
+    _ ≤ (1 + |s|) * |a| :=
+      mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) (abs_nonneg _)
+    _ ≤ (1 + |s|) * (C * (1 + |s|)⁻¹) := mul_le_mul_of_nonneg_left h hp.le
+    _ = C := by rw [mul_left_comm, mul_inv_cancel₀ hp.ne', mul_one]
 
 /-- The barrier `ε * (c * (1 + n ^ 2))` dominates an upper bound `r ≤ M` once the radius `n`
 exceeds `M / ε`, for `c ≥ 1` and `ε > 0`. -/
@@ -738,6 +791,28 @@ theorem ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [Part
   have h2 : m < (1 : ℤ) := Int.cast_lt (R := R).mp (by rw [Int.cast_one, ← hm]; exact hδ.2)
   omega
 
+/-- An element strictly between consecutive integers `m - 1` and `m` is never an integer. -/
+theorem ne_intCast_of_mem_Ioo_sub_one_intCast {A : Type*} [AddCommGroupWithOne A]
+    [PartialOrder A] [AddLeftMono A] {x : A} {m : ℤ} (hx : x ∈ Set.Ioo ((m : A) - 1) m)
+    (k : ℤ) : x ≠ k := by
+  intro hk
+  have hgap : (m : A) - x ∈ Set.Ioo 0 1 :=
+    ⟨sub_pos.mpr hx.2, sub_lt_comm.mp hx.1⟩
+  have h01 := hgap.1.trans hgap.2
+  let : ZeroLEOneClass A := ⟨h01.le⟩
+  let : NeZero (1 : A) := ⟨h01.ne'⟩
+  exact ne_intCast_of_mem_Ioo_zero_one hgap (m - k) (by rw [hk, Int.cast_sub])
+
+/-- A nondecreasing step that can fix only integral values strictly increases a
+coordinate lying between consecutive integers. -/
+theorem lt_of_eq_imp_intCast_of_mem_Ioo {A : Type*} [AddCommGroupWithOne A]
+    [PartialOrder A] [AddLeftMono A] {x y : A} {m : ℤ} (h : x ≤ y)
+    (hrigid : x = y → ∃ k : ℤ, x = k)
+    (hx : x ∈ Set.Ioo ((m : A) - 1) m) : x < y := by
+  refine h.lt_of_ne fun heq ↦ ?_
+  obtain ⟨k, hk⟩ := hrigid heq
+  exact ne_intCast_of_mem_Ioo_sub_one_intCast hx k hk
+
 /-- The negation of an element of `(0, 1)` is never an integer. -/
 theorem neg_ne_intCast_of_mem_Ioo_zero_one {R : Type*} [AddCommGroupWithOne R] [PartialOrder R]
     [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] {δ : R} (hδ : δ ∈ Set.Ioo (0 : R) 1)
@@ -865,6 +940,17 @@ theorem abs_div_le_one_of_abs_le {K : Type*} [Field K] [LinearOrder K] [IsStrict
   rw [abs_div, abs_of_nonneg hb]
   exact div_le_one_of_le₀ h hb
 
+/-- If `a * w i ≤ u i ≤ b * w i` for all `i`, with `0 < a` and `0 < w i`, then the quotients
+`u i / w i` lie in `[C⁻¹, C]` for a constant `C ≥ 1` that does not depend on `i`. -/
+theorem exists_forall_div_mem_Icc_inv {ι K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] {u w : ι → K} (hw : ∀ i, 0 < w i) {a b : K} (ha : 0 < a)
+    (hau : ∀ i, a * w i ≤ u i) (hub : ∀ i, u i ≤ b * w i) :
+    ∃ C ≥ 1, ∀ i, u i / w i ∈ Set.Icc C⁻¹ C :=
+  ⟨max 1 (max a⁻¹ b), le_max_left _ _, fun i ↦
+    ⟨(inv_le_of_inv_le₀ ha ((le_max_left _ _).trans (le_max_right _ _))).trans
+      ((le_div_iff₀ (hw i)).2 (hau i)),
+    ((div_le_iff₀ (hw i)).2 (hub i)).trans ((le_max_right _ _).trans (le_max_right _ _))⟩⟩
+
 /-- **An averaging inequality.** If `a ≤ c b` and `c b' ≤ a'` with `0 < b` and `0 ≤ b'`, then
 `a / b ≤ (a + a') / (b + b')`: adding to `(a, b)` a pair of ratio at least `c ≥ a / b` does not
 decrease the ratio. -/
@@ -893,6 +979,75 @@ theorem one_div_mul_le_abs_one_div_sub_one_div {K : Type*} [Field K] [LinearOrde
     refine le_trans ?_ (neg_le_abs _)
     rw [neg_sub, div_sub_div _ _ hn.ne' hm.ne', div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith [mul_pos hm hn, mul_nonneg hn.le (sub_nonneg.2 h1)]
+
+section ProductBound
+variable {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] {a b r t : K}
+
+/-- **The product bound for occupancy ratios.** For nonnegative `a, b, r, t` in a linearly ordered
+semifield, the product of `a t / (r + 1)` and `b r / (t + 1)` is at most `a b`. For natural numbers
+this bounds the product of the two occupancy ratios `R_a` and `R_b` by `h(v - 1) h(v + 1)`. -/
+theorem mul_div_add_one_mul_mul_div_add_one_le_mul (ha : 0 ≤ a) (hb : 0 ≤ b) (hr : 0 ≤ r)
+    (ht : 0 ≤ t) : a * t / (r + 1) * (b * r / (t + 1)) ≤ a * b := by
+  rw [div_mul_div_comm, div_le_iff₀ (by positivity)]
+  calc a * t * (b * r) = a * b * (r * t) := by ring
+    _ ≤ a * b * ((r + 1) * (t + 1)) := by gcongr <;> exact le_add_of_nonneg_right zero_le_one
+
+/-- **The strict product bound for occupancy ratios.** If `a` and `b` are positive and `r` and `t`
+are nonnegative, the product of `a t / (r + 1)` and `b r / (t + 1)` is less than `a b`. For natural
+numbers this bounds the product of the two occupancy ratios `R_a` and `R_b` strictly by
+`h(v - 1) h(v + 1)` when both histogram values are positive. -/
+theorem mul_div_add_one_mul_mul_div_add_one_lt_mul (ha : 0 < a) (hb : 0 < b) (hr : 0 ≤ r)
+    (ht : 0 ≤ t) : a * t / (r + 1) * (b * r / (t + 1)) < a * b := by
+  rw [div_mul_div_comm, div_lt_iff₀ (by positivity)]
+  calc a * t * (b * r) = a * b * (r * t) := by ring
+    _ < a * b * ((r + 1) * (t + 1)) := by
+      gcongr
+      exacts [lt_add_of_pos_right r one_pos, lt_add_of_pos_right t one_pos]
+
+end ProductBound
+
+/-- A nonnegative quantity `ε` is at least `K * (ε / (K + 1))` for `0 ≤ K`: dividing by `K + 1`
+absorbs the constant `K` without assuming `K ≠ 0`. -/
+theorem mul_div_add_one_le {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
+    {K ε : α} (hε : 0 ≤ ε) (hK : 0 ≤ K) : K * (ε / (K + 1)) ≤ ε := by
+  rw [mul_div_assoc', div_le_iff₀ (by positivity), mul_comm]
+  gcongr
+  exact le_add_of_nonneg_right zero_le_one
+
+/-- For a natural number `n` and any `c`, the value `ε = 1 / ((n + 1) c)` satisfies `n ε c < 1`.
+For `c ≠ 0` the left-hand side is `n / (n + 1)`, and for `c = 0` it is `0`. -/
+theorem mul_one_div_mul_lt_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (n : ℕ) (c : K) :
+    n * (1 / ((n + 1) * c)) * c < 1 := by
+  rcases eq_or_ne c 0 with hc | hc
+  · simp [hc]
+  rw [show n * (1 / ((n + 1) * c)) * c = (n / (n + 1) : K) by field_simp,
+    div_lt_iff₀ (by positivity)]
+  linarith
+
+/-- In a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with integer denominators are
+at distance at least `1/(q q')`. When both denominators are nonzero, this holds because
+`a q' - q a'` is a nonzero integer. -/
+theorem one_div_mul_le_abs_div_sub_div {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a a' q q' : ℤ}
+    (h : (a : K) / q ≠ a' / q') : 1 / ((q : K) * q') ≤ |(a : K) / q - a' / q'| := by
+  by_cases hq : q = 0
+  · simp [hq]
+  by_cases hq' : q' = 0
+  · simp [hq']
+  have hq0 : (q : K) ≠ 0 := Int.cast_ne_zero.2 hq
+  have hq0' : (q' : K) ≠ 0 := Int.cast_ne_zero.2 hq'
+  have hne : a * q' - q * a' ≠ 0 := by
+    refine fun h' => h ?_
+    rw [div_eq_div_iff hq0 hq0', mul_comm (a' : K)]
+    exact_mod_cast sub_eq_zero.1 h'
+  have hone : (1 : K) ≤ |((a * q' - q * a' : ℤ) : K)| := by
+    exact_mod_cast Int.one_le_abs hne
+  push_cast at hone
+  rw [div_sub_div _ _ hq0 hq0', abs_div]
+  calc 1 / ((q : K) * q') ≤ |1 / ((q : K) * q')| := le_abs_self _
+    _ = 1 / |(q : K) * q'| := by rw [abs_div, abs_one]
+    _ ≤ _ := div_le_div_of_nonneg_right hone (abs_nonneg _)
 
 end TauCeti
 
