@@ -31,9 +31,9 @@ Iterating gives the **socle filtration** (ascending Loewy series)
 quotient representation `V ⧸ socⁿ` (`Representation.socleFiltration`). Its first stage is the socle,
 each graded piece `socⁿ⁺¹ ⧸ socⁿ` is the socle of `V ⧸ socⁿ`, hence semisimple over a field
 (`Representation.map_mkQ_socleFiltration_succ`), every stage is characteristic in the same sense
-as the socle (`Representation.map_socleFiltration_of_comp_eq`), and when `V` has finite length over
-`k`, for instance when it is finite-dimensional over a field, the filtration reaches `V` after
-finitely many steps (`Representation.exists_socleFiltration_eq_top`).
+as the socle (`Representation.map_socleFiltration_of_comp_eq`), and when the `k[G]`-module of `ρ`
+has finite length, for instance when `V` is finite-dimensional over a field, the filtration reaches
+`V` after finitely many steps (`Representation.exists_socleFiltration_eq_top`).
 
 These are the properties used to reduce statements about finite orbits of representations under
 automorphisms of the group to the semisimple case: a characteristic subrepresentation has finite
@@ -61,8 +61,8 @@ orbit whenever the representation does.
 * `Representation.map_mkQ_socleFiltration_succ`: the graded pieces of the socle filtration are the
   socles of the successive quotients.
 * `Representation.map_socleFiltration_of_comp_eq`: the stages correspond in the same way as socles.
-* `Representation.exists_socleFiltration_eq_top`: on a module of finite length the socle filtration
-  is finite.
+* `Representation.exists_socleFiltration_eq_top`: the socle filtration of a representation of
+  finite length is finite.
 
 ## References
 
@@ -278,20 +278,28 @@ theorem map_socleFiltration_of_comp_eq (ψ : G ≃* G') (e : V ≃ₗ[k] W)
       Subrepresentation.mem_comap, key]
     simp [e']
 
-/-- **The socle filtration of a representation on a module of finite length is finite**: it
+/-- **The socle filtration of a representation of finite length is finite**: when the
+`k[G]`-module of `ρ` is Artinian and Noetherian, for instance when `V` has finite length over `k`
+(`Representation.isArtinian_asModule`, `Representation.isNoetherian_asModule`), the filtration
 reaches the whole representation after finitely many steps. -/
-theorem exists_socleFiltration_eq_top [IsArtinian k V] [IsNoetherian k V] :
+theorem exists_socleFiltration_eq_top [IsArtinian k[G] ρ.asModule] [IsNoetherian k[G] ρ.asModule] :
     ∃ n, socleFiltration ρ n = ⊤ := by
   obtain ⟨n, hn⟩ := WellFoundedGT.monotone_chain_condition
-    ⟨fun n ↦ (socleFiltration ρ n).toSubmodule, fun _ _ h ↦ monotone_socleFiltration h⟩
+    ⟨fun n ↦ Subrepresentation.subrepresentationSubmoduleOrderIso (socleFiltration ρ n),
+      fun _ _ h ↦ OrderIso.monotone _ (monotone_socleFiltration h)⟩
   refine ⟨n, by_contra fun hne ↦ ?_⟩
   have : Nontrivial (V ⧸ (socleFiltration ρ n).toSubmodule) :=
     Submodule.Quotient.nontrivial_iff.2 fun h ↦ hne
       (Subrepresentation.toSubmodule_injective (h.trans Subrepresentation.toSubmodule_top.symm))
+  -- The quotient's `k[G]`-module is a quotient of that of `ρ`, so it is Artinian too.
+  have : IsArtinian k[G] (socleFiltration ρ n).quotient.asModule :=
+    isArtinian_of_surjective ρ.asModule
+      (IntertwiningMap.equivLinearMapAsModule _ _ (socleFiltration ρ n).mkQ)
+      (socleFiltration ρ n).mkQ_surjective
   refine socle_ne_bot (ρ := (socleFiltration ρ n).quotient) <|
     Subrepresentation.comap_injective_of_surjective (socleFiltration ρ n).mkQ_surjective ?_
   rw [Subrepresentation.comap_bot, Subrepresentation.ker_mkQ, ← socleFiltration_succ]
-  exact Subrepresentation.toSubmodule_injective (hn (n + 1) n.le_succ).symm
+  exact Subrepresentation.subrepresentationSubmoduleOrderIso.injective (hn (n + 1) n.le_succ).symm
 
 end Filtration
 
