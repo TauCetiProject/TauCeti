@@ -121,7 +121,8 @@ theorem exists_eq_mul_of_mem_positiveCocharacterSubmonoid (hJ : J ≤ Ring.jacob
   refine (hasIwahoriFactorization_map_ker_map_quotientMk hJ).exists_eq_mul_of_mem_positiveSubmonoid
     (blockCocharacter_mem_positiveSubmonoid (b := b) hπ (ha.antitoneOn _))
     (blockCocharacter_mem_positiveSubmonoid hπ (ha'.antitoneOn _)) (fun m hm ↦ ?_) hc
-  rwa [mul_assoc, ← show Commute _ m from Subtype.ext (commute_blockCocharacter m.property ϖ a').eq,
-    inv_mul_cancel_left]
+  have h : Commute (⟨_, blockCocharacter_mem_leviSubgroup ϖ a'⟩ : leviSubgroup b L) m :=
+    Submonoid.commute_coe_coe.1 (commute_blockCocharacter m.property ϖ a')
+  rwa [mul_assoc, ← h.eq, inv_mul_cancel_left]
 
 end TauCeti

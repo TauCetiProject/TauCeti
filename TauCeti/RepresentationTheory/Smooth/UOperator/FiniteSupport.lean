@@ -50,7 +50,8 @@ the bound, outside which all the operators `U_g` vanish
 many double cosets `K g (K ⊔ Z)`. The resulting finiteness statement is
 `Representation.finite_of_forall_rank_invariants_le`, for an abstract group with a decomposition of
 the shape of the Cartan decomposition. Over an algebraically closed field the uniform bound is
-automatic (`Representation.finite_of_forall_finiteDimensional_invariants`, in the module
+automatic among the irreducible smooth representations for which each space `V_i^K` is
+finite-dimensional (`Representation.finite_of_forall_finiteDimensional_invariants`, in the module
 `TauCeti.RepresentationTheory.Smooth.UOperator.DimensionBound`).
 
 ## Main results

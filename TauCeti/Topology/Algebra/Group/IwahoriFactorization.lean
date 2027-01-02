@@ -103,9 +103,8 @@ theorem IsStrictlyPositive.eventually_pow_mul_mul_inv_mem (ha : K.IsStrictlyPosi
     {n : G} (hn : n ∈ N) : ∀ᶠ k : ℕ in atTop, φ a ^ k * n * (φ a ^ k)⁻¹ ∈ K ⊓ N := by
   obtain ⟨m, hm⟩ := ha.exists_pow_mul_mul_inv_mem n hn
   filter_upwards [eventually_ge_atTop m] with k hk
-  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have h := (mem_positiveSubmonoid_iff.1 (pow_mem ha.mem_positiveSubmonoid l)).1 _ hm
-  simpa [pow_add, mul_assoc] using h
+  exact Set.pow_mul_mul_inv_mem_of_le (s := ((K ⊓ N : Subgroup G) : Set G))
+    (mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1 hk hm
 
 section Modulus
 

@@ -34,6 +34,8 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 
 ## Main results
 
+* `Set.pow_mul_mul_inv_mem_of_le`: an element that some power of `t` conjugates into a set stable
+  under conjugation by `t` is conjugated into it by all higher powers.
 * `Subgroup.hasIwahoriFactorization_iff_of_disjoint`: a criterion for the factors to be unique.
 * `Subgroup.HasIwahoriFactorization.mem_comap_of_mul_mem`: for opposite parabolic subgroups, an
   element `n * φ m` of `K` with `n ∈ N` has both factors in `K`.
@@ -65,6 +67,14 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 public section
 
 open scoped Pointwise
+
+/-- Let conjugation by `t` map the set `s` into itself. If `t ^ j` conjugates `x` into `s`, then so
+does every higher power of `t`. -/
+theorem Set.pow_mul_mul_inv_mem_of_le {G : Type*} [Group G] {s : Set G} {t x : G}
+    (h : ∀ y ∈ s, t * y * t⁻¹ ∈ s) {j k : ℕ} (hjk : j ≤ k) (hj : t ^ j * x * (t ^ j)⁻¹ ∈ s) :
+    t ^ k * x * (t ^ k)⁻¹ ∈ s := by
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hjk
+  simpa [pow_add, mul_assoc] using Set.pow_mul_mul_inv_mem_of_forall h i _ hj
 
 namespace Subgroup
 

@@ -118,15 +118,17 @@ theorem isQuasiCuspidal_comp_pointsMulEquiv_iff [IsTopologicalRing F]
 /-- **Twists by characters of the determinant.** Let the field `F` be a topological ring and `χ` a
 smooth character of `Fˣ`. A representation `σ` of `GL_{n+1}(F)` is quasi-cuspidal exactly when its
 twist by `χ ∘ det` is. -/
+@[simp]
 theorem _root_.TauCeti.IsSmoothCharacter.isQuasiCuspidal_charTwist_comp_det_iff
     [IsTopologicalRing F] {χ : Fˣ →* Aˣ} (hχ : IsSmoothCharacter χ)
     {σ : Representation A (GL (Fin (n + 1)) F) V} :
     IsQuasiCuspidal (G := .of F (coordinateHopfAlgebra F (n + 1)))
         ((charTwist (χ.comp GeneralLinearGroup.det) σ).comp
-          (pointsMulEquiv (R := F) (A := F) (n + 1)).toMonoidHom) ↔
+          (pointsMulEquiv (R := F) (A := F) (n + 1) : _ →* GL (Fin (n + 1)) F)) ↔
       IsQuasiCuspidal (G := .of F (coordinateHopfAlgebra F (n + 1)))
-        (σ.comp (pointsMulEquiv (R := F) (A := F) (n + 1)).toMonoidHom) := by
-  rw [isQuasiCuspidal_comp_pointsMulEquiv_iff, isQuasiCuspidal_comp_pointsMulEquiv_iff,
+        (σ.comp (pointsMulEquiv (R := F) (A := F) (n + 1) : _ →* GL (Fin (n + 1)) F)) := by
+  rw [← MulEquiv.toMonoidHom_eq_coe, isQuasiCuspidal_comp_pointsMulEquiv_iff,
+    isQuasiCuspidal_comp_pointsMulEquiv_iff,
     (hχ.comp GeneralLinearGroup.continuous_det).isSmooth_charTwist_iff]
   refine and_congr_right fun _ ↦ forall₂_congr fun i _ ↦ ?_
   rw [charTwist_comp_subtype_of_le_ker]
