@@ -48,8 +48,7 @@ theorem hasWeakIntervalIntegral_iff_eq_integral {f : ℝ → 𝕜} {z : 𝕜} :
   rintro rfl
   refine hasWeakIntervalIntegral_iff.2 fun φ ↦ ?_
   -- A linear functional on `𝕜` is the multiplication by its value at `1`.
-  have hφ (x : 𝕜) : φ x = φ 1 * x := by
-    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
+  have hφ (x : 𝕜) : φ x = φ 1 * x := by simpa [mul_comm] using map_smul φ x (1 : 𝕜)
   simp_rw [hφ (f _), intervalIntegral.integral_const_mul]
   exact hφ _
 
