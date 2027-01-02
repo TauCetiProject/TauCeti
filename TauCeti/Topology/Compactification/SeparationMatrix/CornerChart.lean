@@ -73,8 +73,7 @@ the compactified spaces of trajectories of the quartic are spaces of extended se
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.2 (the compactified spaces of broken trajectories, with one
-  gluing parameter for each break).
+  pseudoholomorphic curves)*, 2002, §2.3 (the compactified spaces of broken trajectories).
 * K. Wehrheim, *Smooth structures on Morse trajectory spaces, featuring finite ends and associative
   gluing*, Geom. Topol. Monogr. 18 (2012), 369–450, arXiv:1205.0713, Theorem 2.3 and Remark 2.4
   (the corner charts of the compactified trajectory spaces, with one gluing parameter per break).

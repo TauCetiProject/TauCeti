@@ -102,7 +102,7 @@ This file does not construct the corner charts at the strata.
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.2 (compactified spaces of broken trajectories) and §3 (the
+  pseudoholomorphic curves)*, 2002, §2.3 (compactified spaces of broken trajectories) and §3 (the
   comparison of the Morse complex with cellular homology, which this quartic on the cube models).
 -/
 

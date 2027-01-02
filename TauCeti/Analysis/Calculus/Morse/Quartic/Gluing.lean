@@ -138,9 +138,9 @@ through `ρ²` (`TauCeti.quarticGluingLate_neg`) and has derivative zero in `ρ`
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2 (spaces of trajectories, their compactification by broken
-  trajectories in §2.2, and their gluing) and §3 (the comparison with cellular homology, which this
-  quartic on the cube models).
+  pseudoholomorphic curves)*, 2002, §2.2 (spaces of trajectories), §2.3 (their compactification by
+  broken trajectories, and gluing) and §3 (the comparison with cellular homology, which this quartic
+  on the cube models).
 * K. Wehrheim, *Smooth structures on Morse trajectory spaces, featuring finite ends and associative
   gluing*, Geometry & Topology Monographs 18 (2012), arXiv:1205.0713, §1 and §2 (gluing parameters
   `e^{-T}`, smoothness of evaluation maps up to the broken ends, and gluing near Euclidean critical

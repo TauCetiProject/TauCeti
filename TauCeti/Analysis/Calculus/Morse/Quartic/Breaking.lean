@@ -80,7 +80,7 @@ the extended time shifts.
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, §2.2 (convergence of trajectories to broken trajectories).
+  pseudoholomorphic curves)*, 2002, §2.3 (convergence of trajectories to broken trajectories).
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Chapter 3 (compactness of spaces of trajectories).
 -/
