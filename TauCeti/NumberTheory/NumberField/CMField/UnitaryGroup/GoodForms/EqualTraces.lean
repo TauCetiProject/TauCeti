@@ -20,11 +20,12 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 /-!
 # Equal traces, dimensions, and off-level series determinants on good forms
 
-Let `E` be a CM field, `w` a finite family of distinct, pairwise non-conjugate finite places of
-`E`, and `ρ` a family of representations of the finite adelic unitary group `G_f` of rank `|ι|`
-over `E`. Let `τ` be a compatible residue-group action on the principal-level invariants at `w`,
-and let `e₀ = SecondMoment.goodIdempotent T ι π M` be the good idempotent attached to characters
-`T` of extensions `K` of the residue fields.
+Let `E` be a CM field, `w` a finite family of distinct, split, pairwise non-conjugate finite places
+of `E` (so the conjugate of `w i` differs from `w l` for all `i` and `l`, including `i = l`), and
+`ρ` a family of representations of the finite adelic unitary group `G_f` of rank `|ι|` over `E`.
+Let `τ` be a compatible residue-group action on the principal-level invariants at `w`, and let
+`e₀ = SecondMoment.goodIdempotent T ι π M` be the good idempotent attached to characters `T` of
+extensions `K` of the residue fields.
 
 Suppose the principal-level invariants of `ρ j` are finite-dimensional and `e₀` acts on them by an
 idempotent. Then the trace of a spherical Hecke operator `A` away from `w` on the good forms

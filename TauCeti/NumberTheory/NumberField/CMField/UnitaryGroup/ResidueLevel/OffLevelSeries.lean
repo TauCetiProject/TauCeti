@@ -65,7 +65,8 @@ theorem exists_heckeAlgebraAwayFromLevel_inner_eq_inner_translate
       (residueLevel_le_inf_sup_inf_centralizer_supportedOn_compl hS hwS) g
       (relIndex_conj_residueLevel_subgroupOf_supportedOn_compl_ne_zero hwS g)
   exact ⟨⟨fun j ↦ (residueLevel E ι w H).sphericalAction _ (ρ j) b,
-    Subgroup.mem_heckeAlgebraAwayFromLevel_iff.mpr ⟨b, fun _ ↦ rfl⟩⟩, fun j ↦ hb (ρ j)⟩
+    Subgroup.mem_heckeAlgebraAwayFromLevel_iff.mpr ⟨b, fun _ ↦ rfl⟩⟩,
+    fun j hρ x y ↦ by simpa only [Submodule.coe_inner] using hb (ρ j) hρ x y⟩
 
 /-- Matrix-coefficient sums of translates away from the chosen places and their conjugates come
 from one off-level Hecke element if the normalized joint action has finite-dimensional range
