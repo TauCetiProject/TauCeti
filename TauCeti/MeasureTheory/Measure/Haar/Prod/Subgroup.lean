@@ -241,8 +241,8 @@ omit [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] in
 /-- Let `G = P K` with `P` locally compact and `K` compact. Every continuous function on `K` which
 is invariant under left translation by `P ∩ K` extends to a continuous `δ_P`-equivariant function
 on `G`. The extension is unique, as its value at `p * k` is determined. -/
-theorem exists_continuous_modularCharacter_smul_eq {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+theorem exists_continuous_modularCharacter_smul_eq {E : Type*} [TopologicalSpace E] [MulAction ℝ E]
+    [ContinuousSMul ℝ E] (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
     (hPK : (P : Set G) * (K : Set G) = univ) {F : ↥K → E} (hF : Continuous F)
     (hFP : ∀ q : ↥K, (q : G) ∈ P → ∀ k, F (q * k) = F k) :
     ∃ φ : G → E, Continuous φ ∧

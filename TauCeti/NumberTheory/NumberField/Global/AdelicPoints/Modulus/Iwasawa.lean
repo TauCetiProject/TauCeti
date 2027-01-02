@@ -52,8 +52,8 @@ is a hypothesis here. No property of `C` other than compactness is used.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.lintegral_mul_mul_mul_right_eq`,
   `TauCeti.HopfIdeal.IsLeviDecomposition.integral_mul_mul_mul_right_eq`: for `G` connected reductive
   the iterated integral is invariant under right translation by `G(𝔸_K)`.
-* `TauCeti.HopfIdeal.integral_modularCharacter_smul_eq`: for `G` connected reductive, the
-  quasi-invariance of the measure on `(P(𝔸_K) ∩ C) \ C`.
+* `TauCeti.AdelicPoints.integral_modularCharacter_smul_eq_of_reductive`: for `G` connected
+  reductive, the quasi-invariance of the measure on `(P(𝔸_K) ∩ C) \ C`.
 
 ## References
 
@@ -69,7 +69,7 @@ open scoped ENNReal NNReal Pointwise TauCeti.PointTopology
 
 universe u
 
-namespace TauCeti.HopfIdeal
+namespace TauCeti
 
 variable {K : Type u} [Field K] [NumberField K]
 
@@ -80,7 +80,7 @@ variable {G : FiniteTypeCommHopfAlgCat.{u, u} K} {P N M : HopfIdeal K G}
 variable {C : Subgroup (AdelicPoints (𝓞 K) K G)} [CompactSpace C]
   [MeasurableSpace (AdelicPoints (𝓞 K) K G)] [BorelSpace (AdelicPoints (𝓞 K) K G)]
 
-namespace IsLeviDecomposition
+namespace HopfIdeal.IsLeviDecomposition
 
 variable (h : P.IsLeviDecomposition N M)
   (hPC : (quotientPointsSubgroup G.obj P (CommAlgCat.of K (AdeleRing (𝓞 K) K)) :
@@ -166,9 +166,11 @@ theorem integral_mul_mul_mul_right_eq {E : Type*} [NormedAddCommGroup E] [Normed
       _ hPC ν μ κ hf g).trans ?_
   rw [AdelicPoints.modularCharacter_adelicPoints_eq_one hG, one_apply, NNReal.coe_one, one_smul]
 
-end IsLeviDecomposition
+end HopfIdeal.IsLeviDecomposition
 
 /-! ### Integration over the compact factor -/
+
+namespace AdelicPoints
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   (hG : reductiveCommHopfAlgProperty K G)
@@ -182,7 +184,7 @@ closed subgroup and `C` a compact subgroup with `G(𝔸_K) = P(𝔸_K) C`. For `
 `k g = p(k) κ(k)` with `p(k) ∈ P(𝔸_K)` and `κ(k) ∈ C`. Then
 `∫_C δ_P(p(k)) F(κ(k)) dk = ∫_C F(k) dk` for every continuous function `F` on `C` which is invariant
 under left translation by `P(𝔸_K) ∩ C`. -/
-theorem integral_modularCharacter_smul_eq {F : C → E} (hF : Continuous F)
+theorem integral_modularCharacter_smul_eq_of_reductive {F : C → E} (hF : Continuous F)
     (hFP : ∀ q : C, (q : AdelicPoints (𝓞 K) K G) ∈ quotientPointsSubgroup G.obj P 𝔸 →
       ∀ k, F (q * k) = F k)
     {g : AdelicPoints (𝓞 K) K G} {p : C → quotientPointsSubgroup G.obj P 𝔸} {c : C → C}
@@ -193,4 +195,6 @@ theorem integral_modularCharacter_smul_eq {F : C → E} (hF : Continuous F)
   rwa [AdelicPoints.modularCharacter_adelicPoints_eq_one hG, one_apply, NNReal.coe_one,
     one_smul] at h
 
-end TauCeti.HopfIdeal
+end AdelicPoints
+
+end TauCeti

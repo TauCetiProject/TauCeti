@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.GroupTheory.Complement.Local
 public import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
+import TauCeti.MeasureTheory.Function.Lp.RightTranslation
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.Complement
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Subgroup
@@ -209,11 +210,8 @@ theorem integral_mul_mul_mul_right_eq_modularCharacter_smul [LocallyCompactSpace
       (modularCharacter g : ℝ) • ∫ k, ∫ m, (N.conjHaarChar (inclusion hMN m) : ℝ)⁻¹ •
         ∫ n, f (n * m * k) ∂ν ∂μ ∂κ := by
   obtain ⟨c, hc, hμ⟩ := h.exists_integral_eq_smul_integral_mul_mul (E := E) hMN hPK μG ν μ κ
-  have hfg : Integrable (fun x ↦ f (x * g)) μG := by
-    have hg : Integrable f (μG.map (· * g)) := by
-      rw [map_right_mul_eq_modularCharacter_smul_of_regular]
-      exact hf.smul_measure_nnreal
-    exact hg.comp_measurable (measurable_mul_const g)
+  have hfg : Integrable (fun x ↦ f (x * g)) μG :=
+    memLp_one_iff_integrable.1 ((memLp_one_iff_integrable.2 hf).comp_mul_right_of_regular g)
   have hI := TauCeti.integral_mul_right_eq_modularCharacter_smul_of_regular (μ := μG) f g
   rw [hμ _ hfg, hμ f hf, smul_comm] at hI
   exact smul_right_injective E hc.ne' hI

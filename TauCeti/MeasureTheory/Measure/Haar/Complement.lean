@@ -292,7 +292,7 @@ theorem modularCharacter_mul (h : N.IsLocalComplement M P) (hMN : M ≤ normaliz
   have := h.normal_subgroupOf_iff_right_le_normalizer.2 hMN
   have := locallyCompactSpace_subgroupOf h.left_le
   have := locallyCompactSpace_subgroupOf h.right_le
-  have hc := (isLocalComplement_iff_isComplement'_subgroupOf h.left_le h.right_le).1 h
+  have hc := h.isComplement'_subgroupOf
   let eN := (subgroupOfContinuousMulEquivOfLe h.left_le).symm
   let eM := (subgroupOfContinuousMulEquivOfLe h.right_le).symm
   have hm := hc.modularCharacter_mul le_normalizer_of_normal (eN n) (eM m)
@@ -351,7 +351,7 @@ theorem isHaarMeasure_map_mul_prod_withDensity [MeasurableSpace G] [BorelSpace G
   have := h.normal_subgroupOf_iff_right_le_normalizer.2 hMN
   have := locallyCompactSpace_subgroupOf h.left_le
   have := locallyCompactSpace_subgroupOf h.right_le
-  have hc := (isLocalComplement_iff_isComplement'_subgroupOf h.left_le h.right_le).1 h
+  have hc := h.isComplement'_subgroupOf
   let eN := (subgroupOfContinuousMulEquivOfLe h.left_le).symm
   let eM := (subgroupOfContinuousMulEquivOfLe h.right_le).symm
   -- In the coordinates `m * n` no density is needed, so the statement is transported from `P`.

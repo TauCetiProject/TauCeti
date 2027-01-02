@@ -33,7 +33,7 @@ results for a semidirect product `P = N ⋊ M` which is the whole affine group.
 
 ## Main results
 
-* `TauCeti.HopfIdeal.IsLeviDecomposition.conjHaarChar_eq_modularCharacter`,
+* `TauCeti.HopfIdeal.IsLeviDecomposition.conjHaarChar_inclusion_eq_modularCharacter`,
   `TauCeti.HopfIdeal.IsLeviDecomposition.conjHaarChar_inclusion_right_eq_modularCharacter`:
   conjugation by `p ∈ P(𝔸_K)`, and in particular by `m ∈ M(𝔸_K)`, scales the Haar measures of
   `N(𝔸_K)` by `δ_P(p)`.
@@ -65,7 +65,7 @@ local notation "𝔸" => CommAlgCat.of K (AdeleRing (𝓞 K) K)
 /-- **The modulus of a parabolic subgroup is the Haar character of conjugation on the unipotent
 radical.** Let `P = N ⋊ M` be a Levi decomposition. Conjugation by `p ∈ P(𝔸_K)` scales the Haar
 measures of `N(𝔸_K)` by the modular character `δ_P(p)` of `P(𝔸_K)`. -/
-theorem conjHaarChar_eq_modularCharacter (h : P.IsLeviDecomposition N M)
+theorem conjHaarChar_inclusion_eq_modularCharacter (h : P.IsLeviDecomposition N M)
     (p : quotientPointsSubgroup G.obj P 𝔸) :
     Subgroup.conjHaarChar (G := AdelicPoints (𝓞 K) K G) (quotientPointsSubgroup G.obj N 𝔸)
         (Subgroup.inclusion (h.quotientPointsSubgroup_le_normalizer 𝔸) p) = modularCharacter p :=
@@ -83,7 +83,7 @@ theorem conjHaarChar_inclusion_right_eq_modularCharacter (h : P.IsLeviDecomposit
           (h.quotientPointsSubgroup_le_normalizer 𝔸)) m) =
       modularCharacter
         (Subgroup.inclusion (quotientPointsSubgroup_le_of_le G.obj h.le_right 𝔸) m) := by
-  rw [← h.conjHaarChar_eq_modularCharacter]
+  rw [← h.conjHaarChar_inclusion_eq_modularCharacter]
   exact congrArg _ <| Subtype.ext <| by simp only [Subgroup.coe_inclusion]
 
 /-- For a Levi decomposition `P = N ⋊ M`, the modular character `δ_P` of `P(𝔸_K)` is trivial on
