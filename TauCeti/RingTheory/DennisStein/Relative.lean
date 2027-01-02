@@ -42,6 +42,7 @@ pair and is `0` when neither entry lies in `I`.
 * `TauCeti.RelativeDennisSteinGroup.lift`: the universal property of `D(R, I)`.
 * `TauCeti.RelativeDennisSteinGroup.toDennisSteinGroup`: the generator map `D(R, I) →+ D(R)`
   for `I` contained in the Jacobson radical.
+* `TauCeti.RelativeDennisSteinGroup.map`: functoriality in morphisms of pairs `(R, I) → (S, J)`.
 
 ## Main results
 
@@ -53,6 +54,8 @@ pair and is `0` when neither entry lies in `I`.
 ## References
 
 * F. Keune, *The relativization of K₂*, J. Algebra 54 (1978), 159–177, Theorem 15.
+* W. van der Kallen, H. Maazen, J. Stienstra, *A presentation for some K₂(n, R)*, Bull. Amer.
+  Math. Soc. 81 (1975), 934–936, §2.5.
 * W. van der Kallen, *The K₂ of rings with many units*, Ann. Sci. École Norm. Sup. (4) 10 (1977),
   473–515.
 * C. A. Weibel, *The K-book*, Graduate Studies in Mathematics 145, AMS (2013), III.5.11.1(b).
@@ -230,10 +233,25 @@ section lift
 variable {G : Type*} [AddCommGroup G] (f : R → R → G)
   (h₁ : ∀ r s, r ∈ I ∨ s ∈ I → f r s + f s r = 0)
   (h₂ : ∀ r s t, r ∈ I ∨ s ∈ I ∧ t ∈ I → f r s + f r t = f r (s + t - r * s * t))
-  (h₃ : ∀ r s t, r ∈ I ∨ s ∈ I ∨ t ∈ I → f r (s * t) = f (r * s) t + f (r * t) s)
+  (h₃ : ∀ r s t, r ∈ I → f r (s * t) = f (r * s) t + f (r * t) s)
+
+include h₁ h₃ in
+/-- In the presence of D1, the relation D3 for `r ∈ I` implies D3 for `s ∈ I`: apply it to the
+triple `(s, r, t)`. -/
+private theorem mul_right_of_mem {r s t : R} (hs : s ∈ I) :
+    f r (s * t) = f (r * s) t + f (r * t) s := by
+  have h₀ := h₁ r (s * t) (.inr (I.mul_mem_right t hs))
+  have h := h₃ s r t hs
+  rw [mul_comm s r] at h
+  rw [eq_neg_of_add_eq_zero_left h₀, eq_neg_of_add_eq_zero_left (h₁ (r * t) s (.inr hs)), h]
+  abel
 
 /-- **Universal property of `D(R, I)`**: a function on pairs satisfying the guarded relations
-D1–D3 induces an additive map `D(R, I) →+ G` sending each relative symbol `⟨r, s⟩` to `f r s`. -/
+D1–D3 induces an additive map `D(R, I) →+ G` sending each relative symbol `⟨r, s⟩` to `f r s`.
+
+The relation D3 is only required when its first input `r` lies in `I`; with D1, the cases `s ∈ I`
+and `t ∈ I` follow. Thus the two guards on D3 in the literature, `r ∈ I` (van der Kallen, Maazen and
+Stienstra) and `r ∈ I`, `s ∈ I` or `t ∈ I`, define the same group. -/
 noncomputable def lift : RelativeDennisSteinGroup I →+ G :=
   QuotientAddGroup.lift (AddSubgroup.closure (relations I))
     (FreeAddCommGroup.lift fun p : Pair I => f p.fst p.snd) <| by
@@ -248,7 +266,13 @@ noncomputable def lift : RelativeDennisSteinGroup I →+ G :=
           · exact Or.inl hr
           · exact ht.imp_right fun ht => ⟨hs, ht⟩
         rw [h₂ r s t h, sub_self]
-      · rw [h₃ r s t h, sub_sub, sub_self]
+      · have h₃' : f r (s * t) = f (r * s) t + f (r * t) s := by
+          rcases h with hr | hs | ht
+          · exact h₃ r s t hr
+          · exact mul_right_of_mem f h₁ h₃ hs
+          · rw [mul_comm s t, add_comm]
+            exact mul_right_of_mem f h₁ h₃ ht
+        rw [h₃', sub_sub, sub_self]
 
 /-- The value of `TauCeti.RelativeDennisSteinGroup.lift` on a relative symbol. -/
 @[simp]
@@ -275,6 +299,63 @@ noncomputable def toDennisSteinGroup (hI : I ≤ Ring.jacobson R) :
 theorem toDennisSteinGroup_symbol (hI : I ≤ Ring.jacobson R) {r s : R} (h : r ∈ I ∨ s ∈ I) :
     toDennisSteinGroup hI (symbol I r s) = DennisSteinGroup.symbol r s :=
   lift_symbol _ _ _ _ h
+
+section map
+
+variable {S T : Type*} [CommRing S] [CommRing T] {J : Ideal S} {K : Ideal T}
+
+/-- The map `D(R, I) →+ D(S, J)` induced by a ring homomorphism `f : R →+* S` that carries `I` into
+`J`, sending each relative symbol `⟨r, s⟩` to `⟨f r, f s⟩`. -/
+noncomputable def map (f : R →+* S) (hf : I ≤ J.comap f) :
+    RelativeDennisSteinGroup I →+ RelativeDennisSteinGroup J :=
+  lift (fun r s => symbol J (f r) (f s)) (fun _ _ _ => symbol_add_symbol_swap _ _)
+    (fun r s t h => by
+      have h' : f r ∈ J ∨ f s ∈ J ∧ f t ∈ J := h.imp (@hf r) (And.imp (@hf s) (@hf t))
+      rw [symbol_add_symbol h']
+      simp)
+    (fun r s t h => by
+      have h' : f r ∈ J := hf h
+      simpa using symbol_mul_right (s := f s) (t := f t) (.inl h'))
+
+/-- `TauCeti.RelativeDennisSteinGroup.map` on a relative symbol. The hypothesis cannot be dropped:
+`⟨r, s⟩` is zero when neither entry lies in `I`, while `f r` or `f s` may lie in `J`. -/
+@[simp]
+theorem map_symbol (f : R →+* S) (hf : I ≤ J.comap f) {r s : R} (h : r ∈ I ∨ s ∈ I) :
+    map f hf (symbol I r s) = symbol J (f r) (f s) :=
+  lift_symbol _ _ _ _ h
+
+variable (I) in
+/-- The identity morphism of the pair `(R, I)` induces the identity of `D(R, I)`. -/
+@[simp]
+theorem map_id :
+    map (RingHom.id R) (Ideal.comap_id I).ge = AddMonoidHom.id (RelativeDennisSteinGroup I) := by
+  ext r s h
+  simp [h]
+
+/-- `TauCeti.RelativeDennisSteinGroup.map` respects composition of morphisms of pairs. -/
+theorem map_comp (g : S →+* T) (f : R →+* S) (hg : J ≤ K.comap g) (hf : I ≤ J.comap f) :
+    map (g.comp f) (hf.trans (Ideal.comap_mono hg)) = (map g hg).comp (map f hf) := by
+  ext r s h
+  have h' : f r ∈ J ∨ f s ∈ J := h.imp (@hf r) (@hf s)
+  simp [h, h']
+
+/-- `TauCeti.RelativeDennisSteinGroup.map` respects composition, elementwise. -/
+theorem map_map (g : S →+* T) (f : R →+* S) (hg : J ≤ K.comap g) (hf : I ≤ J.comap f)
+    (x : RelativeDennisSteinGroup I) :
+    map g hg (map f hf x) = map (g.comp f) (hf.trans (Ideal.comap_mono hg)) x := by
+  rw [map_comp g f hg hf, AddMonoidHom.comp_apply]
+
+/-- The generator maps `D(R, I) →+ D(R)` are natural in morphisms of pairs. -/
+theorem map_toDennisSteinGroup (f : R →+* S) (hf : I ≤ J.comap f) (hI : I ≤ Ring.jacobson R)
+    (hJ : J ≤ Ring.jacobson S) (x : RelativeDennisSteinGroup I) :
+    DennisSteinGroup.map f (toDennisSteinGroup hI x) = toDennisSteinGroup hJ (map f hf x) := by
+  suffices h : (DennisSteinGroup.map f).comp (toDennisSteinGroup hI) =
+      (toDennisSteinGroup hJ).comp (map f hf) from DFunLike.congr_fun h x
+  ext r s h
+  have h' : f r ∈ J ∨ f s ∈ J := h.imp (@hf r) (@hf s)
+  simp [h, h', Ideal.isUnit_one_sub_mul_of_le_jacobson hI h]
+
+end map
 
 end RelativeDennisSteinGroup
 
