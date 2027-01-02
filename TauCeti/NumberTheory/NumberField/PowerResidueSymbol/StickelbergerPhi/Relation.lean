@@ -21,6 +21,7 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Ideal.Norm.Galois
 import TauCeti.RingTheory.Ideal.Pointwise

@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.JacobiSum.Basic
 import TauCeti.NumberTheory.LegendreSymbol.Complex
 import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Embeddings
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.IntegralClosure.Map
 
@@ -450,9 +451,8 @@ private theorem powerResidueSymbol_stickelbergerPhi_of_comap (P P' : Ideal (𝓞
   let _ := Ideal.Quotient.field P'
   let _ := Fintype.ofFinite (𝓞 K ⧸ P)
   let _ := Fintype.ofFinite (𝓞 K ⧸ P')
-  have hq : (Quotient.mk P (absNorm P' : 𝓞 K)) ≠ 0 := by
-    rw [Ne, Quotient.eq_zero_iff_mem]
-    exact natCast_notMem_of_coprime_absNorm IsPrime.ne_top' hPP'.symm
+  have hq : (Quotient.mk P (absNorm P' : 𝓞 K)) ≠ 0 :=
+    natCast_quotient_ne_zero IsPrime.ne_top' hPP'.symm
   by_cases hP : (absNorm P).Coprime m
   swap
   · rw [stickelbergerPhi_of_not_coprime P hP, powerResidueSymbol_of_not_coprime hP, map_one,
@@ -491,8 +491,7 @@ private theorem powerResidueSymbol_stickelbergerPhi_of_comap (P P' : Ideal (𝓞
   -- `f (Φ(P)) = g ^ m`, so `Φ(P) ∉ P'` and `ρ ((Φ(P) / P')_m) = gbar ^ (q - 1)`.
   have hΦ : f (stickelbergerPhi P m) = g ^ m := stickelbergerPhi_prime P hP hm hf hψ
   have hΦP' : Quotient.mk P' (stickelbergerPhi P m) ≠ 0 := by
-    rw [Ne, Quotient.eq_zero_iff_mem, ← hI, mem_comap, ← Quotient.eq_zero_iff_mem, hΦ,
-      map_pow]
+    rw [Ne, Quotient.eq_zero_iff_mem, ← hI, mem_comap, ← Quotient.eq_zero_iff_mem, hΦ, map_pow]
     exact pow_ne_zero m hg₀
   refine eq_of_pow_eq_one_of_mk_eq IsPrime.ne_top' hP' (powerResidueSymbol_pow_eq_one hΦP')
     (powerResidueSymbol_pow_eq_one hq) (hρ ?_)

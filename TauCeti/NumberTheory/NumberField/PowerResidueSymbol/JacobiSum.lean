@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.JacobiSum.Basic
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
+import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 
 /-!
 # Jacobi sums of power residue symbols

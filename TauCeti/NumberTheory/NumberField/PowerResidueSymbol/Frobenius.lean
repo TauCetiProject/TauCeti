@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.Frobenius
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
+import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.FieldTheory.Kummer.Degree
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 import TauCeti.RingTheory.Frobenius.PowerResidue
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.RootsOfUnity.Basic

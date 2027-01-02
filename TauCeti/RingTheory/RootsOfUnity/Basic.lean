@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
-import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Ring.OfSemiring
@@ -76,8 +75,8 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   `n`-th roots of unity, an injective additive map into `μₙ(M)`-valued characters of a group
   sends precisely the elements of order `n` to surjective characters.
 
-* `TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem`: in a commutative ring without zero divisors, a
-  root of unity that is congruent to `1` modulo an ideal not containing its order is `1`.
+* `TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem`: in a ring without zero divisors, a root of unity
+  that is congruent to `1` modulo a left ideal not containing its order is equal to `1`.
 * `TauCeti.exists_pow_prime_pow_eq_one_of_sub_one_mem`: in a commutative ring without zero
   divisors, a root of unity congruent to `1` modulo a proper ideal containing a prime `p` has
   `p`-power order.
@@ -246,11 +245,9 @@ theorem _root_.RingHom.restrictRootsOfUnity_bijective_of_natCast_ne_zero {R S : 
     obtain rfl : n = 1 := by simpa using hζ.eq_orderOf
     exact ⟨hinj, fun y ↦ ⟨1, by simpa using (rootsOfUnity.pow_eq_one y).symm⟩⟩
   · -- Otherwise the geometric sum of `ζ` vanishes, so `-1` exists in `R`, hence in `S`.
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
-    have hsum := (geom_sum_eq_zero_iff_pow_eq_one hζ₁ _).2 hζ.pow_eq_one
-    rw [Finset.sum_range_succ', pow_zero] at hsum
+    obtain ⟨a, ha⟩ := exists_add_one_eq_zero_of_pow_eq_one hζ₁ (NeZero.ne n) hζ.pow_eq_one
     let : CommRing S :=
-      CommSemiring.toCommRingOfAddOneEqZero (by simpa using congrArg f hsum)
+      CommSemiring.toCommRingOfAddOneEqZero (a := f a) (by simpa using congrArg f ha)
     have : Nontrivial S := nontrivial_of_ne _ _ hn
     have : IsDomain S := NoZeroDivisors.to_isDomain S
     refine hinj.bijective_of_nat_card_le ?_
@@ -284,14 +281,15 @@ theorem _root_.RingHom.map_coe_rootsOfUnityEquiv_symm_apply {R S : Type*} [CommS
     f (((f.rootsOfUnityEquiv n hn).symm ζ : Rˣ) : R) = ((ζ : Sˣ) : S) := by
   rw [← f.coe_rootsOfUnityEquiv_apply n hn, MulEquiv.apply_symm_apply]
 
-/-- In a commutative ring without zero divisors, a root of unity that is congruent to `1` modulo an
-ideal not containing its order is equal to `1`. -/
-theorem eq_one_of_pow_eq_one_of_sub_one_mem [NoZeroDivisors R] {I : Ideal R} {n : ℕ}
-    (hn : (n : R) ∉ I) {ζ : R} (hζ : ζ ^ n = 1) (hmem : ζ - 1 ∈ I) : ζ = 1 := by
+/-- In a ring without zero divisors, a root of unity that is congruent to `1` modulo a left ideal
+not containing its order is equal to `1`. -/
+theorem eq_one_of_pow_eq_one_of_sub_one_mem {R : Type*} [Ring R] [NoZeroDivisors R] {I : Ideal R}
+    {n : ℕ} (hn : (n : R) ∉ I) {ζ : R} (hζ : ζ ^ n = 1) (hmem : ζ - 1 ∈ I) : ζ = 1 := by
   by_contra hne
-  have : Nontrivial R := ⟨⟨ζ, 1, hne⟩⟩
-  let : IsDomain R := NoZeroDivisors.to_isDomain R
-  exact hn (I.mem_of_dvd (sub_one_dvd_natCast_of_pow_eq_one hζ hne) hmem)
+  -- The geometric sum of `ζ` vanishes, so `n` is a left multiple of `1 - ζ`.
+  have h := sum_geom_sum_mul_one_sub ζ n
+  rw [(geom_sum_eq_zero_iff_pow_eq_one hne n).2 hζ, sub_zero] at h
+  exact hn (h ▸ I.mul_mem_left _ (by simpa using I.neg_mem hmem))
 
 /-- In a commutative ring without zero divisors, a root of unity that is congruent to `1` modulo a
 proper ideal containing a prime `p` has `p`-power order. -/

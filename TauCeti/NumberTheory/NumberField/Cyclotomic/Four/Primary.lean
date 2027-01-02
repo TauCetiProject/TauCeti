@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Quadratic
+import TauCeti.RingTheory.DedekindDomain.Ideal.RootsOfUnity
 
 /-!
 # Primary Gaussian integers
