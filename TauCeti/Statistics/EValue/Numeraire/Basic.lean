@@ -45,20 +45,25 @@ of measures of mass at most `1`, this is the numeraire e-variable of Larsson, Ra
 
 ## Main statements
 
-* `TauCeti.IsNumeraireFor.erealIntegral_le`, `TauCeti.IsNumeraireFor.iSup_erealIntegral_eq`: a
-  numeraire has the greatest expected utility.
+* `TauCeti.IsNumeraireFor.erealIntegral_le`, `TauCeti.IsNumeraireFor.iSup_erealIntegral_eq`: an
+  almost everywhere measurable numeraire has at least the expected utility of every almost
+  everywhere measurable element of `𝓔`; if all functions of `𝓔` are almost everywhere measurable,
+  its expected utility is the supremum over `𝓔`.
 * `TauCeti.IsNumeraireFor.maxEVarUtility_eq`: the expected utility of a numeraire of the e-variables
   for `S` is the maximal expected utility `MeasureTheory.Measure.maxEVarUtility P S U`.
-* `TauCeti.IsNumeraireFor.ae_unique`: if the derivative of `U` is strictly antitone, two numeraires
-  are equal almost everywhere.
+* `TauCeti.IsNumeraireFor.ae_unique`: if the derivative of `U` is strictly antitone on `(0, ∞)`,
+  two almost everywhere measurable numeraires are equal almost everywhere.
 * `TauCeti.IsNumeraireFor.ae_eq_zero_of_eq_zero`, `TauCeti.IsNumeraireFor.ae_ne_zero`,
-  `TauCeti.IsNumeraireFor.ae_eq_top_of_eq_top`: the zeros and the infinite values of a numeraire.
+  `TauCeti.IsNumeraireFor.ae_eq_top_of_eq_top`: the zeros and the infinite values of an almost
+  everywhere measurable numeraire.
 * `TauCeti.EVarUtility.lintegral_deriv_mul_self_ne_top`: if `P` is finite, `X` is almost everywhere
   measurable and `U'(X) (1 - X)` has a finite integral, then `U'(X) X` has a finite integral.
-* `TauCeti.isNumeraireFor_iff_of_one_mem`: if `1 ∈ 𝓔` and `P` is finite, the first-order condition
-  in terms of the integrals of `U'(X) Y` and `U'(X) X`, which are in `[0, ∞]`.
+* `TauCeti.isNumeraireFor_iff_of_one_mem`: if the functions of `𝓔` are almost everywhere measurable,
+  `1 ∈ 𝓔` and `P` is finite, the first-order condition in terms of the integrals of `U'(X) Y` and
+  `U'(X) X`, which are in `[0, ∞]`.
 * `TauCeti.isNumeraireFor_log_iff`, `TauCeti.isNumeraireFor_log_iff_lintegral_div_self`,
-  `TauCeti.isNumeraire_iff`: the numeraires for the logarithm, by the integrals of ratios.
+  `TauCeti.isNumeraire_iff`: for a finite measure and almost everywhere measurable functions, the
+  numeraires for the logarithm, by the integrals of ratios.
 * `TauCeti.IsNumeraireFor.erealIntegral_log_div_nonpos`: the expected logarithm of the ratio of an
   element of `𝓔` to a numeraire for the logarithm is nonpositive.
 * `TauCeti.isNumeraireFor_one_iff`: when the constant `1` is a numeraire.
@@ -193,18 +198,11 @@ private theorem erealIntegral_ne_top (hX : IsNumeraireFor U X 𝓔 P) (hY : Y �
 almost everywhere not `-∞`, for every function `Y`. -/
 theorem ae_deriv_mul_sub_ne_bot (hX : IsNumeraireFor U X 𝓔 P) (hX_meas : AEMeasurable X P)
     (Y : 𝓧 → ℝ≥0∞) : ∀ᵐ ω ∂P, U.deriv (X ω) * ((Y ω : EReal) - X ω) ≠ ⊥ := by
-  -- The term can only be `-∞` where `X = ∞` and `U'(∞) ≠ 0`, as is seen from the case `Y = X`.
+  -- The term is `-∞` only if `U'(X) X = ∞`, which the case `Y = X` excludes.
   filter_upwards [ae_ne_bot_of_erealIntegral_ne_bot (aemeasurable_deriv_mul_sub U hX_meas hX_meas)
     (hX.erealIntegral_ne_bot hX.mem)] with ω hω
-  rcases eq_or_ne (X ω) ∞ with hX_top | hX_top
-  · rw [hX_top, U.deriv_top_mul_sub_top_ne_bot_iff] at hω
-    simp [hX_top, hω]
-  have h : (U.deriv (X ω)).toENNReal * X ω ≠ ∞ := by
-    rcases eq_or_ne (X ω) 0 with h0 | h0
-    · simp [h0]
-    · exact ENNReal.mul_ne_top (by simpa using U.deriv_ne_top h0) hX_top
-  rw [U.deriv_mul_sub_eq, sub_eq_add_neg, Ne, EReal.add_eq_bot_iff, not_or]
-  exact ⟨EReal.coe_ennreal_ne_bot _, by rwa [EReal.neg_eq_bot_iff, EReal.coe_ennreal_eq_top_iff]⟩
+  rw [U.deriv_mul_sub_eq, sub_eq_add_neg, EReal.add_ne_bot_iff] at hω ⊢
+  exact ⟨EReal.coe_ennreal_ne_bot _, hω.2⟩
 
 /-- If `X` is a numeraire of `𝓔`, `Y ∈ 𝓔` and both are almost everywhere measurable, the first-order
 term `U'(X) (Y - X)` is almost everywhere not `∞`. -/
@@ -258,12 +256,11 @@ theorem maxEVarUtility_eq (hX : IsNumeraireFor U X {Y | IsEVar Y S} P) :
 /-! ### Uniqueness -/
 
 /-- **Uniqueness of the numeraire**: if the derivative of the utility is strictly antitone on
-`[0, ∞)`, two almost everywhere measurable numeraires are equal almost everywhere. -/
+`(0, ∞)`, two almost everywhere measurable numeraires are equal almost everywhere. -/
 theorem ae_unique (hX : IsNumeraireFor U X 𝓔 P) (hY : IsNumeraireFor U Y 𝓔 P)
-    (hU : StrictAntiOn U.deriv (Iio ∞)) (hX_meas : AEMeasurable X P) (hY_meas : AEMeasurable Y P) :
-    X =ᵐ[P] Y := by
-  have hU' : StrictAnti U.deriv :=
-    U.strictAnti_deriv_of_strictAntiOn (hU.mono Ioo_subset_Iio_self)
+    (hU : StrictAntiOn U.deriv (Ioo 0 ∞)) (hX_meas : AEMeasurable X P)
+    (hY_meas : AEMeasurable Y P) : X =ᵐ[P] Y := by
+  have hU' : StrictAnti U.deriv := U.strictAnti_deriv_of_strictAntiOn hU
   have hd := aemeasurable_deriv_mul_sub U hX_meas hY_meas
   have hd' := aemeasurable_deriv_mul_sub U hY_meas hX_meas
   have hbot := hX.ae_deriv_mul_sub_ne_bot hX_meas Y
@@ -333,15 +330,26 @@ theorem lintegral_deriv_mul_self_ne_top [IsFiniteMeasure P] (hX : IsNumeraireFor
     (hX.erealIntegral_ne_top h𝓔)
 
 /-- An almost everywhere measurable numeraire `X` satisfies `∫ U'(X) Y dP ≤ ∫ U'(X) X dP` for every
-almost everywhere measurable `Y ∈ 𝓔`, for the integrals in `[0, ∞]`. The right side may be infinite.
-For the converse see `TauCeti.isNumeraireFor_iff`. -/
+`Y ∈ 𝓔`, for the lower integrals in `[0, ∞]`. The functions `Y` need not be measurable, and the
+right side may be infinite. For the converse see `TauCeti.isNumeraireFor_iff`. -/
 theorem lintegral_deriv_mul_le (hX : IsNumeraireFor U X 𝓔 P) (hY : Y ∈ 𝓔)
-    (hX_meas : AEMeasurable X P) (hY_meas : AEMeasurable Y P) :
+    (hX_meas : AEMeasurable X P) :
     ∫⁻ ω, (U.deriv (X ω)).toENNReal * Y ω ∂P ≤ ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P := by
   by_cases h : ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P = ∞
   · exact h ▸ le_top
-  · simpa [erealIntegral_deriv_mul_sub hX_meas hY_meas h, EReal.sub_nonpos] using
-      hX.erealIntegral_nonpos hY
+  -- Replace `U'(X) Y` by a measurable minorant with the same lower integral.
+  obtain ⟨g, hg, hgY, heq⟩ :=
+    exists_measurable_le_lintegral_eq P fun ω ↦ (U.deriv (X ω)).toENNReal * Y ω
+  have hle : erealIntegral P
+      (fun ω ↦ (g ω : EReal) - ((U.deriv (X ω)).toENNReal * X ω : ℝ≥0∞)) ≤ 0 := by
+    refine (erealIntegral_mono fun ω ↦ ?_).trans (hX.erealIntegral_nonpos hY)
+    rw [U.deriv_mul_sub_eq]
+    exact EReal.sub_le_sub (EReal.coe_ennreal_le_coe_ennreal_iff.2 (hgY ω)) le_rfl
+  have hXX : AEMeasurable (fun ω ↦ (U.deriv (X ω)).toENNReal * X ω) P :=
+    (aemeasurable_toENNReal_deriv U hX_meas).mul hX_meas
+  rw [erealIntegral_coe_sub_coe hg.aemeasurable hXX (.inr h), EReal.sub_nonpos] at hle
+  rw [heq]
+  exact_mod_cast hle
 
 end IsNumeraireFor
 
@@ -351,7 +359,7 @@ theorem isNumeraireFor_iff (h𝓔 : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P
     (h : ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P ≠ ∞) :
     IsNumeraireFor U X 𝓔 P ↔ X ∈ 𝓔 ∧ ∀ ⦃Y⦄, Y ∈ 𝓔 →
       ∫⁻ ω, (U.deriv (X ω)).toENNReal * Y ω ∂P ≤ ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P := by
-  refine ⟨fun hX ↦ ⟨hX.mem, fun _ hY ↦ hX.lintegral_deriv_mul_le hY (h𝓔 hX.mem) (h𝓔 hY)⟩,
+  refine ⟨fun hX ↦ ⟨hX.mem, fun _ hY ↦ hX.lintegral_deriv_mul_le hY (h𝓔 hX.mem)⟩,
     fun ⟨hX, hle⟩ ↦ ⟨hX, fun Y hY ↦ ?_, fun Y hY ↦ ?_⟩⟩ <;>
     rw [erealIntegral_deriv_mul_sub (h𝓔 hX) (h𝓔 hY) h]
   · simp [sub_eq_add_neg, EReal.add_eq_bot_iff, h]
@@ -458,11 +466,16 @@ theorem IsNumeraire.ae_unique (hX : IsNumeraire X S P) (hY : IsNumeraire Y S P) 
   IsNumeraireFor.ae_unique hX hY (EVarUtility.strictAnti_deriv_log.strictAntiOn _)
     hX.mem.measurable.aemeasurable hY.mem.measurable.aemeasurable
 
-/-- If the measures of `S` have mass at most `1`, a numeraire e-variable is almost everywhere
-positive. -/
-theorem IsNumeraire.ae_ne_zero (hX : IsNumeraire X S P) (hS : ∀ μ ∈ S, μ univ ≤ 1) :
-    ∀ᵐ ω ∂P, X ω ≠ 0 :=
-  IsNumeraireFor.ae_ne_zero hX (by simp) (isEVar_one_iff.2 hS) hX.mem.measurable.aemeasurable
+/-- If the masses of the measures of `S` are bounded by a finite constant, a numeraire e-variable is
+almost everywhere positive. -/
+theorem IsNumeraire.ae_ne_zero (hX : IsNumeraire X S P) {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (hS : ∀ μ ∈ S, μ univ ≤ C) : ∀ᵐ ω ∂P, X ω ≠ 0 := by
+  -- The constant `C⁻¹` is a positive e-variable.
+  have h : IsEVar (fun _ ↦ C⁻¹) S := ⟨measurable_const, fun μ hμ ↦ by
+    rw [lintegral_const]
+    exact (mul_le_mul_right (hS μ hμ) _).trans (ENNReal.inv_mul_le_one C)⟩
+  exact (IsNumeraireFor.ae_eq_zero_of_eq_zero hX (by simp) h hX.mem.measurable.aemeasurable
+    aemeasurable_const).mono fun _ hω h0 ↦ ENNReal.inv_ne_zero.2 hC (hω h0)
 
 /-- If the alternative `P`, a probability measure or zero, is in the effective null of `S`, and the
 measures of `S` have mass at most `1`, then `1` is a numeraire of the e-variables for `S`, for

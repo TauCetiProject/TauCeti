@@ -12,6 +12,8 @@ import TauCeti.Examples.Statistics.EValue
 /-!
 # Checks of the numeraire for a bounded utility
 
+In these examples the alternative is a finite measure.
+
 * For the bounded logarithms, the e-variables for a set of measures of mass at most `1` have a
   numeraire.
 * The e-variables for an arbitrary set of measures, for which `1` may not be an e-variable, have an
