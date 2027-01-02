@@ -17,7 +17,8 @@ import TauCeti.Algebra.Order.GroupWithZero.CovBy
 A sequence `a` in a linearly ordered commutative ring is log-convex if `aₙ₊₁² ≤ aₙ aₙ₊₂`. For
 positive terms this says that the quotients `aₙ₊₁ / aₙ` increase. The results here state it without
 division and for nonnegative terms. Interpolation bounds for real sequences are in
-`TauCeti/Analysis/Convex/Sequence/LogConvex.lean`.
+`TauCeti/Analysis/Convex/Sequence/LogConvex.lean`. The strict inequality needs no subtraction, and
+holds in an ordered commutative monoid with zero.
 
 ## Main results
 
@@ -69,7 +70,8 @@ theorem mul_succ_le_succ_mul_of_sq_le_mul (ha : ∀ n, 0 ≤ a n)
 
 /-- The quotients of successive terms of a strictly log-convex sequence increase strictly:
 `aₙ aᵢ₊₁ < aₙ₊₁ aᵢ` for `i < n`, if the terms are nonnegative. -/
-theorem mul_succ_lt_succ_mul_of_sq_lt_mul (ha : ∀ n, 0 ≤ a n)
+theorem mul_succ_lt_succ_mul_of_sq_lt_mul {M : Type*} [CommMonoidWithZero M] [PartialOrder M]
+    [PosMulStrictMono M] [PosMulReflectLT M] {a : ℕ → M} (ha : ∀ n, 0 ≤ a n)
     (hlog : ∀ n, a (n + 1) ^ 2 < a n * a (n + 2)) {i n : ℕ} (hin : i < n) :
     a n * a (i + 1) < a (n + 1) * a i := by
   rw [mul_comm, mul_comm (a (n + 1))]

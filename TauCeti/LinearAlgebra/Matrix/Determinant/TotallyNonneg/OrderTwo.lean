@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.Order.Interval.Finset.Defs
 
 import Mathlib.Order.Fin.Tuple
-import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Algebra.Order.GroupWithZero.CovBy
+import TauCeti.Data.Fin.Adjacent
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.TotallyPos
 
@@ -46,7 +45,7 @@ public section
 
 namespace Matrix
 
-variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+variable {R : Type*} [CommRing R] [PartialOrder R] [IsStrictOrderedRing R] [PosMulReflectLT R]
 
 /-- Every minor of order at most two of a matrix with rows and columns in locally finite orders is
 positive if and only if its entries are positive and so is every `2 × 2` minor on two rows and two
@@ -82,12 +81,8 @@ theorem forall_minor_le_two_pos_iff_forall_castSucc_succ {p q : ℕ}
   rw [forall_minor_le_two_pos_iff_forall_covBy]
   refine and_congr_right fun _ ↦
     ⟨fun h i j ↦ h i.castSucc_covBy_succ j.castSucc_covBy_succ, fun h i i' hi j j' hj ↦ ?_⟩
-  have hcov {n : ℕ} {a b : Fin (n + 1)} (hab : a ⋖ b) :
-      ∃ k : Fin n, a = k.castSucc ∧ b = k.succ := by
-    have := Fin.val_add_one_eq_of_covBy hab
-    exact ⟨⟨a, by omega⟩, rfl, Fin.ext (by simp; omega)⟩
-  obtain ⟨i, rfl, rfl⟩ := hcov hi
-  obtain ⟨j, rfl, rfl⟩ := hcov hj
+  obtain ⟨i, rfl, rfl⟩ := Fin.covBy_iff_exists_castSucc_succ.1 hi
+  obtain ⟨j, rfl, rfl⟩ := Fin.covBy_iff_exists_castSucc_succ.1 hj
   exact h i j
 
 /-- The minors of order at most two of this matrix are positive, but the matrix is singular, so it
