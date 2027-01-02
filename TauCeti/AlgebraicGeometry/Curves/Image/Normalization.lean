@@ -32,12 +32,20 @@ nonconstant, that is when `C` has more than one point, `C` and `C^ν` are curves
 regular (`AlgebraicGeometry.Scheme.IsCurveOver.isRegular_normalization`), and `h` is finite
 (`AlgebraicGeometry.Scheme.Hom.isFinite_of_comp_fromNormalization_eq_toImage`). The factor `h`
 need not be birational: a map from the projective line onto a nodal plane cubic can factor through
-a degree-two cover of the normalization.
+a degree-two cover of the normalization. Whatever the target, `h` is dominant
+(`AlgebraicGeometry.Scheme.Hom.isDominant_of_comp_fromNormalization_eq_toImage`) and pulls back
+the same rational functions as `g'`, since `ν` is birational
+(`AlgebraicGeometry.Scheme.Hom.fieldRange_functionFieldMap_of_comp_fromNormalization_eq_toImage`),
+so its degree is that of `X` over the image.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_fromNormalization_eq_toImage`: a morphism from a
   regular curve factors uniquely through the normalization of its scheme-theoretic image.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_of_comp_fromNormalization_eq_toImage`: the factor is
+  dominant.
+* `AlgebraicGeometry.Scheme.Hom.fieldRange_functionFieldMap_of_comp_fromNormalization_eq_toImage`:
+  the factor pulls back the same rational functions as the morphism to the image.
 * `AlgebraicGeometry.Scheme.Hom.isFinite_of_comp_fromNormalization_eq_toImage`: for a nonconstant
   morphism, the factor is finite.
 
@@ -74,7 +82,48 @@ private theorem isModification_fromNormalization_image [IsIntegral X]
     (g.image ↘ Spec (.of k))
   infer_instance
 
-variable [X.IsCurveOver k] [LocallyOfFiniteType (Z ↘ Spec (.of k))]
+variable [LocallyOfFiniteType (Z ↘ Spec (.of k))]
+
+omit [X.Over (Spec (.of k))] in
+include k in
+/-- **The factor through the normalization of the image is dominant**: for an integral scheme `X`
+and a morphism `g : X ⟶ Z` into a `k`-scheme locally of finite type over `k`, a morphism
+`h : X ⟶ C^ν` with `ν ∘ h = g.toImage` is dominant. -/
+theorem isDominant_of_comp_fromNormalization_eq_toImage [IsIntegral X]
+    {h : X ⟶ (g.image.fromSpecStalk (genericPoint g.image)).normalization}
+    (hh : h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization = g.toImage) :
+    IsDominant h := by
+  have := isModification_fromNormalization_image k g
+  have : IsDominant (h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization) := by
+    rw [hh]
+    infer_instance
+  exact IsModification.isDominant_of_isDominant_comp
+    (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization h
+
+omit [X.Over (Spec (.of k))] in
+include k in
+/-- **The factor through the normalization of the image pulls back the same rational functions**:
+for an integral scheme `X` and a morphism `g : X ⟶ Z` into a `k`-scheme locally of finite type over
+`k`, a morphism `h : X ⟶ C^ν` with `ν ∘ h = g.toImage` has the same image on rational functions as
+`g.toImage`, since `ν` is birational. So the degree of `h` is the degree of `X` over the
+scheme-theoretic image of `g`. -/
+theorem fieldRange_functionFieldMap_of_comp_fromNormalization_eq_toImage [IsIntegral X]
+    {h : X ⟶ (g.image.fromSpecStalk (genericPoint g.image)).normalization} [IsDominant h]
+    (hh : h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization = g.toImage) :
+    h.functionFieldMap.hom.fieldRange = g.toImage.functionFieldMap.hom.fieldRange := by
+  have := isModification_fromNormalization_image k g
+  -- `g.toImage^* = h^* ∘ ν^*`, where `ν^*` is an isomorphism of function fields
+  have hcomp : (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization.functionFieldMap ≫
+      h.functionFieldMap = g.toImage.functionFieldMap := by
+    rw [Scheme.Hom.eq_functionFieldMap_iff, ← hh, Spec.map_comp_assoc,
+      Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
+      Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk_assoc]
+  rw [← hcomp, CommRingCat.hom_comp, ← RingHom.map_fieldRange, RingHom.fieldRange_eq_top_iff.mpr
+    (ConcreteCategory.bijective_of_isIso
+      (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization.functionFieldMap).2,
+    Subfield.map_top]
+
+variable [X.IsCurveOver k]
 
 /-- **For a nonconstant morphism, the factor through the normalization of the image is finite**:
 for a `k`-morphism `g` into a scheme separated over `k`, if the scheme-theoretic image `C` of `g`
@@ -88,11 +137,7 @@ theorem isFinite_of_comp_fromNormalization_eq_toImage [IsSeparated (Z ↘ Spec (
   have : g.image.IsCurveOver k := g.isCurveOver_image_of_not_subsingleton hg
   have := isModification_fromNormalization_image k g
   have := homIsOver_of_comp_eq (S := Spec (.of k)) _ hh
-  have : IsDominant (h ≫ (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization) := by
-    rw [hh]
-    infer_instance
-  have := IsModification.isDominant_of_isDominant_comp
-    (g.image.fromSpecStalk (genericPoint g.image)).fromNormalization h
+  have := isDominant_of_comp_fromNormalization_eq_toImage k g hh
   have := IsCurveOver.isCurveOver_normalization k (X := g.image)
   exact h.isFinite_of_isDominant_of_isCurveOver (k := k)
 

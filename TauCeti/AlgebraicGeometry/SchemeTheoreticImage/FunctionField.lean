@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.ResidueDegree
 
 /-!
@@ -32,6 +33,9 @@ a rational function `r` along a dominant composite `Z ⟶ Y ⟶ S`, it is the pu
 * `AlgebraicGeometry.Scheme.Hom.finrank_fieldRange_functionFieldMap_toImage`: a morphism from an
   integral scheme whose map of local rings at the generic point is surjective has degree one over
   its scheme-theoretic image.
+* `AlgebraicGeometry.Scheme.Hom.fieldRange_functionFieldMap_toImage_of_comp_eq`: composing a
+  dominant morphism to an integral scheme with a closed immersion does not change the rational
+  functions pulled back from the image.
 -/
 
 public section
@@ -92,5 +96,25 @@ theorem finrank_fieldRange_functionFieldMap_toImage {X Y : Scheme.{u}} [IsIntegr
   rw [← Hom.topologicalDegree_toRationalMap, RationalMap.topologicalDegree_eq_one_iff_isIso,
     Hom.functionFieldMap_toRationalMap]
   infer_instance
+
+/-- **A closed immersion does not change the rational functions pulled back from the image**: if
+`g = f ≫ i` for a dominant morphism `f : X ⟶ Y` to an integral scheme and a closed immersion `i`,
+the scheme-theoretic image of `g` is `Y`, and the rational functions on it pull back along
+`X ⟶ g.image` to those pulled back along `f`. -/
+theorem fieldRange_functionFieldMap_toImage_of_comp_eq [IsIntegral Y] [IsDominant f]
+    {Z : Scheme.{u}} (i : Y ⟶ Z) [IsClosedImmersion i] (g : X ⟶ Z) (hg : f ≫ i = g) :
+    g.toImage.functionFieldMap.hom.fieldRange = f.functionFieldMap.hom.fieldRange := by
+  have := IsSchemeTheoreticallyDominant.of_isDominant f
+  -- `g.toImage` is `f` followed by the isomorphisms `Y ≅ f.image ≅ g.image`
+  have hcomp : (inv f.imageι ≫ (f.imageCompIso i g hg).hom).functionFieldMap ≫
+      f.functionFieldMap = g.toImage.functionFieldMap := by
+    rw [← functionFieldMap_comp]
+    congr 1
+    rw [← f.toImage_imageCompIso_hom i g hg, ← Category.assoc, cancel_mono, IsIso.comp_inv_eq,
+      f.toImage_imageι]
+  rw [← hcomp, CommRingCat.hom_comp, ← RingHom.map_fieldRange, RingHom.fieldRange_eq_top_iff.mpr
+    (ConcreteCategory.bijective_of_isIso
+      (inv f.imageι ≫ (f.imageCompIso i g hg).hom).functionFieldMap).2,
+    Subfield.map_top]
 
 end AlgebraicGeometry.Scheme.Hom
