@@ -27,14 +27,17 @@ since the product of two nonsquares is a square, it takes the value `-1` at ever
 so it is the Legendre character.
 
 The descent is proved for characters of order dividing two with values in any commutative monoid
-with zero, and the classification for values in any commutative ring. The descent holds for every
-odd `p`; every other result in this file assumes that `p` is an odd prime. None of the results holds
-for all powers of `2`: there are four quadratic characters modulo `8`.
+with zero, and the classification for values in any commutative ring. The descent, and with it the
+fact that the conductor divides `p`, holds for every odd `p`; every other result in this file
+assumes that `p` is an odd prime. None of the results holds for all powers of `2`: there are four
+quadratic characters modulo `8`.
 
 ## Main results
 
 * `DirichletCharacter.factorsThrough_of_odd_of_sq_eq_one`: for odd `p`, a character of order
   dividing two at level `p ^ k`, `k ≠ 0`, factors through `p`.
+* `DirichletCharacter.conductor_dvd_of_odd_of_sq_eq_one`: for odd `p` and every `k`, its conductor
+  divides `p`.
 * `DirichletCharacter.conductor_eq_one_or_eq_prime_of_sq_eq_one`: for an odd prime `p`, its
   conductor is `1` or `p`.
 * `DirichletCharacter.isQuadratic_iff_eq_one_or_eq_changeLevel_quadraticChar`: the classification
@@ -78,21 +81,20 @@ theorem factorsThrough_of_odd_of_sq_eq_one (hp : _root_.Odd p) (hk : k ≠ 0)
   factorsThrough_of_pow_eq_one_of_primeFactors_subset hd (Nat.primeFactors_pow p hk).subset
     (((Nat.coprime_two_left.2 hp).pow_right k).coprime_dvd_right (Nat.div_dvd_of_dvd hd)) hχ
 
-/-- The conductor of a character of order dividing two at level `p ^ k`, for an odd prime `p`,
+/-- The conductor of a character of order dividing two at level `p ^ k`, for odd `p`, prime or not,
 divides `p`. -/
-theorem conductor_dvd_prime_of_sq_eq_one (hp : p.Prime) (hp2 : p ≠ 2)
+theorem conductor_dvd_of_odd_of_sq_eq_one (hp : _root_.Odd p)
     (χ : DirichletCharacter R (p ^ k)) (hχ : χ ^ 2 = 1) : χ.conductor ∣ p := by
   rcases eq_or_ne k 0 with rfl | hk
   · exact χ.conductor_dvd_level.trans (by simp)
-  have : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  exact conductor_dvd_of_mem_conductorSet χ
-    (factorsThrough_of_odd_of_sq_eq_one (hp.odd_of_ne_two hp2) hk χ hχ)
+  have : NeZero (p ^ k) := ⟨pow_ne_zero _ hp.pos.ne'⟩
+  exact conductor_dvd_of_mem_conductorSet χ (factorsThrough_of_odd_of_sq_eq_one hp hk χ hχ)
 
 /-- The conductor of a character of order dividing two at level `p ^ k`, for an odd prime `p`, is
 `1` or `p`. -/
 theorem conductor_eq_one_or_eq_prime_of_sq_eq_one (hp : p.Prime) (hp2 : p ≠ 2)
     (χ : DirichletCharacter R (p ^ k)) (hχ : χ ^ 2 = 1) : χ.conductor = 1 ∨ χ.conductor = p :=
-  (Nat.dvd_prime hp).mp (conductor_dvd_prime_of_sq_eq_one hp hp2 χ hχ)
+  (Nat.dvd_prime hp).mp (conductor_dvd_of_odd_of_sq_eq_one (hp.odd_of_ne_two hp2) χ hχ)
 
 end Descent
 

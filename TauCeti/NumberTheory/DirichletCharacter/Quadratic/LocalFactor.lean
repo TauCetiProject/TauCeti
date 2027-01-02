@@ -80,11 +80,12 @@ theorem conductor_localFactor_two_eq_one_or_four_or_eight_of_sq_eq_one (hχ : χ
       (localFactor 2 χ).conductor = 8 :=
   conductor_eq_one_or_four_or_eight_of_sq_eq_one (localFactor_pow_eq_one hχ 2)
 
-/-- An odd prime divides the conductor of a character of order dividing two at most once. -/
-theorem factorization_conductor_le_one_of_sq_eq_one (hχ : χ ^ 2 = 1) {p : ℕ} (hp : p.Prime)
+/-- The exponent of every `p ≠ 2` in `Nat.factorization` of the conductor of a character of order
+dividing two is at most one: at a nonzero level, an odd prime divides the conductor at most once. -/
+theorem factorization_conductor_le_one_of_sq_eq_one (hχ : χ ^ 2 = 1) {p : ℕ}
     (hp2 : p ≠ 2) : χ.conductor.factorization p ≤ 1 :=
   χ.primitiveCharacter_isPrimitive.factorization_le_one_of_sq_eq_one
-    ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ) hp hp2
+    ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ) hp2
 
 /-- The odd part of the conductor of a character of order dividing two at a nonzero level is
 squarefree. -/
@@ -124,7 +125,7 @@ theorem conductor_le_prod_cube_of_sq_eq_one (χ : DirichletCharacter R N)
   · subst p
     rcases χ.factorization_two_conductor_eq_zero_or_two_or_three_of_sq_eq_one hχ with h | h | h <;>
       omega
-  · exact (χ.factorization_conductor_le_one_of_sq_eq_one hχ hp' h).trans (by decide)
+  · exact (χ.factorization_conductor_le_one_of_sq_eq_one hχ h).trans (by decide)
 
 /-- Increasing the dyadic part of a level introduces no characters of order dividing two
 whose conductor fails to divide eight times the original level. -/
@@ -172,10 +173,11 @@ theorem conductor_localFactor_two_eq_one_or_four_or_eight (hχ : χ.IsQuadratic)
       (DirichletCharacter.localFactor 2 χ).conductor = 8 :=
   conductor_localFactor_two_eq_one_or_four_or_eight_of_sq_eq_one hχ.sq_eq_one
 
-/-- An odd prime divides the conductor of a quadratic character at most once. -/
-theorem factorization_conductor_le_one (hχ : χ.IsQuadratic) {p : ℕ} (hp : p.Prime)
+/-- The exponent of every `p ≠ 2` in `Nat.factorization` of the conductor of a quadratic character
+is at most one: at a nonzero level, an odd prime divides the conductor at most once. -/
+theorem factorization_conductor_le_one (hχ : χ.IsQuadratic) {p : ℕ}
     (hp2 : p ≠ 2) : χ.conductor.factorization p ≤ 1 :=
-  factorization_conductor_le_one_of_sq_eq_one hχ.sq_eq_one hp hp2
+  factorization_conductor_le_one_of_sq_eq_one hχ.sq_eq_one hp2
 
 /-- The odd part of the conductor of a quadratic character at a nonzero level is squarefree. -/
 theorem squarefree_ordCompl_two_conductor [NeZero N] (hχ : χ.IsQuadratic) :

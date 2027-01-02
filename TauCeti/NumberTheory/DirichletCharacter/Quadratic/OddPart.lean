@@ -32,7 +32,7 @@ monoid with zero, and specialised to quadratic characters with values in a commu
 * `DirichletCharacter.factorsThrough_div_of_sq_eq_one`: a character of order dividing two at a
   level divisible by `p ^ 2`, for odd `p`, factors through `N / p`.
 * `DirichletCharacter.IsPrimitive.factorization_le_one_of_sq_eq_one`: for a primitive character of
-  order dividing two at any level `N`, `N.factorization p ≤ 1` for every odd prime `p`.
+  order dividing two at any level `N`, `N.factorization p ≤ 1` for every `p ≠ 2`.
 * `DirichletCharacter.IsPrimitive.squarefree_ordCompl_two_of_sq_eq_one`,
   `DirichletCharacter.IsPrimitive.squarefree_ordCompl_two`: the odd part of the nonzero level of
   a primitive character of order dividing two, in particular of a primitive quadratic character,
@@ -66,11 +66,14 @@ theorem factorsThrough_div_of_sq_eq_one (χ : DirichletCharacter R N)
   exact Nat.coprime_two_left.2 hp
 
 /-- **The exponent of an odd prime in the level of a primitive character of order dividing two is at
-most one.** At a nonzero level `N` this says that `p ^ 2` does not divide `N`; at level zero the
-bound holds because `Nat.factorization 0 = 0`. -/
+most one.** For a prime `p ≠ 2` and a nonzero level `N` this says that `p ^ 2` does not divide `N`.
+At level zero, and for `p` not prime, the bound holds because `Nat.factorization` is zero there. -/
 theorem IsPrimitive.factorization_le_one_of_sq_eq_one {χ : DirichletCharacter R N}
-    (hχ : χ.IsPrimitive) (hsq : χ ^ 2 = 1) {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) :
+    (hχ : χ.IsPrimitive) (hsq : χ ^ 2 = 1) {p : ℕ} (hp2 : p ≠ 2) :
     N.factorization p ≤ 1 := by
+  by_cases hp : p.Prime
+  swap
+  · simp [Nat.factorization_eq_zero_of_not_prime N hp]
   by_cases hN : N = 0
   · simp [hN]
   let : NeZero N := ⟨hN⟩
@@ -94,9 +97,7 @@ theorem IsPrimitive.squarefree_ordCompl_two_of_sq_eq_one [NeZero N]
   by_cases hp2 : p = 2
   · simp [hp2]
   rw [Finsupp.erase_ne hp2]
-  by_cases hp : p.Prime
-  · exact hχ.factorization_le_one_of_sq_eq_one hsq hp hp2
-  · simp [Nat.factorization_eq_zero_of_not_prime N hp]
+  exact hχ.factorization_le_one_of_sq_eq_one hsq hp2
 
 /-- **The odd part of a primitive quadratic conductor is squarefree.** For a primitive quadratic
 character `χ` of nonzero level `N` with values in a commutative ring, the odd part

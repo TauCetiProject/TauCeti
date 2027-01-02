@@ -60,7 +60,7 @@ theorem factorsThrough_pow_of_sq_eq_one {R : Type*} [CommMonoidWithZero R] {m j 
       rw [h₃]
       exact (Nat.prime_two.pow_dvd_iff_le_factorization (pow_ne_zero j hm)).mp
         (h₈ (hd.trans χ.conductor_dvd_level))
-  · exact (factorization_conductor_le_one_of_sq_eq_one hχ hprime hp₂).trans (by omega)
+  · exact (factorization_conductor_le_one_of_sq_eq_one hχ hp₂).trans (by omega)
 
 /-- In a tower of powers of any modulus `m`, the exponent can be capped at three for
 characters of order dividing two. -/
