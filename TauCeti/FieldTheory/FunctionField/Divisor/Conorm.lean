@@ -32,14 +32,16 @@ The conorm carries the divisor of a function `z` to the divisor of its image in 
 `F` the order function at `P'` is `e(P' ∣ P)` times the order function at `P`.  Hence it descends
 to a homomorphism of divisor class groups.
 
-The degree identity `[k' : k] · deg (Con D) = [F' : F] · deg D` is proved here from the
-fundamental identity `∑_{P' ∣ P} e(P' ∣ P) f(P' ∣ P) = [F' : F]`.  It therefore holds without a
-separability hypothesis when `F / k` is an algebraic function field; a second form assumes
-separability of `F' / F` and does not require the function-field hypothesis.  The identity is
-stated cross-multiplied, since the divisibility `[k' : k] ∣ [F' : F]` that turns it into
-`deg (Con D) = n(F'/F) · deg D` needs `F` and `k'` to be linearly disjoint over `k`; under that
-hypothesis the divided form is `degree_conorm`, with `n(F'/F)` the geometric degree of the
-extension.
+For finite `F' / F` and algebraic `k' / k`, the degree identity
+`[k' : k] · deg (Con D) = [F' : F] · deg D` is proved here from the fundamental identity
+`∑_{P' ∣ P} e(P' ∣ P) f(P' ∣ P) = [F' : F]`.  It therefore holds without a separability hypothesis
+when `F / k` is an algebraic function field; a second form assumes separability of `F' / F` and does
+not require the function-field hypothesis.  The identity is stated cross-multiplied, since the
+divisibility `[k' : k] ∣ [F' : F]` that turns it into `deg (Con D) = n(F'/F) · deg D` needs `F` and
+`k'` to be linearly disjoint over `k`; under that hypothesis the divided form is `degree_conorm`,
+with `n(F'/F)` the geometric degree of the extension.  Stichtenoth's Corollary 3.6.4 is the divided
+form for every algebraic extension of function fields over perfect exact constant fields, also if
+`[F' : F]` is infinite; only the case of finite `[F' : F]` is proved here.
 
 ## Main definitions
 
@@ -61,20 +63,22 @@ extension.
   (Stichtenoth, Proposition 3.1.9).
 * `TauCeti.Divisor.conorm_zeros` and `TauCeti.Divisor.conorm_poles`: the conorm of the zero and
   pole divisors of `z` are those of the image of `z`.
-* `TauCeti.Divisor.conorm_injective`: the conorm is injective.
+* `TauCeti.Divisor.conorm_injective`: the conorm is injective, if `F' / k'` is a function field and
+  `k' / k` is algebraic.
 * `TauCeti.Divisor.exists_le_conorm`: every divisor of `F' / k'` is bounded above by a conorm.
 * `TauCeti.Divisor.finrank_mul_degree_conorm`: **the degree of a conorm**,
-  `[k' : k] · deg (Con D) = [F' : F] · deg D` for an algebraic function field, without a
-  separability hypothesis (Stichtenoth, Corollary 3.1.14).
+  `[k' : k] · deg (Con D) = [F' : F] · deg D` for a finite extension `F' / F` of an algebraic
+  function field with `k' / k` algebraic, without a separability hypothesis (Stichtenoth,
+  Corollary 3.1.14).
 * `TauCeti.Divisor.finrank_mul_degree_conorm_of_isSeparable`: the same identity for an arbitrary
-  lower field when `F' / F` is separable.
+  lower field when `F' / F` is finite separable and `k' / k` is algebraic.
 * `TauCeti.Divisor.degree_conorm`: the same identity divided through by `[k' : k]`, for `F` and
   `k'` linearly disjoint over `k`: `deg (Con D) = n(F'/F) · deg D` (Stichtenoth,
-  Corollary 3.6.4).
-* `TauCeti.Divisor.degree_conorm_of_finrank_eq_finrank`: `deg (Con D) = deg D` when `F' = F · k'`
-  and `[F' : F] = [k' : k]`.
-* `TauCeti.Divisor.degree_conorm_of_finrank_eq_one`: `deg (Con D) = [F' : F] · deg D` when the
-  constant field does not grow, read straight off the cross-multiplied identity.
+  Corollary 3.6.4, for finite `F' / F`).
+* `TauCeti.Divisor.degree_conorm_of_finrank_eq_finrank`: `deg (Con D) = deg D` when `F' / F` is
+  finite, `F' = F · k'` and `[F' : F] = [k' : k]`.
+* `TauCeti.Divisor.degree_conorm_of_finrank_eq_one`: `deg (Con D) = [F' : F] · deg D` when `F' / F`
+  is finite and the constant field does not grow, read straight off the cross-multiplied identity.
 
 ## Implementation notes
 
@@ -97,7 +101,7 @@ with ramification indices as weights. Its evaluation lemma gives the coefficient
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Sections III.1 and III.6.  The conorm and its cross-multiplied degree identity are III.1
   (Definition 3.1.8, Proposition 3.1.9, Corollary 3.1.14); the quotient-valued degree identity
-  `deg (Con A) = [F' : F·k'] · deg A` is Corollary 3.6.4.
+  `deg (Con A) = [F' : F·k'] · deg A` is Corollary 3.6.4, which also covers infinite `F' / F`.
 -/
 
 public section
@@ -242,8 +246,9 @@ theorem exists_le_conorm (D' : Divisor k' F') : ∃ D : Divisor k F, D' ≤ cono
     exact (zsmul_le_zsmul_left (WeilDivisor.ofPoint_nonneg P') le_sup_left).trans
       (zsmul_le_zsmul_right le_sup_right (ofPoint_le_conorm_ofPoint_restrict k' F' P'))
 
-/-- **The conorm is injective**: every place of `F / k` is the restriction of a place of `F' / k'`,
-and the ramification indices are nonzero. -/
+/-- **The conorm is injective**, if `F' / k'` is a function field and `k' / k` is algebraic: every
+place of `F / k` is the restriction of a place of `F' / k'`, and the ramification indices are
+nonzero. -/
 theorem conorm_injective [Algebra.IsIntegral k k'] (hF' : IsFunctionField k' F') :
     Function.Injective (conorm k' F' : Divisor k F → Divisor k' F') := by
   intro D E h
@@ -309,10 +314,10 @@ private theorem finrank_mul_degree_conorm_of_fundamental_identity
 
 variable [Algebra.IsIntegral k k']
 
-/-- **The degree of a conorm for a separable extension, cross-multiplied** (Stichtenoth,
+/-- **The degree of a conorm for a finite separable extension, cross-multiplied** (Stichtenoth,
 Corollary 3.1.14):
-`[k' : k] · deg (Con D) = [F' : F] · deg D`.  Nothing here is divided, so no divisibility is
-presupposed; dividing through by `[k' : k]` needs
+`[k' : k] · deg (Con D) = [F' : F] · deg D`, for `k' / k` algebraic.  Nothing here is divided, so no
+divisibility is presupposed; dividing through by `[k' : k]` needs
 `TauCeti.finrank_dvd_finrank_of_finrank_constantCompositum_eq`, and the divided identity is
 `TauCeti.Divisor.degree_conorm_of_isSeparable`.
 
@@ -326,7 +331,7 @@ theorem finrank_mul_degree_conorm_of_isSeparable [Algebra.IsSeparable F F'] (D :
     fun _ ↦ Set.Finite.mem_toFinset _
 
 /-- **The degree of a conorm, cross-multiplied** (Stichtenoth, Corollary 3.1.14): for an
-algebraic function field `F / k` and any finite extension `F' / F`,
+algebraic function field `F / k`, any finite extension `F' / F` and `k' / k` algebraic,
 `[k' : k] · deg (Con D) = [F' : F] · deg D`.  No separability or perfectness hypothesis is
 required.
 
@@ -357,15 +362,17 @@ private theorem degree_conorm_of_cross_mul
   ring
 
 omit [Algebra.IsIntegral k k'] in
-/-- **The degree of a conorm, divided through**: when adjoining the constant field `k'` to `F`
+/-- **The degree of a conorm, divided through**, for a finite extension `F' / F` of an algebraic
+function field: when adjoining the constant field `k'` to `F`
 costs exactly `[k' : k]` — the degree form of linear disjointness of `F` and `k'` over `k` — so
 that `[k' : k]` divides `[F' : F]` with quotient the geometric degree `n(F'/F)`, the conorm
 multiplies degrees by `n(F'/F)`.
 
-This is Stichtenoth's Corollary 3.6.4.  The cross-multiplied
-`TauCeti.Divisor.finrank_mul_degree_conorm` (Corollary 3.1.14) is the form that holds without
-linear disjointness, and this is that identity divided through by `[k' : k]`.  No separability or
-perfectness hypothesis is required.
+This is Stichtenoth's Corollary 3.6.4 for finite `[F' : F]`.  His statement assumes perfect exact
+constant fields and also covers infinite algebraic `F' / F`, which the hypotheses here exclude.  The
+cross-multiplied `TauCeti.Divisor.finrank_mul_degree_conorm` (Corollary 3.1.14) is the form that
+holds without linear disjointness, for `k' / k` algebraic, and this is that identity divided through
+by `[k' : k]`.  No separability or perfectness hypothesis is required.
 
 The hypothesis `h` is supplied by
 `TauCeti.finrank_constantCompositum_eq_finrank_of_isSeparable` whenever `k' / k` is finite
@@ -381,8 +388,9 @@ theorem degree_conorm (hF : IsFunctionField k F)
   degree_conorm_of_cross_mul k' F' h D (finrank_mul_degree_conorm k' F' hF D)
 
 omit [Algebra.IsIntegral k k'] in
-/-- **The conorm preserves degrees when `F' = F · k'` and `[F' : F] = [k' : k]`**: the geometric
-degree is then one, so `deg (Con D) = deg D`. No separability of `k' / k` is assumed. -/
+/-- **The conorm preserves degrees when `F' = F · k'` and `[F' : F] = [k' : k]`**, for a finite
+extension `F' / F` of an algebraic function field: the geometric degree is then one, so
+`deg (Con D) = deg D`. No separability of `k' / k` is assumed. -/
 theorem degree_conorm_of_finrank_eq_finrank (hF : IsFunctionField k F)
     (h : constantCompositum F k' F' = ⊤) (hn : Module.finrank F F' = Module.finrank k k')
     (D : Divisor k F) : degree (conorm k' F' D) = degree D := by
@@ -390,7 +398,7 @@ theorem degree_conorm_of_finrank_eq_finrank (hF : IsFunctionField k F)
     (geometricDegree_eq_one_iff F k' F').2 h, Nat.cast_one, one_mul]
 
 omit [Algebra.IsIntegral k k'] in
-/-- **The degree of a conorm for a separable extension, divided through**: the version of
+/-- **The degree of a conorm for a finite separable extension, divided through**: the version of
 `TauCeti.Divisor.degree_conorm` which requires no function-field hypothesis on `F / k`, but
 instead assumes that `F' / F` is separable. -/
 theorem degree_conorm_of_isSeparable [Algebra.IsSeparable F F']
@@ -410,10 +418,10 @@ private theorem degree_conorm_of_finrank_eq_one_of_cross_mul
 
 omit [Algebra.IsIntegral k k'] in
 /-- **The conorm multiplies degrees by `[F' : F]` when the constant field does not grow**, i.e.
-when `[k' : k] = 1`. No hypothesis on where the constants sit is needed: the cross-multiplied
-identity `finrank_mul_degree_conorm` already has `[k' : k]` as its left factor, so setting it to
-one reads the degree off directly. This is the shape a curve over its own base field presents,
-where `k' = k` is that base field. -/
+when `[k' : k] = 1`, for a finite extension `F' / F` of an algebraic function field. No hypothesis
+on where the constants sit is needed: the cross-multiplied identity `finrank_mul_degree_conorm`
+already has `[k' : k]` as its left factor, so setting it to one reads the degree off directly. This
+is the shape a curve over its own base field presents, where `k' = k` is that base field. -/
 @[simp]
 theorem degree_conorm_of_finrank_eq_one (hF : IsFunctionField k F)
     (h : Module.finrank k k' = 1) (D : Divisor k F) :
@@ -423,7 +431,7 @@ theorem degree_conorm_of_finrank_eq_one (hF : IsFunctionField k F)
     (finrank_mul_degree_conorm k' F' hF D)
 
 omit [Algebra.IsIntegral k k'] in
-/-- **The conorm multiplies degrees by `[F' : F]` for a separable extension with unchanged
+/-- **The conorm multiplies degrees by `[F' : F]` for a finite separable extension with unchanged
 constants**, without requiring a function-field hypothesis on `F / k`. -/
 @[simp]
 theorem degree_conorm_of_isSeparable_of_finrank_eq_one [Algebra.IsSeparable F F']
