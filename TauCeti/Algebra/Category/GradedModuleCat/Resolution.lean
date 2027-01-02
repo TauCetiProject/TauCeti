@@ -76,6 +76,14 @@ variable (K P : ℕ → GradedModuleCat.{v} 𝒜) (ι : ∀ n, K (n + 1) ⟶ P n
   (hP : ∀ n, Module.Projective A (P n)) (hι : ∀ n, Function.Injective (ι n).hom)
   (hπ : ∀ n, Function.Surjective (π n).hom) (he : ∀ n, Function.Exact (ι n).hom (π n).hom)
 
+include hπ he in
+/-- The image of the differential into `P n` is the kernel of its cover of `K n`.
+This needs only surjectivity of the next cover and exactness at `P n`. -/
+theorem exact_comp_syzygy (n : ℕ) :
+    Function.Exact (π (n + 1) ≫ ι n).hom (π n).hom := by
+  rw [GradedModuleCat.hom_comp]
+  exact (hπ (n + 1)).comp_exact_iff_exact.mpr (he n)
+
 /-- Splice the short exact sequences `0 ⟶ K (n + 1) ⟶ P n ⟶ K n ⟶ 0` into a projective
 resolution of `K 0`. The terms retain their given gradings, so that a concrete sequence of
 covers can be used directly in computations with the resolution. -/
@@ -88,12 +96,10 @@ covers can be used directly in computations with the resolution. -/
   isHomogeneous_d n := (π (n + 1) ≫ ι n).isHomogeneous
   isHomogeneous_π := (π 0).isHomogeneous
   surjective_π := hπ 0
-  exact_d_π := by
-    rw [GradedModuleCat.hom_comp]
-    exact (hπ 1).comp_exact_iff_exact.mpr (he 0)
+  exact_d_π := exact_comp_syzygy K P ι π hπ he 0
   exact_d_d n := by
-    rw [GradedModuleCat.hom_comp, GradedModuleCat.hom_comp, (hι n).comp_exact_iff_exact]
-    exact (hπ (n + 2)).comp_exact_iff_exact.mpr (he (n + 1))
+    rw [GradedModuleCat.hom_comp (π (n + 1)) (ι n), (hι n).comp_exact_iff_exact]
+    exact exact_comp_syzygy K P ι π hπ he (n + 1)
 
 /-- The underlying module in degree `n` is the middle term of the `n`th sequence. -/
 @[simp] theorem ofSyzygies_X (n : ℕ) :

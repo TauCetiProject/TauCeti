@@ -48,15 +48,6 @@ local notation "T" => tower G h
 abbrev differential (n : ℕ) : (T (n + 1)).induced G ⟶ (T n).induced G :=
   (T (n + 1)).cover G ≫ kernelι ((T n).cover G)
 
-/-- The image of the `n`th differential is the kernel of the `n`th cover,
-the `(n + 1)`st syzygy. -/
-theorem exact_differential_cover (n : ℕ) :
-    Function.Exact (differential G h n).hom ((T n).cover G).hom := by
-  have hs := (GradedModuleCat.epi_iff_surjective _).1 ((T (n + 1)).cover_epi G)
-  -- The next syzygy is the concrete kernel of this cover.
-  exact (hs.comp_exact_iff_exact (f := (kernelι ((T n).cover G)).hom)
-    (g := ((T n).cover G).hom)).mpr (GradedModuleCat.exact_iff.mp ((T n).shortExact G).exact)
-
 /-- The projective resolution of the right augmentation module formed from the
 canonical covers. The terms reduce to the induced modules of the syzygy tower. -/
 @[expose] def resolution :
