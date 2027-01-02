@@ -25,6 +25,9 @@ the swap, it also identifies the homomorphisms `N → Hom(M, P)` with the homomo
 
 * `TensorProduct.LieModule.liftLie_symm_apply`: the inverse of the tensor-hom adjunction sends a
   homomorphism `g` to `m ↦ (n ↦ g (m ⊗ n))`.
+* `TensorProduct.LieModule.lieSpan_image2_tmul_eq_top`: if `s` generates `M` as a Lie module and
+  `t` spans `N` linearly, then the pure tensors `m ⊗ n`, `m ∈ s`, `n ∈ t`, generate `M ⊗ N` as a
+  Lie module.
 
 ## References
 
@@ -81,5 +84,37 @@ modules corresponds to `m ↦ (n ↦ g (m ⊗ n))`. -/
 theorem liftLie_symm_apply (g : M ⊗[R] N →ₗ⁅R,L⁆ P) (m : M) (n : N) :
     (liftLie R L M N P).symm g m n = g (m ⊗ₜ n) := by
   rw [← liftLie_apply, LinearEquiv.apply_symm_apply]
+
+/-- **Generators of a tensor product of Lie modules.** If `s` generates `M` as a Lie module and
+`t` spans `N` as an `R`-module, then the pure tensors `m ⊗ₜ n` with `m ∈ s` and `n ∈ t` generate
+`M ⊗ N` as a Lie module. In particular the tensor product of a finitely generated Lie module with a
+finitely generated `R`-module is a finitely generated Lie module.
+
+Only `N` needs to be spanned linearly: the identity `⁅x, m⁆ ⊗ₜ n = ⁅x, m ⊗ₜ n⁆ - m ⊗ₜ ⁅x, n⁆`
+moves the action of `L` from the first factor onto the tensor product. -/
+theorem lieSpan_image2_tmul_eq_top {s : Set M} {t : Set N}
+    (hs : LieSubmodule.lieSpan R L s = ⊤) (ht : Submodule.span R t = ⊤) :
+    LieSubmodule.lieSpan R L (Set.image2 (· ⊗ₜ[R] ·) s t) = ⊤ := by
+  set P := LieSubmodule.lieSpan R L (Set.image2 (· ⊗ₜ[R] ·) s t)
+  have key (m : M) (n : N) : m ⊗ₜ[R] n ∈ P := by
+    have hm : m ∈ LieSubmodule.lieSpan R L s := hs ▸ LieSubmodule.mem_top m
+    induction hm using LieSubmodule.lieSpan_induction generalizing n with
+    | mem m hm =>
+      induction (ht ▸ Submodule.mem_top : n ∈ Submodule.span R t) using
+        Submodule.span_induction with
+      | mem n hn => exact LieSubmodule.subset_lieSpan (Set.mem_image2_of_mem hm hn)
+      | zero => rw [TensorProduct.tmul_zero]; exact zero_mem P
+      | add _ _ _ _ h₁ h₂ => rw [TensorProduct.tmul_add]; exact add_mem h₁ h₂
+      | smul c _ _ h => rw [TensorProduct.tmul_smul]; exact P.smul_mem c h
+    | zero => rw [TensorProduct.zero_tmul]; exact zero_mem P
+    | add _ _ _ _ h₁ h₂ => rw [TensorProduct.add_tmul]; exact add_mem (h₁ n) (h₂ n)
+    | smul c _ _ h => rw [← TensorProduct.smul_tmul']; exact P.smul_mem c (h n)
+    | lie x m _ h =>
+      rw [← add_sub_cancel_right (⁅x, m⁆ ⊗ₜ[R] n) (m ⊗ₜ[R] ⁅x, n⁆), ← lie_tmul_right]
+      exact sub_mem (P.lie_mem (h n)) (h _)
+  rw [← LieSubmodule.toSubmodule_eq_top, eq_top_iff, ← TensorProduct.span_tmul_eq_top,
+    Submodule.span_le]
+  rintro _ ⟨m, n, rfl⟩
+  exact key m n
 
 end TensorProduct.LieModule
