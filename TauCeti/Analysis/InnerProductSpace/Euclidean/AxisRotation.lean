@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.CrossProduct
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
+public import TauCeti.RepresentationTheory.SU2.RotationTorus
 import Mathlib.Topology.Algebra.Star.Unitary
 import TauCeti.Analysis.Complex.Circle.Basic
 
@@ -37,6 +38,8 @@ The `Spinᶜ(3)` lift of these rotations is `TauCeti.axisSpinCLift`, in
 * `TauCeti.axisRotate w`: the map of `ℝ³` fixing `x₀` and multiplying `x₁ + i x₂` by the complex
   number `w`, the rotation about the first axis by `w` when `‖w‖ = 1`.
 * `TauCeti.axisRotateCLM w`: the map `axisRotate w` as a continuous linear map.
+* `TauCeti.axisClutching`: the circle of rotations about the first axis, as a continuous
+  homomorphism to matrix `SO(3)`.
 
 ## Main results
 
@@ -406,11 +409,12 @@ def axisRotateCLM (w : ℂ) : ℝ³ →L[ℝ] ℝ³ :=
 theorem coe_axisRotateCLM (w : ℂ) : ⇑(axisRotateCLM w) = axisRotate w :=
   (rfl)
 
-open Matrix in
+open _root_.Matrix in
 /-- **A rotation about the first axis preserves the triple product** `x ⬝ (a × b)`. -/
 theorem dotProduct_cross_axisRotate {w : ℂ} (hw : ‖w‖ = 1) (x a b : ℝ³) :
-    WithLp.ofLp (axisRotate w x) ⬝ᵥ WithLp.ofLp (axisRotate w a) ⨯₃ WithLp.ofLp (axisRotate w b) =
-      WithLp.ofLp x ⬝ᵥ WithLp.ofLp a ⨯₃ WithLp.ofLp b := by
+    dotProduct (WithLp.ofLp (axisRotate w x))
+        (crossProduct (WithLp.ofLp (axisRotate w a)) (WithLp.ofLp (axisRotate w b))) =
+      dotProduct (WithLp.ofLp x) (crossProduct (WithLp.ofLp a) (WithLp.ofLp b)) := by
   have hw' := Complex.re_sq_add_im_sq_of_mem_sphere (mem_sphere_zero_iff_norm.2 hw)
   simp only [dotProduct, cross_apply, Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue,
     axisRotate_apply_one, axisRotate_apply_two, axisRotate_apply_zero, Fin.sum_univ_three,
@@ -461,3 +465,56 @@ theorem axisRotationAngle_surjective : Function.Surjective axisRotationAngle := 
   · simp [im_axisRotationAngle, hg]
 
 end TauCeti
+
+namespace TauCeti
+
+/-- Positive complex rotation in coordinates 1 and 2, fixing the real axis. -/
+def axisClutching : Circle →ₜ* Matrix.specialOrthogonalGroup (Fin 3) ℝ :=
+  (Matrix.specialUnitaryReindexContinuousMulEquiv ℝ
+      (Equiv.swap (0 : Fin 3) 2)).toContinuousMonoidHom.comp
+    ⟨SU2.rotationTorusHom, SU2.continuous_rotationTorusHom⟩
+
+end TauCeti
+
+namespace Circle
+
+open Matrix
+
+/-- The matrix of the axial circle action. -/
+theorem coe_axisClutching (z : Circle) :
+    (TauCeti.axisClutching z : Matrix (Fin 3) (Fin 3) ℝ) =
+      !![1, 0, 0; 0, (z : ℂ).re, -(z : ℂ).im; 0, (z : ℂ).im, (z : ℂ).re] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [TauCeti.axisClutching, Matrix.reindex_apply, Equiv.swap_apply_def]
+
+/-- The axial action uses multiplication by the circle element in the complex plane. -/
+theorem axisClutching_mulVec (z : Circle) (x : Fin 3 → ℝ) :
+    (TauCeti.axisClutching z : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ x =
+      ![x 0, (z : ℂ).re * x 1 - (z : ℂ).im * x 2,
+        (z : ℂ).im * x 1 + (z : ℂ).re * x 2] := by
+  rw [coe_axisClutching]
+  ext i
+  simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  fin_cases i <;> simp
+  ring
+
+/-- Every point of the real axis is fixed, including the two unit poles. -/
+@[simp high]
+theorem axisClutching_pole (z : Circle) (r : ℝ) :
+    (TauCeti.axisClutching z : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ Pi.single 0 r = Pi.single 0 r := by
+  rw [axisClutching_mulVec]
+  ext i
+  fin_cases i <;> simp
+
+/-- The matrix action agrees with the existing Euclidean axis rotation. -/
+theorem axisClutching_eq_axisRotate (z : Circle) (x : EuclideanSpace ℝ (Fin 3)) :
+    WithLp.toLp 2 ((TauCeti.axisClutching z : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ x.ofLp) =
+      TauCeti.axisRotate (z : ℂ) x := by
+  rw [axisClutching_mulVec]
+  ext i
+  fin_cases i <;>
+    simp [TauCeti.axisRotate_apply_zero, TauCeti.axisRotate_apply_one,
+      TauCeti.axisRotate_apply_two]
+
+end Circle
