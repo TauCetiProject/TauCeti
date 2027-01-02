@@ -53,13 +53,9 @@ theorem strictAntiOn (hf : IsContinuousCompletelyMonotoneOnIoi f)
   have hμ : 0 < bernsteinMeasure f ({0} : Set ℝ≥0)ᶜ := by
     refine pos_iff_ne_zero.2 fun h0 ↦ ?_
     obtain ⟨t, ht, hne⟩ := h
-    -- a measure concentrated at `0` has a constant Laplace transform
     refine hne ?_
-    rw [← laplaceTransform_bernsteinMeasure hf ht, ← laplaceTransform_bernsteinMeasure hf le_rfl,
-      laplaceTransform_apply, laplaceTransform_apply]
-    refine integral_congr_ae ?_
-    filter_upwards [mem_ae_iff.2 h0] with p hp
-    simp [mem_singleton_iff.1 hp]
+    rw [← laplaceTransform_bernsteinMeasure hf ht,
+      laplaceTransform_eq_measureReal_univ_of_compl_zero h0, bernsteinMeasure_real_univ hf]
   intro s hs t ht hst
   rw [← laplaceTransform_bernsteinMeasure hf hs, ← laplaceTransform_bernsteinMeasure hf ht]
   exact (bernsteinMeasure f).laplaceTransform_lt_laplaceTransform

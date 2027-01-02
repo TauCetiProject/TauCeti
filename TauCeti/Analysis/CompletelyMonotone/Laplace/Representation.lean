@@ -14,6 +14,7 @@ public import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
 -- consumed inside proofs only (the latter through the bridge `laplaceTransform_eq_mgf`).
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Moments.MGFAnalytic
+import TauCeti.Probability.Moments.Basic
 -- Non-public: `Measure.ext_of_forall_integral_exp_neg_natCast_mul_eq` supplies the
 -- Laplace-determinacy step in the uniqueness proof.
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
@@ -150,14 +151,18 @@ decreases to the right of a parameter at which the exponential kernel is integra
 lemma _root_.MeasureTheory.Measure.laplaceTransform_lt_laplaceTransform (μ : Measure ℝ≥0) {s t : ℝ}
     (hs : Integrable (fun p : ℝ≥0 => Real.exp (-(s * (p : ℝ)))) μ) (hst : s < t)
     (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) : laplaceTransform μ t < laplaceTransform μ s := by
-  have hle (p : ℝ≥0) : Real.exp (-(t * (p : ℝ))) ≤ Real.exp (-(s * (p : ℝ))) := by gcongr
-  have ht : Integrable (fun p : ℝ≥0 => Real.exp (-(t * (p : ℝ)))) μ :=
-    hs.mono' (by fun_prop) (.of_forall fun p => by simpa using hle p)
-  rw [← sub_pos, laplaceTransform_apply, laplaceTransform_apply, ← integral_sub hs ht,
-    integral_pos_iff_support_of_nonneg (fun p => sub_nonneg.2 (hle p)) (hs.sub ht)]
-  refine hμ.trans_le (measure_mono fun p hp => (sub_pos.2 (Real.exp_lt_exp.2 ?_)).ne')
-  have : (0 : ℝ) < p := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hp)
-  gcongr
+  rw [laplaceTransform_eq_mgf, ← Pi.neg_def ((↑) : ℝ≥0 → ℝ), mgf_neg, mgf_neg]
+  refine mgf_lt_mgf_of_nonneg (ae_of_all _ fun p ↦ p.coe_nonneg) ?_
+    (by simpa only [neg_mul] using hs) (neg_lt_neg hst)
+  exact (hμ.trans_le (measure_mono fun p hp ↦ NNReal.coe_pos.2 (pos_of_ne_zero hp))).ne'
+
+/-- A measure concentrated at zero has constant Laplace transform equal to its total mass. -/
+lemma laplaceTransform_eq_measureReal_univ_of_compl_zero {μ : Measure ℝ≥0}
+    (h : μ ({0} : Set ℝ≥0)ᶜ = 0) (t : ℝ) : laplaceTransform μ t = μ.real univ := by
+  rw [← laplaceTransform_zero, laplaceTransform_apply, laplaceTransform_apply]
+  refine integral_congr_ae ?_
+  filter_upwards [mem_ae_iff.2 h] with p hp
+  simp [mem_singleton_iff.1 hp]
 
 /-- Additivity of the Laplace transform in the measure, wherever the kernel is integrable
 against both summands. -/

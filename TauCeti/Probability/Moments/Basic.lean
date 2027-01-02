@@ -173,30 +173,27 @@ theorem integral_add_mul_sq [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) (a b :
     integral_add (h1.const_mul _) (h2.const_mul _), integral_const, integral_const_mul,
     probReal_univ, smul_eq_mul, one_mul, add_assoc]
 
+/-- The moment-generating function of an almost surely nonnegative variable that is positive
+on a set of positive measure strictly increases up to any argument with finite exponential
+moment. -/
+theorem mgf_lt_mgf_of_nonneg (hX0 : 0 ≤ᵐ[μ] X) (hpos : μ {ω | 0 < X ω} ≠ 0) {s t : ℝ}
+    (ht : Integrable (fun ω ↦ Real.exp (t * X ω)) μ) (hst : s < t) : mgf X μ s < mgf X μ t := by
+  by_cases hs : Integrable (fun ω ↦ Real.exp (s * X ω)) μ
+  · have hle : ∀ᵐ ω ∂μ, 0 ≤ Real.exp (t * X ω) - Real.exp (s * X ω) :=
+      hX0.mono fun ω hω ↦ sub_nonneg.2 (Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hst.le hω))
+    rw [← sub_pos, mgf, mgf, ← integral_sub ht hs,
+      integral_pos_iff_support_of_nonneg_ae hle (ht.sub hs)]
+    exact (pos_iff_ne_zero.2 hpos).trans_le (measure_mono fun ω hω ↦
+      (sub_pos.2 (Real.exp_lt_exp.2 (mul_lt_mul_of_pos_right hst hω))).ne')
+  · rw [mgf, integral_undef hs]
+    exact mgf_pos' (fun h ↦ hpos (by simp [h])) ht
+
 /-- Under a finite measure, the moment-generating function of an almost surely nonnegative random
 variable that is positive on a set of positive measure is, at every negative argument, strictly
 less than its value `μ.real Set.univ` at zero. -/
 theorem mgf_lt_measureReal_univ_of_nonneg_of_neg [IsFiniteMeasure μ] (hX0 : 0 ≤ᵐ[μ] X)
     (hpos : μ {ω | 0 < X ω} ≠ 0) {t : ℝ} (ht : t < 0) : mgf X μ t < μ.real Set.univ := by
-  by_cases hint : Integrable (fun ω ↦ Real.exp (t * X ω)) μ
-  swap
-  · -- A divergent `mgf` is `0`, below the positive total mass.
-    rw [mgf, integral_undef hint, measureReal_def]
-    exact ENNReal.toReal_pos (fun h ↦ hpos (measure_mono_null (Set.subset_univ _) h))
-      (measure_ne_top _ _)
-  have hle : ∀ᵐ ω ∂μ, Real.exp (t * X ω) ≤ 1 := by
-    filter_upwards [hX0] with ω hω
-    exact Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg ht.le hω)
-  -- `1 - exp (t * X)` is nonnegative and vanishes exactly where `X` does.
-  have hdiff : 0 < ∫ ω, (1 - Real.exp (t * X ω)) ∂μ := by
-    rw [integral_pos_iff_support_of_nonneg_ae (hle.mono fun ω hω ↦ sub_nonneg.2 hω)
-      ((integrable_const 1).sub hint)]
-    refine pos_iff_ne_zero.2 fun h0 ↦ hpos <| measure_mono_null (fun ω hω ↦ ?_) h0
-    have : t * X ω < 0 := mul_neg_of_neg_of_pos ht hω
-    simp [Function.mem_support, sub_eq_zero, (Real.exp_lt_one_iff.2 this).ne']
-  rw [integral_sub (integrable_const 1) hint, integral_const, smul_eq_mul, mul_one] at hdiff
-  rw [mgf]
-  linarith
+  simpa only [mgf_zero'] using mgf_lt_mgf_of_nonneg hX0 hpos (by simp) ht
 
 /-- **The moment-generating function of a convolution is the product of the two
 moment-generating functions.** This is the transform companion of `MeasureTheory.charFun_conv`.
