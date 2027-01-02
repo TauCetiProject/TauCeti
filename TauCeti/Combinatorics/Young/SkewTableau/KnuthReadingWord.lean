@@ -24,9 +24,12 @@ For example, the tableau of shape `(4, 4, 3) / (2)` with rows `1 2`, `3 5 6 8` a
 Knuth reading word `4 7 9 3 5 6 8 1 2`.
 
 The letters of the word are the entries of the tableau, with multiplicity
-(`TauCeti.SkewSemistandardYoungTableau.coe_knuthReadingWord`), and a tableau of a given skew shape
-is determined by its word (`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_injective`). The
-word is that of the list of rows of the tableau, in the sense of `List.rowsKnuthReadingWord`
+(`TauCeti.SkewSemistandardYoungTableau.coe_knuthReadingWord`), so the words of two tableaux are
+rearrangements of each other exactly when the tableaux have the same content
+(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_perm_iff`), and a tableau of a given skew
+shape is determined by its word
+(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_injective`). The word is that of the list of
+rows of the tableau, in the sense of `List.rowsKnuthReadingWord`
 (`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_rowsKnuthReadingWord`).
 
 The word of a row (`TauCeti.SkewSemistandardYoungTableau.rowKnuthReadingWord`) can be split into
@@ -292,6 +295,15 @@ theorem coe_knuthReadingWord (T : SkewSemistandardYoungTableau inner outer) :
     (T.knuthReadingWord : Multiset ℕ) = Finsupp.toMultiset T.content := by
   ext k
   rw [Multiset.coe_count, count_knuthReadingWord, Finsupp.count_toMultiset]
+
+/-- **The Knuth reading words of two tableaux have the same letters exactly when the tableaux have
+the same content.** -/
+@[simp]
+theorem knuthReadingWord_perm_iff {inner' outer' : YoungDiagram}
+    {S : SkewSemistandardYoungTableau inner outer}
+    {T : SkewSemistandardYoungTableau inner' outer'} :
+    S.knuthReadingWord.Perm T.knuthReadingWord ↔ S.content = T.content := by
+  simp only [perm_iff_count, count_knuthReadingWord, DFunLike.ext_iff]
 
 /-- The Knuth reading word has as many letters as the skew shape has cells. -/
 @[simp]

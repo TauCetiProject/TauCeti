@@ -33,6 +33,8 @@ word receive increasing ranks from left to right.
   of a word, from those of its standardization.
 * `TauCeti.robinsonSchensted_stdWord_snd` and `TauCeti.robinsonSchensted_stdWord_fst`: the same,
   for a word given as a list.
+* `List.Perm.knuthEquiv_stdWord_iff`: two words with the same letters are Knuth equivalent exactly
+  when their standardizations are.
 * `List.wordShape_ofFn_standardize` and `List.wordShape_stdWord`: a word and its standardization
   have the same shape.
 * `TauCeti.robinsonSchenstedKnuth_ofFn_eq_map_standardize`: the insertion and recording tableaux of
@@ -98,6 +100,18 @@ theorem robinsonSchensted_stdWord_fst (w : List β) :
   conv_rhs => rw [← ofFn_get w, robinsonSchensted_ofFn_eq_map_standardize]
   rw [stdWord_eq_map_val, robinsonSchensted_map_of_strictMono Fin.val_strictMono]
   simp [Function.comp_def, getElem_mergeSort]
+
+/-- **Words with the same letters are Knuth equivalent exactly when their standardizations are.**
+The letters matter: the words `0 0` and `0 1` have the same standardization. -/
+theorem _root_.List.Perm.knuthEquiv_stdWord_iff {u v : List β} (h : u.Perm v) :
+    KnuthEquiv u.stdWord v.stdWord ↔ KnuthEquiv u v := by
+  refine ⟨fun hk => ?_, fun hk => hk.stdWord⟩
+  have hsort : u.mergeSort (· ≤ ·) = v.mergeSort (· ≤ ·) :=
+    ((mergeSort_perm u _).trans (h.trans (mergeSort_perm v _).symm)).eq_of_sortedLE
+      sortedLE_mergeSort sortedLE_mergeSort
+  rw [knuthEquiv_iff_robinsonSchensted_fst_eq] at hk ⊢
+  refine map_injective_iff.mpr (map_injective_iff.mpr (Option.some_injective β)) ?_
+  rw [← robinsonSchensted_stdWord_fst, ← robinsonSchensted_stdWord_fst, hk, hsort]
 
 /-- **A word and its standardization have the same shape.** -/
 @[simp]

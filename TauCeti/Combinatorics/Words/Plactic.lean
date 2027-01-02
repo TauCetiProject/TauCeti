@@ -44,7 +44,8 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 * `List.KnuthEquiv.stdWord`: it is preserved by standardization.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
-  (`List.KnuthEquiv.filter_le`).
+  (`List.KnuthEquiv.filter_le`). `List.KnuthEquiv.filter_mem_of_subset` passes from the letters in
+  a set to those in a smaller order-connected set.
 * `List.KnuthEquiv.pairwise_not_gt_iff` and `List.KnuthEquiv.pair_sublist_iff`: it preserves
   whether a word has inversions, and the inversions between neighbouring letters.
 * `List.KnuthEquiv.eq_of_sortedLE`: a weakly increasing word is Knuth equivalent only to itself.
@@ -202,6 +203,23 @@ theorem KnuthEquiv.filter {p : α → Bool} (hp : {a | p a}.OrdConnected) (h : K
     have := (KnuthMove.yxz (u.filter p) (v.filter p) hxy hyz).knuthEquiv
     cases hx : p x <;> cases hz : p z <;> simp_all [filter_cons]
 
+/-- Keeping only the letters in an order-connected set preserves Knuth equivalence. This is
+`List.KnuthEquiv.filter` for a predicate given as membership in a set. -/
+theorem KnuthEquiv.filter_mem {s : Set α} [DecidablePred (· ∈ s)] (hs : s.OrdConnected)
+    (h : KnuthEquiv u v) : KnuthEquiv (u.filter (· ∈ s)) (v.filter (· ∈ s)) :=
+  h.filter (by simpa only [decide_eq_true_eq, Set.ofPred_mem_eq] using hs)
+
+/-- If the subwords of two words formed by the letters in a set are Knuth equivalent, then so are
+the subwords formed by the letters in a smaller order-connected set. -/
+theorem KnuthEquiv.filter_mem_of_subset {s t : Set α} [DecidablePred (· ∈ s)]
+    [DecidablePred (· ∈ t)] (ht : t.OrdConnected) (hts : t ⊆ s)
+    (h : KnuthEquiv (u.filter (· ∈ s)) (v.filter (· ∈ s))) :
+    KnuthEquiv (u.filter (· ∈ t)) (v.filter (· ∈ t)) := by
+  have hfilter (w : List α) : (w.filter (· ∈ s)).filter (· ∈ t) = w.filter (· ∈ t) := by
+    rw [filter_filter]
+    exact filter_congr fun a _ => by simpa using @hts a
+  simpa only [hfilter] using h.filter_mem ht
+
 /-- Deleting all letters that are not less than `k` preserves Knuth equivalence. -/
 theorem KnuthEquiv.filter_lt [DecidableLT α] (k : α) (h : KnuthEquiv u v) :
     KnuthEquiv (u.filter (· < k)) (v.filter (· < k)) :=
@@ -314,8 +332,7 @@ theorem KnuthEquiv.pair_sublist_iff [PartialOrder α] {u v : List α} {a b : α}
     · exact absurd hlt hab.lt.not_gt
     · exact hxy
     · exact absurd hlt (lt_irrefl _)
-  have hf := h.filter (p := (· ∈ Set.Icc a b)) <| by
-    simpa only [decide_eq_true_eq, Set.ofPred_mem_eq] using Set.ordConnected_Icc
+  have hf := h.filter_mem (Set.ordConnected_Icc (a := a) (b := b))
   rw [key, key, hf.pairwise_not_gt_iff]
 
 /-- The ranks of three consecutive letters compare as the letters themselves do. -/
