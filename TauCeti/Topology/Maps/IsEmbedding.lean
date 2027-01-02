@@ -9,13 +9,19 @@ public import Mathlib.Topology.Constructions
 public import TauCeti.Logic.Function.Basic
 
 /-!
-# Embeddings onto the complement of a closed set
+# Open embeddings from embeddings with a given range
 
 Let `g : A → B` be an embedding whose values lie in a subset `S` of `B`. If the range of `g` is the
 part of `S` outside a closed subset `C` of `B`, then `g`, read as a map into `S`, is an open
 embedding (`Topology.IsEmbedding.isOpenEmbedding_codRestrict_of_range_eq_sdiff`): its range is the
 preimage in `S` of the open set `Cᶜ`. This is how the interior of a face of a compactified moduli
 space, the image of a product of interiors, is shown to be open in the boundary.
+
+Likewise, if the range of `g` is `O ∩ T` for an open subset `O` of `B` and a subset `T` containing
+`S`, then `g`, read as a map into `S`, is an open embedding
+(`Topology.IsEmbedding.isOpenEmbedding_codRestrict_of_range_eq_inter`): its range is the preimage in
+`S` of `O`. This is how a chart whose range is open in Kuranishi's thickening `T` is shown to be
+open in the local model `S ⊆ T` of a moduli space.
 
 Read the same way, an embedding carries neighbourhoods to neighbourhoods within its range
 (`Topology.IsEmbedding.mem_nhdsWithin_of_image_subset`): a subset `T` of `S` whose image in `B`

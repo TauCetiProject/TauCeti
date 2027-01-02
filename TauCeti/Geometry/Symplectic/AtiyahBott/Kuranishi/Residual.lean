@@ -165,13 +165,13 @@ theorem IsResidualEquivariant.residualHarmonicRepresentation_apply_mem_source
   induction q using QuotientGroup.induction_on with
   | H u => simpa only [residualHarmonicRepresentation_mk] using hD.apply_mem_source u hy
 
-/-- An element of the stabilizer of `Θ` acts on an equivariant chart by a symplectic map. This is
-separate from the statement for the residual group, since a single proof times out. -/
+/-- An element of the stabilizer of `Θ` acts on an equivariant chart by a symplectic map. -/
 private theorem IsResidualEquivariant.isSymplecticSelfMap_stabilizerHarmonicOperator
     {D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs} (hD : IsResidualEquivariant D)
     (u : gaugeStabilizer Θ) :
     SymplecticSubspaceChart.IsSymplecticSelfMap D fun y ↦
       ⟨stabilizerHarmonicOperator hΘ B s u y, hD.apply_mem_source u y.property⟩ := by
+  -- This is separate from the statement for the residual group, since a single proof times out.
   -- Elaborate the general statement first: unifying it directly with the goal times out.
   have h := SymplecticSubspaceChart.IsEquivariant.isSymplecticSelfMap hD u
     ⟨_, fun a ↦ (sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s
