@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.Defs
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
+public import TauCeti.LinearAlgebra.RootSystem.Restrict
 
 /-!
 # The coroots of a split maximal torus
@@ -38,6 +38,9 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
   take values in `T`.
 * `TauCeti.SplitMaximalTorus.pointsHom_cocharacter_sub_zsmul_coroot`: the cocharacter of
   `y - n α_i^∨` in terms of the cocharacter of `y` and the coroot.
+* `TauCeti.SplitMaximalTorus.cocharacter_restrictIdx` and
+  `TauCeti.SplitMaximalTorus.corootPoints_restrictIdx`: restricting the root datum to some of its
+  roots changes neither the cocharacters nor the remaining coroots.
 * `TauCeti.SplitMaximalTorus.corootPoints_reflectionPerm_self`: the coroot of `-α_i` is the inverse
   of the coroot of `α_i`.
 * `TauCeti.SplitMaximalTorus.mapValue_corootPoints`: the coroots are natural in the ring of values.
@@ -97,6 +100,15 @@ theorem cocharacter_zsmul (T : SplitMaximalTorus R H r)
   rw [cocharacter_def, cocharacter_def, LinearMap.coweightCocharacter_zsmul,
     BialgHom.cocharacter_pow]
 
+/-- The cocharacter of a coweight does not change when the root datum is restricted to some of its
+roots, because the lattices and their pairing stay the same. -/
+@[simp]
+theorem cocharacter_restrictIdx (T : SplitMaximalTorus R H r)
+    (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y) (p : ι → Prop)
+    (hp : ∀ i, p i → ∀ j, p (P.reflectionPerm i j) ↔ p j) (y : Y) :
+    T.cocharacter (P.restrictIdx p hp) y = T.cocharacter P y := by
+  rw [cocharacter_def, cocharacter_def, RootPairing.restrictIdx_toLinearMap]
+
 /-- Over a nontrivial ring, distinct coweights give distinct cocharacters. -/
 theorem cocharacter_injective [Nontrivial R] (T : SplitMaximalTorus R H r)
     (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y) : Function.Injective (T.cocharacter P) :=
@@ -142,6 +154,13 @@ noncomputable def corootPoints (i : ι) : Aˣ →* WithConv (H →ₐ[R] A) :=
 theorem corootPoints_def (i : ι) :
     T.corootPoints P i = Cocharacter.pointsHom A (T.cocharacter P (P.coroot i)) :=
   (rfl)
+
+/-- The coroots of a restricted root datum are, on points, those of the original root datum. -/
+@[simp]
+theorem corootPoints_restrictIdx (p : ι → Prop)
+    (hp : ∀ i, p i → ∀ j, p (P.reflectionPerm i j) ↔ p j) (i : {i // p i}) :
+    T.corootPoints (A := A) (P.restrictIdx p hp) i = T.corootPoints P i := by
+  rw [corootPoints_def, corootPoints_def, cocharacter_restrictIdx, RootPairing.restrictIdx_coroot]
 
 /-- Subtracting `n` times the coroot `α_i^∨` from a coweight divides its cocharacter, on points, by
 `α_i^∨(cⁿ)`. -/
