@@ -113,23 +113,17 @@ finite type with `n` elements has a law within `2 ^ (n + 1) / (n + 1)!` of `Po(1
 theorem tvDist_fixedPoints_le :
     tvDist ((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x})
         (poissonMeasure 1) ≤ 2 ^ (Fintype.card α + 1) / ((Fintype.card α + 1)! : ℝ) := by
+  rw [tvDist_eq_sum_range_add_tsum_of_singleton_eq_zero fun _ hj =>
+    measureReal_map_card_fixedPoints_singleton_eq_zero (Nat.lt_of_succ_le hj)]
   set n := Fintype.card α
   set μ := (uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}
-  rw [tvDist_eq_tsum_abs_singleton,
-    ← summable_abs_measureReal_singleton_sub.sum_add_tsum_nat_add (n + 1)]
   have h₁ : ∑ j ∈ range (n + 1), |μ.real {j} - Po(1).real {j}| ≤
       ∑ j ∈ range (n + 1), 1 / ((j ! : ℝ) * (n + 1 - j)!) :=
     sum_le_sum fun j _ => abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_le j
-  have h₂ : ∑' k, |μ.real {k + (n + 1)} - Po(1).real {k + (n + 1)}| =
-      ∑' k, Po(1).real {k + (n + 1)} := by
-    refine tsum_congr fun k => ?_
-    rw [measureReal_map_card_fixedPoints_singleton_eq_zero
-      (n.lt_succ_self.trans_le (Nat.le_add_left _ _)), zero_sub, abs_neg,
-      abs_of_nonneg measureReal_nonneg]
-  have h₃ : ∑ j ∈ range (n + 1), 1 / ((j ! : ℝ) * (n + 1 - j)!) + 1 / (n + 1)! =
+  have h₂ : ∑ j ∈ range (n + 1), 1 / ((j ! : ℝ) * (n + 1 - j)!) + 1 / (n + 1)! =
       2 ^ (n + 1) / (n + 1)! := by
     simpa [sum_range_succ] using Nat.sum_range_one_div_factorial_mul_factorial (K := ℝ) (n + 1)
-  have h₄ : ∑' k, Po(1).real {k + (n + 1)} ≤ 1 / (n + 1)! :=
+  have h₃ : ∑' k, Po(1).real {k + (n + 1)} ≤ 1 / (n + 1)! :=
     (tsum_measureReal_singleton_add_le _ (n + 1)).trans <| by
       simpa only [NNReal.coe_one, one_pow] using poissonMeasure_real_Ici_le 1 (n + 1)
   linarith
@@ -210,10 +204,10 @@ theorem tvDist_fixedPoints_eq :
   have hpgf := (pgf_card_fixedPoints_eq_sum (α := α) (-1)).symm.trans (pgf_card_fixedPoints (-1))
   have hP (k : ℕ) : Po(1).real {k} = Real.exp (-1) * (1 / k !) := by
     simp [poissonMeasure_real_singleton, div_eq_mul_inv]
+  rw [tvDist_eq_sum_range_add_tsum_of_singleton_eq_zero fun _ hj =>
+    measureReal_map_card_fixedPoints_singleton_eq_zero (Nat.lt_of_succ_le hj)]
   set n := Fintype.card α
   set μ := (uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}
-  rw [tvDist_eq_tsum_abs_singleton,
-    ← summable_abs_measureReal_singleton_sub.sum_add_tsum_nat_add (n + 1)]
   have h₁ : ∑ j ∈ range (n + 1), |μ.real {j} - Po(1).real {j}| =
       (-1) ^ n * ∑ i ∈ range (n + 1), (-2 : ℝ) ^ i / (i !) -
         Real.exp (-1) * ∑ i ∈ range (n + 1), (-1 : ℝ) ^ (n + i) / i ! := by
@@ -221,15 +215,12 @@ theorem tvDist_fixedPoints_eq :
     refine sum_congr rfl fun j hj => ?_
     rw [abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_eq (mem_range_succ_iff.1 hj), hP]
     ring
-  have h₂ : ∑' k, |μ.real {k + (n + 1)} - Po(1).real {k + (n + 1)}| =
+  have h₂ : ∑' k, Po(1).real {k + (n + 1)} =
       1 - Real.exp (-1) * ∑ i ∈ range (n + 1), 1 / (i ! : ℝ) := by
     have hsum := hasSum_measureReal_singleton Po(1)
     have htail := hsum.summable.sum_add_tsum_nat_add (n + 1)
     rw [hsum.tsum_eq, probReal_univ, sum_congr rfl fun k _ => hP k, ← mul_sum] at htail
-    refine (tsum_congr fun k => ?_).trans (eq_sub_of_add_eq' htail)
-    rw [measureReal_map_card_fixedPoints_singleton_eq_zero
-      (n.lt_succ_self.trans_le (Nat.le_add_left _ _)), zero_sub, abs_neg,
-      abs_of_nonneg measureReal_nonneg]
+    exact eq_sub_of_add_eq' htail
   rw [h₁, h₂]
   simp only [add_div, sum_add_distrib]
   ring

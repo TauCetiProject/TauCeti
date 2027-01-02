@@ -114,16 +114,19 @@ theorem abs_tvDist_fixedPoints_of_card_eq_four_sub_lt (hα : Fintype.card α = 4
   have hhi := Real.exp_neg_one_lt_d9
   constructor <;> linarith
 
+omit [MeasurableSingletonClass (Perm α)] in
 /-- A uniform permutation of at most one letter fixes every letter, and the law of its number of
 fixed points is at distance `2 (1 - e^(-1))` from `Po(1)`, while the bound of
 `TauCeti.Probability.tvDist_fixedPoints_le` is `2`. -/
 theorem tvDist_fixedPoints_of_card_le_one (hα : Fintype.card α ≤ 1) :
     tvDist ((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x})
       (poissonMeasure 1) = 2 * (1 - Real.exp (-1)) := by
+  have : Subsingleton α := Fintype.card_le_one_iff_subsingleton.1 hα
   rw [tvDist_fixedPoints_eq]
   generalize Fintype.card α = n at hα ⊢
   interval_cases n <;> norm_num [sum_range_succ] <;> ring
 
+omit [MeasurableSingletonClass (Perm α)] in
 /-- For at most one letter, the distance `2 (1 - e^(-1))` is `1.2642` to within `10⁻⁴`. -/
 example (hα : Fintype.card α ≤ 1) :
     |tvDist ((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x})

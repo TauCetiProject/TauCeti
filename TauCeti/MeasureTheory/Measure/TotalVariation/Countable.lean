@@ -40,6 +40,8 @@ probability measures is at most two, not one.
 
 * `MeasureTheory.etvDist_eq_tsum_enorm_singleton`, `MeasureTheory.tvDist_eq_tsum_abs_singleton`:
   extended and real total variation distances as singleton series;
+* `MeasureTheory.tvDist_eq_sum_range_add_tsum_of_singleton_eq_zero`: on `ℕ`, the distance from `ν`
+  to a measure with no mass from `n` on, as a finite sum below `n` plus the tail of `ν`;
 * `MeasureTheory.tvDist_le_card_mul_of_forall_abs_sub_le`: on a finite type, the bound of the
   distance by the number of points times a bound on the differences of the point masses;
 * `MeasureTheory.tvDist_sq_le_card_mul_sum_sq`: on a finite type, the Cauchy–Schwarz bound of the
@@ -120,6 +122,18 @@ theorem tvDist_eq_tsum_abs_singleton :
     tvDist μ ν = ∑' x, |μ.real {x} - ν.real {x}| := by
   rw [tvDist, etvDist_eq_tsum_enorm_singleton, ENNReal.tsum_toReal_eq (by simp)]
   simp
+
+/-- If the finite measure `μ` on `ℕ` has no mass at any `k ≥ n`, then its distance from a finite
+measure `ν` is the sum of the absolute differences of the masses below `n` plus the sum of the
+masses of `ν` from `n` on. -/
+theorem tvDist_eq_sum_range_add_tsum_of_singleton_eq_zero {μ ν : Measure ℕ} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] {n : ℕ} (h : ∀ k, n ≤ k → μ.real {k} = 0) :
+    tvDist μ ν = ∑ k ∈ Finset.range n, |μ.real {k} - ν.real {k}| + ∑' k, ν.real {k + n} := by
+  rw [tvDist_eq_tsum_abs_singleton,
+    ← summable_abs_measureReal_singleton_sub.sum_add_tsum_nat_add n]
+  congr 1
+  refine tsum_congr fun k => ?_
+  rw [h _ (Nat.le_add_left n k), zero_sub, abs_neg, abs_of_nonneg measureReal_nonneg]
 
 end TotalVariation
 
