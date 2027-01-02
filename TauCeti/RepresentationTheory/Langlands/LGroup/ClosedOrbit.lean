@@ -96,7 +96,7 @@ theorem IsSemisimple.hasClosedOrbit [Finite σ.range] [IsAlgClosed k]
   obtain ⟨V, _, _, _, F, hV, hF, hFn, hs⟩ :=
     ConstantGroup.exists_isFaithful_intertwiner σ.range.subtype (σ.rangeRestrict x.right)
   refine hV.hasClosedOrbit_of_isSemisimple hF ?_ (hs _ ?_)
-  · exact (isUnit_pow_iff (orderOf_pos _).ne').mp (hFn ▸ isUnit_one)
+  · exact .of_pow_eq_one hFn (orderOf_pos _).ne'
   · rw [isSemisimple_def, toFiniteForm_apply] at hx
     exact hx
 
@@ -118,8 +118,11 @@ theorem isIntegral_twistedClassFunctionsRestrictFixed (hw : IsOfFinOrder (σ w))
   exact BialgHom.isIntegral_twistedClassFunctionsRestrictFixed π hF (orderOf_pos _).ne' hFn hσ
     (le_top.trans_eq (hV.closure_setOf_weightSpace_ne_bot_eq_top hπ).symm)
 
-/-- If the order of the automorphism by which `w` acts on `G` is nonzero in `k`, then the points of
-a `w`-stable closed diagonalizable subgroup of `G` have closed orbits under twisted conjugation. -/
+/-- **Points of the torus have closed orbits.** Let `G` be geometrically reduced and of finite type
+over an algebraically closed field `k`, and let `w` act on a diagonalizable group `T = D(X)` with a
+homomorphism to `G` through the endomorphism `f` of `X`. If the order of the automorphism by which
+`w` acts on `G` is nonzero in `k`, then the images in `G` of the points of `T` have closed orbits
+under twisted conjugation. -/
 theorem hasClosedOrbit_mapDomain [IsAlgClosed k] [Algebra.IsGeometricallyReduced k H]
     (hσ : π.comp ((σ w)⁻¹).asIso.hom.hom = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
     (hw : (orderOf (σ w) : k) ≠ 0) (t : WithConv (MonoidAlgebra k X →ₐ[k] k)) :
@@ -141,7 +144,10 @@ variable [IsAlgClosed k] [Algebra.IsGeometricallyReduced k H]
 
 include hH hπ hσ hinj
 
-/-- **Closed orbits over `w` meet the torus.** If the orbit of `g` under twisted conjugation
+/-- **Closed orbits over `w` meet the torus.** Let `G` be geometrically reductive, geometrically
+reduced and of finite type over an algebraically closed field `k`, and let `T = D(X)` be a closed
+diagonalizable subgroup on which `w` acts through `f`, such that twisted class functions are
+determined by their restriction to `T`. If the orbit of `g` under twisted conjugation
 `g ↦ x g w(x)⁻¹` is closed, then `(g, w)` is conjugate under `G(k)` to `(t, w)` for some point `t`
 of `T`. Here the order of the automorphism by which `w` acts on `G` must be nonzero in `k`. -/
 theorem exists_mk_eq_of_hasClosedOrbit (hw : (orderOf (σ w) : k) ≠ 0) {g : WithConv (H →ₐ[k] k)}
@@ -161,8 +167,9 @@ theorem exists_mk_eq_of_hasClosedOrbit (hw : (orderOf (σ w) : k) ≠ 0) {g : Wi
 
 variable [Finite σ.range]
 
-/-- **Semisimple elements over `w` are conjugate into the torus.** If `(g, w)` is semisimple, then
-it is conjugate under `G(k)` to `(t, w)` for some point `t` of `T`. -/
+/-- **Semisimple elements over `w` are conjugate into the torus.** Let `G` and `T` be as in
+`TauCeti.Langlands.LGroup.exists_mk_eq_of_hasClosedOrbit`. If `(g, w)` is semisimple, then it is
+conjugate under `G(k)` to `(t, w)` for some point `t` of `T`. -/
 theorem IsSemisimple.exists_mk_eq {g : WithConv (H →ₐ[k] k)}
     (hg : IsSemisimple (⟨g, w⟩ : LGroup σ k)) :
     ∃ t, (.mk ⟨π.mapDomain t, w⟩ : ConjClass σ k) = .mk ⟨g, w⟩ :=

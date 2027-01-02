@@ -73,8 +73,11 @@ theorem mk_eq_mk_iff_twistedConjClasses {k : Type*} [CommRing k] {H : _root_.Com
     {W : Type*} [Group W] {σ : W →* Aut H} {K : Type*} [CommRing K] [Algebra k K] {w : W}
     {x y : WithConv (H →ₐ[k] K)} : (.mk ⟨x, w⟩ : ConjClass σ K) = .mk ⟨y, w⟩ ↔
       MonoidHom.TwistedConjClasses.mk (BialgHom.mapDomain ((σ w)⁻¹).asIso.hom.hom) x = .mk _ y := by
-  rw [InlConjClasses.mk_eq_mk_iff, MonoidHom.TwistedConjClasses.mk_eq_mk_iff]
-  simp [SemidirectProduct.ext_iff, pointsAction_apply, -BialgHom.mapDomain_apply]
+  have h : (pointsAction σ K w : WithConv (H →ₐ[k] K) →* WithConv (H →ₐ[k] K)) =
+      BialgHom.mapDomain ((σ w)⁻¹).asIso.hom.hom :=
+    MonoidHom.ext fun _ ↦ pointsAction_apply ..
+  rw [← h]
+  exact InlConjClasses.mk_eq_mk_iff_twistedConjClasses
 
 section Congr
 

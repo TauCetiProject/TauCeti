@@ -192,6 +192,17 @@ theorem differential_pi {ι : Type*} [Fintype ι] [DecidableEq ι] (B : ι → T
   let _ := pi (R := R) (C := H) B c; let _ := c i
   simpa only [piProj_apply] using (piProj (R := R) (C := H) B c i).map_differential d f
 
+omit [Comodule R H N] in
+/-- A linear map that is compatible with the coactions intertwines the differentiated
+representations. Here the comodule structure on the target is an explicit argument, for use with a
+second structure on the same module. -/
+private theorem apply_differential_of_rTensor_coact (c : Comodule R H N) {f : M →ₗ[R] N}
+    (hf : f.rTensor H ∘ₗ coact (R := R) (C := H) (M := M) = c.coact ∘ₗ f)
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (m : M) :
+    f (differential (R := R) (H := H) (M := M) d m) =
+      differential (R := R) (H := H) (M := N) d (f m) :=
+  ({ toLinearMap := f, map_coact := hf } : Hom R H M N).map_differential d m
+
 /-- Let `F` be a morphism from a representation `M` to its twist by an endomorphism `σ` of the
 group, that is `F g = σ(g) F` for all points `g`. Then `F d = dσ(d) F` on `M` for each tangent
 vector `d` at the identity. -/
@@ -203,12 +214,7 @@ theorem comp_differential_eq_derivationComp {σ : H →ₐc[R] H}
       differential (R := R) (H := H) (M := M) (derivationComp σ d) ∘ₗ F := by
   refine LinearMap.ext fun m ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.comp_apply, ← differential_corestrict M σ d (F m)]
-  -- `F` is a morphism to `M` with the coaction corestricted along `σ`.
-  have h : TensorProduct.map F LinearMap.id ∘ₗ coact (R := R) (C := H) (M := M) =
-      (Corestrict (M := M) σ.toCoalgHom).coact ∘ₗ F := by
-    rw [corestrict_coact, ← hF, LinearMap.rTensor_def]
-  exact @Hom.map_differential R H M M _ _ _ _ _ _ _ _ (Corestrict σ.toCoalgHom)
-    (@Hom.mk R H M M _ _ _ _ _ _ _ _ _ (Corestrict σ.toCoalgHom) F h) d m
+  exact apply_differential_of_rTensor_coact (Corestrict σ.toCoalgHom) hF d m
 
 end TauCeti.Comodule
 

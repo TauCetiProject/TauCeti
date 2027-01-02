@@ -26,8 +26,8 @@ import TauCeti.RingTheory.Adjoin.Unit
 * `LinearMap.GeneralLinearGroup.IsSemisimple.mul_of_commute`: commuting semisimple automorphisms
   have semisimple product.
 * `LinearMap.GeneralLinearGroup.IsSemisimple.exists_eq_add_sub_of_conj`: a space of endomorphisms
-  stable under conjugation by a semisimple automorphism is the sum of the fixed space and the image
-  of `1 - ψ`, where `ψ` is the conjugation.
+  stable under conjugation by a semisimple automorphism of a finite-dimensional space over a perfect
+  field is the sum of the fixed space and the image of `1 - ψ`, where `ψ` is the conjugation.
 -/
 
 public section
@@ -199,9 +199,10 @@ theorem IsSemisimple.mul_of_commute {g h : GeneralLinearGroup K V}
   rw [Units.val_mul]
   exact hg.mul_of_commute hcomm.units_val hh
 
-/-- **Conjugation by a semisimple automorphism.** Let `g` be a semisimple automorphism of `V`, and
-let `ψ` be the restriction of the conjugation `h ↦ g h g⁻¹` to a space `D` of endomorphisms of `V`.
-Then `D` is the sum of the fixed space of `ψ` and the image of `1 - ψ`. -/
+/-- **Conjugation by a semisimple automorphism.** Let `g` be a semisimple automorphism of a
+finite-dimensional space `V` over a perfect field, and let `ψ` be the restriction of the conjugation
+`h ↦ g h g⁻¹` to a space `D` of endomorphisms of `V`. Then `D` is the sum of the fixed space of `ψ`
+and the image of `1 - ψ`. -/
 theorem IsSemisimple.exists_eq_add_sub_of_conj {g : GeneralLinearGroup K V} (hg : IsSemisimple g)
     {D : Type*} [AddCommGroup D] [Module K D] {δ : D →ₗ[K] End K V} (hδ : Function.Injective δ)
     {ψ : D →ₗ[K] D} (h : ∀ x, δ (ψ x) * g = g * δ x) (y : D) :

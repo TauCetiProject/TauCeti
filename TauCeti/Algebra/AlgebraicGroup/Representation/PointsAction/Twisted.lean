@@ -24,6 +24,7 @@ an element `w` of `W`, and `g F` is the action of `(g, w)`.
 
 * `TauCeti.Comodule.baseChange_comp_endOfPoint_eq_mapDomain`: the relation `F g = σ(g) F`.
 * `TauCeti.Comodule.endOfPoint_comp_baseChange_pow`: the powers of `g F` are given by twisted norms.
+* `TauCeti.Comodule.isUnit_endOfPoint_comp_baseChange`: `g F` is invertible if `F` is.
 * `TauCeti.Comodule.endOfPoint_mul_mul_mapDomain_inv_comp_baseChange`: twisted conjugation of `x`
   by points is conjugation of `x F` by automorphisms.
 * `TauCeti.Comodule.basePointsRepresentation_mul_eq_conj_endOfPoint_comp_baseChange`: for a
@@ -72,6 +73,13 @@ end Bialgebra
 section HopfAlgebra
 
 variable [HopfAlgebra k H] [Comodule k H M]
+
+/-- If `F` is invertible, then so is the composite `g F` with the action of a point. -/
+theorem isUnit_endOfPoint_comp_baseChange {F : End k M} (hF : IsUnit F)
+    (g : WithConv (H →ₐ[k] A)) : IsUnit (endOfPoint M g.ofConv ∘ₗ F.baseChange A) := by
+  rw [← pointsRepresentation_apply, ← Module.End.mul_eq_comp]
+  exact ((Group.isUnit g).map (pointsRepresentation M)).mul
+    (hF.map (Module.End.baseChangeHom k A M))
 
 /-- If `F g = σ(g) F` on `M` for all points `g`, then `g x σ(g)⁻¹ F` is the conjugate of `x F` by
 `g`. -/

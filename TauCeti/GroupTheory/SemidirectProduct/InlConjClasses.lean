@@ -41,6 +41,8 @@ parameters of unramified representations.
 ## Main results
 
 * `SemidirectProduct.InlConjClasses.mk_eq_mk_iff`: the characterization of equality of classes.
+* `SemidirectProduct.InlConjClasses.mk_eq_mk_iff_twistedConjClasses`: over `q`, equality of
+  classes is twisted conjugacy for `φ q`.
 * `SemidirectProduct.InlConjClasses.mk_eq_mk_iff_isConj`: over an element that acts trivially, the
   classes are conjugacy classes of the normal factor.
 * `SemidirectProduct.InlConjClasses.map_eq_map_of_forall_conj`: homomorphisms that are conjugate
@@ -82,6 +84,14 @@ theorem mk_eq_mk_iff {x y : N ⋊[φ] Q} : mk x = mk y ↔ ∃ n : N, inl n * y 
   rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Subtype.exists,
     ← range_inl_eq_ker_rightHom]
   simp [Subgroup.smul_def]
+
+/-- The classes of `(a, q)` and `(b, q)` agree exactly when `a` and `b` are twisted conjugate for
+the automorphism `φ q` of `N`. -/
+theorem mk_eq_mk_iff_twistedConjClasses {a b : N} {q : Q} :
+    (mk ⟨a, q⟩ : InlConjClasses φ) = mk ⟨b, q⟩ ↔
+      TwistedConjClasses.mk (φ q : N →* N) a = .mk _ b := by
+  rw [mk_eq_mk_iff, TwistedConjClasses.mk_eq_mk_iff]
+  simp [SemidirectProduct.ext_iff]
 
 /-- If `q` acts trivially on `N`, then the classes of `(a, q)` and `(b, q)` agree exactly when `a`
 and `b` are conjugate in `N`. -/
@@ -215,7 +225,7 @@ noncomputable def twistedConjClassesEquiv (φ : Q →* MulAut N) (q : Q) :
     refine ⟨fun c d h ↦ ?_, ?_⟩
     · obtain ⟨a, rfl⟩ := TwistedConjClasses.mk_surjective _ c
       obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ d
-      simpa [mk_eq_mk_iff, TwistedConjClasses.mk_eq_mk_iff, SemidirectProduct.ext_iff] using h
+      exact mk_eq_mk_iff_twistedConjClasses.mp (by simpa using h)
     · rintro ⟨c, rfl⟩
       induction c with | h x => exact ⟨.mk _ x.left, by simp⟩
 

@@ -188,8 +188,8 @@ to twisted class functions. -/
 theorem map_mem_twistedClassFunctions (φ : H₁ →ₐc[k] H₂) (h : φ.comp σ₁ = σ₂.comp φ) {f : H₁}
     (hf : f ∈ twistedClassFunctions σ₁) : φ f ∈ twistedClassFunctions σ₂ := by
   refine mem_twistedClassFunctions_iff_forall.mpr fun A _ _ g x ↦ ?_
-  have hφ : (φ.mapDomain (A := A)).comp σ₂.mapDomain = σ₁.mapDomain.comp φ.mapDomain := by
-    rw [← mapDomain_comp, ← h, mapDomain_comp]
+  have hφ : (φ.mapDomain (A := A)).comp σ₂.mapDomain = σ₁.mapDomain.comp φ.mapDomain :=
+    MonoidHom.ext (mapDomain_mapDomain_of_comp_eq_comp h.symm)
   rw [← mapDomain_apply_apply, ← mapDomain_apply_apply,
     ← MonoidHom.map_mul_map_mul_inv_eq_map hφ (b := x) (g := g) rfl,
     apply_mul_mul_inv_of_mem_twistedClassFunctions hf]

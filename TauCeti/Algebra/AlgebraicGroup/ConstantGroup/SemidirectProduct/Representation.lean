@@ -8,7 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
-import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.RestrictTranslation
 
 /-!
 # Representations of the semidirect product with a finite constant group
@@ -69,23 +70,19 @@ theorem rTensor_coact_corestrict_coordinateInl (q : Q) :
         coact (R := R) (C := H) (M := M) =
       corestrictCoact (M := M) ((ρ q)⁻¹).asIso.hom.hom.toCoalgHom ∘ₗ
         basePointsRepresentation M (semidirectPoint ρ R (inr q)) := by
-  let c : Comodule R H M := Corestrict (action ρ).coordinateInl.hom.toCoalgHom
-  refine (PointRepresentation.map_coact_iff_baseChange_comp_endOfPoint c
-    (Corestrict ((ρ q)⁻¹).asIso.hom.hom.toCoalgHom) _).mpr fun A p ↦ ?_
-  -- The points of `G` act through the semidirect product.
-  have hc (g : WithConv (H →ₐ[R] A)) : endOfPoint (H := H) M g.ofConv =
-      endOfPoint M (semidirectPoint ρ A (inl g)).ofConv := by
-    rw [semidirectPoint_inl, BialgHom.mapDomain_apply, ofConv_toConv]
-    exact endOfPoint_corestrict (action ρ).coordinateInl.hom g.ofConv
-  -- In `G ⋊ Q` we have `(1, q) (p, 1) = (q(p), 1) (1, q)`.
-  have hq := congrArg (fun x ↦ endOfPoint M (semidirectPoint ρ A x).ofConv) (inr_mul_inl q p)
-  simp only [map_mul, endOfPoint_convMul] at hq
-  have hp : p.ofConv.comp (((ρ q)⁻¹).asIso.hom.hom : H →ₐ[R] H) =
-      (pointsAction ρ A q p).ofConv := by
-    rw [pointsAction_apply, BialgHom.mapDomain_apply, ofConv_toConv]
-  rw [endOfPoint_corestrict ((ρ q)⁻¹).asIso.hom.hom p.ofConv, hp, hc, hc,
-    ← endOfPoint_mapValue_algebraOfId, mapValue_semidirectPoint_inr]
-  exact hq
+  let _ : Comodule R H M := Corestrict (action ρ).coordinateInl.hom.toCoalgHom
+  -- The functions `n ↦ x (q * n)` and `n ↦ x (n * q)` on `G` differ by the action of `q⁻¹`.
+  have h : ((action ρ).coordinateInl.hom.restrictMulLeft
+        (semidirectPoint ρ R (inr q))).toLinearMap =
+      (ρ q⁻¹).asIso.hom.hom.toCoalgHom.toLinearMap ∘ₗ
+        ((action ρ).coordinateInl.hom.restrictMulRight
+          (semidirectPoint ρ R (inr q))).toLinearMap :=
+    LinearMap.ext fun x ↦ (restrictMulLeft_semidirectPoint_inr ρ q x).trans
+      (congrArg (ρ q⁻¹).asIso.hom.hom (restrictMulRight_semidirectPoint_inr ρ q x).symm)
+  refine LinearMap.ext fun m ↦ ?_
+  rw [← map_inv, corestrictCoact_eq_lTensor, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearMap.comp_apply, corestrict_coact, ← BialgHom.lTensor_restrictMulLeft_coact,
+    ← BialgHom.lTensor_restrictMulRight_coact, h, LinearMap.lTensor_comp_apply]
 
 end Ring
 

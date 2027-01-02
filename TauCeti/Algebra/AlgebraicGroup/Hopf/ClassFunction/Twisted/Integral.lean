@@ -63,16 +63,6 @@ variable {k H V X : Type*} [CommGroup X] [CommRing k] [CommRing H] [HopfAlgebra 
   [AddCommGroup V] [Module k V] [Comodule k H V] {σ : H →ₐc[k] H} {F : Module.End k V} {f : X →* X}
   {π : H →ₐc[k] MonoidAlgebra k X}
 
-/-- If `F` has finite order, then the product `g F` of `F` with the action of a point is
-invertible. -/
-private theorem isUnit_endOfPoint_comp_baseChange {n : ℕ} (hn : n ≠ 0) (hFn : F ^ n = 1)
-    {A : Type*} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
-    IsUnit (endOfPoint V g.ofConv ∘ₗ F.baseChange A) := by
-  rw [← pointsRepresentation_apply, ← Module.End.mul_eq_comp]
-  have hF : IsUnit F := (isUnit_pow_iff hn).mp (hFn ▸ isUnit_one)
-  exact ((Group.isUnit g).map (pointsRepresentation V)).mul
-    (hF.map (Module.End.baseChangeHom k A V))
-
 variable (hF : F.rTensor H ∘ₗ coact (R := k) (C := H) (M := V) =
     corestrictCoact (M := V) σ.toCoalgHom ∘ₗ F) {n : ℕ} (hn : n ≠ 0) (hFn : F ^ n = 1)
 
@@ -88,8 +78,8 @@ private theorem endOfPoint_comp_baseChange_pow_one_tmul
   have h := endOfPoint_comp_baseChange_pow hF
     (π.mapDomain (toConv (AlgHom.id k (MonoidAlgebra k X)))) n
   rw [hFn, Module.End.one_eq_id, LinearMap.baseChange_id, LinearMap.comp_id,
-    twistedNorm_mapDomain hσ, mapDomain_apply, mapDomain_apply, ofConv_toConv, ofConv_toConv,
-    ofConv_toConv, AlgHom.id_comp] at h
+    ← π.mapDomain.map_twistedNorm (mapDomain_pointsMap hσ), mapDomain_apply,
+    mapDomain_apply, ofConv_toConv, ofConv_toConv, ofConv_toConv, AlgHom.id_comp] at h
   rw [h, DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace V π _ _ hv,
     twistedNorm_pointsMap_ofConv_single, one_mul, TensorProduct.smul_tmul', smul_eq_mul, mul_one,
     ofConv_toConv, AlgHom.id_apply]
@@ -111,7 +101,7 @@ private theorem exists_monic_map_eq_twistedCharpoly : ∃ Q : (twistedClassFunct
   have h0 : (Q.coeff 0 : H) = (twistedCharpoly k H V F).coeff 0 := by
     rw [← hQ, coeff_map, Subalgebra.algebraMap_apply]
   have hdet := LinearMap.isUnit_det _
-    (isUnit_endOfPoint_comp_baseChange hn hFn (toConv (AlgHom.id k H)))
+    (isUnit_endOfPoint_comp_baseChange (.of_pow_eq_one hFn hn) (toConv (AlgHom.id k H)))
   rw [LinearMap.det_eq_sign_charpoly_coeff, ofConv_toConv, ← F.twistedCharpoly_def] at hdet
   exact h0 ▸ isUnit_of_mul_isUnit_right hdet
 
@@ -135,7 +125,7 @@ private theorem isIntegralElem_single_twistedNorm_of_weightSpace_ne_bot [IsDomai
   obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).mp hx
   obtain ⟨Q, hQ, hQ0, hQF⟩ := exists_monic_map_eq_twistedCharpoly hF hn hFn
   -- The product `t F`, for the universal point `t` of `D(X)`, satisfies the polynomial `Q`.
-  obtain ⟨u, hu⟩ := isUnit_endOfPoint_comp_baseChange hn hFn
+  obtain ⟨u, hu⟩ := isUnit_endOfPoint_comp_baseChange (.of_pow_eq_one hFn hn)
     (toConv (π : H →ₐ[k] MonoidAlgebra k X))
   rw [ofConv_toConv] at hu
   have h := LinearMap.aeval_self_charpoly
@@ -175,7 +165,8 @@ private theorem isIntegralElem_single_twistedNorm [IsDomain k] {x : X}
     exact hx.symm
 
 variable (π) in
-/-- **Integrality of the restriction of twisted class functions.** Let `T = D(X)` be a
+/-- **Integrality of the restriction of twisted class functions.** Let `k` be a domain, and let
+`T = D(X)` be a
 diagonalizable group with a homomorphism to `G`, on which `σ` acts through `f`. Let `V` be a
 representation of `G`, free of finite rank, whose weights for `T` generate a group that contains
 `X ^ f`, and let `F` be an endomorphism of `V` of finite order with `F g = σ(g) F` for all points

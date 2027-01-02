@@ -48,8 +48,8 @@ on-points half of the anti-equivalence `M ↦ D(M)`.
   from `D(G')` exactly when its character is trivial on the kernel of `φ`.
 * `TauCeti.DiagonalizableGroup.twistedNorm_pointsMap_ofConv_single`: the values of the characters at
   twisted norms of points.
-* `BialgHom.mapDomain_pointsMap` and `BialgHom.twistedNorm_mapDomain`: an equivariant homomorphism
-  `D(G) → Spec H` is equivariant on points and compatible with twisted norms.
+* `BialgHom.mapDomain_pointsMap`: an equivariant homomorphism `D(G) → Spec H` is equivariant on
+  points.
 * `TauCeti.DiagonalizableGroup.groupLikePoint`: the point of `D(G)` with values in `B[G']` given by
   a homomorphism `G → G'`.
 * `TauCeti.DiagonalizableGroup.mapValue_groupLikePoint`: every point of `D(G')` with values in a
@@ -231,27 +231,14 @@ theorem twistedNorm_pointsMap_ofConv_single (f : G →* G) (n : ℕ)
       one_mul]
     simp [ih, MonoidHom.map_twistedNorm f (τ := f) (τ' := f) fun _ ↦ rfl]
 
-section MapDomain
-
-variable {H : Type*} [Semiring H] [Bialgebra R H] {π : H →ₐc[R] MonoidAlgebra R G} {σ : H →ₐc[R] H}
-  {f : G →* G} (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
-
-include hσ
-
 /-- If an endomorphism `σ` of `Spec H` induces the endomorphism of `D(G)` given by `f`, along a
 homomorphism `D(G) → Spec H`, then this homomorphism is equivariant on points. -/
-theorem _root_.BialgHom.mapDomain_pointsMap (t : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
-    π.mapDomain (pointsMap f t) = σ.mapDomain (π.mapDomain t) := by
-  rw [pointsMap, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    ← BialgHom.mapDomain_comp, hσ]
-
-/-- A homomorphism `D(G) → Spec H` that is equivariant for `f` and `σ` is compatible with twisted
-norms of points. -/
-theorem _root_.BialgHom.twistedNorm_mapDomain (n : ℕ) (t : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
-    σ.mapDomain.twistedNorm n (π.mapDomain t) = π.mapDomain ((pointsMap f).twistedNorm n t) :=
-  (π.mapDomain.map_twistedNorm (BialgHom.mapDomain_pointsMap hσ) n t).symm
-
-end MapDomain
+theorem _root_.BialgHom.mapDomain_pointsMap {H : Type*} [Semiring H] [Bialgebra R H]
+    {π : H →ₐc[R] MonoidAlgebra R G} {σ : H →ₐc[R] H} {f : G →* G}
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
+    (t : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
+    π.mapDomain (pointsMap f t) = σ.mapDomain (π.mapDomain t) :=
+  BialgHom.mapDomain_mapDomain_of_comp_eq_comp hσ.symm t
 
 /-! ### Points with values in a group algebra -/
 

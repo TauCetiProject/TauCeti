@@ -252,12 +252,19 @@ variable (k H M) in
 /-- The **characteristic polynomial** of a comodule `M` over `H`: the characteristic polynomial,
 with coefficients in `H`, of the action of the universal point `AlgHom.id k H` on `H ⊗[k] M`. For
 `M` finite free over `k` its image under every point `g` is the characteristic polynomial of the
-action of `g` (`TauCeti.Comodule.map_charpoly`). -/
+action of `g` (`TauCeti.Comodule.map_charpoly`). It is the case `F = 1` of
+`TauCeti.Comodule.twistedCharpoly` (`TauCeti.Comodule.twistedCharpoly_one`). -/
 def charpoly : H[X] :=
   (endOfPoint M (AlgHom.id k H)).charpoly
 
 theorem charpoly_def : charpoly k H M = (endOfPoint M (AlgHom.id k H)).charpoly :=
   (rfl)
+
+/-- The twisted characteristic polynomial of the identity is the characteristic polynomial. -/
+@[simp]
+theorem twistedCharpoly_one : twistedCharpoly k H M 1 = charpoly k H M := by
+  rw [End.twistedCharpoly_def, LinearMap.baseChange_one, Module.End.one_eq_id, LinearMap.comp_id,
+    charpoly_def]
 
 /-- In any finite basis, the characteristic polynomial of a comodule is the characteristic
 polynomial of its coefficient matrix. -/
@@ -273,7 +280,8 @@ action of `g` on the scalar extension. -/
 @[simp]
 theorem map_charpoly {A : Type*} [CommRing A] [Algebra k A] (g : H →ₐ[k] A) :
     (charpoly k H M).map (g : H →+* A) = (endOfPoint M g).charpoly := by
-  rw [charpoly_def, ← charpoly_endOfPoint_comp, AlgHom.comp_id]
+  rw [← twistedCharpoly_one, g.map_twistedCharpoly, LinearMap.baseChange_one,
+    Module.End.one_eq_id, LinearMap.comp_id]
 
 /-- The coefficient of the characteristic polynomial of a comodule, evaluated at a point, is the
 corresponding coefficient of the characteristic polynomial of the point action. -/
@@ -290,23 +298,14 @@ theorem charpoly_monic : (charpoly k H M).Monic :=
 @[simp]
 theorem natDegree_charpoly [StrongRankCondition k] :
     (charpoly k H M).natDegree = finrank k M := by
-  rcases subsingleton_or_nontrivial H with hH | hH
-  · -- Over the zero coalgebra the coaction vanishes, so the comodule does.
-    have : Subsingleton M := coact_eq_zero_iff (R := k) (C := H).mp (Subsingleton.elim _ _)
-    rw [finrank_zero_of_subsingleton, Polynomial.natDegree_of_subsingleton]
-  · rw [charpoly_def, LinearMap.charpoly_natDegree, finrank_baseChange]
+  rw [← twistedCharpoly_one, End.natDegree_twistedCharpoly]
 
 /-- The character is the negative of the subleading coefficient of the characteristic
 polynomial. -/
 theorem character_eq_neg_coeff_charpoly [StrongRankCondition k] (h : 0 < finrank k M) :
     character k H M = -(charpoly k H M).coeff (finrank k M - 1) := by
-  classical
-  let b := Free.chooseBasis k M
-  have : Nonempty (Free.ChooseBasisIndex k M) := by
-    rw [← Fintype.card_pos_iff, ← finrank_eq_card_chooseBasisIndex]
-    exact h
-  rw [character_eq_trace_coefficientMatrix b, charpoly_eq_charpoly_coefficientMatrix b,
-    Matrix.trace_eq_neg_charpoly_coeff, finrank_eq_card_chooseBasisIndex]
+  rw [← twistedCharacter_one, ← twistedCharpoly_one,
+    End.twistedCharacter_eq_neg_coeff_twistedCharpoly _ h]
 
 attribute [local instance] Prod in
 /-- The characteristic polynomial of the product of two comodules is the product of their
@@ -353,12 +352,8 @@ that morphism. -/
 theorem charpoly_corestrict {H' : Type*} [CommRing H'] [Bialgebra k H'] (φ : H →ₐc[k] H') :
     letI : Comodule k H' M := Corestrict φ.toCoalgHom
     charpoly k H' M = (charpoly k H M).map (φ : H →+* H') := by
-  classical
   let _ : Comodule k H' M := Corestrict φ.toCoalgHom
-  let b := Free.chooseBasis k M
-  rw [charpoly_eq_charpoly_coefficientMatrix b, charpoly_eq_charpoly_coefficientMatrix b,
-    coefficientMatrix_corestrict, ← Matrix.charpoly_map, RingHom.coe_coe]
-  exact congrArg (fun F ↦ ((coefficientMatrix b).map F).charpoly) (funext φ.toCoalgHom_apply)
+  rw [← twistedCharpoly_one, ← twistedCharpoly_one, φ.twistedCharpoly_corestrict]
 
 end RingBialgebra
 

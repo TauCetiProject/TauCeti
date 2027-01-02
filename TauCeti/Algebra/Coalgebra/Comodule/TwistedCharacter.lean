@@ -46,6 +46,10 @@ characteristic polynomial of `g F`.
 * `Module.Basis.twistedCharacter_eq_trace_coefficientMatrix_mul`: the formula in a basis.
 * `CoalgHom.twistedCharacter_corestrict`: compatibility with coalgebra morphisms, if `M` is free
   over `k`.
+* `Module.Basis.twistedCharpoly_eq_charpoly_coefficientMatrix_mul`: the twisted characteristic
+  polynomial in a basis; `Module.End.natDegree_twistedCharpoly`: its degree is the rank;
+  `Module.End.twistedCharacter_eq_neg_coeff_twistedCharpoly`: its subleading coefficient;
+  `BialgHom.twistedCharpoly_corestrict`: compatibility with bialgebra morphisms.
 * `AlgHom.map_twistedCharpoly`: the specialization of the twisted characteristic polynomial at a
   point.
 
@@ -157,8 +161,42 @@ theorem _root_.Module.End.twistedCharpoly_def (F : End k M) : twistedCharpoly k 
 theorem _root_.Module.End.monic_twistedCharpoly (F : End k M) : (twistedCharpoly k H M F).Monic :=
   LinearMap.charpoly_monic _
 
+/-- The degree of the twisted characteristic polynomial is the rank of the comodule. -/
+@[simp]
+theorem _root_.Module.End.natDegree_twistedCharpoly [StrongRankCondition k] (F : End k M) :
+    (twistedCharpoly k H M F).natDegree = finrank k M := by
+  rcases subsingleton_or_nontrivial H with hH | hH
+  · -- Over the zero coalgebra the coaction vanishes, so the comodule does.
+    have : Subsingleton M := coact_eq_zero_iff (R := k) (C := H).mp (Subsingleton.elim _ _)
+    rw [finrank_zero_of_subsingleton, Polynomial.natDegree_of_subsingleton]
+  · rw [End.twistedCharpoly_def, LinearMap.charpoly_natDegree, finrank_baseChange]
+
+/-- In a finite basis, the twisted characteristic polynomial of `F` is the characteristic polynomial
+of the product of the coefficient matrix with the matrix of `F`. -/
+theorem _root_.Module.Basis.twistedCharpoly_eq_charpoly_coefficientMatrix_mul {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (b : Basis ι k M) (F : End k M) :
+    twistedCharpoly k H M F = (coefficientMatrix (C := H) b *
+      (LinearMap.toMatrix b b F).map (algebraMap k H)).charpoly := by
+  rw [End.twistedCharpoly_def, ← LinearMap.charpoly_toMatrix _ (b.baseChange H),
+    LinearMap.toMatrix_comp _ (b.baseChange H), toMatrix_endOfPoint, AlgHom.coe_id, Matrix.map_id,
+    Basis.toMatrix_baseChange_baseChange]
+
+/-- The twisted character is the negative of the subleading coefficient of the twisted
+characteristic polynomial. -/
+theorem _root_.Module.End.twistedCharacter_eq_neg_coeff_twistedCharpoly [StrongRankCondition k]
+    (F : End k M) (h : 0 < finrank k M) :
+    twistedCharacter k H M F = -(twistedCharpoly k H M F).coeff (finrank k M - 1) := by
+  classical
+  let b := Free.chooseBasis k M
+  have : Nonempty (Free.ChooseBasisIndex k M) := by
+    rwa [← Fintype.card_pos_iff, ← finrank_eq_card_chooseBasisIndex]
+  rw [b.twistedCharacter_eq_trace_coefficientMatrix_mul,
+    b.twistedCharpoly_eq_charpoly_coefficientMatrix_mul, Matrix.trace_eq_neg_charpoly_coeff,
+    finrank_eq_card_chooseBasisIndex]
+
 /-- The twisted characteristic polynomial specializes at a point `g` to the characteristic
 polynomial of `g ∘ F` on the scalar extension. -/
+@[simp]
 theorem _root_.AlgHom.map_twistedCharpoly {A : Type*} [CommRing A] [Algebra k A] (g : H →ₐ[k] A)
     (F : End k M) : (twistedCharpoly k H M F).map (g : H →+* A) =
       (endOfPoint M g ∘ₗ F.baseChange A).charpoly := by
@@ -180,6 +218,17 @@ theorem _root_.AlgHom.apply_coeff_twistedCharpoly {A : Type*} [CommRing A] [Alge
     (g : H →ₐ[k] A) (F : End k M) (n : ℕ) : g ((twistedCharpoly k H M F).coeff n) =
       (endOfPoint M g ∘ₗ F.baseChange A).charpoly.coeff n := by
   rw [← g.map_twistedCharpoly, coeff_map, AlgHom.coe_toRingHom]
+
+/-- Corestricting a comodule along a bialgebra morphism maps its twisted characteristic polynomials
+along that morphism. -/
+theorem _root_.BialgHom.twistedCharpoly_corestrict {k H H' M : Type*} [CommSemiring k] [CommRing H]
+    [Bialgebra k H] [CommRing H'] [Bialgebra k H'] [AddCommMonoid M] [Module k M] [Comodule k H M]
+    [Module.Free k M] [Module.Finite k M] (φ : H →ₐc[k] H') (F : End k M) :
+    letI : Comodule k H' M := Corestrict φ.toCoalgHom
+    twistedCharpoly k H' M F = (twistedCharpoly k H M F).map (φ : H →+* H') := by
+  let _ : Comodule k H' M := Corestrict φ.toCoalgHom
+  rw [End.twistedCharpoly_def, endOfPoint_corestrict φ, AlgHom.id_comp]
+  exact ((φ : H →ₐ[k] H').map_twistedCharpoly F).symm
 
 end Charpoly
 
