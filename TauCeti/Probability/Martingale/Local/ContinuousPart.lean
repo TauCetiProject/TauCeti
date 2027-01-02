@@ -282,13 +282,8 @@ theorem congr_left (hY : IsLocalContinuousPart M Y 𝓕 P) (h : M ≡ᵐ[P] M') 
     filter_upwards [h, hστ] with ω hω hσω t
     exact stopIndicator_apply_congr hσω fun s _ ↦ by simp [hω]
   have hσN : IsSquareIntegrable (stopIndicator σ (M - fun _ ↦ M ⊥)) 𝓕 P := by
-    refine hN.congr (fun t ↦ ?_) (fun ω ↦ ?_) hind.symm.ae_eq_eval
-    · rw [heq]
-      exact (hN.martingale.stronglyAdapted t).indicator (𝓕.mono bot_le _ hG)
-    · rw [heq]
-      by_cases hω : ω ∈ G
-      · simpa only [Set.indicator_of_mem hω] using hN.isCadlag ω
-      · simp only [Set.indicator_of_notMem hω, IsCadlag.const]
+    rw [heq]
+    exact hN.indicator fun t ↦ 𝓕.mono bot_le _ hG
   refine (hstop Y).symm.trans <| (hY.stopIndicator_indist σ hσ hσN).trans ?_
   rw [continuousPart_congr hind]
   exact hstop _
