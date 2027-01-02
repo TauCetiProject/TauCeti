@@ -9,11 +9,9 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.GaltonWatson.Forest
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
-import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Asymptotics.RegularVariation.Series
 import TauCeti.Analysis.Bochner.CharFun.Support
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Support
 import TauCeti.Probability.GaltonWatson.GenerationSize
@@ -95,7 +93,8 @@ uniform estimate follows from Gnedenko's local limit theorem for the walk. If `�
   for a critical offspring law in the domain of attraction of a stable law of index `α > 1`, a
   norming exists for which the constant is `d / (α Γ(1 - 1/α))`.
 * `ProbabilityTheory.iIndepFun.offspringMean_eq_one_of_tendstoInDistribution`: an offspring law of
-  finite mean whose normalized sums converge, when `(b n - n) / a n` converges, is critical.
+  finite mean whose normalized sums converge to a law that is not a point mass, with `a n > 0`
+  eventually, is critical when `(b n - n) / a n` converges.
 * `iIndepFun.tendsto_mul_bgwForestLaw_real_setOf_le_sum_vertexCount_of_tendstoInDistribution` and
   `iIndepFun.tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_tendstoInDistribution` (in the
   namespace `ProbabilityTheory`): the tails `a n · P(|F_r| ≥ n) → r α g(0)` and
@@ -282,11 +281,12 @@ theorem tendsto_mul_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution (hinde
 /-- **The tail of the size of a forest in a stable domain of attraction.** Let `ν` be an offspring
 law of finite mean, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for large `n`.
 Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a stable law `μ` of
-index `α`, with continuous density `g`, and that `(b n - n) / a n → y`. Then `ν` is critical, the
-trees are finite almost surely, and the total number of vertices of `r` independent BGW trees
-satisfies `a n · P(|F_r| ≥ n) → r α g(-y)` as `n → ∞`, along all `n`: the factor `d` of the point
-probabilities `n · a n · P(|F_r| = n) → d r g(-y)`, along `n ≡ r (mod d)`, is compensated by the
-density `1 / d` of this residue class. For the centering `b n = n`, `y = 0`. -/
+index `α`, with continuous density `g`, and that `(b n - n) / a n → y`. Then the total number of
+vertices of `r` independent BGW trees satisfies `a n · P(|F_r| ≥ n) → r α g(-y)` as `n → ∞`, along
+all `n`: the factor `d` of the point probabilities `n · a n · P(|F_r| = n) → d r g(-y)`, along
+`n ≡ r (mod d)`, is compensated by the density `1 / d` of this residue class. For the centering
+`b n = n`, `y = 0`. (The law `ν` is then critical by
+`offspringMean_eq_one_of_tendstoInDistribution`, so the trees are finite almost surely.) -/
 theorem tendsto_mul_bgwForestLaw_real_setOf_le_sum_vertexCount_of_tendstoInDistribution
     (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean < ∞)
     (ha : ∀ᶠ n in atTop, 0 < a n) {α : ℝ} (hμ : IsStableLawWithIndex α μ)
@@ -410,11 +410,12 @@ theorem exists_isRegularlyVarying_zero_isEquivalent_bgwLaw_vertexCount (hindep :
 /-- **The tail of the size of a BGW tree in a stable domain of attraction.** Let `ν` be an
 offspring law of finite mean, let `ξ 0, ξ 1, …` be independent of law `ν`, and let `a n > 0` for
 large `n`. Suppose that `(ξ 0 + ⋯ + ξ (n - 1) - b n) / a n` converges in distribution to a stable
-law `μ` of index `α`, with continuous density `g`, and that `(b n - n) / a n → y`. Then `ν` is
-critical, and the number of vertices of the BGW tree satisfies `a n · P(|T| ≥ n) → α g(-y)` as
-`n → ∞`, along all `n`: the factor `d` of the point probabilities `n · a n · P(|T| = n) → d g(-y)`,
-along `n ≡ 1 (mod d)`, is compensated by the density `1 / d` of this residue class. For the
-centering `b n = n`, `y = 0`. -/
+law `μ` of index `α`, with continuous density `g`, and that `(b n - n) / a n → y`. Then the
+number of vertices of the BGW tree satisfies `a n · P(|T| ≥ n) → α g(-y)` as `n → ∞`, along all
+`n`: the factor `d` of the point probabilities `n · a n · P(|T| = n) → d g(-y)`, along
+`n ≡ 1 (mod d)`, is compensated by the density `1 / d` of this residue class. For the centering
+`b n = n`, `y = 0`. (The law `ν` is then critical by
+`offspringMean_eq_one_of_tendstoInDistribution`, so the tree is finite almost surely.) -/
 theorem tendsto_mul_bgwLaw_real_setOf_le_vertexCount_of_tendstoInDistribution
     (hindep : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) ν P) (hmean : ν.offspringMean < ∞)
     (ha : ∀ᶠ n in atTop, 0 < a n) {α : ℝ} (hμ : IsStableLawWithIndex α μ)
