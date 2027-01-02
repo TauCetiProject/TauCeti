@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Deformation
 public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.OneRelator.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Conormal
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.CrossedCocycle
 public import TauCeti.LinearAlgebra.Dual.BaseChange
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
 public import TauCeti.RingTheory.Extension.Cotangent.Projective
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Kaehler
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Product.Basic
@@ -29,8 +28,9 @@ A linear form on `I/I²` is then given by an element of `A ⊗ 𝔤`, because `I
 functions `x - ε(x)` at the value of the relator. A linear form on `A ⊗ Ω` is a deformation of `c`
 to a crossed cocycle over `A[ε]` of the *free* group. Such a deformation has the values
 `(1 + ε z(w)) c(w)`, where `z` is a one-cocycle of the free group for the adjoint representation of
-`c`. It is determined by its values `v` at the two generators. The value of `z` at `r` is the Fox
-derivative of `r` at `v`. So the dual of the differential is the Fox derivative of the relator.
+`c`, by `TauCeti.CrossedCocycle.exists_infinitesimalDeformation_eq_iff`. It is determined by its
+values `v` at the two generators. The value of `z` at `r` is the Fox derivative of `r` at `v`. So
+the dual of the differential is the Fox derivative of the relator.
 
 If `G` is smooth, then `Ω` is the sum of two copies of the base change of `ω`. If moreover `A` is
 locally standard syntomic of the same relative dimension as `G`, then `I/I²` is the base change of
@@ -42,7 +42,6 @@ locally standard syntomic of the same relative dimension as `G`, then `I/I²` is
   `G × G`.
 * `TauCeti.CrossedCocycle.presentationRelator`: the value of the relator, as a point over this
   presentation.
-* `TauCeti.CrossedCocycle.infinitesimalDeformation`: the deformation `w ↦ (1 + ε z(w)) c(w)`.
 
 ## Main results
 
@@ -51,9 +50,6 @@ locally standard syntomic of the same relative dimension as `G`, then `I/I²` is
 * `TauCeti.CrossedCocycle.conormalMap_presentationRelator_bijective`: the conormal module is the
   base change of `ω` if `G` is smooth and `A` is locally standard syntomic of the same relative
   dimension.
-* `TauCeti.CrossedCocycle.exists_infinitesimalDeformation_eq_iff` and
-  `TauCeti.CrossedCocycle.infinitesimalDeformation_injective`: each deformation of `c` to a crossed
-  cocycle of the free group has the form `w ↦ (1 + ε z(w)) c(w)`, for a unique `z`.
 * `TauCeti.CrossedCocycle.mem_range_dualMap_cotangentComplex_iff`: the image of the dual of the
   differential consists of the Fox derivatives of the relator.
 
@@ -66,7 +62,7 @@ locally standard syntomic of the same relative dimension as `G`, then `I/I²` is
 public section
 
 open CategoryTheory Derivation TensorProduct WithConv TauCeti.Bialgebra TauCeti.CommHopfAlgCat
-  TauCeti.HopfAlgebra
+  TauCeti.HopfAlgebra TauCeti.AffineGroup.Product
 
 noncomputable section
 
@@ -74,7 +70,7 @@ universe u v
 
 namespace TauCeti.CrossedCocycle
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Group Γ]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Monoid Γ]
   {ρ : Γ →* Aut H} {A : Type*} [CommRing A] [Algebra k A]
 
 variable {f : FreeGroup Bool →* Γ} {c : CrossedCocycle (pointsAction ρ A)}
@@ -89,14 +85,14 @@ abbrev presentationExtension (h : Function.Surjective (presentationHom f c)) :
   .ofSurjective (presentationHom f c) h
 
 variable (f) in
-/-- The value of the word `r` at the universal pair of points, as a point of `G` over the ring of
-the presentation of `A`. -/
+/-- The point `TauCeti.CrossedCocycle.relatorPoint` of `G`, as a point over the ring of the
+presentation of `A`. This ring is `H ⊗[k] H` by definition, but not reducibly: `rw` and `simp` do
+not accept `relatorPoint f ρ r` as a point over it. All properties are those of `relatorPoint`, by
+`TauCeti.CrossedCocycle.presentationRelator_eq_relatorPoint`. -/
 def presentationRelator (h : Function.Surjective (presentationHom f c)) (r : FreeGroup Bool) :
     WithConv (H →ₐ[k] (presentationExtension f h).Ring) :=
   relatorPoint f ρ r
 
-/-- The ring of the presentation is by definition the coordinate ring of `G × G`, and the point
-`presentationRelator` is `relatorPoint`. -/
 theorem presentationRelator_eq_relatorPoint (h : Function.Surjective (presentationHom f c))
     (r : FreeGroup Bool) : presentationRelator f h r = relatorPoint f ρ r :=
   (rfl)
@@ -111,24 +107,6 @@ theorem toAlgHom_presentationExtension (h : Function.Surjective (presentationHom
 theorem ker_presentationExtension (h : Function.Surjective (presentationHom f c)) :
     (presentationExtension f h).ker = RingHom.ker (presentationHom f c : H ⊗[k] H →+* A) :=
   (rfl)
-
-/-- At a point `φ` of `G × G`, the value of the relator is the value at `r` of the crossed cocycle
-of the free group whose values at the generators are the components of `φ`. -/
-theorem mapValue_presentationRelator (h : Function.Surjective (presentationHom f c)) {B : Type*}
-    [CommRing B] [Algebra k B] {φ : (presentationExtension f h).Ring →ₐ[k] B}
-    {c' : CrossedCocycle ((pointsAction ρ B).comp f)} (hc' : ∀ b, c' (.of b) = pairPointEquiv φ b)
-    (r : FreeGroup Bool) : AlgHom.mapValue φ (presentationRelator f h r) = c' r :=
-  -- The ring of the presentation is by definition `H ⊗[k] H`.
-  mapValue_relatorPoint hc' r
-
-/-- The value of the word `r` at the universal pair of points is the identity over `A` if and only
-if `c` has the value one at `r`. -/
-theorem identityIdeal_presentationRelator_le_iff (h : Function.Surjective (presentationHom f c))
-    {r : FreeGroup Bool} :
-    (presentationRelator f h r).identityIdeal ≤ (presentationExtension f h).ker ↔ c (f r) = 1 := by
-  rw [← mapValue_presentationHom_relatorPoint, ker_presentationExtension,
-    presentationRelator_eq_relatorPoint]
-  exact identityIdeal_le_ker_iff
 
 /-- The base change to `A` of the differentials of `G × G` is the base change of the sum of two
 copies of the cotangent space of `G` at the identity. -/
@@ -186,77 +164,6 @@ variable [Module.Finite k (CotangentSpace k H)] [Module.Projective k (CotangentS
 
 local notation "𝔤" => Module.Dual k (CotangentSpace k H)
 
-/-- The deformation `w ↦ (1 + ε z(w)) c(w)` over `A[ε]` of a crossed cocycle `c`, as a crossed
-cocycle of the free group. Here `z` is the one-cocycle of the free group for the adjoint
-representation of `c` whose values at the generators are `v`. -/
-def infinitesimalDeformation {X : Type*} (f : FreeGroup X →* Γ)
-    (c : CrossedCocycle (pointsAction ρ A)) (v : X → A ⊗[k] 𝔤) :
-    CrossedCocycle ((pointsAction ρ (TrivSqZeroExt A A)).comp f) where
-  toFun w := (tangentScalarExtensionEquiv
-      (Representation.freeCocycle (c.adjointRepresentation.comp f) v w)).dualNumberPoint *
-    AlgHom.mapValue (TrivSqZeroExt.inlAlgHom k A A) (c (f w))
-  map_mul' w w' := by
-    rw [Representation.freeCocycle_mul, add_comm, map_add, dualNumberPoint_add,
-      MonoidHom.comp_apply, adjointRepresentation_eq_semidirectAdjoint (ρ' := ρ) c rfl,
-      dualNumberPoint_semidirectAdjoint, map_mul f, c.apply_mul, map_mul,
-      mapValue_pointsAction, MonoidHom.comp_apply, map_mul]
-    simp only [mul_assoc, inv_mul_cancel_left]
-
-/-- The value of the deformation at `w` is `(1 + ε z(w)) c(w)`. -/
-theorem infinitesimalDeformation_apply {X : Type*} (f : FreeGroup X →* Γ)
-    (c : CrossedCocycle (pointsAction ρ A)) (v : X → A ⊗[k] 𝔤) (w : FreeGroup X) :
-    infinitesimalDeformation f c v w = (tangentScalarExtensionEquiv
-      (Representation.freeCocycle (c.adjointRepresentation.comp f) v w)).dualNumberPoint *
-        AlgHom.mapValue (TrivSqZeroExt.inlAlgHom k A A) (c (f w)) :=
-  (rfl)
-
-/-- The deformation reduces to `c` at `ε = 0`. This is not a `simp` lemma, because `simp` unfolds
-`AlgHom.mapValue`. The `simp` form is `fstHom_comp_infinitesimalDeformation`. -/
-theorem mapValue_fstHom_infinitesimalDeformation {X : Type*} (f : FreeGroup X →* Γ)
-    (c : CrossedCocycle (pointsAction ρ A)) (v : X → A ⊗[k] 𝔤) (w : FreeGroup X) :
-    AlgHom.mapValue (TrivSqZeroExt.fstHom k A A) (infinitesimalDeformation f c v w) = c (f w) := by
-  rw [infinitesimalDeformation_apply, map_mul, mapValue_fstHom_dualNumberPoint, one_mul,
-    AlgHom.mapValue_mapValue, TrivSqZeroExt.fstHom_comp_inlAlgHom, AlgHom.mapValue_id,
-    MonoidHom.id_apply]
-
-/-- The deformation reduces to `c` at `ε = 0`, as a statement about homomorphisms of algebras. -/
-@[simp]
-theorem fstHom_comp_infinitesimalDeformation {X : Type*} (f : FreeGroup X →* Γ)
-    (c : CrossedCocycle (pointsAction ρ A)) (v : X → A ⊗[k] 𝔤) (w : FreeGroup X) :
-    (TrivSqZeroExt.fstHom k A A).comp (infinitesimalDeformation f c v w).ofConv =
-      (c (f w)).ofConv := by
-  rw [← mapValue_fstHom_infinitesimalDeformation f c v w, AlgHom.mapValue_apply, ofConv_toConv]
-
-/-- The deformation determines the values `v` of its one-cocycle at the generators. -/
-theorem infinitesimalDeformation_injective {X : Type*} (f : FreeGroup X →* Γ)
-    (c : CrossedCocycle (pointsAction ρ A)) :
-    Function.Injective (infinitesimalDeformation f c) := fun v v' h ↦ funext fun x ↦ by
-  have hx := DFunLike.congr_fun h (.of x)
-  rw [infinitesimalDeformation_apply, infinitesimalDeformation_apply, mul_left_inj,
-    dualNumberPoint_injective.eq_iff, EmbeddingLike.apply_eq_iff_eq] at hx
-  simpa only [Representation.freeCocycle_of] using hx
-
-/-- **The deformations of a crossed cocycle.** A crossed cocycle of the free group over `A[ε]` has
-the form `w ↦ (1 + ε z(w)) c(w)` if and only if its values at the generators reduce to those of `c`
-at `ε = 0`. Then all its values do, by `mapValue_fstHom_infinitesimalDeformation`. -/
-theorem exists_infinitesimalDeformation_eq_iff {X : Type*} {f : FreeGroup X →* Γ}
-    {c : CrossedCocycle (pointsAction ρ A)}
-    {c' : CrossedCocycle ((pointsAction ρ (TrivSqZeroExt A A)).comp f)} :
-    (∃ v, infinitesimalDeformation f c v = c') ↔
-      ∀ x, AlgHom.mapValue (TrivSqZeroExt.fstHom k A A) (c' (.of x)) = c (f (.of x)) := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨v, rfl⟩ x
-    exact mapValue_fstHom_infinitesimalDeformation f c v _
-  have h (x : X) : ∃ y, dualNumberPoint y =
-      c' (.of x) * (AlgHom.mapValue (TrivSqZeroExt.inlAlgHom k A A) (c (f (.of x))))⁻¹ := by
-    rw [← mem_ker_mapValue_fstHom_iff, MonoidHom.mem_ker, map_mul, map_inv, h,
-      AlgHom.mapValue_mapValue, TrivSqZeroExt.fstHom_comp_inlAlgHom, AlgHom.mapValue_id,
-      MonoidHom.id_apply, mul_inv_cancel]
-  choose y hy using h
-  refine ⟨fun x ↦ tangentScalarExtensionEquiv.symm (y x), ext_freeGroup fun x ↦ ?_⟩
-  rw [infinitesimalDeformation_apply, Representation.freeCocycle_of, LinearEquiv.apply_symm_apply,
-    hy, inv_mul_cancel_right]
-
 /-- Each point of `G × G` over `A[ε]` that reduces to the pair of values of `c` is the pair of
 values of a deformation `w ↦ (1 + ε z(w)) c(w)`. -/
 private theorem exists_forall_pairPointEquiv_eq {Φ : H ⊗[k] H →ₐ[k] TrivSqZeroExt A A}
@@ -282,21 +189,25 @@ private theorem conormalDualMap_dualMap_cotangentComplex
         (Representation.freeCocycle (c.adjointRepresentation.comp f) v r) := by
   refine LinearMap.ext fun t ↦ ?_
   obtain ⟨x, rfl⟩ := cotangentMap_surjective k H t
-  rw [infinitesimalDeformation_apply, (identityIdeal_presentationRelator_le_iff h).1 hr,
-    _root_.map_one, mul_one] at hv
-  have h2 := congrArg (fun p ↦ TrivSqZeroExt.snd (p.ofConv x)) hv
+  -- By definition, `presentationRelator f h r` is `relatorPoint f ρ r`.
+  have hc : c (f r) = 1 :=
+    identityIdeal_relatorPoint_le_iff.1 (hr.trans_eq (ker_presentationExtension h))
+  rw [infinitesimalDeformation_apply, hc, _root_.map_one, mul_one] at hv
+  -- The value of the deformation at `r` is `1 + ε z(r)`, and its infinitesimal part is `z(r)`.
+  have h2 : TrivSqZeroExt.snd ((AlgHom.mapValue Φ (presentationRelator f h r)).ofConv x) = _ :=
+    hv ▸ LinearMap.congr_fun (sndHom_comp_dualNumberPoint _) x
   -- Both identifications of `A ⊗ 𝔤` with the linear maps `ω → A` send `a ⊗ φ` to `a • φ`.
   have h3 (z : A ⊗[k] 𝔤) : dualTensorHom k (CotangentSpace k H) A (TensorProduct.comm k A 𝔤 z) =
       Module.Dual.baseChangeLinearMapEquiv z := by
     induction z using TensorProduct.inductionOn with
     | add _ _ hz hw => simp only [map_add, hz, hw]
     | tmul a φ => ext; simp [Algebra.smul_def, mul_comm]
-  rw [dualNumberPoint_apply, TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl,
-    TrivSqZeroExt.snd_inr, zero_add, tangentScalarExtensionEquiv_eq_dualTensorHom,
-    algEquivSelf_cotangentLinearEquiv_apply, h3] at h2
-  rw [← h2, conormalDualMap_apply_cotangentMap, LinearMap.dualMap_apply,
+  have h4 (z : A ⊗[k] 𝔤) : CounitAlgebra.algEquivSelf k H A (tangentScalarExtensionEquiv z x) =
+      Module.Dual.baseChangeLinearMapEquiv z (cotangentMap k H x) := by
+    rw [tangentScalarExtensionEquiv_eq_dualTensorHom, algEquivSelf_cotangentLinearEquiv_apply, h3]
+  rw [conormalDualMap_apply_cotangentMap, ← h4, LinearMap.dualMap_apply,
     Algebra.Extension.cotangentComplex_mk, map_sub, Derivation.map_algebraMap, sub_zero, hψ]
-  simp [AlgHom.mapValue_apply]
+  simpa [AlgHom.mapValue_apply] using h2
 
 /-- **The dual of the differential is the Fox derivative of the relator.** Let `Spec A` be the locus
 in `G × G` where the relator `r` has the value one, and let `I` be the kernel of the presentation of
@@ -318,8 +229,9 @@ theorem mem_range_dualMap_cotangentComplex_iff
     let Φ := derivationToTrivSqZeroExtEquivLift k (presentationExtension f h).Ring A D
     obtain ⟨v, hv⟩ := exists_forall_pairPointEquiv_eq (c := c) (Φ := Φ.val)
       (Φ.property.trans (toAlgHom_presentationExtension h))
+    -- By definition, `presentationRelator f h r` is `relatorPoint f ρ r`.
     exact ⟨v, conormalDualMap_dualMap_cotangentComplex h hI.le
-      (mapValue_presentationRelator h hv r) fun x ↦
+      (mapValue_relatorPoint hv r) fun x ↦
         (derivationToTrivSqZeroExtEquivLift_apply_snd D x).symm⟩
   · rintro ⟨v, hv⟩
     obtain ⟨Φ, hΦ⟩ := pairPointEquiv.surjective fun b ↦ infinitesimalDeformation f c v (.of b)
@@ -332,8 +244,9 @@ theorem mem_range_dualMap_cotangentComplex_iff
         ⟨Φ, hΦ'.trans (toAlgHom_presentationExtension h).symm⟩
     refine ⟨D.liftKaehlerDifferential.liftBaseChange A, conormalDualMap_injective hI ?_⟩
     rw [hv]
+    -- By definition, `presentationRelator f h r` is `relatorPoint f ρ r`.
     refine conormalDualMap_dualMap_cotangentComplex h hI.le (Φ := Φ)
-      (mapValue_presentationRelator h (fun b ↦ (congrFun hΦ b).symm) r) fun x ↦ ?_
+      (mapValue_relatorPoint (fun b ↦ (congrFun hΦ b).symm) r) fun x ↦ ?_
     rw [LinearMap.liftBaseChange_tmul, one_smul]
     exact (D.liftKaehlerDifferential_comp_D x).trans
       (derivationToTrivSqZeroExtEquivLift_symm_apply _ x)
@@ -342,14 +255,13 @@ end Deformation
 
 /-- If `A` corepresents the crossed cocycles of a group with two generators and one relator `r`,
 then the kernel of its presentation is the ideal of the locus where `r` has the value one. -/
-theorem identityIdeal_presentationRelator {k : Type u} [CommRing k]
-    {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type*} [Group Γ] {ρ : Γ →* Aut H}
-    {f : FreeGroup Bool →* Γ} (hf : Function.Surjective f) {r : FreeGroup Bool}
-    (hr : f.ker = Subgroup.normalClosure {r}) {A : CommAlgCat.{u} k}
+theorem identityIdeal_presentationRelator {A : CommAlgCat.{v} k}
     (e : (cocycleFunctor ρ).CorepresentableBy A) {c : CrossedCocycle (pointsAction ρ A)}
-    (hc : e.homEquiv (𝟙 A) = c) (h : Function.Surjective (presentationHom f c)) :
-    (presentationRelator f h r).identityIdeal = (presentationExtension f h).ker := by
+    (hc : e.homEquiv (𝟙 A) = c) (hf : Function.Surjective f) {r : FreeGroup Bool}
+    (hr : f.ker = Subgroup.normalClosure {r}) :
+    (presentationRelator f (presentationHom_surjective e hc hf) r).identityIdeal =
+      (presentationExtension f (presentationHom_surjective e hc hf)).ker := by
   rw [ker_presentationExtension, ker_presentationHom e hc hf hr]
-  exact congrArg identityIdeal (presentationRelator_eq_relatorPoint h r)
+  exact congrArg identityIdeal (presentationRelator_eq_relatorPoint _ r)
 
 end TauCeti.CrossedCocycle

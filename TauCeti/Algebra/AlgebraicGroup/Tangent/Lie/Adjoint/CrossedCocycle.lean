@@ -32,6 +32,11 @@ equivalent have isomorphic adjoint representations.
 * `TauCeti.CrossedCocycle.adjointRepresentationSMulEquiv`: the isomorphism `Ad(g)` from the adjoint
   representation of `c` to that of `g • c`.
 
+## Main results
+
+* `TauCeti.CrossedCocycle.dualNumberPoint_adjointRepresentation`: the adjoint representation is
+  conjugation of the points `1 + ε z` over the dual numbers.
+
 ## References
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §VIII.2.
@@ -75,6 +80,18 @@ theorem adjointRepresentation_apply (γ : Γ) (z : A ⊗[k] 𝔤) :
       Comodule.endOfPoint 𝔤 (c γ).ofConv ((tangentAction ρ γ).baseChange A z) := by
   simp only [adjointRepresentation_eq_semidirectAdjoint_id, semidirectAdjoint_apply,
     tangentAction_apply, MonoidHom.id_apply]
+
+open _root_.TrivSqZeroExt Derivation in
+/-- **The adjoint representation is conjugation of dual-number points.** The point
+`1 + ε Ad(c γ) (γ • z)` of `G(A[ε])` is `c γ * γ • (1 + ε z) * (c γ)⁻¹`. -/
+theorem dualNumberPoint_adjointRepresentation (γ : Γ) (z : A ⊗[k] 𝔤) :
+    (tangentScalarExtensionEquiv (c.adjointRepresentation γ z)).dualNumberPoint =
+      AlgHom.mapValue (inlAlgHom k A A) (c γ) *
+        pointsAction ρ _ γ (tangentScalarExtensionEquiv z).dualNumberPoint *
+          (AlgHom.mapValue (inlAlgHom k A A) (c γ))⁻¹ := by
+  have h : pointsAction (.id (Aut H)) (TrivSqZeroExt A A) (ρ γ) = pointsAction ρ _ γ := by
+    rw [← MonoidHom.comp_apply, ← pointsAction_comp, MonoidHom.id_comp]
+  rw [adjointRepresentation_eq_semidirectAdjoint_id, dualNumberPoint_semidirectAdjoint, h]
 
 /-- Let a group `Q` act on `G`, and let `q` be an element of `Q` that acts on the Lie algebra as `γ`
 does, for example because it acts on `G` as `γ` does. Then `γ` acts as the element `(c γ, q)` of the

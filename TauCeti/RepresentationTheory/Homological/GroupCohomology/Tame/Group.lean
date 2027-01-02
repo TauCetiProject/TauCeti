@@ -188,7 +188,7 @@ theorem closure_pair_eq_top :
 
 /-- Let `f` satisfy the cocycle identity, and let `r` act trivially with `r * (τ ^ q * F) = F * τ`.
 Then `f r` is the second differential of the values of `f` at `τ` and `F`. -/
-theorem apply_eq_d₁ {G V : Type*} [Group G] [AddCommGroup V] [Module k V]
+theorem apply_eq_d₁ {k G V : Type*} [Semiring k] [Monoid G] [AddCommGroup V] [Module k V]
     {ρ : Representation k G V} {f : G → V} (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) {r F τ : G}
     (hr : r * (τ ^ q * F) = F * τ) (hρ : ρ r = 1) : f r = d₁ q (ρ F) (ρ τ) (f τ, f F) := by
   have h := congrArg f hr

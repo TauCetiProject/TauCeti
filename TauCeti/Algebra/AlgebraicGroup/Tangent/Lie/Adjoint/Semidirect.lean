@@ -203,11 +203,14 @@ theorem dualNumberPoint_semidirectAdjoint (ρ : Θ →* Aut H)
       AlgHom.mapValue (inlAlgHom R A A) x.left *
         pointsAction ρ _ x.right (tangentScalarExtensionEquiv z).dualNumberPoint *
           (AlgHom.mapValue (inlAlgHom R A A) x.left)⁻¹ := by
-  rw [eq_mul_inv_iff_mul_eq, semidirectAdjoint_apply, ← WithConv.toConv_ofConv x.left,
-    ← adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv,
-    ← WithConv.mapValue_inlAlgHom_mul_dualNumberPoint, tangentAction_apply,
-    LinearMap.baseChange_eq_lTensor, tangentScalarExtensionEquiv_lTensor_dualCotangentMap,
-    ← mapDomain_dualNumberPoint, pointsAction_apply]
+  -- The element `θ` acts on the points `1 + ε z` through its action on the tangent vectors `z`.
+  have hθ : pointsAction ρ _ x.right (tangentScalarExtensionEquiv z).dualNumberPoint =
+      (tangentScalarExtensionEquiv ((tangentAction ρ x.right).baseChange A z)).dualNumberPoint := by
+    rw [pointsAction_apply, mapDomain_dualNumberPoint, tangentAction_apply,
+      LinearMap.baseChange_eq_lTensor, tangentScalarExtensionEquiv_lTensor_dualCotangentMap]
+  -- The point `g` acts on them by conjugation.
+  rw [eq_mul_inv_iff_mul_eq, hθ, WithConv.mapValue_inlAlgHom_mul_dualNumberPoint,
+    adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv, semidirectAdjoint_apply]
 
 end SemidirectAdjoint
 

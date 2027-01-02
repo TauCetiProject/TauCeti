@@ -143,18 +143,16 @@ universe u
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {n : ℕ}
   (hn : RingHom.Locally (TauCeti.IsStandardSyntomicOfRelativeDimension n) (algebraMap R S))
-  (Q : Extension.{w} R S) [FormallySmooth R Q.Ring] [Module.Finite S Q.CotangentSpace]
+  (Q : Extension.{w} R S) [FormallySmooth R Q.Ring]
 
 include hn
 
 /-- Let `S` be locally standard syntomic of relative dimension `n`. At a field-valued point of `S`,
 the dimension of the fibre of the conormal module of a formally smooth presentation `Q` is `n` less
-than that of the fibre of `S ⊗[Q] Ω[Q⁄R]`, if `S ⊗[Q] Ω[Q⁄R]` is a finite `S`-module. -/
+than that of the fibre of `S ⊗[Q] Ω[Q⁄R]`, if the latter is finite-dimensional. -/
 theorem finrank_tensor_cotangent_add_eq_of_locally_isStandardSyntomicOfRelativeDimension
-    (F : Type*) [Field F] [Algebra S F] :
+    (F : Type*) [Field F] [Algebra S F] [Module.Finite F (F ⊗[S] Q.CotangentSpace)] :
     finrank F (F ⊗[S] Q.Cotangent) + n = finrank F (F ⊗[S] Q.CotangentSpace) := by
-  have := TauCeti.Algebra.IsSyntomic.of_locally hn
-  have := Q.finite_and_projective_cotangent_of_isSyntomic.1
   -- Choose a standard syntomic principal open `S[1/g]` that contains the point.
   obtain ⟨g, hdisj, hg⟩ :=
     TauCeti.exists_disjoint_powers_isStandardSyntomicOfRelativeDimension_of_locally hn
@@ -171,7 +169,6 @@ theorem finrank_tensor_cotangent_add_eq_of_locally_isStandardSyntomicOfRelativeD
   let b := P.basisCotangent hP hg.ringKrullDim_fiber_le
   let b' := P.cotangentSpaceBasis
   have : Module.Finite (Localization.Away g) P.toExtension.Cotangent := .of_basis b
-  have : Module.Finite (Localization.Away g) P.toExtension.CotangentSpace := .of_basis b'
   have h := Q.finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace F P.toExtension
   rw [finrank_eq_card_basis (b.baseChange F), finrank_eq_card_basis (b'.baseChange F),
     ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hP] at h
@@ -182,7 +179,7 @@ dimension `n`. For a formally smooth presentation `Q → S` with kernel `I` for 
 `S ⊗[Q] Ω[Q⁄R]` is finite, the rank of `I/I²` at each prime is `n` less than that of
 `S ⊗[Q] Ω[Q⁄R]`. -/
 theorem rankAtStalk_cotangent_add_eq_of_locally_isStandardSyntomicOfRelativeDimension
-    (p : PrimeSpectrum S) :
+    [Module.Finite S Q.CotangentSpace] (p : PrimeSpectrum S) :
     rankAtStalk Q.Cotangent p + n = rankAtStalk Q.CotangentSpace p := by
   have := TauCeti.Algebra.IsSyntomic.of_locally hn
   obtain ⟨_, _⟩ := Q.finite_and_projective_cotangent_of_isSyntomic

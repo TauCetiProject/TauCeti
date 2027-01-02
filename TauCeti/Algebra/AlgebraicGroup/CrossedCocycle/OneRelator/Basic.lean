@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
-public import TauCeti.Algebra.AlgebraicGroup.Product
+public import TauCeti.Algebra.AlgebraicGroup.Product.Pair
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
+import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
 import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 
 /-!
@@ -34,7 +35,6 @@ the algebra for the free group is the tensor product `H ⊗[k] H`, whose differe
 
 ## Main definitions
 
-* `TauCeti.CrossedCocycle.pairPointEquiv`: a point of `G × G` as the pair of its two components.
 * `TauCeti.CrossedCocycle.relatorPoint`: the value of a word at the universal pair of points.
 * `TauCeti.CrossedCocycle.presentationHom`: the point of `G × G` of a crossed cocycle.
 
@@ -52,7 +52,7 @@ the algebra for the free group is the tensor product `H ⊗[k] H`, whose differe
 
 public section
 
-open CategoryTheory TensorProduct WithConv TauCeti.CommHopfAlgCat
+open CategoryTheory TensorProduct WithConv TauCeti.CommHopfAlgCat TauCeti.AffineGroup.Product
 
 noncomputable section
 
@@ -62,52 +62,26 @@ namespace TauCeti.CrossedCocycle
 
 section Points
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Group Γ]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Monoid Γ]
   {f : FreeGroup Bool →* Γ} {ρ : Γ →* Aut H} {B : Type*} [CommRing B] [Algebra k B]
-
-/-- The components of a point of `G × G`: the first one at `false` and the second one at `true`.
-This is `TauCeti.AffineGroup.Product.pointsMulEquiv` with the two factors indexed by `Bool`, as the
-generators are. -/
-def pairPointEquiv : (H ⊗[k] H →ₐ[k] B) ≃ (Bool → WithConv (H →ₐ[k] B)) :=
-  (WithConv.equiv _).symm.trans <|
-    (AffineGroup.Product.pointsMulEquiv (R := k) (H₁ := H) (H₂ := H)).toEquiv.trans
-      (Equiv.boolArrowEquivProd _).symm
-
-theorem pairPointEquiv_apply_false (φ : H ⊗[k] H →ₐ[k] B) :
-    pairPointEquiv φ false = (AffineGroup.Product.pointsMulEquiv (toConv φ)).1 :=
-  (rfl)
-
-theorem pairPointEquiv_apply_true (φ : H ⊗[k] H →ₐ[k] B) :
-    pairPointEquiv φ true = (AffineGroup.Product.pointsMulEquiv (toConv φ)).2 :=
-  (rfl)
-
-@[simp]
-theorem ofConv_pairPointEquiv_false (φ : H ⊗[k] H →ₐ[k] B) :
-    (pairPointEquiv φ false).ofConv = φ.comp Algebra.TensorProduct.includeLeft := by
-  simp [pairPointEquiv_apply_false, BialgHom.mapDomain_apply]
-
-@[simp]
-theorem ofConv_pairPointEquiv_true (φ : H ⊗[k] H →ₐ[k] B) :
-    (pairPointEquiv φ true).ofConv = φ.comp Algebra.TensorProduct.includeRight := by
-  simp [pairPointEquiv_apply_true, BialgHom.mapDomain_apply]
-
-/-- The components of a point are natural in the algebra of values. -/
-theorem pairPointEquiv_comp {C : Type*} [CommRing C] [Algebra k C] (g : B →ₐ[k] C)
-    (φ : H ⊗[k] H →ₐ[k] B) (b : Bool) :
-    pairPointEquiv (g.comp φ) b = AlgHom.mapValue g (pairPointEquiv φ b) := by
-  have h : toConv (g.comp φ) = AlgHom.mapValue g (toConv φ) := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv]
-  cases b
-  · rw [pairPointEquiv_apply_false, pairPointEquiv_apply_false, h,
-      AffineGroup.Product.pointsMulEquiv_mapValue_fst]
-  · rw [pairPointEquiv_apply_true, pairPointEquiv_apply_true, h,
-      AffineGroup.Product.pointsMulEquiv_mapValue_snd]
 
 variable (f ρ) in
 /-- The value of the word `r` at the universal pair of points: the value at `r` of the crossed
 cocycle of the free group whose values at the generators are the two projections `G × G → G`. -/
 def relatorPoint (r : FreeGroup Bool) : WithConv (H →ₐ[k] H ⊗[k] H) :=
   ofFreeGroup (α := (pointsAction ρ (H ⊗[k] H)).comp f) (pairPointEquiv (.id k _)) r
+
+theorem relatorPoint_def (r : FreeGroup Bool) :
+    relatorPoint f ρ r =
+      ofFreeGroup (α := (pointsAction ρ (H ⊗[k] H)).comp f) (pairPointEquiv (.id k _)) r :=
+  (rfl)
+
+/-- The values of the two generators at the universal pair of points are the two projections
+`G × G → G`. -/
+@[simp]
+theorem relatorPoint_of (b : Bool) :
+    relatorPoint f ρ (.of b) = pairPointEquiv (.id k (H ⊗[k] H)) b := by
+  rw [relatorPoint_def, ofFreeGroup_of]
 
 /-- At a point `φ` of `G × G`, the value of the word `r` at the universal pair of points is the
 value at `r` of the crossed cocycle of the free group whose values at the generators are the
@@ -120,7 +94,7 @@ theorem mapValue_relatorPoint {φ : H ⊗[k] H →ₐ[k] B}
         (fun w x ↦ by simp only [MonoidHom.comp_apply, mapValue_pointsAction]) = c :=
     ext_freeGroup fun b ↦ by
       rw [map_apply, ofFreeGroup_of, hc, ← pairPointEquiv_comp, AlgHom.comp_id]
-  rw [← h, map_apply, relatorPoint]
+  rw [← h, map_apply, relatorPoint_def]
 
 variable (f) in
 /-- The point of `G × G` whose components are the values of a crossed cocycle at the two
@@ -132,6 +106,14 @@ def presentationHom (c : CrossedCocycle (pointsAction ρ B)) : H ⊗[k] H →ₐ
 theorem pairPointEquiv_presentationHom (c : CrossedCocycle (pointsAction ρ B)) (b : Bool) :
     pairPointEquiv (presentationHom f c) b = c (f (.of b)) := by
   rw [presentationHom, Equiv.apply_symm_apply]
+
+/-- The point of `G × G` of a crossed cocycle `c` sends `x ⊗ y` to the product of the values at `x`
+and at `y` of the points that `c` gives at the generators `.of false` and `.of true`. -/
+@[simp]
+theorem presentationHom_tmul (c : CrossedCocycle (pointsAction ρ B)) (x y : H) :
+    presentationHom f c (x ⊗ₜ y) =
+      (c (f (.of false))).ofConv x * (c (f (.of true))).ofConv y := by
+  rw [presentationHom, pairPointEquiv_symm_apply_tmul]
 
 theorem presentationHom_eq_iff {c : CrossedCocycle (pointsAction ρ B)} {φ : H ⊗[k] H →ₐ[k] B} :
     presentationHom f c = φ ↔ ∀ b, c (f (.of b)) = pairPointEquiv φ b := by
@@ -151,42 +133,52 @@ theorem mapValue_presentationHom_relatorPoint (c : CrossedCocycle (pointsAction 
   (mapValue_relatorPoint (c := c.comap f) (fun b ↦ by
     rw [comap_apply, pairPointEquiv_presentationHom]) r).trans (comap_apply ..)
 
+/-- The pair of values of a crossed cocycle `c` of `Γ` is in the locus where the word `r` has the
+value one if and only if `c` has the value one at the image of `r`. -/
+theorem identityIdeal_relatorPoint_le_iff {c : CrossedCocycle (pointsAction ρ B)}
+    {r : FreeGroup Bool} :
+    (relatorPoint f ρ r).identityIdeal ≤ RingHom.ker (presentationHom f c : H ⊗[k] H →+* B) ↔
+      c (f r) = 1 := by
+  rw [← mapValue_presentationHom_relatorPoint]
+  exact identityIdeal_le_ker_iff
+
 end Points
 
 section Universal
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type*} [Group Γ]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {Γ : Type*} [Monoid Γ]
   {f : FreeGroup Bool →* Γ} {ρ : Γ →* Aut H}
 
 variable (f ρ) in
 /-- The coordinate ring of `G × G` corepresents the crossed cocycles of the free group on two
 generators: a point of `G × G` corresponds to the crossed cocycle whose values at the generators are
-its components. -/
+its components. This transports the corepresentation of pairs of points along
+`TauCeti.crossedCocycleFunctor.freeGroupIso`. -/
 private def corepresentableByTensorProduct :
     (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := k) (H := H))
       (fun X ↦ (pointsAction ρ X).comp f)
         fun _ _ g w x ↦ mapValue_pointsAction ρ g.hom (f w) x).CorepresentableBy
-      (.of k (H ⊗[k] H)) where
-  homEquiv {X} := ConcreteCategory.homEquiv.trans <|
-    pairPointEquiv.trans (freeGroupEquiv (α := (pointsAction ρ X).comp f)).symm
-  homEquiv_comp {X Y} g φ := by
-    refine (freeGroupEquiv_symm_apply (α := (pointsAction ρ Y).comp f) _).trans <|
-      ext_freeGroup fun b ↦ (ofFreeGroup_of _ b).trans ?_
-    -- The functor of crossed cocycles maps by change of coefficients along `AlgHom.mapValue g.hom`.
-    refine .trans ?_ (map_apply _ _ _ _).symm
-    refine (pairPointEquiv_comp g.hom φ.hom b).trans (congrArg (AlgHom.mapValue g.hom) ?_)
-    exact ((DFunLike.congr_fun (freeGroupEquiv_symm_apply (α := (pointsAction ρ X).comp f) _)
-      _).trans (ofFreeGroup_of _ b)).symm
+      (.of k (H ⊗[k] H)) :=
+  let φ (X : CommAlgCat.{v} k) : (.of k (H ⊗[k] H) ⟶ X) ≃ (Bool → WithConv (H →ₐ[k] X)) :=
+    ConcreteCategory.homEquiv.trans pairPointEquiv
+  let E : (FunctorToTypes.pi fun _ : Bool ↦ HopfAlgebra.pointsFunctor (R := k) (H := H) ⋙
+      forget _root_.GrpCat).CorepresentableBy (.of k (H ⊗[k] H)) :=
+    { homEquiv {X} := φ X
+      homEquiv_comp g x := funext fun b ↦ by
+        -- By definition, the functor of pairs maps by `AlgHom.mapValue g.hom` on the components.
+        refine .trans ?_ ((pairPointEquiv_comp g.hom x.hom b).trans ?_) <;> rfl }
+  E.ofIso (crossedCocycleFunctor.freeGroupIso _ _ _).symm
 
 /-- A point of `G × G` classifies the crossed cocycle whose values at the generators are its
 components. -/
-private theorem corepresentableByTensorProduct_homEquiv {X : CommAlgCat.{u} k}
+private theorem corepresentableByTensorProduct_homEquiv {X : CommAlgCat.{v} k}
     (φ : .of k (H ⊗[k] H) ⟶ X) :
     (corepresentableByTensorProduct f ρ).homEquiv φ =
       (ofFreeGroup (pairPointEquiv φ.hom) : CrossedCocycle ((pointsAction ρ X).comp f)) :=
-  freeGroupEquiv_symm_apply _
+  (Functor.CorepresentableBy.ofIso_homEquiv_apply _ _ φ).trans
+    (crossedCocycleFunctor.freeGroupIso_inv_app_apply _ _ _ X _)
 
-variable {A : CommAlgCat.{u} k} (e : (cocycleFunctor ρ).CorepresentableBy A)
+variable {A : CommAlgCat.{v} k} (e : (cocycleFunctor ρ).CorepresentableBy A)
   {c : CrossedCocycle (pointsAction ρ A)} (hc : e.homEquiv (𝟙 A) = c)
 
 include hc in
@@ -219,7 +211,7 @@ theorem ker_presentationHom {r : FreeGroup Bool} (hr : f.ker = Subgroup.normalCl
   rw [identityIdeal_def]
   have h : E.homEquiv (𝟙 _) = ofFreeGroup (pairPointEquiv (.id k _)) :=
     corepresentableByTensorProduct_homEquiv _
-  simp only [h, relatorPoint, Set.mem_singleton_iff, exists_eq_left, Set.mem_univ, true_and]
+  simp only [h, relatorPoint_def, Set.mem_singleton_iff, exists_eq_left, Set.mem_univ, true_and]
   -- The two sides differ only in the coercion of `CommAlgCat.of k (H ⊗[k] H)` to `H ⊗[k] H`.
   rfl
 

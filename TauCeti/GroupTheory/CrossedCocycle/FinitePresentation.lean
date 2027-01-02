@@ -295,21 +295,19 @@ theorem ker_comapHom {A : CommAlgCat.{v} k}
     (E' : (crossedCocycleFunctor P φ hφ).CorepresentableBy A) :
     RingHom.ker ((comapHom E E' f fun _ ↦ rfl).hom : T →+* A) = relatorIdeal P _ _ e E rels := by
   let R := corepresentableByRelatorQuotient P φ hφ e hf E hrels
-  -- The quotient map factors through `T → A`, because `A` corepresents the same functor as `T ⧸ J`.
-  have h : comapHom E E' f (fun _ ↦ rfl) ≫ E'.homEquiv.symm (R.homEquiv (𝟙 _)) =
+  -- The quotient map is `T → A` followed by the isomorphism of `A` with `T ⧸ J`.
+  have h : comapHom E E' f (fun _ ↦ rfl) ≫ (E'.uniqueUpToIso R).hom =
       CommAlgCat.quotientMk (relatorIdeal P _ _ e E rels) := by
     rw [← comapHom_corepresentableByRelatorQuotient P φ hφ e hf E hrels]
-    exact (comapHom_comp_homEquiv_symm E E' f _ _).trans
-      ((Equiv.symm_apply_eq E.homEquiv).2 (homEquiv_comapHom E R f fun _ ↦ rfl).symm)
-  refine le_antisymm (fun x hx ↦ ?_) <|
-    (relatorIdeal_le_ker_iff_exists_comap_eq P φ hφ e hf E hrels _).2 ⟨E'.homEquiv (𝟙 A), ?_⟩
-  · have hx' : (comapHom E E' f fun _ ↦ rfl).hom x = 0 := hx
-    have := AlgHom.congr_fun (congrArg CommAlgCat.Hom.hom h) x
-    rw [CommAlgCat.hom_comp, AlgHom.comp_apply, hx', map_zero, CommAlgCat.hom_quotientMk,
-      Ideal.Quotient.mkₐ_eq_mk] at this
-    exact Ideal.Quotient.eq_zero_iff_mem.1 this.symm
-  · refine (Equiv.symm_apply_eq E.homEquiv).2 (CrossedCocycle.ext fun δ ↦ ?_)
-    exact (CrossedCocycle.comap_apply _ f δ).trans (homEquiv_comapHom_apply E E' f _ δ).symm
+    refine E.homEquiv.injective <| (homEquiv_comapHom_comp E E' f (fun _ ↦ rfl) _).trans <|
+      .trans ?_ (homEquiv_comapHom E R f fun _ ↦ rfl).symm
+    exact congrArg (fun c : CrossedCocycle (φ _) ↦ c.comapOfEq f rfl)
+      (E'.homEquiv_uniqueUpToIso_hom R)
+  have h' := congrArg (fun g : T ⟶ .of k (T ⧸ relatorIdeal P _ _ e E rels) ↦
+    RingHom.ker (g.hom : T →+* T ⧸ relatorIdeal P _ _ e E rels)) h
+  rw [CommAlgCat.hom_quotientMk] at h'
+  exact (RingHom.ker_comp_of_injective _
+    (CommAlgCat.algEquivOfIso (E'.uniqueUpToIso R)).injective).symm.trans (h'.trans Ideal.mk_ker)
 
 end Corepresentable
 

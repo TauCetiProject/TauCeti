@@ -88,7 +88,7 @@ local notation "𝔤[" k ", " H "]" => Module.Dual k (CotangentSpace k H)
 
 namespace TauCeti.CrossedCocycle
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k}
   [Module.Finite k (CotangentSpace k H)] [Module.Projective k (CotangentSpace k H)]
   {Γ : Type*} [Group Γ] {ρ : Γ →* Aut H} {q : ℕ} {f : FreeGroup Bool →* Γ}
   {A : Type*} [CommRing A] [Algebra k A] {c : CrossedCocycle (pointsAction ρ A)}
@@ -144,13 +144,13 @@ private def dualCotangentEquiv :
     Module.Dual A (presentationExtension f (presentationHom_surjective e hc hf)).Cotangent ≃ₗ[A]
       A ⊗[k] 𝔤[k, H] :=
   .ofBijective _ (conormalDualMap_bijective (conormalMap_presentationRelator_bijective _
-    (identityIdeal_presentationRelator hf hr e hc _) hd hA)) ≪≫ₗ
+    (identityIdeal_presentationRelator e hc hf hr) hd hA)) ≪≫ₗ
       (Module.Dual.baseChangeLinearMapEquiv (A := A)).symm
 
 private theorem baseChangeLinearMapEquiv_dualCotangentEquiv
     (φ : Module.Dual A (presentationExtension f (presentationHom_surjective e hc hf)).Cotangent) :
     Module.Dual.baseChangeLinearMapEquiv (e.dualCotangentEquiv hc hf hr hd hA φ) =
-      conormalDualMap (identityIdeal_presentationRelator hf hr e hc _).le φ := by
+      conormalDualMap (identityIdeal_presentationRelator e hc hf hr).le φ := by
   rw [dualCotangentEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
     LinearEquiv.ofBijective_apply]
 
@@ -164,7 +164,7 @@ private def presentationExtensionEquivCoinvariants :
       MonoidHom.mem_ker.1 (hr ▸ Subgroup.subset_normalClosure rfl)
     ext z
     rw [Submodule.mem_map_equiv, mem_range_dualMap_cotangentComplex_iff_mem_coinvariantsKer hf hr1
-      hF hτ _ (identityIdeal_presentationRelator hf hr e hc _)]
+      hF hτ _ (identityIdeal_presentationRelator e hc hf hr)]
     rw [← e.baseChangeLinearMapEquiv_dualCotangentEquiv hc hf hr hd hA,
       LinearEquiv.apply_symm_apply])
 
@@ -193,7 +193,7 @@ conormal module such that `φ`, as a linear map on the cotangent space at the id
 theorem coinvariantsEquivH1DualCotangentComplex_mk
     {φ : Module.Dual A (presentationExtension f (presentationHom_surjective e hc hf)).Cotangent}
     {z : A ⊗[k] 𝔤[k, H]}
-    (hz : conormalDualMap (identityIdeal_presentationRelator hf hr e hc _).le φ =
+    (hz : conormalDualMap (identityIdeal_presentationRelator e hc hf hr).le φ =
       Module.Dual.baseChangeLinearMapEquiv z) :
     e.coinvariantsEquivH1DualCotangentComplex hc hf hr hF hτ hd hA (Coinvariants.mk _ z) =
       (presentationExtension f (presentationHom_surjective e hc hf)).equivH1DualCotangentComplex
@@ -259,18 +259,19 @@ def coeffH1CotangentEquivCharEigenspace (P : Algebra.Extension k A)
   P.coeffH1CotangentEquivHom B B ≪≫ₗ e.h1DualCotangentComplexHomEquiv hc hf hr hF hτ hd hA B
 
 /-- The form `ψ` of a homology class `x` is the evaluation of `x`, as a linear map on `H¹(L^∨)`, at
-the classes of the elements of `𝔤` in the twisted coinvariants. -/
+the classes of the elements of `𝔤` in the twisted coinvariants. By
+`Algebra.Extension.coeffH1CotangentEquivHom_universe_eq`, the evaluation does not depend on the
+proof that the conormal modules of `A` are finite projective. -/
 @[simp]
-theorem coe_coeffH1CotangentEquivCharEigenspace_tmul
-    [hP : TauCeti.Algebra.HasFiniteProjectiveConormal.{v} k A] (P : Algebra.Extension k A)
+theorem coe_coeffH1CotangentEquivCharEigenspace_tmul (P : Algebra.Extension k A)
     [Algebra.FormallySmooth k P.Ring] (x : P.coeffH1Cotangent B B) (b : B) (ξ : 𝔤[k, H]) :
     (e.coeffH1CotangentEquivCharEigenspace hc hf hr hF hτ hd hA B P x :
       Module.Dual B (B ⊗[k] 𝔤[k, H])) (b ⊗ₜ ξ) =
+        haveI : TauCeti.Algebra.HasFiniteProjectiveConormal.{u} k A :=
+          .of_locally_isStandardSyntomicOfRelativeDimension hA
         b * P.coeffH1CotangentEquivHom B B x
           (e.coinvariantsEquivH1DualCotangentComplex hc hf hr hF hτ hd hA
             (Coinvariants.mk _ (1 ⊗ₜ ξ))) := by
-  rw [Algebra.Extension.coeffH1CotangentEquivHom_universe_eq (hS := hP)
-    (hS' := .of_locally_isStandardSyntomicOfRelativeDimension hA) B B P]
   rw [coeffH1CotangentEquivCharEigenspace, LinearEquiv.trans_apply,
     coe_h1DualCotangentComplexHomEquiv_tmul]
 
@@ -278,7 +279,7 @@ theorem coe_coeffH1CotangentEquivCharEigenspace_tmul
 `ξ` of `𝔤` to `ψ (1 ⊗ ξ)`. -/
 @[simp]
 theorem coeffH1CotangentEquivHom_coeffH1CotangentEquivCharEigenspace_symm_apply_mk
-    [TauCeti.Algebra.HasFiniteProjectiveConormal.{v} k A] (P : Algebra.Extension k A)
+    [hP : TauCeti.Algebra.HasFiniteProjectiveConormal.{v} k A] (P : Algebra.Extension k A)
     [Algebra.FormallySmooth k P.Ring]
     (ψ : (c.map _ (mapValue_pointsAction ρ
       (IsScalarTower.toAlgHom k A B))).adjointRepresentation.dual.charEigenspace
@@ -287,6 +288,8 @@ theorem coeffH1CotangentEquivHom_coeffH1CotangentEquivCharEigenspace_symm_apply_
       ((e.coeffH1CotangentEquivCharEigenspace hc hf hr hF hτ hd hA B P).symm ψ)
         (e.coinvariantsEquivH1DualCotangentComplex hc hf hr hF hτ hd hA
           (Coinvariants.mk _ (1 ⊗ₜ ξ))) = (ψ : Module.Dual B (B ⊗[k] 𝔤[k, H])) (1 ⊗ₜ ξ) := by
+  rw [Algebra.Extension.coeffH1CotangentEquivHom_universe_eq (hS := hP)
+    (hS' := .of_locally_isStandardSyntomicOfRelativeDimension hA) B B P]
   have h := e.coe_coeffH1CotangentEquivCharEigenspace_tmul hc hf hr hF hτ hd hA B P
     ((e.coeffH1CotangentEquivCharEigenspace hc hf hr hF hτ hd hA B P).symm ψ) 1 ξ
   rwa [LinearEquiv.apply_symm_apply, one_mul, eq_comm] at h

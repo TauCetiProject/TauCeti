@@ -8,7 +8,8 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
-import Mathlib.RingTheory.Flat.LocallyFree
+import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.OrzechProperty
 
 /-!
 # The conormal module of an identity locus
@@ -21,9 +22,10 @@ map* of `δ`. It sends the class of `h` to the class of `δ(h) - ε(h)`.
 
 If `Spec A` is the whole locus in `Spec P` where `δ` is the identity, then the conormal map is
 surjective, so `I/I²` is a quotient of `A ⊗[k] ω`. If `ω` is finite and flat, for instance if `G`
-is smooth, and `I/I²` is flat of the same rank as `A ⊗[k] ω`, then the conormal map is an
-isomorphism. A scheme of homomorphisms from a group with one relation has this form: `Spec P` is the
-scheme of families of values at the generators, and `δ` is the value of the relator.
+is smooth, and if the rank of `I/I²` at each maximal ideal is at least that of `A ⊗[k] ω`, then the
+conormal map is an isomorphism. A scheme of homomorphisms from a group with one relation has this
+form: `Spec P` is the scheme of families of values at the generators, and `δ` is the value of the
+relator.
 
 ## Main definitions
 
@@ -34,8 +36,8 @@ scheme of families of values at the generators, and `δ` is the value of the rel
 ## Main results
 
 * `WithConv.conormalMap_surjective`: it is surjective for the identity locus of `δ`.
-* `WithConv.conormalMap_bijective`: it is bijective if both modules are flat, `ω` is finite, and
-  the ranks agree.
+* `WithConv.conormalMap_bijective`: it is then bijective if `ω` is finite and flat and the rank of
+  the conormal module is large enough.
 
 ## References
 
@@ -92,17 +94,21 @@ theorem conormalMap_surjective (h : δ.identityIdeal = P.ker) :
 
 /-- **The conormal module of an identity locus of the expected rank.** Let `Spec A` be the locus
 where `δ` is the identity. If the cotangent space `ω` at the identity is finite and flat, and if the
-conormal module `I/I²` is flat and has the rank of `A ⊗ ω` at each maximal ideal of `A`, then the
-conormal map `A ⊗ ω → I/I²` is bijective. -/
+rank of the conormal module `I/I²` at each maximal ideal of `A` is at least that of `A ⊗ ω`, then
+the conormal map `A ⊗ ω → I/I²` is bijective. In particular `I/I²` is then flat. -/
 theorem conormalMap_bijective (h : δ.identityIdeal = P.ker)
     [Module.Finite k (CotangentSpace k H)] [Module.Flat k (CotangentSpace k H)]
-    [Module.Flat A P.Cotangent]
     (hr : ∀ (m : Ideal A) [m.IsMaximal],
-      Module.rankAtStalk (A ⊗[k] CotangentSpace k H) ⟨m, inferInstance⟩ =
+      Module.rankAtStalk (A ⊗[k] CotangentSpace k H) ⟨m, inferInstance⟩ ≤
         Module.rankAtStalk P.Cotangent ⟨m, inferInstance⟩) :
     Function.Bijective (conormalMap h.le) :=
   have : Module.Finite A P.Cotangent := .of_surjective _ (conormalMap_surjective h)
-  Module.bijective_of_surjective_of_rankAtStalk_eq (conormalMap_surjective h) hr
+  -- `Module.bijective_of_surjective_of_rankAtStalk_eq` also assumes that `I/I²` is flat.
+  bijective_of_localized_maximal _ fun m _ ↦
+    have := Module.free_of_flat_of_isLocalRing (R := Localization.AtPrime m)
+      (P := LocalizedModule.AtPrime m (A ⊗[k] CotangentSpace k H))
+    have hs := LocalizedModule.map_surjective m.primeCompl _ (conormalMap_surjective h)
+    hs.bijective_of_finrank_le (hr m)
 
 /-- **The dual of the conormal map.** It sends a linear form `φ` on the conormal module `I/I²` to
 the linear map on the cotangent space `ω` at the identity that sends the class of `x` to the value
