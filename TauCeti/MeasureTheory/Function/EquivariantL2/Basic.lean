@@ -358,6 +358,12 @@ end IsEquivariantL2
 
 namespace EquivariantL2
 
+/-- For the zero measure the space is zero. -/
+instance instSubsingletonZero :
+    Subsingleton (EquivariantL2 ω (0 : Measure (orbitRel.Quotient H X)) E) :=
+  subsingleton_of_forall_eq 0 fun u ↦ by
+    induction u using induction_on with | h f hf => simp [hf.toEquivariantL2_eq_zero_iff]
+
 /-! ### Completeness -/
 
 /-- **The space `L²(H \ X, ω; ρ)` is complete**, for functions with values in a Hilbert space. -/

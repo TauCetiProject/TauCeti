@@ -74,8 +74,12 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
   invariant under an action that commutes with that of `H` unfolds to an invariant measure on `X`.
 * `MeasureTheory.integral_smul_out_eq_self`: for such a measure on `H \ X`, the integral over
   `H \ X` of an `H`-invariant function on `X` does not change if the function is translated.
+* `MeasureTheory.MeasurePreserving.integral_out_eq_of_smul_invariant`: if `ρ` is the image of a
+  measure `m` on `X`, the integral over `H \ X` of an `H`-invariant function on `X` is its integral
+  for `m`.
 * `MeasureTheory.Measure.map_smul_orbitUnfold_eq_modularCharacter_inv_smul`: `H` scales an unfolded
-  measure by its modular character.
+  measure by its modular character. So if it is `H`-invariant, `σ`-finite and not zero, then `ν` is
+  left invariant (`MeasureTheory.Measure.isMulLeftInvariant_of_smulInvariantMeasure_orbitUnfold`).
 
 Every definition and result that does not involve the modular character has an additive version, for
 an additive group acting by `h +ᵥ x`: `MeasureTheory.Measure.addOrbitUnfold`,
@@ -88,7 +92,7 @@ an additive group acting by `h +ᵥ x`: `MeasureTheory.Measure.addOrbitUnfold`,
 
 public section
 
-open MeasureTheory Measure MulAction
+open MeasureTheory Measure MulAction Set
 
 open scoped ENNReal
 
@@ -115,6 +119,20 @@ theorem integral_smul_out_eq_self {L : Type*} [Group L] [MulAction L X] [SMulCom
     ∫ q, f (l • q.out) ∂ρ = ∫ q, f q.out ∂ρ := by
   simp only [TauCeti.MulAction.apply_smul_out_of_smul_invariant hf]
   exact integral_smul_eq_self (fun q : orbitRel.Quotient H X ↦ f q.out)
+
+omit [MeasurableSpace H] in
+/-- If the image of a measure `m` on `X` in `H \ X` is `ρ`, then the integral over `H \ X` of an
+`H`-invariant strongly measurable function `f` on `X` is its integral for `m`. -/
+@[to_additive /-- If the image of a measure `m` on `X` in `H \ X` is `ρ`, for an additive action of
+`H` on `X`, then the integral over `H \ X` of an `H`-invariant strongly measurable function `f` on
+`X` is its integral for `m`. -/]
+theorem MeasurePreserving.integral_out_eq_of_smul_invariant {m : Measure X}
+    {ρ : Measure (orbitRel.Quotient H X)} (hm : MeasurePreserving (Quotient.mk (orbitRel H X)) m ρ)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E} (hf : StronglyMeasurable f)
+    (hinv : ∀ (h : H) (x : X), f (h • x) = f x) : ∫ q, f q.out ∂ρ = ∫ x, f x ∂m := by
+  rw [← hm.map_eq, integral_map hm.aemeasurable
+    (hf.comp_out_of_smul_invariant hinv).aestronglyMeasurable]
+  simp only [TauCeti.MulAction.apply_out_mk_of_smul_invariant hinv]
 
 /-! ### Integrals along an orbit -/
 
@@ -745,6 +763,25 @@ theorem map_smul_orbitUnfold_eq_modularCharacter_inv_smul [TopologicalSpace H]
     ← coe_nnreal_smul, lintegral_smul_measure, lintegral_orbitUnfold ρ hf.aemeasurable, smul_eq_mul,
     ← lintegral_const_mul _ hf.lintegral_smul_out]
   simp only [h_ν]
+
+/-- If a nonzero measure on `H \ X` unfolds along a right invariant measure `ν` to an `H`-invariant
+`σ`-finite measure on `X`, then `ν` is left invariant as well. -/
+theorem isMulLeftInvariant_of_smulInvariantMeasure_orbitUnfold [TopologicalSpace H]
+    [IsTopologicalGroup H] [LocallyCompactSpace H] [SecondCountableTopology H] [T2Space H]
+    [BorelSpace H] [IsFiniteMeasureOnCompacts ν] (ρ : Measure (orbitRel.Quotient H X)) [NeZero ρ]
+    [SigmaFinite (ν.orbitUnfold ρ)] [SMulInvariantMeasure H X (ν.orbitUnfold ρ)] :
+    ν.IsMulLeftInvariant := by
+  obtain rfl | hν := eq_or_ne ν 0
+  · exact ⟨fun _ ↦ Measure.map_zero _⟩
+  have h0 : ν.orbitUnfold ρ univ ≠ 0 := by
+    simp [orbitUnfold_apply ρ MeasurableSet.univ, hν, NeZero.ne ρ]
+  obtain ⟨s, -, -, hs, hs'⟩ := exists_subset_measure_lt_top MeasurableSet.univ
+    (pos_iff_ne_zero.2 h0)
+  refine ⟨fun a ↦ ?_⟩
+  have h := congr($((measurePreserving_smul a (ν.orbitUnfold ρ)).map_eq) s)
+  rw [map_smul_orbitUnfold_eq_modularCharacter_inv_smul, smul_apply, ENNReal.smul_def, smul_eq_mul,
+    ENNReal.mul_eq_right hs.ne' hs'.ne, ENNReal.coe_eq_one] at h
+  rw [map_left_mul_eq_modularCharacter_inv_smul, h, one_smul]
 
 end Measure
 

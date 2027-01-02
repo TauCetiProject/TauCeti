@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Function.EquivariantL2.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Quotient
+import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 
 /-!
 # Comparison of `L²(H \ X, ω; ρ)` with `L²` spaces of measures
@@ -34,6 +35,9 @@ square integrable functions that transform under `ω` with ordinary `L²` spaces
 * `TauCeti.EquivariantL2.separableSpace`: separability, for separable `m` and `E`.
 * `TauCeti.isEquivariantL2_smul_measure_iff`,
   `TauCeti.EquivariantL2.norm_sq_toEquivariantL2_smul_measure`: rescaling the measure.
+* `TauCeti.IsEquivariantL2.locallyIntegrable`: for a closed subgroup `H` of a second countable
+  locally compact Hausdorff group `X` and a nonzero right invariant measure `ρ` that is finite on
+  compact sets, functions in the space are locally integrable for every Haar measure on `X`.
 -/
 
 public noncomputable section
@@ -171,6 +175,24 @@ theorem norm_sq_toEquivariantL2_smul_measure (hf : IsEquivariantL2 ω ρ f) (c :
     NNReal.smul_def, smul_eq_mul]
 
 end Scaling
+
+/-! ### Closed subgroups -/
+
+/-- **Local integrability.** Let `H` be a closed subgroup of a second countable locally compact
+Hausdorff group `G`, and let `ρ` be a nonzero right invariant measure on `H \ G` that is finite on
+compact sets. A function that is square integrable modulo `H` with character `ω` is locally
+integrable for every Haar measure on `G`. -/
+theorem _root_.TauCeti.IsEquivariantL2.locallyIntegrable {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+    [MeasurableSpace G] [BorelSpace G] {H : Subgroup G} [IsClosed (H : Set G)]
+    {ω : H →* unitary 𝕜} {ρ : Measure (orbitRel.Quotient H G)} [IsFiniteMeasureOnCompacts ρ]
+    [NeZero ρ] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] {f : G → E}
+    (hf : IsEquivariantL2 ω ρ f) (μ : Measure G) [μ.IsHaarMeasure] : LocallyIntegrable f μ := by
+  have : LocallyCompactSpace (orbitRel.Quotient H G) :=
+    isOpenQuotientMap_quotientMk.locallyCompactSpace
+  have h := H.locallyIntegrable_comp_mk μ (hf.memLp_norm.locallyIntegrable one_le_two)
+  simp only [hf.norm_apply_out_mk] at h
+  exact h.mono hf.stronglyMeasurable.aestronglyMeasurable (.of_forall fun _ ↦ by simp)
 
 end EquivariantL2
 
