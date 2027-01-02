@@ -28,6 +28,8 @@ This file collects general results about `iteratedDeriv`:
 * `Convex.eqOn_zero_of_hasDerivWithinAt_of_eqOn_zero` propagates vanishing down a derivative tower
   on a convex set when all its members vanish at a common point.
 * `TauCeti.iteratedDeriv_iteratedDeriv`: iterated derivatives compose additively.
+* `TauCeti.forall_le_one_iteratedDeriv_div_factorial_eq_iff`: prescribing the Taylor coefficients of
+  order at most one at a point amounts to prescribing the value and the derivative there.
 * `TauCeti.iteratedDeriv_eqOn_of_derivative_tower`: in a finite sequence of functions linked by
   ordinary derivatives on an open set, the iterated derivatives of the initial function agree
   there with the later functions.
@@ -70,7 +72,7 @@ This file collects general results about `iteratedDeriv`:
 
 public section
 
-open scoped ContDiff Topology
+open scoped ContDiff Nat Topology
 
 /-- On a set without isolated points, every iterated derivative of a function vanishing
 on the set also vanishes there, even at points where differentiability fails. -/
@@ -110,6 +112,13 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
 theorem iteratedDeriv_iteratedDeriv (n k : ℕ) (f : 𝕜 → E) :
     iteratedDeriv n (iteratedDeriv k f) = iteratedDeriv (n + k) f := by
   simp only [iteratedDeriv_eq_iterate, Function.iterate_add_apply]
+
+/-- Prescribing the Taylor coefficients of order at most one at a point amounts to prescribing the
+value and the derivative there. -/
+theorem forall_le_one_iteratedDeriv_div_factorial_eq_iff {A : Type*} [NormedDivisionRing A]
+    [NormedSpace 𝕜 A] {f : 𝕜 → A} {c : ℕ → A} {x : 𝕜} :
+    (∀ k ≤ 1, iteratedDeriv k f x / k ! = c k) ↔ f x = c 0 ∧ deriv f x = c 1 := by
+  simp [Nat.le_one_iff_eq_zero_or_eq_one]
 
 /-- In a tower of functions whose first `n` members have the stated successive ordinary
 derivatives on an open set `U`, the `n`-th iterated derivative of the zeroth function agrees with
