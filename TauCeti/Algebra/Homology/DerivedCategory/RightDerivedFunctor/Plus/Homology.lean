@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
+public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Injective.Resolution
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.TStructure
+import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.Plus.ShiftSequence
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.TStructure
 
@@ -20,15 +22,20 @@ injectives. Mathlib's bounded below right derived functor
 injectives. Its cohomology on an object placed in degree `0` is the classical right derived
 functor `RⁿF` of Mathlib's `CategoryTheory.Functor.rightDerived`, naturally in the object:
 `Hⁿ(RF⁺(X[0])) ≅ RⁿF(X)` (`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso`).
+In degree zero the derived unit gives `F(X) ⟶ H⁰(RF⁺(X[0]))`
+(`CategoryTheory.Functor.toRightDerivedPlusZero`).
 
 For this, the injective resolutions of objects, extended by zero to complexes indexed by `ℤ`, form
 a functor to the bounded below homotopy category (`TauCeti.injectiveResolutionsPlus`). After
 localization it is identified with the single functor through the quasi-isomorphisms `X[0] ⟶ I`
-(`TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh`), and the comparison map
+(`TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh`, with components given by
+`TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh_hom_app`), and the comparison map
 `F(I) ⟶ RF⁺(I)` is an isomorphism on it because the terms of `I` are injective. The cohomology of
 `F(I)` is then identified with `RⁿF(X)` as for the unbounded right derived functor
 (`CategoryTheory.Functor.extendInjectiveResolutionsHomologyIso`); the comparison is described by
-`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app`.
+`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app`. To compute it on a map into
+`Hⁿ(RF⁺(X[0]))`, it is enough to know that map after the augmentation `X[0] ⟶ I`, as in
+`CategoryTheory.Functor.comp_rightDerivedFunctorPlusHomologyIso_hom_app`.
 
 In particular `RF⁺(X[0])` has no cohomology in degrees `> N` if `RᵠF(X) = 0` for `q > N`
 (`CategoryTheory.Functor.isLE_rightDerivedFunctorPlus_obj_singleFunctor_obj`), and none in degrees
@@ -53,7 +60,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory DerivedCategory Functor Limits
+open CategoryTheory Category DerivedCategory Functor Limits
 
 universe w w' v v' u u'
 
@@ -119,6 +126,21 @@ lemma singleFunctorPlusIsoInjectiveResolutionsPlusCompQh_hom_app_hom (X : C) :
     ← ObjectProperty.ι_map, Functor.map_preimage]
   -- The first isomorphism, `Plus.singleFunctorιIso C 0`, is the identity.
   exact Category.id_comp _
+
+/-- The bounded below comparison on an object is the localized augmentation of its
+chosen injective resolution followed by the inverse quotient comparison. -/
+lemma singleFunctorPlusIsoInjectiveResolutionsPlusCompQh_hom_app (A : C) :
+    (TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh C).hom.app A =
+      (injectiveResolution A).plusAugmentation ≫
+        (Plus.quotientCompQhIso C).inv.app _ := by
+  apply ObjectProperty.hom_ext
+  rw [TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh_hom_app_hom,
+    TauCeti.singleFunctorIsoInjectiveResolutionsCompQh_hom_app,
+    ObjectProperty.FullSubcategory.comp_hom,
+    Plus.quotientCompQhIso_inv_app_hom, InjectiveResolution.plusAugmentation_hom,
+    singleFunctorIsoCompQ_hom_app, Category.id_comp]
+  -- `(Plus.Q.obj K).obj` is `Q.obj K.obj` by definition, and similarly at the two ends.
+  exact (quotientCompQhIso_inv_naturality (injectiveResolution A).ι').symm
 
 end
 
@@ -196,6 +218,206 @@ lemma rightDerivedFunctorPlusHomologyIso_hom_app_naturality_functor {F G : C ⥤
   -- `τ` on the cohomology of `I`, by definition of `Plus.homologyFunctor` and `Plus.Qh`
   exact ((CommSq.mk h'.symm).horiz_comp (CommSq.mk
     (extendInjectiveResolutionsHomologyIso_hom_app_naturality_functor τ n X).symm)).w.symm
+
+/-- The map from `F(P)` to degree-zero cohomology of the bounded below derived image of
+`P[0]` induced by the derived unit. -/
+def toRightDerivedPlusZero (P : C) :
+    F.obj P ⟶ (Plus.homologyFunctor D 0).obj
+      (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj P)) :=
+  (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj P)).inv ≫
+    HomologicalComplex.homologyMap
+      ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app P) 0 ≫
+    (homologyFunctorFactors D 0).inv.app
+      (F.mapCochainComplexPlus.obj (CochainComplex.Plus.single P 0)).obj ≫
+    (Plus.homologyFunctor D 0).map
+      (F.rightDerivedFunctorPlusUnit.app (CochainComplex.Plus.single P 0))
+
+/-- If the map on `H⁰` induced by the derived unit at `P[0]`, followed by `f`, is `m ≫ t`, then
+`F.toRightDerivedPlusZero P ≫ f` is the identification of `F(P)` with the degree-zero homology of
+the termwise image of `P[0]`, followed by `m ≫ t`. -/
+lemma toRightDerivedPlusZero_comp_eq_of_map_unit_comp_eq {P : C} {X Y : D}
+    {f : (Plus.homologyFunctor D 0).obj
+      (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj P)) ⟶ Y}
+    {m : (Plus.homologyFunctor D 0).obj
+      (Plus.Q.obj (F.mapCochainComplexPlus.obj (CochainComplex.Plus.single P 0))) ⟶ X}
+    {t : X ⟶ Y}
+    (hu : (Plus.homologyFunctor D 0).map
+      (F.rightDerivedFunctorPlusUnit.app (CochainComplex.Plus.single P 0)) ≫ f = m ≫ t) :
+    F.toRightDerivedPlusZero P ≫ f =
+    (((HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj P)).inv ≫
+        HomologicalComplex.homologyMap
+          ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app P) 0) ≫
+      (homologyFunctorFactors D 0).inv.app
+        (F.mapCochainComplexPlus.obj (CochainComplex.Plus.single P 0)).obj ≫ m) ≫ t := by
+  rw [toRightDerivedPlusZero]
+  -- Reassociate. The sources of `m` and of the derived unit agree by definition of `⋙`.
+  exact (assoc _ _ _).trans ((congrArg (_ ≫ ·) ((assoc _ _ _).trans (congrArg (_ ≫ ·)
+    ((assoc _ _ _).trans (congrArg (_ ≫ ·) hu))))).trans
+      ((assoc _ _ _).trans ((assoc _ _ _).trans (congrArg (_ ≫ ·) (congrArg (_ ≫ ·)
+        (assoc _ _ _))))).symm)
+
+/-- The identification `Hⁿ(RF⁺(A[0])) ≅ RⁿF(A)` computed on the chosen injective resolution `I`
+of `A`. Suppose that `g : X ⟶ Hⁿ(RF⁺(A[0]))`, followed by the map induced by the augmentation
+`A[0] ⟶ I`, is `f : X ⟶ Hⁿ(F(I))` followed by the map induced by the derived unit
+`F(I) ⟶ RF⁺(I)`. Then the identification sends `g` to `f` followed by the comparison of `Hⁿ(F(I))`
+with `RⁿF(A)` through extension by zero from `ℕ` to `ℤ`. -/
+lemma comp_rightDerivedFunctorPlusHomologyIso_hom_app {n : ℕ} {A : C} {X : D}
+    (g : X ⟶ (Plus.homologyFunctor D n).obj
+      (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj A)))
+    (f : X ⟶ (Plus.homologyFunctor D n).obj (Plus.Q.obj
+      (F.mapCochainComplexPlus.obj (injectiveResolution A).cochainComplexPlus)))
+    (h : g ≫ (Plus.homologyFunctor D n).map
+        (F.rightDerivedFunctorPlus.map (injectiveResolution A).plusAugmentation) =
+      f ≫ (Plus.homologyFunctor D n).map
+        (F.rightDerivedFunctorPlusUnit.app (injectiveResolution A).cochainComplexPlus)) :
+    g ≫ (F.rightDerivedFunctorPlusHomologyIso n).hom.app A =
+      f ≫ (homologyFunctorFactors D n).hom.app
+        ((F.mapHomologicalComplex _).obj (injectiveResolution A).cochainComplex) ≫
+      (HomologicalComplex.mapExtendHomologyIso F (injectiveResolution A).cocomplex
+        ComplexShape.embeddingUpNat (j := n) (j' := (n : ℤ)) rfl).hom ≫
+      (HomotopyCategory.homologyFunctorFactors D (.up ℕ) n).inv.app
+        ((F.mapHomologicalComplex _).obj (injectiveResolution A).cocomplex) := by
+  let I := injectiveResolution A
+  let G := Plus.homologyFunctor D n
+  let q := (Plus.quotientCompQhIso C).inv.app I.cochainComplexPlus
+  let v := CategoryTheory.inv
+    (F.rightDerivedFunctorPlusUnith.app
+      ((HomotopyCategory.Plus.quotient C).obj I.cochainComplexPlus))
+  have hv : G.map (F.rightDerivedFunctorPlusUnit.app I.cochainComplexPlus) ≫
+      G.map (F.rightDerivedFunctorPlus.map q) ≫ G.map v =
+      G.map ((Plus.quotientCompQhIso D).inv.app
+        (F.mapCochainComplexPlus.obj I.cochainComplexPlus)) := by
+    rw [← G.map_comp, ← G.map_comp,
+      rightDerivedFunctorPlusUnit_app_comp_map_quotientCompQhIso_inv_app_assoc, IsIso.hom_inv_id]
+    -- The quotient of the mapped complex agrees with the mapped quotient by definition.
+    exact congrArg G.map (comp_id _)
+  have hg : g ≫ G.map (F.rightDerivedFunctorPlus.map (I.plusAugmentation ≫ q) ≫ v) =
+      f ≫ G.map ((Plus.quotientCompQhIso D).inv.app
+        (F.mapCochainComplexPlus.obj I.cochainComplexPlus)) := by
+    rw [Functor.map_comp, Functor.map_comp, Functor.map_comp, assoc, reassoc_of% h, hv]
+  rw [rightDerivedFunctorPlusHomologyIso_hom_app,
+    TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh_hom_app]
+  -- `Plus.homologyFunctor D n` is `Plus.ι ⋙ homologyFunctor D n`, and the chosen resolution in
+  -- the bounded below homotopy category is the quotient of `I.cochainComplexPlus`.
+  exact (assoc _ _ _).symm.trans ((congrArg (· ≫ _) hg).trans ((assoc _ _ _).trans
+    (congrArg (f ≫ ·)
+      (F.map_quotientCompQhIso_inv_app_comp_extendInjectiveResolutionsHomologyIso_hom_app A n))))
+
+/-- Naturality of the derived unit moves it from `P[0]` to an injective resolution `I` of `P`. -/
+private lemma toRightDerivedPlusZero_comp_map_plusAugmentation {P : C}
+    (I : InjectiveResolution P) :
+    F.toRightDerivedPlusZero P ≫ (Plus.homologyFunctor D 0).map
+        (F.rightDerivedFunctorPlus.map I.plusAugmentation) =
+    (((HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj P)).inv ≫
+        HomologicalComplex.homologyMap
+          ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app P) 0) ≫
+      (homologyFunctorFactors D 0).inv.app
+        (F.mapCochainComplexPlus.obj (CochainComplex.Plus.single P 0)).obj ≫
+      (Plus.homologyFunctor D 0).map (Plus.Q.map (F.mapCochainComplexPlus.map
+        (ObjectProperty.homMk (X := CochainComplex.Plus.single P 0)
+          (Y := I.cochainComplexPlus) I.ι')))) ≫
+      (Plus.homologyFunctor D 0).map
+        (F.rightDerivedFunctorPlusUnit.app I.cochainComplexPlus) := by
+  let G := Plus.homologyFunctor D 0
+  let a := ObjectProperty.homMk (X := CochainComplex.Plus.single P 0)
+    (Y := I.cochainComplexPlus) I.ι'
+  have ha : I.plusAugmentation = Plus.Q.map a := by
+    ext
+    -- The underlying map of `Plus.Q.map a` is `Q.map a.hom`, and `a.hom` is `I.ι'`.
+    exact I.plusAugmentation_hom
+  have hu : G.map (F.rightDerivedFunctorPlusUnit.app (CochainComplex.Plus.single P 0)) ≫
+      G.map (F.rightDerivedFunctorPlus.map I.plusAugmentation) =
+      G.map (Plus.Q.map (F.mapCochainComplexPlus.map a)) ≫
+        G.map (F.rightDerivedFunctorPlusUnit.app I.cochainComplexPlus) := by
+    rw [ha, ← G.map_comp, ← G.map_comp]
+    -- Naturality is stated for the composite functors `F.mapCochainComplexPlus ⋙ Plus.Q` and
+    -- `Plus.Q ⋙ F.rightDerivedFunctorPlus`.
+    exact congrArg G.map (F.rightDerivedFunctorPlusUnit.naturality a).symm
+  exact F.toRightDerivedPlusZero_comp_eq_of_map_unit_comp_eq hu
+
+/-- The derived unit on a single object gives the classical degree-zero comparison under
+the cohomology isomorphism for the bounded below right derived functor. The unbounded form is
+`Functor.toRightDerivedZero_app_eq_homologyFunctor_map_rightDerivedFunctorSingleUnit`. -/
+@[reassoc (attr := simp)]
+lemma toRightDerivedPlusZero_comp_rightDerivedFunctorPlusHomologyIso_hom_app
+    (P : C) :
+    F.toRightDerivedPlusZero P ≫ (F.rightDerivedFunctorPlusHomologyIso 0).hom.app P =
+      F.toRightDerivedZero.app P := by
+  let I := injectiveResolution P
+  let a := ObjectProperty.homMk (X := CochainComplex.Plus.single P 0)
+    (Y := I.cochainComplexPlus) I.ι'
+  let G := Plus.homologyFunctor D 0
+  let s := (HomologicalComplex.singleObjHomologySelfIso (.up ℤ) 0 (F.obj P)).inv ≫
+    HomologicalComplex.homologyMap
+      ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app P) 0
+  -- `G.obj (Plus.Q.obj K)` is `(homologyFunctor D 0).obj (Q.obj K.obj)` by definition.
+  let w (K : CochainComplex.Plus D) : G.obj (Plus.Q.obj K) ≅ K.obj.homology 0 :=
+    (homologyFunctorFactors D 0).app K.obj
+  have hw {K L : CochainComplex.Plus D} (φ : K ⟶ L) :
+      G.map (Plus.Q.map φ) ≫ (w L).hom = (w K).hom ≫ HomologicalComplex.homologyMap φ.hom 0 :=
+    homologyFunctorFactors_hom_naturality φ.hom 0
+  let f := s ≫ (w (F.mapCochainComplexPlus.obj (CochainComplex.Plus.single P 0))).inv ≫
+    G.map (Plus.Q.map (F.mapCochainComplexPlus.map a))
+  have h := F.toRightDerivedPlusZero_comp_map_plusAugmentation I
+  have hf : f ≫ (w _).hom =
+      s ≫ HomologicalComplex.homologyMap ((F.mapHomologicalComplex _).map I.ι') 0 := by
+    simp only [f, assoc, hw, Iso.inv_hom_id_assoc]
+    -- `(F.mapCochainComplexPlus.map a).hom` is `(F.mapHomologicalComplex _).map I.ι'`.
+    rfl
+  -- `(F.mapCochainComplexPlus.obj I.cochainComplexPlus).obj`, used in `hf`, is
+  -- `(F.mapHomologicalComplex _).obj I.cochainComplex` by definition.
+  refine (F.comp_rightDerivedFunctorPlusHomologyIso_hom_app (n := 0) _ f h).trans
+    ((assoc _ _ _).symm.trans ((congrArg (· ≫ _) hf).trans ?_))
+  -- This is the definition of `Functor.toRightDerivedZero`, computed with the chosen injective
+  -- resolution of `P`.
+  have hD : F.toRightDerivedZero.app P = I.toRightDerivedZero' F ≫
+      (CochainComplex.isoHomologyπ₀ _).hom ≫
+      (HomotopyCategory.homologyFunctorFactors D (.up ℕ) 0).inv.app _ := rfl
+  -- `F.mapCochainComplexSingleFunctor 0` is `HomologicalComplex.singleMapHomologicalComplex F _ 0`,
+  -- and `I.cochainComplex`, where `I.ι'` ends, is `I.cocomplex.extend ComplexShape.embeddingUpNat`.
+  have hc : HomologicalComplex.homologyMap (((F.mapCochainComplexSingleFunctor 0).inv.app P ≫
+        (F.mapHomologicalComplex _).map I.ι') ≫
+        (HomologicalComplex.mapExtendIso F I.cocomplex ComplexShape.embeddingUpNat).hom) 0 =
+      HomologicalComplex.homologyMap
+        ((HomologicalComplex.singleMapHomologicalComplex F (.up ℤ) 0).inv.app P) 0 ≫
+      HomologicalComplex.homologyMap ((F.mapHomologicalComplex _).map I.ι') 0 ≫
+      HomologicalComplex.homologyMap
+        (HomologicalComplex.mapExtendIso F I.cocomplex ComplexShape.embeddingUpNat).hom 0 :=
+    (HomologicalComplex.homologyMap_comp _ _ 0).trans
+      ((congrArg (· ≫ _) (HomologicalComplex.homologyMap_comp _ _ 0)).trans (assoc _ _ _))
+  rw [hD, ← F.singleObjHomologySelfIso_inv_homologyMap_extendHomologyIso_hom_assoc I, hc,
+    HomologicalComplex.mapExtendHomologyIso_hom]
+  simp only [s, assoc]
+  -- `I.cochainComplex` is `I.cocomplex.extend ComplexShape.embeddingUpNat` by definition.
+  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·)
+    ((congrArg (_ ≫ ·) (assoc _ _ _)).trans (assoc _ _ _).symm))
+
+/-- The inverse cohomology isomorphism carries the classical degree-zero comparison to
+the map induced by the bounded below derived unit on a single object. -/
+@[reassoc (attr := simp)]
+lemma toRightDerivedZero_app_comp_rightDerivedFunctorPlusHomologyIso_inv_app
+    (P : C) :
+    F.toRightDerivedZero.app P ≫ (F.rightDerivedFunctorPlusHomologyIso 0).inv.app P =
+      F.toRightDerivedPlusZero P := by
+  rw [← Iso.app_inv, Iso.comp_inv_eq, Iso.app_hom,
+    toRightDerivedPlusZero_comp_rightDerivedFunctorPlusHomologyIso_hom_app]
+
+/-- The degree-zero map induced by the bounded below derived unit is natural in the object. -/
+@[reassoc]
+lemma toRightDerivedPlusZero_naturality {P Q : C} (g : P ⟶ Q) :
+    F.map g ≫ F.toRightDerivedPlusZero Q =
+      F.toRightDerivedPlusZero P ≫
+        (Plus.homologyFunctor D 0).map (F.rightDerivedFunctorPlus.map
+          ((Plus.singleFunctor C 0).map g)) := by
+  have h : (Plus.homologyFunctor D 0).map
+        (F.rightDerivedFunctorPlus.map ((Plus.singleFunctor C 0).map g)) ≫
+      (F.rightDerivedFunctorPlusHomologyIso 0).hom.app Q =
+      (F.rightDerivedFunctorPlusHomologyIso 0).hom.app P ≫ (F.rightDerived 0).map g := by
+    simpa using (F.rightDerivedFunctorPlusHomologyIso 0).hom.naturality g
+  apply (cancel_mono ((F.rightDerivedFunctorPlusHomologyIso 0).hom.app Q)).mp
+  rw [assoc, toRightDerivedPlusZero_comp_rightDerivedFunctorPlusHomologyIso_hom_app,
+    assoc, F.toRightDerivedZero.naturality, h,
+    toRightDerivedPlusZero_comp_rightDerivedFunctorPlusHomologyIso_hom_app_assoc]
 
 /-- If the classical right derived functors `RᵠF(X)` vanish for `q > N`, then `RF⁺(X[0])` has no
 cohomology in degrees greater than `N`. -/

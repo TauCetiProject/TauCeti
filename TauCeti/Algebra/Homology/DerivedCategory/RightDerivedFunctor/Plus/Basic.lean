@@ -95,6 +95,29 @@ theorem quasiIso_map_of_mono_of_isStrictlyGE {K L : CochainComplex C ℤ} (f : K
 
 variable [HasDerivedCategory C] [HasDerivedCategory D] [EnoughInjectives C]
 
+open DerivedCategory in
+/-- The derived unit of a bounded below complex, followed by the derived image of the inverse
+quotient comparison, agrees with the derived unit on the homotopy category after the inverse
+quotient comparison on the termwise image. -/
+@[reassoc]
+lemma rightDerivedFunctorPlusUnit_app_comp_map_quotientCompQhIso_inv_app
+    (K : CochainComplex.Plus C) :
+    F.rightDerivedFunctorPlusUnit.app K ≫
+      F.rightDerivedFunctorPlus.map ((Plus.quotientCompQhIso C).inv.app K) =
+    (Plus.quotientCompQhIso D).inv.app (F.mapCochainComplexPlus.obj K) ≫
+      F.rightDerivedFunctorPlusUnith.app ((HomotopyCategory.Plus.quotient C).obj K) := by
+  rw [rightDerivedFunctorPlusUnit_app]
+  simp only [Category.assoc, ← map_comp, Iso.hom_inv_id_app, Functor.comp_obj]
+  have h : F.quotientCompMapHomotopyCategoryPlusIso.inv.app K =
+      𝟙 ((HomotopyCategory.Plus.quotient D).obj (F.mapCochainComplexPlus.obj K)) := by
+    apply ObjectProperty.hom_ext
+    rw [quotientCompMapHomotopyCategoryPlusIso_inv_app_hom]
+    -- The termwise image of the quotient of `K.obj` is the quotient of its termwise image, and
+    -- both sides are the identity of this complex.
+    rfl
+  rw [h]
+  simp only [map_id, Category.id_comp, Category.comp_id]
+
 /-- For an additive functor `F` and a bounded below complex `K` with injective terms, the map
 `F(K) ⟶ RF(K)` in the bounded below derived category of `D` is an isomorphism. -/
 instance isIso_rightDerivedFunctorPlusUnit_app_of_injective (K : CochainComplex.Plus C)

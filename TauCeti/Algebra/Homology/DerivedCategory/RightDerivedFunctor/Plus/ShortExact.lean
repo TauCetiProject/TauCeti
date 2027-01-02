@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import TauCeti.Algebra.Homology.CochainComplex.Plus.Functor
-public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Injective
+public import TauCeti.Algebra.Homology.DerivedCategory.Plus.Injective.Basic
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.ShortExact
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
 

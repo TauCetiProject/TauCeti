@@ -39,38 +39,8 @@ theorem rightDerivedCompIso_hom_naturality
     whiskerLeft (F.rightDerived n) α ≫ (F.rightDerivedCompIso G₂ H P₂ e₂ n).hom =
       (F.rightDerivedCompIso G₁ H P₁ e₁ n).hom ≫ whiskerLeft H (β.rightDerived n) := by
   ext X
-  let I := injectiveResolution X
-  let K := (F.mapHomologicalComplex _).obj I.cocomplex
-  let J := H.mapInjectiveResolution I
-  let E₁ : (G₁.mapHomologicalComplex _).obj K ≅
-      (P₁.mapHomologicalComplex _).obj J.cocomplex :=
-    (mapHomologicalComplexCompIso e₁ _).app I.cocomplex ≪≫
-      ((mapHomologicalComplexCompIso (Iso.refl (H ⋙ P₁)) _).app I.cocomplex).symm
-  let E₂ : (G₂.mapHomologicalComplex _).obj K ≅
-      (P₂.mapHomologicalComplex _).obj J.cocomplex :=
-    (mapHomologicalComplexCompIso e₂ _).app I.cocomplex ≪≫
-      ((mapHomologicalComplexCompIso (Iso.refl (H ⋙ P₂)) _).app I.cocomplex).symm
-  have comm : (NatTrans.mapHomologicalComplex α _).app K ≫ E₂.hom =
-      E₁.hom ≫ (NatTrans.mapHomologicalComplex β _).app J.cocomplex := by
-    ext i
-    simpa [E₁, E₂, K, J, mapInjectiveResolution] using congr_app h (I.cocomplex.X i)
-  simp only [NatTrans.comp_app, whiskerLeft_app]
-  rw [← Iso.app_hom, ← Iso.app_hom,
-    rightDerivedCompIso_app_injectiveResolution _ _ _ _ e₂ I,
-    rightDerivedCompIso_app_injectiveResolution _ _ _ _ e₁ I]
-  -- Expand the composite isomorphisms together: the target complexes of E₁ and E₂
-  -- are written via the composite functors, while the resolution comparison uses J.
-  change α.app _ ≫ G₂.map (I.isoRightDerivedObj F n).hom ≫
-      (G₂.mapHomologicalComplexCompHomologyFunctorIso _ n).inv.app K ≫
-      HomologicalComplex.homologyMap E₂.hom n ≫ (J.isoRightDerivedObj P₂ n).inv =
-    (G₁.map (I.isoRightDerivedObj F n).hom ≫
-      (G₁.mapHomologicalComplexCompHomologyFunctorIso _ n).inv.app K ≫
-      HomologicalComplex.homologyMap E₁.hom n ≫ (J.isoRightDerivedObj P₁ n).inv) ≫ _
-  simp only [Category.assoc, ← α.naturality_assoc,
-    InjectiveResolution.isoRightDerivedObj_inv_comp_rightDerived_app,
-    HomologicalComplex.homologyFunctor_obj]
-  rw [NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc
-    _ n α K, ← HomologicalComplex.homologyMap_comp_assoc, comm,
-    HomologicalComplex.homologyMap_comp_assoc]
+  simpa using congr_app (hcomp_comp_rightDerivedCompIso_hom e₁ e₂ (𝟙 F) α (𝟙 H) β (by
+    ext Y
+    simpa using congr_app h Y) n) X
 
 end CategoryTheory.Functor

@@ -52,8 +52,11 @@ These are the dimension-shifting steps of inductive arguments on vanishing deriv
 such as Leray's acyclicity theorem.
 
 The composition comparison is computed on arbitrary chosen resolutions by
-`Functor.rightDerivedCompIso_app_injectiveResolution`. It is natural in `G` and `H` for pairs of
+`Functor.rightDerivedCompIso_app_injectiveResolution`. On the class of a cocycle `P ⟶ Iⁿ` of any
+injective resolution `I` it is given by the isomorphism `F ⋙ G ≅ H ⋙ F'` at `P`
+(`Functor.map_liftCycles_comp_rightDerivedCompIso_hom_app`). It is natural in all four functors, for
 transformations compatible with the given isomorphisms `F ⋙ G ≅ H ⋙ F'`
+(`Functor.hcomp_comp_rightDerivedCompIso_hom`), in particular in `G` and `H`
 (`Functor.app_rightDerived_obj_comp_rightDerivedCompIso_hom_app`).
 Its special case with the identity as the
 outer functor, `RⁿF ≅ H' ⋙ RⁿF''` for `F ≅ H' ⋙ F''`, is `Functor.rightDerivedPrecompIso`; in
@@ -147,6 +150,24 @@ lemma NatIso.rightDerived_hom {F G : C ⥤ D} [F.Additive] [G.Additive]
 lemma NatIso.rightDerived_inv {F G : C ⥤ D} [F.Additive] [G.Additive]
     (e : F ≅ G) (n : ℕ) : (NatIso.rightDerived e n).inv = e.inv.rightDerived n :=
   (rfl)
+
+/-- A transformation that is an isomorphism on injective objects induces isomorphisms on right
+derived functors. -/
+lemma NatTrans.isIso_rightDerived {F G : C ⥤ D} [F.Additive] [G.Additive] (τ : F ⟶ G)
+    (hτ : ∀ (X : C) [Injective X], IsIso (τ.app X)) (n : ℕ) : IsIso (τ.rightDerived n) := by
+  refine (NatTrans.isIso_iff_isIso_app _).mpr fun X ↦ ?_
+  let t := (NatTrans.mapHomologicalComplex τ _).app (injectiveResolution X).cocomplex
+  have (i : ℕ) : IsIso (t.f i) := by
+    rw [NatTrans.mapHomologicalComplex_app_f]
+    exact hτ _
+  have := HomologicalComplex.Hom.isIso_of_components t
+  rw [(injectiveResolution X).rightDerived_app_eq]
+  infer_instance
+
+/-- The canonical transformation `F ⟶ R⁰F` induces isomorphisms `RⁿF ⟶ Rⁿ(R⁰F)`. -/
+instance Functor.isIso_rightDerived_toRightDerivedZero (F : C ⥤ D) [F.Additive] (n : ℕ) :
+    IsIso (F.toRightDerivedZero.rightDerived n) :=
+  F.toRightDerivedZero.isIso_rightDerived (fun _ _ ↦ inferInstance) n
 
 /-- An exact additive functor has no positive right derived functors. -/
 theorem Functor.isZero_rightDerived_succ (F : C ⥤ D) [F.Additive] [F.PreservesHomology]
@@ -538,10 +559,80 @@ theorem rightDerivedCompIso_app_injectiveResolution {X : C} (I : InjectiveResolu
       whisker_eq _ <| (Category.assoc _ _ _).trans <| whisker_eq _ (Category.assoc _ _ _)).trans
     ((Category.assoc _ _ _).symm.trans (eq_whisker (G.map_comp _ _).symm _))
 
+/-- On any injective resolution `I`, the comparison of derived functors is induced by an
+isomorphism of complexes `G(F(I)) ≅ F'(H'(I))` that is `e : F ⋙ G ≅ H' ⋙ F'` in every degree. -/
+private lemma exists_rightDerivedCompIso_hom_app_eq {X : C} (I : InjectiveResolution X) (n : ℕ) :
+    ∃ E : (G.mapHomologicalComplex _).obj ((F.mapHomologicalComplex _).obj I.cocomplex) ≅
+        (F'.mapHomologicalComplex _).obj (H'.mapInjectiveResolution I).cocomplex,
+      (∀ i, E.hom.f i = e.hom.app (I.cocomplex.X i)) ∧
+      (F.rightDerivedCompIso G H' F' e n).hom.app X = G.map (I.isoRightDerivedObj F n).hom ≫
+        (G.mapHomologicalComplexCompHomologyFunctorIso _ n).inv.app _ ≫
+        HomologicalComplex.homologyMap E.hom n ≫
+        ((H'.mapInjectiveResolution I).isoRightDerivedObj F' n).inv :=
+  -- `(H'.mapInjectiveResolution I).cocomplex` is `H'` applied to `I.cocomplex` by definition.
+  ⟨comparisonComplexIso F G H' F' e I.cocomplex, fun i ↦ by
+    dsimp only [comparisonComplexIso, Iso.trans_hom, HomologicalComplex.comp_f,
+      NatTrans.mapHomologicalComplex_app_f, mapHomologicalComplexCompIso_inv_app_f,
+      Iso.refl_inv, NatTrans.id_app]
+    -- The second comparison is the identity of `F'.obj (H'.obj (I.cocomplex.X i))` in degree `i`.
+    exact Category.comp_id _,
+    -- The homology functor acts on morphisms by `HomologicalComplex.homologyMap`.
+    congrArg Iso.hom (F.rightDerivedCompIso_app_injectiveResolution G H' F' e I n)⟩
+
 variable {G₁ G₂ : D ⥤ D'} [G₁.Additive] [G₁.PreservesHomology]
   [G₂.Additive] [G₂.PreservesHomology] {H₁ H₂ : C ⥤ C'} [H₁.Additive]
   [H₁.PreservesInjectiveObjects] [H₁.PreservesHomology] [H₂.Additive]
   [H₂.PreservesInjectiveObjects] [H₂.PreservesHomology]
+
+/-- The comparison of right derived functors for a square `Fᵢ ⋙ Gᵢ ≅ Hᵢ ⋙ Pᵢ` is natural in
+compatible transformations of all four functors. Here `Gᵢ` and `Hᵢ` preserve homology, and `Hᵢ`
+preserves injective objects.
+
+Adapted from Richard Eager's unpublished Lean formalization of Grassmannians. -/
+@[reassoc]
+theorem hcomp_comp_rightDerivedCompIso_hom {F₁ F₂ : C ⥤ D} [F₁.Additive] [F₂.Additive]
+    {P₁ P₂ : C' ⥤ D'} [P₁.Additive] [P₂.Additive]
+    (e₁ : F₁ ⋙ G₁ ≅ H₁ ⋙ P₁) (e₂ : F₂ ⋙ G₂ ≅ H₂ ⋙ P₂)
+    (τ : F₁ ⟶ F₂) (α : G₁ ⟶ G₂) (η : H₁ ⟶ H₂) (β : P₁ ⟶ P₂)
+    (h : (τ ◫ α) ≫ e₂.hom = e₁.hom ≫ (η ◫ β)) (n : ℕ) :
+    (τ.rightDerived n ◫ α) ≫ (F₂.rightDerivedCompIso G₂ H₂ P₂ e₂ n).hom =
+      (F₁.rightDerivedCompIso G₁ H₁ P₁ e₁ n).hom ≫ (η ◫ β.rightDerived n) := by
+  ext X
+  let I := injectiveResolution X
+  obtain ⟨E₁, hE₁, h₁⟩ := F₁.exists_rightDerivedCompIso_hom_app_eq G₁ H₁ P₁ e₁ I n
+  obtain ⟨E₂, hE₂, h₂⟩ := F₂.exists_rightDerivedCompIso_hom_app_eq G₂ H₂ P₂ e₂ I n
+  let t := (NatTrans.mapHomologicalComplex τ (.up ℕ)).app I.cocomplex
+  -- These cocomplexes are `H₁` and `H₂` applied to `I.cocomplex` by definition.
+  let φ : (H₁.mapInjectiveResolution I).cocomplex ⟶ (H₂.mapInjectiveResolution I).cocomplex :=
+    (NatTrans.mapHomologicalComplex η _).app I.cocomplex
+  have hφ (i : ℕ) : φ.f i = η.app (I.cocomplex.X i) := NatTrans.mapHomologicalComplex_app_f _ _ _ _
+  have comm : (G₁.mapHomologicalComplex _).map t ≫
+      (NatTrans.mapHomologicalComplex α _).app _ ≫ E₂.hom =
+      E₁.hom ≫ (NatTrans.mapHomologicalComplex β _).app _ ≫
+        (P₂.mapHomologicalComplex _).map φ := by
+    ext i
+    simp only [HomologicalComplex.comp_f, mapHomologicalComplex_map_f, hφ, hE₁, hE₂]
+    simpa [t, mapInjectiveResolution] using congr_app h (I.cocomplex.X i)
+  -- The composite functor `P₂.mapHomologicalComplex _ ⋙ homologyFunctor` is applied to `φ`.
+  have hJ : ((H₁.mapInjectiveResolution I).isoRightDerivedObj P₂ n).inv ≫
+      (P₂.rightDerived n).map (η.app X) =
+        HomologicalComplex.homologyMap ((P₂.mapHomologicalComplex _).map φ) n ≫
+          ((H₂.mapInjectiveResolution I).isoRightDerivedObj P₂ n).inv :=
+    InjectiveResolution.isoRightDerivedObj_inv_naturality (η.app X) _ _ φ (by
+      rw [mapInjectiveResolution_ι_f_zero, mapInjectiveResolution_ι_f_zero, hφ]
+      -- The augmentation `I.ι.f 0` starts at `X` and ends at `I.cocomplex.X 0`.
+      exact η.naturality (I.ι.f 0)) P₂ n
+  have ht := (G₁.mapHomologicalComplexCompHomologyFunctorIso (.up ℕ) n).inv.naturality t
+  dsimp only [comp_map, HomologicalComplex.homologyFunctor_map] at ht
+  simp only [NatTrans.comp_app, NatTrans.hcomp_app]
+  rw [h₁, h₂]
+  simp only [Category.assoc, ← α.naturality_assoc, ← G₁.map_comp_assoc, I.rightDerived_app_eq,
+    Iso.inv_hom_id, Category.comp_id, HomologicalComplex.homologyFunctor_map,
+    InjectiveResolution.isoRightDerivedObj_inv_comp_rightDerived_app_assoc, hJ,
+    HomologicalComplex.homologyFunctor_obj]
+  rw [NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc
+    _ n α, G₁.map_comp, Category.assoc, reassoc_of% ht]
+  simp only [← HomologicalComplex.homologyMap_comp_assoc, comm]
 
 /-- The comparison `Rⁿ F ⋙ G ≅ H ⋙ Rⁿ F'` of `Functor.rightDerivedCompIso` is natural in the exact
 functors `G` and `H` when the latter preserve injectives. Natural transformations `G₁ ⟶ G₂` and
@@ -559,40 +650,52 @@ theorem app_rightDerived_obj_comp_rightDerivedCompIso_hom_app (e₁ : F ⋙ G₁
     (h : ∀ X, α.app (F.obj X) ≫ e₂.hom.app X = e₁.hom.app X ≫ F'.map (β.app X)) (n : ℕ) (X : C) :
     α.app ((F.rightDerived n).obj X) ≫ (F.rightDerivedCompIso G₂ H₂ F' e₂ n).hom.app X =
       (F.rightDerivedCompIso G₁ H₁ F' e₁ n).hom.app X ≫ (F'.rightDerived n).map (β.app X) := by
-  let I := injectiveResolution X
-  let φ := (NatTrans.mapHomologicalComplex β (ComplexShape.up ℕ)).app I.cocomplex
-  have hφ := InjectiveResolution.isoRightDerivedObj_inv_naturality (β.app X)
-    (H₁.mapInjectiveResolution I) (H₂.mapInjectiveResolution I) φ (by
-      rw [mapInjectiveResolution_ι_f_zero, mapInjectiveResolution_ι_f_zero]
-      dsimp only [φ, NatTrans.mapHomologicalComplex_app_f]
-      exact β.naturality _) F' n
-  have h₁ := congrArg Iso.hom (F.rightDerivedCompIso_app_injectiveResolution G₁ H₁ F' e₁ I n)
-  have h₂ := congrArg Iso.hom (F.rightDerivedCompIso_app_injectiveResolution G₂ H₂ F' e₂ I n)
-  simp only [Iso.trans_hom, mapIso_hom, Iso.symm_hom, Iso.app_inv] at h₁ h₂
-  have hα := NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app
-    (ComplexShape.up ℕ) n α ((F.mapHomologicalComplex _).obj I.cocomplex)
-  -- The comparison of complexes is `e₁`, respectively `e₂`, in every degree.
-  have hK : (NatTrans.mapHomologicalComplex α (ComplexShape.up ℕ)).app
-      ((F.mapHomologicalComplex _).obj I.cocomplex) ≫
-        (comparisonComplexIso F G₂ H₂ F' e₂ I.cocomplex).hom =
-      (comparisonComplexIso F G₁ H₁ F' e₁ I.cocomplex).hom ≫
-        (F'.mapHomologicalComplex _).map φ := by
-    ext j
-    simpa only [φ, comparisonComplexIso, mapHomologicalComplex_obj_X, comp_obj, Iso.trans_hom,
-      Iso.app_hom, Iso.symm_hom, Iso.app_inv, HomologicalComplex.comp_f,
-      NatTrans.mapHomologicalComplex_app_f,
-      mapHomologicalComplexCompIso_hom_app_f, mapHomologicalComplexCompIso_inv_app_f,
-      Iso.refl_inv, NatTrans.id_app, Category.comp_id, Category.assoc, mapHomologicalComplex_map_f,
-      Category.id_comp] using h (I.cocomplex.X j)
-  have hK' := congrArg (HomologicalComplex.homologyFunctor D' (ComplexShape.up ℕ) n).map hK
-  simp only [comparisonComplexIso, map_comp] at hK'
-  refine (whisker_eq _ h₂).trans (Eq.trans ?_ (eq_whisker h₁ _).symm)
-  refine (α.naturality_assoc _ _).symm.trans ?_
-  simp only [Category.assoc]
-  refine whisker_eq _ ?_
-  refine ((reassoc_of% hα) _).trans (whisker_eq _ ?_)
-  refine ((reassoc_of% hK') _).trans
-    ((whisker_eq _ hφ.symm).trans (Category.assoc _ _ _).symm)
+  simpa using congr_app (hcomp_comp_rightDerivedCompIso_hom e₁ e₂ (𝟙 F) α β (𝟙 F') (by
+    ext X
+    simpa using h X) n) X
+
+/-- The derived composition comparison on the class of a cocycle. Let `e : F ⋙ G ≅ H' ⋙ F'`, where
+`G` preserves homology and `H'` preserves homology and injective objects. A cocycle `x : P ⟶ Iⁿ` in
+an injective resolution `I` of `X` gives a map `F(P) ⟶ RⁿF(X)`, the class of `F(x)`. The comparison
+identifies `G` of this map with `e` at `P` followed by the class of `F'(H'(x))` in the resolution
+`H'(I)` of `H'(X)`. -/
+@[reassoc]
+theorem map_liftCycles_comp_rightDerivedCompIso_hom_app {X P : C} (I : InjectiveResolution X)
+    {n : ℕ} (x : P ⟶ I.cocomplex.X n) (m : ℕ) (hm : n + 1 = m) (hx : x ≫ I.cocomplex.d n m = 0) :
+    G.map (((F.mapHomologicalComplex _).obj I.cocomplex).liftCycles (F.map x) m (by simp [hm])
+        (F.map_comp_mapHomologicalComplex_d hx) ≫
+      ((F.mapHomologicalComplex _).obj I.cocomplex).homologyπ n ≫
+        (I.isoRightDerivedObj F n).inv) ≫ (F.rightDerivedCompIso G H' F' e n).hom.app X =
+      e.hom.app P ≫ ((F'.mapHomologicalComplex _).obj
+        (H'.mapInjectiveResolution I).cocomplex).liftCycles (F'.map (H'.map x)) m (by simp [hm])
+          -- This cocomplex is `(H'.mapHomologicalComplex _).obj I.cocomplex` by definition.
+          (F'.map_comp_mapHomologicalComplex_d (K := (H'.mapInjectiveResolution I).cocomplex)
+            (H'.map_comp_mapHomologicalComplex_d hx)) ≫
+        ((F'.mapHomologicalComplex _).obj (H'.mapInjectiveResolution I).cocomplex).homologyπ n ≫
+          ((H'.mapInjectiveResolution I).isoRightDerivedObj F' n).inv := by
+  subst m
+  obtain ⟨E, hE, hcomp⟩ := F.exists_rightDerivedCompIso_hom_app_eq G H' F' e I n
+  have hx' := F.map_comp_mapHomologicalComplex_d hx
+  -- This cocomplex is `(H'.mapHomologicalComplex _).obj I.cocomplex` by definition.
+  have hy := F'.map_comp_mapHomologicalComplex_d (K := (H'.mapInjectiveResolution I).cocomplex)
+    (H'.map_comp_mapHomologicalComplex_d hx)
+  have hcycles : G.map (HomologicalComplex.liftCycles _ _ _ (CochainComplex.next ℕ n) hx') ≫
+      ((((F.mapHomologicalComplex _).obj I.cocomplex).sc n).mapCyclesIso G).inv ≫
+        HomologicalComplex.cyclesMap E.hom n =
+      e.hom.app P ≫ ((F'.mapHomologicalComplex _).obj
+        (H'.mapInjectiveResolution I).cocomplex).liftCycles _ _ (CochainComplex.next ℕ n) hy := by
+    simp only [← cancel_mono (HomologicalComplex.iCycles _ n), Category.assoc,
+      HomologicalComplex.cyclesMap_i, G.mapCyclesIso_inv_comp_iCycles_assoc,
+      ← G.map_comp_assoc (HomologicalComplex.liftCycles _ _ _ _ _), HomologicalComplex.liftCycles_i]
+    rw [hE]
+    -- The terms in degree `n` are `F (Iⁿ)` and `F' (H' (Iⁿ))`.
+    exact e.hom.naturality x
+  rw [hcomp, Functor.map_comp, Functor.map_comp]
+  simp only [Category.assoc, ← G.map_comp_assoc (I.isoRightDerivedObj F n).inv
+    (I.isoRightDerivedObj F n).hom, Iso.inv_hom_id, G.map_id, Category.id_comp,
+    G.map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc]
+  rw [HomologicalComplex.homologyπ_naturality_assoc]
+  exact (reassoc_of% hcycles) _
 
 /-- The derived composition comparison in degree zero commutes with the augmentation
 maps from the underived functors. -/
@@ -601,50 +704,12 @@ theorem map_toRightDerivedZero_app_comp_rightDerivedCompIso_hom_app (X : C) :
     G.map (F.toRightDerivedZero.app X) ≫ (F.rightDerivedCompIso G H' F' e 0).hom.app X =
       e.hom.app X ≫ F'.toRightDerivedZero.app (H'.obj X) := by
   let I := injectiveResolution X
-  let J := H'.mapInjectiveResolution I
-  let K := (F.mapHomologicalComplex (ComplexShape.up ℕ)).obj I.cocomplex
-  let L := (F'.mapHomologicalComplex (ComplexShape.up ℕ)).obj J.cocomplex
-  let E : (G.mapHomologicalComplex _).obj K ≅ L := comparisonComplexIso F G H' F' e I.cocomplex
-  have hcomp : (F.rightDerivedCompIso G H' F' e 0).hom.app X =
-      G.map (I.isoRightDerivedObj F 0).hom ≫
-        (G.mapHomologicalComplexCompHomologyFunctorIso _ 0).inv.app K ≫
-        HomologicalComplex.homologyMap E.hom 0 ≫ (J.isoRightDerivedObj F' 0).inv := by
-    rw [← Iso.app_hom, F.rightDerivedCompIso_app_injectiveResolution G H' F' e I 0]
-    -- Taking the hom of a composite isomorphism gives the composite of its homs.
-    -- The homology functor sends `E.hom` to `HomologicalComplex.homologyMap E.hom 0`.
-    rfl
-  have hπI : (CochainComplex.isoHomologyπ₀ ((F.mapHomologicalComplex _).obj I.cocomplex)).hom =
-      K.homologyπ 0 := HomologicalComplex.isoHomologyπ_hom _ _ _ _ _
-  have hπJ : (CochainComplex.isoHomologyπ₀ ((F'.mapHomologicalComplex _).obj J.cocomplex)).hom =
-      L.homologyπ 0 := HomologicalComplex.isoHomologyπ_hom _ _ _ _ _
-  rw [hcomp, I.toRightDerivedZero_eq F, J.toRightDerivedZero_eq F']
-  -- In degree zero the canonical map takes augmentation cocycles to their homology classes.
-  rw [hπI, hπJ]
-  rw [Functor.map_comp, Functor.map_comp]
-  simp only [Category.assoc, ← G.map_comp_assoc (I.isoRightDerivedObj F 0).inv
-    (I.isoRightDerivedObj F 0).hom, Iso.inv_hom_id, G.map_id, Category.id_comp,
-    G.map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc]
-  rw [HomologicalComplex.homologyπ_naturality_assoc]
-  have hcycles : G.map (I.toRightDerivedZero' F) ≫
-      ((K.sc 0).mapCyclesIso G).inv ≫ HomologicalComplex.cyclesMap E.hom 0 =
-      e.hom.app X ≫ J.toRightDerivedZero' F' := by
-    have ha : I.toRightDerivedZero' F ≫ K.iCycles 0 = F.map (I.ι.f 0) :=
-      I.toRightDerivedZero'_comp_iCycles F
-    have hb : J.toRightDerivedZero' F' ≫ L.iCycles 0 = F'.map (H'.map (I.ι.f 0)) :=
-      (J.toRightDerivedZero'_comp_iCycles F').trans
-        (congrArg F'.map (H'.mapInjectiveResolution_ι_f_zero I))
-    have hE : E.hom.f 0 = e.hom.app (I.cocomplex.X 0) := by
-      -- The component of the comparison complex iso is the original natural transformation.
-      dsimp only [E, comparisonComplexIso, Iso.trans_hom, HomologicalComplex.comp_f,
-        NatTrans.mapHomologicalComplex_app_f, mapHomologicalComplexCompIso_inv_app_f,
-        Iso.refl_inv, NatTrans.id_app]
-      exact Category.comp_id _
-    simp only [← cancel_mono (L.iCycles 0), Category.assoc, HomologicalComplex.cyclesMap_i,
-      G.mapCyclesIso_inv_comp_iCycles_assoc, ← G.map_comp_assoc (I.toRightDerivedZero' F)]
-    rw [ha, hE]
-    refine (e.hom.naturality (I.ι.f 0)).trans ?_
-    exact congrArg (e.hom.app X ≫ ·) hb.symm
-  rw [reassoc_of% hcycles]
+  rw [I.toRightDerivedZero_eq F, (H'.mapInjectiveResolution I).toRightDerivedZero_eq F']
+  simp only [HomologicalComplex.isoHomologyπ_hom, InjectiveResolution.toRightDerivedZero',
+    H'.mapInjectiveResolution_ι_f_zero]
+  -- The source of `I.ι.f 0` is `X`, the term in degree zero of the single complex.
+  exact F.map_liftCycles_comp_rightDerivedCompIso_hom_app G H' F' e I (I.ι.f 0) 1 rfl
+    I.ι_f_zero_comp_complex_d
 
 /-- If `F ≅ H' ⋙ F''` where `H'` preserves homology and injective objects, then
 `RⁿF ≅ H' ⋙ RⁿF''`. This is `rightDerivedCompIso` with the identity functor as `G`. -/

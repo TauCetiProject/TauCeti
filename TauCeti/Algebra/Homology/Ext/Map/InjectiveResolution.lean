@@ -59,8 +59,8 @@ theorem mapExactFunctor_extMk (R' : InjectiveResolution (G.obj Y))
     (hφ : G.map (R.ι.f 0) ≫ φ.f 0 = R'.ι.f 0) {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)
     (m : ℕ) (hm : n + 1 = m) (hf : f ≫ R.cocomplex.d n m = 0) :
     (R.extMk f m hm hf).mapExactFunctor G = R'.extMk (G.map f ≫ φ.f n) m hm (by
-      rw [Category.assoc, φ.comm, ← Category.assoc, Functor.mapHomologicalComplex_obj_d,
-        ← G.map_comp, hf, G.map_zero, zero_comp]) := by
+      rw [Category.assoc, φ.comm, G.map_comp_mapHomologicalComplex_d_assoc hf,
+        zero_comp]) := by
   subst hm
   have : Mono (G.map (R.ι.f 0)) := Functor.map_mono _ _
   have h := R.cocomplex_extMk_eq_negOnePow_smul
