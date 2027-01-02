@@ -11,13 +11,18 @@ import TauCeti.RingTheory.Derivation.PCurvature.RankOne
 /-!
 # The local Cartier calculation on one-forms
 
-Katz's calculation (1972, Proposition 3.5.0, Calculation 3.5.5) on one-forms reduces to
+Katz's calculation ([Kat72, Proposition 3.5.0, Calculation 3.5.5]) on one-forms reduces to
 Hochschild's identity on the coordinate basis.
 
 * `Derivation.iterate_cartierLiftOneForm_sub`: the abstract linear-form calculation on `Ω[B⁄R]`.
-* `Derivation.sum_antidiagonal_deRhamLieDeriv_contractLeft_cartierLift_ι`: the exact `b = 1`
+* `Derivation.sum_antidiagonal_deRhamLieDeriv_contractLeft_cartierLift_ι`: the degree-one
   case of Katz's local Cartier-lifting identity for two lifts `P, Q` with `Q` killing the
   coordinates.
+
+## References
+
+* [Kat72] N. M. Katz, *Algebraic solutions of differential equations (`p`-curvature and the Hodge
+  filtration)*, Invent. Math. 18 (1972), 1–118.
 -/
 
 public section
@@ -50,32 +55,36 @@ theorem iterate_cartierLiftOneForm_sub (P : Derivation k B B) {p : ℕ} [Fact p.
     simp only [map_smulₛₗ, frobenius_def, RingHom.id_apply, smul_eq_mul]
     rw [P.iterate_apply_mul_of_apply_eq_zero ha, ← mul_sub, hc, mul_neg, mul_pow]
 
-/-- **Katz's local Cartier-lifting identity on `1`-forms (`b = 1`)**: for derivations `P, Q`
-satisfying the Kähler lift condition for relative Lie derivatives, agreeing on `R` (as do their
-`p`-th powers), and with `Q` killing the coordinates `x i` whose differentials form the basis `b`,
+/-- **Katz's local Cartier-lifting identity on `1`-forms**: for derivations `P, Q` agreeing on `R`,
+with `P` satisfying the Kähler lift condition for relative Lie derivatives and `Q` killing the
+coordinates `x i` whose differentials form the basis `b`,
 `∑_{k + ℓ = p - 1} L_P^k ι_{P - Q} L_Q^ℓ (ℱ(ω)) - ι_{P^p - Q^p}(ℱ(ω)) + ℱ(ι_{P - Q}(ω)) = 0`
-in `ExteriorAlgebra B Ω[B⁄R]` ([Kat72, Proposition 3.5.0, Calculation 3.5.5]). -/
+in `ExteriorAlgebra B Ω[B⁄R]`, where `ℱ = cartierLift p b x`
+([Kat72, Proposition 3.5.0, Calculation 3.5.5]). The lift condition for `Q` and the agreement of
+the `p`-th powers on `R` (`Derivation.pPow_apply_algebraMap_eq`) follow from the hypotheses. -/
 theorem sum_antidiagonal_deRhamLieDeriv_contractLeft_cartierLift_ι {k R B σ : Type*}
     [CommRing k] [CommRing R] [CommRing B] [Algebra k B] [Algebra R B]
     (P Q : Derivation k B B) {p : ℕ} [Fact p.Prime] [CharP B p]
     (hP : ∀ r : R, KaehlerDifferential.D R B (P (algebraMap R B r)) = 0)
-    (hQ : ∀ r : R, KaehlerDifferential.D R B (Q (algebraMap R B r)) = 0)
     (hPQ : ∀ r : R, P (algebraMap R B r) = Q (algebraMap R B r))
-    (hPQp : ∀ r : R, P.pPow p (algebraMap R B r) = Q.pPow p (algebraMap R B r))
     {b : Module.Basis σ B Ω[B⁄R]} {x : σ → B} (hb : ∀ i, b i = KaehlerDifferential.D R B (x i))
     (hx : ∀ i, Q (x i) = 0) (ω : Ω[B⁄R]) :
     ∑ ij ∈ Finset.antidiagonal (p - 1),
         (P.deRhamLieDeriv hP ^ ij.1)
           (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm B Ω[B⁄R]))
             (subRelative P Q hPQ).liftKaehlerDifferential
-            ((Q.deRhamLieDeriv hQ ^ ij.2) (cartierLift p b x (ExteriorAlgebra.ι B ω)))) -
+            ((Q.deRhamLieDeriv (fun r ↦ hPQ r ▸ hP r) ^ ij.2)
+              (cartierLift p b x (ExteriorAlgebra.ι B ω)))) -
       CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm B Ω[B⁄R]))
-        (subRelative (P.pPow p) (Q.pPow p) hPQp).liftKaehlerDifferential
+        (subRelative (P.pPow p) (Q.pPow p)
+          (pPow_apply_algebraMap_eq p hP hPQ)).liftKaehlerDifferential
         (cartierLift p b x (ExteriorAlgebra.ι B ω)) +
       cartierLift p b x
         (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm B Ω[B⁄R]))
           (subRelative P Q hPQ).liftKaehlerDifferential (ExteriorAlgebra.ι B ω)) = 0 := by
-  have hsum := Q.sum_antidiagonal_deRhamLieDeriv_cartierLift hQ hb hx (ExteriorAlgebra.ι B ω)
+  have hPQp := pPow_apply_algebraMap_eq p hP hPQ
+  have hsum := Q.sum_antidiagonal_deRhamLieDeriv_cartierLift (fun r ↦ hPQ r ▸ hP r) hb hx
+    (ExteriorAlgebra.ι B ω)
     (fun k z ↦ (P.deRhamLieDeriv hP ^ k)
       (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm B Ω[B⁄R]))
         (subRelative P Q hPQ).liftKaehlerDifferential z))
