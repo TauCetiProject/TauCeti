@@ -211,6 +211,7 @@ theorem tsum_tmul_eq_tsum_fourierIntegral_inv_tmul (hB : B.Nondegenerate)
   have h :=
     tsum_comp_linearEquiv_one_tmul_eq_tsum_fourierIntegral hB hf (LinearEquiv.smulOfUnit a)
   rw [LinearMap.pairingContragredient_smulOfUnit _ (B.bijective_flip_baseChange hB),
+    RingHom.toMonoidHom_id, Units.map_id, MonoidHom.id_apply,
     LinearEquiv.det_eq_pow_of_forall_eq_smul _ a fun _ ↦ LinearEquiv.smulOfUnit_apply a _, map_pow,
     Units.val_pow_eq_pow_val, NNReal.coe_pow, ← inv_pow, finrank_baseChange] at h
   simpa only [LinearEquiv.smulOfUnit_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one] using h
