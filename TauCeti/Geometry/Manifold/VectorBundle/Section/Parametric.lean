@@ -255,8 +255,8 @@ private theorem exists_section_badParameter_neighborhood {n : ℕ∞ω} {x : M} 
   have hvV : v ∈ Subtype.val ⁻¹' V := by simpa [v, ψ] using hwV
   have hvQ : v ∈ Φ.source ∩ Φ ⁻¹' N := hVsub v hvV
   have hvback : Φ.symm (Φ v) = v := Φ.left_inv hvQ.1
-  -- Away from the centre the coordinate derivative is the intrinsic one followed by the
-  -- derivative of the inverse chart; so a regular coordinate zero is a regular section zero.
+  -- Away from the centre the coordinate derivative is the derivative of the inverse chart
+  -- followed by the intrinsic one; so a regular coordinate zero is a regular section zero.
   have hwd' : DifferentiableAt ℝ f (φ x', k) := hwd
   have hfk : HasFDerivAt (fun y ↦ f (y, k)) ((fderiv ℝ f (φ x', k)).comp
       (ContinuousLinearMap.inl ℝ X Λ)) (φ x') :=
