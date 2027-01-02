@@ -272,11 +272,11 @@ include hΔ
 
 /-- **The residual torus acts effectively on the Delzant quotient.** An element of `V / 2π i(N)`
 fixing every point of `M_Δ` is zero. -/
-theorem faithfulVAdd_residualTorus (hi : Function.Injective i) :
+theorem faithfulVAdd_residualTorus :
     letI := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom (2 * π))
     FaithfulVAdd (V ⧸ ((2 * π) • i).range) (DelzantQuotient i u c) := by
   let _ := DelzantQuotient.residualTorusAddAction (c := c) (hΔ.surjective_facetTorusHom (2 * π))
-  have := hΔ.faithfulVAdd_delzantQuotient hi
+  have := hΔ.faithfulVAdd_delzantQuotient
   refine ⟨fun {t t'} h ↦ ?_⟩
   obtain ⟨θ, rfl⟩ := hΔ.surjective_facetTorusHom (2 * π) t
   obtain ⟨θ', rfl⟩ := hΔ.surjective_facetTorusHom (2 * π) t'
