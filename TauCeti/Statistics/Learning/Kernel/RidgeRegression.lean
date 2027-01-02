@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Gram.ReproducingSpectrum
 public import TauCeti.Statistics.Samples.EmpiricalMean
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.Algebra.QuadraticDiscriminant
-import TauCeti.Probability.Distributions.Gaussian.WeightedChiSquared
+import TauCeti.Analysis.Variational.QuadraticEnergy
+import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.WeightedChiSquared
 
 /-!
 # Kernel ridge regression: the oracle inequality on a fixed design
@@ -96,26 +96,49 @@ theorem isMinOn_krrObjective_iff (x : Fin n → X) (y : Fin n → ℝ) {lam : �
     (f : H) :
     IsMinOn (krrObjective x y lam) univ f ↔
       ∀ g : H, (n : ℝ)⁻¹ * ∑ i, (y i - f (x i)) * g (x i) = 2 * lam * ⟪f, g⟫_ℝ := by
-  rw [isMinOn_univ_iff]
-  refine ⟨fun h g ↦ ?_, fun h g ↦ ?_⟩
-  · -- the objective at `f + t g` is a quadratic polynomial in `t` with minimum at `t = 0`
-    set a := 2 * lam * ⟪f, g⟫_ℝ - (n : ℝ)⁻¹ * ∑ i, (y i - f (x i)) * g (x i) with ha
-    set b := (2 * n : ℝ)⁻¹ * ∑ i, g (x i) ^ 2 + lam * ‖g‖ ^ 2 with hb
-    have hq (t : ℝ) : 0 ≤ t * a + t ^ 2 * b := by
-      have ht := h (f + t • g)
-      rw [krrObjective_add] at ht
-      simp only [RKHS.coe_smul, Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum,
-        mul_left_comm _ t, real_inner_smul_right, norm_smul, Real.norm_eq_abs, sq_abs,
-        mul_left_comm _ (t ^ 2)] at ht
-      rw [ha, hb]
-      linarith
-    have ha0 : a = 0 := by
-      simpa [discrim] using discrim_le_zero (a := b) (b := a) (c := 0) (fun t ↦ by linarith [hq t])
+  let I : H →L[ℝ] H →L[ℝ] ℝ := innerSL ℝ
+  let B : H →L[ℝ] H →L[ℝ] ℝ := (n : ℝ)⁻¹ •
+    (∑ i, (RKHS.eval H (x i)).smulRight (RKHS.eval H (x i))) + (2 * lam) • I
+  let ℓ : StrongDual ℝ H := (n : ℝ)⁻¹ • ∑ i, y i • RKHS.eval H (x i)
+  have hB (u v : H) : B u v =
+      (n : ℝ)⁻¹ * ∑ i, u (x i) * v (x i) + 2 * lam * ⟪u, v⟫_ℝ := by
+    have hI : I u v = ⟪u, v⟫_ℝ := rfl
+    simp [B, hI]
+  have hℓ (v : H) : ℓ v = (n : ℝ)⁻¹ * ∑ i, y i * v (x i) := by
+    simp [ℓ]
+  have hsymm (u v : H) : B u v = B v u := by
+    rw [hB, hB, real_inner_comm]
+    simp only [mul_comm (u _)]
+  have hpos (v : H) : 0 ≤ B v v := by
+    rw [hB, real_inner_self_eq_norm_sq]
+    simp only [← sq]
+    positivity
+  have hobj (v : H) : krrObjective x y lam v =
+      krrObjective x y lam (0 : H) + (B v v / 2 - ℓ v) := by
+    have h := krrObjective_add x y lam (0 : H) v
+    simp only [zero_add, inner_zero_left, RKHS.coe_zero, Pi.zero_apply, sub_zero, hB, hℓ,
+      real_inner_self_eq_norm_sq, ← sq, mul_inv] at h ⊢
     linarith
-  · have hg := krrObjective_add x y lam f (g - f)
-    rw [add_sub_cancel, h (g - f), sub_self, add_zero] at hg
-    rw [hg]
-    exact le_add_of_nonneg_right (by positivity)
+  have hmin := B.isMinOn_iff_forall_apply_eq (.id ℝ H) hsymm hpos 0 ℓ f
+  simp only [ContinuousLinearMap.id_apply, zero_add] at hmin
+  refine Iff.trans ?_ (hmin.trans ?_)
+  · simp only [isMinOn_univ_iff]
+    exact forall_congr' fun v ↦ by rw [hobj f, hobj v, add_le_add_iff_left]
+  exact forall_congr' fun g ↦ by
+    simp only [hB, hℓ, sub_mul, Finset.sum_sub_distrib, mul_sub]
+    constructor <;> intro h <;> linarith
+
+/-- The noiseless error: a minimizer `f₀` for the responses `f* (x i)` has error at most
+`‖f - f*‖ₙ² + 2 λ ‖f‖²` for every `f : H`. -/
+theorem empiricalNormSq_sub_le_of_isMinOn_krrObjective {x : Fin n → X}
+    {fstar : X → ℝ} {lam : ℝ} (hlam : 0 ≤ lam)
+    {f₀ : H} (hf₀ : IsMinOn (krrObjective x (fun i ↦ fstar (x i)) lam) univ f₀) (f : H) :
+    empiricalNormSq x (fun t ↦ f₀ t - fstar t) ≤
+      empiricalNormSq x (fun t ↦ f t - fstar t) + 2 * lam * ‖f‖ ^ 2 := by
+  have h := isMinOn_univ_iff.1 hf₀ f
+  simp only [krrObjective_def, mul_inv, mul_assoc] at h
+  simp only [empiricalNormSq_def, fun (g : H) i ↦ sub_sq_comm (g (x i)) (fstar (x i))]
+  linarith [mul_nonneg hlam (sq_nonneg ‖f₀‖)]
 
 end Objective
 
@@ -232,18 +255,6 @@ section Oracle
 variable {X H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   [RKHS ℝ H X ℝ] {n : ℕ} {x : Fin n → X}
 
-omit [CompleteSpace H] in
-/-- The noiseless error: a minimizer `f₀` for the responses `f* (x i)` has error at most
-`‖f - f*‖ₙ² + 2 λ ‖f‖²` for every `f : H`. -/
-private theorem empiricalNormSq_sub_le_of_isMinOn {fstar : X → ℝ} {lam : ℝ} (hlam : 0 ≤ lam)
-    {f₀ : H} (hf₀ : IsMinOn (krrObjective x (fun i ↦ fstar (x i)) lam) univ f₀) (f : H) :
-    empiricalNormSq x (fun t ↦ f₀ t - fstar t) ≤
-      empiricalNormSq x (fun t ↦ f t - fstar t) + 2 * lam * ‖f‖ ^ 2 := by
-  have h := isMinOn_univ_iff.1 hf₀ f
-  simp only [krrObjective_def, mul_inv, mul_assoc] at h
-  simp only [empiricalNormSq_def, fun (g : H) i ↦ sub_sq_comm (g (x i)) (fstar (x i))]
-  linarith [mul_nonneg hlam (sq_nonneg ‖f₀‖)]
-
 /-- The deterministic part of the oracle inequality: the error of a minimizer for the responses
 `f* (x i) + σ w i` is bounded by the oracle term and a weighted sum of squares of the coordinates
 of the noise. -/
@@ -263,7 +274,7 @@ private theorem empiricalNormSq_sub_le_iInf_add {fstar : X → ℝ} {σ R lam : 
       ⨅ g : Metric.closedBall (0 : H) R, empiricalNormSq x (fun t ↦ (g : H) t - fstar t) := by
     refine le_ciInf fun g ↦ ?_
     have hg : ‖(g : H)‖ ≤ R := mem_closedBall_zero_iff.1 g.property
-    have := empiricalNormSq_sub_le_of_isMinOn hlam hf₀ (g : H)
+    have := empiricalNormSq_sub_le_of_isMinOn_krrObjective hlam hf₀ (g : H)
     have : 2 * lam * ‖(g : H)‖ ^ 2 ≤ 2 * lam * R ^ 2 := by gcongr
     linarith
   have hsplit : empiricalNormSq x (fun t ↦ f t - fstar t) ≤

@@ -313,24 +313,22 @@ theorem variance_sum_mul_sq_pi_gaussianReal (w : ι → ℝ) :
   exact Finset.sum_congr rfl fun j _ ↦ by
     rw [variance_const_mul, variance_sq_gaussianReal_zero_one, mul_comm]
 
-/-- The square of a coordinate of a standard Gaussian vector is integrable. -/
-private theorem integrable_eval_sq_pi_gaussianReal (j : ι) :
-    Integrable (fun c : ι → ℝ ↦ c j ^ 2) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
-  ((memLp_id_gaussianReal 2).comp_measurePreserving
-    (measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) j)).integrable_sq
-
 /-- The weighted sum of squares `∑ j, w j * c j ^ 2` of independent standard Gaussian coordinates
 is integrable. -/
 theorem integrable_sum_mul_sq_pi_gaussianReal (w : ι → ℝ) :
     Integrable (fun c : ι → ℝ ↦ ∑ j, w j * c j ^ 2) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) :=
-  integrable_finsetSum _ fun j _ ↦ (integrable_eval_sq_pi_gaussianReal j).const_mul _
+  integrable_finsetSum _ fun j _ ↦
+    (integrable_comp_eval (μ := fun _ : ι ↦ gaussianReal 0 1) (i := j)
+      (f := fun t ↦ t ^ 2) (memLp_id_gaussianReal 2).integrable_sq).const_mul _
 
 /-- The mean of the weighted sum of squares `∑ j, w j * c j ^ 2` of independent standard Gaussian
 coordinates is `∑ j, w j`. -/
 @[simp]
 theorem integral_sum_mul_sq_pi_gaussianReal (w : ι → ℝ) :
     ∫ c : ι → ℝ, ∑ j, w j * c j ^ 2 ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) = ∑ j, w j := by
-  rw [integral_finsetSum _ fun j _ ↦ (integrable_eval_sq_pi_gaussianReal j).const_mul _]
+  rw [integral_finsetSum _ fun j _ ↦
+    (integrable_comp_eval (μ := fun _ : ι ↦ gaussianReal 0 1) (i := j)
+      (f := fun t ↦ t ^ 2) (memLp_id_gaussianReal 2).integrable_sq).const_mul _]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [integral_const_mul]
   simp [(measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) j).hasLaw.integral_sq_gaussianReal]
