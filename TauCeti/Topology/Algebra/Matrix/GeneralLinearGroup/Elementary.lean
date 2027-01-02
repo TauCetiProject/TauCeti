@@ -41,6 +41,9 @@ real circle.
 
 * `TauCeti.continuous_transvectionUnit`: the elementary matrix `1 + a Eᵢⱼ` depends continuously
   on `a`.
+* `ContinuousMap.exists_evalGL_prodMk_eq`: over a weakly locally compact `X`, a continuous family of
+  invertible matrices over `C(X, R)` with parameter in `T`, for instance a path, is the family of
+  slices of an invertible matrix over `C(X × T, R)`.
 * `ContinuousMap.evalGL_homotopic_one_of_mem_elementarySubgroup`: the evaluation of an elementary
   matrix over `C(X, R)` is homotopic to the constant map `1`.
 * `ContinuousMap.evalGL_homotopicRel_one_of_mem_elementarySubgroup`: if moreover it equals `1`
@@ -138,6 +141,22 @@ theorem coe_inv_evalGL (g : GL n C(X, R)) (x : X) :
     ((evalGL g x)⁻¹ : GL n R).val = g⁻¹.val.map (FunLike.evalRingHom C(X, R) x) := by
   ext
   simp
+
+/-- **Uncurrying a family of invertible matrices.** Let `X` be weakly locally compact. A
+continuous family of invertible matrices of functions on `X` with parameter in `T`, for instance a
+path, comes from an invertible matrix of functions on `X × T`. -/
+theorem exists_evalGL_prodMk_eq [WeaklyLocallyCompactSpace X] {T : Type*} [TopologicalSpace T]
+    (γ : C(T, GL n C(X, R))) :
+    ∃ w : GL n C(X × T, R), ∀ x t, evalGL w (x, t) = evalGL (γ t) x := by
+  have hc (v : C(T, Matrix n n C(X, R))) (i j : n) :
+      Continuous fun p : X × T ↦ v p.2 i j p.1 := by fun_prop
+  refine ⟨⟨.of fun i j ↦ ⟨_, hc ⟨_, Units.continuous_val.comp γ.continuous⟩ i j⟩,
+    .of fun i j ↦ ⟨_, hc ⟨_, Units.continuous_coe_inv.comp γ.continuous⟩ i j⟩,
+    Matrix.ext_map_evalRingHom fun p ↦ ?_, Matrix.ext_map_evalRingHom fun p ↦ ?_⟩,
+    fun x t ↦ by ext; simp⟩ <;>
+    rw [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)]
+  · exact (congrArg₂ (· * ·) (by ext; simp) (by ext; simp)).trans (evalGL (γ p.2) p.1).mul_inv
+  · exact (congrArg₂ (· * ·) (by ext; simp) (by ext; simp)).trans (evalGL (γ p.2) p.1).inv_mul
 
 /-- An elementary matrix of continuous functions evaluates to the elementary matrix of the value
 of its coefficient. -/

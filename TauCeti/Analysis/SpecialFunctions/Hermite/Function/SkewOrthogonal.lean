@@ -10,8 +10,10 @@ public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.MeasureTheory.Integral.Kernel.Pfaffian
 public import TauCeti.MeasureTheory.Integral.MeanPrimitive
 import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.LinearAlgebra.Matrix.Pfaffian.Sign
 import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Skew-orthogonal Hermite functions
@@ -39,11 +41,17 @@ to this family is a Pfaffian projection kernel of rank `2m`. Since `φ'₂ₖ` i
 ## Main results
 
 * `TauCeti.integral_skewHermiteFunction_mul_meanPrimitive`: skew-orthogonality.
+* `TauCeti.integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero`: `ε φ₂ₘ` is orthogonal to
+  `φ₀, …, φ₂ₘ₋₁`.
+* `TauCeti.integral_dilatedHermiteFunction_mul_setIntegral_Iic`:
+  `∫ φᵢ(x) ∫_{-∞}^x φ₂ₘ(y) dy dx = ½ ∫ φᵢ ∫ φ₂ₘ` for `0 < c` and `i < 2m`.
 * `TauCeti.isPfaffianProjectionKernel_skewHermiteKernel`: the kernel is a Pfaffian projection
   kernel.
 * `TauCeti.skewHermiteKernel_apply_zero_one` and its companions: the entries of the kernel.
 * `TauCeti.skewHermiteKernel_apply_one_one_eq_integral`: the lower right entry is a primitive of the
   upper right one, minus `sign(x - y) / 2`.
+* `TauCeti.hasDerivAt_skewHermiteKernel_zero_one`: the upper left entry is the derivative of the
+  upper right one in the second variable.
 * `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq`: its Pfaffian at `2m` points.
 
 ## References
@@ -140,6 +148,50 @@ theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m
     rw [dilatedHermiteFunction_two_mul_neg, meanPrimitive_apply_neg (c := 1) fun y ↦ by
       rw [dilatedHermiteFunction_two_mul_neg, one_mul]]
     ring
+
+/-- For `0 < c` and even `n` the mean primitive of `φₙ` is orthogonal to `φ₀, …, φₙ₋₁`. For `φ₀`
+this is a case of the skew-orthogonality, and the ladder relation and `ε φ' = φ` propagate it. -/
+theorem integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero (hc : 0 < c) {i : ℕ}
+    (hi : i < 2 * m) :
+    ∫ x, dilatedHermiteFunction c i x * meanPrimitive (dilatedHermiteFunction c (2 * m)) x = 0 := by
+  have hint (j : ℕ) : Integrable fun x ↦ dilatedHermiteFunction c j x *
+      meanPrimitive (dilatedHermiteFunction c (2 * m)) x :=
+    (integrable_dilatedHermiteFunction c j).mul_bdd
+      (continuous_meanPrimitive (integrable_dilatedHermiteFunction c _)).aestronglyMeasurable
+      (.of_forall fun x ↦ abs_meanPrimitive_le (integrable_dilatedHermiteFunction c _) x)
+  induction i using Nat.strong_induction_on with
+  | _ i ih =>
+    rcases i with _ | i
+    · simpa [Matrix.J] using integral_skewHermiteFunction_mul_meanPrimitive (m := m + 1) hc
+        (.inr 0) (.inr (Fin.last m))
+    · have h := integral_mul_meanPrimitive (integrable_deriv_dilatedHermiteFunction c i)
+        (integrable_dilatedHermiteFunction c (2 * m))
+      rw [meanPrimitive_deriv_dilatedHermiteFunction,
+        integral_dilatedHermiteFunction_mul_dilatedHermiteFunction hc, ite_eq_right (by omega),
+        neg_zero] at h
+      simp only [deriv_dilatedHermiteFunction, sub_mul, mul_assoc] at h
+      simp only [← mul_assoc c] at h
+      rw [integral_sub ((hint _).const_mul _) ((hint _).const_mul _), integral_const_mul,
+        integral_const_mul] at h
+      have h0 : c * √((i : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (i - 1) x *
+          meanPrimitive (dilatedHermiteFunction c (2 * m)) x = 0 := by
+        rcases Nat.eq_zero_or_pos i with rfl | hi0
+        · simp
+        · rw [ih (i - 1) (by omega) (by omega), mul_zero]
+      rw [h0, zero_sub, neg_eq_zero] at h
+      exact (mul_eq_zero.1 h).resolve_left (by positivity)
+
+/-- `∫ φᵢ(x) ∫_{y ≤ x} φₙ(y) dy dx = ½ ∫ φᵢ ∫ φₙ` for `0 < c`, even `n` and `i < n`. -/
+theorem integral_dilatedHermiteFunction_mul_setIntegral_Iic (hc : 0 < c) {i : ℕ} (hi : i < 2 * m) :
+    ∫ x, dilatedHermiteFunction c i x * ∫ y in Set.Iic x, dilatedHermiteFunction c (2 * m) y =
+      (∫ x, dilatedHermiteFunction c i x) * (∫ x, dilatedHermiteFunction c (2 * m) x) / 2 := by
+  have hint := integrable_dilatedHermiteFunction c
+  have h := integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero hc hi
+  simp only [(hint _).meanPrimitive_eq_setIntegral_Iic, mul_sub] at h
+  rw [integral_sub ((hint _).mul_setIntegral_Iic (hint _)) ((hint _).mul_const _),
+    integral_mul_const, sub_eq_zero] at h
+  rw [h]
+  ring
 
 /-! ### The matrix kernel -/
 
@@ -238,18 +290,10 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
     congr 1
     ext i j
     simp only [of_apply, Matrix.mul_apply, hV]
-  have hpf : pfaffian (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2) =
-      (-1 / 2) ^ m * pfaffian (of fun i j ↦ (SignType.sign (x j - x i) : ℝ)) := by
-    have h : (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2) =
-        (-1 / 2 : ℝ) • of fun i j ↦ (SignType.sign (x j - x i) : ℝ) := by
-      ext i j
-      simp only [of_apply, Matrix.smul_apply, smul_eq_mul]
-      rw [sign_sub_div_two_swap]
-      ring
-    rw [h, pfaffian_smul, Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
   have ha' := ha x
   simp only [of_apply, cons_val_zero] at ha'
-  rw [skewHermiteKernel_def, ha', hdet, hpf]
+  rw [skewHermiteKernel_def, ha', hdet, pfaffian_of_sign_sub_swap_div_two,
+    Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
   ring
 
 /-! ### The entries of the kernel -/
@@ -387,5 +431,31 @@ theorem skewHermiteKernel_apply_one_one_eq_integral (c : ℝ) (m : ℕ) (x y : �
     intervalIntegral.integral_finsetSum fun k _ ↦ Continuous.intervalIntegrable (by fun_prop) _ _]
   simp only [hincr, sum_sub_distrib]
   linear_combination h0
+
+/-- **The upper left entry of the skew-orthogonal Hermite kernel is the derivative of the upper
+right one** in the second variable. -/
+theorem hasDerivAt_skewHermiteKernel_zero_one (c : ℝ) (m : ℕ) (x y : ℝ) :
+    HasDerivAt (fun y ↦ skewHermiteKernel c m x y 0 1) (skewHermiteKernel c m x y 0 0) y := by
+  have hφ (k : ℕ) : HasDerivAt (dilatedHermiteFunction c k)
+      (deriv (dilatedHermiteFunction c k) y) y :=
+    (hasDerivAt_dilatedHermiteFunction c k y).differentiableAt.hasDerivAt
+  simp only [skewHermiteKernel_apply_zero_one, skewHermiteKernel_apply_zero_zero]
+  exact (HasDerivAt.fun_sum fun k _ ↦ (hφ k).const_mul _).add
+    (((integrable_dilatedHermiteFunction c _).hasDerivAt_meanPrimitive
+      (hφ _).continuousAt).const_mul _)
+
+/-- The upper right entry of the skew-orthogonal Hermite kernel is continuous. -/
+theorem continuous_skewHermiteKernel_zero_one (c : ℝ) (m : ℕ) :
+    Continuous fun p : ℝ × ℝ ↦ skewHermiteKernel c m p.1 p.2 0 1 := by
+  have hc := continuous_meanPrimitive (integrable_dilatedHermiteFunction c (2 * m))
+  simp only [skewHermiteKernel_apply_zero_one]
+  fun_prop
+
+/-- The upper left entry of the skew-orthogonal Hermite kernel is continuous. -/
+theorem continuous_skewHermiteKernel_zero_zero (c : ℝ) (m : ℕ) :
+    Continuous fun p : ℝ × ℝ ↦ skewHermiteKernel c m p.1 p.2 0 0 := by
+  have hc (k : ℕ) := continuous_deriv_dilatedHermiteFunction c k
+  simp only [skewHermiteKernel_apply_zero_zero]
+  fun_prop
 
 end TauCeti

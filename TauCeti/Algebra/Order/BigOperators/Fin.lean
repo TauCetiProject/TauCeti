@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.GroupWithZero.Basic
+import Mathlib.Algebra.Order.Monoid.Unbundled.OrderDual
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
@@ -71,6 +72,13 @@ of the squared consecutive gaps it crosses when the vertices are ordered by valu
 * `Fin.mul_pow_le_last_of_mul_le_succ`, `Fin.add_nsmul_le_last_of_add_le_succ`: if each step of
   `m : Fin (n + 1) → M` multiplies by (adds) at least `a`, then `m 0 * a ^ n ≤ m (last n)`
   (`m 0 + n • a ≤ m (last n)`).
+* `Fin.zero_mul_pow_le_apply_of_mul_le`, `Fin.zero_add_nsmul_le_apply_of_add_le`,
+  `Fin.apply_le_zero_mul_pow_of_le_mul`, `Fin.apply_le_zero_add_nsmul_of_le_add`: for
+  `m : Fin n → M`, if each adjacent step multiplies by (adds) at least or at most `a`, then
+  `m 0 * a ^ i ≤ m i` or `m i ≤ m 0 * a ^ i` (additively with `i • a`).
+* `Fin.apply_mul_le_zero_mul_pow_of_le_mul`, `Fin.apply_add_le_zero_add_nsmul_of_le_add`: if each
+  adjacent step multiplies by (adds) at most `a * b` (`a + b`) with `1 ≤ b` and `1 ≤ a * b`
+  (`0 ≤ b` and `0 ≤ a + b`), then `m i * a ≤ m 0 * (a * b) ^ n` (`m i + a ≤ m 0 + n • (a + b)`).
 * `Fin.prod_pow_le_prod_of_monotone`: if `c` is nonnegative and monotone on `Fin (D * k)` and
   `s j ≤ D * j`, then `(∏ⱼ c (s j)) ^ D ≤ ∏ᵢ cᵢ`.
 * `Fin.pow_sub_le_prod_of_monotone`: if `c : Fin n → R` is monotone with `1 ≤ cⱼ`, then
@@ -263,6 +271,49 @@ theorem mul_pow_le_last_of_mul_le_succ {M : Type*} [Monoid M] [Preorder M] [MulR
     rw [pow_succ, ← mul_assoc, ← succ_last]
     exact (mul_le_mul_left ih' a).trans (h (last n))
 
+/-- If each adjacent step of `m : Fin n → M` multiplies it by at least `a`, then
+`m 0 * a ^ i ≤ m i`. -/
+@[to_additive /-- If each adjacent step of `m : Fin n → M` adds at least `a` to it, then
+`m 0 + i • a ≤ m i`. -/]
+theorem zero_mul_pow_le_apply_of_mul_le {M : Type*} [Monoid M] [Preorder M] [MulRightMono M]
+    {n : ℕ} {m : Fin n → M} {a : M}
+    (h : ∀ (i : Fin n) (hi : (i : ℕ) + 1 < n), m i * a ≤ m ⟨i + 1, hi⟩) (i : Fin n) :
+    m ⟨0, Nat.zero_lt_of_lt i.isLt⟩ * a ^ (i : ℕ) ≤ m i :=
+  mul_pow_le_last_of_mul_le_succ (m := fun j : Fin (i.val + 1) ↦ m (j.castLE i.isLt))
+    fun j ↦ h (j.castSucc.castLE i.isLt) (Nat.lt_of_le_of_lt j.isLt i.isLt)
+
+/-- If each adjacent step of `m : Fin n → M` multiplies it by at most `a`, then
+`m i ≤ m 0 * a ^ i`. -/
+@[to_additive apply_le_zero_add_nsmul_of_le_add
+  /-- If each adjacent step of `m : Fin n → M` adds at most `a` to it, then
+  `m i ≤ m 0 + i • a`. -/]
+theorem apply_le_zero_mul_pow_of_le_mul {M : Type*} [Monoid M] [Preorder M] [MulRightMono M]
+    {n : ℕ} {m : Fin n → M} {a : M}
+    (h : ∀ (i : Fin n) (hi : (i : ℕ) + 1 < n), m ⟨i + 1, hi⟩ ≤ m i * a) (i : Fin n) :
+    m i ≤ m ⟨0, Nat.zero_lt_of_lt i.isLt⟩ * a ^ (i : ℕ) :=
+  zero_mul_pow_le_apply_of_mul_le (M := Mᵒᵈ) (m := OrderDual.toDual ∘ m)
+    (a := OrderDual.toDual a) h i
+
+/-- If each adjacent step of `m : Fin n → M` multiplies it by at most `a * b` with `1 ≤ b`
+and `1 ≤ a * b`, then `m i * a ≤ m 0 * (a * b) ^ n`. -/
+@[to_additive apply_add_le_zero_add_nsmul_of_le_add
+  /-- If each adjacent step of `m : Fin n → M` adds at most `a + b` to it with
+  `0 ≤ b` and `0 ≤ a + b`, then `m i + a ≤ m 0 + n • (a + b)`. -/]
+theorem apply_mul_le_zero_mul_pow_of_le_mul {M : Type*} [Monoid M] [Preorder M]
+    [MulLeftMono M] [MulRightMono M] {n : ℕ} {m : Fin n → M} {a b : M}
+    (hb : 1 ≤ b) (hab : 1 ≤ a * b)
+    (h : ∀ (i : Fin n) (hi : (i : ℕ) + 1 < n), m ⟨i + 1, hi⟩ ≤ m i * (a * b)) (i : Fin n) :
+    m i * a ≤ m ⟨0, Nat.zero_lt_of_lt i.isLt⟩ * (a * b) ^ n :=
+  calc m i * a
+      ≤ m ⟨0, Nat.zero_lt_of_lt i.isLt⟩ * (a * b) ^ (i : ℕ) * a :=
+        mul_le_mul_left (apply_le_zero_mul_pow_of_le_mul h i) a
+    _ ≤ m ⟨0, Nat.zero_lt_of_lt i.isLt⟩ * (a * b) ^ (i : ℕ) * (a * b) :=
+        mul_le_mul_right (le_mul_of_one_le_right' hb) _
+    _ = m ⟨0, Nat.zero_lt_of_lt i.isLt⟩ * (a * b) ^ ((i : ℕ) + 1) := by
+        rw [mul_assoc, ← pow_succ]
+    _ ≤ m ⟨0, Nat.zero_lt_of_lt i.isLt⟩ * (a * b) ^ n :=
+        mul_le_mul_right (pow_le_pow_right hab i.isLt) _
+
 /-- In a monotone sequence `c : Fin n → R` of terms at least `1`, the `i`-th term raised to the
 power `n - i` is at most the product of the whole sequence: the `n - i` terms from position `i`
 on are at least `c i`, and the others are at least `1`. Both hypotheses are needed: `(1 / 2, 2)`
@@ -410,6 +461,5 @@ theorem Monotone.sum_sq_succ_sub_castSucc_le {R : Type*} [Ring R] [PartialOrder 
     simp only [Fin.castSucc_le_castSucc_iff, Fin.succ_le_succ_iff, filter_le_le_eq_Icc]
     refine (sum_sq_le_sq_sum_of_nonneg fun k _ ↦ sub_nonneg.2 (hg k.castSucc_le_succ)).trans ?_
     rw [Fin.sum_Icc_sub hab g, ← neg_sub, neg_sq]
-  · refine (sum_eq_zero fun k hk ↦ ?_).trans_le (pow_nonneg (sub_nonneg.2 (hg hij)) 2)
-    obtain ⟨_, h₁, h₂⟩ := mem_filter.mp hk
-    exact (Fin.castSucc_lt_succ.not_ge (h₂.trans (hij.trans h₁))).elim
+  · exact (Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le hij _).trans_le
+      (pow_nonneg (sub_nonneg.2 (hg hij)) 2)

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
+import Mathlib.LinearAlgebra.Determinant
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 
 /-!
 # Change of basis for comodule coefficient matrices
@@ -13,6 +15,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
 The coefficient matrices of a finite free comodule intertwine with the scalar extension of
 the change-of-basis matrix. This turns a triangular comodule basis into a conjugation of
 the corresponding matrix-valued point.
+
+It follows that the determinant of the coefficient matrix does not depend on the basis
+(`Module.Basis.det_coefficientMatrix_eq`).
 -/
 
 public section
@@ -34,5 +39,14 @@ theorem coefficientMatrix_mul_toMatrix (b : Basis ι R M) (c : Basis κ R M) :
   classical
   simpa [← LinearMap.toMatrix_id_eq_basis_toMatrix] using
     (Hom.id R C M).coefficientMatrix_mul_toMatrix c b
+
+/-- The determinant of the coefficient matrix does not depend on the basis. -/
+theorem det_coefficientMatrix_eq {R C M ι κ : Type*} [CommRing R] [CommRing C] [Algebra R C]
+    [Coalgebra R C] [AddCommGroup M] [Module R M] [Comodule R C M] [Fintype ι] [Fintype κ]
+    [DecidableEq ι] [DecidableEq κ] (b : Basis ι R M) (c : Basis κ R M) :
+    (coefficientMatrix (C := C) b).det = (coefficientMatrix (C := C) c).det := by
+  -- both are determinants of the action of the universal point `id : C → C`
+  simpa using LinearMap.det_toMatrix_eq_det_toMatrix (b.baseChange C) (c.baseChange C)
+    (endOfPoint M (AlgHom.id R C))
 
 end Module.Basis

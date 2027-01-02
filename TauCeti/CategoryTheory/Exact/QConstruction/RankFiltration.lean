@@ -398,8 +398,10 @@ theorem sigmaRankStratumEquivalence_functor_map (i : ι) (g : G i) :
     (sigmaRankStratumEquivalence_functor X φ hm hX)) _).trans ?_
   congr 2
   -- On the summand of index `i` the functor is `SingleObj.functor` of `mulEquivEndCoreMk X φ hm i`,
-  -- followed by `coreToRankStratum ρ m`, and both are evaluated on morphisms by definition.
-  exact congrArg (fun e ↦ (ofIso e).hom) (Iso.ext (mulEquivEndCoreMk_apply X φ hm g))
+  -- followed by `coreToRankStratum ρ m`. Both are evaluated on morphisms by definition, down to
+  -- `coreFunctor E`, which `coreFunctor_map` evaluates.
+  exact (coreFunctor_map _).trans
+    (congrArg (fun e ↦ (ofIso e).hom) (Iso.ext (mulEquivEndCoreMk_apply X φ hm g)))
 
 /-- Representatives `X i` of the isomorphism classes of objects of rank `m` also represent the
 isomorphism classes of the `m`-th stratum of the rank filtration. -/

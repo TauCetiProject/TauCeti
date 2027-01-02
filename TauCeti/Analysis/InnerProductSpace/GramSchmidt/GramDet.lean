@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
-import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
-import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Coefficients
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 
@@ -35,17 +33,8 @@ theorem det_gram_eq_prod_norm_gramSchmidt_sq {𝕜 E ι : Type*} [RCLike 𝕜] [
     [InnerProductSpace 𝕜 E] [Fintype ι] [LinearOrder ι] [LocallyFiniteOrderBot ι] (f : ι → E) :
     (gram 𝕜 f).det = ((∏ i, ‖gramSchmidt 𝕜 f i‖ ^ 2 : ℝ) : 𝕜) := by
   by_cases hf : LinearIndependent 𝕜 f
-  · -- The family arises from its residuals by a unitriangular change.
-    have hU := isUpperUnitriangular_gramSchmidtCoeffs hf
-    have hsum : f = fun i ↦
-        ∑ j, (gramSchmidtCoeffs (𝕜 := 𝕜) f).transpose i j • gramSchmidt 𝕜 f j := by
-      funext i
-      conv_lhs => rw [eq_sum_gramSchmidtCoeffs_smul (𝕜 := 𝕜) f i]
-      refine Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ ?_
-      rw [hU.isUpperTriangular (not_le.mp (by simpa using hj)), zero_smul]
-    conv_lhs => rw [hsum]
-    rw [det_gram_sum_smul_of_det_eq_one (by rw [det_transpose, hU.det_eq_one]),
-      (det_gram_eq_prod_norm_sq_iff _).mpr (.inr (gramSchmidt_pairwise_orthogonal 𝕜 f))]
+  · have hU := (isUpperUnitriangular_gramSchmidtCoeffs hf).det_eq_one
+    rw [gram_eq_conjTranspose_gramSchmidtCoeffs_mul, det_mul, det_mul, det_conjTranspose, hU]
     simp
   · obtain ⟨i, hi⟩ : ∃ i, gramSchmidt 𝕜 f i = 0 := by
       simpa using mt linearIndependent_iff_gramSchmidt_ne_zero.mpr hf

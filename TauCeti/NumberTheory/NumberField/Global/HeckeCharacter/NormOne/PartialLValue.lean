@@ -64,6 +64,9 @@ All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter
 
 ## Main results
 
+* `normOnePartialEulerProduct_congr_uniformizers`, `normOnePartialLValue_congr_uniformizers`,
+  `normOnePartialLValueProd_congr_uniformizers`, `normOnePartialLRatioProd_congr_uniformizers`:
+  the Euler product, L-value and products use uniformizers only outside `S` and its conjugates.
 * `tendsto_normOnePartialEulerProduct_normOnePartialLValue_one`:
   for `ν` of nonzero weight, uniformizers `ϖ` and finite `S`, `L^S(x, ν) → L^S(1, ν)` as
   `x → 1⁺`.
@@ -92,7 +95,8 @@ All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter
   `L_*(S, ν, s)` times `(∏_{v ∈ T \ S} N(v))^{s²}` times the square of
   `∏_{z = 1}^{s} |L^{S ∪ T}(z, ν')| / |L^S(z, ν)|`, if no `L^S(z, ν)` vanishes.
 * `normOnePartialLValueProd_union_mul_inv`, `normOnePartialLValueProd_union_mul`: for `ν` of
-  nonzero weight, uniformizers `ϖ`, finite `S` and finite `T` disjoint from `S`,
+  nonzero weight, uniformizers `ϖ` normalized outside `S` and its conjugates, finite `S` and finite
+  `T` disjoint from `S`,
   `L_*(S ∪ T, (ν ξ)⁻¹, s) = L_*(S ∪ T, ν ξ, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`.
 * `normOnePartialLRatioProd_one_empty`: for `ν` of nonzero weight, uniformizers `ϖ` and finite
   `S`, `Λ(ν, s; 1) = 1` when `T = ∅`.
@@ -144,6 +148,20 @@ theorem normOnePartialEulerProduct_def (s : ℂ) :
       fun v ↦ ((ofNormOneHom ν).finiteComponent v (ϖ v) : ℂ)) s :=
   (rfl)
 
+/-- If two families agree outside the omitted set `S` and its conjugates, they give the same
+partial Euler product. -/
+theorem normOnePartialEulerProduct_congr_uniformizers
+    {ϖ' : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ}
+    (h : ∀ v ∉ S ∪ conjPlace ⁻¹' S, ϖ v = ϖ' v) :
+    normOnePartialEulerProduct ν ϖ S = normOnePartialEulerProduct ν ϖ' S := by
+  funext s
+  simp only [normOnePartialEulerProduct_def]
+  congr 1
+  apply Set.indicator_congr
+  intro v hv
+  exact congrArg (fun u ↦ ((ofNormOneHom ν).finiteComponent v u : ℂ))
+    (h v ((Set.mem_compl_iff _ _).mp hv))
+
 /-- The **partial L-value** `L^S(z, ν)` at a real `z ≥ 1`: the partial Euler product for `z > 1`,
 and its limit as `x → 1⁺` at `z = 1`. Below `1` it takes the value at `1`, a junk value. -/
 def normOnePartialLValue (z : ℝ) : ℂ :=
@@ -168,6 +186,14 @@ theorem normOnePartialLValue_one :
       limUnder (𝓝[>] (1 : ℝ)) fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x :=
   normOnePartialLValue_of_le_one ν ϖ S le_rfl
 
+/-- If two families agree outside the omitted set `S` and its conjugates, they give the same
+partial L-value. -/
+theorem normOnePartialLValue_congr_uniformizers
+    {ϖ' : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ}
+    (h : ∀ v ∉ S ∪ conjPlace ⁻¹' S, ϖ v = ϖ' v) (z : ℝ) :
+    normOnePartialLValue ν ϖ S z = normOnePartialLValue ν ϖ' S z := by
+  simp only [normOnePartialLValue, normOnePartialEulerProduct_congr_uniformizers ν ϖ S h]
+
 /-- The **product of partial L-values** `L_*(S, ν, e) = (∏_{v ∈ S} N(v))^{e²} ∏_{z = 1}^{e}
 |L^S(z, ν)|²` for `e ∈ ℕ`, with `N(v)` the absolute norm of `v`. -/
 def normOnePartialLValueProd (e : ℕ) : ℝ :=
@@ -179,6 +205,13 @@ theorem normOnePartialLValueProd_def (e : ℕ) :
     normOnePartialLValueProd ν ϖ S e = (∏ᶠ v ∈ S, (v.asIdeal.absNorm : ℝ)) ^ e ^ 2 *
       ∏ z ∈ Finset.Icc 1 e, ‖normOnePartialLValue ν ϖ S z‖ ^ 2 :=
   (rfl)
+
+/-- The product of partial L-values depends only on uniformizers outside `S` and its conjugates. -/
+theorem normOnePartialLValueProd_congr_uniformizers
+    {ϖ' : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ}
+    (h : ∀ v ∉ S ∪ conjPlace ⁻¹' S, ϖ v = ϖ' v) (e : ℕ) :
+    normOnePartialLValueProd ν ϖ S e = normOnePartialLValueProd ν ϖ' S e := by
+  simp only [normOnePartialLValueProd_def, normOnePartialLValue_congr_uniformizers ν ϖ S h]
 
 /-- `L_*(S, ν, 0) = 1`. -/
 @[simp]
@@ -366,6 +399,20 @@ theorem normOnePartialLRatioProd_def (ξ : normOneAutomorphicCharacters E)
       ‖normOnePartialLValue (ν * ξ)⁻¹ ϖ (S ∪ T) z‖ / ‖normOnePartialLValue ν⁻¹ ϖ S z‖ :=
   (rfl)
 
+/-- The ratio product depends only on uniformizers outside `S` and its conjugates. Its numerator
+omits the larger set `S ∪ T` and the conjugates of that set. -/
+theorem normOnePartialLRatioProd_congr_uniformizers
+    {ϖ' : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ}
+    (h : ∀ v ∉ S ∪ conjPlace ⁻¹' S, ϖ v = ϖ' v) (ξ : normOneAutomorphicCharacters E)
+    (T : Set (HeightOneSpectrum (𝓞 E))) (s : ℕ) :
+    normOnePartialLRatioProd ν ϖ S ξ T s = normOnePartialLRatioProd ν ϖ' S ξ T s := by
+  have hST : ∀ v ∉ (S ∪ T) ∪ conjPlace ⁻¹' (S ∪ T), ϖ v = ϖ' v :=
+    fun v hv ↦ h v fun hvS ↦ hv
+      (Set.union_subset_union Set.subset_union_left (Set.preimage_mono Set.subset_union_left) hvS)
+  simp only [normOnePartialLRatioProd_def,
+    normOnePartialLValue_congr_uniformizers (ν * ξ)⁻¹ ϖ (S ∪ T) hST,
+    normOnePartialLValue_congr_uniformizers ν⁻¹ ϖ S h]
+
 /-- The ratio product over no points is `1`. -/
 @[simp]
 theorem normOnePartialLRatioProd_zero (ξ : normOneAutomorphicCharacters E)
@@ -494,30 +541,53 @@ theorem normOnePartialLValue_inv (z : ℝ) :
   normOnePartialLValue_inv_of_tendsto
     (tendsto_normOnePartialEulerProduct_normOnePartialLValue_one he hne hϖ hS) z
 
+omit hϖ hS in
 /-- **The L-value product of a twisted character.** For a character `ν` of nonzero weight,
-uniformizers `ϖ`, a finite set `S`, a character `ξ` and a finite set `T` disjoint from `S`,
+uniformizers `ϖ` normalized outside `S` and its conjugates, a finite set `S`, a character `ξ`
+and a finite set `T` disjoint from `S`,
 `L_*(S ∪ T, (ν ξ)⁻¹, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`. -/
-theorem normOnePartialLValueProd_union_mul_inv (ξ : normOneAutomorphicCharacters E)
+theorem normOnePartialLValueProd_union_mul_inv
+    (hϖS : ∀ v ∉ S ∪ conjPlace ⁻¹' S, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
+    (hS : S.Finite) (ξ : normOneAutomorphicCharacters E)
     {T : Set (HeightOneSpectrum (𝓞 E))} (hT : T.Finite) (hST : Disjoint S T) (s : ℕ) :
     normOnePartialLValueProd (ν * ξ)⁻¹ ϖ (S ∪ T) s =
       normOnePartialLValueProd ν ϖ S s * (∏ᶠ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ s ^ 2 *
         normOnePartialLRatioProd ν ϖ S ξ T s ^ 2 := by
-  have hL (z : ℕ) (_ : z ∈ Finset.Icc 1 s) : normOnePartialLValue ν⁻¹ ϖ S z ≠ 0 := by
-    rw [normOnePartialLValue_inv he hne hϖ hS]
-    exact (map_ne_zero _).mpr (normOnePartialLValue_ne_zero he hne hϖ hS z)
-  rw [normOnePartialLValueProd_union_eq_mul_prod_div ν⁻¹ ϖ S (ν * ξ)⁻¹ hS hT s hL,
+  classical
+  choose u hu using fun v : HeightOneSpectrum (𝓞 E) ↦ exists_unit_valued_eq_exp E v (-1)
+  let ψ (v : HeightOneSpectrum (𝓞 E)) := if v ∈ S ∪ conjPlace ⁻¹' S then u v else ϖ v
+  have hψ (v) : Valued.v (ψ v : v.adicCompletion E) = WithZero.exp (-1) := by
+    by_cases hv : v ∈ S ∪ conjPlace ⁻¹' S
+    · simpa only [ψ, ite_eq_left hv] using hu v
+    · simpa only [ψ, ite_eq_right hv] using hϖS v hv
+  have hEq : ∀ v ∉ S ∪ conjPlace ⁻¹' S, ϖ v = ψ v :=
+    fun v hv ↦ by simp only [ψ, ite_eq_right hv]
+  have hEqUnion : ∀ v ∉ (S ∪ T) ∪ conjPlace ⁻¹' (S ∪ T), ϖ v = ψ v :=
+    fun v hv ↦ hEq v fun hvS ↦ hv
+      (Set.union_subset_union Set.subset_union_left (Set.preimage_mono Set.subset_union_left) hvS)
+  rw [normOnePartialLValueProd_congr_uniformizers (ν * ξ)⁻¹ ϖ (S ∪ T) hEqUnion,
+    normOnePartialLValueProd_congr_uniformizers ν ϖ S hEq,
+    normOnePartialLRatioProd_congr_uniformizers ν ϖ S hEq]
+  have hL (z : ℕ) (_ : z ∈ Finset.Icc 1 s) : normOnePartialLValue ν⁻¹ ψ S z ≠ 0 := by
+    rw [normOnePartialLValue_inv he hne hψ hS]
+    exact (map_ne_zero _).mpr (normOnePartialLValue_ne_zero he hne hψ hS z)
+  rw [normOnePartialLValueProd_union_eq_mul_prod_div ν⁻¹ ψ S (ν * ξ)⁻¹ hS hT s hL,
     normOnePartialLValueProd_inv, hST.sdiff_eq_right, normOnePartialLRatioProd_def]
 
+omit hϖ hS in
 /-- **The L-value product of a twisted character.** For a character `ν` of nonzero weight,
-uniformizers `ϖ`, a finite set `S`, a character `ξ` and a finite set `T` disjoint from `S`,
+uniformizers `ϖ` normalized outside `S` and its conjugates, a finite set `S`, a character `ξ`
+and a finite set `T` disjoint from `S`,
 `L_*(S ∪ T, ν ξ, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`. -/
-theorem normOnePartialLValueProd_union_mul (ξ : normOneAutomorphicCharacters E)
+theorem normOnePartialLValueProd_union_mul
+    (hϖS : ∀ v ∉ S ∪ conjPlace ⁻¹' S, Valued.v (ϖ v : v.adicCompletion E) = WithZero.exp (-1))
+    (hS : S.Finite) (ξ : normOneAutomorphicCharacters E)
     {T : Set (HeightOneSpectrum (𝓞 E))} (hT : T.Finite) (hST : Disjoint S T) (s : ℕ) :
     normOnePartialLValueProd (ν * ξ) ϖ (S ∪ T) s =
       normOnePartialLValueProd ν ϖ S s * (∏ᶠ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ s ^ 2 *
         normOnePartialLRatioProd ν ϖ S ξ T s ^ 2 := by
   rw [← normOnePartialLValueProd_inv,
-    normOnePartialLValueProd_union_mul_inv he hne hϖ hS ξ hT hST]
+    normOnePartialLValueProd_union_mul_inv he hne hϖS hS ξ hT hST]
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the ratio
 product at the trivial character with `T = ∅` is `1`. -/

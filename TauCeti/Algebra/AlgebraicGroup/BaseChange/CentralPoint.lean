@@ -25,6 +25,11 @@ universal definition of centrality: a `k`-algebra map out of `A` gives its codom
 `K`-algebra structure, so every test point before base change is also a test point after base
 change.
 
+## Main definitions
+
+* `TauCeti.HopfAlgebra.centerPointsBaseChange`: base change of rational points as a homomorphism
+  from the centre of a group to the centre of its base change.
+
 ## Main results
 
 * `TauCeti.HopfAlgebra.isCentralPoint_baseChangePointsMulEquiv_symm_iff`: the unbundled
@@ -123,6 +128,29 @@ theorem isCentralPoint_pointsBaseChange_iff {H : Type v} [CommRing H] [_root_.Bi
   rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     ← isCentralPoint_baseChangePointsMulEquiv_symm_iff, MulEquiv.symm_apply_apply]
   exact isCentralPoint_mapValue_iff (FaithfulSMul.algebraMap_injective k K)
+
+section Center
+
+variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H] (K)
+
+/-- **Base change of central points**: the restriction of `TauCeti.AlgHom.pointsBaseChange` to a
+homomorphism from the centre of a group over `k` to the centre of its base change to `K`. -/
+noncomputable def centerPointsBaseChange : center k H k →* center K (K ⊗[k] H) K :=
+  ((AlgHom.pointsBaseChange K).comp (center k H k).subtype).codRestrict _
+    fun z ↦ mem_center.2 ((mem_center.1 z.property).pointsBaseChange K)
+
+@[simp]
+theorem coe_centerPointsBaseChange (z : center k H k) :
+    (centerPointsBaseChange K z : WithConv (K ⊗[k] H →ₐ[K] K)) = AlgHom.pointsBaseChange K z :=
+  (rfl)
+
+/-- Base change of central points is injective if `k → K` is. -/
+theorem centerPointsBaseChange_injective [FaithfulSMul k K] :
+    Function.Injective (centerPointsBaseChange (k := k) (H := H) K) := fun z z' h ↦
+  Subtype.ext <| AlgHom.pointsBaseChange_injective K <| by
+    simpa only [coe_centerPointsBaseChange] using congrArg Subtype.val h
+
+end Center
 
 /-- **Centrality of a homomorphism `D(X) → G` can be tested after an injective base change**
 `k → K`, for instance an extension of fields, if `G` is flat over `k`. -/

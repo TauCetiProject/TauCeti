@@ -183,14 +183,8 @@ private theorem sum_smul_psumPart_partition {S : Type*} [CommSemiring S] (w : n.
     ∑ π : Perm (Fin n), w ((partitionEquivConjClasses n).symm (ConjClasses.mk π)) •
         psumPart σ S π.partition =
       ∑ ρ : n.Partition, (((n.factorial / zPart ρ : ℕ) : S) * w ρ) • psumPart σ S ρ := by
-  classical
-  let g (ρ : n.Partition) := w ρ • psumPart σ S ρ
-  have h := ClassFunction.sum_eq_sum_conjClasses
-    (ClassFunction.ofConjClasses fun C => g ((partitionEquivConjClasses n).symm C))
-  rw [← (partitionEquivConjClasses n).sum_comp] at h
-  simpa only [ClassFunction.ofConjClasses_apply, ClassFunction.toConjClasses_ofConjClasses,
-    Equiv.symm_apply_apply, g, psumPart_partitionEquivConjClasses_symm_mk,
-    card_carrier_partitionEquivConjClasses, mul_smul, Nat.cast_smul_eq_nsmul, nsmul_eq_mul] using h
+  simpa only [psumPart_partitionEquivConjClasses_symm_mk, mul_smul, Nat.cast_smul_eq_nsmul] using
+    sum_partitionEquivConjClasses_symm_mk fun ρ ↦ w ρ • psumPart σ S ρ
 
 /-- **The integral inverse Frobenius formula**, grouped by cycle type:
 `n! s_μ = ∑_ρ (n! / z_ρ) χ^μ(ρ) p_ρ`. The quotient is exact in `ℕ`

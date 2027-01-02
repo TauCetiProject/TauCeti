@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Opposite
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.LinearAlgebra.StdBasis
@@ -20,11 +21,18 @@ one-coordinate families to turn coordinatewise span membership into global span 
 For a singleton index type, a family of vectors spans the product exactly when its coordinates span
 the factor (`Submodule.span_range_eq_top_iff_of_unique`).
 
+For an index type with at most one element, the functions with values in a cyclic module form a
+cyclic module (`Module.IsPrincipal.pi_of_subsingleton`).
+
 For a finite type `ι`, a ring homomorphism `f : A → B` carries vectors that span `A ^ ι` to vectors
 that span `B ^ ι` (`Submodule.span_range_comp_eq_top`).
 
 For a finite type `ι`, the vectors with one nonzero coordinate, taken from a family spanning a
 submodule `Wᵢ` of that factor, span the product of the `Wᵢ` (`Submodule.span_range_single_eq_pi`).
+
+If a family in a right module is a combination of rows `b t : ι → A`, then it is a combination of
+any finite family of rows whose left span contains the `b t`
+(`TauCeti.exists_forall_eq_sum_op_smul_of_mem_span`).
 -/
 
 public section
@@ -49,6 +57,15 @@ theorem LinearMap.mem_span_of_forall_apply_mem_span {R M ι : Type*} [Semiring R
     exact subset_span (hlift i v hv)
   rw [← comap_map_eq_of_injective hE (span R T)]
   exact hle (mem_pi.mpr fun i _ ↦ hx i)
+
+/-- Functions on an index type with at most one element, valued in a cyclic module, form a cyclic
+module. -/
+instance Module.IsPrincipal.pi_of_subsingleton {R M ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Module.IsPrincipal R M] [Subsingleton ι] : Module.IsPrincipal R (ι → M) := by
+  refine .of_surjective (LinearMap.pi fun _ ↦ LinearMap.id : M →ₗ[R] ι → M) fun v ↦ ?_
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  · exact ⟨v i, funext fun j ↦ by simp [Subsingleton.elim j i]⟩
 
 /-- For a singleton index type `ι`, a family of vectors `v k : ι → M` spans `ι → M` exactly when
 the family of their coordinates spans `M`. -/
@@ -88,3 +105,17 @@ theorem Submodule.span_range_single_eq_pi {R ι G : Type*} {V : ι → Type*} [S
   congr 1
   exact Set.ext fun _ ↦ ⟨fun ⟨p, hp⟩ ↦ Set.mem_iUnion.mpr ⟨p.2, p.1, hp⟩,
     fun h ↦ let ⟨i, a, ha⟩ := Set.mem_iUnion.mp h; ⟨(a, i), ha⟩⟩
+
+open MulOpposite in
+/-- Let `x j = ∑ t, y t · b t j` in a right module `N`, where every row `b t` lies in the left span
+of finitely many rows `k s`. Then `x j = ∑ s, z s · k s j` for some `z s ∈ N`. -/
+theorem TauCeti.exists_forall_eq_sum_op_smul_of_mem_span {A N ι κ τ : Type*} [Semiring A]
+    [AddCommMonoid N] [Module Aᵐᵒᵖ N] [Fintype κ] [Fintype τ] {k : κ → ι → A} {b : τ → ι → A}
+    {x : ι → N} {y : τ → N} (hx : ∀ j, x j = ∑ t, op (b t j) • y t)
+    (hb : ∀ t, b t ∈ Submodule.span A (Set.range k)) :
+    ∃ z : κ → N, ∀ j, x j = ∑ s, op (k s j) • z s := by
+  choose d hd using fun t ↦ (Submodule.mem_span_range_iff_exists_fun A).mp (hb t)
+  refine ⟨fun s ↦ ∑ t, op (d t s) • y t, fun j ↦ ?_⟩
+  have hbd (t : τ) : b t j = ∑ s, d t s * k s j := by simp [← hd t]
+  simp only [hx, hbd, Finset.op_sum, op_mul, Finset.sum_smul, mul_smul, Finset.smul_sum]
+  exact Finset.sum_comm

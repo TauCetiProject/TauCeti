@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Extension
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
@@ -791,16 +792,12 @@ theorem forall_energyFormH1_restrictL_eq_inner_add_inner {B : Opens (EuclideanSp
     (fun φ ψ hψ => ?_) v).trans (by
       simp only [add_apply, ContinuousLinearMap.comp_apply,
         innerSL_apply_apply])
-  -- A test function on an open set `U` vanishes off `U`, so `∫_U f χ = ∫ f χ`.
-  have hfint {U : Opens (EuclideanSpace ℝ ι)} (χ : 𝓓(U, ℝ)) :
-      ∫ x in U, f x * χ x ∂mu = ∫ x, f x * χ x ∂mu := by
-    simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := mu) (w := f) χ
+  obtain rfl : ψ = TestFunction.monoCLM ℝ φ :=
+    DFunLike.coe_injective (hψ.trans (TestFunction.coe_monoCLM_of_le le_rfl hB φ).symm)
   -- `a(u, φ) = ∫_Ω ⟪G, ∇φ⟫ + ∫_Ω f φ = ∫_B ⟪G, ∇φ⟫ + ∫_B f φ`.
   simp only [add_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
     inner_toLp_gradient_ofTestFunctionₗ hGc φ, hf.inner_toLp_value_ofTestFunctionₗ φ]
-  rw [hu, hfint ψ, hfint φ, hψ, φ.setIntegral_inner_gradient_eq_integral_inner_gradient G
-    (φ.tsupport_subset.trans hB),
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]
+  rw [hu, φ.setIntegral_inner_gradient_monoCLM hB, φ.setIntegral_mul_monoCLM hB]
 
 /-- **Restricting a weak solution, tested against test functions.** The weak equation
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` on `Ω`, tested against test functions, holds for the restriction of `u`
@@ -815,15 +812,8 @@ theorem energyFormH1_restrictL_ofTestFunctionₗ_eq_setIntegral_inner_add_setInt
     (φ : 𝓓(B, ℝ)) :
     energyFormH1 a 0 0 (W1p.restrictL hB u) (W1p.ofTestFunctionₗ mu B 2 φ) =
       ∫ x in B, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu + ∫ x in B, f x * φ x ∂mu := by
-  -- A test function on an open set `U` vanishes off `U`, so `∫_U f χ = ∫ f χ`.
-  have hfint {U : Opens (EuclideanSpace ℝ ι)} (χ : 𝓓(U, ℝ)) :
-      ∫ x in U, f x * χ x ∂mu = ∫ x, f x * χ x ∂mu := by
-    simpa only [smul_eq_mul, mul_comm] using setIntegral_smul_eq_integral_smul (μ := mu) (w := f) χ
-  have hψ : ((TestFunction.monoCLM ℝ φ : 𝓓(Omega, ℝ)) : EuclideanSpace ℝ ι → ℝ) = φ := by
-    rw [TestFunction.monoCLM_apply]; simp [hB]
-  rw [energyFormH1_restrictL_ofTestFunctionₗ, hu, hfint, hfint, hψ,
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G (φ.tsupport_subset.trans hB),
-    φ.setIntegral_inner_gradient_eq_integral_inner_gradient G φ.tsupport_subset]
+  rw [energyFormH1_restrictL_ofTestFunctionₗ, hu, φ.setIntegral_inner_gradient_monoCLM hB,
+    φ.setIntegral_mul_monoCLM hB]
 
 /-- **Zero extensions of weak solutions.** The zero extension of a weak solution `u ∈ H¹₀(Ω)` of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` to an open `W ⊇ Ω`, restricted to `W ∩ Ω`, solves the same equation

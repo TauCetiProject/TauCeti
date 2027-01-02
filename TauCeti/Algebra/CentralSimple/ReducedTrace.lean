@@ -8,31 +8,24 @@ module
 -- Imported publicly: `Matrix.trace` and `LinearMap.trace` occur in exported statements, the matrix
 -- simplicity instance is needed to state `TauCeti.Algebra.reducedTrace_matrix`, and the base-change
 -- module supplies `TauCeti.Algebra.deg` together with the instances making `L ⊗[K] A` central
--- simple over `L` (used in the statement of `TauCeti.Algebra.reducedTrace_tmul`).
+-- simple over `L` (used in the statement of `TauCeti.Algebra.reducedTrace_tmul`). The reduced
+-- characteristic polynomial occurs in `TauCeti.Algebra.nextCoeff_reducedCharpoly`.
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.SimpleRing.Matrix
 public import TauCeti.Algebra.CentralSimple.BaseChange
+public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
 -- The quaternion reduced trace occurs in the statement of
 -- `TauCeti.Algebra.reducedTrace_quaternionAlgebra`.
 public import TauCeti.Algebra.Quaternion.ReducedTrace
--- Used only in proofs: the separable and algebraic closures and infinite Galois descent, the
--- Skolem-Noether theorem, splitting over a separably closed field, the Galois twist of a splitting
--- and tower base change, the trace of a reindexed matrix and of left multiplication on matrices,
--- and the identifications `S ⊗ Mₙ(A) ≃ Mₙ(S ⊗ A)` and `Mₙ(M_d(S)) ≃ M_{n × d}(S)`.
-import Mathlib.FieldTheory.Galois.Infinite
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.FieldTheory.IsSepClosed
-import TauCeti.Algebra.CentralSimple.SkolemNoether
-import TauCeti.Algebra.CentralSimple.Splitting
-import TauCeti.Algebra.CrossedProduct.Splitting.Basic
+-- Used only in proofs: the coefficients of the characteristic polynomial, the trace of left
+-- multiplication on matrices, the conjugation of left multiplication by a splitting, and the
+-- identifications `S ⊗ Mₙ(A) ≃ Mₙ(S ⊗ A)` and `Mₙ(M_d(S)) ≃ M_{n × d}(S)`.
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Matrix.BaseChange
-import TauCeti.Algebra.Star.Opposite
 import Mathlib.Data.Matrix.Composition
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.LinearMap
--- Used only in proofs: the trace of left multiplication by a quaternion.
-import TauCeti.Algebra.Quaternion.AlgEquiv
+import TauCeti.RingTheory.TensorProduct.MulRight
 -- Used only by the worked examples: the real numbers and the real quaternions, with their
 -- centrality.
 import Mathlib.Basic.Real.Basic
@@ -56,22 +49,19 @@ identically, while the reduced trace is still nondegenerate.
 
 ## The construction
 
-The definition uses the separable closure `SeparableClosure K`, which splits `A`
-(`TauCeti.Algebra.isSplittingField_of_isSepClosed`), and a chosen splitting over it. The choice
-does not matter: two splittings over the same field differ by an automorphism of a matrix
-algebra, which is inner by Skolem-Noether, and the matrix trace is invariant under conjugation.
-Twisting a splitting by a Galois automorphism `σ` gives another splitting, so the trace is
-`σ`-invariant, and infinite Galois theory (`InfiniteGalois.mem_range_algebraMap_iff_fixed`) puts
-it in `K`. An arbitrary splitting field `L` is compared with the separable closure inside an
-algebraic closure of `L`, which receives a copy of the separable closure of `K`; this gives the
-characterization `TauCeti.Algebra.algebraMap_reducedTrace`, from which every other property is
-derived without unfolding the definition.
+The reduced trace is the negative of the second coefficient of the reduced characteristic
+polynomial `TauCeti.Algebra.reducedCharpoly`, whose construction carries out the descent from a
+splitting field to `K`. The characterization `TauCeti.Algebra.algebraMap_reducedTrace` follows from
+`TauCeti.Algebra.map_reducedCharpoly`, and the other properties are derived from it or from those of
+the reduced characteristic polynomial.
 
 ## Main results
 
 * `TauCeti.Algebra.reducedTrace`: the reduced trace, a `K`-linear map `A →ₗ[K] K`.
 * `TauCeti.Algebra.algebraMap_reducedTrace`: for every field extension `L / K` and every splitting
   `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced trace of `a` is the trace of `e (1 ⊗ a)`.
+* `TauCeti.Algebra.nextCoeff_reducedCharpoly`: the second coefficient of the reduced
+  characteristic polynomial is the negative of the reduced trace.
 * `TauCeti.Algebra.reducedTrace_eq_trace`, `TauCeti.Algebra.reducedTrace_matrix`: on a matrix
   algebra over `K` the reduced trace is the matrix trace.
 * `TauCeti.Algebra.reducedTrace_matrix_eq_sum`: on a matrix algebra `Mₙ(A)` over a central simple
@@ -89,9 +79,8 @@ derived without unfolding the definition.
 * `TauCeti.Algebra.reducedTrace_tmul`: compatibility with base change to a field extension.
 * `TauCeti.Algebra.trace_mulLeft_eq_deg_mul_reducedTrace`: the regular trace of left
   multiplication is `deg K A` times the reduced trace.
-* `TauCeti.Algebra.deg_quaternionAlgebra`, `TauCeti.Algebra.reducedTrace_quaternionAlgebra`: a
-  quaternion algebra has degree `2`, and on a central simple quaternion algebra the reduced trace
-  is the quaternion reduced trace `x + star x`.
+* `TauCeti.Algebra.reducedTrace_quaternionAlgebra`: on a central simple quaternion algebra the
+  reduced trace is the quaternion reduced trace `x + star x`.
 
 ## References
 
@@ -109,113 +98,32 @@ open scoped TensorProduct
 
 namespace Algebra
 
-section Splitting
-
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
-
-/-- Two splittings of `A` over the same field have the same trace: they differ by an automorphism
-of a matrix algebra, which is inner by Skolem-Noether. -/
-private theorem trace_splitting_eq [IsSimpleRing A] [FiniteDimensional K A]
-    {L : Type*} [Field L] [Algebra K L]
-    {m m' : Type*} [Fintype m] [Fintype m']
-    (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (e' : L ⊗[K] A ≃ₐ[L] Matrix m' m' L) (x : L ⊗[K] A) :
-    (e x).trace = (e' x).trace := by
-  classical
-  -- Both matrix sizes square to `finrank K A`, which is positive.
-  have hm := finrank_eq_sq_of_algEquiv_matrix K A L
-    (e.trans (Matrix.reindexAlgEquiv L L (Fintype.equivFin m)))
-  have hm' := finrank_eq_sq_of_algEquiv_matrix K A L
-    (e'.trans (Matrix.reindexAlgEquiv L L (Fintype.equivFin m')))
-  have hcard : Fintype.card m' = Fintype.card m :=
-    Nat.pow_left_injective two_ne_zero (hm'.symm.trans hm)
-  have : Nonempty m := by
-    rw [← Fintype.card_pos_iff, Nat.pos_iff_ne_zero]
-    intro h0
-    exact Module.finrank_pos.ne' (by rw [hm, h0, zero_pow two_ne_zero])
-  let r : m' ≃ m := Fintype.equivOfCardEq hcard
-  obtain ⟨u, hu⟩ := exists_unit_conj_of_algEquiv L
-    (e.symm.trans (e'.trans (Matrix.reindexAlgEquiv L L r)))
-  have h := hu (e x)
-  simp only [AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,
-    Matrix.coe_reindexAlgEquiv] at h
-  rw [← Matrix.trace_units_conj u (e x), ← h]
-  exact Matrix.trace_reindex_self r (e' x)
-
-/-- A splitting over `L` extends to a splitting over any field `Ω` above `L`, and the trace
-moves along `L → Ω`. -/
-private theorem exists_splitting_trace_eq_algebraMap {L : Type*} [Field L] [Algebra K L]
-    {m : Type*} [Fintype m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L)
-    (Ω : Type*) [Field Ω] [Algebra K Ω] [Algebra L Ω] [IsScalarTower K L Ω] :
-    ∃ e' : Ω ⊗[K] A ≃ₐ[Ω] Matrix m m Ω, ∀ a : A,
-      (e' (1 ⊗ₜ a)).trace = algebraMap L Ω (e (1 ⊗ₜ a)).trace := by
-  classical
-  refine ⟨(TensorProduct.baseChangeTowerAlgEquiv K L A Ω).symm.trans
-    ((Algebra.TensorProduct.congr AlgEquiv.refl e).trans (matrixBaseChangeAlgEquiv L Ω m)),
-    fun a ↦ ?_⟩
-  simp [AddMonoidHom.map_trace]
-
-end Splitting
-
-section Galois
-
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
-  [IsSimpleRing A] [FiniteDimensional K A]
-
-/-- The trace of a splitting over a Galois extension, evaluated on `1 ⊗ a`, is fixed by the Galois
-group: twisting the splitting by `σ` is another splitting, whose trace is the `σ`-image. -/
-private theorem galois_trace_splitting {L : Type*} [Field L] [Algebra K L]
-    {m : Type*} [Fintype m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L)
-    (σ : L ≃ₐ[K] L) (a : A) :
-    σ (e (1 ⊗ₜ a)).trace = (e (1 ⊗ₜ a)).trace := by
-  classical
-  -- The `σ`-twist of `e` by the `L`-algebra automorphism `splittingAut e σ` is again a splitting.
-  have h : (e.trans (splittingAut e σ).symm) (1 ⊗ₜ a) = (e (1 ⊗ₜ a)).map σ := by
-    rw [AlgEquiv.trans_apply, AlgEquiv.symm_apply_eq, splittingAut_map, AlgEquiv.symm_apply_apply]
-    simp
-  rw [AddMonoidHom.map_trace, ← h]
-  exact trace_splitting_eq _ e _
-
-end Galois
-
 section Def
 
 variable (K A : Type*) [Field K] [Ring A] [Algebra K A]
   [Algebra.IsCentral K A] [IsSimpleRing A] [FiniteDimensional K A]
 
-/-- A fixed splitting of `A` over the separable closure of `K`. -/
-private noncomputable def sepClosureSplitting :
-    SeparableClosure K ⊗[K] A ≃ₐ[SeparableClosure K]
-      Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K) :=
-  (isSplittingField_of_isSepClosed K A (SeparableClosure K)).nonempty_algEquiv_matrix_deg.some
-
-/-- The trace through `sepClosureSplitting`, as a `K`-linear map into the separable closure. -/
-private noncomputable def sepClosureTrace : A →ₗ[K] SeparableClosure K :=
-  ((Matrix.traceLinearMap _ (SeparableClosure K) (SeparableClosure K)).restrictScalars K).comp
-    (((sepClosureSplitting K A).toLinearMap.restrictScalars K).comp
-      (Algebra.TensorProduct.includeRight (R := K) (A := SeparableClosure K)).toLinearMap)
-
-private theorem sepClosureTrace_apply (a : A) :
-    sepClosureTrace K A a = (sepClosureSplitting K A (1 ⊗ₜ a)).trace :=
-  (rfl)
-
-private theorem sepClosureTrace_mem_range (a : A) :
-    sepClosureTrace K A a ∈ LinearMap.range (Algebra.linearMap K (SeparableClosure K)) := by
-  rw [LinearMap.mem_range, sepClosureTrace_apply]
-  exact (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun σ ↦
-    galois_trace_splitting _ σ a
+variable {K A} in
+private theorem algebraMap_neg_nextCoeff_reducedCharpoly {L : Type*} [Field L] [Algebra K L]
+    {m : Type*} [Fintype m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
+    algebraMap K L (-(reducedCharpoly K A a).nextCoeff) = (e (1 ⊗ₜ a)).trace := by
+  classical
+  rw [map_neg, ← Polynomial.nextCoeff_map (algebraMap K L).injective, map_reducedCharpoly e,
+    ← Matrix.trace_eq_neg_charpoly_nextCoeff]
 
 /-- **The reduced trace** `Trd : A → K` of a finite-dimensional central simple algebra `A` over a
-field `K`. -/
-noncomputable def reducedTrace : A →ₗ[K] K :=
-  (LinearEquiv.ofInjective (Algebra.linearMap K (SeparableClosure K))
-      (by rw [Algebra.coe_linearMap]; exact (algebraMap K (SeparableClosure K)).injective)).symm
-      |>.toLinearMap.comp
-    ((sepClosureTrace K A).codRestrict _ (sepClosureTrace_mem_range K A))
-
-private theorem algebraMap_reducedTrace_sepClosure (a : A) :
-    algebraMap K (SeparableClosure K) (reducedTrace K A a) = sepClosureTrace K A a := by
-  rw [reducedTrace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  exact LinearEquiv.ofInjective_symm_apply (f := Algebra.linearMap K (SeparableClosure K)) _
+field `K`: the negative of the second coefficient of the reduced characteristic polynomial, which
+is the matrix trace under any splitting (`TauCeti.Algebra.algebraMap_reducedTrace`). -/
+noncomputable def reducedTrace : A →ₗ[K] K where
+  toFun a := -(reducedCharpoly K A a).nextCoeff
+  map_add' a b := (algebraMap K (SeparableClosure K)).injective <| by
+    simp only [map_add, algebraMap_neg_nextCoeff_reducedCharpoly (sepClosureSplitting K A),
+      TensorProduct.tmul_add, Matrix.trace_add]
+  map_smul' c a := (algebraMap K (SeparableClosure K)).injective <| by
+    rw [RingHom.id_apply, smul_eq_mul, map_mul,
+      algebraMap_neg_nextCoeff_reducedCharpoly (sepClosureSplitting K A),
+      algebraMap_neg_nextCoeff_reducedCharpoly (sepClosureSplitting K A), TensorProduct.tmul_smul,
+      ← algebraMap_smul (SeparableClosure K) c, map_smul, Matrix.trace_smul, smul_eq_mul]
 
 variable {K A}
 
@@ -224,21 +132,15 @@ variable {K A}
 trace of `a`, viewed in `L`. -/
 theorem algebraMap_reducedTrace {L : Type*} [Field L] [Algebra K L]
     {m : Type*} [Fintype m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
-    algebraMap K L (reducedTrace K A a) = (e (1 ⊗ₜ a)).trace := by
-  classical
-  -- Compare `e` with the separable-closure splitting in an algebraically closed field `Ω`
-  -- containing both `L` and a copy of the separable closure of `K`.
-  let Ω := AlgebraicClosure L
-  let φ : SeparableClosure K →ₐ[K] Ω := IsAlgClosed.lift
-  let : Algebra (SeparableClosure K) Ω := φ.toRingHom.toAlgebra
-  have : IsScalarTower K (SeparableClosure K) Ω :=
-    IsScalarTower.of_algebraMap_eq fun x ↦ (φ.commutes x).symm
-  obtain ⟨e₁, he₁⟩ := exists_splitting_trace_eq_algebraMap e Ω
-  obtain ⟨e₂, he₂⟩ := exists_splitting_trace_eq_algebraMap (sepClosureSplitting K A) Ω
-  apply (algebraMap L Ω).injective
-  rw [← he₁, trace_splitting_eq e₁ e₂, he₂, ← sepClosureTrace_apply,
-    ← algebraMap_reducedTrace_sepClosure, ← IsScalarTower.algebraMap_apply,
-    ← IsScalarTower.algebraMap_apply]
+    algebraMap K L (reducedTrace K A a) = (e (1 ⊗ₜ a)).trace :=
+  algebraMap_neg_nextCoeff_reducedCharpoly e a
+
+/-- The second coefficient of the reduced characteristic polynomial is the negative of the reduced
+trace. -/
+@[simp]
+theorem nextCoeff_reducedCharpoly (a : A) :
+    (reducedCharpoly K A a).nextCoeff = -reducedTrace K A a :=
+  (neg_neg _).symm
 
 /-- Over the base field itself: if `f : A ≃ₐ[K] Matrix m m K` presents `A` as a matrix algebra, the
 reduced trace is the matrix trace. -/
@@ -296,32 +198,19 @@ theorem eq_zero_of_forall_reducedTrace_mul_eq_zero {a : A}
 theorem reducedTrace_algEquiv {B : Type*} [Ring B] [Algebra K B] [Algebra.IsCentral K B]
     [IsSimpleRing B] [FiniteDimensional K B] (f : A ≃ₐ[K] B) (a : A) :
     reducedTrace K B (f a) = reducedTrace K A a := by
-  apply (algebraMap K (SeparableClosure K)).injective
-  rw [algebraMap_reducedTrace (sepClosureSplitting K B),
-    algebraMap_reducedTrace
-      ((Algebra.TensorProduct.congr (AlgEquiv.refl (R := SeparableClosure K)
-        (A₁ := SeparableClosure K)) f).trans (sepClosureSplitting K B))]
-  simp
+  rw [← neg_inj, ← nextCoeff_reducedCharpoly, reducedCharpoly_algEquiv, nextCoeff_reducedCharpoly]
 
 /-- The reduced trace of the opposite algebra is the reduced trace: `Trd (op a) = Trd a`. -/
 @[simp]
 theorem reducedTrace_op (a : A) :
     reducedTrace K Aᵐᵒᵖ (MulOpposite.op a) = reducedTrace K A a := by
-  let e := sepClosureSplitting K A
-  -- Transposition turns the opposite of the matrix algebra back into the matrix algebra.
-  let eop : SeparableClosure K ⊗[K] Aᵐᵒᵖ ≃ₐ[SeparableClosure K]
-      Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K) :=
-    (TensorProduct.baseChangeOpAlgEquiv K (SeparableClosure K) A).trans
-      ((AlgEquiv.op e).trans (Matrix.transposeAlgEquiv _ _ _).symm)
-  apply (algebraMap K (SeparableClosure K)).injective
-  rw [algebraMap_reducedTrace eop, algebraMap_reducedTrace e]
-  simp [eop]
+  rw [← neg_inj, ← nextCoeff_reducedCharpoly, reducedCharpoly_op, nextCoeff_reducedCharpoly]
 
 /-- **A `K`-linear involution preserves the reduced trace**: `Trd (star a) = Trd a`. -/
 @[simp]
 theorem reducedTrace_star [StarRing K] [TrivialStar K] [StarRing A] [StarModule K A] (a : A) :
     reducedTrace K A (star a) = reducedTrace K A a := by
-  rw [← reducedTrace_op, ← starOpAlgEquiv_apply K, reducedTrace_algEquiv]
+  rw [← neg_inj, ← nextCoeff_reducedCharpoly, reducedCharpoly_star, nextCoeff_reducedCharpoly]
 
 /-- **The reduced trace is compatible with base change**: on `L ⊗[K] A`, central simple over `L`,
 the reduced trace of `l ⊗ a` is `l` times the reduced trace of `a`. -/
@@ -330,12 +219,8 @@ theorem reducedTrace_tmul (L : Type*) [Field L] [Algebra K L] (l : L) (a : A) :
     reducedTrace L (L ⊗[K] A) (l ⊗ₜ a) = l * algebraMap K L (reducedTrace K A a) := by
   rw [TensorProduct.tmul_eq_smul_one_tmul l a, map_smul, smul_eq_mul]
   congr 1
-  let Ω := AlgebraicClosure L
-  obtain ⟨e⟩ := (isSplittingField_of_isSepClosed L (L ⊗[K] A) Ω).nonempty_algEquiv_matrix_deg
-  apply (algebraMap L Ω).injective
-  rw [algebraMap_reducedTrace e, ← IsScalarTower.algebraMap_apply,
-    algebraMap_reducedTrace ((TensorProduct.baseChangeTowerAlgEquiv K L A Ω).symm.trans e)]
-  simp
+  rw [← neg_inj, ← nextCoeff_reducedCharpoly, reducedCharpoly_one_tmul,
+    Polynomial.nextCoeff_map (algebraMap K L).injective, nextCoeff_reducedCharpoly, map_neg]
 
 /-- **The regular trace is `deg` times the reduced trace**: the trace of left multiplication by
 `a` on `A` is `deg K A * Trd a`. -/
@@ -343,18 +228,9 @@ theorem trace_mulLeft_eq_deg_mul_reducedTrace (a : A) :
     LinearMap.trace K A (LinearMap.mulLeft K a) = deg K A * reducedTrace K A a := by
   let e := sepClosureSplitting K A
   apply (algebraMap K (SeparableClosure K)).injective
-  -- `Algebra.baseChange_lmul` is stated with `Algebra.lmul R B f`, whose underlying map is
-  -- `LinearMap.mulLeft R f` by definition, so the `show` restates it in the `LinearMap.mulLeft`
-  -- form in which `LinearMap.trace_baseChange` leaves the goal and which
-  -- `AlgEquiv.linearEquivConj_mulLeft` rewrites.
   rw [map_mul, map_natCast, algebraMap_reducedTrace e, ← LinearMap.trace_baseChange,
-    show (LinearMap.mulLeft K a).baseChange (SeparableClosure K) =
-      LinearMap.mulLeft (SeparableClosure K) (1 ⊗ₜ a) from Algebra.baseChange_lmul a,
-    ← LinearMap.trace_conj' _ e.toLinearEquiv]
-  -- `rw` no longer matches the coercion of `e.toLinearEquiv` produced by `trace_conj'`.
-  erw [AlgEquiv.linearEquivConj_mulLeft]
-  rw [Matrix.trace_mulLeft, Fintype.card_fin]
-  rfl
+    ← LinearMap.trace_conj' _ e.toLinearEquiv, e.linearEquivConj_baseChange_mulLeft,
+    Matrix.trace_mulLeft, Fintype.card_fin]
 
 end Def
 
@@ -405,19 +281,14 @@ open scoped _root_.Quaternion
 variable {K : Type*} [Field K] {c₁ c₂ c₃ : K}
   [Algebra.IsCentral K ℍ[K,c₁,c₂,c₃]] [IsSimpleRing ℍ[K,c₁,c₂,c₃]]
 
-omit [Algebra.IsCentral K ℍ[K,c₁,c₂,c₃]] [IsSimpleRing ℍ[K,c₁,c₂,c₃]] in
-/-- A quaternion algebra has degree `2`. -/
-@[simp]
-theorem deg_quaternionAlgebra : deg K ℍ[K,c₁,c₂,c₃] = 2 :=
-  deg_eq_of_finrank_eq_sq (by rw [QuaternionAlgebra.finrank_eq_four]; norm_num)
-
-/-- On a central simple quaternion algebra over a field of characteristic other than two, the
-reduced trace is the quaternion reduced trace `x + star x = 2 x.re + c₂ x.imI`. -/
-theorem reducedTrace_quaternionAlgebra [NeZero (2 : K)] (x : ℍ[K,c₁,c₂,c₃]) :
+/-- On a central simple quaternion algebra the reduced trace is the quaternion reduced trace
+`x + star x = 2 x.re + c₂ x.imI`. -/
+theorem reducedTrace_quaternionAlgebra (x : ℍ[K,c₁,c₂,c₃]) :
     reducedTrace K ℍ[K,c₁,c₂,c₃] x = QuaternionAlgebra.reducedTrace c₁ c₂ c₃ x := by
-  have h := trace_mulLeft_eq_deg_mul_reducedTrace (K := K) x
-  rw [QuaternionAlgebra.trace_mulLeft, deg_quaternionAlgebra, Nat.cast_two] at h
-  exact (mul_left_cancel₀ two_ne_zero h).symm
+  have hdeg := QuaternionAlgebra.natDegree_reducedCharpoly c₁ c₂ c₃ x
+  rw [← neg_inj, ← nextCoeff_reducedCharpoly, reducedCharpoly_quaternionAlgebra,
+    Polynomial.nextCoeff_of_natDegree_pos (by lia), hdeg]
+  exact QuaternionAlgebra.coeff_one_reducedCharpoly c₁ c₂ c₃ x
 
 end Quaternion
 

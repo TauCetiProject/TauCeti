@@ -44,7 +44,9 @@ radius are the same.
   (`TauCeti.SymplecticForm.tendsto_hamiltonianAction_of_mem_floerCylinderSet`). The defect
   `∂t u - X_{H±}(u)` decays there
   (`TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet`,
-  `TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet`).
+  `TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet`). The
+  hypotheses that the linear theory makes on the ends are collected in `TauCeti.SymplecticForm.`
+  `isCylindricalNearEnds_and_tendstoUniformlyOn_and_periodic_of_mem_floerCylinderSet`.
 * **The orbits of a limit.** Let cylinders `w_n` from `x₋` to `x₊` converge in `C¹` on compact sets
   to a cylinder `v` from `y₋` to `y₊`. On each end, where the data do not depend on `s`, the action
   of the loops increases by the energy, so `A(x₋) ≤ A(y₋) ≤ A(x₋) + E` and
@@ -672,6 +674,35 @@ theorem tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet
     (.of_forall fun _ z _ ↦ hM u hu z)
     ((eventually_le_atBot (-(R + 1))).mono fun s hs z hz ↦
       (floer_neg hcyl hu (by linarith [hz.2])).1) hx hlim
+
+/-- **The asymptotic hypotheses of the linear theory hold along a cylinder.** Let the Floer data be
+smooth and cylindrical near the ends, with `Ks` and `Kt` of period one in `t` and `J` tamed by `ω`
+on the compact set `B`. Let the loops of a Floer cylinder `u` with values in `B` and finite energy
+converge uniformly to an orbit `x₋` of `H₋` at `-∞` and to an orbit `x₊` of `H₊` at `+∞`. Then the
+data are cylindrical near the ends along `u`, the defects `∂t u - X_{H₋}(u)` and
+`∂t u - X_{H₊}(u)` tend to zero at `-∞` and at `+∞`, uniformly in `t ∈ [0, 1]`, and `x₋`, `x₊`,
+`H₋` and `H₊` have period one. -/
+theorem isCylindricalNearEnds_and_tendstoUniformlyOn_and_periodic_of_mem_floerCylinderSet
+    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {xm xp : ℝ → V}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hum : TendstoUniformly (fun s t ↦ u (s, t)) xm atBot)
+    (hup : TendstoUniformly (fun s t ↦ u (s, t)) xp atTop) :
+    IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t))
+        0 atBot (Icc 0 1) ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t))
+        0 atTop (Icc 0 1) ∧
+      Periodic xm 1 ∧ Periodic xp 1 ∧ Periodic Hm 1 ∧ Periodic Hp 1 :=
+  ⟨isCylindricalNearEnds_of_contDiff hcyl (hJ.of_le (by simp)) (hKs.of_le (by simp))
+      (hKt.of_le (by simp)) u,
+    tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB
+      hJt hu hxm hum,
+    tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB
+      hJt hu hxp hup,
+    periodic_of_tendsto_of_mem_floerCylinderSet hu hum.tendsto_at,
+    periodic_of_tendsto_of_mem_floerCylinderSet hu hup.tendsto_at,
+    hcyl.periodic_hamiltonian_neg hKtper, hcyl.periodic_hamiltonian_pos hKtper⟩
 
 end Defect
 

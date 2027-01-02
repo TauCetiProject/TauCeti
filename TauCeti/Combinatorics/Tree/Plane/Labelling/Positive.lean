@@ -41,7 +41,8 @@ every labelled tree satisfies the condition, so that all `3 ^ n * catalan n` of 
 
 ## Main statements
 
-* `TauCeti.LabelledTree.positive_nonempty_iff`: there is such a labelled tree iff `0 < i`.
+* `TauCeti.LabelledTree.positive_nonempty_iff`: there is such a labelled tree iff `0 < i`. For the
+  count this is `TauCeti.positiveLabelCount_pos_iff`.
 * `TauCeti.positiveLabelCount_succ_succ`: the recursion on the number of edges. The initial values
   are `TauCeti.positiveLabelCount_zero_left` and `TauCeti.positiveLabelCount_succ_zero`.
 * `TauCeti.mk_positiveLabelCount_zero`, `TauCeti.mk_positiveLabelCount_succ`: the equations for the
@@ -107,6 +108,12 @@ then all labels may be equal. -/
     fun v _ ↦ by simpa using hi⟩
 
 end LabelledTree
+
+/-- The number of labelled trees with positive labels is positive exactly when the label of the root
+is. -/
+@[simp] theorem positiveLabelCount_pos_iff {i n : ℕ} : 0 < positiveLabelCount i n ↔ 0 < i := by
+  rw [← LabelledTree.ncard_positive, Set.ncard_pos (Set.toFinite _),
+    LabelledTree.positive_nonempty_iff]
 
 /-- No labelled tree has only positive labels, since its root has label `0`. -/
 @[simp] theorem positiveLabelCount_zero_left (n : ℕ) : positiveLabelCount 0 n = 0 := by

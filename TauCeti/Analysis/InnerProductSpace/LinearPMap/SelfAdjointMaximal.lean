@@ -14,11 +14,13 @@ import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 /-!
 # Maximality of self-adjoint partial operators
 
-Taking the adjoint reverses extension order on densely defined partial linear maps
-(`LinearPMap.adjoint_anti`). Consequently, a self-adjoint partial operator on a Hilbert space over
+Since taking the adjoint reverses extension order on densely defined partial linear maps
+(`LinearPMap.adjoint_anti`), a self-adjoint partial operator on a Hilbert space over
 an `RCLike` scalar field has no proper formally self-adjoint extension
 (`LinearPMap.eq_of_le_of_isFormalAdjoint`) and in particular no proper self-adjoint extension
-(`LinearPMap.eq_of_le_of_isSelfAdjoint`). If a densely defined `A` has a self-adjoint extension,
+(`LinearPMap.eq_of_le_of_isSelfAdjoint`). So if the adjoint of a densely defined `A` is
+self-adjoint, it is the only self-adjoint extension of `A`
+(`IsSelfAdjoint.eq_of_le_of_adjoint_eq`). If a densely defined `A` has a self-adjoint extension,
 then the deficiency space `ker (A† - c)` vanishes for a nonreal `c` only if `ker (A† - conj c)`
 does (`IsSelfAdjoint.ker_subScalar_adjoint_conj_eq_bot`): an operator with exactly one vanishing
 deficiency space has no self-adjoint extension.
@@ -52,13 +54,6 @@ namespace LinearPMap
 
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
 
-/-- Taking the adjoint reverses extension order on densely defined partial linear maps. -/
-theorem adjoint_anti {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-    {A B : H →ₗ.[𝕜] F} (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) : B† ≤ A† :=
-  IsFormalAdjoint.le_adjoint hA fun x y => by
-    rw [hAB.2 (x := x) (y := ⟨x, hAB.1 x.property⟩) rfl]
-    exact (adjoint_isFormalAdjoint (hA.mono hAB.1)).symm ⟨x, hAB.1 x.property⟩ y
-
 /-- A self-adjoint partial operator has no proper formally self-adjoint extension. -/
 theorem eq_of_le_of_isFormalAdjoint {A B : H →ₗ.[𝕜] H}
     (hA : IsSelfAdjoint A) (hB : B.IsFormalAdjoint B) (hAB : A ≤ B) : A = B :=
@@ -71,6 +66,14 @@ self-adjoint partial operator. -/
 theorem eq_of_le_of_isSelfAdjoint {A B : H →ₗ.[𝕜] H}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (hAB : A ≤ B) : A = B :=
   eq_of_le_of_isFormalAdjoint hA hB.isFormalAdjoint hAB
+
+/-- **Uniqueness of the self-adjoint extension.** If the adjoint of a densely defined `A` is a
+self-adjoint operator `S`, then `S` is the only self-adjoint extension of `A`. -/
+theorem _root_.IsSelfAdjoint.eq_of_le_of_adjoint_eq {A B S : H →ₗ.[𝕜] H}
+    (hS : IsSelfAdjoint S) (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H))
+    (h : A† = S) : B = S :=
+  eq_of_le_of_isSelfAdjoint hB hS <|
+    (isSelfAdjoint_def.mp hB).ge.trans ((adjoint_anti hAB hA).trans_eq h)
 
 /-- A restriction of a self-adjoint operator has self-adjoint closure exactly when its
 domain is a core. -/

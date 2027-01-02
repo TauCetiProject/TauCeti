@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.GroupTheory.Solvable
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.GroupTheory.Solvable.Basic
@@ -40,6 +41,8 @@ Lie--Kolchin theory and the construction of the solvable radical.
   subgroups.
 * `TauCeti.geometricallySolvablePointsCommHopfAlgProperty_tensorProduct_iff`: solvability of a
   product is equivalent to solvability of both factors.
+* `TauCeti.geometricallySolvablePointsCommHopfAlgProperty_iteratedTensorProduct_iff`: the same for a
+  finite product.
 
 ## References
 
@@ -53,7 +56,7 @@ open CategoryTheory TensorProduct WithConv
 
 namespace TauCeti
 
-universe u v
+universe u v w
 
 /-- The object property asserting that the group of algebraic-closure-valued points of a
 commutative Hopf algebra is solvable.
@@ -192,5 +195,24 @@ theorem geometricallySolvablePointsCommHopfAlgProperty_tensorProduct_iff
       (G' := WithConv (H →ₐ[k] AlgebraicClosure k) ×
         WithConv (K →ₐ[k] AlgebraicClosure k))
       (f := f) hf_injective
+
+/-- A finite product of affine groups has solvable geometric points exactly when every factor
+does. -/
+theorem geometricallySolvablePointsCommHopfAlgProperty_iteratedTensorProduct_iff {k : Type u}
+    [Field k] {ι : Type*} [Finite ι] {H : ι → CommHopfAlgCat.{max u w} k} :
+    geometricallySolvablePointsCommHopfAlgProperty k
+        (CommHopfAlgCat.iteratedTensorProduct.{u, w} k H) ↔
+      ∀ i, geometricallySolvablePointsCommHopfAlgProperty k (H i) := by
+  classical
+  let e := CommHopfAlgCat.iteratedTensorProductPointsMulEquiv.{u, u, w} k
+    (CommAlgCat.of k (AlgebraicClosure k)) H
+  simp only [geometricallySolvablePointsCommHopfAlgProperty_iff]
+  refine ⟨fun h i ↦ ?_, fun h ↦ ?_⟩
+  · exact Group.isSolvable_of_isSolvable_injective
+      (f := e.symm.toMonoidHom.comp
+        (MonoidHom.mulSingle (fun i ↦ WithConv (H i →ₐ[k] AlgebraicClosure k)) i))
+      (e.symm.injective.comp (Pi.mulSingle_injective
+        (M := fun i ↦ WithConv (H i →ₐ[k] AlgebraicClosure k)) i))
+  · exact Group.isSolvable_of_isSolvable_injective (f := e.toMonoidHom) e.injective
 
 end TauCeti
