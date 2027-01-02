@@ -44,20 +44,13 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtrat
 
 /-- **The quadratic variation of Brownian motion is `t`.** The paths need not be continuous. -/
 theorem TauCeti.Probability.IsFilteredPreBrownianReal.isQuadraticVariation {B : ℝ≥0 → Ω → ℝ}
-    (hB : IsFilteredPreBrownianReal ℱ B P) : IsQuadraticVariation ℱ P B fun t _ ↦ (t : ℝ) where
-  isStronglyProgressive _ :=
-    (NNReal.continuous_coe.comp continuous_subtypeVal).measurable.stronglyMeasurable.comp_measurable
-      measurable_fst
-  ae_continuous := ae_of_all _ fun _ ↦ NNReal.continuous_coe
-  ae_monotone := ae_of_all _ fun _ ↦ NNReal.coe_mono
-  ae_apply_zero := ae_of_all _ fun _ ↦ NNReal.coe_zero
-  locally_martingale := by
-    refine .of_prop (hB.martingale_sq_sub.congr (fun t ↦ ?_) fun t ↦ ?_)
-    · have h (s : ℝ≥0) (hs : s ≤ t) : StronglyMeasurable[ℱ t] fun ω ↦ ‖B s ω‖ ^ 2 :=
-        ((hB.adapted.stronglyAdapted s).mono (ℱ.mono hs)).norm.pow 2
-      exact ((h t le_rfl).sub (h 0 zero_le)).sub stronglyMeasurable_const
-    · filter_upwards [hB.eval_zero_ae_eq_zero] with ω h
-      simp [h]
+    (hB : IsFilteredPreBrownianReal ℱ B P) : IsQuadraticVariation ℱ P B fun t _ ↦ (t : ℝ) :=
+  .of_locally_martingale_norm_sq_sub
+    (fun _ ↦ (NNReal.continuous_coe.comp continuous_subtypeVal).measurable.stronglyMeasurable
+      |>.comp_measurable measurable_fst)
+    (ae_of_all _ fun _ ↦ NNReal.continuous_coe) (ae_of_all _ fun _ ↦ NNReal.coe_mono)
+    (ae_of_all _ fun _ ↦ NNReal.coe_zero)
+    (.of_prop (by simpa only [Real.norm_eq_abs, sq_abs] using hB.martingale_sq_sub))
 
 /-- **Lévy's characterization of Brownian motion** in terms of the quadratic variation: an adapted
 real local martingale with almost surely continuous paths which almost surely starts at zero and has

@@ -12,6 +12,7 @@ public import TauCeti.Order.LeftStep
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.TendstoUcp
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Measure.Trim
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.FiniteVariation
 import TauCeti.Probability.Martingale.Local.Bounded
@@ -39,8 +40,8 @@ limit of the sums of squared increments of `M`, uniformly on compacts in probabi
 sequence of finite sets of times which is eventually fine.
 
 The filtration is arbitrary: it need not be complete or right-continuous, and `M` itself is not
-assumed to be adapted. No moment of `M 0` is needed. The measure is finite for existence, uniqueness
-and the convergence of the sums.
+assumed to be adapted. No moment of `M 0` is needed. The measure is finite for existence and for the
+convergence of the sums; for uniqueness it is enough that it is σ-finite on the filtration.
 
 ## Main definitions
 
@@ -51,6 +52,11 @@ and the convergence of the sums.
 * `ProbabilityTheory.Locally.exists_isQuadraticVariation`: **existence**.
 * `TauCeti.IsQuadraticVariation.indist`: **uniqueness**; `TauCeti.IsQuadraticVariation.congr` is a
   converse.
+* `TauCeti.IsQuadraticVariation.of_locally_martingale_norm_sq_sub`: a strongly progressive process
+  `A` with the required paths is a quadratic variation of `M` if `‖M‖² - A` is a local martingale.
+* `TauCeti.IsQuadraticVariation.sub_initial`: a quadratic variation of a continuous local martingale
+  `M` is a quadratic variation of `M - M 0`.
+* `TauCeti.IsQuadraticVariation.restrict`: restriction of the measure to an event known at time `0`.
 * `TauCeti.IsQuadraticVariation.congr_left`: a quadratic variation of `M` is a quadratic variation
   of every strongly progressive process indistinguishable from `M`;
   `TauCeti.IsQuadraticVariation.congr_of_norm_eq` only compares the norms.
@@ -66,7 +72,8 @@ and the convergence of the sums.
   then `‖M‖² - A` is a local martingale.
 * `TauCeti.IsQuadraticVariation.integrable`, `TauCeti.IsQuadraticVariation.martingale`: if `M` is a
   square-integrable martingale with almost surely right-continuous paths, then `A t` is integrable
-  and `‖M‖² - ‖M 0‖² - A` is a martingale.
+  and `‖M‖² - ‖M 0‖² - A` is a martingale; so is `‖M‖² - A`, by
+  `TauCeti.IsQuadraticVariation.martingale_norm_sq_sub`.
 * `MeasureTheory.Filtration.isQuadraticVariation_const`: a process constant in time has quadratic
   variation zero.
 
@@ -88,7 +95,8 @@ For a bounded martingale the limit of the sums of squared increments is construc
 a localizing sequence `ρ n` for which the stages are bounded. The quadratic variations of two stages
 agree up to the smaller of the two times, as limits of the same sums, and are patched together. For
 uniqueness, the difference of two quadratic variations is a continuous local martingale of finite
-variation, so it is constant.
+variation, so it is constant; this is proved for a finite measure, and then applied to the
+restrictions of the measure to the events of finite measure known at time `0`.
 
 ## References
 
@@ -112,10 +120,10 @@ variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtr
 measure `P`: it is strongly progressive, its paths are almost surely continuous and nondecreasing
 and start at zero, and `‖M‖² - ‖M 0‖² - A` is a local martingale.
 
-It is meant for local martingales `M` with almost surely continuous paths. For a finite measure, it
-is then unique up to indistinguishability (`TauCeti.IsQuadraticVariation.indist`), and it exists if
-moreover `M` has values in a real Hilbert space
-(`ProbabilityTheory.Locally.exists_isQuadraticVariation`). -/
+It is meant for local martingales `M` with almost surely continuous paths. If the measure is
+σ-finite on the filtration, it is then unique up to indistinguishability
+(`TauCeti.IsQuadraticVariation.indist`). It exists if moreover the measure is finite and `M` has
+values in a real Hilbert space (`ProbabilityTheory.Locally.exists_isQuadraticVariation`). -/
 structure IsQuadraticVariation (ℱ : Filtration ℝ≥0 mΩ) (P : Measure Ω) (M : ℝ≥0 → Ω → H)
     (A : ℝ≥0 → Ω → ℝ) : Prop where
   /-- The process `A` is strongly progressive. -/
@@ -155,9 +163,21 @@ theorem ae_nonneg (hA : IsQuadraticVariation ℱ P M A) : ∀ᵐ ω ∂P, ∀ t,
   filter_upwards [hA.ae_monotone, hA.ae_apply_zero] with ω h h0 t
   exact h0.ge.trans (h zero_le)
 
-/-- **Uniqueness of the quadratic variation.** Two quadratic variations of a process whose norm
-has almost surely continuous paths are indistinguishable. -/
-theorem indist [IsFiniteMeasure P] (hA : IsQuadraticVariation ℱ P M A)
+/-- A quadratic variation for the measure `P` is a quadratic variation for the restriction of `P` to
+an event known at time `0`. -/
+protected theorem restrict [SigmaFiniteFiltration P ℱ] (hA : IsQuadraticVariation ℱ P M A)
+    {S : Set Ω} (hS : MeasurableSet[ℱ 0] S) : IsQuadraticVariation ℱ (P.restrict S) M A where
+  isStronglyProgressive := hA.isStronglyProgressive
+  ae_continuous := ae_restrict_of_ae hA.ae_continuous
+  ae_monotone := ae_restrict_of_ae hA.ae_monotone
+  ae_apply_zero := ae_restrict_of_ae hA.ae_apply_zero
+  locally_martingale :=
+    have ⟨τ, hτ, h⟩ := hA.locally_martingale
+    ⟨τ, hτ.mono_ac Measure.absolutelyContinuous_restrict, fun n ↦
+      (h n).restrict fun _ ↦ ℱ.mono zero_le _ hS⟩
+
+/-- Uniqueness of the quadratic variation for a finite measure. -/
+private theorem indist_of_isFiniteMeasure [IsFiniteMeasure P] (hA : IsQuadraticVariation ℱ P M A)
     (hA' : IsQuadraticVariation ℱ P M A') (hc : ∀ᵐ ω ∂P, Continuous fun t ↦ ‖M t ω‖) :
     A ≡ᵐ[P] A' := by
   have hcov (X : ℝ≥0 → Ω → ℝ) : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → X t ω = X s ω :=
@@ -198,6 +218,15 @@ theorem indist [IsFiniteMeasure P] (hA : IsQuadraticVariation ℱ P M A)
   rw [h', h', bot_eq_zero, h₀, h₀'] at this
   linarith
 
+/-- **Uniqueness of the quadratic variation.** Two quadratic variations of a process whose norm
+has almost surely continuous paths are indistinguishable. The measure may be infinite, provided that
+it is σ-finite on the filtration. -/
+theorem indist [SigmaFiniteFiltration P ℱ] (hA : IsQuadraticVariation ℱ P M A)
+    (hA' : IsQuadraticVariation ℱ P M A') (hc : ∀ᵐ ω ∂P, Continuous fun t ↦ ‖M t ω‖) :
+    A ≡ᵐ[P] A' :=
+  ae_of_forall_ae_restrict_of_sigmaFinite_trim (ℱ.le 0) fun _ hS _ ↦
+    (hA.restrict hS).indist_of_isFiniteMeasure (hA'.restrict hS) (ae_restrict_of_ae hc)
+
 /-- A strongly progressive process indistinguishable from a quadratic variation of `M` is a
 quadratic variation of `M`. -/
 theorem congr (hA : IsQuadraticVariation ℱ P M A) (hA' : IsStronglyProgressive ℱ A')
@@ -219,6 +248,28 @@ theorem congr (hA : IsQuadraticVariation ℱ P M A) (hA' : IsStronglyProgressive
       simp [stopIndicator_norm_sq_sub]
     · filter_upwards [h.stopIndicator (τ n)] with ω h
       simp only [stopIndicator_norm_sq_sub, h]
+
+/-- **Introduction rule.** Let `A` be a strongly progressive process with almost surely continuous
+and nondecreasing paths which start at zero. If `‖M‖² - A` is a local martingale, then `A` is a
+quadratic variation of `M`. Nothing is assumed about `M 0`;
+`TauCeti.IsQuadraticVariation.locally_martingale_norm_sq_sub` is a converse. -/
+theorem of_locally_martingale_norm_sq_sub (hA : IsStronglyProgressive ℱ A)
+    (hc : ∀ᵐ ω ∂P, Continuous (A · ω)) (hm : ∀ᵐ ω ∂P, Monotone (A · ω))
+    (h0 : ∀ᵐ ω ∂P, A 0 ω = 0)
+    (h : Locally (fun Y ↦ Martingale Y ℱ P) ℱ (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) P) :
+    IsQuadraticVariation ℱ P M A := by
+  -- Subtracting the initial value of `‖M‖² - A` compensates with `A - A 0`, a version of `A`.
+  have hB : IsQuadraticVariation ℱ P M fun t ω ↦ A t ω - A 0 ω :=
+    { isStronglyProgressive := fun t ↦ (hA t).sub
+        (((hA.stronglyAdapted 0).mono (ℱ.mono zero_le)).comp_measurable measurable_snd)
+      ae_continuous := hc.mono fun _ h ↦ h.sub continuous_const
+      ae_monotone := hm.mono fun _ h _ _ hst ↦ sub_le_sub_right (h hst) _
+      ae_apply_zero := ae_of_all _ fun _ ↦ sub_self _
+      locally_martingale := by
+        convert h.martingale_sub_initialValue using 3
+        rw [bot_eq_zero]
+        ring }
+  exact hB.congr hA (h0.mono fun ω h t ↦ by simp only [h, sub_zero])
 
 /-- Let `A` be a quadratic variation of `M`, and let `M'` be a process, possibly with values in
 another space, whose norm is strongly progressive and almost surely equal to the norm of `M` at all
@@ -362,6 +413,19 @@ theorem martingale [NormedSpace ℝ H] [CompleteSpace H] [SigmaFiniteFiltration 
   rw [Real.norm_eq_abs, abs_le]
   constructor <;> nlinarith [h0 s, sq_nonneg ‖M s ω‖, sq_nonneg ‖M 0 ω‖]
 
+/-- If `M` is a square-integrable martingale with almost surely right-continuous paths, then
+`‖M‖² - A` is a martingale: the initial value need not be subtracted. -/
+theorem martingale_norm_sq_sub [NormedSpace ℝ H] [CompleteSpace H] [SigmaFiniteFiltration P ℱ]
+    (hA : IsQuadraticVariation ℱ P M A) (hM : Martingale M ℱ P)
+    (hc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (h2 : ∀ t, MemLp (M t) 2 P) :
+    Martingale (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) ℱ P := by
+  have h0 : StronglyMeasurable[ℱ ⊥] fun ω ↦ ‖M 0 ω‖ ^ 2 := (hM.stronglyMeasurable 0).norm.pow 2
+  convert (hA.martingale hM hc h2).add
+    (martingale_const_fun ℱ P h0 (h2 0).norm.integrable_sq) using 1
+  ext t ω
+  simp only [Pi.add_apply]
+  ring
+
 end IsQuadraticVariation
 
 /-- A process constant in time has quadratic variation zero. Its value need not be measurable. -/
@@ -497,6 +561,23 @@ theorem IsQuadraticVariation.tendstoUcp_sum_norm_sub_leftStep_sq
       ‖M d ω - M ((D n).leftStep d) ω‖ ^ 2) A :=
   have ⟨_, hB, h⟩ := exists_isQuadraticVariation_and_tendstoUcp hM hc hD
   h.congr_right (hB.indist hA (hc.mono fun _ h ↦ h.norm))
+
+/-- **Centering.** A quadratic variation of a local martingale `M` with values in a real Hilbert
+space and with almost surely continuous paths is a quadratic variation of `M - M 0`. -/
+theorem IsQuadraticVariation.sub_initial (hA : IsQuadraticVariation ℱ P M A)
+    (hM : Locally (fun Y ↦ Martingale Y ℱ P) ℱ M P) (hc : ∀ᵐ ω ∂P, Continuous (M · ω)) :
+    IsQuadraticVariation ℱ P (fun t ω ↦ M t ω - M 0 ω) A := by
+  have hM' : Locally (fun Y ↦ Martingale Y ℱ P) ℱ (fun t ω ↦ M t ω - M 0 ω) P := by
+    simpa only [bot_eq_zero] using hM.martingale_sub_initialValue
+  have hc' : ∀ᵐ ω ∂P, Continuous fun t ↦ M t ω - M 0 ω :=
+    hc.mono fun _ h ↦ h.sub continuous_const
+  obtain ⟨_, _, hD⟩ := exists_seq_finset_eventually_le_leftStep ℝ≥0
+  obtain ⟨B, hB⟩ := hM'.exists_isQuadraticVariation hc'
+  -- The two processes have the same increments, hence the same sums of squared increments.
+  refine hB.congr hA.isStronglyProgressive ?_
+  filter_upwards [(hB.tendstoUcp_sum_norm_sub_leftStep_sq hM' hc' hD).ae_forall_apply_eq
+    (hA.tendstoUcp_sum_norm_sub_leftStep_sq hM hc hD) .rfl .rfl] with ω h t
+  exact h t fun n ↦ by simp only [sub_sub_sub_cancel_right]
 
 /-- **Convergence in `L²` at a fixed time.** Let `A` be a quadratic variation of a martingale `M`
 with values in a real Hilbert space and with almost surely continuous paths, and let the increment
