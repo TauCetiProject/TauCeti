@@ -164,6 +164,7 @@ private theorem bijective_sum_pullback_mul_X_pow_of_height_eq [Fact p.Prime] {h 
     (hh : F.height p = h) :
     Function.Bijective fun c : Fin (p ^ h) → MvPowerSeries (Fin F.toFormalLieGroup.dimension) K ↦
       ∑ j, (p : F.toFormalLieGroup.End).pullback (c j) * MvPowerSeries.X (coord F) ^ (j : ℕ) := by
+  replace hh := (hasExactHeight_iff_height_eq (Nat.Prime.ne_one Fact.out)).mpr hh
   have hq := pow_ne_zero h (Fact.out : p.Prime).ne_zero
   refine F.bijective_sum_pullback_mul_X_pow hq (F.heightFrobeniusIso hh).toHom.hasSubst ?_ ?_
   · -- Substituting `ψ` is bijective, with inverse substituting the inverse series.
@@ -171,7 +172,7 @@ private theorem bijective_sum_pullback_mul_X_pow_of_height_eq [Fact p.Prime] {h 
       ⟨fun φ : PowerSeries K ↦ φ.subst (F.heightFrobeniusIso hh).invHom.toPowerSeries,
         congrFun (F.heightFrobeniusIso hh).left_inv, congrFun (F.heightFrobeniusIso hh).right_inv⟩
   · simpa [PowerSeries.X_subst, PowerSeries.expand_apply] using
-      F.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hh (f := PowerSeries.X) (by simp)
+      F.subst_nsmulSeries_eq_subst_pow_heightFrobeniusIso hh PowerSeries.HasSubst.X'
 
 /-- **Finite height gives `p`-divisibility.** If `F` has finite height `h`, then
 `F.toFormalLieGroup` is `p`-divisible. -/
