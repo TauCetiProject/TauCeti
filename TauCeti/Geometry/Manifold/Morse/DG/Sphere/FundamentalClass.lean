@@ -55,9 +55,11 @@ choosing a chain system that represents the fundamental classes. Such a map `θ`
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `exists_isFundamentalClassRel_morseBrokenTrajectorySpace_sphereHeight`: the trajectory space
-  `L(v, -v) ≅ Sⁿ⁻¹` has a fundamental class relative to its boundary, over every ring.
+  `L(v, -v) ≅ Sⁿ⁻¹`, recorded on levels dense between the heights of the poles, has a fundamental
+  class relative to its boundary, over every ring.
 * `exists_isRepresenting_isFundamentalClassRel_sphereHeight`: some twisting chain system
-  represents fundamental classes of the trajectory spaces, over every commutative ring.
+  represents fundamental classes of the trajectory spaces, over every commutative ring. Here and
+  below the levels also avoid the heights of the poles.
 * `exists_isRepresentingChain_and_span_eq_top_sphereHeight`: the chain from the north to the south
   pole of such a chain system represents a class generating the local homology of `L(p, q)` at a
   trajectory, the hypothesis of the theorems on the DG Morse complex of the sphere.
@@ -71,7 +73,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Proposition 5.2.6 and Chapter 7
   (Theorem 7.2.1).
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (the path-loop fibration of the
+  Applications to cotangent bundles*, arXiv:2404.07953, §1.4 (DG local systems and Morse homology
+  with DG coefficients) and proof of Proposition 6.18, equation (61) (the path-loop fibration of the
   sphere).
 * A. Hatcher, *Algebraic Topology*, Section 3.3 (fundamental classes).
 -/
