@@ -34,7 +34,11 @@ finite and so is the tree, so an infinite graph has no such decomposition and it
 * `SimpleGraph.HasTreewidthLE.card_le_of_isClique`: a clique of a graph of treewidth at most `k`
   has at most `k + 1` vertices.
 * `SimpleGraph.HasTreewidthLE.of_isContained`: treewidth does not increase in subgraphs.
+* `SimpleGraph.HasTreewidthLE.blowUp`: replacing every vertex by at most `q` vertices multiplies the
+  size of the bags by at most `q`.
 * `SimpleGraph.HasTreewidthLE.glue`: gluing two graphs along a clique preserves the bound.
+* `SimpleGraph.HasTreewidthLE.induce_sup`: the same for the union of two graphs with a common
+  clique.
 * `SimpleGraph.HasTreewidthLE.of_induce_compl_singleton`: so does adding a vertex adjacent to a
   clique of at most `k` vertices.
 * `SimpleGraph.treewidth_eq_top_iff`: the treewidth is `⊤` exactly for infinite graphs.
@@ -94,6 +98,17 @@ theorem of_isContained (h : G.HasTreewidthLE k) (hHG : H ⊑ G) : H.HasTreewidth
   obtain ⟨f⟩ := hHG
   exact ⟨n, D.comap f, fun i ↦ (D.card_bag_comap_le f i).trans (hD i)⟩
 
+/-- **Blowing up a graph of bounded treewidth.** Let `f` be a map from the vertices of `G` to those
+of `H` that sends the ends of every edge of `G` to equal or adjacent vertices, and whose fibres have
+at most `q` elements. If `H` has treewidth at most `k`, then `G` has a tree decomposition whose bags
+have at most `(k + 1) * q` vertices. -/
+theorem blowUp (h : H.HasTreewidthLE k) {q : ℕ} {f : V → W} (hf : ∀ w, (f ⁻¹' {w}).encard ≤ q)
+    (hadj : ∀ ⦃u v⦄, G.Adj u v → f u = f v ∨ H.Adj (f u) (f v)) (hl : (k + 1) * q ≤ l + 1) :
+    G.HasTreewidthLE l := by
+  obtain ⟨n, D, hD⟩ := h
+  refine ⟨n, D.blowUp f (fun w ↦ Set.finite_of_encard_le_coe (hf w)) hadj, fun i ↦ ?_⟩
+  exact (D.card_bag_blowUp_le fun w _ ↦ hf w).trans ((Nat.mul_le_mul_right q (hD i)).trans hl)
+
 /-- **Gluing along a clique preserves bounds on the treewidth.** Let every vertex of `G` lie in `s`
 or in `t` and every edge within `s` or within `t`, and let `s ∩ t` be a clique. If the subgraphs
 induced on `s` and on `t` have treewidth at most `k`, so does `G`. -/
@@ -122,6 +137,30 @@ theorem glue {s t : Set V} (hs : (G.induce s).HasTreewidthLE k)
   rintro (a | b)
   · simpa using hD₁ a
   · simpa using hD₂ b
+
+/-- **Gluing two graphs along a common clique.** Let `G₁` and `G₂` be graphs on the same type whose
+edges lie within `s` and within `t`, and let `s ∩ t` be a clique of both. If their subgraphs induced
+on `s` and on `t` have treewidth at most `k`, so has the subgraph of `G₁ ⊔ G₂` induced on
+`s ∪ t`. -/
+theorem induce_sup {G₁ G₂ : SimpleGraph V} {s t : Set V} (hs : (G₁.induce s).HasTreewidthLE k)
+    (ht : (G₂.induce t).HasTreewidthLE k) (h₁ : G₁.support ⊆ s) (h₂ : G₂.support ⊆ t)
+    (hc₁ : G₁.IsClique (s ∩ t)) (hc₂ : G₂.IsClique (s ∩ t)) :
+    ((G₁ ⊔ G₂).induce (s ∪ t)).HasTreewidthLE k := by
+  have mem₁ {u v : V} (h : G₁.Adj u v) : u ∈ s ∧ v ∈ s := ⟨h₁ ⟨v, h⟩, h₁ ⟨u, h.symm⟩⟩
+  have mem₂ {u v : V} (h : G₂.Adj u v) : u ∈ t ∧ v ∈ t := ⟨h₂ ⟨v, h⟩, h₂ ⟨u, h.symm⟩⟩
+  have hs' : (((G₁ ⊔ G₂).induce (s ∪ t)).induce (Subtype.val ⁻¹' s)).HasTreewidthLE k := by
+    refine hs.of_isContained <| isContained_iff_exists_le_comap.2
+      ⟨⟨fun v ↦ ⟨v, v.property⟩, fun _ _ h ↦ by simpa [Subtype.ext_iff] using h⟩, ?_⟩
+    rintro u v (h | h)
+    exacts [h, hc₁ ⟨u.property, (mem₂ h).1⟩ ⟨v.property, (mem₂ h).2⟩ h.ne]
+  have ht' : (((G₁ ⊔ G₂).induce (s ∪ t)).induce (Subtype.val ⁻¹' t)).HasTreewidthLE k := by
+    refine ht.of_isContained <| isContained_iff_exists_le_comap.2
+      ⟨⟨fun v ↦ ⟨v, v.property⟩, fun _ _ h ↦ by simpa [Subtype.ext_iff] using h⟩, ?_⟩
+    rintro u v (h | h)
+    exacts [hc₂ ⟨(mem₁ h).1, u.property⟩ ⟨(mem₁ h).2, v.property⟩ h.ne, h]
+  refine hs'.glue ht' (Set.eq_univ_of_forall fun v ↦ v.property)
+    (fun u v h ↦ h.imp mem₁ mem₂) (isClique_induce_iff.2 ?_)
+  exact (hc₁.mono le_sup_left).subset (by rintro _ ⟨v, hv, rfl⟩; exact hv)
 
 end HasTreewidthLE
 

@@ -23,14 +23,18 @@ records how `G` is assembled from the bags along a tree, and small bags give sma
 
 This file defines tree decompositions, proves that cliques lie in bags and that the nodes meeting
 a connected set are connected, and gives the constructions by which decompositions are made: one
-bag, restriction along a copy, and gluing along a clique. The least possible size of the bags,
-the treewidth, is studied in `TauCeti.Combinatorics.SimpleGraph.TreeDecomposition.Treewidth`.
+bag, blow-up along a map with finite fibres, restriction along a copy, and gluing along a clique.
+The least possible size of the bags, the treewidth, is studied in
+`TauCeti.Combinatorics.SimpleGraph.TreeDecomposition.Treewidth`.
 
 ## Main definitions
 
 * `SimpleGraph.TreeDecomposition G ι`: a tree decomposition of `G` over a tree with node type `ι`.
 * `SimpleGraph.TreeDecomposition.oneBag`: the decomposition of a finite graph with a single bag.
 * `SimpleGraph.TreeDecomposition.reindex`: transport along an equivalence of node types.
+* `SimpleGraph.TreeDecomposition.blowUp`: the decomposition of `G` obtained from one of `H` and a
+  map from `G` to `H` with finite fibres that sends the ends of an edge to equal or adjacent
+  vertices.
 * `SimpleGraph.TreeDecomposition.comap`: the decomposition of `H` obtained from one of `G` and a
   copy of `H` in `G`.
 * `SimpleGraph.TreeDecomposition.glue`: the decomposition of `G` obtained from decompositions of
@@ -161,18 +165,59 @@ theorem tree_reindex (D : G.TreeDecomposition ι) (e : ι ≃ κ) :
 theorem bag_reindex (D : G.TreeDecomposition ι) (e : ι ≃ κ) (k : κ) :
     (D.reindex e).bag k = D.bag (e.symm k) := (rfl)
 
-/-- A tree decomposition of `G` restricts along a copy of `H` in `G`, on the same tree: the bags
-are the sets of vertices of `H` that the copy sends into the bags of `G`. -/
-noncomputable def comap (D : G.TreeDecomposition ι) (f : Copy H G) : H.TreeDecomposition ι where
+section BlowUp
+
+variable {f : V → W}
+
+/-- **Blowing up a tree decomposition.** Let `f` be a map from the vertices of `G` to those of `H`
+with finite fibres that sends the ends of every edge of `G` to equal or adjacent vertices. A tree
+decomposition of `H` gives one of `G` on the same tree: the bags are the preimages of the bags of
+`H`. -/
+noncomputable def blowUp (D : H.TreeDecomposition ι) (f : V → W) (hf : ∀ w, (f ⁻¹' {w}).Finite)
+    (hadj : ∀ ⦃u v⦄, G.Adj u v → f u = f v ∨ H.Adj (f u) (f v)) : G.TreeDecomposition ι where
   tree := D.tree
-  bag i := (D.bag i).preimage f f.injective.injOn
+  bag i := ((D.bag i).finite_toSet.preimage' fun w _ ↦ hf w).toFinset
   isTree_tree := D.isTree_tree
-  exists_mem_bag_of_adj h := by simpa using D.exists_mem_bag_of_adj (f.toHom.map_adj h)
+  exists_mem_bag_of_adj {u v} h := by
+    obtain h | h := hadj h
+    · simpa [h] using D.exists_mem_bag (f v)
+    · simpa using D.exists_mem_bag_of_adj h
   connected_induce_setOf_mem_bag v := by
-    have h : {i | v ∈ (D.bag i).preimage f f.injective.injOn} = {i | f v ∈ D.bag i} :=
-      Set.ext fun _ ↦ Finset.mem_preimage
+    have h : {i | v ∈ ((D.bag i).finite_toSet.preimage' fun w _ ↦ hf w).toFinset} =
+        {i | f v ∈ D.bag i} := by ext; simp
     rw [h]
     exact D.connected_induce_setOf_mem_bag (f v)
+
+variable {hf : ∀ w, (f ⁻¹' {w}).Finite}
+  {hadj : ∀ ⦃u v⦄, G.Adj u v → f u = f v ∨ H.Adj (f u) (f v)}
+
+@[simp]
+theorem tree_blowUp (D : H.TreeDecomposition ι) : (D.blowUp f hf hadj).tree = D.tree := (rfl)
+
+@[simp]
+theorem mem_bag_blowUp (D : H.TreeDecomposition ι) {i : ι} {v : V} :
+    v ∈ (D.blowUp f hf hadj).bag i ↔ f v ∈ D.bag i := by
+  simp [blowUp]
+
+/-- If the fibres over the vertices of a bag have at most `q` elements, blowing up multiplies the
+size of this bag by at most `q`. -/
+theorem card_bag_blowUp_le (D : H.TreeDecomposition ι) {q : ℕ} {i : ι}
+    (hq : ∀ w ∈ D.bag i, (f ⁻¹' {w}).encard ≤ q) :
+    ((D.blowUp f hf hadj).bag i).card ≤ (D.bag i).card * q := by
+  classical
+  rw [mul_comm]
+  refine Finset.card_le_mul_card_image_of_maps_to (fun v hv ↦ D.mem_bag_blowUp.1 hv) q
+    fun w hw ↦ ?_
+  rw [← Nat.cast_le (α := ℕ∞), ← Set.encard_coe_eq_coe_finsetCard]
+  exact (Set.encard_le_encard fun v hv ↦ by simp_all).trans (hq w hw)
+
+end BlowUp
+
+/-- A tree decomposition of `G` restricts along a copy of `H` in `G`, on the same tree: the bags
+are the sets of vertices of `H` that the copy sends into the bags of `G`. -/
+noncomputable def comap (D : G.TreeDecomposition ι) (f : Copy H G) : H.TreeDecomposition ι :=
+  D.blowUp f (fun _ ↦ (Set.finite_singleton _).preimage f.injective.injOn)
+    fun _ _ h ↦ .inr (f.toHom.map_adj h)
 
 @[simp]
 theorem tree_comap (D : G.TreeDecomposition ι) (f : Copy H G) : (D.comap f).tree = D.tree := (rfl)
