@@ -35,19 +35,19 @@ namespace TauCeti
 theorem hasQJetAt_crossing :
     HasQJetAt (fun x : ℝ ↦ ofFn ![x, -x])
       (ofFn ![(0, .id ℝ ℝ), (0, -.id ℝ ℝ)]) 0 := by
-  have h := hasQJetWithinAt_ofFn (f := fun i x ↦ ![x, -x] i) (f' := ![.id ℝ ℝ, -.id ℝ ℝ])
-    (s := Set.univ) (x := (0 : ℝ)) fun i ↦ by
+  have h := hasQJetAt_ofFn (f := fun i x ↦ ![x, -x] i) (f' := ![.id ℝ ℝ, -.id ℝ ℝ])
+    (x := (0 : ℝ)) fun i ↦ by
       fin_cases i
-      exacts [hasFDerivWithinAt_id _ _, (hasFDerivWithinAt_id _ _).neg]
+      exacts [hasFDerivAt_id _, (hasFDerivAt_id _).neg]
   have hJ : (fun i ↦ (![(0 : ℝ), -0] i, ![ContinuousLinearMap.id ℝ ℝ, -.id ℝ ℝ] i)) =
       ![(0, .id ℝ ℝ), (0, -.id ℝ ℝ)] := by
     funext i
     fin_cases i <;> simp
-  rwa [hJ, hasQJetWithinAt_univ] at h
+  rwa [hJ] at h
 
 /-- The crossing map `x ↦ {x, -x}` is not strongly differentiable at `0`. -/
 theorem not_isQStronglyDifferentiableAt_crossing :
-    ¬IsQStronglyDifferentiableAt (fun x : ℝ ↦ ofFn ![x, -x]) 0 := by
+    ¬IsQStronglyDifferentiableAt ℝ (fun x : ℝ ↦ ofFn ![x, -x]) 0 := by
   rw [isQStronglyDifferentiableAt_iff]
   rintro ⟨a, A, ha, hA, ho⟩
   have ha0 (i : Fin 2) : a i = 0 := by
@@ -58,19 +58,16 @@ theorem not_isQStronglyDifferentiableAt_crossing :
   have hconst (h : ℝ) : (ofFn fun j ↦ a j + A j h) = replicate 2 (A 0 h) := by
     simp only [ha0, hA0, zero_add, ofFn_const]
   simp only [zero_add, hconst] at ho
-  obtain ⟨h, hh, hpos⟩ := ((ho.def (half_pos one_pos)).filter_mono nhdsWithin_le_nhds |>.and
-    (eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Set.Ioi 0))).exists
-  rw [Real.norm_of_nonneg (qDist_nonneg _ _), Real.norm_of_nonneg (le_of_lt hpos)] at hh
+  obtain ⟨h, hpos, hh⟩ := (ho.def (half_pos one_pos)).exists_gt
+  rw [Real.norm_of_nonneg (qDist_nonneg _ _), Real.norm_of_nonneg hpos.le] at hh
   -- both `h` and `-h` are within the matching distance of `A 0 h`
-  have hd (c : ℝ) (hc : c ∈ ofFn ![h, -h]) :
-      dist c (A 0 h) ≤ qDist (ofFn ![h, -h]) (replicate 2 (A 0 h)) := by
-    obtain ⟨b, hb, hcb⟩ := Multiset.exists_mem_of_rel_of_mem (rel_dist_le_qDist _ _) hc
-    rwa [(mem_replicate.1 hb).2] at hcb
+  have hrel := rel_abs_dist_le_qDist (ofFn ![h, -h]) (replicate 2 (A 0 h))
+  simp only [coe_replicate, abs_dist] at hrel
+  have hd := (Multiset.rel_replicate_right.1 hrel).2
   have h₁ := hd h (mem_ofFn.2 ⟨0, rfl⟩)
   have h₂ := hd (-h) (mem_ofFn.2 ⟨1, rfl⟩)
   have h₃ := dist_triangle_right h (-h) (A 0 h)
   rw [Real.dist_eq h (-h), sub_neg_eq_add, abs_of_pos (add_pos hpos hpos)] at h₃
-  have : (0 : ℝ) < h := hpos
   linarith
 
 end TauCeti

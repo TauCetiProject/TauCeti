@@ -56,27 +56,28 @@ theorem exists_eq_append_of_forall_qDist_le {K L : ℕ} {f : X → Sym α (K + L
       ∀ x ∈ B, ∀ y ∈ B, qDist (f x) (f y) ≤ r →
         qDist (f x) (f y) ^ 2 = qDist (g x) (g y) ^ 2 + qDist (h x) (h y) ^ 2 := by
   -- cut each value of `f` along an optimal matching with `s.append t`
-  choose g h hgh hle using fun x ↦ exists_append_eq_and_qDist_sq_add_le s t (f x)
+  choose g h hgh heq using fun x ↦ exists_append_eq_and_qDist_sq_add_eq s t (f x)
   have hg (x) (hx : x ∈ B) : qDist s (g x) ≤ r :=
-    (le_of_sq_le_sq (le_of_add_le_of_nonneg_left (hle x) (sq_nonneg _)) (qDist_nonneg _ _)).trans
+    (le_of_sq_le_sq (le_of_add_le_of_nonneg_left (heq x).le (sq_nonneg _)) (qDist_nonneg _ _)).trans
       (hf x hx)
   have hh (x) (hx : x ∈ B) : qDist t (h x) ≤ r :=
-    (le_of_sq_le_sq (le_of_add_le_of_nonneg_right (hle x) (sq_nonneg _)) (qDist_nonneg _ _)).trans
-      (hf x hx)
+    (le_of_sq_le_sq (le_of_add_le_of_nonneg_right (heq x).le (sq_nonneg _))
+      (qDist_nonneg _ _)).trans (hf x hx)
   have hsep (x) (hx : x ∈ B) (y) (hy : y ∈ B) (a) (ha : a ∈ g x) (b) (hb : b ∈ h y) :
       r < dist a b := by
     obtain ⟨a', ha', haa'⟩ :=
-      Multiset.exists_mem_of_rel_of_mem (Multiset.rel_flip.2 (rel_dist_le_qDist s (g x))) ha
+      Multiset.exists_mem_of_rel_of_mem (Multiset.rel_flip.2 (rel_abs_dist_le_qDist s (g x))) ha
     obtain ⟨b', hb', hbb'⟩ :=
-      Multiset.exists_mem_of_rel_of_mem (Multiset.rel_flip.2 (rel_dist_le_qDist t (h y))) hb
+      Multiset.exists_mem_of_rel_of_mem (Multiset.rel_flip.2 (rel_abs_dist_le_qDist t (h y))) hb
     have h₁ := hst a' ha' b' hb'
     have h₂ := dist_triangle4_right a' b' a b
-    have h₃ : dist a' a ≤ r := haa'.trans (hg x hx)
-    have h₄ : dist b' b ≤ r := hbb'.trans (hh y hy)
+    have h₃ : dist a' a ≤ r := (le_abs_self _).trans (haa'.trans (hg x hx))
+    have h₄ : dist b' b ≤ r := (le_abs_self _).trans (hbb'.trans (hh y hy))
     linarith
   refine ⟨g, h, fun x _ ↦ (hgh x).symm, hsep, fun x hx y hy hxy ↦ ?_⟩
   rw [← hgh x, ← hgh y] at hxy ⊢
-  exact qDist_append_append_sq_of_forall_lt fun a ha b hb ↦ hxy.trans_lt (hsep x hx y hy a ha b hb)
+  exact qDist_append_append_sq_of_forall_lt fun a ha b hb ↦
+    (hxy.trans_lt (hsep x hx y hy a ha b hb)).trans_le (le_abs_self _)
 
 /-- **Splitting of a `Q`-valued map with small oscillation.** If the values of `f` on `B` are at
 matching distance at most `r` from each other, and the value at some `x₀ ∈ B` has two points
@@ -110,23 +111,21 @@ the concatenation of a `K`-valued and an `L`-valued map, `K + L = Q` with `K, L 
 `C`-Lipschitz on `B` and have no point in common at any `x ∈ B`. -/
 theorem _root_.Bornology.IsBounded.exists_pos_eq_append_of_lipschitz [PseudoMetricSpace X] {Q : ℕ}
     {f : X → Sym α Q} {B : Set X} (hB : Bornology.IsBounded B) {C : ℝ≥0}
-    (hf : ∀ x ∈ B, ∀ y ∈ B, qDist (f x) (f y) ≤ C * dist x y) {x₀ : X} (hx₀ : x₀ ∈ B) {a b : α}
+    (hf : QLipschitzOnWith C f B) {x₀ : X} (hx₀ : x₀ ∈ B) {a b : α}
     (ha : a ∈ f x₀) (hb : b ∈ f x₀) (hab : 3 * ((Q : ℝ) - 1) * (C * diam B) < dist a b) :
     ∃ (K L : ℕ) (hKL : K + L = Q) (g : X → Sym α K) (h : X → Sym α L), 0 < K ∧ 0 < L ∧
       (∀ x ∈ B, f x = Sym.cast hKL ((g x).append (h x))) ∧
-      (∀ x ∈ B, ∀ a ∈ g x, a ∉ h x) ∧
-      (∀ x ∈ B, ∀ y ∈ B, qDist (g x) (g y) ≤ C * dist x y) ∧
-      ∀ x ∈ B, ∀ y ∈ B, qDist (h x) (h y) ≤ C * dist x y := by
+      (∀ x ∈ B, ∀ a ∈ g x, a ∉ h x) ∧ QLipschitzOnWith C g B ∧ QLipschitzOnWith C h B := by
   obtain ⟨K, L, hKL, g, h, hK, hL, hgh, hsep, hsq⟩ := exists_pos_eq_append_of_forall_qDist_le
-    (fun x hx y hy ↦ (hf x hx y hy).trans
+    (fun x hx y hy ↦ (hf.qDist_le hx hy).trans
       (mul_le_mul_of_nonneg_left (dist_le_diam_of_mem hB hx hy) C.coe_nonneg)) hx₀ ha hb hab
-  refine ⟨K, L, hKL, g, h, hK, hL, hgh, fun x hx a ha hah ↦ ?_, fun x hx y hy ↦ ?_,
-    fun x hx y hy ↦ ?_⟩
+  refine ⟨K, L, hKL, g, h, hK, hL, hgh, fun x hx a ha hah ↦ ?_,
+    qLipschitzOnWith_iff.2 fun x hx y hy ↦ ?_, qLipschitzOnWith_iff.2 fun x hx y hy ↦ ?_⟩
   · exact (hsep x hx x hx a ha a hah).not_ge
       ((dist_self a).trans_le (mul_nonneg C.coe_nonneg diam_nonneg))
   · exact (le_of_sq_le_sq (le_of_add_le_of_nonneg_left (hsq x hx y hy).ge (sq_nonneg _))
-      (qDist_nonneg _ _)).trans (hf x hx y hy)
+      (qDist_nonneg _ _)).trans (hf.qDist_le hx hy)
   · exact (le_of_sq_le_sq (le_of_add_le_of_nonneg_right (hsq x hx y hy).ge (sq_nonneg _))
-      (qDist_nonneg _ _)).trans (hf x hx y hy)
+      (qDist_nonneg _ _)).trans (hf.qDist_le hx hy)
 
 end TauCeti

@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.MetricSeparated
 public import Mathlib.Topology.Bases
 import Mathlib.Order.SuccPred.IntervalSucc
-import TauCeti.Combinatorics.Pigeonhole.Scales
+import TauCeti.Combinatorics.Pigeonhole.DisjointSets
 import TauCeti.Data.Multiset.Filter
 
 /-!
@@ -25,9 +25,9 @@ uncountable `1 / 2`-separated set. This is why a function with uncountably many 
 pairwise far apart cannot be strongly measurable.
 
 A finite family of points, given as a multiset, that is spread out splits into two parts far from
-each other (`Multiset.exists_eq_add_and_forall_lt_dist`): if two of its points are further apart
-than `(card s - 1) * δ`, then there is a partition separating them with the parts at distance
-greater than `δ`.
+each other (`Multiset.exists_eq_add_and_forall_lt_dist`): for `0 ≤ δ`, if two of its points are
+further apart than `(card s - 1) * δ`, then there is a partition separating them with the parts at
+distance greater than `δ`.
 -/
 
 public section
@@ -66,10 +66,10 @@ end Metric
 
 namespace Multiset
 
-/-- **Splitting a finite family of points at a gap.** If two points of a multiset `s` are further
-apart than `(card s - 1) * δ`, then `s` is the sum of two parts, one containing each of them, with
-every point of one part further than `δ` from every point of the other. Otherwise a chain of steps
-of length at most `δ` through the points of `s` would join the two points. -/
+/-- **Splitting a finite family of points at a gap.** Let `0 ≤ δ`. If two points of a multiset `s`
+are further apart than `(card s - 1) * δ`, then `s` is the sum of two parts, one containing
+each of them, with every point of one part further than `δ` from every point of the other. Otherwise
+a chain of steps of length at most `δ` through the points of `s` would join the two points. -/
 theorem exists_eq_add_and_forall_lt_dist {X : Type*} [PseudoMetricSpace X] {s : Multiset X}
     {a b : X} (ha : a ∈ s) (hb : b ∈ s) {δ : ℝ} (hδ : 0 ≤ δ)
     (hab : ((card s : ℝ) - 1) * δ < dist a b) :
@@ -83,9 +83,11 @@ theorem exists_eq_add_and_forall_lt_dist {X : Type*} [PseudoMetricSpace X] {s : 
   rw [card_cons, Nat.cast_add_one] at hab
   -- cut where the distance to `a` skips an interval `(k * δ, (k + 1) * δ]`
   have hmono : Monotone fun k : ℕ ↦ (k : ℝ) * δ := fun _ _ h ↦ by dsimp only; gcongr
-  obtain ⟨k, hk, hgap⟩ := s.exists_le_card_forall_notMem
-    (I := fun k ↦ dist a ⁻¹' Set.Ioc (k * δ) ((k + 1 : ℕ) * δ)) fun _ _ h ↦
+  obtain ⟨k, hk, hgap⟩ := exists_mem_forall_notMem_of_card_lt (s := s)
+    (T := Finset.range (card s + 1)) (by simp)
+    (I := fun k ↦ dist a ⁻¹' Set.Ioc (k * δ) ((k + 1 : ℕ) * δ)) fun _ _ _ _ h ↦
       (Monotone.pairwise_disjoint_on_Ioc_succ hmono h).preimage (dist a)
+  rw [Finset.mem_range, Nat.lt_succ_iff] at hk
   simp only [Nat.cast_add_one, Set.mem_preimage, Set.mem_Ioc, not_and, not_le] at hgap
   have hkb : ((k : ℝ) + 1) * δ < dist a b := hab.trans_le' (by gcongr)
   obtain ⟨B, A, hs, hB, hA⟩ :=

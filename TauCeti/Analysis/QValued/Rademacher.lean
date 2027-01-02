@@ -9,8 +9,8 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.QValued.Differentiability
 import TauCeti.Analysis.Calculus.FDeriv.InfDist
-import TauCeti.Analysis.QValued.Splitting
 import TauCeti.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.Sym.Splitting
 
 /-!
 # Rademacher's theorem for multiple-valued maps
@@ -20,7 +20,10 @@ on a set `B` for Almgren's matching distance `Sym.qDist` is strongly differentia
 almost every point of `B` (`TauCeti.ae_isQStronglyDifferentiableWithinAt_of_mem`), and strongly
 differentiable at almost every point of `B` when `B` is open
 (`IsOpen.ae_isQStronglyDifferentiableAt`). As in Mathlib's `LipschitzOnWith` version of
-Rademacher's theorem, the set `B` need not be measurable.
+Rademacher's theorem, the set `B` need not be measurable. Lipschitz bounds near each point of `B`,
+with constants depending on the point, suffice
+(`TauCeti.ae_isQStronglyDifferentiableWithinAt_of_forall_exists_qLipschitzOnWith` and
+`TauCeti.ae_isQStronglyDifferentiableAt_of_forall_exists_qLipschitzOnWith`).
 
 The proof is by induction on `Q`, following De Lellis and Spadaro. Near a point of `B` at which `u`
 has two distinct values, `u` splits on `B` into maps with fewer values and no common value, to
@@ -28,7 +31,7 @@ which the induction hypothesis applies. On the set `S` of the remaining points `
 of a single Lipschitz map, which extends to a Lipschitz map `p` on `E`. For `y ∈ B` the matching
 distance of `u y` and `Q` copies of `p y` is at most a constant times the distance from `y` to `S`,
 and this distance is `o(‖y - x‖)` as `y → x` for almost every `x ∈ S`. So `Q` copies of the
-derivative of `p` at `x` approximate `u` to first order.
+affine map `y ↦ p x + fderiv ℝ p x (y - x)` approximate `u` to first order at `x` within `B`.
 
 ## References
 
@@ -47,22 +50,36 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup H] [NormedSpace ℝ H] [FiniteDimensional ℝ H]
 
+omit [BorelSpace E] [μ.IsAddHaarMeasure] [FiniteDimensional ℝ H] in
+/-- Strong differentiability within `B` at almost every point of a subset `A` may be checked
+locally: it suffices that every point of `A` has an open neighbourhood `V` such that the map is
+strongly differentiable within `B ∩ V` at almost every point of `B ∩ V`. -/
+private theorem ae_isQStronglyDifferentiableWithinAt_of_locally {Q : ℕ} {A B : Set E} (hAB : A ⊆ B)
+    {u : E → Sym H Q} (h : ∀ x ∈ A, ∃ V, IsOpen V ∧ x ∈ V ∧
+      ∀ᵐ y ∂μ, y ∈ B ∩ V → IsQStronglyDifferentiableWithinAt ℝ u (B ∩ V) y) :
+    ∀ᵐ x ∂μ, x ∈ A → IsQStronglyDifferentiableWithinAt ℝ u B x := by
+  suffices hμ : μ {x ∈ A | ¬IsQStronglyDifferentiableWithinAt ℝ u B x} = 0 by
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hμ] with x hx hxA
+    exact by_contra fun hxu ↦ hx ⟨hxA, hxu⟩
+  refine measure_null_of_locally_null _ fun x ⟨hxA, _⟩ ↦ ?_
+  obtain ⟨V, hV, hxV, hVu⟩ := h x hxA
+  refine ⟨_ ∩ V, inter_mem_nhdsWithin _ (hV.mem_nhds hxV), measure_eq_zero_iff_ae_notMem.2 ?_⟩
+  filter_upwards [hVu] with y hy ⟨⟨hyA, hyu⟩, hyV⟩
+  exact hyu ((hy ⟨hAB hyA, hyV⟩).mono_of_mem_nhdsWithin (inter_mem_nhdsWithin B (hV.mem_nhds hyV)))
+
 /-- A `Q`-valued map, Lipschitz on `B`, is strongly differentiable within `B` at almost every point
 of `B` at which its `Q` values coincide. -/
 private theorem ae_isQStronglyDifferentiableWithinAt_of_eq_replicate {Q : ℕ} {B : Set E}
-    {u : E → Sym H Q} {C : ℝ≥0} (hu : ∀ x ∈ B, ∀ y ∈ B, qDist (u x) (u y) ≤ C * dist x y) :
-    ∀ᵐ x ∂μ, x ∈ B → (∃ P, u x = replicate Q P) → IsQStronglyDifferentiableWithinAt u B x := by
+    {u : E → Sym H Q} {C : ℝ≥0} (hu : QLipschitzOnWith C u B) :
+    ∀ᵐ x ∂μ, x ∈ B → (∃ P, u x = replicate Q P) → IsQStronglyDifferentiableWithinAt ℝ u B x := by
   obtain rfl | hQ := Q.eq_zero_or_pos
-  · refine .of_forall fun x _ _ ↦ isQStronglyDifferentiableWithinAt_iff.2
-      ⟨Fin.elim0, Fin.elim0, Subsingleton.elim _ _, fun i ↦ i.elim0, ?_⟩
-    have h0 (y) (w : Sym H 0) : qDist (u y) w = 0 := by rw [Subsingleton.elim w (u y), qDist_self]
-    simpa only [h0] using isLittleO_zero _ _
+  · exact .of_forall fun x _ _ ↦ isQStronglyDifferentiableWithinAt_of_card_zero u B x
   set S := {x ∈ B | ∃ P, u x = replicate Q P}
   choose! p₀ hp₀ using fun x (hx : x ∈ S) ↦ hx.2
   have hQ1 : 1 ≤ √Q := Real.one_le_sqrt.2 (mod_cast hQ)
   have hp₀S : LipschitzOnWith C p₀ S := .of_dist_le_mul fun x hx y hy ↦ by
-    have h := hu x hx.1 y hy.1
-    rw [hp₀ x hx, hp₀ y hy, qDist_replicate] at h
+    have h := hu.qDist_le hx.1 hy.1
+    rw [hp₀ x hx, hp₀ y hy, qDist_replicate, abs_dist] at h
     exact (le_mul_of_one_le_left dist_nonneg hQ1).trans h
   obtain ⟨p, hp, hpS⟩ := hp₀S.extend_finite_dimension
   set C' := lipschitzExtensionConstant H * C
@@ -91,28 +108,26 @@ private theorem ae_isQStronglyDifferentiableWithinAt_of_eq_replicate {Q : ℕ} {
           rw [← hpS hz, ← hp₀ z hz]
           exact qDist_triangle _ _ _
       _ ≤ C * dist y z + √Q * (C' * dist z y) := by
-          rw [qDist_replicate]
+          rw [qDist_replicate, abs_dist]
           gcongr
-          exacts [hu y hy z hz.1, hp.dist_le_mul z y]
+          exacts [hu.qDist_le hy hz.1, hp.dist_le_mul z y]
       _ = (C + √Q * C') * dist y z := by rw [dist_comm z y]; ring
-  · rw [qDist_replicate, dist_eq_norm, sub_add_eq_sub_sub]
+  · rw [qDist_replicate, abs_dist, dist_eq_norm, sub_add_eq_sub_sub]
 
 /-- **Rademacher's theorem for `Q`-valued maps**: a `Q`-valued map between finite-dimensional real
 normed spaces which is Lipschitz on a set for the matching distance is strongly differentiable
 within this set at almost every point of it. -/
 theorem ae_isQStronglyDifferentiableWithinAt_of_mem {Q : ℕ} {B : Set E} {u : E → Sym H Q}
-    {C : ℝ≥0} (hu : ∀ x ∈ B, ∀ y ∈ B, qDist (u x) (u y) ≤ C * dist x y) :
-    ∀ᵐ x ∂μ, x ∈ B → IsQStronglyDifferentiableWithinAt u B x := by
+    {C : ℝ≥0} (hu : QLipschitzOnWith C u B) :
+    ∀ᵐ x ∂μ, x ∈ B → IsQStronglyDifferentiableWithinAt ℝ u B x := by
   induction Q using Nat.strong_induction_on generalizing B with
   | _ Q ih =>
   -- it suffices to treat the points with two distinct values, and to do so locally
-  suffices h : μ {x ∈ B | (¬∃ P, u x = replicate Q P) ∧
-      ¬IsQStronglyDifferentiableWithinAt u B x} = 0 by
-    filter_upwards [ae_isQStronglyDifferentiableWithinAt_of_eq_replicate hu,
-      measure_eq_zero_iff_ae_notMem.1 h] with x h₁ h₂ hxB
-    by_contra hx
-    exact hx (h₁ hxB (by_contra fun hP ↦ h₂ ⟨hxB, hP, hx⟩))
-  refine measure_null_of_locally_null _ fun x ⟨hxB, hxP, _⟩ ↦ ?_
+  suffices h : ∀ᵐ x ∂μ, x ∈ {x ∈ B | ¬∃ P, u x = replicate Q P} →
+      IsQStronglyDifferentiableWithinAt ℝ u B x by
+    filter_upwards [ae_isQStronglyDifferentiableWithinAt_of_eq_replicate hu, h] with x h₁ h₂ hxB
+    exact (em _).elim (h₁ hxB) fun hP ↦ h₂ ⟨hxB, hP⟩
+  refine ae_isQStronglyDifferentiableWithinAt_of_locally (sep_subset _ _) fun x ⟨hxB, hxP⟩ ↦ ?_
   obtain ⟨a, ha, b, hb, hab⟩ : ∃ a ∈ u x, ∃ b ∈ u x, 0 < dist a b := by
     by_contra! hcon
     obtain rfl | hQ := Q.eq_zero_or_pos
@@ -130,22 +145,46 @@ theorem ae_isQStronglyDifferentiableWithinAt_of_mem {Q : ℕ} {B : Set E} {u : E
     exact_mod_cast (Sym.card_coe (s := u x)) ▸ Multiset.card_pos_iff_exists_mem.2 ⟨a, ha⟩
   obtain ⟨K, L, rfl, g, h, hK, hL, hgh, hne, hg, hh⟩ :=
     (isBounded_ball.subset inter_subset_right).exists_pos_eq_append_of_lipschitz
-      (fun y hy z hz ↦ hu y hy.1 z hz.1) hxB' ha hb (hrab.trans_le' (by gcongr))
-  refine ⟨_ ∩ ball x r, inter_mem_nhdsWithin _ (ball_mem_nhds x hr),
-    measure_eq_zero_iff_ae_notMem.2 ?_⟩
-  filter_upwards [ih K (by omega) hg, ih L (by omega) hh] with y hyg hyh ⟨⟨hyB, _, hy⟩, hyr⟩
-  have hyB' : y ∈ B' := ⟨hyB, hyr⟩
-  exact hy ((((hyg hyB').append (hyh hyB') (hne y hyB')).congr
-    (fun z hz ↦ by rw [hgh z hz, Sym.cast_rfl]) (by rw [hgh y hyB', Sym.cast_rfl]))
-    |>.mono_of_mem_nhdsWithin (inter_mem_nhdsWithin B (isOpen_ball.mem_nhds hyr)))
+      (hu.mono inter_subset_left) hxB' ha hb (hrab.trans_le' (by gcongr))
+  refine ⟨ball x r, isOpen_ball, mem_ball_self hr, ?_⟩
+  filter_upwards [ih K (by omega) hg, ih L (by omega) hh] with y hyg hyh hyB'
+  exact ((hyg hyB').append (hyh hyB') (hne y hyB')).congr
+    (fun z hz ↦ by rw [hgh z hz, Sym.cast_rfl]) (by rw [hgh y hyB', Sym.cast_rfl])
+
+/-- **Rademacher's theorem for locally Lipschitz `Q`-valued maps**: if every point of `B` has a
+neighbourhood within `B` on which the `Q`-valued map `u` is Lipschitz for the matching distance,
+with a constant that may depend on the point, then `u` is strongly differentiable within `B` at
+almost every point of `B`. -/
+theorem ae_isQStronglyDifferentiableWithinAt_of_forall_exists_qLipschitzOnWith {Q : ℕ} {B : Set E}
+    {u : E → Sym H Q} (hu : ∀ x ∈ B, ∃ C : ℝ≥0, ∃ t ∈ 𝓝[B] x, QLipschitzOnWith C u t) :
+    ∀ᵐ x ∂μ, x ∈ B → IsQStronglyDifferentiableWithinAt ℝ u B x := by
+  refine ae_isQStronglyDifferentiableWithinAt_of_locally Subset.rfl fun x hx ↦ ?_
+  obtain ⟨C, t, ht, hCt⟩ := hu x hx
+  obtain ⟨V, hV, hxV, hVt⟩ := mem_nhdsWithin.1 ht
+  exact ⟨V, hV, hxV, ae_isQStronglyDifferentiableWithinAt_of_mem
+    (hCt.mono (inter_comm B V ▸ hVt))⟩
+
+/-- **Rademacher's theorem for `Q`-valued maps that are Lipschitz near each point of a set**: if
+every point of `B` has a neighbourhood in `E` on which the `Q`-valued map `u` is Lipschitz for the
+matching distance, with a constant that may depend on the point, then `u` is strongly differentiable
+at almost every point of `B`. -/
+theorem ae_isQStronglyDifferentiableAt_of_forall_exists_qLipschitzOnWith {Q : ℕ} {B : Set E}
+    {u : E → Sym H Q} (hu : ∀ x ∈ B, ∃ C : ℝ≥0, ∃ t ∈ 𝓝 x, QLipschitzOnWith C u t) :
+    ∀ᵐ x ∂μ, x ∈ B → IsQStronglyDifferentiableAt ℝ u x := by
+  simp only [← isQStronglyDifferentiableWithinAt_univ]
+  refine ae_isQStronglyDifferentiableWithinAt_of_locally (subset_univ B) fun x hx ↦ ?_
+  obtain ⟨C, t, ht, hCt⟩ := hu x hx
+  obtain ⟨r, hr, hrt⟩ := Metric.mem_nhds_iff.1 ht
+  exact ⟨ball x r, isOpen_ball, mem_ball_self hr, ae_isQStronglyDifferentiableWithinAt_of_mem
+    (hCt.mono (inter_subset_right.trans hrt))⟩
 
 /-- **Rademacher's theorem for `Q`-valued maps on an open set** (De Lellis–Spadaro, Theorem 1.13):
 a `Q`-valued map between finite-dimensional real normed spaces which is Lipschitz on an open set for
 the matching distance is strongly differentiable at almost every point of it. -/
 theorem _root_.IsOpen.ae_isQStronglyDifferentiableAt {Q : ℕ} {Ω : Set E} (hΩ : IsOpen Ω)
-    {u : E → Sym H Q} {C : ℝ≥0} (hu : ∀ x ∈ Ω, ∀ y ∈ Ω, qDist (u x) (u y) ≤ C * dist x y) :
-    ∀ᵐ x ∂μ, x ∈ Ω → IsQStronglyDifferentiableAt u x := by
-  filter_upwards [ae_isQStronglyDifferentiableWithinAt_of_mem hu] with x hx hxΩ
-  exact (hx hxΩ).isQStronglyDifferentiableAt (hΩ.mem_nhds hxΩ)
+    {u : E → Sym H Q} {C : ℝ≥0} (hu : QLipschitzOnWith C u Ω) :
+    ∀ᵐ x ∂μ, x ∈ Ω → IsQStronglyDifferentiableAt ℝ u x :=
+  ae_isQStronglyDifferentiableAt_of_forall_exists_qLipschitzOnWith fun _ hx ↦
+    ⟨C, Ω, hΩ.mem_nhds hx, hu⟩
 
 end TauCeti
