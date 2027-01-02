@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Feature
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
-import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Continuous
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Integral.Kernel.ContinuousMap
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 import TauCeti.Topology.Algebra.InfiniteSum.UniformTail
@@ -95,56 +95,11 @@ namespace TauCeti
 
 variable {D 𝕜 : Type*} [TopologicalSpace D] [RCLike 𝕜]
 
-/-- **Uniform tails of a Mercer series.** Let `a i ≥ 0` and let `e i` be continuous functions such
-that `∑ i, a i * e i x * conj (e i x) = k x x` for every `x` in a compact set `K`, with `k`
-continuous. Then the finite sums of `‖a i * e i x * conj (e i y)‖` over indices outside a suitable
-finite set are uniformly small for `x`, `y` in `K`. -/
-private theorem exists_forall_tail_sum_norm_mercerTerm_lt {κ : Type*} {K : Set D}
-    (hK : IsCompact K) {k : D → D → 𝕜} (hc : Continuous fun p : D × D ↦ k p.1 p.2) {a : κ → 𝕜}
-    (ha : ∀ i, 0 ≤ a i) (e : κ → C(D, 𝕜))
-    (h : ∀ x ∈ K, HasSum (fun i ↦ a i * e i x * conj (e i x)) (k x x)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ t : Finset κ, ∀ s : Finset κ, Disjoint s t → ∀ p ∈ K ×ˢ K,
-      ∑ i ∈ s, ‖a i * e i p.1 * conj (e i p.2)‖ < ε := by
-  have : CompactSpace K := isCompact_iff_compactSpace.mp hK
-  have hnorm (i : κ) (x y : D) :
-      ‖(√‖a i‖ : 𝕜) * e i x‖ * ‖(√‖a i‖ : 𝕜) * e i y‖ = ‖a i * e i x * conj (e i y)‖ := by
-    simp only [norm_mul, RCLike.norm_conj, RCLike.norm_ofReal, abs_of_nonneg (Real.sqrt_nonneg _)]
-    linear_combination (‖e i x‖ * ‖e i y‖) * Real.mul_self_sqrt (norm_nonneg (a i))
-  have hdiag (x : K) : HasSum (fun i ↦ ‖(√‖a i‖ : 𝕜) * e i x‖ ^ 2) (RCLike.re (k x x)) := by
-    refine (RCLike.hasSum_re 𝕜 (h x x.property)).congr_fun fun i ↦ ?_
-    -- the diagonal terms are nonnegative, so they equal their norms
-    have hterm : 0 ≤ a i * e i x * conj (e i x) := by
-      rw [mul_assoc, RCLike.mul_conj]
-      exact mul_nonneg (ha i) (by positivity)
-    rw [sq, hnorm, ← RCLike.ofReal_re (K := 𝕜) ‖_‖, RCLike.norm_of_nonneg' hterm]
-  obtain ⟨t, ht⟩ := exists_forall_tail_sum_norm_mul_norm_lt_of_hasSum_norm_sq
-    (fun i ↦ by fun_prop)
-    (RCLike.continuous_re.comp (hc.comp (continuous_subtypeVal.prodMk continuous_subtypeVal)))
-    hdiag hε
-  exact ⟨t, fun s hs p hp ↦ by simpa only [hnorm] using ht s hs ⟨p.1, hp.1⟩ ⟨p.2, hp.2⟩⟩
-
 variable [CompactSpace D] [MeasurableSpace D] [BorelSpace D] {μ : Measure D} [IsFiniteMeasure μ]
 
 section Feature
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] (Φ : C(D, H))
-
-/-- An almost-everywhere eigenfunction of the kernel `⟪Φ x, Φ y⟫` is an eigenvector of `J J†`, for
-the feature operator `J` of `Φ`. -/
-private theorem featureToLp_adjoint_apply_eq_smul {f : Lp 𝕜 2 μ} {r : 𝕜}
-    (hf : ∀ᵐ x ∂μ, ∫ y, ⟪Φ x, Φ y⟫_𝕜 * f y ∂μ = r * f x) :
-    Φ.featureToLp 𝕜 μ ((Φ.featureToLp 𝕜 μ).adjoint f) = r • f := by
-  refine Lp.ext ?_
-  filter_upwards [isKernelOperatorL2_def.1 (Φ.isKernelOperatorL2_featureToLp_comp_adjoint 𝕜 μ) f,
-    Lp.coeFn_smul r f, hf] with x h₁ h₂ h₃
-  rw [← ContinuousLinearMap.comp_apply, h₁, h₂, h₃, Pi.smul_apply, smul_eq_mul]
-
-/-- For a unit eigenvector `f` of `J J†`, the eigenvalue is `‖J† f‖ ^ 2`. -/
-private theorem norm_adjoint_featureToLp_sq {f : Lp 𝕜 2 μ} (hf1 : ‖f‖ = 1) {r : 𝕜}
-    (hf : Φ.featureToLp 𝕜 μ ((Φ.featureToLp 𝕜 μ).adjoint f) = r • f) :
-    ((‖(Φ.featureToLp 𝕜 μ).adjoint f‖ ^ 2 : ℝ) : 𝕜) = r := by
-  rw [RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K, ContinuousLinearMap.adjoint_inner_left,
-    hf, inner_smul_right, inner_self_eq_one_of_norm_eq_one hf1, mul_one]
 
 /-- **Expansion of the kernel along the images of an eigenbasis.** Let `φ` be a Hilbert basis of
 eigenvectors of `J J†` with eigenvalues `ν`, and let `y` be in the support of `μ`. If
@@ -157,11 +112,12 @@ private theorem hasSum_mul_mul_conj_of_eigenbasis {ι : Type*} (φ : HilbertBasi
     (hv : ∀ i, ν i * v i = ⟪Φ y, (Φ.featureToLp 𝕜 μ).adjoint (φ i)⟫_𝕜) :
     HasSum (fun i ↦ ν i * u i * conj (v i)) ⟪Φ x, Φ y⟫_𝕜 := by
   set J := Φ.featureToLp 𝕜 μ
+  have hev (i : ι) : J.adjoint.adjoint (J.adjoint (φ i)) = ν i • φ i := by
+    rw [ContinuousLinearMap.adjoint_adjoint, hφ]
   have hnorm (i : ι) : ((‖J.adjoint (φ i)‖ ^ 2 : ℝ) : 𝕜) = ν i :=
-    norm_adjoint_featureToLp_sq Φ (φ.orthonormal.1 i) (hφ i)
+    J.adjoint.norm_apply_sq_of_adjoint_apply_eq_smul (φ.orthonormal.1 i) (hev i)
   have hconj (i : ι) : conj (ν i) = ν i := by rw [← hnorm, RCLike.conj_ofReal]
-  have horth : Pairwise fun i j ↦ ⟪J.adjoint (φ i), J.adjoint (φ j)⟫_𝕜 = 0 := fun i j hij ↦ by
-    simp [ContinuousLinearMap.adjoint_inner_left, hφ, inner_smul_right, φ.orthonormal.2 hij]
+  have horth := φ.orthonormal.2.inner_apply_eq_zero_of_adjoint_apply_eq_smul hev
   -- on the support, `Φ y` is orthogonal to the kernel of `J`
   have hmem : Φ y ∈ J.adjoint.range.topologicalClosure := by
     rw [← ContinuousLinearMap.orthogonal_ker, Submodule.mem_orthogonal']
@@ -205,16 +161,16 @@ theorem _root_.Matrix.PosSemidef.nonneg_and_hasSum_eigenvalue_of_hilbertBasis
   let Φ : C(D, hk.KolmogorovSpace) := ⟨hk.kolmogorovFeature, hk.continuous_kolmogorovFeature hc⟩
   have hkΦ (x y : D) : k x y = ⟪Φ x, Φ y⟫_𝕜 := (hk.inner_kolmogorovFeature x y).symm
   simp only [hkΦ] at hφ ⊢
-  have hev (i : ι) := featureToLp_adjoint_apply_eq_smul Φ (hφ i)
+  have hJ := Φ.isKernelOperatorL2_featureToLp_comp_adjoint 𝕜 μ
+  have hev (i : ι) := hJ.apply_eq_smul_iff.mpr (hφ i)
   refine ⟨fun i ↦ ?_, ?_⟩
-  · rw [← norm_adjoint_featureToLp_sq Φ (φ.orthonormal.1 i) (hev i)]
+  · rw [← (Φ.featureToLp 𝕜 μ).adjoint.norm_apply_sq_of_adjoint_apply_eq_smul
+      (φ.orthonormal.1 i) (r := ν i) (by rw [ContinuousLinearMap.adjoint_adjoint]; exact hev i)]
     exact RCLike.ofReal_nonneg.2 (sq_nonneg _)
   · rw [← Φ.trace_featureToLp_comp_adjoint 𝕜 μ]
-    refine (ContinuousLinearMap.hasSum_inner_apply_trace φ
+    exact ContinuousLinearMap.hasSum_eigenvalues_trace φ
       ((OperatorIdealFamily.mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top _).2
-        (Φ.nuclearENorm_featureToLp_comp_adjoint 𝕜 μ ▸ ENNReal.ofReal_ne_top))).congr_fun fun i ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, hev, inner_smul_right,
-      inner_self_eq_one_of_norm_eq_one (φ.orthonormal.1 i), mul_one]
+        (Φ.nuclearENorm_featureToLp_comp_adjoint 𝕜 μ ▸ ENNReal.ofReal_ne_top)) hev
 
 /-- **Mercer's expansion along an arbitrary eigenbasis.** Let `k` be a continuous
 positive-semidefinite kernel on a compact space with a finite Borel measure `μ`, let `φ` be a
@@ -246,11 +202,13 @@ theorem _root_.Matrix.PosSemidef.hasSumUniformlyOn_of_hilbertBasis (hk : Matrix.
       HasSum (fun i ↦ ν i * g i x * conj (g i y)) (k x y) := fun x hx y hy ↦ by
     rw [hkΦ]
     exact hasSum_mul_mul_conj_of_eigenbasis Φ φ
-      (fun i ↦ featureToLp_adjoint_apply_eq_smul Φ (hφ i)) hy (hgΦ hx) (hgΦ hy)
+      (fun i ↦ (Φ.isKernelOperatorL2_featureToLp_comp_adjoint 𝕜 μ).apply_eq_smul_iff.mpr
+        (hφ i)) hy (hgΦ hx) (hgΦ hy)
   refine hasSumUniformlyOn_of_forall_exists_tail_norm_sum_lt
     (fun p hp ↦ hsum p.1 hp.1 p.2 hp.2) fun ε hε ↦ ?_
-  obtain ⟨t, ht⟩ := exists_forall_tail_sum_norm_mercerTerm_lt
-    Measure.isClosed_support.isCompact hc hν g (fun x hx ↦ hsum x hx x hx) hε
+  obtain ⟨t, ht⟩ := exists_forall_tail_sum_norm_mul_mul_conj_lt
+    Measure.isClosed_support.isCompact (hc.comp (continuous_id.prodMk continuous_id)).continuousOn
+    hν g (fun x hx ↦ hsum x hx x hx) hε
   exact ⟨t, fun s hs p hp ↦ (norm_sum_le _ _).trans_lt (ht s hs p hp)⟩
 
 /-- **Mercer's theorem for an arbitrary eigenbasis.** Let `k` be a continuous
@@ -298,11 +256,8 @@ theorem _root_.Matrix.PosSemidef.exists_hilbertBasis_ae_integral_mul_eq :
   refine ⟨s, φ, fun i ↦ ‖J.adjoint (φ i)‖ ^ 2, fun i ↦ ?_⟩
   have h := φ.adjoint_apply_apply hφ i
   rw [ContinuousLinearMap.adjoint_adjoint] at h
-  filter_upwards
-    [isKernelOperatorL2_def.1 (Φ.isKernelOperatorL2_featureToLp_comp_adjoint 𝕜 μ) (φ i),
-    Lp.coeFn_smul ((‖J.adjoint (φ i)‖ ^ 2 : ℝ) : 𝕜) (φ i)] with x h₁ h₂
   simp only [hkΦ]
-  rw [← h₁, ContinuousLinearMap.comp_apply, h, h₂, Pi.smul_apply, smul_eq_mul]
+  exact (Φ.isKernelOperatorL2_featureToLp_comp_adjoint 𝕜 μ).apply_eq_smul_iff.mp h
 
 variable (μ) in
 /-- The eigen-data of Mercer's theorem, enumerated by `ℕ`: the positive eigenvalues `a n` in
@@ -384,8 +339,9 @@ theorem _root_.Matrix.PosSemidef.mercer_expansion {k : D → D → 𝕜} (hk : M
         ∀ p ∈ μ.support ×ˢ μ.support, ∑ n ∈ s, ‖(a n : 𝕜) * e n p.1 * conj (e n p.2)‖ < ε) ∧
       ∑' n, a n = ∫ x, RCLike.re (k x x) ∂μ ∧ T.trace = ∫ x, k x x ∂μ := by
   obtain ⟨a, e, ha0, ha, hsum, heig, horth, hexp⟩ := exists_mercer_data μ hk hc
-  have htail (ε : ℝ) (hε : 0 < ε) := exists_forall_tail_sum_norm_mercerTerm_lt
-    Measure.isClosed_support.isCompact hc (fun n ↦ RCLike.ofReal_nonneg.2 (ha0 n)) e
+  have htail (ε : ℝ) (hε : 0 < ε) := exists_forall_tail_sum_norm_mul_mul_conj_lt
+    Measure.isClosed_support.isCompact (hc.comp (continuous_id.prodMk continuous_id)).continuousOn
+    (fun n ↦ RCLike.ofReal_nonneg.2 (ha0 n)) e
     (fun x hx ↦ hexp x hx x hx) hε
   let Φ : C(D, hk.KolmogorovSpace) := ⟨hk.kolmogorovFeature, hk.continuous_kolmogorovFeature hc⟩
   have hkΦ (x y : D) : k x y = ⟪Φ x, Φ y⟫_𝕜 := (hk.inner_kolmogorovFeature x y).symm

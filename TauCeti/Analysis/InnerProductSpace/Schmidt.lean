@@ -286,6 +286,22 @@ theorem adjoint_apply_apply [CompleteSpace E] [CompleteSpace F]
 
 end HilbertBasis
 
+/-- A unit eigenvector of `T† T` has eigenvalue equal to the squared norm of its image. -/
+theorem ContinuousLinearMap.norm_apply_sq_of_adjoint_apply_eq_smul
+    [CompleteSpace E] [CompleteSpace F] (T : E →L[𝕜] F) {x : E} (hx : ‖x‖ = 1) {r : 𝕜}
+    (h : T.adjoint (T x) = r • x) : ((‖T x‖ ^ 2 : ℝ) : 𝕜) = r := by
+  rw [RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K, ← ContinuousLinearMap.adjoint_inner_right,
+    h, inner_smul_right, inner_self_eq_one_of_norm_eq_one hx, mul_one]
+
+/-- An orthogonal family of eigenvectors of `T† T` has pairwise orthogonal images under `T`. -/
+theorem Pairwise.inner_apply_eq_zero_of_adjoint_apply_eq_smul
+    [CompleteSpace E] [CompleteSpace F] {v : ι → E}
+    (hv : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0) {T : E →L[𝕜] F} {ν : ι → 𝕜}
+    (h : ∀ i, T.adjoint (T (v i)) = ν i • v i) :
+    Pairwise fun i j ↦ ⟪T (v i), T (v j)⟫_𝕜 = 0 := fun i j hij ↦ by
+  change ⟪T (v i), T (v j)⟫_𝕜 = 0
+  rw [← ContinuousLinearMap.adjoint_inner_right, h, inner_smul_right, hv hij, mul_zero]
+
 /-- **Existence of a Schmidt basis.** A compact operator from a Hilbert space to an inner
 product space sends some Hilbert basis of its source to pairwise orthogonal vectors: any
 orthonormal basis of eigenvectors of `T† T` does, because `⟪T bᵢ, T bⱼ⟫ = ⟪bᵢ, T† T bⱼ⟫`. The

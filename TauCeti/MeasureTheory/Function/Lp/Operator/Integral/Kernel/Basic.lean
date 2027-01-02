@@ -73,6 +73,17 @@ theorem isKernelOperatorL2_def {T : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : �
     IsKernelOperatorL2 T k ↔ ∀ g : Lp 𝕜 2 ν, T g =ᵐ[μ] fun x ↦ ∫ y, k (x, y) * g y ∂ν :=
   Iff.rfl
 
+/-- For an integral operator on `L²`, the eigenvector equation is equivalent to the
+integral equation almost everywhere. -/
+theorem IsKernelOperatorL2.apply_eq_smul_iff {T : Lp 𝕜 2 μ →L[𝕜] Lp 𝕜 2 μ} {k : α × α → 𝕜}
+    (h : IsKernelOperatorL2 T k) {f : Lp 𝕜 2 μ} {r : 𝕜} :
+    T f = r • f ↔ ∀ᵐ x ∂μ, ∫ y, k (x, y) * f y ∂μ = r * f x := by
+  constructor
+  · intro he
+    exact (h f).symm.trans (by rw [he]; exact Lp.coeFn_smul r f)
+  · intro he
+    exact Lp.ext (((h f).trans he).trans (Lp.coeFn_smul r f).symm)
+
 /-- **Uniqueness of the operator.** Two integral operators of the same function are equal. -/
 theorem IsKernelOperatorL2.unique {T S : Lp 𝕜 2 ν →L[𝕜] Lp 𝕜 2 μ} {k : α × β → 𝕜}
     (hT : IsKernelOperatorL2 T k) (hS : IsKernelOperatorL2 S k) : T = S :=
