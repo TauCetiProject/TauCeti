@@ -156,6 +156,14 @@ instance PointCoeff.instDistribMulAction :
     obtain ⟨Q, rfl⟩ := (A.pointCoeffEquiv L).surjective Q
     simp only [← map_add, smul_pointCoeffEquiv]
 
+/-- An element of `G_L` stabilizes a point of `A(Lˢ)`, read in `A.PointCoeff L`, if and only if it
+fixes the point. -/
+theorem mem_stabilizer_pointCoeffEquiv_iff {σ : AbsoluteGaloisGroup L}
+    {P : A.Points (SeparableClosure L)} :
+    σ ∈ MulAction.stabilizer (AbsoluteGaloisGroup L) (A.pointCoeffEquiv L P) ↔
+      Points.map (σ.toAlgHom.restrictScalars K) P = P := by
+  rw [MulAction.mem_stabilizer_iff, smul_pointCoeffEquiv, EmbeddingLike.apply_eq_iff_eq]
+
 /-- **`A(Lˢ)` is a discrete `G_L`-module**: a point has finitely many coordinates in `Lˢ`, and the
 automorphisms fixing them form an open subgroup, which fixes the point. -/
 instance PointCoeff.instContinuousSMul :

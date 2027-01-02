@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.PresentedGroup
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Rigid
+import TauCeti.CategoryTheory.Monoidal.UnitRetract
 
 /-!
 # The universal group of the fusion rules
@@ -19,9 +20,11 @@ neither a coefficient field nor a splitness assumption on the endomorphisms of s
 
 `TauCeti.universalGradingGroup.liftEquiv` expresses the universal property: homomorphisms from
 the group to `G` are exactly the assignments of degrees to simple objects compatible with
-these tensor constituents. If the category is rigid and finite semisimple with simple unit,
-every group element is the degree of a simple object. In particular the group is finite if
-there are only finitely many simple classes.
+these tensor constituents. If the tensor unit is semisimple, every simple object with a nonzero
+morphism to the unit has degree `1`
+(`TauCeti.universalGradingGroup.degree_classOf_eq_one_of_ne_zero`). If the category is rigid and
+finite semisimple with simple unit, every group element is the degree of a simple object. In
+particular the group is finite if there are only finitely many simple classes.
 
 This file constructs the group and its universal degree assignment. The simple objects of
 neutral degree are identified with the adjoint subcategory in
@@ -132,19 +135,31 @@ namespace universalGradingGroup
 section Unit
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [MonoidalCategory C]
-  [Simple (𝟙_ C)]
+
+/-- If the tensor unit is semisimple, every simple object with a nonzero morphism to the tensor unit
+has neutral universal degree. -/
+theorem degree_classOf_eq_one_of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) {X : C} [Simple X]
+    {f : X ⟶ 𝟙_ C} (hf : f ≠ 0) : degree (SimpleClasses.classOf X) = 1 := by
+  obtain ⟨ι, _, S, hS, _, ⟨e⟩⟩ := IsSemisimpleObject.iff_exists_biproduct_simples.1 h1
+  obtain ⟨i, hi⟩ : ∃ i, f ≫ e.hom ≫ biproduct.π S i ≠ 0 := by
+    by_contra! h
+    exact hf ((cancel_mono e.hom).1 (biproduct.hom_ext _ _ fun i ↦ by simpa using h i))
+  -- The summand `S i` is a retract of the tensor unit, so it is isomorphic to `S i ⊗ S i`.
+  have hp : (biproduct.ι S i ≫ e.inv) ≫ e.hom ≫ biproduct.π S i = 𝟙 (S i) := by simp
+  have := isIso_whiskerLeft_of_comp_eq_id hp
+  let d : S i ≅ S i ⊗ S i := (ρ_ (S i)).symm ≪≫ asIso (S i ◁ (e.hom ≫ biproduct.π S i))
+  -- So every simple object with a nonzero morphism to `S i` is a constituent of `S i ⊗ S i`.
+  have key {Y : C} [Simple Y] {g : Y ⟶ S i} (hg : g ≠ 0) : degree (SimpleClasses.classOf Y) =
+      degree (SimpleClasses.classOf (S i)) * degree (SimpleClasses.classOf (S i)) :=
+    degree_classOf_eq_mul (g ≫ d.hom) fun h ↦ hg <| by rwa [← cancel_mono d.hom, zero_comp]
+  have hone : degree (SimpleClasses.classOf (S i)) = 1 :=
+    mul_eq_left.1 (key (CategoryTheory.id_ne_zero (S i))).symm
+  rw [key hi, hone, one_mul]
 
 /-- The tensor unit has neutral universal degree. -/
 @[simp]
-theorem degree_unit : degree (SimpleClasses.classOf (𝟙_ C)) = 1 := by
-  let I := SimpleClasses.classOf (𝟙_ C)
-  let e := SimpleClasses.classOfReprIso (𝟙_ C)
-  let a : I.repr ≅ I.repr ⊗ I.repr := e ≪≫ (λ_ (𝟙_ C)).symm ≪≫ (e.symm ⊗ᵢ e.symm)
-  have ha : a.hom ≠ 0 := by
-    intro h
-    exact CategoryTheory.id_ne_zero I.repr (by rw [← a.hom_inv_id, h, zero_comp])
-  have h := degree_mul I I I a.hom ha
-  exact (mul_eq_left.mp h.symm)
+theorem degree_unit [Simple (𝟙_ C)] : degree (SimpleClasses.classOf (𝟙_ C)) = 1 :=
+  degree_classOf_eq_one_of_ne_zero (.of_simple _) (CategoryTheory.id_ne_zero (𝟙_ C))
 
 end Unit
 
