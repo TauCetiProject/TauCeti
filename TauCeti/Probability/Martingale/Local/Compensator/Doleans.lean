@@ -45,6 +45,9 @@ predictable sets
 * `MeasureTheory.StronglyAdapted.isPredictableCompensator_iff_trim_doleansMeasureOfMono_eq` and
   `MeasureTheory.StronglyAdapted.isPredictableCompensator_iff_forall_lintegral_lintegral_eq`:
   these properties characterize the compensators with nondecreasing paths.
+* `MeasureTheory.StronglyAdapted.isPredictableCompensator_sub_bot_of_trim_doleansMeasureOfMono_eq`:
+  without a condition on `C ⊥`, equality of the Doléans measures makes `C - C ⊥` a compensator of
+  `A`.
 
 ## Provenance
 
@@ -200,6 +203,22 @@ theorem isPredictableCompensator_of_trim_doleansMeasureOfMono_eq
   have hA_fv := hasFiniteVariation_of_monotone hA_mono hA_rc
   simpa only [neg_sub] using
     ((isLocalMartingale_iff_locally_martingale (hC_fv.sub hA_fv).isCadlag).2 hCA).neg
+
+omit hC_bot in
+/-- Let `A` be adapted, with nondecreasing right-continuous paths and locally integrable variation,
+and let `C` be predictable, with nondecreasing right-continuous paths. If the Doléans measures of
+`A` and `C` agree on the predictable σ-algebra, then `C - C ⊥` is a compensator of `A`. No condition
+on `C ⊥` is needed, since Doléans measures do not charge `{⊥} × Ω`. -/
+theorem isPredictableCompensator_sub_bot_of_trim_doleansMeasureOfMono_eq
+    (h : (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
+      = (P.doleansMeasureOfMono C).trim 𝓕.predictable_le_prod) :
+    IsPredictableCompensator A (C - fun _ ↦ C ⊥) 𝓕 P :=
+  hA.isPredictableCompensator_of_trim_doleansMeasureOfMono_eq hA_mono hA_rc hA_int
+    (hC.sub (isStronglyPredictable_const_bot (hC.stronglyMeasurable_apply ⊥)))
+    (fun ω _ _ hst ↦ sub_le_sub_right (hC_mono ω hst) _)
+    ((hasFiniteVariation_of_monotone hC_mono hC_rc).sub_const (C ⊥)).isRightContinuous
+    (sub_self _) (h.trans (by
+      simp only [← Measure.doleansMeasureOfMono_sub_const P C (C ⊥), Pi.sub_def]))
 
 /-- **Characterization of the compensator by Doléans measures.** Let `A` be adapted, with
 nondecreasing right-continuous paths and locally integrable variation, and let `C` be predictable,

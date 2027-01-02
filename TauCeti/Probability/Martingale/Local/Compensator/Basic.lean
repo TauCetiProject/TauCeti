@@ -8,9 +8,11 @@ module
 public import Mathlib.Probability.Martingale.Centering
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Martingale.Local.Basic
+public import TauCeti.Probability.Process.IntegrableSup
 public import TauCeti.Probability.Process.IntegrableVariation
 import TauCeti.Probability.Martingale.DoobMeyer.Discrete
 import TauCeti.Probability.Martingale.Local.Stability
+import TauCeti.Probability.Process.IntegrableSup.Variation
 
 /-!
 # Compensators
@@ -20,7 +22,8 @@ a predictable process `C` of finite variation and locally integrable variation, 
 initial time `⊥`, such that `A - C` is a local martingale. This file defines the predicate
 `ProbabilityTheory.IsPredictableCompensator A C 𝓕 P` and a chosen compensator
 `ProbabilityTheory.compensator A 𝓕 P`, which is `0` if `A` has none. It gives their basic properties
-and the behaviour of compensators under linear operations.
+and the behaviour of compensators under linear operations. Uniqueness up to indistinguishability is
+in `TauCeti/Probability/Martingale/Local/Compensator/Uniqueness.lean`.
 
 Locally integrable variation (`TauCeti.HasLocallyIntegrableVariation`) means that, along some
 localizing sequence `τ`, the stopped process `1_{τ n > ⊥} C^{τ n}` has finite variation, and the
@@ -38,6 +41,8 @@ compact intervals are treated together.
 
 * `ProbabilityTheory.IsPredictableCompensator.isPredictableCompensator_compensator`: if `A` has a
   compensator, then `compensator A 𝓕 P` is one.
+* `ProbabilityTheory.IsPredictableCompensator.hasLocallyIntegrableSup`: a compensator has locally
+  integrable supremum.
 * `ProbabilityTheory.IsPredictableCompensator.continuousLinearMap_comp`,
   `ProbabilityTheory.IsPredictableCompensator.add`,
   `ProbabilityTheory.IsPredictableCompensator.sub`: compensators of images by continuous linear
@@ -52,8 +57,8 @@ compact intervals are treated together.
   processes with values in a Banach space, for a σ-finite filtration and a time index whose order
   topology is second-countable.
 * `MeasureTheory.StronglyAdapted.isPredictableCompensator_predictablePart`: in discrete time and for
-  a σ-finite filtration, the predictable part of Doob's decomposition of an adapted integrable
-  process with values in a Banach space is a compensator.
+  a σ-finite filtration, the predictable part of Doob's decomposition of an adapted process with
+  values in a Banach space and integrable increments is a compensator.
 
 ## Implementation notes
 
@@ -142,6 +147,17 @@ theorem locally_integrable (hC : IsPredictableCompensator A C 𝓕 P) :
     Locally (fun Y ↦ ∀ t, Integrable (Y t) P) 𝓕 C P :=
   hC.hasLocallyIntegrableVariation.locally_integrable_of_isStronglyPredictable
     hC.isStronglyPredictable (by simp [hC.bot_eq_zero])
+
+/-- A compensator has locally integrable supremum. No condition on the measure or the filtration
+is needed, since a compensator vanishes at `⊥`. -/
+theorem hasLocallyIntegrableSup [SecondCountableTopology ι] [MeasurableSpace ι]
+    [OpensMeasurableSpace ι] (hC : IsPredictableCompensator A C 𝓕 P) :
+    HasLocallyIntegrableSup C 𝓕 P :=
+  hC.stronglyAdapted.hasLocallyIntegrableSup_of_locally_lintegral_eVariationOn_lt_top
+    hC.hasFiniteVariation.isRightContinuous
+    ((hasLocallyIntegrableVariation_def.1 hC.hasLocallyIntegrableVariation).mono
+      fun _ h ↦ h.lintegral_eVariationOn_lt_top)
+    (by rw [hC.bot_eq_zero]; exact (integrable_zero _ _ _).sigmaIntegrable)
 
 end IsPredictableCompensator
 
@@ -317,23 +333,40 @@ theorem _root_.LocallyBoundedVariationOn.isPredictableCompensator_deterministic
   exact ha ⊥ t (mem_univ _) (mem_univ _)
 
 /-- **The compensator in discrete time.** For a σ-finite filtration, the predictable part
-`n ↦ ∑ k ∈ range n, P[A (k + 1) - A k | 𝓕 k]` of Doob's decomposition of an adapted integrable
-process `A` with values in a Banach space is a compensator of `A`. -/
+`n ↦ ∑ k ∈ range n, P[A (k + 1) - A k | 𝓕 k]` of Doob's decomposition of an adapted process `A`
+with values in a Banach space and integrable increments is a compensator of `A`. The initial value
+`A 0` need not be integrable. -/
 theorem _root_.MeasureTheory.StronglyAdapted.isPredictableCompensator_predictablePart
     [CompleteSpace E] {𝓕 : Filtration ℕ mΩ} [SigmaFiniteFiltration P 𝓕] {A : ℕ → Ω → E}
-    (hA : StronglyAdapted 𝓕 A) (hA_int : ∀ n, Integrable (A n) P) :
-    IsPredictableCompensator A (predictablePart A 𝓕 P) 𝓕 P where
-  isStronglyPredictable := .of_measurable_add_one
-    (by simpa only [predictablePart_zero] using stronglyMeasurable_zero)
-    stronglyAdapted_predictablePart
-  hasFiniteVariation := hasFiniteVariation_of_locallyFiniteOrder _
-  hasLocallyIntegrableVariation :=
-    hasLocallyIntegrableVariation_of_integrable 𝓕 (integrable_predictablePart hA_int)
-  bot_eq_zero := predictablePart_zero
-  isLocalMartingale_sub := by
-    rw [← eq_sub_of_add_eq (martingalePart_add_predictablePart 𝓕 P A)]
-    exact (martingale_martingalePart hA hA_int).isLocalMartingale
-      (hasFiniteVariation_of_locallyFiniteOrder _).isCadlag
+    (hA : StronglyAdapted 𝓕 A) (hA_int : ∀ n, Integrable (A (n + 1) - A n) P) :
+    IsPredictableCompensator A (predictablePart A 𝓕 P) 𝓕 P := by
+  -- `A - A 0` is integrable and has the same predictable part as `A`.
+  set B : ℕ → Ω → E := A - fun _ ↦ A 0 with hB_def
+  have hB : StronglyAdapted 𝓕 B := fun n ↦ (hA n).sub ((hA 0).mono (𝓕.mono n.zero_le))
+  have hB_int (n : ℕ) : Integrable (B n) P := by
+    change Integrable (A n - A 0) P
+    rw [← Finset.sum_range_sub A n]
+    exact integrable_finsetSum' _ fun k _ ↦ hA_int k
+  have hBA : predictablePart B 𝓕 P = predictablePart A 𝓕 P := by
+    ext1 n
+    simp only [hB_def, predictablePart, Pi.sub_apply, sub_sub_sub_cancel_right]
+  exact
+    { isStronglyPredictable := .of_measurable_add_one
+        (by simpa only [predictablePart_zero] using stronglyMeasurable_zero)
+        stronglyAdapted_predictablePart
+      hasFiniteVariation := hasFiniteVariation_of_locallyFiniteOrder _
+      hasLocallyIntegrableVariation := hBA ▸
+        hasLocallyIntegrableVariation_of_integrable 𝓕 (integrable_predictablePart hB_int)
+      bot_eq_zero := predictablePart_zero
+      isLocalMartingale_sub := by
+        -- `A - predictablePart A` is the martingale part of `A - A 0` plus the constant `A 0`.
+        have h : A - predictablePart A 𝓕 P = martingalePart B 𝓕 P + fun _ ↦ A 0 := by
+          rw [eq_sub_of_add_eq (martingalePart_add_predictablePart 𝓕 P B), hBA, hB_def,
+            sub_right_comm, sub_add_cancel]
+        rw [h]
+        exact ((martingale_martingalePart hB hB_int).isLocalMartingale
+          (hasFiniteVariation_of_locallyFiniteOrder _).isCadlag).add
+          (isLocalMartingale_const_of_stronglyMeasurable (hA 0)) }
 
 end Examples
 

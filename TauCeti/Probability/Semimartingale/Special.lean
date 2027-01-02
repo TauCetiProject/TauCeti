@@ -49,7 +49,7 @@ decomposition.
   whose finite variation part is predictable.
 * `MeasureTheory.StronglyAdapted.isSemimartingaleDecomposition_predictablePart` and
   `TauCeti.IsSemimartingaleDecomposition.indist_predictablePart`: in discrete time, the canonical
-  decomposition of an adapted integrable process is its Doob decomposition.
+  decomposition of an adapted process with integrable increments is its Doob decomposition.
 
 ## Implementation notes
 
@@ -306,11 +306,11 @@ section Discrete
 variable {𝓕 : Filtration ℕ mΩ} [SigmaFiniteFiltration P 𝓕] [CompleteSpace F] {X M A : ℕ → Ω → F}
 
 /-- **The canonical decomposition in discrete time.** For an adapted process `X` with integrable
-values, `X = X 0 + (X - X 0 - Xᵖ) + Xᵖ` is a semimartingale decomposition, where
+increments, `X = X 0 + (X - X 0 - Xᵖ) + Xᵖ` is a semimartingale decomposition, where
 `Xᵖ n = ∑ k ∈ range n, P[X (k + 1) - X k | 𝓕 k]` is the predictable part of Doob's decomposition of
 `X` (`MeasureTheory.predictablePart`). -/
 theorem _root_.MeasureTheory.StronglyAdapted.isSemimartingaleDecomposition_predictablePart
-    (hX : StronglyAdapted 𝓕 X) (hX_int : ∀ n, Integrable (X n) P) :
+    (hX : StronglyAdapted 𝓕 X) (hX_int : ∀ n, Integrable (X (n + 1) - X n) P) :
     IsSemimartingaleDecomposition X (X - (fun _ ↦ X 0) - predictablePart X 𝓕 P)
       (predictablePart X 𝓕 P) 𝓕 P := by
   have hC : IsPredictableCompensator (X - fun _ ↦ X ⊥) (predictablePart X 𝓕 P) 𝓕 P := by
@@ -322,11 +322,11 @@ theorem _root_.MeasureTheory.StronglyAdapted.isSemimartingaleDecomposition_predi
   rwa [zero_add, Nat.bot_eq_zero] at h
 
 /-- In discrete time, the predictable finite variation part of a semimartingale decomposition of an
-adapted process with integrable values is indistinguishable from the predictable part of Doob's
+adapted process with integrable increments is indistinguishable from the predictable part of Doob's
 decomposition (`MeasureTheory.predictablePart`). -/
 theorem IsSemimartingaleDecomposition.indist_predictablePart
     (h : IsSemimartingaleDecomposition X M A 𝓕 P) (hA : IsStronglyPredictable 𝓕 A)
-    (hX : StronglyAdapted 𝓕 X) (hX_int : ∀ n, Integrable (X n) P) :
+    (hX : StronglyAdapted 𝓕 X) (hX_int : ∀ n, Integrable (X (n + 1) - X n) P) :
     A ≡ᵐ[P] predictablePart X 𝓕 P :=
   h.indist_finiteVariation_of_isStronglyPredictable
     (hX.isSemimartingaleDecomposition_predictablePart hX_int) hA
