@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points
 
-import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.DenseRange
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Rational.Basic
 import TauCeti.RingTheory.Huber.TensorProduct.Fraction
 
