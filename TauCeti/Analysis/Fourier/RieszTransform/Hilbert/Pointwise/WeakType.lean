@@ -7,35 +7,42 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
-import Mathlib.Probability.Distributions.Cauchy
-import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Holder
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.KernelComparison
 import TauCeti.MeasureTheory.Function.L1Space.HasFiniteIntegral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Indicator
 import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # The weak type (1, 1) bound for the maximal Hilbert transform
 
 For integrable `f` on the line with values in a complex inner product space, the maximal truncation
-`H^* f (x) = sup_{ε > 0} ‖H^{(ε)} f (x)‖` satisfies `t |{H^* f > t}| ≤ C ‖f‖₁`, and the principal
-value `H f (x)` exists for almost every `x`.
+`H^* f (x) = sup_{ε > 0} ‖H^{(ε)} f (x)‖` satisfies `t |{H^* f > t}| ≤ C ‖f‖₁`, and the truncations
+`H^{(ε)} f (x)` converge as `ε → 0⁺` for almost every `x`. When the space is complete this is the
+classical statement that the principal value `H f (x)` exists for almost every `x`. When it is not
+complete, every Bochner integral is `0` by Mathlib's convention, so all truncations are `0` and both
+statements are trivial.
 
-The bound is first proved for `f = g ∈ L²` of compact support. Let `R` be the Hilbert transform on
-`L²` and `M` the Hardy–Littlewood maximal function. Cut `g` at the distance `r` from `x` into a near
-part `g₁` and a far part `g₂`. For almost every `y` with `|y - x| < r / 4`, the value `R g₂ (y)` is
-an absolutely convergent integral. It differs from `H^{(r)} g (x) = ∫ g₂(z) / (π (x - z)) dz` by at
-most `M g (x)`, because the difference of the two kernels is dominated by the Cauchy density of
-scale `r`, which is radially decreasing with integral `1`. Hence
+The bound is first proved for `f = g ∈ L²`, with values in a complete space. Let `R` be the Hilbert
+transform on `L²` and `M` the Hardy–Littlewood maximal function. Cut `g` at the distance `r` from
+`x` into a near part `g₁` and a far part `g₂`. For almost every `y` with `|y - x| < r / 4`, the
+value `R g₂ (y)` is an absolutely convergent integral. It differs from
+`H^{(r)} g (x) = ∫ g₂(z) / (π (x - z)) dz` by at most `M g (x)`, because the difference of the two
+kernels is dominated by the Cauchy density of scale `r`, which is radially decreasing with integral
+`1`. Hence
 
 `‖H^{(r)} g (x)‖ ≤ ‖R g (y)‖ + ‖R g₁ (y)‖ + M g (x)`.
 
-If `H^{(r)} g (x)` is large and `M g (x)` is small, then by the weak type bound of `R` the middle
-term is small on half of the interval, so `R g` is large on the other half, and the maximal function
-of the indicator of `{‖R g‖ > s}` is at least `1 / 2` at `x`. The weak type bounds of `M` and `R`
+Suppose that `H^{(r)} g (x)` is large and `M g (x)` is small. By the weak type bound of `R`, the
+middle term satisfies `‖R g₁‖ ≤ s` on at least half of the interval `|y - x| < r / 4`, and the
+comparison then gives `‖R g‖ > s` almost everywhere on that same subset. So the maximal function of
+the indicator of `{‖R g‖ > s}` is at least `1 / 2` at `x`. The weak type bounds of `M` and `R`
 conclude. Approximation in `L¹` gives the bound for integrable `f`, and the bound together with the
-convergence for smooth functions of compact support gives the convergence almost everywhere.
+convergence for smooth functions of compact support gives the convergence almost everywhere. Since
+convergence at `x` depends only on `f` near `x`, local integrability is enough for it.
 
 ## Main results
 
@@ -44,8 +51,10 @@ convergence for smooth functions of compact support gives the convergence almost
 * `TauCeti.exists_mul_volume_lt_enorm_hilbertTransform_le`: Kolmogorov's weak type `(1, 1)` bound
   for the principal value.
 * `MeasureTheory.Integrable.ae_hasHilbertTransformAt_of_integrable`:
-  the principal value of an integrable function
-  exists almost everywhere.
+  the truncations of an integrable function converge almost everywhere, so that, for values in a
+  complete space, its principal value exists almost everywhere.
+* `MeasureTheory.LocallyIntegrable.ae_hasHilbertTransformAt`: the same for a locally integrable
+  function.
 
 ## References
 
@@ -60,7 +69,7 @@ public section
 
 noncomputable section
 
-open Filter MeasureTheory Metric ProbabilityTheory Set Topology
+open Filter MeasureTheory Metric Set Topology
 open scoped ENNReal NNReal
 
 namespace TauCeti
@@ -68,53 +77,6 @@ namespace TauCeti
 section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- For `|y - x| < r / 4` and `|x - z| > r`, the Hilbert kernels at `x` and at `y` differ by at most
-the Cauchy density of scale `r`. -/
-private theorem enorm_inv_pi_mul_sub_le_cauchyPDF {r : ℝ≥0} {x y z : ℝ}
-    (hy : |y - x| < r / 4) (hz : r < |x - z|) :
-    ‖(Real.pi * (x - z))⁻¹ - (Real.pi * (y - z))⁻¹‖ₑ ≤ cauchyPDF 0 r (dist z x) := by
-  have hr : (0 : ℝ) ≤ r := r.coe_nonneg
-  have hyz : 3 / 4 * |x - z| ≤ |y - z| := by
-    have := abs_sub_abs_le_abs_sub (x - z) (x - y)
-    rw [sub_sub_sub_cancel_left, abs_sub_comm x y] at this
-    linarith [abs_sub_comm z y, show |x - z - (x - y)| = |y - z| by ring_nf]
-  have hx0 : 0 < |x - z| := hr.trans_lt hz
-  have hy0 : 0 < |y - z| := by linarith
-  have key : |y - x| / (|x - z| * |y - z|) ≤ r * (|x - z| ^ 2 + (r : ℝ) ^ 2)⁻¹ := by
-    rw [← div_eq_mul_inv, div_le_div_iff₀ (by positivity) (by positivity)]
-    have h1 : |x - z| ^ 2 + (r : ℝ) ^ 2 ≤ 2 * |x - z| ^ 2 := by nlinarith
-    calc |y - x| * (|x - z| ^ 2 + (r : ℝ) ^ 2) ≤ r / 4 * (2 * |x - z| ^ 2) := by gcongr
-      _ ≤ r * (|x - z| * (3 / 4 * |x - z|)) := by nlinarith [mul_nonneg hr (sq_nonneg |x - z|)]
-      _ ≤ r * (|x - z| * |y - z|) := by gcongr
-  have heq : (Real.pi * (x - z))⁻¹ - (Real.pi * (y - z))⁻¹ =
-      Real.pi⁻¹ * ((y - x) / ((x - z) * (y - z))) := by
-    field [abs_pos.1 hx0, abs_pos.1 hy0]
-  rw [← ofReal_norm, heq, dist_comm]
-  simp only [norm_mul, norm_div, Real.norm_of_nonneg (inv_nonneg.2 Real.pi_pos.le),
-    Real.norm_eq_abs, cauchyPDF_def, cauchyPDFReal_def, Real.dist_eq, sub_zero, mul_assoc]
-  gcongr
-
-/-- Integration of `‖g‖` against the difference of the Hilbert kernels at `x` and at `y` over the
-points at distance more than `r > 4 |y - x|` from `x` is controlled by the maximal function. -/
-private theorem setLIntegral_enorm_inv_pi_mul_sub_smul_le {g : ℝ → E}
-    (hg : AEMeasurable fun z ↦ ‖g z‖ₑ) {r x y : ℝ} (hy : |y - x| < r / 4) :
-    ∫⁻ z in {z | r < |x - z|}, ‖((Real.pi * (x - z))⁻¹ - (Real.pi * (y - z))⁻¹) • g z‖ₑ ≤
-      maximalFunction volume g x := by
-  have hr : 0 < r := by linarith [abs_nonneg (y - x)]
-  lift r to ℝ≥0 using hr.le
-  calc _ ≤ ∫⁻ z in {z | (r : ℝ) < |x - z|}, cauchyPDF 0 r (dist z x) * ‖g z‖ₑ := by
-        refine setLIntegral_mono' (measurableSet_lt measurable_const (by fun_prop)) fun z hz ↦ ?_
-        rw [eNorm_smul]
-        gcongr
-        exact enorm_inv_pi_mul_sub_le_cauchyPDF hy hz
-    _ ≤ ∫⁻ z, cauchyPDF 0 r (dist z x) * ‖g z‖ₑ := setLIntegral_le_lintegral _ _
-    _ ≤ _ := by
-        have h := upperHalfPlanePoissonLIntegral_withDensity_le_maximalFunction g
-          (x + (r : ℝ) * Complex.I)
-        rw [upperHalfPlanePoissonLIntegral_withDensity hg] at h
-        simpa [upperHalfPlanePoissonKernel_add_mul_I_eq_cauchyPDFReal hr.le, cauchyPDF_def,
-          cauchyPDFReal_def, Real.dist_eq, sq_abs, mul_comm (‖g _‖ₑ)] using h
 
 /-- If the truncations of `g` converge at `x`, and the maximal Hilbert transform of `f - g` at `x`
 is at most `δ`, then the truncations of `f` oscillate by less than `3 δ` near the cutoff `0`. -/
@@ -129,7 +91,7 @@ private theorem eventually_dist_hilbertTruncated_lt {f g : ℝ → E} {L : E} {x
       (integrableOn_inv_sub_smul_of_memLp le_rfl ENNReal.one_ne_top hf x hr)
       (integrableOn_inv_sub_smul_of_memLp le_rfl ENNReal.one_ne_top hg x hr)]
     exact eNorm_le_coe.1 ((enorm_hilbertTruncated_le_maximalHilbertTransform _ r x).trans hfg)
-  have hδ' : (0 : ℝ) < δ := hδ
+  have hδ' : (0 : ℝ) < δ := NNReal.coe_pos.2 hδ
   have h : ∀ᶠ r in 𝓝[>] (0 : ℝ), dist (hilbertTruncated f r x) L < 3 / 2 * δ := by
     filter_upwards [(hasHilbertTransformAt_iff_tendsto.1 hgL).eventually
       (ball_mem_nhds L (half_pos hδ')), self_mem_nhdsWithin] with r hr hr0
@@ -169,7 +131,8 @@ private theorem exists_integrable_maximalHilbertTransform_le {f : ℝ → E}
   have hle : ∫⁻ x, ‖(⋃₀ S).indicator f x‖ₑ ≤ ∫⁻ x, ‖f x‖ₑ :=
     lintegral_mono fun x ↦ eNorm_indicator_le_eNorm_self f x
   refine ⟨(⋃₀ S).indicator f, ⟨(aestronglyMeasurable_indicator_iff hUo.measurableSet).2 hU,
-    hle.trans_lt hf.lt_top⟩, hle, fun x ↦ maximalHilbertTransform_le_iff.2 fun r hr ↦ ?_⟩
+    hasFiniteIntegral_iff_eNorm.2 (hle.trans_lt hf.lt_top)⟩, hle,
+    fun x ↦ maximalHilbertTransform_le_iff.2 fun r hr ↦ ?_⟩
   by_cases hint : IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y | r < |x - y|}
   · have hS : IsOpen {y : ℝ | r < |x - y|} := isOpen_lt continuous_const (by fun_prop)
     have hSU : {y : ℝ | r < |x - y|} ⊆ ⋃₀ S := by
@@ -193,7 +156,7 @@ private theorem lt_maximalFunction_indicator_of_le_volume_inter_ball {E : Set �
     4⁻¹ < maximalFunction volume (E.indicator fun _ ↦ (1 : ℝ)) x := by
   have hb : ENNReal.ofReal ρ ≠ 0 := by simpa using hρ
   refine lt_of_lt_of_le ?_
-    (measure_inter_ball_div_le_maximalFunction_indicator_one (G := ℝ) (μ := volume) hE x ρ)
+    (hE.measure_inter_ball_div_le_maximalFunction_indicator_one (G := ℝ) (μ := volume) x ρ)
   simp only [Real.volume_ball, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
   rw [ENNReal.lt_div_iff_mul_lt (.inl (by simp [hb])) (.inl (by finiteness))]
   refine lt_of_lt_of_le ?_ h
@@ -210,70 +173,57 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 
 /-- For the part `g₂` of `g` far from `x` and almost every `y` near `x`, the truncation satisfies
 `‖H^{(r)} g (x)‖ ≤ ‖R g₂ (y)‖ + M g (x)`. -/
-private theorem ae_enorm_hilbertTruncated_le_add_maximalFunction (hg : MemLp g 2)
-    (hgc : HasCompactSupport g) (r x : ℝ)
-    (hfar : MemLp ({z | r < |x - z|}.indicator g) 2) :
+private theorem ae_enorm_hilbertTruncated_le_add_maximalFunction (hg : MemLp g 2) (r x : ℝ) :
+    let hfar : MemLp ((closedBall x r)ᶜ.indicator g) 2 :=
+      hg.indicator measurableSet_closedBall.compl.nullMeasurableSet
     ∀ᵐ y, y ∈ ball x (r / 4) → ‖hilbertTruncated g r x‖ₑ ≤
       ‖rieszTransform F (1 : ℝ) (hfar.toLp _) y‖ₑ + maximalFunction volume g x := by
-  have hS : MeasurableSet {z : ℝ | r < |x - z|} := measurableSet_lt measurable_const (by fun_prop)
-  have hK : IsCompact (tsupport g ∩ {z | r ≤ |x - z|}) :=
-    hgc.isCompact.inter_right (isClosed_le continuous_const (by fun_prop))
-  have hzero : ∀ᵐ z, z ∉ tsupport g ∩ {z | r ≤ |x - z|} → hfar.toLp _ z = 0 := by
-    filter_upwards [hfar.coeFn_toLp] with z hz hzK
-    rw [hz]
-    by_cases hzr : r < |x - z|
-    · rw [indicator_of_mem hzr]
-      exact image_eq_zero_of_notMem_tsupport fun h ↦ hzK ⟨h, hzr.le⟩
-    · exact indicator_of_notMem hzr g
-  filter_upwards [ae_rieszTransform_eq_integral (1 : ℝ) (hfar.toLp _) hK hzero] with y hy hyx
-  rw [mem_ball, Real.dist_eq] at hyx
+  intro hfar
+  have hS : {z : ℝ | r < |x - z|} = (closedBall x r)ᶜ := by
+    ext z
+    simp [Real.dist_eq, abs_sub_comm x z]
+  have hzero : ∀ᵐ z, z ∈ ball x r → hfar.toLp _ z = 0 := by
+    filter_upwards [hfar.coeFn_toLp] with z hz hzr
+    rw [hz, indicator_of_notMem (notMem_compl_iff.2 (ball_subset_closedBall hzr))]
+  filter_upwards [(hasStandardKernel_rieszTransform (F := F) (1 : ℝ)).ae_apply_eq_integral_of_isOpen
+    (hfar.toLp _) isOpen_ball hzero] with y hy hyx
+  have hyr : |y - x| < r / 4 := by rwa [mem_ball, Real.dist_eq] at hyx
   have hr : 0 < r := by linarith [abs_nonneg (y - x)]
-  have hyS (z : ℝ) (hz : r < |x - z|) : r / 2 < |y - z| := by
-    linarith [abs_sub_le x y z, abs_sub_comm x y]
   have hRy : rieszTransform F (1 : ℝ) (hfar.toLp _) y =
       ∫ z in {z | r < |x - z|}, (Real.pi * (y - z))⁻¹ • g z := by
-    rw [hy fun h ↦ by linarith [h.2.out, abs_sub_comm x y], ← integral_indicator hS]
+    rw [hy (ball_subset_ball (by linarith) hyx), hS,
+      ← integral_indicator measurableSet_closedBall.compl]
     refine integral_congr_ae ?_
     filter_upwards [hfar.coeFn_toLp] with z hz
-    rw [hz, rieszKernel_real, one_div]
-    by_cases hzr : z ∈ {z | r < |x - z|} <;> simp [hzr]
-  have hint₁ : IntegrableOn (fun z ↦ (Real.pi * (x - z))⁻¹ • g z) {z | r < |x - z|} := by
-    simp only [mul_inv, mul_smul]
-    exact (integrableOn_inv_sub_smul_of_memLp one_le_two ENNReal.ofNat_ne_top hg x hr).smul
-      Real.pi⁻¹
-  have hint₂ : IntegrableOn (fun z ↦ (Real.pi * (y - z))⁻¹ • g z) {z | r < |x - z|} := by
-    simp only [mul_inv, mul_smul]
-    exact ((integrableOn_inv_sub_smul_of_memLp one_le_two ENNReal.ofNat_ne_top hg y
-      (half_pos hr)).mono_set fun z hz ↦ hyS z hz).smul Real.pi⁻¹
-  have hsub : hilbertTruncated g r x - rieszTransform F (1 : ℝ) (hfar.toLp _) y =
-      ∫ z in {z | r < |x - z|}, ((Real.pi * (x - z))⁻¹ - (Real.pi * (y - z))⁻¹) • g z := by
-    simp only [sub_smul]
-    rw [integral_sub hint₁ hint₂, hRy, hilbertTruncated_def, ← integral_smul]
-    simp only [mul_inv, mul_smul]
+    rw [hz, rieszKernel_real, one_div, Complex.coe_smul, indicator_smul]
   rw [← sub_add_cancel (hilbertTruncated g r x), add_comm ‖_‖ₑ]
   refine (eNorm_add_le _ _).trans (add_le_add_left ?_ _)
-  rw [hsub]
-  exact (eNorm_integral_le_lintegral_eNorm _).trans
-    (setLIntegral_enorm_inv_pi_mul_sub_smul_le hg.aestronglyMeasurable.eNorm hyx)
+  rw [hRy, hilbertTruncated_def, ← integral_smul]
+  simp only [smul_smul, ← mul_inv]
+  refine (TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
+    ((by fun_prop : Measurable fun z ↦ (Real.pi * (x - z))⁻¹).aestronglyMeasurable.smul
+      hg.aestronglyMeasurable.restrict)
+    ((by fun_prop : Measurable fun z ↦ (Real.pi * (y - z))⁻¹).aestronglyMeasurable.smul
+      hg.aestronglyMeasurable.restrict)).trans ?_
+  simp only [Pi.smul_apply', ← sub_smul]
+  exact setLIntegral_enorm_inv_pi_mul_sub_inv_pi_mul_smul_le_maximalFunction g (by linarith)
 
 /-- **The local comparison.** A truncation of `g` at `x` is controlled by the maximal function at
 `x` and, at almost every point close to `x`, by the `L²` Hilbert transforms of `g` and of the part
 of `g` near `x`. -/
-private theorem ae_enorm_hilbertTruncated_le (hg : MemLp g 2) (hgc : HasCompactSupport g)
-    (r x : ℝ) (hnear : MemLp ((closedBall x r).indicator g) 2) :
+private theorem ae_enorm_hilbertTruncated_le (hg : MemLp g 2) (r x : ℝ) :
+    let hnear : MemLp ((closedBall x r).indicator g) 2 :=
+      hg.indicator measurableSet_closedBall.nullMeasurableSet
     ∀ᵐ y, y ∈ ball x (r / 4) → ‖hilbertTruncated g r x‖ₑ ≤
       ‖rieszTransform F (1 : ℝ) (hg.toLp g) y‖ₑ +
         ‖rieszTransform F (1 : ℝ) (hnear.toLp _) y‖ₑ + maximalFunction volume g x := by
-  have hset : {z : ℝ | r < |x - z|} = (closedBall x r)ᶜ := by
-    ext z
-    simp [Real.dist_eq, abs_sub_comm x z]
-  have hfar : MemLp ({z | r < |x - z|}.indicator g) 2 :=
-    hg.indicator (hset ▸ measurableSet_closedBall.compl.nullMeasurableSet)
+  intro hnear
+  have hfar : MemLp ((closedBall x r)ᶜ.indicator g) 2 :=
+    hg.indicator measurableSet_closedBall.compl.nullMeasurableSet
   have hsub : hfar.toLp _ = hg.toLp g - hnear.toLp _ := by
     rw [← MemLp.toLp_sub]
-    refine MemLp.toLp_congr _ _ (.of_forall fun z ↦ ?_)
-    rw [hset, indicator_compl]
-  filter_upwards [ae_enorm_hilbertTruncated_le_add_maximalFunction hg hgc r x hfar,
+    exact MemLp.toLp_congr _ _ (.of_forall fun z ↦ by rw [indicator_compl])
+  filter_upwards [ae_enorm_hilbertTruncated_le_add_maximalFunction hg r x,
     Lp.coeFn_sub (rieszTransform F (1 : ℝ) (hg.toLp g)) (rieszTransform F (1 : ℝ) (hnear.toLp _))]
     with y hy hRy hyx
   refine (hy hyx).trans ?_
@@ -299,7 +249,7 @@ transform. -/
 private theorem lt_maximalFunction_indicator_of_lt_maximalHilbertTransform {A s : ℝ≥0}
     (hA : ∀ (f : Lp F 2 (volume : Measure ℝ)) (t : ℝ≥0∞),
       t * volume {x | t < ‖rieszTransform F (1 : ℝ) f x‖ₑ} ≤ A * eLpNorm f 1 volume)
-    (hg : MemLp g 2) (hgc : HasCompactSupport g) {x : ℝ}
+    (hg : MemLp g 2) {x : ℝ}
     (hx : 4 * (s : ℝ≥0∞) < maximalHilbertTransform g x)
     (hM : maximalFunction volume g x ≤ ((8 * (A + 1))⁻¹ : ℝ≥0) * s) :
     4⁻¹ < maximalFunction volume ({y | (s : ℝ≥0∞) < ‖rieszTransform F (1 : ℝ) (hg.toLp g) y‖ₑ
@@ -341,7 +291,7 @@ private theorem lt_maximalFunction_indicator_of_lt_maximalHilbertTransform {A s 
     rw [Real.volume_ball, two_mul, ENNReal.ofReal_add hρ.le hρ.le]
   have hcover : volume (ball x ρ) ≤ volume (E ∩ ball x ρ) + volume N := by
     refine (measure_mono_ae ?_).trans (measure_union_le _ _)
-    filter_upwards [ae_enorm_hilbertTruncated_le hg hgc _ x hnear] with y hy hyx
+    filter_upwards [ae_enorm_hilbertTruncated_le hg _ x] with y hy hyx
     by_contra hcon
     have hyE : y ∉ E := fun h ↦ hcon (.inl ⟨h, hyx⟩)
     have hyN : y ∉ N := fun h ↦ hcon (.inr h)
@@ -355,16 +305,15 @@ private theorem lt_maximalFunction_indicator_of_lt_maximalHilbertTransform {A s 
   exact lt_maximalFunction_indicator_of_le_volume_inter_ball hE hρ hEb
 
 variable (F) in
-/-- The weak type bound for the maximal Hilbert transform of square-integrable functions of compact
-support. -/
-private theorem exists_mul_volume_lt_maximalHilbertTransform_le_of_hasCompactSupport :
-    ∃ C : ℝ≥0, ∀ g : ℝ → F, MemLp g 2 → HasCompactSupport g → ∀ t : ℝ≥0,
+/-- The weak type bound for the maximal Hilbert transform of square-integrable functions. -/
+private theorem exists_mul_volume_lt_maximalHilbertTransform_le_of_memLp_two :
+    ∃ C : ℝ≥0, ∀ g : ℝ → F, MemLp g 2 → ∀ t : ℝ≥0,
       t * volume {x | (t : ℝ≥0∞) < maximalHilbertTransform g x} ≤ C * ∫⁻ x, ‖g x‖ₑ := by
   obtain ⟨A, hA⟩ :=
     (hasStandardKernel_rieszTransform (F := F) (1 : ℝ)).exists_mul_volume_lt_enorm_le
   set η : ℝ≥0 := (8 * (A + 1))⁻¹
   have hη0 : η ≠ 0 := by positivity
-  refine ⟨4 * (η⁻¹ * 4 + 16 * A), fun g hg hgc t ↦ ?_⟩
+  refine ⟨4 * (η⁻¹ * 4 + 16 * A), fun g hg t ↦ ?_⟩
   obtain ⟨s, rfl⟩ : ∃ s, t = 4 * s := ⟨t / 4, (mul_div_cancel₀ t four_ne_zero).symm⟩
   set I := ∫⁻ x, ‖g x‖ₑ
   set E := {y | (s : ℝ≥0∞) < ‖rieszTransform F (1 : ℝ) (hg.toLp g) y‖ₑ}
@@ -373,7 +322,7 @@ private theorem exists_mul_volume_lt_maximalHilbertTransform_le_of_hasCompactSup
       {x | (η * s : ℝ≥0∞) < maximalFunction volume g x} ∪
         {x | 4⁻¹ < maximalFunction volume (E.indicator fun _ ↦ (1 : ℝ)) x} := fun x hx ↦
     (lt_or_ge (η * s : ℝ≥0∞) (maximalFunction volume g x)).imp_right fun hM ↦
-      lt_maximalFunction_indicator_of_lt_maximalHilbertTransform hA hg hgc
+      lt_maximalFunction_indicator_of_lt_maximalHilbertTransform hA hg
         (by simpa using hx) hM
   have h₁ : s * volume {x | (η * s : ℝ≥0∞) < maximalFunction volume g x} ≤ η⁻¹ * 4 * I := by
     have h := mul_measure_lt_maximalFunction_le volume g (η * s)
@@ -404,10 +353,10 @@ end Complete
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] {f : ℝ → F}
 
-/-- The passage from compactly supported to integrable functions, for truncations bounded away
+/-- The passage from square-integrable to integrable functions, for truncations bounded away
 from `0`. -/
 private theorem mul_volume_exists_lt_enorm_hilbertTruncated_le {C : ℝ≥0}
-    (hC : ∀ g : ℝ → F, MemLp g 2 → HasCompactSupport g → ∀ t : ℝ≥0,
+    (hC : ∀ g : ℝ → F, MemLp g 2 → ∀ t : ℝ≥0,
       t * volume {x | (t : ℝ≥0∞) < maximalHilbertTransform g x} ≤ C * ∫⁻ x, ‖g x‖ₑ)
     (hf : Integrable f) (t : ℝ≥0) (n : ℕ) :
     t * volume {x | ∃ r : ℝ, ((n : ℝ) + 1)⁻¹ < r ∧ 2 * (t : ℝ≥0∞) < ‖hilbertTruncated f r x‖ₑ} ≤
@@ -428,7 +377,7 @@ private theorem mul_volume_exists_lt_enorm_hilbertTruncated_le {C : ℝ≥0}
       hf.aestronglyMeasurable g).trans (add_le_add_left ?_ _)
     simpa only [eNorm_sub_rev (g _) (f _)] using hfg.trans (min_le_left _ _)
   refine le_trans (mul_le_mul_right (measure_mono ?_) _)
-    ((hC g (hg.memLp_of_hasCompactSupport hgc) hgc t).trans (mul_le_mul_right hgI _))
+    ((hC g (hg.memLp_of_hasCompactSupport hgc) t).trans (mul_le_mul_right hgI _))
   rintro x ⟨r, hr, hx⟩
   have hr0 : 0 < r := (by positivity : (0 : ℝ) < _).trans hr
   refine lt_maximalHilbertTransform_of_lt_enorm_hilbertTruncated hf1
@@ -438,9 +387,9 @@ private theorem mul_volume_exists_lt_enorm_hilbertTruncated_le {C : ℝ≥0}
     exact ENNReal.ofReal_le_ofReal (by push_cast; exact (inv_lt_of_inv_lt₀ (by positivity) hr).le)
   grw [hfg, hrn, ENNReal.mul_div_le]
 
-/-- The weak type bound for integrable functions, from that for functions of compact support. -/
+/-- The weak type bound for integrable functions, from that for square-integrable functions. -/
 private theorem mul_volume_lt_maximalHilbertTransform_le {C : ℝ≥0}
-    (hC : ∀ g : ℝ → F, MemLp g 2 → HasCompactSupport g → ∀ t : ℝ≥0,
+    (hC : ∀ g : ℝ → F, MemLp g 2 → ∀ t : ℝ≥0,
       t * volume {x | (t : ℝ≥0∞) < maximalHilbertTransform g x} ≤ C * ∫⁻ x, ‖g x‖ₑ)
     (hf : Integrable f) (t : ℝ≥0∞) :
     t * volume {x | t < maximalHilbertTransform f x} ≤ (4 * C : ℝ≥0) * ∫⁻ x, ‖f x‖ₑ := by
@@ -484,7 +433,7 @@ theorem exists_mul_volume_lt_maximalHilbertTransform_le :
   swap
   · refine ⟨0, fun f t ↦ ?_⟩
     simp [maximalHilbertTransform_def, hilbertTruncated_eq_zero_of_not_completeSpace hF]
-  obtain ⟨C, hC⟩ := exists_mul_volume_lt_maximalHilbertTransform_le_of_hasCompactSupport F
+  obtain ⟨C, hC⟩ := exists_mul_volume_lt_maximalHilbertTransform_le_of_memLp_two F
   -- The constant is nonzero, so the bound holds when the right-hand side has an infinite integral.
   refine ⟨4 * C + 1, fun f t ↦ ?_⟩
   rcases eq_or_ne (∫⁻ x, ‖f x‖ₑ) ∞ with hI | hI
@@ -527,23 +476,21 @@ private theorem ae_eventually_dist_hilbertTruncated_lt (hf : Integrable f) {δ :
     exact hx (eventually_dist_hilbertTruncated_lt hf1 hg1 (hasHilbertTransformAt_of_holderOnWith
       le_rfl ENNReal.one_ne_top hg1 one_pos one_pos (hK.holderWith.holderOnWith _))
       (pos_iff_ne_zero.2 hδ) (not_lt.1 hM))
-  have hlim : Tendsto (fun ε ↦ (C : ℝ≥0∞) * ENNReal.ofReal ε) (𝓝[>] 0) (𝓝 0) := by
-    have : Tendsto (fun ε ↦ (C : ℝ≥0∞) * ENNReal.ofReal ε) (𝓝 0) (𝓝 (C * ENNReal.ofReal 0)) :=
-      ENNReal.Tendsto.const_mul (ENNReal.continuous_ofReal.tendsto 0) (.inr ENNReal.coe_ne_top)
-    simpa using this.mono_left nhdsWithin_le_nhds
-  have h0 := nonpos_iff_eq_zero.1 (ge_of_tendsto hlim (eventually_nhdsWithin_of_forall hle))
-  exact (mul_eq_zero.1 h0).resolve_left (by exact_mod_cast hδ)
+  have h0 := nonpos_iff_eq_zero.1 (ENNReal.le_of_forall_pos_le_add_ofReal_mul (b := 0)
+    ENNReal.coe_ne_top fun ε hε ↦ (hle ε hε).trans_eq (by rw [zero_add, mul_comm]))
+  exact ae_iff.2 ((mul_eq_zero.1 h0).resolve_left (ENNReal.coe_ne_zero.2 hδ))
 
 /-- **Almost everywhere existence of the principal value.** For integrable `f` with values in a
 complex inner product space, the truncations `H^{(ε)} f (x)` converge to `H f (x)` as `ε → 0⁺` for
-almost every `x`. -/
+almost every `x`. This is the classical theorem when the space is complete. When it is not, all
+truncations are `0` by Mathlib's convention for the Bochner integral, and so is `H f`. -/
 theorem _root_.MeasureTheory.Integrable.ae_hasHilbertTransformAt_of_integrable
     (hf : Integrable f) :
     ∀ᵐ x, HasHilbertTransformAt f (hilbertTransform f x) x := by
   by_cases hF : CompleteSpace F
   swap
-  · refine .of_forall fun x ↦ hasHilbertTransformAt_hilbertTransform_iff.2 ⟨0, ?_⟩
-    simp [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_eq_zero_of_not_completeSpace hF]
+  · exact .of_forall fun x ↦ hasHilbertTransformAt_hilbertTransform_iff.2
+      ⟨0, hasHilbertTransformAt_zero_of_not_completeSpace hF f x⟩
   filter_upwards [ae_all_iff.2 fun n : ℕ ↦ ae_eventually_dist_hilbertTruncated_lt hf
     (δ := (n + 1 : ℝ≥0)⁻¹) (by positivity)] with x hx
   refine hasHilbertTransformAt_hilbertTransform_iff.2 ?_
@@ -556,5 +503,26 @@ theorem _root_.MeasureTheory.Integrable.ae_hasHilbertTransformAt_of_integrable
   push_cast
   rw [one_div] at hn
   linarith
+
+/-- **Almost everywhere existence of the principal value, local form.** For locally integrable `f`
+the truncations `H^{(ε)} f (x)` converge to `H f (x)` as `ε → 0⁺` for almost every `x`. Where the
+truncated integrals diverge at infinity, the truncations are `0` by Mathlib's convention for the
+Bochner integral, and so is `H f (x)`. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.ae_hasHilbertTransformAt
+    (hf : LocallyIntegrable f) : ∀ᵐ x, HasHilbertTransformAt f (hilbertTransform f x) x := by
+  have h (n : ℕ) : ∀ᵐ x, x ∈ ball (0 : ℝ) n → HasHilbertTransformAt f (hilbertTransform f x) x := by
+    have hg : Integrable ((closedBall (0 : ℝ) n).indicator f) :=
+      (integrable_indicator_iff measurableSet_closedBall).2
+        (hf.integrableOn_isCompact (isCompact_closedBall _ _))
+    filter_upwards [hg.ae_hasHilbertTransformAt_of_integrable] with x hx hxn
+    have hfg : f =ᶠ[𝓝[≠] x] (closedBall (0 : ℝ) n).indicator f := by
+      filter_upwards [mem_nhdsWithin_of_mem_nhds (isOpen_ball.mem_nhds hxn)] with y hy
+      rw [indicator_of_mem (ball_subset_closedBall hy)]
+    exact hasHilbertTransformAt_hilbertTransform_iff.2 (hfg.exists_hasHilbertTransformAt ⟨_, hx⟩
+      (eventually_nhdsWithin_of_forall fun _ hε ↦ integrableOn_inv_sub_smul_of_memLp le_rfl
+        ENNReal.one_ne_top (memLp_one_iff_integrable.2 hg) x hε))
+  filter_upwards [ae_all_iff.2 h] with x hx
+  obtain ⟨n, hn⟩ := exists_nat_gt ‖x‖
+  exact hx n (mem_ball_zero_iff.2 hn)
 
 end TauCeti

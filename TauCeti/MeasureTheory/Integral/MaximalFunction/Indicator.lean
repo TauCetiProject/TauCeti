@@ -28,8 +28,10 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 Let `f = 1_{[a, b]}` on `ℝ`, with `a < b`, and let `M f` be its centred Hardy–Littlewood maximal
 function for Lebesgue measure (`TauCeti.maximalFunction`). The maximal function of the indicator
-of any measurable set is at most `1` (`TauCeti.maximalFunction_indicator_one_le_one`), and this
-file computes `M f` exactly:
+of any measurable set is at most `1` (`TauCeti.maximalFunction_indicator_one_le_one`) and at least
+the proportion of each ball about the point that the set covers
+(`MeasurableSet.measure_inter_ball_div_le_maximalFunction_indicator_one`), and this file computes
+`M f` exactly:
 
 * `M f x = 1` for `a < x < b` (`TauCeti.maximalFunction_indicator_Icc_of_mem_Ioo`);
 * `M f x = (b - a) / (2 (x - a))` for `x ≥ b`
@@ -85,9 +87,9 @@ open scoped ENNReal Topology
 
 /-- The proportion of a ball covered by a measurable set is bounded by the maximal function
 of its indicator at the centre. -/
-theorem measure_inter_ball_div_le_maximalFunction_indicator_one {X G : Type*} [PseudoMetricSpace X]
-    [MeasurableSpace X] [SeminormedAddCommGroup G] [One G] [NormOneClass G] {μ : Measure X}
-    {s : Set X} (hs : MeasurableSet s) (x : X) (r : ℝ) :
+theorem _root_.MeasurableSet.measure_inter_ball_div_le_maximalFunction_indicator_one
+    {X G : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [SeminormedAddCommGroup G] [One G]
+    [NormOneClass G] {μ : Measure X} {s : Set X} (hs : MeasurableSet s) (x : X) (r : ℝ) :
     μ (s ∩ ball x r) / μ (ball x r) ≤ maximalFunction μ (s.indicator (1 : X → G)) x := by
   by_cases hr : 0 < r
   · rw [← setLAverage_enorm_indicator_one (G := G) hs]

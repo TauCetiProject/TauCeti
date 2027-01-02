@@ -400,8 +400,7 @@ end Smul
 value. -/
 theorem hasHilbertTransformAt_zero_of_not_completeSpace (hE : ¬CompleteSpace E)
     (f : ℝ → E) (x : ℝ) : HasHilbertTransformAt f 0 x := by
-  simp [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_def,
-    integral_of_not_completeSpace hE]
+  simp [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_eq_zero_of_not_completeSpace hE]
 
 /-- The truncated Hilbert transform is additive on functions whose truncated integrals at `x`
 converge absolutely. -/
