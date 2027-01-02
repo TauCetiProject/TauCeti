@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Algebra
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
+import Mathlib.Topology.Algebra.UniformRing
 
 /-!
 # Subalgebras of a topological ring
@@ -18,6 +19,9 @@ for subalgebras, so instance search does not find it for a subalgebra over a com
 ## Main declarations
 
 * `Subalgebra.dense_iUnion_of_dense_adjoin`: density from generators in a directed union.
+
+* `Subalgebra.exists_continuousAlgHom_topologicalClosure`: a uniformly continuous algebra
+  homomorphism from a subalgebra to a complete algebra extends to the topological closure.
 
 * `Subalgebra.instIsTopologicalRing`: a subalgebra of a topological ring is a topological ring.
 -/
@@ -53,5 +57,27 @@ theorem dense_iUnion_of_dense_adjoin {C D X ι : Type*} [CommSemiring C] [Semiri
     exact (le_iSup S j) hj
   have hd' := hd.mono (SetLike.coe_subset_coe.mpr h)
   rwa [Subalgebra.topologicalClosure_coe, dense_closure] at hd'
+
+/-- **Extension by continuity.** A uniformly continuous algebra homomorphism from a subalgebra `S`
+to a complete Hausdorff algebra extends to a continuous algebra homomorphism on the topological
+closure of `S`. -/
+theorem exists_continuousAlgHom_topologicalClosure {R A B : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [UniformSpace A] [IsTopologicalSemiring A] [Semiring B] [Algebra R B]
+    [UniformSpace B] [IsTopologicalSemiring B] [CompleteSpace B] [T2Space B] {S : Subalgebra R A}
+    (f : S →ₐ[R] B) (hf : UniformContinuous f) :
+    ∃ g : S.topologicalClosure →A[R] B,
+      ∀ (x : S) (hx : (x : A) ∈ S.topologicalClosure), g ⟨x, hx⟩ = f x := by
+  let i := inclusion S.le_topologicalClosure
+  have hi : IsUniformInducing i.toRingHom := ⟨by
+    rw [uniformity_subtype, uniformity_subtype, Filter.comap_comap]
+    rfl⟩
+  have hd : DenseRange i.toRingHom :=
+    (denseRange_inclusion_iff S.le_topologicalClosure).mpr subset_rfl
+  have hg (x) : IsDenseInducing.extendRingHom hi hd (f := f.toRingHom) hf (i x) = f x :=
+    IsDenseInducing.extendRingHom_eq hi hd hf x
+  exact ⟨
+    { toRingHom := IsDenseInducing.extendRingHom hi hd (f := f.toRingHom) hf
+      commutes' r := (congrArg _ (i.commutes r).symm).trans ((hg _).trans (f.commutes r))
+      cont := IsDenseInducing.continuous_extendRingHom hi hd hf }, fun x _ ↦ hg x⟩
 
 end Subalgebra

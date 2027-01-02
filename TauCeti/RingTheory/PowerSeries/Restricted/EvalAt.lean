@@ -38,6 +38,8 @@ The multivariate counterpart, for commutative targets, is `RingHom.restrictedEva
   with the same values on constants and on `X`.
 * `PowerSeries.IsRestricted.continuous_evalAtHom` and `PowerSeries.IsRestricted.eq_evalAtHom`:
   continuity and uniqueness of evaluation into an algebra with a bounded scalar action.
+* `PowerSeries.IsRestricted.evalAtContinuousAlgHom`: evaluation into such an algebra as a continuous
+  algebra homomorphism.
 
 ## References
 
@@ -120,6 +122,22 @@ theorem eq_evalAtHom {ψ : IsRestricted.subring (R := R) c →+* A} (hψ : Conti
     ψ = evalAtHom R hb := by
   rw [evalAtHom_eq_evalAtHomOfBound]
   exact eq_evalAtHomOfBound _ hb hψ hC hX
+
+variable (R) in
+/-- **Evaluation of restricted series at `b`** as a continuous algebra homomorphism from the series
+restricted at `c` to an algebra with a bounded scalar action, for a point `b` with `‖b‖ ≤ c`. -/
+noncomputable def evalAtContinuousAlgHom : IsRestricted.subring (R := R) c →A[R] A where
+  toRingHom := evalAtHom R hb
+  commutes' a := (DFunLike.congr_fun (evalAtHom_eq_evalAtHomOfBound hb) _).trans
+    (evalAtHomOfBound_algebraMap _ hb a)
+  cont := continuous_evalAtHom hb
+
+/-- The continuous algebra homomorphism of evaluation at `b` sends a restricted series `f` to
+`f(b)`. -/
+@[simp]
+theorem evalAtContinuousAlgHom_apply (f : IsRestricted.subring (R := R) c) :
+    evalAtContinuousAlgHom R hb f = (f : PowerSeries R).evalAt b :=
+  evalAtHom_apply hb f
 
 end BoundedSMul
 
