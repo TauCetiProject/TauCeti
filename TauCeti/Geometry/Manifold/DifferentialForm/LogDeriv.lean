@@ -60,6 +60,10 @@ in `TauCeti.Geometry.Manifold.DeRham.LogDeriv`.
   vanish.
 * `TauCeti.mlogDeriv_eq_zero_iff`: where `u` does not vanish, `dlog u` vanishes exactly when `du`
   does; `TauCeti.mlogDeriv_const`: constants have vanishing logarithmic derivative.
+* `TauCeti.mlogDeriv_mul`, `TauCeti.mlogDeriv_inv`, `TauCeti.mpullback_mlogDeriv`: `dlog` turns
+  products into sums and inverses into negatives, and is natural.
+* `TauCeti.mextDeriv_ofFunction_log_norm_sq`: `d log |u|² = dlog u + conj (dlog u)` at a point where
+  `u` is differentiable.
 * `TauCeti.mlogDeriv_eq_zero_iff_eq_const`: on a connected manifold the kernel of `dlog` on
   nowhere-vanishing functions is the constants.
 * `TauCeti.IsPrimitiveOn.eventually_mul_exp_neg_eq`: for a primitive `g` of `dlog u`, the
@@ -197,6 +201,76 @@ theorem mlogDeriv_mul {u v : M → ℂ} {x : M} (hu : MDifferentiableAt I 𝓘(�
     Pi.mul_apply]
   field_simp
   ring
+
+/-- The logarithmic derivative of `u⁻¹` is the negative of that of `u`. Both vanish where `u` vanishes
+or is not differentiable. -/
+@[simp]
+theorem mlogDeriv_inv (u : M → ℂ) : mlogDeriv I u⁻¹ = -mlogDeriv I u := by
+  funext x
+  ext w
+  rw [Pi.neg_apply, _root_.neg_apply, mlogDeriv_apply, mlogDeriv_apply, Pi.inv_apply, inv_inv]
+  by_cases hx : u x = 0
+  · simp [hx]
+  have hinv {z : ℂ} (hz : z ≠ 0) := (hasFDerivAt_inv hz).restrictScalars ℝ
+  by_cases hu : MDifferentiableAt I 𝓘(ℝ, ℂ) u x
+  · have h := mvfderiv_comp_apply_of_differentiableAt (hinv hx).differentiableAt hu (w 0)
+    rw [(hinv hx).fderiv, ContinuousLinearMap.coe_restrictScalars',
+      ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, Function.comp_def] at h
+    rw [Pi.inv_def, h]
+    field_simp
+  · have hu' : ¬MDifferentiableAt I 𝓘(ℝ, ℂ) u⁻¹ x := fun h ↦ hu <| by
+      have hx' : u⁻¹ x ≠ 0 := inv_ne_zero hx
+      simpa only [Function.comp_def, Pi.inv_apply, inv_inv] using
+        (hinv hx').differentiableAt.comp_mdifferentiableAt h
+    simp [mvfderiv_zero_of_not_mdifferentiableAt hu, mvfderiv_zero_of_not_mdifferentiableAt hu']
+
+/-- The differential of `log |u|²` is the sum of `dlog u` and its conjugate, at every point where
+`u` is differentiable. Both sides vanish where `u` does. -/
+theorem mextDeriv_ofFunction_log_norm_sq {u : M → ℂ} {x : M}
+    (hu : MDifferentiableAt I 𝓘(ℝ, ℂ) u x) :
+    mextDeriv (RoughForm.ofFunction I fun y ↦ (Real.log (‖u y‖ ^ 2) : ℂ)) x =
+      mlogDeriv I u x + RoughForm.mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (mlogDeriv I u) x := by
+  ext w
+  rw [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    _root_.add_apply, RoughForm.mapCoeff_apply, mlogDeriv_apply]
+  by_cases hx : u x = 0
+  · suffices h : mvfderiv I (fun y ↦ (Real.log (‖u y‖ ^ 2) : ℂ)) x = 0 by
+      rw [h]
+      simp [hx]
+    by_cases hd : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ (Real.log (‖u y‖ ^ 2) : ℂ)) x
+    swap
+    · exact mvfderiv_zero_of_not_mdifferentiableAt hd
+    -- If `log |u|²` is continuous at the zero `x` of `u`, then `u = 0` near `x`.
+    have hlog : ∀ᶠ y in 𝓝 x, -1 < Real.log (‖u y‖ ^ 2) := by
+      have h : Tendsto (fun y ↦ Real.log (‖u y‖ ^ 2)) (𝓝 x) (𝓝 0) := by
+        simpa [Function.comp_def, hx] using
+          (continuous_re.continuousAt.comp hd.continuousAt).tendsto
+      exact h.eventually_const_lt (by norm_num)
+    have hsmall : ∀ᶠ y in 𝓝 x, ‖u y‖ ^ 2 < Real.exp (-1) := by
+      have h : Tendsto (fun y ↦ ‖u y‖ ^ 2) (𝓝 x) (𝓝 0) := by
+        simpa [hx] using hu.continuousAt.tendsto.norm.pow 2
+      exact h.eventually_lt_const (Real.exp_pos _)
+    have h0 : (fun y ↦ (Real.log (‖u y‖ ^ 2) : ℂ)) =ᶠ[𝓝 x] fun _ ↦ 0 := by
+      filter_upwards [hlog, hsmall] with y hy hy'
+      by_contra hne
+      have hpos : 0 < ‖u y‖ ^ 2 := (sq_nonneg _).lt_of_ne fun h ↦ hne (by simp [← h])
+      exact hy.not_ge ((Real.log_lt_iff_lt_exp hpos).2 hy').le
+    rw [h0.mvfderiv_eq, mvfderiv_eq_zero_iff.2 (mfderiv_const ..)]
+  have hL := hasFDerivAt_ofReal_log_norm_sq hx
+  have h := mvfderiv_comp_apply_of_differentiableAt hL.differentiableAt hu (w 0)
+  rw [hL.fderiv, _root_.add_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.mul_apply', Function.comp_def] at h
+  exact h
+
+/-- The logarithmic derivative is natural: the pullback of `dlog u` along `f` is `dlog (u ∘ f)`. -/
+theorem mpullback_mlogDeriv {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    {u : M → ℂ} {f : N → M} {x : N} (hu : MDifferentiableAt I 𝓘(ℝ, ℂ) u (f x))
+    (hf : MDifferentiableAt I' I f x) :
+    mpullback I' I f (mlogDeriv I u) x = mlogDeriv I' (u ∘ f) x := by
+  ext w
+  rw [mpullback_apply, mlogDeriv_apply, mlogDeriv_apply, mvfderiv_comp_apply x hu hf,
+    Function.comp_apply]
 
 /-- Near a point `x` where it does not vanish, a `C^n` complex function `u` is `u x` times the
 exponential of a `C^n` function `g`, the branch `log (u / u x)` on the open set where `u / u x`
@@ -438,10 +512,9 @@ theorem mlogDeriv_const {c : ℂ} (hc : c ≠ 0) :
 @[simp]
 theorem mlogDeriv_inv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     mlogDeriv u⁻¹ ((contDiffOn_inv ℝ).contMDiffOn.comp_contMDiff hu hu₀)
-      (fun x ↦ inv_ne_zero (hu₀ x)) = -mlogDeriv u hu hu₀ := by
-  have h : u⁻¹ * u = fun _ ↦ 1 := funext fun x ↦ inv_mul_cancel₀ (hu₀ x)
-  rw [eq_neg_iff_add_eq_zero, ← mlogDeriv_mul]
-  simp only [h, mlogDeriv_const one_ne_zero]
+      (fun x ↦ inv_ne_zero (hu₀ x)) = -mlogDeriv u hu hu₀ :=
+  Subtype.ext <| by
+    rw [coe_mlogDeriv, TauCeti.mlogDeriv_inv, NegMemClass.coe_neg, coe_mlogDeriv]
 
 /-- The function `log |u|²` turns products into sums. -/
 theorem logNormSq_mul (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0)
@@ -485,18 +558,10 @@ theorem mextDerivₗ_mlogDeriv (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : 
 theorem mextDerivₗ_logNormSq (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u) (hu₀ : ∀ x, u x ≠ 0) :
     mextDerivₗ I 0 (logNormSq u hu hu₀) =
       mlogDeriv u hu hu₀ + mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) (mlogDeriv u hu hu₀) :=
-  SmoothBundleForm.ext fun x w ↦ by
-    have hL := Complex.hasFDerivAt_ofReal_log_norm_sq (hu₀ x)
-    rw [mextDerivₗ_apply, coe_logNormSq, mextDeriv_ofFunction,
-      ContinuousAlternatingMap.ofSubsingleton_apply_apply]
-    have h := mvfderiv_comp_apply_of_differentiableAt hL.differentiableAt
-      (hu.mdifferentiable (by simp) x) (w 0)
-    rw [hL.fderiv, _root_.add_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.mul_apply'] at h
-    rw [Submodule.coe_add, Pi.add_apply, _root_.add_apply, coe_mapCoeff,
-      RoughForm.mapCoeff_apply, coe_mlogDeriv, mlogDeriv_apply]
-    rw [Function.comp_def] at h
-    exact h
+  Subtype.ext <| funext fun x ↦ by
+    rw [mextDerivₗ_apply, coe_logNormSq,
+      mextDeriv_ofFunction_log_norm_sq (hu.mdifferentiable (by simp) x), Submodule.coe_add,
+      Pi.add_apply, coe_mapCoeff, coe_mlogDeriv]
 
 end C2
 
@@ -521,10 +586,10 @@ theorem mpullback_logNormSq (hf : ContMDiff I' I ∞ f) (hu : ContMDiff I 𝓘(�
 theorem mpullback_mlogDeriv (hf : ContMDiff I' I ∞ f) (hu : ContMDiff I 𝓘(ℝ, ℂ) ∞ u)
     (hu₀ : ∀ x, u x ≠ 0) : mpullback f hf (mlogDeriv u hu hu₀) =
       mlogDeriv (u ∘ f) (hu.comp hf) fun x ↦ hu₀ (f x) :=
-  SmoothBundleForm.ext fun x w ↦ by
-    rw [mpullback_apply, coe_mlogDeriv, coe_mlogDeriv, mlogDeriv_apply, mlogDeriv_apply,
-      mvfderiv_comp_apply x (hu.mdifferentiable (by simp) (f x)) (hf.mdifferentiable (by simp) x),
-      Function.comp_apply]
+  Subtype.ext <| funext fun x ↦ by
+    rw [coe_mpullback, coe_mlogDeriv, coe_mlogDeriv,
+      TauCeti.mpullback_mlogDeriv (hu.mdifferentiable (by simp) (f x))
+        (hf.mdifferentiable (by simp) x)]
 
 end Pullback
 

@@ -21,7 +21,7 @@ logarithm is smooth away from `0` (`ContDiff.log`).
 
 * `ContDiffAt.log_norm_sq`: `log ‖f‖²` is `Cⁿ` at a point where `f` is `Cⁿ` and nonzero.
 * `ContDiff.log_norm_sq`: `log ‖f‖²` is `Cⁿ` when `f` is `Cⁿ` and nowhere zero.
-* `Complex.hasFDerivAt_ofReal_log_norm_sq`: on `ℂ`, the differential of `log |z|²` at `z ≠ 0` is
+* `TauCeti.hasFDerivAt_ofReal_log_norm_sq`: on `ℂ`, the differential of `log |z|²` at `z ≠ 0` is
   `w ↦ w / z + conj (w / z)`.
 -/
 
@@ -45,7 +45,7 @@ theorem ContDiff.log_norm_sq (hf : ContDiff ℝ n f) (h : ∀ x, f x ≠ 0) :
 omit 𝕜 in
 /-- The differential of `log |z|²`, as a complex-valued function on `ℂ`, at a point `z ≠ 0` is
 `w ↦ z⁻¹ w + conj (z⁻¹ w)`. -/
-theorem Complex.hasFDerivAt_ofReal_log_norm_sq {z : ℂ} (hz : z ≠ 0) :
+theorem TauCeti.hasFDerivAt_ofReal_log_norm_sq {z : ℂ} (hz : z ≠ 0) :
     HasFDerivAt (fun w : ℂ ↦ (Real.log (‖w‖ ^ 2) : ℂ))
       (ContinuousLinearMap.mul ℝ ℂ z⁻¹ +
         (Complex.conjCLE : ℂ →L[ℝ] ℂ) ∘L ContinuousLinearMap.mul ℝ ℂ z⁻¹) z := by

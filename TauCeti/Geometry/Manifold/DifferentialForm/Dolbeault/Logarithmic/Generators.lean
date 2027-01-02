@@ -266,9 +266,9 @@ theorem mpullbackAlgHom_mem_smoothLogFormsOf (hg : MDifferentiable 𝓘(ℂ, E')
   rcases mem_smoothLogFormsOf.1 hx with rfl | rfl | rfl <;> rw [mpullbackAlgHom_of]
   · rw [mpullback_logNormSq]
     exact .inl rfl
-  · rw [mpullback_mlogDeriv]
+  · rw [SmoothForm.mpullback_mlogDeriv]
     exact .inr (.inl rfl)
-  · rw [SmoothForm.mpullback_mapCoeff, mpullback_mlogDeriv]
+  · rw [SmoothForm.mpullback_mapCoeff, SmoothForm.mpullback_mlogDeriv]
     exact .inr (.inr rfl)
 
 /-- **Pullback of logarithmic forms.** For a commutative square `j' ∘ g = h ∘ j` of holomorphic
