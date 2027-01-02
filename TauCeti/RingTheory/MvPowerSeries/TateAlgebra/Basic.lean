@@ -89,7 +89,9 @@ largest summand, so Mathlib's dominant-antidiagonal theorem applies.
   homomorphism of restricted-series subrings; `MvPowerSeries.IsRestricted.norm_renameAlgHom`: it
   preserves the Gauss norm; and `MvPowerSeries.IsRestricted.renameAlgHom_renameAlgHom` and
   `MvPowerSeries.IsRestricted.renameAlgEquiv_renameAlgHom`: renaming along two maps in turn is
-  renaming along their composite.
+  renaming along their composite, with the forms
+  `MvPowerSeries.IsRestricted.renameAlgHom_renameAlgHom_const` and
+  `MvPowerSeries.IsRestricted.renameAlgEquiv_renameAlgHom_const` at constant polyradii.
 * `MvPowerSeries.IsRestricted.coeff_renameAlgEquiv`: renaming moves each coefficient along `e`;
   `MvPowerSeries.IsRestricted.renameAlgEquiv_X`: it sends `X i` to `X (e i)`; and
   `TauCeti.MvPowerSeries.renameAlgEquiv_polynomialToRestricted`: it extends the renaming of
@@ -869,6 +871,28 @@ theorem IsRestricted.renameAlgEquiv_renameAlgHom {υ : Type*} (f : υ ↪ σ) (e
     (x : IsRestricted.subring (R := R) ((c ∘ e) ∘ f)) :
     renameAlgEquiv e c (renameAlgHom f (c ∘ e) x) = renameAlgHom (f.trans e.toEmbedding) c x :=
   Subtype.ext (rename_rename _ _ _)
+
+/-- **Renaming along two embeddings in turn at constant polyradii** is renaming along their
+composite. This is `IsRestricted.renameAlgHom_renameAlgHom` with the reindexed radii
+`(fun _ ↦ c) ∘ e` written `fun _ ↦ c`, so that it applies by rewriting at constant, for instance
+unit, radii. -/
+@[simp]
+theorem IsRestricted.renameAlgHom_renameAlgHom_const {υ : Type*} (f : υ ↪ σ) (e : σ ↪ τ) (c : ℝ)
+    (x : IsRestricted.subring (R := R) fun _ : υ ↦ c) :
+    renameAlgHom e (fun _ ↦ c) (renameAlgHom f (fun _ ↦ c) x) =
+      renameAlgHom (f.trans e) (fun _ ↦ c) x :=
+  renameAlgHom_renameAlgHom f e (fun _ ↦ c) x
+
+/-- **Renaming along an embedding and then along an equivalence at constant polyradii** is
+renaming along their composite. This is `IsRestricted.renameAlgEquiv_renameAlgHom` with the
+reindexed radii `(fun _ ↦ c) ∘ e` written `fun _ ↦ c`, so that it applies by rewriting at
+constant, for instance unit, radii. -/
+@[simp]
+theorem IsRestricted.renameAlgEquiv_renameAlgHom_const {υ : Type*} (f : υ ↪ σ) (e : σ ≃ τ) (c : ℝ)
+    (x : IsRestricted.subring (R := R) fun _ : υ ↦ c) :
+    renameAlgEquiv e (fun _ ↦ c) (renameAlgHom f (fun _ ↦ c) x) =
+      renameAlgHom (f.trans e.toEmbedding) (fun _ ↦ c) x :=
+  renameAlgEquiv_renameAlgHom f e (fun _ ↦ c) x
 
 /-- Reindexing positive polyradii keeps them positive. -/
 instance IsRestricted.fact_pos_comp {c : τ → ℝ} [∀ i, Fact (0 < c i)] (e : σ → τ) (i : σ) :

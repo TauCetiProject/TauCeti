@@ -358,22 +358,6 @@ private theorem renameAlgHom_one_congr {a b : ℕ} {e e' : Fin a ↪ Fin b} (h :
   obtain rfl : e = e' := Function.Embedding.ext h
   rfl
 
-/-- `IsRestricted.renameAlgHom_renameAlgHom` at unit radii, where `(fun _ ↦ 1) ∘ e` is written
-`fun _ ↦ 1` so that it can be used for rewriting. -/
-private theorem renameAlgHom_renameAlgHom_one {a b c : ℕ} (f : Fin a ↪ Fin b) (e : Fin b ↪ Fin c)
-    (x : IsRestricted.subring (R := R) fun _ : Fin a ↦ (1 : ℝ)) :
-    IsRestricted.renameAlgHom e (fun _ ↦ (1 : ℝ)) (IsRestricted.renameAlgHom f (fun _ ↦ 1) x) =
-      IsRestricted.renameAlgHom (f.trans e) (fun _ ↦ (1 : ℝ)) x :=
-  IsRestricted.renameAlgHom_renameAlgHom f e (fun _ ↦ 1) x
-
-/-- `IsRestricted.renameAlgEquiv_renameAlgHom` at unit radii, where `(fun _ ↦ 1) ∘ e` is written
-`fun _ ↦ 1` so that it can be used for rewriting. -/
-private theorem renameAlgEquiv_renameAlgHom_one {a b c : ℕ} (f : Fin a ↪ Fin b) (e : Fin b ≃ Fin c)
-    (x : IsRestricted.subring (R := R) fun _ : Fin a ↦ (1 : ℝ)) :
-    IsRestricted.renameAlgEquiv e (fun _ ↦ (1 : ℝ)) (IsRestricted.renameAlgHom f (fun _ ↦ 1) x) =
-      IsRestricted.renameAlgHom (f.trans e.toEmbedding) (fun _ ↦ (1 : ℝ)) x :=
-  IsRestricted.renameAlgEquiv_renameAlgHom f e (fun _ ↦ 1) x
-
 /-- **Exchanging the two blocks of variables moves the first block to the last**: at unit radii,
 renaming along `finAddFlip` sends `f(X₁, …, Xₖ)` to `f(X_{m+1}, …, X_{m+k})`. -/
 @[simp]
@@ -381,7 +365,7 @@ theorem renameAlgEquiv_finAddFlip_firstBlock
     (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :
     flip (ι₁[k, m] f) = ι₂[m, k] f := by
   rw [restrictedFinAddFirstBlockAlgHom_apply, restrictedFinAddLastBlockAlgHom_apply,
-    renameAlgEquiv_renameAlgHom_one]
+    IsRestricted.renameAlgEquiv_renameAlgHom_const]
   exact renameAlgHom_one_congr (fun i ↦ by simp) f
 
 /-- **Exchanging the two blocks of variables moves the last block to the first**: at unit radii,
@@ -391,7 +375,7 @@ theorem renameAlgEquiv_finAddFlip_lastBlock
     (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ)) :
     flip (ι₂[k, m] g) = ι₁[m, k] g := by
   rw [restrictedFinAddFirstBlockAlgHom_apply, restrictedFinAddLastBlockAlgHom_apply,
-    renameAlgEquiv_renameAlgHom_one]
+    IsRestricted.renameAlgEquiv_renameAlgHom_const]
   exact renameAlgHom_one_congr (fun j ↦ by simp) g
 
 /-- **Exchanging the two blocks of variables swaps the factors of a product**: at unit radii,
@@ -410,8 +394,8 @@ variables, to `f(x)` included into `k + (m + n)` variables. -/
 theorem renameAlgEquiv_finCongr_add_assoc_firstBlock_firstBlock
     (f : IsRestricted.subring (R := R) fun _ : Fin k ↦ (1 : ℝ)) :
     assoc (ι₁[k + m, n] (ι₁[k, m] f)) = ι₁[k, m + n] f := by
-  simp only [restrictedFinAddFirstBlockAlgHom_apply, renameAlgHom_renameAlgHom_one,
-    renameAlgEquiv_renameAlgHom_one]
+  simp only [restrictedFinAddFirstBlockAlgHom_apply, IsRestricted.renameAlgHom_renameAlgHom_const,
+    IsRestricted.renameAlgEquiv_renameAlgHom_const]
   exact renameAlgHom_one_congr (fun i ↦ Fin.ext (by simp)) f
 
 /-- **Reassociating the variables moves the middle block into the last**: at unit radii, renaming
@@ -423,7 +407,7 @@ theorem renameAlgEquiv_finCongr_add_assoc_firstBlock_lastBlock
     (g : IsRestricted.subring (R := R) fun _ : Fin m ↦ (1 : ℝ)) :
     assoc (ι₁[k + m, n] (ι₂[k, m] g)) = ι₂[k, m + n] (ι₁[m, n] g) := by
   simp only [restrictedFinAddFirstBlockAlgHom_apply, restrictedFinAddLastBlockAlgHom_apply,
-    renameAlgHom_renameAlgHom_one, renameAlgEquiv_renameAlgHom_one]
+    IsRestricted.renameAlgHom_renameAlgHom_const, IsRestricted.renameAlgEquiv_renameAlgHom_const]
   exact renameAlgHom_one_congr (fun j ↦ Fin.ext (by simp)) g
 
 /-- **Reassociating the variables keeps the last block last**: at unit radii, renaming along
@@ -433,8 +417,8 @@ block of `m + n` variables included as the last block of `k + (m + n)`. -/
 theorem renameAlgEquiv_finCongr_add_assoc_lastBlock
     (h : IsRestricted.subring (R := R) fun _ : Fin n ↦ (1 : ℝ)) :
     assoc (ι₂[k + m, n] h) = ι₂[k, m + n] (ι₂[m, n] h) := by
-  simp only [restrictedFinAddLastBlockAlgHom_apply, renameAlgHom_renameAlgHom_one,
-    renameAlgEquiv_renameAlgHom_one]
+  simp only [restrictedFinAddLastBlockAlgHom_apply, IsRestricted.renameAlgHom_renameAlgHom_const,
+    IsRestricted.renameAlgEquiv_renameAlgHom_const]
   exact renameAlgHom_one_congr (fun j ↦ Fin.ext (by simp [Nat.add_assoc])) h
 
 /-- **Reassociating the variables reassociates a product of three blocks**: at unit radii,

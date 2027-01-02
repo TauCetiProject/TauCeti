@@ -70,6 +70,8 @@ and reduces to `‖bᵢ‖ ≤ 1` when the target is a complete nonarchimedean n
   continuous extension exists if and only if `∀ i, ‖bᵢ‖ ≤ 1`.
 * `TauCeti.MvPowerSeries.restrictedRename_id`, `TauCeti.MvPowerSeries.restrictedRename_comp`:
   renaming along the identity is the identity, and successive renamings compose.
+* `TauCeti.MvPowerSeries.restrictedRename_eq_renameAlgHom`: along an embedding, it is
+  `MvPowerSeries.IsRestricted.renameAlgHom` at unit radii.
 
 ## References
 
@@ -314,6 +316,16 @@ theorem restrictedRename_restrictedRename {n : ℕ} (g : Fin k → Fin n) (f : F
     (x : IsRestricted.subring (R := R) (fun _ : Fin m ↦ 1)) :
     restrictedRename g (restrictedRename f x) = restrictedRename (g ∘ f) x :=
   congr($(restrictedRename_comp g f) x)
+
+/-- **Renaming along an embedding is `IsRestricted.renameAlgHom`**: for injective `e`,
+`restrictedRename e` agrees with renaming along the embedding `e` at unit radii, so both maps share
+one API. -/
+theorem restrictedRename_eq_renameAlgHom (e : Fin m ↪ Fin k) :
+    restrictedRename (R := R) e = IsRestricted.renameAlgHom e fun _ ↦ 1 :=
+  isRestricted_subring_algHom_ext_of_continuous (continuous_restrictedRename e)
+    (IsRestricted.isometry_renameAlgHom e _).continuous fun i ↦ by
+      rw [restrictedRename_X]
+      exact (IsRestricted.renameAlgHom_X e _ i).symm
 
 end Rename
 
