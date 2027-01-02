@@ -13,9 +13,10 @@ import TauCeti.Algebra.Module.ProjectiveCover.Radical
 import TauCeti.Order.Extension.Refine
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Comparison
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Quasihereditary.Dimension
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Strong.Hereditary
 
 /-!
-# Heredity from quasiheredity for every order
+# Heredity and quasiheredity for every adapted order
 
 A ring with labelled projective covers is left hereditary if it is quasihereditary
 for every linear order on the labels. Putting each label last shows that the
@@ -24,8 +25,13 @@ Now a nonzero second extension between simples would violate
 `IsQuasihereditary.le_height_add_height_of_ext_ne_zero` in an order putting their
 labels first.
 
-For Artin algebras this gives the left-module version of the converse of
-Flores, Kimura and Rognerud, Proposition 2.14, using finite standard flags.
+For a left Artinian ring the converse extends Flores, Kimura and Rognerud,
+Proposition 2.14, to left modules over such rings. The Jacobson radical is
+nilpotent and each standard kernel is a submodule of a Noetherian projective
+cover, so `IsAdapted.isLeftStronglyQuasihereditary` applies to every adapted
+partial order. Thus one can test heredity using either all linear orders
+or all adapted partial orders.
+
 For the formulation by heredity chains over semiprimary rings, see Gao,
 Koenig and Psaroudakis, Corollary 3.1.
 
@@ -115,5 +121,24 @@ theorem globalDimension_le_one_of_forall_isAdapted_imp_isQuasihereditary
     globalDimension.{u} R ≤ 1 :=
   globalDimension_le_one_of_forall_isQuasihereditary D fun o ↦
     h o.toPartialOrder (isAdapted_of_total D)
+
+variable [IsArtinianRing R]
+
+/-- A left Artinian ring is left hereditary exactly when every adapted partial
+order on the fixed simple labels makes it quasihereditary. -/
+theorem globalDimension_le_one_iff_forall_isAdapted_imp_isQuasihereditary :
+    globalDimension.{u} R ≤ 1 ↔ ∀ (_ : PartialOrder I), IsAdapted D → IsQuasihereditary D := by
+  refine ⟨?_, globalDimension_le_one_of_forall_isAdapted_imp_isQuasihereditary D⟩
+  rw [globalDimension_eq_globalDimension.{u, v} R]
+  intro hd _ ha
+  exact ((isLeftStronglyQuasihereditary_iff D).mp
+    (ha.isLeftStronglyQuasihereditary hd (IsArtinianRing.isNilpotent_jacobson R))).1
+
+/-- A left Artinian ring is left hereditary exactly when every linear order
+on the fixed simple labels makes it quasihereditary. -/
+theorem globalDimension_le_one_iff_forall_linearOrder :
+    globalDimension.{u} R ≤ 1 ↔ ∀ (_ : LinearOrder I), IsQuasihereditary D :=
+  ⟨fun hd o ↦ (globalDimension_le_one_iff_forall_isAdapted_imp_isQuasihereditary D).mp hd
+    o.toPartialOrder (isAdapted_of_total D), globalDimension_le_one_of_forall_isQuasihereditary D⟩
 
 end TauCeti.StratifiedAlgebras
