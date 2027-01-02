@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.TightNormed
-import Mathlib.Topology.MetricSpace.Equicontinuity
+public import Mathlib.Topology.MetricSpace.Equicontinuity
 import Mathlib.Topology.Metrizable.Basic
 import Mathlib.Tactic.Positivity
 
@@ -150,6 +150,20 @@ theorem isTightMeasureSet_range_of_tendsto_resolventTransform {μ : ℕ → Meas
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hR
     (Eventually.of_forall fun _ ↦ zero_le) ((eventually_gt_atTop 0).mono hbound)
 
+/-- Resolvent transforms of real probability measures are equicontinuous off the real axis. -/
+theorem ProbabilityMeasure.equicontinuousAt_resolventTransform {z : ℂ} (hz : z.im ≠ 0) :
+    EquicontinuousAt (fun ρ : ProbabilityMeasure ℝ ↦ resolventTransform (ρ : Measure ℝ)) z := by
+  refine Metric.equicontinuousAt_of_continuity_modulus
+    (fun w ↦ ‖z - w‖ / (|z.im| * |w.im|)) ?_ _ ?_
+  · have : Tendsto (fun w : ℂ ↦ ‖z - w‖ / (|z.im| * |w.im|)) (𝓝 z)
+        (𝓝 (‖z - z‖ / (|z.im| * |z.im|))) :=
+      ((tendsto_const_nhds.sub tendsto_id).norm.div
+        (tendsto_const_nhds.mul (continuous_im.tendsto z).abs)
+        (mul_ne_zero (abs_ne_zero.2 hz) (abs_ne_zero.2 hz)))
+    simpa using this
+  · filter_upwards [(continuous_im.tendsto z).eventually_ne hz] with w hw ρ
+    simpa [dist_eq_norm] using norm_resolventTransform_sub_le (μ := (ρ : Measure ℝ)) hz hw
+
 /-- If the resolvent transforms of probability measures `μᵢ` converge to a function `f` on a set
 `D`, then they converge to `f z` at every nonreal point `z` of the closure of `D` at which `f` is
 continuous within `D`. The transforms are uniformly Lipschitz on each half-plane
@@ -159,19 +173,7 @@ theorem tendsto_resolventTransform_of_mem_closure {μ : ι → Measure ℝ}
     (h : ∀ w ∈ D, Tendsto (fun i ↦ resolventTransform (μ i) w) l (𝓝 (f w)))
     {z : ℂ} (hz : z.im ≠ 0) (hf : ContinuousWithinAt f D z) (hzD : z ∈ closure D) :
     Tendsto (fun i ↦ resolventTransform (μ i) z) l (𝓝 (f z)) := by
-  -- The transforms of all probability measures are equicontinuous at `z`.
-  have hF : EquicontinuousAt
-      (fun ρ : ProbabilityMeasure ℝ ↦ resolventTransform (ρ : Measure ℝ)) z := by
-    refine Metric.equicontinuousAt_of_continuity_modulus
-      (fun w ↦ ‖z - w‖ / (|z.im| * |w.im|)) ?_ _ ?_
-    · have : Tendsto (fun w : ℂ ↦ ‖z - w‖ / (|z.im| * |w.im|)) (𝓝 z)
-          (𝓝 (‖z - z‖ / (|z.im| * |z.im|))) :=
-        ((tendsto_const_nhds.sub tendsto_id).norm.div
-          (tendsto_const_nhds.mul (continuous_im.tendsto z).abs)
-          (mul_ne_zero (abs_ne_zero.2 hz) (abs_ne_zero.2 hz)))
-      simpa using this
-    · filter_upwards [(continuous_im.tendsto z).eventually_ne hz] with w hw ρ
-      simpa [dist_eq_norm] using norm_resolventTransform_sub_le (μ := (ρ : Measure ℝ)) hz hw
+  have hF := ProbabilityMeasure.equicontinuousAt_resolventTransform hz
   exact (hF.comp fun i ↦ ⟨μ i, inferInstance⟩).tendsto_of_mem_closure hf h hzD
 
 /-- If the resolvent transforms of probability measures `μᵢ` converge to those of a probability
@@ -186,6 +188,21 @@ theorem tendsto_resolventTransform_of_subset_closure {μ : ι → Measure ℝ}
     Tendsto (fun i ↦ resolventTransform (μ i) z) l (𝓝 (resolventTransform ν z)) :=
   tendsto_resolventTransform_of_mem_closure h hz.ne'
     (analyticOnNhd_resolventTransform_setOf_im_pos z hz).continuousAt.continuousWithinAt (hD hz)
+
+/-- Weak convergence of finite measures on `ℝ` gives convergence of the derivatives of their
+resolvent transforms at every point off the real axis. -/
+theorem FiniteMeasure.tendsto_deriv_resolventTransform_of_tendsto {μs : ι → FiniteMeasure ℝ}
+    {μ : FiniteMeasure ℝ} (h : Tendsto μs l (𝓝 μ)) {z : ℂ} (hz : z.im ≠ 0) :
+    Tendsto (fun i ↦ deriv (resolventTransform (μs i : Measure ℝ)) z) l
+      (𝓝 (deriv (resolventTransform (μ : Measure ℝ)) z)) := by
+  simp_rw [fun ν : FiniteMeasure ℝ ↦
+    (hasDerivAt_resolventTransform_of_im_ne_zero (μ := (ν : Measure ℝ)) hz).deriv]
+  have hb (x : ℝ) : ‖resolvent z x ^ 2‖ ≤ |z.im|⁻¹ ^ 2 := by
+    rw [norm_pow]
+    gcongr
+    exact norm_resolvent_real_le z x hz
+  exact FiniteMeasure.tendsto_integral_of_continuous_of_norm_le _
+    ((continuous_resolvent_real hz).pow 2) hb h
 
 /-- Weak convergence of finite measures on `ℝ` gives convergence of their resolvent
 transforms at varying spectral parameters with a nonreal limit. -/

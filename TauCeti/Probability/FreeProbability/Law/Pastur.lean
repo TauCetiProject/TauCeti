@@ -10,7 +10,7 @@ public import TauCeti.Probability.FreeProbability.Law.RTransform
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.CompactSupport
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
-import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import TauCeti.MeasureTheory.Measure.ResolventTransform.ContinuityTheorem
 import TauCeti.MeasureTheory.Measure.Support.Bounded
 
 /-!
@@ -272,15 +272,8 @@ theorem existsUnique_forall_isPasturSolution_resolventTransform (ν : Measure �
       tendsto_const_nhds tendsto_const_nhds (.of_forall fun k ↦ ?_)
     simpa only [μs, ProbabilityMeasure.coe_mk, Function.comp_apply,
       ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure] using hsol k
-  have htight : IsTightMeasureSet (Set.range fun k ↦ (μs k : Measure ℝ)) :=
-    isTightMeasureSet_range_of_tendsto_resolventTransform
-      (tendsto_mul_I_mul_of_isPasturSolution hf) fun y hy ↦ hμs _ (by simpa using hy)
-  have hacc : Complex.I ∈ closure ({z : ℂ | 0 < z.im} \ {Complex.I}) :=
-    mem_closure_ne_iff_frequently_within.2 (eventually_nhdsWithin_of_eventually_nhds
-      ((isOpen_lt continuous_const Complex.continuous_im).mem_nhds (by simp))).frequently
-  obtain ⟨μ, hμ, -⟩ :=
-    ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
-      htight (by simp) hacc hμs
+  obtain ⟨μ, hμ⟩ := ProbabilityMeasure.exists_tendsto_of_tendsto_resolventTransform
+    (μs := μs) (tendsto_mul_I_mul_of_isPasturSolution hf) fun y hy ↦ hμs _ (by simpa using hy)
   exact ⟨μ, fun z hz ↦ tendsto_nhds_unique
     (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto hμ hz.ne') (hμs z hz)⟩
 

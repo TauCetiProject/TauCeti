@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Density
-import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import TauCeti.MeasureTheory.Measure.ResolventTransform.ContinuityTheorem
 import TauCeti.Probability.Distributions.MarchenkoPastur.BoundaryValue
 
 /-!
@@ -395,8 +395,8 @@ private lemma exists_tendsto_normalize (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y �
       ((isOpen_lt continuous_const continuous_im).inter_closure ⟨hz, hD hz⟩)
   have hmean := (tendsto_integral_div_one_add_mul_companion hν hy hint).const_mul (-(M : ℂ)⁻¹)
   rw [← hMν, neg_mul, inv_mul_cancel₀ hM₀'] at hmean
-  have htight := isTightMeasureSet_range_of_tendsto_resolventTransform
-    (μ := fun n ↦ ((ρs n).normalize : Measure ℝ)) (g := fun z ↦ (M : ℂ)⁻¹ *
+  obtain ⟨τ, hτ⟩ := ProbabilityMeasure.exists_tendsto_of_tendsto_resolventTransform
+    (μs := fun n ↦ (ρs n).normalize) (g := fun z ↦ (M : ℂ)⁻¹ *
       (-z⁻¹ * ∫ t : ℝ, (t : ℂ) / (1 + t * generalizedMarchenkoPasturCompanion y ν z) ∂ν))
     (hmean.congr' <| by
       filter_upwards [eventually_gt_atTop 0] with η hη
@@ -404,12 +404,6 @@ private lemma exists_tendsto_normalize (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y �
       linear_combination (M : ℂ)⁻¹ * (∫ t : ℝ, (t : ℂ) /
         (1 + t * generalizedMarchenkoPasturCompanion y ν (η * I)) ∂ν) * mul_inv_cancel₀ hη')
     fun η hη ↦ hnorm _ (by simpa using hη)
-  have hI : (I : ℂ) ∈ closure ({z : ℂ | 0 < z.im} \ {I}) :=
-    mem_closure_ne_iff_frequently_within.2 (eventually_nhdsWithin_of_eventually_nhds
-      ((isOpen_lt continuous_const continuous_im).mem_nhds (by simp))).frequently
-  obtain ⟨τ, hτ, -⟩ :=
-    ProbabilityMeasure.existsUnique_tendsto_of_isTightMeasureSet_of_tendsto_resolventTransform
-      (D := {z : ℂ | 0 < z.im}) (z₀ := I) htight (by simp) hI hnorm
   exact ⟨τ, hτ, fun z hz ↦ tendsto_nhds_unique
     (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto hτ hz.ne') (hnorm z hz)⟩
 
