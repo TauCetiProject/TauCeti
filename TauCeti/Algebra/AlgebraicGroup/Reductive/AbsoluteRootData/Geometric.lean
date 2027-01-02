@@ -14,7 +14,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Pinning.ScalarConjugation
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 
 /-!
 # Realizing the absolute root datum on a geometric Borel pair
@@ -306,23 +308,14 @@ private noncomputable abbrev standardBorel : HopfIdeal C F :=
   A.borel.comapOfSurjective A.fiber.identify.inv.hom
     (ConcreteCategory.bijective_of_isIso A.fiber.identify.inv).2
 
-private noncomputable abbrev permutation (σ : Field.absoluteGaloisGroup k) :
-    (ULift.{u} (Fin A.rank) →₀ ℤ) ≃+ (ULift.{u} (Fin A.rank) →₀ ℤ) :=
-  AddEquiv.toMultiplicative.symm (A.model.characterAut (A.datum.galoisAction σ))
-
-private theorem mem_basedAut_of_characterAut (δ : A.datum.rootDatum.Aut)
+private theorem mem_basedAut_of_characterCongr (δ : A.datum.rootDatum.Aut)
     (φ : (ULift.{u} (Fin A.rank) →₀ ℤ) ≃+ (ULift.{u} (Fin A.rank) →₀ ℤ))
-    (he : A.model.characterAut δ = φ.toMultiplicative)
+    (he : φ = A.model.characterCongr A.model δ)
     (hφ : ∀ α, A.standardTorus.IsSimpleRoot A.standardBorel α →
       A.standardTorus.IsSimpleRoot A.standardBorel (φ α)) :
     δ ∈ A.datum.base.basedAut := by
   refine RootPairing.Base.mem_basedAut_iff_forall_mem_support.mpr fun i hi ↦ ?_
-  rw [← A.model.isSimpleRoot_root_iff, RootPairing.Equiv.root_indexEquiv_eq_smul]
-  have hx := A.model.characterAut_apply δ (A.model.characterEquiv (A.datum.rootDatum.root i))
-  rw [he, LinearEquiv.symm_apply_apply] at hx
-  have hf : φ (A.model.characterEquiv (A.datum.rootDatum.root i)) =
-      A.model.characterEquiv (δ • A.datum.rootDatum.root i) := congrArg Multiplicative.toAdd hx
-  rw [← hf]
+  rw [← A.model.isSimpleRoot_root_iff, ← A.model.characterCongr_characterEquiv_root, ← he]
   apply (A.torus.isSimpleRoot_comapOfIso_iff A.borel A.fiber.identify.symm _).mp
   apply hφ
   exact (A.torus.isSimpleRoot_comapOfIso_iff A.borel A.fiber.identify.symm _).mpr
@@ -337,11 +330,17 @@ private theorem permutation_eq (σ : Field.absoluteGaloisGroup k)
     (hB : CommHopfAlgCat.mapBaseChangeHopfIdeal (toAlgEquiv σ) A.standardBorel =
       A.standardBorel.comapOfSurjective ((F).innerConjugationIso g).hom.hom
         (ConcreteCategory.bijective_of_isIso ((F).innerConjugationIso g).hom).2) :
-    A.permutation σ = φ := by
+    A.model.characterCongr A.model (A.datum.galoisAction σ) = φ := by
   obtain ⟨w, hw⟩ := A.characterAut_eq_of_conj σ φ
     (isConjugationEquiv_of_comapOfIso _ _ g φ hT)
+  have he : φ = A.model.characterCongr A.model (w.val * A.datum.torusGaloisAction σ) := by
+    refine (A.model.eq_characterCongr_iff A.model).mpr fun x ↦ ?_
+    have h := A.model.characterAut_apply (w.val * A.datum.torusGaloisAction σ)
+      (A.model.characterEquiv x)
+    rw [hw, LinearEquiv.symm_apply_apply] at h
+    exact congrArg Multiplicative.toAdd h
   have hs : w.val * A.datum.torusGaloisAction σ ∈ A.datum.base.basedAut := by
-    apply A.mem_basedAut_of_characterAut _ φ hw
+    apply A.mem_basedAut_of_characterCongr _ φ he
     intro α hα
     rw [← SplitMaximalTorus.isSimpleRoot_scalarConj_iff (toAlgEquiv σ),
       hB] at hα
@@ -349,13 +348,13 @@ private theorem permutation_eq (σ : Field.absoluteGaloisGroup k)
       ((F).innerConjugationIso g), hT, SplitMaximalTorus.isSimpleRoot_reindex_iff,
       AddEquiv.symm_apply_apply]
     exact hα
-  rw [permutation, (A.datum.galoisAction_eq_iff hs).mpr ⟨w, w.property, rfl⟩, hw,
-    Equiv.symm_apply_apply]
+  rw [(A.datum.galoisAction_eq_iff hs).mpr ⟨w, w.property, rfl⟩, ← he]
 
 private theorem exists_inner (σ : Field.absoluteGaloisGroup k) :
     ∃ g : WithConv (F →ₐ[C] C),
       A.standardTorus.comapOfIso ((F).innerConjugationIso g) =
-        (A.standardTorus.scalarConj (toAlgEquiv σ)).reindex (A.permutation σ) ∧
+        (A.standardTorus.scalarConj (toAlgEquiv σ)).reindex
+        (A.model.characterCongr A.model (A.datum.galoisAction σ)) ∧
       CommHopfAlgCat.mapBaseChangeHopfIdeal (toAlgEquiv σ) A.standardBorel =
         A.standardBorel.comapOfSurjective ((F).innerConjugationIso g).hom.hom
           (ConcreteCategory.bijective_of_isIso ((F).innerConjugationIso g).hom).2 := by
@@ -446,33 +445,40 @@ private theorem torus_eval (σ : Field.absoluteGaloisGroup k)
     (t : Multiplicative A.character →* (C)ˣ)
     (y : MonoidAlgebra C (Multiplicative (ULift.{u} (Fin A.rank) →₀ ℤ))) :
     (A.model.torusPointsMulEquiv (A.datum.galoisAction.torusPointAction σ t)).ofConv
-      (MonoidAlgebra.domCongrBialgEquiv C C (A.model.characterAut (A.datum.galoisAction σ))
+      ((SplitTorus.characterCoordinateRingIso C
+          (A.model.characterCongr A.model (A.datum.galoisAction σ))).hom.hom
         (MonoidAlgebra.mapAlgHom _ (toAlgEquiv σ : C →ₐ[k] C) y)) =
       toAlgEquiv σ ((A.model.torusPointsMulEquiv t).ofConv y) := by
-  induction y using MonoidAlgebra.induction_linear with
-  | zero => simp only [map_zero]
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | single χ c =>
-    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective χ
-    obtain ⟨z, rfl⟩ := A.model.characterEquiv.surjective x
-    rw [MonoidAlgebra.mapAlgHom_single,
-      MonoidAlgebra.domCongrBialgEquiv_single, A.model.characterAut_apply,
-      LinearEquiv.symm_apply_apply]
-    have he (x : ULift.{u} (Fin A.rank) →₀ ℤ) (s : C)
-        (u : Multiplicative A.character →* (C)ˣ) :
-        (A.model.torusPointsMulEquiv u).ofConv (MonoidAlgebra.single (.ofAdd x) s) =
-          s * u (.ofAdd (A.model.characterEquiv.symm x)) := by
-      rw [← mul_one s, ← smul_eq_mul, ← MonoidAlgebra.smul_single, map_smul, smul_eq_mul,
-        A.model.torusPointsMulEquiv_apply_single, smul_eq_mul, mul_one]
-    rw [he, he, MonoidHom.torusPointAction_apply, LinearEquiv.symm_apply_apply,
-      LinearEquiv.symm_apply_apply, map_mul]
-    exact congrArg (fun b ↦ toAlgEquiv σ c * toAlgEquiv σ (t (.ofAdd b)))
-      ((A.datum.galoisAction σ).weightEquiv.symm_apply_apply z)
+  rw [A.model.torusPointsMulEquiv_apply_characterCoordinateRingIso]
+  let e := toAlgEquiv σ
+  have ht : (A.datum.galoisAction.torusPointAction σ t).comp
+      (A.datum.galoisAction σ).weightEquiv.toAddMonoidHom.toMultiplicative =
+        (Units.map e.toAlgHom.toMonoidHom).comp t := by
+    refine MonoidHom.ext fun x ↦ Units.ext ?_
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    change (A.datum.galoisAction.torusPointAction σ t
+      (.ofAdd ((A.datum.galoisAction σ).weightEquiv x)) : C) = toAlgEquiv σ (t (.ofAdd x))
+    rw [MonoidHom.torusPointAction_apply, LinearEquiv.symm_apply_apply]
+  rw [ht]
+  let ψ := DiagonalizableGroup.pointsMulEquiv (A.model.torusPointsMulEquiv t)
+  have hm : DiagonalizableGroup.pointsMulEquiv
+      (A.model.torusPointsMulEquiv ((Units.map e.toAlgHom.toMonoidHom).comp t)) =
+        (Units.map e.toAlgHom.toMonoidHom).comp ψ := by
+    refine MonoidHom.ext fun x ↦ ?_
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    simp only [ψ, A.model.pointsMulEquiv_torusPointsMulEquiv, MonoidHom.comp_apply]
+  rw [← DiagonalizableGroup.point_charOfPoint (A.model.torusPointsMulEquiv _).ofConv,
+    ← DiagonalizableGroup.pointsMulEquiv_apply, hm,
+    ← DiagonalizableGroup.point_charOfPoint (A.model.torusPointsMulEquiv t).ofConv,
+    ← DiagonalizableGroup.pointsMulEquiv_apply]
+  let : Algebra C C := e.toAlgHom.toRingHom.toAlgebra
+  exact MonoidHom.charEval_mapAlgHom (A := C) ψ y
 
 private theorem onStandard_torus (σ : Field.absoluteGaloisGroup k)
     (g : WithConv (F →ₐ[C] C))
     (hg : A.standardTorus.comapOfIso ((F).innerConjugationIso g) =
-      (A.standardTorus.scalarConj (toAlgEquiv σ)).reindex (A.permutation σ))
+      (A.standardTorus.scalarConj (toAlgEquiv σ)).reindex
+        (A.model.characterCongr A.model (A.datum.galoisAction σ)))
     (t : Multiplicative A.character →* (C)ˣ) :
     g⁻¹ * A.onStandard (A.fiber.identify.geometricAction σ (A.model.torusPoints t)) * g =
       A.onStandard (A.model.torusPoints (A.datum.galoisAction.torusPointAction σ t)) := by
@@ -493,7 +499,9 @@ private theorem onStandard_torus (σ : Field.absoluteGaloisGroup k)
     A.standardTorus b, standardTorus, SplitMaximalTorus.comapOfIso_coordinateMap,
     _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, Iso.symm_hom] at eq
   rw [eq]
-  exact (A.torus_eval σ t _).symm
+  have h := A.torus_eval σ t (A.torus.coordinateMap.hom (A.fiber.identify.inv.hom b))
+  rw [SplitTorus.hom_characterCoordinateRingIso_hom] at h
+  exact h.symm
 
 /-- A single inner conjugation brings the conjugate Borel
 back to the chosen Borel and acts on the torus by the based Galois action.
