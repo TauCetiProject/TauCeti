@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.TameValue
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.Algebra.BigOperators.WithZero
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.FieldTheory.FunctionField.Place.Extension.TameValue
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Length.Norm.Basic
@@ -61,9 +62,12 @@ is the local step of Weil reciprocity
   `𝒪_P`-module, in particular for a separable extension.
 * `TauCeti.Place.ord_norm_of_isFunctionField`: the order-of-a-norm formula for any finite extension
   of an algebraic function field, with no separability hypothesis.
+* `TauCeti.Place.normUnits_normUnits_map_algebraMap_restrict`: the norm to `k` of an element of
+  the residue field at `P`, taken through the residue field and the constants of a place above `P`,
+  is its norm raised to the relative degree.
 * `TauCeti.Place.normResidueOrOne_normUnits`: the residue-of-a-norm formula.
-* `TauCeti.Place.normResidueOrOne_map_algebraMap_restrict`: the residue of a function of `F` at a
-  place above `P` is its residue at `P`, so its norm is raised to the relative degree.
+* `TauCeti.Place.normResidueOrOne_map_algebraMap_restrict`: the norm of the residue of a function of
+  `F` at a place above `P` is the norm of its residue at `P`, raised to the relative degree.
 * `TauCeti.Place.normUnits_tameValue_normUnits`: the projection formula for tame values.
 
 ## References
@@ -169,6 +173,25 @@ private theorem valuation_norm_inv {s : Finset (Place k' F')}
   rw [ordFrac_integers, ← he P', ← length_quotient_toNat P (toH (e P')), htoH]
 
 end LocalModel
+
+omit [FiniteDimensional F F'] in
+/-- **Norms of residues in an extension of places**: for a place `P'` of `F' / k'` over the place
+`P` of `F / k` and `a ∈ k(P)ˣ`, the norm to `k` of the norm of `a` from `k'(P')` to `k'` is
+`N_{k(P)/k} a ^ f(P' ∣ P)`. No finiteness is needed, since the norm of an infinite extension is
+`1`. For `F' = F` the exponent is `1` (`TauCeti.Place.relativeDegree_self`), so norms of residues
+are compatible with an enlargement of the constants inside `F`. -/
+theorem normUnits_normUnits_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' : Place k' F')
+    (a : (P'.restrict k F).ResidueFieldˣ) :
+    Algebra.normUnits k (Algebra.normUnits k' (Units.map
+      (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
+        (P'.restrict k F).ResidueField →* P'.ResidueField) a)) =
+      Algebra.normUnits k a ^ relativeDegree k F P' := by
+  let := integersAlgebraBase k P'
+  have := isScalarTower_integersAlgebraBase k P'
+  have := isScalarTower_integers_restrict k F P'
+  rw [← MonoidHom.comp_apply, Algebra.normUnits_comp_normUnits,
+    ← Algebra.normUnits_comp_normUnits (R := k) (A := (P'.restrict k F).ResidueField),
+    MonoidHom.comp_apply, Algebra.normUnits_unitsMap_algebraMap, map_pow, relativeDegree_def]
 
 variable [Algebra.IsIntegral k k']
 
@@ -338,11 +361,13 @@ theorem normResidueOrOne_normUnits (hF : IsFunctionField k F) (P : Place k F)
       (R := P.integers) k F P'.val hS, Equiv.trans_apply, ← h𝔮]
   exact congrArg (· ^ _) (norm_residue_eq_norm_algebraMap_residueField P P'.val hS _ h𝔮 y)
 
+omit [FiniteDimensional F F'] in
 /-- **The residue of a function of `F` at a place above `P`** is its residue at `P`, seen in the
 larger residue field, so its norm to `k` is raised to the relative degree: for `u ∈ Fˣ` and a
 place `P'` of `F'`, `N_{k(P')/k} (u(P')) = N_{k(P)/k} (u(P)) ^ f(P' ∣ P)`, both sides being `1`
 when `u` is not a unit at `P = P' ∩ F`. -/
-theorem normResidueOrOne_map_algebraMap_restrict (P' : Place k F') (u : Fˣ) :
+theorem normResidueOrOne_map_algebraMap_restrict [Algebra.IsIntegral F F'] (P' : Place k F')
+    (u : Fˣ) :
     P'.normResidueOrOne (Units.map (algebraMap F F' : F →* F') u) =
       (P'.restrict k F).normResidueOrOne u ^ relativeDegree k F P' := by
   have hord : P'.ord ((Units.map (algebraMap F F' : F →* F') u : F'ˣ) : F') =
@@ -350,20 +375,9 @@ theorem normResidueOrOne_map_algebraMap_restrict (P' : Place k F') (u : Fˣ) :
   by_cases hu : (P'.restrict k F).ord (u : F) = 0
   · have hu' : P'.ord ((Units.map (algebraMap F F' : F →* F') u : F'ˣ) : F') = 0 := by
       rw [hord, hu, mul_zero]
-    have : IsScalarTower k (P'.restrict k F).ResidueField P'.ResidueField :=
-      .of_algebraMap_eq fun c ↦ (algebraMap_residueField_algebraMap (F := F) P' c).symm
-    -- the residue of `u` at `P'` is the image of its residue at the place below
-    have hres : residue P'.integers ⟨_, P'.mem_integers_iff_ord_nonneg.2 hu'.ge⟩ =
-        algebraMap (P'.restrict k F).ResidueField P'.ResidueField
-          (residue (P'.restrict k F).integers
-            ⟨(u : F), (P'.restrict k F).mem_integers_iff_ord_nonneg.2 hu.ge⟩) := by
-      rw [IsLocalRing.ResidueField.algebraMap_residue]
-      rfl
-    ext
-    rw [normResidueOrOne_of_ord_eq_zero hu, normResidueOrOne_of_ord_eq_zero hu',
-      Units.val_pow_eq_pow_val, coe_normResidue, coe_normResidue, coe_residueUnit, coe_residueUnit,
-      ← Algebra.norm_norm (S := (P'.restrict k F).ResidueField), hres, Algebra.norm_algebraMap,
-      map_pow, relativeDegree_def]
+    rw [← normUnits_residueUnit_eq_normResidueOrOne hu,
+      ← normUnits_residueUnit_eq_normResidueOrOne hu', residueUnit_map_algebraMap_restrict P' hu,
+      ← normUnits_normUnits_map_algebraMap_restrict P', Algebra.normUnits_self]
   · have hu' : P'.ord ((Units.map (algebraMap F F' : F →* F') u : F'ˣ) : F') ≠ 0 := by
       rw [hord]
       exact mul_ne_zero (by exact_mod_cast (ramificationIdx_pos F P').ne') hu

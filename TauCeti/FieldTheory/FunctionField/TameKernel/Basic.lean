@@ -38,11 +38,14 @@ image of `K₂(k)`.
   valuation of `P` have the same kernel.
 * `TauCeti.Place.tameHom_eq_zero_iff`: `tameHom P` and the residue map of Milnor K-theory at `P`
   have the same kernel on `K₂ᴹ(K)`.
+* `TauCeti.Place.finite_setOf_tameHom_ne_zero`: over a function field, a class has nontrivial tame
+  symbol at only finitely many places.
 * `TauCeti.SymbolCandidate.toK2_mem_tameKernel_iff`: the class of `α` lies in the tame kernel
   exactly when `α` has tame value one at every place.
 * `TauCeti.degreeMap_algebraMap_mem_tameKernel`: the image of `K₂ᴹ(k)` lies in the tame kernel.
 * `TauCeti.Place.tameHom_degreeMap_algebraMap_eq_zero_iff`: along an extension of places, the
   restriction of a class `x` is tame exactly when `e x` is, for the ramification index `e`.
+* `TauCeti.Place.tameHom_map_degreeMap`: the tame symbol is invariant under isomorphisms over `k`.
 * `TauCeti.degreeMap_mem_tameKernel_iff`: an isomorphism over `k` carries tame kernels to tame
   kernels.
 
@@ -118,6 +121,14 @@ theorem tameHom_degreeMap_algebraMap_eq_zero_iff {k' K' : Type*} [Field k'] [Fie
     map_eq_zero_iff _ (MilnorK.degreeMap_one_injective (FaithfulSMul.algebraMap_injective _ _)),
     ← map_nsmul]
 
+/-- **A class of `K₂ᴹ(K)` has nontrivial tame symbol at only finitely many places** of a function
+field. -/
+theorem finite_setOf_tameHom_ne_zero (hK : IsFunctionField k K) (x : MilnorK.degree K 2) :
+    {P : Place k K | P.tameHom x ≠ 0}.Finite := by
+  obtain ⟨α, rfl⟩ := toK2_surjective x
+  refine (divisorSupport hK α).finite_toSet.subset fun P hP ↦ by_contra fun h ↦ hP ?_
+  rw [tameHom_toK2, tame_of_forall_ord_eq_zero P ((notMem_divisorSupport_iff hK).1 h), ofMul_one]
+
 end Place
 
 variable (k K) in
@@ -166,20 +177,28 @@ section Map
 
 variable {K' : Type*} [Field K'] [Algebra k K']
 
+/-- **The tame symbol is invariant under isomorphisms of function fields**: the tame symbol at the
+transported place `P.map e` of the image of a class `x` of `K₂ᴹ(K)` is the image of the tame symbol
+of `x` at `P`. -/
+@[simp]
+theorem Place.tameHom_map_degreeMap (P : Place k K) (e : K ≃ₐ[k] K') (x : MilnorK.degree K 2) :
+    (P.map e).tameHom (MilnorK.degreeMap (e : K →+* K') 2 x) =
+      (Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)).toAdditive
+        (P.tameHom x) := by
+  obtain ⟨α, rfl⟩ := toK2_surjective x
+  rw [← toK2_map, tameHom_toK2, tameHom_toK2, MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+  exact congrArg Additive.ofMul (tame_map P e α)
+
 /-- **An isomorphism over `k` carries tame kernels to tame kernels.** -/
 theorem degreeMap_mem_tameKernel_iff (e : K ≃ₐ[k] K') {x : MilnorK.degree K 2} :
     MilnorK.degreeMap (e : K →+* K') 2 x ∈ tameKernel k K' ↔ x ∈ tameKernel k K := by
-  -- Regard `K'` as an extension of `K` through `e`.
-  let := (e : K →+* K').toAlgebra
-  have he (f : K) : algebraMap K K' f = e f := by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
   rw [mem_tameKernel_iff, mem_tameKernel_iff, ← (Place.mapEquiv e).forall_congr_right]
   refine forall_congr' fun P ↦ ?_
-  have : P.valuation.HasExtension (P.map e).valuation :=
-    ⟨.of_eq <| Valuation.ext fun f ↦ by rw [Valuation.comap_apply, he, Place.valuation_map_apply]⟩
-  rw [Place.mapEquiv_apply, ← RingHom.algebraMap_toAlgebra (e : K →+* K'),
-    P.tameHom_degreeMap_algebraMap_eq_zero_iff (P.map e) (e := 1)
-      (fun f ↦ by rw [he, Place.ord_map_apply, Nat.cast_one, one_mul]), one_nsmul]
+  have hinj : Function.Injective
+      (Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)) :=
+    Units.map_injective (P.residueFieldEquivMap e).injective
+  rw [Place.mapEquiv_apply, P.tameHom_map_degreeMap, MonoidHom.toAdditive_apply_apply,
+    ofMul_eq_zero, map_eq_one_iff _ hinj, toMul_eq_one]
 
 end Map
 

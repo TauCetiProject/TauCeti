@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
-public import Mathlib.RingTheory.Norm.Transitivity
 public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
@@ -15,6 +14,7 @@ public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 public import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.Separable.PrimeDegree
+import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -26,19 +26,18 @@ trivial on the constants, so `σ • P` is a place, and `v_{σ • P} (σ x) = v
 `F` pointwise, `σ • P` lies over the same place of `F / k` as `P` does, with the same
 ramification index and the same relative degree.
 
-The main theorem is that when `F' / F` is a finite Galois extension this action is transitive on
-each fibre: two places of `F' / k` lie over the same place of `F / k` exactly when one is carried
-to the other by an automorphism (Stichtenoth, Theorem 3.7.1). The proof is the classical one:
-weak approximation produces a function `z` with a zero at one of the two places and no zero or
-pole anywhere on either orbit, and the norm `N_{F'/F} (z) = ∏ σ, σ z` — an element of `F` —
-then has order `0` at one place of the fibre and order `> 0` at another, which is impossible
-because on `F` the order at a place of `F'` is a positive multiple of the order at the place
-below.
+The main theorem is that when `F' / F` is a Galois extension, finite or not, this action is
+transitive on each fibre: two places of `F' / k` lie over the same place of `F / k` exactly when one
+is carried to the other by an automorphism (Stichtenoth, Theorem 3.7.1, for finite extensions). It
+is the conjugacy of the extensions of a valuation ring to a Galois extension
+(`ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois`), since a place is determined by
+its valuation ring.
 
-Consequently the ramification index and the relative degree are constant on a fibre, and the
-fundamental identity of `TauCeti/FieldTheory/FunctionField/Place/Extension/Fundamental.lean` —
-which applies because a Galois extension is separable — takes the product form
-`r · e · f = [F' : F]` (Stichtenoth, Corollary 3.7.2). The stabilizer of a place is the
+Consequently the ramification index and the relative degree are constant on a fibre. For a finite
+extension the fundamental identity of
+`TauCeti/FieldTheory/FunctionField/Place/Extension/Fundamental.lean` — which applies because a
+Galois extension is separable — takes the product form `r · e · f = [F' : F]` (Stichtenoth,
+Corollary 3.7.2). The stabilizer of a place is the
 decomposition group, and is identified with Mathlib's `ValuationSubring.decompositionSubgroup`.
 
 ## Main definitions
@@ -71,7 +70,7 @@ decomposition group, and is identified with Mathlib's `ValuationSubring.decompos
   extension, also if the constants of `F'` are larger.
 * `TauCeti.Place.isSeparable_residueField_of_cast_finrank_ne_zero`: if the degree of a finite
   Galois extension is invertible in `k`, all its residue extensions are separable.
-* `TauCeti.Place.ramificationIdxIn_eq_ramificationIdx`: for a finite Galois extension the places
+* `TauCeti.Place.ramificationIdxIn_eq_ramificationIdx`: for a Galois extension the places
   over a place `P` of `F` all share one ramification index, which is
   `TauCeti.Place.ramificationIdxIn` (defined for any algebraic extension in
   `TauCeti.FieldTheory.FunctionField.Place.Extension.Basic`), with
@@ -329,58 +328,26 @@ section Galois
 
 variable [FiniteDimensional F F'] [IsGalois F F']
 
+omit [FiniteDimensional F F'] in
 /-- **The Galois group acts transitively on the places over a place** (Stichtenoth,
-Theorem 3.7.1): if two places of `F' / k` lie over the same place of `F / k`, then some
-`F`-automorphism of `F'` carries one to the other. -/
+Theorem 3.7.1, for a finite extension): if two places of `F' / k` lie over the same place of
+`F / k`, then some `F`-automorphism of `F'` carries one to the other. The Galois extension `F' / F`
+can be infinite. -/
 theorem exists_smul_eq_of_restrict_eq {P Q : Place k F'} (h : P.restrict k F = Q.restrict k F) :
     ∃ σ : F' ≃ₐ[F] F', σ • P = Q := by
-  classical
-  by_contra hcon
-  have hcon' : ∀ σ : F' ≃ₐ[F] F', σ • P ≠ Q := fun σ hσ ↦ hcon ⟨σ, hσ⟩
-  set s : Finset (Place k F') :=
-    (Finset.univ.image fun σ : F' ≃ₐ[F] F' ↦ σ • P) ∪
-      (Finset.univ.image fun σ : F' ≃ₐ[F] F' ↦ σ • Q)
-  obtain ⟨z, hz⟩ := exists_forall_mem_ord_eq s fun X ↦ if X = Q then 1 else 0
-  have hQmem : Q ∈ s :=
-    Finset.mem_union_right _ (Finset.mem_image.mpr ⟨1, Finset.mem_univ _, one_smul _ Q⟩)
-  have hQz : Q.ord z = 1 := by simpa using hz Q hQmem
-  have hz0 : z ≠ 0 := by rintro rfl; simp at hQz
-  have hσz : ∀ σ : F' ≃ₐ[F] F', σ z ≠ 0 := fun σ ↦ by simpa using hz0
-  -- the norm of `z`, an element of `F`, is the product of the conjugates of `z`
-  have hprod : algebraMap F F' (Algebra.norm F z) = ∏ σ : F' ≃ₐ[F] F', σ z :=
-    Algebra.norm_eq_prod_automorphisms F z
-  -- at `P` every conjugate of `z` has order `0`, since no place of the orbit of `P` is `Q`
-  have hPord : P.ord (algebraMap F F' (Algebra.norm F z)) = 0 := by
-    rw [hprod, P.ord_prod Finset.univ fun σ _ ↦ hσz σ]
-    refine Finset.sum_eq_zero fun σ _ ↦ ?_
-    have hmem : σ.symm • P ∈ s :=
-      Finset.mem_union_left _ (Finset.mem_image.mpr ⟨σ.symm, Finset.mem_univ _, rfl⟩)
-    have hval : (σ.symm • P).ord z = P.ord (σ z) := by simp
-    rw [← hval, hz _ hmem]
-    simp [hcon' σ.symm]
-  -- hence the norm has order `0` at the place below
-  have hbelow : (P.restrict k F).ord (Algebra.norm F z) = 0 := by
-    rw [ord_algebraMap_restrict k F P] at hPord
-    have := ramificationIdx_pos (F := F) P
-    exact (mul_eq_zero.mp hPord).resolve_left (by exact_mod_cast this.ne')
-  -- but at `Q` the conjugates of `z` have nonnegative orders, and the one at `σ = 1` is positive
-  have hQord : 0 < Q.ord (algebraMap F F' (Algebra.norm F z)) := by
-    rw [hprod, Q.ord_prod Finset.univ fun σ _ ↦ hσz σ]
-    refine Finset.sum_pos' (fun σ _ ↦ ?_) ⟨1, Finset.mem_univ _, by simp [hQz]⟩
-    have hmem : σ.symm • Q ∈ s :=
-      Finset.mem_union_right _ (Finset.mem_image.mpr ⟨σ.symm, Finset.mem_univ _, rfl⟩)
-    have hval : (σ.symm • Q).ord z = Q.ord (σ z) := by simp
-    rw [← hval, hz _ hmem]
-    split <;> norm_num
-  rw [ord_algebraMap_restrict k F Q, ← h, hbelow, mul_zero] at hQord
-  exact hQord.false
+  obtain ⟨σ, hσ⟩ := ValuationSubring.exists_algEquiv_smul_eq_of_comap_eq_of_isGalois
+    (A := P.integers) (A' := Q.integers)
+    (by rw [integers_comap_restrict k F P, integers_comap_restrict k F Q, h])
+  exact ⟨σ, integers_injective ((integers_smul σ P).trans hσ)⟩
 
+omit [FiniteDimensional F F'] in
 /-- **The fibres of restriction are the orbits of the Galois group** (Stichtenoth,
 Theorem 3.7.1). -/
 theorem restrict_eq_iff_exists_smul_eq {P Q : Place k F'} :
     P.restrict k F = Q.restrict k F ↔ ∃ σ : F' ≃ₐ[F] F', σ • P = Q :=
   ⟨exists_smul_eq_of_restrict_eq, by rintro ⟨σ, rfl⟩; rw [restrict_smul]⟩
 
+omit [FiniteDimensional F F'] in
 /-- The places lying over the place below `P` are exactly the places in the orbit of `P`. -/
 theorem setOf_restrict_eq_eq_orbit (P : Place k F') :
     {Q : Place k F' | Q.restrict k F = P.restrict k F} = MulAction.orbit (F' ≃ₐ[F] F') P := by
@@ -417,12 +384,14 @@ theorem ncard_mul_card_stabilizer_eq_finrank (P : Place k F') :
       Finite.of_equiv _ (MulAction.orbitProdStabilizerEquivGroup _ P)
     exact not_finite (F' ≃ₐ[F] F')
 
+omit [FiniteDimensional F F'] in
 /-- **The ramification index is constant on a fibre** (Stichtenoth, Corollary 3.7.2). -/
 theorem ramificationIdx_eq_of_restrict_eq {P Q : Place k F'}
     (h : P.restrict k F = Q.restrict k F) : ramificationIdx F P = ramificationIdx F Q := by
   obtain ⟨σ, rfl⟩ := exists_smul_eq_of_restrict_eq h
   rw [ramificationIdx_smul]
 
+omit [FiniteDimensional F F'] in
 /-- **The relative degree is constant on a fibre** (Stichtenoth, Corollary 3.7.2). -/
 theorem relativeDegree_eq_of_restrict_eq {P Q : Place k F'}
     (h : P.restrict k F = Q.restrict k F) : relativeDegree k F P = relativeDegree k F Q := by
@@ -473,6 +442,7 @@ theorem isSeparable_residueField_of_cast_finrank_ne_zero (h : (Module.finrank F 
   exact Algebra.isSeparable_of_cast_finrank_ne_zero
     (relativeDegree_def (k := k) (F := F) P ▸ ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast hdvd))
 
+omit [FiniteDimensional F F'] in
 /-- The ramification index of a place of the base is the ramification index of any place above
 it. -/
 theorem ramificationIdxIn_eq_ramificationIdx {P : Place k F} {P' : Place k F'}
