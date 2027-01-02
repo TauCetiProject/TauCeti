@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.Circle
+public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.AdInvariantInner.Volume
 public import TauCeti.Geometry.Manifold.Riemannian.LieGroup.InvariantVolume.Basic
 public import TauCeti.MeasureTheory.Group.Circle
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
@@ -25,6 +26,8 @@ circle is the arclength measure divided by `2π`.
 * `TauCeti.Lie.invariantVolume_circle_eq_circleArcLength`: the invariant volume of `dθ²` is the
   arclength measure.
 * `TauCeti.Lie.invariantVolume_circle_univ`: the total volume is `2π`.
+* `TauCeti.AdInvariantInner.volume_circle`: the same as the volume of the circle for an invariant
+  inner product.
 -/
 
 public section
@@ -63,5 +66,13 @@ include hb in
 theorem invariantVolume_circle_univ :
     invariantVolume b hsymm hpos univ = ENNReal.ofReal (2 * π) := by
   rw [invariantVolume_circle_eq_circleArcLength b hsymm hpos hb, circleArcLength_univ]
+
+/-- **The circle has volume `2π`** for the invariant inner product in which the velocity of
+`θ ↦ exp (θ i)` at `0` has length `1`. -/
+theorem _root_.TauCeti.AdInvariantInner.volume_circle (B : AdInvariantInner (𝓡 1) Circle)
+    (hB : B.form circleGroupLieAlgebraGenerator circleGroupLieAlgebraGenerator = 1) :
+    B.volume = 2 * π := by
+  rw [B.volume_def, measureReal_def, invariantVolume_circle_univ B.form B.symm B.pos hB,
+    ENNReal.toReal_ofReal (by positivity)]
 
 end TauCeti.Lie
