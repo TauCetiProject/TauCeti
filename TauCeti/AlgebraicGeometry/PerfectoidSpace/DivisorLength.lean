@@ -46,9 +46,10 @@ ring is integral perfectoid, and the order of vanishing is detected by injective
 * `TauCeti.PerfectoidSpace.natCast_le_divisorLength_iff`,
   `TauCeti.PerfectoidSpace.divisorLength_eq_top_iff`,
   `TauCeti.PerfectoidSpace.divisorLength_eq_zero_iff`: the length is the order of vanishing.
-* `TauCeti.PerfectoidSpace.divisorLength_mul`,
-  `TauCeti.PerfectoidSpace.divisorLength_pow_of_bDeRhamPlusIdeal_eq_span`: it is additive, and equal
-  to `a` for the `a`-th power of a local equation of the untilt.
+* `TauCeti.PerfectoidSpace.divisorLength_mul`, `TauCeti.PerfectoidSpace.divisorLength_add`,
+  `TauCeti.PerfectoidSpace.divisorLength_pow_of_bDeRhamPlusIdeal_eq_span`: it is additive in
+  products, at least the minimum on sums, and equal to `a` for the `a`-th power of a local equation
+  of the untilt.
 * `TauCeti.PerfectoidSpace.ord_bDeRhamPlusMap_eq_divisorLength`: it can be computed over every
   `π`-adically complete integral perfectoid valuation ring `S` over `O` with `π ≠ 0`, of
   characteristic `p` modulo `π`, with an `O`-algebra map `V → S`, for example at a geometric point.
@@ -143,6 +144,12 @@ theorem divisorLength_eq_zero_iff :
 theorem divisorLength_of_isUnit (hb : IsUnit b) : divisorLength π f Q b x = 0 :=
   divisorLength_eq_zero_iff.2 (hb.map _)
 
+/-- The length is invariant under negation. -/
+@[simp]
+theorem divisorLength_neg (b : BDeRhamPlus π P.plus p f Q) :
+    divisorLength π f Q (-b) x = divisorLength π f Q b x := by
+  rw [divisorLength_def, map_neg, Ring.ord_neg, divisorLength_def]
+
 section Perfectoid
 
 variable [IsIntegralPerfectoid p (ResidueFieldIntegers P x)]
@@ -170,6 +177,11 @@ theorem divisorLength_eq_top_iff :
 @[simp]
 theorem divisorLength_zero : divisorLength π f Q (0 : BDeRhamPlus π P.plus p f Q) x = ⊤ :=
   divisorLength_eq_top_iff.2 (map_zero _)
+
+/-- The length of a sum is at least the minimum of the lengths. -/
+theorem divisorLength_add (b c : BDeRhamPlus π P.plus p f Q) :
+    min (divisorLength π f Q b x) (divisorLength π f Q c x) ≤ divisorLength π f Q (b + c) x := by
+  simpa only [divisorLength_def, map_add] using Ring.ord_add _ _
 
 /-- The length is additive in products. -/
 @[simp]
