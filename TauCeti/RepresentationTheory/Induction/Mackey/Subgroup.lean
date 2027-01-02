@@ -98,6 +98,8 @@ along which the restriction and induction in each summand of the Mackey decompos
 * `TauCeti.mackeySubgroup_comap`, `TauCeti.finite_mackeySubgroup_comap`: pulling back subgroups
   along a group homomorphism commutes with forming the Mackey subgroup, and preserves finiteness
   when the homomorphism is injective.
+* `TauCeti.map_mackeySubgroup`: the image of `K ⊓ sHs⁻¹` under a homomorphism whose kernel lies in
+  `K`.
 * `TauCeti.mackeySubgroup_pi`: the Mackey subgroup of a tuple at product subgroups is the product
   of the Mackey subgroups of its coordinates.
 * `MonoidHom.natCard_comap_map_stabilizer_dvd`: the preimage under an injective `ψ : Δ →* Q` of the
@@ -580,6 +582,21 @@ theorem finite_mackeySubgroup_comap {G' : Type*} [Group G'] {f : G' →* G}
     (fun x : (mackeySubgroup (f h) H K).comap f ↦
       (⟨f x.val, x.property⟩ : mackeySubgroup (f h) H K))
     fun x y hxy ↦ Subtype.ext (hf (congrArg Subtype.val hxy))
+
+/-- The image of the Mackey subgroup `K ⊓ sHs⁻¹` under a group homomorphism `φ` whose kernel lies in
+`K` is the Mackey subgroup of the images. -/
+theorem map_mackeySubgroup {G' : Type*} [Group G'] {φ : G →* G'} {H K : Subgroup G}
+    (hφ : φ.ker ≤ K) (s : G) :
+    (mackeySubgroup s H K).map φ = mackeySubgroup (φ s) (H.map φ) (K.map φ) := by
+  ext y
+  simp only [Subgroup.mem_map, mem_mackeySubgroup_iff]
+  constructor
+  · rintro ⟨x, ⟨hx, hx'⟩, rfl⟩
+    exact ⟨⟨x, hx, rfl⟩, _, hx', by simp⟩
+  · rintro ⟨⟨k, hk, rfl⟩, h, hh, hkh⟩
+    have hmem : s * h * s⁻¹ * k⁻¹ ∈ φ.ker := by simp [MonoidHom.mem_ker, hkh, mul_assoc]
+    refine ⟨s * h * s⁻¹, ⟨by simpa using mul_mem (hφ hmem) hk, by simpa [mul_assoc] using hh⟩, ?_⟩
+    simp [hkh, mul_assoc]
 
 /-- The Mackey subgroup `(∏ Γ i) ∩ g (∏ K i) g⁻¹` of a tuple `g` is the product of the Mackey
 subgroups `Γ i ∩ g_i K i g_i⁻¹` of its coordinates. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Quaternion.RestrictedProduct
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Idempotent
 public import TauCeti.NumberTheory.Quaternion.Adelic.Character
+public import TauCeti.NumberTheory.Quaternion.Adelic.FinitePlace
 import TauCeti.Topology.Algebra.Algebra.Idempotent.Cut
 
 /-!
@@ -570,12 +571,12 @@ theorem unitsMap_evalFinitePlace_adelicUnitEmbedding (v : HeightOneSpectrum (�
   ext1
   simp
 
-/-- The finite part of a rational unit, as a unit. -/
+/-- The finite part of the adelic diagonal image of a rational unit is its finite adelic diagonal
+image. -/
 @[simp]
 theorem unitsMap_finitePart_adelicUnitEmbedding (y : ℍ[F,(a : F),(b : F)]ˣ) :
     Units.map (finitePart a b : _ →* _) (adelicUnitEmbedding a b y) =
-      Units.map (map (a : F) 0 (b : F) (algebraMap F (FiniteAdeleRing (𝓞 F) F)) rfl (map_zero _)
-        rfl).toMonoidHom y := by
+      finiteAdelicUnitEmbedding (𝓞 F) (a : F) (b : F) y := by
   ext1
   simp
 
