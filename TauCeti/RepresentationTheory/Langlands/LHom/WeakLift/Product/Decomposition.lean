@@ -17,12 +17,14 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 Let `ψ` and `φ i` be L-homomorphisms from the L-group of `GL_k` to L-groups of general linear
 groups, and suppose that `ψ` has the characteristic polynomials of the direct sum of the twists
 `det ^ c i ⊗ φ i`. Let `ρ` be a representation of `GL_k(𝔸ᶠ)` with central character `ω`, and `P` a
-weak lift of `ρ` along `ψ`. If `π i` is a weak lift of `ρ` along `φ i` for all `i`, then `P` has at
-almost all places the Satake parameters of the isobaric sum of the `π i ⊗ ω ^ c i`. Conversely, if
-`P` has the Satake parameters of this isobaric sum and all the `π i` but one are known to be weak
-lifts, then so is the last one. This is how functorial lifts are found as constituents of other
-ones: the symmetric cube of a representation of `GL₂` in the tensor product with its symmetric
-square, and the symmetric fourth power in the exterior square of the symmetric cube.
+weak lift of `ρ` along `ψ`. Suppose that there are Frobenius elements at almost all places. If `π i`
+is a weak lift of `ρ` along `φ i` for all `i`, then `P` has at almost all places the Satake
+parameters of the isobaric sum of the `π i ⊗ ω ^ c i`. Conversely, if `P` has the Satake parameters
+of this isobaric sum, all the `π i` but one are known to be weak lifts, and the L-homomorphism `φ i`
+of the remaining one is admissible, then the remaining one is a weak lift as well. This is how
+functorial lifts are found as constituents of other ones: the symmetric cube of a representation of
+`GL₂` in the tensor product with its symmetric square, and the symmetric fourth power in the
+exterior square of the symmetric cube.
 
 ## Main results
 
@@ -63,17 +65,9 @@ theorem isPiWeakLift_blockDiagonal_iff_charpoly :
     (blockDiagonal ℂ W e).IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
       (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧ ((Φ v).Nonempty →
         ∃ s, P.HasSatakeParameterAt v s ∧ s.val.charpoly = ∏ i, (t i).val.charpoly) := by
-  have h (t : ∀ i, GL (Fin (n i)) ℂ) :
-      (e.reindexGL ℂ (blockDiagonal'GL ℂ (fun i ↦ Fin (n i)) t)).val.charpoly =
-        ∏ i, (t i).val.charpoly := by
-    rw [Equiv.coe_reindexGL, ← reindex_apply, charpoly_reindex, coe_blockDiagonal'GL,
-      charpoly_blockDiagonal']
-  rw [isPiWeakLift_blockDiagonal_iff]
-  refine eventually_congr <| .of_forall fun v ↦ exists_congr fun t ↦ and_congr_right fun ht ↦
-    forall_congr' fun ⟨w, _⟩ ↦ ⟨fun hP ↦ ⟨_, hP, h t⟩, fun ⟨s, hs, hst⟩ ↦
-      hs.congr_charpoly ?_ (hst.trans (h t).symm)⟩
-  simpa using (isAdmissible_blockDiagonal (W := W) e).isSemisimple_piGeneralLinearHom (x := (t, w))
-    fun i ↦ (ht i).isSemisimple
+  simp only [isPiWeakLift_iff_charpoly_eq (isAdmissible_blockDiagonal e),
+    piGeneralLinearHom_blockDiagonal_apply, Equiv.coe_reindexGL, ← reindex_apply, charpoly_reindex,
+    coe_blockDiagonal'GL, charpoly_blockDiagonal', Set.Nonempty, forall_exists_index]
 
 variable {ρ : Representation ℂ (GL (Fin k) (FiniteAdeleRing O F)) U}
   {φ : ∀ i, LHom (1 : W →* Aut (coordinateHopfAlgebra ℂ k))
@@ -84,9 +78,9 @@ variable {ρ : Representation ℂ (GL (Fin k) (FiniteAdeleRing O F)) U}
 /-- **Extracting a constituent of a weak lift.** Suppose that `ψ(t, w)` has the characteristic
 polynomial of the direct sum of the matrices `det t ^ c i • φ i (t, w)`. Let `P` be a weak lift
 along `ψ` of a representation `ρ` with central character `ω`, and let `π i` be a weak lift of `ρ`
-along `φ i` for all `i ≠ i₀`. If `φ i₀` is admissible, then `π i₀` is a weak lift of `ρ` along
-`φ i₀` exactly if `P` has, at almost all places, the Satake parameters of the isobaric sum of the
-`π i ⊗ ω ^ c i`. -/
+along `φ i` for all `i ≠ i₀`. If there are Frobenius elements at almost all places and `φ i₀` is
+admissible, then `π i₀` is a weak lift of `ρ` along `φ i₀` exactly if `P` has, at almost all places,
+the Satake parameters of the isobaric sum of the `π i ⊗ ω ^ c i`. -/
 theorem isWeakLift_iff_isPiWeakLift_blockDiagonal {i₀ : ι} (hφ : (φ i₀).IsAdmissible)
     (hψ : ∀ t w, (ψ.generalLinearHom (t, w)).val.charpoly =
       ∏ i, (GeneralLinearGroup.scalar (Fin (n i)) (GeneralLinearGroup.det t ^ c i) *
@@ -118,7 +112,7 @@ theorem isWeakLift_iff_isPiWeakLift_blockDiagonal {i₀ : ι} (hφ : (φ i₀).I
     filter_upwards [isWeakLift_iff.1 hP, h, eventually_all.2 fun i ↦ eventually_all.2 fun hi ↦
       (isWeakLift_iff_forall.1 (hπ i hi)).2] with v ⟨t, ht, hP⟩ ⟨s, hs, h⟩ hπ
     refine ⟨t, ht, fun w hw ↦ (htwist ht i₀ _).1 ((hs i₀).congr_charpoly ?_ ?_)⟩
-    · rw [GeneralLinearGroup.coe_scalar_mul, ← toLin'_apply', map_smul]
+    · rw [GeneralLinearGroup.coe_scalar_mul, ← toLin'_apply', map_smul, toLin'_apply']
       exact Module.End.IsSemisimple_smul _ (hφ.isSemisimple_generalLinearHom ht.isSemisimple)
     obtain ⟨r, hr, hrs⟩ := h ⟨w, hw⟩
     have hprod :=

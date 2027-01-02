@@ -79,13 +79,8 @@ theorem coe_matrixHom_exteriorPowerBialgHom {A : Type v} [CommRing A] [Algebra R
     (g : GL (Fin n) A) :
     (matrixHom (exteriorPowerBialgHom R e) A g : Matrix (Fin m) (Fin m) A) =
       reindex e e (g.val.compound k) := by
-  have h : (matrixHom (exteriorPowerBialgHom R e) A g : Matrix (Fin m) (Fin m) A) =
-      ((genericMatrix R m).map (exteriorPowerBialgHom R e)).map
-        (generalLinearToPoint (R := R) n g).ofConv := by
-    ext i j
-    rw [matrixHom_apply_apply, map_apply, map_apply, genericMatrix_apply]
-  rw [h, map_genericMatrix_exteriorPowerBialgHom, reindex_apply, ← submatrix_map,
-    ← compound_map, map_genericMatrix_generalLinearToPoint, ← reindex_apply]
+  rw [coe_matrixHom_eq_map_genericMatrix, map_genericMatrix_exteriorPowerBialgHom, reindex_apply,
+    ← submatrix_map, ← compound_map, map_genericMatrix_generalLinearToPoint, ← reindex_apply]
 
 /-- The first exterior power, with the singletons listed as the coordinates, is the
 identity of `GLₙ`. -/
@@ -106,13 +101,8 @@ theorem exteriorPowerBialgHom_zero (e : Set.powersetCard (Fin n) 0 ≃ Fin m) :
         (Bialgebra.counitBialgHom R (coordinateHopfAlgebra R m)) :=
   BialgHom.coe_toAlgHom_injective <| coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix R m <| by
     rw [BialgHom.coe_toAlgHom, map_genericMatrix_exteriorPowerBialgHom, compound_zero_right,
-      reindex_apply, submatrix_one_equiv]
-    ext i j
-    have h := congrFun₂ (map_counit_genericMatrix R m) i j
-    rw [map_apply, Bialgebra.counitAlgHom_apply] at h
-    rw [map_apply, BialgHom.coe_toAlgHom, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, h,
-      Matrix.one_apply, Matrix.one_apply]
-    split_ifs <;> simp
+      reindex_apply, submatrix_one_equiv, BialgHom.coe_toAlgHom,
+      map_genericMatrix_unitBialgHom_comp_counitBialgHom]
 
 /-- **The determinant of the exterior power of degree `k ≠ 0`** of the standard representation of
 `GLₙ` is `det ^ (n - 1).choose (k - 1)`. -/

@@ -29,6 +29,8 @@ matrix with entries `t j` to `p * diag (∏ j, t j ^ d i j) * p⁻¹`, for units
 * `TauCeti.GeneralLinear.matrixHom`: the homomorphism `GLₙ(A) → GLₘ(A)` of
   `φ : O(GLₘ) → O(GLₙ)`.
 * `TauCeti.GeneralLinear.matrixHom_apply_apply`: the entries of its values.
+* `TauCeti.GeneralLinear.coe_matrixHom_eq_map_genericMatrix`: its values, from the image of
+  the generic matrix under `φ`.
 * `TauCeti.GeneralLinear.map_matrixHom`, `TauCeti.GeneralLinear.map_algebraMap_matrixHom`: it is
   natural in `A`, in particular compatible with extension of scalars.
 * `TauCeti.GeneralLinear.comp_matrixHom_mulVec`: so is its action on vectors; in particular an
@@ -89,6 +91,14 @@ theorem matrixHom_apply_apply (g : GL (Fin n) A) (i j : Fin m) :
     matrixHom φ A g i j = (generalLinearToPoint (R := R) n g).ofConv
       (φ (coordinateHopfAlgebraAlgEquiv R m (coordinateRingMap R m (MvPolynomial.X (i, j))))) := by
   simp [matrixHom_apply]
+
+/-- The matrix `matrixHom φ A g` is the value at `g` of the image under `φ` of the generic matrix of
+`GLₘ`. -/
+theorem coe_matrixHom_eq_map_genericMatrix (g : GL (Fin n) A) :
+    (matrixHom φ A g : Matrix (Fin m) (Fin m) A) =
+      ((genericMatrix R m).map φ).map (generalLinearToPoint (R := R) n g).ofConv := by
+  ext i j
+  rw [matrixHom_apply_apply, map_apply, map_apply, genericMatrix_apply]
 
 /-- The homomorphism of the identity is the identity. -/
 @[simp]

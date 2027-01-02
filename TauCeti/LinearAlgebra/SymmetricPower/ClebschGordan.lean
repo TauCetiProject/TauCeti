@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Compound
 public import TauCeti.LinearAlgebra.SymmetricPower.Matrix
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Set.PowersetCard
@@ -70,23 +68,6 @@ private theorem map_charpoly_det_pow_smul_symmetricPower {S : Type*} [CommRing S
       ((A.map f).det ^ c • (A.map f).symmetricPower k).charpoly := by
   rw [← charpoly_map, Matrix.map_smul' _ _ _ (map_mul f), symmetricPower_map, map_pow, f.map_det,
     RingHom.mapMatrix_apply]
-
-/-- Every `2 × 2` matrix is the image of the generic matrix, whose coefficient ring embeds in an
-algebraically closed field, where the matrix has an enumeration of its eigenvalues. So polynomials
-that are compatible with ring homomorphisms can be compared in terms of eigenvalues. -/
-private theorem exists_map_eq_and_isEigenvalueEnumeration (A : Matrix (Fin 2) (Fin 2) R) :
-    ∃ (G : Matrix (Fin 2) (Fin 2) (MvPolynomial (Fin 2 × Fin 2) ℤ))
-      (f : MvPolynomial (Fin 2 × Fin 2) ℤ →+* R)
-      (g : MvPolynomial (Fin 2 × Fin 2) ℤ →+*
-        AlgebraicClosure (FractionRing (MvPolynomial (Fin 2 × Fin 2) ℤ))) (α : Fin 2 → _),
-      G.map f = A ∧ Function.Injective g ∧ (G.map g).IsEigenvalueEnumeration α := by
-  let P := MvPolynomial (Fin 2 × Fin 2) ℤ
-  let g : P →+* AlgebraicClosure (FractionRing P) := (algebraMap (FractionRing P) _).comp
-    (algebraMap P _)
-  obtain ⟨α, hα⟩ := exists_isEigenvalueEnumeration ((mvPolynomialX (Fin 2) (Fin 2) ℤ).map g)
-  exact ⟨_, MvPolynomial.eval₂Hom (Int.castRingHom R) fun p ↦ A p.1 p.2, g, α,
-    mvPolynomialX_map_eval₂ _ A,
-    (algebraMap (FractionRing P) _).injective.comp (IsFractionRing.injective P _), hα⟩
 
 private theorem map_charpoly_symmetricPower_kronecker {S : Type*} [CommRing S] (f : R →+* S)
     (A : Matrix (Fin 2) (Fin 2) R) (a b : ℕ) :

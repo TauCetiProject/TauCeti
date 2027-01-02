@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 import TauCeti.Algebra.BigOperators.ZPow
 
 /-!

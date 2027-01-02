@@ -75,9 +75,7 @@ theorem IsWeakLift.eventually_apply_eq_pow_of_exteriorPower
         algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F) ϖ = (ϖ' : v.adicCompletion F) →
         ω' (FiniteAdeleRing.unitsOfAdicCompletion F v ϖ') =
           ω (FiniteAdeleRing.unitsOfAdicCompletion F v ϖ') ^ (n - 1).choose (k - 1) := by
-  filter_upwards [isWeakLift_iff.1 h, hΦ] with v ⟨t, ht, h⟩ ⟨w, hw⟩ ϖ ϖ' hϖ hϖ'
-  rw [← (ht.apply_unitsMap_eq_one_and_det_eq hω hϖ hϖ').2,
-    ← ((h w hw).apply_unitsMap_eq_one_and_det_eq hω' hϖ hϖ').2,
-    det_generalLinearHom_exteriorPower_apply e hk]
+  simpa only [zpow_natCast] using h.eventually_apply_eq_zpow (N := ((n - 1).choose (k - 1) : ℕ))
+    (fun x ↦ by rw [det_generalLinearHom_exteriorPower_apply e hk x, zpow_natCast]) hΦ hω hω'
 
 end TauCeti.Langlands.LHom

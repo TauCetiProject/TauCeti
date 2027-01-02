@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 public import TauCeti.RepresentationTheory.Langlands.LHom.Twist
 import TauCeti.LinearAlgebra.ExteriorPower.Determinant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Compound
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
 # The exterior power L-homomorphisms
@@ -138,13 +139,12 @@ theorem generalLinearHom_exteriorPower_diagonal (d : Fin n → Eˣ) (w : W) :
 /-- The `k`-th exterior power has central weight `k`. -/
 theorem hasCentralWeight_exteriorPower : (exteriorPower E W e).HasCentralWeight k := by
   refine hasCentralWeight_iff.2 fun z ↦ ?_
-  have h : GeneralLinearGroup.scalar (Fin n) z = GeneralLinearGroup.diagonal fun _ ↦ z :=
-    Units.ext (by simp)
-  rw [h, generalLinearHom_exteriorPower_diagonal]
+  rw [← diagGL_const, generalLinearHom_exteriorPower_diagonal]
   refine Units.ext ?_
   simp [diagonal_pow, Pi.pow_def]
 
 /-- **The determinant of `Λ^k` on points** is `det ^ (n - 1).choose (k - 1)` for `k ≠ 0`. -/
+@[simp]
 theorem det_generalLinearHom_exteriorPower_apply (hk : k ≠ 0) (x : GL (Fin n) E × W) :
     GeneralLinearGroup.det ((exteriorPower E W e).generalLinearHom x) =
       GeneralLinearGroup.det x.1 ^ (n - 1).choose (k - 1) :=
@@ -153,6 +153,7 @@ theorem det_generalLinearHom_exteriorPower_apply (hk : k ≠ 0) (x : GL (Fin n) 
 
 /-- **The determinant of `Λ^k` as an L-homomorphism**: for `k ≠ 0`, `Λ^k` followed by `det ^ j` is
 `det ^ ((n - 1).choose (k - 1) * j)`. -/
+@[simp]
 theorem determinantZPow_comp_exteriorPower (hk : k ≠ 0) (j : ℤ) :
     (determinantZPow E W m j).comp (exteriorPower E W e) =
       determinantZPow E W n ((n - 1).choose (k - 1) * j) := by

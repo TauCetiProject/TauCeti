@@ -69,6 +69,9 @@ replace `φ` and `π`. They apply to weak lifts by
   places.
 * `TauCeti.Langlands.LHom.IsWeakLift.eventually_isSemisimple`: a weak lift can exist only if the
   matrices `φ(t_v, w)` are semisimple at almost all places.
+* `TauCeti.Langlands.LHom.IsWeakLift.eventually_apply_eq_zpow`: if `det φ(t, w) = det(t) ^ N`, then
+  the central character of a weak lift of `π` is `ω ^ N` on the uniformizers at almost all places,
+  where `ω` is the central character of `π`.
 * `TauCeti.Langlands.LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff`: weak lifts of a
   nonzero representation of the trivial group along `r : W → GL_m(ℂ)` are the representations whose
   Satake parameter at almost all `v` is the class of `r(Fr_v)`.
@@ -134,6 +137,17 @@ theorem isWeakLiftOf_congr_isConj (h : ∀ x, IsConj (f x) (f' x)) :
     IsWeakLiftOf f Φ S P ↔ IsWeakLiftOf f' Φ S P :=
   eventually_congr <| .of_forall fun _ ↦ exists_congr fun _ ↦ and_congr_right fun _ ↦
     forall₂_congr fun _ _ ↦ ⟨fun hP ↦ hP.congr_isConj (h _), fun hP ↦ hP.congr_isConj (h _).symm⟩
+
+/-- **Weak lifts and characteristic polynomials.** If the matrices `f (t, w)` are semisimple for all
+source parameters `t`, then the Satake parameters of a weak lift can be tested on their
+characteristic polynomials. -/
+theorem isWeakLiftOf_iff_charpoly_eq
+    (hf : ∀ v t, S v t → ∀ w, Module.End.IsSemisimple (f (t, w)).val.mulVecLin) :
+    IsWeakLiftOf f Φ S P ↔ ∀ᶠ v in cofinite, ∃ t, S v t ∧
+      ∀ w ∈ Φ v, ∃ s, P.HasSatakeParameterAt v s ∧ s.val.charpoly = (f (t, w)).val.charpoly :=
+  isWeakLiftOf_iff.trans <| eventually_congr <| .of_forall fun _ ↦ exists_congr fun _ ↦
+    and_congr_right fun ht ↦ forall₂_congr fun _ _ ↦ ⟨fun h ↦ ⟨_, h, rfl⟩, fun ⟨_, hs, h⟩ ↦
+      hs.congr_charpoly (hf _ _ ht _) h⟩
 
 variable [Monoid H] [Monoid W] {𝓕 : Type*} [FunLike 𝓕 (H × W) (GL (Fin m) ℂ)]
   [MonoidHomClass 𝓕 (H × W) (GL (Fin m) ℂ)] {f : 𝓕}
@@ -237,9 +251,8 @@ theorem isWeakLift_iff_charpoly_eq (hφ : φ.IsAdmissible) :
     φ.IsWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t ∧
       ∀ w ∈ Φ v, ∃ s, P.HasSatakeParameterAt v s ∧
         s.val.charpoly = (φ.generalLinearHom (t, w)).val.charpoly :=
-  eventually_congr <| .of_forall fun _ ↦ exists_congr fun _ ↦ and_congr_right fun ht ↦
-    forall₂_congr fun _ _ ↦ ⟨fun h ↦ ⟨_, h, rfl⟩, fun ⟨_, hs, h⟩ ↦
-      hs.congr_charpoly (hφ.isSemisimple_generalLinearHom ht.isSemisimple) h⟩
+  isWeakLift_iff_isWeakLiftOf.trans <| isWeakLiftOf_iff_charpoly_eq fun _ _ ht _ ↦
+    hφ.isSemisimple_generalLinearHom ht.isSemisimple
 
 /-- **Weak lifts along admissible L-homomorphisms and eigenvalues.** Suppose that the eigenvalues of
 `φ(t, w)` are `f α`, for every enumeration `α` of the eigenvalues of `t`. Then `P` is a weak lift of
@@ -394,6 +407,24 @@ theorem isWeakLift_determinantZPow_iff {ω : (FiniteAdeleRing O F)ˣ →* ℂˣ}
   refine ⟨t, ht, fun w _ ↦ ?_⟩
   convert (ht.ofLinearCharacter_centralCharacter hω).ofLinearCharacter_zpow k
   exact GeneralLinearGroup.det_injective_of_subsingleton (by simp)
+
+/-- **The central character of a weak lift.** Suppose that `det φ(t, w) = det(t) ^ N`. Let scalar
+matrices act on `π` through `ω` and on a weak lift `P` of `π` along `φ` through `ω'`. If there are
+Frobenius elements at almost all places, then at almost all places `ω' = ω ^ N` on the
+uniformizers. -/
+theorem IsWeakLift.eventually_apply_eq_zpow (h : φ.IsWeakLift Φ π P) {N : ℤ}
+    (hdet : ∀ x, GeneralLinearGroup.det (φ.generalLinearHom x) = GeneralLinearGroup.det x.1 ^ N)
+    (hΦ : ∀ᶠ v in cofinite, (Φ v).Nonempty) {ω ω' : (FiniteAdeleRing O F)ˣ →* ℂˣ}
+    (hω : ∀ z x, π (GeneralLinearGroup.scalar (Fin n) z) x = (ω z : ℂ) • x)
+    (hω' : ∀ z x, P (GeneralLinearGroup.scalar (Fin m) z) x = (ω' z : ℂ) • x) :
+    ∀ᶠ v in cofinite, ∀ (ϖ : v.adicCompletionIntegers F) (ϖ' : (v.adicCompletion F)ˣ),
+      Irreducible ϖ →
+        algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F) ϖ = (ϖ' : v.adicCompletion F) →
+        ω' (FiniteAdeleRing.unitsOfAdicCompletion F v ϖ') =
+          ω (FiniteAdeleRing.unitsOfAdicCompletion F v ϖ') ^ N := by
+  filter_upwards [isWeakLift_iff.1 h, hΦ] with v ⟨t, ht, h⟩ ⟨w, hw⟩ ϖ ϖ' hϖ hϖ'
+  rw [← (ht.apply_unitsMap_eq_one_and_det_eq hω hϖ hϖ').2,
+    ← ((h w hw).apply_unitsMap_eq_one_and_det_eq hω' hϖ hϖ').2, hdet]
 
 /-- **Power maps on `GL₁`**: along `x ↦ x ^ k`, a character `χ` of the finite ideles lifts to
 `χ ^ k` exactly if it is unramified at almost all places. -/

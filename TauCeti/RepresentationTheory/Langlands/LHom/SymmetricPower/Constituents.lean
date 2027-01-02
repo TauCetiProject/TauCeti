@@ -15,9 +15,9 @@ import TauCeti.LinearAlgebra.SymmetricPower.ClebschGordan
 # Symmetric power lifts as constituents of tensor products and exterior squares
 
 Let `F` be the fraction field of a Dedekind domain with finite residue fields, for example a number
-field, and let `ρ` be a representation of `GL₂(𝔸ᶠ)` with central character `ω`. We write `⊞` for
-isobaric sums, which enter only through their Satake parameters at almost all places, that is, as
-weak lifts along direct sums.
+field, and let `ρ` be a representation of `GL₂(𝔸ᶠ)` with central character `ω`. Suppose that there
+are Frobenius elements at almost all places. We write `⊞` for isobaric sums, which enter only
+through their Satake parameters at almost all places, that is, as weak lifts along direct sums.
 
 * If `π₀` and `π₁` are weak symmetric power lifts of `ρ` of degrees `a` and `b` and `T` is a weak
   lift of the two along the tensor product, then the isobaric sum of the
@@ -128,10 +128,10 @@ variable {O F : Type*} [CommRing O] [IsDedekindDomain O] [Ring.HasFiniteQuotient
 
 /-- **Symmetric power lifts as constituents of tensor products.** Let `ρ` have central character
 `ω`, let `π i` be weak lifts of `ρ` along `Sym^(k i)` for `i = 0, 1`, and let `P` be a weak lift of
-`π 0` and `π 1` along the tensor product. Let `Q j`, for `j ≤ min (k 0) (k 1)`, be representations
-that are weak lifts of `ρ` along `Sym^(k 0 + k 1 - 2 j)` for all `j ≠ j₀`. Then `Q j₀` is one as
-well exactly if `P` has, at almost all places, the Satake parameters of the isobaric sum of the
-`Q j ⊗ ω ^ j`.
+`π 0` and `π 1` along the tensor product. Suppose that there are Frobenius elements at almost all
+places. Let `Q j`, for `j ≤ min (k 0) (k 1)`, be representations that are weak lifts of `ρ` along
+`Sym^(k 0 + k 1 - 2 j)` for all `j ≠ j₀`. Then `Q j₀` is one as well exactly if `P` has, at almost
+all places, the Satake parameters of the isobaric sum of the `Q j ⊗ ω ^ j`.
 
 For `k 0 = 1`, `k 1 = 2` and `j₀ = 0` this characterizes the symmetric cube lifts `Q 0` of `ρ`, with
 `Q 1 = ρ`. -/
@@ -159,9 +159,10 @@ theorem isWeakLift_symmetricPowerFinTwo_iff_of_kroneckerPi {k : Fin 2 → ℕ}
 
 /-- **Symmetric power lifts as constituents of exterior squares.** Let `ρ` have central character
 `ω`, let `S` be a weak lift of `ρ` along `Sym^k`, and let `P` be a weak exterior square lift of `S`.
-Let `Q i`, for `2 i < k`, be representations that are weak lifts of `ρ` along
-`Sym^(2 (k - 1 - 2 i))` for all `i ≠ i₀`. Then `Q i₀` is one as well exactly if `P` has, at almost
-all places, the Satake parameters of the isobaric sum of the `Q i ⊗ ω ^ (2 i + 1)`.
+Suppose that there are Frobenius elements at almost all places. Let `Q i`, for `2 i < k`, be
+representations that are weak lifts of `ρ` along `Sym^(2 (k - 1 - 2 i))` for all `i ≠ i₀`. Then
+`Q i₀` is one as well exactly if `P` has, at almost all places, the Satake parameters of the
+isobaric sum of the `Q i ⊗ ω ^ (2 i + 1)`.
 
 For `k = 3` and `i₀ = 0` this characterizes the symmetric fourth power lifts `Q 0` of `ρ`, with the
 trivial character of `GL₁` as `Q 1`; that this is a lift of degree `0` is

@@ -42,6 +42,8 @@ the `φ i` and forming an isobaric sum.
 
 ## Main results
 
+* `TauCeti.Langlands.LHom.isPiWeakLift_iff_charpoly_eq`: along an admissible L-homomorphism, weak
+  lifts of a family are characterized by the characteristic polynomials of the Satake parameters.
 * `TauCeti.Langlands.LHom.isWeakLift_comp_pi_iff`, `TauCeti.Langlands.LHom.IsPiWeakLift.comp_pi`:
   the comparison above.
 * `TauCeti.Langlands.LHom.IsWeakLift.comp_isPiWeakLift`: a weak lift of a weak lift of a family.
@@ -135,6 +137,17 @@ theorem isPiWeakLift_iff_of_eventually {t : HeightOneSpectrum O → ∀ i, GL (F
       P.HasSatakeParameterAt v (β.piGeneralLinearHom (t v, w)) :=
   isPiWeakLift_iff_isWeakLiftOf.trans <| isWeakLiftOf_iff_of_eventually
     (.of_forall fun _ _ _ ht ht' ↦ Pi.isConj_iff.2 fun i ↦ (ht i).isConj (ht' i)) ht
+
+/-- **Weak lifts of a family along admissible L-homomorphisms and characteristic polynomials**: `P`
+is a weak lift of the family `π` exactly if, at almost all places `v`, there are Satake parameters
+`t i` of the `π i` such that for all `w ∈ Φ v` some Satake parameter of `P` has the characteristic
+polynomial of `β(t, w)`. -/
+theorem isPiWeakLift_iff_charpoly_eq (hβ : β.IsAdmissible) :
+    β.IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
+      (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧ ∀ w ∈ Φ v, ∃ s, P.HasSatakeParameterAt v s ∧
+        s.val.charpoly = (β.piGeneralLinearHom (t, w)).val.charpoly :=
+  isPiWeakLift_iff_isWeakLiftOf.trans <| isWeakLiftOf_iff_charpoly_eq fun _ _ ht _ ↦
+    hβ.isSemisimple_piGeneralLinearHom fun i ↦ (ht i).isSemisimple
 
 /-- **Weak lifts of a family depend only on the conjugacy classes of the Frobenius elements.** -/
 theorem IsPiWeakLift.of_isConj (h : β.IsPiWeakLift Φ π P)

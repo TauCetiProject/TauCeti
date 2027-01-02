@@ -272,15 +272,11 @@ theorem _root_.Representation.HasSatakeParameterAt.conductorExponent_eq_zero_and
     (h : π.HasSatakeParameterAt v t)
     (hμ : ∀ z x, π (GeneralLinearGroup.scalar (Fin n) z) x = (μ.finitePart z : ℂ) • x) :
     μ.conductorExponent v = 0 ∧ GeneralLinearGroup.det t = μ (primeIdeleClass K v) := by
-  obtain ⟨ϖ, π', hϖ, hπ'⟩ :=
-    IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit (v.adicCompletionIntegers K)
-      (v.adicCompletion K)
   -- As a representation of `GL₁`, the central character `μ` has the parameter `det t`.
   have h' : (μ.detRepresentation (Fin 1)).HasSatakeParameterAt v
       (GeneralLinearGroup.scalar (Fin 1) (GeneralLinearGroup.det t)) := by
-    rw [HeckeCharacter.detRepresentation_def,
-      Representation.hasSatakeParameterAt_ofLinearCharacter_det_iff hϖ hπ']
-    simpa using h.apply_unitsMap_eq_one_and_det_eq (ω := (μ.finitePart : _ →* ℂˣ)) hμ hϖ hπ'
+    rw [HeckeCharacter.detRepresentation_def]
+    exact h.ofLinearCharacter_centralCharacter (ω := (μ.finitePart : _ →* ℂˣ)) hμ
   simpa using hasSatakeParameterAt_detRepresentation_fin_one_iff.1 h'
 
 /-- **The parameters of `μ ∘ det` are not scalar.** For `n ≥ 1`, at no finite place `v` does the

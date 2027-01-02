@@ -8,11 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 public import TauCeti.NumberTheory.LucasSequence.Basic
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
-import Mathlib.LinearAlgebra.Matrix.MvPolynomial
-import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 import TauCeti.LinearAlgebra.SymmetricPower.Charpoly
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 import TauCeti.NumberTheory.LucasSequence.Specializations
@@ -125,22 +123,15 @@ where the formula holds for every matrix. -/
 private theorem trace_map_toLin'_eq_lucasU (A : Matrix (Fin 2) (Fin 2) R) (n : ℕ) :
     LinearMap.trace R (Sym[R]^n (Fin 2 → R)) (map (ι := Fin n) (Matrix.toLin' A)) =
       lucasU A.trace A.det (n + 1) := by
-  let P := MvPolynomial (Fin 2 × Fin 2) ℤ
-  let X := Matrix.mvPolynomialX (Fin 2) (Fin 2) ℤ
-  let K := AlgebraicClosure (FractionRing P)
-  let ι : P →+* K := (algebraMap (FractionRing P) K).comp (algebraMap P _)
-  have hι : Function.Injective ι := fun x y h ↦
-    IsFractionRing.injective P (FractionRing P) ((algebraMap _ K).injective h)
+  obtain ⟨X, g, ι, -, rfl, hι, -⟩ := A.exists_map_eq_and_isEigenvalueEnumeration
   -- the generic case, checked after embedding in an algebraically closed field
-  have hX : LinearMap.trace P (Sym[P]^n (Fin 2 → P)) (map (ι := Fin n) (Matrix.toLin' X)) -
+  have hX : LinearMap.trace _ (Sym[_]^n (Fin 2 → _)) (map (ι := Fin n) (Matrix.toLin' X)) -
       lucasU X.trace X.det (n + 1) = 0 := by
     refine hι ?_
     rw [map_trace_map_toLin'_sub_lucasU, map_zero, sub_eq_zero]
     exact trace_map_toLin'_eq_lucasU_of_isAlgClosed _ n
   -- specialize the generic entries to those of `A`
-  let g := MvPolynomial.eval₂Hom (Int.castRingHom R) fun p : Fin 2 × Fin 2 ↦ A p.1 p.2
-  have hg : X.map g = A := Matrix.mvPolynomialX_map_eval₂ _ A
-  rw [← sub_eq_zero, ← hg, ← map_trace_map_toLin'_sub_lucasU, hX, map_zero]
+  rw [← sub_eq_zero, ← map_trace_map_toLin'_sub_lucasU, hX, map_zero]
 
 end RankTwo
 

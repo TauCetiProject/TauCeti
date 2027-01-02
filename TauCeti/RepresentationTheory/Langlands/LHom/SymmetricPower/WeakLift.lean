@@ -116,10 +116,8 @@ theorem IsWeakLift.eventually_apply_eq_pow_of_symmetricPower
         algebraMap (v.adicCompletionIntegers F) (v.adicCompletion F) ϖ = (ϖ' : v.adicCompletion F) →
         ω' (FiniteAdeleRing.unitsOfAdicCompletion F v ϖ') =
           ω (FiniteAdeleRing.unitsOfAdicCompletion F v ϖ') ^ (n + k - 1).choose n := by
-  filter_upwards [isWeakLift_iff.1 h, hΦ] with v ⟨t, ht, h⟩ ⟨w, hw⟩ ϖ ϖ' hϖ hϖ'
-  rw [← (ht.apply_unitsMap_eq_one_and_det_eq hω hϖ hϖ').2,
-    ← ((h w hw).apply_unitsMap_eq_one_and_det_eq hω' hϖ hϖ').2,
-    det_generalLinearHom_symmetricPower_apply]
+  simpa only [zpow_natCast] using h.eventually_apply_eq_zpow (N := ((n + k - 1).choose n : ℕ))
+    (fun x ↦ by rw [det_generalLinearHom_symmetricPower_apply e x, zpow_natCast]) hΦ hω hω'
 
 /-- **Symmetric power lifts of degree `0`.** The trivial character of `GL₁(𝔸ᶠ)` is a weak lift of
 `π` along `Sym^0` exactly if `π` has Satake parameters at almost all places. -/
