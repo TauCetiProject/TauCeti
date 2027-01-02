@@ -35,8 +35,8 @@ is surjective, and it is invariant under right translation. Its kernel is spanne
 
 * `TauCeti.HaarMeasureWithValues.integral_compactlySupportedRightRep`: right invariance.
 * `TauCeti.HaarMeasureWithValues.integral_integralSection`: the integral is surjective.
-* `TauCeti.HaarMeasureWithValues.ker_integral_eq_coinvariantsKer`: its kernel is the coinvariant
-  kernel.
+* `TauCeti.HaarMeasureWithValues.ker_integral_eq_coinvariantsKer_compactlySupportedRightRep`: its
+  kernel is the coinvariant kernel.
 
 ## References
 
@@ -98,7 +98,7 @@ include hG hμ in
 /-- **Integration identifies the coinvariants of test functions**: the integral of a test function
 `f` is zero if and only if `f` is a linear combination of differences `g f' - f'` of test functions
 and their right translates. -/
-theorem ker_integral_eq_coinvariantsKer :
+theorem ker_integral_eq_coinvariantsKer_compactlySupportedRightRep :
     LinearMap.ker (μ.integral (M := M)) = Coinvariants.ker (compactlySupportedRightRep A G M) := by
   refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.2 ?_)
   · -- Average `f` over a compact open subgroup `U` containing its support.

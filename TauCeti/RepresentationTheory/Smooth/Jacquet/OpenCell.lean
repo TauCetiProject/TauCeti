@@ -82,7 +82,8 @@ theorem coinvariantsMk_cellExtend_eq_zero_iff (t : compactlySupported A N X.obj)
       (((indFunctor.{u, v, w'} A P).obj X).obj.ρ.comp N.subtype) :=
     { toLinearMap := cellExtend h
       isIntertwining' n := LinearMap.ext fun t ↦ cellExtend_compactlySupportedRightRep h t n }
-  rw [Coinvariants.mk_eq_zero, ← LinearMap.mem_ker, μ.ker_integral_eq_coinvariantsKer hN hμ]
+  rw [Coinvariants.mk_eq_zero, ← LinearMap.mem_ker,
+    μ.ker_integral_eq_coinvariantsKer_compactlySupportedRightRep hN hμ]
   exact T.apply_mem_coinvariantsKer_iff_of_forall_isCompact (cellExtend_injective h) hN
 
 /-- **The map `X → (Ind_P^G X)_N` attached to an open cell** `P w N`. It sends `∫ t dμ` to the class
