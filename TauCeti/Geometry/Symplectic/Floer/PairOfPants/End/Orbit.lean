@@ -232,6 +232,21 @@ theorem hamiltonianAction_positiveEndHamiltonian {q : Puncture} (hH : Periodic (
     rw [positiveEndHamiltonian_of_endSign_eq_neg_one H h, h]
     simpa using h'
 
+omit [FiniteDimensional ℝ V] in
+/-- The action, for `H_q`, of the loop `t ↦ u(φ_q(±s, t))` of a map `u` at the height `s` of the end
+`q` is `±` the action, for the positive end Hamiltonian `H'_q`, of its loop in the positive end
+chart. -/
+theorem hamiltonianAction_comp_endChart {q : Puncture} (hH : Periodic (H q) 1) (u : ℝ × ℝ → V)
+    (s : ℝ) :
+    ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (q.endSign * s, t))) =
+      q.endSign * ω.hamiltonianAction (positiveEndHamiltonian H q)
+        (fun t ↦ (u ∘ positiveEndChart q) (s, t)) := by
+  have hper : Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1 := fun t ↦ by
+    simp only [comp_apply, positiveEndChart_add_one]
+  rw [hamiltonianAction_positiveEndHamiltonian hH hper, ← mul_assoc, endSign_mul_self, one_mul,
+    comp_endChart_eq_comp_positiveEndChart u q s]
+  rfl
+
 /-- **The Conley–Zehnder index in the positive end chart.** The Conley–Zehnder index of a loop for
 the positive end Hamiltonian `H'_q` is `±` the index, for `H_q`, of the loop read with the time
 `±t` of the end. On an input end the two agree; on the output end `H'_∞(t, y) = -H_∞(-t, y)`, and
@@ -883,9 +898,7 @@ theorem exists_periodic_hasDerivAt_tendsto_hamiltonianAction_endChart_of_floer
   have hAs : (fun s ↦ ω.hamiltonianAction (H q) (fun t ↦ u (endChart q (q.endSign * s, t)))) =
       fun s ↦ q.endSign * ω.hamiltonianAction (positiveEndHamiltonian H q)
         (fun t ↦ (u ∘ positiveEndChart q) (s, t)) :=
-    funext fun s ↦ by
-      rw [comp_endChart_eq_comp_positiveEndChart u q s]
-      exact hAq _ (hper s)
+    funext (hamiltonianAction_comp_endChart hH u)
   rw [hAs, hAq _ hxper]
   exact hA.const_mul _
 

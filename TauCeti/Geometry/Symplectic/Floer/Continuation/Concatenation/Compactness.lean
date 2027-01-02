@@ -282,11 +282,11 @@ private theorem reflTransGen_of_mem_floerCylinderSet_concatHomotopy
       (hcyl₁.tames_almostComplex_pos hJ₁t) hL hnd
       (fun n ↦ isFloerNeck_of_mem_floerCylinderSet_concatHomotopy hcyl₁ hcyl₂
         (by simpa only [concatHomotopy_const] using hw n)) hR y y'
-      (u := u) (v := v) (fun s ↦ by simpa [sub_eq_add_neg] using hwu.tendsto_at (s, 0))
-      (fun s ↦ ω.tendsto_hamiltonianAction_comp_add hH.continuous (c := fun n ↦ -R n)
+      (u := u) (v := v) (fun s _ ↦ by simpa [sub_eq_add_neg] using hwu.tendsto_at (s, 0))
+      (fun s _ ↦ ω.tendsto_hamiltonianAction_comp_add hH.continuous (c := fun n ↦ -R n)
         (.of_forall fun n ↦ (hw1 n).contDiffOn) hu1 hwu hdwu)
-      (fun s ↦ by simpa using hwv.tendsto_at (s, 0))
-      (fun s ↦ ω.tendsto_hamiltonianAction_comp_add hH.continuous
+      (fun s _ ↦ by simpa using hwv.tendsto_at (s, 0))
+      (fun s _ ↦ ω.tendsto_hamiltonianAction_comp_add hH.continuous
         (.of_forall fun n ↦ (hw1 n).contDiffOn) hv1 hwv hdwv)
       (huy.tendsto_at 0) ?_ (hvy'.tendsto_at 0) ?_
     · exact tendsto_hamiltonianAction_of_mem_floerCylinderSet hcyl₁ contDiff_const hH₁ hJ₁
