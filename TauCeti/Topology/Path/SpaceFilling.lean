@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors, Claude
 -/
 module
 
-public import Mathlib.Topology.Path
 public import Mathlib.Topology.TietzeExtension
-import Mathlib.Topology.Instances.CantorSet
 import Mathlib.Topology.MetricSpace.HausdorffAlexandroff
 import TauCeti.Topology.TietzeExtension
 
@@ -30,6 +28,15 @@ of an injective path has empty interior (`TauCeti.IsArcBetween.interior_eq_empty
 
 * S. Willard, *General Topology*, Addison-Wesley, 1970, §30 (continuous images of the Cantor set)
   and §31 (continuous images of the interval).
+
+## Attribution
+
+The construction follows `Counterexamples/PeanoCurve.lean` in Mathlib, by Vasilii Nesterov, which
+proves that the square is a continuous image of the interval (`exists_peano_curve`): it composes
+the same surjection from the Cantor set with `cantorSetHomeomorphNatToBool` and extends the result
+to the line. Here the extension also has prescribed values at two points outside the Cantor set,
+which become the ends of the path, and the square is replaced by any compact metrizable space with
+the Tietze extension property.
 -/
 
 public section
@@ -57,13 +64,15 @@ theorem exists_surjective_path {Y : Type v} [TopologicalSpace Y] [CompactSpace Y
     (s := {-1}) (t := {2}) (a := x) (b := y) isClosed_singleton isClosed_singleton (by norm_num)
     (fun c (hc : (c : ℝ) = -1) ↦ by linarith [hC c])
     (fun c (hc : (c : ℝ) = 2) ↦ by linarith [hC c])
-  -- Run through the extension on `[-1, 2]`.
-  refine ⟨⟨g.comp ⟨fun t : unitInterval ↦ 3 * (t : ℝ) - 1, by fun_prop⟩, ?_, ?_⟩, fun z ↦ ?_⟩
-  · simpa using hx rfl
-  · simpa [show (3 : ℝ) - 1 = 2 by norm_num] using hy rfl
-  · obtain ⟨w, rfl⟩ := hfs z
-    obtain ⟨c, rfl⟩ := cantorSetHomeomorphNatToBool.surjective w
-    refine ⟨⟨(c + 1) / 3, by linarith [hC c], by linarith [hC c]⟩, ?_⟩
-    simpa [mul_div_cancel₀] using congrFun hg c
+  -- Run through the extension on `[-1, 2]`, which contains the Cantor set.
+  refine ⟨((Path.segment (-1 : ℝ) 2).map g.continuous).cast (hx rfl).symm (hy rfl).symm,
+    fun z ↦ ?_⟩
+  obtain ⟨c, rfl⟩ := (hfs.comp cantorSetHomeomorphNatToBool.surjective) z
+  obtain ⟨t, ht⟩ : (c : ℝ) ∈ range (Path.segment (-1 : ℝ) 2) := by
+    rw [Path.range_segment]
+    exact Icc_subset_segment ⟨by linarith [hC c], by linarith [hC c]⟩
+  refine ⟨t, ?_⟩
+  rw [Path.cast_coe, Path.map_coe, comp_apply, ht]
+  exact congrFun hg c
 
 end TauCeti

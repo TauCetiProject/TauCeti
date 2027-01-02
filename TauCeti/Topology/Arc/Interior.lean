@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors, Claude
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.AddTorsor
 public import TauCeti.Topology.Arc.Basic
 import TauCeti.Analysis.Normed.Module.Connected
 
 /-!
 # Arcs have empty interior
 
-In a real normed space of dimension at least two, an arc has empty interior
+In a real normed affine space of dimension at least two, an arc has empty interior
 (`TauCeti.IsArcBetween.interior_eq_empty`): a point other than the ends cuts the arc into two closed
-pieces, but does not cut a ball around it. The corresponding statement for Jordan curves is
-`TauCeti.IsJordanCurve.interior_eq_empty`.
+pieces, but does not cut a ball around it. The corresponding statement for Jordan curves in a real
+normed space is `TauCeti.IsJordanCurve.interior_eq_empty`.
 
 It follows that a path which passes through every point of a set with nonempty interior is not
 injective (`Path.not_surjective_of_injective`). This is Netto's theorem that a square is not a
@@ -30,10 +31,11 @@ public section
 
 open Function Metric Set
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E P : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [MetricSpace P]
+  [NormedAddTorsor E P]
 
-/-- **An arc in a real normed space of dimension at least two has empty interior.** -/
-theorem TauCeti.IsArcBetween.interior_eq_empty (hE : 1 < Module.rank ℝ E) {x y : E} {σ : Set E}
+/-- **An arc in a real normed affine space of dimension at least two has empty interior.** -/
+theorem TauCeti.IsArcBetween.interior_eq_empty (hE : 1 < Module.rank ℝ E) {x y : P} {σ : Set P}
     (h : IsArcBetween x y σ) : interior σ = ∅ := by
   by_contra! hne
   -- The arc without its ends is dense in the arc, so it has a point `z` in the interior.
@@ -54,13 +56,12 @@ theorem TauCeti.IsArcBetween.interior_eq_empty (hE : 1 < Module.rank ℝ E) {x y
     ⟨a, ⟨har, fun haz ↦ hane (.inr haz)⟩, ha⟩ ⟨b, ⟨hbr, fun hbz ↦ hbne (.inl hbz)⟩, hb⟩
   exact hc.2 (hinter.subset hc')
 
-/-- **Netto's theorem.** Let `X` be a space with a continuous injective map to a real normed space
-of dimension at least two whose range has nonempty interior, such as a square. No injective path
-passes through every point of `X`. -/
-theorem Path.not_surjective_of_injective (hE : 1 < Module.rank ℝ E) {X : Type*}
-    [TopologicalSpace X] {f : X → E} (hf : Continuous f) (hfi : Injective f)
-    (hint : (interior (range f)).Nonempty) {x y : X} {γ : Path x y} (hγ : Injective γ) :
-    ¬ Surjective γ := fun hs ↦ by
+/-- **Netto's theorem.** Let `X` be a space with a continuous injective map to a real normed affine
+space of dimension at least two whose range has nonempty interior, such as a square. No injective
+path passes through every point of `X`. -/
+theorem Path.not_surjective_of_injective {X : Type*} [TopologicalSpace X] {x y : X}
+    (γ : Path x y) (hE : 1 < Module.rank ℝ E) {f : X → P} (hf : Continuous f) (hfi : Injective f)
+    (hint : (interior (range f)).Nonempty) (hγ : Injective γ) : ¬ Surjective γ := fun hs ↦ by
   have h := (TauCeti.isArcBetween_range hγ).image hf.continuousOn hfi.injOn
   rw [hs.range_eq, image_univ] at h
   exact hint.ne_empty (h.interior_eq_empty hE)

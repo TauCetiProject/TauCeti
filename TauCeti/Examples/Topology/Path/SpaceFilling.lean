@@ -33,7 +33,7 @@ example : ∃ γ : Path ((0, 0) : I × I) (1, 1), range γ = univ ∧
   obtain ⟨γ, hγ⟩ := TauCeti.exists_surjective_path ((0, 0) : I × I) (1, 1)
   refine ⟨γ, hγ.range_eq, γ.exists_injective_path_range_subset (by simp), fun γ' hγ' ↦ ?_⟩
   rw [hγ.range_eq, ssubset_univ_iff, Ne, range_eq_univ]
-  refine Path.not_surjective_of_injective (E := ℝ × ℝ) (f := Prod.map (↑) (↑))
+  refine γ'.not_surjective_of_injective (P := ℝ × ℝ) (f := Prod.map (↑) (↑))
     (by simp [one_add_one_eq_two]) (by fun_prop)
     (Subtype.val_injective.prodMap Subtype.val_injective) ?_ hγ'
   rw [range_prodMap, Subtype.range_coe, interior_prod_eq, interior_Icc]
@@ -48,4 +48,4 @@ example (x y : closedBall (0 : ℂ) 1) : ∃ γ : Path x y, Surjective γ :=
 
 -- In dimension one, the identity of the interval is an injective path that fills the space.
 example : ∃ γ : Path (0 : I) 1, Injective γ ∧ Surjective γ :=
-  ⟨⟨.id I, rfl, rfl⟩, injective_id, surjective_id⟩
+  ⟨Path.id, injective_id, surjective_id⟩
