@@ -52,6 +52,8 @@ the universal property of `U`, and the pushout combines the two.
 * `TauCeti.IsSubdomainMap.of_algEquiv`, `TauCeti.IsSubdomainMap.comp` and
   `TauCeti.IsSubdomainMap.of_comp`: stability under isomorphisms, transitivity, and its converse for
   the second map.
+* `TauCeti.IsSubdomainMap.comp_preimage`: a subdomain of a subdomain `U` cut out by the inverse
+  image of `V` represents `U ∩ V`.
 * `TauCeti.IsSubdomainMap.preimage`: the corner of a pushout square represents the inverse image of
   a subdomain.
 
@@ -346,6 +348,31 @@ theorem of_comp {χ : B →ₐ[K] C} {V : Set (MaximalSpectrum A)}
     · simpa only [AlgHom.comp_assoc] using hδ
     · simpa only [AlgHom.comp_assoc] using
         congrArg (fun f : B →ₐ[K] D ↦ f.comp φ) hδ'
+
+include h in
+/-- **Subdomains of subdomains.** If `φ : A → B` represents `U ⊆ Sp A` and `φ' : B → C` represents
+the inverse image of `V ⊆ Sp A` in `Sp B`, then `φ' ∘ φ` represents `U ∩ V`. Unlike
+`TauCeti.IsSubdomainMap.comp`, this needs no assumption on `A` or on quotients of test algebras. -/
+theorem comp_preimage {φ' : B →ₐ[K] C} {V : Set (MaximalSpectrum A)}
+    (h' : IsSubdomainMap P φ' (φ.maximalSpectrumComap ⁻¹' V)) :
+    IsSubdomainMap P (φ'.comp φ) (U ∩ V) where
+  prop_target := h'.prop_target
+  range_maximalSpectrumComap_subset := by
+    rintro _ ⟨z, rfl⟩
+    refine ⟨h.range_maximalSpectrumComap_comp_subset φ' ⟨z, rfl⟩, ?_⟩
+    rw [AlgHom.maximalSpectrumComap_comp]
+    exact h'.range_maximalSpectrumComap_subset ⟨z, rfl⟩
+  existsUnique_algHom {D} _ _ _ hD ψ hψ := by
+    have hψU : Set.range ψ.maximalSpectrumComap ⊆ U := hψ.trans Set.inter_subset_left
+    -- The factorisation of `ψ` through `B` has its points over the inverse image of `V`.
+    have hβ : Set.range (h.lift hD ψ hψU).maximalSpectrumComap ⊆ φ.maximalSpectrumComap ⁻¹' V := by
+      rintro _ ⟨z, rfl⟩
+      have hz : (ψ.maximalSpectrumComap z) ∈ V := (hψ ⟨z, rfl⟩).2
+      rwa [← h.lift_comp hD ψ hψU, AlgHom.maximalSpectrumComap_comp] at hz
+    refine ⟨h'.lift hD _ hβ, by simp only [← AlgHom.comp_assoc, lift_comp],
+      fun γ (hγ : γ.comp (φ'.comp φ) = ψ) ↦ ?_⟩
+    -- A factorisation `γ` of `ψ` through `φ' ∘ φ` restricts to the factorisation through `φ`.
+    exact h'.eq_lift hD _ hβ (h.eq_lift hD ψ hψU ((AlgHom.comp_assoc γ φ' φ).trans hγ))
 
 include h in
 /-- **Inverse images of subdomains along a pushout square.** Let `φ : A → B` represent `U ⊆ Sp A`
