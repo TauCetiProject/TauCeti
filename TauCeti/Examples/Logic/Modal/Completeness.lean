@@ -14,8 +14,8 @@ These examples exercise maximal consistent sets, the canonical model and strong 
 a downstream module, through public statements only. Throughout, `p` is a variable.
 
 * **Theories of worlds.** By soundness, the formulas true at a world of a model form a maximal
-  consistent set for any extra axioms valid on its frame (`isMaxConsistent_setOf_sat`), and so
-  for K at every world of every model.
+  consistent set for any extra axioms true at every world of the model
+  (`isMaxConsistent_setOf_sat`), and so for K at every world of every model.
 * **Modal inconsistency.** The set `{□p, ◇¬p}` is not refuted by tautological reasoning alone,
   since `□p` and `□¬¬p` are distinct atoms for `boolEval`, but it is inconsistent in K: the rule
   rk applied to the tautology `p → ¬¬p` gives `□p → □¬¬p`, and `◇¬p` is `¬□¬¬p`.
@@ -56,11 +56,11 @@ variable {α : Type u} (p : α)
 /-! ### Theories of worlds and modal inconsistency -/
 
 -- By soundness, the formulas true at a world of a model form a maximal consistent set, for any
--- extra axioms valid on the frame of the model. For K the hypothesis is vacuous, so this holds at
+-- extra axioms true at every world of the model. For K the hypothesis is vacuous, so this holds at
 -- every world of every model.
 example {W : Type*} (R : W → W → Prop) (V : α → Set W) (w : W) :
     IsMaxConsistent ModalSystem.K.axioms {φ | Sat R V w φ} :=
-  isMaxConsistent_setOf_sat (by simp) V w
+  isMaxConsistent_setOf_sat (by simp) w
 
 -- The set `{□p, ◇¬p}` is not refuted by tautological reasoning alone: the formula
 -- `□p → (◇¬p → ⊥)`, which would derive `⊥` from it, is not a tautological instance, since making
@@ -108,7 +108,7 @@ example : ¬Convergent 0 1 0 0 (canonicalRel (ModalSystem.K.axioms : Set (Formul
   rw [convergent_iff_refl]
   intro h
   have hΓ := isMaxConsistent_setOf_sat (Ax := ModalSystem.K.axioms) (R := fun _ _ : Unit => False)
-    (by simp) (fun _ : α => ∅) ()
+    (V := fun _ : α => ∅) (by simp) ()
   exact hΓ.consistent.bot_notMem (canonicalRel_iff.mp (h ⟨_, hΓ⟩) bot (by simp))
 
 -- ... and, as `convergent_canonicalRel` requires, K does not prove every instance of T: by
