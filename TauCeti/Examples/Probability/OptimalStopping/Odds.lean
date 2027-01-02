@@ -14,17 +14,19 @@ import TauCeti.Probability.Process.Filtration.Natural
 /-!
 # Worked examples of the odds theorem
 
-Bruss's odds theorem (`TauCeti.isGreatest_integral_stoppedValue_lastSuccessReward`) says that the
-largest probability of stopping on the last success among trials `0, …, n - 1` with success
-probabilities `p j` is `oneSuccessProb p s n` with `s = oddsThreshold p n`. This file computes it in
-three cases.
+Let `n ≥ 1`, and let the trials `0, …, n - 1` have success probabilities `p j`, each trial after the
+first being independent of what was observed before it. Bruss's odds theorem
+(`TauCeti.isGreatest_integral_stoppedValue_lastSuccessReward`) says that the
+largest probability of stopping on the last success is `oneSuccessProb p s n` with
+`s = oddsThreshold p n`. This file computes it in three cases.
 
-* *A die thrown ten times*, the gambler winning by stopping on the last six. Every throw has
-  odds `1 / 5`, so the last five throws are needed to reach the sum `1`: the threshold is throw `5`
-  (counting from `0`), and the value is `5 · (1 / 6) · (5 / 6) ^ 4 = 3125 / 7776`.
-* *Uniform odds.* For `n` trials of success probability `1 / (n + 1)` the threshold is `0` and the
-  value is `(n / (n + 1)) ^ n`, which is `1 / 2`, `4 / 9`, `27 / 64` for `n = 1, 2, 3`; these are
-  the trials that make the lower bound `TauCeti.pow_le_oneSuccessProb_oddsThreshold` sharp.
+* *A die thrown ten times*, independently, the gambler winning by stopping on the last six. Every
+  throw has odds `1 / 5`, so the last five throws are needed to reach the sum `1`: the threshold is
+  throw `5` (counting from `0`), and the value is `5 · (1 / 6) · (5 / 6) ^ 4 = 3125 / 7776`.
+* *Uniform odds.* For `n ≥ 1` independent trials of success probability `1 / (n + 1)` the threshold
+  is `0` and the value is `(n / (n + 1)) ^ n`, which is `1 / 2`, `4 / 9`, `27 / 64` for
+  `n = 1, 2, 3`; these are the trials that make the lower bound
+  `TauCeti.pow_le_oneSuccessProb_oddsThreshold` sharp.
 * *The classical secretary problem.* Candidate `j` is relatively best with probability
   `1 / (j + 1)`, independently of the others, and the best candidate is the last relatively best
   one. The odds are `1 / j` for `j ≥ 1`, and candidate `0` is a certain success. For `n ≥ 2` the
@@ -36,8 +38,8 @@ three cases.
 
 The small cases of the odds theorem are recorded as well: with one trial the value is its success
 probability; with `n = 2` and probabilities `(1, 1 / 2)` the threshold is `1`, but stopping at
-trial `0` wins equally often, so the optimal rule need not be unique; and with no trials no
-stopping time stops before trial `0`.
+trial `0` wins equally often, so the optimal rule need not be unique; and with no trials, on a
+nonempty sample space, no stopping time stops before trial `0`, so there is no largest probability.
 
 ## References
 
@@ -200,8 +202,9 @@ variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {n : ℕ} {R :
 /-- **The odds rule solves the secretary problem.** For measurable relative ranks of `n`
 candidates in uniformly random order, the rule that takes the first relatively best candidate
 from the odds threshold of the success probabilities `1 / (j + 1)` on (the last candidate if there
-is none) selects the best candidate with probability `secretaryValue n`, the largest possible
-(`TauCeti.secretary_isGreatest`). -/
+is none) selects the best candidate with probability `secretaryValue n`. For `n ≥ 1` this is the
+largest possible (`TauCeti.secretary_isGreatest`). For `n = 0` both sides of the formula are `0`,
+and no stopping time stops before candidate `0`. -/
 example (hR : ∀ i, Measurable (R i)) (h : IsRelativeRanks μ n R) :
     ∫ ω, stoppedValue (secretaryReward n R) (fun ω ↦
       ((Function.hittingBtwn (R · ω) {0} (oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) n) (n - 1) :
