@@ -186,8 +186,7 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {g : X → Y}
 divergence, for every order. -/
 theorem renyiDiv_map (hg : MeasurableEmbedding g) (α : ℝ) (P Q : Measure X) [SigmaFinite P]
     [SigmaFinite Q] : renyiDiv α (P.map g) (Q.map g) = renyiDiv α P Q := by
-  have hnorm (R : Measure X) : ((R.map g) univ)⁻¹ • R.map g = ((R univ)⁻¹ • R).map g := by
-    rw [Measure.map_smul _ hg.measurable.aemeasurable, hg.map_apply, preimage_univ]
+  have hnorm (R : Measure X) := inv_measure_univ_smul_map R hg.measurable.aemeasurable
   rcases eq_or_ne α 0 with rfl | hα₀
   · have hae : g ⁻¹' {y | 0 < (P.map g).rnDeriv (Q.map g) y} =ᵐ[(Q univ)⁻¹ • Q]
         {x | 0 < P.rnDeriv Q x} := by
