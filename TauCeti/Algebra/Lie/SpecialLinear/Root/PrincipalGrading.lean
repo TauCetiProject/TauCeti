@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.SpecialLinear.BaseChange
 public import TauCeti.Algebra.Lie.SpecialLinear.Root.Base
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 import TauCeti.Algebra.Lie.SpecialLinear.Automorphism
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
@@ -248,27 +249,21 @@ theorem _root_.IsSl2Triple.exists_lieEquiv_isUnitUpperHessenberg {e f : sl (Fin 
         sl (Fin (r + 1)) K) e f) :
     ∃ φ : sl (Fin (r + 1)) K ≃ₗ⁅K⁆ sl (Fin (r + 1)) K,
       (∀ x : specialLinearDiagonalCartan r K, φ x = x) ∧ (φ f).val.IsUnitUpperHessenberg := by
-  -- The automorphism is the conjugation by the diagonal matrix with entries `d`.
-  let d : Fin (r + 1) → Kˣ :=
-    Fin.partialProd fun k ↦ (Units.mk0 _ (t.coe_f_apply_succ_ne_zero k))⁻¹
-  have hφ (x : sl (Fin (r + 1)) K) (i j) :
-      (AlgEquiv.restrictSl (GeneralLinearGroup.innerAut (.diagonal d)) x).val i j =
-        d i * x.val i j * ↑(d j)⁻¹ := by
-    rw [AlgEquiv.coe_restrictSl_apply, GeneralLinearGroup.innerAut_apply, ← map_inv,
-      GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply, mul_diagonal,
-      diagonal_mul, Pi.inv_apply]
+  -- The automorphism is the conjugation by a diagonal matrix.
+  have hf : f.val.IsUpperHessenberg :=
+    isUpperHessenberg_fin_iff.2 fun i j hij ↦ t.coe_f_apply_of_ne_succ hij.ne'
+  obtain ⟨d, hd⟩ := hf.exists_isUnitUpperHessenberg_diagonal_mul_mul_diagonal
+    fun k ↦ (t.coe_f_apply_succ_ne_zero k).isUnit
   refine ⟨AlgEquiv.restrictSl (GeneralLinearGroup.innerAut (.diagonal d)), fun x ↦ ?_, ?_⟩
   · refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
-    rw [hφ]
+    rw [AlgEquiv.coe_restrictSl_apply, GeneralLinearGroup.innerAut_apply,
+      coe_diagGL_mul_mul_inv_apply]
     rcases eq_or_ne i j with rfl | hij
     · rw [mul_right_comm, Units.mul_inv, one_mul]
     · rw [(mem_specialLinearDiagonalCartan_iff r K _).1 x.property hij, mul_zero, zero_mul]
-  · refine isUnitUpperHessenberg_fin_succ_iff.2 ⟨isUpperHessenberg_fin_iff.2 fun i j hij ↦ ?_,
-      fun k ↦ ?_⟩
-    · rw [hφ, t.coe_f_apply_of_ne_succ hij.ne', mul_zero, zero_mul]
-    · have h0 := t.coe_f_apply_succ_ne_zero k
-      rw [hφ, show d k.succ = d k.castSucc * _ from Fin.partialProd_succ _ _]
-      simp [h0]
+  · rw [AlgEquiv.coe_restrictSl_apply, GeneralLinearGroup.innerAut_apply, ← map_inv,
+      GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply]
+    simpa only [Pi.inv_apply] using hd
 
 /-- **The principal triple with ones on the subdiagonal.** For `r ≥ 1` there is an `sl₂` triple
 `(2ρ^∨, e, f)` in `sl (Fin (r + 1)) K` for which `f` is a unit upper Hessenberg matrix. By
@@ -279,25 +274,11 @@ theorem exists_isSl2Triple_twoWeylVector_flip_isUnitUpperHessenberg [NeZero r] :
       IsSl2Triple ((twoWeylVector (rootSystem (specialLinearDiagonalCartan r K)).flip
         (specialLinearPositiveBase r K).flip : specialLinearDiagonalCartan r K) :
           sl (Fin (r + 1)) K) e f ∧ f.val.IsUnitUpperHessenberg := by
-  let b := specialLinearPositiveBase r K
-  let σ : Fin r ≃ b.support := .ofBijective
-    (fun k ↦ ⟨specialLinearSimpleRootIndex r K k, specialLinearSimpleRootIndex_mem_support k⟩)
-    ⟨fun _ _ h ↦ specialLinearSimpleRootIndex_injective (Subtype.ext_iff.1 h), fun ⟨_, hα⟩ ↦
-      (mem_specialLinearPositiveBase_support_iff.1 hα).imp fun _ h ↦ Subtype.ext h⟩
-  have : Nonempty (specialLinearDiagonalCartan r K).root := ⟨(σ 0).val⟩
-  -- The root vectors `Eₖ₊₁,ₖ` of the negative simple roots.
-  let y (k : Fin r) : sl (Fin (r + 1)) K := single k.succ k.castSucc Fin.castSucc_lt_succ.ne' 1
-  obtain ⟨e, -, t⟩ := exists_mem_positiveNilradical_isSl2Triple_twoWeylVector_flip b
-    (f := fun i ↦ y (σ.symm i)) (fun i ↦ by
-      obtain ⟨k, rfl⟩ := σ.surjective i
-      rw [Equiv.symm_apply_apply, ← LieModule.Weight.coe_neg]
-      simpa [σ] using single_mem_rootSpace_specialLinearRoot
-        (Fin.castSucc_lt_succ (i := k)).ne' (1 : K))
-    fun i h ↦ by simpa [y] using congrArg (fun z : sl (Fin (r + 1)) K ↦
-      z.val (σ.symm i).succ (σ.symm i).castSucc) h
-  refine ⟨e, _, t, isUnitUpperHessenberg_fin_succ_iff.2 ⟨isUpperHessenberg_fin_iff.2
-    fun i j hij ↦ t.coe_f_apply_of_ne_succ hij.ne', fun j ↦ ?_⟩⟩
-  rw [σ.symm.sum_comp y, AddSubmonoidClass.coe_finsetSum, Matrix.sum_apply]
-  simp [y, Matrix.single_apply]
+  have : Nonempty (specialLinearDiagonalCartan r K).root := ⟨specialLinearSimpleRootIndex r K 0⟩
+  obtain ⟨e, f, t⟩ := exists_isSl2Triple_twoWeylVector_flip (specialLinearPositiveBase r K)
+  obtain ⟨φ, hφ, hφf⟩ := t.exists_lieEquiv_isUnitUpperHessenberg
+  have t' := t.mapLieEquiv φ
+  rw [hφ] at t'
+  exact ⟨φ e, φ f, t', hφf⟩
 
 end TauCeti

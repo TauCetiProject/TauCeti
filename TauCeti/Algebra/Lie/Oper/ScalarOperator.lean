@@ -54,6 +54,8 @@ compares it with the Drinfeld–Sokolov normal form.
 * `Derivation.slScalarOperator_eq_X_pow_add_sum` and `Derivation.prod_X_add_C_slDiagonalEntries_eq`:
   the scalar operator and the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)` in terms of their coefficients
   of `1, X, …, X ^ (m - 1)`.
+* `Derivation.slScalarOperator_add_baseChange_incl`: the scalar operator of `δ + a + u`, for a
+  strictly lower triangular matrix `a` and a diagonal matrix `u`, is that product.
 * `Derivation.slScalarOperator_eq_iff_exists_expGauge_eq`: the scalar operator classifies gauge
   equivalence classes.
 * `IsSl2Triple.slScalarOperator_normalForm`, `IsSl2Triple.slScalarOperator_eq_iff_normalForm_eq` and
@@ -101,13 +103,14 @@ theorem natDegree_slScalarOperator_le (a : B ⊗[R] sl (Fin (m + 1)) R) :
   δ.natDegree_scalarOperator_le _
 
 /-- The scalar operator of a connection is monic of order `m + 1`. -/
-@[simp]
+-- As `simp↓`, this and the next lemma also apply before a scalar operator is written as a product.
+@[simp, simp↓]
 theorem coeff_slScalarOperator_succ (a : B ⊗[R] sl (Fin (m + 1)) R) :
     coeff (δ.slScalarOperator a) (m + 1) = 1 :=
   δ.coeff_scalarOperator_succ _
 
 /-- The scalar operator of a connection for `sl (Fin (m + 1))` has no term of order `m`. -/
-@[simp]
+@[simp, simp↓]
 theorem coeff_slScalarOperator_eq_zero (a : B ⊗[R] sl (Fin (m + 1)) R) :
     coeff (δ.slScalarOperator a) m = 0 := by
   rw [slScalarOperator_def, coeff_scalarOperator_eq_trace, mem_sl_iff.1 (Subtype.property _)]
@@ -201,15 +204,26 @@ theorem slProdCoeff_def (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin 
       coeff (List.ofFn fun k ↦ (X + C (slDiagonalEntries R B m u k) : δ.OperatorRing)).prod i :=
   (rfl)
 
+/-- If the matrix of `a` is strictly lower triangular and `u ∈ B ⊗ H` has the diagonal entries
+`u₀, …, uₘ`, then the scalar operator of the connection `δ + a + u` is the product
+`(X + u₀) (X + u₁) ⋯ (X + uₘ)`. -/
+theorem slScalarOperator_add_baseChange_incl {a : B ⊗[R] sl (Fin (m + 1)) R}
+    (ha : (baseChangeEquiv R B (Fin (m + 1)) a).val.IsStrictlyLowerTriangular)
+    (u : B ⊗[R] specialLinearDiagonalCartan m R) :
+    δ.slScalarOperator (a + (specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) =
+      (List.ofFn fun i ↦ (X + C (slDiagonalEntries R B m u i) : δ.OperatorRing)).prod := by
+  rw [slScalarOperator_def, map_add, AddMemClass.coe_add, coe_baseChangeEquiv_baseChange_incl,
+    δ.scalarOperator_eq_prod_of_isLowerTriangular
+      (ha.blockTriangular.add (blockTriangular_diagonal _))]
+  simp only [Matrix.add_apply, ha le_rfl, diagonal_apply_eq, zero_add]
+
 /-- The scalar operator of the connection `δ + u`, for `u ∈ B ⊗ H` with diagonal entries
 `u₀, …, uₘ`, is the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)`. -/
 @[simp]
 theorem slScalarOperator_baseChange_incl (u : B ⊗[R] specialLinearDiagonalCartan m R) :
     δ.slScalarOperator ((specialLinearDiagonalCartan m R).incl.toLinearMap.baseChange B u) =
       (List.ofFn fun i ↦ (X + C (slDiagonalEntries R B m u i) : δ.OperatorRing)).prod := by
-  rw [slScalarOperator_def, coe_baseChangeEquiv_baseChange_incl,
-    δ.scalarOperator_eq_prod_of_isLowerTriangular (blockTriangular_diagonal _)]
-  simp only [diagonal_apply_eq]
+  simpa using δ.slScalarOperator_add_baseChange_incl (a := 0) (by simp) u
 
 /-- **The coefficients `Derivation.slProdCoeff` determine the product**: the product
 `(X + u₀) (X + u₁) ⋯ (X + uₘ)` is monic of order `m + 1` and has no term of order `m`. -/
@@ -319,17 +333,9 @@ theorem slScalarOperator_one_tmul_f_add_baseChange_incl :
     δ.slScalarOperator
         (1 ⊗ₜ f + (specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u) =
       (List.ofFn fun i ↦ (X + C (slDiagonalEntries K B m u i) : δ.OperatorRing)).prod := by
-  have hM (i j : Fin (m + 1)) : (baseChangeEquiv K B (Fin (m + 1))
-      (1 ⊗ₜ f + (specialLinearDiagonalCartan m K).incl.toLinearMap.baseChange B u)).val i j =
-      algebraMap K B (f.val i j) + diagonal (slDiagonalEntries K B m u) i j := by
-    rw [map_add, AddMemClass.coe_add, coe_baseChangeEquiv_baseChange_incl]
-    simp
-  rw [δ.slScalarOperator_def, δ.scalarOperator_eq_prod_of_isLowerTriangular]
-  · simp only [hM, t.coe_f_apply_of_ne_succ (Nat.succ_ne_self _).symm, map_zero, zero_add,
-      diagonal_apply_eq]
-  · intro i j hij
-    have hij' : i < j := hij -- the order dual in `Matrix.IsLowerTriangular`
-    rw [hM, t.coe_f_apply_of_ne_succ (by omega), diagonal_apply_ne _ hij'.ne, map_zero, zero_add]
+  refine δ.slScalarOperator_add_baseChange_incl (fun i j hij ↦ ?_) u
+  have hij' : i ≤ j := hij -- the order dual in `Matrix.IsStrictlyLowerTriangular`
+  simp [t.coe_f_apply_of_ne_succ (i := i) (j := j) (by omega)]
 
 /-- **The Kupershmidt–Wilson factorization.** For `u ∈ B ⊗ H` with diagonal entries `u₀, …, uₘ`, the
 scalar operator of the Miura transform of `u` is the product `(X + u₀) (X + u₁) ⋯ (X + uₘ)`. -/

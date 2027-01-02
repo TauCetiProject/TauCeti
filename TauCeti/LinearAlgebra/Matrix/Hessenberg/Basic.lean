@@ -75,6 +75,8 @@ for `Fin n`.
   the first column, and by entrywise maps which fix `0` and `1`.
 * `Matrix.IsUnitUpperHessenberg.isUpperTriangular_sub`: the difference of two such matrices is upper
   triangular.
+* `Matrix.IsUpperHessenberg.exists_isUnitUpperHessenberg_diagonal_mul_mul_diagonal`: conjugation by
+  a diagonal matrix makes units on the subdiagonal of an upper Hessenberg matrix equal to `1`.
 * `Matrix.IsUnitUpperHessenberg.apply_succ_zero`: the first column of such a matrix.
 * `Matrix.isUnitUpperHessenberg_rowCompanion`: companion matrices are unit upper Hessenberg.
 * `Matrix.isTridiagonal_fin_iff`: the tridiagonal matrices indexed by `Fin n` are those with
@@ -429,6 +431,21 @@ theorem isUnitUpperHessenberg_fin_succ_iff [Zero R] [One R] {n : ℕ}
     {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R} :
     M.IsUnitUpperHessenberg ↔ M.IsUpperHessenberg ∧ ∀ j : Fin n, M j.succ j.castSucc = 1 :=
   and_congr_right fun _ ↦ Fin.forall_not_isMax_iff (p := fun j i ↦ M i j = 1)
+
+/-- **Normalization of the subdiagonal.** If the entries of an upper Hessenberg matrix on the
+subdiagonal are units, then its conjugate by some invertible diagonal matrix is unit upper
+Hessenberg. -/
+theorem IsUpperHessenberg.exists_isUnitUpperHessenberg_diagonal_mul_mul_diagonal [Semiring R]
+    {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (hM : M.IsUpperHessenberg)
+    (h : ∀ j : Fin n, IsUnit (M j.succ j.castSucc)) :
+    ∃ d : Fin (n + 1) → Rˣ,
+      (diagonal (fun i ↦ (d i : R)) * M *
+        diagonal fun i ↦ (((d i)⁻¹ : Rˣ) : R)).IsUnitUpperHessenberg := by
+  refine ⟨Fin.partialProd fun j ↦ (h j).unit⁻¹, isUnitUpperHessenberg_fin_succ_iff.2
+    ⟨isUpperHessenberg_fin_iff.2 fun i j hij ↦ ?_, fun j ↦ ?_⟩⟩
+  · rw [mul_diagonal, diagonal_mul, isUpperHessenberg_fin_iff.1 hM i j hij, mul_zero, zero_mul]
+  · rw [mul_diagonal, diagonal_mul, Fin.partialProd_succ, Units.val_mul, mul_assoc (Units.val _),
+      (h j).val_inv_mul, mul_one, Units.mul_inv]
 
 namespace IsUnitUpperHessenberg
 

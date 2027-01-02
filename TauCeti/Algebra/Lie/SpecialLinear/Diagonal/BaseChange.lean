@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.SpecialLinear.BaseChange
 public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
+import TauCeti.Algebra.Lie.BaseChange.Basic
 
 /-!
 # Extension of scalars of the diagonal Cartan subalgebra of `sl (Fin (m + 1))`
@@ -26,7 +27,8 @@ these entries. This identifies `B ⊗ H` with the algebra of diagonal matrices i
 ## Main results
 
 * `TauCeti.coe_baseChangeEquiv_baseChange_incl`: the matrix of an element of `B ⊗ H`.
-* `TauCeti.slDiagonalEntries_map`: the diagonal entries are natural in the coefficient algebra.
+* `TauCeti.slDiagonalEntries_rTensor` and `TauCeti.slDiagonalEntries_map`: the diagonal entries are
+  natural in the coefficient algebra, also for linear maps such as derivations.
 * `TauCeti.slDiagonalEntries_injective` and `TauCeti.exists_slDiagonalEntries_eq_iff`: an element of
   `B ⊗ H` is determined by its diagonal entries, which can be any tuple with sum zero.
 -/
@@ -80,18 +82,29 @@ theorem slDiagonalEntries_tmul (b : B) (x : specialLinearDiagonalCartan m R) (i 
     slDiagonalEntries R B m (b ⊗ₜ x) i = b * algebraMap R B (x.val.val i i) := by
   simp [slDiagonalEntries]
 
+/-- Let `g : B → B'` be an `R`-linear map between commutative `R`-algebras, for instance a
+derivation of `B`. The diagonal entries of the image of `u` under `B ⊗ H → B' ⊗ H` are obtained by
+applying `g` to those of `u`. -/
+@[simp]
+theorem slDiagonalEntries_rTensor {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₗ[R] B')
+    (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
+    slDiagonalEntries R B' m (g.rTensor (specialLinearDiagonalCartan m R) u) i =
+      g (slDiagonalEntries R B m u i) := by
+  induction u with
+  | add u v hu hv => simp only [map_add, Pi.add_apply, hu, hv]
+  | tmul b x => simp [← Algebra.commutes, ← Algebra.smul_def]
+
 /-- The diagonal entries are natural in the coefficient algebra. -/
 @[simp]
 theorem slDiagonalEntries_map {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₐ[R] B')
     (u : B ⊗[R] specialLinearDiagonalCartan m R) (i : Fin (m + 1)) :
     slDiagonalEntries R B' m (ExtendScalars.map g LieHom.id u) i =
       g (slDiagonalEntries R B m u i) := by
-  induction u with
-  | add u v hu hv => simp only [map_add, Pi.add_apply, hu, hv]
-  | tmul b x => simp
+  rw [ExtendScalars.map_lieHomId_eq_rTensor, slDiagonalEntries_rTensor, AlgHom.coe_toLinearMap]
 
 /-- The diagonal entries of an element of `B ⊗ H` have sum zero. -/
-@[simp]
+-- As `simp↓` it also applies before the entries of a given element are computed.
+@[simp, simp↓]
 theorem sum_slDiagonalEntries (u : B ⊗[R] specialLinearDiagonalCartan m R) :
     ∑ i, slDiagonalEntries R B m u i = 0 := by
   rw [← trace_diagonal, ← coe_baseChangeEquiv_baseChange_incl, mem_sl_iff.1 (Subtype.property _)]
