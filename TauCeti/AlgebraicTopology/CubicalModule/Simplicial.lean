@@ -15,7 +15,7 @@ import TauCeti.AlgebraicTopology.SimplicialObject.TotalComplex
 # The bicomplex of a simplicial cubical module
 
 A simplicial cubical module `A` has modules `A_{n,m}` of `n`-cubes in simplicial degree `m`.
-Normalizing in the cubical direction only, that is, taking the cubes whose faces at `1` vanish,
+Normalizing in the cubical direction only, that is, taking the cubes whose faces at `∞` vanish,
 gives a bicomplex with the cubical boundary `∂□` and the alternating sum `∂Δ` of the simplicial
 faces. Its total complex has in degree `N` the direct sum of the terms with `n + m = N`, and the
 differential `∂□ + (-1)ⁿ ∂Δ`.
@@ -47,7 +47,7 @@ namespace TauCeti.CubicalModule
 variable {R : Type u} [Ring R]
 
 /-- The **bicomplex of a simplicial cubical module**, as a functor. In bidegree `(n, m)` it is the
-module of the `n`-cubes in simplicial degree `m` whose faces at `1` vanish. There is no
+module of the `n`-cubes in simplicial degree `m` whose faces at `∞` vanish. There is no
 normalization in the simplicial direction. -/
 @[expose] noncomputable def simplicialBicomplexFunctor : SimplicialObject (CubicalModule.{v} R) ⥤
     HomologicalComplex₂ (ModuleCat.{v} R) (ComplexShape.down ℕ) (ComplexShape.down ℕ) :=
@@ -88,6 +88,8 @@ lemma simplicialBicomplexFunctor_map_f_f (φ : A ⟶ B) (n m : ℕ) :
       (normalizedComplexFunctor.map (φ.app (.op ⦋m⦌))).f n :=
   (rfl)
 
+-- This is not a simp lemma: `simp` rewrites its left-hand side by
+-- `simplicialBicomplexFunctor_map_f_f`.
 /-- In bidegree `(n, m)`, a morphism `φ` of simplicial cubical modules sends a normalized `n`-cube
 in simplicial degree `m` to its image under `φ`. -/
 lemma simplicialBicomplexFunctor_map_f_f_apply (φ : A ⟶ B) (n m : ℕ)
@@ -102,6 +104,7 @@ lemma simplicialBicomplexFunctor_map_f_f_apply (φ : A ⟶ B) (n m : ℕ)
 
 /-- The map of total complexes induced by a morphism `φ` of simplicial cubical modules sends a
 normalized `n`-cube `x` in simplicial degree `m` to its image under `φ`, in the same summand. -/
+@[simp]
 lemma total_map_simplicialBicomplexFunctor_map_f_ιTotal_apply (φ : A ⟶ B) (n m N : ℕ)
     (h : n + m = N) (x : (A _⦋m⦌).normalized n) :
     (total.map (simplicialBicomplexFunctor.map φ) (ComplexShape.down ℕ)).f N

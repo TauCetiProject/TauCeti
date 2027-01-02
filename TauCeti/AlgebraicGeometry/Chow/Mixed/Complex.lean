@@ -228,6 +228,8 @@ lemma mixedCycleModule_δ_comp {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
       φ.f n (mixedSimplexFace k j n i α) = mixedSimplexFace k j' n i (ψ.f n α)) :
     (mixedCycleModule k X j).δ i ≫ φ = ψ ≫ (mixedCycleModule k Y j').δ i := by
   refine CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ ?_
+  -- As in `mixedCycleModule_hom_ext`, the cubes are the mixed cycles by definition, and composites
+  -- evaluate by definition (`CubicalModule.comp_f`), so the evaluations are composed as terms.
   exact (congrArg (φ.f n) (mixedCycleModule_δ_f_apply k i α)).trans <|
     (h n α).trans (mixedCycleModule_δ_f_apply k i (ψ.f n α)).symm
 
@@ -244,6 +246,7 @@ lemma mixedCycleModule_σ_comp {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
       ψ.f n (mixedSimplexDegen j n i α) = mixedSimplexDegen j' n i (φ.f n α)) :
     (mixedCycleModule k X j).σ i ≫ ψ = φ ≫ (mixedCycleModule k Y j').σ i := by
   refine CubicalModule.hom_ext fun n ↦ LinearMap.ext fun α ↦ ?_
+  -- The evaluations are composed as terms, as in `mixedCycleModule_δ_comp`.
   exact (congrArg (ψ.f n) (mixedCycleModule_σ_f_apply k i α)).trans <|
     (h n α).trans (mixedCycleModule_σ_f_apply k i (φ.f n α)).symm
 
