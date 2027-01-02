@@ -18,7 +18,8 @@ with signature `σ` is `dim σ = 3h - 3 + r`.  We prove:
 * `Signature.dim_nonneg`: `0 ≤ dim σ` for hyperbolic `σ`;
 * `Signature.dim_eq_zero_iff`: `dim σ = 0` exactly for the rigid triangle signatures `h = 0, r = 3`;
 * `GenVector.dim_le_two_mul_genus_sub_one`, `GenVector.dim_le_three_mul_genus_sub_three`: for a
-  finite group `G` with `2 ≤ |G|` acting with integer genus `g ≥ 2`, `dim ≤ 2g - 1 - h ≤ 3g - 3`;
+  group `G` with `2 ≤ Nat.card G` (hence finite) acting with integer genus `g ≥ 2`,
+  `dim ≤ 2g - 1 - h ≤ 3g - 3`;
 * `GenVector.dim_eq_three_mul_genus_sub_three_iff`: equality `dim = 3g - 3` for `|G| ≥ 2` occurs
   exactly when `|G| = 2`, `g = 2`, `h = 0` and `r = 6` (the numerical signature of the
   hyperelliptic involution);
@@ -96,9 +97,9 @@ private theorem dim_cast {G : Type*} [Group G] {σ : Signature} (v : GenVector G
   push_cast
   ring
 
-/-- **Upper bound `dim ≤ 2g - 1 - h`.**  For a finite group `G` of order `n ≥ 2` with a generating
-vector `v` of hyperbolic signature `σ` and integer genus `g`, `dim v ≤ 2g - 1 - h`. -/
-theorem dim_le_two_mul_genus_sub_one {G : Type*} [Group G] [Finite G] {σ : Signature}
+/-- **Upper bound `dim ≤ 2g - 1 - h`.**  For a group `G` with `2 ≤ Nat.card G`,
+a generating vector `v` of hyperbolic signature `σ` and integer genus `g`, `dim v ≤ 2g - 1 - h`. -/
+theorem dim_le_two_mul_genus_sub_one {G : Type*} [Group G] {σ : Signature}
     (v : GenVector G σ) (hσ : σ.IsHyperbolic) {g : ℕ}
     (hg : σ.genusOfOrder (Nat.card G) = g) (hn : 2 ≤ Nat.card G) :
     (v.dim : ℚ) ≤ 2 * (g : ℚ) - 1 - (σ.h : ℚ) := by
@@ -137,9 +138,9 @@ theorem dim_le_two_mul_genus_sub_one {G : Type*} [Group G] [Finite G] {σ : Sign
         nlinarith [hle, hn2, hhq]
   linarith [hgen, hmain]
 
-/-- **Upper bound `dim ≤ 3g - 3`.**  For a finite group `G` of order `n ≥ 2` with a generating
+/-- **Upper bound `dim ≤ 3g - 3`.**  For a group `G` with `2 ≤ Nat.card G`, a generating
 vector of hyperbolic signature and integer genus `g ≥ 2`, `dim v ≤ 3g - 3`. -/
-theorem dim_le_three_mul_genus_sub_three {G : Type*} [Group G] [Finite G] {σ : Signature}
+theorem dim_le_three_mul_genus_sub_three {G : Type*} [Group G] {σ : Signature}
     (v : GenVector G σ) (hσ : σ.IsHyperbolic) {g : ℕ}
     (hg : σ.genusOfOrder (Nat.card G) = g) (hn : 2 ≤ Nat.card G) (hg2 : 2 ≤ g) :
     (v.dim : ℚ) ≤ 3 * (g : ℚ) - 3 := by
@@ -149,10 +150,10 @@ theorem dim_le_three_mul_genus_sub_three {G : Type*} [Group G] [Finite G] {σ : 
   have h2 : 2 * (g : ℚ) - 1 - (σ.h : ℚ) ≤ 3 * (g : ℚ) - 3 := by nlinarith [hhq, hgq]
   linarith [h1, h2]
 
-/-- **Equality in the dimension bound.**  For a finite group `G` of order `n ≥ 2`, an integer genus
+/-- **Equality in the dimension bound.**  For a group `G` with `2 ≤ Nat.card G`, an integer genus
 `g ≥ 2`, and a generating vector `v` with `genusOfOrder σ |G| = g`, one has `dim v = 3g - 3`
 exactly when `|G| = 2`, `g = 2`, `h = 0` and `r = 6`. -/
-theorem dim_eq_three_mul_genus_sub_three_iff {G : Type*} [Group G] [Finite G] {σ : Signature}
+theorem dim_eq_three_mul_genus_sub_three_iff {G : Type*} [Group G] {σ : Signature}
     (v : GenVector G σ) (hσ : σ.IsHyperbolic) {g : ℕ}
     (hg : σ.genusOfOrder (Nat.card G) = g) (hn : 2 ≤ Nat.card G) (hg2 : 2 ≤ g) :
     (v.dim : ℚ) = 3 * (g : ℚ) - 3 ↔
