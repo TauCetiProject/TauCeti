@@ -186,19 +186,11 @@ private theorem map_cocharacterWeightSpace_zero {g : WithConv (H →ₐ[k] k)}
     (l.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0).map
       (Comodule.basePointsRepresentation (Dual k (Bialgebra.CotangentSpace k H)) g) =
         l'.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0 := by
-  have hAd (x) : Comodule.basePointsRepresentation (Dual k (Bialgebra.CotangentSpace k H)) g x ∈
-      l'.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0 ↔
-        x ∈ l.cocharacterWeightSpace (Dual k (Bialgebra.CotangentSpace k H)) 0 := by
-    rw [← cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff,
-      ← cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff, ← hg,
-      Derivation.cotangentLinearEquiv_basePointsRepresentation]
-    simpa only [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply] using
-      HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra_conjugate_iff (B := k)
-        (I := leviDefiningHopfIdeal l) (g := g) (d := Derivation.cotangentLinearEquiv (B := k) x)
-  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun x hx ↦ (hAd x).mpr hx) fun x hx ↦ ?_
-  obtain ⟨x, rfl⟩ := (Representation.apply_bijective
-    (Comodule.basePointsRepresentation (Dual k (Bialgebra.CotangentSpace k H))) g).surjective x
-  exact Submodule.mem_map_of_mem ((hAd x).mp hx)
+  rw [map_cocharacterWeightSpace_basePointsRepresentation]
+  ext x
+  rw [← cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff,
+    ← cotangentLinearEquiv_mem_lieSubalgebra_leviDefiningHopfIdeal_iff,
+    leviDefiningHopfIdeal_conjCocharacter, hg]
 
 /-- **Comparison of parabolic subgroups with conjugate Levi subgroups.** Suppose that `k` has
 infinitely many units, and let the Lie algebra of `G` carry a bilinear form that is invariant under
