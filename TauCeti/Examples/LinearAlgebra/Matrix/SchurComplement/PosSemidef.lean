@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.SchurComplement.PosSemidef
 
 /-!
 # Counterexamples for Albert's criterion and the shorted matrix
@@ -13,10 +14,12 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 Let `M = [[A, B], [Bᴴ, D]]` and let `G` be a matrix. Albert's criterion
 (`Matrix.posSemidef_fromBlocks_iff`) says that when `A G A = A`, the matrix `M` is positive
 semidefinite exactly when `A` is, `A G B = B` and `D - Bᴴ G B` is. The shorted-matrix theorem
-(`Matrix.PosSemidef.isGreatest_shorted`) says that then `D - Bᴴ G B` is the greatest `X` with
+(`Matrix.PosSemidef.isGreatest_shorted`) says that when `M` is positive semidefinite and
+`A G A = A`, the matrix `D - Bᴴ G B` is the greatest `X` in the Loewner order with
 `M - [[0, 0], [0, X]]` positive semidefinite. The examples below use `1 × 1` blocks over every
-nontrivial star-ordered ring, such as `ℝ`, or `ℂ` with its `ComplexOrder`, and show that none of
-these hypotheses can be dropped:
+nontrivial star-ordered ring, such as `ℝ`, or `ℂ` with its `ComplexOrder`. They show that the
+converse direction of Albert's criterion needs the range condition `A G B = B`, that its forward
+direction needs `A G A = A`, and that the shorted-matrix theorem needs both of its hypotheses:
 
 * `A = 0`, `G = 0`, `B = 1`, `D = 1`: here `A G A = A`, and `A` and `D - Bᴴ G B = 1` are positive
   semidefinite, yet `M` is not, because `A G B = 0 ≠ B`. For the same `M`, no `X` at all makes
@@ -24,7 +27,8 @@ these hypotheses can be dropped:
   semidefinite.
 * `A = 1`, `G = 0`, `B = 1`, `D = 1`: here `M` is positive semidefinite but `A G A ≠ A`. The
   range condition `A G B = B` fails, and `M - [[0, 0], [0, D - Bᴴ G B]]` is not positive
-  semidefinite, so both theorems need `A G A = A`.
+  semidefinite, so the forward direction of Albert's criterion and the shorted-matrix theorem
+  both need `A G A = A`.
 
 ## References
 
@@ -43,11 +47,12 @@ namespace TauCeti.SchurComplementExamples
 variable (R : Type*) [Ring R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
   [Nontrivial R]
 
-/-- The matrix `[[0, 1], [1, d]]` is never positive semidefinite: its form at
-`(-(1 + d), 1)` is `-2 - star d`, which is negative because `d` is nonnegative. -/
+/-- For every `d`, the matrix `[[0, 1], [1, d]]` is not positive semidefinite. -/
 private theorem not_posSemidef_fromBlocks_zero_one_one (d : Matrix Unit Unit R) :
     ¬(fromBlocks (0 : Matrix Unit Unit R) 1 1 d).PosSemidef := by
   intro hM
+  -- Positive semidefiniteness would give `0 ≤ d`, so the form at `(-(1 + d), 1)`, which is
+  -- `-2 - star d`, would be negative.
   have hd : 0 ≤ star (d () ()) := star_nonneg_iff.2 (by simpa using hM.diag_nonneg (i := .inr ()))
   let v : Unit ⊕ Unit → R := Sum.elim (fun _ ↦ -(1 + d () ())) fun _ ↦ 1
   have h : star v ⬝ᵥ (fromBlocks 0 1 1 d *ᵥ v) + star (d () ()) + (1 + 1) = 0 := by
@@ -97,13 +102,8 @@ theorem mul_mul_ne_of_posSemidef_fromBlocks :
     let +zeta D : Matrix Unit Unit R := 1
     (fromBlocks A B Bᴴ D).PosSemidef ∧ A * G * A ≠ A ∧ A * G * B ≠ B := by
   refine ⟨?_, by simp, by simp⟩
-  -- The all-ones matrix is `vᴴ v` for the row `v = (1, 1)`.
-  have h : fromBlocks (1 : Matrix Unit Unit R) 1 (1 : Matrix Unit Unit R)ᴴ 1 =
-      (fromCols (1 : Matrix Unit Unit R) (1 : Matrix Unit Unit R))ᴴ *
-        fromCols (1 : Matrix Unit Unit R) (1 : Matrix Unit Unit R) := by
-    simp [conjTranspose_fromCols_eq_fromRows_conjTranspose]
-  rw [h]
-  exact posSemidef_conjTranspose_mul_self _
+  exact (posSemidef_fromBlocks_iff_of_mul_eq (U := 1) (by simp)).2
+    ⟨.one, by simpa using PosSemidef.zero⟩
 
 /-- The shorted-matrix theorem needs `A * G * A = A`. The all-ones matrix is positive
 semidefinite, but for `G = 0` the matrix `M - [[0, 0], [0, D - Bᴴ * G * B]] = [[1, 1], [1, 0]]`
