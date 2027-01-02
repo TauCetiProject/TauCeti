@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Decay
-public import TauCeti.Topology.Sets.KuratowskiLimit
+public import TauCeti.Topology.Sets.OuterInnerLimit
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Limit
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
@@ -444,11 +444,11 @@ private theorem exists_forall_mul_sq_le_formCurrent_add {Λ : ℝ} (hΛ : 0 ≤ 
 /-- **Lower density of the limit current at the limits of the zeros.** On a closed symplectic
 four-manifold with a compatible metric, for every `Λ ≥ 0` there are `a > 0` and `σ₀ > 0` with the
 following property. Let `(χ n, θ n)` be solutions with forcing bounded by `Λ`, at parameters
-`r n → ∞`, let the zero sets of their canonical components `α n` converge to `Z₀` in the sense of
-Kuratowski, and let `T` be a weak limit of the curvature currents `ζ ↦ ∫ (i F_a / 2π) ∧ ζ`. If
-`x ∈ Z₀` and `0 < σ ≤ σ₀`, then `a σ² ≤ T (f ω)` for every smooth `f` with values in `[0, 1]` which
-is `1` on the closed ball of radius `2 σ` about `x` and vanishes off the closed ball of radius
-`3 σ`. -/
+`r n → ∞`, with canonical components `α n`, and let `T` be a weak limit of the curvature currents
+`ζ ↦ ∫ (i F_a / 2π) ∧ ζ`. If every neighbourhood of `x` eventually contains zeros of `α n`, that is,
+`x` lies in the inner limit of the zero sets, and `0 < σ ≤ σ₀`, then `a σ² ≤ T (f ω)` for every
+smooth `f` with values in `[0, 1]` which is `1` on the closed ball of radius `2 σ` about `x` and
+vanishes off the closed ball of radius `3 σ`. -/
 theorem exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_lineCurvatureForm
     {Λ : ℝ} (hΛ : 0 ≤ Λ) :
     ∃ a > 0, ∃ σ₀ > 0, ∀ {ι : Type*} {l : Filter ι} {r : ι → ℝ}, Tendsto r l atTop →
@@ -456,13 +456,13 @@ theorem exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_li
       (∀ n, IsLargeParameterSolution o ρ oM cov c J κ
         (j.kahlerTwoForm hjo.inner_apply_apply) (r n) Λ (θ n) (η n) (χ n)) →
       ∀ {α : ι → Π y : M, L y}, (∀ n y, ν y (α n y) = P y (χ n y)) →
-      ∀ {Z₀ : Set M}, IsKuratowskiLimit l (fun n ↦ {x | α n x = 0}) Z₀ →
       haveI := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
         (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
       ∀ {T : Current I M 2}, MapClusterPt (⇑T) l (fun n ↦ ⇑((2 * π)⁻¹ • oM.formCurrent
         (-(covL.addOneForm (smulRightOneForm (θ n) JL)).lineCurvatureForm JL))) →
-      ∀ x ∈ Z₀, ∀ σ, 0 < σ → σ ≤ σ₀ → ∀ {f : C^∞⟮I, M; ℝ⟯}, (∀ y, f y ∈ Icc (0 : ℝ) 1) →
-        EqOn f 1 (closedBall x (2 * σ)) → EqOn f 0 (closedBall x (3 * σ))ᶜ →
+      ∀ x ∈ innerLimit l (fun n ↦ {y | α n y = 0}), ∀ σ, 0 < σ → σ ≤ σ₀ →
+        ∀ {f : C^∞⟮I, M; ℝ⟯}, (∀ y, f y ∈ Icc (0 : ℝ) 1) → EqOn f 1 (closedBall x (2 * σ)) →
+        EqOn f 0 (closedBall x (3 * σ))ᶜ →
         a * σ ^ 2 ≤ T (BundleTest.smulLeftCLM f (TestForm.ofSmoothForm
           (j.kahlerTwoForm hjo.inner_apply_apply) (isClosed_tsupport _).isCompact)) := by
   obtain ⟨c₀, a, ha, b, σ₀, hσ₀, r₀, hpair⟩ := exists_forall_mul_sq_le_formCurrent_add o hQ hρ
@@ -475,11 +475,11 @@ theorem exists_forall_mul_sq_le_apply_smulLeftCLM_of_mapClusterPt_formCurrent_li
     obtain ⟨σ₁, hσ₁, h⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 h₁
     exact ⟨σ₁, hσ₁, fun σ h₀ hσ ↦ (h ⟨h₀, hσ⟩).le⟩
   refine ⟨(2 * π)⁻¹ * (a / 2), by positivity, min σ₀ σ₁, lt_min hσ₀ hσ₁,
-    fun {ι l r} hr {θ η χ} h {α} hαχ {Z₀} hZ {T} hT x hx σ hσ hσ' {f} hf hf₁ hf₀ ↦ ?_⟩
+    fun {ι l r} hr {θ η χ} h {α} hαχ {T} hT x hx σ hσ hσ' {f} hf hf₁ hf₀ ↦ ?_⟩
   have := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
   refine (isClosed_le continuous_const (continuous_apply _)).mem_of_mapClusterPt hT ?_
-  filter_upwards [hZ.eventually_inter_nonempty x hx _ (ball_mem_nhds x hσ),
+  filter_upwards [mem_innerLimit_iff.1 hx _ (ball_mem_nhds x hσ),
     hr.eventually_ge_atTop r₀, ((Real.tendsto_div_sqrt_atTop c₀).comp hr).eventually_lt_const hσ]
     with n ⟨z, hz, hzx⟩ hrn hσn
   rw [_root_.smul_apply, smul_eq_mul, mul_assoc]
@@ -511,19 +511,21 @@ private theorem subset_dsupport_of_mapClusterPt {Λ : ℝ} (hΛ : 0 ≤ Λ) {ι 
   -- Choose the radius `σ` with `3 σ ≤ ε`.
   have hσ : 0 < min σ₀ (ε / 3) := by positivity
   have hσε : 3 * min σ₀ (ε / 3) ≤ ε := by linarith [min_le_right σ₀ (ε / 3)]
-  obtain ⟨f, hf₀, hf₁, hf⟩ := exists_contMDiffMap_zero_one_of_isClosed I
-    (s := (ball x (3 * min σ₀ (ε / 3)))ᶜ) (t := closedBall x (2 * min σ₀ (ε / 3)))
-    isOpen_ball.isClosed_compl isClosed_closedBall
-    (disjoint_compl_left_iff_subset.2 (closedBall_subset_ball (by linarith)))
-  -- The cutoff is supported in the closed ball of radius `3 σ ≤ ε`, so in `U`, where `T` vanishes.
+  -- A cutoff which is `1` on the closed ball of radius `2 σ` and supported in the ball of radius
+  -- `3 σ ≤ ε`, so in `U`, where `T` vanishes.
+  obtain ⟨g, hg, hg₁, -, hgU, hg01⟩ := (isClosed_closedBall (x := x)).isCompact
+    |>.exists_contMDiff_one_nhds_tsupport_subset I isOpen_ball
+      (closedBall_subset_ball (by linarith : 2 * min σ₀ (ε / 3) < 3 * min σ₀ (ε / 3)))
+  let f : C^∞⟮I, M; ℝ⟯ := ⟨g, hg⟩
   have hfU : tsupport f ⊆ U :=
-    ((closure_mono (Function.support_subset_iff'.2 fun y hy ↦ hf₀ hy)).trans
-      closure_ball_subset_closedBall).trans ((closedBall_subset_closedBall hσε).trans hεU)
+    hgU.trans (ball_subset_closedBall.trans ((closedBall_subset_closedBall hσε).trans hεU))
   have hT₀ := BundleTest.isVanishingOn_iff.1 hTU (BundleTest.smulLeftCLM f (TestForm.ofSmoothForm
     (j.kahlerTwoForm hjo.inner_apply_apply) (isClosed_tsupport _).isCompact))
     ((BundleTest.tsupport_smulLeftCLM_subset f _).trans (inter_subset_left.trans hfU))
-  have hle := hlow hr h hαχ hZ hT x hx _ hσ (min_le_left _ _) hf hf₁
-    (hf₀.mono (compl_subset_compl.2 ball_subset_closedBall))
+  have hle := hlow hr h hαχ hT x
+    ((isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.1 hZ).2 hx) _ hσ
+    (min_le_left _ _) (f := f) hg01 (fun y hy ↦ hg₁.self_of_nhdsSet y hy) fun y hy ↦
+      image_eq_zero_of_notMem_tsupport fun h ↦ hy (ball_subset_closedBall (hgU h))
   rw [hT₀] at hle
   exact hle.not_gt (by positivity)
 

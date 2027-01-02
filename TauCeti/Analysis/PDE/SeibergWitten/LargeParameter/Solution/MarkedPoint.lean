@@ -142,7 +142,7 @@ bounded by `Λ`, at parameters `r n → ∞`, with canonical components `α n`, 
 there are a subsequence `φ` and a closed positive current `T` such that the curvature currents
 `ζ ↦ ∫ (i F_a / 2π) ∧ ζ` converge weakly to `T` along `φ`, the sets `{|α (φ n)|² ≤ σ}` with
 `0 ≤ σ < 1`, and so the zero sets, converge to the support of `T` in the sense of Kuratowski, and
-this support contains every point `x` with `|α n x|² ≤ s` for all `n`. -/
+this support contains every point `x` with `|α n x|² ≤ s` for all large `n`. -/
 theorem exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport_of_isLargeParameterSolution
     {Λ s : ℝ}
     (hΛ : 0 ≤ Λ) (hs : s < 1) {r : ℕ → ℝ} (hr : Tendsto r atTop atTop)
@@ -161,17 +161,16 @@ theorem exists_strictMono_isKuratowskiLimit_dsupport_and_mem_dsupport_of_isLarge
       (∀ σ, 0 ≤ σ → σ < 1 →
         IsKuratowskiLimit atTop (fun n ↦ {x | ‖α (φ n) x‖ ^ 2 ≤ σ}) (BundleTest.dsupport T)) ∧
       IsKuratowskiLimit atTop (fun n ↦ {x | α (φ n) x = 0}) (BundleTest.dsupport T) ∧
-      ∀ x, (∀ n, ‖α n x‖ ^ 2 ≤ s) → x ∈ BundleTest.dsupport T := by
+      ∀ x, (∀ᶠ n in atTop, ‖α n x‖ ^ 2 ≤ s) → x ∈ BundleTest.dsupport T := by
   obtain ⟨φ, T, hφ, hlim, hT₀, hT₁, hZ⟩ :=
     exists_strictMono_isKuratowskiLimit_dsupport_of_isLargeParameterSolution o hQ hρ h₂ hcov hcomp
       hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hr h hα hαχ
   have hZ₀ : IsKuratowskiLimit atTop (fun n ↦ {x | α (φ n) x = 0}) (BundleTest.dsupport T) := by
     simpa [sq_nonpos_iff] using hZ 0 le_rfl one_pos
   refine ⟨φ, T, hφ, hlim, hT₀, hT₁, hZ, hZ₀, fun x hx ↦ ?_⟩
-  exact (hZ s ((sq_nonneg _).trans (hx 0)) hs).mem_of_tendsto
-    (.of_forall fun n ↦ hx (φ n)) tendsto_const_nhds
-
-variable [MeasurableSpace M] [BorelSpace M]
+  obtain ⟨n, hn⟩ := hx.exists
+  exact (hZ s ((sq_nonneg _).trans hn) hs).mem_of_tendsto (hφ.tendsto_atTop.eventually hx)
+    tendsto_const_nhds
 
 /-- **Uniform approximation of solutions by closed positive currents through marked points.** On a
 closed symplectic four-manifold `(M, ω)` with a compatible almost complex structure `j` there is a
@@ -209,6 +208,7 @@ theorem exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution :
           (-(covL.addOneForm (smulRightOneForm θ JL)).lineCurvatureForm JL)) ζ - T ζ| < ε) ∧
         {x | ‖α x‖ ^ 2 ≤ s} ⊆ thickening ε (BundleTest.dsupport T) ∧
         BundleTest.dsupport T ⊆ thickening ε {x | α x = 0} := by
+  borelize M
   obtain ⟨C, hC⟩ := exists_forall_isPositive_of_mapClusterPt_formCurrent_lineCurvatureForm o hQ
     hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν
   refine ⟨C, fun {Λ s ε} hΛ hs hε Ξ Y ↦ ?_⟩
@@ -223,23 +223,26 @@ theorem exists_forall_exists_isPositive_dsupport_of_isLargeParameterSolution :
   have hrφ := hr'.comp hφ.tendsto_atTop
   have hTc := (tendsto_pi_nhds.2 hlim).mapClusterPt
   obtain ⟨-, -, hTω, hTm⟩ := hC hΛ hrφ (fun n ↦ h (φ n)) hTc
-  -- The sublevel sets are eventually close to the support of `T`, and conversely.
+  -- On the compact space `M` Kuratowski limits are Hausdorff limits, so the sublevel sets are
+  -- eventually close to the support of `T`, and conversely.
+  have hH {Z : ℕ → Set M} {Z' : Set M} (hZ' : IsKuratowskiLimit atTop Z Z') :
+      ∀ᶠ n in atTop, Z n ⊆ thickening ε Z' ∧ Z' ⊆ thickening ε (Z n) := by
+    filter_upwards [(hZ'.tendsto_hausdorffEDist isCompact_univ
+      (.of_forall fun _ ↦ subset_univ _)).eventually_lt_const (ENNReal.ofReal_pos.2 hε)] with n hn
+    exact ⟨fun x hx ↦ mem_thickening_iff_infEDist_lt.2
+        ((infEDist_le_hausdorffEDist_of_mem hx).trans_lt hn),
+      fun x hx ↦ mem_thickening_iff_infEDist_lt.2
+        ((infEDist_le_hausdorffEDist_of_mem hx).trans_lt (hausdorffEDist_comm.trans_lt hn))⟩
   have hsub : ∀ᶠ n in atTop, {x | ‖α (φ n) x‖ ^ 2 ≤ s} ⊆ thickening ε (BundleTest.dsupport T) := by
     rcases lt_or_ge s 0 with hs₀ | hs₀
     · exact .of_forall fun n x hx ↦ absurd ((sq_nonneg _).trans hx) hs₀.not_ge
-    obtain ⟨U, hU, hUZ⟩ := (hZ s hs₀ hs).exists_mem_nhdsSet_eventually_disjoint
-      (K := (thickening ε (BundleTest.dsupport T))ᶜ) isOpen_thickening.isClosed_compl.isCompact
-      (disjoint_compl_left_iff_subset.2 (self_subset_thickening hε _))
-    filter_upwards [hUZ] with n hn
-    exact disjoint_compl_right_iff_subset.1 (hn.mono_right (subset_of_mem_nhdsSet hU))
+    exact (hH (hZ s hs₀ hs)).mono fun n hn ↦ hn.1
   have hsup : ∀ᶠ n in atTop, BundleTest.dsupport T ⊆ thickening ε {x | α (φ n) x = 0} :=
-    (BundleTest.isClosed_dsupport T).isCompact.totallyBounded
-      |>.eventually_subset_thickening_of_subset_innerLimit
-        (isKuratowskiLimit_iff_outerLimit_subset_and_subset_innerLimit.1 hZ₀).2 hε
+    (hH hZ₀).mono fun n hn ↦ hn.2
   have hζ : ∀ᶠ n in atTop, ∀ ζ ∈ Ξ, |_ - T ζ| < ε := (Finset.eventually_all Ξ).2 fun ζ _ ↦
     (Metric.tendsto_nhds.1 (hlim ζ) ε hε).mono fun n hn ↦ by rwa [Real.dist_eq] at hn
   obtain ⟨n, hn₁, hn₂, hn₃⟩ := (hsub.and (hsup.and hζ)).exists
-  exact hT (φ n) T hT₀ hT₁ (fun x hx ↦ hmem x fun n ↦ hy n x hx) hTω (hTω ▸ hTm)
+  exact hT (φ n) T hT₀ hT₁ (fun x hx ↦ hmem x (.of_forall fun n ↦ hy n x hx)) hTω (hTω ▸ hTm)
     hn₃ hn₁ hn₂
 
 end General
@@ -302,7 +305,7 @@ variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (fin
   {covL : _root_.CovariantDerivative I ℂ L} [ContMDiffCovariantDerivative covL ∞]
   -- The complex line whose tensor product with the canonical line is `P V`.
   (hL : covL.IsHermitianLine JL) (hJL : ∀ x a, JL x a = Complex.I • a)
-  (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν) [MeasurableSpace M] [BorelSpace M]
+  (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν)
 
 include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hω hΩω hPκ hL hJL hν
 
@@ -310,8 +313,8 @@ include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hω h
 four-manifold with a compatible almost complex structure `j`, and let `y p` be finitely many marked
 points. Take a sequence of solutions with forcing bounded by `Λ` and `r → ∞`, and the sections `α n`
 of the Hermitian line `L` with `ν α = P χ`. Suppose that `|α n (y p)|² ≤ s` at all marked points,
-for some `s < 1`. Then there are a subsequence and a closed positive current `T`, whose support
-contains every marked point, such that
+for some `s < 1` and all large `n`. Then there are a subsequence and a closed positive current `T`,
+whose support contains every marked point, such that
 
 * the currents `ζ ↦ ∫ (i F_a / 2π) ∧ ζ` converge to `T` on every test form;
 * the zero sets of the `α n` converge to the support of `T` in the sense of Kuratowski, and the
@@ -332,7 +335,7 @@ theorem exists_strictMono_exists_mem_pointConfigurations_of_isLargeParameterSolu
       (j.kahlerTwoForm hjo.inner_apply_apply) (r n) Λ (θ n) (η n) (χ n))
     {α : ℕ → Π y : M, L y} (hα : ∀ n, ContMDiff I (I.prod 𝓘(ℝ, ℂ)) ∞
       fun x ↦ TotalSpace.mk' ℂ (E := L) x (α n x))
-    (hαχ : ∀ n y, ν y (α n y) = P y (χ n y)) (hy : ∀ n i, ‖α n (y i)‖ ^ 2 ≤ s)
+    (hαχ : ∀ n y, ν y (α n y) = P y (χ n y)) (hy : ∀ i, ∀ᶠ n in atTop, ‖α n (y i)‖ ^ 2 ≤ s)
     (hE : finrank ℝ E = 4) :
     haveI := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
@@ -369,9 +372,10 @@ theorem exists_strictMono_exists_mem_pointConfigurations_of_isLargeParameterSolu
       hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hs hr h
       hα hαχ
   have hrφ := hr.comp hφ.tendsto_atTop
-  have hyT (i : p) : y i ∈ BundleTest.dsupport T := hmem _ fun n ↦ hy n i
+  have hyT (i : p) : y i ∈ BundleTest.dsupport T := hmem _ (hy i)
   -- On a compact space Kuratowski convergence is convergence in the Hausdorff distance.
   have hcl (n : ℕ) : IsClosed {x | α n x = 0} := (hα n).continuous.isClosed_setOf_snd_eq_zero ℂ
+  borelize M
   have hlimit := isSectionZeroChargeLimit_of_tendsto_of_isLargeParameterSolution o hQ hρ h₂ hcov
     hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hJL hν hΛ hrφ
     (fun n ↦ h (φ n)) (fun n ↦ hα (φ n)) (fun n ↦ hαχ (φ n)) (Z := fun n ↦ ⟨_, hcl (φ n)⟩)
