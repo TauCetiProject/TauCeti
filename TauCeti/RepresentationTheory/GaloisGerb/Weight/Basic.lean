@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
+public import TauCeti.RepresentationTheory.GaloisGerb.Category
+import TauCeti.RepresentationTheory.GaloisGerb.Weight.Stabilizer
 public import Mathlib.Data.Finsupp.Multiset
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Algebra.Algebra.SMulDistribClass
@@ -18,6 +20,7 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Card
 # Weights of a gerb representation
 
 The multiplicity of a weight is the dimension of its homogeneous piece.
+By `weights_eq_of_iso`, isomorphic representations have the same weights.
 A lift of a field automorphism transports the pieces semilinearly.
 For weights in the orbit of `x`, `finrank_eq_ncard_orbit_mul_of_weights_subset` gives the
 dimension as the orbit size times the dimension at `x`.
@@ -29,7 +32,7 @@ dimension as the orbit size times the dimension at `x`.
 
 public section
 
-open Module
+open CategoryTheory Module TauCeti
 
 namespace GroupExtension.GerbRep
 
@@ -52,6 +55,14 @@ theorem count_weights (x : X) :
 theorem mem_weights_iff (x : X) : x ∈ V.weights ↔ V.grading.piece x ≠ ⊥ := by
   apply not_iff_not.mp
   rw [← Multiset.count_eq_zero, count_weights, Submodule.finrank_eq_zero, not_ne_iff]
+
+variable {V} in
+/-- Isomorphic gerb representations have the same weights, with the same multiplicities. -/
+theorem weights_eq_of_iso {W : GerbRep S rho} (e : V ≅ W) : V.weights = W.weights := by
+  let := MulSemiringAction.compHom K S.rightHom
+  refine Multiset.ext.mpr fun x ↦ ?_
+  rw [count_weights, count_weights]
+  exact ((pieceFunctor S rho x ⋙ EquivariantModuleCat.forget K _).mapIso e).toLinearEquiv.finrank_eq
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
