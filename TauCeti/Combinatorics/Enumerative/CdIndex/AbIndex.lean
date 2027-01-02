@@ -33,7 +33,7 @@ recursion, obtained by removing the last step of a chain (`TauCeti.abChainSum_eq
 The linear map `flagPolynomial R n` encodes any function on rank sets by the same word
 expansion. Its coefficients recover the interior entries, so it is injective on functions
 extended by zero outside the interior rank sets. Every image is homogeneous of degree `n - 1`,
-and the flag h-vector of a graded poset maps to its ab-index.
+and the flag h-vector of a graded poset maps to `TauCeti.abIndex`.
 
 Words and chain sums are defined for two elements `a` and `b` of any monoid or semiring, so that
 the substitutions are instances of the general statements.
@@ -359,7 +359,7 @@ theorem abIndex_def (R : Type*) [CommRing R] [OrderTop P] :
       flagH P S • abWord (FreeAlgebra.ι R 0) (FreeAlgebra.ι R 1) (grade ℕ (⊤ : P)) S := by
   rw [abIndex]
 
-/-- Extending the scalars of the ab-index with coefficients in `R` gives the ab-index with
+/-- Extending the scalars of `abIndex` with coefficients in `R` gives `abIndex` with
 coefficients in the larger ring. -/
 @[simp]
 theorem lift_ι_abIndex (R : Type*) {S : Type*} [CommRing R] [CommRing S] [Algebra R S]
@@ -367,7 +367,7 @@ theorem lift_ι_abIndex (R : Type*) {S : Type*} [CommRing R] [CommRing S] [Algeb
   simp only [abIndex_def, map_sum, map_zsmul, map_abWord, lift_ι_apply]
 
 variable {P} in
-/-- An order isomorphism that preserves the grade preserves the ab-index. -/
+/-- An order isomorphism that preserves the grade preserves `abIndex`. -/
 theorem _root_.OrderIso.abIndex_eq {Q : Type*} [PartialOrder Q] [GradeOrder ℕ Q] [OrderTop P]
     [OrderTop Q] (e : P ≃o Q) (he : ∀ x, grade ℕ (e x) = grade ℕ x) (R : Type*) [CommRing R] :
     abIndex P R = abIndex Q R := by
