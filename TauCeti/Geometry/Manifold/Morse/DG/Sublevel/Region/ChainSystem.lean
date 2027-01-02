@@ -191,14 +191,8 @@ DG local system by the continuation map of
 def dgMorseRegionComplexFunctorIsoOfHomotopy (hMS : hX.IsMorseSmale) (T : S.Homotopy S') :
     hX.dgMorseRegionComplexFunctor.{uM} hf hdense hW hc hθ S ≅
       hX.dgMorseRegionComplexFunctor.{uM} hf hdense hW hc hθ S' :=
-  NatIso.ofComponents
-    (fun 𝓕 ↦ (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationIsoOfIsUnit
-      (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T) 𝓕.isDGRightModule)
-    fun {𝓕 𝓖} ψ ↦ by
-      rw [ContinuationCocycle.continuationIsoOfIsUnit_hom,
-        ContinuationCocycle.continuationIsoOfIsUnit_hom, dgMorseRegionComplexFunctor_map,
-        dgMorseRegionComplexFunctor_map]
-      exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
+  (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationNatIsoOfIsUnit
+    (loopChain_isDGAlgebra Y y₀ R) (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T)
 
 /-- The isomorphism of DG Morse complexes of a saturated region given by a homotopy of chain systems
 is the continuation map of its continuation cocycle. -/
@@ -206,8 +200,9 @@ is the continuation map of its continuation cocycle. -/
 theorem dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app (hMS : hX.IsMorseSmale)
     (T : S.Homotopy S') (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
     (hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T).hom.app 𝓕 =
-      (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationHom 𝓕.isDGRightModule :=
-  ContinuationCocycle.continuationIsoOfIsUnit_hom ..
+      (hX.regionHomotopyCocycle hf hdense hW hc hθ T).continuationHom 𝓕.isDGRightModule := by
+  rw [dgMorseRegionComplexFunctorIsoOfHomotopy, ContinuationCocycle.continuationNatIsoOfIsUnit_hom,
+    ContinuationCocycle.continuationNatTrans_app]
 
 /-- The inverse of the isomorphism of DG Morse complexes of a saturated region given by a homotopy
 of chain systems is the continuation map of the inverse of its continuation cocycle. -/
@@ -219,8 +214,9 @@ theorem dgMorseRegionComplexFunctorIsoOfHomotopy_inv_app (hMS : hX.IsMorseSmale)
         ↑(hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T).unit⁻¹
         (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T).mul_val_inv
         (hX.isUnit_regionHomotopyCocycle hf hdense hW hc hθ hMS T).val_inv_mul).continuationHom
-          𝓕.isDGRightModule :=
-  ContinuationCocycle.continuationIsoOfIsUnit_inv ..
+          𝓕.isDGRightModule := by
+  rw [dgMorseRegionComplexFunctorIsoOfHomotopy, ContinuationCocycle.continuationNatIsoOfIsUnit_inv,
+    ContinuationCocycle.continuationNatTrans_app]
 
 variable (S) in
 /-- The isomorphism of DG Morse complexes of a saturated region given by the zero homotopy is the
@@ -228,13 +224,9 @@ identity. -/
 @[simp]
 theorem dgMorseRegionComplexFunctorIsoOfHomotopy_refl (hMS : hX.IsMorseSmale) :
     hX.dgMorseRegionComplexFunctorIsoOfHomotopy.{uM} hf hdense hW hc hθ hMS (.refl S) =
-      Iso.refl _ :=
-  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
-    rw [dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app, regionHomotopyCocycle_refl,
-      ContinuationCocycle.continuationHom_refl, Iso.refl_hom, NatTrans.id_app]
-    -- The object of `dgMorseRegionComplexFunctor` at `𝓕` is by definition the twisted complex of
-    -- the region cocycle, so the two identities agree; a rewrite is blocked by the dependent type.
-    rfl
+      Iso.refl _ := by
+  simp only [dgMorseRegionComplexFunctorIsoOfHomotopy, regionHomotopyCocycle_refl]
+  exact ContinuationCocycle.continuationNatIsoOfIsUnit_refl _
 
 /-- **The isomorphism of DG Morse complexes of a saturated region given by a composite of
 homotopies is the composite of their isomorphisms.** -/
@@ -246,16 +238,9 @@ theorem dgMorseRegionComplexFunctorIsoOfHomotopy_trans (hMS : hX.IsMorseSmale)
     hX.dgMorseRegionComplexFunctorIsoOfHomotopy.{uM} hf hdense hW hc hθ hMS
         (T.trans T' (hX.morseBrokenTrajectorySpaceComp_assoc hc)) =
       hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T ≪≫
-        hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T' :=
-  Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
-    rw [Iso.trans_hom, NatTrans.comp_app, dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app,
-      dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app,
-      dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app, regionHomotopyCocycle_trans,
-      ContinuationCocycle.continuationHom_comp]
-    -- The two sides compose the same maps, in the category of twisted complexes on the left and
-    -- through `dgMorseRegionComplexFunctor`, whose objects are by definition the twisted
-    -- complexes, on the right.
-    rfl
+        hX.dgMorseRegionComplexFunctorIsoOfHomotopy hf hdense hW hc hθ hMS T' := by
+  simp only [dgMorseRegionComplexFunctorIsoOfHomotopy, regionHomotopyCocycle_trans]
+  exact ContinuationCocycle.continuationNatIsoOfIsUnit_comp ..
 
 end Homotopy
 

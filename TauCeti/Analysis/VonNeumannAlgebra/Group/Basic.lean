@@ -15,6 +15,7 @@ public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import TauCeti.RepresentationTheory.Continuous.RightRegular
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.CStarAlgebra.DedekindFinite
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.VectorFunctional
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
 
@@ -429,6 +430,32 @@ theorem inner_countHilbertBasis_apply_eq_groupVonNeumannCoeff (hx : x ∈ groupV
   rw [apply_countHilbertBasis_eq_rightRegular hx h,
     (Measure.isUnitary_rightRegular Measure.count).inner_map_right, inv_inv,
     Measure.rightRegular_countHilbertBasis, groupVonNeumannCoeff_def]
+
+/-- A bounded operator on `L²(Γ)` whose matrix entries `⟪δ_g, x δ_h⟫` depend only on the quotient
+`g * h⁻¹` lies in `groupVonNeumannAlgebra Γ`. -/
+theorem mem_groupVonNeumannAlgebra_of_inner_countHilbertBasis_apply {f : Γ → ℂ}
+    (hx : ∀ g h : Γ, ⟪L2.countHilbertBasis ℂ Γ g, x (L2.countHilbertBasis ℂ Γ h)⟫_ℂ =
+      f (g * h⁻¹)) :
+    x ∈ groupVonNeumannAlgebra Γ := by
+  -- It suffices that `x` commutes with right translations.
+  rw [← commutant_rightGroupVonNeumannAlgebra,
+    mem_commutant_rightGroupVonNeumannAlgebra_iff_rightRegular]
+  intro s
+  refine (L2.countHilbertBasis ℂ Γ).ext_inner_apply (L2.countHilbertBasis ℂ Γ) fun g h ↦ ?_
+  rw [mul_apply_eq_comp, mul_apply_eq_comp,
+    (Measure.isUnitary_rightRegular Measure.count).inner_map_right,
+    Measure.rightRegular_countHilbertBasis, Measure.rightRegular_countHilbertBasis, hx, hx]
+  simp [mul_assoc]
+
+/-- **Matrix characterization of `L(Γ)`.** A bounded operator on `L²(Γ)` lies in
+`groupVonNeumannAlgebra Γ` exactly when each matrix entry `⟪δ_g, x δ_h⟫` is the Fourier
+coefficient of `x` at `g * h⁻¹`. -/
+theorem mem_groupVonNeumannAlgebra_iff_inner_countHilbertBasis_apply :
+    x ∈ groupVonNeumannAlgebra Γ ↔ ∀ g h : Γ,
+      ⟪L2.countHilbertBasis ℂ Γ g, x (L2.countHilbertBasis ℂ Γ h)⟫_ℂ =
+        groupVonNeumannCoeff x (g * h⁻¹) :=
+  ⟨inner_countHilbertBasis_apply_eq_groupVonNeumannCoeff,
+    mem_groupVonNeumannAlgebra_of_inner_countHilbertBasis_apply⟩
 
 /-- For `x ∈ groupVonNeumannAlgebra Γ`, the `g`-th Fourier coefficient of `star x` is
 `conj (groupVonNeumannCoeff x g⁻¹)`. -/

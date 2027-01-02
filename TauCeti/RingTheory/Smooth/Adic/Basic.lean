@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.RingHom
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
@@ -39,7 +40,7 @@ universe u v
 
 namespace TauCeti.Algebra
 
-open Ideal.Quotient RingHom
+open _root_.Ideal.Quotient RingHom
 
 variable (R : Type u) {B : Type v} [CommRing R] [CommRing B] [Algebra R B] (M : Ideal B)
 
@@ -181,10 +182,12 @@ private theorem exists_next (h : AdicFormallySmooth R M)
     exact ⟨mk L y, Prod.ext ((factorₐ_apply_mk R _ y).trans hy') hq⟩
   have ht : ∃ m : ℕ, M ^ m ≤ ker t.toRingHom := by
     obtain ⟨m, hm⟩ := hf
-    have he := Ideal.pow_right_mono hm (n + 1)
-    rw [← Ideal.map_pow, ← Ideal.map_pow, ← pow_mul,
-      ← DoubleQuot.ker_quotLeftToQuotSup J L, Ideal.map_le_iff_le_comap, comap_ker] at he
-    exact ⟨m * (n + 1), he⟩
+    have hker : ker t.toRingHom = (L.map (mk J)).comap f.toRingHom := by
+      simp only [t, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, coe_factorₐ, ← comap_ker]
+      simp only [← DoubleQuot.ker_quotLeftToQuotSup J L, DoubleQuot.quotLeftToQuotSup]
+    refine ⟨m * (n + 1), ?_⟩
+    rw [hker, ← Ideal.map_le_iff_le_comap]
+    simpa only [L, pow_mul, Ideal.map_pow] using Ideal.pow_right_mono hm (n + 1)
   obtain ⟨a, ha⟩ := g.property.1
   obtain ⟨b, hb⟩ := ht
   obtain ⟨l, hl, he⟩ := h.exists_lift_of_range_le _ hp _ hr
@@ -193,14 +196,15 @@ private theorem exists_next (h : AdicFormallySmooth R M)
       (mem_ker.mp (hb (Ideal.pow_le_pow_right (Nat.le_add_left b a) hx))))⟩
   refine ⟨⟨l, hl, fun x ↦ ?_⟩, AlgHom.ext fun x ↦ congrArg Prod.fst (DFunLike.congr_fun he x)⟩
   have hx : q (l x) = t x := congrArg Prod.snd (DFunLike.congr_fun he x)
-  obtain ⟨y, hy⟩ := mk_surjective (l x)
-  obtain ⟨z, hz⟩ := mk_surjective (f x)
-  rw [← hy] at hx
-  simp only [q, t, AlgHom.comp_apply, ← hz, factorₐ_apply_mk] at hx
-  obtain ⟨u, hu, v, hv, huv⟩ := Submodule.mem_sup.mp (Ideal.Quotient.eq.mp hx)
-  refine ⟨z + u, by rw [map_add, eq_zero_iff_mem.mpr hu, add_zero, hz], ?_⟩
-  rw [← hy, eq_comm, Ideal.Quotient.eq, ← sub_sub, ← huv, add_sub_cancel_left]
-  exact hv
+  have hz : (Submodule.quotientInfSupShortComplex J L).g.hom (f x, l x) = 0 := by
+    rw [Submodule.quotientInfSupShortComplex_g_hom]
+    simpa only [LinearMap.coprod_apply, LinearMap.neg_apply, Submodule.factor_eq_factor,
+      q, t, AlgHom.comp_apply, factorₐ_apply, ← sub_eq_add_neg] using sub_eq_zero.mpr hx.symm
+  obtain ⟨w, hw⟩ := (CategoryTheory.ShortComplex.moduleCat_exact_iff _).mp
+    (Submodule.shortExact_quotientInfSupShortComplex J L).exact (f x, l x) hz
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective (J ⊓ L) w
+  rw [Submodule.quotientInfSupShortComplex_f_mk] at hw
+  exact ⟨y, by simpa only [mk_eq_mk, Prod.mk.injEq] using hw⟩
 
 private theorem exists_approx (h : AdicFormallySmooth R M) (hJ : ∃ k : ℕ, J ^ k ≤ I)
     (hf : ∃ m : ℕ, (M ^ m).map f.toRingHom ≤ I.map (mk J)) :
