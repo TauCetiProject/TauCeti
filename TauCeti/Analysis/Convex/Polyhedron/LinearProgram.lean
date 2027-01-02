@@ -78,8 +78,14 @@ theorem exists_nonneg_vecMul_eq_of_isMaxOn [Fintype ι] {r : ι → 𝕜} {φ x 
   refine ⟨y, hy, fun i hi ↦ ?_, ?_⟩
   · by_contra h
     exact hi (hyact i (by simpa using h))
-  · ext k
-    simpa [vecMul, dotProduct, Pi.single_apply] using LinearMap.congr_fun hyφ (Pi.single k 1)
+  · -- Evaluate both sides at the coordinate vector `Pi.single k 1`: the column `k` of `M`.
+    ext k
+    have h := LinearMap.congr_fun hyφ (Pi.single k 1)
+    simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.neg_apply,
+      LinearMap.comp_apply, mulVecLin_apply, mulVec_single_one, LinearMap.proj_apply,
+      dotProductBilin_apply_apply, dotProduct_single_one, smul_neg, Finset.sum_neg_distrib,
+      neg_inj] at h
+    simp only [vecMul_eq_sum, Finset.sum_apply, ← h, Pi.smul_apply, col_apply]
 
 /-- One step towards a vertex. Let `v` be a common zero of the rows active at a point `z` of a
 fibre, along which some row increases. Moving from `z` along `v` up to the first row that becomes

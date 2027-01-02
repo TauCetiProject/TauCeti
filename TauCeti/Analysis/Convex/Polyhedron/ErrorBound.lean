@@ -16,7 +16,7 @@ import TauCeti.Analysis.Convex.Polyhedron.Extreme
 # Hoffman's error bound
 
 Let `a i`, for `i` in a finite type `ι`, be finitely many continuous linear functionals on a real
-normed space `E`. For a right-hand side `b : ι → ℝ` the inequalities `a i x ≤ b i` cut out a
+seminormed space `E`. For a right-hand side `b : ι → ℝ` the inequalities `a i x ≤ b i` cut out a
 polyhedron `P b`. Hoffman's error bound says that the distance from any point `x` to `P b` is
 controlled by how much `x` violates the inequalities: there is one constant `L`, independent of
 `b`, such that
@@ -37,8 +37,8 @@ Farkas' lemma `-f` is a nonnegative combination of the functionals active at `u`
 coefficients can be chosen at most a constant `M` that depends only on the family `a`
 (`TauCeti.exists_forall_exists_nonneg_sum_smul_eq_and_le`). Evaluating `-f` on `x - u` bounds
 `dist x u` by `M` times the sum of the violations, since `a j x - a j u = a j x - b j` for the
-active `j`. Nearest points exist in finite dimension, and a general normed space reduces to that
-case: the map `x ↦ (a i x)ᵢ` has finite-dimensional range, on which a linear right inverse is
+active `j`. Nearest points exist in finite dimension, and a general seminormed space reduces to
+that case: the map `x ↦ (a i x)ᵢ` has finite-dimensional range, on which a linear right inverse is
 bounded.
 
 The homogeneous case, for a cone in place of a polyhedron, is
@@ -66,7 +66,11 @@ open Metric Set
 
 namespace TauCeti
 
-variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {ι E : Type*} [Fintype ι]
+
+section Normed
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Bounded multipliers.** There is a constant `M ≥ 0`, depending only on the functionals
 `a i`, such that whenever a functional `f` is minimized over `{x | ∀ i, a i x ≤ b i}` at a point `u`
@@ -109,7 +113,8 @@ private theorem exists_forall_norm_sub_le_of_infDist_eq_dist (a : ι → StrongD
   · rw [sub_self, norm_zero]
     exact mul_nonneg (by positivity) (norm_nonneg _)
   -- A functional `f` of norm one supporting the polyhedron at `u`, and its multipliers.
-  obtain ⟨f, hf1, hfmin, hfd⟩ := hPc.exists_norm_eq_one_isMinOn_and_apply_sub_eq_dist hu hdu hxu
+  obtain ⟨f, hf1, hfmin, hfd⟩ := hPc.exists_norm_eq_one_isMinOn_and_apply_sub_eq_dist hu hdu
+    (dist_pos.2 hxu)
   obtain ⟨μ, hμ, hμs, hμM, hμf⟩ := hM b u hu f hfmin
   rw [hf1, mul_one] at hμM
   -- Evaluate `-f = ∑ j, μ j • a j` on `x - u`: for the active `j`,
@@ -127,48 +132,47 @@ private theorem exists_forall_norm_sub_le_of_infDist_eq_dist (a : ι → StrongD
       ← mul_sub] at h
     rw [← hfd, map_sub, h]
     ring
-  rw [← dist_eq_norm, hfx, mul_assoc, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
-  exact Finset.sum_le_sum fun j _ ↦ hterm j
+  rw [← dist_eq_norm, hfx, mul_assoc]
+  simpa using Finset.sum_le_card_nsmul Finset.univ _ _ fun j _ ↦ hterm j
+
+end Normed
+
+variable [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Hoffman's error bound.** For finitely many continuous linear functionals `a i` on a real
-normed space there is a constant `L ≥ 0` such that, for every right-hand side `b` for which the
+seminormed space there is a constant `L ≥ 0` such that, for every right-hand side `b` for which the
 system `a i x ≤ b i` is solvable, every `x` is within `L ‖(a x - b)₊‖` of a solution, the size of
 the violation being measured in the sup norm. The constant does not depend on `b`. -/
 theorem exists_forall_exists_forall_apply_le_and_norm_sub_le (a : ι → StrongDual ℝ E) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ b : ι → ℝ, {x | ∀ i, a i x ≤ b i}.Nonempty → ∀ x : E,
       ∃ x' : E, (∀ i, a i x' ≤ b i) ∧ ‖x - x'‖ ≤ L * ‖fun i ↦ max (a i x - b i) 0‖ := by
-  -- Reduce to the finite-dimensional range `R` of `T x = (a i x)ᵢ`, with the coordinate
-  -- functionals `a' i`, where nearest points exist, and lift back along a bounded linear right
-  -- inverse `G` of `T` onto `R`.
+  -- Reduce to the finite-dimensional range of `T x = (a i x)ᵢ`, with the coordinate functionals
+  -- `a' i`, where nearest points exist, and lift back along a continuous linear right inverse `G`
+  -- of the corestriction `S` of `T` to its range.
   set T : E →L[ℝ] ι → ℝ := ContinuousLinearMap.pi a
-  set R := LinearMap.range (T : E →ₗ[ℝ] ι → ℝ)
-  obtain ⟨g, hg⟩ := (T : E →ₗ[ℝ] ι → ℝ).rangeRestrict.exists_rightInverse_of_surjective
-    (LinearMap.range_rangeRestrict _)
-  set G : R →L[ℝ] E := LinearMap.toContinuousLinearMap g
-  have hTG (z : R) : T (G z) = z := by
-    simpa [G] using congrArg Subtype.val (LinearMap.congr_fun hg z)
-  set a' : ι → StrongDual ℝ R := fun i ↦ (ContinuousLinearMap.proj i).comp R.subtypeL
+  set S := T.rangeRestrict
+  obtain ⟨G, hG⟩ := S.exists_rightInverse_of_surjective (by simp [S])
+  have hSG (z : T.range) : S (G z) = z := by simpa using ContinuousLinearMap.ext_iff.1 hG z
+  set a' : ι → StrongDual ℝ T.range := fun i ↦ (ContinuousLinearMap.proj i).comp T.range.subtypeL
   obtain ⟨L, hL0, hL⟩ := exists_forall_norm_sub_le_of_infDist_eq_dist a'
   refine ⟨‖G‖ * L, by positivity, fun b ⟨y, hy⟩ x ↦ ?_⟩
-  have hTmem (x : E) : T x ∈ R := LinearMap.mem_range_self _ x
-  have ha' (i : ι) (w : E) : a' i ⟨T w, hTmem w⟩ = a i w := by simp [a', T]
-  have hP : IsClosed {z : R | ∀ i, a' i z ≤ b i} := by
+  have ha' (i : ι) (w : E) : a' i (S w) = a i w := by
+    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
+      ContinuousLinearMap.coe_codRestrict_apply, ContinuousLinearMap.proj_apply,
+      ContinuousLinearMap.pi_apply]
+  have hP : IsClosed {z : T.range | ∀ i, a' i z ≤ b i} := by
     simp only [ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_le (a' i).continuous continuous_const
-  obtain ⟨z', hz', hd⟩ := hP.exists_infDist_eq_dist
-    ⟨⟨T y, hTmem y⟩, fun i ↦ (ha' i y).trans_le (hy i)⟩ ⟨T x, hTmem x⟩
-  refine ⟨x - G (⟨T x, hTmem x⟩ - z'), fun i ↦ ?_, ?_⟩
-  · have h : a i (G (⟨T x, hTmem x⟩ - z')) = a i x - a' i z' := by
-      rw [← ha' i (G _), ← ha' i x, ← map_sub]
-      exact congrArg (a' i) (Subtype.ext (hTG _))
-    rw [map_sub, h, sub_sub_cancel]
+  obtain ⟨z', hz', hd⟩ := hP.exists_infDist_eq_dist ⟨S y, fun i ↦ (ha' i y).trans_le (hy i)⟩ (S x)
+  refine ⟨x - G (S x - z'), fun i ↦ ?_, ?_⟩
+  · rw [map_sub, ← ha' i, ← ha' i, hSG, map_sub, sub_sub_cancel]
     exact hz' i
   · rw [sub_sub_cancel, mul_assoc]
     refine (G.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
     simpa only [ha'] using hL b _ z' hz' hd
 
 /-- **Hoffman's error bound**, for the distance to the polyhedron. For finitely many continuous
-linear functionals `a i` on a real normed space there is a constant `L ≥ 0` such that, for every
+linear functionals `a i` on a real seminormed space there is a constant `L ≥ 0` such that, for every
 right-hand side `b` for which the system `a i x ≤ b i` is solvable, the distance from any `x` to
 its solution set is at most `L ‖(a x - b)₊‖`. The constant does not depend on `b`. -/
 theorem exists_infDist_le_mul_norm_posPart (a : ι → StrongDual ℝ E) :

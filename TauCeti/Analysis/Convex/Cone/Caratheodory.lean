@@ -191,10 +191,9 @@ theorem exists_forall_exists_map_eq_sub_and_norm_le [Fintype κ] (L : (κ → �
     ∃ M : ℝ, 0 ≤ M ∧ ∀ u : κ → ℝ, 0 ≤ u → ∃ d : κ → ℝ, L d = L u - L s ∧
       ‖d‖ ≤ M * ‖L u - L s‖ ∧ ∀ k, s k = 0 → 0 ≤ d k := by
   classical
-  -- Generators of the directions from `s` into the orthant: `±` the coordinate vectors, with the
-  -- negative ones dropped where `s` vanishes.
+  -- Generators of the directions from `s` into the orthant: `±` the coordinate vectors.
   let e : κ → E := fun k ↦ L (Pi.single k 1)
-  let g : κ ⊕ κ → E := Sum.elim e fun k ↦ if s k = 0 then 0 else -e k
+  let g : κ ⊕ κ → E := Sum.elim e (-e)
   have hL (x : κ → ℝ) : L x = ∑ k, x k • e k := by
     rw [L.pi_apply_eq_sum_univ x]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -209,26 +208,24 @@ theorem exists_forall_exists_map_eq_sub_and_norm_le [Fintype κ] (L : (κ → �
   have hcsum : ∑ j, c j • g j = L u - L s := by
     rw [← map_sub, hL, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hk : s k = 0
-    · have hu' : 0 ≤ u k := hu k
-      simp [c, g, hk, max_eq_left hu']
-    · simp only [c, g, Sum.elim_inl, Sum.elim_inr, hk, ite_false, smul_neg, Pi.sub_apply]
-      rw [← sub_eq_add_neg, ← sub_smul, ← neg_sub (u k) (s k), max_zero_sub_max_neg_zero_eq_self]
-  obtain ⟨c', hc', -, hsum, hle⟩ := hM c hc
+    simp only [c, g, Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, smul_neg, Pi.sub_apply]
+    rw [← sub_eq_add_neg, ← sub_smul, ← neg_sub (u k) (s k), max_zero_sub_max_neg_zero_eq_self]
+  -- Bounded coefficients, which keep the negative generator unused where `s` vanishes.
+  obtain ⟨c', hc', hzero, hsum, hle⟩ := hM c hc
   rw [hcsum] at hsum hle
-  -- The bounded coefficients give the vector `d`.
-  refine ⟨fun k ↦ c' (Sum.inl k) - if s k = 0 then 0 else c' (Sum.inr k), ?_, ?_, fun k hk ↦ ?_⟩
+  refine ⟨fun k ↦ c' (Sum.inl k) - c' (Sum.inr k), ?_, ?_, fun k hk ↦ ?_⟩
   · rw [← hsum, hL, Fintype.sum_sum_type, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    by_cases hk : s k = 0 <;> simp [g, hk, sub_eq_add_neg, add_smul]
+    simp [g, sub_eq_add_neg, add_smul]
   · refine (pi_norm_le_iff_of_nonneg (mul_nonneg hM0 (norm_nonneg _))).2 fun k ↦ ?_
     rw [Real.norm_eq_abs, abs_le]
     have h1 := hle (Sum.inl k)
     have h2 := hle (Sum.inr k)
     have h3 : 0 ≤ c' (Sum.inl k) := hc' _
     have h4 : 0 ≤ c' (Sum.inr k) := hc' _
-    by_cases hk : s k = 0 <;> simp only [hk, ite_true, ite_false] <;> constructor <;> linarith
-  · simpa [hk] using hc' (Sum.inl k)
+    constructor <;> linarith
+  · have hck : c (Sum.inr k) = 0 := by simpa [c, hk] using hu k
+    simpa [hzero _ hck] using hc' (Sum.inl k)
 
 /-- **A linear map is relatively open on the nonnegative orthant.** For a linear map `L` on `ℝ^κ`
 and a point `s` of the closed orthant `Ici 0`, the image of every neighbourhood of `s` in the

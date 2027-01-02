@@ -163,15 +163,12 @@ theorem mem_normalCone_iff [Finite ι] (hx : x ∈ facetPolyhedron i u c) :
   -- Evaluation at `w` is a nonnegative combination of the evaluations at the normals of the facets
   -- through `x`, and `V*` separates the points of `V`.
   obtain ⟨μ, hμ, hμx, hμw⟩ := exists_nonneg_sum_smul_eq_of_isMinOn hx
-    (g := (ContinuousLinearMap.apply ℝ ℝ w : StrongDual ℝ V →ₗ[ℝ] ℝ)) fun z hz ↦ h z hz
-  have hw : w = ∑ j, μ j • i (u j) := by
+    (g := (ContinuousLinearMap.apply ℝ ℝ w : StrongDual ℝ V →ₗ[ℝ] ℝ)) (isMinOn_iff.2 h)
+  have hw : ∑ j, μ j • i (u j) = w := by
     refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun e ↦ ?_
-    simpa using (LinearMap.congr_fun hμw e).symm
-  rw [hw]
-  refine Submodule.sum_mem _ fun j _ ↦ ?_
-  by_cases hj : j ∈ activeSet (facetPairing i u) c x
-  · exact PointedCone.smul_mem _ (hμ j) (apply_mem_normalCone hj)
-  · simp [hμx j hj]
+    simpa using LinearMap.congr_fun hμw e
+  rw [normalCone_def, PointedCone.mem_hull_image_iff_sum]
+  exact ⟨μ, hμx, hμ, hw⟩
 
 /-- **Minimized directions are spanned by the active normals.** If the pairing `z ↦ ⟨z, w⟩` attains
 its minimum over the polyhedron at a point `x` of it, then `w` is a real linear combination of the
