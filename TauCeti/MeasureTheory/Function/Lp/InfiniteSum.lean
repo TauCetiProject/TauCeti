@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported
@@ -14,11 +15,13 @@ import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Lp.L2Norm
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
 /-!
@@ -58,6 +61,8 @@ convergence.
   with summable `L¹` norms have an almost everywhere absolutely convergent pointwise series.
 * `MeasureTheory.ae_summable_of_summable_integral`: the same for almost everywhere nonnegative real
   functions with summable integrals.
+* `MeasureTheory.exists_pos_ae_memℓp`: for `0 < p ≤ ∞`, positive weights placing a countable family
+  of functions in `Lᵖ` in `ℓᵖ` at almost every point.
 * `MeasureTheory.ae_summable_mul_pow`: a power series `∑ k, a k x * t ^ k` with square-integrable
   coefficients whose second moments satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`
   converges at almost every point for every `|t| < R` at once.
@@ -226,6 +231,32 @@ theorem ae_summable_of_summable_integral [Countable ι] {f : ι → α → ℝ} 
   have hs' : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ := hs.congr fun i ↦ integral_congr_ae <| by
     filter_upwards [hf0 i] with x hx using (Real.norm_of_nonneg hx).symm
   filter_upwards [ae_summable_norm_of_summable_integral_norm hf hs'] with x hx using hx.of_norm
+
+/-- A countable family of functions in `Lᵖ`, for `0 < p ≤ ∞`, admits positive weights for which the
+weighted family `i ↦ c i • f i x` lies in `ℓᵖ` for almost every `x`. -/
+theorem exists_pos_ae_memℓp [Countable ι] [NormedSpace ℝ F] {f : ι → α → F} (hp : p ≠ 0)
+    (hf : ∀ i, MemLp (f i) p μ) :
+    ∃ c : ι → ℝ, (∀ i, 0 < c i) ∧ ∀ᵐ x ∂μ, Memℓp (fun i ↦ c i • f i x) p := by
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · -- For `p = ∞`, divide `f i` by a positive essential bound of its norm.
+    have hpos (i : ι) : 0 < 1 + lpNorm (f i) ∞ μ := add_pos_of_pos_of_nonneg one_pos lpNorm_nonneg
+    refine ⟨fun i ↦ (1 + lpNorm (f i) ∞ μ)⁻¹, fun i ↦ inv_pos.2 (hpos i), ?_⟩
+    filter_upwards [ae_all_iff.2 fun i ↦ ae_le_lpNorm_exponent_top (hf i)] with x hx
+    refine memℓp_infty ⟨1, Set.forall_mem_range.2 fun i ↦ ?_⟩
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg (hpos i).le]
+    exact inv_mul_le_one_of_le₀ ((hx i).trans (le_add_of_nonneg_left zero_le_one)) (hpos i).le
+  · -- For `p < ∞`, weight the integrals of `‖f i‖ ^ p` and take `p`-th roots of the weights.
+    obtain ⟨c, hc, hsum⟩ := TauCeti.exists_pos_forall_summable_mul (X := Unit)
+      (F := fun i _ ↦ ∫ x, ‖f i x‖ ^ p.toReal ∂μ) fun _ ↦ continuous_const
+    refine ⟨fun i ↦ c i ^ p.toReal⁻¹, fun i ↦ Real.rpow_pos_of_pos (hc i) _, ?_⟩
+    filter_upwards [ae_summable_of_summable_integral
+      (fun i ↦ .of_forall fun x ↦ mul_nonneg (hc i).le (Real.rpow_nonneg (norm_nonneg (f i x)) _))
+      (fun i ↦ ((hf i).integrable_norm_rpow hp hp').const_mul _)
+      ((hsum ()).congr fun i ↦ (integral_const_mul _ _).symm)] with x hx
+    refine memℓp_gen (hx.congr fun i ↦ ?_)
+    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (hc i).le _),
+      Real.mul_rpow (Real.rpow_nonneg (hc i).le _) (norm_nonneg _),
+      Real.rpow_inv_rpow (hc i).le (ENNReal.toReal_pos hp hp').ne']
 
 /-- If the second moments of real functions `a k` satisfy `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every
 `r < R`, then at almost every point the power series `∑ k, a k x * t ^ k` converges for every

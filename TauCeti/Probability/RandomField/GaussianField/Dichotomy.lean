@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.RandomField.GaussianField.Law
+import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.MeasureTheory.Constructions.Cylinder.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
+import TauCeti.MeasureTheory.Measure.MutuallySingular
+import TauCeti.Probability.Distributions.Gaussian.FeldmanHajek.Basic
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.LpSequence
+
+/-!
+# The Feldman–Hájek dichotomy on path space
+
+Two Gaussian laws on the path space `D → ℝ`, with the product σ-algebra, are either equivalent or
+mutually singular. The index set `D` is arbitrary and carries no topology, the means and
+covariances are arbitrary, and the laws may be degenerate.
+
+The proof reduces the statement to the Feldman–Hájek dichotomy for Gaussian measures on a separable
+Hilbert space. An event of the path space depends on countably many coordinates, so it is enough to
+compare the restrictions of the two laws to the countable subsets of `D`. If `D` is countable, there
+are weights `c t > 0` for which `∑ₜ (c t * x t) ^ 2` converges for almost every path `x` under
+both laws. The map `x ↦ (c t * x t)ₜ` then sends both laws to Gaussian measures on `ℓ²(D)`, and it
+has a measurable left inverse, so equivalence and mutual singularity of the images carry over to
+the two laws.
+
+## Main results
+
+* `ProbabilityTheory.IsGaussianProcess.equivalent_or_mutuallySingular`: two measures on `D → ℝ`
+  under which the coordinates form a Gaussian process are equivalent or mutually singular.
+* `TauCeti.gaussianFieldLaw_equiv_or_mutuallySingular`: the same for the Gaussian field laws with
+  given means and covariances.
+
+The statement of `gaussianFieldLaw_equiv_or_mutuallySingular` is adapted from the theorem of the
+same name in `MSSS/Geostatistics/Equivalence.lean` of B. Braams, `lean-MSSS`,
+<https://github.com/bjbraams/lean-MSSS>, which assumes positive semidefinite covariances.
+
+## References
+
+* M. L. Stein, *Interpolation of Spatial Data: Some Theory for Kriging*, Springer Series in
+  Statistics, Springer, 1999, §4.2, Theorem 4, p. 117.
+* J. Feldman, *Equivalence and perpendicularity of Gaussian processes*, Pacific J. Math. 8 (1958),
+  699–708.
+* J. Hájek, *On a property of normal distributions of any stochastic process*, Czechoslovak Math.
+  J. 8 (1958), 610–618.
+-/
+
+public section
+
+open MeasureTheory
+open scoped ENNReal lp
+
+namespace ProbabilityTheory
+
+variable {D : Type*} {μ ν : Measure (D → ℝ)}
+
+/-- The dichotomy for a countable index set. -/
+private theorem IsGaussianProcess.equivalent_or_mutuallySingular_of_countable [Countable D]
+    (hμ : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t) μ)
+    (hν : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t) ν) :
+    (μ ≪ ν ∧ ν ≪ μ) ∨ μ ⟂ₘ ν := by
+  let _ : MeasurableSpace ℓ²(D, ℝ) := borel _
+  have : BorelSpace ℓ²(D, ℝ) := ⟨rfl⟩
+  have := lp.separableSpace (E := fun _ : D ↦ ℝ) (p := 2) ENNReal.ofNat_ne_top
+  have := UniformSpace.secondCountable_of_separable ℓ²(D, ℝ)
+  obtain ⟨c, hc, hsum⟩ := exists_pos_ae_memℓp (μ := μ + ν) (f := fun t x ↦ x t) two_ne_zero fun t ↦
+    memLp_add_measure.2
+      ⟨(hμ.hasGaussianLaw_eval t).memLp_two, (hν.hasGaussianLaw_eval t).memLp_two⟩
+  obtain ⟨hcμ, hcν⟩ := ae_add_measure_iff.1 hsum
+  -- The weighted embedding `T` of almost every path, and a measurable left inverse `G`.
+  let T (x : D → ℝ) : ℓ²(D, ℝ) := lp.ofCoeffs 2 fun t ↦ c t • x t
+  let G (y : ℓ²(D, ℝ)) (t : D) : ℝ := (c t)⁻¹ • y t
+  have hG : Measurable G := .of_eval fun t ↦
+    ((lp.lipschitzWith_one_eval 2 t).continuous.measurable).const_smul (c t)⁻¹
+  obtain ⟨hTμ, hGμ⟩ : HasGaussianLaw T μ ∧ (μ.map T).map G = μ := by
+    simpa only [Measure.map_id'] using hμ.hasGaussianLaw_ofCoeffs_smul_and_map_map_eq
+      ENNReal.ofNat_ne_top (fun t ↦ (hc t).ne') hcμ
+  obtain ⟨hTν, hGν⟩ : HasGaussianLaw T ν ∧ (ν.map T).map G = ν := by
+    simpa only [Measure.map_id'] using hν.hasGaussianLaw_ofCoeffs_smul_and_map_map_eq
+      ENNReal.ofNat_ne_top (fun t ↦ (hc t).ne') hcν
+  have := hTμ.isGaussian_map
+  have := hTν.isGaussian_map
+  obtain ⟨h₁, h₂⟩ | h := IsGaussian.equivalent_or_mutuallySingular (μ.map T) (ν.map T)
+  · refine .inl ⟨?_, ?_⟩
+    · simpa only [hGμ, hGν] using h₁.map hG
+    · simpa only [hGμ, hGν] using h₂.map hG
+  · exact .inr (h.of_map hTμ.aemeasurable hTν.aemeasurable)
+
+/-- **The Feldman–Hájek dichotomy on path space.** Let `μ` and `ν` be two measures on `D → ℝ` under
+which the coordinates form a Gaussian process. Then `μ` and `ν` are either equivalent or mutually
+singular. The index set `D` may be uncountable, and the laws may be degenerate. -/
+theorem IsGaussianProcess.equivalent_or_mutuallySingular
+    (hμ : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t) μ)
+    (hν : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t) ν) :
+    (μ ≪ ν ∧ ν ≪ μ) ∨ μ ⟂ₘ ν := by
+  have hmeas (I : Set D) : Measurable (I.domRestrict : (D → ℝ) → I → ℝ) := by fun_prop
+  -- The coordinate process of the restriction of a law to `I`.
+  have hmap {ρ : Measure (D → ℝ)} (hρ : IsGaussianProcess (fun t (x : D → ℝ) ↦ x t) ρ)
+      (I : Set D) : IsGaussianProcess (fun t (x : I → ℝ) ↦ x t) (ρ.map I.domRestrict) :=
+    ((hρ.restrict I).isGaussianFieldLaw_map (hmeas I).aemeasurable).isGaussianProcess
+  refine or_iff_not_imp_right.2 fun h ↦ ?_
+  have hI (I : Set D) (hI : I.Countable) := by
+    have := hI.to_subtype
+    exact ((hmap hμ I).equivalent_or_mutuallySingular_of_countable (hmap hν I)).resolve_right
+      fun hs ↦ h (hs.of_map (hmeas I).aemeasurable (hmeas I).aemeasurable)
+  exact ⟨Measure.absolutelyContinuous_iff_forall_countable_map_domRestrict.2 fun I h ↦ (hI I h).1,
+    Measure.absolutelyContinuous_iff_forall_countable_map_domRestrict.2 fun I h ↦ (hI I h).2⟩
+
+end ProbabilityTheory
+
+namespace TauCeti
+
+open ProbabilityTheory
+
+/-- **The Feldman–Hájek dichotomy for Gaussian field laws.** For any index set `D`, any means
+`m₀`, `m₁` and any covariances `K₀`, `K₁`, the Gaussian field laws with these parameters are either
+equivalent or mutually singular. A kernel that is not positive semidefinite is allowed: the law is
+then the Dirac mass at the mean. -/
+theorem gaussianFieldLaw_equiv_or_mutuallySingular {D : Type*} (m₀ m₁ : D → ℝ)
+    (K₀ K₁ : D → D → ℝ) :
+    (gaussianFieldLaw m₀ K₀ ≪ gaussianFieldLaw m₁ K₁ ∧
+        gaussianFieldLaw m₁ K₁ ≪ gaussianFieldLaw m₀ K₀) ∨
+      gaussianFieldLaw m₀ K₀ ⟂ₘ gaussianFieldLaw m₁ K₁ := by
+  obtain ⟨_, -, h₀⟩ := exists_isGaussianFieldLaw_gaussianFieldLaw m₀ K₀
+  obtain ⟨_, -, h₁⟩ := exists_isGaussianFieldLaw_gaussianFieldLaw m₁ K₁
+  exact h₀.isGaussianProcess.equivalent_or_mutuallySingular h₁.isGaussianProcess
+
+end TauCeti
