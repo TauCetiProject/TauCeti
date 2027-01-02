@@ -203,10 +203,17 @@ def homEquiv : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q) ≃ₗ[k] (M ⊗[k] N →�
 
 variable {k A B M N P Q} in
 /-- Evaluate the Hom equivalence using the comparison map for arbitrary modules. -/
-theorem _root_.TensorProduct.externalHomEquiv_eq_externalHomMap
+@[simp] theorem _root_.TensorProduct.externalHomEquiv_eq_externalHomMap
     (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) :
     homEquiv k A B M N P Q t = externalHomMap k A B M N P Q t := by
   rw [← LinearEquiv.coe_toLinearMap, homEquiv_toLinearMap]
+
+variable {k A B M N P Q} in
+/-- The inverse Hom comparison recovers a tensor of maps from its external action. -/
+@[simp] theorem _root_.TensorProduct.externalHomEquiv_symm_externalHomMap
+    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) :
+    (homEquiv k A B M N P Q).symm (externalHomMap k A B M N P Q t) = t := by
+  rw [LinearEquiv.symm_apply_eq, externalHomEquiv_eq_externalHomMap]
 
 variable {k A B M N P Q} in
 /-- On arbitrary tensors the comparison is the usual tensor of maps after restricting scalars. -/
@@ -215,11 +222,6 @@ theorem _root_.TensorProduct.externalHomEquiv_apply
     homEquiv k A B M N P Q t x =
       homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) x := by
   rw [externalHomEquiv_eq_externalHomMap, externalHomMap_apply]
-
-/-- On elementary tensors the Hom comparison applies each map to its own argument. -/
-@[simp] theorem homEquiv_tmul_apply (f : M →ₗ[A] P) (g : N →ₗ[B] Q) (m : M) (n : N) :
-    homEquiv k A B M N P Q (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n := by
-  rw [externalHomEquiv_eq_externalHomMap, externalHomMap_tmul_apply]
 
 variable {k A B M N P Q}
 
@@ -268,14 +270,17 @@ def endAlgEquiv : (Module.End A M) ⊗[k] (Module.End B N) ≃ₐ[k] Module.End 
 
 variable {k A B M N} in
 /-- The algebra comparison specializes the Hom comparison. -/
-theorem _root_.TensorProduct.externalEndAlgEquiv_apply
+@[simp] theorem _root_.TensorProduct.externalEndAlgEquiv_apply
     (t : Module.End A M ⊗[k] Module.End B N) :
-    endAlgEquiv k A B M N t = homEquiv k A B M N M N t := by
-  rw [endAlgEquiv, _root_.Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply]
+    endAlgEquiv k A B M N t = externalHomMap k A B M N M N t := by
+  rw [endAlgEquiv, _root_.Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply,
+    externalHomEquiv_eq_externalHomMap]
 
-/-- Evaluation of the endomorphism algebra comparison on pure tensors. -/
-@[simp] theorem endAlgEquiv_tmul_apply (f : Module.End A M) (g : Module.End B N) (m : M) (n : N) :
-    endAlgEquiv k A B M N (f ⊗ₜ[k] g) (m ⊗ₜ[k] n) = f m ⊗ₜ[k] g n := by
-  rw [externalEndAlgEquiv_apply, homEquiv_tmul_apply]
+variable {k A B M N} in
+/-- The inverse algebra comparison recovers a tensor of endomorphisms. -/
+@[simp] theorem _root_.TensorProduct.externalEndAlgEquiv_symm_externalHomMap
+    (t : Module.End A M ⊗[k] Module.End B N) :
+    (endAlgEquiv k A B M N).symm (externalHomMap k A B M N M N t) = t := by
+  rw [AlgEquiv.symm_apply_eq, externalEndAlgEquiv_apply]
 
 end TauCeti.Algebra.TensorProduct.External
