@@ -25,7 +25,8 @@ statement here does not need `R ⧸ I` to have characteristic exactly `p`, so it
 (`Ideal.dvd_natCast_of_charP_quotient_span_singleton`), and `p` is not a unit of `R` unless `p = 1`
 (`Ideal.not_isUnit_natCast_of_charP_quotient`).
 
-We also record `Ideal.ringChar_quotient_dvd_iff` (`ringChar (R ⧸ I) ∣ m ↔ (m : R) ∈ I`) and
+We also record `Ideal.ringChar_quotient_dvd_iff` (`ringChar (R ⧸ I) ∣ m ↔ (m : R) ∈ I`), its
+variant `Ideal.ringChar_quotient_eq_iff` for a prime `p` and a proper ideal `I`, and
 `Ideal.eq_zero_of_pow_smul_eq_zero_of_ringChar_smul_eq_zero` for cancelling coprime torsion
 in an additive monoid.
 -/
@@ -54,6 +55,13 @@ theorem Ideal.ringChar_quotient_dvd_iff {R : Type*} [Ring R] {I : Ideal R} [I.Is
     (m : ℕ) : ringChar (R ⧸ I) ∣ m ↔ (m : R) ∈ I := by
   rw [← ringChar.spec (R ⧸ I) m, ← map_natCast (Ideal.Quotient.mk I),
     Ideal.Quotient.eq_zero_iff_mem]
+
+/-- For a prime `p` and a proper ideal `I`, the characteristic of `R ⧸ I` is `p` if and only if
+`(p : R) ∈ I`. -/
+theorem Ideal.ringChar_quotient_eq_iff {R : Type*} [Ring R] {I : Ideal R} [I.IsTwoSided]
+    (hI : I ≠ ⊤) {p : ℕ} (hp : p.Prime) : ringChar (R ⧸ I) = p ↔ (p : R) ∈ I := by
+  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI
+  rw [← Ideal.ringChar_quotient_dvd_iff, Nat.dvd_prime hp, or_iff_right CharP.ringChar_ne_one]
 
 /-- In an additive monoid, if `k ^ r • x = 0` for `k` outside a prime ideal `P` with finite
 quotient `R ⧸ P`, and `ringChar (R ⧸ P) • x = 0`, then `x = 0`. -/
