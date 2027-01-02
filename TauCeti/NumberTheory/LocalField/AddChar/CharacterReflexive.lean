@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.AddChar.DualLattice
 public import TauCeti.NumberTheory.LocalField.Lattice
 public import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
 # Lattices are character-reflexive
@@ -27,6 +28,10 @@ Stone–von Neumann theorem for the Heisenberg group of `V × V`.
 * `Submodule.IsFullLattice.isCharacterReflexive`: a lattice is character-reflexive.
 * `LinearMap.BilinForm.Nondegenerate.hasCharacterReflexiveSubgroups`: a nondegenerate form has
   enough character-reflexive subgroups.
+* `LinearMap.BilinForm.Nondegenerate.isAveragingPairing`: if the values of `ψ` other than `1` differ
+  from `1` by units of a ring, a nondegenerate form is adapted to averaging
+  (`LinearMap.IsAveragingPairing`), and `TauCeti.isAveragingPairing_dotProductBilin`: the case of
+  the dot product on `ι → K`.
 
 ## References
 
@@ -86,3 +91,31 @@ theorem Nondegenerate.hasCharacterReflexiveSubgroups [FiniteDimensional K V]
     exact ⟨_, (key L).1, hKL.trans (key L).2.symm.subset⟩
 
 end LinearMap.BilinForm
+
+/-! ### Averaging against characters -/
+
+/-- A nondegenerate form on a finite-dimensional vector space over a nonarchimedean local field and
+a nontrivial locally constant character, whose values other than `1` differ from `1` by units, are
+adapted to averaging. -/
+theorem LinearMap.BilinForm.Nondegenerate.isAveragingPairing {F V A : Type*} [Field F]
+    [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] [AddCommGroup V]
+    [Module F V] [FiniteDimensional F V] [TopologicalSpace V] [IsModuleTopology F V] [CommRing A]
+    {ψ : AddChar F Aˣ} {B : LinearMap.BilinForm F V} (hB : B.Nondegenerate)
+    (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : F)) (h1 : ψ ≠ 1) (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) :
+    B.IsAveragingPairing ψ where
+  hasCharacterReflexiveSubgroups := hB.hasCharacterReflexiveSubgroups h0 h1
+  setOf_apply_eq_one_mem_nhds x :=
+    ((IsModuleTopology.continuous_of_linearMap (B x)).tendsto' 0 0 (map_zero _)) h0
+  isUnit_sub_one := hψ
+
+/-- The dot product on a finite-dimensional coordinate space over a nonarchimedean local field is
+adapted to averaging, for a nontrivial locally constant character whose values other than `1` differ
+from `1` by units. -/
+theorem TauCeti.isAveragingPairing_dotProductBilin {F ι A : Type*} [Field F] [ValuativeRel F]
+    [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Fintype ι] [CommRing A]
+    {ψ : AddChar F Aˣ} (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : F)) (h1 : ψ ≠ 1)
+    (hψ : ∀ r, ψ r ≠ 1 → IsUnit ((ψ r : A) - 1)) :
+    (dotProductBilin F F : (ι → F) →ₗ[F] (ι → F) →ₗ[F] F).IsAveragingPairing ψ := by
+  classical
+  exact LinearMap.BilinForm.Nondegenerate.isAveragingPairing
+    (TauCeti.dotProductBilin_isPerfPair F ι).nondegenerate h0 h1 hψ

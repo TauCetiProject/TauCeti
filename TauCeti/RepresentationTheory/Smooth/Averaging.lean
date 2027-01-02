@@ -56,7 +56,9 @@ Bernstein's notes onto `V^U`.
 * `Representation.coinvariantsMk_smoothAverage`: averaging over a compact subgroup `U ≤ N` does
   not change the class of a vector in the coinvariants of `N`.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
-  an open subgroup `H` has zero relative norm over `H`.
+  a subgroup `H` of finite index has zero relative norm over `H`;
+  `Representation.relNorm_comp_subtype_apply_eq_zero_of_mem_coinvariantsKer` is the case of a
+  compact subgroup of a larger group.
 * `Representation.exists_isOpen_forall_relNorm_eq_zero`: whether or not the group is compact, a
   vector of that span has zero relative norm over every small enough subgroup of finite index.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
@@ -340,14 +342,18 @@ theorem coe_coinvariantsEquivInvariants_mk (v : V) :
   rw [h, LinearEquiv.apply_symm_apply]
 
 include hK in
-/-- A vector fixed by an open subgroup `H` and lying in the span of the vectors `σ k x - x` has
-zero relative norm over `H`: the relative norm is `[K : H]` times the average, which vanishes. -/
-theorem relNorm_apply_eq_zero_of_mem_coinvariantsKer {H : Subgroup K} [Fintype (K ⧸ H)]
-    (hH : IsOpen (H : Set K)) {v : V} (hvH : H ≤ σ.stabilizer v) (hv : v ∈ Coinvariants.ker σ) :
-    relNorm σ H v = 0 := by
+/-- A vector fixed by a subgroup `H` of finite index and lying in the span of the vectors
+`σ k x - x` has zero relative norm over `H`: the relative norm is `[K : H]` times the average, which
+vanishes. -/
+theorem relNorm_apply_eq_zero_of_mem_coinvariantsKer {H : Subgroup K} [Fintype (K ⧸ H)] {v : V}
+    (hvH : H ≤ σ.stabilizer v) (hv : v ∈ Coinvariants.ker σ) : relNorm σ H v = 0 := by
+  have hS := IsSmooth.isOpen_stabilizer (ρ := σ) v
+  have := Subgroup.quotient_finite_of_isOpen _ hS
+  let := Fintype.ofFinite (K ⧸ σ.stabilizer v)
   rw [← ker_smoothAverage σ hK, LinearMap.mem_ker,
-    σ.smoothAverage_apply_eq_relNorm hK hH hvH] at hv
-  exact (hK.isUnit_index hH).ringInverse.smul_eq_zero.1 hv
+    σ.smoothAverage_apply_eq_relNorm hK hS le_rfl] at hv
+  rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply σ hvH fun h ↦ mem_stabilizer.1 h.property,
+    (hK.isUnit_index hS).ringInverse.smul_eq_zero.1 hv, smul_zero]
 
 variable {σ} in
 /-- **The averaging projector along a surjection.** A linear map `T` which is equivariant along a
@@ -572,6 +578,20 @@ theorem smoothAverage_smoothAverage_of_le :
   smoothAverage_comp_hom_smoothAverage (σ.comp C'.subtype) hC' (Subgroup.inclusion h) hC v
 
 end OfLE
+
+/-- Let `C` be a compact subgroup of invertible pro-order of a topological group, and `σ` a smooth
+representation of the group. A vector fixed by a subgroup `U` and lying in the span of the vectors
+`σ c x - x` with `c ∈ C` has zero relative norm over `C ∩ U`. -/
+theorem relNorm_comp_subtype_apply_eq_zero_of_mem_coinvariantsKer {G : Type*} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] (σ : Representation A G V) [IsSmooth σ]
+    {C U : Subgroup G} [Fintype (C ⧸ U.subgroupOf C)] (hC : IsCompact (C : Set G))
+    (hCA : TauCeti.HasUnitProOrder A C) {v : V} (hvU : U ≤ σ.stabilizer v)
+    (hv : v ∈ Coinvariants.ker (σ.comp C.subtype)) :
+    relNorm (σ.comp C.subtype) (U.subgroupOf C) v = 0 := by
+  have : CompactSpace C := isCompact_iff_compactSpace.1 hC
+  have : IsSmooth (σ.comp C.subtype) := IsSmooth.comp continuous_subtypeVal
+  exact relNorm_apply_eq_zero_of_mem_coinvariantsKer _ hCA
+    (fun _ hc ↦ mem_stabilizer.2 (mem_stabilizer.1 (hvU (Subgroup.mem_subgroupOf.1 hc)))) hv
 
 /-- If `φ : V →ₗ[A] W'` is `C`-invariant, `t : G`, and every `c ∈ C` factors as `c = a * b` with
 `t * a * t⁻¹ ∈ C` and `ρ b v = v`, then the averaging projector `e_C` drops out of

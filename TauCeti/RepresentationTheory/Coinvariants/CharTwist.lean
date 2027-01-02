@@ -28,8 +28,12 @@ which `G` acts through `χ`.
 * `Representation.coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul` and
   `Representation.isLeast_coinvariantsKer_charTwist_inv`: its universal property, in terms of the
   action of `G` on the quotients of `V`.
-* `Representation.mem_coinvariantsKer_charTwist_inv_of_apply_eq`: over a field, it contains every
-  vector fixed by some `ρ g` with `χ g ≠ 1`.
+* `Representation.mem_coinvariantsKer_charTwist_inv_of_apply_eq_smul`: it contains every vector
+  which some `ρ g` multiplies by a scalar differing from `χ g` by a unit; over a field, every vector
+  fixed by some `ρ g` with `χ g ≠ 1`
+  (`Representation.mem_coinvariantsKer_charTwist_inv_of_apply_eq`).
+* `Representation.apply_mem_coinvariantsKer_charTwist_inv_iff`: for a normal subgroup `N`, the
+  operator `ρ g` carries the kernel for a conjugate of `θ` onto the kernel for `θ`.
 -/
 
 public section
@@ -95,14 +99,46 @@ theorem isLeast_coinvariantsKer_charTwist_inv :
     (coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul _).1 le_rfl⟩,
     fun _ ⟨hB, h⟩ ↦ (coinvariantsKer_charTwist_inv_le_iff_mapQ_eq_smul hB).2 h⟩
 
+/-- If `ρ g` multiplies `v` by a scalar `c` such that `c - χ g` is a unit, then `v` lies in the
+coinvariant kernel of the twist of `ρ` by `χ⁻¹`. -/
+theorem mem_coinvariantsKer_charTwist_inv_of_apply_eq_smul {g : G} {v : V} {c : k}
+    (hv : ρ g v = c • v) (hc : IsUnit (c - χ g)) :
+    v ∈ Coinvariants.ker (charTwist χ⁻¹ ρ) := by
+  rw [← Submodule.smul_mem_iff_of_isUnit _ hc, sub_smul, ← hv]
+  exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv g v
+
 /-- Over a field, if `ρ g` fixes `v` and `χ g ≠ 1`, then `v` lies in the coinvariant kernel of the
 twist of `ρ` by `χ⁻¹`. -/
 theorem mem_coinvariantsKer_charTwist_inv_of_apply_eq {k V : Type*} [Field k] [AddCommGroup V]
     [Module k V] {ρ : Representation k G V} {χ : G →* kˣ} {g : G} {v : V} (hv : ρ g v = v)
-    (hχ : χ g ≠ 1) : v ∈ Coinvariants.ker (charTwist χ⁻¹ ρ) := by
-  have h : ((1 : k) - χ g) • v ∈ Coinvariants.ker (charTwist χ⁻¹ ρ) := by
-    simpa only [hv, sub_smul, one_smul] using
-      apply_sub_smul_mem_coinvariantsKer_charTwist_inv (ρ := ρ) (χ := χ) g v
-  exact (Submodule.smul_mem_iff _ (sub_ne_zero.2 fun h' ↦ hχ (Units.val_eq_one.1 h'.symm))).1 h
+    (hχ : χ g ≠ 1) : v ∈ Coinvariants.ker (charTwist χ⁻¹ ρ) :=
+  mem_coinvariantsKer_charTwist_inv_of_apply_eq_smul (c := 1) (by rw [hv, one_smul])
+    (sub_ne_zero.2 fun h ↦ hχ (Units.val_eq_one.1 h.symm)).isUnit
+
+/-! ### Characters of a normal subgroup -/
+
+section Normal
+
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+  (ρ : Representation k G V) {N : Subgroup G} [N.Normal]
+
+/-- Let `θ` be a character of a normal subgroup `N` and `θ'` its conjugate `n ↦ θ (g n g⁻¹)`. Then
+`ρ g` carries the coinvariant kernel of the twist by `θ'⁻¹` of the restriction of `ρ` to `N` onto
+that of the twist by `θ⁻¹`. -/
+theorem apply_mem_coinvariantsKer_charTwist_inv_iff {θ θ' : N →* kˣ} {g : G}
+    (h : ∀ n, θ' n = θ (MulAut.conjNormal g n)) {v : V} :
+    ρ g v ∈ Coinvariants.ker (charTwist θ⁻¹ (ρ.comp N.subtype)) ↔
+      v ∈ Coinvariants.ker (charTwist θ'⁻¹ (ρ.comp N.subtype)) := by
+  have key {θ θ' : N →* kˣ} {g : G} (h : ∀ n, θ' n = θ (MulAut.conjNormal g n)) :
+      Coinvariants.ker (charTwist θ'⁻¹ (ρ.comp N.subtype)) ≤
+        (Coinvariants.ker (charTwist θ⁻¹ (ρ.comp N.subtype))).comap (ρ g) := by
+    refine Submodule.map_le_iff_le_comap.1 <| coinvariantsKer_map_le (k := k) (K := k) _
+      (MulAut.conjNormal g) (ρ g) fun n v ↦ ?_
+    simp [h, ← mul_apply_eq_comp, ← map_mul]
+  refine ⟨fun hv ↦ ?_, fun hv ↦ key h hv⟩
+  have := key (θ := θ') (θ' := θ) (g := g⁻¹) (fun n ↦ by rw [h, map_inv, MulAut.apply_inv_self]) hv
+  simpa using this
+
+end Normal
 
 end Representation
