@@ -16,7 +16,6 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.GaussianComplexification
 import TauCeti.Analysis.Normed.Module.TypeCotype.Moment
 import TauCeti.Analysis.Semigroups.Resolvent.AnalyticBound
 import TauCeti.Analysis.SpecialFunctions.Exp.RateDoubling
-import TauCeti.Probability.RandomSums.CoefficientLaw
 
 /-!
 # The Rademacher projection on spaces of nontrivial type
@@ -37,7 +36,8 @@ at the cost of the factor `exp (π L)`.
 
 A real space embeds isometrically into its Gaussian complexification, which has the same type
 constant. The bound therefore holds with the same constant over the reals
-(`cubeNorm_norm_rademacherProjection_le`). The projection norm is also at most `10 L exp (2 π L)`
+(`cubeNorm_norm_rademacherProjection_le`, and `eLpNorm_rademacherProjection_le_of_tau_le` for the
+uniform probability measure). The projection norm is also at most `10 L exp (2 π L)`
 (`cubeNorm_norm_rademacherProjection_le_mul_exp`). The qualitative statement for all exponents in
 `(1, ∞)` is `exists_uniform_rademacherProjection_bound_of_tau_lt_top`. The space `E` need not be
 complete.
@@ -197,6 +197,19 @@ theorem cubeNorm_norm_rademacherProjection_le (hp : 1 < p) (hpr : p ≤ r)
     (J.toLinearMap.map_rademacherProjection f x).symm
   simpa only [hJ, J.norm_map] using h
 
+/-- The bound of `cubeNorm_norm_rademacherProjection_le`, stated with the `Lʳ` norm for the uniform
+probability measure on the cube. -/
+theorem eLpNorm_rademacherProjection_le_of_tau_le (hp : 1 < p) (hpr : p ≤ r)
+    (hT : tau E rademacherMeasure (.ofReal p) (.ofReal r) ≤ T) (f : (ι → ZMod 2) → E) :
+    eLpNorm (rademacherProjection f) (.ofReal r) (uniformOn Set.univ) ≤
+      ENNReal.ofReal (Real.exp (π * resolventConstant p T) *
+        ((Real.exp 1 + 1 / π) * (4 * resolventConstant p T ^ 2 + 1))) *
+          eLpNorm f (.ofReal r) (uniformOn Set.univ) := by
+  have hr : 0 < r := one_pos.trans (hp.trans_le hpr)
+  rw [eLpNorm_uniformOn_univ_eq_ofReal_cubeNorm hr, eLpNorm_uniformOn_univ_eq_ofReal_cubeNorm hr,
+    ← ENNReal.ofReal_mul (by positivity)]
+  exact ENNReal.ofReal_le_ofReal (cubeNorm_norm_rademacherProjection_le hp hpr hT f)
+
 /-- The bound of `cubeNorm_norm_rademacherProjection_le` for the first-order Rademacher projection
 on a real normed space of Rademacher type `p > 1`, with the simpler constant `10 L exp (2 π L)`,
 where `L = resolventConstant p T`. -/
@@ -233,33 +246,24 @@ theorem exists_uniform_rademacherProjection_bound_of_tau_lt_top {p q s : ℝ≥0
         C * eLpNorm f q (uniformOn Set.univ) := by
   -- Lower the exponent to at most two and take the second random moment.
   have hp₂ : min p 2 ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofNat_ne_top (min_le_right p 2)
-  have hs₁ : min s 1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right s 1)
   have hp₁ : 1 < (min p 2).toReal := by
     rw [← ENNReal.toReal_one]
     exact (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp₂).2 (lt_min hp ENNReal.one_lt_two)
   have hp₂' : (min p 2).toReal ≤ 2 := by
     simpa using ENNReal.toReal_mono ENNReal.ofNat_ne_top (min_le_right p 2)
-  have : Fact (1 ≤ p) := ⟨hp.le⟩
-  have : Fact (1 ≤ ENNReal.ofReal (min p 2).toReal) := ⟨ENNReal.one_le_ofReal.2 hp₁.le⟩
   have hT' : tau E rademacherMeasure (.ofReal (min p 2).toReal) (.ofReal 2) < ∞ := by
-    refine (tau_rademacherMeasure_lt_top_iff
-      (ENNReal.toReal_pos (lt_min (pos_iff_ne_zero.2 hs) one_pos).ne' hs₁) two_pos).1 ?_
-    rw [ENNReal.ofReal_toReal hs₁]
-    refine ((tau_mono_moment (min_le_left s 1)).trans
-      (tau_mono_sequence_exponent (ENNReal.ofReal_pos.2 (one_pos.trans hp₁)).ne' ?_)).trans_lt hT
+    apply tau_lt_top_of_isUnitLaw_of_tau_lt_top Measure.isUnitLaw_rademacherMeasure hs
+      ENNReal.ofReal_ne_top
     rw [ENNReal.ofReal_toReal hp₂]
-    exact min_le_left p 2
+    exact (tau_mono_sequence_exponent (lt_min (one_pos.trans hp) two_pos).ne'
+      (min_le_left p 2)).trans_lt hT
   let L : ℝ := resolventConstant (min p 2).toReal
     (tau E rademacherMeasure (.ofReal (min p 2).toReal) (.ofReal 2)).toNNReal
-  have hC : 0 ≤ Real.exp (π * L) * ((Real.exp 1 + 1 / π) * (4 * L ^ 2 + 1)) := by positivity
   refine (exists_uniform_rademacherProjection_bound_iff ENNReal.one_lt_two hq
     ENNReal.ofNat_ne_top hq').1 ⟨(Real.exp (π * L) *
       ((Real.exp 1 + 1 / π) * (4 * L ^ 2 + 1))).toNNReal, fun n f ↦ ?_⟩
-  rw [← ENNReal.ofReal_ofNat 2, eLpNorm_uniformOn_univ_eq_ofReal_cubeNorm two_pos,
-    eLpNorm_uniformOn_univ_eq_ofReal_cubeNorm two_pos, ENNReal.ofNNReal_toNNReal,
-    ← ENNReal.ofReal_mul hC]
-  exact ENNReal.ofReal_le_ofReal
-    (cubeNorm_norm_rademacherProjection_le hp₁ hp₂' (ENNReal.coe_toNNReal hT'.ne).ge f)
+  rw [← ENNReal.ofReal_ofNat 2, ENNReal.ofNNReal_toNNReal]
+  exact eLpNorm_rademacherProjection_le_of_tau_le hp₁ hp₂' (ENNReal.coe_toNNReal hT'.ne).ge f
 
 end Real
 

@@ -12,8 +12,8 @@ import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.Probability.RandomSums.FiniteSpace
 import TauCeti.Probability.RandomSums.FirstChaos.ProjectionNorm.Basic
 import TauCeti.Probability.RandomSums.Norm.EssentialSupremum
-import TauCeti.Probability.RandomSums.Norm.Realification
 import TauCeti.Probability.RandomSums.Norm.Symmetric
+import TauCeti.Probability.RandomSums.Norm.UnitLaw
 
 /-!
 # First-order projections and the law of the coordinates
@@ -51,8 +51,9 @@ law and exponent is at most `A * B` times that for `ν` and `p`
 * Conversely the norm for `ν` is at most `‖ξ‖_∞²` times the norm for unit coordinates
   (`TauCeti.BiorthogonalAt.enorm_truncation_le_eLpNorm_top_sq_mul`). This is of interest for
   bounded `ξ`.
-* On a complex space each of the norms for real signs and for uniform phases is at most `π² / 4`
-  times the other (`TauCeti.BiorthogonalAt.enorm_truncation_phaseLaw_le` and
+* On a real or complex space each of the norms for real signs and for a unit law over the scalar
+  field, such as uniform phases over `ℂ`, is at most `π² / 4` times the other
+  (`TauCeti.BiorthogonalAt.enorm_truncation_isUnitLaw_le` and
   `TauCeti.BiorthogonalAt.enorm_truncation_rademacherMeasure_le`).
 
 All statements include the endpoints `p = 1` and `p = ∞` if the coordinates are bounded.
@@ -68,7 +69,7 @@ public section
 noncomputable section
 
 open MeasureTheory MeasureTheory.Measure ProbabilityTheory
-open TauCeti.Probability (phaseLaw rademacherMeasure)
+open TauCeti.Probability (rademacherMeasure)
 open scoped ENNReal NNReal ComplexConjugate Real
 
 namespace TauCeti.BiorthogonalAt
@@ -163,11 +164,7 @@ private theorem enorm_truncation_bounds_of_isUnitLaw (h : BiorthogonalAt a a p �
   obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq
   rcases t.eq_empty_or_nonempty with rfl | ⟨i, hit⟩
   · obtain rfl : t' = ∅ := Finset.card_eq_zero.1 hcard.symm
-    have h0 : ‖h.truncation E ∅‖ₑ = 0 := nonpos_iff_eq_zero.1 <|
-      h.enorm_truncation_le_of_forall_jointSumNorm_le (.refl _) fun x ↦ by simp [jointSumNorm_def]
-    have h0' : ‖h'.truncation E ∅‖ₑ = 0 := nonpos_iff_eq_zero.1 <|
-      h'.enorm_truncation_le_of_forall_jointSumNorm_le (.refl _) fun x ↦ by simp [jointSumNorm_def]
-    simp [h0, h0']
+    simp only [enorm_truncation_empty, mul_zero, le_refl, and_self]
   obtain ⟨j, hjt⟩ := Finset.card_pos.1 (hcard ▸ Finset.card_pos.2 ⟨i, hit⟩)
   have := hi.isProbabilityMeasure
   have := hi'.isProbabilityMeasure
@@ -221,56 +218,72 @@ theorem enorm_truncation_le_eLpNorm_top_sq_mul (h : BiorthogonalAt a a p μ)
 
 end RCLike
 
-section Complex
+section UnitLaw
 
-variable {Ω Ω' ι ι' E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [NormedAddCommGroup E]
-  [NormedSpace ℂ E] [CompleteSpace E] {μ : Measure Ω} {μ' : Measure Ω'} {p : ℝ≥0∞}
-  [Fact (1 ≤ p)] {r : ι → Ω → ℂ} {c : ι' → Ω' → ℂ} {t : Finset ι} {t' : Finset ι'}
+variable {Ω Ω' ι ι' 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [RCLike 𝕜]
+  [MeasurableSpace 𝕜] [BorelSpace 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
+  [CompleteSpace E] {μ : Measure Ω} {μ' : Measure Ω'} {ν : Measure 𝕜} {p : ℝ≥0∞}
+  [Fact (1 ≤ p)] {r : ι → Ω → 𝕜} {c : ι' → Ω' → 𝕜} {t : Finset ι} {t' : Finset ι'}
 
-private theorem ofReal_pi_sq_div_four :
-    ENNReal.ofReal (π ^ 2 / 4) = ENNReal.ofReal (π / 2) * ENNReal.ofReal (π / 2) := by
-  rw [← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  ring
-
-/-- **Phases against signs.** On a complex space, the norm of the first-order projection for
-independent uniform phases `c i` is at most `π² / 4` times the norm for equally many independent
-real signs `r i`. -/
-theorem enorm_truncation_phaseLaw_le (h : BiorthogonalAt r r p μ)
+private theorem enorm_truncation_bounds_rademacherMeasure (h : BiorthogonalAt r r p μ)
     (hi : iIndepFun (fun i : t ↦ r i) μ)
-    (hr : ∀ i : t, HasLaw (r i) (rademacherMeasure.map Complex.ofReal) μ)
+    (hr : ∀ i : t, HasLaw (r i) (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) μ)
     (h' : BiorthogonalAt c c p μ') (hi' : iIndepFun (fun i : t' ↦ c i) μ')
-    (hc : ∀ i : t', HasLaw (c i) phaseLaw μ') (hcard : t.card = t'.card) :
-    ‖h'.truncation E t'‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h.truncation E t‖ₑ := by
-  rw [ofReal_pi_sq_div_four]
-  refine h.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi hr h' hi' hc (.refl t)
-    (Finset.equivOfCardEq hcard) (fun x ↦ ?_) fun y ↦ ?_
-  · exact (lawNorm_phaseLaw_le_pi_div_two_mul_rademacherMeasure Fact.out x).trans_eq
-      (congrArg (_ * ·) (lawNorm_map_ofReal _ x).symm)
-  · rw [isUnitLaw_phaseLaw.map_star_eq, Complex.star_def, map_conj_map_ofReal]
-    exact (lawNorm_phaseLaw_le_pi_div_two_mul_rademacherMeasure
-      (ENNReal.HolderConjugate.one_le p.conjExponent p) y).trans_eq
-        (congrArg (_ * ·) (lawNorm_map_ofReal _ y).symm)
+    (hc : ∀ i : t', HasLaw (c i) ν μ') (hν : ν.IsUnitLaw) (hcard : t.card = t'.card) :
+    ‖h'.truncation E t'‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h.truncation E t‖ₑ ∧
+      ‖h.truncation E t‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h'.truncation E t'‖ₑ := by
+  -- The comparison of random sums is stated for the Borel σ-algebra `RCLike.measurableSpace`.
+  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq
+  rcases t'.eq_empty_or_nonempty with rfl | ⟨j, hj⟩
+  · obtain rfl : t = ∅ := Finset.card_eq_zero.1 hcard
+    simp only [enorm_truncation_empty, mul_zero, le_refl, and_self]
+  have : IsProbabilityMeasure ν := (hc ⟨j, hj⟩).isProbabilityMeasure_iff.1 hi'.isProbabilityMeasure
+  have hdual (y : t → StrongDual 𝕜 E) :
+      (ν.map star).lawNorm p.conjExponent y ≤ ENNReal.ofReal (π / 2) *
+        ((rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)).map star).lawNorm p.conjExponent y ∧
+      ((rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)).map star).lawNorm p.conjExponent y ≤
+        ENNReal.ofReal (π / 2) * (ν.map star).lawNorm p.conjExponent y := by
+    have hp := ENNReal.HolderConjugate.one_le p.conjExponent p
+    rw [hν.map_star_eq, RCLike.star_def, map_conj_map_ofReal, lawNorm_map_ofReal]
+    exact ⟨hν.lawNorm_le_pi_div_two_mul_rademacherMeasure hp y,
+      hν.lawNorm_rademacherMeasure_le_pi_div_two_mul hp y⟩
+  have hπ : ENNReal.ofReal (π ^ 2 / 4) = ENNReal.ofReal (π / 2) * ENNReal.ofReal (π / 2) := by
+    rw [← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    ring
+  rw [hπ]
+  constructor
+  · refine h.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi hr h' hi' hc (.refl t)
+      (Finset.equivOfCardEq hcard) (fun x ↦ ?_) fun y ↦ (hdual y).1
+    rw [lawNorm_map_ofReal]
+    exact hν.lawNorm_le_pi_div_two_mul_rademacherMeasure Fact.out x
+  · refine h'.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi' hc h hi hr
+      (Finset.equivOfCardEq hcard) (.refl t) (fun x ↦ ?_) fun y ↦ (hdual y).2
+    rw [lawNorm_map_ofReal]
+    exact hν.lawNorm_rademacherMeasure_le_pi_div_two_mul Fact.out x
 
-/-- **Signs against phases.** On a complex space, the norm of the first-order projection for
-independent real signs `r i` is at most `π² / 4` times the norm for equally many independent uniform
-phases `c i`. -/
+/-- **Unit laws against signs.** On a space over `𝕜 = ℝ` or `ℂ`, the norm of the first-order
+projection for independent coordinates `c i` with a common unit law over `𝕜`, such as uniform phases
+over `ℂ`, is at most `π² / 4` times the norm for equally many independent real signs `r i`. -/
+theorem enorm_truncation_isUnitLaw_le (h : BiorthogonalAt r r p μ)
+    (hi : iIndepFun (fun i : t ↦ r i) μ)
+    (hr : ∀ i : t, HasLaw (r i) (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) μ)
+    (h' : BiorthogonalAt c c p μ') (hi' : iIndepFun (fun i : t' ↦ c i) μ')
+    (hc : ∀ i : t', HasLaw (c i) ν μ') (hν : ν.IsUnitLaw) (hcard : t.card = t'.card) :
+    ‖h'.truncation E t'‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h.truncation E t‖ₑ :=
+  (h.enorm_truncation_bounds_rademacherMeasure hi hr h' hi' hc hν hcard).1
+
+/-- **Signs against unit laws.** On a space over `𝕜 = ℝ` or `ℂ`, the norm of the first-order
+projection for independent real signs `r i` is at most `π² / 4` times the norm for equally many
+independent coordinates `c i` with a common unit law over `𝕜`, such as uniform phases over `ℂ`. -/
 theorem enorm_truncation_rademacherMeasure_le (h : BiorthogonalAt r r p μ)
     (hi : iIndepFun (fun i : t ↦ r i) μ)
-    (hr : ∀ i : t, HasLaw (r i) (rademacherMeasure.map Complex.ofReal) μ)
+    (hr : ∀ i : t, HasLaw (r i) (rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜)) μ)
     (h' : BiorthogonalAt c c p μ') (hi' : iIndepFun (fun i : t' ↦ c i) μ')
-    (hc : ∀ i : t', HasLaw (c i) phaseLaw μ') (hcard : t.card = t'.card) :
-    ‖h.truncation E t‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h'.truncation E t'‖ₑ := by
-  rw [ofReal_pi_sq_div_four]
-  refine h'.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi' hc h hi hr
-    (Finset.equivOfCardEq hcard) (.refl t) (fun x ↦ ?_) fun y ↦ ?_
-  · exact (lawNorm_map_ofReal _ x).trans_le
-      (lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw Fact.out x)
-  · rw [isUnitLaw_phaseLaw.map_star_eq, Complex.star_def, map_conj_map_ofReal]
-    exact (lawNorm_map_ofReal _ y).trans_le
-      (lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw
-        (ENNReal.HolderConjugate.one_le p.conjExponent p) y)
+    (hc : ∀ i : t', HasLaw (c i) ν μ') (hν : ν.IsUnitLaw) (hcard : t.card = t'.card) :
+    ‖h.truncation E t‖ₑ ≤ ENNReal.ofReal (π ^ 2 / 4) * ‖h'.truncation E t'‖ₑ :=
+  (h.enorm_truncation_bounds_rademacherMeasure hi hr h' hi' hc hν hcard).2
 
-end Complex
+end UnitLaw
 
 end TauCeti.BiorthogonalAt

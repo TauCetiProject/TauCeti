@@ -18,8 +18,8 @@ of `μ`. In the next paragraph, a pushforward is one along an almost everywhere 
 
 A pushforward keeps the total mass of a measure, the image under `Subtype.val` of a measure finite
 on compact sets is finite on the compact sets inside the subtype, and an injective map does not
-change the largest mass of a value of a function. The image in `ℂ` of a measure on `ℝ` is invariant
-under conjugation.
+change the largest mass of a value of a function. The image in `𝕜 = ℝ` or `ℂ` of a measure on `ℝ` is
+invariant under conjugation.
 -/
 
 public section
@@ -41,12 +41,13 @@ theorem map_eq_map_of_not_aemeasurable {α β γ : Type*} [MeasurableSpace α] [
   rw [map_of_not_aemeasurable_of_ne_zero hf fun h ↦ hf (h ▸ aemeasurable_zero_measure),
     map_of_not_aemeasurable_of_ne_zero hg fun h ↦ hg (h ▸ aemeasurable_zero_measure)]
 
-/-- The image in `ℂ` of a measure on `ℝ` is invariant under conjugation. -/
+/-- The image in `𝕜 = ℝ` or `ℂ` of a measure on `ℝ` is invariant under conjugation. -/
 @[simp]
-theorem map_conj_map_ofReal (μ : Measure ℝ) :
-    (μ.map Complex.ofReal).map (starRingEnd ℂ) = μ.map Complex.ofReal := by
-  rw [map_map Complex.continuous_conj.measurable Complex.continuous_ofReal.measurable]
-  exact congrArg (μ.map ·) (funext Complex.conj_ofReal)
+theorem map_conj_map_ofReal {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    (μ : Measure ℝ) :
+    (μ.map (RCLike.ofReal : ℝ → 𝕜)).map (starRingEnd 𝕜) = μ.map (RCLike.ofReal : ℝ → 𝕜) := by
+  rw [map_map RCLike.continuous_conj.measurable RCLike.continuous_ofReal.measurable]
+  exact congrArg (μ.map ·) (funext RCLike.conj_ofReal)
 
 /-- A measure on a subtype, finite on compact sets, pushes forward along `Subtype.val` to a measure
 that is finite on every compact set contained in the subtype. -/

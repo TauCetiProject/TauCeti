@@ -135,6 +135,19 @@ theorem BiorthogonalAt.comp_injective {κ : Type*} {a b : ι → Ω → 𝕜} {p
   integral_mul_conj_self k := h.integral_mul_conj_self (e k)
   integral_mul_conj_of_ne _ _ hkl := h.integral_mul_conj_of_ne (he.ne hkl)
 
+/-- Real coordinates with biorthogonal real tests, regarded as scalars in `𝕜 = ℝ` or `ℂ`, have the
+same tests. -/
+protected theorem BiorthogonalAt.ofReal (𝕜 : Type*) [RCLike 𝕜]
+    {μ : Measure Ω} {p : ℝ≥0∞} {a b : ι → Ω → ℝ} (h : BiorthogonalAt a b p μ) :
+    BiorthogonalAt (fun i ω ↦ (a i ω : 𝕜)) (fun i ω ↦ (b i ω : 𝕜)) p μ := by
+  have hint (i j : ι) : ∫ ω, (a i ω : 𝕜) * conj (b j ω : 𝕜) ∂μ =
+      ((∫ ω, a i ω * conj (b j ω) ∂μ : ℝ) : 𝕜) := by
+    rw [← integral_ofReal]
+    simp only [RCLike.conj_ofReal, conj_trivial, RCLike.ofReal_mul]
+  exact ⟨fun i ↦ (h.memLp_left i).ofReal, fun j ↦ (h.memLp_right j).ofReal,
+    fun i ↦ by rw [hint, h.integral_mul_conj_self i, RCLike.ofReal_one],
+    fun i j hij ↦ by rw [hint, h.integral_mul_conj_of_ne hij, RCLike.ofReal_zero]⟩
+
 /-- The `Lᵖ` classes of a family of coordinates with biorthogonal tests. -/
 def BiorthogonalAt.coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (i : ι) : Lp 𝕜 p μ :=
