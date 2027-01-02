@@ -52,7 +52,7 @@ associated to `ξ` on annuli with exponents larger than `ρ / q`.
 * `TauCeti.RamifiedWittVector.associated_prod_puncturedDiscToInterval_orbitProduct`: on an annulus,
   `u` is associated to the product of the finitely many `φⁿ(y)` that are not units.
 * `TauCeti.RamifiedWittVector.IsDistinguishedAt.isUnit_puncturedDiscToInterval_orbitProduct`,
-  `TauCeti.RamifiedWittVector.IsDistinguishedAt.associated_frobenius_pow_orbitProduct`:
+  `TauCeti.RamifiedWittVector.IsDistinguishedAt.associated_puncturedDiscToInterval_orbitProduct`:
   the divisor of `u` if `y` is associated to a distinguished element of exponent `ρ`.
 * `TauCeti.RamifiedWittVector.isUnit_orbitProduct`: `u` is a unit if `y` is associated to `π ^ m`.
 * `TauCeti.RamifiedWittVector.orbitProduct_mem_nonZeroDivisors`: `u` is a nonzerodivisor.
@@ -310,7 +310,7 @@ theorem IsDistinguishedAt.isUnit_puncturedDiscToInterval_orbitProduct {ρ s s' :
 /-- Let `y` be associated to a distinguished element `ξ` of exponent `ρ`, with `y ≡ π ^ m` modulo
 `[t]` and `f(t) < 1`. Then **the product over the Frobenius orbit of `y` is associated to `φⁿ(ξ)`**
 on annuli that contain none of the exponents `ρ / q ^ k` for `k ≠ n`. -/
-theorem IsDistinguishedAt.associated_frobenius_pow_orbitProduct {ρ s s' : ℝ}
+theorem IsDistinguishedAt.associated_frobenius_pow_puncturedDiscToInterval_orbitProduct {ρ s s' : ℝ}
     (hξ : IsDistinguishedAt f c ρ ξ) (h : Associated ξ y) (ht : f (algebraMap A₀ A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A₀) π ^ m) (hs : 0 < s) (hss' : s ≤ s')
     (hs' : s' ≤ r) (n : ℕ) (hρ : ∀ k ≠ n, ρ / q ^ k ∉ Icc s s') :
@@ -327,7 +327,7 @@ theorem IsDistinguishedAt.associated_frobenius_pow_orbitProduct {ρ s s' : ℝ}
 /-- Let `y` be associated to a distinguished element `ξ` of exponent `ρ`, with `y ≡ π ^ m` modulo
 `[t]` and `f(t) < 1`. Then **the product over the Frobenius orbit of `y` cuts out the divisor of
 `ξ`** on annuli with exponents larger than `ρ / q`: there it is associated to `ξ`. -/
-theorem IsDistinguishedAt.associated_orbitProduct {ρ s s' : ℝ}
+theorem IsDistinguishedAt.associated_puncturedDiscToInterval_orbitProduct {ρ s s' : ℝ}
     (hξ : IsDistinguishedAt f c ρ ξ) (h : Associated ξ y) (ht : f (algebraMap A₀ A t) < 1)
     (hy : teichmuller (π := π) t ∣ y - algebraMap O (W A₀) π ^ m) (hs : 0 < s) (hss' : s ≤ s')
     (hs' : s' ≤ r) (hρ : ρ / q < s) :
@@ -335,7 +335,7 @@ theorem IsDistinguishedAt.associated_orbitProduct {ρ s s' : ℝ}
       (puncturedDiscToInterval hs hss' hs' (orbitProduct hpow hπ hc r hA₀ m y)) := by
   have hρ0 := hξ.exponent_pos (apply_nonneg f _) (hA₀ _) hc
   have hq : (1 : ℝ) ≤ q := Nat.one_le_cast.2 Nat.card_pos
-  simpa using hξ.associated_frobenius_pow_orbitProduct h ht hy hs hss' hs' 0
+  simpa using hξ.associated_frobenius_pow_puncturedDiscToInterval_orbitProduct h ht hy hs hss' hs' 0
     fun k hk hmem ↦ (hmem.1.trans (div_le_div_of_nonneg_left hρ0.le (one_pos.trans_le hq)
       (le_self_pow₀ hq hk))).not_gt hρ
 
