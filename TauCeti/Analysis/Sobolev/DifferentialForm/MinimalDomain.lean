@@ -14,7 +14,6 @@ import TauCeti.Analysis.Sobolev.DifferentialForm.Density
 import TauCeti.Analysis.Sobolev.DifferentialForm.Localization
 import TauCeti.Analysis.Sobolev.DifferentialForm.Multiplication
 import TauCeti.Analysis.Sobolev.DifferentialForm.Pullback
-import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -32,7 +31,7 @@ The key is to approximate a whole-space form supported in the closure by forms
 supported in the open domain. After truncation and a smooth partition of unity, each
 piece can be translated inwards. Translation is a pullback with identity derivative,
 so it acts on both components of the jet by ordinary translation. Continuity in
-the graph norm follows from `MeasureTheory.Measure.continuous_translateLp`.
+the graph norm is given by `TauCeti.WpForm.exists_continuous_translate`.
 The final interior approximation is `TauCeti.WpForm.mem_wpForm0Submodule_of_tsupport_subset`.
 -/
 
@@ -50,35 +49,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {Ω : Opens V} {k : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : V → Covector V k}
 
 namespace WpForm
-
-private theorem exists_continuous_translate (hp : p ≠ ⊤) (v : WpForm μ ⊤ p k)
-    (hv : value v =ᵐ[μ.restrict (⊤ : Opens V)] u) :
-    ∃ T : V → WpForm μ ⊤ p k, Continuous T ∧ T 0 = v ∧
-      ∀ a, value (T a) =ᵐ[μ.restrict (⊤ : Opens V)] fun x ↦ u (x + a) := by
-  let ν := μ.restrict (⊤ : Opens V)
-  have hν : ν = μ := by simp [ν]
-  let : ν.IsAddHaarMeasure := hν.symm ▸ inferInstanceAs μ.IsAddHaarMeasure
-  let J (a : V) := ν.translateLp p a v.val
-  have hJ (a : V) : J a ∈ wpFormSubmodule μ ⊤ p k := by
-    have hmap : ν.map (· + a) ≤ (1 : ℝ≥0∞) • ν := by
-      rw [one_smul, (measurePreserving_add_right ν a).map_eq]
-    have h := ((mem_wpFormSubmodule_iff _).mp v.property).pullback
-      (isometry_add_right a).lipschitzWith.locallyLipschitz.locallyLipschitzOn
-      (U := ⊤) (μ := μ) (fun _ _ ↦ trivial) ENNReal.one_ne_top hmap
-    have he {j : ℕ} (g : V → Covector V j) : pullbackForm (· + a) g = fun x ↦ g (x + a) := by
-      ext x w
-      simp [fderiv_add_const]
-    rw [he, he] at h
-    apply (mem_wpFormSubmodule_iff _).mpr
-    exact (h.congr_ae ((Measure.coeFn_translateLp (mu := ν) a v.val).symm.fun_comp
-      WithLp.fst)).congr_ae_deriv ((Measure.coeFn_translateLp (mu := ν) a v.val).symm.fun_comp
-        WithLp.snd)
-  refine ⟨fun a ↦ ⟨J a, hJ a⟩, (Measure.continuous_translateLp (mu := ν) hp v.val).subtype_mk _,
-    Subtype.ext (Measure.translateLp_zero _), fun a ↦ ?_⟩
-  refine (coeFn_value _).trans ?_
-  exact ((Measure.coeFn_translateLp (mu := ν) a v.val).fun_comp WithLp.fst).trans
-    ((measurePreserving_add_right ν a).quasiMeasurePreserving.ae_eq_comp
-      ((coeFn_value v).symm.trans hv))
 
 private theorem mem_of_inward_translation (hp : p ≠ ⊤)
     (R : WpForm μ ⊤ p k →L[ℝ] WpForm μ Ω p k)
@@ -135,8 +105,9 @@ private theorem mem_of_compact_support_in_closure (hp : p ≠ ⊤)
   exact ht.mono_left (subset_inter ((tsupport_smul_subset_right _ _).trans hs)
     ((tsupport_smul_subset_left _ _).trans (hχ i).2.2))
 
-/-- The restriction of a whole-space Sobolev form supported in the closure of a Lipschitz
-domain has zero boundary values there. Neither the support nor the domain need be bounded. -/
+/-- For `1 ≤ p < ∞`, a whole-space Sobolev form supported in the closure of a Lipschitz
+domain has zero boundary values when restricted to the domain. Neither the support nor
+the domain need be bounded. -/
 theorem mem_wpForm0Submodule_of_tsupport_subset_closure (hp : p ≠ ⊤)
     (hΩ : (Ω : Set V).IsLipschitzDomain E) (w : WpForm μ Ω p k)
     (v : WpForm μ ⊤ p k) (hv : value v =ᵐ[μ.restrict (⊤ : Opens V)] u)
@@ -155,9 +126,9 @@ theorem mem_wpForm0Submodule_of_tsupport_subset_closure (hp : p ≠ ⊤)
       mem_of_compact_support_in_closure hp hΩ R hR (z i) (hz i).1 (hz i).2.1
         ((hz i).2.2.trans hs))
 
-/-- **Zero extension criterion for the minimal domain.** A Sobolev form on a Lipschitz
-domain has zero boundary values if and only if the weak exterior derivative of its zero
-extension is the zero extension of its weak exterior derivative. -/
+/-- **Zero extension criterion for the minimal domain.** For `1 ≤ p < ∞`, a Sobolev form
+on a Lipschitz domain has zero boundary values if and only if the weak exterior derivative
+of its zero extension is the zero extension of its weak exterior derivative. -/
 theorem mem_wpForm0Submodule_iff_hasWeakExtDerivOn_indicator (hp : p ≠ ⊤)
     (hΩ : (Ω : Set V).IsLipschitzDomain E) (v : WpForm μ Ω p k) :
     v ∈ wpForm0Submodule μ Ω p k ↔
@@ -187,9 +158,9 @@ open scoped Distributions
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {l n : ℕ}
 
-/-- On a possibly unbounded Lipschitz domain the minimal boundary condition is equivalent
-to the integration by parts identity against compactly supported tests on the **whole space**.
-Their supports may meet the boundary. -/
+/-- For `1 ≤ p < ∞` on a possibly unbounded Lipschitz domain, the minimal boundary condition
+is equivalent to the integration by parts identity against compactly supported tests on the
+**whole space**. Their supports may meet the boundary. -/
 theorem _root_.Module.Basis.mem_wpForm0Submodule_iff_integral_wedge_testFunction
     (b : Module.Basis (Fin n) ℝ V) (hkl : k + 1 + l = n) (hp : p ≠ ⊤)
     (hΩ : (Ω : Set V).IsLipschitzDomain E) (v : WpForm μ Ω p k) :
