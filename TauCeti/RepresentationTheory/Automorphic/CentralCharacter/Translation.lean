@@ -8,9 +8,10 @@ module
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite
 public import TauCeti.Topology.Algebra.Group.Connected
-import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.GroupTheory.Index.Sup.Basic
+import TauCeti.RepresentationTheory.Automorphic.CentralTranslation
 import TauCeti.RepresentationTheory.Automorphic.FiniteDimensional
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteComponents
 import TauCeti.Topology.Algebra.Group.Subgroup
@@ -101,15 +102,11 @@ theorem rightTranslate_mem_of_centralAction_mem {S : Submodule ℂ (adelicSmooth
   have hXc := Lie.lieSubalgebraOfSubgroup_center_le (Lie.lieSubalgebraOfSubgroup_mono hC hX)
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  have hY : e X ∈ LieModule.maxTrivSubmodule ℝ (GroupLieAlgebra I G) (GroupLieAlgebra I G) :=
-    (LieModule.mem_maxTrivSubmodule ℝ _ _ _).2 fun Y ↦ by
-      rw [← e.apply_symm_apply Y, ← LieEquiv.map_lie,
-        (LieModule.mem_maxTrivSubmodule ℝ _ _ _).1 hXc, map_zero]
+  obtain ⟨u, hu⟩ := exists_forall_derivedAction_centralAction_eq D
+    ((LieEquiv.apply_mem_center_iff e).2 hXc)
   rw [← leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
-  have hc := ι_mem_center_of_mem_center (LieModule.baseChange_maxTrivSubmodule_le ℝ ℂ _ _
-    (Submodule.tmul_mem_baseChange_of_mem (1 : ℂ) hY))
-  have h := hS ⟨_, hc⟩ g hg
-  rwa [centralAction_apply, representation_ι_apply, lie_eq_derivedAction] at h
+  have h := hS u g hg
+  rwa [← mul_one u, ← hu, map_one, one_apply_eq_self] at h
 
 /-- **Finiteness under central translations.** Let `f` be left invariant under `Γ`, of level `J` and
 finite under the centre of the enveloping algebra, and let `ζ : P → G × D` be a homomorphism with

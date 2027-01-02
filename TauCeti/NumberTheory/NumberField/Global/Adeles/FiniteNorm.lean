@@ -241,39 +241,40 @@ theorem norm_algebraMap_eq_inv_abs_norm [Module.Finite ℤ R] [Algebra ℚ K] (x
     rw [← inv_inj, ← h]
     simp
 
-end Dedekind
-
-/-- The product formula for `ℚ`, over the finite adeles for the Dedekind domain `ℤ`: the norm of a
-rational number `q` is `|q|⁻¹`. The version for the ring of integers of a number field is
-`NumberField.FiniteAdeleRing.norm_algebraMap_ratCast`. -/
-@[simp]
-theorem norm_algebraMap_int_rat (q : ℚ) : ‖algebraMap ℚ 𝔸ᶠ[ℤ, ℚ] q‖ = |(q : ℝ)|⁻¹ := by
-  rw [norm_algebraMap_eq_inv_abs_norm, Algebra.norm_self]
-  simp
-
-variable {K : Type*} [Field K] [NumberField K]
+variable [Module.Finite ℤ R] [Algebra ℚ K]
 
 /-- The norm of a rational number `q` in the finite adeles of `K` is `|q|^{-[K : ℚ]}`. -/
 @[simp]
 theorem norm_algebraMap_ratCast (q : ℚ) :
-    ‖algebraMap K 𝔸ᶠ[K] q‖ = (|(q : ℝ)| ^ Module.finrank ℚ K)⁻¹ := by
+    ‖algebraMap K 𝔸ᶠ[R, K] q‖ = (|(q : ℝ)| ^ Module.finrank ℚ K)⁻¹ := by
   rw [norm_algebraMap_eq_inv_abs_norm, ← map_ratCast (algebraMap ℚ K), Algebra.norm_algebraMap]
   simp
 
 /-- The norm of an integer `m` in the finite adeles of `K` is `|m|^{-[K : ℚ]}`. -/
 @[simp]
-protected theorem norm_intCast (m : ℤ) : ‖(m : 𝔸ᶠ[K])‖ = (|(m : ℝ)| ^ Module.finrank ℚ K)⁻¹ := by
-  simpa using norm_algebraMap_ratCast (K := K) m
+protected theorem norm_intCast (m : ℤ) :
+    ‖(m : 𝔸ᶠ[R, K])‖ = (|(m : ℝ)| ^ Module.finrank ℚ K)⁻¹ := by
+  simpa using norm_algebraMap_ratCast (R := R) (K := K) m
 
 /-- The norm of a natural number `n` in the finite adeles of `K` is `n^{-[K : ℚ]}`. -/
 @[simp]
-protected theorem norm_natCast (n : ℕ) : ‖(n : 𝔸ᶠ[K])‖ = ((n : ℝ) ^ Module.finrank ℚ K)⁻¹ := by
-  simpa using FiniteAdeleRing.norm_intCast (K := K) n
+protected theorem norm_natCast (n : ℕ) :
+    ‖(n : 𝔸ᶠ[R, K])‖ = ((n : ℝ) ^ Module.finrank ℚ K)⁻¹ := by
+  simpa using FiniteAdeleRing.norm_intCast (R := R) (K := K) n
 
 /-- The norm of a numeral `n` in the finite adeles of `K` is `n^{-[K : ℚ]}`. -/
 @[simp]
 protected theorem norm_ofNat (n : ℕ) [n.AtLeastTwo] :
-    ‖(ofNat(n) : 𝔸ᶠ[K])‖ = ((ofNat(n) : ℝ) ^ Module.finrank ℚ K)⁻¹ := by
-  simpa only [Nat.cast_ofNat] using FiniteAdeleRing.norm_natCast (K := K) ofNat(n)
+    ‖(ofNat(n) : 𝔸ᶠ[R, K])‖ = ((ofNat(n) : ℝ) ^ Module.finrank ℚ K)⁻¹ := by
+  simpa only [Nat.cast_ofNat] using FiniteAdeleRing.norm_natCast (R := R) (K := K) ofNat(n)
+
+end Dedekind
+
+/-- The norm of a rational number `q` in the finite adeles of `ℚ` over `ℤ` is `|q|⁻¹`. This is
+`NumberField.FiniteAdeleRing.norm_algebraMap_ratCast` for `K = ℚ`, where `simp` removes the cast of
+`q` to `K`. -/
+@[simp]
+theorem norm_algebraMap_int_rat (q : ℚ) : ‖algebraMap ℚ 𝔸ᶠ[ℤ, ℚ] q‖ = |(q : ℝ)|⁻¹ := by
+  simpa using norm_algebraMap_ratCast (R := ℤ) (K := ℚ) q
 
 end NumberField.FiniteAdeleRing

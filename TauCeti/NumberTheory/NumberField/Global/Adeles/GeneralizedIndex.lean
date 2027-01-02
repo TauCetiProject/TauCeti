@@ -117,7 +117,7 @@ theorem genIndex_unitsOfAdicCompletion (v : HeightOneSpectrum (𝓞 K)) (u : (v.
 `[t] = ‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹`. -/
 theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
     (genIndex K t : ℝ) = ‖(t : 𝔸ᶠ[K])‖⁻¹ := by
-  rw [genIndex_units, absNorm_toFractionalIdeal_eq_inv_finprod_norm, norm_eq_finprod_of_unit]
+  rw [genIndex_units, absNorm_toFractionalIdeal_eq_inv_norm]
 
 /-- **Finite ideles of prescribed norms.** If `R v` is the norm of a nonzero element of the
 completion at every finite place `v`, and `R v = 1` at all but finitely many `v`, then some finite
