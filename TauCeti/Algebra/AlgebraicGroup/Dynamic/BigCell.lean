@@ -39,7 +39,10 @@ morphism is injective (`BialgHom.bigCellCoordinateMap_injective`). The same dime
 argument applied to open subsets of the product shows that their images contain dense opens.
 Distinct components of the opposite parabolic would give disjoint opens in the ambient group. This
 gives geometric connectedness of the parabolic and, by the limit morphism onto the Levi, of the
-Levi. When `λ` is given by a cocharacter `ψ` of a diagonalizable group `D(X)` with a homomorphism to
+Levi. Formation of the Levi commutes with base change, so the Levi of a smooth group scheme with
+connected geometric fibres has connected geometric fibres
+(`BialgHom.geometricallyConnectedCommHopfAlgProperty_baseChange_quotient_leviDefiningHopfIdeal`).
+When `λ` is given by a cocharacter `ψ` of a diagonalizable group `D(X)` with a homomorphism to
 the ambient group, the opposite parabolic is the parabolic of `ψ⁻¹`, and the density of the big cell
 takes the form `BialgHom.injective_map_parabolic_cocharacter_inv_unipotent_comp_comul`.
 
@@ -581,5 +584,20 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal
     l.geometricallyConnectedCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal
 
 end Field
+
+/-- **The geometric fibres of a dynamic Levi subgroup are connected.** Let `G` be an affine group
+over a commutative ring `R`, and let `k` be a field over `R` such that the fibre `G_k` is smooth and
+connected. Then the fibre over `k` of the centralizer of a cocharacter of `G` is geometrically
+connected. -/
+theorem geometricallyConnectedCommHopfAlgProperty_baseChange_quotient_leviDefiningHopfIdeal
+    {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) (k : Type u) [Field k] [Algebra R k]
+    [Algebra.Smooth k (k ⊗[R] H)] [ConnectedSpace (PrimeSpectrum (k ⊗[R] H))] :
+    geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.baseChange (K := k)
+      (CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l))) := by
+  refine ObjectProperty.prop_of_iso _ (CommHopfAlgCat.quotientBaseChangeIso (K := k)
+    (H := _root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l)) ?_
+  rw [baseChangeHopfIdeal_leviDefiningHopfIdeal]
+  exact geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal (H := k ⊗[R] H) _
 
 end BialgHom
