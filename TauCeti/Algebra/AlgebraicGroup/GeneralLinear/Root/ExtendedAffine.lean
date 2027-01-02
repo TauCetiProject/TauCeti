@@ -51,8 +51,10 @@ The coordinates also give:
 * the action of the longest element on characters, which reverses the coordinates
   (`TauCeti.GeneralLinear.longestElement_smul_apply`);
 * the shift of the standard alcove along a root
-  (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`), and the criterion
-  for all these shifts to be nonzero, for an element `x t_λ y` in dominant normal form
+  (`TauCeti.GeneralLinear.alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv`), the sign of this
+  shift for an inverse
+  (`TauCeti.GeneralLinear.alcoveShift_inv_diagonalExtendedAffineWeylGroupMulEquiv_nonneg_iff`), and
+  the criterion for all these shifts to be nonzero, for an element `x t_λ y` in dominant normal form
   (`TauCeti.GeneralLinear.forall_alcoveShift_inr_mul_inl_mul_inr_ne_zero_iff`);
 * the criterion for straight elements
   (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupMulEquiv_iff`), that
@@ -397,6 +399,24 @@ theorem alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ)
   simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply,
     SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply]
 
+/-- For `w = (a, r)`, the shift of the fundamental alcove by `w⁻¹` along the root `e_i - e_j` is
+nonnegative exactly when `[r j < r i] ≤ [j < i] + a (r j) - a (r i)`. This is the condition on the
+entry `(i, j)` of a matrix in
+`iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup_of_ite_le`. -/
+theorem alcoveShift_inv_diagonalExtendedAffineWeylGroupMulEquiv_nonneg_iff
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1)))
+    (p : DiagonalRootIndex.{u} (n + 1)) :
+    0 ≤ (diagonalRootBase n).alcoveShift (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ w)⁻¹ p ↔
+      (if w.right p.val.2.down < w.right p.val.1.down then 1 else 0) ≤
+        (if p.val.2.down < p.val.1.down then 1 else 0) +
+          (w.left (w.right p.val.2.down)).toAdd - (w.left (w.right p.val.1.down)).toAdd := by
+  have hne : p.val.1.down ≠ p.val.2.down := ULift.down_injective.ne p.property
+  have hne' := w.right.injective.ne hne
+  have hinv (m : Fin (n + 1)) : (w⁻¹.left m).toAdd = -(w.left (w.right m)).toAdd := by simp
+  rw [← map_inv, alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv]
+  simp only [SemidirectProduct.inv_right, ← Perm.inv_def, inv_inv, hinv]
+  split_ifs <;> first | order | omega
+
 /-- **Shrunken elements in coordinates.** Let `λ` be nonincreasing and not constant on the
 inversions of `y⁻¹`, so that `x t_λ y` is in dominant normal form. All shifts of the fundamental
 alcove `A` by `x t_λ y` are nonzero if and only if for all `i < j` with `x i < x j` the difference
@@ -630,28 +650,6 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq
     extendedAffineWeylGroupToWeylGroup_diagonalExtendedAffineWeylGroupMulEquiv_inr_revPerm,
     diagonalExtendedAffineWeylGroupMulEquiv_inl]
   exact iwahoriWeylLength_longestElement_mul_eq_finiteFactor_add σ h.1 h.2
-
-/-- If the transposition of the indices `k` and `k + 1` lengthens `w = (x, r)` from the left, then
-`x k ≥ x (k + 1)`, and the inequality is strict if `r⁻¹` reverses the order of `k` and `k + 1`. -/
-theorem ite_le_toAdd_left_sub_of_iwahoriWeylLength_lt
-    {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {k : Fin n}
-    (hw : (diagonalRootBase.{u} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) <
-      (diagonalRootBase.{u} n).iwahoriWeylLength
-        (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (.inr (swap k.castSucc k.succ) * w))) :
-    (if w.right⁻¹ k.castSucc < w.right⁻¹ k.succ then 0 else 1) ≤
-      (w.left k.castSucc).toAdd - (w.left k.succ).toAdd := by
-  have h : 0 ≤ (diagonalRootBase.{u} n).alcoveShift
-      (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w) (diagonalSimpleRootIndex n k) := by
-    have h := (diagonalRootBase.{u} n).iwahoriWeylLength_ofIdx_mul
-      ((mem_diagonalRootBase_support n _).2 ⟨k, rfl⟩) (diagonalExtendedAffineWeylGroupMulEquiv _ w)
-    rw [← diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ, ← map_mul] at h
-    by_contra hneg
-    rw [ite_eq_right hneg] at h
-    omega
-  simp only [alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv, diagonalSimpleRootIndex_fst,
-    diagonalSimpleRootIndex_snd, k.castSucc_lt_succ, ite_true, ← Perm.inv_def] at h
-  split_ifs at h ⊢ <;> omega
 
 end FiniteFactor
 

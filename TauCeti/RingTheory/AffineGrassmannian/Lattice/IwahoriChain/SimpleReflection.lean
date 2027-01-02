@@ -13,6 +13,7 @@ import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
+import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Panel
 
 /-!
 # Lattice chains in the relative position of a simple reflection
@@ -237,20 +238,9 @@ theorem HasChainPosition.or_mul_swap (hmax : (Ideal.span {ξ}).IsMaximal)
     {Φ Λ Λ' : Fin (n + 1) → ProjectiveLattice B K (Fin (n + 1) → K)}
     (h : HasChainPosition hξ w Φ Λ) (h' : HasChainPosition hξ s Λ Λ') :
     HasChainPosition hξ w Φ Λ' ∨ HasChainPosition hξ (w * s) Φ Λ' := by
-  classical
-  have hws : w * s * s = w := by rw [mul_assoc, ← map_mul, Equiv.swap_mul_self, map_one, mul_one]
-  have hw := iwahoriWeylLength_mul_affineSimpleReflection_eq_or.{0} (Nat.ne_zero_of_lt k.isLt)
-    (some k) w
-  rw [affineSimpleReflection_some] at hw
-  obtain hw | hw := hw
-  · exact .inr (h.mul_swap_of_lt h' (by omega))
-  -- If multiplication by `s` shortens `w`, compare with a chain in relative position `w s` to `Φ`.
-  obtain ⟨Λ₀, hΛ₀, hs₀⟩ := (hws.symm ▸ h).exists_of_mul
-  rw [hasChainPosition_swap_comm] at hs₀
-  obtain rfl | h₀ := hs₀.eq_or_swap hmax (Fin.castSucc_covBy_succ _) h'
-  · exact .inr hΛ₀
-  · have := hΛ₀.mul_swap_of_lt h₀ (by rw [hws]; omega)
-    exact .inl (by rwa [hws] at this)
+  rw [← affineSimpleReflection_some] at h' ⊢
+  exact h.or_mul_affineSimpleReflection h'.isStandardChain_right hmax
+    (Nat.ne_zero_of_lt k.isLt) fun _ hi ↦ h'.apply_eq_of_ne hi
 
 /-- **The chain closest to `Φ`.** If `Φ` and `Λ` are in relative position `w`, and `ℓ(w s) < ℓ(w)`
 for the transposition `s` of two adjacent indices, then exactly one chain in relative position `s`
@@ -263,31 +253,8 @@ theorem HasChainPosition.existsUnique_mul_swap
       (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w)) :
     ∃! Λ', HasChainPosition hξ s Λ Λ' ∧ HasChainPosition hξ (w * s) Φ Λ' := by
-  have hws : w * s * s = w := by rw [mul_assoc, ← map_mul, Equiv.swap_mul_self, map_one, mul_one]
-  obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 h
-  simp only [← mul_smul] at hg'
-  obtain rfl := funext hg
-  obtain rfl := funext hg'
-  -- The chains in relative position `s` to `g m_w L` are `g m_w (1 + c E) s L`.
-  have hs (Λ) := hasChainPosition_swap_smul_standardChain_iff (hξ := hξ)
-    (Fin.castSucc_covBy_succ k) (g := g * iwahoriWeylLift hξ.unit w) (Λ := Λ)
-  have hmul (c : B) : g⁻¹ * (g * iwahoriWeylLift hξ.unit w *
-      transvectionUnit k.castSucc_lt_succ.ne (algebraMap B K c) *
-        permutationGL (swap k.castSucc k.succ)) = iwahoriWeylLift hξ.unit (w * s) *
-          transvectionUnit k.castSucc_lt_succ.ne' (algebraMap B K c) := by
-    rw [map_mul, iwahoriWeylLift_inr,
-      ← permutationGL_swap_mul_transvectionUnit_mul_permutationGL_swap k.castSucc_lt_succ.ne]
-    simp only [mul_assoc, inv_mul_cancel_left]
-    rw [← mul_assoc (permutationGL _) (permutationGL _), permutationGL_swap_mul_self, one_mul]
-  refine ⟨_, ⟨(hs _).2 ⟨0, rfl⟩, ?_⟩, ?_⟩
-  · rw [hasChainPosition_smul_standardChain_iff, hmul, map_zero, transvectionUnit_zero, mul_one]
-    exact mem_doubleCoset_self _ _ _
-  · rintro Λ' ⟨h₁, h₂⟩
-    obtain ⟨c, rfl⟩ := (hs _).1 h₁
-    rw [hasChainPosition_smul_standardChain_iff, hmul] at h₂
-    rw [smul_standardChain_swap_eq_iff k.castSucc_lt_succ, zero_sub, dvd_neg]
-    exact Ideal.mem_span_singleton.1 <| mem_of_iwahoriWeylLift_mul_transvectionUnit_mem_doubleCoset
-      (Ideal.mem_span_singleton_self ξ) hξ.unit_spec (by rwa [hws]) h₂
+  rw [← affineSimpleReflection_some] at hw ⊢
+  exact h.existsUnique_mul_affineSimpleReflection hw
 
 /-- **A chain between two chains.** Let `ℓ(w s) < ℓ(w)` for the transposition `s` of two adjacent
 indices. If `Φ` and `Λ` are in relative position `w`, there is a chain `Λ'` such that `Φ` and `Λ'`

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.LengthAdditive
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.SimpleReflection
 
 /-!
@@ -25,13 +24,11 @@ such chain `Λ'` between them.
 In terms of the stabilizer `I` of the standard chain and the lifts `m_w`, both statements together
 say that the multiplication map from the twisted product of `I m_x I` and `I m_y I`, modulo `I` on
 the right, to `I m_(x y) I / I` is bijective. The proof is by induction on `ℓ(y)`. If `y` has length
-zero, then the lift of `y` normalizes `I`, so at most one chain is in relative position `y` to a
-given one.
+zero, then at most one chain is in relative position `y` to a given one
+(`TauCeti.ProjectiveLattice.HasChainPosition.eq_of_length_eq_zero`).
 
 ## Main results
 
-* `TauCeti.ProjectiveLattice.HasChainPosition.eq_of_length_eq_zero`: at most one chain is in a given
-  relative position of length zero to a given chain.
 * `TauCeti.ProjectiveLattice.HasChainPosition.mul_iff_of_length_eq_zero`: cancellation of a relative
   position of length zero.
 * `TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_of_length_mul_eq`: unique factorization
@@ -56,21 +53,6 @@ variable {B K : Type*} [CommRing B] [CommRing K] [Algebra B K] [FaithfulSMul B K
   [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component]
   {x y : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
   {Λ Λ' Λ'' : Fin (n + 1) → ProjectiveLattice B K (Fin (n + 1) → K)}
-
-/-- **At most one chain is in a given relative position of length zero to `Λ`.** -/
-theorem HasChainPosition.eq_of_length_eq_zero
-    (h : HasChainPosition hξ x Λ Λ') (h' : HasChainPosition hξ x Λ Λ'')
-    (hx : (diagonalRootBase.{v} n).iwahoriWeylLength
-      (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) x) = 0) : Λ' = Λ'' := by
-  obtain ⟨g, hg, hg'⟩ := hasChainPosition_iff.1 h
-  obtain ⟨g₁, hg₁, hg₁'⟩ := hasChainPosition_iff.1 h'
-  -- The matrices `g` and `g₁` differ by a matrix that is upper triangular modulo `ξ`.
-  have hz := iwahoriWeylLift_inv_mul_mul_mem_map_upperTriangularCongruenceSubgroup_of_length_eq_zero
-    rfl hξ.unit_spec hx <| forall_smul_standardChain_eq_iff.1 fun i ↦ (hg i).trans (hg₁ i).symm
-  rw [mul_assoc, mul_assoc, ← mul_assoc, ← _root_.mul_inv_rev] at hz
-  ext1 i
-  simpa only [mul_smul, hg', hg₁'] using
-    (forall_smul_standardChain_eq_iff (hξ := hξ)).2 hz i
 
 /-- The uniqueness in `TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_of_length_mul_eq` for
 `y = τ s`, where `τ` has length zero and `s` is the transposition of two adjacent indices. -/
