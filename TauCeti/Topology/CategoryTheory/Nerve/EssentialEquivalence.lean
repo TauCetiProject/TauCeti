@@ -175,8 +175,7 @@ private theorem exists_homotopyInverse_fatClassifyingSpaceMap [φ.Faithful]
       IsTopologicalGroupoid.continuous_source IsTopologicalGroupoid.continuous_target
       Functor.isTopologicallyContinuous_id
       (V := fun a ↦ φ.obj ⁻¹' V a) (fun a ↦ (hV a).preimage hφ.continuous_obj)
-      (hρ.comp hφ.continuous_obj) (hG.map_comp hφt)
-      (mapCompLiftCopiesIso γ) fun a ↦ ?_
+      (hρ.comp hφ.continuous_obj) (mapCompLiftCopiesIso γ) fun a ↦ ?_
     · rw [fatClassifyingSpaceMap_id] at h
       convert h.symm using 1
       ext p
@@ -185,10 +184,12 @@ private theorem exists_homotopyInverse_fatClassifyingSpaceMap [φ.Faithful]
         (continuousOn_id.prodMk ((hc a).comp hφ.continuous_obj.continuousOn fun _ h ↦ h)))
       refine ((hγ a).totalMk_iso_inv.comp hφ.continuous_obj.continuousOn fun _ h ↦ h).congr
         fun x _ ↦ ?_
+      -- The component of `mapCompLiftCopiesIso γ` at `(a, x)` is `φ.preimage (γ a (φ x))⁻¹`, by
+      -- definition of `Functor.preimageIso`, so its image under `φ` is `(γ a (φ x))⁻¹`.
       exact congrArg (fun g ↦ (⟨_, _, g⟩ : Quiver.Total C)) (φ.map_preimage _)
   · have h := fatClassifyingSpace.fatClassifyingSpaceMap_homotopic_subdivide (P := 𝟭 C) hsC htC
-      Functor.isTopologicallyContinuous_id hV hρ (hG.comp hφt)
-      (liftCopiesCompIso γ) fun a ↦ (hγ a).totalMk_iso_inv
+      Functor.isTopologicallyContinuous_id hV hρ (liftCopiesCompIso γ) fun a ↦
+        (hγ a).totalMk_iso_inv
     rw [fatClassifyingSpaceMap_id] at h
     convert h.symm using 1
     ext p

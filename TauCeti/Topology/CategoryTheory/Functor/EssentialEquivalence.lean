@@ -49,7 +49,8 @@ their images in `D` and their endpoints, and those images by their images in `E`
 endpoints (`CategoryTheory.Functor.IsTopologicallyFull.comp`). For essential surjectivity, a local
 choice `F (c₁ y') ⟶ y'` in `D` near `c₂ z`, carried to `E` by the second functor and followed by a
 local choice `G (c₂ z') ⟶ z'` in `E`, is a local choice for `F ⋙ G`, continuous because composition
-is (`CategoryTheory.Functor.IsTopologicallyEssSurj.comp`). A topologically full functor is
+is (`CategoryTheory.Functor.IsTopologicallyEssSurj.comp`). Continuous local lifts compose in the
+same way (`CategoryTheory.Functor.HasContinuousLocalLifts.comp`). A topologically full functor is
 continuous on total arrows (`CategoryTheory.Functor.IsTopologicallyFull.isTopologicallyContinuous`).
 
 ## References
@@ -270,6 +271,43 @@ theorem IsTopologicallyEssSurj.comp [IsGroupoid E] [TauCeti.IsTopologicalGroupoi
   · filter_upwards [hK, h₁', h₂] with z' hz' h₁z' h₂z'
     simp only [hz', ↓reduceDIte]
     simp [u, h₁z'.1, h₂z'.2]
+
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- **Functors with continuous local lifts compose.** Let `E` be a topological groupoid, and let
+`F : C ⥤ D` and `G : D ⥤ E` have continuous local lifts of objects, with `G` continuous on total
+arrows. Then `F ⋙ G` has continuous local lifts of objects: if `c₂` are lifts for `G` near `z : E`
+and `c₁` are lifts for `F` near `c₂ z`, then `c₁ (c₂ z')` with the composite arrow
+`G (F (c₁ (c₂ z'))) ⟶ G (c₂ z') ⟶ z'` are lifts for `F ⋙ G` near `z`. -/
+theorem HasContinuousLocalLifts.comp [IsGroupoid E] [TauCeti.IsTopologicalGroupoid E]
+    (hF : F.HasContinuousLocalLifts) (hG : G.HasContinuousLocalLifts)
+    (hGc : Continuous G.toPrefunctor.mapTotal) : (F ⋙ G).HasContinuousLocalLifts := by
+  classical
+  refine ⟨fun z ↦ ?_⟩
+  obtain ⟨U, hU, hGU⟩ := hG.exists_mem_nhds z
+  obtain ⟨c₂, α₂, hc₂, hα₂, h₂⟩ := (hGU.mono interior_subset).exists_continuousOn
+  obtain ⟨V, hV, hFV⟩ := hF.exists_mem_nhds (c₂ z)
+  obtain ⟨c₁, α₁, hc₁, hα₁, h₁⟩ := (hFV.mono interior_subset).exists_continuousOn
+  have hW : IsOpen (interior U ∩ c₂ ⁻¹' interior V) :=
+    hc₂.isOpen_inter_preimage isOpen_interior isOpen_interior
+  have hcW := hc₂.mono (Set.inter_subset_left (t := c₂ ⁻¹' interior V))
+  -- On this open set, the image under `G` of the arrow `α₁ (c₂ z')` of `D` ends where `α₂ z'`
+  -- starts.
+  let u : E → Quiver.Total E := fun z' ↦ G.toPrefunctor.mapTotal (α₁ (c₂ z'))
+  have hu : ContinuousOn u (interior U ∩ c₂ ⁻¹' interior V) :=
+    hGc.comp_continuousOn (hα₁.comp hcW fun _ h ↦ h.2)
+  have hK : ∀ z' ∈ interior U ∩ c₂ ⁻¹' interior V, (u z').right = (α₂ z').left := fun z' h ↦ by
+    rw [Prefunctor.mapTotal_right, (h₁ _ h.2).2, (h₂ _ h.1).1, Functor.toPrefunctor_obj]
+  refine ⟨_, hW.mem_nhds ⟨mem_interior_iff_mem_nhds.2 hU, mem_interior_iff_mem_nhds.2 hV⟩,
+    fun z' ↦ c₁ (c₂ z'),
+    fun z' ↦ if h : (u z').right = (α₂ z').left then (u z').comp (α₂ z') h else α₂ z',
+    hc₁.comp hcW fun _ h ↦ h.2, fun z' h ↦ ?_, fun z' h ↦ ?_⟩
+  · -- Near each point of the open set the arrow is the composite of continuous arrows.
+    have hz' := hW.mem_nhds h
+    exact ((hu.continuousAt hz').dite_totalComp
+      ((hα₂.mono Set.inter_subset_left).continuousAt hz')
+        (mem_of_superset hz' hK)).continuousWithinAt
+  · simp only [hK z' h, ↓reduceDIte]
+    simp [u, (h₁ _ h.2).1, (h₂ _ h.1).2]
 
 /-- **Topological essential equivalences compose**, into a topological groupoid. -/
 theorem IsTopologicalEssentialEquivalence.comp [IsGroupoid E] [TauCeti.IsTopologicalGroupoid E]

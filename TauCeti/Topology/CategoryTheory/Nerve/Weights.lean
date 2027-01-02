@@ -82,16 +82,6 @@ theorem ofWeights_map (G : J ⥤ C) {g : I → J} (hg : StrictMono g) (w : StdSi
   rw [ofWeights_map_of_ne_zero _ hf hw₀, StdSimplex.map_map]
   exact ofWeights_map_of_ne_zero G (hg.comp hf) hw₀
 
-/-- The operator of the topological nerve given by a strictly monotone map `f` restricts strings of
-composable arrows along `f`. -/
-private theorem topologicalNerve_map_ofStrictMono {k n : ℕ} {f : Fin (k + 1) → Fin (n + 1)}
-    (hf : StrictMono f) (F : ComposableArrows C n) :
-    (SemiSimplexCategory.toSimplexCategory.op ⋙ topologicalNerve C).map
-        (SemiSimplexCategory.homEquiv.symm (OrderEmbedding.ofStrictMono f hf) : ⦋k⦌ₛ ⟶ ⦋n⦌ₛ).op F =
-      hf.monotone.functor ⋙ F :=
-  -- The simplicial operators of the nerve are defined by whiskering with the functor of `f`.
-  rfl
-
 /-- For a string of composable arrows, `ofWeights` is the characteristic map of the fat realization,
 also when some weights vanish. -/
 theorem ofWeights_eq_ι {n : ℕ} (F : ComposableArrows C n) (w : StdSimplex ℝ (Fin (n + 1))) :
@@ -103,7 +93,8 @@ theorem ofWeights_eq_ι {n : ℕ} (F : ComposableArrows C n) (w : StdSimplex ℝ
       congrArg (fun g ↦ w₀.map g) (by simp)
   rw [ofWeights_map_of_ne_zero _ hf hw₀]
   exact (congrArg (fun G ↦ fatRealization.ι _ ⦋k⦌ₛ (G, ⟨w₀⟩))
-    (topologicalNerve_map_ofStrictMono hf F).symm).trans <|
+    (toSimplexCategory_op_comp_topologicalNerve_map_apply
+      (SemiSimplexCategory.homEquiv.symm (OrderEmbedding.ofStrictMono f hf)) F).symm).trans <|
       (fatRealization.ι_map ..).trans (congrArg _ (congrArg (Prod.mk _) hw))
 
 /-- Every point of the fat classifying space is given by a string of composable arrows with

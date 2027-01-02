@@ -93,8 +93,10 @@ theorem lexWeights_def (t : StdSimplex R I) (r : I → StdSimplex R A) :
 @[simp]
 theorem weights_lexWeights_apply (t : StdSimplex R I) (r : I → StdSimplex R A)
     (p : Lex (I × A)) :
-    (t.lexWeights r).weights p = t.weights (ofLex p).1 * (r (ofLex p).1).weights (ofLex p).2 :=
-  (weights_map_apply_of_injective toLex.injective _ (ofLex p)).trans (weights_compProd_apply ..)
+    (t.lexWeights r).weights p = t.weights (ofLex p).1 * (r (ofLex p).1).weights (ofLex p).2 := by
+  obtain ⟨p, rfl⟩ := toLex.surjective p
+  rw [lexWeights_def, weights_map_apply_of_injective toLex.injective, weights_compProd_apply,
+    ofLex_toLex]
 
 /-- Reindexing the first factor pulls back the family of weights on the second one. -/
 theorem map_lexWeights (t : StdSimplex R I) (g : I → J) (r : J → StdSimplex R A) :

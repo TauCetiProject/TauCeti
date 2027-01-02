@@ -46,6 +46,7 @@ classifying spaces (`TauCeti.fatClassifyingSpaceMap_homotopic_of_iso`).
 
 * `TauCeti.IsContinuousOver G V`: continuity of a functor on `IndexedCopies A C` over the pairs
   `(a, x)` with `x ∈ V a`.
+* `TauCeti.isContinuousOver_of_iso`: continuity of a functor isomorphic to one defined on `C`.
 * `TauCeti.fatClassifyingSpace.subdivide G ρ`: the map of fat classifying spaces defined by `G` and
   a family of weights `ρ`.
 * `TauCeti.fatClassifyingSpace.continuous_uncurry_subdivide`: its continuity, jointly in a
@@ -111,6 +112,29 @@ theorem _root_.TauCeti.IsContinuousOver.map_comp {A C D E : Type*} [Category C] 
     IsContinuousOver (map A Φ ⋙ G) fun a ↦ Φ.obj ⁻¹' V a :=
   fun a b ↦ (hG a b).comp hΦ.continuousOn fun _ h ↦ h
 
+/-- A functor on indexed copies is continuous over `V` if it is isomorphic to `(a, x) ↦ P x` for a
+continuous functor `P` into a topological groupoid, by an isomorphism which depends continuously on
+`x ∈ V a` for each `a`. -/
+theorem _root_.TauCeti.isContinuousOver_of_iso {A C E : Type*} [Category C] [Category E]
+    [TopologicalSpace C] [TopologicalSpace E] [TopologicalSpace (Quiver.Total C)]
+    [TopologicalSpace (Quiver.Total E)] [IsGroupoid E] [IsTopologicalGroupoid E]
+    (hs : Continuous (Quiver.Total.left : Quiver.Total C → C))
+    (ht : Continuous (Quiver.Total.right : Quiver.Total C → C)) {P : C ⥤ E}
+    (hP : Continuous P.toPrefunctor.mapTotal) {G : IndexedCopies A C ⥤ E} {V : A → Set C}
+    (β : inducedFunctor _ ⋙ P ≅ G)
+    (hβ : ∀ a, ContinuousOn (fun x ↦ NatTrans.totalApp β.hom (mk a x)) (V a)) :
+    IsContinuousOver G V := by
+  refine isContinuousOver_iff.2 fun a b ↦ ?_
+  have hs' := hs.continuousOn (s := {h | h.left ∈ V a ∧ h.right ∈ V b})
+  have ht' := ht.continuousOn (s := {h | h.left ∈ V a ∧ h.right ∈ V b})
+  -- On arrows, `G` is `P` conjugated by the components of `β`, since
+  -- `(inducedFunctor _ ⋙ P).map (homMk a b h)` is `P.map h` by definition.
+  refine (ContinuousOn.totalMk_iso_inv (e := fun h : Quiver.Total C ↦ β.app (mk a h.left))
+    ((hβ a).comp hs' fun _ h ↦ h.1) |>.totalMk_comp
+      (hP.continuousOn.totalMk_comp ((hβ b).comp ht' fun _ h ↦ h.2))).congr fun h _ ↦ ?_
+  exact congrArg (fun g ↦ (⟨_, _, g⟩ : Quiver.Total E))
+    (NatIso.naturality_1 β (homMk a b h.hom)).symm
+
 section ExtendBot
 
 variable {E : Type*} [Category E] {P : C ⥤ E} {G : IndexedCopies A C ⥤ E}
@@ -123,13 +147,22 @@ private def extendBotIso (β : inducedFunctor _ ⋙ P ≅ G) (m : IndexedCopies 
   | (⊥, _) => Iso.refl _
   | ((a : A), x) => β.app (a, x)
 
+-- The next two lemmas are the two cases of the match defining `extendBotIso`.
+private theorem extendBotIso_bot (β : inducedFunctor _ ⋙ P ≅ G) (x : C) :
+    extendBotIso β (mk ⊥ x) = Iso.refl (P.obj x) := rfl
+
+private theorem extendBotIso_coe (β : inducedFunctor _ ⋙ P ≅ G) (a : A) (x : C) :
+    extendBotIso β (mk (a : WithBot A) x) = β.app (mk a x) := rfl
+
 /-- The extension of `G` to copies with an extra index `⊥`, at which it is the functor `P`
 isomorphic to `G`. -/
 private def extendBot (β : inducedFunctor _ ⋙ P ≅ G) : IndexedCopies (WithBot A) C ⥤ E :=
   (inducedFunctor _ ⋙ P).copyObj _ (extendBotIso β)
 
 private theorem extendBot_obj_coe (β : inducedFunctor _ ⋙ P ≅ G) (a : A) (x : C) :
-    (extendBot β).obj (mk (a : WithBot A) x) = G.obj (mk a x) := rfl
+    (extendBot β).obj (mk (a : WithBot A) x) = G.obj (mk a x) :=
+  -- The object map of `copyObj` is the given one, here `WithBot.recBotCoe _ fun a ↦ G.obj (a, x)`.
+  rfl
 
 private theorem extendBot_map_bot (β : inducedFunctor _ ⋙ P ≅ G) {x y : C} (h : x ⟶ y) :
     (extendBot β).map (homMk ⊥ ⊥ h) = P.map h :=
@@ -184,10 +217,13 @@ def subdivide (G : IndexedCopies A C ⥤ E) (ρ : C → StdSimplex ℝ A) :
     (fun _ p ↦ ofWeights (lexDiagram A (p.1 : ComposableArrows C _) ⋙ G)
       (p.2.down.lexWeights ((ρ ∘ (p.1 : ComposableArrows C _).obj :)))) <| by
     intro m n f F t
-    have := (ofWeights_lexDiagram_map G (SemiSimplexCategory.homEquiv f).strictMono F t.down
+    have h := (ofWeights_lexDiagram_map G (SemiSimplexCategory.homEquiv f).strictMono F t.down
       (ρ ∘ (F : ComposableArrows C _).obj)).symm
-    rw [← SemiSimplexCategory.toTop_map_down] at this
-    exact this
+    rw [← SemiSimplexCategory.toTop_map_down] at h
+    -- The operator of the nerve given by `f` restricts the string `F` along `f`.
+    exact (congrArg (fun F' : ComposableArrows C m.len ↦
+      ofWeights (lexDiagram A F' ⋙ G) (t.down.lexWeights (ρ ∘ F'.obj)))
+        (toSimplexCategory_op_comp_topologicalNerve_map_apply f F)).trans h
 
 /-- The value of `subdivide G ρ` at the point given by a diagram on any linear order. -/
 @[simp]
@@ -407,32 +443,36 @@ private theorem isContinuousOver_extendBot
     (hP : P.IsTopologicallyContinuous) {V : A → Set C} (β : inducedFunctor _ ⋙ P ≅ G)
     (hβ : ∀ a, ContinuousOn (fun x ↦ NatTrans.totalApp β.hom (IndexedCopies.mk a x)) (V a)) :
     IsContinuousOver (extendBot β) (coneCover V) := by
-  have hτ (a : WithBot A) : ContinuousOn
-      (fun x ↦ (⟨_, _, (extendBotIso β (.mk a x)).hom⟩ : Quiver.Total E)) (coneCover V a) := by
-    induction a using WithBot.recBotCoe with
-    | bot => exact (IsTopologicalGroupoid.continuous_unit.comp hP.continuous_obj).continuousOn
-    | coe a => exact hβ a
-  -- On arrows, `extendBot β` is `P` conjugated by the isomorphisms `extendBotIso β`.
-  intro a b
-  have hs' := hs.continuousOn (s := {h | h.left ∈ coneCover V a ∧ h.right ∈ coneCover V b})
-  have ht' := ht.continuousOn (s := {h | h.left ∈ coneCover V a ∧ h.right ∈ coneCover V b})
-  exact ((hτ a).comp hs' fun _ h ↦ h.1).totalMk_iso_inv.totalMk_comp
-    (hP.continuous_mapTotal.continuousOn.totalMk_comp ((hτ b).comp ht' fun _ h ↦ h.2))
+  -- By construction, `extendBot β` is isomorphic to `(a, x) ↦ P x` through `extendBotIso β`.
+  refine isContinuousOver_of_iso hs ht hP.continuous_mapTotal
+    ((inducedFunctor _ ⋙ P).isoCopyObj _ (extendBotIso β)) fun a ↦ ?_
+  simp only [NatTrans.totalApp_def, Functor.isoCopyObj_hom_app]
+  induction a using WithBot.recBotCoe with
+  | bot =>
+    -- At `⊥` the isomorphism is the identity of `P x`.
+    simp only [extendBotIso_bot, Iso.refl_hom]
+    exact (IsTopologicalGroupoid.continuous_unit.comp hP.continuous_obj).continuousOn
+  | coe a =>
+    -- At `↑a` the isomorphism is that of `β`, and `coneCover V ↑a` is `V a` by definition.
+    simp only [extendBotIso_coe]
+    exact hβ a
 
-/-- **The subdivision map of a functor isomorphic to one defined on `C`.** Let `G` be continuous
-over an open family `V` to which the weights `ρ` are subordinate. If `G` is isomorphic to the
-functor `(a, x) ↦ P x` for a continuous functor `P : C ⥤ E` into a topological groupoid, by an
-isomorphism which depends continuously on `x ∈ V a` for each `a`, then `subdivide G ρ` is homotopic
-to the map of fat classifying spaces induced by `P`. -/
+/-- **The subdivision map of a functor isomorphic to one defined on `C`.** Let the weights `ρ`
+be subordinate to an open family `V`. If `G` is isomorphic to the functor `(a, x) ↦ P x` for a
+continuous functor `P : C ⥤ E` into a topological groupoid, by an isomorphism which depends
+continuously on `x ∈ V a` for each `a`, then `subdivide G ρ` is homotopic to the map of fat
+classifying spaces induced by `P`. Such a `G` is continuous over `V`, by
+`TauCeti.isContinuousOver_of_iso`. -/
 theorem fatClassifyingSpaceMap_homotopic_subdivide
     (hs : Continuous (Quiver.Total.left : Quiver.Total C → C))
     (ht : Continuous (Quiver.Total.right : Quiver.Total C → C))
     (hP : P.IsTopologicallyContinuous) {V : A → Set C} (hV : ∀ a, IsOpen (V a))
-    {ρ : C → StdSimplex ℝ A} (hρ : IsSubordinateWeights ρ V) (hG : IsContinuousOver G V)
+    {ρ : C → StdSimplex ℝ A} (hρ : IsSubordinateWeights ρ V)
     (β : inducedFunctor _ ⋙ P ≅ G)
     (hβ : ∀ a, ContinuousOn (fun x ↦ NatTrans.totalApp β.hom (IndexedCopies.mk a x)) (V a)) :
     (fatClassifyingSpaceMap P hP.continuous_mapTotal).hom.Homotopic
-      ⟨subdivide G ρ, continuous_subdivide hs hV hG hρ⟩ :=
+      ⟨subdivide G ρ, continuous_subdivide hs hV
+        (isContinuousOver_of_iso hs ht hP.continuous_mapTotal β hβ) hρ⟩ :=
   ⟨{  toFun := fun p ↦ subdivide (extendBot β) (fun x ↦ coneWeights (ρ x) p.1) p.2
       continuous_toFun := continuous_uncurry_subdivide (V := coneCover V)
         (ρ := fun s x ↦ coneWeights (ρ x) s) hs
@@ -469,8 +509,8 @@ theorem fatClassifyingSpaceMap_homotopic_of_iso
     ⟨fun _ ↦ continuous_const, fun _ ↦ ⟨Finset.univ, fun _ _ ↦ Set.mem_univ _,
       .of_forall fun _ ↦ Finset.subset_univ _⟩⟩
   have h := fatClassifyingSpaceMap_homotopic_subdivide hs ht hP (fun _ ↦ isOpen_univ) hρ
-    (G := inducedFunctor _ ⋙ Q) (fun _ _ ↦ hQ.continuousOn)
-    (Functor.isoWhiskerLeft (inducedFunctor _) β) fun _ ↦ hβ.continuousOn
+    (G := inducedFunctor _ ⋙ Q) (Functor.isoWhiskerLeft (inducedFunctor _) β)
+    fun _ ↦ hβ.continuousOn
   convert h using 1
   ext p
   obtain ⟨n, F, t, rfl⟩ := exists_ofWeights_eq p
