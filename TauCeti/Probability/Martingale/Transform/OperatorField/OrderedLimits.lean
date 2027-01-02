@@ -19,6 +19,10 @@ the path at every integer time. Strong measurability of the input levels and of 
 coefficient evaluations suffices to make the resulting path and terminal value almost
 everywhere strongly measurable; this need not be assumed of the limits.
 
+The transforms on the windows `(a, b]` converge to the same limit when they start from the value of
+the process at time `a` instead of its backward limit
+(`TauCeti.IsTransformPath.tendsto_martingaleTransform`).
+
 This connects convergence of the defining series with the path formulation used for
 maximal martingale transform estimates.
 
@@ -55,6 +59,25 @@ theorem IsTransformPath.tendsto_sum_Ioc (h : IsTransformPath μ z v f g t)
     simpa only [add_sub_cancel_left] using (hg j).sub_const (z ω (c ω))
   have hlim := tendsto_sum_Ioc_of_tendsto_atBot hsum (ht.sub_const (z ω (c ω)))
   simpa only [← add_sub_assoc, add_sub_cancel_left] using hlim.const_add (z ω (c ω))
+
+/-- The martingale transforms of the input on the windows `(a, b]`, started from its value at time
+`a` instead of its backward limit, converge almost everywhere to the terminal transform as
+`a → -∞` and `b → ∞` independently. -/
+theorem IsTransformPath.tendsto_martingaleTransform (h : IsTransformPath μ z v f g t) :
+    ∀ᵐ ω ∂μ, Tendsto (fun s : ℤ × ℤ ↦ martingaleTransform z v s.1 f s.2 ω) (atBot ×ˢ atTop)
+      (𝓝 (t ω)) := by
+  obtain ⟨c, hc⟩ := Filter.skolem.1 (h.ae_tendsto.mono fun ω ⟨x, hx, _⟩ ↦
+    (⟨x, hx⟩ : ∃ x, Tendsto (f · ω) atBot (𝓝 x)))
+  filter_upwards [h.tendsto_sum_Ioc hc, hc] with ω hsum hcω
+  have herr : Tendsto (fun s : ℤ × ℤ ↦ z ω (f s.1 ω - c ω)) (atBot ×ˢ atTop) (𝓝 0) := by
+    have h := ((z ω).continuous.tendsto _).comp (hcω.sub_const (c ω))
+    rw [sub_self, map_zero] at h
+    exact h.comp tendsto_fst
+  have hlim := herr.add hsum
+  rw [zero_add] at hlim
+  refine hlim.congr fun s ↦ ?_
+  rw [martingaleTransform_apply, map_sub]
+  abel
 
 /-- For a process with a given backward limit and almost everywhere strongly measurable
 levels and coefficient evaluations, existence of a transformed path with terminal value `t`
