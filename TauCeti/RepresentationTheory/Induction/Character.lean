@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.RepresentationTheory.FiniteIndex
 -- Non-public: Schur's lemma and the scalar character formula are used only inside a proof.
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.Induction.InnerConjugation
@@ -29,6 +30,9 @@ over a commutative ring. In infinite rank both characters vanish by the definiti
 
 * `Representation.character_ind_subtype` computes the character of `Representation.ind S.subtype ρ`
   as `S.indClassFun ρ.character` for a free module over a commutative ring.
+* `Representation.character_coind_subtype` computes the character of
+  `Representation.coind S.subtype ρ` in the same way, coinduction from a finite-index subgroup being
+  equivalent to induction.
 * `TauCeti.character_indFDRep` identifies the character of `TauCeti.indFDRep` with the
   character of Mathlib's `Representation.ind`, the two differing only by the small carrier model.
 * `TauCeti.character_indFDRep_sum_quotient` expresses an induced character as a sum over left
@@ -98,6 +102,17 @@ theorem _root_.Representation.character_ind_subtype {k G V : Type*} [CommRing k]
     simp [Subgroup.indClassFun_apply, Representation.character,
       TauCeti.LinearMap.trace_eq_zero_of_not_finite hV,
       TauCeti.LinearMap.trace_eq_zero_of_not_finite hind]
+
+/-- **The character of a representation coinduced from a finite-index subgroup** on a free module
+of any rank is the induced class function of its character: coinduction from a finite-index
+subgroup is equivalent to induction (`Representation.indCoindEquiv`). -/
+theorem _root_.Representation.character_coind_subtype {k G V : Type*} [CommRing k] [Group G]
+    {S : Subgroup G} [S.FiniteIndex] [AddCommGroup V] [Module k V] [Module.Free k V]
+    (ρ : Representation k S V) (g : G) :
+    (Representation.coind S.subtype ρ).character g = S.indClassFun ρ.character g := by
+  classical
+  rw [← Representation.char_iso (Representation.indCoindEquiv ρ),
+    Representation.character_ind_subtype]
 
 /-- **The character of `TauCeti.indFDRep` is Mathlib's induced character.** Passing to the
 finite-dimensional model only replaces the carrier of `Representation.ind` by a small one, which

@@ -27,8 +27,8 @@ constructions.
 Combined with the decomposition `L = n⁻ ⊕ 𝔟`, it gives the **triangular decomposition**
 `triangularMulEquiv : U(n⁻) ⊗ (U(H) ⊗ U(n⁺)) ≃ U(L)`, `f ⊗ h ⊗ e ↦ f h e`: every element of `U(L)`
 is uniquely a sum of such ordered products, up to the relations of the tensor product, so a linear
-map out of `U(L)` is determined by its values on them (`linearMap_ext_triangular`). Its inverse
-is what the Harish-Chandra projection `U(L) → U(H)` is built from.
+map out of `U(L)` is determined by its values on them (`linearMap_ext_triangular`). For
+example, the Cartan projection `U(L) → U(H)` is `f h e ↦ ε(f) ε(e) h`, for the augmentations `ε`.
 
 ## References
 

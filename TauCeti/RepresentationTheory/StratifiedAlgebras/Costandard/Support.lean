@@ -50,18 +50,25 @@ theorem socle_comp_eq_zero_of_not_le [r : LE I] [Std.Refl r.le] (i j : I)
     ι i ≫ f = 0 :=
   socle_comp_eq_zero_of_not_le_of_distinct D.distinct hι i (Std.Refl.refl i) j hj f
 
+/-- A projective cover at an excluded label has no nonzero maps to the costandard.
+Only that label needs an injective containing its simple. -/
+theorem hom_costandard_eq_zero_of_mono [LE I] (D : LabelledCovers.{u, v} R I)
+    {i j : I} [Injective (E i)] (u : D.L i ⟶ E i) [Mono u] (hij : ¬ i ≤ j)
+    (f : D.P i ⟶ costandard E j) : f = 0 := by
+  by_contra hf
+  obtain ⟨g, hg⟩ := (D.cover i).isEssentialEpi.exists_ne_zero_of_mono u ⟨f, hf⟩
+  exact hg (costandard_hom_eq_zero E j i hij g)
+
 /-- The costandard at `i` is supported on the labels at most `i` if the ambient modules
 at excluded labels are injective and contain their labelled simples. -/
 theorem supportedOn_costandard_of_mono [LE I] (i : I)
     (hu : ∀ j, ¬ j ≤ i → ∃ u : D.L j ⟶ E j, Mono u)
     (hE : ∀ j, ¬ j ≤ i → Injective (E j)) :
     D.supportedOn {j | j ≤ i} (costandard E i) := by
-  refine (D.supportedOn_iff _ _).mpr fun j hj f ↦ ?_
-  by_contra hf
+  refine (D.supportedOn_iff _ _).mpr fun j hj ↦ ?_
   obtain ⟨u, hmono⟩ := hu j hj
   have := hE j hj
-  obtain ⟨g, hg⟩ := (D.cover j).isEssentialEpi.exists_ne_zero_of_mono u ⟨f, hf⟩
-  exact hg (costandard_hom_eq_zero E i j hj g)
+  exact hom_costandard_eq_zero_of_mono D u hj
 
 include hι in
 /-- For a family of injective envelopes the projective support of a costandard is contained

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Ring.Idempotent.Pair
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Extended
 
@@ -80,23 +81,13 @@ theorem IsHausdorff.eq_of_isIdempotentElem_of_sub_mem_radical {R S : Type*} [Com
     [CommRing S] [Algebra R S] (I : Ideal R) [IsHausdorff I S] {e e' : S}
     (he : IsIdempotentElem e) (he' : IsIdempotentElem e')
     (h : e - e' ∈ (I.map (algebraMap R S)).radical) : e = e' := by
-  -- For idempotents `a`, `b` with `a - b` in the radical, `a * (1 - b) = (a - b) * (1 - b)` is an
-  -- idempotent in the radical, so a power of it, which is itself, lies in `I S`; hence `a = a * b`.
-  have key {a b : S} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
-      (hab : a - b ∈ (I.map (algebraMap R S)).radical) : a = a * b := by
-    have hf : IsIdempotentElem (a * (1 - b)) := ha.mul hb.one_sub
-    have hsplit : a * (1 - b) = (a - b) * (1 - b) := by
-      rw [sub_mul, hb.mul_one_sub_self, sub_zero]
-    obtain ⟨m, hm⟩ := Ideal.mul_mem_right (1 - b) _ hab
-    rw [← hsplit] at hm
-    have hmem : a * (1 - b) ∈ I.map (algebraMap R S) := by
-      rw [← hf.pow_succ_eq m, pow_succ]
-      exact Ideal.mul_mem_right _ _ hm
-    have h0 := eq_zero_of_isIdempotentElem_of_mem I hf ((Ideal.mem_map_algebraMap_iff _).mp hmem)
-    rwa [mul_one_sub, sub_eq_zero] at h0
-  calc e = e * e' := key he he' h
-    _ = e' * e := mul_comm _ _
-    _ = e' := (key he' he (by rwa [← neg_sub, neg_mem_iff])).symm
+  refine (he.map_inj_of_commute (Ideal.Quotient.mk (I.map (algebraMap R S)).radical)
+    ?_ he' (.all _ _)).mp (Ideal.Quotient.eq.mpr h)
+  intro z hz h0
+  obtain ⟨m, hm⟩ := Ideal.Quotient.eq_zero_iff_mem.mp h0
+  apply eq_zero_of_isIdempotentElem_of_mem I hz
+  rw [← Ideal.mem_map_algebraMap_iff, ← hz.pow_succ_eq m, pow_succ]
+  exact Ideal.mul_mem_right _ _ hm
 
 namespace IsAdicComplete
 
