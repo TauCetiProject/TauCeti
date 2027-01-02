@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Recurrence
+public import TauCeti.Probability.Moments.PolynomialDensity
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.LinearAlgebra.Matrix.Hankel.Hamburger
@@ -64,6 +65,10 @@ and Hamburger's theorem applies.
   when only `aⱼ ≠ 0` for `j < min m n`.
   `TauCeti.JacobiMatrix.mem_jacobiMeasures_iff_integral_firstKind`: when no `aₙ` vanishes, a
   measure with finite moments solves the moment problem exactly when `∫ pₙ dμ = δₙ₀`.
+* `TauCeti.JacobiMatrix.exists_ne_zero_ae_eval_eq_zero_of_mem_jacobiMeasures`: if some `aₘ`
+  vanishes, every solution is concentrated on the zeros of a nonzero polynomial.
+* `TauCeti.JacobiMatrix.polynomialsDense_of_mem_jacobiMeasures_of_apply_eq_zero`: if some `aₘ`
+  vanishes, the polynomials are dense in `L²` of every solution.
 * `TauCeti.JacobiMatrix.memLp_firstKind` places each `pₙ` in complex `L²(μ)` for a solution `μ`.
   `TauCeti.JacobiMatrix.orthonormal_toLp_firstKind` gives orthonormality there on the indices
   `n` with `aⱼ ≠ 0` for every `j < n`.
@@ -223,35 +228,39 @@ section Functional
 
 variable {a b : ℕ → ℝ} {L : ℝ[X] →ₗ[ℝ] ℝ}
 
+/-- The monic recurrence gives the coordinates of `τᵏ e₀` multiplied by the product of the
+off-diagonal entries, without dividing by any of them. -/
+theorem apply_X_pow_mul_monicThreeTerm (hL : ∀ k, L (X ^ k) = jacobiMoment a b k) (k n : ℕ) :
+    L (X ^ k * monicThreeTerm b (fun j ↦ a (j - 1) ^ 2) n) =
+      (∏ j ∈ range n, a j) * ((jacobiExpr a b)^[k] (Pi.single 0 1) n).re := by
+  induction n using Nat.twoStepInduction generalizing k with
+  | zero => simp [hL, jacobiMoment_def]
+  | one =>
+    rw [monicThreeTerm_one, mul_sub, ← pow_succ, mul_comm _ (C _), ← smul_eq_C_mul,
+      map_sub, map_smul, hL, hL, jacobiMoment_def, jacobiMoment_def,
+      Function.iterate_succ_apply', jacobiExpr_apply, jacobiSeq_zero]
+    simp
+  | more n ih₀ ih₁ =>
+    let q := monicThreeTerm b (fun j ↦ a (j - 1) ^ 2)
+    have e : X ^ k * q (n + 2) = X ^ (k + 1) * q (n + 1) -
+        b (n + 1) • (X ^ k * q (n + 1)) - a n ^ 2 • (X ^ k * q n) := by
+      simp only [q, monicThreeTerm_add_two, Nat.add_sub_cancel, smul_eq_C_mul]
+      ring
+    rw [e, map_sub, map_sub, map_smul, map_smul, ih₁, ih₁, ih₀,
+      Function.iterate_succ_apply', jacobiExpr_apply, jacobiSeq_succ]
+    simp only [Complex.add_re, Complex.re_ofReal_mul, smul_eq_mul, prod_range_succ]
+    ring
+
 /-- A linear functional on `ℝ[X]` with the moments `L(Xᵏ) = sₖ` of the Jacobi matrix satisfies
 `L(Xᵏ pₙ) = (τᵏ e₀)ₙ`. This holds for every real sequence `a`. -/
 theorem apply_X_pow_mul_firstKind (hL : ∀ k, L (X ^ k) = jacobiMoment a b k) (k n : ℕ) :
     L (X ^ k * firstKind a b n) = ((jacobiExpr a b)^[k] (Pi.single 0 1) n).re := by
-  induction n using Nat.twoStepInduction generalizing k with
-  | zero => rw [firstKind_zero, mul_one, hL, jacobiMoment_def]
-  | one =>
-    have e : X ^ k * firstKind a b 1 = (a 0)⁻¹ • (X ^ (k + 1) - b 0 • X ^ k) := by
-      rw [firstKind_one]
-      simp only [smul_eq_C_mul]
-      ring
-    simp only [e, map_smul, map_sub, hL, jacobiMoment_def, Function.iterate_succ_apply',
-      jacobiExpr_apply, jacobiSeq_zero, Complex.add_re, Complex.re_ofReal_mul, smul_eq_mul,
-      add_sub_cancel_right]
-    rw [inv_mul_eq_div]
-    exact mul_div_cancel_left_of_imp fun h ↦ by
-      rw [jacobiExpr_iterate_single_apply_eq_zero a b h zero_lt_one k, Complex.zero_re]
-  | more n ih₀ ih₁ =>
-    have e : X ^ k * firstKind a b (n + 2) = (a (n + 1))⁻¹ • (X ^ (k + 1) * firstKind a b (n + 1)
-        - b (n + 1) • (X ^ k * firstKind a b (n + 1)) - a n • (X ^ k * firstKind a b n)) := by
-      rw [firstKind_add_two]
-      simp only [smul_eq_C_mul]
-      ring
-    simp only [e, map_smul, map_sub, ih₁, ih₀, Function.iterate_succ_apply', jacobiExpr_apply,
-      jacobiSeq_succ, Complex.add_re, Complex.re_ofReal_mul, smul_eq_mul]
-    rw [show ∀ x y z : ℝ, x + y + z - y - z = x by intros; ring, inv_mul_eq_div]
-    exact mul_div_cancel_left_of_imp fun h ↦ by
-      rw [jacobiExpr_iterate_single_apply_eq_zero a b h (by omega : n + 1 < n + 2) k,
-        Complex.zero_re]
+  rw [firstKind_eq_C_mul_monicThreeTerm, mul_left_comm, ← smul_eq_C_mul, map_smul,
+    apply_X_pow_mul_monicThreeTerm hL, smul_eq_mul, ← mul_assoc]
+  by_cases hp : ∏ j ∈ range n, a j = 0
+  · obtain ⟨j, hj, ha⟩ := prod_eq_zero_iff.1 hp
+    rw [jacobiExpr_iterate_single_apply_eq_zero a b ha (mem_range.1 hj), Complex.zero_re, mul_zero]
+  · rw [inv_mul_cancel₀ hp, one_mul]
 
 /-- A linear functional on `ℝ[X]` with `L(pₙ) = δₙ₀` satisfies `L(Xᵏ pₙ) = (τᵏ e₀)ₙ`, when
 `a₀, …, aₙ₊ₖ₋₁` do not vanish. -/
@@ -342,6 +351,18 @@ theorem forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind_mul_firstKind
   rw [forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind ha]
   intro n
   simpa [eq_comm (a := 0)] using hL 0 n
+
+/-- When an off-diagonal entry vanishes, a nonzero polynomial annihilates the moment functional
+under multiplication by every polynomial. -/
+theorem exists_ne_zero_forall_apply_mul_eq_zero (hL : ∀ k, L (X ^ k) = jacobiMoment a b k)
+    {m : ℕ} (hm : a m = 0) : ∃ q : ℝ[X], q ≠ 0 ∧ ∀ p, L (p * q) = 0 := by
+  refine ⟨monicThreeTerm b (fun j ↦ a (j - 1) ^ 2) (m + 1),
+    (monic_monicThreeTerm _ _ _).ne_zero, fun p ↦ ?_⟩
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => rw [add_mul, map_add, hp, hq, add_zero]
+  | monomial n c =>
+    rw [← C_mul_X_pow_eq_monomial, mul_assoc, ← smul_eq_C_mul, map_smul,
+      apply_X_pow_mul_monicThreeTerm hL, prod_range_succ, hm, mul_zero, zero_mul, smul_zero]
 
 end Functional
 
@@ -471,6 +492,30 @@ theorem mem_jacobiMeasures_iff (ha : ∀ n, a n ≠ 0) :
       forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind_mul_firstKind ha]
   · exact ⟨fun h ↦ absurd (fun n ↦ (h.2 n).1) hμ,
       fun h ↦ absurd (integrable_pow_of_integral_firstKind_mul_firstKind h) hμ⟩
+
+/-- If `aₘ = 0`, then every solution of the moment problem of the Jacobi matrix is concentrated on
+the zeros of a nonzero real polynomial. -/
+theorem exists_ne_zero_ae_eval_eq_zero_of_mem_jacobiMeasures (hμ : μ ∈ jacobiMeasures a b) {m : ℕ}
+    (hm : a m = 0) : ∃ q : ℝ[X], q ≠ 0 ∧ ∀ᵐ x ∂μ, q.eval x = 0 := by
+  have hint := fun n ↦ ((mem_jacobiMeasures.1 hμ).2 n).1
+  obtain ⟨q, hq, hall⟩ := exists_ne_zero_forall_apply_mul_eq_zero
+    ((mem_jacobiMeasures_iff_rieszFunctional hint).1 hμ) hm
+  refine ⟨q, hq, ?_⟩
+  have h0 := (OrthogonalPolynomials.pairing_self_eq_zero_iff hint).1
+    ((OrthogonalPolynomials.pairing_eq_rieszFunctional_moment hint _ _).trans (hall q))
+  filter_upwards [Measure.support_mem_ae] with x hx using h0 x hx
+
+/-- If some `aₘ` vanishes, then the polynomials are dense in `L²(μ)` for every solution `μ` of the
+moment problem of the Jacobi matrix. -/
+theorem polynomialsDense_of_mem_jacobiMeasures_of_apply_eq_zero (hμ : μ ∈ jacobiMeasures a b)
+    {m : ℕ} (hm : a m = 0) : μ.PolynomialsDense := by
+  have : IsProbabilityMeasure μ := (mem_jacobiMeasures.1 hμ).1
+  obtain ⟨q, hq, h⟩ := exists_ne_zero_ae_eval_eq_zero_of_mem_jacobiMeasures hμ hm
+  have hfin : {x | q.eval x = 0}.Finite :=
+    q.roots.toFinset.finite_toSet.subset fun x hx ↦ by simpa [hq] using hx
+  obtain ⟨l, hl⟩ := hfin.bddBelow
+  obtain ⟨u, hu⟩ := hfin.bddAbove
+  exact Measure.polynomialsDense_of_ae_mem_Icc (h.mono fun x hx ↦ ⟨hl hx, hu hx⟩)
 
 end Measures
 

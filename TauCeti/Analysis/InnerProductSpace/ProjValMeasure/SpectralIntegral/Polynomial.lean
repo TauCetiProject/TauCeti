@@ -124,4 +124,78 @@ theorem spectralIntegral_polynomial_eval_apply (P : ProjValMeasure X H)
     exact (P.integrable_polarizedComplexMeasure_of_mem_spectralIntegral_domain
       (hf.pow_const (j : ℕ)) (hxj j) y).const_mul (p.coeff j)
 
+section Graph
+
+open Polynomial LinearPMap
+
+variable (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) {ξ : H}
+
+/-! ### Polynomial graph identities for the operator `A = ∫ f dP` -/
+
+/-- `1(A) ξ = ξ`. -/
+theorem mem_graph_spectralIntegral_eval_one (ξ : H) :
+    (ξ, ξ) ∈ (P.spectralIntegral (fun t ↦ (1 : ℂ[X]).eval (f t))
+      ((1 : ℂ[X]).continuous.measurable.comp hf)).graph := by
+  have e : (fun x ↦ (1 : ℂ[X]).eval (f x)) = 1 := by funext x; simp
+  simp only [e, ProjValMeasure.spectralIntegral_one]
+  exact (exists_apply_eq_iff_mem_graph _).1 ⟨Submodule.mem_top, rfl⟩
+
+/-- If `q(A) ξ = u` and `A u = w`, then `(X q)(A) ξ = w`. -/
+theorem mem_graph_spectralIntegral_eval_X_mul {u w : H} {q : ℂ[X]}
+    (hu : (ξ, u) ∈ (P.spectralIntegral (fun t ↦ q.eval (f t))
+      (q.continuous.measurable.comp hf)).graph)
+    (hw : (u, w) ∈ (P.spectralIntegral f hf).graph) :
+    (ξ, w) ∈ (P.spectralIntegral (fun t ↦ (Polynomial.X * q).eval (f t))
+      ((Polynomial.X * q).continuous.measurable.comp hf)).graph := by
+  obtain ⟨hξ, rfl⟩ := (exists_apply_eq_iff_mem_graph _).2 hu
+  obtain ⟨hd, rfl⟩ := (exists_apply_eq_iff_mem_graph _).2 hw
+  have e : (fun x ↦ (Polynomial.X * q).eval (f x)) =
+      f * fun x ↦ q.eval (f x) := by funext x; simp
+  simp only [e]
+  exact (exists_apply_eq_iff_mem_graph _).1
+    ⟨_, (ProjValMeasure.spectralIntegral_apply_spectralIntegral_apply _ _ _ ⟨ξ, hξ⟩ hd).symm⟩
+
+/-- If `p(A) ξ = u` and `q(A) ξ = w`, then `(p + q)(A) ξ = u + w`. -/
+theorem mem_graph_spectralIntegral_eval_add {u w : H} {p q : ℂ[X]}
+    (hu : (ξ, u) ∈ (P.spectralIntegral (fun t ↦ p.eval (f t))
+      (p.continuous.measurable.comp hf)).graph)
+    (hw : (ξ, w) ∈ (P.spectralIntegral (fun t ↦ q.eval (f t))
+      (q.continuous.measurable.comp hf)).graph) :
+    (ξ, u + w) ∈ (P.spectralIntegral (fun t ↦ (p + q).eval (f t))
+      ((p + q).continuous.measurable.comp hf)).graph := by
+  have e : (fun x ↦ (p + q).eval (f x)) =
+      (fun x ↦ p.eval (f x)) + fun x ↦ q.eval (f x) := by funext x; simp
+  simp only [e]
+  exact le_graph_of_le (ProjValMeasure.add_le_spectralIntegral_add _ _ _)
+    ((mem_graph_add_iff _ _).2 ⟨_, _, hu, hw, rfl⟩)
+
+/-- If `q(A) ξ = u`, then `(c q)(A) ξ = c u`, also for `c = 0`. -/
+theorem mem_graph_spectralIntegral_eval_smul {u : H} {q : ℂ[X]} (c : ℂ)
+    (hu : (ξ, u) ∈ (P.spectralIntegral (fun t ↦ q.eval (f t))
+      (q.continuous.measurable.comp hf)).graph) :
+    (ξ, c • u) ∈ (P.spectralIntegral (fun t ↦ (c • q).eval (f t))
+      ((c • q).continuous.measurable.comp hf)).graph := by
+  have e : (fun x ↦ (c • q).eval (f x)) = c • fun x ↦ q.eval (f x) := by funext x; simp
+  simp only [e]
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp only [zero_smul, ProjValMeasure.spectralIntegral_zero]
+    exact (exists_apply_eq_iff_mem_graph _).1 ⟨Submodule.mem_top, rfl⟩
+  · obtain ⟨hξ, rfl⟩ := (exists_apply_eq_iff_mem_graph _).2 hu
+    rw [P.spectralIntegral_smul hc (f := fun t ↦ q.eval (f t))
+      (q.continuous.measurable.comp hf)]
+    exact (exists_apply_eq_iff_mem_graph _).1 ⟨hξ, LinearPMap.smul_apply c _ ⟨ξ, hξ⟩⟩
+
+/-- If `A (v k) = v (k + 1)` for all `k < n`, then `Xⁿ(A) (v 0) = v n`. -/
+theorem mem_graph_spectralIntegral_eval_X_pow {v : ℕ → H} (n : ℕ)
+    (hv : ∀ k < n, (v k, v (k + 1)) ∈ (P.spectralIntegral f hf).graph) :
+    (v 0, v n) ∈ (P.spectralIntegral (fun t ↦ (Polynomial.X ^ n).eval (f t))
+      ((Polynomial.X ^ n).continuous.measurable.comp hf)).graph := by
+  induction n with
+  | zero => simpa using P.mem_graph_spectralIntegral_eval_one hf (v 0)
+  | succ n ih =>
+    simpa only [pow_succ'] using P.mem_graph_spectralIntegral_eval_X_mul hf
+      (ih fun k hk ↦ hv k (hk.trans n.lt_succ_self)) (hv n n.lt_succ_self)
+
+end Graph
+
 end TauCeti.ProjValMeasure

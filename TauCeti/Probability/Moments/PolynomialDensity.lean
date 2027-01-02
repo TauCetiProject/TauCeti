@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.Determinacy
-import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import TauCeti.MeasureTheory.Function.Lp.PolynomialDense
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -18,7 +18,8 @@ import TauCeti.Topology.Instances.ENNReal
 A theorem of M. Riesz relates the uniqueness in the Hamburger moment problem to polynomial
 approximation: a measure `μ` on `ℝ` with finite moments is moment-determinate if and only if the
 polynomials are dense in `L²((1 + x²) μ)`. This file defines the density of the polynomials in
-`L²(μ)` and proves that density in `L²((1 + x²) μ)` implies determinacy.
+`L²(μ)`, verifies it for finite measures on compact intervals (the approximation theorem of
+Weierstrass) and proves that density in `L²((1 + x²) μ)` implies determinacy.
 
 The proof compares resolvent transforms. Two measures with the same moments give the same `L²` norm
 to every polynomial. If polynomials `qₙ` converge to `(x - z)⁻¹` in `L²((1 + x²) μ)`, where `z` is
@@ -36,6 +37,8 @@ transform.
 
 * `MeasureTheory.Measure.polynomialsDense_iff_exists_tendsto`: density in terms of sequences of
   polynomials.
+* `MeasureTheory.Measure.polynomialsDense_of_ae_mem_Icc`: the polynomials are dense in `L²(μ)` for a
+  finite measure `μ` that is concentrated on a compact interval.
 * `MeasureTheory.Measure.IsMomentDeterminate.of_polynomialsDense`: a measure with finite moments is
   moment-determinate if the polynomials are dense in `L²((1 + x²) μ)`.
 
@@ -77,6 +80,15 @@ theorem polynomialsDense_iff_exists_tendsto {μ : Measure ℝ} : μ.PolynomialsD
       (fun _ ↦ zero_le) fun n ↦ (hp n).le⟩
     exact ENNReal.tendsto_inv_natCast_add_nhds_zero 1
   · exact (hp.eventually_lt_const hε).exists.imp' p fun _ ↦ id
+
+/-- The polynomials are dense in `L²(μ)` for every finite measure `μ` on `ℝ` that is concentrated
+on a compact interval. -/
+theorem polynomialsDense_of_ae_mem_Icc {μ : Measure ℝ} [IsFiniteMeasure μ] {a b : ℝ}
+    (hμ : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) : μ.PolynomialsDense := by
+  refine polynomialsDense_iff.2 fun f hf ε hε ↦ ?_
+  have hr : μ.restrict (Set.Icc a b) = μ := restrict_eq_self_of_ae_mem hμ
+  rw [← hr] at hf ⊢
+  exact hf.exists_polynomial_eLpNorm_sub_lt ENNReal.ofNat_ne_top hε.ne'
 
 end MeasureTheory.Measure
 

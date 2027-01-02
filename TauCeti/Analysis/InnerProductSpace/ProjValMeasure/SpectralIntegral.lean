@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.VectorMeasure.Integral
@@ -54,6 +55,8 @@ on `H`.
 * `ProjValMeasure.norm_sq_spectralIntegral_apply` and `ProjValMeasure.diag_spectralIntegral`: the
   second-moment norm identity `‖P.spectralIntegral f hf x‖ ^ 2 = ∫ t, ‖f t‖ ^ 2 ∂(P.diag x)` and
   the diagonal measure density `P.diag (P.spectralIntegral f hf x) = (P.diag x).withDensity _`.
+  `ProjValMeasure.enorm_spectralIntegral_apply_eq_eLpNorm` is the norm identity in terms of the
+  `L²` seminorm, `‖P.spectralIntegral f hf x‖ₑ = eLpNorm f 2 (P.diag x)`.
 * `ProjValMeasure.integrable_polarizedComplexMeasure_of_mem_spectralIntegral_domain` and
   `ProjValMeasure.integrable_polarizedComplexMeasure_of_mem_spectralIntegral_domain_left`: when
   either vector belongs to the domain, `f` is integrable against `P.polarizedComplexMeasure y x`.
@@ -395,6 +398,15 @@ theorem norm_sq_spectralIntegral_apply (P : ProjValMeasure X H) {f : X → ℂ} 
       (ae_of_all _ fun t => ((BoundedBorelFunction.tendsto_truncate_apply hf t).norm).pow 2)
   exact hdom.congr fun M =>
     (P.norm_sq_integral_apply (BoundedBorelFunction.truncate f hf M) x).symm
+
+/-- For `x` in the domain of `P.spectralIntegral f hf`, the extended norm of
+`P.spectralIntegral f hf x` is the `L²` seminorm `eLpNorm f 2 (P.diag x)`. -/
+theorem enorm_spectralIntegral_apply_eq_eLpNorm (P : ProjValMeasure X H) {f : X → ℂ}
+    (hf : Measurable f) (x : (P.spectralIntegral f hf).domain) :
+    ‖P.spectralIntegral f hf x‖ₑ = eLpNorm f 2 (P.diag x) := by
+  have hL := (P.mem_spectralIntegral_domain_iff_memLp hf x).1 x.property
+  rw [hL.eLpNorm_two_eq_ofReal_sqrt_integral, ← P.norm_sq_spectralIntegral_apply hf,
+    Real.sqrt_sq (norm_nonneg _), ofReal_norm]
 
 /-- For `x` in the domain of `P.spectralIntegral f hf`, `P.spectralIntegral f hf x = 0` if and
 only if `f = 0` almost everywhere for `P.diag x`. -/
@@ -774,6 +786,16 @@ theorem sub_le_spectralIntegral_sub (P : ProjValMeasure X H) {f g : X → ℂ} (
       P.spectralIntegral (f - g) (hf.sub hg) := by
   simpa only [sub_eq_add_neg, P.spectralIntegral_neg] using
     P.add_le_spectralIntegral_add hf hg.neg
+
+/-- On the common domain, subtracting two spectral integrals integrates the difference. -/
+theorem spectralIntegral_apply_sub_spectralIntegral_apply (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {x : H}
+    (hxf : x ∈ (P.spectralIntegral f hf).domain) (hxg : x ∈ (P.spectralIntegral g hg).domain) :
+    P.spectralIntegral f hf ⟨x, hxf⟩ - P.spectralIntegral g hg ⟨x, hxg⟩ =
+      P.spectralIntegral (f - g) (hf.sub hg)
+        ⟨x, (P.sub_le_spectralIntegral_sub hf hg).1 ⟨hxf, hxg⟩⟩ := by
+  have hx : x ∈ (P.spectralIntegral f hf - P.spectralIntegral g hg).domain := ⟨hxf, hxg⟩
+  exact (LinearPMap.sub_apply _ _ ⟨x, hx⟩).symm.trans ((P.sub_le_spectralIntegral_sub hf hg).2 rfl)
 
 /-- Measurable symbols that agree `P`-almost everywhere have equal unbounded spectral integrals. -/
 theorem spectralIntegral_congr_ae (P : ProjValMeasure X H) {f g : X → ℂ} (hf : Measurable f)

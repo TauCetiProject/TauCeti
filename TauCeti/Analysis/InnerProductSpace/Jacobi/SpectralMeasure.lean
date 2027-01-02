@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.Jacobi.Moment
+public import TauCeti.Analysis.InnerProductSpace.Jacobi.Operator
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.SpectralMeasureAt
+import TauCeti.LinearAlgebra.LinearPMap.Basic
+
+/-!
+# Spectral measures of self-adjoint extensions of a Jacobi operator
+
+Let `a b : ℕ → ℝ`, let `τ` be the Jacobi expression and `T` the minimal Jacobi operator on
+`ℓ²(ℕ, ℂ)`.
+If `A` is a self-adjoint extension of `T` in `ℓ²`, its spectral measure `ν` at `e₀` solves the
+moment problem of the Jacobi matrix, since `∫ xⁿ dν = ⟪e₀, Aⁿ e₀⟫ = (τⁿ e₀)₀`. The polynomials are
+dense in `L²(ν)`. If no `aₙ` vanishes, this is so because the vectors `τⁿ e₀` span the finitely
+supported sequences. If some `aₘ` vanishes, every solution of the moment problem is concentrated on
+finitely many points.
+
+## Main statements
+
+* `TauCeti.JacobiMatrix.mem_jacobiMeasures_of_isSpectralMeasureAt`: the spectral measure at `e₀` of
+  a self-adjoint extension solves the moment problem and has dense polynomials.
+
+## References
+
+* K. Schmüdgen, *The Moment Problem*, Graduate Texts in Mathematics 277, Springer, Cham, 2017,
+  Theorem 6.1, p. 121, Corollary 6.3 and Definition 6.4, p. 123.
+-/
+
+public section
+
+noncomputable section
+
+open Finset MeasureTheory
+open scoped InnerProductSpace lp
+
+namespace TauCeti.JacobiMatrix
+
+variable {a b : ℕ → ℝ} {A : ℓ²(ℕ, ℂ) →ₗ.[ℂ] ℓ²(ℕ, ℂ)} {ν : Measure ℝ}
+
+/-- The support of `τⁿ e₀` lies in the first `n + 1` coordinates. -/
+private theorem hasFiniteSupport_jacobiExpr_iterate_single (a b : ℕ → ℝ) (n : ℕ) :
+    ((jacobiExpr a b)^[n] (Pi.single 0 1)).HasFiniteSupport :=
+  (Set.finite_Iic n).subset fun _ hk ↦ not_lt.1 fun h ↦
+    hk (jacobiExpr_iterate_single_apply_of_lt a b h)
+
+/-- The vectors `τⁿ e₀` as elements of `ℓ²`; they are finitely supported. -/
+private def iterVec (a b : ℕ → ℝ) (n : ℕ) : ℓ²(ℕ, ℂ) :=
+  ⟨(jacobiExpr a b)^[n] (Pi.single 0 1), (hasFiniteSupport_jacobiExpr_iterate_single a b n).memℓp 2⟩
+
+/-- The entries of `iterVec a b n` are those of `τⁿ e₀`. -/
+private theorem coe_iterVec (a b : ℕ → ℝ) (n : ℕ) :
+    ⇑(iterVec a b n) = (jacobiExpr a b)^[n] (Pi.single 0 1) :=
+  (rfl)
+
+/-- `τ⁰ e₀` is the unit vector `e₀` of `ℓ²`. -/
+private theorem iterVec_zero (a b : ℕ → ℝ) : iterVec a b 0 = lp.single 2 0 1 :=
+  lp.ext <| by rw [coe_iterVec, lp.coeFn_single, Function.iterate_zero_apply]
+
+/-- An extension `A` of the minimal operator maps `τⁿ e₀` to `τⁿ⁺¹ e₀`. -/
+private theorem mem_graph_iterVec (hA : jacobiMin a b ≤ A) (n : ℕ) :
+    (iterVec a b n, iterVec a b (n + 1)) ∈ A.graph := by
+  have hn : iterVec a b n ∈ (jacobiMin a b).domain :=
+    (mem_jacobiMin_domain a b).2 (by
+      rw [coe_iterVec]
+      exact hasFiniteSupport_jacobiExpr_iterate_single a b n)
+  refine LinearPMap.le_graph_of_le hA ((LinearPMap.exists_apply_eq_iff_mem_graph _).1
+    ⟨hn, lp.ext ?_⟩)
+  rw [coe_jacobiMin_apply, coe_iterVec, coe_iterVec, Function.iterate_succ_apply']
+
+/-- If no `aₙ` vanishes, a subspace of `ℓ²` that contains all `τⁿ e₀` is dense. -/
+private theorem dense_of_forall_iterVec_mem (ha : ∀ n, a n ≠ 0) (S : Submodule ℂ ℓ²(ℕ, ℂ))
+    (hS : ∀ n, iterVec a b n ∈ S) : Dense (S : Set ℓ²(ℕ, ℂ)) := by
+  -- Subtracting a multiple of `τⁿ e₀` removes the last entry of a finitely supported sequence.
+  have key (n : ℕ) : ∀ u : ℓ²(ℕ, ℂ), (∀ k, n ≤ k → u k = 0) → u ∈ S := by
+    induction n with
+    | zero =>
+      intro u hu
+      rw [show u = 0 from lp.ext (funext fun k ↦ hu k k.zero_le)]
+      exact S.zero_mem
+    | succ n ih =>
+      intro u hu
+      have hn : iterVec a b n n ≠ 0 := by
+        rw [coe_iterVec, jacobiExpr_iterate_single_apply_self]
+        exact prod_ne_zero_iff.2 fun j _ ↦ Complex.ofReal_ne_zero.2 (ha j)
+      have h := ih (u - (u n / iterVec a b n n) • iterVec a b n) fun k hk ↦ by
+        rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+        rcases hk.eq_or_lt with rfl | hk
+        · rw [div_mul_cancel₀ _ hn, sub_self]
+        · rw [hu k hk, coe_iterVec, jacobiExpr_iterate_single_apply_of_lt a b hk, mul_zero,
+            sub_zero]
+      simpa using S.add_mem h (S.smul_mem (u n / iterVec a b n n) (hS n))
+  refine (dense_jacobiMin_domain a b).mono fun u hu ↦ ?_
+  obtain ⟨N, hN⟩ := ((mem_jacobiMin_domain a b).1 hu).bddAbove
+  exact key (N + 1) u fun k hk ↦ by_contra fun h ↦ absurd (hN h) (by omega)
+
+/-- The spectral measure at `e₀` of a self-adjoint extension in `ℓ²` of the minimal Jacobi operator
+solves the moment problem of the Jacobi matrix, and the polynomials are dense in its `L²` space
+(Schmüdgen 2017, Theorem 6.1 and Corollary 6.3). This holds for all real sequences `a` and `b`. -/
+theorem mem_jacobiMeasures_of_isSpectralMeasureAt (hA : jacobiMin a b ≤ A) (hsa : IsSelfAdjoint A)
+    (hν : A.IsSpectralMeasureAt (lp.single 2 0 1) ν) :
+    ν ∈ jacobiMeasures a b ∧ ν.PolynomialsDense := by
+  rw [← iterVec_zero a b, hsa.isSpectralMeasureAt_iff] at hν
+  have hmom (n : ℕ) : Integrable (fun x : ℝ ↦ x ^ n) ν ∧ ∫ x, x ^ n ∂ν = jacobiMoment a b n := by
+    have hi := hsa.integrable_pow_diag_spectralPVM n fun k _ ↦ mem_graph_iterVec hA k
+    have h := hsa.integral_pow_diag_spectralPVM n fun k _ ↦ mem_graph_iterVec hA k
+    rw [← hν] at hi h
+    refine ⟨hi, ?_⟩
+    rw [jacobiMoment_def, ← Complex.ofReal_re (∫ x, x ^ n ∂ν), h, iterVec_zero,
+      lp.inner_single_left, coe_iterVec]
+    simp
+  have hmem : ν ∈ jacobiMeasures a b := by
+    refine mem_jacobiMeasures.2 ⟨⟨?_⟩, hmom⟩
+    have h0 := (hmom 0).2
+    rw [jacobiMoment_zero] at h0
+    simpa [measureReal_def, ENNReal.toReal_eq_one_iff] using h0
+  refine ⟨hmem, ?_⟩
+  by_cases ha : ∀ n, a n ≠ 0
+  · rw [hν]
+    refine hsa.polynomialsDense_diag_spectralPVM fun S h0 hS ↦
+      dense_of_forall_iterVec_mem (b := b) ha S fun n ↦ ?_
+    induction n with
+    | zero => exact h0
+    | succ n ih => exact hS _ (mem_graph_iterVec hA n) ih
+  · push Not at ha
+    exact polynomialsDense_of_mem_jacobiMeasures_of_apply_eq_zero hmem ha.choose_spec
+
+end TauCeti.JacobiMatrix
