@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+public import TauCeti.Topology.UnitInterval.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Order.Hom.Set
 
@@ -28,6 +29,7 @@ it gives a homeomorphism from the open unit square to the complex plane.
   `Set.Ioo (0 : ℝ) 1 ≃ₜ ℝ` given by `t ↦ tan(π(t - 1/2))`.
 * `TauCeti.iooZeroOneHomeomorphReal_apply`, `TauCeti.coe_iooZeroOneHomeomorphReal_symm`: its
   formula `tan(π(t - 1/2))` and the formula `arctan y / π + 1/2` of its inverse.
+* `TauCeti.iooZeroOneHomeomorphReal_iooSymmHomeomorph`: it carries `t ↦ 1 - t` to `x ↦ -x`.
 * `Real.tan_pi_mul_sub_half`: the formula `tan(π(x - 1/2)) = -cos(πx) / sin(πx)`.
 * `TauCeti.iooProdHomeomorphComplex`: the homeomorphism `(0, 1) × (0, 1) ≃ₜ ℂ` given by
   `(s, t) ↦ tan(π(s - 1/2)) + i tan(π(t - 1/2))`.
@@ -74,6 +76,13 @@ noncomputable def iooZeroOneHomeomorphReal : Ioo (0 : ℝ) 1 ≃ₜ ℝ :=
 @[simp] theorem iooZeroOneHomeomorphReal_apply (x : Ioo (0 : ℝ) 1) :
     iooZeroOneHomeomorphReal x = Real.tan (Real.pi * ((x : ℝ) - 2⁻¹)) := by
   simp [iooZeroOneHomeomorphReal]
+
+/-- In the coordinate `tan(π(t - 1/2))`, the reversal `t ↦ 1 - t` is `x ↦ -x`. -/
+theorem iooZeroOneHomeomorphReal_iooSymmHomeomorph (t : Ioo (0 : ℝ) 1) :
+    iooZeroOneHomeomorphReal (iooSymmHomeomorph t) = -iooZeroOneHomeomorphReal t := by
+  rw [iooZeroOneHomeomorphReal_apply, iooZeroOneHomeomorphReal_apply, coe_iooSymmHomeomorph,
+    ← Real.tan_neg]
+  ring_nf
 
 /-- The coordinate `tan(π(x - 1/2))` is `-cos(πx) / sin(πx)`. -/
 theorem _root_.Real.tan_pi_mul_sub_half (x : ℝ) :
