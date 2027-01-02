@@ -24,9 +24,8 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.CartanMatrix
 # The classification of split reductive groups up to central isogeny
 
 Let `k` be a field of characteristic zero, and let `G` and `G'` be reductive groups over `k` with
-split maximal tori which lie in Borel subgroups. Let `(P, b)` and `(Q, c)` be their based root data,
-realized on the tori by root models (`TauCeti.SplitMaximalTorus.RootModel`). This file proves that
-the following are equivalent:
+split maximal tori. Let `(P, b)` and `(Q, c)` be their based root data, realized on the tori by root
+models (`TauCeti.SplitMaximalTorus.RootModel`). This file proves that the following are equivalent:
 
 1. some affine group over `k` has central isogenies to `G` and to `G'`;
 2. the Lie algebras of `G` and `G'` are isomorphic;
@@ -90,10 +89,8 @@ variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGr
 
 variable [CharZero k] (M : T.RootModel B b) (N : T'.RootModel B' c)
   (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-  (hB : B.IsBorelOver k H) (hBT : B ≤ T.definingIdeal)
   (hL : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k L))
-  (hB' : B'.IsBorelOver k L) (hBT' : B' ≤ T'.definingIdeal)
-include M N hH hB hBT hL hB' hBT'
+include M N hH hL
 
 /-- **Split reductive groups with the same rank and the same Cartan matrix have a common central
 cover**, over a field of characteristic zero. The cover `Spec K` is reductive: it is the product of
@@ -119,6 +116,8 @@ theorem exists_isCentralIsogeny_of_cartanMatrix_eq (hr : r = r') (σ : b.support
     rw [← finrank_of_isPerfPair P.toLinearMap, ← finrank_of_isPerfPair Q.toLinearMap,
       M.finrank_eq, N.finrank_eq, hr]
   let := Fintype.ofFinite Q.Component
+  obtain ⟨B, hB, hBT, ⟨M⟩⟩ := M.exists_isBorelOver_rootModel hH
+  obtain ⟨B', hB', hBT', ⟨N⟩⟩ := N.exists_isBorelOver_rootModel hL
   obtain ⟨p, rfl, rfl⟩ := T.exists_pinning hH hB hBT
   obtain ⟨q, rfl, rfl⟩ := T'.exists_pinning hL hB' hBT'
   obtain ⟨K, _, _, s, ⟨S⟩⟩ := c.simplyConnectedProdTorusBase.exists_pinning_rootModel k
@@ -144,6 +143,8 @@ theorem rank_eq_and_exists_equiv_of_lieEquiv
   have : IsReflexive ℤ X' := .of_isPerfPair Q.toLinearMap
   have : Module.Finite ℤ X := .equiv M.characterEquiv.symm
   have : Module.Finite ℤ X' := .equiv N.characterEquiv.symm
+  obtain ⟨B, hB, hBT, ⟨M⟩⟩ := M.exists_isBorelOver_rootModel hH
+  obtain ⟨B', hB', hBT', ⟨N⟩⟩ := N.exists_isBorelOver_rootModel hL
   obtain ⟨p, rfl, rfl⟩ := T.exists_pinning hH hB hBT
   obtain ⟨q, rfl, rfl⟩ := T'.exists_pinning hL hB' hBT'
   obtain ⟨F, hF⟩ := M.exists_isPinning
@@ -153,9 +154,9 @@ theorem rank_eq_and_exists_equiv_of_lieEquiv
   exact ⟨h, σ, fun i j ↦ by simpa using hσ j i⟩
 
 /-- **The classification of split reductive groups up to central isogeny**, over a field of
-characteristic zero. For two reductive groups with split maximal tori in Borel subgroups, it is
-equivalent that they have a common central cover, that their Lie algebras are isomorphic, and that
-they have the same rank and, up to a bijection of the simple roots, the same Cartan matrix. -/
+characteristic zero. For two reductive groups with split maximal tori, it is equivalent that they
+have a common central cover, that their Lie algebras are isomorphic, and that they have the same
+rank and, up to a bijection of the simple roots, the same Cartan matrix. -/
 theorem tfae_centralIsogeny : List.TFAE [
     ∃ (K : _root_.CommHopfAlgCat.{u} k) (φ : H ⟶ K) (ψ : L ⟶ K),
       CommHopfAlgCat.IsCentralIsogeny φ ∧ CommHopfAlgCat.IsCentralIsogeny ψ,
@@ -166,19 +167,17 @@ theorem tfae_centralIsogeny : List.TFAE [
   tfae_have 1 → 2 := fun ⟨_, _, _, hφ, hψ⟩ ↦
     ⟨hφ.isIsogeny.cotangentDualLieEquivOfCharZero.symm.trans
       hψ.isIsogeny.cotangentDualLieEquivOfCharZero⟩
-  tfae_have 2 → 3 := fun ⟨θ⟩ ↦
-    M.rank_eq_and_exists_equiv_of_lieEquiv N hH hB hBT hL hB' hBT' θ
+  tfae_have 2 → 3 := fun ⟨θ⟩ ↦ M.rank_eq_and_exists_equiv_of_lieEquiv N hH hL θ
   tfae_have 3 → 1 := fun ⟨hr, σ, hσ⟩ ↦
     have ⟨K, _, φ, ψ, _, hφ, hψ⟩ :=
-      M.exists_isCentralIsogeny_of_cartanMatrix_eq N hH hB hBT hL hB' hBT' hr σ hσ
+      M.exists_isCentralIsogeny_of_cartanMatrix_eq N hH hL hr σ hσ
     ⟨K, φ, ψ, hφ, hψ⟩
   tfae_finish
 
 omit hH hL in
 /-- **Split semisimple groups are classified up to central isogeny by their Dynkin diagrams**, over
-a field of characteristic zero: two semisimple groups with split maximal tori in Borel subgroups
-have a common central cover exactly when a bijection of the simple roots matches their Cartan
-matrices. -/
+a field of characteristic zero: two semisimple groups with split maximal tori have a common central
+cover exactly when a bijection of the simple roots matches their Cartan matrices. -/
 theorem exists_isCentralIsogeny_iff_of_semisimple
     (hH : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (hL : semisimpleCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k L)) :
@@ -186,7 +185,7 @@ theorem exists_isCentralIsogeny_iff_of_semisimple
       CommHopfAlgCat.IsCentralIsogeny φ ∧ CommHopfAlgCat.IsCentralIsogeny ψ) ↔
         ∃ σ : b.support ≃ c.support,
           ∀ i j, c.cartanMatrix (σ i) (σ j) = b.cartanMatrix i j := by
-  refine ((M.tfae_centralIsogeny N hH.reductive hB hBT hL.reductive hB' hBT').out 1 3).trans
+  refine ((M.tfae_centralIsogeny N hH.reductive hL.reductive).out 1 3).trans
     (and_iff_right_of_imp fun ⟨σ, _⟩ ↦ ?_)
   rw [← (M.semisimple_iff_card_support_eq hH.reductive).1 hH,
     ← (N.semisimple_iff_card_support_eq hL.reductive).1 hL]

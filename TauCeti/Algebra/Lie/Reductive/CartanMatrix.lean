@@ -21,21 +21,27 @@ Cartan matrices of finite type are isomorphic exactly when the matrices agree up
 the nodes (`Matrix.IsFiniteCartan.nonempty_toLieAlgebra_lieEquiv_iff`). These are the split
 semisimple Lie algebras over `K`, so they are classified by their Dynkin diagrams.
 
-Let now `L` be a finite-dimensional Lie algebra with a pinning (`TauCeti.KacMoody.IsPinning`), that
-is a split reductive Lie algebra. Its derived algebra is the one presented by Serre's relations for
-its Cartan matrix, and the dimension of its centre is that of the Cartan subalgebra minus the number
-of nodes (`TauCeti.KacMoody.IsPinning.finrank_center_add_card`). So the Cartan matrix and the
-dimension of the Cartan subalgebra are determined by the Lie algebra `L` alone, and do not depend on
-the pinning (`TauCeti.KacMoody.IsPinning.finrank_eq_and_exists_equiv_of_lieEquiv`).
+Let now `L` be a finite-dimensional Lie algebra with a pinning (`TauCeti.KacMoody.IsPinning`) whose
+matrix has diagonal entries `2`, that is a split reductive Lie algebra. Its derived algebra is the
+one presented by Serre's relations for this matrix, and the dimension of its centre is that of the
+Cartan space minus the number of nodes (`TauCeti.KacMoody.IsPinning.finrank_center_add_card`). So
+the matrix, up to a renumbering of the nodes, and the dimension of the Cartan space are the same for
+all pinnings of `L` with diagonal entries `2`
+(`TauCeti.KacMoody.IsPinning.finrank_eq_and_exists_equiv_of_lieEquiv`).
+
+The condition on the diagonal is necessary, because the definition of a pinning does not normalize
+the simple coroots. If `h`, `e`, `f` is the standard basis of `sl₂`, then `h`, `e`, `f` give a
+pinning with matrix `(2)`, and `h / 2`, `e`, `f / 2` give one with matrix `(1)`.
 
 ## Main results
 
 * `Matrix.IsFiniteCartan.nonempty_toLieAlgebra_lieEquiv_iff`: split semisimple Lie algebras are
   classified by their Cartan matrices.
 * `TauCeti.KacMoody.IsPinning.nonempty_toLieAlgebra_lieEquiv_derivedSeries`: the derived algebra of
-  a split reductive Lie algebra is presented by Serre's relations.
+  a Lie algebra with a pinning of finite type is presented by Serre's relations.
 * `TauCeti.KacMoody.IsPinning.finrank_eq_and_exists_equiv_of_lieEquiv`: isomorphic split reductive
-  Lie algebras have the same rank and the same Cartan matrix.
+  Lie algebras have the same rank and the same Cartan matrix, for pinnings whose matrices have
+  diagonal entries `2`.
 
 ## References
 
@@ -90,10 +96,11 @@ theorem nonempty_toLieAlgebra_lieEquiv_derivedSeries (h : IsPinning R φ E F)
 
 end FiniteType
 
-/-- **The Cartan matrix and the rank are invariants of a split reductive Lie algebra.** If two
-finite-dimensional pinned Lie algebras are isomorphic, by an isomorphism which need not match the
-pinnings, then their Cartan spaces have the same dimension, and a bijection of the nodes matches
-their Cartan matrices. -/
+/-- **The Cartan matrix and the rank are invariants of a split reductive Lie algebra.** Let two
+finite-dimensional Lie algebras have pinnings whose matrices have diagonal entries `2`. If the Lie
+algebras are isomorphic, by an isomorphism which need not match the pinnings, then their Cartan
+spaces have the same dimension, and a bijection of the nodes matches the two matrices. Without the
+condition on the diagonal this fails: `sl₂` has pinnings with the matrices `(2)` and `(1)`. -/
 theorem finrank_eq_and_exists_equiv_of_lieEquiv [FiniteDimensional K L]
     (h : IsPinning R φ E F) (h' : IsPinning S φ' E' F') (hA : ∀ i, A i i = 2)
     (hB : ∀ j, B j j = 2) (θ : L ≃ₗ⁅K⁆ L') :

@@ -42,6 +42,8 @@ root vectors completes the pinning.
 ## Main results
 
 * `RootPairing.Base.exists_pinning_rootModel`: the existence theorem.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_isBorelOver_rootModel`: a root model on a split
+  maximal torus of a reductive group can be taken relative to a Borel subgroup containing the torus.
 
 ## References
 
@@ -62,6 +64,38 @@ namespace TauCeti.SplitMaximalTorus.RootModel
 variable {k : Type u} [Field k] [CharZero k] {r : ℕ} {ι Y : Type*} [Finite ι] [AddCommGroup Y]
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
 
+/-- **Every base comes from a Borel subgroup.** Let `T` be a split maximal torus of a reductive group
+whose roots are those of a root datum on the lattice `ℤ^r`. For every base `b` of the root datum
+there is a Borel subgroup containing `T` whose simple roots are those of `b`. -/
+private theorem exists_isBorelOver_isSimpleRoot_iff {H : CommHopfAlgCat.{u} k}
+    [Algebra.FiniteType k H] {T : SplitMaximalTorus k H r}
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) (b : P.Base)
+    (hroots : Derivation.nontrivialAdjointWeights T.coordinateMap.hom =
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i)) :
+    ∃ B : HopfIdeal k H, B.IsBorelOver k H ∧ B ≤ T.definingIdeal ∧
+      ∀ i, T.IsSimpleRoot B (P.root i) ↔ i ∈ b.support := by
+  have := b.isReduced
+  have : Algebra.Smooth k H := hH.smooth
+  let ψ := P.twoWeylCocharacter b
+  let B := Cocharacter.parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)
+  have hB : B.IsBorel k H := T.isBorel_parabolicDefiningHopfIdeal_cocharacter hH <| by
+    rw [hroots]
+    rintro _ ⟨i, rfl⟩
+    exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
+  have hBT : B ≤ T.definingIdeal :=
+    (Cocharacter.parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
+      (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ)
+  have hψ (i : ι) : 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ↔ b.IsPos i :=
+    (P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff b i).trans (mem_posRoots P b i)
+  refine ⟨B, hB.isBorelOver, hBT, isSimpleRoot_root_iff_mem_support fun α ↦ ?_⟩
+  rw [T.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff ψ, hroots]
+  constructor
+  · rintro ⟨⟨i, hi⟩, hα⟩
+    obtain rfl := Multiplicative.ofAdd.injective hi
+    exact ⟨i, (hψ i).mp hα, rfl⟩
+  · rintro ⟨i, hi, rfl⟩
+    exact ⟨⟨i, rfl⟩, (hψ i).mpr hi⟩
+
 /-- A based root datum on the lattice `ℤ^r` is realized by a pinned reductive group. -/
 private theorem exists_pinning_rootModel_aux (b : P.Base) :
     ∃ (H : CommHopfAlgCat.{u} k) (_ : Algebra.FiniteType k H) (_ : Algebra.Smooth k H)
@@ -75,30 +109,30 @@ private theorem exists_pinning_rootModel_aux (b : P.Base) :
     exists_splitMaximalTorus_lieEquiv k b.chevalleyConstants
   have : Algebra.Smooth k H := hH.smooth
   have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
-  let ψ := P.twoWeylCocharacter b
-  let B := Cocharacter.parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)
-  have hB : B.IsBorel k H := T.isBorel_parabolicDefiningHopfIdeal_cocharacter hH <| by
-    rw [hroots]
-    rintro _ ⟨i, rfl⟩
-    exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
-  have hBT : B ≤ T.definingIdeal :=
-    (Cocharacter.parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
-      (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal ψ)
-  have hψ (i : ι) : 0 ≤ DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ ↔ b.IsPos i :=
-    (P.pairing_ofAdd_root_twoWeylCocharacter_nonneg_iff b i).trans (mem_posRoots P b i)
-  have hpos (α : ULift.{u} (Fin r) →₀ ℤ) :
-      T.IsPositiveRoot B α ↔ ∃ i, b.IsPos i ∧ P.root i = α := by
-    rw [T.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff ψ, hroots]
-    constructor
-    · rintro ⟨⟨i, hi⟩, hα⟩
-      obtain rfl := Multiplicative.ofAdd.injective hi
-      exact ⟨i, (hψ i).mp hα, rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨⟨i, rfl⟩, (hψ i).mpr hi⟩
-  obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB.isBorelOver hBT
-  have M : T.RootModel B b := .ofWeylGroupEq hroots (isSimpleRoot_root_iff_mem_support hpos)
+  obtain ⟨B, hB, hBT, hs⟩ := exists_isBorelOver_isSimpleRoot_iff hH b hroots
+  obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB hBT
+  have M : T.RootModel B b := .ofWeylGroupEq hroots hs
     (BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) hroots hrefl)
   exact ⟨H, inferInstance, inferInstance, p, ⟨M.copy hpT hpB⟩⟩
+
+omit [Finite ι] in
+/-- **The subgroup of a root model can be chosen to be a Borel subgroup containing the torus.** The
+definition of a root model on a split maximal torus `T` does not ask for this. If the group is
+reductive, then `T` has a root model for the same based root datum relative to a Borel subgroup that
+contains `T`. -/
+theorem exists_isBorelOver_rootModel {X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+    {P : RootDatum ι X Y} {b : P.Base} {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (M : T.RootModel B b)
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H)) :
+    ∃ B' : HopfIdeal k H, B'.IsBorelOver k H ∧ B' ≤ T.definingIdeal ∧
+      Nonempty (T.RootModel B' b) := by
+  classical
+  have := M.finite_index
+  obtain ⟨B', hB', hT, hs⟩ := exists_isBorelOver_isSimpleRoot_iff hH
+    (b.map (P.equivMapDual (.refl ι) M.characterEquiv))
+    (by simpa only [RootPairing.mapDual_root_apply, _root_.Equiv.refl_symm,
+      _root_.Equiv.refl_apply] using M.range_root_eq.symm)
+  exact ⟨B', hB', hT, ⟨{ M with isSimpleRoot_root_iff := fun i ↦ by simpa using hs i }⟩⟩
 
 end TauCeti.SplitMaximalTorus.RootModel
 
