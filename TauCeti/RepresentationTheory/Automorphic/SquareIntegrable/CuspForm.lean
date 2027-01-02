@@ -70,19 +70,20 @@ cuspidal, finite under `K` and finite under the centre of the enveloping algebra
 unitary character under `Δ`. Suppose that cusp forms have rapid decay on a set `S` that meets every
 orbit of `Δ`, as in `hasRapidDecay_representation_of_mem_cuspForms`. Then the three conditions are
 equivalent. -/
-theorem tfae_mem_cuspForms {K : Subgroup G} {H : GroupHeight (G × D)}
+theorem tfae_mem_cuspForms {K : Subgroup G} {height : G × D → ℝ} {h : ∀ x, 1 ≤ height x}
     {S : Set (G × D)} {f : leftInvariant I Γ} (hcusp : f ∈ cuspidalFunctions I Γ N)
     (hK : Representation.IsGFinite
       ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp K.subtype)) f.val)
     (hZ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f.val)
     (hχ : f.val ∈ leftEquivariant I (Circle.toUnits.comp χ)) (hS : ∀ x, ∃ δ : Δ, δ • x ∈ S)
-    (hdecay : f.val ∈ cuspForms I Γ K N H.one_le →
-      HasRapidDecay (fun x : S ↦ H x) (S.domRestrict f.val.val)) :
-    List.TFAE [f.val ∈ cuspForms I Γ K N H.one_le,
+    (hdecay : f.val ∈ cuspForms I Γ K N h →
+      HasRapidDecay (fun x : S ↦ height x) (S.domRestrict f.val.val)) :
+    List.TFAE [f.val ∈ cuspForms I Γ K N h,
       ∃ c : ℝ, ∀ x, ‖f.val.val x‖ ≤ c,
-      HasRapidDecay (fun x ↦ ⨅ δ : Δ, H (δ • x)) f.val.val] := by
-  tfae_have 1 → 3 := fun h ↦ (hdecay h).iInf_smul H.nonneg (norm_apply_smul hχ) hS
-  tfae_have 3 → 2 := fun h ↦ by simpa using hasRapidDecay_iff.1 h 0
+      HasRapidDecay (fun x ↦ ⨅ δ : Δ, height (δ • x)) f.val.val] := by
+  tfae_have 1 → 3 := fun hf ↦
+    (hdecay hf).iInf_smul (fun x ↦ zero_le_one.trans (h x)) (norm_apply_smul hχ) hS
+  tfae_have 3 → 2 := fun hf ↦ by simpa using hasRapidDecay_iff.1 hf 0
   tfae_have 2 → 1 := fun ⟨c, hc⟩ ↦ mem_cuspForms_of_forall_norm_le hcusp hK hZ hc
   tfae_finish
 
