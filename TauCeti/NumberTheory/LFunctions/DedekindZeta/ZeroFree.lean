@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Meromorphic.ZeroFree
 public import TauCeti.NumberTheory.LFunctions.DedekindZeta.Cyclotomic
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 
@@ -62,6 +63,34 @@ theorem meromorphicOrderAt_dedekindZetaC_pos_iff_exists_primitiveCharacter (s : 
     exact hχ.trans_le (Finset.single_le_sum
       (fun ψ _ ↦ (ψ.primitiveCharacter.analyticAt_LFunction (.inl hs)).meromorphicOrderAt_nonneg)
       (Finset.mem_univ χ))
+
+/-- A simple zero of cyclotomic zeta is carried by a unique primitive factor, itself
+with order one. The character indexing that factor is at the ambient level. -/
+theorem exists_primitiveCharacter_of_meromorphicOrderAt_dedekindZetaC_eq_one {s : ℂ}
+    (hs : meromorphicOrderAt (dedekindZetaC K) s = 1) :
+    ∃ χ : DirichletCharacter ℂ n, meromorphicOrderAt χ.primitiveCharacter.LFunction s = 1 ∧
+      ∀ ψ : DirichletCharacter ℂ n, 0 < meromorphicOrderAt ψ.primitiveCharacter.LFunction s →
+        ψ = χ := by
+  classical
+  obtain ⟨χ, hχ⟩ :=
+    (meromorphicOrderAt_dedekindZetaC_pos_iff_exists_primitiveCharacter n s).mp
+      (show 0 < meromorphicOrderAt (dedekindZetaC K) s by rw [hs]; exact zero_lt_one)
+  obtain ⟨hz, hreg⟩ := χ.primitiveCharacter.meromorphicOrderAt_LFunction_pos_iff.mp hχ
+  have hlt := χ.primitiveCharacter.re_lt_one_of_LFunction_eq_zero hreg hz
+  have hne : s ≠ 1 := by rintro rfl; simp at hlt
+  let f (ψ : DirichletCharacter ℂ n) := analyticOrderNatAt ψ.primitiveCharacter.LFunction s
+  have hord (ψ : DirichletCharacter ℂ n) :
+      meromorphicOrderAt ψ.primitiveCharacter.LFunction s = (f ψ : ℤ) :=
+    ψ.primitiveCharacter.meromorphicOrderAt_LFunction_eq_analyticOrderNatAt (.inl hne)
+  rw [meromorphicOrderAt_dedekindZetaC_eq_sum_primitiveCharacter n] at hs
+  simp_rw [hord] at hs
+  rw [← WithTop.coe_sum] at hs
+  have hsum : ∑ ψ, f ψ = 1 := by exact_mod_cast hs
+  obtain ⟨τ, hτ⟩ := Fintype.exists_eq_ite_of_sum_eq_one hsum
+  refine ⟨τ, ?_, fun ψ hψ ↦ ?_⟩
+  · simp [hord, hτ]
+  · by_contra h
+    simp [hord, hτ, h] at hψ
 
 /-- Cyclotomic Dedekind zeta is zero-free right of any threshold if and only if all of its
 primitive Dirichlet L-factors are zero-free there. -/
