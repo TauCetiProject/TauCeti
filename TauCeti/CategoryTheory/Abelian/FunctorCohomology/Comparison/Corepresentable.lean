@@ -34,7 +34,9 @@ along it is bijective (`CategoryTheory.Functor.isExtComparisonBijective_pointsCo
 comparison for the points of `φ.obj c` is bijective when `φ` is fully faithful
 (`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_obj`), and the comparison for the
 points of an object with no map into the image of `φ` and zero coefficient value is bijective
-(`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_of_isEmpty`).
+(`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_of_isEmpty`). The points may be taken
+through `coyoneda` or `uliftCoyoneda`
+(`CategoryTheory.Functor.isExtComparisonBijective_coyoneda_iff_uliftCoyoneda`).
 
 ## References
 
@@ -273,6 +275,23 @@ lemma isExtComparisonBijective_coyoneda_of_isEmpty
     φ (𝟙 (φ ⋙ F)) (𝟙 (φ ⋙ Y))).2
     ⟨Function.bijective_of_subsingleton' _,
       fun n ↦ TauCeti.subsingleton_ext_of_isZero_left hzero _ (n + 1)⟩
+
+/-- The comparison along `φ` for the points of `A` is bijective exactly when it is bijective for
+the points of `A` taken through `uliftCoyoneda`. -/
+lemma isExtComparisonBijective_coyoneda_iff_uliftCoyoneda
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
+    {F : C ⥤ AddCommGrpCat.{w}} {F' : C' ⥤ AddCommGrpCat.{w}} (β : φ ⋙ F ⟶ F') (A : C) :
+    IsExtComparisonBijective.{t, t'} φ β
+        (𝟙 (φ ⋙ (coyoneda.obj (Opposite.op A) ⋙ AddCommGrpCat.free))) ↔
+      IsExtComparisonBijective.{t, t'} φ β
+        (freeComparisonMap φ (𝟙 (φ ⋙ uliftCoyoneda.{w}.obj (Opposite.op A)))) := by
+  let e : coyoneda.obj (Opposite.op A) ⋙ AddCommGrpCat.free ≅
+      uliftCoyoneda.{w}.obj (Opposite.op A) ⋙ AddCommGrpCat.free :=
+    isoWhiskerRight (NatIso.ofComponents fun _ ↦ Equiv.ulift.symm.toIso) _
+  simp only [isExtComparisonBijective_iff, TauCeti.forall_bijective_iff_forall_bijectiveUpTo]
+  exact forall_congr' fun r ↦ bijectiveUpTo_extComparison_iff_of_iso φ β e
+    (isoWhiskerLeft φ e ≪≫ (Functor.associator _ _ _).symm)
+    (by rw [freeComparisonMap_id]; ext; rfl)
 
 end PointsComparison
 
