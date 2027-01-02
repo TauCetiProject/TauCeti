@@ -88,7 +88,13 @@ theorem algebraicClosure_bot_le_fieldRange_algebraMap_comp {s : ResidueField R �
     (hs : ∀ a, residue R (s a) = a) :
     (algebraicClosure (⊥ : Subfield K) K).toSubfield ≤ ((algebraMap R K).comp s).fieldRange := by
   set E := ((algebraMap R K).comp s).fieldRange
-  have : IsIntegrallyClosedIn E.toSubring K := isIntegrallyClosedIn_fieldRange_algebraMap_comp hs
-  exact Subring.integralClosure_le_iff.mpr fun r ↦ (bot_le : ⊥ ≤ E) r.property
+  have : IsIntegrallyClosedIn E K := isIntegrallyClosedIn_fieldRange_algebraMap_comp hs
+  intro x hx
+  rw [IntermediateField.mem_toSubfield, mem_algebraicClosure_iff'] at hx
+  -- The prime subfield `⊥` of `K` lies in `E`, so `x` is also integral over `E`.
+  let : Algebra (⊥ : Subfield K) E := (Subfield.inclusion bot_le).toAlgebra
+  have : IsScalarTower (⊥ : Subfield K) E K := .of_algebraMap_eq fun _ ↦ rfl
+  obtain ⟨y, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp (hx.tower_top (A := E))
+  exact y.property
 
 end TauCeti
