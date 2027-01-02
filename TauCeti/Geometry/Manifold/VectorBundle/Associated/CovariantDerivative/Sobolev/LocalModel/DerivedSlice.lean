@@ -40,8 +40,8 @@ slice are invariant under the stabilizer of `Θ`.
 
 * `TauCeti.AssociatedBundle.sobolevGaugeTransform_mem_sobolevDerivedCurvatureSlice`: the stabilizer
   of `Θ` preserves the derived curvature slice.
-* `TauCeti.AssociatedBundle.exists_isOpen_subset_forall_smul_add_eq_iff`: the comparison of gauge
-  equivalence with the action of the stabilizer of `Θ`.
+* `TauCeti.AssociatedBundle.exists_isOpen_subset_forall_mem_sobolevDerivedCurvatureSlice_smul_add_eq_iff`:
+  the comparison of gauge equivalence on the slice with the action of the stabilizer of `Θ`.
 * `eventually_exists_mem_sobolevDerivedCurvatureSlice_and_mpullback_gaugeMap_eq`, in the namespace
   `TauCeti.AssociatedBundle`: the slice is complete, up to gauge transformations `exp ξ` for
   sections `ξ` with values in `𝔨_ss`.
@@ -214,8 +214,8 @@ of `0` in `H^s` contains an open neighbourhood `W` of `0` with the following pro
 * For `η` and `η'` in the slice and in `W`, a gauge transformation carries `Θ + η` to `Θ + η'` if
   and only if it fixes `Θ` and carries `η` to `η'`. For `η' = η` this describes the stabilizer of
   `Θ + η`. -/
-theorem exists_isOpen_subset_forall_smul_add_eq_iff (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
-    {N : Set (B.sobolevSpace s)} (hN : N ∈ 𝓝 0) :
+theorem exists_isOpen_subset_forall_mem_sobolevDerivedCurvatureSlice_smul_add_eq_iff
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {N : Set (B.sobolevSpace s)} (hN : N ∈ 𝓝 0) :
     ∃ W ⊆ N, IsOpen W ∧ 0 ∈ W ∧
       (∀ u ∈ gaugeStabilizer Θ, ∀ a ∈ W ∩ sobolevDerivedCurvatureSlice β hΘ B s,
         sobolevGaugeTransform hΘ B s u a ∈ W ∩ sobolevDerivedCurvatureSlice β hΘ B s) ∧

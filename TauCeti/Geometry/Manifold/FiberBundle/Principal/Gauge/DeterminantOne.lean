@@ -114,9 +114,9 @@ theorem finite_gaugeStabilizer_inf_detOneGaugeGroup (h : adDerivedCohomologyZero
   set H := gaugeStabilizer A ⊓ detOneGaugeGroup IB IU P
   -- The ineffective kernel has finite index in the stabilizer, hence in its subgroup `H`.
   have hfin := finiteIndex_gaugeIneffectiveKernel_subgroupOf_gaugeStabilizer hβ hA h
-  have : (I.subgroupOf H).FiniteIndex :=
-    inferInstanceAs ((I.subgroupOf (gaugeStabilizer A)).comap
-      (Subgroup.inclusion (inf_le_left : H ≤ gaugeStabilizer A))).FiniteIndex
+  have := Subgroup.isFiniteRelIndex_iff_finiteIndex.2 hfin
+  have : (I.subgroupOf H).FiniteIndex := Subgroup.isFiniteRelIndex_iff_finiteIndex.1
+    (Subgroup.isFiniteRelIndex_of_le_right I (inf_le_left : H ≤ gaugeStabilizer A))
   have hI := finite_gaugeIneffectiveKernel_inf_detOneGaugeGroup (n := n) (P := P) (IB := IB)
     (IU := IU)
   have : Finite (I.subgroupOf H) := by

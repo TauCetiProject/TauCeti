@@ -19,9 +19,12 @@ Let `P → Σ` be a principal `U(n)`-bundle over a closed connected oriented Rie
 genus `g`, of any degree, with a map `f : P → Q` to a principal `U(1)`-bundle which is equivariant
 along the determinant, for instance the determinant bundle. Let `Θ` be a connection form on `P` with
 central curvature, for instance of constant central curvature, such that `H⁰_Θ(𝔰𝔲(n), P) = 0`. This
-file is the local theorem at `Θ` for the moduli space of connections with the curvature of `Θ` and
-with the determinant connection of `Θ`, its pushforward to `Q`, modulo gauge transformations of
-determinant `1`.
+file proves ingredients at `Θ` of the local theorem for the moduli space of connections with the
+curvature of `Θ` and with the determinant connection of `Θ`, its pushforward to `Q`, modulo gauge
+transformations of determinant `1`: a symplectic chart, its dimension, the description of gauge
+equivalence in the chart by the residual group, and the completeness of the chart. The open
+embedding of the quotient of the chart by the residual group in the moduli space is not proved
+here.
 
 * The connections `Θ + η` near `Θ` with the curvature and the determinant connection of `Θ`, in
   Coulomb gauge relative to `Θ`, form a symplectic manifold. Its charts are the charts
@@ -34,7 +37,8 @@ determinant `1`.
   central part of `H¹`, of dimension `2g`, which is present when the determinant connection varies,
   is absent.
 * The residual group, the stabilizer of `Θ` in the group of gauge transformations of determinant
-  `1`, is finite. Near `Θ` it alone accounts for the gauge equivalences between points of the chart,
+  `1`, is finite (`TauCeti.PrincipalBundle.finite_gaugeStabilizer_inf_detOneGaugeGroup`). Near `Θ`
+  it alone accounts for the gauge equivalences between points of the chart,
   and every connection near `Θ` with the curvature and the determinant connection of `Θ` is moved
   into the chart by a gauge transformation of determinant `1`.
 
@@ -47,7 +51,7 @@ equivalent, by
 All in the namespace `TauCeti.AssociatedBundle`.
 
 * `DerivedSymplecticChart.exists_isOpen_forall_detOneGaugeGroup_smul_add_eq_iff`: the residual group
-  is finite and describes gauge equivalence in the chart, and the chart is complete.
+  describes gauge equivalence in the chart, and the chart is complete.
 * `finrank_sobolevDerivedHarmonicOneForms_unitaryGroup_add_eq`: the dimension of the chart.
 
 ## References
@@ -143,14 +147,14 @@ variable [IsIsometricSMul (Matrix.unitaryGroup k ℂ) (AdjointModule IU (Matrix.
   {o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin 2)}
 
 include hβ hfφ in
-/-- **The local theorem for a unitary bundle with fixed determinant connection.** Let `Θ` be a
-connection form with central curvature on a principal `U(n)`-bundle `P` over a closed connected
-oriented Riemannian surface, with `H⁰_Θ(𝔰𝔲(n), P) = 0`, and let `f : P → Q` be a smooth map to a
-principal `U(1)`-bundle which is equivariant along the determinant. Let `D` be a symplectic chart of
-the connections in Coulomb gauge relative to `Θ` with the curvature and the determinant connection
-of `Θ`. Then the residual group `Γ`, the stabilizer of `Θ` in the group of gauge transformations of
-determinant `1`, is finite, and there is an open neighbourhood `W` of `0` in `H^s` with the
-following properties.
+/-- **Gauge equivalence in a chart with fixed determinant connection.** Let `Θ` be a connection form
+with central curvature on a principal `U(n)`-bundle `P` over a closed connected oriented Riemannian
+surface, and let `f : P → Q` be a smooth map to a principal `U(1)`-bundle which is equivariant along
+the determinant. Let `D` be a symplectic chart of the connections in Coulomb gauge relative to `Θ`
+with the curvature and the determinant connection of `Θ`, and let `Γ` be the residual group, the
+stabilizer of `Θ` in the group of gauge transformations of determinant `1`. It is finite when
+`H⁰_Θ(𝔰𝔲(n), P) = 0`, by `TauCeti.PrincipalBundle.finite_gaugeStabilizer_inf_detOneGaugeGroup`.
+There is an open neighbourhood `W` of `0` in `H^s` with the following properties.
 
 * The points of the slice in `W` are in the range of the chart `D`, and `Γ` preserves them.
 * For `η` and `η'` in the slice and in `W`, a gauge transformation of determinant `1` carries
@@ -161,9 +165,7 @@ following properties.
 theorem DerivedSymplecticChart.exists_isOpen_forall_detOneGaugeGroup_smul_add_eq_iff
     [PreconnectedSpace M] {hs : finrank ℝ (CoordinateSpace n) < 2 * s}
     (D : DerivedSymplecticChart β hΘ hκ o B hs)
-    (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0)
-    (hss : adDerivedCohomologyZero hβ hΘ = ⊥) :
-    Finite (gaugeStabilizer Θ ⊓ detOneGaugeGroup I₀ IU P : Subgroup (gaugeGroup U P I₀ IU)) ∧
+    (hF : ∀ x v z, β ((gaugeCurvature β Θ).val x v) z = 0) :
     ∃ W : Set (B.sobolevSpace s), IsOpen W ∧ 0 ∈ W ∧
       W ∩ sobolevDerivedCurvatureSlice β hΘ B s ⊆ range D ∧
       (∀ u ∈ gaugeStabilizer Θ ⊓ detOneGaugeGroup I₀ IU P,
@@ -186,10 +188,8 @@ theorem DerivedSymplecticChart.exists_isOpen_forall_detOneGaugeGroup_smul_add_eq
             W ∩ sobolevDerivedCurvatureSlice β hΘ B s ∧
           ∃ u : gaugeGroup U P I₀ IU, u ∈ detOneGaugeGroup I₀ IU P ∧
             u • (Θ + ζ.val) = Θ + η.val := by
-  have : Nontrivial (CoordinateSpace n) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [← o.card_eq]; simp)
   obtain ⟨W, hW, hW0, hWD, hWinv, h, hcomplete⟩ := D.exists_isOpen_forall_smul_add_eq_iff hβ hF
-  refine ⟨finite_gaugeStabilizer_inf_detOneGaugeGroup hβ hΘ hss, W, hW, hW0, hWD,
+  refine ⟨W, hW, hW0, hWD,
     fun u hu ↦ hWinv u hu.1, fun η η' hη hη' u hu ↦ (h η η' hη hη' u).trans
       (and_congr_left fun _ ↦ (and_iff_left hu).symm), ?_⟩
   filter_upwards [hcomplete] with a ha ζ hζa hζ hζdet

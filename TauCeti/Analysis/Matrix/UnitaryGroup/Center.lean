@@ -9,20 +9,21 @@ public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.CStarAlgebra.Unitary.Span
-import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 
 /-!
 # The centre of the unitary group
 
 The centre of `U(n)` consists of the unit scalars `c • 1`, since the unitary matrices span the
-matrix algebra. Only finitely many of them have determinant `c ^ n = 1`.
+matrix algebra. Only finitely many central elements have determinant `1`, as they are central in
+`SU(n)`.
 
 ## Main results
 
 * `Matrix.UnitaryGroup.center_eq_range_scalarHom`: the centre of `U(n)` is the group of unit
   scalars.
-* `Matrix.UnitaryGroup.finite_ker_detCircle_inf_center`: the central elements of `SU(n)` are finite
-  in number.
+* `Matrix.UnitaryGroup.finite_ker_detCircle_inf_center`: the central elements of `U(n)` of
+  determinant `1` are finite in number.
 -/
 
 public section
@@ -55,23 +56,21 @@ theorem center_eq_range_scalarHom :
   obtain ⟨c, hc⟩ := mem_range_scalar_of_commute_single fun i j _ ↦ (h (single i j 1)).symm
   exact mem_range_scalarHom_iff.2 ⟨c, hc.symm⟩
 
-/-- The central elements of `U(n)` of determinant `1` are finite in number: they are the scalars
-`c • 1` with `c ^ n = 1`. -/
+/-- The central elements of `U(n)` of determinant `1` are finite in number: they are central in
+`SU(n)`, whose centre is finite (`Matrix.specialUnitaryGroup.finite_center`). -/
 theorem finite_ker_detCircle_inf_center :
     Finite ((detCircle : unitaryGroup n ℂ →* Circle).ker ⊓ Subgroup.center (unitaryGroup n ℂ) :
       Subgroup (unitaryGroup n ℂ)) := by
-  rcases isEmpty_or_nonempty n with hn | hn
-  · have : Subsingleton (unitaryGroup n ℂ) := ⟨fun _ _ ↦ Subtype.ext (Subsingleton.elim _ _)⟩
-    infer_instance
-  refine Set.Finite.subset (((Polynomial.nthRootsFinset (Fintype.card n) (1 : ℂ)).finite_toSet.image
-    (scalar n)).preimage Subtype.val_injective.injOn) fun U hU ↦ ?_
-  obtain ⟨hdet, hcen⟩ := hU
-  rw [SetLike.mem_coe, center_eq_range_scalarHom] at hcen
-  obtain ⟨c, hc⟩ := mem_range_scalarHom_iff.1 hcen
-  refine ⟨c, ?_, hc.symm⟩
-  rw [SetLike.mem_coe, Polynomial.mem_nthRootsFinset Fintype.card_pos]
-  have h := (mem_specialUnitaryGroup_iff.1
-    (mem_ker_detCircle_iff_mem_specialUnitaryGroup.1 hdet)).2
-  rwa [hc, scalar_apply, det_diagonal, Finset.prod_const, Finset.card_univ] at h
+  -- Each such element is a central element of `SU(n)`, and it is determined by its matrix.
+  refine Finite.of_injective (β := Subgroup.center (specialUnitaryGroup n ℂ))
+    (fun U ↦ ⟨⟨U.val.val, mem_ker_detCircle_iff_mem_specialUnitaryGroup.1
+      (Subgroup.mem_inf.1 U.property).1⟩, Subgroup.mem_center_iff.2 fun V ↦ ?_⟩) fun U V h ↦ ?_
+  · have hV := Subgroup.mem_center_iff.1 (Subgroup.mem_inf.1 U.property).2
+      ⟨V, specialUnitaryGroup_le_unitaryGroup V.property⟩
+    rw [Subtype.ext_iff, Submonoid.coe_mul, Submonoid.coe_mul] at hV
+    rw [Subtype.ext_iff, Submonoid.coe_mul, Submonoid.coe_mul]
+    exact hV
+  · exact Subtype.ext (Subtype.ext (congrArg (fun w : Subgroup.center (specialUnitaryGroup n ℂ) ↦
+      (w.val.val : Matrix n n ℂ)) h))
 
 end Matrix.UnitaryGroup

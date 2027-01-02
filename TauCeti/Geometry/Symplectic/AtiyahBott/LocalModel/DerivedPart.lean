@@ -34,7 +34,7 @@ The chart describes gauge equivalence near `Θ`. On an open part of it, two conn
 `Θ + η'` are related by a gauge transformation exactly when it fixes `Θ` and carries `η` to `η'`.
 Every connection near `Θ` with the curvature and the central part of `Θ` is moved into this part by
 `exp ξ` for a section `ξ` with values in `𝔨_ss`. If only the ineffective kernel of the gauge action
-fixes `Θ`, then distinct points of the chart are not gauge equivalent.
+fixes `Θ`, then distinct points of the chart near `Θ` are not gauge equivalent.
 
 For a unitary bundle this is the local model with fixed determinant connection; see
 `TauCeti.Geometry.Symplectic.AtiyahBott.LocalModel.FixedDeterminant`.
@@ -230,13 +230,14 @@ theorem exists_isOpen_forall_smul_add_eq_iff
             (Θ + ζ.val) = Θ + η.val := by
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   obtain ⟨N, hN, hND⟩ := D.exists_range_eq
-  obtain ⟨W, hWN, hW, hW0, hWinv, h⟩ := exists_isOpen_subset_forall_smul_add_eq_iff β hΘ B hs hN
+  obtain ⟨W, hWN, hW, hW0, hWinv, h⟩ :=
+    exists_isOpen_subset_forall_mem_sobolevDerivedCurvatureSlice_smul_add_eq_iff β hΘ B hs hN
   exact ⟨W, hW, hW0, fun a ha ↦ hND.ge ⟨hWN ha.1, ha.2⟩, hWinv, h,
     eventually_exists_mem_sobolevDerivedCurvatureSlice_and_mpullback_gaugeMap_eq hΘ B hβ hF hs
       (hW.mem_nhds hW0)⟩
 
-/-- **At a connection with the smallest possible stabilizer the charts are charts of the moduli
-set.** Suppose that the stabilizer of `Θ` consists of the ineffective kernel, the gauge
+/-- **At a connection with the smallest possible stabilizer, the chart is injective into gauge
+classes near `Θ`.** Suppose that the stabilizer of `Θ` consists of the ineffective kernel, the gauge
 transformations that fix every connection, as at an irreducible unitary connection. Then distinct
 points of the slice near `Θ` are not gauge equivalent. So the map from a neighbourhood of `0` in the
 symplectic chart to the set of gauge equivalence classes is injective. -/
@@ -251,7 +252,8 @@ theorem exists_isOpen_forall_eq_of_mem_orbit
           W ∩ sobolevDerivedCurvatureSlice β hΘ B s →
         Θ + η'.val ∈ MulAction.orbit (gaugeGroup G P I₀ IG) (Θ + η.val) → η = η' := by
   obtain ⟨N, hN, hND⟩ := D.exists_range_eq
-  obtain ⟨W, hWN, hW, hW0, -, h⟩ := exists_isOpen_subset_forall_smul_add_eq_iff β hΘ B hs hN
+  obtain ⟨W, hWN, hW, hW0, -, h⟩ :=
+    exists_isOpen_subset_forall_mem_sobolevDerivedCurvatureSlice_smul_add_eq_iff β hΘ B hs hN
   refine ⟨W, hW, hW0, fun a ha ↦ hND.ge ⟨hWN ha.1, ha.2⟩, fun η η' hη hη' ⟨u, hu⟩ ↦ ?_⟩
   have huΘ := ((h η η' hη hη' u).1 hu).1
   -- The gauge transformation `u` fixes every connection, in particular `Θ + η`.
