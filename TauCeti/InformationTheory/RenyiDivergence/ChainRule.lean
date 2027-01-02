@@ -9,6 +9,7 @@ public import Mathlib.Probability.Kernel.Posterior
 public import TauCeti.InformationTheory.RenyiDivergence.Conditional
 public import TauCeti.InformationTheory.RenyiDivergence.RenyiMeasure
 import Mathlib.InformationTheory.KullbackLeibler.ChainRule
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.InformationTheory.Hellinger.CompProd
 import TauCeti.InformationTheory.RenyiDivergence.DataProcessing
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
@@ -17,7 +18,7 @@ import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 /-!
 # The chain rule for the Rényi divergence
 
-For finite measures `P`, `Q` on `X`, Markov kernels `κ`, `η` from `X` to `Y` and an order `α ≠ 0`,
+For σ-finite measures `P`, `Q` on `X`, Markov kernels `κ`, `η` from `X` to `Y` and an order `α ≠ 0`,
 `D_α(P ⊗ₘ κ ‖ Q ⊗ₘ η) = D_α(P ‖ Q) + D_α(ρ ⊗ₘ κ ‖ ρ ⊗ₘ η)`,
 where `ρ` is the Rényi measure `TauCeti.renyiMeasure α P Q`. For this identity `X` and `Y` are
 arbitrary measurable spaces; the form with the posterior kernels, which disintegrates over `Y`,
@@ -98,26 +99,31 @@ private theorem renyiDiv_compProd_eq_add_condRenyiDiv_of_ne_top (hα₀ : α ≠
   rw [hellingerIntegral_smul_withDensity_rnDeriv_rpow_compProd h hne
     (ENNReal.inv_ne_top.mpr h0), ← mul_assoc, ENNReal.mul_inv_cancel h0 htop, one_mul]
 
-/-- **Chain rule** for the Rényi divergence of order `α ≠ 0`: for finite measures `P`, `Q` and
+/-- **Chain rule** for the Rényi divergence of order `α ≠ 0`: for σ-finite measures `P`, `Q` and
 Markov kernels `κ`, `η`, on arbitrary measurable spaces, the divergence of the joint laws is the
 divergence of the first marginals plus the conditional divergence of the kernels given the Rényi
 measure of `P` and `Q`. If `D_α(P ‖ Q) = ∞` both sides are `∞`. For `α < 0` the statement concerns
 the conventional values of `renyiDiv`. -/
-theorem renyiDiv_compProd_eq_add_condRenyiDiv (hα₀ : α ≠ 0) (P Q : Measure X) [IsFiniteMeasure P]
-    [IsFiniteMeasure Q] (κ η : Kernel X Y) [IsMarkovKernel κ] [IsMarkovKernel η] :
+theorem renyiDiv_compProd_eq_add_condRenyiDiv (hα₀ : α ≠ 0) (P Q : Measure X) [SigmaFinite P]
+    [SigmaFinite Q] (κ η : Kernel X Y) [IsMarkovKernel κ] [IsMarkovKernel η] :
     renyiDiv α (P ⊗ₘ κ) (Q ⊗ₘ η) =
       renyiDiv α P Q + condRenyiDiv α κ η (renyiMeasure α P Q) := by
   rcases eq_or_ne α 1 with rfl | hα
   · rw [renyiMeasure_one, condRenyiDiv_def]
-    simp only [renyiDiv_one_def, Measure.inv_measure_univ_smul_compProd]
+    simp only [Measure.renyiDiv_one_def, Measure.inv_measure_univ_smul_compProd]
     exact klDiv_compProd_eq_add _ _ _ _
   by_cases hD : renyiDiv α P Q = ∞
   · -- The first marginals already have infinite divergence.
     rw [hD, top_add, eq_top_iff, ← hD]
     conv_lhs => rw [← Measure.fst_compProd P κ, ← Measure.fst_compProd Q η]
     exact renyiDiv_map_le α _ _ measurable_fst.aemeasurable measurable_fst.aemeasurable
-  -- A finite divergence forces both measures to be nonzero. Normalize them.
+  -- A finite divergence forces both measures to be finite and nonzero. Normalize them.
+  have : IsFiniteMeasure P := ⟨lt_top_iff_ne_top.mpr fun htop ↦ hD <| by
+    rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero hα₀, htop, ENNReal.inv_top, zero_smul,
+      renyiDiv_zero_measure_left hα]⟩
   have : NeZero P := ⟨fun h ↦ hD (h ▸ renyiDiv_zero_measure_left hα Q)⟩
+  have : IsFiniteMeasure Q := ⟨lt_top_iff_ne_top.mpr fun htop ↦
+    hD (renyiDiv_eq_top_of_measure_univ_eq_top α P htop)⟩
   have : NeZero Q := ⟨fun h ↦ hD (h ▸ renyiDiv_zero_measure_right α P)⟩
   obtain ⟨a, ha₀, ha, hP⟩ := P.exists_inv_measure_univ_smul_eq_smul
   obtain ⟨b, hb₀, hb, hQ⟩ := Q.exists_inv_measure_univ_smul_eq_smul
@@ -125,12 +131,7 @@ theorem renyiDiv_compProd_eq_add_condRenyiDiv (hα₀ : α ≠ 0) (P Q : Measure
   have : IsProbabilityMeasure (b • Q) := hQ ▸ inferInstance
   have key := renyiDiv_compProd_eq_add_condRenyiDiv_of_ne_top hα₀ hα (a • P) (b • Q) κ η
     (by rwa [renyiDiv_smul_smul α P Q ha₀ ha hb₀ hb])
-  have hc₀ : a ^ α * b ^ (1 - α) ≠ 0 :=
-    mul_ne_zero (ENNReal.rpow_pos (pos_iff_ne_zero.mpr ha₀) ha).ne'
-      (ENNReal.rpow_pos (pos_iff_ne_zero.mpr hb₀) hb).ne'
-  have hc : a ^ α * b ^ (1 - α) ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_ne_zero ha₀ ha)
-      (ENNReal.rpow_ne_top_of_ne_zero hb₀ hb)
+  obtain ⟨hc₀, hc⟩ := ENNReal.rpow_mul_rpow_ne_zero_ne_top ha₀ ha hb₀ hb α (1 - α)
   rwa [Measure.compProd_smul_left, Measure.compProd_smul_left,
     renyiDiv_smul_smul α (P ⊗ₘ κ) (Q ⊗ₘ η) ha₀ ha hb₀ hb, renyiDiv_smul_smul α P Q ha₀ ha hb₀ hb,
     renyiMeasure_smul_smul α P Q ha₀ ha hb₀ hb, condRenyiDiv_smul α κ η _ hc₀ hc] at key

@@ -426,7 +426,7 @@ theorem map_cond_preimage {μ : Measure Ω} {f : Ω → β} (hf : AEMeasurable f
   have key {u : Set β} (hu : MeasurableSet u) : (μ[|f ⁻¹' u]).map f = (μ.map f)[|u] := by
     rw [cond, cond, Measure.restrict_map_of_aemeasurable hf hu,
       Measure.map_apply_of_aemeasurable hf hu]
-    have h := Measure.inv_measure_univ_smul_map (μ := μ.restrict (f ⁻¹' u)) hf.restrict
+    have h := (hf.restrict (s := f ⁻¹' u)).inv_measure_univ_smul_map
     rw [Measure.map_apply_univ hf.restrict, Measure.restrict_apply_univ] at h
     exact h.symm
   rw [cond_congr_ae (hf.quasiMeasurePreserving.preimage_ae_eq ht.toMeasurable_ae_eq.symm),

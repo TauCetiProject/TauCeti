@@ -8,7 +8,6 @@ module
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
-import Mathlib.Probability.Kernel.Composition.RadonNikodym
 import TauCeti.InformationTheory.Hellinger.CompProd
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.RenyiDivergence.DataProcessing
@@ -16,6 +15,7 @@ import TauCeti.InformationTheory.RenyiDivergence.Limit
 import TauCeti.InformationTheory.RenyiDivergence.Prod
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.Probability.Kernel.Composition.LebesgueDecomposition
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -28,9 +28,10 @@ This is the computation behind the adaptive composition of mechanisms in Rényi 
 
 After normalization `μ` and `ν` are probability measures or `0`; at the order `0`, `μ` is first
 replaced by an equivalent finite measure. For probability measures, suppose that `X` is countable or
-`Y` is countably generated. At the order `0`, the joint density is positive where the density of `μ`
-and the density of `κ x` are both positive, so the set where it is positive has `ν ⊗ₘ η`-mass at
-least `exp (-c) ν {dμ/dν > 0}`. For `α > 1` and finite divergences the Hellinger integral of the
+`Y` is countably generated. At the order `0`, the `ν ⊗ₘ η`-mass of the set where the joint density
+is positive is the integral, over the set where `dμ/dν > 0`, of the `η x`-mass of the set where
+`d(κ x)/d(η x) > 0` (`MeasureTheory.Measure.compProd_setOf_rnDeriv_pos`), so it is at least
+`exp (-c) ν {dμ/dν > 0}`. For `α > 1` and finite divergences the Hellinger integral of the
 joint laws is the integral of `H_α(κ x, η x) ≤ exp ((α - 1) c)` with a weight whose total is the
 Hellinger integral of `μ` and `ν` (`TauCeti.hellingerIntegral_compProd`). For `0 < α < 1` the
 inequality between the integrals reverses, and so does the division by `α - 1 < 0`. Up to a null
@@ -74,73 +75,39 @@ private theorem renyiDiv_one_compProd_le [MeasurableSpace.CountableOrCountablyGe
     [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
     (hc : ∀ᵐ x ∂μ, renyiDiv 1 (κ x) (η x) ≤ c) :
     renyiDiv 1 (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv 1 μ ν + c := by
-  rw [renyiDiv_one, renyiDiv_one, klDiv_compProd_eq_add_lintegral]
+  rw [Measure.renyiDiv_one, Measure.renyiDiv_one, klDiv_compProd_eq_add_lintegral]
   gcongr
   refine (lintegral_mono_ae (g := fun _ ↦ c) (hc.mono fun x hx ↦ ?_)).trans_eq (by simp)
-  rwa [renyiDiv_one] at hx
-
-/-- The set where the joint density is positive contains the points at which the densities of the
-first marginals and of the kernels are positive, which bounds its mass from below. -/
-private lemma setLIntegral_le_compProd_setOf_rnDeriv_pos
-    [MeasurableSpace.CountableOrCountablyGenerated X Y] (μ ν : Measure X) [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] (κ η : Kernel X Y) [IsFiniteKernel κ] [IsFiniteKernel η] :
-    ∫⁻ x in {x | 0 < μ.rnDeriv ν x}, η x {y | 0 < κ.rnDeriv η x y} ∂ν ≤
-      (ν ⊗ₘ η) {z | 0 < (μ ⊗ₘ κ).rnDeriv (ν ⊗ₘ η) z} := by
-  set A : Set X := {x | 0 < μ.rnDeriv ν x}
-  have hA : MeasurableSet A := measurableSet_lt measurable_const (μ.measurable_rnDeriv ν)
-  set S : Set (X × Y) := {z | 0 < κ.rnDeriv η z.1 z.2}
-  set T : Set (X × Y) := {z | 0 < (μ ⊗ₘ κ).rnDeriv (ν ⊗ₘ η) z}
-  have hS : MeasurableSet S := measurableSet_lt measurable_const (Kernel.measurable_rnDeriv κ η)
-  have hT : MeasurableSet T :=
-    measurableSet_lt measurable_const (Measure.measurable_rnDeriv _ _)
-  have hST : ∀ᵐ z ∂(ν.restrict A ⊗ₘ η), z ∈ S → z ∈ T := by
-    filter_upwards [(Measure.restrict_le_self.absolutelyContinuous.compProd_left η).ae_le
-        (rnDeriv_measure_compProd μ ν κ η),
-      ((Measure.restrict_setOf_rnDeriv_pos_absolutelyContinuous μ ν).compProd_left η).ae_le
-        (rnDeriv_measure_compProd_right μ κ η),
-      Measure.ae_compProd_of_ae_fst η hA (ae_restrict_mem hA)] with z hz _ hzA hzS
-    simp only [T, mem_ofPred_eq, hz]
-    exact ENNReal.mul_pos (ne_of_gt hzA) (ne_of_gt hzS)
-  calc ∫⁻ x in A, η x (Prod.mk x ⁻¹' S) ∂ν
-      = (ν.restrict A ⊗ₘ η) S := (Measure.compProd_apply hS).symm
-    _ ≤ (ν.restrict A ⊗ₘ η) T := measure_mono_ae hST
-    _ = ∫⁻ x in A, η x (Prod.mk x ⁻¹' T) ∂ν := Measure.compProd_apply hT
-    _ ≤ (ν ⊗ₘ η) T := (setLIntegral_le_lintegral _ _).trans_eq (Measure.compProd_apply hT).symm
+  rwa [Measure.renyiDiv_one] at hx
 
 /-- The chain bound at the order `0`. -/
 private theorem renyiDiv_zero_compProd_le [MeasurableSpace.CountableOrCountablyGenerated X Y]
-    (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (κ η : Kernel X Y)
-    [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
+    (μ ν : Measure X) [IsFiniteMeasure μ] [IsProbabilityMeasure ν] (κ η : Kernel X Y)
+    [IsFiniteKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
     (hc : ∀ᵐ x ∂μ, renyiDiv 0 (κ x) (η x) ≤ c) :
     renyiDiv 0 (μ ⊗ₘ κ) (ν ⊗ₘ η) ≤ renyiDiv 0 μ ν + c := by
   rcases eq_or_ne c ∞ with rfl | hctop
   · rw [add_top]
     exact le_top
+  rw [Measure.renyiDiv_zero, Measure.renyiDiv_zero, add_comm]
   set A : Set X := {x | 0 < μ.rnDeriv ν x}
   -- The kernel bound says that `η x` gives mass at least `exp (-c)` to the set of positive density.
-  have hbound : ∀ᵐ x ∂(ν.restrict A), EReal.exp (-c) ≤ η x {y | 0 < κ.rnDeriv η x y} := by
+  have hbound : ∀ᵐ x ∂(ν.restrict A),
+      EReal.exp (-c) ≤ η x {y | 0 < (κ x).rnDeriv (η x) y} := by
     filter_upwards [(Measure.restrict_setOf_rnDeriv_pos_absolutelyContinuous μ ν).ae_le hc]
       with x hx
-    have hae : {y | 0 < κ.rnDeriv η x y} =ᵐ[η x] {y | 0 < (κ x).rnDeriv (η x) y} := by
-      refine Filter.eventuallyEqSet_iff.mpr ?_
-      filter_upwards [Kernel.rnDeriv_eq_rnDeriv_measure (κ := κ) (η := η) (a := x)] with y hy
-      simp only [hy]
     have hlog : 0 ≤ -ENNReal.log (η x {y | 0 < (κ x).rnDeriv (η x) y}) :=
       EReal.le_neg.mpr (by simpa using ENNReal.log_le_log_iff.mpr prob_le_one)
-    rw [renyiDiv_zero, ← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_toENNReal hlog,
+    rwa [Measure.renyiDiv_zero, ← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_toENNReal hlog,
       EReal.neg_le, ← EReal.exp_le_exp_iff, ENNReal.exp_log] at hx
-    rwa [measure_congr hae]
   have hmass : EReal.exp (-c) * ν A ≤ (ν ⊗ₘ η) {z | 0 < (μ ⊗ₘ κ).rnDeriv (ν ⊗ₘ η) z} :=
     calc EReal.exp (-c) * ν A
         = ∫⁻ _ in A, EReal.exp (-c) ∂ν := (setLIntegral_const _ _).symm
-      _ ≤ ∫⁻ x in A, η x {y | 0 < κ.rnDeriv η x y} ∂ν := lintegral_mono_ae hbound
-      _ ≤ _ := setLIntegral_le_compProd_setOf_rnDeriv_pos μ ν κ η
+      _ ≤ ∫⁻ x in A, η x {y | 0 < (κ x).rnDeriv (η x) y} ∂ν := lintegral_mono_ae hbound
+      _ = _ := (Measure.compProd_setOf_rnDeriv_pos μ ν κ η).symm
   -- Take minus the logarithm.
   have hlog : 0 ≤ -ENNReal.log (ν A) :=
     EReal.le_neg.mpr (by simpa using ENNReal.log_le_log_iff.mpr prob_le_one)
-  rw [renyiDiv_zero, renyiDiv_zero, add_comm]
-  change (-ENNReal.log ((ν ⊗ₘ η) {z | 0 < (μ ⊗ₘ κ).rnDeriv (ν ⊗ₘ η) z})).toENNReal ≤
-    c + (-ENNReal.log (ν A)).toENNReal
   refine (EReal.toENNReal_le_toENNReal (EReal.neg_le_neg_iff.mpr
     (ENNReal.log_le_log hmass))).trans_eq ?_
   rw [ENNReal.log_mul_add, EReal.log_exp, EReal.neg_add (.inl (by simpa)) (.inl (by simp)),
@@ -206,20 +173,12 @@ private theorem renyiDiv_compProd_le_of_isProbabilityMeasure {α : ℝ} (hα : 0
   obtain ⟨r, hr, h⟩ := μ.exists_measurable_hellingerIntegral_compProd_map_eq ν κ η
   have := Kernel.IsMarkovKernel.map κ hr
   have := Kernel.IsMarkovKernel.map η hr
-  have key {β : ℝ} (hβ₀ : 0 < β) (hβ₁ : β ≠ 1) :
-      renyiDiv β (μ ⊗ₘ κ.map r) (ν ⊗ₘ η.map r) = renyiDiv β (μ ⊗ₘ κ) (ν ⊗ₘ η) :=
-    renyiDiv_eq_of_hellingerIntegral_eq hβ₀.ne' hβ₁ (h β)
   -- The orders `0` and `1` are limits of the orders between them.
-  have heq : renyiDiv α (μ ⊗ₘ κ.map r) (ν ⊗ₘ η.map r) = renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) := by
-    rcases hα.eq_or_lt with rfl | hα
-    · refine tendsto_nhds_unique (Measure.tendsto_renyiDiv_nhdsGT_zero _ _)
-        ((Measure.tendsto_renyiDiv_nhdsGT_zero _ _).congr' ?_)
-      filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with β hβ using (key hβ.1 hβ.2.ne).symm
-    rcases eq_or_ne α 1 with rfl | hα₁
-    · refine tendsto_nhds_unique (Measure.tendsto_renyiDiv_nhdsLT_one _ _)
-        ((Measure.tendsto_renyiDiv_nhdsLT_one _ _).congr' ?_)
-      filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with β hβ using (key hβ.1 hβ.2.ne).symm
-    · exact key hα hα₁
+  have heq : renyiDiv α (μ ⊗ₘ κ.map r) (ν ⊗ₘ η.map r) = renyiDiv α (μ ⊗ₘ κ) (ν ⊗ₘ η) :=
+    (μ ⊗ₘ κ.map r).renyiDiv_eq_of_forall_ne_one _
+      (f := fun β ↦ renyiDiv β (μ ⊗ₘ κ) (ν ⊗ₘ η)) (Measure.tendsto_renyiDiv_nhdsGT_zero _ _)
+      (Measure.tendsto_renyiDiv_nhdsLT_one _ _)
+      (fun β hβ₀ hβ₁ ↦ renyiDiv_eq_of_hellingerIntegral_eq hβ₀.ne' hβ₁ (h β)) hα
   rw [← heq]
   refine renyiDiv_compProd_le_of_countableOrCountablyGenerated hα μ ν _ _ (hc.mono fun x hx ↦ ?_)
   rw [Kernel.map_apply _ hr, Kernel.map_apply _ hr]
@@ -235,7 +194,8 @@ private theorem renyiDiv_compProd_le_of_isZeroOrProbabilityMeasure {α : ℝ} (h
   · -- Both sides are `∞`, except at the order `1`, where both are the mass of `ν`.
     rw [Measure.compProd_zero_left]
     rcases eq_or_ne α 1 with rfl | hα₁
-    · simp only [renyiDiv_one_def, smul_zero, klDiv_zero_left, inv_measure_univ_smul_eq_self]
+    · simp only [Measure.renyiDiv_one_def, smul_zero, klDiv_zero_left,
+        inv_measure_univ_smul_eq_self]
       rw [Measure.compProd_apply_univ]
       exact le_self_add
     · rw [renyiDiv_zero_measure_left hα₁ ν, top_add]
@@ -250,8 +210,9 @@ Proposition 1): for an s-finite measure `μ` and a measure `ν` on `X`, Markov k
 `X` to `Y`, an order `α ≥ 0` and `c ∈ [0, ∞]`, if `D_α(κ x ‖ η x) ≤ c` for `μ`-almost every `x`,
 then `D_α(μ ⊗ₘ κ ‖ ν ⊗ₘ η) ≤ D_α(μ ‖ ν) + c`. The measurable spaces `X` and `Y` are arbitrary.
 
-Markov kernels preserve the total mass of the input. A kernel whose mass depends on the input can
-reweight the first marginal. -/
+For an s-finite input measure, composition with a Markov kernel preserves the total mass; if `ν` is
+not s-finite, `ν ⊗ₘ η = 0` by convention. A kernel whose mass depends on the input can reweight the
+first marginal. -/
 theorem renyiDiv_compProd_le {α : ℝ} (hα : 0 ≤ α) (μ ν : Measure X) [SFinite μ]
     (κ η : Kernel X Y) [IsMarkovKernel κ] [IsMarkovKernel η] {c : ℝ≥0∞}
     (hc : ∀ᵐ x ∂μ, renyiDiv α (κ x) (η x) ≤ c) :
@@ -266,12 +227,12 @@ theorem renyiDiv_compProd_le {α : ℝ} (hα : 0 ≤ α) (μ ν : Measure X) [SF
       (Measure.ae_smul_measure hc _)
   -- At the order `0`, first reduce to finite measures.
   by_cases hν : ν univ = ∞
-  · rw [renyiDiv_zero_eq_top_of_measure_univ_eq_top μ hν, top_add]
+  · rw [Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top μ hν, top_add]
     exact le_top
   have : IsFiniteMeasure ν := ⟨Ne.lt_top hν⟩
-  rw [renyiDiv_zero_congr_left ν (absolutelyContinuous_toFinite μ)
+  rw [Measure.renyiDiv_zero_congr_left ν (absolutelyContinuous_toFinite μ)
       (toFinite_absolutelyContinuous μ),
-    renyiDiv_zero_congr_left (ν ⊗ₘ η) ((absolutelyContinuous_toFinite μ).compProd_left κ)
+    Measure.renyiDiv_zero_congr_left (ν ⊗ₘ η) ((absolutelyContinuous_toFinite μ).compProd_left κ)
       ((toFinite_absolutelyContinuous μ).compProd_left κ),
     ← renyiDiv_inv_measure_univ_smul 0 μ.toFinite ν,
     ← renyiDiv_inv_measure_univ_smul 0 (μ.toFinite ⊗ₘ κ),

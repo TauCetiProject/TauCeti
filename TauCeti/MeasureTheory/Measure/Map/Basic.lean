@@ -19,7 +19,8 @@ of `μ`. In the next paragraph, a pushforward is one along an almost everywhere 
 A pushforward keeps the total mass of a measure, the image under `Subtype.val` of a measure finite
 on compact sets is finite on the compact sets inside the subtype, and an injective map does not
 change the largest mass of a value of a function. The image in `ℂ` of a measure on `ℝ` is invariant
-under conjugation. Normalizing a measure to total mass one commutes with pushforward.
+under conjugation. Normalizing a measure, which gives a probability measure if its mass is nonzero
+and finite and the zero measure otherwise, commutes with pushforward.
 -/
 
 public section
@@ -35,8 +36,8 @@ theorem map_apply_univ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
 /-- Normalizing commutes with pushforward: for `f` almost everywhere measurable, the normalization
 `((μ.map f) univ)⁻¹ • μ.map f` is the image of the normalization of `μ`. -/
-theorem inv_measure_univ_smul_map {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) :
+theorem _root_.AEMeasurable.inv_measure_univ_smul_map {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) :
     (μ.map f univ)⁻¹ • μ.map f = ((μ univ)⁻¹ • μ).map f := by
   rw [Measure.map_smul _ hf, map_apply_univ hf]
 

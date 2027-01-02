@@ -11,12 +11,13 @@ import TauCeti.InformationTheory.RenyiDivergence.Limit
 /-!
 # The Rényi divergence of a conditional law
 
-Conditioning a finite measure `Q` on a measurable event `A` with `Q(A) ≠ 0` gives the probability
-measure `Q[|A]`. Its Rényi divergence from `Q` is `-log (Q(A) / Q(X))` at every order `α ≥ 0`,
+Conditioning a finite measure `Q` on a set `A` with `Q(A) ≠ 0` gives the probability measure
+`Q[|A]`. Its Rényi divergence from `Q` is `-log (Q(A) / Q(X))` at every order `α ≥ 0`,
 which is `-log Q(A)` if `Q` is a probability measure.
 
 At the orders `α ≠ 0, 1` this is a computation of the Hellinger integral, and the values at the
-orders zero and one follow from the limits of the divergence at these orders.
+orders zero and one follow from the limits of the divergence at these orders. A set that is not
+measurable is replaced by a measurable hull, which changes neither `Q[|A]` nor `Q(A)`.
 
 ## Main results
 
@@ -38,11 +39,15 @@ namespace TauCeti
 variable {X : Type*} [MeasurableSpace X] {Q : Measure X}
 
 /-- The Rényi divergence of the conditional law `Q[|A]` from a finite measure `Q` is
-`-log (Q(A) / Q(X))` for every order `α ≥ 0`, when `A` is measurable with `Q(A) ≠ 0`. For a
-probability measure `Q` it is `-log Q(A)`. -/
-theorem renyiDiv_cond [IsFiniteMeasure Q] {A : Set X} (hA : MeasurableSet A) (hQA : Q A ≠ 0)
-    {α : ℝ} (hα : 0 ≤ α) :
+`-log (Q(A) / Q(X))` for every order `α ≥ 0`, when `Q(A) ≠ 0`. For a probability measure `Q` it is
+`-log Q(A)`. -/
+theorem renyiDiv_cond [IsFiniteMeasure Q] {A : Set X} (hQA : Q A ≠ 0) {α : ℝ} (hα : 0 ≤ α) :
     renyiDiv α Q[|A] Q = ENNReal.ofReal (-Real.log (Q.real A / Q.real univ)) := by
+  wlog hA : MeasurableSet A generalizing A with H
+  · have h := H (A := toMeasurable Q A) (by rwa [measure_toMeasurable])
+      (measurableSet_toMeasurable Q A)
+    rwa [ProbabilityTheory.cond_toMeasurable_eq, measureReal_def, measure_toMeasurable,
+      ← measureReal_def] at h
   have hQA' : Q A ≠ ∞ := measure_ne_top Q A
   have hQ : Q univ ≠ 0 := fun h ↦ hQA (measure_mono_null (subset_univ A) h)
   have : NeZero Q := ⟨fun h ↦ hQ (by simp [h])⟩
@@ -65,14 +70,8 @@ theorem renyiDiv_cond [IsFiniteMeasure Q] {A : Set X} (hA : MeasurableSet A) (hQ
     congr 1
     field_simp
     ring
-  rcases hα.eq_or_lt with rfl | hα₀
-  · refine tendsto_nhds_unique (Q[|A].tendsto_renyiDiv_nhdsGT_zero Q)
-      (tendsto_const_nhds.congr' ?_)
-    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with β hβ using (key hβ.1 hβ.2.ne).symm
-  rcases eq_or_ne α 1 with rfl | hα₁
-  · refine tendsto_nhds_unique (Q[|A].tendsto_renyiDiv_nhdsLT_one Q)
-      (tendsto_const_nhds.congr' ?_)
-    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with β hβ using (key hβ.1 hβ.2.ne).symm
-  · exact key hα₀ hα₁
+  -- The orders `0` and `1` are limits of the orders between them.
+  exact Q[|A].renyiDiv_eq_of_forall_ne_one Q (f := fun _ ↦ _) tendsto_const_nhds
+    tendsto_const_nhds (fun _ h₀ h₁ ↦ key h₀ h₁) hα
 
 end TauCeti

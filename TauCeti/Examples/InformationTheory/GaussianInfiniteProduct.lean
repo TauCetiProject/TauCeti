@@ -54,7 +54,7 @@ theorem renyiDiv_infinitePi_gaussianReal_one {α : ℝ} (hα : 0 < α) :
 example : klDiv (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1)
       (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) =
     ∑' i, ENNReal.ofReal (1 / 2 * c i ^ 2) := by
-  simpa only [renyiDiv_one] using renyiDiv_infinitePi_gaussianReal_one c one_pos
+  simpa only [Measure.renyiDiv_one] using renyiDiv_infinitePi_gaussianReal_one c one_pos
 
 /-- The Rényi divergence of order `α > 0` of the two products is finite exactly when `∑ᵢ cᵢ²`
 converges. -/
@@ -67,7 +67,7 @@ theorem renyiDiv_infinitePi_gaussianReal_one_ne_top_iff {α : ℝ} (hα : 0 < α
 /-- The relative entropy of the two products is finite exactly when `∑ᵢ cᵢ²` converges. -/
 example : klDiv (Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1)
       (Measure.infinitePi fun i ↦ gaussianReal (c i) 1) ≠ ∞ ↔ Summable fun i ↦ c i ^ 2 := by
-  simpa only [renyiDiv_one] using renyiDiv_infinitePi_gaussianReal_one_ne_top_iff c one_pos
+  simpa only [Measure.renyiDiv_one] using renyiDiv_infinitePi_gaussianReal_one_ne_top_iff c one_pos
 
 /-- The two products are mutually singular exactly when `∑ᵢ cᵢ²` diverges, in agreement with
 Kakutani's dichotomy. -/

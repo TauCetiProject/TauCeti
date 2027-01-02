@@ -29,10 +29,10 @@ to `ν = P + Q` and the powers are taken in `ℝ≥0∞`. The conventions of `�
 
 The Hellinger integral is the quantity behind the Rényi divergence of order `α`: at an order
 `0 < α`, `α ≠ 1`, that divergence is `log H / (α - 1)`, where `H` is the Hellinger integral of the
-normalized measures `(P univ)⁻¹ • P` and `(Q univ)⁻¹ • Q`. The orders `0` and `1` are defined
-separately (`TauCeti.renyiDiv`). Each statement below states the hypotheses on `α` it uses. At order
-`1/2` it is the Hellinger affinity `TauCeti.hellingerAffinity`
-(`TauCeti.hellingerIntegral_one_half`).
+normalized measures `(P univ)⁻¹ • P` and `(Q univ)⁻¹ • Q`, if `H` is neither `0` nor `∞`, and it is
+`∞` if `H` is `0` or `∞`. The orders `0` and `1` are defined separately (`TauCeti.renyiDiv`). Each
+statement below states the hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
+`TauCeti.hellingerAffinity` (`TauCeti.hellingerIntegral_one_half`).
 
 ## Main definitions
 

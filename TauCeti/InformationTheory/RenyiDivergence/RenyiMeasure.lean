@@ -46,7 +46,7 @@ relative entropies over all laws `ξ`; see `TauCeti.mul_renyiDiv_eq_iInf_klDiv` 
 * `TauCeti.renyiMeasureExponent_eq_mul_toReal_renyiDiv`, `TauCeti.renyiMeasureExponent_zero`: the
   exponent through `TauCeti.renyiDiv` at every order, and through `ν' {dμ/dν > 0}` at the order
   `0`, with infinite values replaced by `0`.
-* `TauCeti.renyiMeasureExponent_self`: the exponent of a σ-finite measure and itself is `0`.
+* `TauCeti.renyiMeasureExponent_self`: the exponent of a measure and itself is `0`.
 * `TauCeti.renyiMeasure_eq_withDensity`: for σ-finite `μ` and `ν`, the density may be computed
   relative to any σ-finite measure dominating both.
 * `TauCeti.renyiMeasure_eq_withDensity_right`, `TauCeti.renyiMeasure_eq_withDensity_left`: the
@@ -57,8 +57,8 @@ relative entropies over all laws `ξ`; see `TauCeti.mul_renyiDiv_eq_iInf_klDiv` 
   `c, d ∈ (0, ∞)`, scales it by `c^a d^(1-a)`.
 * `TauCeti.isProbabilityMeasure_renyiMeasure`: for probability measures, `a > 0` and
   `D_a(μ ‖ ν) ≠ ∞`, it is a probability measure.
-* `TauCeti.renyiMeasure_eq_inv_hellingerIntegral_smul_withDensity`: under the same hypotheses and
-  `a ≠ 1`, it is `(H_a(μ, ν))⁻¹ • ν.withDensity ((dμ/dν)^a)`, with `H_a` the Hellinger integral.
+* `TauCeti.renyiMeasure_eq_inv_hellingerIntegral_smul_withDensity`: under the same hypotheses, it
+  is `(H_a(μ, ν))⁻¹ • ν.withDensity ((dμ/dν)^a)`, with `H_a` the Hellinger integral.
 * `TauCeti.renyiMeasure_absolutelyContinuous_left`,
   `TauCeti.renyiMeasure_absolutelyContinuous_right`: for σ-finite `μ` and `ν`, it is absolutely
   continuous with respect to `μ` if `a > 0` and with respect to `ν` if `a < 1`.
@@ -109,7 +109,7 @@ with an infinite logarithm, which occurs if `ν' {dμ/dν > 0} = 0`, replaced by
 theorem renyiMeasureExponent_zero (μ ν : Measure X) :
     renyiMeasureExponent 0 μ ν =
       (-ENNReal.log (((ν univ)⁻¹ • ν) {x | 0 < μ.rnDeriv ν x})).toENNReal.toReal := by
-  rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv, renyiDiv_zero_def, sub_zero, one_mul]
+  rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv, Measure.renyiDiv_zero_def, sub_zero, one_mul]
 
 /-- At the order `1`, the exponent is `0`. -/
 @[simp]
@@ -127,18 +127,22 @@ theorem renyiMeasureExponent_zero_of_absolutelyContinuous [SigmaFinite μ] [Sigm
   · simp [h]
   · rw [measure_univ, ENNReal.log_one, neg_zero, EReal.toENNReal_zero, ENNReal.toReal_zero]
 
-/-- The exponent of a σ-finite measure and itself is `0`, for every order. -/
+/-- The exponent of a measure and itself is `0`, for every order. -/
 @[simp]
-theorem renyiMeasureExponent_self (a : ℝ) (μ : Measure X) [SigmaFinite μ] :
+theorem renyiMeasureExponent_self (a : ℝ) (μ : Measure X) :
     renyiMeasureExponent a μ μ = 0 := by
   rcases eq_or_ne a 0 with rfl | ha
-  · exact renyiMeasureExponent_zero_of_absolutelyContinuous .rfl
+  · by_cases hμ : μ univ = ∞
+    · rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv,
+        Measure.renyiDiv_zero_eq_top_of_measure_univ_eq_top μ hμ, ENNReal.toReal_top, mul_zero]
+    have : IsFiniteMeasure μ := ⟨Ne.lt_top hμ⟩
+    exact renyiMeasureExponent_zero_of_absolutelyContinuous .rfl
   rw [renyiMeasureExponent_eq_mul_toReal_renyiDiv,
     ← renyiDiv_inv_measure_univ_smul_of_ne_zero ha, mul_eq_zero]
   right
   rcases eq_zero_or_isProbabilityMeasure ((μ univ)⁻¹ • μ) with h | h
   · rcases eq_or_ne a 1 with rfl | ha₁
-    · rw [h, renyiDiv_one_def]
+    · rw [h, Measure.renyiDiv_one_def]
       simp
     · rw [h, renyiDiv_zero_measure_left ha₁, ENNReal.toReal_top]
   · rw [renyiDiv_self, ENNReal.toReal_zero]
@@ -155,6 +159,7 @@ theorem renyiMeasureExponent_one_sub (ha₀ : 0 < a) (ha₁ : a < 1) (μ ν : Me
 
 /-- The exponent does not change when the measures `μ` and `ν` are multiplied by constants in
 `(0, ∞)`. -/
+@[simp]
 theorem renyiMeasureExponent_smul_smul (a : ℝ) (μ ν : Measure X) {c d : ℝ≥0∞} (hc₀ : c ≠ 0)
     (hc : c ≠ ∞) (hd₀ : d ≠ 0) (hd : d ≠ ∞) :
     renyiMeasureExponent a (c • μ) (d • ν) = renyiMeasureExponent a μ ν := by
@@ -346,25 +351,27 @@ mutually singular (`renyiDiv_eq_top_iff_mutuallySingular`). -/
 theorem isProbabilityMeasure_renyiMeasure [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (ha : 0 < a) (h : renyiDiv a μ ν ≠ ∞) : IsProbabilityMeasure (renyiMeasure a μ ν) := by
   refine ⟨?_⟩
+  -- The exponents of the Hellinger integral and of the normalizing constant cancel.
+  have hexp : (a - 1) * (renyiDiv a μ ν).toReal + (1 - a) * (renyiDiv a μ ν).toReal = 0 := by ring
   rw [renyiMeasure_univ, renyiMeasureExponent_eq_mul_toReal_renyiDiv,
-    hellingerIntegral_eq_ofReal_exp ha h,
-    ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, ← add_mul, sub_add_sub_cancel,
-    sub_self, zero_mul, Real.exp_zero, ENNReal.ofReal_one]
+    hellingerIntegral_eq_ofReal_exp ha h, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+    ← Real.exp_add, hexp, Real.exp_zero, ENNReal.ofReal_one]
 
-/-- For probability measures and an order `a > 0`, `a ≠ 1`, with `D_a(μ ‖ ν) ≠ ∞`, the Rényi measure
-is the geometric mean `ν.withDensity ((dμ/dν)^a)` divided by its mass, the Hellinger integral of
-order `a`. At the order `1` this fails if `μ` is not absolutely continuous with respect to `ν`,
-since `renyiMeasure 1 μ ν = μ`. -/
+/-- For probability measures and an order `a > 0` with `D_a(μ ‖ ν) ≠ ∞`, the Rényi measure is the
+geometric mean `ν.withDensity ((dμ/dν)^a)` divided by its mass, the Hellinger integral of order
+`a`. -/
 theorem renyiMeasure_eq_inv_hellingerIntegral_smul_withDensity [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (ha₀ : 0 < a) (ha₁ : a ≠ 1) (h : renyiDiv a μ ν ≠ ∞) :
+    [IsProbabilityMeasure ν] (ha₀ : 0 < a) (h : renyiDiv a μ ν ≠ ∞) :
     renyiMeasure a μ ν =
       (hellingerIntegral a μ ν)⁻¹ • ν.withDensity fun x ↦ μ.rnDeriv ν x ^ a := by
-  have hac := lt_one_or_absolutelyContinuous_of_hellingerIntegral_ne_top ha₁
-    ((renyiDiv_ne_top_iff ha₀.ne' ha₁).mp h).2
-  rw [renyiMeasure_eq_withDensity_right hac, renyiMeasureExponent_eq_mul_toReal_renyiDiv,
-    hellingerIntegral_eq_ofReal_exp ha₀ h,
-    ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), ← Real.exp_neg, ← neg_mul, neg_sub,
-    ← withDensity_smul _ (by fun_prop)]
+  -- At an order `a ≥ 1`, a finite divergence forces `μ ≪ ν`.
+  have hac : a < 1 ∨ μ ≪ ν := (lt_or_ge a 1).imp_right fun ha ↦
+    by_contra fun hac ↦ h (renyiDiv_eq_top_of_not_absolutelyContinuous ha hac)
+  have hconst : ENNReal.ofReal (Real.exp (renyiMeasureExponent a μ ν)) =
+      (hellingerIntegral a μ ν)⁻¹ := by
+    rw [hellingerIntegral_eq_ofReal_exp ha₀ h, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _),
+      ← Real.exp_neg, ← neg_mul, neg_sub, renyiMeasureExponent_eq_mul_toReal_renyiDiv]
+  rw [renyiMeasure_eq_withDensity_right hac, hconst, ← withDensity_smul _ (by fun_prop)]
   congr 1 with x
   rw [Pi.smul_apply, smul_eq_mul, mul_comm]
 

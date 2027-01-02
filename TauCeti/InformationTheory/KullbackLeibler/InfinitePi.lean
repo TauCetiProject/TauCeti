@@ -52,6 +52,6 @@ theorem klDiv_infinitePi {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace
     (P Q : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (P i)]
     [∀ i, IsProbabilityMeasure (Q i)] :
     klDiv (Measure.infinitePi P) (Measure.infinitePi Q) = ∑' i, klDiv (P i) (Q i) := by
-  simpa only [renyiDiv_one] using renyiDiv_infinitePi P Q one_pos
+  simpa only [Measure.renyiDiv_one] using renyiDiv_infinitePi P Q one_pos
 
 end TauCeti

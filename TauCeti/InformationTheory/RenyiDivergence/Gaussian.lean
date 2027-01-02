@@ -79,7 +79,7 @@ theorem renyiDiv_gaussianReal (α m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) 
   · simpa using (gaussianReal_absolutelyContinuous m₁ hv).trans
       (gaussianReal_absolutelyContinuous' m₀ hv)
   rcases eq_or_ne α 1 with rfl | hα
-  · rw [renyiDiv_one, Real.klDiv_gaussianReal m₀ m₁ hv, one_mul]
+  · rw [Measure.renyiDiv_one, Real.klDiv_gaussianReal m₀ m₁ hv, one_mul]
   have hH := hellingerIntegral_gaussianReal α m₀ m₁ hv
   rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top hα₀ hα (by simp [hH, Real.exp_pos])
     (by simp [hH]), hH, ENNReal.toReal_ofReal (Real.exp_pos _).le, Real.log_exp]

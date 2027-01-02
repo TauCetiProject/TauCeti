@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
-import TauCeti.InformationTheory.Hellinger.Integral
 import TauCeti.InformationTheory.RenyiDivergence.Event
 import TauCeti.InformationTheory.RenyiDivergence.Limit
 
@@ -18,13 +17,14 @@ in the order `α` on `[0, ∞)`. At the order `1` it is the Kullback–Leibler d
 normalized measures. So for probability measures the divergences of order at most one are at most
 the Kullback–Leibler divergence, and those of order at least one are at least that divergence.
 
-Write `H α` for the Hellinger integral of order `α`. Unless `P` and `Q` are mutually singular,
-`log (H α)` is a convex function of the order on the set of real orders where `H α` is finite
-(`TauCeti.convexOn_log_toReal_hellingerIntegral`). For a probability measure `P` one has `H 1 = 1`,
-so the quotient `log (H α) / (α - 1)` is the slope of the secant of this function between `1` and
-`α`, and the slopes of the secants of a convex function through a fixed point are nondecreasing.
-This treats orders on the same side of one and on different sides alike. The orders `0` and `1` are
-limits of the orders between them.
+For the proof, `P` and `Q` are probability measures, to which the general case reduces by
+normalization. Write `H α` for the Hellinger integral of order `α`. Unless `P` and `Q` are mutually
+singular, `log (H α)` is a convex function of the order on the set of real orders where `H α` is
+finite (`TauCeti.convexOn_log_toReal_hellingerIntegral`). Here `H 1 = 1`, so the quotient
+`log (H α) / (α - 1)` is the slope of the secant of this function between `1` and `α`, and the
+slopes of the secants of a convex function through a fixed point are nondecreasing. This treats
+orders on the same side of one and on different sides alike. The orders `0` and `1` are limits of
+the orders between them.
 
 ## Main results
 
@@ -92,13 +92,10 @@ private theorem renyiDiv_le_renyiDiv_of_pos [IsProbabilityMeasure P] [IsProbabil
 at the order `1`. -/
 theorem renyiDiv_le_renyiDiv_of_le [IsFiniteMeasure P] [NeZero P] {α β : ℝ} (hα : 0 ≤ α)
     (h : α ≤ β) : renyiDiv α P Q ≤ renyiDiv β P Q := by
-  by_cases hQtop : Q univ = ∞
-  · rw [renyiDiv_eq_top_of_measure_univ_eq_top β P hQtop]
+  rcases P.forall_renyiDiv_eq_top_or_exists_isProbabilityMeasure Q with h' | ⟨P', Q', _, _, h'⟩
+  · rw [h' β]
     exact le_top
-  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
-  rcases eq_zero_or_neZero Q with rfl | hQ
-  · simp
-  rw [← renyiDiv_inv_measure_univ_smul α, ← renyiDiv_inv_measure_univ_smul β]
+  rw [h' α, h' β]
   rcases hα.eq_or_lt with rfl | hα
   · rcases h.eq_or_lt with rfl | hβ
     · rfl
@@ -112,19 +109,19 @@ theorem renyiDiv_le_renyiDiv_of_le [IsFiniteMeasure P] [NeZero P] {α β : ℝ} 
 Kullback–Leibler divergence, including when the latter is infinite. -/
 theorem renyiDiv_le_klDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {α : ℝ}
     (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) : renyiDiv α P Q ≤ klDiv P Q :=
-  (renyiDiv_le_renyiDiv_of_le hα₀ hα₁).trans_eq (renyiDiv_one P Q)
+  (renyiDiv_le_renyiDiv_of_le hα₀ hα₁).trans_eq (Measure.renyiDiv_one P Q)
 
 /-- For probability measures, relative entropy is at most the Rényi divergence of every order
 `α ≥ 1`, even when relative entropy is infinite. -/
 theorem klDiv_le_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {α : ℝ} (hα : 1 ≤ α) :
     klDiv P Q ≤ renyiDiv α P Q :=
-  (renyiDiv_one P Q).symm.trans_le (renyiDiv_le_renyiDiv_of_le zero_le_one hα)
+  (Measure.renyiDiv_one P Q).symm.trans_le (renyiDiv_le_renyiDiv_of_le zero_le_one hα)
 
 /-- The inequality need not be strict: the divergence of a conditional law `Q[|A]` from `Q` is the
 same at all orders `α ≥ 0`. -/
-example [IsFiniteMeasure Q] {A : Set X} (hA : MeasurableSet A) (hQA : Q A ≠ 0) {α β : ℝ}
+example [IsFiniteMeasure Q] {A : Set X} (hQA : Q A ≠ 0) {α β : ℝ}
     (hα : 0 ≤ α) (hβ : 0 ≤ β) : renyiDiv α Q[|A] Q = renyiDiv β Q[|A] Q := by
-  rw [renyiDiv_cond hA hQA hα, renyiDiv_cond hA hQA hβ]
+  rw [renyiDiv_cond hQA hα, renyiDiv_cond hQA hβ]
 
 /-- For the laws on two points with masses `1/2` and `1/4` at the first, the divergences of orders
 `2` and `3` are `log (4/3) = 0.28768…` and `log (20/9) / 2 = 0.39925…`. -/

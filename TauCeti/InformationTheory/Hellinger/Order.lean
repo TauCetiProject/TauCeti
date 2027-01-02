@@ -31,6 +31,8 @@ the moment generating function of the log-likelihood ratio under the restriction
 
 ## Main results
 
+* `TauCeti.hellingerIntegral_eq_lintegral_exp_llr`: for `α > 0` and `P ≪ Q`, the Hellinger integral
+  as an exponential moment of the log-likelihood ratio under `P`.
 * `TauCeti.toReal_hellingerIntegral_eq_mgf`: the Hellinger integral as a moment generating function.
 * `TauCeti.interior_hellingerIntegral_ne_top_subset_interior_integrableExpSet`: in the interior of
   the set of orders at which the Hellinger integral is finite, the log-likelihood ratio has
@@ -70,6 +72,20 @@ private lemma lt_one_or_absolutelyContinuous_and_pos_or_absolutelyContinuous
     obtain ⟨β, hβα, hβ⟩ := hnhds.exists_lt
     rw [← hellingerIntegral_one_sub] at hβ
     exact hβ (hellingerIntegral_eq_top_of_not_absolutelyContinuous (by linarith [hn.1]) hn.2)
+
+/-- For positive orders and `P ≪ Q`, the Hellinger integral is the exponential moment of
+the log-likelihood ratio under `P`, including when this moment is infinite. -/
+theorem hellingerIntegral_eq_lintegral_exp_llr (hα : 0 < α)
+    (hPQ : P ≪ Q) :
+    hellingerIntegral α P Q =
+      ∫⁻ x, ENNReal.ofReal (Real.exp ((α - 1) * llr P Q x)) ∂P := by
+  rw [← hellingerIntegral_one_sub α Q P,
+    hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl (sub_lt_self _ hα))]
+  refine lintegral_congr_ae ?_
+  filter_upwards [exp_neg_llr hPQ, Q.rnDeriv_lt_top P] with x hx hfin
+  have heq : (α - 1) * llr P Q x = -llr P Q x * (1 - α) := by ring
+  rw [heq, Real.exp_mul, ← ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), hx,
+    ENNReal.ofReal_toReal hfin.ne]
 
 /-- The Hellinger integral is the exponential moment of the log-likelihood ratio under `Q`
 restricted to `{dP/dQ ≠ 0}`. -/

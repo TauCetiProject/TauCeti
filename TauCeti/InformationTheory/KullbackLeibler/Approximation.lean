@@ -85,10 +85,6 @@ theorem tendsto_klDiv_map_of_iSup_comap_eq (P Q : Measure X) [IsFiniteMeasure P]
   have hq : q ≠ 0 := by
     rintro rfl
     exact hQ.out (zero_smul _ _)
-  have (n : ℕ) : IsProbabilityMeasure (P₁.map (g n)) :=
-    (Measure.isProbabilityMeasure_map_iff (hg n).aemeasurable).2 inferInstance
-  have (n : ℕ) : IsProbabilityMeasure (Q₁.map (g n)) :=
-    (Measure.isProbabilityMeasure_map_iff (hg n).aemeasurable).2 inferInstance
   have h₁ : Tendsto (fun n ↦ klDiv (P₁.map (g n)) (Q₁.map (g n))) atTop (𝓝 (klDiv P₁ Q₁)) := by
     simpa only [renyiDiv_one] using
       P₁.tendsto_renyiDiv_map_of_iSup_comap_eq Q₁ one_pos hmono hsup

@@ -19,18 +19,18 @@ For a finite measure `P ≠ 0` and any measure `Q`, the Rényi divergence `D_α(
 continuous function of the order `α ∈ [0, 1]`, with values in `[0, ∞]`. For `b > 1`, it is
 continuous on `[0, b]` if `D_b(P ‖ Q)` is finite. On `(0, 1)` it is continuous for all measures.
 
-The function `α ↦ (1 - α) D_α(P ‖ Q)` is concave on the set of positive orders at which the
-divergence is finite, and differentiable in the interior of this set. Here `D_α(P ‖ Q)` is converted
-to a real number, with `∞` sent to `0`. The function is `-log (H α)`, where `H α` is the Hellinger
-integral (`TauCeti.one_sub_mul_toReal_renyiDiv`). If `P` and `Q` are not mutually singular, its
-supremum over `(0, 1)` is the Chernoff information of `P` and `Q`. If they are mutually singular the
-divergence is infinite on `(0, 1)`, so the real-valued function is `0` there while the Chernoff
-information is `∞`.
+For probability measures `P` and `Q`, the function `α ↦ (1 - α) D_α(P ‖ Q)` is concave on the set of
+positive orders at which the divergence is finite, and differentiable in the interior of this set.
+Here `D_α(P ‖ Q)` is converted to a real number, with `∞` sent to `0`. The function is `-log (H α)`,
+where `H α` is the Hellinger integral (`TauCeti.one_sub_mul_toReal_renyiDiv`). If `P` and `Q` are
+not mutually singular, its supremum over `(0, 1)` is the Chernoff information of `P` and `Q`. If
+they are mutually singular the divergence is infinite on `(0, 1)`, so the real-valued function is
+`0` there while the Chernoff information is `∞`.
 
 ## Main results
 
-* `TauCeti.continuousOn_renyiDiv`: continuity on the set of positive orders other than `1` at which
-  the divergence is finite.
+* `TauCeti.continuousOn_renyiDiv`: continuity on the set of positive orders at which the divergence
+  is finite.
 * `TauCeti.continuousOn_renyiDiv_Ioo`: continuity on `(0, 1)`, finite or not.
 * `TauCeti.continuousOn_renyiDiv_Icc`: continuity on `[0, b]`, through the orders `0` and `1`.
 * `TauCeti.concaveOn_one_sub_mul_toReal_renyiDiv`: concavity of `(1 - α) D_α(P ‖ Q)`.
@@ -52,9 +52,9 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
 
-/-- The Rényi divergence is a continuous function of the order on the set of positive orders other
-than `1` at which it is finite. -/
-theorem continuousOn_renyiDiv :
+/-- Continuity on the set of positive orders other than `1` at which the divergence is finite, from
+which `continuousOn_renyiDiv` adds the order `1`. -/
+private theorem continuousOn_renyiDiv_of_ne_one :
     ContinuousOn (fun α : ℝ ↦ renyiDiv α P Q) {α : ℝ | 0 < α ∧ α ≠ 1 ∧ renyiDiv α P Q ≠ ∞} := by
   set P' := (P univ)⁻¹ • P with hP'
   set Q' := (Q univ)⁻¹ • Q with hQ'
@@ -78,6 +78,32 @@ theorem continuousOn_renyiDiv :
   · rw [heq hα.1 hα.2.1, ← hP', ← hQ', ite_eq_right (not_or.mpr (hfin α hα))]
     rfl
 
+/-- The Rényi divergence is a continuous function of the order on the set of positive orders at
+which it is finite. -/
+theorem continuousOn_renyiDiv :
+    ContinuousOn (fun α : ℝ ↦ renyiDiv α P Q) {α : ℝ | 0 < α ∧ renyiDiv α P Q ≠ ∞} := by
+  intro α hα
+  rcases eq_or_ne α 1 with rfl | hα₁
+  swap
+  · refine (continuousOn_renyiDiv_of_ne_one α ⟨hα.1, hα₁, hα.2⟩).mono_of_mem_nhdsWithin ?_
+    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (isOpen_ne.mem_nhds hα₁)]
+      with β hβ hβ₁ using ⟨hβ.1, hβ₁, hβ.2⟩
+  by_cases hP : (P univ)⁻¹ • P = 0
+  · -- The divergence is infinite at all positive orders other than `1`.
+    refine continuousWithinAt_singleton.mono fun β hβ ↦ by_contra fun hβ₁ ↦ hβ.2 ?_
+    rw [← renyiDiv_inv_measure_univ_smul_of_ne_zero hβ.1.ne', hP,
+      renyiDiv_zero_measure_left hβ₁]
+  have : IsFiniteMeasure P := ⟨lt_top_iff_ne_top.mpr fun htop ↦ hP (by simp [htop])⟩
+  have : NeZero P := ⟨fun h0 ↦ hP (by simp [h0])⟩
+  refine continuousWithinAt_iff_continuous_left'_right'.mpr ⟨?_, ?_⟩
+  · exact (P.tendsto_renyiDiv_nhdsLT_one Q).mono_left (nhdsWithin_mono _ inter_subset_right)
+  by_cases h : ∃ β, 1 < β ∧ renyiDiv β P Q ≠ ∞
+  · exact (P.tendsto_renyiDiv_nhdsGT_one Q (.inr h)).mono_left
+      (nhdsWithin_mono _ inter_subset_right)
+  have hempty : {α : ℝ | 0 < α ∧ renyiDiv α P Q ≠ ∞} ∩ Ioi 1 = ∅ :=
+    eq_empty_of_forall_notMem fun β hβ ↦ h ⟨β, hβ.2, hβ.1.2⟩
+  simp [hempty, ContinuousWithinAt]
+
 /-- The Rényi divergence is a continuous function of the order on `(0, 1)`. If the normalizations
 of the measures are mutually singular, it is constant equal to `∞` there. -/
 theorem continuousOn_renyiDiv_Ioo : ContinuousOn (fun α : ℝ ↦ renyiDiv α P Q) (Ioo 0 1) := by
@@ -87,12 +113,13 @@ theorem continuousOn_renyiDiv_Ioo : ContinuousOn (fun α : ℝ ↦ renyiDiv α P
   · exact continuousOn_const.congr fun α hα ↦
       (renyiDiv_eq_top_iff_mutuallySingular hα.1.le hα.2).mpr hPQ
   · exact continuousOn_renyiDiv.mono fun α hα ↦
-      ⟨hα.1, hα.2.ne, (renyiDiv_eq_top_iff_mutuallySingular hα.1.le hα.2).not.mpr hPQ⟩
+      ⟨hα.1, (renyiDiv_eq_top_iff_mutuallySingular hα.1.le hα.2).not.mpr hPQ⟩
 
-/-- Continuity on `[0, b]` for probability measures, from which `continuousOn_renyiDiv_Icc` follows
-by normalization. -/
-private theorem continuousOn_renyiDiv_Icc_of_isProbabilityMeasure [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] {b : ℝ} (hb : 1 < b → renyiDiv b P Q ≠ ∞) :
+/-- **Continuity of the Rényi divergence in the order.** For a finite measure `P ≠ 0` and any
+measure `Q`, the function `α ↦ D_α(P ‖ Q)` is continuous on `[0, b]` if `b ≤ 1` or `D_b(P ‖ Q)` is
+finite. -/
+theorem continuousOn_renyiDiv_Icc [IsFiniteMeasure P] [NeZero P] {b : ℝ}
+    (hb : 1 < b → renyiDiv b P Q ≠ ∞) :
     ContinuousOn (fun α : ℝ ↦ renyiDiv α P Q) (Icc 0 b) := by
   intro α hα
   rcases hα.1.eq_or_lt with rfl | hα₀
@@ -115,51 +142,11 @@ private theorem continuousOn_renyiDiv_Icc_of_isProbabilityMeasure [IsProbability
   · have hb₁ : 1 < b := hα₁.trans_le hα.2
     have hcont : ContinuousOn (fun α : ℝ ↦ renyiDiv α P Q) (Ioc 1 b) :=
       continuousOn_renyiDiv.mono fun β (hβ : β ∈ Ioc 1 b) ↦
-        ⟨zero_lt_one.trans hβ.1, hβ.1.ne', ne_top_of_le_ne_top (hb hb₁)
+        ⟨zero_lt_one.trans hβ.1, ne_top_of_le_ne_top (hb hb₁)
           (renyiDiv_le_renyiDiv_of_le (zero_lt_one.trans hβ.1).le hβ.2)⟩
     refine (hcont α ⟨hα₁, hα.2⟩).mono_of_mem_nhdsWithin ?_
     filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ioi_mem_nhds hα₁)] with β hβ hβ₁
       using ⟨hβ₁, hβ.2⟩
-
-/-- **Continuity of the Rényi divergence in the order.** For a finite measure `P ≠ 0` and any
-measure `Q`, the function `α ↦ D_α(P ‖ Q)` is continuous on `[0, b]` if `b ≤ 1` or `D_b(P ‖ Q)` is
-finite. -/
-theorem continuousOn_renyiDiv_Icc [IsFiniteMeasure P] [NeZero P] {b : ℝ}
-    (hb : 1 < b → renyiDiv b P Q ≠ ∞) :
-    ContinuousOn (fun α : ℝ ↦ renyiDiv α P Q) (Icc 0 b) := by
-  -- For an infinite or zero measure `Q` the divergence is `∞` at all these orders.
-  by_cases hQtop : Q univ = ∞
-  · simp only [renyiDiv_eq_top_of_measure_univ_eq_top _ P hQtop]
-    exact continuousOn_const
-  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
-  rcases eq_zero_or_neZero Q with rfl | hQ
-  · simp only [renyiDiv_zero_measure_right]
-    exact continuousOn_const
-  simp only [← renyiDiv_inv_measure_univ_smul _ P Q] at hb ⊢
-  exact continuousOn_renyiDiv_Icc_of_isProbabilityMeasure hb
-
-/-- For a finite measure `P ≠ 0` and any measure `Q`, the function `α ↦ D_α(P ‖ Q)` is continuous on
-`(0, b]` if `b ≤ 1` or `D_b(P ‖ Q)` is finite. The case `b = 1` is
-`TauCeti.continuousOn_renyiDiv_Ioc_one`. -/
-theorem continuousOn_renyiDiv_Ioc [IsFiniteMeasure P] [NeZero P] {b : ℝ}
-    (hb : 1 < b → renyiDiv b P Q ≠ ∞) :
-    ContinuousOn (fun α : ℝ ↦ renyiDiv α P Q) (Ioc 0 b) :=
-  (continuousOn_renyiDiv_Icc hb).mono Ioc_subset_Icc_self
-
-/-- For a finite measure `P ≠ 0` and any measure `Q`, the function `α ↦ D_α(P ‖ Q)` is continuous on
-`(0, 1]`, with values in `[0, ∞]`. -/
-theorem continuousOn_renyiDiv_Ioc_one [IsFiniteMeasure P] [NeZero P] :
-    ContinuousOn (fun α : ℝ ↦ renyiDiv α P Q) (Ioc 0 1) :=
-  continuousOn_renyiDiv_Ioc (by simp)
-
-/-- For probability measures, a finite Rényi divergence of positive order forces the Hellinger
-integral of that order to be neither `0` nor `∞`. -/
-private lemma hellingerIntegral_ne_zero_ne_top_of_renyiDiv_ne_top [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] {α : ℝ} (hα₀ : 0 < α) (h : renyiDiv α P Q ≠ ∞) :
-    hellingerIntegral α P Q ≠ 0 ∧ hellingerIntegral α P Q ≠ ∞ := by
-  rcases eq_or_ne α 1 with rfl | hα₁
-  · simp
-  · exact (renyiDiv_ne_top_iff hα₀.ne' hα₁).mp h
 
 /-- For probability measures `P` and `Q`, the function `α ↦ (1 - α) D_α(P ‖ Q)` is concave on the
 set of positive orders at which the divergence is finite. -/
@@ -178,7 +165,7 @@ theorem concaveOn_one_sub_mul_toReal_renyiDiv [IsProbabilityMeasure P] [IsProbab
     rw [hempty]
     exact ⟨convex_empty, by simp⟩
   have hsub : {α : ℝ | 0 < α ∧ renyiDiv α P Q ≠ ∞} ⊆ {α : ℝ | hellingerIntegral α P Q ≠ ∞} :=
-    fun α hα ↦ (hellingerIntegral_ne_zero_ne_top_of_renyiDiv_ne_top hα.1 hα.2).2
+    fun α hα ↦ (hellingerIntegral_ne_zero_ne_top_of_renyiDiv_ne_top hα.2).2
   exact ((convexOn_log_toReal_hellingerIntegral hPQ).subset hsub hS).neg.congr
     fun α hα ↦ (one_sub_mul_toReal_renyiDiv hα.1).symm
 
@@ -192,7 +179,7 @@ theorem hasDerivAt_one_sub_mul_toReal_renyiDiv [IsProbabilityMeasure P] [IsProba
       α := by
   have hH : ∀ β ∈ {β : ℝ | 0 < β ∧ renyiDiv β P Q ≠ ∞},
       hellingerIntegral β P Q ≠ 0 ∧ hellingerIntegral β P Q ≠ ∞ :=
-    fun β hβ ↦ hellingerIntegral_ne_zero_ne_top_of_renyiDiv_ne_top hβ.1 hβ.2
+    fun β hβ ↦ hellingerIntegral_ne_zero_ne_top_of_renyiDiv_ne_top hβ.2
   obtain ⟨h₀, htop⟩ := hH α (interior_subset h)
   have hsub : {β : ℝ | 0 < β ∧ renyiDiv β P Q ≠ ∞} ⊆ {β : ℝ | hellingerIntegral β P Q ≠ ∞} :=
     fun β hβ ↦ (hH β hβ).2

@@ -39,6 +39,8 @@ of this mass, taken in the extended sense: the limit is `∞` if the mass is zer
   to one, for finite `P ≠ 0`.
 * `MeasureTheory.Measure.tendsto_renyiDiv_nhdsGT_zero`: `D_α(P ‖ Q) → D_0(P ‖ Q)` as `α` decreases
   to zero, for finite `P`.
+* `MeasureTheory.Measure.renyiDiv_eq_of_forall_ne_one`: an identity for the divergence at the
+  positive orders other than one extends to the orders zero and one, for finite `P ≠ 0`.
 
 ## References
 
@@ -56,8 +58,8 @@ namespace TauCeti
 variable {X : Type*} [MeasurableSpace X] {P Q : Measure X}
 
 /-- For probability measures and a nonzero finite Hellinger integral `H` of order `α ≠ 0, 1`, the
-Rényi divergence is the divided difference of the logarithm between `1` and `H`, times
-`(H - 1) / (α - 1)`. -/
+Rényi divergence is `ENNReal.ofReal` of the divided difference of the logarithm between `1` and `H`,
+times `(H - 1) / (α - 1)`. For `α < 0` this product can be negative, and is then replaced by `0`. -/
 theorem renyiDiv_eq_ofReal_dslope_mul [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {α : ℝ}
     (hα₀ : α ≠ 0) (hα₁ : α ≠ 1) (h₀ : hellingerIntegral α P Q ≠ 0)
     (htop : hellingerIntegral α P Q ≠ ∞) :
@@ -128,14 +130,11 @@ Theorem 5). For probability measures the limit is `klDiv P Q`, by `renyiDiv_one`
 nonzero finite measure `Q` the divergence is `1` at order one and `∞` at every other order. -/
 theorem tendsto_renyiDiv_nhdsLT_one (P Q : Measure X) [IsFiniteMeasure P] [NeZero P] :
     Tendsto (fun α : ℝ ↦ renyiDiv α P Q) (𝓝[<] 1) (𝓝 (renyiDiv 1 P Q)) := by
-  by_cases hQtop : Q univ = ∞
-  · simp only [renyiDiv_eq_top_of_measure_univ_eq_top _ P hQtop]
+  rcases P.forall_renyiDiv_eq_top_or_exists_isProbabilityMeasure Q with h | ⟨P', Q', _, _, h⟩
+  · simp only [h]
     exact tendsto_const_nhds
-  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
-  rcases eq_zero_or_neZero Q with rfl | hQ
-  · simp
-  simp only [← renyiDiv_inv_measure_univ_smul _ P Q, renyiDiv_one]
-  by_cases hPQ : (P univ)⁻¹ • P ≪ (Q univ)⁻¹ • Q
+  simp only [h, renyiDiv_one]
+  by_cases hPQ : P' ≪ Q'
   · exact tendsto_renyiDiv_nhdsLT_one_of_absolutelyContinuous hPQ
   · exact tendsto_renyiDiv_nhdsLT_one_of_not_absolutelyContinuous hPQ
 
@@ -148,18 +147,10 @@ theorem tendsto_renyiDiv_nhdsGT_zero (P Q : Measure X) [IsFiniteMeasure P] :
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with α hα
     rw [renyiDiv_zero_measure_left zero_lt_one.ne, renyiDiv_zero_measure_left hα.2.ne]
-  by_cases hQtop : Q univ = ∞
-  · simp only [renyiDiv_eq_top_of_measure_univ_eq_top _ P hQtop]
+  rcases P.forall_renyiDiv_eq_top_or_exists_isProbabilityMeasure Q with h | ⟨P', Q', _, _, h⟩
+  · simp only [h]
     exact tendsto_const_nhds
-  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
-  rcases eq_zero_or_neZero Q with rfl | hQ
-  · simp
-  -- Reduce to probability measures.
-  simp only [← renyiDiv_inv_measure_univ_smul _ P Q]
-  generalize hP' : (P univ)⁻¹ • P = P'
-  generalize hQ' : (Q univ)⁻¹ • Q = Q'
-  have : IsProbabilityMeasure P' := hP' ▸ inferInstance
-  have : IsProbabilityMeasure Q' := hQ' ▸ inferInstance
+  simp only [h]
   -- The coefficient `(α - 1)⁻¹` of the extended logarithm tends to `-1`.
   have hcoeff : Tendsto (fun α : ℝ ↦ (((α - 1)⁻¹ : ℝ) : EReal)) (𝓝[>] 0)
       (𝓝 ((-1 : ℝ) : EReal)) := by
@@ -178,5 +169,20 @@ theorem tendsto_renyiDiv_nhdsGT_zero (P Q : Measure X) [IsFiniteMeasure P] :
   refine hlim.congr' ?_
   filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with α hα
   exact (renyiDiv_eq_toENNReal_inv_mul_log hα.1 hα.2.ne).symm
+
+/-- To identify the Rényi divergence of a finite measure `P ≠ 0` from `Q` at every order `α ≥ 0`, it
+suffices to identify it at the positive orders other than `1`, with a function of the order that
+tends to its values at `0` and `1`. -/
+theorem renyiDiv_eq_of_forall_ne_one (P Q : Measure X) [IsFiniteMeasure P] [NeZero P]
+    {f : ℝ → ℝ≥0∞} (h₀ : Tendsto f (𝓝[>] 0) (𝓝 (f 0))) (h₁ : Tendsto f (𝓝[<] 1) (𝓝 (f 1)))
+    (h : ∀ β, 0 < β → β ≠ 1 → renyiDiv β P Q = f β) {α : ℝ} (hα : 0 ≤ α) :
+    renyiDiv α P Q = f α := by
+  rcases hα.eq_or_lt with rfl | hα₀
+  · refine tendsto_nhds_unique (P.tendsto_renyiDiv_nhdsGT_zero Q) (h₀.congr' ?_)
+    filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with β hβ using (h β hβ.1 hβ.2.ne).symm
+  rcases eq_or_ne α 1 with rfl | hα₁
+  · refine tendsto_nhds_unique (P.tendsto_renyiDiv_nhdsLT_one Q) (h₁.congr' ?_)
+    filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with β hβ using (h β hβ.1 hβ.2.ne).symm
+  · exact h α hα₀ hα₁
 
 end MeasureTheory.Measure

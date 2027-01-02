@@ -57,6 +57,8 @@ If `α` is countable or `β` is countably generated:
 * `MeasureTheory.Measure.singularPart_measure_compProd`,
   `MeasureTheory.Measure.rnDeriv_measure_compProd`: the singular part and the density of `μ ⊗ₘ κ`
   with respect to `ν ⊗ₘ η`, in terms of `κ.singularPart η` and `κ.rnDeriv η`.
+* `MeasureTheory.Measure.compProd_setOf_rnDeriv_pos`: the mass for `ν ⊗ₘ η` of the set where the
+  density of `μ ⊗ₘ κ` is positive.
 * `MeasureTheory.Measure.lintegral_comp_rnDeriv_add_singularPart_compProd_right`: the average over
   `μ` of the quantity above for `κ a` and `η a`.
 * `ProbabilityTheory.Kernel.measurable_lintegral_comp_rnDeriv`,
@@ -339,6 +341,28 @@ theorem lintegral_comp_rnDeriv_compProd (hg : Measurable g) (μ ν : Measure α)
         refine lintegral_congr fun a ↦ lintegral_congr_ae ?_
         filter_upwards [κ.rnDeriv_eq_rnDeriv_measure (η := η) (a := a)] with b hb
         rw [hb]
+
+/-- The mass that `ν ⊗ₘ η` gives to the set where the density of `μ ⊗ₘ κ` is positive is the
+integral, over the set where `dμ/dν` is positive, of the mass that `η a` gives to the set where
+`d(κ a)/d(η a)` is positive. -/
+theorem compProd_setOf_rnDeriv_pos (μ ν : Measure α) [SFinite μ] [SigmaFinite ν]
+    (κ η : Kernel α β) [IsFiniteKernel κ] [IsFiniteKernel η] :
+    (ν ⊗ₘ η) {p | 0 < (μ ⊗ₘ κ).rnDeriv (ν ⊗ₘ η) p}
+      = ∫⁻ a in {a | 0 < μ.rnDeriv ν a}, η a {b | 0 < (κ a).rnDeriv (η a) b} ∂ν := by
+  have hg : Measurable ((Ioi (0 : ℝ≥0∞)).indicator (1 : ℝ≥0∞ → ℝ≥0∞)) :=
+    measurable_one.indicator measurableSet_Ioi
+  -- Integrate the indicator of the positive values against the density.
+  refine (lintegral_indicator_one
+    (measurableSet_lt measurable_const (Measure.measurable_rnDeriv _ _))).symm.trans
+    ((lintegral_comp_rnDeriv_compProd hg μ ν κ η).trans ?_)
+  rw [← lintegral_indicator (measurableSet_lt measurable_const (μ.measurable_rnDeriv ν))]
+  refine lintegral_congr fun a ↦ ?_
+  by_cases ha : 0 < μ.rnDeriv ν a
+  · rw [indicator_of_mem (show a ∈ {a | 0 < μ.rnDeriv ν a} from ha)]
+    refine (lintegral_congr fun b ↦ ?_).trans (lintegral_indicator_one
+      (measurableSet_lt measurable_const (Measure.measurable_rnDeriv (κ a) (η a))))
+    simp [indicator_apply, ha, CanonicallyOrderedAdd.mul_pos]
+  · simp [nonpos_iff_eq_zero.mp (not_lt.mp ha)]
 
 /-- The integral of a function of the density of `μ ⊗ₘ κ` with respect to `μ ⊗ₘ η` is the average
 over `μ` of the integrals for `κ a` and `η a`. -/

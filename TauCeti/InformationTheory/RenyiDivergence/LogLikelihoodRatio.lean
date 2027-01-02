@@ -7,15 +7,16 @@ module
 
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 public import TauCeti.Probability.Moments.Basic
+import TauCeti.InformationTheory.Hellinger.Order
 import TauCeti.InformationTheory.RenyiDivergence.Monotone
 
 /-!
 # Rényi divergence as a cumulant-generating function quotient
 
-For `P ≪ Q` the Hellinger integral of positive order `α` is the exponential moment of
-the log-likelihood ratio `llr P Q` under `P` at rate `α - 1`. Mathlib's `MeasureTheory.exp_neg_llr`
-identifies the reverse density under `P`, so the formula also applies when the moment is infinite.
-For probability measures `P ≪ Q`, a positive order `α ≠ 1` and a finite moment,
+For σ-finite measures `P ≪ Q`, the Hellinger integral of positive order `α` is the exponential
+moment of the log-likelihood ratio `llr P Q` under `P` at rate `α - 1`
+(`TauCeti.hellingerIntegral_eq_lintegral_exp_llr`), including when the moment is infinite. For
+probability measures `P ≪ Q`, a positive order `α ≠ 1` and a finite moment,
 `renyiDiv_eq_ofReal_cgf_div` expresses the Rényi divergence in terms of the cumulant-generating
 function.
 
@@ -40,20 +41,6 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {P Q : Measure X} {α : ℝ}
-
-/-- For positive orders and `P ≪ Q`, the Hellinger integral is the exponential moment of
-the log-likelihood ratio under `P`, including when this moment is infinite. -/
-theorem hellingerIntegral_eq_lintegral_exp_llr [SigmaFinite P] [SigmaFinite Q] (hα : 0 < α)
-    (hPQ : P ≪ Q) :
-    hellingerIntegral α P Q =
-      ∫⁻ x, ENNReal.ofReal (exp ((α - 1) * llr P Q x)) ∂P := by
-  rw [← hellingerIntegral_one_sub α Q P,
-    hellingerIntegral_eq_lintegral_rnDeriv_rpow (.inl (sub_lt_self _ hα))]
-  refine lintegral_congr_ae ?_
-  filter_upwards [exp_neg_llr hPQ, Q.rnDeriv_lt_top P] with x hx hfin
-  have heq : (α - 1) * llr P Q x = -llr P Q x * (1 - α) := by ring
-  rw [heq, Real.exp_mul, ← ENNReal.ofReal_rpow_of_pos (exp_pos _), hx,
-    ENNReal.ofReal_toReal hfin.ne]
 
 /-- If `P ≪ Q` and the exponential moment is finite, the Rényi divergence of probability measures at
 an order `α > 0`, `α ≠ 1`, is the truncated quotient of the cumulant-generating function of the
@@ -140,13 +127,10 @@ theorem tendsto_renyiDiv_nhdsGT_one (P Q : Measure X)
       renyiDiv_zero_measure_left hβ.ne']
   have : IsFiniteMeasure P := ⟨lt_top_iff_ne_top.mpr fun htop ↦ hP (by simp [htop])⟩
   have : NeZero P := ⟨fun h0 ↦ hP (by simp [h0])⟩
-  by_cases hQtop : Q univ = ∞
-  · simp only [renyiDiv_eq_top_of_measure_univ_eq_top _ P hQtop]
+  rcases P.forall_renyiDiv_eq_top_or_exists_isProbabilityMeasure Q with h' | ⟨P', Q', _, _, h'⟩
+  · simp only [h']
     exact tendsto_const_nhds
-  have : IsFiniteMeasure Q := ⟨Ne.lt_top hQtop⟩
-  rcases eq_zero_or_neZero Q with rfl | hQ
-  · simp
-  simp only [← renyiDiv_inv_measure_univ_smul _ P Q, renyiDiv_one] at h ⊢
+  simp only [h', renyiDiv_one] at h ⊢
   exact tendsto_renyiDiv_nhdsGT_one_of_isProbabilityMeasure _ _ h
 
 end MeasureTheory.Measure
