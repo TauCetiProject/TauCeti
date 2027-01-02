@@ -36,14 +36,25 @@ interpolates the field values at the `k` nodes before it. The `k`-step Adams-Mou
 * `TauCeti.sum_adamsBashforth_β_mul`: `∑ j, β j f(j) = ∑ i < k, f(i) ∫_(k-1)^k ℓ_i`.
 * `TauCeti.adamsBashforth_orderConditions`: for `0 < k`, the Adams-Bashforth method satisfies
   the order conditions up to `k` and not up to `k + 1`, so its order is exactly `k`.
+* `TauCeti.eq_adamsBashforth_iff`: for `0 < k`, the Adams-Bashforth method is the only explicit
+  method with its state coefficients that satisfies the order conditions up to `k`.
 * `TauCeti.adamsBashforth_one`: the one-step Adams-Bashforth method is the explicit Euler method.
+* `TauCeti.adamsBashforth_two`, `TauCeti.adamsBashforth_three`, `TauCeti.adamsBashforth_four`: the
+  coefficients of the Adams-Bashforth methods with two, three and four steps.
 * `TauCeti.adamsMoulton_orderConditions`: for `0 < k`, the Adams-Moulton method satisfies the
   order conditions up to `k + 1` and not up to `k + 2`, so its order is exactly `k + 1`.
+* `TauCeti.eq_adamsMoulton_iff`: for `0 < k`, the Adams-Moulton method is the only method with its
+  state coefficients that satisfies the order conditions up to `k + 1`.
+* `TauCeti.adamsMoulton_one`, `TauCeti.adamsMoulton_two`, `TauCeti.adamsMoulton_three`,
+  `TauCeti.adamsMoulton_four`: the coefficients of the Adams-Moulton methods with at most four
+  steps. The one-step method is the trapezoidal rule.
 * `TauCeti.rho_adamsBashforth`, `TauCeti.rho_adamsMoulton`: for `0 < k`, both methods have the
   first characteristic polynomial `ρ = X ^ k - X ^ (k - 1)`.
 * `TauCeti.adamsBashforth_isZeroStableWith_one`, `TauCeti.adamsMoulton_isZeroStableWith_one`:
   both methods have the zero-stability constant `1`, so they satisfy the root condition
-  (`TauCeti.adamsBashforth_rootCondition`, `TauCeti.adamsMoulton_rootCondition`).
+  (`TauCeti.adamsBashforth_rootCondition`, `TauCeti.adamsMoulton_rootCondition`). For `0 < k` it
+  is the smallest one (`TauCeti.adamsBashforth_isZeroStableWith_iff`,
+  `TauCeti.adamsMoulton_isZeroStableWith_iff`).
 * `TauCeti.adamsBashforth_isConvergent`, `TauCeti.adamsMoulton_isConvergent`: for `0 < k`, both
   methods are consistent and therefore, by Dahlquist's equivalence theorem, convergent.
 
@@ -52,6 +63,10 @@ than the number of nodes, `Lagrange.sum_eval_derivative_mul_integral_basis`. The
 condition fails by a nonzero multiple of `∫_(k-1)^k ω`, where `ω` is the node polynomial
 (`Lagrange.sum_pow_card_mul_integral_basis`). On `(k - 1, k)` the node polynomial is positive
 for the Adams-Bashforth method and negative for the Adams-Moulton method.
+
+The field coefficients for small `k` are not computed from the integrals. They are checked to
+satisfy the order conditions, which determine them
+(`TauCeti.LinearMultistepMethod.OrderConditions.eq_of_α_eq`).
 
 For `0 < k`, a solution of the homogeneous recurrence `y (n + k) = y (n + k - 1)` is constant
 from the index `k - 1` on, so every value is one of the starting values; this gives the
@@ -62,7 +77,7 @@ is `0`.
 
 * E. Süli, *Numerical solution of ordinary differential equations*, lecture notes, Mathematical
   Institute, University of Oxford, version of 2 March 2022,
-  <https://people.maths.ox.ac.uk/suli/nsodes.pdf>, Section 3.1 with (40)-(42).
+  <https://people.maths.ox.ac.uk/suli/nsodes.pdf>, Section 3.1 with (40)-(42) and Example 3 c).
 * D. Mirzaei, *Lecture notes: numerical solution of ODEs*, arXiv:2412.19959v1, 2024, Sections 6.1
   and 6.2.
 -/
@@ -208,6 +223,39 @@ theorem adamsBashforth_orderConditions {k : ℕ} (hk : 0 < k) :
 theorem adamsBashforth_one : adamsBashforth 1 = ⟨![-1, 1], ![1, 0]⟩ := by
   ext j <;> fin_cases j <;> simp [Lagrange.basis_singleton]
 
+/-- **The Adams-Bashforth method is determined by its order.** For `0 < k`, it is the only
+explicit method with its state coefficients that satisfies the order conditions up to `k`. -/
+theorem eq_adamsBashforth_iff {k : ℕ} (hk : 0 < k) {m : LinearMultistepMethod k} :
+    m = adamsBashforth k ↔
+      m.α = (adamsBashforth k).α ∧ m.IsExplicit ∧ m.OrderConditions k := by
+  refine ⟨?_, fun ⟨hα, hm, h⟩ ↦ h.eq_of_α_eq (adamsBashforth_orderConditions hk).1 hα fun j hj ↦ ?_⟩
+  · rintro rfl
+    exact ⟨rfl, adamsBashforth_isExplicit k, (adamsBashforth_orderConditions hk).1⟩
+  · obtain rfl : j = Fin.last k := Fin.last_le_iff.1 hj
+    rw [m.isExplicit_iff.1 hm, adamsBashforth_β_last]
+
+/-- The two-step Adams-Bashforth method has `α = (0, -1, 1)` and `β = (-1/2, 3/2, 0)`. -/
+theorem adamsBashforth_two : adamsBashforth 2 = ⟨![0, -1, 1], ![-1 / 2, 3 / 2, 0]⟩ :=
+  ((eq_adamsBashforth_iff (Nat.succ_pos 1)).2 ⟨by ext j; fin_cases j <;> simp, by simp,
+    (LinearMultistepMethod.orderConditions_iff _).2 fun q hq ↦ by
+      interval_cases q <;> norm_num [Fin.sum_univ_succ]⟩).symm
+
+/-- The three-step Adams-Bashforth method has `α = (0, 0, -1, 1)` and
+`β = (5/12, -4/3, 23/12, 0)`. -/
+theorem adamsBashforth_three :
+    adamsBashforth 3 = ⟨![0, 0, -1, 1], ![5 / 12, -4 / 3, 23 / 12, 0]⟩ :=
+  ((eq_adamsBashforth_iff (Nat.succ_pos 2)).2 ⟨by ext j; fin_cases j <;> simp, by simp,
+    (LinearMultistepMethod.orderConditions_iff _).2 fun q hq ↦ by
+      interval_cases q <;> norm_num [Fin.sum_univ_succ]⟩).symm
+
+/-- The four-step Adams-Bashforth method has `α = (0, 0, 0, -1, 1)` and
+`β = (-9, 37, -59, 55, 0) / 24`. -/
+theorem adamsBashforth_four : adamsBashforth 4 =
+    ⟨![0, 0, 0, -1, 1], ![-9 / 24, 37 / 24, -59 / 24, 55 / 24, 0]⟩ :=
+  ((eq_adamsBashforth_iff (Nat.succ_pos 3)).2 ⟨by ext j; fin_cases j <;> simp, by simp,
+    (LinearMultistepMethod.orderConditions_iff _).2 fun q hq ↦ by
+      interval_cases q <;> norm_num [Fin.sum_univ_succ]⟩).symm
+
 /-! ### Adams-Moulton methods -/
 
 /-- The `k`-step Adams-Moulton method: `α k = 1`, `α (k - 1) = -1`, the other state
@@ -269,6 +317,46 @@ theorem adamsMoulton_orderConditions {k : ℕ} (hk : 0 < k) :
     (adamsMoulton k).OrderConditions (k + 1) ∧ ¬ (adamsMoulton k).OrderConditions (k + 2) :=
   ⟨adamsMoulton_orderConditions_succ hk, not_adamsMoulton_orderConditions_add_two⟩
 
+/-- **The Adams-Moulton method is determined by its order.** For `0 < k`, it is the only method
+with its state coefficients that satisfies the order conditions up to `k + 1`. -/
+theorem eq_adamsMoulton_iff {k : ℕ} (hk : 0 < k) {m : LinearMultistepMethod k} :
+    m = adamsMoulton k ↔ m.α = (adamsBashforth k).α ∧ m.OrderConditions (k + 1) := by
+  refine ⟨?_, fun ⟨hα, h⟩ ↦ h.eq_of_α_eq (adamsMoulton_orderConditions hk).1
+    (hα.trans (adamsMoulton_α k).symm) fun j hj ↦ absurd j.isLt hj.not_gt⟩
+  rintro rfl
+  exact ⟨adamsMoulton_α k, (adamsMoulton_orderConditions hk).1⟩
+
+/-- The one-step Adams-Moulton method is the trapezoidal rule: `α = (-1, 1)` and
+`β = (1/2, 1/2)`. -/
+theorem adamsMoulton_one : adamsMoulton 1 = ⟨![-1, 1], ![1 / 2, 1 / 2]⟩ :=
+  ((eq_adamsMoulton_iff Nat.one_pos).2 ⟨by ext j; fin_cases j <;> simp,
+    (LinearMultistepMethod.orderConditions_iff _).2 fun q hq ↦ by
+      interval_cases q <;> norm_num [Fin.sum_univ_succ]⟩).symm
+
+/-- The two-step Adams-Moulton method has `α = (0, -1, 1)` and
+`β = (-1/12, 2/3, 5/12)`. -/
+theorem adamsMoulton_two : adamsMoulton 2 =
+    ⟨![0, -1, 1], ![-1 / 12, 2 / 3, 5 / 12]⟩ :=
+  ((eq_adamsMoulton_iff (Nat.succ_pos 1)).2 ⟨by ext j; fin_cases j <;> simp,
+    (LinearMultistepMethod.orderConditions_iff _).2 fun q hq ↦ by
+      interval_cases q <;> norm_num [Fin.sum_univ_succ]⟩).symm
+
+/-- The three-step Adams-Moulton method has `α = (0, 0, -1, 1)` and
+`β = (1, -5, 19, 9) / 24`. -/
+theorem adamsMoulton_three : adamsMoulton 3 =
+    ⟨![0, 0, -1, 1], ![1 / 24, -5 / 24, 19 / 24, 9 / 24]⟩ :=
+  ((eq_adamsMoulton_iff (Nat.succ_pos 2)).2 ⟨by ext j; fin_cases j <;> simp,
+    (LinearMultistepMethod.orderConditions_iff _).2 fun q hq ↦ by
+      interval_cases q <;> norm_num [Fin.sum_univ_succ]⟩).symm
+
+/-- The four-step Adams-Moulton method has `α = (0, 0, 0, -1, 1)` and
+`β = (-19, 106, -264, 646, 251) / 720`. -/
+theorem adamsMoulton_four : adamsMoulton 4 =
+    ⟨![0, 0, 0, -1, 1], ![-19 / 720, 106 / 720, -264 / 720, 646 / 720, 251 / 720]⟩ :=
+  ((eq_adamsMoulton_iff (Nat.succ_pos 3)).2 ⟨by ext j; fin_cases j <;> simp,
+    (LinearMultistepMethod.orderConditions_iff _).2 fun q hq ↦ by
+      interval_cases q <;> norm_num [Fin.sum_univ_succ]⟩).symm
+
 /-! ### Zero-stability, consistency and convergence -/
 
 /-- For `0 < k`, the first characteristic polynomial of the Adams-Bashforth method is
@@ -307,6 +395,12 @@ theorem adamsBashforth_isZeroStableWith_one (k : ℕ) :
   exact single_le_sum (f := fun s ↦ |y s|) (fun _ _ ↦ abs_nonneg _)
     (mem_range.2 (Nat.lt_succ_of_le (min_le_right n i)))
 
+/-- For `0 < k`, the zero-stability constants of the Adams-Bashforth method are the numbers
+`K ≥ 1`. -/
+@[simp] theorem adamsBashforth_isZeroStableWith_iff {k : ℕ} (hk : 0 < k) {K : ℝ} :
+    (adamsBashforth k).IsZeroStableWith K ↔ 1 ≤ K :=
+  ⟨fun h ↦ h.one_le hk (by simp), (adamsBashforth_isZeroStableWith_one k).mono⟩
+
 /-- The Adams-Bashforth method satisfies the root condition. -/
 theorem adamsBashforth_rootCondition (k : ℕ) : (adamsBashforth k).RootCondition :=
   (adamsBashforth_isZeroStableWith_one k).isZeroStable.rootCondition
@@ -334,6 +428,12 @@ theorem adamsMoulton_isZeroStableWith_one (k : ℕ) : (adamsMoulton k).IsZeroSta
   have h := adamsBashforth_isZeroStableWith_one k
   rw [LinearMultistepMethod.isZeroStableWith_iff, ← adamsMoulton_α] at h
   exact (LinearMultistepMethod.isZeroStableWith_iff _).2 h
+
+/-- For `0 < k`, the zero-stability constants of the Adams-Moulton method are the numbers
+`K ≥ 1`. -/
+@[simp] theorem adamsMoulton_isZeroStableWith_iff {k : ℕ} (hk : 0 < k) {K : ℝ} :
+    (adamsMoulton k).IsZeroStableWith K ↔ 1 ≤ K :=
+  ⟨fun h ↦ h.one_le hk (by simp), (adamsMoulton_isZeroStableWith_one k).mono⟩
 
 /-- The Adams-Moulton method satisfies the root condition. -/
 theorem adamsMoulton_rootCondition (k : ℕ) : (adamsMoulton k).RootCondition :=

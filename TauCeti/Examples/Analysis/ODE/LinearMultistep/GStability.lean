@@ -102,6 +102,14 @@ theorem bdf_two_isGStableWith : (bdf 2).IsGStableWith bdf2G := by
 /-- The explicit Euler method `y (n + 1) - y n = h f n`. -/
 noncomputable def explicitEuler : LinearMultistepMethod 1 := ⟨![-1, 1], ![1, 0]⟩
 
+/-- The coefficients `α` of the explicit Euler method. -/
+@[simp]
+theorem explicitEuler_α : explicitEuler.α = ![-1, 1] := (rfl)
+
+/-- The coefficients `β` of the explicit Euler method. -/
+@[simp]
+theorem explicitEuler_β : explicitEuler.β = ![1, 0] := (rfl)
+
 /-- The explicit Euler method is not G-stable with any matrix `G`. -/
 theorem not_explicitEuler_isGStableWith (G : Matrix (Fin 1) (Fin 1) ℝ) :
     ¬ explicitEuler.IsGStableWith G := by

@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Taylor.Basic
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Order conditions and the defect of linear multistep methods
@@ -24,6 +25,8 @@ A linear `k`-step method `m` with coefficients `α` and `β` satisfies the *orde
 most `p` (`LinearMultistepMethod.orderConditions_iff_forall_natDegree_le`). The method is
 *consistent* (`LinearMultistepMethod.IsConsistent`) when `ρ(1) = 0` and `ρ'(1) = σ(1)`, which is
 the order conditions up to `1` (`LinearMultistepMethod.isConsistent_iff_orderConditions_one`).
+For given `α` the order conditions up to `k + 1`, or up to `k` for an explicit method, determine `β`
+(`LinearMultistepMethod.OrderConditions.eq_of_α_eq`).
 Prefixing a zero coefficient to `α` and to `β` (`LinearMultistepMethod.shift`) shifts the
 generated sequences by one index and does not change the order conditions.
 
@@ -108,6 +111,29 @@ theorem OrderConditions.pos_of_ne_zero {p : ℕ} (h : m.OrderConditions p)
   refine Nat.pos_of_ne_zero fun hk ↦ hα ?_
   subst hk
   simpa using h.rho_eval_one
+
+/-- **The order conditions determine the field coefficients.** Let two `k`-step methods with the
+same state coefficients `α` satisfy the order conditions up to `p`. If their field coefficients
+`β j` agree for `p ≤ j`, then the methods are equal. For `p = k + 1` the last hypothesis is empty,
+and for `p = k` it holds for two explicit methods. -/
+theorem OrderConditions.eq_of_α_eq {m' : LinearMultistepMethod k} {p : ℕ}
+    (h : m.OrderConditions p) (h' : m'.OrderConditions p) (hα : m.α = m'.α)
+    (hβ : ∀ j : Fin (k + 1), p ≤ (j : ℕ) → m.β j = m'.β j) : m = m' := by
+  refine LinearMultistepMethod.ext hα (funext fun j₀ ↦ ?_)
+  by_contra hj₀
+  -- otherwise the differences of index below `p` have a nonzero moment of order `q < p`
+  obtain ⟨q, hq, hne⟩ := exists_lt_card_sum_mul_pow_ne_zero
+    (s := Finset.univ.filter fun j : Fin (k + 1) ↦ (j : ℕ) < p)
+    (θ := fun j ↦ ((j : ℕ) : ℝ)) (w := fun j ↦ m.β j - m'.β j)
+    (Nat.cast_injective.comp Fin.val_injective).injOn
+    ⟨j₀, by simpa using mt (hβ j₀) hj₀, sub_ne_zero.2 hj₀⟩
+  rw [Fin.card_filter_val_lt] at hq
+  have hqp : q + 1 ≤ p := hq.trans_le (min_le_right _ _)
+  have hmom := h (q + 1) hqp
+  rw [hα, h' (q + 1) hqp, Nat.add_sub_cancel] at hmom
+  refine hne ?_
+  rw [Finset.sum_filter_of_ne fun j _ hj ↦ not_le.1 fun hpj ↦ hj (by simp [hβ j hpj])]
+  simp [sub_mul, mul_left_cancel₀ (Nat.cast_ne_zero.2 q.succ_ne_zero) hmom]
 
 variable (m)
 
