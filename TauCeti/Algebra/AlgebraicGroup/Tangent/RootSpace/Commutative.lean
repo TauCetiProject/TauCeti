@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Cotangent
 
 /-!
 # A commutative group has no nontrivial adjoint weights
@@ -18,9 +16,6 @@ group mapping to it has only the trivial adjoint weight. In particular a torus h
 More generally, let a diagonalizable group map to an affine group `G` through a commutative
 group `A`. Suppose the cotangent space of `G` at the identity is finite projective. Then the image
 of `Lie A` in `Lie G` has weight `1`. No such assumption is needed on `A`.
-
-If `G` is an extension of a commutative group by `N` and the diagonalizable group maps to `N`, then
-the weight spaces of the nontrivial characters on `Lie G` are those on `Lie N`.
 
 ## Main results
 
@@ -33,8 +28,6 @@ the weight spaces of the nontrivial characters on `Lie G` are those on `Lie N`.
   diagonalizable group itself.
 * `Derivation.nontrivialAdjointWeights_eq_empty_of_isCocomm`: there are no nontrivial adjoint
   weights in a commutative group.
-* `TauCeti.CommHopfAlgCat.IsShortExact.map_dualCotangentMap_adjointWeightSpace`: an extension of a
-  commutative group by `N` has the same root spaces as `N`.
 
 ## References
 
@@ -102,42 +95,3 @@ theorem nontrivialAdjointWeights_eq_empty_of_isCocomm [Coalgebra.IsCocomm R H]
     (BialgHom.id R H).range_dualCotangentMap_le_adjointWeightSpace_one π
 
 end Derivation
-
-namespace TauCeti.CommHopfAlgCat.IsShortExact
-
-universe u
-
-variable {k : Type u} [Field k] {Q G N : _root_.CommHopfAlgCat.{u} k}
-  [Module.Finite k (Bialgebra.CotangentSpace k Q)] [Module.Finite k (Bialgebra.CotangentSpace k G)]
-  [Module.Finite k (Bialgebra.CotangentSpace k N)] {p : Q ⟶ G} {i : G ⟶ N} {M : Type u}
-  [CommGroup M]
-
-/-- **The root spaces of an extension of a commutative group.** Let `1 → N → G → Q → 1` be a short
-exact sequence of affine groups over a field with `Q` commutative, and let a diagonalizable group
-map to `N`. For a nontrivial character `α`, the weight space of `α` on `Lie G` is the image of the
-weight space of `α` on `Lie N`. -/
-theorem map_dualCotangentMap_adjointWeightSpace [Coalgebra.IsCocomm k Q] (h : IsShortExact p i)
-    (π : N →ₐc[k] MonoidAlgebra k M) {α : M} (hα : α ≠ 1) :
-    (Derivation.adjointWeightSpace π α).map (Derivation.dualCotangentMap i.hom) =
-      Derivation.adjointWeightSpace (π.comp i.hom) α := by
-  ext x
-  refine ⟨?_, fun hx ↦ ?_⟩
-  · rintro ⟨y, hy, rfl⟩
-    exact (Derivation.dualCotangentMap_mem_adjointWeightSpace_iff i.hom h.surjective π α y).mpr hy
-  · have h0 : Derivation.dualCotangentMap p.hom x = 0 := by
-      by_contra h0
-      have hw := BialgHom.dualCotangentMap_mem_adjointWeightSpace p.hom (π.comp i.hom) α hx
-      have : α ∈ Derivation.nontrivialAdjointWeights ((π.comp i.hom).comp p.hom) :=
-        Derivation.mem_nontrivialAdjointWeights.mpr ⟨hα, fun hb ↦ h0 (by rw [hb] at hw; exact hw)⟩
-      rw [Derivation.nontrivialAdjointWeights_eq_empty_of_isCocomm] at this
-      exact this
-    obtain ⟨y, rfl⟩ : x ∈ LinearMap.range (Derivation.dualCotangentMap i.hom) := by
-      rw [Derivation.dualCotangentMap_eq_dualMap, LinearMap.range_dualMap_eq_dualAnnihilator_ker,
-        h.exact_cotangentSpaceMap.linearMap_ker_eq, Submodule.mem_dualAnnihilator]
-      rintro _ ⟨y, rfl⟩
-      rw [Derivation.dualCotangentMap_eq_dualMap] at h0
-      exact LinearMap.congr_fun h0 y
-    exact ⟨y, (Derivation.dualCotangentMap_mem_adjointWeightSpace_iff i.hom h.surjective π α y).mp
-      hx, rfl⟩
-
-end TauCeti.CommHopfAlgCat.IsShortExact

@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.PointCentralizer
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
@@ -24,7 +24,6 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
-import TauCeti.RingTheory.LocalRing.Card
 
 /-!
 # Root spaces of a reductive group are lines
@@ -59,8 +58,8 @@ vectors commuting with `T` that are semisimple in a faithful representation of `
   is `ad`-semisimple.
 * `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `T` is the
   centralizer of each of its regular cocharacters.
-* `TauCeti.SplitMaximalTorus.mem_range_mapDomain_coordinateMap_iff_forall_commute`: the points of
-  `T` in a domain are their own centralizer.
+* `TauCeti.SplitMaximalTorus.mem_range_mapDomain_coordinateMap_iff_forall_commute`: the
+  `A`-points of `T` are their own centralizer, for every algebra `A`.
 * `TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`: `T` contains every central closed
   subgroup of `G`.
 * `TauCeti.SplitMaximalTorus.center_le_lieSubalgebra_definingIdeal`: `Lie T` contains the centre of
@@ -282,12 +281,12 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal
 
 omit [IsAlgClosed k] in
 /-- **The points of a split maximal torus are their own centralizer.** Let `T` be a split maximal
-torus of a reductive group over a field `k` of characteristic zero, and let `A` be a `k`-algebra
-which is a domain. A point of the group with values in `A` commutes with every `A`-point of `T`
-exactly when it is an `A`-point of `T`. -/
+torus of a reductive group over a field `k` of characteristic zero, and let `A` be a commutative
+`k`-algebra. A point of the group with values in `A` commutes with every `A`-point of `T` exactly
+when it is an `A`-point of `T`. -/
 theorem mem_range_mapDomain_coordinateMap_iff_forall_commute
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) {A : Type u} [CommRing A] [IsDomain A] [Algebra k A]
+    (T : SplitMaximalTorus k H r) {A : Type*} [CommRing A] [Algebra k A]
     {g : WithConv (H →ₐ[k] A)} :
     g ∈ (BialgHom.mapDomain (A := A) T.coordinateMap.hom).range ↔
       ∀ t, Commute (BialgHom.mapDomain T.coordinateMap.hom t) g := by
@@ -295,21 +294,25 @@ theorem mem_range_mapDomain_coordinateMap_iff_forall_commute
   · rintro ⟨s, rfl⟩ t
     exact (Commute.all t s).map _
   · obtain ⟨ψ, hψ⟩ := T.coordinateMap.hom.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
-    have : Infinite k := .of_injective ((↑) : ℕ → k) Nat.cast_injective
-    have : Infinite Aˣ := .of_injective _ (Units.map_injective (f := (algebraMap k A : k →* A))
-      (FaithfulSMul.algebraMap_injective k A))
-    have hg : g ∈ Cocharacter.levi A (T.coordinateMap.hom.cocharacter ψ) := by
-      refine BialgHom.mem_levi_of_infinite_commute_pointsHom _ ?_
-      refine (Set.infinite_univ (α := Aˣ)).mono fun u _ ↦ ?_
-      rw [Set.mem_ofPred_eq, T.coordinateMap.hom.pointsHom_cocharacter]
-      exact (h _).symm
-    have h1 := Cocharacter.quotientPointsSubgroup_leviDefiningHopfIdeal
-      (T.coordinateMap.hom.cocharacter ψ) (CommAlgCat.of k A)
+    -- The centralizer of the torus is that of the single rational point `l(2)`, where `l` is the
+    -- regular cocharacter `ψ`.
+    have hu (n : ℤ) (hn : n ≠ 0) :
+        IsUnit (1 - ((Units.mk0 (2 : k) two_ne_zero ^ n : kˣ) : k)) := by
+      refine isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr fun h2 ↦ hn ?_)
+      rw [Units.val_zpow_eq_zpow_val, Units.val_mk0] at h2
+      exact (zpow_eq_one_iff_right₀ (by norm_num : (0 : ℚ) ≤ 2) (by norm_num)).mp
+        (Rat.cast_injective (α := k) (by push_cast; exact h2.symm))
+    have h1 := Cocharacter.pointCentralizer_singleton_pointsHom
+      (T.coordinateMap.hom.cocharacter ψ) hu
     have h2 := HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range T.coordinateMap.hom
       T.surjective (CommAlgCat.of k A)
     rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ,
-      T.definingIdeal_eq_kerOfSurjective, h2] at h1
-    exact h1.ge hg
+      T.definingIdeal_eq_kerOfSurjective] at h1
+    rw [← h1] at h2
+    refine h2.le ((HopfIdeal.mem_quotientPointsSubgroup_pointCentralizer_iff _ _ _).mpr ?_)
+    rintro _ rfl
+    rw [Cocharacter.mapValue_pointsHom, BialgHom.pointsHom_cocharacter]
+    exact h _
 
 omit [IsAlgClosed k] in
 /-- **A split maximal torus of a reductive group contains every central closed subgroup**, over a

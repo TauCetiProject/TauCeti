@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint
-import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
@@ -42,18 +41,16 @@ contains it, so that the lattice `L` can be chosen freely.
   restriction to `L` of a character `(s, t)` of `M × Y` to the class of `(π s, t)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.ofFiberProduct_surjective`: if `D(M)` is closed in `G`
   and `L` is the fibre product, then `D(L)` is closed in the quotient.
-* `TauCeti.DiagonalizableGroup.CentralPushout.ofFiberProduct_comp_map`: compatibility with
-  endomorphisms of `G` that fix `ε` and preserve `D(M)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.ofFiberProduct_comp_map`: naturality in `G` and
+  `D(M)`, for homomorphisms under `D(X)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.ofFiberProduct_comp_toDiagonalizable`: the composite
   with the homomorphism from the quotient to `D(Z)` given by `Z → Y`.
-* `TauCeti.DiagonalizableGroup.CentralPushout.isCentralPoint_inr`: `D(Y)` is central in the
-  quotient.
 * `TauCeti.DiagonalizableGroup.CentralPushout.conjugatesBy_ofFiberProduct`: if a point of `G`
   normalizes `D(M)` and acts on `M` by `w`, then its image acts on `L` by `w × id`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.adjointWeightSpace_ofFiberProduct` and
   `TauCeti.DiagonalizableGroup.CentralPushout.adjointWeightSpace_ofFiberProduct_eq_bot`: the weight
-  space of `(m, 1)` on the Lie algebra of the quotient is that of `m` for `D(M) → G`, and the other
-  weight spaces vanish.
+  space of `(m, 1)` on the Lie algebra of the quotient is that of `m` for the composite
+  `D(M) → G → (G × D(Y)) / D(X)`, and the other weight spaces vanish.
 
 ## References
 
@@ -99,7 +96,8 @@ private theorem prodMap_mem_range (z : centralPushout hε hp) :
   -- The restriction of `h` to `D(M)` is a combination of characters `m` with `q m = p y`.
   have hπh : π h ∈ ⨆ m ∈ q ⁻¹' {p y}, weightSpace (MonoidAlgebra R M) (.id R _) m := by
     rw [← weightSpace_mapDomainBialgHom_comp]
-    exact coalgHom_apply_mem_weightSpace π.toCoalgHom (by rw [← hq]; rfl) hh
+    exact coalgHom_apply_mem_weightSpace π.toCoalgHom
+      (by rw [← hq, BialgHom.comp_toCoalgHom, CoalgHom.comp_id]) hh
   rw [Submodule.mem_comap]
   refine (prodMap_ofWeight hε hp π y ⟨h, hh⟩).symm ▸ ?_
   dsimp only
@@ -147,8 +145,8 @@ theorem fst_comp_ofFiberProduct :
       (ofFiberProduct hε hp π hq hl hlr) = π.comp (inl hε hp) :=
   bialgHom_ext hε hp fun y h ↦ by
     rw [MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_apply, BialgHom.comp_apply,
-      mapDomainBialgHom_ofFiberProduct_ofWeight, map_mul, ← BialgHom.comp_apply,
-      ← MonoidAlgebra.mapDomainBialgHom_comp]
+      mapDomainBialgHom_ofFiberProduct_ofWeight, map_mul,
+      MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom]
     simp [MonoidAlgebra.mapDomainBialgHom_id, ← MonoidAlgebra.one_def]
 
 /-- The composite `D(Y) → D(L) → (G × D(Y)) / D(X)` is the homomorphism from `D(Y)`. -/
@@ -157,10 +155,12 @@ theorem snd_comp_ofFiberProduct :
       (ofFiberProduct hε hp π hq hl hlr) = inr hε hp :=
   bialgHom_ext hε hp fun y h ↦ by
     rw [MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_apply, BialgHom.comp_apply,
-      mapDomainBialgHom_ofFiberProduct_ofWeight, map_mul, ← BialgHom.comp_apply,
-      ← MonoidAlgebra.mapDomainBialgHom_comp, MonoidHom.snd_comp_inl, inr_ofWeight]
+      mapDomainBialgHom_ofFiberProduct_ofWeight, map_mul,
+      MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom, MonoidHom.snd_comp_inl, inr_ofWeight]
     have h1 : (MonoidAlgebra.mapDomainBialgHom R (1 : M →* Y)) =
-        (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R _) := by ext; simp
+        (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R _) := by
+      rw [← ofConv_toConv (MonoidAlgebra.mapDomainBialgHom R (1 : M →* Y)),
+        TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_one, BialgHom.convOne_def, ofConv_toConv]
     simp [h1, Algebra.algebraMap_eq_smul_one]
 
 /-- The composite of `D(L) → (G × D(Y)) / D(X)` with the homomorphism to `D(Z)` given by `j : Z → Y`
@@ -171,7 +171,7 @@ theorem ofFiberProduct_comp_toDiagonalizable {Z : Type*} [CommGroup Z] {j : Z �
       MonoidAlgebra.mapDomainBialgHom R v := by
   refine MonoidAlgebra.bialgHom_ext
     (fun z ↦ MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hl ?_) (by ext)
-  have h : l (v z) = (1, j z) := DFunLike.congr_fun hv z
+  have h : l (v z) = (1, j z) := by simpa using DFunLike.congr_fun hv z
   simp [h]
 
 include hq in
@@ -191,33 +191,39 @@ theorem ofFiberProduct_surjective (hπ : Function.Surjective π)
     have hh' : h ∈ weightSpace H ε.toCoalgHom (p (l n).2) := by
       rw [← hlr' n, ← hq]
       exact weightSpace_le_weightSpace_mapDomainBialgHom_comp _ π.toCoalgHom q _ hh
-    have hπh' : π h = MonoidAlgebra.single (l n).1 1 := hπh
+    rw [BialgHom.toCoalgHom_apply] at hπh
     refine ⟨r • ofWeight hε hp (l n).2 ⟨h, hh'⟩,
       MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hl ?_⟩
-    simp [hπh']
+    simp [hπh]
 
-/-- **Naturality of `D(L) → (G × D(Y)) / D(X)`.** Let `f` be an endomorphism of `G` that fixes
-`D(X) → G` and restricts to the endomorphism of `D(M)` given by `m`. Then the endomorphism of
-`(G × D(Y)) / D(X)` given by `f` restricts to the endomorphism of `D(L)` given by `m × id`. -/
-theorem ofFiberProduct_comp_map {f : H →ₐc[R] H} (hf : ε.comp f = ε) {m : M →* M}
-    (hm : π.comp f = (MonoidAlgebra.mapDomainBialgHom R m).comp π) {v : L →* L}
-    (hv : l.comp v = (m.prodMap (.id Y)).comp l) :
-    (ofFiberProduct hε hp π hq hl hlr).comp (map hε hε hp f hf) =
+/-- **Naturality of `D(L) → (G × D(Y)) / D(X)`.** Let `f : G' → G` be a homomorphism under `D(X)`
+that restricts to the homomorphism `D(M') → D(M)` given by `m`. Then the homomorphism of quotients
+given by `f` restricts to the homomorphism `D(L') → D(L)` given by the restriction `v` of
+`m × id`. -/
+theorem ofFiberProduct_comp_map {H' M' L' : Type*} [CommRing H'] [HopfAlgebra R H']
+    [Module.Flat R H'] [CommGroup M'] [CommGroup L'] {ε' : H' →ₐc[R] MonoidAlgebra R X}
+    (hε' : HopfAlgebra.IsCentralPoint (toConv ε'.toAlgHom)) (π' : H' →ₐc[R] MonoidAlgebra R M')
+    {q' : M' →* X} (hq' : (MonoidAlgebra.mapDomainBialgHom R q').comp π' = ε')
+    {l' : L' →* M' × Y} (hl' : Function.Injective l')
+    (hlr' : ∀ z : M' × Y, q' z.1 = p z.2 → z ∈ l'.range)
+    {f : H →ₐc[R] H'} (hf : ε'.comp f = ε) {m : M →* M'}
+    (hm : π'.comp f = (MonoidAlgebra.mapDomainBialgHom R m).comp π) {v : L →* L'}
+    (hv : l'.comp v = (m.prodMap (.id Y)).comp l) :
+    (ofFiberProduct hε' hp π' hq' hl' hlr').comp (map hε hε' hp f hf) =
       (MonoidAlgebra.mapDomainBialgHom R v).comp (ofFiberProduct hε hp π hq hl hlr) := by
   refine bialgHom_ext hε hp fun y h ↦
-    MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hl ?_
-  have hh : π (f h) = MonoidAlgebra.mapDomainBialgHom R m (π h) := DFunLike.congr_fun hm _
-  have hl (x) : MonoidAlgebra.mapDomainBialgHom R l (MonoidAlgebra.mapDomainBialgHom R v x) =
+    MonoidAlgebra.mapDomainBialgHom_injective_of_injective R hl' ?_
+  have hh : π' (f h) = MonoidAlgebra.mapDomainBialgHom R m (π h) := by
+    rw [← BialgHom.comp_apply, hm, BialgHom.comp_apply]
+  have hl (x) : MonoidAlgebra.mapDomainBialgHom R l' (MonoidAlgebra.mapDomainBialgHom R v x) =
       MonoidAlgebra.mapDomainBialgHom R (m.prodMap (.id Y))
         (MonoidAlgebra.mapDomainBialgHom R l x) := by
-    rw [← BialgHom.comp_apply, ← BialgHom.comp_apply, ← MonoidAlgebra.mapDomainBialgHom_comp,
-      ← MonoidAlgebra.mapDomainBialgHom_comp, hv]
+    simp only [MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom, hv]
   have hm' (x) : MonoidAlgebra.mapDomainBialgHom R (m.prodMap (.id Y))
       (MonoidAlgebra.mapDomainBialgHom R (.inl M Y) x) =
-        MonoidAlgebra.mapDomainBialgHom R (.inl M Y) (MonoidAlgebra.mapDomainBialgHom R m x) := by
-    rw [← BialgHom.comp_apply, ← BialgHom.comp_apply, ← MonoidAlgebra.mapDomainBialgHom_comp,
-      ← MonoidAlgebra.mapDomainBialgHom_comp]
-    congr 2
+        MonoidAlgebra.mapDomainBialgHom R (.inl M' Y) (MonoidAlgebra.mapDomainBialgHom R m x) := by
+    simp only [MonoidAlgebra.mapDomainBialgHom_mapDomainBialgHom,
+      show (m.prodMap (.id Y)).comp (.inl M Y) = (MonoidHom.inl M' Y).comp m by ext <;> simp]
   rw [BialgHom.comp_apply, map_ofWeight, mapDomainBialgHom_ofFiberProduct_ofWeight,
     BialgHom.comp_apply, hl, mapDomainBialgHom_ofFiberProduct_ofWeight, map_mul, hm', hh]
   simp
@@ -230,34 +236,13 @@ theorem mapDomain_ofFiberProduct {A : Type*} [CommRing A] [Algebra R A]
     BialgHom.mapDomain (ofFiberProduct hε hp π hq hl hlr) (pointsMulEquiv.symm (χ.comp l)) =
       mk hε hp (BialgHom.mapDomain π (pointsMulEquiv.symm (χ.comp (.inl M Y))),
         χ.comp (.inr M Y)) := by
-  rw [← pointsMap_pointsMulEquiv_symm_apply, pointsMap, ← MonoidHom.comp_apply,
+  rw [← pointsMap_pointsMulEquiv_symm_apply, pointsMap_def, ← MonoidHom.comp_apply,
     ← BialgHom.mapDomain_comp]
   refine points_ext fun y h ↦ ?_
   rw [BialgHom.mapDomain_apply_apply, BialgHom.comp_apply,
     mapDomainBialgHom_ofFiberProduct_ofWeight, map_mul, mk_ofWeight]
-  rw [← pointsMap_pointsMulEquiv_symm_apply, pointsMap]
+  rw [← pointsMap_pointsMulEquiv_symm_apply, pointsMap_def]
   simp [BialgHom.mapDomain_apply]
-
-/-- The homomorphism `D(Y) → (G × D(Y)) / D(X)` is central. -/
-theorem isCentralPoint_inr : HopfAlgebra.IsCentralPoint (toConv (inr hε hp).toAlgHom) := by
-  have h : HopfAlgebra.IsCentralPoint
-      (toConv (projectRight (R := R) (H₁ := H) (H₂ := MonoidAlgebra R Y)).toAlgHom) := by
-    rw [HopfAlgebra.isCentralPoint_tensorProduct_iff]
-    refine ⟨?_, HopfAlgebra.isCentralPoint_of_isCocomm _⟩
-    convert HopfAlgebra.isCentralPoint_one using 1
-    exact ofConv_injective (AlgHom.ext fun h ↦ by
-      simp [BialgHom.mapDomain_apply, Algebra.algebraMap_eq_smul_one])
-  convert h.mapDomain_of_injective (ι_injective hε hp) using 1
-  rw [BialgHom.mapDomain_apply, inr_def, BialgHom.comp_toAlgHom, ofConv_toConv]
-
-/-- The class of `(1, χ)` is central. -/
-theorem isCentralPoint_mk_one {A : Type*} [CommRing A] [Algebra R A] (χ : Y →* Aˣ) :
-    HopfAlgebra.IsCentralPoint (mk hε hp (1, χ)) := by
-  have h := (isCentralPoint_inr hε hp).mapValue (point χ)
-  convert h using 1
-  obtain ⟨t, rfl⟩ := (pointsMulEquiv (R := R)).surjective χ
-  rw [← mapDomain_inr, BialgHom.mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv,
-    pointsMulEquiv_apply, point_charOfPoint]
 
 /-- On points, `D(M) × D(Y) → D(L) → (G × D(Y)) / D(X)` is `(s, t) ↦ [(π s, 1)] [(1, t)]`. -/
 private theorem mapDomain_comp_ofFiberProduct {A : Type*} [CommRing A] [Algebra R A]
@@ -267,12 +252,9 @@ private theorem mapDomain_comp_ofFiberProduct {A : Type*} [CommRing A] [Algebra 
       BialgHom.mapDomain (inl hε hp)
         (BialgHom.mapDomain π (pointsMulEquiv.symm (χ.comp (.inl M Y)))) *
           mk hε hp (1, χ.comp (.inr M Y)) := by
-  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← pointsMap.eq_def,
-    pointsMap_pointsMulEquiv_symm_apply, mapDomain_ofFiberProduct, mapDomain_inl, ← map_mul]
-  congr 1
-  rw [Prod.mk_mul_mk, mul_one]
-  congr 1
-  exact MonoidHom.ext fun y ↦ (one_mul _).symm
+  rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← pointsMap_def,
+    pointsMap_pointsMulEquiv_symm_apply, mapDomain_ofFiberProduct, mapDomain_inl,
+    mk_eq_mk_mk_one_mul_mk_one_mk]
 
 /-- **If a point `n` of `G` normalizes `D(M)` and acts on the characters `M` by `w`, then the class
 of `(n, 1)` normalizes `D(L)` and acts on the characters by `w × id`.** -/
@@ -289,7 +271,7 @@ theorem conjugatesBy_ofFiberProduct {B : Type*} [CommRing B] [Algebra R B]
     mapDomain_comp_ofFiberProduct, hχ, ← BialgHom.mapDomain_mapValue_apply,
     ← mul_assoc, ← map_mul, hn.mapValue_mul_mapDomain, map_mul, mul_assoc, mul_assoc,
     pointsMap_pointsMulEquiv_symm_apply]
-  exact congrArg _ ((isCentralPoint_mk_one hε hp _).commute _).symm.eq
+  exact congrArg _ ((isCentralPoint_mk_one_mk hε hp _).commute _).symm.eq
 
 section AdjointWeight
 
@@ -302,13 +284,13 @@ private theorem adjointWeightSpace_ofFiberProduct_eq (n : L) :
         ((MonoidAlgebra.mapDomainBialgHom R (.inl M Y)).comp (π.comp (inl hε hp))) (l n) := by
   rw [← Derivation.adjointWeightSpace_mapDomainBialgHom_comp_of_injective _ hl]
   refine BialgHom.adjointWeightSpace_eq_of_toConv_eq_mul
-    (isCentralPoint_mk_one hε hp ((MonoidAlgebra.of R (M × Y)).toHomUnits.comp (.inr M Y))) ?_ _
+    (isCentralPoint_mk_one_mk hε hp ((MonoidAlgebra.of R (M × Y)).toHomUnits.comp (.inr M Y))) ?_ _
   have h := mapDomain_comp_ofFiberProduct hε hp π hq hl hlr (MonoidAlgebra.of R (M × Y)).toHomUnits
   have hid : (pointsMulEquiv (R := R)).symm (MonoidAlgebra.of R (M × Y)).toHomUnits =
       toConv (AlgHom.id R (MonoidAlgebra R (M × Y))) := by
     rw [pointsMulEquiv_symm_apply]; congr 1; ext; simp
   rw [← pointsMap_pointsMulEquiv_symm_apply, hid] at h
-  simpa only [BialgHom.mapDomain_apply, pointsMap, ofConv_toConv, AlgHom.id_comp,
+  simpa only [BialgHom.mapDomain_apply, pointsMap_apply, ofConv_toConv, AlgHom.id_comp,
     BialgHom.comp_toAlgHom, AlgHom.comp_assoc] using h
 
 /-- **The weight space of `(m, 1)` on the Lie algebra of `(G × D(Y)) / D(X)`** is the weight space

@@ -30,12 +30,13 @@ model is one of the pinned group.
 * `TauCeti.SplitMaximalTorus.RootModel.ofReflections`: the root model given by `e`.
 * `TauCeti.SplitMaximalTorus.RootModel.pinningOfSimpleRootVector`: the pinning given by a root model
   and vectors in the simple root spaces.
-* `TauCeti.SplitMaximalTorus.RootModel.toPinningOfSimpleRootVector`: the root model on that pinning.
+* `TauCeti.SplitMaximalTorus.RootModel.pinningOfSimpleRootVectorRootModel`: the root model on that
+  pinning.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.simpleRootVector_toPinningOfSimpleRootVector`: the simple
-  root vectors of the pinning are the given vectors.
+* `TauCeti.SplitMaximalTorus.RootModel.simpleRootVector_pinningOfSimpleRootVectorRootModel`: the
+  simple root vectors of the pinning are the given vectors.
 
 ## References
 
@@ -89,28 +90,22 @@ def ofReflections : T.RootModel B b := by
       obtain ⟨n, hn⟩ := hrefl i
       refine (BialgHom.mem_weylGroup_iff_exists_conjugatesBy _ T.surjective).mpr ⟨n, ?_⟩
       convert hn using 1
-      refine MonoidHom.ext fun (x : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ↦
-        Multiplicative.toAdd.injective ?_
+      refine MonoidHom.ext fun (x : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ↦ ?_
+      obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
       -- On `X` transported by `e`, the reflection of `P'` is the conjugate of that of `P`.
-      have hx : Equiv.reflection P' i • Multiplicative.toAdd x =
-          e (P.reflection i (e.symm (Multiplicative.toAdd x))) := by
+      have hx : Equiv.reflection P' i • x = e (P.reflection i (e.symm x)) := by
         rw [Equiv.reflection_smul, RootPairing.reflection_apply, RootPairing.reflection_apply]
         simp [P', RootPairing.coroot']
-      exact hx
+      rw [MulEquiv.coe_toMonoidHom, MulDistribMulAction.toMulAut_apply,
+        MulDistribMulAction.toMulEquiv_apply, ← Multiplicative.ofAdd_smul, hx,
+        AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd]
+      simp
   exact {
     characterEquiv := e
     range_root_eq := hroots
-    isSimpleRoot_root_iff := fun i ↦ by
-      have hex (α) (hα : T.IsPositiveRoot B α) : ∃ i, b.IsPos i ∧ e (P.root i) = α := by
-        obtain ⟨i, hi⟩ := hroots.ge ((T.isPositiveRoot_iff B α).mp hα).1
-        obtain rfl := Multiplicative.ofAdd.injective hi
-        exact ⟨i, (hB i).mp hα, rfl⟩
-      rw [T.isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add, hB]
-      refine and_congr_right fun _ ↦ ⟨fun h j k hj hk hijk ↦
-        h _ _ ((hB j).mpr hj) ((hB k).mpr hk) (by rw [hijk, map_add]), fun h β γ hβ hγ hs ↦ ?_⟩
-      obtain ⟨j, hj, rfl⟩ := hex β hβ
-      obtain ⟨k, hk, rfl⟩ := hex γ hγ
-      exact h j k hj hk (e.injective (by rw [hs, map_add]))
+    isSimpleRoot_root_iff := T.isSimpleRoot_iff_mem_support B e.injective (fun α hα ↦ by
+      obtain ⟨i, hi⟩ := hroots.ge ((T.isPositiveRoot_iff B α).mp hα).1
+      exact ⟨i, Multiplicative.ofAdd.injective hi⟩) hB
     weylGroupEquiv := (BialgHom.weylGroupEquiv (M := ULift.{u} (Fin r) →₀ ℤ) h).trans
       (P.equivMapDual (.refl ι) e).weylGroupEquiv.symm
     weylGroupEquiv_apply := fun w x ↦ by
@@ -176,7 +171,7 @@ theorem pinningOfSimpleRootVector_borel :
   T.pinningOfRootVector_borel ..
 
 /-- A root model, as a root model of the pinning given by simple root vectors. -/
-def toPinningOfSimpleRootVector :
+def pinningOfSimpleRootVectorRootModel :
     (M.pinningOfSimpleRootVector hH hB hBT x hx hx₀).torus.RootModel
       (M.pinningOfSimpleRootVector hH hB hBT x hx hx₀).borel b :=
   M.copy (M.pinningOfSimpleRootVector_torus hH hB hBT x hx hx₀)
@@ -184,17 +179,17 @@ def toPinningOfSimpleRootVector :
 
 /-- The character isomorphism is unchanged. -/
 @[simp]
-theorem toPinningOfSimpleRootVector_characterEquiv :
-    (M.toPinningOfSimpleRootVector hH hB hBT x hx hx₀).characterEquiv = M.characterEquiv :=
+theorem pinningOfSimpleRootVectorRootModel_characterEquiv :
+    (M.pinningOfSimpleRootVectorRootModel hH hB hBT x hx hx₀).characterEquiv = M.characterEquiv :=
   M.copy_characterEquiv ..
 
 /-- **The simple root vectors of the pinning are the given ones.** -/
 @[simp]
-theorem simpleRootVector_toPinningOfSimpleRootVector (i : b.support) :
-    (M.toPinningOfSimpleRootVector hH hB hBT x hx hx₀).simpleRootVector i = x i := by
+theorem simpleRootVector_pinningOfSimpleRootVectorRootModel (i : b.support) :
+    (M.pinningOfSimpleRootVectorRootModel hH hB hBT x hx hx₀).simpleRootVector i = x i := by
   rw [simpleRootVector_eq_rootVector]
   refine (T.pinningOfRootVector_rootVector hH hB hBT _ _ _ _).trans ?_
-  simp only [toPinningOfSimpleRootVector_characterEquiv]
+  simp only [pinningOfSimpleRootVectorRootModel_characterEquiv]
   exact M.injective_characterEquiv_root.extend_apply _ _ _
 
 end Pinning

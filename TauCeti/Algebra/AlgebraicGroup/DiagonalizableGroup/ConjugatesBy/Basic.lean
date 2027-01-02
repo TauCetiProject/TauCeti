@@ -249,7 +249,7 @@ theorem conjugatesBy_mapDomainBialgHom_comp_iff {X' : Type*} [CommGroup X'] {q :
     congr 2
     exact AlgHom.ext fun b ↦ by simp [φ]
   have h' := (conjugatesBy_iff _).mp h (groupLikePoint R B (.id X'))
-  simp only [mapDomain_comp, MonoidHom.comp_apply, ← pointsMap.eq_def, pointsMap_groupLikePoint,
+  simp only [mapDomain_comp, MonoidHom.comp_apply, ← pointsMap_def, pointsMap_groupLikePoint,
     MonoidHom.id_comp, ← hq] at h'
   refine AlgHom.mapValue_injective hφ ?_
   rw [map_mul, map_mul, hφn, ← mapDomain_mapValue_apply, ← mapDomain_mapValue_apply, hpt, hpt,
@@ -357,7 +357,7 @@ theorem ConjugatesBy.mul_mul_mapDomain_mul_inv {σ : H →ₐc[R] H} {f w : X �
   have hσu : σ.mapDomain (π.mapDomain (pointsMulEquiv.symm u)) =
       π.mapDomain (pointsMulEquiv.symm (u.comp f)) := by
     rw [← MonoidHom.comp_apply, ← mapDomain_comp, hσ, mapDomain_comp, MonoidHom.comp_apply,
-      ← pointsMap, pointsMap_pointsMulEquiv_symm_apply]
+      ← pointsMap_def, pointsMap_pointsMulEquiv_symm_apply]
   have hχ : n * π.mapDomain (pointsMulEquiv.symm χ) =
       π.mapDomain (pointsMulEquiv.symm (χ.comp w)) * n := by
     rw [hw.mul_mapDomain, pointsMap_pointsMulEquiv_symm_apply]

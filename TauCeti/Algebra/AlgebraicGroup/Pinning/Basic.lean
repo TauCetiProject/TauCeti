@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
@@ -12,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # Pinnings with a chosen split maximal torus over a connected base
@@ -93,6 +95,24 @@ theorem isSimpleRoot_iff (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
     (α : ULift.{u} (Fin r) →₀ ℤ) :
     T.IsSimpleRoot B α ↔ T.IsPositiveRoot B α ∧
       ∀ β γ, T.IsPositiveRoot B β → T.IsPositiveRoot B γ → α ≠ β + γ := Iff.rfl
+
+/-- **The simple roots are the members of a base.** Let `e` be an injective homomorphism from the
+weight lattice of a root datum `P` to the characters of `T`. If the positive roots of `T` relative
+to `B` are roots of `P`, and are the positive roots of a base `b`, then a root of `P` is simple
+relative to `B` exactly when it belongs to `b`. -/
+theorem isSimpleRoot_iff_mem_support {ι X Y F : Type*} [Finite ι] [AddCommGroup X]
+    [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base} (T : SplitMaximalTorus R H r)
+    (B : HopfIdeal R H) [FunLike F X (ULift.{u} (Fin r) →₀ ℤ)]
+    [AddMonoidHomClass F X (ULift.{u} (Fin r) →₀ ℤ)] {e : F} (he : Function.Injective e)
+    (hroot : ∀ α, T.IsPositiveRoot B α → ∃ i, e (P.root i) = α)
+    (hB : ∀ i, T.IsPositiveRoot B (e (P.root i)) ↔ b.IsPos i) (i : ι) :
+    T.IsSimpleRoot B (e (P.root i)) ↔ i ∈ b.support := by
+  rw [T.isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add, hB]
+  refine and_congr_right fun _ ↦ ⟨fun h j k hj hk hijk ↦
+    h _ _ ((hB j).mpr hj) ((hB k).mpr hk) (by rw [hijk, map_add]), fun h β γ hβ hγ hs ↦ ?_⟩
+  obtain ⟨j, rfl⟩ := hroot β hβ
+  obtain ⟨k, rfl⟩ := hroot γ hγ
+  exact h j k ((hB j).mp hβ) ((hB k).mp hγ) (he (by rw [hs, map_add]))
 
 /-- A simple root is positive. -/
 theorem IsSimpleRoot.isPositiveRoot {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}

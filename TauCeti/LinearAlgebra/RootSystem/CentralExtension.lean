@@ -7,9 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Extending a root datum by a central rank-one torus
@@ -55,16 +53,13 @@ roots `(αᵢ, dᵢ)` and coroots `(αᵢ∨, 0)`. It is the flip of `extendCoro
   coroot.
 * `RootPairing.Base.extendCoroot` and `RootPairing.Base.extendRoot`: a base of `P` is a base of
   each extension, on the same support. The heights of the roots and coroots do not change
-  (`RootPairing.Base.height_extendCoroot`, `RootPairing.Base.height_flip_extendCoroot`).
-* `RootPairing.Base.two_mul_height_flip`: for the form `⟨2ρ, ·⟩`, the coordinates `dᵢ` are the
-  heights of the coroots. This is the canonical extension of Buzzard and Gee.
+  (`RootPairing.Base.height_extendCoroot`, `RootPairing.Base.height_flip_extendCoroot`,
+  `RootPairing.Base.height_extendRoot`, `RootPairing.Base.height_flip_extendRoot`).
 
 ## References
 
 * M. Asgari, *Local L-functions for split spinor groups*, Canad. J. Math. 54 (2002), §2, for the
   root datum of the general spin groups as such an extension.
-* K. Buzzard, T. Gee, *The conjectural connections between automorphic representations and Galois
-  representations*, Proposition 5.3.1, for the canonical extension.
 * M. Demazure, A. Grothendieck, *SGA 3*, Exp. XXI, for root data.
 -/
 
@@ -285,9 +280,10 @@ variable {P} in
 theorem Base.height_extendCoroot (b : P.Base) (i : ι) :
     (b.extendCoroot δ d hd).height i = b.height i := by
   obtain ⟨f, -, -, hf⟩ := b.exists_root_eq_sum_int i
-  rw [Base.height_eq_sum hf, Base.height_eq_sum (f := f), extendCoroot_support]
-  rw [extendCoroot_support, extendCoroot_root, hf]
-  simp [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum]
+  rw [Base.height_eq_sum hf, Base.height_eq_sum (b := b.extendCoroot δ d hd) (f := f)]
+  · rw [extendCoroot_support]
+  · rw [extendCoroot_support, extendCoroot_root, hf]
+    simp [Prod.ext_iff, Prod.fst_sum, Prod.snd_sum]
 
 variable {P} in
 /-- A coroot of the extension on the coroots has the height of the corresponding coroot of `P`. -/
@@ -298,15 +294,6 @@ theorem Base.height_flip_extendCoroot (b : P.Base) (i : ι) :
   rw [Base.height_eq_sum hf, Base.height_eq_sum (b := b.flip) (f := f)]
   · simp
   · simpa [Prod.fst_sum] using congrArg Prod.fst hf
-
-variable {P} in
-/-- For the linear form `⟨2ρ, ·⟩` given by the sum `2ρ` of the positive roots, the coordinates
-`dᵢ` of the extension on the coroots are the heights of the coroots. The result is the *canonical
-extension* of a based root datum. -/
-theorem Base.two_mul_height_flip [Finite ι] (b : P.Base) (i : ι) :
-    2 * b.flip.height i = P.toLinearMap (TauCeti.twoWeylVector P b) (P.coroot i) :=
-  have := b.isReduced
-  (TauCeti.coroot'_twoWeylVector_eq_two_mul_height_flip P b i).symm
 
 /-! ### The extension on the roots -/
 
@@ -375,5 +362,19 @@ variable {P} in
 @[simp]
 theorem Base.extendRoot_support (b : P.Base) : (b.extendRoot δ' d hd').support = b.support :=
   (rfl)
+
+variable {P} in
+/-- A root of the extension on the roots has the height of the corresponding root of `P`. -/
+@[simp]
+theorem Base.height_extendRoot (b : P.Base) (i : ι) :
+    (b.extendRoot δ' d hd').height i = b.height i :=
+  b.flip.height_flip_extendCoroot δ' d hd' i
+
+variable {P} in
+/-- A coroot of the extension on the roots has the height of the corresponding coroot of `P`. -/
+@[simp]
+theorem Base.height_flip_extendRoot (b : P.Base) (i : ι) :
+    (b.extendRoot δ' d hd').flip.height i = b.flip.height i :=
+  b.flip.height_extendCoroot δ' d hd' i
 
 end RootPairing

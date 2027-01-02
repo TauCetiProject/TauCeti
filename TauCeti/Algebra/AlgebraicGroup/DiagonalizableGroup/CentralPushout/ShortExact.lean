@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.Points
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
+public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inclusion
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Ideals
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Extension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -27,8 +28,8 @@ extension
 1 → G → (G × D(Y)) / D(X) → D(Z) → 1.
 ```
 
-So it is of finite type if `G` is and `Y` is finitely generated, and it is reductive if `G` is and
-`D(Z)` is the multiplicative group. This applies to the quotient `(G × 𝔾ₘ) / μ₂` used by Buzzard and
+So it is of finite type if `G` is and `Y` is finitely generated, and it is reductive if `G` and
+`D(Z)` are. This applies to the quotient `(G × 𝔾ₘ) / μ₂` used by Buzzard and
 Gee to define the C-group.
 
 ## Main results
@@ -37,6 +38,8 @@ Gee to define the C-group.
 * `TauCeti.DiagonalizableGroup.CentralPushout.finiteType`: the quotient is of finite type.
 * `TauCeti.DiagonalizableGroup.CentralPushout.smooth`: in characteristic zero, it is smooth.
 * `TauCeti.DiagonalizableGroup.CentralPushout.reductive`: the quotient is reductive.
+* `TauCeti.DiagonalizableGroup.CentralPushout.reductive_toMultiplicativeZMod`: the case
+  `(G × 𝔾ₘ) / μₙ`.
 
 ## Implementation notes
 
@@ -67,7 +70,7 @@ exact sequence of abelian groups. -/
 theorem isShortExact_toDiagonalizable_inl (hj : Function.Injective j) (hjp : j.range = p.ker) :
     CommHopfAlgCat.IsShortExact
       (_root_.CommHopfAlgCat.ofHom
-        (toDiagonalizable hε hp (MonoidHom.ext fun z ↦ hjp.le ⟨z, rfl⟩ : p.comp j = 1)))
+        (toDiagonalizable hε hp ((MonoidHom.range_le_ker_iff _ _).mp hjp.le)))
       (_root_.CommHopfAlgCat.ofHom (inl hε hp) : centralPushout hε hp ⟶ .of k H) where
   faithfullyFlat := _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_injective _ fun a b hab ↦ by
     rw [_root_.CommHopfAlgCat.hom_ofHom] at hab
@@ -77,11 +80,14 @@ theorem isShortExact_toDiagonalizable_inl (hj : Function.Injective j) (hjp : j.r
   ker_eq := by
     have h : HopfIdeal.kerOfSurjective (inl hε hp) (inl_surjective hε hp) =
         CommHopfAlgCat.kernelHopfIdeal (_root_.CommHopfAlgCat.ofHom
-          (toDiagonalizable hε hp (MonoidHom.ext fun z ↦ hjp.le ⟨z, rfl⟩ : p.comp j = 1))) := by
+          (toDiagonalizable hε hp ((MonoidHom.range_le_ker_iff _ _).mp hjp.le))) := by
       refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
       rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range,
-        range_mapDomain_inl (j := j) hε hp (MonoidHom.ext fun z ↦ hjp.le ⟨z, rfl⟩) hjp.ge,
+        range_mapDomain_inl (j := j) hε hp ((MonoidHom.range_le_ker_iff _ _).mp hjp.le) hjp.ge,
         CommHopfAlgCat.quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor]
+      -- Both sides are the kernel of `BialgHom.mapDomain (toDiagonalizable hε hp _)`. On the right
+      -- its domain is the object of the functor of points, which is only definitionally equal to
+      -- the type of points, so the kernels cannot be matched by rewriting.
       rfl
     rw [← h]
     exact (HopfIdeal.kerOfSurjective_toIdeal _ _).symm
@@ -101,17 +107,48 @@ instance smooth [CharZero k] [Algebra.FiniteType k H] [IsMulFG Y] :
     Algebra.Smooth k (centralPushout hε hp) :=
   (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k _)
 
-/-- **If `G` is reductive and `D(Y) / D(X)` is the multiplicative group, then `(G × D(Y)) / D(X)` is
-reductive.** -/
-theorem reductive [Algebra.FiniteType k H] [IsMulFG Y] {j : Multiplicative ℤ →* Y}
+/-- **If `G` and `D(Z) = D(Y) / D(X)` are reductive, then so is `(G × D(Y)) / D(X)`.** -/
+theorem reductive [Algebra.FiniteType k H] [IsMulFG Y] [IsMulFG Z]
     (hj : Function.Injective j) (hjp : j.range = p.ker)
+    (hZ : reductiveCommHopfAlgProperty k (.of k (MonoidAlgebra k Z)))
     (hH : reductiveCommHopfAlgProperty k (.of k H)) :
     reductiveCommHopfAlgProperty k (.of k (centralPushout hε hp)) :=
-  .of_isShortExact (Q := .of k (MonoidAlgebra k (Multiplicative ℤ)))
-    (isShortExact_toDiagonalizable_inl hε hp hj hjp)
-    (splitTorusCommHopfAlgProperty.reductive <|
-      (splitTorusCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
-        (_root_.CommHopfAlgCat.isoMk (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ)))
-        (splitTorusCommHopfAlgProperty_laurentPolynomial k)) hH
+  .of_isShortExact (Q := .of k (MonoidAlgebra k Z))
+    (isShortExact_toDiagonalizable_inl hε hp hj hjp) hZ hH
+
+open RootsOfUnityGroup in
+private theorem range_one_eq_ker_toMultiplicativeZMod_zero :
+    (1 : Unit →* Multiplicative ℤ).range = (toMultiplicativeZMod 0).ker := by
+  rw [ker_toMultiplicativeZMod_eq_range,
+    show (powMonoidHom 0 : Multiplicative ℤ →* _) = 1 from MonoidHom.ext fun x ↦ pow_zero x,
+    MonoidHom.range_one, MonoidHom.range_one]
+
+section RootsOfUnity
+
+variable {n : ℕ} {ε : H →ₐc[k] MonoidAlgebra k (Multiplicative (ZMod n))}
+  (hε : HopfAlgebra.IsCentralPoint (toConv ε.toAlgHom))
+
+/-- If `G` is reductive, then so is `(G × 𝔾ₘ) / μₙ`, for a central homomorphism `μₙ → G`. -/
+theorem reductive_toMultiplicativeZMod [Algebra.FiniteType k H]
+    (hH : reductiveCommHopfAlgProperty k (.of k H)) :
+    reductiveCommHopfAlgProperty k
+      (.of k (centralPushout hε (RootsOfUnityGroup.toMultiplicativeZMod_surjective n))) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · -- For `n = 0`, the group `μₙ` is `𝔾ₘ` and the quotient by `G` is trivial.
+    exact reductive hε _ (Function.injective_of_subsingleton _)
+      range_one_eq_ker_toMultiplicativeZMod_zero
+      (splitTorusCommHopfAlgProperty.reductive <|
+        (splitTorusCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
+          (_root_.CommHopfAlgCat.isoMk
+            (MonoidAlgebra.bialgEquivOfSubsingleton (R := k) (M := Unit)).symm))
+          (splitTorusCommHopfAlgProperty_trivial k)) hH
+  · exact reductive hε _ (pow_left_injective hn)
+      (RootsOfUnityGroup.ker_toMultiplicativeZMod_eq_range n).symm
+      (splitTorusCommHopfAlgProperty.reductive <|
+        (splitTorusCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
+          (_root_.CommHopfAlgCat.isoMk (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ)))
+          (splitTorusCommHopfAlgProperty_laurentPolynomial k)) hH
+
+end RootsOfUnity
 
 end TauCeti.DiagonalizableGroup.CentralPushout

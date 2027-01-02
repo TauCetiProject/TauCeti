@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.FiberProduct
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.ShortExact
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.RestrictTwoWeylVector
 public import TauCeti.LinearAlgebra.RootSystem.CentralExtension
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPushout.FiberProduct
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.OfReflections
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adjoint
+import TauCeti.FieldTheory.IsAlgClosed.Units
 
 /-!
 # The root datum of `(G' × 𝔾ₘ) / μ₂`
@@ -39,6 +39,9 @@ The character `(y, j)` of the torus `(T × 𝔾ₘ) / μ₂` of `E` restricts to
 
 ## Main definitions
 
+* `TauCeti.SplitMaximalTorus.RootModel.pushoutCharacterHom`: the restriction of characters from
+  `(T × 𝔾ₘ) / μ₂` to `T × 𝔾ₘ`.
+* `TauCeti.SplitMaximalTorus.RootModel.pushoutTorusMap`: the homomorphism `(T × 𝔾ₘ) / μ₂ → E`.
 * `TauCeti.SplitMaximalTorus.RootModel.pushoutTorus`: the split maximal torus of `E`.
 * `TauCeti.SplitMaximalTorus.RootModel.pushoutBorel`: the Borel subgroup of `E`.
 * `TauCeti.SplitMaximalTorus.RootModel.pushoutRootModel`: **the root model of `E`** over the dual of
@@ -46,18 +49,24 @@ The character `(y, j)` of the torus `(T × 𝔾ₘ) / μ₂` of `E` restricts to
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.pushoutCharacterHom_apply`: the restriction of characters
-  from `(T × 𝔾ₘ) / μ₂` to `T × 𝔾ₘ`.
+* `TauCeti.SplitMaximalTorus.RootModel.pushoutCharacterHom_apply` and
+  `TauCeti.SplitMaximalTorus.RootModel.mem_range_pushoutCharacterHom_iff`: the restriction of
+  characters from `(T × 𝔾ₘ) / μ₂` to `T × 𝔾ₘ`, and its image.
+* `TauCeti.SplitMaximalTorus.RootModel.fst_comp_pushoutTorusMap`,
+  `TauCeti.SplitMaximalTorus.RootModel.snd_comp_pushoutTorusMap` and
+  `TauCeti.SplitMaximalTorus.RootModel.pushoutTorusMap_comp_map`: the torus of `E` is compatible
+  with `G' → E` and `𝔾ₘ → E`, and natural under endomorphisms of `G'`.
+* `TauCeti.SplitMaximalTorus.RootModel.conjugatesBy_pushoutTorusMap`: points of `G'` that normalize
+  `T` normalize the torus of `E`.
 * `TauCeti.SplitMaximalTorus.RootModel.pushoutTorusMap_comp_toDiagonalizable`: the homomorphism
   `[(g, z)] ↦ z²` from `E` to `𝔾ₘ` is the character `(0, 1)`.
 * `TauCeti.SplitMaximalTorus.RootModel.adjointWeightSpace_pushoutTorusMap`: the root spaces of `E`
   are the images of those of `G'`.
 * `TauCeti.SplitMaximalTorus.RootModel.range_extendCoroot_coroot_eq`: the roots of `E`.
-* `TauCeti.SplitMaximalTorus.RootModel.exists_conjugatesBy_extendCoroot_coreflection`: the
+* `TauCeti.SplitMaximalTorus.RootModel.exists_conjugatesBy_extendCoroot_flip_reflection`: the
   reflections of `E` are conjugations by rational points.
-* `TauCeti.SplitMaximalTorus.RootModel.reductive_pushout` and
-  `TauCeti.SplitMaximalTorus.RootModel.isBorel_pushoutBorel`: `E` is reductive, with the given Borel
-  subgroup.
+* `TauCeti.SplitMaximalTorus.RootModel.isBorel_pushoutBorel`: `pushoutBorel` is a Borel subgroup of
+  `E`.
 
 ## References
 
@@ -91,6 +100,18 @@ def extendCharacterEquiv : (Y × ℤ) ≃ₗ[ℤ] (ULift.{u} (Fin (r + 1)) →�
       (Finsupp.domLCongr ((Equiv.ulift.sumCongr finOneEquiv.symm).trans
         (finSumFinEquiv.trans Equiv.ulift.symm)))
 
+/-- The first `r` coordinates of `(y, j)` are those of the character `y` of the torus of `G'`. -/
+@[simp]
+theorem extendCharacterEquiv_apply_castSucc (x : Y × ℤ) (i : Fin r) :
+    N.extendCharacterEquiv x ⟨i.castSucc⟩ = N.characterEquiv x.1 ⟨i⟩ := by
+  simp [extendCharacterEquiv, Finsupp.domLCongr_apply]
+
+/-- The last coordinate of `(y, j)` is `j`. -/
+@[simp]
+theorem extendCharacterEquiv_apply_last (x : Y × ℤ) :
+    N.extendCharacterEquiv x ⟨Fin.last r⟩ = x.2 := by
+  simp [extendCharacterEquiv, Finsupp.domLCongr_apply]
+
 variable (μ) in
 /-- The restriction of a character of the torus of `E` to `T × 𝔾ₘ`. It sends `(y, j)` to
 `(y, 2 j - ⟨μ, y⟩)`. -/
@@ -102,6 +123,7 @@ def pushoutCharacterHom : Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ) �
     N.extendCharacterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative
 
 /-- The restriction of `(y, j)` to `T × 𝔾ₘ` is `(y, 2 j - ⟨μ, y⟩)`. -/
+@[simp]
 theorem pushoutCharacterHom_apply (x : Y × ℤ) :
     N.pushoutCharacterHom μ (.ofAdd (N.extendCharacterEquiv x)) =
       (.ofAdd (N.characterEquiv x.1), .ofAdd (2 * x.2 - P.toLinearMap μ x.1)) := by
@@ -117,53 +139,65 @@ theorem pushoutCharacterHom_injective : Function.Injective (N.pushoutCharacterHo
     LinearEquiv.map_eq_zero_iff] at hn
   obtain ⟨rfl, hj⟩ := hn
   obtain rfl : j = 0 := by simpa using hj
-  exact congrArg _ (map_zero _)
+  rw [Prod.mk_zero_zero, map_zero, ofAdd_zero]
+
+/-- **The characters of `T × 𝔾ₘ` that come from the torus of `E`** are the pairs `(y, m)` with
+`m ≡ ⟨μ, y⟩` modulo `2`. For `μ = 2ρ` these are the coordinates of Buzzard and Gee. -/
+theorem mem_range_pushoutCharacterHom_iff {y : Y} {m : ℤ} :
+    (.ofAdd (N.characterEquiv y), .ofAdd m) ∈ (N.pushoutCharacterHom μ).range ↔
+      (2 : ℤ) ∣ m - P.toLinearMap μ y := by
+  constructor
+  · rintro ⟨n, hn⟩
+    obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
+    obtain ⟨⟨x, j⟩, rfl⟩ := N.extendCharacterEquiv.surjective n
+    simp only [pushoutCharacterHom_apply, Prod.mk.injEq, Multiplicative.ofAdd.injective.eq_iff,
+      N.characterEquiv.injective.eq_iff] at hn
+    obtain ⟨rfl, rfl⟩ := hn
+    exact ⟨j - P.toLinearMap μ x, by ring⟩
+  · rintro ⟨j, hj⟩
+    refine ⟨.ofAdd (N.extendCharacterEquiv (y, j + P.toLinearMap μ y)), ?_⟩
+    rw [pushoutCharacterHom_apply]
+    congr 2
+    dsimp only
+    omega
 
 variable (μ) in
 /-- The restriction of a character of `T` to `μ₂`, along the cocharacter `μ`. -/
-private def restrictCharacter :
+def restrictCharacter :
     Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ZMod 2) :=
   (toMultiplicativeZMod 2).comp (N.cocharacterEquiv μ).toAddMonoidHom.toMultiplicative
 
-private theorem restrictCharacter_apply (x : Y) :
+/-- The restriction of the character `y` of `T` to `μ₂` is the class of `⟨μ, y⟩` modulo `2`. -/
+@[simp]
+theorem restrictCharacter_apply (x : Y) :
     N.restrictCharacter μ (.ofAdd (N.characterEquiv x)) =
       toMultiplicativeZMod 2 (.ofAdd (P.toLinearMap μ x)) := by
   simp [restrictCharacter]
 
 include hμ in
-private theorem mapDomainBialgHom_restrictCharacter_comp :
+/-- The homomorphism `ε : μ₂ → G'` is the composite of `μ₂ → T`, given by `restrictCharacter`, and
+`T → G'`. -/
+theorem mapDomainBialgHom_restrictCharacter_comp :
     (MonoidAlgebra.mapDomainBialgHom k (N.restrictCharacter μ)).comp T.coordinateMap.hom = ε := by
   rw [← hμ, BialgHom.restrictToRootsOfUnityGroup_def, N.cocharacter_def,
     BialgHom.toMultiplicativeBialgEquiv_comp_cocharacter, restrictCharacter,
     MonoidAlgebra.mapDomainBialgHom_comp, BialgHom.comp_assoc]
 
-private theorem mem_range_pushoutCharacterHom
-    (z : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) × Multiplicative ℤ)
-    (hz : N.restrictCharacter μ z.1 = toMultiplicativeZMod 2 z.2) :
-    z ∈ (N.pushoutCharacterHom μ).range := by
+/-- The characters of the torus of `E` are the characters of `T × 𝔾ₘ` whose two components have the
+same restriction to `μ₂`. -/
+theorem restrictCharacter_eq_iff_mem_range
+    (z : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) × Multiplicative ℤ) :
+    N.restrictCharacter μ z.1 = toMultiplicativeZMod 2 z.2 ↔
+      z ∈ (N.pushoutCharacterHom μ).range := by
   obtain ⟨x, m⟩ := z
   obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
   obtain ⟨m, rfl⟩ := Multiplicative.ofAdd.surjective m
   obtain ⟨x, rfl⟩ := N.characterEquiv.surjective x
-  rw [restrictCharacter_apply, toMultiplicativeZMod_ofAdd, toMultiplicativeZMod_ofAdd,
-    Multiplicative.ofAdd.injective.eq_iff, ZMod.intCast_eq_intCast_iff_dvd_sub] at hz
-  obtain ⟨j, hj⟩ := hz
-  refine ⟨.ofAdd (N.extendCharacterEquiv (x, j + P.toLinearMap μ x)), ?_⟩
-  rw [pushoutCharacterHom_apply]
-  congr 2
-  push_cast at hj
-  linarith
-
-private theorem restrictCharacter_pushoutCharacterHom
-    (n : Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ)) :
-    N.restrictCharacter μ (N.pushoutCharacterHom μ n).1 =
-      toMultiplicativeZMod 2 (N.pushoutCharacterHom μ n).2 := by
-  obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
-  obtain ⟨x, rfl⟩ := N.extendCharacterEquiv.surjective n
-  rw [pushoutCharacterHom_apply, restrictCharacter_apply, toMultiplicativeZMod_ofAdd,
+  rw [mem_range_pushoutCharacterHom_iff, restrictCharacter_apply, toMultiplicativeZMod_ofAdd,
     toMultiplicativeZMod_ofAdd, Multiplicative.ofAdd.injective.eq_iff,
     ZMod.intCast_eq_intCast_iff_dvd_sub]
-  exact ⟨x.2 - P.toLinearMap μ x.1, by push_cast; ring⟩
+  push_cast
+  omega
 
 /-- **The homomorphism from the torus with character lattice `Y × ℤ` to `E = (G' × 𝔾ₘ) / μ₂`.** Its
 image is the image of `T × 𝔾ₘ`. -/
@@ -172,12 +206,66 @@ def pushoutTorusMap :
       MonoidAlgebra k (Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ)) :=
   CentralPushout.ofFiberProduct hε (toMultiplicativeZMod_surjective 2) T.coordinateMap.hom
     (N.mapDomainBialgHom_restrictCharacter_comp hμ) N.pushoutCharacterHom_injective
-    N.mem_range_pushoutCharacterHom
+    fun z ↦ (N.restrictCharacter_eq_iff_mem_range z).mp
+
+/-- The definition of `pushoutTorusMap`: the homomorphism from the diagonalizable group of the fibre
+product of the characters of `T` and `𝔾ₘ` over those of `μ₂`. -/
+theorem pushoutTorusMap_def : N.pushoutTorusMap hμ hε =
+    CentralPushout.ofFiberProduct hε (toMultiplicativeZMod_surjective 2) T.coordinateMap.hom
+      (N.mapDomainBialgHom_restrictCharacter_comp hμ) N.pushoutCharacterHom_injective
+      fun z ↦ (N.restrictCharacter_eq_iff_mem_range z).mp :=
+  (rfl)
 
 /-- The torus with character lattice `Y × ℤ` is a closed subgroup of `E`. -/
 theorem pushoutTorusMap_surjective : Function.Surjective (N.pushoutTorusMap hμ hε) :=
   CentralPushout.ofFiberProduct_surjective hε _ T.coordinateMap.hom _ _ _ T.surjective
-    N.restrictCharacter_pushoutCharacterHom
+    fun n ↦ (N.restrictCharacter_eq_iff_mem_range _).mpr ⟨n, rfl⟩
+
+/-- The composite of `T → (T × 𝔾ₘ) / μ₂` with the homomorphism to `E` is the composite of
+`T → G'` and `G' → E`. -/
+theorem fst_comp_pushoutTorusMap :
+    (MonoidAlgebra.mapDomainBialgHom k ((MonoidHom.fst _ _).comp (N.pushoutCharacterHom μ))).comp
+      (N.pushoutTorusMap hμ hε) =
+        T.coordinateMap.hom.comp (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2)) :=
+  CentralPushout.fst_comp_ofFiberProduct ..
+
+/-- The composite of `𝔾ₘ → (T × 𝔾ₘ) / μ₂` with the homomorphism to `E` is the homomorphism
+`𝔾ₘ → E`. -/
+theorem snd_comp_pushoutTorusMap :
+    (MonoidAlgebra.mapDomainBialgHom k ((MonoidHom.snd _ _).comp (N.pushoutCharacterHom μ))).comp
+      (N.pushoutTorusMap hμ hε) =
+        CentralPushout.inr hε (toMultiplicativeZMod_surjective 2) :=
+  CentralPushout.snd_comp_ofFiberProduct ..
+
+/-- **Naturality of the torus of `E`.** Let `f` be an endomorphism of `G'` that fixes `μ₂ → G'` and
+acts on the characters of `T` by `m`. Then the endomorphism of `E` given by `f` acts on the
+characters of its torus by the restriction `v` of `m × id`. -/
+theorem pushoutTorusMap_comp_map {f : H →ₐc[k] H} (hf : ε.comp f = ε)
+    {m : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
+    (hm : T.coordinateMap.hom.comp f =
+      (MonoidAlgebra.mapDomainBialgHom k m).comp T.coordinateMap.hom)
+    {v : Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ) →*
+      Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ)}
+    (hv : (N.pushoutCharacterHom μ).comp v = (m.prodMap (.id _)).comp (N.pushoutCharacterHom μ)) :
+    (N.pushoutTorusMap hμ hε).comp
+        (CentralPushout.map hε hε (toMultiplicativeZMod_surjective 2) f hf) =
+      (MonoidAlgebra.mapDomainBialgHom k v).comp (N.pushoutTorusMap hμ hε) :=
+  CentralPushout.ofFiberProduct_comp_map hε _ _ _ _ _ hε _ _ _ _ hf hm hv
+
+/-- If a point `n` of `G'` normalizes `T` and acts on its characters by `w`, then the class of
+`(n, 1)` normalizes the torus of `E` and acts on its characters by the restriction `v` of
+`w × id`. -/
+theorem conjugatesBy_pushoutTorusMap {A : Type*} [CommRing A] [Algebra k A]
+    {n : WithConv (H →ₐ[k] A)}
+    {w : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ)}
+    (hn : BialgHom.ConjugatesBy (X := Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
+      T.coordinateMap.hom n w)
+    {v : Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ) →*
+      Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ)}
+    (hv : (N.pushoutCharacterHom μ).comp v = (w.prodMap (.id _)).comp (N.pushoutCharacterHom μ)) :
+    (N.pushoutTorusMap hμ hε).ConjugatesBy
+      (BialgHom.mapDomain (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2)) n) v :=
+  CentralPushout.conjugatesBy_ofFiberProduct hε _ _ _ _ _ hn hv
 
 /-- On points, the homomorphism from the torus sends the image of `(s, t)`, for `s` in `T` and `t`
 in `𝔾ₘ`, to the class of `(s, t)`. -/
@@ -190,34 +278,19 @@ theorem mapDomain_pushoutTorusMap {A : Type*} [CommRing A] [Algebra k A]
           χ.comp (.inr _ _)) :=
   CentralPushout.mapDomain_ofFiberProduct ..
 
-/-- **The character `d` of `E`.** The homomorphism `E → 𝔾ₘ`, `[(g, z)] ↦ z²`, restricts to the
-character `(0, 1)` of the torus. -/
+/-- **The character `[(g, z)] ↦ z²` of `E`** restricts to the character `(0, 1)` of the torus. -/
 theorem pushoutTorusMap_comp_toDiagonalizable :
     (N.pushoutTorusMap hμ hε).comp (CentralPushout.toDiagonalizable hε
         (toMultiplicativeZMod_surjective 2) (toMultiplicativeZMod_comp_powMonoidHom 2)) =
       MonoidAlgebra.mapDomainBialgHom k
         (N.extendCharacterEquiv.toLinearMap ∘ₗ .inr ℤ Y ℤ).toAddMonoidHom.toMultiplicative :=
-  CentralPushout.ofFiberProduct_comp_toDiagonalizable hε _ _ _ _ _ _ (MonoidHom.ext fun n ↦
-    (N.pushoutCharacterHom_apply (0, n.toAdd)).trans <|
-      Prod.ext (by simp) (Multiplicative.toAdd.injective (by simp)))
-
-omit [Algebra.FiniteType k H] in
-/-- Over an algebraically closed field, every point of `E` is the class of a pair. -/
-private theorem exists_mk_eq {K : Type*} [Field K] [IsAlgClosed K] [Algebra k K]
-    (q : WithConv (centralPushout hε (toMultiplicativeZMod_surjective 2) →ₐ[k] K)) :
-    ∃ x, CentralPushout.mk hε (toMultiplicativeZMod_surjective 2) x = q := by
-  -- Every homomorphism `ℤ → Kˣ` is a square, because `K` contains square roots.
-  have hsq (ψ : Multiplicative ℤ →* Kˣ) : ∃ χ : Multiplicative ℤ →* Kˣ,
-      ψ = χ.comp (powMonoidHom 2) := by
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (ψ (.ofAdd 1) : K) two_pos
-    have hz₀ : z ≠ 0 := by
-      rintro rfl
-      exact (ψ (.ofAdd 1)).ne_zero (hz.symm.trans (zero_pow two_ne_zero))
-    exact ⟨zpowersHom _ (Units.mk0 z hz₀), MonoidHom.ext_mint (Units.ext (by
-      simp [← hz, ← ofAdd_nsmul]))⟩
-  exact (CentralPushout.exists_mk_eq_iff hε _ (j := powMonoidHom 2)
-    (toMultiplicativeZMod_comp_powMonoidHom 2) (ker_toMultiplicativeZMod_eq_range 2).le).mpr
-      (hsq _)
+  CentralPushout.ofFiberProduct_comp_toDiagonalizable hε _ _ _ _ _ _ (MonoidHom.ext fun n ↦ by
+    obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
+    have hE : (N.extendCharacterEquiv.toLinearMap ∘ₗ .inr ℤ Y ℤ).toAddMonoidHom n =
+        N.extendCharacterEquiv (0, n) := by simp
+    rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, hE,
+      pushoutCharacterHom_apply]
+    simp [two_mul, pow_two])
 
 section Torus
 
@@ -233,19 +306,16 @@ private theorem mem_range_mapDomain_pushoutTorusMap (K : Type u) [Field K] [Alge
       (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin (r + 1)) →₀ ℤ)) →ₐ[k] K),
         Commute (BialgHom.mapDomain (N.pushoutTorusMap hμ hε) t) q) :
     ∃ t, BialgHom.mapDomain (N.pushoutTorusMap hμ hε) t = q := by
-  obtain ⟨⟨g, χ⟩, rfl⟩ := exists_mk_eq hε q
+  obtain ⟨⟨g, χ⟩, rfl⟩ := CentralPushout.mk_surjective hε _ q
   have hg : g ∈ (BialgHom.mapDomain (A := K) T.coordinateMap.hom).range := by
     refine (T.mem_range_mapDomain_coordinateMap_iff_forall_commute hH).mpr fun t ↦ ?_
     obtain ⟨t, rfl⟩ := (pointsMulEquiv (R := k)).symm.surjective t
     have h := hq (pointsMulEquiv.symm ((t.comp (.fst _ _)).comp (N.pushoutCharacterHom μ)))
-    have hz := CentralPushout.isCentralPoint_mk_one hε (toMultiplicativeZMod_surjective 2) χ
-    have hgχ : CentralPushout.mk hε (toMultiplicativeZMod_surjective 2) (g, χ) =
-        CentralPushout.mk hε _ (g, 1) * CentralPushout.mk hε _ (1, χ) := by
-      rw [← map_mul, Prod.mk_mul_mk, mul_one]
-      exact congrArg _ (Prod.ext rfl (MonoidHom.ext fun _ ↦ (one_mul _).symm))
+    have hz := CentralPushout.isCentralPoint_mk_one_mk hε (toMultiplicativeZMod_surjective 2) χ
     rw [mapDomain_pushoutTorusMap, MonoidHom.comp_assoc, MonoidHom.comp_assoc,
-      MonoidHom.fst_comp_inl, MonoidHom.fst_comp_inr, MonoidHom.comp_id, MonoidHom.comp_one, hgχ,
-      ← CentralPushout.mapDomain_inl, ← CentralPushout.mapDomain_inl] at h
+      MonoidHom.fst_comp_inl, MonoidHom.fst_comp_inr, MonoidHom.comp_id, MonoidHom.comp_one,
+      CentralPushout.mk_eq_mk_mk_one_mul_mk_one_mk hε _ g χ, ← CentralPushout.mapDomain_inl,
+      ← CentralPushout.mapDomain_inl] at h
     have h' := h.mul_right (hz.commute _).symm.inv_right
     rw [mul_inv_cancel_right] at h'
     exact h'.of_map (BialgHom.mapDomain_injective_of_surjective _
@@ -274,16 +344,6 @@ section Weights
 
 open TauCeti.CommHopfAlgCat
 
-omit [Algebra.FiniteType k H] in
-/-- The extension `1 → G' → E → 𝔾ₘ → 1`, where the second homomorphism is `[(g, z)] ↦ z²`. -/
-theorem isShortExact_pushout : IsShortExact
-    (_root_.CommHopfAlgCat.ofHom (CentralPushout.toDiagonalizable hε
-      (toMultiplicativeZMod_surjective 2) (toMultiplicativeZMod_comp_powMonoidHom 2)))
-    (_root_.CommHopfAlgCat.ofHom (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2)) :
-      centralPushout hε (toMultiplicativeZMod_surjective 2) ⟶ .of k H) :=
-  CentralPushout.isShortExact_toDiagonalizable_inl hε _ (pow_left_injective two_ne_zero)
-    (ker_toMultiplicativeZMod_eq_range 2).symm
-
 /-- **The root spaces of `E`.** If `x ≠ 0` and `2 j = ⟨μ, x⟩`, then the weight space of `(x, j)` on
 `Lie E` is the image of the weight space of `x` on `Lie G'`. -/
 theorem adjointWeightSpace_pushoutTorusMap {x : Y} {j : ℤ} (hx : x ≠ 0)
@@ -296,7 +356,9 @@ theorem adjointWeightSpace_pushoutTorusMap {x : Y} {j : ℤ} (hx : x ≠ 0)
   refine (CentralPushout.adjointWeightSpace_ofFiberProduct hε _ _ _ _ _
     (by rw [pushoutCharacterHom_apply]; simp [hj])).trans ?_
   rw [pushoutCharacterHom_apply]
-  exact ((isShortExact_pushout hε).map_dualCotangentMap_adjointWeightSpace _
+  exact ((CentralPushout.isShortExact_toDiagonalizable_inl hε (toMultiplicativeZMod_surjective 2)
+    (pow_left_injective two_ne_zero)
+    (ker_toMultiplicativeZMod_eq_range 2).symm).map_dualCotangentMap_adjointWeightSpace _
     (ofAdd_eq_one.not.mpr (N.characterEquiv.map_ne_zero_iff.mpr hx))).symm
 
 /-- If `2 j ≠ ⟨μ, x⟩`, then `(x, j)` is not a weight of the torus on `Lie E`. -/
@@ -324,32 +386,35 @@ theorem range_extendCoroot_coroot_eq :
   have hinj := (CentralPushout.inl hε
     (toMultiplicativeZMod_surjective 2)).dualCotangentMap_injective_of_surjective
       (CentralPushout.inl_surjective hε _)
-  have hne (i : ι) : P.coroot i ≠ 0 := P.flip.ne_zero i
+  have hne (i : ι) : P.coroot i ≠ 0 := P.ne_zero' i
   constructor
   · rintro ⟨i, rfl, rfl⟩
     refine ⟨fun h ↦ hne i (Prod.ext_iff.mp
       (N.extendCharacterEquiv.map_eq_zero_iff.mp (ofAdd_eq_one.mp h))).1, ?_⟩
     rw [N.adjointWeightSpace_pushoutTorusMap hμ hε (hne i) (hd i),
       (Submodule.map_injective_of_injective hinj).ne_iff' (Submodule.map_bot _)]
-    exact (Derivation.mem_nontrivialAdjointWeights.mp (N.root_mem_nontrivialAdjointWeights i)).2
+    have h := N.root_mem_nontrivialAdjointWeights i
+    rw [flip_root] at h
+    exact (Derivation.mem_nontrivialAdjointWeights.mp h).2
   · rintro ⟨h₁, h₂⟩
     by_cases hj : 2 * j = P.toLinearMap μ x
     · have hx : x ≠ 0 := by
         rintro rfl
         obtain rfl : j = 0 := by simpa using hj
-        exact h₁ (congrArg _ (map_zero _))
+        exact h₁ (by rw [Prod.mk_zero_zero, map_zero, ofAdd_zero])
       rw [N.adjointWeightSpace_pushoutTorusMap hμ hε hx hj,
         (Submodule.map_injective_of_injective hinj).ne_iff' (Submodule.map_bot _)] at h₂
       obtain ⟨i, hi⟩ := (N.mem_nontrivialAdjointWeights_iff _).mp
         (Derivation.mem_nontrivialAdjointWeights.mpr
           ⟨ofAdd_eq_one.not.mpr (N.characterEquiv.map_ne_zero_iff.mpr hx), h₂⟩)
+      rw [flip_root] at hi
       obtain rfl := N.characterEquiv.injective (Multiplicative.ofAdd.injective hi)
-      exact ⟨i, rfl, by have h : 2 * j = P.toLinearMap μ (P.coroot i) := hj; have := hd i; omega⟩
+      exact ⟨i, rfl, by have := hd i; omega⟩
     · exact absurd (N.adjointWeightSpace_pushoutTorusMap_eq_bot hμ hε hj) h₂
 
 /-- **The reflections of `E`.** Each coreflection of the extension of `P` is the conjugation by a
 rational point of `E` that normalizes the torus. -/
-theorem exists_conjugatesBy_extendCoroot_coreflection (i : ι) :
+theorem exists_conjugatesBy_extendCoroot_flip_reflection (i : ι) :
     ∃ n : WithConv (centralPushout hε (toMultiplicativeZMod_surjective 2) →ₐ[k] k),
       (N.pushoutTorusMap hμ hε).ConjugatesBy n (AddMonoidHom.toMultiplicative
         (N.extendCharacterEquiv.symm.trans (((P.extendCoroot _ d hd).flip.reflection i).trans
@@ -357,8 +422,7 @@ theorem exists_conjugatesBy_extendCoroot_coreflection (i : ι) :
   obtain ⟨g, hg⟩ := N.exists_normalizerCharacterHom_apply_eq_reflection i
   have hconj := BialgHom.conjugatesBy_normalizerCharacterHom T.surjective g⁻¹
   rw [inv_inv] at hconj
-  refine ⟨_, CentralPushout.conjugatesBy_ofFiberProduct hε _ _ _ _ _ hconj
-    (MonoidHom.ext fun n ↦ ?_)⟩
+  refine ⟨_, N.conjugatesBy_pushoutTorusMap hμ hε hconj (MonoidHom.ext fun n ↦ ?_)⟩
   obtain ⟨n, rfl⟩ := Multiplicative.ofAdd.surjective n
   obtain ⟨⟨x, j⟩, rfl⟩ := N.extendCharacterEquiv.surjective n
   have hr : (P.extendCoroot _ d hd).flip.reflection i (x, j) =
@@ -366,12 +430,13 @@ theorem exists_conjugatesBy_extendCoroot_coreflection (i : ι) :
     simp [RootPairing.reflection_apply, RootPairing.root']
   have hr' : P.flip.reflection i x = x - P.toLinearMap (P.root i) x • P.coroot i := by
     simp [RootPairing.reflection_apply, RootPairing.root']
-  refine Eq.trans (congrArg (fun m ↦ N.pushoutCharacterHom μ (.ofAdd (N.extendCharacterEquiv
-    ((P.extendCoroot _ d hd).flip.reflection i m))))
-      (N.extendCharacterEquiv.symm_apply_apply (x, j))) ?_
-  rw [hr, pushoutCharacterHom_apply, MonoidHom.comp_apply, pushoutCharacterHom_apply]
-  refine Prod.ext (hg x).symm (congrArg Multiplicative.ofAdd
-    (?_ : _ = 2 * j - P.toLinearMap μ x))
+  have hE : (N.extendCharacterEquiv.symm.trans (((P.extendCoroot _ d hd).flip.reflection i).trans
+      N.extendCharacterEquiv)).toAddMonoidHom (N.extendCharacterEquiv (x, j)) =
+        N.extendCharacterEquiv ((P.extendCoroot _ d hd).flip.reflection i (x, j)) := by simp
+  simp only [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, hE, hr,
+    pushoutCharacterHom_apply, MonoidHom.coe_prodMap, Prod.map_apply, MulEquiv.coe_toMonoidHom,
+    MonoidHom.id_apply]
+  refine Prod.ext (hg x).symm (congrArg Multiplicative.ofAdd ?_)
   rw [hr', map_sub, map_smul, smul_eq_mul]
   linear_combination (-P.toLinearMap (P.root i) x) * hd i
 
@@ -408,26 +473,18 @@ private theorem pushoutBorel_eq : N.pushoutBorel hε =
   rw [pushoutBorel, N.cocharacter_def, BialgHom.cocharacter_comp, pushoutTwoWeylCocharacter,
     ← BialgHom.cocharacter_comp_of_comp_eq (σ := .id k _) (π := T.coordinateMap.hom.comp
       (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))), BialgHom.comp_id]
-  exact (CentralPushout.fst_comp_ofFiberProduct ..).symm
+  exact (N.fst_comp_pushoutTorusMap hμ hε).symm
 
 private theorem pairing_pushoutTwoWeylCocharacter (i : ι) :
     DiagonalizableGroup.pairing
       (.ofAdd (N.extendCharacterEquiv ((P.extendCoroot _ d hd).coroot i)))
       (N.pushoutTwoWeylCocharacter (μ := μ)) = 2 * b.flip.height i := by
-  have := b.isReduced
-  have h := coroot'_twoWeylVector_eq_two_mul_height_flip P b i
   rw [DiagonalizableGroup.pairing_def, pushoutTwoWeylCocharacter, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, pushoutCharacterHom_apply]
-  simpa [RootPairing.coroot'] using h
+    MonoidHom.comp_apply, pushoutCharacterHom_apply,
+    b.two_mul_height_flip_eq_toLinearMap_twoWeylVector]
+  simp
 
 variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-
-include hH in
-/-- If `G'` is reductive, then so is `E = (G' × 𝔾ₘ) / μ₂`. -/
-theorem reductive_pushout : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k
-    (centralPushout hε (toMultiplicativeZMod_surjective 2))) :=
-  CentralPushout.reductive hε _ (pow_left_injective two_ne_zero)
-    (ker_toMultiplicativeZMod_eq_range 2).symm hH
 
 include hd in
 private theorem pairing_pushoutTwoWeylCocharacter_ne_zero :
@@ -455,14 +512,21 @@ theorem isPositiveRoot_pushoutBorel_iff (i : ι) :
     Base.height_flip_extendCoroot]
   omega
 
-include hμ hd hH in
+include hμ hH in
 /-- The Borel subgroup of `E` is a Borel subgroup. -/
 theorem isBorel_pushoutBorel : (N.pushoutBorel hε).IsBorel k := by
+  have := hH.geometricallyConnected.connectedSpace
+  -- The integers `dᵢ` exist because the restriction of `μ` to `μ₂` is central.
+  have hdvd (i : ι) : (2 : ℤ) ∣ P.toLinearMap μ (P.coroot i) := by
+    have h := N.isCentralPoint_restrictToRootsOfUnityGroup_cocharacter_iff.mp (hμ ▸ hε) i
+    simpa [RootPairing.root'] using h
+  choose d hd using hdvd
   have := (N.pushoutTorus hμ hε hH).isBorel_parabolicDefiningHopfIdeal_cocharacter
-    (reductive_pushout hε hH) (ψ := N.pushoutTwoWeylCocharacter (μ := μ)) (by
+    (CentralPushout.reductive_toMultiplicativeZMod hε hH)
+    (ψ := N.pushoutTwoWeylCocharacter (μ := μ)) (by
       rw [pushoutTorus_coordinateMap]
-      exact N.pairing_pushoutTwoWeylCocharacter_ne_zero hμ hε hd)
-  rw [pushoutTorus_coordinateMap] at this
+      exact N.pairing_pushoutTwoWeylCocharacter_ne_zero hμ hε fun i ↦ (hd i).symm)
+  rw [pushoutTorus_coordinateMap, _root_.CommHopfAlgCat.hom_ofHom] at this
   rw [N.pushoutBorel_eq hμ hε]
   exact this
 
@@ -472,7 +536,7 @@ theorem pushoutBorel_le_definingIdeal :
   have := (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
     ((N.pushoutTorus hμ hε hH).leviDefiningHopfIdeal_cocharacter_le_definingIdeal
       (N.pushoutTwoWeylCocharacter (μ := μ)))
-  rw [pushoutTorus_coordinateMap] at this
+  rw [pushoutTorus_coordinateMap, _root_.CommHopfAlgCat.hom_ofHom] at this
   rw [N.pushoutBorel_eq hμ hε]
   exact this
 
@@ -481,20 +545,22 @@ and let `μ₂ → G'` be the restriction of the cocharacter `μ`. Then the root
 the extension of `P` by a central rank-one torus that is given by `μ`. -/
 def pushoutRootModel : (N.pushoutTorus hμ hε hH).RootModel (N.pushoutBorel hε)
     (b.extendCoroot _ d hd).flip :=
-  have := (reductive_pushout hε hH).smooth
-  have := (reductive_pushout hε hH).geometricallyConnected.connectedSpace
+  have hE := CentralPushout.reductive_toMultiplicativeZMod hε hH
+  have := hE.smooth
+  have := hE.geometricallyConnected.connectedSpace
   ofReflections N.extendCharacterEquiv
     (by rw [pushoutTorus_coordinateMap]; exact N.range_extendCoroot_coroot_eq hμ hε hd)
     (N.isPositiveRoot_pushoutBorel_iff hμ hε hd hH)
     (by rw [pushoutTorus_coordinateMap]
-        exact N.exists_conjugatesBy_extendCoroot_coreflection hμ hε hd)
+        exact N.exists_conjugatesBy_extendCoroot_flip_reflection hμ hε hd)
 
 /-- The characters of the torus of `E` are `Y × ℤ`. -/
 @[simp]
 theorem pushoutRootModel_characterEquiv :
     (N.pushoutRootModel hμ hε hd hH).characterEquiv = N.extendCharacterEquiv :=
-  have := (reductive_pushout hε hH).smooth
-  have := (reductive_pushout hε hH).geometricallyConnected.connectedSpace
+  have hE := CentralPushout.reductive_toMultiplicativeZMod hε hH
+  have := hE.smooth
+  have := hE.geometricallyConnected.connectedSpace
   ofReflections_characterEquiv ..
 
 end Borel

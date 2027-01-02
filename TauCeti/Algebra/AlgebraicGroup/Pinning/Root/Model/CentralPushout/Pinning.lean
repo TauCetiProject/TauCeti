@@ -31,8 +31,8 @@ group of that extension. Buzzard and Gee describe the cocharacters of the extens
 * `TauCeti.SplitMaximalTorus.RootModel.pushoutPinning`: the pinning of `E`.
 * `TauCeti.SplitMaximalTorus.RootModel.pushoutPinningRootModel`: its root model over the dual of the
   extension of `P`.
-* `TauCeti.SplitMaximalTorus.RootModel.canonicalExtensionPinning` and
-  `TauCeti.SplitMaximalTorus.RootModel.canonicalExtensionRootModel`: the case `μ = 2ρ`.
+* `TauCeti.SplitMaximalTorus.RootModel.dualCanonicalExtensionPinning` and
+  `TauCeti.SplitMaximalTorus.RootModel.dualCanonicalExtensionRootModel`: the case `μ = 2ρ`.
 
 ## Main results
 
@@ -83,9 +83,11 @@ theorem pushoutSimpleRootVector_mem (i : (b.extendCoroot _ d hd).flip.support) :
     N.pushoutSimpleRootVector hε hd i ∈
       Derivation.adjointWeightSpace (N.pushoutTorusMap hμ hε)
         (.ofAdd (N.extendCharacterEquiv ((P.extendCoroot _ d hd).coroot i))) := by
-  have hi : P.coroot i ≠ 0 := P.flip.ne_zero i
+  have hi : P.coroot i ≠ 0 := P.ne_zero' i
   rw [extendCoroot_coroot, N.adjointWeightSpace_pushoutTorusMap hμ hε hi (hd i)]
-  exact Submodule.mem_map_of_mem (N.simpleRootVector_mem ⟨i, by simpa using i.property⟩)
+  have h := N.simpleRootVector_mem ⟨i, by simpa using i.property⟩
+  rw [flip_root] at h
+  exact Submodule.mem_map_of_mem h
 
 /-- The simple root vectors of `E` are nonzero. -/
 theorem pushoutSimpleRootVector_ne_zero (i : (b.extendCoroot _ d hd).flip.support) :
@@ -100,9 +102,9 @@ variable [Finite ι] [CharZero k]
 `(T × 𝔾ₘ) / μ₂`, and its simple root vectors are those of `G'`. -/
 def pushoutPinning : Pinning k (centralPushout hε (toMultiplicativeZMod_surjective 2)) (r + 1) :=
   (N.pushoutRootModel hμ hε hd p.reductive.reductiveCommHopfAlgProperty).pinningOfSimpleRootVector
-    (reductive_pushout hε p.reductive.reductiveCommHopfAlgProperty)
+    (CentralPushout.reductive_toMultiplicativeZMod hε p.reductive.reductiveCommHopfAlgProperty)
     (HopfIdeal.isBorelOver_iff_isBorel.mpr
-      (N.isBorel_pushoutBorel hμ hε hd p.reductive.reductiveCommHopfAlgProperty))
+      (N.isBorel_pushoutBorel hμ hε p.reductive.reductiveCommHopfAlgProperty))
     (N.pushoutBorel_le_definingIdeal hμ hε _) (N.pushoutSimpleRootVector hε hd)
     (fun i ↦ by
       rw [pushoutTorus_coordinateMap, pushoutRootModel_characterEquiv]
@@ -115,7 +117,7 @@ def pushoutPinningRootModel :
     (N.pushoutPinning hμ hε hd).torus.RootModel (N.pushoutPinning hμ hε hd).borel
       (b.extendCoroot _ d hd).flip :=
   (N.pushoutRootModel hμ hε hd
-    p.reductive.reductiveCommHopfAlgProperty).toPinningOfSimpleRootVector _ _ _ _ _ _
+    p.reductive.reductiveCommHopfAlgProperty).pinningOfSimpleRootVectorRootModel _ _ _ _ _ _
 
 /-- The torus of the pinning of `E`. -/
 @[simp]
@@ -132,52 +134,69 @@ theorem pushoutPinning_borel : (N.pushoutPinning hμ hε hd).borel = N.pushoutBo
 @[simp]
 theorem pushoutPinningRootModel_characterEquiv :
     (N.pushoutPinningRootModel hμ hε hd).characterEquiv = N.extendCharacterEquiv :=
-  (toPinningOfSimpleRootVector_characterEquiv ..).trans (pushoutRootModel_characterEquiv ..)
+  (pinningOfSimpleRootVectorRootModel_characterEquiv ..).trans (pushoutRootModel_characterEquiv ..)
 
 /-- **The simple root vectors of `E` are the images of those of `G'`.** -/
 @[simp]
 theorem simpleRootVector_pushoutPinningRootModel (i : (b.extendCoroot _ d hd).flip.support) :
     (N.pushoutPinningRootModel hμ hε hd).simpleRootVector i = N.pushoutSimpleRootVector hε hd i :=
-  simpleRootVector_toPinningOfSimpleRootVector ..
+  simpleRootVector_pinningOfSimpleRootVectorRootModel ..
 
 /-! ### The dual group of the canonical extension -/
 
 /-- **The pinned dual group of the canonical extension.** It is the group `(G' × 𝔾ₘ) / μ₂` of the
 C-group, where `μ₂ → G'` is the restriction of the sum `2ρ` of the positive roots of `P`. -/
-def canonicalExtensionPinning : Pinning k
+def dualCanonicalExtensionPinning : Pinning k
     (centralPushout N.isCentralPoint_restrictTwoWeylVector_of_pinning
       (toMultiplicativeZMod_surjective 2)) (r + 1) :=
-  N.pushoutPinning N.restrictTwoWeylVector_def.symm _ b.two_mul_height_flip
+  N.pushoutPinning N.restrictTwoWeylVector_def.symm _
+    b.two_mul_height_flip_eq_toLinearMap_twoWeylVector
 
-/-- The definition of `canonicalExtensionPinning`: the pinning of `(G' × 𝔾ₘ) / μ₂` for the
+/-- The definition of `dualCanonicalExtensionPinning`: the pinning of `(G' × 𝔾ₘ) / μ₂` for the
 cocharacter `2ρ`. -/
-theorem canonicalExtensionPinning_def : N.canonicalExtensionPinning =
+theorem dualCanonicalExtensionPinning_def : N.dualCanonicalExtensionPinning =
     N.pushoutPinning N.restrictTwoWeylVector_def.symm
-      N.isCentralPoint_restrictTwoWeylVector_of_pinning b.two_mul_height_flip :=
+      N.isCentralPoint_restrictTwoWeylVector_of_pinning
+      b.two_mul_height_flip_eq_toLinearMap_twoWeylVector :=
   (rfl)
+
+/-- The torus of the pinned dual group of the canonical extension. -/
+@[simp]
+theorem dualCanonicalExtensionPinning_torus : N.dualCanonicalExtensionPinning.torus =
+    N.pushoutTorus N.restrictTwoWeylVector_def.symm
+      N.isCentralPoint_restrictTwoWeylVector_of_pinning p.reductive.reductiveCommHopfAlgProperty :=
+  N.pushoutPinning_torus ..
+
+/-- The Borel subgroup of the pinned dual group of the canonical extension. -/
+@[simp]
+theorem dualCanonicalExtensionPinning_borel : N.dualCanonicalExtensionPinning.borel =
+    N.pushoutBorel N.isCentralPoint_restrictTwoWeylVector_of_pinning :=
+  N.pushoutPinning_borel ..
 
 /-- **The root datum of `(G' × 𝔾ₘ) / μ₂` is dual to the canonical extension of `P`**, which has the
 roots `(αᵢ, 0)` and the coroots `(αᵢ∨, ht αᵢ∨)`. -/
-def canonicalExtensionRootModel :
-    N.canonicalExtensionPinning.torus.RootModel N.canonicalExtensionPinning.borel
+def dualCanonicalExtensionRootModel :
+    N.dualCanonicalExtensionPinning.torus.RootModel N.dualCanonicalExtensionPinning.borel
       (b.extendCoroot (P.toLinearMap (twoWeylVector P b)) b.flip.height
-        b.two_mul_height_flip).flip :=
-  N.pushoutPinningRootModel N.restrictTwoWeylVector_def.symm _ b.two_mul_height_flip
+        b.two_mul_height_flip_eq_toLinearMap_twoWeylVector).flip :=
+  N.pushoutPinningRootModel N.restrictTwoWeylVector_def.symm _
+    b.two_mul_height_flip_eq_toLinearMap_twoWeylVector
 
 /-- The characters of the torus of `(G' × 𝔾ₘ) / μ₂` are the cocharacters `Y × ℤ` of the canonical
 extension of `P`. -/
 @[simp]
-theorem canonicalExtensionRootModel_characterEquiv :
-    N.canonicalExtensionRootModel.characterEquiv = N.extendCharacterEquiv :=
+theorem dualCanonicalExtensionRootModel_characterEquiv :
+    N.dualCanonicalExtensionRootModel.characterEquiv = N.extendCharacterEquiv :=
   N.pushoutPinningRootModel_characterEquiv ..
 
 /-- The simple root vectors of `(G' × 𝔾ₘ) / μ₂` are the images of those of `G'`. -/
 @[simp]
-theorem simpleRootVector_canonicalExtensionRootModel (i : (b.extendCoroot
-    (P.toLinearMap (twoWeylVector P b)) b.flip.height b.two_mul_height_flip).flip.support) :
-    N.canonicalExtensionRootModel.simpleRootVector i =
+theorem simpleRootVector_dualCanonicalExtensionRootModel (i : (b.extendCoroot
+    (P.toLinearMap (twoWeylVector P b)) b.flip.height
+      b.two_mul_height_flip_eq_toLinearMap_twoWeylVector).flip.support) :
+    N.dualCanonicalExtensionRootModel.simpleRootVector i =
       N.pushoutSimpleRootVector N.isCentralPoint_restrictTwoWeylVector_of_pinning
-        b.two_mul_height_flip i :=
+        b.two_mul_height_flip_eq_toLinearMap_twoWeylVector i :=
   N.simpleRootVector_pushoutPinningRootModel ..
 
 end TauCeti.SplitMaximalTorus.RootModel

@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 
 /-!
 # Central homomorphisms from diagonalizable groups and the adjoint representation
@@ -37,6 +40,9 @@ finite type. For example, `D(X)` may be the protorus with character group `ℚ`.
   point of `G` if and only if `D(X)` has no nontrivial adjoint weights.
 * `BialgHom.isCentralPoint_of_comp`: a homomorphism `D(X) → G` is central if its composite with a
   homomorphism `G → G'` with central kernel is.
+* `TauCeti.CommHopfAlgCat.IsShortExact.map_dualCotangentMap_adjointWeightSpace`: if `G` is an
+  extension of a group by `N` and `D(X)` maps to `N`, then the weight spaces of nontrivial
+  characters on `Lie G` are those on `Lie N`.
 
 ## References
 
@@ -62,17 +68,9 @@ theorem adjointWeightSpace_eq_of_toConv_eq_mul {R H X : Type*} [CommRing R] [Com
     (h : toConv π.toAlgHom = toConv π'.toAlgHom * ζ) (x : X) :
     Derivation.adjointWeightSpace π x = Derivation.adjointWeightSpace π' x := by
   ext v
-  have hζ' : HopfAlgebra.IsCentralPoint
-      (Derivation.pointInCounitAlgebra (MonoidAlgebra R X) ζ) := by
-    convert hζ.mapValue
-      (Bialgebra.CounitAlgebra.algEquivSelf R H (MonoidAlgebra R X)).symm.toAlgHom using 1
-    exact WithConv.ofConv_injective (AlgHom.ext fun a ↦ by
-      rw [Derivation.pointInCounitAlgebra_apply, AlgHom.mapValue_apply]
-      exact (Bialgebra.CounitAlgebra.algEquivSelf_symm_apply R H _ _).symm)
-  rw [π.mem_adjointWeightSpace_iff_adDerivation, π'.mem_adjointWeightSpace_iff_adDerivation, h,
-    map_mul, ← Derivation.adRepresentation_apply, map_mul, mul_apply_eq_comp,
-    Derivation.adRepresentation_apply, Derivation.adRepresentation_apply,
-    Derivation.adDerivation_eq_self_of_isCentralPoint _ hζ']
+  rw [π.mem_adjointWeightSpace_iff_adDerivation, π'.mem_adjointWeightSpace_iff_adDerivation,
+    ← Derivation.adjointRepresentation_apply, ← Derivation.adjointRepresentation_apply, h, map_mul,
+    Derivation.adjointRepresentation_eq_one_of_isCentralPoint hζ, mul_one]
 
 section CommRing
 
@@ -144,3 +142,48 @@ theorem isCentralPoint_of_comp (π : H →ₐc[k] MonoidAlgebra k X)
       (nontrivialAdjointWeights_eq_empty_of_isCentralPoint _ hi).subset
 
 end BialgHom
+
+namespace TauCeti.CommHopfAlgCat.IsShortExact
+
+universe u
+
+variable {k : Type u} [Field k] {Q G N : _root_.CommHopfAlgCat.{u} k}
+  [Module.Finite k (Bialgebra.CotangentSpace k Q)] [Module.Finite k (Bialgebra.CotangentSpace k G)]
+  [Module.Finite k (Bialgebra.CotangentSpace k N)] {p : Q ⟶ G} {i : G ⟶ N} {X : Type u}
+  [CommGroup X]
+
+/-- **The root spaces of an extension.** Let `1 → N → G → Q → 1` be a short exact sequence of affine
+groups over a field, whose cotangent spaces at the identity are finite-dimensional, and let a
+diagonalizable group map to `N`. For a nontrivial character `α`, the weight space of `α` on `Lie G`
+is the image of the weight space of `α` on `Lie N`, because the diagonalizable group maps trivially
+to `Q`. -/
+theorem map_dualCotangentMap_adjointWeightSpace (h : IsShortExact p i)
+    (π : N →ₐc[k] MonoidAlgebra k X) {α : X} (hα : α ≠ 1) :
+    (Derivation.adjointWeightSpace π α).map (Derivation.dualCotangentMap i.hom) =
+      Derivation.adjointWeightSpace (π.comp i.hom) α := by
+  ext x
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, hy, rfl⟩
+    exact (Derivation.dualCotangentMap_mem_adjointWeightSpace_iff i.hom h.surjective π α y).mpr hy
+  · have h0 : Derivation.dualCotangentMap p.hom x = 0 := by
+      by_contra h0
+      have hw := BialgHom.dualCotangentMap_mem_adjointWeightSpace p.hom (π.comp i.hom) α hx
+      have : α ∈ Derivation.nontrivialAdjointWeights ((π.comp i.hom).comp p.hom) :=
+        Derivation.mem_nontrivialAdjointWeights.mpr ⟨hα, fun hb ↦ h0 (by
+          rwa [hb, Submodule.mem_bot] at hw)⟩
+      have hc : HopfAlgebra.IsCentralPoint (toConv ((π.comp i.hom).comp p.hom).toAlgHom) := by
+        rw [← BialgHom.mapDomain_toConv_toAlgHom, ← BialgHom.mapDomain_toConv_toAlgHom,
+          h.mapDomain_hom_mapDomain_hom_eq_one]
+        exact HopfAlgebra.isCentralPoint_one
+      rw [BialgHom.nontrivialAdjointWeights_eq_empty_of_isCentralPoint _ hc] at this
+      exact this
+    obtain ⟨y, rfl⟩ : x ∈ LinearMap.range (Derivation.dualCotangentMap i.hom) := by
+      rw [Derivation.dualCotangentMap_eq_dualMap, LinearMap.range_dualMap_eq_dualAnnihilator_ker,
+        h.exact_cotangentSpaceMap.linearMap_ker_eq, Submodule.mem_dualAnnihilator]
+      rintro _ ⟨y, rfl⟩
+      rw [Derivation.dualCotangentMap_eq_dualMap] at h0
+      rw [← LinearMap.dualMap_apply, h0, LinearMap.zero_apply]
+    exact ⟨y, (Derivation.dualCotangentMap_mem_adjointWeightSpace_iff i.hom h.surjective π α y).mp
+      hx, rfl⟩
+
+end TauCeti.CommHopfAlgCat.IsShortExact
