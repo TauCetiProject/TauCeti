@@ -42,6 +42,8 @@ nonnegative steps.
   continuous on the intervals and agreeing at the nodes glue to a continuous curve.
 * `TauCeti.oneStepDefect_meshNode`: inserting the values `y (t_n)` of a curve into one step of
   the method leaves exactly the defect of `y`.
+* `TauCeti.sub_oneStepSeq_eq_add_sum_oneStepDefect`: for an increment function that does not depend
+  on the state at the nodes, the global error is the initial error plus the sum of the defects.
 * `TauCeti.meshNode_congr`, `TauCeti.oneStepSeq_congr`: the `n`-th node and the `n`-th value of
   the numerical solution depend only on the first `n` steps.
 * `TauCeti.continuous_oneStepSeq`: for a jointly continuous increment function, the `n`-th value
@@ -298,5 +300,21 @@ theorem oneStepDefect_meshNode (Φ : ℝ → E → ℝ → E) (y : ℝ → E) (t
       y (meshNode t₀ h (n + 1)) - y (meshNode t₀ h n) -
         h n • Φ (meshNode t₀ h n) (y (meshNode t₀ h n)) (h n) := by
   rw [oneStepDefect_def, meshNode_succ]
+
+/-- If the increment function does not depend on the state at the first `n` nodes, the defects of a
+curve along the mesh add up: the global error at the `n`-th node is the initial error plus the sum
+of the defects. -/
+theorem sub_oneStepSeq_eq_add_sum_oneStepDefect {Φ : ℝ → E → ℝ → E} {t₀ : ℝ} {h : ℕ → ℝ} {n : ℕ}
+    (hΦ : ∀ k < n, ∀ u v, Φ (meshNode t₀ h k) u (h k) = Φ (meshNode t₀ h k) v (h k))
+    (y : ℝ → E) (y₀ : E) :
+    y (meshNode t₀ h n) - oneStepSeq Φ t₀ h y₀ n =
+      y t₀ - y₀ + ∑ k ∈ range n, oneStepDefect Φ y (meshNode t₀ h k) (h k) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, ← add_assoc, ← ih fun k hk ↦ hΦ k (hk.trans n.lt_succ_self),
+      oneStepDefect_meshNode, oneStepSeq_succ,
+      hΦ n n.lt_succ_self (oneStepSeq Φ t₀ h y₀ n) (y (meshNode t₀ h n))]
+    abel
 
 end TauCeti
