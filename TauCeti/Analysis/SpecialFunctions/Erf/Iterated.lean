@@ -61,6 +61,9 @@ parabolic cylinder function `U(n + ½, w) = e^{w²/4} Hh_n(w)`. The function `i�
 * `TauCeti.iteratedErfc_zero_right`: `iⁿ erfc(0) = 1/(2ⁿ Γ(n/2 + 1))`.
 * `TauCeti.iteratedErfc_ofReal_im`, `TauCeti.iteratedErfc_ofReal_re_pos`: reality and positivity on
   the real line.
+* `TauCeti.iteratedErfc_ne_zero_of_re_nonneg`, `TauCeti.re_iteratedErfc_succ_div_pos`: in the
+  closed right half-plane `Re z ≥ 0`, `iⁿ erfc(z) ≠ 0` and
+  `Re(iⁿ⁺¹ erfc(z) / iⁿ erfc(z)) > 0`.
 
 ## References
 
@@ -498,5 +501,35 @@ theorem iteratedErfc_ofReal_re_pos (n : ℕ) (x : ℝ) : 0 < (iteratedErfc n x).
   rw [iteratedErfc_ofReal, re_ofReal_mul]
   have := (repeatedGaussianIntegral_ofReal_pos n (√2 * x)).2
   positivity
+
+/-- In the closed right half-plane `Re z ≥ 0`, `iⁿ erfc(z) ≠ 0` for every `n : ℕ`. -/
+theorem iteratedErfc_ne_zero_of_re_nonneg (n : ℕ) {z : ℂ} (hz : 0 ≤ z.re) :
+    iteratedErfc n z ≠ 0 := by
+  rw [iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral]
+  refine mul_ne_zero (div_ne_zero two_ne_zero (mul_ne_zero (ofReal_sqrt_ne_zero Real.pi_pos)
+    (pow_ne_zero _ (ofReal_sqrt_ne_zero two_pos)))) ?_
+  refine repeatedGaussianIntegral_ne_zero_of_re_nonneg n ?_
+  rw [re_ofReal_mul]
+  exact mul_nonneg (Real.sqrt_nonneg 2) hz
+
+/-- In the closed right half-plane `Re z ≥ 0`, the ratio `iⁿ⁺¹ erfc(z) / iⁿ erfc(z)` has positive
+real part for every `n : ℕ`. -/
+theorem re_iteratedErfc_succ_div_pos (n : ℕ) {z : ℂ} (hz : 0 ≤ z.re) :
+    0 < (iteratedErfc (n + 1) z / iteratedErfc n z).re := by
+  have hratio : iteratedErfc (n + 1) z / iteratedErfc n z =
+      ((√2)⁻¹ : ℝ) * (repeatedGaussianIntegral (n + 1) (√2 * z) /
+        repeatedGaussianIntegral n (√2 * z)) := by
+    rw [iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral (n + 1),
+      iteratedErfc_eq_two_div_mul_repeatedGaussianIntegral n, ← two_div_mul_sqrt_two n]
+    have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
+    have hc : (2 : ℂ) / (√π * (√2 : ℂ) ^ (n + 1 + 1)) ≠ 0 :=
+      div_ne_zero two_ne_zero (mul_ne_zero (ofReal_sqrt_ne_zero Real.pi_pos) (pow_ne_zero _ h2))
+    push_cast
+    field_simp [h2, hc]
+  rw [hratio, re_ofReal_mul]
+  refine mul_pos (inv_pos.2 (Real.sqrt_pos.2 two_pos))
+    (re_repeatedGaussianIntegral_succ_div_pos n ?_)
+  rw [re_ofReal_mul]
+  exact mul_nonneg (Real.sqrt_nonneg 2) hz
 
 end TauCeti
