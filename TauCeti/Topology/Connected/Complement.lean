@@ -20,7 +20,10 @@ connected set leaves it connected. No separation axiom or local connectedness is
 This rests on a fact about separated sets, that is, sets neither of which meets the closure of the
 other. If a preconnected subset `c` of `D` cuts `D` into two separated sets `a` and `b`, then
 `c ∪ b` is preconnected (`IsPreconnected.union_of_sdiff_eq_union`, and
-`IsPreconnected.union_of_compl_eq_union` for a preconnected space).
+`IsPreconnected.union_of_compl_eq_union` for a preconnected space). The set that cuts need not be
+preconnected if it is the union of two disjoint preconnected sets with preconnected complements:
+together with one of the two sides, provided that this side is nonempty, it is again preconnected
+(`IsPreconnected.compl_of_compl_union_eq_union`).
 
 It also follows that, in a preconnected space, the complement of an open set `u` is preconnected as
 soon as some preconnected subset of it has a closure containing the frontier of `u`
@@ -31,6 +34,8 @@ frontier has a preconnected complement (`IsOpen.isPreconnected_compl_of_isPrecon
 
 * K. Kuratowski, _Topology_, Volume II, Academic Press, 1968: §46, II, Theorem 4 and §46, III,
   Theorem 5
+* R. Khanfir and B. Seguin, _Flimsy Spaces_, arXiv:2511.17745v1, 2025: Lemma 3.7, for the case of
+  two points in `IsPreconnected.compl_of_compl_union_eq_union`
 
 ## Tags
 
@@ -73,6 +78,25 @@ theorem union_of_sdiff_eq_union (hD : IsPreconnected D) (hc : IsPreconnected c) 
 theorem union_of_compl_eq_union [PreconnectedSpace X] (hc : IsPreconnected c) (h : cᶜ = a ∪ b)
     (ha : Disjoint (closure a) b) (hb : Disjoint a (closure b)) : IsPreconnected (c ∪ b) :=
   isPreconnected_univ.union_of_sdiff_eq_union hc (subset_univ c) (compl_eq_univ_sdiff c ▸ h) ha hb
+
+/-- Let `s` and `t` be disjoint preconnected sets whose complements are preconnected, and let
+`(s ∪ t)ᶜ` be the union of two sets `a` and `b`, neither of which meets the closure of the other. If
+`a` is nonempty, then `bᶜ`, which is the union of `a`, `s` and `t`, is preconnected. -/
+theorem compl_of_compl_union_eq_union {t : Set X} (hs : IsPreconnected s) (ht : IsPreconnected t)
+    (hst : Disjoint s t) (hs' : IsPreconnected sᶜ) (ht' : IsPreconnected tᶜ)
+    (h : (s ∪ t)ᶜ = a ∪ b) (hab : Disjoint (closure a) b) (hba : Disjoint a (closure b))
+    (ha : a.Nonempty) : IsPreconnected bᶜ := by
+  have hsa : IsPreconnected (s ∪ a) := ht'.union_of_sdiff_eq_union hs hst.subset_compl_right
+    (by ext z; have := Set.ext_iff.1 h z; grind) hba.symm hab.symm
+  have hta : IsPreconnected (t ∪ a) := hs'.union_of_sdiff_eq_union ht hst.subset_compl_left
+    (by ext z; have := Set.ext_iff.1 h z; grind) hba.symm hab.symm
+  have hb : bᶜ = (s ∪ a) ∪ (t ∪ a) := by
+    have hd := disjoint_left.1 (hab.mono_left subset_closure)
+    ext z
+    have := Set.ext_iff.1 h z
+    grind
+  rw [hb]
+  exact hsa.union' (ha.mono (subset_inter subset_union_right subset_union_right)) hta
 
 /-- In a preconnected space, let `u` be an open set and `t` a preconnected set disjoint from `u`
 whose closure contains the frontier of `u`. Then the complement of `u` is preconnected. -/

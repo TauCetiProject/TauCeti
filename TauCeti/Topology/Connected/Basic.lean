@@ -68,7 +68,9 @@ For `f` continuously mapping a preconnected set `s` into `u`, with `x ∈ s` and
 A continuous injection on a compact set into a Hausdorff space is a closed embedding of that set,
 so preconnectedness of the image is equivalent to preconnectedness of the set
 (`IsCompact.isPreconnected_image_iff_of_injOn`). An inducing map, such as the inclusion of a
-subspace, reflects connectedness of images (`Topology.IsInducing.isConnected_image`).
+subspace, reflects connectedness of images (`Topology.IsInducing.isConnected_image`). In particular,
+the complement of a set `t` in a subspace `D` is preconnected exactly when `D \ t` is
+(`TauCeti.isPreconnected_compl_iff_isPreconnected_sdiff`).
 
 A continuous function on a preconnected set that is locally constant near each point where it
 takes a given value `f z`, for some `z` in the set, is constant
@@ -492,6 +494,14 @@ theorem Topology.IsInducing.isConnected_image {β : Type*} [TopologicalSpace β]
     {s : Set α} (hf : IsInducing f) : IsConnected (f '' s) ↔ IsConnected s :=
   ⟨fun h ↦ ⟨h.nonempty.of_image, hf.isPreconnected_image.1 h.isPreconnected⟩,
     fun h ↦ h.image f hf.continuous.continuousOn⟩
+
+/-- The complement of a set `t` in a subspace `D` is preconnected if and only if `D \ t` is
+preconnected as a subset of the whole space. In particular, a point `z` of `D` is a non-cut point of
+`D` if and only if `D \ {z}` is preconnected. -/
+@[simp low]
+theorem TauCeti.isPreconnected_compl_iff_isPreconnected_sdiff {D : Set α} {t : Set D} :
+    IsPreconnected tᶜ ↔ IsPreconnected (D \ (↑) '' t) := by
+  rw [← Topology.IsInducing.subtypeVal.isPreconnected_image, image_val_compl]
 
 /-- **Preimages of connected sets under a closed map with preconnected fibres.** If a closed
 continuous map `f` has preconnected fibres over the points of a connected set `s` contained in its
