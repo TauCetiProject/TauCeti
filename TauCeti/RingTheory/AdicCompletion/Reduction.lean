@@ -85,6 +85,15 @@ noncomputable def evalQuotSMulTopEquiv (hI : I.FG) (M : Type*) [AddCommGroup M] 
   quotEquivOfEq _ _ (by rw [← hs, ideal_span_singleton_smul]) ≪≫ₗ evalQuotientEquiv hI M n ≪≫ₗ
     quotEquivOfEq _ _ (by rw [← hs, ideal_span_singleton_smul])
 
+/-- On representatives `AdicCompletion.evalQuotSMulTopEquiv` is evaluation at level `n`. -/
+@[simp]
+theorem evalQuotSMulTopEquiv_mk (hI : I.FG) (M : Type*) [AddCommGroup M] [Module R M]
+    {s : R} {n : ℕ} (hs : Ideal.span {s} = I ^ n) (x : AdicCompletion I M) :
+    evalQuotSMulTopEquiv hI M hs (Submodule.Quotient.mk x) =
+      quotEquivOfEq _ _ (by rw [← hs, ideal_span_singleton_smul]) (eval I M n x) := by
+  rw [evalQuotSMulTopEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply, quotEquivOfEq_mk,
+    evalQuotientEquiv_mk]
+
 /-- The inverse of `AdicCompletion.evalQuotSMulTopEquiv` sends the class of `m` to the class of its
 image in the completion. -/
 @[simp]
@@ -92,16 +101,13 @@ theorem evalQuotSMulTopEquiv_symm_mk (hI : I.FG) (M : Type*) [AddCommGroup M] [M
     {s : R} {n : ℕ} (hs : Ideal.span {s} = I ^ n) (m : M) :
     (evalQuotSMulTopEquiv hI M hs).symm (Submodule.Quotient.mk m) =
       Submodule.Quotient.mk (of I M m) := by
-  rw [evalQuotSMulTopEquiv, LinearEquiv.symm_apply_eq, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, quotEquivOfEq_mk, evalQuotientEquiv_mk, eval_of, mkQ_apply,
-    quotEquivOfEq_mk]
+  rw [LinearEquiv.symm_apply_eq, evalQuotSMulTopEquiv_mk, eval_of, mkQ_apply, quotEquivOfEq_mk]
 
 /-- `AdicCompletion.evalQuotSMulTopEquiv` sends the class of the image of `m` in the completion to
 the class of `m`. -/
-@[simp]
 theorem evalQuotSMulTopEquiv_mk_of (hI : I.FG) (M : Type*) [AddCommGroup M] [Module R M]
     {s : R} {n : ℕ} (hs : Ideal.span {s} = I ^ n) (m : M) :
     evalQuotSMulTopEquiv hI M hs (Submodule.Quotient.mk (of I M m)) = Submodule.Quotient.mk m := by
-  rw [← evalQuotSMulTopEquiv_symm_mk hI M hs m, LinearEquiv.apply_symm_apply]
+  rw [evalQuotSMulTopEquiv_mk, eval_of, mkQ_apply, quotEquivOfEq_mk]
 
 end AdicCompletion
