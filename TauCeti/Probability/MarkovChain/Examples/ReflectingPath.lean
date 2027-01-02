@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Data.ZMod.ValMinAbs
 public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.MarkovChain.FundamentalMatrix
 public import TauCeti.Probability.MarkovChain.Lumpability
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
@@ -26,7 +29,8 @@ import TauCeti.Probability.MarkovChain.KemenyConstant.Lumping
 
 `pathStep m` is the simple random walk on the path `0 — 1 — ⋯ — m` with reflection at both ends:
 from an interior vertex it moves to each of the two neighbours with probability `1/2`, and from an
-end it moves to the only neighbour.
+end it moves to the only neighbour. It is the walk `TauCeti.ElectricalNetwork.walk` of the path
+graph with unit conductances, so the results on walks of networks apply to it.
 
 Let `m ≥ 1`. Folding the cycle `ZMod (2m)` along the diameter through `0` and `m` identifies `x`
 with `-x`, and maps the cycle onto this path by `ZMod.cycleFold m`, that is by
@@ -76,19 +80,75 @@ namespace TauCeti.Probability
 
 /-! ### The walk on the path -/
 
-/-- The simple random walk on the path `{0, …, m}` with reflection at both ends: from `0` it moves
-to `1`, from `m` to `m - 1`, and from any other `k` to `k + 1` or `k - 1` with probability `1/2`
-each. For `m = 0` there is one state, and the walk stays there. -/
-def pathStep (m : ℕ) : Kernel (Fin (m + 1)) (Fin (m + 1)) :=
-  Kernel.ofFunOfCountable fun k ↦ if k = 0 then Measure.dirac (k + 1)
-    else if k = Fin.last m then Measure.dirac (k - 1) else bernoulliMeasure (k + 1) (k - 1) half
+/-- The simple random walk on the path `{0, …, m}` with reflection at both ends, that is the walk of
+the path graph with unit conductances: from `0` it moves to `1`, from `m` to `m - 1`, and from any
+other `k` to `k + 1` or `k - 1` with probability `1/2` each. For `m = 0` there is one state, and the
+walk stays there. -/
+abbrev pathStep (m : ℕ) : Kernel (Fin (m + 1)) (Fin (m + 1)) :=
+  (SimpleGraph.pathGraph (m + 1)).unitNetwork.walk
+
+/-- The neighbours of a vertex `k` of the path are `k + 1`, unless `k` is the last vertex, and
+`k - 1`, unless `k = 0`. -/
+private theorem adj_pathGraph_iff {m : ℕ} {k y : Fin (m + 1)} :
+    (SimpleGraph.pathGraph (m + 1)).Adj k y ↔
+      (k ≠ Fin.last m ∧ k + 1 = y) ∨ (k ≠ 0 ∧ k - 1 = y) := by
+  rw [SimpleGraph.pathGraph_adj]
+  refine or_congr ?_ ?_
+  · rcases eq_or_ne k (Fin.last m) with h | h
+    · simp only [h, ne_eq, not_true, false_and, iff_false, Fin.val_last]
+      omega
+    · rw [and_iff_right h, Fin.ext_iff, Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.2 h)]
+  · rcases eq_or_ne k 0 with h | h
+    · simp [h]
+    · have := Fin.val_ne_zero_iff.2 h
+      rw [and_iff_right h, Fin.ext_iff, Fin.val_sub_one_of_ne_zero h]
+      omega
+
+/-- The weight of a vertex of the path is its number of neighbours. -/
+private theorem weight_pathGraph {m : ℕ} (k : Fin (m + 1)) :
+    (SimpleGraph.pathGraph (m + 1)).unitNetwork.weight k =
+      (if k = 0 then 0 else 1) + if k = Fin.last m then 0 else 1 := by
+  have h₀ : 0 < (k : ℕ) ↔ ¬k = 0 := by rw [Nat.pos_iff_ne_zero, Fin.val_ne_zero_iff]
+  have h₁ : (k : ℕ) + 1 < m + 1 ↔ ¬k = Fin.last m := by
+    rw [← ne_eq, ← Fin.lt_last_iff_ne_last, Fin.lt_def, Fin.val_last, Nat.add_lt_add_iff_right]
+  rw [SimpleGraph.weight_unitNetwork, SimpleGraph.degree_pathGraph]
+  simp only [h₀, h₁, ite_not, Nat.cast_add, Nat.cast_ite, Nat.cast_zero, Nat.cast_one]
 
 /-- The rows of the walk on the path. -/
 theorem pathStep_apply {m : ℕ} (k : Fin (m + 1)) :
     pathStep m k = if k = 0 then Measure.dirac (k + 1)
       else if k = Fin.last m then Measure.dirac (k - 1)
         else bernoulliMeasure (k + 1) (k - 1) half := by
-  rw [pathStep, Kernel.ofFunOfCountable, Kernel.coe_mk]
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · rw [ElectricalNetwork.walk_apply_of_weight_eq_zero _ (by simp),
+      ite_eq_left (Subsingleton.elim (α := Fin 1) _ _)]
+    exact congrArg Measure.dirac (Subsingleton.elim (α := Fin 1) _ _)
+  have hne : (0 : Fin (m + 1)) ≠ Fin.last m := by simpa [Fin.ext_iff] using hm.ne
+  have hpos : 0 < (SimpleGraph.pathGraph (m + 1)).unitNetwork.weight k := by
+    rw [weight_pathGraph]
+    split_ifs with h h'
+    · exact absurd (h.symm.trans h') hne
+    all_goals norm_num
+  refine Measure.ext_of_singleton fun y ↦ (measureReal_eq_measureReal_iff
+    (measure_ne_top _ _) (by split_ifs <;> exact measure_ne_top _ _)).1 ?_
+  rw [measureReal_def, ElectricalNetwork.toReal_walk_apply_singleton _ hpos, weight_pathGraph,
+    SimpleGraph.unitNetwork_cond]
+  simp only [adj_pathGraph_iff]
+  rcases eq_or_ne k 0 with rfl | h₀
+  · simp [hne, measureReal_def, Set.indicator_apply, apply_ite ENNReal.toReal]
+  rcases eq_or_ne k (Fin.last m) with rfl | h
+  · simp [h₀, measureReal_def, Set.indicator_apply, apply_ite ENNReal.toReal]
+  simp only [h₀, h, ite_false, measureReal_bernoulliMeasure_singleton, add_apply,
+    Finsupp.single_apply, coe_half, ne_eq, not_false_eq_true, true_and, eq_comm (a := y)]
+  by_cases hs : k + 1 = y
+  · -- The two neighbours are distinct.
+    have hp : k - 1 ≠ y := fun hp ↦ by
+      have := congrArg Fin.val (hs.trans hp.symm)
+      rw [Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.2 h),
+        Fin.val_sub_one_of_ne_zero h₀] at this
+      omega
+    norm_num [hs, hp]
+  · norm_num [hs, ite_div]
 
 /-- From `0`, the walk on the path moves to `1`. -/
 @[simp]
@@ -111,9 +171,11 @@ theorem pathStep_apply_of_ne {m : ℕ} {k : Fin (m + 1)} (h₀ : k ≠ 0) (h : k
     pathStep m k = bernoulliMeasure (k + 1) (k - 1) half := by
   rw [pathStep_apply, ite_eq_right h₀, ite_eq_right h]
 
-/-- Every row of the walk on the path is a probability measure. -/
-instance (m : ℕ) : IsMarkovKernel (pathStep m) :=
-  ⟨fun k ↦ by rw [pathStep_apply]; split_ifs <;> infer_instance⟩
+/-- The walk on the path is irreducible. -/
+instance isIrreducible_pathStep (m : ℕ) : Kernel.IsIrreducible Measure.count (pathStep m) :=
+  (ElectricalNetwork.isLocallyFiniteNetwork_of_finite _).isIrreducible_walk <| by
+    rw [SimpleGraph.graph_unitNetwork]
+    exact SimpleGraph.preconnected_pathGraph _
 
 /-! ### Folding the cycle onto the path -/
 
@@ -121,9 +183,15 @@ variable {m : ℕ}
 
 /-- The image under the fold of the row of the walk on the cycle at the residue of a vertex `k` of
 the path is the row at `k` of the walk on the path. -/
-private theorem bernoulliMeasure_cycleFold_natCast [NeZero m] (k : Fin (m + 1)) :
+private theorem bernoulliMeasure_cycleFold_natCast (k : Fin (m + 1)) :
     bernoulliMeasure (ZMod.cycleFold m ((k : ℕ) + 1)) (ZMod.cycleFold m ((k : ℕ) - 1)) half =
       pathStep m k := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · -- The path has one vertex, and every residue is mapped to it.
+    have h (i j : Fin 1) : i = j := Subsingleton.elim i j
+    rw [h (ZMod.cycleFold 0 _) 1, h (ZMod.cycleFold 0 _) 1, h k 0, bernoulliMeasure_self_eq_dirac,
+      pathStep_apply_zero]
+  have : NeZero m := ⟨hm.ne'⟩
   have hadd (hk : k ≠ Fin.last m) : ZMod.cycleFold m ((k : ℕ) + 1) = k + 1 := by
     rw [← ZMod.cycleFold_natCast (k + 1), Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.2 hk),
       Nat.cast_add_one]
@@ -169,16 +237,6 @@ theorem isLumping_cycleStep_pathStep (m : ℕ) [NeZero m] :
     subst h
     rw [← ZMod.cycleFold_neg (-y + 1), ← ZMod.cycleFold_neg (-y - 1)]
     congr 3 <;> ring
-
-/-- The walk on the path is irreducible. -/
-instance isIrreducible_pathStep (m : ℕ) : Kernel.IsIrreducible Measure.count (pathStep m) := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · refine Kernel.isIrreducible_count_iff_forall_reaches.2 fun x y ↦ ?_
-    rw [Subsingleton.elim (α := Fin 1) x y]
-    simp
-  · have : NeZero m := ⟨hm.ne'⟩
-    exact (isLumping_cycleStep_pathStep m).isIrreducible .of_discrete (isIrreducible_cycleStep half)
-      (ZMod.cycleFold_surjective m)
 
 /-! ### The spectrum -/
 
@@ -261,12 +319,12 @@ theorem charpoly_transitionMatrix_cycleStep_eq_pathStep_mul (m : ℕ) [NeZero m]
   rw [← prod_range_mul_prod_Ico _ (show m + 1 ≤ 2 * m by omega)]
   congr 1
   -- The reflection `j ↦ 2m - j` exchanges the two arcs between `0` and `m`.
-  refine prod_nbij' (fun j ↦ 2 * m - j) (fun j ↦ 2 * m - j) ?_ ?_ ?_ ?_ fun j hj ↦ ?_
-  any_goals
-    intro j hj
-    simp only [mem_Ico, mem_Ioo] at hj ⊢
-    omega
-  have hj' : j ≤ 2 * m := (mem_Ico.1 hj).2.le
+  have hreflect := prod_Ico_reflect (fun j ↦ X - C (cos (Real.pi * j / m))) 1
+    (show m ≤ 2 * m + 1 by omega)
+  rw [show 2 * m + 1 - m = m + 1 by omega, Nat.add_sub_cancel] at hreflect
+  rw [← hreflect, ← Ico_add_one_left_eq_Ioo, zero_add]
+  refine prod_congr rfl fun j hj ↦ ?_
+  have hj' : j ≤ 2 * m := by have := (mem_Ico.1 hj).2; omega
   have h : Real.pi * (2 * m - j : ℕ) / m = 2 * Real.pi - Real.pi * j / m := by
     push_cast [hj']
     field_simp

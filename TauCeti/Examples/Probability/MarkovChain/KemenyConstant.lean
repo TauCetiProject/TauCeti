@@ -159,7 +159,7 @@ private theorem aroots_charpoly_cycleStep_three_two_thirds :
     rw [show 2 * Real.pi * 2 / 3 = Real.pi / 3 + Real.pi by ring, Real.sin_add_pi,
       Real.sin_pi_div_three]
   rw [← Matrix.roots_charpoly_map_eq_aroots, charpoly_map_transitionMatrix_cycleStep,
-    roots_prod_X_sub_C_map, show (Finset.range 3).val = {0, 1, 2} from rfl]
+    roots_prod_X_sub_C_map, show (Finset.range 3).val = {0, 1, 2} by decide]
   simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton, Nat.cast_zero,
     Nat.cast_one, Nat.cast_ofNat, mul_zero, mul_one, zero_div, Real.cos_zero, Real.sin_zero, hc₁,
     hs₁, hc₂, hs₂]

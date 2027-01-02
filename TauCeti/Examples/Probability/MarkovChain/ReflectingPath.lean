@@ -23,15 +23,22 @@ open MeasureTheory Polynomial ProbabilityTheory TauCeti.Probability unitInterval
 
 /-- The fold of the cycle of length `6` lumps the symmetric walk onto the walk on the path. -/
 example : (cycleStep 6 half).IsLumping (ZMod.cycleFold 3) (pathStep 3) :=
+  -- `2 * 3` reduces to `6`, so `ZMod (2 * 3)` is `ZMod 6` by definition.
   isLumping_cycleStep_pathStep 3
 
 /-- The transition matrix of the walk on the path `0 — 1 — 2 — 3`. -/
 example : (pathStep 3).transitionMatrix =
     !![0, 1, 0, 0; 1 / 2, 0, 1 / 2, 0; 0, 1 / 2, 0, 1 / 2; 0, 0, 1, 0] := by
   have h₀ : pathStep 3 0 = Measure.dirac 1 := pathStep_apply_zero 3
-  have h₁ : pathStep 3 1 = bernoulliMeasure 2 0 half := pathStep_apply_of_ne (by decide) (by decide)
-  have h₂ : pathStep 3 2 = bernoulliMeasure 3 1 half := pathStep_apply_of_ne (by decide) (by decide)
-  have h₃ : pathStep 3 3 = Measure.dirac 2 := pathStep_apply_last 3
+  have h₁ : pathStep 3 1 = bernoulliMeasure 2 0 half := by
+    rw [pathStep_apply_of_ne (by decide) (by decide), show (1 + 1 : Fin 4) = 2 by decide,
+      show (1 - 1 : Fin 4) = 0 by decide]
+  have h₂ : pathStep 3 2 = bernoulliMeasure 3 1 half := by
+    rw [pathStep_apply_of_ne (by decide) (by decide), show (2 + 1 : Fin 4) = 3 by decide,
+      show (2 - 1 : Fin 4) = 1 by decide]
+  have h₃ : pathStep 3 3 = Measure.dirac 2 := by
+    rw [show (3 : Fin 4) = Fin.last 3 by decide, pathStep_apply_last,
+      show Fin.last 3 - 1 = 2 by decide]
   ext x y
   fin_cases x <;> fin_cases y <;>
     norm_num [Kernel.transitionMatrix_apply, h₀, h₁, h₂, h₃, measureReal_bernoulliMeasure_singleton]
@@ -44,6 +51,8 @@ example : (cycleStep 6 half).transitionMatrix.charpoly =
     rw [show Real.pi * (2 : ℕ) / (3 : ℕ) = Real.pi - Real.pi / 3 by push_cast; ring,
       Real.cos_pi_sub, Real.cos_pi_div_three]
   have hIoo : Finset.Ioo 0 3 = {1, 2} := by decide
+  -- The lemma is about `cycleStep (2 * 3) half`. Here `2 * 3` reduces to `6`, so `ZMod (2 * 3)` is
+  -- `ZMod 6` by definition.
   rw [show (cycleStep 6 half).transitionMatrix.charpoly = _ from
     charpoly_transitionMatrix_cycleStep_eq_pathStep_mul 3, hIoo,
     Finset.prod_pair (by decide), h₁, h₂, show (1 / 4 : ℝ) = 1 / 2 * (1 / 2) by norm_num]
