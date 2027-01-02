@@ -73,8 +73,8 @@ variable {ι X Y ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X] [AddCommGroup 
   {a : Γ →* b.basedAut} {a' : Γ →* b'.basedAut} {a'' : Γ →* b''.basedAut}
   {R S S' : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
   [CommRing S] [IsDomain S] [CharZero S] [Algebra R S]
-  {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H]
-  {H' : _root_.CommHopfAlgCat.{u} S} [Algebra.FiniteType S H'] [Algebra.Smooth S H']
+  {H : _root_.CommHopfAlgCat.{u} R} [Algebra.Smooth R H]
+  {H' : _root_.CommHopfAlgCat.{u} S} [Algebra.Smooth S H']
   {p : Pinning R H r} {p' : Pinning S H' r}
   {M : p.torus.RootModel p.borel b} {M' : p'.torus.RootModel p'.borel b'}
   {e : CommHopfAlgCat.baseChange (K := S) H ≅ H'} (he : (M.baseChange S).IsPinnedIso M' g e)
@@ -465,8 +465,8 @@ end Hom
 section Semisimple
 
 variable {k K : Type u} [Field k] [CharZero k] [Field K] [CharZero K] [Algebra k K]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.Smooth k H]
-  {H' : _root_.CommHopfAlgCat.{u} K} [Algebra.FiniteType K H'] [Algebra.Smooth K H']
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.Smooth k H]
+  {H' : _root_.CommHopfAlgCat.{u} K} [Algebra.Smooth K H']
   {p : Pinning k H r} {p' : Pinning K H' r} {M : p.torus.RootModel p.borel b}
   {M' : p'.torus.RootModel p'.borel b'} {e : CommHopfAlgCat.baseChange (K := K) H ≅ H'}
   (he : (M.baseChange K).IsPinnedIso M' g e) (L : M.PinnedAction a) (L' : M'.PinnedAction a')
@@ -493,7 +493,7 @@ end Semisimple
 section Trans
 
 variable [CommRing S'] [IsDomain S'] [CharZero S'] [Algebra R S'] [Algebra S S']
-  [IsScalarTower R S S'] {H'' : _root_.CommHopfAlgCat.{u} S'} [Algebra.FiniteType S' H'']
+  [IsScalarTower R S S'] {H'' : _root_.CommHopfAlgCat.{u} S'}
   [Algebra.Smooth S' H''] {p'' : Pinning S' H'' r} {M'' : p''.torus.RootModel p''.borel b''}
   {e' : CommHopfAlgCat.baseChange (K := S') H' ≅ H''}
   (he' : (M'.baseChange S').IsPinnedIso M'' g' e')

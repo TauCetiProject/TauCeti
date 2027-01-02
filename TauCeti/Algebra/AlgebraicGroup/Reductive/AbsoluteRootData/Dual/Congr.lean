@@ -89,6 +89,7 @@ theorem eq_dualGroupCongr {e : D.dualGroup K ≅ D'.dualGroup K}
 
 /-- **The isomorphism of dual groups on the dual tori.** The point of `t : Y' → Rˣ` goes to the
 composite of `t` with the isomorphism `Y ≅ Y'` of coweights given by `g`. -/
+@[simp↓]
 theorem mapDomain_dualGroupCongr_hom_torusPoints {R : Type*} [CommSemiring R] [Algebra K R]
     (t : Multiplicative Y' →* Rˣ) :
     BialgHom.mapDomain (dualGroupCongr K hg).hom.hom ((D'.dualRootModel K).torusPoints t) =

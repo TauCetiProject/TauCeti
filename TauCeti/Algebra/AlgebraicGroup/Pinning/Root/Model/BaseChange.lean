@@ -359,7 +359,7 @@ theorem isPinnedIso_baseChange_iff [FaithfulSMul R S] :
 omit M M' in
 /-- **The base change of a pinned homomorphism is pinned**, over the same morphism of root data. The
 ranks of the two pinnings may differ. -/
-theorem IsPinnedHom.baseChange [Algebra.FiniteType R H] [Algebra.FiniteType R H'] {r' : ℕ}
+theorem IsPinnedHom.baseChange {r' : ℕ}
     {q : Pinning R H' r'} {M : p.torus.RootModel p.borel b} {N : q.torus.RootModel q.borel b'}
     {f : P.Hom P'} {φ : H ⟶ H'} (h : M.IsPinnedHom N f φ) :
     (M.baseChange S).IsPinnedHom (N.baseChange S) f (CommHopfAlgCat.baseChangeMap (K := S) φ) where
@@ -400,7 +400,7 @@ variable {S} in
 /-- **A pinned isomorphism `G_S ≅ G'` is equivariant** for the lifts to `G` and to `G'` of two
 actions which correspond under the equivalence of root data. -/
 theorem IsPinnedIso.baseChangeAction_coordinate_hom_comp [IsDomain S] [CharZero S]
-    {H₁ : _root_.CommHopfAlgCat.{u} S} [Algebra.FiniteType S H₁] [Algebra.Smooth S H₁]
+    {H₁ : _root_.CommHopfAlgCat.{u} S} [Algebra.Smooth S H₁]
     {p₁ : Pinning S H₁ r} {M₁ : p₁.torus.RootModel p₁.borel b'}
     {e : CommHopfAlgCat.baseChange (K := S) H ≅ H₁} (he : (M.baseChange S).IsPinnedIso M₁ g e)
     (L : M.PinnedAction a) {a' : Q →* b'.basedAut} (L' : M₁.PinnedAction a') {q : Q}

@@ -85,6 +85,7 @@ theorem eq_dualGroupBaseChangeIso
 
 /-- The comparison of the dual groups over `K` and `K'` identifies the points of the dual tori with
 the same coordinates in `Y → Rˣ`. -/
+@[simp↓]
 theorem mapDomain_dualGroupBaseChangeIso_hom_torusPoints {R : Type*} [CommSemiring R] [Algebra K R]
     [Algebra K' R] [IsScalarTower K K' R] (t : Multiplicative Y →* Rˣ) :
     BialgHom.mapDomain (D.dualGroupBaseChangeIso K K').hom.hom
